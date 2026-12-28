@@ -120,6 +120,8 @@ of `L`.
   lies in a submodule spanning the ambient space over the fraction field, such as a full lattice.
 * `Submodule.exists_ne_zero_smul_mem_baseChange`: the same holds for every element of a scalar
   extension and the base change of such a submodule.
+* `Submodule.linearMap_ext_of_span_eq_top`: an `R`-linear map from the ambient space to a
+  torsion-free module is determined by its restriction to such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
 * `Submodule.IsFullLattice.exists_common_free_lattice`: a free full lattice and a spanning
@@ -1174,6 +1176,20 @@ theorem exists_ne_zero_smul_mem (S : Submodule R V') (hS : Submodule.span K (S :
     (S : Set V') v hv
   rw [Submodule.span_eq] at hr
   exact ⟨r, nonZeroDivisors.coe_ne_zero r, hr⟩
+
+variable (K) in
+omit [IsDomain R] in
+/-- Two `R`-linear maps from the ambient space to a torsion-free `R`-module are equal if they agree
+on a submodule spanning the ambient space over the fraction field `K`, in particular on a full
+lattice. -/
+theorem _root_.Submodule.linearMap_ext_of_span_eq_top {W : Type*} [AddCommMonoid W] [Module R W]
+    [Module.IsTorsionFree R W] (S : Submodule R V') (hS : Submodule.span K (S : Set V') = ⊤)
+    {f g : V' →ₗ[R] W} (h : ∀ v ∈ S, f v = g v) : f = g := by
+  have := IsDomain.of_faithfulSMul R K
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨r, hr, hrv⟩ := exists_ne_zero_smul_mem K S hS v
+  refine smul_right_injective W hr ?_
+  simpa only [map_smul] using h _ hrv
 
 variable (K) in
 /-- Every element of a scalar extension `T ⊗[R] V'` has a nonzero multiple in the base change of a
