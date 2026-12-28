@@ -31,6 +31,9 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
+* `TauCeti.Probability.uniformOn_univ_apply`: the uniform law on a finite type gives a set its
+  proportion of the points; `TauCeti.Probability.uniformOn_univ_singleton`: in particular each point
+  has mass the inverse of the number of points.
 * `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
   every point.
 * `TauCeti.Probability.uniformOn_toReal`: the uniform law on any set `S` gives an event `T` the mass
@@ -190,6 +193,21 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   rw [uniformOn_univ]
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+/-- The mass of a set under the uniform measure on a finite type is its proportion of the points.
+See `TauCeti.Probability.uniformOn_univ_real` for the real-valued version. -/
+theorem uniformOn_univ_apply [Finite α] (s : Set α) :
+    uniformOn (Set.univ : Set α) s = (s.ncard : ℝ≥0∞) / Nat.card α := by
+  let _ : Fintype α := Fintype.ofFinite α
+  rw [uniformOn_univ, Measure.count_apply s.toFinite.measurableSet, ← s.toFinite.cast_ncard_eq,
+    Nat.card_eq_fintype_card, ENat.toENNReal_coe]
+
+/-- Each point has mass the inverse of the number of points under the uniform measure on a finite
+type. -/
+@[simp]
+theorem uniformOn_univ_singleton [Finite α] (a : α) :
+    uniformOn (Set.univ : Set α) {a} = (Nat.card α : ℝ≥0∞)⁻¹ := by
+  rw [uniformOn_univ_apply, Set.ncard_singleton, Nat.cast_one, one_div]
 
 /-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
 the cardinality of the sampling set. This also covers the zero measure when the sampling set is

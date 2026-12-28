@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.DecoratedGraph.Rado
 import Mathlib.Data.ZMod.Units
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.ZMod.Cast
 import TauCeti.Data.ZMod.Two
 
@@ -37,8 +38,8 @@ and for the product topology.
 * `TauCeti.DecoratedGraph.FreeData L level`: the product of these sets over all vertices and all
   pairs `v < w`.
 * `TauCeti.DecoratedGraph.ofFreeData`: the decorated graph with given free data.
-* `TauCeti.DecoratedGraph.freeDataEquiv`: free data are the same as decorated graphs that satisfy
-  the reciprocity law if `ℓ = 2`.
+* `TauCeti.DecoratedGraph.freeDataEquiv`: if all levels are positive, free data are the same as
+  decorated graphs that satisfy the reciprocity law if `ℓ = 2`.
 * `TauCeti.DecoratedGraph.Pattern L level S`: the extension requests over `S`, written without
   reference to a graph.
 
@@ -160,18 +161,25 @@ private def shift (hm : 0 < m) (hn : 0 < n) (a : ZMod (ℓ ^ min m n)) (d : Pair
     rw [ZMod.cast_add h2m, ZMod.cast_add h2n, ZMod.cast_cast_of_dvd h2n (by rw [min_comm]),
       add_add_add_comm, CharTwo.add_self_eq_zero, add_zero, d.reciprocity h2]
 
-/-- Between vertices of positive levels, each value of the label `λ(v, w)` occurs in the same number
-of choices, also at `ℓ = 2`. -/
-theorem card_out_eq_mul (hm : 0 < m) (hn : 0 < n) (a : ZMod (ℓ ^ min m n)) :
+/-- Each value of the label `λ(v, w)` occurs in the same number of choices, also at `ℓ = 2`. -/
+theorem card_out_mul_pow_eq_card (a : ZMod (ℓ ^ min m n)) :
     Nat.card {d : PairData ℓ m n // d.out = a} * ℓ ^ min m n = Nat.card (PairData ℓ m n) := by
-  have hle (b c : ZMod (ℓ ^ min m n)) :
-      Nat.card {d : PairData ℓ m n // d.out = b} ≤ Nat.card {d : PairData ℓ m n // d.out = c} :=
-    Nat.card_le_card_of_injective
-      (fun d ↦ ⟨d.val.shift hm hn (c - b), by simp [shift, d.property]⟩) fun d d' h ↦ by
-        simpa [shift, Subtype.ext_iff, PairData.ext_iff] using h
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (PairData.out (ℓ := ℓ) (m := m) (n := n))),
-    Nat.card_sigma, Finset.sum_congr rfl fun b _ ↦ (hle b a).antisymm (hle a b)]
-  simp [mul_comm]
+  rcases Nat.eq_zero_or_pos (min m n) with h0 | hpos
+  · -- At level `0` the label takes only one value.
+    have : Subsingleton (ZMod (ℓ ^ min m n)) := by
+      rw [h0, pow_zero]
+      infer_instance
+    rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun d : PairData ℓ m n ↦
+      Subsingleton.elim d.out a), h0, pow_zero, mul_one]
+  · obtain ⟨hm, hn⟩ := lt_min_iff.1 hpos
+    have hle (b c : ZMod (ℓ ^ min m n)) :
+        Nat.card {d : PairData ℓ m n // d.out = b} ≤ Nat.card {d : PairData ℓ m n // d.out = c} :=
+      Nat.card_le_card_of_injective
+        (fun d ↦ ⟨d.val.shift hm hn (c - b), by simp [shift, d.property]⟩) fun d d' h ↦ by
+          simpa [shift, Subtype.ext_iff, PairData.ext_iff] using h
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (PairData.out (ℓ := ℓ) (m := m) (n := n))),
+      Nat.card_sigma, Finset.sum_congr rfl fun b _ ↦ (hle b a).antisymm (hle a b)]
+    simp [mul_comm]
 
 end PairData
 
@@ -203,8 +211,8 @@ instance [LT V] : ∀ i : Coord V, Nonempty (CoordValue L level i)
 
 variable (L level) in
 /-- The **free data** of a decorated graph with the given levels: a choice at every vertex and at
-every pair `v < w`. By `TauCeti.DecoratedGraph.freeDataEquiv` these are the decorated graphs that
-satisfy the reciprocity law if `ℓ = 2`. -/
+every pair `v < w`. If all levels are positive, then by `TauCeti.DecoratedGraph.freeDataEquiv` these
+are the decorated graphs that satisfy the reciprocity law if `ℓ = 2`. -/
 abbrev FreeData [LT V] : Type _ := ∀ i : Coord V, CoordValue L level i
 
 variable [LinearOrder V]
@@ -219,12 +227,16 @@ theorem Coord.ofNe_of_lt {v w : V} (h : v < w) : Coord.ofNe h.ne = .pair v w h :
 theorem Coord.ofNe_of_gt {v w : V} (h : w < v) : Coord.ofNe h.ne' = .pair w v h :=
   dite_eq_right h.not_gt
 
-/-- Two pairs of distinct vertices with the same coordinate have the same vertices. -/
-theorem Coord.eq_or_eq_of_ofNe_eq {v w v' w' : V} {h : v ≠ w} {h' : v' ≠ w'}
-    (heq : Coord.ofNe h = Coord.ofNe h') : v = v' ∨ v = w' := by
+/-- The coordinate of a vertex is not the coordinate of a pair. -/
+theorem Coord.vertex_ne_ofNe {u v w : V} (h : v ≠ w) : Coord.vertex u ≠ Coord.ofNe h := by
+  rcases h.lt_or_gt with hlt | hlt <;> simp [Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt]
+
+/-- Two pairs of distinct vertices have the same coordinate if and only if they are equal up to
+order. -/
+theorem Coord.ofNe_eq_ofNe_iff {v w v' w' : V} (h : v ≠ w) (h' : v' ≠ w') :
+    Coord.ofNe h = Coord.ofNe h' ↔ v = v' ∧ w = w' ∨ v = w' ∧ w = v' := by
   rcases h.lt_or_gt with hlt | hlt <;> rcases h'.lt_or_gt with hlt' | hlt' <;>
-    simp only [Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt, hlt', Coord.pair.injEq] at heq <;>
-    simp [heq]
+    simp only [Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt, hlt', Coord.pair.injEq] <;> grind
 
 variable (L level) in
 /-- The choices at the coordinate of two distinct vertices `v` and `w` are the possible pairs of
@@ -236,11 +248,21 @@ def CoordValue.pairEquiv {v w : V} (h : v ≠ w) :
     (Coord.ofNe_of_gt (lt_of_le_of_ne (not_lt.1 hlt) h.symm)))).trans
       (PairData.swapEquiv ℓ (level w) (level v))
 
+/-- The number of choices at the coordinate of a vertex. -/
+theorem CoordValue.card_vertex (v : V) :
+    Nat.card (CoordValue L level (.vertex v)) = Nat.card (VertexData L (level v)) := (rfl)
+
+/-- The number of choices at the coordinate of a pair of distinct vertices, in either order. -/
+theorem CoordValue.card_ofNe {v w : V} (h : v ≠ w) :
+    Nat.card (CoordValue L level (.ofNe h)) = Nat.card (PairData ℓ (level v) (level w)) :=
+  Nat.card_congr (CoordValue.pairEquiv L level h)
+
 namespace FreeData
 
 /-- The choice at the vertex `v`. -/
-@[expose]
 def atVertex (x : FreeData L level) (v : V) : VertexData L (level v) := x (.vertex v)
+
+theorem atVertex_def (x : FreeData L level) (v : V) : x.atVertex v = x (.vertex v) := (rfl)
 
 /-- The labels between two distinct vertices `v` and `w`, in either order. -/
 def atPair (x : FreeData L level) {v w : V} (h : v ≠ w) : PairData ℓ (level v) (level w) :=
@@ -273,7 +295,7 @@ theorem swap_atPair (x : FreeData L level) {v w : V} (h : v ≠ w) :
     exact PairData.swap_swap _
 
 /-- Free data are determined by the choices at the vertices and at the pairs. -/
-theorem eq_iff {x y : FreeData L level} :
+theorem ext_iff {x y : FreeData L level} :
     x = y ↔ (∀ v, x.atVertex v = y.atVertex v) ∧
       ∀ v w (h : v ≠ w), x.atPair h = y.atPair h := by
   refine ⟨by rintro rfl; simp, fun h ↦ funext fun i ↦ ?_⟩
@@ -312,19 +334,19 @@ theorem ofFreeData_labelOne (v : V) :
 theorem ofFreeData_labelTwo (v : V) :
     (ofFreeData hlevel x).labelTwo v = (x.atVertex v).labelTwo := (rfl)
 
-theorem ofFreeData_label {v w : V} (h : v ≠ w) :
+theorem ofFreeData_label_eq_out {v w : V} (h : v ≠ w) :
     (ofFreeData hlevel x).label v w = (x.atPair h).out := by
   simp [ofFreeData, h]
 
 /-- The label in the opposite direction is the other component of the same choice. -/
-theorem ofFreeData_label_symm {v w : V} (h : v ≠ w) :
+theorem ofFreeData_label_eq_inc {v w : V} (h : v ≠ w) :
     (ofFreeData hlevel x).label w v = (x.atPair h).inc := by
-  rw [ofFreeData_label hlevel x h.symm, ← x.swap_atPair h, PairData.swap_out]
+  rw [ofFreeData_label_eq_out hlevel x h.symm, ← x.swap_atPair h, PairData.swap_out]
 
 /-- A decorated graph built from free data satisfies the reciprocity law at `ℓ = 2`. -/
 theorem isReciprocity_ofFreeData (h2 : ℓ = 2) : (ofFreeData hlevel x).IsReciprocity :=
   (isReciprocity_iff _ h2).2 fun v w hvw ↦ by
-    rw [ofFreeData_label hlevel x hvw, ofFreeData_label_symm hlevel x hvw]
+    rw [ofFreeData_label_eq_out hlevel x hvw, ofFreeData_label_eq_inc hlevel x hvw]
     exact (x.atPair hvw).reciprocity h2
 
 end OfFreeData
@@ -380,14 +402,14 @@ def freeDataEquiv (hlevel : ∀ v, 0 < level v) :
   toFun x := ⟨ofFreeData hlevel x, isReciprocity_ofFreeData hlevel x⟩
   invFun Φ := Φ.val.toFreeData Φ.property
   left_inv x := by
-    refine FreeData.eq_iff.2 ⟨fun v ↦ VertexData.ext rfl rfl rfl, fun v w h ↦ ?_⟩
-    ext1 <;> simp [ofFreeData_label hlevel x h, ofFreeData_label_symm hlevel x h]
+    refine FreeData.ext_iff.2 ⟨fun v ↦ VertexData.ext rfl rfl rfl, fun v w h ↦ ?_⟩
+    ext1 <;> simp [ofFreeData_label_eq_out hlevel x h, ofFreeData_label_eq_inc hlevel x h]
   right_inv Φ := by
     refine Subtype.ext (DecoratedGraph.ext (by ext; simp) ?_ (by ext; simp) (by ext; simp))
     funext v w
     rcases eq_or_ne v w with rfl | h
     · simp
-    · simp [ofFreeData_label hlevel _ h]
+    · simp [ofFreeData_label_eq_out hlevel _ h]
 
 /-! ### Extension requests in coordinates -/
 
@@ -421,6 +443,7 @@ instance : Countable (Pattern L level S) := by
 
 omit [LinearOrder V] in
 /-- The extension request over `S` of a decorated graph that a pattern describes. -/
+@[expose, simps]
 def toRequest (p : Pattern L level S) (Φ : DecoratedGraph ℓ L V level) : Request Φ S where
   n := p.n
   one_le := p.one_le
@@ -432,9 +455,8 @@ def toRequest (p : Pattern L level S) (Φ : DecoratedGraph ℓ L V level) : Requ
   fromOne_eq := p.vertex.labelOne_eq
   cast_fromTwo_eq_one_iff h2 := by simp [p.vertex.cast_labelTwo_eq h2]
   reciprocity h2 s := by
-    rw [Φ.cast_labelTwo_of_eq_two h2, p.vertex.cast_labelTwo_eq h2, ite_zero_mul_ite_zero,
-      one_mul, add_comm, CharTwo.eq_add_iff_add_eq, (p.pair s).reciprocity h2]
-    simp only [and_comm]
+    rw [Φ.cast_labelTwo_of_eq_two h2, p.vertex.cast_labelTwo_eq h2, mul_comm,
+      eq_add_ite_mul_ite_iff_of_charTwo, (p.pair s).reciprocity h2]
 
 omit [LinearOrder V] in
 /-- Every extension request over `S` is described by a pattern. -/
@@ -447,10 +469,8 @@ theorem toRequest_surjective (Φ : DecoratedGraph ℓ L V level) :
         h ((r.cast_fromTwo_eq_one_iff h2).1 h')
   refine ⟨⟨r.n, r.one_le, ⟨r.gen, r.fromOne, r.fromTwo, r.fromOne_eq, hTwo⟩,
     fun s ↦ ⟨r.out s, r.inc s, fun h2 ↦ ?_⟩⟩, rfl⟩
-  have h := r.reciprocity h2 s
-  rw [Φ.cast_labelTwo_of_eq_two h2, hTwo h2, ite_zero_mul_ite_zero, one_mul, add_comm,
-    CharTwo.eq_add_iff_add_eq] at h
-  simpa only [and_comm] using h
+  rw [← eq_add_ite_mul_ite_iff_of_charTwo, mul_comm, ← hTwo h2, ← Φ.cast_labelTwo_of_eq_two h2]
+  exact r.reciprocity h2 s
 
 /-- The coordinates that decide whether the vertex `v ∉ S` realizes an extension request over `S`:
 the coordinate of `v` and the coordinates of the pairs formed by `v` and the vertices of `S`. -/
@@ -459,45 +479,73 @@ def block {v : V} (hv : v ∉ S) : Option S → Coord V
   | none => .vertex v
   | some s => .ofNe (ne_of_mem_of_not_mem s.property hv).symm
 
+@[simp]
+theorem block_none {v : V} (hv : v ∉ S) : block hv none = .vertex v := rfl
+
+@[simp]
+theorem block_some {v : V} (hv : v ∉ S) (s : S) :
+    block hv (some s) = .ofNe (ne_of_mem_of_not_mem s.property hv).symm := rfl
+
 theorem block_injective {v : V} (hv : v ∉ S) : Function.Injective (block hv) := by
   rintro (_ | s) (_ | t) h
   · rfl
-  · rcases (ne_of_mem_of_not_mem t.property hv).lt_or_gt with hlt | hlt <;>
-      simp [block, Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt] at h
-  · rcases (ne_of_mem_of_not_mem s.property hv).lt_or_gt with hlt | hlt <;>
-      simp [block, Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt] at h
-  · have hs := ne_of_mem_of_not_mem s.property hv
-    have ht := ne_of_mem_of_not_mem t.property hv
-    rcases hs.lt_or_gt with h1 | h1 <;> rcases ht.lt_or_gt with h2 | h2 <;>
-      simp only [block, Coord.ofNe_of_lt, Coord.ofNe_of_gt, h1, h2, Coord.pair.injEq] at h
-    · exact congrArg some (Subtype.ext h.1)
-    · exact absurd h.2.symm ht
-    · exact absurd h.1.symm ht
-    · exact congrArg some (Subtype.ext h.2)
+  · exact absurd h (Coord.vertex_ne_ofNe (ne_of_mem_of_not_mem t.property hv).symm)
+  · exact absurd h.symm (Coord.vertex_ne_ofNe (ne_of_mem_of_not_mem s.property hv).symm)
+  · rcases (Coord.ofNe_eq_ofNe_iff (ne_of_mem_of_not_mem s.property hv).symm
+      (ne_of_mem_of_not_mem t.property hv).symm).1 h with ⟨-, h⟩ | ⟨h, -⟩
+    · exact congrArg some (Subtype.ext h)
+    · exact absurd (h ▸ t.property) hv
 
 /-- The coordinates that decide whether two different vertices realize extension requests over `S`
 are different. -/
 theorem disjoint_range_block {v w : V} (hv : v ∉ S) (hw : w ∉ S) (h : v ≠ w) :
     Disjoint (Set.range (block hv)) (Set.range (block hw)) := by
-  have hmixed (u u' : V) (t : S) (ht : u' ≠ t) : Coord.vertex u ≠ Coord.ofNe ht := by
-    rcases ht.lt_or_gt with hlt | hlt <;> simp [Coord.ofNe_of_lt, Coord.ofNe_of_gt, hlt]
   rw [Set.disjoint_left]
   rintro _ ⟨_ | s, rfl⟩ ⟨_ | t, h'⟩
   · exact h (Coord.vertex.inj h').symm
-  · exact hmixed v w t (ne_of_mem_of_not_mem t.property hw).symm h'.symm
-  · exact hmixed w v s (ne_of_mem_of_not_mem s.property hv).symm h'
-  · rcases Coord.eq_or_eq_of_ofNe_eq (h := (ne_of_mem_of_not_mem t.property hw).symm)
-      (h' := (ne_of_mem_of_not_mem s.property hv).symm) h' with h' | h'
+  · exact Coord.vertex_ne_ofNe (ne_of_mem_of_not_mem t.property hw).symm h'.symm
+  · exact Coord.vertex_ne_ofNe (ne_of_mem_of_not_mem s.property hv).symm h'
+  · rcases (Coord.ofNe_eq_ofNe_iff (ne_of_mem_of_not_mem t.property hw).symm
+      (ne_of_mem_of_not_mem s.property hv).symm).1 h' with ⟨h', -⟩ | ⟨h', -⟩
     · exact h h'.symm
     · exact hw (h' ▸ s.property)
 
-/-- The values that a pattern over `S` prescribes at the coordinates `TauCeti.DecoratedGraph.block`
-of a vertex `v ∉ S` of the right level. -/
+/-- The values that a pattern over `S` prescribes at the coordinates
+`TauCeti.DecoratedGraph.Pattern.block` of a vertex `v ∉ S` of the right level. -/
 def target (p : Pattern L level S) {v : V} (hv : v ∉ S) (hn : level v = p.n) :
     ∀ a : Option S, CoordValue L level (block hv a)
   | none => (hn ▸ p.vertex : VertexData L (level v))
   | some s => (CoordValue.pairEquiv L level (ne_of_mem_of_not_mem s.property hv).symm).symm
       (hn ▸ p.pair s : PairData ℓ (level v) (level s))
+
+/-- At the coordinate of the vertex `v` itself, a pattern prescribes its vertex data. -/
+theorem target_none (p : Pattern L level S) {v : V} (hv : v ∉ S) (hn : level v = p.n) :
+    p.target hv hn none = (hn ▸ p.vertex : VertexData L (level v)) := (rfl)
+
+/-- At the coordinate of the pair formed by `v` and `s ∈ S`, a pattern prescribes its pair data at
+`s`. -/
+@[simp]
+theorem pairEquiv_target_some (p : Pattern L level S) {v : V} (hv : v ∉ S) (hn : level v = p.n)
+    (s : S) :
+    CoordValue.pairEquiv L level (ne_of_mem_of_not_mem s.property hv).symm
+      (p.target hv hn (some s)) = (hn ▸ p.pair s : PairData ℓ (level v) (level s)) :=
+  Equiv.apply_symm_apply _ _
+
+/-- Free data have the coordinates that a pattern prescribes if and only if the choices at `v` and
+at the pairs formed by `v` and the vertices of `S` are those of the pattern. -/
+theorem forall_block_eq_target_iff (p : Pattern L level S) {v : V} (hv : v ∉ S)
+    (hn : level v = p.n) (x : FreeData L level) :
+    (∀ a, x (block hv a) = p.target hv hn a) ↔
+      x.atVertex v = hn ▸ p.vertex ∧
+        ∀ s : S, x.atPair (ne_of_mem_of_not_mem s.property hv).symm = hn ▸ p.pair s := by
+  rw [Option.forall]
+  refine and_congr ?_ (forall_congr' fun s ↦ ?_)
+  · -- `block hv none` is `Coord.vertex v` by definition.
+    rw [target_none, FreeData.atVertex_def]
+    exact Iff.rfl
+  · -- `block hv (some s)` is the coordinate `Coord.ofNe` of `v` and `s` by definition.
+    rw [FreeData.atPair_def, ← pairEquiv_target_some p hv hn s]
+    exact (CoordValue.pairEquiv L level _).apply_eq_iff_eq.symm
 
 /-- **Realizing a request is prescribing finitely many coordinates.** The vertex `v` realizes the
 extension request described by a pattern in the graph with free data `x` if and only if it lies
@@ -520,26 +568,25 @@ theorem isRealizedBy_toRequest_iff (p : Pattern L level S) (hlevel : ∀ v, 0 < 
       ((ZMod.cast_id _ _).symm.trans h.cast_labelOne_eq)
       ((ZMod.cast_id _ _).symm.trans h.cast_labelTwo_eq)
     have he (s : S) : x.atPair (hne s) = e s := PairData.ext
-      ((ofFreeData_label hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
+      ((ofFreeData_label_eq_out hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
         (h.cast_label_out_eq s).trans (hone s _))
-      ((ofFreeData_label_symm hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
+      ((ofFreeData_label_eq_inc hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
         h.cast_label_inc_eq s)
-    refine ⟨h.notMem, rfl, ?_⟩
-    rintro (_ | s)
-    · exact hd
-    · exact (Equiv.eq_symm_apply _).2 (he s)
+    -- The transports in `forall_block_eq_target_iff` are along `rfl`.
+    exact ⟨h.notMem, rfl, (forall_block_eq_target_iff _ _ _ _).2 ⟨hd, he⟩⟩
   · rintro ⟨hv, hn, h⟩
     obtain rfl : level v = n := hn
     have hne (s : S) := (ne_of_mem_of_not_mem s.property hv).symm
-    have hd : x.atVertex v = d := h none
-    have he (s : S) : x.atPair (hne s) = e s := (Equiv.eq_symm_apply _).1 (h (some s))
+    -- The transports in `forall_block_eq_target_iff` are along `rfl`.
+    obtain ⟨hd, he⟩ : x.atVertex v = d ∧ ∀ s : S, x.atPair (hne s) = e s :=
+      (forall_block_eq_target_iff _ _ _ _).1 h
     exact ⟨hv, rfl,
       (ZMod.cast_id _ _).trans (congrArg (fun d ↦ (d.gen : ZMod (ℓ ^ level v))) hd),
       (ZMod.cast_id _ _).trans (congrArg VertexData.labelOne hd),
       (ZMod.cast_id _ _).trans (congrArg VertexData.labelTwo hd),
-      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label hlevel x (hne s)).trans <|
+      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label_eq_out hlevel x (hne s)).trans <|
         (congrArg PairData.out (he s)).trans (hone s _).symm,
-      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label_symm hlevel x (hne s)).trans <|
+      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label_eq_inc hlevel x (hne s)).trans <|
         congrArg PairData.inc (he s)⟩
 
 end Pattern

@@ -12,10 +12,11 @@ public import TauCeti.Combinatorics.DecoratedGraph.FreeData
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Combinatorics.DecoratedGraph.BackAndForth
 import TauCeti.Combinatorics.DecoratedGraph.WeaklyRado
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.BorelCantelli
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
-import TauCeti.Topology.Baire.Pi
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Random decorated graphs are Rado
@@ -96,13 +97,6 @@ instance : IsProbabilityMeasure (freeDataLaw L level) := by
   rw [freeDataLaw]
   infer_instance
 
-/-- A choice has probability the inverse of the number of choices. -/
-private theorem uniformOn_univ_singleton {α : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (a : α) :
-    uniformOn (Set.univ : Set α) {a} = (Nat.card α : ℝ≥0∞)⁻¹ := by
-  have := Fintype.ofFinite α
-  rw [uniformOn_univ, Measure.count_singleton, one_div, Nat.card_eq_fintype_card]
-
 /-- **Each label of a random decorated graph is uniform.** The label `λ(v, w)` between two distinct
 vertices takes each value with the same probability. At `ℓ = 2` the two labels `λ(v, w)` and
 `λ(w, v)` are not independent, since the reciprocity law prescribes the parity of their sum. -/
@@ -111,27 +105,21 @@ theorem freeDataLaw_setOf_label_eq (hlevel : ∀ v, 0 < level v) {v w : V} (h : 
     freeDataLaw L level {x | (ofFreeData hlevel x).label v w = a} =
       ((ℓ : ℝ≥0∞) ^ min (level v) (level w))⁻¹ := by
   let e := CoordValue.pairEquiv L level h
+  let s : Set (CoordValue L level (.ofNe h)) := {z | (e z).out = a}
   have hset : {x : FreeData L level | (ofFreeData hlevel x).label v w = a} =
-      (fun x ↦ x (.ofNe h)) ⁻¹' {z | (e z).out = a} := by
+      (fun x ↦ x (.ofNe h)) ⁻¹' s := by
     ext x
-    simp [ofFreeData_label hlevel x h, FreeData.atPair_def, e]
-  have hcard : Nat.card {z // (e z).out = a} * ℓ ^ min (level v) (level w) =
-      Nat.card (CoordValue L level (.ofNe h)) := by
-    rw [Nat.card_congr (e.subtypeEquiv fun _ ↦ Iff.rfl :
-      {z // (e z).out = a} ≃ {d : PairData ℓ (level v) (level w) // d.out = a}),
-      PairData.card_out_eq_mul (hlevel v) (hlevel w), Nat.card_congr e]
-  have := Fintype.ofFinite (CoordValue L level (.ofNe h))
-  have hpos : 0 < Nat.card {z // (e z).out = a} :=
-    Nat.pos_of_mul_pos_right (hcard ▸ Nat.card_pos)
+    simp [ofFreeData_label_eq_out hlevel x h, FreeData.atPair_def, e, s]
+  have hcard : s.ncard * ℓ ^ min (level v) (level w) = Nat.card (CoordValue L level (.ofNe h)) := by
+    rw [← Nat.card_coe_set_eq, CoordValue.card_ofNe, ← PairData.card_out_mul_pow_eq_card a]
+    exact congrArg (· * _) (Nat.card_congr (e.subtypeEquiv fun _ ↦ Iff.rfl))
+  have h0 : (s.ncard : ℝ≥0∞) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.pos_of_mul_pos_right (hcard ▸ Nat.card_pos)).ne'
   rw [hset, freeDataLaw, (measurePreserving_eval_infinitePi _ _).measure_preimage
-    (Set.toFinite _).measurableSet.nullMeasurableSet, uniformOn_univ, ← Nat.card_eq_fintype_card,
-    ← hcard, Measure.count_apply (Set.toFinite _).measurableSet, ← (Set.toFinite _).cast_ncard_eq,
-    ← Nat.card_coe_set_eq]
-  have h0 : (Nat.card {z // (e z).out = a} : ℝ≥0∞) ≠ 0 := by exact_mod_cast hpos.ne'
-  have htop : (Nat.card {z // (e z).out = a} : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-  push_cast
-  rw [div_eq_mul_inv, ENNReal.mul_inv (.inl h0) (.inl htop), ← mul_assoc]
-  exact (congrArg (· * _) (ENNReal.mul_inv_cancel h0 htop)).trans (one_mul _)
+    s.toFinite.measurableSet.nullMeasurableSet, TauCeti.Probability.uniformOn_univ_apply, ← hcard,
+    Nat.cast_mul, Nat.cast_pow, div_eq_mul_inv,
+    ENNReal.mul_inv (.inl h0) (.inl (ENNReal.natCast_ne_top _)),
+    ENNReal.mul_inv_cancel_left h0 (ENNReal.natCast_ne_top _)]
 
 section Realization
 
@@ -145,14 +133,9 @@ private theorem freeDataLaw_setOf_forall_block_eq (v : {v // v ∉ S ∧ level v
         ∏ s : S, (Nat.card (PairData ℓ p.n (level s)) : ℝ≥0∞)⁻¹ := by
   obtain ⟨v, hv, hn⟩ := v
   rw [freeDataLaw, infinitePi_setOf_forall_eq _ (Pattern.block_injective hv), Fintype.prod_option]
-  simp only [uniformOn_univ_singleton]
-  congr 1
-  · rw [← hn]
-    rfl
-  · refine Finset.prod_congr rfl fun s _ ↦ ?_
-    rw [← hn, ← Nat.card_congr
-      (CoordValue.pairEquiv L level (ne_of_mem_of_not_mem s.property hv).symm)]
-    rfl
+  simp only [TauCeti.Probability.uniformOn_univ_singleton]
+  simp only [Pattern.block_none, Pattern.block_some, CoordValue.card_vertex, CoordValue.card_ofNe,
+    hn]
 
 omit [LinearOrder V] in
 /-- The vertices outside a finite set at a given level are infinitely many if the level is taken
@@ -183,10 +166,11 @@ private theorem ae_exists_forall_block_eq (h : {v | level v = p.n}.Infinite) :
     (fun i : Coord V ↦ uniformOn (Set.univ : Set (CoordValue L level i)))
     (pairwise_disjoint_range_block S p.n)
     fun v ↦ p.target v.property.1 v.property.2
-  refine (hind.ae_frequently_cofinite_mem (fun v ↦ ?_) hc fun v ↦
-    (freeDataLaw_setOf_forall_block_eq p v).ge).mono fun x hx ↦ hx.exists
-  rw [Set.ofPred_forall]
-  exact .iInter fun a ↦ measurable_pi_apply _ (measurableSet_singleton _)
+  refine (hind.ae_frequently_cofinite_mem (fun v ↦ ?_) ?_).mono fun x hx ↦ hx.exists
+  · rw [Set.ofPred_forall]
+    exact .iInter fun a ↦ measurable_pi_apply _ (measurableSet_singleton _)
+  · exact (tsum_congr (freeDataLaw_setOf_forall_block_eq p)).trans
+      (ENNReal.tsum_const_eq_top_of_ne_zero hc)
 
 end Realization
 
