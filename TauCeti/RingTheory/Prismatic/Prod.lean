@@ -71,7 +71,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [DeltaRing p A] [DeltaRing p B]
 /-- The **product** `(A × B, I × J)` of two prisms `(A, I)` and `(B, J)`. -/
 def prod : Prism p (A × B) where
   ideal := P.ideal.prod Q.ideal
-  invertible := Ideal.invertible_prod _ _
+  invertible := inferInstance
   isDerivedComplete := (P.isDerivedComplete.idealProd Q.isDerivedComplete).of_le <|
     sup_le ((Ideal.span_singleton_le_iff_mem _).2
       ⟨Ideal.mem_sup_left (Ideal.mem_span_singleton_self _),

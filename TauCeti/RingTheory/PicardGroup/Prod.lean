@@ -90,7 +90,7 @@ theorem Module.Invertible.prod_of_bijective [Module.Invertible A P] [Module.Inve
 end Bijective
 
 /-- The ideal `I × J` of `A × B` is an invertible module if `I` and `J` are. -/
-theorem Ideal.invertible_prod {A B : Type*} [CommSemiring A] [CommSemiring B] (I : Ideal A)
+instance Ideal.invertible_prod {A B : Type*} [CommSemiring A] [CommSemiring B] (I : Ideal A)
     (J : Ideal B) [Module.Invertible A I] [Module.Invertible B J] :
     Module.Invertible (A × B) (I.prod J) := by
   let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
