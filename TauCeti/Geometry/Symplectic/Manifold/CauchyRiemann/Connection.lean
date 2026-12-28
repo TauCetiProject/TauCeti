@@ -34,6 +34,9 @@ and `∇J` is taken for the induced connection on endomorphisms, and proves the 
   of maps `Φ t` with variation field `ξ` at `t₀`, the covariant derivative of `t ↦ ∂bar_J (Φ t)` at
   `t₀` is `D ξ` (`TauCeti.alongCurve_cauchyRiemannSection`). Torsion-freeness enters through
   `∇_t (dΦ_t v) = ∇_v ξ`.
+* **It is the coordinate derivative at a zero.** Where `Φ t₀` is pseudoholomorphic, `D ξ` is also
+  the ordinary derivative at `t₀` of `∂bar_J (Φ t)` read in the tangent trivialization
+  (`TauCeti.hasDerivAt_sectionCoord_cauchyRiemannSection`).
 * **Dependence on the connection.** For two torsion-free connections with difference tensor `Δ`,
   the operators differ by the zeroth-order term `Δ(ξ, ∂bar_J u)`
   (`TauCeti.covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearization`). So
@@ -311,6 +314,35 @@ theorem covariantCauchyRiemannLinearization_eq_deriv_sectionCoord (ht : cov.IsTo
   rw [← alongCurve_cauchyRiemannSection j J ht hΦ hx,
     ← CovariantDerivative.alongCurveWithin_univ,
     cov.alongCurveWithin_eq_derivWithin_sectionCoord_of_eq_zero _ _ h0, derivWithin_univ]
+
+/-- **The derivative of the Cauchy–Riemann section at a zero.** For a torsion-free connection and a
+family of maps that is `C²` at `(t₀, x)`, with `x` an interior point, whose member at `t₀` is
+pseudoholomorphic at `x`, the Cauchy–Riemann section at `x`, read in the tangent trivialization at
+`Φ t₀ x`, is differentiable at `t₀`, with derivative the linearization in the direction of the
+variation field. -/
+theorem hasDerivAt_sectionCoord_cauchyRiemannSection (ht : cov.IsTorsionFree)
+    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
+    (hu : IsPseudoholomorphicAt j J (Φ t₀) x) (v : TangentSpace I x) :
+    HasDerivAt (sectionCoord ℝ (F := E') (fun t ↦ Φ t x)
+        (fun t ↦ cauchyRiemannSection j J (Φ t) x v) (Φ t₀ x))
+      (covariantCauchyRiemannLinearization cov j J (Φ t₀) (familyVariationField I' Φ t₀) x v)
+      t₀ := by
+  rw [covariantCauchyRiemannLinearization_eq_deriv_sectionCoord j J ht hΦ hx hu v]
+  refine DifferentiableAt.hasDerivAt ?_
+  let γ : ℝ → M' := fun t ↦ Φ t x
+  have hbase := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') (Φ t₀ x)
+  have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I' γ t₀ :=
+    (hΦ.comp t₀ (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt two_ne_zero
+  have hs (w : TangentSpace I x) :=
+    differentiableAt_sectionCoord_mfderiv_family hΦ hx w (Φ t₀ x) hbase
+  have hV := (mdifferentiableAt_sectionCoord_iff (F := E') γ
+    (fun t ↦ mfderiv I I' (Φ t) x (j x v)) hγ hbase).1 (hs (j x v)).mdifferentiableAt
+  have hJV := ((J.mdifferentiableAt_toEndomorphism (Φ t₀ x)).comp t₀ hγ).clm_bundle_apply hV
+  refine (((hs v).add (differentiableAt_sectionCoord _ _ hJV hbase)).const_smul
+    (2⁻¹ : ℝ)).congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+  simp only [sectionCoord_apply, cauchyRiemannSection_apply, Pi.add_apply, Pi.smul_apply,
+    map_add, map_smul]
+  rfl
 
 end Variation
 
