@@ -19,15 +19,22 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 Let `F` be a place datum (`TauCeti.PlaceData`) for the unitary group `G` of the split form
 `TauCeti.splitGram ϱ T`, and let `W` be a function on `G` with values in a finite-dimensional
-Hilbert space. For a cut Bessel function `W` (`TauCeti.PlaceData.IsCut`), the inner product of two
-orbital integrals of `W` is a double integral of a product of two correlations of `W`
-(`TauCeti.PlaceData.Gauge.inner_besselOrbitalIntegral`). The floor forms organise the integrals of
-such products one floor at a time, for two sequences of units `p`, `q` and a weight `ω` on `G`. The
-triangle inequality and the majorant reduce bounding a form with `|ω| ≤ 1` to bounding integrals of
-products of two pivot `L¹` norms, one for each correlation. When `F` has a gauge
-(`TauCeti.PlaceData.Gauge`) and `W` is a cut Bessel function, the correlations are pairing kernels
-(`TauCeti.PlaceData.IsPairingKernel`), so the integrability and floor-by-floor factorization of
-partial correlations apply to them.
+Hilbert space.
+
+The motivating identity is `TauCeti.PlaceData.Gauge.inner_besselOrbitalIntegral`. Suppose that `F`
+has a gauge (`TauCeti.PlaceData.Gauge`), that `W` is a cut Bessel function
+(`TauCeti.PlaceData.IsCut`), that `p` and `q` are heads of length `ϱ` for the gauge
+(`TauCeti.GramSize.IsHead`), and that `x` lies in `H_ϱ = TauCeti.floorFixingSubgroup ϱ T ϱ`.
+Then, for a measure on `G` that is finite on compact sets, the inner product of the orbital
+integrals of `W` at `w_p x` and `w_q x`, with `w_p` and `w_q` the Weyl elements of all `ϱ`
+hyperbolic pairs, is a double integral of a product of two correlations of `W`.
+
+The floor forms organise the integrals of such products one floor at a time, for two sequences of
+units `p`, `q` and a weight `ω` on `G`. For measurable `W` and `|ω| ≤ 1`, the triangle inequality
+and the majorant reduce bounding a form to bounding integrals of products of two pivot `L¹` norms,
+one for each correlation. When `F` has a gauge and `W` is a cut Bessel function, the correlations
+are pairing kernels (`TauCeti.PlaceData.IsPairingKernel`), so the integrability and floor-by-floor
+factorization of partial correlations apply to them.
 
 ## Notation
 
@@ -70,8 +77,8 @@ The docstrings of this file use the following notation, for a floor `j`.
   integrability of the relevant frame correlations (in particular for a cut Bessel function when
   `F` has a gauge), the double integral over floor `j` factors into the product of two partial
   correlations from floor `j` on.
-* `TauCeti.PlaceData.floorForm_zero_eq_integral`,
-  `TauCeti.PlaceData.Gauge.floorForm_zero_eq_integral`: under almost-everywhere integrability of
+* `TauCeti.PlaceData.floorForm_zero_one_eq_integral`,
+  `TauCeti.PlaceData.Gauge.floorForm_zero_one_eq_integral`: under almost-everywhere integrability of
   the plain frame correlation at floor `0` (in particular for a cut Bessel function when `F` has a
   gauge), the form of floor `0` for weight `1` is `∫ ‖k_0(1, z)‖² dM(z)`.
 
@@ -366,7 +373,7 @@ private theorem partialCorrelation_frameCorrelation_mul_left
     rw [besselSimpleRootSum_conj_diagonal hw_diag hw_inv_diag,
       besselSimpleRootSum_conj_diagonal hw_diag hw_inv_diag]
     exact Finset.sum_congr rfl fun a _ ↦ by
-      rw [conj_apply_besselFrame_castSucc_succ hσ hv a]
+      rw [conj_apply_besselFrame_castSucc_succ_of_mem_floorFixingSubgroup hσ hv a]
   simp only [frameCorrelation_def, h_left, h_right, h_sum_left, h_sum_right, inner_smul_left,
     inner_smul_right, mul_sub]
   rw [AddChar.map_sub_eq_div, div_eq_mul_inv, Circle.coe_mul, Circle.coe_inv_eq_conj]
@@ -492,7 +499,7 @@ theorem Gauge.partialCorrelationProduct_eq_formIntegrand_one (Γ : F.Gauge)
 `F.quotientMeasureFrom 0` for `F.groupMeasure`-almost every `z`, then the form of floor `0` for
 weight `1` is the integral of `‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2` over `z`
 against `F.groupMeasure`. -/
-theorem floorForm_zero_eq_integral (F : PlaceData P ϱ hT ι m)
+theorem floorForm_zero_one_eq_integral (F : PlaceData P ϱ hT ι m)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (p q : ℕ → Aˣ)
     (hW : ∀ᵐ z ∂F.groupMeasure,
       Integrable (fun σ ↦ frameCorrelation W 1 σ (σ * z)) (F.quotientMeasureFrom 0)) :
@@ -517,14 +524,14 @@ theorem floorForm_zero_eq_integral (F : PlaceData P ϱ hT ι m)
     F.partialGroupMeasure_zero, Measure.prod_dirac, h_emb.integral_map,
     integral_congr_ae h_ae, integral_complex_ofReal]
 
-/-- Specialization of `TauCeti.PlaceData.floorForm_zero_eq_integral` to a cut Bessel function `W`
-on a place datum `F` with a gauge `Γ`. -/
-theorem Gauge.floorForm_zero_eq_integral (Γ : F.Gauge)
+/-- Specialization of `TauCeti.PlaceData.floorForm_zero_one_eq_integral` to a cut Bessel function
+`W` on a place datum `F` with a gauge `Γ`. -/
+theorem Gauge.floorForm_zero_one_eq_integral (Γ : F.Gauge)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (hW : F.IsCut W)
     (p q : ℕ → Aˣ) :
     F.floorForm 0 p q W 1 =
       (∫ z, ‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2 ∂F.groupMeasure : ℝ) :=
-  F.floorForm_zero_eq_integral p q <| ae_of_all _ fun z ↦ by
+  F.floorForm_zero_one_eq_integral p q <| ae_of_all _ fun z ↦ by
     simpa only [mul_one] using
       (Γ.isPairingKernel_frameCorrelation_one hW 0).integrable_quotientMeasureFrom 0 1 z
 

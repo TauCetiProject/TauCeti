@@ -19,7 +19,7 @@ at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSub
 `TauCeti.mulVec_apply_eStar_of_mem_floorFixingSubgroup`), and `H_l` normalises `𝒩_{<l}`
 (`TauCeti.conj_mem_unipotentBelow_of_mem_floorFixingSubgroup`). Conjugation of `𝒩_{<l}` by
 `H_{l+1}` preserves the superdiagonal frame entries and their sum `σ₀`
-(`TauCeti.conj_apply_besselFrame_castSucc_succ`,
+(`TauCeti.conj_apply_besselFrame_castSucc_succ_of_mem_floorFixingSubgroup`,
 `TauCeti.besselSimpleRootSum_conj_of_mem_floorFixingSubgroup`). An element of `H_ϱ`, which fixes
 every hyperbolic pair, is determined by its middle block
 (`TauCeti.eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup`).
@@ -147,7 +147,8 @@ Adapted from `New.Floors.FloorGroups.superdiag_conj_eq` in
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean` of `leanprover-community/riemann-hypothesis`
 (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC, descended from
 https://github.com/lsernau/grh-lean). -/
-theorem conj_apply_besselFrame_castSucc_succ {l : ℕ} {s g : unitaryGroupOf (splitGram ϱ T)}
+theorem conj_apply_besselFrame_castSucc_succ_of_mem_floorFixingSubgroup {l : ℕ}
+    {s g : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorFixingSubgroup ϱ T (l + 1)) (hg : g ∈ unipotentBelow ϱ T l) (a : Fin ϱ) :
     (((s * g * s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
@@ -193,6 +194,7 @@ theorem besselSimpleRootSum_conj_of_mem_floorFixingSubgroup {l : ℕ}
     (hg : g ∈ unipotentBelow ϱ T l) :
     besselSimpleRootSum (s * g * s⁻¹) = besselSimpleRootSum g := by
   rw [besselSimpleRootSum_def, besselSimpleRootSum_def]
-  exact Finset.sum_congr rfl fun a _ ↦ conj_apply_besselFrame_castSucc_succ hs hg a
+  exact Finset.sum_congr rfl fun a _ ↦
+    conj_apply_besselFrame_castSucc_succ_of_mem_floorFixingSubgroup hs hg a
 
 end TauCeti
