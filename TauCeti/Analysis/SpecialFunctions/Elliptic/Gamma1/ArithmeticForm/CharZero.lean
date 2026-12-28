@@ -240,21 +240,6 @@ section Rationality
 
 variable (hN : 4 ≤ N) (K : Type) [Field K] [CharZero K] [Algebra K ℂ]
 
-omit [CharZero K] [NeZero N] in
-/-- The Laurent `q`-expansion of a modular form has coefficients in `K` exactly when its
-`q`-expansion has. -/
-private theorem laurentQExpansion_coeff_mem_iff {G : Type*} [FunLike G ℍ ℂ]
-    [ModularFormClass G ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k] (F : G) :
-    (∀ n, (laurentQExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ)) ↔
-      ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) := by
-  rw [laurentQExpansion_of_analyticAt (ModularFormClass.analyticAt_cuspFunction_zero F one_pos
-    (one_mem_strictPeriods_Gamma1_map N))]
-  simp only [PowerSeries.coeff_coe]
-  refine ⟨fun h n ↦ by simpa [(Int.natCast_nonneg n).not_gt] using h n, fun h n ↦ ?_⟩
-  split_ifs
-  · exact ⟨0, map_zero _⟩
-  · exact h _
-
 omit [CharZero K] in
 /-- Let `P'` be a space of weak forms over `ℂ`, identified by avatars with a space `G` of modular
 forms, and `P` a space of rules over `K` whose extensions of scalars lie in `P'`. If the canonical
@@ -272,8 +257,13 @@ private theorem exists_analyticAvatar_iff_qExpansion_coeff_mem {G : Type*} [FunL
     (∃ f : P, analyticAvatar k (extendScalarsRule ℂ f.val) = F) ↔
       ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) := by
   have h' := h (a.symm F)
-  rw [canonicalTateExpansion_complex, ← ha, a.apply_symm_apply,
-    laurentQExpansion_coeff_mem_iff] at h'
+  simp only [canonicalTateExpansion_complex, ← ha, a.apply_symm_apply, ← RingHom.coe_range,
+    SetLike.mem_coe] at h'
+  -- the Laurent and the power series expansion have coefficients in `K` together
+  rw [← LaurentSeries.mem_coeffSubring, laurentQExpansion_of_analyticAt
+    (ModularFormClass.analyticAt_cuspFunction_zero F one_pos (one_mem_strictPeriods_Gamma1_map N)),
+    LaurentSeries.coe_mem_coeffSubring] at h'
+  simp only [← RingHom.coe_range, SetLike.mem_coe]
   rw [← h']
   refine exists_congr fun f ↦ ?_
   rw [Equiv.eq_symm_apply, ← he, ← ha, DFunLike.coe_fn_eq]

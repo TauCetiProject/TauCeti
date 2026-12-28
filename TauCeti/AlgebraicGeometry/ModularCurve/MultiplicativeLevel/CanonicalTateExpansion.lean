@@ -89,16 +89,6 @@ theorem IsWeakArithmeticForm.coeff_canonicalTateMarkedCurveOfRoot_mem_range
 
 /-! ### The expansion -/
 
-variable (K) in
-/-- Coefficientwise extension of scalars of Laurent series, as a linear map. -/
-private noncomputable def mapSeries (L : Type u) [Field L] [Algebra K L] : K⸨X⸩ →ₗ[K] L⸨X⸩ where
-  toFun := HahnSeries.mapRingHom (algebraMap K L)
-  map_add' := map_add _
-  map_smul' a x := by ext n; simp [Algebra.smul_def]
-
-private theorem coe_mapSeries (L : Type u) [Field L] [Algebra K L] :
-    ⇑(mapSeries K L) = HahnSeries.mapRingHom (algebraMap K L) := rfl
-
 variable (K N k) in
 /-- **The canonical Tate expansion** of weak arithmetic modular forms of weight `k` on `Γ₁(N)` over
 `K`, as a linear map to the Laurent series over `K`. It is characterized by
@@ -110,14 +100,13 @@ noncomputable def canonicalTateExpansion [NeZero (N : K)] :
   LinearMap.codRestrictOfInjective
     ((canonicalTateMarkedCurveOfRoot
       (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K))).evalLaurentSeries K k)
-    (mapSeries K (CyclotomicField N K))
-    (by
-      rw [coe_mapSeries]
-      exact HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective)
+    (HahnSeries.mapLinearMap (Algebra.linearMap K (CyclotomicField N K)))
+    (HahnSeries.mapLinearMap_injective (algebraMap K (CyclotomicField N K)).injective)
     fun f ↦ by
       have hf := mem_weakArithmeticForms.mp f.property
-      rw [LinearMap.mem_range, coe_mapSeries, MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
-      simpa only [HahnSeries.mapRingHom_apply] using HahnSeries.exists_map_eq_iff.mpr
+      rw [LinearMap.mem_range, MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
+      simpa only [HahnSeries.mapLinearMap_algebraLinearMap_apply, HahnSeries.mapRingHom_apply]
+        using HahnSeries.exists_map_eq_iff.mpr
         (hf.coeff_canonicalTateMarkedCurveOfRoot_mem_range
           (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)))
 
@@ -133,7 +122,8 @@ theorem mapRingHom_canonicalTateExpansion {L : Type u} [Field L] [Algebra K L] {
   have h0 : HahnSeries.mapRingHom (algebraMap K (CyclotomicField N K))
       (canonicalTateExpansion K N k f) = f.val (.of K (CyclotomicField N K)⸨X⸩)
         (canonicalTateMarkedCurveOfRoot (IsCyclotomicExtension.zeta_spec N K _)) := by
-    rw [← coe_mapSeries, canonicalTateExpansion, LinearMap.codRestrictOfInjective_comp_apply,
+    rw [← HahnSeries.mapLinearMap_algebraLinearMap_apply, canonicalTateExpansion,
+      LinearMap.codRestrictOfInjective_comp_apply,
       MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
   have := IsCyclotomicExtension.finiteDimensional {N} K (CyclotomicField N K)
   -- compare the two values over a field which contains `L` and the cyclotomic field
@@ -211,12 +201,6 @@ private theorem tateCoeff_baseChangeEquiv (t : K' ⊗[K] weakArithmeticForms K N
     ext n
     simp [tateCoeff_apply]
 
-omit [NeZero (N : K)] [NeZero (N : K')] in
-private theorem liftBaseChange_compLeft_injective :
-    Function.Injective (((Algebra.linearMap K K').compLeft ℤ).liftBaseChange K') := by
-  rw [LinearMap.liftBaseChange_compLeft_algebraLinearMap]
-  exact TensorProduct.piScalarRightHom_injective K'
-
 variable (K N k) in
 /-- **Injectivity of the canonical Tate expansion does not depend on the base field.** For fields
 `K ⊆ K'` in which `N` is invertible, the weak forms over `K'` are determined by their canonical Tate
@@ -229,7 +213,7 @@ theorem canonicalTateExpansion_injective_iff :
     rw [canonicalTateExpansion_extendScalars, hfg, canonicalTateExpansion_extendScalars]
   · rw [← tateCoeff_injective_iff] at h ⊢
     have h' := LinearMap.liftBaseChange_comp_injective (A := K') h
-      (liftBaseChange_compLeft_injective K')
+      (LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective K K' ℤ)
     refine (Function.Injective.of_comp_iff' _
       (baseChangeEquiv K' (NeZero.ne (N : K)).isUnit k).bijective).mp ?_
     convert h' using 1
@@ -249,7 +233,7 @@ theorem weakArithmeticForms.mem_range_extendScalars_iff_coeff
   obtain ⟨t, rfl⟩ := (baseChangeEquiv K' (NeZero.ne (N : K)).isUnit k).surjective g
   choose c hc using hg
   obtain ⟨f, rfl⟩ := (LinearMap.liftBaseChange_comp_mem_range_iff (tateCoeff_injective_iff.mpr h)
-    (liftBaseChange_compLeft_injective K')).mp
+    (LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective K K' ℤ)).mp
       ⟨c, by rw [← tateCoeff_baseChangeEquiv]; exact funext hc⟩
   exact ⟨f, by simp⟩
 

@@ -66,7 +66,9 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRightHom_bijective_of_finitePresentation`: the same for `N` finitely
   presented over a commutative ring.
 * `TensorProduct.piScalarRightHom_injective`: for `N` projective, `N ⊗[R] (ι → R) → (ι → N)` is
-  injective for every index type `ι`.
+  injective for every index type `ι`;
+  `LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective` is the form for the `A`-linear
+  extension of the coordinatewise map `(ι → R) → (ι → A)`.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -493,6 +495,15 @@ theorem liftBaseChange_compLeft_algebraLinearMap (R A ι : Type*) [CommSemiring 
       TensorProduct.piScalarRightHom R A A ι := by
   ext v i
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- For an arbitrary index type `ι` and an `R`-algebra `A` which is projective as an `R`-module, the
+`A`-linear extension `A ⊗[R] (ι → R) → (ι → A)` of the coordinatewise map `(ι → R) → (ι → A)` is
+injective. -/
+theorem liftBaseChange_compLeft_algebraLinearMap_injective (R A ι : Type*) [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [Module.Projective R A] :
+    Function.Injective (((Algebra.linearMap R A).compLeft ι).liftBaseChange A) := by
+  rw [liftBaseChange_compLeft_algebraLinearMap]
+  exact TensorProduct.piScalarRightHom_injective A
 
 end LinearMap
 
