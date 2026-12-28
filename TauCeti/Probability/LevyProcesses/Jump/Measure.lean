@@ -143,6 +143,13 @@ theorem levyJumpMeasure_of_not_isCadlag [TopologicalSpace E] [T2Space E] [Sub E]
     levyJumpMeasure X ω = 0 := by
   rw [levyJumpMeasure, Cadlag.ofFun_of_not_isCadlag hc, Cadlag.jumpPointMeasure_const]
 
+/-- The jump measure vanishes at an outcome whose path is continuous. -/
+theorem _root_.Continuous.levyJumpMeasure_eq_zero [TopologicalSpace E] [T2Space E] [Sub E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : Continuous fun t ↦ X t ω) :
+    levyJumpMeasure X ω = 0 := by
+  rw [hc.isCadlag.levyJumpMeasure_eq_jumpPointMeasure]
+  exact (Cadlag.jumpPointMeasure_eq_zero_iff _).2 hc
+
 /-- **The jump measure of a process is measurable.** If every coordinate `X t` is measurable and
 every path of `X` is càdlàg, then `ω ↦ levyJumpMeasure X ω` is measurable for the Giry
 σ-algebra on measures on `ℝ≥0 × E`. -/
