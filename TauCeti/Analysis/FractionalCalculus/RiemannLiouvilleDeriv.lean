@@ -137,4 +137,9 @@ theorem riemannLiouvilleDeriv_rpow {α β : ℝ} (hβ : -1 < β) {x : ℝ} (hx :
     show β + (m - α) - m = β - α by ring]
   ring
 
+/-- Below order one the Riemann–Liouville derivative uses a single ordinary derivative. -/
+theorem riemannLiouvilleDeriv_of_lt_one {α : ℝ} (hα : α < 1) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleDeriv α f x = deriv (fractionalIntegral (1 - α) f) x := by
+  rw [riemannLiouvilleDeriv_def, Nat.floor_eq_zero.2 hα, zero_add, Nat.cast_one, iteratedDeriv_one]
+
 end TauCeti

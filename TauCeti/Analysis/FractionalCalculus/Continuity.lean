@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
+import TauCeti.Analysis.FractionalCalculus.Semigroup
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -28,8 +29,14 @@ attained by `f = 1`.
 * `TauCeti.continuousOn_fractionalIntegral`: for `μ ≥ 0` and `f` continuous on `[0, T]`, `I^μ f`
   is continuous on `[0, T]` (for `μ = 0` through Mathlib's `Γ(0)⁻¹ = 0`, which makes `I^0 f`
   vanish).
+* `TauCeti.continuousOn_fractionalIntegral_of_one_le` gives continuity on `[0, T]` for
+  `μ ≥ 1` and integrable data on `(0, T]`.
 
 ## References
+
+* The integrable case adapts `continuousOn_riemannLiouvilleIntegral_natCast` from B. Braams,
+  [lean-SFIT](https://github.com/bjbraams/lean-SFIT),
+  `SFIT/FractionalIntegral/RiemannLiouville.lean`.
 
 * K. Diethelm, *The Analysis of Fractional Differential Equations*, Lecture Notes in Mathematics
   2004, Springer, Berlin, 2010, Theorem 2.2, p. 14, proof p. 15.
@@ -134,5 +141,30 @@ theorem continuousOn_fractionalIntegral {μ T : ℝ} (hμ : 0 ≤ μ) {f : ℝ �
         (f := fun y ↦ y - y * v) (by fun_prop) fun y hy ↦ hmem y hy (Ioc_subset_Icc_self hv))
   exact ((Real.continuous_rpow_const hμ.le).continuousOn.smul (continuousOn_const.smul hG)).congr
     fun x _ ↦ fractionalIntegral_eq_rpow_smul_integral μ f x
+
+/-- For `μ ≥ 1` and `f` integrable on `(0, T]`, the fractional integral `I^μ f` is continuous on
+`[0, T]`. -/
+theorem continuousOn_fractionalIntegral_of_one_le {μ T : ℝ} (hμ : 1 ≤ μ) {f : ℝ → E}
+    (hf : IntegrableOn f (Ioc 0 T)) : ContinuousOn (fractionalIntegral μ f) (Icc 0 T) := by
+  rcases lt_or_ge T 0 with hT | hT
+  · rw [Icc_eq_empty_of_lt hT]
+    exact continuousOn_empty _
+  -- `I^μ f` is the integral from `0` of `f` if `μ = 1`, and of `I^(μ - 1) f` if `μ > 1`
+  obtain ⟨g, hg, hfg⟩ : ∃ g : ℝ → E, IntegrableOn g (Ioc 0 T) ∧
+      EqOn (fractionalIntegral μ f) (fun x ↦ ∫ t in (0 : ℝ)..x, g t) (Ioc 0 T) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · exact ⟨f, hf, fun x _ ↦ fractionalIntegral_one f x⟩
+    · refine ⟨fractionalIntegral (μ - 1) f, integrableOn_fractionalIntegral (by linarith) hf,
+        fun x hx ↦ ?_⟩
+      dsimp only
+      rw [← fractionalIntegral_one, fractionalIntegral_fractionalIntegral one_pos (by linarith)
+        hf (Or.inl (by linarith)) hx, add_sub_cancel]
+  have hc := intervalIntegral.continuousOn_primitive_interval' (μ := volume)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).2 hg) left_mem_uIcc
+  rw [uIcc_of_le hT] at hc
+  refine hc.congr fun x hx ↦ ?_
+  rcases hx.1.eq_or_lt with rfl | hx0
+  · simp [fractionalIntegral_def]
+  · exact hfg ⟨hx0, hx.2⟩
 
 end TauCeti
