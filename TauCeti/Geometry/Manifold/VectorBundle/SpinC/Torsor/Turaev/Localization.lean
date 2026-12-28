@@ -71,7 +71,7 @@ variable {EM : Type} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
   [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
   (o : Orientation ℝ (EuclideanSpace ℝ (Fin 3)) (Fin 3))
   (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M]
-  [SecondCountableTopology M] [IM.Boundaryless] [CompactSpace M] (hEM : finrank ℝ EM = 3)
+  [IM.Boundaryless] [CompactSpace M] (hEM : finrank ℝ EM = 3)
   (hF : finrank ℝ F = 3) {V W : ∀ x, E x}
   {hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)} {hV₀ : ∀ x, V x ≠ 0}
   {hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)} {hW₀ : ∀ x, W x ≠ 0}
@@ -86,11 +86,15 @@ theorem singularCohomologyMap_vsub_eq_zero {EN : Type*} [NormedAddCommGroup EN] 
     [SecondCountableTopology N] [IN.Boundaryless] (f : C^∞⟮IN, N; IM, M⟯) {A : Set M}
     (hf : ∀ y, f y ∈ A) (h : NonvanishingHomotopicOn F A V W) :
     haveI : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
+    haveI := IM.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact HM M
     letI := addTorsor IM (V := E) s o hEM hF
     (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
       (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
         (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) 2) (mk hW hW₀ -ᵥ mk hV hV₀) = 0 := by
   have : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   have := Manifold.locallyCompact_of_finiteDimensional (M := N) IN
   exact (SpinCStructure.singularCohomologyMap_eq_zero_iff_pullback_eq _ f
     ((vsub_eq_iff IM s o hEM hF _ _ _).1 rfl)).2
@@ -107,11 +111,15 @@ set `K` of the closed oriented three-manifold `M`. Then the Poincaré dual of th
 theorem poincareDual_vsub_mem_range {K : Set M} (hK : IsClosed K)
     (h : NonvanishingHomotopicOn F Kᶜ V W) (N : Opens M) (hKN : K ⊆ N) :
     haveI : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
+    haveI := IM.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact HM M
     letI := addTorsor IM (V := E) s o hEM hF
     oM.intCohomologyPoincareDualEquiv hEM (p := 2) (q := 1) rfl (mk hW hW₀ -ᵥ mk hV hV₀) ∈
       Set.range (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).map
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of N ⟶ TopCat.of M)).hom := by
   have : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let U : Opens M := ⟨Kᶜ, hK.isOpen_compl⟩
   refine (oM.intCohomologyPoincareDualEquiv_mem_range_iff hEM _ N _).2 ⟨K, hK.isCompact, hKN, ?_⟩
   exact singularCohomologyMap_vsub_eq_zero s o IM hEM hF (N := U) (IN := IM)
@@ -129,6 +137,8 @@ theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl {K : Set M} (hK : IsClosed K)
     mk hV hV₀ = mk hW hW₀ := by
   let o := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation
   have : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let := addTorsor IM (V := E) s o hEM hF
   obtain ⟨z, hz⟩ := poincareDual_vsub_mem_range s o IM hEM hF (hV₀ := hV₀) (hW₀ := hW₀)
     (hV := hV) (hW := hW) oM hK h N hKN
@@ -142,6 +152,8 @@ sign `ε = TauCeti.circleBundleTransitionSign` relating the transition classes o
 through which `H²(M; ℤ)` acts, to first Chern classes. -/
 theorem poincareDual_firstChernClass_toSpinCIsoClass (v w : VectorFieldClass F E) :
     haveI : Nonempty (VectorFieldClass F E) := ⟨v⟩
+    haveI := IM.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact HM M
     letI := addTorsor IM (V := E) s o hEM hF
     oM.poincareDualEquiv hEM (p := 2) (q := 1) rfl ((TopCat.of M).uliftIntegralCohomologyEquiv 2
         (toSpinCIsoClass s o hF w).firstChernClass) =
@@ -150,6 +162,8 @@ theorem poincareDual_firstChernClass_toSpinCIsoClass (v w : VectorFieldClass F E
       (2 * (circleBundleTransitionSign : ℤ)) •
         oM.intCohomologyPoincareDualEquiv hEM (p := 2) (q := 1) rfl (w -ᵥ v) := by
   have : Nonempty (VectorFieldClass F E) := ⟨v⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let := addTorsor IM (V := E) s o hEM hF
   rw [← (vsub_eq_iff IM s o hEM hF (w -ᵥ v) v w).1 rfl,
     SpinCStructure.IsoClass.firstChernClass_vadd, map_add, map_add, map_zsmul, map_zsmul,

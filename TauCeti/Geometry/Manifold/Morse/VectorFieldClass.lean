@@ -40,8 +40,10 @@ are given, and the dependence of the class on them is not studied.
 
 * `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
-* `TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`: vector fields without zeros which agree
-  with the gradient outside two systems of balls are homotopic there through such fields.
+* `TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`: vector fields which agree with the
+  gradient outside two systems of balls are homotopic there through fields without zeros.
+* `TauCeti.CancellingBalls.finite`: there are finitely many balls when there are finitely many
+  critical points.
 
 ## References
 
@@ -93,20 +95,35 @@ def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
 
+include B in
+/-- A function with finitely many critical points has finitely many cancelling balls: the balls are
+disjoint and each contains a critical point. -/
+protected theorem finite (h : (criticalPoints I f).Finite) : Finite ι := by
+  have hdisj : Pairwise fun i j ↦ Disjoint (B.toFun i '' ball 0 1 ∩ criticalPoints I f)
+      (B.toFun j '' ball 0 1 ∩ criticalPoints I f) := fun i j hij ↦
+    (B.pairwise_disjoint hij).mono (inter_subset_left.trans (image_mono ball_subset_closedBall))
+      (inter_subset_left.trans (image_mono ball_subset_closedBall))
+  refine finite_univ_iff.1 (((finite_iUnion_iff hdisj).1
+    (h.subset (iUnion_subset fun _ ↦ inter_subset_right))).2.subset fun i _ ↦ ?_)
+  obtain ⟨x, y, hxy, -⟩ := B.exists_inter_criticalPoints i
+  exact (hxy ▸ insert_nonempty x {y} : (B.toFun i '' ball 0 1 ∩ criticalPoints I f).Nonempty)
+
 /-- **Two modifications of a Morse gradient are homotopic outside the balls.** Let `V` and `W` be
 vector fields which agree with the gradient of `f` outside the open balls of two systems `B` and
-`B'` of cancelling balls, with `V` continuous and nowhere vanishing outside these balls. Then `V`
-and `W` agree outside the union of these balls, and so are homotopic there through sections without
-zeros. -/
+`B'` of cancelling balls, with `V` continuous outside these balls. Then `V` and `W` agree outside
+the union of these balls, where the gradient has no zeros, and so are homotopic there through
+sections without zeros. -/
 theorem nonvanishingHomotopicOn_compl [IsManifold I 1 M] [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {ι' : Type*} (B' : CancellingBalls I f d ι')
     {V W : ∀ x : M, TangentSpace I x}
     (hV : ContinuousOn (fun x ↦ (V x : TangentBundle I M)) (B.support ∪ B'.support)ᶜ)
-    (hV₀ : ∀ x ∈ (B.support ∪ B'.support)ᶜ, V x ≠ 0)
     (h : ∀ x ∉ B.support, V x = Manifold.mgradient I f x)
     (h' : ∀ x ∉ B'.support, W x = Manifold.mgradient I f x) :
-    NonvanishingHomotopicOn E (B.support ∪ B'.support)ᶜ V W :=
-  (NonvanishingHomotopicOn.refl hV hV₀).congr (fun _ _ ↦ rfl) fun x hx ↦
+    NonvanishingHomotopicOn E (B.support ∪ B'.support)ᶜ V W := by
+  have hV₀ : ∀ x ∈ (B.support ∪ B'.support)ᶜ, V x ≠ 0 := fun x hx h₀ ↦
+    hx (.inl (B.criticalPoints_subset (mem_criticalPoints.2
+      (Manifold.mgradient_eq_zero_iff.1 ((h x fun hB ↦ hx (.inl hB)).symm.trans h₀)))))
+  exact (NonvanishingHomotopicOn.refl hV hV₀).congr (fun _ _ ↦ rfl) fun x hx ↦
     (h x fun hB ↦ hx (.inl hB)).trans (h' x fun hB ↦ hx (.inr hB)).symm
 
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
