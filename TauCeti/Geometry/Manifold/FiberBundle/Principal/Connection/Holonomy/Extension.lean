@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Family
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # Horizontally constant extensions of holonomy-invariant functions
 
-Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a preconnected base, and
-fix a point `x₀` of the total space over `b₀`. Every point `y` of `P` is a right translate
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a preconnected base.
+Assume the model space of `G` is complete. Fix a point `x₀` of the total space over `b₀`.
+Every point `y` of `P` is a right translate
 `y = z · k` of the parallel transport `z` of `x₀` along a smooth path from `b₀` to the base point
 of `y` (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Two paths give
 transports differing by the holonomy of the loop that runs out along the first and back along the
@@ -27,23 +27,26 @@ to any type with `c (h k) = c k` for every such `h` defines a map on the total s
 the **horizontal extension** of `c` (`TauCeti.PrincipalBundle.horizontalExtension`). It does not
 depend on the path (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`), takes the
 value `c k` at `x₀ · k`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul_self`), and is invariant
+(`TauCeti.PrincipalBundle.horizontalExtension_op_smul_self`), and is invariant
 under parallel transport along every `C²` path
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`). If `c` is
 equivariant for a right action `φ` of `G` on `F`, `c (k h) = φ h (c k)`, then so is `s`:
-`s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`).
+`s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.horizontalExtension_op_smul`).
 
 Over a finite-dimensional base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`); it need not be analytic
 when `c` is, since the connection need not be. Near any point `y₀`,
 transporting `y₀` along smooth paths gives a local section `σ`, smooth at the base point of `y₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`), and
-writing `y = σ(π y) · h(y)` with `h` smooth gives `s(y) = c(k₀ h(y))` for `y₀ = z₀ · k₀`. Being
-constant along horizontal lifts, whose velocities exhaust the horizontal vectors, a differentiable
-`s` has derivative zero on every horizontal vector
+writing `y = σ(π y) · h(y)` with `h` smooth gives `s(y) = c(k₀ h(y))` for `y₀ = z₀ · k₀`.
+
+Over an interior point of the base, every horizontal vector is the velocity of a horizontal
+lift. Since `s` is constant along these lifts, its derivative annihilates horizontal vectors
+wherever `s` is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`).
 
-For `v` in the Lie algebra fixed by the adjoint action of the holonomies, the choice
+For finite-dimensional boundaryless base and group models, let `v` in the Lie algebra be
+fixed by the adjoint action of the holonomies. The choice
 `c k = Ad(k⁻¹) v` gives the parallel section of the adjoint bundle with value `v` at `x₀` (in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy`).
 
@@ -54,14 +57,32 @@ For `v` in the Lie algebra fixed by the adjoint action of the holonomies, the ch
 
 ## Main results
 
+For a smooth fibre bundle over a preconnected base, let `A` be any smooth one-form on the
+total space with values in the group model. The coordinate formula
+`TauCeti.PrincipalBundle.horizontalExtension_def` uses the same ratio for every coefficient
+function `c` and needs no action on the fibres.
+
+For a principal bundle we also have the following, still without assuming that `A` is a
+connection form or that the group model is complete.
+
+* `TauCeti.PrincipalBundle.horizontalExtension_op_smul_eq_apply_mul`: one coordinate
+  `k = horizontalExtension A x₀ id y` gives `s(y · h) = c(k h)` for every `c` and `h`.
+* `TauCeti.PrincipalBundle.horizontalExtension_op_smul`: equivariance for any equivariant `c`.
+* `TauCeti.PrincipalBundle.horizontalExtension_op_smul_self`: `s(x₀ · k) = c k`
+  if `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
+
+For the remaining results suppose that `A` is a connection form and the group model is complete.
+Assume `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
+
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`: the value at `y = z · k` is
-  `c k` for the transport `z` of `x₀` along any path.
+  `c k` for the transport `z` of `x₀` along any `C²` path.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
-  extension is invariant under parallel transport.
-* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`: equivariance.
-* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: smoothness.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: the
-  derivative vanishes on horizontal vectors.
+  extension is invariant under parallel transport along `C²` paths.
+* `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: over a
+  finite-dimensional base without boundary, the extension is `C^n` if `c` is, for `n ≤ ∞`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: over
+  interior points of the base, the derivative annihilates horizontal vectors wherever the
+  extension is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero.
 
 ## References
 
@@ -85,19 +106,21 @@ variable {B G F : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [FiberBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   [PreconnectedSpace B]
 
 variable (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) in
-/-- The **horizontal extension** of a map `c : G → F` from a point `x₀` of the total space: at `y`,
-the value `c k`, where `y = z · k` and `z` is the transport of `x₀` along a chosen smooth path from
-the base point of `x₀` to that of `y`. When `c` is invariant under left multiplication by the based
-holonomies of `A` at `x₀`, the value does not depend on the path
+/-- The **horizontal extension** of `c : G → F` from `x₀` evaluates `c` on the ratio `fc(z)⁻¹ fc(y)`
+of fibre coordinates in the chart at the base point of `y`. For a connection form on a principal
+bundle with complete group model this ratio is the unique `k` with `y = z · k`. Here `z` is the
+lift endpoint from `x₀` over `[0, 1]` along a chosen smooth path, resting outside `[0, 1]`, from
+the base point of `x₀` to that of `y`. If `c` is invariant under left multiplication by the based
+holonomies of this connection at `x₀`, the value is independent of the choice of such a path
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`). -/
 def horizontalExtension (x₀ : ManifoldTotalSpace G P) (c : G → F) (y : ManifoldTotalSpace G P) :
     F :=
@@ -108,8 +131,16 @@ def horizontalExtension (x₀ : ManifoldTotalSpace G P) (c : G → F) (y : Manif
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : ManifoldTotalSpace G P}
   {c : G → F}
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [PrincipalBundle G P] in
+variable (A x₀ c) in
+/-- **The coordinate formula for horizontal extension.** The chosen smooth path and the
+ratio of fibre coordinates are independent of the coefficient function `c`. -/
+theorem horizontalExtension_def (y : ManifoldTotalSpace G P) :
+    horizontalExtension A x₀ c y =
+      let γ := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose
+      let fc := ManifoldTotalSpace.fiberCoord G P (proj G P y)
+      c ((fc (horizontalLift A γ 0 x₀ 1))⁻¹ * fc y) := by
+  rw [horizontalExtension]
+
 /-- The chosen path from the base point of `x₀` to that of `y`, its rests and its transport. -/
 private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
     ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧ (∀ t ≤ 0, γ t = proj G P x₀) ∧
@@ -118,65 +149,56 @@ private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
           ManifoldTotalSpace.fiberCoord G P (proj G P y) y ∧
         horizontalExtension A x₀ c y = c k :=
   have h := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose_spec
-  ⟨_, h.1, h.2.1, h.2.2, _, rfl, rfl⟩
+  ⟨_, h.1, h.2.1, h.2.2, _, rfl, horizontalExtension_def A x₀ c y⟩
+
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+
+variable (A x₀ c) in
+/-- Along the right translates of `y` the horizontal extension of `c` takes the values
+`s(y · h) = c(k h)`, where `k` is the horizontal extension of the identity evaluated at `y`. -/
+theorem horizontalExtension_op_smul_eq_apply_mul (y : ManifoldTotalSpace G P) (h : G) :
+    horizontalExtension A x₀ c (op h • y) = c (horizontalExtension A x₀ id y * h) := by
+  have hy := mem_baseSet_trivializationAt G P (proj G P y)
+  simp only [horizontalExtension_def, ManifoldTotalSpace.proj_smul,
+    fiberCoord_op_smul (x := y) hy, id_eq, mul_assoc]
+
+/-- **Equivariance of the horizontal extension**: if `c (k h) = φ h (c k)` for all `k` and `h`,
+then the horizontal extension `s` of `c` satisfies `s(y · h) = φ h (s y)`. -/
+theorem horizontalExtension_op_smul (φ : G → F → F) (hφ : ∀ k h, c (k * h) = φ h (c k))
+    (y : ManifoldTotalSpace G P) (h : G) :
+    horizontalExtension A x₀ c (op h • y) = φ h (horizontalExtension A x₀ c y) := by
+  rw [horizontalExtension_op_smul_eq_apply_mul, hφ]
+  simp only [horizontalExtension_def, id_eq]
+
+/-- For `c` invariant under left multiplication by the based holonomies at `x₀`, its
+horizontal extension satisfies `s(x₀ · k) = c k`. -/
+theorem horizontalExtension_op_smul_self (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
+    (k : G) : horizontalExtension A x₀ c (op k • x₀) = c k := by
+  obtain ⟨γ, hγ, h₀, h₁, j, hj, he⟩ :=
+    horizontalExtension_spec (A := A) (x₀ := x₀) (c := c) (op k • x₀)
+  have hloop : γ 1 = γ 0 := by rw [h₁ 1 le_rfl, ManifoldTotalSpace.proj_smul, h₀ 0 le_rfl]
+  have hmem : holonomy A γ 0 1 x₀ ∈ holonomySet A x₀ :=
+    mem_holonomySet.2 ⟨γ, 0, 1, hγ.of_le (by norm_cast), h₀ 0 le_rfl, hloop, rfl⟩
+  have hkj : holonomy A γ 0 1 x₀ * j = k := by
+    have hx := mem_baseSet_trivializationAt G P (proj G P x₀)
+    simp only [hj, ManifoldTotalSpace.proj_smul, horizontalLift_eq_op_holonomy_smul hloop,
+      fiberCoord_op_smul (x := x₀) hx]
+    group
+  rw [he, ← hc _ hmem j, hkj]
+
+/-- The horizontal extension of a holonomy-invariant `c` at `x₀` is `c 1`. -/
+theorem horizontalExtension_self (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k) :
+    horizontalExtension A x₀ c x₀ = c 1 := by
+  simpa only [op_one, one_smul] using horizontalExtension_op_smul_self hc 1
 
 namespace IsConnectionForm
 
-/-- The horizontal extension does not depend on the path, for paths from time `0` to time `1`
-resting at their endpoints. -/
-private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
-    (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
-    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (h₀ : ∀ t ≤ 0, γ t = proj G P x₀) (h₁ : ∀ t, 1 ≤ t → γ t = proj G P y) {k : G}
-    (hk : op k • horizontalLift A γ 0 x₀ 1 = y) :
-    horizontalExtension A x₀ c y = c k := by
-  obtain ⟨γ', hγ'i, h'₀, h'₁, k', hk'def, hdef⟩ :=
-    horizontalExtension_spec (A := A) (x₀ := x₀) (c := c) y
-  have hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' := hγ'i.of_le (by norm_cast)
-  have hx₀γ' : proj G P x₀ = γ' 0 := (h'₀ 0 le_rfl).symm
-  set z' := horizontalLift A γ' 0 x₀ 1
-  have hz' : proj G P z' = γ' 1 := hA.proj_horizontalLift hγ' hx₀γ' 1
-  have hk' : op k' • z' = y := by
-    rw [hk'def]
-    exact op_inv_fiberCoord_mul_fiberCoord_smul (hz'.trans (h'₁ 1 le_rfl))
-      (by rw [hz', h'₁ 1 le_rfl]; exact mem_baseSet_trivializationAt G P _)
-  -- The transports along `γ` and `γ'` differ by the holonomy of the loop out along `γ` and back
-  -- along `γ'`.
-  set δ := curveConcat γ fun t ↦ γ' (1 - t)
-  set hol := holonomy A δ 0 1 x₀
-  have hhol : k' = hol * k := by
-    rw [← op_smul_eq_op_smul_iff (x := z'), hk', op_mul, mul_smul,
-      ← hA.horizontalLift_eq_op_holonomy_curveConcat_smul hγ hγ' (h₀ 0 le_rfl) h₁ (h'₀ 0 le_rfl)
-        h'₁, hk]
-  rw [hdef, hhol]
-  exact hc hol (mem_holonomySet.2 ⟨δ, 0, 1, hγ.curveConcat_reverse hγ' h₁ h'₁,
-    by simp only [δ, curveConcat_zero, h₀ 0 le_rfl],
-    by simp only [δ, curveConcat_one, curveConcat_zero, sub_self, h₀ 0 le_rfl, h'₀ 0 le_rfl],
-    rfl⟩) k
-
-/-- **The horizontal extension does not depend on the path.** Let `c` be invariant under left
-multiplication by the based holonomies of `A` at `x₀`. If `y = z · k`, where `z` is the transport of
-`x₀` along any `C²` path `γ` from a time `s`, where `γ` is at the base point of `x₀`, to a time `t`,
-where it is at the base point of `y`, then the horizontal extension of `c` takes the value `c k` at
-`y`. -/
-theorem horizontalExtension_eq (hA : IsConnectionForm A)
-    (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
-    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
-    (hs : γ s = proj G P x₀) (ht : γ t = proj G P y) {k : G}
-    (hk : op k • horizontalLift A γ s x₀ t = y) :
-    horizontalExtension A x₀ c y = c k := by
-  rw [← hA.horizontalLift_comp_smoothTransition hγ hs.symm] at hk
-  exact horizontalExtension_eq_of_rest hA hc (hγ.comp_smoothTransition s t)
-    (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hs)
-    (fun _ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht) hk
-
-variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
-
-include hA
+variable [CompleteSpace EG]
 
 /-- The value of the horizontal extension at `y` is `c k` for an element `k` with `y = z · k`, for
 the transport `z` of `x₀` along a chosen path. -/
-private theorem exists_horizontalExtension_eq (y : ManifoldTotalSpace G P) :
+private theorem exists_horizontalExtension_eq (hA : IsConnectionForm A)
+    (y : ManifoldTotalSpace G P) :
     ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ (∀ t ≤ 0, γ t = proj G P x₀) ∧
       (∀ t, 1 ≤ t → γ t = proj G P y) ∧ ∃ k : G, op k • horizontalLift A γ 0 x₀ 1 = y ∧
         horizontalExtension A x₀ c y = c k := by
@@ -190,85 +212,84 @@ private theorem exists_horizontalExtension_eq (y : ManifoldTotalSpace G P) :
   exact op_inv_fiberCoord_mul_fiberCoord_smul hz
     (by rw [hz]; exact mem_baseSet_trivializationAt G P _)
 
-include hc
+/-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
+its horizontal extension is independent of the `C²` path resting at its endpoints. -/
+private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
+    (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
+    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (h₀ : ∀ t ≤ 0, γ t = proj G P x₀) (h₁ : ∀ t, 1 ≤ t → γ t = proj G P y) {k : G}
+    (hk : op k • horizontalLift A γ 0 x₀ 1 = y) :
+    horizontalExtension A x₀ c y = c k := by
+  obtain ⟨γ', hγ', h'₀, h'₁, k', hk', hdef⟩ :=
+    exists_horizontalExtension_eq hA (x₀ := x₀) (c := c) y
+  -- The transports along `γ` and `γ'` differ by the holonomy of the loop out along `γ` and back
+  -- along `γ'`.
+  set δ := curveConcat γ fun t ↦ γ' (1 - t)
+  set hol := holonomy A δ 0 1 x₀
+  have hhol : k' = hol * k := by
+    rw [← op_smul_eq_op_smul_iff (x := horizontalLift A γ' 0 x₀ 1), hk', op_mul, mul_smul,
+      ← hA.horizontalLift_eq_op_holonomy_curveConcat_smul hγ hγ' (h₀ 0 le_rfl) h₁ (h'₀ 0 le_rfl)
+        h'₁, hk]
+  rw [hdef, hhol]
+  exact hc hol (mem_holonomySet.2 ⟨δ, 0, 1, hγ.curveConcat_reverse hγ' h₁ h'₁,
+    by simp only [δ, curveConcat_zero, h₀ 0 le_rfl],
+    by simp only [δ, curveConcat_one, curveConcat_zero, sub_self, h₀ 0 le_rfl, h'₀ 0 le_rfl],
+    rfl⟩) k
 
-/-- **The horizontal extension along the right translates of a point**: there is `k` with
-`s(y · h) = c(k h)` for every `h`, where `s` is the horizontal extension of `c`. -/
-theorem exists_horizontalExtension_op_smul_eq (y : ManifoldTotalSpace G P) :
-    ∃ k : G, ∀ h : G, horizontalExtension A x₀ c (op h • y) = c (k * h) := by
-  obtain ⟨γ, hγ, h₀, h₁, k, hk, -⟩ := exists_horizontalExtension_eq hA (c := c) y
-  exact ⟨k, fun h ↦ horizontalExtension_eq_of_rest hA hc hγ h₀
-    (fun t ht ↦ by rw [h₁ t ht, ManifoldTotalSpace.proj_smul]) (by rw [op_mul, mul_smul, hk])⟩
+variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
 
-/-- **The horizontal extension at the right translates of `x₀`**: `s(x₀ · k) = c k`. -/
-theorem horizontalExtension_op_smul_self (k : G) :
-    horizontalExtension A x₀ c (op k • x₀) = c k :=
-  -- Use the constant path, along which `x₀` is its own transport.
-  horizontalExtension_eq_of_rest hA hc (γ := fun _ ↦ proj G P x₀) contMDiff_const (fun _ _ ↦ rfl)
-    (fun _ _ ↦ by rw [ManifoldTotalSpace.proj_smul]) (by rw [hA.horizontalLift_const rfl])
+include hA hc
 
-/-- **The horizontal extension at `x₀`** is `c 1`. -/
-theorem horizontalExtension_self : horizontalExtension A x₀ c x₀ = c 1 := by
-  simpa only [op_one, one_smul] using horizontalExtension_op_smul_self hA hc 1
-
-/-- **Equivariance of the horizontal extension**: if `c (k h) = φ h (c k)` for all `k` and `h`,
-then the horizontal extension `s` of `c` satisfies `s(y · h) = φ h (s y)`. -/
-theorem horizontalExtension_op_smul (φ : G → F → F) (hφ : ∀ k h, c (k * h) = φ h (c k))
-    (y : ManifoldTotalSpace G P) (h : G) :
-    horizontalExtension A x₀ c (op h • y) = φ h (horizontalExtension A x₀ c y) := by
-  obtain ⟨k, hk⟩ := exists_horizontalExtension_op_smul_eq hA hc y
-  have hy := hk 1
-  rw [op_one, one_smul, mul_one] at hy
-  rw [hk h, hφ, hy]
-
-/-- The horizontal extension is invariant under transport along a `C²` path from time `0` to time
-`1` which rests at its endpoints. -/
+/-- For `c` invariant under left multiplication by the based holonomies of the connection at `x₀`,
+its horizontal extension is invariant under transport along a `C²` path resting at its endpoints. -/
 private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpace G P}
     {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ₀ : ∀ t ≤ 0, γ t = proj G P y) {b : B}
     (hγ₁ : ∀ t, 1 ≤ t → γ t = b) :
     horizontalExtension A x₀ c (horizontalLift A γ 0 y 1) = horizontalExtension A x₀ c y := by
   obtain ⟨γ', hγ', h₀, h₁, k, hk, hy⟩ := exists_horizontalExtension_eq hA (c := c) y
-  have hx₀γ' : proj G P x₀ = γ' 0 := (h₀ 0 le_rfl).symm
-  have hz : proj G P (horizontalLift A γ' 0 x₀ 1) = γ 0 := by
-    rw [hA.proj_horizontalLift hγ' hx₀γ', h₁ 1 le_rfl, hγ₀ 0 le_rfl]
-  -- Concatenate the chosen path of `y` with `γ`.
-  have hlift : op k • horizontalLift A (curveConcat γ' γ) 0 x₀ 1 = horizontalLift A γ 0 y 1 := by
-    rw [hA.horizontalLift_curveConcat hγ' hγ h₁ hγ₀ hx₀γ', ← hk,
-      hA.horizontalLift_op_smul hγ hz]
-  rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) (fun t ht ↦ ?_)
-    (fun t ht ↦ ?_) hlift, hy]
-  · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
-    exact h₀ _ (by linarith)
-  · rw [curveConcat_of_lt (by linarith : 2⁻¹ < t), hA.proj_horizontalLift hγ (hγ₀ 0 le_rfl).symm,
-      hγ₁ 1 le_rfl]
-    exact hγ₁ _ (by linarith)
+  obtain ⟨hc₀, hc₁, hlift⟩ :=
+    hA.op_smul_horizontalLift_curveConcat_of_rest hγ' hγ h₀ h₁ hγ₀ hγ₁ hk
+  rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) hc₀ hc₁ hlift, hy]
 
-/-- **The horizontal extension is invariant under parallel transport** along every `C²` path,
-between any two times. -/
+/-- If `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`, its
+horizontal extension is invariant under parallel transport along any `C²` path between any two
+times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P y = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
-  rw [← hA.horizontalLift_comp_smoothTransition hγ hy]
+  by_cases hy : proj G P y = γ s
+  case neg => rw [horizontalLift_of_proj_ne A γ s y hy]
+  rw [← hA.horizontalLift_comp_smoothTransition hγ]
   exact horizontalExtension_horizontalLift_of_rest hA hc (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     (fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ)
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
-  {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+/-- **Path independence.** Suppose `c` is invariant under left multiplication by the based
+holonomies of `A` at `x₀`. If `y` is the right translate by `k` of the transport of `x₀` along
+any `C²` path, the horizontal extension of `c` takes the value `c k` at `y`. -/
+theorem horizontalExtension_eq {y : ManifoldTotalSpace G P} {γ : ℝ → B}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {k : G}
+    (hk : op k • horizontalLift A γ s x₀ t = y) :
+    horizontalExtension A x₀ c y = c k := by
+  simpa only [hA.horizontalLift_op_smul, hk, horizontalExtension_op_smul_self hc] using
+    horizontalExtension_horizontalLift hA hc (y := op k • x₀) (s := s) hγ t
+
+variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]
 
-/-- **The horizontal extension of a `C^n` map is `C^n`**, for every `n ≤ ∞`: if `c` is `C^n` and
-invariant under left multiplication by the based holonomies of `A` at `x₀`, then its horizontal
-extension is `C^n` on the total space. -/
-theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
+/-- **The horizontal extension of a `C^n` map is `C^n`** over a finite-dimensional base without
+boundary. Assume `n ≤ ∞` and `c` is invariant under left multiplication by the based holonomies
+of `A` at `x₀`. -/
+theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ EB] {n : ℕ∞ω}
+    (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
     ContMDiff (IB.prod IG) IF n (horizontalExtension A x₀ c) := by
   -- Near `y₀`, write `y = σ(π y) · h(y)` for a local section `σ` through transport of `y₀` along
   -- smooth paths and a smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀`
   -- with `y₀ = z₀ · k₀`.
   intro y₀
   obtain ⟨σ, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀
-  obtain ⟨k₀, hk₀⟩ := exists_horizontalExtension_op_smul_eq hA hc y₀
+  let k₀ := horizontalExtension A x₀ id y₀
   set b₁ := proj G P y₀
   set fc := ManifoldTotalSpace.fiberCoord G P b₁
   -- Near `b₁`, `σ b` lies over `b`, and the extension takes the same values along the right
@@ -280,9 +301,9 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
     have hy₀ : proj G P y₀ = γ 0 := (h₀ 0 le_rfl).symm
     refine ⟨by rw [hσb, hA.proj_horizontalLift hγ2 hy₀, h₁ 1 le_rfl], fun h ↦ ?_⟩
     have hlift : horizontalLift A γ 0 (op h • y₀) 1 = op h • horizontalLift A γ 0 y₀ 1 :=
-      congrFun (hA.horizontalLift_op_smul hγ2 hy₀ h) 1
-    have hy₀h : proj G P (op h • y₀) = γ 0 := by rw [ManifoldTotalSpace.proj_smul, hy₀]
-    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2 hy₀h, hk₀]
+      congrFun (hA.horizontalLift_op_smul h) 1
+    rw [hσb, ← hlift, horizontalExtension_horizontalLift hA hc hγ2,
+      horizontalExtension_op_smul_eq_apply_mul]
   have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁
   have hproj : ContMDiffAt (IB.prod IG) IB ∞ (proj G P) y₀ :=
     ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG y₀
@@ -303,36 +324,22 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
   conv_lhs => rw [← hrep]
   exact hσu (h y)
 
-/-- **The horizontal extension is constant along horizontal vectors**: for a `C¹` map `c`, the
-derivative of its horizontal extension vanishes on every horizontal vector, the velocity at time
-`0` of a horizontal lift. -/
-theorem mfderiv_horizontalExtension_apply_eq_zero (hc₁ : ContMDiff IG IF 1 c)
-    {x : ManifoldTotalSpace G P} {v : TangentSpace (IB.prod IG) x}
-    (hv : v ∈ horizontalDistribution A x) :
+/-- Suppose `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`.
+Over an interior point of the base, the derivative of the horizontal extension annihilates
+horizontal vectors wherever the extension is differentiable. Indeed, they are velocities of
+horizontal lifts along which the extension is constant. At points where the extension is
+not differentiable, `mfderiv` defaults to zero. -/
+theorem mfderiv_horizontalExtension_apply_eq_zero
+    {x : ManifoldTotalSpace G P} (hx : IB.IsInteriorPoint (proj G P x))
+    {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) x v = 0 := by
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P x)
-    BoundarylessManifold.isInteriorPoint (mfderiv (IB.prod IG) IB (proj G P) x v) 0
-  rw [Manifold.curveVelocity_apply] at hvel
-  have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
-  have hx : proj G P x = γ 0 := hγ0.symm
-  set L := horizontalLift A γ 0 x
-  have hLd := hA.mdifferentiable_horizontalLift hγ2 hx
-  have hL0 : L 0 = x := hA.horizontalLift_self hγ2 hx
-  -- The velocity of `L` at `0` is `v`, the horizontal vector over `dπ v`.
-  have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
-    hA.mfderiv_horizontalLift_self_apply_one hγ2 hx hv hvel
-  -- Along `L` the horizontal extension is constant.
-  have hconst : horizontalExtension A x₀ c ∘ L = fun _ ↦ horizontalExtension A x₀ c x :=
-    funext fun t ↦ horizontalExtension_horizontalLift hA hc hγ2 hx t
-  have hsd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0) :=
-    (contMDiff_horizontalExtension hA hc (by norm_cast) hc₁ (L 0)).mdifferentiableAt
-      one_ne_zero
-  have hchain : mfderiv 𝓘(ℝ, ℝ) IF (horizontalExtension A x₀ c ∘ L) 0 1 =
-      mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0)
-        (mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1) :=
-    mfderiv_comp_apply 0 hsd (hLd 0) 1
-  rw [hconst, mfderiv_const, hLv, hL0] at hchain
-  exact hchain.symm
+  by_cases hd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) x
+  case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd, zero_apply]
+  obtain ⟨γ, -, hγ, -, hvel⟩ := hA.exists_contMDiff_curveVelocity_comp_horizontalLift_eq hx hv hd 0
+  have hconst : horizontalExtension A x₀ c ∘ horizontalLift A γ 0 x =
+      fun _ ↦ horizontalExtension A x₀ c x :=
+    funext fun t ↦ horizontalExtension_horizontalLift hA hc (hγ.of_le (by norm_cast)) t
+  rw [← hvel, hconst, Manifold.curveVelocity_const]
 
 end IsConnectionForm
 

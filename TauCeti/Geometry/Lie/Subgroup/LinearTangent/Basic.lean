@@ -79,7 +79,8 @@ theorem _root_.Topology.IsClosedEmbedding.le_of_linearTangent_le
       (fun _ hz ↦ mem_linearTangent_iff_mem_linearLieSubalgebra.mp
         (h (mem_linearTangent_iff_mem_linearLieSubalgebra.mpr hz))))
 
-/-- If the larger subgroup is closed and connected, equal dimensions imply equality. -/
+/-- Suppose `H ≤ K` and `K` is closed and connected. If the dimension of the tangent space
+of `K` is at most that of `H`, then `H = K`. -/
 theorem _root_.Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le
     (hK : IsClosed (K : Set G)) [ConnectedSpace K] (h : H ≤ K)
     (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by

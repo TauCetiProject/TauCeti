@@ -12,8 +12,10 @@ import TauCeti.Algebra.Lie.Basic
 /-!
 # Tangent spaces of conjugate subgroups
 
-Transport the intrinsic adjoint action to algebra coordinates. The representation
-need not be injective and the subgroups need not be closed.
+In a linear representation `ρ`, conjugation by `ρ g` maps the tangent space of `H`
+onto the tangent space of `g H g⁻¹`. Thus conjugate subgroups have tangent spaces
+of equal dimension. The representation need not be injective and the subgroups
+need not be closed.
 -/
 
 public section

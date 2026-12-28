@@ -27,8 +27,8 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G}
 
-/-- For a countable stabilizer, containment of the orbit of a connected
-Baire subgroup in a closed subgroup orbit implies subgroup inclusion. -/
+/-- Suppose the stabilizer of `x` is countable, `H` is a connected Baire subgroup and
+`K` is a closed subgroup. If the `H`-orbit of `x` is a subset of its `K`-orbit, then `H ≤ K`. -/
 theorem le_of_orbit_subset (H : Subgroup G) {X : Type*} [MulAction G X] {x : X}
     [Countable (MulAction.stabilizer G x)] [BaireSpace H]
     [ConnectedSpace H] (hK : IsClosed (K : Set G))

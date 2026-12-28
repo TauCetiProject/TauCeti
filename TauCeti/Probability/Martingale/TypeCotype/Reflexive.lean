@@ -5,22 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.TypeCotype.Duality
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+public import TauCeti.Probability.Martingale.TypeCotype.Duality
+public import TauCeti.Probability.Martingale.TypeCotype.FiniteRepresentability
 import TauCeti.Probability.Martingale.TreeAverage.SeparatedHulls
+import TauCeti.Probability.Martingale.TypeCotype.ChangeExponent
 
 /-!
-# Reflexivity from martingale type and cotype
+# Superreflexivity from martingale type and cotype
 
 A Banach space with finite martingale cotype at any positive inner and outer exponents
 is reflexive. Indeed, nonreflexivity produces unit-ball binary martingales of arbitrarily
 large depth whose jumps all exceed one fixed positive number. Their jump norms grow as
 the depth to the reciprocal cotype exponent, contradicting the cotype bound.
 
-Nontrivial martingale type, with matching inner and outer exponents greater than one,
-also implies reflexivity: type gives finite cotype of the dual, and reflexivity of the
-dual implies reflexivity of the original Banach space. Both results hold over the real
-and complex fields, and reflexivity is stated as surjectivity of the canonical bidual map.
+Martingale type with both exponents greater than one also implies reflexivity.
+Changing the outer exponent to the type exponent gives finite cotype of the dual,
+and reflexivity of the dual implies reflexivity of the original Banach space.
+
+Both conclusions hold for every Banach space finitely representable in the given
+space, which is the superreflexivity assertion. We express reflexivity over the
+real or complex field as surjectivity of the canonical bidual map.
 
 The binary martingales come from
 `TauCeti.exists_bounded_binary_martingale_of_not_surjective_inclusionInDoubleDual`;
@@ -74,14 +79,34 @@ theorem MartingaleCotypeBound.surjective_inclusionInDoubleDual {q r : ℝ} {C : 
     (by positivity) (by finiteness : (C : ℝ≥0∞) ^ q ≠ ∞)
   exact (not_lt_of_ge (hbound n)) hn
 
-/-- Nontrivial martingale type with matching exponents implies reflexivity of a real or
-complex Banach space. The conclusion follows from finite cotype of its continuous dual. -/
-theorem MartingaleTypeBound.surjective_inclusionInDoubleDual {t : ℝ} {C : ℝ≥0}
-    (h : MartingaleTypeBound E t t C) (ht : 1 < t) :
+/-- Martingale type with both exponents greater than one implies reflexivity of a real
+or complex Banach space. -/
+theorem MartingaleTypeBound.surjective_inclusionInDoubleDual {t r : ℝ} {C : ℝ≥0}
+    (h : MartingaleTypeBound E t r C) (ht : 1 < t) (hr : 1 < r) :
     Function.Surjective (inclusionInDoubleDual 𝕜 E) := by
   have ht' := Real.HolderConjugate.conjExponent ht
+  have hd := (h.change_outer_exponent ht.le hr ht).martingaleCotypeBound_strongDual 𝕜 ht'
   exact surjective_inclusionInDoubleDual_of_strongDual
-    ((h.martingaleCotypeBound_strongDual 𝕜 ht').surjective_inclusionInDoubleDual
-      ht'.symm.pos ht'.symm.pos)
+    (hd.surjective_inclusionInDoubleDual ht'.symm.pos ht'.symm.pos)
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G]
+
+/-- Every Banach space finitely representable in a space of finite martingale cotype
+is reflexive, for any positive inner and outer exponents. -/
+theorem MartingaleCotypeBound.surjective_inclusionInDoubleDual_of_finitelyRepresentable
+    {q r : ℝ} {C : ℝ≥0} (h : MartingaleCotypeBound E q r C) (hq : 0 < q) (hr : 0 < r)
+    (hG : FinitelyRepresentable 𝕜 G E) :
+    Function.Surjective (inclusionInDoubleDual 𝕜 G) :=
+  letI := NormedSpace.restrictScalars ℝ 𝕜 G
+  (h.finitelyRepresentable hG hq).surjective_inclusionInDoubleDual hq hr
+
+/-- Every Banach space finitely representable in a space of martingale type with both
+exponents greater than one is reflexive. -/
+theorem MartingaleTypeBound.surjective_inclusionInDoubleDual_of_finitelyRepresentable
+    {t r : ℝ} {C : ℝ≥0} (h : MartingaleTypeBound E t r C) (ht : 1 < t) (hr : 1 < r)
+    (hG : FinitelyRepresentable 𝕜 G E) :
+    Function.Surjective (inclusionInDoubleDual 𝕜 G) :=
+  letI := NormedSpace.restrictScalars ℝ 𝕜 G
+  (h.finitelyRepresentable hG (zero_lt_one.trans ht)).surjective_inclusionInDoubleDual ht hr
 
 end TauCeti
