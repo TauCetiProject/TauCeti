@@ -825,8 +825,9 @@ private theorem all_bitRowCheck_b :
     ((List.range 3510).all (bitRowCheck graphRow networkB b)) = true := by
   decide +kernel
 
-/-- The cells of the seven base points have `3510`, `693`, `512`, `240`, `36`, `6` and `2`
-points. -/
+/-- The cell of each of the seven base points, with respect to the base points before it in
+`seeds` and with the numbers of neighbours counted modulo `8`, has `3510`, `693`, `512`, `240`,
+`36`, `6` and `2` points, in this order. -/
 private theorem bitRowCellSizes_seeds :
     bitRowCellSizes graphRow 3 seeds = [3510, 693, 512, 240, 36, 6, 2] := by
   decide +kernel

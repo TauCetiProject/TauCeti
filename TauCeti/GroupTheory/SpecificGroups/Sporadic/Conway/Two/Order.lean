@@ -569,12 +569,8 @@ private theorem label_b (x : Fin 2300) : label (b x) = addResidue 1 (label x) :=
   rw [label, coe_b_apply]
   exact h.2
 
-private theorem label_injective : Function.Injective label := by
-  obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp isSome_setBits?_label
-  have hnodup := (Nat.setBits?_eq_some_iff.mp hm).1
-  intro x y h
-  exact Fin.ext (List.inj_on_of_nodup_map hnodup (List.mem_range.mpr x.isLt)
-    (List.mem_range.mpr y.isLt) h)
+private theorem label_injective : Function.Injective label := fun x y h ↦
+  Fin.ext (Nat.injOn_of_setBits?_isSome isSome_setBits?_label x.isLt y.isLt h)
 
 /-- The labelling, as a permutation of `Fin 2300`: an injective map of a finite type to itself
 is bijective. -/
@@ -960,10 +956,8 @@ keys of the labels, which are distinct, so it is the identity. -/
 private theorem stabilizerChain_eight_eq_bot : Co2.stabilizerChain base 8 = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ Equiv.ext fun x ↦ ?_
   rw [Equiv.Perm.one_apply]
-  obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp isSome_setBits?_key
-  have hnodup := (Nat.setBits?_eq_some_iff.mp hm).1
-  refine label_injective (List.inj_on_of_nodup_map hnodup (List.mem_range.mpr (label_lt _))
-    (List.mem_range.mpr (label_lt _)) ?_)
+  refine label_injective
+    (Nat.injOn_of_setBits?_isSome isSome_setBits?_key (label_lt _) (label_lt _) ?_)
   rw [key, key, List.foldl_ext (fun acc T ↦ Nat.add (Nat.mul acc 74) (value T (label (g x))))
     (fun acc T ↦ Nat.add (Nat.mul acc 74) (value T (label x))) 0
     fun acc T hT ↦ by rw [(isInvariant_of_mem_tables hT).value_apply hg x]]
