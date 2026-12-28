@@ -31,9 +31,9 @@ topological generator of `ℤ_p(1)`. A twist trivial on inertia and passage to t
 condition in any dimension. For the matrices of a representation on a free module, protection
 does not depend on the basis, and can be tested on the dual.
 
-When `μ_p ⊂ K` and Frobenius acts unipotently, a Frobenius lift is an upper transvection in the
-basis normalizing inertia, and over `𝔽_p` its product with a suitable power of a tame generator is
-a Frobenius lift acting trivially.
+When Frobenius acts unipotently, a Frobenius lift is an upper transvection in the basis normalizing
+inertia, and over `𝔽_p` its product with a suitable power of a tame generator is a Frobenius lift
+acting trivially.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
 *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemmas 3.1 and 3.3
@@ -185,6 +185,35 @@ theorem exists_ne_apply_ne_zero (h1 : ρ σ ≠ 1) : ∃ i j, i ≠ j ∧ (ρ σ
 
 end IsProtectedAt
 
+/-- **Unipotent elements at a protected place.** Let `ρ` be a two-dimensional representation over a
+field, protected at a normal subgroup `I`. In a basis in which some `τ ∈ I` acts as the standard
+transvection, every `φ` acting unipotently, for instance a Frobenius lift, acts as an upper
+transvection. -/
+theorem IsProtectedAt.exists_conj_eq_upperRightHom {k : Type*} [Field k] [hI : I.Normal]
+    {ρ : G →* GL (Fin 2) k} (h : ρ.IsProtectedAt I) {τ φ : G} (hτ : τ ∈ I) {P : GL (Fin 2) k}
+    (hP : MulAut.conj P (ρ τ) = upperRightHom 1) (hu : IsNilpotent ((ρ φ).val - 1)) :
+    ∃ b : k, MulAut.conj P (ρ φ) = upperRightHom b := by
+  have hconj (σ : G) (hσ : IsNilpotent ((ρ σ).val - 1)) :
+      IsNilpotent ((MulAut.conj P (ρ σ)).val - 1) := by
+    rwa [MulAut.conj_apply, Units.val_mul, Units.val_mul, Units.isNilpotent_conj_sub_one_iff]
+  refine ⟨_, eq_upperRightHom_of_isNilpotent_sub_one (hconj φ hu) ?_⟩
+  -- `τ * (φ * τ * φ⁻¹) ∈ I` is unipotent, and has trace `2 - c ^ 2 / det` for the lower left
+  -- entry `c` of `φ`.
+  have ht := (isNilpotent_trace_of_isNilpotent (hconj (τ * (φ * τ * φ⁻¹))
+    (h.isNilpotent_sub_one _ (I.mul_mem hτ (hI.conj_mem τ hτ φ))))).eq_zero
+  simp only [map_mul, map_inv, hP] at ht
+  generalize MulAut.conj P (ρ φ) = g at ht ⊢
+  have hd : g.val.det ≠ 0 := g.det.ne_zero
+  rw [Units.val_mul, Units.val_mul, Units.val_mul, coe_units_inv, inv_def, Ring.inverse_eq_inv',
+    adjugate_fin_two] at ht
+  simp only [trace_fin_two, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
+    upperRightHom_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one, mul_one,
+    cons_val_one, mul_zero, add_zero, Matrix.smul_apply, smul_eq_mul, mul_neg, one_mul,
+    one_apply_eq, zero_mul, zero_add] at ht
+  rw [det_fin_two] at hd ht
+  field_simp at ht
+  exact (pow_eq_zero_iff two_ne_zero).1 (show g 1 0 ^ 2 = 0 by linear_combination -ht)
+
 end Group
 
 namespace IsProtectedAt
@@ -325,44 +354,6 @@ theorem exists_frobenius_eq_scalar_mul_upperRightHom {τ : inertiaSubgroup K} {P
   exact ⟨_, _, hF⟩
 
 end IsProtectedAt
-
-/-- **Unipotent Frobenius at a protected place.** Let `ρ` be a two-dimensional locally constant
-protected representation over a field in which the residue cardinality is one. If a Frobenius lift
-acts unipotently, it is an upper transvection in the same basis as inertia. -/
-theorem IsProtectedAt.exists_frobenius_eq_upperRightHom {K : Type*} [Field K] [ValuativeRel K]
-    [TopologicalSpace K] [IsNonarchimedeanLocalField K] {k : Type*} [Field k]
-    {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) k} (h : ρ.IsProtectedAt (inertiaSubgroup K))
-    (hc : IsLocallyConstant ρ) {τ : inertiaSubgroup K} {P : GL (Fin 2) k}
-    (hP : MulAut.conj P (ρ τ) = upperRightHom 1)
-    {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ)
-    (hq : (Nat.card 𝓀[K] : k) = 1) (hu : IsNilpotent ((ρ φ).val - 1)) :
-    ∃ b : k, MulAut.conj P (ρ φ) = upperRightHom b := by
-  -- `#𝓀[K] = 1` in `k` forces `k` to have positive characteristic, prime to that of `𝓀[K]`.
-  obtain ⟨p, _⟩ := CharP.exists k
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    have := CharP.charP_to_charZero k
-    exact Finite.one_lt_card.ne' (Nat.cast_eq_one.1 hq)
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
-  have hp : p.Coprime (ringChar 𝓀[K]) := by
-    refine (Nat.coprime_primes Fact.out (CharP.prime_ringChar 𝓀[K])).2 fun he ↦ ?_
-    let := Fintype.ofFinite 𝓀[K]
-    rw [Nat.card_eq_fintype_card,
-      (CharP.cast_eq_zero_iff k p _).2 (he ▸ ringChar.dvd (Nat.cast_card_eq_zero _))] at hq
-    exact zero_ne_one hq
-  obtain ⟨a, b, hF⟩ := h.exists_frobenius_eq_scalar_mul_upperRightHom hc hp hP hφ hq
-  suffices ha : a = 1 by exact ⟨b, by rw [hF, ha, map_one, one_mul]⟩
-  have hu' : IsNilpotent ((MulAut.conj P (ρ φ)).val - 1) := by
-    rwa [MulAut.conj_apply, Units.val_mul, Units.val_mul, Units.isNilpotent_conj_sub_one_iff]
-  have hJ : GeneralLinearGroup.scalar (Fin 2) a * upperRightHom b = jordanGL a (a * b) := by
-    rw [jordanGL_eq_scalar_mul_transvectionUnit, ← upperRightHom_eq_transvectionUnit,
-      Units.inv_mul_cancel_left]
-  obtain ⟨r, hr⟩ := hu'
-  have hdet := congrArg Matrix.det hr
-  rw [hF, hJ, coe_jordanGL, det_pow, det_zero] at hdet
-  have := eq_zero_of_pow_eq_zero hdet
-  exact Units.ext (sub_eq_zero.1 (mul_self_eq_zero.1 (by simpa [det_fin_two] using this)))
-
 end MonoidHom
 
 /-- A scalar times a transvection with parameter `b` becomes scalar after changing the
@@ -394,9 +385,9 @@ theorem TauCeti.IsArithFrobeniusLift.exists_mul_zpow_eq_scalar_iff
 namespace MonoidHom
 
 /-- **Frobenius lifts acting trivially.** Let `ρ` be a two-dimensional locally constant protected
-representation over `𝔽_p`, with `p` prime to the residue characteristic and the residue cardinality
-`≡ 1 mod p`. If a Frobenius lift `φ` acts unipotently, then `φ τ ^ m` acts trivially for some power
-of a lift `τ` of a topological generator of `ℤ_p(1)`. -/
+representation over `𝔽_p`, with `p` prime to the residue characteristic. If a Frobenius lift `φ`
+acts unipotently, then `φ τ ^ m` acts trivially for some power of a lift `τ` of a topological
+generator of `ℤ_p(1)`. -/
 theorem IsProtectedAt.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one {K : Type*} [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {p : ℕ} [Fact p.Prime]
     {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
@@ -404,29 +395,27 @@ theorem IsProtectedAt.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one {K : Typ
     (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤)
     {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ)
-    (hq : (Nat.card 𝓀[K] : ZMod p) = 1) (hu : IsNilpotent ((ρ φ).val - 1)) :
+    (hu : IsNilpotent ((ρ φ).val - 1)) :
     ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
       ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
   rw [← MulAut.conj_apply] at hP
-  obtain ⟨b, hF⟩ := h.exists_frobenius_eq_upperRightHom hc hP hφ hq hu
+  obtain ⟨b, hF⟩ := h.exists_conj_eq_upperRightHom τ.property hP hu
   obtain ⟨m, hm, he⟩ := (hφ.exists_mul_zpow_eq_scalar_iff (a := 1) hP (by
     rw [hF, map_one, one_mul])).2 ⟨b.val, by simp⟩
   exact ⟨m, hm, (MulAut.conj P).injective (by rw [he, map_one, map_one])⟩
 
 /-- **Normal form of inertia and Frobenius over `𝔽_p`.** Let `ρ` be a two-dimensional locally
-constant protected representation over `𝔽_p`, with `p` prime to the residue characteristic and the
-residue cardinality `≡ 1 mod p`, on which every Frobenius lift acts unipotently. In a suitable
-basis a lift `τ` of a topological generator of `ℤ_p(1)` acts by `[[1, 1], [0, 1]]` and each
-Frobenius lift `φ` by some `[[1, c], [0, 1]]`. Moreover some `φ τ ^ m`, which is again a Frobenius
-lift, acts trivially. -/
+constant protected representation over `𝔽_p`, with `p` prime to the residue characteristic, on
+which every Frobenius lift acts unipotently. In a suitable basis a lift `τ` of a topological
+generator of `ℤ_p(1)` acts by `[[1, 1], [0, 1]]` and each Frobenius lift `φ` by some
+`[[1, c], [0, 1]]`. Moreover some `φ τ ^ m`, which is again a Frobenius lift, acts trivially. -/
 theorem IsProtectedAt.exists_conj_eq_upperRightHom_and_forall_frobenius {K : Type*} [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {p : ℕ} [Fact p.Prime]
     {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
     (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
     (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤)
-    (hq : (Nat.card 𝓀[K] : ZMod p) = 1)
     (hu : ∀ φ, IsArithFrobeniusLift K φ → IsNilpotent ((ρ φ).val - 1)) :
     ∃ P : GL (Fin 2) (ZMod p), MulAut.conj P (ρ τ) = upperRightHom 1 ∧
       ∀ φ : Field.absoluteGaloisGroup K, IsArithFrobeniusLift K φ →
@@ -435,7 +424,7 @@ theorem IsProtectedAt.exists_conj_eq_upperRightHom_and_forall_frobenius {K : Typ
           ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
   rw [← MulAut.conj_apply] at hP
-  exact ⟨P, hP, fun φ hφ ↦ ⟨h.exists_frobenius_eq_upperRightHom hc hP hφ hq (hu φ hφ),
-    h.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ hq (hu φ hφ)⟩⟩
+  exact ⟨P, hP, fun φ hφ ↦ ⟨h.exists_conj_eq_upperRightHom τ.property hP (hu φ hφ),
+    h.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ (hu φ hφ)⟩⟩
 
 end MonoidHom

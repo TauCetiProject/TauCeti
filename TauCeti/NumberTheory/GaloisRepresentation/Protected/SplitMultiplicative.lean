@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.SplitMultiplicative
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Continuous
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -139,7 +138,6 @@ theorem exists_frobenius_torsionGaloisRepresentation_eq_upperRightHom
   refine ((hE.isProtectedAt_torsionGaloisRepresentation_iff hp b).2
     hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
     (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
-    (natCast_natCard_residueField_eq_one hp _)
     fun φ _ ↦ (hE.isProtectedAt_top hp hΔ b).isNilpotent_sub_one φ (Subgroup.mem_top φ)
   exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (MonoidHom.mem_ker.1 hσ))
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
@@ -164,7 +162,6 @@ theorem exists_frobenius_dual_torsionGaloisRepresentation_eq_upperRightHom
   refine ((hE.isProtectedAt_dual_torsionGaloisRepresentation_iff hp b).2
     hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
     (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
-    (natCast_natCard_residueField_eq_one hp _)
     fun φ _ ↦ htop.isNilpotent_sub_one φ (Subgroup.mem_top φ)
   exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (Representation.ker_le_ker_dual _ hσ))
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
