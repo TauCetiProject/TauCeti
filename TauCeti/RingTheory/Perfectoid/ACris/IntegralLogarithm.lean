@@ -35,8 +35,8 @@ values by `p`.
 
 ## Main results
 
-* `ACris.hasSum_logTeichmuller`, `ACris.evalₐ_logTeichmuller`: the logarithmic series, and the finite
-  sums which represent it modulo the powers of `p`.
+* `ACris.hasSum_logTeichmuller`, `ACris.evalₐ_logTeichmuller`: the logarithmic series, and the
+  finite sums which represent it modulo the powers of `p`.
 * `ACris.presentation_logTeichmuller`: for a generator `ξ` of `ker θ`, the logarithm in the
   presentation of `A_cris` as the completed divided-power envelope of `ξ`.
 * `ACris.map_tateLogarithm`: naturality.
@@ -136,7 +136,8 @@ theorem hasSum_logTeichmuller_of_xi_mem {x : Additive (tateSubgroup R p)}
     (hξ : xi p x.toMul.val.val ∈ kerθ) :
     HasSum (fun n : ℕ ↦ (-1) ^ n * (n.factorial : ACris p R) *
       (algebraMap W (ACris p R)
-          ((_root_.WittVector.frobeniusEquiv p (PreTilt R p)).symm (mu p x.toMul.val.val)) ^ (n + 1) *
+            ((_root_.WittVector.frobeniusEquiv p (PreTilt R p)).symm (mu p x.toMul.val.val)) ^
+              (n + 1) *
         (γ).dpow (n + 1) (algebraMap W (ACris p R) (xi p x.toMul.val.val))))
       (logTeichmuller p x) := by
   simpa only [dividedPowers_dpow_algebraMap_mu p hξ] using hasSum_logTeichmuller p x
@@ -179,7 +180,8 @@ theorem presentation_logTeichmuller {ξ : _root_.WittVector p (PreTilt R p)}
     (hξ : kerθ = Ideal.span {ξ}) (x : Additive (tateSubgroup R p))
     (hx : algebraMap W (periodPDEnvelope p W ξ) (mu p x.toMul.val.val) ∈
       periodPDEnvelope.pdIdeal p W ξ) :
-    presentation p hξ (logTeichmuller p x) = periodPDEnvelopeCompletion.logOneAdd p W ξ ⟨_, hx⟩ := by
+    presentation p hξ (logTeichmuller p x) =
+      periodPDEnvelopeCompletion.logOneAdd p W ξ ⟨_, hx⟩ := by
   rw [periodPDEnvelopeCompletion.logOneAdd_eq_dividedPowers_logOneAdd]
   refine ((γ).map_logOneAdd (RingHom.id _) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)

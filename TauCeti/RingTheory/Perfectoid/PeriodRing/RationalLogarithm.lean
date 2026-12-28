@@ -353,7 +353,8 @@ theorem smul_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     σ • ACris.tateLogarithm p 𝓞_ℂ_[p] x =
       (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val •
         ACris.tateLogarithm p 𝓞_ℂ_[p] x := by
-  rw [ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul, PadicComplex.cyclotomicCharacter_integer]
+  rw [ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul,
+    PadicComplex.cyclotomicCharacter_integer]
 
 /-- For the integers of `ℂ_p`, the Galois group acts on the period line of `B⁺_cris` by the
 cyclotomic character of the algebraic closure of `ℚ_p`. -/
