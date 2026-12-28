@@ -36,46 +36,10 @@ on a bounded interval this is the classical bound `2 - γ`.
 
 public section
 
-open Filter Metric Module Set Topology
+open Filter Metric Module Set TauCeti Topology
 open scoped ENNReal NNReal
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-namespace TauCeti
-
-/-- A ball of radius `C ε ^ γ` in a space of dimension `n` is covered by a constant multiple of
-`ε ^ (-(1 - γ) n)` balls of radius `ε ≤ 1`. -/
-private theorem coveringNumber_closedBall_mul_rpow_le (x : E) (C γ : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε)
-    (hε1 : ε ≤ 1) :
-    (coveringNumber ε (closedBall x (C * ε ^ (γ : ℝ) : ℝ≥0)) : ℝ≥0∞) ≤
-      (1 + 2 * C) ^ finrank ℝ E *
-        (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E * (1 - γ) : ℝ≥0) : ℝ) := by
-  have h0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
-  have h1 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (by exact_mod_cast hε1)
-  have hγ : 1 - (γ : ℝ) ≤ ((1 - γ : ℝ≥0) : ℝ) := by
-    rw [sub_le_iff_le_add]; exact_mod_cast le_tsub_add
-  have hpow : (ε : ℝ≥0∞) ^ (γ : ℝ) / ε ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
-    calc (ε : ℝ≥0∞) ^ (γ : ℝ) / ε = (ε : ℝ≥0∞)⁻¹ ^ (1 - (γ : ℝ)) := by
-          rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub,
-            ENNReal.rpow_sub _ _ h0 ENNReal.coe_ne_top, ENNReal.rpow_one]
-      _ ≤ _ := ENNReal.rpow_le_rpow_of_exponent_le h1 hγ
-  have h2 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
-    simpa using ENNReal.rpow_le_rpow h1 (1 - γ : ℝ≥0).coe_nonneg
-  calc (coveringNumber ε (closedBall x (C * ε ^ (γ : ℝ) : ℝ≥0)) : ℝ≥0∞)
-      ≤ (1 + 2 * ((C * ε ^ (γ : ℝ) : ℝ≥0) : ℝ≥0∞) / ε) ^ finrank ℝ E :=
-        coveringNumber_le_of_subset_closedBall subset_rfl
-    _ ≤ ((1 + 2 * C) * (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ)) ^ finrank ℝ E := by
-        gcongr
-        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ γ.coe_nonneg, add_mul, one_mul,
-          ← mul_assoc, mul_div_assoc]
-        gcongr
-    _ = _ := by
-        rw [mul_pow, NNReal.coe_mul, mul_comm (_ : ℝ), NNReal.coe_natCast, ENNReal.rpow_mul,
-          ENNReal.rpow_natCast]
-
-end TauCeti
-
-open TauCeti
 
 /-- If `f` is Hölder continuous on `A`, then the covering number of its graph over `A` at radius
 `2 ε` is at most the product of the covering numbers at radius `ε` of `A` and of the ball of radius
@@ -136,7 +100,8 @@ theorem HolderOnWith.upperBoxDim_graphOn_le {X : Type*} [PseudoEMetricSpace X] {
     hhalf.eventually (Ioc_mem_nhdsGT zero_lt_one)] with δ hN hδ
   obtain ⟨ε, rfl⟩ : ∃ ε, δ = 2 * ε := ⟨δ / 2, by rw [mul_div_cancel₀ _ two_ne_zero]⟩
   rw [mul_div_cancel_left₀ _ two_ne_zero] at hN hδ
-  have hT := coveringNumber_closedBall_mul_rpow_le (0 : E) C γ hδ.1 hδ.2
+  have hT := coveringNumber_le_of_subset_closedBall_mul_rpow (E := E) (x := 0) (C := C) (γ := γ)
+    hδ.2 subset_rfl
   calc (coveringNumber (2 * ε) (A.graphOn f) : ℝ≥0∞)
       ≤ ((coveringNumber ε A *
           coveringNumber ε (closedBall (0 : E) (C * ε ^ (γ : ℝ) : ℝ≥0)) : ℕ∞) : ℝ≥0∞) :=

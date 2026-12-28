@@ -10,14 +10,11 @@ public import TauCeti.MeasureTheory.Measure.RieszCapacity
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 import TauCeti.Analysis.Normed.Module.BoxCountingDimension
 import TauCeti.Analysis.Normed.Module.HolderGraph
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 import TauCeti.MeasureTheory.Measure.Hausdorff.RandomImage
 import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The graph of linear Brownian motion has dimension three halves
@@ -68,52 +65,6 @@ open scoped NNReal ENNReal Topology
 
 namespace ProbabilityTheory
 
-/-- For `1 < α`, the mean of `max v |x| ^ (-α)` under the centred Gaussian law of variance `v` is
-at most a constant multiple of `v ^ (-(α - 1 / 2))`. -/
-private theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (hα : 1 < α) :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ v : ℝ≥0,
-      ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v ≤
-        C * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) := by
-  set K := ∫⁻ x : ℝ, max 1 ‖x‖ₑ ^ (-α) with hK
-  have hKtop : K ≠ ∞ := lintegral_max_one_eNorm_rpow_neg_ne_top volume (by simpa using hα)
-  refine ⟨1 + K, by finiteness, fun v ↦ ?_⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · -- at variance `0` the right-hand side is infinite
-    rw [ENNReal.coe_zero, ENNReal.zero_rpow_of_neg (by linarith), ENNReal.mul_top (by simp)]
-    exact le_top
-  have hv' : (0 : ℝ) < v := by positivity
-  have hv0 : (v : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hv
-  have hdens (x : ℝ) : gaussianPDF 0 v x ≤ (v : ℝ≥0∞) ^ (-(1 / 2) : ℝ) := by
-    refine (TauCeti.Probability.gaussianPDF_le 0 v x).trans ?_
-    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hv', Real.rpow_neg hv'.le,
-      ← Real.sqrt_eq_rpow]
-    gcongr
-    nlinarith [Real.two_le_pi]
-  -- the substitution `x = v y`
-  have hscale : ∫⁻ x : ℝ, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) = (v : ℝ≥0∞) ^ (1 - α) * K := by
-    have h := Measure.lintegral_comp_inv_smul (volume : Measure ℝ)
-      (fun x : ℝ ↦ max (1 : ℝ≥0∞) ‖x‖ₑ ^ (-α)) hv'.ne'
-    rw [Module.finrank_self, pow_one, abs_of_pos hv', ENNReal.ofReal_coe_nnreal, ← hK] at h
-    rw [sub_eq_neg_add, ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top, ENNReal.rpow_one, mul_assoc,
-      ← h, ← lintegral_const_mul' _ _ (by finiteness)]
-    refine lintegral_congr fun x ↦ ?_
-    rw [← ENNReal.mul_rpow_of_ne_top ENNReal.coe_ne_top (by finiteness), mul_max, mul_one,
-      smul_eq_mul, eNorm_mul, eNorm_inv hv'.ne', NNReal.eNorm_eq, ← mul_assoc,
-      ENNReal.mul_inv_cancel hv0 ENNReal.coe_ne_top, one_mul]
-  calc ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v
-      = ∫⁻ x, gaussianPDF 0 v x * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
-        rw [gaussianReal_of_var_ne_zero 0 hv, lintegral_withDensity_eq_lintegral_mul _
-          (measurable_gaussianPDF 0 v) (by fun_prop)]
-        simp only [Pi.mul_apply]
-    _ ≤ ∫⁻ x : ℝ, (v : ℝ≥0∞) ^ (-(1 / 2) : ℝ) * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
-        gcongr with x
-        exact hdens x
-    _ = K * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) := by
-        rw [lintegral_const_mul' _ _ (by finiteness), hscale, ← mul_assoc,
-          ← ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top, mul_comm]
-        ring_nf
-    _ ≤ _ := by gcongr; exact le_add_self
-
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
 /-- **Mean Riesz kernel along the graph of Brownian motion.** For `1 < α`, the mean of the kernel
@@ -124,7 +75,8 @@ theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le (hB : IsPreBr
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ s t : ℝ≥0,
       ∫⁻ ω, edist ((s : ℝ), B s ω) ((t : ℝ), B t ω) ^ (-α) ∂P ≤
         C * edist s t ^ (-(α - 1 / 2)) := by
-  obtain ⟨C, hC, h⟩ := exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le hα
+  obtain ⟨C, hC, h⟩ :=
+    TauCeti.Probability.exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le hα
   refine ⟨C, hC, fun s t ↦ ?_⟩
   have hst : edist (s : ℝ) t = nnDist (s : ℝ) t := eDist_nnDist _ _
   have hmeas : Measurable fun x : ℝ ↦ max (nnDist (s : ℝ) t : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by fun_prop
@@ -135,7 +87,7 @@ theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le (hB : IsPreBr
         (hB.hasLaw_sub s t).lintegral_comp hmeas.aemeasurable
     _ ≤ C * edist s t ^ (-(α - 1 / 2)) := by
         rw [← NNReal.isometry_coe.edist_eq, hst]
-        exact h _
+        exact h 0 _
 
 /-- **Expected energy of a measure on the graph of Brownian motion.** Let `1 < α`, and let `B` be a
 pre-Brownian motion that is jointly measurable in time and chance. The image on the random graph of

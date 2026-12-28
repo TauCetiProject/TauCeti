@@ -14,8 +14,8 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 A bounded subset of a real seminormed space of finite dimension `n` is covered by a constant
 multiple of `ε ^ (-n)` balls of radius `ε ≤ 1`, by the volumetric bound
-`TauCeti.coveringNumber_le_of_subset_closedBall`. Its box-counting dimensions are therefore at most
-`n`.
+`TauCeti.coveringNumber_le_of_subset_closedBall_mul_rpow`. Its box-counting dimensions are
+therefore at most `n`.
 
 ## Main results
 
@@ -42,12 +42,7 @@ theorem Bornology.IsBounded.upperBoxDim_le_finrank {E : Type*} [SeminormedAddCom
   refine upperBoxDim_le_of_eventually_le_mul (C := (1 + 2 * r.toNNReal) ^ finrank ℝ E)
     (by finiteness) ?_
   filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε hε
-  have h1 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (by exact_mod_cast hε.2)
-  calc (coveringNumber ε A : ℝ≥0∞)
-      ≤ (1 + 2 * r.toNNReal / ε) ^ finrank ℝ E := coveringNumber_le_of_subset_closedBall hr'
-    _ ≤ (1 + 2 * r.toNNReal) ^ finrank ℝ E * (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E : ℝ≥0) : ℝ) := by
-        rw [NNReal.coe_natCast, ENNReal.rpow_natCast, ← mul_pow, add_mul, one_mul, div_eq_mul_inv]
-        gcongr
+  simpa using coveringNumber_le_of_subset_closedBall_mul_rpow (γ := 0) hε.2 (by simpa using hr')
 
 /-- A bounded set of nonnegative real numbers has upper box-counting dimension at most one. -/
 theorem NNReal.upperBoxDim_le_one_of_isBounded {A : Set ℝ≥0} (hA : Bornology.IsBounded A) :
