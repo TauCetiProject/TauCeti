@@ -77,12 +77,14 @@ theorem isHomogeneous_iff_forall_apply : T.IsHomogeneous s ↔ ∀ r : ℝ, 0 < 
     rw [inv_smul_eq_iff₀ (by positivity), smul_smul, mul_comm, Real.rpow_add hr, Real.rpow_natCast]
   constructor
   · intro h r hr φ ψ hψ
-    rw [← key hr, ← compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, h r hr,
-      smul_apply]
+    have h' := compCLMOfContinuousLinearEquiv_smulLeft_apply (T := T) hr.ne' (by simp) hψ
+    rw [abs_of_pos hr, h r hr, smul_apply] at h'
+    exact (key hr φ ψ).1 h'.symm
   · intro h r hr
     ext φ
     have hψ := TauCeti.dilateTestFunction_apply hr.ne' (V := ⊤) (Ω := ⊤) (by simp) φ
-    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply, key hr]
+    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr.ne' (by simp) hψ, abs_of_pos hr,
+      smul_apply, key hr]
     exact h r hr φ _ hψ
 
 @[simp]

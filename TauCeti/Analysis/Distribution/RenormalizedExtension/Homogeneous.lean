@@ -111,8 +111,9 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
         r ^ (-finrank ℝ E : ℝ) • renormalizedExtension f μ 0 0 w' := by
     ext φ
     have hψ := dilateTestFunction_apply hr.ne' (V := ⊤) (Ω := ⊤) (by simp) φ
-    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply,
-      renormalizedExtension_zero_apply hn hfi' hw, renormalizedExtension_zero_apply hn hfi' hw'1,
+    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr.ne' (by simp) hψ, abs_of_pos hr,
+      smul_apply, renormalizedExtension_zero_apply hn hfi' hw,
+      renormalizedExtension_zero_apply hn hfi' hw'1,
       ← Measure.integral_comp_smul_of_nonneg μ _ r (hR := hr.le), ← integral_smul]
     refine integral_congr_ae (hfr.mono fun x hx ↦ ?_)
     dsimp only
@@ -175,7 +176,9 @@ theorem exists_isHomogeneous_restrictCLM_eq_ofFun_iff (hn : 1 ≤ n)
     simpa using hfi.locallyIntegrableOn _
   have h0 : (0 : E) ∉ Ω' := fun h ↦ hΩ'.subset h rfl
   refine ⟨fun ⟨T, hT, hTs⟩ ↦ hTs.integral_toSphere_eq_zero hf hΩ'
-    (hfi'.of_norm_sub_pow_smul le_top h0) hT, fun h ↦ ?_⟩
+    (hfi'.of_continuousOn_smul le_top Ω'.isOpen.isLocallyClosed (by fun_prop) fun x hx ↦
+      pow_ne_zero _ (norm_ne_zero_iff.2 (sub_ne_zero.2 (ne_of_mem_of_not_mem hx h0)))) hT,
+    fun h ↦ ?_⟩
   obtain ⟨w, hw, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := ℝ)
     (Ω := (⊤ : Opens E)) (isCompact_singleton (x := (0 : E))) univ_mem (by simp)
   rw [nhdsSet_singleton] at hw

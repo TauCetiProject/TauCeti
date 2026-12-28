@@ -49,7 +49,8 @@ transforms under them.
   linear maps of the values and with scalars acting on them.
 * `Distribution.compCLMOfContinuousLinearEquiv_lineDerivOp`: `e^* (∂_v T) = ∂_{e⁻¹ v} (e^* T)`.
 * `Distribution.compCLMOfContinuousLinearEquiv_smulLeft_apply`: the pullback along the dilation
-  `x ↦ r x` pairs `φ` with `T` through `r ^ (-d) T (φ (r⁻¹ x))`, where `d` is the dimension.
+  `x ↦ r x`, `r ≠ 0`, pairs `φ` with `T` through `|r| ^ (-d) T (φ (r⁻¹ x))`, where `d` is the
+  dimension.
 * `Distribution.complexPairing_compCLMOfContinuousLinearEquiv`: the complex-linear extension of
   `e^* T` to complex test functions is computed by the same formula.
 * `Distribution.transportCLM e h`: for a continuous linear equivalence `e : E' ≃L[ℝ] E` between
@@ -156,26 +157,27 @@ theorem compCLMOfContinuousLinearEquiv_lineDerivOp (e : E ≃L[ℝ] E) (hVO : Ma
   ext φ
   simp
 
-/-- The pullback of a distribution along the dilation `x ↦ r x` pairs a test function `φ` with it
-through `r ^ (-d) T (φ (r⁻¹ x))`, where `d` is the dimension. -/
-theorem compCLMOfContinuousLinearEquiv_smulLeft_apply {r : ℝ} (hr : 0 < r)
-    (hVO : MapsTo (ContinuousLinearEquiv.smulLeft (Units.mk0 r hr.ne') : E ≃L[ℝ] E) V Ω)
+/-- The pullback of a distribution along the dilation `x ↦ r x`, `r ≠ 0`, pairs a test function `φ`
+with it through `|r| ^ (-d) T (φ (r⁻¹ x))`, where `d` is the dimension. For `r = -1` this is the
+reflection of a distribution. -/
+theorem compCLMOfContinuousLinearEquiv_smulLeft_apply {r : ℝ} (hr : r ≠ 0)
+    (hVO : MapsTo (ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) V Ω)
     {T : 𝓓'^{n}(Ω, F)} {φ : 𝓓^{n}(V, ℝ)} {ψ : 𝓓^{n}(Ω, ℝ)} (hψ : ∀ x, ψ x = φ (r⁻¹ • x)) :
-    compCLMOfContinuousLinearEquiv (.smulLeft (Units.mk0 r hr.ne')) hVO T φ =
-      (r ^ Module.finrank ℝ E)⁻¹ • T ψ := by
-  have hdet : LinearMap.det ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr.ne') : E ≃L[ℝ] E) :
+    compCLMOfContinuousLinearEquiv (.smulLeft (Units.mk0 r hr)) hVO T φ =
+      (|r| ^ Module.finrank ℝ E)⁻¹ • T ψ := by
+  have hdet : LinearMap.det ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) :
       E →ₗ[ℝ] E) = r ^ Module.finrank ℝ E := by
-    have h : ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr.ne') : E ≃L[ℝ] E) : E →ₗ[ℝ] E) =
+    have h : ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) : E →ₗ[ℝ] E) =
         r • LinearMap.id := by
       ext x
       simp [Units.smul_def]
     rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
-  rw [compCLMOfContinuousLinearEquiv_apply, hdet, abs_of_pos (by positivity)]
+  rw [compCLMOfContinuousLinearEquiv_apply, hdet, abs_pow]
   congr 2
   ext x
   rw [hψ, ContinuousLinearEquiv.transportTestFunction_apply,
     ContinuousLinearEquiv.symm_apply_of_eq_smul fun y ↦
-      (ContinuousLinearEquiv.smulLeft_apply_apply _ y).trans (Units.smul_mk0 hr.ne' y)]
+      (ContinuousLinearEquiv.smulLeft_apply_apply _ y).trans (Units.smul_mk0 hr y)]
 
 end General
 

@@ -48,11 +48,9 @@ The density input is Mathlib's `SchwartzMap.dense_hasCompactSupport`.
   `Distribution.restrictCLM` gives the restriction to that subset.
 * `TemperedDistribution.dsupport_toDistribution_subset`: restriction does not enlarge the support.
 * `TemperedDistribution.toDistribution_lineDerivOp`,
-  `TemperedDistribution.toDistribution_iteratedLineDerivOp`,
-  `TemperedDistribution.toDistribution_delta`,
   `TemperedDistribution.toDistribution_toTemperedDistribution`: restriction commutes with
-  directional derivatives, and sends the tempered point mass to the point mass and the tempered
-  distribution of an `Lᵖ` function to its distribution.
+  directional derivatives, and sends the tempered distribution of an `Lᵖ` function to its
+  distribution.
 
 ## References
 
@@ -170,24 +168,6 @@ theorem toDistribution_lineDerivOp [ContinuousSMul ℝ F] {Ω : Opens E} (u : �
   simp only [toDistribution_apply, lineDerivOp_apply_apply, Distribution.lineDerivOp_apply_apply,
     map_neg, ← TestFunction.toSchwartzMapCLM_lineDerivOp,
     TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivCLM_postcompCLM]
-
-/-- Restricting a tempered distribution to `Ω` commutes with iterated directional derivatives. -/
-@[simp]
-theorem toDistribution_iteratedLineDerivOp [ContinuousSMul ℝ F] {Ω : Opens E} (u : 𝓢'(E, F))
-    {m : ℕ} (v : Fin m → E) :
-    toDistribution Ω (∂^{v} u) = ∂^{v} (toDistribution Ω u) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [LineDeriv.iteratedLineDerivOp_succ_left, LineDeriv.iteratedLineDerivOp_succ_left,
-      toDistribution_lineDerivOp, ih]
-
-/-- The tempered point mass at `a` restricts to the point mass at `a` on `Ω`. -/
-@[simp]
-theorem toDistribution_delta {Ω : Opens E} (a : E) :
-    toDistribution Ω (delta a) = Distribution.mapCLM Complex.ofRealCLM (Distribution.delta a) := by
-  ext φ
-  simp
 
 /-- **Functions as distributions.** The restriction of the tempered distribution given by an `Lᵖ`
 function `f` is the distribution of `f` on `Ω`. -/

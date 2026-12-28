@@ -94,8 +94,8 @@ at most `|x - Re e| ^ s`.
   from a power bound near zero and continuity away from zero.
 * `ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul`: a function continuous away from zero
   and homogeneous of degree `s > -d` is locally integrable, and
-  `ContinuousOn.locallyIntegrable_norm_smul_of_smul_eq_rpow_smul`: so is `‖x‖ f` for `f`
-  homogeneous of degree `-d`.
+  `ContinuousOn.locallyIntegrable_norm_pow_smul_of_smul_eq_rpow_smul`: so is `‖x‖ ^ m f` for `f`
+  homogeneous of degree `s` with `s + m > -d`.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
   continuous compactly supported `ψ`; `TauCeti.integrable_div_norm_pow`: so is `g(x) / ‖x‖ ^ m`
   for a natural number `m < d` and a continuous compactly supported real `g`.
@@ -556,17 +556,17 @@ theorem _root_.ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul {F : Type*}
     neg_add_cancel, Real.rpow_zero, one_mul]
   exact hC (‖x‖⁻¹ • x) (by simp [norm_smul, hx'.ne'])
 
-/-- A function homogeneous of degree `-d`, continuous away from the origin of a space of dimension
-`d`, becomes locally integrable after multiplication by the norm. -/
-theorem _root_.ContinuousOn.locallyIntegrable_norm_smul_of_smul_eq_rpow_smul {F : Type*}
+/-- If `f` is continuous away from the origin of a space of dimension `d` and homogeneous of degree
+`s`, then `‖x‖ ^ m f` is locally integrable as soon as `s + m > -d`. -/
+theorem _root_.ContinuousOn.locallyIntegrable_norm_pow_smul_of_smul_eq_rpow_smul {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
-    (hfc : ContinuousOn f {0}ᶜ)
-    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-Module.finrank ℝ E : ℝ) • f x) :
-    LocallyIntegrable (fun x ↦ ‖x‖ • f x) μ := by
-  refine ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul (s := 1 - Module.finrank ℝ E)
-    (ContinuousOn.smul (by fun_prop) hfc) (by linarith) fun r hr x hx ↦ ?_
-  rw [hf r hr x hx, norm_smul, Real.norm_of_nonneg hr.le, smul_smul, smul_smul, sub_eq_add_neg,
-    Real.rpow_add hr, Real.rpow_one]
+    {s : ℝ} {m : ℕ} (hfc : ContinuousOn f {0}ᶜ) (hs : -(Module.finrank ℝ E : ℝ) < s + m)
+    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ s • f x) :
+    LocallyIntegrable (fun x ↦ ‖x‖ ^ m • f x) μ := by
+  refine ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul (s := s + m)
+    (ContinuousOn.smul (by fun_prop) hfc) hs fun r hr x hx ↦ ?_
+  rw [hf r hr x hx, norm_smul, Real.norm_of_nonneg hr.le, smul_smul, smul_smul,
+    Real.rpow_add_natCast hr.ne', mul_pow]
   congr 1
   ring
 

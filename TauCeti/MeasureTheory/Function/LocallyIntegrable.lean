@@ -149,8 +149,6 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   set follows from local integrability on a neighbourhood within it of each of its points.
 * `MeasureTheory.LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le`: local integrability extends
   across a null point when the function is bounded almost everywhere near that point.
-* `MeasureTheory.LocallyIntegrableOn.of_norm_sub_pow_smul`: if `‖x - a‖ ^ m f` is locally
-  integrable on `s`, then `f` is locally integrable on every subset of `s` avoiding `a`.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.indicator_of_isClosed`: local integrability of relative
@@ -168,6 +166,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
 * `MeasureTheory.LocallyIntegrableOn.continuousOn_smul_of_isOpen`: a function locally integrable
   on an open set, times a function continuous on it, is locally integrable on it.
+* `MeasureTheory.LocallyIntegrableOn.of_continuousOn_smul`: if `g f` is locally integrable on `s`,
+  then `f` is locally integrable on every locally closed subset of `s` on which the weight `g` is
+  continuous and does not vanish.
 * `MeasureTheory.IntegrableOn.clm_apply_continuousOn_of_ae_mem`: a field of operators integrable
   on a set `s`, applied to a function continuous on a compact set of full measure for
   `μ.restrict s`, is integrable on `s`.
@@ -505,34 +506,6 @@ theorem LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le {F : Type*} [Normed
     exact ⟨_, Filter.inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds ht), hi⟩
   · rw [← Ne.nhdsWithin_sdiff_singleton hxp s]
     exact hf x ⟨hx, fun h ↦ hxp (mem_singleton_iff.mp h)⟩
-
-/-- A function `f` such that `‖x - a‖ ^ m • f x` is locally integrable on `s` is locally integrable
-on every subset of `s` not containing `a`. -/
-theorem LocallyIntegrableOn.of_norm_sub_pow_smul {E F : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {μ : Measure E} {f : E → F} {a : E} {m : ℕ} {s t : Set E}
-    (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ m • f x) s μ) (hts : t ⊆ s) (ha : a ∉ t) :
-    LocallyIntegrableOn f t μ := by
-  intro x hx
-  obtain ⟨U, hU, hint⟩ := hf x (hts hx)
-  have hxa : 0 < ‖x - a‖ / 2 := half_pos (norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ ha (h ▸ hx)))
-  -- Away from `a`, `f` is `‖y - a‖ ^ m • f y` times the bounded factor `(‖y - a‖ ^ m)⁻¹`.
-  set V : Set E := {y | ‖x - a‖ / 2 < ‖y - a‖}
-  have hV : IsOpen V := isOpen_lt continuous_const (by fun_prop)
-  have hVae : ∀ᵐ y ∂μ.restrict (U ∩ V), y ∈ V :=
-    ae_mono (Measure.restrict_mono inter_subset_right le_rfl) (ae_restrict_mem hV.measurableSet)
-  have hbound : ∀ᵐ y ∂μ.restrict (U ∩ V), ‖(‖y - a‖ ^ m)⁻¹‖ ≤ ((‖x - a‖ / 2) ^ m)⁻¹ :=
-    hVae.mono fun y (hy : ‖x - a‖ / 2 < ‖y - a‖) ↦ by
-      rw [norm_inv, norm_pow, norm_norm]
-      exact inv_anti₀ (by positivity) (pow_le_pow_left₀ hxa.le hy.le m)
-  refine ⟨U ∩ V, Filter.inter_mem (nhdsWithin_mono x hts hU)
-    (mem_nhdsWithin_of_mem_nhds (hV.mem_nhds (show ‖x - a‖ / 2 < ‖x - a‖ by linarith))), ?_⟩
-  have hm : Measurable fun y ↦ (‖y - a‖ ^ m)⁻¹ :=
-    ((continuous_id.sub continuous_const).norm.pow m).measurable.inv
-  refine IntegrableOn.congr_fun_ae ((hint.mono_set inter_subset_left).bdd_smul _
-    hm.aestronglyMeasurable hbound) ?_
-  filter_upwards [hVae] with y (hy : ‖x - a‖ / 2 < ‖y - a‖)
-  exact inv_smul_smul₀ (pow_ne_zero _ (hxa.trans hy).ne') _
 
 section RelativelyCompactSubdomains
 
@@ -1368,6 +1341,19 @@ theorem continuousOn_smul_of_isOpen (hs : IsOpen s) (hf : LocallyIntegrableOn f 
   exact ((hft.mono_set (fun y hy => (hVsub hy).1.1)).bdd_smul (‖g x‖ + 1)
     ((hg.mono fun y hy => (hVsub hy).2).aestronglyMeasurable hV.measurableSet)
     (ae_restrict_of_forall_mem hV.measurableSet fun y hy => (hVsub hy).1.2))
+
+/-- **Dividing out a weight.** If `g • f` is locally integrable on `s`, then `f` is locally
+integrable on every locally closed subset `t` of `s` on which the weight `g` is continuous and does
+not vanish. -/
+theorem of_continuousOn_smul [LocallyCompactSpace X] [T2Space X] {𝕜 : Type*}
+    [NormedDivisionRing 𝕜] [SecondCountableTopologyEither X 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {g : X → 𝕜} {t : Set X} (hf : LocallyIntegrableOn (fun x ↦ g x • f x) s μ) (hts : t ⊆ s)
+    (ht : IsLocallyClosed t) (hg : ContinuousOn g t) (hg0 : ∀ x ∈ t, g x ≠ 0) :
+    LocallyIntegrableOn f t μ := by
+  have h := (hf.mono_set hts).continuousOn_smul ht (hg.inv₀ hg0)
+  rw [locallyIntegrableOn_iff ht] at h ⊢
+  exact fun K hK hKc ↦ (h K hK hKc).congr_fun
+    (fun x hx ↦ inv_smul_smul₀ (hg0 x (hK hx)) (f x)) hKc.measurableSet
 
 end MeasureTheory.LocallyIntegrableOn
 

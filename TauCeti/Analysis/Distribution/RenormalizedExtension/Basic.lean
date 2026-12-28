@@ -26,10 +26,10 @@ absolutely, because `φ - w T^k_a φ` is `O(‖x - a‖ ^ (k + 1))`, and it defi
 on `Ω` that extends `f`.
 
 The extension depends on the choice of `w`. Changing `w` changes `R_w` by a combination of
-derivatives of the point mass at `a`, and for complex distributions every extension of `f` arises
-from `R_w` by adding such a combination. So `R_w` is a choice of extension, not a value determined
-by `f`. In quantum field theory this choice is the renormalization of a product of distributions at
-coinciding points, in the approach of Epstein and Glaser.
+derivatives of the point mass at `a`, with coefficients in the space of values, and every extension
+of `f` arises from `R_w` by adding such a combination. So `R_w` is a choice of extension, not a
+value determined by `f`. In quantum field theory this choice is the renormalization of a product of
+distributions at coinciding points, in the approach of Epstein and Glaser.
 
 ## Main declarations
 
@@ -347,7 +347,9 @@ theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
     rw [TestFunction.coe_monoCLM_of_le le_rfl hΩ']
     exact φ.tsupport_subset
   rw [restrictCLM_apply, renormalizedExtension_apply_of_notMem_tsupport hk hf hw fun h ↦ ha (hφ h),
-    ofFun_apply (hf.of_norm_sub_pow_smul hΩ' ha), TestFunction.coe_monoCLM_of_le le_rfl hΩ']
+    ofFun_apply (hf.of_continuousOn_smul hΩ' Ω'.isOpen.isLocallyClosed (by fun_prop) fun x hx ↦
+      pow_ne_zero _ (norm_ne_zero_iff.2 (sub_ne_zero.2 (ne_of_mem_of_not_mem hx ha)))),
+    TestFunction.coe_monoCLM_of_le le_rfl hΩ']
 
 /-- **Changing the cutoff.** Two renormalized extensions of `f` of the same order, with cutoffs `w`
 and `w'`, differ by `(R_w - R_{w'}) φ = ∫ (w' - w) T^k_a φ f`. Expanding `T^k_a φ` shows that this
@@ -375,16 +377,17 @@ theorem renormalizedExtension_zero_sub_renormalizedExtension_zero (hn : 1 ≤ n)
     hw hw']
   simp [← integral_smul, mul_smul, smul_comm (φ a)]
 
-/-- **The extensions of a function across a point.** A complex distribution `T` on `Ω` is given by
-`f` away from `a` if and only if it differs from a renormalized extension of `f` by a finite linear
-combination of iterated directional derivatives of the point mass at `a`. -/
-theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {f : E → ℂ}
-    {w : 𝓓(Ω, ℝ)} {T : 𝓓'(Ω, ℂ)}
+/-- **The extensions of a function across a point.** A distribution `T` on `Ω` with values in a
+normed space `F` is given by `f` away from `a` if and only if it differs from a renormalized
+extension of `f` by a finite linear combination of iterated directional derivatives of the point
+mass at `a` with coefficients in `F`. -/
+theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {w : 𝓓(Ω, ℝ)} {T : 𝓓'(Ω, F)}
     (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ)
     (hw : ∀ᶠ x in 𝓝 a, w x = 1) {Ω' : Opens E} (hΩ' : (Ω' : Set E) = (Ω : Set E) \ {a}) :
-    (restrictCLM T : 𝓓'(Ω', ℂ)) = ofFun Ω' f μ ⊤ ↔
-      T - renormalizedExtension f μ a k w ∈ Submodule.span ℂ (⋃ m : ℕ, range fun v : Fin m → E ↦
-        ∂^{v} (mapCLM Complex.ofRealCLM (delta a) : 𝓓'(Ω, ℂ))) := by
+    (restrictCLM T : 𝓓'(Ω', F)) = ofFun Ω' f μ ⊤ ↔
+      T - renormalizedExtension f μ a k w ∈
+        Submodule.span ℝ (⋃ m : ℕ, range fun p : (Fin m → E) × F ↦
+          mapCLM (ContinuousLinearMap.toSpanSingleton ℝ p.2) (∂^{p.1} (delta a : 𝓓'(Ω, ℝ)))) := by
   have hwa : w a ≠ 0 := by simp [hw.self_of_nhds]
   have := TestFunction.finiteDimensional_of_apply_ne_zero hwa
   rw [← restrictCLM_renormalizedExtension (n := ⊤) le_top hf hw
