@@ -46,6 +46,9 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `p = 2`, a `p ^ ν`-th cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`, where
   `E = F(μ_{p ^ k})` and `p ^ a` is the maximal order of its `p`-power roots of unity; here `ν - a`
   is read as `0` for `ν ≤ a`.
+* `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
+  extension of `F`, for `n ≠ 0`, has degree `1` if and only if `F` contains a primitive `n`-th root
+  of unity.
 * `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
   fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
@@ -230,22 +233,28 @@ theorem isSquare_neg_one (A B : Type*) [CommRing A] [CommRing B] [NoZeroDivisors
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
   exact ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩
 
+/-- An `n`-th cyclotomic extension of `F`, for `n ≠ 0`, has degree `1` exactly when `F` contains a
+primitive `n`-th root of unity. -/
+theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} [NeZero n] (F E : Type*) [Field F]
+    [Field E] [Algebra F E] [IsCyclotomicExtension {n} F E] :
+    Module.finrank F E = 1 ↔ ∃ ζ : F, IsPrimitiveRoot ζ n := by
+  have hζ := zeta_spec n F E
+  refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ?_⟩
+  · obtain ⟨ξ, hξ⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta n F E)
+    exact ⟨ξ, IsPrimitiveRoot.of_map_of_injective (hξ ▸ hζ) (algebraMap F E).injective⟩
+  · rw [(hξ.map_of_injective (algebraMap F E).injective).finrank_eq_natDegree_minpoly,
+      minpoly.eq_X_sub_C, natDegree_X_sub_C]
+
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
 theorem finrank_four_eq_one_iff (F E : Type*) [Field F] [Field E] [Algebra F E]
     [IsCyclotomicExtension {4} F E] : Module.finrank F E = 1 ↔ IsSquare (-1 : F) := by
-  have hζ := zeta_spec 4 F E
-  refine ⟨fun h ↦ ?_, fun ⟨s, hs⟩ ↦ ?_⟩
-  · obtain ⟨s, hs⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta 4 F E)
-    refine ⟨s, (algebraMap F E).injective ?_⟩
-    rw [map_mul, hs, ← sq, hζ.sq_eq_neg_one, map_neg, map_one]
-  · have h2 : NeZero (2 : F) := by
-      have := IsCyclotomicExtension.neZero' 4 F E
-      exact ⟨fun h ↦ this.out (by push_cast; linear_combination 2 * h)⟩
-    have hs4 : IsPrimitiveRoot s 4 :=
-      TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one (by rw [sq, ← hs])
-    rw [(hs4.map_of_injective (algebraMap F E).injective).finrank_eq_natDegree_minpoly,
-      minpoly.eq_X_sub_C, natDegree_X_sub_C]
+  rw [finrank_eq_one_iff_exists_isPrimitiveRoot (n := 4)]
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩, fun ⟨s, hs⟩ ↦ ?_⟩
+  have : NeZero (2 : F) := by
+    have := IsCyclotomicExtension.neZero' 4 F E
+    exact ⟨fun h ↦ this.out (by push_cast; linear_combination 2 * h)⟩
+  exact ⟨s, TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one (by rw [sq, ← hs])⟩
 
 /-- If `-1` is not a square in `F`, a fourth cyclotomic extension of `F` is quadratic. -/
 theorem finrank_four_eq_two {F : Type*} [Field F] (h : ¬ IsSquare (-1 : F)) (E : Type*) [Field E]

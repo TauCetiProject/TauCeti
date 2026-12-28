@@ -110,9 +110,9 @@ instance hasEnoughRootsOfUnity_torsionOrder : HasEnoughRootsOfUnity K (torsionOr
 divides the torsion order of `K`. -/
 theorem exists_isPrimitiveRoot_iff_dvd_torsionOrder {n : ℕ} [NeZero n] :
     (∃ ζ : K, IsPrimitiveRoot ζ n) ↔ n ∣ torsionOrder K := by
-  refine ⟨fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ, fun ⟨k, hk⟩ ↦ ?_⟩
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
-  exact ⟨ζ ^ k, hζ.pow (torsionOrder_pos K) (hk.trans (mul_comm n k))⟩
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ, fun h ↦ ?_⟩
+  have := HasEnoughRootsOfUnity.of_dvd K h
+  exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
 
 /-- For a prime `p`, a number field `K` contains a primitive `p ^ m`-th root of unity exactly when
 `m` is at most the exponent of `p` in the torsion order of `K`. -/
