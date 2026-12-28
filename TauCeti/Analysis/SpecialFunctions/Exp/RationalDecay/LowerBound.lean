@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
+import TauCeti.Algebra.LinearRecurrence.NatShift
 
 /-!
 # A geometric lower bound for rational approximation of `e^{-x}` on the half-line
@@ -48,51 +49,22 @@ open Finset Polynomial fwdDiff
 
 namespace TauCeti
 
-/-! ### The operators `E - a` on sequences -/
+/-! ### Inverting `E - 4` on polynomial sequences -/
 
-/-- The operator `E - a` on real sequences, where `E` is the shift: it sends `f` to
-`ν ↦ f (ν + 1) - a * f ν`. For `a = 1` it is the forward difference. -/
-private def shiftSub (a : ℝ) : Module.End ℝ (ℕ → ℝ) :=
-  LinearMap.funLeft ℝ ℝ Nat.succ - a • 1
+/-- The shift `f ↦ f (· + 1)` of real sequences. -/
+local notation "E" => LinearMap.funLeft ℝ ℝ Nat.succ
 
-private theorem shiftSub_apply (a : ℝ) (f : ℕ → ℝ) (ν : ℕ) :
-    shiftSub a f ν = f (ν + 1) - a * f ν := by
-  simp [shiftSub, LinearMap.funLeft_apply]
-
-private theorem commute_shiftSub (a b : ℝ) : Commute (shiftSub a) (shiftSub b) :=
-  ((Commute.refl _).sub_left ((Commute.one_left _).smul_left a)).sub_right
-    ((Commute.one_right _).smul_right b)
-
-/-- The powers of `E - 1` are the iterated forward differences. -/
-private theorem shiftSub_one_pow_apply (k : ℕ) (f : ℕ → ℝ) :
-    (shiftSub 1 ^ k) f = Δ_[1]^[k] f := by
-  rw [pow_apply_eq_iterate]
-  congr 1
-  ext g ν
-  simp [shiftSub_apply, fwdDiff]
-
-/-- Each application of `E - a` multiplies a geometric bound `C bᵛ` by at most `b + a`. -/
-private theorem abs_shiftSub_pow_apply_le {a b C : ℝ} (ha : 0 ≤ a) {f : ℕ → ℝ} {N : ℕ}
-    (hf : ∀ ν ≤ N, |f ν| ≤ C * b ^ ν) (k : ℕ) {ν : ℕ} (hν : ν + k ≤ N) :
-    |(shiftSub a ^ k) f ν| ≤ C * (b + a) ^ k * b ^ ν := by
-  induction k generalizing ν with
-  | zero => simpa using hf ν hν
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, shiftSub_apply]
-    calc _ ≤ |(shiftSub a ^ k) f (ν + 1)| + a * |(shiftSub a ^ k) f ν| := by
-          simpa [abs_mul, abs_of_nonneg ha] using
-            abs_sub ((shiftSub a ^ k) f (ν + 1)) (a * (shiftSub a ^ k) f ν)
-      _ ≤ C * (b + a) ^ k * b ^ (ν + 1) + a * (C * (b + a) ^ k * b ^ ν) := by
-          gcongr
-          exacts [ih (by omega), ih (by omega)]
-      _ = _ := by ring
+/-- The operators `E - 1` and `E - 4` commute. -/
+private theorem commute_sub_one_sub_four : Commute (E - 1) (E - (4 : ℝ) • 1) :=
+  ((Commute.refl _).sub_left (Commute.one_left _)).sub_right
+    ((Commute.one_right _).smul_right _)
 
 /-- `E - 4 = Δ - 3` is invertible on sequences annihilated by a power of `Δ`, and its inverse
 halves a common bound of the differences at `0`: from `3 Δⁱ f = Δⁱ⁺¹ f - Δⁱ (E - 4) f` the bound
 passes from `Δⁱ⁺¹ f` to `Δⁱ f`. -/
-private theorem abs_shiftSub_one_pow_apply_zero_le_half {f : ℕ → ℝ} {N : ℕ} {B : ℝ}
-    (hf : (shiftSub 1 ^ N) f = 0) (hB : ∀ i, |(shiftSub 1 ^ i) (shiftSub 4 f) 0| ≤ B) (i : ℕ) :
-    |(shiftSub 1 ^ i) f 0| ≤ B / 2 := by
+private theorem abs_sub_one_pow_apply_zero_le_half {f : ℕ → ℝ} {N : ℕ} {B : ℝ}
+    (hf : ((E - 1) ^ N) f = 0) (hB : ∀ i : ℕ, |((E - 1) ^ i) ((E - (4 : ℝ) • 1) f) 0| ≤ B) (i : ℕ) :
+    |((E - 1) ^ i) f 0| ≤ B / 2 := by
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   rcases le_total N i with hi | hi
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
@@ -101,10 +73,12 @@ private theorem abs_shiftSub_one_pow_apply_zero_le_half {f : ℕ → ℝ} {N : �
   · induction hi using Nat.decreasingInduction with
     | self => rw [hf, Pi.zero_apply, abs_zero]; positivity
     | of_succ i _ ih =>
-      have h : (shiftSub 1 ^ i) (shiftSub 4 f) 0 =
-          (shiftSub 1 ^ (i + 1)) f 0 - 3 * (shiftSub 1 ^ i) f 0 := by
-        rw [← mul_apply_eq_comp, ((commute_shiftSub 1 4).pow_left i).eq, pow_succ',
-          mul_apply_eq_comp, mul_apply_eq_comp, shiftSub_apply, shiftSub_apply]
+      have h : ((E - 1) ^ i) ((E - (4 : ℝ) • 1) f) 0 =
+          ((E - 1) ^ (i + 1)) f 0 - 3 * ((E - 1) ^ i) f 0 := by
+        rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_left i).eq, pow_succ',
+          mul_apply_eq_comp, mul_apply_eq_comp, funLeft_succ_sub_smul_apply]
+        simp only [LinearMap.sub_apply, LinearMap.funLeft_apply, one_apply_eq_self, Pi.sub_apply,
+          smul_eq_mul]
         ring
       have hi' := hB i
       rw [h, abs_le] at hi'
@@ -112,16 +86,16 @@ private theorem abs_shiftSub_one_pow_apply_zero_le_half {f : ℕ → ℝ} {N : �
       constructor <;> linarith
 
 /-- Inverting `(E - 4)ᵏ = (Δ - 3)ᵏ` divides a common bound of the differences at `0` by `2ᵏ`. -/
-private theorem abs_shiftSub_one_pow_apply_zero_le {f : ℕ → ℝ} {N : ℕ} {B : ℝ}
-    (hf : (shiftSub 1 ^ N) f = 0) (k : ℕ)
-    (hB : ∀ i, |(shiftSub 1 ^ i) ((shiftSub 4 ^ k) f) 0| ≤ B) (i : ℕ) :
-    |(shiftSub 1 ^ i) f 0| ≤ B / 2 ^ k := by
+private theorem abs_sub_one_pow_apply_zero_le {f : ℕ → ℝ} {N : ℕ} {B : ℝ}
+    (hf : ((E - 1) ^ N) f = 0) (k : ℕ)
+    (hB : ∀ i : ℕ, |((E - 1) ^ i) (((E - (4 : ℝ) • 1) ^ k) f) 0| ≤ B) (i : ℕ) :
+    |((E - 1) ^ i) f 0| ≤ B / 2 ^ k := by
   induction k generalizing f i with
   | zero => simpa using hB i
   | succ k ih =>
     rw [pow_succ, ← div_div]
-    refine abs_shiftSub_one_pow_apply_zero_le_half hf (ih ?_ ?_) i
-    · rw [← mul_apply_eq_comp, ((commute_shiftSub 1 4).pow_left N).eq, mul_apply_eq_comp,
+    refine abs_sub_one_pow_apply_zero_le_half hf (ih ?_ ?_) i
+    · rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_left N).eq, mul_apply_eq_comp,
         hf, map_zero]
     · simpa only [pow_succ, mul_apply_eq_comp] using hB
 
@@ -134,32 +108,35 @@ private theorem abs_fwdDiff_iter_eval_natCast_zero_le {n : ℕ} {p q : ℝ[X]} {
     (h : ∀ ν : ℕ, ν ≤ 2 * n → |q.eval (ν : ℝ) - 4 ^ ν * p.eval (ν : ℝ)| ≤ C * 8 ^ ν) (i : ℕ) :
     |Δ_[1]^[i] (fun ν : ℕ ↦ q.eval (ν : ℝ)) 0| ≤ C * 54 ^ n := by
   set f : ℕ → ℝ := fun ν ↦ q.eval (ν : ℝ) with hf
-  set g : ℕ → ℝ := fun ν ↦ 4 ^ ν * p.eval (ν : ℝ) with hg
+  set g : ℕ → ℝ := fun ν ↦ 4 ^ ν * p.eval (ν : ℝ)
   have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (h 0 (Nat.zero_le _))
   -- The differences of `q` of order above `n` vanish.
-  have hq0 : ∀ i, n < i → (shiftSub 1 ^ i) f = 0 := fun i hi ↦ by
-    rw [shiftSub_one_pow_apply, hf, fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (by omega)]
+  have hq0 : ∀ i, n < i → ((E - 1) ^ i) f = 0 := fun i hi ↦ by
+    rw [funLeft_succ_sub_one_pow_eq_fwdDiff_iter, hf,
+      fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (by omega)]
   -- `(E - 4)ⁿ` annihilates `4^ν p(ν)`.
-  have hp0 : (shiftSub 4 ^ n) g = 0 := by
-    simpa only [hg, shiftSub, mul_comm, LinearMap.mem_ker] using
-      Module.End.mem_genEigenspace_nat.1 (eval_mul_pow_mem_genEigenspace (4 : ℝ) hp)
+  have hp0 : ((E - (4 : ℝ) • 1) ^ n) g = 0 := by
+    rw [show g = fun ν : ℕ ↦ p.eval (ν : ℝ) * 4 ^ ν from funext fun _ ↦ mul_comm _ _]
+    exact LinearMap.mem_ker.1
+      (Module.End.mem_genEigenspace_nat.1 (eval_mul_pow_mem_genEigenspace (4 : ℝ) hp))
   -- So `(E - 4)ⁿ q` is bounded through the residual, and so are its differences at `0`.
-  have hs : ∀ ν ≤ n, |(shiftSub 4 ^ n) f ν| ≤ C * 12 ^ n * 8 ^ ν := fun ν hν ↦ by
-    have := abs_shiftSub_pow_apply_le (a := 4) (f := f - g) (by norm_num) h n (ν := ν) (by omega)
+  have hs : ∀ ν ≤ n, |((E - (4 : ℝ) • 1) ^ n) f ν| ≤ C * 12 ^ n * 8 ^ ν := fun ν hν ↦ by
+    have := abs_funLeft_succ_sub_smul_pow_apply_le 4 (f := f - g) h n (n := ν) (by omega)
     rw [map_sub, hp0, sub_zero] at this
     norm_num at this
     exact this
-  have hd : ∀ i, |(shiftSub 1 ^ i) ((shiftSub 4 ^ n) f) 0| ≤ C * 12 ^ n * 9 ^ n := fun i ↦ by
+  have hd : ∀ i : ℕ, |((E - 1) ^ i) (((E - (4 : ℝ) • 1) ^ n) f) 0| ≤ C * 12 ^ n * 9 ^ n := by
+    intro i
     rcases le_or_gt i n with hi | hi
-    · have := abs_shiftSub_pow_apply_le (a := 1) zero_le_one hs i (ν := 0) (by omega)
+    · have := abs_funLeft_succ_sub_smul_pow_apply_le 1 hs i (n := 0) (by omega)
       norm_num at this
       exact this.trans (by gcongr; norm_num)
-    · rw [← mul_apply_eq_comp, ((commute_shiftSub 1 4).pow_pow i n).eq, mul_apply_eq_comp,
+    · rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_pow i n).eq, mul_apply_eq_comp,
         hq0 i hi, map_zero, Pi.zero_apply, abs_zero]
       positivity
   -- Invert `(E - 4)ⁿ`.
-  have := abs_shiftSub_one_pow_apply_zero_le (hq0 (n + 1) n.lt_succ_self) n hd i
-  rw [shiftSub_one_pow_apply] at this
+  have := abs_sub_one_pow_apply_zero_le (hq0 (n + 1) n.lt_succ_self) n hd i
+  rw [funLeft_succ_sub_one_pow_eq_fwdDiff_iter] at this
   refine this.trans_eq ?_
   rw [mul_assoc, ← mul_pow, mul_div_assoc, ← div_pow]
   norm_num
