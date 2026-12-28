@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Probability.Moments.Sample.Variance
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Topology.Order.PartialSups
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # The delete-one jackknife variance
@@ -238,10 +238,8 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (g : E → �
   rw [hJ, ← hA]
   -- Expand the square and bound the cross term by the Cauchy–Schwarz inequality.
   have hcs : |∑ i, a i * b i| ≤ √(∑ i, a i ^ 2) * √(∑ i, b i ^ 2) := by
-    refine abs_le.2 ⟨?_, Real.sum_mul_le_sqrt_mul_sqrt univ a b⟩
-    have := Real.sum_mul_le_sqrt_mul_sqrt univ (fun i ↦ -a i) b
-    simp only [neg_mul, sum_neg_distrib, neg_sq] at this
-    linarith
+    rw [← Real.sqrt_mul (sum_nonneg fun _ _ ↦ sq_nonneg _)]
+    exact Real.abs_le_sqrt (Finset.sum_mul_sq_le_sq_mul_sq univ a b)
   have hexp : c * ∑ i, (a i + b i) ^ 2 - c * ∑ i, a i ^ 2 =
       2 * (c * ∑ i, a i * b i) + c * ∑ i, b i ^ 2 := by
     simp only [add_sq, sum_add_distrib, ← mul_sum, mul_assoc]
@@ -372,17 +370,15 @@ private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {L : E →
       (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L (fun j : Fin n ↦ x j) j) ^ 2) atTop (𝓝 0) := by
   set r : (n : ℕ) → Fin n → ℝ := fun n ↦ jackknifeRemainder g L (fun j ↦ x j)
   obtain ⟨K, hK⟩ := exists_eventually_sum_sq_norm_le hsq
-  obtain ⟨K', hK'0, hKK'⟩ : ∃ K', 0 < K' ∧ K ≤ K' :=
-    ⟨|K| + 1, by positivity, (le_abs_self K).trans (lt_add_one _).le⟩
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have : (0 : ℝ) ≤ n - 1 := sub_nonneg.2 (by exact_mod_cast hn)
-    exact ha.trans_le (mul_nonneg this (sum_nonneg fun i _ ↦ sq_nonneg _))
-  set ε := √(a / (2 * K')) with hε
-  have hε0 : 0 < ε := Real.sqrt_pos.2 (by positivity)
+  have hu : Tendsto (fun ε : ℝ ↦ ε ^ 2 * K) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (show Continuous (fun ε : ℝ ↦ ε ^ 2 * K) by fun_prop).continuousWithinAt
+      (x := 0) (s := Set.Ioi 0) |>.tendsto
+  apply Tendsto.squeeze_of_eventually_eventually_le tendsto_const_nhds hu
+  filter_upwards [self_mem_nhdsWithin] with ε hε0
   filter_upwards [eventually_abs_jackknifeRemainder_le hg hmean hε0, hK,
     eventually_ge_atTop 1] with n hn hKn h1
   have hn1 : (0 : ℝ) ≤ n - 1 := sub_nonneg.2 (by exact_mod_cast h1)
+  refine ⟨mul_nonneg hn1 (sum_nonneg fun _ _ ↦ sq_nonneg _), ?_⟩
   calc ((n : ℝ) - 1) * ∑ i, (r n i - (n : ℝ)⁻¹ * ∑ j, r n j) ^ 2
       ≤ ((n : ℝ) - 1) * ∑ i, (r n i - 0) ^ 2 := by
         refine mul_le_mul_of_nonneg_left ?_ hn1
@@ -393,12 +389,9 @@ private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {L : E →
         gcongr with i
         rw [sub_zero, ← mul_pow, ← sq_abs]
         exact pow_le_pow_left₀ (abs_nonneg _) (hn i) 2
-    _ ≤ ε ^ 2 * K' := by
+    _ ≤ ε ^ 2 * K := by
         rw [← mul_sum, mul_left_comm]
-        exact mul_le_mul_of_nonneg_left (hKn.trans hKK') (sq_nonneg _)
-    _ < a := by
-        rw [hε, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, mul_div_mul_right a 2 hK'0.ne']
-        exact half_lt_self ha
+        exact mul_le_mul_of_nonneg_left hKn (sq_nonneg _)
 
 /-- **Consistency of the jackknife variance, deterministic form.** Let `x` be a sequence in a
 real normed space whose sample means converge to `m` and whose mean squared norms are eventually
