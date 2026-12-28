@@ -140,6 +140,12 @@ theorem map_algebraMap (f : A →+* B) (hf : I ≤ J.comap f) (a : A) :
     map p f hf (algebraMap A Dhat a) = algebraMap B Ehat (f a) := by
   rw [map, mapOfMem_algebraMap]
 
+/-- The map induced by a map of pairs is the only ring homomorphism extending the map on the
+base. -/
+theorem eq_map (f : A →+* B) (hf : I ≤ J.comap f) {g : Dhat →+* Ehat}
+    (hg : ∀ a, g (algebraMap A Dhat a) = algebraMap B Ehat (f a)) : g = map p f hf :=
+  ringHom_ext p (isSMulRegular_natCast p J) fun a ↦ (hg a).trans (map_algebraMap p f hf a).symm
+
 /-- The map induced by a map of pairs preserves the completed divided powers. -/
 theorem isDPMorphism_map (f : A →+* B) (hf : I ≤ J.comap f) :
     IsDPMorphism (dividedPowers p I) (dividedPowers p J) (map p f hf) :=
@@ -247,6 +253,12 @@ theorem frobeniusLift_of (x : D) :
 theorem frobeniusLift_algebraMap (a : A) :
     frobeniusLift p I φ hφ (algebraMap A Dhat a) = algebraMap A Dhat (φ a) := by
   rw [frobeniusLift, mapOfMem_algebraMap]
+
+/-- The completed Frobenius lift is the only ring endomorphism extending the lift on the base. -/
+theorem eq_frobeniusLift {g : Dhat →+* Dhat}
+    (hg : ∀ a, g (algebraMap A Dhat a) = algebraMap A Dhat (φ a)) : g = frobeniusLift p I φ hφ :=
+  ringHom_ext p (isSMulRegular_natCast p I) fun a ↦
+    (hg a).trans (frobeniusLift_algebraMap p I φ hφ a).symm
 
 /-- The completed Frobenius lift preserves divided powers. -/
 theorem isDPMorphism_frobeniusLift :

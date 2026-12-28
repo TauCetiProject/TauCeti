@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completed
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
@@ -65,6 +66,21 @@ instance : T2Space Dhat := ((isAdic p I).isAdicComplete_iff.mp inferInstance).2
 /-- The completed ideal envelope has no `p`-torsion. -/
 theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) :=
   Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p D
+
+/-- The completed ideal envelope embeds in its localization at `p`. -/
+theorem algebraMap_localizationAway_injective :
+    Function.Injective (algebraMap Dhat (Localization.Away (p : Dhat))) :=
+  IsLocalization.injective _ (Submonoid.powers_le.mpr
+    (isRegular_iff_mem_nonZeroDivisors.mp
+      (isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr (isSMulRegular_natCast p I)))))
+
+variable {I} in
+/-- A ring homomorphism from the completed ideal envelope to a `p`-adically separated ring without
+`p`-torsion is determined by its values on `A`. It is not assumed to be continuous. -/
+theorem ringHom_ext {E : Type*} [CommRing E] [IsHausdorff (span {(p : E)}) E]
+    (hE : IsSMulRegular E (p : E)) {f g : Dhat →+* E}
+    (h : ∀ a, f (algebraMap A Dhat a) = g (algebraMap A Dhat a)) : f = g :=
+  Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hE h
 
 /-- The extension of the base-compatible divided-power ideal to the completion. -/
 def pdIdeal : Ideal Dhat := (periodPDEnvelopeOfIdeal.pdIdeal p I).map ι
