@@ -37,15 +37,6 @@ open scoped Manifold
 
 namespace PreAbstractSimplicialComplex
 
-private theorem boundary_eq_of_models
-    {E H E' H' M : Type*} [TopologicalSpace M]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace H] [ChartedSpace H M]
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] [ChartedSpace H' M]
-    (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H') :
-    I.boundary M = I'.boundary M := by
-  simpa only [Homeomorph.refl_apply, Set.image_id] using (Homeomorph.refl M).image_boundary I I'
-
 variable {ι : Type*} {K : AbstractSimplicialComplex ι} {n : ℕ}
 
 variable [DecidableEq ι]
@@ -87,13 +78,13 @@ theorem IsCombinatorialManifold.isBoundaryPoint_vertex_iff
   | zero =>
     let := hK.discreteTopology_realization
     let := ChartedSpace.ofDiscreteTopology (M := Realization K) (H := EuclideanSpace ℝ (Fin 0))
-    simp only [← boundary_eq_of_models (M := Realization K) (𝓡 0) I,
+    simp only [← (𝓡 0).boundary_eq_boundary (M := Realization K) I,
       ModelWithCorners.Boundaryless.boundary_eq_empty (I := 𝓡 0), Set.mem_empty_iff_false,
       hK.manifoldBoundary_eq_bot_of_zero, notMem_bot]
   | succ n =>
     obtain ⟨C, -⟩ := hK.exists_chartedSpace_hasGroupoid_PLGroupoid
     let := C
-    rw [← boundary_eq_of_models (M := Realization K) (modelWithCornersHalfSpace (Fin n → ℝ)) I]
+    rw [← (modelWithCornersHalfSpace (Fin n → ℝ)).boundary_eq_boundary (M := Realization K) I]
     exact mem_boundary_vertex_iff_halfSpace v
       (isCombinatorialManifold_succ_iff.mp hK (K.singleton_mem v))
 
