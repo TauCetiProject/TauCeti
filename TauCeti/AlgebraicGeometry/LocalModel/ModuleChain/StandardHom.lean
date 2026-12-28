@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
 public import TauCeti.RingTheory.IntegralOrder.Uniformizer
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Generators
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Homomorphisms out of the standard chain and extension of scalars
@@ -60,58 +61,17 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B]
   [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V} [IsDomain O]
   [IsDiscreteValuationRing O] [IsFractionRing O K] {ϖ : D.normalizer}
 
-/-- A homomorphism out of the system `Λ ↦ Λ` is determined by its values on the generators. -/
-private theorem Generators.latticeSystem_hom_ext {hϖ : IsUniformizer D.order ϖ} {Λ₀ : D.Lattice}
-    (G : Generators hϖ Λ₀) {P : PeriodicSystem.{_, w} D O} {f g : D.latticeSystem.Hom P}
-    (h : ∀ L q, f.hom L.val (G.toLattice L q) = g.hom L.val (G.toLattice L q)) : f = g := by
-  have key (f : D.latticeSystem.Hom P) (L : Set.Ioc (ϖ • Λ₀) Λ₀) (q : G.obj L) :
-      (f.comp D.latticeSystem.baseChangeSelfIso.toHom).hom L.val (1 ⊗ₜ[O] G.toLattice L q) =
-        f.hom L.val (G.toLattice L q) :=
-    congrArg (f.hom L.val)
-      ((D.latticeSystem.baseChangeSelfIso_equiv_tmul _ 1 _).trans (one_smul O _))
-  have h' : f.comp D.latticeSystem.baseChangeSelfIso.toHom =
-      g.comp D.latticeSystem.baseChangeSelfIso.toHom :=
-    G.hom_ext fun L q ↦ (key f L q).trans ((h L q).trans (key g L q).symm)
-  have := congrArg (·.comp D.latticeSystem.baseChangeSelfIso.symm.toHom) h'
-  simpa only [Hom.comp_assoc, Iso.toHom_comp_toHom_symm, Hom.comp_id] using this
-
-/-- Maps on the generators extend to homomorphisms out of the system `Λ ↦ Λ`. -/
-private theorem Generators.exists_latticeSystem_hom {hϖ : IsUniformizer D.order ϖ} {Λ₀ : D.Lattice}
-    (G : Generators hϖ Λ₀) (P : PeriodicSystem.{_, w} D O) (m : ∀ L, G.obj L →+ P.obj L)
-    (hm : ∀ L (a : D.order) q, m L (a • q) = P.action L a (m L q)) :
-    ∃ f : D.latticeSystem.Hom P, ∀ L q, f.hom L.val (G.toLattice L q) = m L q := by
-  obtain ⟨f, hf⟩ := G.exists_hom P m hm
-  exact ⟨f.comp D.latticeSystem.baseChangeSelfIso.symm.toHom, fun L q ↦
-    (congrArg (f.hom L.val) (D.latticeSystem.baseChangeSelfIso_equiv_symm_apply _ _)).trans
-      (hf L q)⟩
-
-omit [IsFractionRing O K] in
-/-- The modules `Q_L` are finite projective, so they have finite dual bases: vectors `x L j` and
-linear forms `g L · j` with `q = ∑ j, g L q j • x L j`. -/
-private theorem Generators.exists_dualBasis {hϖ : IsUniformizer D.order ϖ} {Λ₀ : D.Lattice}
-    (G : Generators hϖ Λ₀) : ∃ (n : Set.Ioc (ϖ • Λ₀) Λ₀ → ℕ) (x : ∀ L, Fin (n L) → G.obj L)
-      (g : ∀ L, G.obj L →ₗ[D.order] Fin (n L) → D.order), ∀ L q, ∑ j, g L q j • x L j = q := by
-  have h (L : Set.Ioc (ϖ • Λ₀) Λ₀) : ∃ (n : ℕ) (x : Fin n → G.obj L)
-      (g : G.obj L →ₗ[D.order] Fin n → D.order), ∀ q, ∑ j, g q j • x j = q := by
-    obtain ⟨n, x, g, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective D.order (G.obj L)
-    refine ⟨n, fun j ↦ x (Pi.single j 1), g, fun q ↦ ?_⟩
-    calc ∑ j, g q j • x (Pi.single j 1) = x (∑ j, g q j • Pi.single j 1) := by simp
-      _ = x (g q) := by rw [← pi_eq_sum_univ']
-      _ = q := LinearMap.congr_fun h q
-  choose n x g hx using h
-  exact ⟨n, x, g, hx⟩
-
-/-- For linear forms `g L · j` on the modules `Q_L`, a family `y` of vectors of a periodic system
-gives a homomorphism with `q ↦ ∑ j, g L q j • y ⟨L, j⟩`, which depends linearly on `y`. -/
+/-- For linear forms `φ L j` on the modules `Q_L`, a family `y` of vectors of a periodic system
+gives a homomorphism with `q ↦ ∑ j, φ L j q • y ⟨L, j⟩`, which depends linearly on `y`. -/
 private theorem Generators.exists_linearMap_hom {hϖ : IsUniformizer D.order ϖ} {Λ₀ : D.Lattice}
     (G : Generators hϖ Λ₀) (P : PeriodicSystem.{_, w} D O) {n : Set.Ioc (ϖ • Λ₀) Λ₀ → ℕ}
-    (g : ∀ L, G.obj L →ₗ[D.order] Fin (n L) → D.order) :
+    (φ : ∀ L, Fin (n L) → Module.Dual D.order (G.obj L)) :
     ∃ co : (∀ i : Σ L, Fin (n L), P.obj i.1) →ₗ[O] D.latticeSystem.Hom P, ∀ y L q,
-      (co y).hom L.val (G.toLattice L q) = ∑ j, P.action L (g L q j) (y ⟨L, j⟩) := by
+      (co y).hom L.val (G.toLattice L q) = ∑ j, P.action L (φ L j q) (y ⟨L, j⟩) := by
   have h (y : ∀ i : Σ L, Fin (n L), P.obj i.1) : ∃ f : D.latticeSystem.Hom P, ∀ L q,
-      f.hom L.val (G.toLattice L q) = ∑ j, P.action L (g L q j) (y ⟨L, j⟩) :=
+      f.hom L.val (G.toLattice L q) = ∑ j, P.action L (φ L j q) (y ⟨L, j⟩) :=
     G.exists_latticeSystem_hom P
-      (fun L ↦ .mk' (fun q ↦ ∑ j, P.action L (g L q j) (y ⟨L, j⟩)) fun q q' ↦ by
+      (fun L ↦ .mk' (fun q ↦ ∑ j, P.action L (φ L j q) (y ⟨L, j⟩)) fun q q' ↦ by
         simp [Finset.sum_add_distrib])
       fun L a q ↦ by simp
   choose co hco using h
@@ -143,10 +103,9 @@ private theorem Generators.tensorProduct_tmul_hom_toStandard {hϖ : IsUniformize
     {Λ₀ : D.Lattice} (G : Generators hϖ Λ₀) {P : PeriodicSystem.{_, w} D O} (r : R)
     (f : D.latticeSystem.Hom P) (L : Set.Ioc (ϖ • Λ₀) Λ₀) (q : G.obj L) :
     (Hom.tensorProduct R _ P (r ⊗ₜ f)).hom L.val (G.toStandard R L q) =
-      r ⊗ₜ[O] f.hom L.val (G.toLattice L q) := by
-  rw [Hom.tensorProduct_tmul]
-  exact (congrArg (r • ·) (f.baseChange_hom_tmul R L.val 1 _)).trans <|
-    (TensorProduct.smul_tmul' r 1 _).trans <| by rw [smul_eq_mul, mul_one]
+      r ⊗ₜ[O] f.hom L.val (G.toLattice L q) :=
+  -- `G.toStandard R L q` is `1 ⊗ₜ G.toLattice L q` by definition
+  Hom.tensorProduct_tmul_hom_one_tmul R r f L.val (G.toLattice L q)
 
 end Standard
 
@@ -162,11 +121,11 @@ theorem bijective_tensorProduct_latticeSystem (R : Type u) [CommRing R] [Algebra
   classical
   obtain ⟨Λ₀⟩ := (inferInstance : Nonempty D.Lattice)
   obtain ⟨G⟩ := nonempty_generators hϖ Λ₀
-  obtain ⟨n, x, g, hx⟩ := G.exists_dualBasis
+  choose n x φ hx using fun L ↦ exists_sum_dual_smul_eq (R := D.order) (M := G.obj L)
   -- evaluation of homomorphisms at the generators has the left inverse `co`
   let ev : D.latticeSystem.Hom P →ₗ[O] ∀ i : Σ L, Fin (n L), P.obj i.1 :=
     LinearMap.pi fun i ↦ Hom.evalₗ _ (G.toLattice i.1 (x i.1 i.2))
-  obtain ⟨co, hco⟩ := G.exists_linearMap_hom P g
+  obtain ⟨co, hco⟩ := G.exists_linearMap_hom P φ
   have hco_ev : co ∘ₗ ev = .id := LinearMap.ext fun f ↦ G.latticeSystem_hom_ext fun L q ↦ by
     conv_rhs => rw [← hx L q]
     simp [ev, hco]
@@ -184,7 +143,7 @@ theorem bijective_tensorProduct_latticeSystem (R : Type u) [CommRing R] [Algebra
       exact congrArg (r ⊗ₜ[O] ·) (Hom.evalₗ_apply ..)
   have hco' (w : R ⊗[O] ∀ i : Σ L, Fin (n L), P.obj i.1) (L : Set.Ioc (ϖ • Λ₀) Λ₀) (q : G.obj L) :
       (Hom.tensorProduct R _ P (co.baseChange R w)).hom L.val (G.toStandard R L q) =
-        ∑ j, (P.baseChange R).action L (g L q j) (e w ⟨L, j⟩) := by
+        ∑ j, (P.baseChange R).action L (φ L j q) (e w ⟨L, j⟩) := by
     induction w with
     | add z z' hz hz' => simp [hz, hz', Finset.sum_add_distrib]
     | tmul r y =>
@@ -198,7 +157,7 @@ theorem bijective_tensorProduct_latticeSystem (R : Type u) [CommRing R] [Algebra
   · refine ⟨co.baseChange R (e.symm fun i ↦ h.hom i.1 (G.toStandard R i.1 (x i.1 i.2))),
       G.hom_ext fun L q ↦ (hco' _ L q).trans ?_⟩
     -- `1 ⊗ₜ G.toLattice L q` is `G.toStandard R L q` by definition
-    trans h.hom L.val (G.toStandard R L (∑ j, g L q j • x L j))
+    trans h.hom L.val (G.toStandard R L (∑ j, φ L j q • x L j))
     · simp [G.toStandard_smul R]
     · exact congrArg (fun q ↦ h.hom L.val (G.toStandard R L q)) (hx L q)
 

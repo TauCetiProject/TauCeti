@@ -43,6 +43,8 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
 
 * `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` acts on `V` through
   `B`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
+* `TauCeti.ELDatum.Lattice.linearMap_ext`: a `B`-linear endomorphism of `V` is determined by its
+  restriction to one lattice.
 * `TauCeti.ELDatum.Lattice.exists_pow_smul_le_of_mem_maximalIdeal`: over a discrete valuation ring
   `O`, multiplication by a power of an element of the maximal ideal maps a given lattice into any
   other one.
@@ -194,6 +196,17 @@ given lattice of the datum. -/
 theorem mem_order_iff [IsScalarTower K B V] [FaithfulSMul B V]
     (Λ : D.Lattice) {b : B} : b ∈ D.order ↔ ∀ v ∈ Λ.toSubmodule, b • v ∈ Λ.toSubmodule :=
   D.isMaximalOrder.mem_iff_forall_smul_mem Λ.toSubmodule fun _ ha _ hv ↦ Λ.smul_mem ha hv
+
+/-- A `B`-linear endomorphism of `V` is determined by its restriction to one lattice. -/
+theorem linearMap_ext [IsFractionRing O K] (Λ : D.Lattice) {f g : Module.End B V}
+    (h : ∀ v ∈ Λ.toSubmodule, f v = g v) : f = g := by
+  have := IsDomain.of_faithfulSMul O K
+  have := Module.IsTorsionFree.trans_faithfulSMul O K V
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨c, hc, hcv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem K Λ.toSubmodule
+    Submodule.IsFullLattice.span_eq_top v
+  refine smul_right_injective V hc ?_
+  simpa only [LinearMap.map_smul_of_tower] using h _ hcv
 
 /-- An element of `O_B` which normalizes `O_B` maps every lattice into itself. -/
 theorem smul_le_self {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :

@@ -96,18 +96,6 @@ section FractionRing
 
 variable [IsFractionRing O K]
 
-variable {D} in
-/-- A `B`-linear endomorphism of `V` is determined by its restriction to one lattice. -/
-theorem Lattice.linearMap_ext (Λ : D.Lattice) {f g : Module.End B V}
-    (h : ∀ v ∈ Λ.toSubmodule, f v = g v) : f = g := by
-  have := IsDomain.of_faithfulSMul O K
-  have := Module.IsTorsionFree.trans_faithfulSMul O K V
-  refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨c, hc, hcv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem K Λ.toSubmodule
-    Submodule.IsFullLattice.span_eq_top v
-  refine smul_right_injective V hc ?_
-  simpa only [LinearMap.map_smul_of_tower] using h _ hcv
-
 /-- A `B`-linear endomorphism of `V` which preserves the lattices is determined by its component at
 one lattice. -/
 theorem endOrderToHom_hom_injective (Λ : D.Lattice) :
@@ -188,13 +176,13 @@ theorem endOrderEquiv_apply (f : D.endOrder) : D.endOrderEquiv f = D.endOrderToH
 because it embeds into the endomorphisms of one lattice. -/
 instance finite_endOrder [IsNoetherianRing O] : Module.Finite O D.endOrder := by
   obtain ⟨Λ⟩ := (inferInstance : Nonempty D.Lattice)
-  let ρ : D.endOrder →ₗ[O] Λ.toSubmodule →ₗ[O] Λ.toSubmodule :=
+  let ρ : D.endOrder →ₗ[O] D.latticeSystem.obj Λ →ₗ[O] D.latticeSystem.obj Λ :=
     { toFun f := ((D.endOrderToHom f).hom Λ).toLinearMap
-      map_add' _ _ := by rw [map_add]; rfl
-      map_smul' _ _ := by rw [map_smul]; rfl }
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
   have hρ : Function.Injective ρ := fun f g h ↦ D.endOrderToHom_hom_injective Λ <|
     Representation.IntertwiningMap.toLinearMap_injective _ _ h
-  have := isNoetherian_linearMap O Λ.toSubmodule Λ.toSubmodule
+  have := isNoetherian_linearMap O (D.latticeSystem.obj Λ) (D.latticeSystem.obj Λ)
   exact .of_injective ρ hρ
 
 /-- The order of endomorphisms preserving the lattices is a free module over a principal ideal

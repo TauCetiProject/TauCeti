@@ -32,9 +32,11 @@ form the algebra `R ⊗ E`, and the automorphisms are its units.
 ## Main results
 
 * `TauCeti.ELDatum.autPointsEquiv_mapValue`: the description of the points is natural in `R`.
-* `TauCeti.ELDatum.smooth_autHopfAlgebra`: the group scheme is smooth over `O`.
-* `TauCeti.ELDatum.irreducibleSpace_autHopfAlgebra_baseChange_iff`: the group scheme is irreducible
-  after every extension of scalars to a ring with irreducible spectrum.
+
+The group scheme is a unit group, so the general results on unit groups apply to it:
+`TauCeti.UnitGroup.smooth_coordinateHopfAlgebra` says that it is smooth over `O`, and
+`TauCeti.UnitGroup.irreducibleSpace_coordinateHopfAlgebra_baseChange_iff` that it is irreducible
+after every extension of scalars to a ring with irreducible spectrum.
 
 ## References
 
@@ -65,20 +67,11 @@ section PrincipalIdealRing
 variable [IsPrincipalIdealRing O]
 
 /-- The coordinate ring of the automorphism group scheme of the standard chain: the Hopf algebra
-representing the units of the order of endomorphisms preserving the lattices. -/
+representing the units of the order of endomorphisms preserving the lattices. The group scheme is
+smooth with irreducible geometric fibres, by `TauCeti.UnitGroup.smooth_coordinateHopfAlgebra` and
+`TauCeti.UnitGroup.irreducibleSpace_coordinateHopfAlgebra_baseChange_iff`. -/
 abbrev autHopfAlgebra : _root_.CommHopfAlgCat.{u} O :=
   UnitGroup.coordinateHopfAlgebra O D.endOrder
-
-/-- The automorphism group scheme of the standard chain is smooth. -/
-theorem smooth_autHopfAlgebra : Algebra.Smooth O D.autHopfAlgebra :=
-  inferInstance
-
-/-- After extension of scalars to `S` the automorphism group scheme of the standard chain is
-irreducible exactly when `Spec S` is. In particular its geometric fibres are irreducible. -/
-theorem irreducibleSpace_autHopfAlgebra_baseChange_iff (S : Type*) [CommRing S] [Algebra O S] :
-    IrreducibleSpace (PrimeSpectrum (S ⊗[O] D.autHopfAlgebra)) ↔
-      IrreducibleSpace (PrimeSpectrum S) :=
-  UnitGroup.irreducibleSpace_coordinateHopfAlgebra_baseChange_iff O D.endOrder S
 
 /-- The `O`-points of the automorphism group scheme of the standard chain are the `B`-linear
 automorphisms of `V` which map every lattice onto itself (`mem_units_endOrder_iff`). -/
@@ -101,17 +94,17 @@ the order of endomorphisms of `V` preserving the lattices. -/
 def standardEndOrderEquiv : R ⊗[O] D.endOrder ≃ₐ[R] (D.standard R).Hom (D.standard R) :=
   (Algebra.TensorProduct.congr .refl D.endOrderEquiv).trans (standardEndEquiv hϖ R)
 
-/-- The endomorphism of the standard chain given by `r ⊗ f` is `1 ⊗ v ↦ r ⊗ f v`. -/
 @[simp]
+theorem standardEndOrderEquiv_tmul (r : R) (f : D.endOrder) :
+    standardEndOrderEquiv hϖ R (r ⊗ₜ f) = r • (D.endOrderToHom f).baseChange R := by
+  simp [standardEndOrderEquiv]
+
+/-- The endomorphism of the standard chain given by `r ⊗ f` is `1 ⊗ v ↦ r ⊗ f v`. -/
 theorem standardEndOrderEquiv_tmul_hom_one_tmul (r : R) (f : D.endOrder) (Λ : D.Lattice)
     (v : D.latticeSystem.obj Λ) : (standardEndOrderEquiv hϖ R (r ⊗ₜ f)).hom Λ (1 ⊗ₜ[O] v) =
       r ⊗ₜ[O] (D.endOrderToHom f).hom Λ v := by
-  have h : standardEndOrderEquiv hϖ R (r ⊗ₜ f) = r • (D.endOrderToHom f).baseChange R := by
-    simp [standardEndOrderEquiv]
-  rw [h]
-  -- `(D.standard R).obj Λ` is `R ⊗[O] D.latticeSystem.obj Λ` by definition
-  exact (congrArg (r • ·) ((D.endOrderToHom f).baseChange_hom_tmul R Λ 1 v)).trans <|
-    (TensorProduct.smul_tmul' r 1 _).trans <| by rw [smul_eq_mul, mul_one]
+  rw [standardEndOrderEquiv_tmul, ← Hom.tensorProduct_tmul]
+  exact Hom.tensorProduct_tmul_hom_one_tmul R r _ Λ v
 
 end End
 

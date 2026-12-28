@@ -334,6 +334,23 @@ theorem mul_equiv_apply (e e' : P.Iso P) (Λ : D.Lattice) (m : P.obj Λ) :
 theorem inv_equiv (e : P.Iso P) (Λ : D.Lattice) : e⁻¹.equiv Λ = (e.equiv Λ).symm :=
   (rfl)
 
+theorem mul_def (e e' : P.Iso P) : e * e' = e'.trans e :=
+  (rfl)
+
+theorem one_def : (1 : P.Iso P) = refl P :=
+  (rfl)
+
+theorem inv_def (e : P.Iso P) : e⁻¹ = e.symm :=
+  (rfl)
+
+@[simp]
+theorem toHom_one : (1 : P.Iso P).toHom = 1 :=
+  toHom_refl
+
+@[simp]
+theorem toHom_mul (e e' : P.Iso P) : (e * e').toHom = e.toHom * e'.toHom :=
+  toHom_trans e' e
+
 theorem toHom_injective : Function.Injective (toHom : P.Iso Q → P.Hom Q) := fun e e' h ↦ by
   ext Λ m
   simpa using congr(($h).hom Λ m)
@@ -411,6 +428,37 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
   -- The representations are `(P.rep Λ).baseChange S` etc. by definition, as in `Hom.baseChange`.
   Hom.ext <| funext fun Λ ↦ (g.hom Λ).baseChange_comp (f.hom Λ) S
 
+@[simp]
+theorem Hom.baseChange_zero {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R} :
+    (0 : P.Hom Q).baseChange S = 0 :=
+  baseChange_hom_ext fun Λ m ↦
+    ((0 : P.Hom Q).baseChange_hom_tmul S Λ 1 m).trans (tmul_zero _ _)
+
+@[simp]
+theorem Hom.baseChange_add {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    (f g : P.Hom Q) : (f + g).baseChange S = f.baseChange S + g.baseChange S :=
+  baseChange_hom_ext fun Λ m ↦
+    ((f + g).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_add _ _ _).trans <|
+      congr_arg₂ (· + ·) (f.baseChange_hom_tmul S Λ 1 m).symm (g.baseChange_hom_tmul S Λ 1 m).symm
+
+/-- Extension of scalars of homomorphisms is semilinear over `R → S`. -/
+@[simp]
+theorem Hom.baseChange_smul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    (r : R) (f : P.Hom Q) : (r • f).baseChange S = algebraMap R S r • f.baseChange S :=
+  baseChange_hom_ext fun Λ m ↦
+    ((r • f).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_smul _ _ _).trans <|
+      (algebraMap_smul S r _).symm.trans <|
+        congr_arg (algebraMap R S r • ·) (f.baseChange_hom_tmul S Λ 1 m).symm
+
+@[simp]
+theorem Hom.baseChange_one {P : PeriodicSystem.{u, w} D R} : (1 : P.Hom P).baseChange S = 1 :=
+  Hom.baseChange_id S P
+
+@[simp]
+theorem Hom.baseChange_mul {P : PeriodicSystem.{u, w} D R} (f g : P.Hom P) :
+    (f * g).baseChange S = f.baseChange S * g.baseChange S :=
+  f.baseChange_comp S g
+
 /-- The map `S ⊗ Hom(P, Q) → Hom(S ⊗ P, S ⊗ Q)`, `s ⊗ f ↦ s (1 ⊗ f)`. -/
 noncomputable def Hom.tensorProduct (P : PeriodicSystem.{u, w} D R)
     (Q : PeriodicSystem.{u, w'} D R) :
@@ -421,26 +469,29 @@ noncomputable def Hom.tensorProduct (P : PeriodicSystem.{u, w} D R)
     .of_algebraMap_smul fun _ _ ↦ rfl
   LinearMap.liftBaseChange S
     { toFun f := f.baseChange S
-      map_add' f g := baseChange_hom_ext fun Λ m ↦
-        ((f + g).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_add _ _ _).trans <|
-          congr_arg₂ (· + ·) (f.baseChange_hom_tmul S Λ 1 m).symm
-            (g.baseChange_hom_tmul S Λ 1 m).symm
-      map_smul' r f := baseChange_hom_ext fun Λ m ↦
-        ((r • f).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_smul _ _ _).trans <|
-          (algebraMap_smul S r _).symm.trans <|
-            congr_arg (algebraMap R S r • ·) (f.baseChange_hom_tmul S Λ 1 m).symm }
+      map_add' := Hom.baseChange_add S
+      map_smul' r f := (f.baseChange_smul S r).trans (algebraMap_smul S r _) }
 
 @[simp]
 theorem Hom.tensorProduct_tmul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (s : S) (f : P.Hom Q) : Hom.tensorProduct S P Q (s ⊗ₜ f) = s • f.baseChange S :=
   (rfl)
 
+/-- The homomorphism given by `s ⊗ f` is `1 ⊗ m ↦ s ⊗ f m`. -/
+theorem Hom.tensorProduct_tmul_hom_one_tmul {P : PeriodicSystem.{u, w} D R}
+    {Q : PeriodicSystem.{u, w'} D R} (s : S) (f : P.Hom Q) (Λ : D.Lattice) (m : P.obj Λ) :
+    (Hom.tensorProduct S P Q (s ⊗ₜ f)).hom Λ (1 ⊗ₜ[R] m) = s ⊗ₜ[R] f.hom Λ m := by
+  rw [Hom.tensorProduct_tmul]
+  -- `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`)
+  exact (congrArg (s • ·) (f.baseChange_hom_tmul S Λ 1 m)).trans <|
+    (TensorProduct.smul_tmul' s 1 _).trans <| by rw [smul_eq_mul, mul_one]
+
 /-- The map `S ⊗ End(P) → End(S ⊗ P)`, `s ⊗ f ↦ s (1 ⊗ f)`, as a map of `S`-algebras. -/
 noncomputable def Hom.tensorProductEnd (P : PeriodicSystem.{u, w} D R) :
     S ⊗[R] P.Hom P →ₐ[S] (P.baseChange S).Hom (P.baseChange S) :=
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct (Hom.tensorProduct S P P)
-    (fun s t f g ↦ by simp [mul_comm s t, mul_smul, Hom.mul_def])
-    (by simp [Hom.one_def])
+    (fun s t f g ↦ by simp [mul_comm s t, mul_smul])
+    (by simp)
 
 /-- The map on `S ⊗ End(P)` is the case `Q = P` of the map on `S ⊗ Hom(P, Q)`. -/
 theorem Hom.coe_tensorProductEnd (P : PeriodicSystem.{u, w} D R) :
