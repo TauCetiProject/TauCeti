@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
+public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
+public import TauCeti.Probability.Distributions.BetaGas.Basic
+import Mathlib.Data.EReal.BigOperators
+import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Independence.InfinitePi
+
+/-!
+# The finite Coulomb and Riesz gas
+
+For `N + 1` particles in a finite-dimensional real inner product space, the Hamiltonian is
+`½ ∑ᵢ ∑ⱼ≠ᵢ g(xᵢ - xⱼ) + (N + 1) ∑ᵢ V(xᵢ)`, where `g` is the extended-real Riesz gas kernel.
+The Gibbs weight is `exp (-β (N + 1)^(-s / d) H)`, its integral is the partition function,
+and the Gibbs measure is the corresponding normalized measure with respect to volume.
+
+The Hamiltonian and weight are symmetric in the particle labels. Since coordinate permutations
+also preserve volume, the Gibbs measure is exchangeable. In one dimension at exponent zero,
+its density agrees almost everywhere with that of the beta gas for the potential `2V`.
+
+## References
+
+* S. Serfaty, *Lectures on Coulomb and Riesz gases*, 2024, arXiv:2407.21194, (1.1.5)–(1.1.6)
+  and §3.2.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Module Real
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- The Hamiltonian of `N` particles with interaction exponent `s` and external potential `V`. -/
+def gasHamiltonian (s : ℝ) (V : E → ℝ) {N : ℕ} (x : Fin N → E) : EReal :=
+  (2⁻¹ : ℝ) * ∑ i, ∑ j, (if i = j then 0 else gasKernel s (x i - x j))
+    + ((N : ℝ) * ∑ i, V (x i) : ℝ)
+
+/-- The defining formula for the gas Hamiltonian. -/
+theorem gasHamiltonian_def (s : ℝ) (V : E → ℝ) {N : ℕ} (x : Fin N → E) :
+    gasHamiltonian s V x =
+      (2⁻¹ : ℝ) * ∑ i, ∑ j, (if i = j then 0 else gasKernel s (x i - x j))
+        + ((N : ℝ) * ∑ i, V (x i) : ℝ) := (rfl)
+
+/-- Relabelling the particles leaves the Hamiltonian unchanged. -/
+@[simp] theorem gasHamiltonian_comp_perm (s : ℝ) (V : E → ℝ) {N : ℕ}
+    (σ : Equiv.Perm (Fin N)) (x : Fin N → E) :
+    gasHamiltonian s V (x ∘ σ) = gasHamiltonian s V x := by
+  simp only [gasHamiltonian, Function.comp_apply]
+  congr 2
+  · calc
+      (∑ i, ∑ j, if i = j then 0 else gasKernel s (x (σ i) - x (σ j))) =
+          ∑ i, ∑ j, if i = σ j then 0 else gasKernel s (x i - x (σ j)) := by
+        simpa only [Equiv.apply_eq_iff_eq] using
+          (Equiv.sum_comp σ fun i ↦
+            ∑ j, if i = σ j then 0 else gasKernel s (x i - x (σ j)))
+      _ = _ := Finset.sum_congr rfl fun i _ ↦
+        Equiv.sum_comp σ fun j ↦ if i = j then 0 else gasKernel s (x i - x j)
+  · congr 1
+    exact Equiv.sum_comp σ fun i ↦ V (x i)
+
+section Gibbs
+
+variable [NormedSpace ℝ E]
+
+/-- The Gibbs weight of `N + 1` particles at inverse temperature `β`. -/
+def gasWeight (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) (x : Fin (N + 1) → E) : ℝ≥0∞ :=
+  EReal.exp (-(((β * (N + 1 : ℝ) ^ (-s / finrank ℝ E) : ℝ) : EReal) * gasHamiltonian s V x))
+
+/-- The defining formula for the Gibbs weight. -/
+theorem gasWeight_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) (x : Fin (N + 1) → E) :
+    gasWeight s V β N x =
+      EReal.exp (-(((β * (N + 1 : ℝ) ^ (-s / finrank ℝ E) : ℝ) : EReal) *
+        gasHamiltonian s V x)) := (rfl)
+
+/-- Relabelling the particles leaves the Gibbs weight unchanged. -/
+@[simp] theorem gasWeight_comp_perm (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
+    (σ : Equiv.Perm (Fin (N + 1))) (x : Fin (N + 1) → E) :
+    gasWeight s V β N (x ∘ σ) = gasWeight s V β N x := by
+  rw [gasWeight, gasWeight, gasHamiltonian_comp_perm]
+
+end Gibbs
+
+section ConfigurationMeasure
+
+variable [NormedSpace ℝ E] [MeasureSpace E]
+
+/-- The partition function of `N + 1` particles. -/
+def gasPartitionFunction (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) : ℝ≥0∞ :=
+  ∫⁻ x, gasWeight s V β N x
+
+/-- The defining integral for the partition function. -/
+theorem gasPartitionFunction_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    gasPartitionFunction s V β N = ∫⁻ x, gasWeight s V β N x := (rfl)
+
+/-- The Gibbs measure of `N + 1` particles, normalized by the partition function. -/
+def gasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) : Measure (Fin (N + 1) → E) :=
+  (gasPartitionFunction s V β N)⁻¹ • volume.withDensity (gasWeight s V β N)
+
+/-- The defining normalized density for the Gibbs measure. -/
+theorem gasMeasure_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
+    gasMeasure s V β N =
+      (gasPartitionFunction s V β N)⁻¹ • volume.withDensity (gasWeight s V β N) := (rfl)
+
+end ConfigurationMeasure
+
+section Exchangeable
+
+variable [NormedSpace ℝ E] [MeasureSpace E] [SigmaFinite (volume : Measure E)]
+
+/-- Coordinate permutations preserve the Gibbs measure. -/
+theorem measurePreserving_comp_perm_gasMeasure (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
+    (σ : Equiv.Perm (Fin (N + 1))) :
+    MeasurePreserving (fun x : Fin (N + 1) → E ↦ x ∘ σ) (gasMeasure s V β N)
+      (gasMeasure s V β N) := by
+  have h := measurePreserving_comp_perm_withDensity_pi
+    (ν := (volume : Measure E)) (f := gasWeight s V β N) (σ := σ)
+    (fun x ↦ gasWeight_comp_perm s V β N σ x)
+  refine ⟨h.measurable, ?_⟩
+  rw [gasMeasure, volume_pi, Measure.map_smul _ h.aemeasurable, h.map_eq]
+
+/-- **Exchangeability**: the Gibbs measure is invariant under every permutation of the
+coordinates. -/
+theorem gasMeasure_map_perm (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
+    (σ : Equiv.Perm (Fin (N + 1))) :
+    (gasMeasure s V β N).map (fun x ↦ x ∘ σ) = gasMeasure s V β N :=
+  (measurePreserving_comp_perm_gasMeasure s V β N σ).map_eq
+
+end Exchangeable
+
+section OneDimensionalLogGas
+
+open Finset
+
+/-- At a collision-free one-dimensional configuration, the logarithmic Hamiltonian is the sum
+of the external field and the sum of `-log |xᵢ - xⱼ|` over increasing pairs. -/
+theorem gasHamiltonian_zero_of_injective (V : ℝ → ℝ) {N : ℕ} {x : Fin N → ℝ}
+    (hx : Function.Injective x) :
+    gasHamiltonian 0 V x =
+      ((-∑ i, ∑ j ∈ Ioi i, Real.log |x i - x j| + (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) := by
+  classical
+  have hterm (i j : Fin N) :
+      (if i = j then (0 : EReal) else gasKernel 0 (x i - x j)) =
+        ((if i = j then (0 : ℝ) else -Real.log |x i - x j| : ℝ) : EReal) := by
+    split_ifs with hij
+    · rfl
+    · have hne : x i - x j ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (hx h)
+      simp [gasKernel_zero_apply_of_ne_zero hne, Real.norm_eq_abs]
+  rw [gasHamiltonian]
+  simp_rw [hterm, ← EReal.coe_finsetSum, ← EReal.coe_mul, ← EReal.coe_add]
+  congr 1
+  have hdouble :
+      (∑ i, ∑ j, if i = j then (0 : ℝ) else -Real.log |x i - x j|) =
+        2 * ∑ i, ∑ j ∈ Ioi i, -Real.log |x i - x j| := by
+    calc
+      _ = ∑ i, ∑ j ∈ univ.erase i, -Real.log |x i - x j| := by
+        apply Finset.sum_congr rfl
+        intro i _
+        simpa only [eq_comm] using
+          (Finset.sum_ite_eq_sum_erase (univ : Finset (Fin N)) i
+            (fun j ↦ -Real.log |x i - x j|))
+      _ = 2 • ∑ i, ∑ j ∈ Ioi i, -Real.log |x i - x j| :=
+        sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by rw [abs_sub_comm]
+      _ = _ := by simp [two_mul]
+  rw [hdouble]
+  simp only [Finset.sum_neg_distrib]
+  ring
+
+/-- Almost everywhere, the one-dimensional logarithmic Gibbs weight is the beta-gas weight for
+`2V`. The collision diagonal, where the extended-real and real-power conventions differ, is
+Lebesgue-null. -/
+theorem gasWeight_zero_eq_ofReal_betaGasWeight_ae (V : ℝ → ℝ) (β : ℝ) (N : ℕ) :
+    (fun x ↦ gasWeight 0 V β N x) =ᵐ[volume]
+      fun x ↦ ENNReal.ofReal (Probability.betaGasWeight (N + 1) β (fun t ↦ 2 * V t) x) := by
+  filter_upwards [Probability.ae_injective_pi fun _ : Fin (N + 1) ↦ (volume : Measure ℝ)] with x hx
+  rw [gasWeight]
+  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one]
+  rw [gasHamiltonian_zero_of_injective V hx, ← EReal.coe_mul, ← EReal.coe_neg, EReal.exp_coe]
+  have harg :
+      -(β * (-∑ i, ∑ j ∈ Ioi i, Real.log |x i - x j| +
+        ((N + 1 : ℕ) : ℝ) * ∑ i, V (x i))) =
+        Real.log (Probability.betaGasWeight (N + 1) β (fun t ↦ 2 * V t) x) := by
+    rw [Probability.log_betaGasWeight_of_injective (N + 1) β (fun t ↦ 2 * V t) hx]
+    simp_rw [← Finset.mul_sum]
+    push_cast
+    ring
+  rw [harg, Real.exp_log (Probability.betaGasWeight_pos (N + 1) β (fun t ↦ 2 * V t) hx)]
+
+/-- The partition function of the one-dimensional logarithmic gas is the nonnegative real
+partition function of the beta gas for `2V`, whenever the latter is positive. -/
+theorem gasPartitionFunction_zero_eq_ofReal_betaGasPartitionFunction
+    (V : ℝ → ℝ) (β : ℝ) (N : ℕ)
+    (hZ : 0 < Probability.betaGasPartitionFunction (N + 1) β (fun t ↦ 2 * V t)) :
+    gasPartitionFunction 0 V β N =
+      ENNReal.ofReal (Probability.betaGasPartitionFunction (N + 1) β (fun t ↦ 2 * V t)) := by
+  rw [gasPartitionFunction_def, Probability.ofReal_betaGasPartitionFunction _ _ _
+    ((Probability.betaGasPartitionFunction_pos_iff _ _ _).mp hZ)]
+  exact lintegral_congr_ae (gasWeight_zero_eq_ofReal_betaGasWeight_ae V β N)
+
+/-- **Agreement with beta ensembles**: in dimension one and at exponent zero, the Gibbs measure
+with potential `V` is the beta-gas measure with potential `2V`. -/
+theorem gasMeasure_eq_betaGasMeasure (V : ℝ → ℝ) (β : ℝ) (N : ℕ)
+    (hZ : 0 < Probability.betaGasPartitionFunction (N + 1) β (fun t ↦ 2 * V t)) :
+    gasMeasure 0 V β N = Probability.betaGasMeasure (N + 1) β (fun t ↦ 2 * V t) := by
+  rw [gasMeasure_def, gasPartitionFunction_zero_eq_ofReal_betaGasPartitionFunction V β N hZ,
+    withDensity_congr_ae (gasWeight_zero_eq_ofReal_betaGasWeight_ae V β N),
+    Probability.betaGasMeasure_eq_inv_smul_withDensity _ _ _ hZ]
+
+end OneDimensionalLogGas
+
+end TauCeti
