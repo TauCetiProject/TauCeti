@@ -110,8 +110,7 @@ theorem algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
       simpa using h
     refine ⟨r, DFunLike.ext _ _ fun x ↦ ?_⟩
     rw [hscalar]
-    apply smul_right_injective V hv.1
-    rw [← mul_smul, hfx]
+    exact smul_right_injective V hv.1 ((hfx x).trans (mul_smul c r x)).symm
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
