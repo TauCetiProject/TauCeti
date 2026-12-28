@@ -49,8 +49,7 @@ theorem CollapsesTo.orderedProd_interval_one {v : ι} {K : PreAbstractSimplicial
     (h : CollapsesTo K (point v)) :
     CollapsesTo (orderedProd K (⊤ : PreAbstractSimplicialComplex (Fin 2)))
       (point (v, (1 : Fin 2))) := by
-  have hfin : K.faces.Finite := h.finite_faces
-    ((Set.finite_singleton {v}).subset fun _ hσ ↦ mem_point.1 hσ)
+  have hfin : K.faces.Finite := Collapsible.finite_faces (collapsible_iff.mpr ⟨v, h⟩)
   rw [← map_point (fun a ↦ (a, (1 : Fin 2)))]
   exact (collapsesTo_orderedProd_interval_one K hfin).trans
     (h.map _ (Prod.mk_left_injective 1))
