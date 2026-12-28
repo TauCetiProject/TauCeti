@@ -21,7 +21,7 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 Let `K` be a number field, `v` a nonzero ideal of `𝓞 K` of absolute norm `q`, and `a : ι → 𝓞 K ⧸ v`
 a finite family of residues; put `s = #ι + 1`. The congruence lattice `v.congruenceLattice a`
 consists of the tuples `x : Option ι → 𝓞 K` with `x (some j) ≡ a j * x none` modulo `v`. This file
-applies Minkowski's theorem to it. If
+applies Minkowski's theorem to it. If `0 ≤ t` and
 
 ```text
 d_K ^ s * q ^ (s - 1) ≤ (t * |∏ w, ξ w ^ [K_w : ℝ]|) ^ s,
@@ -34,19 +34,23 @@ nonzero tuple with every coordinate in the stretched ball `ξ B_t`
 the condition is `d_K ^ s * q ^ (s - 1) ≤ t ^ s`.
 
 If the residues are units and this norm bound is smaller than `q`, no coordinate vanishes, and each
-is a unit away from the primes of norm smaller than `q`. The quotients `x (some j) / x none` are
-then fractions of such units with the prescribed residues `a j`, bounded in terms of `q`. They are
-the small fractions used to compute the tame kernel of a number field: `s = 2` represents a single
+is a unit away from the primes of norm smaller than `q`. The coordinates then satisfy
+`x (some j) ≡ a j * x none` modulo `v`, so for a prime `v` the quotients `x (some j) / x none` are
+fractions of such units with the prescribed residues `a j`, bounded in terms of `q`. They are the
+small fractions used to compute the tame kernel of a number field: `s = 2` represents a single
 residue, and `s = 3` represents two residues with a common denominator.
 
 ## Main results
 
-* `Ideal.exists_ne_zero_mem_congruenceLattice`: the nonzero tuple in `ξ B_t`.
+* `Ideal.exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq`: the nonzero tuple in
+  `ξ B_t`.
 * `Ideal.isUnit_algebraMap_of_mem_congruenceLattice`: the coordinates of a short nonzero tuple are
   units in the `S`-integers, for every set `S` containing the primes of norm smaller than `q`.
-* `Ideal.exists_isUnit_algebraMap_mem_congruenceLattice`: the two results combined.
+* `Ideal.exists_mem_congruenceLattice_forall_mem_convexBodySumSq_and_isUnit`: the two results
+  combined.
 * `Ideal.exists_isUnit_algebraMap_mk_eq_mul_mk`: the case `s = 2` for `t = d_K * √q`: if
-  `d_K ^ 2 < q`, then every unit of `𝓞 K ⧸ v` is the residue of such a small fraction.
+  `d_K ^ 2 < q`, then every unit `c` of `𝓞 K ⧸ v` satisfies `x ≡ c * y` for two such small units
+  `x` and `y`.
 
 ## References
 
@@ -77,18 +81,17 @@ private theorem ne_zero_of_convexBodySumSqConst_pow_mul_le {m : ℕ} (hv : v ≠
     ((pow_ne_zero_iff (Nat.succ_ne_zero m)).1 hT.ne')))
 
 /-- **Small tuples in a congruence lattice.** Let `v` be a nonzero ideal of `𝓞 K` of norm `q` and
-`a : ι → 𝓞 K ⧸ v` a finite family of residues. If
+`a : ι → 𝓞 K ⧸ v` a finite family of residues. If `0 ≤ t` and
 `d_K ^ (#ι + 1) * q ^ #ι ≤ (t * |∏ w, ξ w ^ mult w|) ^ (#ι + 1)`, then some nonzero tuple of the
 congruence lattice of `a` has all its coordinates in the stretched ball `ξ B_t`. -/
-theorem exists_ne_zero_mem_congruenceLattice [Fintype ι] (hv : v ≠ ⊥) (a : ι → 𝓞 K ⧸ v)
-    (ht : 0 ≤ t)
+theorem exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq [Fintype ι] (hv : v ≠ ⊥)
+    (a : ι → 𝓞 K ⧸ v) (ht : 0 ≤ t)
     (h : convexBodySumSqConst K ^ (Fintype.card ι + 1) * (absNorm v : ℝ) ^ Fintype.card ι ≤
       (t * |∏ w, ξ w ^ mult w|) ^ (Fintype.card ι + 1)) :
     ∃ x ∈ v.congruenceLattice a, x ≠ 0 ∧ ∀ i, mixedEmbedding K (x i) ∈ convexBodySumSq ξ t := by
   classical
   have hd := convexBodySumSqConst_pos K
   have hξ := ne_zero_of_convexBodySumSqConst_pow_mul_le hv h
-  have hC := ZLattice.covolume_pos (mixedEmbedding.integerLattice K) volume
   have := isZLattice_congruenceMixedLattice (a := a) hv
   obtain ⟨y, hy, hy0, hyB⟩ := ZLattice.exists_ne_zero_mem_of_two_pow_mul_covolume_le
     (v.congruenceMixedLattice a) (μ := volume)
@@ -99,11 +102,14 @@ theorem exists_ne_zero_mem_congruenceLattice [Fintype ι] (hv : v ≠ ⊥) (a : 
       have hle : (absNorm v : ℝ) ^ Fintype.card ι ≤
           (t * |∏ w, ξ w ^ mult w| / convexBodySumSqConst K) ^ (Fintype.card ι + 1) := by
         rwa [div_pow, le_div_iff₀' (pow_pos hd _)]
-      rw [covolume_congruenceMixedLattice hv, ← covolume_integerLattice,
-        NumberField.mixedEmbedding.finrank_pi, measureReal_def, volume_pi_pi, ENNReal.toReal_prod,
-        Finset.prod_const, Finset.card_univ, ← measureReal_def,
-        volume_real_convexBodySumSq_eq_covolume ξ ht, Fintype.card_option]
-      calc _ = (2 ^ finrank ℚ K * ZLattice.covolume (mixedEmbedding.integerLattice K)) ^
+      -- the volume of the product of balls is the power of the volume of one ball
+      have hvol : volume.real (Set.univ.pi fun _ : Option ι ↦ convexBodySumSq ξ t) =
+          volume.real (convexBodySumSq ξ t) ^ (Fintype.card ι + 1) := by
+        simp [measureReal_def, volume_pi_pi]
+      rw [hvol, volume_real_convexBodySumSq_eq_covolume ξ ht, covolume_integerLattice,
+        covolume_congruenceMixedLattice hv, NumberField.mixedEmbedding.finrank_pi,
+        Fintype.card_option]
+      calc _ = (2 ^ finrank ℚ K * (2⁻¹ ^ nrComplexPlaces K * √|(discr K : ℝ)|)) ^
             (Fintype.card ι + 1) * (absNorm v : ℝ) ^ Fintype.card ι := by ring
         _ ≤ _ := by
           rw [mul_pow _ (_ / _)]
@@ -132,13 +138,13 @@ theorem isUnit_algebraMap_of_mem_congruenceLattice {x : Option ι → 𝓞 K}
     (Localization.mem_submonoid_of_forall_absNorm_le
       (apply_ne_zero_of_mem_congruenceLattice hx hx0 ha hN i) fun w hw ↦ hS w (hw.trans_lt (hN i)))
 
-/-- **Small fractions with prescribed residues.** Let `v` be an ideal of `𝓞 K` of norm `q` and
-`a : ι → 𝓞 K ⧸ v` a finite family of units. If `T = t * |∏ w, ξ w ^ mult w|` satisfies
+/-- **Short lattice tuples of `S`-units.** Let `v` be an ideal of `𝓞 K` of norm `q` and
+`a : ι → 𝓞 K ⧸ v` a finite family of units. If `0 ≤ t` and `T = t * |∏ w, ξ w ^ mult w|` satisfies
 `d_K ^ (#ι + 1) * q ^ #ι ≤ T ^ (#ι + 1)` and `T < q`, then the congruence lattice of `a` contains a
 tuple whose coordinates all lie in the stretched ball `ξ B_t` and are units in the ring of
 `S`-integers, for every set `S` of primes that contains the primes of norm smaller than `q`. -/
-theorem exists_isUnit_algebraMap_mem_congruenceLattice [Fintype ι] (ha : ∀ j, IsUnit (a j))
-    (ht : 0 ≤ t)
+theorem exists_mem_congruenceLattice_forall_mem_convexBodySumSq_and_isUnit [Fintype ι]
+    (ha : ∀ j, IsUnit (a j)) (ht : 0 ≤ t)
     (h : convexBodySumSqConst K ^ (Fintype.card ι + 1) * (absNorm v : ℝ) ^ Fintype.card ι ≤
       (t * |∏ w, ξ w ^ mult w|) ^ (Fintype.card ι + 1))
     (htv : t * |∏ w, ξ w ^ mult w| < absNorm v) {S : Set (HeightOneSpectrum (𝓞 K))}
@@ -147,15 +153,16 @@ theorem exists_isUnit_algebraMap_mem_congruenceLattice [Fintype ι] (ha : ∀ j,
       IsUnit (algebraMap (𝓞 K) (S.integer K) (x i)) := by
   have hq : (0 : ℝ) < absNorm v := (mul_nonneg ht (abs_nonneg _)).trans_lt htv
   have hv : v ≠ ⊥ := fun hv ↦ hq.ne' (by simp [hv])
-  obtain ⟨x, hx, hx0, hxB⟩ := exists_ne_zero_mem_congruenceLattice hv a ht h
+  obtain ⟨x, hx, hx0, hxB⟩ :=
+    exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq hv a ht h
   exact ⟨x, hx, fun i ↦ ⟨hxB i, isUnit_algebraMap_of_mem_congruenceLattice hx hx0 ha
     (ne_zero_of_convexBodySumSqConst_pow_mul_le hv h) hxB htv hS i⟩⟩
 
-/-- **Residues are fractions of small units.** Let `v` be an ideal of `𝓞 K` of norm `q > d_K ^ 2`,
-and `ξ` a stretch with `|∏ w, ξ w ^ mult w| = 1`. Every unit `c` of `𝓞 K ⧸ v` is the residue of a
-fraction `x / y` of integers of `K` that both lie in the stretched ball `ξ B_t` for `t = d_K * √q`
-and are units in the ring of `S`-integers, for every set `S` of primes that contains the primes of
-norm smaller than `q`. -/
+/-- **Residues as ratios of small units.** Let `v` be an ideal of `𝓞 K` of norm `q > d_K ^ 2`,
+and `ξ` a stretch with `|∏ w, ξ w ^ mult w| = 1`. For every unit `c` of `𝓞 K ⧸ v` there are
+integers `x` and `y` of `K` with `x ≡ c * y` modulo `v` that both lie in the stretched ball `ξ B_t`
+for `t = d_K * √q` and are units in the ring of `S`-integers, for every set `S` of primes that
+contains the primes of norm smaller than `q`. When `v` is prime, `x / y` has residue `c`. -/
 theorem exists_isUnit_algebraMap_mk_eq_mul_mk {c : 𝓞 K ⧸ v} (hc : IsUnit c)
     (hv : convexBodySumSqConst K ^ 2 < absNorm v) (hξ : |∏ w, ξ w ^ mult w| = 1)
     {S : Set (HeightOneSpectrum (𝓞 K))}
@@ -167,7 +174,8 @@ theorem exists_isUnit_algebraMap_mk_eq_mul_mk {c : 𝓞 K ⧸ v} (hc : IsUnit c)
         IsUnit (algebraMap (𝓞 K) (S.integer K) y) := by
   have hd := convexBodySumSqConst_pos K
   have hq : (0 : ℝ) < absNorm v := (sq_nonneg _).trans_lt hv
-  obtain ⟨x, hx, hxu⟩ := exists_isUnit_algebraMap_mem_congruenceLattice (ι := Unit)
+  obtain ⟨x, hx, hxu⟩ := exists_mem_congruenceLattice_forall_mem_convexBodySumSq_and_isUnit
+    (ι := Unit)
     (a := fun _ ↦ c) (ξ := ξ) (t := convexBodySumSqConst K * √(absNorm v)) (fun _ ↦ hc)
     (by positivity) (by simp [hξ, mul_pow]) (by
       rw [hξ, mul_one]

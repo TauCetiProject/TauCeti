@@ -20,10 +20,11 @@ and no complex place, its constant in Minkowski's theorem for stretched Euclidea
 ideal of norm `q` has covolume `5 ^ (s / 2) * q ^ (s - 1)` for `s = #ι + 1`: it is `5 * q` for a
 single residue and `5 * √5 * q ^ 2` for a pair of residues.
 
-With these values `Ideal.exists_ne_zero_mem_congruenceLattice`,
+With these values `Ideal.exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq`,
 `Ideal.isUnit_algebraMap_of_mem_congruenceLattice` and `Ideal.exists_isUnit_algebraMap_mk_eq_mul_mk`
-produce small fractions in `K` with prescribed residues. The last one applies to every ideal of norm
-at least `3`, since `d_K ^ 2 < 9 / 4`.
+produce small `S`-units `x` and `y` in `K` with `x ≡ c * y` for a prescribed unit residue `c`; for a
+prime ideal, `x / y` has residue `c`. The last one applies to every ideal of norm at least `3`,
+since `d_K ^ 2 < 9 / 4`.
 
 ## Main results
 
@@ -48,10 +49,10 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 /-- The constant of `ℚ(√5)` in Minkowski's theorem for stretched Euclidean balls is `2√5/π`. -/
 theorem convexBodySumSqConst_eq (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : convexBodySumSqConst K = 2 * √5 / Real.pi := by
-  rw [convexBodySumSqConst_def, finrank_eq_two hmin hgen, discr_eq_five hmin hgen, Nat.cast_ofNat,
-    div_self two_ne_zero, Real.rpow_one, Real.Gamma_add_one one_ne_zero, Real.Gamma_one,
-    Int.cast_ofNat, abs_of_pos (by norm_num : (0 : ℝ) < 5)]
+  rw [convexBodySumSqConst_def, finrank_eq_two hmin hgen, discr_eq_five hmin hgen]
+  norm_num [Real.Gamma_two]
   field_simp
+  norm_num
 
 /-- The constant `2√5/π` of `ℚ(√5)` is smaller than `3/2`. -/
 theorem convexBodySumSqConst_lt (hmin : minpoly ℤ θ = X ^ 2 - X - 1)

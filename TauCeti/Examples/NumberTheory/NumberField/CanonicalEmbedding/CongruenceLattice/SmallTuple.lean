@@ -21,8 +21,8 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 * The norm bound for old units has to be strict. If all coordinates of a tuple lie in the prime `v`,
   the tuple is in every congruence lattice of `v`, and none of its coordinates is a unit away from
   the primes of norm smaller than `N(v)`.
-* Over `ℚ(√5)` every unit residue modulo an ideal of norm at least `3` is a fraction of units away
-  from the primes of smaller norm.
+* Over `ℚ(√5)`, for every unit residue `c` modulo an ideal of norm at least `3`, some `x ≡ c * y`
+  with `x` and `y` units away from the primes of smaller norm.
 -/
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Polynomial
@@ -47,8 +47,9 @@ zero, satisfy `x ≡ c * y`. -/
 example {v : Ideal (𝓞 ℚ)} (hv : v ≠ ⊥) (c : 𝓞 ℚ ⧸ v) :
     ∃ x ∈ v.congruenceLattice fun _ : Unit ↦ c, x ≠ 0 ∧
       ∀ i, |((x i : ℚ) : ℝ)| ≤ √(Ideal.absNorm v) := by
-  obtain ⟨x, hx, hx0, hxB⟩ := Ideal.exists_ne_zero_mem_congruenceLattice hv (fun _ : Unit ↦ c)
-    (ξ := 1) (Real.sqrt_nonneg (Ideal.absNorm v)) (by simp)
+  obtain ⟨x, hx, hx0, hxB⟩ :=
+    Ideal.exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq hv (fun _ : Unit ↦ c)
+      (ξ := 1) (Real.sqrt_nonneg (Ideal.absNorm v)) (by simp)
   refine ⟨x, hx, hx0, fun i ↦ ?_⟩
   simpa [norm_eq_norm, Algebra.norm_self] using
     norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) (hxB i)
@@ -65,8 +66,8 @@ example {K : Type*} [Field K] [NumberField K] (v : HeightOneSpectrum (𝓞 K)) {
   exact ((Localization.mem_submonoid_iff _).1
     ((Localization.mem_submonoid_iff_isUnit K _).2 hi)).1 v (by simp) (hx i)
 
-/-- Over `ℚ(√5)` every unit residue modulo an ideal of norm at least `3` is a fraction of integers
-that are units away from the primes of smaller norm. -/
+/-- Over `ℚ(√5)`, for every unit residue `c` modulo an ideal of norm at least `3`, some integers
+`x ≡ c * y` are units away from the primes of smaller norm. -/
 example {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} (hmin : minpoly ℤ θ = X ^ 2 - X - 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {v : Ideal (𝓞 K)} (hv : 3 ≤ Ideal.absNorm v)
     {c : 𝓞 K ⧸ v} (hc : IsUnit c) :

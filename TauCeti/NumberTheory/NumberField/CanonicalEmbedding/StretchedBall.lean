@@ -157,12 +157,6 @@ private theorem mixedInner_stretch_self (ξ : InfinitePlace K → ℝ) (x : mixe
     Real.sq_sqrt (Nat.cast_nonneg _)]
   ring
 
-variable (K) in
-private theorem prod_sqrt_mult_pow_mult :
-    ∏ w : InfinitePlace K, √(mult w) ^ mult w = 2 ^ nrComplexPlaces K := by
-  classical
-  simp [prod_eq_prod_mul_prod, mult_isReal, mult_isComplex]
-
 /-- The point of the mixed space with coordinates `√(mult w) / ξ w` has norm
 `2 ^ r₂ / |∏ w, ξ w ^ mult w|`. -/
 private theorem norm_stretch (ξ : InfinitePlace K → ℝ) :
@@ -293,10 +287,9 @@ theorem volume_real_convexBodySumSq (ξ : InfinitePlace K → ℝ) (ht : 0 ≤ t
     (euclidean.volumePreserving_toMixed_symm K).measure_preimage
       measurableSet_closedBall.nullMeasurableSet, InnerProductSpace.volume_closedBall,
     euclidean.finrank, norm_stretch]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow]
-  rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity),
-    ENNReal.toReal_ofReal (by positivity), hr, Real.pow_sqrt_eq_rpow Real.pi_pos.le,
-    Real.mul_rpow Real.pi_pos.le hn.le, inv_pow]
+  simp (disch := positivity) only [ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal]
+  rw [hr, Real.pow_sqrt_eq_rpow Real.pi_pos.le, Real.mul_rpow Real.pi_pos.le hn.le, inv_pow]
   field_simp
 
 /-! ### The Minkowski threshold -/
