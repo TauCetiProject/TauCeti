@@ -10,10 +10,7 @@ public import Mathlib.Algebra.Group.Units.Opposite
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.LowerIntervalSum
 public import TauCeti.RingTheory.PowerSeries.Coordinate.FormalSubstitution
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid
-import TauCeti.Data.Setoid.Finite
-import TauCeti.Order.Partition.Setoid
 
 /-!
 # Exponential generating functions of multiplicative sequences
@@ -33,10 +30,10 @@ invertible, onto the opposite of the group of formal coordinates.
 
 The identity has `E_δ = X`, the zeta functions have `E_ζ = exp X - 1`, and so the Möbius functions,
 whose sequence is the inverse of that of the zeta functions, have the compositional inverse
-`E_μ = log (1 + X)`. Its coefficients, times `n!`, are the values
-`μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` of the Möbius function of the partition lattice. Over a
-`ℚ`-algebra the lower-interval sums of a multiplicative `F` are the entries of the Bell matrix
-`[1, E_F]`.
+`E_μ = log (1 + X)`. For `n ≥ 1`, its coefficient of `Xⁿ`, times `n!`, is the value
+`μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` of the Möbius function of `Π_n`
+(`TauCeti.Finpartition.mu_bot_top_fin`). Over a `ℚ`-algebra the lower-interval sums of a
+multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
 
 ## Main definitions
 
@@ -60,9 +57,6 @@ whose sequence is the inverse of that of the zeta functions, have the compositio
   `E_μ = log (1 + X)`.
 * `TauCeti.PartitionIncidence.IsMultiplicative.lowerIntervalSum_eq_expRiordanArray`: the
   lower-interval sums of a multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
-* `TauCeti.Finpartition.mu_bot_top` and `TauCeti.Finpartition.mu_bot_top_fin`: on the lattice of
-  set partitions of a finite set `s`, `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`; for `s = Fin n` these
-  values are `n!` times the coefficients of `E_μ = log (1 + X)`.
 
 ## References
 
@@ -294,48 +288,10 @@ the exponential series `exp X - 1` of the zeta functions. -/
 @[simp]
 theorem multiplicativeEGF_mu :
     multiplicativeEGF (fun _ ↦ IncidenceAlgebra.mu K : PartitionIncidence K) = log K := by
-  -- Both `E_μ` and `log (1 + X)` are left inverses of the unit `exp X - 1` under composition.
-  let μ : PartitionIncidence K := fun _ ↦ IncidenceAlgebra.mu K
-  let e : FormalSubstitution K := ⟨exp K - 1, by simp⟩
-  have he : IsUnit e := e.isUnit_iff.2 (by simp [e])
-  have hζμ : (fun _ ↦ IncidenceAlgebra.zeta K) * μ = 1 :=
-    funext fun _ ↦ IncidenceAlgebra.zeta_mul_mu
-  have hμ : μ.multiplicativeEGF.subst (exp K - 1) = X := by
-    rw [← multiplicativeEGF_zeta,
-      ← isMultiplicativeWith_zeta.isMultiplicative.multiplicativeEGF_mul isMultiplicative_mu, hζμ,
-      multiplicativeEGF_one]
-  have hcancel : (⟨μ.multiplicativeEGF, constantCoeff_multiplicativeEGF μ⟩ : FormalSubstitution K) *
-      e = ⟨log K, constantCoeff_log⟩ * e :=
-    FormalSubstitution.ext (hμ.trans (subst_log_exp_sub_one K).symm)
-  exact congrArg FormalSubstitution.toPowerSeries (he.mul_right_cancel hcancel)
+  simp only [multiplicativeEGF_def, Finpartition.mu_bot_top_fin, log_eq_egf]
 
 end CommRing
 
 end PartitionIncidence
-
-namespace Finpartition
-
-/-- **The Möbius function of the partition lattice.** On the lattice of set partitions of a finite
-set `s`, the Möbius function takes the value `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`. For `s = ∅`
-both sides are `1`. This is the value `Setoid.mu_bot_top` for the lattice of equivalence relations,
-transported along `Finpartition.equivSetoidCoe`. For `s = univ : Finset (Fin n)` it is `n!` times
-the coefficient of `Xⁿ` in `E_μ = log (1 + X)`, `TauCeti.PartitionIncidence.multiplicativeEGF_mu`
-(for `n ≥ 1`). -/
-theorem mu_bot_top {α R : Type*} [DecidableEq α] [Ring R] (s : Finset α) :
-    IncidenceAlgebra.mu R (⊥ : Finpartition s) ⊤ = (-1) ^ (#s - 1) * (#s - 1)! := by
-  classical
-  let _ := Fintype.ofFinite (Setoid s)
-  let _ : LocallyFiniteOrder (Setoid s) := .ofFiniteIcc fun _ _ ↦ Set.toFinite _
-  rw [← (Finpartition.equivSetoidCoe s).mu_map, map_bot, map_top, Setoid.mu_bot_top,
-    Nat.card_eq_finsetCard]
-
-/-- **The Möbius function of `Π_n`.** On the lattice of set partitions of `Fin n`, the Möbius
-function takes the value `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!`. -/
-theorem mu_bot_top_fin {R : Type*} [Ring R] (n : ℕ) :
-    IncidenceAlgebra.mu R (⊥ : Finpartition (univ : Finset (Fin n))) ⊤ =
-      (-1) ^ (n - 1) * (n - 1)! := by
-  rw [mu_bot_top, card_univ, Fintype.card_fin]
-
-end Finpartition
 
 end TauCeti
