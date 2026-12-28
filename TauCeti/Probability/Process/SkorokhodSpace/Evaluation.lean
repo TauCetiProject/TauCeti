@@ -110,21 +110,6 @@ private theorem eventually_dilation_ratio (t : ℝ≥0) :
   filter_upwards [Ioo_mem_nhdsLT (div_lt_self ht (b := (2 : ℝ≥0)) (by norm_num))] with s hs
   exact congrArg (fun r : ℝ≥0 ↦ r / t) (max_eq_left hs.1.le)
 
-/-- The log-slopes of the dilations tend to zero as `s` approaches `t` from the left. -/
-private theorem tendsto_logSlope_dilation (ht : 0 < t) :
-    Tendsto (fun s ↦ (dilation t ht s).logSlope) (𝓝[<] t) (𝓝 0) := by
-  have hratio : Tendsto (fun s : ℝ≥0 ↦ s / t) (𝓝[<] t) (𝓝 1) := by
-    simpa only [id_eq, div_self ht.ne'] using
-      (continuousWithinAt_id.tendsto (s := Iio t) (x := t)).div_const t
-  have hlog : Tendsto (fun s : ℝ≥0 ↦ ENNReal.ofReal |Real.log ((s / t : ℝ≥0) : ℝ)|)
-      (𝓝[<] t) (𝓝 0) := by
-    have hreal := ((NNReal.tendsto_coe.2 hratio).log (by simp)).abs
-    simpa only [NNReal.coe_one, Real.log_one, abs_zero, ENNReal.ofReal_zero] using
-      ENNReal.tendsto_ofReal hreal
-  apply hlog.congr'
-  filter_upwards [eventually_dilation_ratio t] with s hs
-  simp only [dilation, OrderIso.logSlope_mulLeft₀, hs]
-
 /-- There are paths `p s` tending to `x` as `s` tends to `t` from the left such that,
 eventually, `p s t = x s`. -/
 private theorem exists_dilated_tendsto (x : Cadlag E) (t : ℝ≥0) :
@@ -134,20 +119,15 @@ private theorem exists_dilated_tendsto (x : Cadlag E) (t : ℝ≥0) :
   · subst t
     exact ⟨fun _ ↦ x, by simp⟩
   have ht : 0 < t := pos_of_ne_zero ht0
-  let p : ℝ≥0 → Cadlag E := fun s ↦ x.timeChange (dilation t ht s)
-  have hp : Tendsto p (𝓝[<] t) (𝓝 x) := by
-    apply tendsto_iff_exists_logSlope.2
-    refine ⟨fun s ↦ (dilation t ht s).symm, ?_, fun T ↦ ?_⟩
-    · simpa only [OrderIso.logSlope_symm] using tendsto_logSlope_dilation ht
-    · have hcancel (s u : ℝ≥0) : p s ((dilation t ht s).symm u) = x u := by
-        simp only [p, timeChange_apply, OrderIso.apply_symm_apply]
-      simpa only [hcancel, edist_self, ENNReal.iSup_zero] using (tendsto_const_nhds :
-        Tendsto (fun _ : ℝ≥0 ↦ (0 : ℝ≥0∞)) (𝓝[<] t) (𝓝 0))
-  refine ⟨p, hp, ?_⟩
-  filter_upwards [eventually_dilation_ratio t] with s hs
-  have heval : p s t = x (s / t * t) := by
-    simp only [p, timeChange_apply, dilation, OrderIso.mulLeft₀_apply, hs]
-  rw [heval, div_mul_cancel₀ _ ht.ne']
+  refine ⟨fun s ↦ x.timeChange (dilation t ht s), tendsto_timeChange (fun u ↦ ?_) x, ?_⟩
+  · have hratio : Tendsto (fun s : ℝ≥0 ↦ s / t * u) (𝓝[<] t) (𝓝 u) := by
+      simpa [div_self ht.ne'] using
+        ((tendsto_id.mono_left (nhdsWithin_le_nhds (a := t))).div_const t).mul_const u
+    refine hratio.congr' ?_
+    filter_upwards [eventually_dilation_ratio t] with s hs
+    simp [dilation, hs]
+  · filter_upwards [eventually_dilation_ratio t] with s hs
+    simp [dilation, hs, div_mul_cancel₀ _ ht.ne']
 
 /-- Continuity of evaluation at any time forces the reference path to be continuous there. -/
 private theorem continuousAt_of_continuousAt_eval

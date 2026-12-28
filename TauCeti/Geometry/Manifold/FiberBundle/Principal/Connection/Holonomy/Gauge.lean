@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -18,7 +19,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the total space by `Φ_u(x) = x · u(x)` and on
 forms by `u • A = (Φ_{u⁻¹})^* A`. This file proves that the holonomy representation
-`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on homotopy classes of continuous loops
+`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on based homotopy classes of loops
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`), is gauge covariant, and descends
 it to the moduli spaces of flat connections.
 
@@ -38,7 +39,10 @@ at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap
 
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C²` loops this is the
 gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
-holonomy of horizontal lifts; here it holds for all homotopy classes of continuous loops.
+holonomy of horizontal lifts; here it holds for all based homotopy classes of continuous loops.
+
+For the moduli maps and their injectivity we assume finite-dimensional boundaryless base and
+group models.
 
 **The moduli spaces.** Fix a point `x₀` over `b`. The holonomy of flat connection forms at `x₀`
 (`TauCeti.PrincipalBundle.flatHolonomy`) is invariant under the based gauge group of the gauge
@@ -68,12 +72,14 @@ point exactly when they are conjugate
 (`TauCeti.PrincipalBundle.framedFlatModuli_mk_eq_mk_iff_flatHolonomy`,
 `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq`). Connections are
 determined up to gauge by their holonomies along `C²` loops
-(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
-the holonomy representation of every connection at one loop class, that of its affine
+(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`). For a flat connection, the holonomy of a
+differentiable loop is the value of its holonomy representation at the class of the affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
-representations give equal or conjugate `C²` holonomies.
+representations give equal or conjugate holonomies on differentiable loops.
 
-**Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
+**Stabilizers.** Assume the leaf projection is a quotient covering for the right action of `G`,
+the group model is complete and the base is connected with a finite-dimensional boundaryless
+model. The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
 an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
@@ -101,7 +107,7 @@ holonomy maps is proved in
 * `TauCeti.PrincipalBundle.flatModuliHolonomy`: the holonomy map of the unbased moduli space, to
   conjugacy classes of representations.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`: the
-  stabilizer of a flat connection as the centralizer of its holonomy representation.
+  stabilizer identification under the completeness and base hypotheses above.
 
 ## Main results
 
@@ -113,10 +119,10 @@ holonomy maps is proved in
   residual action with conjugation.
 * `TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
   `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`: the holonomy maps of the framed and of
-  the unbased moduli space are injective.
+  the unbased moduli space are injective over a connected base.
 * `IsConnectionForm.range_evalGaugeStabilizer_eq_centralizer_range_holonomy`, in the namespace
-  `TauCeti.PrincipalBundle`: the stabilizer of a flat connection evaluates onto the centralizer of
-  its holonomy representation.
+  `TauCeti.PrincipalBundle`: under the stabilizer hypotheses above, evaluation maps the stabilizer
+  onto the centralizer of the holonomy representation.
 
 ## References
 
@@ -427,22 +433,20 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
-/-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
-`C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
-`A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
-time `s` to time `t`. -/
+/-- **The holonomy representation of a flat connection on differentiable loops.** For a
+differentiable curve `γ` with `γ s = b` and `γ t = b`, the representation of a flat connection
+form `A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ`
+from time `s` to time `t`. -/
 theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
+    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) {s t : ℝ}
     (hs : γ s = b) (ht : γ t = b) :
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
-  rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
-  exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
+  rw [flatHolonomy_eq_holonomy hβ hx₀ A
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
+  exact hA.1.holonomy_ofCurve_of_gaugeCurvature_eq_zero hA.2 hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 
@@ -458,8 +462,9 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), h]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), h]
 
 /-- **The holonomy map of the framed moduli space is injective**: a point of the framed moduli
 space of flat connections at `x₀` is determined by its holonomy representation `π₁(B, b) →* G`. -/
@@ -486,8 +491,9 @@ theorem flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), hk]
   simp [mul_assoc]
 
 /-- **The holonomy map of the moduli space is injective**: a point of the moduli space of flat
@@ -510,7 +516,7 @@ end Moduli
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [PreconnectedSpace B]
   [FiniteDimensional ℝ EB] [IB.Boundaryless]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 

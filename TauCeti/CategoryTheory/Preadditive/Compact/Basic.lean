@@ -232,6 +232,11 @@ theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
       (h.op.map preadditiveCoyoneda)
       ((isCompactForCoproducts_iff_preservesColimitsOfShape G').1 hG' J)
 
+/-- The compact objects are closed under direct summands. -/
+instance isStableUnderRetracts_isCompactForCoproducts :
+    ObjectProperty.IsStableUnderRetracts (IsCompactForCoproducts (C := C)) where
+  of_retract h hG' := .of_retract h hG'
+
 /-- A morphism from a compact object to a coproduct is a finite sum of morphisms through the
 summands. The index type can be in any universe if it is equivalent to a type in the universe of the
 morphisms. An example is `ℕ`. -/

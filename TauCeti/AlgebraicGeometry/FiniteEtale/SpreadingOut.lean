@@ -111,7 +111,7 @@ theorem exists_pullback_localizationAwaySpecCone_iso
     ⟨?_ ≪≫ eB⟩⟩
   apply ObjectProperty.isoMk
   -- `Over.pullback` bundles `pullback.snd` and `algSpec` bundles `Spec.algebraMap`, so the objects
-  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `essSurj_pullback_of_essSurj_baseChange`.
+  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `baseChangeOpCompSpecIso`.
   rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
   exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv (F.obj s) B₀ S B.unop.obj e.symm
 
