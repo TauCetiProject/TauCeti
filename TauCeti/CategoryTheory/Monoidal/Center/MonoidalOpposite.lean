@@ -377,7 +377,11 @@ private theorem toMop_left_unitality (X : Center C) :
   rw [leftUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop,
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
-  simp [Quiver.Hom.unmop_mop]
+  -- The remaining map is the transported centre unitor, with underlying ambient unitor.
+  -- Normalize its object projections after rewriting the unit half-braiding above.
+  change (ρ_ X.1).hom = X.1 ◁ 𝟙 (𝟙_ C) ≫
+    ((ρ_ X.1).hom ≫ (λ_ X.1).inv) ≫ (λ_ X.1).hom
+  simp
 
 private theorem toMop_right_unitality (X : Center C) :
     (ρ_ ((toMop C).obj X)).hom =
@@ -387,11 +391,11 @@ private theorem toMop_right_unitality (X : Center C) :
   apply Quiver.Hom.unmop_inj
   rw [rightUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop,
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
-  -- The half-braiding's unit argument is still the centre unit's underlying object.
-  -- Reduce that object projection before applying the ambient half-braiding identity.
-  dsimp only [tensorUnit_fst]
+  -- Normalize the centre unit's object argument and the transported centre unitor map.
+  -- The half-braiding remains intact so its named unit formula applies below.
+  change (λ_ X.1).hom = 𝟙 (𝟙_ C) ▷ X.1 ≫ (X.2.β (𝟙_ C)).inv ≫ (ρ_ X.1).hom
   rw [X.2.β_tensorUnit_inv]
-  simp [Quiver.Hom.unmop_mop]
+  simp
 
 /-- The monoidal structure of `toMop`, with tensorator the inverse braiding of the centre. -/
 private def toMopCoreMonoidal : (toMop C).CoreMonoidal where
