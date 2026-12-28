@@ -15,14 +15,15 @@ public import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 
 An object property has a small `κ₁`-filtered generator if it contains an essentially small property
 whose `κ₁`-filtered colimits exhaust it. In an accessible category with `κ₁`-filtered colimits, a
-property closed under these colimits and having such a generator is accessible and accessibly
-embedded. The proof refines a directed presentation by its bounded filtered subpresentations.
-Their colimits remain in the property and, after enlarging the cardinal, are presentable. This
-gives a presentation by `ObjectProperty.cardinalInd`, whose general accessibility API then applies.
+property closed under these colimits and having such a generator is accessible. The proof refines a
+directed presentation by its bounded filtered subpresentations. Their colimits remain in the
+property and, after enlarging the cardinal, are presentable. This gives a presentation by
+`ObjectProperty.cardinalInd`, whose general accessibility API then applies.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Definition A.2.6.2 and Proposition A.2.6.5.
+* J. Lurie, *Higher Topos Theory*, Definition A.2.6.2 and Proposition A.2.6.5, which treat the
+  case `κ₁ = ℵ₀`; here `κ₁` is any regular cardinal.
 -/
 
 public section

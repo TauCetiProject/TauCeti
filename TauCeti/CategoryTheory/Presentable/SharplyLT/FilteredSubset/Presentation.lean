@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Presentable.SharplyLT.FilteredSubset.Basic
+import TauCeti.CategoryTheory.Presentable.Limits
 
 /-!
 # Filtered-subset presentations with two cardinals
@@ -228,15 +229,11 @@ lemma isCardinalPresentable_filteredSubsetColimit
     (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J))
     [∀ a : A.val, IsCardinalPresentable (p.diag.obj a.val) κ₂] :
     IsCardinalPresentable (p.filteredSubsetColimit A) κ₂ := by
-  -- `Hom(colimit, -)`, lifted to a universe containing `w`, is a limit of accessible functors.
-  let F := A.val.subtypeVal_monotone.functor ⋙ p.diag
-  have (a : A.valᵒᵖ) : ((F.op ⋙ uliftCoyoneda.{w}).obj a).IsCardinalAccessible κ₂ :=
-    inferInstanceAs ((uliftCoyoneda.{w}.obj (.op (p.diag.obj a.unop.val))).IsCardinalAccessible κ₂)
-  rw [isCardinalPresentable_iff_isCardinalAccessible_uliftCoyoneda_obj.{w}]
-  exact Functor.isCardinalAccessible_of_isLimit
-    (uliftCoyoneda.{w}.mapCone (Limits.colimit.cocone F).op)
-    (isLimitOfPreserves _ (Limits.colimit.isColimit F).op) κ₂
-    (by simpa using (hasCardinalLT_arrow_iff_of_isThin A.val κ₂
+  have (a : A.val) :
+      IsCardinalPresentable ((A.val.subtypeVal_monotone.functor ⋙ p.diag).obj a) κ₂ :=
+    inferInstanceAs (IsCardinalPresentable (p.diag.obj a.val) κ₂)
+  exact isCardinalPresentable_of_isColimit_of_hasCardinalLT _ (Limits.colimit.isColimit _) κ₂
+    ((hasCardinalLT_arrow_iff_of_isThin A.val κ₂
       (Fact.out : κ₂.IsRegular).aleph0_le).2 A.prop.2)
 
 end CategoryTheory.Limits.ColimitPresentation
