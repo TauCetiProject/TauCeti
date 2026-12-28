@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Algebra.Polynomial.Derivative.Moments
+import TauCeti.Algebra.Polynomial.Eval.Degree
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Vanishing moments and divisibility by powers of `X - 1`
 
 The moments of a polynomial `p = ∑ aⱼ Xʲ` are the sums `∑ aⱼ j ^ q`. The moment of order `q` is the
 value at `1` of `(X d/dX) ^ q p`, so the moments of order less than `n` vanish if `(X - 1) ^ n`
-divides `p`. In characteristic zero the converse holds, as the Taylor coefficients of `p` at `1` are
-the sums `∑ aⱼ (j.choose d)`, and `d! (j.choose d)` is a polynomial in `j` of degree `d`.
+divides `p`. Over an integral domain of characteristic zero the converse holds, as the Taylor
+coefficients of `p` at `1` are the sums `∑ aⱼ (j.choose d)`, and `d! (j.choose d)` is a polynomial
+in `j` of degree `d`. The factor `d!` can be cancelled because it is not zero and the ring has no
+zero divisors.
 
 ## Main results
 
@@ -58,21 +60,18 @@ theorem X_sub_one_pow_dvd_iff_forall_sum_coeff_mul_pow_eq_zero {R : Type*} [Comm
     [IsDomain R] [CharZero R] {p : R[X]} {n : ℕ} :
     (X - 1) ^ n ∣ p ↔ ∀ q < n, p.sum (fun j a ↦ a * (j : R) ^ q) = 0 := by
   refine ⟨fun h q hq ↦ sum_coeff_mul_pow_eq_zero_of_X_sub_one_pow_dvd h hq, fun h ↦ ?_⟩
-  rw [← C_1, X_sub_C_pow_dvd_iff, ← taylor_apply, X_pow_dvd_iff]
+  rw [← C_1, X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
   intro d hd
   -- the sums over `P(j)` vanish for every polynomial `P` of degree less than `n`
   have hP (P : R[X]) (hP : P.natDegree < n) : p.sum (fun j a ↦ a * P.eval (j : R)) = 0 := by
-    simp only [eval_eq_sum_range, sum_def, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun q hq ↦ ?_
-    have := h q (by have := Finset.mem_range.1 hq; lia)
-    rw [sum_def] at this
-    rw [← mul_zero (P.coeff q), ← this, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
+    have h' := sum_mul_eval_eq_of_sum_mul_pow_eq (ι := p.support) (κ := Fin 0)
+      (c := fun j ↦ p.coeff j) (z := fun j ↦ ((j : ℕ) : R)) (d := 0) (w := 0)
+      (fun q hq ↦ by simpa [sum_def, ← Finset.sum_coe_sort p.support] using h q hq) hP
+    simpa [sum_def, ← Finset.sum_coe_sort p.support] using h'
   have hdeg : (descPochhammer R d).natDegree < n := by rwa [descPochhammer_natDegree]
   have hsum := hP _ hdeg
-  have hcoeff : (taylor 1 p).coeff d = p.sum fun j a ↦ a * ((j.choose d : ℕ) : R) := by
-    rw [taylor_coeff, hasseDeriv_apply, eval_sum, sum_def, sum_def]
+  have hcoeff : (hasseDeriv d p).eval 1 = p.sum fun j a ↦ a * ((j.choose d : ℕ) : R) := by
+    rw [hasseDeriv_apply, eval_sum, sum_def, sum_def]
     exact Finset.sum_congr rfl fun j _ ↦ by simp [mul_comm]
   rw [hcoeff]
   have hd₀ : (d ! : R) ≠ 0 := Nat.cast_ne_zero.2 d.factorial_ne_zero

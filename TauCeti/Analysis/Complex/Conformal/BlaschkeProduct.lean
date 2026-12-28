@@ -437,10 +437,7 @@ private theorem norm_lt_one_of_mul_prod_eq {c γ w : ℂ} (hc : ‖c‖ = 1) (h�
   have hQP : ‖∏ i, (1 - conj (a i) * w)‖ ≤ ‖∏ i, (w - a i)‖ := by
     rw [norm_prod, norm_prod]
     refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-    have hid := norm_sq_one_sub_conj_mul_sub_norm_sq_sub w (a i)
-    have h1 : 0 ≤ ‖w‖ ^ 2 - 1 := by nlinarith [norm_nonneg w]
-    have h2 : 0 ≤ 1 - ‖a i‖ ^ 2 := by nlinarith [norm_nonneg (a i), ha i]
-    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp (by nlinarith)
+    exact norm_one_sub_conj_mul_le_norm_sub_of_norm_le_one_of_one_le_norm (ha i).le hw1
   have hlt : ‖γ * ∏ i, (1 - conj (a i) * w)‖ < ‖c * ∏ i, (w - a i)‖ := by
     rw [norm_mul, norm_mul, hc, one_mul]
     exact (mul_le_mul_of_nonneg_left hQP (norm_nonneg _)).trans_lt

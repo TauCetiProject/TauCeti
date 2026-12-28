@@ -166,45 +166,36 @@ theorem rho_bdf (k : ℕ) :
   | succ k ih =>
     -- `bdf (k + 1)` and the shifted `bdf k` have the same `β` and satisfy the order conditions up
     -- to `k`, so `ρ` changes by a multiple of `(X - 1) ^ (k + 1)`
-    have hβ : (bdf (k + 1)).β = (bdf k).shift.β := by
-      funext j
-      refine Fin.cases ?_ (fun i ↦ ?_) j <;> simp
     have hσ : (bdf (k + 1)).sigma = (bdf k).shift.sigma := by
-      rw [sigma_eq_sum_monomial, sigma_eq_sum_monomial, hβ]
-    obtain ⟨q, hq⟩ := (((bdf_orderConditions (k + 1)).1.mono
-      k.le_succ).X_sub_one_pow_dvd_rho_sub_rho_iff
-        ((bdf k).orderConditions_shift_iff.2 (bdf_orderConditions k).1)).2 (by simp [hσ])
-    rw [rho_shift, sub_eq_iff_eq_add] at hq
+      rw [sigma_bdf, sigma_shift, sigma_bdf, pow_succ']
+    have hdvd := (((bdf_orderConditions (k + 1)).1.mono k.le_succ).X_sub_one_pow_dvd_rho_sub_rho_iff
+      ((bdf k).orderConditions_shift_iff.2 (bdf_orderConditions k).1)).2 (by simp [hσ])
+    rw [rho_shift] at hdvd
     have hmonic : ((X - 1 : ℝ[X]) ^ (k + 1)).Monic := (monic_X_sub_C (1 : ℝ)).pow _
     have hdeg : ((X - 1 : ℝ[X]) ^ (k + 1)).natDegree = k + 1 := by
       rw [← C_1, (monic_X_sub_C (1 : ℝ)).natDegree_pow, natDegree_X_sub_C, mul_one]
-    have hqc : q = C (q.coeff 0) := by
-      refine eq_C_of_natDegree_eq_zero ?_
-      by_contra h0
-      have h1 : ((X - 1 : ℝ[X]) ^ (k + 1) * q).natDegree ≤ k + 1 := by
-        rw [← sub_eq_iff_eq_add.2 hq]
-        refine (natDegree_sub_le _ _).trans
-          (max_le (natDegree_rho_le _) (natDegree_mul_le.trans ?_))
-        rw [natDegree_X, add_comm]
-        exact Nat.add_le_add_right (natDegree_rho_le _) 1
-      rw [hmonic.natDegree_mul' (by rintro rfl; simp at h0), hdeg] at h1
-      lia
+    have hle : ((bdf (k + 1)).rho - X * (bdf k).rho).natDegree ≤ k + 1 := by
+      refine (natDegree_sub_le _ _).trans (max_le (natDegree_rho_le _) (natDegree_mul_le.trans ?_))
+      rw [natDegree_X, add_comm]
+      exact Nat.add_le_add_right (natDegree_rho_le _) 1
+    have hq := eq_leadingCoeff_mul_of_monic_of_dvd_of_natDegree_le hmonic hdvd (hle.trans hdeg.ge)
     -- the constant coefficients give the factor
-    have hc : q.coeff 0 = ((k + 1 : ℕ) : ℝ)⁻¹ := by
+    have hc : ((bdf (k + 1)).rho - X * (bdf k).rho).leadingCoeff = ((k + 1 : ℕ) : ℝ)⁻¹ := by
       have hρ : (bdf (k + 1)).rho.coeff 0 = (-1) ^ (k + 1) / ((k + 1 : ℕ) : ℝ) := by
         simpa only [Fin.val_zero, bdf_α_zero] using (bdf (k + 1)).coeff_rho 0
       have h0 := congrArg (eval 0) hq
-      rw [← coeff_zero_eq_eval_zero, hρ, hqc] at h0
-      simp only [eval_add, eval_mul, eval_pow, eval_sub, eval_X, eval_one, zero_sub, eval_C,
-        zero_mul, add_zero] at h0
-      exact mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.2 one_ne_zero))
-        (h0.symm.trans (div_eq_mul_inv _ _))
-    rw [Finset.sum_Icc_succ_top (by lia), hq, hqc, hc, ih, Finset.mul_sum, add_comm]
+      rw [eval_sub, ← coeff_zero_eq_eval_zero, hρ] at h0
+      simp only [eval_mul, eval_pow, eval_sub, eval_X, eval_one, zero_sub, eval_C,
+        zero_mul, sub_zero] at h0
+      exact mul_right_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.2 one_ne_zero))
+        (h0.symm.trans (div_eq_inv_mul _ _))
+    rw [hc] at hq
+    rw [Finset.sum_Icc_succ_top (by lia), sub_eq_iff_eq_add.1 hq, ih, Finset.mul_sum, add_comm]
     congr 1
     · refine Finset.sum_congr rfl fun j hj ↦ ?_
       rw [Nat.succ_sub (Finset.mem_Icc.1 hj).2, pow_succ]
       ring
-    · rw [Nat.sub_self, pow_zero, mul_one, mul_comm]
+    · rw [Nat.sub_self, pow_zero, mul_one]
 
 /-- The newest state coefficient of `bdf k` is the harmonic number `1 + 1 / 2 + ⋯ + 1 / k`. -/
 @[simp] theorem bdf_α_last (k : ℕ) : (bdf k).α (Fin.last k) = harmonic k := by
