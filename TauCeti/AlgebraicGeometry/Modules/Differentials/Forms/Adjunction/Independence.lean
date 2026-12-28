@@ -276,6 +276,7 @@ private theorem whiskerRightIso_comparison :
         (h₁.adjunctionEvaluation R n₁) :=
   haveI := isEquivalence_tensorRight_exteriorPower
     (isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
+  -- `comparison` is by definition the isomorphism `isoOfTensorIso` of the extended evaluations.
   whiskerRightIso_isoOfTensorIso _ _
 
 /-- An isomorphism that intertwines the extended evaluations is the comparison. -/
@@ -326,20 +327,26 @@ private abbrev product : Scheme.{u} :=
 private local instance productOver : (product R P₁ P₂).Over (Spec (.of R)) :=
   ⟨pullback.fst _ _ ≫ (P₁ ↘ Spec (.of R))⟩
 
+omit [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
+/-- The structure morphism of the product is the one through the first factor, by definition of
+`productOver`. -/
+private theorem product_over : (product R P₁ P₂ ↘ Spec (.of R)) =
+    pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)) ≫ (P₁ ↘ Spec (.of R)) :=
+  rfl
+
 private local instance isOver_fst :
     Scheme.Hom.IsOver (pullback.fst _ _ : product R P₁ P₂ ⟶ P₁) (Spec (.of R)) :=
-  ⟨rfl⟩
+  ⟨(product_over R).symm⟩
 
 private local instance isOver_snd :
     Scheme.Hom.IsOver (pullback.snd _ _ : product R P₁ P₂ ⟶ P₂) (Spec (.of R)) :=
-  ⟨pullback.condition.symm⟩
+  ⟨by rw [product_over, pullback.condition]⟩
 
 omit [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
 private theorem smooth_product : SmoothOfRelativeDimension (n₁ + n₂)
     (product R P₁ P₂ ↘ Spec (.of R)) := by
-  rw [add_comm]
-  exact inferInstanceAs (SmoothOfRelativeDimension (n₂ + n₁)
-    (pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)) ≫ (P₁ ↘ Spec (.of R))))
+  rw [add_comm, product_over]
+  infer_instance
 
 include h₁ h₂ in
 omit [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
@@ -465,8 +472,8 @@ theorem eq_adjunctionLineBundleIso
 omit [IsImmersion i₁] [IsImmersion i₂] [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
 private theorem lift_comp_over (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
     (pullback.lift i₁ i₂ w : X ⟶ product R P₁ P₂) ≫ (product R P₁ P₂ ↘ Spec (.of R)) =
-      i₁ ≫ (P₁ ↘ Spec (.of R)) :=
-  pullback.lift_fst_assoc _ _ _ _
+      i₁ ≫ (P₁ ↘ Spec (.of R)) := by
+  rw [product_over, pullback.lift_fst_assoc]
 
 /-- **Cocycle condition.** The comparisons of the adjunction line bundles of three regular
 immersions compose. -/
@@ -572,8 +579,9 @@ theorem mk_adjunctionLineBundle_eq
     LineBundleClass.mk (h₁.adjunctionLineBundle R) =
       LineBundleClass.mk (h₂.adjunctionLineBundle R) := by
   -- Compute both classes in the immersion `(i₁, i₂)` into the product.
-  have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) :=
-    inferInstanceAs (Smooth (pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)) ≫ _))
+  have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) := by
+    rw [product_over]
+    infer_instance
   have hJ := isFiniteLocallyFree_conormal_of_comp_eq h₁.isFiniteLocallyFree_conormal
     (pullback.lift_fst i₁ i₂ w)
   rw [h₁.mk_adjunctionLineBundle_eq_of_comp_eq R (pullback.lift_fst i₁ i₂ w) hJ,

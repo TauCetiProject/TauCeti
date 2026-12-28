@@ -23,9 +23,9 @@ For a regular immersion `i : D ⟶ X` into a scheme smooth over an affine base, 
 line bundle is the restriction of the determinant of the ambient differentials tensored with
 the dual of the determinant of the conormal bundle. It comes with the evaluation
 `ω ⊗ det (I/I²) ≅ i^* det Ω_{X/R}` (`adjunctionEvaluation`). For an effective Cartier divisor the
-adjunction line bundle is the restriction of `det Ω_{X/R} ⊗ 𝒪_X(D)`. The formula also defines a line bundle when the
-divisor is singular. When the closed subscheme is smooth, the determinant of the conormal
-exact sequence identifies this line with its top relative differential forms.
+adjunction line bundle is the restriction of `det Ω_{X/R} ⊗ 𝒪_X(D)`. The formula also defines a
+line bundle when the divisor is singular. When the closed subscheme is smooth, the determinant of
+the conormal exact sequence identifies this line with its top relative differential forms.
 
 ## References
 

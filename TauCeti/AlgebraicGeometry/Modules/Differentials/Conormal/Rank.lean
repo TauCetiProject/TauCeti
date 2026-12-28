@@ -66,9 +66,10 @@ private theorem isVectorBundleOfRank_conormal_of_cokernel (R : Type u) [CommRing
     (hi : isVectorBundleOfRank X c i.conormalModule) (h : j ≫ p = i)
     (hr : isVectorBundleOfRank X r
       ((Scheme.Modules.pullback j).obj (cokernel (cotangentMap R p)))) :
-    isVectorBundleOfRank X (c + r) j.conormalModule :=
-  (FixedRank.ofShortExact (E := .ofIsVectorBundleOfRank hi) (G := .ofIsVectorBundleOfRank hr)
-    (shortExact_conormalHom R h)).isVectorBundleOfRank_obj_obj
+    isVectorBundleOfRank X (c + r) j.conormalModule := by
+  rw [← FixedRank.ofShortExact_obj_obj (E := .ofIsVectorBundleOfRank hi)
+    (G := .ofIsVectorBundleOfRank hr) (shortExact_conormalHom R h)]
+  exact FixedRank.isVectorBundleOfRank_obj_obj _
 
 omit [Smooth p] in
 /-- **The rank of the conormal sheaf in a smooth tower.** Let `i = j ≫ p` for immersions
