@@ -173,7 +173,7 @@ private theorem isReducedGroebnerBasis_lex_shape_of_le_natDegree
         · exact absurd (h i) (Finsupp.mem_support_iff.1 hl)
         · exact Finset.mem_singleton_self _
       obtain ⟨s, hs, rfl⟩ :=
-        exists_toMvPolynomial_eq_of_lex_degree_eq_single (fun b _ ↦ Fin.le_last b) hc
+        (exists_toMvPolynomial_eq_iff_lex_degree_eq_single (fun b _ ↦ Fin.le_last b)).2 hc
       have hs0 : s ≠ 0 := by
         rintro rfl
         exact hp0 (map_zero _)

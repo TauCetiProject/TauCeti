@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # The elimination theorem
@@ -80,7 +81,7 @@ theorem IsGroebnerBasis.comap_rename (h : m.IsGroebnerBasis G I)
     rw [Ideal.map_span, Ideal.span_le, ← Set.image_comp, Set.image_subset_iff]
     intro g hg
     by_cases hdeg : ↑(m.degree g).support ⊆ Set.range e
-    · obtain ⟨g', rfl⟩ := exists_rename_eq_of_coe_support_degree_subset helim hdeg
+    · obtain ⟨g', rfl⟩ := (exists_rename_eq_iff_coe_support_degree_subset helim).2 hdeg
       rw [Set.mem_preimage, Function.comp_apply, leadingTerm_rename hm, RingHom.coe_coe,
         killCompl_rename_app]
       exact Ideal.subset_span ⟨g', hg, rfl⟩

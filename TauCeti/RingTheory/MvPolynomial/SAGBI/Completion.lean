@@ -494,8 +494,8 @@ private theorem exists_aeval_eq_support_lt_of_isSubduction (h : m.IsFairSAGBISeq
         Finsupp.linearCombination ℕ (fun i ↦ m.degree (c n i)) u := by
   classical
   set f := aeval (c n) (monomial u (1 : k) - monomial v 1)
-  rcases m.aeval_monomial_sub_monomial_eq_zero_or_degree_lt (h.monic n) u v
-      (by simpa [Function.comp_def] using huv) with hf0 | hflt
+  rcases m.aeval_monomial_sub_monomial_eq_zero_or_degree_lt (fun i _ ↦ h.monic n i)
+      (fun i _ ↦ h.monic n i) (by simpa [Function.comp_def] using huv) with hf0 | hflt
   · exact ⟨0, by simp [f, hf0], by simp⟩
   obtain ⟨τ, hτ⟩ := Set.range_subset_range_iff_exists_comp.mp (h.range_subset_of_le hNM)
   rcases eq_or_ne r 0 with rfl | hr0
@@ -616,7 +616,7 @@ theorem exists_degree_mem_closure (h : m.IsFairSAGBISequence c)
   · exact ⟨0, by simp⟩
   rw [Algebra.adjoin_range_eq_range_aeval] at hf
   obtain ⟨P, rfl⟩ := hf
-  exact exists_degree_aeval_mem_closure_of_step h.monic
+  exact exists_degree_aeval_mem_closure_of_step
     (fun hPδ htop ↦ by
       obtain ⟨M, -, P', hP'P, hlt⟩ := h.exists_stage_aeval_eq_support_lt hPδ htop
       exact ⟨M, P', hP'P, hlt⟩)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.SAGBI.Completion
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # The Robbiano–Sweedler infinite SAGBI completion counterexample
@@ -144,10 +145,10 @@ theorem degree_eq_zero_of_mem_robbianoSweedlerSubalgebra {f : MvPolynomial (Fin 
     fin_cases i
     · exact absurd h0 (Finsupp.mem_support_iff.1 hi)
     · exact ⟨(), rfl⟩
-  obtain ⟨p, rfl⟩ := lex.exists_rename_eq_of_coe_support_degree_subset
+  obtain ⟨p, rfl⟩ := (lex.exists_rename_eq_iff_coe_support_degree_subset
     (fun _ _ hab hb ↦ by
       rw [hrange] at hb ⊢
-      exact coe_support_subset_of_lex_le (IsUpperSet.Ici 1) hab hb) hsupp
+      exact coe_support_subset_of_lex_le (IsUpperSet.Ici 1) hab hb)).2 hsupp
   -- Reduce `f` to a polynomial `p` in `X 1`, then equate its `(X 0, 0)` and `(0, X 0)`
   -- specializations: the former collapses `p` to its constant term, while the latter renames `p`
   -- injectively into `X 0`.
