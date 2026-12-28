@@ -403,9 +403,7 @@ theorem IsTorsor.nonempty_algHom_of_coact_eq (hA : IsTorsor R H B A) (φ : H →
       induction Coalgebra.comul (R := R) h with
       | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
       | tmul h₁ h₂ => simp
-  exact ⟨((Algebra.TensorProduct.rid R B B).toAlgHom.comp
-    (Algebra.TensorProduct.map (AlgHom.id B B) (Bialgebra.counitAlgHom R H))).comp
-      (AlgEquiv.ofBijective ψ hψ).symm.toAlgHom⟩
+  exact ⟨(Bialgebra.counitAlgHom B (B ⊗[R] H)).comp (AlgEquiv.ofBijective ψ hψ).symm.toAlgHom⟩
 
 end EquivariantMap
 

@@ -152,22 +152,13 @@ theorem nonempty_algHom_of_isTorsor [IsLocalRing B]
     simp [c, Matrix.mul_apply, ← hinv i j, mul_comm]
   -- So the point `φ` of `GLₙ(A)` given by `V⁻¹` satisfies `coact ∘ φ = (φ ⊗ id) ∘ comul`.
   let φ := (pointsMulEquiv (R := R) n).symm hV.unit⁻¹
-  have hφ : AlgHom.mapValue c φ = AlgHom.mapValue (Algebra.TensorProduct.includeLeft :
-      A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n) φ * toConv Algebra.TensorProduct.includeRight := by
+  have hφ : AlgHom.mapValue c φ = toConv φ.ofConv.translatedAlgHom := by
+    rw [AlgHom.toConv_translatedAlgHom, ← AlgHom.mapValue_apply]
     apply (pointsMulEquiv n).injective
     simp only [φ, map_mul, map_inv, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, ← hX]
     group
   refine hA.nonempty_algHom_of_coact_eq φ.ofConv fun h ↦ ?_
-  have h' := congr($hφ h)
-  simp only [AlgHom.mapValue_apply, AlgHom.convMul_apply, AlgHom.comp_apply, c,
-    ComoduleAlgebra.coactAlgHom_apply] at h'
-  -- The product of `φ ⊗ 1` and `1 ⊗ id` is the map `φ ⊗ id`.
-  have hmul : Algebra.TensorProduct.lift
-      ((Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n).comp
-        φ.ofConv) Algebra.TensorProduct.includeRight (fun _ _ ↦ .all _ _) =
-      Algebra.TensorProduct.map φ.ofConv (AlgHom.id R _) :=
-    Algebra.TensorProduct.ext' fun _ _ ↦ by simp
-  rw [h']
-  exact DFunLike.congr_fun hmul _
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, c,
+    ComoduleAlgebra.coactAlgHom_apply, AlgHom.translatedAlgHom_apply] using congr($hφ h)
 
 end TauCeti.GeneralLinear
