@@ -84,6 +84,13 @@ theorem isMarkovTrace_trace_comp_toTLAlg :
   convert hτ using 1
   exact funext (trace_comp_toTLAlg_eq_of_isMarkovTrace hτ)
 
+/-- Every Markov trace on the presented algebras is the diagrammatic trace of the image under
+`toTLAlg`. -/
+theorem IsMarkovTrace.trace_toTLAlg {τ : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
+    (hτ : IsMarkovTrace R δ τ) {n : ℕ} (x : TemperleyLieb R δ n) :
+    TLAlg.trace R δ n (toTLAlg R δ n x) = τ n x :=
+  LinearMap.congr_fun (congrFun (isMarkovTrace_trace_comp_toTLAlg.unique hτ) n) x
+
 /-- For a unit `q` with `δ = -(q + q⁻¹)`, the pullback of the diagrammatic trace along `toTLAlg`
 is the spin-model trace `TauCeti.TemperleyLieb.markovTrace q hδ`. -/
 theorem trace_toTLAlg_eq_markovTrace (q : Rˣ) (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R))) {n : ℕ}

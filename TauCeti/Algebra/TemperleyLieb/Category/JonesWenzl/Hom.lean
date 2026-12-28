@@ -85,6 +85,14 @@ theorem jonesWenzlHom_zero : jonesWenzlHom δ 0 = 𝟙 (of 0) := by
 theorem jonesWenzlHom_one : jonesWenzlHom δ 1 = 𝟙 (of 1) := by
   simp [← asHom_toTLAlg_jonesWenzl]
 
+/-- Over a nontrivial ring every Jones–Wenzl projection is nonzero, since its augmentation is `1`.
+No quantum integer needs to be a unit. -/
+theorem jonesWenzlHom_ne_zero [Nontrivial R] (n : ℕ) : jonesWenzlHom δ n ≠ 0 := fun h ↦ by
+  have h0 : toTLAlg R δ n (jonesWenzl δ n) = toTLAlg R δ n 0 := by
+    rw [map_zero]
+    exact End.ext (by rw [asHom_toTLAlg_jonesWenzl, h, End.zero_asHom])
+  simpa using congrArg aug ((toTLAlg_bijective R δ n).1 h0)
+
 /-- `f_n` followed by an endomorphism `g` is `f_n` multiplied by the augmentation of `g`, when
 `[1], …, [n]` are units. -/
 theorem jonesWenzlHom_comp (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
