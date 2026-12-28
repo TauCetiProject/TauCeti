@@ -37,8 +37,9 @@ then `P^I` acts trivially on `T_V(A)` for all retracts `V` of finite sums of ten
 The functor `T` is also exact in the applications, so an extension of representations gives a
 distinguished triangle, and a resolution gives a homotopy colimit. For these, `R` must be a
 noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` must be the
-image of a group whose pro-order is invertible in `R` and which acts continuously. Closure under
-arbitrary subobjects or quotients does not follow.
+image of a group whose pro-order is invertible in `R` and which acts continuously. For resolutions,
+`T_V(A)` must also be compact, and the action must be continuous on each stage of the homotopy
+colimit. Closure under arbitrary subobjects or quotients does not follow.
 
 ## Main definitions
 
@@ -58,9 +59,10 @@ arbitrary subobjects or quotients does not follow.
   `P^I`.
 * `TauCeti.PowerRepAction.isTrivialOn_repPullbackProjective_iff`: the pullback of representations
   along an injective map of legs preserves and reflects the triviality.
-* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang` and
-  `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: closure under extensions and
-  resolutions, under these hypotheses on `R` and `P`.
+* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: closure under extensions, under these
+  hypotheses on `R` and `P`.
+* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: closure under resolutions, under the
+  same hypotheses, if `T_V(A)` is compact and the action on each stage is continuous.
 * `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn`: the reduction to one leg.
 
 ## References

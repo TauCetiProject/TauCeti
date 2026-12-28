@@ -47,9 +47,10 @@ of `ℤ_ℓ` is invertible in `ℚ_ℓ`, and `ℤ_ℓ` acts continuously on `ℚ
   radical.
 * `Action.trivialOnSet_of_telescope`: a compact homotopy colimit of objects with trivial action has
   trivial action.
-* `Action.trivialOnSet_range_of_filtration`: the same if the first stage and the successive cones
-  have trivial action, for a group of invertible pro-order which acts continuously on the stages,
-  over a noetherian `I`-adic ring with `I` in the Jacobson radical.
+* `Action.trivialOnSet_range_of_filtration`: a compact homotopy colimit has trivial action if the
+  first stage and the successive cones have trivial action, for a group of invertible pro-order
+  which acts continuously on the stages, over a noetherian `I`-adic ring with `I` in the Jacobson
+  radical.
 
 ## References
 
