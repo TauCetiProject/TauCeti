@@ -43,16 +43,14 @@ adjoint term by term. No integrability of `J` is needed.
 
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
-* `typeProjectionSection`: the projection onto the component of type `(p,q)`, on sections.
 * `delBarCodifferentialSection`: the operator `∂bar*`, on sections.
 
 ## Main results
 
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
-* `delBarSection_eq_sum_typeProjectionSection`,
-  `delBarCodifferentialSection_eq_sum_typeProjectionSection`: `∂bar` and `∂bar*` as sums of type
-  components of `d` and `d*`.
+* `delBarCodifferentialSection_eq_sum_typeProjectionSection`: `∂bar*` as a sum of type components
+  of `d*`, the counterpart of `delBarSection_eq_sum_typeProjectionSection` for `∂bar`.
 * `inner_typeProjectionSection_left_eq_right`: the type projections are fibrewise self-adjoint.
 * `delBarCodifferentialSection_mem_differentialOperators_one`: `∂bar*` is a differential operator of
   order at most one.
@@ -90,70 +88,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceDolbeault :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-namespace SmoothAlmostComplexStructure
-
-variable (J : SmoothAlmostComplexStructure I M)
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-variable (k) in
-/-- The projection of the smooth sections of `ℂ ⊗ Λᵏ T*M` onto their component of type `(p,q)`:
-the operator `TauCeti.SmoothAlmostComplexStructure.typeProjection` on complex-valued smooth forms,
-read through `TauCeti.complexifiedFormSectionEquiv`. -/
-def typeProjectionSection (p q : ℕ) :
-    Module.End ℂ Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯ :=
-  (complexifiedFormSectionEquiv I M k).symm.toLinearMap ∘ₗ J.typeProjection p q ∘ₗ
-    (complexifiedFormSectionEquiv I M k).toLinearMap
-
-/-- The form of the type-`(p,q)` component of `σ` is the type-`(p,q)` component of the form
-of `σ`. -/
-@[simp]
-theorem complexifiedFormSectionEquiv_typeProjectionSection (p q : ℕ)
-    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) :
-    complexifiedFormSectionEquiv I M k (J.typeProjectionSection k p q σ) =
-      J.typeProjection p q (complexifiedFormSectionEquiv I M k σ) := by
-  simp [typeProjectionSection]
-
-/-- **The type projections are fibrewise**: the value at `x` of the type-`(p,q)` component of `σ`,
-read as a complex-valued form, is the type-`(p,q)` component of `σ x`. -/
-theorem complexificationEquiv_typeProjectionSection_apply (p q : ℕ)
-    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) (x : M) :
-    ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x)
-        (J.typeProjectionSection k p q σ x) =
-      (J.toEndomorphism x).typeProjection p q
-        (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x) (σ x)) := by
-  rw [← complexifiedFormSectionEquiv_val_apply, ← complexifiedFormSectionEquiv_val_apply,
-    complexifiedFormSectionEquiv_typeProjectionSection, coe_typeProjection]
-
-/-- The type projections of sections are linear over the smooth functions, so they are differential
-operators of order zero. -/
-theorem typeProjectionSection_mem_differentialOperators_zero (p q : ℕ) :
-    J.typeProjectionSection k p q ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯
-      Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
-        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯
-      Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
-        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯ 0 := by
-  refine mem_differentialOperators_zero_iff.2 fun f σ ↦ ContMDiffSection.ext fun x ↦ ?_
-  apply (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x)).injective
-  simp only [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul,
-    complexificationEquiv_typeProjectionSection_apply]
-
-/-- `∂bar` on sections is the sum over the types `(p,q)`, `p + q = k`, of the type-`(p,q+1)`
-components of `d_ℂ` on the type-`(p,q)` components. -/
-theorem delBarSection_eq_sum_typeProjectionSection :
-    J.delBarSection k = ∑ pq ∈ Finset.antidiagonal k,
-      J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1) ∘ₗ
-        complexifyLinearMap (mextDerivSection I M k) ∘ₗ J.typeProjectionSection k pq.1 pq.2 := by
-  ext1 σ
-  apply (complexifiedFormSectionEquiv I M (k + 1)).injective
-  simp [LinearMap.sum_apply, map_sum, delBar_apply]
-
-end SmoothAlmostComplexStructure
 
 /-! ### The operator `∂bar*` on sections -/
 
