@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Geometry.Lie.Subgroup.Torus.Stabilizer
+public import TauCeti.Examples.Geometry.Lie.Subgroup.OrthogonalTwo
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
-import TauCeti.Algebra.Lie.Abelian
 import TauCeti.Examples.Geometry.Manifold.FiberBundle.Principal.Gauge.OrthogonalTwo
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.ParallelSection
@@ -58,8 +57,9 @@ surface of genus `g`, as in the Euler formula
 
 ## References
 
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the deformation complex of a flat connection and its duality).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2, (1.2.3) (the
+  deformation complex of a flat connection and its duality).
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §7 (cohomology with
   values in a flat line bundle, and its Poincaré duality).
 -/
@@ -82,57 +82,6 @@ attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
 attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-! ### The Lie algebra `𝔬(2)` -/
-
-section LieAlgebra
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- A skew-symmetric real `2 × 2` matrix is determined by its upper right entry, which is
-arbitrary. -/
-private theorem nonempty_linearEquiv_model : Nonempty (ℝ ≃ₗ[ℝ] Model) := by
-  have hmem (A : Matrix (Fin 2) (Fin 2) ℝ) :
-      (unitsLieAlgebraLieEquiv (R := Matrix (Fin 2) (Fin 2) ℝ)).symm A ∈
-        lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ))
-          (unitarySubgroup (GL (Fin 2) ℝ)) ↔ Aᴴ = -A :=
-    unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_conjTranspose_eq_neg A
-  have hskew (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : Aᴴ = -A) (h : A 0 1 = 0) : A = 0 := by
-    have h' (i j : Fin 2) : A j i = -A i j := by
-      simpa using congrFun (congrFun hA i) j
-    have h00 := h' 0 0
-    have h11 := h' 1 1
-    have h10 := h' 0 1
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp <;> linarith
-  let φ : Model →ₗ[ℝ] ℝ := (Matrix.entryLinearMap ℝ ℝ 0 1) ∘ₗ
-    (unitsLieAlgebraLieEquiv (R := Matrix (Fin 2) (Fin 2) ℝ)).toLinearEquiv.toLinearMap ∘ₗ
-      Submodule.subtype _
-  have hφ (X : Model) : φ X = unitsLieAlgebraLieEquiv X.val 0 1 := rfl
-  refine ⟨(LinearEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero _).2 fun X hX ↦ ?_,
-    fun c ↦ ?_⟩).symm⟩
-  · have hA := (hmem (unitsLieAlgebraLieEquiv X.val)).1
-      (by rw [LieEquiv.symm_apply_apply]; exact X.property)
-    exact Subtype.ext (unitsLieAlgebraLieEquiv.injective ((hskew _ hA hX).trans (map_zero _).symm))
-  · refine ⟨⟨unitsLieAlgebraLieEquiv.symm !![0, c; -c, 0], (hmem _).2 ?_⟩, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    · rw [hφ, LieEquiv.apply_symm_apply]
-      simp
-
-end LieAlgebra
-
-/-- **`𝔬(2)` is a line.** -/
-theorem finrank_model : finrank ℝ Model = 1 :=
-  let ⟨e⟩ := nonempty_linearEquiv_model
-  e.finrank_eq.symm.trans (finrank_self ℝ)
-
-/-- **`𝔬(2)` is abelian**, being a line. -/
-theorem isLieAbelian_groupLieAlgebra :
-    IsLieAbelian (GroupLieAlgebra 𝓘(ℝ, Model) (unitarySubgroup (GL (Fin 2) ℝ))) :=
-  let ⟨e⟩ := nonempty_linearEquiv_model
-  isLieAbelian_of_linearEquiv_self (R := ℝ)
-    (L := GroupLieAlgebra 𝓘(ℝ, Model) (unitarySubgroup (GL (Fin 2) ℝ))) e
 
 /-! ### The cohomology of `𝔷_P` -/
 
@@ -216,16 +165,6 @@ variable {β : Model →L[ℝ] Model →L[ℝ] Model}
   {A : SmoothForm (IB.prod 𝓘(ℝ, Model))
     (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) Model 1}
 
-omit [PreconnectedSpace B] in
-/-- **For `O(2)`, `H⁰_A = H⁰(𝔷_P)`**: since `𝔬(2)` is abelian, the parallel sections of the adjoint
-bundle for any connection form are the locally constant ones. -/
-theorem ker_adCovariantDeriv_eq (hA : IsConnectionForm A) :
-    LinearMap.ker (adCovariantDeriv hβ hA) =
-      adCenterClosedForms (unitarySubgroup (GL (Fin 2) ℝ)) P IB 𝓘(ℝ, Model) 0 :=
-  have := isLieAbelian_groupLieAlgebra
-  (ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff hβ hA).2
-    (adDerivedCohomologyZero_eq_bot hβ hA)
-
 include hβ in
 /-- The bracket of `𝔬(2)` vanishes; in particular every curvature form takes central values. -/
 private theorem bracket_eq_zero (X Y : Model) : β X Y = 0 :=
@@ -245,16 +184,19 @@ linearised curvature `d_A : Ω¹ → Ω²` is onto at every connection form. -/
 theorem subsingleton_adCohomologyTwo_of_preconnectedSpace
     [PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)]
     (hA : IsConnectionForm A) : Subsingleton (adCohomologyTwo hβ hA) :=
+  have := isLieAbelian_groupLieAlgebra
   (adCohomologyTwo.subsingleton_iff o hβ hA fun _ _ _ ↦ bracket_eq_zero hβ _ _).2
-    ((ker_adCovariantDeriv_eq hβ hA).trans adCenterClosedForms_zero_eq_bot_of_preconnectedSpace)
+    ((ker_adCovariantDeriv_eq_adCenterClosedForms_zero hβ hA).trans
+      adCenterClosedForms_zero_eq_bot_of_preconnectedSpace)
 
 /-- **For a disconnected total space, `H²_A` is a line**, over a closed connected oriented surface
 and for every connection form. -/
 theorem finrank_adCohomologyTwo_of_not_preconnectedSpace
     (hP : ¬PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P))
     (hA : IsConnectionForm A) : finrank ℝ (adCohomologyTwo hβ hA) = 1 := by
+  have := isLieAbelian_groupLieAlgebra
   rw [adCohomologyTwo.finrank_eq_finrank_ker_adCovariantDeriv o hβ hA fun _ _ _ ↦
-    bracket_eq_zero hβ _ _, ker_adCovariantDeriv_eq hβ hA,
+    bracket_eq_zero hβ _ _, ker_adCovariantDeriv_eq_adCenterClosedForms_zero hβ hA,
     finrank_adCenterClosedForms_zero_of_not_preconnectedSpace hP]
 
 /-- **An `O(2)`-bundle with connected total space over a closed oriented surface carries a flat
@@ -301,19 +243,23 @@ the fundamental group of the closed orientable surface of genus `g`. In particul
 theorem finrank_adCohomologyOne_add_two_of_preconnectedSpace
     [PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)]
     (hA : IsConnectionForm A) : finrank ℝ (adCohomologyOne hβ hA) + 2 = 2 * g := by
+  have := isLieAbelian_groupLieAlgebra
   have h := adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ hA
     (fun _ _ _ ↦ bracket_eq_zero hβ _ _) e
-  rwa [ker_adCovariantDeriv_eq hβ hA, adCenterClosedForms_zero_eq_bot_of_preconnectedSpace,
-    finrank_bot, finrank_model, mul_one, mul_one, mul_zero, add_zero] at h
+  rwa [ker_adCovariantDeriv_eq_adCenterClosedForms_zero hβ hA,
+    adCenterClosedForms_zero_eq_bot_of_preconnectedSpace, finrank_bot, finrank_model, mul_one,
+    mul_one, mul_zero, add_zero] at h
 
 /-- **For a disconnected total space, `dim H¹_A = 2g`** for every connection form, over a base with
 the fundamental group of the closed orientable surface of genus `g`. -/
 theorem finrank_adCohomologyOne_of_not_preconnectedSpace
     (hP : ¬PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P))
     (hA : IsConnectionForm A) : finrank ℝ (adCohomologyOne hβ hA) = 2 * g := by
+  have := isLieAbelian_groupLieAlgebra
   have h := adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ hA
     (fun _ _ _ ↦ bracket_eq_zero hβ _ _) e
-  rw [ker_adCovariantDeriv_eq hβ hA, finrank_adCenterClosedForms_zero_of_not_preconnectedSpace hP,
+  rw [ker_adCovariantDeriv_eq_adCenterClosedForms_zero hβ hA,
+    finrank_adCenterClosedForms_zero_of_not_preconnectedSpace hP,
     finrank_model] at h
   omega
 

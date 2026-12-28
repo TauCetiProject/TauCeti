@@ -10,6 +10,7 @@ import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 import TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Duality `H²_A ≃ (H⁰_A)*` for a central curvature over a closed surface
@@ -184,12 +185,8 @@ theorem subsingleton_iff [CompactSpace G] (hA : IsConnectionForm A)
     Subsingleton (adCohomologyTwo hβ hA) ↔ LinearMap.ker (adCovariantDeriv hβ hA) = ⊥ := by
   obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
     Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
-  refine ⟨fun h ↦ (Submodule.eq_bot_iff _).2 fun ξ hξ ↦ ?_, fun h ↦ ?_⟩
-  · refine congrArg Subtype.val
-      (poincarePairing_separatingRight hκ o hβ hκs hκ' hA ⟨ξ, hξ⟩ fun x ↦ ?_)
-    rw [Subsingleton.elim x 0, map_zero, LinearMap.zero_apply]
-  · have := Submodule.subsingleton_iff_eq_bot.2 h
-    exact (poincarePairing_injective hκ o hβ hκs hκ' hA hF).subsingleton
+  exact ((poincarePairing_separatingRight hκ o hβ hκs hκ' hA).subsingleton_iff_of_injective
+    (poincarePairing_injective hκ o hβ hκs hκ' hA hF)).trans Submodule.subsingleton_iff_eq_bot
 
 /-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: its Lie algebra is abelian,
 so the curvature of every connection form takes central values, and over a closed preconnected

@@ -107,8 +107,9 @@ in degree two.
 
 ## References
 
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and its class).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2 (the central part of the
+  curvature and its class).
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
   Roy. Soc. London Ser. A 308 (1983), 523–615, §6 (the central curvature determined by the
   topology of the bundle).

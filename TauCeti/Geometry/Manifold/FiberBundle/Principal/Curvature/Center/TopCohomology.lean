@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.D
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.ParallelSection
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # The top cohomology of the central local system `𝔷_P`
@@ -62,8 +63,9 @@ namespace `TauCeti.PrincipalBundle`).
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §§5 and 7 (Poincaré
   duality in top degree, and cohomology with values in a flat bundle).
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and the pairing of `H²` with `H⁰`).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2, (1.2.3) (the central
+  part of the curvature and the pairing of `H²` with `H⁰`).
 -/
 
 public section
@@ -138,22 +140,20 @@ theorem poincarePairing_injective (hκs : ∀ u v, κ u v = κ v u)
     LinearMap.zero_apply]
 
 /-- **Every nonzero parallel section of `𝔷_P` pairs nontrivially with `Hⁿ⁺¹(B; 𝔷_P)`**, for a
-symmetric nondegenerate `κ`. Some tensorial top form `c` has `∫_B κ(c, ξ) ≠ 0`, and the central part
-of `c`, which is closed by degree, has the same pairing with `ξ`. -/
+symmetric nondegenerate `κ`. -/
 theorem poincarePairing_separatingRight (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) :
     (poincarePairing (P := P) hκ o).SeparatingRight := by
   intro ξ hξ
   by_contra hne
-  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) (l := n + 1) o
-    (zero_add _) hκ' (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_zero_right_ne_zero (hκ := hκ) o hκs hκ'
+    (ξ := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
+  -- The central part of `c` is closed by degree and has the same pairing with `ξ`.
   have h := hξ (mk G P IB IG (n + 1) ⟨adCenterProjection G P IB IG (n + 1) c,
     mem_adCenterClosedForms_of_finrank_le (o.card_eq.symm.trans (Fintype.card_fin _)).le
       (adCenterProjection_adCenterProjection c)⟩)
   rw [poincarePairing_mk_apply,
     adPairing_adCenterProjection_left _ (mem_adCenterClosedForms.1 ξ.property).1] at h
-  rw [adPairing_swap_zero hκs] at hc
-  simp only [Nat.add_zero, LinearEquiv.cast_apply, cast_cast, cast_eq, ne_eq] at hc
   exact hc h
 
 /-- **Twisted Poincaré duality in top degree for `𝔷_P`**: over a closed preconnected oriented
@@ -201,11 +201,8 @@ theorem subsingleton_top_iff :
       adCenterClosedForms G P IB IG 0 = ⊥ := by
   obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
     Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
-  refine ⟨fun h ↦ (Submodule.eq_bot_iff _).2 fun ξ hξ ↦ ?_, fun h ↦ ?_⟩
-  · refine congrArg Subtype.val (poincarePairing_separatingRight hκ o hκs hκ' ⟨ξ, hξ⟩ fun x ↦ ?_)
-    rw [Subsingleton.elim x 0, map_zero, LinearMap.zero_apply]
-  · have := (Submodule.subsingleton_iff_eq_bot).2 h
-    exact (poincarePairing_injective hκ o hκs hκ').subsingleton
+  exact ((poincarePairing_separatingRight hκ o hκs hκ').subsingleton_iff_of_injective
+    (poincarePairing_injective hκ o hκs hκ')).trans Submodule.subsingleton_iff_eq_bot
 
 end adCenterCohomology
 

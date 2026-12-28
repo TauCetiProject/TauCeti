@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Top-degree duality for the central local system `𝔷_P`
@@ -76,8 +77,9 @@ the frames are obtained are shared with it
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §§5 and 7 (Poincaré
   duality in top degree, and cohomology with values in a flat bundle).
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and the pairing of `H²` with `H⁰`).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2, (1.2.3) (the central
+  part of the curvature and the pairing of `H²` with `H⁰`).
 -/
 
 public section
@@ -213,26 +215,47 @@ private theorem CentralChart.sum_apply_smul_eq (C : CentralChart G IB IG P)
   exact Lie.sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq hκ hκs hN _ g
     (adCenterProjection_eq_self_iff.1 hc x v)
 
-/-- **Central top forms are closed.** If the dimension of the closed base `B` is at most `k`, then
-every tensorial `k`-form `η` with central values is a closed central form. In central charts `η` is
-a sum of products `(π^* f) ζ` of real `k`-forms `f` on the base, which are closed by degree, with
-locally constant sections `ζ` of `𝔷_P`. -/
+omit [CompactSpace B] in
+/-- **Central top forms are closed.** If the dimension of the base `B` is at most `k`, then every
+tensorial `k`-form `η` with central values is a closed central form. -/
 theorem mem_adCenterClosedForms_of_finrank_le [T2Space B] {k : ℕ} (hB : finrank ℝ EB ≤ k)
     {η : adTensorialForms G P IB IG k} (hη : adCenterProjection G P IB IG k η = η) :
     η ∈ adCenterClosedForms G P IB IG k := by
   obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
     Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  obtain ⟨t, C, ρ, -, -, hρ⟩ := exists_centralChart_cover (G := G) (P := P) (IB := IB) (IG := IG)
-  refine mem_adCenterClosedForms.2 ⟨hη, ?_⟩
-  rw [eq_sum_sum_baseFormSMul hκ ρ hρ (fun i ↦ (C i).Z) (finBasis ℝ EG) _ η
-    fun i x hx v ↦ (C i).sum_apply_smul_eq hκ hκs hN (finBasis ℝ EG) hη hx v]
-  simp only [Submodule.coe_sum, map_sum]
-  refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [mextDerivₗ_coe_baseFormSMul _ _ fun x hx ↦ (C i).mextDeriv_eq_zero _
-      (hρ i (SmoothForm.tsupport_funSMulₗ_subset_left _ _ hx)),
-    LinearMap.mem_ker.1 (mem_ker_mextDerivₗ_of_finrank_le hB _), ← baseFormSMulₗ_apply,
-    map_zero, LinearMap.zero_apply, Submodule.coe_zero]
+  refine mem_adCenterClosedForms.2 ⟨hη, SmoothBundleForm.ext fun x v ↦ ?_⟩
+  -- A central chart `C` at the base point of `x`, and a cutoff `ρ` in it, equal to `1` near there.
+  obtain ⟨C, hxC, -⟩ :=
+    exists_centralChart (G := G) (P := P) (IB := IB) (IG := IG) (proj G P x) univ_mem
+  obtain ⟨ρ, hρ1, hρC⟩ : ∃ ρ : C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯,
+      (∀ᶠ b in 𝓝 (proj G P x), ρ b = 1) ∧ tsupport ρ ⊆ C.U := by
+    obtain ⟨ρ, hρ, hρ1, -, hρC, -⟩ :=
+      isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset IB C.U.isOpen
+        (singleton_subset_iff.2 hxC)
+    exact ⟨⟨ρ, hρ⟩, by rwa [nhdsSet_singleton] at hρ1, hρC⟩
+  -- Near `x`, `η` is a sum of products `(π^* f) ζ` of real `k`-forms `f` on the base, which are
+  -- closed by degree, with locally constant sections `ζ` of `𝔷_P`.
+  set e := finBasis ℝ EG
+  set η' : adTensorialForms G P IB IG k := ∑ j, baseFormSMul (SmoothForm.funSMulₗ ρ
+    (adPairing κ hκ η (C.Z (κ.toBilinForm.dualBasis hN e j)))) (C.Z (e j))
+  have hη' : mextDerivₗ (IB.prod IG) k
+      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) = 0 := by
+    simp only [η', Submodule.coe_sum, map_sum]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rw [mextDerivₗ_coe_baseFormSMul _ _ fun y hy ↦ C.mextDeriv_eq_zero _
+        (hρC (SmoothForm.tsupport_funSMulₗ_subset_left _ _ hy)),
+      LinearMap.mem_ker.1 (mem_ker_mextDerivₗ_of_finrank_le hB _), ← baseFormSMulₗ_apply,
+      map_zero, LinearMap.zero_apply, Submodule.coe_zero]
+  have hηη' : ∀ᶠ y in 𝓝 x, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val y =
+      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val y := by
+    have hπ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.continuousAt (x := x)
+    filter_upwards [hπ.eventually hρ1] with y hy
+    refine ContinuousAlternatingMap.ext fun w ↦ ?_
+    refine Eq.symm ((sum_baseFormSMul_funSMulₗ_adPairing_apply hκ ρ C.Z e _ η y w
+      fun h ↦ C.sum_apply_smul_eq hκ hκs hN e hη (hρC (subset_tsupport _ h)) w).trans ?_)
+    exact (congrArg (· • _) hy).trans (one_smul ℝ _)
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hηη', ← mextDerivₗ_apply, hη']
 
 /-! ### Local exactness -/
 
