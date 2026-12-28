@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
@@ -672,30 +671,6 @@ theorem modifiedLattice_eq_comap (x : X) :
       (F.localLattice x).comap (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
   ext v
   rw [mem_modifiedLattice_iff, Submodule.mem_comap, LinearMap.restrictScalars_apply]
-
-/-- Clearing denominators gives a free full lattice inside both lattices.
-We can keep the source lattice wherever it already maps into the target. -/
-theorem exists_common_lattice (x : X) :
-    ∃ L : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj,
-      Module.Free (X.stalkSubring x) L ∧ L.IsFullLattice X.functionField ∧
-      L ≤ E.localLattice x ∧ L ≤ modifiedLattice g x ∧
-      (E.localLattice x ≤ modifiedLattice g x → L = E.localLattice x) := by
-  by_cases h : E.localLattice x ≤ modifiedLattice g x
-  · exact ⟨_, inferInstance, inferInstance, le_rfl, h, fun _ ↦ rfl⟩
-  obtain ⟨r, hr, hrM⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem
-    X.functionField (modifiedLattice g x) Submodule.IsFullLattice.span_eq_top
-    (Submodule.IsLattice.fg X.functionField (E.localLattice x))
-  let a := Units.mk0 (r : X.functionField) (mt ZeroMemClass.coe_eq_zero.mp hr)
-  have hle {N : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj}
-      (hN : ∀ w ∈ E.localLattice x, r • w ∈ N) :
-      modelLattice E (LinearEquiv.smulOfUnit a) x ≤ N := by
-    rw [modelLattice_def, Submodule.map_le_iff_le_comap]
-    intro w hw
-    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-      LinearEquiv.smulOfUnit_apply, Units.val_mk0, ← Subring.smul_def]
-    exact hN w hw
-  exact ⟨modelLattice E (LinearEquiv.smulOfUnit a) x, inferInstance, inferInstance,
-    hle (fun _ hw ↦ (E.localLattice x).smul_mem r hw), hle hrM, fun h' ↦ (h h').elim⟩
 
 @[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
     modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by

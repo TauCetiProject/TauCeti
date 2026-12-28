@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.DeterminantDivisor
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Gluing
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
 
@@ -91,7 +92,9 @@ theorem relativeDegree_determinantDivisor (hd : topologicalKrullDim X ≤ 1) :
       degree k F - degree k E := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   classical
-  choose L hf hl he hg heq using exists_common_lattice g
+  choose L hf hl he hg heq using fun x ↦
+    Submodule.IsFullLattice.exists_common_free_lattice X.functionField (E.localLattice x)
+      (modifiedLattice g x) Submodule.IsFullLattice.span_eq_top
   let e := ((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv
   obtain ⟨H, f, h⟩ := exists_forall_modelLattice_eq_of_eventually_eq L E
     (LinearEquiv.refl _ _) hd (by
