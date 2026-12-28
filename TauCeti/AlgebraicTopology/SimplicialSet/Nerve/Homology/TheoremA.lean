@@ -292,6 +292,6 @@ theorem isIso_homologyMap_nerveMap_of_costructuredArrow [AB4OfSize.{max u v} A]
       IsIso (SSet.homologyMap (terminal.from (nerve (CostructuredArrow F d))) R n)) (n : ℕ) :
     IsIso (SSet.homologyMap (nerveMap F) R n) := by
   have := quasiIso_chainComplexMap_nerveMap_of_costructuredArrow h
-  exact inferInstanceAs (IsIso (homologyMap (SSet.chainComplexMap (nerveMap F) R) n))
+  infer_instance
 
 end CategoryTheory.Functor

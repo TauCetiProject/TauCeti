@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+public import Mathlib.Algebra.Homology.HomologySequenceLemmas
+public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Colimit
+public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
 # The Mayer–Vietoris sequence in reduced homology

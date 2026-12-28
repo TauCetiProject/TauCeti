@@ -44,6 +44,8 @@ instance preservesColimitsOfShape_augmentedChainComplexFunctor {J : Type u'} [Ca
     PreservesColimitsOfShape J ((augmentedChainComplexFunctor.{w} C).obj R) :=
   HomologicalComplex.preservesColimitsOfShape_of_eval _ fun
     | 0 =>
+      -- The composite of a diagram with a constant functor, and the image of a cocone under it, are
+      -- by definition the constant diagram and `constCocone J R`.
       have : PreservesColimitsOfShape J ((Functor.const SSet.{w}).obj R) :=
         ⟨fun {_} ↦ ⟨fun {_} _ ↦ ⟨isColimitConstCocone J R⟩⟩⟩
       preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalZeroIso R)
@@ -55,7 +57,9 @@ instance mono_augmentedChainComplexMap {X Y : SSet.{w}} (f : X ⟶ Y) [Mono f] :
   have key {F G : SSet.{w} ⥤ C} (e : F ≅ G) : Mono (F.map f) → Mono (G.map f) :=
     ((MorphismProperty.monomorphisms C).arrow_mk_iso_iff (Arrow.isoOfNatIso e (Arrow.mk f))).1
   exact HomologicalComplex.mono_of_mono_f _ fun
-    | 0 => key (augmentedChainComplexEvalZeroIso R) (inferInstanceAs (Mono (𝟙 R)))
+    | 0 => key (augmentedChainComplexEvalZeroIso R) <| by
+        simp only [Functor.const_obj_map, Functor.const_obj_obj]
+        infer_instance
     | n + 1 => key (augmentedChainComplexEvalSuccIso R n) (mono_chainComplexMap_f f R n)
 
 end SSet

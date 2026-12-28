@@ -92,8 +92,7 @@ chain complexes. -/
 theorem quasiIso_augmentedChainComplexMap [QuasiIso (chainComplexMap f R)] :
     QuasiIso (augmentedChainComplexMap f R) where
   quasiIsoAt k := by
-    have (n : ℕ) : IsIso (SSet.homologyMap f R n) :=
-      inferInstanceAs (IsIso (HomologicalComplex.homologyMap (chainComplexMap f R) n))
+    have (n : ℕ) : IsIso (SSet.homologyMap f R n) := inferInstance
     rw [quasiIsoAt_iff_isIso_homologyMap]
     match k with
     | 0 => exact isIso_homologyMap_augmentedChainComplexMap_zero_of_isIso_homologyMap_zero f R
