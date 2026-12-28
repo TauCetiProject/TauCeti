@@ -38,32 +38,30 @@ namespace CharacterModule.IsMatlisGenerator
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   {χ : CharacterModule R} (hχ : χ.IsMatlisGenerator) (t : A →ₗ[R] R)
 
+private theorem smul_dual (x : A) :
+    x • dual t χ = dual ((mul R A).compr₂ t x) χ := by
+  ext a
+  simp only [CharacterModule.smul_apply, smul_eq_mul, coe_dual_eq_opDual, opDual_apply,
+    compr₂_apply, mul_apply_apply]
+
+include hχ in
+private theorem injective_dual_apply {M : Type*} [AddCommGroup M] [Module R M] :
+    Function.Injective (fun f : Module.Dual R M ↦ dual f χ) := by
+  intro f g h
+  apply sub_eq_zero.mp
+  have hz : ∀ m ∈ (⊤ : Submodule R M), χ ((f - g) m) = 0 := by
+    intro m _
+    rw [LinearMap.sub_apply, map_sub, sub_eq_zero]
+    simpa only [coe_dual_eq_opDual, opDual_apply] using DFunLike.congr_fun h m
+  exact LinearMap.ext fun m ↦ (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz m Submodule.mem_top
+
 include hχ in
 /-- Composing a Matlis generator with a trace detects all nonzero ideals exactly when
 the multiplication pairing has zero radical. -/
 theorem dual_iff_injective :
     (dual t χ).IsMatlisGenerator ↔ Function.Injective ((mul R A).compr₂ t) := by
-  rw [isMatlisGenerator_iff_injective, injective_iff_map_eq_zero, injective_iff_map_eq_zero]
-  constructor
-  · intro h x hx
-    apply h x
-    ext a
-    have he := DFunLike.congr_fun hx a
-    simp only [compr₂_apply, mul_apply_apply, LinearMap.zero_apply] at he
-    rw [toSpanSingleton_apply, CharacterModule.smul_apply, smul_eq_mul,
-      coe_dual_eq_opDual, opDual_apply, zero_apply]
-    exact (congrArg χ he).trans (map_zero χ)
-  · intro h x hx
-    apply h x
-    ext a
-    have hz : ∀ b ∈ (⊤ : Submodule R A), χ (((mul R A).compr₂ t) x b) = 0 := by
-      intro b _
-      have hb := DFunLike.congr_fun hx b
-      rw [toSpanSingleton_apply, CharacterModule.smul_apply, smul_eq_mul,
-        coe_dual_eq_opDual, opDual_apply, zero_apply] at hb
-      rw [compr₂_apply, mul_apply_apply]
-      exact hb
-    exact (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz a Submodule.mem_top
+  simp only [isMatlisGenerator_iff_injective, Function.Injective, toSpanSingleton_apply,
+    smul_dual, (hχ.injective_dual_apply (M := A)).eq_iff]
 
 include hχ in
 /-- Transfer a Matlis generator along a perfect trace. -/
@@ -80,14 +78,8 @@ theorem dual_iff_isPerfPair [Finite A] :
   have hbij : Function.Bijective ((mul R A).compr₂ t) := by
     refine ⟨(hχ.dual_iff_injective t).mp h, fun f ↦ ?_⟩
     obtain ⟨x, hx⟩ := h.linearEquiv.surjective (dual f χ)
-    refine ⟨x, sub_eq_zero.mp ?_⟩
-    have hz : ∀ a ∈ (⊤ : Submodule R A), χ ((((mul R A).compr₂ t) x - f) a) = 0 := by
-      intro a _
-      rw [LinearMap.sub_apply, map_sub, sub_eq_zero]
-      simpa only [linearEquiv_apply, CharacterModule.smul_apply, smul_eq_mul,
-        coe_dual_eq_opDual, opDual_apply, compr₂_apply, mul_apply_apply] using
-        DFunLike.congr_fun hx a
-    exact LinearMap.ext fun a ↦ (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz a Submodule.mem_top
+    refine ⟨x, hχ.injective_dual_apply ?_⟩
+    rwa [linearEquiv_apply, smul_dual] at hx
   have hs : ((mul R A).compr₂ t).flip = (mul R A).compr₂ t := by ext; simp [mul_comm]
   exact ⟨hbij, by rw [hs]; exact hbij⟩
 

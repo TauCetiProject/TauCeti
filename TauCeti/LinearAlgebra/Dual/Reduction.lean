@@ -50,7 +50,9 @@ theorem isPerfPair_mul_compr₂_toDual {j : A →ₐ[R] B} (hj : IsBaseChange S 
     [Module.Projective R A] : ((mul S B).compr₂ (hj.toDual t)).IsPerfPair := by
   have ht : hj.toDual t = Module.Dual.baseChange S t ∘ₗ hj.algEquiv.symm.toLinearMap := by
     rw [hj.toDual_apply, ← hj.toLinearEquiv_algEquiv]
-    rfl
+    ext b
+    simp only [Module.Dual.congr_apply_apply, AlgEquiv.coe_symm_toLinearEquiv, comp_apply,
+      AlgEquiv.toLinearMap_apply]
   rw [ht]
   exact (LinearMap.isPerfPair_mul_compr₂_comp_iff _ hj.algEquiv.symm).mpr inferInstance
 
