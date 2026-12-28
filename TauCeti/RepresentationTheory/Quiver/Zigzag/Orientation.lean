@@ -435,7 +435,9 @@ theorem isAcyclic_iff_exists_ofLinearOrder_eq :
     have hle (d : G.Dart) (hd : d ∈ o) : d.fst ≤ d.snd := Nonempty.intro (arrow G o d.adj hd).toPath
     have hlt (d : G.Dart) (hd : d ∈ o) : toLinearExtension d.fst < toLinearExtension d.snd :=
       (toLinearExtension.monotone (hle d hd)).lt_of_ne d.fst_ne_snd
-    refine ⟨LinearOrder.lift' (toLinearExtension (α := V)) fun _ _ h ↦ h, ?_⟩
+    -- `LinearExtension V` is a type synonym of `V`, and `toLinearExtension` is the identity map.
+    have hinj : Function.Injective (toLinearExtension (α := V)) := fun _ _ h ↦ h
+    refine ⟨LinearOrder.lift' toLinearExtension hinj, ?_⟩
     ext d
     refine ⟨fun hd ↦ by_contra fun hdo ↦ ?_, hlt d⟩
     exact lt_asymm hd (hlt d.symm ((o.symm_mem_iff_notMem d).2 hdo))

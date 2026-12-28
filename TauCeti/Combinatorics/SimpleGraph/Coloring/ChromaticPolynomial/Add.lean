@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # The addition formula for the chromatic polynomial
@@ -34,6 +35,11 @@ subgraphs behave like a sequence of polynomials of binomial type.
 ## References
 
 * W. T. Tutte, *On dichromatic polynomials*, J. Combin. Theory 2 (1967), 301–320.
+* B. Lass, *Le polynôme chromatique*, appendix (2006) to the electronic edition of P. Cartier and
+  D. Foata, *Problèmes combinatoires de commutation et réarrangements*, Lecture Notes in Math. 85,
+  Springer, 1969. Its second identity writes the generating function of the values `P_{G[S]}(k)`, in
+  the algebra of set functions, as the `k`-th power of that of the independent sets; the addition
+  formula is the rule for multiplying two such powers.
 -/
 
 public section
@@ -43,42 +49,6 @@ open Finset Polynomial
 namespace SimpleGraph
 
 variable {V α β : Type*} (G : SimpleGraph V)
-
-/-- The proper colourings by `α ⊕ β` whose set of vertices with a colour in `α` is `S` are the
-pairs of proper colourings of `G[S]` by `α` and of `G[Sᶜ]` by `β`. -/
-private noncomputable def coloringSumFiberEquiv (S : Set V) :
-    {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S} ≃
-      (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β := by
-  classical
-  have hl {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : S) : (C v).isLeft :=
-    hC.ge v.property
-  have hr {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : ↥Sᶜ) : (C v).isRight :=
-    Sum.not_isLeft.1 fun h ↦ v.property (hC.le h)
-  exact
-    { toFun C :=
-        (⟨fun v ↦ (C.val v).getLeft (hl C.property v), fun {v w} h he ↦
-            C.val.valid h (by simpa using congrArg (Sum.inl (β := β)) he)⟩,
-          ⟨fun v ↦ (C.val v).getRight (hr C.property v), fun {v w} h he ↦
-            C.val.valid h (by simpa using congrArg (Sum.inr (α := α)) he)⟩)
-      invFun C :=
-        ⟨⟨fun v ↦ if h : v ∈ S then .inl (C.1 ⟨v, h⟩) else .inr (C.2 ⟨v, h⟩), by
-            intro v w hvw
-            by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
-            · simpa [hv, hw] using C.1.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw
-            · simp [hv, hw]
-            · simp [hv, hw]
-            · simpa [hv, hw] using C.2.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw⟩,
-          by
-            ext v
-            by_cases hv : v ∈ S <;> simp [hv]⟩
-      left_inv C := by
-        ext v
-        simp
-      right_inv C := by
-        ext v
-        · simp
-        · have hv : (v : V) ∉ S := v.property
-          simp [hv] }
 
 /-- The number of proper colourings of `G` by a disjoint union `α ⊕ β` of two finite sets of colours
 is the sum, over the sets `S` of vertices, of the number of proper colourings of `G[S]` by `α` times
@@ -92,7 +62,7 @@ theorem natCard_coloring_sum [Fintype V] [Finite α] [Finite β] :
   rw [Nat.card_congr (Equiv.sigmaFiberEquiv fun C : G.Coloring (α ⊕ β) ↦
     {v | (C v).isLeft}).symm, Nat.card_sigma]
   refine (Fintype.sum_equiv Fintype.finsetEquivSet _ _ fun S ↦ ?_).symm
-  rw [Fintype.finsetEquivSet_apply, Nat.card_congr (G.coloringSumFiberEquiv (S : Set V)),
+  rw [Fintype.finsetEquivSet_apply, Nat.card_congr (Coloring.sumFiberEquiv G (S : Set V)),
     Nat.card_prod]
 
 /-- **The addition formula for the chromatic polynomial**:

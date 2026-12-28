@@ -27,6 +27,9 @@ A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and
 agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
 A graph with no edge between a set of vertices and its complement can be coloured on the two sets
 separately (`SimpleGraph.colorable_iff_induce_and_induce_compl`).
+In any graph, the colourings by a disjoint union `α ⊕ β` that use `α` exactly on a set `S` of
+vertices are the pairs of a colouring of `G[S]` by `α` and one of `G[Sᶜ]` by `β`
+(`SimpleGraph.Coloring.sumFiberEquiv`).
 
 If the finite colour type of a colouring also indexes a clique, the colouring is optimal
 and the graph can be coloured with as many colours as its clique number
@@ -140,5 +143,74 @@ theorem colorable_iff_induce_and_induce_compl {s : Set V}
     G.Colorable k ↔ (G.induce s).Colorable k ∧ (G.induce sᶜ).Colorable k := by
   classical
   exact (colorable_congr (Iso.sumInduceCompl G s h)).symm.trans colorable_sum
+
+namespace Coloring
+
+variable {α β : Type*}
+
+variable (G) in
+/-- The proper colourings by `α ⊕ β` whose set of vertices with a colour in `α` is `S` are the
+pairs of proper colourings of `G[S]` by `α` and of `G[Sᶜ]` by `β`. -/
+noncomputable def sumFiberEquiv (S : Set V) :
+    {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S} ≃
+      (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β := by
+  classical
+  have hl {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : S) : (C v).isLeft :=
+    hC.ge v.property
+  have hr {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : ↥Sᶜ) : (C v).isRight :=
+    Sum.not_isLeft.1 fun h ↦ v.property (hC.le h)
+  exact
+    { toFun C :=
+        (⟨fun v ↦ (C.val v).getLeft (hl C.property v), fun {v w} h he ↦
+            C.val.valid h (by simpa using congrArg (Sum.inl (β := β)) he)⟩,
+          ⟨fun v ↦ (C.val v).getRight (hr C.property v), fun {v w} h he ↦
+            C.val.valid h (by simpa using congrArg (Sum.inr (α := α)) he)⟩)
+      invFun C :=
+        ⟨⟨fun v ↦ if h : v ∈ S then .inl (C.1 ⟨v, h⟩) else .inr (C.2 ⟨v, h⟩), by
+            intro v w hvw
+            by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
+            · simpa [hv, hw] using C.1.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw
+            · simp [hv, hw]
+            · simp [hv, hw]
+            · simpa [hv, hw] using C.2.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw⟩,
+          by
+            ext v
+            by_cases hv : v ∈ S <;> simp [hv]⟩
+      left_inv C := by
+        ext v
+        simp
+      right_inv C := by
+        ext v
+        · simp
+        · have hv : (v : V) ∉ S := v.property
+          simp [hv] }
+
+/-- On `S`, the first colouring given by `sumFiberEquiv` is the original one. -/
+@[simp]
+theorem inl_sumFiberEquiv_fst_apply {S : Set V}
+    (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S}) (v : S) :
+    Sum.inl ((sumFiberEquiv G S C).1 v) = C.val v := by
+  simp [sumFiberEquiv]
+
+/-- Outside `S`, the second colouring given by `sumFiberEquiv` is the original one. -/
+@[simp]
+theorem inr_sumFiberEquiv_snd_apply {S : Set V}
+    (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S}) (v : ↥Sᶜ) :
+    Sum.inr ((sumFiberEquiv G S C).2 v) = C.val v := by
+  simp [sumFiberEquiv]
+
+/-- The colouring glued from colourings of `G[S]` and `G[Sᶜ]` is the first one on `S`. -/
+theorem sumFiberEquiv_symm_apply_of_mem {S : Set V}
+    (C : (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β) {v : V} (hv : v ∈ S) :
+    ((sumFiberEquiv G S).symm C).val v = .inl (C.1 ⟨v, hv⟩) := by
+  simpa using (inl_sumFiberEquiv_fst_apply ((sumFiberEquiv G S).symm C) ⟨v, hv⟩).symm
+
+/-- The colouring glued from colourings of `G[S]` and `G[Sᶜ]` is the second one outside `S`. -/
+theorem sumFiberEquiv_symm_apply_of_notMem {S : Set V}
+    (C : (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β) {v : V} (hv : v ∉ S) :
+    ((sumFiberEquiv G S).symm C).val v = .inr (C.2 ⟨v, hv⟩) := by
+  simpa using (inr_sumFiberEquiv_snd_apply ((sumFiberEquiv G S).symm C) ⟨v, hv⟩).symm
+
+end Coloring
 
 end SimpleGraph

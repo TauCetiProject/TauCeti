@@ -25,6 +25,13 @@ acyclic orientations satisfy `∑_S (-1)^|S| a(G[Sᶜ]) = 0`. The addition formu
 polynomial at `0 = 1 + (-1)` is the same recursion for `(-1)^n P_G(-1)`, because `P_{G[S]}(1)` is
 `1` when `S` is independent and `0` otherwise.
 
+This is the plan of Lass's note cited below, where the two recursions are identities between
+generating functions in the algebra of set functions. With `T_S` the product of the variables of the
+vertices in `S`, and sums over the independent sets `S`, the generating function of `a` is the
+inverse of `∑_S (-1)^|S| T_S`, and that of the values `P(k)` is the `k`-th power of `∑_S T_S`. Lass
+deduces the first identity from the inversion formula of Cartier and Foata; here it is proved
+directly, by the inclusion–exclusion over sets of sources.
+
 ## Main statements
 
 * `SimpleGraph.ncard_isAcyclic_orientation`: Stanley's theorem.
@@ -41,6 +48,9 @@ polynomial at `0 = 1 + (-1)` is the same recursion for `(-1)^n P_G(-1)`, because
   IAS/Park City Math. Ser. 13, Amer. Math. Soc., 2007, Corollary 2.3.
 * J. A. Ellis-Monaghan and C. Merino, *Graph polynomials and their applications I: the Tutte
   polynomial*, arXiv:0803.3079v2, Theorem 8.
+* B. Lass, *Le polynôme chromatique*, appendix (2006) to the electronic edition of P. Cartier and
+  D. Foata, *Problèmes combinatoires de commutation et réarrangements*, Lecture Notes in Math. 85,
+  Springer, 1969, for the plan of the proof.
 -/
 
 public section
@@ -214,11 +224,16 @@ theorem ncard_isAcyclic_orientation (hM : M.IsGraphicMatroid G) :
   have := Fintype.ofFinite V
   have hc : numComponents G.edgeSet ≤ Nat.card V :=
     Nat.le_of_add_left_le (hM.toNat_eRk_add_numComponents subset_rfl).le
-  rw [G.ncard_isAcyclic_orientation, hM.chromaticPolynomial_eq_tuttePolynomial, eval_mul, eval_mul,
-    eval_pow, eval_pow, eval_neg, eval_one, eval_X, ← pow_add, Nat.sub_add_cancel hc, ← mul_assoc,
-    ← pow_add, (Even.add_self _).neg_one_pow, one_mul, ← Polynomial.coe_aeval_eq_eval,
-    MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
-  refine congrArg (fun v ↦ MvPolynomial.aeval v M.tuttePolynomial) (_root_.funext fun i ↦ ?_)
-  fin_cases i <;> simp
+  have hsign : (-1 : ℤ) ^ Nat.card V *
+      ((-1) ^ (Nat.card V - numComponents G.edgeSet) * (-1) ^ numComponents G.edgeSet) = 1 := by
+    rw [← pow_add, Nat.sub_add_cancel hc, ← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have heval : (MvPolynomial.aeval ![1 - X, 0] M.tuttePolynomial : ℤ[X]).eval (-1) =
+      MvPolynomial.eval ![2, 0] M.tuttePolynomial := by
+    rw [← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
+    refine congrArg (fun v ↦ MvPolynomial.aeval v M.tuttePolynomial) (_root_.funext fun i ↦ ?_)
+    fin_cases i <;> simp
+  rw [G.ncard_isAcyclic_orientation, hM.chromaticPolynomial_eq_tuttePolynomial]
+  simp only [eval_mul, eval_pow, eval_neg, eval_one, eval_X, heval]
+  rw [← mul_assoc, hsign, one_mul]
 
 end Matroid.IsGraphicMatroid
