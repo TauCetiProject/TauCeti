@@ -14,7 +14,7 @@ import TauCeti.Analysis.Complex.Taylor.FormalIdentity
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecificLimits.OddGeometric
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.RingTheory.PowerSeries.PiTopology
@@ -167,23 +167,20 @@ theorem hasProd_one_add_pow_two_mul_add_one {q : ℂ} (hq : ‖q‖ < 1) :
     HasProd (fun k : ℕ ↦ 1 + q ^ (2 * k + 1))
       (partitionGenFun q * partitionGenFun (q ^ 4) / partitionGenFun (q ^ 2) ^ 2) := by
   have hq2 : ‖q ^ 2‖ < 1 := norm_pow_lt_one hq two_ne_zero
-  -- `1 + w = (1 - w)⁻¹ (1 - w²)` with `w = q^{2k+1}`, and both factors have known products.
+  have hodd {z : ℂ} (hz : ‖z‖ < 1) :
+      ∏' k : ℕ, (1 - z ^ (2 * k + 1)) = partitionGenFun (z ^ 2) / partitionGenFun z := by
+    have h := (hasProd_inv_one_sub_pow_two_mul_add_one hz).inv₀
+      (div_ne_zero (partitionGenFun_ne_zero hz)
+        (partitionGenFun_ne_zero (norm_pow_lt_one hz two_ne_zero)))
+    simpa only [inv_inv, inv_div] using h.tprod_eq
+  have h := tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd hq
+  rw [hodd hq, hodd hq2, ← pow_mul] at h
   have h2 := partitionGenFun_ne_zero hq2
-  have h4 := partitionGenFun_ne_zero (norm_pow_lt_one hq2 two_ne_zero)
-  have h := (hasProd_inv_one_sub_pow_two_mul_add_one hq).mul
-    ((hasProd_inv_one_sub_pow_two_mul_add_one hq2).inv₀ (div_ne_zero h2 h4))
-  have hval : partitionGenFun q / partitionGenFun (q ^ 2) *
-      (partitionGenFun (q ^ 2) / partitionGenFun ((q ^ 2) ^ 2))⁻¹ =
-      partitionGenFun q * partitionGenFun (q ^ 4) / partitionGenFun (q ^ 2) ^ 2 := by
-    rw [← pow_mul] at h4 ⊢
-    field_simp
-  rw [hval] at h
-  refine h.congr_fun fun k ↦ ?_
-  have hk : 1 - q ^ (2 * k + 1) ≠ 0 :=
-    one_sub_ne_zero_of_norm_lt_one (norm_pow_lt_one hq (Nat.succ_ne_zero _))
-  rw [inv_inv, ← pow_mul, mul_comm 2 (2 * k + 1), pow_mul]
+  have h1 := partitionGenFun_ne_zero hq
+  have heq := (eq_div_iff (div_ne_zero h2 h1)).2 ((mul_comm _ _).trans h)
+  convert (multipliable_one_add_pow_odd hq).hasProd using 1
+  rw [heq]
   field_simp
-  ring
 
 /-- The terms `log (1 + q^{2k+1})` are summable on the open unit disc. -/
 theorem summable_log_one_add_pow_two_mul_add_one {q : ℂ} (hq : ‖q‖ < 1) :
@@ -264,11 +261,8 @@ theorem norm_selfConjugates_genFun_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t �
   refine norm_selfConjugates_genFun_le_mul_exp.trans ?_
   rw [hq]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-  have hA := re_exp_div_one_sub_exp_sq_le ht0 (by linarith [h.2]) hθ1 hθ2
-  have hB := one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq t
-  have : (5 / (11 * t) - (1 / t - 1) / 2) / 6 = 1 / 12 - 1 / (132 * t) := by
-    field_simp
-    ring
+  have hbound := re_exp_div_one_sub_exp_sq_sub_le ht0 (by linarith [h.2]) hθ1 hθ2
+  rw [show 1 / (132 * t) = 1 / (22 * t) / 6 by ring]
   linarith
 
 end TauCeti

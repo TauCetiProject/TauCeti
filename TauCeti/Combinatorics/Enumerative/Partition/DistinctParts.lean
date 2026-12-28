@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
@@ -14,9 +13,8 @@ import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
-import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # The generating function of partitions into distinct parts on the unit disc
@@ -39,8 +37,6 @@ the estimate on the minor arcs in the circle method for `Q(n)`.
 
 ## Main results
 
-* `Nat.Partition.distinctPartGenFun_one_mul_pentagonalSeries`: the formal identity
-  `(∑ Q(n) Xⁿ) ∏ (1 - Xᵏ) = ∏ (1 - X²ᵏ)` over every commutative ring.
 * `TauCeti.hasSum_card_distincts_mul_pow`: `∑ Q(n) qⁿ = P(q) / P(q²)` for `‖q‖ < 1`.
 * `TauCeti.hasProd_inv_one_sub_pow_two_mul_add_one`: `P(q) / P(q²) = ∏_{k ≥ 0} (1 - q²ᵏ⁺¹)⁻¹`.
 * `TauCeti.partitionGenFun_div_eq_exp_tsum`: `P(q) / P(q²) = exp (∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ)))`.
@@ -59,25 +55,7 @@ the estimate on the minor arcs in the circle method for `Q(n)`.
 public section
 
 open Complex Finset Metric
-open scoped Real PowerSeries.WithPiTopology
-
-/-- Formally, `(∑ Q(n) Xⁿ) ∏_{k ≥ 1} (1 - Xᵏ) = ∏_{k ≥ 1} (1 - X²ᵏ)` over every commutative ring,
-where `Q(n)` is the number of partitions of `n` into distinct parts. -/
-theorem Nat.Partition.distinctPartGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :
-    distinctPartGenFun (1 : R) * PowerSeries.pentagonalSeries R =
-      PowerSeries.expand 2 two_ne_zero (PowerSeries.pentagonalSeries R) := by
-  -- Compare the products factor by factor, `(1 + Xᵏ) (1 - Xᵏ) = 1 - X²ᵏ`, for the discrete
-  -- topology on `R`.
-  let _ : TopologicalSpace R := ⊥
-  have _ : DiscreteTopology R := ⟨rfl⟩
-  rw [distinctPartGenFun_eq_formalQPochhammerTail, ← TauCeti.formalQPochhammerTail_one]
-  refine ((TauCeti.hasProd_formalQPochhammerTail (-1 : R)).mul
-    (TauCeti.hasProd_formalQPochhammerTail 1)).unique
-    (((TauCeti.hasProd_formalQPochhammerTail (1 : R)).map (PowerSeries.expand 2 two_ne_zero)
-      (PowerSeries.WithPiTopology.continuous_expand 2 two_ne_zero)).congr_fun fun j ↦ ?_)
-  simp only [Function.comp_apply, map_sub, map_one, map_mul, map_pow,
-    PowerSeries.expand_X, map_neg, ← pow_mul]
-  ring
+open scoped Real
 
 namespace TauCeti
 
@@ -122,20 +100,12 @@ theorem hasProd_inv_one_sub_pow_two_mul_add_one {q : ℂ} (hq : ‖q‖ < 1) :
     HasProd (fun k : ℕ ↦ (1 - q ^ (2 * k + 1))⁻¹)
       (partitionGenFun q / partitionGenFun (q ^ 2)) := by
   have hq2 : ‖q ^ 2‖ < 1 := norm_pow_lt_one hq two_ne_zero
-  -- The factors with odd exponents have a product `a`, and `a φ(q²) = φ(q)`.
-  obtain ⟨a, ha⟩ : Multipliable fun k : ℕ ↦ 1 - q ^ (2 * k + 1) := by
-    refine multipliable_one_sub_of_summable ?_
-    simpa [norm_pow, pow_succ, pow_mul] using
-      (summable_geometric_of_lt_one (by positivity) (pow_lt_one₀ (norm_nonneg q) hq two_ne_zero)
-        ).mul_right ‖q‖
-  have h := (ha.even_mul_odd (f := fun n ↦ 1 - q ^ (n + 1))
-    ((hasProd_eulerFunction hq2).congr_fun fun k ↦ by ring)).unique
-    (hasProd_eulerFunction hq)
-  have hne := eulerFunction_ne_zero hq2
+  have h := tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq
+  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq2] at h
   rw [eq_inv_of_mul_eq_one_left (partitionGenFun_mul_eulerFunction hq),
-    eq_inv_of_mul_eq_one_left (partitionGenFun_mul_eulerFunction hq2), inv_div_inv, ← h,
-    div_mul_cancel_right₀ hne]
-  exact ha.inv₀ fun ha0 ↦ eulerFunction_ne_zero hq (by rw [← h, ha0, zero_mul])
+    eq_inv_of_mul_eq_one_left (partitionGenFun_mul_eulerFunction hq2), inv_div_inv, h,
+    div_mul_cancel_right₀ (eulerFunction_ne_zero hq2)]
+  exact (multipliable_one_sub_pow_odd hq).hasProd.inv₀ (tprod_one_sub_pow_odd_ne_zero hq)
 
 /-! ### The logarithm of `P(q) / P(q²)` -/
 
@@ -194,11 +164,7 @@ theorem norm_partitionGenFun_div_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t ≤
   refine norm_partitionGenFun_div_le_mul_exp.trans ?_
   rw [hq]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-  have hA := re_exp_div_one_sub_exp_sq_le ht0 (by linarith [h.2]) hθ1 hθ2
-  have hB := one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq t
-  have : 5 / (11 * t) - (1 / t - 1) / 2 = 1 / 2 - 1 / (22 * t) := by
-    field_simp
-    ring
+  have hbound := re_exp_div_one_sub_exp_sq_sub_le ht0 (by linarith [h.2]) hθ1 hθ2
   linarith
 
 end TauCeti
