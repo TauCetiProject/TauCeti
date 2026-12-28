@@ -171,3 +171,32 @@ theorem pointCount_pullback {Y : Scheme.{u}} (a : X ⟶ Spec (.of k)) (b : Y ⟶
   numberOfRationalPoints_pullback a b
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgEquiv
+
+open AlgebraicGeometry FiniteField
+
+/-- **Frobenius descent commutes with a change of algebraic closure.** Transporting a point
+over the fixed field by the restriction of `e` and then taking its associated Frobenius-fixed
+point gives the same morphism as transporting the original fixed point by `e`. This holds
+for any two algebraic extensions of the finite field `k`, including at `r = 0`. -/
+theorem fromSpecFixedFieldEquiv_frobeniusFixedFieldCongr
+    {k L M : Type u} [Field k] [Fintype k] [Field L] [Field M]
+    [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
+    (e : L ≃ₐ[k] M) (r : ℕ) {X : Scheme.{u}} (a : X ⟶ Spec (.of k))
+    (g : {g :
+      Spec (.of (fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r)))) ⟶ X //
+        g ≫ a = Spec.map (CommRingCat.ofHom (algebraMap k _))}) :
+    (fromSpecFixedFieldEquiv (frobeniusAlgEquivOfAlgebraic k M ^ r) a
+      ⟨Spec.map (CommRingCat.ofHom (e.frobeniusFixedFieldCongr r).toAlgHom.toRingHom) ≫ g.val, by
+        rw [Category.assoc]
+        exact ((e.frobeniusFixedFieldCongr r).toAlgHom.SpecMap_comp_comp_eq_iff a g.val).2
+          g.property⟩).val =
+      Spec.map (CommRingCat.ofHom (e : L →+* M)) ≫
+        (fromSpecFixedFieldEquiv (frobeniusAlgEquivOfAlgebraic k L ^ r) a g).val := by
+  simp only [coe_fromSpecFixedFieldEquiv_apply, ← Category.assoc, ← Spec.map_comp]
+  congr 2
+  ext x
+  exact e.coe_frobeniusFixedFieldCongr_apply r x
+
+end AlgEquiv

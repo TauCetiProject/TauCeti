@@ -266,3 +266,40 @@ theorem exists_mem_frobeniusFixedSubfield (x : K) :
 end Algebraic
 
 end TauCeti
+
+namespace AlgEquiv
+
+open IntermediateField FiniteField
+
+variable {k L M : Type*} [Field k] [Fintype k] [Field L] [Field M]
+  [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
+  (e : L ≃ₐ[k] M) (r : ℕ)
+
+/-- An isomorphism of algebraic extensions of a finite field restricts to an isomorphism
+of the fixed fields of the `r`-th powers of arithmetic Frobenius. For two algebraic closures
+and positive `r`, this identifies their degree-`r` subextensions. -/
+noncomputable def frobeniusFixedFieldCongr :
+    fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r)) ≃ₐ[k]
+      fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k M ^ r)) :=
+  (equivMap _ e.toAlgHom).trans (equivOfEq (by
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective y
+    refine (map_mem_map _ e.toAlgHom).trans ?_
+    simp only [mem_fixedField_zpowers_iff, AlgEquiv.coe_pow,
+      coe_frobeniusAlgEquivOfAlgebraic_iterate, ← map_pow, e.injective.eq_iff]))
+
+@[simp]
+theorem coe_frobeniusFixedFieldCongr_apply
+    (x : fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r))) :
+    (e.frobeniusFixedFieldCongr r x : M) = e x :=
+  (rfl)
+
+@[simp]
+theorem frobeniusFixedFieldCongr_symm :
+    (e.frobeniusFixedFieldCongr r).symm = e.symm.frobeniusFixedFieldCongr r := by
+  ext x
+  apply e.injective
+  rw [coe_frobeniusFixedFieldCongr_apply, apply_symm_apply,
+    ← coe_frobeniusFixedFieldCongr_apply, apply_symm_apply]
+
+end AlgEquiv
