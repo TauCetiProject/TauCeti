@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
+public import TauCeti.CategoryTheory.Monoidal.Braided.Trace
 public import TauCeti.LinearAlgebra.Trace.Projective
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Trace
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 
 /-!
 # The categorical trace in the category of finite projective comodules
@@ -29,7 +28,7 @@ inclusion preserves the traces `TauCeti.braidedTrace`. So the formulas of
 
 public section
 
-open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti.FGComoduleCat
 
@@ -49,12 +48,8 @@ theorem isProjective_braidedTrace_eq_projectiveTrace_smul
   -- The inclusion `F` keeps the comodules and the maps, by `ObjectProperty.ι_obj` and
   -- `ObjectProperty.ι_map`.
   have : Module.Projective R (F.obj M) := inferInstanceAs (Module.Projective R M.obj)
-  have h : braidedTrace (F.obj Y) (F.map f) =
-      LinearMap.projectiveTrace R M.obj f.hom.hom.toLinearMap • 𝟙 (𝟙_ _) :=
-    braidedTrace_eq_projectiveTrace_smul (F.obj Y) (F.map f)
-  apply F.map_injective
-  rw [F.map_braidedTrace Y (F.obj Y) f, h, F.map_smul, F.map_id, Linear.smul_comp,
-    Linear.comp_smul, Category.id_comp, Functor.Monoidal.η_ε]
+  exact F.braidedTrace_eq_smul_of_map Y (F.obj Y)
+    (braidedTrace_eq_projectiveTrace_smul (F.obj Y) (F.map f))
 
 /-- The dimension in the category of finite projective comodules is the trace of the identity of the
 module, as a scalar endomorphism of the unit object. -/

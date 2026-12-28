@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Projective
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Trace
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
-import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 
 /-!
 # The categorical trace of finite comodules
@@ -20,8 +19,8 @@ whose module is finite projective. The categorical trace of an endomorphism of `
 `LinearMap.projectiveTrace` as an endomorphism of a finite projective module. For a free module this
 is the usual trace. The categorical trace is `TauCeti.braidedTrace`, formed with any exact pairing,
 so no antipode is needed. The statement is deduced from the case of modules
-(`LinearMap.projectiveTrace_eq_categoricalTrace`), because the fibre functor is braided and so
-preserves traces (`CategoryTheory.Functor.map_braidedTrace`).
+(`LinearMap.projectiveTrace_eq_categoricalTrace`), because the fibre functor is braided and
+faithful (`CategoryTheory.Functor.braidedTrace_eq_smul_of_map`).
 
 Let `H` be a commutative Hopf algebra over a field `k`. Then the finite-dimensional comodules over
 `H` form a symmetric rigid category. The categorical trace of an endomorphism is its trace as a
@@ -40,7 +39,7 @@ finite-dimensional vector spaces.
 
 public section
 
-open CategoryTheory MonoidalCategory Module Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory MonoidalCategory Module
 
 namespace TauCeti.FGComoduleCat
 
@@ -61,16 +60,12 @@ theorem braidedTrace_eq_projectiveTrace_smul (Y : FGComoduleCat.{u, v, u} R H)
   -- The module `F.obj M` is that of `M`, by definition of the fibre functor.
   have : Module.Finite R (F.obj M) := inferInstanceAs (Module.Finite R M)
   have : Module.Projective R (F.obj M) := inferInstanceAs (Module.Projective R M)
-  have h : braidedTrace (F.obj Y) (F.map f) =
-      LinearMap.projectiveTrace R M f.hom.toLinearMap • 𝟙 _ := by
-    ext
-    rw [braidedTrace_def]
-    refine (LinearMap.projectiveTrace_eq_categoricalTrace (Y := F.obj Y) (F.map f)).trans ?_
-    -- The unit object of `ModuleCat R` is `R`, on which the scalar acts by multiplication.
-    exact (mul_one (M := R) _).symm
-  apply F.map_injective
-  rw [F.map_braidedTrace Y (F.obj Y) f, h, F.map_smul, F.map_id, Linear.smul_comp,
-    Linear.comp_smul, Category.id_comp, Functor.Monoidal.η_ε]
+  refine F.braidedTrace_eq_smul_of_map Y (F.obj Y) ?_
+  ext
+  rw [braidedTrace_def]
+  refine (LinearMap.projectiveTrace_eq_categoricalTrace (Y := F.obj Y) (F.map f)).trans ?_
+  -- The unit object of `ModuleCat R` is `R`, on which the scalar acts by multiplication.
+  exact (mul_one (M := R) _).symm
 
 /-- The dimension of a comodule on a finite projective module is the trace of the identity of this
 module, as a scalar endomorphism of the unit object. -/
