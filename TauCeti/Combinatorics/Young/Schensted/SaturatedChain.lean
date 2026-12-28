@@ -64,7 +64,7 @@ theorem initialDiagram_botEquiv_symm_snd_snd_rsk_apply (σ : Equiv.Perm (Fin n))
   -- Row `r` of both diagrams counts the letters `r` among the first `i` letters of the recording
   -- word of `σ`.
   rw [rowLen_initialDiagram_botEquiv_symm, rowWord_rsk_apply, rskGrowth_of_le_right _ _ le_rfl,
-    List.rowLen_wordShape, length_getD_robinsonSchensted_fst, robinsonSchensted_take_snd]
+    List.rowLen_wordShape, length_getD_robinsonSchensted_fst, List.robinsonSchensted_take_snd]
 
 /-- **The chain of the insertion tableau** of a permutation `σ` is the edge `i = n` of its growth
 diagram: the cells of the insertion tableau labelled below `k` form the diagram
