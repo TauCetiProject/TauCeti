@@ -62,6 +62,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   of a finite set, with arbitrary values on the diagonal.
 * `TauCeti.sum_sum_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
   distinct elements of `s` is `2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a`.
+* `TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt`: a function symmetric on `s` sums over
+  the ordered pairs of distinct elements of `s` to twice its sum over the increasing pairs.
 * `TauCeti.sum_mul_sum_erase_eq_sum_sum_Ioi`: an off-diagonal pairing against an antisymmetric
   kernel, folded onto the strictly increasing pairs `i < j`.
 * `TauCeti.prod_prod_Ioi_comp_perm`: a product of a symmetric function over the increasing pairs is
@@ -530,6 +532,29 @@ theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid 
         refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
         dsimp only
         rw [← sum_filter, sum_const]
+
+/-- A function symmetric on a finite set `s` in a linear order sums over the ordered pairs of
+distinct elements of `s` to twice its sum over the increasing pairs. -/
+theorem sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt {ι M : Type*} [LinearOrder ι]
+    [AddCommMonoid M] (s : Finset ι) (f : ι → ι → M) (hf : ∀ i ∈ s, ∀ j ∈ s, f i j = f j i) :
+    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, f a₁ a₂ = 2 • ∑ b ∈ s, ∑ a ∈ s with a < b, f a b := by
+  have hoff : s.offDiag = {p ∈ s ×ˢ s | p.2 ≠ p.1} := by
+    ext ⟨a, b⟩
+    simp only [mem_offDiag, mem_filter, mem_product]
+    exact ⟨fun ⟨ha, hb, h⟩ ↦ ⟨⟨ha, hb⟩, h.symm⟩, fun ⟨⟨ha, hb⟩, h⟩ ↦ ⟨ha, hb, h.symm⟩⟩
+  calc ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, f a₁ a₂
+      = ∑ p ∈ s.offDiag, f p.1 p.2 := by
+        rw [hoff, sum_filter, sum_product]
+        simp_rw [sum_filter]
+    _ = ∑ p ∈ s ×ˢ s with p.1 < p.2, 2 • f p.1 p.2 := by
+        rw [sum_offDiag_eq_sum_lt_add_swap]
+        refine sum_congr rfl fun p hp ↦ ?_
+        obtain ⟨hp, -⟩ := mem_filter.1 hp
+        rw [mem_product] at hp
+        rw [Prod.fst_swap, Prod.snd_swap, ← hf _ hp.1 _ hp.2, two_nsmul]
+    _ = 2 • ∑ b ∈ s, ∑ a ∈ s with a < b, f a b := by
+        rw [sum_nsmul, sum_filter, sum_product_right]
+        simp_rw [sum_filter]
 
 /-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
 pairs.** A function sums over `s ×ˢ s` to its sum over the diagonal, plus the sum over the

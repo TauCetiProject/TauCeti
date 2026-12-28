@@ -30,6 +30,9 @@ through an element of order `d` splits into orbits of size `d`.
 
 * `Nat.divisorPhi_zero`, `Nat.divisorPhi_one`: `Φ(0) = 0` and `Φ(1) = 1`.
 * `Nat.divisorPhi_prime`: `Φ(ℓ) = 2 - 1 / ℓ` for a prime `ℓ`.
+* `Nat.sum_Ioc_gcd_eq_sum_divisors`, `Nat.sum_Ioc_gcd_eq_mul_divisorPhi`: Pillai's identity
+  `∑_{a=1}^{n} gcd(a, n) = ∑_{d ∣ n} φ(d) (n / d) = n Φ(n)`.
+* `Nat.divisorPhi_le_card_divisors`: `Φ(n)` is at most the number of divisors of `n`.
 
 ## References
 
@@ -67,5 +70,42 @@ theorem divisorPhi_prime {ℓ : ℕ} (hℓ : ℓ.Prime) : divisorPhi ℓ = 2 - 1
   push_cast
   field_simp
   ring
+
+/-- **Pillai's identity.** `∑_{a=1}^{n} gcd(a, n) = ∑_{d ∣ n} φ(d) (n / d)`: writing
+`gcd(a, n) = ∑_{d ∣ gcd(a, n)} φ(d)`, each divisor `d` of `n` divides `n / d` of the `a ≤ n`. -/
+theorem sum_Ioc_gcd_eq_sum_divisors (n : ℕ) :
+    ∑ a ∈ Finset.Ioc 0 n, gcd a n = ∑ d ∈ n.divisors, φ d * (n / d) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  calc ∑ a ∈ Finset.Ioc 0 n, gcd a n
+      = ∑ a ∈ Finset.Ioc 0 n, ∑ d ∈ n.divisors with d ∣ a, φ d := by
+        refine Finset.sum_congr rfl fun a _ ↦ ?_
+        rw [← sum_totient (gcd a n)]
+        congr 1
+        ext d
+        simp only [mem_divisors, Finset.mem_filter, dvd_gcd_iff, ne_eq, gcd_eq_zero_iff, hn,
+          and_false, not_false_eq_true, and_true]
+        exact and_comm
+    _ = ∑ d ∈ n.divisors, ∑ a ∈ Finset.Ioc 0 n with d ∣ a, φ d := by
+        simp only [Finset.sum_filter]
+        exact Finset.sum_comm
+    _ = ∑ d ∈ n.divisors, φ d * (n / d) := by
+        refine Finset.sum_congr rfl fun d _ ↦ ?_
+        rw [Finset.sum_const, Ioc_filter_dvd_card_eq_div, smul_eq_mul, Nat.mul_comm]
+
+/-- **Pillai's identity**, with `Φ`: `∑_{a=1}^{n} gcd(a, n) = n Φ(n)`. -/
+theorem sum_Ioc_gcd_eq_mul_divisorPhi (n : ℕ) :
+    ∑ a ∈ Finset.Ioc 0 n, (gcd a n : ℚ) = n * divisorPhi n := by
+  rw [← Nat.cast_sum, sum_Ioc_gcd_eq_sum_divisors, Nat.cast_sum, divisorPhi_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun d hd ↦ ?_
+  have hd0 : (d : ℚ) ≠ 0 := by exact_mod_cast (pos_of_mem_divisors hd).ne'
+  rw [Nat.cast_mul, Nat.cast_div (dvd_of_mem_divisors hd) hd0]
+  field_simp
+
+/-- `Φ(n) ≤ τ(n)`, the number of divisors of `n`, since `φ(d) ≤ d`. -/
+theorem divisorPhi_le_card_divisors (n : ℕ) : divisorPhi n ≤ n.divisors.card := by
+  rw [divisorPhi_def, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  exact Finset.sum_le_sum fun d _ ↦
+    div_le_one_of_le₀ (by exact_mod_cast totient_le d) (Nat.cast_nonneg d)
 
 end Nat
