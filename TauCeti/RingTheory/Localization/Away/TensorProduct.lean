@@ -21,7 +21,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory
 
-namespace IsLocalization.Away
+namespace IsUnit
 
 universe u
 
@@ -37,10 +37,10 @@ theorem not_reflectsIsomorphisms_tensorLeft {R : Type u} [CommRing R] {f : R}
   have hF : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) :=
     ⟨fun f hf ↦ (isIso_iff_of_reflects_iso f F).mp (hf ())⟩
   have hz : IsZero (F.obj X) := ModuleCat.isZero_iff_subsingleton.mpr
-    (subsingleton_tensorProduct_quotient_span_singleton hu)
+    hu.subsingleton_tensorProduct_quotient_span_singleton
   have hX : IsZero X := hF.isZero_iff.mpr (fun _ ↦ hz)
   have : Nontrivial (R ⧸ Ideal.span {f}) :=
     Ideal.Quotient.nontrivial_iff.mpr (Ideal.span_singleton_ne_top hf)
   exact not_subsingleton (R ⧸ Ideal.span {f}) (ModuleCat.isZero_iff_subsingleton.mp hX)
 
-end IsLocalization.Away
+end IsUnit

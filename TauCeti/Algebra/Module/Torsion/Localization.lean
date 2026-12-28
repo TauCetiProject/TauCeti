@@ -66,7 +66,7 @@ localization at every generator is zero. This identifies modules supported on th
   with torsion kernel and cokernel.
 * `TensorProduct.tmul_eq_inv_mul_tmul_smul`: if `s` becomes the unit `u` of `B`, then
   `b ⊗ x = (u⁻¹ b) ⊗ (s • x)`.
-* `IsLocalization.Away.subsingleton_tensorProduct_quotient_span_singleton`: an algebra inverting
+* `IsUnit.subsingleton_tensorProduct_quotient_span_singleton`: an algebra inverting
   `f` kills the quotient by `(f)` under base change.
 * `Module.IsTorsion'.subsingleton_tensorProduct`: an `S`-torsion module vanishes after base change
   to any algebra in which `S` becomes invertible.
@@ -315,7 +315,7 @@ theorem baseChange_bijective_iff_isTorsion :
 end LinearMap
 
 /-- Base change to an algebra in which `f` is a unit kills the quotient by `(f)`. -/
-theorem IsLocalization.Away.subsingleton_tensorProduct_quotient_span_singleton
+theorem IsUnit.subsingleton_tensorProduct_quotient_span_singleton
     {R A : Type*} [CommRing R] [Semiring A] [Algebra R A] {f : R}
     (hu : IsUnit (algebraMap R A f)) : Subsingleton (A ⊗[R] (R ⧸ Ideal.span {f})) := by
   refine Module.IsTorsion'.subsingleton_tensorProduct (S := Submonoid.powers f) ?_ ?_
