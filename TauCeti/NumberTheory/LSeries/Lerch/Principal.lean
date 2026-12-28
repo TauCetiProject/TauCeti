@@ -14,10 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 /-!
 # The principal branch of the Lerch transcendent
 
-The Lerch series `TauCeti.lerchSeries z s c = ∑ zⁿ exp (-s log (n + c))` converges only on
-`‖z‖ < 1`, and the principal integral `TauCeti.lerchIntegral (s, z, c)` extends it across
-`z ∈ ℂ \ [1, ∞)` only for `0 < re s` and `0 < re c`. This file removes both restrictions on the
-principal sheet.
+The Lerch series `TauCeti.lerchSeries z s c = ∑ zⁿ exp (-s log (n + c))` converges for every `s` on
+`‖z‖ < 1`, and on `‖z‖ = 1` absolutely only for `1 < re s`. The principal integral
+`TauCeti.lerchIntegral (s, z, c)` extends it across `z ∈ ℂ \ [1, ∞)` only for `0 < re s` and
+`0 < re c`. This file removes both restrictions on the principal sheet.
 
 * In `s`, the lowering relation `(z ∂_z + c) Φ(z, s, c) = Φ(z, s - 1, c)` expresses `Φ` at `s`
   through `Φ` at `s + M`; choosing `M` with `0 < re (s + M)` and applying the operator

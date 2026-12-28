@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
@@ -19,6 +23,9 @@ family of members of `L`. The classes of the `v i` in `L / I L` are linearly ind
 lie in `I`. They span `L / I L` if and only if `L` is contained in the sum of `I L` and the span of
 the `v i`. Both conditions on the right are about `M` and do not mention the quotient.
 
+If `R` is a commutative local ring with maximal ideal `𝔪` and `M` is flat, then a family in `M`
+whose classes in `M / 𝔪 M` are linearly independent over `R / 𝔪` is linearly independent over `R`.
+
 ## Main results
 
 * `Submodule.linearIndependent_mk_smul_top_iff`, `Submodule.top_le_span_mk_smul_top_iff`: the two
@@ -27,6 +34,8 @@ the `v i`. Both conditions on the right are about `M` and do not mention the quo
   quotient `M / I M`.
 * `Submodule.top_le_span_mk_smul_top_iff_top_le`: the second equivalence for a family in `M` and the
   quotient `M / I M`.
+* `LinearIndependent.of_mk_smul_top`: in a flat module over a local ring, independence
+  modulo the maximal ideal implies independence.
 -/
 
 public section
@@ -101,3 +110,22 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     map_subtype_span_sup_smul_top hv, map_subtype_top]
 
 end Submodule
+
+/-- Let `M` be a flat module over a commutative local ring `R` with maximal ideal `𝔪`. A family in
+`M` whose classes in `M / 𝔪 M` are linearly independent over `R / 𝔪` is linearly independent over
+`R`. This is Mathlib's `Module.IsLocalRing.linearIndependent_of_flat` with `M / 𝔪 M` in place of
+`(R / 𝔪) ⊗ M`. -/
+theorem LinearIndependent.of_mk_smul_top {R M ι : Type*} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Flat R M] {v : ι → M}
+    (h : LinearIndependent (R ⧸ IsLocalRing.maximalIdeal R) (fun i =>
+      (Submodule.Quotient.mk (v i) : M ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R M)))) :
+    LinearIndependent R v := by
+  let e := (TensorProduct.quotTensorEquivQuotSMul M (IsLocalRing.maximalIdeal R)
+    ).extendScalarsOfSurjective (Ideal.Quotient.mk_surjective (I := IsLocalRing.maximalIdeal R))
+  have hv : LinearIndependent (R ⧸ IsLocalRing.maximalIdeal R)
+      (TensorProduct.mk R (R ⧸ IsLocalRing.maximalIdeal R) M 1 ∘ v) := by
+    refine .of_comp e.toLinearMap ?_
+    convert h using 2 with i
+    simp [e]
+  -- The residue field is `R ⧸ 𝔪` by definition.
+  exact Module.IsLocalRing.linearIndependent_of_flat v hv

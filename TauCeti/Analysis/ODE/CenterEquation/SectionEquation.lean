@@ -9,7 +9,6 @@ public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.NonlinearRemainder
 
 import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
 # The trajectory equation in an affine chart at a degenerate end
@@ -158,36 +157,10 @@ theorem add_linearizedCLM_add_pointwiseMap_eq_zero_iff {x : w.weightedSobolev q}
     (hu.continuous_deriv le_rfl).add (w.continuous_apply_add_evalCLM q hσ₀ hσ hn hu.continuous hx)
   have hu' (s : ℝ) : HasDerivAt u (deriv u s) s :=
     (hu.differentiable one_ne_zero s).hasDerivAt
-  constructor
-  · intro h s
-    -- `x` is a primitive of the continuous function `-(u' + n(u + x))`
-    have hx' : (fun s ↦ w.evalCLM q s x) = fun t ↦ w.evalCLM q 0 x -
-        ∫ s in (0 : ℝ)..t, (deriv u s + n (u s + w.evalCLM q s x)) := funext fun t ↦ by
-      have h0 := key 0 t
-      simp only [h, ZeroMemClass.coe_zero, PiLp.zero_apply, AEEqFun.coeFn_zero_eq, smul_zero,
-        intervalIntegral.integral_zero] at h0
-      rw [eq_sub_iff_add_eq, ← sub_eq_zero, h0]
-      abel
-    have hd : HasDerivAt (fun s ↦ w.evalCLM q s x)
-        (-(deriv u s + n (u s + w.evalCLM q s x))) s := by
-      have := (hg.integral_hasStrictDerivAt 0 s).hasDerivAt.const_sub (w.evalCLM q 0 x)
-      rwa [← hx'] at this
-    exact ((hu' s).add hd).congr_deriv (by abel)
-  · intro h
-    have hd (s : ℝ) :
-        HasDerivAt (fun s ↦ w.evalCLM q s x) (-(deriv u s + n (u s + w.evalCLM q s x))) s := by
-      refine (((h s).sub (hu' s)).congr_deriv (by abel)).congr_of_eventuallyEq
-        (.of_forall fun t ↦ ?_)
-      simp
-    refine w.ext_apply_zero (Lp.ext ?_)
-    -- all interval integrals of the first component, divided by `σ^{1/2}`, vanish
-    have hz := (w.locallyIntegrable_inv_sqrt_weight_smul q
-      _).ae_eq_zero_of_forall_intervalIntegral_eq_zero fun a b ↦ by
-      refine (key a b).trans ?_
-      rw [← intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s)
-        (hg.neg.intervalIntegrable a b), intervalIntegral.integral_neg, neg_add_cancel]
-    filter_upwards [hz, Lp.coeFn_zero E q volume] with s hs hs₀
-    exact ((smul_eq_zero.1 hs).resolve_left (inv_ne_zero (w.sqrt_weight_pos s).ne')).trans hs₀.symm
+  rw [w.eq_zero_iff_forall_hasDerivAt_evalCLM q hg key]
+  refine forall_congr' fun s ↦ ⟨fun h ↦ ((hu' s).add h).congr_deriv (by abel), fun h ↦ ?_⟩
+  refine ((h.sub (hu' s)).congr_deriv (by abel)).congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+  simp
 
 variable {C : ℝ≥0} {Q : w.weightedLp q →L[ℝ] w.weightedSobolev q}
   (hDQ : ∀ y, w.linearizedCLM q hB (Q y) = y) (hQ : ∀ y, ‖Q y‖ ≤ C * ‖y‖)

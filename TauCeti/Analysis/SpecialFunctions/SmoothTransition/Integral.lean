@@ -35,6 +35,7 @@ conjugate an operator `d/ds + λ ψ(s)` to `d/ds`.
   `G` is nondecreasing and convex.
 * `TauCeti.smoothTransitionIntegral_nonneg`, `TauCeti.sub_one_le_smoothTransitionIntegral` and
   `TauCeti.smoothTransitionIntegral_le_max`: `max (t - 1) 0 ≤ G(t) ≤ max t 0`.
+* `TauCeti.smoothTransitionIntegral_le_mul`: by convexity, `G(t) ≤ t G'(t) = t ψ(t)`.
 * `TauCeti.exists_contDiff_monotone_convexOn_concaveOn_step`: the difference `G(s) - G(s - 1)`,
   rescaled, is a smooth step from `0` to `h` across `[a, b]`, convex on the first half and concave
   on the second.
@@ -175,6 +176,17 @@ theorem smoothTransitionIntegral_le_max (t : ℝ) : smoothTransitionIntegral t �
           fun s _ ↦ Real.smoothTransition.le_one s
     _ = t := by simp
     _ ≤ max t 0 := le_max_left t 0
+
+/-- By convexity, the tangent line to the primitive `G` at any `t` is nonpositive at the origin,
+where `G` vanishes: `G(t) ≤ t G'(t) = t ψ(t)`. -/
+theorem smoothTransitionIntegral_le_mul (t : ℝ) :
+    smoothTransitionIntegral t ≤ t * Real.smoothTransition t := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [smoothTransitionIntegral_of_nonpos ht, Real.smoothTransition.zero_of_nonpos ht]
+  have h := convexOn_smoothTransitionIntegral.slope_le_of_hasDerivAt (mem_univ 0) (mem_univ t) ht
+    (hasDerivAt_smoothTransitionIntegral t)
+  rwa [slope_def_field, smoothTransitionIntegral_of_nonpos le_rfl, sub_zero, sub_zero,
+    div_le_iff₀ ht, mul_comm] at h
 
 /-- The derivative of the rescaled difference `h (G(s) - G(s - 1))`, `s = k (t - a)`. -/
 private theorem hasDerivAt_smoothTransitionIntegral_sub (k a h t : ℝ) :

@@ -47,6 +47,8 @@ import TauCeti.Logic.Equiv.Fin.Rotate
   they form the arc `0, 1, …, k - 1` of the cycle `ZMod n`.
 * `ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton`: for `0 < k < n`, the last point `k - 1`
   is the only point of that arc whose successor lies outside it.
+* `ZMod.natCard_fun_fin_pow`: there are `p ^ (k n)` tuples of `n` residues modulo `p ^ k`, the
+  denominator of local proportions of polynomials over `ℤ / p ^ k`.
 -/
 
 public section
@@ -172,5 +174,10 @@ theorem setOf_val_lt_and_le_val_add_one_eq_singleton {n k : ℕ} (hk₀ : 0 < k)
   · intro hx
     rw [val_add_one_of_lt (by omega)]
     omega
+
+/-- There are `p ^ (k n)` tuples of `n` residues modulo `p ^ k`, counted in any semiring. -/
+theorem natCard_fun_fin_pow {R : Type*} [Semiring R] (n p k : ℕ) :
+    (Nat.card (Fin n → ZMod (p ^ k)) : R) = (p : R) ^ (k * n) := by
+  rw [Nat.card_fun, Nat.card_zmod, Nat.card_fin, ← pow_mul, Nat.cast_pow]
 
 end ZMod

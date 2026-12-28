@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Defs
+public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.SumRange
 
 /-!
 # Inverse certificates modulo a prime, computed by the kernel
@@ -13,12 +15,21 @@ public import Mathlib.Data.List.Defs
 To show that an integer matrix `B` of size `t × w` has a square submatrix of size `t` invertible
 modulo a prime `p`, it suffices to exhibit `t` columns of `B` and a matrix `C` with `C * B' = 1`
 modulo `p`, where `B'` is the submatrix of `B` formed by these columns. This file computes such a
-pair by row reduction modulo `p` on lists of natural numbers, in a form that the kernel evaluates.
+pair by row reduction modulo `p`, in a form that the kernel evaluates.
 
 The computation is a search and is not proved correct. A proof uses its output only through an
 identity `C * B' = 1` between packed matrices (`TauCeti.PackedMatrix`), checked by
 `decide +kernel` and transported to matrices over `ZMod p` by
 `TauCeti.PackedMatrix.isUnit_toMatrix_of_mul_eq_one`; a wrong output makes that check fail.
+
+Each row of the matrix `B` extended by the identity matrix is stored in one natural number, with
+every entry in a field of `b` bits read by `Nat.readField`, so that adding a multiple of one row
+to another is one multiplication and one addition of natural numbers, which the kernel performs on
+binary representations. These additions are not reduced modulo `p`: an entry grows by
+less than `p ^ 2` in each step, and the fields are wide enough for all the steps
+(`TauCeti.InverseCertificate.compute`). Only the pivot row of a step is reduced, entry by entry.
+The rows of the inverse are returned as the numbers whose digits in base `p` are their entries, so
+that an entry is read in a few operations of `ℕ` (`TauCeti.InverseCertificate.inverse`).
 
 ## Main definitions
 
@@ -34,41 +45,56 @@ namespace TauCeti
 
 namespace InverseCertificate
 
-/-- One step of row reduction modulo the prime `p` at the column `c`. The state consists of the
-rows without a pivot yet and of the pivot rows with their pivot columns. A row with a nonzero entry
-in column `c` is scaled to have entry `1` there, and column `c` is cleared in all other rows. -/
+/-- The row of length `len`, stored with `b` bits for each entry, whose entries are those of `row`
+multiplied by `s` and reduced modulo `p`. -/
 @[expose]
-def reduceStep (p c : ℕ) (st : List (List ℕ) × List (ℕ × List ℕ)) :
-    List (List ℕ) × List (ℕ × List ℕ) :=
-  match st.1.span (fun row ↦ row.getD c 0 % p == 0) with
+def scaleRow (p b s row len : ℕ) : ℕ :=
+  Nat.sumRange (fun k ↦
+    Nat.mul (Nat.mod (Nat.mul s (Nat.readField b row k)) p) (Nat.pow 2 (Nat.mul b k))) len
+
+/-- One step of row reduction modulo the prime `p` at the column `c`, on rows of length `len`
+stored with `b` bits for each entry. The state consists of the rows without a pivot yet and of the
+pivot rows with their pivot columns. A row with an entry in column `c` that is nonzero modulo `p`
+is scaled to have entry `1` there and reduced modulo `p`, and a multiple of it is added to every
+other row to make its entry in column `c` divisible by `p`. -/
+@[expose]
+def reduceStep (p b len c : ℕ) (st : List ℕ × List (ℕ × ℕ)) : List ℕ × List (ℕ × ℕ) :=
+  match st.1.span (fun row ↦ Nat.beq (Nat.mod (Nat.readField b row c) p) 0) with
   | (_, []) => st
   | (pre, piv :: post) =>
-    let s := piv.getD c 0 ^ (p - 2) % p
-    let piv := piv.map (fun x ↦ s * x % p)
-    let clear := fun row : List ℕ ↦
-      let b := row.getD c 0 % p
-      List.zipWith (fun x y ↦ (x + (p - b) * y) % p) row piv
+    let piv := scaleRow p b (Nat.mod (Nat.pow (Nat.readField b piv c) (p - 2)) p) piv len
+    let clear := fun row : ℕ ↦
+      Nat.add row (Nat.mul (Nat.sub p (Nat.mod (Nat.readField b row c) p)) piv)
     ((pre ++ post).map clear, st.2.map (fun x ↦ (x.1, clear x.2)) ++ [(c, piv)])
 
 /-- Row reduction modulo `p` of the `t × w` matrix `B`, extended by the identity matrix of size
-`t`: the list of pivot columns, and the rows of the transformation matrix in the same order. When
-`B` has `t` pivots, the transformation matrix is the inverse modulo `p` of the submatrix of `B`
-formed by the pivot columns. -/
-@[expose]
-def compute (p t w : ℕ) (B : ℕ → ℕ → ℕ) : List ℕ × List (List ℕ) :=
-  let rows := (List.range t).map fun i ↦
-    (List.range w).map (fun c ↦ B i c % p) ++ (List.range t).map fun k ↦ if i = k then 1 else 0
-  let st := (List.range w).foldl (fun st c ↦ reduceStep p c st) (rows, [])
-  (st.2.map Prod.fst, st.2.map fun x ↦ x.2.drop w)
+`t`: the list of pivot columns, and the rows of the transformation matrix in the same order, each
+as the number whose digits in base `p` are its entries. When `B` has `t` pivots, the
+transformation matrix is the inverse modulo `p` of the submatrix of `B` formed by the pivot
+columns.
 
-/-- The inverse matrix of a certificate, as a function of two natural indices. -/
+Every entry is stored in a field of `Nat.log2 ((w + 1) * p * p) + 1` bits. Entries start below
+`p`, and each of the at most `w` steps adds to an entry less than `p ^ 2`, so no field overflows. -/
 @[expose]
-def inverse (cert : List ℕ × List (List ℕ)) (i k : ℕ) : ℕ :=
-  (cert.2.getD i []).getD k 0
+def compute (p t w : ℕ) (B : ℕ → ℕ → ℕ) : List ℕ × List ℕ :=
+  let b := Nat.log2 ((w + 1) * p * p) + 1
+  let rows := (List.range t).map fun i ↦
+    Nat.add (Nat.sumRange (fun c ↦ Nat.mul (Nat.mod (B i c) p) (Nat.pow 2 (Nat.mul b c))) w)
+      (Nat.pow 2 (Nat.mul b (Nat.add w i)))
+  let st := (List.range w).foldl (fun st c ↦ reduceStep p b (w + t) c st) (rows, [])
+  (st.2.map Prod.fst, st.2.map fun x ↦
+    Nat.sumRange (fun k ↦
+      Nat.mul (Nat.mod (Nat.readField b x.2 (Nat.add w k)) p) (Nat.pow p k)) t)
+
+/-- The inverse matrix modulo `p` of a certificate, as a function of two natural indices: the
+entry `(i, k)` is digit `k` in base `p` of row `i`. -/
+@[expose]
+def inverse (p : ℕ) (cert : List ℕ × List ℕ) (i k : ℕ) : ℕ :=
+  Nat.mod (Nat.div (cert.2.getD i 0) (Nat.pow p k)) p
 
 /-- The pivot columns of a certificate, as a function of a natural index. -/
 @[expose]
-def pivot (cert : List ℕ × List (List ℕ)) (k : ℕ) : ℕ :=
+def pivot (cert : List ℕ × List ℕ) (k : ℕ) : ℕ :=
   cert.1.getD k 0
 
 end InverseCertificate
