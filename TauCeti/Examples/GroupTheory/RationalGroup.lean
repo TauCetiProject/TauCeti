@@ -39,7 +39,7 @@ open Equiv
 
 /-- The trivial group is rational. -/
 example : IsRationalGroup PUnit :=
-  isRationalGroup_iff.mpr fun x _ _ ↦ by rw [Subsingleton.elim (x ^ _) x]
+  isRationalGroup_iff.mpr fun _ _ _ ↦ isConj_iff_eq.mpr (Subsingleton.elim _ _)
 
 /-- The symmetric groups `S₃` and `S₄` are rational. -/
 example : IsRationalGroup (Perm (Fin 3)) ∧ IsRationalGroup (Perm (Fin 4)) :=

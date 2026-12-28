@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.GroupTheory.Torsion
+public import TauCeti.Algebra.Group.Conj.OuterExponent
 import TauCeti.Algebra.Group.Conj.Prod
 import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.Units
@@ -44,7 +45,8 @@ map `ℤ → ℤ ⧸ 3ℤ` shows.
 ## Main results
 
 * `TauCeti.isRationalGroup_iff_forall_coprime_exponent`: in a group of nonzero exponent `e`, it is
-  enough to test the exponents prime to `e`.
+  enough to test the exponents prime to `e`; equivalently, the outer exponent of `G` is `1`
+  (`TauCeti.isRationalGroup_iff_outerExponent_eq_one`).
 * `TauCeti.IsRationalGroup.isConj_inv`: in a rational group, an element of finite order is
   conjugate to its inverse.
 * `TauCeti.isRationalGroup_iff_forall_isConj_inv`: when every element has order dividing `4` or
@@ -91,9 +93,11 @@ theorem IsRationalGroup.isConj_pow (h : IsRationalGroup G) (x : G) {n : ℕ}
 /-- In a rational group, every element of finite order is conjugate to its inverse. -/
 theorem IsRationalGroup.isConj_inv (h : IsRationalGroup G) {x : G} (hx : IsOfFinOrder x) :
     IsConj x x⁻¹ := by
-  have hpos := hx.orderOf_pos
-  have hinv : x ^ (orderOf x - 1) = x⁻¹ := by simpa using (inv_pow_eq_pow_orderOf_sub x hpos).symm
-  exact hinv ▸ h.isConj_pow x ((Nat.coprime_self_sub_left hpos).mpr (Nat.coprime_one_left _))
+  have h1 : 1 ≤ orderOf x := Nat.one_le_iff_ne_zero.mpr hx.orderOf_pos.ne'
+  have hinv : x ^ (orderOf x - 1) = x⁻¹ := by
+    rw [← inv_pow_eq_pow_orderOf_sub x h1, pow_one]
+  rw [← hinv]
+  exact h.isConj_pow x ((Nat.coprime_self_sub_left h1).mpr (Nat.coprime_one_left _))
 
 /-- In a group of nonzero exponent `e`, rationality only needs to be tested on the exponents
 prime to `e`: these are the powers through which the units of `ZMod e` act. -/
@@ -105,6 +109,19 @@ theorem isRationalGroup_iff_forall_coprime_exponent (hG : Monoid.exponent G ≠ 
   obtain ⟨n', hn', hmod⟩ := hn.exists_coprime_modEq hG
   rw [← pow_eq_pow_iff_modEq.mpr hmod]
   exact h x n' hn'
+
+/-- In a group of nonzero exponent, rationality says that the outer exponent is `1`: powering the
+conjugacy classes by any number prime to the exponent fixes every class. -/
+theorem isRationalGroup_iff_outerExponent_eq_one (hG : Monoid.exponent G ≠ 0) :
+    IsRationalGroup G ↔ outerExponent G = 1 := by
+  rw [isRationalGroup_iff_forall_coprime_exponent hG, outerExponent_eq_one_iff,
+    isConjPowModulus_iff_pow_eq_self]
+  refine ⟨fun h n hn _ C ↦ ?_, fun h x n hn ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+    rw [ConjClasses.mk_pow, ConjClasses.mk_eq_mk_iff_isConj]
+    exact (h x n hn).symm
+  · rw [← ConjClasses.mk_eq_mk_iff_isConj, ← ConjClasses.mk_pow]
+    exact (h hn Nat.modEq_one _).symm
 
 /-- When every element has order dividing `4` or `6`, the only units modulo an element order are
 `±1`, so a group is rational exactly when every element is conjugate to its inverse. This covers
