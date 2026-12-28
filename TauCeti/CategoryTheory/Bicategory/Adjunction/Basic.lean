@@ -19,6 +19,8 @@ associator. The left unitors of an identity `1`-morphism satisfy the left triang
 endpoints is characterized by `Adjunction.heq_iff_unit_counit`, `Adjunction.heq_of_eqToIso`
 deduces heterogeneous equality from unit transport along `eqToIso`, and `Adjunction.ofEq`
 transports a specified adjunction along equalities of its left and right adjoints.
+`Adjunction.ofIsoRight` transports a specified adjunction along an isomorphism onto its right
+adjoint, whiskering the unit and counit by the two components of the isomorphism.
 
 An adjoint equivalence `a ≌ b` in a bicategory (Mathlib's `Bicategory.Equivalence`) has an
 inverse `e.symm : b ≌ a`, exchanging the two `1`-morphisms and inverting the counit and unit, and
@@ -46,6 +48,8 @@ hom-category at `a` makes `CategoryTheory.Pseudofunctor.mapAdjunction` injective
 * `CategoryTheory.Bicategory.right_triangle_of_left_triangle_of_injective`,
   `CategoryTheory.Bicategory.Adjunction.mkOfLeftTriangle`: the left triangle identity suffices for
   an adjunction if `t ↦ t ▷ f ≫ ε` is injective on the endomorphisms of the right adjoint.
+* `CategoryTheory.Bicategory.Adjunction.ofIsoRight`: transports a specified adjunction along an
+  isomorphism onto its right adjoint.
 * `CategoryTheory.Pseudofunctor.adjunctionOfMap`: reflects a specified adjunction along a
   pseudofunctor faithful on the hom-categories between the adjoint endpoints when unit and
   counit lifts are supplied.
@@ -137,6 +141,47 @@ theorem ofEq_heq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r�
     HEq (adj.ofEq hl hr) adj := by
   subst hl hr
   exact heq_of_eq (by ext <;> simp)
+
+/-- Transport a specified adjunction along an isomorphism `e : s ≅ r` onto its right adjoint:
+the unit is followed by `l ◁ e.inv` and the counit is preceded by `e.hom ▷ l`. Neither the
+unit nor the counit is required to be invertible. -/
+def ofIsoRight {l : a ⟶ b} {r s : b ⟶ a} (adj : l ⊣ r) (e : s ≅ r) : l ⊣ s where
+  unit := adj.unit ≫ l ◁ e.inv
+  counit := e.hom ▷ l ≫ adj.counit
+  left_triangle := by
+    calc
+      _ = adj.unit ▷ l ⊗≫ l ◁ ((e.inv ≫ e.hom) ▷ l) ⊗≫ l ◁ adj.counit := by
+        bicategory
+      _ = leftZigzag adj.unit adj.counit := by
+        rw [e.inv_hom_id, id_whiskerRight, whiskerLeft_id]
+        bicategory
+      _ = _ := adj.left_triangle
+  right_triangle := by
+    calc
+      _ = s ◁ adj.unit ⊗≫ ((s ≫ l) ◁ e.inv ≫ (e.hom ▷ l) ▷ s) ⊗≫ adj.counit ▷ s := by
+        unfold rightZigzag
+        bicategory
+      _ = (s ◁ adj.unit ≫ e.hom ▷ (l ≫ r)) ⊗≫ ((r ≫ l) ◁ e.inv ≫ adj.counit ▷ s) := by
+        rw [whisker_exchange (e.hom ▷ l) e.inv]
+        bicategory
+      _ = e.hom ▷ 𝟙 a ⊗≫ rightZigzag adj.unit adj.counit ⊗≫ 𝟙 b ◁ e.inv := by
+        rw [whisker_exchange e.hom adj.unit, whisker_exchange adj.counit e.inv]
+        unfold rightZigzag
+        bicategory
+      _ = (ρ_ s).hom ≫ e.hom ≫ e.inv ≫ (λ_ s).inv := by
+        rw [adj.right_triangle]
+        bicategory
+      _ = _ := by simp
+
+/-- The unit of an adjunction transported along an isomorphism of right adjoints. -/
+@[simp]
+theorem ofIsoRight_unit {l : a ⟶ b} {r s : b ⟶ a} (adj : l ⊣ r) (e : s ≅ r) :
+    (adj.ofIsoRight e).unit = adj.unit ≫ l ◁ e.inv := (rfl)
+
+/-- The counit of an adjunction transported along an isomorphism of right adjoints. -/
+@[simp]
+theorem ofIsoRight_counit {l : a ⟶ b} {r s : b ⟶ a} (adj : l ⊣ r) (e : s ≅ r) :
+    (adj.ofIsoRight e).counit = e.hom ▷ l ≫ adj.counit := (rfl)
 
 /-- Two specified adjunctions between fixed `1`-morphisms are equal when their units agree. -/
 theorem ext_of_unit {f : a ⟶ b} {g : b ⟶ a} {adj₁ adj₂ : f ⊣ g}
