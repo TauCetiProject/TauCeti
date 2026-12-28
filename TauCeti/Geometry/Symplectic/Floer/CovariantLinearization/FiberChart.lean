@@ -33,7 +33,7 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   `F(Φ(·, ξ)) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))`
   with `A = fiberChartStructure J Φ` and `G = fiberChartZerothOrder`. The Floer equation is a
   quasilinear first-order equation for `ξ`.
-* `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_smul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
+* `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_mul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
   the fields `∑ cᵢ X_{δKᵢ}`, read in the frame, from `G`.
 * `TauCeti.SmoothTwoForm.differentiableAt_fiberChartStructure` and
   `TauCeti.SmoothTwoForm.differentiableAt_fiberChartZerothOrder`: for a `C²` chart, `A` and `G` are
@@ -197,7 +197,7 @@ theorem floerOperator_fiberChart
 /-- **Hamiltonian perturbations in a fibre chart.** Adding `∑ cᵢ δKᵢ` to the component `K_s` of the
 perturbation subtracts `∑ cᵢ Φ'⁻¹ X_{δKᵢ}` from the zeroth-order term. No invertibility of the frame
 is needed. -/
-theorem fiberChartZerothOrder_add_sum_smul {ι : Type*} [Fintype ι] {δK : ι → ℝ × ℝ → M → ℝ} {y : F}
+theorem fiberChartZerothOrder_add_sum_mul {ι : Type*} [Fintype ι] {δK : ι → ℝ × ℝ → M → ℝ} {y : F}
     (hKs : MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y))
     (hδK : ∀ i, MDifferentiableAt I 𝓘(ℝ) (δK i z) (Φ z y)) (c : ι → ℝ) :
     ω.fiberChartZerothOrder J (fun w x ↦ Ks w x + ∑ i, c i * δK i w x) Kt Φ z y =

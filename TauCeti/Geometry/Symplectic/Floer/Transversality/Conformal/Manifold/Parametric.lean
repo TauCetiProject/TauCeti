@@ -271,7 +271,7 @@ private theorem exists_hamiltonianVariations_sup_span_range_eq_top [T2Space M] {
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] htor hρ hr hΦ hi hJ hXs hXt hF hA hG in
 /-- The perturbed zeroth-order term, in the orthonormal frame, as an affine function of the
 parameters. -/
-private theorem inv_sqrt_smul_fiberChartZerothOrder_add_sum_smul {ι : Type*} [Fintype ι]
+private theorem inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul {ι : Type*} [Fintype ι]
     {δK : ι → ℝ × ℝ → M → ℝ}
     (hKs : ∀ z ∈ U, ∀ y ∈ ball 0 r, MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y))
     (hδK : ∀ i, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry (δK i))) (c : ι → ℝ)
@@ -279,7 +279,7 @@ private theorem inv_sqrt_smul_fiberChartZerothOrder_add_sum_smul {ι : Type*} [F
     (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J (fun w x ↦ Ks w x + ∑ i, c i * δK i w x) Kt Φ z y =
       (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y + ∑ i, c i • -((√(ρ z))⁻¹ •
         (fiberChartFrame I Φ z y).inverse (ω.hamiltonianVectorField (δK i z) (Φ z y))) := by
-  rw [ω.fiberChartZerothOrder_add_sum_smul J Ks Kt (hKs z hz y hy) fun i ↦
+  rw [ω.fiberChartZerothOrder_add_sum_mul J Ks Kt (hKs z hz y hy) fun i ↦
     ((hδK i).comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt (by simp),
     smul_sub, Finset.smul_sum]
   simp only [smul_neg, Finset.sum_neg_distrib, sub_eq_add_neg, smul_comm (√(ρ z))⁻¹]
@@ -371,7 +371,7 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
   obtain ⟨hξ, hreg⟩ := hreg ξ c hξc
   refine ⟨fun z ↦ (hξ z).trans hr', fun hsol hcN φ ↦ ?_⟩
   have key {z : ℝ × ℝ} (hz : z ∈ U) {y : F} (hy : y ∈ ball 0 r) :=
-    inv_sqrt_smul_fiberChartZerothOrder_add_sum_smul (ω := ω) (ρ := ρ) (J := J) (Kt := Kt) hKs
+    inv_sqrt_smul_fiberChartZerothOrder_add_sum_mul (ω := ω) (ρ := ρ) (J := J) (Kt := Kt) hKs
       (fun i ↦ (hδK i).1) c hz hy
   have hmem (z : ℝ × ℝ) := mem_ball_zero_iff.2 (hξ z)
   obtain ⟨h, hh⟩ := hreg (by

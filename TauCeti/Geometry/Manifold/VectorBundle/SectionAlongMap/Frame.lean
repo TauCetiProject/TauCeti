@@ -97,34 +97,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
   {n : WithTop ℕ∞} {b : P → B} {Φ : ∀ p, G →L[𝕜] V (b p)} {s : ∀ p, V (b p)} {p₀ : P}
 
-omit [CompleteSpace 𝕜] [TopologicalSpace P] [FiniteDimensional 𝕜 G] [VectorBundle 𝕜 F V] in
-/-- Coordinates in a frame along a map can be computed in a trivialization of the bundle: both the
-frame and the section may be replaced by their readings in it. -/
-private theorem inverse_continuousLinearMapAt_comp_apply
-    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → B)) [e.IsLinear 𝕜] {p : P}
-    (hp : b p ∈ e.baseSet) :
-    ((e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)).inverse (e.continuousLinearMapAt 𝕜 (b p) (s p)) =
-      (Φ p).inverse (s p) := by
-  have h : e.continuousLinearMapAt 𝕜 (b p) =
-      (e.continuousLinearEquivAt 𝕜 (b p) hp : V (b p) →L[𝕜] F) := by
-    ext v
-    simp [e.continuousLinearMapAt_apply_of_mem 𝕜 hp]
-  simp only [h, ContinuousLinearMap.inverse_equiv_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply]
-
-omit [CompleteSpace 𝕜] [TopologicalSpace P] [FiniteDimensional 𝕜 G] [VectorBundle 𝕜 F V] in
-/-- The reading of an invertible frame in a trivialization of the bundle is invertible. -/
-private theorem isInvertible_continuousLinearMapAt_comp
-    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → B)) [e.IsLinear 𝕜] {p : P}
-    (hp : b p ∈ e.baseSet) (hi : (Φ p).IsInvertible) :
-    ((e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)).IsInvertible := by
-  have h : e.continuousLinearMapAt 𝕜 (b p) =
-      (e.continuousLinearEquivAt 𝕜 (b p) hp : V (b p) →L[𝕜] F) := by
-    ext v
-    simp [e.continuousLinearMapAt_apply_of_mem 𝕜 hp]
-  rw [h]
-  exact ContinuousLinearMap.isInvertible_equiv.comp hi
-
 /-- **Coordinates in a frame along a map are regular.** Let `s` be a section of the vector bundle
 `V` along `b`, and `Φ p : G →L[𝕜] V (b p)` a family of linear maps from a finite-dimensional space,
 such that `s` and all `p ↦ Φ p v` are `C^n` at `p₀` as maps into the total space. If `Φ p₀` is
@@ -148,9 +120,9 @@ theorem ContMDiffAt.inverse_frame_apply
   have hT : ContMDiffAt IP 𝓘(𝕜, G →L[𝕜] F) n
       (fun p ↦ (e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)) p₀ :=
     TauCeti.contMDiffAt_clm_apply.2 fun v ↦ hread (hΦ v)
-  exact (((isInvertible_continuousLinearMapAt_comp e hb₀ hi).contDiffAt_map_inverse.contMDiffAt.comp
-    p₀ hT).clm_apply (hread hs)).congr_of_eventuallyEq
-      (hbase.mono fun p hp ↦ (inverse_continuousLinearMapAt_comp_apply e hp).symm)
+  exact ((((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi).contDiffAt_map_inverse
+    |>.contMDiffAt.comp p₀ hT).clm_apply (hread hs)).congr_of_eventuallyEq
+      (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
 
 /-- **Coordinates in a frame along a map are differentiable.** If a section `s` of `V` along `b`
 and all `p ↦ Φ p v`, for a family `Φ p : G →L[𝕜] V (b p)` of linear maps from a finite-dimensional
@@ -176,10 +148,10 @@ theorem MDifferentiableAt.inverse_frame_apply
   have hT : MDifferentiableAt IP 𝓘(𝕜, G →L[𝕜] F)
       (fun p ↦ (e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)) p₀ :=
     TauCeti.mdifferentiableAt_clm_apply.2 fun v ↦ hread (hΦ v)
-  exact ((((isInvertible_continuousLinearMapAt_comp e hb₀ hi).contDiffAt_map_inverse
+  exact (((((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi).contDiffAt_map_inverse
     (n := 1)).differentiableAt one_ne_zero).mdifferentiableAt.comp p₀ hT).clm_apply
       (hread hs) |>.congr_of_eventuallyEq
-        (hbase.mono fun p hp ↦ (inverse_continuousLinearMapAt_comp_apply e hp).symm)
+        (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
 
 end Coordinates
 
