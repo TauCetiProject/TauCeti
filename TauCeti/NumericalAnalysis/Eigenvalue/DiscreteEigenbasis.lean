@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Sol
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
+import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 import TauCeti.Analysis.InnerProductSpace.Variational.RitzGalerkin
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
@@ -45,8 +46,8 @@ assume that `L` is finite-dimensional.
   `P.rayleighMinMax L k`; hence `μₖ` is an upper bound for the `k`-th eigenvalue of `P`
   (`TauCeti.CompactFormPair.IsDiscreteEigenbasis.eigenvalue_le`).
 * `TauCeti.CompactFormPair.IsDiscreteEigenbasis.inner_inclusion_solutionMap_apply_eq_sum`: for the
-  solution map `S` of a real pair on `L`, `⟪f, j (S f)⟫ = ∑ₖ ⟪f, j wₖ⟫² / μₖ`. If the `μₖ` are
-  nonnegative, the partial sums are lower bounds
+  solution map `S` of a real pair on `L`, `⟪f, j (S f)⟫ = ∑ₖ ⟪f, j wₖ⟫² / μₖ`. If the `μₖ` with
+  `k ≥ N` are nonnegative, the partial sum over `k < N` is a lower bound
   (`TauCeti.CompactFormPair.IsDiscreteEigenbasis.sum_inner_sq_div_le_inner_inclusion_solutionMap`).
 
 ## References
@@ -170,7 +171,6 @@ theorem eq_rayleighMinMax (h : P.IsDiscreteEigenbasis L w μ) {k : ℕ} (hk : k 
     μ k = P.rayleighMinMax L k := by
   have : FiniteDimensional 𝕜 L := finite_of_finrank_pos (by omega)
   -- The test space is the span of `w₀, …, wₖ`.
-  have hlt (i : Fin (k + 1)) : i.val < finrank 𝕜 L := by omega
   set M := span 𝕜 (Set.range fun i : Fin (k + 1) ↦ w i)
   have hML : M ≤ L := h.span_range_le hk
   refine le_antisymm (le_rayleighMinMax ⟨M, hML, h.finrank_span_range hk⟩ fun N hNL hN ↦ ?_)
@@ -193,21 +193,14 @@ theorem eq_rayleighMinMax (h : P.IsDiscreteEigenbasis L w μ) {k : ℕ} (hk : k 
     · have h0 : ⟪P.inclusion (w i), P.inclusion v⟫_𝕜 = 0 := hv ⟨i, hi⟩
       simp [h0]
     · exact mul_le_mul_of_nonneg_right (h.monotoneOn hk i.isLt hi) (sq_nonneg _)
-  · -- On `M` the coordinates with index larger than `k` vanish.
-    rw [h.energy_eq_sum (hML hv), ← h.sum_norm_inner_sq_eq (hML hv), Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    rcases le_or_gt i.val k with hi | hi
-    · exact mul_le_mul_of_nonneg_right (h.monotoneOn i.isLt hk hi) (sq_nonneg _)
-    · have h0 : M ≤ LinearMap.ker
-          ((innerₛₗ 𝕜 (P.inclusion (w i))).comp (P.inclusion : V →ₗ[𝕜] H)) := by
-        refine span_le.2 (Set.range_subset_iff.2 fun m ↦ ?_)
-        rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-          innerₛₗ_apply_apply]
-        exact h.orthonormal.2 (i := i) (j := ⟨m, hlt m⟩) (by rw [ne_eq, Fin.ext_iff]; simp; omega)
-      have h0' : ⟪P.inclusion (w i), P.inclusion v⟫_𝕜 = 0 := by
-        simpa only [LinearMap.mem_ker, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-          innerₛₗ_apply_apply] using h0 hv
-      simp [h0']
+  · -- The `wᵢ` satisfy the eigenvalue equations tested with `v ∈ M ≤ L`.
+    simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
+      energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
+        (J := (P.inclusion : V →ₗ[𝕜] H)) (fun i hi ↦ h.monotoneOn (hi.trans_lt hk) hk hi)
+        (by simpa only [ContinuousLinearMap.coe_coe] using h.orthonormal_of_le hk)
+        (fun i hi ↦ by
+          simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+            ContinuousLinearMap.coe_coe] using h.form_apply i (hi.trans_lt hk) v (hML hv)) hv
 
 /-- **Discrete eigenvalues are upper bounds.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed
 by variational eigenvectors with nondecreasing eigenvalues `λₖ`. Then `λₖ ≤ μₖ` for
@@ -244,18 +237,20 @@ theorem inner_inclusion_solutionMap_apply_eq_sum {V H : Type*} [NormedAddCommGro
   · field_simp
 
 /-- **Partial sums for the discrete solution operator.** Let `S` be the solution map of a real pair
-on `L`, and let the discrete eigenvalues be nonnegative. Then
-`∑_{m < N} ⟪f, j wₘ⟫² / μₘ ≤ ⟪f, j (S f)⟫` for `N ≤ finrank ℝ L`. -/
+on `L`, let `N ≤ finrank ℝ L`, and let the discrete eigenvalues `μₘ` with `m ≥ N` be nonnegative.
+Then `∑_{m < N} ⟪f, j wₘ⟫² / μₘ ≤ ⟪f, j (S f)⟫`. -/
 theorem sum_inner_sq_div_le_inner_inclusion_solutionMap {V H : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {P : CompactFormPair ℝ V H} {L : Submodule ℝ V} [FiniteDimensional ℝ L]
     {w : ℕ → V} (h : P.IsDiscreteEigenbasis L w μ) {S : H →L[ℝ] V} (hS : P.IsSolutionMap L S)
-    (hμ : ∀ m < finrank ℝ L, 0 ≤ μ m) {N : ℕ} (hN : N ≤ finrank ℝ L) (f : H) :
+    {N : ℕ} (hμ : ∀ m, N ≤ m → m < finrank ℝ L → 0 ≤ μ m) (hN : N ≤ finrank ℝ L) (f : H) :
     ∑ m : Fin N, ⟪f, P.inclusion (w m)⟫_ℝ ^ 2 / μ m ≤ ⟪f, P.inclusion (S f)⟫_ℝ := by
   rw [h.inner_inclusion_solutionMap_apply_eq_sum hS]
   calc _ = ∑ m ∈ Finset.univ.map (Fin.castLEEmb hN), ⟪f, P.inclusion (w m)⟫_ℝ ^ 2 / μ m := by
         simp
-    _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun m ↦ div_nonneg (sq_nonneg _) (hμ m m.isLt)
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun m _ hm ↦
+        div_nonneg (sq_nonneg _) (hμ m (not_lt.1 fun hlt ↦ hm (by
+          simpa using ⟨⟨m, hlt⟩, rfl⟩)) m.isLt)
 
 end IsDiscreteEigenbasis
 

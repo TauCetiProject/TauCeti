@@ -84,11 +84,12 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V] [Norm
   {u : ℕ → V}
 
 /-- **The upper half of the min–max principle.** Let `u₀, …, uₖ` have orthonormal images
-`J uⱼ` and satisfy `B uⱼ v = κⱼ ⟪J uⱼ, J v⟫` for every `v`, with `κᵢ ≤ κₖ` for `i ≤ k`. Then every
-`v` in the span of `u₀, …, uₖ` has `re B v v ≤ κₖ ‖J v‖²`. -/
+`J uⱼ`, with `κᵢ ≤ κₖ` for `i ≤ k`. Then every `v` in the span of `u₀, …, uₖ` for which
+`B uⱼ v = κⱼ ⟪J uⱼ, J v⟫` for all `j ≤ k` has `re B v v ≤ κₖ ‖J v‖²`. The eigenvalue equations are
+needed only at `v`, so the bound applies to eigenvectors of the form on a subspace. -/
 theorem re_apply_self_le_mul_norm_sq_of_mem_span {k : ℕ} (hkappa : ∀ i ≤ k, kappa i ≤ kappa k)
     (he : Orthonormal 𝕜 fun i : Fin (k + 1) ↦ J (u i))
-    (heq : ∀ j ≤ k, ∀ v : V, B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
+    {v : V} (heq : ∀ j ≤ k, B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜)
     (hv : v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (k + 1) ↦ u i)) :
     re (B v v) ≤ kappa k * ‖J v‖ ^ 2 := by
   obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hv
@@ -269,7 +270,7 @@ theorem isLeast_minMax_of_hilbertBasis (hsymm : ∀ v w : V, B v w = B w v)
   have hsymm' (v w : V) : B v w = star (B w v) := by rw [star_trivial]; exact hsymm v w
   refine ⟨⟨Submodule.span ℝ (Set.range fun i : Fin (k + 1) ↦ u i), ?_,
     fun v hv ↦ re_apply_self_le_mul_norm_sq_of_mem_span (B := B) (fun _ hi ↦ hkappa hi)
-      (by simp only [hJu]; exact e.orthonormal.comp _ Fin.val_injective) (fun j _ ↦ heq j) hv⟩,
+      (by simp only [hJu]; exact e.orthonormal.comp _ Fin.val_injective) (fun j _ ↦ heq j v) hv⟩,
     ?_⟩
   · -- The images of `u₀, …, uₖ` are the linearly independent vectors `e₀, …, eₖ`.
     rw [Submodule.map_span, ← Set.range_comp]

@@ -313,7 +313,7 @@ theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n
     energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
       (J := (P.inclusion : V →ₗ[𝕜] H)) hlam
       (by simpa only [ContinuousLinearMap.coe_coe] using hu)
-      (fun k hk v ↦ by
+      (fun k hk ↦ by
         simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
           ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq k hk) v) hv
 

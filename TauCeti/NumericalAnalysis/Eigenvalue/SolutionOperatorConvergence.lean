@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
@@ -185,8 +186,9 @@ theorem tendsto_solutionMap_smul_inclusion_of_tendsto_norm (P : CompactFormPair 
     Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) := by
   have hT : Tendsto (fun i ↦ P.inclusion (S i (lam • P.inclusion e))) l
       (𝓝 (P.inclusion (S₀ (lam • P.inclusion e)))) :=
-    ((ContinuousLinearMap.apply ℝ H (lam • P.inclusion e)).continuous.tendsto _).comp
-      (tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv))
+    ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub (D := fun i ↦ P.inclusion ∘L S i)
+      (T := fun _ ↦ P.inclusion ∘L S₀) (by simpa only [norm_sub_rev] using hconv)
+      (.of_forall fun _ ↦ le_rfl) tendsto_const_nhds
   rw [h₀.apply_smul_inclusion_of_mem_formEigenspace he] at hT
   exact P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS he hT
 

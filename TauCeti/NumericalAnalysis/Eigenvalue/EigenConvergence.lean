@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Algebra.OneAddSmulInverse
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.NumericalAnalysis.Eigenvalue.RitzValueConvergence
 import TauCeti.NumericalAnalysis.Eigenvalue.SolutionOperatorConvergence
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Convergence of a spectral approximation
@@ -98,6 +99,12 @@ def spanFirst (P : CompactFormPair 𝕜 V H) (w : ℕ → V) (N : ℕ) : Submodu
 theorem spanFirst_def (P : CompactFormPair 𝕜 V H) (w : ℕ → V) (N : ℕ) :
     P.spanFirst w N = span 𝕜 (Set.range fun k : Fin N ↦ P.inclusion (w k)) :=
   (rfl)
+
+/-- `TauCeti.CompactFormPair.spanFirst` is finite-dimensional, being spanned by `N` vectors. -/
+instance finiteDimensional_spanFirst (P : CompactFormPair 𝕜 V H) (w : ℕ → V) (N : ℕ) :
+    FiniteDimensional 𝕜 (P.spanFirst w N) := by
+  rw [spanFirst_def]
+  exact FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
 
 /-- The members of `TauCeti.CompactFormPair.spanFirst` are the linear combinations of the images of
 the first `N` vectors. -/
@@ -214,10 +221,9 @@ theorem eigenConverges_iff_tendsto_eigenvalue (P : CompactFormPair 𝕜 V H) (b 
         (𝓝 0) := by
       simpa using (tendsto_finsetSum Finset.univ fun (k : Fin N) _ ↦
         ((h k).2.sub_const (lam k))).div_const (lam N - lam (N - 1))
-    have hsq : Tendsto (fun i ↦ gap (P.spanFirst u N) (P.spanFirst (w i) N) ^ 2) l (𝓝 0) :=
-      squeeze_zero' (.of_forall fun _ ↦ sq_nonneg _) (hdim.mono fun i hi ↦
-        (le_div_iff₀' (sub_pos.2 hgap)).2 ((hw i).sub_mul_gap_sq_le b hb hlam heq hi)) hsum
-    simpa [Real.sqrt_sq (gap_nonneg _ _)] using hsq.sqrt
+    refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) (hdim.mono fun i hi ↦ ?_) hsum
+    rw [Real.dist_0_eq_abs, sq_abs, le_div_iff₀' (sub_pos.2 hgap)]
+    exact (hw i).sub_mul_gap_sq_le b hb hlam heq hi
 
 end Convergence
 
@@ -265,7 +271,7 @@ private theorem sum_energy_solutionMap_sub_le {α : ℝ} (hα : 0 < α)
         h₀.inner_inclusion_apply_inclusion_of_mem_formEigenspace (heq k)
     rw [P.energy_solutionMap_sub_eq_inner h₀ hS, map_sub, inner_sub_right, hdiag]
     have hsum := h.sum_inner_sq_div_le_inner_inclusion_solutionMap hS
-      (fun m hm ↦ (hpos 0).le.trans (hμ m hm)) hN (b k)
+      (fun m _ hm ↦ (hpos 0).le.trans (hμ m hm)) hN (b k)
     simpa only [div_eq_inv_mul, Real.norm_eq_abs, sq_abs] using sub_le_sub_left hsum _
   calc _ ≤ ∑ k : Fin N, ((lam k)⁻¹ - ∑ m : Fin N, (μ m)⁻¹ * ‖⟪b k, P.inclusion (w m)⟫_ℝ‖ ^ 2) :=
         Finset.sum_le_sum fun k _ ↦ henergy k
@@ -304,18 +310,14 @@ private theorem EigenConverges.tendsto_solutionMap_apply {α : ℝ} (hα : 0 < �
     have h1 := tendsto_finsetSum Finset.univ fun (k : Fin N) _ ↦
       ((hval k k.isLt).inv₀ (hpos k).ne').const_sub (lam k)⁻¹
     simpa using (h1.add (((hgap.pow 2).const_mul (N : ℝ)).const_mul (lam 0)⁻¹)).div_const α
-  have hsq : Tendsto (fun i ↦ ‖S i (b k) - S₀ (b k)‖ ^ 2) l (𝓝 0) := by
-    refine squeeze_zero' (.of_forall fun _ ↦ sq_nonneg _) (hdim.mono fun i hi ↦ ?_) hlim
-    have : FiniteDimensional ℝ (L i) := finite_of_finrank_pos (by omega)
-    rw [le_div_iff₀' hα, norm_sub_rev]
-    calc α * ‖S₀ (b k) - S i (b k)‖ ^ 2 ≤ P.energy (S₀ (b k) - S i (b k)) := hcoer _
-      _ ≤ ∑ k : Fin N, P.energy (S₀ (b k) - S i (b k)) :=
-        Finset.single_le_sum (f := fun k : Fin N ↦ P.energy (S₀ (b k) - S i (b k)))
-          (fun k _ ↦ (by positivity : 0 ≤ α * ‖S₀ (b k) - S i (b k)‖ ^ 2).trans (hcoer _))
-          (Finset.mem_univ ⟨k, hkN⟩)
-      _ ≤ _ := sum_energy_solutionMap_sub_le hα hcoer b hb hlam heq h₀ (hS i) (hw i) hi
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  simpa using hsq.sqrt
+  refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) (hdim.mono fun i hi ↦ ?_) hlim
+  rw [dist_comm, dist_eq_norm, le_div_iff₀' hα]
+  calc α * ‖S₀ (b k) - S i (b k)‖ ^ 2 ≤ P.energy (S₀ (b k) - S i (b k)) := hcoer _
+    _ ≤ ∑ k : Fin N, P.energy (S₀ (b k) - S i (b k)) :=
+      Finset.single_le_sum (f := fun k : Fin N ↦ P.energy (S₀ (b k) - S i (b k)))
+        (fun k _ ↦ (by positivity : 0 ≤ α * ‖S₀ (b k) - S i (b k)‖ ^ 2).trans (hcoer _))
+        (Finset.mem_univ ⟨k, hkN⟩)
+    _ ≤ _ := sum_energy_solutionMap_sub_le hα hcoer b hb hlam heq h₀ (hS i) (hw i) hi
 
 /-- If the solution operators converge in norm, then for every `k` eventually `k < finrank ℝ (L i)`,
 and the `k`-th discrete eigenvalues, which are then Ritz values, converge to `λₖ`. The form need not
