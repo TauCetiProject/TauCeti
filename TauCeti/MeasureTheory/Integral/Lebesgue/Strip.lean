@@ -14,8 +14,10 @@ import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 
 /-!
@@ -93,14 +95,17 @@ and `b'ₖ ≤ bₖ + C`: these lie in the original windows once `ρ` is increas
 
 Three elementary facts locate the integral along a strip by means of windows `(s, s + ℓ) × T` of a
 fixed length. If the integral over `N` consecutive windows is less than `N κ`, one of them carries
-less than `κ` (`TauCeti.exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul`). If every window of length
-`ℓ` in `(a, b)` carries less than `δ`, so does every shorter one
-(`TauCeti.setLIntegral_Ioo_add_prod_lt_of_le`). And if, for finitely many heights `σ i`, the parts
-`[p + R, q - R] × T` between consecutive heights each carry at most `κ`, then the part of the strip
-at distance at least `R` from all `m` heights and from both ends carries at most `(m + 1) κ`
-(`TauCeti.setLIntegral_prod_le_of_forall_consecutive`). For parts `A × T` of an infinite strip, a
-common bound for the integrals over `(A ∩ [-n, n]) × T` bounds the integral over `A × T`
-(`TauCeti.setLIntegral_prod_le_of_forall_inter_Icc_neg`).
+less than `κ` (`TauCeti.exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul`). If `a + ℓ ≤ b` and every
+window of length `ℓ` in `(a, b)` carries less than `δ`, so does every shorter one
+(`TauCeti.setLIntegral_Ioo_add_prod_lt_of_le`). And let `σ i`, `i < m`, be finitely many heights.
+Call `p < q` in `[a, b]` consecutive when `p` is `a` or a height, `q` is `b` or a height, and no
+height lies strictly between them; this includes the gaps adjacent to either end. If each part
+`[p + R, q - R] × T` between consecutive `p < q` carries at most `κ`, then the part of
+`[a + R, b - R] × T` at distance at least `R` from all `m` heights carries at most `(m + 1) κ`
+(`TauCeti.setLIntegral_prod_le_of_forall_consecutive`), since every point of it lies above a last
+such `p` (`TauCeti.exists_mem_insert_add_le_of_forall_le_abs_sub`). For parts `A × T` of an
+infinite strip, a common bound for the integrals over `(A ∩ [-n, n]) × T` bounds the integral over
+`A × T` (`TauCeti.setLIntegral_prod_le_of_forall_inter_Icc_neg`).
 -/
 
 public section
@@ -561,35 +566,41 @@ section Window
 
 variable {β : Type*} [MeasurableSpace β] {μ : Measure (ℝ × β)} {T : Set β} {f : ℝ × β → ℝ≥0∞}
 
-/-- **One of `N` consecutive windows carries less than the average.** If the integral of `f` over
-`(a, a + N L) × T` is less than `N κ`, then some window `(s, s + L)` inside `(a, a + N L)` carries
-less than `κ`. -/
-theorem exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul (hT : MeasurableSet T) {a L : ℝ}
-    (hL : 0 ≤ L) {N : ℕ} {κ : ℝ≥0∞} (h : ∫⁻ z in Ioo a (a + N * L) ×ˢ T, f z ∂μ < N * κ) :
+/-- **One of `N` consecutive windows carries less than a bound for the average.** If the integral of
+`f` over `(a, a + N L) × T` is less than `N κ`, then some window `(s, s + L)` inside `(a, a + N L)`
+carries less than `κ`. -/
+theorem exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul {a L : ℝ} (hL : 0 ≤ L) {N : ℕ} {κ : ℝ≥0∞}
+    (h : ∫⁻ z in Ioo a (a + N * L) ×ˢ T, f z ∂μ < N * κ) :
     ∃ s, a ≤ s ∧ s + L ≤ a + N * L ∧ ∫⁻ z in Ioo s (s + L) ×ˢ T, f z ∂μ < κ := by
-  by_contra! hκ
-  set w : ℕ → Set (ℝ × β) := fun j ↦ Ioo (a + j * L) (a + j * L + L) ×ˢ T
-  have hend {j : ℕ} (hj : j < N) : a + j * L + L ≤ a + N * L := by
-    have : ((j + 1 : ℕ) : ℝ) ≤ N := Nat.cast_le.2 hj
-    push_cast at this
-    nlinarith
-  have hstart (j : ℕ) : a ≤ a + j * L := le_add_of_nonneg_right (by positivity)
-  have hlt {i j : ℕ} (hij : i < j) : Disjoint (w i) (w j) := by
-    refine Disjoint.set_prod_left (disjoint_left.2 fun s hs hs' ↦ ?_) _ _
-    have : ((i + 1 : ℕ) : ℝ) ≤ j := Nat.cast_le.2 hij
-    push_cast at this
-    nlinarith [hs.2, hs'.1]
-  have hdisj : (Finset.range N : Set ℕ).PairwiseDisjoint w := fun i _ j _ hij ↦
-    hij.lt_or_gt.elim hlt fun h ↦ (hlt h).symm
-  refine h.not_ge ?_
-  calc (N : ℝ≥0∞) * κ = ∑ _j ∈ Finset.range N, κ := by simp
-    _ ≤ ∑ j ∈ Finset.range N, ∫⁻ z in w j, f z ∂μ :=
-      Finset.sum_le_sum fun j hj ↦ hκ _ (hstart j) (hend (Finset.mem_range.1 hj))
-    _ = ∫⁻ z in ⋃ j ∈ Finset.range N, w j, f z ∂μ :=
-      (lintegral_biUnion_finset hdisj (fun _ _ ↦ measurableSet_Ioo.prod hT) f).symm
-    _ ≤ ∫⁻ z in Ioo a (a + N * L) ×ˢ T, f z ∂μ :=
-      lintegral_mono_set (iUnion₂_subset fun j hj ↦ prod_mono
-        (Ioo_subset_Ioo (hstart j) (hend (Finset.mem_range.1 hj))) subset_rfl)
+  -- Integrals over `A × T` are integrals over `A × β` for `μ` restricted to the strip `ℝ × T`.
+  have hT {A : Set ℝ} (hA : MeasurableSet A) :
+      ∫⁻ z in A ×ˢ T, f z ∂μ = ∫⁻ z in A ×ˢ univ, f z ∂(μ.restrict (univ ×ˢ T)) := by
+    rw [Measure.restrict_restrict (hA.prod MeasurableSet.univ), prod_inter_prod, inter_univ,
+      univ_inter]
+  set g : ℕ → ℝ := fun j ↦ a + j * L
+  have hg : Monotone g := fun i j hij ↦
+    add_le_add_right (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hL) a
+  have hsucc (j : ℕ) : g (j + 1) = g j + L := by simp only [g]; push_cast; ring
+  have hdisj : Pairwise (Disjoint on fun j ↦ Ioo (g j) (g j + L)) := by
+    simpa only [Order.succ_eq_add_one, hsucc] using hg.pairwise_disjoint_on_Ioo_succ
+  have hstart (j : ℕ) : a ≤ g j := le_add_of_nonneg_right (by positivity)
+  have hend {j : ℕ} (hj : j ∈ Finset.range N) : g j + L ≤ a + N * L := by
+    rw [← hsucc]
+    exact hg (Finset.mem_range.1 hj)
+  obtain ⟨j, hj, hlt⟩ := Finset.exists_lt_of_sum_lt (s := Finset.range N) (g := fun _ ↦ κ) <|
+    calc ∑ j ∈ Finset.range N, ∫⁻ z in Ioo (g j) (g j + L) ×ˢ T, f z ∂μ
+        = ∫⁻ z in ⋃ j ∈ Finset.range N, Ioo (g j) (g j + L) ×ˢ univ,
+            f z ∂(μ.restrict (univ ×ˢ T)) := by
+          rw [lintegral_biUnion_finset (fun i _ j _ hij ↦ (hdisj hij).set_prod_left _ _)
+            (fun _ _ ↦ measurableSet_Ioo.prod MeasurableSet.univ)]
+          exact Finset.sum_congr rfl fun j _ ↦ hT measurableSet_Ioo
+      _ ≤ ∫⁻ z in Ioo a (a + N * L) ×ˢ univ, f z ∂(μ.restrict (univ ×ˢ T)) :=
+        lintegral_mono_set (iUnion₂_subset fun j hj ↦ prod_mono
+          (Ioo_subset_Ioo (hstart j) (hend hj)) subset_rfl)
+      _ < ∑ _j ∈ Finset.range N, κ := by
+        rw [← hT measurableSet_Ioo, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        exact h
+  exact ⟨g j, hstart j, hend hj, hlt⟩
 
 /-- **Shorter windows carry less.** If every window of length `ℓ` in `(a, b)`, an interval of length
 at least `ℓ`, carries less than `δ`, then every window of length `ℓ₀ ≤ ℓ` in `(a, b)` carries less
@@ -603,34 +614,34 @@ theorem setLIntegral_Ioo_add_prod_lt_of_le {a b ℓ₀ ℓ : ℝ} {δ₀ δ : �
     exact le_min (by linarith) (by linarith)
   · linarith [min_le_right s (b - ℓ)]
 
-/-- The last height below a point away from finitely many heights: if `s ≥ a + R` is at distance at
-least `R > 0` from every height `σ i`, then `p + R ≤ s` for some `p ≥ a`, which is `a` or a height,
-with no height in `(p, s]`. -/
-private theorem exists_mem_insert_image_add_le_of_forall_le_abs_sub {a R s : ℝ} (hR : 0 < R) {m : ℕ}
-    {σ : Fin m → ℝ} (hs : a + R ≤ s) (hσ : ∀ i, R ≤ |s - σ i|) :
-    ∃ p ∈ insert a (Finset.univ.image σ), a ≤ p ∧ p + R ≤ s ∧ ∀ i, σ i ≤ p ∨ s < σ i := by
-  obtain ⟨p, hp, hmax⟩ := ((insert a (Finset.univ.image σ)).filter (· ≤ s)).exists_max_image id
+/-- **The last point of a finite set below a point.** If `s ≥ a + R`, for `R ≥ 0`, is at distance at
+least `R` from every point of a finite set `P` of reals, then `p + R ≤ s` for some `p ≥ a` which is
+`a` or a point of `P`, with no point of `P` in `(p, s]`. -/
+theorem exists_mem_insert_add_le_of_forall_le_abs_sub {a R s : ℝ} (hR : 0 ≤ R) {P : Finset ℝ}
+    (hs : a + R ≤ s) (hP : ∀ q ∈ P, R ≤ |s - q|) :
+    ∃ p ∈ insert a P, a ≤ p ∧ p + R ≤ s ∧ ∀ q ∈ P, q ≤ p ∨ s < q := by
+  obtain ⟨p, hp, hmax⟩ := ((insert a P).filter (· ≤ s)).exists_max_image id
     ⟨a, Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith⟩⟩
   obtain ⟨hpP, hps⟩ := Finset.mem_filter.1 hp
   refine ⟨p, hpP, hmax a (Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith⟩), ?_,
-    fun i ↦ (le_or_gt (σ i) s).imp_left fun hi ↦ hmax (σ i) (Finset.mem_filter.2
-      ⟨Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i)), hi⟩)⟩
-  obtain rfl | hpσ := Finset.mem_insert.1 hpP
+    fun q hq ↦ (le_or_gt q s).imp_left fun hqs ↦ hmax q (Finset.mem_filter.2
+      ⟨Finset.mem_insert_of_mem hq, hqs⟩)⟩
+  obtain rfl | hpP' := Finset.mem_insert.1 hpP
   · exact hs
-  · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hpσ
-    have := hσ i
+  · have := hP p hpP'
     rw [abs_of_nonneg (sub_nonneg.2 hps)] at this
     linarith
 
 /-- **The part of a strip away from finitely many heights.** Let `σ i`, `i < m`, be heights and
-`R > 0`. Suppose that `f` carries at most `κ` over `[p + R, q - R] × T` whenever `p < q` in `[a, b]`
-are consecutive: `p` is `a` or a height, `q` is `b` or a height, and no height lies strictly between
-them. Then `f` carries at most `(m + 1) κ` over the part of `[a + R, b - R] × T` at distance at
-least `R` from every height. -/
+`R > 0`. Suppose that `f` carries at most `κ` over `[p + R, q - R] × T` whenever `a ≤ p < q ≤ b`,
+`p` is `a` or a height, `q` is `b` or a height, and no height lies strictly between `p` and `q`;
+this includes the gaps between `a` and the lowest height and between the highest height and `b`.
+Then `f` carries at most `(m + 1) κ` over the part of `[a + R, b - R] × T` at distance at least `R`
+from every height. -/
 theorem setLIntegral_prod_le_of_forall_consecutive {a b R : ℝ} (hR : 0 < R) {m : ℕ}
     {σ : Fin m → ℝ} {κ : ℝ≥0∞}
-    (h : ∀ p q, a ≤ p → p < q → q ≤ b → (∀ i, σ i ≤ p ∨ q ≤ σ i) →
-      ∫⁻ z in Icc (p + R) (q - R) ×ˢ T, f z ∂μ ≤ κ) :
+    (h : ∀ p ∈ insert a (Finset.univ.image σ), ∀ q ∈ insert b (Finset.univ.image σ), a ≤ p →
+      p < q → q ≤ b → (∀ i, σ i ≤ p ∨ q ≤ σ i) → ∫⁻ z in Icc (p + R) (q - R) ×ˢ T, f z ∂μ ≤ κ) :
     ∫⁻ z in {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T, f z ∂μ ≤ (m + 1) * κ := by
   -- The part of the region whose last height, or `a` if there is none below, is `p`.
   set P : Finset ℝ := insert a (Finset.univ.image σ)
@@ -638,10 +649,12 @@ theorem setLIntegral_prod_le_of_forall_consecutive {a b R : ℝ} (hR : 0 < R) {m
     p + R ≤ s ∧ ∀ i, σ i ≤ p ∨ s < σ i}
   have hcover : {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T ⊆ ⋃ p ∈ P, A p ×ˢ T := by
     rintro ⟨s, t⟩ ⟨⟨hs, hsσ⟩, ht⟩
-    obtain ⟨p, hpP, hp⟩ := exists_mem_insert_image_add_le_of_forall_le_abs_sub hR hs.1 hsσ
-    exact mem_iUnion₂.2 ⟨p, hpP, ⟨hs, hsσ, hp⟩, ht⟩
+    obtain ⟨p, hpP, hap, hps, hp⟩ := exists_mem_insert_add_le_of_forall_le_abs_sub hR.le hs.1
+      (P := Finset.univ.image σ) (by simpa using hsσ)
+    exact mem_iUnion₂.2 ⟨p, hpP, ⟨hs, hsσ, hap, hps,
+      fun i ↦ hp _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩, ht⟩
   -- Such a part lies below the next height, or `b` if there is none above.
-  have hpart (p : ℝ) : ∫⁻ z in A p ×ˢ T, f z ∂μ ≤ κ := by
+  have hpart {p : ℝ} (hpP : p ∈ P) : ∫⁻ z in A p ×ˢ T, f z ∂μ ≤ κ := by
     rcases (A p).eq_empty_or_nonempty with hA | ⟨s₀, hs₀, -, hap, hps₀, -⟩
     · simp [hA]
     obtain ⟨q, hq, hmin⟩ := ((insert b (Finset.univ.image σ)).filter (p < ·)).exists_min_image id
@@ -657,17 +670,14 @@ theorem setLIntegral_prod_le_of_forall_consecutive {a b R : ℝ} (hR : 0 < R) {m
         have := hsσ i
         rw [abs_sub_comm, abs_of_pos (sub_pos.2 hsi)] at this
         linarith
-    exact (lintegral_mono_set (prod_mono hsub subset_rfl)).trans (h p q hap hpq
+    exact (lintegral_mono_set (prod_mono hsub subset_rfl)).trans (h p hpP q hqP hap hpq
       (hmin b (Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith [hs₀.2]⟩))
       fun i ↦ (le_or_gt (σ i) p).imp_right fun hi ↦ hmin (σ i) (Finset.mem_filter.2
         ⟨Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i)), hi⟩))
   calc ∫⁻ z in {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T, f z ∂μ
       ≤ ∫⁻ z in (⋃ p ∈ P, A p ×ˢ T), f z ∂μ := lintegral_mono_set hcover
-    _ ≤ ∑ p ∈ P, ∫⁻ z in A p ×ˢ T, f z ∂μ := by
-      refine (lintegral_mono' (Measure.restrict_biUnion_le P.countable_toSet) le_rfl).trans_eq ?_
-      rw [lintegral_sum_measure]
-      exact P.tsum_subtype fun p ↦ ∫⁻ z in A p ×ˢ T, f z ∂μ
-    _ ≤ ∑ _p ∈ P, κ := Finset.sum_le_sum fun p _ ↦ hpart p
+    _ ≤ ∑ p ∈ P, ∫⁻ z in A p ×ˢ T, f z ∂μ := lintegral_biUnion_finset_le P (fun p ↦ A p ×ˢ T) f
+    _ ≤ ∑ _p ∈ P, κ := Finset.sum_le_sum fun _ hp ↦ hpart hp
     _ ≤ (m + 1) * κ := by
       rw [Finset.sum_const, nsmul_eq_mul]
       gcongr
@@ -678,14 +688,10 @@ theorem setLIntegral_prod_le_of_forall_consecutive {a b R : ℝ} (hR : 0 < R) {m
 over the parts of `A × T` in the bands `[-n, n] × T`. -/
 theorem setLIntegral_prod_le_of_forall_inter_Icc_neg {A : Set ℝ} {C : ℝ≥0∞}
     (h : ∀ n : ℕ, ∫⁻ z in (A ∩ Icc (-(n : ℝ)) n) ×ˢ T, f z ∂μ ≤ C) :
-    ∫⁻ z in A ×ˢ T, f z ∂μ ≤ C := by
-  have hsets (n : ℕ) : (A ∩ Icc (-(n : ℝ)) n) ×ˢ T = A ×ˢ univ ∩ Icc (-(n : ℝ)) n ×ˢ T := by
-    rw [prod_inter_prod, univ_inter]
-  have hU : ⋃ n : ℕ, (A ∩ Icc (-(n : ℝ)) n) ×ˢ T = A ×ˢ T := by
-    simp_rw [hsets, ← inter_iUnion, iUnion_Icc_neg_prod, prod_inter_prod, inter_univ, univ_inter]
-  rw [← hU]
-  exact le_of_tendsto' (tendsto_setLIntegral_of_monotone fun m n hmn ↦ by
-    simpa only [hsets] using inter_subset_inter_right _ (monotone_Icc_neg_prod T hmn)) h
+    ∫⁻ z in A ×ˢ T, f z ∂μ ≤ C :=
+  setLIntegral_le_of_forall_inter_le (monotone_Icc_neg_prod T)
+    ((prod_mono (subset_univ A) subset_rfl).trans (iUnion_Icc_neg_prod T).symm.subset)
+    tendsto_const_nhds (Eventually.of_forall fun n ↦ by rw [prod_inter_prod, inter_self]; exact h n)
 
 end Window
 

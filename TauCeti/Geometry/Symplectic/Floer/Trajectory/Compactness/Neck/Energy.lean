@@ -6,35 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
-import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Narrow
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
-import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # No energy is lost on the necks of breaking Floer cylinders
 
 Let `ω` be a closed nondegenerate two-form on a closed manifold `M`, such as the symplectic form of
-a closed symplectic manifold, `H` a Hamiltonian of period one in time with finitely many
-one-periodic orbits, each isolated at `t = 0`, and `J_t` almost complex structures of period one
-tamed by `ω`. When Floer cylinders `∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` of bounded energy
-break, the levels of the limit are read at finitely many heights `σ i`, and no window
-`(s, s + ℓ) × [0, 1]` of a fixed length `ℓ` at distance more than some `D` from all of them carries
-energy `δ` (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights`). There are
-arbitrarily many such windows on a long neck, so this does not bound the energy of the neck by
-itself. This file shows that the neck carries arbitrarily little energy far from the heights: for
-small `δ` and large `ℓ`, and every `ε > 0`, there is a distance `S` such that the energy at distance
-at least `S` from all the heights, and from the ends of the domain, is at most `ε`. Besides `ε`, the
-distance `S` depends on `δ`, `ℓ`, `D`, the bound for the energy and the number of heights, but
-neither on the cylinder nor on its length. So the energy of the cylinders is carried, up to `ε`, by
-the windows of radius `S` about the heights, where they converge to the levels.
+a closed symplectic manifold, `H` a Hamiltonian of period one in time whose one-periodic orbits are
+each isolated at `t = 0`, so that there are finitely many of them, and `J_t` almost complex
+structures of period one tamed by `ω`. When Floer cylinders
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` of bounded energy break, the levels of the limit are read
+at finitely many heights `σ i`, and no window `(s, s + ℓ) × [0, 1]` of a fixed length `ℓ` whose
+starting coordinate `s` is at distance more than some `D` from all of them carries energy `δ`
+(`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights`). There are arbitrarily many
+such windows on a long neck, so this does not bound the energy of the neck by itself. This file
+shows that the neck carries arbitrarily little energy far from the heights: for small `δ` and large
+`ℓ`, and every `ε > 0`, there is a distance `S` such that the energy at distance at least `S` from
+all the heights, and from the finite ends of the domain, is at most `ε`. Besides `ε`, the distance
+`S` depends on `δ`, `ℓ`, `D`, the bound for the energy and the number of heights, but neither on
+the cylinder nor on the length of its domain. So the energy of the cylinders is carried, up to `ε`,
+by the windows of radius `S` about the heights and, on bands and half-cylinders, by the parts within
+`S` of the finite ends of the domain. About the heights the translated cylinders converge to the
+levels, locally uniformly away from the finitely many translated bubbling points.
 
 The form `ω` need not be weakly exact, so there need not be an action functional on the loops of `M`
 whose drop is the energy, as in
@@ -55,8 +55,15 @@ orbits used, as in the exponential decay on necks
   loops are close to each other.
 * The total energy is bounded, so among many consecutive windows at either end of the neck there is
   one of very small energy. At its middle the loop is very close to an orbit, with bounded
-  derivative, and this orbit is `x`, since distinct orbits are apart. So the two loops found in this
-  way are very close to each other, and little energy lies between them.
+  derivative (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_exists_loop_near_orbit`), and
+  this orbit is `x`, since distinct orbits are apart: isolated orbits on a closed manifold are
+  finitely many (`IsNondegenerate.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq`
+  in the namespace `TauCeti.SmoothTwoForm`).
+  So the two loops found in this way are very close to each other, and little energy lies between
+  them, by the energy identity on bands
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq`) and the
+  uniform closeness of the Hamiltonian terms of close loops
+  (`TauCeti.exists_pos_forall_abs_intervalIntegral_comp_sub_le`).
 
 ## Main results
 
@@ -94,79 +101,6 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
 
 /-! ### The energy between two loops -/
 
-/-- **The energy of a Floer cylinder between two loops.** For a `C¹` solution `u` of the Floer
-equation on a band `(a, b) × ℝ`, of period one in `t`, for structures tamed by `ω`, the energy over
-`[s₁, s₂] × [0, 1]` is the area `∫ u^* ω` plus the Hamiltonian term of the loop at `s₂` minus that
-of the loop at `s₁`. -/
-private theorem setLIntegral_Icc_prod_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {u : ℝ × ℝ → M} {a b s₁ s₂ : ℝ}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (Ioo a b ×ˢ univ))
-    (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
-    (hfl : ∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
-    (hs₁ : a < s₁) (hs₂ : s₂ < b) (hs : s₁ ≤ s₂) :
-    ∫⁻ z in Icc s₁ s₂ ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (rectangleIntegral ω.val u (s₁, 0) (s₂, 1) +
-        ((∫ t in 0..1, H t (u (s₂, t))) - ∫ t in 0..1, H t (u (s₁, t)))) := by
-  -- Extend `u` to the whole cylinder from a slightly larger band.
-  obtain ⟨m, ham, hm⟩ := exists_between hs₁
-  obtain ⟨m', hm', hmb⟩ := exists_between hs₂
-  obtain ⟨u', hu', -, heq⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod (n := 1) ham hmb
-    hu hper
-  have hdens : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦
-    ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (by
-      filter_upwards [(isOpen_Ioo.prod isOpen_univ).mem_nhds (show z ∈ Ioo m m' ×ˢ univ from
-        ⟨⟨hm.trans_le hz.1.1, hz.1.2.trans_lt hm'⟩, mem_univ _⟩)] with w hw
-      exact (heq w (Ioo_subset_Icc_self hw.1)).symm)
-  have hnonneg : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
-      0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦ by
-    rw [← hdens z hz]
-    exact floerEnergyDensity_nonneg hω (hJt _ _)
-      (hfl z ⟨⟨hs₁.trans_le hz.1.1, hz.1.2.trans_lt hs₂⟩, mem_univ _⟩)
-  have hmeas : MeasurableSet (Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1) :=
-    measurableSet_Icc.prod measurableSet_Icc
-  have hloop {s : ℝ} (h : s ∈ Icc s₁ s₂) (t : ℝ) : u' (s, t) = u (s, t) :=
-    heq (s, t) ⟨hm.le.trans h.1, h.2.trans hm'.le⟩
-  rw [setLIntegral_congr_fun hmeas fun z hz ↦ congrArg ENNReal.ofReal (hdens z hz),
-    ← ofReal_integral_eq_lintegral_ofReal
-      ((hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
-        hu').continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
-      (ae_restrict_of_forall_mem hmeas hnonneg),
-    hω.integral_floerEnergyDensity_cylindrical hH hu' hs,
-    rectangleIntegral_congr (v := u) fun z hz ↦ hloop (uIcc_of_le hs ▸ hz.1) z.2]
-  simp only [hloop (left_mem_Icc.2 hs), hloop (right_mem_Icc.2 hs), add_sub_assoc]
-
-omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [NormedSpace ℝ F] in
-/-- **The Hamiltonian terms of nearby loops are close.** On a compact manifold, for every `ε > 0`
-there is `η > 0` such that the Hamiltonian terms `∫₀¹ H(t, γ(t)) dt` of two continuous loops which
-are `η`-close after the injective continuous map `e` differ by at most `ε`. -/
-private theorem exists_pos_forall_abs_integral_hamiltonian_sub_le [CompactSpace M]
-    (hH : Continuous (uncurry H)) (he : Continuous e) (he_inj : Injective e) {ε : ℝ} (hε : 0 < ε) :
-    ∃ η > 0, ∀ ⦃γ γ' : ℝ → M⦄, Continuous γ → Continuous γ' →
-      (∀ t, dist (e (γ t)) (e (γ' t)) < η) →
-        |(∫ t in 0..1, H t (γ t)) - ∫ t in 0..1, H t (γ' t)| ≤ ε := by
-  -- Where the values of `H` at two points differ by `ε`, the points are uniformly apart.
-  obtain ⟨η, hη, hK⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
-    (isCompact_univ (X := M × M))).inter_right (isClosed_le continuous_const
-      (((hH.comp (continuous_fst.prodMk continuous_snd.fst)).sub
-        (hH.comp (continuous_fst.prodMk continuous_snd.snd))).abs)) |>.exists_forall_le'
-    (f := fun p : ℝ × M × M ↦ dist (e p.2.1) (e p.2.2)) (a := 0)
-    ((he.comp continuous_snd.fst).dist (he.comp continuous_snd.snd)).continuousOn
-    fun p hp ↦ dist_pos.2 fun h ↦ hε.not_ge (by simpa [he_inj h] using hp.2)
-  refine ⟨η, hη, fun γ γ' hγ hγ' hclose ↦ ?_⟩
-  have hint {γ : ℝ → M} (hγ : Continuous γ) : IntervalIntegrable (fun t ↦ H t (γ t)) volume 0 1 :=
-    (hH.comp (continuous_id.prodMk hγ)).intervalIntegrable 0 1
-  rw [← intervalIntegral.integral_sub (hint hγ) (hint hγ'), ← Real.norm_eq_abs]
-  have h1 : ε * |(1 : ℝ) - 0| = ε := by simp
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_).trans_eq h1
-  by_contra! h
-  rw [uIoc_of_le zero_le_one] at ht
-  exact (hclose t).not_ge (hK (t, γ t, γ' t) ⟨⟨Ioc_subset_Icc_self ht, mem_univ _⟩, h.le⟩)
-
 variable [CompactSpace M] [I.Boundaryless] [FiniteDimensional ℝ F]
 
 omit [I.Boundaryless] in
@@ -199,8 +133,8 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
     (ω.isSmoothForm.of_le (by simp)) hdω he hV heV hR hRe
   refine ⟨ε₁, hε₁, fun C ε hε ↦ ?_⟩
   obtain ⟨A, hA₀, hA⟩ := hnarrow C
-  obtain ⟨η₀, hη₀, hHη⟩ := exists_pos_forall_abs_integral_hamiltonian_sub_le hH.continuous
-    he.continuous hRe.injective (half_pos hε)
+  obtain ⟨η₀, hη₀, hHη⟩ := exists_pos_forall_abs_intervalIntegral_comp_sub_le hH.continuous
+    he.continuous hRe.injective 0 1 (half_pos hε)
   refine ⟨min η₀ (ε / 2 / (A + 1)), by positivity,
     fun u a b s₁ s₂ hu hper hfl hs₁ hs hs₂ hclose hends hd₁ hd₂ ↦ ?_⟩
   have hs₁' : s₁ ∈ Ioo a b := ⟨hs₁, hs.trans_lt hs₂⟩
@@ -216,6 +150,7 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
   have hham := hHη (hcont hs₂') (hcont hs₁') fun t ↦ by
     rw [dist_comm]
     exact (hends t).trans_le (min_le_left _ _)
+  rw [sub_zero, abs_one, mul_one] at hham
   rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq hH hJt (hu.of_le one_le_two) hper hfl hs₁ hs₂
     hs]
   exact ENNReal.ofReal_le_ofReal (by
@@ -223,71 +158,7 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
 
 /-! ### Necks without concentrated energy -/
 
-/-- **Every long band has a loop close to an orbit, with bounded velocity.** There is a constant `C`
-such that for every bound `B` for the energy and every `ε > 0` there is a length `R > 0` such that
-every Floer cylinder of energy at most `B` on a band `(a, b) × ℝ` has, in every interval
-`(a', a' + R)` inside `(a, b)`, a height at which the loop is `ε`-close to a periodic orbit and the
-derivative is at most `C`. -/
-private theorem exists_forall_exists_loop_near_orbit (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x) :
-    ∃ C, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ R > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
-      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
-      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
-      ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ B →
-      ∀ ⦃a' : ℝ⦄, a ≤ a' → a' + R ≤ b → ∃ s ∈ Ioo a' (a' + R),
-        (∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-          ∀ t, dist (e (u (s, t))) (e (x t)) < ε) ∧ ∀ t, ‖fderiv ℝ (e ∘ u) (s, t)‖ ≤ C := by
-  obtain ⟨X, hXb⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
-    (hH.of_le one_le_two) hHper he
-  obtain ⟨δ₁, hδ₁, A, hA⟩ := hω.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_le hHper
-    hJ hX (fun _ ↦ he.mdifferentiableAt one_ne_zero) he_inj hde hc hJc hXb
-  refine ⟨2 * (√(A / c) + max X 0), fun B hB ε hε ↦ ?_⟩
-  obtain ⟨δ₂, hδ₂, η, -, hneck⟩ :=
-    hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
-      he_inj hde hc hJc hiso hε
-  -- One of `N` consecutive windows of length `L = 2 max(η, 1)` carries energy less than `δ₁`, `δ₂`.
-  have hδ : 0 < min δ₁ δ₂ := lt_min hδ₁ hδ₂
-  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt (ENNReal.ofReal_pos.2 hδ).ne' hB
-  set L := 2 * max η 1
-  have hL : 0 < L := by positivity
-  have hN₀ : 0 < N := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hN
-  refine ⟨N * L, by positivity, fun u a b hu hper hfl hE a' ha' hb ↦ ?_⟩
-  obtain ⟨s, hs, hsL, hsδ⟩ := exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul measurableSet_Icc hL.le
-    (((lintegral_mono_set (prod_mono (Ioo_subset_Ioo ha' hb) subset_rfl)).trans hE).trans_lt hN)
-  have hsub : Ioo s (s + L) ⊆ Ioo a b := Ioo_subset_Ioo (ha'.trans hs) (hsL.trans hb)
-  have hu' := hu.mono (prod_mono hsub (subset_refl (univ : Set ℝ)))
-  have hper' : ∀ s' ∈ Ioo s (s + L), Periodic (fun t ↦ u (s', t)) 1 := fun s' h ↦ hper s' (hsub h)
-  have hfl' : ∀ z ∈ Ioo s (s + L) ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap :=
-    fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩
-  obtain ⟨hη, h1⟩ : η ≤ L / 2 ∧ 1 ≤ L / 2 := by
-    rw [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
-    exact ⟨le_max_left _ _, le_max_right _ _⟩
-  obtain ⟨x, hx, hxu⟩ := hneck (by linarith) hu' hper' hfl'
-    (hsδ.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
-  refine ⟨s + L / 2, ⟨by linarith, by linarith⟩,
-    ⟨x, hx, hxu _ ⟨by linarith, by linarith⟩⟩, fun t ↦ ?_⟩
-  have hmem : ((s + L / 2, t) : ℝ × ℝ) ∈ Ioo s (s + L) ×ˢ univ :=
-    ⟨⟨by linarith, by linarith⟩, mem_univ t⟩
-  exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he.mdifferentiableAt one_ne_zero)
-    ((hu'.contMDiffAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds hmem)).mdifferentiableAt (by simp))
-    (hJc t _) ((norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _).trans (le_max_right X 0))
-    ((hXb t _).trans (le_max_left X 0)) (hfl' _ hmem)
-    (hA hu' hper' hfl' (hsδ.le.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) _
-      ⟨by linarith, by linarith⟩)
+variable [T2Space M]
 
 /-- **A neck without concentrated energy is narrow, with close end loops.** For every width `ε₁`
 there are `C`, `δ > 0` and `ℓ > 0` such that for every bound `B` for the energy and every `η > 0`
@@ -307,9 +178,7 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) {ε₁ : ℝ}
-    (hε₁ : 0 < ε₁) :
+        x' 0 = y → x' = x) {ε₁ : ℝ} (hε₁ : 0 < ε₁) :
     ∃ C, ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃η : ℝ⦄, 0 < η → ∃ S > 0,
       ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + S ≤ b - S →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
@@ -325,10 +194,10 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
         (∀ s ∈ Icc s₁ s₂, ∀ t, dist (e (u (s₁, t))) (e (u (s, t))) ≤ ε₁) ∧
         (∀ t, dist (e (u (s₁, t))) (e (u (s₂, t))) < η) ∧
         (∀ t, ‖fderiv ℝ (e ∘ u) (s₁, t)‖ ≤ C) ∧ ∀ t, ‖fderiv ℝ (e ∘ u) (s₂, t)‖ ≤ C := by
-  -- The separation `ρ` of the orbits, and windows whose lightness keeps a neck within
+  -- The orbits are finitely many, with separation `ρ`, and light windows keep a neck within
   -- `min (ε₁ / 2) (ρ / 2)` of one orbit.
-  obtain ⟨ρ, hρ, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
-    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
+  have hfin := hω.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq hH hiso
+  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt_of_injective he_inj hiso hfin
   obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hH hHper hJ
       hX he he_inj hde hc hJc hiso hfin (ε := min (ε₁ / 2) (ρ / 2)) (by positivity)
@@ -350,9 +219,9 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
       (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
       (hyu : ∀ t, dist (e (u (s, t))) (e (y t)) < min (η / 2) (ρ / 2)) (t : ℝ) :
       dist (e (u (s, t))) (e (x t)) < η / 2 := by
-    obtain rfl : y = x := hsep y hy x hx <| by
-      linarith [dist_triangle_left (e (y 0)) (e (x 0)) (e (u (s, 0))), hxu s (hsI h) 0, hyu 0,
-        min_le_right (η / 2) (ρ / 2), min_le_right (ε₁ / 2) (ρ / 2)]
+    obtain rfl : y = x := eq_of_dist_lt_of_dist_lt hsep hy hx (p := e (u (s, 0)))
+      (dist_comm (e (u (s, 0))) _ ▸ (hyu 0).trans_le (min_le_right _ _))
+      ((hxu s (hsI h) 0).trans_le (min_le_right _ _)) (by linarith)
     exact (hyu t).trans_le (min_le_left _ _)
   refine ⟨s₁, s₂, by linarith [hs₁.1], by linarith [hs₁.2], by linarith [hs₂.1],
     by linarith [hs₂.2], fun s h t ↦ ?_, fun t ↦ ?_, hd₁, hd₂⟩
@@ -374,12 +243,10 @@ private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retract
       (univ ×ˢ (extChartAt I α).target)) {R : F → M} {V : Set F}
     (he : ContMDiff I 𝓘(ℝ, F) 2 e) (hV : IsOpen V) (heV : ∀ x, e x ∈ V)
     (hR : ContMDiffOn 𝓘(ℝ, F) I 2 R V) (hRe : LeftInverse R e) {c : ℝ} (hc : 0 < c)
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0,
       ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
@@ -400,9 +267,10 @@ private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retract
     ((hR.contMDiffAt (hV.mem_nhds (heV p))).mdifferentiableAt two_ne_zero)
     (he₁.mdifferentiableAt one_ne_zero) hRe h
   obtain ⟨ε₁, hε₁, hnarrow⟩ := hω.exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
-    hdω (hH.of_le one_le_two) he hV heV hR hRe hJt
+    hdω (hH.of_le one_le_two) he hV heV hR hRe fun t x ↦
+      hω.tames_of_mul_norm_sq_le (hde x) hc (hJc t x)
   obtain ⟨C, δ, hδ, ℓ, hℓ, hneck⟩ := hω.exists_pos_forall_exists_narrow_of_window hH hHper hJ hX he₁
-    hRe.injective hde hc hJc hiso hfin hε₁
+    hRe.injective hde hc hJc hiso hε₁
   refine ⟨δ, hδ, ℓ, hℓ, fun B hB ε hε ↦ ?_⟩
   obtain ⟨η, hη, hsmall⟩ := hnarrow C hε
   obtain ⟨S, hS, h⟩ := hneck hB hη
@@ -413,21 +281,20 @@ private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retract
   exact (lintegral_mono_set (prod_mono (Icc_subset_Icc hs₁ hs₂) subset_rfl)).trans
     (hsmall (hu.of_le (by norm_num)) hper hfl has₁ (by linarith) hs₂b hclose hends hd₁ hd₂)
 
-variable [T2Space M]
-
 omit [FiniteDimensional ℝ F] in
 /-- **No energy is lost on the necks of Floer cylinders on bands.** Let `ω` be a closed
-nondegenerate two-form on a closed manifold `M`, `H` a `C³` Hamiltonian of period one in time with
-finitely many one-periodic orbits, each isolated at `t = 0`, and `J_t` almost complex structures of
-period one, `C²` in charts and tamed by `ω`. There are `δ₀ > 0` and `ℓ₀ > 0` such that for all
+nondegenerate two-form on a closed manifold `M`, `H` a `C³` Hamiltonian of period one in time whose
+one-periodic orbits are each isolated at `t = 0`, and `J_t` almost complex structures of period
+one, `C²` in charts and tamed by `ω`. There are `δ₀ > 0` and `ℓ₀ > 0` such that for all
 `δ ≤ δ₀`, `ℓ ≥ ℓ₀`, every energy bound `B < ∞`, number `m` of heights, distance `D` and `ε > 0`
 there is `S > 0` with the following property.
 
 Let `u` be a `C³` Floer cylinder on a band `(a, b) × ℝ`, of period one in `t` and of energy at most
-`B` over `(a, b) × [0, 1]`, and let `σ i`, `i < m`, be heights such that every window `(s, s + ℓ)`
-with `s` at distance at least `D` from both ends and more than `D` from every height carries energy
-less than `δ`. Then the energy of `u` over the part of the band at distance at least `S` from both
-ends and from every height is at most `ε`.
+`B` over `(a, b) × [0, 1]`, and let `σ i`, `i < m`, be heights such that every window
+`(s, s + ℓ) ⊆ (a, b)` whose starting coordinate `s` satisfies `a + D ≤ s`, `s + D ≤ b` and
+`D < |s - σ i|` for every height carries energy less than `δ`. Such a window may reach or cross a
+height. Then the energy of `u` over the part of the band at distance at least `S` from both ends and
+from every height is at most `ε`.
 
 The light windows are those provided at the heights of the levels of breaking Floer cylinders
 (`exists_pos_forall_exists_strictMono_heights_of_floer_Ioo`). The length of the band does not
@@ -440,8 +307,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       ∀ (m : ℕ) (D : ℝ) ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄ ⦃σ : Fin m → ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
@@ -450,7 +316,8 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
         (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
       ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ B →
-      (∀ s, a + D ≤ s → s + D ≤ b → (∀ i, D < |s - σ i|) → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+      (∀ s, a ≤ s → s + ℓ ≤ b → a + D ≤ s → s + D ≤ b → (∀ i, D < |s - σ i|) →
+        ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
           ENNReal.ofReal δ) →
       ∫⁻ z in {s | s ∈ Icc (a + S) (b - S) ∧ ∀ i, S ≤ |s - σ i|} ×ˢ Icc 0 1,
@@ -471,8 +338,8 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
       (hH.of_le (by norm_num)) hHper hJ
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) (hH.of_le (by norm_num)))
       (he.of_le (by simp)) hV (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x))))
-      (hR.of_le (by simp)) (fun x ↦ hRe x (hKW (mem_univ x))) hc hJt
-      (fun t x ↦ hJc t x (mem_univ x)) hiso hfin
+      (hR.of_le (by simp)) (fun x ↦ hRe x (hKW (mem_univ x))) hc
+      (fun t x ↦ hJc t x (mem_univ x)) hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB m D ε hε ↦ ?_⟩
   obtain ⟨S₀, hS₀, hS⟩ := h hB (ε := ε / (m + 1)) (by positivity)
   -- Between consecutive heights `p < q` the windows of `(p + D', q - D')` are light.
@@ -481,7 +348,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
   have hD₀ : 0 < D' := by positivity
   refine ⟨D' + ℓ + S₀, by linarith, fun u a b σ hu hper hfl hE hlight ↦ ?_⟩
   refine (setLIntegral_prod_le_of_forall_consecutive (κ := ENNReal.ofReal (ε / (m + 1)))
-    (by linarith) fun p q hap _ hqb hσ ↦ ?_).trans_eq ?_
+    (by linarith) fun p _ q _ hap _ hqb hσ ↦ ?_).trans_eq ?_
   · rcases lt_or_ge (q - (D' + ℓ + S₀)) (p + (D' + ℓ + S₀)) with hlt | hge
     · simp [Icc_eq_empty_of_lt hlt]
     have hsub : Ioo (p + D') (q - D') ⊆ Ioo a b := Ioo_subset_Ioo (by linarith) (by linarith)
@@ -490,7 +357,8 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
         (fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩)
         ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans hE) fun s hs hs' ↦
           setLIntegral_Ioo_add_prod_lt_of_le (ENNReal.ofReal_le_ofReal hδ) hℓ (by linarith)
-            (fun s hs hs' ↦ hlight s (by linarith) (by linarith) fun i ↦ ?_) hs hs')
+            (fun s hs hs' ↦ hlight s (by linarith) (by linarith) (by linarith) (by linarith)
+              fun i ↦ ?_) hs hs')
     exact lt_abs.2 ((hσ i).imp (fun h ↦ by linarith) fun h ↦ by linarith)
   · rw [← Nat.cast_add_one, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
     congr 1
@@ -501,10 +369,10 @@ omit [FiniteDimensional ℝ F] in
 /-- **No energy is lost on the necks of Floer half-cylinders.** The estimate of
 `exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo` for Floer solutions on the
 half-cylinders `(a, ∞) × ℝ`, such as the ends of punctured Floer domains read in end coordinates:
-if the windows `(s, s + ℓ)` with `s ≥ a + D` at distance more than `D` from `m` heights carry energy
-less than `δ`, then the energy over the part of `[a + S, ∞) × [0, 1]` at distance at least `S` from
-the heights is at most `ε`. The light windows are those of
-`exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`. -/
+if the windows `(s, s + ℓ)` whose starting coordinate satisfies `a ≤ s`, `a + D ≤ s` and
+`D < |s - σ i|` for each of `m` heights carry energy less than `δ`, then the energy over the part of
+`[a + S, ∞) × [0, 1]` at distance at least `S` from the heights is at most `ε`. The light windows
+are those of `exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`. -/
 theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
     (hω : ω.IsNondegenerate) (hdω : mextDeriv ω.val = 0)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry H)) (hHper : Periodic H 1)
@@ -513,8 +381,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       ∀ (m : ℕ) (D : ℝ) ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a : ℝ⦄ ⦃σ : Fin m → ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioi a ×ˢ univ) →
@@ -523,7 +390,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
         (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
       ∫⁻ z in Ioi a ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ B →
-      (∀ s, a + D ≤ s → (∀ i, D < |s - σ i|) → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
+      (∀ s, a ≤ s → a + D ≤ s → (∀ i, D < |s - σ i|) → ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) <
           ENNReal.ofReal δ) →
       ∫⁻ z in {s | a + S ≤ s ∧ ∀ i, S ≤ |s - σ i|} ×ˢ Icc 0 1,
@@ -531,7 +398,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
           ENNReal.ofReal ε := by
   obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, h⟩ :=
     hω.exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo hdω hH hHper hJ hJper
-      hJt hiso hfin
+      hJt hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB m D ε hε ↦ ?_⟩
   obtain ⟨S, hS₀, hS⟩ := h hδ hℓ hB m D hε
   -- Exhaust the half-cylinder by the bands `(a, n + S) × ℝ`.
@@ -541,15 +408,15 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
         (hu.mono (prod_mono Ioo_subset_Ioi_self subset_rfl)) (fun s hs ↦ hper s hs.1)
         (fun z hz ↦ hfl z ⟨hz.1.1, hz.2⟩)
         ((lintegral_mono_set (prod_mono Ioo_subset_Ioi_self subset_rfl)).trans hE)
-        fun s hs _ ↦ hlight s hs)⟩
+        fun s hs _ hs' _ ↦ hlight s hs hs')⟩
   exact fun s ⟨hs, hsn⟩ ↦ ⟨⟨hs.1, by linarith [hsn.2]⟩, hs.2⟩
 
 omit [FiniteDimensional ℝ F] in
 /-- **No energy is lost on the necks of Floer cylinders.** The estimate of
 `exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo` for Floer solutions on the
-whole cylinder: if the windows `(s, s + ℓ)` at distance more than `D` from `m` heights carry energy
-less than `δ`, then the energy over the part of the cylinder at distance at least `S` from the
-heights is at most `ε`. The light windows are those of
+whole cylinder: if the windows `(s, s + ℓ)` whose starting coordinate satisfies `D < |s - σ i|` for
+each of `m` heights carry energy less than `δ`, then the energy over the part of the cylinder at
+distance at least `S` from the heights is at most `ε`. The light windows are those of
 `exists_pos_forall_exists_strictMono_levels_of_floer`. -/
 theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer
     (hω : ω.IsNondegenerate) (hdω : mextDeriv ω.val = 0)
@@ -559,8 +426,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        x' 0 = y → x' = x)
-    (hfin : (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1).Finite) :
+        x' 0 = y → x' = x) :
     ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
       ∀ (m : ℕ) (D : ℝ) ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃σ : Fin m → ℝ⦄,
       ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 u →
@@ -577,7 +443,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer
           ENNReal.ofReal ε := by
   obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, h⟩ :=
     hω.exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo hdω hH hHper hJ hJper
-      hJt hiso hfin
+      hJt hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB m D ε hε ↦ ?_⟩
   obtain ⟨S, hS₀, hS⟩ := h hδ hℓ hB m D hε
   -- Exhaust the cylinder by the bands `(-n - S, n + S) × ℝ`.
@@ -586,7 +452,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer
       subset_rfl)).trans (hS (a := -n - S) (b := n + S) (σ := σ) hu.contMDiffOn
         (fun s _ ↦ hper s) (fun z _ ↦ hfl z)
         ((lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)).trans hE)
-        fun s _ _ ↦ hlight s)⟩
+        fun s _ _ _ _ ↦ hlight s)⟩
   exact fun s ⟨hs, hsn⟩ ↦ ⟨⟨by linarith [hsn.1], by linarith [hsn.2]⟩, hs⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

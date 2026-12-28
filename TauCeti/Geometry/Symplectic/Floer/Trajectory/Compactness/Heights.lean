@@ -117,7 +117,7 @@ omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace �
   [FiniteDimensional ℝ F] in
 /-- Two orbits whose starting points are within `a` and `b` of a common point `p`, measured
 through `e`, agree if orbits closer than `ρ ≥ a + b` at `t = 0` agree. -/
-private theorem eq_of_dist_lt_of_dist_lt {ρ a b : ℝ}
+theorem eq_of_dist_lt_of_dist_lt {ρ a b : ℝ}
     (hsep : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         dist (e (x 0)) (e (x' 0)) < ρ → x = x')
@@ -146,7 +146,7 @@ omit [FiniteDimensional ℝ E] [CompactSpace M] [I.Boundaryless] [NormedSpace �
   [FiniteDimensional ℝ F] in
 /-- Finitely many orbits, each isolated at `t = 0`, start at points that are uniformly apart,
 measured through an injective `e`: orbits closer than some `ρ > 0` at `t = 0` agree. -/
-private theorem exists_pos_forall_eq_of_dist_lt_of_injective (he_inj : Injective e)
+theorem exists_pos_forall_eq_of_dist_lt_of_injective (he_inj : Injective e)
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         x' 0 = y → x' = x)
