@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation.Normalized
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -287,18 +288,6 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
     (one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self)
     ((hHle hp1).trans_eq (by push_cast; ring_nf)))
 
-/-- The radius `κ^{-1/2}` is admissible for the oscillation radius `r₀` once `κ ≥ 16 / r₀²`. -/
-theorem four_mul_inv_sqrt_le {r₀ κ : ℝ} (hr₀ : 0 < r₀) (hκ : 16 / r₀ ^ 2 ≤ κ) :
-    4 * (√κ)⁻¹ ≤ r₀ := by
-  have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
-  have h16 : (4 : ℝ) ^ 2 ≤ r₀ ^ 2 * κ := by
-    rw [div_le_iff₀ (by positivity)] at hκ
-    linarith
-  have h4 := (Real.le_sqrt (by norm_num) (by positivity)).2 h16
-  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr₀.le] at h4
-  rw [← div_eq_mul_inv, div_le_iff₀ (Real.sqrt_pos.2 hκ0)]
-  exact h4
-
 /-! ### The whole space with a zero-order shift -/
 
 section Shift
@@ -484,7 +473,11 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le {
   have hsκ : 0 < √κ := Real.sqrt_pos.2 hκ0
   set R := (√κ)⁻¹
   have hR : 0 < R := inv_pos.2 hsκ
-  have h4R : 4 * R ≤ r₀ := four_mul_inv_sqrt_le hr₀ hκ
+  -- The radius `R = κ^{-1/2}` is admissible for the oscillation radius `r₀`.
+  have h4R : 4 * R ≤ r₀ := by
+    have h := Real.inv_sqrt_le_of_inv_sq_le (d := r₀ / 4) (by positivity)
+      ((by field_simp; norm_num : ((r₀ / 4) ^ 2)⁻¹ = 16 / r₀ ^ 2).trans_le hκ)
+    linarith
   have hcoeff := (hell.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero
     (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) ham.restrict
   have hu2 := W1p.memLp_value u
@@ -1093,29 +1086,6 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le
   rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
     ← mul_assoc (ENNReal.ofReal R), ← ENNReal.ofReal_mul' (inv_pos.2 hlam).le,
     ← div_eq_mul_inv] at key
-
-/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
-gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
-This is how the shifted estimates are divided by the ellipticity constant. -/
-private theorem energyFormH1_top_smul_shift_eq_of_eq
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
-    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (t : ℝ)
-    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-        ∫ x, f x * φ x ∂volume +
-          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume)
-    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
-    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (t • f) x * φ x ∂volume +
-        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume := by
-  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
-    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
-  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
-  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => t * κ from
-      funext fun _ => smul_eq_mul _ _] at h
-  exact h.trans (add_comm _ _)
 
 /-- **Krylov's whole-space `W^{1,p}` estimate with a zero-order shift, for coefficients of small
 mean oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`.

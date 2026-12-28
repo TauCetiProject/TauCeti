@@ -286,11 +286,13 @@ private theorem add_le_mul_add_of_add_sqrt_mul_le {C : ℝ≥0} {r κ lam X Y g 
   -- `s = (κ / λ)^{1/2}` satisfies `s⁻¹ ≤ r`, and `(κ λ)^{1/2} = λ s`.
   rw [Real.sqrt_mul_eq_mul_sqrt_div κ hlam.le] at H
   set s := √(κ / lam)
-  have h4 : 4 * s⁻¹ ≤ r :=
-    four_mul_inv_sqrt_le hr (by rwa [le_div_iff₀ hlam, div_mul_eq_mul_div])
   have hs0 : 0 < s :=
     Real.sqrt_pos.2 (div_pos ((by positivity : (0 : ℝ) < 16 * lam / r ^ 2).trans_le hκ) hlam)
-  have hsi : s⁻¹ ≤ r := by linarith [inv_pos.2 hs0]
+  have hsi : s⁻¹ ≤ r := by
+    refine Real.inv_sqrt_le_of_inv_sq_le hr ((le_div_iff₀ hlam).2 (le_trans ?_ hκ))
+    rw [inv_mul_eq_div]
+    gcongr
+    linarith
   have hsr : 1 ≤ r * s := (inv_le_iff_one_le_mul₀ hs0).1 hsi
   calc X + Y ≤ (1 + r) * (X + s * Y) := by
         nlinarith [mul_le_mul_of_nonneg_right hsr hY, mul_nonneg hr.le hX, mul_nonneg hs0.le hY]

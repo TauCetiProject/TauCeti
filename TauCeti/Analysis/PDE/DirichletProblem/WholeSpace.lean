@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.EnergyForm.Garding
-import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.SymmetricEnergy
 import TauCeti.Analysis.Real.Sqrt
@@ -49,6 +48,8 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`: the energy
   inequality and the energy estimate
   `‖∇u‖_{L²} + √κ ‖u‖_{L²} ≤ 2 / min λ 1 · (‖G‖_{L²} + κ^{-1/2} ‖f‖_{L²})`, for every `κ > 0`.
+* `TauCeti.PDE.energyFormH1_top_smul_shift_eq_of_eq`: multiplying `a`, `κ`, `f` and `G` by the same
+  scalar preserves the weak solutions of the shifted equation.
 * `TauCeti.PDE.IsUniformlyEllipticAE.existsUnique_forall_energyFormH1_eq_of_pos`,
   `TauCeti.PDE.IsUniformlyEllipticAE.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift` and
   `TauCeti.PDE.IsUniformlyEllipticAE.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`: the same
@@ -494,6 +495,27 @@ theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {α E F : Type*} {mα : Mea
   -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
   rw [← mul_inv, Real.sqrt_mul_eq_mul_sqrt_div κ hlam.le, div_eq_inv_mul, mul_comm lam]
 
+/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
+gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
+This is how the shifted estimates are divided by the ellipticity constant. -/
+theorem energyFormH1_top_smul_shift_eq_of_eq {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ)) :
+    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (t • f) x * φ x ∂volume +
+        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume := by
+  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ ι => t * κ from
+      funext fun _ => smul_eq_mul _ _] at h
+  exact h.trans (add_comm _ _)
+
 namespace IsUniformlyEllipticAE
 
 variable [DecidableEq ι] {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -569,19 +591,15 @@ theorem eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le
       2 * (ENNReal.ofReal lam⁻¹ * eLpNorm G 2 volume +
         ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f 2 volume) := by
   have hlam := hell.pos
-  -- The equation divided by `λ`, with shift `κ / λ`, for a field with ellipticity constant `1`.
-  obtain ⟨a', hell', ham', heq⟩ :=
-    (hell.mono_set (subset_univ _)).exists_uniformlyEllipticOn_energyFormH1_eq (Omega := ⊤)
-      (div_mul_cancel₀ Lam hlam.ne').ge ham.restrict
-  simp only [Opens.coe_top, Measure.restrict_univ] at hell' ham'
-  have key := hell'.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham'
-    (mul_pos (inv_pos.2 hlam) hκ) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹) (u := u) fun φ => by
-      -- `λ⁻¹` times the weak equation: shift `λ⁻¹ κ` and data `λ⁻¹ f`, `λ⁻¹ G`.
-      have h := heq 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ)
-      rw [smul_zero, show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ ι => lam⁻¹ * κ from
-          funext fun _ => smul_eq_mul _ _,
-        hu φ, mul_add, ← integral_const_mul, ← integral_const_mul] at h
-      simpa only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc] using h
+  obtain ⟨a', haa', hell'⟩ := hell.exists_ae_eq_uniformlyEllipticOn
+  have ham' := ham.congr (by simpa only [Measure.restrict_univ] using haa')
+  rw [← Opens.coe_top] at haa'
+  -- The equation for `a'` divided by `λ`, with shift `κ / λ` and ellipticity constant `1`.
+  have key := (hell'.inv_smul_of_le_mul
+      (div_mul_cancel₀ Lam hlam.ne').ge).eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le
+    (ham'.const_smul lam⁻¹) (mul_pos (inv_pos.2 hlam) hκ) (hG.const_smul lam⁻¹)
+    (hf.const_smul lam⁻¹) (energyFormH1_top_smul_shift_eq_of_eq lam⁻¹ fun φ => by
+      rw [← hu φ, energyFormH1_congr_ae haa' .rfl .rfl])
   rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
   simpa using key
 
