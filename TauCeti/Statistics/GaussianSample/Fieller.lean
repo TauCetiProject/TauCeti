@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
