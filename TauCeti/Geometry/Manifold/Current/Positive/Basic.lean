@@ -136,8 +136,9 @@ theorem IsPositive.abs_apply_le (hT : IsPositive J T) {φ θ : TestForm I M 2} {
           C * TestForm.formEquiv θ x ![v, J x v] := by
         rw [abs_mul]
         exact (mul_le_of_le_one_left (abs_nonneg _) ha).trans (h x v)
-      simp only [TestForm.formEquiv_add_apply, TestForm.formEquiv_smul_apply, _root_.add_apply,
-        _root_.smul_apply, smul_eq_mul]
+      rw [TestForm.formEquiv.map_add, TestForm.formEquiv.map_smul, TestForm.formEquiv.map_smul]
+      simp only [BundleTest.add_apply, BundleTest.smul_apply, _root_.add_apply, _root_.smul_apply,
+        smul_eq_mul]
       linarith [neg_le_of_abs_le h₁]
     rwa [map_add, map_smul, map_smul] at hnonneg
   exact abs_le.2 ⟨by linarith [hpair 1 (by simp)], by linarith [hpair (-1) (by simp)]⟩

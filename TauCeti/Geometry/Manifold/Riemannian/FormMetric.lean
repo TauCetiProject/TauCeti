@@ -212,13 +212,10 @@ theorem IsSmoothForm.exists_norm_alternatingFormEquiv_symm_le
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
     (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) (hαK : ∀ x ∉ K, α x = 0) :
     ∃ C : ℝ≥0, ∀ x, ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ ≤ C := by
-  obtain ⟨C, hC⟩ :=
-    hK.bddAbove_image hα.continuous_norm_alternatingFormEquiv_symm.continuousOn
-  refine ⟨C.toNNReal, fun x ↦ ?_⟩
-  by_cases hx : x ∈ K
-  · exact (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)
-  · rw [hαK x hx, map_zero, norm_zero]
-    exact NNReal.coe_nonneg _
+  obtain ⟨C, hC⟩ := (isCompact_range_of_support_subset_isCompact
+    hα.continuous_norm_alternatingFormEquiv_symm hK <| Function.support_subset_iff'.2 fun x hx ↦ by
+      rw [hαK x hx, map_zero, norm_zero]).bddAbove
+  exact ⟨C.toNNReal, fun x ↦ (hC (Set.mem_range_self x)).trans (Real.le_coe_toNNReal C)⟩
 
 /-- The comass of a continuous real form is bounded on each compact set when the Riemannian
 metric is continuous. -/
