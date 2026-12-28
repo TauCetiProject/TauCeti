@@ -144,6 +144,11 @@ theorem symm₂ {F F' : Homotopy f₀ f₁} (h : F.Homotopic F') : F.symm.Homoto
   obtain ⟨A, hA₀, hA₁⟩ := homotopic_iff_exists.1 h
   exact homotopic_iff_exists.2 ⟨A.symm, fun t x ↦ by simp [hA₀], fun t x ↦ by simp [hA₁]⟩
 
+/-- Composing homotopies with a map on the target respects homotopy relative to the ends. -/
+theorem refl_comp {Z : Type*} [TopologicalSpace Z] {F G : Homotopy f₀ f₁} (h : F.Homotopic G)
+    (g : C(Y, Z)) : ((Homotopy.refl g).comp F).Homotopic ((Homotopy.refl g).comp G) :=
+  HomotopicRel.comp_continuousMap h g
+
 /-- A homotopy is homotopic to its reparametrization by an endpoint-preserving map `φ : I → I`. -/
 theorem of_reparam {F G : Homotopy f₀ f₁} (φ : I → I) (hφ : Continuous φ) (h₀ : φ 0 = 0)
     (h₁ : φ 1 = 1) (h : ∀ t x, G (t, x) = F (φ t, x)) : F.Homotopic G := by

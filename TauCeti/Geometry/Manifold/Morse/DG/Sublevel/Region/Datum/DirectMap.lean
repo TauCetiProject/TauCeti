@@ -72,8 +72,10 @@ required to be compatible with orientations, and the direct map can depend on th
 only unit is `1`, direct data exist along every such `ψ`
 (`TauCeti.DGMorseRegionDatum.DirectDatum.exists_toMap_eq`).
 
-This file neither compares the two constructions nor proves that the direct maps are independent of
-the choices.
+The two constructions are not compared here. With coefficients in a ring whose only unit is `1`, the
+direct maps of two direct data with the same Morse–Smale map are chain homotopic when their
+homotopies of evaluation maps are homotopic relative to their ends
+(`TauCeti.DGMorseRegionDatum.DirectDatum.nonempty_homotopy_hom_app`).
 
 ## Main definitions
 
