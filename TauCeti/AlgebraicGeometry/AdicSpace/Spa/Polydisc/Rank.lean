@@ -41,8 +41,8 @@ For radii outside `|Kˣ|` the points `η_{a,r±}` need not differ from `η_{a,r}
 The points of rank at most one form a Hausdorff subspace of the polydisc, as they do in the adic
 spectrum of every Tate ring (`TauCeti.ValuationSpectrum.t2Space_spa_isRankLeOne`). In the closed
 unit disc this subspace contains the points of types (1) to (4) and none of type (5). Since the
-five types exhaust the disc over an algebraically closed field (Wedhorn, Example 7.57), it is
-the Berkovich disc there.
+five types exhaust the disc over an algebraically closed field (Wedhorn, Example 7.57), it has the
+points of the Berkovich disc there; its topology is strictly finer than the Berkovich topology.
 
 ## Main results
 
@@ -199,8 +199,9 @@ theorem not_isRankLeOne_discPointBelow (a : K) (ha : ‖a‖ ≤ 1) (hr₀ : 0 <
 
 omit [IsUltrametricDist K] [CompleteSpace K] in
 /-- **The points of the closed polydisc of rank at most one form a Hausdorff subspace.** In the
-closed unit disc over an algebraically closed field these are the points of types (1) to (4), so
-this subspace is the Berkovich disc, which Wedhorn's Example 7.57 notes is Hausdorff. -/
+closed unit disc over an algebraically closed field these are the points of types (1) to (4), and
+Wedhorn's Example 7.57 notes that this subspace is Hausdorff. They are the points of the Berkovich
+disc, but the subspace topology is strictly finer than the Berkovich topology. -/
 theorem t2Space_closedPolydisc_isRankLeOne (k : ℕ) :
     T2Space {x : closedPolydisc k K // @ValuativeRel.IsRankLeOne _ _ x.val.toValuativeRel} := by
   -- a constant `c` with `0 < ‖c‖ < 1` is a topologically nilpotent unit of `K⟨T₁, …, Tₖ⟩`
