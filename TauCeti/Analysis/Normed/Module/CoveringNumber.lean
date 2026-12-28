@@ -52,6 +52,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 * `TauCeti.packingNumber_le_of_subset_closedBall`,
   `TauCeti.coveringNumber_le_of_subset_closedBall`: the corresponding bounds on the packing and
   covering numbers of a subset of a closed ball.
+* `TauCeti.coveringNumber_le_of_subset_closedBall_mul_rpow`: at a scale `ε ≤ 1`, a subset of a
+  closed ball of radius `C ε ^ γ` has covering number at most `(1 + 2 C) ^ n ε ^ (-n (1 - γ))`.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
 * `TauCeti.exists_finset_subset_forall_dist_le_of_subset_closedBall`: the same with real radii,
@@ -293,6 +295,40 @@ theorem coveringNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
     (coveringNumber ε A : ℝ≥0∞) ≤ (1 + 2 * r / ε) ^ finrank ℝ E :=
   (ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A)).trans
     (packingNumber_le_of_subset_closedBall hA)
+
+/-- At a scale `ε ≤ 1`, the covering number of a subset of a closed ball of radius `C ε ^ γ` in a
+real seminormed space of finite dimension `n` is at most `(1 + 2 C) ^ n ε ^ (-n (1 - γ))`. The
+subtraction is truncated at `0`. For `γ = 0` this bounds the covering numbers of a fixed bounded
+set. -/
+theorem coveringNumber_le_of_subset_closedBall_mul_rpow {C γ : ℝ≥0} (hε : ε ≤ 1)
+    (hA : A ⊆ closedBall x (C * ε ^ (γ : ℝ) : ℝ≥0)) :
+    (coveringNumber ε A : ℝ≥0∞) ≤
+      (1 + 2 * C) ^ finrank ℝ E * (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E * (1 - γ) : ℝ≥0) : ℝ) := by
+  have h1 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (by exact_mod_cast hε)
+  have hγ : 1 - (γ : ℝ) ≤ ((1 - γ : ℝ≥0) : ℝ) := by
+    rw [sub_le_iff_le_add]; exact_mod_cast le_tsub_add
+  have hpow : (ε : ℝ≥0∞) ^ (γ : ℝ) / ε ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
+    rcases eq_or_ne ε 0 with rfl | h0
+    · rcases eq_or_ne γ 0 with rfl | hγ0
+      · simp
+      · simp [ENNReal.zero_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hγ0))]
+    calc (ε : ℝ≥0∞) ^ (γ : ℝ) / ε = (ε : ℝ≥0∞)⁻¹ ^ (1 - (γ : ℝ)) := by
+          rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, neg_sub,
+            ENNReal.rpow_sub _ _ (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top, ENNReal.rpow_one]
+      _ ≤ _ := ENNReal.rpow_le_rpow_of_exponent_le h1 hγ
+  have h2 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ) := by
+    simpa using ENNReal.rpow_le_rpow h1 (1 - γ : ℝ≥0).coe_nonneg
+  calc (coveringNumber ε A : ℝ≥0∞)
+      ≤ (1 + 2 * ((C * ε ^ (γ : ℝ) : ℝ≥0) : ℝ≥0∞) / ε) ^ finrank ℝ E :=
+        coveringNumber_le_of_subset_closedBall hA
+    _ ≤ ((1 + 2 * C) * (ε : ℝ≥0∞)⁻¹ ^ ((1 - γ : ℝ≥0) : ℝ)) ^ finrank ℝ E := by
+        gcongr
+        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ γ.coe_nonneg, add_mul, one_mul,
+          ← mul_assoc, mul_div_assoc]
+        gcongr
+    _ = _ := by
+        rw [mul_pow, NNReal.coe_mul, mul_comm (_ : ℝ), NNReal.coe_natCast, ENNReal.rpow_mul,
+          ENNReal.rpow_natCast]
 
 /-- A subset `A` of a closed ball of radius `r` in a finite-dimensional real seminormed space has
 an `ε`-net, for `ε > 0`, consisting of at most `(1 + 2 r / ε) ^ dim E` points of `A`. -/
