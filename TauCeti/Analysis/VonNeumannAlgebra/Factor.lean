@@ -59,6 +59,30 @@ theorem IsFactor.exists_eq_smul_one {M : VonNeumannAlgebra H} (hM : M.IsFactor) 
     (hx : x ∈ M) (hx' : x ∈ M.commutant) : ∃ c : ℂ, x = c • (1 : H →L[ℂ] H) :=
   hM.2 x hx hx'
 
+/-- An algebra equivalence between concrete von Neumann algebras preserves factoriality,
+even when the two algebras act on different Hilbert spaces. -/
+theorem IsFactor.of_algEquiv {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] {M : VonNeumannAlgebra H} {N : VonNeumannAlgebra K}
+    (hM : M.IsFactor) (e : M.toStarSubalgebra ≃ₐ[ℂ] N.toStarSubalgebra) : N.IsFactor := by
+  refine ⟨fun h ↦ hM.one_ne_zero ?_, fun y hy hy' ↦ ?_⟩
+  · have h' : (1 : N.toStarSubalgebra) = 0 := Subtype.ext h
+    exact congrArg Subtype.val (e.injective ((map_one e).trans (h'.trans (map_zero e).symm)))
+  · let y' : N.toStarSubalgebra := ⟨y, hy⟩
+    have hyc : y' ∈ Subalgebra.center ℂ N.toStarSubalgebra :=
+      Subalgebra.mem_center_iff.mpr fun z ↦ Subtype.ext (mem_commutant_iff.mp hy' z z.property)
+    let x := e.symm y'
+    have hxc : x ∈ Subalgebra.center ℂ M.toStarSubalgebra :=
+      (MulEquivClass.apply_mem_center_iff e.symm).2 hyc
+    have hx : (x : H →L[ℂ] H) ∈ M.commutant :=
+      mem_commutant_iff.mpr fun z hz ↦ congrArg Subtype.val
+        (Subalgebra.mem_center_iff.mp hxc ⟨z, hz⟩)
+    obtain ⟨c, hc⟩ := hM.exists_eq_smul_one x.property hx
+    have hc' : x = algebraMap ℂ M.toStarSubalgebra c :=
+      Subtype.ext (hc.trans (Algebra.algebraMap_eq_smul_one c).symm)
+    have he := congrArg e hc'
+    rw [e.apply_symm_apply, e.commutes, Algebra.algebraMap_eq_smul_one] at he
+    exact ⟨c, congrArg Subtype.val he⟩
+
 /-- No von Neumann algebra on a subsingleton Hilbert space is a factor. -/
 @[simp]
 theorem not_isFactor_of_subsingleton [Subsingleton H] (M : VonNeumannAlgebra H) : ¬ M.IsFactor :=
