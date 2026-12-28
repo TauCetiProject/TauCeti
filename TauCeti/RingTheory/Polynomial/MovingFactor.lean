@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Separating polynomial factors by scaling roots
@@ -19,10 +20,13 @@ integers `n`. Hence:
 
 * `Polynomial.finite_setOf_not_isCoprime_scaleRoots_zpow`: if `P` does not vanish at zero, then `P`
   and `Q.scaleRoots (u ^ n)` are coprime for all but finitely many `n`.
-* `Polynomial.eq_and_eq_of_mul_scaleRoots_zpow_eq`: the products `P * Q.scaleRoots (u ^ n)`, for
-  infinitely many `n`, determine both factors. This holds over every integral domain.
+* `Polynomial.Monic.eq_and_eq_of_mul_scaleRoots_zpow_eq`: the products
+  `P * Q.scaleRoots (u ^ n)`, for infinitely many `n`, determine both factors, among monic `P` that
+  do not vanish at zero and nonzero `Q`. This holds over every integral domain.
 
 The second statement fails for a unit of finite order: if `u = 1`, the two factors can be exchanged.
+It also fails without the conditions on the factors: a constant can be moved from `Q` to a `P` that
+is not monic, and `X * 1 = 1 * X.scaleRoots (u ^ n)`.
 -/
 
 public section
@@ -56,24 +60,23 @@ theorem finite_setOf_not_isCoprime_scaleRoots_zpow {P Q : K[X]} (hP : P.coeff 0 
     have hx : x ≠ 0 := by
       rintro rfl
       exact hP ((algebraMap K L).injective (by simpa [aeval_def, eval₂_at_zero] using hxP))
-    have hy : aeval (x * (v ^ (-n) : Lˣ)) Q = 0 := by
-      have h := scaleRoots_aeval_eq_zero (p := Q.scaleRoots ((u ^ n : Kˣ) : K))
-        (r := ((u ^ (-n) : Kˣ) : K)) hxQ
-      rw [← scaleRoots_mul, ← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one,
-        scaleRoots_one] at h
-      convert h using 2
-      rw [mul_comm]; simp [v, ← map_zpow]
+    have hxQ' : x ∈ (Q.scaleRoots ((u ^ n : Kˣ) : K)).aroots L :=
+      mem_aroots.mpr ⟨scaleRoots_ne_zero hQ _, hxQ⟩
+    rw [aroots_scaleRoots Q ((u ^ n).isUnit.map (algebraMap K L)), Multiset.mem_map] at hxQ'
+    obtain ⟨y, hy, hyx⟩ := hxQ'
     simp only [Set.mem_iUnion]
-    refine ⟨(x, x * (v ^ (-n) : Lˣ)), ?_, hx, ?_⟩
-    · simpa [hP₀, hQ, hxP] using hy
-    · simp
+    refine ⟨(x, y), ?_, hx, ?_⟩
+    · simpa [hP₀, hxP] using hy
+    · rw [← map_zpow, Units.coe_map, mul_comm]
+      exact hyx.symm
 
 /-- **Separation of a fixed and a moving factor.** Let `u` be a unit of infinite order in an
-integral domain. If `P * Q` and `A * B` agree after scaling the roots of `Q` and `B` by `u ^ n`, for
-infinitely many integers `n`, then `P = A` and `Q = B`. -/
-theorem eq_and_eq_of_mul_scaleRoots_zpow_eq {R : Type*} [CommRing R] [IsDomain R] {P Q A B : R[X]}
-    (hP : P.Monic) (hA : A.Monic) (hP₀ : P.coeff 0 ≠ 0) (hA₀ : A.coeff 0 ≠ 0) (hQ : Q ≠ 0)
-    {u : Rˣ} (hu : ¬ IsOfFinOrder u) {M : Set ℤ} (hM : M.Infinite)
+integral domain, let `P` and `A` be monic polynomials with nonzero constant coefficients, and let
+`Q` be a nonzero polynomial. If `P * Q` and `A * B` agree after scaling the roots of `Q` and `B` by
+`u ^ n`, for infinitely many integers `n`, then `P = A` and `Q = B`. -/
+theorem Monic.eq_and_eq_of_mul_scaleRoots_zpow_eq {R : Type*} [CommRing R] [IsDomain R]
+    {P Q A B : R[X]} (hP : P.Monic) (hA : A.Monic) (hP₀ : P.coeff 0 ≠ 0) (hA₀ : A.coeff 0 ≠ 0)
+    (hQ : Q ≠ 0) {u : Rˣ} (hu : ¬ IsOfFinOrder u) {M : Set ℤ} (hM : M.Infinite)
     (h : ∀ n ∈ M, P * Q.scaleRoots ((u ^ n : Rˣ) : R) = A * B.scaleRoots ((u ^ n : Rˣ) : R)) :
     P = A ∧ Q = B := by
   have hB : B ≠ 0 := by
@@ -90,23 +93,21 @@ theorem eq_and_eq_of_mul_scaleRoots_zpow_eq {R : Type*} [CommRing R] [IsDomain R
       (p.map f).scaleRoots ((Units.map (f : R →* FractionRing R) u ^ n : (FractionRing R)ˣ) :
         FractionRing R) := by
     rw [map_scaleRoots _ _ _ ((map_ne_zero_iff f hf).mpr (leadingCoeff_ne_zero.mpr hp)),
-      ← map_zpow]
-    rfl
+      ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
   have hv : ¬ IsOfFinOrder (Units.map (f : R →* FractionRing R) u) :=
     fun h ↦ hu ((Units.map_injective hf).isOfFinOrder_iff.mp h)
   obtain ⟨n, hnM, hn⟩ := hM.exists_notMem_finite
     ((finite_setOf_not_isCoprime_scaleRoots_zpow (hcoeff hP₀) (hmap hB) hv).union
       (finite_setOf_not_isCoprime_scaleRoots_zpow (hcoeff hA₀) (hmap hQ) hv))
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hn
-  have h' := congrArg (map f) (h n hnM)
+  have h' : (P * Q.scaleRoots ((u ^ n : Rˣ) : R)).map f =
+      (A * B.scaleRoots ((u ^ n : Rˣ) : R)).map f := by rw [h n hnM]
   rw [Polynomial.map_mul, Polynomial.map_mul, hscale hQ, hscale hB] at h'
   have hPA : P = A := map_injective f hf <| eq_of_monic_of_associated (hP.map f) (hA.map f) <|
     associated_of_dvd_dvd (hn.1.dvd_of_dvd_mul_right (h' ▸ dvd_mul_right _ _))
       (hn.2.dvd_of_dvd_mul_right (h' ▸ dvd_mul_right _ _))
   subst hPA
-  refine ⟨rfl, ?_⟩
-  have h := congrArg (scaleRoots · ((u ^ (-n) : Rˣ) : R)) (mul_left_cancel₀ hP.ne_zero (h n hnM))
-  simpa only [← scaleRoots_mul, ← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero,
-    Units.val_one, scaleRoots_one] using h
+  exact ⟨rfl, (scaleRootsMulEquiv (u ^ n)).injective
+    (by simpa using mul_left_cancel₀ hP.ne_zero (h n hnM))⟩
 
 end Polynomial

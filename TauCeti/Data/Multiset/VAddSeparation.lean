@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Multiset.AddSub
 public import Mathlib.Data.Multiset.MapFold
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Order.Filter.Ultrafilter.Defs
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Card
@@ -25,12 +26,19 @@ Let an additive commutative group `A` act on a type `I`, and let `X` and `Y` be 
 The family `R a = X + a +ᵥ Y` satisfies, for all `p`, `q` and `a`, the three-term relation
 `(q +ᵥ R a) + (a +ᵥ R p) + (p +ᵥ R q) = (p +ᵥ R a) + (q +ᵥ R p) + (a +ᵥ R q)`.
 
-`Multiset.exists_eq_add_map_vadd` is the converse for a family indexed by an infinite subset of `A`:
-if the multisets `R a` have bounded cardinality, their elements have trivial stabilizer, and the
-relation holds, then `R a = X + a +ᵥ Y` for some `X` and `Y` independent of `a`.
+`Set.Infinite.exists_eq_add_map_vadd` is the converse for a family indexed by an infinite subset of
+`A`: if the multisets `R a` have bounded cardinality, their elements have trivial stabilizer, and
+the relation holds, then `R a = X + a +ᵥ Y` for some `X` and `Y` independent of `a`.
 
 The multiplicities in `X` are the limits of the multiplicities in `R a` along an ultrafilter of
-index values tending to infinity: there the translate `a +ᵥ Y` has left every finite set.
+index values tending to infinity: there the translate `a +ᵥ Y` has left every finite set. The three
+ingredients are stated separately:
+
+* `Multiset.exists_eventually_count_eq`: a family of multisets of bounded cardinality has a limit
+  along every ultrafilter, computed by multiplicities.
+* `Multiset.finite_setOf_smul_mem`: if the elements of a multiset have trivial stabilizer, then only
+  finitely many translates of a given point lie in it.
+* `Multiset.count_map_smul`: the multiplicities in a translate of a multiset.
 -/
 
 public section
@@ -39,28 +47,36 @@ open Filter
 
 namespace Multiset
 
-variable {A I : Type*} [AddCommGroup A] [AddAction A I]
+section Translate
+
+variable {G I : Type*} [Group G] [MulAction G I]
 
 /-- If the elements of a multiset have trivial stabilizer, then only finitely many translates of a
 given point lie in it. -/
-private theorem finite_setOf_vadd_mem {s : Multiset I}
-    (hs : ∀ x ∈ s, ∀ a : A, a +ᵥ x = x → a = 0) (z : I) : {a : A | a +ᵥ z ∈ s}.Finite := by
+@[to_additive /-- If the elements of a multiset have trivial stabilizer, then only finitely many
+translates of a given point lie in it. -/]
+theorem finite_setOf_smul_mem {s : Multiset I} (hs : ∀ x ∈ s, ∀ g : G, g • x = x → g = 1) (z : I) :
+    {g : G | g • z ∈ s}.Finite := by
   classical
-  refine (s.toFinset.finite_toSet.preimage (f := (· +ᵥ z)) fun a ha b _ hab ↦ ?_).subset
+  refine (s.toFinset.finite_toSet.preimage (f := (· • z)) fun a ha b _ hab ↦ ?_).subset
     fun a ha ↦ by simpa using ha
-  have hab : a +ᵥ z = b +ᵥ z := hab
-  have ha : a +ᵥ z ∈ s := by simpa using ha
-  exact (sub_eq_zero.mp (hs _ ha (b - a) (by rw [vadd_vadd, sub_add_cancel, hab]))).symm
+  have hab : a • z = b • z := hab
+  have ha : a • z ∈ s := by simpa using ha
+  exact (mul_inv_eq_one.mp (hs _ ha (b * a⁻¹) (by rw [smul_smul, inv_mul_cancel_right, hab]))).symm
 
-/-- The multiplicity of `x` in a translate `a +ᵥ s` is that of `-a +ᵥ x` in `s`. -/
-private theorem count_map_vadd [DecidableEq I] (s : Multiset I) (a : A) (x : I) :
-    (s.map (a +ᵥ ·)).count x = s.count (-a +ᵥ x) := by
-  conv_lhs => rw [← vadd_neg_vadd a x]
-  exact count_map_eq_count' _ s (AddAction.injective a) _
+/-- The multiplicity of `x` in the translate of `s` by `g` is that of `g⁻¹ • x` in `s`. -/
+@[to_additive /-- The multiplicity of `x` in the translate of `s` by `g` is that of `-g +ᵥ x` in
+`s`. -/]
+theorem count_map_smul [DecidableEq I] (s : Multiset I) (g : G) (x : I) :
+    (s.map (g • ·)).count x = s.count (g⁻¹ • x) := by
+  conv_lhs => rw [← smul_inv_smul g x]
+  exact count_map_eq_count' _ s (MulAction.injective g) _
+
+end Translate
 
 /-- A family of multisets of bounded cardinality has a limit along an ultrafilter, computed by
 multiplicities. -/
-private theorem exists_eventually_count_eq [DecidableEq I] {T : Type*} (U : Ultrafilter T)
+theorem exists_eventually_count_eq {I T : Type*} [DecidableEq I] (U : Ultrafilter T)
     (R : T → Multiset I) {N : ℕ} (hN : ∀ m, (R m).card ≤ N) :
     ∃ X : Multiset I, ∀ y, ∀ᶠ m in (U : Filter T), (R m).count y = X.count y := by
   have hlim (y : I) : ∃ v, ∀ᶠ m in (U : Filter T), (R m).count y = v := by
@@ -87,11 +103,16 @@ private theorem exists_eventually_count_eq [DecidableEq I] {T : Type*} (U : Ultr
   refine ⟨(Finsupp.ofSupportFinite X hfin).toMultiset, fun y ↦ ?_⟩
   simpa [Finsupp.count_toMultiset, Finsupp.ofSupportFinite_coe] using hX y
 
+end Multiset
+
+open Multiset
+
 /-- **Separation of a fixed and a moving part.** Let `M` be an infinite subset of an additive
 commutative group `A` acting on `I`, and let `R a`, for `a ∈ M`, be multisets in `I` of bounded
 cardinality, whose elements have trivial stabilizer. If the `R a` satisfy the three-term relation
 of a family `X + a +ᵥ Y`, then they form such a family. -/
-theorem exists_eq_add_map_vadd {M : Set A} (hM : M.Infinite) (R : M → Multiset I) {N : ℕ}
+theorem Set.Infinite.exists_eq_add_map_vadd {A I : Type*} [AddCommGroup A] [AddAction A I]
+    {M : Set A} (hM : M.Infinite) (R : M → Multiset I) {N : ℕ}
     (hN : ∀ m, (R m).card ≤ N) (hfree : ∀ m, ∀ x ∈ R m, ∀ a : A, a +ᵥ x = x → a = 0)
     (hrel : ∀ m p q : M,
       (R m).map ((q : A) +ᵥ ·) + (R p).map ((m : A) +ᵥ ·) + (R q).map ((p : A) +ᵥ ·) =
@@ -135,5 +156,3 @@ theorem exists_eq_add_map_vadd {M : Set A} (hM : M.Infinite) (R : M → Multiset
   rw [vadd_neg_vadd] at h h₁
   rw [count_add, count_map_vadd, count_map_vadd, count_sub, neg_neg]
   omega
-
-end Multiset

@@ -8,8 +8,12 @@ module
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Semisimple
+import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.LinearAlgebra.Charpoly.Degree
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RepresentationTheory.BrauerNesbitt
+import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -23,8 +27,12 @@ characteristic polynomial function `g ↦ (ρ g).charpoly`, an element of the mo
 
 * `Representation.exists_multiset_prod_eq_charpoly`: every characteristic polynomial function is a
   product of irreducible ones.
-* `Representation.exists_isSemisimpleRepresentation_charpoly_eq_prod`: every product of irreducible
-  ones is the characteristic polynomial function of a semisimple representation.
+* `Representation.card_le_finrank_of_prod_eq_charpoly`: such a product has at most as many factors
+  as the dimension of the representation.
+* `Representation.scaleRoots_mem_irreducibleCharpolys`: scaling the roots by the values of a
+  character, which corresponds to twisting by it, preserves irreducibility.
+* `Multiset.exists_isSemisimpleRepresentation_charpoly_eq_prod`: every product of irreducible ones
+  is the characteristic polynomial function of a semisimple representation.
 * `Representation.multiset_eq_of_prod_eq_of_mem_irreducibleCharpolys`: the factorization is
   unique. This is a form of the Brauer–Nesbitt theorem: the multiset of factors records the
   composition factors of `ρ`, so multisets can be used to compute with semisimple representations in
@@ -74,6 +82,15 @@ theorem natDegree_pos_of_mem_irreducibleCharpolys {P : G → k[X]}
   have := h.nontrivial
   simpa only [LinearMap.charpoly_natDegree] using finrank_pos (R := k) (M := Fin n → k)
 
+/-- Scaling the roots of an irreducible characteristic polynomial function by the values of a
+character `χ` gives an irreducible one, that of the twist by `χ`. -/
+theorem scaleRoots_mem_irreducibleCharpolys (χ : G →* kˣ) {P : G → k[X]}
+    (hP : P ∈ irreducibleCharpolys k G) :
+    (fun g ↦ (P g).scaleRoots (χ g : k)) ∈ irreducibleCharpolys k G := by
+  obtain ⟨n, ρ, hρ, rfl⟩ := hP
+  simpa only [charTwist_apply, LinearMap.charpoly_smul_eq_scaleRoots] using
+    charpoly_mem_irreducibleCharpolys (charTwist χ ρ)
+
 /-- **Factorization into irreducibles.** The characteristic polynomial function of a
 finite-dimensional representation is a product of irreducible ones. -/
 theorem exists_multiset_prod_eq_charpoly (ρ : Representation k G V) :
@@ -85,26 +102,36 @@ theorem exists_multiset_prod_eq_charpoly (ρ : Representation k G V) :
     rcases subsingleton_or_nontrivial V with hV | hV
     · exact ⟨0, by simp, funext fun g ↦ by
         simp [LinearMap.charpoly_eq_one_of_subsingleton]⟩
-    by_cases hρ : ρ.IsIrreducible
-    · exact ⟨{fun g ↦ (ρ g).charpoly},
-        by simpa using charpoly_mem_irreducibleCharpolys ρ, by simp⟩
-    -- A proper nonzero invariant subspace splits the characteristic polynomial.
-    obtain ⟨U, hU, hbot, htop⟩ :
-        ∃ U : Submodule k V, (∀ g, U ≤ U.comap (ρ g)) ∧ U ≠ ⊥ ∧ U ≠ ⊤ := by
-      by_contra! H
-      refine hρ ⟨fun τ ↦ or_iff_not_imp_left.mpr fun hτ ↦ ?_⟩
-      exact Subrepresentation.toSubmodule_injective <|
-        H _ (fun g _ hv ↦ τ.apply_mem_toSubmodule g hv)
-          fun h ↦ hτ (Subrepresentation.toSubmodule_injective h)
-    obtain ⟨s, hs, hs'⟩ := ih _ (Submodule.finrank_lt htop) (ρ.subrepresentation U hU) rfl
-    have hlt : finrank k (V ⧸ U) < finrank k V := by
-      have := U.finrank_quotient_add_finrank
-      have := U.one_le_finrank_iff.mpr hbot
+    -- An irreducible subrepresentation splits off a factor.
+    obtain ⟨τ, -, hτ⟩ := ρ.exists_isIrreducible_subrepresentation
+    have hτρ (g : G) : τ.toSubmodule ≤ τ.toSubmodule.comap (ρ g) :=
+      fun _ hv ↦ τ.apply_mem_toSubmodule g hv
+    have hlt : finrank k (V ⧸ τ.toSubmodule) < finrank k V := by
+      have := τ.toSubmodule.finrank_quotient_add_finrank
+      have := hτ.finrank_pos
       omega
-    obtain ⟨t, ht, ht'⟩ := ih _ hlt (ρ.quotient U hU) rfl
-    refine ⟨s + t, fun P hP ↦ (Multiset.mem_add.mp hP).elim (hs P) (ht P), ?_⟩
-    rw [Multiset.prod_add, hs', ht']
-    exact funext fun g ↦ (charpoly_apply_eq_subrepresentation_mul_quotient ρ U hU g).symm
+    obtain ⟨t, ht, ht'⟩ := ih _ hlt (ρ.quotient τ.toSubmodule hτρ) rfl
+    refine ⟨(fun g ↦ (τ.toRepresentation g).charpoly) ::ₘ t,
+      Multiset.forall_mem_cons.mpr ⟨charpoly_mem_irreducibleCharpolys _, ht⟩, ?_⟩
+    rw [Multiset.prod_cons, ht']
+    exact funext fun g ↦ (charpoly_apply_eq_subrepresentation_mul_quotient ρ _ hτρ g).symm
+
+/-- A factorization of the characteristic polynomial function of `ρ` into irreducible ones has at
+most `finrank k V` factors. -/
+theorem card_le_finrank_of_prod_eq_charpoly {ρ : Representation k G V}
+    {s : Multiset (G → k[X])} (hs : ∀ P ∈ s, P ∈ irreducibleCharpolys k G)
+    (h : s.prod = fun g ↦ (ρ g).charpoly) : s.card ≤ finrank k V := by
+  have h₁ : (s.map fun P ↦ P 1).prod = (ρ 1).charpoly := by
+    rw [← congrFun h 1]
+    exact (map_multiset_prod (Pi.evalMonoidHom (fun _ : G ↦ k[X]) 1) s).symm
+  have h₂ := congrArg natDegree h₁
+  rw [LinearMap.charpoly_natDegree, natDegree_multiset_prod_of_monic _ (by
+    simpa using fun P hP ↦ monic_of_mem_irreducibleCharpolys (hs P hP) 1), Multiset.map_map] at h₂
+  rw [← h₂]
+  simpa using Multiset.card_nsmul_le_sum (s := s.map (natDegree ∘ fun P ↦ P 1)) (a := 1)
+    fun d hd ↦ by
+    obtain ⟨P, hP, rfl⟩ := Multiset.mem_map.mp hd
+    exact natDegree_pos_of_mem_irreducibleCharpolys (hs P hP) 1
 
 /-- A product of irreducible characteristic polynomial functions is realized by a semisimple
 representation, all of whose irreducible constituents have their functions among the factors. -/
@@ -142,7 +169,7 @@ private theorem exists_realization (s : Multiset (G → k[X]))
 
 /-- Every product of irreducible characteristic polynomial functions is the characteristic
 polynomial function of a semisimple representation. -/
-theorem exists_isSemisimpleRepresentation_charpoly_eq_prod (s : Multiset (G → k[X]))
+theorem _root_.Multiset.exists_isSemisimpleRepresentation_charpoly_eq_prod (s : Multiset (G → k[X]))
     (hs : ∀ P ∈ s, P ∈ irreducibleCharpolys k G) :
     ∃ (n : ℕ) (ρ : Representation k G (Fin n → k)), ρ.IsSemisimpleRepresentation ∧
       (fun g ↦ (ρ g).charpoly) = s.prod := by

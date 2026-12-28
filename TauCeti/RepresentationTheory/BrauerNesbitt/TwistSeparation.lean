@@ -9,12 +9,11 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.Semisimple
-import Mathlib.Algebra.Order.BigOperators.Group.Multiset
-import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Multiset.VAddSeparation
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RepresentationTheory.BrauerNesbitt.IrreducibleCharpoly
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Separating the fixed and the twisted part of a family of representations
@@ -29,13 +28,16 @@ representations
 have the same characteristic polynomials.
 
 `Representation.exists_charpoly_eq_mul_charpoly_charTwist_zpow` is the converse for a family
-indexed by an infinite set of integers: the relation yields semisimple `σ` and `τ` with the
-characteristic polynomials of `ρ m` equal to those of `σ ⊕ τ ⊗ μ ^ m` for every `m`. No assumption
-on the field is needed. The relation only involves characteristic polynomials, so in a topological
+indexed by an infinite set of integers, whose operators `ρ m g` are all invertible: the relation
+yields semisimple `σ` and `τ` with the characteristic polynomials of `ρ m` equal to those of
+`σ ⊕ τ ⊗ μ ^ m` for every `m`. Invertibility is automatic if `G` is a group. No assumption on the
+field is needed. The relation only involves characteristic polynomials, so in a topological
 situation it can be checked on a dense subset of `G`.
 
-The proof factors the characteristic polynomials into irreducible ones, on which twisting by `μ`
-acts without fixed points, and applies `Multiset.exists_eq_add_map_vadd`.
+The proof factors the characteristic polynomials into irreducible ones and applies
+`Set.Infinite.exists_eq_add_map_vadd`. Since the operators are invertible, the factors have nonzero
+constant coefficients at every `g`, and on such irreducible characteristic polynomial functions
+twisting by a nonzero power of `μ` has no fixed points.
 -/
 
 public section
@@ -47,48 +49,33 @@ namespace Representation
 variable {k G V : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-/-- Scaling the roots of a function `G → k[X]` by the `n`-th power of a character `μ`. This takes
-the characteristic polynomial function of `ρ` to that of `ρ ⊗ μ ^ n`. -/
-private noncomputable def twist (μ : G →* kˣ) (n : ℤ) (P : G → k[X]) : G → k[X] :=
-  fun g ↦ (P g).scaleRoots ((μ g ^ n : kˣ) : k)
+/-- Scaling the roots of a function `G → k[X]` by the values of a character `χ`. This takes the
+characteristic polynomial function of `ρ` to that of `ρ ⊗ χ`. -/
+private noncomputable def twist (χ : G →* kˣ) : (G → k[X]) ≃* (G → k[X]) :=
+  .piCongrRight fun g ↦ scaleRootsMulEquiv (χ g)
 
-private theorem twist_apply (μ : G →* kˣ) (n : ℤ) (P : G → k[X]) (g : G) :
-    twist μ n P g = (P g).scaleRoots ((μ g ^ n : kˣ) : k) :=
-  rfl
+private theorem twist_apply (χ : G →* kˣ) (P : G → k[X]) :
+    twist χ P = fun g ↦ (P g).scaleRoots (χ g : k) :=
+  funext fun _ ↦ scaleRootsMulEquiv_apply _ _
 
-private theorem twist_charpoly (μ : G →* kˣ) (n : ℤ) (ρ : Representation k G V) :
-    twist μ n (fun g ↦ (ρ g).charpoly) = fun g ↦ (charTwist (μ ^ n) ρ g).charpoly :=
-  funext fun g ↦ by
-    rw [twist_apply, charTwist_apply, LinearMap.charpoly_smul_eq_scaleRoots, pow_apply]
+private theorem twist_charpoly (χ : G →* kˣ) (ρ : Representation k G V) :
+    twist χ (fun g ↦ (ρ g).charpoly) = fun g ↦ (charTwist χ ρ g).charpoly := by
+  simp only [twist_apply, charTwist_apply, LinearMap.charpoly_smul_eq_scaleRoots]
 
 /-- The integers act on functions `G → k[X]` through the powers of a character. -/
 private noncomputable abbrev twistAddAction (μ : G →* kˣ) : AddAction ℤ (G → k[X]) where
-  vadd := twist μ
-  zero_vadd P := funext fun g ↦ (twist_apply μ 0 P g).trans (by simp)
-  add_vadd m n P := funext fun g ↦ (twist_apply μ (m + n) P g).trans <| by
-    rw [add_comm, zpow_add, Units.val_mul, scaleRoots_mul]
-    rfl
+  vadd n := twist (μ ^ n)
+  zero_vadd P := (twist_apply (μ ^ (0 : ℤ)) P).trans (by simp)
+  add_vadd m n P := by
+    change twist (μ ^ (m + n)) P = twist (μ ^ m) (twist (μ ^ n) P)
+    simp only [twist_apply, ← scaleRoots_mul, ← Units.val_mul, pow_apply, ← zpow_add,
+      add_comm m n]
 
-private theorem prod_map_twist (μ : G →* kˣ) (n : ℤ) (s : Multiset (G → k[X])) :
-    (s.map (twist μ n)).prod = twist μ n s.prod := by
-  induction s using Multiset.induction_on with
-  | empty => exact funext fun g ↦ by simp [twist_apply]
-  | cons P s ih =>
-    exact funext fun g ↦ by
-      simp only [Multiset.map_cons, Multiset.prod_cons, ih, Pi.mul_apply, twist_apply,
-        mul_scaleRoots_of_noZeroDivisors]
-
-private theorem twist_mem_irreducibleCharpolys (μ : G →* kˣ) (n : ℤ) {P : G → k[X]}
-    (hP : P ∈ irreducibleCharpolys k G) : twist μ n P ∈ irreducibleCharpolys k G := by
-  obtain ⟨l, θ, hθ, rfl⟩ := mem_irreducibleCharpolys_iff.mp hP
-  rw [twist_charpoly]
-  exact charpoly_mem_irreducibleCharpolys (charTwist (μ ^ n) θ)
-
-/-- A character of infinite order acts without fixed points on irreducible characteristic
-polynomial functions with invertible constant coefficients. -/
+/-- If `μ` is a character of infinite order, then twisting by a nonzero power of `μ` fixes no
+irreducible characteristic polynomial function with nonzero constant coefficients. -/
 private theorem eq_zero_of_twist_eq {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ) {P : G → k[X]}
     (hP : P ∈ irreducibleCharpolys k G) (h₀ : ∀ g, (P g).coeff 0 ≠ 0) {n : ℤ}
-    (hn : twist μ n P = P) : n = 0 := by
+    (hn : twist (μ ^ n) P = P) : n = 0 := by
   obtain ⟨l, θ, hθ, rfl⟩ := mem_irreducibleCharpolys_iff.mp hP
   have hl : l ≠ 0 := by
     have := hθ.nontrivial
@@ -100,24 +87,8 @@ private theorem eq_zero_of_twist_eq {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ)
   simp only [twist_apply, coeff_scaleRoots, LinearMap.charpoly_natDegree, finrank_fin_fun,
     tsub_zero] at h₁
   have h₂ := mul_left_cancel₀ (h₀ g) (h₁.trans (mul_one _).symm)
-  rw [pow_apply, zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, h₂, one_apply,
-    Units.val_one]
-
-/-- A factorization of the characteristic polynomials of `ρ` has at most `finrank k V` factors. -/
-private theorem card_le_finrank_of_prod_eq_charpoly {ρ : Representation k G V}
-    {s : Multiset (G → k[X])} (hs : ∀ P ∈ s, P ∈ irreducibleCharpolys k G)
-    (h : s.prod = fun g ↦ (ρ g).charpoly) : s.card ≤ finrank k V := by
-  have h₁ : (s.map fun P ↦ P 1).prod = (ρ 1).charpoly := by
-    rw [← congrFun h 1]
-    exact (map_multiset_prod (Pi.evalMonoidHom (fun _ : G ↦ k[X]) 1) s).symm
-  have h₂ := congrArg natDegree h₁
-  rw [LinearMap.charpoly_natDegree, natDegree_multiset_prod_of_monic _ (by
-    simpa using fun P hP ↦ monic_of_mem_irreducibleCharpolys (hs P hP) 1), Multiset.map_map] at h₂
-  rw [← h₂]
-  simpa using Multiset.card_nsmul_le_sum (s := s.map (natDegree ∘ fun P ↦ P 1)) (a := 1)
-    fun d hd ↦ by
-    obtain ⟨P, hP, rfl⟩ := Multiset.mem_map.mp hd
-    exact natDegree_pos_of_mem_irreducibleCharpolys (hs P hP) 1
+  rw [pow_apply] at h₂
+  rw [pow_apply, zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, h₂, one_apply, Units.val_one]
 
 /-- **Separation of a fixed and a twisted part.** Let `μ` be a character of infinite order and `M`
 an infinite set of integers. If the characteristic polynomials of the representations `ρ m`, for
@@ -138,40 +109,45 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
         (σ g).charpoly * (charTwist (μ ^ (m : ℤ)) τ g).charpoly := by
   let _ := twistAddAction (k := k) μ
   choose R hR hRprod using fun m ↦ exists_multiset_prod_eq_charpoly (ρ m)
-  have hfree (m : M) (P) (hP : P ∈ R m) (n : ℤ) (hn : twist μ n P = P) : n = 0 := by
+  have hfree (m : M) (P) (hP : P ∈ R m) (n : ℤ) (hn : twist (μ ^ n) P = P) : n = 0 := by
     refine eq_zero_of_twist_eq hμ (hR m P hP) (fun g h ↦ ?_) hn
     refine LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero.mp (hunit m g) ?_
     obtain ⟨Q, hQ⟩ := Multiset.exists_cons_of_mem hP
     rw [← congrFun (hRprod m) g, hQ, Multiset.prod_cons, Pi.mul_apply, mul_coeff_zero, h, zero_mul]
-  have hirr (m : M) (n : ℤ) (P) (hP : P ∈ (R m).map (twist μ n)) :
+  have hirr (m : M) (n : ℤ) (P) (hP : P ∈ (R m).map (twist (μ ^ n))) :
       P ∈ irreducibleCharpolys k G := by
     obtain ⟨Q, hQ, rfl⟩ := Multiset.mem_map.mp hP
-    exact twist_mem_irreducibleCharpolys μ n (hR m Q hQ)
-  have hR' (m p q : M) : (R m).map (twist μ q) + (R p).map (twist μ m) + (R q).map (twist μ p) =
-      (R m).map (twist μ p) + (R p).map (twist μ q) + (R q).map (twist μ m) := by
+    exact twist_apply (μ ^ n) Q ▸ scaleRoots_mem_irreducibleCharpolys (μ ^ n) (hR m Q hQ)
+  have hR' (m p q : M) :
+      (R m).map (twist (μ ^ (q : ℤ))) + (R p).map (twist (μ ^ (m : ℤ))) +
+          (R q).map (twist (μ ^ (p : ℤ))) =
+        (R m).map (twist (μ ^ (p : ℤ))) + (R p).map (twist (μ ^ (q : ℤ))) +
+          (R q).map (twist (μ ^ (m : ℤ))) := by
     refine multiset_eq_of_prod_eq_of_mem_irreducibleCharpolys ?_ ?_ ?_
     iterate 2
       intro P hP
       rcases Multiset.mem_add.mp hP with hP | hP
       · exact (Multiset.mem_add.mp hP).elim (hirr _ _ P) (hirr _ _ P)
       · exact hirr _ _ P hP
-    simp only [Multiset.prod_add, prod_map_twist, hRprod, twist_charpoly]
+    simp only [Multiset.prod_add, ← map_multiset_prod, hRprod, twist_charpoly]
     exact funext (hrel m p q)
-  obtain ⟨X, Y, hXY⟩ := Multiset.exists_eq_add_map_vadd hM R
+  obtain ⟨X, Y, hXY⟩ := hM.exists_eq_add_map_vadd R
     (fun m ↦ card_le_finrank_of_prod_eq_charpoly (hR m) (hRprod m)) hfree hR'
-  replace hXY (m : M) : R m = X + Y.map (twist μ m) := hXY m
+  replace hXY (m : M) : R m = X + Y.map (twist (μ ^ (m : ℤ))) := hXY m
   obtain ⟨m₀, hm₀⟩ := hM.nonempty
   have hX (P) (hP : P ∈ X) : P ∈ irreducibleCharpolys k G :=
     hR ⟨m₀, hm₀⟩ P (by rw [hXY]; exact Multiset.mem_add.mpr (.inl hP))
   have hY (P) (hP : P ∈ Y) : P ∈ irreducibleCharpolys k G := by
-    rw [← neg_vadd_vadd m₀ P]
-    refine twist_mem_irreducibleCharpolys μ _ (hR ⟨m₀, hm₀⟩ _ ?_)
-    rw [hXY]
-    exact Multiset.mem_add.mpr (.inr (Multiset.mem_map_of_mem _ hP))
-  obtain ⟨a, σ, hσ, hσX⟩ := exists_isSemisimpleRepresentation_charpoly_eq_prod X hX
-  obtain ⟨b, τ, hτ, hτY⟩ := exists_isSemisimpleRepresentation_charpoly_eq_prod Y hY
+    have hP' : twist (μ ^ m₀) P ∈ irreducibleCharpolys k G := hR ⟨m₀, hm₀⟩ _ <| by
+      rw [hXY]
+      exact Multiset.mem_add.mpr (.inr (Multiset.mem_map_of_mem _ hP))
+    have h := scaleRoots_mem_irreducibleCharpolys (μ ^ (-m₀)) hP'
+    rw [← twist_apply] at h
+    exact neg_vadd_vadd m₀ P ▸ h
+  obtain ⟨a, σ, hσ, hσX⟩ := X.exists_isSemisimpleRepresentation_charpoly_eq_prod hX
+  obtain ⟨b, τ, hτ, hτY⟩ := Y.exists_isSemisimpleRepresentation_charpoly_eq_prod hY
   refine ⟨a, b, σ, τ, hσ, hτ, fun m g ↦ ?_⟩
-  rw [← congrFun (hRprod m) g, hXY, Multiset.prod_add, prod_map_twist, ← hτY, twist_charpoly,
+  rw [← congrFun (hRprod m) g, hXY, Multiset.prod_add, ← map_multiset_prod, ← hτY, twist_charpoly,
     Pi.mul_apply, ← congrFun hσX g]
 
 end Representation
