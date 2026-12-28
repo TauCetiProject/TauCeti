@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Projective
 
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.Order.Fin.Clamp
 
 /-!
 # The Demazure resolution as a projective scheme
@@ -99,9 +100,8 @@ private theorem rankAtStalk_relQuotient_windowLattice_standard (𝔭 : PrimeSpec
 
 private theorem standard_le_windowLattice :
     standard A⟦X⟧ A⸨X⸩ (Fin n) ≤ windowLattice n N A := by
-  rw [← toSubmodule_le_toSubmodule, toSubmodule_windowLattice,
-    toSubmodule_standard_eq_piLattice_zero]
-  exact LaurentSeries.piLattice_antitone (by omega)
+  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
+  exact diagonal_antitone _ fun _ ↦ by simp
 
 variable (N μ) in
 /-- The ranks of the quotients of `X ^ (-N) A⟦X⟧ⁿ` by the lattices of a family. -/
@@ -145,9 +145,6 @@ private def transitionTarget (N : ℕ) : Unit ⊕ ℕ ⊕ ℕ → Fin (N + 2) :=
 /-- The power of `X` by which a transition of `transitionSource` multiplies. -/
 private def transitionExponent (N : ℕ) : Unit ⊕ ℕ ⊕ ℕ → ℕ :=
   Sum.elim (fun _ ↦ N) (Sum.elim (fun _ ↦ 0) fun _ ↦ 1)
-
-private theorem clamp_val (i : Fin (N + 1)) : Fin.clamp i N = i :=
-  Fin.ext (min_eq_left (Nat.le_of_lt_succ i.isLt))
 
 /-- The lattice of index `i` in a family, for all natural numbers `i`. -/
 private theorem coe_latticeFamily_clamp (hμ : ∀ j, μ j ≤ N)
@@ -202,10 +199,11 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
   have hX (i : ℕ) : ∀ v ∈ L i, (PowerSeries.X : A⟦X⟧) • v ∈ L (i + 1) := fun v hv ↦ by
     simpa [transitionExponent, transitionTarget] using hT (.inr (.inr i)) v hv
   have hle : standard A⟦X⟧ A⸨X⸩ (Fin n) ≤ L 0 := by
-    rw [← toSubmodule_le_toSubmodule, toSubmodule_standard_eq_piLattice_zero]
-    have := (LaurentSeries.forall_mem_piLattice_X_pow_smul_mem_iff (-(N : ℤ)) N).1 fun v hv ↦
-      mem_toSubmodule.2 (hT (.inl ()) v (h₀ ▸ mem_toSubmodule.1 (toSubmodule_windowLattice.ge hv)))
-    simpa [transitionTarget] using this
+    -- `X ^ N` carries `X ^ (-N) A⟦X⟧ⁿ` onto `A⟦X⟧ⁿ`.
+    have := (scalar_smul_le_iff N (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)).2
+      (h₀ ▸ hT (.inl ()))
+    rwa [windowLattice, diagonal_const, smul_smul, ← map_mul, ← zpow_add, add_neg_cancel,
+      zpow_zero, map_one, one_smul] at this
   have hstd : L 0 = standard A⟦X⟧ A⸨X⸩ (Fin n) := by
     refine (rankAtStalk_relQuotient_eq_zero_iff hle).1 (funext fun 𝔭 ↦ ?_)
     have := congrFun (rankAtStalk_relQuotient_eq_add (hwindow _) hle) 𝔭
@@ -224,7 +222,7 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
   | succ i =>
     refine (DemazureSublattice.stepLattice_ofLattices L hstd hL hX hcolength i).trans ?_
     simp only [L]
-    rw [clamp_val]
+    rw [Fin.clamp_val_self]
 
 variable [Algebra R A]
 
@@ -284,7 +282,7 @@ private theorem toSubmodule_mem_invtSubmodule
     have h₀ := P.property (.inr (.inl i))
     simp only [transitionSource, transitionTarget, transitionExponent, Sum.elim_inl, Sum.elim_inr,
       pow_one, pow_zero, Module.End.one_eq_id, LinearMap.baseChange_id, Submodule.map_id] at h₀ h₁
-    rw [clamp_val] at h₀ h₁
+    rw [Fin.clamp_val_self] at h₀ h₁
     exact h₁.trans h₀
 
 private theorem pointFamily_surjective (hμ : ∀ j, μ j ≤ N) :

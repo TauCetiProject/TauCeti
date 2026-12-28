@@ -140,41 +140,28 @@ theorem finite_projective_rankAtStalk_tensorProduct_quotient_iff {A B Q : Type*}
     (Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧ Module.Projective (B ⧸ I) ((B ⧸ I) ⊗[B] Q) ∧
         ∀ 𝔭, rankAtStalk (R := B ⧸ I) ((B ⧸ I) ⊗[B] Q) 𝔭 = r) ↔
       Module.Finite A Q ∧ Module.Projective A Q ∧ ∀ 𝔭, rankAtStalk (R := A) Q 𝔭 = r := by
-  -- Every element of `B` is congruent modulo `I` to one of `A`, so tensoring over `B` with `B ⧸ I`
-  -- is tensoring over `A`.
-  have : TensorProduct.CompatibleSMul A B (B ⧸ I) Q := ⟨fun b x q ↦ by
-    obtain ⟨a, ha⟩ := hI.surjective (Ideal.Quotient.mk I b)
-    have hb : b - algebraMap A B a ∈ I := by
-      rw [← Ideal.Quotient.eq, ← ha, IsScalarTower.algebraMap_apply A B (B ⧸ I),
-        Ideal.Quotient.algebraMap_eq]
-    have hq : b • q = a • q := by
-      rw [← sub_eq_zero, ← algebraMap_smul B a q, ← sub_smul, ← Submodule.mem_bot B, ← hQ]
-      exact Submodule.smul_mem_smul hb trivial
-    rw [hq, ← TensorProduct.smul_tmul, Algebra.smul_def, Algebra.smul_def, ha,
-      Ideal.Quotient.algebraMap_eq]⟩
-  let e : (B ⧸ I) ⊗[B] Q ≃ₗ[B ⧸ I] (B ⧸ I) ⊗[A] Q :=
-    TensorProduct.equivOfCompatibleSMul A B (B ⧸ I) (B ⧸ I) Q
-  let e' : (B ⧸ I) ⊗[A] Q ≃ₗ[A] Q :=
-    (TensorProduct.congr (AlgEquiv.ofBijective (Algebra.ofId A (B ⧸ I)) hI).toLinearEquiv.symm
-      (.refl A Q)).trans (TensorProduct.lid A Q)
+  -- `Q` is its own reduction modulo `I`, and also the base change of itself along `A → B ⧸ I`.
+  let d : (B ⧸ I) ⊗[B] Q ≃ₗ[A] Q :=
+    ((TensorProduct.quotTensorEquivQuotSMul Q I).trans
+      (Submodule.quotEquivOfEqBot _ hQ)).restrictScalars A
+  have hd : IsBaseChange (B ⧸ I) d.symm.toLinearMap :=
+    .of_surjective_algebraMap hI.surjective d.symm.bijective
   constructor
   · rintro ⟨_, _, hrank⟩
     have : Module.Finite A (B ⧸ I) := .of_surjective (Algebra.linearMap A (B ⧸ I)) hI.surjective
     have : Module.Projective A (B ⧸ I) :=
       .of_equiv (AlgEquiv.ofBijective (Algebra.ofId A (B ⧸ I)) hI).toLinearEquiv
-    have : Module.Finite (B ⧸ I) ((B ⧸ I) ⊗[A] Q) := .equiv e
-    have : Module.Projective (B ⧸ I) ((B ⧸ I) ⊗[A] Q) := .of_equiv e
-    have : Module.Finite A ((B ⧸ I) ⊗[A] Q) := .trans (B ⧸ I) _
-    have : Module.Projective A ((B ⧸ I) ⊗[A] Q) := .trans A (B ⧸ I) _
-    have : Module.Finite A Q := .equiv e'
-    have : Module.Projective A Q := .of_equiv e'
+    have : Module.Finite A ((B ⧸ I) ⊗[B] Q) := .trans (B ⧸ I) _
+    have : Module.Projective A ((B ⧸ I) ⊗[B] Q) := .trans A (B ⧸ I) _
+    have : Module.Finite A Q := .equiv d
+    have : Module.Projective A Q := .of_equiv d
     refine ⟨inferInstance, inferInstance, congrFun
       ((rankAtStalk_tensorProduct_eq_iff_of_comap_surjective (S := B ⧸ I)
         (PrimeSpectrum.comapEquiv (RingEquiv.ofBijective _ hI)).symm.surjective).mp ?_)⟩
-    rw [← rankAtStalk_eq_of_equiv e]
+    rw [rankAtStalk_eq_of_equiv hd.equiv]
     exact funext hrank
   · rintro ⟨_, _, hrank⟩
-    exact ⟨.equiv e.symm, .of_equiv e.symm, fun 𝔭 ↦ by
-      rw [rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, hrank]⟩
+    exact ⟨.equiv hd.equiv, .of_equiv hd.equiv, fun 𝔭 ↦ by
+      rw [rankAtStalk_isBaseChange hd, hrank]⟩
 
 end TauCeti.Module

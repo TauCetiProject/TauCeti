@@ -543,9 +543,8 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
 private theorem natCast_mem_nonZeroDivisors : (n : B') ∈ nonZeroDivisors B' :=
-  mem_nonZeroDivisors_of_injective
-    (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B')))
-    (IsLocalization.Away.algebraMap_isUnit (n : B')).mem_nonZeroDivisors
+  (isSMulRegular_iff_mem_nonZeroDivisors _).1
+    (IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B')))
 
 /-- **Base change of lattices in `B[1/n]^κ` with a Demazure filtration.** Let `f : B →+* B'` be a
 ring map such that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along
