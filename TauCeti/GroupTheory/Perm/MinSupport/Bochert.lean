@@ -85,8 +85,10 @@ private theorem le_three_mul_card_filter_add_one (hm : G.minSupport = some m) {u
     (hgb : u (g (u a)) = g (u a)) :
     m ≤ 3 * (#{x ∈ (u.supportFinset.erase a).erase (u a) | g x ∈ u.supportFinset} + 1) := by
   have hv : g⁻¹ * u * g ∈ G := G.mul_mem (G.mul_mem (G.inv_mem hg) hu) hg
-  refine (le_card_supportFinset_of_minSupport_eq_some hm
-    (G.mul_mem (G.mul_mem (G.mul_mem hu hv) (G.inv_mem hu)) (G.inv_mem hv))
+  have hc : ⁅u, g⁻¹ * u * g⁆ ∈ G := by
+    rw [commutatorElement_def]
+    exact G.mul_mem (G.mul_mem (G.mul_mem hu hv) (G.inv_mem hu)) (G.inv_mem hv)
+  refine (le_card_supportFinset_of_minSupport_eq_some hm hc
     (commutatorElement_conj_ne_one ha hga hgb)).trans
     ((card_supportFinset_commutatorElement_le _ _).trans ?_)
   gcongr
@@ -130,8 +132,10 @@ theorem card_sub_mul_sub_le_of_minSupport_eq_some (h2 : IsMultiplyPretransitive 
   have hle : #F * m ≤ 3 * (∑ g : H, #{x ∈ S' | g • x ∈ S} + #F) := by
     calc #F * m = ∑ _g ∈ F, m := by simp
       _ ≤ ∑ g ∈ F, 3 * (#{x ∈ S' | g • x ∈ S} + 1) := sum_le_sum fun g hg =>
-          le_three_mul_card_filter_add_one hm hu g.val.property ha g.property (by
-            simpa [F, hS, Subgroup.smul_def] using hg)
+          le_three_mul_card_filter_add_one hm hu g.val.property ha
+            (by simpa only [Subgroup.smul_def, Perm.smul_def] using
+              mem_stabilizer_iff.mp g.property)
+            (by simpa [F, hS, Subgroup.smul_def] using hg)
       _ = 3 * (∑ g ∈ F, #{x ∈ S' | g • x ∈ S} + #F) := by
           rw [← mul_sum, sum_add_distrib, card_eq_sum_ones]
       _ ≤ _ := by gcongr; exact subset_univ F
