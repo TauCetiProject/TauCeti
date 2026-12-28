@@ -104,23 +104,24 @@ theorem vectorSpaceHomeomorph_symm_apply [CompleteSpace E] (x : E)
 
 variable {W : Opens E}
 
-/-- The tangent space at a point of an open subset of `E`, with the restricted metric, is `E`. -/
-private def opensTangentIsometry (x : W) : TangentSpace 𝓘(ℝ, E) x ≃ₗᵢ[ℝ] E where
-  toLinearEquiv := LinearEquiv.refl ℝ E
-  norm_map' v :=
-    -- The norm of `T_x E` is that of `E`, and `tangentSpaceOpenEquiv x` is the identity of `E`.
-    (norm_tangentSpace_vectorSpace (x := (x : E)) (v := v)).symm.trans
-      ((congrArg norm (Manifold.tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, E)) x v)).symm.trans
-        (Manifold.norm_tangentSpace_open W x v).symm)
+/-- The identification of `T_x W` with `E` is the identity of `E`. -/
+private theorem opens_fromTangentSpaceₗᵢ_apply (x : W) (v : TangentSpace 𝓘(ℝ, E) x) :
+    ((Manifold.tangentSpaceOpenLinearIsometryEquiv W x).trans (fromTangentSpaceₗᵢ (x : E))) v =
+      (v : E) := by
+  rw [LinearIsometryEquiv.trans_apply, Manifold.coe_tangentSpaceOpenLinearIsometryEquiv,
+    Manifold.tangentSpaceOpenEquiv_apply]
+  exact fromTangentSpaceₗᵢ_apply (x : E) v
 
 /-- **The Grassmann bundle of an open subset of Euclidean space.** The tangent spaces of `W ⊆ E`
 are `E`, so `G_k(TW)` is `W × G(E, k)`. -/
 def opensHomeomorph [CompleteSpace E] (W : Opens E) (k : ℕ) :
     grassmannBundle E (TangentSpace 𝓘(ℝ, E) : W → Type _) k ≃ₜ
       W × Euclidean.grassmannian ℝ E k :=
-  homeomorphProd k opensTangentIsometry
+  homeomorphProd k
+    (fun x ↦ (Manifold.tangentSpaceOpenLinearIsometryEquiv W x).trans (fromTangentSpaceₗᵢ (x : E)))
     (Manifold.mem_trivializationAt_opens_model_space_baseSet (𝕜 := ℝ))
-    Manifold.trivializationAt_opens_model_space_symmL
+    fun x₀ x v ↦ (Manifold.trivializationAt_opens_model_space_symmL x₀ x v).trans
+      ((LinearIsometryEquiv.eq_symm_apply _).2 (opens_fromTangentSpaceₗᵢ_apply x v))
 
 /-- The point of `W` of a pair of `G_k(TW)`. -/
 @[simp]
@@ -136,9 +137,9 @@ theorem coe_opensHomeomorph_apply_snd [CompleteSpace E]
     ((opensHomeomorph W k p).2 : E →L[ℝ] E) = (p.val.snd : E →L[ℝ] E) := by
   refine (coe_homeomorphProd_apply_snd ..).trans ?_
   ext v
-  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
-  -- `opensTangentIsometry x` is the identity of `E`.
-  rfl
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, opens_fromTangentSpaceₗᵢ_apply]
+  exact congrArg (p.val.snd : E →L[ℝ] E)
+    ((LinearIsometryEquiv.symm_apply_eq _).2 (opens_fromTangentSpaceₗᵢ_apply _ v).symm)
 
 /-- The base point of the point of `G_k(TW)` of a pair `(x, P)` is `x`. -/
 @[simp]
