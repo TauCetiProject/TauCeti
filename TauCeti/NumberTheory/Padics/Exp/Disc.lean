@@ -272,7 +272,7 @@ theorem expSeries_hasSum_exp_of_norm_lt {x : A} (hx : ‖x‖ < amiceRadius p 0)
 
 /-- Continuous ring homomorphisms commute with the exponential on its disc: for `‖x‖ < r₀`,
 `f (exp x) = exp (f x)`. -/
-theorem map_exp_of_norm_lt {B F : Type*} [NormedRing B] [NormedAlgebra ℚ_[p] B] [FunLike F A B]
+theorem map_exp_of_norm_lt {B F : Type*} [NormedRing B] [Algebra ℚ_[p] B] [FunLike F A B]
     [RingHomClass F A B] (f : F) (hf : Continuous f) {x : A} (hx : ‖x‖ < amiceRadius p 0) :
     f (exp x) = exp (f x) :=
   map_exp_of_mem_ball f hf x (mem_eball_radius_expSeries hx)

@@ -16,6 +16,7 @@ import Mathlib.Algebra.Polynomial.Derivation
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.NumberTheory.Padics.Complex.TateTwist
 import TauCeti.RepresentationTheory.PeriodRing.AdjoinLogarithm
 import TauCeti.RingTheory.Derivation.Adjoin
 import TauCeti.RingTheory.Derivation.Basic
@@ -183,8 +184,9 @@ def galoisHom : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (BPdR p →+* BPdR p)
   toFun σ := galoisMap σ
   map_one' := by
     have h : cyclotomicCharacter (PadicAlgCl p) p
-        (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
-      map_one (cyclotomicCharacter (PadicAlgCl p) p)
+        (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 := by
+      simpa only [padicAlgClContinuousCyclotomicCharacter_apply] using
+        map_one (padicAlgClContinuousCyclotomicCharacter p K)
     ext : 1
     · ext b
       simp [galoisMap_algebraMap]
@@ -193,8 +195,9 @@ def galoisHom : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (BPdR p →+* BPdR p)
   map_mul' σ τ := by
     have h : cyclotomicCharacter (PadicAlgCl p) p (σ * τ).toRingEquiv =
         cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv *
-          cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv :=
-      map_mul (cyclotomicCharacter (PadicAlgCl p) p) σ.toRingEquiv τ.toRingEquiv
+          cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv := by
+      simpa only [padicAlgClContinuousCyclotomicCharacter_apply] using
+        map_mul (padicAlgClContinuousCyclotomicCharacter p K) σ τ
     ext : 1
     · ext b
       simp [galoisMap_algebraMap, mul_smul]

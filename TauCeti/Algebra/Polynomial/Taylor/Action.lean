@@ -15,7 +15,7 @@ import Mathlib.Tactic.LinearCombination
 
 Let `G` act on a field `B` of characteristic zero, and let `c : G → B`. An element `g` of `G`
 transforms a polynomial over `B` by acting on its coefficients and then translating the variable by
-`X ↦ X + c g`. If `c` is not a coboundary, that is, not of the form `g ↦ g b - b`, then a nonzero
+`X ↦ X + c g`. If `c` is not a coboundary, that is, not of the form `g ↦ g b - b`, then a
 polynomial dividing all its transforms is constant: the two top coefficients of a nonconstant one
 would exhibit `c` as a coboundary.
 
@@ -25,7 +25,7 @@ nonzero element of `A` dividing all its translates lies in `B`.
 
 ## Main results
 
-* `Polynomial.natDegree_eq_zero_of_forall_dvd_taylor_smul`: a nonzero polynomial dividing all its
+* `Polynomial.natDegree_eq_zero_of_forall_dvd_taylor_smul`: a polynomial dividing all its
   semilinear translates is constant.
 * `Polynomial.exists_algebraMap_eq_of_forall_dvd_smul`: a nonzero element of `B[ℓ]` dividing all its
   translates is a nonzero constant.
@@ -37,11 +37,12 @@ namespace Polynomial
 
 variable {G B : Type*} [Monoid G] [Field B] [CharZero B] [MulSemiringAction G B] {c : G → B}
 
-/-- If `c` is not a coboundary, a nonzero polynomial dividing all its transforms under the action of
+/-- If `c` is not a coboundary, a polynomial dividing all its transforms under the action of
 `g` on coefficients followed by the translation `X ↦ X + c g` is constant. -/
 theorem natDegree_eq_zero_of_forall_dvd_taylor_smul (hc : ∀ b : B, ¬∀ g, g • b - b = c g)
-    {f : B[X]} (hf : f ≠ 0) (h : ∀ g, f ∣ taylor (c g) (g • f)) : f.natDegree = 0 := by
+    {f : B[X]} (h : ∀ g, f ∣ taylor (c g) (g • f)) : f.natDegree = 0 := by
   by_contra hdeg
+  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (Nat.pos_of_ne_zero hdeg)
   have hn : (f.natDegree : B) ≠ 0 := Nat.cast_ne_zero.mpr hdeg
   have hlead : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hf
   -- The two top coefficients exhibit `c` as the coboundary of `-aₙ₋₁ / (n aₙ)`.
@@ -57,9 +58,7 @@ theorem natDegree_eq_zero_of_forall_dvd_taylor_smul (hc : ∀ b : B, ¬∀ g, g 
   have htop : f.leadingCoeff * r = g • f.leadingCoeff := by
     simpa [leadingCoeff_taylor, leadingCoeff_map] using congrArg leadingCoeff hu
   have hnext : f.nextCoeff * r = g • f.nextCoeff + f.natDegree * (f.leadingCoeff * r) * c g := by
-    have := congrArg nextCoeff hu
-    rwa [nextCoeff_mul_C, nextCoeff_taylor, nextCoeff_map_eq, natDegree_map, leadingCoeff_map,
-      MulSemiringAction.toRingHom_apply, MulSemiringAction.toRingHom_apply, ← htop] at this
+    simpa [nextCoeff_taylor, nextCoeff_map_eq, ← htop] using congrArg nextCoeff hu
   have hquot : g • (f.nextCoeff / (f.natDegree * f.leadingCoeff)) =
       g • f.nextCoeff / (f.natDegree * (f.leadingCoeff * r)) := by
     rw [htop]
@@ -78,7 +77,7 @@ theorem exists_algebraMap_eq_of_forall_dvd_smul {ℓ : A}
     {a : A} (ha : a ≠ 0) (hdvd : ∀ g : G, a ∣ g • a) : ∃ b : B, b ≠ 0 ∧ algebraMap B A b = a := by
   obtain ⟨f, rfl⟩ := hℓ.2 a
   have hf : f ≠ 0 := by rintro rfl; exact ha (map_zero _)
-  have hdeg := natDegree_eq_zero_of_forall_dvd_taylor_smul hc hf fun g ↦ by
+  have hdeg := natDegree_eq_zero_of_forall_dvd_taylor_smul hc fun g ↦ by
     have := hdvd g
     rw [smul_aeval_eq_aeval_taylor (hsmul g)] at this
     exact (map_dvd_iff (AlgEquiv.ofBijective _ hℓ)).mp this
