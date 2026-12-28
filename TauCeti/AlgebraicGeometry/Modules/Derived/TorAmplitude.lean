@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Tor amplitude on a scheme is local
@@ -28,6 +29,8 @@ quasi-compact scheme they are the objects of finite Tor amplitude.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.torAmplitude_iff_exists_flat`: Tor amplitude in `[a, b]` means
+  being represented by a complex of flat `𝒪_X`-modules concentrated in degrees `[a, b]`.
 * `AlgebraicGeometry.Scheme.Modules.torAmplitude_derivedRestrict` and
   `AlgebraicGeometry.Scheme.Modules.torAmplitude_iff_of_isOpenCover`: Tor amplitude in `[a, b]`
   passes to open subschemes and is local.
@@ -39,7 +42,8 @@ quasi-compact scheme they are the objects of finite Tor amplitude.
 ## References
 
 * The Stacks Project, Cohomology,
-  [Definition 20.48.1](https://stacks.math.columbia.edu/tag/08CG).
+  [Definition 20.48.1](https://stacks.math.columbia.edu/tag/08CG) and
+  [Lemma 20.48.3](https://stacks.math.columbia.edu/tag/08CI).
 * R. W. Thomason and T. Trobaugh, *Higher algebraic K-theory of schemes and of derived categories*,
   Definition 2.2.11 and 3.1.2.
 -/
@@ -52,27 +56,33 @@ universe w w' w'' u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X Y : Scheme.{u}} [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
-  {a b : ℤ}
+variable {X Y : Scheme.{u}} [dX : HasDerivedCategory.{w} X.Modules]
+  [HasDerivedCategory.{w'} Y.Modules] {a b : ℤ}
+
+/-- **Tor amplitude and flat representatives.** An object of `D(𝒪_X)` has Tor amplitude in `[a, b]`
+if and only if it is represented by a complex of flat `𝒪_X`-modules concentrated in degrees `[a, b]`
+(Stacks, Lemma 20.48.3, Tag 08CI). -/
+theorem torAmplitude_iff_exists_flat {K : DerivedCategory X.Modules} :
+    torAmplitude X.Modules a b K ↔ ∃ L : CochainComplex X.Modules ℤ,
+      L.IsStrictlyGE a ∧ L.IsStrictlyLE b ∧
+        (∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (L.X i))) ∧
+          Nonempty (Q.obj L ≅ K) :=
+  -- `X.Modules` is by definition the category of sheaves of modules over `X.sheaf`, so this is the
+  -- result for ringed sites.
+  @SheafOfModules.torAmplitude_iff_exists_flat _ _ _ _ _ _ X.sheaf dX a b K
 
 /-- For an open immersion `j : Y ⟶ X`, an object `K` of `D(𝒪_X)` and an `𝒪_X`-module `N`, the
 cohomology of `K|_Y ⊗ᴸ N|_Y` is the restriction of the cohomology of `K ⊗ᴸ N`. -/
-private theorem nonempty_homology_derivedTensor_restrict_iso (j : Y ⟶ X) [IsOpenImmersion j]
+private noncomputable def homologyDerivedTensorRestrictIso (j : Y ⟶ X) [IsOpenImmersion j]
     (K : DerivedCategory X.Modules) (N : X.Modules) (n : ℤ) :
-    Nonempty ((homologyFunctor _ n).obj (((TauCeti.derivedTensor Y.Modules).obj
+    (homologyFunctor _ n).obj (((TauCeti.derivedTensor Y.Modules).obj
         (j.derivedRestrict.obj K)).obj ((singleFunctor _ 0).obj (N.restrict j))) ≅
       ((homologyFunctor _ n).obj (((TauCeti.derivedTensor X.Modules).obj K).obj
-        ((singleFunctor _ 0).obj N))).restrict j) := by
-  let F := pullback j
-  let ρ := restrictFunctorIsoPullback j
-  let e₁ : j.derivedRestrict.obj K ≅ F.mapDerivedCategory.obj K :=
-    (NatIso.mapDerivedCategory ρ).app K
-  let e₂ : (singleFunctor _ 0).obj (N.restrict j) ≅
-      F.mapDerivedCategory.obj ((singleFunctor _ 0).obj N) :=
-    (singleFunctor _ 0).mapIso (ρ.app N) ≪≫ ((F.mapDerivedCategorySingleFunctor 0).app N).symm
-  exact ⟨(homologyFunctor _ n).mapIso (((TauCeti.derivedTensor _).mapIso e₁).app _ ≪≫
-    ((TauCeti.derivedTensor _).obj _).mapIso e₂ ≪≫ ((pullbackDerivedTensorIso j).app K).app _) ≪≫
-      (F.mapDerivedCategoryCompHomologyFunctorIso n).app _ ≪≫ (ρ.app _).symm⟩
+        ((singleFunctor _ 0).obj N))).restrict j :=
+  (homologyFunctor _ n).mapIso (((TauCeti.derivedTensor _).obj _).mapIso
+      (((restrictFunctor j).mapDerivedCategorySingleFunctor 0).app N).symm ≪≫
+    (j.derivedRestrictTensorIso.app K).app _) ≪≫
+      ((restrictFunctor j).mapDerivedCategoryCompHomologyFunctorIso n).app _
 
 /-- **Tor amplitude restricts to opens.** If an object of `D(𝒪_X)` has Tor amplitude in `[a, b]`,
 then so has its restriction along an open immersion. -/
@@ -80,11 +90,11 @@ theorem torAmplitude_derivedRestrict (j : Y ⟶ X) [IsOpenImmersion j]
     {K : DerivedCategory X.Modules} (hK : torAmplitude X.Modules a b K) :
     torAmplitude Y.Modules a b (j.derivedRestrict.obj K) := by
   refine torAmplitude_iff.2 fun N n hn ↦ ?_
-  obtain ⟨e⟩ := nonempty_homology_derivedTensor_restrict_iso j K ((pushforward j).obj N) n
   -- `N` is the restriction of its direct image `j_* N`.
   exact ((restrictFunctor j).map_isZero (torAmplitude_iff.1 hK _ n hn)).of_iso
     ((homologyFunctor _ n).mapIso (((TauCeti.derivedTensor _).obj _).mapIso
-      ((singleFunctor _ 0).mapIso ((asIso (restrictAdjunction j).counit).app N).symm)) ≪≫ e)
+      ((singleFunctor _ 0).mapIso ((asIso (restrictAdjunction j).counit).app N).symm)) ≪≫
+        homologyDerivedTensorRestrictIso j K ((pushforward j).obj N) n)
 
 /-- **Tor amplitude in `[a, b]` is local**: for an open cover `U` of `X`, an object of `D(𝒪_X)` has
 Tor amplitude in `[a, b]` exactly when its restriction to every `U i` has. -/
@@ -94,9 +104,9 @@ theorem torAmplitude_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
     torAmplitude X.Modules a b K ↔
       ∀ i, torAmplitude (U i).toScheme.Modules a b ((U i).ι.derivedRestrict.obj K) := by
   refine ⟨fun h i ↦ torAmplitude_derivedRestrict _ h, fun h ↦ torAmplitude_iff.2 fun N n hn ↦
-    (isZero_iff_of_iSup_eq_top U hU.iSup_eq_top _).2 fun i ↦ ?_⟩
-  obtain ⟨e⟩ := nonempty_homology_derivedTensor_restrict_iso (U i).ι K N n
-  exact (torAmplitude_iff.1 (h i) _ n hn).of_iso e.symm
+    (isZero_iff_of_iSup_eq_top U hU.iSup_eq_top _).2 fun i ↦
+      (torAmplitude_iff.1 (h i) _ n hn).of_iso
+        (homologyDerivedTensorRestrictIso (U i).ι K N n).symm⟩
 
 /-- Tor amplitude on an open `V` passes to an open `W` contained in it, for any models of the
 derived categories involved. -/
@@ -195,16 +205,13 @@ theorem locallyFiniteTorAmplitude_eq_finiteTorAmplitude [CompactSpace X] :
   choose U hxU hK using hK
   let (x : X) : HasDerivedCategory (U x).toScheme.Modules := HasDerivedCategory.standard _
   choose a b h using fun x ↦ finiteTorAmplitude_iff.1 (hK x)
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
-    (fun x ↦ (U x).isOpen) fun x _ ↦ Set.mem_iUnion.2 ⟨x, hxU x⟩
+  obtain ⟨t, ht⟩ := (TopologicalSpace.IsOpenCover.of_forall_exists_mem fun x ↦
+    ⟨x, hxU x⟩ : TopologicalSpace.IsOpenCover U).exists_finite_of_compactSpace
   obtain ⟨a', ha⟩ := (t.finite_toSet.image a).bddBelow
   obtain ⟨b', hb⟩ := (t.finite_toSet.image b).bddAbove
-  refine finiteTorAmplitude_iff.2 ⟨a', b', (torAmplitude_iff_of_isOpenCover
-    (U := fun x : t ↦ U x) (.mk (top_le_iff.1 fun x _ ↦ ?_)) K).2 fun x ↦
-      torAmplitude_mono (ha (Set.mem_image_of_mem _ x.property))
-        (hb (Set.mem_image_of_mem _ x.property)) _ (h x)⟩
-  obtain ⟨y, hy, hx⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ x))
-  exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨y, hy⟩, hx⟩
+  exact finiteTorAmplitude_iff.2 ⟨a', b', (torAmplitude_iff_of_isOpenCover ht K).2 fun x ↦
+    torAmplitude_mono (ha (Set.mem_image_of_mem _ x.property))
+      (hb (Set.mem_image_of_mem _ x.property)) _ (h x)⟩
 
 /-- Locally finite Tor amplitude passes to direct summands in `D(𝒪_X)`. -/
 instance isStableUnderRetracts_locallyFiniteTorAmplitude :

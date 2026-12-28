@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
@@ -43,6 +44,8 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
 * `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
   with braided structures.
 * `TauCeti.AlgebraicGeometry.isMonoidal_toTildeΓNatIso_hom`: the adjunction unit is monoidal.
+* `ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde`: `M` is flat if tensoring with `M~` is
+  exact.
 
 ## References
 
@@ -334,6 +337,21 @@ instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : 
   let e : (tilde.functor R).obj ((ModuleCat.free R).obj I) ≅
       (show (Spec R).Modules from _root_.SheafOfModules.free I) := tildeFinsupp I
   exact preservesFiniteLimits_of_natIso ((curriedTensor (Spec R).Modules).mapIso e.symm)
+
+/-- An `R`-module `M` is flat if the associated sheaf `M~` on `Spec R` is flat, because
+`N ↦ N~` is exact, faithful and monoidal. -/
+theorem _root_.ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde {R : CommRingCat.{u}}
+    (M : ModuleCat.{u} R) [PreservesFiniteLimits (tensorLeft (tilde M))] : Module.Flat R M := by
+  have : PreservesFiniteLimits (tensorLeft ((tilde.functor R).obj M)) := ‹_›
+  have : PreservesFiniteLimits (tensorLeft M ⋙ tilde.functor R) :=
+    preservesFiniteLimits_of_natIso (F := tilde.functor R ⋙ tensorLeft ((tilde.functor R).obj M))
+      (Functor.Monoidal.commTensorLeft (tilde.functor R) M)
+  have := this.preservesFiniteLimits WalkingCospan
+  have := preservesMonomorphisms_of_preservesLimitsOfShape (tensorLeft M ⋙ tilde.functor R)
+  have : (tensorLeft M).PreservesMonomorphisms := ⟨fun f _ ↦
+    (tilde.functor R).mono_of_mono_map ((tensorLeft M ⋙ tilde.functor R).map_mono f)⟩
+  exact (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).2
+    (Functor.preservesFiniteLimits_of_preservesMonomorphisms _)
 
 end AlgebraicGeometry
 

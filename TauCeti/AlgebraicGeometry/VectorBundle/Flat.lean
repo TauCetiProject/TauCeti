@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 
 /-!
 # Finite locally free sheaves are the flat sheaves of finite presentation
@@ -17,16 +18,16 @@ quasi-coherent or not. In Lean this is `PreservesFiniteLimits (tensorLeft M)`, s
 `M` is always right exact. This file shows that an `𝒪_X`-module of finite presentation is finite
 locally free if and only if it is flat.
 
-Flatness passes to open subschemes: a module `N` on an open subscheme `j : Y ⟶ X` is the
-restriction of `j_* N`, so `M|_Y ⊗ N` is the restriction of `M ⊗ j_* N`. On an affine scheme, if the
-sheaf `M~` associated with an `R`-module `M` is flat, then so is `M`, because `N ↦ N~` is exact,
-faithful and monoidal. This reduces the statement to modules over a ring, where a flat module of
-finite presentation is projective.
+Flatness passes to open subschemes
+(`AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_tensorLeft_restrict`), and an `R`-module
+`M` is flat if the associated sheaf `M~` on `Spec R` is flat
+(`ModuleCat.flat_of_preservesFiniteLimits_tensorLeft_tilde`). This reduces the statement to modules
+over a ring, where a flat module of finite presentation is projective.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_tensorLeft_restrict`: flatness passes to
-  open subschemes.
+* `AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree`: a
+  finite locally free module is flat.
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_preservesFiniteLimits_tensorLeft`: a
   module of finite presentation is finite locally free if and only if it is flat.
 
@@ -45,36 +46,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X Y : Scheme.{u}}
-
-/-- The restriction of a flat module along an open immersion is flat: tensoring with `M|_Y` is the
-exact functor `N ↦ (M ⊗ j_* N)|_Y`. -/
-theorem preservesFiniteLimits_tensorLeft_restrict (j : Y ⟶ X) [IsOpenImmersion j] (M : X.Modules)
-    [PreservesFiniteLimits (tensorLeft M)] : PreservesFiniteLimits (tensorLeft (M.restrict j)) := by
-  have : (pushforward j).IsRightAdjoint := (restrictAdjunction j).isRightAdjoint
-  let e : pushforward j ⋙ pullback j ≅ 𝟭 _ :=
-    Functor.isoWhiskerLeft _ (restrictFunctorIsoPullback j).symm ≪≫
-      asIso (restrictAdjunction j).counit
-  have : PreservesFiniteLimits (pushforward j ⋙ tensorLeft M ⋙ pullback j) := inferInstance
-  exact preservesFiniteLimits_of_natIso (F := pushforward j ⋙ tensorLeft M ⋙ pullback j)
-    (Functor.isoWhiskerLeft (pushforward j) (Functor.Monoidal.commTensorLeft (pullback j) M).symm ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight e (tensorLeft ((pullback j).obj M)) ≪≫ Functor.leftUnitor _ ≪≫
-      (curriedTensor _).mapIso ((restrictFunctorIsoPullback j).app M).symm)
-
-/-- An `R`-module `M` is flat if the associated sheaf `M~` on `Spec R` is flat. -/
-theorem flat_of_preservesFiniteLimits_tensorLeft_tilde {R : CommRingCat.{u}} (M : ModuleCat.{u} R)
-    [PreservesFiniteLimits (tensorLeft (tilde M))] : Module.Flat R M := by
-  have : PreservesFiniteLimits (tensorLeft ((tilde.functor R).obj M)) := ‹_›
-  have : PreservesFiniteLimits (tensorLeft M ⋙ tilde.functor R) :=
-    preservesFiniteLimits_of_natIso (F := tilde.functor R ⋙ tensorLeft ((tilde.functor R).obj M))
-      (Functor.Monoidal.commTensorLeft (tilde.functor R) M)
-  have := this.preservesFiniteLimits WalkingCospan
-  have := preservesMonomorphisms_of_preservesLimitsOfShape (tensorLeft M ⋙ tilde.functor R)
-  have : (tensorLeft M).PreservesMonomorphisms := ⟨fun f _ ↦
-    (tilde.functor R).mono_of_mono_map ((tensorLeft M ⋙ tilde.functor R).map_mono f)⟩
-  exact (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).2
-    (Functor.preservesFiniteLimits_of_preservesMonomorphisms _)
+variable {X : Scheme.{u}}
 
 /-- A finite locally free module is flat. -/
 theorem preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree {M : X.Modules}
@@ -100,7 +72,7 @@ theorem isFiniteLocallyFree_iff_preservesFiniteLimits_tensorLeft (M : X.Modules)
     (@asIso _ _ _ _ K.fromTildeΓ (isIso_fromTildeΓ_of_isQuasicoherent K)).symm
   have : PreservesFiniteLimits (tensorLeft (tilde (moduleSpecΓFunctor.obj K))) :=
     preservesFiniteLimits_of_natIso ((curriedTensor _).mapIso e)
-  have := flat_of_preservesFiniteLimits_tensorLeft_tilde (moduleSpecΓFunctor.obj K)
+  have := (moduleSpecΓFunctor.obj K).flat_of_preservesFiniteLimits_tensorLeft_tilde
   let eΓ : Γ(M, U) ≃ₗ[Γ(X, U)] moduleSpecΓFunctor.obj K := M.fromSpecSectionsEquiv hU
   have : Module.Flat Γ(X, U) Γ(M, U) := .of_linearEquiv eΓ
   exact Module.Flat.projective_of_finitePresentation

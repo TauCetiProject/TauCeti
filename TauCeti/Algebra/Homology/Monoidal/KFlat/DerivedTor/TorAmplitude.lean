@@ -14,9 +14,9 @@ Let `C` be an abelian braided monoidal category with right exact tensor product 
 resolutions, for example sheaves of modules over a sheaf of commutative rings. A complex of flat
 objects concentrated in degrees `[a, b]` has Tor amplitude in `[a, b]`
 (`DerivedCategory.torAmplitude_Q_obj_of_flat`). This file proves the converse: an object with Tor
-amplitude in `[a, b]` which is represented by a complex `P` of flat objects vanishing in degrees
-`> b` is represented by the canonical truncation `τ_{≥ a} P`, and this is a complex of flat objects
-concentrated in degrees `[a, b]`.
+amplitude in `[a, b]` which is represented by a complex `P` vanishing in degrees `> b`, with flat
+terms in degrees `> a`, is represented by the canonical truncation `τ_{≥ a} P`, and this is a
+complex of flat objects concentrated in degrees `[a, b]`.
 
 Only the lowest term of `τ_{≥ a} P`, the cokernel of `Pᵃ⁻¹ ⟶ Pᵃ`, needs an argument. It is the third
 object of a distinguished triangle whose other two objects are `τ_{≥ a} P` and a complex of flat
@@ -127,30 +127,34 @@ theorem preservesFiniteLimits_tensorLeft_X_of_torAmplitude (L : CochainComplex C
     (HomologicalComplex.eval C _ i).mapIso e ≪≫
       HomologicalComplex.singleObjXSelf (.up ℤ) i M).symm hM
 
-/-- Let `P` be a complex of flat objects vanishing in degrees `> b`. If its canonical truncation
-`τ_{≥ a} P` has Tor amplitude in `[a, b]`, then `τ_{≥ a} P` is a complex of flat objects. -/
+/-- Let `P` be a complex vanishing in degrees `> b` whose terms in degrees `> a` are flat. If its
+canonical truncation `τ_{≥ a} P` has Tor amplitude in `[a, b]`, then `τ_{≥ a} P` is a complex of
+flat objects. -/
 theorem preservesFiniteLimits_tensorLeft_truncGE_X_of_torAmplitude (P : CochainComplex C ℤ)
-    [P.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))]
+    [P.IsStrictlyLE b]
+    (hP : ∀ i, a < i → PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i)))
     (h : torAmplitude C a b (Q.obj (P.truncGE a))) (i : ℤ) :
     PreservesFiniteLimits (MonoidalCategory.tensorLeft ((P.truncGE a).X i)) :=
   (P.truncGE a).preservesFiniteLimits_tensorLeft_X_of_torAmplitude (fun j hj ↦
+    have := hP j hj
     preservesFiniteLimits_of_natIso
       ((MonoidalCategory.curriedTensor C).mapIso (P.truncGEXIso a j hj).symm)) h i
 
 /-- **Flat representatives.** If an object `K` with Tor amplitude in `[a, b]` is represented by a
-complex of flat objects vanishing in degrees `> b`, then it is represented by a complex of flat
-objects concentrated in degrees `[a, b]`. -/
+complex vanishing in degrees `> b` whose terms in degrees `> a` are flat, then it is represented by
+a complex of flat objects concentrated in degrees `[a, b]`. -/
 theorem exists_flat_iso_of_torAmplitude {K : DerivedCategory C} (hK : torAmplitude C a b K)
     (P : CochainComplex C ℤ) [P.IsStrictlyLE b]
-    [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))] (e : Q.obj P ≅ K) :
+    (hP : ∀ i, a < i → PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i)))
+    (e : Q.obj P ≅ K) :
     ∃ L : CochainComplex C ℤ, L.IsStrictlyGE a ∧ L.IsStrictlyLE b ∧
       (∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (L.X i))) ∧
         Nonempty (Q.obj L ≅ K) := by
-  have hP := (torAmplitude C a b).prop_of_iso e.symm hK
-  have : P.IsGE a := (isGE_Q_obj_iff P a).1 (isGE_and_isLE_of_torAmplitude hP).1
+  have hK := (torAmplitude C a b).prop_of_iso e.symm hK
+  have : P.IsGE a := (isGE_Q_obj_iff P a).1 (isGE_and_isLE_of_torAmplitude hK).1
   let e' := asIso (Q.map (P.πTruncGE a))
   exact ⟨P.truncGE a, inferInstance, inferInstance,
-    P.preservesFiniteLimits_tensorLeft_truncGE_X_of_torAmplitude
-      ((torAmplitude C a b).prop_of_iso e' hP), ⟨e'.symm ≪≫ e⟩⟩
+    P.preservesFiniteLimits_tensorLeft_truncGE_X_of_torAmplitude hP
+      ((torAmplitude C a b).prop_of_iso e' hK), ⟨e'.symm ≪≫ e⟩⟩
 
 end CochainComplex

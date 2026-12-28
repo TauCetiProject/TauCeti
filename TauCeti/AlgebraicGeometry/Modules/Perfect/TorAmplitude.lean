@@ -11,6 +11,7 @@ import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.TorAmplitude
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Comparison
 import TauCeti.AlgebraicGeometry.VectorBundle.Flat
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Perfect complexes are the pseudo-coherent complexes of locally finite Tor amplitude
@@ -85,15 +86,13 @@ private theorem isFiniteLocallyFree_truncGE_X {P : CochainComplex X.Modules ℤ}
   · exact (isFiniteLocallyFree X).prop_of_isZero ((P.truncGE a).isZero_of_isStrictlyGE a i)
   · -- The lowest term `(τ_{≥ i} P)ⁱ` is the cokernel of `Pⁱ⁻¹ ⟶ Pⁱ`, so it is of finite
     -- presentation. It is flat because of the Tor amplitude.
-    have (j : ℤ) : (P.X j).IsFinitePresentation := (hfl j).2
     have : ((P.truncGE i).X i).IsFinitePresentation :=
-      (isFinitePresentation X).prop_of_iso
-        ((cokernelIsCokernel (P.d (i - 1) i)).coconePointUniqueUpToIso
-          (P.opcyclesIsCokernel (i - 1) i (by simp)) ≪≫ (P.truncGEXIsoOpcycles i).symm)
-        (isFinitePresentation_cokernel (P.d (i - 1) i))
+      (isFinitePresentation X).prop_of_iso (P.truncGEXIsoOpcycles i).symm
+        ((isFinitePresentation X).prop_of_isColimit_cokernelCofork
+          (P.opcyclesIsCokernel (i - 1) i (by simp)) (hfl _).2 (hfl _).2)
     exact (isFiniteLocallyFree_iff_preservesFiniteLimits_tensorLeft _).2
-      ((P.truncGE i).preservesFiniteLimits_tensorLeft_X_of_torAmplitude (fun j hj ↦
-        preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (hgt j hj)) h i)
+      (P.preservesFiniteLimits_tensorLeft_truncGE_X_of_torAmplitude (fun j _ ↦
+        preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (hfl j)) h i)
   · exact hgt i hi
 
 /-- **Strictly perfect representatives of given amplitude.** Let `E` be an object of `D(𝒪_X)` with
@@ -107,17 +106,13 @@ theorem exists_isStrictlyPerfect_of_torAmplitude {P : CochainComplex X.Modules �
       P'.IsStrictlyLE b ∧ Nonempty (Q.obj P' ≅ E) := by
   obtain ⟨_, _⟩ := isGE_and_isLE_of_torAmplitude hE
   obtain hab | hab := lt_or_ge b a
-  · have hz (i : ℤ) : IsZero ((0 : CochainComplex X.Modules ℤ).X i) :=
-      (HomologicalComplex.eval _ _ i).map_isZero (isZero_zero _)
-    exact ⟨0, isStrictlyPerfect_zero X, (CochainComplex.isStrictlyGE_iff _ _).2 fun i _ ↦ hz i,
-      (CochainComplex.isStrictlyLE_iff _ _).2 fun i _ ↦ hz i,
+  · exact ⟨0, isStrictlyPerfect_zero X, inferInstance, inferInstance,
       ⟨(Q.map_isZero (isZero_zero _)).iso (TStructure.t.isZero E b a hab)⟩⟩
   have hPb : P.IsLE b := (isLE_Q_obj_iff P b).1 ((isLE_iff _ _).2 fun i hi ↦
     have := hf i (by lia)
     (E.isZero_of_isLE b i hi).of_iso (asIso ((homologyFunctor _ i).map f)))
   let P₁ := P.truncLE b
   have hP₁ : isStrictlyPerfect X P₁ := isStrictlyPerfect_truncLE hP ((P.isLE_iff b).1 hPb)
-  have : IsIso (Q.map (P.ιTruncLE b)) := (isIso_Q_map_iff_quasiIso _ _).2 inferInstance
   obtain ⟨e⟩ := nonempty_iso_of_isIso_homology_of_isGE (Q.map (P₁.πTruncGE a))
     (Q.map (P.ιTruncLE b) ≫ f) a (fun i hi ↦
       (isIso_homologyFunctor_map_Q_map_iff _ i).2 (P₁.quasiIsoAt_πTruncGE a i hi)) fun i hi ↦ by
@@ -145,8 +140,8 @@ theorem torAmplitude_and_isPseudoCoherentGE_iff (E : DerivedCategory X.Modules) 
         (torAmplitude_derivedRestrict _ h)⟩
   · choose U hx P hP _ _ e using h
     let (x : X) : HasDerivedCategory (U x).toScheme.Modules := HasDerivedCategory.standard _
-    exact (torAmplitude_iff_of_isOpenCover (U := U) (.mk (top_le_iff.1 fun x _ ↦
-      TopologicalSpace.Opens.mem_iSup.2 ⟨x, hx x⟩)) E).2 fun x ↦
+    exact (torAmplitude_iff_of_isOpenCover (U := U)
+      (.of_forall_exists_mem fun x ↦ ⟨x, hx x⟩) E).2 fun x ↦
         (torAmplitude _ a b).prop_of_iso (e x).some (torAmplitude_Q_obj_of_isStrictlyPerfect (hP x))
   · obtain ⟨U, hx, P, hP, _, _, e⟩ := h x
     exact ⟨U, hx, P, hP, e⟩
@@ -180,8 +175,8 @@ theorem isPerfect_iff_isPseudoCoherentComplex_and_locallyFiniteTorAmplitude
     fun ⟨hpc, h⟩ ↦ ?_⟩
   choose U hx h using (locallyFiniteTorAmplitude_iff E).1 h
   let (x : X) : HasDerivedCategory (U x).toScheme.Modules := HasDerivedCategory.standard _
-  refine (isPerfect_iff_of_isOpenCover (U := U) (.mk (top_le_iff.1 fun x _ ↦
-    TopologicalSpace.Opens.mem_iSup.2 ⟨x, hx x⟩)) E).2 fun x ↦ ?_
+  refine (isPerfect_iff_of_isOpenCover (U := U)
+    (.of_forall_exists_mem fun x ↦ ⟨x, hx x⟩) E).2 fun x ↦ ?_
   obtain ⟨a, b, h⟩ := finiteTorAmplitude_iff.1 (h x)
   exact isPerfect_of_torAmplitude_of_isPseudoCoherentGE h (isPseudoCoherentGE_derivedRestrict _
     (isPseudoCoherentComplex_iff_forall_isPseudoCoherentGE.1 hpc _))

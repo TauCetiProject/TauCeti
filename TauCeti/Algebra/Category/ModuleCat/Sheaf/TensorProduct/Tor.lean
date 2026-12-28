@@ -59,7 +59,8 @@ theorem _root_.SheafOfModules.torAmplitude_iff_exists_flat {a b : ℤ}
   obtain ⟨M, _, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
   obtain ⟨P, π, _, _, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE M b
-  exact CochainComplex.exists_flat_iso_of_torAmplitude hK P (asIso (Q.map π) ≪≫ e.symm)
+  exact CochainComplex.exists_flat_iso_of_torAmplitude hK P (fun _ _ ↦ inferInstance)
+    (asIso (Q.map π) ≪≫ e.symm)
 
 end FlatRepresentatives
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.DerivedTensor
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
@@ -21,6 +22,11 @@ Pullback along a flat morphism `f : X ⟶ Y`, for instance an open immersion, is
 functor `f^* : D(𝒪_Y) ⥤ D(𝒪_X)` it induces commutes with derived tensor products
 (`AlgebraicGeometry.Scheme.Modules.pullbackDerivedTensorIso`). No quasi-coherence or boundedness is
 assumed.
+
+For an open immersion `j : Y ⟶ X`, the same holds for derived restriction
+`AlgebraicGeometry.Scheme.Hom.derivedRestrict j`: there is an isomorphism
+`K|_Y ⊗ᴸ L|_Y ≅ (K ⊗ᴸ L)|_Y` (`AlgebraicGeometry.Scheme.Hom.derivedRestrictTensorIso`), and it is
+the isomorphism for `j^*` transported along `K|_Y ≅ j^* K`.
 
 ## References
 
@@ -81,3 +87,49 @@ lemma pullbackDerivedTensorIso_hom :
   (rfl)
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Modules
+
+variable {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] [HasDerivedCategory.{w₂} Y.Modules]
+  (j : Y ⟶ X) [IsOpenImmersion j]
+
+/-- **Restriction to an open subscheme commutes with derived tensor products**: for an open
+immersion `j : Y ⟶ X`, the isomorphism `K|_Y ⊗ᴸ L|_Y ≅ (K ⊗ᴸ L)|_Y`, natural in the objects `K` and
+`L` of `D(𝒪_X)`. It is `Scheme.Modules.pullbackDerivedTensorIso j`, transported along the
+identification `Scheme.Modules.restrictFunctorIsoPullback j` of restriction with pullback. -/
+def derivedRestrictTensorIso :
+    (Modules.restrictFunctor j).derivedTensorOfMap ≅ (Modules.restrictFunctor j).mapDerivedTensor :=
+  let ρ := NatIso.mapDerivedCategory (restrictFunctorIsoPullback j)
+  (((Functor.whiskeringLeft₂ _).mapIso ρ).app _ ≪≫
+    ((Functor.whiskeringLeft₂ _).obj _).mapIso ρ).app _ ≪≫ pullbackDerivedTensorIso j ≪≫
+      Functor.isoWhiskerLeft _ ((Functor.whiskeringRight _ _ _).mapIso ρ.symm)
+
+/-- The components `K|_Y ⊗ᴸ L|_Y ⟶ (K ⊗ᴸ L)|_Y` of `derivedRestrictTensorIso`, in terms of the
+isomorphism `j^* K ⊗ᴸ j^* L ≅ j^* (K ⊗ᴸ L)`. -/
+@[reassoc]
+lemma derivedRestrictTensorIso_hom_app_app (K L : DerivedCategory X.Modules) :
+    ((derivedRestrictTensorIso j).hom.app K).app L =
+      ((TauCeti.derivedTensor _).map
+          ((NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).hom).app K)).app _ ≫
+        ((TauCeti.derivedTensor _).obj _).map
+          ((NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).hom).app L) ≫
+        ((pullbackDerivedTensorIso j).hom.app K).app L ≫
+        (NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).inv).app _ := by
+  simp [derivedRestrictTensorIso]
+
+/-- The components `(K ⊗ᴸ L)|_Y ⟶ K|_Y ⊗ᴸ L|_Y` of the inverse of `derivedRestrictTensorIso`, in
+terms of the isomorphism `j^* K ⊗ᴸ j^* L ≅ j^* (K ⊗ᴸ L)`. -/
+@[reassoc]
+lemma derivedRestrictTensorIso_inv_app_app (K L : DerivedCategory X.Modules) :
+    ((derivedRestrictTensorIso j).inv.app K).app L =
+      (NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).hom).app _ ≫
+        ((pullbackDerivedTensorIso j).inv.app K).app L ≫
+        ((TauCeti.derivedTensor _).obj _).map
+          ((NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).inv).app L) ≫
+        ((TauCeti.derivedTensor _).map
+          ((NatTrans.mapDerivedCategory (restrictFunctorIsoPullback j).inv).app K)).app _ := by
+  simp [derivedRestrictTensorIso]
+
+end AlgebraicGeometry.Scheme.Hom
