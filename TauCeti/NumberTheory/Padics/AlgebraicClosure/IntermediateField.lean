@@ -56,8 +56,9 @@ theorem norm_algebraMap_eq (x : L) :
   have := Algebra.IsAlgebraic.tower_bot ℚ_[p] L (PadicAlgCl p)
   rw [norm_eq_algebraicExtensionNormedField_norm_padic (p := p),
     algebraicExtensionNormedField_norm_def, algebraicExtensionNormedField_norm_def]
-  exact (@spectralNorm.eq_of_tower ℚ_[p] (normalizedNontriviallyNormedField ℚ_[p]).toNormedField
-    (PadicAlgCl p) _ _ L _ _ _ _ x).symm
+  -- Both spectral norms are taken over `ℚ_[p]` with its normalized absolute value.
+  let _ : NormedField ℚ_[p] := (normalizedNontriviallyNormedField ℚ_[p]).toNormedField
+  exact (spectralNorm.eq_of_tower x).symm
 
 /-- The norm of `PadicAlgCl p` induces on an embedded extension of `ℚ_[p]` the order of its
 valuation. -/

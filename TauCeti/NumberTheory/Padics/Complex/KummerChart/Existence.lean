@@ -12,13 +12,12 @@ import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.LocalField.Teichmuller
 import TauCeti.NumberTheory.Padics.Complex.IntegerEmbedding
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.PowerSeries.Adic.Surjective
 import TauCeti.RingTheory.PowerSeries.RingHom
 
 /-!
@@ -34,13 +33,14 @@ uniformizer of `𝒪[K]`, let `e` and `f` be the ramification index and the resi
 series over `Λ` at `[u]`. Composed with `θ`, this gives a map `Λ⟦X⟧ → 𝓞_ℂ_[p]` whose image contains
 `𝒪[K]`: modulo `π`, every element of `𝒪[K]` is a Teichmüller representative, and these are values
 of `θ` on `Λ`; the remainders are expanded in the same way. The unit `v = -p / π ^ e` of `𝒪[K]` is
-therefore the value of a power series, which is a unit since its value is one. This is the unit
-series `A` of a chart with `z = [u]` and `E = z ^ e A(z) + p`.
+therefore the value of a power series, which is a unit since `v` is a unit and `Λ⟦X⟧ → 𝓞_ℂ_[p]` is a
+local homomorphism. This is the unit series `A` of a chart with `z = [u]` and `E = z ^ e A(z) + p`.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_fontaineTheta_eq_algebraMap`: if `Λ⟦X⟧` maps to `A_inf`
-  with `θ(X)` a uniformizer of `𝒪[K]`, then the image of `Λ⟦X⟧` under `θ` contains `𝒪[K]`.
+* `TauCeti.PadicComplexInt.exists_fontaineTheta_eq_algebraMap`: if `Λ⟦X⟧` maps to `A_inf`,
+  extending the inclusion of `Λ`, with `θ(X)` a uniformizer of `𝒪[K]`, then the image of `Λ⟦X⟧`
+  under `θ` contains `𝒪[K]`.
 * `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_z_eq`: every uniformizer of `𝒪[K]` is
   `θ(z)` for a chart with the residue degree and the ramification index of `K`.
 * `TauCeti.PadicComplexInt.KummerChart.exists_of_range_eq_embeddingSubgroup`: the Kummer chart of
@@ -109,14 +109,8 @@ theorem exists_fontaineTheta_eq_algebraMap
       exact hat
     refine ⟨C (WittVector.teichmuller p ⟨a, ha⟩), y, ?_⟩
     rw [hr, ← map_mul, ← hy, ← map_add, add_sub_cancel]
-  obtain ⟨g, hg⟩ := IsDerivedComplete.of_isAdicComplete.mem_range_of_approx
-    (mem_span_singleton_self X) (f' := ι π) ψ.toAddMonoidHom
-    (fun g ↦ by
-      rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, smul_eq_mul, map_mul, hψX,
-        smul_eq_mul]) ι
-    (by simpa only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, smul_eq_mul]
-      using happrox) x
-  rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, RingHom.comp_apply] at hg
+  obtain ⟨g, hg⟩ := mem_range_powerSeries_of_approx ι ψ hψX happrox x
+  rw [RingHom.comp_apply] at hg
   exact ⟨g, by rw [hg, coe_integerEmbedding]⟩
 
 /-- **The chart of a uniformizer.** Let `K / ℚ_[p]` be a finite extension inside `PadicAlgCl p`.
@@ -144,15 +138,14 @@ theorem exists_chart_fontaineTheta_z_eq {π : 𝒪[K]} (hπ : Irreducible π) :
       (ι π)) hw'
   obtain ⟨g, hg⟩ := exists_fontaineTheta_eq_algebraMap hC hπ (by rw [hX, hι]) w
   replace hg : fontaineTheta 𝓞_ℂ_[p] p (ev g) = ι w := Subtype.ext (hg.trans (hι w).symm)
-  -- `g` is a unit because its value `ι w` is one.
+  -- `g` is a unit because `ψ` is local and its value `ι w` is a unit.
   let ψ := (fontaineTheta 𝓞_ℂ_[p] p).comp ev
   have hlocal : IsLocalHom (ψ.comp C) := by
     have hf := (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne'
     let _ := (isField_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p hf).toField
     have := perfectRing_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p _ hf
-    refine ⟨fun a ha ↦ (TauCeti.IsLocalRing.isUnit_iff_not_dvd
-      (WittVector.irreducible p).maximalIdeal_eq).2 fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p])) ?_⟩
-    exact isUnit_of_dvd_unit (by simpa using map_dvd (ψ.comp C) h) ha
+    exact TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map (ψ.comp C)
+      (WittVector.irreducible p) (by simpa using (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p])))
   have hψ : IsLocalHom ψ := ψ.isLocalHom_of_comp_C <| by
     rw [IsLocalRing.ringJacobson_eq_maximalIdeal, RingHom.comp_apply, hX]
     exact PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one.2
