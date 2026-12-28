@@ -241,10 +241,11 @@ section ClosedImmersion
 
 variable {X W : Scheme.{u}}
 
-/-- Along a quasi-compact preimmersion that preserves heights, Mathlib's pushforward of cycles with
-height weights transports coefficients: preimmersions have residue degree one. -/
+/-- Along a quasi-compact preimmersion that preserves the height of `y`, Mathlib's pushforward of
+cycles with height weights transports the coefficient at `y`: preimmersions have residue degree
+one. -/
 lemma map_height_apply_of_isPreimmersion (i : W ⟶ X) [IsPreimmersion i] [QuasiCompact i]
-    (hi : ∀ y, height (i y) = height y) (c : AlgebraicCycle W R) (y : W) :
+    {y : W} (hi : height (i y) = height y) (c : AlgebraicCycle W R) :
     map i height height c (i y) = c y := by
   rw [map, Function.locallyFinsupp.map_apply, ← Set.image_singleton,
     i.isEmbedding.injective.preimage_image, finsum_mem_singleton]
@@ -258,7 +259,7 @@ variable (i : W ⟶ X) [IsClosedImmersion i]
 coefficients: closed immersions preserve heights and have residue degree one. -/
 lemma map_height_apply_of_isClosedImmersion (c : AlgebraicCycle W R) (y : W) :
     map i height height c (i y) = c y :=
-  map_height_apply_of_isPreimmersion i i.height_apply_eq_height c y
+  map_height_apply_of_isPreimmersion i (i.height_apply_eq_height y) c
 
 /-- Along a closed immersion, the pushforward with height weights is supported on the image of the
 support. -/

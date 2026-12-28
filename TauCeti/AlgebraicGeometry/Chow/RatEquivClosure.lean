@@ -32,6 +32,8 @@ finite type over a field, and `dim {y}⁻` for the inclusion of the fibre over `
 * `Chow.RatEquivFamily.closure`: the closure in `X` of a family on `U`.
 * `Chow.RatEquivFamily.range_i_closure`: the members of the closure are supported on the closures
   of the members of the family.
+* `Chow.RatEquivFamily.functionFieldMap_toImage_r_closure`: the rational functions of the closure
+  pull back to those of the family.
 * `Chow.RatEquivFamily.component_closure_apply` and `Chow.RatEquivFamily.cycle_closure_apply`: on
   `U`, the summands and the cycle of the closure are those of the family.
 * `Chow.RatEquivFamily.support_cycle_closure_subset`: the cycle of the closure is supported on the
@@ -90,6 +92,14 @@ lemma range_i_closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) = hei
     (hn : n + d = n') (b : G.ι) :
     Set.range ((G.closure j hd hn).i b) = _root_.closure (j '' Set.range (G.i b)) :=
   range_imageι_comp j G b
+
+/-- The rational functions of the closure in `X` of a family on `U` pull back to those of the
+family. -/
+lemma functionFieldMap_toImage_r_closure [QuasiCompact j] {d : ℕ}
+    (hd : ∀ u, height (j u) = height u + d) (hn : n + d = n') (b : G.ι) :
+    (G.i b ≫ j).toImage.functionFieldMap ((G.closure j hd hn).r b).val = G.r b :=
+  -- by definition, the rational function of the closure is the inverse image of `G.r b`
+  IsIso.inv_hom_id_apply (G.i b ≫ j).toImage.functionFieldMap (G.r b).val
 
 variable [QuasiCompact j] [IsLocallyNoetherian X] {d : ℕ} (hd : ∀ u, height (j u) = height u + d)
   (hn : n + d = n')
@@ -157,7 +167,7 @@ lemma component_closure_apply_eq_zero (b : G.ι) {V : X.Opens} {x : X} (hx : x �
       obtain ⟨y, hy⟩ := q.denseRange.exists_mem_open (ι ⁻¹ᵁ V).isOpen ⟨w, hx⟩
       exact ⟨⟨y, by rw [← hq]; exact hy⟩⟩
     refine ((G.closure j hd hn).component_apply b w).trans ?_
-    have hr : inv q.functionFieldMap (G.r b) =
+    have hr : ((G.closure j hd hn).r b).val =
         (G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a) := by
       apply q.functionFieldMap.hom.injective
       have key (f : G.W b ⟶ X) (hf : q ≫ ι = f) [Nonempty (f ⁻¹ᵁ V)] :
@@ -165,7 +175,7 @@ lemma component_closure_apply_eq_zero (b : G.ι) {V : X.Opens} {x : X} (hx : x �
             q.functionFieldMap ((G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a)) := by
         subst hf
         exact congr($(q.germToFunctionField_functionFieldMap (ι ⁻¹ᵁ V)) (ι.app V a)).symm
-      rw [IsIso.inv_hom_id_apply, ← h, key _ hq]
+      exact (G.functionFieldMap_toImage_r_closure j hd hn b).trans (h.symm.trans (key _ hq))
     exact (congrArg (fun r ↦ Scheme.ord r w) hr).trans (Scheme.ord_of_isUnit (ha.map _) hx)
   · exact (G.closure j hd hn).component_apply_eq_zero_of_notMem_range b hxb
 
@@ -180,7 +190,7 @@ lemma cycle_closure_eq_map [IsLocallyNoetherian U] (hd : ∀ u, height (j u) = h
   by_cases hx : x ∈ Set.range j
   · obtain ⟨u, rfl⟩ := hx
     rw [cycle_closure_apply, AlgebraicCycle.map_height_apply_of_isPreimmersion j
-      (fun u ↦ by simpa using hd u)]
+      (by simpa using hd u)]
   · rw [cycle_apply, AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx]
     exact finsum_eq_zero_of_forall_eq_zero fun b ↦ h b x hx
 

@@ -411,7 +411,7 @@ lemma mem_admissibleCubePoints_of_map_mem (f : U ⟶ X) [IsOpenImmersion f]
   obtain ⟨hx, hZ⟩ := mem_admissibleCubePoints_iff.mp hx
   refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hZ.preimage f).mono ?_⟩
   · rw [mem_pointsOfDimension] at hx ⊢
-    rwa [← height_apply_of_isOpenImmersion k g x]
+    rwa [← height_apply_of_surjectiveOnStalks k g x]
   · exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure g.continuous
 
 /-- Restriction of raw cubical cycles to an open subscheme. -/

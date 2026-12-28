@@ -143,8 +143,7 @@ theorem mem_ratEquiv_of_coe_eq_map_principalIntersection_sub {n : ℤ}
   have : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian (P ↘ Spec (.of k))
   classical
   have hd (u : A) : height (j u) = height u + (0 : ℕ) := by
-    simpa using height_apply_eq_height_of_residueDegree_ne_zero k j (x := u)
-      (by simp [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks])
+    simpa using height_apply_of_surjectiveOnStalks k j u
   -- the rational functions `f / g` on the closures of the points of `α`
   obtain ⟨r, hαr, hr⟩ := RatEquivFamily.exists_cycle_ofSupport_eq_principalIntersection_sub α f g
   have hv {h : Γ(A, ⊤)} {v : A} :=
@@ -184,8 +183,7 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
   have : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian (P ↘ Spec (.of k))
   have : IsLocallyNoetherian W := LocallyOfFiniteType.isLocallyNoetherian i
   have hd (u : A) : height (j u) = height u + (0 : ℕ) := by
-    simpa using height_apply_eq_height_of_residueDegree_ne_zero k j (x := u)
-      (by simp [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks])
+    simpa using height_apply_of_surjectiveOnStalks k j u
   -- `W` is finite-dimensional, being integral and locally of finite type over `k`
   obtain ⟨n, hW⟩ : ∃ n : ℤ, genericPoint W ∈ pointsOfDimension W (n + 1) := by
     refine i.induced_over (Spec (.of k)) ?_
@@ -213,7 +211,8 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
       ((G.closure j hd (add_zero n)).r PUnit.unit)).trans ?_
     congr 2
     ext
-    refine q.functionFieldMap.hom.injective ((IsIso.inv_hom_id_apply _ _).trans ?_)
+    refine q.functionFieldMap.hom.injective
+      ((G.functionFieldMap_toImage_r_closure j hd (add_zero n) PUnit.unit).trans ?_)
     exact congr($hq r).symm
   rw [AlgebraicCycle.map_height_comp k, ← map_div_eq_principalIntersection_sub i r' hf hr,
     ← RatEquivFamily.cycle_single i hW, ← hG, hC,

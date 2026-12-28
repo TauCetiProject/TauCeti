@@ -130,24 +130,14 @@ private lemma exists_mul_functionFieldMap_eq_sub_one {r : X.functionFieldˣ} (hr
   obtain ⟨c, hc⟩ := (IsFractionRing.surjective_iff_isField (R := X.functionField)
     (K := (Spec X.functionField).functionField)).mpr (Field.toIsField _)
       (1 - e.functionFieldMap r)⁻¹
-  refine ⟨(Scheme.ΓSpecIso X.functionField).inv c, ?_⟩
-  have ht : (Spec X.functionField).germToFunctionField ⊤
-      ((Scheme.ΓSpecIso X.functionField).inv c) = (1 - e.functionFieldMap r)⁻¹ := hc
+  refine ⟨algebraMap X.functionField Γ(Spec X.functionField, ⊤) c, ?_⟩
+  have ht := (Scheme.germToFunctionField_Spec_algebraMap X.functionField ⊤ c).trans hc
   have h : (1 - e.functionFieldMap r)⁻¹ * e.functionFieldMap r =
       (1 - e.functionFieldMap r)⁻¹ - 1 := by
     field_simp
     ring
   rw [ht]
   exact ⟨inv_ne_zero h1, h ▸ mul_ne_zero (inv_ne_zero h1) hr0, h⟩
-
-/-- The projection to `X` of the generic point of the closure of a graph has residue degree one. -/
-private lemma residueDegree_imageι_genericPoint {A : Scheme.{u}}
-    (s : Spec X.functionField ⟶ A) (p : A ⟶ X) (hsp : s ≫ p = X.fromSpecStalk (genericPoint X)) :
-    p.residueDegree (s.imageι (genericPoint s.image)) = 1 := by
-  have h := Scheme.Hom.residueDegree_comp s p (genericPoint _)
-  rw [hsp, Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks] at h
-  rw [s.imageι_genericPoint]
-  exact Nat.eq_one_of_mul_eq_one_right h.symm
 
 include k in
 /-- **Principal cycles are boundaries.** Let `X` be integral of dimension `j + 1` and `r` a rational
@@ -180,7 +170,7 @@ private lemma exists_cubicalFace_sub_eq_div (hX : genericPoint X ∈ pointsOfDim
     cases ε
     · exact ht0 (by simpa using this)
     · exact ht1 (by simpa using this)
-  have hdeg := residueDegree_imageι_genericPoint s p hsp
+  have hdeg := Scheme.Hom.residueDegree_imageι_genericPoint s p hsp
   have hv : s.imageι (genericPoint s.image) ∈ pointsOfDimension _ (j + 1) := by
     rwa [mem_pointsOfDimension, ← height_apply_eq_height_of_residueDegree_ne_zero k p
       (hdeg.trans_ne one_ne_zero), ← Scheme.Hom.comp_apply,
@@ -337,6 +327,16 @@ theorem cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass (α : cubicalCycl
     ((ChowGroup.lift_cycleClass _ _ _).trans
       (cyclesHomologyClass_cubicalCyclesZeroEquiv k α)).symm
 
+/-- The inverse of the comparison sends the class of a cycle on `X` to the homology class of the
+corresponding `0`-cube. -/
+@[simp]
+theorem cubicalCycleComplexHomologyZeroEquiv_symm_cycleClass (β : cyclesOfDimension X j) :
+    (cubicalCycleComplexHomologyZeroEquiv k X j).symm (cycleClass β) =
+      (cubicalCycleModule k X j).homologyZeroClass ((cubicalCyclesZeroEquiv X j).symm β) := by
+  rw [AddEquiv.symm_apply_eq]
+  exact ((cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k _).trans
+    (congrArg cycleClass ((cubicalCyclesZeroEquiv X j).apply_symm_apply β))).symm
+
 variable {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
@@ -351,6 +351,7 @@ theorem cubicalCycleComplexHomologyZeroEquiv_homologyMap_cubicalCycleModuleMap (
   rw [CubicalModule.homologyMap_homologyZeroClass,
     cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k (X := X) α,
     ChowGroup.properPushforward_cycleClass, ← cubicalCyclesZeroEquiv_cubicalCyclesMap f α]
+  -- the `0`-cubes of `cubicalCycleModule k Y j` are by definition the cubical cycles
   exact congr(cubicalCycleComplexHomologyZeroEquiv k Y j
     ((cubicalCycleModule k Y j).homologyZeroClass $(cubicalCycleModuleMap_f_apply k f α))).trans
       (cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k (cubicalCyclesMap f j 0 α))
@@ -371,6 +372,7 @@ theorem cubicalCycleComplexHomologyZeroEquiv_homologyMap_cubicalCycleModulePullb
     ChowGroup.flatPullback_cycleClass, ← cubicalCyclesZeroEquiv_cubicalCyclesPullback f e α]
   have hα : (cubicalCycleModulePullback k f e rfl).f 0 α = cubicalCyclesPullback k f e j 0 α :=
     Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl α)
+  -- the `0`-cubes of `cubicalCycleModule k Y (j + e)` are by definition the cubical cycles
   exact congr(cubicalCycleComplexHomologyZeroEquiv k Y (j + e)
     ((cubicalCycleModule k Y (j + e)).homologyZeroClass $hα)).trans
       ((cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k _).trans

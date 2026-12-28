@@ -28,6 +28,8 @@ infinity.
 * `AlgebraicGeometry.AffineSpace.toProjectiveLine`: the open immersion of `𝔸¹_S` into `S ×_R ℙ¹_R`;
 * `AlgebraicGeometry.AffineSpace.isPullback_toProjectiveLine`: it is the base change of the chart
   `D₊(X₀)` of `ℙ¹_R`;
+* `AlgebraicGeometry.AffineSpace.opensRange_toProjectiveLine`: its image is the preimage of
+  `D₊(X₀)`;
 * `AlgebraicGeometry.AffineSpace.exists_isUnit_coord_mul_eq_coord_sub_one`: the functions `x` and
   `x - 1` differ by a unit near each point at infinity.
 -/
@@ -62,7 +64,7 @@ instance : IsOpenImmersion (lineChart R) := by
   infer_instance
 
 /-- The chart is over the base. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma lineChart_over : lineChart R ≫ (projectiveLine R ↘ Spec (.of R)) =
     𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) := by
   rw [lineChart, Category.assoc, Category.assoc, projectiveLine.polynomialChartι_over,
@@ -87,8 +89,7 @@ lemma lineChart_appLE_affineCoordinate
       (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).symm_apply_eq.mpr
         (by simp [MvPolynomial.uniqueAlgEquiv_apply])
     rw [hφ, ← SpecIso_inv_appTop_coord, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-      Iso.hom_inv_id, Scheme.Hom.id_appTop]
-    rfl
+      Iso.hom_inv_id, Scheme.Hom.id_appTop, CommRingCat.id_apply]
   have h := Scheme.Hom.appLE_comp_appLE q (projectiveLine.polynomialChartι R 0) _ ⊤ ⊤
     (projectiveLine.top_le_polynomialChartι_preimage_basicOpen_coord R 0) le_top
   have hc := congr($h (projectiveLine.affineCoordinate R 0))
@@ -119,7 +120,7 @@ lemma toProjectiveLine_fst :
 
 /-- The embedding of the relative affine line into the relative projective line is given by the
 chart `D₊(X₀)` of `ℙ¹_R`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma toProjectiveLine_snd : toProjectiveLine R S ≫ pullback.snd _ _ =
     map _ (S ↘ Spec (.of R)) ≫ lineChart R :=
   pullback.lift_snd _ _ _
@@ -136,6 +137,15 @@ lemma isPullback_toProjectiveLine :
 
 instance : IsOpenImmersion (toProjectiveLine R S) :=
   MorphismProperty.of_isPullback (isPullback_toProjectiveLine R S).flip inferInstance
+
+/-- The image of the relative affine line is the preimage of the open `D₊(X₀)` of `ℙ¹_R`. -/
+lemma opensRange_toProjectiveLine : (toProjectiveLine R S).opensRange =
+    pullback.snd (S ↘ Spec (.of R)) (projectiveLine R ↘ Spec (.of R)) ⁻¹ᵁ
+      Proj.basicOpen _ (projectiveLine.coord R 0) := by
+  rw [← opensRange_lineChart]
+  ext1
+  simpa using (Scheme.image_preimage_eq_of_isPullback
+    (isPullback_toProjectiveLine R S).flip Set.univ)
 
 /-- The coordinate `X₁ / X₀` of the projective line restricts to the coordinate of the relative
 affine line. -/
@@ -178,12 +188,8 @@ theorem exists_isUnit_coord_mul_eq_coord_sub_one
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (projectiveLine.coord R i)
   have hD : (lineChart R).opensRange = D 0 := opensRange_lineChart R
   let y : Γ(P, q ⁻¹ᵁ D 1) := q.app (D 1) (projectiveLine.affineCoordinate R 1)
-  have hz0 : q z ∉ D 0 := fun h ↦ by
-    have hr := Scheme.image_preimage_eq_of_isPullback
-      (isPullback_toProjectiveLine R S).flip Set.univ
-    rw [Set.preimage_univ, Set.image_univ, Set.image_univ,
-      ← Scheme.Hom.coe_opensRange (lineChart R), opensRange_lineChart] at hr
-    exact hz (hr ▸ h)
+  have hz0 : q z ∉ D 0 := fun h ↦
+    hz ((opensRange_toProjectiveLine R S).ge h)
   have hz1 : q z ∈ D 1 := (TopologicalSpace.Opens.mem_sup.mp
     ((projectiveLine.basicOpen_coord_sup_eq_top R).ge trivial)).resolve_left hz0
   have hy : z ∉ P.basicOpen y := fun h ↦ by

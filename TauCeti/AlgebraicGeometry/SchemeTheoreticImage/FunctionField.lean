@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!
@@ -21,6 +22,8 @@ function `r` along a dominant composite `Z ⟶ Y ⟶ S`, it is the pullback of `
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.imageι_genericPoint`: the generic point of the image;
+* `AlgebraicGeometry.Scheme.Hom.residueDegree_imageι_genericPoint`: the generic point of the image
+  of a section `Spec K(X) ⟶ Y` over `X` has residue degree one over `X`;
 * `AlgebraicGeometry.Scheme.Hom.isDominant_imageι_comp`: `Z ⟶ S` is dominant if `X ⟶ S` is;
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_toImage_germToFunctionField`: the pullback to `X`
   of the restriction to `Z` of a function on `Y`;
@@ -39,8 +42,19 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable {X Y S : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X]
 
 /-- The generic point of the scheme-theoretic image is the image of the generic point. -/
+@[simp]
 lemma imageι_genericPoint : f.imageι (genericPoint f.image) = f (genericPoint X) := by
   rw [← f.toImage.genericPoint_eq_of_isDominant, ← Scheme.Hom.comp_apply, f.toImage_imageι]
+
+/-- Let `s : Spec K(X) ⟶ Y` be a rational section of `p : Y ⟶ X`, that is, a section over the
+generic point. The generic point of its closure in `Y` has residue degree one over `X`. -/
+lemma residueDegree_imageι_genericPoint (s : Spec X.functionField ⟶ Y) (p : Y ⟶ X)
+    (hsp : s ≫ p = X.fromSpecStalk (genericPoint X)) :
+    p.residueDegree (s.imageι (genericPoint s.image)) = 1 := by
+  have h := residueDegree_comp s p (genericPoint _)
+  rw [hsp, residueDegree_eq_one_of_surjectiveOnStalks] at h
+  rw [imageι_genericPoint]
+  exact Nat.eq_one_of_mul_eq_one_right h.symm
 
 omit [IsIntegral X] in
 /-- If the composite `X ⟶ Y ⟶ S` is dominant, so is its restriction to the scheme-theoretic image of
