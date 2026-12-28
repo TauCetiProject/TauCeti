@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 
 /-!
-# Pull-back of a product of sections
+# Pull-back and push-forward of a product of sections
 
 Let `g : Y ⟶ X` be a morphism of schemes and let `F`, `L` be sheaves of modules on `X`. For
 sections `t` of `F` and `e` of `L` over an open `U` of `X`, the product `t ⊗ e` is the section
@@ -24,6 +24,10 @@ between the two forms). This file gives the statement in terms of `tmulRight` fo
 of sections to an open contained in the inverse image of `U`
 (`AlgebraicGeometry.Scheme.Hom.pullbackSectionsLE`), in particular for global sections.
 
+Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tensor comparison
+`f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends the product `t ⊗ e` over an open `U` of `S` to the product
+`t ⊗ e` over `f ⁻¹ᵁ U`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.δ_app_pullbackSectionsLE_tmulRight`: the comparison
@@ -35,6 +39,8 @@ of sections to an open contained in the inverse image of `U`
   the product of their pull-backs.
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection`: the
   same for the powers `eⁿ` of one section.
+* `AlgebraicGeometry.Scheme.Modules.pushforward_μ_app_tmulRight`: the tensor comparison
+  `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f ⁻¹ᵁ U`.
 
 ## References
 
@@ -120,3 +126,22 @@ theorem mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection (V : Y.Opens
     mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+variable {X S : Scheme.{u}}
+
+/-- **Push-forward of sections is multiplicative.** The tensor comparison
+`f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` of the push-forward along `f : X ⟶ S` sends the product `t ⊗ e` of
+two sections over an open `U` of `S` to their product `t ⊗ e` over `f ⁻¹ᵁ U`. -/
+theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Opens}
+    (e : Γ((pushforward f).obj L, U)) (t : Γ((pushforward f).obj F, U)) :
+    (Functor.LaxMonoidal.μ (pushforward f) F L).app U (tmulRight ((pushforward f).obj F) e t) =
+      tmulRight F (U := f ⁻¹ᵁ U) e t := by
+  rw [tmulRight_apply]
+  exact (SheafOfModules.pushforward_μ_app_tmul f.toRingCatSheafHom F L (.op U) t e).trans
+    (tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
+
+end AlgebraicGeometry.Scheme.Modules
