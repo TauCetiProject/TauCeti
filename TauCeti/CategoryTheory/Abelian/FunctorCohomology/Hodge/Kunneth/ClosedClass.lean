@@ -25,6 +25,8 @@ functors in every such closed class, with `M'` having flat values, is again in e
   `N` and `N'`.
 * `TauCeti.CommAlgCat.HodgePair.prop_tensor_of_forall_isClosedClass`: closure under tensor
   products with a factor that has flat values.
+* `TauCeti.CommAlgCat.HodgePair.mem_closure_raisedHodgeCohomologyCross`: the Künneth formula for
+  such `N` and `N'` and classes with raised coefficients.
 
 ## References
 
@@ -38,7 +40,7 @@ public section
 
 open CategoryTheory Limits Opposite Abelian DirectSum TauCeti.Abelian
 
-universe t u
+universe t t' u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
@@ -149,5 +151,40 @@ theorem prop_tensor_of_forall_isClosedClass
         (coprodCorepresentableBy c c').toIso.symm AddCommGrpCat.free).symm ≪≫
           Functor.freeProdToTensorIso _ _) (hP _)
   exact hM (P.inverseImage ((objectwiseTensor _).flip.obj M')) h₁
+
+end TauCeti.CommAlgCat.HodgePair
+
+namespace TauCeti.CommAlgCat.HodgePair
+
+variable {k : Type u} [Field k] [CharZero k]
+  [HasExt.{t'} (HodgePair.{u} k ⥤ AddCommGrpCat.{u + 1})]
+
+/-- **The Künneth formula for functors built from corepresentable ones, with raised
+coefficients.** If `N` and `N'` have flat values on Hodge pairs and their restrictions to Hodge
+pairs lie in every closed class containing the free abelian functors `ℤ[h_c]`, then every raised
+Hodge class of degree `n` on `N ⊗ N'` is a finite sum of raised cross products `x × y` of raised
+Hodge classes on `N` and on `N'` of degrees `a` and `b` with `a + b = n`. -/
+theorem mem_closure_raisedHodgeCohomologyCross
+    {N N' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
+    [(sqZeroExt ⋙ N).HasFlatValues] [(sqZeroExt ⋙ N').HasFlatValues]
+    (hN : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
+      (∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) → P (sqZeroExt ⋙ N))
+    (hN' : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
+      (∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) → P (sqZeroExt ⋙ N'))
+    {n : ℕ} (w : (((objectwiseTensor _).obj N).obj N').RaisedHodgeCohomology.{t'} n) :
+    w ∈ AddSubmonoid.closure {v | ∃ (a b : ℕ) (h : a + b = n) (x : N.RaisedHodgeCohomology.{t'} a)
+      (y : N'.RaisedHodgeCohomology.{t'} b), v = Functor.raisedHodgeCohomologyCross x y h} := by
+  -- the statement does not mention unraised `Ext` groups, so any choice of them will do
+  have := HasExt.standard (HodgePair.{u} k ⥤ AddCommGrpCat.{u})
+  obtain ⟨w, rfl⟩ := (Functor.raiseHodgeCohomology_bijective
+    (N := ((objectwiseTensor _).obj N).obj N')
+    (prop_tensor_of_forall_isClosedClass hN hN') n).2 w
+  induction mem_closure_hodgeCohomologyCross hN hN' w using AddSubmonoid.closure_induction with
+  | mem v hv =>
+    obtain ⟨a, b, h, x, y, rfl⟩ := hv
+    exact AddSubmonoid.subset_closure
+      ⟨a, b, h, _, _, Functor.raiseHodgeCohomology_hodgeCohomologyCross x y h⟩
+  | zero => rw [map_zero]; exact zero_mem _
+  | add v v' _ _ hv hv' => rw [map_add]; exact add_mem hv hv'
 
 end TauCeti.CommAlgCat.HodgePair
