@@ -84,9 +84,7 @@ theorem Manifold.IsSubmersion.exists_equivariant_diffeomorph_prod_of_contractibl
     ∃ Ψ : (L × U) ≃ₘ⟮IL.prod 𝓘(ℝ, F), I⟯ P, (∀ z c, f (Ψ (z, c)) = c) ∧
       (∀ z, Ψ (z, c₀) = i z) ∧ ∀ (g : G) z c, Ψ (g • z, c) = g • Ψ (z, c) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have (g : G) : ContMDiff I I ∞ (fun x : P ↦ g • x) :=
-    ContMDiffSMul.contMDiff_const_smul (I := J) (I' := I) (M := P) (n := ∞) g
-  have : ContMDiffConstSMul I ∞ G P := ⟨this⟩
+  have : ContMDiffConstSMul I ∞ G P := ContMDiffSMul.contMDiffConstSMul J
   have : IsManifold I (∞ + 1) P := .of_le (n := ∞) (by simp)
   -- Choose a smooth metric for which `G` acts by isometries, and lift orthogonally to the fibres.
   refine TauCeti.of_forall_riemannianBundle_inner_mfderiv (I := I) (M := P) J G fun hinner ↦ ?_
@@ -94,15 +92,20 @@ theorem Manifold.IsSubmersion.exists_equivariant_diffeomorph_prod_of_contractibl
   obtain ⟨Ψ, hΨf, hΨ₀, hΨ⟩ :=
     hD.exists_diffeomorph_prod_of_contractibleSpace hf.contMDiff hfp c₀ hi hrange
   have hg (g : G) : MDifferentiable I I (fun x : P ↦ g • x) :=
-    (contMDiff_const_smul (n := ∞) g).mdifferentiable (by simp)
-  have hsurj (g : G) (x : P) : Surjective (mfderiv I I (fun y : P ↦ g • y) x) := by
-    have := ((Diffeomorph.constSmul I ∞ g : P ≃ₘ⟮I, I⟯ P).isInvertible_mfderiv
-      (by simp) (x := x)).surjective
-    rwa [Diffeomorph.coe_constSmul] at this
-  refine ⟨Ψ, hΨf, hΨ₀, fun g z c ↦ (hΨ (g • ·) (hg g) (funext (hfG g)) (fun x v hv ↦
-    TauCeti.Manifold.mfderiv_mem_orthogonal_ker_mfderiv
-      (hf.contMDiff.mdifferentiable (by simp) _) (hg g x) (funext (hfG g)) (hsurj g x)
-      (hinner g x) hv) z (g • z) c (hiG g z).symm).symm⟩
+    ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) g
+  have hsurj (g : G) (x : P) : Surjective (mfderiv I I (fun y : P ↦ g • y) x) := fun w ↦
+    ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul (n := ∞) (by simp) g x rfl w⟩
+  -- Each translation is a symmetry of the connection, as it is an isometry preserving `f`.
+  have hhom (g : G) : TauCeti.IsEhresmannConnectionHom I 𝓘(ℝ, F) I 𝓘(ℝ, F) f
+      (fun x ↦ (mfderiv I 𝓘(ℝ, F) f x).kerᗮ) f (fun x ↦ (mfderiv I 𝓘(ℝ, F) f x).kerᗮ)
+      (fun x : P ↦ g • x) id :=
+    { mdifferentiable := hg g
+      mdifferentiable_base := mdifferentiable_id
+      comp_eq := funext (hfG g)
+      mfderiv_mem x _ hv := TauCeti.Manifold.mfderiv_mem_orthogonal_ker_mfderiv
+        (hf.contMDiff.mdifferentiable (by simp) _) (hg g x) (funext (hfG g)) (hsurj g x)
+        (hinner g x) hv }
+  exact ⟨Ψ, hΨf, hΨ₀, fun g z c ↦ (hΨ (g • ·) (hhom g) z (g • z) c (hiG g z).symm).symm⟩
 
 namespace TauCeti.Manifold
 
@@ -139,8 +142,13 @@ theorem exists_equivariant_diffeomorph_prod_of_contractibleSpace
   let f : W → U := fun x ↦ ⟨μ x, (hW x).1 x.property⟩
   have hf : ContMDiff I 𝓘(ℝ, F) ∞ f :=
     hμ.restrict_of_val_eq fun _ ↦ rfl
-  have hfp : IsProperMap f :=
-    hμp.comp (Homeomorph.setCongr (congrArg SetLike.coe hcore)).isProperMap
+  -- `f` is the restriction of `μ` to `μ⁻¹(U)`, read through the equality `W = μ⁻¹(U)` of sets.
+  have hfeq : f = (U : Set F).restrictPreimage μ ∘
+      Homeomorph.setCongr (congrArg SetLike.coe hcore) :=
+    funext fun _ ↦ Subtype.ext rfl
+  have hfp : IsProperMap f := by
+    rw [hfeq]
+    exact hμp.comp (Homeomorph.setCongr (congrArg SetLike.coe hcore)).isProperMap
   have hfs (x : W) : Surjective (mfderiv I 𝓘(ℝ, F) f x) := fun v ↦ by
     obtain ⟨w, hw⟩ := isRegularPoint_iff.1 (hreg x ((hW x).1 x.property)) v
     exact ⟨w, (mfderiv_apply_of_subtype_val_comp_eq (A := μ) (f := f) rfl w).trans hw⟩
@@ -150,7 +158,8 @@ theorem exists_equivariant_diffeomorph_prod_of_contractibleSpace
   have : LocallyCompactSpace W := W.isOpen.locallyCompactSpace
   have hiW (z : L) : i z ∈ W := by
     have hz : i z ∈ μ ⁻¹' {(c₀ : F)} := hrange ▸ mem_range_self z
-    exact (hW _).2 (by rw [show μ (i z) = c₀ from hz]; exact c₀.property)
+    rw [mem_preimage, mem_singleton_iff] at hz
+    exact (hW _).2 (by rw [hz]; exact c₀.property)
   obtain ⟨Ψ, hΨf, hΨ₀, hΨ⟩ :=
     (hf.isSubmersionOfComplement_of_surjective_mfderiv (by simp) hfs).isSubmersion
       |>.exists_equivariant_diffeomorph_prod_of_contractibleSpace J G hfp

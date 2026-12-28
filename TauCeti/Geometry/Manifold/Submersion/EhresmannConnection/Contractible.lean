@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Basic
+public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Hom
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Topology.Homotopy.Contractible
@@ -29,7 +29,8 @@ is presented by any smooth embedding `i : L → P` with image `f⁻¹(c₀)`.
 
 The trivialization can be built from any smooth Ehresmann connection `D` on `f`, and then commutes
 with all symmetries of `D`: if `φ : P → P` preserves `f` and maps horizontal vectors to horizontal
-vectors, then `φ (Ψ (z, c)) = Ψ (φ z, c)`
+vectors, that is `(φ, id)` is a morphism of Ehresmann connections from `D` to itself
+(`TauCeti.IsEhresmannConnectionHom`), then `φ (Ψ (z, c)) = Ψ (φ z, c)`
 (`TauCeti.IsEhresmannConnection.exists_diffeomorph_prod_of_contractibleSpace`). For a group acting
 on `P` by such maps the trivialization is equivariant.
 
@@ -79,6 +80,12 @@ private noncomputable def pathField (Γ : ℝ × N → U) (c : N) (t : ℝ) (b :
     TangentSpace 𝓘(ℝ, F) b :=
   (pathVelocity Γ c t : F)
 
+omit [TopologicalSpace N] [ChartedSpace F N] in
+/-- The field `pathField Γ c t` is constant in space: its value at every point is the velocity of
+the path. -/
+private theorem pathField_apply (c : N) (t : ℝ) (b : U) : pathField Γ c t b = pathVelocity Γ c t :=
+  rfl
+
 /-- The velocities of a smooth family of paths depend smoothly on the time and the path. -/
 private theorem contMDiff_pathVelocity (hΓ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ Γ) :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ (fun p : ℝ × N ↦ pathVelocity Γ p.2 p.1) :=
@@ -107,23 +114,15 @@ private noncomputable def pathLift (Γ : ℝ × N → U) (c : N) (t : ℝ) (x : 
   hD.horizontalLiftField (pathField Γ c t) x
 
 omit [TopologicalSpace N] [ChartedSpace F N] in
-/-- The lifted field is `f`-related to the velocity of the path. -/
-private theorem mfderiv_pathLift (c : N) (t : ℝ) (x : P) :
-    mfderiv I 𝓘(ℝ, F) f x (hD.pathLift Γ c t x) = pathField Γ c t (f x) :=
-  hD.mfderiv_horizontalLiftField _ x
-
-omit [TopologicalSpace N] [ChartedSpace F N] in
-/-- A map over the base preserving the horizontal spaces preserves horizontal lifts. -/
-private theorem mfderiv_apply_pathLift {φ : P → P} (hφ : MDifferentiable I I φ) (hfφ : f ∘ φ = f)
-    (hφD : ∀ x, ∀ v ∈ D x, mfderiv I I φ x v ∈ D (φ x)) (c : N) (t : ℝ) (x : P) :
+/-- A symmetry of the connection over the identity of the base preserves the lifted fields. -/
+private theorem mfderiv_apply_pathLift {φ : P → P}
+    (hφ : IsEhresmannConnectionHom I 𝓘(ℝ, F) I 𝓘(ℝ, F) f D f D φ id) (c : N) (t : ℝ) (x : P) :
     mfderiv I I φ x (hD.pathLift Γ c t x) = hD.pathLift Γ c t (φ x) := by
-  refine (congrArg Subtype.val ((hD.eq_horizontalLift_iff (x := φ x)
-    (v := pathField Γ c t (f (φ x)))
-    (w := ⟨_, hφD x _ (hD.horizontalLiftField_mem (pathField Γ c t) x)⟩)).2 ?_)).trans
-      (hD.horizontalLiftField_apply _ _).symm
-  have hcomp := mfderiv_comp x (hD.mdifferentiable (φ x)) (hφ x)
-  rw [hfφ] at hcomp
-  exact (DFunLike.congr_fun hcomp _).symm.trans (hD.mfderiv_pathLift c t x)
+  -- Both sides are horizontal lifts of the velocity of the path, as `pathField Γ c t` is constant
+  -- in space.
+  rw [pathLift, pathLift, horizontalLiftField_apply, horizontalLiftField_apply,
+    hφ.mfderiv_horizontalLift hD hD, mfderiv_id, ContinuousLinearMap.id_apply, pathField_apply,
+    pathField_apply]
 
 variable [FiniteDimensional ℝ F] (hf : ContMDiff I 𝓘(ℝ, F) ∞ f)
   (hΓ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ Γ)
@@ -137,6 +136,9 @@ private theorem contMDiff_pathLift :
   have hlift := hD.contMDiff_horizontalLiftField_clm
     (X := fun b : U ↦ (ContinuousLinearMap.id ℝ F : F →L[ℝ] TangentSpace 𝓘(ℝ, F) b)) hf
     fun l ↦ contMDiff_tangentBundle_opens_mk.comp (contMDiff_const.prodMk contMDiff_id)
+  -- By definition `hD.pathLift Γ c t` is the horizontal lift of `pathField Γ c t`, which is the
+  -- constant field `fun b ↦ ContinuousLinearMap.id ℝ F (pathVelocity Γ c t)` (`pathField_apply`),
+  -- so it is `hlift` at the parameter `pathVelocity Γ c t`.
   exact hlift.comp (((contMDiff_pathVelocity hΓ).comp
     ((contMDiff_fst.comp contMDiff_snd).prodMk contMDiff_fst)).prodMk
       (contMDiff_snd.comp contMDiff_snd))
@@ -165,7 +167,7 @@ private theorem mem_domain_and_apply_flow {c : N} {s : ℝ} {x : P} (hx : f x = 
   have hpath := hasMFDerivAt_path hΓ c
   have hX := hD.contMDiff_pathLift_one hf hΓ c
   have hXY (u : ℝ) (y : P) : mfderiv I 𝓘(ℝ, F) f y (hD.pathLift Γ c u y) = Y u (f y) :=
-    hD.mfderiv_pathLift c u y
+    hD.mfderiv_horizontalLiftField (pathField Γ c u) y
   have hmem : ((s, t), x) ∈ timeDependentFlowDomain (hD.pathLift Γ c) := by
     rw [hD.mdifferentiable.mem_timeDependentFlowDomain_iff_of_isProperMap hfp hX hY hXY, hx]
     exact mem_timeDependentFlowDomain_of_forall_hasMFDerivAt (X := Y) hpath s t
@@ -231,9 +233,10 @@ subset of a finite-dimensional real vector space, `f : P → U` a proper smooth 
 Ehresmann connection `D`, and `i : L → P` a smooth embedding with image the fibre over `c₀ ∈ U`.
 Then there is a diffeomorphism `Ψ : L × U ≃ P` with `f (Ψ (z, c)) = c` and `Ψ (z, c₀) = i z`.
 
-It commutes with the symmetries of the connection: if `φ : P → P` is differentiable, preserves `f`
-and maps horizontal vectors to horizontal vectors, and `φ (i z) = i w`, then
-`φ (Ψ (z, c)) = Ψ (w, c)` for every `c`. -/
+It commutes with the symmetries of the connection: if `(φ, id)` is a morphism of Ehresmann
+connections from `D` to itself, that is `φ : P → P` is differentiable, preserves `f` and maps
+horizontal vectors to horizontal vectors, and `φ (i z) = i w`, then `φ (Ψ (z, c)) = Ψ (w, c)` for
+every `c`. -/
 theorem exists_diffeomorph_prod_of_contractibleSpace [CompleteSpace E] [T2Space P]
     [BoundarylessManifold I P] [FiniteDimensional ℝ F] [ContractibleSpace U]
     (hD : IsEhresmannConnection I 𝓘(ℝ, F) ∞ f D)
@@ -244,8 +247,7 @@ theorem exists_diffeomorph_prod_of_contractibleSpace [CompleteSpace E] [T2Space 
     (hi : IsSmoothEmbedding IL I ∞ i) (hrange : range i = f ⁻¹' {c₀}) :
     ∃ Ψ : (L × U) ≃ₘ⟮IL.prod 𝓘(ℝ, F), I⟯ P, (∀ z c, f (Ψ (z, c)) = c) ∧
       (∀ z, Ψ (z, c₀) = i z) ∧
-      ∀ φ : P → P, MDifferentiable I I φ → f ∘ φ = f →
-        (∀ x, ∀ v ∈ D x, mfderiv I I φ x v ∈ D (φ x)) →
+      ∀ φ : P → P, IsEhresmannConnectionHom I 𝓘(ℝ, F) I 𝓘(ℝ, F) f D f D φ id →
         ∀ z w c, φ (i z) = i w → φ (Ψ (z, c)) = Ψ (w, c) := by
   obtain ⟨Γ, hΓ, hΓ0, hΓ1⟩ := exists_contMDiff_contraction_of_contractibleSpace U c₀
   -- Transport along the path `Γ (·, c)`, which joins `c` at time `0` to `c₀` at time `1`.
@@ -266,15 +268,15 @@ theorem exists_diffeomorph_prod_of_contractibleSpace [CompleteSpace E] [T2Space 
       hD.contMDiffAt_flow hf hΓ hfp (h₀ c hx) 1⟩
   have hfi (z : L) : f (i z) = c₀ := (Set.ext_iff.1 hrange (i z)).1 (mem_range_self z)
   have hτi (z : L) : f (τ 0 1 (c₀, i z)) = c₀ := (hτf (h₀ c₀ (hfi z)) 1).trans (hΓ1 c₀)
-  refine ⟨Ψ, fun z c ↦ ?_, fun z ↦ ?_, fun φ hφ hfφ hφD z w c hzw ↦ ?_⟩
+  refine ⟨Ψ, fun z c ↦ ?_, fun z ↦ ?_, fun φ hφ z w c hzw ↦ ?_⟩
   · rw [hΨ, hτf (h₁ c (hτi z)), hΓ0]
   · rw [hΨ, hτsymm (h₀ c₀ (hfi z))]
   -- `φ` commutes with every transport.
   have hcomm {c : U} {s : ℝ} {x : P} (hx : f x = Γ (s, c)) (t : ℝ) :
       φ (τ s t (c, x)) = τ s t (c, φ x) :=
-    hφ.apply_timeDependentFlowOf (hD.contMDiff_pathLift_one hf hΓ c)
+    hφ.mdifferentiable.apply_timeDependentFlowOf (hD.contMDiff_pathLift_one hf hΓ c)
       (hD.contMDiff_pathLift_one hf hΓ c)
-      (fun u y ↦ hD.mfderiv_apply_pathLift hφ hfφ hφD c u y)
+      (fun u y ↦ hD.mfderiv_apply_pathLift hφ c u y)
       (hD.mem_domain_and_apply_flow hf hΓ hfp hx t).1
   rw [hΨ, hΨ, hcomm (h₁ c (hτi z)), hcomm (h₀ c₀ (hfi z)), hzw]
 

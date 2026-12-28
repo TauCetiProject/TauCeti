@@ -124,14 +124,14 @@ fundamental vector fields of a two-form `σ`. Let `U` be a contractible open sub
 dual `𝔤*` over which `μ` is proper, `σ` is nondegenerate and the action is free, and let
 `i : L → M` be a `G`-equivariant smooth embedding with image the level `μ⁻¹(c₀)`, `c₀ ∈ U`.
 
-Then the actions of `G` on `L` and on `μ⁻¹(U)` are free and proper, so that their orbit spaces are
-manifolds, and there are a `G`-equivariant diffeomorphism `Ψ : L × U ≃ μ⁻¹(U)` with
-`μ (Ψ (z, c)) = c` and `Ψ (z, c₀) = i z`, and a diffeomorphism `Θ : (L ⧸ G) × U ≃ μ⁻¹(U) ⧸ G` of
-orbit manifolds with `Θ ([z], c) = [Ψ (z, c)]`. So `Θ (·, c)` identifies the reduced space at `c₀`
-with the reduced space at `c`, smoothly in `c`, and `Ψ` identifies the principal `G`-bundles over
-them. -/
+Then the action of `G` on `L` is smooth, the actions of `G` on `L` and on `μ⁻¹(U)` are free and
+proper, so that their orbit spaces are manifolds, and there are a `G`-equivariant diffeomorphism
+`Ψ : L × U ≃ μ⁻¹(U)` with `μ (Ψ (z, c)) = c` and `Ψ (z, c₀) = i z`, and a diffeomorphism
+`Θ : (L ⧸ G) × U ≃ μ⁻¹(U) ⧸ G` of orbit manifolds with `Θ ([z], c) = [Ψ (z, c)]`. So `Θ (·, c)`
+identifies the reduced space at `c₀` with the reduced space at `c`, smoothly in `c`, and `Ψ`
+identifies the principal `G`-bundles over them. -/
 theorem exists_diffeomorph_orbitRelQuotient_prod_of_contractibleSpace [FiniteDimensional ℝ EL]
-    [IL.Boundaryless] [IsManifold IL ∞ L] [ContMDiffSMul I IL ∞ G L]
+    [IL.Boundaryless] [IsManifold IL ∞ L]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
     (hμG : ∀ (g : G) x, μ (g • x) = μ x) (U : Opens (StrongDual ℝ E)) [ContractibleSpace U]
     [IsCancelSMul G
@@ -144,7 +144,7 @@ theorem exists_diffeomorph_orbitRelQuotient_prod_of_contractibleSpace [FiniteDim
     (hc₀ : (LinearMap.toContinuousLinearMap c₀ : StrongDual ℝ E) ∈ U) {i : L → M}
     (hi : IsSmoothEmbedding IL J ∞ i) (hrange : range i = μ ⁻¹' {c₀})
     (hiG : ∀ (g : G) z, i (g • z) = g • i z) :
-    ∃ (_ : ProperSMul G L) (_ : IsCancelSMul G L)
+    ∃ (_ : ContMDiffSMul I IL ∞ G L) (_ : ProperSMul G L) (_ : IsCancelSMul G L)
       (_ : ProperSMul G
         ((Opens.comap ⟨_, h.contMDiff_toContinuousLinearMap.continuous⟩ U).invariantCore G)),
     letI := orbitRelQuotientChartedSpace I G IL L
@@ -179,7 +179,9 @@ theorem exists_diffeomorph_orbitRelQuotient_prod_of_contractibleSpace [FiniteDim
           (MulAction.mem_stabilizer_iff.1 hg)))
   obtain ⟨Ψ, hΨμ, hΨ₀, hΨ⟩ := h.exists_equivariant_diffeomorph_prod_of_contractibleSpace hμG U hμp
     hreg c₀ hc₀ hi hrange hiG
-  -- The actions are proper, as `G` is compact, and `L` maps equivariantly to `μ⁻¹(U)`.
+  -- The action on `L` is smooth and proper, as `L` is an invariant submanifold of `M` and `G` is
+  -- compact, and `L` maps equivariantly to `μ⁻¹(U)`.
+  have : ContMDiffSMul I IL ∞ G L := hi.contMDiffSMul contMDiff_id hiG
   have : T2Space L := hi.isEmbedding.t2Space
   have : ContinuousSMul G L := ContMDiffSMul.continuousSMul (I := I) (I' := IL) ∞
   have hiW (z : L) : i z ∈
@@ -198,7 +200,7 @@ theorem exists_diffeomorph_orbitRelQuotient_prod_of_contractibleSpace [FiniteDim
   have : ProperSMul G
       ((Opens.comap ⟨_, h.contMDiff_toContinuousLinearMap.continuous⟩ U).invariantCore G) :=
     properSMul_of_compactSpace G _
-  exact ⟨inferInstance, inferInstance, inferInstance, Ψ,
+  exact ⟨inferInstance, inferInstance, inferInstance, inferInstance, Ψ,
     orbitRelQuotientDiffeomorphOfProd I Ψ hΨ, hΨμ, hΨ₀, hΨ,
     orbitRelQuotientDiffeomorphOfProd_mk I Ψ hΨ⟩
 
