@@ -125,8 +125,8 @@ private lemma exists_ball_of_eventually_eq_pow_mul {u : ℂ → ℂ} (hn : 2 ≤
         (hL.eventually_analyticAt.mono fun z hz => hz.differentiableAt).and ?_
     exact hL.continuousAt.norm.eventually (gt_mem_nhds (a := 1) (by simp [hL0]))
   obtain ⟨r, hr, hrs, hmaps, -⟩ := exists_ball_mapsTo_norm_iterate_le hg0 hg.differentiableAt
-    (c := 1) (by simp [hg']) le_rfl hev
-  exact ⟨r, hr, hmaps, fun z hz => hrs hz⟩
+    (c := 1) (by simp [hg']) le_rfl (Filter.eventually_iff.1 hev)
+  exact ⟨r, hr, hmaps, fun z hz => mem_ofPred.1 (hrs hz)⟩
 
 /-- The series `S z = ∑ₖ L (g^[k] z) / n ^ (k + 1)`, with `L z = log (u z / u 0)`, is
 holomorphic on a small ball around `0`, vanishes at `0`, and satisfies
@@ -181,7 +181,7 @@ theorem exists_boettcher_coordinate_of_eventually_eq_pow_mul {u : ℂ → ℂ} (
   have hball0 : ball (0 : ℂ) r ∈ 𝓝 0 := ball_mem_nhds 0 hr
   -- `φ z = c z exp (S z)`
   refine ⟨fun z => c * z * Complex.exp (S z), ?_, by simp, ?_,
-    Filter.mem_of_superset hball0 fun z hz => ?_⟩
+    Filter.eventually_of_mem hball0 fun z hz => ?_⟩
   · exact (((differentiableOn_const c).mul differentiableOn_id).mul hSd.cexp).analyticAt hball0
   · have h : HasDerivAt (fun z => c * z * Complex.exp (S z))
         (c * 1 * Complex.exp (S 0) + c * 0 * (Complex.exp (S 0) * deriv S 0)) 0 :=
@@ -194,7 +194,7 @@ theorem exists_boettcher_coordinate_of_eventually_eq_pow_mul {u : ℂ → ℂ} (
       rw [← hc, ← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]
     have hexpL : Complex.exp (Complex.log (u z / u 0)) = u z / u 0 :=
       Complex.exp_log (div_ne_zero huz ha)
-    simp only [mem_ofPred_eq]
+    dsimp only
     rw [hSg, Complex.exp_sub, hexpL, Complex.exp_natCast_mul, hgz, mul_pow, mul_pow, hcn]
     field_simp
 
@@ -205,11 +205,9 @@ there is a coordinate `φ`, holomorphic at `0` with `φ 0 = 0` and `φ'(0) ≠ 0
 theorem exists_boettcher_coordinate (hn : 2 ≤ n) (hord : analyticOrderAt g 0 = n) :
     ∃ φ : ℂ → ℂ, AnalyticAt ℂ φ 0 ∧ φ 0 = 0 ∧ deriv φ 0 ≠ 0 ∧
       ∀ᶠ z in 𝓝 0, φ (g z) = φ z ^ n := by
-  -- a function that is not analytic at `0` has order `0` there
-  have hg : AnalyticAt ℂ g 0 := by
-    by_contra hg
-    rw [analyticOrderAt_of_not_analyticAt hg] at hord
-    exact (by omega : n ≠ 0) (by exact_mod_cast hord.symm)
+  -- a function of nonzero order at `0` is analytic there
+  have hg : AnalyticAt ℂ g 0 :=
+    (analyticOrderAt_ne_zero.1 (by rw [hord]; exact_mod_cast (by omega : n ≠ 0))).1
   obtain ⟨u, hu, hu0, hgu⟩ := hg.analyticOrderAt_eq_natCast.1 hord
   obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (u 0) (by omega : 0 < n - 1)
   obtain ⟨φ, hφ, hφ0, hφ', hφg⟩ := exists_boettcher_coordinate_of_eventually_eq_pow_mul hn hu
@@ -273,15 +271,15 @@ private lemma eventually_norm_le_one_of_comp_eq_pow (hn : 2 ≤ n) (hg0 : g 0 = 
   obtain ⟨c, hgc, hc1⟩ := exists_between hg'
   have hc0 : 0 ≤ c := (norm_nonneg _).trans hgc.le
   obtain ⟨r, hr, hrs, hmaps, hiter⟩ :=
-    exists_ball_mapsTo_norm_iterate_le hg0 hg hgc hc1.le hqg
-  refine Filter.mem_of_superset (ball_mem_nhds 0 hr) fun z hz => ?_
-  rw [mem_ofPred_eq]
+    exists_ball_mapsTo_norm_iterate_le hg0 hg hgc hc1.le (Filter.eventually_iff.1 hqg)
+  refine Filter.eventually_of_mem (ball_mem_nhds 0 hr) fun z hz => ?_
   have hpow : ∀ k : ℕ, q (g^[k] z) = q z ^ (n ^ k) := by
     intro k
     induction k with
     | zero => simp
     | succ k ih =>
-      rw [Function.iterate_succ_apply', hrs (hmaps.iterate k hz), ih, ← pow_mul, pow_succ]
+      rw [Function.iterate_succ_apply', mem_ofPred.1 (hrs (hmaps.iterate k hz)), ih, ← pow_mul,
+        pow_succ]
   have horb : Tendsto (fun k => g^[k] z) atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun k => hiter z hz k) ?_
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const ‖z‖
@@ -318,8 +316,7 @@ theorem exists_pow_eq_one_and_eventuallyEq_const_mul_of_comp_eq_pow (hn : 2 ≤ 
     have h := hqg.self_of_nhds
     rw [hg0, ← Nat.sub_add_cancel (by omega : 1 ≤ n), pow_succ] at h
     exact (mul_eq_right₀ hq0).1 h.symm
-  have hqn : ‖q 0‖ = 1 := (pow_eq_one_iff_of_nonneg (n := n - 1) (norm_nonneg _) (by omega)).1
-    (by rw [← norm_pow, hq1, norm_one])
+  have hqn : ‖q 0‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hq1 (by omega)
   have hg' : ‖deriv g 0‖ < 1 := by simp [hg'0]
   -- `‖q‖` has a local maximum at `0`, so `q` is constant near `0`
   have hconst : ∀ᶠ z in 𝓝 0, q z = q 0 :=
