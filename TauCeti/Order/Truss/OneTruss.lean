@@ -30,7 +30,7 @@ This file shows that a 1-truss is determined by its frame order and dimension ma
 carries the frame order as its `LinearOrder` instance, in the style of `OrderDual`.
 
 * `OneTruss.dim_ne_of_covBy`: frame-adjacent elements have different dimensions, so the
-  dimensions alternate (`OneTruss.dim_eq_add_framePos`).
+  dimensions alternate (`OneTruss.val_dim_eq_add_framePos_mod_two`).
 * `OneTruss.le_iff_covBy`: the face order is recovered from the frame order and the dimension:
   `a ◁ b` iff `a` and `b` are frame-adjacent and `a` is regular. Conversely
   `OneTruss.ofAlternating` builds a 1-truss from any linear order with a dimension map that
@@ -40,10 +40,11 @@ carries the frame order as its `LinearOrder` instance, in the style of `OrderDua
   dimension `d + i` mod `2`.
 * `OneTruss.isoCoord`: every finite nonempty 1-truss `T` is isomorphic (preserving face order,
   frame order and dimension) to `𝕋(#T, dim (end₋ T))`, where `end₋ T` is the frame-minimum. The
-  isomorphism is unique, because isomorphisms out of a finite 1-truss are unique when they exist
-  (`OneTruss.Iso.instSubsingleton`), and `OneTruss.nonempty_iso_coord_iff` says this is the only
-  coordinate model `T` is isomorphic to. In particular `OneTruss.nonempty_iso_coord_coord_iff`:
-  two coordinate 1-trusses with at least one element are isomorphic only if they are equal.
+  isomorphism is unique (`OneTruss.uniqueIsoCoord`), because isomorphisms out of a finite 1-truss
+  are unique when they exist (`OneTruss.Iso.instSubsingleton`), and
+  `OneTruss.nonempty_iso_coord_iff` says this is the only coordinate model `T` is isomorphic to.
+  In particular `OneTruss.nonempty_iso_coord_coord_iff`: two coordinate 1-trusses with at least
+  one element are isomorphic only if they are equal.
 
 ## References
 
@@ -51,7 +52,7 @@ carries the frame order as its `LinearOrder` instance, in the style of `OrderDua
   Definition 2.9, Terminology 2.12, Remark 2.20, Definition 2.21 and Terminology 2.22.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -78,10 +79,6 @@ structure OneTruss (T : Type u) [PartialOrder T] where
 
 namespace OneTruss
 
-/-- Two different values in `Fin 2` are `0` and `1` in some order. -/
-private lemma fin_two_cases : ∀ {x y : Fin 2}, x ≠ y → (x = 1 ∧ y = 0) ∨ (x = 0 ∧ y = 1) := by
-  decide
-
 /-! ### The face order of a linear order with an alternating dimension -/
 
 section FaceOrder
@@ -96,7 +93,7 @@ private lemma dim_ne_of_covBy_or {L : LinearOrder T} {dim : T → Fin 2}
 
 /-- The **face order** determined by a linear frame order `L` and a dimension map that alternates
 along it: `a ≤ b` iff `a = b`, or `a` and `b` are adjacent in `L` and `a` has dimension `1`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def faceOrder (L : LinearOrder T) (dim : T → Fin 2)
     (h : ∀ a b, @CovBy T L.toLT a b → dim a ≠ dim b) : PartialOrder T where
   le a b := a = b ∨ ((@CovBy T L.toLT a b ∨ @CovBy T L.toLT b a) ∧ dim a = 1)
@@ -145,13 +142,13 @@ def ofAlternating (L : LinearOrder T) (dim : T → Fin 2)
   @OneTruss.mk T (faceOrder L dim h) L dim
     (fun a b hab => by
       obtain ⟨hcov, ha⟩ := faceOrder_lt_iff.1 hab
-      refine (fin_two_cases (dim_ne_of_covBy_or h hcov)).resolve_right fun h' => ?_
-      rw [ha] at h'
-      exact absurd h'.1 (by decide))
+      have := dim_ne_of_covBy_or h hcov
+      omega)
     (fun a b => by
       refine ⟨fun hab => hab.elim (fun h' => (faceOrder_lt_iff.1 h').1)
         fun h' => (faceOrder_lt_iff.1 h').1.symm, fun hab => ?_⟩
-      rcases fin_two_cases (dim_ne_of_covBy_or h hab) with ⟨ha, -⟩ | ⟨-, hb⟩
+      have := dim_ne_of_covBy_or h hab
+      obtain ha | hb : dim a = 1 ∨ dim b = 1 := by omega
       · exact Or.inl (faceOrder_lt_iff.2 ⟨hab, ha⟩)
       · exact Or.inr (faceOrder_lt_iff.2 ⟨hab.symm, hb⟩))
 
@@ -159,13 +156,13 @@ def ofAlternating (L : LinearOrder T) (dim : T → Fin 2)
 lemma ofAlternating_frame (L : LinearOrder T) (dim : T → Fin 2)
     (h : ∀ a b, @CovBy T L.toLT a b → dim a ≠ dim b) :
     @OneTruss.frame T (faceOrder L dim h) (ofAlternating L dim h) = L :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma ofAlternating_dim (L : LinearOrder T) (dim : T → Fin 2)
     (h : ∀ a b, @CovBy T L.toLT a b → dim a ≠ dim b) :
     @OneTruss.dim T (faceOrder L dim h) (ofAlternating L dim h) = dim :=
-  rfl
+  (rfl)
 
 end FaceOrder
 
@@ -175,6 +172,7 @@ variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S]
 
 /-- The carrier of a 1-truss with its frame order as `LinearOrder` instance, a type synonym in
 the style of `OrderDual`: the `PartialOrder` instance of `T` itself is the face order. -/
+@[expose]
 def Frame (_t : OneTruss T) : Type u :=
   T
 
@@ -226,7 +224,7 @@ lemma le_iff_covBy (t : OneTruss T) {a b : T} :
 together with `OneTruss.ofAlternating_frame` and `OneTruss.ofAlternating_dim`, the constructions
 `t ↦ (t.frame, t.dim)` and `OneTruss.ofAlternating` are inverse. -/
 lemma faceOrder_eq (t : OneTruss T) :
-    faceOrder t.frame t.dim (fun _ _ h => t.dim_ne_of_covBy h) = ‹PartialOrder T› :=
+    faceOrder t.frame t.dim (fun _ _ h => by exact t.dim_ne_of_covBy h) = ‹PartialOrder T› :=
   PartialOrder.ext fun _ _ => t.le_iff_covBy.symm
 
 /-! ### Frame positions and endpoints -/
@@ -239,11 +237,6 @@ variable [Fintype T]
 `Fin (Fintype.card T)`. -/
 noncomputable def framePos (t : OneTruss T) : t.Frame ≃o Fin (Fintype.card T) :=
   (Fintype.orderIsoFinOfCardEq t.Frame rfl).symm
-
-/-- The frame order is read off the frame positions. -/
-lemma toFrame_le_toFrame_iff (t : OneTruss T) {a b : T} :
-    t.toFrame a ≤ t.toFrame b ↔ t.framePos (t.toFrame a) ≤ t.framePos (t.toFrame b) :=
-  t.framePos.le_iff_le.symm
 
 variable [Nonempty T]
 
@@ -267,11 +260,11 @@ lemma framePos_endMax (t : OneTruss T) :
   simp [endMax]
 
 lemma toFrame_endMin_le (t : OneTruss T) (a : T) : t.toFrame t.endMin ≤ t.toFrame a := by
-  rw [toFrame_le_toFrame_iff, framePos_endMin]
+  rw [← t.framePos.le_iff_le, framePos_endMin]
   exact Fin.mk_le_mk.2 (Nat.zero_le _)
 
 lemma le_toFrame_endMax (t : OneTruss T) (a : T) : t.toFrame a ≤ t.toFrame t.endMax := by
-  rw [toFrame_le_toFrame_iff, framePos_endMax]
+  rw [← t.framePos.le_iff_le, framePos_endMax]
   exact Fin.mk_le_mk.2 (Nat.le_sub_one_of_lt (t.framePos (t.toFrame a)).isLt)
 
 /-- An element below every element in the frame order is the frame-minimum. -/
@@ -279,9 +272,14 @@ lemma eq_endMin_of_forall_le (t : OneTruss T) {a : T}
     (h : ∀ b, t.toFrame a ≤ t.toFrame b) : a = t.endMin :=
   t.toFrame.injective ((h _).antisymm (t.toFrame_endMin_le a))
 
+/-- An element above every element in the frame order is the frame-maximum. -/
+lemma eq_endMax_of_forall_le (t : OneTruss T) {a : T}
+    (h : ∀ b, t.toFrame b ≤ t.toFrame a) : a = t.endMax :=
+  t.toFrame.injective ((t.le_toFrame_endMax a).antisymm (h _))
+
 /-- The dimensions of a finite nonempty 1-truss alternate along the frame order, starting from
 the dimension of the frame-minimum. -/
-lemma dim_eq_add_framePos (t : OneTruss T) (a : T) :
+lemma val_dim_eq_add_framePos_mod_two (t : OneTruss T) (a : T) :
     (t.dim a : ℕ) = (t.dim t.endMin + t.framePos (t.toFrame a)) % 2 := by
   suffices key : ∀ k (hk : k < Fintype.card T),
       (t.dim (t.toFrame.symm (t.framePos.symm ⟨k, hk⟩)) : ℕ) = (t.dim t.endMin + k) % 2 by
@@ -290,8 +288,7 @@ lemma dim_eq_add_framePos (t : OneTruss T) (a : T) :
   induction k with
   | zero =>
     intro hk
-    rw [Nat.add_zero, Nat.mod_eq_of_lt (Fin.isLt _)]
-    rfl
+    rw [Nat.add_zero, Nat.mod_eq_of_lt (Fin.isLt _), endMin]
   | succ k ih =>
     intro hk
     have hcov : t.toFrame (t.toFrame.symm (t.framePos.symm ⟨k, by omega⟩)) ⋖
@@ -303,6 +300,12 @@ lemma dim_eq_add_framePos (t : OneTruss T) (a : T) :
     have h1 := (t.dim (t.toFrame.symm (t.framePos.symm ⟨k, by omega⟩))).isLt
     have := ih (by omega)
     omega
+
+/-- The dimension of the frame-maximum of a finite nonempty 1-truss, from the dimension of the
+frame-minimum and the number of elements. -/
+lemma val_dim_endMax (t : OneTruss T) :
+    (t.dim t.endMax : ℕ) = (t.dim t.endMin + (Fintype.card T - 1)) % 2 := by
+  rw [val_dim_eq_add_framePos_mod_two, framePos_endMax]
 
 end Frame
 
@@ -378,7 +381,7 @@ def trans (f : t.Iso s) (g : s.Iso r) : t.Iso r where
 
 @[simp]
 lemma refl_apply (a : T) : Iso.refl t a = a :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma symm_apply_apply (f : t.Iso s) (a : T) : f.symm (f a) = a :=
@@ -390,7 +393,7 @@ lemma apply_symm_apply (f : t.Iso s) (b : S) : f (f.symm b) = b :=
 
 @[simp]
 lemma trans_apply (f : t.Iso s) (g : s.Iso r) (a : T) : f.trans g a = g (f a) :=
-  rfl
+  (rfl)
 
 /-- The isomorphism of frame orders underlying an isomorphism of 1-trusses. -/
 def toFrameIso (f : t.Iso s) : t.Frame ≃o s.Frame where
@@ -400,7 +403,7 @@ def toFrameIso (f : t.Iso s) : t.Frame ≃o s.Frame where
 
 @[simp]
 lemma toFrameIso_apply (f : t.Iso s) (a : T) : f.toFrameIso (t.toFrame a) = s.toFrame (f a) :=
-  rfl
+  (rfl)
 
 /-- An equivalence preserving and reflecting the frame order and preserving the dimension is an
 isomorphism of 1-trusses: the face order is preserved automatically, since it is determined by
@@ -423,7 +426,7 @@ def ofFrame (e : T ≃ S) (he : ∀ a b, t.toFrame a ≤ t.toFrame b ↔ s.toFra
 lemma ofFrame_apply (e : T ≃ S)
     (he : ∀ a b, t.toFrame a ≤ t.toFrame b ↔ s.toFrame (e a) ≤ s.toFrame (e b))
     (hd : ∀ a, s.dim (e a) = t.dim a) (a : T) : ofFrame e he hd a = e a :=
-  rfl
+  (rfl)
 
 /-- Isomorphisms out of a finite 1-truss are unique when they exist: they are in particular
 isomorphisms of finite frame orders. -/
@@ -440,12 +443,20 @@ lemma map_endMin (f : t.Iso s) : f t.endMin = s.endMin :=
     rw [← f.apply_symm_apply b, toFrame_apply_le_toFrame_apply_iff]
     exact t.toFrame_endMin_le _
 
+/-- An isomorphism of finite nonempty 1-trusses sends the frame-maximum to the frame-maximum. -/
+@[simp]
+lemma map_endMax (f : t.Iso s) : f t.endMax = s.endMax :=
+  s.eq_endMax_of_forall_le fun b => by
+    rw [← f.apply_symm_apply b, toFrame_apply_le_toFrame_apply_iff]
+    exact t.le_toFrame_endMax _
+
 end Iso
 
 /-! ### The coordinate 1-trusses -/
 
 /-- The carrier of the coordinate 1-truss `𝕋(n, d)`: a copy of `Fin n` whose `PartialOrder`
 instance is the face order of `OneTruss.coord n d`. -/
+@[expose]
 def Coord (n : ℕ) (_d : Fin 2) : Type :=
   Fin n
 
@@ -459,7 +470,7 @@ def toFin : Coord n d ≃ Fin n :=
 
 /-- The frame order of `𝕋(n, d)`: the order of `Fin n`. It is not an instance: the
 `PartialOrder` instance of `OneTruss.Coord n d` is the face order. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def frameOrder : LinearOrder (Coord n d) :=
   inferInstanceAs (LinearOrder (Fin n))
 
@@ -500,6 +511,7 @@ end Coord
 /-- The **coordinate 1-truss** `𝕋(n, d)`: carrier `Fin n` (as `OneTruss.Coord n d`) with its
 order as frame order, element `i` of dimension `(d + i) mod 2`, and face order generated by
 `i ◁ i ± 1` for `i` regular. It is a 1-truss in the sense of Dorn–Douglas when `n ≥ 1`. -/
+@[expose]
 def coord (n : ℕ) (d : Fin 2) : OneTruss (Coord n d) :=
   ofAlternating Coord.frameOrder Coord.dim Coord.dim_ne_of_covBy
 
@@ -508,7 +520,7 @@ variable {n : ℕ} {d : Fin 2}
 /-- Element `i` of `𝕋(n, d)` has dimension `(d + i) mod 2`. -/
 @[simp]
 lemma val_coord_dim (x : Coord n d) : ((coord n d).dim x : ℕ) = ((d : ℕ) + Coord.toFin x) % 2 :=
-  rfl
+  (rfl)
 
 /-- The frame order of `𝕋(n, d)` is the order of `Fin n`. -/
 lemma coord_toFrame_le_iff {x y : Coord n d} :
@@ -525,14 +537,24 @@ lemma coord_toFrame_covBy_iff {x y : Coord n d} :
 lemma coord_le_iff {x y : Coord n d} :
     x ≤ y ↔ x = y ∨ (((d : ℕ) + Coord.toFin x) % 2 = 1 ∧
       ((Coord.toFin x : ℕ) + 1 = Coord.toFin y ∨ (Coord.toFin y : ℕ) + 1 = Coord.toFin x)) := by
-  rw [(coord n d).le_iff_covBy, coord_toFrame_covBy_iff, coord_toFrame_covBy_iff, and_comm,
-    Fin.ext_iff, val_coord_dim, Fin.val_one]
+  have hdim : (coord n d).dim x = 1 ↔ ((d : ℕ) + Coord.toFin x) % 2 = 1 := by
+    rw [Fin.ext_iff, val_coord_dim, Fin.val_one]
+  simp only [(coord n d).le_iff_covBy, coord_toFrame_covBy_iff, hdim]
+  tauto
 
 @[simp]
 lemma coord_endMin [NeZero n] :
     (coord n d).endMin = Coord.toFin.symm ⟨0, Nat.pos_of_neZero n⟩ :=
-  ((coord n d).eq_endMin_of_forall_le fun b =>
-    coord_toFrame_le_iff.2 (Fin.mk_le_mk.2 (Nat.zero_le _) : _ ≤ Coord.toFin b)).symm
+  ((coord n d).eq_endMin_of_forall_le fun b => by
+    rw [coord_toFrame_le_iff, Equiv.apply_symm_apply, Fin.le_def]
+    exact Nat.zero_le _).symm
+
+@[simp]
+lemma coord_endMax [NeZero n] :
+    (coord n d).endMax = Coord.toFin.symm ⟨n - 1, Nat.sub_one_lt (NeZero.ne n)⟩ :=
+  ((coord n d).eq_endMax_of_forall_le fun b => by
+    rw [coord_toFrame_le_iff, Equiv.apply_symm_apply, Fin.le_def]
+    exact Nat.le_sub_one_of_lt (Coord.toFin b).isLt).symm
 
 lemma coord_dim_endMin [NeZero n] : (coord n d).dim (coord n d).endMin = d := by
   ext
@@ -544,18 +566,24 @@ variable [Fintype T] [Nonempty T]
 
 /-- **Classification of 1-trusses.** Every finite nonempty 1-truss `T` is isomorphic to the
 coordinate 1-truss `𝕋(#T, dim (end₋ T))` through its frame positions. The isomorphism is unique
-(`OneTruss.Iso.instSubsingleton`), and this is the only coordinate 1-truss isomorphic to `T`
+(`OneTruss.uniqueIsoCoord`), and this is the only coordinate 1-truss isomorphic to `T`
 (`OneTruss.nonempty_iso_coord_iff`). -/
 noncomputable def isoCoord (t : OneTruss T) :
     t.Iso (coord (Fintype.card T) (t.dim t.endMin)) :=
   Iso.ofFrame ((t.toFrame.trans t.framePos.toEquiv).trans Coord.toFin.symm)
-    (fun _ _ => t.toFrame_le_toFrame_iff)
-    (fun a => Fin.ext ((t.dim_eq_add_framePos a).symm))
+    (fun _ _ => by simp [coord_toFrame_le_iff])
+    (fun a => Fin.ext (by simp [t.val_dim_eq_add_framePos_mod_two a]))
 
 @[simp]
 lemma toFin_isoCoord (t : OneTruss T) (a : T) :
     Coord.toFin (t.isoCoord a) = t.framePos (t.toFrame a) :=
-  rfl
+  (rfl)
+
+/-- **Classification of 1-trusses, uniqueness.** `OneTruss.isoCoord` is the only isomorphism of a
+finite nonempty 1-truss `T` onto the coordinate 1-truss `𝕋(#T, dim (end₋ T))`. -/
+noncomputable instance uniqueIsoCoord (t : OneTruss T) :
+    Unique (t.Iso (coord (Fintype.card T) (t.dim t.endMin))) :=
+  uniqueOfSubsingleton t.isoCoord
 
 /-- A finite nonempty 1-truss `T` is isomorphic to the coordinate 1-truss `𝕋(n, d)` exactly when
 `n = #T` and `d = dim (end₋ T)`. -/
