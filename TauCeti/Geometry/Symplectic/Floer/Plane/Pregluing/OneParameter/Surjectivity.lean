@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Limit
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
-import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -42,7 +41,7 @@ The target is a finite-dimensional symplectic vector space `(V, ω)`. The proof 
 
 * **The slice.** The cylinder `v` crosses the hyperplane `m = m (v z₀)` at `z₀` with nonzero speed,
   so the translates of `w_k` cross it at points `z₀ + (s_k, 0)` with `s_k → 0`
-  (`TauCeti.exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop`). With the parameter
+  (`Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq`). With the parameter
   `R'_k = R_k + s_k / 2`, the crossing of `w_k` is at `φ(z₀ + (2R'_k, 0))`, where the end
   constraint wants it.
 * **The a priori estimate.** The `w_k` still converge to `(u, v)` with the parameters `R'_k`, so
@@ -97,7 +96,8 @@ Floer planes `w_k` with gluing parameters `R_k → ∞` be as in
 `exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`:
 `w_k → u` in `C¹` locally uniformly on the plane, the translates `w_k(φ(s + 2R_k, t))` converge to
 `v` in `C¹` locally uniformly, and the actions of the loops of `w_k` tend to that of `x₊`. Let
-`2 < p < ∞`, let `z₀` be a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
+`2 < p < ∞`, let `z₀` be a point and `m` a functional with `m (∂s v z₀) ≠ 0`. That `J_e` has period
+one is not assumed: it agrees with `J` along the end.
 
 Let `ξ_R ∈ W^{1,p}(ℂ)` and `r > 0` be such that for every large `R`, every `η` with `‖η‖ ≤ r` that
 satisfies the end constraint and for which `w_R + η`, with `w_R = preglueEnd x u v R`, solves the
@@ -115,7 +115,7 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hΛH 0 1) (y 0))
     {W : Set (ℝ × V)} (hW : IsOpen W)
     (hJe : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) W)
-    (hJeper : Periodic Je 1) (hKW : univ ×ˢ K ⊆ W) (hJet : ∀ t, ∀ y ∈ K, ω.Tames (Je t y))
+    (hKW : univ ×ˢ K ⊆ W) (hJet : ∀ t, ∀ y ∈ K, ω.Tames (Je t y))
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
     {Ks Kt : ℝ × ℝ → V → ℝ}
     (hKst : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 →
@@ -175,21 +175,23 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
       ∀ᶠ k in l, ∀ z, w k z = preglueEnd x u v (R' k) z +
         continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R' k)) z := by
   -- Change `R k` to `R' k = R k + s k / 2`, so as to meet the slice.
-  have hφ : ContDiff ℝ 3 (realChart positive.cylindricalEndLift) :=
-    contDiff_realChart positive.contDiff_cylindricalEndLift
-  obtain ⟨s, hs, hsm⟩ := exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop
+  have hφ := (contDiff_realChart (n := 0) positive.contDiff_cylindricalEndLift).continuous
+  have hadd (z : ℝ × ℝ) (c : ℝ) : z + (c, 0) = (z.1 + c, z.2) := Prod.ext rfl (add_zero _)
+  obtain ⟨s, hs, hsm⟩ := (hR.const_mul_atTop two_pos).exists_tendsto_eventually_apply_prodMk_add_eq
     (g := fun k ↦ w k ∘ realChart positive.cylindricalEndLift) (a := 0)
-    (hR.const_mul_atTop two_pos)
-    (.of_forall fun k ↦ ((hw k).continuous.comp hφ.continuous).continuousOn)
-    (.of_forall hwv.tendsto_at)
-    ((hv.differentiable two_ne_zero z₀).hasFDerivAt.hasLineDerivAt (1, 0)) hm
+    (.of_forall fun k ↦ ((hw k).continuous.comp hφ).continuousOn)
+    (.of_forall fun z ↦ by simpa only [hadd] using hwv.tendsto_at z)
+    ((hv.differentiable two_ne_zero z₀).hasFDerivAt.comp_hasDerivAt z₀.1
+      (hasDerivAt_id' z₀.1 |>.prodMk (hasDerivAt_const z₀.1 z₀.2))) hm
   have hR' : Tendsto (fun k ↦ R k + s k / 2) l atTop :=
     hR.atTop_add (by simpa using hs.div_const 2)
   refine ⟨fun k ↦ R k + s k / 2, by simpa using hs.div_const 2, ?_⟩
-  have h0 : Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0) := hs.prodMk_nhds tendsto_const_nhds
-  have hshift (k : ι) (z : ℝ × ℝ) : z + (2 * (R k + s k / 2), 0) = z + (s k, 0) + (2 * R k, 0) := by
-    ext <;> simp
-    ring
+  have h0 : Tendsto (fun k ↦ ((2 * (R k + s k / 2), 0) - (2 * R k, 0) : ℝ × ℝ)) l (𝓝 0) := by
+    simpa [mul_add, mul_div_cancel₀ _ (two_ne_zero' ℝ), Prod.mk_zero_zero] using
+      hs.prodMk_nhds (tendsto_const_nhds (x := (0 : ℝ)))
+  -- `J_e` agrees with `J` along a line of the end, so it has period one.
+  have hJeper : Periodic Je 1 := periodic_of_forall_comp_eq
+    (realChart_cylindricalEndLift_add_one _ (R₁ + 1)) fun t ↦ hJeq (R₁ + 1, t) (lt_add_one R₁)
   -- Beyond the height `max R₁ 2`, the readings of the `w_k` are Floer cylinders of `H`.
   have hwF' (k : ι) (ζ : ℝ × ℝ) (hζ : max R₁ 2 < ζ.1) :=
     have h1 := (le_max_left R₁ 2).trans_lt hζ
@@ -203,14 +205,13 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
       (hv.of_le one_le_two) hvp hκ hux hvx hvxp hpt hR' hw (R₁ := max R₁ 2) (S₀ := 0)
       (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans_lt hζ)) (fun k ζ hζ _ ↦ hwF' k ζ hζ)
       (fun k ζ hζ _ ↦ hwF' k ζ hζ) hAwxp hwu hdwu
-      (by simpa only [hshift, add_zero] using hwv.comp_add_of_tendsto hv.continuous h0)
-      (by simpa only [hshift, add_zero] using
-        hdwv.comp_add_of_tendsto (hv.continuous_fderiv two_ne_zero) h0)
+      (hwv.comp_add_of_tendsto_sub hv.continuous h0)
+      (hdwv.comp_add_of_tendsto_sub (hv.continuous_fderiv two_ne_zero) h0)
   have hxc : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
     (hHs.of_le (by norm_num)) hx
   have hg {k : ι} := contDiff_preglueEnd (n := 2) (R := R k + s k / 2) hxc hxper hu hv hvp
   have hR1 := hR'.eventually_ge_atTop 1
-  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
+  have hsmall := Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le
     (hR1.mono fun k hk ↦ toLp_orthonormalJet_mem_W1p hpt
       (((hw k).of_le (by norm_num)).sub (hg hk))) hwj hwlim hr
   -- `w k` is a constrained solution near the pre-glued plane, so it is `w_{R' k} + ξ (R' k)`.
@@ -222,21 +223,21 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
     (mem_univ (realChart positive.cylindricalEndLift (z₀ + (2 * (R k + s k / 2), 0))))
     (l := m) ?_ hη hηr (fun x hx ↦ hξk x (by rwa [endConstraint_apply])) (mem_univ z)
   rwa [preglueEnd_realChart_add_of_one_le hxper hvp (by linarith) (by linarith), mul_add,
-    mul_div_cancel₀ _ two_ne_zero]
+    mul_div_cancel₀ _ two_ne_zero, hadd]
 
 /-- **Floer planes converging to a regular broken PSS plane lie in one glued one-parameter family.**
 Let `2 < p < ∞` and `1 ≤ ℓ ≤ ∞`. Let `H` be a Hamiltonian of period one, of class `C³` and
 `C^(ℓ+1)`, with globally Lipschitz suspension, and `J` a family of almost complex structures on the
-plane, of class `C^ℓ`, equal at `φ(s, t)`, for `s > R₁`, to a family `J_e(t)` of period one, with
-the bounds of the Newton iteration for `J` and the perturbation of the plane given by `H`. Let `K`
-be a compact set containing the orbits `x` and `x₊` of `H`, near which `J_e` is of class `C²`, on
-which it is tamed by `ω`, and in which every one-periodic orbit of `H` is nondegenerate. Let `u` be
-a Floer plane of class `C²` whose end converges to `x`, and `v` a Floer cylinder of class `C³` from
-`x` to `x₊`, both in `C¹` at the exponential rate `κ > 0`. Let the derivatives of `u` and `v` and
-the linearization coefficient along `v` be bounded, and let the jet of `∂s v` be in `Lᵖ`. Suppose
-that `u` is regular and rigid, `D_u` having a bounded right inverse and zero kernel, and that `v` is
-regular of index one, `D_v` having a bounded right inverse and a one-dimensional kernel. Let `z₀` be
-a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
+plane, of class `C^ℓ`, equal at `φ(s, t)`, for `s > R₁`, to a family `J_e(t)`, which therefore
+has period one, with the bounds of the Newton iteration for `J` and the perturbation of the plane
+given by `H`. Let `K` be a compact set containing the orbits `x` and `x₊` of `H`, near which `J_e`
+is of class `C²`, on which it is tamed by `ω`, and in which every one-periodic orbit of `H` is
+nondegenerate. Let `u` be a Floer plane of class `C²` whose end converges to `x`, and `v` a Floer
+cylinder of class `C³` from `x` to `x₊`, both in `C¹` at the exponential rate `κ > 0`. Let the
+derivatives of `u` and `v` and the linearization coefficient along `v` be bounded, and let the jet
+of `∂s v` be in `Lᵖ`. Suppose that `u` is regular and rigid, `D_u` having a bounded right inverse
+and zero kernel, and that `v` is regular of index one, `D_v` having a bounded right inverse and a
+one-dimensional kernel. Let `z₀` be a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
 
 Then there are a constant `C'` and sections `ξ_R ∈ W^{1,p}(ℂ)` with the following properties.
 
@@ -258,7 +259,7 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hΛH 0 1) (y 0))
     {W : Set (ℝ × V)} (hW : IsOpen W)
     (hJe : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) W)
-    (hJeper : Periodic Je 1) (hKW : univ ×ˢ K ⊆ W) (hJet : ∀ t, ∀ y ∈ K, ω.Tames (Je t y))
+    (hKW : univ ×ˢ K ⊆ W) (hJet : ∀ t, ∀ y ∈ K, ω.Tames (Je t y))
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
     {x xp : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hxper : Periodic x 1) (hxK : ∀ t, x t ∈ K)
@@ -346,21 +347,19 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
           ∀ᶠ k in l, ∀ z, w k z = preglueEnd x u v (R' k) z +
             continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R' k)) z := by
   -- The convergence of `u` and `v` splits into that of the values and of the derivatives.
-  have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
-  have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
   obtain ⟨C', r, ξ, hr, hξ⟩ :=
     exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add ω hℓ hH hHℓ
       (le_max_right (R₁ + 1) 2) (fun ζ hζ ↦ hJeq ζ (by linarith [le_max_left (R₁ + 1) 2])) hx hxper
       (hu.of_le one_le_two) huF hv hvp hvF hκ
-      (hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)) huB hvB hvBv hp hpt hJℓ hJC hJ
-      hJ'K hJ'L hG hG'K hG'L hQu hDu hQv hdim hj hm
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _)) huB hvB
+      hvBv hp hpt hJℓ hJC hJ hJ'K hJ'L hG hG'K hG'L hQu hDu hQv hdim hj hm
   refine ⟨C', ξ, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
   intro ι l _ w R hR hw hwF hwK hAwxp hwu hdwu hwv hdwv
   exact exists_tendsto_eventually_eq_preglueEnd_add_continuousValue ω hH hHs hΛH hK hnd hW hJe
-    hJeper hKW hJet hJeq (fun _ _ ↦ ⟨rfl, rfl⟩) hx hxper hxK hxp hxpper hxpK hu
+    hKW hJet hJeq (fun _ _ ↦ ⟨rfl, rfl⟩) hx hxper hxK hxp hxpper hxpK hu
     (hv.of_le (by norm_num)) hvp hκ hux hvx hvxp hp hpt hm hr
     (hξ.mono fun R ⟨_, _, _, huniq, _, _⟩ η h0 hn hF ↦ (huniq η h0 hn).1 hF) hR hw hwF hwK hAwxp
     hwu hdwu hwv hdwv

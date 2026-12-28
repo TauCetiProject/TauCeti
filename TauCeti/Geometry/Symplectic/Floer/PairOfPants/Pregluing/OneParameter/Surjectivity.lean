@@ -40,7 +40,7 @@ The target is a finite-dimensional symplectic vector space `(V, ω)`. The proof 
 
 * **The slice.** The cylinder `v` crosses the hyperplane `m = m (v z₀)` at `z₀` with nonzero speed,
   so the translates of `w_k` cross it at points `z₀ + (s_k, 0)` with `s_k → 0`
-  (`TauCeti.exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop`). With the parameter
+  (`Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq`). With the parameter
   `R'_k = R_k + s_k / 2`, the crossing of `w_k` is at `φ'_q(z₀ + (2R'_k, 0))`, where the end
   constraint wants it. Unlike for cylinders, whose domain has translations, no reparametrization of
   `w_k` is available or needed.
@@ -190,20 +190,21 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
         w k z = preglueEnd q x u v (R' k) z +
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R' k)) z := by
   -- Change `R k` to `R' k = R k + s k / 2`, so as to meet the slice.
-  obtain ⟨s, hs, hsm⟩ := exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop
-    (g := fun k ↦ w k ∘ positiveEndChart q) (a := 0) (hR.const_mul_atTop two_pos)
+  have hadd (z : ℝ × ℝ) (c : ℝ) : z + (c, 0) = (z.1 + c, z.2) := Prod.ext rfl (add_zero _)
+  obtain ⟨s, hs, hsm⟩ := (hR.const_mul_atTop two_pos).exists_tendsto_eventually_apply_prodMk_add_eq
+    (g := fun k ↦ w k ∘ positiveEndChart q) (a := 0)
     (.of_forall fun k ↦ (hw k).continuousOn.comp
       (contDiff_positiveEndChart q 0).continuous.continuousOn
       fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ)
-    (.of_forall hwv.tendsto_at)
-    ((hv.differentiable two_ne_zero z₀).hasFDerivAt.hasLineDerivAt (1, 0)) hm
+    (.of_forall fun z ↦ by simpa only [hadd] using hwv.tendsto_at z)
+    ((hv.differentiable two_ne_zero z₀).hasFDerivAt.comp_hasDerivAt z₀.1
+      (hasDerivAt_id' z₀.1 |>.prodMk (hasDerivAt_const z₀.1 z₀.2))) hm
   have hR' : Tendsto (fun k ↦ R k + s k / 2) l atTop :=
     hR.atTop_add (by simpa using hs.div_const 2)
   refine ⟨fun k ↦ R k + s k / 2, by simpa using hs.div_const 2, ?_⟩
-  have h0 : Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0) := hs.prodMk_nhds tendsto_const_nhds
-  have hshift (k : ι) (z : ℝ × ℝ) : z + (2 * (R k + s k / 2), 0) = z + (s k, 0) + (2 * R k, 0) := by
-    ext <;> simp
-    ring
+  have h0 : Tendsto (fun k ↦ ((2 * (R k + s k / 2), 0) - (2 * R k, 0) : ℝ × ℝ)) l (𝓝 0) := by
+    simpa [mul_add, mul_div_cancel₀ _ (two_ne_zero' ℝ), Prod.mk_zero_zero] using
+      hs.prodMk_nhds (tendsto_const_nhds (x := (0 : ℝ)))
   -- The a priori estimate applies with the parameters `R' k`.
   obtain ⟨hwj, hwlim⟩ :=
     eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto
@@ -217,14 +218,13 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
         (floerOperator_comp_positiveEndChart_eq_zero_of_le ω (hHper r)
           ((hH r).of_le (by norm_num)) (hJeq r) (hKst r) ((hw k).of_le (by norm_num)) (hwF k) hζ))
       hAwxp hAwy hwu hdwu
-      (by simpa only [hshift, add_zero] using hwv.comp_add_of_tendsto hv.continuous h0)
-      (by simpa only [hshift, add_zero] using
-        hdwv.comp_add_of_tendsto (hv.continuous_fderiv two_ne_zero) h0) p hpt
+      (hwv.comp_add_of_tendsto_sub hv.continuous h0)
+      (hdwv.comp_add_of_tendsto_sub (hv.continuous_fderiv two_ne_zero) h0) p hpt
   have hxc : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
     ((contDiff_uncurry_positiveEndHamiltonian (hH q)).of_le (by norm_num)) hx
   have hg {k : ι} := contDiffOn_preglueEnd (q := q) (R := R k + s k / 2) hxc hxper hu hv hvp
   have hR1 := hR'.eventually_ge_atTop 1
-  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
+  have hsmall := Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le
     (hR1.mono fun k hk ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
       (((hw k).of_le (by norm_num)).sub (hg hk))) hwj hwlim hr
   -- `w k` is a constrained solution near the pre-glued map, so it is `w_{R' k} + ξ (R' k)`.
@@ -238,7 +238,7 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
     (positiveEndChart_mem_thricePuncturedSphereReal (by simp only [Prod.fst_add]; linarith))
     (l := m) ?_ hη hηr fun x hx ↦ hξk x (by rwa [endConstraint_apply])
   rwa [preglueEnd_positiveEndChart_add_of_one_le hxper hvp (by linarith) (by linarith), mul_add,
-    mul_div_cancel₀ _ two_ne_zero]
+    mul_div_cancel₀ _ two_ne_zero, hadd]
 
 /-- **Floer pairs of pants converging to a regular broken pair of pants lie in one glued
 one-parameter family.** Let `2 < p < ∞` and `1 ≤ ℓ ≤ ∞`. Let the data on `S`, with `J` of class
