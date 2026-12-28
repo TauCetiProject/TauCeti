@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Probability.StochasticOrder.UpperSets
 -- Proof-only: the averaging inequality `TauCeti.div_le_add_div_add`.
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Kernel.Randomization
@@ -220,9 +221,8 @@ theorem isWPRD_of_isPRDS {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fin 
     filter_upwards [hκ] with t ht ht'
     rw [← ht]
     exact le_min (ht ▸ (hmono ht').measure_le hD hDup) prob_le_one
-  have hge : c * ν (Set.Ioc u u') ≤ ∫⁻ t in Set.Ioc u u', κ t D ∂ν := by
-    rw [← setLIntegral_const]
-    exact setLIntegral_mono' measurableSet_Ioc fun t ht ↦
+  have hge : c * ν (Set.Ioc u u') ≤ ∫⁻ t in Set.Ioc u u', κ t D ∂ν :=
+    mul_measure_le_setLIntegral₀ measurableSet_Ioc.nullMeasurableSet fun t ht ↦
       (min_le_left _ _).trans ((hmono ht.1.le).measure_le hD hDup)
   have hunion := Set.Iic_union_Ioc_eq_Iic huu'
   have hdisj : Disjoint (Set.Iic u) (Set.Ioc u u') := Set.Iic_disjoint_Ioc le_rfl

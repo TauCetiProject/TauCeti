@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Nat.Find
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.Data.Fintype.Card.FilterOrder
 import TauCeti.MeasureTheory.MeasurableSpace.Finset
 
 /-!
@@ -105,10 +106,8 @@ theorem measurable_stepUpRejections (β : ℕ → ℝ) (α : ℝ) :
   refine measurable_finset_iff.2 fun i ↦ ?_
   simp only [mem_stepUpRejections]
   have hK := measurable_stepUpCount (m := m) β α
-  refine Measurable.and ?_ (measurableSet_setOfPred.mp ?_)
-  · exact (measurableSet_setOfPred.mp (measurableSet_eq_fun hK measurable_const)).not
-  · exact measurableSet_le (measurable_pi_apply i)
-      ((measurable_const.mul ((Measurable.of_discrete (f := β)).comp hK)).div_const _)
+  exact Measurable.and (hK.eq_const 0).not (Measurable.le' (measurable_pi_apply i)
+      ((measurable_const.mul ((Measurable.of_discrete (f := β)).comp hK)).div_const _))
 
 /-- The step-up count is at most the number of p-values. -/
 @[grind! .]
@@ -152,8 +151,8 @@ theorem stepUpCount_le_iff (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) {k 
 /-- The step-up count is antitone in the p-values. -/
 theorem stepUpCount_antitone (β : ℕ → ℝ) (α : ℝ) :
     Antitone (stepUpCount (m := m) β α) := fun _ _ hxy ↦
-  Nat.findGreatest_mono_left (fun _ hk ↦
-    hk.trans (card_le_card (monotone_filter_right _ fun i _ hi ↦ (hxy i).trans hi))) m
+  Nat.findGreatest_mono_left (fun k hk ↦
+    hk.trans (card_filter_le_card_filter_of_le hxy (p := (· ≤ α * β k / m)) antitone_le)) m
 
 /-- For nonnegative `β`, the step-up count is monotone in the level. -/
 theorem stepUpCount_monotone_level {β : ℕ → ℝ} (hβ : ∀ k, 0 ≤ β k) (x : Fin m → ℝ) :
