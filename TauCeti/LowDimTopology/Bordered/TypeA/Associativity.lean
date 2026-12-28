@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Fin
-import TauCeti.Data.Fin.PartialProd
+import TauCeti.Algebra.Order.BigOperators.Fin.PartialProd
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -319,14 +319,6 @@ private theorem exists_pathCoeff_coeff_eq_zero (N : TypeDStructure dA ιA X)
       simp [pathCoeff_coeff_apply, hJ len hlen]⟩
   · exact ⟨K, fun len hlen => P.pathCoeff_eq_zero N.coeff (hK len hlen)⟩
 
-/-- A path cut into `k` blocks of lengths less than `J` has length at most `k * J`. -/
-private theorem partialSum_last_le_mul {k J : ℕ} {j : Fin k → ℕ}
-    (hj : j ∈ Fintype.piFinset fun _ : Fin k => range J) :
-    Fin.partialSum j (Fin.last k) ≤ k * J := by
-  have := Finset.sum_le_card_nsmul univ j J
-    fun t _ => (Finset.mem_range.mp (Fintype.mem_piFinset.mp hj t)).le
-  rwa [Finset.card_univ, Fintype.card_fin, smul_eq_mul, ← Fin.partialSum_last] at this
-
 /-! ### Path sums of sums over cuts -/
 
 section CutSum
@@ -447,7 +439,10 @@ private theorem ungradedMatrixAct_cutSum_eq_zero_of_mul_lt {J : ℕ}
   rw [P.ungradedMatrixAct_cutSum Γ g hJ]
   refine Finset.sum_eq_zero fun j hj => ?_
   obtain ⟨hjJ, hjn⟩ := Finset.mem_filter.mp hj
-  exact absurd (partialSum_last_le_mul hjJ) (by omega)
+  have := Fin.partialSum_le_nsmul
+    (fun t => (Finset.mem_range.mp (Fintype.mem_piFinset.mp hjJ t)).le) (Fin.last k)
+  rw [hjn, Fin.val_last, smul_eq_mul] at this
+  omega
 
 /-- **Path sums along the evaluations of `P` are path sums of sums over cuts.** Let `Γ` be a matrix
 over `A` along whose paths the operations of a type `DA` bimodule `P` vanish from length `J` on.
@@ -463,7 +458,8 @@ theorem ungradedMatrixAct_sum_pathCoeff {J : ℕ} (hJ : ∀ len, J ≤ len → P
   rw [MultilinearMap.map_sum_finset, Finset.sum_congr rfl fun n _ =>
     P.ungradedMatrixAct_cutSum Γ g hJ n]
   exact (Finset.sum_fiberwise_of_maps_to (fun j hj => Finset.mem_range.mpr
-    ((partialSum_last_le_mul hj).trans_lt hN)) _).symm
+    ((Fin.partialSum_le_nsmul (fun t => (Finset.mem_range.mp (Fintype.mem_piFinset.mp hj t)).le)
+      (Fin.last k)).trans_lt hN)) _).symm
 
 end CutSum
 
