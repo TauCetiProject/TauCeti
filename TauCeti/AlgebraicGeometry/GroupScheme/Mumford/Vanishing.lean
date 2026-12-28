@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FieldProduct.Twist
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.LineBundle.NonzeroSections
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Vanishing of the cohomology of a line bundle in the kernel of the Mumford correspondence
@@ -71,7 +71,12 @@ theorem unitHom_eq_zero_of_mem_ker_mumfordClass_of_ne_one {L : InvertibleSheaf G
   have ht : t ≠ 0 := by
     simpa [t, Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero,
       F.map_eq_zero_iff] using hs
-  exact hne (LineBundleClass.mk_eq_one_of_ne_zero G.hom L hs ht)
+  have h {M : G.left.Modules} {φ : 𝟙_ G.left.Modules ⟶ M} (hφ : φ ≠ 0) : ∃ x : Γ(M, ⊤), x ≠ 0 :=
+    ⟨M.unitHomEquivTop φ, fun h ↦ hφ (M.unitHomEquivTop.injective
+      (h.trans M.unitHomEquivTop_zero.symm))⟩
+  exact hne ((InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField
+    (isField_of_universallyClosed K G.hom)
+    (by rw [← LineBundleClass.inv_mk, mul_inv_cancel])).mpr ⟨h hs, h ht⟩)
 
 /-- **Vanishing of cohomology** (Mumford, §8). Let `G` be a proper geometrically integral group
 scheme over a field, that is, an abelian variety, and `L` a line bundle on `G` whose class lies in

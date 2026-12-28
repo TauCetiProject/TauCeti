@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.PairingKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus

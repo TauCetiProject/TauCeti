@@ -11,12 +11,12 @@ public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.JacobsonSpace
+import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.FlatHigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Opens
 import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
-import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 import TauCeti.Topology.JacobsonSpace
 
@@ -34,7 +34,9 @@ of the base:
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomologyOn_preimage`: if `M` is acyclic on the
   fibres over a quasi-compact open `W`, then `H^*(f⁻¹ W, M) = 0`;
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_fiber_of_isAffineOpen`: conversely, if
-  `H^*(f⁻¹ U, M) = 0` for an affine open `U`, then `M` is acyclic on the fibres over `U`;
+  `Hᵐ(f⁻¹ U, M) = 0` for an affine open `U` and all `m ≥ n`, then the cohomology of `M` in degree
+  `n` vanishes on the fibres over `U`. This holds for every quasi-compact morphism `f` with affine
+  diagonal and every quasi-coherent `M` flat over `U`;
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_fiber_of_isolated`: if `H^*(X, M) = 0`,
   then `M` cannot fail to be acyclic on exactly one fibre near a closed point: if it is acyclic on
   the fibres over `U ∖ {s₀}` for a neighbourhood `U` of the closed point `s₀`, then it is acyclic on
@@ -59,65 +61,42 @@ open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry
-
-section Ring
-
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-  (M : X.Modules) [M.IsQuasicoherent] [CompactSpace X]
-  [IsAffineHom (pullback.diagonal (terminal.from X))]
-
-/-- Let `X` be a quasi-compact scheme with affine diagonal over a Noetherian ring `R`, and `M` a
-quasi-coherent sheaf on `X`, flat over `R`. If all the cohomology of `M` vanishes, then all the
-cohomology of `M` on the fibre over every prime of `R` vanishes. -/
-theorem subsingleton_cohomology_fiber_of_forall_subsingleton_cohomology
-    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) (h : ∀ n, Subsingleton (Cohomology M n))
-    (I : Ideal R) [I.IsPrime] (n : ℕ) :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) n) := by
-  have hfin (n : ℕ) : Module.Finite R (Cohomology M n) := inferInstance
-  -- Descend from a degree in which the cohomology of every scheme affine over `X` vanishes.
-  have : QuasiSeparatedSpace X := (quasiSeparatedSpace_iff_quasiSeparated X).2 ⟨inferInstance⟩
-  obtain ⟨b, hb⟩ := Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom X
-  suffices key : ∀ k n, b ≤ n + k → ∀ (I : Ideal R) [I.IsPrime],
-      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) n) from
-    key b n (Nat.le_add_left _ _) I
-  intro k
-  induction k with
-  | zero =>
-    intro n hn I _
-    have : IsAffineHom (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) :=
-      MorphismProperty.of_isPullback (P := @IsAffineHom)
-        (IsPullback.of_hasPullback _ _).flip (isAffineHom_of_isAffine _)
-    exact hb (pullback.fst _ _) _ n hn
-  | succ k ih =>
-    intro n hn I _
-    let q := pullback.snd (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))
-    let : (pullback (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
-        (algebraMap R I.ResidueField)))).Over (Spec (.of I.ResidueField)) := ⟨q⟩
-    have H : IsPullback (pullback.fst (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
-        (algebraMap R I.ResidueField)))) (pullback (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
-        (algebraMap R I.ResidueField))) ↘ Spec (.of I.ResidueField)) (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))) :=
-      IsPullback.of_hasPullback _ _
-    have hbij := bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
-      M hM hfin (n := n) (fun J _ ↦ ih (n + 1) (by omega) J) H
-    have := h n
-    have : Subsingleton (TensorProduct R I.ResidueField (Cohomology M n)) := by
-      have e₀ : Cohomology M n ≃ₗ[R] PUnit.{u + 1} := 0
-      exact (e₀.lTensor I.ResidueField).toEquiv.subsingleton
-    exact hbij.surjective.subsingleton
-
-end Ring
-
-end TauCeti.AlgebraicGeometry
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
+
+/-- Let `f` be quasi-compact with affine diagonal and `M` a quasi-coherent sheaf flat over the
+affine open `U` of the base. If `Hᵐ(f⁻¹ U, M) = 0` for all `m ≥ n`, then the degree `n` cohomology
+of `M` vanishes on the fibres over `U`. -/
+theorem subsingleton_cohomology_fiber_of_isAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] [IsAffineHom (pullback.diagonal f)] (M : X.Modules) [M.IsQuasicoherent]
+    {U : S.Opens} (hU : IsAffineOpen U)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) (n : ℕ)
+    (h : ∀ m, n ≤ m → Subsingleton (cohomologyOn M m (f ⁻¹ᵁ U))) {s : S} (hs : s ∈ U) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
+  have : QuasiSeparated f := ⟨inferInstance⟩
+  let := f.preimageOverAffineOpen hU
+  have : IsAffine U.toScheme := hU
+  have : CompactSpace (f ⁻¹ᵁ U) :=
+    isCompact_iff_compactSpace.mp (f.isCompact_preimage hU.isCompact)
+  have : IsAffineHom (pullback.diagonal (f ∣_ U)) :=
+    IsAffineHom.diagonal_of_isPullback (isPullback_morphismRestrict f U).flip
+  -- The restriction has affine diagonal over the affine scheme `U`, hence also absolutely.
+  have := (f ∣_ U).isAffineHom_diagonal_terminal_from
+  obtain ⟨p, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
+  have : p.asIdeal.IsPrime := p.isPrime
+  let : (pullback ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) (Spec.map (CommRingCat.ofHom
+      (algebraMap Γ(S, U) p.asIdeal.ResidueField)))).Over (Spec (.of p.asIdeal.ResidueField)) :=
+    ⟨pullback.snd _ _⟩
+  exact (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
+    M hU n p.asIdeal).mpr (subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology
+      (IsPullback.of_hasPullback _ _) _
+      (fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp
+        (hM _ x.property)) n
+      fun m hm ↦ (Scheme.Modules.subsingleton_cohomologyOn_iff M (f ⁻¹ᵁ U) m).mp (h m hm))
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S] (M : X.Modules)
   [M.IsFinitePresentation]
@@ -138,26 +117,6 @@ theorem subsingleton_cohomologyOn_preimage_of_isAffineOpen {U : S.Opens} (hU : I
     Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U)) := by
   rw [Scheme.Modules.subsingleton_cohomologyOn_iff]
   exact f.subsingleton_cohomology_pullback_preimage_of_isAffineOpen M hU hM n h
-
-/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
-open `U` of the base. If `H^*(f⁻¹ U, M) = 0`, then all the cohomology of `M` vanishes on the fibres
-over `U`. -/
-theorem subsingleton_cohomology_fiber_of_isAffineOpen {U : S.Opens} (hU : IsAffineOpen U)
-    (hM : ∀ x : X, f x ∈ U →
-      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
-        Module.compHom _ (f.stalkMap x).hom
-      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
-    (h : ∀ n, Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U))) {s : S} (hs : s ∈ U) (n : ℕ) :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
-  let := f.preimageOverAffineOpen hU
-  obtain ⟨_, _, _, hN, _⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
-  obtain ⟨p, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
-  have : p.asIdeal.IsPrime := p.isPrime
-  exact (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-    M hU n p.asIdeal).mpr (subsingleton_cohomology_fiber_of_forall_subsingleton_cohomology _ hN
-      (fun n ↦ (Scheme.Modules.subsingleton_cohomologyOn_iff M (f ⁻¹ᵁ U) n).mp (h n)) p.asIdeal n)
 
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the
 quasi-compact open `W` of the base. If all the cohomology of `M` vanishes on the fibres over `W`,
@@ -207,8 +166,8 @@ theorem subsingleton_cohomology_fiber_of_isolated
     · exact Or.inl (show f x ∈ U' from hx ▸ hs₀')
     · exact Or.inr hx
   have : IsNoetherianRing Γ(S, U') := IsLocallyNoetherian.component_noetherian ⟨U', hU'⟩
-  refine f.subsingleton_cohomology_fiber_of_isAffineOpen M hU' (fun x hx ↦ hM x (hle hx))
-    (fun n ↦ ?_) hs₀' n
+  refine f.subsingleton_cohomology_fiber_of_isAffineOpen M hU' (fun x hx ↦ hM x (hle hx)) n
+    (fun n _ ↦ ?_) hs₀'
   have hinf : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U' ⊓ f ⁻¹ᵁ V)) :=
     f.subsingleton_cohomologyOn_preimage M (W := U' ⊓ V)
       ((TopologicalSpace.noetherianSpace_set_iff _).mp

@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.PairingKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Vanishing
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
@@ -67,19 +66,6 @@ namespace TauCeti.GroupScheme
 
 variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G] [IsProper G.hom]
   [GeometricallyIntegral G.hom]
-
-/-- The class `t_a^* c · c⁻¹`, normalized along the unit, lies in the kernel of the Mumford
-correspondence. -/
-theorem pairing_toUnit_comp_id_mem_ker_mumfordClass (c : LineBundleClass G.left)
-    (a : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
-    pairing c (toUnit G ≫ a) (𝟙 G) ∈ (mumfordClass G).ker := by
-  have h (e : LineBundleClass (𝟙_ (Over (Spec (.of K)))).left) :
-      mumfordClass G (LineBundleClass.pullback (toUnit G).left e) = 1 := by
-    rw [Over.toUnit_left]
-    exact mumfordClass_pullback_hom G e
-  rw [pairing_toUnit_comp_id, MonoidHom.mem_ker, map_mul, map_mul, map_inv, h, _root_.mul_one,
-    leftTranslation_hom, mumfordClass_pullback_mulLeft_of_cubeClass_eq_one G (cubeClass_eq_one c),
-    mul_inv_cancel]
 
 /-- The classes `t_a^* c · c⁻¹` pulled back to the slices of a product: if the restriction of the
 line bundle `L` to a slice is nontrivial and lies in the kernel of the Mumford correspondence, then
