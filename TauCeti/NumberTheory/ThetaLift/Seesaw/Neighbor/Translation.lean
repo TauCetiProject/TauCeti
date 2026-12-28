@@ -129,8 +129,8 @@ theorem neighborTranslation_apply_eq_zero_of_conjPlace_notMem (ν : 𝔸ᶠ[E]) 
       star_residueOverN_apply_of_notMem _ hw, neg_zero]
 
 /-- The conjugate of each entry of `neighborTranslation X X'' ν y` vanishes at a place `w` outside
-`P`: conjugation transports the support of the entry at `w.conjPlace`, which lies in the
-conjugates of `P`, so vanishing there is vanishing of the conjugate at `w`. -/
+`P`: since `w ∉ P`, the conjugate place `w.conjPlace` lies outside the conjugates of `P`, so the
+original entry vanishes at `w.conjPlace`, and hence its conjugate vanishes at `w`. -/
 @[simp]
 theorem star_neighborTranslation_apply_eq_zero_of_notMem (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     (i : PairIndex X X'' × X') {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ P) :
