@@ -149,6 +149,15 @@ theorem isClosed_innerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (inner
   obtain ⟨y, hyV, hy⟩ := mem_closure_iff.1 hx V hVo hxV
   exact (hy V (hVo.mem_nhds hyV)).mono fun _ hi => hi.mono (inter_subset_inter_right _ hVU)
 
+/-- If a closed set frequently contains the sets in a family, it contains their inner limit. -/
+theorem _root_.IsClosed.innerLimit_subset (hD : IsClosed D) (h : ∃ᶠ i in l, C i ⊆ D) :
+    innerLimit l C ⊆ D := by
+  intro x hx
+  by_contra hn
+  obtain ⟨i, hi, y, hy, hy'⟩ :=
+    (h.and_eventually (mem_innerLimit_iff.mp hx _ (hD.isOpen_compl.mem_nhds hn))).exists
+  exact hy' (hi hy)
+
 /-- Along a nontrivial filter, the inner limit is contained in the outer limit. -/
 theorem innerLimit_subset_outerLimit [l.NeBot] (C : ι → Set X) :
     innerLimit l C ⊆ outerLimit l C :=

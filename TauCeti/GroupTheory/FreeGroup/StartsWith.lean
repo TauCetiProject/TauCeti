@@ -50,6 +50,10 @@ in a product of powers of two distinct generators.
 
 * `FreeGroup.mem_startsWith_iff_exists_toWord_eq_cons`: membership in `startsWith w` means the
   reduced word is `w :: l` for some `l`.
+* `FreeGroup.mem_startsWith_iff_norm_inv_mul_lt`: `g` starts with `w` exactly when `w⁻¹ * g` is
+  shorter than `g`.
+* `MonoidHom.apply_mem_startsWith_iff`: a homomorphism preserving the word length and sending the
+  letter `w` to the letter `w'` matches `startsWith w` with `startsWith w'`.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
 * `FreeGroup.card_filter_head?_toWord_eq`: exactly one letter has its inverse at the start of a
   nontrivial element, and none for `1`.
@@ -64,6 +68,8 @@ in a product of powers of two distinct generators.
   decompositions `FreeGroup α = W(a) ⊔ a • W(a⁻¹) = W(a⁻¹) ⊔ a⁻¹ • W(a)` for a generator `a`.
 * `FreeGroup.mul_mem_startsWith_of_not_invRev_prefix`: `u * v` keeps the first letter of `u`
   when the reduced word of `u` does not cancel completely against `v`.
+* `FreeGroup.mul_mk_singleton_mem_startsWith_iff`: two adjacent nontrivial elements of the Cayley
+  tree have the same first letter.
 * `FreeGroup.toWord_of_zpow_mul`: if `g` does not begin with the inverse of the letter
   `b ^ sign k`, the reduced word of `b ^ k * g` is `|k|` copies of that letter followed by the
   reduced word of `g`.
@@ -117,6 +123,31 @@ theorem of_mem_startsWith (a : α) : of a ∈ startsWith (a, true) := by
 theorem inv_of_mem_startsWith (a : α) : (of a)⁻¹ ∈ startsWith (a, false) := by
   rw [of, inv_mk_singleton]
   exact mk_cons_mem_startsWith .singleton
+
+/-- An element starts with the letter `w` exactly when multiplying it on the left by `w⁻¹` shortens
+its reduced word. -/
+theorem mem_startsWith_iff_norm_inv_mul_lt {w : α × Bool} {g : FreeGroup α} :
+    g ∈ startsWith w ↔ norm ((mk [w])⁻¹ * g) < norm g := by
+  rw [inv_mk_singleton, norm_mk_singleton_mul, mem_startsWith_iff_head?_eq]
+  simp only [Bool.not_not]
+  split_ifs with h
+  · have : 0 < norm g := by
+      rw [norm, List.length_pos_iff]
+      rintro h0
+      simp [h0] at h
+    simp only [h, true_iff]
+    omega
+  · simp [h]
+
+/-- **First letters under length-preserving homomorphisms.** Let `f` be a homomorphism of free
+groups that preserves the word length and sends the letter `w` to the letter `w'`. Then the reduced
+word of `f g` begins with `w'` exactly when that of `g` begins with `w`. -/
+theorem _root_.MonoidHom.apply_mem_startsWith_iff {β : Type*} [DecidableEq β]
+    (f : FreeGroup α →* FreeGroup β) (hf : ∀ g, norm (f g) = norm g) {w : α × Bool}
+    {w' : β × Bool} (hw : f (mk [w]) = mk [w']) {g : FreeGroup α} :
+    f g ∈ startsWith w' ↔ g ∈ startsWith w := by
+  rw [mem_startsWith_iff_norm_inv_mul_lt, mem_startsWith_iff_norm_inv_mul_lt, ← hw,
+    ← _root_.map_inv, ← _root_.map_mul, hf, hf]
 
 end Prefix
 
@@ -252,6 +283,24 @@ theorem mul_mem_startsWith_of_not_invRev_prefix {w : α × Bool} {u v : FreeGrou
   have hhead := head?_toWord_mk_mul isReduced_toWord h
   rw [mk_toWord] at hhead
   rwa [mem_startsWith_iff_head?_eq, hhead, ← mem_startsWith_iff_head?_eq]
+
+/-- **A step between nontrivial elements keeps the first letter.** If `g` and its neighbour
+`g * mk [x]` in the Cayley tree are both nontrivial, then their reduced words begin with the same
+letter. -/
+theorem mul_mk_singleton_mem_startsWith_iff {w x : α × Bool} {g : FreeGroup α} (hg : g ≠ 1)
+    (hgx : g * mk [x] ≠ 1) : g * mk [x] ∈ startsWith w ↔ g ∈ startsWith w := by
+  have key {y : α × Bool} {h : FreeGroup α} (hh : h ≠ 1) (hhy : h * mk [y] ≠ 1)
+      (hw : h ∈ startsWith w) : h * mk [y] ∈ startsWith w := by
+    refine mul_mem_startsWith_of_not_invRev_prefix hw fun hpre ↦ hhy ?_
+    -- Only a word of length one can cancel against a letter, and the product is then `1`.
+    rw [toWord_mk_singleton, ← toWord_inv] at hpre
+    have hlen : 0 < h⁻¹.toWord.length :=
+      List.length_pos_iff.2 (mt toWord_eq_nil_iff.1 (inv_ne_one.2 hh))
+    rw [← hpre.eq_of_length_le hlen, mk_toWord, mul_inv_cancel]
+  refine ⟨fun h ↦ ?_, key hg hgx⟩
+  have hback : g * mk [x] * mk [(x.1, !x.2)] = g := by
+    rw [← inv_mk_singleton, mul_inv_cancel_right]
+  exact hback ▸ key hgx (by rwa [hback]) h
 
 end Cancellation
 
