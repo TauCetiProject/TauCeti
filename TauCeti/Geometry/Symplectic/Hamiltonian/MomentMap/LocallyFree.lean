@@ -44,8 +44,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   in the continuous dual is smooth, with differential `dμ_x`.
 * `exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq`: for a differentiable function `ψ`
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
-* `isotropy_eq_bot_of_surjective_differential`: the action is locally free at every regular point of
-  a moment map, even where `σ` is degenerate.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
   submersion exactly at the locally free points.
 * `range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap`: at a locally free point, the tangent space
@@ -77,26 +75,6 @@ namespace TauCeti.SmoothTwoForm.IsMomentMap
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-! ### Regular points of a moment map -/
-
-section Isotropy
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] {σ : SmoothTwoForm I M}
-  {a : InfinitesimalAction 𝔤 I M} {μ : M → Module.Dual ℝ 𝔤}
-
-/-- **An action is locally free at the regular points of a moment map.** If the differential of the
-moment map at `x` is surjective onto `𝔤*`, then the isotropy algebra of `x` is trivial, whether or
-not the form is nondegenerate at `x`. The converse, where the form is nondegenerate, is part of
-`TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff`. -/
-theorem isotropy_eq_bot_of_surjective_differential (h : σ.IsMomentMap a μ) {x : M}
-    (hx : Surjective (h.differential x)) : a.isotropy x = ⊥ := by
-  refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
-  refine (Module.forall_dual_apply_eq_zero_iff ℝ ξ).1 fun ν ↦ ?_
-  obtain ⟨v, rfl⟩ := hx ν
-  rw [h.differential_apply_eq_eval₂, (a.mem_isotropy_iff x).1 hξ, SmoothBundleForm.eval₂_zero_left]
-
-end Isotropy
 
 section Regular
 

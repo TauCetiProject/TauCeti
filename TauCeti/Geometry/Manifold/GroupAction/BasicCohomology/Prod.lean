@@ -19,9 +19,9 @@ Let a compact Lie group `G` act smoothly on manifolds `N` and `M`, and diagonall
 stabilizers, and the basic cohomology of `N × M` is its de Rham cohomology. Passing from `M` to
 `N × M` thus replaces the possibly singular orbit space `M ⧸ G` by a manifold, a finite-dimensional
 approximation of the Borel construction. This file shows that nothing is lost in degree two as soon
-as the first de Rham cohomology of `N` vanishes: pullback along the projection `N × M → M` is
-injective on `H²_bas` (`TauCeti.basicCohomology.map_snd_two_injective`). Freeness of either action
-is not needed for this, nor is any connectedness of `G`, `N` or `M`.
+as `N` is nonempty and its first de Rham cohomology vanishes: pullback along the projection
+`N × M → M` is injective on `H²_bas` (`TauCeti.basicCohomology.map_snd_two_injective`). Freeness
+of either action is not needed for this, nor is any connectedness of `G`, `N` or `M`.
 
 The proof averages. Let `α` be a closed basic two-form on `M` with `pr₂^* α = dβ` for a basic
 one-form `β` on `N × M`. For a point `y` of `N`, the restriction `β_y` of `β` to `{y} × M` satisfies
@@ -33,13 +33,13 @@ still satisfies `dγ = α`. Since `β` is invariant and vanishes on `ξ_{N × M}
 The restriction of `β` to `N × {x}` is closed, because `pr₂^* α` restricts to zero there, so it is
 the differential of a function `f` on `N`. The integrand is therefore the derivative of `f` along
 the flow of `ξ_N`, whose average over the orbit of `y` is zero
-(`TauCeti.integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero`). Hence `γ` is basic and the
-class of `α` is zero.
+(`MeasureTheory.Measure.integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero`). Hence `γ` is
+basic and the class of `α` is zero.
 
 ## Main results
 
 * `TauCeti.basicCohomology.map_snd_two_injective`: `H²_bas(M) → H²_bas(N × M)` is injective when
-  `H¹(N) = 0`.
+  `N` is nonempty and `H¹(N) = 0`.
 
 ## References
 
@@ -95,20 +95,6 @@ private theorem exists_mvfderiv_eq_of_mextDerivₗ_eq_mpullback_snd
   exact h.trans ((SmoothForm.mpullback_apply_one _ hj β y w).trans
     (by rw [mfderiv_prod_left_apply]; rfl))
 
-omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompleteSpace F] [CompleteSpace E'] in
-/-- For an invariant form `β` on `N × M`, the translate by `a` of the restriction of `β` to the
-slice `{y} × M` is the restriction of `β` to the slice `{a⁻¹ • y} × M`. -/
-private theorem mpullback_smul_mpullback_slice {k : ℕ} {β : SmoothForm (J.prod I') (N × M) ℝ k}
-    (hβ : ∀ g : G, SmoothForm.mpullback (fun p : N × M ↦ g • p)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) β = β) (a : G) (y : N) :
-    SmoothForm.mpullback (fun x : M ↦ a • x) (ContMDiffSMul.contMDiff_const_smul (I := I) a)
-        (SmoothForm.mpullback (fun x : M ↦ (y, x)) (contMDiff_const.prodMk contMDiff_id) β) =
-      SmoothForm.mpullback (fun x : M ↦ (a⁻¹ • y, x)) (contMDiff_const.prodMk contMDiff_id) β := by
-  conv_rhs => rw [← hβ a]
-  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-  exact SmoothForm.mpullback_congr _ _
-    (funext fun x : M ↦ (Prod.ext (smul_inv_smul a y).symm rfl : (y, a • x) = a • (a⁻¹ • y, x))) β
-
 variable [CompactSpace G]
 
 /-- **Averaged slices of a basic primitive are horizontal.** If a basic one-form `β` on `N × M` has
@@ -126,18 +112,18 @@ private theorem measureAverage_mpullback_slice_apply_fundamentalVectorField_eq_z
   obtain ⟨hβinv, hβvert⟩ := mem_basicForms_succ.1 hβ
   rw [SmoothForm.measureAverage_apply, ← neg_eq_zero, ← integral_neg]
   refine (integral_congr_ae (.of_forall fun a ↦ ?_)).trans
-    (integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero ν (hf.of_le (by simp)) ξ y)
+    (ν.integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero (hf.mdifferentiable (by simp)) ξ y)
   -- Invariance moves the translate by `a` to the slice through `a⁻¹ • y`.
   have hmove : (SmoothForm.mpullback (fun x : M ↦ (y, x)) (contMDiff_const.prodMk contMDiff_id)
       β).val (a • x) (fun i ↦ mfderiv I' I' (a • ·) x (![fundamentalVectorField I' ξ x] i)) =
         β.val (a⁻¹ • y, x)
           ![((0 : TangentSpace J (a⁻¹ • y)), fundamentalVectorField I' ξ x)] := by
     have h := congrArg (fun θ : SmoothForm I' M ℝ 1 ↦ θ.val x ![fundamentalVectorField I' ξ x])
-      (mpullback_smul_mpullback_slice (I := I) hβinv a y)
+      (SmoothForm.mpullback_smul_mpullback_prodMk (IG := I) (hβinv a) y)
     refine Eq.trans ?_ (h.trans ((SmoothForm.mpullback_apply_one _ _ β x _).trans ?_))
     · rw [SmoothForm.coe_mpullback (fun x : M ↦ a • x), mpullback_apply]
     · rw [mfderiv_prod_right]
-      rfl
+      exact congrArg (fun v ↦ β.val (a⁻¹ • y, x) ![v]) (ContinuousLinearMap.inr_apply _)
   -- There `β` vanishes on `ξ_{N × M} = (ξ_N, 0) + (0, ξ_M)`.
   have hvert := hβvert (a⁻¹ • y, x) ξ ![]
   rw [fundamentalVectorField_prod] at hvert
@@ -177,12 +163,9 @@ theorem basicCohomology.map_snd_two_injective [I'.Boundaryless] [Nonempty N]
   set γ := SmoothForm.measureAverage I (haarProb G) (SmoothForm.mpullback _ hi β)
   have hdγ : mextDerivₗ I' 1 γ = α := by
     rw [SmoothForm.mextDerivₗ_measureAverage, SmoothForm.mextDerivₗ_mpullback, hdβ,
-      SmoothForm.mpullback_mpullback]
-    refine (congrArg _ ?_).trans ((SmoothForm.measureAverage_eq_self_iff I (haarProb G) α).2
-      fun a ↦ ?_)
-    · exact (SmoothForm.mpullback_congr _ contMDiff_id rfl α).trans
-        (LinearMap.congr_fun SmoothForm.mpullback_id α)
-    · simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val ((mem_basicForms.1 hα).1 a)
+      SmoothForm.mpullback_prodMk_mpullback_snd]
+    exact (SmoothForm.measureAverage_eq_self_iff I (haarProb G) α).2 fun a ↦ by
+      simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val ((mem_basicForms.1 hα).1 a)
   rw [mk_eq_zero_iff, DeRhamSubcomplex.exactForms_succ, Submodule.mem_map, basicSubcomplex_forms]
   refine ⟨γ, mem_basicForms_succ.2 ⟨fun g ↦ ?_, fun x ξ v ↦ ?_⟩, hdγ⟩
   · exact Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans

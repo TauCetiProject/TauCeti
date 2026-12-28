@@ -65,6 +65,8 @@ coordinates of the parameter and the point
   family `t ↦ α₀ + c(t) (α₁ - α₀)` interpolating two forms, as a form on `ℝ × M`.
 * `TauCeti.mpullback_prodMk_mpullback_prodMap`: the slices of the pullback of a family along
   `id × g` are the pullbacks along `g` of the slices.
+* `TauCeti.SmoothForm.mpullback_smul_mpullback_prodMk`: translating a slice of a form invariant
+  under a diagonal action moves the slice.
 -/
 
 public section
@@ -455,5 +457,28 @@ theorem mpullback_prodMk_mpullback_prodMap {g : M → M'} (hg : MDifferentiable 
     mdifferentiable_const.prodMk mdifferentiable_id
   have hcomp : Prod.map id g ∘ (Prod.mk p : M → N × M) = Prod.mk p ∘ g := (rfl)
   rw [← mpullback_comp hι (mdifferentiable_id.prodMap hg), hcomp, mpullback_comp hg hι']
+
+section Action
+
+variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners ℝ EG HG} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
+  [MulAction G N] [MulAction G M] [ContMDiffSMul IG J ∞ G N] [ContMDiffSMul IG I ∞ G M]
+
+/-- **Translating a slice of an invariant form.** If a form `β` on `N × M` is invariant under the
+diagonal action of `a`, then the translate by `a` of its slice at `y` is its slice at `a⁻¹ • y`:
+`(a •)^* ι_y^* β = ι_{a⁻¹ • y}^* β`, since `(y, a • x) = a • (a⁻¹ • y, x)`. -/
+theorem SmoothForm.mpullback_smul_mpullback_prodMk [IsManifold J 1 N]
+    {β : SmoothForm (J.prod I) (N × M) F k} {a : G}
+    (hβ : mpullback (fun p : N × M ↦ a • p) (ContMDiffSMul.contMDiff_const_smul (I := IG) a) β = β)
+    (y : N) :
+    mpullback (fun x : M ↦ a • x) (ContMDiffSMul.contMDiff_const_smul (I := IG) a)
+        (mpullback (Prod.mk y) (contMDiff_const.prodMk contMDiff_id) β) =
+      mpullback (Prod.mk (a⁻¹ • y)) (contMDiff_const.prodMk contMDiff_id) β := by
+  conv_rhs => rw [← hβ]
+  rw [mpullback_mpullback, mpullback_mpullback]
+  exact mpullback_congr _ _
+    (funext fun x : M ↦ (Prod.ext (smul_inv_smul a y).symm rfl : (y, a • x) = a • (a⁻¹ • y, x))) β
+
+end Action
 
 end TauCeti

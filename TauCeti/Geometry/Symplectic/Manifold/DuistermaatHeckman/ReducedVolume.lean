@@ -183,16 +183,6 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
     integralTopForm_smul] at key
   exact mul_left_cancel₀ (by positivity) key
 
-omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ F] [TopologicalSpace M]
-  [IsManifold J ∞ M] [MulAction G M] [ContMDiffSMul I J ∞ G M] in
-/-- A level `μ⁻¹(c₀)` of a moment map is the level of `μ` read in a basis `b` of `𝔤`. -/
-private theorem preimage_singleton_eq_preimage_apply_basis {ι : Type*}
-    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) :
-    μ ⁻¹' {c₀} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c₀ (b i)} := by
-  ext x
-  simpa only [mem_preimage, mem_singleton_iff] using
-    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
-
 /-- **Reduced volumes are polynomial over a star-shaped set of regular values.** Let a compact Lie
 group `G` act on `M`, preserving a closed two-form `σ`, with a `G`-invariant moment map `μ`, proper
 when read in a basis `b` of `𝔤`. Let `U` be a set of values, star-shaped about `c₀` (for instance a

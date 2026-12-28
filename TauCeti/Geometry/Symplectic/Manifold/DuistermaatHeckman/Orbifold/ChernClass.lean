@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
 # The Duistermaat–Heckman variation of orbifold reduced spaces through first Chern classes
@@ -24,10 +23,11 @@ level (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_basicClass_of_conn
 
 This file expresses that difference through first Chern classes, without assuming the action on the
 level free. The principal bundle `P₀ → P₀ ⧸ G` exists only in the orbifold sense. To give its Chern
-classes a meaning in integral cohomology, let `N` be a manifold on which `G` acts freely and
-properly. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal bundle over a manifold, a
-finite-dimensional model of the Borel construction of `P₀`, and a basic class on `P₀` has integrals
-over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)` (`TauCeti.basicCohomology.borelAreaHom`). If
+classes a meaning in integral cohomology, let `N` be a Hausdorff manifold on which `G` acts freely,
+and so properly, with `(N × P₀) ⧸ G` compact. Then `N × P₀ → (N × P₀) ⧸ G` is an honest principal
+bundle over a compact manifold, a finite-dimensional model of the Borel construction of `P₀`, and a
+basic class on `P₀` has integrals over the classes `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
+(`TauCeti.basicCohomology.borelAreaHom`). If
 `c₁ - c₀ = ∑ᵢ tᵢ L_{χᵢ}` is a real combination of the real weights `L_χ = Im (dχ)` of characters
 `χᵢ : G → U(1)`, as every covector is for a torus, then
 
@@ -80,13 +80,13 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {E' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {P₀ : Type} [TopologicalSpace P₀] [ChartedSpace H' P₀] [IsManifold I' ∞ P₀] [MulAction G P₀]
-  [ContMDiffSMul I I' ∞ G P₀] [T2Space P₀] [ProperSMul G P₀]
+  [ContMDiffSMul I I' ∞ G P₀] [T2Space P₀]
   {P₁ : Type} [TopologicalSpace P₁] [ChartedSpace H' P₁] [IsManifold I' ∞ P₁] [MulAction G P₁]
   [ContMDiffSMul I I' ∞ G P₁]
   {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {K' : Type} [TopologicalSpace K'] (J' : ModelWithCorners ℝ F' K') [J'.Boundaryless]
   (N : Type) [TopologicalSpace N] [ChartedSpace K' N] [IsManifold J' ∞ N] [MulAction G N]
-  [ContMDiffSMul I J' ∞ G N] [ProperSMul G N] [IsCancelSMul G N] [T2Space N]
+  [ContMDiffSMul I J' ∞ G N] [IsCancelSMul G N] [T2Space N]
   [CompactSpace (MulAction.orbitRel.Quotient G (N × P₀))]
 
 variable (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
@@ -104,8 +104,8 @@ Let a compact Lie group `G` act smoothly on `M`, preserving a closed two-form `�
 wherever `μ x` lies on the segment from `c₀` to `c₁`, and let equivariant smooth embeddings
 `i₀ : P₀ → M` and `i₁ : P₁ → M` present the levels `μ⁻¹(c₀)` and `μ⁻¹(c₁)`, on which the action need
 not be free. Suppose that `c₁ - c₀ = ∑ᵢ tᵢ L_{χᵢ}` is a real combination of the real weights of
-finitely many continuous characters `χᵢ : G → U(1)`, and let `G` act freely and properly on `N`,
-with `(N × P₀) ⧸ G` compact.
+finitely many continuous characters `χᵢ : G → U(1)`, and let `G` act freely on a Hausdorff manifold
+`N`, with `(N × P₀) ⧸ G` compact.
 
 If `T` is the Gauss–Manin transport from the level at `c₁` to the level at `c₀`, then for every
 class `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
@@ -121,6 +121,9 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
     (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
       ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
     (z : secondHomology (MulAction.orbitRel.Quotient G (N × P₀))) :
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+    haveI := properSMul_of_compactSpace G N
     letI := orbitRelQuotientChartedSpace I G (J'.prod I') (N × P₀)
     letI := orbitRelFiberBundle I G (J'.prod I') (N × P₀)
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J'.prod I') (M := N × P₀)
@@ -135,14 +138,13 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
           (((TopCat.of (MulAction.orbitRel.Quotient G (N × P₀))).singularKronecker ℤ 2
             (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × P₀))
               (χ i))).hom z).down := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+  have := properSMul_of_compactSpace G N
   have hcG := Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc
   -- The level over `c₀` is compact, because the moment map is proper.
-  have : CompactSpace P₀ := by
-    have hμc : μ ⁻¹' {c₀} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c₀ (b i)} := Set.ext fun x ↦
-      ⟨fun hx ↦ funext fun i ↦ LinearMap.congr_fun (mem_singleton_iff.1 hx) (b i),
-        fun hx ↦ b.ext (congrFun hx)⟩
-    rw [← isCompact_univ_iff, hi₀.isEmbedding.isCompact_iff, image_univ, hi₀μ, hμc]
-    exact hμp.isCompact_preimage isCompact_singleton
+  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
+    hi₀.isEmbedding.isInducing (hi₀μ.trans (preimage_singleton_eq_preimage_apply_basis b))
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
@@ -154,7 +156,7 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
               exact left_mem_segment ℝ c₀ c₁))).le
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
-    basicCohomology.borelAreaHom_curvaturePairing J' N hcG hAinv hA s χ t hc z, sub_eq_add_neg]
+    basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]
 
 /-- **The first Chern classes determine the transported reduced class.** In the setting of
 `TauCeti.SmoothTwoForm.IsMomentMap.borelAreaHom_gaussManinTransport_basicClass`, let `N` be nonempty
@@ -171,6 +173,9 @@ theorem eq_gaussManinTransport_basicClass_iff [Nonempty N]
     {ι : Type*} (s : Finset ι) (χ : ι → G →ₜ* Circle) (t : ι → ℝ)
     (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
       ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I) (a : basicCohomology I G I' P₀ 2) :
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+    haveI := properSMul_of_compactSpace G N
     letI := orbitRelQuotientChartedSpace I G (J'.prod I') (N × P₀)
     letI := orbitRelFiberBundle I G (J'.prod I') (N × P₀)
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := J'.prod I') (M := N × P₀)
@@ -186,6 +191,9 @@ theorem eq_gaussManinTransport_basicClass_iff [Nonempty N]
               (((TopCat.of (MulAction.orbitRel.Quotient G (N × P₀))).singularKronecker ℤ 2
                 (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × P₀))
                   (χ i))).hom z).down := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+  have := properSMul_of_compactSpace G N
   have hT := h.borelAreaHom_gaussManinTransport_basicClass J' N hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G
     hi₀μ hi₁μ hσ hσinv s χ t hc
   refine ⟨fun ha z ↦ ha ▸ hT z, fun ha ↦

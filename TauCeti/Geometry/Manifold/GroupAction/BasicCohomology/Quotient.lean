@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 import TauCeti.Geometry.Manifold.DeRham.Subcomplex.OfBijOn
@@ -134,11 +133,10 @@ theorem _root_.TauCeti.exists_closedForms_mpullback_quotientMk_eq {k : ℕ} {α 
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G M))
         (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) φ.val = α := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  have hbij := bijOn_mpullback_quotientMk_basicForms (I := I) (G := G) (I' := I') (M := M) ℝ
-  obtain ⟨β, -, rfl⟩ := (hbij k).surjOn hα
-  exact ⟨⟨β, (mem_closedForms_iff_mextDerivₗ_eq_zero _ β).2 <|
-    (hbij (k + 1)).injOn (mem_univ _) (mem_univ _) (by
-      rw [← SmoothForm.mextDerivₗ_mpullback, hdα, map_zero])⟩, rfl⟩
+  exact DeRhamSubcomplex.exists_closedForms_mpullback_eq (S := basicSubcomplex I G I' M)
+    (fun k ↦ by simpa only [basicSubcomplex_forms] using
+      bijOn_mpullback_quotientMk_basicForms (I := I) (G := G) (I' := I') (M := M) ℝ k)
+    (DeRhamSubcomplex.mem_closedForms.2 ⟨by rwa [basicSubcomplex_forms], hdα⟩)
 
 /-- The class on `M ⧸ G` of a closed basic form `α` is the class of any closed form whose pullback
 along the orbit projection is `α`. -/

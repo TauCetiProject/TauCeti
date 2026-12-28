@@ -10,20 +10,29 @@ public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 /-!
 # Subcomplexes identified with the de Rham complex of another manifold
 
+The full de Rham complex of `M` is a subcomplex of itself, `⊤`, whose cohomology is the de Rham
+cohomology of `M` (`TauCeti.DeRhamSubcomplex.topCohomologyEquiv`).
+
 Let `f : M → B` be a smooth map whose pullback is a bijection from all the real forms on `B` onto
 the forms of a subcomplex `S` of the de Rham complex of `M`, in every degree. Then pullback along
 `f` is an isomorphism from the de Rham cohomology of `B` to the cohomology of `S`
-(`TauCeti.DeRhamSubcomplex.deRhamEquivOfBijOn`). This is how the forms on a quotient of `M` are read
-on `M`: the invariant forms of a free action of a discrete group, or the basic forms of a free
-proper action of a Lie group, are the pullbacks of the forms on the orbit space.
-
-The analogous statement comparing two subcomplexes is `TauCeti.DeRhamSubcomplex.equivOfBijOn`; here
-the source is the full de Rham complex, whose cohomology is `TauCeti.deRhamCohomology`.
+(`TauCeti.DeRhamSubcomplex.deRhamEquivOfBijOn`), the isomorphism
+`TauCeti.DeRhamSubcomplex.equivOfBijOn` from the cohomology of the full subcomplex of `B`. This is
+how the forms on a quotient of `M` are read on `M`: the invariant forms of a free, properly
+discontinuous action of a discrete group, or the basic forms of a free proper action of a Lie group,
+are the pullbacks of the forms on the orbit space.
 
 ## Main definitions
 
+* `TauCeti.DeRhamSubcomplex.topCohomologyEquiv`: the cohomology of the full subcomplex is de Rham
+  cohomology.
 * `TauCeti.DeRhamSubcomplex.deRhamEquivOfBijOn`: the isomorphism `H^k(B) ≃ H^k(S)` given by
   pullback along `f`.
+
+## Main results
+
+* `TauCeti.DeRhamSubcomplex.exists_closedForms_mpullback_eq`: every closed form of `S` is the
+  pullback of a closed form on `B`.
 -/
 
 public section
@@ -44,6 +53,62 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {J : ModelWithCorners ℝ F K} {B : Type*} [TopologicalSpace B] [ChartedSpace K B]
   [IsManifold J 2 B]
 
+/-! ### The full subcomplex -/
+
+/-- The full de Rham complex of `M`, as a subcomplex of itself. -/
+instance : Top (DeRhamSubcomplex I M) :=
+  ⟨⟨fun _ ↦ ⊤, fun _ ↦ Submodule.mem_top⟩⟩
+
+/-- Every form belongs to the full subcomplex. -/
+@[simp]
+theorem top_forms (k : ℕ) : (⊤ : DeRhamSubcomplex I M).forms k = ⊤ :=
+  (rfl)
+
+/-- The closed forms of the full subcomplex are the closed forms. -/
+@[simp]
+theorem closedForms_top (k : ℕ) :
+    (⊤ : DeRhamSubcomplex I M).closedForms k = TauCeti.closedForms I M k :=
+  Submodule.ext fun φ ↦ by
+    rw [mem_closedForms, mem_closedForms_iff_mextDerivₗ_eq_zero, top_forms]
+    exact and_iff_right Submodule.mem_top
+
+/-- The exact forms of the full subcomplex are the exact forms. -/
+@[simp]
+theorem exactForms_top (k : ℕ) :
+    (⊤ : DeRhamSubcomplex I M).exactForms k = TauCeti.exactForms I M k := by
+  cases k with
+  | zero => rw [exactForms_zero, TauCeti.exactForms_zero]
+  | succ k => rw [exactForms_succ, TauCeti.exactForms_succ, top_forms, Submodule.map_top]
+
+variable (I M) in
+/-- **The cohomology of the full subcomplex is de Rham cohomology.** Both are the closed forms
+modulo the exact forms. -/
+def topCohomologyEquiv (k : ℕ) :
+    (⊤ : DeRhamSubcomplex I M).cohomology k ≃ₗ[ℝ] deRhamCohomology I M k :=
+  (LinearMap.quotKerEquivOfSurjective (R := ℝ) (M := (⊤ : DeRhamSubcomplex I M).closedForms k)
+      (M₂ := (⊤ : DeRhamSubcomplex I M).cohomology k) (cohomology.mk (⊤ : DeRhamSubcomplex I M) k)
+      (cohomology.mk_surjective (⊤ : DeRhamSubcomplex I M) k)).symm ≪≫ₗ
+    Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (closedForms_top k)) (by
+      refine (Submodule.map_equiv_eq_comap_symm _ _).trans (Submodule.ext fun φ ↦ ?_)
+      rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, cohomology.mk_eq_zero_iff,
+        deRhamCohomology.mk_eq_zero_iff, exactForms_top, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]) ≪≫ₗ
+    LinearMap.quotKerEquivOfSurjective (R := ℝ) (M := TauCeti.closedForms I M k)
+      (M₂ := deRhamCohomology I M k) (deRhamCohomology.mk I k) (deRhamCohomology.mk_surjective I k)
+
+/-- The isomorphism of `TauCeti.DeRhamSubcomplex.topCohomologyEquiv` sends the class of a closed
+form to its de Rham class. -/
+@[simp]
+theorem topCohomologyEquiv_mk (k : ℕ) (φ : (⊤ : DeRhamSubcomplex I M).closedForms k) :
+    topCohomologyEquiv I M k (cohomology.mk (⊤ : DeRhamSubcomplex I M) k φ) =
+      deRhamCohomology.mk I k ⟨φ, (closedForms_top (I := I) (M := M) k).le φ.property⟩ := by
+  rw [topCohomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rfl
+
+/-! ### Subcomplexes whose forms are the forms of a manifold -/
+
 /-- The pullback along `f` of a closed form on `B` is a closed form of `S`, if `f` pulls every form
 back to a form of `S`. -/
 theorem mpullback_mem_closedForms {f : M → B} {hf : ContMDiff I J ∞ f} {k : ℕ}
@@ -52,79 +117,15 @@ theorem mpullback_mem_closedForms {f : M → B} {hf : ContMDiff I J ∞ f} {k : 
   mem_closedForms.2 ⟨h φ.val, by rw [SmoothForm.mextDerivₗ_mpullback,
     (mem_closedForms_iff_mextDerivₗ_eq_zero J φ.val).1 φ.property, map_zero]⟩
 
-/-- The class in the cohomology of `S` of the pullback of a closed form on `B`. -/
-private def pullbackClass (f : M → B) (hf : ContMDiff I J ∞ f) (k : ℕ)
-    (h : ∀ β : SmoothForm J B ℝ k, SmoothForm.mpullback f hf β ∈ S.forms k) :
-    TauCeti.closedForms J B k →ₗ[ℝ] S.cohomology k :=
-  cohomology.mk S k ∘ₗ ((SmoothForm.mpullback f hf).domRestrict _).codRestrict _
-    (mpullback_mem_closedForms h)
-
-private theorem pullbackClass_apply (f : M → B) (hf : ContMDiff I J ∞ f) (k : ℕ)
-    (h : ∀ β : SmoothForm J B ℝ k, SmoothForm.mpullback f hf β ∈ S.forms k)
-    (φ : TauCeti.closedForms J B k) :
-    pullbackClass f hf k h φ = cohomology.mk S k ⟨_, mpullback_mem_closedForms h φ⟩ :=
-  rfl
-
-/-- When pullback along `f` is bijective onto the forms of `S`, a closed form on `B` is exact
-exactly when its pullback is the derivative of a form of `S`. -/
-private theorem pullbackClass_eq_zero_iff (f : M → B) (hf : ContMDiff I J ∞ f)
-    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ)
-    (φ : TauCeti.closedForms J B k) :
-    pullbackClass f hf k (fun β ↦ (h k).mapsTo (mem_univ β)) φ = 0 ↔
-      φ.val ∈ TauCeti.exactForms J B k := by
-  rw [pullbackClass_apply, cohomology.mk_eq_zero_iff]
-  cases k with
-  | zero =>
-    rw [exactForms_zero, TauCeti.exactForms_zero, Submodule.mem_bot, Submodule.mem_bot]
-    exact ⟨fun hφ ↦ (h 0).injOn (mem_univ _) (mem_univ _) (hφ.trans (map_zero _).symm),
-      fun hφ ↦ (congrArg _ hφ).trans (map_zero (SmoothForm.mpullback f hf))⟩
-  | succ k =>
-    rw [exactForms_succ, TauCeti.exactForms_succ, Submodule.mem_map, LinearMap.mem_range]
-    refine ⟨fun ⟨γ, hγ, hdγ⟩ ↦ ?_, fun ⟨β, hβ⟩ ↦ ⟨_, (h k).mapsTo (mem_univ β), ?_⟩⟩
-    · obtain ⟨β, -, rfl⟩ := (h k).surjOn hγ
-      exact ⟨β, (h (k + 1)).injOn (mem_univ _) (mem_univ _)
-        ((SmoothForm.mextDerivₗ_mpullback _ _ _ β).symm.trans hdγ)⟩
-    · rw [SmoothForm.mextDerivₗ_mpullback, hβ]
-
-/-- When pullback along `f` is bijective onto the forms of `S`, every class of `S` is the class of
-the pullback of a closed form on `B`. -/
-private theorem pullbackClass_surjective (f : M → B) (hf : ContMDiff I J ∞ f)
-    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ) :
-    Surjective (pullbackClass f hf k fun β ↦ (h k).mapsTo (mem_univ β)) := fun c ↦ by
-  obtain ⟨ψ, rfl⟩ := cohomology.mk_surjective S k c
-  obtain ⟨hψ, hdψ⟩ := mem_closedForms.1 ψ.property
-  obtain ⟨φ, -, hφψ⟩ := (h k).surjOn hψ
-  have hdφ : mextDerivₗ J k φ = 0 := (h (k + 1)).injOn (mem_univ _) (mem_univ _) (by
-    rw [← SmoothForm.mextDerivₗ_mpullback, hφψ, hdψ, map_zero])
-  exact ⟨⟨φ, (mem_closedForms_iff_mextDerivₗ_eq_zero J φ).2 hdφ⟩,
-    congrArg (cohomology.mk S k) (Subtype.ext hφψ)⟩
-
-private theorem ker_mk_le_ker_pullbackClass (f : M → B) (hf : ContMDiff I J ∞ f)
-    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ) :
-    LinearMap.ker (deRhamCohomology.mk J (M := B) k) ≤
-      LinearMap.ker (pullbackClass f hf k fun β ↦ (h k).mapsTo (mem_univ β)) := fun φ hφ ↦ by
-  rw [LinearMap.mem_ker, deRhamCohomology.mk_eq_zero_iff] at hφ
-  exact LinearMap.mem_ker.2 ((pullbackClass_eq_zero_iff f hf h k φ).2 hφ)
-
-/-- Pullback along `f` on cohomology, from the de Rham cohomology of `B` to that of `S`. -/
-private def deRhamMapOfBijOn (f : M → B) (hf : ContMDiff I J ∞ f)
-    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ) :
-    deRhamCohomology J B k →ₗ[ℝ] S.cohomology k := by
-  let q := deRhamCohomology.mk J (M := B) k
-  exact (LinearMap.liftOfSurjective (R := ℝ) (M := TauCeti.closedForms J B k)
-    (M₂ := deRhamCohomology J B k) (M₃ := S.cohomology k) (f := q)
-    (deRhamCohomology.mk_surjective J (M := B) k))
-      (⟨pullbackClass f hf k fun β ↦ (h k).mapsTo (mem_univ β),
-        ker_mk_le_ker_pullbackClass f hf h k⟩ :
-        {g : TauCeti.closedForms J B k →ₗ[ℝ] S.cohomology k //
-          LinearMap.ker q ≤ LinearMap.ker g})
-
-private theorem deRhamMapOfBijOn_mk (f : M → B) (hf : ContMDiff I J ∞ f)
-    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ)
-    (φ : TauCeti.closedForms J B k) :
-    deRhamMapOfBijOn f hf h k (deRhamCohomology.mk J k φ) =
-      pullbackClass f hf k (fun β ↦ (h k).mapsTo (mem_univ β)) φ := by
-  rw [deRhamMapOfBijOn, LinearMap.equivOfSurjective_apply]
+/-- **Closed forms descend along a pullback bijection.** If pullback along `f` is a bijection from
+the forms on `B` onto the forms of `S` in every degree, every closed form of `S` is the pullback of
+a closed form on `B`. -/
+theorem exists_closedForms_mpullback_eq {f : M → B} {hf : ContMDiff I J ∞ f}
+    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) {k : ℕ}
+    {ψ : SmoothForm I M ℝ k} (hψ : ψ ∈ S.closedForms k) :
+    ∃ φ : TauCeti.closedForms J B k, SmoothForm.mpullback f hf φ.val = ψ := by
+  obtain ⟨φ, hφ, hφψ⟩ := exists_mem_closedForms_mpullback_eq (T := ⊤) f hf h hψ
+  exact ⟨⟨φ, (closedForms_top k).le hφ⟩, hφψ⟩
 
 /-- **A manifold whose forms are the forms of a subcomplex.** If pullback along a smooth map
 `f : M → B` is a bijection from the forms on `B` onto the forms of a subcomplex `S` of the de Rham
@@ -132,13 +133,7 @@ complex of `M` in every degree, it induces an isomorphism `H^k(B) ≃ H^k(S)`. -
 def deRhamEquivOfBijOn (f : M → B) (hf : ContMDiff I J ∞ f)
     (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf) univ (S.forms k)) (k : ℕ) :
     deRhamCohomology J B k ≃ₗ[ℝ] S.cohomology k :=
-  LinearEquiv.ofBijective (deRhamMapOfBijOn f hf h k) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
-    · obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J k c
-      rw [deRhamMapOfBijOn_mk, pullbackClass_eq_zero_iff f hf h] at hc
-      exact (deRhamCohomology.mk_eq_zero_iff J k φ).2 hc
-    · obtain ⟨φ, rfl⟩ := pullbackClass_surjective f hf h k c
-      exact ⟨_, deRhamMapOfBijOn_mk f hf h k φ⟩
+  (topCohomologyEquiv J B k).symm ≪≫ₗ equivOfBijOn (T := ⊤) f hf h k
 
 /-- The isomorphism `H^k(B) ≃ H^k(S)` sends the class of a closed form to the class of its
 pullback. -/
@@ -148,8 +143,13 @@ theorem deRhamEquivOfBijOn_mk (f : M → B) (hf : ContMDiff I J ∞ f)
     (φ : TauCeti.closedForms J B k) :
     deRhamEquivOfBijOn f hf h k (deRhamCohomology.mk J k φ) =
       cohomology.mk S k ⟨SmoothForm.mpullback f hf φ.val,
-        mpullback_mem_closedForms (fun β ↦ (h k).mapsTo (mem_univ β)) φ⟩ :=
-  deRhamMapOfBijOn_mk f hf h k φ
+        mpullback_mem_closedForms (fun β ↦ (h k).mapsTo (mem_univ β)) φ⟩ := by
+  have hφ : (topCohomologyEquiv J B k).symm (deRhamCohomology.mk J k φ) =
+      cohomology.mk ⊤ k ⟨φ.val, (closedForms_top k).ge φ.property⟩ :=
+    (LinearEquiv.symm_apply_eq _).2
+      (topCohomologyEquiv_mk (I := J) (M := B) k ⟨φ.val, (closedForms_top k).ge φ.property⟩).symm
+  rw [deRhamEquivOfBijOn, LinearEquiv.trans_apply, hφ, equivOfBijOn_apply, map_mk]
+  exact congrArg _ (Subtype.ext (coe_closedFormsPullback _ _ _ _ _))
 
 end DeRhamSubcomplex
 
