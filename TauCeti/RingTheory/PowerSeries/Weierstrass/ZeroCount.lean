@@ -418,10 +418,6 @@ theorem IsDistinguished.zeroMultiset_eq_roots_map (hd : IsDistinguished r d f) (
     f.zeroMultiset r L = (P.map (algebraMap K L)).roots := by
   rw [he.zeroMultiset_eq_filter_roots_map hf, Multiset.filter_eq_self]
   intro z hz
-  rcases hr.eq_or_lt with rfl | hr
-  · obtain rfl := hd.eq_zero_of_radius_eq_zero
-    rw [Polynomial.eq_C_of_natDegree_le_zero hP, Polynomial.map_C, Polynomial.roots_C] at hz
-    exact absurd hz (Multiset.notMem_zero z)
   have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨e', he', hmap⟩ := map_eq_restrictedMap_mul (L := L) hf
   exact (hd.map (algebraMap K L) (norm_algebraMap' L)).norm_le_of_mem_roots_of_isUnit_mul hr

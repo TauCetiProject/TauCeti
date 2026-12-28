@@ -160,7 +160,7 @@ theorem card_filter_roots_norm_lt_of_isUnit_mul {l : ℕ}
   -- the roots not in the open disc are those on the sphere, since all lie in the closed disc
   have hnot : (P.roots.filter fun α ↦ ¬‖α‖ < b ^ σ) = P.roots.filter fun α ↦ ‖α‖ = b ^ σ :=
     Multiset.filter_congr fun α hα ↦ ⟨fun h ↦ le_antisymm
-      (hfd.norm_le_of_mem_roots_of_isUnit_mul (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ) hu
+      (hfd.norm_le_of_mem_roots_of_isUnit_mul (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).le hu
         hPdeg hmul hα) (not_lt.1 h),
       fun h ↦ h.not_lt⟩
   have hcard : Multiset.card P.roots = j := by
@@ -171,7 +171,16 @@ theorem card_filter_roots_norm_lt_of_isUnit_mul {l : ℕ}
   have := hface.left_le_right
   omega
 
-variable [CompleteSpace K] [IsAlgClosed K] [DecidableEq K]
+end PowerSeries
+
+namespace PowerSeries
+
+variable {K : Type*} [NormedField K]
+  (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
+  (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
+  {f : K⟦X⟧} {σ : ℝ} {j : ℕ} [CompleteSpace K] [IsAlgClosed K] [DecidableEq K]
+
+include hb hv
 
 /-- **Zeros on a sphere, with multiplicity.** Over a complete algebraically closed field, if the
 Newton polygon of a series `f` has a finite face of slope `σ`, the zeros of `f` of norm `b ^ σ`,
@@ -181,6 +190,7 @@ theorem exists_card_eq_newtonSlopeMultiplicity_isGoodZero {l : ℕ}
     (hface : IsFiniteFace (f.newtonPolygon v) σ l j) :
     ∃ Z : Multiset K, Multiset.card Z = f.newtonSlopeMultiplicity v σ ∧
       (∀ a ∈ Z, ‖a‖ = b ^ σ) ∧ ∀ a, ‖a‖ = b ^ σ → f.IsGoodZero a (Z.count a) := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   have hc : 0 < b ^ σ := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
   have hfd := isDistinguished_of_isFiniteFace v hb hv hface
   obtain ⟨u, P, hu, hP, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
@@ -200,6 +210,7 @@ theorem exists_card_eq_isGoodZero_of_isFiniteFace {l : ℕ}
     (hface : IsFiniteFace (f.newtonPolygon v) σ l j) :
     ∃ Z : Multiset K, Multiset.card Z = l ∧ (∀ a ∈ Z, ‖a‖ < b ^ σ) ∧
       ∀ a, ‖a‖ < b ^ σ → f.IsGoodZero a (Z.count a) := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   have hc : 0 < b ^ σ := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
   have hfd := isDistinguished_of_isFiniteFace v hb hv hface
   obtain ⟨u, P, hu, hP, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
@@ -219,6 +230,7 @@ theorem IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero (hf : f.IsEnt
     (hf0 : f ≠ 0) (σ : ℝ) :
     ∃ Z : Multiset K, Multiset.card Z = f.newtonSlopeMultiplicity v σ ∧
       (∀ a ∈ Z, ‖a‖ = b ^ σ) ∧ ∀ a, ‖a‖ = b ^ σ → f.IsGoodZero a (Z.count a) := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   obtain ⟨l, j, hface⟩ := hf.exists_isFiniteFace_newtonPolygon v hb hv hf0 σ
   exact PowerSeries.exists_card_eq_newtonSlopeMultiplicity_isGoodZero v hb hv hface
 

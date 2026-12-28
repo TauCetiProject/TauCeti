@@ -84,13 +84,18 @@ section RootBound
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] {c : ℝ} {s : ℕ} {f : PowerSeries K}
 
 /-- **The prepared polynomial has its roots in the closed disc.** If `f` is distinguished of degree
-`s` at `c > 0` and `f = u * P` with `u` a unit of the ring of series restricted at `c` and `P` a
+`s` at `c ≥ 0` and `f = u * P` with `u` a unit of the ring of series restricted at `c` and `P` a
 polynomial of degree at most `s`, then every root of `P` has norm at most `c`. -/
 theorem IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul (hf : IsDistinguished c s f)
-    (hc : 0 < c) {u : _root_.PowerSeries.IsRestricted.subring (R := K) c} (hu : IsUnit u)
+    (hc : 0 ≤ c) {u : _root_.PowerSeries.IsRestricted.subring (R := K) c} (hu : IsUnit u)
     {P : Polynomial K} (hPdeg : P.natDegree ≤ s)
     (hmul : (u : PowerSeries K) * (P : PowerSeries K) = f) {α : K}
     (hα : α ∈ P.roots) : ‖α‖ ≤ c := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- at radius `0` the degree `s` is `0`, so `P` is a constant and has no roots
+    obtain rfl := hf.eq_zero_of_radius_eq_zero
+    rw [Polynomial.eq_C_of_natDegree_le_zero hPdeg, Polynomial.roots_C] at hα
+    exact absurd hα (Multiset.notMem_zero α)
   have ha : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.2 (Polynomial.ne_zero_of_mem_roots hα)
   -- normalise `P` to the monic `Q = P.leadingCoeff⁻¹ • P`, which is still distinguished
