@@ -90,8 +90,7 @@ theorem exists_isPiecewiseAffineOn_inverse_linearExtension_closedStar [FiniteDim
   let F : (ι → ℝ) →ᴬ[ℝ] E :=
     (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ p)).toContinuousAffineMap
   have hF (x : Realization K) : F (x.val : ι → ℝ) = K.linearExtension p x := by
-    rw [linearExtension_eq_sum]
-    rfl
+    simp [F, linearExtension_eq_sum, Fintype.linearCombination_apply]
   let s (σ : {σ : Finset ι // σ ∈ St}) : Set (ι → ℝ) :=
     (fun w => (Pi.single w 1 : ι → ℝ)) '' (σ.val : Set ι)
   let g : E → ι → ℝ := invFunOn F ((fun x : Realization K => (x.val : ι → ℝ)) '' S)
