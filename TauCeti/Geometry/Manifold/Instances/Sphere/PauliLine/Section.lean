@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Sphere.PauliLine.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -182,8 +183,8 @@ theorem coe_pauliSection (ε : ℤˣ) (k : Fin 2) (x : S²) :
 /-- The section `s_k` has length one where `P_ε e_k` does not vanish. -/
 theorem norm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) : ‖pauliSection ε k x‖ = 1 := by
-  rw [← Submodule.norm_coe, coe_pauliSection, norm_smul, norm_inv, norm_norm,
-    inv_mul_cancel₀ (norm_ne_zero_iff.2 h)]
+  rw [← Submodule.norm_coe, coe_pauliSection]
+  exact NormedSpace.norm_normalize h
 
 private theorem contMDiffAt_coe_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) :
@@ -217,7 +218,7 @@ private theorem smul_pauliProjection_single_one (ε : ℤˣ) (x : S²) :
     (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2) • pauliProjection ε x (EuclideanSpace.single 1 1) =
       (((ε : ℤ) : ℂ) * ((x : ℝ³) 0 - (x : ℝ³) 1 * I)) •
         pauliProjection ε x (EuclideanSpace.single 0 1) := by
-  have hε : ((ε : ℤ) : ℂ) * ((ε : ℤ) : ℂ) = 1 := by exact_mod_cast Int.units_coe_mul_self ε
+  have hε := Int.cast_units_mul_self (R := ℂ) ε
   have hx : ((x : ℝ³) 0 : ℂ) * (x : ℝ³) 0 + ((x : ℝ³) 1 : ℂ) * (x : ℝ³) 1 +
       ((x : ℝ³) 2 : ℂ) * (x : ℝ³) 2 = 1 := by
     have h := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
@@ -271,10 +272,11 @@ theorem pauliPhaseForm_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
     (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε s x v =
       (⟪(s x : ℂ²), mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v⟫_ℂ).im := by
-  rw [pauliPhaseForm, CovariantDerivative.phaseForm_apply, real_inner_pauliLine,
-    coe_pauliComplexStructure_apply, coe_pauliConnection_apply, inner_real_eq_re_inner ℂ,
-    ← inner_pauliProjection, map_smul, pauliProjection_coe,
-    im_inner_eq_real_inner_I_smul, inner_real_eq_re_inner ℂ]
+  have hJ (y : S²) (ψ : PauliLine ε y) : pauliComplexStructure ε y ψ = I • ψ := by
+    apply Subtype.ext
+    rw [coe_pauliComplexStructure_apply, Submodule.coe_smul]
+  rw [pauliPhaseForm, CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ hJ,
+    Submodule.coe_inner, coe_pauliConnection_apply, ← inner_pauliProjection, pauliProjection_coe]
 
 /-- **The connection in a unit section**: `∇ s_k = θ_k ⊗ i s_k`. -/
 theorem pauliConnection_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
@@ -411,8 +413,10 @@ theorem coe_pauliSection_hopfMap {z : S³} {k : Fin 2} {r : ℝ} (hr : 0 < r)
   have hP : pauliProjection 1 (hopfMap z) (EuclideanSpace.single k 1) = r • (z : ℂ²) := by
     rw [pauliProjection_eq_inner_smul (z := z) (one_smul ℤˣ (hopfMap z)).symm,
       EuclideanSpace.inner_single_right, one_mul, hz, Complex.conj_ofReal, Complex.coe_smul]
-  rw [coe_pauliSection, hP, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr.le,
-    smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
+  rw [coe_pauliSection, hP]
+  change NormedSpace.normalize (r • (z : ℂ²)) = z
+  rw [NormedSpace.normalize_smul_of_pos hr,
+    NormedSpace.normalize_eq_self_of_norm_eq_one (by rw [norm_eq_of_mem_sphere])]
 
 /-- **The unit sections of the upper eigenline are the Hopf sections**: over the image in `S²` of a
 point `b` of `CP¹`, the section `s_k` is `hopfSection k b`. -/

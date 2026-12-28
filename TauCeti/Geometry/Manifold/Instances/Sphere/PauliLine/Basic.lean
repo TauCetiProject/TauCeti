@@ -10,11 +10,13 @@ public import TauCeti.Analysis.Normed.Module.Ball.IntUnitsAction
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Hopf
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.IdempotentRange
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 /-!
 # The Pauli eigenlines over the two-sphere
@@ -93,9 +95,6 @@ theorem pauliCLM_hopfMap (z : S³) (w : ℂ²) :
 
 /-! ### The spectral projections -/
 
-private theorem sign_mul_sign (ε : ℤˣ) : ((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ) = 1 := by
-  exact_mod_cast Int.units_coe_mul_self ε
-
 /-- The projection `P_ε(x) = (1 + ε x ⬝ σ) / 2` onto the `ε`-eigenspace of `x ⬝ σ`. -/
 def pauliProjection (ε : ℤˣ) (x : S²) : ℂ² →L[ℂ] ℂ² :=
   (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℂ ℂ² + ((ε : ℤ) : ℝ) • pauliCLM x)
@@ -105,20 +104,29 @@ theorem pauliProjection_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
     pauliProjection ε x w = (2⁻¹ : ℝ) • (w + ((ε : ℤ) : ℝ) • pauliCLM x w) := by
   simp [pauliProjection]
 
-/-- `P_ε(x)` is a projection, on vectors. -/
-@[simp]
-theorem pauliProjection_apply_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
-    pauliProjection ε x (pauliProjection ε x w) = pauliProjection ε x w := by
-  simp only [pauliProjection_apply, map_add, ContinuousLinearMap.map_smul_of_tower,
-    pauliCLM_self_apply, smul_add, smul_smul]
-  match_scalars
-  · linear_combination (4⁻¹ : ℝ) * sign_mul_sign ε
-  · ring
+private theorem pauliProjection_eq_halfOneAdd (ε : ℤˣ) (x : S²) :
+    letI := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+    pauliProjection ε x = halfOneAdd ℝ (((ε : ℤ) : ℝ) • pauliCLM x) := by
+  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  rw [pauliProjection, halfOneAdd_def, invOf_eq_inv, ContinuousLinearMap.one_def]
 
 /-- `P_ε(x)` is idempotent. -/
 theorem isIdempotentElem_pauliProjection (ε : ℤˣ) (x : S²) :
-    IsIdempotentElem (pauliProjection ε x) :=
-  ContinuousLinearMap.ext fun w ↦ pauliProjection_apply_apply ε x w
+    IsIdempotentElem (pauliProjection ε x) := by
+  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  rw [pauliProjection_eq_halfOneAdd]
+  apply isIdempotentElem_halfOneAdd ℝ
+  apply ContinuousLinearMap.ext
+  intro w
+  change ((ε : ℤ) : ℝ) • pauliCLM x (((ε : ℤ) : ℝ) • pauliCLM x w) = w
+  rw [ContinuousLinearMap.map_smul_of_tower, pauliCLM_self_apply, smul_smul,
+    Int.cast_units_mul_self, one_smul]
+
+/-- `P_ε(x)` is a projection, on vectors. -/
+@[simp]
+theorem pauliProjection_apply_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
+    pauliProjection ε x (pauliProjection ε x w) = pauliProjection ε x w :=
+  congrArg (fun f : ℂ² →L[ℂ] ℂ² ↦ f w) (isIdempotentElem_pauliProjection ε x).eq
 
 /-- The projections `P_ε(x)` are self-adjoint. -/
 theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
@@ -129,16 +137,14 @@ theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
 /-- `P_ε(x) w = w` exactly when `(x ⬝ σ) w = ε w`. -/
 theorem pauliProjection_eq_iff {ε : ℤˣ} {x : S²} {w : ℂ²} :
     pauliProjection ε x w = w ↔ pauliCLM x w = ((ε : ℤ) : ℝ) • w := by
-  rw [pauliProjection_apply]
-  refine ⟨fun hw ↦ ?_, fun h ↦ ?_⟩
-  · have h : ((ε : ℤ) : ℝ) • pauliCLM x w = w := by
-      have h2 := congrArg (fun t ↦ (2 : ℝ) • t - w) hw
-      simpa [smul_smul, two_smul] using h2
-    calc pauliCLM x w = (((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ)) • pauliCLM x w := by
-          rw [sign_mul_sign, one_smul]
+  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  rw [pauliProjection_eq_halfOneAdd, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_self_iff,
+    ContinuousLinearMap.smul_def, _root_.smul_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · calc pauliCLM x w = (((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ)) • pauliCLM x w := by
+          rw [Int.cast_units_mul_self, one_smul]
       _ = ((ε : ℤ) : ℝ) • w := by rw [mul_smul, h]
-  · rw [h, smul_smul, sign_mul_sign, one_smul, ← two_smul ℝ w, smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
+  · rw [h, smul_smul, Int.cast_units_mul_self, one_smul]
 
 /-- The range of `P_ε(x)` is the `ε`-eigenspace of `x ⬝ σ`. -/
 theorem mem_range_pauliProjection_iff {ε : ℤˣ} {x : S²} {w : ℂ²} :
