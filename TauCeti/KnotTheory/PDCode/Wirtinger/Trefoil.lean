@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.PDCode.Wirtinger.Basic
 public import TauCeti.KnotTheory.PDCode.Trefoil
 public import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 /-!
 # The trefoil Wirtinger group and its comparison with the unknot
@@ -115,21 +116,15 @@ theorem rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero (i : Fin 3) 
 /-- The three arc images generate `S₃`, so the trefoil homomorphism is surjective. -/
 theorem rightHandedTrefoilPDCodeWirtingerToPerm_surjective :
     Function.Surjective rightHandedTrefoilPDCodeWirtingerToPerm := by
-  have hswap (a b : Fin 3) : Equiv.swap a b ∈ rightHandedTrefoilPDCodeWirtingerToPerm.range := by
-    fin_cases a <;> fin_cases b <;> first
-      | exact ⟨1, by simp only [map_one]; decide⟩
-      | exact ⟨rightHandedTrefoilPDCode.meridian (crossingSlotEquiv 3 (0, 0)), by
-          rw [rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero]; decide⟩
-      | exact ⟨rightHandedTrefoilPDCode.meridian (crossingSlotEquiv 3 (1, 0)), by
-          rw [rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero]; decide⟩
-      | exact ⟨rightHandedTrefoilPDCode.meridian (crossingSlotEquiv 3 (2, 0)), by
-          rw [rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero]; decide⟩
   apply MonoidHom.range_eq_top.mp
   apply top_unique
   rw [← Equiv.Perm.closure_isSwap]
   apply (Subgroup.closure_le _).2
-  rintro σ ⟨a, b, _, rfl⟩
-  exact hswap a b
+  intro σ hσ
+  rcases (Equiv.Perm.isSwap_fin_three_iff σ).mp hσ with rfl | rfl | rfl
+  · exact ⟨_, rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero 0⟩
+  · exact ⟨_, rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero 1⟩
+  · exact ⟨_, rightHandedTrefoilPDCodeWirtingerToPerm_apply_meridian_zero 2⟩
 
 /-- **The Wirtinger group of the trefoil is not commutative**: the meridians of the over- and
 incoming under-strand of a crossing map to non-commuting transpositions. -/
