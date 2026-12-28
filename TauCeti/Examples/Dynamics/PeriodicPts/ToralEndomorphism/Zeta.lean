@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism.Zeta
 public import Mathlib.Data.Nat.Fib.Basic
 import Mathlib.Data.Int.NatAbs
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
+import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
 # Zeta functions of automorphisms of the two-torus: examples and a counterexample
@@ -17,8 +18,9 @@ import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 For a `2 × 2` integer matrix `A` with determinant `δ = ± 1`, trace `τ ≠ 0` of sign `σ` and
 `1 + δ ≤ |τ|`, the Artin–Mazur zeta function of the toral endomorphism `f_A` is
 `(1 - σ t) (1 - σ δ t) / (1 - |τ| t + δ t²)`
-(`TauCeti.artinMazurZeta_toralEndomorphism_mul_of_le_abs_trace`). This file evaluates it for one
-matrix in each of the four sign cases of `(σ, δ)` and reads off coefficients:
+(`TauCeti.artinMazurZeta_toralEndomorphism_mul_of_le_abs_trace`). This file evaluates it for at
+least one matrix in each of the four sign cases of `(σ, δ)`, two in the case `σ = 1`, `δ = -1`, and
+reads off coefficients:
 
 * the cat map `!![2, 1; 1, 1]` (`σ = δ = 1`): `ζ(t) = (1 - t)² / (1 - 3 t + t²)`, whose coefficient
   of `tⁿ` is the Fibonacci number `F₂ₙ` for `n ≠ 0`, so `ζ(t) = 1 + t + 3 t² + 8 t³ + 21 t⁴ + ⋯`.
@@ -57,23 +59,6 @@ open Function Matrix PowerSeries
 
 namespace TauCeti
 
-/-- If `Z (1 - a X + b X²) = R`, the coefficients of `Z` satisfy
-`zₙ₊₂ = a zₙ₊₁ - b zₙ + rₙ₊₂`. -/
-private theorem coeff_add_two_of_mul_eq {Z R : ℚ⟦X⟧} {a b : ℚ}
-    (h : Z * (1 - C a * X + C b * X ^ 2) = R) (n : ℕ) :
-    coeff (n + 2) Z = a * coeff (n + 1) Z - b * coeff n Z + coeff (n + 2) R := by
-  rw [← h, mul_add, mul_sub, mul_one, mul_left_comm, ← mul_assoc, mul_left_comm, ← mul_assoc,
-    map_add, map_sub, coeff_succ_mul_X, coeff_mul_X_pow, coeff_C_mul, coeff_C_mul]
-  ring
-
-/-- If `Z (1 - a X + b X²) = R`, then `z₁ = a z₀ + r₁`. -/
-private theorem coeff_one_of_mul_eq {Z R : ℚ⟦X⟧} {a b : ℚ}
-    (h : Z * (1 - C a * X + C b * X ^ 2) = R) :
-    coeff 1 Z = a * coeff 0 Z + coeff 1 R := by
-  rw [← h, mul_add, mul_sub, mul_one, mul_left_comm, ← mul_assoc, mul_left_comm, ← mul_assoc,
-    map_add, map_sub, coeff_succ_mul_X, coeff_C_mul]
-  simp [coeff_mul_X_pow']
-
 /-- If `Z (1 - a X + b X²) = 1 - c X + e X²`, the first four coefficients of `Z` are `1`,
 `z₁ = a - c`, `z₂ = a z₁ - b + e` and `z₃ = a z₂ - b z₁`. -/
 private theorem trunc_four_of_mul_eq {Z : ℚ⟦X⟧} {a b c e : ℚ}
@@ -83,55 +68,46 @@ private theorem trunc_four_of_mul_eq {Z : ℚ⟦X⟧} {a b c e : ℚ}
       Polynomial.C (a * (a * (a - c) - b + e) - b * (a - c)) * Polynomial.X ^ 3 := by
   have h₀ : coeff 0 Z = 1 := by simpa using congrArg constantCoeff h
   have h₁ : coeff 1 Z = a - c := by
-    rw [coeff_one_of_mul_eq h, h₀]
-    simp [coeff_one]
-    ring
+    rw [coeff_one_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h, h₀]
+    simp [coeff_one, sub_eq_add_neg]
   have h₂ : coeff 2 Z = a * (a - c) - b + e := by
-    rw [coeff_add_two_of_mul_eq h 0, h₁, h₀]
+    rw [coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h 0, h₁, h₀]
     simp [coeff_one, coeff_X_pow]
   have h₃ : coeff 3 Z = a * (a * (a - c) - b + e) - b * (a - c) := by
-    rw [coeff_add_two_of_mul_eq h 1, h₂, h₁]
+    rw [coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h 1, h₂, h₁]
     simp [coeff_one, coeff_X_pow]
   ext (_ | _ | _ | _ | k) <;>
     simp only [coeff_trunc, Polynomial.coeff_add, Polynomial.coeff_C_mul_X_pow,
       Polynomial.coeff_C_mul_X, Polynomial.coeff_one] <;>
     simp [h₀, h₁, h₂, h₃]
 
-/-- If `Z (1 - 3 X + X²) = 1 - c X + X²`, then `zₙ₊₁ = (3 - c) F₂ₙ₊₂` for the Fibonacci
-numbers `F`. -/
-private theorem coeff_succ_eq_mul_fib {Z : ℚ⟦X⟧} {c : ℚ}
-    (h : Z * (1 - C 3 * X + C 1 * X ^ 2) = 1 - C c * X + C 1 * X ^ 2) (n : ℕ) :
-    coeff (n + 1) Z = (3 - c) * Nat.fib (2 * n + 2) := by
-  have h0 : constantCoeff Z = 1 := by simpa using congrArg constantCoeff h
-  have hR (n : ℕ) : coeff (n + 1 + 2) (1 - C c * X + C 1 * X ^ 2 : ℚ⟦X⟧) = 0 := by
-    simp [coeff_X_pow, coeff_one]
+/-- The coefficients of `1 - c X + e X²` vanish from `X³` on. -/
+private theorem coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le {c e : ℚ} {n : ℕ} (hn : 3 ≤ n) :
+    coeff n (1 - C c * X + C e * X ^ 2 : ℚ⟦X⟧) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [coeff_one, coeff_X_pow]
+
+/-- If `Z (1 - 3 X + X²) = 1 - c X + X²`, then `zₙ = (3 - c) F₂ₙ` for `n ≠ 0`, where `F` is the
+sequence of Fibonacci numbers. -/
+private theorem coeff_eq_mul_fib {Z : ℚ⟦X⟧} {c : ℚ}
+    (h : Z * (1 - C 3 * X + C 1 * X ^ 2) = 1 - C c * X + C 1 * X ^ 2) {n : ℕ} (hn : n ≠ 0) :
+    coeff n Z = (3 - c) * Nat.fib (2 * n) := by
+  have h₀ : coeff 0 Z = 1 := by simpa using congrArg constantCoeff h
   have h₁ : coeff 1 Z = 3 - c := by
-    rw [coeff_one_of_mul_eq h, coeff_zero_eq_constantCoeff_apply, h0]
-    simp [coeff_one]
+    rw [coeff_one_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h, h₀]
+    simp [coeff_one, sub_eq_add_neg]
+  refine coeff_eq_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq (m := 1)
+    (u := fun k ↦ (3 - c) * Nat.fib (2 * k)) h
+    (fun _ hk ↦ coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le hk) (fun k _ ↦ ?_)
+    (by rw [h₁]; norm_num) ?_ (Nat.one_le_iff_ne_zero.2 hn)
+  · -- `F₂ₖ₊₄ = 3 F₂ₖ₊₂ - F₂ₖ`, from `Fₘ₊₂ = Fₘ + Fₘ₊₁` three times.
+    rw [show 2 * (k + 2) = 2 * k + 2 + 2 by ring, show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
+    simp only [Nat.fib_add_two, Nat.cast_add]
     ring
-  -- `Fₘ₊₄ = 3 Fₘ₊₂ - Fₘ`, from `Fₖ₊₂ = Fₖ + Fₖ₊₁` three times.
-  have hF (m : ℕ) : (Nat.fib (m + 4) : ℚ) = 3 * Nat.fib (m + 2) - Nat.fib m := by
-    have h₁ := Nat.fib_add_two (n := m)
-    have h₂ := Nat.fib_add_two (n := m + 1)
-    have h₃ := Nat.fib_add_two (n := m + 2)
-    push_cast [h₁, h₂, h₃]
+  · have hR : coeff 2 (1 - C c * X + C 1 * X ^ 2 : ℚ⟦X⟧) = 1 := by simp [coeff_one, coeff_X_pow]
+    rw [coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h 0, h₁, h₀, hR,
+      show Nat.fib (2 * (1 + 1)) = 3 from rfl, Nat.cast_ofNat]
     ring
-  have key (n : ℕ) : coeff (n + 1) Z = (3 - c) * Nat.fib (2 * n + 2) ∧
-      coeff (n + 1 + 1) Z = (3 - c) * Nat.fib (2 * n + 4) := by
-    induction n with
-    | zero =>
-      refine ⟨by simpa using h₁, ?_⟩
-      rw [coeff_add_two_of_mul_eq h 0, h₁, coeff_zero_eq_constantCoeff_apply, h0]
-      simp [coeff_X_pow, Nat.fib_add_two]
-      ring
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [coeff_add_two_of_mul_eq h (n + 1), hR, ih.1, ih.2,
-        show 2 * (n + 1) + 4 = 2 * n + 2 + 4 by ring, hF (2 * n + 2),
-        show 2 * n + 2 + 2 = 2 * n + 4 by ring]
-      simp
-      ring
-  exact (key n).1
 
 /-! ### Arnold's cat map -/
 
@@ -150,12 +126,11 @@ theorem artinMazurZeta_toralEndomorphism_catMap_mul :
 `ζ(t) = 1 + t + 3 t² + 8 t³ + 21 t⁴ + ⋯`, with coefficient `F₂ₙ` at `tⁿ` for `n ≠ 0`. -/
 theorem coeff_artinMazurZeta_toralEndomorphism_catMap {n : ℕ} (hn : n ≠ 0) :
     coeff n (artinMazurZeta (toralEndomorphism catMap)) = Nat.fib (2 * n) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have h : artinMazurZeta (toralEndomorphism catMap) * (1 - C 3 * X + C 1 * X ^ 2) =
       1 - C 2 * X + C 1 * X ^ 2 := by
     simp only [map_ofNat, map_one, one_mul]
     linear_combination artinMazurZeta_toralEndomorphism_catMap_mul
-  rw [coeff_succ_eq_mul_fib h, mul_add_one]
+  rw [coeff_eq_mul_fib h hn]
   norm_num
 
 /-- The zeta function of the cat map is the reciprocal of its homological (signed Lefschetz) zeta
@@ -195,25 +170,21 @@ theorem coeff_artinMazurZeta_toralEndomorphism_zero_one_one_one {n : ℕ} (hn : 
   have h : Z * (1 - C 1 * X + C (-1) * X ^ 2) = 1 - C 0 * X + C (-1) * X ^ 2 := by
     simp only [map_neg, map_one, map_zero, one_mul, zero_mul, neg_one_mul, sub_zero]
     linear_combination artinMazurZeta_toralEndomorphism_zero_one_one_one_mul
+  have h₀ : coeff 0 Z = 1 := by
+    rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_artinMazurZeta]
   have h₁ : coeff 1 Z = 1 := by
-    rw [coeff_one_of_mul_eq h, coeff_zero_eq_constantCoeff_apply, constantCoeff_artinMazurZeta]
+    rw [coeff_one_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h, h₀]
     simp
-  have key (n : ℕ) : coeff (n + 1) Z = Nat.fib (n + 1) ∧ coeff (n + 1 + 1) Z = Nat.fib (n + 2) := by
-    induction n with
-    | zero =>
-      refine ⟨by simpa using h₁, ?_⟩
-      rw [coeff_add_two_of_mul_eq h 0, h₁, coeff_zero_eq_constantCoeff_apply,
-        constantCoeff_artinMazurZeta]
-      simp [coeff_X_pow]
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [coeff_add_two_of_mul_eq h (n + 1), ih.1, ih.2, Nat.fib_add_two (n := n + 1)]
-      simp [coeff_X_pow]
-      ring
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-  exact (key n).1
+  refine coeff_eq_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq (m := 1)
+    (u := fun k ↦ (Nat.fib k : ℚ)) h
+    (fun _ hk ↦ coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le hk) (fun k _ ↦ ?_)
+    (by rw [h₁]; norm_num) ?_ (Nat.one_le_iff_ne_zero.2 hn)
+  · simp only [Nat.fib_add_two, Nat.cast_add]
+    ring
+  · rw [coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h 0, h₁, h₀]
+    norm_num [coeff_X_pow]
 
-/-! ### Negative trace and negative determinant -/
+/-! ### The remaining sign cases -/
 
 /-- The Artin–Mazur zeta function of the toral automorphism of `!![-3, 1; -1, 0]` (trace `-3`,
 determinant `1`) is `(1 + t)² / (1 - 3 t + t²)`, stated without inverses. -/
@@ -228,12 +199,11 @@ theorem artinMazurZeta_toralEndomorphism_neg_three_one_neg_one_zero_mul :
 map: `ζ(t) = 1 + 5 t + 15 t² + 40 t³ + ⋯`, with coefficient `5 F₂ₙ` at `tⁿ` for `n ≠ 0`. -/
 theorem coeff_artinMazurZeta_toralEndomorphism_neg_three_one_neg_one_zero {n : ℕ} (hn : n ≠ 0) :
     coeff n (artinMazurZeta (toralEndomorphism !![-3, 1; -1, 0])) = 5 * Nat.fib (2 * n) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have h : artinMazurZeta (toralEndomorphism !![-3, 1; -1, 0]) * (1 - C 3 * X + C 1 * X ^ 2) =
       1 - C (-2) * X + C 1 * X ^ 2 := by
     simp only [map_neg, map_ofNat, map_one, one_mul]
     linear_combination artinMazurZeta_toralEndomorphism_neg_three_one_neg_one_zero_mul
-  rw [coeff_succ_eq_mul_fib h, mul_add_one]
+  rw [coeff_eq_mul_fib h hn]
   norm_num
 
 /-- The Artin–Mazur zeta function of the toral automorphism of `!![3, 1; 1, 0]` (trace `3`,
@@ -343,7 +313,7 @@ theorem artinMazurZeta_toralEndomorphism_two_three_mul_ne :
     simp only [map_ofNat]
     linear_combination artinMazurZeta_toralEndomorphism_two_three_mul
   have h₁ : coeff 1 Z = 2 := by
-    rw [coeff_one_of_mul_eq h, h₀]
+    rw [coeff_one_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h, h₀]
     norm_num
   -- From the formula, it would be `-2`.
   rw [ht, hd, Int.sign_eq_one_of_pos (by norm_num)]
@@ -351,7 +321,7 @@ theorem artinMazurZeta_toralEndomorphism_two_three_mul_ne :
   have h'' : Z * (1 - C 5 * X + C 6 * X ^ 2) = 1 - C 7 * X + C 6 * X ^ 2 := by
     norm_num [map_ofNat] at h' ⊢
     linear_combination h'
-  have := coeff_one_of_mul_eq h''
+  have := coeff_one_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq h''
   rw [h₀, h₁] at this
   norm_num at this
 
