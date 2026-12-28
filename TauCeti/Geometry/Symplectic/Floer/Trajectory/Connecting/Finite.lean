@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Breaking
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex

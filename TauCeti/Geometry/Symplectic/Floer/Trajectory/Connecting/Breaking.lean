@@ -20,9 +20,6 @@ a one-periodic family of almost complex structures tamed by `ω` on the compact 
 connecting trajectories in `K` from `x₀` to `x₁` need not have a convergent subsequence, since the
 trajectories can break. This file describes how a sequence breaks into two trajectories.
 
-* `TauCeti.SymplecticForm.BrokenModuliSpace` is the space of once-broken trajectories from `x₀` to
-  `x₁`: pairs of a trajectory from `x₀` to an intermediate orbit `x` and one from `x` to `x₁`, each
-  modulo translation.
 * **Limits of translates.** Suppose that the translates of trajectories `w_k` from `x₀` to `x₁` by
   `a_k` converge to a trajectory `u` from `x₀` to `x`, and their translates by `b_k` to a trajectory
   `v` from `x` to `x₁`. Then a nonstationary trajectory that is the limit of any other translates
@@ -34,7 +31,8 @@ trajectories can break. This file describes how a sequence breaks into two traje
 * **Compactness.** Suppose that a function of loops increases by at least one along every
   nonstationary trajectory, and by less than three from `x₀` to `x₁`. Then every sequence of
   trajectories from `x₀` to `x₁` has a subsequence that converges in the moduli space or converges
-  to a once-broken trajectory (`TauCeti.SymplecticForm.exists_subseq_tendsto_mk_or_broken`). So a
+  to a once-broken trajectory, a point of `TauCeti.SymplecticForm.BrokenModuliSpace`
+  (`TauCeti.SymplecticForm.exists_subseq_tendsto_mk_or_broken`). So a
   closed subset of the moduli space that stays away from the once-broken trajectories is compact
   (`TauCeti.SymplecticForm.isCompact_of_isClosed_of_forall_brokenModuliSpace`).
 
@@ -52,21 +50,6 @@ open Filter Function Set Topology
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-section Defs
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- The **moduli space of once-broken trajectories** in `K` from `x₀` to `x₁`: an intermediate orbit
-`x` of `H`, different from `x₀` and `x₁`, with the classes modulo translation of a connecting
-trajectory from `x₀` to `x` and of one from `x` to `x₁`. -/
-abbrev BrokenModuliSpace (ω : SymplecticForm V) (H : ℝ → V → ℝ)
-    (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (x₀ x₁ : ℝ → V) : Type _ :=
-  Σ x : {x : ℝ → V //
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ x₀ ≠ x ∧ x ≠ x₁},
-    ω.ConnectingModuliSpace H J K x₀ x × ω.ConnectingModuliSpace H J K x x₁
-
-end Defs
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}

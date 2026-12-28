@@ -29,6 +29,9 @@ to the set `K` instead.
   trajectories have the same class when one is a translate of the other
   (`TauCeti.SymplecticForm.ConnectingModuliSpace.mk_eq_mk_iff`), and the projection is open
   (`TauCeti.SymplecticForm.ConnectingModuliSpace.isOpenMap_mk`).
+* `TauCeti.SymplecticForm.BrokenModuliSpace` is the space of once-broken trajectories from `x₀` to
+  `x₁`: pairs of a trajectory from `x₀` to an intermediate orbit `x` and one from `x` to `x₁`, each
+  modulo translation.
 * **Translates.** Being near a given map after a fixed translation is an open condition on
   trajectories (`TauCeti.SymplecticForm.preimage_translationFlow_mem_nhds`), and if translates of
   trajectories converge in the compact-open topology to a `C¹` map, they converge to it in `C¹`,
@@ -117,6 +120,15 @@ theorem isOpenMap_mk :
   Flow.isOpenMap_quotient_mk_orbitRelOn isInvariant_translationFlow_connectingTrajectorySpace
 
 end ConnectingModuliSpace
+
+/-- The **moduli space of once-broken trajectories** in `K` from `x₀` to `x₁`: an intermediate orbit
+`x` of `H`, different from `x₀` and `x₁`, with the classes modulo translation of a connecting
+trajectory from `x₀` to `x` and of one from `x` to `x₁`. -/
+abbrev BrokenModuliSpace (ω : SymplecticForm V) (H : ℝ → V → ℝ)
+    (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (x₀ x₁ : ℝ → V) : Type _ :=
+  Σ x : {x : ℝ → V //
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ x₀ ≠ x ∧ x ≠ x₁},
+    ω.ConnectingModuliSpace H J K x₀ x × ω.ConnectingModuliSpace H J K x x₁
 
 /-- Being near a given map after a translation is an open condition on trajectories. -/
 theorem preimage_translationFlow_mem_nhds {w : ω.connectingTrajectorySpace H J K x₀ x₁}
