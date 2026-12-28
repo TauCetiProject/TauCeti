@@ -304,8 +304,8 @@ theorem norm_intervalRingUniformizer_inv_mul (x : B) :
     ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) * x‖ = c⁻¹ * ‖x‖ := by
   simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs 1 x
 
-/-- Multiplication by a natural power of the inverse of `π`. For natural `n`, this is the simp-normal
-form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`, because
+/-- Multiplication by a natural power of the inverse of `π`. For natural `n`, this is the
+simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`, because
 `Units.inv_pow_eq_pow_inv` moves the power out of the coercion. -/
 @[simp]
 theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
