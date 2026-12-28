@@ -146,17 +146,14 @@ theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulReg
       (homologyMap (shuffle X Y M N) (m + 1) z) = z :=
     ConcreteCategory.congr_hom
       (homologyMap_shuffle_comp_homologyMap_alexanderWhitney X Y M N (m + 1)) z
-  have h₄ : ((singularHomologyFunctor _ (m + 1)).map μ.hom).app (X ⊗ Y) ≫
-      ((singularHomologyFunctor _ (m + 1)).map μ.inv).app (X ⊗ Y) = 𝟙 _ := by
-    rw [← NatTrans.comp_app, ← Functor.map_comp, μ.hom_inv_id, CategoryTheory.Functor.map_id,
-      NatTrans.id_app]
-  have h₅ : ((singularHomologyFunctor _ (m + 1)).map μ.inv).app (X ⊗ Y)
+  have h₃ : ((singularHomologyFunctor _ (m + 1)).map μ.inv).app (X ⊗ Y)
       ((X ⊗ Y).singularHomologyBocksteinOfRegular hP (m + 1 + 1) (m + 1) rfl
         (singularHomologyCrossPairing (𝟙 (X ⊗ Y)) c (p + 1) (q + 1) (m + 1 + 1) (by lia)
           (x ⊗ₜ[k] y))) = homologyMap (shuffle X Y M N) (m + 1) z :=
-    (congrArg _ h₁).trans
-      (ConcreteCategory.congr_hom h₄ (homologyMap (shuffle X Y M N) (m + 1) z))
-  rw [h₅, singularHomologyToTor_def]
+    (congrArg _ h₁).trans (ConcreteCategory.congr_hom
+      (μ.map_hom_inv_id_app (singularHomologyFunctor _ (m + 1)) (X ⊗ Y))
+        (homologyMap (shuffle X Y M N) (m + 1) z))
+  rw [h₃, singularHomologyToTor_def]
   rw [ComplexShape.ε_down_ℕ] at hz'
   refine Eq.trans ?_ hz'
   -- the left side is by definition `homologyToTor` applied to the left side of `h₂`: `rw` cannot

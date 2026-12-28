@@ -538,8 +538,7 @@ theorem span_torOneMk_eq_top_and_torsionOf_eq {d a b : R} (hd : IsSMulRegular R 
       rw [hc]
       exact (mem_torsionBy_iff _ _).mp (e x).property
     rw [smul_smul, ← Ideal.mem_torsionOf_iff, hua, Ideal.mem_span_singleton] at h
-    obtain ⟨t, ht⟩ := h
-    have hac : a ∣ b * c := ⟨t, hd <| by simpa only [smul_eq_mul, mul_assoc] using ht⟩
+    have hac : a ∣ b * c := hd.isLeftRegular.dvd_cancel_left.mp (by rwa [mul_assoc] at h)
     obtain ⟨t, rfl⟩ := hab.dvd_of_dvd_mul_left hac
     refine ⟨t, e.injective <| Subtype.ext ?_⟩
     rw [map_smul, coe_smul, he, hm, ← hc, smul_smul, mul_comm]
@@ -549,10 +548,8 @@ theorem span_torOneMk_eq_top_and_torsionOf_eq {d a b : R} (hd : IsSMulRegular R 
     have he₀ : c • torOneMk hd M N m n = 0 ↔ c • a • u = 0 := by
       rw [← e.map_eq_zero_iff, ← coe_eq_zero]
       simp only [map_smul, coe_smul, he, hm]
-    rw [Ideal.mem_torsionOf_iff, he₀, hu₀, Ideal.mem_span_singleton]
-    refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, ha ?_⟩, fun h ↦ mul_dvd_mul_right h a⟩
-    simp only [smul_eq_mul]
-    linear_combination ht
+    rw [Ideal.mem_torsionOf_iff, he₀, hu₀, Ideal.mem_span_singleton, mul_comm d a, mul_comm c a]
+    exact ha.isLeftRegular.dvd_cancel_left
 
 /-- **The elements `⟨a • u, d, b • v⟩` come from cyclic submodules.** Let `u` in `M` and `v` in `N`
 have annihilators `(d * a)` and `(d * b)`, where `d`, `a` and `b` are regular on `R` and `a` and `b`
