@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
@@ -36,12 +38,16 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
 * `TauCeti.WInvariant.torsionBy_le_iff_exponent_dvd`: the exponent criterion.
 * `TauCeti.WInvariant.torsionBy_le_iff_forall_cyclotomicCharacterModPow`: its form for the
   cyclotomic character.
+* `TauCeti.WInvariant.torsionBy_prime_pow_le_iff_of_isCyclic`: the criterion for `ℓ ^ ν`-th roots
+  of unity in terms of `[F(μ_{ℓ ^ k}) : F]`, when `Gal(F(μ_{ℓ ^ ν}) / F)` is cyclic.
 * `TauCeti.WInvariant.dvd_wInvariant_iff`, `TauCeti.WInvariant.pow_dvd_natCard_primary_iff`: the
   divisors of `w_i(F)`, and of the order of the `ℓ`-primary part.
 * `TauCeti.WInvariant.finite_primary_iff`: the `ℓ`-primary part is finite exactly when `W_i(F)` does
   not contain all roots of unity of `ℓ`-power order.
 * `TauCeti.WInvariant.natCard_primary_eq_pow`: the order of the `ℓ`-primary part is the largest
   power `ℓ ^ N` such that `W_i(F)` contains the `ℓ ^ N`-th roots of unity.
+* `TauCeti.WInvariant.natCard_primary_eq_pow_add_padicValInt`: the order in terms of the valuation
+  of `i`, when `W_i(F)` contains the `ℓ ^ (c + m)`-th roots of unity exactly for `ℓ ^ m ∣ i`.
 * `TauCeti.WInvariant.primary_eq_bot_iff`: the `ℓ`-primary part is trivial exactly when
   `[F(μ_ℓ) : F]` does not divide `i`.
 * `TauCeti.WInvariant.primary_ne_bot_of_isPrimitiveRoot`: the `ℓ`-primary part is nontrivial when
@@ -123,6 +129,23 @@ theorem torsionBy_le_iff_finrank_dvd [Normal F K] {n : ℕ} [NeZero n] [HasEnoug
   have : IsGalois F L := IsCyclotomicExtension.isGalois {n} F L
   have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {n} F L
   rw [torsionBy_le_iff_exponent_dvd L, IsCyclic.exponent_eq_card, IsGalois.card_aut_eq_finrank]
+
+/-- **The criterion for prime-power roots of unity, for cyclic Galois groups.** Let `ℓ` be a prime,
+`k ≥ 1`, and `k ≥ 2` if `ℓ = 2`, and let `E` be an `ℓ ^ k`-th cyclotomic extension of `F` with a
+primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. Let `ν ≥ k`, and let `L` be an
+`ℓ ^ ν`-th cyclotomic extension of `F` whose Galois group is cyclic. Then the `ℓ ^ ν`-th roots of
+unity all lie in `W_i(F)` exactly when `[E : F] * ℓ ^ (ν - a)` divides `i`, where `ν - a` is read as
+`0` for `ν ≤ a`. -/
+theorem torsionBy_prime_pow_le_iff_of_isCyclic [Normal F K] {ℓ k a ν : ℕ} (hℓ : ℓ.Prime)
+    (hk : k ≠ 0) (hk2 : ℓ = 2 → k ≠ 1) (hkν : k ≤ ν) [HasEnoughRootsOfUnity K (ℓ ^ ν)]
+    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ ^ k} F E] {ζ : E}
+    (hζ : IsPrimitiveRoot ζ (ℓ ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (ℓ ^ (a + 1)))
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {ℓ ^ ν} F L] [IsCyclic Gal(L/F)] :
+    Submodule.torsionBy ℤ _ ((ℓ ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
+      ((Module.finrank F E * ℓ ^ (ν - a) : ℕ) : ℤ) ∣ i := by
+  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  rw [torsionBy_le_iff_finrank_dvd L,
+    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) hℓ hk hk2 hkν hζ hmax]
 
 /-- **The divisors of `w_i(F)`.** Let `W_i(F)` be finite and let `L` be an `n`-th cyclotomic
 extension of `F`. Then `n` divides `w_i(F)` exactly when the exponent of `Gal(L / F)` divides
@@ -232,6 +255,19 @@ theorem natCard_primary_eq_pow [Fact ℓ.Prime] {N : ℕ}
       pow_succ, Nat.mul_div_cancel _ (NeZero.pos ℓ)]
   rw [← natCard_map_primary, le_antisymm (map_primary_le_torsionBy h')
     ((torsionBy_le_map_primary_iff N).2 h), ← hord', natCard_torsionBy_addOrderOf]
+
+/-- Let `i ≠ 0` and let `ℓ ^ v` be the exact power of `ℓ` dividing `i`. If, for all `m ≥ v`, the
+group `W_i(F)` contains the `ℓ ^ (c + m)`-th roots of unity exactly when `ℓ ^ m` divides `i`, then
+its `ℓ`-primary part has order `ℓ ^ (c + v)`. -/
+theorem natCard_primary_eq_pow_add_padicValInt [Fact ℓ.Prime] {c : ℕ} (hi : i ≠ 0)
+    (h : ∀ m, padicValInt ℓ i ≤ m → (Submodule.torsionBy ℤ _ ((ℓ ^ (c + m) : ℕ) : ℤ) ≤
+      WInvariant F K i ↔ ((ℓ ^ m : ℕ) : ℤ) ∣ i)) :
+    Nat.card (primary F K i ℓ) = ℓ ^ (c + padicValInt ℓ i) := by
+  have hval (m : ℕ) : ((ℓ ^ m : ℕ) : ℤ) ∣ i ↔ m ≤ padicValInt ℓ i := by
+    rw [Nat.cast_pow]
+    exact (padicValInt_dvd_iff m i).trans (or_iff_right hi)
+  exact natCard_primary_eq_pow ((h _ le_rfl).2 ((hval _).2 le_rfl)) fun h' ↦
+    Nat.not_succ_le_self _ ((hval _).1 ((h (_ + 1) (Nat.le_succ _)).1 h'))
 
 /-- **When the `ℓ`-primary part vanishes.** Let `ℓ` be a prime and `E` an `ℓ`-th cyclotomic
 extension of `F`. The `ℓ`-primary part of `W_i(F)` is trivial exactly when `[E : F]` does not divide
