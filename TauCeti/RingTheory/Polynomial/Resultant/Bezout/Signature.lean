@@ -112,11 +112,7 @@ theorem signature_bezout_eq_cauchyIndex [IsRealClosed K] {f g : K[X]}
     (bezout f g f.natDegree).signature = cauchyIndex f g Set.univ := by
   induction hn : g.natDegree using Nat.strong_induction_on generalizing f g with
   | ind n ih =>
-    rcases eq_or_ne f 0 with rfl | hf
-    · rw [bezout_zero_left, Matrix.signature_zero, cauchyIndex_zero_left]
-    rcases eq_or_ne g 0 with rfl | hg0
-    · rw [bezout_zero_right, Matrix.signature_zero, cauchyIndex_zero_right]
-    rw [signature_bezout_eq_add hg, cauchyIndex_univ_eq_add_cauchyIndex_neg_mod hf hg0]
+    rw [signature_bezout_eq_add hg, cauchyIndex_univ_eq_add_cauchyIndex_neg_mod f g]
     congr 1
     rcases Nat.eq_zero_or_pos g.natDegree with h0 | h0
     · -- A constant `g` has no roots, and the Bézout matrix at size `deg g` is empty.
