@@ -118,6 +118,12 @@ theorem quadraticExponent_smul (c : K) (x : ι → K) :
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
   ring
 
+/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
+theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
+    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
+  simp only [quadraticExponent_def, smul_mulVec, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+  ring
+
 omit A in
 /-- The quadratic exponent on a residue class: for a symmetric matrix `A`,
 `Q(c x + y) = c² Q'(x) + Q(y)`, where `Q'` has the same matrix `A`, the linear part
@@ -458,6 +464,18 @@ theorem of_dvd (h : IsQuadraticDenominator A B C d) {d' : ℕ} (hdd' : d ∣ d')
   refine ⟨hd', fun n ↦ ?_⟩
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   exact ⟨t * k, by push_cast; rw [hk]; ring⟩
+
+/-- If `d` is a denominator of `Q` and `m > 0`, then `m d` is a denominator of `(a / m) Q` for every
+integer `a`. -/
+theorem intCast_div_smul (h : IsQuadraticDenominator A B C d) (a : ℤ) {m : ℕ} (hm : 0 < m) :
+    IsQuadraticDenominator ((a / m : ℚ) • A) ((a / m : ℚ) • B) (a / m * C) (m * d) := by
+  refine ⟨Nat.mul_pos hm h.pos, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  refine ⟨a * k, ?_⟩
+  rw [quadraticExponent_smul_smul_mul]
+  push_cast
+  rw [hk]
+  field_simp
 
 /-- Twice a denominator is a strong period. This holds for every rational matrix, symmetric or
 not. -/

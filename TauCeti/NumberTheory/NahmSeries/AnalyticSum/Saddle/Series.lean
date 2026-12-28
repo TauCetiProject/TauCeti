@@ -32,7 +32,8 @@ with `w i = ζ ^ k i x i ^ (1 / m)`. Here `ψ_{w,ζ}(v / t, t ^ 2)` stands for i
 
 The definition is motivated by Laplace's method for the Nahm sum at `q = ζ exp (-t ^ 2 / m)` as
 `t → 0⁺`. Heuristically, the indices in the residue class of `k` modulo `m` contribute a Gaussian in
-the rescaled index `v` times this series. That relation to the Nahm sum is not proved here.
+the rescaled index `v` times this series. The exact relation to the terms of the Nahm sum is
+`TauCeti.nahmSummand_mul_pow_eq` in `TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand`.
 
 The series is defined as a formal power series in `t` whose coefficients are polynomials in `v`. The
 polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and `P_{k,0} = 1`. By
