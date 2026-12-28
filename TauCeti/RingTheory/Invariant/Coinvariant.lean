@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.FiniteType.EqualizerIdeal
+import TauCeti.RingTheory.Smooth.FixedPointIdeal
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -22,8 +23,9 @@ finitely generated (`coinvariantIdeal_fg`) and `A ⧸ coinvariantIdeal Θ A` is 
 When `Θ` is a finite group with `IsUnit (Nat.card Θ : R)`, Reynolds averaging modulo
 `coinvariantIdeal Θ A ^ 2` defines a `Θ`-invariant `R`-algebra map `reynoldsInfinitesimalLift` and
 splits the first-order thickening `A ⧸ coinvariantIdeal Θ A ^ 2 →ₐ[R] A ⧸ coinvariantIdeal Θ A`
-(`reynoldsInfinitesimalSection`), proving Edixhoven's formal smoothness and smoothness theorems
-(`formallySmooth_quotient_coinvariantIdeal`, `smooth_quotient_coinvariantIdeal`).
+(`reynoldsInfinitesimalSection`). Edixhoven's formal smoothness and smoothness theorems
+(`formallySmooth_quotient_coinvariantIdeal`, `smooth_quotient_coinvariantIdeal`) are those of
+`TauCeti.RingTheory.Smooth.FixedPointIdeal`, stated for `coinvariantIdeal Θ A`.
 
 ## Main definitions
 
@@ -462,30 +464,25 @@ theorem factorₐ_comp_reynoldsInfinitesimalSection (hΘ : IsUnit (Nat.card Θ :
   ext x; obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact factorₐ_reynoldsInfinitesimalLift_apply hΘ a
 
+omit [Finite Θ] in
 /-- **Edixhoven's formal smoothness theorem** (Edixhoven, Proposition 3.4). -/
 theorem formallySmooth_quotient_coinvariantIdeal [Algebra.FormallySmooth R A]
     (hΘ : IsUnit (Nat.card Θ : R)) : Algebra.FormallySmooth R (A ⧸ coinvariantIdeal Θ A) := by
-  let f : A →ₐ[R] A ⧸ coinvariantIdeal Θ A := Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A)
-  let e : (A ⧸ (coinvariantIdeal Θ A ^ 2)) ≃ₐ[R] (A ⧸ (RingHom.ker f.toRingHom ^ 2)) :=
-    Ideal.quotientEquivAlgOfEq R (congrArg (· ^ 2) (Ideal.Quotient.mkₐ_ker R _).symm)
-  refine Algebra.FormallySmooth.of_split f (e.toAlgHom.comp (reynoldsInfinitesimalSection hΘ)) ?_
-  ext x; obtain ⟨a, rfl⟩ := Ideal.Quotient.mkₐ_surjective R (coinvariantIdeal Θ A) x
-  have hlift (z : A ⧸ (coinvariantIdeal Θ A ^ 2)) :
-      f.kerSquareLift (e z) = Ideal.Quotient.factorₐ R (Ideal.pow_le_self two_ne_zero) z := by
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z; rfl
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, reynoldsInfinitesimalSection_mkₐ,
-    hlift, factorₐ_reynoldsInfinitesimalLift_apply, AlgHom.id_apply]
+  rw [coinvariantIdeal_eq_iSup, ← MulSemiringAction.fixedPointIdeal_eq_iSup]
+  exact MulSemiringAction.formallySmooth_quotient_fixedPointIdeal hΘ
 
+omit [Finite Θ] in
 /-- **Edixhoven's smoothness theorem** (Edixhoven, Propositions 3.1 and 3.4). -/
 theorem smooth_quotient_coinvariantIdeal [Algebra.Smooth R A] (hΘ : IsUnit (Nat.card Θ : R)) :
-    Algebra.Smooth R (A ⧸ coinvariantIdeal Θ A) :=
-  let _ := formallySmooth_quotient_coinvariantIdeal (R := R) (A := A) hΘ; { }
+    Algebra.Smooth R (A ⧸ coinvariantIdeal Θ A) := by
+  rw [coinvariantIdeal_eq_iSup, ← MulSemiringAction.fixedPointIdeal_eq_iSup]
+  exact MulSemiringAction.smooth_quotient_fixedPointIdeal hΘ
 
 end TameGroupAction
 
 section AlgEquivAction
 
-variable {R Θ A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Group Θ] [Finite Θ]
+variable {R Θ A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Group Θ]
 
 /-- Explicit-homomorphism form of `formallySmooth_quotient_coinvariantIdeal`. -/
 theorem formallySmooth_quotient_of_eq_iSup_span_range_sub [Algebra.FormallySmooth R A]
