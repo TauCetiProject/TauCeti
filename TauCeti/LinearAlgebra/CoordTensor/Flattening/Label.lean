@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.TwoErrors.Basic
 
 /-!
@@ -105,52 +104,43 @@ section Label
 
 variable {ι K : Type*} [Fintype ι] {C : Finset ι} [DecidablePred (· ∈ C)]
 
-/-- The label `Δ_ι(k)` on all of `ι`, in the explicit form of
-`TauCeti.CoordTensor.diagonal_def`, whose format is `k` at every site by definition. -/
-private abbrev labelTensor (K : Type*) [Semiring K] (k : ℕ) : CoordTensor K ι :=
-  ⟨fun _ => k, ∑ j : Fin k, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then (1 : Fin k → K) j else 0⟩
+/-- The index tuple `(j, …, j)` of the label `Δ_ι(k)`, whose format is `k` at every site. -/
+private def constIndex (K : Type*) [Semiring K] {k : ℕ} (j : Fin k) (s : ι) :
+    Fin ((diagonal (fun _ : ι => k) (1 : Fin k → K)).dim s) :=
+  Fin.cast (congrFun (dim_diagonal _) s).symm j
 
-/-- The coordinates of a label are `1` at the constant tuples and `0` elsewhere. -/
-private theorem coeff_labelTensor [Semiring K] {k : ℕ} (t : ι) (x : ι → Fin k) :
-    (labelTensor K k).coeff x = if ∀ s, x s = x t then 1 else 0 := by
-  simp only [Finset.sum_apply, Pi.one_apply]
-  rw [Fintype.sum_eq_single (x t) fun j hj =>
-    ite_eq_right_iff.2 fun h => absurd (Fin.ext (h t)).symm hj]
-  simp [Fin.val_inj]
+@[simp]
+private theorem val_constIndex [Semiring K] {k : ℕ} (j : Fin k) (s : ι) :
+    (constIndex K j s : ℕ) = j :=
+  Fin.val_cast ..
 
-/-- The coordinate of a label at the tuple whose index is `i` on the sites of `C` and `j`
-elsewhere, read through the flattening across `C`. -/
-private theorem flattening_labelTensor_apply [Semiring K] {k : ℕ} (t : ι) (i j : Fin k) :
-    (labelTensor K k).flattening C (fun _ => i) (fun _ => j) =
-      if ∀ s, (if s ∈ C then i else j) = if t ∈ C then i else j then 1 else 0 := by
-  have hglue (s : ι) : (Equiv.piEquivPiSubtypeProd (· ∈ C) fun _ => Fin k).symm
-      ((fun _ => i), (fun _ => j)) s = if s ∈ C then i else j := by
-    by_cases hs : s ∈ C <;> simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs]
-  rw [flattening_apply, coeff_labelTensor t]
-  simp only [hglue]
-
-/-- If the cut `C` meets both sides of `ι`, the flattening of `Δ_ι(k)` across `C` is the identity
-on the constant tuples. -/
-private theorem submatrix_flattening_labelTensor_of_cross [Semiring K] (k : ℕ) {a b : ι}
+/-- If `ι` has sites on both sides of the cut `C`, the flattening of `Δ_ι(k)` across `C` is the
+identity on the constant tuples. -/
+private theorem submatrix_flattening_diagonal_of_cross [Semiring K] (k : ℕ) {a b : ι}
     (ha : a ∈ C) (hb : b ∉ C) :
-    ((labelTensor K k).flattening C).submatrix (fun (i : Fin k) _ => i) (fun (j : Fin k) _ => j) =
-      1 := by
+    ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C).submatrix
+      (fun i p => constIndex K i p.val) (fun j p => constIndex K j p.val) = 1 := by
+  have : Nonempty ι := ⟨a⟩
+  rw [submatrix_flattening _ C (constIndex K)]
   ext i j
-  rw [submatrix_apply, flattening_labelTensor_apply a, Matrix.one_apply]
-  simp only [ha, ite_true]
-  refine if_congr ⟨fun h => ?_, fun h s => ?_⟩ rfl rfl
-  · simpa [hb] using (h b).symm
+  rw [Matrix.of_apply, Matrix.one_apply]
+  split_ifs with h
   · subst h
-    split_ifs <;> rfl
+    exact coeff_diagonal_of_forall_eq (j := i) 1 fun s => by simp
+  · refine coeff_diagonal_eq_zero _ fun m hm => h (Fin.ext ?_)
+    have hi := hm a
+    have hj := hm b
+    simp only [ha, hb, ite_true, ite_false, val_constIndex] at hi hj
+    exact hi.trans hj.symm
 
 /-- The flattening of `Δ_ι(k)` across any cut has the entry `1` at each constant tuple. -/
-private theorem submatrix_flattening_labelTensor_unit [Semiring K] [Nonempty ι] {k : ℕ}
-    (j : Fin k) : ((labelTensor K k).flattening C).submatrix
-      (fun (_ : Unit) _ => j) (fun (_ : Unit) _ => j) = 1 := by
-  obtain ⟨s₀⟩ := ‹Nonempty ι›
-  ext ⟨⟩ ⟨⟩
-  rw [submatrix_apply, flattening_labelTensor_apply s₀]
-  simp
+private theorem submatrix_flattening_diagonal_unit [Semiring K] [Nonempty ι] {k : ℕ}
+    (j : Fin k) : ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C).submatrix
+      (fun (_ : Unit) p => constIndex K j p.val) (fun (_ : Unit) p => constIndex K j p.val) = 1 := by
+  rw [submatrix_flattening _ C fun _ => constIndex K j]
+  ext
+  rw [Matrix.of_apply, Matrix.one_apply_eq]
+  exact coeff_diagonal_of_forall_eq (j := j) 1 fun s => by simp
 
 /-- **Flattening rank of a label across a cut that it crosses.** If the cut `C` contains a site and
 misses another, the label `Δ_ι(k)`, the diagonal tensor with one leg of dimension `k` at every site
@@ -159,10 +149,10 @@ theorem flatRank_diagonal_one [Semiring K] [StrongRankCondition K] (k : ℕ) {a 
     (ha : a ∈ C) (hb : b ∉ C) :
     (diagonal (fun _ : ι => k) (1 : Fin k → K)).flatRank C = k := by
   refine le_antisymm (flatRank_diagonal_le _) ?_
-  rw [diagonal_def]
-  have h := rank_submatrix_le_of_finite_width ((labelTensor K k).flattening C)
-    (fun (i : Fin k) _ => i) (fun (j : Fin k) _ => j)
-  rwa [submatrix_flattening_labelTensor_of_cross k ha hb, rank_one, Fintype.card_fin,
+  have h := rank_submatrix_le_of_finite_width
+    ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C)
+    (fun i p => constIndex K i p.val) (fun j p => constIndex K j p.val)
+  rwa [submatrix_flattening_diagonal_of_cross k ha hb, rank_one, Fintype.card_fin,
     ← flatRank_def] at h
 
 /-- **Flattening rank of a label on one side of a cut.** If every site lies in the cut `C`, or none
@@ -173,11 +163,10 @@ theorem flatRank_diagonal_one_eq_one [Semiring K] [StrongRankCondition K] [Nonem
   refine le_antisymm
     (hC.elim (flatRank_le_one_of_forall_mem _) (flatRank_le_one_of_forall_notMem _)) ?_
   obtain ⟨j⟩ : Nonempty (Fin k) := ⟨⟨0, Nat.pos_of_ne_zero hk⟩⟩
-  rw [diagonal_def]
-  have h := rank_submatrix_le_of_finite_width ((labelTensor K k).flattening C)
-    (fun (_ : Unit) _ => j) (fun (_ : Unit) _ => j)
-  rwa [submatrix_flattening_labelTensor_unit, rank_one, Fintype.card_unit,
-    ← flatRank_def] at h
+  have h := rank_submatrix_le_of_finite_width
+    ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C)
+    (fun (_ : Unit) p => constIndex K j p.val) (fun (_ : Unit) p => constIndex K j p.val)
+  rwa [submatrix_flattening_diagonal_unit, rank_one, Fintype.card_unit, ← flatRank_def] at h
 
 variable {S : Finset X} {A : Finset T} [DecidablePred (· ∈ A)]
 
@@ -273,66 +262,57 @@ private theorem HasIdentityBlocks.pad {S : Finset X} (h : S ⊆ T) {D : CoordTen
   · rwa [flatRank_pad h D hC]
 
 /-- A label `Δ_ι(k)` on a nonempty `ι` has squared Frobenius norm `k`. -/
-private theorem sum_coeff_labelTensor_sq [Nonempty ι] (k : ℕ) :
-    ∑ x, (labelTensor (ι := ι) ℝ k).coeff x ^ 2 = k := by
-  obtain ⟨s₀⟩ := ‹Nonempty ι›
-  have himage : (Finset.univ.filter fun x : ι → Fin k => ∀ s, x s = x s₀) =
-      Finset.univ.image fun j _ => j := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    exact ⟨fun h => ⟨x s₀, funext fun s => (h s).symm⟩, fun ⟨j, hj⟩ s => by simp [← hj]⟩
-  calc ∑ x, (labelTensor (ι := ι) ℝ k).coeff x ^ 2
-      = ∑ x : ι → Fin k, if ∀ s, x s = x s₀ then (1 : ℝ) else 0 :=
-        Finset.sum_congr rfl fun x _ => by rw [coeff_labelTensor s₀ x]; split_ifs <;> simp
-    _ = k := by
-      rw [Finset.sum_boole, himage, Finset.card_image_of_injective _ fun j j' h => congrFun h s₀,
-        Finset.card_univ, Fintype.card_fin]
+private theorem sum_coeff_diagonal_one_sq [Nonempty ι] (k : ℕ) :
+    ∑ x, (diagonal (fun _ : ι => k) (1 : Fin k → ℝ)).coeff x ^ 2 = k := by
+  rw [← Fintype.sum_of_injective (constIndex ℝ) (fun i j h => Fin.ext ?_) (fun _ => (1 : ℝ)) _
+    (fun x hx => ?_) fun j => ?_]
+  · simp
+  · simpa using congrArg Fin.val (congrFun h (Classical.arbitrary ι))
+  · rw [coeff_diagonal_eq_zero _ fun j hj => hx ⟨j, funext fun s => Fin.ext ?_⟩,
+      zero_pow two_ne_zero]
+    rw [val_constIndex, hj s]
+  · rw [coeff_diagonal_of_forall_eq 1 (val_constIndex j), Pi.one_apply, one_pow]
 
-/-- If the cut `C` meets both sides of `ι`, the flattening of `Δ_ι(k)` across `C` has one identity
-block of size `k`. -/
+/-- If `ι` has sites on both sides of the cut `C`, the flattening of `Δ_ι(k)` across `C` has one
+identity block of size `k`. -/
 private theorem hasIdentityBlocks_diagonal_of_cross (k : ℕ) {C : Finset ι} {a b : ι}
     (ha : a ∈ C) (hb : b ∉ C) : HasIdentityBlocks (diagonal (fun _ => k) (1 : Fin k → ℝ)) C := by
   have : Nonempty ι := ⟨a⟩
-  have hrk := (flatRank_diagonal_one (K := ℝ) k ha hb).le
-  rw [diagonal_def] at hrk ⊢
   refine ⟨Unit, Fin k, inferInstance, inferInstance, inferInstance, inferInstance,
-    fun _ i _ => i, fun _ j _ => j, ?_,
-    fun _ => submatrix_flattening_labelTensor_of_cross k ha hb,
-    by rw [sum_coeff_labelTensor_sq]; simp, by simpa using hrk⟩
+    fun _ i p => constIndex ℝ i p.val, fun _ j p => constIndex ℝ j p.val, ?_,
+    fun _ => submatrix_flattening_diagonal_of_cross k ha hb,
+    by rw [sum_coeff_diagonal_one_sq]; simp,
+    (flatRank_diagonal_one k ha hb).le.trans_eq (Fintype.card_fin k).symm⟩
   rintro ⟨⟨⟩, i, j⟩ ⟨⟨⟩, i', j'⟩ hxy
-  dsimp only at hxy
-  simp only [Prod.mk.injEq, funext_iff] at hxy
-  simp [hxy.1 ⟨a, ha⟩, hxy.2 ⟨b, hb⟩]
+  simp only [Prod.mk.injEq, funext_iff, Fin.ext_iff, val_constIndex] at hxy
+  simp [Fin.ext_iff, hxy.1 ⟨a, ha⟩, hxy.2 ⟨b, hb⟩]
 
 /-- If `ι` lies on one side of the cut `C` and `k ≠ 0`, the flattening of `Δ_ι(k)` across `C` has
 `k` identity blocks of size `1`, its entries at the constant tuples. -/
 private theorem hasIdentityBlocks_diagonal_of_side [Nonempty ι] {k : ℕ} (hk : k ≠ 0)
     {C : Finset ι} (hC : (∀ s, s ∈ C) ∨ ∀ s, s ∉ C) :
     HasIdentityBlocks (diagonal (fun _ => k) (1 : Fin k → ℝ)) C := by
-  have hrk := (flatRank_diagonal_one_eq_one (K := ℝ) hk hC).le
-  rw [diagonal_def] at hrk ⊢
   have : Nonempty (Fin k) := ⟨⟨0, Nat.pos_of_ne_zero hk⟩⟩
   refine ⟨Fin k, Unit, inferInstance, inferInstance, inferInstance, inferInstance,
-    fun j _ _ => j, fun j _ _ => j, ?_, submatrix_flattening_labelTensor_unit,
-    by rw [sum_coeff_labelTensor_sq]; simp, by simpa using hrk⟩
+    fun j _ p => constIndex ℝ j p.val, fun j _ p => constIndex ℝ j p.val, ?_,
+    submatrix_flattening_diagonal_unit, by rw [sum_coeff_diagonal_one_sq]; simp,
+    (flatRank_diagonal_one_eq_one hk hC).le.trans_eq Fintype.card_unit.symm⟩
   obtain ⟨s₀⟩ := ‹Nonempty ι›
   rintro ⟨j, ⟨⟩, ⟨⟩⟩ ⟨j', ⟨⟩, ⟨⟩⟩ h
-  dsimp only at h
-  simp only [Prod.mk.injEq, funext_iff] at h
+  simp only [Prod.mk.injEq, funext_iff, Fin.ext_iff, val_constIndex] at h
   by_cases hs : s₀ ∈ C
-  · simp [h.1 ⟨s₀, hs⟩]
-  · simp [h.2 ⟨s₀, hs⟩]
+  · simp [Fin.ext_iff, h.1 ⟨s₀, hs⟩]
+  · simp [Fin.ext_iff, h.2 ⟨s₀, hs⟩]
 
-/-- The flattening of a label across a cut has identity blocks: one of size `k` if the cut
-meets both sides or `k = 0`, and `k` of size `1` otherwise. -/
+/-- The flattening of a label across a cut has identity blocks: one of size `k` if there are sites
+on both sides of the cut or `k = 0`, and `k` of size `1` otherwise. -/
 private theorem hasIdentityBlocks_diagonal [Nonempty ι] (k : ℕ) (C : Finset ι) :
     HasIdentityBlocks (diagonal (fun _ => k) (1 : Fin k → ℝ)) C := by
   rcases eq_or_ne k 0 with rfl | hk
-  · have hrk := flatRank_diagonal_le (d := fun _ => 0) (S := C) (1 : Fin 0 → ℝ)
-    rw [diagonal_def] at hrk ⊢
-    exact ⟨Unit, Fin 0, inferInstance, inferInstance, inferInstance, inferInstance,
-      fun _ i _ => i, fun _ j _ => j, fun x => x.2.1.elim0, fun _ => Subsingleton.elim _ _,
-      by rw [sum_coeff_labelTensor_sq]; simp, by simp⟩
+  · exact ⟨Unit, Fin 0, inferInstance, inferInstance, inferInstance, inferInstance,
+      fun _ i => i.elim0, fun _ j => j.elim0, fun x => x.2.1.elim0, fun _ => Subsingleton.elim _ _,
+      by rw [sum_coeff_diagonal_one_sq]; simp,
+      (flatRank_diagonal_le _).trans_eq (Fintype.card_fin 0).symm⟩
   by_cases hC : (∃ a, a ∈ C) ∧ ∃ b, b ∉ C
   · obtain ⟨⟨a, ha⟩, b, hb⟩ := hC
     exact hasIdentityBlocks_diagonal_of_cross k ha hb

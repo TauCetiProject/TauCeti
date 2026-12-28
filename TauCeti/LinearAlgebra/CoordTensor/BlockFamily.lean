@@ -376,10 +376,11 @@ theorem IsBlockFamily.flatRank_sum_eq_sup [Ring K] [IsDomain K] [StrongRankCondi
     split_ifs <;> simp
 
 /-- Across every cut, a diagonal tensor with diagonal `c : Fin q → K` has flattening rank at most
-`q`: the columns of its flattening are sums of the `q` vectors that are `c j` at the index tuple
-`(j, …, j)` on `S` and `0` elsewhere. -/
+`q`, whatever its format `d`. -/
 theorem flatRank_diagonal_le [Semiring K] [StrongRankCondition K] [Fintype ι] {q : ℕ}
     (c : Fin q → K) : (diagonal d c).flatRank S ≤ q := by
+  -- The columns of the flattening are sums of the `q` vectors `u j`, where `u j` is `c j` at the
+  -- index tuple `(j, …, j)` on `S` and `0` elsewhere.
   let u (j : Fin q) (x : ∀ p : {p // p ∈ S}, Fin ((diagonal d c).dim p)) : K :=
     if ∀ p, (x p : ℕ) = j then c j else 0
   have hle : Submodule.span K (Set.range ((diagonal d c).flattening S).col) ≤

@@ -55,7 +55,7 @@ for flattenings of tensors.
   `(1 - ε²) N (q - log_p (1 + ε / √(1 - ε²))) / (q + b) ≤ rank Z`.
 * `Matrix.le_rank_of_add_add_eq_of_submatrix_eq_one`: the same bound with `N = |ν|` when
   `Z + G + E = Y` for a matrix `Y` with `|κ| ≥ 1` identity blocks of size `|ν|` on disjoint entries
-  and `‖E‖_F² ≤ ε² |κ| |ν|`, applied to the block carrying the least part of `‖E‖_F²`.
+  and `‖E‖_F² ≤ ε² |κ| |ν|`.
 
 ## References
 
@@ -232,9 +232,8 @@ open scoped Matrix.Norms.Frobenius in
 and write a real matrix `Y` as `Z + G + E`, with the entries of `Z` in `p ^ (-b) ℤ` and those of
 `G` in `p ^ q ℤ`. Suppose that `Y` has `|κ| ≥ 1` identity blocks of size `|ν|`: for each `k : κ`
 the submatrix of `Y` on the rows `r k` and the columns `c k` is the identity, and no two blocks
-share an entry. If `‖E‖_F² ≤ ε² |κ| |ν|` with `ε ≥ 0`, then one block carries at most `ε² |ν|` of
-`‖E‖_F²`, and the bound of `Matrix.le_rank_of_add_add_eq_one_of_frobenius_norm_sq_le` for that
-block, with `N = |ν|`, bounds the rank of `Z`. -/
+share an entry. If `‖E‖_F² ≤ ε² |κ| |ν|` with `ε ≥ 0`, then
+`(1 - ε²) |ν| (q - log_p (1 + ε / √(1 - ε²))) / (q + b) ≤ rank Z`. -/
 theorem le_rank_of_add_add_eq_of_submatrix_eq_one {m n' κ ν : Type*} [Fintype m] [Fintype n']
     [Fintype κ] [Nonempty κ] [Fintype ν] [DecidableEq ν] {p b q : ℕ} (hp : 1 < p)
     {Y Z G E : Matrix m n' ℝ} (hsum : Z + G + E = Y)
