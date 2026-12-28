@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -33,7 +34,7 @@ public section
 noncomputable section
 
 open Complex TauCeti
-open scoped ComplexOrder MatrixOrder
+open scoped ComplexOrder
 
 namespace Matrix
 
@@ -128,9 +129,8 @@ theorem IsHermitian.toComplex {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
 determinant. -/
 theorem IsHermitian.det_toComplex [Fintype n] [DecidableEq n] {X : Matrix n n 𝕜}
     (hX : X.IsHermitian) : X.toComplex.det = (RCLike.re X.det : ℂ) := by
-  have h : RCLike.im X.det = 0 :=
-    RCLike.conj_eq_iff_im.1 (by rw [← RCLike.star_def, ← det_conjTranspose, hX.eq])
-  simp [toComplexStarAlgHom_apply, h]
+  rw [Matrix.det_toComplex, ← hX.ofReal_re_det]
+  simp [toComplexStarAlgHom_apply]
 
 /-- The entrywise embedding preserves positive definiteness. -/
 theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.PosDef :=
