@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Quadratic
+import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.QuadraticForm.Henselian
 import TauCeti.RingTheory.Henselian.SquareClasses
 
@@ -68,8 +69,9 @@ hypothesis.
   not necessarily henselian, adding such slots to a unit Pfister form with anisotropic reduction
   gives an anisotropic form.
 * `TauCeti.quadraticPfister_isotropic_tfae_of_independent_values`: **the independent-value
-  criterion**, over a henselian valuation subring: the reduction of a unit Pfister form `ρ` is
-  isotropic, `ρ` is isotropic, and `⟨⟨π₁, …, πₛ⟩⟩_b ⊗ ρ` is isotropic, all at once.
+  criterion**, over a henselian valuation subring of `K`, the following are equivalent: the
+  reduction of a unit Pfister form `ρ` is isotropic, `ρ` is isotropic over `K`, and
+  `⟨⟨π₁, …, πₛ⟩⟩_b ⊗ ρ` is isotropic over `K`.
 
 ## References
 
@@ -176,28 +178,6 @@ section Valuation
 
 variable {K : Type*} [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
 
-/-- If no product of the values `v (π i)` over a nonempty set of indices is a square, then no
-product `∏ j, v (π j) ^ e j` with an odd exponent `e i` is a square. -/
-private theorem not_isSquare_prod_pow (v : Valuation K Γ₀) {s : ℕ} {π : Fin s → Kˣ}
-    (hπ : ∀ S : Finset (Fin s), S.Nonempty → ¬IsSquare (∏ i ∈ S, v (π i)))
-    (e : Fin s → ℕ) {i : Fin s} (hi : Odd (e i)) : ¬IsSquare (∏ j, v (π j) ^ e j) := by
-  classical
-  intro hsq
-  refine hπ (Finset.univ.filter fun j ↦ Odd (e j)) ⟨i, by simp [hi]⟩ ?_
-  have hc : ∏ j, v (π j) ^ (e j / 2) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ ((v.ne_zero_iff).mpr (π j).ne_zero)
-  -- `v (π j) ^ e j` is `v (π j)` or `1`, according to the parity of `e j`, times a square.
-  have h : ∏ j, v (π j) ^ e j = (∏ j ∈ Finset.univ.filter fun j ↦ Odd (e j), v (π j)) *
-      (∏ j, v (π j) ^ (e j / 2)) ^ 2 := by
-    rw [Finset.prod_filter, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    conv_lhs => rw [← Nat.div_add_mod (e j) 2]
-    rw [pow_add, pow_mul', mul_comm]
-    congr 1
-    rcases Nat.mod_two_eq_zero_or_one (e j) with h | h <;> simp [Nat.odd_iff, h]
-  have := hsq.div (IsSquare.sq (∏ j, v (π j) ^ (e j / 2)))
-  rwa [h, mul_div_cancel_right₀ _ (pow_ne_zero 2 hc)] at this
-
 /-- The inductive step of the independent-value criterion. Let `ρ` be a form whose values at
 nonzero vectors are nonzero, with valuations in the classes of the products `∏ j, v (π j) ^ e j`
 modulo squares. If `v b` lies in none of these classes, then the values of `ρ ⊥ -b ρ` at nonzero
@@ -294,7 +274,8 @@ theorem anisotropic_quadraticPfister_append_of_isSquare_valuation (v : Valuation
     (hρ : ∀ x ≠ 0, quadraticPfister c a₀ x ≠ 0 ∧ IsSquare (v (quadraticPfister c a₀ x))) :
     (quadraticPfister (Fin.append π c) a₀).Anisotropic := fun x hx ↦ by_contra fun hx0 ↦
   (forall_ne_zero_quadraticPfister_append v c a₀ hρ π
-    (fun e _ hi ↦ not_isSquare_prod_pow v hπ e hi) x hx0).1 hx
+    (fun e i hi ↦ (isSquare_prod_pow_iff (fun j _ ↦ ((π j).isUnit.map v)) e).not.mpr
+      (hπ _ ⟨i, by simp [hi]⟩)) x hx0).1 hx
 
 end Valuation
 
@@ -321,14 +302,9 @@ theorem anisotropic_quadraticPfister_append_of_anisotropic_residue (O : Valuatio
   refine anisotropic_quadraticPfister_append_of_isSquare_valuation O.valuation π _ _ hπ
     fun x hx ↦ ?_
   rw [← extendScalars_quadraticPfister]
-  obtain ⟨j, hj, hval⟩ := QuadraticForm.exists_valuation_extendScalars_apply_eq_sq _ h hx
-  -- The coordinate `x j` of greatest valuation is nonzero, since `x` is.
-  have hxj : O.valuation (x j) ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-    exact ((pos_iff_ne_zero.mpr ((O.valuation.ne_zero_iff).mpr hi)).trans_le (hj i)).ne'
-  refine ⟨fun h0 ↦ hxj ?_, ⟨_, hval.trans (sq _)⟩⟩
-  rw [h0, map_zero] at hval
-  exact pow_eq_zero_iff two_ne_zero |>.mp hval.symm
+  obtain ⟨j, hj, -, hval⟩ := QuadraticForm.exists_valuation_extendScalars_apply_eq_sq _ h hx
+  refine ⟨O.valuation.ne_zero_iff.mp ?_, _, hval.trans (sq _)⟩
+  exact hval ▸ pow_ne_zero 2 (O.valuation.ne_zero_iff.mpr hj)
 
 /-- **The independent-value criterion** (Dittmann--Pop, Proposition 3.2(2) and its proof). Let `O`
 be a henselian valuation subring of `K`, of arbitrary rank, `ε₁, …, εₘ` units of `O` and `a₀ ∈ O`

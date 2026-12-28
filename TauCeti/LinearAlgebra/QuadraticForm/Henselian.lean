@@ -156,12 +156,9 @@ theorem exists_eq_one_and_apply_eq_zero_of_extendScalars [IsDomain R] [Valuation
     {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (Q : QuadraticForm R (ι → R))
     {x : ι → K} (hx0 : x ≠ 0) (hx : extendScalars K Q x = 0) :
     ∃ (z : ι → R) (j : ι), z j = 1 ∧ Q z = 0 ∧ algebraMap R K ∘ z = (x j)⁻¹ • x := by
-  obtain ⟨j, hj, hint⟩ := TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
-  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
-  have hzx : algebraMap R K ∘ z = (x j)⁻¹ • x :=
-    funext fun i ↦ by rw [Function.comp_apply, hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
-  refine ⟨z, j, IsFractionRing.injective R K (by rw [hz, div_self hj, map_one]),
-    IsFractionRing.injective R K ?_, hzx⟩
+  obtain ⟨z, j, -, hzj, hzx⟩ :=
+    TauCeti.ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := R) hx0
+  refine ⟨z, j, hzj, IsFractionRing.injective R K ?_, hzx⟩
   rw [← extendScalars_apply_algebraMap_comp, hzx, QuadraticMap.map_smul, hx, smul_zero, map_zero]
 
 /-- **Reduction of an isotropic vector.** Over the fraction field `K` of a valuation ring `R`, if
@@ -200,17 +197,14 @@ theorem exists_extendScalars_apply_eq_sq_mul_unit [IsDomain R] [ValuationRing R]
     (hQ : (extendScalars (ResidueField R) Q).Anisotropic) {x : ι → K} (hx0 : x ≠ 0) :
     ∃ j, x j ≠ 0 ∧ (∀ i, IsLocalization.IsInteger R (x i / x j)) ∧
       ∃ u : Rˣ, extendScalars K Q x = x j ^ 2 * algebraMap R K u := by
-  obtain ⟨j, hj, hint⟩ := TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
-  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
-  have hzx : algebraMap R K ∘ z = (x j)⁻¹ • x :=
-    funext fun i ↦ by rw [Function.comp_apply, hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
-  have hzj : z j = 1 := IsFractionRing.injective R K (by rw [hz, div_self hj, map_one])
+  obtain ⟨z, j, hj, hzj, hzx⟩ :=
+    TauCeti.ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := R) hx0
   -- The reduction of `z` is nonzero, its `j`-th coordinate being `1`, so `Q z` is a unit.
   have hu : IsUnit (Q z) := by
     rw [← residue_ne_zero_iff_isUnit, ← ResidueField.algebraMap_eq,
       ← extendScalars_apply_algebraMap_comp]
     exact fun h ↦ by simpa [hzj] using congrFun (hQ _ h) j
-  refine ⟨j, hj, hint, hu.unit, ?_⟩
+  refine ⟨j, hj, fun i ↦ ⟨z i, by simpa [div_eq_inv_mul] using congrFun hzx i⟩, hu.unit, ?_⟩
   rw [IsUnit.unit_spec, ← extendScalars_apply_algebraMap_comp, hzx, QuadraticMap.map_smul,
     smul_eq_mul]
   field_simp
@@ -218,14 +212,14 @@ theorem exists_extendScalars_apply_eq_sq_mul_unit [IsDomain R] [ValuationRing R]
 /-- **Valuations of the values of a form with anisotropic reduction.** Let `O` be a valuation
 subring of a field `K` and `Q` a quadratic form over `O` whose reduction to the residue field is
 anisotropic. For every nonzero `x`, the valuation of `Q(x)` is the square of the greatest valuation
-of a coordinate of `x`. -/
+of a coordinate of `x`, attained at a nonzero coordinate `x j`. -/
 theorem exists_valuation_extendScalars_apply_eq_sq {K : Type*} [Field K] {O : ValuationSubring K}
     (Q : QuadraticForm O (ι → O)) (hQ : (extendScalars (ResidueField O) Q).Anisotropic)
     {x : ι → K} (hx0 : x ≠ 0) :
-    ∃ j, (∀ i, O.valuation (x i) ≤ O.valuation (x j)) ∧
+    ∃ j, x j ≠ 0 ∧ (∀ i, O.valuation (x i) ≤ O.valuation (x j)) ∧
       O.valuation (extendScalars K Q x) = O.valuation (x j) ^ 2 := by
   obtain ⟨j, hj, hint, u, hu⟩ := exists_extendScalars_apply_eq_sq_mul_unit Q hQ hx0
-  refine ⟨j, fun i ↦ ?_, ?_⟩
+  refine ⟨j, hj, fun i ↦ ?_, ?_⟩
   · obtain ⟨r, hr⟩ := hint i
     rw [← div_mul_cancel₀ (x i) hj, ← hr, map_mul]
     exact mul_le_of_le_one_left' (O.valuation_le_one r)
