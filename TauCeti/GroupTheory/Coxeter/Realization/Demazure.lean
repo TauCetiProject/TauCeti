@@ -50,6 +50,10 @@ rank two over `R` on each side.
   `g, h ∈ R^s`.
 * `CoxeterMatrix.Realization.free_invariants`,
   `CoxeterMatrix.Realization.finrank_invariants`: `R` is free of rank two over `R^s`.
+* `CoxeterMatrix.Realization.DemazureSurjective.existsUnique_decomposition`,
+  `CoxeterMatrix.Realization.DemazureSurjective.free_invariants`,
+  `CoxeterMatrix.Realization.DemazureSurjective.finrank_invariants`: the same results under
+  Demazure surjectivity alone.
 
 ## References
 
@@ -356,5 +360,29 @@ theorem finrank_invariants [Nontrivial k] (hs : IsLeftRegular (ι k X (P.root s)
     (hδ : P.coroot s δ = 1) :
     finrank (P.invariants s) (SymmetricAlgebra k X) = 2 := by
   rw [finrank_eq_card_basis (P.invariantsBasis hs hδ), Fintype.card_fin]
+
+/-! ### The decomposition and the basis under Demazure surjectivity -/
+
+/-- **Elias–Williamson, Claim 3.9** (arXiv v1 numbering), under Demazure surjectivity: for
+`δ ∈ X` with `α_s^∨(δ) = 1`, every `f ∈ Sym_k(X)` is uniquely `g δ + h` with `g, h ∈ R^s`. -/
+theorem DemazureSurjective.existsUnique_decomposition (h : P.DemazureSurjective) (s : B)
+    (hδ : P.coroot s δ = 1) (p : SymmetricAlgebra k X) :
+    ∃! gh : P.invariants s × P.invariants s,
+      p = (gh.1 : SymmetricAlgebra k X) * ι k X δ + gh.2 :=
+  P.existsUnique_decomposition (h.isRegular_ι_root s).left hδ p
+
+/-- Under Demazure surjectivity, the polynomial ring `Sym_k(X)` is a free module over the
+invariants `R^s`. -/
+theorem DemazureSurjective.free_invariants (h : P.DemazureSurjective) (s : B) :
+    Module.Free (P.invariants s) (SymmetricAlgebra k X) :=
+  let ⟨_, hδ⟩ := h.exists_coroot_apply_eq_one s
+  P.free_invariants (h.isRegular_ι_root s).left hδ
+
+/-- Under Demazure surjectivity, the polynomial ring `Sym_k(X)` has rank two over the invariants
+`R^s`; it is free (`CoxeterMatrix.Realization.DemazureSurjective.free_invariants`). -/
+theorem DemazureSurjective.finrank_invariants [Nontrivial k] (h : P.DemazureSurjective) (s : B) :
+    finrank (P.invariants s) (SymmetricAlgebra k X) = 2 :=
+  let ⟨_, hδ⟩ := h.exists_coroot_apply_eq_one s
+  P.finrank_invariants (h.isRegular_ι_root s).left hδ
 
 end CoxeterMatrix.Realization
