@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.HeightCutoff
 public import TauCeti.Analysis.Sobolev.Conformal.Homothety
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 
 /-!
 # The two charts of the plumbed sphere as cut-off homotheties
@@ -74,12 +75,14 @@ theorem isCutHomothety_endHeightCutoff_zero (hq : q ≠ inf) (hrq : r ≠ q) (hr
         ![q.endCenter, q.plumbingMap L 1, r.endCenter] i}
       (movingEndsWeight ![q.endCenter, q.plumbingMap L 1, r.endCenter]) thricePuncturedSphereReal
       cylindricalWeight 1 0 (endHeightCutoff q χ 0) 1 3 := by
-  have hU := setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L
-  rw [plumbedCenters_def] at hU
   have hc : ∀ᶠ s in atTop, χ s = 0 := (eventually_gt_atTop a).mono hχ₀
   have hS (z : ℝ × ℝ) (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
       ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) : z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_iff.2 (hU.subset hz).1
+    ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
+  have hle {z : ℝ × ℝ} (hz : z ∈ tsupport (endHeightCutoff q χ 0)) :
+      (positiveEndCoord q z).1 ≤ L := by
+    rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+    exact (ne_and_le_of_mem_tsupport_endHeightCutoff_zero hχ₀ hz).2.trans ha
   refine ⟨isWeight_movingEndsWeight _, isWeight_cylindricalWeight, one_ne_zero,
     contDiff_endHeightCutoff hχ hc, fun z _ ↦ abs_endHeightCutoff_le_one hχ₁ (by simp) z,
     fun z hz ↦ ?_, fun z hz ↦ ?_, by norm_num, fun z hz ↦ ?_, fun z _ ↦ ?_⟩
@@ -87,17 +90,13 @@ theorem isCutHomothety_endHeightCutoff_zero (hq : q ≠ inf) (hrq : r ≠ q) (hr
       (hχ.differentiable two_ne_zero) hD ![q.endCenter, q.plumbingMap L 1, r.endCenter] 0 rfl
         (by simpa using hz 0)).trans
         (mul_le_mul_of_nonneg_right hD₁ (Real.sqrt_nonneg _))
-  · -- The point `ψ(1)` lies beyond the height `L`.
-    obtain ⟨-, h₂⟩ := ne_and_le_of_mem_tsupport_endHeightCutoff_zero hχ₀ hz
-    rw [one_smul, add_zero, hU, mem_thricePuncturedSphereReal_iff]
-    refine ⟨fun h ↦ ⟨h, fun h' ↦ ?_⟩, fun h ↦ h.1⟩
-    rw [h', re_endCoord_plumbingMap q L one_ne_zero] at h₂
-    linarith [re_endCoord_inf_one_pos]
+  · rw [one_smul, add_zero]
+    exact ⟨fun h ↦ mem_movingEndsDomain_plumbingMap_of_fst_positiveEndCoord_le hq hrq hr h
+      (hle hz), hS z⟩
   · rw [one_smul, add_zero]
     have := cylindricalWeight_le_movingEndsWeight_plumbingMap hq hrq hr L z
-    have := movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (L := L) hq hrq hr (hS z hz.1) (by
-      rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-      exact (ne_and_le_of_mem_tsupport_endHeightCutoff_zero hχ₀ hz.2).2.trans ha)
+    have := movingEndsWeight_plumbingMap_le_mul_cylindricalWeight (L := L) hq hrq hr (hS z hz.1)
+      (hle hz.2)
     linarith [cylindricalWeight_nonneg z]
   · rw [one_smul, add_zero]
     have := cylindricalWeight_le_movingEndsWeight_plumbingMap hq hrq hr L z

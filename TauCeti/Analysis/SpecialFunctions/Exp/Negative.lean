@@ -159,23 +159,27 @@ theorem mul_expNeg_le_one_sub_expNeg (x : ℝ≥0∞) :
   linarith
 
 open Filter Topology in
-/-- The difference quotients `(1 - e^{-s x}) / s` recover `x` as `s → 0`. -/
-theorem le_liminf_inv_mul_one_sub_expNeg {S : ℕ → ℝ≥0∞} (hS₀ : ∀ n, S n ≠ 0)
-    (hS : Tendsto S atTop (𝓝 0)) (x : ℝ≥0∞) :
-    x ≤ liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * x) : ℝ≥0∞))) atTop := by
+/-- As nonzero `s` tend to zero, `x` is at most the liminf of `(1 - e^{-s x}) / s`,
+including when `x = ∞`. -/
+theorem le_liminf_inv_mul_one_sub_expNeg {ι : Type*} {l : Filter ι} [l.NeBot]
+    {S : ι → ℝ≥0∞} (hS₀ : ∀ᶠ n in l, S n ≠ 0)
+    (hS : Tendsto S l (𝓝 0)) (x : ℝ≥0∞) :
+    x ≤ liminf (fun n ↦ (S n)⁻¹ * (1 - (ENNReal.expNeg (S n * x) : ℝ≥0∞))) l := by
   rcases eq_or_ne x ∞ with rfl | hx
-  · simp only [ENNReal.mul_top (hS₀ _), ENNReal.expNeg_top, ENNReal.coe_zero, tsub_zero, mul_one]
-    exact (tendsto_inv_iff.2 hS).liminf_eq.ge.trans' (by simp)
-  have h₁ : Tendsto (fun n ↦ x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) atTop (𝓝 x) := by
-    have h₂ : Tendsto (fun n ↦ S n * x) atTop (𝓝 0) := by
+  · refine (show ∞ ≤ liminf (fun n ↦ (S n)⁻¹) l from
+      (tendsto_inv_iff.2 hS).liminf_eq.ge.trans' (by simp)).trans (liminf_le_liminf ?_)
+    filter_upwards [hS₀] with n hn
+    simp [ENNReal.mul_top hn]
+  have h₁ : Tendsto (fun n ↦ x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) l (𝓝 x) := by
+    have h₂ : Tendsto (fun n ↦ S n * x) l (𝓝 0) := by
       simpa using ENNReal.Tendsto.mul_const hS (Or.inr hx)
     have h₃ := (ENNReal.continuous_coe.comp ENNReal.continuous_expNeg).continuousAt.tendsto.comp h₂
     simpa using ENNReal.Tendsto.const_mul h₃ (Or.inr hx)
-  refine h₁.liminf_eq.ge.trans (liminf_le_liminf ((hS.eventually (gt_mem_nhds zero_lt_one)).mono
-    fun n hn ↦ ?_))
+  refine h₁.liminf_eq.ge.trans (liminf_le_liminf ?_)
+  filter_upwards [hS₀, hS.eventually (gt_mem_nhds zero_lt_one)] with n hn₀ hn
   calc x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)
       = (S n)⁻¹ * (S n * x * (ENNReal.expNeg (S n * x) : ℝ≥0∞)) := by
-        rw [mul_assoc, ENNReal.inv_mul_cancel_left (hS₀ n) (ne_top_of_lt hn)]
+        rw [mul_assoc, ENNReal.inv_mul_cancel_left hn₀ (ne_top_of_lt hn)]
     _ ≤ _ := by gcongr; exact ENNReal.mul_expNeg_le_one_sub_expNeg _
 
 /-- Measurability of the extended negative exponential. -/

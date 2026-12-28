@@ -48,7 +48,7 @@ relative to a fixed family of objects; here no covering is chosen.
   of sheaves.
 * `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
   an action of `G`, which is fully faithful
-  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`).
+  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`). The action is free.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`, and `CategoryTheory.Sheaf.Torsor.trivialHomEquivOfIsTerminal`: they
   are the sections of `P` over a terminal object, if there is one.
@@ -297,11 +297,18 @@ instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
 
 variable (G) in
-/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. -/
-@[expose, simps]
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
 def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
   obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
   map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
 
 variable (G) in
 /-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
@@ -368,8 +375,8 @@ variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
 
 The body is exposed because the sections of the trivial torsor are, by definition, the sections
-of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`
-and `trivial_smul` rather than unfolding it. -/
+of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`,
+`trivial_smul` and `trivial_sheaf_obj_map_apply` rather than unfolding it. -/
 @[expose] def trivial : Torsor G where
   sheaf := (sheafCompose J (forget GrpCat.{w})).obj G
   mulAction U := Monoid.toMulAction (G.obj.obj U)
@@ -387,6 +394,12 @@ lemma trivial_sheaf : (trivial G).sheaf = (sheafCompose J (forget GrpCat.{w})).o
 lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.obj U) :
     g • p = @HMul.hMul (G.obj.obj U) (G.obj.obj U) _ _ g p :=
   rfl
+
+/-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+@[simp]
+lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
+    (trivial G).sheaf.obj.map f g = G.obj.map f g :=
+  (rfl)
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism
 is determined by the image of the unit section, and a global section `s` gives `g ↦ g • s`. -/

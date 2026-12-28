@@ -114,26 +114,32 @@ theorem optionalTupleMarking_apply {ι : Type*} [Countable ι] (x : ι → Optio
     κ.optionalTupleMarking ι x =
       (Measure.infinitePi fun i => κ.optionalMark (x i)).map Measure.sum := (rfl)
 
-/-- Independent marks `yₙ` with laws `κ(xₙ, ·)`, attached to the points `xₙ` with `n < k`, give the
-law of the independent marking of these points. -/
-theorem map_infinitePi_eq_optionalTupleMarking (k : ℕ∞) (x : ℕ → X) :
-    (Measure.infinitePi fun n ↦ κ (x n)).map (fun y ↦ Measure.sum fun n : ℕ ↦
-        if (n : ℕ∞) < k then Measure.dirac (x n, y n) else 0) =
-      κ.optionalTupleMarking ℕ fun n ↦ if (n : ℕ∞) < k then some (x n) else none := by
-  let F (n : ℕ) (y : E) : Measure (X × E) := if (n : ℕ∞) < k then Measure.dirac (x n, y) else 0
-  have hF (n : ℕ) : Measurable (F n) := by
-    by_cases h : (n : ℕ∞) < k <;> simp only [F, h, ↓reduceIte] <;> fun_prop
-  have hKF (n : ℕ) :
-      κ.optionalMark (if (n : ℕ∞) < k then some (x n) else none) = (κ (x n)).map (F n) := by
-    by_cases h : (n : ℕ∞) < k
-    · ext s hs
-      rw [← lintegral_indicator_one hs, κ.lintegral_optionalMark _ (measurable_one.indicator hs),
-        ← lintegral_indicator_one hs,
-        MeasureTheory.lintegral_map (measurable_one.indicator hs) (hF n)]
-      simp [F, h]
-    · simp [F, h]
-  rw [optionalTupleMarking_apply, funext hKF,
-    ← Measure.infinitePi_map_pi (fun n ↦ κ (x n)) hF,
+/-- Independent marks with laws agreeing with `κ` at each present entry yield the optional
+tuple marking. The mark law at an absent entry is arbitrary. -/
+theorem map_infinitePi_eq_optionalTupleMarking {ι : Type*} [Countable ι] (x : ι → Option X)
+    (ν : ι → Measure E) [∀ i, IsProbabilityMeasure (ν i)]
+    (hν : ∀ i a, x i = some a → ν i = κ a) :
+    (Measure.infinitePi ν).map (fun y ↦
+      Measure.sum fun i ↦ (x i).elim 0 fun a ↦ Measure.dirac (a, y i)) =
+      κ.optionalTupleMarking ι x := by
+  -- the marked occurrence with index `i`, as a function of its mark
+  let f (i : ι) (m : E) : Measure (X × E) := (x i).elim 0 fun a => Measure.dirac (a, m)
+  have hf (i : ι) : Measurable (f i) := by
+    cases hi : x i with
+    | none => simp [f, hi]
+    | some a =>
+      simpa [f, hi, Function.comp_def] using Measure.measurable_dirac.comp measurable_prodMk_left
+  have hmark (i : ι) : κ.optionalMark (x i) = (ν i).map (f i) := by
+    cases hi : x i with
+    | none => simp [f, hi]
+    | some a =>
+      simp only [f, hi, Option.elim, optionalMark_some, Kernel.prod_apply, Kernel.id_apply,
+        hν i a hi, Measure.dirac_prod]
+      exact Measure.map_map Measure.measurable_dirac measurable_prodMk_left
+  symm
+  rw [optionalTupleMarking_apply]
+  simp only [hmark]
+  rw [← Measure.infinitePi_map_pi (μ := ν) hf,
     Measure.map_map Measure.measurable_sum (by fun_prop)]
   rfl
 
@@ -289,25 +295,8 @@ theorem optionalTupleMarking_const {ι : Type*} [Countable ι] (Q : Measure E)
     (Kernel.const X Q).optionalTupleMarking ι x =
       (Measure.infinitePi fun _ : ι => Q).map fun g =>
         Measure.sum fun i => (x i).elim 0 fun a => Measure.dirac (a, g i) := by
-  -- the marked occurrence with index `i`, as a function of its mark
-  let f (i : ι) (m : E) : Measure (X × E) := (x i).elim 0 fun a => Measure.dirac (a, m)
-  have hf (i : ι) : Measurable (f i) := by
-    cases hi : x i with
-    | none => simp [f, hi]
-    | some a =>
-      simpa [f, hi, Function.comp_def] using Measure.measurable_dirac.comp measurable_prodMk_left
-  have hmark (i : ι) : (Kernel.const X Q).optionalMark (x i) = Q.map (f i) := by
-    cases hi : x i with
-    | none => simp [f, hi]
-    | some a =>
-      simp only [f, hi, Option.elim, optionalMark_some, Kernel.prod_apply, Kernel.id_apply,
-        Kernel.const_apply, Measure.dirac_prod]
-      exact Measure.map_map Measure.measurable_dirac measurable_prodMk_left
-  rw [optionalTupleMarking_apply]
-  simp only [hmark]
-  rw [← Measure.infinitePi_map_pi (μ := fun _ : ι => Q) hf,
-    Measure.map_map Measure.measurable_sum (by fun_prop)]
-  rfl
+  exact ((Kernel.const X Q).map_infinitePi_eq_optionalTupleMarking x (fun _ ↦ Q)
+    (fun _ _ _ ↦ rfl)).symm
 
 /-- Exponential-integral form of the Laplace functional of optional tuple marking, expressed as an
 integral against the ground counting measure of the present occurrences. -/

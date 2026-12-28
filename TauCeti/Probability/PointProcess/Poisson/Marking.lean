@@ -13,8 +13,6 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
-import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
@@ -168,39 +166,12 @@ theorem IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod
     rw [← hN.intensity_eq, Measure.intensity_sum_ite_dirac hκ.aemeasurable
       (fun n ↦ (hX n).aemeasurable)]
     infer_instance
-  let e (ω : Ω) (n : ℕ) : Option E := if (n : ℕ∞) < κ ω then some (X ω n) else none
-  have he : Measurable e := Measurable.of_eval fun n ↦
-    Measurable.ite (hκ (MeasurableSet.of_discrete (s := Ioi (n : ℕ∞))))
-      (Option.measurable_some.comp (hX n)) measurable_const
-  have hmarked := hN.bind_optionalTupleMarking (Kernel.const E Q) (e := e) he.aemeasurable
-    (ae_of_all _ fun ω ↦ congrArg Measure.sum (funext fun n ↦ by dsimp only [e]; split_ifs <;> rfl))
-  rw [Measure.compProd_const] at hmarked
-  have hgerm : Measurable fun ω ↦ (κ ω, X ω) := hκ.prodMk (Measurable.of_eval hX)
-  -- the germ-grain measure as a function of the enumeration and the marks
-  let F (a : ℕ∞ × (ℕ → E)) (g : ℕ → M) :=
-    Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < a.1 then Measure.dirac (a.2 n, g n) else 0
-  have hF : Measurable (Function.uncurry F) := by
-    exact MeasureTheory.measurable_sum_ite_dirac
-      (X := fun p : (ℕ∞ × (ℕ → E)) × (ℕ → M) ↦ fun n ↦ (p.1.2 n, p.2 n))
-      measurable_fst.fst (fun n ↦ by fun_prop)
-  have hjoint := hgerm.prodMk (Measurable.of_eval hG)
-  have hmeas := hF.comp hjoint
-  refine hmarked.of_identDistrib hmeas ⟨measurable_id.aemeasurable, hmeas.aemeasurable, ?_⟩
-  -- By definition the germ-grain measure is uncurry F applied to the enumeration and marks.
-  -- Expose this composition so map_map lets us use the joint law hind.
-  change _ = P.map (Function.uncurry F ∘ fun ω ↦ ((κ ω, X ω), G ω))
-  rw [Measure.map_id, ← Measure.map_map hF hjoint, hind,
-    Measure.map_uncurry_prod_eq_bind_map _ _ hF.aemeasurable,
-    Measure.bind_map hgerm.aemeasurable
-      (MeasureTheory.measurable_map_of_measurable_uncurry hF).aemeasurable]
-  refine congrArg (Measure.bind P) (funext fun ω ↦ ?_)
-  rw [Kernel.optionalTupleMarking_const]
-  -- the present occurrences of `e ω` are the first `κ ω` germs
-  congr 1
-  funext g
-  refine congrArg Measure.sum (funext fun n ↦ ?_)
-  dsimp only [e, F]
-  split_ifs <;> rfl
+  have := hN.isProbabilityMeasure
+  have hmark := isMarking_sum_ite_dirac_of_map_eq_compProd (P := P) (Kernel.const E Q)
+    κ X G (hκ.prodMk (Measurable.of_eval hX)) (Measurable.of_eval hG)
+    (η := Kernel.const _ (Measure.infinitePi fun _ : ℕ ↦ Q))
+    (by rw [Measure.compProd_const]; exact hind) (ae_of_all _ fun _ ↦ rfl)
+  simpa only [Measure.compProd_const] using hN.isPoissonRandomMeasure_of_isMarking hmark
 
 end Marking
 
@@ -226,16 +197,9 @@ theorem IsPoissonRandomMeasure.exists_isMarkovKernel_isMarking
   have hN' : IsPoissonRandomMeasure (P.map N) id Λ :=
     hN.of_identDistrib measurable_id
       ⟨hN.measurable.aemeasurable, measurable_id.aemeasurable, Measure.map_id.symm⟩
-  obtain ⟨e, he, hae⟩ := measurable_id.aemeasurable.exists_ae_occurrence_enumeration_of_cover
-    hN'.ae_isIntegerValued (spanningSets Λ) (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ)
-    hN'.ae_ne_top_spanningSets
-  have haeN : ∀ᵐ ω ∂P, N ω = Measure.sum (fun i ↦ (e (N ω) i).elim 0 Measure.dirac) :=
-    ae_of_ae_map hN.measurable.aemeasurable hae
-  refine ⟨(κ.optionalTupleMarking ℕ).comap e he, inferInstance, ?_, ?_⟩
-  · rw [← Kernel.comap_comp_right]
-    exact isMarking_compProd_optionalTupleMarking hN.measurable (he.comp hN.measurable) haeN
-  · rw [← Kernel.comap_comp_right]
-    exact hN.ae_map_fst_compProd_optionalTupleMarking κ (he.comp hN.measurable) haeN
+  exact exists_isMarkovKernel_isMarking_of_cover hN.measurable hN'.ae_isIntegerValued
+    (spanningSets Λ) (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ)
+    hN'.ae_ne_top_spanningSets κ
 
 /-- **The Poisson Marking Theorem** (Last–Penrose, Theorem 5.6). For any Poisson random measure `N`
 with σ-finite intensity `Λ` on a standard Borel space `X` and any Markov kernel `κ : Kernel X E`,
