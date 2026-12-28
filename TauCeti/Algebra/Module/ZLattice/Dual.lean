@@ -208,6 +208,7 @@ theorem span_eq_top_of_forall_mem_dual_le_norm {L : Submodule ℤ E}
   exact (half_lt_self hr).not_ge hle
 
 /-- The dual of a real subspace `K`, viewed as a `ℤ`-submodule, is its orthogonal complement. -/
+@[simp]
 theorem dual_restrictScalars (K : Submodule ℝ E) :
     dual (K.restrictScalars ℤ) = Kᗮ.restrictScalars ℤ := by
   ext x
