@@ -17,11 +17,14 @@ import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 The classifying morphism to the affine line over a ring records both the structure map and
 the geometric j-invariant. It commutes with base change, and with change of the coefficient ring.
+The line is the product of the `j`-line over `ℤ` with the spectrum of the ring
+(`AffineSpace.affineLineIsoProd`), and the classifying morphism is then the pair of the
+`j`-invariant and the structure map.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry Polynomial
+open CategoryTheory Limits AlgebraicGeometry AlgebraicGeometry.AffineSpace Polynomial
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
@@ -58,11 +61,8 @@ noncomputable def toJLine : S ⟶ Spec (.of R[X]) :=
     toJLine_appTop, eval₂_C]
 
 /-- Forgetting the coefficient map gives the absolute j-map. -/
-@[reassoc (attr := simp)] theorem toJLine_comp_SpecMap_eq_jMap :
-    E.toJLine s ≫ Spec.map (CommRingCat.ofHom
-      (MvPolynomial.eval₂Hom
-        ((Int.castRingHom R[X]).comp ((ULift.ringEquiv : ULift ℤ ≃+* ℤ) : ULift ℤ →+* ℤ))
-        (fun _ : PUnit.{u + 1} ↦ X))) = E.jMap := by
+@[reassoc (attr := simp)] theorem toJLine_comp_affineLineToInt :
+    E.toJLine s ≫ affineLineToInt R = E.jMap := by
   apply (AffineSpace.toSpecMvPolyIntEquiv PUnit).injective
   funext i
   rw [jMap_eq, Equiv.apply_symm_apply, AffineSpace.toSpecMvPolyIntEquiv_apply,
@@ -140,5 +140,22 @@ theorem toJLine_eq_iff_exists_iso [IsSepClosed K] (b : Spec (.of K) ⟶ Spec (.o
     F.toJLine b = G.toJLine b ↔ ∃ e : F.carrier ≅ G.carrier,
       e.hom ≫ G.structureMap = F.structureMap ∧ F.zero ≫ e.hom = G.zero := by
   rw [toJLine_eq_iff, j_eq_iff_exists_iso]
+
+/-! ### The relative `j`-line and the `j`-line over `ℤ` -/
+
+section Product
+
+variable (R : Type u) [CommRing R]
+
+/-- As a morphism to `Spec ℤ[j] × Spec R`, the classifying morphism of an elliptic curve over an
+`R`-scheme is the pair of its `j`-invariant and the structure morphism. -/
+@[reassoc (attr := simp)]
+theorem toJLine_comp_affineLineIsoProd_hom {S : Scheme.{u}} (E : EllipticCurveGeom S)
+    (s : S ⟶ Spec (.of R)) : E.toJLine s ≫ (affineLineIsoProd R).hom = prod.lift E.jMap s := by
+  ext1
+  · rw [Category.assoc, affineLineIsoProd_hom_fst, prod.lift_fst, toJLine_comp_affineLineToInt]
+  · rw [Category.assoc, affineLineIsoProd_hom_snd, prod.lift_snd, toJLine_comp_SpecMap_C]
+
+end Product
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

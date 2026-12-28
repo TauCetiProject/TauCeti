@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 
 /-!
 # Coarse moduli schemes of moduli problems on elliptic curves
@@ -96,6 +97,16 @@ theorem hom_ext {Z : Scheme.{u}} {φ ψ : C.M ⟶ Z}
     (h : ∀ X α, C.classify X α ≫ φ = C.classify X α ≫ ψ) : φ = ψ :=
   (C.universal Z (fun X α ↦ C.classify X α ≫ ψ) fun f α ↦ by
     rw [C.classify_natural, Category.assoc]).unique h fun _ _ ↦ rfl
+
+/-- Functions on a coarse moduli scheme are determined by their pullbacks along the classifying
+morphisms. -/
+theorem function_ext {x y : Γ(C.M, ⊤)}
+    (h : ∀ X α, (C.classify X α).appTop x = (C.classify X α).appTop y) : x = y := by
+  -- a function is a morphism to the affine line over `ℤ`
+  have h' := C.hom_ext (φ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x)
+    (ψ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ y) fun X α ↦ by
+      simp only [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, h]
+  exact Function.const_injective ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h')
 
 section Desc
 

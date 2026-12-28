@@ -62,6 +62,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
   of `Ell/B` as a functor from schemes over `S` to `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangeFunctorIso f`: for an arrow `f : X ⟶ Y`, the natural
   isomorphism between base change of `X` and base change of `Y` along the composite with `f.base`.
+* `TauCeti.AlgebraicGeometry.EllObj.isoOfPointedIso`: the isomorphism of `Ell/B` over the identity
+  of `S` given by a pointed isomorphism of elliptic curves over `S`.
 * `TauCeti.AlgebraicGeometry.EllObj.isoBaseChange g`: for an arrow `g : X ⟶ Y`, the isomorphism of
   `X` with the base change of `Y` along `g.base`.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangePointsEquiv X T`: the `T`-points of the base change
@@ -431,6 +433,38 @@ of bases. -/
 theorem inv_base {X Y : EllObj B} (f : X ⟶ Y) [IsIso f] : (inv f).base = inv f.base := by
   refine IsIso.eq_inv_of_hom_inv_id ?_
   rw [← comp_base, IsIso.hom_inv_id, id_base]
+
+section PointedIso
+
+variable {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S} (e : E.carrier ≅ F.carrier)
+  (he : e.hom ≫ F.structureMap = E.structureMap) (h0 : E.zero ≫ e.hom = F.zero)
+
+/-- **Pointed isomorphisms are isomorphisms of `Ell/B`.** An isomorphism of schemes over `S` between
+two elliptic curves over a `B`-scheme `S` which preserves the zero sections gives an isomorphism of
+the two objects of `Ell/B`, lying over the identity of `S`. -/
+def isoOfPointedIso : (⟨S, s, E⟩ : EllObj B) ≅ ⟨S, s, F⟩ where
+  hom := homOfPointedIso s e he h0
+  inv := homOfPointedIso s e.symm (by simp [← he]) (by simp [← h0])
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+@[simp]
+theorem isoOfPointedIso_hom_base : (isoOfPointedIso s e he h0).hom.base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_hom_total : (isoOfPointedIso s e he h0).hom.total = e.hom :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_inv_base : (isoOfPointedIso s e he h0).inv.base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_inv_total : (isoOfPointedIso s e he h0).inv.total = e.inv :=
+  (rfl)
+
+end PointedIso
 
 /-! ### Base change along an arrow of `Ell/B` -/
 
