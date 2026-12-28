@@ -42,7 +42,7 @@ is an isomorphism by the computation of the homology of `J X`, and the second by
 ## Main definitions
 
 * `TauCeti.ReducedSuspension.tensorAlgebraToLoopHomology`: the morphism of graded algebras above.
-* `TauCeti.ReducedSuspension.tensorAlgebraLoopHomologyIso`: the isomorphism of graded algebras.
+* `TauCeti.ReducedSuspension.tensorAlgebraLoopHomologyMonIso`: the isomorphism of graded algebras.
 
 ## Main results
 
@@ -199,7 +199,7 @@ theorem isIso_tensorAlgebraToLoopHomology_of_cwComplex [T2Space X]
 
 /-- **The homology algebra of the loop space of a suspension is a tensor algebra**: the isomorphism
 of graded algebras `T(H_*(X, x₀; k)) ≅ H_*(Ωᴹ(ΣX); k)` of the Bott–Samelson theorem. -/
-def tensorAlgebraLoopHomologyIso [PathConnectedSpace X]
+def tensorAlgebraLoopHomologyMonIso [PathConnectedSpace X]
     [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
       (ModuleCat.of k k) q : ModuleCat.{u} k)]
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X)) :
@@ -211,11 +211,11 @@ def tensorAlgebraLoopHomologyIso [PathConnectedSpace X]
 
 /-- The Bott–Samelson isomorphism is `tensorAlgebraToLoopHomology`, which multiplies meridians. -/
 @[simp]
-theorem tensorAlgebraLoopHomologyIso_hom [PathConnectedSpace X]
+theorem tensorAlgebraLoopHomologyMonIso_hom [PathConnectedSpace X]
     [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
       (ModuleCat.of k k) q : ModuleCat.{u} k)]
     (h : HasHomotopyExtensionProperty ({x₀} : Set X)) (hx₀ : IsClosed ({x₀} : Set X)) :
-    (tensorAlgebraLoopHomologyIso k h hx₀).hom = tensorAlgebraToLoopHomology X x₀ k :=
+    (tensorAlgebraLoopHomologyMonIso k h hx₀).hom = tensorAlgebraToLoopHomology X x₀ k :=
   (rfl)
 
 end ReducedSuspension
