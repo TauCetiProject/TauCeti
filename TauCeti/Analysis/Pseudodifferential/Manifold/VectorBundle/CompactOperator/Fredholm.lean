@@ -118,7 +118,8 @@ theorem exists_isCompactOperator_comp_sub_one_of_bijective_sectionClassicalClosu
         sectionChartSobolevSpace he ψ t ρ hρ b s) ∧
       IsCompactOperator (T.val ∘L S - 1 : sectionChartSobolevSpace he' φ t' χ hχ b' q →L[ℂ]
         sectionChartSobolevSpace he' φ t' χ hχ b' q) := by
-  have ha := inverseSymbol_mem_continuousSectionHomogeneousCotangentSymbols (Subtype.property _) hT
+  have ha :=
+    sectionSymbolInverse_mem_continuousSectionHomogeneousCotangentSymbols (Subtype.property _) hT
   have hq' : s = q - -m := by linarith
   obtain ⟨S, hS⟩ := sectionClassicalClosurePrincipalSymbol_surjective (he := he') (ψ := φ) (t := t')
     (hρ := hχ) (b := b') (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hφ hχφ hψ hρψ (-m) q
@@ -132,9 +133,9 @@ theorem exists_isCompactOperator_comp_sub_one_of_bijective_sectionClassicalClosu
       ⟨T.val ∘L S.val, comp_mem_sectionClassicalPseudodifferentialOperatorClosure hφ hχφ hψ hρψ hq'
         hq T.property S.property⟩ fun x ξ hξ ↦ ?_⟩
   · rw [sectionClassicalClosurePrincipalSymbol_comp hψ hρψ hφ hχφ hq hq' hψ hρψ, hSσ]
-    exact inverseSymbol_comp_self hξ (hT x ξ hξ)
+    exact sectionSymbolInverse_comp_self hξ (hT x ξ hξ)
   · rw [sectionClassicalClosurePrincipalSymbol_comp hφ hχφ hψ hρψ hq' hq hφ hχφ, hSσ]
-    exact self_comp_inverseSymbol hξ (hT x ξ hξ)
+    exact self_comp_sectionSymbolInverse hξ (hT x ξ hξ)
 
 /-- **Operators with invertible symbols are Fredholm.** An operator `T : H^s(M; E) → H^q(M; F)`,
 `q = s - m`, in the norm closure of the classical pseudodifferential operators of order `m` whose

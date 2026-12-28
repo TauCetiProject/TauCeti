@@ -37,6 +37,8 @@ has norm exactly `1`.
 
 ## Main declarations
 
+* `TauCeti.mem_compactOperator`: membership in Mathlib's submodule `compactOperator` of compact
+  continuous linear maps is `IsCompactOperator`.
 * `TauCeti.compactOperatorIdeal`: the compact operators as a two-sided ideal of `E →L[𝕜] E`.
 * `Submodule.compactStarProjection`: on a Hilbert space, the orthogonal projection onto a
   finite-dimensional subspace, as an element of the ideal of compact operators.
@@ -73,6 +75,20 @@ public section
 open Module
 
 namespace TauCeti
+
+section CompactOperator
+
+variable {R₁ R₂ : Type*} [Semiring R₁] [CommSemiring R₂] {σ₁₂ : R₁ →+* R₂} {M₁ M₂ : Type*}
+  [TopologicalSpace M₁] [AddCommMonoid M₁] [Module R₁ M₁] [TopologicalSpace M₂] [AddCommGroup M₂]
+  [Module R₂ M₂] [ContinuousConstSMul R₂ M₂] [IsTopologicalAddGroup M₂]
+
+/-- Membership in Mathlib's submodule `compactOperator σ₁₂ M₁ M₂` is compactness of the operator. -/
+@[simp]
+theorem mem_compactOperator {f : M₁ →SL[σ₁₂] M₂} :
+    f ∈ compactOperator σ₁₂ M₁ M₂ ↔ IsCompactOperator f :=
+  Iff.rfl
+
+end CompactOperator
 
 section Ideal
 

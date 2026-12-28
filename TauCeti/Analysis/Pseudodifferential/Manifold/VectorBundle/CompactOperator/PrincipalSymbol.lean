@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator.Closure
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
+import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator.EssentialNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Extension
@@ -390,12 +391,11 @@ theorem sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator
   · obtain ⟨N, x, θ, -, hθT, C, hC⟩ :=
       exists_partition_forall_exists_mem_compactOperator_norm_sub_le (t := t) (hρ := hρ) (b := b)
         (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hq
-    -- Membership in `compactOperator` is `IsCompactOperator` by definition of its carrier.
-    exact mem_of_continuousSymbolExtension_eq_zero
+    exact mem_compactOperator.1 (mem_of_continuousSymbolExtension_eq_zero
       (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         hφ hχφ m s hq)
       (fun i ↦ IsManifold.chart_mem_maximalAtlas (x i)) (fun i ↦ trivializationAt V E (x i))
-      (fun i ↦ trivializationAt W F (x i)) hθT hC isClosed_setOfPred_isCompactOperator hT
+      (fun i ↦ trivializationAt W F (x i)) hθT hC isClosed_setOfPred_isCompactOperator hT)
   · obtain ⟨N, x, θ, hθ, hθT⟩ :=
       exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
         W F
@@ -432,9 +432,7 @@ theorem ker_sectionClassicalClosurePrincipalSymbol :
             s hq).subtype := by
   ext T
   rw [LinearMap.mem_ker, sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator,
-    Submodule.mem_comap, Submodule.subtype_apply]
-  -- Membership in `compactOperator` is `IsCompactOperator` by definition of its carrier.
-  exact Iff.rfl
+    Submodule.mem_comap, Submodule.subtype_apply, mem_compactOperator]
 
 /-- **Surjectivity of the extended principal symbol.** Every continuous positively homogeneous
 `Hom(E, F)`-valued symbol of degree `m` is the symbol of an operator `H^s(M; E) → H^q(M; F)`,

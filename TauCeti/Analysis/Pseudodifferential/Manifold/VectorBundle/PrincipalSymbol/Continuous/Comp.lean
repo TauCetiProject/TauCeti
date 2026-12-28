@@ -15,8 +15,8 @@ Let `E`, `F`, `G` be complex vector bundles with finite-dimensional model fibres
 modelled on `ℝⁿ`, and `Σ^m(E, F)` the space of continuous positively homogeneous families
 `s(x, ξ) : E_x → F_x` of degree `m` (`TauCeti.continuousSectionHomogeneousCotangentSymbols`). This
 file proves that the composition `s'(x, ξ) ∘ s(x, ξ)` of `s ∈ Σ^m(E, F)` and `s' ∈ Σ^{m'}(F, G)`
-lies in `Σ^{m' + m}(E, G)`, and that the fibrewise inverse (`TauCeti.inverseSymbol`) of a symbol
-`s ∈ Σ^m(E, F)` which is bijective at the nonzero covectors lies in `Σ^{-m}(F, E)`.
+lies in `Σ^{m' + m}(E, G)`, and that the fibrewise inverse (`TauCeti.sectionSymbolInverse`) of a
+symbol `s ∈ Σ^m(E, F)` which is bijective at the nonzero covectors lies in `Σ^{-m}(F, E)`.
 
 Both statements are local. Near a given point a reading of `s' ∘ s` in a chart and frames of `E` and
 `G` is the product of the readings of `s'` and `s` for a frame of the middle bundle `F` near that
@@ -27,9 +27,9 @@ continuous linear maps between complete spaces is continuous at the invertible o
 
 * `TauCeti.comp_mem_continuousSectionHomogeneousCotangentSymbols`: compositions of continuous
   homogeneous symbols are continuous and homogeneous, and the degrees add.
-* `TauCeti.inverseSymbol_mem_continuousSectionHomogeneousCotangentSymbols`: the fibrewise inverse
-  of a continuous homogeneous symbol bijective at the nonzero covectors is a continuous homogeneous
-  symbol.
+* `TauCeti.sectionSymbolInverse_mem_continuousSectionHomogeneousCotangentSymbols`: the fibrewise
+  inverse of a continuous homogeneous symbol bijective at the nonzero covectors is a continuous
+  homogeneous symbol.
 
 ## References
 
@@ -130,19 +130,20 @@ private theorem continuousOn_chartFrameReading_of_comp_eq_id
 
 /-- **Inversion of continuous homogeneous symbols.** If a continuous positively homogeneous symbol
 `s(x, ξ) : E_x → F_x` of degree `m` is bijective at every nonzero covector, its fibrewise inverse
-`TauCeti.inverseSymbol s` is a continuous positively homogeneous symbol `F_x → E_x` of degree
+`TauCeti.sectionSymbolInverse s` is a continuous positively homogeneous symbol `F_x → E_x` of degree
 `-m`. -/
-theorem inverseSymbol_mem_continuousSectionHomogeneousCotangentSymbols
+theorem sectionSymbolInverse_mem_continuousSectionHomogeneousCotangentSymbols
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hs : s ∈ continuousSectionHomogeneousCotangentSymbols n V E W F m)
     (hbij : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
-    inverseSymbol s ∈ continuousSectionHomogeneousCotangentSymbols n W F V E (-m) := by
+    sectionSymbolInverse s ∈ continuousSectionHomogeneousCotangentSymbols n W F V E (-m) := by
   rw [mem_continuousSectionHomogeneousCotangentSymbols_iff] at hs
   refine mem_continuousSectionHomogeneousCotangentSymbols_iff.2
-    ⟨inverseSymbol_zero_covector, fun x ξ r hr ↦ ?_, fun c hc t' _ t _ z hz ↦ ?_⟩
-  · rw [inverseSymbol_smul_covector ξ hr (hs.2.1 x ξ r hr), Real.rpow_neg hr.le, Complex.ofReal_inv]
+    ⟨sectionSymbolInverse_zero_covector, fun x ξ r hr ↦ ?_, fun c hc t' _ t _ z hz ↦ ?_⟩
+  · rw [sectionSymbolInverse_smul_covector ξ hr (hs.2.1 x ξ r hr), Real.rpow_neg hr.le,
+      Complex.ofReal_inv]
   exact (continuousOn_chartFrameReading_of_comp_eq_id hs.2.2 (fun x ξ hξ ↦
-    ⟨inverseSymbol_comp_self hξ (hbij x ξ hξ), self_comp_inverseSymbol hξ (hbij x ξ hξ)⟩) hc t t')
-    z hz
+    ⟨sectionSymbolInverse_comp_self hξ (hbij x ξ hξ),
+      self_comp_sectionSymbolInverse hξ (hbij x ξ hξ)⟩) hc t t') z hz
 
 end TauCeti
