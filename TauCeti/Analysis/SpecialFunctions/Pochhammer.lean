@@ -299,4 +299,51 @@ theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
     (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
   ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
 
+/-- Lower bound for the Pochhammer products of the normalized factor: the factor
+`(b/2 + ν/2 + j) (b/2 - ν/2 + j) = (b + 2j + ν) (b + 2j - ν) / 4` has modulus at least
+`εj/4` for `j ≥ 1` when `‖b‖ ≤ ‖ν‖` and both unscaled terms have norm at least `ε`.
+The product through index `k` is bounded below in norm by the first norm times `(ε/4)^k k!`.
+Adapted from B. Braams, `lean-DLMF`, `AngerAsymptotics.integerProduct_tail_ge`. -/
+theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {b ν : ℂ} {ε : ℝ} (hε : 0 ≤ ε)
+    (hb : ‖b‖ ≤ ‖ν‖)
+    (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖) (k : ℕ) :
+    ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) ≤
+      ‖(ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
+        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ)‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨h₁, h₂⟩ := hν (k + 1)
+    set m : ℂ := b + 2 * ((k + 1 : ℕ) : ℂ) with hm_def
+    have hm : 2 * (k + 1 : ℝ) ≤ ‖m‖ + ‖ν‖ := by
+      have h := norm_sub_le m b
+      rw [show m - b = 2 * ((k + 1 : ℕ) : ℂ) by rw [hm_def, add_sub_cancel_left],
+        norm_mul, Complex.norm_two, norm_natCast] at h
+      push_cast at h
+      exact h.trans (add_le_add_right hb _)
+    have hdiff := norm_sub_le (m + ν) (m - ν)
+    rw [show m + ν - (m - ν) = 2 * ν by ring, norm_mul, Complex.norm_two] at hdiff
+    -- `‖m + ν‖ + ‖m - ν‖ ≥ ‖2m‖`, so the larger of the two norms is at least `‖m‖`
+    have hsum : 2 * ‖m‖ ≤ ‖m + ν‖ + ‖m - ν‖ := by
+      have := norm_add_le (m + ν) (m - ν)
+      rwa [show m + ν + (m - ν) = 2 * m by ring, norm_mul, Complex.norm_two] at this
+    have hfac : ε * (k + 1) ≤ ‖(m + ν) * (m - ν)‖ := by
+      rw [norm_mul]
+      rcases le_total ‖m + ν‖ ‖m - ν‖ with h | h
+      · exact mul_le_mul h₁ (by linarith) (by positivity) (norm_nonneg _)
+      · rw [mul_comm ‖m + ν‖]
+        exact mul_le_mul h₂ (by linarith) (by positivity) (norm_nonneg _)
+    have heq : (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 + ν / 2 : ℂ) *
+        (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 - ν / 2 : ℂ) =
+        (ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
+          (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ) * ((m + ν) * (m - ν) / 4) := by
+      rw [ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval (k + 1), hm_def]
+      ring
+    rw [heq, norm_mul _ ((m + ν) * (m - ν) / 4), norm_div, RCLike.norm_ofNat]
+    calc _ = ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) * (ε * (k + 1) / 4) := by
+          rw [Nat.factorial_succ]
+          push_cast
+          ring
+      _ ≤ _ := by gcongr
+
 end Complex

@@ -9,7 +9,11 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Basic
 import Mathlib.Analysis.Complex.AbsMax
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.Polynomial.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -37,11 +41,12 @@ needed, while in 11.11.5 it is: at `ν = n ∈ ℤ` the factor `sin(πν)` vanis
 Write `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. The proofs start from the power
 series `𝐉_ν = cos(πν/2) S₁ + sin(πν/2) S₂` and `𝐄_ν = sin(πν/2) S₁ - cos(πν/2) S₂` with
 `S₁ = 𝐅₁₂(1 + ν/2, 1 - ν/2; -z²/4)` and `S₂ = (z/2) 𝐅₁₂(3/2 + ν/2, 3/2 - ν/2; -z²/4)`
-(DLMF 11.10.8–11.10.11). Normalized by its value at `z = 0`, the entire factor
+(DLMF 11.10.8–11.10.11). Suppose `ν ≠ ±(b + 2j)` for every `j ∈ ℕ`. Then the normalized factor
 `Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4)` is
-`∑ₖ xᵏ / ((b/2 + ν/2)ₖ (b/2 - ν/2)ₖ)` with `x = -z²/4`. When `ν` keeps a fixed distance from the
-numbers `±(b + 2j)`, every factor after the first has modulus at least a multiple of `j + 1`, and
-the first one is of size `|ν|²`, so the normalized factor is `1 + O(ν⁻²)`. The reflection formulas
+`∑ₖ xᵏ / ((b/2 + ν/2)ₖ (b/2 - ν/2)ₖ)` with `x = -z²/4`. For `2|b|² ≤ |ν|²` and distance
+at least `ε > 0` from all these poles, the paired factor at index `j ≥ 1` has modulus at least
+`εj/4` and the initial one at least `|ν|²/8`. Thus the normalized factor is `1 + O(ν⁻²)`.
+The reflection formulas
 `(ν/2) Γ(1 + ν/2)⁻¹ Γ(1 - ν/2)⁻¹ = sin(πν/2)/π` and
 `(1/4 - ν²/4) Γ(3/2 + ν/2)⁻¹ Γ(3/2 - ν/2)⁻¹ = cos(πν/2)/π` then give the three expansions. At the
 integer orders `2n` and `2n + 1` one of the two series drops out and the other is regular, since
@@ -51,9 +56,6 @@ boundary circles the bound away from the integers applies.
 
 ## Main results
 
-* `Complex.norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le`: the bound
-  `|Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4) - 1| ≤ 2|z|² e^{|z|²/ε} / |ν|²`.
-* `Complex.isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one`: its asymptotic form.
 * `Complex.isBigO_angerJ_large_order`: DLMF 11.11.5.
 * `Complex.isBigO_weberE_large_order`: DLMF 11.11.6 with the corrected error term, for all
   large `ν`.
@@ -84,155 +86,6 @@ open scoped Real Nat
 
 namespace Complex
 
-/-! ### The normalized entire factor -/
-
-/-- If `ε > 0` and `ν` keeps distance at least `ε` from `-(b + 2m)` and from `b + 2m` for every
-`m ∈ ℕ`, then `b/2 + ν/2` and `b/2 - ν/2` are not poles of `Γ`. -/
-private theorem ne_neg_natCast_of_forall_le_norm (b : ℕ) {ε : ℝ} (hε : 0 < ε) {ν : ℂ}
-    (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖) :
-    (∀ m : ℕ, (b / 2 + ν / 2 : ℂ) ≠ -m) ∧ ∀ m : ℕ, (b / 2 - ν / 2 : ℂ) ≠ -m := by
-  refine ⟨fun m h => ?_, fun m h => ?_⟩
-  · have h' := (hν m).1
-    rw [show (b + 2 * (m : ℂ)) + ν = 2 * (b / 2 + ν / 2 + m) by ring, h, neg_add_cancel,
-      mul_zero, norm_zero] at h'
-    linarith
-  · have h' := (hν m).2
-    rw [show (b + 2 * (m : ℂ)) - ν = 2 * (b / 2 - ν / 2 + m) by ring, h, neg_add_cancel,
-      mul_zero, norm_zero] at h'
-    linarith
-
-/-- Lower bound for the Pochhammer products of the normalized factor: the factor
-`(b/2 + ν/2 + j) (b/2 - ν/2 + j) = (b + 2j + ν) (b + 2j - ν) / 4` has modulus at least
-`ε (j + 1) / 4` for `j ≥ 1`. -/
-private theorem norm_mul_mul_pow_mul_factorial_le {b : ℕ} {ε : ℝ} {ν : ℂ} (hε : 0 ≤ ε)
-    (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖) (k : ℕ) :
-    ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) ≤
-      ‖(ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ)‖ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨h₁, h₂⟩ := hν (k + 1)
-    set m : ℂ := b + 2 * ((k + 1 : ℕ) : ℂ) with hm_def
-    have hm : (k + 1 : ℝ) ≤ ‖m‖ := by
-      rw [show m = ((b + 2 * (k + 1) : ℕ) : ℂ) by push_cast [m]; ring, norm_natCast]
-      push_cast
-      linarith [(b.cast_nonneg : (0 : ℝ) ≤ b)]
-    -- `‖m + ν‖ + ‖m - ν‖ ≥ ‖2m‖`, so the larger of the two norms is at least `‖m‖`
-    have hsum : 2 * ‖m‖ ≤ ‖m + ν‖ + ‖m - ν‖ := by
-      have := norm_add_le (m + ν) (m - ν)
-      rwa [show m + ν + (m - ν) = 2 * m by ring, norm_mul, Complex.norm_two] at this
-    have hfac : ε * (k + 1) ≤ ‖(m + ν) * (m - ν)‖ := by
-      rw [norm_mul]
-      rcases le_total ‖m + ν‖ ‖m - ν‖ with h | h
-      · exact mul_le_mul h₁ (by linarith) (by positivity) (norm_nonneg _)
-      · rw [mul_comm ‖m + ν‖]
-        exact mul_le_mul h₂ (by linarith) (by positivity) (norm_nonneg _)
-    have heq : (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 - ν / 2 : ℂ) =
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-          (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ) * ((m + ν) * (m - ν) / 4) := by
-      rw [ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval (k + 1), hm_def]
-      ring
-    rw [heq, norm_mul _ ((m + ν) * (m - ν) / 4), norm_div, RCLike.norm_ofNat]
-    calc _ = ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) * (ε * (k + 1) / 4) := by
-          rw [Nat.factorial_succ]
-          push_cast
-          ring
-      _ ≤ _ := by gcongr
-
-/-- **A bound for the normalized entire factor of `𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4)`**, where
-`𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. If `ε > 0`, `ν` keeps distance at least
-`ε` from `b + 2j` and from `-(b + 2j)` for every `j ∈ ℕ`, and `2b² ≤ |ν|²`, then
-`|Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4) - 1| ≤ 2|z|² e^{|z|²/ε} / |ν|²`. -/
-theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le (b : ℕ) {ε : ℝ} (hε : 0 < ε)
-    {ν : ℂ} (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖)
-    (hνb : 2 * (b : ℝ) ^ 2 ≤ ‖ν‖ ^ 2) (z : ℂ) :
-    ‖Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1‖ ≤
-      2 * ‖z‖ ^ 2 * Real.exp (‖z‖ ^ 2 / ε) / ‖ν‖ ^ 2 := by
-  obtain ⟨ha, hc⟩ := ne_neg_natCast_of_forall_le_norm b hε hν
-  have hx : ‖(-z ^ 2 / 4 : ℂ)‖ = ‖z‖ ^ 2 / 4 := by
-    rw [norm_div, norm_neg, norm_pow, RCLike.norm_ofNat]
-  have hsum : HasSum (fun k : ℕ => (-z ^ 2 / 4) ^ (k + 1) /
-      ((ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ)))
-      (Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1) := by
-    have hreg : ∀ d ∈ ({b / 2 + ν / 2, b / 2 - ν / 2} : Multiset ℂ), ∀ m : ℕ, d ≠ -m := by
-      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
-      rintro d (rfl | rfl)
-      exacts [ha, hc]
-    simpa using (hasSum_nat_add_iff' 1).mpr
-      (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg (-z ^ 2 / 4))
-  -- The first factor `(b² - ν²)/4` has modulus at least `|ν|²/8`.
-  have hac : ‖ν‖ ^ 2 / 8 ≤ ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ := by
-    have h := norm_sub_norm_le (ν ^ 2) ((b : ℂ) ^ 2)
-    rw [show (b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2) = -(ν ^ 2 - (b : ℂ) ^ 2) / 4 by ring,
-      norm_div, norm_neg, RCLike.norm_ofNat]
-    rw [norm_pow, norm_pow, norm_natCast] at h
-    linarith
-  have hν₀ : 0 < ‖ν‖ := by
-    refine norm_pos_iff.2 fun h0 => ?_
-    have hb : (b : ℝ) = 0 := by
-      rw [h0, norm_zero] at hνb
-      nlinarith [(b.cast_nonneg : (0 : ℝ) ≤ b)]
-    have h' := (hν 0).1
-    rw [h0, show (b : ℂ) = ((b : ℝ) : ℂ) by norm_cast, hb] at h'
-    norm_num at h'
-    linarith
-  have hb (k : ℕ) : ‖(-z ^ 2 / 4) ^ (k + 1) /
-      ((ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ))‖ ≤
-      2 * ‖z‖ ^ 2 / ‖ν‖ ^ 2 * ((‖z‖ ^ 2 / ε) ^ k / k !) := by
-    have hP := (mul_le_mul_of_nonneg_right hac (by positivity)).trans
-      (norm_mul_mul_pow_mul_factorial_le hε.le hν k)
-    rw [norm_div, norm_pow, hx]
-    calc _ ≤ (‖z‖ ^ 2 / 4) ^ (k + 1) / (‖ν‖ ^ 2 / 8 * ((ε / 4) ^ k * k !)) :=
-          div_le_div_of_nonneg_left (by positivity) (by positivity) hP
-      _ = _ := by
-          simp only [div_pow]
-          field_simp
-          ring
-  have hE : HasSum (fun k : ℕ => (‖z‖ ^ 2 / ε) ^ k / (k ! : ℝ)) (Real.exp (‖z‖ ^ 2 / ε)) := by
-    rw [Real.exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp _
-  refine (hsum.norm_le_of_bounded (hE.mul_left _) hb).trans_eq ?_
-  ring
-
-/-- The asymptotic form of `Complex.norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le`: as
-`ν → ∞` keeping distance at least `ε > 0` from all the numbers `±(b + 2j)`, `j ∈ ℕ`,
-`Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4) = 1 + O(ν⁻²)`. -/
-theorem isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (b : ℕ) {ε : ℝ} (hε : 0 < ε)
-    (z : ℂ) :
-    (fun ν : ℂ => Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1)
-      =O[cobounded ℂ ⊓ 𝓟 {ν | ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖}]
-        fun ν => ν ^ (-2 : ℤ) := by
-  refine IsBigO.of_bound (2 * ‖z‖ ^ 2 * Real.exp (‖z‖ ^ 2 / ε)) ?_
-  rw [eventually_inf_principal]
-  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop (2 * b + 1 : ℝ)] with ν hνb hν
-  have h2 : 2 * (b : ℝ) ^ 2 ≤ ‖ν‖ ^ 2 := by nlinarith [(b.cast_nonneg : (0 : ℝ) ≤ b)]
-  refine (norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le b hε hν h2 z).trans_eq ?_
-  rw [norm_zpow, zpow_neg, zpow_ofNat, div_eq_mul_inv]
-
-/-- Composed with a function tending to infinity while keeping distance at least `ε > 0` from the
-numbers `±(b + 2j)`, the normalized factor tends to `1`. -/
-private theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair {α : Type*} {L : Filter α}
-    {f : α → ℂ} (b : ℕ) {β : ℂ} (hβ : (b : ℂ) / 2 = β) {ε : ℝ} (hε : 0 < ε) (z : ℂ)
-    (hf : Tendsto f L (cobounded ℂ))
-    (hS : ∀ᶠ x in L, ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + f x‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - f x‖) :
-    Tendsto (fun x => Gamma (β + f x / 2) * Gamma (β - f x / 2) *
-      regularizedHGFun {1} {β + f x / 2, β - f x / 2} (-z ^ 2 / 4)) L (𝓝 1) := by
-  rw [← hβ]
-  have h0 : Tendsto (fun ν : ℂ => ν ^ (-2 : ℤ)) (cobounded ℂ) (𝓝 0) := by
-    have := tendsto_inv₀_cobounded.pow 2 (M := ℂ)
-    simpa only [zpow_neg, zpow_ofNat, inv_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow] using this
-  have h := ((isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one b hε z).comp_tendsto
-    (tendsto_inf.2 ⟨hf, tendsto_principal.2 hS⟩)).trans_tendsto (h0.comp hf)
-  exact tendsto_sub_nhds_zero_iff.1 h
-
 /-! ### Auxiliary facts for the non-integer orders -/
 
 /-- A point at distance at least `ε` from every integer keeps distance at least `ε` from the
@@ -261,26 +114,22 @@ private theorem isBigO_one_pair_sub_one (z : ℂ) {ε : ℝ} (hε : 0 < ε) :
       forall_le_norm_of_forall_le_norm_sub_intCast b hν)
   have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
   have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  have h₂ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one 2 hε z).mono (hl 2)
-  have h₃ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one 3 hε z).mono (hl 3)
+  have h₂ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (2 : ℕ) hε z).mono (hl 2)
+  have h₃ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (3 : ℕ) hε z).mono (hl 3)
   rw [e₂] at h₂
   rw [e₃] at h₃
   exact ⟨h₂, h₃⟩
 
+open Polynomial in
 /-- `νz/(ν² - 1)` is bounded as `ν → ∞`. -/
 private theorem isBigO_mul_div_sq_sub_one (z : ℂ) :
     (fun ν : ℂ => ν * z / (ν ^ 2 - 1)) =O[cobounded ℂ] fun _ => (1 : ℂ) := by
-  have h : Tendsto (fun ν : ℂ => z * (ν⁻¹ / (1 - ν⁻¹ ^ 2))) (cobounded ℂ)
-      (𝓝 (z * (0 / (1 - 0 ^ 2)))) := tendsto_const_nhds.mul (tendsto_inv₀_cobounded.div
-      (tendsto_const_nhds.sub (tendsto_inv₀_cobounded.pow 2)) (by norm_num))
-  rw [zero_div, mul_zero] at h
-  refine (h.isBigO_one ℂ).congr' ?_ EventuallyEq.rfl
-  filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop 1] with ν hν
-  have hν₀ : ν ≠ 0 := norm_pos_iff.1 (by linarith)
-  have hν₁ : ν ^ 2 - 1 ≠ 0 := fun h => by
-    have : ‖ν‖ ^ 2 = 1 := by rw [← norm_pow, show ν ^ 2 = 1 by linear_combination h, norm_one]
-    nlinarith
-  field_simp
+  have hd : (X : ℂ[X]).degree ≤ (X ^ 2 - C (1 : ℂ)).degree := by
+    rw [degree_X, degree_X_pow_sub_C two_pos]
+    exact_mod_cast (show 1 ≤ 2 by decide)
+  have h := div_isBoundedUnder_of_isBigO
+    ((isBigO_cobounded_of_degree_le hd).const_mul_left z)
+  simpa [mul_comm z] using h.isBigO_one ℂ
 
 /-- `sin²(πν/2)` and `cos²(πν/2)` are `O(e^{π|Im ν|})`. -/
 private theorem isBigO_sq_exp {g : ℂ → ℂ} (hg : ∀ w, ‖g w‖ ≤ Real.exp |w.im|) (l : Filter ℂ) :
@@ -328,9 +177,9 @@ private theorem Gamma_ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 
       Gamma (3 / 2 + ν / 2) ≠ 0 ∧ Gamma (3 / 2 - ν / 2) ≠ 0 := by
   have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
   have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm 2 hε
+  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm (2 : ℕ) hε
     (forall_le_norm_of_forall_le_norm_sub_intCast 2 hν)
-  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm 3 hε
+  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm (3 : ℕ) hε
     (forall_le_norm_of_forall_le_norm_sub_intCast 3 hν)
   rw [e₂] at h₁ h₂
   rw [e₃] at h₃ h₄
@@ -345,20 +194,48 @@ private theorem ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 < ε) 
     have := hν n
     rw [h, sub_self, norm_zero] at this
     linarith
-  have hsin : sin (π * ν) ≠ 0 := by
-    rw [Ne, sin_eq_zero_iff]
-    rintro ⟨k, hk⟩
-    exact hne k (mul_left_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) (hk.trans (mul_comm _ _)))
+  have hx := mem_integerComplement_of_forall_ne_intCast hne
+  have hsin := sin_pi_mul_ne_zero hx
   have h₂ : sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
     rw [← sin_two_mul]
     ring_nf
   rw [h₂] at hsin
-  refine ⟨fun h => hsin (by rw [h]; ring), fun h => hsin (by rw [h]; ring), fun h => ?_⟩
-  rcases sq_eq_one_iff.1 (sub_eq_zero.1 h) with h1 | h1
-  · exact hne 1 (by rw [h1, Int.cast_one])
-  · exact hne (-1) (by rw [h1, Int.cast_neg, Int.cast_one])
+  refine ⟨fun h => hsin (by rw [h]; ring), fun h => hsin (by rw [h]; ring), ?_⟩
+  simpa using sub_ne_zero.mpr (integerComplement_pow_two_ne_pow_two hx 1)
 
 /-! ### Non-integer orders: DLMF 11.11.5 and 11.11.6 -/
+
+/-- The two normalized remainders in terms of the same pair of series tails. -/
+private theorem angerJ_weberE_remainders (z : ℂ) {ε : ℝ} (hε : 0 < ε) {ν : ℂ}
+    (hν : ∀ n : ℤ, ε ≤ ‖ν - n‖) :
+    let A := Gamma (1 + ν / 2) * Gamma (1 - ν / 2) *
+      regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) - 1
+    let B := Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) *
+      regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4) - 1
+    let r := ν * z / (ν ^ 2 - 1)
+    A - r * B = π * ν / sin (π * ν) * angerJ ν z - (1 - r) ∧
+    sin (π * ν / 2) ^ 2 * A + r * cos (π * ν / 2) ^ 2 * B =
+      π * ν / 2 * weberE ν z - sin (π * ν / 2) ^ 2 - r * cos (π * ν / 2) ^ 2 := by
+  dsimp only
+  obtain ⟨⟨g₁, g₂⟩, g₃, g₄⟩ := Gamma_ne_zero_of_forall_le_norm_sub_intCast hε hν
+  have hs := sin_mul_Gamma_mul_Gamma g₁ g₂
+  have hc := cos_mul_Gamma_mul_Gamma g₃ g₄
+  obtain ⟨hs₀, hc₀, hν₁⟩ := ne_zero_of_forall_le_norm_sub_intCast hε hν
+  have hsin : sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
+    rw [← sin_two_mul]
+    ring_nf
+  rw [angerJ_eq_regularizedHGFun, weberE_eq_regularizedHGFun, hsin]
+  generalize Gamma (1 + ν / 2) * Gamma (1 - ν / 2) = G₁ at hs ⊢
+  generalize Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) = G₃ at hc ⊢
+  generalize regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) = R₁
+  generalize regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4) = R₃
+  generalize sin (π * ν / 2) = s at hs hs₀ ⊢
+  generalize cos (π * ν / 2) = c at hc hc₀ ⊢
+  constructor
+  · field_simp
+    linear_combination (4 * c * R₁ * (ν ^ 2 - 1)) * hs - (4 * s * ν * z * R₃) * hc
+  · field_simp
+    linear_combination (4 * s * R₁ * (ν ^ 2 - 1)) * hs + (4 * ν * z * c * R₃) * hc
 
 /-- **DLMF 11.11.5.** For fixed `z` and `ε > 0`, as `ν → ∞` with `|ν - n| ≥ ε` for every integer
 `n`, `πν/sin(πν) 𝐉_ν(z) = 1 - νz/(ν² - 1) + O(ν⁻²)`. -/
@@ -370,23 +247,7 @@ theorem isBigO_angerJ_large_order (z : ℂ) {ε : ℝ} (hε : 0 < ε) :
   simp only [one_mul] at h
   refine (h₂.sub h).congr' (eventually_inf_principal.2 (Eventually.of_forall fun ν hν => ?_))
     EventuallyEq.rfl
-  obtain ⟨⟨g₁, g₂⟩, g₃, g₄⟩ := Gamma_ne_zero_of_forall_le_norm_sub_intCast hε hν
-  have hs := sin_mul_Gamma_mul_Gamma g₁ g₂
-  have hc := cos_mul_Gamma_mul_Gamma g₃ g₄
-  obtain ⟨hs₀, hc₀, hν₁⟩ := ne_zero_of_forall_le_norm_sub_intCast hε hν
-  beta_reduce
-  have hsin : sin (π * ν) = 2 * sin (π * ν / 2) * cos (π * ν / 2) := by
-    rw [← sin_two_mul]
-    ring_nf
-  rw [angerJ_eq_regularizedHGFun, hsin]
-  generalize Gamma (1 + ν / 2) * Gamma (1 - ν / 2) = G₁ at hs ⊢
-  generalize Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) = G₃ at hc ⊢
-  generalize regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) = R₁
-  generalize regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4) = R₃
-  generalize sin (π * ν / 2) = s at hs hs₀ ⊢
-  generalize cos (π * ν / 2) = c at hc hc₀ ⊢
-  field_simp
-  linear_combination (4 * c * R₁ * (ν ^ 2 - 1)) * hs - (4 * s * ν * z * R₃) * hc
+  exact (angerJ_weberE_remainders z hε hν).1
 
 /-- DLMF 11.11.6 with the corrected error term, away from the integers: for fixed `z`, as
 `ν → ∞` with `|ν - n| ≥ 1/2` for every integer `n`,
@@ -404,20 +265,7 @@ private theorem isBigO_weberE_large_order_of_half_le_norm (z : ℂ) :
   simp only [one_mul] at h
   refine (h₁.add h).congr' (eventually_inf_principal.2 (Eventually.of_forall fun ν hν => ?_))
     EventuallyEq.rfl
-  obtain ⟨⟨g₁, g₂⟩, g₃, g₄⟩ := Gamma_ne_zero_of_forall_le_norm_sub_intCast hε hν
-  have hs := sin_mul_Gamma_mul_Gamma g₁ g₂
-  have hc := cos_mul_Gamma_mul_Gamma g₃ g₄
-  obtain ⟨hs₀, hc₀, hν₁⟩ := ne_zero_of_forall_le_norm_sub_intCast hε hν
-  beta_reduce
-  rw [weberE_eq_regularizedHGFun]
-  generalize Gamma (1 + ν / 2) * Gamma (1 - ν / 2) = G₁ at hs ⊢
-  generalize Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) = G₃ at hc ⊢
-  generalize regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) = R₁
-  generalize regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4) = R₃
-  generalize sin (π * ν / 2) = s at hs hs₀ ⊢
-  generalize cos (π * ν / 2) = c at hc hc₀ ⊢
-  field_simp
-  linear_combination (4 * s * R₁ * (ν ^ 2 - 1)) * hs + (4 * ν * z * c * R₃) * hc
+  exact (angerJ_weberE_remainders z hε hν).2
 
 /-- Transfer of a bound `‖f ν'‖ ≤ C e^{π|Im ν'|} / ‖ν'‖²`, valid for `‖ν'‖ ≥ R` at distance at least
 `1/2` from the integers, to a bound in terms of a point `ν` with `‖ν' - ν‖ ≤ 1` and
@@ -445,20 +293,6 @@ private theorem norm_le_of_forall_le_norm_sub_intCast {f : ℂ → ℂ} {C R : �
     _ = _ := by
         rw [mul_add, mul_one, Real.exp_add]
         ring
-
-/-- A point on the circle `|ν' - n| = 1/2` around an integer `n` has distance at least `1/2` from
-every integer. -/
-private theorem forall_le_norm_sub_intCast_of_norm_sub_eq {ν' : ℂ} {n : ℤ}
-    (h : ‖ν' - n‖ = 1 / 2) (m : ℤ) : 1 / 2 ≤ ‖ν' - m‖ := by
-  rcases eq_or_ne m n with rfl | hm
-  · exact h.ge
-  have h₁ : 1 ≤ ‖((n - m : ℤ) : ℂ)‖ := by
-    rw [norm_intCast]
-    exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hm.symm)
-  have := norm_sub_norm_le ((n : ℂ) - m) (n - ν')
-  push_cast at h₁
-  rw [show (n : ℂ) - m - (n - ν') = ν' - m by ring, norm_sub_rev (n : ℂ) ν', h] at this
-  linarith
 
 /-- **DLMF 11.11.6, with the corrected error term.** For fixed `z`, as `ν → ∞` in `ℂ`,
 `(πν/2) 𝐄_ν(z) = sin²(πν/2) + (νz/(ν² - 1)) cos²(πν/2) + O(e^{π|Im ν|} ν⁻²)`. DLMF prints the
@@ -507,7 +341,7 @@ theorem isBigO_weberE_large_order (z : ℂ) :
     (hd.diffContOnCl_ball subset_rfl) (fun ν' hν' => hfar ν' (fun m => ?_) ?_)
     (subset_closure (Metric.mem_ball.2 (by rwa [dist_eq_norm])))
   all_goals rw [frontier_ball _ (by norm_num), mem_sphere_iff_norm] at hν'
-  · exact forall_le_norm_sub_intCast_of_norm_sub_eq hν' m
+  · exact TauCeti.forall_le_norm_sub_intCast_of_norm_sub_eq hν' m
   · have := norm_sub_le_norm_sub_add_norm_sub ν' (n : ℂ) ν
     rw [norm_sub_rev (n : ℂ) ν, hν'] at this
     linarith
@@ -530,37 +364,43 @@ private theorem forall_one_le_norm_of_odd (b : ℕ) {n : ℤ} (h : Odd ((b : ℤ
     push_cast at this
     exact this
 
-/-- An injective map `ℤ → ℤ` followed by the cast to `ℂ` tends to infinity along the cofinite
-filter. -/
-private theorem tendsto_intCast_comp_cofinite_cobounded {g : ℤ → ℤ} (hg : g.Injective) :
-    Tendsto (fun n => (g n : ℂ)) cofinite (cobounded ℂ) := by
-  rw [← tendsto_norm_atTop_iff_cobounded]
-  have h := tendsto_norm_atTop_iff_cobounded.2
-    (Metric.cobounded_eq_cocompact (α := ℝ) ▸ Int.tendsto_coe_cofinite)
-  simpa [Function.comp_def] using h.comp hg.tendsto_cofinite
+/-- Along a progression of opposite parity to `b`, the normalized series is a multiplier
+tending to one. The leading factor may vanish. -/
+private theorem isEquivalent_of_odd_add (b : ℕ) (a : ℤ) (ha : Odd ((b : ℤ) + a))
+    (z β : ℂ) (hβ : (b : ℂ) / 2 = β) {f g : ℤ → ℂ}
+    (heq : ∀ n : ℤ, let ν : ℂ := 2 * n + a
+      Gamma (β + ν / 2) ≠ 0 → Gamma (β - ν / 2) ≠ 0 →
+      f n = Gamma (β + ν / 2) * Gamma (β - ν / 2) *
+        regularizedHGFun {1} {β + ν / 2, β - ν / 2} (-z ^ 2 / 4) * g n) :
+    f ~[cofinite] g := by
+  have hmem (n : ℤ) (j : ℕ) :
+      1 ≤ ‖(b + 2 * j : ℂ) + (2 * n + a)‖ ∧ 1 ≤ ‖(b + 2 * j : ℂ) - (2 * n + a)‖ := by
+    obtain ⟨k, hk⟩ := ha
+    have := forall_one_le_norm_of_odd b (n := 2 * n + a) ⟨k + n, by omega⟩ j
+    push_cast at this
+    exact this
+  have h : Tendsto (fun n : ℤ => (n : ℂ)) cofinite (cobounded ℂ) := by
+    rw [Int.cofinite_eq]
+    exact tendsto_intCast_atBot_sup_atTop_cobounded
+  have hi : Function.Injective (fun n : ℤ => 2 * n + a) := fun x y h => by simpa using h
+  have hf : Tendsto (fun n : ℤ => 2 * (n : ℂ) + a) cofinite (cobounded ℂ) := by
+    simpa [Function.comp_def] using h.comp hi.tendsto_cofinite
+  have hT := tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair b one_pos z hf
+    (Eventually.of_forall hmem)
+  rw [hβ] at hT
+  refine isEquivalent_iff_exists_eq_mul.mpr ⟨_, hT, Eventually.of_forall fun n => ?_⟩
+  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm b one_pos (hmem n)
+  rw [hβ] at h₁ h₂
+  exact heq n (Gamma_ne_zero h₁) (Gamma_ne_zero h₂)
 
 /-- **DLMF 11.11.7, even orders.** For fixed `z`, `𝐄_{2n}(z) ∼ 2z/((4n² - 1)π)` as the integer
 `n → ±∞`. -/
 theorem isEquivalent_weberE_two_mul_intCast (z : ℂ) :
     (fun n : ℤ => weberE (2 * n) z) ~[cofinite] fun n => 2 * z / ((4 * n ^ 2 - 1) * π) := by
-  have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  have hmem (n : ℤ) (j : ℕ) :
-      1 ≤ ‖((3 : ℕ) + 2 * j : ℂ) + 2 * n‖ ∧ 1 ≤ ‖((3 : ℕ) + 2 * j : ℂ) - 2 * n‖ := by
-    have := forall_one_le_norm_of_odd 3 (n := 2 * n) ⟨n + 1, by ring⟩ j
-    push_cast at this ⊢
-    exact this
-  have hf : Tendsto (fun n : ℤ => 2 * (n : ℂ)) cofinite (cobounded ℂ) := by
-    simpa using tendsto_intCast_comp_cofinite_cobounded (g := fun n => 2 * n)
-      fun a b h => by simpa using h
-  have hT := tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair 3 (β := 3 / 2) (by norm_num) one_pos
-    z hf (Eventually.of_forall hmem)
-  have h := (isBigO_refl (fun n : ℤ => 2 * z / ((4 * n ^ 2 - 1) * π)) cofinite).mul_isLittleO
-    ((isLittleO_one_iff ℂ).2 (tendsto_sub_nhds_zero_iff.2 hT))
-  simp only [mul_one] at h
-  refine h.congr' (Eventually.of_forall fun n => ?_) EventuallyEq.rfl
-  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm 3 one_pos (hmem n)
-  rw [e₃] at h₃ h₄
-  have hc := cos_mul_Gamma_mul_Gamma (Gamma_ne_zero h₃) (Gamma_ne_zero h₄)
+  refine isEquivalent_of_odd_add 3 0 ⟨1, by decide⟩ z (3 / 2) (by norm_num) ?_
+  simp only [Int.cast_zero, add_zero]
+  intro n h₃ h₄
+  have hc := cos_mul_Gamma_mul_Gamma h₃ h₄
   have hs : sin (π * (2 * n) / 2) = 0 := by
     rw [show (π : ℂ) * (2 * n) / 2 = n * π by ring]
     exact sin_int_mul_pi n
@@ -570,38 +410,23 @@ theorem isEquivalent_weberE_two_mul_intCast (z : ℂ) :
     have h' : ((2 * n - 1) * (2 * n + 1) : ℤ) = 0 := by
       exact_mod_cast (show ((2 * n - 1) * (2 * n + 1) : ℂ) = 0 by linear_combination h0)
     rcases mul_eq_zero.1 h' with h' | h' <;> omega
-  beta_reduce
-  rw [Pi.sub_apply, weberE_eq_regularizedHGFun, hs]
+  rw [weberE_eq_regularizedHGFun, hs]
   generalize Gamma (3 / 2 + 2 * (n : ℂ) / 2) * Gamma (3 / 2 - 2 * (n : ℂ) / 2) = G₃ at hc ⊢
   generalize regularizedHGFun {1} {3 / 2 + 2 * (n : ℂ) / 2, 3 / 2 - 2 * (n : ℂ) / 2} (-z ^ 2 / 4) =
     R₃
   generalize regularizedHGFun {1} {1 + 2 * (n : ℂ) / 2, 1 - 2 * (n : ℂ) / 2} (-z ^ 2 / 4) = R₁
   generalize cos (π * (2 * n) / 2) = c at hc hc₂ ⊢
   field_simp
-  linear_combination (4 * z * R₃ * c) * hc - (4 * z * R₃ * G₃) * hc₂
+  linear_combination (4 * z * R₃ * G₃) * hc₂ - (4 * z * R₃ * c) * hc
 
 /-- **DLMF 11.11.7, odd orders.** For fixed `z`, `𝐄_{2n+1}(z) ∼ 2/((2n + 1)π)` as the integer
 `n → ±∞`. -/
 theorem isEquivalent_weberE_two_mul_intCast_add_one (z : ℂ) :
     (fun n : ℤ => weberE (2 * n + 1) z) ~[cofinite] fun n => 2 / ((2 * n + 1) * π) := by
-  have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
-  have hmem (n : ℤ) (j : ℕ) :
-      1 ≤ ‖((2 : ℕ) + 2 * j : ℂ) + (2 * n + 1)‖ ∧ 1 ≤ ‖((2 : ℕ) + 2 * j : ℂ) - (2 * n + 1)‖ := by
-    have := forall_one_le_norm_of_odd 2 (n := 2 * n + 1) ⟨n + 1, by ring⟩ j
-    push_cast at this ⊢
-    exact this
-  have hf : Tendsto (fun n : ℤ => 2 * (n : ℂ) + 1) cofinite (cobounded ℂ) := by
-    simpa using tendsto_intCast_comp_cofinite_cobounded (g := fun n => 2 * n + 1)
-      fun a b h => by simpa using h
-  have hT := tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair 2 (β := 1) (by norm_num) one_pos z hf
-    (Eventually.of_forall hmem)
-  have h := (isBigO_refl (fun n : ℤ => (2 : ℂ) / ((2 * n + 1) * π)) cofinite).mul_isLittleO
-    ((isLittleO_one_iff ℂ).2 (tendsto_sub_nhds_zero_iff.2 hT))
-  simp only [mul_one] at h
-  refine h.congr' (Eventually.of_forall fun n => ?_) EventuallyEq.rfl
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm 2 one_pos (hmem n)
-  rw [e₂] at h₁ h₂
-  have hs := sin_mul_Gamma_mul_Gamma (Gamma_ne_zero h₁) (Gamma_ne_zero h₂)
+  refine isEquivalent_of_odd_add 2 1 ⟨1, by decide⟩ z 1 (by norm_num) ?_
+  simp only [Int.cast_one]
+  intro n h₁ h₂
+  have hs := sin_mul_Gamma_mul_Gamma h₁ h₂
   have hc : cos (π * (2 * n + 1) / 2) = 0 := by
     rw [show (π : ℂ) * (2 * n + 1) / 2 = n * π + π / 2 by ring, cos_add_pi_div_two,
       sin_int_mul_pi, neg_zero]
@@ -611,8 +436,7 @@ theorem isEquivalent_weberE_two_mul_intCast_add_one (z : ℂ) :
   have hD : (2 * n + 1 : ℂ) ≠ 0 := fun h0 => by
     have h' : (2 * n + 1 : ℤ) = 0 := by exact_mod_cast h0
     omega
-  beta_reduce
-  rw [Pi.sub_apply, weberE_eq_regularizedHGFun, hc]
+  rw [weberE_eq_regularizedHGFun, hc]
   generalize Gamma (1 + (2 * (n : ℂ) + 1) / 2) * Gamma (1 - (2 * (n : ℂ) + 1) / 2) = G₁ at hs ⊢
   generalize regularizedHGFun {1} {1 + (2 * (n : ℂ) + 1) / 2, 1 - (2 * (n : ℂ) + 1) / 2}
     (-z ^ 2 / 4) = R₁
@@ -620,6 +444,6 @@ theorem isEquivalent_weberE_two_mul_intCast_add_one (z : ℂ) :
     (-z ^ 2 / 4) = R₃
   generalize sin (π * (2 * n + 1) / 2) = s at hs hs₂ ⊢
   field_simp
-  linear_combination (4 * R₁ * s) * hs - (4 * R₁ * G₁) * hs₂
+  linear_combination (4 * R₁ * G₁) * hs₂ - (4 * R₁ * s) * hs
 
 end Complex

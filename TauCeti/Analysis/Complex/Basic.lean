@@ -501,6 +501,18 @@ theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : 
   rintro rfl
   exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
 
+/-- A point on the circle `|ν' - n| = 1/2` around an integer `n` has distance at least `1/2` from
+every integer. -/
+theorem forall_le_norm_sub_intCast_of_norm_sub_eq {ν' : ℂ} {n : ℤ}
+    (h : ‖ν' - n‖ = 1 / 2) (m : ℤ) : 1 / 2 ≤ ‖ν' - m‖ := by
+  rcases eq_or_ne m n with rfl | hm
+  · exact h.ge
+  have h₁ : 1 ≤ dist (n : ℂ) (m : ℂ) :=
+    le_of_not_gt fun hlt => hm (eq_of_dist_intCast_lt_one hlt).symm
+  have ht := dist_triangle (n : ℂ) ν' (m : ℂ)
+  rw [dist_comm (n : ℂ) ν', dist_eq_norm ν', dist_eq_norm ν' (m : ℂ)] at ht
+  linarith
+
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
 theorem two_mul_I_mul_im_conj_mul {ω₁ ω₂ : ℂ} :
