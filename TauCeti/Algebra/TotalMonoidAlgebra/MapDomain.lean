@@ -245,11 +245,6 @@ theorem coeff_domCongr (x : S⟦M⟧) (n : N) :
     coeff_mapDomain_of_injective e (fun n ↦ (Set.finite_singleton n).preimage e.injective.injOn)
       e.injective x (e.symm n)
 
-@[to_additive (dont_translate := R S)]
-theorem coeff_domCongr_symm (x : S⟦N⟧) (m : M) :
-    ((domCongr R e).symm x).coeff m = x.coeff (e m) := by
-  rw [domCongr_symm, coeff_domCongr, MulEquiv.symm_symm]
-
 @[to_additive (attr := simp) (dont_translate := R S)]
 theorem domCongr_single (m : M) (s : S) :
     domCongr R e (single m s) = single (e m) s := by
