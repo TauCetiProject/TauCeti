@@ -50,7 +50,7 @@ theorem exists_house_mul_sub_le : ∃ B : ℝ, 1 ≤ B ∧ ∀ (x : K) {Q : ℝ}
   have hQ0 : 0 < Q := zero_lt_one.trans hQ
   have h (c : Free.ChooseBasisIndex ℤ (𝓞 K) → ℚ) {t : ℝ} (ht : 0 ≤ t) (hc : ∀ i, |(c i : ℝ)| ≤ t) :
       house (∑ i, c i • b i) ≤ (1 + ∑ i, house (b i)) * t :=
-    (house_sum_ratCast_smul_le _ fun i _ ↦ hc i).trans
+    (house_sum_rat_smul_le _ fun i _ ↦ hc i).trans
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) ht)
   let A : Matrix (Free.ChooseBasisIndex ℤ (𝓞 K)) (Free.ChooseBasisIndex ℤ (𝓞 K)) ℚ :=
     Algebra.leftMulMatrix b x

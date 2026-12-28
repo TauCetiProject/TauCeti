@@ -76,12 +76,12 @@ open scoped Classical in
 private noncomputable def cusp (v : Fin 2 → 𝓞 K) : ℙ K (Fin 2 → K) :=
   if h : algebraMap (𝓞 K) K ∘ v ≠ 0 then .mk K _ h else cuspInfty K
 
-private theorem algebraMap_comp_ne_zero {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
-    algebraMap (𝓞 K) K ∘ v ≠ 0 := fun h ↦
-  hv (funext fun i ↦ RingOfIntegers.coe_injective (by simpa using congrFun h i))
+private theorem algebraMap_comp_ne_zero_iff {v : Fin 2 → 𝓞 K} :
+    algebraMap (𝓞 K) K ∘ v ≠ 0 ↔ v ≠ 0 :=
+  Function.comp_ne_zero_iff v RingOfIntegers.coe_injective (map_zero _)
 
 private theorem cusp_of_ne_zero {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
-    cusp v = .mk K _ (algebraMap_comp_ne_zero hv) :=
+    cusp v = .mk K _ (algebraMap_comp_ne_zero_iff.2 hv) :=
   dite_eq_left _
 
 /-- Proportional vectors represent the same cusp. -/
@@ -103,20 +103,14 @@ private abbrev cuspAction (A K : Type*) [Field K] [CommRing A] [Algebra A K] :
 -- low priority, so that `SL(2, K)` acts by Mathlib's instance
 attribute [local instance low] cuspAction
 
-omit [Algebra (𝓞 K) A] [IsScalarTower (𝓞 K) A K] in
-private theorem cuspAction_smul_def (g : SL(2, A)) (x : ℙ K (Fin 2 → K)) :
-    g • x = SpecialLinearGroup.map (algebraMap A K) g • x :=
-  compHom_smul_def _ _ _
-
 /-- The action of `SL(2, 𝓞 K)` on cusps in terms of vectors. -/
 private theorem map_smul_cusp (g : SL(2, 𝓞 K)) {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
     SpecialLinearGroup.map (algebraMap (𝓞 K) A) g • cusp v = cusp (g • v) := by
   have hg : SpecialLinearGroup.map (algebraMap A K)
         (SpecialLinearGroup.map (algebraMap (𝓞 K) A) g) =
       SpecialLinearGroup.map (algebraMap (𝓞 K) K) g := by
-    ext i j
-    simp only [SpecialLinearGroup.map_apply_coe, Matrix.map_apply, ← IsScalarTower.algebraMap_apply]
-  rw [cusp_of_ne_zero hv, cusp_of_ne_zero ((smul_ne_zero_iff_ne g).2 hv), cuspAction_smul_def, hg,
+    rw [← MonoidHom.comp_apply, SpecialLinearGroup.map_comp_map, ← IsScalarTower.algebraMap_eq]
+  rw [cusp_of_ne_zero hv, cusp_of_ne_zero ((smul_ne_zero_iff_ne g).2 hv), compHom_smul_def, hg,
     Projectivization.smul_mk]
   simp only [SpecialLinearGroup.map_smul_comp]
 
@@ -199,7 +193,7 @@ private theorem exists_forall_eqvGen_cuspInfty (K : Type*) [Field K] [NumberFiel
               (by simpa [mul_comm (v 1)] using hle))
         exact (ih _ hlt _ hw rfl).trans _ _ _ hwv.symm
   obtain ⟨v, hv, rfl⟩ := Projectivization.exists_mk_algebraMap_comp_eq (𝓞 K) x
-  have hv0 : v ≠ 0 := by rintro rfl; exact hv (by ext; simp)
+  have hv0 : v ≠ 0 := algebraMap_comp_ne_zero_iff.1 hv
   rw [← cusp_of_ne_zero hv0]
   exact key _ v hv0 rfl
 
@@ -211,7 +205,7 @@ private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : �
   refine isMulFG_of_eqvGen (hV.insert (cuspInfty K)) (Set.mem_insert _ _) (fun x _ ↦ ?_)
     fun g ↦ hC _ (fun v w h0 hle ↦ ?_) _
   · rw [← TauCeti.MulAction.comap_stabilizer_eq_of_injOn (Set.injOn_id .univ)
-      (fun _ ↦ Set.mem_univ _) fun g ↦ cuspAction_smul_def g x, id_eq]
+      (fun _ ↦ Set.mem_univ _) fun _ ↦ compHom_smul_def _ _ _, id_eq]
     exact SpecialLinearGroup.isMulFG_comap_stabilizer s x
   · obtain ⟨k, hv, hw⟩ := hVC v w h0 hle
     exact ⟨k, Set.mem_insert_of_mem _ hv, Set.mem_insert_of_mem _ hw⟩
