@@ -47,7 +47,7 @@ If `Y` is a path-connected CW complex, it has a universal cover `E → Y`, a quo
 the projection `f' : F → E` are those of `f`, so `f` is acyclic exactly when `f'` is an integral
 homology isomorphism. By `C(Y; L_D) ≅ (D ⊗ C(E))_G`, this implies that `f` is an isomorphism on
 homology with coefficients in the local system `L_D` of every representation `D` of `G`, and it
-follows from the case `D = ℤ[G]`. Every local system on `Y` has the form `L_D`.
+follows from the case `D = ℤ[G]`. Every local system on `Y` is isomorphic to some `L_D`.
 
 Both sides are invariant under weak homotopy equivalences, so the general case follows by pulling
 the endpoint fibration of `f` back along a CW approximation of `Y`; no hypothesis that the spaces
@@ -174,7 +174,7 @@ theorem isAcyclicMap_iff_isIso_twistedHomologyMap_int [PathConnectedSpace Y] (f 
       hs.isIso_twistedHomologyMap_comp_left_iff, hi.isIso_twistedHomologyMap_comp_left_iff]
   rw [← hac, isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex]
   refine ⟨fun h L n ↦ (key L n).1 (h _ n), fun h L n ↦ ?_⟩
-  -- Every local system on `Y'` is pulled back from `Y`.
+  -- Every local system on `Y'` is isomorphic to the pullback of one on `Y`.
   have := isEquivalence_pullback (R := ULift.{u} ℤ) hg.isEquivalence_fundamentalGroupoidMap
   exact (isIso_twistedHomologyMap_iff_of_iso _ ((pullback g.hom).objObjPreimageIso L) n).1
     ((key _ n).2 (h _ n))

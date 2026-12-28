@@ -72,9 +72,9 @@ theorem quasiIso_twistedChainComplexMap_iff :
     quasiIso_iff_comp_right]
 
 /-- **A map of quotient covers which is a homology isomorphism upstairs is one downstairs, with
-coefficients in every associated local system.** The equivariant chain map of `f` is then a
-quasi-isomorphism between complexes of projective representations, hence a chain homotopy
-equivalence, which tensor coinvariants preserve. -/
+coefficients in every associated local system.** If `f` induces a quasi-isomorphism on singular
+chains over `k`, then `b` induces one on the chains twisted by the local system associated to `D`,
+for every representation `D` of `G` over `k`. -/
 theorem quasiIso_twistedChainComplexMap (h : QuasiIso ((singularChains k).map f)) :
     QuasiIso (twistedChainComplexMap.{u, u, u} b (hH.associatedLocalSystem k D)) := by
   have := hG.toContinuousConstSMul
@@ -82,6 +82,8 @@ theorem quasiIso_twistedChainComplexMap (h : QuasiIso ((singularChains k).map f)
   have := hG.isCancelSMul
   have := hH.isCancelSMul
   rw [hG.quasiIso_twistedChainComplexMap_iff hH k f hf b hb D]
+  -- The equivariant chain map of `f` is a quasi-isomorphism between complexes of projective
+  -- representations, hence a chain homotopy equivalence, which tensor coinvariants preserve.
   have h' := (quasiIso_singularChainsRepMap_iff k f hf).2 h
   exact homotopyEquivalences_le_quasiIso _ _ _
     (Functor.homotopyEquivalences_mapHomologicalComplex_map _ _

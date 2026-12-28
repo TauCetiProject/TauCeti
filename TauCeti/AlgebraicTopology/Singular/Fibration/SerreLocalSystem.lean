@@ -1082,7 +1082,7 @@ theorem isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq (hf : f ≫ p
   -- So on homology the map of fibres is a retract of the map of the parts over `S`.
   have := hil p hp
   have := hil p' hp'
-  exact (MorphismProperty.isomorphisms _).of_isIso_comp
+  exact (MorphismProperty.isomorphisms _).of_ladder_isIso_comp
     ((CommSq.mk (f.preimageInclusion_comp_preimageMap hf hb)).map H).w
     ((CommSq.mk hl).map H).w h
 

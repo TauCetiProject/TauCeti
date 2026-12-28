@@ -201,11 +201,12 @@ theorem IsWeakHomotopyEquivalence.isAcyclicMap_comp_iff {f : C(X, Y)} {g : C(Y, 
     hg.isAcyclicMap.comp⟩
 
 /-- **Homotopy base change preserves acyclicity**: in a homotopy-cartesian square, the map opposite
-to an acyclic map is acyclic, because the two have weakly equivalent homotopy fibres. -/
+to an acyclic map is acyclic. -/
 theorem IsAcyclicMap.of_isHomotopyCartesian {E E' B B' : Type u} [TopologicalSpace E]
     [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B'] {p : C(E, B)} {p' : C(E', B')}
     {α : C(E', E)} {h : C(B', B)} {hcomm : p.comp α = h.comp p'}
     (hc : TauCeti.IsHomotopyCartesian hcomm) (hp : p.IsAcyclicMap) : p'.IsAcyclicMap := fun b ↦
+  -- The homotopy fibre of `p'` over `b` is weakly equivalent to that of `p` over `h b`.
   ((TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber hcomm).1 hc b).isAcyclicSpace_iff.2
     (hp (h b))
 

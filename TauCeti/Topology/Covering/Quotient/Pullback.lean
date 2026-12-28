@@ -61,23 +61,18 @@ theorem pullback_fst [TopologicalSpace X] (hq : IsQuotientCoveringMap q G) (hf :
     IsQuotientCoveringMap (Pullback.fst : f.Pullback q → X) G := by
   let := hq.pullbackMulAction f
   have := hq.toContinuousConstSMul
-  have hsurj : Surjective (Pullback.fst : f.Pullback q → X) := fun x ↦
-    let ⟨e, he⟩ := hq.surjective (f x)
-    ⟨⟨(x, e), he.symm⟩, rfl⟩
-  refine { toIsQuotientMap := (hq.isCoveringMap.pullback_fst hf).isQuotientMap hsurj
-           continuous_const_smul := fun g ↦ ?_
-           apply_eq_iff_mem_orbit := fun {x y} ↦ ⟨fun hxy ↦ ?_, ?_⟩
-           disjoint := fun x ↦ ?_ }
+  have := hq.isCancelSMul
+  refine (isQuotientCoveringMap_iff_isCoveringMap_and _ G).2
+    ⟨hq.isCoveringMap.pullback_fst hf, fun x ↦ ?_, ⟨fun g ↦ ?_⟩, ⟨fun g h x hgh ↦ ?_⟩,
+      fun {x y} ↦ ⟨fun hxy ↦ ?_, ?_⟩⟩
+  · obtain ⟨e, he⟩ := hq.surjective (f x)
+    exact ⟨⟨(x, e), he.symm⟩, rfl⟩
   · exact (Pullback.continuous_fst.prodMk (Pullback.continuous_snd.const_smul g)).subtype_mk _
+  · exact IsCancelSMul.right_cancel g h x.snd (congrArg Pullback.snd hgh)
   · obtain ⟨g, hg⟩ := hq.apply_eq_iff_mem_orbit.1
       (x.property.symm.trans ((congrArg f hxy).trans y.property))
     exact ⟨g, Subtype.ext (Prod.ext hxy.symm hg)⟩
   · rintro ⟨g, rfl⟩
     exact hq.fst_pullback_smul g y
-  · -- The preimage of a sheet of `q` is a sheet of the projection.
-    obtain ⟨U, hU, hdisj⟩ := hq.disjoint x.snd
-    refine ⟨Pullback.snd ⁻¹' U, Pullback.continuous_snd.continuousAt.preimage_mem_nhds hU, ?_⟩
-    rintro g ⟨_, ⟨z, hz, rfl⟩, hz'⟩
-    exact hdisj g ⟨_, ⟨z.snd, hz, rfl⟩, hz'⟩
 
 end IsQuotientCoveringMap
