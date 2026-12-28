@@ -269,8 +269,8 @@ def dualFunctor : (RationalDifferenceConnection σ)ᵒᵖ ⥤ RationalDifference
   Functor.Faithful.div ((toWithRationalHom σ).op ⋙ WithRationalHom.dualFunctor σ)
     (toWithRationalHom σ) (fun E ↦ E.unop.dual) (fun _ ↦ rfl)
     (fun f ↦ dualHom f.unop) (fun {_ _ f} ↦ heq_of_eq <| by
-      rw [Functor.comp_map, WithRationalHom.dualFunctor_map, toWithRationalHom_map_dualHom]
-      rfl)
+      rw [Functor.comp_map, WithRationalHom.dualFunctor_map, Functor.op_map,
+        Quiver.Hom.unop_op, toWithRationalHom_map_dualHom])
 
 @[simp] theorem dualFunctor_obj (E : (RationalDifferenceConnection σ)ᵒᵖ) :
     (dualFunctor σ).obj E = E.unop.dual := rfl

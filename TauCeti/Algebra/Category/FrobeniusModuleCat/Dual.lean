@@ -338,6 +338,7 @@ linear map given by precomposition. -/
 @[simp↓] theorem rightAdjointMate_hom_f_apply (f : M ⟶ N) (φ : Module.Dual S N.carrier) :
     (fᘁ).hom.f.hom φ = f.hom.f.hom.dualMap φ := by
   rw [rightAdjointMate_hom_f]
-  rfl
+  -- The chosen dual carriers are definitionally the modules of linear forms.
+  exact LinearMap.congr_fun (ModuleCat.hom_ofHom f.hom.f.hom.dualMap) φ
 
 end TauCeti.FrobeniusModuleCat

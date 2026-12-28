@@ -405,13 +405,9 @@ of the image of `f`. -/
 theorem mapRightDualIso_hom_naturality {X Y : C} [HasRightDual X] [HasRightDual Y]
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)] (f : X ⟶ Y) :
     F.map (fᘁ) ≫ (F.mapRightDualIso X).hom = (F.mapRightDualIso Y).hom ≫ (F.map f)ᘁ := by
-  refine ExactPairing.rightHom_ext (X := F.obj X) ?_
-  -- Both sides evaluate to the image of the evaluation `Yᘁ ◁ f ≫ ε_ Y Yᘁ` of `fᘁ`.
-  have h : F.map (fᘁ ▷ X) ≫ F.map (ε_ X Xᘁ) = F.map (Yᘁ ◁ f) ≫ F.map (ε_ Y Yᘁ) := by
-    rw [← F.map_comp, rightAdjointMate_comp_evaluation, F.map_comp]
-  simp only [comp_whiskerRight, Category.assoc, mapRightDualIso_hom_whiskerRight_evaluation,
-    rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc, μ_natural_left_assoc,
-    μ_natural_right_assoc, reassoc_of% h]
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate,
+    F.map_rightMate, mapRightDualIso, mapRightDualIso]
+  exact (ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ (F.map f)).symm
 
 /-- Naturality of the inverse of `F.mapRightDualIso`. -/
 @[reassoc]
@@ -463,10 +459,9 @@ theorem rightDualIso_eq_mapIso {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁) (p
     (h₂ : @ExactPairing.evaluation _ _ _ _ _ q₂ =
       μ F Y₂ X ≫ F.map (@ExactPairing.evaluation _ _ _ _ _ p₂) ≫ η F) :
     rightDualIso q₁ q₂ = F.mapIso (rightDualIso p₁ p₂) := by
-  refine Iso.ext (@ExactPairing.rightHom_ext _ _ _ (F.obj X) (F.obj Y₂) _ q₂ _ _ ?_)
-  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, h₁, h₂, Functor.mapIso_hom,
-    μ_natural_left_assoc, ← F.map_comp_assoc,
-    ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
+  apply Iso.ext
+  rw [Functor.mapIso_hom, ExactPairing.rightDualIso_hom, ExactPairing.rightDualIso_hom,
+    F.map_rightMate_of_evaluation (η F) p₂ p₁ q₂ q₁ h₂ h₁, F.map_id]
 
 variable (F) in
 /-- A strong monoidal functor carries the comparison
