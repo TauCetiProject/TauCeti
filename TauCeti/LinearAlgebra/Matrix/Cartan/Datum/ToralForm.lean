@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 
@@ -193,6 +194,12 @@ theorem bichar_apply (t : Mˣ) (y z : Y) : T.bichar t y z = ↑(t ^ T.form y z) 
 /-- The toral bicharacter is symmetric. -/
 theorem bichar_comm (t : Mˣ) (y z : Y) : T.bichar t y z = T.bichar t z y :=
   AddChar.zpowBichar_comm t (fun _ _ => T.isSymm.eq _ _) y z
+
+/-- Exchanging the arguments of a toral bicharacter leaves it unchanged. -/
+@[simp]
+theorem flip_bichar (t : Mˣ) : (T.bichar t).flip = T.bichar t := by
+  ext y z
+  rw [AddChar.flip_apply, T.bichar_comm]
 
 /-- `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` when `tᴺ = u`. -/
 theorem bichar_simpleTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y : Y) :

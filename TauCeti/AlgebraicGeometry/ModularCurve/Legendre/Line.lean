@@ -28,8 +28,9 @@ substitutions `λ ↦ λ, 1 - λ, 1 / λ, 1 / (1 - λ), (λ - 1) / λ, λ / (λ 
 When `2` is invertible in `R`, the ring `R[u]` is the polynomial ring `R[j]` of the `j`-line, so
 the Legendre line is a finite free cover of degree six of the `j`-line, with the anharmonic group
 of these six substitutions acting on the fibres and having the `j`-line as its ring of invariants.
-This is the ring-theoretic input for identifying the coarse `j`-line away from `2` through the
-Legendre family (Katz–Mazur 8.2.1).
+This is the ring-theoretic part of the classical identification of the coarse `j`-line away from `2`
+through the Legendre family (Katz–Mazur 8.2.1). The proof of that theorem in
+`TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine` does not use it.
 
 ## The presentation over `R[u]`
 

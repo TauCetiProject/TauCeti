@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 public import TauCeti.RingTheory.Poisson.Cotangent
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.CyclicIsogeny
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Cyclic.Isogeny
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.WeierstrassIsogeny
 

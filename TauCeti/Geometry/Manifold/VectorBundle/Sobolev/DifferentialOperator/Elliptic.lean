@@ -442,9 +442,9 @@ theorem index_sobolevDifferentialOperatorCLM
     (hDD' : D.IsFormalAdjoint D' μ) (h : t + m = s) :
     (A.sobolevDifferentialOperatorCLM B hD h.le).index =
       (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') := by
-  rw [ContinuousLinearMap.index_eq_finrank_sub, hDe.ker_sobolevDifferentialOperatorCLM A B h.le,
-    (Submodule.quotientEquivOfIsCompl _ _
-      (hDe.isCompl_range_sobolevDifferentialOperatorCLM A B hμ hDD' h)).finrank_eq,
+  rw [ContinuousLinearMap.index_eq_finrank_sub_of_isCompl _
+      (hDe.isCompl_range_sobolevDifferentialOperatorCLM A B hμ hDD' h),
+    hDe.ker_sobolevDifferentialOperatorCLM A B h.le,
     ← (Submodule.equivMapOfInjective _ (A.ofContMDiffSection_injective s) _).finrank_eq,
     ← (Submodule.equivMapOfInjective _ (B.ofContMDiffSection_injective t) _).finrank_eq]
 

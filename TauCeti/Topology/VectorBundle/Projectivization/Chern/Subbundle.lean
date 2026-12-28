@@ -36,6 +36,8 @@ These are the steps of the computation of the Chern classes of a bundle split in
 * `TauCeti.HasLocalSubbundleFrames.totalChernClass_eq_mul_of_isCompl`: `c(E) = c(W) c(W')` for
   complementary subbundles `W` and `W'`.
 * `TauCeti.HasLocalSubbundleFrames.totalChernClass_eq_mul_orthogonal`: `c(E) = c(W) c(Wᗮ)`.
+* `TauCeti.HasLocalSubbundleFrames.hermitianSum_orthogonal_induction`: to prove a statement about
+  `E`, regard `W` and `Wᗮ` as vector bundles and `E` as isomorphic to `W ⊕ Wᗮ`.
 * `TauCeti.HasLocalSubbundleFrames.totalChernClass_eq_one_add`: `c(W) = 1 + c₁(W)` for a line
   subbundle.
 * `TauCeti.HasLocalSubbundleFrames.totalChernClass_comap_subtype`: the class of a subbundle of a
@@ -187,6 +189,49 @@ theorem totalChernClass_eq_mul_orthogonal (hW : HasLocalSubbundleFrames F (Fin n
     TauCeti.totalChernClass F E V = hW.totalChernClass * hW.orthogonal.totalChernClass :=
   have (x : B) : FiniteDimensional ℂ (E x) := VectorBundle.finiteDimensional ℂ F E x
   hW.totalChernClass_eq_mul_of_isCompl hW.orthogonal fun x ↦ (W x).isCompl_orthogonal
+
+omit [CompactSpace B] in
+/-- **Splitting off a subbundle.** To prove a statement about a bundle `E` of rank `n + m` with a
+subbundle `W` of rank `n`, regard `W` and its orthogonal complement `Wᗮ` as vector bundles with the
+fibre inner products of `E`, and `E` as isomorphic to their orthogonal direct sum by a fibrewise
+linear equivalence `Φ` that is continuous on total spaces. The `Fact`s are those needed to form the
+Chern classes of `W`, `Wᗮ` and `W ⊕ Wᗮ`, the last with the same model `V` as for `E`. -/
+theorem hermitianSum_orthogonal_induction (hW : HasLocalSubbundleFrames F (Fin n) W) {m : ℕ}
+    (hF : finrank ℂ F = n + m) (V : Type) [AddCommGroup V] [Module ℂ V]
+    [Fact (finrank ℂ V = finrank ℂ F)] {p : Prop}
+    (h : ∀ [TopologicalSpace (TotalSpace (Fin n → ℂ) fun x ↦ W x)]
+      [FiberBundle (Fin n → ℂ) fun x ↦ W x] [VectorBundle ℂ (Fin n → ℂ) fun x ↦ W x]
+      [ContinuousFiberNorm (Fin n → ℂ) fun x ↦ W x]
+      [TopologicalSpace (TotalSpace (Fin m → ℂ) fun x ↦ (W x)ᗮ)]
+      [FiberBundle (Fin m → ℂ) fun x ↦ (W x)ᗮ] [VectorBundle ℂ (Fin m → ℂ) fun x ↦ (W x)ᗮ]
+      [ContinuousFiberNorm (Fin m → ℂ) fun x ↦ (W x)ᗮ]
+      [Fact (finrank ℂ (EuclideanSpace ℂ (Fin n)) = finrank ℂ (Fin n → ℂ))]
+      [Fact (finrank ℂ (EuclideanSpace ℂ (Fin m)) = finrank ℂ (Fin m → ℂ))]
+      [Fact (finrank ℂ V = finrank ℂ ((Fin n → ℂ) × (Fin m → ℂ)))]
+      (Φ : Π x, HermitianSum ℂ (fun x ↦ W x) (fun x ↦ (W x)ᗮ) x ≃L[ℂ] E x),
+      (Continuous fun v : TotalSpace ((Fin n → ℂ) × (Fin m → ℂ))
+          (HermitianSum ℂ (fun x ↦ W x) fun x ↦ (W x)ᗮ) ↦
+        TotalSpace.mk' F v.proj (Φ v.proj v.snd)) → p) : p := by
+  let := subbundleTopology F (F' := Fin n → ℂ) W
+  let := hW.fiberBundle
+  have := hW.vectorBundle
+  have := continuousFiberNorm_subbundle F (Fin n → ℂ) W
+  have hWc : HasLocalSubbundleFrames F (Fin m) fun x ↦ (W x)ᗮ := by
+    simpa [hF] using hW.orthogonal
+  let := subbundleTopology F (F' := Fin m → ℂ) fun x ↦ (W x)ᗮ
+  let := hWc.fiberBundle
+  have := hWc.vectorBundle
+  have := continuousFiberNorm_subbundle F (Fin m → ℂ) fun x ↦ (W x)ᗮ
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin n)) = finrank ℂ (Fin n → ℂ)) := ⟨by simp⟩
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin m)) = finrank ℂ (Fin m → ℂ)) := ⟨by simp⟩
+  have : Fact (finrank ℂ V = finrank ℂ ((Fin n → ℂ) × (Fin m → ℂ))) :=
+    ⟨by simp [(Fact.out : finrank ℂ V = finrank ℂ F), hF]⟩
+  have (x : B) : FiniteDimensional ℂ (E x) := VectorBundle.finiteDimensional ℂ F E x
+  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl
+    (fun x ↦ (W x).isCompl_orthogonal)
+    (isEmbedding_totalSpace_subbundle F (Fin n → ℂ) W).continuous
+    (isEmbedding_totalSpace_subbundle F (Fin m → ℂ) fun x ↦ (W x)ᗮ).continuous
+  exact h Φ hΦ
 
 omit [FiniteDimensional ℂ F] in
 /-- The total Chern class of a line subbundle is `1 + c₁`. -/
