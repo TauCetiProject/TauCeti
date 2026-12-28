@@ -49,8 +49,9 @@ identity. An integral that does not converge absolutely is `0`.
 * `TauCeti.riemannLiouvilleIntegral_one`, `TauCeti.riemannLiouvilleIntegralRight_one`: the
   integrals of order `1` are the ordinary integrals.
 * `TauCeti.riemannLiouvilleIntegral_sub_cpow`, `TauCeti.riemannLiouvilleIntegralRight_sub_cpow`:
-  the power rules, `I^α_{a+} (y - a)^(β - 1) = Γ(β) / Γ(α + β) (x - a)^(α + β - 1)` and its
-  mirror image.
+  for `Re α > 0` and `Re β > 0`, the left-sided power rule
+  `I^α_{a+} (y - a)^(β - 1) = Γ(β) / Γ(α + β) (x - a)^(α + β - 1)` holds for `a < x`
+  and its right-sided counterpart holds for `x < b`.
 
 The semigroup law is in `TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Semigroup`.
 

@@ -58,7 +58,8 @@ so the identity theorem extends it there.
   `t ↦ t ^ (-z) x / (1 + t x)` on `(0, ∞)`.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
-* `Complex.integral_sub_cpow_mul_sub_cpow`: Euler's beta integral on an arbitrary interval,
+* `Complex.integral_sub_cpow_mul_sub_cpow`: Euler's beta integral for `u < x`,
+  `Re a > 0` and `Re b > 0`,
   `∫_u^x (t - u) ^ (a - 1) (x - t) ^ (b - 1) dt = Γ(a) Γ(b) / Γ(a + b) (x - u) ^ (a + b - 1)`.
 
 ## References
