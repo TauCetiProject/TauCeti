@@ -31,7 +31,7 @@ odd integer. The ambient inner product space need not be finite-dimensional.
 
 * `TauCeti.IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram`:
   `(S - ((n - r) / (α * r)) • 1) * (S + α⁻¹ • 1) = 0`.
-* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram`:
+* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram`:
   the eigenspace of `S` at `(n - r) / (α * r)` has dimension `r` (so it is an eigenvalue when the
   family is nonempty).
 * `TauCeti.IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram`: when `r ≥ 2` and `n ≠ 2 r`,
@@ -95,7 +95,7 @@ private theorem IsEquiangular.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_m
 spanning a subspace of dimension `r`, satisfies `G * G = c • G`, then the eigenspace of the Seidel
 matrix of its sign graph at `(n - r) / (α * r)` has dimension `r` (so `(n - r) / (α * r)` is an
 eigenvalue whenever the family is nonempty). -/
-theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram
+theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) {c : ℝ}
     (hG : gram ℝ x * gram ℝ x = c • gram ℝ x) :
     finrank ℝ (End.eigenspace ((signGraph x).seidelMatrix ℝ).mulVecLin
@@ -137,7 +137,7 @@ theorem IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram
       ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
         (α * finrank ℝ (Submodule.span ℝ (Set.range x))) = k := by
   classical
-  have hm₁ := hx.finrank_eigenspace_seidelMatrix_of_gram_mul_gram hα hG
+  have hm₁ := hx.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram hα hG
   have hm₂ := hx.finrank_eigenspace_seidelMatrix hα
   have hle : finrank ℝ (Submodule.span ℝ (Set.range x)) ≤ Fintype.card ι := finrank_range_le_card x
   exact (signGraph x).exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
@@ -157,7 +157,7 @@ theorem IsEquiangular.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram
   have hα : α ≠ 0 := hx.ne_zero_of_finrank_span_lt_card (by omega)
   have hquad := hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG
   rw [sub_smul_one_mul_sub_smul_one_comm] at hquad
-  have hm₁ := hx.finrank_eigenspace_seidelMatrix_of_gram_mul_gram hα hG
+  have hm₁ := hx.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram hα hG
   have hm₂ := hx.finrank_eigenspace_seidelMatrix hα
   exact (signGraph x).exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero hquad
     (by rw [hm₂]; omega) (by rw [hm₂, hm₁]; omega)
