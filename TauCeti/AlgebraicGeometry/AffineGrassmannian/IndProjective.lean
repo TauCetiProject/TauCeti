@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
+public import TauCeti.CategoryTheory.Subfunctor.DirectedUnion
 
 /-!
 # Ind-projectivity of the Laurent-series lattice functor
@@ -31,56 +32,61 @@ universe u
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-private theorem isProjectiveOver_latticeChartDiagram_obj (N : ℕ) :
-    ((latticeChartDiagram R n).obj N).left.IsProjectiveOver R := by
-  -- The identity compares the structure maps of the bundled chart and the coproduct chart.
-  let i : ((latticeChartDiagram R n).obj N).left ⟶ latticeChart R n N := 𝟙 _
-  have : i.IsOver (Spec (.of R)) :=
-    ⟨(Category.id_comp _).trans (Module.Grassmannian.over_schemeStableLocusCoproduct _ _)⟩
-  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (𝟙 _))
-  exact .of_isClosedImmersion R i
+/-- The increasing family of bounded lattice subfunctors on the double opposite coefficient
+category used by the functor of points. -/
+@[expose] noncomputable def boundedLatticeSubfunctors :
+    ℕ →o Subfunctor (unopUnop (CommAlgCat.{u} R) ⋙ latticeFunctor R n) where
+  toFun N :=
+    { obj A := (boundedLatticeSubfunctor R n N).obj A.unop.unop
+      map f := (boundedLatticeSubfunctor R n N).map f.unop.unop }
+  monotone' _ _ h A := boundedLatticeSubfunctor_monotone R n h A.unop.unop
+
+/-- The diagram of chart points is isomorphic to the diagram of bounded lattice subfunctors. -/
+@[expose] noncomputable def latticeChartPointsIso :
+    latticeChartDiagram R n ⋙ CommAlgCat.pointsFunctor R ≅
+      (boundedLatticeSubfunctors R n).subfunctorDiagram :=
+  NatIso.ofComponents
+    (fun N ↦ (Functor.isoWhiskerLeft (unopUnop (CommAlgCat.{u} R))
+      (boundedLatticeSubfunctorIso R n N)).symm) fun {N M} f ↦ by
+    have h := homOfLe_comp_boundedLatticeSubfunctorIso_hom (R := R) (n := n) (leOfHom f)
+    rw [Subsingleton.elim (homOfLE (leOfHom f)) f] at h
+    have h' := (Iso.comp_inv_eq (boundedLatticeSubfunctorIso R n M)).2 h.symm
+    rw [Category.assoc] at h'
+    -- Whiskering back identifies the double opposite of each test algebra with itself.
+    exact congrArg (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))) <|
+      (Iso.eq_inv_comp (boundedLatticeSubfunctorIso R n N)).2 h'
 
 /-- The cocone of the lattice charts, sending a chart point to its underlying lattice.
 An abbreviation so its vertex is definitionally the lattice functor. -/
 noncomputable abbrev latticeChartCocone :
-    Cocone (latticeChartDiagram R n ⋙ CommAlgCat.pointsFunctor R) where
-  pt := unopUnop (CommAlgCat.{u} R) ⋙ latticeFunctor R n
-  ι :=
-    { app := fun N ↦ Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
-        ((boundedLatticeSubfunctorIso R n N).inv ≫ (boundedLatticeSubfunctor R n N).ι)
-      naturality := fun {N M} f ↦ by
-        have h := homOfLe_comp_boundedLatticeSubfunctorIso_hom (R := R) (n := n) (leOfHom f)
-        rw [Subsingleton.elim (homOfLE (leOfHom f)) f] at h
-        have h' := congrArg (fun t ↦ (boundedLatticeSubfunctorIso R n N).inv ≫ t ≫
-          (boundedLatticeSubfunctorIso R n M).inv) h
-        simp only [Iso.hom_inv_id, Iso.inv_hom_id_assoc, Category.assoc, Category.comp_id] at h'
-        apply NatTrans.ext
-        funext A
-        apply ConcreteCategory.hom_ext
-        intro x
-        exact congrArg Subtype.val (ConcreteCategory.congr_hom
-          (NatTrans.congr_app h' A.unop.unop) x).symm }
+    Cocone (latticeChartDiagram R n ⋙ CommAlgCat.pointsFunctor R) :=
+  (Cocone.precompose (latticeChartPointsIso R n).hom).obj
+    (boundedLatticeSubfunctors R n).subfunctorDiagramCocone
+
+/-- A leg of the chart cocone forgets the pole bound on the lattice associated to a chart point. -/
+theorem latticeChartCocone_ι_app_app (N : ℕ) (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (x : ((latticeChartDiagram R n ⋙ CommAlgCat.pointsFunctor R).obj N).obj A) :
+    ((latticeChartCocone R n).ι.app N).app A x =
+      ((boundedLatticeSubfunctorIso R n N).inv.app A.unop.unop x).val :=
+  (rfl)
 
 /-- The Laurent-series lattice functor is the colimit of its diagram of bounded lattice charts. -/
-noncomputable def isColimitLatticeChartCocone : IsColimit (latticeChartCocone R n) := by
-  refine evaluationJointlyReflectsColimits _ fun A ↦
-    Types.FilteredColimit.isColimitOf' _ _ (fun Λ ↦ ?_) (fun N x y h ↦ ?_)
-  · obtain ⟨N, hN⟩ := ProjectiveLattice.exists_isBounded Λ
-    let e := boundedLatticeSubfunctorIso R n N
-    refine ⟨N, e.hom.app A.unop.unop ⟨Λ, hN⟩, ?_⟩
-    simp [e, latticeChartCocone]
-  · let e := boundedLatticeSubfunctorIso R n N
-    have he : e.inv.app A.unop.unop x = e.inv.app A.unop.unop y :=
-      Subtype.ext (by simpa [e, latticeChartCocone] using h)
-    exact ⟨N, 𝟙 _, congrArg _ ((injective_of_mono (e.inv.app A.unop.unop)) he)⟩
+noncomputable def isColimitLatticeChartCocone : IsColimit (latticeChartCocone R n) :=
+  (IsColimit.precomposeHomEquiv (latticeChartPointsIso R n) _).symm <|
+    (boundedLatticeSubfunctors R n).isColimitSubfunctorDiagramCocone <| by
+      ext A Λ
+      simp only [Subfunctor.iSup_obj, Subfunctor.top_obj]
+      have h := congrArg (fun S : Subfunctor (latticeFunctor R n) ↦ S.obj A.unop.unop)
+        (iSup_boundedLatticeSubfunctor R n)
+      rw [Subfunctor.iSup_obj, Subfunctor.top_obj] at h
+      exact Set.ext_iff.mp h Λ
 
 /-- The Laurent-series lattice functor is an ind-projective ind-scheme over the base ring.
 Its bounded subfunctors exhaust it and are represented by the projective lattice charts
 with closed immersion transitions. -/
 theorem isIndProjectiveIndScheme_latticeFunctor :
-    (unopUnop (CommAlgCat.{u} R) ⋙ latticeFunctor R n).IsIndProjectiveIndScheme := by
-  have (N : ℕ) := isProjectiveOver_latticeChartDiagram_obj R n N
-  exact .of_isColimit (isColimitLatticeChartCocone R n)
+    (unopUnop (CommAlgCat.{u} R) ⋙ latticeFunctor R n).IsIndProjectiveIndScheme :=
+  .of_isColimit (isColimitLatticeChartCocone R n)
     (fun N ↦ QuasiCompact.compactSpace_of_compactSpace
       (((latticeChartDiagram R n).obj N).left ↘ Spec (.of R)))
     (fun _ ↦ inferInstance) (fun _ ↦ inferInstance)

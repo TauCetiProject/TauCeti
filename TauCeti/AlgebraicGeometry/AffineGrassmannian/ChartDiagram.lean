@@ -91,6 +91,11 @@ instance isClosedImmersion_latticeChartDiagram_map_left {N M : ℕ} (f : N ⟶ M
   simpa only [MorphismProperty.op, Functor.op_obj, Functor.op_map, Quiver.Hom.unop_op,
     Functor.comp_obj, Functor.comp_map, Over.forget_obj, Over.forget_map, homOfLE_leOfHom f] using h
 
+/-- Every term of the lattice chart diagram is projective over `Spec R`. -/
+instance isProjectiveOver_latticeChartDiagram_obj_left (N : ℕ) :
+    ((latticeChartDiagram R n).obj N).left.IsProjectiveOver R :=
+  Module.Grassmannian.isProjectiveOver_overMk_schemeStableLocusCoproduct _ _
+
 end Diagram
 
 section Points
