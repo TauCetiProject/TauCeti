@@ -64,16 +64,12 @@ private theorem exists_diffeotopy_of_lift {f : Annulus → Annulus} (h₀ : ∀ 
     (hFf : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, stripToAnnulus (F p) = f (stripToAnnulus p))
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, F (p + (1, 0)) = F p + (1, 0)) :
     ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus, ⇑Φ.final = f := by
-  have hline {x : ℝ} {y : I} (hy : ∀ θ, (f (y, θ)).1 = y) : (F (x, y)).2 = y := by
-    have hp : ((x, y) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, y.property⟩
-    rw [← coe_fst_stripToAnnulus (hFS hp), hFf _ hp, stripToAnnulus_mk_coe, hy]
   obtain ⟨H, hH, hH0, hH1, hHS⟩ := exists_isotopy_strip_eqOn hF hdeck hFS hinj hinv
-    (fun x ↦ by simpa using hline (x := x) h₀) (fun x ↦ by simpa using hline (x := x) h₁)
-  obtain ⟨Φ, hΦ⟩ := exists_diffeotopy_of_isStripDiffeomorph (n := ⊤) le_top (by simpa using hH) hHS
-    (hH0 ▸ eqOn_refl _ _)
-  refine ⟨Φ, funext fun a ↦ ?_⟩
-  obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
-  rw [Diffeotopy.final_apply, hΦ 1 p hp, Icc.coe_one, hH1 hp, hFf p hp]
+    (fun x ↦ by simpa using snd_apply_mk_coe_of_lift hFS hFf h₀ x)
+    (fun x ↦ by simpa using snd_apply_mk_coe_of_lift hFS hFf h₁ x)
+  obtain ⟨Φ, hΦ, -⟩ := exists_diffeotopy_final_eq_of_isStripDiffeomorph (n := ⊤) le_top hFf
+    (by simpa using hH) hHS (hH0 ▸ eqOn_refl _ _) hH1
+  exact ⟨Φ, hΦ⟩
 
 /-- **Isotopy classes of annulus diffeomorphisms, up to reflection.** Let `f` be a smooth
 diffeomorphism of the closed annulus `[0, 1] × ℝ/ℤ` which maps the boundary circle `{0} × ℝ/ℤ` into

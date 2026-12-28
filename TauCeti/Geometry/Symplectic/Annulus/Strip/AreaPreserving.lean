@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Annulus.DensityNormalization
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Diffeomorph
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Symplectic.Annulus.AreaCorrection
 import TauCeti.Geometry.Symplectic.Annulus.FixedPoints
 import TauCeti.Geometry.Symplectic.Annulus.Strip.Extension
@@ -36,8 +35,6 @@ conjugating with the density normalization `TauCeti.stripDensityNormalization ρ
 
 ## Main results
 
-* `TauCeti.IsStripDiffeomorph.symm`: the inverse of a homeomorphism of the plane restricting to a
-  lift of a diffeomorphism of the annulus restricts to such a lift.
 * `TauCeti.isStripDiffeomorph_stripDensityNormalization`: the density normalization restricts to
   such a lift.
 * `TauCeti.exists_isotopy_strip_det_fderiv_eq_one`: the correction of an isotopy of the strip, from
@@ -59,44 +56,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-- If a homeomorphism `e` of the plane satisfies `TauCeti.IsStripDiffeomorph` and its inverse is
-differentiable at the points of the strip, then its inverse satisfies
-`TauCeti.IsStripDiffeomorph`. -/
-theorem IsStripDiffeomorph.symm {e : ℝ × ℝ ≃ₜ ℝ × ℝ} (he : IsStripDiffeomorph e)
-    (hd : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, DifferentiableAt ℝ e.symm p) :
-    IsStripDiffeomorph e.symm := by
-  have hmaps : MapsTo e.symm (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by
-    obtain ⟨q, hq, rfl⟩ := he.surjOn hp
-    simpa using hq
-  -- By the deck translation, `e` maps each boundary line onto itself.
-  have hline {y : ℝ} (hy : ∀ x, (e (x, y)).2 = y) (x : ℝ) : (e.symm (x, y)).2 = y := by
-    obtain ⟨q, hq, hqx⟩ := (image_setOf_snd_eq_of_apply_add (F := e) one_ne_zero
-      (fun ⟨a, b⟩ ↦ by simpa [Prod.ext_iff] using he.add_int (a, b) 1) (by fun_prop) hy).ge
-      (show ((x, y) : ℝ × ℝ) ∈ {p : ℝ × ℝ | p.2 = y} from rfl)
-    rw [← hqx, e.symm_apply_apply]
-    exact hq
-  refine ⟨⟨fun p k ↦ ?_, hmaps, e.symm.injective.injOn, fun p hp ↦ ?_⟩, fun p hp ↦ ?_,
-    hline he.snd_mk_zero, hline he.snd_mk_one⟩
-  · rw [e.symm_apply_eq, he.add_int, e.apply_symm_apply]
-  · refine (ContinuousLinearMap.isInvertible_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 ?_)
-    exact det_fderiv_ne_zero_of_eqOn_comp_id (S := univ) uniqueDiffWithinAt_univ (hd p hp)
-      (differentiableAt_of_isInvertible_fderiv (he.isInvertible _ (hmaps hp)))
-      (fun q _ ↦ e.apply_symm_apply q) (mem_univ p)
-  · exact ⟨e p, he.mapsTo hp, e.symm_apply_apply p⟩
-
-/-- A smooth family of maps satisfying `TauCeti.IsStripDiffeomorph` which starts at the identity
-has positive Jacobian determinants on the strip. -/
-theorem IsStripDiffeomorph.det_fderiv_pos {k : ℝ → ℝ × ℝ → ℝ × ℝ}
-    (hk : ContDiff ℝ 1 fun q : ℝ × ℝ × ℝ ↦ k q.1 q.2) (hS : ∀ t, IsStripDiffeomorph (k t))
-    (h0 : k 0 = id) (t : ℝ) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-    0 < (fderiv ℝ (k t) p).det :=
-  det_pos_of_continuous_of_forall_det_ne_zero (A := fun s ↦ fderiv ℝ (k s) p)
-    (ContDiff.fderiv (f := fun s x ↦ k s x) (g := fun _ ↦ p) (n := 0) hk contDiff_const
-      (by norm_num)).continuous
-    (fun s ↦ ((ContinuousLinearMap.isInvertible_iff_isUnit_det _).1
-      ((hS s).isInvertible p hp)).ne_zero)
-    (x₀ := 0) (by simp [h0]) t
-
 /-- **The area-preserving correction of an isotopy of the strip.** Let `k t`, `t ∈ ℝ`, be maps of
 the plane, jointly smooth in `(t, p)`, which restrict to lifts of diffeomorphisms of the closed
 annulus preserving each boundary circle, with `k 0 = id`. If `k 1` preserves `dx ∧ dy` on the strip,
@@ -111,7 +70,7 @@ theorem exists_isotopy_strip_det_fderiv_eq_one {k : ℝ → ℝ × ℝ → ℝ �
   obtain ⟨ψ, hψ, -, hψid, hψdeck, hψt⟩ := exists_det_fderiv_comp_eq_one_of_bijOn (r := ⊤) le_top
     (h := k) (by simpa [uncurry_def] using hk) (fun t p ↦ by simpa using (hS t).add_int p 1)
     (fun t _ ↦ (hS t).bijOn)
-    fun t _ p hp ↦ IsStripDiffeomorph.det_fderiv_pos (hk.of_le (by simp)) hS h0 t hp
+    fun t _ p hp ↦ det_fderiv_pos_of_isStripDiffeomorph_of_eq_id (hk.of_le (by simp)) hS h0 t hp
   -- The correction is only controlled for `t ∈ [0, 1]`; reparametrize by `smoothTransition`.
   have hτ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
     ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
@@ -206,8 +165,7 @@ theorem exists_isotopy_strip_mul_det_fderiv_eq {f : ℝ × ℝ → ℝ × ℝ}
   have hΦc' : ContDiff ℝ ∞ Φ.symm := contDiff_stripDensityNormalizationHomeomorph_symm hρ'
   have hΦ : IsStripDiffeomorph Φ := by
     simpa [Φ] using isStripDiffeomorph_stripDensityNormalization hρ₁ hper' hc hle
-  have hΦ' : IsStripDiffeomorph Φ.symm :=
-    hΦ.symm fun p _ ↦ hΦc'.differentiable (by simp) p
+  have hΦ' : IsStripDiffeomorph Φ.symm := hΦ.symm
   -- An isotopy `h` from the identity to `f`, not yet preserving area, and its conjugate by `Φ`.
   obtain ⟨h, hh, hh0, hh1, hhS⟩ := exists_isotopy_strip_eqOn hf hdeck hmaps hinj
     (fun p hp ↦ (ContinuousLinearMap.isInvertible_iff_isUnit_det _).2 <|

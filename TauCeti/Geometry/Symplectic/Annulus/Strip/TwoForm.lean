@@ -24,9 +24,10 @@ translates statements about two-forms on the surface with boundary `A` into calc
 
 * the density is smooth on `S`, up to its boundary (`TauCeti.contDiffOn_stripDensity`), and
   `1`-periodic in `x` (`TauCeti.stripDensity_add_one`);
-* it vanishes nowhere on `S` when `σ` is nondegenerate, that is, an area form
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.stripDensity_ne_zero`), and then it has constant sign
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.stripDensity_pos_or_neg`);
+* it determines `σ` (`TauCeti.eqOn_stripDensity_iff`);
+* it vanishes nowhere on `S` exactly when `σ` is nondegenerate, that is, an area form
+  (`TauCeti.SmoothTwoForm.isNondegenerate_iff_forall_stripDensity_ne_zero`), and then it has
+  constant sign (`TauCeti.SmoothTwoForm.IsNondegenerate.stripDensity_pos_or_neg`);
 * a map `g` of `A` with a lift `G` to `S` satisfies `g^* σ = σ` exactly when
   `ρ (G p) det DG_p = ρ p` for all `p ∈ S`
   (`TauCeti.mpullback_eq_self_iff_stripDensity_mul_det`).
@@ -48,49 +49,6 @@ private theorem mdifferentiableWithinAt_stripToAnnulus {p : ℝ × ℝ}
     (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     MDifferentiableWithinAt 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1) p :=
   contMDiffOn_stripToAnnulus.mdifferentiableOn one_ne_zero p hp
-
-/-- The differential within the strip of the projection of the strip onto the annulus is
-invertible at every point of the strip, including the points of the boundary lines. -/
-theorem isInvertible_mfderivWithin_stripToAnnulus {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-    (mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1)
-      p).IsInvertible := by
-  have hS := uniqueDiffOn_strip p hp
-  have hπ := (mdifferentiableWithinAt_stripToAnnulus hp).hasMFDerivWithinAt
-  set L := mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1) p
-  have hinj (v : ℝ × ℝ) (hv : L v = 0) : v = 0 := by
-    -- The second coordinate of the plane is the first coordinate of the projection.
-    have h2 : v.2 = 0 := by
-      have hval : MDifferentiableAt ((𝓡∂ 1).prod 𝓘(ℝ)) 𝓘(ℝ) (fun a : Annulus ↦ (a.1 : ℝ))
-          (stripToAnnulus p) :=
-        (contMDiff_subtypeVal_Icc.comp contMDiff_fst).mdifferentiable one_ne_zero _
-      let B := mfderiv ((𝓡∂ 1).prod 𝓘(ℝ)) 𝓘(ℝ) (fun a : Annulus ↦ (a.1 : ℝ)) (stripToAnnulus p)
-      let A : ℝ × ℝ →L[ℝ] ℝ := B.comp L
-      have h : HasFDerivWithinAt Prod.snd A (univ ×ˢ Icc 0 1) p :=
-        (hval.hasMFDerivAt.comp_hasMFDerivWithinAt p hπ).hasFDerivWithinAt.congr
-          (fun q hq ↦ (coe_fst_stripToAnnulus hq).symm) (coe_fst_stripToAnnulus hp).symm
-      have hAv : A v = 0 := (congrArg B hv).trans (map_zero B)
-      rw [← hAv, hS.eq h hasFDerivWithinAt_snd]
-      rfl
-    -- The first coordinate, modulo `ℤ`, is the second coordinate of the projection.
-    have h1 : v.1 = 0 := by
-      have hker : ∀ A, HasMFDerivWithinAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) (Prod.snd ∘ stripToAnnulus)
-          (univ ×ˢ Icc 0 1) p A → A v = 0 := fun A hA ↦ by
-        have h := (hasMFDerivAt_snd (I := 𝓡∂ 1) (I' := 𝓘(ℝ))
-          (stripToAnnulus p)).comp_hasMFDerivWithinAt p hπ
-        rw [hS.uniqueMDiffWithinAt.eq hA h]
-        let B := ContinuousLinearMap.snd ℝ (EuclideanSpace ℝ (Fin 1)) ℝ
-        exact (congrArg B hv).trans (map_zero B)
-      rw [show Prod.snd ∘ stripToAnnulus = (fun x : ℝ ↦ (x : AddCircle (1 : ℝ))) ∘ Prod.fst from
-        funext snd_stripToAnnulus] at hker
-      have hcoe := AddCircle.isLocalDiffeomorph_coe (1 : ℝ) 1 p.1
-      refine (hcoe.isInvertible_mfderiv one_ne_zero).injective (Eq.trans ?_ (map_zero _).symm)
-      exact hker _ ((hcoe.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp_hasMFDerivWithinAt p
-        (hasFDerivWithinAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ)).hasMFDerivWithinAt)
-    exact Prod.ext h1 h2
-  -- The tangent spaces are the model spaces by definition; both have dimension two.
-  let L' : ℝ × ℝ →ₗ[ℝ] EuclideanSpace ℝ (Fin 1) × ℝ := L.toLinearMap
-  have hL' : Injective L' := (injective_iff_map_eq_zero L').2 hinj
-  exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq L' hL' (by simp)).toContinuousLinearEquiv, rfl⟩
 
 /-- Two two-forms at the image of a point `p` of the strip agree as soon as their pullbacks to the
 tangent space of the strip at `p` agree on the standard basis. -/
@@ -132,8 +90,15 @@ theorem stripDensity_def (σ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulu
 @[simp]
 theorem stripDensity_neg (σ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus) (p : ℝ × ℝ) :
     stripDensity (-σ) p = -stripDensity σ p := by
-  rw [stripDensity_def, stripDensity_def, Submodule.coe_neg, map_neg]
-  rfl
+  rw [stripDensity_def, stripDensity_def, Submodule.coe_neg, map_neg, Pi.neg_apply,
+    neg_apply]
+
+/-- A smooth two-form on the closed annulus is determined by its density on the strip. -/
+theorem eqOn_stripDensity_iff {τ : SmoothTwoForm ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus} :
+    EqOn (stripDensity σ) (stripDensity τ) (univ ×ˢ Icc 0 1) ↔ σ = τ := by
+  refine ⟨fun h ↦ Subtype.ext (funext fun a ↦ ?_), fun h ↦ h ▸ eqOn_refl _ _⟩
+  obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
+  exact ext_stripToAnnulus hp (h hp)
 
 /-- The density of a smooth two-form is smooth on the strip, up to its boundary. -/
 theorem contDiffOn_stripDensity : ContDiffOn ℝ ∞ (stripDensity σ) (univ ×ˢ Icc 0 1) := fun p hp ↦ by
@@ -195,18 +160,30 @@ theorem mpullback_eq_self_iff_stripDensity_mul_det {g : Annulus → Annulus}
       mpullbackWithin_univ] at h
     rw [← mpullbackWithin_stripToAnnulus_comp_apply hp (hG p hp) hGS, h, stripDensity_def,
       SmoothForm.coe_mpullback]
-  refine ⟨fun h p hp ↦ by rw [← key hp, h], fun h ↦ Subtype.ext (funext fun a ↦ ?_)⟩
-  obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
-  exact ext_stripToAnnulus hp ((key hp).trans (h p hp))
+  exact ⟨fun h p hp ↦ by rw [← key hp, h],
+    fun h ↦ eqOn_stripDensity_iff.1 fun p hp ↦ (key hp).trans (h p hp)⟩
 
-namespace SmoothTwoForm.IsNondegenerate
+namespace SmoothTwoForm
+
+/-- A smooth two-form on the closed annulus is an area form exactly when its density vanishes
+nowhere on the strip. -/
+theorem isNondegenerate_iff_forall_stripDensity_ne_zero :
+    σ.IsNondegenerate ↔ ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, stripDensity σ p ≠ 0 := by
+  rw [isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two (by simp)]
+  refine ⟨fun hσ p hp h ↦ hσ (stripToAnnulus p) (ext_stripToAnnulus (β := 0) hp ?_),
+    fun hσ a h ↦ ?_⟩
+  · rw [← stripDensity_def, h, map_zero]
+    simp
+  · obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
+    refine hσ p hp ?_
+    rw [stripDensity_def, mpullbackWithin_apply, h, zero_apply]
+
+namespace IsNondegenerate
 
 /-- The density of an area form vanishes nowhere on the strip. -/
 theorem stripDensity_ne_zero (hσ : σ.IsNondegenerate) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : stripDensity σ p ≠ 0 := fun h ↦ by
-  refine hσ.apply_ne_zero (stripToAnnulus p) (ext_stripToAnnulus (β := 0) hp (h.trans ?_))
-  rw [map_zero]
-  rfl
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : stripDensity σ p ≠ 0 :=
+  isNondegenerate_iff_forall_stripDensity_ne_zero.1 hσ p hp
 
 /-- The density of an area form is positive on the whole strip or negative on the whole strip. -/
 theorem stripDensity_pos_or_neg (hσ : σ.IsNondegenerate) :
@@ -220,6 +197,8 @@ theorem stripDensity_pos_or_neg (hσ : σ.IsNondegenerate) :
   obtain ⟨r, hr, hr0⟩ := hS.intermediate_value hp hq hc ⟨hpσ, hqσ⟩
   exact hσ.stripDensity_ne_zero hr hr0
 
-end SmoothTwoForm.IsNondegenerate
+end IsNondegenerate
+
+end SmoothTwoForm
 
 end TauCeti
