@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Matroid.ChowRing.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Geometric
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.GradedFunLike
 import TauCeti.Order.ModularLattice.Grade
@@ -57,11 +56,16 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Matroid
 
-variable {α : Type*} (M : Matroid α) (R : Type*) [CommRing R]
+variable {α : Type*} (M : Matroid α) (R : Type*)
+
+section
+
+variable [CommSemiring R]
 
 /-- The relations in the maximal building set presentation of the Chow ring.
-For each atom `A` the linear relation includes every flat containing `A`, including `A`
-itself and the ground set. -/
+When the lattice of flats is finite, the linear relation for each atom `A` sums the variables
+of all flats containing `A`, including `A` itself and the ground set. In general, `finsum`
+is zero when the summand has infinite support. -/
 def atomChowRelations : Set (MvPolynomial {F : M.Flat // F ≠ ⊥} R) :=
   {p | ∃ F G : {F : M.Flat // F ≠ ⊥}, ¬F ≤ G ∧ ¬G ≤ F ∧ p = X F * X G} ∪
   {p | ∃ A : M.Flat, IsAtom A ∧ p = ∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊥} | A ≤ F.val}, X F}
@@ -87,6 +91,10 @@ def atomChowIdeal : HomogeneousIdeal (homogeneousSubmodule {F : M.Flat // F ≠ 
 @[simp]
 theorem toIdeal_atomChowIdeal : (M.atomChowIdeal R).toIdeal = Ideal.span (M.atomChowRelations R) :=
   (rfl)
+
+end
+
+variable [CommRing R]
 
 namespace ChowRing
 
@@ -133,11 +141,9 @@ theorem xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le {F G : M.Flat}
 
 variable [Finite M.Flat]
 
-private theorem alpha_eq_finsum_sdiff_top {e : α} (he : M.IsNonloop e) :
-    (alpha : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∈ F} \ {⊤}, x F := by
-  have ht : {⊤} ⊆ {F : M.Flat | e ∈ F} := singleton_subset_iff.2 he.mem_ground
-  rw [alpha_eq_finsum he, ← finsum_mem_add_sdiff ht (toFinite _), finsum_mem_singleton,
-    x_top, zero_add]
+private theorem alpha_eq_finsum_ne_top {e : α} (he : M.IsNonloop e) :
+    (alpha : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∈ F ∧ F ≠ ⊤}, x F := by
+  rw [alpha_eq_finsum he, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, x_top, zero_add]
 
 /-- The linear atom relation in the proper-flat Chow ring. -/
 theorem finsum_xWithTop_eq_zero {A : M.Flat} (hA : IsAtom A) :
@@ -146,29 +152,28 @@ theorem finsum_xWithTop_eq_zero {A : M.Flat} (hA : IsAtom A) :
   have hs : Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
     Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he.mem_ground)).trans
       singleton_subset_iff
-  have ht : {⊤} ⊆ {F : M.Flat | e ∈ F} := singleton_subset_iff.2 he.mem_ground
-  rw [hs, ← finsum_mem_add_sdiff ht (toFinite _), finsum_mem_singleton, xWithTop_top,
-    alpha_eq_finsum_sdiff_top he, neg_add_eq_zero]
+  rw [hs, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, xWithTop_top,
+    alpha_eq_finsum_ne_top he, neg_add_eq_zero]
   exact finsum_mem_congr rfl fun _ h ↦ (xWithTop_of_ne_top h.2).symm
 
 omit [Finite M.Flat] in
 /-- Index the upper sums in the atom relations by the maximal building set variables. -/
-private theorem finsum_nonbot {A : M.Flat} (hA : A ≠ ⊥) {N : Type*} [AddCommMonoid N]
-    (f : M.Flat → N) :
+private theorem finsum_nonbot {A : M.Flat} {N : Type*} [AddCommMonoid N]
+    (f : M.Flat → N) (hf : f ⊥ = 0) :
     ∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊥} | A ≤ F.val}, f F.val = ∑ᶠ F ∈ Ici A, f F := by
-  refine finsum_mem_eq_of_bijOn Subtype.val ⟨fun _ h ↦ h, Subtype.val_injective.injOn, ?_⟩
-    fun _ _ ↦ rfl
-  exact fun F h ↦ ⟨⟨F, ((bot_lt_iff_ne_bot.2 hA).trans_le h).ne'⟩, h, rfl⟩
+  rw [← finsum_mem_image Subtype.val_injective.injOn]
+  refine finsum_mem_inter_support_eq' _ _ _ fun F hF ↦ ?_
+  exact ⟨by rintro ⟨G, hG, rfl⟩; exact hG, fun h ↦ ⟨⟨F, fun e ↦ hF (e ▸ hf)⟩, h, rfl⟩⟩
 
 /-- Evaluating the upper sum of variables gives the sum of the corresponding classes
 over the full upper interval in the lattice of flats. -/
-theorem aeval_xWithTop_finsum_X {G : M.Flat} (hG : G ≠ ⊥) :
+theorem aeval_xWithTop_finsum_X {G : M.Flat} :
     aeval (fun F : {F : M.Flat // F ≠ ⊥} ↦ xWithTop F.val)
         (∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊥} | G ≤ F.val}, (X F : MvPolynomial _ R)) =
       ∑ᶠ F ∈ Ici G, (xWithTop F : M.ChowRing R) := by
   rw [TauCeti.map_finsum_mem _ _ (toFinite _)]
   simp only [aeval_X]
-  exact finsum_nonbot hG xWithTop
+  exact finsum_nonbot xWithTop xWithTop_bot
 
 /-- Evaluation of the maximal building set variables in the proper-flat ring. -/
 private def evalWithTop :
@@ -180,7 +185,7 @@ private def evalWithTop :
     rcases (mem_atomChowRelations_iff M R).1 hq with ⟨F, G, hFG, hGF, rfl⟩ | ⟨A, hA, rfl⟩
     · simp only [map_mul, aeval_X]
       exact xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le hFG hGF
-    · rw [aeval_xWithTop_finsum_X hA.ne_bot, finsum_xWithTop_eq_zero hA]
+    · rw [aeval_xWithTop_finsum_X, finsum_xWithTop_eq_zero hA]
 
 private theorem evalWithTop_mk (p : MvPolynomial {F : M.Flat // F ≠ ⊥} R) :
     evalWithTop (Ideal.Quotient.mk (M.atomChowIdeal R).toIdeal p) =
@@ -214,7 +219,7 @@ private theorem finsum_atomClass_eq_zero {e : α} (he : M.IsNonloop e) :
   have hs : Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
     Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he.mem_ground)).trans
       singleton_subset_iff
-  rw [← hs, ← finsum_nonbot hA.ne_bot]
+  rw [← hs, ← finsum_nonbot atomClass (by simp [atomClass])]
   have h := Ideal.Quotient.eq_zero_iff_mem.2 <| Ideal.subset_span <|
     (mem_atomChowRelations_iff M R).2 (.inr ⟨_, hA, rfl⟩)
   rw [TauCeti.map_finsum_mem _ _ (toFinite _)] at h
@@ -241,10 +246,9 @@ private theorem toAtomPresentation_xWithTop {F : M.Flat} (hF : F ≠ ⊥) :
   subst F
   obtain ⟨e, he, heb⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hF)
   have hnl : M.IsNonloop e := (not_isLoop_iff he).1 heb
-  have hs : {⊤} ⊆ {F : M.Flat | e ∈ F} := singleton_subset_iff.2 he
   have h := finsum_atomClass_eq_zero (R := R) hnl
-  rw [← finsum_mem_add_sdiff hs (toFinite _), finsum_mem_singleton, add_eq_zero_iff_eq_neg] at h
-  rw [xWithTop_top, map_neg, alpha_eq_finsum_sdiff_top hnl,
+  rw [finsum_mem_eq_add_finsum_mem_ne_top hnl.mem_ground, add_eq_zero_iff_eq_neg] at h
+  rw [xWithTop_top, map_neg, alpha_eq_finsum_ne_top hnl,
     TauCeti.map_finsum_mem _ _ (toFinite _), h]
   exact congrArg Neg.neg (finsum_mem_congr rfl fun _ hG ↦ toAtomPresentation_x hG.2)
 
@@ -285,6 +289,13 @@ theorem atomPresentationEquiv_symm_xWithTop {F : M.Flat} (hF : F ≠ ⊥) :
   (atomPresentationEquiv M R).symm_apply_eq.mpr
     (atomPresentationEquiv_mk_X (R := R) ⟨F, hF⟩).symm
 
+/-- The common coordinate sum corresponds to the negative of the ground-set variable. -/
+@[simp]
+theorem atomPresentationEquiv_symm_alpha (h : (⊤ : M.Flat) ≠ ⊥) :
+    (atomPresentationEquiv M R).symm alpha = -Ideal.Quotient.mk _ (X ⟨⊤, h⟩) := by
+  simpa only [xWithTop_top, map_neg, neg_eq_iff_eq_neg] using
+    atomPresentationEquiv_symm_xWithTop (R := R) h
+
 @[simp]
 theorem atomPresentationEquiv_symm_x {F : M.Flat} (hb : F ≠ ⊥) (ht : F ≠ ⊤) :
     (atomPresentationEquiv M R).symm (x F) = Ideal.Quotient.mk _ (X ⟨F, hb⟩) := by
@@ -315,10 +326,7 @@ private theorem xWithTop_mul_finsum_pow_sup {H G : M.Flat} (h : ¬G ≤ H) (n : 
     refine finsum_mem_eq_zero_of_forall_eq_zero fun K ⟨hGK, hK⟩ ↦ ?_
     exact xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le
       (fun hHK ↦ hK (sup_le hHK hGK)) (fun hKH ↦ h (le_trans hGK hKH))
-  rw [← sub_eq_zero, ← mul_sub]
-  obtain ⟨c, hc⟩ := sub_dvd_pow_sub_pow (∑ᶠ K ∈ Ici G, (xWithTop K : M.ChowRing R))
-    (∑ᶠ K ∈ Ici (H ⊔ G), xWithTop K) n
-  rw [hc, ← mul_assoc, mul_sub, heq, sub_self, zero_mul]
+  exact (SemiconjBy.pow_right (heq.trans (mul_comm _ _)) n).eq.trans (mul_comm _ _)
 
 /-- The induction includes the empty monomial (`F = ⊥`, `z = 1`) as well as `z = x_F`. -/
 private theorem mul_finsum_xWithTop_pow_eq_zero {n : ℕ} {F G : M.Flat} (hFG : F < G)
@@ -392,7 +400,7 @@ theorem mem_atomChowIdeal_iff {p : MvPolynomial {F : M.Flat // F ≠ ⊥} R} :
 theorem finsum_X_pow_mem_atomChowIdeal {G : M.Flat} (hG : G ≠ ⊥) {n : ℕ} (hr : M.eRk G ≤ n) :
     (∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊥} | G ≤ F.val}, X F) ^ n ∈
       (M.atomChowIdeal R).toIdeal := by
-  rw [mem_atomChowIdeal_iff, map_pow, aeval_xWithTop_finsum_X hG,
+  rw [mem_atomChowIdeal_iff, map_pow, aeval_xWithTop_finsum_X,
     finsum_xWithTop_pow_eq_zero hG hr]
 
 /-- The power relation for the rank gap between two nested nonbottom flats belongs to
@@ -401,7 +409,7 @@ theorem X_mul_finsum_X_pow_mem_atomChowIdeal {F : {F : M.Flat // F ≠ ⊥}} {G 
     (hFG : F.val < G) {n : ℕ} (hr : M.eRk G ≤ M.eRk F.val + n) :
     X F * (∑ᶠ H ∈ {H : {H : M.Flat // H ≠ ⊥} | G ≤ H.val}, X H) ^ n ∈
       (M.atomChowIdeal R).toIdeal := by
-  rw [mem_atomChowIdeal_iff, map_mul, aeval_X, map_pow, aeval_xWithTop_finsum_X hFG.ne_bot,
+  rw [mem_atomChowIdeal_iff, map_mul, aeval_X, map_pow, aeval_xWithTop_finsum_X,
     xWithTop_mul_finsum_pow_eq_zero hFG hr]
 
 end Matroid

@@ -213,7 +213,7 @@ private theorem finsum_mem_subtype {N : Type*} [AddCommMonoid N] {i : α} (hi : 
   rw [← hS, finsum_mem_image Subtype.val_injective.injOn]
 
 /-- A sum over the flats containing an element `i` of the ground set splits off the top flat. -/
-private theorem finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
+theorem finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
     [AddCommMonoid N] {i : α} (hi : i ∈ M.E) (f : M.Flat → N) :
     ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, f F = f ⊤ + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ ⊤}, f F := by
   have hS : {F : M.Flat | i ∈ F} = insert ⊤ {F : M.Flat | i ∈ F ∧ F ≠ ⊤} := by
