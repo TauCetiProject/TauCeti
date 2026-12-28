@@ -154,9 +154,9 @@ theorem isPerfectSet_hammingRel_iff {C : Finset (ι → α)} {t : ℕ} :
 
 /-- The perfect-set condition in the Hamming scheme is equivalent to the perfect-code
 condition on the underlying set of words. -/
-theorem isPerfectSet_hammingRel_iff_isPerfect {C : Finset (ι → α)} {t : ℕ} :
-    IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ (C : Set (ι → α)).IsPerfect t := by
-  simp only [isPerfectSet_hammingRel_iff, Set.isPerfect_iff, Finset.mem_coe]
+theorem isPerfectSet_hammingRel_iff_isPerfectCode {C : Finset (ι → α)} {t : ℕ} :
+    IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ (C : Set (ι → α)).IsPerfectCode t := by
+  simp only [isPerfectSet_hammingRel_iff, Set.isPerfectCode_iff, Finset.mem_coe]
 
 /-- In a perfect code of radius `t`, every word is within distance `t` of exactly one codeword. -/
 theorem card_filter_hammingDist_le_eq_one_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}

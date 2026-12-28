@@ -18,7 +18,7 @@ word has `V_q(n, t) = ∑_{i ≤ t} (n choose i) (q - 1)^i` words (`Nat.hammingB
 `2 t` has pairwise disjoint balls of radius `t`
 (`TauCeti.pairwiseDisjoint_hammingBall_of_two_mul_lt`), and counting their union among all `q^n`
 words gives the sphere-packing bound `|C| · V_q(n, t) ≤ q^n`. Its equality case is exactly
-perfection: every word lies within distance `t` of a unique codeword (`Set.IsPerfect`,
+perfection: every word lies within distance `t` of a unique codeword (`Set.IsPerfectCode`,
 defined in `TauCeti.InformationTheory.Hamming.Perfect`).
 
 ## Main results
@@ -63,14 +63,14 @@ theorem card_mul_hammingBallVolume_eq_iff (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
     #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
         Fintype.card α ^ Fintype.card ι ↔
-      (C : Set (ι → α)).IsPerfect t := by
+      (C : Set (ι → α)).IsPerfectCode t := by
   classical
   constructor
   · intro heq
     have hcov : C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) = univ :=
       eq_univ_of_card _ <| by
         rw [Fintype.card_fun, ← heq, card_biUnion_hammingBall_of_two_mul_lt C t hC]
-    refine Set.isPerfect_iff_forall_exists_and_two_mul_lt.mpr ⟨fun y => ?_, hC⟩
+    refine Set.isPerfectCode_iff_forall_exists_and_two_mul_lt.mpr ⟨fun y => ?_, hC⟩
     have hy : y ∈ C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) := by
       rw [hcov]; exact mem_univ y
     obtain ⟨x, hx, hxy⟩ := mem_biUnion.mp hy
