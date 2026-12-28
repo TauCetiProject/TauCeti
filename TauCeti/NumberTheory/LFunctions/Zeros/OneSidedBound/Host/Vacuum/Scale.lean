@@ -173,7 +173,8 @@ theorem exists_isVacuumScale_hostWeilData (P : Parameters) (s : ℕ) {n : Type*}
     (fun σ x ↦ (show Fintype.card ((Fin (P.q₁ s) × Fin (P.q₁ s)) × n) = P.q₁ s ^ 2 by
       simp [hn, sq]) ▸ hF.norm_map_apply_finVec_le_of_isCMLattice P.prime_d.squarefree
       P.d_mod_eight hC (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s
-        (P.baseField_int_mul_mem (fun _ ↦ hC.isCMPoint.cmOmega_mul_mem)) hδ hperiod i) σ x)
+        (P.baseField_ringOfIntegers_mul_mem (fun _ ↦ hC.isCMPoint.cmOmega_mul_mem)) hδ hperiod i)
+        σ x)
     (fun p _ ι x ↦ hint (PadicAlgCl p) (ι : ℂ →+* PadicAlgCl p) x) ?_
   calc
     (((P.q₁ s ^ 2) ^ Fintype.card (InfinitePlace (P.hostField s) × n) : ℕ) : ℝ) *

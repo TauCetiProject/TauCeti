@@ -64,8 +64,9 @@ For the frame of the powers of `ζ` these data satisfy:
   `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
 * `TauCeti.OneSidedBound.Parameters.mem_toFractionalIdeal_of_isIntegral`: every algebraic integer
   of the host lies in `𝔞₀`.
-* `TauCeti.OneSidedBound.Parameters.baseField_int_mul_mem`: every additive subgroup of `ℂ` stable
-  under multiplication by `cmOmega P.d` is stable under multiplication by integers of `ℚ(√-d)`.
+* `TauCeti.OneSidedBound.Parameters.baseField_ringOfIntegers_mul_mem`: every additive subgroup of
+  `ℂ` stable under multiplication by `cmOmega P.d` is stable under multiplication by integers of
+  `ℚ(√-d)`.
 The tight frame of the powers of `ζ` is the case `z = ζ` of
 `TauCeti.OneSidedBound.Parameters.sum_embedding_pow_mul_conj_of_isPrimitiveRoot` in
 `Place/Host.lean`.
@@ -302,7 +303,7 @@ theorem mem_toFractionalIdeal_of_isIntegral {x : P.hostField s} (hx : IsIntegral
 
 /-- Every additive subgroup of `ℂ` stable under multiplication by `cmOmega P.d` is stable under
 multiplication by integers of `P.baseField`. -/
-theorem baseField_int_mul_mem {S : Type*} [SetLike S ℂ] [AddSubgroupClass S ℂ] {Λ : S}
+theorem baseField_ringOfIntegers_mul_mem {S : Type*} [SetLike S ℂ] [AddSubgroupClass S ℂ] {Λ : S}
     (hω : ∀ l ∈ Λ, cmOmega P.d * l ∈ Λ) (a : 𝓞 P.baseField) {l : ℂ} (hl : l ∈ Λ) :
     ((a : P.baseField) : ℂ) * l ∈ Λ :=
   mul_mem_of_exists_int_add_mul_cmOmega hω

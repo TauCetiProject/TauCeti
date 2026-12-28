@@ -113,7 +113,7 @@ theorem exists_isResolutionProduct
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
   have hC : L.IsCMLattice P.d t a₁ := ⟨hnp, hcm⟩
-  have hΛ := P.baseField_int_mul_mem (fun _ ↦ hcm.cmOmega_mul_mem)
+  have hΛ := P.baseField_ringOfIntegers_mul_mem (fun _ ↦ hcm.cmOmega_mul_mem)
   obtain ⟨F, hF, hinv⟩ := (P.hostWeilData s).exists_isResolutionProduct_monomialSection (b := b)
     (w := w) (m := m) (M := M) hcm P.d_mod_eight
     (fun τ ↦ P.apply_traceOne_hostWeilData s ((P.hostCMType s).embedding_mem τ))
