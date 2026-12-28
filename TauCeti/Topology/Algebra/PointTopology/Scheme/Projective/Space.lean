@@ -267,6 +267,25 @@ theorem continuous_projPoint :
   exact ((Inseparable.all w e).specializes.map_of_continuousOn (hchart j) hj one_ne_zero).trans
     ((Inseparable.all e v).specializes.map_of_continuousOn (hchart i) one_ne_zero hi)
 
+/-- A compact set of nonzero homogeneous coordinates covering the projective points makes
+those points compact. -/
+theorem compactSpace_points_projToSpec_of_compact_coordinates (S : Set (ι → K))
+    (hS : IsCompact S) (hS0 : S ⊆ {v | v ≠ 0})
+    (hSc : ∀ x : Points (R := K) (projToSpec K (ι → K)),
+      ∃ v : {v : ι → K // v ≠ 0}, v.val ∈ S ∧ projPoint v.val v.property = x) :
+    CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
+  have hT : IsCompact (Subtype.val ⁻¹' S : Set {v : ι → K // v ≠ 0}) := by
+    rw [Topology.IsEmbedding.subtypeVal.isCompact_iff,
+      Set.image_preimage_eq_of_subset (by rwa [Subtype.range_coe_subtype])]
+    exact hS
+  have h : (fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property) ''
+      (Subtype.val ⁻¹' S) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
+    obtain ⟨v, hv, hx⟩ := hSc x
+    exact ⟨v, hv, hx⟩
+  refine ⟨?_⟩
+  rw [← h]
+  exact hT.image continuous_projPoint
+
 end Topology
 
 end Coordinates
@@ -297,13 +316,7 @@ instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι
     rintro v ⟨-, hv⟩ rfl
     obtain ⟨_, hk⟩ := Set.mem_iUnion.mp hv
     exact zero_ne_one hk
-  have hT : IsCompact (Subtype.val ⁻¹' S : Set {v : ι → K // v ≠ 0}) := by
-    rw [Topology.IsEmbedding.subtypeVal.isCompact_iff,
-      Set.image_preimage_eq_of_subset (by rwa [Subtype.range_coe_subtype])]
-    exact hS
-  refine ⟨?_⟩
-  convert hT.image (continuous_projPoint (K := K) (ι := ι))
-  refine (Set.eq_univ_of_forall fun x ↦ ?_).symm
+  refine compactSpace_points_projToSpec_of_compact_coordinates S hS hS0 fun x ↦ ?_
   obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
   obtain ⟨k, -, hvk, hdiv⟩ := (valuation K).valuationSubring.exists_ne_zero_and_div_mem

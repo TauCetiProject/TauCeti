@@ -8,10 +8,15 @@ module
 public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
+public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.FiniteType.ULift
+import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Proper
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -342,6 +347,113 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
+
+local instance : IsTopologicalDivisionRing (ULift.{u} ℂ) where
+  toContinuousInv₀ := ⟨fun {x} hx ↦
+    continuous_uliftUp.continuousAt.comp
+      ((continuousAt_inv₀ (show x.down ≠ 0 from fun h ↦ hx (ULift.ext h))).comp
+        continuous_uliftDown.continuousAt)⟩
+
+/-- The complex projective space of a finite coordinate type is compact, also when the
+coordinate field is lifted to the scheme universe. Normalize by a coordinate of largest
+complex absolute value. -/
+private theorem compactSpace_points_projToSpec_ulift_complex {ι : Type u} [Finite ι] :
+    CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ι → ULift.{u} ℂ))) := by
+  classical
+  have := Fintype.ofFinite ι
+  let B := (ULift.down : ULift.{u} ℂ → ℂ) ⁻¹' Metric.closedBall 0 1
+  have hB : IsCompact B :=
+    Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall _ _)
+  let S : Set (ι → ULift.{u} ℂ) := (Set.univ.pi fun _ ↦ B) ∩ ⋃ k, {v | v k = 1}
+  have hS : IsCompact S :=
+    (isCompact_univ_pi fun _ ↦ hB).inter_right
+      (isClosed_iUnion_of_finite fun k ↦ isClosed_eq (continuous_apply k) continuous_const)
+  have hS0 : S ⊆ {v | v ≠ 0} := by
+    rintro v ⟨-, hv⟩ rfl
+    obtain ⟨_, hk⟩ := Set.mem_iUnion.mp hv
+    exact zero_ne_one hk
+  refine SchemePointTopology.compactSpace_points_projToSpec_of_compact_coordinates S hS hS0
+    fun x ↦ ?_
+  obtain ⟨v, hv, -, -, rfl⟩ := SchemePointTopology.exists_projPoint_eq x
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
+  obtain ⟨k, -, hk⟩ := Finset.exists_max_image Finset.univ (fun j : ι ↦ ‖(v j).down‖)
+    ⟨i, Finset.mem_univ _⟩
+  have hk0 : v k ≠ 0 := by
+    intro h
+    have h' := hk i (Finset.mem_univ _)
+    rw [h] at h'
+    change ‖(v i).down‖ ≤ ‖(0 : ℂ)‖ at h'
+    rw [norm_zero] at h'
+    exact hi (ULift.ext (norm_eq_zero.mp (le_antisymm h' (norm_nonneg _))))
+  have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hk0
+  refine ⟨⟨(v k)⁻¹ • v, smul_ne_zero hc hv⟩, ⟨fun j _ ↦ ?_,
+    Set.mem_iUnion.2 ⟨k, ?_⟩⟩, SchemePointTopology.projPoint_smul hv hc⟩
+  · change dist (((v k).down)⁻¹ * (v j).down) 0 ≤ 1
+    rw [dist_zero_right, ← div_eq_inv_mul, norm_div]
+    exact (div_le_one (norm_pos_iff.mpr (fun h ↦ hk0 (ULift.ext h)))).mpr
+      (hk j (Finset.mem_univ _))
+  · change (v k)⁻¹ * v k = 1
+    exact inv_mul_cancel₀ hk0
+
+
+private theorem compactSpace_points_projToSpec_complex {ι : Type} [Finite ι] :
+    CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ι → ULift.{u} ℂ))) := by
+  classical
+  have : CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ULift.{u} ι → ULift.{u} ℂ))) :=
+    compactSpace_points_projToSpec_ulift_complex
+  let e : (ι → ULift.{u} ℂ) ≃ₗ[ULift.{u} ℂ] (ULift.{u} ι → ULift.{u} ℂ) :=
+    LinearEquiv.piCongrLeft (ULift.{u} ℂ) (fun _ : ULift.{u} ι ↦ ULift.{u} ℂ)
+      (Equiv.ulift.symm : ι ≃ ULift.{u} ι)
+  let g := (Proj.symmetricAlgebraMapIso (ULift.{u} ℂ) e).hom
+  have hg : g ≫ SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ι → ULift.{u} ℂ) =
+      SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ULift.{u} ι → ULift.{u} ℂ) :=
+    Proj.symmetricAlgebraMapIso_hom_projToSpec _ e
+  have : IsIso g := inferInstanceAs (IsIso (Proj.symmetricAlgebraMapIso (ULift.{u} ℂ) e).hom)
+  refine Function.Surjective.compactSpace (SchemePointTopology.continuous_map g hg) fun y ↦ ?_
+  refine ⟨⟨y.val ≫ inv g, ?_⟩, Subtype.ext ?_⟩
+  · rw [Category.assoc, ← hg, IsIso.inv_hom_id_assoc, y.property]
+  · simp
+
+/-- **A proper morphism of complex schemes analytifies to a proper map.** Here properness is
+for the underlying continuous map of the analytification. -/
+theorem isProperMap_map (f : X ⟶ Y) [IsProper f.hom.left] :
+    IsProperMap (fun x ↦ (complexSchemeAnalytification.map f).hom.left.base x) := by
+  have : ∀ n : ℕ, CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (Option (Fin n) → ULift.{u} ℂ))) :=
+    fun _ ↦ compactSpace_points_projToSpec_complex
+  have : IsLocallyNoetherian Y.obj.left :=
+    LocallyOfFiniteType.isLocallyNoetherian Y.obj.hom
+  have heq : (complexPointHomeomorph Y) ∘
+      (fun x ↦ (complexSchemeAnalytification.map f).hom.left.base x) =
+      (SchemePointTopology.map f.hom.left (Over.w f.hom)) ∘ (complexPointHomeomorph X) := by
+    funext x
+    simp only [Function.comp_apply]
+    rw [complexPointHomeomorph_apply, complexPointHomeomorph_apply]
+    symm
+    exact (ComplexAnalyticSpace.complexPoint_map (comparison X) f.hom.left (Over.w f.hom)
+      ((complexSchemeAnalytification.map f).hom ≫ comparison Y)
+      (congrArg (·.left) (map_comp_comparison f)) x).symm.trans
+        (ComplexAnalyticSpace.complexPoint_comp _ _ x)
+  have hp : IsProperMap ((complexPointHomeomorph Y) ∘
+      (fun x ↦ (complexSchemeAnalytification.map f).hom.left.base x)) := by
+    rw [heq]
+    exact (SchemePointTopology.isProperMap_map_of_isProper (K := ULift.{u} ℂ)
+      f.hom.left (Over.w f.hom)).comp (complexPointHomeomorph X).isProperMap
+  exact isProperMap_of_comp_of_inj (complexSchemeAnalytification.map f).hom.left.base.hom.continuous
+    (complexPointHomeomorph Y).continuous hp (complexPointHomeomorph Y).injective
+
+/-- **The analytification of a proper complex scheme is compact.** -/
+theorem compactSpace [IsProper X.obj.hom] :
+    CompactSpace (complexSchemeAnalytification.obj X).obj.left := by
+  have : ∀ n : ℕ, CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
+      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (Option (Fin n) → ULift.{u} ℂ))) :=
+    fun _ ↦ compactSpace_points_projToSpec_complex
+  have : CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ) X.obj.hom) :=
+    SchemePointTopology.compactSpace_of_isProper
+  exact (complexPointHomeomorph X).symm.compactSpace
 
 end complexSchemeAnalytification
 
