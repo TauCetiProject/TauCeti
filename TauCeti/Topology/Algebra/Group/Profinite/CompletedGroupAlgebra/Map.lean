@@ -60,6 +60,9 @@ algebras.
   quotients of `Γ` are finite.
 * `TauCeti.completedGroupAlgebra.map_surjective`: `map` is surjective when `f` is, for a compact
   Hausdorff coefficient ring.
+* `TauCeti.completedGroupAlgebra.map_smul_of_forall_of_smul`: a continuous coefficient-linear
+  map intertwining the group elements is semilinear for the induced homomorphism of completed
+  group algebras.
 
 ## References
 

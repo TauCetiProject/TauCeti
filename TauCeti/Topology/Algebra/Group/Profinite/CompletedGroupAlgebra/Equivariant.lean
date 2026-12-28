@@ -10,12 +10,19 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.CompletedGroupAlgebr
 import TauCeti.NumberTheory.Padics.Module
 
 /-!
-# Equivariant maps of completed group algebra modules
+# Equivariant maps of completed group algebra modules for abelian pro-p groups
 
-Continuous coefficient-linear maps that intertwine the group elements intertwine the full
-completed actions. This also applies when the two groups differ, using the homomorphism of
-completed group algebras induced by a continuous group homomorphism. For abelian pro-p groups
-the necessary coefficient linearity follows from preservation of p-adic powers.
+Continuous equivariant homomorphisms of abelian pro-`p` groups intertwine their completed
+`ℤ_[p]`-group algebra actions, even when the acting groups differ along a continuous group
+homomorphism. This follows from `AddMonoidHom.toPadicIntLinearMap` and the general semilinearity
+theorem `TauCeti.completedGroupAlgebra.map_smul_of_forall_of_smul` in `Map.lean`.
+
+## Main results
+
+* `TauCeti.IsProP.map_completedGroupAlgebraModule_smul`: continuous equivariant homomorphisms
+  intertwine completed scalars along the induced homomorphism of completed group algebras.
+* `TauCeti.IsProP.toCompletedContinuousLinearMap`: for a fixed acting group, such a homomorphism
+  is a continuous linear map over its completed group algebra.
 -/
 
 public section
