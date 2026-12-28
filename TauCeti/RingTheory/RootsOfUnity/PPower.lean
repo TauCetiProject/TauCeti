@@ -42,6 +42,14 @@ theorem pPowerRootsOfUnity_eq_iSup_rootsOfUnity :
   simp only [mem_pPowerRootsOfUnity_iff, mem_rootsOfUnity, Subgroup.mem_iSup_of_directed
     (Monotone.directed_le fun _ _ h ↦ rootsOfUnity_le_of_dvd (pow_dvd_pow p h))]
 
+/-- If a commutative monoid has finitely many roots of unity, it has finitely many of `p`-power
+order, for every `p ≠ 0`. -/
+instance finite_pPowerRootsOfUnity_of_finite_torsion [NeZero p] [Finite (CommGroup.torsion Kˣ)] :
+    Finite (pPowerRootsOfUnity p K) := by
+  refine .of_injective _ (Subgroup.inclusion_injective (K := CommGroup.torsion Kˣ) fun x hx ↦ ?_)
+  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p K x).1 hx
+  exact (CommGroup.mem_torsion _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ n, NeZero.pos _, hn⟩)
+
 /-- In a reduced ring of exponential characteristic `p`, the only root of unity of `p`-power
 order is `1`, since the Frobenius is injective. -/
 @[simp]

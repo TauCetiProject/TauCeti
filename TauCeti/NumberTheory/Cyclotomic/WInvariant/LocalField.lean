@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
@@ -39,7 +38,7 @@ when `ζ ^ (q ^ |i| - 1) = 1`, as for the finite field with `q` elements.
 *The `p`-primary part.* It is trivial if `F` has characteristic `p`. In characteristic zero it is
 finite because a finite extension of `F` has only finitely many roots of unity. For `p` odd, let
 `E = F(μ_p)`. Then `w_i^{(p)}(F)` is `#μ_{p^∞}(E) * p ^ v_p(i)` if `[E : F]` divides `i`, and `1`
-otherwise. This is `TauCeti.WInvariant.natCard_primary_eq_natCard_pPowerRootsOfUnity`, which holds
+otherwise. This is `TauCeti.WInvariant.natCard_primary_eq_ite_natCard_pPowerRootsOfUnity`, valid
 over every field of characteristic different from `p`. If `p` is a uniformizer of `F`, for instance
 if `F = ℚ_p`, the order is `p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `1` otherwise. For `p = 2`
 the group `Gal(F(μ_{2^n}) / F)` need not be cyclic, and these formulas fail.
@@ -65,7 +64,8 @@ the group `Gal(F(μ_{2^n}) / F)` need not be cyclic, and these formulas fail.
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Graduate Studies in
   Mathematics 145, American Mathematical Society (2013), Chapter VI, Proposition 2.2 and
-  Example 2.1.2, for the odd primary parts over a general field.
+  Example 2.1.2, for the odd primary parts over a general field; Example 2.3.1 for `w_i(F)` as
+  `q ^ i - 1` times a power of `p`, and Exercise 2.3 for `F = ℚ_p`.
 * J.-P. Serre, *Local Fields*, Chapter IV, §4, for the cyclotomic extensions of a local field.
 -/
 
@@ -158,8 +158,8 @@ private theorem finite_primary_ringChar [Normal F K] (hi : i ≠ 0) :
     let E := CyclotomicField (p ^ 2) F
     have : IsCyclotomicExtension {p ^ 2} F E := CyclotomicField.isCyclotomicExtension _ _
     have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {p ^ 2} F E
-    have := finite_pPowerRootsOfUnity_of_finiteDimensional F p E
-    refine finite_primary_of_finite_pPowerRootsOfUnity (m := 2) ?_ E hi
+    have := finite_torsion_units_of_finiteDimensional F E
+    refine finite_primary_of_isCyclotomicExtension (m := 2) ?_ E hi
     exact lt_of_lt_of_le (by norm_num) (Nat.pow_le_pow_left hp.two_le 2)
 
 /-- Let `c` be the order of the `p`-primary part of `W_i(F)`, where `p` is the residue
@@ -187,7 +187,10 @@ private theorem nsmul_eq_zero_of_mem [Normal F K]
     have h := congrArg Subtype.val <| congrArg Subtype.val <|
       card_nsmul_eq_zero' (x := (⟨_, hy⟩ : primary F K i p))
     simpa only [AddSubmonoidClass.coe_nsmul, Submodule.coe_zero] using h
-  exact mul_nsmul_eq_zero_of_coprime ((hp.coprime_iff_not_dvd.2 hm).pow_left k) h1 h2
+  -- As `p ^ k` and `m` are coprime, it is enough that both kill the multiple of `x` in question.
+  exact (nsmul_eq_zero_iff_of_coprime ((hp.coprime_iff_not_dvd.2 hm).pow_left k)).1
+    ⟨by rw [smul_comm, mul_comm, mul_smul, h1, smul_zero],
+      by rw [smul_comm, mul_smul, h2, smul_zero]⟩
 
 /-- **`W_i(F)` is finite for a nonarchimedean local field `F` and `i ≠ 0`.** Here `K` can be any
 normal extension of `F`, for instance a separable closure. -/

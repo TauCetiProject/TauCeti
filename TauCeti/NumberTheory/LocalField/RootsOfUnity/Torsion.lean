@@ -49,9 +49,8 @@ a principal unit.
 * `TauCeti.finite_pPowerRootsOfUnity_ringChar`: `μ_{p^∞}(K)` is finite, in every characteristic.
 * `TauCeti.finite_torsion_units` and `TauCeti.natCard_torsion_units`: `μ(K)` is finite, of order
   `(q - 1) · #μ_{p^∞}(K)`.
-* `TauCeti.finite_torsion_units_of_finiteDimensional`,
-  `TauCeti.finite_pPowerRootsOfUnity_of_finiteDimensional`: a finite extension of `K` has finitely
-  many roots of unity, and so finitely many of `ℓ`-power order for each `ℓ ≠ 0`.
+* `TauCeti.finite_torsion_units_of_finiteDimensional`: a finite extension of `K` has finitely many
+  roots of unity.
 * `TauCeti.torsion_units_eq_rootsOfUnity_of_natCast_eq_zero`: in equal characteristic,
   `μ(K) = μ_{q-1}(K)`.
 
@@ -252,15 +251,6 @@ theorem finite_torsion_units_of_finiteDimensional (L : Type*) [Field L] [Algebra
   let := algebraicExtensionNormedFieldTopology K L
   have := finiteExtension_isNonarchimedeanLocalField K L
   infer_instance
-
-/-- A finite extension `L` of a nonarchimedean local field `K` has only finitely many roots of
-unity of `ℓ`-power order, for every `ℓ ≠ 0`. -/
-theorem finite_pPowerRootsOfUnity_of_finiteDimensional (ℓ : ℕ) [NeZero ℓ] (L : Type*) [Field L]
-    [Algebra K L] [FiniteDimensional K L] : Finite (pPowerRootsOfUnity ℓ L) := by
-  have := finite_torsion_units_of_finiteDimensional K L
-  refine .of_injective _ (Subgroup.inclusion_injective (K := CommGroup.torsion Lˣ) fun x hx ↦ ?_)
-  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff ℓ L x).1 hx
-  exact (CommGroup.mem_torsion _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨ℓ ^ n, NeZero.pos _, hn⟩)
 
 /-- **The order of `μ(K)`.** A nonarchimedean local field has `(q - 1) · #μ_{p^∞}(K)` roots of
 unity, where `q = #𝓀[K]` and `p` is the residue characteristic. -/

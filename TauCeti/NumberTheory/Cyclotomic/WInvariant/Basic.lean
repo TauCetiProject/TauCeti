@@ -162,7 +162,8 @@ theorem mem_iff_of_forall_exists_apply_eq_pow {q : ℕ} {x : Additive (CommGroup
   · rw [← rootsOfUnityTwist_natCast_apply_of_smul_eq_pow ((AlgEquiv.smul_def φ _).trans hφ) n]
     exact hx _
   · obtain ⟨k, hk⟩ := h σ
-    rw [rootsOfUnityTwist_natCast_apply_of_smul_eq_pow ((AlgEquiv.smul_def σ _).trans hk) n, ← pow_mul, mul_comm, pow_mul]
+    rw [rootsOfUnityTwist_natCast_apply_of_smul_eq_pow ((AlgEquiv.smul_def σ _).trans hk) n,
+      ← pow_mul, mul_comm, pow_mul]
     rw [pow_smul_eq_of_smul_eq (μ := (1 : ℕ)) (by rw [hx, one_nsmul]) k, one_pow, one_nsmul]
 
 /-- `W_i(F) ⊆ W_j(F)` when `i` divides `j`. -/

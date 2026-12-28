@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
@@ -49,9 +48,9 @@ group. So `χ` would be trivial there, and `E` would contain all roots of unity 
   `i ≠ 0`.
 * `TauCeti.wInvariant_one_eq_torsionOrder`: `w_1(F)` is the number of roots of unity of a number
   field `F`.
-* `TauCeti.WInvariant.finite_primary`: the `ℓ`-primary part of `W_i(F)` is finite if `K` has
-  finitely many roots of unity of `ℓ`-power order.
 * `TauCeti.WInvariant.finite_primary_of_finite_pPowerRootsOfUnity`: the `ℓ`-primary part of
+  `W_i(F)` is finite if `K` has finitely many roots of unity of `ℓ`-power order.
+* `TauCeti.WInvariant.finite_primary_of_isCyclotomicExtension`: the `ℓ`-primary part of
   `W_i(F)` is finite if `F(μ_{ℓ ^ m})` has finitely many roots of unity of `ℓ`-power order.
 * `TauCeti.wInvariant_of_finite`: `w_i(F) = q ^ |i| - 1` for a field `F` with `q` elements.
 
@@ -122,7 +121,10 @@ private theorem nsmul_eq_zero_of_mem_rat {K : Type*} [Field K] [Algebra ℚ K] [
     rw [sub_nsmul _ (Nat.one_le_pow _ _ (by norm_num)), one_nsmul, add_neg_eq_zero]
     exact pow_nsmul_eq_self_of_mem_rat (Nat.Coprime.pow_left k (by norm_num : Nat.Coprime 2 3))
       (by rw [smul_smul, hzero]) (nsmul_mem hx _)
-  exact mul_nsmul_eq_zero_of_coprime (hm.coprime_two_left.pow_left k) h2 h3
+  -- As `2 ^ k` and `m` are coprime, it is enough that both kill the multiple of `x` in question.
+  exact (nsmul_eq_zero_iff_of_coprime (hm.coprime_two_left.pow_left k)).1
+    ⟨by rw [smul_comm, mul_comm, mul_smul, h2, smul_zero],
+      by rw [smul_comm, mul_smul, h3, smul_zero]⟩
 
 private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [NumberField F]
     [Field K] [CharZero K] [Algebra F K] [Normal ℚ K] {i : ℤ} (hi : i ≠ 0) :
@@ -230,7 +232,8 @@ private theorem apply_eq_self_of_forall_torsionBy_le [∀ n, HasEnoughRootsOfUni
 omit [Fact ℓ.Prime] in
 /-- The `ℓ`-primary part of `W_i(F)` is finite when `K` has only finitely many roots of unity of
 `ℓ`-power order. -/
-theorem finite_primary [Finite (pPowerRootsOfUnity ℓ K)] : Finite (primary F K i ℓ) := by
+instance finite_primary_of_finite_pPowerRootsOfUnity [Finite (pPowerRootsOfUnity ℓ K)] :
+    Finite (primary F K i ℓ) := by
   have hmem (x : primary F K i ℓ) :
       (((x : WInvariant F K i) : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) ∈
         pPowerRootsOfUnity ℓ K := by
@@ -243,12 +246,12 @@ theorem finite_primary [Finite (pPowerRootsOfUnity ℓ K)] : Finite (primary F K
 /-- **Finiteness of the `ℓ`-primary part of `W_i(F)`.** Let `E` be an `ℓ ^ m`-th cyclotomic
 extension of `F`, where `ℓ ^ m > 2`, with only finitely many roots of unity of `ℓ`-power order. For
 `i ≠ 0` the `ℓ`-primary part of `W_i(F)` is finite. -/
-theorem finite_primary_of_finite_pPowerRootsOfUnity [Normal F K] {m : ℕ} (hm : 2 < ℓ ^ m)
+theorem finite_primary_of_isCyclotomicExtension [Normal F K] {m : ℕ} (hm : 2 < ℓ ^ m)
     (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ ^ m} F E]
     [hE : Finite (pPowerRootsOfUnity ℓ E)] (hi : i ≠ 0) : Finite (primary F K i ℓ) := by
   have hℓ : ℓ.Prime := Fact.out
   by_cases hfin : Finite (pPowerRootsOfUnity ℓ K)
-  · exact finite_primary
+  · infer_instance
   have hK := (finite_pPowerRootsOfUnity_iff hℓ).not.1 hfin
   push Not at hK
   have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := ⟨hK n, rootsOfUnity.isCyclic K _⟩
