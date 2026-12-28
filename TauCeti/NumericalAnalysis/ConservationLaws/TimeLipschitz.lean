@@ -9,10 +9,14 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Analysis.Convolution.Variation
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -56,23 +60,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### Variation of averages and mollification -/
 
-/-- The bump of radii `1 / (n + 1)` and `2 / (n + 1)`. -/
-private def bump (n : ℕ) : ContDiffBump (0 : ℝ) where
-  rIn := 1 / (n + 1)
-  rOut := 2 / (n + 1)
-  rIn_pos := by positivity
-  rIn_lt_rOut := by gcongr; norm_num
-
 /-- A sequence of `C¹` mollifiers, with supports shrinking to `0`. -/
-private def mollifier (n : ℕ) : ℝ → ℝ := (bump n).normed volume
+private def mollifier (n : ℕ) : ℝ → ℝ :=
+  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).normed volume
 
 /-- The mollifiers are `C¹`. -/
 private theorem contDiff_mollifier (n : ℕ) : ContDiff ℝ 1 (mollifier n) :=
-  (bump n).contDiff_normed (n := 1)
+  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).contDiff_normed (n := 1)
 
 /-- The mollifiers have compact support. -/
 private theorem hasCompactSupport_mollifier (n : ℕ) : HasCompactSupport (mollifier n) :=
-  (bump n).hasCompactSupport_normed
+  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).hasCompactSupport_normed
 
 /-- **The `L¹` norm of a weak derivative is at most the pointwise variation**, taken along a set `S`
 of full measure. Here `w` is the weak derivative of `-H`, tested against the translates of the
@@ -108,22 +106,15 @@ private theorem lintegral_enorm_le_eVariationOn [CompleteSpace E] {w H : ℝ →
         L (contDiff_mollifier n) hH x).deriv]
     simp_rw [hd]
     exact (lintegral_enorm_deriv_le_eVariationOn_univ _).trans
-      ((bump n).eVariationOn_normed_convolution_le hS)
+      ((ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).eVariationOn_normed_convolution_le hS)
   have hlim : ∀ᵐ x, Tendsto (fun n ↦ (mollifier n ⋆[L, volume] w) x) atTop (𝓝 (w x)) := by
-    refine ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (φ := bump) (K := 2)
-      ?_ (.of_forall fun n ↦ ?_) hw
-    · exact tendsto_const_div_atTop_nhds_zero_nat (2 : ℝ) |>.comp (tendsto_add_atTop_nat 1)
-        |>.congr fun n ↦ by simp [bump]
-    · simp only [bump]
-      exact le_of_eq (by ring)
-  calc
-    _ = ∫⁻ x, liminf (fun n ↦ ‖(mollifier n ⋆[L, volume] w) x‖ₑ) atTop :=
-        lintegral_congr_ae (hlim.mono fun x hx ↦ (hx.eNorm.liminf_eq).symm)
-    _ ≤ liminf (fun n ↦ ∫⁻ x, ‖(mollifier n ⋆[L, volume] w) x‖ₑ) atTop :=
-        lintegral_liminf_le fun n ↦ (hcw n).eNorm.measurable
-    _ ≤ eVariationOn H S := liminf_le_of_le (by isBoundedDefault) fun b hb ↦ by
-        obtain ⟨n, hn'⟩ := hb.exists
-        exact hn'.trans (hn n)
+    exact ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+      (φ := ContDiffBump.shrinking two_pos) (K := 2) (ContDiffBump.tendsto_rOut_shrinking two_pos)
+      (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le) hw
+  rw [← eLpNorm_one_eq_lintegral_eNorm hw.aestronglyMeasurable]
+  refine Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_)
+    (fun n ↦ (hcw n).aestronglyMeasurable) hw.aestronglyMeasurable hlim
+  simpa only [eLpNorm_one_eq_lintegral_eNorm (hcw n).aestronglyMeasurable] using hn n
 
 /-! ### Space-time averages of bounded functions -/
 
@@ -149,11 +140,8 @@ private theorem integrable_smul_prod {ψ : ℝ → ℝ} (hψ : Integrable ψ) {s
     (t : ℝ) : Integrable (fun p : ℝ × ℝ ↦ ψ p.2 • v p.1 p.2)
       ((volume.restrict (Ioc s t)).prod volume) := by
   have hle := prod_restrict_Ioc_le hs t
-  refine ((hψ.norm.comp_snd (volume.restrict (Ioc s t))).mul_const B).mono'
-    ((hψ.comp_snd (volume.restrict (Ioc s t))).aestronglyMeasurable.smul (hv.mono_measure hle)) ?_
-  filter_upwards [ae_mono hle hB] with p hp
-  rw [norm_smul]
-  gcongr
+  exact (hψ.comp_snd (volume.restrict (Ioc s t))).smul_bdd B (hv.mono_measure hle)
+    (ae_mono hle hB)
 
 omit [NormedSpace ℝ E] in
 /-- At almost every time, the slice `v t` is locally integrable. -/
@@ -168,10 +156,8 @@ private theorem ae_integrable_slice {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
     ∀ᵐ x, Integrable (fun τ ↦ v τ x) (volume.restrict (Ioc s t)) ∧
       ∀ᵐ τ ∂(volume.restrict (Ioc s t)), ‖v τ x‖ ≤ B := by
   have hle := prod_restrict_Ioc_le hs t
-  have hB' := (Measure.measurePreserving_swap (μ := (volume : Measure ℝ))
-    (ν := volume.restrict (Ioc s t))).quasiMeasurePreserving.ae (ae_mono hle hB)
-  filter_upwards [(hv.mono_measure hle).prod_swap.prodMk_left, Measure.ae_ae_of_ae_prod hB']
-    with x h1 h2
+  filter_upwards [(hv.mono_measure hle).prodMk_right,
+    Measure.ae_ae_snd_of_ae_prod _ _ (ae_mono hle hB)] with x h1 h2
   exact ⟨.of_bound h1 B h2, h2⟩
 
 /-- Exchange of the integrals over time and space of the flux term, over the interval `(s, t]`. -/
@@ -285,22 +271,13 @@ private theorem aestronglyMeasurable_flux {K : Set E} {L : ℝ≥0} (hf : Lipsch
     AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
       ((volume.restrict (Ioi 0)).prod volume) ∧
     ∃ B, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B := by
-  classical
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
   have : NeBot (ae (volume.restrict (Ioi (0 : ℝ)))) := ae_neBot.2 (by simp)
   obtain ⟨t₀, ht₀⟩ := huK.exists
   have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
     (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
   constructor
-  · -- Change `u` on a null set, to get a map into `K`.
-    let w (p : ℝ × ℝ) : K := if h : u p.1 p.2 ∈ K then ⟨u p.1 p.2, h⟩ else ⟨u t₀ 0, ht₀ 0⟩
-    have hw : AEStronglyMeasurable w ((volume.restrict (Ioi 0)).prod volume) := by
-      rw [← Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff]
-      refine hum.congr (hmem.mono fun z hz ↦ ?_)
-      simp [w, hz, Function.uncurry]
-    refine (hf.continuousOn.domRestrict.comp_aestronglyMeasurable hw).congr
-      (hmem.mono fun z hz ↦ ?_)
-    simp [w, hz, Function.uncurry]
+  · exact hf.continuousOn.comp_aestronglyMeasurable hum hmem
   · refine ⟨‖f (u t₀ 0)‖ + L * (M + ‖u t₀ 0‖), ?_⟩
     filter_upwards [hM, hmem] with z hz hz0
     have h1 := hf.dist_le_mul _ hz0 _ (ht₀ 0)

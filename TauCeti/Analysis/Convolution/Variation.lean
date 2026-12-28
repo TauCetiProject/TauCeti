@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 
 /-!
@@ -51,9 +52,8 @@ theorem ContDiffBump.eVariationOn_normed_convolution_le (ρ : ContDiffBump (0 : 
     (ρ.hasCompactSupport_normed.convolutionExists_left (ContinuousLinearMap.lsmul ℝ ℝ)
       ρ.continuous_normed hH x)
   have hmass : ∫⁻ z, ‖ρ.normed volume z‖ₑ = 1 := by
-    simp_rw [Real.eNorm_of_nonneg (ρ.nonneg_normed _)]
-    rw [← ofReal_integral_eq_lintegral_ofReal ρ.integrable_normed
-      (.of_forall ρ.nonneg_normed), ρ.integral_normed, ENNReal.ofReal_one]
+    simpa only [eLpNorm_one_eq_lintegral_eNorm ρ.integrable_normed.aestronglyMeasurable] using
+      ρ.eLpNorm_one_normed volume
   -- For almost every `z`, all the translates `a i - z` lie in `S`.
   have hz : ∀ᵐ z : ℝ, ∀ i, a i - z ∈ S :=
     ae_all_iff.2 fun i ↦ (quasiMeasurePreserving_sub_left volume (a i)).ae hS

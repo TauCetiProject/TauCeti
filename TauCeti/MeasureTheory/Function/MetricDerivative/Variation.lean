@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
@@ -306,9 +307,7 @@ theorem sum_edist_integral_le_lintegral {α : Type*} [MeasurableSpace α] {μ : 
 theorem lintegral_enorm_deriv_le_eVariationOn_univ (g : ℝ → E) :
     ∫⁻ x, ‖deriv g x‖ₑ ≤ eVariationOn g univ := by
   have hU : (univ : Set ℝ) = ⋃ k : ℕ, Icc (-(k : ℝ)) k := by
-    refine (iUnion_eq_univ_iff.2 fun x ↦ ?_).symm
-    obtain ⟨k, hk⟩ := exists_nat_ge |x|
-    exact ⟨k, abs_le.1 hk⟩
+    simpa only [Real.closedBall_zero_eq_Icc] using (Metric.iUnion_closedBall_nat (0 : ℝ)).symm
   rw [← setLIntegral_univ, hU, setLIntegral_iUnion_of_directed _ (Monotone.directed_le
     fun i j hij ↦ Icc_subset_Icc (by gcongr) (by gcongr)), ← hU]
   exact iSup_le fun k ↦ (lintegral_enorm_deriv_le_eVariationOn _ _ _).trans
@@ -360,18 +359,10 @@ theorem locallyIntegrable_of_ae_mem {H : ℝ → E} {S : Set ℝ} (hH : BoundedV
     rintro x ⟨hxS, hx⟩
     exact ⟨hxS, fun h' ↦
       hx ((hH.continuousWithinAt_variationOnFromTo_iff hx₀ hxS).1 h')⟩
-  obtain ⟨T, hTsub, hTm, hT⟩ := exists_measurable_superset_of_null
-    (ae_iff.1 (hS.and (hN.ae_notMem volume)))
-  have hTc : ContinuousOn H Tᶜ := fun x hx ↦ by
-    have hx' : x ∈ S ∧ x ∉ N := by
-      by_contra h
-      exact hx (hTsub h)
-    refine (not_not.1 fun h ↦ hx'.2 ⟨hx'.1, h⟩ : ContinuousWithinAt H S x).mono fun y hy ↦ ?_
-    by_contra h
-    exact hy (hTsub fun h' ↦ h h'.1)
-  have hm : AEStronglyMeasurable H volume := by
-    have h := hTc.aestronglyMeasurable (μ := volume) hTm.compl
-    rwa [Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 hT)] at h
+  have hc : ContinuousOn H (S \ N) := fun x hx ↦
+    (not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩ : ContinuousWithinAt H S x).mono sdiff_subset
+  have hm : AEStronglyMeasurable H volume :=
+    hc.comp_aestronglyMeasurable aestronglyMeasurable_id (hS.and (hN.ae_notMem volume))
   refine (locallyIntegrable_const (‖H x₀‖ + (eVariationOn H S).toReal)).mono hm ?_
   filter_upwards [hS] with x hx
   refine ((norm_le_norm_add_norm_sub' (H x) (H x₀)).trans ?_).trans (le_abs_self _)
