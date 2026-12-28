@@ -47,7 +47,6 @@ theorem r_comp_i_idempotent {X Y : C} (e : Retract X Y) :
 /-- An isomorphism `e : Y ≅ Y'` that identifies the idempotent of a retract `X` of `Y` with that of
 a retract `X'` of `Y'` induces an isomorphism `X ≅ X'`. For `e` the identity, this says that the
 splitting of an idempotent is unique. -/
-@[expose, simps]
 def isoOfIso {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
     (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) : X ≅ X' where
   hom := h.i ≫ e.hom ≫ h'.r
@@ -58,6 +57,16 @@ def isoOfIso {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y
   inv_hom_id := by
     have h₁ : (h'.i ≫ e.inv ≫ (h.r ≫ h.i) ≫ e.hom) ≫ h'.r = 𝟙 X' := by simp [he]
     simpa using h₁
+
+@[simp]
+theorem isoOfIso_hom {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    (h.isoOfIso h' e he).hom = h.i ≫ e.hom ≫ h'.r := (rfl)
+
+@[simp]
+theorem isoOfIso_inv {X Y X' Y' : C} (h : Retract X Y) (h' : Retract X' Y') (e : Y ≅ Y')
+    (he : (h.r ≫ h.i) ≫ e.hom = e.hom ≫ h'.r ≫ h'.i) :
+    (h.isoOfIso h' e he).inv = h'.i ≫ e.inv ≫ h.r := (rfl)
 
 /-- The isomorphism `isoOfIso` is compatible with the inclusions of the retracts. -/
 @[reassoc]

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 
@@ -243,7 +244,7 @@ theorem finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace :
 /-- If the frontier of `U` misses the spectrum of `T` and the Riesz idempotent of the part of the
 spectrum in `U` has finite rank, this rank is the sum, over the scalars `ν` in `U`, of the
 dimensions of the generalized eigenspaces of `T` for `ν`. -/
-theorem finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum
+theorem finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace
     {U : Set ℂ} (h : Disjoint (frontier U) (spectrum ℂ T))
     [FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T U)).range] :
     finrank ℂ (rieszIdempotent T (spectrumClopensOf T U)).range =
@@ -253,11 +254,8 @@ theorem finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum
   -- The generalized eigenspaces for scalars that are not spectral values vanish.
   refine finsum_mem_inter_support_eq _ _ _ (Set.ext fun ν ↦ ⟨fun hν ↦ ⟨hν.1.2, hν.2⟩,
     fun hν ↦ ⟨⟨by_contra fun hσ ↦ hν.2 ?_, hν.1⟩, hν.2⟩⟩)
-  have h0 := maxGenEigenspace_le_range_rieszIdempotent T ⊥ (ν := ν)
-    fun x hx ↦ (hσ (hx ▸ x.property)).elim
-  rw [(range_rieszIdempotent_eq_bot_iff T ⊥).2 rfl, le_bot_iff] at h0
-  dsimp only
-  rw [h0, finrank_bot]
+  beta_reduce
+  rw [T.maxGenEigenspace_eq_bot_of_notMem_spectrum hσ, finrank_bot]
 
 /-- **The trace on the range of a finite-rank Riesz idempotent is a sum of eigenvalues.** If the
 Riesz idempotent of the part `K` of the spectrum of `T` has finite rank, the trace of `T` on its

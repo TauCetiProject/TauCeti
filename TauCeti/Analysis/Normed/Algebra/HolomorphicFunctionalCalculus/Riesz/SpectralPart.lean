@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 import Mathlib.Algebra.Algebra.Spectrum.Pi
-import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Prod
 import TauCeti.Topology.Connected.Clopen
 
 /-!
@@ -208,19 +208,18 @@ theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T
       (rieszIdempotent T' (spectrumClopensOf T' U)).comp S := by
   -- The operator `(x, y) ↦ (0, S x)` on `E × F` commutes with `T × T'`, hence with its Riesz
   -- idempotent, which is the product of the Riesz idempotents of `T` and `T'`.
-  let φ : (E →L[ℂ] E) × (F →L[ℂ] F) →ₐ[ℂ] (E × F →L[ℂ] E × F) :=
-    .ofLinearMap (prodMapL ℂ E E F F).toLinearMap (by ext <;> simp) (fun _ _ ↦ by ext <;> simp)
-  have hφ (p : (E →L[ℂ] E) × (F →L[ℂ] F)) : φ p = p.1.prodMap p.2 := rfl
   let N : E × F →L[ℂ] E × F := (inr ℂ E F).comp (S.comp (fst ℂ E F))
-  have hN : Commute N (φ (T, T')) := by
+  have hN : Commute N (prodMapAlgHom ℂ E F (T, T')) := by
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    simpa [N, hφ] using DFunLike.congr_fun hS v.1
+    simpa [N] using DFunLike.congr_fun hS v.1
   have h : Disjoint (frontier U) (spectrum ℂ (T, T')) := by
     rw [Prod.spectrum_eq]
     exact hT.sup_right hT'
-  have hNP := hN.rieszIdempotent_right (spectrumClopensOf (φ (T, T')) U)
-  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf φ (prodMapL ℂ E E F F).continuous h,
-    Prod.rieszIdempotent_spectrumClopensOf hT hT', hφ] at hNP
+  -- The two algebras are given explicitly, because unification finds their norms too slowly.
+  have hP := AlgHom.map_rieszIdempotent_spectrumClopensOf (A := (E →L[ℂ] E) × (F →L[ℂ] F))
+    (B := E × F →L[ℂ] E × F) (prodMapAlgHom ℂ E F) continuous_prodMapAlgHom h
+  have hNP := hN.rieszIdempotent_right (spectrumClopensOf (prodMapAlgHom ℂ E F (T, T')) U)
+  rw [← hP, Prod.rieszIdempotent_spectrumClopensOf hT hT', prodMapAlgHom_apply] at hNP
   ext v
   simpa [N] using congrArg Prod.snd (DFunLike.congr_fun hNP.eq (v, 0))
 

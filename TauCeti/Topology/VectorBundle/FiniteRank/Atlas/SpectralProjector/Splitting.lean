@@ -69,24 +69,19 @@ universe u
 variable {X : Type u} [TopologicalSpace X] [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
   {A D : FiniteRankAtlas ℂ X} {f : A ⟶ A} {f' : D ⟶ D} {U : Set ℂ}
 
-private theorem hasKernel_id_sub_spectralProjector (h : SpectrumAvoids f (frontier U)) :
-    HasKernel (𝟙 A - spectralProjector f U h) :=
-  Idempotents.isIdempotentComplete_iff_idempotents_have_kernels (FiniteRankAtlas ℂ X) |>.1 ‹_› _ _
-    (Idempotents.idem_of_id_sub_idem _ (spectralProjector_comp_self h))
-
 /-- The **spectral subbundle** of an endomorphism `f` of a complex bundle for a set `U` whose
 frontier contains no spectral value of `f`: the image of the spectral projector, whose fibres are
 the sums of the generalized eigenspaces of `f` for the eigenvalues in `U`. -/
 noncomputable def spectralSubbundle (f : A ⟶ A) (U : Set ℂ) (h : SpectrumAvoids f (frontier U)) :
     FiniteRankAtlas ℂ X :=
-  haveI := hasKernel_id_sub_spectralProjector h
+  haveI := hasKernel_id_sub_of_isIdempotentComplete (spectralProjector_comp_self h)
   kernel (𝟙 A - spectralProjector f U h)
 
 /-- The inclusion of the spectral subbundle and the projection onto it, whose composite on `A` is
 the spectral projector. -/
 noncomputable def spectralRetract (h : SpectrumAvoids f (frontier U)) :
     Retract (spectralSubbundle f U h) A :=
-  haveI := hasKernel_id_sub_spectralProjector h
+  haveI := hasKernel_id_sub_of_isIdempotentComplete (spectralProjector_comp_self h)
   kernelIdSubRetract (spectralProjector_comp_self h)
 
 /-- The spectral projector is the projection onto the spectral subbundle followed by the
@@ -94,57 +89,44 @@ inclusion. -/
 @[reassoc (attr := simp)]
 theorem spectralRetract_r_i (h : SpectrumAvoids f (frontier U)) :
     (spectralRetract h).r ≫ (spectralRetract h).i = spectralProjector f U h :=
-  haveI := hasKernel_id_sub_spectralProjector h
+  haveI := hasKernel_id_sub_of_isIdempotentComplete (spectralProjector_comp_self h)
   (congrArg (_ ≫ ·) (kernelIdSubRetract_i _)).trans
     (kernelIdSubRetract_r_ι (spectralProjector_comp_self h))
-
-private theorem fiberMap_spectralRetract_r_comp_i (h : SpectrumAvoids f (frontier U)) (x : X) :
-    (spectralRetract h).r.fiberMap x ∘ₗ (spectralRetract h).i.fiberMap x = LinearMap.id := by
-  rw [← fiberMap_comp, Retract.retract, fiberMap_id]
-
-/-- On each fibre, the inclusion of the spectral subbundle has the range of the spectral
-projector. -/
-private theorem range_fiberMap_spectralRetract_i_eq (h : SpectrumAvoids f (frontier U)) (x : X) :
-    ((spectralRetract h).i.fiberMap x).range = ((spectralProjector f U h).fiberMap x).range := by
-  rw [← spectralRetract_r_i, fiberMap_comp, LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.2 (LinearMap.surjective_of_comp_eq_id _ _
-      (fiberMap_spectralRetract_r_comp_i h x)))]
 
 /-- The range of the inclusion of the spectral subbundle on a fibre is the sum of the generalized
 eigenspaces for the scalars in `U`. -/
 theorem range_fiberMap_spectralRetract_i (h : SpectrumAvoids f (frontier U)) (x : X) :
     ((spectralRetract h).i.fiberMap x).range = ⨆ ν ∈ U, maxGenEigenspace (f.fiberMap x) ν := by
-  rw [range_fiberMap_spectralRetract_i_eq, range_fiberMap_spectralProjector]
+  rw [Retract.finiteRankAtlas_range_fiberMap_i, spectralRetract_r_i,
+    range_fiberMap_spectralProjector]
 
 /-- The rank of the spectral subbundle at `x` is the number of eigenvalues of `f` in `U` on the
 fibre over `x`, counted with algebraic multiplicity. -/
 theorem rank_spectralSubbundle (h : SpectrumAvoids f (frontier U)) (x : X) :
     (spectralSubbundle f U h).rank x =
       ∑ᶠ ν ∈ U, Module.finrank ℂ (maxGenEigenspace (f.fiberMap x) ν) := by
-  rw [← finrank_range_fiberMap_spectralProjector h, ← range_fiberMap_spectralRetract_i_eq,
-    LinearMap.finrank_range_of_inj
-      (LinearMap.injective_of_comp_eq_id _ _ (fiberMap_spectralRetract_r_comp_i h x))]
-  exact (Module.finrank_fin_fun ℂ).symm
+  rw [← finrank_range_fiberMap_spectralProjector h, ← spectralRetract_r_i,
+    Retract.finiteRankAtlas_finrank_range_fiberMap_r_comp_i]
 
 /-- **The spectral splitting**: a bundle is the direct sum of the spectral subbundles of an
 endomorphism for a set and for its complement. -/
 noncomputable def spectralSplitting (h : SpectrumAvoids f (frontier U)) :
-    A ≅ spectralSubbundle f U h ⊞ spectralSubbundle f Uᶜ h.compl :=
-  isoBiprodOfRetracts (spectralRetract h).i (spectralRetract h).r (spectralRetract h.compl).i
-    (spectralRetract h.compl).r (spectralRetract h).retract (spectralRetract h.compl).retract
+    A ≅ spectralSubbundle f U h ⊞ spectralSubbundle f Uᶜ h.frontier_compl :=
+  isoBiprodOfRetracts (spectralRetract h).i (spectralRetract h).r (spectralRetract h.frontier_compl).i
+    (spectralRetract h.frontier_compl).r (spectralRetract h).retract (spectralRetract h.frontier_compl).retract
     (by rw [spectralRetract_r_i, spectralRetract_r_i, spectralProjector_compl h, add_sub_cancel])
 
 /-- The spectral splitting is the pair of the projections onto the two spectral subbundles. -/
 @[simp]
 theorem spectralSplitting_hom (h : SpectrumAvoids f (frontier U)) :
-    (spectralSplitting h).hom = biprod.lift (spectralRetract h).r (spectralRetract h.compl).r :=
+    (spectralSplitting h).hom = biprod.lift (spectralRetract h).r (spectralRetract h.frontier_compl).r :=
   isoBiprodOfRetracts_hom
 
 /-- The inverse of the spectral splitting is given by the inclusions of the two spectral
 subbundles. -/
 @[simp]
 theorem spectralSplitting_inv (h : SpectrumAvoids f (frontier U)) :
-    (spectralSplitting h).inv = biprod.desc (spectralRetract h).i (spectralRetract h.compl).i :=
+    (spectralSplitting h).inv = biprod.desc (spectralRetract h).i (spectralRetract h.frontier_compl).i :=
   isoBiprodOfRetracts_inv
 
 /-! ### The restriction of the endomorphism -/
@@ -172,9 +154,8 @@ theorem spectralRetract_r_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
 /-- All eigenvalues of the restriction of `f` to its spectral subbundle for `U` lie in `U`. -/
 theorem spectrumAvoids_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
     SpectrumAvoids (spectralRestrict h) Uᶜ := by
-  have h' : SpectrumAvoids (spectralRestrict h) (frontier U) := h.of_comp_eq (fun x ↦
-    LinearMap.injective_of_comp_eq_id _ _ (fiberMap_spectralRetract_r_comp_i h x))
-    (spectralRestrict_i h)
+  have h' : SpectrumAvoids (spectralRestrict h) (frontier U) := 
+    h.of_comp_eq (spectralRetract h).finiteRankAtlas_injective_fiberMap_i (spectralRestrict_i h)
   -- By naturality, the spectral projector of the restriction is the identity.
   have hP : spectralProjector (spectralRestrict h) U h' = 𝟙 _ := by
     rw [← cancel_mono (spectralRetract h).i,
@@ -185,8 +166,8 @@ theorem spectrumAvoids_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
 
 /-- Under the spectral splitting, `f` is the direct sum of its restrictions to the two spectral
 subbundles. -/
-theorem spectralSplitting_hom_comp_map_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
-    (spectralSplitting h).hom ≫ biprod.map (spectralRestrict h) (spectralRestrict h.compl) =
+theorem spectralSplitting_hom_comp_biprodMap_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
+    (spectralSplitting h).hom ≫ biprod.map (spectralRestrict h) (spectralRestrict h.frontier_compl) =
       f ≫ (spectralSplitting h).hom := by
   apply biprod.hom_ext <;> simp
 
@@ -232,12 +213,12 @@ noncomputable def spectralSubbundleBiprodIso (h : SpectrumAvoids f (frontier U))
 /-- The isomorphism from the spectral subbundle of a direct sum is compatible with the
 inclusions. -/
 @[reassoc (attr := simp)]
-theorem spectralSubbundleBiprodIso_hom_map_i (h : SpectrumAvoids f (frontier U))
+theorem spectralSubbundleBiprodIso_hom_biprodMap_i (h : SpectrumAvoids f (frontier U))
     (h' : SpectrumAvoids f' (frontier U)) :
     (spectralSubbundleBiprodIso h h').hom ≫
         biprod.map (spectralRetract h).i (spectralRetract h').i =
-      (spectralRetract (h.biprodMap h')).i :=
-  (Retract.isoOfIso_hom_i _ _ _ _).trans (Category.comp_id _)
+      (spectralRetract (h.biprodMap h')).i := by
+  rw [spectralSubbundleBiprodIso, Retract.isoOfIso_hom_i, Iso.refl_hom, Category.comp_id]
 
 /-- The isomorphism from the spectral subbundle of a direct sum is compatible with the
 projections. -/
@@ -245,8 +226,8 @@ projections. -/
 theorem spectralRetract_r_spectralSubbundleBiprodIso_hom (h : SpectrumAvoids f (frontier U))
     (h' : SpectrumAvoids f' (frontier U)) :
     (spectralRetract (h.biprodMap h')).r ≫ (spectralSubbundleBiprodIso h h').hom =
-      biprod.map (spectralRetract h).r (spectralRetract h').r :=
-  (Retract.r_isoOfIso_hom _ _ _ _).trans (Category.id_comp _)
+      biprod.map (spectralRetract h).r (spectralRetract h').r := by
+  rw [spectralSubbundleBiprodIso, Retract.r_isoOfIso_hom, Iso.refl_hom, Category.id_comp]
 
 /-! ### Pullbacks and homotopic maps -/
 
@@ -258,11 +239,12 @@ variable {Y : Type*} [TopologicalSpace Y] [IsIdempotentComplete (FiniteRankAtlas
 subbundle. -/
 noncomputable def spectralSubbundlePullbackIso (h : SpectrumAvoids f (frontier U)) (φ : C(Y, X)) :
     spectralSubbundle (pullbackMap φ f) U (h.pullback φ) ≅ (spectralSubbundle f U h).pullback φ :=
-  (spectralRetract (h.pullback φ)).isoOfIso ((spectralRetract h).map (pullbackFunctor ℂ φ))
-    (.refl _) (by
-      rw [spectralRetract_r_i, ← pullbackMap_spectralProjector h, ← spectralRetract_r_i,
-        pullbackMap_comp]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm)
+  (spectralRetract (h.pullback φ)).isoOfIso
+    { i := pullbackMap φ (spectralRetract h).i
+      r := pullbackMap φ (spectralRetract h).r
+      retract := by rw [← pullbackMap_comp, Retract.retract, pullbackMap_id] } (.refl _) (by
+    rw [spectralRetract_r_i, ← pullbackMap_spectralProjector h, ← pullbackMap_comp,
+      spectralRetract_r_i, Iso.refl_hom, Category.comp_id, Category.id_comp])
 
 /-- The isomorphism from the spectral subbundle of a pulled-back endomorphism is compatible with the
 inclusions. -/
@@ -270,8 +252,8 @@ inclusions. -/
 theorem spectralSubbundlePullbackIso_hom_pullbackMap_i (h : SpectrumAvoids f (frontier U))
     (φ : C(Y, X)) :
     (spectralSubbundlePullbackIso h φ).hom ≫ pullbackMap φ (spectralRetract h).i =
-      (spectralRetract (h.pullback φ)).i :=
-  (Retract.isoOfIso_hom_i _ _ _ _).trans (Category.comp_id _)
+      (spectralRetract (h.pullback φ)).i := by
+  rw [spectralSubbundlePullbackIso, Retract.isoOfIso_hom_i, Iso.refl_hom, Category.comp_id]
 
 /-- The isomorphism from the spectral subbundle of a pulled-back endomorphism is compatible with the
 projections. -/
@@ -279,8 +261,8 @@ projections. -/
 theorem spectralRetract_r_spectralSubbundlePullbackIso_hom (h : SpectrumAvoids f (frontier U))
     (φ : C(Y, X)) :
     (spectralRetract (h.pullback φ)).r ≫ (spectralSubbundlePullbackIso h φ).hom =
-      pullbackMap φ (spectralRetract h).r :=
-  (Retract.r_isoOfIso_hom _ _ _ _).trans (Category.id_comp _)
+      pullbackMap φ (spectralRetract h).r := by
+  rw [spectralSubbundlePullbackIso, Retract.r_isoOfIso_hom, Iso.refl_hom, Category.id_comp]
 
 variable [R1Space Y] [ParacompactSpace Y]
 

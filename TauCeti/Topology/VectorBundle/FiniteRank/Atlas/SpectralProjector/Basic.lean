@@ -113,8 +113,8 @@ theorem mono {Z' : Set ℂ} (h : SpectrumAvoids f Z) (hZ : Z' ⊆ Z) : SpectrumA
   fun x ↦ (h x).mono_left hZ
 
 /-- The frontiers of a set and of its complement agree, so the spectrum avoids both or neither. -/
-theorem compl (h : SpectrumAvoids f (frontier U)) : SpectrumAvoids f (frontier Uᶜ) := by
-  rwa [frontier_compl]
+theorem frontier_compl (h : SpectrumAvoids f (frontier U)) : SpectrumAvoids f (frontier Uᶜ) := by
+  rwa [_root_.frontier_compl]
 
 /-- Pulling back an endomorphism does not create spectral values. -/
 theorem pullback (h : SpectrumAvoids f Z) {Y : Type*} [TopologicalSpace Y] (φ : C(Y, X)) :
@@ -140,7 +140,8 @@ theorem of_iso (h : SpectrumAvoids f Z) (e : A ≅ D) (he : f ≫ e.hom = e.hom 
     (by rw [← cancel_epi e.hom, ← reassoc_of% he, e.hom_inv_id, e.hom_inv_id_assoc,
       Category.comp_id])
 
-/-- The eigenvalues of a direct sum of endomorphisms are those of the summands. -/
+/-- If neither of two endomorphisms has a spectral value in `Z`, neither does their direct sum:
+every eigenvalue of `biprod.map f f'` is an eigenvalue of `f` or of `f'`. -/
 theorem biprodMap (h : SpectrumAvoids f Z) (h' : SpectrumAvoids f' Z) :
     SpectrumAvoids (biprod.map f f') Z := by
   rw [spectrumAvoids_iff_not_hasEigenvalue] at h h' ⊢
@@ -232,7 +233,7 @@ theorem spectralProjector_comp_comm (h : SpectrumAvoids f (frontier U)) :
 
 /-- The spectral projectors for a set and for its complement are complementary. -/
 theorem spectralProjector_compl (h : SpectrumAvoids f (frontier U)) :
-    spectralProjector f Uᶜ h.compl = 𝟙 A - spectralProjector f U h :=
+    spectralProjector f Uᶜ h.frontier_compl = 𝟙 A - spectralProjector f U h :=
   hom_ext_fiberCLM fun x ↦ by
     rw [fiberCLM_sub, fiberCLM_id, fiberCLM_spectralProjector, fiberCLM_spectralProjector,
       spectrumClopensOf_compl (h.disjoint x), rieszIdempotent_compl, ContinuousLinearMap.one_def]
@@ -254,7 +255,7 @@ theorem spectralProjector_eq_id_iff (h : SpectrumAvoids f (frontier U)) :
 /-- The spectral projector is zero exactly when no spectral value lies in `U`. -/
 theorem spectralProjector_eq_zero_iff (h : SpectrumAvoids f (frontier U)) :
     spectralProjector f U h = 0 ↔ SpectrumAvoids f U := by
-  have := spectralProjector_eq_id_iff h.compl
+  have := spectralProjector_eq_id_iff h.frontier_compl
   rw [spectralProjector_compl h, sub_eq_self] at this
   simp only [this, spectrumAvoids_iff, Set.subset_compl_iff_disjoint_left]
 
@@ -278,13 +279,14 @@ theorem ker_fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : 
   exact ContinuousLinearMap.ker_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace _
     (h.disjoint x)
 
+open ContinuousLinearMap in
 /-- On each fibre, the rank of the spectral projector is the number of eigenvalues in `U`, counted
 with algebraic multiplicity. -/
 theorem finrank_range_fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
     Module.finrank ℂ ((spectralProjector f U h).fiberMap x).range =
       ∑ᶠ ν ∈ U, Module.finrank ℂ (maxGenEigenspace (f.fiberMap x) ν) := by
   rw [fiberMap_spectralProjector, ← Hom.coe_fiberCLM]
-  exact ContinuousLinearMap.finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum _
+  exact finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace _
     (h.disjoint x)
 
 /-- The spectral projector fixes the generalized eigenvectors for scalars in `U`. -/
