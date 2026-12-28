@@ -39,7 +39,7 @@ Conversely, let `z` be a point of the target of the preferred chart `c_α` of `M
 corresponds to a point `β` of `U`. The chart `c_β` of `U` is centred at `β`, whereas `c_α` need not
 be centred at a point of `U`; near `z`, the reading at `α` is the pullback of the reading at `β` of
 the restriction to `U` along the transition `c_β ∘ c_α⁻¹`
-(`TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLM_pullback_subtypeVal`).
+(`TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph_pullback_subtypeVal`).
 This pullback is continuous for the normal topologies when `Γ` is a closed cone of nonzero covectors
 (`TauCeti.WaveFrontSpace.compCLMOfOpenPartialHomeomorph`), and continuity into `𝓓'_Γ(M)` may be
 checked near each point of each chart target.
@@ -188,7 +188,7 @@ private theorem exists_clm_restrictCLM_eq_readingCLM (α : M) {z : E}
     TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
     BundleTest.ChartWaveFrontSpace.toDistribution_readingCLM, scalarChartReadings_read]
   exact (congrArg _ hread).trans
-    (restrictCLM_chartReading_eq_compCLM_pullback_subtypeVal
+    (restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph_pullback_subtypeVal
       _ α β hBe hBD).symm
 
 include hU
@@ -218,13 +218,15 @@ theorem isInducing_restrictCLM :
   let Φ (u : ScalarWaveFrontSpace Γ) (i : ι) :
     ScalarWaveFrontSpace (CotangentBundle.openInclusion (U i) ⁻¹' Γ) := restrictCLM subset_rfl u
   exact continuous_id_iff_le.1 (continuous_of_forall_restrictCLM (tX := .induced Φ inferInstance)
-    (f := id) hU hΓ hcone hΓ0 fun i ↦ continuous_iff_le_induced.2 (induced_compose (f := Φ)
-      (g := fun p ↦ p i) ▸ induced_mono (continuous_apply i).le_induced))
+    (f := id) hU hΓ hcone hΓ0 fun i ↦
+      @Continuous.comp _ _ _ (.induced Φ inferInstance) _ _ Φ (fun p ↦ p i) (continuous_apply i)
+        continuous_induced_dom)
 
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M)` can be checked on an open
-cover.** A family `Φ` of continuous linear maps into `𝓓'_Γ(M)` is continuous, for the topology of
-uniform convergence on bounded sets, as soon as its compositions with the restrictions to the
-members of an open cover of `M` are. -/
+cover.** Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. A
+family `Φ` of continuous linear maps into `𝓓'_Γ(M)` is continuous, for the topology of uniform
+convergence on bounded sets, as soon as its compositions with the restrictions to the members of an
+open cover of `M` are. -/
 theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Module ℝ Z]
     [TopologicalSpace Z] [TopologicalSpace X] {Φ : X → Z →L[ℝ] ScalarWaveFrontSpace Γ}
     (h : ∀ i, Continuous fun a ↦ (restrictCLM (U := U i) subset_rfl).comp (Φ a)) :
@@ -233,8 +235,9 @@ theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Mod
     (G := fun i ↦ ScalarWaveFrontSpace (CotangentBundle.openInclusion (U i) ⁻¹' Γ))
     (L := fun i ↦ restrictCLM (U := U i) subset_rfl) (isInducing_restrictCLM hU hΓ hcone hΓ0)).2 h
 
-/-- The restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M)` in the product of the
-spaces of distributions on these open sets, for the normal topologies. -/
+/-- Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. The
+restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M)` in the product of the spaces of
+distributions on these open sets, for the normal topologies. -/
 theorem isEmbedding_restrictCLM :
     IsEmbedding fun (u : ScalarWaveFrontSpace Γ) i ↦ restrictCLM (U := U i) subset_rfl u :=
   -- `𝓓'_Γ(M)` is Hausdorff.

@@ -194,9 +194,10 @@ theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X]
   (isInducing_restrictCLM hU hΓ hcone hΓ0).continuous_iff.2 (continuous_pi h)
 
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)` can be checked on an open
-cover.** A family `Φ` of continuous linear maps into `𝓓'_Γ(M; V)` is continuous, for the topology of
-uniform convergence on bounded sets, as soon as its compositions with the restrictions to the
-members of an open cover of `M` are. -/
+cover.** Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. A
+family `Φ` of continuous linear maps into `𝓓'_Γ(M; V)` is continuous, for the topology of uniform
+convergence on bounded sets, as soon as its compositions with the restrictions to the members of an
+open cover of `M` are. -/
 theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Module ℝ Z]
     [TopologicalSpace Z] [TopologicalSpace X] {Φ : X → Z →L[ℝ] BundleWaveFrontSpace F V Γ}
     (h : ∀ i, Continuous fun a ↦ (restrictCLM (U := U i) subset_rfl).comp (Φ a)) :
@@ -207,8 +208,9 @@ theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Mod
         (CotangentBundle.openInclusion (U i) ⁻¹' Γ))
     (L := fun i ↦ restrictCLM (U := U i) subset_rfl) (isInducing_restrictCLM hU hΓ hcone hΓ0)).2 h
 
-/-- The restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M; V)` in the product of the
-spaces of distributional sections on these open sets, for the normal topologies. Its image is
+/-- Let `Γ` be a cone of nonzero covectors, closed in the complement of the zero section. The
+restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M; V)` in the product of the spaces
+of distributional sections on these open sets, for the normal topologies. The image is
 described by `TauCeti.BundleDistribution.BundleWaveFrontSpace.existsUnique_restrictCLM_eq`. -/
 theorem isEmbedding_restrictCLM [∀ x, IsTopologicalAddGroup (V x)]
     [∀ x, ContinuousSMul ℝ (V x)] :

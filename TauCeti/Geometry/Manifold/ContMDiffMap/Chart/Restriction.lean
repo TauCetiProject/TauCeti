@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Strong
+public import TauCeti.Geometry.Manifold.ContMDiffMap.SubtypeVal
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt
@@ -56,16 +57,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : ℕ∞ω}
-
-/-- The inclusion `U → M` of an open subset, as a native smooth map. It is exposed because bundles
-pulled back along it have to be recognized as the restrictions of bundles to `U`. -/
-@[expose] def subtypeVal (U : Opens M) : C^n⟮I, U; I, M⟯ :=
-  ⟨Subtype.val, contMDiff_subtypeVal⟩
-
-/-- The inclusion of an open subset is the coercion. -/
-@[simp]
-theorem coe_subtypeVal (U : Opens M) : ⇑(subtypeVal U : C^n⟮I, U; I, M⟯) = Subtype.val :=
-  rfl
 
 /-- The inclusion of an open subset is a submersion. -/
 theorem surjective_mfderiv_subtypeVal {U : Opens M} (x : U) :

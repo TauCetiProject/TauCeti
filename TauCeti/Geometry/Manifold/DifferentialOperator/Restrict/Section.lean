@@ -360,10 +360,10 @@ private theorem smulCommutator_pow_apply_restrict {Q : Cₛ^∞⟮I; F, V⟯ →
     rw [pow_succ, pow_succ, mul_apply_eq_comp, mul_apply_eq_comp]
     refine ih (fun t ↦ ?_)
     -- `ContMDiffSection.restrict_smul_function` restricts `f` as a composition with the
-    -- inclusion `ContMDiffMap.subtypeVal U`, which it writes out.
+    -- inclusion.
     rw [smulCommutator_apply_apply, smulCommutator_apply_apply, ContMDiffMap.restrict_eq_comp,
-      ContMDiffMap.subtypeVal, ← ContMDiffSection.restrict_smul_function, h, h,
-      ContMDiffSection.restrict_sub, ContMDiffSection.restrict_smul_function]
+      ← ContMDiffSection.restrict_smul_function, h, h, ContMDiffSection.restrict_sub,
+      ContMDiffSection.restrict_smul_function]
 
 /-- **Restriction commutes with commutators.** The commutator of `P|_U` with multiplication by the
 restriction of `f` is the restriction of the commutator `[P, f]`. -/
