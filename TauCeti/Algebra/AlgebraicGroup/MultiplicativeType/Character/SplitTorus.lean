@@ -66,6 +66,9 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
   have : Finite Γ :=
     finite_range_toMulAut_of_isOpen_stabilizer CommHopfAlgCat.stabilizer_groupLike_isOpen
   have := Fintype.ofFinite Γ
+  -- By definition, the image of `σ` in `Γ` acts as `σ`.
+  have hΓ (σ) (x : CommHopfAlgCat.geometricCharacterGroup H.obj) :
+      (⟨_, σ, rfl⟩ : Γ) • x = σ • x := rfl
   let X := GroupLike k H.obj
   let L := X ⧸ CommGroup.torsion X
   have : IsMulTorsionFree L := inferInstance
@@ -76,7 +79,10 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
   let N' : CommHopfAlgCat.geometricCharacterGroup H.obj →* X :=
     hH.groupLikeEquivFixedPoints.symm.toMonoidHom.comp
       ((MonoidHom.mk' (orbitProd Γ) (orbitProd_mul Γ)).codRestrict _ fun x ↦
-        (FixedPoints.mem_subgroup _ _ _).2 fun σ ↦ smul_orbitProd Γ ⟨_, σ, rfl⟩ x)
+        (FixedPoints.mem_subgroup _ _ _).2 fun σ ↦ (hΓ σ _).symm.trans (smul_orbitProd Γ _ x))
+  -- The value of `N'` is the descent of the orbit product, by definition of `N'`.
+  have hN'_apply (x) : groupLikeBaseChange (N' x) = orbitProd Γ x :=
+    hH.groupLikeBaseChange_groupLikeEquivFixedPoints_symm _
   let e : L →* GroupLike k T.obj :=
     (MonoidAlgebra.groupLikeEquiv (R := k) (H := L)).symm.toMonoidHom
   let f : CommHopfAlgCat.geometricCharacterGroup H.obj →*
@@ -85,15 +91,13 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
   -- `f` is by definition the composite of these maps.
   have hf_apply (x) : f x = groupLikeBaseChange (e (QuotientGroup.mk' _ (N' x))) := rfl
   have hN' (χ : X) : N' (groupLikeBaseChange χ) = χ ^ Fintype.card Γ := by
-    refine (MulEquiv.symm_apply_eq _).2 (Subtype.ext ?_)
-    rw [coe_groupLikeEquivFixedPoints_apply, map_pow]
-    refine orbitProd_eq_pow_card Γ ?_
+    refine groupLikeBaseChange_injective (K := AlgebraicClosure k) ?_
+    rw [hN'_apply, map_pow, orbitProd_eq_pow_card Γ]
     rintro ⟨_, σ, rfl⟩
-    exact CommHopfAlgCat.smul_groupLikeBaseChange σ χ
+    rw [hΓ, CommHopfAlgCat.smul_groupLikeBaseChange]
   have hf (σ : Field.absoluteGaloisGroup k) (x) : f (σ • x) = σ • f x := by
-    have hx : N' (σ • x) = N' x :=
-      congrArg hH.groupLikeEquivFixedPoints.symm
-        (Subtype.ext (orbitProd_smul Γ ⟨_, σ, rfl⟩ x))
+    have hx : N' (σ • x) = N' x := groupLikeBaseChange_injective (K := AlgebraicClosure k) <| by
+      rw [hN'_apply, hN'_apply, ← hΓ, orbitProd_smul]
     rw [hf_apply, hf_apply, hx, CommHopfAlgCat.smul_groupLikeBaseChange]
   obtain ⟨ν, hν, -⟩ := existsUnique_geometricCharacterMap_eq_of_multiplicativeType hH
     (hT.torus.multiplicativeType k T) f hf

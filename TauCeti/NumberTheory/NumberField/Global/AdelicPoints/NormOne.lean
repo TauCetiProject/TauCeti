@@ -189,7 +189,8 @@ theorem normOne_laurentPolynomial :
       (ideleNorm (K := K)).ker.comap
         (MultiplicativeGroup.pointsMulEquiv (A := AdeleRing (𝓞 K) K)).toMonoidHom := by
   ext x
-  rw [mem_normOne_iff, Subgroup.mem_comap, MonoidHom.mem_ker]
-  exact MultiplicativeGroup.forall_characterValue_mem_iff (U := (ideleNorm (K := K)).ker)
+  simp only [mem_normOne_iff, Subgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, ← MonoidHom.mem_ker]
+  exact MultiplicativeGroup.forall_characterValue_mem_iff
 
 end TauCeti.AdelicPoints

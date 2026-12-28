@@ -86,9 +86,9 @@ example {w w' : InfinitePlace K} (h : w ≠ w') (hw : w.IsReal) (hw' : w'.IsReal
         splitComponent (K := K) ⟨_root_.CommHopfAlgCat.of K K[T;T⁻¹],
           (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ := by
   constructor
-  · rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker]
-    exact (congrArg ideleNorm (MulEquiv.apply_symm_apply _ _)).trans
-      (ideleNorm_twoInvTwoIdele hw hw')
+  · rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker,
+      MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply,
+      ideleNorm_twoInvTwoIdele hw hw']
   · rw [mem_splitComponent_laurentPolynomial_iff, MulEquiv.apply_symm_apply]
     exact twoInvTwoIdele_notMem_range h
 

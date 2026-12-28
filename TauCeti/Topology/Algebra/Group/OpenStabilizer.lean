@@ -39,7 +39,7 @@ theorem finite_range_toMulAut_of_isOpen_stabilizer {Γ M : Type*} [Group Γ] [To
       simpa only [Subgroup.mem_iInf, MulAction.mem_stabilizer_iff] using
         (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hσ m) hm)
     refine MonoidHom.mem_ker.2 (MulEquiv.toMonoidHom_injective ?_)
-    exact MonoidHom.eq_of_eqOn_dense hS fun m hm ↦ hσ' m hm
+    exact MonoidHom.eq_of_eqOn_dense hS fun m hm ↦ by simpa using hσ' m hm
   exact ((MulDistribMulAction.toMulAut Γ M).finite_range_of_isOpen_ker
     (Subgroup.isOpen_mono hle hopen)).to_subtype
 
