@@ -173,14 +173,6 @@ theorem integral_cpow_mul_exp_neg_mul_mul_lowerIncompleteGamma_Ioi (hs : 0 < s.r
     ← Gamma_mul_regularizedGaussHGFun hb1, add_comm 1 b, Gamma_add_one b hb0, cpow_neg]
   field_simp
 
-/-- For `x > 0` and `Re b > 0`, `x^{a−1} γ(b, x) = x^{a+b−1} ∫₀¹ t^{b−1} e^{−tx} dt`. -/
-private theorem cpow_mul_lowerIncompleteGamma (a : ℂ) (hb : 0 < b.re) {x : ℝ} (hx : 0 < x) :
-    (x : ℂ) ^ (a - 1) * lowerIncompleteGamma b x =
-      (x : ℂ) ^ (a + b - 1) * ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (b - 1) * cexp (-(t * x)) := by
-  rw [lowerIncompleteGamma_eq_integral hb, intervalIntegral.integral_of_le zero_le_one,
-    show a + b - 1 = a - 1 + b by ring, cpow_add _ _ (ofReal_ne_zero.2 hx.ne')]
-  simp only [mul_comm (x : ℂ) _, mul_assoc]
-
 private theorem hasMellin_lowerIncompleteGamma (ha : a.re < 0) (hab : 0 < (a + b).re) :
     HasMellin (fun x : ℝ => lowerIncompleteGamma b x) a (-Gamma (a + b) / a) := by
   have hb : 0 < b.re := by rw [add_re] at hab; linarith
@@ -193,15 +185,15 @@ private theorem hasMellin_lowerIncompleteGamma (ha : a.re < 0) (hab : 0 < (a + b
   have hinner (x : ℝ) :
       ∫ t in Ioi (0 : ℝ), (Ioc 0 1).indicator (fun t : ℝ => (t : ℂ) ^ (b - 1)) t *
         (Real.exp (-(x * t)) : ℂ) =
-      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (b - 1) * cexp (-(t * x)) := by
+      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (b - 1) * cexp (-(x * t)) := by
     simp_rw [← indicator_mul_left _ _ (fun t : ℝ => (Real.exp (-(x * t)) : ℂ)),
       setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self,
-      ofReal_exp, ofReal_neg, ofReal_mul, mul_comm (x : ℂ)]
+      ofReal_exp, ofReal_neg, ofReal_mul]
   simp_rw [hinner] at h
-  simp only [HasMellin, MellinConvergent, mellin, smul_eq_mul] at h ⊢
-  exact ⟨(integrableOn_congr_fun (fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx)
-    measurableSet_Ioi).2 h.1, (setIntegral_congr_fun measurableSet_Ioi
-      fun _ hx => cpow_mul_lowerIncompleteGamma a hb hx).trans h.2⟩
+  refine (hasMellin_congr ?_).2 h.cpow_smul
+  intro x _
+  simp only [smul_eq_mul, lowerIncompleteGamma_eq_integral hb,
+    intervalIntegral.integral_of_le zero_le_one]
 
 /-- `x ↦ x^{a−1} γ(b, x)` is integrable on `(0, ∞)` for `Re a < 0 < Re (a + b)`. -/
 theorem integrableOn_cpow_mul_lowerIncompleteGamma_Ioi (ha : a.re < 0) (hab : 0 < (a + b).re) :
@@ -403,9 +395,6 @@ private theorem integral_one_sub_div_one_add_mul_cpow (ha : -1 < a.re) (b : ℂ)
   · exact ContinuousOn.cpow_const (by fun_prop)
       fun t ht => one_sub_mul_ofReal_mem_slitPlane (one_sub_div_one_add_mem_slitPlane ha) ht
 
-private theorem hasDerivAt_one_sub_mul (z w : ℂ) : HasDerivAt (fun w => 1 - z * w) (-z) w := by
-  simpa using ((hasDerivAt_id w).const_mul z).const_sub 1
-
 /-- **The Laplace transform of `Γ(b, ·)`** (DLMF 8.14.2): for `Re a > −1`, `Re b > −1`, `a ≠ 0`
 and `b ≠ 0`, `∫₀^∞ e^{−ax} Γ(b, x) dx = Γ(b) (1 − (1 + a)^{−b}) / a`. The limiting cases are
 `TauCeti.integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi` (`b = 0`) and
@@ -419,7 +408,7 @@ theorem integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi (ha : -1 < a.re) (hb :
   have hpow : (1 + a) ^ b ≠ 0 := by simp [cpow_eq_zero_iff, h10]
   have hint := integral_one_sub_div_one_add_mul_cpow ha b
     (F := fun t => (1 - a / (1 + a) * t) ^ (-b) / (b * (a / (1 + a)))) fun t _ hts => by
-      have h := (((hasDerivAt_one_sub_mul (a / (1 + a)) t).cpow_const (c := -b) hts).div_const
+      have h := ((hasDerivAt_one_sub_mul_cpow (κ := a / (1 + a)) (μ := -b) hts).div_const
         (b * (a / (1 + a)))).comp_ofReal
       convert h using 1
       rw [neg_add, ← sub_eq_add_neg]
