@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Noetherian.Basic
+public import Mathlib.Topology.Instances.AddCircle.Defs
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pairing
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
+import Mathlib.Algebra.Module.CharacterModule
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 import TauCeti.RingTheory.Flat.Balanced.Tor
 
@@ -25,6 +28,10 @@ left `A`-modules.
   `N ⊗_A I → N ⊗_A A` is injective for every finitely generated left ideal `I`.
 * `TauCeti.Module.BalancedFlat.sum_tmul_eq_zero_iff`: a sum `∑ j, x j ⊗ m j` in `N ⊗_A M` with `N`
   flat vanishes exactly when it vanishes trivially, whether or not the `m j` generate `M`.
+* `TauCeti.Module.BalancedFlat.exists_isBalancedAlong_extension`: if `N` is flat, then balanced
+  biadditive maps `N × L → P` into a divisible group extend from a submodule `L` of `M` to `N × M`.
+* `TauCeti.Module.balancedFlat_mulOpposite_of_exists_extension`: conversely, `N` is flat if balanced
+  biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for every left ideal `L`.
 * `TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero`: over a left noetherian
   ring, `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective for flat right modules `N i` and *every*
   left module `M`. For finitely presented `M` the map is bijective over any ring and for any right
@@ -41,7 +48,7 @@ public section
 
 open MulOpposite
 
-universe u
+universe u v
 
 namespace TauCeti
 
@@ -69,24 +76,19 @@ theorem BalancedFlat.injective_lTensor [BalancedFlat Aᵐᵒᵖ N] {P Q : Type u
 
 /-- A right module `N` is flat if `N ⊗_A I → N ⊗_A A` is injective for every finitely generated
 left ideal `I`. -/
-theorem balancedFlat_mulOpposite_of_injective_lTensor
-    (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
+theorem balancedFlat_mulOpposite_of_injective_lTensor {N : Type v} [AddCommGroup N]
+    [Module Aᵐᵒᵖ N] (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
     BalancedFlat Aᵐᵒᵖ N := by
   refine (balancedFlat_iff_equational_criterion Aᵐᵒᵖ N).mpr fun {n a x} hx ↦ ?_
-  let I : Ideal A := Submodule.span A (Set.range fun j ↦ unop (a j))
-  let m (j : Fin n) : I := ⟨unop (a j), Submodule.subset_span ⟨j, rfl⟩⟩
-  have hm : Submodule.span A (Set.range m) = ⊤ :=
-    (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
-  have hsum : ∑ j, tmul ℤ A (x j) (m j) = 0 := by
-    refine h I (Submodule.fg_span (Set.finite_range _)) ?_
+  have hsum : ∑ j, tmul ℤ A (x j) (unop (a j)) = 0 := by
     have hj (j : Fin n) : tmul ℤ A (x j) (unop (a j)) = tmul ℤ A (a j • x j) 1 := by
       rw [← op_unop (a j), balance, unop_op, smul_eq_mul, mul_one]
-    simp only [map_sum, lTensor_tmul, Submodule.subtype_apply, m, hj, ← sum_tmul, hx, zero_tmul,
-      map_zero]
-  obtain ⟨r, b, z, hz, hb⟩ := (sum_tmul_eq_zero_iff hm).mp hsum
+    simp only [hj, ← sum_tmul, hx, zero_tmul]
+  obtain ⟨r, b, z, hz, hb⟩ := (sum_tmul_eq_zero_iff_of_injective_lTensor
+    (h _ (Submodule.fg_span (Set.finite_range _)))).mp hsum
   refine ⟨r, fun j i ↦ op (b i j), z, hz, fun i ↦ ?_⟩
   rw [← unop_inj]
-  simpa [m] using congrArg Subtype.val (hb i)
+  simpa using hb i
 
 /-- **Vanishing criterion for tensors with a flat right module.** If `N` is flat, then
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
@@ -94,16 +96,47 @@ coefficients with `∑ j, b i j • m j = 0`. The `m j` need not generate `M`. -
 theorem BalancedFlat.sum_tmul_eq_zero_iff [BalancedFlat Aᵐᵒᵖ N] {M : Type u} [AddCommGroup M]
     [Module A M] {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N} :
     ∑ j, tmul ℤ A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
-      (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, _, _, hx, hb⟩ ↦ sum_tmul_eq_zero_of_eq_sum hx hb⟩
-  let P := Submodule.span A (Set.range m)
-  let m' (j : ι) : P := ⟨m j, Submodule.subset_span ⟨j, rfl⟩⟩
-  have hm' : Submodule.span A (Set.range m') = ⊤ :=
-    (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
-  have hsum : ∑ j, tmul ℤ A (x j) (m' j) = 0 :=
-    BalancedFlat.injective_lTensor P.injective_subtype (by simpa [m'] using h)
-  obtain ⟨r, b, z, hz, hb⟩ := (BalancedTensorProduct.sum_tmul_eq_zero_iff hm').mp hsum
-  exact ⟨r, b, z, hz, fun i ↦ by simpa [m'] using congrArg Subtype.val (hb i)⟩
+      (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 :=
+  sum_tmul_eq_zero_iff_of_injective_lTensor
+    (BalancedFlat.injective_lTensor (Submodule.injective_subtype _))
+
+/-- Let `N` be a right `R`-module which is flat over `A`, for a ring homomorphism `i : A →+* R`, and
+let `P` be a divisible group. Then biadditive maps to `P` balanced along `i` extend from `N × L` to
+`N × M`, for every submodule `L` of a left `R`-module `M`. -/
+theorem BalancedFlat.exists_isBalancedAlong_extension [BalancedFlat Aᵐᵒᵖ N] {R : Type*} [Ring R]
+    [Module Rᵐᵒᵖ N] {i : A →+* R} (hN : ∀ (a : A) (n : N), op a • n = op (i a) • n)
+    {P : Type*} [AddCommGroup P] [IsDivisibleBy P ℕ] {M : Type u} [AddCommGroup M] [Module R M]
+    (L : Submodule R M) {φ : N →+ L →+ P} (hφ : φ.IsBalancedAlong i) :
+    ∃ ψ : N →+ M →+ P, ψ.IsBalancedAlong i ∧ ∀ n (l : L), ψ n l = φ n l := by
+  let _ : Module A M := Module.compHom M i
+  let _ : Module A L := Module.compHom L i
+  let ι : L →ₗ[A] M := { L.subtype with map_smul' := fun _ _ ↦ rfl }
+  obtain ⟨χ, hχ⟩ := (Module.Baer.of_isDivisibleBy P).extension_property_addMonoidHom
+    (lTensor ℤ N ι).toAddMonoidHom (BalancedFlat.injective_lTensor L.injective_subtype)
+    (liftAddHom φ fun a n l ↦ by rw [hN]; exact hφ a n l)
+  refine ⟨curryAddHom χ, isBalancedAlong_curryAddHom hN (fun _ _ ↦ rfl) χ, fun n l ↦ ?_⟩
+  have := DFunLike.congr_fun hχ (tmul ℤ A n l)
+  rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, lTensor_tmul, liftAddHom_tmul] at this
+  exact (curryAddHom_apply χ n (l : M)).trans this
+
+/-- A right `A`-module `N` is flat if balanced biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for
+every left ideal `L` of `A`. -/
+theorem balancedFlat_mulOpposite_of_exists_extension {N : Type v} [AddCommGroup N] [Module Aᵐᵒᵖ N]
+    (H : ∀ (L : Ideal A) (φ : N →+ L →+ AddCircle (1 : ℚ)), φ.IsBalancedAlong (RingHom.id A) →
+      ∃ ψ : N →+ A →+ AddCircle (1 : ℚ), ψ.IsBalancedAlong (RingHom.id A) ∧
+        ∀ n (l : L), ψ n l = φ n l) :
+    BalancedFlat Aᵐᵒᵖ N := by
+  -- Injectivity of `N ⊗ L → N ⊗ A` is surjectivity on characters.
+  refine balancedFlat_mulOpposite_of_injective_lTensor fun L _ ↦
+    CharacterModule.dual_surjective_iff_injective.mp fun χ ↦ ?_
+  obtain ⟨ψ, hψ, hψχ⟩ := H L (curryAddHom χ)
+    (isBalancedAlong_curryAddHom (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) χ)
+  let ψ' : BalancedTensorProduct ℤ A N A →+ AddCircle (1 : ℚ) :=
+    liftAddHom ψ fun a n l ↦ hψ a n l
+  have hψ' (n : N) (l : L) : ψ' (lTensor ℤ N L.subtype (tmul ℤ A n l)) = χ (tmul ℤ A n l) := by
+    rw [lTensor_tmul, liftAddHom_tmul]
+    exact (hψχ n l).trans (curryAddHom_apply χ n l)
+  exact ⟨ψ', addHom_ext hψ'⟩
 
 end Module
 
@@ -119,20 +152,15 @@ theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetheri
   -- Trivialize each component over common generators `k` of the relations between the `m j`.
   obtain ⟨r, k, hk⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
     (IsNoetherian.noetherian (LinearMap.ker (Fintype.linearCombination A m)))
+  have hmem (b : Fin n → A) : b ∈ Submodule.span A (Set.range k) ↔ ∑ j, b j • m j = 0 := by
+    rw [hk, LinearMap.mem_ker, Fintype.linearCombination_apply]
   have hsol (i : ι) : ∃ y : Fin r → N i, ∀ j, x j i = ∑ s, op (k s j) • y s := by
     obtain ⟨l, b, y, hy, hb⟩ := Module.BalancedFlat.sum_tmul_eq_zero_iff.mp
       (show ∑ j, tmul ℤ A (x j i) (m j) = 0 by simpa using h i)
-    choose d hd using fun t ↦ (Submodule.mem_span_range_iff_exists_fun A).mp
-      (hk ▸ LinearMap.mem_ker.mpr (hb t) : b t ∈ Submodule.span A (Set.range k))
-    refine ⟨fun s ↦ ∑ t, op (d t s) • y t, fun j ↦ ?_⟩
-    have hbd (t : Fin l) : b t j = ∑ s, d t s * k s j := by simp [← hd t]
-    simp only [hy, hbd, Finset.op_sum, op_mul, Finset.sum_smul, mul_smul, Finset.smul_sum]
-    exact Finset.sum_comm
+    exact exists_forall_eq_sum_op_smul_of_mem_span hy fun t ↦ (hmem _).mpr (hb t)
   choose y hy using hsol
-  refine sum_tmul_eq_zero_of_eq_sum (b := k) (z := fun s i ↦ y i s)
-    (fun j ↦ funext fun i ↦ by simp [hy i j]) fun s ↦ ?_
-  have hs : k s ∈ LinearMap.ker (Fintype.linearCombination A m) :=
-    hk ▸ Submodule.subset_span ⟨s, rfl⟩
-  exact LinearMap.mem_ker.mp hs
+  exact sum_tmul_eq_zero_of_eq_sum (b := k) (z := fun s i ↦ y i s)
+    (fun j ↦ funext fun i ↦ by simp [hy i j])
+    fun s ↦ (hmem _).mp (Submodule.subset_span ⟨s, rfl⟩)
 
 end TauCeti

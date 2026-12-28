@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.ULift
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+
 /-!
 # Tensor products over a noncommutative algebra
 
@@ -196,6 +198,13 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
   | add x y hx hy => simpa using ha _ _ hx hy
 
 variable {k A}
+
+/-- Every element of a balanced tensor product is a finite sum of pure tensors. -/
+theorem exists_eq_sum_tmul (z : BalancedTensorProduct k A M N) :
+    ∃ (n : ℕ) (x : Fin n → M) (y : Fin n → N), z = ∑ j, tmul k A (x j) (y j) := by
+  obtain ⟨z, rfl⟩ := mkQ_surjective k A z
+  obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq z
+  exact ⟨n, x, y, by simp only [map_sum, mkQ_tmul]⟩
 
 /-- Linear maps out of a balanced tensor product agree if they agree on pure tensors. -/
 @[ext high]

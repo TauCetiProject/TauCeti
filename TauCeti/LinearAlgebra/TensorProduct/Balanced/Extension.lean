@@ -38,6 +38,9 @@ commutativity is assumed.
 * `TauCeti.BalancedExtension.lift` and `TauCeti.BalancedExtension.liftEquiv`: the universal
   property. `S`-linear maps `S ⊗_R P → Q` correspond to `f`-semilinear maps `P → Q`, that is, to
   additive maps that are `R`-linear for the action on `Q` restricted along `f`.
+* `TauCeti.BalancedExtension.liftAddHom`: the additive map out of `S ⊗_R P` induced by a balanced
+  biadditive map on `S × P`, and `TauCeti.BalancedExtension.tmulHom`, the biadditive map
+  `(s, p) ↦ s ⊗ p`.
 * `TauCeti.BalancedExtension.equivOfSemilinearEquiv`: the `S`-linear equivalence
   `S ⊗_R P ≃ Q` induced by an `f`-semilinear equivalence `P ≃ₛₗ[f] Q`.
 * `TauCeti.BalancedExtension.map`: functoriality in `R`-linear maps, and
@@ -47,6 +50,8 @@ commutativity is assumed.
   restricted from the `S`-action; it is not an instance.
 * `TauCeti.BalancedExtension.cancelBaseChange`: extension along a composite,
   `T ⊗_S (S ⊗_R P) ≃ T ⊗_R P`.
+* `TauCeti.BalancedExtension.changeBase`: for a composite `R → S → T` and an `S`-module `P`, the
+  surjection `T ⊗_R P → T ⊗_S P`, `t ⊗ p ↦ t ⊗ p`.
 * `TauCeti.BalancedExtension.rid`: extension of the regular module, `S ⊗_R R ≃ S`.
 * `TauCeti.BalancedExtension.tensorProductEquiv`: comparison with Mathlib's ordinary tensor
   product `TensorProduct R S P` when `R` is commutative and `S` is an `R`-algebra.
@@ -312,6 +317,37 @@ theorem liftEquiv_apply (g : P →ₛₗ[f] Q) : liftEquiv g = lift g := (rfl)
 @[simp]
 theorem liftEquiv_symm_apply (φ : BalancedExtension f P →ₗ[S] Q) :
     liftEquiv.symm φ = φ.comp (includeRight f P) := (rfl)
+
+section Additive
+
+variable (f P) in
+/-- The pure tensors of `S ⊗_R P` as a biadditive map on `S × P`. -/
+def tmulHom : S →+ P →+ BalancedExtension f P :=
+  (LinearMap.toAddMonoidHom'.comp (BalancedTensorProduct.mk ℤ R).toAddMonoidHom).comp
+    (Scalars.of f).toAddMonoidHom
+
+@[simp]
+theorem tmulHom_apply (s : S) (p : P) : tmulHom f P s p = tmul f s p :=
+  BalancedTensorProduct.mk_apply ℤ R (Scalars.of f s) p
+
+variable {G : Type*} [AddCommMonoid G]
+
+/-- The additive map out of `S ⊗_R P` induced by a biadditive map `D` on `S × P` which is balanced
+over `R`, that is, `D (s * f r) p = D s (r • p)`. -/
+def liftAddHom (D : S →+ P →+ G) (hD : ∀ s r p, D (s * f r) p = D s (r • p)) :
+    BalancedExtension f P →+ G :=
+  BalancedTensorProduct.liftAddHom (D.comp (Scalars.of f).symm.toAddMonoidHom)
+    fun r s p ↦ by
+      obtain ⟨s, rfl⟩ := (Scalars.of f).surjective s
+      simpa using hD s r p
+
+@[simp]
+theorem liftAddHom_tmul (D : S →+ P →+ G) (hD : ∀ s r p, D (s * f r) p = D s (r • p)) (s : S)
+    (p : P) : liftAddHom D hD (tmul f s p) = D s p := by
+  rw [liftAddHom, tmul_def, BalancedTensorProduct.liftAddHom_tmul]
+  exact congrArg (D · p) ((Scalars.of f).symm_apply_apply s)
+
+end Additive
 
 section SemilinearEquiv
 
@@ -615,6 +651,38 @@ theorem hom_ext₂ {M : Type*} [AddCommGroup M] [Module T M]
     | add x y hx hy => rw [tmul_add, _root_.map_add, _root_.map_add, hx, hy]
 
 end Composition
+
+section ChangeBase
+
+variable {g : S →+* T} {h : R →+* T} {M : Type*} [AddCommGroup M] [Module R M] [Module S M]
+
+/-- For a factorization `h = g ∘ f` of a ring homomorphism `h : R →+* T` through `S`, and an
+`S`-module `M` regarded as an `R`-module through `f`, the `T`-linear map `T ⊗_R M → T ⊗_S M` sending
+`t ⊗ m` to `t ⊗ m`. -/
+def changeBase (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
+    BalancedExtension h M →ₗ[T] BalancedExtension g M :=
+  lift
+    { toFun := fun m ↦ tmul g 1 m
+      map_add' := tmul_add 1
+      map_smul' := fun r m ↦ by rw [hM, one_tmul_smul, ← hf, RingHom.comp_apply] }
+
+@[simp]
+theorem changeBase_tmul (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) (t : T)
+    (m : M) : changeBase hf hM (tmul h t m) = tmul g t m := by
+  rw [changeBase, lift_tmul]
+  exact (tmul_eq_smul_one_tmul t m).symm
+
+/-- `T ⊗_R M → T ⊗_S M` is surjective: only the balancing relations change. -/
+theorem changeBase_surjective (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
+    Function.Surjective (changeBase hf hM) := fun x ↦ by
+  induction x using induction_on with
+  | tmul t m => exact ⟨tmul h t m, changeBase_tmul hf hM t m⟩
+  | add x y hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, _root_.map_add _ x y⟩
+
+end ChangeBase
 
 section RightUnit
 

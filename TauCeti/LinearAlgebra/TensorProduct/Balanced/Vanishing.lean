@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
-import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
@@ -19,7 +19,12 @@ Every element of `N ⊗_A M` is a finite sum `∑ j, x j ⊗ m j`
 exactly when it vanishes for a trivial reason: `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 relations `∑ j, b i j • m j = 0` between the `m j`
 (`TauCeti.BalancedTensorProduct.sum_tmul_eq_zero_iff`). For a commutative ring this is Mathlib's
-`TensorProduct.vanishesTrivially_iff_sum_tmul_eq_zero`.
+`TensorProduct.vanishesTrivially_iff_sum_tmul_eq_zero`. If the `m j` do not generate `M`, the
+criterion holds as soon as `N ⊗_A -` preserves the inclusion of their span
+(`TauCeti.BalancedTensorProduct.sum_tmul_eq_zero_iff_of_injective_lTensor`).
+
+The rows `b i` may be replaced by any finite family of rows whose span contains them
+(`TauCeti.exists_forall_eq_sum_op_smul_of_mem_span`).
 
 ## References
 
@@ -31,30 +36,41 @@ public section
 
 open MulOpposite
 
-namespace TauCeti.BalancedTensorProduct
+namespace TauCeti
 
-variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module Aᵐᵒᵖ N]
+/-- Let `x j = ∑ t, y t · b t j` in a right module `N`, where every row `b t` lies in the left span
+of finitely many rows `k s`. Then `x j = ∑ s, z s · k s j` for some `z s ∈ N`. -/
+theorem exists_forall_eq_sum_op_smul_of_mem_span {A N ι κ τ : Type*} [Semiring A]
+    [AddCommMonoid N] [Module Aᵐᵒᵖ N] [Fintype κ] [Fintype τ] {k : κ → ι → A} {b : τ → ι → A}
+    {x : ι → N} {y : τ → N} (hx : ∀ j, x j = ∑ t, op (b t j) • y t)
+    (hb : ∀ t, b t ∈ Submodule.span A (Set.range k)) :
+    ∃ z : κ → N, ∀ j, x j = ∑ s, op (k s j) • z s := by
+  choose d hd using fun t ↦ (Submodule.mem_span_range_iff_exists_fun A).mp (hb t)
+  refine ⟨fun s ↦ ∑ t, op (d t s) • y t, fun j ↦ ?_⟩
+  have hbd (t : τ) : b t j = ∑ s, d t s * k s j := by simp [← hd t]
+  simp only [hx, hbd, Finset.op_sum, op_mul, Finset.sum_smul, mul_smul, Finset.smul_sum]
+  exact Finset.sum_comm
 
-/-- Every element of a balanced tensor product is a finite sum of pure tensors. -/
-theorem exists_eq_sum_tmul (z : BalancedTensorProduct ℤ A N M) :
-    ∃ (n : ℕ) (x : Fin n → N) (m : Fin n → M), z = ∑ j, tmul ℤ A (x j) (m j) := by
-  induction z using induction_on with
-  | ht x m => exact ⟨1, fun _ ↦ x, fun _ ↦ m, by simp⟩
-  | ha z z' hz hz' =>
-    obtain ⟨n, x, m, rfl⟩ := hz
-    obtain ⟨n', x', m', rfl⟩ := hz'
-    exact ⟨n + n', Fin.append x x', Fin.append m m', by simp [Fin.sum_univ_add]⟩
+namespace BalancedTensorProduct
 
-variable {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N}
+section Semiring
+
+variable {k A M N ι κ : Type*} [CommRing k] [Semiring A] [AddCommGroup M] [Module k M] [Module A M]
+  [AddCommGroup N] [Module k N] [Module Aᵐᵒᵖ N] [Fintype ι] [Fintype κ] {m : ι → M} {x : ι → N}
 
 /-- A sum `∑ j, x j ⊗ m j` whose left entries are combinations of relations between the `m j` is
 zero. -/
-theorem sum_tmul_eq_zero_of_eq_sum {κ : Type*} [Fintype κ] {b : κ → ι → A} {z : κ → N}
+theorem sum_tmul_eq_zero_of_eq_sum {b : κ → ι → A} {z : κ → N}
     (hx : ∀ j, x j = ∑ i, op (b i j) • z i) (hb : ∀ i, ∑ j, b i j • m j = 0) :
-    ∑ j, tmul ℤ A (x j) (m j) = 0 := by
+    ∑ j, tmul k A (x j) (m j) = 0 := by
   simp only [hx, sum_tmul, balance]
   rw [Finset.sum_comm]
   exact Finset.sum_eq_zero fun i _ ↦ by rw [← tmul_sum, hb, tmul_zero]
+
+end Semiring
+
+variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module Aᵐᵒᵖ N]
+  {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N}
 
 variable (N m) in
 /-- The additive span in `N ^ ι` of the vectors `(z · b j)_j` with `∑ j, b j • m j = 0`. -/
@@ -130,4 +146,23 @@ theorem sum_tmul_eq_zero_iff (hm : Submodule.span A (Set.range m) = ⊤) :
   refine ⟨r, b, fun i ↦ c i • z i, fun j ↦ ?_, hb⟩
   simp only [Finset.sum_apply, Pi.smul_apply, hv, smul_comm (c _) (op _)]
 
-end TauCeti.BalancedTensorProduct
+/-- **Vanishing criterion for balanced tensors, without generators.** If `N ⊗_A -` preserves
+injectivity of the inclusion into `M` of the span of the `m j`, then `∑ j, x j ⊗ m j = 0` in
+`N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and coefficients with
+`∑ j, b i j • m j = 0` for every `i`. -/
+theorem sum_tmul_eq_zero_iff_of_injective_lTensor
+    (h : Function.Injective (lTensor ℤ N (Submodule.span A (Set.range m)).subtype)) :
+    ∑ j, tmul ℤ A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
+      (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 := by
+  let m' (j : ι) : Submodule.span A (Set.range m) := ⟨m j, Submodule.subset_span ⟨j, rfl⟩⟩
+  have hm' : Submodule.span A (Set.range m') = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
+  have hsum : lTensor ℤ N (Submodule.span A (Set.range m)).subtype (∑ j, tmul ℤ A (x j) (m' j)) =
+      ∑ j, tmul ℤ A (x j) (m j) := by
+    simp only [map_sum, lTensor_tmul, Submodule.subtype_apply, m']
+  rw [← hsum, map_eq_zero_iff _ h, sum_tmul_eq_zero_iff hm']
+  simp only [← Subtype.coe_inj, m', Submodule.coe_sum, Submodule.coe_smul, Submodule.coe_zero]
+
+end BalancedTensorProduct
+
+end TauCeti

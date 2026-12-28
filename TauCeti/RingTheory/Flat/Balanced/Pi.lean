@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.Coherent.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
+import TauCeti.Algebra.Module.Opposite
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
+
 /-!
 # Products of flat modules over noncommutative coherent rings
 
@@ -61,13 +64,9 @@ instance pi_of_isCoherentRing_mulOpposite [IsCoherentRing Aᵐᵒᵖ] [∀ i, Mo
     have hxi : ∑ j, a j • x j i = 0 := by simpa using congrFun hx i
     obtain ⟨m, b, z, hz, hb⟩ :=
       (balancedFlat_iff_equational_criterion A (M i)).mp inferInstance hxi
-    choose d hd using fun l ↦ (Submodule.mem_span_range_iff_exists_fun Aᵐᵒᵖ).mp
-      ((hmem fun j ↦ op (b j l)).mpr (by simpa using hb l))
-    refine ⟨fun s ↦ ∑ l, unop (d l s) • z l, fun j ↦ ?_⟩
-    have hbd (l : Fin m) : b j l = ∑ s, unop (k s j) * unop (d l s) := by
-      simpa using congrArg unop (congrFun (hd l) j).symm
-    simp only [hz, hbd, Finset.sum_smul, mul_smul, Finset.smul_sum]
-    exact Finset.sum_comm
+    let _ : Module Aᵐᵒᵖᵐᵒᵖ (M i) := opOpModule A (M i)
+    exact exists_forall_eq_sum_op_smul_of_mem_span (b := fun l j ↦ op (b j l)) hz
+      fun l ↦ (hmem _).mpr (by simpa using hb l)
   choose z hz using hsol
   refine ⟨r, fun j s ↦ unop (k s j), fun s i ↦ z i s, fun j ↦ funext fun i ↦ ?_, fun s ↦
     (hmem (k s)).mp (Submodule.subset_span ⟨s, rfl⟩)⟩
@@ -79,13 +78,6 @@ instance pi_of_isCoherentRing [IsCoherentRing A] [∀ i, Module Aᵐᵒᵖ (M i)
     [∀ i, BalancedFlat Aᵐᵒᵖ (M i)] : BalancedFlat Aᵐᵒᵖ (∀ i, M i) :=
   have := (RingEquiv.opOp A).isCoherentRing_iff.mp ‹_›
   pi_of_isCoherentRing_mulOpposite
-
-/-- The ring `A` is flat as a right module over itself. -/
-instance self_mulOpposite : BalancedFlat Aᵐᵒᵖ A :=
-  (balancedFlat_iff_equational_criterion Aᵐᵒᵖ A).mpr fun {_ _ x} hx ↦
-    ⟨1, fun j _ ↦ op (x j), fun _ ↦ 1, fun j ↦ by simp, fun _ ↦ by
-      rw [← unop_inj]
-      simpa using hx⟩
 
 end Module.BalancedFlat
 
