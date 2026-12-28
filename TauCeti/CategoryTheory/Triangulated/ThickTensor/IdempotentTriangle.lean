@@ -36,6 +36,12 @@ Both are thick tensor ideals, and the inclusion of `S` has a right adjoint: `S` 
 ideal. The idempotent triangle is determined by `S`, up to a unique isomorphism that is the
 identity on the unit.
 
+Balmer and Favi attach to a point of the spectrum an object `E₁ ⊗ F₂`, where `E₁` and `F₂` come from
+two idempotent triangles that are not determined by the point (Lemma 7.4 and Corollary 7.5 of the
+paper below show that `E₁ ⊗ F₂` is). The categorical part of their argument is a criterion for
+`E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'` in terms of vanishing tensor products. It holds for arbitrary distinguished
+triangles on the unit.
+
 Conversely, let `P` be a class closed under isomorphisms such that `P` and its right orthogonal are
 both closed under tensoring with arbitrary objects. If the unit has a distinguished triangle
 `E ⟶ 𝟙 ⟶ F ⟶ E⟦1⟧` with `E` in `P` and `F` right orthogonal to `P`, then this triangle is
@@ -51,6 +57,8 @@ axiom, a closed structure, coproducts or compact generation.
 * `TauCeti.isLeftAdjoint_ι_kernel_tensorLeft`: the kernel of `F ⊗ -` is a Bousfield subcategory.
 * `TauCeti.existsUnique_triangle_iso_of_kernel_tensorLeft_eq`: an idempotent triangle is
   determined by the kernel of `F ⊗ -`.
+* `TauCeti.nonempty_tensorObj_iso_tensorObj_of_isZero`: `E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'` if four
+  tensor products vanish.
 * `CategoryTheory.ObjectProperty.eq_kernel_tensorLeft_of_distTriang` and
   `CategoryTheory.ObjectProperty.rightOrthogonal_eq_kernel_tensorLeft_of_distTriang`: a smashing
   ideal and its right orthogonal are the kernels of its idempotent triangle.
@@ -146,6 +154,44 @@ left adjoint. -/
 theorem isRightAdjoint_ι_kernel_tensorLeft : (tensorLeft E).kernel.ι.IsRightAdjoint := by
   rw [ObjectProperty.isRightAdjoint_ι_iff_extensionProduct_eq_top,
     leftOrthogonal_kernel_tensorLeft hT hEF, extensionProduct_kernel_tensorLeft_eq_top hT hEF]
+
+omit hT hEF [BraidedCategory C] in
+/-- Let `E ⟶ 𝟙 ⟶ F ⟶ E⟦1⟧` and `E' ⟶ 𝟙 ⟶ F' ⟶ E'⟦1⟧` be distinguished triangles. An object `X`
+with `X ⊗ F = 0` and `X ⊗ E' = 0` absorbs `E ⊗ F'`, that is, `X ≅ X ⊗ (E ⊗ F')`. -/
+theorem nonempty_iso_tensorObj_of_isZero (hT : Triangle.mk ε η δ ∈ distTriang C) {E' F' : C}
+    {ε' : E' ⟶ 𝟙_ C} {η' : 𝟙_ C ⟶ F'} {δ' : F' ⟶ E'⟦(1 : ℤ)⟧}
+    (hT' : Triangle.mk ε' η' δ' ∈ distTriang C) {X : C} (hF : IsZero (X ⊗ F))
+    (hE' : IsZero (X ⊗ E')) : Nonempty (X ≅ X ⊗ (E ⊗ F')) := by
+  have : IsIso (X ◁ ε) := ((Triangle.mk ε η δ).isIso_whiskerLeft_mor₁_iff hT X).2 hF
+  have : IsIso (X ◁ η') := ((Triangle.mk ε' η' δ').isIso_whiskerLeft_mor₂_iff hT' X).2 hE'
+  exact ⟨(ρ_ X).symm ≪≫ asIso (X ◁ η') ≪≫
+    whiskerRightIso ((ρ_ X).symm ≪≫ (asIso (X ◁ ε)).symm) F' ≪≫ α_ X E F'⟩
+
+omit hT hEF in
+/-- **A vanishing criterion for `E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'`**, the categorical part of Balmer–Favi,
+Lemma 7.4 and Corollary 7.5. Let
+`Eᵢ ⟶ 𝟙 ⟶ Fᵢ ⟶ Eᵢ⟦1⟧` and `Eᵢ' ⟶ 𝟙 ⟶ Fᵢ' ⟶ Eᵢ'⟦1⟧`, for `i = 1, 2`, be distinguished triangles.
+If `E₁ ⊗ F₂` is killed by `F₁'` and by `E₂'`, and `E₁' ⊗ F₂'` is killed by `F₁` and by `E₂`, then
+`E₁ ⊗ F₂ ≅ E₁' ⊗ F₂'`.
+
+The motivation, which is not part of the statement, is the Balmer–Favi idempotent at a point `P` of
+the spectrum. It is `E₁ ⊗ F₂` for the idempotent triangles of two Thomason subsets `Y₁` and `Y₂`
+with `Y₁ \ Y₂ = {P}`. For a second pair `Y₁'` and `Y₂'`, the first two conditions correspond to
+`Y₁ \ Y₂` being contained in `Y₁'` and disjoint from `Y₂'`, and the other two to the same with the
+pairs exchanged. So together they correspond to `Y₁ \ Y₂ = Y₁' \ Y₂'`. -/
+theorem nonempty_tensorObj_iso_tensorObj_of_isZero {E₁ F₁ E₂ F₂ E₁' F₁' E₂' F₂' : C}
+    {ε₁ : E₁ ⟶ 𝟙_ C} {η₁ : 𝟙_ C ⟶ F₁} {δ₁ : F₁ ⟶ E₁⟦(1 : ℤ)⟧}
+    {ε₂ : E₂ ⟶ 𝟙_ C} {η₂ : 𝟙_ C ⟶ F₂} {δ₂ : F₂ ⟶ E₂⟦(1 : ℤ)⟧}
+    {ε₁' : E₁' ⟶ 𝟙_ C} {η₁' : 𝟙_ C ⟶ F₁'} {δ₁' : F₁' ⟶ E₁'⟦(1 : ℤ)⟧}
+    {ε₂' : E₂' ⟶ 𝟙_ C} {η₂' : 𝟙_ C ⟶ F₂'} {δ₂' : F₂' ⟶ E₂'⟦(1 : ℤ)⟧}
+    (hT₁ : Triangle.mk ε₁ η₁ δ₁ ∈ distTriang C) (hT₂ : Triangle.mk ε₂ η₂ δ₂ ∈ distTriang C)
+    (hT₁' : Triangle.mk ε₁' η₁' δ₁' ∈ distTriang C) (hT₂' : Triangle.mk ε₂' η₂' δ₂' ∈ distTriang C)
+    (hF₁' : IsZero ((E₁ ⊗ F₂) ⊗ F₁')) (hE₂' : IsZero ((E₁ ⊗ F₂) ⊗ E₂'))
+    (hF₁ : IsZero ((E₁' ⊗ F₂') ⊗ F₁)) (hE₂ : IsZero ((E₁' ⊗ F₂') ⊗ E₂)) :
+    Nonempty (E₁ ⊗ F₂ ≅ E₁' ⊗ F₂') := by
+  obtain ⟨e⟩ := nonempty_iso_tensorObj_of_isZero hT₁' hT₂' hF₁' hE₂'
+  obtain ⟨e'⟩ := nonempty_iso_tensorObj_of_isZero hT₁ hT₂ hF₁ hE₂
+  exact ⟨e ≪≫ β_ _ _ ≪≫ e'.symm⟩
 
 /-- **An idempotent triangle is determined by its ideal.** Two idempotent triangles
 `E ⟶ 𝟙 ⟶ F ⟶ E⟦1⟧` and `E' ⟶ 𝟙 ⟶ F' ⟶ E'⟦1⟧` for which `F ⊗ -` and `F' ⊗ -` have the same kernel
