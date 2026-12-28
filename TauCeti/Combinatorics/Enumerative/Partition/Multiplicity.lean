@@ -40,7 +40,8 @@ size.
   two directions of the equivalence.
 * `TauCeti.prod_sigmaPartitionEquivFinsupp`: the monomial with exponents the multiplicity vector of
   `μ`, in values `g (r + 1)`, is the product of the values of `g` at the parts of `μ`.
-* `TauCeti.card_parts_partitionEquivMultiplicity_symm`: the number of parts of a partition is the
+* `TauCeti.card_parts_sigmaPartitionEquivFinsupp_symm`,
+  `TauCeti.card_parts_partitionEquivMultiplicity_symm`: the number of parts of a partition is the
   sum of its multiplicities.
 -/
 
@@ -75,6 +76,14 @@ theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
   rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
     parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
+
+-- Not `@[simp]`: `parts_sigmaPartitionEquivFinsupp_symm` and `Finsupp.card_toMultiset` already
+-- simplify the left-hand side to `s.sum fun _ ↦ id`.
+/-- The partition with multiplicity vector `s` has `s.sum (fun _ k ↦ k)` parts. -/
+theorem card_parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
+    Multiset.card (sigmaPartitionEquivFinsupp.symm s).2.parts = s.sum fun _ k ↦ k := by
+  rw [parts_sigmaPartitionEquivFinsupp_symm, Multiset.card_map, Finsupp.card_toMultiset]
+  rfl
 
 /-- The multiplicity vector of a partition `μ` takes at `r` the number of parts of `μ` equal to
 `r + 1`. -/

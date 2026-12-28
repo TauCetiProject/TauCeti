@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Order.BigOperators.Sum.Min
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.Combinatorics.Young.Partitions
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Conjugate partitions and dominance
@@ -18,8 +19,12 @@ transposing its Young diagram, and proves that conjugation is an involution
 conjugate, and proves that conjugation reverses the dominance order. The parts of the conjugate
 are the column lengths of the original partition, so conjugation exchanges the number of parts with
 the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`); in
-particular as many partitions of `n` have `j` parts as have largest part `j`
-(`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), and
+particular conjugation restricts to explicit equivalences between partitions with bounded or exact
+number of parts and those with bounded or exact largest part (`Nat.Partition.conjugateBoundedEquiv`,
+`Nat.Partition.conjugateExactEquiv`), so as many partitions of `n` have `j` parts as have largest
+part `j` (`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`). The multiplicities of the
+parts of `μ` and its conjugate are the consecutive differences of column and row lengths
+(`Nat.Partition.count_conjugate_parts`, `Nat.Partition.count_parts_eq_sub_colLen`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
 column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
 cell for each part of the conjugate larger than `i`
@@ -241,17 +246,76 @@ theorem sup_conjugate_parts {n : ℕ} (μ : n.Partition) :
   rw [← YoungDiagram.rowLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
 
+/-- The multiplicity of `i + 1` in the conjugate partition is `λ_i - λ_{i + 1}`, the number of
+columns of length `i + 1` of the Young diagram of `μ`. -/
+theorem count_conjugate_parts {n : ℕ} (μ : n.Partition) (i : ℕ) :
+    μ.conjugate.parts.count (i + 1) =
+      (YoungDiagram.ofPartition μ).rowLen i - (YoungDiagram.ofPartition μ).rowLen (i + 1) := by
+  rw [Multiset.count_eq_card_filter_eq, conjugate_parts, YoungDiagram.card_filter_coe_rowLens,
+    YoungDiagram.colLen_transpose]
+  simp only [YoungDiagram.rowLen_transpose, eq_comm (a := i + 1)]
+  rw [Finset.card_filter, ← Fin.sum_univ_eq_sum_range, ← Finset.card_filter,
+    YoungDiagram.card_filter_colLen_eq_rowLen_sub]
+
+/-- Dual multiplicity identity: the multiplicity of `i + 1` in `μ` is `λ'_i - λ'_{i + 1}`. -/
+theorem count_parts_eq_sub_colLen {n : ℕ} (μ : n.Partition) (i : ℕ) :
+    μ.parts.count (i + 1) =
+      (YoungDiagram.ofPartition μ).colLen i - (YoungDiagram.ofPartition μ).colLen (i + 1) := by
+  simpa using count_conjugate_parts μ.conjugate i
+
+/-- Conjugation restricts to an equivalence between partitions of `n` with at most `k` parts and
+partitions of `n` whose every part is at most `k`. -/
+def conjugateBoundedEquiv (n k : ℕ) :
+    {μ : n.Partition // μ.parts.card ≤ k} ≃ {μ : n.Partition // ∀ i ∈ μ.parts, i ≤ k} where
+  toFun μ := ⟨μ.val.conjugate,
+    Multiset.sup_le.mp ((sup_conjugate_parts μ.val).trans_le μ.property)⟩
+  invFun μ := ⟨μ.val.conjugate,
+    (card_conjugate_parts μ.val).trans_le (Multiset.sup_le.mpr μ.property)⟩
+  left_inv μ := Subtype.ext (conjugate_conjugate μ.val)
+  right_inv μ := Subtype.ext (conjugate_conjugate μ.val)
+
+/-- The forward map of `Nat.Partition.conjugateBoundedEquiv` is conjugation. -/
+@[simp]
+theorem coe_conjugateBoundedEquiv_apply {n k : ℕ}
+    (μ : {μ : n.Partition // μ.parts.card ≤ k}) :
+    (conjugateBoundedEquiv n k μ : n.Partition) = μ.val.conjugate :=
+  (rfl)
+
+/-- The inverse of `Nat.Partition.conjugateBoundedEquiv` is conjugation. -/
+@[simp]
+theorem coe_conjugateBoundedEquiv_symm_apply {n k : ℕ}
+    (μ : {μ : n.Partition // ∀ i ∈ μ.parts, i ≤ k}) :
+    ((conjugateBoundedEquiv n k).symm μ : n.Partition) = μ.val.conjugate :=
+  (rfl)
+
+/-- Conjugation restricts to an equivalence between partitions of `n` with exactly `k` parts and
+partitions of `n` whose largest part is `k`. -/
+def conjugateExactEquiv (n k : ℕ) :
+    {μ : n.Partition // μ.parts.card = k} ≃ {μ : n.Partition // μ.parts.sup = k} where
+  toFun μ := ⟨μ.val.conjugate, (sup_conjugate_parts μ.val).trans μ.property⟩
+  invFun μ := ⟨μ.val.conjugate, (card_conjugate_parts μ.val).trans μ.property⟩
+  left_inv μ := Subtype.ext (conjugate_conjugate μ.val)
+  right_inv μ := Subtype.ext (conjugate_conjugate μ.val)
+
+/-- The forward map of `Nat.Partition.conjugateExactEquiv` is conjugation. -/
+@[simp]
+theorem coe_conjugateExactEquiv_apply {n k : ℕ} (μ : {μ : n.Partition // μ.parts.card = k}) :
+    (conjugateExactEquiv n k μ : n.Partition) = μ.val.conjugate :=
+  (rfl)
+
+/-- The inverse of `Nat.Partition.conjugateExactEquiv` is conjugation. -/
+@[simp]
+theorem coe_conjugateExactEquiv_symm_apply {n k : ℕ}
+    (μ : {μ : n.Partition // μ.parts.sup = k}) :
+    ((conjugateExactEquiv n k).symm μ : n.Partition) = μ.val.conjugate :=
+  (rfl)
+
 open Finset in
 /-- **Conjugation exchanges the number of parts with the largest part**: as many partitions of `n`
 have exactly `j` parts as have largest part `j`. -/
 theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
     #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} := by
-  refine card_nbij' conjugate conjugate (fun ν hν ↦ ?_) (fun ν hν ↦ ?_)
-    (fun ν _ ↦ conjugate_conjugate ν) (fun ν _ ↦ conjugate_conjugate ν)
-  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [sup_conjugate_parts, hν]
-  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [card_conjugate_parts, hν]
+  simpa only [← Fintype.card_subtype] using Fintype.card_congr (conjugateExactEquiv n j)
 
 /-- **The parts of the conjugate partition are the column lengths.** A sum over the parts of the
 conjugate of `μ` is the sum over columns `k`, where column `k` has one cell for each part of `μ`
