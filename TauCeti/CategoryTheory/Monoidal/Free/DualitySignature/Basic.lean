@@ -818,10 +818,11 @@ theorem lift_mapLeftDualIso (X : S.FreeRigid) :
   rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
   simp
 
-/-- The bidual comparison of the strict lift has identity forward morphism. -/
+/-- The bidual comparison of the strict lift is the identity isomorphism. -/
 @[simp]
-theorem lift_mapDoubleRightDualIso_hom (X : S.FreeRigid) :
-    ((lift fo fc).mapDoubleRightDualIso X).hom = 𝟙 _ := by
+theorem lift_mapDoubleRightDualIso (X : S.FreeRigid) :
+    (lift fo fc).mapDoubleRightDualIso X = Iso.refl _ := by
+  apply Iso.ext
   simp only [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, Iso.refl_hom, Iso.refl_inv]
   exact (congrArg (𝟙 _ ≫ ·) rightAdjointMate_id).trans (Category.id_comp _)
 

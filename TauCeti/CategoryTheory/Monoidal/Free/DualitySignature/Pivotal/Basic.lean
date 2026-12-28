@@ -237,7 +237,7 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
         μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y) := by
   let F := rigidLift fo fc
   have ht := F.mapDoubleRightDualIso_tensor X Y
-  simp only [F, FreeRigid.lift_μ, FreeRigid.lift_mapDoubleRightDualIso_hom] at ht
+  simp only [F, FreeRigid.lift_μ, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at ht
   -- Reduce the image of the formal tensor and bidual before cancelling identities.
   let DX := (doubleRightDualFunctor D).obj (F.obj X)
   let DY := (doubleRightDualFunctor D).obj (F.obj Y)
@@ -280,7 +280,7 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
   | @naturality X Y f =>
     let F := rigidLift fo fc
     have hn := F.mapDoubleRightDualIso_hom_naturality f
-    rw [FreeRigid.lift_mapDoubleRightDualIso_hom, FreeRigid.lift_mapDoubleRightDualIso_hom] at hn
+    simp only [F, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at hn
     have hm : F.map (fᘁᘁ) = (F.map f)ᘁᘁ :=
       (Category.comp_id _).symm.trans (hn.trans (Category.id_comp _))
     refine (F.map_comp _ _).trans (Eq.trans ?_ (F.map_comp _ _).symm)
@@ -290,7 +290,7 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
   | unit =>
     let F := rigidLift fo fc
     have hu := F.mapDoubleRightDualIso_unit
-    simp only [F, FreeRigid.lift_ε, FreeRigid.lift_mapDoubleRightDualIso_hom] at hu
+    simp only [F, FreeRigid.lift_ε, FreeRigid.lift_mapDoubleRightDualIso, Iso.refl_hom] at hu
     -- Reduce the strict lift's object function before cancelling the identity constraints.
     change 𝟙 (𝟙_ D) ≫ F.map (ε (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid)) ≫
       𝟙 _ = ε (doubleRightDualFunctor D) ≫
@@ -390,17 +390,17 @@ theorem lift_mapLeftDualIso (X : S.FreePivotal) :
 
 /-- The bidual comparison is transport along two applications of right-dual preservation. -/
 @[simp]
-theorem lift_mapDoubleRightDualIso_hom (X : S.FreePivotal) :
-    ((lift fo fc).mapDoubleRightDualIso X).hom =
-      eqToHom ((lift_obj_rightDual fo fc Xᘁ).trans
+theorem lift_mapDoubleRightDualIso (X : S.FreePivotal) :
+    (lift fo fc).mapDoubleRightDualIso X =
+      eqToIso ((lift_obj_rightDual fo fc Xᘁ).trans
         (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))) := by
   unfold lift
   have h := CategoryTheory.Quotient.lift_mapDoubleRightDualIso_obj
     (r := HomRel.MonoidalClosure (Relations (S := S))) (rigidLift fo fc)
     (fun _ _ _ _ h ↦ HomRel.MonoidalClosure.map_eq
       (fun _ _ _ _ hr ↦ rigidLift_map_relations fo fc hr) h) X.as
-  exact (congrArg Iso.hom h).trans
-    (FreeRigid.lift_mapDoubleRightDualIso_hom (S := S.withPivotalCoupons)
+  exact h.trans
+    (FreeRigid.lift_mapDoubleRightDualIso (S := S.withPivotalCoupons)
       fo (interpretCoupon fo fc) X.as)
 
 /-- The lift takes right-dual evaluation to right-dual evaluation in the target. -/
@@ -489,7 +489,7 @@ along the bidual comparison. -/
 instance : (lift fo fc).IsPivotal := by
   apply Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mpr
   rintro ⟨X⟩
-  have hc := lift_mapDoubleRightDualIso_hom fo fc (quotientFunctor.obj X)
+  have hc := congrArg Iso.hom (lift_mapDoubleRightDualIso fo fc (quotientFunctor.obj X))
   -- The object is the class of X, so its pivotal component is the class of homCoupon X.
   change (lift fo fc).map (pivotalIsoApp (quotientFunctor.obj X)).hom ≫ _ = _
   rw [← quotientFunctor_map_homCoupon]
@@ -505,13 +505,8 @@ theorem lift_map_pivotalIsoApp_hom (X : S.FreePivotal) :
       (pivotalIsoApp ((lift fo fc).obj X)).hom ≫
         eqToHom (((lift_obj_rightDual fo fc Xᘁ).trans
           (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))).symm) := by
-  rw [Functor.IsPivotal.map_pivotalIsoApp_hom]
-  rw [← Functor.mapDoubleRightDualIso_inv]
-  congr 1
-  exact (Iso.inv_eq_inv ((lift fo fc).mapDoubleRightDualIso X)
-    (eqToIso ((lift_obj_rightDual fo fc Xᘁ).trans
-      (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))))).mpr
-    (lift_mapDoubleRightDualIso_hom fo fc X)
+  rw [Functor.IsPivotal.map_pivotalIsoApp_hom, ← Functor.mapDoubleRightDualIso_inv,
+    lift_mapDoubleRightDualIso, eqToIso.inv]
 
 /-- The lift maps the inverse pivotal component to transport followed by the target component. -/
 @[simp]
