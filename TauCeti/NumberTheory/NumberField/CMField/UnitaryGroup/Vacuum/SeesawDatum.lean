@@ -27,12 +27,18 @@ unfolding:
 * **Pairing identification** (`TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`): if
   `⟪x, y⟫_ℂ` equals `c₀` times the cut sum of `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ` for every test
   vector `x` in an inner product space, then `y = c₀ • L (seesawDatum)`.
-* **Bounded combinations of glued vacua** (`TauCeti.WeilData.isBoundedCombination_seesawDatum`,
+* **Bounded combinations** (`TauCeti.WeilData.isBoundedCombination_seesawDatum`,
   `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`): when the cut multiplicities
-  divide powers of `q` and each double lift `eval i c` is a bounded combination of glued vacuum
-  translates, `seesawDatum` is a bounded combination of `W.gluedVacuum` with multiplied
-  denominators and bounds (combining `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`
-  with `TauCeti.ThetaLift.isBoundedCombination_stageCutSum`).
+  divide powers of `q`, if every pure tensor `evaluatedTensor c` on the cuts is a bounded
+  combination of an arbitrary family `v` with denominator `d` and bound `B'`, then `seesawDatum`
+  is a bounded combination of `v` with denominator `d` and bound
+  `(∏ i, ((T i).card : ℝ)) * max B' 0` (`isBoundedCombination_seesawDatum`, via
+  `TauCeti.ThetaLift.isBoundedCombination_stageCutSum`). Combining this with
+  `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`, when each double lift `eval i c` is a
+  bounded combination of scaled glued double-lift vacua with denominator `d i` and bound `B i`,
+  `seesawDatum` is a bounded combination of scaled `W.gluedVacuum` with denominator `∏ i, d i` and
+  bound `(∏ i, ((T i).card : ℝ)) * max (∏ i, B i) 0`
+  (`isBoundedCombination_seesawDatum_gluedVacuum`).
 
 ## Main definitions
 
@@ -46,9 +52,10 @@ unfolding:
 * `TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`: equality of pairings `⟪x, y⟫_ℂ` against
   every test vector `x` with `c₀` times the cut sum of `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ`
   identifies `y` with `c₀ • L (seesawDatum)`.
-* `TauCeti.WeilData.isBoundedCombination_seesawDatum`,
-  `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`: `seesawDatum` as a bounded
-  combination of glued vacua.
+* `TauCeti.WeilData.isBoundedCombination_seesawDatum`: transferring a bounded-combination
+  representation from every `evaluatedTensor c` on the cuts to `seesawDatum`.
+* `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`: `seesawDatum` as a bounded
+  combination of scaled glued vacua from factor-wise expansions of `eval i c`.
 
 ## Provenance
 

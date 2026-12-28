@@ -149,7 +149,8 @@ theorem stageCutCoeff_mem_integers (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Fin
   have h := mem_integralAway_iff.mp (stageCutCoeff_mem_integralAway S A T hT x) v.prime hv
     ((algebraMap (PadicAlgCl v.prime) ℂ_[v.prime]).comp v.iso.toRingHom)
   rw [PrimePadicIso.mem_integers, ← PadicComplex.norm_extends v.prime]
-  exact h
+  simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    ← PadicComplex.coe_eq] using h
 
 /-- The sum of the conjugate coefficient norms is at most the number of tuples in the
 cuts. Thus if each of `k` cuts has cardinality at most `B`, the size is at most `B ^ k`. -/
