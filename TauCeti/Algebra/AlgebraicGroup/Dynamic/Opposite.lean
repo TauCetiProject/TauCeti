@@ -18,7 +18,9 @@ unipotent subgroup meets the opposite dynamic parabolic trivially.
 
 This identifies the Levi as an intersection of closed subgroups, without reductivity or
 smoothness assumptions. The negative-coefficient criterion is
-`TauCeti.Cocharacter.mem_parabolic_iff_forall_coeff_conjugate_eq_zero`.
+`TauCeti.Cocharacter.mem_parabolic_iff_forall_coeff_conjugate_eq_zero`. Passing to the opposite
+cocharacter reverses the coefficients of the conjugation family
+(`BialgHom.coeff_conjugate_oppositeCocharacter`).
 
 ## References
 
@@ -55,9 +57,11 @@ theorem conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     genericPoint_eq_pointsHom, inv_inv]
   rw [constPoint_apply, AlgHom.mapValue_apply]
 
-/-- The coefficients of the conjugation families of opposite cocharacters are the same, with
-opposite indices. -/
-theorem coeff_conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+-- `simp↓`, because `conjugate_apply` would otherwise unfold the conjugation family first.
+/-- The `n`-th coefficient of the conjugation family of the opposite cocharacter is the `(-n)`-th
+coefficient of the conjugation family. -/
+@[simp↓]
+theorem _root_.BialgHom.coeff_conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] A)) (h : H) (n : ℤ) :
     ((conjugate A l.oppositeCocharacter g).ofConv h).coeff n =
       ((conjugate A l g).ofConv h).coeff (-n) := by
@@ -80,7 +84,7 @@ theorem parabolic_inf_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
   ext g
   rw [Subgroup.mem_inf, mem_parabolic_iff_forall_coeff_conjugate_eq_zero,
     mem_parabolic_iff_forall_coeff_conjugate_eq_zero, mem_levi_iff_forall_coeff_conjugate_eq_zero]
-  simp only [coeff_conjugate_oppositeCocharacter]
+  simp only [BialgHom.coeff_conjugate_oppositeCocharacter]
   refine ⟨fun ⟨hneg, hpos⟩ h n hn ↦ ?_,
     fun hg ↦ ⟨fun h n hn ↦ hg h n hn.ne, fun h n hn ↦ hg h (-n) (neg_ne_zero.mpr hn.ne)⟩⟩
   rcases hn.lt_or_gt with hn | hn
