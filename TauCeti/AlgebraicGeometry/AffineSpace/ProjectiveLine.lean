@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.AffineSpace.Line
 
 /-!
 # The relative affine line inside the relative projective line
@@ -46,56 +46,52 @@ namespace AlgebraicGeometry.AffineSpace
 
 variable (R : Type u) [CommRing R]
 
+/-- The affine line over `Spec R` as the spectrum of `R[X]`: the isomorphism of schemes underlying
+`affineLineOverSpecIso`. -/
+private def lineIso : 𝔸(ULift.{u} (Fin 1); Spec (.of R)) ≅ Spec (.of R[X]) :=
+  (Over.forget _).mapIso (affineLineOverSpecIso (Fin 1) R)
+
+private lemma lineIso_hom_over : (lineIso R).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R[X])) =
+    𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) :=
+  Over.w (affineLineOverSpecIso (Fin 1) R).hom
+
+private lemma lineIso_hom_appTop_X :
+    (lineIso R).hom.appTop ((Scheme.ΓSpecIso (.of R[X])).inv (X : R[X])) = coord _ (.up 0) := by
+  have h : (lineIso R).inv.appTop (coord _ (.up 0)) = (Scheme.ΓSpecIso (.of R[X])).inv (X : R[X]) :=
+    affineLineOverSpecIso_inv_left_appTop_coord (Fin 1) R 0
+  rw [← h, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, Iso.hom_inv_id, Scheme.Hom.id_appTop,
+    CommRingCat.id_apply]
+
 /-- The affine line over `Spec R` as the chart `D₊(X₀)` of the projective line: the point with
 coordinate `x` goes to `[1 : x]`. -/
 def lineChart : 𝔸(ULift.{u} (Fin 1); Spec (.of R)) ⟶ projectiveLine R :=
-  (SpecIso _ (.of R)).hom ≫ Spec.map (CommRingCat.ofHom
-    (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).toRingEquiv.symm.toRingHom) ≫
-      projectiveLine.polynomialChartι R 0
-
-/-- The map of spectra in the definition of `lineChart` comes from a ring isomorphism. -/
-private instance : IsIso (Spec.map (CommRingCat.ofHom
-    (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).toRingEquiv.symm.toRingHom)) :=
-  inferInstanceAs (IsIso (Spec.map
-    (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).toRingEquiv.symm.toCommRingCatIso.hom))
+  (lineIso R).hom ≫ projectiveLine.polynomialChartι R 0
 
 instance : IsOpenImmersion (lineChart R) := by
   rw [lineChart]
   infer_instance
 
 /-- The chart is over the base. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma lineChart_over : lineChart R ≫ (projectiveLine R ↘ Spec (.of R)) =
     𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) := by
-  rw [lineChart, Category.assoc, Category.assoc, projectiveLine.polynomialChartι_over,
-    ← Spec.map_comp, ← Iso.eq_inv_comp, SpecIso_inv_over]
-  congr 1
-  ext r
-  simp
+  rw [lineChart, Category.assoc, projectiveLine.polynomialChartι_over, lineIso_hom_over]
 
 /-- The coordinate `X₁ / X₀` of the projective line restricts to the coordinate of the affine
 line. -/
 lemma lineChart_appLE_affineCoordinate
     (e : ⊤ ≤ lineChart R ⁻¹ᵁ Proj.basicOpen _ (projectiveLine.coord R 0)) :
     (lineChart R).appLE _ ⊤ e (projectiveLine.affineCoordinate R 0) = coord _ (.up 0) := by
-  let φ := (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).toRingEquiv.symm.toRingHom
-  let q := (SpecIso (ULift.{u} (Fin 1)) (.of R)).hom ≫ Spec.map (CommRingCat.ofHom φ)
   have hι := (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R[X])).hom).injective
     ((projectiveLine.polynomialChartι_appLE_affineCoordinate R 0).trans
       (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of R[X])) (X : R[X])).symm)
-  have hq : q.appTop ((Scheme.ΓSpecIso (.of R[X])).inv (X : R[X])) = coord _ (.up 0) := by
-    rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.map_appTop_ΓSpecIso_inv]
-    have hφ : CommRingCat.ofHom φ (X : R[X]) = MvPolynomial.X (.up 0) :=
-      (MvPolynomial.uniqueAlgEquiv R (ULift.{u} (Fin 1))).symm_apply_eq.mpr
-        (by simp [MvPolynomial.uniqueAlgEquiv_apply])
-    rw [hφ, ← SpecIso_inv_appTop_coord, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-      Iso.hom_inv_id, Scheme.Hom.id_appTop, CommRingCat.id_apply]
-  have h := Scheme.Hom.appLE_comp_appLE q (projectiveLine.polynomialChartι R 0) _ ⊤ ⊤
+  have h := Scheme.Hom.appLE_comp_appLE (lineIso R).hom (projectiveLine.polynomialChartι R 0) _ ⊤ ⊤
     (projectiveLine.top_le_polynomialChartι_preimage_basicOpen_coord R 0) le_top
   have hc := congr($h (projectiveLine.affineCoordinate R 0))
   rw [CommRingCat.comp_apply, hι] at hc
-  -- `lineChart R` is by definition the composite of `q` with the chart
-  exact hc.symm.trans ((congr($(Scheme.Hom.appLE_eq_app q (U := ⊤)) _)).trans hq)
+  -- `lineChart R` is by definition the composite of `lineIso R` with the chart
+  exact hc.symm.trans ((congr($(Scheme.Hom.appLE_eq_app (lineIso R).hom (U := ⊤)) _)).trans
+    (lineIso_hom_appTop_X R))
 
 /-- The image of the chart is the open `D₊(X₀)`. -/
 lemma opensRange_lineChart :

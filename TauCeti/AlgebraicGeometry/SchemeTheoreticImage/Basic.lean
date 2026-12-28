@@ -42,6 +42,10 @@ factorization is surjective on points.
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
   dominant morphism from a reduced scheme is dominant.
+* `AlgebraicGeometry.Scheme.Hom.imageι_genericPoint`: for an integral source, the generic point of
+  the image is the image of the generic point.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_imageι_comp`: if `f ≫ p` is dominant, so is the
+  restriction of `p` to the scheme-theoretic image of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
   instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
   scheme-theoretic image.
@@ -231,6 +235,18 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
+
+/-- The generic point of the scheme-theoretic image is the image of the generic point. -/
+@[simp]
+lemma imageι_genericPoint [IsIntegral X] : f.imageι (genericPoint f.image) = f (genericPoint X) := by
+  rw [← f.toImage.genericPoint_eq_of_isDominant, ← Scheme.Hom.comp_apply, f.toImage_imageι]
+
+/-- If the composite `X ⟶ Y ⟶ S` is dominant, so is its restriction to the scheme-theoretic image of
+`X ⟶ Y`. -/
+theorem isDominant_imageι_comp {S : Scheme.{u}} (p : Y ⟶ S) [IsDominant (f ≫ p)] :
+    IsDominant (f.imageι ≫ p) := by
+  have : IsDominant (f.toImage ≫ f.imageι ≫ p) := by rwa [f.toImage_imageι_assoc]
+  exact .of_comp f.toImage _
 
 /-- A scheme-theoretically dominant morphism with reduced source is dominant. Mathlib has the
 statement for a quasi-compact morphism with arbitrary source, as an instance. -/

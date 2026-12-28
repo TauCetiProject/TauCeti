@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 public import TauCeti.AlgebraicTopology.CubicalModule.HomologyZero
 import TauCeti.AlgebraicGeometry.AffineSpace.ProjectiveLine
 import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Compactification
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 
@@ -139,6 +138,25 @@ private lemma exists_mul_functionFieldMap_eq_sub_one {r : X.functionFieldˣ} (hr
   rw [ht]
   exact ⟨inv_ne_zero h1, h ▸ mul_ne_zero (inv_ne_zero h1) hr0, h⟩
 
+/-- The equation `x - ε` of a face, restricted to the closure of the graph of a function `t` on
+`Spec K(X)` and pulled back to `Spec K(X)`, is `t - ε`. -/
+private lemma functionFieldMap_toImage_cubeFaceEquation {t : Γ(Spec X.functionField, ⊤)}
+    (s : Spec X.functionField ⟶ 𝔸(ULift.{u} (Fin 1); X)) (hs : s.appTop (coord X (.up 0)) = t)
+    (ε : Bool) :
+    s.toImage.functionFieldMap (s.image.germToFunctionField ⊤
+        (s.imageι.appTop (cubeFaceEquation X 0 (if ε then 1 else 0)))) =
+      (Spec X.functionField).germToFunctionField ⊤ t - if ε then 1 else 0 := by
+  -- the preimage of `⊤` is `⊤` by definition
+  have : Nonempty (s.imageι ⁻¹ᵁ ⊤) := ⟨⟨genericPoint _, trivial⟩⟩
+  have : Nonempty (s ⁻¹ᵁ ⊤) := ⟨⟨genericPoint _, trivial⟩⟩
+  have h : s.appTop (cubeFaceEquation X 0 (if ε then 1 else 0)) = t - if ε then 1 else 0 := by
+    rw [cubeFaceEquation_def, map_sub, hs]
+    cases ε <;> simp
+  calc
+    _ = (Spec X.functionField).germToFunctionField ⊤ (s.appTop _) :=
+      s.functionFieldMap_toImage_germToFunctionField ⊤ _
+    _ = _ := by rw [h]; cases ε <;> simp
+
 include k in
 /-- **Principal cycles are boundaries.** Let `X` be integral of dimension `j + 1` and `r` a rational
 function on `X`. If `r ≠ 1`, let `W` be the closure in `𝔸¹_X` of the graph of the rational function
@@ -152,25 +170,21 @@ private lemma exists_cubicalFace_sub_eq_div (hX : genericPoint X ∈ pointsOfDim
   · exact ⟨0, by simp⟩
   obtain ⟨t, ht0, ht1, htr⟩ := exists_mul_functionFieldMap_eq_sub_one hr
   let p := 𝔸(ULift.{u} (Fin 1); X) ↘ X
-  let s : Spec X.functionField ⟶ 𝔸(ULift.{u} (Fin 1); X) :=
-    homOfVector (X.fromSpecStalk (genericPoint X)) fun _ ↦ t
-  have hsp : s ≫ p = X.fromSpecStalk (genericPoint X) := homOfVector_over _ _
+  obtain ⟨s, hsp, hs⟩ : ∃ s : Spec X.functionField ⟶ 𝔸(ULift.{u} (Fin 1); X),
+      s ≫ p = X.fromSpecStalk (genericPoint X) ∧ s.appTop (coord X (.up 0)) = t :=
+    ⟨homOfVector _ fun _ ↦ t, homOfVector_over _ _, homOfVector_appTop_coord _ _ _⟩
   have : IsDominant (s ≫ p) := hsp ▸ inferInstance
   have : IsDominant (s.imageι ≫ p) := s.isDominant_imageι_comp p
   -- the functions `x - ε` on the closure of the graph, as elements of `K(X)`
-  have hcoord (ε : Bool) : s.toImage.functionFieldMap (s.image.germToFunctionField ⊤
-      (s.imageι.appTop (cubeFaceEquation X 0 (if ε then 1 else 0)))) =
-        (Spec X.functionField).germToFunctionField ⊤ t - if ε then 1 else 0 := by
-    rw [s.functionFieldMap_toImage_germToFunctionField, cubeFaceEquation_def, map_sub,
-      homOfVector_appTop_coord]
-    cases ε <;> simp
+  have hcoord := functionFieldMap_toImage_cubeFaceEquation s hs
   have hne (ε : Bool) : s.image.germToFunctionField ⊤
       (s.imageι.appTop (cubeFaceEquation X 0 (if ε then 1 else 0))) ≠ 0 := fun h ↦ by
     have := (hcoord ε).symm.trans ((congrArg _ h).trans (map_zero s.toImage.functionFieldMap.hom))
     cases ε
     · exact ht0 (by simpa using this)
     · exact ht1 (by simpa using this)
-  have hdeg := Scheme.Hom.residueDegree_imageι_genericPoint s p hsp
+  have hdeg :=
+    Scheme.Hom.residueDegree_imageι_genericPoint_eq_one_of_comp_eq_fromSpecStalk s p hsp
   have hv : s.imageι (genericPoint s.image) ∈ pointsOfDimension _ (j + 1) := by
     rwa [mem_pointsOfDimension, ← height_apply_eq_height_of_residueDegree_ne_zero k p
       (hdeg.trans_ne one_ne_zero), ← Scheme.Hom.comp_apply,

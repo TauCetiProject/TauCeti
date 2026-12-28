@@ -216,7 +216,7 @@ is exposed because its index type is the support of `α`. -/
 
 /-- The summand of `RatEquivFamily.ofSupport α r` at a point `v` of the support of `α` is
 `α(v) div (r v)`. -/
-lemma RatEquivFamily.component_ofSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
+lemma RatEquivFamily.component_ofSupport_apply {k : ℤ} (α : cyclesOfDimension X (k + 1))
     (r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ)
     (v : (α : AlgebraicCycle X ℤ).support) (x : X) :
     (RatEquivFamily.ofSupport α r).component v x = (α : AlgebraicCycle X ℤ) v •
@@ -241,7 +241,7 @@ theorem RatEquivFamily.cycle_ofSupport {k : ℤ} (α : cyclesOfDimension X (k + 
   classical
   ext x
   rw [RatEquivFamily.cycle_apply, cartierIntersection_apply]
-  refine (finsum_congr fun v ↦ RatEquivFamily.component_ofSupport α r v x).trans ?_
+  refine (finsum_congr fun v ↦ RatEquivFamily.component_ofSupport_apply α r v x).trans ?_
   refine (finsum_set_coe_eq_finsum_mem (α : AlgebraicCycle X ℤ).support (f := fun v ↦
     (α : AlgebraicCycle X ℤ) v •
       AlgebraicCycle.map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι

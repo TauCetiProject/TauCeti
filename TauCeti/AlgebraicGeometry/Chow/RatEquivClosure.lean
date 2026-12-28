@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
@@ -170,12 +171,8 @@ lemma component_closure_apply_eq_zero (b : G.ι) {V : X.Opens} {x : X} (hx : x �
     have hr : ((G.closure j hd hn).r b).val =
         (G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a) := by
       apply q.functionFieldMap.hom.injective
-      have key (f : G.W b ⟶ X) (hf : q ≫ ι = f) [Nonempty (f ⁻¹ᵁ V)] :
-          (G.W b).germToFunctionField (f ⁻¹ᵁ V) (f.app V a) =
-            q.functionFieldMap ((G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a)) := by
-        subst hf
-        exact congr($(q.germToFunctionField_functionFieldMap (ι ⁻¹ᵁ V)) (ι.app V a)).symm
-      exact (G.functionFieldMap_toImage_r_closure j hd hn b).trans (h.symm.trans (key _ hq))
+      exact (G.functionFieldMap_toImage_r_closure j hd hn b).trans (h.symm.trans
+        ((G.i b ≫ j).functionFieldMap_toImage_germToFunctionField V a).symm)
     exact (congrArg (fun r ↦ Scheme.ord r w) hr).trans (Scheme.ord_of_isUnit (ha.map _) hx)
   · exact (G.closure j hd hn).component_apply_eq_zero_of_notMem_range b hxb
 
