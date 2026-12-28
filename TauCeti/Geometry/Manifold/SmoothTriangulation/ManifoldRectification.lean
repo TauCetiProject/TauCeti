@@ -293,13 +293,16 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
   have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
     (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
-  set ψ := edgewiseChartMap I f x₀ k
-  -- The gluing lemma below takes the relabelling in the form `ofMapLE`.
-  have hψ : PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle = ψ :=
-    edgewiseChartMap_eq_ofMapLE.symm
-  have hψj : Injective ψ.realizationMap := realizationMap_edgewiseChartMap_injective
-  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) :=
-    edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
+  -- The gluing lemma below takes the relabelling `edgewiseChartMap I f x₀ k` in the form
+  -- `ofMapLE`; the facts about it are read off the `edgewiseChartMap` API through `hψ`.
+  set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
+  have hψ : edgewiseChartMap I f x₀ k = ψ := edgewiseChartMap_eq_ofMapLE
+  have hψj : Injective ψ.realizationMap := by
+    rw [← hψ]
+    exact realizationMap_edgewiseChartMap_injective
+  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) := by
+    rw [← hψ]
+    exact edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
   have hfψ (y) : f (π (ψ.realizationMap y)) ∈ φ.source := hπψ y ▸ hsrc ⟨π₀ y, rfl⟩
   have hφψ (y) : φ (f (π (ψ.realizationMap y))) = F₀ (π₀ y) := by rw [hπψ]; rfl
   -- The perturbation `g` stays in the range of the model, which is convex, and so in the chart
@@ -325,7 +328,6 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
     (h.comp_edgewiseSubdivisionRealizationMap k).of_le (min_le_left _ _)
   obtain ⟨G, hG, hGψ, hGout⟩ := hfπ.exists_isStarMImmersion_comp_realizationMap_eq hle hgM
     fun y ⟨σ, hσ, z, hz⟩ => by
-      rw [hψ] at hz ⊢
       -- Near `y`, the map `φ ∘ f ∘ π` stays outside the closed region where `g` moves.
       have hyU : F₀ (π₀ y) ∉ closure (thickening (δ / 2) A) := fun hyA => hσ (by
         refine mem_map_of_mem_preimage hfine σ ⟨z, ?_⟩
@@ -338,12 +340,12 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
           (hF₀s.continuous.comp continuous_edgewiseSubdivisionRealizationMap)
       filter_upwards [hopen.mem_nhds hyU] with y' hy'
       exact hfix y' fun h' => hy' (subset_closure h')
-  rw [hψ] at hGψ hGout
   have hGψ' (y) : G (ψ.realizationMap y) = φ.symm (g y) := congrFun hGψ y
   -- A point which `f ∘ π` sends into `φ⁻¹(U)` lies over `chartComplex`, so `φ⁻¹ ∘ g` never takes
   -- a value of `f ∘ π` off it.
-  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap :=
-    mem_range_of_mem_preimage hfine q hq
+  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap := by
+    rw [← hψ]
+    exact mem_range_of_mem_preimage hfine q hq
   have hsep (y q) (hq : q ∉ range ψ.realizationMap) : φ.symm (g y) ≠ f (π q) := by
     intro hyq
     by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
@@ -402,11 +404,10 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
     obtain ⟨ρv, hρK⟩ := ρ
     obtain ⟨ρ', hρ', rfl⟩ := PreAbstractSimplicialComplex.mem_map_iff.mp hmem
     have hρ'z₀ := realizationMap_ofMapLE_faceInclusion_comap hle hρ' z₀
-    rw [hψ] at hρ'z₀
     have hlin' := hlin ⟨ρ', hρ'⟩ ⟨StandardSimplex.comap z₀, by
       rw [hψj (hρ'z₀.trans hy₀.symm)]
       exact hz₀A⟩
-    exact source_and_eq_sum_of_eq_sum hle hgt (hψ ▸ hGψ') hρ' hlin' hρK
+    exact source_and_eq_sum_of_eq_sum hle hgt hGψ' hρ' hlin' hρK
   · -- A set read in the chart as a convex set `S`: over `chartComplex`, the Euclidean perturbation
     -- keeps `S`, and off it `G` is `f ∘ π`.
     by_cases hxψ : x ∈ range ψ.realizationMap
