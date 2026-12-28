@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Cutset
+public import TauCeti.Combinatorics.Tree.KeptSubtree
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
@@ -26,6 +27,10 @@ open cluster is closed under prefixes, it is infinite exactly when it reaches ev
 gives measurability of the event and the approximation of `θ_T(p)` by the probabilities of reaching
 depth `n`, which only depend on the generation `n` of `T`.
 
+The part of the open cluster below one of its vertices `u` is the open cluster of the subtree at
+`u`, and renumbering the open cluster gives the kept tree `T.keptTree ω`, which is finite exactly
+when the cluster is.
+
 ## Main definitions
 
 * `TauCeti.LocallyFiniteTree.percolationLaw T p`: the law of the set of open non-root vertices.
@@ -39,6 +44,10 @@ depth `n`, which only depend on the generation `n` of `T`.
 
 * `TauCeti.LocallyFiniteTree.infinite_rootCluster_iff`: the open cluster is infinite exactly when
   it reaches every depth.
+* `TauCeti.LocallyFiniteTree.append_mem_rootCluster_iff`: the open cluster below a vertex `u` of the
+  cluster is the open cluster of the subtree at `u`.
+* `TauCeti.LocallyFiniteTree.isFinite_keptTree_iff_finite_rootCluster`: the tree of open edges is
+  finite exactly when the open cluster is.
 * `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster`: a vertex `x` is joined to the
   root by an open path with probability `p ^ |x|`.
 * `TauCeti.LocallyFiniteTree.stochasticLE_percolationLaw`,
@@ -54,6 +63,8 @@ depth `n`, which only depend on the generation `n` of `T`.
   `θ_T(1) = 1` on an infinite one.
 * `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_tsum`: the first-moment bound
   `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|` for every cutset `C`.
+* `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_cutset`: the first-moment bound for the
+  infimum of these sums over all cutsets, the quantity that defines the branching number.
 
 ## References
 
@@ -118,6 +129,39 @@ theorem mem_rootCluster_of_prefix (hyx : y <+: x) (hx : x ∈ T.rootCluster ω) 
     y ∈ T.rootCluster ω :=
   ⟨hx.1.of_prefix hyx, fun z hzy hz ↦ hx.2 z (hzy.trans hyx) hz⟩
 
+/-- A child belongs to the open cluster exactly when its parent does and the edge between them is
+an open edge of the tree. -/
+@[simp high] theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
+    x ++ [j] ∈ T.rootCluster ω ↔
+      x ∈ T.rootCluster ω ∧ T.IsVertex (x ++ [j]) ∧ x ++ [j] ∈ ω := by
+  refine ⟨fun h ↦ ⟨mem_rootCluster_of_prefix (List.prefix_append x [j]) h, h.1,
+    h.2 _ List.prefix_rfl (by simp)⟩, fun ⟨hx, hT, hω⟩ ↦ ⟨hT, fun y hy hne ↦ ?_⟩⟩
+  rcases List.prefix_concat_iff.1 hy with rfl | hy
+  exacts [hω, hx.2 y hy hne]
+
+/-- The part of the open cluster below a vertex `u` of the cluster is the open cluster of the
+subtree at `u`, for the configuration read below `u`. -/
+theorem append_mem_rootCluster_iff {u v : List ℕ} :
+    u ++ v ∈ T.rootCluster ω ↔
+      u ∈ T.rootCluster ω ∧ v ∈ (u.foldl child T).rootCluster {y | u ++ y ∈ ω} := by
+  induction v using List.reverseRecOn with
+  | nil => simp only [List.append_nil, nil_mem_rootCluster, and_true]
+  | append_singleton v k ih =>
+    rw [← List.append_assoc, append_singleton_mem_rootCluster_iff, ih,
+      append_singleton_mem_rootCluster_iff, List.append_assoc, isVertex_append_iff_foldl_child,
+      Set.mem_ofPred_eq]
+    have hu : u ∈ T.rootCluster ω → T.IsVertex u := isVertex_of_mem_rootCluster
+    tauto
+
+/-- The part of the open cluster below the child `[j]` of the root is the open cluster of the
+subtree at `[j]`, for the configuration read below `[j]`, when the edge to `[j]` is open. -/
+@[simp high] theorem cons_mem_rootCluster_iff {j : ℕ} :
+    j :: x ∈ T.rootCluster ω ↔
+      T.IsVertex [j] ∧ [j] ∈ ω ∧ x ∈ (T.child j).rootCluster {y | j :: y ∈ ω} := by
+  have hj : [j] ∈ T.rootCluster ω ↔ T.IsVertex [j] ∧ [j] ∈ ω :=
+    (append_singleton_mem_rootCluster_iff (x := [])).trans (and_iff_right nil_mem_rootCluster)
+  exact (append_mem_rootCluster_iff (u := [j])).trans (by rw [hj, and_assoc]; rfl)
+
 /-- The open cluster only depends on the configuration at the non-root vertices of `T`. -/
 theorem rootCluster_congr (h : ∀ x, T.IsVertex x → x ≠ [] → (x ∈ ω ↔ x ∈ ω')) :
     T.rootCluster ω = T.rootCluster ω' := by
@@ -152,6 +196,20 @@ variable (T) in
 theorem IsFinite.finite_rootCluster (hT : T.IsFinite) (ω : Set (List ℕ)) :
     (T.rootCluster ω).Finite :=
   (isFinite_iff.1 hT).subset fun _ ↦ isVertex_of_mem_rootCluster
+
+variable (T) in
+/-- The tree obtained by keeping the open edges is finite exactly when the open cluster is. -/
+theorem isFinite_keptTree_iff_finite_rootCluster (ω : Set (List ℕ)) :
+    (T.keptTree ω).IsFinite ↔ (T.rootCluster ω).Finite :=
+  T.isFinite_keptTree_iff ω
+
+/-- An infinite open cluster meets every cutset. -/
+theorem IsCutset.exists_mem_rootCluster {C : Set (List ℕ)} (hC : T.IsCutset C)
+    (hω : (T.rootCluster ω).Infinite) : ∃ x ∈ C, x ∈ T.rootCluster ω := by
+  obtain ⟨r, hr, hrmem⟩ := T.exists_isRay_forall_mem (fun _ ↦ isVertex_of_mem_rootCluster)
+    (fun _ _ ↦ mem_rootCluster_of_prefix) hω
+  obtain ⟨n, hn⟩ := hC.exists_apply_mem hr
+  exact ⟨r n, hn, hrmem n⟩
 
 /-- The open cluster of the root is infinite exactly when it has vertices of every depth. -/
 theorem infinite_rootCluster_iff :
@@ -373,16 +431,24 @@ probability `p ^ |x|`. -/
 theorem ofReal_percolationProb_le_tsum (p : I) {C : Set (List ℕ)} (hC : T.IsCutset C) :
     ENNReal.ofReal (T.percolationProb p) ≤
       ∑' x : C, (toNNReal p : ℝ≥0∞) ^ (x : List ℕ).length := by
-  obtain ⟨N, hN⟩ := hC.exists_level
   have hsub : {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} ⊆
       ⋃ x : C, {ω | (x : List ℕ) ∈ T.rootCluster ω} := by
     intro ω hω
-    obtain ⟨y, hy, hyl⟩ := infinite_rootCluster_iff.1 hω N
-    obtain ⟨k, -, -, hkC⟩ := hN y hy.1 hyl
-    exact Set.mem_iUnion.2 ⟨⟨_, hkC⟩, mem_rootCluster_of_prefix (List.take_prefix k y) hy⟩
+    obtain ⟨x, hxC, hx⟩ := hC.exists_mem_rootCluster hω
+    exact Set.mem_iUnion.2 ⟨⟨x, hxC⟩, hx⟩
   rw [percolationProb_def, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
   refine (measure_mono hsub).trans <| (measure_iUnion_le _).trans <|
     tsum_le_tsum fun x ↦ ?_
   rw [percolationLaw_setOf_mem_rootCluster p (hC.isVertex x.property)]
+
+variable (T) in
+/-- **First-moment bound, infimum form.** `θ_T(p)` is at most the infimum over all cutsets `C` of
+`∑_{x ∈ C} p ^ |x|`. The branching number is defined by the positivity of such infima. -/
+theorem ofReal_percolationProb_le_cutset (p : I) :
+    ENNReal.ofReal (T.percolationProb p) ≤
+      ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C),
+        ∑' x : C, ENNReal.ofReal p ^ (x : List ℕ).length :=
+  le_iInf₂ fun _ hC ↦ by
+    simpa only [← ENNReal.ofReal_coe_nnreal, coe_toNNReal] using ofReal_percolationProb_le_tsum p hC
 
 end TauCeti.LocallyFiniteTree
