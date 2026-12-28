@@ -324,7 +324,8 @@ private theorem fderiv_dbarFunctionInChart_chartTube
     (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero
       (.of_forall T.isPseudoholomorphic.isPseudoholomorphicAt)).self_of_nhds
   have h2 := normalOperator_const_apply_one hτ hτ₀ hτN hinj x c hξ hw
-  rw [h1, ← normalOperator_const_apply_one_eq_add, h2, mvfderiv_eq_fderiv_comp_extChartAt_symm, hu₀]
+  rw [h1, smul_eq_mul, Complex.real_smul, ofReal_inv, ofReal_ofNat,
+    ← normalOperator_const_apply_one_eq_add, h2, mvfderiv_eq_fderiv_comp_extChartAt_symm, hu₀]
   -- Up to the abbreviations `q`, `c₀` and `u`, both sides apply the same linear map to the same
   -- vector: on the right as a map on `TangentSpace I' q`, which unfolds to `W`, on the left as a
   -- map on `W`.

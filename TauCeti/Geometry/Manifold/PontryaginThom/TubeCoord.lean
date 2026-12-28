@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.PontryaginThom.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
@@ -43,11 +44,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- The normal coordinate of an injective tube `τ` is `C^n` at `τ q` if `τ` is a `C^n` local
 diffeomorphism at `q`. -/
 theorem contMDiffAt_tubeCoord (hτ : IsLocalDiffeomorphAt (I.prod 𝓘(𝕜, V)) J n τ q)
-    (hinj : Injective τ) : ContMDiffAt J 𝓘(𝕜, V) n (tubeCoord τ) (τ q) := by
-  have h : tubeCoord τ =ᶠ[𝓝 (τ q)] fun p ↦ (hτ.localInverse p).2 := by
-    filter_upwards [hτ.localInverse_eventuallyEq_right] with p hp
-    exact (congrArg (tubeCoord τ) hp).symm.trans (tubeCoord_apply hinj _ _)
-  exact (contMDiffAt_snd.comp _ hτ.contMDiffAt_localInverse).congr_of_eventuallyEq h
+    (hinj : Injective τ) : ContMDiffAt J 𝓘(𝕜, V) n (tubeCoord τ) (τ q) :=
+  (hτ.contMDiffAt_comp_iff le_rfl).1 <| contMDiffAt_snd.congr_of_eventuallyEq <|
+    .of_forall fun p ↦ tubeCoord_apply hinj p.1 p.2
 
 /-- The normal coordinate of a tube that is a `C^n` local diffeomorphism is `C^n` on the tube. -/
 theorem contMDiffOn_tubeCoord (hτ : IsLocalDiffeomorph (I.prod 𝓘(𝕜, V)) J n τ)
@@ -60,9 +59,8 @@ theorem mvfderiv_tubeCoord_mfderiv_apply (hτ : IsLocalDiffeomorphAt (I.prod �
     (hinj : Injective τ) (hn : n ≠ 0) (w : TangentSpace (I.prod 𝓘(𝕜, V)) q) :
     mvfderiv J (tubeCoord τ) (τ q) (mfderiv (I.prod 𝓘(𝕜, V)) J τ q w) = w.2 := by
   have hcomp : tubeCoord τ ∘ τ = Prod.snd := funext fun p ↦ tubeCoord_apply hinj p.1 p.2
-  rw [← mvfderiv_comp_apply q ((contMDiffAt_tubeCoord hτ hinj).mdifferentiableAt hn)
-    (hτ.mdifferentiableAt hn), hcomp, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-    mfderiv_snd_apply]
+  rw [← ContinuousLinearMap.comp_apply, ← hτ.mvfderiv_comp hn, hcomp,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_snd_apply]
   exact NormedSpace.fromTangentSpace_apply _ _
 
 end TauCeti

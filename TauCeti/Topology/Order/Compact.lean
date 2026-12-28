@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
@@ -25,6 +26,11 @@ a subset of a compact set that hold for all large indices extend to all indices
 (`IsCompact.exists_forall_le_of_eventually`). A finite family of
 functions continuous on a compact set has a common upper bound
 (`IsCompact.exists_forall_le_of_finite_continuousOn`).
+
+A function continuous on a compact set `K` attains on `K` its maximum over the whole space if every
+point is moved into `K` by a period of the function
+(`IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic`). This applies to a continuous
+function on `ℂ` periodic under a lattice, with `K` a closed fundamental parallelogram.
 
 A function continuous on an open set containing the product `K × S` of two compact sets and
 strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
@@ -158,6 +164,19 @@ theorem IsCompact.exists_isOpen_forall_lt_of_forall_lt {Y Z α : Type*} [Topolog
     generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := b)))
       fun p hp ↦ ⟨hKS hp, hbc.trans_le (hc p hp)⟩
   exact ⟨U, hU, hKU, b, hab, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
+
+/-- A function continuous on a compact set `K` attains on `K` its maximum over the whole space when
+every point `x` is moved into `K` by a period `c` of the function, `x + c ∈ K`. -/
+theorem IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic {X β : Type*}
+    [TopologicalSpace X] [Add X] [Nonempty X] [TopologicalSpace β] [LinearOrder β]
+    [ClosedIciTopology β] {K : Set X} (hK : IsCompact K) {f : X → β} (hf : ContinuousOn f K)
+    (hper : ∀ x, ∃ c, x + c ∈ K ∧ Function.Periodic f c) :
+    ∃ y ∈ K, ∀ x, f x ≤ f y := by
+  obtain ⟨c, hc, -⟩ := hper (Classical.arbitrary X)
+  obtain ⟨y, hyK, hy⟩ := hK.exists_isMaxOn ⟨_, hc⟩ hf
+  refine ⟨y, hyK, fun x ↦ ?_⟩
+  obtain ⟨c, hc, hfc⟩ := hper x
+  exact hfc x ▸ hy hc
 
 /-- A compactly supported function on a linear order with no maximum vanishes eventually along
 `atTop`. -/

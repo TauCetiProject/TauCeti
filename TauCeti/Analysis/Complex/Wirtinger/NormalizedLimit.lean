@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Regularity.Linear
 import TauCeti.Analysis.Complex.Wirtinger.Weak
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -95,21 +96,14 @@ private theorem exists_eventually_norm_conjWirtingerDeriv_le (ha : Continuous a)
         gcongr
         exact Real.le_coe_toNNReal _
 
-/-- The `\bar∂`-derivative commutes with real rescaling. -/
-private theorem conjWirtingerDeriv_ofReal_mul (c : ℝ) (f : ℂ → ℂ) (z : ℂ) :
-    conjWirtingerDeriv (fun z ↦ (c : ℂ) * f z) z 1 = c * conjWirtingerDeriv f z 1 :=
-  congrArg (· 1) (conjWirtingerDeriv_const_smul (g := f) (x := z) (c : ℂ))
-
 /-- Rescaled by the inverse of its maximum, each `vₙ` is bounded by `1` and attains the norm `1` on
 the compact set of representatives modulo periods. -/
 private theorem exists_forall_norm_mul_le_one (hv : ∀ n, Continuous (v n)) (hv0 : ∀ n, v n ≠ 0)
     (hK : IsCompact K) (hper : ∀ n z, ∃ c, z + c ∈ K ∧ ∀ w, v n (w + c) = v n w) :
     ∃ c : ℕ → ℝ, (∀ n z, ‖(c n : ℂ) * v n z‖ ≤ 1) ∧ ∀ n, ∃ y ∈ K, ‖(c n : ℂ) * v n y‖ = 1 := by
-  have hKne : K.Nonempty := let ⟨c, hc, _⟩ := hper 0 0; ⟨_, hc⟩
-  choose y hyK hymax using fun n ↦ hK.exists_isMaxOn hKne (hv n).norm.continuousOn
-  have hmax (n : ℕ) (z : ℂ) : ‖v n z‖ ≤ ‖v n (y n)‖ := by
-    obtain ⟨c, hc, hvc⟩ := hper n z
-    exact hvc z ▸ hymax n hc
+  choose y hyK hmax using fun n ↦ hK.exists_forall_ge_of_forall_exists_add_mem_periodic
+    (f := fun z ↦ ‖v n z‖) (hv n).norm.continuousOn fun z ↦
+      let ⟨c, hc, hvc⟩ := hper n z; ⟨c, hc, Function.Periodic.comp hvc _⟩
   have hpos (n : ℕ) : 0 < ‖v n (y n)‖ := by
     obtain ⟨z, hz⟩ := Function.ne_iff.1 (hv0 n)
     exact (norm_pos_iff.2 hz).trans_le (hmax n z)
@@ -148,8 +142,8 @@ private theorem hasWeakConjWirtingerDerivOn_of_isLittleO (ha : Continuous a) (hb
       (eventually_forall_norm_le_of_isLittleO hL ho (half_pos hε))] with n hn z hz
     have h (d x y : ℂ) : d * x - -(a z * (d * v (ψ n) z) + b z * (d * y)) =
       d * (x + a z * v (ψ n) z + b z * y) := by ring
-    rw [Pi.zero_apply, dist_zero_left, conjWirtingerDeriv_ofReal_mul, map_mul, conj_ofReal, h,
-      norm_mul]
+    rw [Pi.zero_apply, dist_zero_left, conjWirtingerDeriv_const_mul, smul_apply, smul_eq_mul,
+      map_mul, conj_ofReal, h, norm_mul]
     refine (mul_le_mul_of_nonneg_left (hn z hz) (norm_nonneg _)).trans_lt ?_
     rw [mul_left_comm, ← norm_mul]
     exact (mul_le_of_le_one_right (half_pos hε).le (hc _ z)).trans_lt (half_lt_self hε)
@@ -180,7 +174,7 @@ theorem exists_strictMono_tendstoLocallyUniformly_mul_of_isLittleO {α : ℝ≥0
   obtain ⟨N, hN⟩ := eventually_atTop.1 hC
   have hd (n : ℕ) (z : ℂ) :
       ‖conjWirtingerDeriv (fun z ↦ (c (n + N) : ℂ) * v (n + N) z) z 1‖ ≤ C := by
-    rw [conjWirtingerDeriv_ofReal_mul, norm_mul]
+    rw [conjWirtingerDeriv_const_mul, smul_apply, smul_eq_mul, norm_mul]
     refine (mul_le_mul_of_nonneg_left (hN (n + N) (by omega) z) (norm_nonneg _)).trans ?_
     rw [mul_left_comm, ← norm_mul]
     exact mul_le_of_le_one_right C.coe_nonneg (hc _ z)

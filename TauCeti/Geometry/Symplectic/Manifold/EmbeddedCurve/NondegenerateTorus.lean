@@ -114,23 +114,6 @@ private def planeTangent : C(ℂ, TangentBundle I' X) where
     -- the base point here, because the type of the fibre component depends on it.
     rfl
 
-/-- A framed torus whose image is contained in the image of another one has the same image. This is
-`TauCeti.IsEmbeddedPseudoholomorphicImage.eq_of_subset` for tori, without the restriction of that
-lemma to manifolds in `Type`. -/
-private theorem range_eq_of_subset [I'.Boundaryless] [T2Space X] {T T' : NormallyFramedTorus J hW}
-    (h : range T.toSmoothEmbedding ⊆ range T'.toSmoothEmbedding) :
-    range T.toSmoothEmbedding = range T'.toSmoothEmbedding := by
-  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := ℂ ⧸ T.lattice)
-  have hinf : (range T.toSmoothEmbedding).Infinite := infinite_range_of_injective
-    T.toSmoothEmbedding.isSmoothEmbedding_toFun.isEmbedding.injective
-  refine h.antisymm ((finite_preimage_range_or_range_subset_range
-    (T.toSmoothEmbedding.contMDiff.of_le (by simp)) T.isPseudoholomorphic
-    (fun x ↦ mfderiv_ne_zero_of_injective
-      (T.toSmoothEmbedding.isImmersion.mfderiv_injective (by simp) x))
-    (T'.toSmoothEmbedding.contMDiff.of_le (by simp)) T'.isPseudoholomorphic).resolve_left
-      fun hfin ↦ hinf ?_)
-  simpa only [image_preimage_eq_of_subset h] using hfin.image T'.toSmoothEmbedding
-
 end NormallyFramedTorus
 
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
@@ -168,9 +151,16 @@ theorem countable_setOf_embeddedTorusLabel_fst_ne_zero [T2Space X] [SecondCounta
     (fun n ↦ (T (s n)).isPseudoholomorphic_planeMap) h1 (fun n i z ↦ ?_) fun z₀ ↦ ?_
   · filter_upwards [h] with n hn
     rw [NormallyFramedTorus.range_planeMap] at hn
+    have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := ℂ ⧸ (T (s n)).lattice)
+    have hinj := (T (s n)).toSmoothEmbedding.isSmoothEmbedding_toFun.isEmbedding.injective
     refine Subtype.ext ?_
     rw [← hTS, ← hTS]
-    exact NormallyFramedTorus.range_eq_of_subset hn
+    exact range_eq_range_of_range_subset_range
+      ((T (s n)).toSmoothEmbedding.contMDiff.of_le (by simp)) (T (s n)).isPseudoholomorphic
+      (fun x ↦ mfderiv_ne_zero_of_injective
+        ((T (s n)).toSmoothEmbedding.isImmersion.mfderiv_injective (by simp) x))
+      ((T S).toSmoothEmbedding.contMDiff.of_le (by simp)) (T S).isPseudoholomorphic hn
+      (infinite_range_of_injective hinj)
   · simp only [NormallyFramedTorus.planeMap_eq_comp, Function.comp_apply]
     refine congrArg (T (s n)).toSmoothEmbedding (QuotientAddGroup.mk_add_of_mem z ?_)
     rw [← hP]

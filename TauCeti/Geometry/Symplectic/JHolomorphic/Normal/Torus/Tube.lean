@@ -106,30 +106,6 @@ theorem normalFraming_I_mul (x : ℂ ⧸ T.lattice) (c : ℂ) :
     Bundle.ContinuousComplexStructure.fiberEquiv_I_smul,
     SmoothEmbedding.normalComplexStructure_apply]
 
-/-- The images of `1` and `I` under the normal framing are a smooth frame of the real normal
-bundle. -/
-theorem isLocalFrameOn_normalFraming :
-    letI := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    IsLocalFrameOn 𝓘(ℝ, ℂ) ℂ ∞ (fun (i : Fin 2) x ↦ T.normalFraming x (basisOneI i)) univ := by
-  let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-  let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-  have h0 : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun x ↦ TotalSpace.mk' ℂ
-      (E := fun x ↦ T.toSmoothEmbedding.isImmersion.NormalSpace x (by simp)) x
-        (T.normalFraming x 1) := by
-    simp only [normalFraming_apply, one_smul]
-    exact fun x ↦ Bundle.ContinuousComplexStructure.contMDiffWithinAt_section_fiberEquiv ℂ _
-      (T.toSmoothEmbedding.contMDiff_normalComplexStructure (m := ∞) _ J (by simp) _
-        T.mapsTo_tangentRange x) (T.contMDiff_frame x)
-  refine .of_linearEquiv basisOneI (fun x ↦ (T.normalFraming x).toLinearEquiv) (fun _ _ _ ↦ rfl)
-    fun i ↦ ContMDiff.contMDiffOn ?_
-  fin_cases i
-  · simpa using h0
-  · have h1 := (T.toSmoothEmbedding.contMDiff_normalComplexStructureAt (P := ℂ) (m := ∞) (by simp) J
-      (by simp) _ T.mapsTo_tangentRange).comp h0
-    refine h1.congr fun x ↦ ?_
-    simp [← T.normalFraming_I_mul]
-
 /-- For each `c`, the normal vectors `c e(x)` form a smooth section of the real normal bundle. -/
 theorem contMDiff_normalFraming (c : ℂ) :
     letI := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
@@ -139,16 +115,21 @@ theorem contMDiff_normalFraming (c : ℂ) :
         (T.normalFraming x c) := by
   let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
   let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-  have := T.toSmoothEmbedding.normalSpaceContMDiffVectorBundle (P := ℂ) (m := ∞) (by simp)
-    (by simp) (by simp [hW])
-  have h (i) := contMDiffOn_univ.1 (T.isLocalFrameOn_normalFraming.contMDiffOn i)
-  have hc (x) : T.normalFraming x c = c.re • T.normalFraming x 1 + c.im • T.normalFraming x I := by
-    rw [← map_smul, ← map_smul, ← map_add]
-    congr 1
-    simp [Complex.re_add_im]
-  simp only [hc]
-  exact (contMDiff_const.smul_section (by simpa using h 0)).add_section
-    (contMDiff_const.smul_section (by simpa using h 1))
+  simp only [normalFraming_apply]
+  exact fun x ↦ Bundle.ContinuousComplexStructure.contMDiffWithinAt_section_fiberEquiv ℂ _
+    (T.toSmoothEmbedding.contMDiff_normalComplexStructure (m := ∞) _ J (by simp) _
+      T.mapsTo_tangentRange x) ((contMDiff_const (c := c)).smul_totalSpace T.contMDiff_frame x)
+
+/-- The images of `1` and `I` under the normal framing are a smooth frame of the real normal
+bundle. -/
+theorem isLocalFrameOn_normalFraming :
+    letI := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    IsLocalFrameOn 𝓘(ℝ, ℂ) ℂ ∞ (fun (i : Fin 2) x ↦ T.normalFraming x (basisOneI i)) univ := by
+  let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+  let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+  exact .of_linearEquiv basisOneI (fun x ↦ (T.normalFraming x).toLinearEquiv) (fun _ _ _ ↦ rfl)
+    fun i ↦ (T.contMDiff_normalFraming _).contMDiffOn
 
 /-- **The tube of a framed torus.** A framed pseudoholomorphic torus in a second countable Hausdorff
 manifold without boundary has a tube `τ : (ℂ ⧸ Λ) × ℂ → X`, a local diffeomorphism, whose derivative
