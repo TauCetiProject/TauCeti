@@ -77,8 +77,8 @@ The connecting map is additive, and semilinear in the reverse direction: `δ (σ
 * `LinearMap.homologyMap_surjective_iff_isSMulRegular`: the same, stated as surjectivity of
   `H(d) → H(q)`.
 
-The defect formula `LinearMap.homologyδ_homologyMap_add` also covers operators
-whose lift to the middle term need not commute with the differential.
+For a fixed cycle and a lift, `LinearMap.homologyδ_homologyMap_eq_add` computes the
+correction from an individual corrected lift. It requires no operator on the middle module.
 
 ## References
 
@@ -165,6 +165,12 @@ theorem homologyδ_homologyπ {a : M} {b : N} (hab : e b = f a) (hb : π b ∈ k
   simp [homologyδ, ← coneHomologyAddEquiv_homologyπ hd he hq hf hinj hπ hexact hπe hz hb,
     coneHomologyNegFst_mk]
 
+include he hf hinj in
+private theorem mem_ker_of_lift {a : M} {b : N} (hab : e b = f a) : a ∈ ker d := by
+  have hz : (-a, b) ∈ ker (mappingCone d e f) :=
+    mem_ker_mappingCone_of_add_eq_zero he hf hinj (by simp [hab])
+  simpa using neg_fst_mem_ker _ hz
+
 include he hf hinj hπ hexact hπe in
 /-- Every class of `H(q)` is the class of some `π b`, and then `e b = f a` for a cycle `a`. -/
 private theorem exists_homologyπ_eq (x : q.homology hq) :
@@ -174,9 +180,7 @@ private theorem exists_homologyπ_eq (x : q.homology hq) :
   obtain ⟨b, rfl⟩ := hπ p
   obtain ⟨a, ha⟩ := (hexact (e b)).mp <| by
     rw [← comp_apply, hπe, comp_apply, mem_ker.mp hp]
-  have hz := mem_ker_mappingCone_of_add_eq_zero (d := d) he hf hinj
-    (show f (-a) + e b = 0 by rw [map_neg, ha, neg_add_cancel])
-  exact ⟨a, b, ha.symm, hp, rfl, by simpa using neg_fst_mem_ker _ hz⟩
+  exact ⟨a, b, ha.symm, hp, rfl, mem_ker_of_lift he hf hinj ha.symm⟩
 
 /-- **The connecting map is semilinear in the reverse direction**: `δ (σ s • x) = s • δ x`. -/
 theorem homologyδ_smul (s : S) (x : q.homology hq) :
@@ -275,32 +279,27 @@ theorem homologyδ_eq_zero_iff :
   obtain ⟨x, rfl⟩ := (h y).mp hy
   rw [h0, zero_apply]
 
-/-- If an operator lifts across a short exact sequence up to a correction on cycles,
-the connecting map intertwines the induced operators up to the class of the correction.
-For multiplication by a base function in the Katz–Oda sequence the correction is
-wedging with its differential. -/
-theorem homologyδ_homologyMap_add (u : M →ₗ[S] M) (hu : u ∘ₗ d = d ∘ₗ u)
-    (v : P →ₗ[T] P) (hv : v ∘ₗ q = q ∘ₗ v) (t : ker q → ker d)
-    (hlift : ∀ (b : N) (hb : π b ∈ ker q) (a : M), e b = f a →
-      ∃ b', π b' = v (π b) ∧ e b' = f (u a + (t ⟨π b, hb⟩).val)) (z : ker q) :
+/-- For a fixed cycle `z`, an individual corrected lift of `v z` gives the correction
+to the connecting map. Compare the graded formula
+`ShortExact.homologyπ_homologyMap_comp_δ_of_defect` in Tau Ceti PR #71611.
+This gives the connecting-map step of the Katz–Oda Leibniz rule once wedging with the
+differential of a base function is shown to satisfy `hlift`. For the motivating filtration
+see Katz–Oda (1968), §2, (8)–(10), cited in the Gauss–Manin roadmap §3.2(1). -/
+theorem homologyδ_homologyMap_eq_add (u : M →ₗ[S] M) (hu : u ∘ₗ d = d ∘ₗ u)
+    (v : P →ₗ[T] P) (hv : v ∘ₗ q = q ∘ₗ v) (z : ker q) (c : ker d)
+    (hlift : ∃ (a : M) (b b' : N), π b = z.val ∧ e b = f a ∧
+      π b' = v z.val ∧ e b' = f (u a + c.val)) :
     homologyδ hd he hq hf hinj hπ hexact hπe (homologyMap v hq hq hv (q.homologyπ hq z)) =
       homologyMap u hd hd hu (homologyδ hd he hq hf hinj hπ hexact hπe (q.homologyπ hq z)) +
-        d.homologyπ hd (t z) := by
+        d.homologyπ hd c := by
   obtain ⟨z, hz⟩ := z
-  obtain ⟨b, rfl⟩ := hπ z
-  obtain ⟨a, ha⟩ := (hexact (e b)).mp <| by
-    rw [← comp_apply, hπe, comp_apply, mem_ker.mp hz]
-  have hda : a ∈ ker d := by
-    rw [mem_ker]
-    apply hinj
-    rw [← comp_apply, hf, comp_apply, ha, ← comp_apply, he, LinearMap.zero_apply, map_zero]
-  obtain ⟨b', hb', he'⟩ := hlift b hz a ha.symm
+  obtain ⟨a, b, b', rfl, ha, hb', he'⟩ := hlift
+  have hda := mem_ker_of_lift he hf hinj ha
   have hz' : π b' ∈ ker q := hb'.symm ▸ map_mem_ker_of_comp_eq v hv hz
   have hua := map_mem_ker_of_comp_eq u hu hda
-  rw [homologyMap_homologyπ, homologyδ_homologyπ _ _ _ _ _ _ _ _ ha.symm hz hda,
+  rw [homologyMap_homologyπ, homologyδ_homologyπ _ _ _ _ _ _ _ _ ha hz hda,
     homologyMap_homologyπ, ← map_add]
-  have h := homologyδ_homologyπ hd he hq hf hinj hπ hexact hπe he' hz'
-    (add_mem hua (t ⟨π b, hz⟩).property)
+  have h := homologyδ_homologyπ hd he hq hf hinj hπ hexact hπe he' hz' (add_mem hua c.property)
   exact (congrArg (homologyδ hd he hq hf hinj hπ hexact hπe ∘ q.homologyπ hq)
     (Subtype.ext hb'.symm)).trans h
 

@@ -32,6 +32,8 @@ symmetry of the difference quotients `(S t x - x) / t` passes to their limit `A 
   symmetric generator is symmetric, `⟪S t x, y⟫ = ⟪x, S t y⟫`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isSelfAdjoint_iff_isFormalAdjoint_generator`:
   the operators `S t` are self-adjoint if and only if the generator is symmetric.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_apply_eq_norm_sq_of_isSelfAdjoint`:
+  for a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`.
 
 ## References
 
@@ -101,5 +103,14 @@ theorem isSelfAdjoint_iff_isFormalAdjoint_generator :
       hsymm]
   · exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 fun x y ↦
       S.inner_apply_eq_inner_apply hS t x y
+
+/-- For a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`. -/
+theorem inner_apply_apply_eq_norm_sq_of_isSelfAdjoint
+    (hS : ∀ t, IsSelfAdjoint (S t)) (x : H) (s t : ℝ≥0) :
+    ⟪S s x, S t x⟫_ℝ = ‖S ((s + t) / 2) x‖ ^ 2 := by
+  have hs := (hS s).isSymmetric x (S t x)
+  have hm := (hS ((s + t) / 2)).isSymmetric x (S ((s + t) / 2) x)
+  simp only [ContinuousLinearMap.coe_coe] at hs hm
+  rw [← real_inner_self_eq_norm_sq, hs, hm, ← S.map_add_apply, ← S.map_add_apply, add_halves]
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup

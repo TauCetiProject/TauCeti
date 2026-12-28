@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.CyclicTrace
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.Basic
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Ideal
 

@@ -64,11 +64,14 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `Real.exp_neg_add_sub_one_nonneg`: `0 ≤ exp (-x) + x - 1` for every real `x`.
 * `Real.one_sub_exp_neg_div_two_nonneg`: `0 ≤ 1 - exp (-t) / 2` for `0 ≤ t`.
+* `Real.one_sub_exp_neg_ne_zero`: `1 - exp (-t) ≠ 0` for `t ≠ 0`.
 * `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
   `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
+* `TauCeti.abs_log_div_le_iff`: `|log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x` for
+  `0 < x` and `0 < y`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
 * `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
 * `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
@@ -336,6 +339,10 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
+/-- For `t ≠ 0`, `1 - exp (-t)` is not zero. -/
+theorem _root_.Real.one_sub_exp_neg_ne_zero {t : ℝ} (ht : t ≠ 0) : 1 - exp (-t) ≠ 0 :=
+  sub_ne_zero.2 fun h ↦ ht (by simpa using h.symm)
+
 /-- For every real `t`, `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`. This bounds the real-axis term
 in the minor-arc estimates for partition generating functions. -/
 theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
@@ -344,8 +351,7 @@ theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have hle : 1 - exp (-t) ≤ t := by linarith [one_sub_le_exp_neg t]
-  have hne : 1 - exp (-t) ≠ 0 :=
-    sub_ne_zero.2 fun h ↦ ht (by simpa using (exp_eq_one_iff _).1 h.symm)
+  have hne : 1 - exp (-t) ≠ 0 := Real.one_sub_exp_neg_ne_zero ht
   rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring]
   gcongr ?_ - 1
   rcases ht.lt_or_gt with ht | ht
@@ -468,6 +474,12 @@ theorem abs_log_sub_le_iff {x y C : ℝ} (hx : 0 < x) :
     |log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y := by
   rw [abs_le, sub_le_iff_le_add, le_sub_iff_add_le, ← exp_add, ← exp_add,
     le_log_iff_exp_le hx, log_le_iff_le_exp hx]
+
+/-- For `0 < x` and `0 < y`, the bound `|log (y / x)| ≤ C` is equivalent to the multiplicative
+bounds `exp (-C) * x ≤ y` and `y ≤ exp C * x`. -/
+theorem abs_log_div_le_iff {x y C : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    |log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x := by
+  rw [log_div hy.ne' hx.ne', abs_log_sub_le_iff hy, exp_log hx]
 
 /-- For `0 < y`, `exp (-y) ≤ n! / yⁿ`: the exponential decays faster than every power. -/
 theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :

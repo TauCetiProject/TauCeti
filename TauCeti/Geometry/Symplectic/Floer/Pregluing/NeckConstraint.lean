@@ -101,8 +101,7 @@ theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R
   have h (l : V →L[ℝ] ℝ) (z : ℝ × ℝ) :
       ‖l (continuousValue q ξ z)‖ ≤ ‖l‖ * ‖continuousValue (V := V) q‖ * ‖ξ‖ := by
     rw [mul_assoc]
-    exact l.le_opNorm_of_le (((continuousValue q ξ).norm_coe_le_norm z).trans
-      ((continuousValue q).le_opNorm ξ))
+    exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
   rw [neckConstraint_apply, Prod.norm_def]
   refine max_le ((h lu _).trans ?_) ((h lv _).trans ?_)
   · gcongr

@@ -48,6 +48,8 @@ symmetry**. The type of darts can be infinite in this statement.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+* `TauCeti.CombinatorialMap.simple_multigraph_transport_iff`: the transported map has no loops and
+  no multiple edges iff the map has none.
 * `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
   transport and relabelling preserve the graph distance.
 * `TauCeti.CombinatorialMap.transport_smul`: the transport along `e` of `τ • M` is the transport of
@@ -285,6 +287,13 @@ end Finite
 
 /-! ### The graph of the transported map -/
 
+/-- The transported map has no loops and no multiple edges iff the map has none. -/
+@[simp]
+theorem simple_multigraph_transport_iff :
+    (M.transport e).multigraph.Simple ↔ M.multigraph.Simple := by
+  simp only [simple_multigraph_iff, e.symm.forall_congr_left, vertexOf_transport_eq_iff]
+  simp
+
 /-- The graph of a map is isomorphic to the graph of its transport along `e`, by the bijection of
 the vertices that sends the vertex of `d` to the vertex of `e d`. -/
 def transportGraphIso : M.graph ≃g (M.transport e).graph where
@@ -314,6 +323,13 @@ theorem edist_graph_transport (d d' : D') :
     (M.transport e).graph.edist ((M.transport e).vertexOf d) ((M.transport e).vertexOf d') =
       M.graph.edist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).edist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
+
+/-- Transport preserves the distances from a root dart: the distance from `ρ` to `d` in the
+transported map is that between their preimages. -/
+@[simp]
+theorem rootDist_transport (ρ d : D') :
+    (M.transport e).rootDist ρ d = M.rootDist (e.symm ρ) (e.symm d) := by
+  rw [rootDist_def, edist_graph_transport, rootDist_def]
 
 /-- **Transport preserves distances**: the graph distance between the vertices of two darts of the
 transported map is that between the vertices of their preimages. -/
