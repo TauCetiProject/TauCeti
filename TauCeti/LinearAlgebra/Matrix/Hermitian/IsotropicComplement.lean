@@ -101,8 +101,8 @@ theorem IsHermitian.exists_injective_fromCols_mulVec_and_mulVec_eq_zero_iff_and_
   have hrange : LinearMap.range K.mulVecLin =
       LinearMap.ker (Pᴴ * G).mulVecLin ⊓ LinearMap.ker (Uᴴ * G).mulVecLin := by
     ext x
-    rw [Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply,
-      ← hker, hKker, ← coe_mulVecLin, ← LinearMap.coe_range, SetLike.mem_coe]
+    simpa only [LinearMap.mem_range, Set.mem_range, Submodule.mem_inf, LinearMap.mem_ker,
+      mulVecLin_apply] using (hKker x).symm.trans (hker x)
   -- so `(P | K)` is a basis of the orthogonal complement of `P`
   have hu : 1 * (Uᴴ * G * P) = 1 := by rw [Matrix.one_mul, hUP]
   obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col (mulVec_injective_iff.1 hK)
@@ -110,9 +110,9 @@ theorem IsHermitian.exists_injective_fromCols_mulVec_and_mulVec_eq_zero_iff_and_
     mul_eq_zero_iff_range_mulVecLin_le_ker.2 (hrange.le.trans inf_le_right)
   refine ⟨K, mulVec_injective_of_mul_eq_one
     (fromRows_mul_fromCols_eq_one_of_mul_eq_zero hu hUK hl), fun x ↦ ?_, hKdet⟩
-  rw [← mulVecLin_apply, ← LinearMap.mem_ker, ← range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu
-    (mul_eq_zero_iff_range_mulVecLin_le_ker.1 hPG) hrange, ← coe_mulVecLin, ← LinearMap.coe_range,
-    SetLike.mem_coe]
+  have hx := SetLike.ext_iff.1 (range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu
+    (mul_eq_zero_iff_range_mulVecLin_le_ker.1 hPG) hrange) x
+  simpa only [LinearMap.mem_range, Set.mem_range, LinearMap.mem_ker, mulVecLin_apply] using hx.symm
 
 /-- If `(P | K)` maps into the orthogonal complement of an isotropic `P`, then the form on the
 coordinates `(W, Z)` with respect to `(P | K)` is that of `Kᴴ * G * K` on `Z`. -/

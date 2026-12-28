@@ -31,8 +31,10 @@ the zero map can preserve a zero form but is not an embedding of a nonzero modul
 The counts use `Nat.card`, which returns zero for an infinite solution set. The solution sets are
 finite for finite index types over a finite coefficient semiring.
 These counts are unchanged by invertible source and target coordinate changes, by relabelling the
-indices of either Gram matrix, or by transposing both Gram matrices. When `B.mulVecLin` is
-injective, every representation is injective, so the two counts agree. Empty sources have count one.
+indices of either Gram matrix (`Matrix.hermitianRepresentationEquivSubmatrix`,
+`Matrix.hermitianEmbeddingEquivSubmatrix`), or by transposing both Gram matrices. When
+`B.mulVecLin` is injective, every representation is injective, so the two counts agree. Empty
+sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
 have count zero. A source of rank one is a single vector: for a singleton index type,
 `Matrix.hermitianRepresentationEquivOfUnique` identifies the representations with the vectors `v`
@@ -303,49 +305,104 @@ theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
     hermitianEmbeddingCount (P.valᴴ * G * P.val) B = hermitianEmbeddingCount G B :=
   (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
 
+section Relabelling
+
+variable {S m' n' : Type*} [Fintype m']
+
 omit [Fintype n] in
+/-- Relabelling the basis of the target along `e` and that of the source along `f` sends a
+representation `X` to `X.submatrix e f`. -/
+def hermitianRepresentationEquivSubmatrix [AddCommMonoid S] [Mul S] [Star S] (G : Matrix m m S)
+    (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n) :
+    {X : Matrix m n S // Xᴴ * G * X = B} ≃
+      {X : Matrix m' n' S // Xᴴ * G.submatrix e e * X = B.submatrix f f} :=
+  (reindex e.symm f.symm).subtypeEquiv fun X ↦ by
+    simpa only [reindex_apply, Equiv.symm_symm] using
+      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e f).symm
+
+omit [Fintype n] in
+/-- Relabelling a representation relabels its rows and columns. -/
+@[simp]
+theorem hermitianRepresentationEquivSubmatrix_apply_val [AddCommMonoid S] [Mul S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m n S // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivSubmatrix G B e f X).val = X.val.submatrix e f :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse relabelling of a representation is along the inverse bijections. -/
+@[simp]
+theorem hermitianRepresentationEquivSubmatrix_symm_apply_val [AddCommMonoid S] [Mul S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m' n' S // Xᴴ * G.submatrix e e * X = B.submatrix f f}) :
+    ((hermitianRepresentationEquivSubmatrix G B e f).symm X).val =
+      X.val.submatrix e.symm f.symm :=
+  (rfl)
+
+/-- Relabelling the bases of the target and of the source restricts to a bijection on injective
+representations. -/
+def hermitianEmbeddingEquivSubmatrix [Fintype n'] [CommSemiring S] [Star S] (G : Matrix m m S)
+    (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n) :
+    {X : Matrix m n S // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {X : Matrix m' n' S //
+        Xᴴ * G.submatrix e e * X = B.submatrix f f ∧ Function.Injective X.mulVecLin} :=
+  (reindex e.symm f.symm).subtypeEquiv fun X ↦ by
+    simp only [reindex_apply, Equiv.symm_symm, conjTranspose_submatrix_mul_mul_submatrix_eq_iff,
+      coe_mulVecLin, mulVec_injective_submatrix_equiv_iff]
+
+/-- Relabelling an embedding relabels its rows and columns. -/
+@[simp]
+theorem hermitianEmbeddingEquivSubmatrix_apply_val [Fintype n'] [CommSemiring S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m n S // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivSubmatrix G B e f X).val = X.val.submatrix e f :=
+  (rfl)
+
+/-- The inverse relabelling of an embedding is along the inverse bijections. -/
+@[simp]
+theorem hermitianEmbeddingEquivSubmatrix_symm_apply_val [Fintype n'] [CommSemiring S] [Star S]
+    (G : Matrix m m S) (B : Matrix n n S) (e : m' ≃ m) (f : n' ≃ n)
+    (X : {X : Matrix m' n' S //
+      Xᴴ * G.submatrix e e * X = B.submatrix f f ∧ Function.Injective X.mulVecLin}) :
+    ((hermitianEmbeddingEquivSubmatrix G B e f).symm X).val = X.val.submatrix e.symm f.symm :=
+  (rfl)
+
+omit [Fintype n] [Fintype m'] in
 /-- The representation count is unchanged by relabelling the basis of the source. -/
 @[simp]
-theorem hermitianRepresentationCount_submatrix_equiv_right {n' : Type*}
+theorem hermitianRepresentationCount_submatrix_equiv_right
     (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
-    hermitianRepresentationCount G (B.submatrix f f) = hermitianRepresentationCount G B :=
-  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦ by
-    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
-      submatrix_id_id] using
-      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm)).symm
+    hermitianRepresentationCount G (B.submatrix f f) = hermitianRepresentationCount G B := by
+  simpa only [hermitianRepresentationCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianRepresentationEquivSubmatrix G B (Equiv.refl m) f)).symm
 
 omit [Fintype n] in
 /-- The representation count is unchanged by relabelling the basis of the target. -/
 @[simp]
-theorem hermitianRepresentationCount_submatrix_equiv_left {m' : Type*} [Fintype m']
+theorem hermitianRepresentationCount_submatrix_equiv_left
     (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
-    hermitianRepresentationCount (G.submatrix e e) B = hermitianRepresentationCount G B :=
-  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦ by
-    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
-      submatrix_id_id] using
-      (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm)).symm
+    hermitianRepresentationCount (G.submatrix e e) B = hermitianRepresentationCount G B := by
+  simpa only [hermitianRepresentationCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianRepresentationEquivSubmatrix G B e (Equiv.refl n))).symm
 
+omit [Fintype m'] in
 /-- The embedding count is unchanged by relabelling the basis of the source. -/
 @[simp]
-theorem hermitianEmbeddingCount_submatrix_equiv_right {n' : Type*} [Fintype n']
+theorem hermitianEmbeddingCount_submatrix_equiv_right [Fintype n']
     (G : Matrix m m R) (B : Matrix n n R) (f : n' ≃ n) :
-    hermitianEmbeddingCount G (B.submatrix f f) = hermitianEmbeddingCount G B :=
-  (Nat.card_congr ((reindex (Equiv.refl m) f.symm).subtypeEquiv fun X ↦ by
-    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl, submatrix_id_id,
-      coe_mulVecLin] using
-      and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B (Equiv.refl m) f).symm
-        (mulVec_injective_submatrix_equiv_iff X (Equiv.refl m) f).symm)).symm
+    hermitianEmbeddingCount G (B.submatrix f f) = hermitianEmbeddingCount G B := by
+  simpa only [hermitianEmbeddingCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianEmbeddingEquivSubmatrix G B (Equiv.refl m) f)).symm
 
 /-- The embedding count is unchanged by relabelling the basis of the target. -/
 @[simp]
-theorem hermitianEmbeddingCount_submatrix_equiv_left {m' : Type*} [Fintype m']
+theorem hermitianEmbeddingCount_submatrix_equiv_left
     (G : Matrix m m R) (B : Matrix n n R) (e : m' ≃ m) :
-    hermitianEmbeddingCount (G.submatrix e e) B = hermitianEmbeddingCount G B :=
-  (Nat.card_congr ((reindex e.symm (Equiv.refl n)).subtypeEquiv fun X ↦ by
-    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl, submatrix_id_id,
-      coe_mulVecLin] using
-      and_congr (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G B e (Equiv.refl n)).symm
-        (mulVec_injective_submatrix_equiv_iff X e (Equiv.refl n)).symm)).symm
+    hermitianEmbeddingCount (G.submatrix e e) B = hermitianEmbeddingCount G B := by
+  simpa only [hermitianEmbeddingCount_def, Equiv.coe_refl, submatrix_id_id] using
+    (Nat.card_congr (hermitianEmbeddingEquivSubmatrix G B e (Equiv.refl n))).symm
+
+end Relabelling
 
 end Coordinates
 

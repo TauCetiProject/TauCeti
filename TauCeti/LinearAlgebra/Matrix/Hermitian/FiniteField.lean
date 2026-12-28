@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.FieldTheory.Finite.NormOne
 import TauCeti.FieldTheory.Finite.PowAddSelf
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Hermitian.IsotropicComplement
 import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
@@ -230,13 +229,10 @@ private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian
     {X : Matrix m n F // Xᴴ * G * X = 1} ≃
       Σ P : {P : Matrix m {j // j = i₀} F // Pᴴ * G * P = 1},
         {Y : Matrix m {j // j ≠ i₀} F // Yᴴ * G * Y = 1 ∧ (P.valᴴ * G) * Y = 0} :=
-  ((reindex (Equiv.refl m) (Equiv.sumCompl (· = i₀)).symm).subtypeEquiv
-      (q := fun X ↦ Xᴴ * G * X = Matrix.fromBlocks 1 0 0 1) fun X ↦ by
-    rw [fromBlocks_one, ← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
-    simpa only [reindex_apply, Equiv.refl_symm, Equiv.symm_symm, Equiv.coe_refl,
-      submatrix_id_id] using (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G 1
-        (Equiv.refl m) (Equiv.sumCompl (· = i₀))).symm).trans
-  (hG.hermitianRepresentationEquivFromBlocks 1 1)
+  (hermitianRepresentationEquivSubmatrix G 1 (Equiv.refl m) (Equiv.sumCompl (· = i₀))).trans <|
+    (Equiv.subtypeEquivRight fun X ↦ by
+      rw [Equiv.coe_refl, submatrix_id_id, submatrix_one_equiv, fromBlocks_one]).trans
+    (hG.hermitianRepresentationEquivFromBlocks 1 1)
 
 /-- **Orthonormal frames in a hermitian space over a finite field.** Let `F` be a field with
 `q²` elements and involution `star x = x ^ q`, and `G` a nonsingular hermitian matrix of size `M`.

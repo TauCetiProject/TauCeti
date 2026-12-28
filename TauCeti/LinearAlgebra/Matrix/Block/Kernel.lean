@@ -116,11 +116,11 @@ end Corners
 
 section Injective
 
-variable {R m k n c : Type*} [Semiring R] [IsCancelAdd R] [Fintype k] [Fintype n]
+variable {R m k n c : Type*} [Fintype k] [Fintype n]
 
 /-- The block triangular matrix `(1 W; 0 Z)` is injective exactly when `Z` is. -/
-theorem mulVec_injective_fromBlocks_one_zero_iff [DecidableEq k] (W : Matrix k n R)
-    {Z : Matrix c n R} :
+theorem mulVec_injective_fromBlocks_one_zero_iff [NonAssocSemiring R] [IsCancelAdd R]
+    [DecidableEq k] (W : Matrix k n R) {Z : Matrix c n R} :
     Function.Injective (fromBlocks (1 : Matrix k k R) W 0 Z).mulVec ↔
       Function.Injective Z.mulVec := by
   refine ⟨fun h z z' hz ↦ ?_, fun h v v' hv ↦ ?_⟩
@@ -133,9 +133,9 @@ theorem mulVec_injective_fromBlocks_one_zero_iff [DecidableEq k] (W : Matrix k n
     rw [← Sum.elim_comp_inl_inr v, ← Sum.elim_comp_inl_inr v', hl, hr]
 
 /-- If `(P | K)` is injective, then `(P | P * W + K * Z)` is injective exactly when `Z` is. -/
-theorem mulVec_injective_fromCols_fromCols_mul_fromRows_iff [Fintype c] {P : Matrix m k R}
-    {K : Matrix m c R} (hK : Function.Injective (fromCols P K).mulVec) (W : Matrix k n R)
-    {Z : Matrix c n R} :
+theorem mulVec_injective_fromCols_fromCols_mul_fromRows_iff [Semiring R] [IsCancelAdd R]
+    [Fintype c] {P : Matrix m k R} {K : Matrix m c R}
+    (hK : Function.Injective (fromCols P K).mulVec) (W : Matrix k n R) {Z : Matrix c n R} :
     Function.Injective (fromCols P (fromCols P K * fromRows W Z)).mulVec ↔
       Function.Injective Z.mulVec := by
   classical

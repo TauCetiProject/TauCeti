@@ -26,7 +26,7 @@ namespace Matrix
 /-- Relabelling the rows of `X` along `e` and its columns along `f` relabels both sides of the Gram
 equation `Xᴴ * G * X = B`. -/
 theorem conjTranspose_submatrix_mul_mul_submatrix_eq_iff {m m' n n' R : Type*} [Fintype m]
-    [Fintype m'] [NonUnitalNonAssocSemiring R] [Star R] (X : Matrix m n R) (G : Matrix m m R)
+    [Fintype m'] [AddCommMonoid R] [Mul R] [Star R] (X : Matrix m n R) (G : Matrix m m R)
     (B : Matrix n n R) (e : m' ≃ m) (f : n' ≃ n) :
     (X.submatrix e f)ᴴ * G.submatrix e e * X.submatrix e f = B.submatrix f f ↔
       Xᴴ * G * X = B := by
