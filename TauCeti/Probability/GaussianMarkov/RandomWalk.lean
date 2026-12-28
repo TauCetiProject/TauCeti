@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.TypeA
 public import TauCeti.LinearAlgebra.Matrix.PseudoDet
 import Mathlib.Algebra.Order.Star.Real
+import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
@@ -124,7 +125,7 @@ theorem rw1Difference_mul_transpose (n : ℕ) :
     rw1Difference n * (rw1Difference n)ᵀ = (CartanMatrix.A n).map ((↑) : ℤ → ℝ) := by
   rw [← transpose_typeASimpleRootMatrix_mul_self, rw1Difference_eq_neg_transpose, transpose_neg,
     transpose_transpose, Matrix.neg_mul, Matrix.mul_neg, neg_neg, ← transpose_map]
-  exact (Matrix.map_mul (f := Int.castRingHom ℝ)).symm
+  exact (Matrix.map_mul_intCast _ _).symm
 
 private theorem det_rw1Difference_mul_transpose (n : ℕ) :
     (rw1Difference n * (rw1Difference n)ᵀ).det = n + 1 := by
