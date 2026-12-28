@@ -305,7 +305,7 @@ theorem apply_conj_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O 
   have h1 := apply_mul_of_mem_cocycleSelmerModule hc h h⁻¹
   rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc hg] at h1
   rw [mul_assoc, apply_mul_of_mem_cocycleSelmerModule hc, apply_mul_of_mem_cocycleSelmerModule hc,
-    hg, smul_add, ← add_assoc, add_comm (c h), add_assoc, ← h1, add_zero]
+    hg, smul_add, add_left_comm, ← h1, add_zero]
 
 /-- **Values at commutators.** A member `c` of the Selmer module has `c ⁅h, g⁆ = ρ h • c g - c g`
 when `ρ g` and `ρ (h g h⁻¹)` fix the values of `c`. -/

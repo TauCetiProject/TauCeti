@@ -393,14 +393,14 @@ private theorem exists_monoidHom_eq_ofAdd_smul {μ : Ω} (hμ : IsPrimitiveRoot 
     ∃ χ' : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V, IsLocallyConstant χ' ∧
       ∀ g, χ' g = Multiplicative.ofAdd (c • Z (g.restrictScalars ℚ)) := by
   let χ' : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V :=
-    MonoidHom.mk' (fun g ↦ Multiplicative.ofAdd (c • Z (AlgEquiv.restrictScalarsHom ℚ g)))
+    MonoidHom.mk' ((fun z ↦ Multiplicative.ofAdd (c • z)) ∘ Z ∘ AlgEquiv.restrictScalarsHom ℚ)
       fun g h ↦ by
         have hg := localModularCyclotomicCharacter_restrictScalars_eq_one hμ g
         rw [← AlgEquiv.restrictScalarsHom_apply] at hg
+        simp only [Function.comp_apply]
         rw [map_mul, hadd _ _ hg, smul_add, ofAdd_add]
-  -- the underlying function of `MonoidHom.mk' f _` is `f` by definition
   have hχ' : ⇑χ' = (fun z ↦ Multiplicative.ofAdd (c • z)) ∘ Z ∘ AlgEquiv.restrictScalarsHom ℚ :=
-    rfl
+    MonoidHom.mk'_apply _ _
   refine ⟨χ', ?_, fun g ↦ by
     rw [hχ', Function.comp_apply, Function.comp_apply, AlgEquiv.restrictScalarsHom_apply]⟩
   rw [hχ']
