@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.EvenOddCocycles
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 import TauCeti.Data.Nat.ModEq
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
@@ -95,12 +96,6 @@ private theorem localModularCyclotomicCharacter_inv (M : ℕ) [NeZero M] (g : Ga
     χ M (g⁻¹ : Gal(Ω/ℚ)) = (χ M g)⁻¹ :=
   map_inv (χ M) g
 
-/-- A homomorphism to a commutative group is trivial at commutators. -/
-private theorem map_commutatorElement_eq_one {G A : Type*} [Group G] [CommGroup A] (f : G →* A)
-    (g h : G) : f ⁅g, h⁆ = 1 := by
-  rw [map_commutatorElement, commutatorElement_eq_one_iff_commute]
-  exact Commute.all _ _
-
 section Places
 
 variable {O V : Type*} [CommRing O] {l : ℕ} [Fact l.Prime] [Algebra ℤ_[l] O] [AddCommGroup V]
@@ -138,10 +133,13 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
     exact mul_mem (mul_mem (mul_mem hτD hgB) (inv_mem hτD)) (inv_mem hgB)
   have hker : ⁅τ, g⁆ ∈ cyclotomicKerAbove l ℚ Ω :=
     mem_cyclotomicKerAbove_iff.mpr ⟨decompositionSubgroup_subset_decompositionAbove
-      (T := {v | (l : 𝓞 ℚ) ∈ v.asIdeal}) hlv hv ((B.mem_decompositionGroup_iff _).mp hcD),
+      (T := {v | (l : 𝓞 ℚ) ∈ v.asIdeal}) hlv hv
+        (SetLike.mem_coe.mpr
+          (MulAction.mem_stabilizer_iff.mpr ((B.mem_decompositionGroup_iff _).mp hcD))),
       (localCyclotomicCharacter_apply l ℚ _).symm.trans
-        (map_commutatorElement_eq_one (localCyclotomicCharacter l ℚ) τ g)⟩
-  have hNc : χ N (⁅τ, g⁆ : Gal(Ω/ℚ)) = 1 := map_commutatorElement_eq_one (χ N) τ g
+        ((localCyclotomicCharacter l ℚ).map_commutatorElement_eq_one τ g)⟩
+  have hNc : χ N (⁅τ, g⁆ : Gal(Ω/ℚ)) = 1 :=
+    (χ N).map_commutatorElement_eq_one τ g
   -- `Z ⁅τ, g⁆ = Υ⁻¹(τ) Z(g) - Z(g)`, and it vanishes
   have hgs : ∀ x, ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ g : O) • Z x = Z x :=
     fun x ↦ inv_cyclotomicPowDirichlet_smul_eq_self hg (hT x)
@@ -412,8 +410,8 @@ private theorem exists_monoidHom_eq_ofAdd_smul {μ : Ω} (hμ : IsPrimitiveRoot 
 conjugations fixing `μ_M`, as they have order `2`. -/
 private theorem two_smul_apply_eq_zero_of_forall_apply_eq_conj {g : Gal(Ω/ℚ)} (hg : χ M g = 1)
     {σ : Ω →+* ℂ} (hσ : ∀ x, σ (g x) = conj (σ x)) : (2 : O) • Z g = 0 := by
-  have hinv : g * g = 1 := AlgEquiv.ext fun x ↦ σ.injective <| by
-    rw [AlgEquiv.mul_apply, AlgEquiv.one_apply, hσ, hσ, Complex.conj_conj]
+  have hinv : g * g = 1 := AlgEquiv.ext
+    (ComplexEmbedding.isConj_apply_apply (RingHom.ext fun x ↦ (hσ x).symm))
   have h1 : Z 1 = 0 := by simpa using hadd 1 1 (map_one (χ M))
   rw [two_smul, ← hadd g g hg, hinv, h1]
 
@@ -454,14 +452,14 @@ private theorem exists_monoidHom_eq_ofAdd_two_mul_smul {R : Set (Gal(Ω/ℚ) →
   · -- the inertia groups above `q`
     rw [apply_eq_zero_of_mem_inertiaGroup_of_valuation_natCast_lt_one
       (fun g h1 h2 ↦ hX g ⟨Or.inl h1, h2⟩) hq hql hqB
-      (ValuationSubring.restrictScalars_mem_inertiaGroup hg)
+      (ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr hg)
       (localModularCyclotomicCharacter_eq_one_of_dvd (dvd_mul_right N m) (hr g)), smul_zero]
   · -- the other places, through the restriction to `Gal(Ω/ℚ)`
     exact (forall_mem_decompositionGroup_smul_apply_eq_zero_or hZ hT hNM ha hal hoff hBt hqB).imp
       (fun h g hg ↦ hχ1 g
         (h _ (ValuationSubring.restrictScalars_mem_decompositionGroup_iff.mpr hg) (hr g)))
       fun h ↦ ⟨fun g hg ↦ hχ1 g
-        (h.1 _ (ValuationSubring.restrictScalars_mem_inertiaGroup hg) (hr g)), h.2⟩
+        (h.1 _ (ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr hg) (hr g)), h.2⟩
 
 /-- **Reciprocity at an auxiliary prime.** Let `Z` be a locally constant cocycle of `Gal(Ω/ℚ)`
 for `Υ⁻¹`, `Υ = cycᵉ ψ` (`TauCeti.GaloisRep.cyclotomicPowDirichlet`), vanishing on the elements

@@ -17,6 +17,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.Algebra.Units.Action
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
@@ -339,17 +340,16 @@ theorem localModularCyclotomicCharacter_restrictScalars_eq_one
     (g : AlgebraicClosure K ≃ₐ[K⟮ζ⟯] AlgebraicClosure K) :
     localModularCyclotomicCharacter K N (g.restrictScalars K) = 1 :=
   (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ _).mpr
-    ((mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ g.commutes ⟨x, hx⟩)
+    (K⟮ζ⟯.restrictScalars_mem_fixingSubgroup g)
 
 /-- An element of `G_K` with trivial cyclotomic character mod `N` is the restriction of scalars of
 an automorphism over `K(ζ)`, for a primitive `N`-th root of unity `ζ`. -/
 theorem exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one
     {g : Gal(AlgebraicClosure K/K)} (hg : localModularCyclotomicCharacter K N g = 1) :
     ∃ g' : AlgebraicClosure K ≃ₐ[K⟮ζ⟯] AlgebraicClosure K, g'.restrictScalars K = g :=
-  -- `fixingSubgroupEquiv` keeps the underlying map, so the restriction is `g` itself
   ⟨fixingSubgroupEquiv K⟮ζ⟯
     ⟨g, (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).mp hg⟩,
-    AlgEquiv.ext fun _ ↦ rfl⟩
+    K⟮ζ⟯.restrictScalars_fixingSubgroupEquiv _⟩
 
 /-- Over a perfect field `K`, an element of `AlgebraicClosure K` fixed by every element of `G_K`
 with trivial cyclotomic character mod `N` lies in `K(ζ)`, for a primitive `N`-th root of

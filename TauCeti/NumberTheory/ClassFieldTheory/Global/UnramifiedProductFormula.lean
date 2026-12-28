@@ -88,8 +88,10 @@ theorem lift_finiteIdeleArtinMap_eq_zpow {G : Type*} [CommGroup G] [TopologicalS
   have hfg : f = g := by
     refine monoidHom_ext_of_isUniformizer fun π hπ ↦ ?_
     obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (ClassFieldTheory.geometricArtinMap Kᵥ π)
-    have hfπ : f π = χ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) :=
-      lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq K e χ ψ π hτ
+    have hfπ : f π = χ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) := by
+      simpa only [f, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+        MonoidHom.coe_ofClass] using
+        lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq K e χ ψ π hτ
     -- the image of `τ⁻¹` is a Frobenius element at `A`, so `χ` takes the value `χ φ` there
     have hFrob : A.IsFrob (Ω ≃ₐ[K] Ω) (Nat.card 𝓀[Kᵥ])
         (absoluteGaloisGroupEquivDecompositionSubgroup K e τ⁻¹ : Ω ≃ₐ[K] Ω) :=
@@ -102,7 +104,8 @@ theorem lift_finiteIdeleArtinMap_eq_zpow {G : Type*} [CommGroup G] [TopologicalS
     rw [hfπ, MonoidHom.comp_apply, (isUniformizer_def π).mp hπ, zpowersHom_apply, toAdd_ofAdd,
       zpow_one, ← hχ, inv_inv]
   have h := DFunLike.congr_fun hfg x
-  simp only [f, g, MonoidHom.comp_apply, zpowersHom_apply] at h
+  simp only [f, g, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, zpowersHom_apply] at h
   rw [zpow_neg, ← inv_zpow]
   exact h
 
