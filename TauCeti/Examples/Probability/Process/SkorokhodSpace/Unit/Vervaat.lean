@@ -18,6 +18,9 @@ the increments `-1, 1, -1`, whose partial sums `0, -1, 0, -1` first reach their 
 `1`, it is the step path of the rotated increments `1, -1, -1`. For the increments `1, -2`, the
 first minimum is at the last index and the transform fixes the path.
 
+The path `t ↦ t` is its own transform as a càdlàg path, but its transform as a continuous path is
+`0`, because `ContinuousMap.vervaat` first removes the linear drift.
+
 Three examples show that hypotheses are needed:
 
 * in `TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`, the scale `B` cannot be negative: with the
@@ -87,6 +90,23 @@ example : unitStepPath 2 (fun j ↦ ((([-1, 1] : List ℝ).rotate 1).take j).sum
   have hfloor : ⌊((2 : ℝ≥0) : ℝ) * (1 / 2)⌋₊ = 1 := by norm_num
   simp only [unitStepPath_apply_eq_natFloor_coe, hfloor] at this
   norm_num at this
+
+/-- The two Vervaat transforms differ at the path `t ↦ t`, which is not a loop: the transform of
+continuous paths gives `0`, and the transform of càdlàg paths fixes the path. -/
+example : (ContinuousMap.subtypeVal unitInterval).vervaat = 0 ∧
+    vervaat (ofContinuous (ContinuousMap.subtypeVal unitInterval)) =
+      ofContinuous (ContinuousMap.subtypeVal unitInterval) := by
+  set g := ContinuousMap.subtypeVal unitInterval
+  have hg (t : unitInterval) : g t = t := ContinuousMap.subtypeVal_apply _ t
+  have h0 : g.firstArgmin = 0 :=
+    le_antisymm (firstArgmin_le fun t ↦ by simp [hg, unitInterval.nonneg t]) bot_le
+  constructor
+  · ext t
+    simp [ContinuousMap.vervaat_def, ContinuousMap.cyclicShift_apply, hg]
+  · ext t
+    have hinf : ⨅ s, g s = 0 := by rw [← g.apply_firstArgmin_eq_iInf, h0, hg, Set.Icc.coe_zero]
+    rw [vervaat_apply_of_add_le_one (by simp [h0, unitInterval.le_one t])]
+    simp [h0, hinf]
 
 /-- As `ε` tends to `0`, the Vervaat transform of `twoValleys ε`, as a càdlàg path, does not tend to
 that of `twoValleys 0`, which reaches its infimum at two times. -/
