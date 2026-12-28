@@ -54,6 +54,9 @@ variables over `R[t]` one of *weight at most `d`*
 * `WeierstrassCurve.HasWeightAtMost.smul`: such a change of variables preserves the weight bound.
 * `WeierstrassCurve.VariableChange.reflect V d`: the change of variables on the chart at
   infinity.
+* `WeierstrassCurve.VariableChange.HasWeightAtMost.reflect_mul`,
+  `WeierstrassCurve.VariableChange.HasWeightAtMost.reflect_inv`: passing to the chart at infinity
+  respects composition and inversion.
 * `WeierstrassCurve.HasWeightAtMost.reflect_smul`: the change of variables commutes with passing
   to the chart at infinity.
 * `WeierstrassCurve.VariableChange.HasWeightAtMost.of_smul`: over a domain, a change of variables
@@ -185,6 +188,11 @@ theorem reflect_t : (V.reflect d).t = V.t.reflect (3 * d) := (rfl)
 theorem reflect_reflect : (V.reflect d).reflect d = V := by
   ext <;> simp
 
+/-- The chart at infinity of the identity change of variables is the identity. -/
+@[simp]
+theorem reflect_one : (1 : VariableChange R[X]).reflect d = 1 := by
+  ext <;> simp [one_def]
+
 end Reflect
 
 /-- The chart at infinity of a change of variables of weight at most `d` has weight at most
@@ -201,6 +209,24 @@ theorem HasWeightAtMost.reflect {V : VariableChange R[X]} {d : ℕ} (hV : V.HasW
 theorem hasWeightAtMost_reflect_iff {V : VariableChange R[X]} {d : ℕ} :
     (V.reflect d).HasWeightAtMost d ↔ V.HasWeightAtMost d :=
   ⟨fun h ↦ V.reflect_reflect d ▸ h.reflect, HasWeightAtMost.reflect⟩
+
+/-- Passing to the chart at infinity respects composition of changes of variables of weight at
+most `d`. -/
+theorem HasWeightAtMost.reflect_mul {V V' : VariableChange R[X]} {d : ℕ}
+    (hV : V.HasWeightAtMost d) (hV' : V'.HasWeightAtMost d) :
+    (V * V').reflect d = V.reflect d * V'.reflect d := by
+  obtain ⟨a, ha⟩ := hV'.exists_coe_u_eq_C
+  have hrs : (V.r * V'.s).reflect (3 * d) = V.r.reflect (2 * d) * V'.s.reflect d := by
+    rw [show 3 * d = 2 * d + d by omega,
+      Polynomial.reflect_mul _ _ hV.natDegree_r_le hV'.natDegree_s_le]
+  ext <;> simp only [mul_def, reflect_u, reflect_r, reflect_s, reflect_t, ha, ← C_pow,
+    reflect_add, mul_comm _ (C _), reflect_C_mul, hrs]
+
+/-- Passing to the chart at infinity respects inversion of a change of variables of weight at
+most `d`. -/
+theorem HasWeightAtMost.reflect_inv {V : VariableChange R[X]} {d : ℕ}
+    (hV : V.HasWeightAtMost d) : V⁻¹.reflect d = (V.reflect d)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by rw [← hV.inv.reflect_mul hV, inv_mul_cancel, reflect_one]
 
 end VariableChange
 
@@ -264,14 +290,13 @@ private lemma natDegree_le_of_C_mul_pow_eq [IsDomain R] {c : R} (hc : c ≠ 0) {
 Over a domain `R`, if `W` and `V • W` both have weight at most `d`, then so does the change of
 variables `V` over `R[t]`. So, in every characteristic, the isomorphisms over the affine chart
 between two Weierstrass data of weight `d` on `ℙ¹` are isomorphisms of the data: they extend over
-the point at infinity (`WeierstrassCurve.HasWeightAtMost.reflect_smul`).
-
-The unit `u` is constant because `R` is a domain. The parameter `r` is a root of
-`4r³ + b₂r² + 2b₄r + b₆ - u⁶b₆'` and of `3r⁴ + b₂r³ + 3b₄r² + 3b₆r + b₈ - u⁸b₈'`, and one of
-`4` and `3` is nonzero in `R`; then `s` and `t` are roots of monic quadratics. -/
+the point at infinity (`WeierstrassCurve.HasWeightAtMost.reflect_smul`). -/
 theorem VariableChange.HasWeightAtMost.of_smul [IsDomain R] {W : WeierstrassCurve R[X]}
     {V : VariableChange R[X]} {d : ℕ} (hW : W.HasWeightAtMost d)
     (hVW : (V • W).HasWeightAtMost d) : V.HasWeightAtMost d := by
+  -- The unit `u` is constant because `R` is a domain. The parameter `r` is a root of
+  -- `4r³ + b₂r² + 2b₄r + b₆ - u⁶b₆'` and of `3r⁴ + b₂r³ + 3b₄r² + 3b₆r + b₈ - u⁸b₈'`, and one
+  -- of `4` and `3` is nonzero in `R`; then `s` and `t` are roots of monic quadratics.
   obtain ⟨a, ha, hau⟩ := Polynomial.isUnit_iff.1 V.u.isUnit
   have : (V.u : R[X]).natDegree = 0 := natDegree_coe_units _
   have hu : (V.u : R[X]) * ↑V.u⁻¹ = 1 := V.u.mul_inv
@@ -329,11 +354,11 @@ variable {W : WeierstrassCurve R[X]} {d : ℕ}
 /-- **The short form of Weierstrass data on `ℙ¹`.** When `2` and `3` are invertible in `R`, a
 Weierstrass equation over `R[t]` of weight at most `d` is carried by a change of variables of
 weight at most `d` with `u = 1` to one in short normal form `y² = x³ + Ax + B`; the result has
-weight at most `d` (`WeierstrassCurve.HasWeightAtMost.smul`), so `deg A ≤ 4d` and `deg B ≤ 6d`.
-The change of variables is Mathlib's `WeierstrassCurve.toShortNF`. -/
+weight at most `d` (`WeierstrassCurve.HasWeightAtMost.smul`), so `deg A ≤ 4d` and `deg B ≤ 6d`. -/
 theorem exists_variableChange_isShortNF [Invertible (2 : R)] [Invertible (3 : R)]
     (hW : W.HasWeightAtMost d) :
     ∃ V : VariableChange R[X], V.HasWeightAtMost d ∧ V.u = 1 ∧ (V • W).IsShortNF := by
+  -- The change of variables is Mathlib's `WeierstrassCurve.toShortNF`.
   -- The inverses of `2` and `3` in `R[t]` are the constants `⅟2` and `⅟3`.
   have e2 : (2 : R[X]) * C ⅟2 = 1 := by rw [← map_ofNat C 2, ← C_mul, mul_invOf_self, C_1]
   have e3 : (3 : R[X]) * C ⅟3 = 1 := by rw [← map_ofNat C 3, ← C_mul, mul_invOf_self, C_1]
