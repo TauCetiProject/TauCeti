@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Relative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Relative algebraic `K₁` of a two-sided ideal
@@ -143,19 +142,18 @@ theorem of_mem_congruenceSubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
   rw [congruenceSubgroup, of_mem_ker_map_iff, ker_ringCon_mk']
 
-/-- For an ideal `I` of a commutative ring `A`, an invertible matrix lies in `GL_∞(A, I)` exactly
-when it lies in `GLₙ(A, I)`, the kernel of reduction modulo `I`. -/
-theorem of_mem_congruenceSubgroup_toTwoSided_iff {A : Type*} [CommRing A] {I : Ideal A} {n : ℕ}
-    {g : GL (Fin n) A} : of A n g ∈ congruenceSubgroup I.toTwoSided ↔
-      g ∈ (Matrix.GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-  rw [of_mem_congruenceSubgroup_iff, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff]
-  simp
-
 /-- An invertible matrix lies in `GL_∞(R, I)` exactly when it lies in the finite congruence
 subgroup `GLₙ(R, I)`. -/
 theorem of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ congruenceSubgroup I ↔ u ∈ congruenceSubgroupGL (Fin n) I :=
   of_mem_congruenceSubgroup_iff.trans mem_congruenceSubgroupGL_iff.symm
+
+/-- For an ideal `I` of a commutative ring `A`, an invertible matrix lies in `GL_∞(A, I)` exactly
+when it lies in `GLₙ(A, I)`, the kernel of reduction modulo `I`. -/
+theorem of_mem_congruenceSubgroup_toTwoSided_iff {A : Type*} [CommRing A] {I : Ideal A} {n : ℕ}
+    {g : GL (Fin n) A} : of A n g ∈ congruenceSubgroup I.toTwoSided ↔
+      g ∈ (Matrix.GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
+  rw [of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL, congruenceSubgroupGL_toTwoSided]
 
 /-- A stabilization `u ⊕ 1` is congruent to the identity modulo `I` exactly when `u` is. -/
 @[simp]

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Ideal
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Congruence subgroups of `GL n R` over a noncommutative ring
@@ -23,7 +25,8 @@ unit group of the two-sided ideal `Mₙ(I)` of the matrix ring `Mₙ(R)`.
 Over a commutative ring, `Matrix.GeneralLinearGroup.map` applies a ring homomorphism to invertible
 matrices, and `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff` describes the kernel of
 reduction modulo an `Ideal`. That map is only defined for commutative rings, so reduction is
-written here as `Units.map` of `RingHom.mapMatrix`.
+written here as `Units.map` of `RingHom.mapMatrix`. Over a commutative ring the two kernels agree
+(`TauCeti.congruenceSubgroupGL_toTwoSided`).
 
 ## Main definitions
 
@@ -35,6 +38,8 @@ written here as `Units.map` of `RingHom.mapMatrix`.
   identity.
 * `TauCeti.congruenceSubgroupGL_eq_principalUnitGroup`: `GLₙ(R, I)` is the principal unit group of
   the matrix ideal `Mₙ(I)`.
+* `TauCeti.congruenceSubgroupGL_toTwoSided`: over a commutative ring, `GLₙ(A, I)` is the kernel of
+  `GLₙ(A) → GLₙ(A ⧸ I)`.
 * `RingHom.ker_unitsMap_mapMatrix`: the kernel of `GLₙ(R) → GLₙ(S)` along any ring homomorphism
   `f` is `GLₙ(R, ker f)`.
 * `RingHom.map_congruenceSubgroupGL_le`: a morphism of pairs `(R, I) → (S, J)` carries `GLₙ(R, I)`
@@ -101,6 +106,16 @@ theorem congruenceSubgroupGL_eq_principalUnitGroup :
     congruenceSubgroupGL n I = (I.matrix n).asIdeal.principalUnitGroup := by
   ext u
   simp [mem_congruenceSubgroupGL_iff, mem_asIdeal, mem_matrix]
+
+variable (n) in
+/-- For an ideal `I` of a commutative ring `A`, the congruence subgroup `GLₙ(A, I)` is the kernel of
+`Matrix.GeneralLinearGroup.map` for the quotient map `A → A ⧸ I`. -/
+theorem congruenceSubgroupGL_toTwoSided {A : Type*} [CommRing A] (I : Ideal A) :
+    congruenceSubgroupGL n I.toTwoSided =
+      (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker := by
+  ext u
+  simp only [mem_congruenceSubgroupGL_iff, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff,
+    Ideal.mem_toTwoSided]
 
 /-- The congruence subgroup grows with the ideal. -/
 theorem congruenceSubgroupGL_mono (h : I ≤ J) :
