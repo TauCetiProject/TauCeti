@@ -231,7 +231,10 @@ private theorem cov_vertical_sub
   have hfb : MDifferentiableAt (I.prod J) 𝓘(ℝ) (fun q : M × N ↦ f q.1 * b q.2) p := hf'.mul hb'
   have hdb : mvfderiv (I.prod J) (fun q : M × N ↦ f q.1 * b q.2) p (prodVectorField 0 U p) =
       f p.1 * mvfderiv J b p.2 (U p.2) := by
-    refine (congrArg (· (prodVectorField 0 U p)) (mvfderiv_mul hf' hb')).trans ?_
+    have hmul : (fun q : M × N ↦ f q.1 * b q.2) = (f ∘ Prod.fst) * (b ∘ Prod.snd) := by
+      ext q
+      rw [Pi.mul_apply, Function.comp_apply, Function.comp_apply]
+    rw [hmul, mvfderiv_mul hf' hb']
     simp only [add_apply, smul_apply, mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply,
       prodVectorField_fst, prodVectorField_snd, Pi.zero_apply, map_zero, mul_zero, add_zero,
       Function.comp_apply, smul_eq_mul]
