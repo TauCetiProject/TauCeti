@@ -10,17 +10,23 @@ import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Monic trinomials
+# Unit trinomials and their mirrors
 
-Write an explicit monic trinomial in the coefficient order used by `Polynomial.trinomial`. The
+We give a normal form for monic trinomials and classify the polynomials with the same
+mirror product as a unit trinomial. The
 trinomial `X^(2d) + c X^d + 1` is its own mirror
 (`TauCeti.mirror_X_pow_two_mul_add_C_mul_X_pow_add_one`).
 
 For a unit trinomial `p ∈ ℤ[X]` the only polynomials `q` with `q q* = p p*` are `±p` and `±p*`
-(`Polynomial.IsUnitTrinomial.eq_or_eq_mirror_of_mul_mirror_eq`), the step on which Mathlib's
-`Polynomial.IsUnitTrinomial.irreducible_of_coprime` rests. The same holds for a cofactor `h` of
-a factor `q` of `p` with `q* = q`
-(`Polynomial.IsUnitTrinomial.eq_or_eq_mirror_of_mul_mirror_eq_of_eq_mul`).
+(`Polynomial.IsUnitTrinomial.eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_mul_mirror_eq`).
+The proof is extracted from Thomas Browning's proof of
+`Polynomial.IsUnitTrinomial.irreducible_of_coprime` in
+`Mathlib/Algebra/Polynomial/UnitTrinomial.lean`. For the statement see also
+`IsUnitTrinomial.eq_of_mul_mirror_eq` in B. Braams, `lean-POLY`,
+`POLY/Irreducibility/Trinomial.lean` (<https://github.com/bjbraams/lean-POLY>).
+
+The same classification holds for a cofactor `h` of a factor `q` of `p` with `q* = q`
+(`IsUnitTrinomial.eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_eq_mul_of_mul_mirror_eq`).
 -/
 
 public section
@@ -49,7 +55,8 @@ end TauCeti
 namespace Polynomial.IsUnitTrinomial
 
 /-- For a unit trinomial `p`, the only `q ∈ ℤ[X]` with `q q* = p p*` are `±p` and `±p*`. -/
-theorem eq_or_eq_mirror_of_mul_mirror_eq {p q : ℤ[X]} (hp : p.IsUnitTrinomial)
+theorem eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_mul_mirror_eq
+    {p q : ℤ[X]} (hp : p.IsUnitTrinomial)
     (hpq : p * p.mirror = q * q.mirror) :
     q = p ∨ q = -p ∨ q = p.mirror ∨ q = -p.mirror := by
   have hq : IsUnitTrinomial q := (isUnitTrinomial_iff'' hpq).mp hp
@@ -72,17 +79,18 @@ theorem eq_or_eq_mirror_of_mul_mirror_eq {p q : ℤ[X]} (hp : p.IsUnitTrinomial)
     · exact Or.inl h2
     · exact Or.inr (Or.inr (Or.inl h2))
   · rw [h1] at hq
-    rw [trinomial_def] at hp
-    rw [← neg_inj, neg_add, neg_add, ← neg_mul, ← neg_mul, ← neg_mul, ← C_neg, ← C_neg, ← C_neg]
-      at hp
+    have hp' : -p = trinomial k m n ((-u : ℤˣ) : ℤ) ((-v : ℤˣ) : ℤ) ((-w : ℤˣ) : ℤ) := by
+      rw [hp]
+      simp only [trinomial_def, Units.val_neg, C_neg, neg_mul, neg_add]
     rw [← neg_mul_neg, ← mirror_neg] at hpq
-    rcases irreducible_aux3 hkm hmn hkm' hmn' (-u) (-v) (-w) x z hp hq hpq with rfl | rfl
+    rcases irreducible_aux3 hkm hmn hkm' hmn' (-u) (-v) (-w) x z hp' hq hpq with rfl | rfl
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr (Or.inr p.mirror_neg))
 
 /-- Let `p = q h` be a unit trinomial with `q* = q`. The only `k ∈ ℤ[X]` with `k k* = h h*` are
-`±h` and `±h*`: the product `q k` satisfies `(q k)(q k)* = p p*`. -/
-theorem eq_or_eq_mirror_of_mul_mirror_eq_of_eq_mul {p q h k : ℤ[X]} (hp : p.IsUnitTrinomial)
+`±h` and `±h*`. -/
+theorem eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_eq_mul_of_mul_mirror_eq
+    {p q h k : ℤ[X]} (hp : p.IsUnitTrinomial)
     (hpq : p = q * h) (hq : q.mirror = q) (hk : h * h.mirror = k * k.mirror) :
     k = h ∨ k = -h ∨ k = h.mirror ∨ k = -h.mirror := by
   have hq0 : q ≠ 0 := by
@@ -91,7 +99,8 @@ theorem eq_or_eq_mirror_of_mul_mirror_eq_of_eq_mul {p q h k : ℤ[X]} (hp : p.Is
   have key : p * p.mirror = (q * k) * (q * k).mirror := by
     rw [hpq, mirror_mul_of_domain, mirror_mul_of_domain, hq]
     linear_combination q * q * hk
-  rcases hp.eq_or_eq_mirror_of_mul_mirror_eq key with h1 | h1 | h1 | h1 <;>
+  rcases hp.eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_mul_mirror_eq key with
+      h1 | h1 | h1 | h1 <;>
     rw [hpq] at h1
   · exact Or.inl (mul_left_cancel₀ hq0 h1)
   · exact Or.inr (Or.inl (mul_left_cancel₀ hq0 (by rw [h1, mul_neg])))

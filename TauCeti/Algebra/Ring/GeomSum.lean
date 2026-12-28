@@ -39,6 +39,9 @@ and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n
 * `TauCeti.pow_eq_one_of_geom_sum_eq_zero`: in any semiring, `∑_{i < n} x ^ i = 0` implies
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity
   (`TauCeti.pow_three_eq_one_of_sq_add_add_one_eq_zero`).
+* `TauCeti.pow_three_eq_of_sq_add_mul_add_one_eq_zero`: if `ρ² + cρ + 1 = 0` and `c² = 1`,
+  then `ρ³ = c`. Raising both `ρ` and `c` to a power prime to three preserves the equation
+  (`TauCeti.pow_sq_add_pow_mul_pow_eq_of_pow_three_eq`).
 * `TauCeti.geom_sum_eq_zero_iff_pow_eq_one`: in a semiring with `IsRightCancelMulZero` and for
   `x ≠ 1`, `∑_{i < n} x ^ i = 0 ↔ x ^ n = 1`.
 * `TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one`: conversely, with `IsRightCancelMulZero` a
@@ -195,6 +198,28 @@ theorem pow_three_eq_one_of_sq_add_add_one_eq_zero {R : Type*} [Semiring R] {x :
     (h : x ^ 2 + x + 1 = 0) : x ^ 3 = 1 :=
   pow_eq_one_of_geom_sum_eq_zero <| by
     rw [sum_range_succ, geom_sum_two, add_comm, ← add_assoc, h]
+
+/-- A root of `T² + c T + 1` with `c² = 1` has cube `c`. -/
+theorem pow_three_eq_of_sq_add_mul_add_one_eq_zero {R : Type*} [Semiring R] {ρ c : R}
+    (hz : ρ ^ 2 + c * ρ + 1 = 0) (hc2 : c ^ 2 = 1) : ρ ^ 3 = c := by
+  calc
+    ρ ^ 3 = ρ ^ 3 + c * (ρ ^ 2 + c * ρ + 1) := by rw [hz, mul_zero, add_zero]
+    _ = (ρ ^ 2 + c * ρ + 1) * ρ + c := by
+      rw [mul_add, mul_add, ← mul_assoc c c, ← sq c, hc2, add_mul, add_mul,
+        mul_assoc c ρ, ← sq ρ, pow_succ ρ 2, one_mul, mul_one, ← add_assoc, ← add_assoc]
+    _ = c := by rw [hz, zero_mul, zero_add]
+
+/-- If `ρ³ = c` and `c² = 1`, raising both `ρ` and `c` to a power prime to three
+preserves `ρ² + cρ`. -/
+theorem pow_sq_add_pow_mul_pow_eq_of_pow_three_eq {R : Type*} [Semiring R] {ρ c : R}
+    (h3 : ρ ^ 3 = c) (hc2 : c ^ 2 = 1) {a : ℕ} (ha : ¬ 3 ∣ a) :
+    (ρ ^ a) ^ 2 + c ^ a * ρ ^ a = ρ ^ 2 + c * ρ := by
+  have h6 : ρ ^ 6 = 1 := by rw [show 6 = 3 * 2 from rfl, pow_mul, h3, hc2]
+  rw [← h3, ← pow_mul, ← pow_mul, ← pow_add, ← pow_succ,
+    pow_eq_pow_mod (a * 2) h6, pow_eq_pow_mod (3 * a + a) h6,
+    Nat.mul_mod, Nat.add_mod, Nat.mul_mod 3 a]
+  rcases (by omega : a % 6 = 1 ∨ a % 6 = 2 ∨ a % 6 = 4 ∨ a % 6 = 5) with h | h | h | h <;>
+    rw [h] <;> exact add_comm (ρ ^ 4) (ρ ^ 2)
 
 /-- In a semiring with right cancellation away from zero, a cube root of unity `x ≠ 1` is a root
 of `T² + T + 1`. -/
