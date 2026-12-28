@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -29,6 +30,9 @@ is perfect.
   an endomorphism of a finite-dimensional space span if and only if its minimal polynomial splits.
 * `Module.End.exists_ne_zero_aeval_apply_eq_zero_of_dvd_minpoly`: a factor of positive degree of
   the minimal polynomial of `f` has a nonzero vector in the kernel of its evaluation at `f`.
+* `Module.End.maxGenEigenspace_eq_genEigenspace_rootMultiplicity`: the maximal generalized
+  eigenspace of an integral endomorphism `f` for `μ` is killed by `(f - μ)^m`, where `m` is the
+  multiplicity of `μ` as a root of the minimal polynomial of `f`.
 -/
 
 public section
@@ -106,5 +110,21 @@ theorem exists_ne_zero_aeval_apply_eq_zero_of_dvd_minpoly {f : End K V} {q : K[X
   have hle := natDegree_le_of_dvd (minpoly.dvd K f hrf) hr0
   rw [hr, natDegree_mul (by rintro rfl; simp at hdeg) hr0] at hle
   lia
+
+omit [FiniteDimensional K V] in
+/-- The maximal generalized eigenspace of an integral endomorphism `f` for `μ` is its generalized
+eigenspace of order the multiplicity of `μ` as a root of the minimal polynomial of `f`: every
+generalized eigenvector for `μ` is killed by `(f - μ)` to that power. -/
+theorem maxGenEigenspace_eq_genEigenspace_rootMultiplicity {f : End K V} (hf : IsIntegral K f)
+    (μ : K) : f.maxGenEigenspace μ = f.genEigenspace μ ((minpoly K f).rootMultiplicity μ) := by
+  refine le_antisymm (fun v hv ↦ ?_) ((f.genEigenspace μ).monotone le_top)
+  obtain ⟨k, hk⟩ := (mem_maxGenEigenspace f μ v).1 hv
+  -- Write the minimal polynomial as `(X - μ)^m * q` with `q` coprime to `X - μ`.
+  obtain ⟨q, hq, hdvd⟩ :=
+    (minpoly K f).exists_eq_pow_rootMultiplicity_mul_and_not_dvd (minpoly.ne_zero hf) μ
+  have hle := ker_aeval_le_ker_aeval_of_isCoprime (f := f) (P := (X - C μ) ^ k)
+    (hq ▸ minpoly.aeval K f) ((irreducible_X_sub_C μ).coprime_iff_not_dvd.2 hdvd).pow_left
+  rw [← genEigenspace_nat_eq_ker_aeval, ← genEigenspace_nat_eq_ker_aeval] at hle
+  exact hle (mem_genEigenspace_nat.2 hk)
 
 end Module.End

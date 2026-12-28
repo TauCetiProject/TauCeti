@@ -80,11 +80,13 @@ theorem isHorizontal_canonical_baseChange {N' : Type*} [AddCommMonoid N'] [Modul
     (canonical d hd N).IsHorizontal (canonical d hd N') (f.baseChange A) :=
   (isHorizontal_iff_one_tmul _ _ _ _).mpr fun n ↦ by simp
 
+variable {d} in
 /-- A map on the original module extends uniquely to a horizontal map from the canonical
 connection exactly when its values are horizontal. This is the extension property used
 in Cartier descent. -/
 theorem existsUnique_horizontal_canonical_iff {M : Type*} [AddCommMonoid M] [Module A M]
-    [Module K M] [IsScalarTower K A M] (c : ModuleConnection d M) (f : N →ₗ[K] M) :
+    [Module K M] [IsScalarTower K A M] (c : ModuleConnection d M)
+    (hd : ∀ k : K, d (algebraMap K A k) = 0) (f : N →ₗ[K] M) :
     (∃! g : A ⊗[K] N →ₗ[A] M, (canonical d hd N).IsHorizontal c g ∧
       ∀ n, g ((1 : A) ⊗ₜ[K] n) = f n) ↔ ∀ n, c (f n) = 0 := by
   constructor
@@ -95,7 +97,8 @@ theorem existsUnique_horizontal_canonical_iff {M : Type*} [AddCommMonoid M] [Mod
     · exact (isHorizontal_iff_one_tmul _ _ _ _).mpr fun n ↦ by simp [h]
     · intro g hg
       apply (LinearMap.liftBaseChangeEquiv A).symm.injective
-      exact LinearMap.ext fun n ↦ (hg.2 n).trans (LinearMap.liftBaseChange_one_tmul A f n).symm
+      refine LinearMap.ext fun n ↦ ?_
+      simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.liftBaseChange_one_tmul, hg.2]
 
 end Semiring
 

@@ -57,7 +57,9 @@ the merging orbit-count steps below supply that. In particular, a transposition 
 two disjoint cycles of a permutation of a finite type merges them into one cycle
 (`Equiv.Perm.IsCycleOn.swap_mul_union`). The cycles of the product are described in this case by
 `TauCeti.sameCycle_swap_mul_iff_of_mem_periodicPts_of_not_sameCycle`, and those that contain neither
-`a` nor `b` do not change (`TauCeti.sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle`).
+`a` nor `b` do not change (`TauCeti.sameCycle_swap_mul_iff_of_not_sameCycle_of_not_sameCycle`). If
+`a` and `b` lie in one cycle of `σ`, then this cycle is the union of the cycles of `a` and of `b`
+under the product (`Equiv.Perm.SameCycle.sameCycle_iff_sameCycle_swap_mul_or`).
 
 ⚠ That periodicity is essential for merging rather than a convenience. For the shift on two
 disjoint copies of `ℤ`, with `a` and `b` the two origins, the product `Equiv.swap a b * σ` cuts
@@ -348,6 +350,22 @@ between `a` and `b` into an orbit of its own, which the other point is not on. -
 theorem not_sameCycle_swap_mul_of_ne_of_sameCycle (hab : a ≠ b) (h : σ.SameCycle a b) :
     ¬ (Equiv.swap a b * σ).SameCycle a b :=
   (periodicPts_or_and_not_sameCycle_swap_mul_of_sameCycle hab h).2
+
+/-- **A transposition of two points of one cycle splits this cycle.** If `a` and `b` lie in one
+cycle of `σ`, then the points of this cycle are those of the cycles of `a` and of `b` under
+`Equiv.swap a b * σ`. These two cycles are different if `a ≠ b`, by
+`TauCeti.not_sameCycle_swap_mul_of_ne_of_sameCycle`. -/
+theorem _root_.Equiv.Perm.SameCycle.sameCycle_iff_sameCycle_swap_mul_or (h : σ.SameCycle a b) :
+    σ.SameCycle x a ↔
+      (Equiv.swap a b * σ).SameCycle x a ∨ (Equiv.swap a b * σ).SameCycle x b := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · -- `σ` is obtained from the product by the same multiplication.
+    rw [← Equiv.swap_mul_self_mul a b σ] at hx
+    exact hx.sameCycle_or_of_swap_mul.elim Or.inl And.left
+  · rintro (hx | hx)
+    · exact hx.sameCycle_or_of_swap_mul.elim id fun H ↦ H.1.elim id (·.trans h.symm)
+    · exact hx.sameCycle_or_of_swap_mul.elim (·.trans h.symm)
+        fun H ↦ H.1.elim id (·.trans h.symm)
 
 /-- **The transposition step lemma, merging, for a finite set of orbits.** If `a` and `b` lie in
 different orbits of `σ`, the orbit set of `σ` is finite, and `b` is periodic, then
