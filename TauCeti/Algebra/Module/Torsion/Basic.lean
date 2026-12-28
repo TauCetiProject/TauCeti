@@ -170,6 +170,11 @@ theorem torsionBy_zero (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module 
     _root_.Submodule.torsionBy R M 0 = ⊤ :=
   (Module.isTorsionBy_iff_torsionBy_eq_top 0).mp fun x ↦ zero_smul R x
 
+/-- The submodules killed by successive powers of a scalar form an increasing family. -/
+theorem monotone_torsionBy_pow (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (a : R) : Monotone fun n ↦ _root_.Submodule.torsionBy R M (a ^ n) :=
+  fun _ _ h ↦ Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow _ h)
+
 end Submodule
 
 namespace AddSubgroup
@@ -182,9 +187,8 @@ theorem torsionBy_zero (A : Type*) [AddCommGroup A] :
 
 /-- The subgroups killed by successive powers of an integer form an increasing family. -/
 theorem monotone_torsionBy_pow {A : Type*} [AddCommGroup A] (p : ℤ) :
-    Monotone (fun n : ℕ ↦ _root_.AddSubgroup.torsionBy A (p ^ n)) := by
-  intro m n h
-  exact Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow p h)
+    Monotone fun n ↦ _root_.AddSubgroup.torsionBy A (p ^ n) :=
+  _root_.Submodule.toAddSubgroup_mono.comp (Submodule.monotone_torsionBy_pow ℤ A p)
 
 end AddSubgroup
 
