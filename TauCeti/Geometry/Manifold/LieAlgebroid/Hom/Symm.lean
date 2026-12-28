@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Inverse
 
 /-!
 # Inverses of fibrewise invertible Lie algebroid morphisms
@@ -30,7 +31,7 @@ namespace TauCeti.LieAlgebroid.Hom
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
-  {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [CompleteSpace F₁]
+  {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
   [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {V₁ V₂ : M → Type*}
   [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
   [∀ x, TopologicalSpace (V₁ x)] [∀ x, IsTopologicalAddGroup (V₁ x)]
@@ -44,23 +45,21 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 the bundle map of the fibrewise inverses. -/
 def symm (φ : A₁.Hom A₂) (hφ : ∀ x, (φ.toBundleMap x).IsInvertible) : A₂.Hom A₁ where
   toBundleMap := ⟨fun x ↦ (φ.toBundleMap x).inverse,
-    φ.toBundleMap.contMDiff.clm_bundle_inverse hφ⟩
+    φ.toBundleMap.contMDiff.clm_bundle_inverse_of_forall_isInvertible hφ⟩
   anchor_toBundleMap x v := by
     rw [← φ.anchor_toBundleMap]
     simp only [ContMDiffSection.coeFn_mk, (hφ x).self_apply_inverse]
   clmApply_bracket a b := by
-    have h (c : Cₛ^∞⟮I; F₂, V₂⟯) : φ.toBundleMap.clmApply (ContMDiffSection.clmApply
-        ⟨fun x ↦ (φ.toBundleMap x).inverse, φ.toBundleMap.contMDiff.clm_bundle_inverse hφ⟩ c) =
-        c := by
-      ext x
+    -- Both sides have the same image under `φ`, which is injective on sections.
+    refine φ.toBundleMap.clmApply_injective (fun x ↦ (hφ x).injective) ?_
+    rw [φ.clmApply_bracket]
+    trans A₂.bracket a b
+    · ext x
       simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk,
         (hφ x).self_apply_inverse]
-    -- Both sides have the same image under `φ`, which is injective on sections.
-    ext x
-    have hx := congr($((h (A₂.bracket a b)).trans ((φ.clmApply_bracket _ _).trans
-      (congrArg₂ (fun a b ↦ A₂.bracket a b) (h a) (h b))).symm) x)
-    simp only [ContMDiffSection.clmApply_apply] at hx ⊢
-    simpa only [(hφ x).inverse_apply_self] using congrArg (φ.toBundleMap x).inverse hx
+    · congr 2 <;> ext x <;>
+        simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk,
+          (hφ x).self_apply_inverse]
 
 variable (φ : A₁.Hom A₂) (hφ : ∀ x, (φ.toBundleMap x).IsInvertible)
 
