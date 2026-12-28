@@ -39,6 +39,8 @@ character of that root map inertia onto a cyclic group, `χ g = χ (γ i) ^ b i`
 * `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_eq_pow`: the local factor at a tame place.
 * `TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one`: the product of the local
   factors at a finite set of places, outside which they vanish, is trivial.
+* `TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`: the same for a locally
+  constant character with no topology on its values, stated through the values of the local factors.
 * `TauCeti.GaloisRep.tameProductFormula`: the tame product formula.
 
 ## References
@@ -191,6 +193,43 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one [T1Space G] (y : Kˣ)
     ((hoff v hvS B hB).imp_right fun h ↦
       ⟨h.1, (v.valuedAdicCompletion_algebraMap (y : K)).trans h.2⟩)
 
+/-- **The product formula, from the values of the local factors.** Let `χ` be a locally constant
+character of `Gal(Ω/K)` with values in an abelian group, `w i` distinct places of `K` and `y ∈ Kˣ`,
+subject to the conditions of `TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one` at the
+real places and outside the `w i`. If the global Artin symbol of the idele concentrated at `w i`
+with component `y` is read by `χ` as `c i`, then `∏ i, c i = 1`. The reading is through any
+isomorphism `ψ` of `Ω` with `AlgebraicClosure K`, with `χ` bundled as the continuous character `χc`
+for the discrete topology on the values. -/
+theorem prod_eq_one_of_lift_finiteIdeleArtinMap_eq {M : Type*} [CommGroup M] {ι : Type*} [Fintype ι]
+    (χ : (Ω ≃ₐ[K] Ω) →* M) (hχ : IsLocallyConstant χ) {w : ι → HeightOneSpectrum (𝓞 K)}
+    (hw : Function.Injective w) (y : Kˣ)
+    (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) →
+      (σ (algebraMap K Ω y)).re < 0 → χ g = 1)
+    (hoff : ∀ v : HeightOneSpectrum (𝓞 K), v ∉ Set.range w → ∀ B : ValuationSubring Ω,
+      B.LiesOver v → (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∨
+        ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∧ v.valuation K (y : K) = 1))
+    {c : ι → M}
+    (hc : ∀ [TopologicalSpace M] [DiscreteTopology M] (χc : (Ω ≃ₐ[K] Ω) →ₜ* M)
+      (ψ : Ω ≃ₐ[K] AlgebraicClosure K), (∀ g, χc g = χ g) → ∀ i,
+      TopologicalAbelianization.lift
+        (χc.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* M)
+        (finiteIdeleArtinMap K (FiniteAdeleRing.unitsOfAdicCompletion K (w i)
+          (Units.map (algebraMap K ((w i).adicCompletion K) : K →* (w i).adicCompletion K) y))) =
+        c i) :
+    ∏ i, c i = 1 := by
+  classical
+  let _ : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  let χc : (Ω ≃ₐ[K] Ω) →ₜ* M := ⟨χ, hχ.continuous⟩
+  have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
+  let ψ : Ω ≃ₐ[K] AlgebraicClosure K := IsAlgClosure.equiv K Ω (AlgebraicClosure K)
+  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ y hreal (Finset.univ.image w)
+    fun v hv B hB ↦ hoff v (by simpa using hv) B hB
+  rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
+  -- `χc` is `χ` with its continuity bundled
+  exact (Finset.prod_congr rfl fun i _ ↦ (hc χc ψ (fun _ ↦ rfl) i).symm).trans h
+
 end TauCeti.ClassFieldTheory
 
 namespace TauCeti.GaloisRep
@@ -227,31 +266,17 @@ theorem tameProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Fi
       B.LiesOver v → (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∨
         ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∧ v.valuation L y = 1)) :
     ∑ i, (b i).val • (χ (γ i)).toAdd = 0 := by
-  classical
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
   · simp
   have hy0 : y ≠ 0 := by
     rintro rfl
     simpa using hy i₀
-  let _ : TopologicalSpace (Multiplicative M) := ⊥
-  have : DiscreteTopology (Multiplicative M) := ⟨rfl⟩
-  let χc : (Ω ≃ₐ[L] Ω) →ₜ* Multiplicative M := ⟨χ, hχ.continuous⟩
-  have : IsAlgClosure L Ω := ⟨inferInstance, inferInstance⟩
-  let ψ : Ω ≃ₐ[L] AlgebraicClosure L := IsAlgClosure.equiv L Ω (AlgebraicClosure L)
-  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ (Units.mk0 y hy0) hreal (Finset.univ.image w)
-    fun v hv B hB ↦ hoff v (by simpa using hv) B hB
-  rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
-  have hfac (i : ι) : TopologicalAbelianization.lift
-      (χc.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
-        Field.absoluteGaloisGroup L →ₜ* Multiplicative M)
-      (finiteIdeleArtinMap L (FiniteAdeleRing.unitsOfAdicCompletion L (w i)
-        (Units.map (algebraMap L ((w i).adicCompletion L) : L →* (w i).adicCompletion L)
-          (Units.mk0 y hy0)))) =
-      χ (γ i) ^ (b i).val := by
-    obtain ⟨hγi, π, hπ, r, hr, hγr⟩ := hγ i
-    exact lift_finiteIdeleArtinMap_eq_pow_of_liesOver χc ψ hχm (hA i) (hm i) hζ hγi hπ hr hγr
-      (hφ i) (Units.mk0 y hy0) (hy i) (hφy i)
-  simp_rw [hfac] at h
+  have h := prod_eq_one_of_lift_finiteIdeleArtinMap_eq χ hχ hw (Units.mk0 y hy0) hreal hoff
+    (c := fun i ↦ χ (γ i) ^ (b i).val) fun χc ψ hχc i ↦ by
+      obtain ⟨hγi, π, hπ, r, hr, hγr⟩ := hγ i
+      rw [← hχc]
+      exact lift_finiteIdeleArtinMap_eq_pow_of_liesOver χc ψ (fun g ↦ by rw [hχc, hχm]) (hA i)
+        (hm i) hζ hγi hπ hr hγr (hφ i) (Units.mk0 y hy0) (hy i) (hφy i)
   rw [← toAdd_one, ← h, toAdd_prod]
   simp [toAdd_pow]
 

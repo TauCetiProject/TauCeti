@@ -42,8 +42,10 @@ image of `G_L` lies in that of `G_K` for every extension `L/K`
 For `N` nonzero in `K`, `localModularCyclotomicCharacter K N` is the companion character mod `N`:
 Mathlib's `modularCyclotomicCharacter` on `G_K`, the action on the `N`-th roots of unity, with its
 power equation, its uniqueness, continuity for the Krull topology, its open kernel (the fixing
-subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
-divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
+subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`, that is the automorphisms over `K(ζ)`:
+`localModularCyclotomicCharacter_restrictScalars_eq_one` and
+`exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one`), compatibility with reduction
+to a divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
 On the units of `AlgebraicClosure K` written additively, `σ` multiplies the `N`-torsion by
 `χ_N(σ)` (`smul_eq_val_localModularCyclotomicCharacter_nsmul`), and conjugate elements have the same
 character (`localModularCyclotomicCharacter_conj`).
@@ -315,6 +317,52 @@ theorem ker_localModularCyclotomicCharacter_eq_fixingSubgroup {ζ : AlgebraicClo
   -- memberships are compared through `Iff.trans` rather than by rewriting.
   refine MonoidHom.mem_ker.trans (Iff.trans ?_ (hfix σ).symm)
   rw [hζ.autToPow_eq_modularCyclotomicCharacter N K σ, localModularCyclotomicCharacter_apply]
+
+section Adjoin
+
+open IntermediateField
+
+variable {K N} {ζ : AlgebraicClosure K} (hζ : IsPrimitiveRoot ζ N)
+include hζ
+
+/-- An element of `G_K` has trivial cyclotomic character mod `N` exactly when it fixes `K(ζ)`, for
+a primitive `N`-th root of unity `ζ`. -/
+theorem localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup
+    (g : Gal(AlgebraicClosure K/K)) :
+    localModularCyclotomicCharacter K N g = 1 ↔ g ∈ K⟮ζ⟯.fixingSubgroup :=
+  MonoidHom.mem_ker.symm.trans
+    (SetLike.ext_iff.mp (ker_localModularCyclotomicCharacter_eq_fixingSubgroup K hζ) g)
+
+/-- An automorphism of `AlgebraicClosure K` over `K(ζ)`, for a primitive `N`-th root of unity `ζ`,
+has trivial cyclotomic character mod `N`. -/
+theorem localModularCyclotomicCharacter_restrictScalars_eq_one
+    (g : AlgebraicClosure K ≃ₐ[K⟮ζ⟯] AlgebraicClosure K) :
+    localModularCyclotomicCharacter K N (g.restrictScalars K) = 1 :=
+  (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ _).mpr
+    ((mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ g.commutes ⟨x, hx⟩)
+
+/-- An element of `G_K` with trivial cyclotomic character mod `N` is the restriction of scalars of
+an automorphism over `K(ζ)`, for a primitive `N`-th root of unity `ζ`. -/
+theorem exists_restrictScalars_eq_of_localModularCyclotomicCharacter_eq_one
+    {g : Gal(AlgebraicClosure K/K)} (hg : localModularCyclotomicCharacter K N g = 1) :
+    ∃ g' : AlgebraicClosure K ≃ₐ[K⟮ζ⟯] AlgebraicClosure K, g'.restrictScalars K = g :=
+  -- `fixingSubgroupEquiv` keeps the underlying map, so the restriction is `g` itself
+  ⟨fixingSubgroupEquiv K⟮ζ⟯
+    ⟨g, (localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).mp hg⟩,
+    AlgEquiv.ext fun _ ↦ rfl⟩
+
+/-- Over a perfect field `K`, an element of `AlgebraicClosure K` fixed by every element of `G_K`
+with trivial cyclotomic character mod `N` lies in `K(ζ)`, for a primitive `N`-th root of
+unity `ζ`. -/
+theorem mem_adjoin_of_forall_localModularCyclotomicCharacter_eq_one [PerfectField K]
+    {y : AlgebraicClosure K}
+    (hy : ∀ g : Gal(AlgebraicClosure K/K), localModularCyclotomicCharacter K N g = 1 → g y = y) :
+    y ∈ K⟮ζ⟯ := by
+  rw [← InfiniteGalois.fixedField_fixingSubgroup K⟮ζ⟯, mem_fixedField_iff]
+  exact fun g hg ↦
+    hy g ((localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup hζ g).mpr hg)
+
+end Adjoin
 
 variable {K N} in
 /-- If the `N`-th cyclotomic polynomial is irreducible over `K`, the cyclotomic character mod `N`

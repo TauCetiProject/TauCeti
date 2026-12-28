@@ -84,7 +84,9 @@ length*.
 * `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: a member takes opposite values at `g`
   and `g⁻¹` when `ρ g` fixes its values; it then vanishes at `1`
   (`TauCeti.apply_one_eq_zero_of_mem_cocycleSelmerModule`) and takes the value `ρ h • c g` at
-  `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`).
+  `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`), and `ρ h • c g - c g` at `⁅h, g⁆` if
+  `ρ (h g h⁻¹)` fixes the values too
+  (`TauCeti.apply_commutatorElement_of_mem_cocycleSelmerModule`).
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
   cocycle obeys it.
 * `TauCeti.mem_cocycleSelmerModule_union_iff`: enlarging the vanishing set `X` by `Y` adds the
@@ -273,6 +275,8 @@ end Coboundary
 
 section Inverse
 
+open scoped commutatorElement
+
 variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [CommSemiring O]
   [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
@@ -302,6 +306,15 @@ theorem apply_conj_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O 
   rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc hg] at h1
   rw [mul_assoc, apply_mul_of_mem_cocycleSelmerModule hc, apply_mul_of_mem_cocycleSelmerModule hc,
     hg, smul_add, ← add_assoc, add_comm (c h), add_assoc, ← h1, add_zero]
+
+/-- **Values at commutators.** A member `c` of the Selmer module has `c ⁅h, g⁆ = ρ h • c g - c g`
+when `ρ g` and `ρ (h g h⁻¹)` fix the values of `c`. -/
+theorem apply_commutatorElement_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g h : G} (hg : ∀ x : G, ρ g • c x = c x) (hgh : ∀ x : G, ρ (h * g * h⁻¹) • c x = c x) :
+    c ⁅h, g⁆ = ρ h • c g - c g := by
+  rw [commutatorElement_def, apply_mul_of_mem_cocycleSelmerModule hc, hgh,
+    apply_conj_of_mem_cocycleSelmerModule hc hg, apply_inv_eq_neg_of_mem_cocycleSelmerModule hc hg,
+    sub_eq_add_neg]
 
 end Inverse
 

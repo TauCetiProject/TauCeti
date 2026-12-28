@@ -261,6 +261,7 @@ theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
 
 /-- Restricting the scalars of a field automorphism does not change its action on valuation
 subrings. -/
+@[simp]
 theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra S Ω]
     [Algebra R Ω] [IsScalarTower R S Ω] (σ : Ω ≃ₐ[S] Ω) (B : ValuationSubring Ω) :
     σ.restrictScalars R • B = σ • B := by
@@ -269,14 +270,15 @@ theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R 
     ← AlgEquiv.restrictScalarsHom_apply, ← map_inv, AlgEquiv.restrictScalarsHom_apply,
     AlgEquiv.smul_def, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
 
-/-- Restricting the scalars of a field automorphism preserves membership in the decomposition
-group of `A`. -/
-theorem restrictScalars_mem_decompositionGroup {R S : Type*} [CommRing R] [CommRing S]
+/-- A field automorphism lies in the decomposition group of `A` exactly when its restriction of
+scalars does. This is not tagged `simp`, as `simp` proves it from `mem_decompositionGroup_iff` and
+`restrictScalars_smul`. -/
+theorem restrictScalars_mem_decompositionGroup_iff {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
-    {σ : Ω ≃ₐ[S] Ω} (hσ : σ ∈ A.decompositionGroup (Ω ≃ₐ[S] Ω)) :
-    σ.restrictScalars R ∈ A.decompositionGroup (Ω ≃ₐ[R] Ω) := by
-  rw [mem_decompositionGroup_iff, restrictScalars_smul]
-  exact (mem_decompositionGroup_iff _ A).mp hσ
+    {σ : Ω ≃ₐ[S] Ω} :
+    σ.restrictScalars R ∈ A.decompositionGroup (Ω ≃ₐ[R] Ω) ↔
+      σ ∈ A.decompositionGroup (Ω ≃ₐ[S] Ω) := by
+  rw [mem_decompositionGroup_iff, restrictScalars_smul, mem_decompositionGroup_iff]
 
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements

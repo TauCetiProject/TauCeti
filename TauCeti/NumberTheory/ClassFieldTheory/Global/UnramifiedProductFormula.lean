@@ -22,8 +22,8 @@ of `Gal(Ω/L)`. Let `w i` be distinct places of `L`, with places `A i` of `Ω` a
 the inertia group with `y` a unit there. Then `∑ i, ord_{w i}(y) • χ (φ i) = 0`.
 
 The proof reads `χ` on the global Artin symbol of `y`, which is trivial, as a product of local
-factors (`TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one`). At a place where `χ` is
-unramified the local factor depends only on the valuation: a uniformizer goes to an inverse
+factors (`TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`). At a place where
+`χ` is unramified the local factor depends only on the valuation: a uniformizer goes to an inverse
 Frobenius element (`TauCeti.PadicAlgCl.exists_residue_smul_eq_pow_and_geometricArtinMapAt_eq_inv`),
 and two homomorphisms out of `K_vˣ` that agree at the uniformizers agree
 (`TauCeti.monoidHom_ext_of_isUniformizer`), so `χ (Art_v(x)) = χ(φ) ^ (-ord_v(x))`.
@@ -162,27 +162,13 @@ theorem unramifiedProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField 
       B.LiesOver v → (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∨
         ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∧ v.valuation L y = 1)) :
     ∑ i, ((w i).valuation L).ord y • (χ (φ i)).toAdd = 0 := by
-  classical
-  let _ : TopologicalSpace (Multiplicative M) := ⊥
-  have : DiscreteTopology (Multiplicative M) := ⟨rfl⟩
-  let χc : (Ω ≃ₐ[L] Ω) →ₜ* Multiplicative M := ⟨χ, hχ.continuous⟩
-  have : IsAlgClosure L Ω := ⟨inferInstance, inferInstance⟩
-  let ψ : Ω ≃ₐ[L] AlgebraicClosure L := IsAlgClosure.equiv L Ω (AlgebraicClosure L)
-  have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ (Units.mk0 y hy) hreal (Finset.univ.image w)
-    fun v hv B hB ↦ hoff v (by simpa using hv) B hB
-  rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
-  have hfac (i : ι) : TopologicalAbelianization.lift
-      (χc.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
-        Field.absoluteGaloisGroup L →ₜ* Multiplicative M)
-      (finiteIdeleArtinMap L (FiniteAdeleRing.unitsOfAdicCompletion L (w i)
-        (Units.map (algebraMap L ((w i).adicCompletion L) : L →* (w i).adicCompletion L)
-          (Units.mk0 y hy)))) =
-      χ (φ i) ^ (-((w i).valuation L).ord y) :=
-    lift_finiteIdeleArtinMap_eq_zpow_of_liesOver χc ψ (hA i) (hI i) (hφ i) (Units.mk0 y hy)
-  simp_rw [hfac] at h
+  have h := prod_eq_one_of_lift_finiteIdeleArtinMap_eq χ hχ hw (Units.mk0 y hy) hreal hoff
+    (c := fun i ↦ χ (φ i) ^ (-((w i).valuation L).ord y)) fun χc ψ hχc i ↦ by
+      rw [← hχc]
+      exact lift_finiteIdeleArtinMap_eq_zpow_of_liesOver χc ψ (hA i)
+        (fun g hg ↦ (hχc g).trans (hI i g hg)) (hφ i) (Units.mk0 y hy)
   have h' := congrArg Multiplicative.toAdd h
   rw [toAdd_prod, toAdd_one] at h'
-  simp only [toAdd_zpow, neg_smul, Finset.sum_neg_distrib, neg_eq_zero] at h'
-  exact h'
+  simpa only [toAdd_zpow, neg_smul, Finset.sum_neg_distrib, neg_eq_zero] using h'
 
 end TauCeti.GaloisRep
