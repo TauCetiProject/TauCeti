@@ -131,6 +131,17 @@ theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
     theta p hp (algebraMap (W R) (D R) x) = fontaineTheta R p x :=
   Completion.augment_algebraMap p (fontaineTheta R p) le_rfl hp x
 
+/-- The crystalline augmentation is the unique extension of Fontaine's map. -/
+theorem theta_unique (hp : IsRegular (p : R)) (g : D R →+* R)
+    (hg : ∀ x, g (algebraMap (W R) (D R) x) = fontaineTheta R p x) :
+    g = theta p hp :=
+  Completion.augment_unique p (fontaineTheta R p) le_rfl hp g hg
+
+/-- The crystalline augmentation is surjective when Fontaine's map is surjective. -/
+theorem theta_surjective (hp : IsRegular (p : R)) (hs : Function.Surjective (fontaineTheta R p)) :
+    Function.Surjective (theta p hp) :=
+  Completion.augment_surjective p (fontaineTheta R p) le_rfl hp hs
+
 /-- The crystalline augmentation kills positive divided powers of elements of Fontaine's kernel. -/
 @[simp]
 theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : kerθ R)

@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Regular.SMul
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
-# Maps from completed subalgebras of a localization
+# Maps from subalgebras of a localization and their completions
 
 For an intermediate algebra between `A` and `A[1/n]`, maps out of its `n`-adic completion
 into a separated ring without `n`-torsion are determined on `A`. This applies in particular
@@ -21,6 +21,24 @@ to completions of divided-power envelopes embedded in `A[1/p]`.
 public section
 
 open Ideal
+
+/-- Maps from an intermediate algebra between `A` and `A[1/n]` into a ring without
+`n`-torsion are determined by their values on `A`. -/
+theorem Subalgebra.ringHom_ext_of_isLocalizationAway
+    {A L B : Type*} [CommSemiring A] [CommSemiring L] [Algebra A L] [Semiring B]
+    (S : Subalgebra A L) (n : ℕ) [IsLocalization.Away (n : A) L]
+    (hn : IsSMulRegular B (n : B)) {f g : S →+* B}
+    (h : ∀ a : A, f (algebraMap A S a) = g (algebraMap A S a)) : f = g := by
+  refine RingHom.ext fun x ↦ ?_
+  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj (n : A) (x : L)
+  have hx : (n : S) ^ k * x = algebraMap A S a := by
+    apply Subtype.ext
+    rw [mul_comm]
+    have hc : ((n : S) : L) = (n : L) := map_natCast S.val n
+    simpa only [Subalgebra.coe_mul, Subalgebra.coe_pow, hc, Subalgebra.coe_algebraMap,
+      map_natCast] using ha
+  apply hn.pow k
+  simpa only [← hx, map_mul, map_pow, map_natCast, smul_eq_mul] using h a
 
 /-- Agreement on the base determines maps from the completion of an intermediate algebra.
 The target must be `n`-adically separated and have no `n`-torsion. It need not be complete,
@@ -34,16 +52,7 @@ theorem Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
   apply AdicCompletion.ringHom_ext (J := span {(n : B)}) (Submodule.fg_span_singleton _)
   · simp
   · simp
-  refine RingHom.ext fun x ↦ ?_
-  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj (n : A) (x : L)
-  have hx : (n : S) ^ k * x = algebraMap A S a := by
-    apply Subtype.ext
-    rw [mul_comm]
-    have hc : ((n : S) : L) = (n : L) := map_natCast S.val n
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_pow, hc, Subalgebra.coe_algebraMap,
-      map_natCast] using ha
-  apply hn.pow k
-  simp only [smul_eq_mul, RingHom.comp_apply]
-  specialize h a
-  rw [IsScalarTower.algebraMap_apply A S (AdicCompletion (span {(n : S)}) S), ← hx] at h
-  simpa only [map_mul, map_pow, map_natCast] using h
+  apply S.ringHom_ext_of_isLocalizationAway n hn
+  intro a
+  rw [RingHom.comp_apply, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
+  exact h a

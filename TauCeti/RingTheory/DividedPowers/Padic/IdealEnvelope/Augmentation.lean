@@ -55,6 +55,12 @@ theorem augment_algebraMap (a : A) : augment p f hf hp (algebraMap A D a) = f a 
   let : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
   simp [augment]
 
+/-- The algebraic augmentation is the unique extension of the base map. -/
+theorem augment_unique (g : D →+* T) (hg : ∀ a, g (algebraMap A D a) = f a) :
+    g = augment p f hf hp := by
+  apply Subalgebra.ringHom_ext_of_isLocalizationAway D p hp.left
+  exact fun a ↦ (hg a).trans (augment_algebraMap p f hf hp a).symm
+
 /-- Augmentation kills every positive divided power of an element of the ideal. -/
 @[simp]
 theorem augment_inclusion_dp (x : I) {n : ℕ} (hn : n ≠ 0) :
