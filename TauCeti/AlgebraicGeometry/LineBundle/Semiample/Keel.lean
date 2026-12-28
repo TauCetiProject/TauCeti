@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
@@ -48,6 +49,8 @@ semiample one. No nefness of `b` is assumed.
 
 All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
 
+* `IsAmple.eventually_subsingleton_cohomology_tensorObj_pow_sheaf`: if `b(-D)` is ample, then
+  `H¹(X, b ^ m (-m D)) = 0` for all large `m`, in any characteristic.
 * `IsGloballyGenerated.eventually_pow_of_isAmple_mul`: if `b(-D)` is ample and `b` is globally
   generated on `D`, then `b ^ p ^ k` is globally generated for all large `k`.
 * `IsSemiample.of_isAmple_mul`: if `b(-D)` is ample and `b` is semiample on `D`, then `b` is
@@ -75,7 +78,28 @@ variable {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] (hX : (p : Γ(X, ⊤)) = 0)
   {R : Type u} [CommRing R] [IsNoetherianRing R] (f : X ⟶ Spec (.of R)) [IsProper f]
   {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) {b : LineBundleClass X}
 
-include hX f
+include f
+
+/-- Let `X` be proper over a Noetherian ring and `D` an effective Cartier divisor on `X` with
+`b(-D)` ample. For large `m`, the first cohomology of `b ^ m (-m D)` vanishes, so that sections of
+`b ^ m` over `m D` extend to `X`. -/
+theorem IsAmple.eventually_subsingleton_cohomology_tensorObj_pow_sheaf
+    (h : (b * LineBundleClass.mk hI.toInvertibleSheaf).IsAmple) :
+    ∀ᶠ m : ℕ in atTop, ∀ M : InvertibleSheaf X, LineBundleClass.mk M = b ^ m →
+      Subsingleton (Scheme.Modules.Cohomology (M.obj ⊗ (I ^ m).sheaf) 1) := by
+  obtain ⟨L, hL⟩ := mk_surjective (b * LineBundleClass.mk hI.toInvertibleSheaf)
+  filter_upwards [L.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple (hL ▸ h) f
+    (𝟙_ X.Modules)] with m hm M hM
+  have hJ := isEffectiveCartier_pow hI m
+  rw [← hJ.subsingleton_cohomology_tensor_sheaf_iff]
+  -- `M(-m D)` is the `m`-th power of `b(-D)`.
+  obtain ⟨e⟩ := mk_eq_mk_iff.mp (show LineBundleClass.mk (M.tensorProduct hJ.toInvertibleSheaf) =
+    LineBundleClass.mk (L.objTensorPow m) by
+      rw [mk_tensorProduct, hM, mk_toInvertibleSheaf_pow, mk_objTensorPow, hL, mul_pow])
+  refine (Modules.subsingleton_cohomology_congr ?_ 1).mpr (hm 1 one_pos)
+  exact e ≪≫ eqToIso (L.objTensorPow_obj _) ≪≫ (λ_ _).symm
+
+include hX
 
 /-- Let `X` be proper over a Noetherian ring, of characteristic `p`, and `D` an effective Cartier
 divisor on `X`. If `b(-D)` is ample and `b` is globally generated on `D`, then `b ^ p ^ k` is
@@ -84,24 +108,16 @@ theorem IsGloballyGenerated.eventually_pow_of_isAmple_mul
     (hb : (LineBundleClass.pullback I.subschemeι b).IsGloballyGenerated)
     (h : (b * mk hI.toInvertibleSheaf).IsAmple) :
     ∀ᶠ k : ℕ in atTop, (b ^ p ^ k).IsGloballyGenerated := by
-  obtain ⟨L, hL⟩ := mk_surjective (b * mk hI.toInvertibleSheaf)
   have hp : Tendsto (p ^ ·) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt
   filter_upwards [hp.eventually (h.eventually_isGloballyGenerated_mul_pow 1), hp.eventually
-    (L.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple (hL ▸ h) f (𝟙_ X.Modules))]
-    with k hgen hvan
+    (h.eventually_subsingleton_cohomology_tensorObj_pow_sheaf f)] with k hgen hvan
   obtain ⟨M, hM⟩ := mk_surjective (b ^ p ^ k)
   have hJ := isEffectiveCartier_pow hI (p ^ k)
-  -- `M(-p ^ k D)` is the `p ^ k`-th power of `b(-D)`.
-  have hMJ : mk (M ⊗ hJ.toInvertibleSheaf) = mk L ^ p ^ k := by
-    rw [mk_tensorObj, hM, mk_toInvertibleSheaf_pow, hL, mul_pow]
-  obtain ⟨e⟩ := mk_eq_mk_iff.mp (hMJ.trans (mk_objTensorPow L (p ^ k)).symm)
   rw [← hM, isGloballyGenerated_mk_iff]
-  refine M.isGloballyGenerated_of_isEffectiveCartier hJ ?_ ?_ ?_
-  · refine (Modules.subsingleton_cohomology_congr ?_ 1).mpr (hvan 1 one_pos)
-    exact whiskerLeftIso _ (eqToIso hJ.toInvertibleSheaf_obj.symm) ≪≫ e ≪≫
-      eqToIso (L.objTensorPow_obj _) ≪≫ (λ_ _).symm
-  · rwa [← isGloballyGenerated_mk_iff, hMJ, hL, ← one_mul (_ ^ _)]
+  refine M.isGloballyGenerated_of_isEffectiveCartier hJ (hvan M hM) ?_ ?_
+  · rwa [← isGloballyGenerated_mk_iff, mk_tensorObj, hM, mk_toInvertibleSheaf_pow, ← mul_pow,
+      ← one_mul (_ ^ _)]
   · rw [← isGloballyGenerated_mk_iff, ← pullback_mk, hM]
     exact hb.pullback_subschemeι_pow_of_pow_le hX le_rfl
 
