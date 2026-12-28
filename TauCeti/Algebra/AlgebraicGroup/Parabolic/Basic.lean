@@ -110,6 +110,11 @@ theorem smooth (hI : IsParabolicOverAlgClosed k H I) :
     smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I).obj :=
   hI.2.1
 
+/-- The coordinate ring of a parabolic subgroup is reduced. -/
+theorem isReduced (hI : IsParabolicOverAlgClosed k H I) :
+    IsReduced (CommHopfAlgCat.quotient H.obj I) :=
+  isReduced_of_smoothCommHopfAlgProperty hI.smooth
+
 /-- A parabolic subgroup contains a Borel subgroup. -/
 theorem exists_le_isBorelOverAlgClosed (hI : IsParabolicOverAlgClosed k H I) :
     ∃ J : HopfIdeal k H, IsBorelOverAlgClosed k H J ∧ I ≤ J :=

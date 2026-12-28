@@ -23,6 +23,8 @@ first-return map `TauCeti.inducedMap T A x` with the points that never come to `
 
 * `TauCeti.nextVisit_eq_some_iff`, `TauCeti.nextVisit_eq_none_iff`: its values in terms of the
   iterates of `T`.
+* `TauCeti.nextVisit_eq_some_inducedMap_of_mem_periodicPts`: a periodic point in `A` has a next
+  visit to `A`, which is its first return.
 * `TauCeti.nextVisit_iterate`: the next visits to `A` from `x` and from `T^[n] x` agree if `A` is
   not visited at the times `1, …, n`.
 * `TauCeti.nextVisit_eq_of_subset`: if `A ⊆ B` and the next visit to `B`, when there is one, lies
@@ -59,11 +61,22 @@ theorem nextVisit_eq_some_inducedMap (h : positiveReturnTime T A x ≠ ⊤) :
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
   simp [nextVisit, ← hn, inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm]
 
+/-- A periodic point in `A` has a next visit to `A`, which is its first return. -/
+theorem nextVisit_eq_some_inducedMap_of_mem_periodicPts (hx : x ∈ periodicPts T) (hxA : x ∈ A) :
+    nextVisit T A x = some (inducedMap T A x) :=
+  nextVisit_eq_some_inducedMap (positiveReturnTime_ne_top_of_mem_periodicPts hx hxA)
+
 /-- The next visit is `y` exactly when `y` is the point of the orbit at the return time, and this
 time is finite. -/
 theorem nextVisit_eq_some_iff_positiveReturnTime :
     nextVisit T A x = some y ↔ ∃ n : ℕ, positiveReturnTime T A x = n ∧ T^[n] x = y := by
   cases h : positiveReturnTime T A x <;> simp [nextVisit, h]
+
+/-- If the next visit is `y`, then `y` is the first return. -/
+theorem inducedMap_eq_of_nextVisit_eq_some (h : nextVisit T A x = some y) :
+    inducedMap T A x = y := by
+  obtain ⟨n, hn, rfl⟩ := nextVisit_eq_some_iff_positiveReturnTime.1 h
+  exact inducedMap_eq_iterate_of_positiveReturnTime_eq hn
 
 /-- The next visit is `y` exactly when `y ∈ A` is visited at some time `n > 0` and `A` is not
 visited at the times `1, …, n - 1`. -/

@@ -21,7 +21,7 @@ closed symplectic manifold, and let `u` be a `C¹` solution of the Floer equatio
 points in `U` (`Zᶜ ∈ Filter.codiscreteWithin U`), for instance a finite set, with perturbation
 `K = K_s ds + K_t dt` and structures `J(z, x)` tamed by `ω`. Read in the chart at every point of
 `M`, the structures `J(z, x)` and the Hamiltonian vector fields of `K_s` and `K_t` are of class
-`C^ℓ`, `ℓ ≥ 3`, over all of `U`. If the energy density of `u` is integrable on `U`, then `u`
+`C^ℓ`, `ℓ ≥ 3`, over all of `U`. If the energy density of `u` is locally integrable on `U`, then `u`
 extends across the points of `Z` in `U` to a `C^ℓ` solution on all of `U`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`). For a finite
 set `Z ⊆ U`, the extension also has the energy of `u` over `U`, and over small discs about the
@@ -31,10 +31,13 @@ points of `Z` it has the energy of `u` over the punctured discs
 This is the form in which the removal of singularities is applied to the limits of Gromov–Floer
 compactness, which converge off the finitely many bubbling points. The limit of a sequence of Floer
 solutions, such as the core of a broken configuration, solves the Floer equation off the bubbling
-points, and extends to a solution across them. The limit of rescaled solutions at a bubbling point
-is holomorphic for the smooth structure frozen there off its own bubbling points, and extends across
-them to a smooth holomorphic map; this is the case of zero perturbation and a fixed structure
-(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+points, and extends to a solution across them, which is still the limit of the sequence off these
+points, with the same masses lost at them
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_limit_of_finite_energy_of_finite`). The
+limit of rescaled solutions at a bubbling point is holomorphic for the smooth structure frozen there
+off its own bubbling points, and extends across them to a smooth holomorphic map; this is the case
+of zero perturbation and a fixed structure (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite`).
 
 Each point `z` of `Z` in `U` has a punctured disc `B_R(z) \ {z}` in `U \ Z`, across which the
@@ -71,8 +74,8 @@ boundary. Let `U` be an open set of `ℝ × ℝ`, and let the structures `J(z, x
 vector fields of `K_s` and `K_t`, read in the chart at every point of `M`, be of class `C^ℓ`,
 `ℓ ≥ 3`, over `U`, with `J(z, x)` tamed by `ω`. Let `Z` be a set without accumulation points in `U`,
 such as a finite set, and let `u` be `C¹` and solve the Floer equation `(du - X_K)^{0,1} = 0` on
-`U \ Z`, with energy density integrable on `U`. Then there is a map `v`, equal to `u` on `U \ Z`,
-which is `C^ℓ` and solves the Floer equation on `U`. -/
+`U \ Z`, with energy density locally integrable on `U`. Then there is a map `v`, equal to `u` on
+`U \ Z`, which is `C^ℓ` and solves the Floer equation on `U`. -/
 theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.IsNondegenerate)
     (hℓ : 3 ≤ ℓ) (hU : IsOpen U)
     (hJ : ∀ α, ContDiffOn ℝ ℓ (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
@@ -84,7 +87,7 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
     (hZ : Zᶜ ∈ codiscreteWithin U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (U \ Z))
     (hfl : ∀ z ∈ U \ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) U) :
+    (hint : LocallyIntegrableOn (ω.floerEnergyDensity Ks Kt u) U) :
     ∃ v : ℝ × ℝ → M, EqOn v u (U \ Z) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ v U ∧
       ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
         (ω.perturbedMFDeriv Ks Kt v z).toLinearMap := by
@@ -103,8 +106,11 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ (update u z q) (ball z R) ∧
       ∀ y ∈ ball z R, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J y (update u z q y)) (ω.perturbedMFDeriv Ks Kt (update u z q) y).toLinearMap := by
-    obtain ⟨R, hR, hRs⟩ :=
-      Metric.mem_nhdsWithin_iff.1 (hU.sdiff_mem_nhdsNE_of_compl_mem_codiscreteWithin hZ hz.1)
+    obtain ⟨N, hN, hNint⟩ := hint z hz.1
+    rw [hU.nhdsWithin_eq hz.1] at hN
+    obtain ⟨R, hR, hRN⟩ := Metric.mem_nhdsWithin_iff.1 (inter_mem
+      (hU.sdiff_mem_nhdsNE_of_compl_mem_codiscreteWithin hZ hz.1) (nhdsWithin_le_nhds hN))
+    have hRs : ball z R ∩ {z}ᶜ ⊆ U \ Z := fun y hy ↦ (hRN hy).1
     have hRU : ball z R ⊆ U := fun y hy ↦ by
       by_cases hyz : y = z
       · exact hyz ▸ hz.1
@@ -112,7 +118,10 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy (hω : ω.I
     obtain ⟨q, -, hq⟩ := hω.exists_contMDiffOn_update_of_finite_energy hℓ hR
       (fun α ↦ (hJ α).mono (hsub hRU α)) (fun α ↦ (hXs α).mono (hsub hRU α))
       (fun α ↦ (hXt α).mono (hsub hRU α)) (fun y hy ↦ hJt y (hRU hy)) (hu.mono hRs)
-      (fun y hy ↦ hfl y (hRs hy)) (hint.mono_set hRU)
+      (fun y hy ↦ hfl y (hRs hy)) (hNint.mono_set fun y hy ↦ by
+        by_cases hyz : y = z
+        · exact hyz ▸ mem_of_mem_nhds hN
+        · exact (hRN ⟨hy, hyz⟩).2)
     exact ⟨q, R, hR, fun y hy hyz ↦ (hRs ⟨hy, hyz⟩).2, hq⟩
   choose! q R hR hRZ hqC hqfl using hfill
   set v : ℝ × ℝ → M := fun y ↦ if y ∈ Z then q y else u y with hv
@@ -172,7 +181,8 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_
     compl_finite_mem_codiscreteWithin Z.finite_toSet
   have hZnull : volume (↑Z : Set (ℝ × ℝ)) = 0 := Z.finite_toSet.measure_zero _
   obtain ⟨w, hwv, hwC, hwfl⟩ := hω.exists_eqOn_and_contMDiffOn_of_finite_energy hℓ hU hJ
-    hXs hXt hJt hZc hv hfl (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm)
+    hXs hXt hJt hZc hv hfl
+    (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm).locallyIntegrableOn
   have hS : IsOpen (U \ ↑Z) := hU.sdiff Z.finite_toSet.isClosed
   have hwv' (y : ℝ × ℝ) (hy : y ∈ U \ ↑Z) : w =ᶠ[𝓝 y] v :=
     (hS.eventually_mem hy).mono fun _ h ↦ hwv h
@@ -201,6 +211,54 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_
   exact floerEnergyDensity_nonneg hω (hJt y (hsub hy).1 _) (hwfl y (hsub hy).1)
 
 namespace IsNondegenerate
+
+/-- **Limits of Floer solutions extend over their bubbling points.** Let `ω`, `J`, `K_s`, `K_t` and
+`U` be as in `exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`, and let `v` be a `C¹`
+solution of the Floer equation on `U \ Z`, for a finite set `Z ⊆ U`, with integrable energy density,
+which is the limit there of maps `u i`: locally uniformly after a map `e` into a uniform space, and
+pointwise in `M`. Suppose that energies `g z ε i`, such as those of the `u i` over the discs
+`B_ε(z)` about the points `z ∈ Z`, converge for small `ε` to a mass `m z` plus the energy of `v`
+over the punctured disc, and that the energy of `v` and the masses together are at most `A`. Then
+there is a map `w` with the germ of `v` at every point of `U \ Z` which is a `C^ℓ` solution on all
+of `U`, with integrable energy density. The `u i` converge to it on `U \ Z`, the energies converge
+to `m z` plus its energy over the whole disc, and its energy over `U` and the masses together are at
+most `A`. -/
+theorem exists_contMDiffOn_limit_of_finite_energy_of_finite
+    (hω : ω.IsNondegenerate) (hℓ : 3 ≤ ℓ) (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (U ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (U ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {Z : Finset (ℝ × ℝ)}
+    (hZ : ↑Z ⊆ U) {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (U \ ↑Z))
+    (hfl : ∀ y ∈ U \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+      (ω.perturbedMFDeriv Ks Kt v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt v) (U \ ↑Z))
+    {ι F : Type*} [UniformSpace F] {e : M → F} {l : Filter ι} {u : ι → ℝ × ℝ → M}
+    (hconv : TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ v) l (U \ ↑Z))
+    (hpt : ∀ z ∈ U \ ↑Z, Tendsto (fun i ↦ u i z) l (𝓝 (v z)))
+    {g : ℝ × ℝ → ℝ → ι → ℝ} {m : ℝ × ℝ → ℝ} {A : ℝ}
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] (0 : ℝ), Tendsto (g z ε) l
+      (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y)))
+    (hmA : (∫ y in U \ ↑Z, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ A) :
+    ∃ w : ℝ × ℝ → M, (∀ y ∈ U \ ↑Z, w =ᶠ[𝓝 y] v) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ w U ∧
+      TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ w) l (U \ ↑Z) ∧
+      (∀ z ∈ U \ ↑Z, Tendsto (fun i ↦ u i z) l (𝓝 (w z))) ∧
+      (∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (w y))
+        (ω.perturbedMFDeriv Ks Kt w y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt w) U ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] (0 : ℝ), Tendsto (g z ε) l
+        (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity Ks Kt w y))) ∧
+      (∫ y in U, ω.floerEnergyDensity Ks Kt w y) + ∑ z ∈ Z, m z ≤ A := by
+  obtain ⟨w, hwv, hw, hwfl, hwint, hwE, hball⟩ :=
+    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite hℓ hU hJ hXs hXt hJt hZ hv
+      hfl hint
+  have hvw : EqOn v w (U \ ↑Z) := fun y hy ↦ (hwv y hy).eq_of_nhds.symm
+  refine ⟨w, hwv, hw, hconv.congr_right fun y hy ↦ congrArg e (hvw hy),
+    fun z hz ↦ hvw hz ▸ hpt z hz, hwfl, hwint, fun z hz ↦ ?_, hwE ▸ hmA⟩
+  filter_upwards [hm z hz, hball z hz] with ε hε hε'
+  exact hε'.1 ▸ hε
 
 /-- **Smooth removal of finitely many finite-energy punctures of a pseudoholomorphic map, with
 areas.** This is `IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`

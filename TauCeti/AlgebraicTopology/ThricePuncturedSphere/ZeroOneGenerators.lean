@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborh
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
-import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.Topology.Homotopy.Path
 
@@ -101,26 +100,16 @@ private theorem coe_direction
   simp [direction, coe_ballHomeomorph]
 
 /-- The direction from the puncture induces a bijection on fundamental groups. -/
-private theorem map_direction_bijective (hR : 0 < R)
+private theorem map_direction_bijective
     (hS : ∀ z : ThricePuncturedSphere, z ∈ S ↔ (z : ℂ) ∈ ball c R \ {c})
     (hsub : ball c R \ {c} ⊆ range ((↑) : ThricePuncturedSphere → ℂ)) (z : S) :
     Function.Bijective (FundamentalGroup.map (direction hS hsub) z) := by
+  have hR : 0 < R := pos_of_mem_ball ((hS z).1 z.property).1
   have hstar := (convex_ball c R).starConvex (mem_ball_self hR)
   have h := hstar.fundamentalGroup_map_directionFrom_bijective (r := R / 2) (by positivity)
     (sphere_subset_ball (by linarith)) (ballHomeomorph hS hsub z)
-  have hcomp : ⇑(FundamentalGroup.map (direction hS hsub) z) =
-      FundamentalGroup.map (c.directionFrom (ball c R)) (ballHomeomorph hS hsub z) ∘
-        FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
-          C(S, ↥(ball c R \ {c}))) z :=
-    funext fun γ => CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map _ _ γ.asHom)
-  rw [hcomp]
-  have hhome : ⇑(FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z) =
-      ⇑(FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
-          C(S, ↥(ball c R \ {c}))) z) := by
-    funext γ
-    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
-    rfl
-  exact h.comp (hhome ▸ (FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z).bijective)
+  rw [direction, FundamentalGroup.map_comp, MonoidHom.coe_comp]
+  exact h.comp ((ballHomeomorph hS hsub).toHomotopyEquiv.fundamentalGroup_map_bijective z)
 
 /-- A loop running once counterclockwise around a circle about the puncture has direction of
 degree one. -/
@@ -198,7 +187,7 @@ neighborhood of `0`. -/
 @[simp]
 theorem zpowers_δZero : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δZero)) = ⊤ :=
   Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one
-    (map_direction_bijective (by norm_num) mem_puncturedNeighborhoodZero_iff_mem_ball
+    (map_direction_bijective mem_puncturedNeighborhoodZero_iff_mem_ball
       (ball_diff_subset_range (.inl rfl) (by norm_num)) zeroBasePt).injective
     (degree_map_direction _ _ δZero (r := 1 / 4) (φ := 0) fun t => by
       simp [circleMap])
@@ -224,7 +213,7 @@ theorem transport_δZero_eq_periph0 :
     linarith [t.property.1])
   have hsub := ball_diff_subset_range (c := 0) (R := 1) (.inl rfl) le_rfl
   have h := (Circle.homotopic_trans_of_degree_map_eq
-    (map_direction_bijective (S := S) one_pos (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
+    (map_direction_bijective (S := S) (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
     (γ := γ0.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨basePt, hb⟩) hγ)
     (δ := (δZero.map continuous_subtypeVal).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
     (by
@@ -302,7 +291,7 @@ neighborhood of `1`. -/
 @[simp]
 theorem zpowers_δOne : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δOne)) = ⊤ :=
   Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one
-    (map_direction_bijective (by norm_num) mem_puncturedNeighborhoodOne_iff_mem_ball
+    (map_direction_bijective mem_puncturedNeighborhoodOne_iff_mem_ball
       (ball_diff_subset_range (.inr rfl) (by norm_num)) oneBasePt).injective
     (degree_map_direction _ _ δOne (r := 1 / 4) (φ := π) fun t => by
       rw [coe_δOne, circleMap_neg_radius, circleMap, add_comm (2 * π * (t : ℝ)) π])
@@ -329,7 +318,7 @@ theorem transport_δOne_eq_periph1 :
     linarith [t.property.1])
   have hsub := ball_diff_subset_range (c := 1) (R := 1) (.inr rfl) le_rfl
   have h := (Circle.homotopic_trans_of_degree_map_eq
-    (map_direction_bijective (S := S) one_pos (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
+    (map_direction_bijective (S := S) (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
     (γ := γ1.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨basePt, hb⟩) hγ)
     (δ := (δOne.map continuous_subtypeVal).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
     (by

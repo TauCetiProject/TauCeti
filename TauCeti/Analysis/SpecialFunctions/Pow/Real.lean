@@ -245,6 +245,8 @@ with the corresponding integral of `q`-th powers.
   `M * R' ^ p < ε`.
 * `Real.exists_pos_mul_rpow_lt`: for `0 < ε` and a nonzero exponent `δ`, some `r > 0` satisfies
   `K * r ^ δ < ε`.
+* `ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow`: `x = 0` in `ℝ≥0∞` when `x ≤ K * r ^ s` for all
+  `r > 0`, for a nonzero exponent `s`.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
@@ -842,6 +844,18 @@ theorem exists_pos_mul_rpow_lt (K : ℝ) {ε δ : ℝ} (hε : 0 < ε) (hδ : δ 
   rw [rpow_inv_rpow (by positivity) hδ]
   field_simp
   linarith
+
+open scoped ENNReal in
+/-- An extended nonnegative real bounded by `K * r ^ s` for every `r > 0`, with `s ≠ 0`, is zero:
+let `r` tend to `0` when `s > 0` and to `∞` when `s < 0`. -/
+theorem _root_.ENNReal.eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K s : ℝ} (hs : s ≠ 0)
+    (h : ∀ r : ℝ, 0 < r → x ≤ ENNReal.ofReal (K * r ^ s)) : x = 0 := by
+  by_contra hx
+  have hx' : x ≠ ∞ := ((h 1 one_pos).trans_lt ENNReal.ofReal_lt_top).ne
+  have hpos : 0 < x.toReal := ENNReal.toReal_pos hx hx'
+  obtain ⟨r, hr, hlt⟩ := exists_pos_mul_rpow_lt K hpos hs
+  rw [← ENNReal.ofReal_lt_ofReal_iff hpos, ENNReal.ofReal_toReal hx'] at hlt
+  exact hlt.not_ge (h r hr)
 
 /-- If `0 < R' ≤ T`, `x ≤ T` and `S + 1 ≤ 0`, then `T ^ S * x ≤ R' ^ (S + 1)`: the bound
 `T ^ S * x ≤ T ^ (S + 1)` followed by antitonicity of `r ↦ r ^ (S + 1)` for a nonpositive

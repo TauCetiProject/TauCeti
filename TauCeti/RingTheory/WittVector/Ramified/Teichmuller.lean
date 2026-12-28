@@ -39,6 +39,10 @@ is not injective.
 * `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
   `a ^ (q ^ n) x_n`.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
+  `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
+* `TauCeti.RamifiedWittVector.teichmuller_mul_verschiebung_pow`: the projection formula
+  `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`.
 * `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
   `TauCeti.RamifiedWittVector.mul_coeff_one`: the first coordinate of a sum with a vector whose
   zeroth coordinate vanishes, and of a product.
@@ -208,6 +212,26 @@ theorem teichmuller_coeff_zero_add (x : W A) :
   have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
       mk fun n ↦ x.coeff (n + 1) := by ext n; simp
   rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
+
+/-- **The expansion of a ramified Witt vector with remainder**: `x` is the sum of the `V ^ i [x_i]`
+for `i < n` and of `V ^ n (x_n, x_{n+1}, …)`. -/
+theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
+    ∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i)) +
+      (verschiebung ^ n) (mk fun i ↦ x.coeff (n + i)) = x := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    have h := teichmuller_coeff_zero_add (mk fun i ↦ x.coeff (n + i) : W A)
+    refine Eq.trans ?_ ih
+    rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
+    simp [add_assoc, add_comm 1]
+
+/-- **The projection formula for Teichmüller representatives**:
+`[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`. -/
+theorem teichmuller_mul_verschiebung_pow (a : A) (n : ℕ) (x : W A) :
+    teichmuller a * (verschiebung ^ n) x = (verschiebung ^ n) (teichmuller (a ^ q ^ n) * x) := by
+  rw [mul_comm (teichmuller a), mul_comm (teichmuller _) x, ← frobenius_pow_teichmuller,
+    verschiebung_pow_mul_frobenius_pow]
 
 /-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
 coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
