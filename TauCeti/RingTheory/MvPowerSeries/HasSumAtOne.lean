@@ -19,8 +19,8 @@ in a ring `S` mapped to the Hahn series, such as the rational functions `K(t)` i
 value `y(1, 1, …)` is defined when the coefficients of `y` form a summable family of Hahn series,
 and it is then the formal sum of the family. This is the relation `MvPowerSeries.HasSumAtOne y z`.
 
-Such a series is the same thing as a Hahn series over the polynomial ring `MvPolynomial σ R`, and
-its value at `1` is taken coefficientwise there
+With its coefficients read as Hahn series, such a series comes from a unique Hahn series over the
+polynomial ring `MvPolynomial σ R`, and its value at `1` is taken coefficientwise there
 (`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries`). So the values at `1` are compatible with sums
 and products, and they agree with the usual ones on polynomials.
 
@@ -39,7 +39,7 @@ every characteristic and for infinitely many variables.
 * `MvPowerSeries.HasSumAtOne.unique`: there is at most one value at `1`.
 * `MvPowerSeries.HasSumAtOne.add`, `MvPowerSeries.HasSumAtOne.mul`: compatibility with sums and
   products.
-* `MvPowerSeries.hasSumAtOne_coe`: the value at `1` of a polynomial.
+* `MvPolynomial.hasSumAtOne_coe`: the value at `1` of a polynomial.
 * `MvPowerSeries.HasSumAtOne.isAlgebraic`: the value at `1` of a series algebraic over
   `MvPolynomial σ F` is algebraic over `F`.
 
@@ -67,9 +67,9 @@ namespace MvPowerSeries
 
 variable {Γ R S σ : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
 
-section CommSemiring
+section Semiring
 
-variable [CommSemiring R] [CommSemiring S] [Algebra S R⟦Γ⟧]
+variable [Semiring R] [CommSemiring S] [Algebra S R⟦Γ⟧]
 
 /-- `HasSumAtOne y z` says that setting all variables of the power series `y` to `1` is defined
 and gives the Hahn series `z`: the coefficients of `y`, read in `R⟦Γ⟧`, form a summable family with
@@ -83,15 +83,6 @@ theorem hasSumAtOne_iff {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
       (∀ m, s m = algebraMap S R⟦Γ⟧ (coeff m y)) ∧ s.hsum = z :=
   Iff.rfl
 
-/-- The value of `y` at `1` is `z` exactly when `y`, with its coefficients read in `R⟦Γ⟧`, comes
-from a Hahn series over `MvPolynomial σ R` whose coefficientwise value at `1` is `z`. -/
-theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
-    HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
-      toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
-        mapRingHom (MvPolynomial.eval 1) x = z := by
-  rw [HasSumAtOne, summableFamilyEquivMvPolynomial.surjective.exists]
-  simp [MvPowerSeries.ext_iff]
-
 /-- A power series has at most one value at `1`. -/
 theorem HasSumAtOne.unique {y : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasSumAtOne y z)
     (h' : HasSumAtOne y z') : z = z' := by
@@ -102,10 +93,65 @@ theorem HasSumAtOne.unique {y : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasS
 /-- Setting the variables to `1` is additive. -/
 theorem HasSumAtOne.add {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧} (h : HasSumAtOne y z)
     (h' : HasSumAtOne y' z') : HasSumAtOne (y + y') (z + z') := by
-  rw [hasSumAtOne_iff_exists_hahnSeries] at *
-  obtain ⟨x, hx, rfl⟩ := h
-  obtain ⟨x', hx', rfl⟩ := h'
-  exact ⟨x + x', by simp [hx, hx'], map_add _ _ _⟩
+  obtain ⟨s, hs, rfl⟩ := h
+  obtain ⟨t, ht, rfl⟩ := h'
+  exact ⟨s + t, fun m ↦ by simp [hs, ht], SummableFamily.hsum_add⟩
+
+/-- The value at `1` of a polynomial, regarded as a power series, is its usual value. -/
+theorem _root_.MvPolynomial.hasSumAtOne_coe (p : MvPolynomial σ S) :
+    HasSumAtOne (p : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p)) :=
+  ⟨.ofFinsupp (p.coeff.mapRange (algebraMap S R⟦Γ⟧) (map_zero _)), fun m ↦ by simp, by
+    rw [SummableFamily.hsum_ofFinsupp, Finsupp.sum_mapRange_index fun _ ↦ rfl]
+    simp [MvPolynomial.eval_eq, MvPolynomial.finsupp_support_eq_support, Finsupp.sum]⟩
+
+@[simp]
+theorem hasSumAtOne_zero : HasSumAtOne (0 : MvPowerSeries σ S) (0 : R⟦Γ⟧) := by
+  simpa using MvPolynomial.hasSumAtOne_coe (R := R) (Γ := Γ) (0 : MvPolynomial σ S)
+
+@[simp]
+theorem hasSumAtOne_one : HasSumAtOne (1 : MvPowerSeries σ S) (1 : R⟦Γ⟧) := by
+  simpa using MvPolynomial.hasSumAtOne_coe (R := R) (Γ := Γ) (1 : MvPolynomial σ S)
+
+@[simp]
+theorem hasSumAtOne_C (r : S) :
+    HasSumAtOne (C r : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ r) := by
+  simpa using MvPolynomial.hasSumAtOne_coe (R := R) (Γ := Γ) (MvPolynomial.C r : MvPolynomial σ S)
+
+@[simp]
+theorem hasSumAtOne_X (i : σ) : HasSumAtOne (X i : MvPowerSeries σ S) (1 : R⟦Γ⟧) := by
+  simpa using MvPolynomial.hasSumAtOne_coe (R := R) (Γ := Γ) (MvPolynomial.X i : MvPolynomial σ S)
+
+end Semiring
+
+section Ring
+
+variable [Ring R] [CommRing S] [Algebra S R⟦Γ⟧] {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧}
+
+/-- Setting the variables to `1` commutes with subtraction. -/
+theorem HasSumAtOne.sub (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
+    HasSumAtOne (y - y') (z - z') := by
+  obtain ⟨s, hs, rfl⟩ := h
+  obtain ⟨t, ht, rfl⟩ := h'
+  exact ⟨s - t, fun m ↦ by simp [hs, ht], SummableFamily.hsum_sub⟩
+
+/-- Setting the variables to `1` commutes with negation. -/
+theorem HasSumAtOne.neg (h : HasSumAtOne y z) : HasSumAtOne (-y) (-z) := by
+  simpa only [zero_sub] using hasSumAtOne_zero.sub h
+
+end Ring
+
+section CommSemiring
+
+variable [CommSemiring R] [CommSemiring S] [Algebra S R⟦Γ⟧]
+
+/-- The value of `y` at `1` is `z` exactly when `y`, with its coefficients read in `R⟦Γ⟧`, comes
+from a Hahn series over `MvPolynomial σ R` whose coefficientwise value at `1` is `z`. -/
+theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
+    HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
+      toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
+        mapRingHom (MvPolynomial.eval 1) x = z := by
+  rw [HasSumAtOne, summableFamilyEquivMvPolynomial.surjective.exists]
+  simp [MvPowerSeries.ext_iff]
 
 /-- Setting the variables to `1` is multiplicative. In particular the value of a product at `1` is
 defined when those of the factors are. -/
@@ -141,55 +187,7 @@ private theorem toMvPowerSeriesOfMvPolynomial_polyHom (p : MvPolynomial σ S) :
     MvPolynomial.ringHom_ext (fun r ↦ by simp [polyHom_C]) fun i ↦ by simp [polyHom_X]
   exact congr($this p)
 
-private theorem mapRingHom_eval_one_polyHom (p : MvPolynomial σ S) :
-    mapRingHom (MvPolynomial.eval 1) (polyHom σ p : (MvPolynomial σ R)⟦Γ⟧) =
-      algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p) := by
-  have : (mapRingHom (MvPolynomial.eval 1)).comp (polyHom σ) =
-      (algebraMap S R⟦Γ⟧).comp (MvPolynomial.eval (1 : σ → S)) :=
-    MvPolynomial.ringHom_ext (fun r ↦ by ext; simp [polyHom_C]) fun i ↦ by simp [polyHom_X]
-  exact congr($this p)
-
-/-- The value at `1` of a polynomial, regarded as a power series, is its usual value. -/
-theorem hasSumAtOne_coe (p : MvPolynomial σ S) :
-    HasSumAtOne (p : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p)) :=
-  hasSumAtOne_iff_exists_hahnSeries.mpr
-    ⟨polyHom σ p, toMvPowerSeriesOfMvPolynomial_polyHom p, mapRingHom_eval_one_polyHom p⟩
-
-@[simp]
-theorem hasSumAtOne_zero : HasSumAtOne (0 : MvPowerSeries σ S) (0 : R⟦Γ⟧) := by
-  simpa using hasSumAtOne_coe (R := R) (Γ := Γ) (0 : MvPolynomial σ S)
-
-@[simp]
-theorem hasSumAtOne_one : HasSumAtOne (1 : MvPowerSeries σ S) (1 : R⟦Γ⟧) := by
-  simpa using hasSumAtOne_coe (R := R) (Γ := Γ) (1 : MvPolynomial σ S)
-
-@[simp]
-theorem hasSumAtOne_C (r : S) :
-    HasSumAtOne (C r : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ r) := by
-  simpa using hasSumAtOne_coe (R := R) (Γ := Γ) (MvPolynomial.C r : MvPolynomial σ S)
-
-@[simp]
-theorem hasSumAtOne_X (i : σ) : HasSumAtOne (X i : MvPowerSeries σ S) (1 : R⟦Γ⟧) := by
-  simpa using hasSumAtOne_coe (R := R) (Γ := Γ) (MvPolynomial.X i : MvPolynomial σ S)
-
 end CommSemiring
-
-section CommRing
-
-variable [CommRing R] [CommRing S] [Algebra S R⟦Γ⟧] {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧}
-
-/-- Setting the variables to `1` commutes with negation. -/
-theorem HasSumAtOne.neg (h : HasSumAtOne y z) : HasSumAtOne (-y) (-z) := by
-  rw [hasSumAtOne_iff_exists_hahnSeries] at *
-  obtain ⟨x, hx, rfl⟩ := h
-  exact ⟨-x, by simp [hx], map_neg _ _⟩
-
-/-- Setting the variables to `1` commutes with subtraction. -/
-theorem HasSumAtOne.sub (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
-    HasSumAtOne (y - y') (z - z') := by
-  simpa only [sub_eq_add_neg] using h.add h'.neg
-
-end CommRing
 
 section Algebraic
 

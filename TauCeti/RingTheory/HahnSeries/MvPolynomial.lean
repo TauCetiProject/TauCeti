@@ -34,8 +34,8 @@ variables to `1` is a ring homomorphism.
 
 ## Main results
 
-* `HahnSeries.mapRingHom_eval_one_summableFamilyEquivMvPolynomial`: the formal sum of a summable
-  family is the value at `1` of the corresponding Hahn series.
+* `HahnSeries.SummableFamily.mapRingHom_eval_one_summableFamilyEquivMvPolynomial`: the formal sum
+  of a summable family is the value at `1` of the corresponding Hahn series.
 * `HahnSeries.toMvPowerSeriesOfMvPolynomial_injective` and
   `HahnSeries.mem_rangeS_toMvPowerSeriesOfMvPolynomial`: injectivity and range of the exchange map.
 -/
@@ -72,8 +72,8 @@ noncomputable def summableFamilyEquivMvPolynomial :
   map_add' s t := by ext; simp
 
 @[simp]
-theorem coeff_coeff_summableFamilyEquivMvPolynomial (s : SummableFamily Γ R (σ →₀ ℕ)) (g : Γ)
-    (m : σ →₀ ℕ) :
+theorem SummableFamily.coeff_coeff_summableFamilyEquivMvPolynomial
+    (s : SummableFamily Γ R (σ →₀ ℕ)) (g : Γ) (m : σ →₀ ℕ) :
     ((summableFamilyEquivMvPolynomial s).coeff g).coeff m = (s m).coeff g :=
   (rfl)
 
@@ -90,7 +90,8 @@ variable [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ] [Com
 /-- The formal sum of a summable family indexed by `σ →₀ ℕ` is obtained from the corresponding
 Hahn series over `MvPolynomial σ R` by setting all variables to `1`. -/
 @[simp]
-theorem mapRingHom_eval_one_summableFamilyEquivMvPolynomial (s : SummableFamily Γ R (σ →₀ ℕ)) :
+theorem SummableFamily.mapRingHom_eval_one_summableFamilyEquivMvPolynomial
+    (s : SummableFamily Γ R (σ →₀ ℕ)) :
     mapRingHom (MvPolynomial.eval 1) (summableFamilyEquivMvPolynomial s) = s.hsum := by
   ext g
   rw [coeff_mapRingHom, MvPolynomial.eval_eq,
@@ -150,7 +151,7 @@ theorem coeff_coeff_toMvPowerSeriesOfMvPolynomial (x : (MvPolynomial σ R)⟦Γ�
 
 /-- The coefficients of the power series of a summable family are the members of the family. -/
 @[simp]
-theorem coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial
+theorem SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial
     (s : SummableFamily Γ R (σ →₀ ℕ)) (m : σ →₀ ℕ) :
     MvPowerSeries.coeff m (toMvPowerSeriesOfMvPolynomial (summableFamilyEquivMvPolynomial s)) =
       s m := by
@@ -160,7 +161,7 @@ theorem coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial
 /-- A constant Hahn series `p` over `MvPolynomial σ R` is read as the polynomial `p`, its
 coefficients being regarded as constant Hahn series. -/
 @[simp]
-theorem toMvPowerSeriesOfMvPolynomial_single_zero (p : MvPolynomial σ R) :
+theorem _root_.MvPolynomial.toMvPowerSeriesOfMvPolynomial_single_zero (p : MvPolynomial σ R) :
     toMvPowerSeriesOfMvPolynomial (single (0 : Γ) p) =
       (p.map (C : R →+* R⟦Γ⟧) : MvPowerSeries σ R⟦Γ⟧) := by
   classical
@@ -195,6 +196,6 @@ theorem mem_rangeS_toMvPowerSeriesOfMvPolynomial {y : MvPowerSeries σ R⟦Γ⟧
       ∃ s : SummableFamily Γ R (σ →₀ ℕ), ∀ m, s m = MvPowerSeries.coeff m y := by
   rw [RingHom.mem_rangeS, summableFamilyEquivMvPolynomial.surjective.exists]
   simp only [MvPowerSeries.ext_iff,
-    coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial]
+    SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMvPolynomial]
 
 end HahnSeries
