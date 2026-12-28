@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.Analysis.Normed.Module.UMD.Martingale
-import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
 import TauCeti.MeasureTheory.Measure.Map.Atomless
 import TauCeti.Probability.Martingale.Difference.Localization
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
@@ -23,12 +22,6 @@ constants. To recover the cube bound it suffices to test all filtrations on a si
 nonzero atomless σ-finite space. A positive event of finite measure carries each
 uniform Boolean cube. Pull back `lpDifferences_paleyWalshIncrement_finiteWordBits`
 and extend by zero to get the same scaling factor on both sides.
-
-The forward bound holds on arbitrary spaces. Following
-`CubeBound.eLpNorm_sum_smul_le_of_lpDifferences`, we realize the differences using
-`LpDifferences.exists_martingaleOnCover`. Adding a time-constant martingale and
-applying `CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover`
-allows a random initial value without any global integrability requirement.
 
 ## References
 
@@ -85,47 +78,6 @@ theorem cubeBound_iff_lpDifferences [NormedField 𝕜] [NormedSpace 𝕜 E]
     (ENNReal.rpow_ne_top_of_ne_zero hpos.ne' hfin.ne)).mp ht
 
 variable [RCLike 𝕜] [NormedSpace 𝕜 E]
-
-/-- A cube bound controls contractions of the increments and of an arbitrary
-initially measurable value. The latter need not belong to Lᵖ. -/
-theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
-    {μ : Measure Ω} {F : Filtration ℕ m} {n : ℕ} {d : Fin n → Ω → E}
-    (hC : CubeBound 𝕜 E p C) (hd : LpDifferences μ F p d) (hp : 1 ≤ p) (hptop : p ≠ ∞)
-    {x : Ω → E} (hx : AEStronglyMeasurable[F 0] x μ) (a : 𝕜) (ha : ‖a‖ ≤ 1)
-    (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ ≤ 1) :
-    eLpNorm (fun ω ↦ a • x ω + ∑ i, c i • d i ω) p μ ≤
-      C * eLpNorm (fun ω ↦ x ω + ∑ i, d i ω) p μ := by
-  let := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, hf0, -, -, hdf, hplain⟩ := hd.exists_martingaleOnCover hp
-  obtain ⟨g, hg, hxg⟩ := hx
-  have hgm (j : ℕ) := hg.mono (F.mono (Nat.zero_le j))
-  have hg' : MartingaleOnCover (fun _ ↦ g) F μ :=
-    martingaleOnCover_const_fun hgm (fun j ↦
-      (hgm j).aestronglyMeasurable.sigmaIntegrable (F.le j))
-  let b : ℕ → 𝕜
-    | 0 => a
-    | j + 1 => if hj : j < n then c ⟨j, hj⟩ else 0
-  have hb (j : ℕ) : ‖b j‖ ≤ 1 := by
-    cases j with
-    | zero => exact ha
-    | succ j =>
-      dsimp only [b]
-      split
-      · exact hc _
-      · simp
-  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover (hg'.add hf)
-    hp hptop (fun j _ ↦ b j) (fun _ _ ↦ aestronglyMeasurable_const) (fun j _ ↦ by
-      rw [eLpNorm_exponent_top aestronglyMeasurable_const]
-      exact (eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ hb j)).trans_eq
-        ENNReal.ofReal_one) (n := n)
-  have heq : scalarTransform (fun j _ ↦ b j) ((fun _ ↦ g) + f) n =ᵐ[μ]
-      fun ω ↦ a • x ω + ∑ i, c i • d i ω := by
-    filter_upwards [ae_all_iff.2 hdf, hxg] with ω hω hxω
-    rw [scalarTransform_apply, ← Fin.sum_univ_eq_sum_range]
-    simp only [Pi.add_apply, hf0, Pi.zero_apply, add_zero, add_sub_add_left_eq_sub, hxω]
-    exact congrArg (a • g ω + ·) (sum_congr rfl fun i _ ↦ by
-      simpa only [b, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i))
-  rwa [eLpNorm_congr_ae heq, Pi.add_apply, eLpNorm_congr_ae (hxg.symm.add hplain)] at ht
 
 /-- The same constants are detected with any fixed initial coefficient in the unit
 disk. Taking `a = 0` gives the terminal-denominator test, and taking any scalar sign

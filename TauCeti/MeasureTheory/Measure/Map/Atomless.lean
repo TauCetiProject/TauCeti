@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Order.Disjoint
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
@@ -44,7 +45,7 @@ theorem exists_measurePreserving_of_finite {Ω ι : Type*} [MeasurableSpace Ω]
   have hf : Measurable (e ∘ g) := Measurable.of_discrete.comp hgm
   refine ⟨e ∘ g, hf, Measure.ext_of_singleton fun j ↦ ?_⟩
   obtain ⟨i, rfl⟩ := e.surjective j
-  have he : ⇑e ⁻¹' {e i} = {i} := by ext; simp
-  rw [Measure.map_apply hf (measurableSet_singleton _), preimage_comp, he, hg, hν]
+  rw [Measure.map_apply hf (measurableSet_singleton _), preimage_comp,
+    e.injective.preimage_singleton i, hg, hν]
 
 end MeasureTheory.NoAtoms

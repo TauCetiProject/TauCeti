@@ -31,27 +31,6 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {F : Filtration ℕ m} {p : ℝ≥0∞} {n : ℕ} {d : Fin n → Ω → E}
 
-/-- Scaling the measure by a finite constant preserves finite Lᵖ differences. -/
-theorem smul_measure (hd : LpDifferences μ F p d) {c : ℝ≥0∞} (hc : c ≠ ∞) :
-    LpDifferences (c • μ) F p d := by
-  let := hd.sigmaFiniteFiltration
-  have : SigmaFiniteFiltration (c • μ) F := by
-    refine ⟨fun i ↦ ?_⟩
-    rw [trim_smul, ← ENNReal.coe_toNNReal hc, Measure.coe_nnreal_smul]
-    infer_instance
-  rw [lpDifferences_iff] at hd ⊢
-  intro i
-  refine ⟨(hd i).1.mono_ac Measure.smul_absolutelyContinuous,
-    (hd i).2.1.smul_measure hc, fun A hA hμA ↦ ?_⟩
-  by_cases hc₀ : c = 0
-  · simp [hc₀, IntegrableOn]
-  have hfin : μ A < ∞ := by
-    by_contra! h
-    simp [top_le_iff.mp h, hc₀] at hμA
-  obtain ⟨hint, hzero⟩ := (hd i).2.2 A hA hfin
-  rw [IntegrableOn, Measure.restrict_smul, integral_smul_measure, hzero, smul_zero]
-  exact ⟨hint.smul_measure hc, rfl⟩
-
 /-- Extend finite Lᵖ differences under a restricted measure by zero. Joining the
 filtration with the algebra collapsing the event reveals its complement completely
 and adds no information on the event. -/
