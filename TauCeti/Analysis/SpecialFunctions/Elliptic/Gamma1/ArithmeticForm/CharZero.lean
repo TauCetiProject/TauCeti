@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 /-!
 # Arithmetic modular forms in characteristic zero
 
-Let `N ≥ 4`. Over `ℂ`, taking analytic avatars is an isomorphism from the arithmetic modular forms
+Let `N ≥ 1`. Over `ℂ`, taking analytic avatars is an isomorphism from the arithmetic modular forms
 of weight `k` on `Γ₁(N)` to the modular forms (`TauCeti.arithmeticFormsEquivModularForm`), and from
 the arithmetic cusp forms to the cusp forms (`TauCeti.arithmeticCuspFormsEquivCuspForm`). The
 canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`).
@@ -81,13 +81,13 @@ private theorem analyticAvatar_eq_of_canonicalTateExpansion_eq {f g : weakArithm
     (mem_weakArithmeticForms.mp f.property).isWeakForm_analyticAvatar.mono (Gamma_le_Gamma1 N)
   exact (hw f).eq_of_laurentQExpansion_eq (hw g) (by rw [hexp, hexp, h])
 
-/-- **The `q`-expansion principle in characteristic zero**: for `N ≥ 4`, weak arithmetic modular
-forms of weight `k` on `Γ₁(N)` over a field of characteristic zero are determined by their canonical
-Tate expansions. -/
-theorem canonicalTateExpansion_injective (hN : 4 ≤ N) (K : Type) [Field K] [CharZero K] :
+/-- **The `q`-expansion principle in characteristic zero**: weak arithmetic modular forms of weight
+`k` on `Γ₁(N)` over a field of characteristic zero are determined by their canonical Tate
+expansions. -/
+theorem canonicalTateExpansion_injective (K : Type) [Field K] [CharZero K] :
     Function.Injective (canonicalTateExpansion K N k) := by
   have h : Function.Injective (canonicalTateExpansion ℂ N k) := fun f g hfg ↦
-    Subtype.ext ((mem_weakArithmeticForms.mp f.property).eq_of_analyticAvatar_eq hN
+    Subtype.ext ((mem_weakArithmeticForms.mp f.property).eq_of_analyticAvatar_eq
       (mem_weakArithmeticForms.mp g.property) (analyticAvatar_eq_of_canonicalTateExpansion_eq hfg))
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   exact (canonicalTateExpansion_injective_iff ℚ N k K).mpr
@@ -103,7 +103,7 @@ variable {G : Type*} [FunLike G ℍ ℂ] [AddCommGroup G] [Module ℂ G] [IsAddA
 /-- Taking analytic avatars is an isomorphism from a space `P` of weak arithmetic modular forms to a
 space `G` of functions on the upper half plane, if the avatars of the forms in `P` are the functions
 in `G`. -/
-private noncomputable def avatarEquiv (hN : 4 ≤ N) (hP : P ≤ weakArithmeticForms ℂ N k)
+private noncomputable def avatarEquiv (hP : P ≤ weakArithmeticForms ℂ N k)
     (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val)
     (h' : ∀ F : G, ∃ f : P, analyticAvatar k f.val = F) : P ≃ₗ[ℂ] G :=
   .ofBijective
@@ -115,15 +115,15 @@ private noncomputable def avatarEquiv (hN : 4 ≤ N) (hP : P ≤ weakArithmeticF
         rw [(h _).choose_spec, RingHom.id_apply, FunLike.coe_smul, (h f).choose_spec,
           SetLike.val_smul, analyticAvatar_smul] }
     ⟨fun f g hfg ↦ Subtype.ext <|
-        (mem_weakArithmeticForms.mp (hP f.property)).eq_of_analyticAvatar_eq hN
+        (mem_weakArithmeticForms.mp (hP f.property)).eq_of_analyticAvatar_eq
           (mem_weakArithmeticForms.mp (hP g.property)) <|
             (h f).choose_spec.symm.trans ((congrArg _ hfg).trans (h g).choose_spec),
       fun F ↦ (h' F).imp fun _ hf ↦ DFunLike.coe_injective ((h _).choose_spec.trans hf)⟩
 
-private theorem coe_avatarEquiv_apply (hN : 4 ≤ N) (hP : P ≤ weakArithmeticForms ℂ N k)
+private theorem coe_avatarEquiv_apply (hP : P ≤ weakArithmeticForms ℂ N k)
     (h : ∀ f : P, ∃ F : G, ⇑F = analyticAvatar k f.val)
     (h' : ∀ F : G, ∃ f : P, analyticAvatar k f.val = F) (f : P) :
-    ⇑(avatarEquiv hN hP h h' f) = analyticAvatar k f.val :=
+    ⇑(avatarEquiv hP h h' f) = analyticAvatar k f.val :=
   (h f).choose_spec
 
 end Avatar
@@ -133,104 +133,102 @@ private theorem exists_modularForm_coe_eq (f : arithmeticForms ℂ N k) :
   have hf := mem_arithmeticForms.mp f.property
   hf.toIsWeakArithmeticForm.isArithmeticForm_iff_exists_modularForm.mp hf
 
-private theorem exists_arithmeticForm_analyticAvatar_eq_modularForm (hN : 4 ≤ N)
-    (F : ModularForm (Gamma1 N) k) :
+private theorem exists_arithmeticForm_analyticAvatar_eq_modularForm (F : ModularForm (Gamma1 N) k) :
     ∃ f : arithmeticForms ℂ N k, analyticAvatar k f.val = F :=
-  have ⟨f, hf, hfF⟩ := (ModularFormClass.isWeakForm F).exists_analyticAvatar_eq hN
+  have ⟨f, hf, hfF⟩ := (ModularFormClass.isWeakForm F).exists_analyticAvatar_eq
   have hf' := hf.isArithmeticForm_iff_exists_modularForm.mpr ⟨F, hfF.symm⟩
   ⟨⟨f, mem_arithmeticForms.mpr hf'⟩, hfF⟩
 
-/-- **Arithmetic modular forms over `ℂ` are modular forms**: for `N ≥ 4`, taking analytic avatars is
-an isomorphism from the arithmetic modular forms of weight `k` on `Γ₁(N)` over `ℂ` to the modular
-forms of weight `k` for `Γ₁(N)`. -/
-noncomputable def arithmeticFormsEquivModularForm (hN : 4 ≤ N) (k : ℤ) :
+variable (N) in
+/-- **Arithmetic modular forms over `ℂ` are modular forms**: taking analytic avatars is an
+isomorphism from the arithmetic modular forms of weight `k` on `Γ₁(N)` over `ℂ` to the modular forms
+of weight `k` for `Γ₁(N)`. -/
+noncomputable def arithmeticFormsEquivModularForm (k : ℤ) :
     arithmeticForms ℂ N k ≃ₗ[ℂ] ModularForm (Gamma1 N) k :=
-  avatarEquiv hN arithmeticForms_le_weakArithmeticForms exists_modularForm_coe_eq
-    (exists_arithmeticForm_analyticAvatar_eq_modularForm hN)
+  avatarEquiv arithmeticForms_le_weakArithmeticForms exists_modularForm_coe_eq
+    exists_arithmeticForm_analyticAvatar_eq_modularForm
 
 /-- The modular form attached to an arithmetic modular form `f` is the avatar of `f`. -/
 @[simp]
-theorem coe_arithmeticFormsEquivModularForm_apply (hN : 4 ≤ N) (f : arithmeticForms ℂ N k) :
-    ⇑(arithmeticFormsEquivModularForm hN k f) = analyticAvatar k f.val :=
-  coe_avatarEquiv_apply hN _ _ _ f
+theorem coe_arithmeticFormsEquivModularForm_apply (f : arithmeticForms ℂ N k) :
+    ⇑(arithmeticFormsEquivModularForm N k f) = analyticAvatar k f.val :=
+  coe_avatarEquiv_apply _ _ _ f
 
 /-- The avatar of the arithmetic modular form attached to a modular form `F` is `F`. -/
 @[simp]
-theorem analyticAvatar_arithmeticFormsEquivModularForm_symm (hN : 4 ≤ N)
+theorem analyticAvatar_arithmeticFormsEquivModularForm_symm
     (F : ModularForm (Gamma1 N) k) :
-    analyticAvatar k ((arithmeticFormsEquivModularForm hN k).symm F).val = F := by
-  rw [← coe_arithmeticFormsEquivModularForm_apply hN, LinearEquiv.apply_symm_apply]
+    analyticAvatar k ((arithmeticFormsEquivModularForm N k).symm F).val = F := by
+  rw [← coe_arithmeticFormsEquivModularForm_apply, LinearEquiv.apply_symm_apply]
 
 private theorem exists_cuspForm_coe_eq (f : arithmeticCuspForms ℂ N k) :
     ∃ F : CuspForm (Gamma1 N) k, ⇑F = analyticAvatar k f.val :=
   have hf := mem_arithmeticCuspForms.mp f.property
   hf.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
 
-private theorem exists_arithmeticCuspForm_analyticAvatar_eq_cuspForm (hN : 4 ≤ N)
-    (F : CuspForm (Gamma1 N) k) :
+private theorem exists_arithmeticCuspForm_analyticAvatar_eq_cuspForm (F : CuspForm (Gamma1 N) k) :
     ∃ f : arithmeticCuspForms ℂ N k, analyticAvatar k f.val = F :=
-  have ⟨f, hf, hfF⟩ := (ModularFormClass.isWeakForm F).exists_analyticAvatar_eq hN
+  have ⟨f, hf, hfF⟩ := (ModularFormClass.isWeakForm F).exists_analyticAvatar_eq
   have hf' := hf.isArithmeticCuspForm_iff_exists_cuspForm.mpr ⟨F, hfF.symm⟩
   ⟨⟨f, mem_arithmeticCuspForms.mpr hf'⟩, hfF⟩
 
-/-- **Arithmetic cusp forms over `ℂ` are cusp forms**: for `N ≥ 4`, taking analytic avatars is an
-isomorphism from the arithmetic cusp forms of weight `k` on `Γ₁(N)` over `ℂ` to the cusp forms of
-weight `k` for `Γ₁(N)`. -/
-noncomputable def arithmeticCuspFormsEquivCuspForm (hN : 4 ≤ N) (k : ℤ) :
+variable (N) in
+/-- **Arithmetic cusp forms over `ℂ` are cusp forms**: taking analytic avatars is an isomorphism
+from the arithmetic cusp forms of weight `k` on `Γ₁(N)` over `ℂ` to the cusp forms of weight `k` for
+`Γ₁(N)`. -/
+noncomputable def arithmeticCuspFormsEquivCuspForm (k : ℤ) :
     arithmeticCuspForms ℂ N k ≃ₗ[ℂ] CuspForm (Gamma1 N) k :=
-  avatarEquiv hN arithmeticCuspForms_le_weakArithmeticForms exists_cuspForm_coe_eq
-    (exists_arithmeticCuspForm_analyticAvatar_eq_cuspForm hN)
+  avatarEquiv arithmeticCuspForms_le_weakArithmeticForms exists_cuspForm_coe_eq
+    exists_arithmeticCuspForm_analyticAvatar_eq_cuspForm
 
 /-- The cusp form attached to an arithmetic cusp form `f` is the avatar of `f`. -/
 @[simp]
-theorem coe_arithmeticCuspFormsEquivCuspForm_apply (hN : 4 ≤ N) (f : arithmeticCuspForms ℂ N k) :
-    ⇑(arithmeticCuspFormsEquivCuspForm hN k f) = analyticAvatar k f.val :=
-  coe_avatarEquiv_apply hN _ _ _ f
+theorem coe_arithmeticCuspFormsEquivCuspForm_apply (f : arithmeticCuspForms ℂ N k) :
+    ⇑(arithmeticCuspFormsEquivCuspForm N k f) = analyticAvatar k f.val :=
+  coe_avatarEquiv_apply _ _ _ f
 
 /-- The avatar of the arithmetic cusp form attached to a cusp form `F` is `F`. -/
 @[simp]
-theorem analyticAvatar_arithmeticCuspFormsEquivCuspForm_symm (hN : 4 ≤ N)
+theorem analyticAvatar_arithmeticCuspFormsEquivCuspForm_symm
     (F : CuspForm (Gamma1 N) k) :
-    analyticAvatar k ((arithmeticCuspFormsEquivCuspForm hN k).symm F).val = F := by
-  rw [← coe_arithmeticCuspFormsEquivCuspForm_apply hN, LinearEquiv.apply_symm_apply]
+    analyticAvatar k ((arithmeticCuspFormsEquivCuspForm N k).symm F).val = F := by
+  rw [← coe_arithmeticCuspFormsEquivCuspForm_apply, LinearEquiv.apply_symm_apply]
 
 /-! ### Dimensions -/
 
 section Dimension
 
-variable (hN : 4 ≤ N) (K : Type) [Field K] [CharZero K]
+variable (K : Type) [Field K] [CharZero K]
 
-include hN
-
-/-- For `N ≥ 4`, the space of arithmetic modular forms of weight `k` on `Γ₁(N)` over a field of
-characteristic zero is finite dimensional. -/
+/-- The space of arithmetic modular forms of weight `k` on `Γ₁(N)` over a field of characteristic
+zero is finite dimensional. -/
 theorem arithmeticForms.finite_of_charZero : Module.Finite K (arithmeticForms K N k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticForms.finite_iff ℚ N k K, ← arithmeticForms.finite_iff ℚ N k ℂ]
-  exact .equiv (arithmeticFormsEquivModularForm hN k).symm
+  exact .equiv (arithmeticFormsEquivModularForm N k).symm
 
-/-- For `N ≥ 4`, the space of arithmetic modular forms of weight `k` on `Γ₁(N)` over a field of
-characteristic zero has the dimension of the space of modular forms of weight `k` for `Γ₁(N)`. -/
+/-- The space of arithmetic modular forms of weight `k` on `Γ₁(N)` over a field of characteristic
+zero has the dimension of the space of modular forms of weight `k` for `Γ₁(N)`. -/
 theorem arithmeticForms.finrank_eq_modularForm :
     Module.finrank K (arithmeticForms K N k) = Module.finrank ℂ (ModularForm (Gamma1 N) k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticForms.finrank_eq ℚ N k K, ← arithmeticForms.finrank_eq ℚ N k ℂ,
-    (arithmeticFormsEquivModularForm hN k).finrank_eq]
+    (arithmeticFormsEquivModularForm N k).finrank_eq]
 
-/-- For `N ≥ 4`, the space of arithmetic cusp forms of weight `k` on `Γ₁(N)` over a field of
-characteristic zero is finite dimensional. -/
+/-- The space of arithmetic cusp forms of weight `k` on `Γ₁(N)` over a field of characteristic zero
+is finite dimensional. -/
 theorem arithmeticCuspForms.finite_of_charZero : Module.Finite K (arithmeticCuspForms K N k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticCuspForms.finite_iff ℚ N k K, ← arithmeticCuspForms.finite_iff ℚ N k ℂ]
-  exact .equiv (arithmeticCuspFormsEquivCuspForm hN k).symm
+  exact .equiv (arithmeticCuspFormsEquivCuspForm N k).symm
 
-/-- For `N ≥ 4`, the space of arithmetic cusp forms of weight `k` on `Γ₁(N)` over a field of
-characteristic zero has the dimension of the space of cusp forms of weight `k` for `Γ₁(N)`. -/
+/-- The space of arithmetic cusp forms of weight `k` on `Γ₁(N)` over a field of characteristic zero
+has the dimension of the space of cusp forms of weight `k` for `Γ₁(N)`. -/
 theorem arithmeticCuspForms.finrank_eq_cuspForm :
     Module.finrank K (arithmeticCuspForms K N k) = Module.finrank ℂ (CuspForm (Gamma1 N) k) := by
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   rw [arithmeticCuspForms.finrank_eq ℚ N k K, ← arithmeticCuspForms.finrank_eq ℚ N k ℂ,
-    (arithmeticCuspFormsEquivCuspForm hN k).finrank_eq]
+    (arithmeticCuspFormsEquivCuspForm N k).finrank_eq]
 
 end Dimension
 
@@ -238,7 +236,7 @@ end Dimension
 
 section Rationality
 
-variable (hN : 4 ≤ N) (K : Type) [Field K] [CharZero K] [Algebra K ℂ]
+variable (K : Type) [Field K] [CharZero K] [Algebra K ℂ]
 
 omit [CharZero K] in
 /-- Let `P'` be a space of weak forms over `ℂ`, identified by avatars with a space `G` of modular
@@ -268,31 +266,28 @@ private theorem exists_analyticAvatar_iff_qExpansion_coeff_mem {G : Type*} [FunL
   refine exists_congr fun f ↦ ?_
   rw [Equiv.eq_symm_apply, ← he, ← ha, DFunLike.coe_fn_eq]
 
-include hN
-
-/-- **Rationality of modular forms is read off from the `q`-expansion.** Let `N ≥ 4`, and let `K` be
-a field with an embedding into `ℂ`. A modular form of weight `k` for `Γ₁(N)` is the avatar of an
-arithmetic modular form over `K` if and only if the coefficients of its `q`-expansion at `i∞` lie in
-`K`. -/
+/-- **Rationality of modular forms is read off from the `q`-expansion.** Let `K` be a field with an
+embedding into `ℂ`. A modular form of weight `k` for `Γ₁(N)` is the avatar of an arithmetic modular
+form over `K` if and only if the coefficients of its `q`-expansion at `i∞` lie in `K`. -/
 theorem exists_arithmeticForm_iff_qExpansion_coeff_mem (F : ModularForm (Gamma1 N) k) :
     (∃ f : arithmeticForms K N k, analyticAvatar k (extendScalarsRule ℂ f.val) = F) ↔
       ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) :=
   exists_analyticAvatar_iff_qExpansion_coeff_mem K arithmeticForms_le_weakArithmeticForms
-    (arithmeticForms.coe_extendScalars ℂ) (arithmeticFormsEquivModularForm hN k).toEquiv
-    (coe_arithmeticFormsEquivModularForm_apply hN)
-    (arithmeticForms.mem_range_extendScalars_iff_coeff (canonicalTateExpansion_injective hN K)) F
+    (arithmeticForms.coe_extendScalars ℂ) (arithmeticFormsEquivModularForm N k).toEquiv
+    coe_arithmeticFormsEquivModularForm_apply
+    (arithmeticForms.mem_range_extendScalars_iff_coeff (canonicalTateExpansion_injective K)) F
 
-/-- **Rationality of cusp forms is read off from the `q`-expansion.** Let `N ≥ 4`, and let `K` be a
-field with an embedding into `ℂ`. A cusp form of weight `k` for `Γ₁(N)` is the avatar of an
-arithmetic cusp form over `K` if and only if its `q`-expansion at `i∞` has coefficients in `K`. -/
+/-- **Rationality of cusp forms is read off from the `q`-expansion.** Let `K` be a field with an
+embedding into `ℂ`. A cusp form of weight `k` for `Γ₁(N)` is the avatar of an arithmetic cusp form
+over `K` if and only if its `q`-expansion at `i∞` has coefficients in `K`. -/
 theorem exists_arithmeticCuspForm_iff_qExpansion_coeff_mem (F : CuspForm (Gamma1 N) k) :
     (∃ f : arithmeticCuspForms K N k, analyticAvatar k (extendScalarsRule ℂ f.val) = F) ↔
       ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) :=
   exists_analyticAvatar_iff_qExpansion_coeff_mem K arithmeticCuspForms_le_weakArithmeticForms
-    (arithmeticCuspForms.coe_extendScalars ℂ) (arithmeticCuspFormsEquivCuspForm hN k).toEquiv
-    (coe_arithmeticCuspFormsEquivCuspForm_apply hN)
+    (arithmeticCuspForms.coe_extendScalars ℂ) (arithmeticCuspFormsEquivCuspForm N k).toEquiv
+    coe_arithmeticCuspFormsEquivCuspForm_apply
     (arithmeticCuspForms.mem_range_extendScalars_iff_coeff
-      (canonicalTateExpansion_injective hN K)) F
+      (canonicalTateExpansion_injective K)) F
 
 end Rationality
 
