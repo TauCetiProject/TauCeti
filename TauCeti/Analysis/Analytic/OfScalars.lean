@@ -969,3 +969,30 @@ theorem isBigO_pow_of_hasSum_mul_pow_mul_add {𝕜 : Type*} [NontriviallyNormedF
 end Tail
 
 end TauCeti
+
+namespace TauCeti
+
+/-- The real coefficient-norm series has the same convergence radius as the scalar series. -/
+theorem radius_ofScalars_norm {𝕜 : Type*} [NontriviallyNormedField 𝕜] (c : ℕ → 𝕜) :
+    (FormalMultilinearSeries.ofScalars ℝ fun n ↦ ‖c n‖).radius =
+      (FormalMultilinearSeries.ofScalars 𝕜 c).radius := by
+  simp only [FormalMultilinearSeries.radius, FormalMultilinearSeries.ofScalars_norm, norm_norm]
+
+/-- The real majorant of the reindexed derivative coefficients is summable strictly inside
+any scalar power series's convergence radius, including over nondensely normed fields. -/
+theorem summable_descFactorial_norm_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (d : ℕ) {ρ : ℝ≥0}
+    (hρ : (ρ : ℝ≥0∞) < (FormalMultilinearSeries.ofScalars 𝕜 c).radius) :
+    Summable (fun k : ℕ ↦ ((k + d).descFactorial d : ℝ) *
+      ‖c (k + d)‖ * (ρ : ℝ) ^ k) := by
+  have hnorm : ‖(ρ : ℝ)‖₊ = ρ := by
+    ext
+    simp only [coe_nnNorm, Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg]
+  have hρ' : ‖(ρ : ℝ)‖ₑ <
+      (FormalMultilinearSeries.ofScalars ℝ fun n ↦ ‖c n‖).radius := by
+    simpa only [radius_ofScalars_norm, eNorm_eq_nnNorm, hnorm] using hρ
+  have h := (hasSum_iteratedDeriv_tsum_mul_pow (fun n ↦ ‖c n‖) hρ' d).summable
+  have htail := (summable_nat_add_iff d).2 h
+  simpa only [Nat.add_sub_cancel, mul_comm, mul_left_comm, mul_assoc] using htail
+
+end TauCeti

@@ -25,7 +25,7 @@ parameters (DLMF 16.3.1 in regularized form):
 dⁿ/dzⁿ 𝐅(𝐚; 𝐛; z) = (a₁)ₙ ⋯ (a_p)ₙ 𝐅(𝐚 + n; 𝐛 + n; z),
 ```
 
-and the operator `ϑ + c`, `ϑ = z d/dz` (`Complex.thetaShift c`), raises an upper parameter and
+and the operator `ϑ + c`, `ϑ = z d/dz` (`TauCeti.shiftedEulerOp c`), raises an upper parameter and
 lowers a lower one (Duverney (3.40)–(3.41)):
 
 ```text
@@ -48,25 +48,24 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 
 ## Main definitions
 
-* `Complex.thetaShift c g`: the function `z ↦ z g′(z) + c g(z)`, that is `(ϑ + c) g`.
+* `TauCeti.shiftedEulerOp c g`: the function `z ↦ z g′(z) + c g(z)`, that is `(ϑ + c) g`.
 
 ## Main results
 
-* `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: on a power series
+* `HasFPowerSeriesOnBall.shiftedEulerOp`, `HasFPowerSeriesOnBall.foldr_shiftedEulerOp`: on a
+  power series
   `ϑ + c` multiplies the `n`-th coefficient by `c + n`, and `(ϑ + c₁) ⋯ (ϑ + c_k)` by
   `(c₁ + n) ⋯ (c_k + n)`.
-* `TauCeti.shiftedEulerOp_eq_thetaShift`: the shifted Euler operator `TauCeti.shiftedEulerOp c`
-  is `ϑ + c`.
-* `Filter.EventuallyEq.foldr_thetaShift`: products of shifts depend only on the germ.
-* `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift` and their `foldr` forms: these
+* `Filter.EventuallyEq.foldr_shiftedEulerOp`: products of shifts depend only on the germ.
+* `TauCeti.shiftedEulerOp_const_mul`, `AnalyticOnNhd.shiftedEulerOp` and their `foldr` forms: these
   operators commute with constants and preserve analyticity.
 * `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` is holomorphic on
   its domain.
 * `Complex.hasDerivAt_regularizedGeneralizedHypergeometric`: its derivative,
   `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`.
 * `Complex.iteratedDeriv_regularizedGeneralizedHypergeometric`: DLMF 16.3.1 in regularized form.
-* `Complex.thetaShift_regularizedGeneralizedHypergeometric_top`,
-  `Complex.thetaShift_regularizedGeneralizedHypergeometric_bottom`: the first-order relations in
+* `TauCeti.shiftedEulerOp_regularizedGeneralizedHypergeometric_top`,
+  `TauCeti.shiftedEulerOp_regularizedGeneralizedHypergeometric_bottom`: the first-order relations in
   an upper and in a lower parameter.
 * `Complex.hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric`,
   `Complex.iteratedDeriv_cpow_mul_16_3_4`: DLMF 16.3.4 in regularized form.
@@ -91,42 +90,6 @@ open FormalMultilinearSeries (ofScalars)
 open scoped ENNReal Topology
 
 namespace Complex
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
-theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ}
-    (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
-    l.foldr Complex.thetaShift f =ᶠ[𝓝 z] l.foldr Complex.thetaShift g := by
-  induction l with
-  | nil => exact h
-  | cons s l ih =>
-    simpa only [List.foldr_cons, Function.iterate_one, TauCeti.shiftedEulerOp_eq_thetaShift] using
-      ih.iterate_shiftedEulerOp s 1
-
-/-- The operator `ϑ + s` commutes with multiplication by constants. -/
-theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :
-    thetaShift s (fun z => k * f z) = fun z => k * thetaShift s f z := by
-  funext z
-  simp only [thetaShift_apply, deriv_const_mul_field]
-  ring
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` commutes with multiplication by constants. -/
-theorem foldr_thetaShift_const_mul (k : ℂ) (f : ℂ → ℂ) (l : List ℂ) :
-    l.foldr thetaShift (fun z => k * f z) = fun z => k * l.foldr thetaShift f z := by
-  exact List.foldr_hom (fun g : ℂ → ℂ => fun z => k * g z)
-    (g₁ := thetaShift) (g₂ := thetaShift) (fun s => thetaShift_const_mul s k)
-
-/-- The operator `ϑ + s` preserves analyticity on a set. -/
-theorem _root_.AnalyticOnNhd.thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)
-    (s : ℂ) : AnalyticOnNhd ℂ (Complex.thetaShift s f) U := by
-  rw [thetaShift_def]
-  exact (analyticOnNhd_id.mul hf.deriv).add (analyticOnNhd_const.mul hf)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` preserves analyticity on a set. -/
-theorem _root_.AnalyticOnNhd.foldr_thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)
-    (l : List ℂ) : AnalyticOnNhd ℂ (l.foldr Complex.thetaShift f) U := by
-  induction l with
-  | nil => exact hf
-  | cons s l ih => exact ih.thetaShift s
 
 /-! ### The hypergeometric function -/
 
@@ -191,46 +154,49 @@ theorem iteratedDeriv_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
 
 /-- A first-order relation `(ϑ + c) 𝐅(𝐚; 𝐛; ·) = d 𝐅(𝐚′; 𝐛′; ·)` on the domain, from the relation
 `(n + c) cₙ = d c′ₙ` between the coefficients of Mathlib's series. -/
-private theorem thetaShift_regularizedGeneralizedHypergeometric_of_coeff {a b a' b' : Multiset ℂ}
+private theorem shiftedEulerOp_regularizedGeneralizedHypergeometric_of_coeff
+    {a b a' b' : Multiset ℂ}
     (h : a.card ≤ b.card + 1) (ha : a'.card = a.card) (hb : b'.card = b.card) {c d : ℂ}
     (hcoeff : ∀ n : ℕ, (n + c) * regularizedHGFunCoeff a b n = d * regularizedHGFunCoeff a' b' n)
     {z : ℂ} (hz : z ∈ hgDomain a b) :
-    thetaShift c (regularizedGeneralizedHypergeometric a b) z =
+    TauCeti.shiftedEulerOp c (regularizedGeneralizedHypergeometric a b) z =
       d * regularizedGeneralizedHypergeometric a' b' z := by
   have h' : a'.card ≤ b'.card + 1 := by omega
   have hA := analyticOnNhd_regularizedGeneralizedHypergeometric h
   have hA' := analyticOnNhd_regularizedGeneralizedHypergeometric h'
   rw [hgDomain_congr_card ha hb] at hA'
   refine eqOn_hgDomain_of_eqOn_ball (g := fun w => d * regularizedGeneralizedHypergeometric a' b' w)
-    (hA.thetaShift c) (analyticOnNhd_const.mul hA') (fun w hw => ?_) hz
+    (hA.shiftedEulerOp c) (analyticOnNhd_const.mul hA') (fun w hw => ?_) hz
   rw [mem_ball_zero_iff] at hw
   have hr := enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw
   have e := (regularizedGeneralizedHypergeometric_eventuallyEq
-    (a := a) (b := b) hw).foldr_thetaShift [c]
+    (a := a) (b := b) hw).foldr_shiftedEulerOp [c]
   simp only [List.foldr_cons, List.foldr_nil] at e
   simp only [e.eq_of_nhds, (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
-  refine (((hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hr)).thetaShift
+  refine (((hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hr)).shiftedEulerOp
     c).hasSum_ofScalars hr).unique
     (((hasSum_regularizedHGFun_of_card_le_add_one h' hw).mul_left d).congr_fun fun n => ?_)
   linear_combination w ^ n * hcoeff n
 
 /-- **The first-order relation in an upper parameter**: on the domain, for all parameters with at
 most one more upper than lower parameter, `(ϑ + a₀) 𝐅(a₀, 𝐚; 𝐛; z) = a₀ 𝐅(a₀ + 1, 𝐚; 𝐛; z)`. -/
-theorem thetaShift_regularizedGeneralizedHypergeometric_top {a₀ : ℂ} {a b : Multiset ℂ}
+theorem shiftedEulerOp_regularizedGeneralizedHypergeometric_top {a₀ : ℂ} {a b : Multiset ℂ}
     (h : a.card ≤ b.card) {z : ℂ} (hz : z ∈ hgDomain (a₀ ::ₘ a) b) :
-    thetaShift a₀ (regularizedGeneralizedHypergeometric (a₀ ::ₘ a) b) z =
+    TauCeti.shiftedEulerOp a₀ (regularizedGeneralizedHypergeometric (a₀ ::ₘ a) b) z =
       a₀ * regularizedGeneralizedHypergeometric ((a₀ + 1) ::ₘ a) b z := by
-  exact thetaShift_regularizedGeneralizedHypergeometric_of_coeff (by simpa using h) (by simp) rfl
+  exact shiftedEulerOp_regularizedGeneralizedHypergeometric_of_coeff
+    (by simpa using h) (by simp) rfl
     (mul_regularizedHGFunCoeff_cons_left a₀ a b) hz
 
 /-- **The first-order relation in a lower parameter**: on the domain, for all parameters with at
 most one more upper than lower parameter, `(ϑ + b₀ - 1) 𝐅(𝐚; b₀, 𝐛; z) = 𝐅(𝐚; b₀ - 1, 𝐛; z)`. -/
-theorem thetaShift_regularizedGeneralizedHypergeometric_bottom {b₀ : ℂ} {a b : Multiset ℂ}
+theorem shiftedEulerOp_regularizedGeneralizedHypergeometric_bottom {b₀ : ℂ} {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 2) {z : ℂ} (hz : z ∈ hgDomain a (b₀ ::ₘ b)) :
-    thetaShift (b₀ - 1) (regularizedGeneralizedHypergeometric a (b₀ ::ₘ b)) z =
+    TauCeti.shiftedEulerOp (b₀ - 1) (regularizedGeneralizedHypergeometric a (b₀ ::ₘ b)) z =
       regularizedGeneralizedHypergeometric a ((b₀ - 1) ::ₘ b) z := by
   rw [← one_mul (regularizedGeneralizedHypergeometric a ((b₀ - 1) ::ₘ b) z)]
-  refine thetaShift_regularizedGeneralizedHypergeometric_of_coeff (by simpa using h) rfl (by simp)
+  refine shiftedEulerOp_regularizedGeneralizedHypergeometric_of_coeff
+    (by simpa using h) rfl (by simp)
     (fun n => ?_) hz
   rw [one_mul, ← Multiset.erase_cons_head b₀ b, ← mul_regularizedHGFunCoeff_of_mem_right a n
     (Multiset.mem_cons_self b₀ b), Multiset.erase_cons_head]
@@ -244,8 +210,8 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
     HasDerivAt (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric a (γ ::ₘ b) w)
       (z ^ (γ - 1 - 1) * regularizedGeneralizedHypergeometric a ((γ - 1) ::ₘ b) z) z := by
   have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
-  have hθ := thetaShift_regularizedGeneralizedHypergeometric_bottom h hz'
-  rw [thetaShift_apply] at hθ
+  have hθ := shiftedEulerOp_regularizedGeneralizedHypergeometric_bottom h hz'
+  rw [TauCeti.shiftedEulerOp_apply] at hθ
   rw [hF.deriv] at hθ
   have hq : z ^ (γ - 1) = z ^ (γ - 1 - 1) * z := by
     -- Write the exponent as a sum `(γ - 1 - 1) + 1`, so that `cpow_add` splits off `z ^ 1`.

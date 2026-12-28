@@ -146,16 +146,6 @@ theorem scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero_of_isNonresonan
       rw [shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
         hα hU hz, mul_zero]
 
-/-- Each branch of a complete nonresonant root family solves the logarithmic-cover equation. -/
-theorem scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    (i : Fin s) {z : ℂ} (hz : ‖Complex.exp z‖ₑ < r) :
-    scalarLogCoverOperator s U (frobeniusLogCoverSolution s u (a i)) z = 0 :=
-  scalarLogCoverOperator_frobeniusLogCoverSolution_eq_zero_of_isNonresonantIndicialExponent
-    (hroots.isNonresonantIndicialExponent hnr i) hU hz
-
 /-- Deck translation by one positive period multiplies the logarithmic-cover expression by
 `exp (2πi a)`. Under the convergence hypotheses of
 `analyticAt_frobeniusLogCoverSolution`, this identity describes one-turn analytic continuation. -/

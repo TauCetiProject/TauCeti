@@ -24,7 +24,8 @@ This file develops normalized Frobenius solutions for a scalar Euler equation
 Unlike the second-order regular-singular theory, the order is arbitrary.  The coefficient
 recursion is defined before any convergence hypothesis is imposed. This file proves full-radius
 convergence in `le_radius_ofScalars_normalizedFrobeniusCoeff`, constructs slit-plane solutions,
-and shows that the normalized Euler-jet determinant is nonzero near zero.
+and shows that injectively indexed exponents give a nonzero normalized Euler-jet determinant
+near zero.
 
 ## Provenance
 
@@ -357,12 +358,13 @@ theorem frobeniusEquationCoeff_normalized_eq_zero_of_isNonresonantIndicialExpone
   | succ n =>
       exact frobeniusEquationCoeff_normalized_succ_eq_zero (hα.shift_ne_zero (Nat.succ_pos n))
 
-/-- A normalized coefficient family satisfying every nonresonant coefficient equation is
-uniquely the Frobenius recurrence. No convergence or analytic coefficient functions are required. -/
+/-- A normalized coefficient family satisfying every positive-index coefficient equation is
+uniquely the Frobenius recurrence when the positive-shift denominators are nonzero. Neither an
+indicial root nor convergence or analytic coefficient functions are required. -/
 theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
     {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ} {c : ℕ → ℂ}
     (hshift : ∀ n : ℕ, 0 < n → eulerIndicial s u (α + n) ≠ 0) (hc₀ : c 0 = 1)
-    (hc : ∀ n, frobeniusEquationCoeff s u α c n = 0) :
+    (hc : ∀ n, frobeniusEquationCoeff s u α c (n + 1) = 0) :
     c = normalizedFrobeniusCoeff s u α := by
   funext n
   induction n using Nat.strong_induction_on with
@@ -371,7 +373,7 @@ theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
       | zero => simpa only [normalizedFrobeniusCoeff_zero] using hc₀
       | succ n =>
           have hI := hshift (n + 1) (Nat.succ_pos n)
-          have heq := hc (n + 1)
+          have heq := hc n
           rw [frobeniusEquationCoeff_apply] at heq
           have hsum : (∑ k : Fin (n + 1), ∑ j : Fin s,
               u j (n + 1 - (k : ℕ)) * (α + (k : ℕ)) ^ (j : ℕ) * c k) =
@@ -385,15 +387,6 @@ theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
           rw [normalizedFrobeniusCoeff_succ]
           field_simp
           linear_combination heq
-
-/-- Every coefficient equation holds for the normalized series attached to a root in a complete
-nonresonant root family. -/
-theorem frobeniusEquationCoeff_normalized_eq_zero {s : ℕ} {u : Fin s → ℕ → ℂ}
-    {α : Fin s → ℂ} (hroots : IsIndicialRootFamily s u α) (hnr : PairwiseNonintegral α)
-    (i : Fin s) (n : ℕ) :
-    frobeniusEquationCoeff s u (α i) (normalizedFrobeniusCoeff s u (α i)) n = 0 := by
-  exact frobeniusEquationCoeff_normalized_eq_zero_of_isNonresonantIndicialExponent
-    (hroots.isNonresonantIndicialExponent hnr i) n
 
 /-- Once the leading monomial dominates the lower terms, half its norm bounds the indicial
 polynomial from below. -/
@@ -499,23 +492,6 @@ theorem le_radius_ofScalars_normalizedFrobeniusCoeff {s : ℕ}
   rw [ofScalars_norm]
   exact hbound n
 
-/-- The reindexed derivative coefficients of any scalar power series are normally summable
-on a closed disc strictly inside its convergence radius. -/
-theorem summable_descFactorial_norm_of_lt_radius {c : ℕ → ℂ} (d : ℕ)
-    {ρ : ℝ≥0} (hρ : (ρ : ℝ≥0∞) < (ofScalars ℂ c).radius) :
-    Summable (fun k : ℕ ↦ ((k + d).descFactorial d : ℝ) *
-      ‖c (k + d)‖ * (ρ : ℝ) ^ k) := by
-  have hnorm : ‖(ρ : ℂ)‖₊ = ρ := by
-    ext
-    simp only [coe_nnNorm, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg]
-  have hρ' : ‖(ρ : ℂ)‖ₑ < (ofScalars ℂ c).radius := by
-    simpa only [eNorm_eq_nnNorm, hnorm] using hρ
-  have h := (hasSum_iteratedDeriv_tsum_mul_pow c hρ' d).summable.norm
-  have htail := (summable_nat_add_iff d).2 h
-  simpa only [norm_mul, Complex.norm_natCast, norm_pow, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg, Nat.add_sub_cancel, mul_comm, mul_left_comm,
-    mul_assoc] using htail
-
 /-- The totalized coefficient-series expression for the normalized Frobenius factor.
 Its analyticity on the coefficient disc is established separately under radius hypotheses. -/
 def frobeniusHolomorphicFactor (s : ℕ) (u : Fin s → ℕ → ℂ) (α : ℂ) (q : ℂ) : ℂ :=
@@ -543,8 +519,8 @@ open TauCeti
 
 namespace TauCeti
 
-/-- The normalized holomorphic Frobenius factor solves the shifted Euler equation on the common
-coefficient disc.  This is the analytic, rather than merely formal, form of the full collection
+/-- At a nonresonant indicial exponent, the normalized holomorphic Frobenius factor solves the
+shifted Euler equation on the common coefficient disc. This is the analytic form of the collection
 of coefficient equations. -/
 theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
     {s : ℕ} {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
@@ -598,19 +574,6 @@ theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonant
   rw [← Finset.sum_mul, ← add_mul, shiftedEulerEquationCoeff_eq_frobeniusEquationCoeff]
   exact mul_eq_zero_of_left
     (frobeniusEquationCoeff_normalized_eq_zero_of_isNonresonantIndicialExponent hα n) _
-
-/-- A complete nonresonant root family supplies the single-exponent hypotheses for each indexed
-branch. -/
-theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
-    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    (i : Fin s) {q : ℂ} (hq : ‖q‖ₑ < r) :
-    ((TauCeti.shiftedEulerOp (a i))^[s]) (frobeniusHolomorphicFactor s u (a i)) q +
-        ∑ j : Fin s, U j q * ((TauCeti.shiftedEulerOp (a i))^[j])
-          (frobeniusHolomorphicFactor s u (a i)) q = 0 := by
-  exact shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
-    (hroots.isNonresonantIndicialExponent hnr i) hU hq
 
 end TauCeti
 
@@ -675,7 +638,8 @@ theorem scalarEulerOperator_frobeniusSlitSolution_eq_zero {s : ℕ}
     (hroots.isNonresonantIndicialExponent hnr i) hU hqS hqr
 
 /-- Under coefficient-radius bounds, every Euler jet of the slit-plane expression is
-holomorphic on the common coefficient disc; this does not assert the ODE equation. -/
+holomorphic on the intersection of the coefficient disc with the principal slit plane;
+this does not assert holomorphy across the branch cut or the ODE equation. -/
 theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
     {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {α : ℂ}
     (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius)
@@ -718,7 +682,7 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
       ih, pow_succ]
     ring
 
-/-- The normalized Euler-jet matrix of the complete Frobenius family. -/
+/-- The normalized coefficient-series Euler-jet matrix for arbitrary indexed exponents. -/
 def normalizedEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) : Matrix (Fin s) (Fin s) ℂ :=
   fun i d ↦ ((TauCeti.shiftedEulerOp (a i))^[(d : ℕ)])
@@ -733,7 +697,7 @@ theorem normalizedEulerJetMatrix_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
   simp only [normalizedEulerJetMatrix]
 
 /-- The normalized Euler-jet matrix at the singular point is exactly the Vandermonde matrix of
-the indicial roots. -/
+the indexed exponents, without any root-family hypothesis. -/
 @[simp] theorem normalizedEulerJetMatrix_zero (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) :
     normalizedEulerJetMatrix s u a 0 = Matrix.vandermonde a := by
@@ -768,8 +732,8 @@ theorem continuousAt_det_normalizedEulerJetMatrix {s : ℕ}
     simpa only [normalizedEulerJetMatrix_apply] using hentry i d
   exact continuous_id.matrix_det.continuousAt.comp' hmatrix
 
-/-- Consequently, the normalized Euler-jet determinant stays nonzero on some entire disc about
-the cusp. -/
+/-- For injectively indexed exponents, the normalized Euler-jet determinant stays nonzero on
+some disc about the cusp. -/
 theorem exists_norm_lt_det_normalizedEulerJetMatrix_ne_zero {s : ℕ}
     {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (ha : Function.Injective a)

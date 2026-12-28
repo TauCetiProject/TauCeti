@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
-import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -216,25 +215,7 @@ theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → �
 
 end TauCeti.UpperHalfPlane
 
-namespace UpperHalfPlane
 
-open Complex Filter Topology
-
-/-- The canonical logarithmic covering coordinate of the upper half-plane. -/
-def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
-
-/-- Evaluation of the width-one logarithmic cusp coordinate. -/
-@[simp] theorem cuspLogCoordinate_apply (τ : ℍ) :
-    τ.cuspLogCoordinate = 2 * Real.pi * I * (τ : ℂ) := by
-  simp only [cuspLogCoordinate]
-
-/-- Simplify the outer exponential before expanding the coordinate formula. -/
-@[simp↓]
-theorem exp_cuspLogCoordinate (τ : ℍ) :
-    Complex.exp (τ.cuspLogCoordinate) = Function.Periodic.qParam 1 τ := by
-  simp [cuspLogCoordinate, Function.Periodic.qParam]
-
-end UpperHalfPlane
 
 namespace DifferentiableAt
 
@@ -270,8 +251,11 @@ theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : 
         (g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z)
   have hc : HasDerivAt (fun z : ℂ ↦ 2 * Real.pi * I * z) (2 * Real.pi * I) τ := by
     convert (hasDerivAt_id (τ : ℂ)).const_mul (2 * Real.pi * I) using 1 <;> simp
+  have hg' : HasDerivAt g (deriv g (τ.cuspLogCoordinate))
+      (2 * Real.pi * I * (τ : ℂ)) := by
+    simpa only [UpperHalfPlane.cuspLogCoordinate_apply] using hg.hasDerivAt
   rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
-    (hg.hasDerivAt.comp (τ : ℂ) hc).deriv]
+    (hg'.comp (τ : ℂ) hc).deriv]
   field_simp
 
 end DifferentiableAt

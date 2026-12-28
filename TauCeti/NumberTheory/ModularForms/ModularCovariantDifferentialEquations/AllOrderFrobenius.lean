@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Complex.AllOrderFrobenius.LogCover
-public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 
 /-!
 # First-order Serre transport and Frobenius cusp solutions
 
 The fixed-weight first-order Serre operator is transported through width-one cusp coordinates.
-Convergent Frobenius branches at a single indicial root solve the resulting first-order Serre
+Under the stated sufficient hypotheses, convergent branches at a single indicial root solve the
+resulting first-order Serre
 equation on the small-`q` cusp region. Arbitrary-order Serre-to-Euler conversion is not asserted
 here. For scalar all-order logarithmic-cover solutions and their deck-translation law, see
 `TauCeti.Analysis.ODE.Complex.AllOrderFrobenius.LogCover`.
@@ -33,19 +33,11 @@ the scalar Euler coefficient `β`. -/
 def firstOrderSerreCoeff (k : ℂ) (β : ℂ → ℂ) (_ : Fin 1) (τ : ℍ) : ℂ :=
   β (Function.Periodic.qParam 1 τ) + k / 12 * EisensteinSeries.E2 τ
 
-/-- A first-order scalar Euler coefficient family. -/
-def firstOrderEulerCoeff (β : ℂ → ℂ) (_ : Fin 1) : ℂ → ℂ := β
-
 /-- Evaluation of the first-order Serre coefficient. -/
 @[simp] theorem firstOrderSerreCoeff_apply (k : ℂ) (β : ℂ → ℂ) (j : Fin 1) (τ : ℍ) :
     firstOrderSerreCoeff k β j τ =
       β (Function.Periodic.qParam 1 τ) + k / 12 * EisensteinSeries.E2 τ := by
   simp only [firstOrderSerreCoeff]
-
-/-- Evaluation of the first-order Euler coefficient. -/
-@[simp] theorem firstOrderEulerCoeff_apply (β : ℂ → ℂ) (j : Fin 1) (q : ℂ) :
-    firstOrderEulerCoeff β j q = β q := by
-  simp only [firstOrderEulerCoeff]
 
 /-- The fixed-weight first-order Serre operator becomes a scalar Euler operator after the
 width-one cusp substitution. -/
@@ -53,9 +45,9 @@ theorem monicSerreOperator_firstOrder_comp_qParam (k : ℂ) (β : ℂ → ℂ)
     (f : ℂ → ℂ) (τ : ℍ) (hf : DifferentiableAt ℂ f (Function.Periodic.qParam 1 τ)) :
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
       (fun j ↦ serreIter k j (fun z ↦ f (Function.Periodic.qParam 1 z))) τ =
-        scalarEulerOperator 1 (firstOrderEulerCoeff β) f (Function.Periodic.qParam 1 τ) := by
+        scalarEulerOperator 1 ![β] f (Function.Periodic.qParam 1 τ) := by
   simp only [monicSerreOperator_apply, Fin.sum_univ_one, serreIter_one, serreIter_zero,
-    firstOrderSerreCoeff_apply, firstOrderEulerCoeff_apply, Fin.isValue, Fin.val_zero,
+    firstOrderSerreCoeff_apply, Matrix.cons_val_fin_one, Fin.isValue, Fin.val_zero,
     Derivative.serreDerivative_apply, scalarEulerOperator_apply]
   rw [hf.normalizedDerivOfComplex_comp_qParam]
   simp only [Function.iterate_one, Function.iterate_zero_apply, TauCeti.eulerDeriv_apply,
@@ -67,16 +59,17 @@ theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℂ) (β : ℂ
     (g : ℂ → ℂ) (τ : ℍ) (hg : DifferentiableAt ℂ g (τ.cuspLogCoordinate)) :
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
       (fun j ↦ serreIter k j (fun z ↦ g (z.cuspLogCoordinate))) τ =
-        scalarLogCoverOperator 1 (firstOrderEulerCoeff β) g (τ.cuspLogCoordinate) := by
+        scalarLogCoverOperator 1 ![β] g (τ.cuspLogCoordinate) := by
   rw [scalarLogCoverOperator_apply, exp_cuspLogCoordinate]
   simp only [monicSerreOperator_apply, Fin.sum_univ_one, serreIter_one, serreIter_zero,
-    firstOrderSerreCoeff_apply, firstOrderEulerCoeff_apply, Fin.isValue, Fin.val_zero,
+    firstOrderSerreCoeff_apply, Matrix.cons_val_fin_one, Fin.isValue, Fin.val_zero,
     Derivative.serreDerivative_apply, iteratedDeriv_zero, iteratedDeriv_one]
   rw [hg.normalizedDerivOfComplex_comp_cuspLogCoordinate]
   ring
 
 /-- The totalized coefficient-series expression lifted to the upper half-plane.
-It is a solution only under the convergence and indicial hypotheses of the equation theorem. -/
+The equation theorem gives sufficient convergence and indicial hypotheses for it to solve the
+first-order equation. -/
 def frobeniusCuspSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) : ℂ :=
   Complex.exp (τ.cuspLogCoordinate * a) *
     frobeniusHolomorphicFactor s u a (Function.Periodic.qParam 1 τ)
@@ -133,7 +126,7 @@ theorem hasNormalizedFrobeniusExpansion_iff (a : ℂ) (c : ℕ → ℂ) (f : ℍ
             ∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n :=
   Iff.rfl
 
-/-- Convergent coefficient series give the lifted Frobenius solution its normalized Frobenius
+/-- Convergent coefficient series give the lifted expression its normalized Frobenius
 expansion. -/
 theorem hasNormalizedFrobeniusExpansion_frobeniusCuspSolution
     {s : ℕ} {u : Fin s → ℕ → ℂ} {r : ℝ≥0∞}
@@ -168,12 +161,8 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
       (fun j ↦ serreIter k j (frobeniusCuspSolution 1 u α)) τ = 0 := by
   have hU : ∀ j : Fin 1,
-      HasFPowerSeriesOnBall (firstOrderEulerCoeff β j) (ofScalars ℂ (u j)) 0 r := by
-    intro j
-    have hj : j = 0 := Subsingleton.elim _ _
-    subst j
-    rw [funext fun q ↦ firstOrderEulerCoeff_apply β 0 q]
-    exact hβ
+      HasFPowerSeriesOnBall (![β] j) (ofScalars ℂ (u j)) 0 r := by
+    simpa only [Fin.forall_fin_one, Matrix.cons_val_fin_one] using hβ
   have hqr' : ‖Complex.exp (τ.cuspLogCoordinate)‖ₑ < r := by
     rwa [exp_cuspLogCoordinate]
   rw [funext fun z ↦ frobeniusCuspSolution_eq_logCoverSolution 1 u α z]

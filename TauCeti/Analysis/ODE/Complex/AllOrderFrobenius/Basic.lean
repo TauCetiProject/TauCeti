@@ -81,6 +81,8 @@ theorem eulerCompanionSystem_apply_last {s : ℕ} {u : Fin s → ℂ → ℂ} {q
 theorem analyticAt_eulerCompanionSystem {s : ℕ} {u : Fin s → ℂ → ℂ} {q : ℂ}
     (hq : q ≠ 0) (hu : ∀ j, AnalyticAt ℂ (u j) q) :
     AnalyticAt ℂ (eulerCompanionSystem s u) q := by
+  change AnalyticAt ℂ (fun z ↦ z⁻¹ • eulerJetShift s +
+    ∑ j : Fin s, (-z⁻¹ * u j z) • eulerJetLast s j) q
   apply ((analyticAt_id.inv hq).smul analyticAt_const).add
   exact Finset.analyticAt_fun_sum Finset.univ fun j _ ↦
     ((analyticAt_id.inv hq).neg.mul (hu j)).smul analyticAt_const

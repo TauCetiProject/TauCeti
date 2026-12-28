@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-import TauCeti.Data.Finset.Basic
 import Mathlib.Tactic
 
 /-!
@@ -23,17 +22,19 @@ open scoped BigOperators
 
 namespace TauCeti
 
+variable {𝕜 : Type*} [NormedField 𝕜]
+
 /-- The lower powers occurring in an order-`s` equation grow at most like `n^(s-1)`.
 This is the one-power saving that makes the Frobenius majorant retain the full coefficient
 radius rather than merely a smaller positive radius. -/
-theorem norm_add_nat_pow_fin_le {s : ℕ} (α : ℂ) (j : Fin s)
+theorem norm_add_nat_pow_fin_le {s : ℕ} (α : 𝕜) (j : Fin s)
     {k n : ℕ} (hkn : k ≤ n) :
     ‖(α + k) ^ (j : ℕ)‖ ≤ ((‖α‖ + 1) * (n + 1)) ^ (s - 1) := by
   rw [norm_pow]
   have hbase : ‖α + k‖ ≤ (‖α‖ + 1) * (n + 1) := by
     calc
-      ‖α + k‖ ≤ ‖α‖ + ‖(k : ℂ)‖ := norm_add_le _ _
-      _ = ‖α‖ + k := by rw [Complex.norm_natCast]
+      ‖α + k‖ ≤ ‖α‖ + ‖(k : 𝕜)‖ := norm_add_le _ _
+      _ ≤ ‖α‖ + k := add_le_add le_rfl (by simpa using (Nat.norm_cast_le (α := 𝕜) k))
       _ ≤ (‖α‖ + 1) * (n + 1) := by
         have hkn' : (k : ℝ) ≤ n := by exact_mod_cast hkn
         nlinarith [norm_nonneg α]
@@ -45,8 +46,8 @@ theorem norm_add_nat_pow_fin_le {s : ℕ} (α : ℂ) (j : Fin s)
 
 /-- A single convolution summand, after multiplying by the radius weight, has the expected
 `n^(s-1)` bound. -/
-theorem norm_frobenius_summand_mul_pow_le {s : ℕ} {u c : ℕ → ℂ}
-    {α : ℂ} (j : Fin s) {t M D : ℝ} {k n : ℕ} (ht : 0 ≤ t)
+theorem norm_frobenius_summand_mul_pow_le {s : ℕ} {u c : ℕ → 𝕜}
+    {α : 𝕜} (j : Fin s) {t M D : ℝ} {k n : ℕ} (ht : 0 ≤ t)
     (hu : ∀ m, ‖u m‖ * t ^ m ≤ M) (hkn : k ≤ n)
     (hc : ‖c k‖ * t ^ k ≤ D) :
     ‖u (n + 1 - k) * (α + k) ^ (j : ℕ) * c k‖ * t ^ (n + 1) ≤
@@ -67,7 +68,7 @@ theorem norm_frobenius_summand_mul_pow_le {s : ℕ} {u c : ℕ → ℂ}
 /-- Summing the preceding estimate over all lower Euler powers only sums their coefficient
 bounds. -/
 theorem norm_sum_frobenius_summand_mul_pow_le {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {c : ℕ → ℂ} {M : Fin s → ℝ} {α : ℂ}
+    {u : Fin s → ℕ → 𝕜} {c : ℕ → 𝕜} {M : Fin s → ℝ} {α : 𝕜}
     {t D : ℝ} {k n : ℕ} (ht : 0 ≤ t) (hu : ∀ j m, ‖u j m‖ * t ^ m ≤ M j)
     (hkn : k ≤ n) (hc : ‖c k‖ * t ^ k ≤ D) :
     ‖∑ j : Fin s, u j (n + 1 - k) * (α + k) ^ (j : ℕ) * c k‖ * t ^ (n + 1) ≤
@@ -87,7 +88,7 @@ theorem norm_sum_frobenius_summand_mul_pow_le {s : ℕ}
       rw [Finset.sum_mul, Finset.sum_mul]
 
 /-- Lower-order indicial terms have at most degree `s - 1`. -/
-theorem norm_lower_eulerIndicial_le {s : ℕ} {c : Fin s → ℂ} {z : ℂ}
+theorem norm_lower_eulerIndicial_le {s : ℕ} {c : Fin s → 𝕜} {z : 𝕜}
     (hz : 1 ≤ ‖z‖) :
     ‖∑ j : Fin s, c j * z ^ (j : ℕ)‖ ≤
       (∑ j : Fin s, ‖c j‖) * ‖z‖ ^ (s - 1) := by

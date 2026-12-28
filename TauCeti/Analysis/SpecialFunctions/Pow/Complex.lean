@@ -744,7 +744,11 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
 end TauCeti
 
 namespace Complex
-
+/-- Factoring a natural shift from a principal complex power at a nonzero base.
+This identity holds on the branch cut as well. -/
+theorem cpow_add_natCast_eq_mul_pow {z : ℂ} (hz : z ≠ 0) (a : ℂ) (n : ℕ) :
+    z ^ (a + n) = z ^ a * z ^ n := by
+  rw [cpow_add _ _ hz, cpow_natCast]
 /-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
 with principal powers, even on the branch cut. -/
 theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
