@@ -65,6 +65,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   characterization of constant curvature at a point by the curvature tensor, and
   `IsMetricCompatible.hasConstantSectionalCurvature_iff_curvatureTensor_eq_smul_apply_sub` on the
   whole manifold.
+* `IsMetricCompatible.hasSectionalCurvatureAt_zero_iff`,
+  `IsMetricCompatible.hasConstantSectionalCurvature_zero_iff`: sectional curvature `0` means that
+  the curvature tensor vanishes, at a point and on the whole manifold.
 * `HasSectionalCurvatureAt.ricciTensor_eq`, `HasSectionalCurvatureAt.scalarCurvature_eq`: the Ricci
   tensor and the scalar curvature of constant curvature.
 * `sectionalCurvature_eq_of_apply_eq_inner`, `hasSectionalCurvatureAt_iff_of_apply_eq_inner`,
@@ -405,16 +408,23 @@ theorem IsMetricCompatible.hasConstantSectionalCurvature_iff_curvatureTensor_eq_
   ⟨fun h x ↦ (h x).curvatureTensor_eq_smul_apply_sub hcov hk ht,
     hasConstantSectionalCurvature_of_curvatureTensor_eq_smul_apply_sub⟩
 
+/-- For a torsion-free connection compatible with a nondegenerate metric, all nondegenerate planes
+at `x` have sectional curvature `0` exactly when the curvature tensor vanishes at `x`. -/
+theorem IsMetricCompatible.hasSectionalCurvatureAt_zero_iff
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) {x : M} :
+    g.HasSectionalCurvatureAt cov x 0 ↔ cov.curvatureTensor x = 0 := by
+  rw [hcov.hasSectionalCurvatureAt_iff_curvatureTensor_eq_smul_apply_sub hk ht]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext u v w
+    simp [h]
+  · simp [h]
+
 /-- A torsion-free connection compatible with a nondegenerate metric has constant sectional
 curvature `0` exactly when it is flat. -/
 theorem IsMetricCompatible.hasConstantSectionalCurvature_zero_iff
     (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) :
-    g.HasConstantSectionalCurvature cov 0 ↔ ∀ x, cov.curvatureTensor x = 0 := by
-  rw [hcov.hasConstantSectionalCurvature_iff_curvatureTensor_eq_smul_apply_sub hk ht]
-  refine forall_congr' fun x ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext u v w
-    simp [h]
-  · simp [h]
+    g.HasConstantSectionalCurvature cov 0 ↔ ∀ x, cov.curvatureTensor x = 0 :=
+  forall_congr' fun _ ↦ hcov.hasSectionalCurvatureAt_zero_iff hk ht
 
 /-- At a point of constant sectional curvature `κ`, the Ricci tensor is `(d - 1) κ g`, for a
 torsion-free connection compatible with the metric. -/
