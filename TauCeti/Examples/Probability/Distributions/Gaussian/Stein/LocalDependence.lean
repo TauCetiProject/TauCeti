@@ -558,8 +558,7 @@ private theorem integral_movingSum_pow_four (hindep : iIndepFun ε P)
 the standard normal law in `W₁`. This is of order `1 / √n`, like the bound of
 `wassersteinEDist_map_movingSum_le`, with larger constants. -/
 theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
-    (hmeas : ∀ k, Measurable (ε k)) (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ}
-    (hn : 1 ≤ n) :
+    (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ} (hn : 1 ≤ n) :
     wassersteinEDist 1 (P.map fun ω => (∑ i : Fin n, (ε i ω + ε ((i : ℕ) + 1) ω)) / √(4 * n - 2))
         (gaussianReal 0 1) ≤
       ENNReal.ofReal (36 * n / √(4 * n - 2) ^ 3 +
@@ -568,7 +567,7 @@ theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h4 : (0 : ℝ) < 4 * ((k + 1 : ℕ) : ℝ) - 2 := by push_cast; linarith
   have hint (l : ℕ) : Integrable (ε l) P := ((hε l).memLp_rademacherMeasure 1).integrable le_rfl
-  have hb := wassersteinEDist_le_of_measurable_Icc (m := 1) hmeas hindep
+  have hb := wassersteinEDist_le_of_measurable_Icc (m := 1) (fun k => (hε k).aemeasurable) hindep
     (X := fun (i : Fin (k + 1)) ω => ε i ω + ε ((i : ℕ) + 1) ω)
     (fun i => measurable_movingSum_window i)
     (fun i => ((hε _).memLp_rademacherMeasure 4).add ((hε _).memLp_rademacherMeasure 4))

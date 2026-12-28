@@ -16,7 +16,6 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 import TauCeti.Probability.Distributions.Rademacher.FourthMoment
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
-import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Moments.Covariance.Sum
 
 /-!
@@ -94,22 +93,13 @@ theorem isDependencyGraph_scaledCopy [Finite κ] (hm : ∀ a, AEMeasurable (Y a)
     IsDependencyGraph P (scaledCopy c Y) fun i ↦ ({i.1} : Finset κ) ×ˢ Finset.univ := by
   classical
   have := Fintype.ofFinite κ
-  -- the variable model for measurable representatives `Z a` of the variables
-  let Z : κ → Ω → ℝ := fun a ↦ (hm a).mk (Y a)
-  have hZ : iIndepFun Z P := (iIndepFun_congr fun a ↦ (hm a).ae_eq_mk).1 hY
-  refine IsDependencyGraph.congr (X := scaledCopy c Z) ?_ fun i ↦
-    (hm i.1).ae_eq_mk.symm.mono fun ω hω ↦ congrArg (c i.2 * ·) hω
-  have h := isDependencyGraph_of_measurable Z (fun a ↦ (hm a).measurable_mk) hZ
-    (fun i : κ × β ↦ {i.1}) (scaledCopy c Z) fun i ↦ ?_
-  · convert h using 2 with i
-    ext j
-    simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_univ, and_true,
-      Finset.disjoint_singleton, Finset.mem_insert, Finset.mem_filter, true_and, not_not]
-    exact ⟨fun hj ↦ .inr hj.symm, by rintro (rfl | hj) <;> simp_all⟩
-  · have h : Measurable[blockSigma Z ↑({i.1} : Finset κ)] fun ω ↦ c i.2 * Z i.1 ω :=
-      (measurable_blockSigma_of_mem (Z := Z) (Finset.mem_coe.2
-        (Finset.mem_singleton_self i.1))).const_mul (c i.2)
-    rwa [blockSigma_def] at h
+  convert isDependencyGraph_of_ae_eq_comp hm hY (fun i : κ × β ↦ {i.1}) (X := scaledCopy c Y)
+    (f := fun i z ↦ c i.2 * z ⟨i.1, Finset.mem_singleton_self _⟩) (fun i ↦ by fun_prop)
+    fun i ↦ .of_forall fun ω ↦ scaledCopy_apply i ω using 2 with i
+  ext j
+  simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_univ, and_true,
+    Finset.disjoint_singleton, Finset.mem_insert, Finset.mem_filter, true_and, not_not]
+  exact ⟨fun hj ↦ .inr hj.symm, by rintro (rfl | hj) <;> simp_all⟩
 
 /-- For multiples of the variables `Y a`, the variable `T` is `(∑ c b)² ∑ₐ Y a²`. -/
 theorem sum_scaledCopy_mul_sum [Fintype κ] (ω : Ω) :
@@ -232,28 +222,15 @@ theorem card_starNeighbourhood_le [DecidableEq κ] (i : Option κ) :
 model the sum reads every variable, and a leaf reads its own. -/
 theorem isDependencyGraph_star [DecidableEq κ] (hm : ∀ a, AEMeasurable (ε a) P)
     (hε : iIndepFun ε P) : IsDependencyGraph P (starFamily ε) starNeighbourhood := by
-  -- the variable model for measurable representatives `Z a` of the variables
-  let Z : κ → Ω → ℝ := fun a ↦ (hm a).mk (ε a)
-  have hZ : iIndepFun Z P := (iIndepFun_congr fun a ↦ (hm a).ae_eq_mk).1 hε
-  have hZε (i : Option κ) : starFamily Z i =ᵐ[P] starFamily ε i := by
-    filter_upwards [ae_all_iff.2 fun a ↦ (hm a).ae_eq_mk] with ω h
-    cases i <;> simp [Z, h]
-  refine IsDependencyGraph.congr ?_ hZε
+  -- each variable of the star is the sum of the variables that it reads
   let vbl : Option κ → Finset κ := fun i ↦ i.elim Finset.univ ({·})
-  have h := isDependencyGraph_of_measurable Z (fun a ↦ (hm a).measurable_mk) hZ vbl
-    (starFamily Z) fun i ↦ ?_
-  · convert h using 1
-    ext i j
+  convert isDependencyGraph_of_ae_eq_comp hm hε vbl (X := starFamily ε) (f := fun i z ↦ ∑ v, z v)
+    (fun i ↦ by fun_prop) fun i ↦ .of_forall fun ω ↦ ?_ using 1
+  · ext i j
     rcases i with _ | a <;> rcases j with _ | b <;>
       simp [vbl, eq_comm, Finset.disjoint_left]
-  · have hS : Measurable[blockSigma Z ↑(vbl i)] fun ω ↦ starFamily Z i ω := by
-      rcases i with _ | a
-      · simp only [starFamily_none]
-        exact Finset.measurable_fun_sum _ fun a _ ↦ measurable_blockSigma_of_mem (Z := Z)
-          (Finset.mem_coe.2 (Finset.mem_univ a))
-      · exact measurable_blockSigma_of_mem (Z := Z)
-          (Finset.mem_coe.2 (Finset.mem_singleton_self a))
-    rwa [blockSigma_def] at hS
+  · refine Eq.trans ?_ (Finset.sum_coe_sort (vbl i) fun a ↦ ε a ω).symm
+    cases i <;> simp [vbl]
 
 /-- The fourth moment of a sum of `n` independent signs: `E S⁴ = 3 n² - 2 n`. -/
 private theorem integral_sum_pow_four (hε : iIndepFun ε P)

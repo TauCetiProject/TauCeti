@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Independence.DependencyGraph
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.RandomSums.Symmetry
 
@@ -120,19 +119,10 @@ theorem not_isDependencyGraph_pairProduct (hε : Pairwise fun i j ↦ IndepFun (
 any two such pairs of signs meet. -/
 theorem isDependencyGraph_pairProduct (hε : iIndepFun ε P) (hm : ∀ k, AEMeasurable (ε k) P) :
     IsDependencyGraph P (pairProduct ε) fun _ ↦ Finset.univ := by
-  -- the variable model for measurable representatives `Z k` of the signs
-  let Z : Fin 3 → Ω → ℝ := fun k ↦ (hm k).mk (ε k)
-  have hZ : iIndepFun Z P := (iIndepFun_congr fun k ↦ (hm k).ae_eq_mk).1 hε
-  refine IsDependencyGraph.congr (X := pairProduct Z) ?_ fun i ↦
-    ((hm (i + 1)).ae_eq_mk.symm.mul (hm (i + 2)).ae_eq_mk.symm)
-  have h := isDependencyGraph_of_measurable Z (fun k ↦ (hm k).measurable_mk) hZ
-    (fun i : Fin 3 ↦ {i + 1, i + 2}) (pairProduct Z) fun i ↦ ?_
-  · convert h using 2 with i
-    decide +revert
-  · have hS (v : Fin 3) (hv : v ∈ ({i + 1, i + 2} : Finset (Fin 3))) :=
-      measurable_blockSigma_of_mem (Z := Z) (Finset.mem_coe.2 hv)
-    have h := (hS (i + 1) (by simp)).mul (hS (i + 2) (by simp))
-    rwa [blockSigma_def] at h
+  convert isDependencyGraph_of_ae_eq_comp hm hε (fun i : Fin 3 ↦ {i + 1, i + 2})
+    (X := pairProduct ε) (f := fun i z ↦ z ⟨i + 1, by simp⟩ * z ⟨i + 2, by simp⟩)
+    (fun i ↦ by fun_prop) fun i ↦ .of_forall fun ω ↦ pairProduct_apply i ω using 2 with i
+  decide +revert
 
 end PairProduct
 
