@@ -34,6 +34,8 @@ allowed throughout: a limit of variances may be `0`, and then `μ` is a Dirac ma
 Consequently an almost sure limit of random vectors with Gaussian laws has a Gaussian law
 (`ProbabilityTheory.hasGaussianLaw_of_ae_tendsto`), and an almost sure limit, index by index, of
 Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`).
+This is how sums of Gaussian series, such as random power series with independent Gaussian
+coefficients, are shown to be Gaussian processes.
 
 If real Gaussian variables converge in distribution, then their means and variances converge to the
 mean and variance of the limit
@@ -42,9 +44,7 @@ mean and variance of the limit
 made on the limit, and the variables may live on different probability spaces. In particular this
 holds for almost sure convergence (`ProbabilityTheory.tendsto_integral_of_ae_tendsto`,
 `ProbabilityTheory.tendsto_variance_of_ae_tendsto`), and then the covariances of jointly Gaussian
-pairs converge too (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`). This is how sums of
-Gaussian series, such as random power series with independent Gaussian coefficients, are shown to be
-Gaussian processes.
+pairs converge too (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`).
 
 Gaussian vectors in a finite-dimensional space that converge in distribution have eventually bounded
 moments of every order
@@ -322,7 +322,7 @@ end TendstoInDistribution
 
 /-- **Means of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their means converge to the mean of `Y`. No moment
-assumption is made on `Y`: it has a Gaussian law, hence a mean. -/
+assumption is made on `Y`: if the filter is nontrivial, `Y` has a Gaussian law, hence a mean. -/
 theorem tendsto_integral_of_ae_tendsto [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
@@ -337,7 +337,8 @@ theorem tendsto_integral_of_ae_tendsto [l.IsCountablyGenerated] {X : ι → Ω �
 
 /-- **Variances of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their variances converge to the variance of
-`Y`. No moment assumption is made on `Y`: it has a Gaussian law, hence finite variance. -/
+`Y`. No moment assumption is made on `Y`: if the filter is nontrivial, `Y` has a Gaussian law, hence
+finite variance. -/
 theorem tendsto_variance_of_ae_tendsto [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
