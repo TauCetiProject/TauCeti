@@ -37,8 +37,8 @@ A bialgebra homomorphism of Hopf algebras commutes with the antipodes
 * `TauCeti.CartanDatum.Hom.coe_kostantFormMap_apply`: it restricts the map of enveloping algebras.
 * `TauCeti.CartanDatum.Hom.kostantFormMap_root`,
   `TauCeti.CartanDatum.Hom.kostantFormMap_root_reflectionPerm`,
-  `TauCeti.CartanDatum.Hom.kostantFormMap_choose_cartan`: its values on the divided powers and the
-  binomial coefficients.
+  `TauCeti.CartanDatum.Hom.kostantFormMap_ringChoose_cartan`: its values on the divided powers and
+  the binomial coefficients.
 * `TauCeti.CartanDatum.Hom.kostantFormMap_id`, `TauCeti.CartanDatum.Hom.kostantFormMap_comp`:
   functoriality.
 
@@ -133,7 +133,7 @@ theorem kostantFormMap_root_reflectionPerm (i : ι) (n : ℕ) :
 the lattice. This is a `simp↓` rule, so that it fires before `simp` unfolds the canonical map into
 the enveloping algebra. -/
 @[simp↓]
-theorem kostantFormMap_choose_cartan (y : Y) (n : ℕ)
+theorem kostantFormMap_ringChoose_cartan (y : Y) (n : ℕ)
     (hy : Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n ∈
       UniversalEnvelopingAlgebra.kostantForm E[c] H[c, bY]) :
     φ.kostantFormMap σ σ' c c' bY bY'
@@ -151,7 +151,7 @@ theorem kostantFormMap_kostantGenerator_inr (j : J) (n : ℕ) :
       ⟨Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c' (φ.toLinearMap (bY j)))) n,
         ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm c' bY' (φ.toLinearMap (bY j)) n⟩ :=
   (congrArg _ (Subtype.ext (UniversalEnvelopingAlgebra.coe_kostantGenerator_inr _ _ j n))).trans <|
-    φ.kostantFormMap_choose_cartan σ σ' c c' bY bY' (bY j) n
+    φ.kostantFormMap_ringChoose_cartan σ σ' c c' bY bY' (bY j) n
       (UniversalEnvelopingAlgebra.ringChoose_mem_kostantForm E[c] H[c, bY] j n)
 
 /-- The identity morphism of a Cartan datum induces the identity of the Kostant form, for one table
