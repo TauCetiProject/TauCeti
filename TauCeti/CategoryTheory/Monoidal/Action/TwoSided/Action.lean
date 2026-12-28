@@ -130,23 +130,31 @@ end
 time. -/
 private theorem pentagon_assocHom (M N K : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
     (twoSidedTensorFunctor k C).ActionPentagon assocHom M N K Z := by
+  -- In each step, the source of the pentagon identity is by definition the value at the varying
+  -- object of the composite functor given to `Mat_.map_hom_ext_on_embedding`.
   have h₁ (P Q : LinearTensor k C Cᴹᵒᵖ) (K : DeligneProduct k C Cᴹᵒᵖ) :
       (twoSidedTensorFunctor k C).ActionPentagon assocHom
         ((Mat_.embedding _).obj P) ((Mat_.embedding _).obj Q) K Z :=
     (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
       (tensorLeft ((Mat_.embedding _).obj P ⊗ (Mat_.embedding _).obj Q) ⋙
-        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun R u ↦
-          (pentagon_embedding P Q R Z).comp_right assocHom_naturality_middle
-            assocHom_naturality_right u
+        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun R u ↦ by
+          simpa only [Functor.comp_map, evaluation_obj_map, curriedTensor_obj_map] using
+            (pentagon_embedding P Q R Z).comp_right assocHom_naturality_middle
+              assocHom_naturality_right u
   have h₂ (P : LinearTensor k C Cᴹᵒᵖ) (N K : DeligneProduct k C Cᴹᵒᵖ) :
       (twoSidedTensorFunctor k C).ActionPentagon assocHom ((Mat_.embedding _).obj P) N K Z :=
     (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
       (tensorLeft ((Mat_.embedding _).obj P) ⋙ tensorRight K ⋙
-        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun Q u ↦
-          (h₁ P Q K).comp_middle assocHom_naturality_left assocHom_naturality_middle u
+        twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z) fun Q u ↦ by
+          simpa only [Functor.comp_map, evaluation_obj_map, curriedTensor_obj_map,
+            Functor.flip_obj_map, curriedTensor_map_app] using
+            (h₁ P Q K).comp_middle assocHom_naturality_left assocHom_naturality_middle u
   exact (Functor.actionPentagon_iff ..).2 <| Mat_.map_hom_ext_on_embedding
     (tensorRight N ⋙ tensorRight K ⋙ twoSidedTensorFunctor k C ⋙ (evaluation C C).obj Z)
-      fun P u ↦ (h₂ P N K).comp_left assocHom_naturality_left u
+      fun P u ↦ by
+        simpa only [Functor.comp_map, evaluation_obj_map, Functor.flip_obj_map,
+          curriedTensor_map_app] using
+          (h₂ P N K).comp_left assocHom_naturality_left u
 
 end Naturality
 
@@ -158,9 +166,11 @@ noncomputable instance twoSidedTensorAction : MonoidalLeftAction (DeligneProduct
   actionHomRight M _ _ h := ((twoSidedTensorFunctor k C).obj M).map h
   actionAssocIso M N Z := (((twoSidedTensorAssocNatIso k C).app M).app N).app Z
   actionUnitIso Z := (twoSidedTensorUnitIso k C).app Z
+  -- With the data above, the axioms are by definition statements about `twoSidedTensorFunctor` and
+  -- its comparisons, which the lemmas used below prove.
   id_actionHomLeft M Z := congr(($((twoSidedTensorFunctor k C).map_id M)).app Z)
-  actionHom_comp f₁ f₂ g₁ g₂ := (Functor.uncurry.obj (twoSidedTensorFunctor k C)).map_comp
-    (Prod.mkHom f₁ g₁) (Prod.mkHom f₂ g₂)
+  actionHom_comp f₁ f₂ g₁ g₂ := by
+    simp only [Functor.map_comp, NatTrans.comp_app, Category.assoc, NatTrans.naturality_assoc]
   actionAssocIso_hom_naturality {M M' N N' Z Z'} f g h := by
     exact assocHom_naturality f g h
   actionUnitIso_hom_naturality h := ((twoSidedTensorUnitIso k C).hom.naturality h).symm

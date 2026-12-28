@@ -318,8 +318,8 @@ noncomputable def biproductIso (hS : IsSplitSimpleFamily k S) :
 @[reassoc (attr := simp)]
 theorem ι_biproductIso_hom (hS : IsSplitSimpleFamily k S) (i : ι) :
     biproduct.ι (fun i ↦ S i ⊠[k] mop (ᘁ(S i) : C)) i ≫ (biproductIso hS).hom =
-      ofLeftDual k (S i) :=
-  biproduct.ι_desc _ _
+      ofLeftDual k (S i) := by
+  rw [biproductIso, asIso_hom, biproduct.ι_desc]
 
 /-- The inverse of the decomposition takes `ofLeftDual` to the inclusion of the summand. -/
 @[reassoc (attr := simp)]

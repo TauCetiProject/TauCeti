@@ -282,10 +282,8 @@ theorem surjective_id_tmul {X : C} (hX : Function.Surjective (algebraMap k (End 
   intro t
   induction t using hom_induction_on with
   | tmul f g =>
-    obtain ⟨r, hr⟩ := hX (End.of f)
-    have hf : f = r • 𝟙 X := by
-      simpa [End.algebraMap_asHom] using congrArg End.asHom hr.symm
-    exact ⟨r • g, by simp only [hf, smul_tmul, tmul_smul]⟩
+    obtain ⟨r, rfl⟩ := End.exists_smul_id_eq_of_surjective hX f
+    exact ⟨r • g, by simp only [smul_tmul, tmul_smul]⟩
   | add t t' ht ht' =>
     obtain ⟨g, rfl⟩ := ht
     obtain ⟨g', rfl⟩ := ht'
