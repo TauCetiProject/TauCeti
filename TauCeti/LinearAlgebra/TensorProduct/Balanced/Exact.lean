@@ -141,7 +141,7 @@ theorem map_injective_of_exact_of_isTorsionFree {R S : Type*} [CommRing R] [IsDe
       (fun x ↦ Subtype.ext_iff.trans (h x)) S
   refine Function.Injective.of_comp (f := tensorProductEquiv R S P') ?_
   have hc : tensorProductEquiv R S P' ∘ map (algebraMap R S) g =
-      g.baseChange S ∘ tensorProductEquiv R S P := funext (tensorProductEquiv_map g)
+      g.baseChange S ∘ tensorProductEquiv R S P := funext (tensorProductEquiv_map R S P g)
   exact hc ▸ hg'.comp (tensorProductEquiv R S P).injective
 
 end BalancedExtension

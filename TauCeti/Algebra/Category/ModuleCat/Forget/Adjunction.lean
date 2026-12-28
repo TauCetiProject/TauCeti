@@ -137,9 +137,9 @@ lemma mono_leftAdjoint_forget₂_map (Λ : Type w) [Ring Λ] {S : ShortComplex A
   have : (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence.functor.Additive :=
     inferInstanceAs (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).Additive
   have : E.Additive := (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence.inverse_additive
-  have h' : Module.IsTorsionFree ℤ (E.obj S.X₃) := by
+  have : Module.IsTorsionFree ℤ (S.map E).X₃ := by
     -- An abelian group has only one structure of a `ℤ`-module.
-    rw [Subsingleton.elim (ModuleCat.isModule (E.obj S.X₃)) (AddCommGroup.toIntModule _)]
+    rw [Subsingleton.elim (ModuleCat.isModule (S.map E).X₃) (AddCommGroup.toIntModule _)]
     exact (ObjectProperty.torsionFree_addCommGrpCat_iff _).1
       ((h.map E).map (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}))
   have hE :=
