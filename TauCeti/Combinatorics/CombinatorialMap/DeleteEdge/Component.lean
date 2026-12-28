@@ -20,6 +20,8 @@ components are represented by the next darts at the two ends of the edge, when p
 * `componentOf_deleteEdge_eq_iff_of_ne`: every other component stays intact.
 * `componentOf_deleteEdge_eq_of_faceOf_ne`: surviving darts in the affected component
   stay connected when the faces differ.
+* `card_connectedComponent_deleteEdge_add_one_of_σ_mem`: deleting a whole component
+  removes one component.
 * `card_connectedComponent_deleteEdge`, `card_connectedComponent_deleteEdge_bounds`:
   component counts for distinct faces and bounds for a single face, respectively.
 * `TauCeti.CombinatorialMap.IsConnected.deleteEdge`, `TauCeti.CombinatorialMap.IsPlanar.deleteEdge`:
@@ -222,6 +224,16 @@ theorem card_connectedComponent_deleteEdge_bounds [DecidableEq D]
   have hr' := ncard_mono (subset_union_right (s := atEnd M r r) (t := atEnd M r (M.α r)))
   dsimp only
   split_ifs at hx hy ⊢ <;> simp_all only [or_self, false_implies, and_true] <;> omega
+
+/-- If neither successor survives, deletion removes a whole component. -/
+theorem card_connectedComponent_deleteEdge_add_one_of_σ_mem
+    (ha : M.σ r ∈ ({r, M.α r} : Set D)) (hb : M.σ (M.α r) ∈ ({r, M.α r} : Set D)) :
+    Nat.card (M.deleteEdge r).ConnectedComponent + 1 = Nat.card M.ConnectedComponent := by
+  have hempty {a : D} (h : M.σ a ∈ ({r, M.α r} : Set D)) : atEnd M r a = ∅ := by
+    rw [atEnd, preimage_singleton_eq_empty.mpr (by rw [Subtype.range_val]; exact fun hn ↦ hn h),
+      image_empty]
+  rw [card_components_deleteEdge, pieces_eq_union, hempty ha, hempty hb, union_empty,
+    ncard_empty, add_zero]
 
 /-- If the faces are distinct and the vertex of `r` survives, exactly one component
 replaces the component of the deleted edge. -/

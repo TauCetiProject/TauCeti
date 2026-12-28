@@ -30,6 +30,8 @@ points outside `A` skipped:
 * `Function.Semiconj.orbitCount_add_of_inducedMap_compl_pair`: if `σ` has finitely many cycles and
   `A` is the complement of two points that `σ` does not exchange, then `σ` has one more cycle than
   `g` for each of the two points that it fixes.
+* `Function.Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange`: deleting
+  two exchanged points removes one cycle.
 
 This describes the cells of a combinatorial map after some of its darts have been deleted. For a
 permutation of a sum type and `e = Sum.inl`, the first statement is
@@ -132,5 +134,25 @@ theorem orbitCount_add_of_inducedMap_compl_pair [Finite (Quotient (SameCycle.set
     (Quotient.exact h).eq_of_left hx.2
   rw [hg.orbitCount_eq_ncard_of_inducedMap he hA, ← hF, ← hinj.ncard_image, ← himage,
     ncard_add_ncard_compl, orbitCount_def]
+
+/-- Deleting two points exchanged by a permutation with finitely many cycles removes
+exactly one cycle. -/
+theorem orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
+    [Finite (Quotient (SameCycle.setoid σ))] {a b : X}
+    (hg : Semiconj e g (inducedMap σ {a, b}ᶜ)) (he : Injective e) (hA : range e = {a, b}ᶜ)
+    (ha : σ a = b) (hb : σ b = a) : orbitCount g + 1 = orbitCount σ := by
+  have himage : (Quotient.mk (SameCycle.setoid σ) '' {a, b}ᶜ)ᶜ =
+      {Quotient.mk (SameCycle.setoid σ) a} := by
+    ext ⟨x⟩
+    constructor
+    · intro hx
+      apply Quotient.sound
+      exact (sameCycle_iff_mem_pair_of_exchange ha hb).mpr
+        (Classical.byContradiction fun h ↦ hx ⟨x, h, rfl⟩)
+    · rintro hx ⟨y, hy, heq⟩
+      exact hy ((sameCycle_iff_mem_pair_of_exchange ha hb).mp
+        (Quotient.exact (heq.trans (mem_singleton_iff.mp hx))))
+  rw [hg.orbitCount_eq_ncard_of_inducedMap he hA, ← ncard_singleton
+    (Quotient.mk (SameCycle.setoid σ) a), ← himage, ncard_add_ncard_compl, orbitCount_def]
 
 end Function.Semiconj

@@ -23,16 +23,16 @@ If the two darts of the edge lie in different faces, then deleting the edge merg
 does not change the other ones. The merged face has the darts of both faces except
 `r` and `α r`: its boundary walk goes along the face of `α r` from the dart after `α r`, then along
 the face of `r` from the dart after `r`. If both faces have degree `1`, then no dart of them
-remains, and both faces disappear. If another edge remains, then a connected map stays connected,
-and a planar map stays planar.
+remains, and both faces disappear.
 
 If the two darts of the edge lie in the same face, then deleting the edge cuts this face into two
 portions and does not change the other ones. The two portions are the boundary walk from the dart
 `σ r` after `α r` up to `r`, and the walk from the dart `σ (α r)` after `r` up to `α r`. If `r` is
 the only dart at its vertex, then the first portion is empty and this vertex disappears; likewise
-for `α r` and the second portion. In a planar map such an edge is a bridge, and deleting it leaves
-one component for each nonempty portion. These components are planar. In a map of positive genus the
-two portions can lie in one component.
+for `α r` and the second portion.
+
+See `TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Component` for connectivity,
+planarity and the components left after deleting a bridge.
 
 ## Main definitions
 
@@ -54,6 +54,8 @@ If `r` and `α r` lie in different faces:
   of the two degrees minus `2`, and the other degrees do not change.
 * `TauCeti.CombinatorialMap.eulerChar_deleteEdge`: the Euler characteristic does not change, if
   a remaining dart starts at the vertex of `r`.
+* `TauCeti.CombinatorialMap.eulerChar_deleteEdge_add_two_of_σ_exchange`: deleting an isolated
+  loop lowers the Euler characteristic by two.
 
 If `r` and `α r` lie in the same face:
 
@@ -653,12 +655,18 @@ private theorem not_σ_exchange
     ¬ (M.σ r = M.α r ∧ M.σ (M.α r) = r) := by
   rintro ⟨h, h'⟩
   obtain ⟨d, hd⟩ := hv
-  have hinv (z : D) : (M.σ z ∈ ({r, M.α r} : Set D)) = (z ∈ ({r, M.α r} : Set D)) := by
-    rw [mem_insert_iff, mem_singleton_iff, M.σ.injective.eq_iff' h', M.σ.injective.eq_iff' h,
-      or_comm, mem_insert_iff, mem_singleton_iff]
-  refine d.property ?_
-  rw [(M.vertexOf_eq_vertexOf_iff.1 hd).apply_eq_of_apply_eq hinv]
-  exact mem_insert _ _
+  exact d.property ((Perm.sameCycle_iff_mem_pair_of_exchange h h').mp
+    (M.vertexOf_eq_vertexOf_iff.mp hd))
+
+omit [Finite D] in
+/-- Between distinct faces, a disappearing vertex belongs to an isolated loop. -/
+theorem σ_exchange_of_not_exists_vertexOf_eq (hr : M.faceOf r ≠ M.faceOf (M.α r))
+    (hv : ¬ ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
+    M.σ r = M.α r ∧ M.σ (M.α r) = r := by
+  by_contra h
+  obtain ⟨d, hd, he⟩ := Perm.exists_mem_compl_pair_sameCycle h
+    fun _ ↦ (σ_ne_of_faceOf_ne hr).1
+  exact hv ⟨⟨d, hd⟩, M.vertexOf_eq_vertexOf_iff.mpr he⟩
 
 omit [Finite D] in
 /-- If `r` and `α r` lie in different faces and a remaining dart starts at the vertex of `r`, then a
@@ -742,6 +750,28 @@ theorem eulerChar_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r))
     eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   omega
 
+/-- Deleting an isolated loop removes one vertex, one edge and two faces. -/
+theorem eulerChar_deleteEdge_add_two_of_σ_exchange (ha : M.σ r = M.α r)
+    (hb : M.σ (M.α r) = r) : (M.deleteEdge r).eulerChar + 2 = M.eulerChar := by
+  classical
+  have hV : (M.deleteEdge r).vertexCount + 1 = M.vertexCount := by
+    rw [vertexCount_def, vertexCount_def]
+    exact Function.Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
+      coe_deleteEdge_σ_apply Subtype.val_injective Subtype.range_val ha hb
+  have hE := M.edgeCount_deleteEdge_add_one r
+  have hr : M.faceOf r ≠ M.faceOf (M.α r) := fun h ↦ σ_ne_α_of_faceOf_eq h (.inl rfl) ha
+  have hF : (M.deleteEdge r).faceCount + 1 = orbitCount (openFacePerm M r) := by
+    rw [faceCount_def]
+    exact Function.Semiconj.orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
+      coe_deleteEdge_facePerm_apply Subtype.val_injective Subtype.range_val
+      (openFacePerm_self.trans ha) (openFacePerm_α.trans hb)
+  have hmerge : orbitCount (openFacePerm M r) + 1 = M.faceCount := by
+    rw [openFacePerm, faceCount_def]
+    exact orbitCount_swap_mul_add_one_of_not_sameCycle (not_sameCycle_facePerm hr)
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount,
+    eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
+  omega
+
 /-- **The Euler characteristic after deleting an edge with the same face on both sides.** It
 increases by `2`, and decreases by `2` for each of the darts `r` and `α r` that is the only dart at
 its vertex. In particular, deleting a pendant edge does not change it, unless the edge is a whole
@@ -771,14 +801,8 @@ dart starts at the vertex of `r`. -/
 theorem IsConnected.exists_vertexOf_eq_of_faceOf_ne (hM : M.IsConnected)
     (hr : M.faceOf r ≠ M.faceOf (M.α r)) [Nonempty ({r, M.α r}ᶜ : Set D)] :
     ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r := by
-  by_contra! hv
-  -- Otherwise the rotation exchanges `r` and `α r`, and these two darts form a component.
-  have hmem {d : D} (hd : M.vertexOf d = M.vertexOf r) : d = r ∨ d = M.α r := by
-    by_contra h
-    exact hv ⟨d, h⟩ hd
-  have h₁ : M.σ r = M.α r := (hmem (M.vertexOf_σ r)).resolve_left (σ_ne_of_faceOf_ne hr).1
-  have h₂ : M.σ (M.α r) = r :=
-    (hmem (by rw [vertexOf_σ, ← h₁, vertexOf_σ])).resolve_right (σ_ne_of_faceOf_ne hr).2
+  by_contra hv
+  obtain ⟨h₁, h₂⟩ := σ_exchange_of_not_exists_vertexOf_eq hr hv
   have := hM.isPretransitive
   obtain ⟨d⟩ := ‹Nonempty ({r, M.α r}ᶜ : Set D)›
   have horb : MulAction.orbit M.cartographicGroup r ⊆ {r, M.α r} := by
