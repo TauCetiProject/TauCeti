@@ -138,7 +138,9 @@ theorem mem_minimalPrimes_annihilator_of_ringKrullDim_quotient_eq [Module.Finite
     {d : ℕ} (hM : supportDim R M ≤ d) {p : PrimeSpectrum R} (hp : p ∈ support R M)
     (hd : ringKrullDim (R ⧸ p.asIdeal) = d) : p.asIdeal ∈ (annihilator R M).minimalPrimes :=
   Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le (annihilator_le_of_mem_support hp)
-    (hd ▸ (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_top d)).ne)
+    (by
+      rw [hd, ← WithBot.coe_natCast, ← WithBot.coe_top]
+      exact WithBot.coe_injective.ne (ENat.natCast_ne_top d))
     fun q hq haq _ ↦ hd ▸ (ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨q, hq⟩)
       ((mem_support_iff_of_finite (M := M)).2 haq)).trans hM
 
