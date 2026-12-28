@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Hodge.Retract
 public import TauCeti.Order.Atoms
 public import TauCeti.Order.SupIndep
 public import Mathlib.CategoryTheory.Simple
+public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
 /-!
 # Polarizable pure Hodge structures are semisimple
@@ -385,6 +386,19 @@ theorem exists_iso_biproduct_simple :
     exists_finset_isAtom_sup_eq_top X.isBaseChangeRat X.isPolarizable
   exact ⟨s, fun U hU ↦ simple_of_isAtom X (hatom U hU),
     ⟨substructureBiproductIso X s hind htop⟩⟩
+
+/-- Every polarizable pure Hodge structure of fixed weight is an injective object of its
+abelian category. A monomorphism into any object admits a retraction. -/
+noncomputable instance injective (X : PolarizableHodgeStructureCat.{u} n) : Injective X where
+  factors g f _ := by
+    have : IsSplitMono f := SplitMonoCategory.isSplitMono_of_mono f
+    exact ⟨retraction f ≫ g, by simp⟩
+
+/-- Polarizable pure Hodge structures have enough injectives, with the identity as a
+presentation. -/
+noncomputable instance enoughInjectives :
+    EnoughInjectives (PolarizableHodgeStructureCat.{u} n) where
+  presentation X := ⟨{ J := X, f := 𝟙 X }⟩
 
 end PolarizableHodgeStructureCat
 

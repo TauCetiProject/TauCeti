@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
 public import TauCeti.Geometry.Hodge.Semisimple
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # The abelian category of polarizable rational Hodge structures
@@ -249,22 +250,11 @@ noncomputable instance abelian : Abelian (PolarizableHodgeStructureCat.{u} n) :=
 
 /-! ### Splitting and extensions -/
 
-/-- Every polarizable pure Hodge structure of fixed weight is an injective object of its
-abelian category. A monomorphism into any object admits a retraction. -/
-noncomputable instance injective (X : PolarizableHodgeStructureCat.{u} n) : Injective X where
-  factors g f _ := by
-    have : IsSplitMono f := SplitMonoCategory.isSplitMono_of_mono f
-    exact ⟨retraction f ≫ g, by simp⟩
-
 /-- Every epimorphism of polarizable pure Hodge structures splits. -/
 noncomputable instance splitEpiCategory :
     SplitEpiCategory (PolarizableHodgeStructureCat.{u} n) where
   isSplitEpi_of_epi {X Y} f _ := by
-    let S := ShortComplex.mk (kernel.ι f) f (by simp)
-    have hS : S.Exact := S.exact_of_f_is_kernel (kernelIsKernel f)
-    exact (ShortComplex.Splitting.ofExactOfRetraction S hS
-      (Injective.factorThru (𝟙 _) (kernel.ι f))
-      (Injective.comp_factorThru _ _) inferInstance).isSplitEpi_g
+    exact (TauCeti.kernelSequence_shortExact f).splittingOfInjective.isSplitEpi_g
 
 /-- Every polarizable pure Hodge structure of fixed weight is projective in its abelian
 category. -/
@@ -273,21 +263,11 @@ noncomputable instance projective (X : PolarizableHodgeStructureCat.{u} n) : Pro
     have : IsSplitEpi e := isSplitEpi_of_epi e
     exact ⟨f ≫ section_ e, by simp⟩
 
-/-- Polarizable pure Hodge structures have enough injectives, with the identity as a
-presentation. -/
-noncomputable instance enoughInjectives :
-    EnoughInjectives (PolarizableHodgeStructureCat.{u} n) where
-  presentation X := ⟨{ J := X, f := 𝟙 X }⟩
-
 /-- Polarizable pure Hodge structures have enough projectives, with the identity as a
 presentation. -/
 noncomputable instance enoughProjectives :
     EnoughProjectives (PolarizableHodgeStructureCat.{u} n) where
   presentation X := ⟨{ p := X, f := 𝟙 X }⟩
-
-/-- The extension groups can be taken in the universe of the morphisms. -/
-theorem hasExt : HasExt.{u} (PolarizableHodgeStructureCat.{u} n) :=
-  hasExt_of_enoughInjectives _
 
 /-- Positive-degree extensions between polarizable pure Hodge structures of the same weight
 vanish. The statement applies in the abelian category of polarizable structures. -/
