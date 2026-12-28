@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 public import TauCeti.Statistics.Samples.UStatistic
 
 /-!

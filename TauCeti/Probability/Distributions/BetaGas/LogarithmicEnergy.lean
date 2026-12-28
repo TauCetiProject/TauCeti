@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.LargeDeviations.Basic
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Group.Integral

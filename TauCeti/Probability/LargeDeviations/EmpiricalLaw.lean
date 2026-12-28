@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LargeDeviations.Weak
-public import TauCeti.Probability.Process.EmpiricalLaw
+public import TauCeti.Probability.Process.Empirical.Law
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Measure.Tight.Coercive

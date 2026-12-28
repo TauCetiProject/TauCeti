@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.Matrix.Transpose

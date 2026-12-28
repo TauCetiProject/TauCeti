@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.BigOperators.Majorization
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 public import TauCeti.Probability.StochasticOrder.Convex
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 

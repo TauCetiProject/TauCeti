@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.List.CyclicGaps
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 import Mathlib.Data.Multiset.Fintype
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.MeasureTheory.Measure.Dirac

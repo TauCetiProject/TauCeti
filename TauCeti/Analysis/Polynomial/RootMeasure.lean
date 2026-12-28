@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Data.Multiset.Fintype
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.Probability.Process.Empirical.Measure
 
 /-!
 # Root-counting measures of real polynomials

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
-public import TauCeti.Probability.Process.EmpiricalMeasure
+public import TauCeti.Probability.Process.Empirical.Measure
 
 /-!
 # Risk and empirical risk of a loss indexed by hypotheses
