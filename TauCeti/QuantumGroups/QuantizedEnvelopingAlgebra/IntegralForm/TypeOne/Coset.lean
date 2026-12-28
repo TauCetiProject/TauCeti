@@ -48,7 +48,7 @@ These are instances for `HasWeightsIn S`.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits LaurentPolynomial ZeroObject
+open CategoryTheory CategoryTheory.Limits LaurentPolynomial
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -72,7 +72,8 @@ the simple roots. -/
 theorem IsTypeOne.isInternal_toralDegreeSubmodule [DecidableEq T] (h : IsTypeOne D k M)
     {f : X →+ T} (hf : ∀ i, f (D.root i) = 0) :
     DirectSum.IsInternal (toralDegreeSubmodule k M f hf) :=
-  TauCeti.QuantizedEnvelopingAlgebra.isInternal_toralDegreeSubmodule hf h.iSup_toralWeightSpace
+  TauCeti.QuantizedEnvelopingAlgebra.isInternal_toralDegreeSubmodule hf
+    h.iSup_toralWeightSpace_eq_top
 
 /-- **A type-1 module is the direct sum of the submodules `M_c`**, over the cosets `c` of the root
 lattice. -/
@@ -118,8 +119,8 @@ theorem HasWeightsIn.of_injective (hN : HasWeightsIn S N) (g : M ⟶ N)
 theorem HasWeightsIn.of_surjective (hM : HasWeightsIn S M) (g : M ⟶ N)
     (hg : Function.Surjective g.hom.hom.hom) : HasWeightsIn S N :=
   fun μ hμ => hM μ fun h => hμ <| by
-    rw [← LinearMap.map_toralWeightSpace_of_surjective M.property.iSup_toralWeightSpace _ hg, h,
-      Submodule.map_bot]
+    rw [← LinearMap.map_toralWeightSpace_of_surjective M.property.iSup_toralWeightSpace_eq_top _ hg,
+      h, Submodule.map_bot]
 
 /-- The modules with weights in `S` are closed under subobjects. -/
 instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderSubobjects where
@@ -131,9 +132,12 @@ instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnde
 
 /-- The zero module has no weights. -/
 instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).ContainsZero where
-  exists_zero := ⟨0, isZero_zero _, fun _ hμ => (hμ ((Submodule.eq_bot_iff _).mpr fun m _ =>
-    congrArg (fun g : (0 : TypeOneModuleCat D k) ⟶ 0 => g.hom.hom.hom m)
-      ((isZero_zero (TypeOneModuleCat D k)).eq_of_src (𝟙 _) 0))).elim⟩
+  exists_zero :=
+    ⟨⟨FiniteHopfModuleCat.of PUnit, IsTypeOne.of_subsingleton⟩,
+      IsZero.of_full_of_faithful_of_isZero (FiniteHopfModuleCat.isTypeOne D k).ι _ <| by
+        rw [ObjectProperty.ι_obj]
+        exact FiniteHopfModuleCat.isZero_of_subsingleton (FiniteHopfModuleCat.of PUnit),
+      fun _ hμ => (hμ ((Submodule.eq_bot_iff _).mpr fun _ _ => Subsingleton.elim _ _)).elim⟩
 
 /-- The weights of a product of two modules are weights of one of them. -/
 instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderBinaryProducts :=
@@ -144,9 +148,13 @@ instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnde
       (not_not.mp (mt (hM μ) hS) ▸ LinearMap.map_mem_toralWeightSpace _ hm)
     have h₂ : (biprod.snd : M ⊞ N ⟶ N).hom.hom.hom m = 0 := (Submodule.mem_bot k).mp
       (not_not.mp (mt (hN μ) hS) ▸ LinearMap.map_mem_toralWeightSpace _ hm)
-    have h : (biprod.inl : M ⟶ M ⊞ N).hom.hom.hom ((biprod.fst : M ⊞ N ⟶ M).hom.hom.hom m) +
-        (biprod.inr : N ⟶ M ⊞ N).hom.hom.hom ((biprod.snd : M ⊞ N ⟶ N).hom.hom.hom m) = m :=
-      congrArg (fun g : M ⊞ N ⟶ M ⊞ N => g.hom.hom.hom m) biprod.total
+    -- Evaluate the underlying linear maps of `biprod.total` at `m`.
+    have h := congrArg (fun g => (((FiniteHopfModuleCat.isTypeOne D k).ι ⋙
+      FiniteHopfModuleCat.toHopfModuleCat k _).map g).hom m) (biprod.total (X := M) (Y := N))
+    simp only [Functor.map_add, Functor.map_comp, HopfModuleCat.hom_add, HopfModuleCat.hom_comp,
+      LinearMap.add_apply, LinearMap.comp_apply] at h
+    simp only [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.FullSubcategory.id_hom,
+      FiniteHopfModuleCat.hom_hom_id, LinearMap.id_apply] at h
     rw [← h, h₁, h₂, map_zero, map_zero, add_zero]
 
 /-- The modules with weights in `S` are closed under finite products. -/
@@ -157,15 +165,17 @@ instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnde
 theorem hasWeightsIn_preimage_singleton_iff {T : Type*} [AddCommGroup T] {f : X →+ T}
     (hf : ∀ i, f (D.root i) = 0) {t : T} :
     HasWeightsIn (f ⁻¹' {t}) M ↔ toralDegreeSubmodule k M.obj f hf t = ⊤ :=
-  (toralDegreeSubmodule_eq_top_iff hf M.property.iSup_toralWeightSpace).symm
+  (toralDegreeSubmodule_eq_top_iff hf M.property.iSup_toralWeightSpace_eq_top).symm
 
 /-- **There are no nonzero morphisms between type-1 modules whose weights lie in disjoint sets.** -/
 theorem HasWeightsIn.hom_eq_zero (hM : HasWeightsIn S M) (hN : HasWeightsIn S' N)
     (hS : Disjoint S S') (g : M ⟶ N) : g = 0 := by
-  ext m
-  exact LinearMap.congr_fun (g.hom.hom.hom.eq_zero_of_toralWeightSpace_eq_bot
-    M.property.iSup_toralWeightSpace fun μ hμ => by_contra fun hμ' =>
-      Set.disjoint_left.mp hS (hM μ hμ) (hN μ hμ')) m
+  refine ((FiniteHopfModuleCat.isTypeOne D k).ι ⋙
+    FiniteHopfModuleCat.toHopfModuleCat k _).map_injective (HopfModuleCat.hom_ext ?_)
+  rw [Functor.map_zero, ModuleCat.hom_zero, Functor.comp_map, ObjectProperty.ι_map,
+    ObjectProperty.ι_map]
+  exact g.hom.hom.hom.eq_zero_of_toralWeightSpace_eq_bot M.property.iSup_toralWeightSpace_eq_top
+    fun μ hμ => by_contra fun hμ' => Set.disjoint_left.mp hS (hM μ hμ) (hN μ hμ')
 
 /-- **There are no nonzero morphisms between type-1 modules with weights in different cosets of the
 root lattice.** -/

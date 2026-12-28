@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Module.GradedModule.IndependentCoarsening
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 
@@ -65,19 +65,24 @@ def toralDegreeSubmodule (f : X →+ T) (hf : ∀ i, f (D.root i) = 0) (t : T) :
   toAddSubmonoid := (coarsenGrading (toralWeightSpace D R M) f t).toAddSubmonoid
   smul_mem' u m hm := by
     classical
+    rw [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
+      Submodule.mem_toAddSubmonoid] at hm ⊢
     -- Every homogeneous part of `U_R` maps `m` into the sum of the weight spaces of degree `t`.
     let N : Submodule R (IntegralFormBaseChange D R) :=
       (coarsenGrading (toralWeightSpace D R M) f t).comap
         ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R)
+    have mem_N (x : IntegralFormBaseChange D R) :
+        x ∈ N ↔ x • m ∈ coarsenGrading (toralWeightSpace D R M) f t := by
+      rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply]
     have hN : ⨆ ν, (specializedGrading D R).piece ν ≤ N :=
       iSup_le fun ν => specializedGrading_piece_le_iff.mpr fun c x _ hx => by
         have h := smul_mem_coarsenGrading
           (fun _ _ hm => one_tmul_smul_mem_toralWeightSpace (R := R) hx hm) f hm
         have hc : f (Finsupp.linearCombination ℤ D.root c) = 0 := by
           simp [Finsupp.linearCombination_apply, Finsupp.sum, hf]
-        rwa [hc, add_zero] at h
+        rwa [hc, add_zero, ← mem_N] at h
     rw [(specializedGrading D R).isInternal.submodule_iSup_eq_top] at hN
-    exact hN (Submodule.mem_top (x := u))
+    exact (mem_N u).mp (hN Submodule.mem_top)
 
 variable {f : X →+ T} (hf : ∀ i, f (D.root i) = 0)
 
@@ -120,7 +125,7 @@ theorem iSupIndep_toralDegreeSubmodule :
   exact (iSupIndep_toralWeightSpace D R M).coarsenGrading f
 
 /-- The `M_t` span `M` if the weight spaces do. -/
-theorem iSup_toralDegreeSubmodule (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) :
+theorem iSup_toralDegreeSubmodule_eq_top (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) :
     ⨆ t, toralDegreeSubmodule R M f hf t = ⊤ := by
   rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.restrictScalars_iSup]
   simp only [restrictScalars_toralDegreeSubmodule, iSup_coarsenGrading, h]
@@ -130,7 +135,7 @@ theorem iSup_toralDegreeSubmodule (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) 
 theorem isInternal_toralDegreeSubmodule [DecidableEq T] (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) :
     DirectSum.IsInternal (toralDegreeSubmodule R M f hf) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_toralDegreeSubmodule hf)
-    (iSup_toralDegreeSubmodule hf h)
+    (iSup_toralDegreeSubmodule_eq_top hf h)
 
 /-- The weights of `M_t` have degree `t`. -/
 theorem toralWeightSpace_toralDegreeSubmodule_eq_bot {t : T} {μ : X} (hμ : f μ ≠ t) :

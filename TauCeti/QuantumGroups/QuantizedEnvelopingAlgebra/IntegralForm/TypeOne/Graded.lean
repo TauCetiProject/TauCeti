@@ -33,7 +33,7 @@ modules preserves weight spaces (`SatisfiesWeightLaws.map_mem_piece`,
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.mem_piece_iff`: `M_μ` is the joint
   eigenspace of the toral binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.piece_eq_toralWeightSpace` and
-  `TauCeti.QuantizedEnvelopingAlgebra.isTypeOne_iff_iSup_toralWeightSpace`: the pieces of the
+  `TauCeti.QuantizedEnvelopingAlgebra.isTypeOne_iff_iSup_toralWeightSpace_eq_top`: the pieces of the
   grading are the toral weight spaces, and a module is type-1 exactly when it is their sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous_submodule`: every
   `U_k`-submodule of a type-1 module is homogeneous.
@@ -135,7 +135,7 @@ theorem SatisfiesWeightLaws.piece_eq_toralWeightSpace {G : InternalGrading k M X
   rw [h.k_smul hm, algebraMap_T_eq_laurentParameter_zpow]
 
 /-- A type-1 module is the sum of its toral weight spaces. -/
-theorem IsTypeOne.iSup_toralWeightSpace (h : IsTypeOne D k M) :
+theorem IsTypeOne.iSup_toralWeightSpace_eq_top (h : IsTypeOne D k M) :
     ⨆ μ, toralWeightSpace D k M μ = ⊤ := by
   obtain ⟨G, hG⟩ := isTypeOne_iff.mp h
   rw [← hG.piece_eq_toralWeightSpace]
@@ -160,9 +160,9 @@ theorem satisfiesWeightLaws_toralWeightSpace :
     exact smul_mem_toralWeightSpace (specializedDividedF_mem_specializedGrading i r) hm
 
 /-- **A `U_k`-module is type-1 exactly when it is the sum of its toral weight spaces.** -/
-theorem isTypeOne_iff_iSup_toralWeightSpace :
+theorem isTypeOne_iff_iSup_toralWeightSpace_eq_top :
     IsTypeOne D k M ↔ ⨆ μ, toralWeightSpace D k M μ = ⊤ :=
-  ⟨IsTypeOne.iSup_toralWeightSpace, fun h => SatisfiesWeightLaws.isTypeOne
+  ⟨IsTypeOne.iSup_toralWeightSpace_eq_top, fun h => SatisfiesWeightLaws.isTypeOne
     (G := ⟨_, DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
       (iSupIndep_toralWeightSpace D k M) h⟩) (satisfiesWeightLaws_toralWeightSpace D k M)⟩
 
