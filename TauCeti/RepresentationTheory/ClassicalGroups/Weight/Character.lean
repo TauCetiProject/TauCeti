@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import Mathlib.RepresentationTheory.Character
-import Mathlib.Algebra.DirectSum.LinearMap
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 
 /-!
 # Weight multiplicities from torus characters
@@ -26,7 +26,7 @@ this determines the dimensions as natural numbers.
 ## References
 
 * W. Fulton and J. Harris, *Representation Theory: A First Course*, Lecture 15.
-* Formal sources: `LinearMap.trace_eq_sum_trace_restrict'` and
+* Formal sources: `Module.End.trace_eq_finsum_finrank_mul_of_isInternal` and
   `TauCeti.linearIndependent_weightCharHom` (Artin's independence of torus characters).
 -/
 
@@ -41,6 +41,21 @@ universe u v
 variable {K : Type u} [Field K] {n : ℕ}
   {W : Type v} [AddCommGroup W] [Module K W] [Module.Finite K W]
 
+/-- The torus character is the sum, over all weights, of the weight characters with their
+multiplicities, provided the integer weight spaces span the representation and weight characters
+separate weights. -/
+theorem character_diagGL_eq_finsum_finrank_weightSpace
+    (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W)
+    (hchar : Function.Injective (weightChar K (κ := Fin n)))
+    (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) (t : Fin n → Kˣ) :
+    ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
+      ∑ᶠ l : Fin n → ℤ, (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
+  classical
+  exact Module.End.trace_eq_finsum_finrank_mul_of_isInternal
+    (isInternal_weightSpace_of_iSup_eq_top hchar hρ) (fun l ↦ weightCharHom K l t)
+    fun l _ hw ↦ Module.End.mem_eigenspace_iff.mpr
+      (by simpa only [weightCharHom_apply] using apply_of_mem_weightSpace hw t)
+
 /-- The torus character is the sum of the weight characters with their multiplicities,
 provided the integer weight spaces span the representation and weight characters separate
 weights. -/
@@ -51,37 +66,7 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
     ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
       ∑ l ∈ (finite_setOf_weightSpace_ne_bot hchar ρ).toFinset,
         (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
-  classical
-  have hmaps (l : Fin n → ℤ) :
-      Set.MapsTo (ρ (Matrix.GeneralLinearGroup.diagonal t)) (weightSpace ρ l)
-          (weightSpace ρ l) := by
-    intro w hw
-    rw [apply_of_mem_weightSpace hw]
-    exact Submodule.smul_mem _ _ hw
-  have hrestrict (l : Fin n → ℤ) :
-      (ρ (Matrix.GeneralLinearGroup.diagonal t)).restrict (fun w hw => hmaps l hw) =
-        weightCharHom K l t • LinearMap.id := by
-    apply LinearMap.ext
-    intro w
-    apply Subtype.ext
-    rw [LinearMap.coe_restrict_apply]
-    simpa only [LinearMap.smul_apply, LinearMap.id_apply,
-      Submodule.coe_smul, weightCharHom_apply] using apply_of_mem_weightSpace w.property t
-  rw [Representation.character, LinearMap.trace_eq_sum_trace_restrict'
-    (isInternal_weightSpace_of_iSup_eq_top hchar hρ)
-      (finite_setOf_weightSpace_ne_bot hchar ρ) hmaps]
-  simp only [hrestrict, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
-
-/-- The torus character is the sum, over all weights, of the weight characters with their
-multiplicities, provided the integer weight spaces span the representation and weight characters
-separate weights. -/
-theorem character_diagGL_eq_finsum_finrank_weightSpace
-    (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W)
-    (hchar : Function.Injective (weightChar K (κ := Fin n)))
-    (hρ : ⨆ l : Fin n → ℤ, weightSpace ρ l = ⊤) (t : Fin n → Kˣ) :
-    ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
-      ∑ᶠ l : Fin n → ℤ, (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
-  rw [character_diagGL_eq_sum_finrank_weightSpace ρ hchar hρ t, eq_comm]
+  rw [character_diagGL_eq_finsum_finrank_weightSpace ρ hchar hρ t]
   refine finsum_eq_sum_of_support_subset _ fun l hl ↦ ?_
   rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
   rintro hbot

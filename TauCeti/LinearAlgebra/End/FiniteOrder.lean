@@ -21,6 +21,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
@@ -223,9 +224,13 @@ theorem trace_pow_eq_sum_eigenvalue_pow (hn : (n : k) ≠ 0) (hf : f ^ n = 1) (m
     LinearMap.trace k V (f ^ m) =
       ∑ μ ∈ (End.finite_hasEigenvalue f).toFinset, (finrank k (f.eigenspace μ) : k) * μ ^ m := by
   classical
-  rw [LinearMap.trace_eq_sum_trace_restrict' (isInternal_eigenspace_of_pow_eq_one hn hf)
-    (End.finite_hasEigenvalue f) (mapsTo_pow_eigenspace f · m)]
-  exact Finset.sum_congr rfl fun μ _ => trace_pow_restrict_eigenspace f μ m
+  rw [trace_eq_finsum_finrank_mul_of_isInternal (isInternal_eigenspace_of_pow_eq_one hn hf)
+    (fun μ ↦ μ ^ m) (fun μ x hx ↦ mem_eigenspace_iff.mpr (by
+      simpa using aeval_apply_of_mem_apply_eq_smul (p := X ^ m) (mem_eigenspace_iff.mp hx)))]
+  refine finsum_eq_sum_of_support_subset _ fun μ hμ ↦ ?_
+  rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, hasEigenvalue_iff]
+  intro hbot
+  exact hμ (by simp only [Submodule.finrank_eq_zero.mpr hbot, Nat.cast_zero, zero_mul])
 
 omit [FiniteDimensional k V] in
 /-- **A ring endomorphism raising the roots of unity to the `j`-th power raises an endomorphism of
