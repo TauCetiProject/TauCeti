@@ -47,6 +47,10 @@ says that the past up to time `t` has at least `n + 1` events.
   `TauCeti.TemporalPointMeasure.tendsto_eventTime_nhds_top`,
   `TauCeti.TemporalPointMeasure.finite_setOf_eventTime_le`: event times are nondecreasing and
   positive, tend to infinity, and are finite in number on every bounded interval.
+* `TauCeti.TemporalPointMeasure.apply_singleton_prod_univ_ne_zero_iff_exists_eventTime`:
+  the mass at time `t` is nonzero exactly when `t` is an event time.
+* `TauCeti.TemporalPointMeasure.ae_exists_eq_eventTime`: almost every point of the temporal
+  point measure has an event time as its first coordinate.
 * `TauCeti.TemporalPointMeasure.IsTimeSimple.eventTime_lt`: the finite event times of a
   time-simple path are strictly increasing.
 * `TauCeti.TemporalPointMeasure.IsTimeSimple.apply_eventTime_prod_univ`,
@@ -146,8 +150,16 @@ theorem finite_setOf_eventTime_le (N : TemporalPointMeasure E) (t : ℝ≥0) :
   rw [← Nat.cofinite_eq_atTop] at h
   simpa only [eventually_cofinite, not_lt] using h
 
-/-- The ground measure is carried by the finite event times. -/
-private theorem ae_exists_eq_eventTime (N : TemporalPointMeasure E) :
+/-- A temporal point measure has nonzero mass at time `t` exactly when `t` is an event time. -/
+theorem apply_singleton_prod_univ_ne_zero_iff_exists_eventTime (N : TemporalPointMeasure E)
+    {t : ℝ≥0} : (N : Measure (ℝ≥0 × E)) ({t} ×ˢ univ) ≠ 0 ↔ ∃ n, N.eventTime n = t := by
+  simpa only [eventTime_def, MarkedPointMeasure.ground_apply _ (measurableSet_singleton t),
+    toMeasure_toMarkedPointMeasure] using
+    N.toMarkedPointMeasure.ground.isIntegerValued.apply_singleton_ne_zero_iff_exists_occurrenceTime
+      (s := t)
+
+/-- Almost every point has a finite event time as its first coordinate. -/
+theorem ae_exists_eq_eventTime (N : TemporalPointMeasure E) :
     ∀ᵐ p ∂(N : Measure (ℝ≥0 × E)), ∃ n, (p.1 : ℝ≥0∞) = N.eventTime n := by
   have h : ∀ᵐ (t : ℝ≥0) ∂(N.toMarkedPointMeasure.ground : Measure ℝ≥0),
       ∃ n, (t : ℝ≥0∞) = N.eventTime n :=
