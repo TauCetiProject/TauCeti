@@ -327,15 +327,6 @@ private theorem isPullback_map_of_isPullback_lrs
     · rw [← homEquiv_comp_map, hn]
       exact (h.lift_snd _ _ _).symm
 
-private theorem isPullback_over_of_left
-    {S : LocallyRingedSpace.{u}} {W X Y Z : Over S}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (h : IsPullback a.left b.left f.left g.left) : IsPullback a b f g := by
-  have hw : a ≫ f = b ≫ g := by
-    apply Over.OverMorphism.ext
-    exact h.w
-  exact IsPullback.of_map (Over.forget S) hw h
-
 section PullbackDescent
 variable {W X Y Z : LocallyRingedSpace.{u}} {ι : Type v}
   (U : ι → Opens X) (hU : ⨆ i, U i = ⊤)
@@ -355,10 +346,7 @@ private theorem pullback_hom_ext_of_openCover {T : LocallyRingedSpace.{u}} (m n 
     (ha : m ≫ a = n ≫ a) (hb : m ≫ b = n ≫ b) : m = n := by
   let V (i : ι) := (Opens.map (m ≫ a).base).obj (U i)
   have hV : ⨆ i, V i = ⊤ := by
-    apply top_unique
-    intro x _
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (show (m ≫ a).base x ∈ ⨆ i, U i from hU ▸ Set.mem_univ _)
-    exact Opens.mem_iSup.mpr ⟨i, Opens.mem_map.mpr hi⟩
+    exact (Opens.map_iSup (m ≫ a).base U).symm.trans (by rw [hU, Opens.map_top])
   apply LocallyRingedSpace.hom_ext_of_ofRestrict V hV
   intro i
   let t := T.ofRestrict (V i).isOpenEmbedding
@@ -392,11 +380,7 @@ private theorem exists_lift_of_openCover (s : PullbackCone f g) :
     ∃ l : s.pt ⟶ W, l ≫ a = s.fst ∧ l ≫ b = s.snd := by
   let V (i : ι) := (Opens.map s.fst.base).obj (U i)
   have hV : ⨆ i, V i = ⊤ := by
-    apply top_unique
-    intro x _
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp
-      (show s.fst.base x ∈ ⨆ i, U i from hU ▸ Set.mem_univ _)
-    exact Opens.mem_iSup.mpr ⟨i, Opens.mem_map.mpr hi⟩
+    exact (Opens.map_iSup s.fst.base U).symm.trans (by rw [hU, Opens.map_top])
   let t (i : ι) := s.pt.ofRestrict (V i).isOpenEmbedding
   have hr (i : ι) : Set.range (t i ≫ s.fst).base ⊆
       Set.range (j i).base := by
@@ -439,66 +423,21 @@ private theorem exists_lift_of_openCover (s : PullbackCone f g) :
     rw [← Category.assoc, LocallyRingedSpace.ofRestrict_glueMorphisms, hqb]
 
 include hU hj hc hd hk in
-private theorem isPullback_lrs_of_openCover : IsPullback a b f g := by
-  have hw : a ≫ f = b ≫ g := by
-    let V (i : ι) := (Opens.map a.base).obj (U i)
-    have hV : ⨆ i, V i = ⊤ := by
-      apply top_unique
-      intro x _
-      obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (show a.base x ∈ ⨆ i, U i from hU ▸ Set.mem_univ _)
-      exact Opens.mem_iSup.mpr ⟨i, Opens.mem_map.mpr hi⟩
-    apply LocallyRingedSpace.hom_ext_of_ofRestrict V hV
-    intro i
-    let t := W.ofRestrict (V i).isOpenEmbedding
-    have hr : Set.range (t ≫ a).base ⊆ Set.range (j i).base := by
-      rintro _ ⟨x, rfl⟩
-      rw [hj i]
-      exact x.property
-    let l := LocallyRingedSpace.IsOpenImmersion.lift _ _ hr
-    have hl : l ≫ j i = t ≫ a :=
-      LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _
-    let r := (hc i).lift t l (by rw [hl])
-    have hrt : r ≫ k i = t := (hc i).lift_fst _ _ _
-    have hrl : r ≫ c i = l := (hc i).lift_snd _ _ _
-    change t ≫ (a ≫ f) = t ≫ (b ≫ g)
-    calc
-      t ≫ (a ≫ f) = (r ≫ c i) ≫ (j i ≫ f) := by
-        rw [hrl]
-        exact (congrArg (· ≫ f) hl.symm).trans (Category.assoc _ _ _)
-      _ = r ≫ (d i ≫ g) := by rw [Category.assoc, (hd i).w]
-      _ = t ≫ (b ≫ g) := by rw [← hk i, ← Category.assoc, ← Category.assoc, hrt, Category.assoc]
-  let lift_exists (s : PullbackCone f g) :=
-    exists_lift_of_openCover U hU a b f g D j hj P k c d hc hd hk s
-  apply IsPullback.of_isLimit (c := PullbackCone.mk a b hw)
-  refine PullbackCone.IsLimit.mk hw (fun s ↦ (lift_exists s).choose) ?_ ?_ ?_
-  · intro s
-    exact (lift_exists s).choose_spec.1
-  · intro s
-    exact (lift_exists s).choose_spec.2
-  · intro s m hm hn
-    exact pullback_hom_ext_of_openCover U hU a b f g D j hj P k c d hc hd hk _ _
-      (hm.trans (lift_exists s).choose_spec.1.symm) (hn.trans (lift_exists s).choose_spec.2.symm)
+private theorem isPullback_lrs_of_openCover (hw : a ≫ f = b ≫ g) :
+    IsPullback a b f g := by
+  refine IsPullback.mk' hw ?_ ?_
+  · intro T m n hm hn
+    exact pullback_hom_ext_of_openCover U hU a b f g D j hj P k c d hc hd hk _ _ hm hn
+  · intro T m n h
+    exact exists_lift_of_openCover U hU a b f g D j hj P k c d hc hd hk
+      (PullbackCone.mk m n h)
 
 end PullbackDescent
 
 
-private theorem isPullback_toLRSHom_of_isOpenImmersion
-    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    [IsOpenImmersion g] (h : IsPullback a b f g) :
-    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
-  have : IsOpenImmersion a := MorphismProperty.of_isPullback h.flip inferInstance
-  have hw : b.toLRSHom ≫ g.toLRSHom = a.toLRSHom ≫ f.toLRSHom := by
-    rw [← Scheme.Hom.comp_toLRSHom, ← Scheme.Hom.comp_toLRSHom, h.w]
-  apply IsPullback.flip
-  apply LocallyRingedSpace.IsOpenImmersion.isPullback b.toLRSHom a.toLRSHom
-    g.toLRSHom f.toLRSHom hw.symm
-  change f.base ⁻¹' Set.range g.base ⊆ Set.range a.base
-  have he := Scheme.image_preimage_eq_of_isPullback h.flip (Set.univ : Set Y)
-  simpa using he.symm.subset
-
 private theorem isPullback_toLRSHom_of_openCover
     {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (𝒰 : X.OpenCover)
+    (𝒰 : X.OpenCover) (hw : a ≫ f = b ≫ g)
     (hloc : ∀ i, IsPullback (pullback.snd a (𝒰.f i)).toLRSHom
       (pullback.fst a (𝒰.f i) ≫ b).toLRSHom (𝒰.f i ≫ f).toLRSHom g.toLRSHom) :
     IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
@@ -520,12 +459,14 @@ private theorem isPullback_toLRSHom_of_openCover
   let c (i : 𝒰.I₀) := (pullback.snd a (𝒰.f i)).toLRSHom
   let d (i : 𝒰.I₀) := (pullback.fst a (𝒰.f i) ≫ b).toLRSHom
   have hc (i : 𝒰.I₀) : IsPullback (k i) (c i) a.toLRSHom (j i) :=
-    isPullback_toLRSHom_of_isOpenImmersion (IsPullback.of_hasPullback _ _)
+    (IsPullback.of_hasPullback _ _).map Scheme.forgetToLocallyRingedSpace
   have hd (i : 𝒰.I₀) : IsPullback (c i) (d i) (j i ≫ f.toLRSHom) g.toLRSHom := by
     simpa only [c, d, j, ← Scheme.Hom.comp_toLRSHom] using hloc i
   have hk (i : 𝒰.I₀) : k i ≫ b.toLRSHom = d i := (Scheme.Hom.comp_toLRSHom _ _).symm
+  have hw' : a.toLRSHom ≫ f.toLRSHom = b.toLRSHom ≫ g.toLRSHom := by
+    simpa only [← Scheme.Hom.comp_toLRSHom] using congrArg Scheme.Hom.toLRSHom hw
   exact isPullback_lrs_of_openCover U hU a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom
-    D j hj P k c d hc hd hk
+    D j hj P k c d hc hd hk hw'
 
 
 open Opposite
@@ -559,7 +500,7 @@ private theorem isPullback_toLRSHom_of_affine_left
     [IsAffine X] [IsAffine Z] (h : IsPullback a b f g) :
     IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
   apply IsPullback.flip
-  apply isPullback_toLRSHom_of_openCover Y.affineCover
+  apply isPullback_toLRSHom_of_openCover Y.affineCover h.flip.w
   intro i
   have : IsAffine (Y.affineCover.X i) := Y.isAffine_affineCover i
   exact isPullback_toLRSHom_of_isAffine (isPullback_restrict h.flip (Y.affineCover.f i))
@@ -568,7 +509,7 @@ private theorem isPullback_toLRSHom_of_affine_base
     {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
     [IsAffine Z] (h : IsPullback a b f g) :
     IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
-  apply isPullback_toLRSHom_of_openCover X.affineCover
+  apply isPullback_toLRSHom_of_openCover X.affineCover h.w
   intro i
   have : IsAffine (X.affineCover.X i) := X.isAffine_affineCover i
   exact isPullback_toLRSHom_of_affine_left (isPullback_restrict h (X.affineCover.f i))
@@ -597,7 +538,9 @@ private theorem isPullback_toLRSHom_of_affine_open
   have hi : IsPullback t c (pullback.snd g j) xz :=
     ho.of_right ht' (IsPullback.of_hasPullback g j)
   have ha := isPullback_toLRSHom_of_affine_base hi.flip
-  have hb := isPullback_toLRSHom_of_isOpenImmersion (IsPullback.of_hasPullback g j)
+  have hb : IsPullback (pullback.fst g j).toLRSHom (pullback.snd g j).toLRSHom
+      g.toLRSHom j.toLRSHom :=
+    (IsPullback.of_hasPullback g j).map Scheme.forgetToLocallyRingedSpace
   have hp := (ha.flip.paste_horiz hb).flip
   simpa only [← Scheme.Hom.comp_toLRSHom, ht, pullback.condition, x, xz, c, d] using hp
 
@@ -605,7 +548,7 @@ private theorem isPullback_toLRSHom
     {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
     (h : IsPullback a b f g) :
     IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
-  apply isPullback_toLRSHom_of_openCover (Z.affineCover.pullback₁ f)
+  apply isPullback_toLRSHom_of_openCover (Z.affineCover.pullback₁ f) h.w
   intro i
   have : IsAffine (Z.affineCover.X i) := Z.isAffine_affineCover i
   have : IsOpenImmersion (Z.affineCover.f i) := Z.affineCover.map_prop i
@@ -622,8 +565,10 @@ theorem map_isPullback
     IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
       (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
   apply isPullback_map_of_isPullback_lrs
-  apply isPullback_over_of_left
-  exact isPullback_toLRSHom h
+  apply IsPullback.of_map (Over.forget _)
+  · apply Over.OverMorphism.ext
+    exact (isPullback_toLRSHom h).w
+  · exact isPullback_toLRSHom h
 
 
 end complexSchemeAnalytification
