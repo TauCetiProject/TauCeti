@@ -17,6 +17,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.RepresentationTheory.Continuous.Average
 
 /-!
@@ -397,9 +398,8 @@ theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral {μ : Measure G
     mem_continuousVectors.1
       (mem_continuousVectors_linHom_of_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ
         hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T.property)
-  have hT := hc.continuousOn.integrableOn_compact' (μ := μ) isCompact_univ MeasurableSet.univ
   exact sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable hψ hρψ hφ hχφ hσΦ hτΨ
-    hσ hτ hq (integrableOn_univ.1 hT) hA x ξ v
+    hσ hτ hq hc.integrable_of_compactSpace hA x ξ v
 
 /-- **Averaging and invariant symbols.** For smooth isometric actions of a compact Lie group `G`
 as in `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`, the Haar average of an
