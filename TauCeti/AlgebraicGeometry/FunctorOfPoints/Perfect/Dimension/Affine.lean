@@ -35,7 +35,7 @@ perfection have the same transcendence degree, and every map from `B` to a perfe
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.pointSet.bijective_toPrimeSpectrum`: the points of `Hom(B, -)`
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.toPrimeSpectrum_bijective`: the points of `Hom(B, -)`
   are the prime ideals of `B`.
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg_eq_toENat_trdeg_residueField`: the transcendence
   degree of a point is that of the residue field of the prime ideal.
@@ -87,12 +87,6 @@ theorem pointSet.asIdeal_toPrimeSpectrum_mk {K : PerfectFpAlgCat.{w} p R} (hK : 
     (toPrimeSpectrum (mk (F := (isPerfectFpAlgebra.{w} (R := R) p).ι ⋙ coyoneda.obj (op B))
       hK φ)).asIdeal = RingHom.ker (φ.hom : B →+* K.obj) :=
   congrArg PrimeSpectrum.asIdeal (lift_mk _ _ _ _)
-
-/-- Every point of an affine scheme is given by a ring map to a perfect field. -/
-private theorem pointSet.exists_mk_eq
-    (x : pointSet ((isPerfectFpAlgebra.{w} (R := R) p).ι ⋙ coyoneda.obj (op B))) :
-    ∃ (K : PerfectFpAlgCat.{w} p R) (hK : IsField K.obj) (φ : B ⟶ K.obj), mk hK φ = x := by
-  induction x with | mk K hK φ => exact ⟨K, hK, φ, rfl⟩
 
 end Points
 
@@ -151,11 +145,11 @@ private theorem exists_ker_eq_trdeg_eq (P : Ideal B) [P.IsPrime] :
 /-- **The points of a perfect affine scheme are prime ideals.** For a field `k` of characteristic
 `p` and a `k`-algebra `B`, a point of `Hom(B, -)` is determined by its prime ideal, and every prime
 ideal of `B` arises. -/
-theorem pointSet.bijective_toPrimeSpectrum :
+theorem pointSet.toPrimeSpectrum_bijective :
     Function.Bijective (toPrimeSpectrum (p := p) (B := B)) := by
   refine ⟨fun x y h ↦ ?_, fun P ↦ ?_⟩
-  · obtain ⟨L, hL, φ, rfl⟩ := x.exists_mk_eq
-    obtain ⟨M, hM, ψ, rfl⟩ := y.exists_mk_eq
+  · obtain ⟨L, hL, (φ : B ⟶ L.obj), rfl⟩ := x.exists_mk_eq
+    obtain ⟨M, hM, (ψ : B ⟶ M.obj), rfl⟩ := y.exists_mk_eq
     replace h := congrArg PrimeSpectrum.asIdeal h
     rw [asIdeal_toPrimeSpectrum_mk, asIdeal_toPrimeSpectrum_mk] at h
     have : (RingHom.ker (φ.hom : B →+* L.obj)).IsPrime := let := hL.toField; RingHom.ker_isPrime _
@@ -179,7 +173,7 @@ theorem pointSet.trdeg_eq_toENat_trdeg_residueField
     have := hM.nontrivial
     exact (RingHom.charP_iff _ (algebraMap k M.obj).injective p).2 M.property.charP_of_nontrivial
   obtain ⟨K, hK, φ, hφ, ht, H⟩ := exists_ker_eq_trdeg_eq (p := p) x.toPrimeSpectrum.asIdeal
-  have hx : mk hK φ = x := bijective_toPrimeSpectrum.injective
+  have hx : mk hK φ = x := toPrimeSpectrum_bijective.injective
     (PrimeSpectrum.ext ((asIdeal_toPrimeSpectrum_mk hK φ).trans hφ))
   rw [← ht]
   refine le_antisymm (hx ▸ trdeg_mk_le hK _) (le_trdeg_iff.2 fun L hL (ψ : B ⟶ L.obj) hψ ↦ ?_)
@@ -194,7 +188,7 @@ theorem dimension_ι_comp_coyoneda :
     dimension ((isPerfectFpAlgebra.{w} (R := k) p).ι ⋙ coyoneda.obj (op B)) =
       ⨆ P : PrimeSpectrum B, ((Algebra.trdeg k P.asIdeal.ResidueField).toENat : WithBot ℕ∞) := by
   refine eq_of_forall_ge_iff fun d ↦ ?_
-  rw [dimension_le_iff, iSup_le_iff, pointSet.bijective_toPrimeSpectrum.surjective.forall]
+  rw [dimension_le_iff, iSup_le_iff, pointSet.toPrimeSpectrum_bijective.surjective.forall]
   simp only [pointSet.trdeg_eq_toENat_trdeg_residueField]
 
 /-- **The dimension is the Krull dimension.** For a `k`-algebra `B` of finite type, the dimension of
@@ -239,11 +233,9 @@ coordinates. -/
 theorem dimension_affineSpaceFunctor (V : Type u) [Finite V] :
     dimension ((isPerfectFpAlgebra.{u} (R := k) p).ι ⋙ opOp (CommAlgCat.{u} k) ⋙
       affineSpaceFunctor k V) = Nat.card V := by
-  refine (dimension_eq_of_equiv
-    (G := (isPerfectFpAlgebra.{u} (R := k) p).ι ⋙ coyoneda.obj (op (of k (MvPolynomial V k))))
-    (fun K _ ↦ ((affineSpaceFunctorIsoYoneda k V).app (op (op K.obj))).toEquiv.trans (opEquiv _ _))
-    fun _ _ _ _ φ x ↦ congrArg Quiver.Hom.unop
-      ((affineSpaceFunctorIsoYoneda k V).hom.naturality_apply φ.hom.op.op x)).trans ?_
+  refine (dimension_congr (Functor.isoWhiskerLeft _
+    (Functor.isoWhiskerLeft _ (affineSpaceFunctorIsoYoneda k V) ≪≫
+      Coyoneda.opIso.app (op (of k (MvPolynomial V k)))))).trans ?_
   rw [dimension_ι_comp_coyoneda_eq_ringKrullDim]
   exact MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite.trans
     (by rw [ringKrullDim_eq_zero_of_field, zero_add])

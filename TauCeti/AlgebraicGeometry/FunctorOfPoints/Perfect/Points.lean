@@ -35,14 +35,15 @@ given by conditions on points.
 
 ## Main results
 
-* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
-  a perfect field have a common perfect extension field.
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.mk_eq_mk_iff`: when two points over perfect fields are
   the same point.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.map_injective`: fieldwise embeddings are
   injective on points.
 * `TauCeti.FunctorOfPoints.Perfect.isFieldwiseEmbedding_ι_iff`: when the inclusion of a subfunctor
   is a fieldwise embedding.
+* `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.of_exists_ideal` and
+  `TauCeti.FunctorOfPoints.Perfect.isFieldwiseEmbedding_ι_of_exists_ideal`: injective maps whose
+  image is given by a locally closed condition are fieldwise embeddings.
 
 ## References
 
@@ -52,41 +53,13 @@ given by conditions on points.
 
 public section
 
-open CategoryTheory CommAlgCat TauCeti.CommAlgCat TensorProduct
+open CategoryTheory CommAlgCat TauCeti.CommAlgCat
 
 universe v w u
 
 namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
-
-/-- **Amalgamation of perfect fields.** Two perfect extension fields `L` and `M` of a perfect field
-`K` have a common perfect extension field in which the two embeddings of `K` agree. -/
-theorem CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp {K L M : PerfectFpAlgCat.{w} p R}
-    (hK : IsField K.obj) (hL : IsField L.obj) (hM : IsField M.obj) (f : K ⟶ L) (g : K ⟶ M) :
-    ∃ (E : PerfectFpAlgCat.{w} p R) (_ : IsField E.obj) (f' : L ⟶ E) (g' : M ⟶ E),
-      f ≫ f' = g ≫ g' := by
-  -- Take a residue field of the tensor product, which is a perfect ring.
-  let := hK.toField
-  let := (f.hom.hom : K.obj →+* L.obj).toAlgebra
-  let := (g.hom.hom : K.obj →+* M.obj).toAlgebra
-  have : IsScalarTower R K.obj L.obj := .of_algebraMap_eq' f.hom.hom.comp_algebraMap.symm
-  have : IsScalarTower R K.obj M.obj := .of_algebraMap_eq' g.hom.hom.comp_algebraMap.symm
-  have := hL.nontrivial
-  have := hM.nontrivial
-  let T : PerfectFpAlgCat.{w} p R := ⟨of R (L.obj ⊗[K.obj] M.obj),
-    K.property.tensorProduct L.obj M.obj L.property.perfectRing M.property.perfectRing⟩
-  have : Nontrivial T.obj := (Algebra.TensorProduct.includeLeft_injective (R := K.obj)
-    (S := K.obj) (A := L.obj) (B := M.obj) (algebraMap K.obj M.obj).injective).nontrivial
-  obtain ⟨m, _⟩ := Ideal.exists_maximal T.obj
-  let i : L ⟶ T := ObjectProperty.homMk (ofHom Algebra.TensorProduct.includeLeft)
-  let j : M ⟶ T := ObjectProperty.homMk
-    (ofHom ((Algebra.TensorProduct.includeRight (R := K.obj)).restrictScalars R))
-  have hij : f ≫ i = g ≫ j := by
-    ext x
-    exact Algebra.TensorProduct.tmul_one_eq_one_tmul x
-  exact ⟨T.residueField m, T.isField_residueField m, i ≫ T.toResidueField m,
-    j ≫ T.toResidueField m, by rw [← Category.assoc, hij, Category.assoc]⟩
 
 namespace FunctorOfPoints.Perfect
 
@@ -146,6 +119,11 @@ theorem ind {P : pointSet F → Prop}
     (q : pointSet F) : P q :=
   Quotient.ind (fun x ↦ mk x.field x.isField x.point) q
 
+/-- Every point is of the form `mk hK x`, for an element `x` of `F(K)` over a perfect field `K`. -/
+theorem exists_mk_eq (q : pointSet F) :
+    ∃ (K : PerfectFpAlgCat.{w} p R) (hK : IsField K.obj) (x : F.obj K), mk hK x = q := by
+  induction q with | mk K hK x => exact ⟨K, hK, x, rfl⟩
+
 /-- Extending the field does not change the point. -/
 @[simp]
 theorem mk_map (φ : K ⟶ L) (x : F.obj K) : mk hL (F.map φ x) = mk hK x :=
@@ -194,6 +172,10 @@ theorem map_id : map (𝟙 F) = id := by
 theorem map_comp (f : F ⟶ G) (g : G ⟶ H) : map (f ≫ g) = map g ∘ map f := by
   ext x
   induction x with | mk K hK x => simp
+
+@[simp]
+theorem map_map (f : F ⟶ G) (g : G ⟶ H) (x : pointSet F) : map g (map f x) = map (f ≫ g) x :=
+  congrFun (map_comp f g).symm x
 
 end pointSet
 
@@ -246,6 +228,31 @@ theorem IsFieldwiseEmbedding.of_bijective {f : G ⟶ F}
   mem_range_of_map_mem_range hK _ _ _ _ := (hf _ hK).surjective _
 
 omit [Fact p.Prime] in
+/-- **Locally closed conditions give fieldwise embeddings.** Let `f : G ⟶ F` be injective on points
+over perfect fields. Suppose that for every `x ∈ F(A)` there are ideals `I` and `J` of `A` such that
+a map `φ : A ⟶ B` carries `x` into the image of `f` exactly when `φ` sends `I` to zero and `J` to
+the unit ideal. Then `f` is a fieldwise embedding. For a closed condition take `J = ⊤`, and for an
+open condition `I = ⊥`. -/
+theorem IsFieldwiseEmbedding.of_exists_ideal {f : G ⟶ F}
+    (hf : ∀ K : PerfectFpAlgCat.{w} p R, IsField K.obj → Function.Injective (f.app K))
+    (h : ∀ {A : PerfectFpAlgCat.{w} p R} (x : F.obj A), ∃ I J : Ideal A.obj,
+      ∀ {B : PerfectFpAlgCat.{w} p R} (φ : A ⟶ B), F.map φ x ∈ Set.range (f.app B) ↔
+        I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj) ∧
+          J.map (φ.hom.hom : A.obj →+* B.obj) = ⊤) :
+    IsFieldwiseEmbedding f where
+  injective hK := hf _ hK
+  mem_range_of_map_mem_range {K L} hK hL φ x hx := by
+    let := hK.toField
+    let := hL.toField
+    obtain ⟨I, J, h⟩ := h x
+    obtain ⟨hI, hJ⟩ := (h φ).1 hx
+    -- The ideals of the field `K` are `⊥` and `⊤`, and `φ` is injective.
+    have hI' : I = ⊥ := le_bot_iff.1 <|
+      hI.trans_eq ((RingHom.injective_iff_ker_eq_bot _).1 (RingHom.injective _))
+    have hJ' : J = ⊤ := J.eq_bot_or_top.resolve_left fun h' ↦ by simp [h'] at hJ
+    simpa using (h (𝟙 K)).2 ⟨hI'.trans_le bot_le, by rw [hJ', Ideal.map_top]⟩
+
+omit [Fact p.Prime] in
 /-- The inclusion of a subfunctor `G` of `F` is a fieldwise embedding exactly when a point of `F`
 over a perfect field lies in `G` as soon as it does so over some perfect extension field. -/
 theorem isFieldwiseEmbedding_ι_iff {G : Subfunctor F} : IsFieldwiseEmbedding G.ι ↔
@@ -258,17 +265,30 @@ theorem isFieldwiseEmbedding_ι_iff {G : Subfunctor F} : IsFieldwiseEmbedding G.
     exact ⟨⟨x, h hK hL φ x (hy ▸ y.property)⟩, rfl⟩
 
 omit [Fact p.Prime] in
+/-- The inclusion of a subfunctor `G` of `F` is a fieldwise embedding if for every `x ∈ F(A)` there
+are ideals `I` and `J` of `A` such that a map `φ : A ⟶ B` carries `x` into `G(B)` exactly when `φ`
+sends `I` to zero and `J` to the unit ideal. -/
+theorem isFieldwiseEmbedding_ι_of_exists_ideal {G : Subfunctor F}
+    (h : ∀ {A : PerfectFpAlgCat.{w} p R} (x : F.obj A), ∃ I J : Ideal A.obj,
+      ∀ {B : PerfectFpAlgCat.{w} p R} (φ : A ⟶ B), F.map φ x ∈ G.obj B ↔
+        I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj) ∧
+          J.map (φ.hom.hom : A.obj →+* B.obj) = ⊤) :
+    IsFieldwiseEmbedding G.ι :=
+  .of_exists_ideal (fun _ _ ↦ Subtype.val_injective) fun x ↦ by simpa using h x
+
+omit [Fact p.Prime] in
 /-- If the inclusion of the subfunctor `G` into `F` is a fieldwise embedding, then so is its
 inclusion into every larger subfunctor. -/
 theorem IsFieldwiseEmbedding.homOfLe {G G' : Subfunctor F} (hG : IsFieldwiseEmbedding G.ι)
     (h : G ≤ G') : IsFieldwiseEmbedding (Subfunctor.homOfLe h) where
-  injective _ _ _ hxy := Subtype.ext (congrArg (fun z ↦ z.val) hxy)
+  injective hK x y hxy := hG.injective hK <| by
+    rw [← Subfunctor.homOfLe_ι h, NatTrans.comp_app, types_comp_apply, types_comp_apply, hxy]
   mem_range_of_map_mem_range := by
     rintro K L hK hL φ x ⟨y, hy⟩
-    have hx : F.map φ x.val ∈ G.obj L := by
-      have h' : y.val = F.map φ x.val := congrArg (fun z ↦ z.val) hy
-      exact h' ▸ y.property
-    exact ⟨⟨x.val, isFieldwiseEmbedding_ι_iff.1 hG hK hL φ _ hx⟩, rfl⟩
+    obtain ⟨z, hz⟩ := hG.mem_range_of_map_mem_range hK hL φ (x := G'.ι.app K x) ⟨y, by
+      rw [← Subfunctor.homOfLe_ι h, NatTrans.comp_app, types_comp_apply, hy,
+        NatTrans.naturality_apply]⟩
+    exact ⟨z, Subtype.ext (by simpa using hz)⟩
 
 end FunctorOfPoints.Perfect
 

@@ -577,14 +577,9 @@ theorem ringKrullDim_eq_iSup_toENat_trdeg_residueField (A : Type*) [CommRing A] 
     exact congrArg _ (ENat.natCast_toNat_eq_self.2
       (Cardinal.toENat_ne_top.2 (trdeg_lt_aleph0 k P.asIdeal.ResidueField)))
   simp only [← h]
-  -- A chain of primes gives a chain of the same length in the quotient by its first member.
-  refine le_antisymm (iSup_le fun l ↦ le_iSup_of_le l.head ?_)
-    (iSup_le fun P ↦ ringKrullDim_quotient_le P.asIdeal)
-  rw [ringKrullDim_quotient]
-  exact Order.LTSeries.length_le_krullDim
-    { length := l.length
-      toFun i := ⟨l i, l.head_le i⟩
-      step i := l.step i }
+  exact le_antisymm (ringKrullDim_le_of_forall_ringKrullDim_quotient_le fun P hP ↦
+    le_iSup_of_le (⟨P, hP⟩ : PrimeSpectrum A) le_rfl)
+      (iSup_le fun P ↦ ringKrullDim_quotient_le P.asIdeal)
 
 variable (k) in
 /-- **Local dimension of an affine scheme of finite type over a field.** For a finitely generated

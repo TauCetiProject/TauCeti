@@ -76,28 +76,19 @@ lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfe
 theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
     IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_iff.2 fun {K L} hK hL φ Λ hΛ ↦ by
-    let := hK.toField
-    let := hL.toField
+  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
     obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    have hφ : RingHom.ker (φ.hom.hom : K.obj →+* L.obj) = ⊥ :=
-      (RingHom.injective_iff_ker_eq_bot _).1 (RingHom.injective _)
-    simpa using (hI (𝟙 K)).2 (((hI φ).1 hΛ).trans (hφ.trans_le bot_le))
+    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
 
 /-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
 over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/
 theorem isFieldwiseEmbedding_wittSphericalLocus_ι
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
     IsFieldwiseEmbedding (wittSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_iff.2 fun {K L} hK hL φ Λ hΛ ↦ by
-    let := hK.toField
-    let := hL.toField
+  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
+    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
     obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittSphericalLocus_iff r b μ Λ
-    obtain ⟨hle, h⟩ := (hJ φ).1 hΛ
-    have hJ' : J = ⊤ := J.eq_bot_or_top.resolve_left fun h' ↦ by simp [h'] at h
-    have hle' := isFieldwiseEmbedding_ι_iff.1 (isFieldwiseEmbedding_wittBoundedSphericalLocus_ι b μ)
-      hK hL φ Λ hle
-    simpa using (hJ (𝟙 K)).2 ⟨by simpa using hle', by rw [hJ', Ideal.map_top]⟩
+    exact ⟨I, J, fun φ ↦ by rw [hJ φ, hI φ]⟩
 
 /-- The inclusion of the stratum of the extended semi-module `E` in degree `d` into the lattice
 functor is a fieldwise embedding. -/
@@ -157,21 +148,20 @@ theorem dimension_eq_of_smul_mem_iff (g : GL (Fin n) (Localization.Away (p : �
     (h : ∀ (K : PerfectFpAlgCat.{w} p k) (_ : IsField K.obj) (Λ : ProjectiveLattice (𝕎 K.obj)
       (Localization.Away (p : 𝕎 K.obj)) (Fin n → Localization.Away (p : 𝕎 K.obj))),
         wittMapGL K.obj g • Λ ∈ T.obj K ↔ Λ ∈ S.obj K) :
-    dimension S.toFunctor = dimension T.toFunctor :=
-  dimension_eq_of_equiv
-    (fun K hK ↦ (MulAction.toPerm
-      (β := ProjectiveLattice (𝕎 K.obj) (Localization.Away (p : 𝕎 K.obj))
-        (Fin n → Localization.Away (p : 𝕎 K.obj))) (wittMapGL K.obj g)).subtypeEquiv fun Λ ↦ by
-        rw [MulAction.toPerm_apply]
-        exact (h K hK Λ).symm)
-    fun K L _ _ φ Λ ↦ Subtype.ext <| by
-      have H (Λ : ProjectiveLattice (𝕎 K.obj) (Localization.Away (p : 𝕎 K.obj))
-          (Fin n → Localization.Away (p : 𝕎 K.obj))) :
-          wittMapGL L.obj g • Λ.awayNatCastBaseChange (WittVector.map (φ.hom.hom : _ →+* L.obj)) =
-            (wittMapGL K.obj g • Λ).awayNatCastBaseChange
-              (WittVector.map (φ.hom.hom : _ →+* L.obj)) := by
-        rw [awayNatCastBaseChange_GL_smul, map_wittMapGL]
-      exact H Λ.val
+    dimension S.toFunctor = dimension T.toFunctor := by
+  let e (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) :
+      S.toFunctor.obj K ≃ T.toFunctor.obj K :=
+    (MulAction.toPerm (β := ProjectiveLattice (𝕎 K.obj) (Localization.Away (p : 𝕎 K.obj))
+      (Fin n → Localization.Away (p : 𝕎 K.obj))) (wittMapGL K.obj g)).subtypeEquiv fun Λ ↦ by
+        rw [MulAction.toPerm_apply, h K hK]
+  have he (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (Λ : ProjectiveLattice (𝕎 K.obj)
+      (Localization.Away (p : 𝕎 K.obj)) (Fin n → Localization.Away (p : 𝕎 K.obj)))
+      (hΛ : Λ ∈ S.obj K) : (e K hK ⟨Λ, hΛ⟩).val = wittMapGL K.obj g • Λ :=
+    congrArg Subtype.val (Equiv.subtypeEquiv_apply _ _ _)
+  refine dimension_eq_of_equiv e fun K L hK hL φ ⟨Λ, hΛ⟩ ↦ Subtype.ext ?_
+  simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply, he,
+    perfectAlgebraWittLatticeFunctor_map_apply]
+  rw [awayNatCastBaseChange_GL_smul, map_wittMapGL]
 
 /-- The dimension of `X_{≤μ}(b)` does not change if `b` is replaced by a `σ`-conjugate
 `h b σ(h)⁻¹`. -/
@@ -267,15 +257,15 @@ theorem dimension_wittSphericalLocus_wittSuperbasicElement (d : ℤ) :
     exact Set.mem_iUnion.2 ⟨(_, E),
       (mem_superbasicStratum_field_iff (K := K.obj) (hK := K.property)).2 hE⟩
 
-/-- For `m` coprime to `h`, if there is an extended semi-module for `μ`, then in every degree `d`
-the dimension of `X_μ(b)` is attained by one of the strata. -/
-theorem exists_dimension_superbasicStratum_eq (hmh : m.Coprime h)
+/-- If the set of extended semi-modules for `μ` is finite and nonempty, then in every degree `d` the
+dimension of `X_μ(b)` is attained by one of the strata. For `m` coprime to `h` the set is finite, by
+`TauCeti.finite_extendedSemiModule`. -/
+theorem exists_dimension_superbasicStratum_eq [Finite (ExtendedSemiModule m h μ)]
     [Nonempty (ExtendedSemiModule m h μ)] (d : ℤ) :
     ∃ E : ExtendedSemiModule m h μ,
       dimension (superbasicStratum.{u, w} (p := p) r d E k).toFunctor =
         dimension (wittSphericalLocus.{w, u} r (wittSuperbasicElement p h m k)
           (fun i ↦ (μ i : ℤ))).toFunctor := by
-  have := finite_extendedSemiModule (μ := μ) hmh
   rw [dimension_wittSphericalLocus_wittSuperbasicElement d]
   exact exists_eq_ciSup_of_finite
 
