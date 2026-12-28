@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Sign
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.TameSymbol
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Unramified.Basic
 public import TauCeti.NumberTheory.KTheory.Rat.SymbolGroup
 
 import Mathlib.Data.DFinsupp.FiniteInfinite
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Integers
+import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
 # `K₂` of the rational numbers
@@ -39,6 +41,9 @@ infinite, while `K₂(ℤ)` has order two.
 * `TauCeti.AlgebraicK2.exact_map_intCast_ratTotalTameHom`: exactness of the sequence at `K₂(ℚ)`;
   `TauCeti.AlgebraicK2.ratTotalTameHom_eq_zero_iff` states it for a single element.
   Injectivity of `K₂(ℤ) → K₂(ℚ)` is `TauCeti.AlgebraicK2.map_intCast_injective`.
+* `TauCeti.AlgebraicK2.unramifiedSubgroup_padicValuation`,
+  `TauCeti.AlgebraicK2.unramifiedSubgroup_valuation_rat`: the classes of `K₂(ℚ)` that are
+  unramified at every prime are those that come from `K₂(ℤ)`.
 * `TauCeti.AlgebraicK2.ratTotalTameHom_surjective`: exactness at `⨁ p, (ZMod p)ˣ`.
 * `K₂(ℚ)` is infinite.
 
@@ -151,6 +156,32 @@ theorem ratTotalTameHom_eq_zero_iff {x : Additive (AlgebraicK2 ℚ)} :
   obtain ⟨y, rfl⟩ := Additive.ofMul.surjective x
   rw [exact_map_intCast_ratTotalTameHom _, Set.mem_range, MonoidHom.mem_range, Additive.exists]
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The unramified subgroup of `K₂(ℚ)` for the `p`-adic valuations at all primes `p` is the image of
+`K₂(ℤ)`. -/
+theorem unramifiedSubgroup_padicValuation :
+    unramifiedSubgroup (fun p : Nat.Primes ↦ Rat.padicValuation p) =
+      (map (Int.castRingHom ℚ)).range := by
+  ext x
+  rw [← toMul_ofMul x, ← ratTotalTameHom_eq_zero_iff, mem_unramifiedSubgroup_iff,
+    DirectSum.ext_iff]
+  refine forall_congr' fun p ↦ ?_
+  rw [ratTotalTameHom_apply, DirectSum.zero_apply, ofMul_eq_zero, map_eq_one_iff _
+    (Units.map_injective (Rat.residueFieldPadicValuationEquiv p).injective)]
+
+/-- The classes of `K₂(ℚ)` that are unramified at every prime of `ℤ` are those that come from
+`K₂(ℤ)`. The ring `R` may be `ℤ` itself or the ring of integers of `ℚ`. -/
+theorem unramifiedSubgroup_valuation_rat (R : Type*) [CommRing R] [IsDedekindDomain R]
+    [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ] [IsFractionRing R ℚ] :
+    unramifiedSubgroup (fun 𝔭 : IsDedekindDomain.HeightOneSpectrum R ↦ 𝔭.valuation ℚ) =
+      (map (Int.castRingHom ℚ)).range := by
+  rw [← unramifiedSubgroup_padicValuation,
+    ← unramifiedSubgroup_comp_of_surjective _
+      (Rat.HeightOneSpectrum.primesEquiv (R := R)).surjective]
+  congr 1
+  funext 𝔭
+  exact Valuation.eq_of_isEquiv_of_surjective (𝔭.valuation_surjective ℚ)
+    (Rat.surjective_padicValuation _) (Rat.HeightOneSpectrum.valuation_equiv_padicValuation 𝔭)
 
 /-- **`K₂` of the rational numbers, over the odd primes**: the sign homomorphism and the tame
 symbols at the odd primes form an isomorphism `K₂(ℚ) ≃ {±1} × ⨁ p ≠ 2, (ZMod p)ˣ`. -/

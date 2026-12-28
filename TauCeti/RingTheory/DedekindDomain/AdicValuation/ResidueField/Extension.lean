@@ -24,9 +24,16 @@ ring `Ω` and a ring endomorphism `σ` of `Ω`, then `τ` preserves `O` and sati
 identity on `O`. For an automorphism `τ` of `L` over the fraction field of a subring of `B`, this
 is how an automorphism of a geometric point of `B` becomes an action on residues.
 
+As `O` is the localization of `B` at `u`, reduction identifies `ℓ` with `B ⧸ u`.
+
 If `B` is integral over `A` and the residues of `A` are the images of a ring map `π : A → k`,
 then `ℓ` is algebraic over `k`. When `π` is surjective and `u` contains the image of its kernel,
 the residue map of `A` factors through `π`.
+
+## Main definitions
+
+* `IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField`: the isomorphism of `B ⧸ u` with
+  the residue field at `u`.
 
 ## Main results
 
@@ -50,7 +57,41 @@ open IsLocalRing
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
-  [IsFractionRing B L] (u : HeightOneSpectrum B) [Algebra B (u.valuation L).valuationSubring]
+  [IsFractionRing B L] (u : HeightOneSpectrum B)
+
+section Quotient
+
+variable (L) in
+/-- **The residue field at `u` is `B ⧸ u`**: the isomorphism of `B ⧸ u` with the residue field of
+the valuation ring of `L` at `u` that is induced by the inclusion of `B` in that ring
+(`IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField_mk`). -/
+noncomputable def quotientEquivResidueField :
+    (B ⧸ u.asIdeal) ≃+* ResidueField (u.valuation L).valuationSubring :=
+  letI : Algebra B (u.valuation L).valuationSubring :=
+    ((algebraMap B L).codRestrict (u.valuation L).valuationSubring.toSubring
+      u.valuation_le_one).toAlgebra
+  haveI : IsScalarTower B (u.valuation L).valuationSubring L := .of_algebraMap_eq fun _ ↦ rfl
+  haveI := u.isMaximal
+  (IsLocalization.AtPrime.equivQuotMaximalIdeal u.asIdeal
+    (u.valuation L).valuationSubring).toRingEquiv
+
+/-- The isomorphism of `B ⧸ u` with the residue field at `u` sends the class of `b` to the residue
+of `b`. -/
+@[simp]
+theorem quotientEquivResidueField_mk (b : B) :
+    u.quotientEquivResidueField L (Ideal.Quotient.mk u.asIdeal b) =
+      residue (u.valuation L).valuationSubring ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
+  let : Algebra B (u.valuation L).valuationSubring :=
+    ((algebraMap B L).codRestrict (u.valuation L).valuationSubring.toSubring
+      u.valuation_le_one).toAlgebra
+  have : IsScalarTower B (u.valuation L).valuationSubring L := .of_algebraMap_eq fun _ ↦ rfl
+  have := u.isMaximal
+  exact (IsLocalization.AtPrime.equivQuotMaximalIdeal u.asIdeal
+    (u.valuation L).valuationSubring).commutes b
+
+end Quotient
+
+variable [Algebra B (u.valuation L).valuationSubring]
   [IsScalarTower B (u.valuation L).valuationSubring L]
 
 /-- An element of `B` outside `u` has nonzero residue at `u`. -/
