@@ -103,14 +103,16 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
 smooth atlas `a : h_U ⟶ X`, every morphism to `X` from a scheme is representable by algebraic
 spaces. -/
 theorem IsRepresentableBySpaces.of_smoothAtlas {X : StackInGroupoids.{u}} {U : Scheme.{u}}
-    {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor} (ha : SmoothAtlas a)
-    {T : Scheme.{u}} (x : (ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor} (ha : SmoothAtlas a)
+    {T : Scheme.{u}}
+    (x : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
     IsRepresentableBySpaces x := (isRepresentableBySpaces_iff x).2 fun S y ↦ by
   -- The sheaf `F` over `S` presents `S ×_X T`; it is an algebraic space étale locally on `S`.
   obtain ⟨F, φ, α, hφ, hα⟩ := exists_ofSheaf_twoFiberProduct (Y := X) y x
   obtain ⟨S', g, t, hg, hg', ⟨e⟩⟩ := ha.exists_etale_lift y
   obtain ⟨φ', hφ', -⟩ := exists_presentation_pullback φ hφ hα g e
-  let γ : (ofScheme S').toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor :=
+  let γ : (StackInGroupoids.ofScheme S').toSchPseudofunctor ⟶
+      (StackInGroupoids.ofScheme U).toSchPseudofunctor :=
     ofSheafMap (Scheme.fppfTopology.yoneda.map t)
   -- `S' ×_X T` is the base change along `t : S' ⟶ U` of the algebraic space `U ×_X T`.
   have h₁ : IsRepresentableBySpace (Stack.twoFiberProduct.{u + 1, u} a x) :=
