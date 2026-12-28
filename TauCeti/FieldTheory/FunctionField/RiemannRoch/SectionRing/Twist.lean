@@ -218,8 +218,9 @@ theorem coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded {n : ℕ} {f : s
   refine congr($(Away.lift_eq_of_forall_mem _ _ u (fun m a ha ↦ ?_) hf _ _) w)
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     GradedRingHom.coe_toRingHom]
-  rw [evalOne_of_mem ha, sectionRingTwistGraded_apply,
-    evalOne_of_mem (sectionRingTwist_mem_sectionRingGrade hF σ u hD ha), coeff_sectionRingTwist]
+  rw [coeffSubalgebra.evalOne_of_mem_grade ha, sectionRingTwistGraded_apply,
+    coeffSubalgebra.evalOne_of_mem_grade (sectionRingTwist_mem_sectionRingGrade hF σ u hD ha),
+    coeff_sectionRingTwist]
 
 end Divisor
 
