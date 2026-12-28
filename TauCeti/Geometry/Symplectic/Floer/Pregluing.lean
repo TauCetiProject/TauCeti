@@ -327,17 +327,6 @@ theorem fderiv_preglue_of_one_lt (hz : 1 < z.1) :
     fderiv ℝ (preglue x u v R) z = fderiv ℝ v (z - (R, 0)) := by
   rw [(preglue_eventuallyEq_of_one_lt hz).fderiv_eq, fderiv_comp_sub]
 
-/-- The pre-glued map is `Cⁿ` at `z = (s, t)` when `x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and
-`v` at `z - (R, 0)`. -/
-theorem contDiffAt_preglue {n : ℕ∞} (hx : ContDiffAt ℝ n x z.2)
-    (hu : ContDiffAt ℝ n u (z + (R, 0))) (hv : ContDiffAt ℝ n v (z - (R, 0))) :
-    ContDiffAt ℝ n (preglue x u v R) z := by
-  have hx' : ContDiffAt ℝ n (fun p : ℝ × ℝ ↦ x p.2) z := hx.comp z contDiffAt_snd
-  exact (hx'.add ((contDiff_pregluingCutoff.comp contDiff_fst).contDiffAt.smul
-    ((hu.comp z (contDiffAt_id.add contDiffAt_const)).sub hx'))).add
-    ((contDiff_pregluingCutoff.comp contDiff_fst.neg).contDiffAt.smul
-      ((hv.comp z (contDiffAt_id.sub contDiffAt_const)).sub hx'))
-
 /-- The pre-glued map is `Cⁿ` in the gluing parameter `R` and the point `z = (s, t)` together, when
 `x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and `v` at `z - (R, 0)`. -/
 theorem contDiffAt_uncurry_preglue {n : ℕ∞} {p : ℝ × (ℝ × ℝ)} (hx : ContDiffAt ℝ n x p.2.2)
@@ -351,6 +340,14 @@ theorem contDiffAt_uncurry_preglue {n : ℕ∞} {p : ℝ × (ℝ × ℝ)} (hx : 
     ((hu.comp p (contDiff_snd.add hR).contDiffAt).sub hx'))).add
     ((contDiff_pregluingCutoff.comp hs.neg).contDiffAt.smul
       ((hv.comp p (contDiff_snd.sub hR).contDiffAt).sub hx'))
+
+/-- The pre-glued map is `Cⁿ` at `z = (s, t)` when `x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and
+`v` at `z - (R, 0)`. -/
+theorem contDiffAt_preglue {n : ℕ∞} (hx : ContDiffAt ℝ n x z.2)
+    (hu : ContDiffAt ℝ n u (z + (R, 0))) (hv : ContDiffAt ℝ n v (z - (R, 0))) :
+    ContDiffAt ℝ n (preglue x u v R) z :=
+  (contDiffAt_uncurry_preglue (p := (R, z)) hx hu hv).comp z
+    (contDiffAt_const.prodMk contDiffAt_id)
 
 /-- The pre-glued map of `Cⁿ` maps is `Cⁿ`. -/
 theorem contDiff_preglue {n : ℕ∞} (hx : ContDiff ℝ n x) (hu : ContDiff ℝ n u)

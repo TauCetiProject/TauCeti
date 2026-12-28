@@ -82,8 +82,8 @@ private theorem tendsto_eLpNorm_indicator_truncation_orthonormalJet_preglueEnd_s
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) (𝓝 R₀) (𝓝 0) := by
   have hw {R : ℝ} (hR : 1 < R) := contDiffOn_preglueEnd (q := q) hx hxp hu hv hvp hR.le
   obtain ⟨h₀, h₁⟩ := (contDiffOn_uncurry_preglueEnd (q := q) hx hxp hu hv
-    hvp).tendstoLocallyUniformlyOn_and_fderiv_of_uncurry isOpen_Ioi
-      isOpen_thricePuncturedSphereReal hR₀
+    hvp).tendstoLocallyUniformlyOn_and_fderiv_of_uncurry (Ioi_mem_nhds hR₀)
+      isOpen_thricePuncturedSphereReal
   -- Clamp the parameter away from `1`, which does not change it near `R₀`.
   obtain ⟨c, hc1, hcR⟩ := exists_between hR₀
   have hclamp : Tendsto (fun R ↦ max R c) (𝓝 R₀) (𝓝 R₀) := by
@@ -332,9 +332,8 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
   refine ⟨R₀, hcont (Ioi R₀) (preglueEnd q x u v) (endConstraint q p z₀ l) ξ (fun R hR ↦ ?_)
     (fun R hR ↦ (hR₀ R (le_of_lt hR)).1) (fun R hR ↦ ?_)
     ((continuousOn_endConstraint hp hpt q z₀ l).mono fun R hR ↦ ?_) (fun R hR ↦ ?_)
-    (fun R hR ↦ (hR₀ R (le_of_lt hR)).2.2.2.2.1) (fun R hR ↦ (hR₀ R (le_of_lt hR)).2.2.2.1)
-    (continuousOn_const.congr fun R hR ↦ (hR₀ R (le_of_lt hR)).2.2.1)⟩ <;>
-    obtain ⟨-, hS, -, -, -, h1, hz₀⟩ := hR₀ R (le_of_lt hR)
+    (fun R hR ↦ ?_) (fun R hR ↦ ?_) ((continuousOn_const (c := 0)).congr fun R hR ↦ ?_)⟩ <;>
+    obtain ⟨-, hS, hl, hF, hr, h1, hz₀⟩ := hR₀ R (le_of_lt hR)
   · exact (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp h1.le).differentiableOn two_ne_zero
   · obtain ⟨δ, hδ0, hδ⟩ := exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub (q := q) hpt hx
       hxp hu hv hvp hj h1
@@ -342,5 +341,8 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
   · rw [mem_ofPred_eq]
     linarith
   · exact hS.imp fun S hS ↦ ⟨hS.1, hS.2.trans (Real.le_coe_toNNReal A)⟩
+  · exact hr
+  · exact hF
+  · exact hl
 
 end TauCeti.SymplecticForm

@@ -292,18 +292,18 @@ theorem TendstoUniformlyOn.fderiv_comp_of_rightInverse
   rw [← _root_.fderiv_comp x (hf x hx) (hg x hx), (hfg x hx).fderiv_eq, fderiv_id]
 
 /-- **A jointly `C¹` family converges in `C¹` locally uniformly.** If `(a, x) ↦ f a x` is `C¹` on
-`s ×ˢ U`, with `s` and `U` open, then for `a₀ ∈ s` the maps `f a` and their derivatives converge
-locally uniformly on `U` to `f a₀` and its derivative as `a → a₀`. -/
+`s ×ˢ U`, with `s` a neighbourhood of `a₀` and `U` open, then the maps `f a` and their derivatives
+converge locally uniformly on `U` to `f a₀` and its derivative as `a → a₀`. -/
 theorem ContDiffOn.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry
     {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : P → E → F} {s : Set P} {U : Set E}
-    (hf : ContDiffOn 𝕜 1 (Function.uncurry f) (s ×ˢ U)) (hs : IsOpen s) (hU : IsOpen U) {a₀ : P}
-    (ha₀ : a₀ ∈ s) :
+    {a₀ : P} (hf : ContDiffOn 𝕜 1 (Function.uncurry f) (s ×ˢ U)) (hs : s ∈ 𝓝 a₀)
+    (hU : IsOpen U) :
     TendstoLocallyUniformlyOn f (f a₀) (𝓝 a₀) U ∧
       TendstoLocallyUniformlyOn (fun a ↦ fderiv 𝕜 (f a)) (fderiv 𝕜 (f a₀)) (𝓝 a₀) U := by
   have hf' (x) (hx : x ∈ U) : ContDiffAt 𝕜 1 (Function.uncurry f) (a₀, x) :=
-    hf.contDiffAt ((hs.prod hU).mem_nhds ⟨ha₀, hx⟩)
+    hf.contDiffAt (prod_mem_nhds hs (hU.mem_nhds hx))
   have hd (x) (hx : x ∈ U) : ContinuousAt (fun p : P × E ↦ fderiv 𝕜 (f p.1) p.2) (a₀, x) :=
     (ContDiffAt.fderiv (m := 0) (f := fun (p : P × E) y ↦ f p.1 y) (g := Prod.snd)
       ((hf' x hx).comp ((a₀, x), x) ((contDiff_fst.comp contDiff_fst).prodMk
