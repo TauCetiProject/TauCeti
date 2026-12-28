@@ -10,17 +10,13 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
 /-!
-# Functions on the standard opens of a relative `Proj`
+# Functions on the standard opens of a relative `Proj` as ratios of tautological sections
 
 Let `A` be a graded algebra on a scheme `X` with quasi-coherent homogeneous components, let `U` be
-an affine open of `X` and let `s` be a section of `Aₙ` over `U`. On `Proj` of the graded ring
-`B = ⨁ n, Γ(Aₙ, U)`, the functions on the standard open `D₊(s)` are the fractions `a / sᵏ` with
-`a ∈ B_{kn}`, that is, the elements of the homogeneous localization `B_(s)`
-(`AlgebraicGeometry.Proj.awayToSection`, an isomorphism for `n > 0`). The chart of the relative
-`Proj` over `U` carries `D₊(s)` onto the standard open `D₊(s)` of `Proj_X(A)`
-(`CategoryTheory.CommMon.relativeProjBasicOpen_eq_image`), so the same fractions are the functions
-on the standard open of the relative `Proj`
-(`CategoryTheory.CommMon.relativeProjAwayToSection`, bijective for `n > 0`).
+an affine open of `X` and let `s` be a section of `Aₙ` over `U`. The functions on the standard open
+`D₊(s)` of `Proj_X(A)` are the fractions `a / sᵏ` with `a` a section of `A_{kn}` over `U`
+(`CategoryTheory.CommMon.relativeProjAwayToSection`, bijective for `n > 0` by
+`CategoryTheory.CommMon.bijective_relativeProjAwayToSection`).
 
 These functions are ratios of tautological sections: on `D₊(s)`, the function `a / sᵏ` carries
 the section `sᵏ / 1` of the twisting sheaf `𝒪(kn)` to the section `a / 1`
@@ -29,15 +25,8 @@ ring (`AlgebraicGeometry.Proj.awayToSection_mk_smul_toTwistingSheaf_pow`). This 
 to the relative `Proj` is computed on functions: it pulls back a ratio of tautological sections to
 the ratio of their pullbacks.
 
-## Main definitions
-
-* `CategoryTheory.CommMon.relativeProjAwayToSection`: the ring homomorphism
-  `B_(b) ⟶ Γ(Proj_X(A), D₊(b))` for a section `b` of `A` over an affine open.
-
 ## Main results
 
-* `CategoryTheory.CommMon.bijective_relativeProjAwayToSection`: for a homogeneous section of
-  positive degree, the functions on its standard open are the homogeneous localization.
 * `CategoryTheory.CommMon.relativeProjAwayToSection_mk_smul`: on `D₊(s)`, the function `a / sᵏ`
   carries `sᵏ / 1` to `a / 1`.
 
@@ -60,67 +49,6 @@ namespace CategoryTheory.CommMon
 open _root_.AlgebraicGeometry Scheme.AffineZariskiSite
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) [∀ n, (A.X n).IsQuasicoherent]
-
-/-- The ring homomorphism from the homogeneous localization `B_(b)` of `B = ⨁ n, Γ(Aₙ, U)`, for a
-section `b` of `A` over an affine open `U`, to the functions on the standard open `D₊(b)` of the
-relative `Proj`: the map `B_(b) ⟶ Γ(Proj B, D₊(b))` of the chart over `U`
-(`AlgebraicGeometry.Proj.awayToSection`), transported along the chart. -/
-def relativeProjAwayToSection (U : X.AffineZariskiSite) (b : ⨁ n, Γ(A.X n, U.toOpens)) :
-    CommRingCat.of (HomogeneousLocalization.Away (A.gradedSectionsGrading U.toOpens) b) ⟶
-      Γ(A.relativeProj, A.relativeProjBasicOpen b) :=
-  Proj.awayToSection _ b ≫ ((A.relativeProjCover.f U).appIso _).inv ≫
-    A.relativeProj.presheaf.map (eqToHom (A.relativeProjBasicOpen_eq_image U b)).op
-
-/-- The defining equation of `relativeProjAwayToSection`. -/
-theorem relativeProjAwayToSection_def (U : X.AffineZariskiSite) (b : ⨁ n, Γ(A.X n, U.toOpens)) :
-    A.relativeProjAwayToSection U b =
-      Proj.awayToSection _ b ≫ ((A.relativeProjCover.f U).appIso _).inv ≫
-        A.relativeProj.presheaf.map (eqToHom (A.relativeProjBasicOpen_eq_image U b)).op :=
-  (rfl)
-
-/-- **Functions on a standard open of a relative `Proj`.** For a section `s` of `Aₙ` over an
-affine open `U` with `n > 0`, the functions on the standard open `D₊(s)` of `Proj_X(A)` are the
-homogeneous localization of `⨁ n, Γ(Aₙ, U)` away from `s`. -/
-theorem bijective_relativeProjAwayToSection (U : X.AffineZariskiSite) {n : ℕ} (hn : 0 < n)
-    (s : Γ(A.X n, U.toOpens)) :
-    Function.Bijective
-      (A.relativeProjAwayToSection U (DirectSum.of (fun k ↦ Γ(A.X k, U.toOpens)) n s)) := by
-  -- the three factors are isomorphisms
-  let e := Proj.basicOpenIsoAway _ _ (A.of_mem_gradedSectionsGrading n s) hn ≪≫
-    ((A.relativeProjCover.f U).appIso _).symm ≪≫
-      A.relativeProj.presheaf.mapIso (eqToIso (A.relativeProjBasicOpen_eq_image U _)).op
-  have he : e.hom = A.relativeProjAwayToSection U (DirectSum.of _ n s) := by
-    rw [relativeProjAwayToSection_def]
-    -- `Proj.basicOpenIsoAway` is `Proj.awayToSection` as an isomorphism, and the remaining
-    -- factors are the homomorphisms of the composed isomorphisms
-    rfl
-  rw [← he]
-  exact ConcreteCategory.bijective_of_isIso _
-
-/-- The chart over `U` pulls the function `x` on the standard open `D₊(b)` of `Proj_X(A)` back to
-the function `x` on the standard open `D₊(b)` of `Proj` of `⨁ n, Γ(Aₙ, U)`. -/
-private theorem relativeProjCover_f_app_relativeProjAwayToSection (U : X.AffineZariskiSite)
-    (b : ⨁ n, Γ(A.X n, U.toOpens))
-    (x : HomogeneousLocalization.Away (A.gradedSectionsGrading U.toOpens) b) :
-    (A.relativeProjCover.f U).app (A.relativeProjBasicOpen b) (A.relativeProjAwayToSection U b x) =
-      (Proj (A.gradedSectionsGrading U.toOpens)).presheaf.map (eqToHom (by
-        rw [A.relativeProjBasicOpen_eq_image U b]
-        exact Scheme.Hom.preimage_image_eq _ _)).op (Proj.awayToSection _ b x) := by
-  let ι : Proj (A.gradedSectionsGrading U.toOpens) ⟶ A.relativeProj := A.relativeProjCover.f U
-  have : IsOpenImmersion ι := A.isOpenImmersion_relativeProjCover_f U
-  let V := Proj.basicOpen (A.gradedSectionsGrading U.toOpens) b
-  have hD : A.relativeProjBasicOpen b = ι ''ᵁ V := A.relativeProjBasicOpen_eq_image U b
-  have hpre : ι ⁻¹ᵁ A.relativeProjBasicOpen b = V := by
-    rw [hD]
-    exact ι.preimage_image_eq V
-  have h : (ι.appIso V).inv ≫ A.relativeProj.presheaf.map (eqToHom hD).op ≫
-      ι.app (A.relativeProjBasicOpen b) =
-        (Proj (A.gradedSectionsGrading U.toOpens)).presheaf.map (eqToHom hpre).op := by
-    rw [Scheme.Hom.naturality, Scheme.Hom.appIso_inv_app_assoc, ← Functor.map_comp]
-    -- both sides restrict along an inclusion `ι⁻¹ D₊(b) ⟶ D₊(b)` of opens of the chart
-    rfl
-  -- apply both sides of `h` to `x / 1` on the chart
-  exact congrArg (fun g ↦ CommRingCat.Hom.hom g (Proj.awayToSection _ b x)) h
 
 /-- The chart over `U` pulls the restriction to `D₊(b)` of the section `c / 1` of `𝒪(j)` back to
 the section `c / 1` of the twisting sheaf `𝒪(j)` of `Proj` of `⨁ n, Γ(Aₙ, U)`. -/

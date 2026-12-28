@@ -67,10 +67,11 @@ under `Proj_X(Sym L) ≅ X`.
 
 When `L` is moreover relatively ample, the morphism is an open immersion
 (`InvertibleSheaf.isOpenImmersion_toRelativeProjSectionAlgebra`). Over an affine open `U` of `S`,
-the functions on `D₊(s)` are the fractions `c / sᵏ`, which the morphism sends to the fractions
-`c / tᵏ` on `X_t` (`InvertibleSheaf.toRelativeProjSectionAlgebra_appLE_smul`); these are all the
-functions on `X_t`, without repetition (Hartshorne II.5.14), so the morphism is an isomorphism
-`X_t ≅ D₊(s)` when `X_t` is affine (`InvertibleSheaf.isIso_resLE_toRelativeProjSectionAlgebra`).
+for a section `t` of `L^{⊗ n}` with `n > 0`, the functions on `D₊(s)` are the fractions `c / sᵏ`,
+which the morphism sends to the fractions `c / tᵏ` on `X_t`
+(`InvertibleSheaf.toRelativeProjSectionAlgebra_appLE_smul`); these are all the functions on `X_t`,
+without repetition (Hartshorne II.5.14), so the morphism is an isomorphism `X_t ≅ D₊(s)` when
+`X_t` is affine (`InvertibleSheaf.isIso_resLE_toRelativeProjSectionAlgebra`).
 Relative ampleness provides enough such affine `X_t` to cover `X`.
 
 ## Main declarations
@@ -688,15 +689,15 @@ private theorem injective_relativeProjAwayToSection_comp_appLE
   rw [hx, zero_smul] at hrel
   obtain ⟨r, hr⟩ := Scheme.Modules.exists_tmulRight_tensorPowSection_eq_zero
     (TauCeti.tensorPow L.obj (k • n)) hU t c hrel.symm
-  obtain ⟨d, -, e, he⟩ := exists_of_pushforwardTensorPowIsoSectionAlgebraObjX_pow f L U.toOpens t r
+  have he := of_pushforwardTensorPowIsoSectionAlgebraObjX_pow f L U.toOpens t r
   have hprod : DirectSum.of (fun i ↦ Γ(A.X i, U.toOpens)) (k • n)
       ((pushforwardTensorPowIsoSectionAlgebraObjX f L (k • n)).hom.app U.toOpens c) *
         b ^ r = 0 := by
     rw [he]
     refine (of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX f L U.toOpens (i := k • n) c
       _).trans ?_
-    have h0 : Scheme.Modules.mulTensorPowSections c
-        (e.hom.app _ (Scheme.Modules.tensorPowSection t r)) = 0 := by
+    have h0 : Scheme.Modules.mulTensorPowSections c ((TauCeti.tensorPowMulIso L.obj n r).hom.app _
+        (Scheme.Modules.tensorPowSection t r)) = 0 := by
       rw [Scheme.Modules.mulTensorPowSections_def, ← Scheme.Modules.whiskerLeft_app_tmulRight,
         hr, map_zero, map_zero]
     rw [h0]
@@ -731,8 +732,15 @@ private theorem surjective_relativeProjAwayToSection_comp_appLE
   obtain ⟨m, ⟨t', ht'⟩, hm⟩ :=
     ((Scheme.Modules.eventually_exists_map_eq_smul_tensorPowSection hU hU' t g).and
       (Filter.eventually_gt_atTop 0)).exists
-  obtain ⟨d, rfl, e, he⟩ :=
-    exists_of_pushforwardTensorPowIsoSectionAlgebraObjX_pow f L U.toOpens t m
+  -- the degree `n * m` of `t^{⊗ m}` is `m • n`, the degree of `sᵐ`
+  obtain ⟨d, rfl, e, he⟩ : ∃ (d : ℕ) (_ : d = m • n)
+      (e : TauCeti.tensorPow (TauCeti.tensorPow L.obj n) m ≅ TauCeti.tensorPow L.obj d),
+      DirectSum.of (fun i ↦ Γ(A.X i, U.toOpens)) n s ^ m =
+        DirectSum.of (fun i ↦ Γ(A.X i, U.toOpens)) d
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L d).hom.app U.toOpens
+            (e.hom.app _ (Scheme.Modules.tensorPowSection t m))) :=
+    ⟨n * m, by rw [smul_eq_mul, mul_comm], TauCeti.tensorPowMulIso L.obj n m,
+      of_pushforwardTensorPowIsoSectionAlgebraObjX_pow f L U.toOpens t m⟩
   set w := e.hom.app _ (Scheme.Modules.tensorPowSection t m)
   have hw : GradedMonoid.GMonoid.gnpow (A := fun i ↦ Γ(A.X i, U.toOpens)) m s =
       (pushforwardTensorPowIsoSectionAlgebraObjX f L (m • n)).hom.app U.toOpens w :=
@@ -765,14 +773,7 @@ open GradedQuasicoherentAlgebra in
 /-- **The morphism to the relative `Proj` is an isomorphism on functions over standard opens.**
 Let `φ = toRelativeProjSectionAlgebra L f hL`, let `U` be an affine open of `S` and let `t` be a
 section of `L^{⊗ n}` over `f⁻¹ U` with `n > 0`, read as a section `s` of the section algebra. Then
-`φ` induces a bijection from the functions on `D₊(s)` to the functions on `X_t = φ⁻¹ D₊(s)`.
-
-The functions on `D₊(s)` are the fractions `c / sᵏ` (`bijective_relativeProjAwayToSection`), and `φ`
-sends `c / sᵏ` to the function `c / tᵏ` on `X_t`
-(`toRelativeProjSectionAlgebra_appLE_smul`). This is injective and surjective by the description
-of the functions on `X_t` as fractions `c / tᵏ` (Hartshorne II.5.14, in the form
-`Scheme.Modules.exists_tmulRight_tensorPowSection_eq_zero` and
-`Scheme.Modules.eventually_exists_map_eq_smul_tensorPowSection`). -/
+`φ` induces a bijection from the functions on `D₊(s)` to the functions on `X_t = φ⁻¹ D₊(s)`. -/
 theorem bijective_appLE_toRelativeProjSectionAlgebra
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (U : S.AffineZariskiSite) {n : ℕ}
     (hn : 0 < n) (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U.toOpens)) :
@@ -782,6 +783,12 @@ theorem bijective_appLE_toRelativeProjSectionAlgebra
             ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U.toOpens t)))
         ((TauCeti.tensorPow L.obj n).nonvanishingLocus t)
         (toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen L f hL n U.toOpens t).ge) := by
+  -- The functions on `D₊(s)` are the fractions `c / sᵏ` (`bijective_relativeProjAwayToSection`),
+  -- and `φ` sends `c / sᵏ` to the function `c / tᵏ` on `X_t`
+  -- (`toRelativeProjSectionAlgebra_appLE_smul`). This is injective and surjective by the
+  -- description of the functions on `X_t` as fractions `c / tᵏ` (Hartshorne II.5.14, in the form
+  -- `Scheme.Modules.exists_tmulRight_tensorPowSection_eq_zero` and
+  -- `Scheme.Modules.eventually_exists_map_eq_smul_tensorPowSection`).
   exact (Function.Bijective.of_comp_iff _
     (((sectionAlgebra f).obj L).obj.bijective_relativeProjAwayToSection U hn _)).mp
       ⟨injective_relativeProjAwayToSection_comp_appLE L f hL U t,
@@ -816,15 +823,17 @@ theorem isIso_resLE_toRelativeProjSectionAlgebra
   exact (MorphismProperty.arrow_mk_iso_iff (MorphismProperty.isomorphisms _)
     (arrowIsoSpecΓOfIsAffine _)).mpr (inferInstanceAs (IsIso (Spec.map (Scheme.Hom.appTop _))))
 
-/-- For a relatively ample `L`, every point of `X` lies in the preimage `V` of an open of the
-relative `Proj` on which `φ` restricts to an open immersion: take for `V` an affine nonvanishing
-locus `X_t` of a section of a positive power of `L` over the preimage of an affine open. -/
+/-- For a relatively ample `L`, every point `x` of `X` has its image in an open `D` of the
+relative `Proj` such that `φ` restricted to `φ⁻¹ D` is an open immersion: take for `D` a standard
+open `D₊(s)` whose preimage is an affine nonvanishing locus `X_t` of a section of a positive power
+of `L` over the preimage of an affine open. -/
 private theorem exists_isOpenImmersion_ι_comp_toRelativeProjSectionAlgebra
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
     (ha : (LineBundleClass.mk L).IsRelativelyAmple f) (x : X) :
-    ∃ (V : X.Opens) (D : ((sectionAlgebra f).obj L).obj.relativeProj.Opens),
-      x ∈ V ∧ toRelativeProjSectionAlgebra L f hL ⁻¹ᵁ D = V ∧
-        IsOpenImmersion (V.ι ≫ toRelativeProjSectionAlgebra L f hL) := by
+    ∃ D : ((sectionAlgebra f).obj L).obj.relativeProj.Opens,
+      toRelativeProjSectionAlgebra L f hL x ∈ D ∧
+        IsOpenImmersion ((toRelativeProjSectionAlgebra L f hL ⁻¹ᵁ D).ι ≫
+          toRelativeProjSectionAlgebra L f hL) := by
   obtain ⟨_, ⟨W, hW, rfl⟩, hxW, -⟩ :=
     S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
   obtain ⟨d, hd, I, _, V, hV, hVW, hsec⟩ := exists_nonvanishingLocus_eq_of_dvd_of_isAmple_pullback_ι
@@ -834,36 +843,23 @@ private theorem exists_isOpenImmersion_ι_comp_toRelativeProjSectionAlgebra
     simpa using hx
   obtain ⟨t, ht⟩ := hsec d dvd_rfl hd i
   have hpre := toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen L f hL d W t
-  refine ⟨_, _, ht ▸ hi, hpre, ?_⟩
+  refine ⟨_, (Scheme.Hom.mem_preimage _).mp (hpre.ge (ht ▸ hi)), ?_⟩
   have := isIso_resLE_toRelativeProjSectionAlgebra L f hL ⟨W, hW⟩ hd t (ht ▸ hV i)
-  rw [← Scheme.Hom.resLE_comp_ι _ hpre.ge]
+  rw [hpre, ← Scheme.Hom.resLE_comp_ι _ hpre.ge]
   infer_instance
 
 /-- **A relatively ample invertible sheaf embeds its scheme into the relative `Proj` of its section
 algebra.** For a quasi-compact quasi-separated `f : X ⟶ S` and an invertible sheaf `L` on `X` that
 is relatively ample and relatively globally generated, the canonical morphism
-`X ⟶ Proj_S(⨁ₙ f_* Symⁿ L)` is an open immersion.
-
-Locally over an affine open `U` of `S`, `X` is covered by the affine nonvanishing loci `X_t` of
-sections `t` of positive powers `L^{⊗ n}` over `f⁻¹ U`, and the morphism restricts to isomorphisms
-`X_t ≅ D₊(t)` (`isIso_resLE_toRelativeProjSectionAlgebra`) with `X_t` the full preimage of
-`D₊(t)`. -/
+`X ⟶ Proj_S(⨁ₙ f_* Symⁿ L)` is an open immersion. -/
 theorem isOpenImmersion_toRelativeProjSectionAlgebra
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
     (ha : (LineBundleClass.mk L).IsRelativelyAmple f) :
-    IsOpenImmersion (toRelativeProjSectionAlgebra L f hL) := by
-  refine IsOpenImmersion.of_forall_source_exists _ (fun x y hxy ↦ ?_) fun x ↦ ?_
-  · -- `y` lies in the full preimage `V` of an open on which the morphism is injective
-    obtain ⟨V, D, hx, hD, hV⟩ :=
-      exists_isOpenImmersion_ι_comp_toRelativeProjSectionAlgebra L f hL ha x
-    have hy : y ∈ V := by
-      rw [← hD] at hx ⊢
-      exact (show _ ∈ D from hxy ▸ hx)
-    exact congrArg Subtype.val
-      ((V.ι ≫ toRelativeProjSectionAlgebra L f hL).isOpenEmbedding.injective
-        (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy)
-  · obtain ⟨V, D, hx, -, hV⟩ :=
-      exists_isOpenImmersion_ι_comp_toRelativeProjSectionAlgebra L f hL ha x
-    exact ⟨V, V.ι, inferInstance, by simpa using hx, hV⟩
+    IsOpenImmersion (toRelativeProjSectionAlgebra L f hL) :=
+  -- Locally over an affine open `U` of `S`, `X` is covered by the affine nonvanishing loci `X_t`
+  -- of sections `t` of positive powers `L^{⊗ n}` over `f⁻¹ U`, each the full preimage of a
+  -- standard open `D₊(s)` with `X_t ≅ D₊(s)` (`isIso_resLE_toRelativeProjSectionAlgebra`).
+  IsZariskiLocalAtTarget.of_forall_source_exists_preimage _
+    (exists_isOpenImmersion_ι_comp_toRelativeProjSectionAlgebra L f hL ha)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
