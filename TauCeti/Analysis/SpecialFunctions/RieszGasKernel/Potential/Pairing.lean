@@ -37,7 +37,7 @@ theorem integrable_gasKernelPotential_smul (hs : s < (finrank ℝ E : ℝ))
     (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β • f x) ρ) :
     Integrable (fun x ↦ gasKernelPotential s μ x • f x) ρ := by
   have h := integrable_gasKernel_sub_toReal_smul hs hμ hc hi hm
-  have hg := (locallyIntegrable_gasKernelPotential (ρ := ρ) hs hμ).aestronglyMeasurable
+  have hg := (locallyIntegrable_gasKernelPotential_of_isCompact (ρ := ρ) hs hμ).aestronglyMeasurable
   refine h.integral_norm_prod_left.mono' (hg.smul hi.aestronglyMeasurable) ?_
   filter_upwards with x
   simp only [gasKernelPotential_apply, norm_smul, integral_mul_const]

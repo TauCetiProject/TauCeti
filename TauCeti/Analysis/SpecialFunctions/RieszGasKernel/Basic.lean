@@ -115,6 +115,19 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
   · simp [gasKernel_of_neg hs, Real.zero_rpow (neg_ne_zero.mpr hs.ne)]
   · simp [hs]
 
+/-- Away from the pole, the real representative recovers the extended kernel. -/
+@[simp] theorem coe_toReal_gasKernel (s : ℝ) {x : E} (hx : x ≠ 0) :
+    ((gasKernel s x).toReal : EReal) = gasKernel s x := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [gasKernel_zero_apply_of_ne_zero hx, EReal.toReal_coe]
+  · rw [gasKernel_of_ne_zero hs hx, EReal.toReal_coe]
+
+/-- The gas kernel is even, including at the pole. -/
+@[simp] theorem gasKernel_neg (s : ℝ) (x : E) : gasKernel s (-x) = gasKernel s x := by
+  by_cases hx : x = 0
+  · simp [hx]
+  · simp [gasKernel, hx, neg_ne_zero.mpr hx]
+
 /-- For `1 ≤ ‖z‖`, the absolute value of the real kernel is bounded by `C * ‖z‖ ^ β`
 for some `C ≥ 0` independent of `z`. Any `β ≥ -s` works, with `β > 0` required when `s = 0`. -/
 theorem gasKernel_toReal_tail {s β : ℝ} (hβ : -s ≤ β) (hlog : s = 0 → 0 < β) :
