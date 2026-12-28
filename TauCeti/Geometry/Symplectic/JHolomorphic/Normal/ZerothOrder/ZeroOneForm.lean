@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.CompatiblePart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Topology
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.NormalGradient
+import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Lift
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Smul
@@ -162,9 +163,6 @@ private theorem exists_fin_vectorFields_sum_sq_ne_zero (h₀ : σ.Compatible J) 
   rintro _ ⟨i, rfl⟩
   rfl
 
-variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
-
 /-- **Normal `(0,1)`-forms are compatible variations.** Let `f` be a pseudoholomorphic embedding of
 a closed Riemann surface for a structure `J` compatible with `σ`. For every smooth `(0,1)`-form `α`
 with values in the normal bundle there is a smooth section `T` of the endomorphisms of `TX`,
@@ -197,12 +195,10 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_mfderiv_eq
       ((J.toEndomorphism.contMDiff.comp f.contMDiff) x).clm_bundle_apply (hu i x)) (hu i)
   let ρ (x : S) : ℝ := ∑ i, c i x ^ 2
   have hρ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ ρ := contMDiff_finsetSum fun i _ ↦ (hc i).pow 2
-  -- Compatible variations with `T i (u i) = c i ^ 2 • w i`, for the representatives `w i` of
-  -- `ρ⁻¹ α (t i)`.
-  let w (i : Fin m) (x : S) : TangentSpace I' (f x) :=
-    f.normalRepresentative x hn ((JN).fiberEquiv x ((ρ x)⁻¹ • α.val x (t i x)))
-  have hw (i : Fin m) : ContMDiff 𝓘(ℝ, ℂ) I'.tangent ∞ fun x ↦ TotalSpace.mk' V (f x) (w i x) :=
-    (f.contMDiff_normalRepresentative hn hm hdim).comp ((JN).contMDiff_section_fiberEquiv G
+  -- Compatible variations with `T i (u i) = c i ^ 2 • w i`, for smooth fields `w i` along `f`
+  -- representing `ρ⁻¹ α (t i)`.
+  choose w hw hwα using fun i : Fin m ↦
+    f.exists_contMDiff_normalClass_eq (m := ⊤) hn hm hdim ((JN).contMDiff_section_fiberEquiv G
       (f.contMDiff_normalComplexStructure hn J hm hdim hJ)
         (ContMDiff.smul_totalSpace (fun x ↦ (hρ x).inv₀ (hρ0 x)) fun x ↦
           (α.val.contMDiff x).clm_bundle_apply ((t i).contMDiff x)))
@@ -223,11 +219,14 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_mfderiv_eq
         simp [hT0 i x huz, hcz]
       · refine f.normalClass_apply_mfderiv_eq J hn hdim hJ h₀ hf (hT i (f x))
           (mem_smoothZeroOneSections_iff.1 α.property x) hz ?_ v
-        rw [show mfderiv 𝓘(ℝ, ℂ) I' f x (t i x) = u i x from rfl, hTu, map_smul,
-          normalClass_normalRepresentative, map_smul, smul_smul]
+        rw [show mfderiv 𝓘(ℝ, ℂ) I' f x (t i x) = u i x from rfl, hTu, map_smul, hwα, map_smul,
+          smul_smul]
     rw [ContMDiffSection.coe_sum, Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply, map_sum]
     simp only [hi]
     rw [← Finset.sum_smul, ← Finset.sum_mul, mul_inv_cancel₀ (hρ0 x), one_smul]
+
+variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
 /-- **Compatible variations with normal derivative `⟪ν, ·⟫ α`.** For a smooth `(0,1)`-form `α` with
 values in the normal bundle and a smooth normal section `ν` there is a compatible variation `η` of

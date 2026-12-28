@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 Let `V → M` be a real vector bundle over a compact manifold, with a finite bundle atlas `A`, and let
 `1 ≤ p < ∞`. If continuous functions `φ n : M → ℝ` are uniformly bounded and converge to `1` off a
-null set of `M` (`TauCeti.IsNullSet`), then `φ n • s → s` in the space `W^{0,p}(V)` of `Lᵖ`
-sections, for every continuous section `s`
+null set of `M` (`TauCeti.IsNullSet`), along a countably generated filter in `n`, then `φ n • s → s`
+in the space `W^{0,p}(V)` of `Lᵖ` sections, for every continuous section `s`
 (`TauCeti.SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul`). In every chart this is the
 dominated convergence theorem.
 
@@ -47,14 +47,15 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [IsManifold 𝓘(ℝ, E) (0 : ℕ) M] [ContMDiffVectorBundle (0 : ℕ) F V 𝓘(ℝ, E)]
 
 /-- **Multipliers tending to one.** Let `φ n` be continuous functions on `M`, uniformly bounded, and
-converging to `1` off a null set `Z`. For a continuous section `s` and `1 ≤ p < ∞`, the sections
-`t n = φ n • s` converge to `s` in the space of `Lᵖ` sections. -/
-theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ ⊤) {φ : ℕ → M → ℝ}
-    (hφ : ∀ n, Continuous (φ n)) {C : ℝ} (hC : ∀ n x, ‖φ n x‖ ≤ C) {Z : Set M}
-    (hZ : IsNullSet 𝓘(ℝ, E) Z)
-    (hlim : ∀ x ∉ Z, Tendsto (fun n ↦ φ n x) atTop (𝓝 1)) {s : Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯}
-    {t : ℕ → Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯} (ht : ∀ n x, t n x = φ n x • s x) :
-    Tendsto (fun n ↦ ofContMDiffSection A μ p 0 (t n)) atTop
+converging to `1` off a null set `Z` along a countably generated filter `l`. For a continuous
+section `s` and `1 ≤ p < ∞`, the sections `t n = φ n • s` converge to `s` along `l` in the space of
+`Lᵖ` sections. -/
+theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ ⊤) {κ : Type*}
+    {l : Filter κ} [l.IsCountablyGenerated] {φ : κ → M → ℝ} (hφ : ∀ n, Continuous (φ n)) {C : ℝ}
+    (hC : ∀ n x, ‖φ n x‖ ≤ C) {Z : Set M} (hZ : IsNullSet 𝓘(ℝ, E) Z)
+    (hlim : ∀ x ∉ Z, Tendsto (fun n ↦ φ n x) l (𝓝 1)) {s : Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯}
+    {t : κ → Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯} (ht : ∀ n x, t n x = φ n x • s x) :
+    Tendsto (fun n ↦ ofContMDiffSection A μ p 0 (t n)) l
       (𝓝 (ofContMDiffSection A μ p 0 s)) := by
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦
     (congrArg norm (map_sub _ _ _).symm).trans_le (norm_ofContMDiffSection_le A μ p 0 (t n - s)))
@@ -62,7 +63,7 @@ theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ �
   simp only [zero_add, Finset.sum_range_one]
   suffices H : ∀ (i : Fin A.n) (j : Fin (finrank ℝ F)), Tendsto (fun n ↦ lpNorm
       (iteratedFDeriv ℝ 0 fun y ↦ (finBasis ℝ F).coord j (A.coord i (t n - s : Cₛ^(0 : ℕ)⟮𝓘(ℝ, E);
-        F, V⟯) y)) p (μ.restrict (A.image i))) atTop (𝓝 0) by
+        F, V⟯) y)) p (μ.restrict (A.image i))) l (𝓝 0) by
     have h := tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_finsetSum Finset.univ fun j _ ↦ H i j
     simp only [Finset.sum_const_zero] at h
     exact h
@@ -77,7 +78,7 @@ theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ �
   have hnull : μ ((A.chart i) '' (Z ∩ (A.chart i).source)) = 0 := by
     simpa using hZ.chartwise (A.center i) μ
   have key := tendsto_eLpNorm_smul_sub_of_ae_tendsto_one hp hg
-    (c := fun n y ↦ φ n ((A.chart i).symm y)) (l := atTop) (C := C)
+    (c := fun n y ↦ φ n ((A.chart i).symm y)) (l := l) (C := C)
     (.of_forall fun n ↦ ((hφ n).comp_continuousOn (A.continuousOn_chart_symm i)
       ).aestronglyMeasurable (A.image i).isOpen.measurableSet)
     (.of_forall fun n ↦ .of_forall fun y ↦ hC n _) (by
