@@ -30,8 +30,8 @@ The column `p = 0` of the second page is the quotient of the fibre homology over
 `E¹_{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R)` by the transport differences `a - τⱼ a` along the `1`-cells
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCokernel`). The cellular homology in degree
 zero is the quotient of the cellular chain group `H₀(X⁰, X⁻¹; Hq(F))` by the image of the cellular
-differential, which sends a coefficient over the end point `χⱼ(-1)` of a `1`-cell `j` to its class
-there minus the class at `χⱼ(1)` of its transport along the cell
+differential, which sends a coefficient over the end point `χⱼ(-1)` of a `1`-cell `j` to the class
+at `χⱼ(1)` of its transport along the cell minus its class at `χⱼ(-1)`
 (`TauCeti.twistedOneCellChain_comp_twistedCellularDifferential_zero`). The comparison has two
 steps.
 
@@ -42,8 +42,9 @@ steps.
   the class of a fibre homology class over any point of the `0`-skeleton to its class with local
   coefficients (`TauCeti.TopCat.fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom`):
   over a point of `X⁻¹` both vanish, and every other point of `X⁰` is the centre of a `0`-cell.
-* Under this isomorphism, the cellular differential of a `1`-cell `j` is the transport difference
-  along `j`: the restricted system transports along the path `TauCeti.cellPathIn` of the cell in
+* Under this isomorphism, the cellular differential of a `1`-cell `j` is minus the transport
+  difference along `j`: the restricted system transports along the path `TauCeti.cellPathIn` of the
+  cell in
   `C` as the local system of fibre homology does along its image `TauCeti.cellPath` in the base.
   The cellular `1`-chains are the direct sum of the fibres over the end points `χⱼ(-1)`
   (`TauCeti.isColimitCofanTwistedOneCellChain`), so the two maps have the same image and the two
@@ -54,10 +55,12 @@ differential, in every fibre degree. The contribution `Hq+1(Pⱼ, ∂Pⱼ; R)` o
 `E¹_{1,q} = Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R)` is the fibre homology over the end point `χⱼ(-1)` through the
 connecting map of the pair (`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`), and the cellular
 `1`-chains are the direct sum of these fibres, which gives an isomorphism
-`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` (`TauCeti.TopCat.serreOneChainsIso`). Through it,
-the first differential on the contribution of `j` is the transport difference `a ↦ a - τⱼ a`, which
-is the cellular differential of `j`. So under `serreOneChainsIso` and `serreZeroChainsIso` the first
-differential `E¹_{1,q} ⟶ E¹_{0,q}` is the cellular differential
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` (`TauCeti.TopCat.serreOneChainsIso`). It carries a
+minus sign, since the oriented cell `j` runs from `χⱼ(-1)` to `χⱼ(1)` and its boundary has
+coefficient `-1` at `χⱼ(-1)`. The first differential on the contribution of `j` is the transport
+difference `a ↦ a - τⱼ a`, which is minus the cellular differential of `j`. So under
+`serreOneChainsIso` and `serreZeroChainsIso` the first differential `E¹_{1,q} ⟶ E¹_{0,q}` is the
+cellular differential
 `H₁(X¹, X⁰; Hq(F)) ⟶ H₀(X⁰, X⁻¹; Hq(F))`
 (`TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`). The identification
 `serreOneChainsIso` is built from the connecting maps; it is not compared here with the
@@ -208,14 +211,14 @@ private lemma serreFiberLocalSystemOn_map_cellPathIn :
         (serreFiberLocalSystem_map_mk hp _ q (cellPath C j))))).trans ?_
   exact Iso.inv_hom_id_assoc _ _
 
-/-- **The cellular differential of a `1`-cell with coefficients in the fibre homology is the
-transport difference along the cell.** Read through the identification of the fibre over the end
-point `χⱼ(-1)` with the homology of the fibre of `p` there, and through
+/-- **The cellular differential of a `1`-cell with coefficients in the fibre homology is minus the
+transport difference along the cell.** Read through the negative of the identification of the fibre
+over the end point `χⱼ(-1)` with the homology of the fibre of `p` there, and through
 `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R) ≅ H₀(X⁰, X⁻¹; Hq(F))`, the cellular differential of the `1`-cell `j` is
 the map `a ↦ a - τⱼ a` of `TauCeti.TopCat.oneCellTransportDifference`. -/
 @[reassoc]
 private lemma twistedCellularDifferential_zero_eq :
-    (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+    (-serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
         (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
       twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j ≫
       twistedCellularDifferential C (serreFiberLocalSystemOn C R hp q) 0 =
@@ -234,7 +237,8 @@ private lemma twistedCellularDifferential_zero_eq :
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(-1 : ℝ)| = 1)⟩,
     fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom C R hp q
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(1 : ℝ)| = 1)⟩]
-  erw [Preadditive.comp_sub]
+  rw [Preadditive.neg_iso_inv]
+  erw [Preadditive.neg_comp, ← Preadditive.comp_neg, neg_sub, Preadditive.comp_sub]
   rw [fiberHomologyToTwistedZeroChains_def, fiberHomologyToTwistedZeroChains_def]
   -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`:
   -- at `χⱼ(-1)` the two sides agree, and at `χⱼ(1)` the transport is moved from `C` to the base.
@@ -254,10 +258,11 @@ variable (C) in
 /-- **The relative homology of the preimage of the `1`-skeleton is the cellular chain group in
 degree one with coefficients in the fibre homology.** The isomorphism
 `Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` is assembled cell by cell: on the contribution
-`Hq+1(Pⱼ, ∂Pⱼ; R)` of a `1`-cell `j` it is the identification with the fibre homology over the end
-point `χⱼ(-1)` through the connecting map
+`Hq+1(Pⱼ, ∂Pⱼ; R)` of a `1`-cell `j` it is minus the identification with the fibre homology over the
+end point `χⱼ(-1)` through the connecting map
 (`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`), followed by the cellular chain of that
-coefficient (`TauCeti.twistedOneCellChain`); see
+coefficient (`TauCeti.twistedOneCellChain`). The minus sign is there because the boundary of the
+oriented `1`-cell has coefficient `-1` at `χⱼ(-1)`; see
 `TauCeti.TopCat.singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom`. Under it
 and `TauCeti.TopCat.serreZeroChainsIso`, the first differential is the cellular differential
 (`TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`). -/
@@ -266,14 +271,14 @@ def serreOneChainsIso (q : ℕ) :
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 1 :=
   (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).coconePointUniqueUpToIso
     (((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦
-        cellDiskPullbackPairOneCellIso p R hp q j.as ≪≫ (serreFiberLocalSystemObjIso hp
+        cellDiskPullbackPairOneCellIso p R hp q j.as ≪≫ (-serreFiberLocalSystemObjIso hp
           (ModuleCat.of R R) q (FundamentalGroupoid.mk (map 1 j.as fun _ ↦ -1))).symm) _).symm
       (isColimitCofanTwistedOneCellChain C (serreFiberLocalSystemOn C R hp q))).ofIsoColimit
       (Cofan.ext (Iso.refl _) fun _ ↦ Category.comp_id _))
 
 variable (C) in
 /-- On the contribution of a `1`-cell `j`, the identification
-`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` is the identification
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰); R) ≅ H₁(X¹, X⁰; Hq(F))` is minus the identification
 `Hq+1(Pⱼ, ∂Pⱼ; R) ≅ Hq(p⁻¹(χⱼ(-1)); R)` through the connecting map, followed by the cellular chain
 of a coefficient over the end point `χⱼ(-1)`. -/
 @[reassoc (attr := simp)]
@@ -282,7 +287,7 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom (
     (cellDiskPullbackPair p C 1 j).singularHomologyMap (cellDiskPullbackPairMap p C 1 j)
         (ModuleCat.of R R) (q + 1) ≫ (serreOneChainsIso C R hp q).hom =
       (cellDiskPullbackPairOneCellIso p R hp q j).hom ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+        (-serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
           (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
         twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j :=
   (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)
@@ -306,7 +311,8 @@ theorem singularHomologyδ_comp_serreZeroChainsIso_hom (q : ℕ) :
   refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).hom_ext
     fun ⟨j⟩ ↦ ?_
   rw [Cofan.mk_ι_app, singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom_assoc]
-  -- On the cell `j` both sides are the transport difference along `j`. The target of the
+  -- On the cell `j` both sides are the transport difference along `j`, the minus sign of
+  -- `serreOneChainsIso` cancelling that of the cellular differential. The target of the
   -- connecting map is that of `serreZeroChainsIso` only up to unfolding the triple, and the
   -- restricted system and the fibre identification live over `C` and `B`, so the two equations
   -- are composed as terms.
@@ -338,7 +344,7 @@ private def cokernelOneCellTransportDifferenceIso (q : ℕ) :
     erw [Category.assoc, cokernel.condition, comp_zero])
   inv := cokernel.desc _ (cokernel.π _)
     ((isColimitCofanTwistedOneCellChain C (serreFiberLocalSystemOn C R hp q)).hom_ext fun ⟨j⟩ ↦ by
-    refine (cancel_epi (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
+    refine (cancel_epi (-serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
       (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv).1 ?_
     simp only [Cofan.mk_pt, Cofan.mk_ι_app, comp_zero]
     erw [twistedCellularDifferential_zero_eq_assoc]
