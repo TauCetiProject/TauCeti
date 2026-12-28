@@ -106,6 +106,9 @@ private lemma sigmaMap_mem (K : MorphismProperty C) [K.IsStableUnderCobaseChange
   have w : e₀.hom ≫ (summandChains f).map (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤) =
       Discrete.natTrans (fun i ↦ f i.as) ≫ e₁.hom := by
     ext ⟨i⟩
+    have h₀ : e₀.hom.app ⟨i⟩ = (e i).hom.left := rfl
+    have h₁ : e₁.hom.app ⟨i⟩ = (e i).hom.right := rfl
+    rw [NatTrans.comp_app, NatTrans.comp_app, summandChains_map_app, Discrete.natTrans_app, h₀, h₁]
     exact Arrow.w (e i).hom
   have sq : colim.map e₀.hom ≫
       colim.map ((summandChains f).map (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤)) =

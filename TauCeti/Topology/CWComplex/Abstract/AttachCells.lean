@@ -150,12 +150,16 @@ lemma toRelativeCWComplex_cells_ι (k : (c.toRelativeCWComplex.attachCells n (no
           (c.ofArrowIso
             (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))).ι) := by
     subst h
+    -- By definition, `ofArrowIso` keeps the cells and their coproducts and composes the bottom map
+    -- `g₂` of the pushout square with `Arrow.rightFunc.map` of the isomorphism, which is its right
+    -- component. So after unfolding `AttachCells.cell` the two sides differ by associativity only.
     have hk : (c.ofArrowIso
         (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n))).cell k =
         c.cell k ≫
           (stepFunctorArrowIso f (homOfLE (Order.le_succ n)) le_rfl (Order.lt_succ n)).hom.right :=
       (Category.assoc _ _ _).symm
     rw [hk, Category.assoc, stepFunctorArrowIso_hom_right_comp, Category.comp_id]
+    -- After `subst`, the cast is along an equality of a type with itself, hence the identity.
     rfl
   exact key _ c.toRelativeCWComplex_attachCells_self k
 

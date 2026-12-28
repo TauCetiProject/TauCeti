@@ -95,8 +95,10 @@ lemma mk₁ArrowIso_hom_right_comp {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb
     (ψ : b ⟶ Fin.last 1) :
     (mk₁ArrowIso f φ ha hb).hom.right ≫ (mk₁ f).map ψ = 𝟙 Y := by
   subst ha hb
-  rw [Subsingleton.elim ψ (𝟙 _), CategoryTheory.Functor.map_id]
-  exact (Category.comp_id _).trans rfl
+  -- After `subst`, the isomorphism `mk₁ArrowIso` is `Iso.refl _` by definition.
+  have h : (mk₁ArrowIso f φ rfl rfl).hom.right = 𝟙 Y := rfl
+  rw [Subsingleton.elim ψ (𝟙 _), CategoryTheory.Functor.map_id, h]
+  exact Category.comp_id _
 
 /-- The functor `J ⥤ C` which is constantly `X` up to stage `n`, constantly `Y` after stage `n`, and
 `f` from the stages up to `n` to the later ones. -/
