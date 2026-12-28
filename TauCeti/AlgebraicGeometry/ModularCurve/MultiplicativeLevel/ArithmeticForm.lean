@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateCurve
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+import TauCeti.Algebra.TensorProduct.CommonOverfield
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -29,9 +30,9 @@ A product of arithmetic modular forms is one, and it is a cusp form if one of th
 Integral modular forms are arithmetic modular forms, and those without constant term in their
 `q`-expansion, such as `Δ`, are arithmetic cusp forms.
 
-If `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the condition over
-`K⸨X⸩` and at the parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(ℤ)`
-(`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff`,
+If a field `L` over `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the
+condition over `L⸨X⸩` and at the parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices
+in `SL₂(ℤ)` (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff`,
 `TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_iff`).
 
 The condition also bounds the expansion at the Tate curve with parameter `q` itself and the
@@ -61,6 +62,32 @@ open scoped LaurentSeries PowerSeries MatrixGroups
 universe u
 
 namespace TauCeti
+
+section LaurentSeries
+
+variable {R L L' : Type u} [CommRing R] [CommRing L] [Algebra R L] [CommRing L'] [Algebra R L']
+  {N : ℕ} [NeZero N] {k : ℤ} {f : ∀ A : CommAlgCat.{u} R, MuMarkedWeierstrassCurve A N → A}
+
+/-- The values of `a • f` over `L⸨X⸩` are those of `f`, with all coefficients multiplied by `a`. The
+scalar action on the left is given by the algebra structure of `L⸨X⸩`, the one on the right is
+coefficientwise. -/
+theorem smul_apply_laurentSeries (a : R) (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
+    (a • f) (.of R L⸨X⸩) X = a • (f (.of R L⸨X⸩) X : L⸨X⸩) := by
+  have h (A : CommAlgCat.{u} R) (Y : MuMarkedWeierstrassCurve A N) :
+      (a • f) A Y = algebraMap R A a * f A Y := by
+    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
+  rw [h, laurentSeries_algebraMap_mul_eq_smul]
+
+/-- **Extension of the coefficients.** A homomorphism `σ : L → L'` of `R`-algebras carries the value
+of a weak form at a marked curve over `L⸨X⸩` to its value at the base change of the curve to
+`L'⸨X⸩`. -/
+theorem IsWeakArithmeticForm.apply_map_mapRingHom (hf : IsWeakArithmeticForm k f) (σ : L →ₐ[R] L')
+    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
+    f (.of R L'⸨X⸩) (X.map (HahnSeries.mapRingHom (σ : L →+* L'))) =
+      HahnSeries.mapRingHom (σ : L →+* L') (f (.of R L⸨X⸩) X) :=
+  hf.apply_map_of_comp_algebraMap _ (RingHom.ext fun a ↦ by simp [algebraMap_eq_C_comp]) X
+
+end LaurentSeries
 
 variable {K : Type u} [Field K] {N : ℕ} [NeZero N] {k l : ℤ}
 
@@ -104,10 +131,7 @@ private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Al
     (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
     (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
     HahnSeries.orderTop (f (.of K L⸨X⸩) X) ≤ HahnSeries.orderTop ((a • f) (.of K L⸨X⸩) X) := by
-  have h (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A N) :
-      (a • f) A Y = algebraMap K A a * f A Y := by
-    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
-  rw [h, laurentSeries_algebraMap_mul_eq_smul]
+  rw [smul_apply_laurentSeries]
   exact HahnSeries.orderTop_le_orderTop_smul a _
 
 /-- The zero rule is an arithmetic modular form of every weight. -/
@@ -211,49 +235,67 @@ theorem arithmeticCuspForms_le_arithmeticForms :
 /-! ### The criterion at the cusps -/
 
 omit [NeZero (N : K)] in
-/-- If `K` contains a primitive `N`-th root of unity `ζ`, every Tate expansion of a weak form is
-obtained by extending the coefficients of one over `K` with parameter `ζ ^ d X ^ c`, for the bottom
-row `(c, d)` of some matrix in `SL₂(ℤ)`. -/
+/-- If a field `E` over `K` contains a primitive `N`-th root of unity `ζ`, every Tate expansion of a
+weak form over an extension `L` of `E` is obtained by extending the coefficients of one over `E`
+with parameter `ζ ^ d X ^ c`, for the bottom row `(c, d)` of some matrix in `SL₂(ℤ)`. -/
 theorem IsWeakArithmeticForm.exists_apply_tateMarkedCurve_eq_mapRingHom
-    (hf : IsWeakArithmeticForm k f) {ζ : K} (hζ : IsPrimitiveRoot ζ N) (L : Type u) [Field L]
-    [Algebra K L] {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
+    (hf : IsWeakArithmeticForm k f) {E L : Type u} [Field E] [Algebra K E] [Field L] [Algebra K L]
+    (σ : E →ₐ[K] L) {ζ : E} (hζ : IsPrimitiveRoot ζ N)
+    {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
     (hξ : IsPrimitiveSection ξ) {u : L⸨X⸩ˣ}
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     ∃ γ : SL(2, ℤ), f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu) =
-      HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
-  obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (algebraMap K L) hζ hξ hu
-  -- `HahnSeries.mapAlgHom` is for `HahnSeries.instAlgebra`, which is not by definition the algebra
-  -- structure `HahnSeries.powerSeriesAlgebra` which `K⸨X⸩` and `L⸨X⸩` carry here
-  let φ : K⸨X⸩ →ₐ[K] L⸨X⸩ :=
-    { toRingHom := HahnSeries.mapRingHom (algebraMap K L)
-      commutes' := fun a ↦ by simp [algebraMap_eq_C_comp] }
-  exact ⟨γ, he ▸ hf.apply_map (A := .of K K⸨X⸩) (B := .of K L⸨X⸩) φ _⟩
+      HahnSeries.mapRingHom (σ : E →+* L) (f (.of K E⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (σ : E →+* L) hζ hξ hu
+  exact ⟨γ, he ▸ hf.apply_map_mapRingHom σ _⟩
 
-/-- **The criterion at the cusps for modular forms.** If `K` contains a primitive `N`-th root of
-unity `ζ`, a weak form is an arithmetic modular form exactly when its Tate expansions over `K` with
-parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(ℤ)`, have no negative
-powers of `X`. -/
-theorem IsWeakArithmeticForm.isArithmeticForm_iff (hf : IsWeakArithmeticForm k f) {ζ : K}
-    (hζ : IsPrimitiveRoot ζ N) : IsArithmeticForm k f ↔
-      ∀ γ : SL(2, ℤ), 0 ≤ HahnSeries.orderTop (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
-  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_le_orderTop K _ _ _,
-    fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
-  obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom hζ L hξ hu
-  rw [he, HahnSeries.orderTop_mapRingHom_of_injective _ (algebraMap K L).injective]
-  exact h γ
+omit [NeZero (N : K)] in
+/-- **Comparison of splitting fields.** Let `E` be a field over `K`
+which contains a primitive `N`-th root of unity `ζ`. Over every field `L` over `K`, the order of a
+Tate expansion of a weak form is that of one over `E` with parameter `ζ ^ d X ^ c`, for the bottom
+row `(c, d)` of some matrix in `SL₂(ℤ)`. -/
+theorem IsWeakArithmeticForm.exists_orderTop_apply_tateMarkedCurve_eq
+    (hf : IsWeakArithmeticForm k f) {E : Type u} [Field E] [Algebra K E] {ζ : E}
+    (hζ : IsPrimitiveRoot ζ N) (L : Type u) [Field L] [Algebra K L]
+    {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
+    (hξ : IsPrimitiveSection ξ) {u : L⸨X⸩ˣ}
+    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
+    ∃ γ : SL(2, ℤ), HahnSeries.orderTop (f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu)) =
+      HahnSeries.orderTop (f (.of K E⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  -- compare both expansions over a common extension `Ω` of `E` and `L`
+  let Ω := Algebra.TensorProduct.commonOverfield K E L
+  let φ := HahnSeries.mapRingHom (Γ := ℤ) (Ω.right : L →+* Ω.Ω)
+  obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom (IsScalarTower.toAlgHom K E Ω.Ω)
+    hζ (hξ.pullback (Spec.map (CommRingCat.ofHom φ)))
+    ((orderOf_mk_tateParameter_map φ φ.injective (by simp [φ]) u).trans hu)
+  refine ⟨γ, ?_⟩
+  rw [← map_tateMarkedCurve hξ N hu _ _ rfl, hf.apply_map_mapRingHom] at he
+  simpa only [HahnSeries.orderTop_mapRingHom_of_injective _ (RingHom.injective _)] using
+    congrArg HahnSeries.orderTop he
 
-/-- **The criterion at the cusps for cusp forms.** If `K` contains a primitive `N`-th root of unity
-`ζ`, a weak form is an arithmetic cusp form exactly when its Tate expansions over `K` with
-parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(ℤ)`, have only positive
-powers of `X`. -/
-theorem IsWeakArithmeticForm.isArithmeticCuspForm_iff (hf : IsWeakArithmeticForm k f) {ζ : K}
-    (hζ : IsPrimitiveRoot ζ N) : IsArithmeticCuspForm k f ↔
-      ∀ γ : SL(2, ℤ), 0 < HahnSeries.orderTop (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
-  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_lt_orderTop K _ _ _,
-    fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
-  obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom hζ L hξ hu
-  rw [he, HahnSeries.orderTop_mapRingHom_of_injective _ (algebraMap K L).injective]
-  exact h γ
+/-- **The criterion at the cusps for modular forms.** Let `L` be a field over `K` which contains a
+primitive `N`-th root of unity `ζ`. A weak form is an arithmetic modular form exactly when its Tate
+expansions over `L` with parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in
+`SL₂(ℤ)`, have no negative powers of `X`. -/
+theorem IsWeakArithmeticForm.isArithmeticForm_iff (hf : IsWeakArithmeticForm k f) {L : Type u}
+    [Field L] [Algebra K L] {ζ : L} (hζ : IsPrimitiveRoot ζ N) : IsArithmeticForm k f ↔
+      ∀ γ : SL(2, ℤ), 0 ≤ HahnSeries.orderTop (f (.of K L⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_le_orderTop L _ _ _,
+    fun h ↦ ⟨hf, fun E _ _ _ hξ u hu ↦ ?_⟩⟩
+  obtain ⟨γ, he⟩ := hf.exists_orderTop_apply_tateMarkedCurve_eq hζ E hξ hu
+  exact he ▸ h γ
+
+/-- **The criterion at the cusps for cusp forms.** Let `L` be a field over `K` which contains a
+primitive `N`-th root of unity `ζ`. A weak form is an arithmetic cusp form exactly when its Tate
+expansions over `L` with parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in
+`SL₂(ℤ)`, have only positive powers of `X`. -/
+theorem IsWeakArithmeticForm.isArithmeticCuspForm_iff (hf : IsWeakArithmeticForm k f) {L : Type u}
+    [Field L] [Algebra K L] {ζ : L} (hζ : IsPrimitiveRoot ζ N) : IsArithmeticCuspForm k f ↔
+      ∀ γ : SL(2, ℤ), 0 < HahnSeries.orderTop (f (.of K L⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_lt_orderTop L _ _ _,
+    fun h ↦ ⟨hf, fun E _ _ _ hξ u hu ↦ ?_⟩⟩
+  obtain ⟨γ, he⟩ := hf.exists_orderTop_apply_tateMarkedCurve_eq hζ E hξ hu
+  exact he ▸ h γ
 
 /-! ### The canonical Tate expansion -/
 
