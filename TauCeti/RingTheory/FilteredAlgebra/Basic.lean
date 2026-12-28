@@ -96,14 +96,18 @@ instance : SetLike.GradedMonoid F.ideal where
 theorem ideal_mul_le (m n : ℕ) : F.ideal m * F.ideal n ≤ F.ideal (m + n) :=
   Ideal.mul_le.mpr fun _ hx _ hy ↦ F.mul_mem hx hy
 
-/-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
-theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
+/-- The `k`-th power of the filtration ideal of order `m` lies in the one of order `k * m`. -/
+theorem ideal_pow_le (m k : ℕ) : F.ideal m ^ k ≤ F.ideal (k * m) := by
   induction k with
-  | zero => simp only [Submodule.pow_zero, Ideal.one_eq_top, ideal_zero, le_refl]
+  | zero => simp only [Submodule.pow_zero, Ideal.one_eq_top, Nat.zero_mul, ideal_zero, le_refl]
   | succ k ih =>
     rw [Ideal.IsTwoSided.pow_succ, Ideal.mul_le]
     intro x hx y hy
-    simpa only [Nat.add_comm 1 k] using F.mul_mem hx (ih hy)
+    simpa only [add_one_mul, Nat.add_comm m] using F.mul_mem hx (ih hy)
+
+/-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
+theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
+  simpa using F.ideal_pow_le 1 k
 
 variable {F} in
 /-- For a separated filtration, `⋂ₙ Fⁿ = 0`, every nonzero element has an exact order: it lies

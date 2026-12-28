@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Localization.Defs
@@ -39,6 +40,12 @@ overring `π⁻¹ J` of `O`. Conversely, if `B` is a proper `D`-finite overring 
 Lemma 13 of Bhargava–Shankar–Tsimerman, and `J = π S` is such an ideal. So `O` is maximal at `π`
 exactly when `π O` is the only such ideal.
 
+When the base extension is a principal localization `K = D[1/π]`, maximality of a `D`-order
+at `π` is equivalent to maximality among orders in its ambient `K`-algebra, even when that
+algebra has nilpotents. Its localization is identified using
+`Submodule.isLocalizedModule_subtype_of_span_eq_top` and Mathlib's
+`isLocalizedModule_iff_isLocalization`.
+
 Over `ℤ` maximality at every prime is the same as global maximality. If `Λ` is a `ℤ`-order in a
 commutative `ℚ`-algebra `E`, then `Λ` is maximal at `p` exactly when every element `x ∈ E` integral
 over `ℤ` with `pᵏ x ∈ Λ` for some `k` already lies in `Λ`. A maximal order contains every integral
@@ -66,6 +73,11 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
   `J * J ⊆ π J` is `π O`; such ideals `J` are the overrings `π⁻¹ J` of `O` with `π (π⁻¹ J) ⊆ O`.
 * `TauCeti.IntegralOrder.isMaximalAt_natCast_iff_forall_ideal`: the same criterion over `ℤ`, for
   a ring finitely generated and torsion-free as an abelian group and `p ≠ 0`.
+* `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral_of_isLocalization`: in any realization
+  of `O[1/π]`, a finite `D`-algebra is maximal at `π` exactly when its image contains every
+  element integral over `D`.
+* `TauCeti.IntegralOrder.isMaximalAt_iff_isMaximalOrder`: for an order over a principal
+  localization `K = D[1/π]`, maximality at `π` is equivalent to maximality among `D`-orders.
 * `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral`: for a subring `Λ` of a commutative
   `ℚ`-algebra `E`, finitely generated as an abelian group, and `p ≠ 0`, maximality of `Λ` at `p`
   in terms of elements of `E`.
@@ -322,6 +334,59 @@ theorem isMaximalAt_natCast_iff_forall_ideal {A : Type*} [CommRing A] [Module.Is
   simp only [map_natCast]
 
 end Definition
+
+section Localization
+
+section
+
+variable {D O E : Type*} [CommRing D] [CommRing O] [CommRing E]
+  [Algebra D O] [Algebra O E] [Algebra D E] [IsScalarTower D O E]
+  [Module.Finite D O] (π : D) [IsLocalization.Away (algebraMap D O π) E]
+
+/-- In any realization `E` of `O[1/π]`, a finite `D`-algebra `O` is maximal at `π` exactly
+when every element of `E` integral over `D` comes from `O`. No injectivity or reducedness
+assumption on `O` is required. -/
+theorem isMaximalAt_iff_forall_isIntegral_of_isLocalization :
+    IsMaximalAt π O ↔ ∀ x : E, IsIntegral D x → x ∈ Set.range (algebraMap O E) := by
+  let e := IsLocalization.algEquiv (Submonoid.powers (algebraMap D O π))
+    (Localization.Away (algebraMap D O π)) E
+  rw [isMaximalAt_iff_integralClosure_eq_bot]
+  constructor
+  · intro h x hx
+    have hx' : IsIntegral O (e.symm x) :=
+      (hx.map (e.symm.restrictScalars D).toAlgHom).tower_top
+    obtain ⟨a, ha⟩ := Algebra.mem_bot.1 (h.le hx')
+    exact ⟨a, by simpa using congrArg e ha⟩
+  · intro h
+    refine eq_bot_iff.2 fun x hx ↦ ?_
+    obtain ⟨a, ha⟩ := h (e x) (isIntegral_trans (e x) (hx.map e.toAlgHom))
+    exact Algebra.mem_bot.2 ⟨a, e.injective (by simpa using ha)⟩
+
+end
+
+variable {D K E : Type*} [CommRing D] [CommRing K] [CommRing E]
+  [Algebra D K] [Algebra D E] [Algebra K E] [IsScalarTower D K E]
+  {π : D} [IsLocalization.Away π K] {Λ : Subalgebra D E}
+
+/-- If `K = D[1/π]` and `Λ` is a `D`-order in a commutative `K`-algebra, then maximality of
+`Λ` inside `Λ[1/π]` is equivalent to absence of proper finite overorders in that algebra.
+The ambient algebra may have nilpotents. -/
+theorem isMaximalAt_iff_isMaximalOrder (hΛ : IsOrder K Λ) :
+    IsMaximalAt π Λ ↔ IsMaximalOrder K Λ := by
+  have := hΛ.finite
+  have hloc : IsLocalization (Algebra.algebraMapSubmonoid Λ (Submonoid.powers π)) E :=
+    isLocalizedModule_iff_isLocalization.1
+      (Λ.toSubmodule.isLocalizedModule_subtype_of_span_eq_top (Submonoid.powers π)
+        hΛ.span_eq_top)
+  have : IsLocalization.Away (algebraMap D Λ π) E := by
+    simpa only [Algebra.algebraMapSubmonoid_powers] using hloc
+  rw [isMaximalAt_iff_forall_isIntegral_of_isLocalization (E := E) π]
+  refine ⟨fun h ↦ ⟨hΛ, fun Γ hΓ _ x hx ↦ ?_⟩, fun h x hx ↦ ?_⟩
+  · obtain ⟨a, ha⟩ := h x (hΓ.isIntegral hx)
+    exact ha ▸ a.property
+  · exact ⟨⟨x, h.mem_of_isIntegral hx⟩, rfl⟩
+
+end Localization
 
 section Rational
 

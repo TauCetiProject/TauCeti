@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.NormTrace.BaseChange
+public import TauCeti.RingTheory.TensorProduct.BaseChange.Algebra
+public import TauCeti.RingTheory.TotallySplit
 
 /-!
 # Norm maps and norm-one tori
@@ -38,6 +41,8 @@ along the diagonal, whose quotient is the abstract group `μ_n(k' ⊗[k] R) / μ
   over `R` of the norm kernel, which is the norm-one torus when `k'/k` is finite separable.
 * `TauCeti.NormTorus.normHom k k'`: the norm morphism `Res_{k'/k} 𝔾ₘ → 𝔾ₘ`, as a `k`-algebra map
   of coordinate algebras.
+* `TauCeti.NormTorus.normBialgHom k k'`: the norm morphism as a homomorphism of groups, that is, as
+  a map of `k`-bialgebras.
 * `TauCeti.NormTorus.diagonalRootsOfUnity k k' R n`: the image of `μ_n(R)` in `μ_n(k' ⊗[k] R)`.
 
 ## Main results
@@ -49,7 +54,12 @@ along the diagonal, whose quotient is the abstract group `μ_n(k' ⊗[k] R) / μ
 * `TauCeti.NormTorus.norm_unitsMap_lTensor`: the norm is natural in the coefficient algebra `R`.
 * `TauCeti.NormTorus.norm_self`: for the trivial extension `k' = k` the norm is the identity, so
   the norm kernel is trivial (`TauCeti.NormTorus.normOne_self`).
+* `TauCeti.NormTorus.coe_norm_eq_prod_algHom`: over an algebra over a field that splits `k'`, the
+  norm is the product over the maps from `k'` to that field.
+* `TauCeti.NormTorus.norm_unitsMap_cancelBaseChange_symm`: in a tower `C/B/A`, the norm of `C` over
+  `B` on points in `B ⊗[A] T` is the algebra norm of `C ⊗[A] T` over `B ⊗[A] T`.
 * `TauCeti.NormTorus.pointsMulEquiv_comp_normHom`: on points, `normHom` induces `norm`.
+* `TauCeti.NormTorus.isGroupLikeElem_normHom_T_one`: the norm is a character of `Res_{k'/k} 𝔾ₘ`.
 
 ## References
 
@@ -148,6 +158,50 @@ theorem norm_self (u : (k ⊗[k] R)ˣ) :
     Algebra.norm_self, MonoidHom.id_apply, Units.coe_map, MonoidHom.coe_ofClass]
   exact TensorProduct.rid_comm (R := k) (M := R) _
 
+/-- **The norm over a splitting field.** If `R` is an algebra over a field `L` that splits `k'`, the
+norm of `u` is the product over the `k`-algebra maps `τ : k' →ₐ[k] L` of the images of `u` under
+`a ⊗ r ↦ τ(a) r`. -/
+theorem coe_norm_eq_prod_algHom (L : Type*) {k k' R : Type*} [CommRing k] [CommRing k']
+    [Algebra k k'] [CommRing R] [Algebra k R] [Field L] [Algebra k L] [Algebra L R]
+    [IsScalarTower k L R] [Algebra.IsFiniteSplit L (L ⊗[k] k')] [Fintype (k' →ₐ[k] L)]
+    (u : (k' ⊗[k] R)ˣ) :
+    (norm k k' R u : R) = ∏ τ : k' →ₐ[k] L, Algebra.TensorProduct.productMap
+      ((IsScalarTower.toAlgHom k L R).comp τ) (AlgHom.id k R) (u : k' ⊗[k] R) := by
+  rw [coe_norm, Algebra.IsFiniteSplit.norm_eq_prod_algHom (Ω := L)]
+  simp
+
+section Tower
+
+variable {A B C T : Type*} [CommRing A] [CommRing B] [CommRing C] [CommRing T] [Algebra A B]
+  [Algebra B C] [Algebra A C] [IsScalarTower A B C] [Algebra A T]
+
+attribute [local instance] baseChangeTensorAlgebra
+
+/-- **The norm in a tower.** Let `C/B/A` be a tower of algebras and `T` an `A`-algebra. Through
+`C ⊗[A] T ≃ C ⊗[B] (B ⊗[A] T)`, the norm of `C` over `B` on points in `B ⊗[A] T` is the algebra norm
+of `C ⊗[A] T` over `B ⊗[A] T`. -/
+theorem norm_unitsMap_cancelBaseChange_symm (u : (C ⊗[A] T)ˣ) :
+    norm B C (B ⊗[A] T)
+        (Units.map (Algebra.TensorProduct.cancelBaseChange A B C C T).symm.toMulEquiv.toMonoidHom
+          u) =
+      Algebra.normUnits (B ⊗[A] T) u := by
+  have := isPushout_baseChangeTensorAlgebra (F := A) (C := B) (k := C) (R := T)
+  have := isScalarTower_baseChangeTensorAlgebra (F := A) (C := B) (k := C) (R := T)
+  let e := Algebra.IsPushout.equiv B (B ⊗[A] T) C (C ⊗[A] T)
+  have key (y : C ⊗[B] (B ⊗[A] T)) : e (Algebra.TensorProduct.comm B C (B ⊗[A] T) y) =
+      Algebra.TensorProduct.cancelBaseChange A B C C T y := by
+    induction y with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul c z =>
+      induction z with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+      | tmul b t => simp [e, Algebra.IsPushout.equiv_tmul, Algebra.smul_def]
+  ext
+  rw [coe_norm, Algebra.coe_normUnits, ← Algebra.norm_eq_of_algEquiv e, key]
+  exact congrArg _ (AlgEquiv.apply_symm_apply _ _)
+
+end Tower
+
 section NormOne
 
 variable (k k' R)
@@ -217,6 +271,51 @@ theorem pointsMulEquiv_comp_normHom
   rw [normHom, ← AlgHom.mapValue_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
     MultiplicativeGroup.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, ← norm_unitsMap_lTensor,
     ← Algebra.WeilRestriction.multiplicativeGroupPoints_naturality, ← hf]
+
+/-- A point `f` of `Res_{k'/k} 𝔾ₘ` sends the image under `normHom` of the coordinate `T` of `𝔾ₘ` to
+the norm of the unit attached to `f`. -/
+theorem apply_normHom_T_one (f : WithConv (Algebra.WeilRestriction k k' k'[T;T⁻¹] →ₐ[k] R)) :
+    f.ofConv (normHom k k' (LaurentPolynomial.T 1)) =
+      norm k k' R (Algebra.WeilRestriction.multiplicativeGroupPoints k k' R f) := by
+  rw [← pointsMulEquiv_comp_normHom, ← MultiplicativeGroup.ofConv_T_one, ofConv_toConv,
+    AlgHom.comp_apply]
+
+variable (k k')
+
+/-- **The norm is a character of `Res_{k'/k} 𝔾ₘ`**: the image under `normHom` of the coordinate `T`
+of `𝔾ₘ` is group-like. -/
+theorem isGroupLikeElem_normHom_T_one :
+    IsGroupLikeElem k (normHom k k' (LaurentPolynomial.T 1)) where
+  counit_eq_one := by
+    simpa [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, -coe_norm] using
+      apply_normHom_T_one (R := k) (1 : WithConv (Algebra.WeilRestriction k k' k'[T;T⁻¹] →ₐ[k] k))
+  comul_eq_tmul_self := by
+    -- `Δ` is the point `comulAlgHom`, the product of the two inclusions into the tensor square
+    have h := apply_normHom_T_one
+      (toConv (Bialgebra.comulAlgHom k (Algebra.WeilRestriction k k' k'[T;T⁻¹])))
+    rw [ofConv_toConv, Bialgebra.comulAlgHom_apply, TauCeti.Bialgebra.comulPoint_eq_include_mul,
+      map_mul, map_mul, Units.val_mul, ← apply_normHom_T_one, ← apply_normHom_T_one] at h
+    simpa [Algebra.TensorProduct.tmul_mul_tmul] using h
+
+/-- **The norm morphism `Res_{k'/k} 𝔾ₘ → 𝔾ₘ` as a homomorphism of groups over `k`**, given by its
+map of coordinate bialgebras. The underlying algebra map is `TauCeti.NormTorus.normHom`. -/
+noncomputable def normBialgHom : k[T;T⁻¹] →ₐc[k] Algebra.WeilRestriction k k' k'[T;T⁻¹] :=
+  (MultiplicativeGroup.groupLikeMulEquivBialgHom ⟨_, isGroupLikeElem_normHom_T_one k k'⟩).ofConv
+
+/-- The algebra map underlying `normBialgHom` is `normHom`. -/
+@[simp]
+theorem toAlgHom_normBialgHom : (normBialgHom k k').toAlgHom = normHom k k' :=
+  LaurentPolynomial.algHom_ext <| by simp [normBialgHom]
+
+variable {k k'}
+
+/-- On points over a commutative `k`-algebra `R`, the homomorphism `normBialgHom` induces the norm
+`(k' ⊗[k] R)ˣ → Rˣ`. -/
+theorem pointsMulEquiv_mapDomain_normBialgHom
+    (f : WithConv (Algebra.WeilRestriction k k' k'[T;T⁻¹] →ₐ[k] R)) :
+    MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain (normBialgHom k k') f) =
+      norm k k' R (Algebra.WeilRestriction.multiplicativeGroupPoints k k' R f) := by
+  rw [← pointsMulEquiv_comp_normHom, ← toAlgHom_normBialgHom, BialgHom.mapDomain_apply]
 
 end NormHom
 

@@ -63,6 +63,11 @@ theorem toHolomorphic_mono {I J : Ideal 𝒫} (h : I ≤ J) :
     I.toHolomorphic ≤ J.toHolomorphic :=
   Ideal.map_mono h
 
+/-- The zero ideal extends to the zero ideal. -/
+@[simp]
+theorem toHolomorphic_bot : toHolomorphic (⊥ : Ideal 𝒫) = ⊥ :=
+  Ideal.map_bot
+
 /-- The extended ideal cuts out the common zeros of the original polynomial equations. -/
 @[simp high]
 theorem mem_zeroLocus_toHolomorphic_iff {I : Ideal 𝒫} {x : 𝒰} :

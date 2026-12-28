@@ -61,8 +61,12 @@ import TauCeti.Data.Set.PowersetCard
   its elements or at a point outside it, and `Finset.filter_lt_subset_Ioo` and
   `Finset.filter_gt_subset_Ioo` place the two halves of a finset inside an open interval between
   the split point and an endpoint;
+  `Finset.filter_lt_subset_Ioo_of_subset_Ioi` and `Finset.filter_gt_subset_Ioi` are the versions
+  without an upper endpoint.
   `Finset.add_one_add_card_erase_eq_zero` and `Finset.neg_card_filter_lt_add_neg_card_filter_gt`
-  are the corresponding identities for an integer cancelling the cardinality of the finset.
+  are the corresponding identities for an integer cancelling the cardinality of the finset, and
+  `Finset.add_card_image_eq_zero_iff` compares this condition for a finset and its image under an
+  injective map.
 * `Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one` splits a finset at one of its
   elements by the values of a key that is injective on it.
 * `Finset.card_filter_apply_lt_lt_card_filter_apply_lt`, `Finset.card_filter_apply_lt_lt_card`,
@@ -85,6 +89,9 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.card_symmDiff_add_two_mul_card_inter` and `Finset.even_card_symmDiff_iff` compare the
   cardinality of a symmetric difference with the cardinalities of its two arguments: exactly, and
   modulo two.
+* `Finset.symmDiff_singleton`: the symmetric difference with `{a}` removes or inserts `a`. By
+  `Finset.apply_symmDiff_singleton_eq_add_or_sub`, a function that changes by `± c` when `a` is
+  inserted also does so when `a` is flipped in this way.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
   `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
@@ -361,6 +368,26 @@ theorem even_card_symmDiff_iff {α : Type*} [DecidableEq α] (s t : Finset α) :
   have h := card_symmDiff_add_two_mul_card_inter s t
   simp only [Nat.even_iff]
   omega
+
+/-- The symmetric difference with a singleton removes its element if it is present and inserts it
+otherwise. -/
+theorem symmDiff_singleton {α : Type*} [DecidableEq α] (s : Finset α) (a : α) :
+    s ∆ {a} = if a ∈ s then s.erase a else insert a s := by
+  ext x
+  by_cases ha : a ∈ s <;> simp [mem_symmDiff, ha] <;> aesop
+
+/-- If inserting `a` into a finite set changes the function `f` by `c` or `-c`, then so does
+flipping `a`, that is, inserting or removing it. -/
+theorem apply_symmDiff_singleton_eq_add_or_sub {α G : Type*} [DecidableEq α] [AddGroup G]
+    {f : Finset α → G} {a : α} {c : G}
+    (hf : ∀ s, a ∉ s → f (insert a s) = f s + c ∨ f (insert a s) = f s - c) (s : Finset α) :
+    f (s ∆ {a}) = f s + c ∨ f (s ∆ {a}) = f s - c := by
+  rw [symmDiff_singleton]
+  split_ifs with ha
+  · have h := hf _ (notMem_erase a s)
+    rw [insert_erase ha] at h
+    exact h.symm.imp (fun h ↦ sub_eq_iff_eq_add.mp h.symm) fun h ↦ eq_sub_of_add_eq h.symm
+  · exact hf s ha
 
 /-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
 theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :
@@ -748,6 +775,12 @@ theorem add_one_add_card_erase_eq_zero {α : Type*} [DecidableEq α] {s : Finset
   have := card_erase_add_one ht
   omega
 
+/-- An integer cancels the cardinality of the image of a finset under an injective map exactly when
+it cancels the cardinality of the finset. -/
+theorem add_card_image_eq_zero_iff {α β : Type*} [DecidableEq β] {f : α → β}
+    (hf : Function.Injective f) {s : Finset α} {d : ℤ} : d + #(s.image f) = 0 ↔ d + #s = 0 := by
+  rw [card_image_of_injective s hf]
+
 /-- If an integer `d` cancels the cardinality of a finset `s` of a linear order, then splitting `s`
 at one of its elements `t`, the negated cardinalities of the elements below and above `t` add up to
 `d + 1`. -/
@@ -818,6 +851,18 @@ theorem filter_gt_subset_Ioo {α : Type*} [Preorder α] [LocallyFiniteOrder α] 
   fun _ hx ↦ by
     rw [mem_filter] at hx
     exact mem_Ioo.2 ⟨hx.2, (mem_Ioo.1 (hs hx.1)).2⟩
+
+/-- The elements of a finset above `a` that lie below `t` lie in `Ioo a t`. -/
+theorem filter_lt_subset_Ioo_of_subset_Ioi {α : Type*} [Preorder α] [LocallyFiniteOrder α]
+    [LocallyFiniteOrderTop α] {a t : α} {s : Finset α} [DecidablePred (· < t)] (hs : s ⊆ Ioi a) :
+    {x ∈ s | x < t} ⊆ Ioo a t := fun _ hx ↦ by
+  rw [mem_filter] at hx
+  exact mem_Ioo.2 ⟨mem_Ioi.1 (hs hx.1), hx.2⟩
+
+/-- The elements of a finset that lie above `t` lie in `Ioi t`. -/
+theorem filter_gt_subset_Ioi {α : Type*} [Preorder α] [LocallyFiniteOrderTop α] (s : Finset α)
+    (t : α) [DecidablePred (t < ·)] : {x ∈ s | t < x} ⊆ Ioi t :=
+  fun _ hx ↦ mem_Ioi.2 (mem_filter.1 hx).2
 
 /-- Inserting an element `a` into a finset of elements above `a` makes `a` the minimum. -/
 theorem min'_insert_of_forall_le {α : Type*} [LinearOrder α] {a : α}

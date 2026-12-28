@@ -44,6 +44,8 @@ of balls.
 * `MeasureTheory.Measure.ballUnion_mono`,
   `MeasureTheory.Measure.connectedComponentIn_ballUnion_mono`: the ball union and its components
   grow with the configuration.
+* `MeasureTheory.Measure.ballUnion_map_prodMap_isometryEquiv`: moving the centres by an isometry
+  moves the ball union.
 
 ## References
 
@@ -80,6 +82,12 @@ theorem mem_ballUnion_iff : x ∈ μ.ballUnion ↔ μ {p | dist x p.1 < p.2} ≠
 theorem ballUnion_mono (h : μ ≤ ν) : μ.ballUnion ⊆ ν.ballUnion := fun x hx ↦ by
   rw [mem_ballUnion_iff] at hx ⊢
   exact fun h0 ↦ hx (nonpos_iff_eq_zero.1 ((h _).trans_eq h0))
+
+/-- Covering the whole space is an upper set of configurations: it persists when balls are
+added. -/
+theorem isUpperSet_setOf_ballUnion_eq_univ :
+    IsUpperSet {μ : Measure (E × ℝ) | μ.ballUnion = univ} :=
+  fun _ _ h hμ ↦ eq_univ_of_univ_subset (hμ ▸ ballUnion_mono h)
 
 @[simp]
 theorem ballUnion_zero : (0 : Measure (E × ℝ)).ballUnion = ∅ := by
@@ -129,6 +137,26 @@ theorem ball_subset_ballUnion {s : ℝ} (h : μ {p | dist x p.1 + s < p.2} ≠ 0
   rw [mem_ball] at hy
   rw [mem_ofPred_eq]
   linarith
+
+/-- A point of the ball union of `μ` lies in the ball union of `μ.restrict s` when the balls outside
+`s` which contain it have mass `0`. -/
+theorem mem_ballUnion_restrict_of_measure_sdiff_eq_zero {s : Set (E × ℝ)} (hx : x ∈ μ.ballUnion)
+    (h : μ ({p | dist x p.1 < p.2} \ s) = 0) : x ∈ (μ.restrict s).ballUnion := by
+  rw [mem_ballUnion_iff] at hx ⊢
+  refine fun h0 ↦ hx (measure_mono_null (inter_union_sdiff _ s).ge (measure_union_null ?_ h))
+  exact nonpos_iff_eq_zero.1 ((le_restrict_apply s _).trans h0.le)
+
+/-- Moving the centres of the balls by an isometry moves the ball union. -/
+@[simp]
+theorem ballUnion_map_prodMap_isometryEquiv {F : Type*} [PseudoMetricSpace F] [MeasurableSpace F]
+    [BorelSpace E] [BorelSpace F] (e : E ≃ᵢ F) (μ : Measure (E × ℝ)) :
+    (μ.map (Prod.map e id)).ballUnion = e '' μ.ballUnion := by
+  let f : E × ℝ ≃ᵐ F × ℝ := e.toHomeomorph.toMeasurableEquiv.prodCongr (.refl ℝ)
+  have hf : ⇑f = Prod.map e id := rfl
+  ext y
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [e.injective.mem_set_image, mem_ballUnion_iff, mem_ballUnion_iff, ← hf, f.map_apply, hf]
+  simp [preimage_ofPred_eq, e.dist_eq]
 
 /-- A point `x` lies in the ball union exactly when, for some `ε > 0`, the balls containing `x` with
 margin `ε` have positive mass. -/

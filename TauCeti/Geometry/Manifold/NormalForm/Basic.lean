@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Normal-form charts of maps between manifolds
@@ -48,9 +49,14 @@ Banach spaces the derivative of the map at `x` has a generalized inverse.
   extensions of charts of the maximal atlases.
 * `TauCeti.NormalFormAt.contMDiffOn`: a map with normal-form charts is `C^n` on the source of the
   chart of `M`.
+* `TauCeti.NormalFormAt.isLocalDiffeomorphAt`: a map with normal-form charts at `x` whose linear
+  part is invertible is a local diffeomorphism at `x`.
 * `TauCeti.NormalFormAt.mfderiv_eq`: the chain rule in normal-form charts, and
   `TauCeti.NormalFormAt.mfderiv_eq_linear_comp`: its form at `x`, with the linear part of the
   normal form.
+* `TauCeti.NormalFormAt.rank_range_fderiv_normalForm_eq`: for `C^n` normal-form charts, `1 ≤ n`, the
+  derivatives of the normal form and of the map have the same rank on the source of the chart of
+  `M`.
 * `TauCeti.NormalFormAt.hasGeneralizedInverse_mfderiv`: on Banach spaces, the derivative at `x` of
   a map with `C^n` normal-form charts, `1 ≤ n`, has a generalized inverse.
 * `TauCeti.exists_normalFormAt_id` and `TauCeti.exists_normalFormAt_const`: the identity has
@@ -67,7 +73,7 @@ public section
 
 noncomputable section
 
-open Set
+open Function Set
 open scoped Manifold Topology
 
 namespace TauCeti
@@ -153,6 +159,29 @@ theorem eqOn_codChart_symm_comp :
   rw [Function.comp_apply, Function.comp_apply] at hy'
   rw [Function.comp_apply, Function.comp_apply, ← hy', h.codChart.symm_apply_apply (h.mapsTo hy)]
 
+/-- A map with `C^n` normal-form charts at `x` whose linear part is invertible is a `C^n` local
+diffeomorphism at `x`: the singular part vanishes, so near `x` the map is the chart of `M`, followed
+by the linear part and by the inverse of the chart of `N`. -/
+theorem isLocalDiffeomorphAt (hlin : h.normalForm.linear.IsInvertible) :
+    IsLocalDiffeomorphAt I J n f x := by
+  obtain ⟨e, he⟩ := hlin
+  have hA (u : E) : h.normalForm u = e u := by
+    rw [AbstractNormalForm.apply_def, h.normalForm.singular_eq_zero_of_ker_eq_bot
+      (LinearMap.ker_eq_bot.2 (he ▸ e.injective)), Pi.zero_apply, add_zero, ← he,
+      ContinuousLinearEquiv.coe_coe]
+  refine isLocalDiffeomorphAt_of_eqOn
+    (Φ := (h.domChart.trans e.toPartialDiffeomorph).trans h.codChart.symm) ?_ fun y hy ↦ ?_
+  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source,
+      e.toPartialDiffeomorph_toPartialEquiv]
+    refine ⟨⟨h.mem_domChart_source, mem_univ _⟩, ?_⟩
+    rw [mem_preimage, PartialDiffeomorph.coe_trans, comp_apply, h.domChart_self,
+      e.coe_toPartialDiffeomorph, map_zero, ← h.codChart_self]
+    exact h.codChart.map_source h.mem_codChart_source
+  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source] at hy
+    rw [h.eqOn_codChart_symm_comp hy.1.1, PartialDiffeomorph.coe_trans,
+      PartialDiffeomorph.coe_trans, e.coe_toPartialDiffeomorph]
+    simp only [comp_apply, hA]
+
 /-- A map with `C^n` normal-form charts is `C^n` on the source of the chart of `M`. -/
 theorem contMDiffOn : ContMDiffOn I J n f h.domChart.source := by
   refine ContMDiffOn.congr ?_ h.eqOn_codChart_symm_comp
@@ -184,6 +213,19 @@ theorem mfderiv_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
     hA.hasFDerivAt.hasMFDerivAt.comp y (h.domChart.mdifferentiableAt hn' hy).hasMFDerivAt
   exact (HasMFDerivAt.mfderiv h₁).symm.trans (HasMFDerivAt.mfderiv (h₂.congr_of_eventuallyEq
     (h.eqOn_normalForm_comp.eventuallyEq_of_mem (h.domChart.open_source.mem_nhds hy))))
+
+/-- For `1 ≤ n`, at every point `y` of the source of the chart of `M`, the derivative of the normal
+form at the image of `y` has the rank of the derivative of `f` at `y`, as a cardinal. -/
+theorem rank_range_fderiv_normalForm_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
+    Module.rank 𝕜 (fderiv 𝕜 h.normalForm (h.domChart y)).range =
+      Module.rank 𝕜 (mfderiv I J f y).range := by
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  obtain ⟨c, hc⟩ := h.codChart.isInvertible_mfderiv hn0 (h.mapsTo hy)
+  have hd := (h.domChart.isInvertible_mfderiv hn0 hy).surjective
+  have heq := h.mfderiv_eq hn hy
+  rw [← hc] at heq
+  exact LinearMap.rank_range_eq_of_comp_eq (mfderiv I J f y).toLinearMap c.toLinearEquiv hd
+    congr(ContinuousLinearMap.toLinearMap $heq.symm)
 
 /-- The chain rule in normal-form charts at `x`: the derivative of `f` at `x`, followed by that of
 the chart of `N`, is the derivative of the chart of `M`, followed by the linear part of the normal

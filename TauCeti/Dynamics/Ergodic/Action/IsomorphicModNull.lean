@@ -185,9 +185,9 @@ theorem ergodicSMul_iff [MeasurableConstSMul M X] [MeasurableConstSMul M Y]
 /-- A measure-preserving map `f` and a measurable map `g` that are mutually inverse on conull sets
 `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every parameter on `X₀`, are an
 isomorphism mod 0 of the actions. -/
-@[to_additive /-- A measure-preserving map `f` and a measurable map `g` that are mutually inverse
-on conull sets `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every parameter on
-`X₀`, are an isomorphism mod 0 of the additive actions. -/]
+@[to_additive of_invOn /-- A measure-preserving map `f` and a measurable map `g` that are mutually
+inverse on conull sets `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every
+parameter on `X₀`, are an isomorphism mod 0 of the additive actions. -/]
 theorem of_invOn (hf : MeasurePreserving f μ ν) (hg : Measurable g) {X₀ : Set X}
     {Y₀ : Set Y} (hX₀ : μ X₀ᶜ = 0) (hY₀ : ν Y₀ᶜ = 0) (hX₀M : ∀ m : M, MapsTo (m • ·) X₀ X₀)
     (hinv : InvOn g f X₀ Y₀) (hfm : ∀ m : M, ∀ x ∈ X₀, f (m • x) = m • f x) :

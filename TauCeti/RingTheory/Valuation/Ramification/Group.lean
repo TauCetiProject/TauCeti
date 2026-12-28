@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+import Mathlib.Data.FunLike.Fintype
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -38,6 +39,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
   decomposition group preserves the valuation preorder of `A`.
 * `ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff`: decomposition-group membership
   is unchanged by restricting scalars along a tower of fields `K ⊆ E ⊆ L`.
+* `ValuationSubring.decompositionSubgroupRestrictScalars`: for `K ⊆ E ⊆ L`, restricting scalars
+  maps the decomposition group of `A` over `E` to the one over `K`.
 * `ValuationSubring.decompositionSubgroup.ext`: two elements of the decomposition group that agree
   on `A` are equal.
 * `ValuationSubring.instFaithfulSMulDecompositionSubgroup`: the decomposition group acts
@@ -57,6 +60,8 @@ translate `c • A` exactly when `g` lies in that of `A`.
   that fixes `E` pointwise.
 * `ValuationSubring.mem_map_inertiaSubgroup_iff`: the inertia group, read in `Gal(L/K)`, consists
   of the elements of the decomposition group moving every element of `A` by a nonunit.
+* `ValuationSubring.finiteIndex_map_inertiaSubgroup`: with finite residue field, the inertia group
+  has finite index in `Gal(L/K)` as soon as the decomposition group does.
 * `ValuationSubring.restrictNormalHom_mem_decompositionSubgroup` and
   `ValuationSubring.restrictNormalHom_mem_map_inertiaSubgroup`: restriction to a normal
   intermediate field `E` carries the decomposition and inertia groups of `A` into those of `A ∩ E`.
@@ -130,6 +135,24 @@ theorem restrictScalars_mem_decompositionSubgroup_iff {E : Type*} [Field E] [Alg
     [Algebra E L] [IsScalarTower K E L] (A : ValuationSubring L) (τ : L ≃ₐ[E] L) :
     τ.restrictScalars K ∈ A.decompositionSubgroup K ↔ τ ∈ A.decompositionSubgroup E := by
   simp only [mem_decompositionSubgroup_iff, AlgEquiv.restrictScalars_apply]
+
+variable (K) in
+/-- For a tower of fields `K ⊆ E ⊆ L`, restricting scalars from `E` to `K` maps the
+decomposition group of `A` over `E` into the decomposition group of `A` over `K`. -/
+def decompositionSubgroupRestrictScalars {E : Type*} [Field E] [Algebra K E] [Algebra E L]
+    [IsScalarTower K E L] (A : ValuationSubring L) :
+    A.decompositionSubgroup E →* A.decompositionSubgroup K where
+  toFun τ := ⟨τ.val.restrictScalars K,
+    (restrictScalars_mem_decompositionSubgroup_iff A τ.val).2 τ.property⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The restriction `decompositionSubgroupRestrictScalars` is `AlgEquiv.restrictScalars`. -/
+@[simp]
+theorem coe_decompositionSubgroupRestrictScalars_apply {E : Type*} [Field E] [Algebra K E]
+    [Algebra E L] [IsScalarTower K E L] (A : ValuationSubring L) (τ : A.decompositionSubgroup E) :
+    (A.decompositionSubgroupRestrictScalars K τ : L ≃ₐ[K] L) = τ.val.restrictScalars K :=
+  (rfl)
 
 /-- Two automorphisms in the decomposition group of a valuation subring that agree on the
 valuation subring are equal, because its ambient field is its field of fractions. -/
@@ -226,6 +249,19 @@ theorem mem_map_inertiaSubgroup_iff (A : ValuationSubring L) {σ : L ≃ₐ[K] L
     refine ⟨⟨σ, hσ⟩, (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A _).mpr fun x ↦ ?_, rfl⟩
     rw [← coe_mem_nonunits_iff]
     simpa using h x x.property
+
+/-- **An inertia group with finite residue field has finite index**: if the decomposition group of
+`A` has finite index in `Gal(L/K)` and the residue field of `A` is finite, then the inertia group
+of `A`, read in `Gal(L/K)`, has finite index. -/
+theorem finiteIndex_map_inertiaSubgroup (A : ValuationSubring L)
+    [hD : (A.decompositionSubgroup K).FiniteIndex] [Finite (IsLocalRing.ResidueField A)] :
+    ((A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype).FiniteIndex := by
+  -- The inertia group is the kernel of the action on the finite residue field.
+  have : Finite (IsLocalRing.ResidueField A ≃+* IsLocalRing.ResidueField A) := DFunLike.finite _
+  have hI : (A.inertiaSubgroup K).FiniteIndex := by
+    rw [inertiaSubgroup]
+    infer_instance
+  exact ⟨by rw [Subgroup.index_map_subtype]; exact mul_ne_zero hI.index_ne_zero hD.index_ne_zero⟩
 
 section Normal
 

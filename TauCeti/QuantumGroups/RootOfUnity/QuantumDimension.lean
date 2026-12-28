@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Symmetrizer
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 
 /-!
@@ -27,7 +30,8 @@ not. For `λ` in the fundamental alcove and `q` a root of unity of suitable orde
 `d_λ(q)` are the quantum dimensions of the simple objects of the semisimplified category of
 tilting modules over the quantum group (Sawin). For other `λ`, `d_λ(q)` is `±d_{λ'}(q)` for a
 weight `λ'` in the alcove, or `0` when `λ` lies on a wall for the dot action of the affine Weyl
-group; neither fact is proved here.
+group. That `d_λ(q)` is alternating for this action and vanishes on the walls is proved, when `ρ`
+lies on no wall, in `TauCeti/QuantumGroups/RootOfUnity/QuantumDimension/AffineWeyl.lean`.
 
 The **quantum Weyl dimension formula** computes it as a product over the positive roots:
 
@@ -72,15 +76,20 @@ in `ℤ[v, v⁻¹]`.
 
 * `RootPairing.qWeylDimension_mul_qWeylNumerator_zero`: **the quantum Weyl dimension formula**
   `d_λ(v) ∏_{β > 0} [(ρ, β)]_v = ∏_{β > 0} [(λ + ρ, β)]_v`.
-* `RootPairing.qWeylDimension_eq_iff`: `d_λ(v)` is the unique Laurent polynomial with this
-  property, and `RootPairing.qWeylNumerator_zero_dvd`: the product formula defines a Laurent
-  polynomial.
+* `RootPairing.IsSymmetrizer.qWeylDimension_mul_qWeylNumerator_zero`: the same formula for a
+  symmetrizer `d`, without a form in the hypotheses.
+* `RootPairing.qWeylDimension_eq_iff` and `RootPairing.IsSymmetrizer.qWeylDimension_eq_iff`:
+  `d_λ(v)` is the unique Laurent polynomial with this property, and
+  `RootPairing.qWeylNumerator_zero_dvd`: the product formula defines a Laurent polynomial.
 * `RootPairing.twoRhoPairing_eq_apply_twoWeylVector` and
   `RootPairing.shiftedPairing_eq_apply_div_two`: the two integers are the pairings `(2ρ, μ)` and
   `(2λ + 2ρ, β)/2` of the form.
 * `RootPairing.qWeylDimension_zero`: `d_0(v) = 1`.
 * `RootPairing.qWeylDimension_add_of_mem_corootKer`: `d_{λ + z}(v) = d_λ(v)` for a weight `z`
   killed by every coroot.
+* `RootPairing.qWeylDimension_latticeDotAction`: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` for `w` in the Weyl
+  group.
+* `RootPairing.IsSymmetrizer.twoRhoPairing_root`: `(2ρ, β) = 2 d_β ht β^∨` for a root `β`.
 
 ## References
 
@@ -125,6 +134,18 @@ def twoRhoPairing : M →ₗ[ℤ] ℤ :=
 theorem twoRhoPairing_apply (x : M) :
     P.twoRhoPairing b d x = ∑ i ∈ posRootsFinset P b, (d i : ℤ) * P.coroot' i x := by
   simp [twoRhoPairing]
+
+variable {P d} in
+/-- `(2ρ, β) = 2 d_β ht β^∨` for a root `β`. In particular it is even. -/
+theorem IsSymmetrizer.twoRhoPairing_root (hd : P.IsSymmetrizer d) (j : ι) :
+    P.twoRhoPairing b d (P.root j) = 2 * (d j * b.flip.height j) := by
+  have := b.isReduced
+  have h := coroot'_twoWeylVector_eq_two_mul_height_flip P b j
+  simp only [twoWeylVector_def, map_sum, root_coroot'_eq_pairing] at h
+  rw [twoRhoPairing_apply, mul_left_comm, ← Int.cast_id (n := b.flip.height j), ← h, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [root_coroot'_eq_pairing, ← P.algebraMap_pairingIn ℤ, ← P.algebraMap_pairingIn ℤ]
+  exact hd.mul_pairingIn i j
 
 /-- **The numerator of the quantum Weyl dimension formula**, `∏_{β > 0} [(λ + ρ, β)]_v`. -/
 def qWeylNumerator (lam : M) : ℤ[T;T⁻¹] :=
@@ -173,6 +194,16 @@ theorem qWeylDimension_add_of_mem_corootKer {z : M} (hz : z ∈ P.corootKer) (la
     simp [twoRhoPairing_apply, P.mem_corootKer.mp hz]
   rw [qWeylDimension_def, qWeylDimension_def, weylCharacter_add_of_mem_corootKer P b hz,
     mapDomain_mul, mapDomain_single, hz0, ← one_def, one_mul]
+
+/-- **The quantum Weyl dimension is alternating for the dot action of the Weyl group**, as a Laurent
+polynomial: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)`. -/
+@[simp]
+theorem qWeylDimension_latticeDotAction (w : P.weylGroup) (lam : M) :
+    P.qWeylDimension b d (latticeDotAction P b w lam) =
+      (weylSign P b w : ℤ) • P.qWeylDimension b d lam := by
+  rw [qWeylDimension_def, qWeylDimension_def, weylCharacter_latticeDotAction]
+  simpa only [AddMonoidAlgebra.mapDomainRingHom_apply, LinearMap.toAddMonoidHom_coe] using
+    map_zsmul (AddMonoidAlgebra.mapDomainRingHom ℤ (P.twoRhoPairing b d).toAddMonoidHom) _ _
 
 /-! ### The quantum Weyl dimension formula -/
 
@@ -320,5 +351,23 @@ theorem qWeylDimension_eq_iff (hsymm : ∀ x y, B x y = B y x)
   rw [h, qWeylDimension_mul_qWeylNumerator_zero P b hsymm hB]
 
 end Formula
+
+variable {P d} in
+/-- **The quantum Weyl dimension formula for a symmetrizer**. This is
+`RootPairing.qWeylDimension_mul_qWeylNumerator_zero` without a form in the hypotheses. -/
+theorem IsSymmetrizer.qWeylDimension_mul_qWeylNumerator_zero [Module.Free ℤ N] [Module.Finite ℤ N]
+    (hd : P.IsSymmetrizer d) (lam : M) :
+    P.qWeylDimension b d lam * P.qWeylNumerator b d 0 = P.qWeylNumerator b d lam := by
+  obtain ⟨B, hsymm, hB⟩ := hd.exists_bilinForm ℚ
+  exact P.qWeylDimension_mul_qWeylNumerator_zero b hsymm (by simpa using hB) lam
+
+variable {P d} in
+/-- **The quantum Weyl dimension for a symmetrizer is the quotient of the two products**. This is
+`RootPairing.qWeylDimension_eq_iff` without a form in the hypotheses. -/
+theorem IsSymmetrizer.qWeylDimension_eq_iff [Module.Free ℤ N] [Module.Finite ℤ N]
+    (hd : P.IsSymmetrizer d) {lam : M} {p : ℤ[T;T⁻¹]} :
+    P.qWeylDimension b d lam = p ↔ p * P.qWeylNumerator b d 0 = P.qWeylNumerator b d lam := by
+  obtain ⟨B, hsymm, hB⟩ := hd.exists_bilinForm ℚ
+  exact P.qWeylDimension_eq_iff b hsymm (by simpa using hB) fun i _ ↦ (hd.pos i).ne'
 
 end RootPairing

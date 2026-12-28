@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Measure.Interval
-import Mathlib.Order.Interval.Set.Union
+import TauCeti.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
@@ -195,14 +195,11 @@ theorem pairwise_disjoint_piece (hx : ∀ j, 0 ≤ x j) : Pairwise (Disjoint on 
 
 /-- For nonnegative piece lengths the pieces cover the interval from `0` to the total length. -/
 theorem iUnion_piece (hx : ∀ j, 0 ≤ x j) : ⋃ k, piece x k = Ico 0 (∑ j, x j) := by
-  refine (iUnion_subset fun k ↦ ?_).antisymm ?_
-  · rw [piece_def]
-    exact Ico_subset_Ico (cutPoint_nonneg hx k) (cutPoint_le_sum hx _)
-  · have h := Ico_subset_biUnion_Ico m (cutPoint x)
-    rw [cutPoint_zero, cutPoint_eq_sum_of_le x le_rfl] at h
-    refine h.trans (iUnion₂_subset fun i hi ↦ ?_)
-    have hi : i < m := Finset.mem_range.1 hi
-    exact (piece_def x ⟨i, hi⟩).symm.subset.trans (subset_iUnion (piece x) ⟨i, hi⟩)
+  rw [← cutPoint_eq_sum_of_le x le_rfl, ← cutPoint_zero x,
+    ← (cutPoint_monotone hx).biUnion_Ico_Ico_map_succ 0 m]
+  ext s
+  simp only [mem_iUnion, piece_def, Fin.exists_iff, Order.succ_eq_add_one, mem_Ico, zero_le,
+    true_and]
 
 /-- The pieces of a cut-set cover the cake `[0, 1)`. -/
 theorem iUnion_piece_of_mem_simplex (hx : x ∈ simplex (Fin m)) : ⋃ k, piece x k = Ico 0 1 := by

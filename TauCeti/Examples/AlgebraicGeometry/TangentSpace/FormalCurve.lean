@@ -22,9 +22,10 @@ Computations with the span of the derivatives of formal curves, over a field `k`
   derivative of a formal curve: a formal curve in the node lies on one of the axes. So the
   derivatives of formal curves do not form a subspace, and curve-spanned does not mean that each
   tangent vector is the derivative of a formal curve.
-* At the origin of the surface `x ^ 2 + x * y * z = 0` the curve span is the plane `x = 0`. The
-  tangent space has dimension three and the curve span has dimension two. So the curve span can be
-  too small on a reduced scheme as well.
+* At the origin of the surface `x ^ 2 + x * y * z = 0` the curve span is the plane `x = 0`. Every
+  vector in this plane is the derivative of a line on the surface. The tangent space has dimension
+  three and the curve span has dimension two. So the curve span can be too small on a reduced scheme
+  as well.
 
 ## References
 
@@ -112,6 +113,19 @@ private theorem eq_origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
   AlgHom.ext_of_adjoin_eq_top (Ideal.span {f}).adjoin_range_quotient_mk_X_eq_top <|
     Set.forall_mem_range.mpr fun i ↦ by simp [hg]
 
+/-- A line through the origin contained in the hypersurface realizes its direction
+as the derivative of a formal curve. -/
+theorem exists_mem_formalCurveDerivatives_line
+    (h0 : MvPolynomial.aeval (0 : σ → k) f = 0) (b : σ → k)
+    (hb : MvPolynomial.aeval (fun j ↦ C (b j) * X : σ → k⟦X⟧) f = 0) :
+    ∃ v ∈ formalCurveDerivatives k (Spec (.of (HypersurfaceRing f))) (origin h0).kernelPoint,
+      ∀ j, v ((origin h0).kernelPointDifferential (coord f j)) = b j := by
+  have hg : (constantCoeffAlgHom k).comp (solution _ hb) = origin h0 :=
+    eq_origin h0 fun j ↦ by simp
+  obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_kernelPoint (ρ := origin h0)
+    (solution _ hb) fun a ↦ by rw [← hg, AlgHom.comp_apply, constantCoeffAlgHom_apply]
+  exact ⟨v, hv, fun j ↦ by simp [h]⟩
+
 /-- If the axis of the coordinate `i` lies in the hypersurface, the vector with coordinate `1` in
 the direction `i` and `0` in the others is the derivative of a formal curve. -/
 theorem exists_mem_formalCurveDerivatives_axis [DecidableEq σ]
@@ -119,13 +133,11 @@ theorem exists_mem_formalCurveDerivatives_axis [DecidableEq σ]
     (hi : MvPolynomial.aeval (Pi.single i X : σ → k⟦X⟧) f = 0) :
     ∃ v ∈ formalCurveDerivatives k (Spec (.of (HypersurfaceRing f))) (origin h0).kernelPoint,
       ∀ j, v ((origin h0).kernelPointDifferential (coord f j)) = (Pi.single i 1 : σ → k) j := by
-  have hg : (constantCoeffAlgHom k).comp (solution _ hi) = origin h0 := eq_origin h0 fun j ↦ by
+  apply exists_mem_formalCurveDerivatives_line h0 (Pi.single i 1)
+  have he : (fun j ↦ C ((Pi.single i 1 : σ → k) j) * X) = Pi.single i X := by
+    funext j
     rcases eq_or_ne j i with rfl | hj <;> simp [*]
-  obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_kernelPoint (ρ := origin h0)
-    (solution _ hi) fun a ↦ by rw [← hg, AlgHom.comp_apply, constantCoeffAlgHom_apply]
-  refine ⟨v, hv, fun j ↦ ?_⟩
-  rw [h, solution_coord]
-  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  rw [he, hi]
 
 /-- Tangent vectors at the origin of a hypersurface are determined by their coordinates. -/
 theorem dual_ext_coord {h0 : MvPolynomial.aeval (0 : σ → k) f = 0}
@@ -335,6 +347,62 @@ theorem finrank_formalCurveSpan_surface :
   rw [finrank_dual_surface] at h
   rw [hker]
   omega
+
+local notation "S" => Spec (CommRingCat.of (HypersurfaceRing (surface k)))
+local notation "o" => AlgHom.kernelPoint (surfaceOrigin k)
+local notation "d" => AlgHom.kernelPointDifferential (surfaceOrigin k)
+local notation "T" => Module.Dual k (ZariskiCotangentSpace S o)
+
+/-- Every vector in the plane `x = 0` is realized by a line in the first component. -/
+private theorem exists_mem_formalCurveDerivatives_surface (b : Fin 2 → k) :
+    ∃ v ∈ formalCurveDerivatives k S o, ∀ i : Fin 2, v (d (coord _ i.succ)) = b i := by
+  obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_line (f := surface k)
+    (by simp) (Fin.cons 0 b) (by simp [surface])
+  exact ⟨v, hv, fun i ↦ by simpa using h i.succ⟩
+
+/-- On this surface every vector in the curve span is itself a derivative. -/
+theorem formalCurveDerivatives_surface_eq_formalCurveSpan :
+    formalCurveDerivatives k S o = (formalCurveSpan k S o : Set T) := by
+  refine Set.Subset.antisymm formalCurveDerivatives_subset_formalCurveSpan fun v hv ↦ ?_
+  obtain ⟨w, hw, h⟩ := exists_mem_formalCurveDerivatives_surface k
+    (fun i ↦ v (d (coord _ i.succ)))
+  have h0 := (mem_formalCurveSpan_surface_iff k).mp hv
+  have hw0 := (mem_formalCurveSpan_surface_iff k).mp
+    (formalCurveDerivatives_subset_formalCurveSpan hw)
+  have he : w = v := dual_ext_coord fun i ↦ Fin.cases (hw0.trans h0.symm) h i
+  rwa [← he]
+
+private noncomputable def surfaceTangentCoordinates : T →ₗ[k] Fin 3 → k :=
+  LinearMap.pi fun i ↦ Module.Dual.eval k _ (d (coord _ i))
+
+private theorem surfaceTangentCoordinates_injective :
+    Function.Injective (surfaceTangentCoordinates k) :=
+  fun _ _ h ↦ dual_ext_coord (congrFun h)
+
+/-- The three coordinate differentials identify the tangent space at the origin with `k³`. -/
+noncomputable def surfaceTangentEquiv : T ≃ₗ[k] Fin 3 → k :=
+  have hp := surfaceTangentCoordinates_injective k
+  have := Module.Finite.of_injective _ hp
+  (surfaceTangentCoordinates k).linearEquivOfInjective hp
+    (by rw [finrank_dual_surface, Module.finrank_fin_fun])
+
+/-- The coordinates of a tangent vector are its values on `dx`, `dy` and `dz`. -/
+@[simp]
+theorem surfaceTangentEquiv_apply (v : T) (i : Fin 3) :
+    surfaceTangentEquiv k v i = v (d (coord _ i)) := by
+  simp [surfaceTangentEquiv, surfaceTangentCoordinates]
+
+/-- The inverse sends a triple to the tangent vector with those coordinate values. -/
+@[simp]
+theorem surfaceTangentEquiv_symm_apply (b : Fin 3 → k) (i : Fin 3) :
+    (surfaceTangentEquiv k).symm b (d (coord _ i)) = b i := by
+  rw [← surfaceTangentEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- In the coordinate identification the curve span is the plane `x = 0`. -/
+@[simp]
+theorem surfaceTangentEquiv_symm_mem_formalCurveSpan_iff (b : Fin 3 → k) :
+    (surfaceTangentEquiv k).symm b ∈ formalCurveSpan k S o ↔ b 0 = 0 := by
+  rw [mem_formalCurveSpan_surface_iff, surfaceTangentEquiv_symm_apply]
 
 end Surface
 

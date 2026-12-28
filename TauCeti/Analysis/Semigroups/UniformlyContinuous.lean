@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Closed
-import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 
 /-!
@@ -29,6 +29,8 @@ generator uniqueness identifies the semigroup with its operator exponential.
 
 * `StronglyContinuousSemigroup.domain_eq_top_of_continuousAt_zero`: operator-norm continuity at
   zero implies that the generator has full domain.
+* `StronglyContinuousSemigroup.domain_eq_top_iff_exists_eq_ofBounded`: the generator has full
+  domain exactly when the semigroup is `t ↦ exp (t • A)` for a bounded operator `A`.
 * `StronglyContinuousSemigroup.continuousAt_zero_iff_domain_eq_top`: operator-norm continuity at
   zero is equivalent to boundedness of the generator.
 * `StronglyContinuousSemigroup.continuous_iff_domain_eq_top`: operator-norm continuity is
@@ -173,6 +175,17 @@ theorem domain_eq_top_of_continuous (S : StronglyContinuousSemigroup X)
     (hS : Continuous fun t : NNReal ↦ S t) : S.domain = ⊤ :=
   S.domain_eq_top_of_continuousAt_zero hS.continuousAt
 
+/-- The generator of a strongly continuous semigroup has full domain if and only if the semigroup
+is the operator exponential `t ↦ exp (t • A)` of a bounded operator `A`. -/
+theorem domain_eq_top_iff_exists_eq_ofBounded (S : StronglyContinuousSemigroup X) :
+    S.domain = ⊤ ↔ ∃ A : X →L[ℝ] X, S = ofBounded A := by
+  refine ⟨fun hS ↦ ?_, ?_⟩
+  · obtain ⟨A, hgen⟩ := S.isClosed_generator.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
+      (S.generator_domain.trans hS)
+    exact ⟨A, S.eq_ofBounded_of_generator_eq A hgen⟩
+  · rintro ⟨A, rfl⟩
+    exact ofBounded_domain_eq_top A
+
 /-- A strongly continuous semigroup is continuous in operator norm at zero if and only if its
 generator has full domain. Equivalently, the generator is a bounded operator and the semigroup is
 its operator exponential. -/
@@ -181,9 +194,7 @@ theorem continuousAt_zero_iff_domain_eq_top (S : StronglyContinuousSemigroup X) 
   constructor
   · exact S.domain_eq_top_of_continuousAt_zero
   · intro hS
-    obtain ⟨A, hgen⟩ := S.isClosed_generator.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
-      (S.generator_domain.trans hS)
-    rw [S.eq_ofBounded_of_generator_eq A hgen]
+    obtain ⟨A, rfl⟩ := S.domain_eq_top_iff_exists_eq_ofBounded.mp hS
     exact (ofBounded_continuous A).continuousAt
 
 /-- A strongly continuous semigroup is continuous in operator norm if and only if its generator

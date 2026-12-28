@@ -17,6 +17,9 @@ the identity on every `Hₙ(G, A)`. In degree zero this is the defining coinvari
 In higher degrees, the connecting map of the downward dimension-shifting sequence is
 injective and natural for the inner compatible pair.
 
+Consequently two compatible pairs `H → G` conjugate by an element of `G` induce the same map on
+homology (`TauCeti.groupHomology.map_eq_of_conj`).
+
 The argument is the homological counterpart of the dimension-shifting proof in
 `TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation`.
 
@@ -113,5 +116,19 @@ theorem map_eq_id_of_inner (A : Rep k G) (f : A ⟶ res φ A)
     exact hf a
   rw [this]
   exact map_innerConjCoeff g φ hφ n A
+
+/-- **Conjugate compatible pairs induce the same map on homology.** Let `φ, ψ : H →* G` satisfy
+`ψ x = g⁻¹ * φ x * g`, and let `f` and `f'` be coefficient morphisms from `A` to the restrictions of
+`B` along `φ` and `ψ`, with `f' a = g⁻¹ • f a`. Then `(φ, f)` and `(ψ, f')` induce the same map
+`Hₙ(H, A) ⟶ Hₙ(G, B)`. -/
+theorem map_eq_of_conj {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {φ ψ : H →* G} (g : G)
+    (f : A ⟶ res φ B) (f' : A ⟶ res ψ B) (h : ∀ x, ψ x = g⁻¹ * φ x * g)
+    (hf : f'.hom.toLinearMap = B.ρ g⁻¹ ∘ₗ f.hom.toLinearMap) (n : ℕ) :
+    map φ f n = map ψ f' n := by
+  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
+  have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
+  rw [← Category.comp_id (map φ f n), ← map_innerConjCoeff g c hc n B, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ by simp [hc, h]) ?_ n
+  rw [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap, innerConjCoeff_hom_toLinearMap, hf]
 
 end TauCeti.groupHomology

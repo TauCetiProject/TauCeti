@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Multiplicity
+import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Bezout.LinearCongruence
 
 /-!
 # Exact `p`-adic valuations of differences of powers
@@ -58,6 +60,9 @@ If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` 
 fourth roots of unity when `p = 2`) acts on a `p`-power root of unity `η` by such an exponent `a`,
 so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1))`.
 
+The congruence `i * (1 + k + ⋯ + k ^ (p - 1)) ≡ -l (mod p ^ m)`, with `k ≢ 1` and
+`l * k ≡ l` modulo `p ^ m`, has no solution `i` only if `p = 2`, `k ≡ -1` and `l ≡ 2 ^ (m - 1)`.
+
 ## Main statements
 
 * `Nat.multiplicity_pow_sub_pow_of_not_dvd`: for any prime `p` with `p ∣ x - y`, `p ∤ x` and
@@ -72,8 +77,10 @@ so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1)
 * `Nat.multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three`: for `q ≡ 3 mod 4`,
   `v₂(q ^ (2 ^ (k + 1)) - 1) = v₂(q + 1) + k + 1`.
 * `Nat.two_pow_dvd_three_pow_sub_one_iff`: `2 ^ r ∣ 3 ^ r - 1` exactly for `r ∈ {0, 1, 2, 4}`.
-* `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when `a ≡ 1 (mod p)`, and
-  `a ≡ 1 (mod 4)` if `p = 2`.
+* `Int.not_sq_dvd_geom_sum`, `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when
+  `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`.
+* `Int.eq_two_and_dvd_of_forall_not_dvd`: if `k ≢ 1` and `l * k ≡ l` modulo `p ^ m`, and
+  `i * (1 + k + ⋯ + k ^ (p - 1))` is never `-l`, then `p = 2`, `k ≡ -1` and `l ≡ 2 ^ (m - 1)`.
 * `Nat.geom_sum_not_dvd_prime_pow`: when `1 < a`, `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`,
   the geometric sum `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime).
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
@@ -189,23 +196,30 @@ theorem two_pow_dvd_three_pow_sub_one_iff {r : ℕ} :
     omega
 
 /-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
-`1 + a + ⋯ + a ^ (p - 1)`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
-theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4]) :
-    ¬p ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := by
+`1 + a + ⋯ + a ^ (p - 1)`, for an integer `a`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
+theorem _root_.Int.not_sq_dvd_geom_sum {a : ℤ} (ha : a ≡ 1 [ZMOD p])
+    (h2 : p = 2 → a ≡ 1 [ZMOD 4]) : ¬(p : ℤ) ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := by
   rcases hp.out.eq_two_or_odd' with rfl | hodd
   · have h4 : a % 4 = 1 := h2 rfl
-    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero, pow_one]
+    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero, pow_one,
+      Nat.cast_ofNat]
     omega
   -- for odd `p`, Mathlib's `emultiplicity_geom_sum₂_eq_one` gives the valuation `1`
   intro h
   have hpZ : _root_.Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
-  have hxy : (p : ℤ) ∣ (a : ℤ) - 1 := by simpa using Nat.modEq_iff_dvd.1 ha.symm
+  have hxy : (p : ℤ) ∣ a - 1 := ha.symm.dvd
   have hx : ¬(p : ℤ) ∣ a := fun hpa ↦ hpZ.not_dvd_one ((dvd_sub_right hpa).1 hxy)
   have hv := emultiplicity_geom_sum₂_eq_one hpZ hodd hxy hx
   simp only [one_pow, mul_one] at hv
-  have h' : (p : ℤ) ^ 2 ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i := by exact_mod_cast h
-  rw [pow_dvd_iff_le_emultiplicity, hv] at h'
-  exact absurd h' (by norm_num)
+  rw [pow_dvd_iff_le_emultiplicity, hv] at h
+  exact absurd h (by norm_num)
+
+/-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
+`1 + a + ⋯ + a ^ (p - 1)`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
+theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4]) :
+    ¬p ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := fun h ↦
+  Int.not_sq_dvd_geom_sum (Int.natCast_modEq_iff.2 ha) (fun hp2 ↦ Int.natCast_modEq_iff.2 (h2 hp2))
+    (by exact_mod_cast h)
 
 /-- If `1 < a`, `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then the geometric sum
 `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime). -/
@@ -232,6 +246,67 @@ theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a �
   | i + 2 => exact not_sq_dvd_geom_sum ha h2 ⟨p ^ i, by rw [hi, ← pow_add, add_comm 2 i]⟩
 
 end Nat
+
+namespace Int
+
+/-! ### Congruences with a geometric sum -/
+
+/-- The case `p = 2` of the next theorem, where `k ≡ -1` modulo `4`. -/
+private theorem two_pow_dvd_of_forall_not_dvd {n : ℕ} {k l : ℤ}
+    (hlk : (2 : ℤ) ^ (n + 1) ∣ l * (k - 1))
+    (hno : ∀ i : ℤ, ¬ (2 : ℤ) ^ (n + 1) ∣ i * (k + 1) + l) (h4 : (2 : ℤ) ^ 2 ∣ k + 1) :
+    (2 : ℤ) ^ (n + 1) ∣ k + 1 ∧ (2 : ℤ) ^ (n + 1) ∣ l - 2 ^ n := by
+  obtain ⟨c, hc⟩ := h4
+  -- `k - 1` is twice an odd number.
+  have key : ∀ x : ℤ, (2 : ℤ) ^ (n + 1) ∣ x * (k - 1) → (2 : ℤ) ^ n ∣ x := by
+    rintro x ⟨d, hd⟩
+    have hcop : IsCoprime ((2 : ℤ) ^ n) (2 * c - 1) := IsCoprime.pow_left ⟨c, -1, by ring⟩
+    refine hcop.dvd_of_dvd_mul_right ⟨d, ?_⟩
+    have hk1 : k - 1 = 2 * (2 * c - 1) := by linear_combination hc
+    rw [hk1, pow_succ] at hd
+    refine mul_left_cancel₀ (two_ne_zero (α := ℤ)) ?_
+    linear_combination hd
+  have hl := key _ hlk
+  have h1 : (2 : ℤ) ^ (n + 1) ∣ k + 1 := by
+    by_contra h
+    obtain ⟨i, hi⟩ := _root_.Prime.exists_pow_dvd_mul_add Int.prime_two h hl (n + 1)
+    exact hno i hi
+  refine ⟨h1, ?_⟩
+  obtain ⟨f, hf⟩ := hl
+  obtain ⟨u, hu | hu⟩ := Int.even_or_odd' f
+  · exact (hno 0 ⟨u, by rw [hf, hu, pow_succ]; ring⟩).elim
+  · exact ⟨u, by rw [hf, hu, pow_succ]; ring⟩
+
+/-- Let `p` be prime, `k ≢ 1` and `l * k ≡ l` modulo `p ^ m`. If `i * (1 + k + ⋯ + k ^ (p - 1))`
+is never `-l` modulo `p ^ m`, then `p = 2`, `k ≡ -1` and `l ≡ 2 ^ (m - 1)`. -/
+theorem eq_two_and_dvd_of_forall_not_dvd {p : ℕ} [Fact p.Prime] {m : ℕ} {k l : ℤ}
+    (hlk : (p : ℤ) ^ m ∣ l * (k - 1)) (hk : ¬ (p : ℤ) ^ m ∣ k - 1)
+    (hno : ∀ i : ℤ, ¬ (p : ℤ) ^ m ∣ i * ∑ j ∈ Finset.range p, k ^ j + l) :
+    p = 2 ∧ (p : ℤ) ^ m ∣ k + 1 ∧ ∃ n, m = n + 1 ∧ (p : ℤ) ^ m ∣ l - 2 ^ n := by
+  have hp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp Fact.out
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := Nat.exists_eq_succ_of_ne_zero (by
+    rintro rfl
+    exact hk (by rw [pow_zero]; exact one_dvd _))
+  have hpl : (p : ℤ) ∣ l := by
+    by_contra h
+    exact hk (hp.pow_dvd_of_dvd_mul_left _ h hlk)
+  have hpk : (p : ℤ) ∣ k - 1 := by
+    by_contra h
+    exact hno 0 (by simpa using hp.pow_dvd_of_dvd_mul_right _ h hlk)
+  have hpS2 : (p : ℤ) ^ 2 ∣ ∑ j ∈ Finset.range p, k ^ j := by
+    by_contra h
+    obtain ⟨i, hi⟩ := _root_.Prime.exists_pow_dvd_mul_add hp h ((pow_one _).dvd.trans hpl) (n + 1)
+    exact hno i hi
+  rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | hodd
+  · simp only [geom_sum_two, Nat.cast_ofNat] at hlk hno hpS2
+    obtain ⟨h1, h2⟩ := two_pow_dvd_of_forall_not_dvd hlk hno hpS2
+    exact ⟨rfl, by simpa only [Nat.cast_ofNat] using h1, n, rfl,
+      by simpa only [Nat.cast_ofNat] using h2⟩
+  · -- For odd `p` the sum `1 + k + ⋯ + k ^ (p - 1)` is divisible by `p` exactly once.
+    exact absurd hpS2 (Int.not_sq_dvd_geom_sum (Int.modEq_iff_dvd.2 hpk).symm fun h ↦
+      absurd (h ▸ hodd) (by decide))
+
+end Int
 
 namespace TauCeti
 

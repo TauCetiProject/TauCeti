@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.L1Space.Finite
 
 /-!
@@ -196,24 +197,14 @@ theorem integral_apply_condExp_of_finite (hH : Martingale H F ν) {w : S → X}
     ((hH.stronglyMeasurable i).mono (F.le i)).aestronglyMeasurable
   have hE : AEStronglyMeasurable (ν[w | F k]) ν :=
     (stronglyMeasurable_condExp.mono (F.le k)).aestronglyMeasurable
-  -- Replace `H n` by `H k = E_k (H n)`, then `E_k w` by `w`.
-  have h₁ := TauCeti.MeasureTheory.integral_bilin_sub_condExp
-    (ContinuousLinearMap.id ℝ (StrongDual ℝ X)).flip (F.le k)
-    stronglyMeasurable_condExp.aestronglyMeasurable (hH.integrable n) (g := H n) (f := ν[w | F k])
-  have h₂ := TauCeti.MeasureTheory.integral_bilin_sub_condExp
-    (ContinuousLinearMap.id ℝ (StrongDual ℝ X))
-    (F.le k) (hH.stronglyMeasurable k).aestronglyMeasurable ⟨hw, .of_finite⟩
-  have h₁' : ∫ ω, (H n ω (ν[w | F k] ω) - H k ω (ν[w | F k] ω)) ∂ν = 0 := by
-    rw [← h₁]
-    refine integral_congr_ae ?_
-    filter_upwards [hH.condExp_ae_eq hkn] with ω hω
-    simp [hω]
-  simp only [ContinuousLinearMap.id_apply, map_sub] at h₂
-  rw [integral_sub ((hHm n).integrable_apply_of_finite hE)
-    ((hHm k).integrable_apply_of_finite hE), sub_eq_zero] at h₁'
-  rw [integral_sub ((hHm k).integrable_apply_of_finite hw)
-    ((hHm k).integrable_apply_of_finite hE), sub_eq_zero] at h₂
-  rw [h₁', h₂]
+  -- `H k = E_k (H n)`, and conditioning on `F k` moves across the pairing.
+  have hk : ∀ᵐ ω ∂ν, ν[H n | F k] ω = H k ω := hH.condExp_ae_eq hkn
+  have hint : Integrable (fun ω ↦ ν[H n | F k] ω (w ω)) ν :=
+    ((hHm k).integrable_apply_of_finite hw).congr (hk.mono fun ω hω ↦ by simp only [hω])
+  exact (integral_bilin_condExp_right_eq_left
+    (ContinuousLinearMap.id ℝ (StrongDual ℝ X)) (hH.integrable n) ⟨hw, .of_finite⟩
+    ((hHm n).integrable_apply_of_finite hE) hint).trans
+      (integral_congr_ae (hk.mono fun ω hω ↦ by simp only [hω, ContinuousLinearMap.id_apply]))
 
 /-- On a finite space, pairing an `X⋆`-valued martingale at time `n` with the synthesis
 `E₀ v₀ + ∑_{s < n} (E_{s + 1} - E_s) v_{s + 1}` of an arbitrary sequence `v` pairs each

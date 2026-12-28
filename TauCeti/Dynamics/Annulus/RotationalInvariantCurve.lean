@@ -37,6 +37,9 @@ The definition asks only `f '' C = C` of an arbitrary self-map `f`. We record:
   (`TauCeti.IsRotationalInvariantCurve.image_homeomorph`, with the iff form
   `TauCeti.isRotationalInvariantCurve_image_homeomorph_iff`); for instance a fibre reflection
   `I`, an involution, carries rotational invariant curves of `f` to those of `I ∘ f ∘ I`;
+* for a contractible fibre `Y`, a rotational invariant curve stays one when the fibre is enlarged,
+  for example from the open annulus to the closed one
+  (`TauCeti.IsRotationalInvariantCurve.image_prodMap`);
 * a rotational invariant curve is a Jordan curve
   (`TauCeti.IsRotationalInvariantCurve.isJordanCurve`), hence nonempty and compact, so if it lies
   in an open band `a < φ y < b`, for `φ : Y → ℝ` with `φ ∘ Prod.snd` continuous on the curve, it
@@ -121,6 +124,31 @@ theorem image_homeomorph (hC : IsRotationalInvariantCurve f C)
     rw [hcomp] at h
     simpa [← ContinuousMap.comp_assoc] using
       h.comp_right e.symm.toContinuousMap
+
+/-- **Rotational invariant curves under enlarging the fibre.** Let `i : Y → Z` be continuous and
+injective, with `Y` contractible, and suppose that `id × i` semiconjugates a self-map `f` of
+`AddCircle ℓ × Y` to a self-map `g` of `AddCircle ℓ × Z`. Then the image under `id × i` of a
+rotational invariant curve of `f` is a rotational invariant curve of `g`. An example is the
+inclusion of the open annulus in the closed one. -/
+theorem image_prodMap [ContractibleSpace Y] {Z : Type*} [TopologicalSpace Z] [T2Space Z]
+    {g : AddCircle ℓ × Z → AddCircle ℓ × Z} {i : Y → Z} (hC : IsRotationalInvariantCurve f C)
+    (hi : Continuous i) (hinj : Function.Injective i)
+    (h : Function.Semiconj (Prod.map id i) f g) :
+    IsRotationalInvariantCurve g (Prod.map id i '' C) := by
+  obtain ⟨e, he⟩ := hC.exists_not_nullhomotopic
+  let c : C(Circle, AddCircle ℓ × Y) := ⟨jordanParam e, continuous_jordanParam e⟩
+  let φ : C(AddCircle ℓ × Y, AddCircle ℓ × Z) := ⟨Prod.map id i, by fun_prop⟩
+  refine .of_injective ?_ (φ.comp c)
+    ((Function.injective_id.prodMap hinj).comp (jordanParam_injective e)) ?_ fun hnull ↦ he ?_
+  · rw [← image_comp, ← h.comp_eq, image_comp, hC.image_eq]
+  · rw [ContinuousMap.coe_comp, range_comp]
+    exact congrArg _ (range_jordanParam e)
+  -- The first coordinate is null-homotopic, and the second one because `Y` is contractible.
+  · obtain ⟨θ, ⟨hθ⟩⟩ := hnull.comp_right (⟨Prod.fst, continuous_fst⟩ : C(AddCircle ℓ × Z, _))
+    obtain ⟨y, ⟨hy⟩⟩ :=
+      ((contractible_iff_id_nullhomotopic Y).1 inferInstance).comp_left
+        ((⟨Prod.snd, continuous_snd⟩ : C(AddCircle ℓ × Y, Y)).comp c)
+    exact ⟨(θ, y), ⟨hθ.prodMk hy⟩⟩
 
 /-- A rotational invariant curve is nonempty. -/
 theorem nonempty (hC : IsRotationalInvariantCurve f C) : C.Nonempty :=

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
-public import TauCeti.Geometry.Manifold.Diffeomorph.Extend
+public import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Symplectic.Manifold.Surface
 import TauCeti.Analysis.InnerProductSpace.Radial.Rescale

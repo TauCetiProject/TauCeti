@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Inequalities
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Maps.Proper.Metric
 
 /-!
@@ -23,16 +24,20 @@ sublevels at two regular values behaves as if `f` were a Morse function.
 Let `c` range over finitely many regular values of `f`. Since `f` is proper, its critical values
 form a closed set, so there is `δ > 0` such that the bands `f⁻¹[c - δ, c + δ]` contain no critical
 point of `f`. Then there is a Morse function `g` within `δ` of `f` that equals `f` near these
-bands (`ContMDiffMap.exists_isMorse_mem_ball_sub_compl`). The values `c` are regular for `g` and
-`g` has the same sublevels `{g ≤ c} = {f ≤ c}`
-(`TauCeti.exists_isMorse_isRegularValue_sublevel_eq`). The Morse inequalities for `g` then give,
+bands (`ContMDiffMap.exists_isMorse_mem_ball_sub_compl`), and `g` may be taken in any prescribed
+strong `C^∞` neighbourhood of `f`. The values `c` are regular for `g` and `g` has the same sublevels
+`{g ≤ c} = {f ≤ c}` (`TauCeti.exists_isMorse_isRegularValue_sublevel_eq`); for two regular values
+`a ≤ b`, `g` has the same sublevel pair `({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})` and a compact band
+(`TauCeti.exists_isMorse_sublevelPair_eq`). The Morse inequalities for `g` then give,
 for regular values `a ≤ b` of `f`:
 
 * `Hₙ(M_b, M_a; V)` is finitely generated for every finitely generated module `V` over a
   noetherian ring, such as `ℤ` or a field
   (`TauCeti.finite_singularHomology_sublevelPair_of_contMDiff`), for instance whenever
   `a < c < b` and `c` is the only possible critical value of `f` in `[a, b]`
-  (`TauCeti.finite_singularHomology_sublevelPair_of_criticalValue`);
+  (`TauCeti.finite_singularHomology_sublevelPair_of_criticalValue`). When `f` is bounded below,
+  taking `a` below its values shows that the homology `Hₙ(M_b; V)` of the sublevel is finitely
+  generated (`TauCeti.finite_singularHomology_sublevel_of_contMDiff`);
 * `Hₙ(M_b, M_a)` vanishes above the dimension of `M`, for any coefficients
   (`TauCeti.isZero_singularHomology_sublevelPair_of_contMDiff`), since the Morse index of every
   critical point of `g` is at most that dimension.
@@ -70,11 +75,16 @@ every field.
 ## Main results
 
 * `TauCeti.exists_isMorse_isRegularValue_sublevel_eq`: a Morse function close to a proper `f`,
-  with the same sublevels as `f` at finitely many regular values of `f`.
+  in a prescribed strong neighbourhood of `f`, with the same sublevels as `f` at finitely many
+  regular values of `f`.
+* `TauCeti.exists_isMorse_sublevelPair_eq`: such a Morse function with the same sublevel pair as
+  `f` at two regular values and a compact band.
 * `TauCeti.finite_singularHomology_sublevelPair_of_contMDiff`,
   `TauCeti.finite_singularHomology_sublevelPair_of_criticalValue` and
   `TauCeti.isZero_singularHomology_sublevelPair_of_contMDiff`: finiteness of the relative
   homology of regular sublevels, and its vanishing above the dimension.
+* `TauCeti.finite_singularHomology_sublevel_of_contMDiff`: finiteness of the homology of a regular
+  sublevel of a proper function bounded below.
 * `TauCeti.finite_singularHomology_of_compactSpace`: finiteness of the homology of a compact
   boundaryless manifold.
 * `TauCeti.finrank_singularHomology_le_sum_sublevelPair_of_contMDiff`,
@@ -135,13 +145,15 @@ private theorem isRegularValue_and_sublevel_eq_of_eqOn {g : M → ℝ} {c δ : �
       rcases not_and_or.1 hx with h | h <;> constructor <;> intro <;> push Not at h <;> linarith
 
 /-- **A Morse function with the sublevels of `f` at regular values.** Let `f` be a smooth proper
-function on a boundaryless manifold, `δ > 0` and `S` a finite set of regular values of `f`. There
-is a Morse function `g` within `δ` of `f` for which every `c ∈ S` is again a regular value, with
-the same sublevel `{g ≤ c} = {f ≤ c}`. -/
+function on a boundaryless manifold, `κ` a strong `C^∞` control, `δ > 0` and `S` a finite set of
+regular values of `f`. There is a Morse function `g` in the strong neighbourhood `κ.ball f` and
+within `δ` of `f`, for which every `c ∈ S` is again a regular value, with the same sublevel
+`{g ≤ c} = {f ≤ c}`. Choosing `κ` so that a property of `f`, such as strong pseudoconvexity, is kept
+by every function in `κ.ball f` makes `g` keep it as well. -/
 theorem exists_isMorse_isRegularValue_sublevel_eq (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    (hp : IsProperMap f) {δ : ℝ} (hδ : 0 < δ) (S : Finset ℝ)
-    (hS : ∀ c ∈ S, IsRegularValue I 𝓘(ℝ) f c) :
-    ∃ g : M → ℝ, IsMorse I g ∧ (∀ x, |g x - f x| < δ) ∧
+    (hp : IsProperMap f) (κ : ContMDiffMap.StrongCkControl I M ∞) {δ : ℝ} (hδ : 0 < δ)
+    (S : Finset ℝ) (hS : ∀ c ∈ S, IsRegularValue I 𝓘(ℝ) f c) :
+    ∃ g ∈ κ.ball ⟨f, hf⟩, IsMorse I g ∧ (∀ x, |g x - f x| < δ) ∧
       ∀ c ∈ S, IsRegularValue I 𝓘(ℝ) g c ∧ {x | g x ≤ c} = {x | f x ≤ c} := by
   have : SigmaCompactSpace M := hp.sigmaCompactSpace
   -- The critical values form a closed set missing `S`, so it misses an `ε`-thickening of `S`,
@@ -163,33 +175,39 @@ theorem exists_isMorse_isRegularValue_sublevel_eq (hf : ContMDiff I 𝓘(ℝ) �
     refine isMorseOn_iff_criticalPoints.2 ⟨hf.contMDiffOn, fun x hx hcrit ↦ ?_⟩
     obtain ⟨c, hc, hx⟩ := mem_iUnion₂.1 hx
     exact absurd hcrit (hnotcrit c hc x (abs_sub_le_iff.2 ⟨by linarith [hx.2], by linarith [hx.1]⟩))
-  -- A Morse approximation within `ε/2` of `f` which agrees with `f` near the bands.
-  obtain ⟨g, -, hg, hgf, hgs⟩ := ContMDiffMap.exists_isMorse_mem_ball_sub_compl ⟨f, hf⟩
-    ContMDiffMap.StrongCkControl.empty continuous_const (fun _ ↦ half_pos hε)
+  -- A Morse approximation in `κ.ball f` within `ε/2` of `f` which agrees with `f` near the bands.
+  obtain ⟨g, hgκ, hg, hgf, hgs⟩ := ContMDiffMap.exists_isMorse_mem_ball_sub_compl ⟨f, hf⟩ κ
+    continuous_const (fun _ ↦ half_pos hε)
     (isClosed_biUnion_finset fun c _ ↦ isClosed_Icc.preimage hf.continuous) hfC
   have hgC : EqOn g f C := fun x hx ↦
     sub_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun y ↦ g y - f y) fun h ↦ hgs h hx)
-  exact ⟨g, hg, fun x ↦ (hgf x).trans_le (by linarith),
+  exact ⟨g, hgκ, hg, fun x ↦ (hgf x).trans_le (by linarith),
     fun c hc ↦ isRegularValue_and_sublevel_eq_of_eqOn hf.continuous hgf
     (hgC.mono (subset_biUnion_of_mem (u := fun c ↦ f ⁻¹' Icc (c - ε / 2) (c + ε / 2)) hc))
     (hnotcrit c hc)⟩
 
-/-- A Morse function with compact band `g⁻¹[a, b]` and the sublevels of a proper `f` at two
-regular values `a ≤ b`. -/
-private theorem exists_isMorse_sublevelPair_eq (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
-    {a b : ℝ} (hab : a ≤ b) (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b) :
-    ∃ g : M → ℝ, IsMorse I g ∧ IsCompact (g ⁻¹' Icc a b) ∧ IsRegularValue I 𝓘(ℝ) g a ∧
-      IsRegularValue I 𝓘(ℝ) g b ∧ sublevelPair g hab = sublevelPair f hab := by
+/-- **A Morse function with the sublevel pair of `f` at two regular values.** Let `f` be a smooth
+proper function on a boundaryless manifold, `a ≤ b` regular values of `f` and `κ` a strong `C^∞`
+control. There is a Morse function `g` in the strong neighbourhood `κ.ball f` for which `a` and `b`
+are regular values, with compact band `g⁻¹[a, b]` and the same sublevel pair
+`({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})`. So statements about the relative homology of a regular
+band of a Morse function transfer to `f`. -/
+theorem exists_isMorse_sublevelPair_eq (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
+    (κ : ContMDiffMap.StrongCkControl I M ∞) {a b : ℝ} (hab : a ≤ b)
+    (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b) :
+    ∃ g ∈ κ.ball ⟨f, hf⟩, IsMorse I g ∧ IsCompact (g ⁻¹' Icc a b) ∧
+      IsRegularValue I 𝓘(ℝ) g a ∧ IsRegularValue I 𝓘(ℝ) g b ∧
+      sublevelPair g hab = sublevelPair f hab := by
   classical
-  obtain ⟨g, hg, hgf, hgS⟩ := exists_isMorse_isRegularValue_sublevel_eq hf hp one_pos {a, b}
-    (by simp [ha, hb])
+  obtain ⟨g, hgκ, hg, hgf, hgS⟩ := exists_isMorse_isRegularValue_sublevel_eq hf hp κ one_pos
+    {a, b} (by simp [ha, hb])
   obtain ⟨hga, hla⟩ := hgS a (by simp)
   obtain ⟨hgb, hlb⟩ := hgS b (by simp)
   -- `g` is proper, being within distance `1` of `f`.
   have hcompact : IsCompact (g ⁻¹' Icc a b) :=
     (hp.of_dist_le hg.contMDiff.continuous (C := 1) fun x ↦ by
       rw [Real.dist_eq, abs_sub_comm]; exact (hgf x).le).isCompact_preimage isCompact_Icc
-  exact ⟨g, hg, hcompact, hga, hgb, TopPair.ofInclusion_congr (X := TopCat.of M) _ _ hla hlb⟩
+  exact ⟨g, hgκ, hg, hcompact, hga, hgb, TopPair.ofInclusion_congr (X := TopCat.of M) _ _ hla hlb⟩
 
 /-- **Finiteness of the homology of regular sublevels.** Let `f` be a smooth proper function on a
 boundaryless manifold and `a ≤ b` regular values of `f`. Then the relative singular homology
@@ -200,9 +218,27 @@ theorem finite_singularHomology_sublevelPair_of_contMDiff {k : Type u} [Ring k]
     (hp : IsProperMap f) {a b : ℝ} (hab : a ≤ b) (ha : IsRegularValue I 𝓘(ℝ) f a)
     (hb : IsRegularValue I 𝓘(ℝ) f b) (n : ℕ) :
     Module.Finite k ((sublevelPair f hab).singularHomology V n : ModuleCat k) := by
-  obtain ⟨g, hg, hcompact, hga, hgb, hgf⟩ := exists_isMorse_sublevelPair_eq hf hp hab ha hb
+  obtain ⟨g, -, hg, hcompact, hga, hgb, hgf⟩ :=
+    exists_isMorse_sublevelPair_eq hf hp ContMDiffMap.StrongCkControl.empty hab ha hb
   rw [← hgf]
   exact hg.finite_singularHomology_sublevelPair V hab hcompact hga hgb n
+
+/-- **Finiteness of the homology of a regular sublevel.** Let `f` be a smooth proper function on a
+boundaryless manifold which is bounded below, and `b` a regular value of `f`. Then the singular
+homology `Hₙ({f ≤ b}; V)` of the sublevel, with coefficients in a finitely generated module `V` over
+a noetherian ring, is finitely generated. -/
+theorem finite_singularHomology_sublevel_of_contMDiff {k : Type u} [Ring k] [IsNoetherianRing k]
+    (V : ModuleCat.{u} k) [Module.Finite k V] (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
+    (hbdd : BddBelow (range f)) {b : ℝ} (hb : IsRegularValue I 𝓘(ℝ) f b) (n : ℕ) :
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
+      (TopCat.of {x | f x ≤ b})) := by
+  -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
+  -- homology of `{f ≤ b}` is that of the sublevel pair.
+  obtain ⟨a, hab, _, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I)
+    hf.continuous (hp.isCompact_preimage_Iic hbdd b)
+  have := finite_singularHomology_sublevelPair_of_contMDiff V hf hp hab ha hb n
+  exact Module.Finite.equiv
+    ((sublevelPair f hab).singularHomologyIsoOfIsEmpty V n).symm.toLinearEquiv
 
 variable (I M) in
 include I in
@@ -247,7 +283,8 @@ theorem isZero_singularHomology_sublevelPair_of_contMDiff {C : Type v} [Category
     [HasCoproducts.{u} C] [Abelian C] (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hp : IsProperMap f) {a b : ℝ}
     (hab : a ≤ b) (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b) (R : C)
     {n : ℕ} (hn : finrank ℝ E < n) : IsZero ((sublevelPair f hab).singularHomology R n) := by
-  obtain ⟨g, hg, hcompact, hga, hgb, hgf⟩ := exists_isMorse_sublevelPair_eq hf hp hab ha hb
+  obtain ⟨g, -, hg, hcompact, hga, hgb, hgf⟩ :=
+    exists_isMorse_sublevelPair_eq hf hp ContMDiffMap.StrongCkControl.empty hab ha hb
   rw [← hgf]
   exact hg.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hcompact hga hgb
     (fun _ _ ↦ manifoldMorseIndex_le_finrank) R hn

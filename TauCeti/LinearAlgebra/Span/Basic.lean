@@ -49,7 +49,9 @@ A family vanishing off the range of a map `e` spans the same submodule as its re
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
 `S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
 (`Submodule.sup_span_singleton_eq_of_sub_mem`). An element of `S ⊔ (R ∙ x)` is a sum of an element
-of `S` and a multiple of `x` (`Submodule.mem_sup_span_singleton`). The span of any countable set
+of `S` and a multiple of `x` (`Submodule.mem_sup_span_singleton`). The line through an element of a
+submodule `p` is the same whether taken in `p` or in the ambient module
+(`Submodule.mk_mem_span_singleton_iff`). The span of any countable set
 admits a spanning sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a
 generating set is
 closed under scalar multiplication, the additive subgroup underlying its span equals the additive
@@ -149,6 +151,13 @@ theorem map_span_le_span_singleton {R V W ι : Type*} [Semiring R] [AddCommMonoi
   rw [map_span_le]
   rintro _ ⟨i, rfl⟩
   exact mem_span_singleton.mpr ⟨d i, (h i).symm⟩
+
+/-- An element of a submodule `p` lies on the line through `y : p` taken inside `p` exactly when it
+lies on the line through `y` in the ambient module. -/
+theorem mk_mem_span_singleton_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {p : Submodule R M} {x : M} {y : p} (hx : x ∈ p) :
+    (⟨x, hx⟩ : p) ∈ R ∙ y ↔ x ∈ R ∙ (y : M) := by
+  simp [mem_span_singleton, Subtype.ext_iff]
 
 /-- An element of `p ⊔ R ∙ e` is a sum of an element of `p` and a multiple of `e`. -/
 theorem mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import Mathlib.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Basis.Powers
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.Trace.PowersBasis
 
 /-!
 # Multiplication and trace in Frobenius coordinates
@@ -23,7 +27,9 @@ wraps around, the relation `Y ^ p = φ Y` contributes one factor of `Y` in the b
 In particular every diagonal entry of the multiplication matrix of a series is its zeroth
 coordinate. Thus the native algebra trace is `p` times that coordinate, integrally, even
 at `p = 2`. Continuity of the coordinates lets us compare the trace with bounded averaging
-by testing on powers of `Y`.
+by testing on powers of `Y`. It also makes the determinant norm, Coleman's norm, continuous
+for coefficientwise convergence, since the entries of the multiplication matrix are coordinates
+times `1` or `Y`.
 
 ## References
 
@@ -67,36 +73,23 @@ local notation "coords" =>
   @Module.Basis.repr _ _ _ _ _ (@Algebra.toModule _ _ _ _ (frobeniusAlgebra R p))
     (frobeniusBasis R p hp)
 
-/-- Entry `(i, j)` of multiplication by `f` in the Frobenius basis. Column `j` gives the
-coordinates of `f * (1 + X) ^ j`, and addition of indices takes place in `Fin p`. -/
+/-- Entry `(i, j)` of multiplication by `f` in the Frobenius basis is the coordinate of `f` at
+`i - j` (in `Fin p`), multiplied by `1 + X` when `i < j`. -/
 theorem leftMulMatrix_frobeniusBasis_apply (f : R⟦X⟧) (i j : Fin p) :
     @Algebra.leftMulMatrix _ _ _ _ (frobeniusAlgebra R p) _ _ _ (frobeniusBasis R p hp)
-        f i j =
-      ∑ k : Fin p, if k + j = i then
-        coords f k * (1 + X) ^ ((k.val + j.val) / p) else 0 := by
-  let := frobeniusAlgebra R p
-  rw [Algebra.leftMulMatrix_eq_repr_mul, frobeniusBasis_apply]
-  conv_lhs => rw [← frobeniusAssembly_frobeniusBasis_repr p hp f, frobeniusAssembly_apply]
-  rw [Finset.sum_mul, map_sum, sum_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [mul_comm ((1 + X) ^ k.val), mul_assoc, ← pow_add,
-    frobeniusBasis_repr_frobeniusSubst_mul, frobeniusBasis_repr_one_add_X_pow]
-  simp [mul_ite, Fin.ext_iff, Fin.val_add]
-
-/-- Every diagonal entry is the zeroth coordinate in the Frobenius basis. -/
-@[simp]
-theorem leftMulMatrix_frobeniusBasis_apply_same (f : R⟦X⟧) (i : Fin p) :
-    @Algebra.leftMulMatrix _ _ _ _ (frobeniusAlgebra R p) _ _ _ (frobeniusBasis R p hp)
-        f i i = coords f 0 := by
-  rw [leftMulMatrix_frobeniusBasis_apply]
-  simp [Nat.div_eq_of_lt i.isLt]
+        f i j = (if j ≤ i then 1 else 1 + X) * coords f (i - j) :=
+  letI := frobeniusAlgebra R p
+  (frobeniusBasis R p hp).leftMulMatrix_apply_of_pow_eq (a := 1 + X)
+    (frobeniusBasis_apply p hp)
+    (by rw [algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X]) f i j
 
 /-- The integral trace is `p` times the zeroth Frobenius coordinate. -/
 theorem trace_frobeniusAlgebra_eq_mul_repr_zero (f : R⟦X⟧) :
-    τ f = p * coords f 0 := by
-  let := frobeniusAlgebra R p
-  rw [Algebra.trace_eq_matrix_trace (frobeniusBasis R p hp)]
-  simp [Matrix.trace, nsmul_eq_mul]
+    τ f = p * coords f 0 :=
+  letI := frobeniusAlgebra R p
+  (frobeniusBasis R p hp).trace_eq_mul_repr_zero_of_pow_eq (a := 1 + X)
+    (frobeniusBasis_apply p hp)
+    (by rw [algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X]) f
 
 include hp in
 /-- The trace admits a unique integral quotient by `p`. -/
@@ -138,6 +131,18 @@ theorem continuous_trace_frobeniusAlgebra : Continuous τ := by
   have h := (continuous_apply (0 : Fin p)).comp (continuous_frobeniusBasis_repr p hp)
   exact (continuous_const.mul h).congr fun f ↦
     (trace_frobeniusAlgebra_eq_mul_repr_zero p hp f).symm
+
+include hp in
+/-- **Continuity of Coleman's norm.** The determinant norm of `R⟦X⟧` as an algebra over itself
+through Frobenius substitution is continuous for coefficientwise convergence. -/
+theorem continuous_norm_frobeniusAlgebra :
+    Continuous (@Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p)) := by
+  let := frobeniusAlgebra R p
+  have hc := continuous_frobeniusBasis_repr p hp
+  refine (Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)).congr
+    fun f ↦ (Algebra.norm_eq_matrix_det (frobeniusBasis R p hp) f).symm
+  simp_rw [leftMulMatrix_frobeniusBasis_apply]
+  exact continuous_const.mul ((continuous_apply (i - j)).comp hc)
 
 end Topology
 

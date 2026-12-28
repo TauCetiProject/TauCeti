@@ -386,23 +386,6 @@ variable {V' Q' V'' Q'' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup Q
   {B' : V' →ₗ[K] V' →ₗ[K] Q'} {B'' : V'' →ₗ[K] V'' →ₗ[K] Q''} {W' : Submodule K V'}
   {W'' : Submodule K V''}
 
-/-- **Orthogonals are natural.** A linear equivalence `e : V ≃ V'` that carries `B` to `B'` up
-to an injective linear map `eQ` of the value modules, `B' (e u) (e v) = eQ (B u v)`, carries the
-orthogonal of `W` for `B` onto the orthogonal of `e(W)` for `B'`. -/
-theorem _root_.LinearEquiv.map_orthogonalBilin (e : V ≃ₗ[K] V') {eQ : Q →ₗ[K] Q'}
-    (heQ : Function.Injective eQ) (he : ∀ u v, B' (e u) (e v) = eQ (B u v))
-    (W : Submodule K V) :
-    (W.orthogonalBilin B).map (e : V →ₗ[K] V') = (W.map (e : V →ₗ[K] V')).orthogonalBilin B' := by
-  ext y
-  obtain ⟨v, rfl⟩ := e.surjective y
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_orthogonalBilin,
-    Submodule.mem_orthogonalBilin]
-  refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
-  · obtain ⟨w, hw, rfl⟩ := hw'
-    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
-  · rw [← he, map_zero]
-    exact h _ (Submodule.mem_map_of_mem hw)
-
 variable (B B') in
 /-- A linear equivalence `e : V ≃ V'` carrying `W` onto `W'` and the orthogonal `W^⊥` of `W` for
 `B` onto the orthogonal `W'^⊥` of `W'` for `B'` induces the linear equivalence `[u] ↦ [e u]` of

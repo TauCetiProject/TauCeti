@@ -49,6 +49,8 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
+* `IncidenceAlgebra.mu_eq_of_sum_Icc_eq` — if `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for
+  every other `x ∈ [a, b]`, then `μ(a, b) = g b`.
 * `IncidenceAlgebra.mu_toDual_toDual` — the Möbius function of the order dual reverses the
   arguments.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -65,6 +67,8 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot`: if the meet of the coatoms of a
   finite bounded meet-semilattice is not `⊥`, then `μ(⊥, ⊤) = 0`.
 * `IncidenceAlgebra.mu_eq_zero_of_lt_of_lt`: in a linear order, `s < x < t` gives `μ(s, t) = 0`.
+* `IncidenceAlgebra.mu_linearOrder`: in a linear order, `μ(s, t)` is `1` if `s = t`, `-1` if
+  `s ⋖ t`, and `0` otherwise.
 
 ## References
 
@@ -78,7 +82,9 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0,
   <https://github.com/AxiomMath/EnumerativeCombinatorics>:
   `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot` generalizes its theorem of the same
-  name.
+  name. `IncidenceAlgebra.mu_linearOrder` generalizes from `ℤ` the theorem of the same name in
+  `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusComputation.lean` there.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Example 3.8.1 (chains).
 -/
 
 public section
@@ -225,6 +231,26 @@ theorem mu_eq_neg_one_of_covBy {α : Type*} (𝕜 : Type*) [AddCommGroup 𝕜] [
       exact h.2 (lt_of_le_not_ge hax hn) hxb
     rw [mu_eq_neg_sum_Ico_of_ne hxa.symm, Ico_eq_empty_of_le hxa', sum_empty, neg_zero]
   · exact fun ha ↦ (ha (mem_Ico.mpr ⟨le_rfl, h.lt⟩)).elim
+
+/-- The sums over the intervals with least element `a` determine the Möbius function: if `a ≤ b`
+and `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for every other `x ∈ [a, b]`, then
+`μ(a, b) = g b`. Mathlib's `IncidenceAlgebra.sum_Icc_mu_right` says that `g = μ(a, ·)` has these
+sums. -/
+theorem mu_eq_of_sum_Icc_eq {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α]
+    [LocallyFiniteOrder α] [DecidableEq α] {a b : α} {g : α → 𝕜} (hab : a ≤ b)
+    (hg : ∀ x, a ≤ x → x ≤ b → ∑ y ∈ Icc a x, g y = if a = x then 1 else 0) :
+    mu 𝕜 a b = g b := by
+  induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
+  | _ n ih =>
+    have hb := hg b hab le_rfl
+    rcases eq_or_ne a b with rfl | hne
+    · simpa using hb.symm
+    · rw [Icc_eq_cons_Ico hab, sum_cons, ite_eq_right hne] at hb
+      rw [mu_eq_neg_sum_Ico_of_ne hne, eq_neg_of_add_eq_zero_left hb]
+      refine congrArg Neg.neg (sum_congr rfl fun y hy => ?_)
+      obtain ⟨hay, hyb⟩ := mem_Ico.1 hy
+      exact ih _ (hn ▸ card_Icc_lt_card_Icc_right hab le_rfl hyb) hay
+        (fun x hax hxy => hg x hax (hxy.trans hyb.le)) rfl
 
 section Converse
 
@@ -378,5 +404,17 @@ theorem mu_eq_zero_of_lt_of_lt [LinearOrder L] [LocallyFiniteOrder L] {s x t : L
     (hxt : x < t) : mu 𝕜 s t = 0 :=
   -- The only atom `a` of `[s, t]` lies below `x`, since `x < a` contradicts `s ⋖ a`.
   mu_eq_zero_of_forall_covBy_le hsx.le hxt fun _ hsa _ => not_lt.1 fun hxa => hsa.2 hsx hxa
+
+/-- *The Möbius function of a chain*: in a locally finite linear order, `μ(s, t)` is `1` if `s = t`,
+`-1` if `t` covers `s`, and `0` otherwise. -/
+theorem mu_linearOrder [LinearOrder L] [LocallyFiniteOrder L] (s t : L) [Decidable (s ⋖ t)] :
+    mu 𝕜 s t = if s = t then 1 else if s ⋖ t then -1 else 0 := by
+  split_ifs with hst hcov
+  · rw [hst, mu_self]
+  · exact mu_eq_neg_one_of_covBy 𝕜 hcov
+  · by_cases hle : s ≤ t
+    · obtain ⟨x, hsx, hxt⟩ := (lt_of_le_of_ne hle hst).exists_lt_lt hcov
+      exact mu_eq_zero_of_lt_of_lt hsx hxt
+    · exact apply_eq_zero_of_not_le hle _
 
 end IncidenceAlgebra

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import TauCeti.Algebra.Module.ProjectiveLattice
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Lattices of bounded pole order
@@ -52,6 +53,11 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 ## Main declarations
 
 * `TauCeti.LaurentSeries.piLattice R ι a`: the lattice `X ^ a R⟦X⟧^ι`.
+* `TauCeti.ProjectiveLattice.mem_diagonal_X_iff`: membership in the lattice `diag(X ^ a) R⟦X⟧^ι`
+  through the orders of the coordinates.
+* `TauCeti.LaurentSeries.det_mem_lattice_of_mem_span`,
+  `TauCeti.ProjectiveLattice.mul_mem_lattice_of_mem_detSpan`: lower bounds for the orders of minors
+  and of the elements of the determinant module follow from those for generators.
 * `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`; this is
   `TauCeti.ProjectiveLattice.IsBoundedBy (X ^ N) Λ`
   (`TauCeti.ProjectiveLattice.isBounded_iff_isBoundedBy`).
@@ -90,16 +96,68 @@ noncomputable abbrev piLattice (a : ℤ) : Submodule R⟦X⟧ (ι → R⸨X⸩) 
 
 variable {ι}
 
+/-- Membership in the diagonal lattice `diag(X ^ a) R⟦X⟧^ι` of a cocharacter `a`: the coordinate `i`
+has vanishing coefficients below `a i`. -/
+theorem mem_diagonalLattice_X_iff {a : ι → ℤ} {v : ι → R⸨X⸩} :
+    v ∈ diagonalLattice a
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) ↔
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R (a i) := by
+  simp only [mem_diagonalLattice, algebraMap_isUnit_X_unit_eq_unitX, val_unitX_zpow,
+    mem_lattice_iff_exists, LaurentSeries.coe_algebraMap]
+  exact forall_congr' fun i ↦ exists_congr fun _ ↦ eq_comm
+
 /-- Membership in `X ^ a R⟦X⟧^ι`, the lattice of the constant cocharacter `a`: every coordinate has
 vanishing coefficients below `a`. -/
 theorem mem_piLattice_iff {a : ℤ} {v : ι → R⸨X⸩} :
     v ∈ piLattice R ι a ↔
-      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a := by
-  simp only [mem_diagonalLattice, algebraMap_isUnit_X_unit_eq_unitX, val_unitX_zpow,
-    mem_lattice_iff_exists, LaurentSeries.coe_algebraMap]
-  exact forall_congr' fun i ↦ ⟨fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩⟩
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a :=
+  mem_diagonalLattice_X_iff
+
+/-- A lower bound for the orders of the minors of vectors in a set also holds for vectors in its
+span. -/
+theorem det_mem_lattice_of_mem_span {κ : Type*} [Fintype κ] [DecidableEq κ] {m : ℤ}
+    {S : Set (ι → R⸨X⸩)} {f : κ → ι}
+    (h : ∀ w : κ → ι → R⸨X⸩, (∀ a, w a ∈ S) →
+      (Matrix.of fun a b ↦ w a (f b)).det ∈ TauCeti.LaurentSeries.lattice R R m)
+    {v : κ → ι → R⸨X⸩} (hv : ∀ a, v a ∈ Submodule.span R⟦X⟧ S) :
+    (Matrix.of fun a b ↦ v a (f b)).det ∈ TauCeti.LaurentSeries.lattice R R m := by
+  simp only [mem_lattice_iff_mem_span_singleton] at h ⊢
+  exact det_mem_of_mem_span (fun b ↦ LinearMap.proj (f b)) hv h
 
 end TauCeti.LaurentSeries
+
+namespace TauCeti.ProjectiveLattice
+
+variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- A vector lies in `diag(X ^ a) R⟦X⟧^ι` exactly when its coordinate `i` has vanishing coefficients
+below `a i`. -/
+theorem mem_diagonal_X_iff {a : ι → ℤ} {v : ι → R⸨X⸩} :
+    v ∈ diagonal a (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) ↔
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R (a i) := by
+  rw [← mem_toSubmodule, toSubmodule_diagonal, LaurentSeries.mem_diagonalLattice_X_iff]
+
+/-- The vector `X ^ a i • eᵢ` lies in the lattice `diag(X ^ a) R⟦X⟧^ι`. -/
+theorem single_mem_diagonal_X (a : ι → ℤ) (i : ι) :
+    Pi.single i (HahnSeries.single (a i) 1) ∈
+      diagonal a (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) := by
+  refine mem_diagonal_X_iff.mpr fun j ↦ ?_
+  rcases eq_or_ne j i with rfl | h
+  · simp
+  · simp [h]
+
+/-- If multiplication by `c` maps the determinant of every family of vectors of `Λ` into
+`X^m R⟦X⟧`, then it maps the determinant module of `Λ` into `X^m R⟦X⟧`. -/
+theorem mul_mem_lattice_of_mem_detSpan {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} {m : ℤ}
+    {c x : R⸨X⸩} (h : ∀ v : ι → ι → R⸨X⸩, (∀ a, v a ∈ Λ) →
+      c * (Matrix.of v).det ∈ TauCeti.LaurentSeries.lattice R R m)
+    (hx : x ∈ detSpan Λ) : c * x ∈ TauCeti.LaurentSeries.lattice R R m := by
+  simp only [LaurentSeries.mem_lattice_iff_mem_span_singleton] at h ⊢
+  have hle : detSpan Λ ≤ (Submodule.span R⟦X⟧ {HahnSeries.single m 1}).comap
+      (LinearMap.mulLeft R⟦X⟧ c) := detSpan_le.mpr h
+  exact hle hx
+
+end TauCeti.ProjectiveLattice
 
 namespace TauCeti.LaurentSeries
 
@@ -210,6 +268,15 @@ theorem X_pow_smul_mem_piLattice (a : ℤ) (m : ℕ) {v : ι → R⸨X⸩}
     (PowerSeries.X ^ m : R⟦X⟧) • v ∈ piLattice R ι (a + m) := by
   rw [piLattice, pow_smul_mem_diagonalLattice_iff]
   simpa using hv
+
+open scoped Matrix in
+/-- A matrix with entries in `X ^ a R⟦X⟧` sends `X ^ b R⟦X⟧^ι` into `X ^ (a + b) R⟦X⟧^κ`. -/
+theorem mulVec_mem_piLattice [Fintype ι] {κ : Type*} {a b : ℤ} {M : Matrix κ ι R⸨X⸩}
+    (hM : ∀ k i, M k i ∈ lattice R R a) {v : ι → R⸨X⸩} (hv : v ∈ piLattice R ι b) :
+    M *ᵥ v ∈ piLattice R κ (a + b) := by
+  refine mem_piLattice_iff.mpr fun k ↦ ?_
+  simp only [Matrix.mulVec, dotProduct]
+  exact Submodule.sum_mem _ fun i _ ↦ mul_mem_lattice (hM k i) (mem_piLattice_iff.mp hv i)
 
 /-- A coordinate jet on `[a,b)` is killed by `X ^ m` whenever `b ≤ a + m`. -/
 theorem X_pow_smul_piLatticeQuotient_eq_zero (a b : ℤ) (m : ℕ) (h : b ≤ a + m)
@@ -550,7 +617,7 @@ theorem mem_boundedEquiv_symm_apply_iff
 
 /-- The standard lattice is `X ^ 0 R⟦X⟧^ι`, the lattice `TauCeti.ProjectiveLattice.diagonal` of the
 zero cocharacter. -/
-private theorem toSubmodule_standard_eq_piLattice_zero :
+theorem toSubmodule_standard_eq_piLattice_zero :
     (standard R⟦X⟧ R⸨X⸩ ι).toSubmodule = piLattice R ι 0 := by
   classical
   have := Fintype.ofFinite ι

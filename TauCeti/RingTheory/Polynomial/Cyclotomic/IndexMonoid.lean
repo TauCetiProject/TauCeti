@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
-import Mathlib.Algebra.Group.Submonoid.Saturation
 import Mathlib.Data.Set.Finite.Basic
 import TauCeti.Algebra.Group.Submonoid.Defs
 import TauCeti.Algebra.Group.Submonoid.BigOperators
@@ -47,6 +47,8 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
 ## Main results
 
 * `TauCeti.cycloIndex_le_iff`: the universal property of the generated submonoid.
+* `TauCeti.cycloIndex_eq_iSup_powers`: the index monoid is the join of the powers of the
+  `cyclotomic n R` with `n ∈ S`.
 * `TauCeti.mem_cycloIndex_iff`: the indices are the finite products of cyclotomic powers of
   orders in `S`.
 * `TauCeti.exists_finite_subset_mem_cycloIndex`: every index already lies in `cycloIndex R U` for
@@ -71,7 +73,8 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
 * `TauCeti.X_pow_sub_one_mem_cycloIndex`: for positive `m`, `X ^ m - 1` is an index once the
   divisors of `m` are orders.
 * `TauCeti.exists_dvd_X_pow_sub_one_pow`: when every positive order in `S` divides `m`, every index
-  divides a power of `X ^ m - 1`.
+  divides a power of `X ^ m - 1`. In terms of submonoids, `cycloIndex R S` lies in the saturation of
+  the powers of `X ^ m - 1` (`TauCeti.cycloIndex_le_saturation_powers_X_pow_sub_one`).
 * `TauCeti.exists_mem_cycloIndex_divisors`: every index is an index over the divisors of some
   positive `m`.
 * `TauCeti.cycloIndex.directed_dvd`: the indices are directed for divisibility.
@@ -117,6 +120,14 @@ theorem cyclotomic_pow_mem_cycloIndex (hn : n ∈ S) (k : ℕ) :
 theorem cycloIndex_le_iff {M : Submonoid R[X]} :
     cycloIndex R S ≤ M ↔ ∀ n ∈ S, cyclotomic n R ∈ M := by
   simp [cycloIndex_def, Submonoid.closure_le, Set.subset_def]
+
+/-- The index monoid is the join of the powers of the cyclotomic polynomials of the orders in
+`S`. -/
+theorem cycloIndex_eq_iSup_powers (S : Set ℕ) :
+    cycloIndex R S = ⨆ n : S, Submonoid.powers (cyclotomic n R) :=
+  le_antisymm
+    (cycloIndex_le_iff.2 fun n hn ↦ Submonoid.mem_iSup_of_mem ⟨n, hn⟩ (Submonoid.mem_powers _))
+    (iSup_le fun n ↦ Submonoid.powers_le.2 (cyclotomic_mem_cycloIndex n.property))
 
 /-- Induction on an index: a property of polynomials holding for `1` and for every generator, and
 closed under multiplication, holds for every index. -/
@@ -331,6 +342,13 @@ theorem exists_dvd_X_pow_sub_one_pow {m : ℕ} (h : ∀ n ∈ S, 0 < n → n ∣
   exists_dvd_pow_of_forall_cyclotomic_dvd_pow (fun n hn hn0 ↦
     ⟨1, ((cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn hn0))).trans
       (dvd_pow_self _ one_ne_zero)⟩) hf
+
+/-- If every positive order in `S` divides `m`, the index monoid lies in the saturation of the
+powers of `X ^ m - 1`. -/
+theorem cycloIndex_le_saturation_powers_X_pow_sub_one {m : ℕ} (h : ∀ n ∈ S, 0 < n → n ∣ m) :
+    cycloIndex R S ≤ (Submonoid.powers (X ^ m - 1 : R[X])).saturation.toSubmonoid := fun _ hf ↦ by
+  obtain ⟨k, hk⟩ := exists_dvd_X_pow_sub_one_pow h hf
+  exact Submonoid.mem_saturation_iff_exists_dvd.2 ⟨_, pow_mem (Submonoid.mem_powers _) k, hk⟩
 
 end CommRing
 

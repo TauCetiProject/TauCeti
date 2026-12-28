@@ -253,10 +253,15 @@ variable [FaithfulSMul G α]
 symmetric groups on `B` and on its set of translates are: it embeds in the wreath product
 `Sym(B) ≀ Sym(orbit G B)`, whose base group is a power of `Sym(B)` and whose top group is
 `Sym(orbit G B)`. -/
-theorem _root_.MulAction.IsBlock.isSolvable [Finite α] (hB : IsBlock G B) (hBne : B.Nonempty)
+theorem _root_.MulAction.IsBlock.isSolvable (hB : IsBlock G B) (hBne : B.Nonempty)
     (hB₁ : Group.IsSolvable (Equiv.Perm B)) (hB₂ : Group.IsSolvable (Equiv.Perm (orbit G B))) :
-    Group.IsSolvable G :=
-  Group.isSolvable_of_isSolvable_injective ((hB.toWreathProduct_injective_iff hBne).mpr ‹_›)
+    Group.IsSolvable G := by
+  -- The base group of the wreath product is solvable as a finite power of `Sym(B)`.
+  have : Finite (orbit G B) := by
+    by_contra h
+    have := not_finite_iff_infinite.1 h
+    exact Equiv.Perm.not_isSolvable _ (Cardinal.ofNat_le_aleph0.trans (Cardinal.aleph0_le_mk _)) hB₂
+  exact Group.isSolvable_of_isSolvable_injective ((hB.toWreathProduct_injective_iff hBne).mpr ‹_›)
 
 /-- **Imprimitive groups of degree at most nine are solvable.** A group acting faithfully,
 transitively and imprimitively on at most nine points is solvable: the sizes of a nontrivial
@@ -284,8 +289,9 @@ theorem _root_.MulAction.isSolvable_of_not_isPreprimitive_of_natCard_le_nine [Fi
 /-- **Transitive groups of degree six.** A group acting faithfully and transitively on six points is
 solvable exactly when it acts imprimitively: an imprimitive group of degree at most nine is
 solvable, and a solvable primitive group has prime-power degree, which six is not. -/
-theorem _root_.MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six [Finite α]
+theorem _root_.MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six
     (hα : Nat.card α = 6) : Group.IsSolvable G ↔ ¬ IsPreprimitive G α := by
+  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
   refine ⟨fun _ _ ↦ ?_, isSolvable_of_not_isPreprimitive_of_natCard_le_nine (by omega)⟩
   have : Nontrivial α := Finite.one_lt_card_iff_nontrivial.mp (by omega)
   have h := IsQuasiPreprimitive.isPrimePow_natCard (G := G) (Ω := α)

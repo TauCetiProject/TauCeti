@@ -23,6 +23,8 @@ termwise; the algebra half already entered in `derivationComp`, which needs
 ## Main declarations
 
 * `TauCeti.derivationComp_bracket`: the differential preserves the bracket.
+* `BialgHom.toConvLieHom_derivationComp`: in plain coefficients, the differential is
+  precomposition in the convolution algebra.
 * `TauCeti.derivationCompLieHom`: the differential as a morphism of Lie algebras.
 * `TauCeti.derivationCompLieHom_injective_of_surjective`: the differential of a surjective
   bialgebra morphism is injective.
@@ -123,6 +125,18 @@ section LieHom
 
 variable {R A A' B : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
   [CommRing A'] [Bialgebra R A'] [CommRing B] [Algebra R B]
+
+/-- The differential in plain coefficients: the element of the convolution algebra attached to
+the differential of a tangent vector `d` along `φ` is the element attached to `d`, precomposed
+with `φ`. -/
+theorem _root_.BialgHom.toConvLieHom_derivationComp (φ : A' →ₐc[R] A)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    Derivation.toConvLieHom (derivationComp (B := B) φ d) =
+      CoalgHom.convPrecomp φ.toCoalgHom (Derivation.toConvLieHom d) :=
+  WithConv.ext <| LinearMap.ext fun a ↦ by
+    simp only [Derivation.toConvLieHom_apply, ofConv_toConv, LinearMap.comp_apply,
+      AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, CoalgHom.convPrecomp_apply_ofConv]
+    exact algEquivSelf_derivationComp_apply φ d a
 
 /-- The differential on derivations, as a morphism of Lie algebras over the coefficient ring. -/
 noncomputable def derivationCompLieHom (φ : A' →ₐc[R] A) :

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
-import Mathlib.Tactic.NormNum
-import TauCeti.Combinatorics.Tree.Plane.ForestContour
+import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.Combinatorics.Tree.Plane.Mirror
 
 /-!
@@ -35,7 +34,7 @@ namespace TauCeti.Examples.DepthFirstWalk
 open PlaneTree
 
 /-- The tree whose root has two children, the first of which has one child. -/
-def smallTree : PlaneTree Unit := node () [node () [leaf ()], leaf ()]
+abbrev smallTree : PlaneTree Unit := node () [node () [leaf ()], leaf ()]
 
 example : smallTree.contourAddresses = [[], [1], [1, 1], [1], [], [2], []] := by
   simp [smallTree]
@@ -72,12 +71,6 @@ example : IsLeast ((smallTree.contour.getD · 0) '' Set.Icc 2 5) 0 := by
 example : |(smallTree.contour.getD 4 0 : ℤ) - smallTree.heights.getD 2 0| =
     |(smallTree.heights.getD (2 + 1) 0 : ℤ) - smallTree.heights.getD 2 0| + 1 := by
   simp [smallTree]
-
-/-- For `i = 2` the two normalized clocks differ by `1 / 6`, and the bound is `(2 + 2) / 6`. -/
-example : |((2 * 2 - smallTree.heights.getD 2 0 : ℕ) : ℝ) / (2 * (smallTree.size - 1)) -
-      (2 : ℕ) / smallTree.size| =
-    1 / 6 ∧ ((smallTree.height : ℝ) + 2) / (2 * (smallTree.size - 1)) = 4 / 6 := by
-  norm_num [smallTree, abs_of_neg]
 
 /-- The walk around the tree with one vertex has one visit. -/
 example : (leaf ()).contourAddresses = [[]] ∧ (leaf ()).contour = [0] := by

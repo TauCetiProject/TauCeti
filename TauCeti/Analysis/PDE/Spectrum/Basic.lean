@@ -41,11 +41,13 @@ No regularity of `∂Ω` is used anywhere: the boundary condition is membership 
 closure of `C_c^∞(Ω)`.  The hypotheses are carried separately and named at each statement.
 
 * **Coercivity** of the energy form on `H¹₀(Ω)` is what makes the solution operator exist at
-  all.  It also forces every Dirichlet eigenvalue to be *positive*, and quantitatively to be at
-  least the coercivity constant, because the `L²` norm of a Sobolev jet is dominated by its
-  graph norm.  For a domain inside a ball this is the explicit Poincaré constant of
-  `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_subset_ball`, so the
-  first Dirichlet eigenvalue is bounded below by the constant in the Poincaré inequality.
+  all.  It also forces every Dirichlet eigenvalue to be *positive*.
+* **A lower bound** `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)` bounds every Dirichlet eigenvalue below by
+  `C`; coercivity is not needed for this.  A coercivity constant for the `H¹` graph norm supplies
+  such a `C`, because the `L²` norm of a Sobolev jet is dominated by its graph norm.  For a domain
+  inside a ball this is the explicit Poincaré constant of
+  `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_subset_ball`, so every
+  Dirichlet eigenvalue there is bounded below by the constant in the Poincaré inequality.
 * **Boundedness** of `Ω` is what makes the solution operator compact, hence what gives
   finite-dimensional eigenspaces and the spectral theorem.  It is not needed for the eigenvalue
   bounds.
@@ -93,7 +95,8 @@ map.
   Dirichlet eigenvalue and its attainment on a nonempty bounded domain; on the empty domain it is
   `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
 * `TauCeti.PDE.pos_of_isDirichletEigenvalue` and `TauCeti.PDE.le_of_isDirichletEigenvalue`:
-  every Dirichlet eigenvalue is positive, and at least the coercivity constant.
+  every Dirichlet eigenvalue of a coercive form is positive, and every Dirichlet eigenvalue is
+  at least any `C` with `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)`.
 * `TauCeti.PDE.isLeast_rayleighQuotient_firstDirichletEigenvalue`: the Rayleigh principle, that
   the first Dirichlet eigenvalue is the minimum of `a(u, u) / ‖u‖²_{L²(Ω)}`, with its inequality
   half `TauCeti.PDE.firstDirichletEigenvalue_mul_norm_value_sq_le` and its reading as the optimal
@@ -348,26 +351,20 @@ theorem pos_of_isDirichletEigenvalue
   rw [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply]
   exact heq v
 
-/-- **The Dirichlet spectrum lies above the coercivity constant.**  Any diagonal lower bound
-`C‖w‖²_{H¹} ≤ a(w, w)` on `H¹₀(Ω)` bounds every Dirichlet eigenvalue below by `C`.  The `C`
-available on a bounded domain is a Poincaré constant, so this says that the first Dirichlet
-eigenvalue is at least the Poincaré constant. -/
+/-- **The Dirichlet spectrum lies above the Poincaré constants of the form.**  Any diagonal lower
+bound `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)` bounds every Dirichlet eigenvalue below by `C`.  Nothing
+is assumed about the coefficients, and the form need not be coercive. -/
 theorem le_of_isDirichletEigenvalue
-    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
     (hlower : ∀ w : W1p0 mu Omega 2,
-      C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
+      C * ‖W1p.value (w : W1p mu Omega 2)‖ ^ 2 ≤
+        energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
     {kappa : ℝ} (h : IsDirichletEigenvalue mu Omega a b c kappa) : C ≤ kappa := by
   obtain ⟨u, hu, heq⟩ := h
-  refine hcoercive.le_of_forall_apply_eq_smul_inner
-    (J := W1p0.valueL (mu := mu) (Omega := Omega) (p := 2))
-    (fun w ↦ ?_) (fun w ↦ ?_) hu fun v ↦ ?_
-  · rw [energyFormH1L0_apply]
-    exact hlower w
-  · rw [W1p0.valueL_apply]
-    exact W1p.norm_value_le (w : W1p mu Omega 2)
-  · rw [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply]
-    exact heq v
+  have hne : W1p.value (u : W1p mu Omega 2) ≠ 0 := fun h0 ↦
+    hu (W1p0.valueL_injective (by rw [W1p0.valueL_apply, h0, map_zero]))
+  refine le_of_mul_le_mul_right ?_ (pow_pos (norm_pos_iff.2 hne) 2)
+  rw [← real_inner_self_eq_norm_sq, ← heq u, real_inner_self_eq_norm_sq]
+  exact hlower u
 
 /-- The **first Dirichlet eigenvalue** is the reciprocal of the norm of the Dirichlet solution
 operator.  On a nonempty bounded domain with symmetric energy form this value is attained and is
@@ -452,18 +449,16 @@ theorem isDirichletEigenvalue_first
   have hv := heq v
   rwa [energyFormH1L0_apply, W1p0.valueL_apply, W1p0.valueL_apply] at hv
 
-/-- The first Dirichlet eigenvalue is positive. -/
+/-- On a nonempty domain the first Dirichlet eigenvalue is positive. The domain need not be bounded
+and the energy form need not be symmetric. -/
 theorem firstDirichletEigenvalue_pos
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hsymm : ∀ u v : W1p0 mu Omega 2,
-      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
     (hOmega_nonempty : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    0 < firstDirichletEigenvalue hcoeff hcoercive :=
-  pos_of_isDirichletEigenvalue hcoeff hcoercive
-    (isDirichletEigenvalue_first hcoeff hcoercive hOmega hsymm hOmega_nonempty)
+    0 < firstDirichletEigenvalue hcoeff hcoercive := by
+  rw [firstDirichletEigenvalue_def, dirichletSolutionOperator_def]
+  exact inv_pos.mpr (norm_pos_iff.mpr
+    (hcoercive.formSolutionOperator_ne_zero (W1p0.valueL_ne_zero hOmega_nonempty)))
 
 /-- The first Dirichlet eigenvalue is no greater than any Dirichlet eigenvalue. -/
 theorem firstDirichletEigenvalue_le
@@ -476,20 +471,22 @@ theorem firstDirichletEigenvalue_le
   exact hcoercive.inv_norm_formSolutionOperator_le W1p0.valueL hu fun v ↦ by
     rw [energyFormH1L0_apply, heq v, W1p0.valueL_apply, W1p0.valueL_apply]
 
-/-- A diagonal lower bound for the energy form bounds the first Dirichlet eigenvalue below. -/
+/-- On a nonempty domain, a diagonal lower bound `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)` bounds the
+first Dirichlet eigenvalue below by `C`. The domain need not be bounded and the energy form need
+not be symmetric. -/
 theorem le_firstDirichletEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hsymm : ∀ u v : W1p0 mu Omega 2,
-      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
     (hOmega_nonempty : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty)
     (hlower : ∀ w : W1p0 mu Omega 2,
-      C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2)) :
-    C ≤ firstDirichletEigenvalue hcoeff hcoercive :=
-  le_of_isDirichletEigenvalue hcoeff hcoercive hlower
-    (isDirichletEigenvalue_first hcoeff hcoercive hOmega hsymm hOmega_nonempty)
+      C * ‖W1p.value (w : W1p mu Omega 2)‖ ^ 2 ≤
+        energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2)) :
+    C ≤ firstDirichletEigenvalue hcoeff hcoercive := by
+  rw [firstDirichletEigenvalue_def, dirichletSolutionOperator_def]
+  refine hcoercive.le_inv_norm_formSolutionOperator (W1p0.valueL_ne_zero hOmega_nonempty)
+    fun w ↦ ?_
+  rw [W1p0.valueL_apply, energyFormH1L0_apply]
+  exact hlower w
 
 /-! ### The Rayleigh principle -/
 
@@ -712,16 +709,12 @@ theorem le_of_isDirichletEigenvalue_of_subset_ball
   obtain ⟨x, hx⟩ := nonempty_of_isDirichletEigenvalue hkappa
   have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x hx)
   have hR : 0 ≤ R := (Metric.mem_ball.1 (hball hx)).le.trans' dist_nonneg
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi ↦ h.upper_bound hx eta xi) hb_bound hc_bound
-  exact le_of_isDirichletEigenvalue hcoeff
-    (isCoercive_energyFormH1L0 hcoeff
-      (energyFormH1_poincare_constant_pos hbeta (by linarith) hsmall)
-      (fun w ↦ mul_norm_sq_le_energyFormH1_self_of_subset_ball h ha hb hc hb_bound hc_bound
-        hc_nonneg hball w.property))
-    (fun w ↦ mul_norm_sq_le_energyFormH1_self_of_subset_ball h ha hb hc hb_bound hc_bound
-      hc_nonneg hball w.property)
-    hkappa
+  have hpos := energyFormH1_poincare_constant_pos hbeta (by linarith : 0 ≤ 2 * R) hsmall
+  refine le_of_isDirichletEigenvalue (fun w ↦ le_trans ?_
+    (mul_norm_sq_le_energyFormH1_self_of_subset_ball h ha hb hc hb_bound hc_bound
+      hc_nonneg hball w.property)) hkappa
+  gcongr
+  exact W1p.norm_value_le (w : W1p volume Omega 2)
 
 end UniformlyEllipticOn
 

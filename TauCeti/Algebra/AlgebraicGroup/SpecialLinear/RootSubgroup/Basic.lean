@@ -69,14 +69,14 @@ namespace TauCeti
 
 namespace SpecialLinear
 
-universe u w
+universe u w x
 
 variable {R : Type u} [CommRing R] {N : ℕ} {i j : Fin N}
 
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
-variable {B : Type w} [CommRing B] [Algebra R B]
+variable {B : Type x} [CommRing B] [Algebra R B]
 
 /-- The root subgroup homomorphism on `A`-points, sending the additive parameter to its
 determinant-one elementary matrix. -/
@@ -164,17 +164,21 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap (hij : i ≠ j) :
           HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R N)) :=
   CommHopfAlgCat.mapPointsFunctor_homOfPointsMap _
 
-/-- On a same-universe algebra, the coordinate morphism induces the previously constructed
+/-- Over any value-algebra universe, the coordinate morphism induces the previously constructed
 special-linear root subgroup map. -/
 @[simp]
 theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
-    (A : CommAlgCat.{u} R)
+    (A : CommAlgCat.{w} R)
     (f : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
     (CommHopfAlgCat.Hom.mapPointsFunctor
       (rootSubgroupCoordinateMap (R := R) (N := N) hij)).app A f =
       rootSubgroupPoints hij f := by
-  rw [mapPointsFunctor_rootSubgroupCoordinateMap, rootSubgroupPointsMap_app]
-  rfl
+  rw [rootSubgroupCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+    rootSubgroupPointsMap_app]
+  -- Applying `GrpCat.ofHom (rootSubgroupPoints hij)` is applying `rootSubgroupPoints hij`;
+  -- `GrpCat.ofHom_apply` does not fire because the source is spelled `pointsFunctor.obj`.
+  refine (mapValue_rootSubgroupPoints f.ofConv hij _).trans ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
 /-- The quotient coordinate map followed by the special-linear root coordinate map is the
 general-linear root coordinate map. -/

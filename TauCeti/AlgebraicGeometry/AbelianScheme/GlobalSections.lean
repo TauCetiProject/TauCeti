@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
@@ -17,6 +18,8 @@ unique element of `B`: an abelian scheme is proper, flat, geometrically reduced 
 connected, so the corresponding result for such schemes over a Noetherian ring applies
 (`AlgebraicGeometry.Scheme`,
 `baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected`).
+More generally, over a locally Noetherian base `S` the structure morphism `π` of an abelian scheme
+satisfies `𝒪_S ≅ π_*𝒪_A` (`AbelianScheme.isIso_app`).
 
 ## Provenance
 
@@ -47,5 +50,12 @@ theorem baseRingToGlobalSections_bijective {B : Type u} [CommRing B] [IsNoetheri
   exact
     baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
       ..
+
+/-- **Regular functions on an abelian scheme come from the base.** Over a locally Noetherian base
+`S`, the structure morphism `π` of an abelian scheme induces isomorphisms
+`Γ(S, V) ≅ Γ(A, π⁻¹ V)` for all opens `V` of `S`, that is, `𝒪_S ≅ π_*𝒪_A`. -/
+theorem isIso_app {S : Scheme.{u}} [IsLocallyNoetherian S] (A : AbelianScheme S) (V : S.Opens) :
+    IsIso (A.toOver.hom.app V) :=
+  A.toOver.hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

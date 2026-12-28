@@ -35,6 +35,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `0 ≤ c * (log b - log a)`.
 * `Real.eq_of_sub_mul_log_sub_log_eq_zero`: for positive `a` and `b`, the product
   `(a - b) * (log a - log b)` vanishes only for `a = b`.
+* `Real.exists_pos_forall_eq_zero_of_continuousOn_log`: a closed set of nonnegative reals on which
+  `Real.log` is continuous has no points in some interval `(0, ε)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -127,6 +129,25 @@ theorem log_sub_log_lt_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : y �
     log y - log x < (y - x) / x := by
   rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
   exact log_lt_sub_one_of_pos (div_pos hy hx) (by rwa [Ne, div_eq_one_iff_eq hx.ne'])
+
+/-- A closed set of nonnegative reals on which `Real.log` is continuous has no points in some
+interval `(0, ε)`: near `0` the logarithm tends to `-∞`, while `Real.log 0 = 0`. -/
+theorem exists_pos_forall_eq_zero_of_continuousOn_log {U : Set ℝ} (hU : ∀ x ∈ U, 0 ≤ x)
+    (hc : IsClosed U) (hlog : ContinuousOn log U) : ∃ ε > 0, ∀ x ∈ U, x < ε → x = 0 := by
+  by_cases h0 : (0 : ℝ) ∈ U
+  · have h := hlog 0 h0
+    rw [ContinuousWithinAt, log_zero] at h
+    obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhdsWithin_iff.1 (h (Ioo_mem_nhds neg_one_lt_zero one_pos))
+    refine ⟨min δ (exp (-1)), lt_min hδ (exp_pos _), fun x hx hxε ↦ ?_⟩
+    by_contra hx0
+    have hxpos : 0 < x := (hU x hx).lt_of_ne' hx0
+    have h1 := (hδU ⟨by simpa [abs_of_pos hxpos] using hxε.trans_le (min_le_left _ _), hx⟩).1
+    have h2 := log_lt_log hxpos (hxε.trans_le (min_le_right _ _))
+    rw [log_exp] at h2
+    linarith
+  · obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hc.isOpen_compl 0 h0
+    refine ⟨ε, hε, fun x hx hxε ↦ absurd hx (hεU ?_)⟩
+    rwa [Metric.mem_ball, dist_eq, sub_zero, abs_of_nonneg (hU x hx)]
 
 end Real
 

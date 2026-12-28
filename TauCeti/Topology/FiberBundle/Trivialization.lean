@@ -61,8 +61,15 @@ fibre is a bijection onto the base.
   `Bundle.Trivialization.transFiberHomeomorph_symm_apply`: changing the fibre of a trivialization
   along a homeomorphism `h` keeps its base set, and its inverse applies `h.symm` to the fibre
   coordinate first.
-* `Bundle.Trivialization.piecewiseLe_apply_of_le`: over a linearly ordered base, the
-  trivialization `e.piecewiseLe e' a He He'` glued at `a` agrees with `e` over `Iic a`.
+* `Bundle.Trivialization.piecewiseLe_apply_of_le`, `Bundle.Trivialization.piecewiseLe_apply_of_lt`:
+  over a linearly ordered base, the trivialization `e.piecewiseLe e' a He He'` glued at `a` agrees
+  with `e` over `Iic a`, and above `a` it is `e'` followed by the coordinate change over `a`.
+* `Bundle.Trivialization.coordChangeHomeomorph_symm`: the coordinate changes from `e₁` to `e₂`
+  and from `e₂` to `e₁` are inverse to each other.
+* `Bundle.Trivialization.transFiberHomeomorph_coordChange`: changing the fibre of a trivialization
+  along `h` precomposes its coordinate changes with `h.symm`.
+* `Bundle.Trivialization.coordChange_eq_of_eqOn`: trivializations agreeing over a point have the
+  same coordinate changes there.
 * `Bundle.Trivialization.op_smul_symm`, `Bundle.Trivialization.op_smul_symm_one`,
   `Bundle.Trivialization.op_snd_smul_symm_one`, and `Bundle.Trivialization.op_inv_mul_smul`: for a
   right-equivariant trivialization, the inverse turns right multiplication into the right action,
@@ -219,11 +226,54 @@ theorem transFiberHomeomorph_symm_apply {F' : Type*} [TopologicalSpace F']
       e.toOpenPartialHomeomorph.symm (x.1, h.symm x.2) :=
   (rfl)
 
+/-- The trivialization `e.piecewiseLe e' a He He'` glued at `a` has base set `e.baseSet` over
+`Iic a` and `e'.baseSet` elsewhere. -/
+@[simp]
+theorem piecewiseLe_baseSet [LinearOrder B] [OrderTopology B] (e e' : Trivialization F proj)
+    {a : B} (He : a ∈ e.baseSet) (He' : a ∈ e'.baseSet) :
+    (e.piecewiseLe e' a He He').baseSet = (Iic a).ite e.baseSet e'.baseSet :=
+  (rfl)
+
 /-- The trivialization `e.piecewiseLe e' a He He'` agrees with `e` over the points `proj z ≤ a`. -/
 theorem piecewiseLe_apply_of_le [LinearOrder B] [OrderTopology B] (e e' : Trivialization F proj)
     {a : B} (He : a ∈ e.baseSet) (He' : a ∈ e'.baseSet) {z : Z} (hz : proj z ≤ a) :
     e.piecewiseLe e' a He He' z = e z := by
   simp [piecewiseLe, piecewiseLeOfEq, Trivialization.piecewise, hz]
+
+/-- Over the points `a < proj z`, the trivialization `e.piecewiseLe e' a He He'` glued at `a` is
+`e'` followed by the coordinate change from `e'` to `e` over `a`. -/
+theorem piecewiseLe_apply_of_lt [LinearOrder B] [OrderTopology B] (e e' : Trivialization F proj)
+    {a : B} (He : a ∈ e.baseSet) (He' : a ∈ e'.baseSet) {z : Z} (hz : a < proj z) :
+    e.piecewiseLe e' a He He' z = ((e' z).1, e'.coordChange e a (e' z).2) := by
+  simp [piecewiseLe, piecewiseLeOfEq, Trivialization.piecewise, not_le.2 hz]
+
+/-- The inverse of the coordinate change from `e₁` to `e₂` is the coordinate change from `e₂`
+to `e₁`. -/
+@[simp]
+theorem coordChangeHomeomorph_symm (e₁ e₂ : Trivialization F proj) {b : B}
+    (h₁ : b ∈ e₁.baseSet) (h₂ : b ∈ e₂.baseSet) :
+    (e₁.coordChangeHomeomorph e₂ h₁ h₂).symm = e₂.coordChangeHomeomorph e₁ h₂ h₁ :=
+  (rfl)
+
+/-- Changing the fibre of a trivialization `e` along a homeomorphism `h` precomposes its
+coordinate changes with `h.symm`. -/
+@[simp]
+theorem transFiberHomeomorph_coordChange (e e' : Trivialization F proj) (h : F ≃ₜ F) (b : B)
+    (v : F) : (e.transFiberHomeomorph h).coordChange e' b v = e.coordChange e' b (h.symm v) :=
+  (rfl)
+
+/-- Two trivializations that agree over a point `b` of both base sets have the same coordinate
+changes over `b` into any third trivialization. -/
+theorem coordChange_eq_of_eqOn (e₁ e₂ e : Trivialization F proj) {b : B} (h₁ : b ∈ e₁.baseSet)
+    (h₂ : b ∈ e₂.baseSet) (h : EqOn e₁ e₂ (proj ⁻¹' {b})) :
+    e₁.coordChange e b = e₂.coordChange e b := by
+  funext v
+  set z := e₁.toOpenPartialHomeomorph.symm (b, v)
+  have hz : proj z = b := e₁.proj_symm_apply' h₁
+  have hz₂ : e₂.toOpenPartialHomeomorph.symm (b, v) = z := by
+    rw [← e₁.apply_symm_apply' (x := v) h₁, h hz]
+    exact e₂.toOpenPartialHomeomorph.left_inv (e₂.mem_source.2 (hz ▸ h₂))
+  simp only [coordChange, hz₂, z]
 
 /-- For a trivialization `e` of `proj`, the preimage of an open subset of `e.baseSet` is open. -/
 theorem isOpen_preimage (e : Trivialization F proj) {s : Set B} (hs : IsOpen s)

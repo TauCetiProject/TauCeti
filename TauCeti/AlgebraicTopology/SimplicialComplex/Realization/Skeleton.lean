@@ -17,7 +17,7 @@ The realization of the `n`-skeleton is precisely the closed subspace of points w
 out of the realization is detected on them. The skeleta carry their own weak realization topology,
 which agrees with the subspace topology even for infinite complexes.
 
-Simplicial maps preserve this filtration. If a map is injective on each face, it also reflects
+Simplicial maps preserve this filtration. A non-degenerate map also reflects
 skeletal membership: the dimension of the face carrying a point is preserved. These statements
 give the skeletal part of cellularity and of compatibility with simplex characteristic maps.
 
@@ -120,15 +120,14 @@ theorem card_support_realizationMap_of_injOn
   rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap f x]
   exact Finset.card_image_of_injOn hf
 
-/-- A simplicial map injective on each face reflects skeletal membership as well as preserving
-it. -/
-theorem preimage_realizationMap_skeleton_of_injOn
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
-    (hf : ∀ σ ∈ K, InjOn f (σ : Set ι)) (n : ℕ) :
+/-- A non-degenerate simplicial map reflects skeletal membership as well as preserving it. -/
+theorem IsNondegenerate.preimage_realizationMap_skeleton
+    {f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex}
+    (hf : f.IsNondegenerate) (n : ℕ) :
     f.realizationMap ⁻¹' range (AbstractSimplicialComplex.realizationMap (L.skeleton_le n)) =
       range (AbstractSimplicialComplex.realizationMap (K.skeleton_le n)) := by
   ext x
   simp only [range_realizationMap_skeleton, mem_preimage, mem_ofPred_eq,
-    f.card_support_realizationMap_of_injOn x (hf _ (support_mem K x))]
+    f.card_support_realizationMap_of_injOn x (isNondegenerate_iff.1 hf _ (support_mem K x))]
 
 end PreAbstractSimplicialComplex.SimplicialMap

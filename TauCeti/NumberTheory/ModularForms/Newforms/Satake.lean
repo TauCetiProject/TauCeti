@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
 # Satake parameters and Satake angles of a newform
@@ -97,28 +99,21 @@ theorem satakeParameters_def (f : Newform N k) (p : ℕ) :
     f.satakeParameters p = (X ^ 2 - C ((qExpansion 1 f.toCuspForm).coeff p) * X +
       C (f.dirichletLift p * (p : ℂ) ^ (k - 1))).roots := (rfl)
 
-/-- The monic quadratic `X² - a X + c` in the shape `C a * X ^ 2 + C b * X + C c` of Mathlib's
-quadratic Vieta formulas. -/
-private theorem X_sq_sub_C_mul_X_add_C (a c : ℂ) :
-    X ^ 2 - C a * X + C c = C 1 * X ^ 2 + C (-a) * X + C c := by
-  simp [sub_eq_add_neg]
-
 /-- **The Satake parameters are characterised by their sum and product**: `{α, β}` are the
 Satake parameters of `f` at `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`. -/
 theorem satakeParameters_eq_pair_iff (f : Newform N k) (p : ℕ) {α β : ℂ} :
     f.satakeParameters p = {α, β} ↔
       α + β = (qExpansion 1 f.toCuspForm).coeff p ∧
         α * β = f.dirichletLift p * (p : ℂ) ^ (k - 1) := by
-  rw [satakeParameters_def, X_sq_sub_C_mul_X_add_C,
-    roots_quadratic_eq_pair_iff_of_ne_zero one_ne_zero]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨by linear_combination h₁, by linear_combination -h₂⟩
+  rw [satakeParameters_def, roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff]
+  exact and_congr eq_comm eq_comm
 
 /-- The Satake parameters at `p` form an unordered pair. -/
 theorem exists_satakeParameters_eq_pair (f : Newform N k) (p : ℕ) :
     ∃ α β : ℂ, f.satakeParameters p = {α, β} := by
   apply Multiset.card_eq_two.mp
-  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree, X_sq_sub_C_mul_X_add_C,
-    natDegree_quadratic one_ne_zero]
+  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree,
+    (isMonicOfDegree_sub_add_two _ _).natDegree_eq]
 
 /-- There are two Satake parameters at `p`, counted with multiplicity. -/
 @[simp]
@@ -133,13 +128,8 @@ theorem mem_satakeParameters_iff (f : Newform N k) (p : ℕ) (z : ℂ) :
     z ∈ f.satakeParameters p ↔
       z ^ 2 - (qExpansion 1 f.toCuspForm).coeff p * z +
         f.dirichletLift p * (p : ℂ) ^ (k - 1) = 0 := by
-  rw [satakeParameters_def, mem_roots', X_sq_sub_C_mul_X_add_C]
-  simp only [IsRoot.def, eval_add, eval_mul, eval_C, eval_pow, eval_X]
-  constructor
-  · rintro ⟨-, h⟩
-    linear_combination h
-  · refine fun h ↦ ⟨fun h0 ↦ by simpa using congrArg (AddMonoidAlgebra.coeff · 2) h0,
-      by linear_combination h⟩
+  rw [satakeParameters_def, mem_roots', and_iff_right (isMonicOfDegree_sub_add_two _ _).ne_zero]
+  simp only [IsRoot.def, eval_add, eval_sub, eval_mul, eval_C, eval_pow, eval_X]
 
 /-- The Satake parameters at `p` sum to the Fourier coefficient `a_p`. -/
 @[simp]
@@ -228,39 +218,16 @@ private theorem sq_ofReal_rpow (p : ℕ) (k : ℤ) :
   rw [← Complex.ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p), hk,
     Real.rpow_intCast, Complex.ofReal_zpow, Complex.ofReal_natCast]
 
-/-- When `a_p` is real and satisfies the Ramanujan–Deligne bound
-`|a_p| ≤ 2 p^{(k-1)/2}`, it is `2 p^{(k-1)/2} cos θ` for
-`θ = arccos (Re a_p / (2 p^{(k-1)/2}))`. -/
-private theorem qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos (f : Newform N k) {p : ℕ}
-    (hp : p.Prime)
-    (hreal : conj ((qExpansion 1 f.toCuspForm).coeff p) =
-      (qExpansion 1 f.toCuspForm).coeff p)
-    (hR : ‖(qExpansion 1 f.toCuspForm).coeff p‖ ≤ 2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)) :
-    (qExpansion 1 f.toCuspForm).coeff p =
-      ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos (Real.arccos
-        (((qExpansion 1 f.toCuspForm).coeff p).re / (2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)))) :
-        ℝ) : ℂ) := by
-  set a := (qExpansion 1 f.toCuspForm).coeff p
-  set r := (p : ℝ) ^ (((k : ℝ) - 1) / 2)
-  have hreal' : (a.re : ℂ) = a := by
-    rw [Complex.conj_eq_iff_re] at hreal
-    exact hreal
-  have hr : 0 < 2 * r := mul_pos two_pos (Real.rpow_pos_of_pos (Nat.cast_pos.mpr hp.pos) _)
-  have habs : |a.re| ≤ 2 * r := (Complex.abs_re_le_norm a).trans hR
-  rw [Real.cos_arccos ((le_div_iff₀ hr).mpr (by linarith [neg_abs_le a.re]))
-    ((div_le_one hr).mpr (le_of_abs_le habs)), mul_div_cancel₀ _ hr.ne', hreal']
-
-/-- When `a_p` is real and satisfies the Ramanujan–Deligne bound `|a_p| ≤ 2 p^{(k-1)/2}`,
-there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
+/-- For a natural number `p`, prime or not, when `a_p` is real and satisfies the bound
+`|a_p| ≤ 2 p^{(k-1)/2}`, there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
 theorem exists_qExpansion_coeff_eq_two_mul_rpow_mul_cos (f : Newform N k) {p : ℕ}
-    (hp : p.Prime)
     (hreal : conj ((qExpansion 1 f.toCuspForm).coeff p) =
       (qExpansion 1 f.toCuspForm).coeff p)
     (hR : ‖(qExpansion 1 f.toCuspForm).coeff p‖ ≤ 2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)) :
     ∃ θ ∈ Set.Icc 0 Real.pi, (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos θ : ℝ) : ℂ) :=
   ⟨_, ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩,
-    f.qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos hp hreal hR⟩
+    Complex.eq_mul_cos_arccos hreal hR⟩
 
 /-- The **Satake angle** of a newform `f` at a prime `p` where `a_p` is real, under the
 Ramanujan–Deligne bound `|a_p| ≤ 2 p^{(k-1)/2}`: the unique `θ_p ∈ [0, π]` with
@@ -293,8 +260,7 @@ theorem qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle :
     (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos (f.satakeAngle hp hreal hR) : ℝ) :
         ℂ) := by
-  simpa [satakeAngle] using
-    f.qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos hp hreal hR
+  simpa [satakeAngle] using Complex.eq_mul_cos_arccos hreal hR
 
 /-- **The Satake angle is the only angle in `[0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`.** -/
 theorem satakeAngle_eq_of_qExpansion_coeff_eq {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθπ : θ ≤ Real.pi)

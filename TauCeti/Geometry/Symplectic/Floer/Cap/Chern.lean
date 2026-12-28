@@ -56,10 +56,10 @@ frame gives frames over the cap which are moreover symplectic, hence unitary for
 
 This is the topological half of the recapping law for the grading of capped orbits. The
 Conley–Zehnder index of a capped orbit, read in a symplectic trivialization over the cap, changes
-by twice the Maslov index of the change of trivialization
-(`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`). For unitary frames over the
+by minus twice the Maslov index of the change of trivialization
+(`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`). For unitary frames over the
 two caps, the change of trivialization along the orbit is the loop `k⁻¹` of unitary maps, whose
-Maslov index is minus the winding of its complex determinant; the recapping law that results is
+Maslov index is the winding of its complex determinant; the recapping law that results is
 `TauCeti.Floer.IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom`, in
 `TauCeti.Geometry.Symplectic.Floer.Cap.ConleyZehnder`.
 

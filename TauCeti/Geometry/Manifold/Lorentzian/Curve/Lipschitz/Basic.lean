@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LipschitzCurve.Velocity
+public import TauCeti.Geometry.Manifold.Lipschitz.Curve.Velocity
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
 
 /-!

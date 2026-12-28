@@ -412,6 +412,18 @@ theorem sum_lt_card_sq_walshCoeff_le_totalInfluence_div (k : ℕ) (f : (ι → Z
   gcongr
   exact_mod_cast (mem_filter.1 hS).2
 
+/-- An even cube function has spectral gap at least two: every nonconstant Walsh
+coefficient below degree two vanishes, so twice its variance is at most its total influence.
+This is the even-function Poincaré bound of Latała and Oleszkiewicz,
+On the best constant in the Khinchin–Kahane inequality (1994), pp. 101–104. -/
+theorem two_mul_variance_le_totalInfluence_of_add_one_eq {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f (x + 1) = f x) :
+    2 * variance f ≤ totalInfluence f := by
+  apply mul_variance_le_totalInfluence 2
+  intro S hpos hlt
+  have hcard : S.card = 1 := by omega
+  exact walshCoeff_eq_zero_of_add_one_eq_of_odd hf (by simp [hcard])
+
 /-- **The Poincaré inequality on the Boolean cube:** variance is at most total influence. -/
 theorem variance_le_totalInfluence (f : (ι → ZMod 2) → ℝ) :
     variance f ≤ totalInfluence f := by

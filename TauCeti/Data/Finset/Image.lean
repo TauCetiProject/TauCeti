@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
+public import Mathlib.Data.Finset.Preimage
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Data.Finset.BooleanAlgebra
 import Mathlib.Data.Finset.Max
@@ -18,6 +19,8 @@ import Mathlib.Data.Finset.Powerset
 * `Finset.exists_subset_disjoint_image`: a fixed-point-free injection on a finset admits a
   subset of at least a third of its size disjoint from its image.
 
+* `Finset.preimage_image_eq`: the preimage of the image of a finset under an injective map is the
+  finset.
 * `Finset.image_filter_mem_subset`: the image under `f` of the elements of `s` that `f` maps into
   `t` lies in `t`.
 * `Finset.disjoint_of_disjoint_image_of_image_subset`: if `f` maps `s` away from `u` and `t` into
@@ -55,6 +58,13 @@ theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α)
     image_congr fun _ hj ↦ Function.update_of_ne (mem_erase.mp hj).1 ..
   conv_lhs => rw [← insert_erase (mem_univ i)]
   rw [image_insert, Function.update_self, hrest, image_erase hf]
+
+/-- The preimage of the image of a finset under an injective map is the finset. This is the version
+of `Finset.preimage_map` for `Finset.image`. -/
+@[simp]
+theorem preimage_image_eq {f : α → β} (s : Finset α) (hf : Function.Injective f) :
+    (s.image f).preimage f hf.injOn = s :=
+  coe_injective <| by simp only [coe_preimage, coe_image, Set.preimage_image_eq _ hf]
 
 /-- The image under `f` of the elements of `s` that `f` maps into `t` lies in `t`. -/
 theorem image_filter_mem_subset (f : α → β) (s : Finset α) (t : Finset β) :

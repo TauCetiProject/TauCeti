@@ -187,18 +187,8 @@ private lemma exists_measurable_of_ne_top
     ∃ G : Y → ℝ≥0∞, Measurable G ∧ (∀ y, μH[t] (A ∩ f ⁻¹' {y}) ≤ G y) ∧
       ∫⁻ y, G y ∂μ ≤ C * K ^ (α : ℝ) * μH[α + t] A := by
   have hpos (k : ℕ) : 0 < (k : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top k)
-  have hcov (k : ℕ) : ∃ c : ℕ → Set X, A ⊆ ⋃ n, c n ∧ (∀ n, ediam (c n) ≤ (k : ℝ≥0∞)⁻¹) ∧
-      ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((α : ℝ) + t) <
-        μH[α + t] A + (k : ℝ≥0∞)⁻¹ := by
-    have h := (le_iSup₂ (f := fun r (_ : 0 < r) ↦
-      ⨅ (c : ℕ → Set X) (_ : A ⊆ ⋃ n, c n) (_ : ∀ n, ediam (c n) ≤ r),
-        ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((α : ℝ) + t)) _ (hpos k)).trans_eq
-      (hausdorffMeasure_apply _ A).symm
-    obtain ⟨c, hc⟩ := iInf_lt_iff.1 (h.trans_lt (ENNReal.lt_add_right hA (hpos k).ne'))
-    obtain ⟨hcA, hc⟩ := iInf_lt_iff.1 hc
-    obtain ⟨hcr, hc⟩ := iInf_lt_iff.1 hc
-    exact ⟨c, hcA, hcr, hc⟩
-  choose c hcA hcr hcsum using hcov
+  choose c _ hcA hcr hcsum using fun k : ℕ ↦
+    TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt (ENNReal.lt_add_right hA (hpos k).ne') (hpos k)
   choose G hGm hGle hGint using fun k ↦ exists_measurable_of_cover hμ hf ht (c k) (hcA k)
   refine ⟨fun y ↦ liminf (fun k ↦ G k y) atTop, Measurable.liminf hGm, fun y ↦ ?_, ?_⟩
   · rw [hausdorffMeasure_apply]

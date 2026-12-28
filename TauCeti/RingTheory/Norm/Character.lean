@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -30,7 +31,10 @@ index condition, or derive it. This keeps the character a total function of `L`,
 family of local norm characters, one at each place of a global field, needs no accompanying
 family of proofs.
 
-When the index divides two, the kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`).
+When the index divides two, the kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), and
+conversely any homomorphism `Kˣ →* ℤˣ` with kernel `N_{L/K}(Lˣ)` is the norm character
+(`TauCeti.normCharacter_eq_of_ker_eq`): this is how the norm character is identified with a
+local Artin map followed by a sign.
 At index two the character is onto (`TauCeti.normCharacter_surjective_of_index_eq_two`).
 It depends on `L` only up to `K`-isomorphism (`AlgEquiv.normCharacter_eq`). When translations
 on `Kˣ` are continuous, an open norm group gives a continuous character
@@ -133,6 +137,17 @@ theorem normCharacter_eq_one_iff_normGroup_eq_top
 theorem normCharacter_eq_one_of_normGroup_eq_top (h : normGroup K L = ⊤) :
     normCharacter K L = 1 :=
   (normCharacter_eq_one_iff_normGroup_eq_top (by simp [h])).2 h
+
+/-- **A sign character whose kernel is the norm group is the norm character.** If the kernel of
+`χ : Kˣ →* ℤˣ` is the norm group, then the norm group has index dividing two, the order of `ℤˣ`,
+and `χ` is the norm character. -/
+theorem normCharacter_eq_of_ker_eq {χ : Kˣ →* ℤˣ} (h : χ.ker = normGroup K L) :
+    normCharacter K L = χ := by
+  have hidx : (normGroup K L).index ∣ 2 := by
+    rw [← h, Subgroup.index_ker]
+    simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card χ.range
+  exact MonoidHom.intUnits_eq_of_mker_eq
+    (congrArg Subgroup.toSubmonoid ((ker_normCharacter hidx).trans h.symm))
 
 /-- **The norm character depends on `L` only up to `K`-isomorphism.** -/
 theorem _root_.AlgEquiv.normCharacter_eq {L' : Type*} [Ring L'] [Algebra K L'] (e : L ≃ₐ[K] L') :

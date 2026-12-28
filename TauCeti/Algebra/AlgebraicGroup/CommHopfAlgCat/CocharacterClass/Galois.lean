@@ -79,11 +79,13 @@ theorem scalarConjCocharacter_mul (σ τ : K ≃ₐ[k] K) (μ : baseChange (K :=
   CommHopfAlgCat.hom_ext <| by
     simp only [scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_mul]
 
-private theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
+/-- The transport of the cocharacter `Ad(g) ∘ μ` is `Ad(σ g) ∘ σ(μ)`. -/
+theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
     (μ : baseChange (K := K) H ⟶ L) :
     scalarConjCocharacter σ (((baseChange (K := K) H).innerConjugationIso g).hom ≫ μ) =
-      ((baseChange (K := K) H).innerConjugationIso (scalarConjGroundPoint (H := H) σ g)).hom ≫
+      ((baseChange (K := K) H).innerConjugationIso
+          ((SemilinearAut.standard H σ).toPointsAut g)).hom ≫
         scalarConjCocharacter σ μ := by
   have h := scalarConj_innerConjugation (H := H) (G := H) σ g
     (CommHopfAlgCat.ofHom (BialgHom.id K _))

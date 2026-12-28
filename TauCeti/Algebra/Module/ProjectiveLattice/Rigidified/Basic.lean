@@ -201,6 +201,12 @@ theorem existsUnique_op_smul_eq_iff : (∃! γ : GL ι C, op γ • x = y) ↔ x
       have h : e ((δ : Matrix ι ι C) *ᵥ v) = e' v := by simp [← hδ.2]
       rw [hγ, ← h, e.symm_apply_apply]
 
+/-- The action of `GL ι C` on rigidified lattices is free. -/
+@[simp]
+theorem op_smul_left_inj {γ' : GL ι C} : op γ • x = op γ' • x ↔ γ = γ' :=
+  ⟨fun h ↦ (existsUnique_op_smul_eq_iff.mpr (lattice_op_smul γ' x).symm).unique h rfl,
+    congrArg (op · • x)⟩
+
 /-- If `g` lifts the trivialization of `x` and the matrix `M` over `B` reduces to `γ`, then `g * M`
 lifts the trivialization of `op γ • x`. -/
 theorem IsLift.op_smul {g : Matrix ι ι K} (hg : x.IsLift g) {M : Matrix ι ι B}

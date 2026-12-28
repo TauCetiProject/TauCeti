@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.PosetPolytope.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Real.Pointwise
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Order.Chain
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # Stanley's transfer map between the order and chain polytopes
@@ -34,6 +38,7 @@ minimal element `x`, where the set of values below `x` is empty.
 For any relation `<` on `P`:
 
 * `TauCeti.transfer_le`: `transfer f x ≤ f x`.
+* `TauCeti.transfer_smul`: `transfer (c • f) = c • transfer f` for `0 ≤ c`.
 * `TauCeti.transfer_injective`: the transfer map is injective when `<` is well-founded.
 * `TauCeti.transfer_le_sub_of_bddAbove`: `transfer f x ≤ f x - f y` for `y < x`, when `f` is
   bounded above below `x`; `TauCeti.transfer_le_sub` is the form for finite `P`.
@@ -42,6 +47,8 @@ For any relation `<` on `P`:
   the form for finite `P`.
 * `TauCeti.transfer_integral`: for finite `P` with a well-founded `<` and every real `m`, the
   function `x ↦ m * f x` takes integer values if and only if `x ↦ m * transfer f x` does.
+
+* `TauCeti.continuous_posetTransfer`: for finite `P` the transfer map is continuous.
 
 For a finite partial order `P`:
 
@@ -57,6 +64,7 @@ For a finite partial order `P`:
   integer values if and only if `x ↦ m * inverseTransfer g x` does; with
   `TauCeti.transfer_integral`, the transfer map matches the lattice points of the dilates of the
   two polytopes.
+* `TauCeti.continuous_inverseTransfer`: the inverse transfer map is continuous.
 
 ## References
 
@@ -90,6 +98,17 @@ theorem transfer_apply (f : P → ℝ) (x : P) :
 theorem transfer_le (f : P → ℝ) (x : P) : transfer f x ≤ f x := by
   rw [transfer_apply, sub_le_self_iff]
   exact Real.sSup_nonneg' ⟨0, Set.mem_insert 0 _, le_rfl⟩
+
+open scoped Pointwise in
+/-- The transfer map commutes with scaling by a nonnegative real number. -/
+theorem transfer_smul {c : ℝ} (hc : 0 ≤ c) (f : P → ℝ) :
+    transfer (c • f) = c • transfer f := by
+  funext x
+  have hset : insert 0 ((c • f) '' {y | y < x}) = c • insert 0 (f '' {y | y < x}) := by
+    rw [Set.smul_set_insert, smul_zero, ← Set.image_smul, Set.image_image]
+    rfl
+  rw [Pi.smul_apply, transfer_apply, transfer_apply, hset, Real.sSup_smul_of_nonneg hc, smul_sub,
+    Pi.smul_apply]
 
 /-- The transfer map is injective when `<` is well-founded: `f x` is recovered from
 `transfer f x` and the values of `f` below `x`, by well-founded induction. For finite `P` this is
@@ -154,6 +173,14 @@ theorem transfer_integral [Finite P] [WellFoundedLT P] (m : ℝ) (f : P → ℝ)
     · obtain ⟨b, hb⟩ := ih y hyx
       rw [hy, mul_sub, sub_eq_iff_eq_add] at ha
       exact ⟨a + b, by rw [ha, hb, Int.cast_add]⟩
+
+/-- The transfer map of a finite type is continuous. -/
+@[fun_prop]
+theorem continuous_posetTransfer [Finite P] : Continuous (transfer : (P → ℝ) → P → ℝ) :=
+  continuous_pi fun x ↦ by
+    simp_rw [transfer_apply, Set.image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).sub (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ continuous_apply y.val⟩))
 
 end LT
 
@@ -323,6 +350,11 @@ theorem transfer_inverseTransfer (g : P → ℝ) : transfer (inverseTransfer g) 
 theorem inverseTransfer_transfer (f : P → ℝ) : inverseTransfer (transfer f) = f :=
   transfer_injective (transfer_inverseTransfer (transfer f))
 
+/-- The inverse transfer map commutes with scaling by a nonnegative real number. -/
+theorem inverseTransfer_smul {c : ℝ} (hc : 0 ≤ c) (g : P → ℝ) :
+    inverseTransfer (c • g) = c • inverseTransfer g :=
+  transfer_injective (by simp [transfer_smul hc])
+
 /-- Stanley's transfer map as a self-equivalence of `P → ℝ`. -/
 noncomputable def transferEquiv : (P → ℝ) ≃ (P → ℝ) where
   toFun := transfer
@@ -369,6 +401,16 @@ theorem inverseTransfer_integral (m : ℝ) (g : P → ℝ) :
     (∀ x, ∃ z : ℤ, m * g x = z) ↔ ∀ x, ∃ z : ℤ, m * inverseTransfer g x = z := by
   conv_lhs => rw [← transfer_inverseTransfer g]
   exact (transfer_integral m (inverseTransfer g)).symm
+
+/-- The inverse transfer map of a finite partial order is continuous. -/
+@[fun_prop]
+theorem continuous_inverseTransfer : Continuous (inverseTransfer : (P → ℝ) → P → ℝ) :=
+  continuous_pi fun x ↦ by
+    induction x using WellFoundedLT.induction with
+    | _ x ih =>
+    simp_rw [inverseTransfer_eq_add _ x, Set.image_eq_range, ← Option.range_elim]
+    exact (continuous_apply x).add (continuous_ciSup_of_finite (Option.forall.2
+      ⟨continuous_const, fun y ↦ ih y.val y.property⟩))
 
 end Finite
 

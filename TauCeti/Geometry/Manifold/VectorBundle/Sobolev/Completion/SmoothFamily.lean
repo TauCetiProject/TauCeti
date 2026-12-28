@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Topology
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -21,9 +23,10 @@ of vectors of `H^s(M; E)`.
 
 * **Continuity.** The map `Γ(E) → H^s(M; E)` is continuous for the `C^∞` topology
   `ContMDiffSection.frameTopology` on the smooth sections, for every real order `s`
-  (`TauCeti.continuous_toSectionChartSobolevSpace`). Hence a family `(g, x) ↦ u g x` which is
-  jointly smooth in a parameter `g` of a manifold and the point `x` gives a continuous curve
-  `g ↦ u g` in every `H^s(M; E)` (`TauCeti.continuous_toSectionChartSobolevSpace_of_contMDiff`).
+  (`TauCeti.continuous_toSectionChartSobolevSpace`). A family `(g, x) ↦ u g x` which is
+  jointly smooth in a parameter `g` of a manifold and the point `x` gives a continuous family
+  `g ↦ u g` in every `H^s(M; E)` (`TauCeti.continuous_toSectionChartSobolevSpace_of_contMDiff`),
+  because its chart readings are continuous (`TauCeti.continuous_sectionChartReading_of_contMDiff`).
 * **Integration.** If a smooth section `q` is the weak pointwise average of the family,
   `ℓ (q x) = ∫ ℓ (u g x) dμ(g)` for every point `x` and every linear functional `ℓ` on the fibre
   `E_x`, then `q` is the Bochner integral `∫ u g dμ(g)` in `H^s(M; E)`
@@ -75,6 +78,40 @@ variable [FiniteDimensional ℂ V] {ι κ : Type*} [Fintype ι] [Fintype κ]
   (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
   (b : Module.Basis κ ℂ V)
 
+section JointlySmooth
+
+variable {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
+  {IY : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
+  [IsManifold IY ∞ Y] {u : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+
+omit [Fintype ι] [Fintype κ] in
+variable {he ψ t ρ hρ b} in
+/-- The chart readings in `H^s` of a family `u g` of smooth sections of `E`, indexed by a manifold
+`Y` and jointly smooth in `g` and the point of `M`, depend continuously on `g`. -/
+theorem continuous_sectionChartReading_of_contMDiff
+    (hu : ContMDiff (IY.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
+      fun z : Y × M ↦ TotalSpace.mk' V z.2 (u z.1 z.2)) (s : ℝ) :
+    Continuous fun g ↦ sectionChartReading he ψ t ρ hρ b s (u g) := by
+  refine (PiLp.continuous_toLp 2 _).comp (f := fun g ik ↦ sectionChartReading he ψ t ρ hρ b s (u g)
+    ik) (continuous_pi fun ik ↦ ?_)
+  simp only [sectionChartReading_apply]
+  exact (SchwartzMap.toBesselPotentialSpaceCLM s 2).continuous.comp
+    (OpenPartialHomeomorph.continuous_cutoffPushforwardSchwartz_of_contMDiff (he ik.1) (ψ ik.1)
+      ((t ik.1).contMDiff_cutoffFrameCoeff_apply hu (ρ ik.1) (hρ ik.1) _))
+
+/-- **Jointly smooth families of sections are continuous in the Sobolev spaces.** If `u g` is a
+family of smooth sections of `E`, indexed by a manifold `Y`, such that `(g, x) ↦ u g x` is smooth
+as a map into the total space, then `g ↦ u g` is continuous into `H^s(M; E)` for every real `s`. -/
+theorem continuous_toSectionChartSobolevSpace_of_contMDiff
+    (hu : ContMDiff (IY.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
+      fun z : Y × M ↦ TotalSpace.mk' V z.2 (u z.1 z.2)) (s : ℝ) :
+    Continuous fun g ↦ toSectionChartSobolevSpace he ψ t ρ hρ b s (u g) := by
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 ?_
+  simpa only [Function.comp_def, LinearMap.coe_toRangeClosure] using
+    continuous_sectionChartReading_of_contMDiff hu s
+
+end JointlySmooth
+
 section Continuity
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -95,25 +132,6 @@ theorem continuous_toSectionChartSobolevSpace
     ((t ik.1).continuous_cutoffPushforwardSchwartz_cutoffFrameCoeff f U hU hcover (he ik.1)
       (ψ ik.1) (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap)).congr fun u ↦ ?_
   simp
-
-/-- **Jointly smooth families of sections are continuous in the Sobolev spaces.** If `u g` is a
-family of smooth sections of `E`, indexed by a manifold `Y`, such that `(g, x) ↦ u g x` is smooth
-as a map into the total space, then `g ↦ u g` is continuous into `H^s(M; E)` for every real `s`. -/
-theorem continuous_toSectionChartSobolevSpace_of_contMDiff
-    {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
-    {IY : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
-    [IsManifold IY ∞ Y] {u : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hu : ContMDiff (IY.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
-      fun z : Y × M ↦ TotalSpace.mk' V z.2 (u z.1 z.2)) (s : ℝ) :
-    Continuous fun g ↦ toSectionChartSobolevSpace he ψ t ρ hρ b s (u g) := by
-  -- Use the frames of the trivializations at all points.
-  let f (x : M) := trivializationAt V E x
-  let U (x : M) : Opens M := ⟨(f x).baseSet, (f x).open_baseSet⟩
-  have hU (x : M) : (U x : Set M) ⊆ (f x).baseSet := subset_rfl
-  let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-  exact (continuous_toSectionChartSobolevSpace he ψ t ρ hρ b f U hU
-    (fun x ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩) s).comp
-      (continuous_frameTopology_of_contMDiff f U hU hu)
 
 end Continuity
 
