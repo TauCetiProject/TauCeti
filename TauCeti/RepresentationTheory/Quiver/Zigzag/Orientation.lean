@@ -432,13 +432,18 @@ theorem isAcyclic_iff_exists_ofLinearOrder_eq :
         le_refl _ := ⟨.nil⟩
         le_trans _ _ _ := fun ⟨p⟩ ⟨q⟩ ↦ ⟨p.comp q⟩
         le_antisymm _ _ := fun ⟨p⟩ ⟨q⟩ ↦ (vertexEquiv G o).injective (h.eq_of_paths p q) }
+    -- By definition of this order, `a ≤ b` means that there is a path from `a` to `b`.
     have hle (d : G.Dart) (hd : d ∈ o) : d.fst ≤ d.snd := Nonempty.intro (arrow G o d.adj hd).toPath
-    have hlt (d : G.Dart) (hd : d ∈ o) : toLinearExtension d.fst < toLinearExtension d.snd :=
-      (toLinearExtension.monotone (hle d hd)).lt_of_ne d.fst_ne_snd
     -- `LinearExtension V` is a type synonym of `V`, and `toLinearExtension` is the identity map.
     have hinj : Function.Injective (toLinearExtension (α := V)) := fun _ _ h ↦ h
-    refine ⟨LinearOrder.lift' toLinearExtension hinj, ?_⟩
-    ext d
+    have hlt (d : G.Dart) (hd : d ∈ o) : toLinearExtension d.fst < toLinearExtension d.snd :=
+      (toLinearExtension.monotone (hle d hd)).lt_of_ne (hinj.ne d.fst_ne_snd)
+    -- The order lifted along `toLinearExtension` compares images, by definition.
+    have hmem (d : G.Dart) :
+        d ∈ @Orientation.ofLinearOrder V G (LinearOrder.lift' toLinearExtension hinj) ↔
+          toLinearExtension d.fst < toLinearExtension d.snd :=
+      @Orientation.mem_ofLinearOrder_iff V G (LinearOrder.lift' toLinearExtension hinj) d
+    refine ⟨LinearOrder.lift' toLinearExtension hinj, Orientation.ext fun d ↦ (hmem d).trans ?_⟩
     refine ⟨fun hd ↦ by_contra fun hdo ↦ ?_, hlt d⟩
     exact lt_asymm hd (hlt d.symm ((o.symm_mem_iff_notMem d).2 hdo))
   · rintro ⟨_, rfl⟩
