@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.ODE.Hill.Band
-import TauCeti.Analysis.ODE.Hill.Variation
 
 /-!
 # The roots of `Δ(λ) - t` for `-2 ≤ t ≤ 2`
@@ -135,21 +134,6 @@ private theorem exists_eq_ofReal_of_sq_eq_four {c : ℂ} (hc : c ^ 2 = 4) :
 
 /-! ### Multiplicities -/
 
-/-- Where the monodromy matrix is scalar, `Δ′(λ) = 0`. Together with
-`TauCeti.hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero` this characterises the
-critical points of `Δ` on the levels `Δ = ±2` (`TauCeti.deriv_hillDiscriminant_eq_zero_iff`). -/
-theorem deriv_hillDiscriminant_eq_zero_of_hillMonodromy_eq_smul (hQ : Continuous Q) {s : ℂ}
-    (hM : hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ)) :
-    deriv (hillDiscriminant Q) lam = 0 := by
-  have hM' i j := congrFun (congrFun hM i) j
-  simp only [hillMonodromy_def] at hM'
-  have e00 : hillWI Q lam π = s := by simpa using hM' 0 0
-  have e01 : hillWII Q lam π = 0 := by simpa using hM' 0 1
-  have e10 : deriv (hillWI Q lam) π = 0 := by simpa using hM' 1 0
-  have e11 : deriv (hillWII Q lam) π = s := by simpa using hM' 1 1
-  rw [(hasDerivAt_hillDiscriminant hQ lam).deriv, e00, e01, e10, e11]
-  ring
-
 /-- **Critical points on `Δ = ±2`.** For continuous `Q` and a root `λ` of `Δ² - 4`,
 `Δ′(λ) = 0` iff the monodromy matrix is `±I`, the sign being that of `Δ(λ)`. -/
 theorem deriv_hillDiscriminant_eq_zero_iff (hQ : Continuous Q)
@@ -160,14 +144,6 @@ theorem deriv_hillDiscriminant_eq_zero_iff (hQ : Continuous Q)
   obtain ⟨t, ht, hct⟩ := exists_eq_ofReal_of_sq_eq_four h
   obtain ⟨r, rfl⟩ := exists_ofReal_eq_of_hillDiscriminant_eq hQ ht.le hct
   exact hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero hQ h hd
-
-/-- The derivatives of `μ ↦ Δ(μ) - c` of positive order are those of `Δ`. -/
-private theorem iteratedDeriv_succ_hillDiscriminant_sub (c : ℂ) (n : ℕ) :
-    iteratedDeriv (n + 1) (fun μ ↦ hillDiscriminant Q μ - c) =
-      iteratedDeriv (n + 1) (hillDiscriminant Q) := by
-  rw [iteratedDeriv_succ', iteratedDeriv_succ']
-  congr 1
-  exact funext fun μ ↦ deriv_sub_const c
 
 /-- **Simple roots inside the bands.** For continuous `Q` and real `t` with `|t| < 2`, every root
 of `Δ - t` is simple. -/
@@ -195,13 +171,14 @@ theorem analyticOrderAt_hillDiscriminant_sub_le_two (hQ : Continuous Q) {t : ℝ
   have han : AnalyticAt ℂ (fun μ ↦ hillDiscriminant Q μ - t) (r : ℂ) :=
     ((differentiable_hillDiscriminant hQ).sub_const _).analyticAt _
   by_contra h3
-  have h3 : ((3 : ℕ) : ℕ∞) ≤ analyticOrderAt (fun μ ↦ hillDiscriminant Q μ - t) (r : ℂ) := by
+  have h3 : ((2 : ℕ) : ℕ∞) + 1 ≤ analyticOrderAt (fun μ ↦ hillDiscriminant Q μ - t) (r : ℂ) := by
     exact_mod_cast Order.add_one_le_of_lt (not_le.1 h3)
-  rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han] at h3
-  have hd : deriv (hillDiscriminant Q) r = 0 := by
-    simpa [iteratedDeriv_succ_hillDiscriminant_sub] using h3 1 (by norm_num)
+  rw [← analyticOrderAt_deriv_ge_iff han (sub_eq_zero.2 h), deriv_sub_const_fun,
+    natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
+      ((differentiable_hillDiscriminant hQ).deriv.analyticAt _)] at h3
+  have hd : deriv (hillDiscriminant Q) r = 0 := by simpa using h3 0 (by norm_num)
   have hd2 : iteratedDeriv 2 (hillDiscriminant Q) r = 0 := by
-    simpa [iteratedDeriv_succ_hillDiscriminant_sub] using h3 2 (by norm_num)
+    simpa [iteratedDeriv_succ'] using h3 1 (by norm_num)
   -- `Δ′(r) = 0` puts `r` on the level `Δ = ±2`, where `Δ′′(r) ≠ 0`.
   rcases lt_or_eq_of_le ht with ht | ht
   · exact deriv_hillDiscriminant_ne_zero_of_norm_lt_two hQ
@@ -231,15 +208,10 @@ theorem analyticOrderAt_hillDiscriminant_sub_eq_two_iff (hQ : Continuous Q) {c :
     ((differentiable_hillDiscriminant hQ).sub_const _).analyticAt _
   have h2 : (2 : ℕ∞) ≤ analyticOrderAt (fun μ ↦ hillDiscriminant Q μ - c) lam ↔
       deriv (hillDiscriminant Q) lam = 0 := by
-    rw [show (2 : ℕ∞) = ((2 : ℕ) : ℕ∞) by norm_cast,
-      natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han]
-    constructor
-    · intro hk
-      simpa [iteratedDeriv_succ_hillDiscriminant_sub] using hk 1 (by norm_num)
-    · intro hd k hk
-      interval_cases k
-      · simp [h]
-      · simpa [iteratedDeriv_succ_hillDiscriminant_sub] using hd
+    rw [show (2 : ℕ∞) = ((1 : ℕ) : ℕ∞) + 1 by norm_num,
+      ← analyticOrderAt_deriv_ge_iff han (sub_eq_zero.2 h), deriv_sub_const_fun,
+      Nat.cast_one, Order.one_le_iff_ne_zero,
+      ((differentiable_hillDiscriminant hQ).deriv.analyticAt _).analyticOrderAt_ne_zero]
   rw [← h, ← deriv_hillDiscriminant_eq_zero_iff hQ (h ▸ hc), ← h2, h]
   obtain ⟨t, ht, rfl⟩ := exists_eq_ofReal_of_sq_eq_four hc
   exact ⟨fun h' ↦ h'.ge, fun h' ↦
@@ -247,7 +219,8 @@ theorem analyticOrderAt_hillDiscriminant_sub_eq_two_iff (hQ : Continuous Q) {c :
 
 /-- **Double periodic eigenvalues** (Levitan–Sargsjan, Theorem 1.4.1). For a continuous
 `π`-periodic potential, `λ` is a double root of `Δ - 2` iff every solution of Hill's equation is
-`π`-periodic. Every other root of `Δ - 2` is simple. -/
+`π`-periodic. Together with `TauCeti.analyticOrderAt_hillDiscriminant_sub_le_two`, every other
+root of `Δ - 2` is simple. -/
 theorem analyticOrderAt_hillDiscriminant_sub_two_eq_two_iff (hQ : Continuous Q)
     (hper : Function.Periodic Q π) :
     analyticOrderAt (fun μ ↦ hillDiscriminant Q μ - 2) lam = 2 ↔
@@ -258,7 +231,8 @@ theorem analyticOrderAt_hillDiscriminant_sub_two_eq_two_iff (hQ : Continuous Q)
 
 /-- **Double antiperiodic eigenvalues** (Levitan–Sargsjan, Theorem 1.4.1). For a continuous
 `π`-periodic potential, `λ` is a double root of `Δ + 2` iff every solution of Hill's equation is
-`π`-antiperiodic. Every other root of `Δ + 2` is simple. -/
+`π`-antiperiodic. Together with `TauCeti.analyticOrderAt_hillDiscriminant_sub_le_two`, every
+other root of `Δ + 2` is simple. -/
 theorem analyticOrderAt_hillDiscriminant_add_two_eq_two_iff (hQ : Continuous Q)
     (hper : Function.Periodic Q π) :
     analyticOrderAt (fun μ ↦ hillDiscriminant Q μ + 2) lam = 2 ↔
