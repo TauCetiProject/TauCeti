@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Kernel
 
@@ -413,10 +414,8 @@ the chart module `M_(a)` is `M` itself, for every ideal `I`; for instance `M_(1)
 noncomputable def chartModuleEquivOfIsUnit [IsLocalizedModule (Submonoid.powers a) f]
     (ha : IsUnit a) : I.chartModule a S f ≃ₗ[R] M :=
   I.chartModuleEquivRange a S f (by simp [span_singleton_eq_top.2 ha]) ≪≫ₗ
-    (LinearEquiv.ofInjective f fun m m' hm ↦ by
-      -- A localization map away from a unit is injective.
-      obtain ⟨⟨_, k, rfl⟩, h⟩ := IsLocalizedModule.exists_of_eq (S := Submonoid.powers a) hm
-      exact (ha.pow k).smul_left_cancel.1 h).symm
+    (LinearEquiv.ofInjective f
+      (IsLocalizedModule.injective_of_isSMulRegular_powers f (ha.isSMulRegular M))).symm
 
 variable {I a S f} in
 @[simp]
