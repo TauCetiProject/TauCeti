@@ -257,9 +257,12 @@ theorem arityTwist_eq_twist (hα : 𝒜.IsMaurerCartan α) {K : ℕ}
 theorem arityTwist_zero (h : 𝒜.IsArityInsertionBound 0 T) :
     𝒜.arityTwist 0 𝒜.isMaurerCartan_zero T h = 𝒜 := by
   have h₁ : 𝒜.IsInsertionBound 0 1 := by
+    rw [isInsertionBound_iff]
     intro t ht
-    rw [insertionTaylor, zero_insertions (Nat.ne_of_gt ht), LinearMap.comp_zero,
-      LinearMap.comp_zero]
-  rw [arityTwist_eq_arityTwist _ h h₁.isArityInsertionBound, arityTwist_eq_twist, twist_zero]
+    refine LinearMap.ext fun w ↦ ?_
+    rw [insertionTaylor_apply, zero_insertions (Nat.ne_of_gt ht), LinearMap.zero_apply,
+      map_zero, map_zero, LinearMap.zero_apply]
+  rw [arityTwist_eq_arityTwist _ h h₁.isArityInsertionBound, arityTwist_eq_twist _ h₁,
+    twist_zero]
 
 end TauCeti.AInfinityAlgebra
