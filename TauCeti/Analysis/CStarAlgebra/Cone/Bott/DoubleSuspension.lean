@@ -69,7 +69,7 @@ theorem doubleSuspensionEquiv_symm_apply
     (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension A))) :
     (doubleSuspensionEquiv A).symm x =
       (bottEquiv A).symm ((UnitizationKOne.suspensionEquiv (CStarSuspension A)).symm x) :=
-  (rfl)
+  AddEquiv.symm_trans_apply _ _ x
 
 /-- **The isomorphism `K₀(A) ≃ K₀(S²A)` is natural** in `A`. -/
 theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
@@ -104,7 +104,7 @@ theorem doubleSuspensionEquiv_symm_apply
     (x : Additive (UnitizationKOne ℂ (CStarSuspension (CStarSuspension A)))) :
     (doubleSuspensionEquiv A).symm x =
       (suspensionEquiv A).symm ((UnitizationKZero.bottEquiv (CStarSuspension A)).symm x) :=
-  (rfl)
+  AddEquiv.symm_trans_apply _ _ x
 
 /-- **The isomorphism `K₁(A) ≃ K₁(S²A)` is natural** in `A`. -/
 theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKOne ℂ A) :

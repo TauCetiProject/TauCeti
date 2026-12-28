@@ -233,9 +233,10 @@ private theorem fst_add_toCone_apply {ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] CSta
         CStarSuspension.toCone f ⟨1, hs0, hs1⟩ = 0 := CStarSuspension.toCone_apply_one f
     have hp : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j :=
       congr_fun₂ unitizationBottProjection_map_fst i j
-    have := hw t
     rw [hc, _root_.zero_apply, add_zero, hp]
-    fin_cases i <;> fin_cases j <;> simp_all [upper, lower]
+    have hwt := hw t
+    rw [Complex.star_def] at hwt
+    fin_cases i <;> fin_cases j <;> simp [upper, lower, hwt]
 
 /-- The image over the cone of the pullback of the Bott projection along
 `x + iy ↦ x + i y √(1 + x²)` is `W diag(1, 0) W⋆`, where `W` is the rotation lift of the function

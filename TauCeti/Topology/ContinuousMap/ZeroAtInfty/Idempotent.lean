@@ -46,14 +46,14 @@ theorem IsIdempotentElem.matrix_zeroAtInfty_eq_zero {n : Type*} [Fintype n]
     ext i j
     simpa [P, Matrix.mul_apply] using DFunLike.congr_fun (congr_fun₂ hp.eq i j) x
   have hc : Continuous P :=
-    continuous_pi fun i ↦ continuous_pi fun j ↦ (p i j).continuous
+    continuous_matrix fun i j ↦ by simpa [P] using (p i j).continuous
   have h0 : Tendsto P (cocompact X) (𝓝 0) :=
     tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ zero_at_infty (p i j)
   -- Near infinity the norm of the idempotent `P y` is less than `1`, so `P y = 0`.
   obtain ⟨y, hy⟩ := (h0.norm.eventually_lt_const (by simp : ‖(0 : Matrix n n A)‖ < 1)).exists
   have hz := hc.eq_zero_of_isIdempotentElem hP ((hP y).norm_lt_one_iff.1 hy)
   ext i j x
-  exact congr_fun₂ (hz x) i j
+  simpa [P] using congr_fun₂ (hz x) i j
 
 /-- The monoid `V(C₀(X, A))` of classes of matrix projections is trivial when `X` is connected and
 not compact. -/

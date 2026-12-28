@@ -357,12 +357,13 @@ theorem _root_.TauCeti.isStarProjection_diag_one_zero {A : Type*} [Semiring A] [
 theorem mk_diag_one_zero {A : Type*} [Semiring A] [StarRing A] :
     mk (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) A) isStarProjection_diag_one_zero =
       mk (1 : Matrix (Fin 1) (Fin 1) A) (.one _) := by
+  have e0 : (finSumFinEquiv (Sum.inl (0 : Fin 1) : Fin 1 ⊕ Fin 1) : Fin 2) = 0 := by decide
+  have e1 : (finSumFinEquiv (Sum.inr (0 : Fin 1) : Fin 1 ⊕ Fin 1) : Fin 2) = 1 := by decide
   rw [← mk_fromBlocks_zero (n := Fin 1) (IsStarProjection.one (Matrix (Fin 1) (Fin 1) A)),
     ← mk_submatrix _ (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2)]
   congr 1
-  -- `finSumFinEquiv` sends the two points of `Fin 1 ⊕ Fin 1` to `0` and `1`, so that each of the
-  -- four entries is a numeral on both sides
-  ext (i | i) (j | j) <;> rw [Subsingleton.elim i 0, Subsingleton.elim j 0] <;> rfl
+  ext (i | i) (j | j) <;> rw [Subsingleton.elim i 0, Subsingleton.elim j 0] <;>
+    simp [e0, e1]
 
 /-- Over a ring, the classes of a projection `p` and of its complement `1 - p` add up to the class
 of the identity matrix. -/
