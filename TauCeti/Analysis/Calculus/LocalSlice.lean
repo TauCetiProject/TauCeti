@@ -151,8 +151,8 @@ theorem exists_openPartialHomeomorph_slice_of_injective (hf : ContDiffOn 𝕜 n 
   obtain ⟨e, h0, he, hc, hc'⟩ := hf.exists_openPartialHomeomorph_slice hU h₀U hn hf' hN hS
   let L : (X × S) ≃L[𝕜] (⊤ : Submodule 𝕜 X) × S :=
     Submodule.topContEquiv.symm.prodCongr (.refl 𝕜 S)
-  have hL (x : X) : ((Submodule.topContEquiv.symm x : (⊤ : Submodule 𝕜 X)) : X) = x :=
-    (Submodule.topContEquiv (R := 𝕜)).apply_symm_apply x
+  have hL (x : X) : ((Submodule.topContEquiv.symm x : (⊤ : Submodule 𝕜 X)) : X) = x := by
+    rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, Submodule.topEquiv_symm_apply_coe]
   refine ⟨L.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ by simp [L, he, hL], ?_, ?_⟩
   · simpa using h0
   · exact hc.comp L.contDiff.contDiffOn fun _ h ↦ h

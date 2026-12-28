@@ -9,7 +9,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev
 public import TauCeti.Analysis.Normed.Operator.AffineExponential
 import TauCeti.Analysis.Calculus.LocalSlice
-import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Series
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.PointwiseLimit
 
 /-!
