@@ -121,10 +121,7 @@ example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ trian
 example (h : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ)
     (d : ({2, 3}ᶜ : Set (Fin 6))) :
     ((triangle.toLocallyFiniteMap.submap {2, 3}ᶜ h).σ d : Fin 6) = swap 0 5 (d : Fin 6) := by
-  have hσ : triangle.σ = swap 0 5 * swap 1 2 * swap 3 4 := by
-    rw [triangle, ofFacePerm_σ]
-    decide
-  rw [LocallyFiniteMap.coe_submap_σ_apply, toCombinatorialMap_toLocallyFiniteMap, hσ]
+  rw [LocallyFiniteMap.coe_submap_σ_apply, toCombinatorialMap_toLocallyFiniteMap, triangle_σ]
   have hinj := (swap 0 5 * swap 1 2 * swap 3 4 : Perm (Fin 6)).injective
   have hd : (d : Fin 6) = 0 ∨ (d : Fin 6) = 5 ∨ (d : Fin 6) = 1 ∨ (d : Fin 6) = 4 := by
     have := d.property
@@ -141,7 +138,7 @@ example (h : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ)
 
 -- The darts of these two edges are closed under the edge involution, as the submap requires.
 example : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ := by
-  rw [toCombinatorialMap_toLocallyFiniteMap, triangle, ofFacePerm_α]
+  rw [toCombinatorialMap_toLocallyFiniteMap, triangle_α]
   unfold Set.MapsTo
   decide
 
