@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
@@ -69,6 +70,9 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 * `TauCeti.SmoothForm.innerZeroForm_apply`, `TauCeti.SmoothForm.hodgeStar_wedge_zero_right`:
   pointwise evaluation of `innerZeroForm` and right `C^∞(M)`-linearity of `SmoothForm.hodgeStar`.
 * `TauCeti.RoughForm.hodgeStar_hodgeStar`: `⋆⋆α = (-1) ^ (k l) α`.
+* `TauCeti.RoughForm.hodgeStar_eq_compContinuousLinearMap_of_inner_eq`,
+  `TauCeti.RoughForm.exists_inner_ιMulti_eq`: a `k`-form read in an oriented isometric frame is
+  represented by a `k`-vector `G` of the same norm, and `⋆G` represents its Hodge star.
 * `TauCeti.RoughForm.hodgeStar_ofFunction`, `TauCeti.RoughForm.hodgeStar_smul_riemannianVolumeForm`:
   `⋆f = f vol` and `⋆(f vol) = f`.
 * `TauCeti.SmoothForm.coe_hodgeStar_ofFunction_one`,
@@ -306,6 +310,64 @@ theorem isCompact_tsupport_wedge_hodgeStar {j : ℕ} (o : Manifold.Orientation I
       (tsupport_wedgeWith_subset_left _ _ _)
   · exact h.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) _)
       ((tsupport_wedgeWith_subset_right _ _ _).trans (tsupport_hodgeStar_subset o hjl β))
+
+/-! ### Forms in an oriented isometric frame -/
+
+section Frame
+
+open scoped InnerProductSpace
+
+variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [Fact (finrank ℝ U = m)] (o : Orientation ℝ U (Fin m)) (hkl : k + l = finrank ℝ U)
+  (oM : Manifold.Orientation I M (Fin m)) {x : M}
+
+/-- **The Hodge star in an oriented isometric frame.** Let `τ : T_x M ≃ U` be an isometry carrying
+the orientation of `T_x M` to `o`. If the `k`-vector `G` of `U` represents the `k`-form `α` at `x`,
+`⟪G, τ v₁ ∧ ⋯ ∧ τ vₖ⟫ = α(v)`, then `⋆G` represents `⋆α`. -/
+theorem hodgeStar_eq_compContinuousLinearMap_of_inner_eq {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : Orientation.map (Fin m) τ.toLinearEquiv (oM.orientationAt x) = o)
+    {α : RoughForm I M ℝ k} {G : ⋀[ℝ]^k U}
+    (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) :
+    hodgeStar oM (hkl.trans Fact.out) α x =
+      (alternatingFormEquiv U l (o.hodgeStar hkl G)).compContinuousLinearMap
+        τ.toContinuousLinearMap := by
+  let := oM.fact_finrank_tangentSpace x
+  have hα : α x = (alternatingFormEquiv U k G).compContinuousLinearMap τ.toContinuousLinearMap :=
+    ContinuousAlternatingMap.ext fun v ↦ by
+      simpa [alternatingFormEquiv_apply] using (hG v).symm
+  have h := (oM.orientationAt x).formHodgeStar_compContinuousLinearMap τ
+    (hkl.trans ((Fact.out : finrank ℝ U = m).trans (oM.fact_finrank_tangentSpace x).out.symm)) hkl
+    (alternatingFormEquiv U k G)
+  rw [hτo, Orientation.formHodgeStar_alternatingFormEquiv] at h
+  rw [hodgeStar_apply, hα]
+  exact h.symm
+
+/-- **Forms in an oriented isometric frame.** Let `τ : T_x M ≃ U` be an isometry carrying the
+orientation of `T_x M` to `o`. Every `k`-form `α` at `x` is represented by a `k`-vector `G` of `U`,
+`⟪G, τ v₁ ∧ ⋯ ∧ τ vₖ⟫ = α(v)`; then `⋆G` represents `⋆α`, and `G` has norm `|α|`. -/
+theorem exists_inner_ιMulti_eq (τ : TangentSpace I x ≃ₗᵢ[ℝ] U)
+    (hτo : Orientation.map (Fin m) τ.toLinearEquiv (oM.orientationAt x) = o)
+    (α : RoughForm I M ℝ k) :
+    ∃ G : ⋀[ℝ]^k U, (∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) ∧
+      (∀ v, ⟪o.hodgeStar hkl G, exteriorPower.ιMulti ℝ l (τ ∘ v)⟫_ℝ =
+        hodgeStar oM (hkl.trans Fact.out) α x v) ∧
+      ‖G‖ = √(alternatingFormInner (TangentSpace I x) k (α x) (α x)) := by
+  let G : ⋀[ℝ]^k U := (alternatingFormEquiv U k).symm
+    ((α x).compContinuousLinearMap τ.symm.toContinuousLinearMap)
+  have hα : α x = (alternatingFormEquiv U k G).compContinuousLinearMap τ.toContinuousLinearMap := by
+    ext v
+    simp [G, Function.comp_def]
+  have hG (v : Fin k → TangentSpace I x) :
+      ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v := by
+    simp [hα, alternatingFormEquiv_apply]
+  refine ⟨G, hG, fun v ↦ ?_, ?_⟩
+  · simp [hodgeStar_eq_compContinuousLinearMap_of_inner_eq o hkl oM hτo hG,
+      alternatingFormEquiv_apply]
+  · rw [hα, LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
+      alternatingFormInner_alternatingFormEquiv, real_inner_self_eq_norm_sq,
+      Real.sqrt_sq (norm_nonneg _)]
+
+end Frame
 
 end RoughForm
 

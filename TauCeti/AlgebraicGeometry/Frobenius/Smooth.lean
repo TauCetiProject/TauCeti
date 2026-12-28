@@ -119,8 +119,8 @@ theorem finrank_relativeFrobenius_apply_of_fst_mem [Flat (π.relativeFrobenius p
     finrank_relativeFrobenius_of_smoothOfRelativeDimension _ hS n]
 
 omit [Smooth π] in
-/-- **The rank of the relative Frobenius of a smooth morphism.** Let `π : X ⟶ S` have relative
-dimension `d x` near each point `x` of `X` (hence `π` is smooth). The relative Frobenius of `X`,
+/-- **The rank of the relative Frobenius of a smooth morphism.** Let `π : X ⟶ S` be smooth of
+relative dimension `d x` on a neighborhood of each point `x` of `X`. The relative Frobenius of `X`,
 which is finite locally free, has rank `p ^ d x` at the point of the twist `X^{(p)}` that
 corresponds to `x`. The relative dimension may vary with `x`. -/
 theorem finrank_relativeFrobenius_of_smooth (d : X → ℕ)

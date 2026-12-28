@@ -369,11 +369,14 @@ theorem isMicrolocallyAt_smul_iff (hP : IsInvariantMicrolocalRegularity P) {r : 
   refine ⟨fun h ↦ ?_, key hr⟩
   simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using key (inv_pos.2 hr) h
 
-/-- Whether `T` satisfies `P` does not depend on the field `T` is taken to have values in. No
-property of `P` is needed. -/
-theorem isMicrolocallyAt_algebraMap_postcomp_iff :
+/-- Whether `T` satisfies `P` does not depend on the field `T` is taken to have values in: it does
+not change when `T` is read with values in a larger field `𝕜'`, for instance as a complex
+functional. No property of `P` is needed. -/
+theorem isMicrolocallyAt_algebraMap_postcomp_iff {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+    [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ] [NormedAlgebra 𝕜 𝕜'] [IsScalarTower ℝ 𝕜 𝕜']
+    [IsScalarTower 𝕜 𝕜' ℂ] :
     IsMicrolocallyAt P
-        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ξ ↔
+        (((algebraMapCLM 𝕜 𝕜').restrictScalars ℝ).postcompCompactConvergenceCLM _ T) x ξ ↔
       IsMicrolocallyAt P T x ξ := by
   simp only [isMicrolocallyAt_def, chartComponent_algebraMap_postcomp]
 
@@ -401,8 +404,9 @@ theorem isMicrolocallyAt_neg_iff {T : BundleTest I F V →L_c[ℝ] ℝ}
       P Ω (mapCLM conjCLE.toContinuousLinearMap S) y η ↔ P Ω S y (-η)) :
     IsMicrolocallyAt P T x (-ξ) ↔ IsMicrolocallyAt P T x ξ := by
   -- Read as a complex functional, `T` is its own conjugate.
-  rw [← isMicrolocallyAt_algebraMap_postcomp_iff, ← isMicrolocallyAt_conj_postcomp_iff hconj,
-    ← isMicrolocallyAt_algebraMap_postcomp_iff (T := T)]
+  rw [← isMicrolocallyAt_algebraMap_postcomp_iff (𝕜' := ℂ),
+    ← isMicrolocallyAt_conj_postcomp_iff hconj,
+    ← isMicrolocallyAt_algebraMap_postcomp_iff (𝕜' := ℂ) (T := T)]
   congr! 1
   ext s
   simp only [postcompCompactConvergenceCLM_apply_apply, ContinuousLinearEquiv.coe_coe,
@@ -440,8 +444,10 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
         IsMicrolocallyAt P
           (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) x ξ := by
   -- Read the two parts as complex functionals `R` and `J`, and write `Tc` for the conjugate of `T`.
-  rw [← isMicrolocallyAt_algebraMap_postcomp_iff (T := reCLM.postcompCompactConvergenceCLM _ T),
-    ← isMicrolocallyAt_algebraMap_postcomp_iff (T := imCLM.postcompCompactConvergenceCLM _ T)]
+  rw [← isMicrolocallyAt_algebraMap_postcomp_iff (𝕜' := ℂ)
+      (T := reCLM.postcompCompactConvergenceCLM _ T),
+    ← isMicrolocallyAt_algebraMap_postcomp_iff (𝕜' := ℂ)
+      (T := imCLM.postcompCompactConvergenceCLM _ T)]
   set Tc := conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM (BundleTest I F V) T
     with hTc
   set R := ((algebraMapCLM ℝ ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
@@ -646,12 +652,15 @@ theorem mk_neg_mem_microlocalSingularSet_iff {T : BundleTest I F V →L_c[ℝ] �
       TotalSpace.mk x ξ ∈ microlocalSingularSet I P T := by
   simp [isMicrolocallyAt_neg_iff hconj]
 
-/-- The singular set of `T` does not depend on the field `T` is taken to have values in: a real
-functional has the same singular set when it is read as a complex one. No property of `P` is
-needed. -/
-theorem microlocalSingularSet_algebraMap_postcomp (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+/-- The singular set of `T` does not depend on the field `T` is taken to have values in: it does
+not change when `T` is read with values in a larger field `𝕜'`, for instance when a real functional
+is read as a complex one. No property of `P` is needed. -/
+theorem microlocalSingularSet_algebraMap_postcomp {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+    [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ] [NormedAlgebra 𝕜 𝕜'] [IsScalarTower ℝ 𝕜 𝕜']
+    [IsScalarTower 𝕜 𝕜' ℂ]
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     microlocalSingularSet I P
-        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
+        (((algebraMapCLM 𝕜 𝕜').restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
       microlocalSingularSet I P T := by
   ext p
   simp only [mem_microlocalSingularSet_iff, isMicrolocallyAt_algebraMap_postcomp_iff]
