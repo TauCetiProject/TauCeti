@@ -55,7 +55,7 @@ A finite sum `∑ⱼ rankOne 𝕜 (f j) (g j)`, the operator `u ↦ ∑ⱼ ⟪g�
 `∑ⱼ ‖fⱼ‖ ‖gⱼ‖` (`TauCeti.norm_sum_rankOne_le`), takes values in the span of the `fⱼ`
 (`TauCeti.range_sum_rankOne_le`) and so has finite rank (`TauCeti.hasFiniteRange_sum_rankOne`).
 In pointwise form over any `Finset`, `‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (∑ i ∈ s, ‖uᵢ‖ ‖wᵢ‖) ‖x‖`
-(`TauCeti.norm_sum_inner_smul_le`), and if `‖uᵢ‖ ‖wᵢ‖ ≤ B` on `s` then
+(`Finset.norm_sum_inner_smul_le`), and if `‖uᵢ‖ ‖wᵢ‖ ≤ B` on `s` then
 `‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (card s) B ‖x‖` (`TauCeti.norm_sum_inner_smul_le_of_forall_norm_mul_le`).
 
 ## References
@@ -413,14 +413,12 @@ open scoped InnerProductSpace in
 omit [Fintype ι] in
 /-- A finite sum of rank-one operators `x ↦ ∑ i ∈ s, ⟪u i, x⟫ w i` is bounded by
 `∑ i ∈ s, ‖u i‖ ‖w i‖`: `‖∑ i ∈ s, ⟪u i, x⟫ w i‖ ≤ (∑ i ∈ s, ‖u i‖ ‖w i‖) ‖x‖`. -/
-theorem norm_sum_inner_smul_le (s : Finset ι) (u : ι → F) (w : ι → E) (x : F) :
+theorem _root_.Finset.norm_sum_inner_smul_le (s : Finset ι) (u : ι → F) (w : ι → E) (x : F) :
     ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (∑ i ∈ s, ‖u i‖ * ‖w i‖) * ‖x‖ := by
-  rw [Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul]
-  calc ‖⟪u i, x⟫_𝕜‖ * ‖w i‖
-      ≤ ‖u i‖ * ‖x‖ * ‖w i‖ := by gcongr; exact norm_inner_le_norm (u i) x
-    _ = ‖u i‖ * ‖w i‖ * ‖x‖ := by ring
+  simpa [sum_apply, Finset.sum_attach s fun i ↦ ⟪u i, x⟫_𝕜 • w i,
+    Finset.sum_attach s fun i ↦ ‖w i‖ * ‖u i‖, mul_comm] using
+    ContinuousLinearMap.le_of_opNorm_le _
+      (norm_sum_rankOne_le (𝕜 := 𝕜) (fun i : s ↦ w i) (fun i : s ↦ u i)) x
 
 open scoped InnerProductSpace in
 omit [Fintype ι] in
@@ -429,7 +427,7 @@ omit [Fintype ι] in
 theorem norm_sum_inner_smul_le_of_forall_norm_mul_le {s : Finset ι} {u : ι → F} {w : ι → E} {B : ℝ}
     (h : ∀ i ∈ s, ‖u i‖ * ‖w i‖ ≤ B) (x : F) :
     ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (s.card : ℝ) * B * ‖x‖ := by
-  refine (norm_sum_inner_smul_le s u w x).trans ?_
+  refine (s.norm_sum_inner_smul_le u w x).trans ?_
   gcongr
   simpa using Finset.sum_le_card_nsmul s (fun i ↦ ‖u i‖ * ‖w i‖) B h
 

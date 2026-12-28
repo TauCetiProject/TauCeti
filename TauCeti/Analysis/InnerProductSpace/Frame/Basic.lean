@@ -75,7 +75,8 @@ with eigenvalues assume `E` finite-dimensional.
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
 * `TauCeti.norm_frameOperator_apply_le`,
   `TauCeti.norm_frameOperator_apply_le_of_forall_norm_sq_le`: the upper frame bounds
-  `‖Sᵥ x‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖` and, when `‖vᵢ‖² ≤ B`, `‖Sᵥ x‖ ≤ (card ι) B ‖x‖`.
+  `‖frameOperator 𝕜 v x‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖` and, when `‖vᵢ‖² ≤ B`,
+  `‖frameOperator 𝕜 v x‖ ≤ (card ι) B ‖x‖`.
 * `TauCeti.frameOperator_eq_zero_iff`: the frame operator is zero only for the zero family.
 * `TauCeti.gram_mul_gram_of_frameOperator_eq_smul_id`: if the frame operator is `c I`, then the
   Gram matrix `G` satisfies `G * G = c • G`.
@@ -344,7 +345,7 @@ theorem isSymmetric_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsSymmet
 `‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖`. So `∑ᵢ ‖vᵢ‖²` bounds its operator norm. -/
 theorem norm_frameOperator_apply_le (v : ι → E) (x : E) :
     ‖frameOperator 𝕜 v x‖ ≤ (∑ i, ‖v i‖ ^ 2) * ‖x‖ := by
-  simpa [frameOperator_apply, sq] using norm_sum_inner_smul_le Finset.univ v v x
+  simpa [frameOperator_apply, sq] using Finset.univ.norm_sum_inner_smul_le v v x
 
 /-- If the vectors of the family are uniformly bounded, `‖vᵢ‖² ≤ B`, the frame operator is bounded
 by `(card ι) B`: `‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (card ι) B ‖x‖`. -/
