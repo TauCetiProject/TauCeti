@@ -69,7 +69,8 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Module
+open CategoryTheory
+open _root_.Module (finrank)
 open scoped MonoidAlgebra
 
 variable {n : ℕ}
