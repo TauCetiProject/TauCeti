@@ -41,8 +41,11 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
-  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), so a function `η`
+  with `√ρ η` vanishing almost everywhere on a subset of full measure in `U` vanishes almost
+  everywhere for the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero`),
+  multiplication by `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
   (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
@@ -372,6 +375,21 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
 
+/-- **Vanishing on a set of full measure, for the area measure.** Let `ρ` be a conformal weight on
+`U` and let `U \ Ω` be a null set. If `√ρ η` vanishes almost everywhere on `Ω` for Lebesgue
+measure, then `η` vanishes almost everywhere for the area measure `ρ ds dt`. This is how unique
+continuation on a connected open set of full measure, such as the complement of finitely many
+points, gives vanishing in the `Lᵖ` spaces of the area measure. -/
+theorem IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero (hρ : IsWeight U ρ)
+    {Ω : Set (ℝ × ℝ)} (hUΩ : volume (U \ Ω) = 0) {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {η : ℝ × ℝ → E} (h : (fun z ↦ √(ρ z) • η z) =ᵐ[volume.restrict Ω] 0) :
+    η =ᵐ[areaMeasure U ρ] 0 := by
+  have hUae : volume.restrict U ≤ volume.restrict Ω :=
+    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
+  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h),
+    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
+  exact (smul_eq_zero_iff_right (Real.sqrt_pos.2 (hρ.pos z hzU)).ne').1 hz
+
 /-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
 theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
@@ -480,6 +498,32 @@ theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : Measura
     _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
     _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
         by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
+
+/-- On a measurable subset of `U`, the area measure is Lebesgue measure with the density `ρ`. -/
+theorem restrict_areaMeasure_eq {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsU : s ⊆ U) :
+    (areaMeasure U ρ).restrict s =
+      (volume.restrict s).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
+  rw [areaMeasure_def, restrict_withDensity hs, Measure.restrict_restrict hs, inter_eq_left.2 hsU]
+
+omit [NormedSpace ℝ V] in
+/-- On a compact subset of `U`, the `Lᵖ` norm for the area measure of a field vanishing off that
+set is controlled by its `Lᵖ` norm for Lebesgue measure. -/
+theorem IsWeight.exists_eLpNorm_areaMeasure_le (hρ : IsWeight U ρ) {p : ℝ≥0∞} (hpt : p ≠ ∞)
+    {L : Set (ℝ × ℝ)} (hL : IsCompact L) (hLU : L ⊆ U) :
+    ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ {g : ℝ × ℝ → V}, AEStronglyMeasurable g (volume.restrict U) →
+      (∀ z ∉ L, g z = 0) → eLpNorm g p (areaMeasure U ρ) ≤ c * eLpNorm g p (volume.restrict L) := by
+  obtain ⟨_, b, -, hb⟩ := hρ.exists_pos_forall_le_and_le hL hLU
+  refine ⟨ENNReal.ofReal b ^ (1 / p).toReal,
+    ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top, fun {g} hg hgL ↦ ?_⟩
+  have hle : (areaMeasure U ρ).restrict L ≤ ENNReal.ofReal b • volume.restrict L := by
+    rw [← Measure.restrict_smul, ← Measure.restrict_restrict_of_subset (subset_refl L)]
+    exact Measure.restrict_mono_measure
+      (restrict_areaMeasure_le_smul_volume hL.measurableSet fun y hy ↦ (hb y hy).2) L
+  rw [← eLpNorm_restrict_eq_of_support_subset (hg.mono_ac areaMeasure_absolutelyContinuous)
+    (s := L) fun z hz ↦ by_contra fun h ↦ hz (hgL z h)]
+  refine (eLpNorm_mono_measure g hle).trans_eq ?_
+  rw [eLpNorm_smul_measure_of_ne_top hpt _ _ (hg.mono_measure (Measure.restrict_mono hLU le_rfl)),
+    smul_eq_mul]
 
 /-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
 everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of

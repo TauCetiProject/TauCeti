@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 import Mathlib.RingTheory.PolynomialAlgebra
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.Derivation.BaseChange
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -23,6 +24,8 @@ This file constructs `Derivation.mapCoeffsToPolynomial` over any commutative sem
 `R[X] ⊗[R] A ≃ₐ[R] A ⊗[R] R[X] ≃ₐ[R] A[X]`, and records the comparison theorem
 `Derivation.mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer` identifying it with
 `PolynomialModule.equivPolynomialSelf.compDer D.mapCoeffs` when `R` and `A` are commutative rings.
+
+The same construction in several variables is `D.mapCoeffsToMvPolynomial`.
 
 Adding `v` times the derivative in `X` gives `D.implicitDeriv v`, the extension of `D` to `A[X]`
 sending `X` to `v`, which is the `R`-linear form of Mathlib's `Differential.implicitDeriv`. It is
@@ -43,6 +46,8 @@ integration by parts in `X` shows that `D.implicitDeriv (C u)` is surjective.
 * `Derivation.mapCoeffsToPolynomial_monomial`:
   `D.mapCoeffsToPolynomial (monomial n a) = monomial n (D a)`.
 * `Derivation.coeff_mapCoeffsToPolynomial`: `(D.mapCoeffsToPolynomial f).coeff k = D (f.coeff k)`.
+* `Derivation.mapCoeffsToMvPolynomial`: the `R`-derivation on `MvPolynomial σ A` applying `D`
+  coefficientwise, with `Derivation.coeff_mapCoeffsToMvPolynomial`.
 * `Derivation.mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer`: comparison with Mathlib's
   `Derivation.mapCoeffs` over commutative rings.
 * `Derivation.implicitDeriv`: the extension of `D` to `A[X]` sending `X` to a given polynomial.
@@ -104,6 +109,58 @@ theorem coeff_mapCoeffsToPolynomial (D : Derivation R A A) (f : A[X]) (k : ℕ) 
     split_ifs <;> simp
 
 end CommSemiring
+
+section MvPolynomial
+
+variable {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- The `R`-derivation on `MvPolynomial σ A` obtained by applying `D : Derivation R A A`
+coefficientwise. Defined, like `Derivation.mapCoeffsToPolynomial`, by transporting the scalar
+extension of `D` to `MvPolynomial σ R`. -/
+noncomputable def mapCoeffsToMvPolynomial (D : Derivation R A A) :
+    Derivation R (MvPolynomial σ A) (MvPolynomial σ A) :=
+  ((D.baseChange (MvPolynomial σ R)).restrictScalars R).conjAlgEquiv
+    ((Algebra.TensorProduct.comm R (MvPolynomial σ R) A).trans
+      ((MvPolynomial.algebraTensorAlgEquiv R A).restrictScalars R))
+
+/-- Applying `D.mapCoeffsToMvPolynomial` to a monomial differentiates its coefficient. -/
+@[simp]
+theorem mapCoeffsToMvPolynomial_monomial (D : Derivation R A A) (s : σ →₀ ℕ) (a : A) :
+    D.mapCoeffsToMvPolynomial (MvPolynomial.monomial s a) = MvPolynomial.monomial s (D a) := by
+  simp [mapCoeffsToMvPolynomial, MvPolynomial.smul_monomial]
+
+/-- Applying `D.mapCoeffsToMvPolynomial` to a constant polynomial `C a` gives `C (D a)`. -/
+@[simp]
+theorem mapCoeffsToMvPolynomial_C (D : Derivation R A A) (a : A) :
+    D.mapCoeffsToMvPolynomial (MvPolynomial.C a : MvPolynomial σ A) = MvPolynomial.C (D a) :=
+  D.mapCoeffsToMvPolynomial_monomial 0 a
+
+/-- `D.mapCoeffsToMvPolynomial` kills the variables. -/
+@[simp]
+theorem mapCoeffsToMvPolynomial_X (D : Derivation R A A) (i : σ) :
+    D.mapCoeffsToMvPolynomial (MvPolynomial.X i : MvPolynomial σ A) = 0 := by
+  simp [MvPolynomial.X]
+
+/-- Each coefficient of `D.mapCoeffsToMvPolynomial p` is `D` applied to the corresponding
+coefficient of `p`. -/
+@[simp]
+theorem coeff_mapCoeffsToMvPolynomial (D : Derivation R A A) (p : MvPolynomial σ A)
+    (s : σ →₀ ℕ) : (D.mapCoeffsToMvPolynomial p).coeff s = D (p.coeff s) := by
+  classical
+  induction p using MvPolynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial t a =>
+    simp only [mapCoeffsToMvPolynomial_monomial, MvPolynomial.coeff_monomial]
+    split_ifs <;> simp
+
+/-- Applying a derivation to the coefficients does not enlarge the support. -/
+theorem support_mapCoeffsToMvPolynomial_subset (D : Derivation R A A) (p : MvPolynomial σ A) :
+    (D.mapCoeffsToMvPolynomial p).support ⊆ p.support := by
+  intro s hs
+  rw [MvPolynomial.mem_support_iff, coeff_mapCoeffsToMvPolynomial] at hs
+  exact MvPolynomial.mem_support_iff.2 fun h ↦ hs (by rw [h, map_zero])
+
+end MvPolynomial
 
 section CommRing
 

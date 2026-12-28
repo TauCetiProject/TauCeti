@@ -214,7 +214,7 @@ theorem stageWeight_out_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
   | succ k ih =>
     funext j
     rw [pow_succ', ← Matrix.mulVec_mulVec]
-    simp [tall_succ, ih, Matrix.mulVec_apply_eq_sum]
+    simp [tall_succ, unary_def, ih, Matrix.mulVec_apply_eq_sum]
 
 /-- The elementary weight of the tall tree with `k` edges is `bᵀ A ^ k 𝟙`. -/
 @[simp]
