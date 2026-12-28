@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
 public import TauCeti.AlgebraicGeometry.Stack.Quotient
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.SigmaOver
