@@ -6,22 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
-public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.McDiarmid.HilbertSpace
 import TauCeti.Probability.Moments.Sample.Mean
-import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.StrongLaw
 
 /-!
 # Empirical mean embeddings
 
 Let `P` be a probability measure and `m P = ∫ Φ dP` its mean embedding for a real positive-definite
-kernel `k` with canonical feature map `Φ`. The empirical law `Pₙ` of a sample `x₁, …, xₙ` has the
-mean embedding `n⁻¹ ∑ᵢ Φ xᵢ`, a sample mean in the Hilbert space of the kernel. This file bounds the
-error `MMD(Pₙ, P) = ‖m Pₙ - m P‖` for an independent sample of size `n ≥ 1` from `P`.
+kernel `k` with canonical feature map `Φ`. If `Φ` is `P`-almost everywhere strongly measurable, then
+for almost every independent sample `x₁, …, xₙ` from `P` the empirical law `Pₙ` has the mean
+embedding `n⁻¹ ∑ᵢ Φ xᵢ`, a sample mean in the Hilbert space of the kernel
+(`Matrix.PosSemidef.ae_kernelMeanEmbedding_empiricalFiniteMeasure_eq_finiteMean`). This file bounds
+the error `MMD(Pₙ, P) = ‖m Pₙ - m P‖` for an independent sample of size `n ≥ 1` from `P`.
 
 * The mean square error is `(∫ k(x, x) dP - ‖m P‖²) / n`, if the feature map is square integrable
   (`Matrix.PosSemidef.integral_mmd_empiricalFiniteMeasure_sq`). It is at most `C / n` if
@@ -29,17 +33,17 @@ error `MMD(Pₙ, P) = ‖m Pₙ - m P‖` for an independent sample of size `n �
 * If `k(x, x) ≤ C` almost surely, the error is at least `√(C / n) + t`, `t ≥ 0`, with probability at
   most `exp (-n t² / (2 C))`
   (`Matrix.PosSemidef.measureReal_sqrt_add_le_mmd_empiricalFiniteMeasure_le`).
-* For an infinite sample the error tends to `0` almost surely, if the feature map is integrable
-  (`Matrix.PosSemidef.ae_tendsto_mmd_empiricalFiniteMeasure`), and for two samples the discrepancy
-  `MMD(Pₙ, Qₘ)` of the empirical laws tends to `MMD(P, Q)` as `n, m → ∞`
+* For a sequence of pairwise independent sample points the error tends to `0` almost surely, if the
+  feature map is integrable (`Matrix.PosSemidef.ae_tendsto_mmd_empiricalFiniteMeasure`), and for two
+  samples the discrepancy `MMD(Pₙ, Qₘ)` of the empirical laws tends to `MMD(P, Q)` as `n, m → ∞`
   (`Matrix.PosSemidef.ae_tendsto_mmd_empiricalFiniteMeasure_empiricalFiniteMeasure`).
 
 The feature map is assumed to be almost everywhere strongly measurable for the two bounds, and none
 of them depends on the dimension of the sample space. Singletons need not be measurable: almost
 every sample avoids the points at which the integral of the feature map for the Dirac measure is not
-its value. For a continuous kernel on a
-second-countable space the feature map is continuous, hence strongly measurable, so a bounded
-diagonal gives all the hypotheses. This is carried out for the Gaussian kernel in
+its value. For a continuous kernel on a second-countable space with measurable open sets the feature
+map is continuous, hence strongly measurable, so a bounded diagonal gives all the hypotheses. This
+is carried out for the Gaussian kernel in
 `TauCeti.Examples.Analysis.PositiveDefinite.Kernel.EmpiricalMeanEmbedding`.
 
 ## References
@@ -65,10 +69,11 @@ section Sample
 
 variable {ι : Type*} [Fintype ι] {P : Measure X} [IsProbabilityMeasure P]
 
-/-- Almost every sample has the mean embedding `n⁻¹ ∑ᵢ Φ xᵢ`. Points at which the feature map is not
+/-- Almost every independent sample from `P` has the mean embedding `n⁻¹ ∑ᵢ Φ xᵢ`, if the feature
+map `Φ` is almost everywhere strongly measurable for `P`. Points at which the feature map is not
 almost everywhere strongly measurable for the Dirac measure are avoided, so that no assumption on
 singletons is needed. -/
-private theorem ae_kernelMeanEmbedding_empiricalFiniteMeasure_eq_finiteMean
+theorem ae_kernelMeanEmbedding_empiricalFiniteMeasure_eq_finiteMean
     (hk : Matrix.PosSemidef k) (hΦ : AEStronglyMeasurable hk.kolmogorovFeature P) :
     ∀ᵐ x : ι → X ∂Measure.pi fun _ ↦ P,
       hk.kernelMeanEmbedding (empiricalFiniteMeasure x : Measure X) =
@@ -79,16 +84,6 @@ private theorem ae_kernelMeanEmbedding_empiricalFiniteMeasure_eq_finiteMean
   filter_upwards [ae_all_iff.2 h] with x hx
   rw [kernelMeanEmbedding_def, integral_empiricalFiniteMeasure_of_aestronglyMeasurable hx,
     finiteMean_eq_inv_smul_sum]
-
-/-- **The variance of the feature map.** If the canonical feature map `Φ` is square integrable for
-the probability measure `P`, its mean square distance from the mean embedding is
-`∫ k(x, x) dP - ‖m P‖²`. -/
-theorem integral_norm_kolmogorovFeature_sub_sq (hk : Matrix.PosSemidef k)
-    (hΦ : MemLp hk.kolmogorovFeature 2 P) :
-    ∫ x, ‖hk.kolmogorovFeature x - hk.kernelMeanEmbedding P‖ ^ 2 ∂P =
-      ∫ x, k x x ∂P - ‖hk.kernelMeanEmbedding P‖ ^ 2 := by
-  rw [kernelMeanEmbedding_def, MemLp.integral_norm_sub_integral_sq hΦ]
-  simp
 
 variable [Nonempty ι]
 
@@ -156,14 +151,12 @@ theorem measureReal_sqrt_add_le_mmd_empiricalFiniteMeasure_le (hk : Matrix.PosSe
   -- centered vectors.
   have hmmd (x : ι → X) : ‖∑ i, (hk.kolmogorovFeature (x i) - ∫ y, hk.kolmogorovFeature y ∂P)‖ =
       n * ‖finiteMean ℝ (fun i ↦ hk.kolmogorovFeature (x i)) - hk.kernelMeanEmbedding P‖ := by
-    rw [kernelMeanEmbedding_def, ← finiteMean_sub_const, finiteMean_eq_inv_smul_sum, norm_smul,
-      norm_inv, Real.norm_of_nonneg hn.le, mul_inv_cancel_left₀ hn.ne']
+    rw [kernelMeanEmbedding_def, sum_eq_card_smul_finiteMean (R := ℝ), finiteMean_sub_const,
+      norm_smul, Real.norm_natCast]
   have hsum : ∑ _i : ι, √C ^ 2 = n * C := by
     simp [Real.sq_sqrt hC0, n]
   have hsqrt : √(n * C) = n * √(C / n) := by
-    rw [← Real.sqrt_sq hn.le, ← Real.sqrt_mul (sq_nonneg n), Real.sqrt_sq hn.le]
-    congr 1
-    field
+    rw [mul_comm n C, Real.sqrt_mul_eq_mul_sqrt_div C hn.le]
   have h := measureReal_sqrt_sum_sq_add_le_norm_sum_sub_integral_le (ν := fun _ : ι ↦ P)
     (fun _ ↦ hΦ) (R := fun _ ↦ √C) (fun _ ↦ hC.mono fun x hx ↦
       (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt hx))
@@ -179,19 +172,20 @@ section Sequence
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {P Q : Measure X} {x y : ℕ → Ω → X}
 
-/-- **Consistency of the empirical mean embedding.** For an independent sequence with the law `P`
-and an integrable feature map, the mean embeddings of the empirical laws of the first `n` terms
-converge almost surely to the mean embedding of `P`. -/
+/-- **Consistency of the empirical mean embedding.** For a pairwise independent sequence with the
+law `P` and an integrable feature map, the mean embeddings of the empirical laws of the first `n`
+terms converge almost surely to the mean embedding of `P`. -/
 theorem ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure (hk : Matrix.PosSemidef k)
-    (hx : IsIndependentIdenticallyDistributed μ x P) (hΦ : Integrable hk.kolmogorovFeature P) :
+    (hlaw : ∀ i, HasLaw (x i) P μ) (hind : Pairwise fun i j ↦ x i ⟂ᵢ[μ] x j)
+    (hΦ : Integrable hk.kolmogorovFeature P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ hk.kernelMeanEmbedding
       (empiricalFiniteMeasure fun i : Fin n ↦ x i ω : Measure X)) atTop
         (𝓝 (hk.kernelMeanEmbedding P)) := by
   have hd (i : ℕ) : ∀ᵐ ω ∂μ, AEStronglyMeasurable hk.kolmogorovFeature (Measure.dirac (x i ω)) :=
-    ae_of_ae_map (hx.measurable i).aemeasurable (by
-      rw [hx.map_eq]
+    ae_of_ae_map (hlaw i).aemeasurable (by
+      rw [(hlaw i).map_eq]
       exact hΦ.aestronglyMeasurable.ae_dirac)
-  filter_upwards [ae_tendsto_sampleMean_of_iid hx hΦ, ae_all_iff.2 hd] with ω hω hdω
+  filter_upwards [ae_tendsto_sampleMean_of_hasLaw hlaw hind hΦ, ae_all_iff.2 hd] with ω hω hdω
   have h (n : ℕ) : hk.kernelMeanEmbedding (empiricalFiniteMeasure fun i : Fin n ↦ x i ω :
       Measure X) = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, hk.kolmogorovFeature (x i ω) := by
     rw [kernelMeanEmbedding_def, integral_empiricalFiniteMeasure_of_aestronglyMeasurable
@@ -199,30 +193,32 @@ theorem ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure (hk : Matrix.PosSe
       Fin.sum_univ_eq_sum_range fun i ↦ hk.kolmogorovFeature (x i ω)]
   simpa only [h, kernelMeanEmbedding_def hk P] using hω
 
-/-- **Consistency of the empirical MMD.** For an independent sequence with the law `P` and an
-integrable feature map, the MMD of `P` and the empirical law of the first `n` terms tends almost
+/-- **Consistency of the empirical MMD.** For a pairwise independent sequence with the law `P` and
+an integrable feature map, the MMD of `P` and the empirical law of the first `n` terms tends almost
 surely to `0`. -/
 theorem ae_tendsto_mmd_empiricalFiniteMeasure (hk : Matrix.PosSemidef k)
-    (hx : IsIndependentIdenticallyDistributed μ x P) (hΦ : Integrable hk.kolmogorovFeature P) :
+    (hlaw : ∀ i, HasLaw (x i) P μ) (hind : Pairwise fun i j ↦ x i ⟂ᵢ[μ] x j)
+    (hΦ : Integrable hk.kolmogorovFeature P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦
       hk.mmd (empiricalFiniteMeasure fun i : Fin n ↦ x i ω : Measure X) P) atTop (𝓝 0) := by
-  filter_upwards [hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hx hΦ] with ω hω
+  filter_upwards [hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hlaw hind hΦ] with ω hω
   simpa only [mmd_def] using tendsto_iff_norm_sub_tendsto_zero.1 hω
 
-/-- **Consistency of the two-sample MMD.** For two sequences, each independent and with the laws `P`
-and `Q`, and a feature map integrable for both, the MMD of the empirical laws of the first `n` terms
-of the one and the first `m` terms of the other tends almost surely to `MMD(P, Q)` as `n` and `m`
-tend to infinity. The two sequences may depend on each other. -/
+/-- **Consistency of the two-sample MMD.** For two sequences, each pairwise independent and with the
+laws `P` and `Q`, and a feature map integrable for both, the MMD of the empirical laws of the first
+`n` terms of the one and the first `m` terms of the other tends almost surely to `MMD(P, Q)` as `n`
+and `m` tend to infinity. The two sequences may depend on each other. -/
 theorem ae_tendsto_mmd_empiricalFiniteMeasure_empiricalFiniteMeasure (hk : Matrix.PosSemidef k)
-    (hx : IsIndependentIdenticallyDistributed μ x P)
-    (hy : IsIndependentIdenticallyDistributed μ y Q) (hP : Integrable hk.kolmogorovFeature P)
+    (hx : ∀ i, HasLaw (x i) P μ) (hxi : Pairwise fun i j ↦ x i ⟂ᵢ[μ] x j)
+    (hy : ∀ i, HasLaw (y i) Q μ) (hyi : Pairwise fun i j ↦ y i ⟂ᵢ[μ] y j)
+    (hP : Integrable hk.kolmogorovFeature P)
     (hQ : Integrable hk.kolmogorovFeature Q) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ × ℕ ↦
       hk.mmd (empiricalFiniteMeasure fun i : Fin n.1 ↦ x i ω : Measure X)
         (empiricalFiniteMeasure fun i : Fin n.2 ↦ y i ω : Measure X)) atTop
         (𝓝 (hk.mmd P Q)) := by
-  filter_upwards [hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hx hP,
-    hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hy hQ] with ω h₁ h₂
+  filter_upwards [hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hx hxi hP,
+    hk.ae_tendsto_kernelMeanEmbedding_empiricalFiniteMeasure hy hyi hQ] with ω h₁ h₂
   simp only [mmd_def]
   rw [← prod_atTop_atTop_eq]
   exact ((h₁.comp tendsto_fst).sub (h₂.comp tendsto_snd)).norm

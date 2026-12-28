@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Kernel mean embeddings and universal kernels
@@ -58,6 +59,8 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   `Matrix.PosSemidef.integral_inner_sub_integral_inner` for a difference of measures.
 * `Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding_sub`: the coefficient
   `⟪Φ x, m μ - m ν⟫` is `∫ k x y dμ - ∫ k x y dν`.
+* `Matrix.PosSemidef.integral_norm_kolmogorovFeature_sub_sq`: the mean square distance of the
+  feature map from the mean embedding of a probability measure.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature`: on a compact space the feature map of a
   continuous kernel is integrable for every finite measure.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: an a.e. strongly measurable feature map
@@ -219,6 +222,16 @@ theorem inner_kernelMeanEmbedding (hk : Matrix.PosSemidef k) {μ ν : Measure X}
   dsimp only
   rw [real_inner_comm, inner_kolmogorovFeature_kernelMeanEmbedding hk hμ]
   exact integral_congr_ae (ae_of_all _ fun x ↦ hk.isHermitian.apply x y)
+
+/-- **The variance of the feature map.** If the canonical feature map `Φ` is square integrable for
+the probability measure `P`, its mean square distance from the mean embedding is
+`∫ k(x, x) dP - ‖m P‖²`. -/
+theorem integral_norm_kolmogorovFeature_sub_sq {P : Measure X} [IsProbabilityMeasure P]
+    (hk : Matrix.PosSemidef k) (hΦ : MemLp hk.kolmogorovFeature 2 P) :
+    ∫ x, ‖hk.kolmogorovFeature x - hk.kernelMeanEmbedding P‖ ^ 2 ∂P =
+      ∫ x, k x x ∂P - ‖hk.kernelMeanEmbedding P‖ ^ 2 := by
+  rw [kernelMeanEmbedding_def, MemLp.integral_norm_sub_integral_sq hΦ]
+  simp
 
 /-- **The kernel energy of a difference of measures.** The squared distance of two kernel mean
 embeddings is the double integral of `k` against `(μ - ν) ⊗ (μ - ν)`, written out as

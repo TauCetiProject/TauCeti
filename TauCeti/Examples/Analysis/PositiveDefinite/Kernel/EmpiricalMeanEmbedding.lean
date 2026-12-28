@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.EmpiricalMeanEmbedding
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Polynomial
+public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
@@ -52,7 +53,7 @@ theorem measureReal_sqrt_add_le_mmd_gaussianKernel_le (σ : ℝ) [IsProbabilityM
       (.of_forall fun x ↦ (gaussianKernel_self σ x).le) ht
 
 /-- The two-sample MMD is consistent for the Gaussian kernel and all laws on `ℝᵈ`. -/
-theorem ae_tendsto_mmd_gaussianKernel (σ : ℝ) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem ae_tendsto_mmd_gaussianKernel (σ : ℝ)
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {x y : ℕ → Ω → EuclideanSpace ℝ (Fin d)}
     (hx : IsIndependentIdenticallyDistributed μ x P)
     (hy : IsIndependentIdenticallyDistributed μ y Q) :
@@ -61,10 +62,13 @@ theorem ae_tendsto_mmd_gaussianKernel (σ : ℝ) [IsProbabilityMeasure P] [IsPro
         (empiricalFiniteMeasure fun i : Fin n.2 ↦ y i ω :
           Measure (EuclideanSpace ℝ (Fin d)))) atTop
       (𝓝 ((posSemidef_gaussianKernel σ).mmd P Q)) := by
+  have := hx.isProbabilityMeasure 0
+  have := hy.isProbabilityMeasure 0
   have hint := (posSemidef_gaussianKernel (d := d) σ).integrable_kolmogorovFeature_of_le
     (continuous_gaussianKernel σ) (C := 1) fun x ↦ by simp
   exact (posSemidef_gaussianKernel σ).ae_tendsto_mmd_empiricalFiniteMeasure_empiricalFiniteMeasure
-    hx hy (hint P) (hint Q)
+    hx.hasLaw (fun _ _ hij ↦ hx.iIndepFun.indepFun hij) hy.hasLaw
+    (fun _ _ hij ↦ hy.iIndepFun.indepFun hij) (hint P) (hint Q)
 
 end Gaussian
 
@@ -141,10 +145,9 @@ theorem mmd_empiricalFiniteMeasure_of_isEmpty {d : ℕ} {ι : Type*} [Fintype ι
     (posSemidef_gaussianKernel 0).mmd (empiricalFiniteMeasure x : Measure _) P = 1 := by
   have hint := (posSemidef_gaussianKernel (d := d) 0).integrable_kolmogorovFeature_of_le
     (continuous_gaussianKernel 0) (C := 1) (fun x ↦ by simp) P
-  rw [← sq_eq_sq₀ (by simp [Matrix.PosSemidef.mmd_def]) zero_le_one, Matrix.PosSemidef.mmd_def,
-    empiricalFiniteMeasure_of_isEmpty, FiniteMeasure.toMeasure_zero,
-    Matrix.PosSemidef.kernelMeanEmbedding_zero, zero_sub, norm_neg, ← real_inner_self_eq_norm_sq,
-    (posSemidef_gaussianKernel 0).inner_kernelMeanEmbedding hint hint]
+  rw [empiricalFiniteMeasure_of_isEmpty, FiniteMeasure.toMeasure_zero,
+    Matrix.PosSemidef.mmd_zero_left, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one,
+    ← real_inner_self_eq_norm_sq, (posSemidef_gaussianKernel 0).inner_kernelMeanEmbedding hint hint]
   simp [gaussianKernel_zero]
 
 end TauCeti.Examples.EmpiricalMeanEmbedding

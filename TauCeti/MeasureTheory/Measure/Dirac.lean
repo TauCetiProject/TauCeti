@@ -55,9 +55,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
   measure holds at its atom, with no measurability assumption.
 * `MeasureTheory.AEStronglyMeasurable.ae_eq_const_dirac` — an a.e. strongly measurable function is
-  a.e. equal to its value at the atom, with no assumption on singletons.
-* `MeasureTheory.AEStronglyMeasurable.ae_dirac` — an a.e. strongly measurable function for `μ` is
-  a.e. strongly measurable for the Dirac measure at `μ`-almost every point.
+  a.e. equal to its value at the atom, for a Hausdorff codomain and with no assumption on
+  singletons.
 * `MeasureTheory.Measure.map_dirac_of_aemeasurable` — the Dirac pushforward formula for a map
   that is only a.e. measurable.
 * `MeasureTheory.Measure.dirac_eq_dirac_iff_inseparable` — two points have equal Borel Dirac
@@ -176,27 +175,19 @@ theorem pure_le_ae_dirac (x : X) : pure x ≤ ae (dirac x) := fun _ hs ↦
     one_ne_zero ((dirac_apply_of_mem (mem_compl hx)).symm.trans (mem_ae_iff.1 hs))
 
 /-- A function that is almost everywhere strongly measurable for a Dirac measure is almost
-everywhere equal to its value at the atom. No measurability assumption on singletons is needed. -/
+everywhere equal to its value at the atom, if the codomain is a Hausdorff space. No measurability
+assumption on singletons is needed. -/
 theorem _root_.MeasureTheory.AEStronglyMeasurable.ae_eq_const_dirac {E : Type*} [TopologicalSpace E]
-    [TopologicalSpace.MetrizableSpace E] {f : X → E} {x : X}
+    [T2Space E] {f : X → E} {x : X}
     (hf : AEStronglyMeasurable f (dirac x)) : f =ᵐ[dirac x] fun _ ↦ f x := by
   have hx : f x = hf.mk f x := Filter.eventually_pure.1 (pure_le_ae_dirac x hf.ae_eq_mk)
-  have hs : MeasurableSet {y | hf.mk f y = hf.mk f x} :=
-    hf.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
-  filter_upwards [hf.ae_eq_mk, (ae_dirac_iff hs).2 rfl] with y h₁ h₂
-  rw [h₁, h₂, hx]
-
-/-- A function that is almost everywhere strongly measurable for `μ` is almost everywhere strongly
-measurable for the Dirac measure at `μ`-almost every point. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.ae_dirac {E : Type*} [TopologicalSpace E]
-    {μ : Measure X} {f : X → E} (hf : AEStronglyMeasurable f μ) :
-    ∀ᵐ x ∂μ, AEStronglyMeasurable f (dirac x) := by
-  have h : μ (toMeasurable μ {x | ¬f x = hf.mk f x}) = 0 :=
-    (measure_toMeasurable _).trans (ae_iff.1 hf.ae_eq_mk)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
-  refine ⟨hf.mk f, hf.stronglyMeasurable_mk,
-    ae_iff.2 (measure_mono_null (subset_toMeasurable μ _) ?_)⟩
-  rw [dirac_apply' _ (measurableSet_toMeasurable _ _), Set.indicator_of_notMem hx]
+  have hm := hf.stronglyMeasurable_mk
+  -- Almost everywhere, all simple approximants of the representative have their value at `x`.
+  have hs : ∀ᵐ y ∂dirac x, ∀ n, hm.approx n y = hm.approx n x :=
+    ae_all_iff.2 fun n ↦ (ae_dirac_iff ((hm.approx n).measurableSet_fiber _)).2 rfl
+  filter_upwards [hf.ae_eq_mk, hs] with y h₁ h₂
+  rw [h₁, hx]
+  exact tendsto_nhds_unique (hm.tendsto_approx y) (by simpa only [h₂] using hm.tendsto_approx x)
 
 /-- A Dirac measure leaves a map no room to be modified on a null set: pushing `Measure.dirac x`
 forward along a `Measure.dirac x`-a.e. measurable map is evaluating that map at `x`. -/

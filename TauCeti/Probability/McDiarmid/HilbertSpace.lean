@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.McDiarmid.Basic
 import TauCeti.Probability.Moments.Sample.Mean
-import TauCeti.Probability.Moments.Variance
 
 /-!
 # Sums of independent bounded vectors in a Hilbert space
@@ -44,27 +43,6 @@ variable {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, MeasurableSpace (
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {g : ∀ i, β i → E} {R : ι → ℝ}
 
-/-- The mean of the norm is at most `√(∑ i, R i ^ 2)`. -/
-private theorem integral_norm_sum_sub_integral_le (hg : ∀ i, MemLp (g i) 2 (ν i))
-    (hR : ∀ i, ∫ y, ‖g i y‖ ^ 2 ∂ν i ≤ R i ^ 2) :
-    ∫ x, ‖∑ i, (g i (x i) - ∫ y, g i y ∂ν i)‖ ∂Measure.pi ν ≤ √(∑ i, R i ^ 2) := by
-  borelize E
-  have hY (i : ι) : MemLp (fun y ↦ g i y - ∫ y, g i y ∂ν i) 2 (ν i) := (hg i).sub (memLp_const _)
-  have hX (i : ι) : MemLp (fun x : ∀ i, β i ↦ g i (x i) - ∫ y, g i y ∂ν i) 2 (Measure.pi ν) :=
-    (hY i).comp_measurePreserving (measurePreserving_eval ν i)
-  refine (le_abs_self _).trans <| ((memLp_finsetSum univ fun i _ ↦
-    hX i).norm.integrable_sq.abs_integral_le_sqrt_integral_sq prob_le_one).trans ?_
-  refine Real.sqrt_le_sqrt ?_
-  rw [integral_norm_sum_sq_of_pairwise_indepFun (fun i _ ↦ hX i) (fun i _ ↦ ?_)
-    fun i _ j _ hij ↦ (iIndepFun_pi fun i ↦ (hY i).aestronglyMeasurable.aemeasurable).indepFun hij]
-  · refine sum_le_sum fun i _ ↦ ?_
-    rw [integral_comp_eval (μ := ν) (i := i) (f := fun y ↦ ‖g i y - ∫ y, g i y ∂ν i‖ ^ 2)
-      ((hY i).aestronglyMeasurable.norm.pow 2), (hg i).integral_norm_sub_integral_sq]
-    exact (sub_le_self _ (sq_nonneg _)).trans (hR i)
-  · rw [integral_comp_eval (μ := ν) (i := i) (hY i).aestronglyMeasurable,
-      integral_sub ((hg i).integrable one_le_two) (integrable_const _)]
-    simp
-
 /-- The tail bound for strongly measurable functions that are bounded everywhere. -/
 private theorem measureReal_le_of_stronglyMeasurable (hg : ∀ i, StronglyMeasurable (g i))
     (hR : ∀ i x, ‖g i x‖ ≤ R i) {t : ℝ} (ht : 0 ≤ t) :
@@ -87,10 +65,9 @@ private theorem measureReal_le_of_stronglyMeasurable (hg : ∀ i, StronglyMeasur
     rw [coe_sum_toNNReal_sq_div_four fun i ↦ mul_nonneg zero_le_two (hR0 i)]
     simp
   have hmean : ∫ x, f x ∂Measure.pi ν ≤ √(∑ i, R i ^ 2) := by
-    refine integral_norm_sum_sub_integral_le
+    refine integral_norm_sum_sub_integral_pi_le
       (fun i ↦ .of_bound (hg i).aestronglyMeasurable (R i) (.of_forall (hR i))) fun i ↦ ?_
-    refine (integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) (integrable_const (R i ^ 2))
-      (.of_forall fun x ↦ pow_le_pow_left₀ (norm_nonneg _) (hR i x) 2)).trans_eq (by simp)
+    simpa using integral_norm_sq_le_of_ae_bound (μ := ν i) (f := g i) (.of_forall (hR i))
   calc _ ≤ (Measure.pi ν).real {x | t ≤ f x - ∫ y, f y ∂Measure.pi ν} :=
         measureReal_mono (Set.ofPred_subset_ofPred.2 fun x (hx : _ ≤ f x) ↦ by linarith)
     _ ≤ _ := hproxy ▸ hsub.measure_ge_le ht
@@ -115,9 +92,7 @@ theorem measureReal_sqrt_sum_sq_add_le_norm_sum_sub_integral_le
   choose g' hm hbound hgg' using h
   refine le_of_eq_of_le (measureReal_congr <| Filter.eventuallyEqSet_iff.2 ?_)
     (measureReal_le_of_stronglyMeasurable (ν := ν) hm hbound ht)
-  filter_upwards [ae_all_iff.2 fun i ↦
-    (measurePreserving_eval ν i).quasiMeasurePreserving.ae (hgg' i)] with x hx
-  simp only [Function.eval] at hx
-  simp only [hx, integral_congr_ae (hgg' _)]
+  filter_upwards [Measure.ae_eq_pi hgg'] with x hx
+  simp only [fun i ↦ congrFun hx i, integral_congr_ae (hgg' _)]
 
 end TauCeti.Probability
