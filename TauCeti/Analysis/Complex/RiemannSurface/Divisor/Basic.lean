@@ -54,14 +54,14 @@ open AlgebraicGeometry
 variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [TopologicalSpace Y]
   [ChartedSpace ℂ Y]
 
-private theorem finiteFibres_pullback (f : FiniteHolomorphicMap X Y) :
+private theorem tendstoCofinite_coe (f : FiniteHolomorphicMap X Y) :
     Filter.TendstoCofinite (f : X → Y) :=
   (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr f.finite_fiber
 
 /-- Pullback of a divisor by a finite holomorphic map. The coefficient at `x` is the coefficient
 at `f x`, multiplied by the local multiplicity of `f` at `x`. -/
 def divisorPullback (f : FiniteHolomorphicMap X Y) : WeilDivisor Y →+ WeilDivisor X :=
-  letI := finiteFibres_pullback f
+  letI := tendstoCofinite_coe f
   (Filter.TendstoCofinite.weightedPullback ℤ (f : X → Y) (localMultiplicity f)).toAddMonoidHom
 
 /-- The coefficient of a pulled-back divisor is the coefficient at the image point multiplied by
@@ -70,7 +70,7 @@ the local multiplicity. -/
 theorem coeff_divisorPullback (f : FiniteHolomorphicMap X Y) (D : WeilDivisor Y) (x : X) :
     WeilDivisor.coeff (divisorPullback f D) x =
       (localMultiplicity f x : ℤ) * WeilDivisor.coeff D (f x) := by
-  have := finiteFibres_pullback f
+  have := tendstoCofinite_coe f
   simpa only [WeilDivisor.coeff_eq_apply, divisorPullback, LinearMap.toAddMonoidHom_coe] using
     Filter.TendstoCofinite.weightedPullback_apply ℤ (f : X → Y) (localMultiplicity f) D x
 
@@ -144,7 +144,7 @@ theorem degree_divisorPullback (f : FiniteHolomorphicMap X Y)
     (D : WeilDivisor Y) :
     WeilDivisor.degree (divisorPullback f D) =
       (degree f : ℤ) * WeilDivisor.degree D := by
-  have := finiteFibres_pullback f
+  have := tendstoCofinite_coe f
   have h (y : Y) :
       Filter.TendstoCofinite.mapDomain (f : X → Y) (localMultiplicity f) y = degree f := by
     rw [Filter.TendstoCofinite.mapDomain_apply]

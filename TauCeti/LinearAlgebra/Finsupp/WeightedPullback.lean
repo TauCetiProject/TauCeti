@@ -36,7 +36,7 @@ noncomputable def weightedPullback : (β →₀ R) →ₗ[R] α →₀ R :=
   Finsupp.linearCombination R (mapDomain f fun a ↦ Finsupp.single a (d a : R))
 
 /-- Pulling back one basis vector gives its weighted fibre. -/
-theorem weightedPullback_single (b : β) :
+theorem weightedPullback_single_one (b : β) :
     weightedPullback R f d (Finsupp.single b 1) =
       ∑ a ∈ (finite_preimage_singleton f b).toFinset, Finsupp.single a (d a : R) := by
   rw [weightedPullback, Finsupp.linearCombination_single, one_smul, mapDomain_apply]

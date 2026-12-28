@@ -125,7 +125,7 @@ variable [Algebra.IsIntegral F F']
   [hfinite : ∀ P : Place k F, Finite {P' : Place k' F' // P'.restrict k F = P}]
 
 include hfinite in
-private theorem finiteFibres_restrict :
+private theorem tendstoCofinite_restrict :
     Filter.TendstoCofinite (fun P' : Place k' F' ↦ P'.restrict k F) :=
   (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun P ↦
     @Set.toFinite _ {P' : Place k' F' | P'.restrict k F = P} (hfinite P)
@@ -135,7 +135,7 @@ private theorem finiteFibres_restrict :
 the coefficient of `D` at the place `P` that `P'` lies over.  On a single place it is the formal
 sum `∑_{P' ∣ P} e(P' ∣ P) · P'`; see `TauCeti.Divisor.conorm_ofPoint`. -/
 noncomputable def conorm : Divisor k F →+ Divisor k' F' :=
-  letI := finiteFibres_restrict (k := k) (F := F) k' F'
+  letI := tendstoCofinite_restrict (k := k) (F := F) k' F'
   (Filter.TendstoCofinite.weightedPullback ℤ (fun P' : Place k' F' ↦ P'.restrict k F)
     (Place.ramificationIdx F)).toAddMonoidHom
 
@@ -144,7 +144,7 @@ of `F' / k'` is `e(P' ∣ P)` times the coefficient of `D` at the place `P` belo
 @[simp]
 theorem coeff_conorm (D : Divisor k F) (P' : Place k' F') :
     (conorm k' F' D).coeff P' = Place.ramificationIdx F P' * D.coeff (P'.restrict k F) := by
-  have := finiteFibres_restrict (k := k) (F := F) k' F'
+  have := tendstoCofinite_restrict (k := k) (F := F) k' F'
   simpa only [WeilDivisor.coeff_eq_apply, conorm, LinearMap.toAddMonoidHom_coe] using
     Filter.TendstoCofinite.weightedPullback_apply ℤ
       (fun Q : Place k' F' ↦ Q.restrict k F) (Place.ramificationIdx F) D P'
