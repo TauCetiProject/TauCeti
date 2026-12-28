@@ -198,7 +198,7 @@ variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 variable {tau : Representation ℤ (L ≃ₐ[k] L) N}
 
 /-- Precomposition by an intertwiner commutes with the Galois action on points. -/
-theorem _root_.Representation.IntertwiningMap.diagonalizablePointsAction_comp
+@[simp] theorem _root_.Representation.IntertwiningMap.diagonalizablePointsAction_comp
     (f : Representation.IntertwiningMap rho tau)
     (σ : L ≃ₐ[k] L) (t : Multiplicative N →* Lˣ) :
     rho.diagonalizablePointsAction σ (t.comp f.toLinearMap.toAddMonoidHom.toMultiplicative) =
