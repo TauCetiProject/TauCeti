@@ -32,7 +32,8 @@ reversing twice gives back the braiding of `C`.
 * `TauCeti.ReverseBraided.map`: the lax braided, respectively braided, functor induced by a lax
   braided, respectively braided, functor, through
   `CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv`;
-* `TauCeti.ReverseBraided.equiv`: the underlying category equivalence.
+* `TauCeti.ReverseBraided.equiv`: the underlying category equivalence, with identity unit and
+  counit.
 
 ## References
 
@@ -95,13 +96,35 @@ variable (C)
 
 @[simp] lemma ofRev_comp_toRev : ofRev C ⋙ toRev C = 𝟭 (ReverseBraided C) := rfl
 
-/-- Reversing the braiding leaves the underlying category equivalent. -/
-def equiv : C ≌ ReverseBraided C :=
-  CategoryTheory.Equivalence.mk (toRev C) (ofRev C) (Iso.refl _) (Iso.refl _)
+/-- Reversing the braiding leaves the underlying category equivalent, with identity unit and
+counit. -/
+def equiv : C ≌ ReverseBraided C where
+  functor := toRev C
+  inverse := ofRev C
+  unitIso := Iso.refl _
+  counitIso := Iso.refl _
+  functor_unitIso_comp X := Category.comp_id (𝟙 X)
 
 @[simp] lemma equiv_functor : (equiv C).functor = toRev C := rfl
 
 @[simp] lemma equiv_inverse : (equiv C).inverse = ofRev C := rfl
+
+@[simp] lemma equiv_unitIso : (equiv C).unitIso = Iso.refl (𝟭 C) := rfl
+
+@[simp] lemma equiv_counitIso : (equiv C).counitIso = Iso.refl (𝟭 (ReverseBraided C)) := rfl
+
+variable {C}
+
+@[simp] lemma equiv_unit_app (X : C) : (equiv C).unit.app X = 𝟙 X := rfl
+
+@[simp] lemma equiv_unitInv_app (X : C) : (equiv C).unitInv.app X = 𝟙 X := rfl
+
+@[simp] lemma equiv_counit_app (X : ReverseBraided C) : (equiv C).counit.app X = 𝟙 X := rfl
+
+@[simp] lemma equiv_counitInv_app (X : ReverseBraided C) : (equiv C).counitInv.app X = 𝟙 X :=
+  rfl
+
+variable (C)
 
 instance : (toRev C).IsEquivalence := (equiv C).isEquivalence_functor
 
@@ -161,6 +184,53 @@ variable {C}
   rfl
 @[simp] lemma ofRev_δ (X Y : ReverseBraided C) : Functor.OplaxMonoidal.δ (ofRev C) X Y = 𝟙 _ :=
   rfl
+
+@[simp] lemma toRev_map_associator_hom (X Y Z : C) :
+    (toRev C).map (α_ X Y Z).hom =
+      (α_ ((toRev C).obj X) ((toRev C).obj Y) ((toRev C).obj Z)).hom := rfl
+
+@[simp] lemma toRev_map_associator_inv (X Y Z : C) :
+    (toRev C).map (α_ X Y Z).inv =
+      (α_ ((toRev C).obj X) ((toRev C).obj Y) ((toRev C).obj Z)).inv := rfl
+
+/-! The unitor lemmas below are not `@[simp]`. Mathlib's simp lemmas
+`Functor.LaxMonoidal.left_unitality` and `Functor.LaxMonoidal.right_unitality` rewrite
+`(λ_ (F.obj X)).hom` and `(ρ_ (F.obj X)).hom` back into terms containing `F.map (λ_ X).hom` and
+`F.map (ρ_ X).hom`, and `Functor.OplaxMonoidal.left_unitality` and
+`Functor.OplaxMonoidal.right_unitality` do the same for the inverses. As simp lemmas these would
+therefore loop. Use them with `rw` or `simp only`. -/
+
+lemma toRev_map_leftUnitor_hom (X : C) :
+    (toRev C).map (λ_ X).hom = (λ_ ((toRev C).obj X)).hom := rfl
+
+lemma toRev_map_leftUnitor_inv (X : C) :
+    (toRev C).map (λ_ X).inv = (λ_ ((toRev C).obj X)).inv := rfl
+
+lemma toRev_map_rightUnitor_hom (X : C) :
+    (toRev C).map (ρ_ X).hom = (ρ_ ((toRev C).obj X)).hom := rfl
+
+lemma toRev_map_rightUnitor_inv (X : C) :
+    (toRev C).map (ρ_ X).inv = (ρ_ ((toRev C).obj X)).inv := rfl
+
+@[simp] lemma ofRev_map_associator_hom (X Y Z : ReverseBraided C) :
+    (ofRev C).map (α_ X Y Z).hom =
+      (α_ ((ofRev C).obj X) ((ofRev C).obj Y) ((ofRev C).obj Z)).hom := rfl
+
+@[simp] lemma ofRev_map_associator_inv (X Y Z : ReverseBraided C) :
+    (ofRev C).map (α_ X Y Z).inv =
+      (α_ ((ofRev C).obj X) ((ofRev C).obj Y) ((ofRev C).obj Z)).inv := rfl
+
+lemma ofRev_map_leftUnitor_hom (X : ReverseBraided C) :
+    (ofRev C).map (λ_ X).hom = (λ_ ((ofRev C).obj X)).hom := rfl
+
+lemma ofRev_map_leftUnitor_inv (X : ReverseBraided C) :
+    (ofRev C).map (λ_ X).inv = (λ_ ((ofRev C).obj X)).inv := rfl
+
+lemma ofRev_map_rightUnitor_hom (X : ReverseBraided C) :
+    (ofRev C).map (ρ_ X).hom = (ρ_ ((ofRev C).obj X)).hom := rfl
+
+lemma ofRev_map_rightUnitor_inv (X : ReverseBraided C) :
+    (ofRev C).map (ρ_ X).inv = (ρ_ ((ofRev C).obj X)).inv := rfl
 
 end Monoidal
 
