@@ -174,20 +174,16 @@ theorem isLocalizedFullyFaithful_localizerMorphism :
   have := Localization.essSurj (W.inverseImage P.ι).Q (W.inverseImage P.ι)
   have : G.Full := by
     refine G.full_of_comp_essSurj (W.inverseImage P.ι).Q fun X Y φ ↦ ?_
-    obtain ⟨ψ, hψ⟩ := Localization.exists_leftFraction W.Q W (e.hom.app X ≫ φ ≫ e.inv.app Y)
+    obtain ⟨φ', rfl⟩ : ∃ φ', φ = e.inv.app X ≫ φ' ≫ e.hom.app Y :=
+      ⟨e.hom.app X ≫ φ ≫ e.inv.app Y, by
+        simp [dsimp% e.inv_hom_id_app_assoc, dsimp% e.inv_hom_id_app]⟩
+    obtain ⟨ψ, rfl⟩ := Localization.exists_leftFraction W.Q W φ'
     obtain ⟨g, u, hf, hs⟩ := exists_leftFraction_inverseImage_ι hP ψ
     have := Localization.inverts (W.inverseImage P.ι).Q (W.inverseImage P.ι) _ g.hs
     refine ⟨g.map (W.inverseImage P.ι).Q (Localization.inverts _ _), ?_⟩
     rw [← cancel_mono (G.map ((W.inverseImage P.ι).Q.map g.s)), ← Functor.map_comp,
       MorphismProperty.LeftFraction.map_comp_map_s]
-    have h₁ := e.hom.naturality g.f
-    have h₂ := e.inv.naturality g.s
-    have h₃ := (ψ.map_comp_map_s W.Q (Localization.inverts _ _)).symm =≫ W.Q.map u
-    rw [← hψ] at h₃
-    dsimp at h₁ h₂ h₃
-    simp only [Category.assoc, ← W.Q.map_comp, ← hf, ← hs] at h₃
-    rw [← cancel_epi (e.hom.app X), ← h₁, ← cancel_mono (e.inv.app g.Y')]
-    simpa only [Category.assoc, h₂, dsimp% e.hom_inv_id_app g.Y', Category.comp_id] using h₃
+    simp [hf, hs, ← dsimp% NatIso.naturality_1 e, dsimp% e.hom_inv_id_app_assoc]
   have : G.Faithful := by
     refine (W.inverseImage P.ι).Q.faithful_of_comp_of_hasLeftCalculusOfFractions
       (W.inverseImage P.ι) G fun X Y f g h ↦ ?_
