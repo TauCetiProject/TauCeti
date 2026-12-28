@@ -368,14 +368,9 @@ theorem eq_zero_of_forall_mem_pow {U : Opens X} {s : X.presheaf.obj (op U)}
     refine Spf.structureSheaf.sections_ext_pow (IsAdicRing.ideal_spec A).2.1 hJ fun n ↦ ?_
     have hmem := map_mem_extension_sections (𝒥 ^ (n + 1)) f (hs n)
     rw [extension_pow_eq_idealSheaf he n] at hmem
-    replace hmem := (SheafOfModules.Submodule.mem_sections
-      (R := Spf.structureSheaf (IsAdicRing.ideal_spec A).2.1)).mp hmem
-    have hker := (Spf.idealSheaf_sections (IsAdicRing.ideal_spec A).2.1
-      (is_ideal_adic_pow hJ n.succ_pos) ((Opens.map f.hom.base).obj U)).le hmem
-    have h2 : (Spf.toQuotientSheaf (IsAdicRing.ideal_spec A).2.1
-        (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op ((Opens.map f.hom.base).obj U))
-          (f.hom.c.app (op U) s) = 0 := RingHom.mem_ker.mp hker
-    exact h2.trans (map_zero _).symm
+    replace hmem := (Spf.mem_idealSheaf_sections_iff (is_ideal_adic_pow hJ n.succ_pos)).mp hmem
+    rw [Spf.fromSpecQuotient_toHom] at hmem
+    exact hmem.trans (map_zero _).symm
   apply (stalkMap_bijective_of_isOpenImmersion f y).1
   rw [map_zero, map_zero]
   exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U y hx s).trans (by rw [h0, map_zero])
@@ -413,11 +408,8 @@ private def chartQuotientMap (n : ℕ) :
     have hmem := map_mem_extension_sections (𝒥 ^ (n + 1)) f (U := U.unop)
       ((SheafOfModules.Submodule.mem_sections (R := X.sheaf)).mpr hs)
     rw [extension_pow_eq_idealSheaf he n] at hmem
-    replace hmem := (SheafOfModules.Submodule.mem_sections
-      (R := Spf.structureSheaf (IsAdicRing.ideal_spec A).2.1)).mp hmem
-    have hker := (Spf.idealSheaf_sections (IsAdicRing.ideal_spec A).2.1
-      (is_ideal_adic_pow hJ n.succ_pos) ((Opens.map f.hom.base).obj U.unop)).le hmem
-    exact RingHom.mem_ker.mp hker)
+    replace hmem := (Spf.mem_idealSheaf_sections_iff (is_ideal_adic_pow hJ n.succ_pos)).mp hmem
+    rwa [Spf.fromSpecQuotient_toHom] at hmem)
 
 /-- The chart map sends the class of a section of `O_X` to the class of its image in `Spf A`. -/
 @[reassoc]
@@ -461,13 +453,8 @@ private theorem chartQuotientMap_app_injective
   have hmem : r ∈ (𝒥 ^ (n + 1)).sections (op W) := by
     refine (map_mem_extension_sections_iff _ f (subset_trans hWV hV)).mp ?_
     rw [extension_pow_eq_idealSheaf he n]
-    have hker : f.hom.c.app (op W) r ∈ RingHom.ker ((Spf.toQuotientSheaf
-        (IsAdicRing.ideal_spec A).2.1 (is_ideal_adic_pow hJ n.succ_pos)).hom.app
-          (op ((Opens.map f.hom.base).obj W))).hom := RingHom.mem_ker.mpr h0
-    exact (SheafOfModules.Submodule.mem_sections
-      (R := Spf.structureSheaf (IsAdicRing.ideal_spec A).2.1)).mpr
-      ((Spf.idealSheaf_sections (IsAdicRing.ideal_spec A).2.1
-        (is_ideal_adic_pow hJ n.succ_pos) ((Opens.map f.hom.base).obj W)).ge hker)
+    refine (Spf.mem_idealSheaf_sections_iff (is_ideal_adic_pow hJ n.succ_pos)).mpr ?_
+    rwa [Spf.fromSpecQuotient_toHom]
   have hrq : q |_ W = 0 := by
     rw [← hr]
     exact (_root_.SheafOfModules.Submodule.toQuotient_app_eq_zero_iff (𝒥 ^ (n + 1))).mpr hmem

@@ -150,47 +150,9 @@ private theorem ker_stalkMap_chart (f : Y ⟶ X)
   rw [h]
   exact Ideal.comap_map_of_bijective _ (stalkMap_bijective_of_isOpenImmersion f _)
 
-/-- On an open chart `f : Spf A ⟶ X` along which `𝒥` extends to the ideal sheaf `J^Δ`, the
-composite `Spec (A ⧸ J) ⟶ Spf A ⟶ X` kills the sections of `𝒥`. -/
-theorem specQuotientι_comp_c_app_eq_zero {A : Type u} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [IsAdicRing A] (f : ofSpf A ⟶ X) {J : Ideal A} (hJ : IsAdic J)
-    (he : 𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ) (U : Opens X)
-    (s : X.presheaf.obj (op U)) (hs : s ∈ 𝒥.sections (op U)) :
-    ((specQuotientι hJ).hom ≫ f.hom).c.app (op U) s = 0 := by
-  have hle : 𝒥 ≤ ker (specQuotientι hJ ≫ f) := by
-    exact (extension_le_iff_le_contraction.mp
-      (he.trans (ker_specQuotientι hJ).symm).le).trans (contraction_ker _ _).le
-  exact (mem_ker_sections_iff (specQuotientι hJ ≫ f)).mp
-    ((le_iff_sections (N₁ := 𝒥)).mp hle _ hs)
-
 namespace IsIdealOfDefinition
 
 variable (h : 𝒥.IsIdealOfDefinition)
-
-/-- **The quotient over an open chart.** If `f : Spf A ⟶ X` is an open immersion along which `𝒥`
-extends to the ideal sheaf `J^Δ`, then `Spec (A ⧸ J) ⟶ Spf A ⟶ X` factors through an open
-immersion `Spec (A ⧸ J) ⟶ X_𝒥` (EGA I, Ch. I, 10.5.2). -/
-theorem isOpenImmersion_quotientLift {A : Type u} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [IsAdicRing A] (f : ofSpf A ⟶ X)
-    (hf : LocallyRingedSpace.IsOpenImmersion f.hom) {J : Ideal A} (hJ : IsAdic J)
-    (he : 𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ) :
-    LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.quotientLift (h𝒥 := fun _ ↦ h.eq_bot_of_sections_eq_top)
-        ((specQuotientι hJ).hom ≫ f.hom) (specQuotientι_comp_c_app_eq_zero f hJ he)) := by
-  let g := specQuotientι hJ
-  have eg : g.hom = Spf.fromSpecQuotient hJ := forgetToLocallyRingedSpace_map_specQuotientι hJ
-  have hg : IsHomeomorph g.hom.base := eg.symm ▸ Spf.fromSpecQuotient_isHomeomorph hJ
-  have hs : ∀ z, Function.Surjective (g.hom.stalkMap z) := by
-    rw [eg]
-    exact Spf.fromSpecQuotient_stalk_surjective hJ
-  have : LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f) := hf
-  refine LocallyRingedSpace.isOpenImmersion_of_comp_quotientι_eq (g.hom ≫ f.hom)
-    (hf.base_open.comp hg.isOpenEmbedding) ?_
-    (ker_stalkMap_chart f g hg.isInducing (he.trans (ker_specQuotientι hJ).symm)) _
-    (LocallyRingedSpace.quotientLift_quotientι _ _)
-  intro z
-  rw [LocallyRingedSpace.stalkMap_comp]
-  exact (hs z).comp (stalkMap_bijective_of_isOpenImmersion f _).surjective
 
 private theorem exists_quotient_chart (x : X) :
     ∃ (A : Type u) (_ : CommRing A) (_ : TopologicalSpace A) (_ : IsTopologicalRing A)
@@ -199,18 +161,32 @@ private theorem exists_quotient_chart (x : X) :
         X.toLocallyRingedSpace.quotient 𝒥 fun _ ↦ h.eq_bot_of_sections_eq_top),
         x ∈ Set.range φ.base ∧ LocallyRingedSpace.IsOpenImmersion φ := by
   obtain ⟨A, _, _, _, _, f, hf, ⟨y, rfl⟩, J, hJ, he⟩ := isIdealOfDefinition_iff.mp h x
+  let g := specQuotientι hJ
+  have eg : g.hom = Spf.fromSpecQuotient hJ := forgetToLocallyRingedSpace_map_specQuotientι hJ
+  have hg : IsHomeomorph g.hom.base := eg.symm ▸ Spf.fromSpecQuotient_isHomeomorph hJ
+  have hs : ∀ z, Function.Surjective (g.hom.stalkMap z) := by
+    rw [eg]
+    exact Spf.fromSpecQuotient_stalk_surjective hJ
+  have hker : 𝒥.extension f = ker g := he.trans (ker_specQuotientι hJ).symm
+  have hle : 𝒥 ≤ ker (g ≫ f) := by
+    rw [← contraction_ker, ← extension_le_iff_le_contraction, hker]
+  have hzero : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      (g.hom ≫ f.hom).c.app (op U) s = 0 :=
+    fun U s hmem ↦ (mem_ker_sections_iff (g ≫ f)).mp ((le_iff_sections (N₁ := 𝒥)).mp hle _ hmem)
   refine ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, f, hf, J,
-    LocallyRingedSpace.quotientLift _ (specQuotientι_comp_c_app_eq_zero f hJ he), ?_,
-    h.isOpenImmersion_quotientLift f hf hJ he⟩
-  have eg : (specQuotientι hJ).hom = Spf.fromSpecQuotient hJ :=
-    forgetToLocallyRingedSpace_map_specQuotientι hJ
-  have hg : IsHomeomorph (specQuotientι hJ).hom.base :=
-    eg.symm ▸ Spf.fromSpecQuotient_isHomeomorph hJ
-  obtain ⟨z, hz⟩ := hg.surjective y
-  refine ⟨z, ?_⟩
-  -- The formal scheme of Spec has the same locally ringed space as Spec.
-  erw [LocallyRingedSpace.quotientLift_base, LocallyRingedSpace.comp_base, TopCat.comp_app]
-  exact congrArg f.hom.base hz
+    LocallyRingedSpace.quotientLift _ hzero, ?_, ?_⟩
+  · obtain ⟨z, hz⟩ := hg.surjective y
+    refine ⟨z, ?_⟩
+    -- The formal scheme of Spec has the same locally ringed space as Spec.
+    erw [LocallyRingedSpace.quotientLift_base, LocallyRingedSpace.comp_base, TopCat.comp_app]
+    exact congrArg f.hom.base hz
+  · have : LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f) := hf
+    refine LocallyRingedSpace.isOpenImmersion_of_comp_quotientι_eq (g.hom ≫ f.hom)
+      (hf.base_open.comp hg.isOpenEmbedding) ?_ (ker_stalkMap_chart f g hg.isInducing hker) _
+      (LocallyRingedSpace.quotientLift_quotientι _ hzero)
+    intro z
+    rw [LocallyRingedSpace.stalkMap_comp]
+    exact (hs z).comp (stalkMap_bijective_of_isOpenImmersion f _).surjective
 
 /-- The ordinary scheme cut out by an ideal of definition. Its underlying locally ringed
 space is exposed to identify its points and opens with those of the formal scheme. -/
