@@ -140,12 +140,14 @@ private theorem lintegral_reweightedPairMeasure (hN : Measurable N) (hρ : Measu
     (measurable_pairWeight hρ).comp (show Measurable fun x : Fin 2 → G ↦ (x 0, x 1) by fun_prop)
   have hg : Measurable fun x : Fin 2 → G ↦ F (x 0, x 1 - x 0) := hF.comp ho
   rw [reweightedPairMeasure, lintegral_map hF ho, lintegral_withDensity_eq_lintegral_mul _ hw hg,
-    mul_comm, Measure.lintegral_factorialMomentMeasure (N := fun ω ↦ (N ω : Measure G))
+    mul_comm (fun x : Fin 2 → G ↦ pairWeight ρ (x 0) (x 1))
+      (fun x ↦ F (x 0, x 1 - x 0)),
+    Measure.lintegral_factorialMomentMeasure (N := fun ω ↦ (N ω : Measure G))
       ((PointMeasure.measurable_factorialMeasure 2).comp hN).aemeasurable
       (hg.mul hw).aemeasurable]
   refine lintegral_congr fun ω ↦ ?_
   rw [(N ω).isIntegerValued.pairSum_eq_lintegral_factorialMeasure]
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- The value of `reweightedPairMeasure` on a measurable set. -/
 private theorem reweightedPairMeasure_apply (hN : Measurable N) (hρ : Measurable ρ)
