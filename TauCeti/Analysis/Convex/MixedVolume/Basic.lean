@@ -26,11 +26,12 @@ polytopes of `n` Laurent polynomials in `n` variables is the number of their com
 torus for generic coefficients (Bernstein's theorem).
 
 The formula makes sense for arbitrary sets, and symmetry (`mixedVolume_comp_perm`) holds in that
-generality. Its properties as a mixed volume need nonempty compact convex sets (convex bodies):
-unbounded convex sets can have Minkowski sums of infinite volume, which `volume.real` truncates to
-`0`; for `n ≥ 1` and finite point sets every Minkowski sum in the formula is null; and with an
-empty argument every Minkowski sum containing it is empty. For `n = 0` the only subfamily is the
-empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
+generality. Its properties as a mixed volume (Minkowski's theorem, multiadditivity and
+nonnegativity, in `TauCeti.Analysis.Convex.MixedVolume.Minkowski`) need nonempty bounded convex
+sets: unbounded convex sets can have Minkowski sums of infinite volume, which `volume.real`
+truncates to `0`; for `n ≥ 1` and finite point sets every Minkowski sum in the formula is null; and
+with an empty argument every Minkowski sum containing it is empty. For `n = 0` the only subfamily is
+the empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
 
 ## Main definitions
 
@@ -73,8 +74,8 @@ namespace TauCeti
 /-- The mixed volume of `n` subsets of `Fin n → ℝ`, by inclusion–exclusion over the Minkowski sums
 of subfamilies: `∑_I (-1)^(n + #I) volume.real (∑_{i ∈ I} P i)`, the empty sum being `{0}`. With
 this normalization the mixed volume of `n` copies of a nonempty convex set `P` is `n!` times
-`volume.real P`. The mixed-volume properties need convex bodies, since `volume.real` sends infinite
-volumes to `0`. -/
+`volume.real P`. The mixed-volume properties need nonempty bounded convex sets; in particular
+`volume.real` sends infinite volumes to `0`. -/
 noncomputable def mixedVolume {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) : ℝ :=
   ∑ I : Finset (Fin n), (-1 : ℝ) ^ (n + #I) * volume.real (∑ i ∈ I, P i)
 
