@@ -30,7 +30,6 @@ coordinates are regrouped (`TauCeti.cornerCoordProdEquiv`).
 
 ## Main results
 
-* `TauCeti.IsCornerChartAt.exists_radius_eq`: a corner chart restricts to one of any smaller radius.
 * `TauCeti.IsCornerChartAt.exists_prod`: the product of two corner charts is a corner chart.
 * `TauCeti.IsCornerChartAt.range_mfderiv_prodMap_comp_inr`: along the stratum, the range of the
   derivative of the product map is the product of the ranges.
@@ -71,19 +70,22 @@ theorem cornerCoordProdEquiv_apply (q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F�
       ((fun i ↦ q.1 (Sum.inl i), q.2.1), (fun i ↦ q.1 (Sum.inr i), q.2.2)) :=
   (rfl)
 
-/-- The depth coordinates of a pair at the indices of the first component. -/
+/-- The coordinates of a pair, from those of its two components. -/
 @[simp]
+theorem cornerCoordProdEquiv_symm_apply (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) :
+    (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm p = (Sum.elim p.1.1 p.2.1, (p.1.2, p.2.2)) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, cornerCoordProdEquiv_apply]
+  rfl
+
+/-- The depth coordinates of a pair at the indices of the first component. -/
 theorem cornerCoordProdEquiv_symm_apply_fst_inl (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₀) :
     ((cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inl i) = p.1.1 i := by
-  obtain ⟨q, rfl⟩ := (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).surjective p
-  rw [ContinuousLinearEquiv.symm_apply_apply, cornerCoordProdEquiv_apply]
+  simp only [cornerCoordProdEquiv_symm_apply, Sum.elim_inl]
 
 /-- The depth coordinates of a pair at the indices of the second component. -/
-@[simp]
 theorem cornerCoordProdEquiv_symm_apply_fst_inr (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₁) :
     ((cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inr i) = p.2.1 i := by
-  obtain ⟨q, rfl⟩ := (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).surjective p
-  rw [ContinuousLinearEquiv.symm_apply_apply, cornerCoordProdEquiv_apply]
+  simp only [cornerCoordProdEquiv_symm_apply, Sum.elim_inr]
 
 /-- **The product of two corner balls of the same radius is a corner ball**, for the maximum norm on
 the product of the transverse directions. -/
@@ -97,58 +99,6 @@ theorem cornerCoordProdEquiv_mem_prod_cornerBall {δ : ℝ} {q : (ι₀ ⊕ ι�
 end Coordinates
 
 namespace IsCornerChartAt
-
-/-! ### Restricting the radius -/
-
-section Radius
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {B : Type*} [TopologicalSpace B] [ChartedSpace H B]
-  {L ι F : Type*} [TopologicalSpace L] [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {O : Set L} {δ : ℝ} {χ : O ≃ₜ cornerBall ι F δ} {w : L} {g : L → B} {G : (ι → ℝ) × F → B}
-
-/-- **Restricting a corner chart to a smaller radius.** For `0 < δ' ≤ δ`, the points of a corner
-chart of radius `δ` whose coordinates lie in the corner ball of radius `δ'` form a corner chart of
-radius `δ'`, with the same coordinates and the same extension of the map. -/
-theorem exists_radius_eq (h : IsCornerChartAt I χ w g G) {δ' : ℝ} (hδ' : 0 < δ') (hle : δ' ≤ δ) :
-    ∃ (O' : Set L) (χ' : O' ≃ₜ cornerBall ι F δ'), IsCornerChartAt I χ' w g G ∧
-      ∀ w' : O', ∃ hw' : w'.val ∈ O, (χ' w').val = (χ ⟨w', hw'⟩).val := by
-  have hsub {s : (ι → ℝ) × F} (hs : s ∈ cornerBall ι F δ') : s ∈ cornerBall ι F δ := by
-    rw [mem_cornerBall] at hs ⊢
-    exact ⟨fun i ↦ ⟨(hs.1 i).1, (hs.1 i).2.trans_le hle⟩, hs.2.trans_le hle⟩
-  -- The corner ball of radius `δ'` is open in that of radius `δ`.
-  have hopen : IsOpen {w' : O | (χ w').val ∈ cornerBall ι F δ'} := by
-    have hU : IsOpen {s : (ι → ℝ) × F | (∀ i, s.1 i < δ') ∧ dist s.2 0 < δ'} := by
-      simp only [ofPred_and, ofPred_forall]
-      exact (isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const).inter
-        (isOpen_lt (by fun_prop) continuous_const)
-    convert hU.preimage (continuous_subtypeVal.comp χ.continuous) using 1
-    ext w'
-    have := (mem_cornerBall.1 (χ w').property).1
-    simp only [mem_ofPred_eq, mem_cornerBall, mem_preimage, Function.comp_apply]
-    exact and_congr_left fun _ ↦ forall_congr' fun i ↦ and_iff_right (this i).1
-  let O' : Set L := Subtype.val '' {w' : O | (χ w').val ∈ cornerBall ι F δ'}
-  have hO (w' : O') : w'.val ∈ O := let ⟨v, _, hv⟩ := w'.property; hv ▸ v.property
-  have hχ (w' : O') : (χ ⟨w', hO w'⟩).val ∈ cornerBall ι F δ' := by
-    obtain ⟨_, v, hv, rfl⟩ := w'
-    exact hv
-  let χ' : O' ≃ₜ cornerBall ι F δ' :=
-    { toFun w' := ⟨(χ ⟨w', hO w'⟩).val, hχ w'⟩
-      invFun s := ⟨(χ.symm ⟨s, hsub s.property⟩).val, _, by
-        rw [mem_ofPred_eq, χ.apply_symm_apply]
-        exact s.property, rfl⟩
-      left_inv w' := Subtype.ext (congrArg Subtype.val (χ.symm_apply_apply ⟨w', hO w'⟩) :)
-      right_inv s := Subtype.ext
-        (congrArg Subtype.val (χ.apply_symm_apply ⟨s, hsub s.property⟩) :)
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  have h0 : (0 : (ι → ℝ) × F) ∈ cornerBall ι F δ' := by
-    simp [hδ']
-  exact ⟨O', χ', ⟨h.isOpen.isOpenMap_subtypeVal _ hopen,
-    ⟨⟨w, h.mem⟩, by rwa [mem_ofPred_eq, h.apply_self], rfl⟩, h.apply_self, h.contMDiffAt,
-    fun w' ↦ h.apply_eq ⟨w', hO w'⟩⟩, fun w' ↦ ⟨hO w', rfl⟩⟩
-
-end Radius
 
 /-! ### The product -/
 

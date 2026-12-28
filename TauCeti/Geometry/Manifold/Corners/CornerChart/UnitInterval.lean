@@ -149,10 +149,9 @@ theorem exists_isCornerChartAt_unitInterval (t : I)
       {e : ({0, 1} : Set I) // t = e}
     exact ⟨1, O, δ, χ, G, by simp, hχ, fun s hs e he ↦ (hne (hO s hs) e he).elim,
       fun _ e ↦ isEmptyElim e, fun _ ↦ hG⟩
-  · have ht' : t = 0 ∨ t = 1 := by
-      rw [mem_Ioo, unitInterval.coe_pos, unitInterval.coe_lt_one, unitInterval.pos_iff_ne_zero,
-        unitInterval.lt_one_iff_ne_one, not_and_or, not_not, not_not] at ht
-      exact ht
+  · have ht' : t = 0 ∨ t = 1 :=
+      ((or_assoc.2 (eq_endpoints_or_mem_Ioo_of_mem_Icc t.property)).resolve_right ht).imp
+        Subtype.ext Subtype.ext
     let : Unique {e : ({0, 1} : Set I) // t = e} :=
       { default := ⟨⟨t, ht'⟩, rfl⟩
         uniq e := Subtype.ext (Subtype.ext e.property.symm) }

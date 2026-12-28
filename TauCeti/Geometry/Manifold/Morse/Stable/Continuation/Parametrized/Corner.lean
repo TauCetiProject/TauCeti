@@ -42,7 +42,8 @@ a topological manifold with corners of dimension `ind x - ind r + 1`. Consequent
 * its boundary `∂H(x, r)` is locally collared, and by M. Brown's theorem it is collared
   (`IsParametrizedMorseSmaleMap.isCollared_morseParametrizedSpaceBoundary`);
 * `∂H(x, r)` is a topological manifold of dimension `ind x - ind r`, corners included
-  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_morseParametrizedSpaceBoundary`).
+  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_morseParametrizedSpaceBoundary`), so it is
+  finite when `ind x = ind r` (`IsParametrizedMorseSmaleMap.finite_morseParametrizedSpaceBoundary`).
 
 These are the hypotheses on the boundary in the existence theorem for representing parametrized
 chain systems of fundamental classes
@@ -77,6 +78,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`:
   the boundary of a parametrized space is locally collared, and collared.
 * `nonempty_chartedSpace_morseParametrizedSpaceBoundary`: the boundary of a parametrized space is a
   manifold of dimension `ind x - ind r`.
+* `finite_morseParametrizedSpaceBoundary`: the boundary of a parametrized space is finite when
+  `ind x ≤ ind r`.
 
 ## References
 
@@ -136,30 +139,6 @@ variable (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ) (hΨΦ : ∀ (t : I) (
   (hdense₀ : ∀ y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
   (hdense₁ : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ y) ⊆ closure (range c₁))
 
-include h h0 h1 hΨ in
-/-- **Transversality along the strata of `[0, 1] × W^u_{X₀}(a)`.** At a point `(t, y)` over a point
-of `W^s_{X₁}(b)`, the derivative of the homotopy carries `T × T_y W^u_{X₀}(a)` onto a subspace which
-with the tangent space of `W^s_{X₁}(b)` spans the tangent space of `M'`, where `T` is any subspace
-of the parameter direction that is everything when `0 < t < 1`. -/
-private theorem map_prod_sup_eq_top {t : I} {y : M} {a : M} {b : M'}
-    (ha : y ∈ hX₀.flow.unstableSet a) (hb : Ψ t y ∈ hX₁.flow.stableSet b) {T : Submodule ℝ ℝ}
-    (hT : (t : ℝ) ∈ Ioo 0 1 → T = ⊤) :
-    ((T.prod (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y))).map
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) (↑t, y)).toLinearMap :
-          Submodule ℝ E') ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Ψ t y)) = ⊤ := by
-  by_cases ht : (t : ℝ) ∈ Ioo 0 1
-  · rw [hT ht]
-    exact isParametrizedMorseSmaleMap_iff.1 h (z := (↑t, y)) ⟨⟨ht, ha⟩, hb⟩
-  · have he : (t : ℝ) = 0 ∨ (t : ℝ) = 1 := by
-      by_contra hne
-      exact ht ⟨t.property.1.lt_of_ne fun h ↦ hne (Or.inl h.symm),
-        t.property.2.lt_of_ne fun h ↦ hne (Or.inr h)⟩
-    exact eq_top_mono (sup_le_sup_right (Submodule.map_mono (Submodule.prod_mono bot_le le_rfl)) _)
-      ((hasTransverseEdges_of_isMorseSmaleMap h0 h1 fun z _ ↦
-        hΨ.mdifferentiableAt one_ne_zero).map_sup_span_mtangentConeAt_eq_top (z := (↑t, y))
-          (mem_parametrizedPairSlice.2 ⟨t.property, ha, hb⟩) he)
-
 /-- The depth coordinates of `[0, 1] × Ū(x)` at a pair `u` of a parameter and a broken
 half-trajectory: the ends of `[0, 1]` equal to the parameter, and the breaks of the
 half-trajectory. -/
@@ -213,7 +192,9 @@ private theorem exists_isCornerChartAt_prod_morseLatourCell [Countable ι]
     exact ⟨fun e ↦ (hz₀ ⟨_, hu₀⟩ e).trans (Eq.congr (congrFun hu.1.1 e).symm rfl),
       fun z ↦ (hz₁ ⟨_, hu₁⟩ z).trans (Eq.congr (congrFun hu.2.1 z).symm rfl)⟩
   · obtain ⟨a, -, ha⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₀ u.2
-    refine eq_top_mono (sup_le_sup_right ?_ _) (map_prod_sup_eq_top h h0 h1 hΨ ha hb hT)
+    refine eq_top_mono (sup_le_sup_right ?_ _) (h.map_prod_sup_span_mtangentConeAt_eq_top h0 h1
+      (fun _ _ ↦ hΨ.mdifferentiableAt one_ne_zero) (z := ((u.1 : ℝ), u.2.val.1))
+        (mem_parametrizedPairSlice.2 ⟨u.1.property, ha, hb⟩) hT)
     refine (Submodule.map_mono (Submodule.prod_mono le_rfl (ht a ha))).trans_eq ?_
     exact (congrArg _ (hχ₀.range_mfderiv_prodMap_comp_inr hχ₁)).symm.trans
       (hχ.range_mfderiv_comp_comp_inr (hΨu.mdifferentiableAt one_ne_zero)).symm
@@ -259,12 +240,14 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
     (Homeomorph.prodAssoc _ _ _).subtype fun p ↦ by
       rw [mem_morseParametrizedSpace]
       exact Eq.congr (hΨΦ _ _) rfl
+  have he (w' : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r') :
+      (e.symm w').val = ((w'.val.1, w'.val.2.1), w'.val.2.2) := rfl
   obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ :=
     (h₁.neg hf₁).exists_homeomorph_cornerBall_fiberProduct hf₁.neg hc₁' (fun y ↦ by
       rw [hr]
       exact Ioo_neg_neg_subset_closure_range_neg
         (hdense₁ (Set.equivOfEq criticalPoints_neg y))) (S := S) (w := e.symm w) (fun _ ↦ Iff.rfl)
-      hχ₀ fun q hq ↦ by
+      (by rwa [he]) fun q hq ↦ by
         rw [← hX₁.stableSet_eq_unstableSet_neg hf₁] at hq ⊢
         exact ht₀ q hq
   have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
@@ -275,8 +258,7 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
     hO.preimage e.symm.continuous, hwO, hδ, fun w' ↦ ?_⟩
   · rw [Nat.card_sum, ← hr]
     -- The breaks at the target in `hm` are those of `e.symm w`, whose components are those of `w`.
-    change m + Nat.card {z : criticalPoints 𝓘(ℝ, E') (-f₁) //
-      w.val.2.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp hc₁' r' z)} + _ = _ at hm
+    simp only [he] at hm
     omega
   · obtain ⟨⟨hw₀, hl⟩, hsub₁, hz₁⟩ := hχ ⟨e.symm w', w'.property⟩
     exact ⟨⟨(hsub₀ _ hw₀).1, (hsub₀ _ hw₀).2, hsub₁⟩, fun i ↦ hl (.inl i) ▸ (hz₀ ⟨_, hw₀⟩).1 i,
@@ -438,6 +420,20 @@ theorem nonempty_chartedSpace_morseParametrizedSpaceBoundary [Countable ι] {d :
   have hk := Nat.card_pos (α := MorseParametrizedCornerIndex hc₀ hc₁ w.val)
   exact hO.exists_openPartialHomeomorph_of_homeomorph_cornerBall χ hB
     (by rw [finrank_euclideanSpace_fin]; omega) hwO
+
+/-- **The boundary of a parametrized space of dimension at most one is finite.** If
+`ind x ≤ ind r`, only finitely many configurations from `x` to `r` lie at an end of the homotopy or
+are broken: `∂H(x, r)` is a compact manifold of dimension zero. -/
+theorem finite_morseParametrizedSpaceBoundary [Countable ι]
+    (hxr : manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r).Finite := by
+  have := IsMorseSmale.compactSpace_morseParametrizedSpace Φ h₀ h₁ hf₀ hf₁
+    (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x r
+  obtain ⟨hC⟩ := h.nonempty_chartedSpace_morseParametrizedSpaceBoundary (d := 0) hΨΦ h0 h1 h₀ h₁ hf₀
+    hΨ hc₀ hc₁ hdense₀ hdense₁ fun hrx ↦ by omega
+  exact (IsMorseSmale.isClosed_morseParametrizedSpaceBoundary hc₀ hc₁ h₀ h₁ hf₀ x r hdense₀
+    hdense₁).isCompact.finite
+      (isDiscrete_iff_discreteTopology.2 (hC.discreteTopology (EuclideanSpace ℝ (Fin 0))))
 
 end IsParametrizedMorseSmaleMap
 
