@@ -85,14 +85,14 @@ variable {N : Type} {Y : Type u} [TopologicalSpace Y]
 variable (N Y) in
 /-- A singular simplex of `Y` of any dimension, with vertices labelled by a finite nonempty set of
 elements of `N`: a map to `Y` from the closed simplex on that set. -/
-structure LabelledSimplex where
+structure LabeledSimplex where
   /-- The set of labels. -/
   verts : Finset N
   nonempty : verts.Nonempty
   /-- The singular simplex. -/
   map : C(StandardSimplex verts, Y)
 
-namespace LabelledSimplex
+namespace LabeledSimplex
 
 /-- The closed simplex on `s`, as a set of vectors of barycentric coordinates. -/
 private abbrev hull (s : Finset N) : Set (N →₀ ℝ) :=
@@ -102,7 +102,7 @@ private theorem hull_mono {s t : Finset N} (h : s ⊆ t) : hull s ⊆ hull t :=
   convexHull_mono (Finset.coe_subset.2 (Finset.image_subset_image h))
 
 /-- Labelled simplices are ordered by restriction to faces. -/
-instance : PartialOrder (LabelledSimplex N Y) where
+instance : PartialOrder (LabeledSimplex N Y) where
   le A B := ∃ h : A.verts ⊆ B.verts, ∀ x : StandardSimplex A.verts,
     B.map ⟨x.val, hull_mono h x.property⟩ = A.map x
   le_refl A := ⟨subset_rfl, fun _ ↦ rfl⟩
@@ -114,31 +114,31 @@ instance : PartialOrder (LabelledSimplex N Y) where
     congr
     exact ContinuousMap.ext fun x ↦ (h₁.2 x).symm
 
-theorem le_def {A B : LabelledSimplex N Y} : A ≤ B ↔ ∃ h : A.verts ⊆ B.verts,
+theorem le_def {A B : LabeledSimplex N Y} : A ≤ B ↔ ∃ h : A.verts ⊆ B.verts,
     ∀ x : StandardSimplex A.verts, B.map ⟨x.val, hull_mono h x.property⟩ = A.map x := Iff.rfl
 
 /-- The set of labels, as a face of the full simplex on `N`. -/
-def face (A : LabelledSimplex N Y) : Face (⊤ : AbstractSimplicialComplex N) :=
+def face (A : LabeledSimplex N Y) : Face (⊤ : AbstractSimplicialComplex N) :=
   ⟨A.verts, AbstractSimplicialComplex.mem_top_iff.2 A.nonempty⟩
 
 /-- The barycentre of the closed simplex on which `A` is defined. -/
-def bary (A : LabelledSimplex N Y) : N →₀ ℝ :=
+def bary (A : LabeledSimplex N Y) : N →₀ ℝ :=
   faceBarycenter (⊤ : AbstractSimplicialComplex N) A.face
 
-theorem bary_mem (A : LabelledSimplex N Y) : A.bary ∈ hull A.verts :=
+theorem bary_mem (A : LabeledSimplex N Y) : A.bary ∈ hull A.verts :=
   faceBarycenter_mem ⊤ A.face
 
 /-- The polyhedron of the poset of labelled simplices of `Y`. Its points are convex combinations of
 chains of labelled simplices. -/
 abbrev Model (N : Type) (Y : Type u) [TopologicalSpace Y] : Type u :=
-  Realization (orderComplex (LabelledSimplex N Y))
+  Realization (orderComplex (LabeledSimplex N Y))
 
 /-- A point of `Model N Y`, a convex combination of labelled simplices `A`, gives the same
 convex combination of the barycentres of the `A`. -/
 abbrev point (x : Model N Y) : N →₀ ℝ :=
-  (orderComplex (LabelledSimplex N Y)).linearExtension bary x
+  (orderComplex (LabeledSimplex N Y)).linearExtension bary x
 
-theorem point_mem {x : Model N Y} {B : LabelledSimplex N Y}
+theorem point_mem {x : Model N Y} {B : LabeledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : point x ∈ hull B.verts :=
   (convex_convexHull ℝ _).linearExtension_mem fun A hA ↦ hull_mono (h A hA).1 A.bary_mem
 
@@ -147,7 +147,7 @@ def evalFun (x : Model N Y) : Y :=
   have h := AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (support_mem _ x)
   h.choose.map ⟨point x, point_mem fun _ hA ↦ h.choose_spec.2 hA⟩
 
-theorem evalFun_eq {x : Model N Y} {B : LabelledSimplex N Y}
+theorem evalFun_eq {x : Model N Y} {B : LabeledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : evalFun x = B.map ⟨point x, point_mem h⟩ :=
   ((h _ (AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex
     (support_mem _ x)).choose_spec.1).2 _).symm
@@ -172,14 +172,14 @@ theorem continuous_evalFun : Continuous (evalFun (N := N) (Y := Y)) := by
 largest element `B` it is the affine map onto barycentres of faces, followed by `B`. -/
 def eval : C(Model N Y, Y) := ⟨evalFun, continuous_evalFun⟩
 
-theorem eval_eq {x : Model N Y} {B : LabelledSimplex N Y}
+theorem eval_eq {x : Model N Y} {B : LabeledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : eval x = B.map ⟨point x, point_mem h⟩ :=
   evalFun_eq h
 
 /-! ### Labelled points -/
 
 /-- The point `y` as a singular `0`-simplex with label `v`. -/
-def pointSimplex (v : N) (y : Y) : LabelledSimplex N Y :=
+def pointSimplex (v : N) (y : Y) : LabeledSimplex N Y :=
   ⟨{v}, Finset.singleton_nonempty v, .const _ y⟩
 
 /-- The vertex of the polyhedron of labelled simplices given by `y` and the label `v`. -/
@@ -196,7 +196,7 @@ variable {κ : Type v} {L : AbstractSimplicialComplex κ}
 /-- A map `ψ : |L| → Y` restricts to a singular simplex on every face of `L`, with vertices labelled
 through `j`. -/
 def faceSimplex (j : κ ↪ N) (ψ : C(Realization L, Y)) :
-    Face L.toPreAbstractSimplicialComplex →o LabelledSimplex N Y where
+    Face L.toPreAbstractSimplicialComplex →o LabeledSimplex N Y where
   toFun s :=
     { verts := s.val.image j
       nonempty := (L.isRelLowerSet_faces.prop_of_mem s.property).image j
@@ -268,7 +268,7 @@ theorem eval_lift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Realization L) 
 section Compare
 
 variable (f : SimplicialMap L.toPreAbstractSimplicialComplex
-  (orderComplex (LabelledSimplex N Y)).toPreAbstractSimplicialComplex)
+  (orderComplex (LabeledSimplex N Y)).toPreAbstractSimplicialComplex)
 
 variable (j : κ ↪ N)
 
@@ -304,7 +304,7 @@ theorem joinVertex_mem (hj : ∀ v w, j v ∉ (f w).verts)
 /-- A common upper bound of `f.topVertex s` and of the face `s` of `eval ∘ |f|`, on the disjoint
 union of their labels. -/
 def joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
-    Face L.toPreAbstractSimplicialComplex →o LabelledSimplex N Y where
+    Face L.toPreAbstractSimplicialComplex →o LabeledSimplex N Y where
   toFun s :=
     { verts := (f.topVertex s).verts ∪ s.val.image j
       nonempty := (f.topVertex s).nonempty.mono Finset.subset_union_left
@@ -380,7 +380,7 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
     ext1
     funext s
     -- Both simplices are labelled by `s.val.image j`, so only the maps are to be compared.
-    refine congrArg (LabelledSimplex.mk (s.val.image j) _) (ContinuousMap.ext fun x ↦ ?_)
+    refine congrArg (LabeledSimplex.mk (s.val.image j) _) (ContinuousMap.ext fun x ↦ ?_)
     refine (faceSimplex_map_apply j ψ s x).trans <|
       Eq.trans ?_ (faceSimplex_map_apply j ψ' (F s) x).symm
     rw [← hψ', Function.comp_apply]
@@ -486,10 +486,10 @@ theorem exists_joined_basePoint (x : Model N Y) :
     exact support_mem _ x
   let L : AbstractSimplicialComplex Unit := ⊤
   let f : SimplicialMap L.toPreAbstractSimplicialComplex
-      (orderComplex (LabelledSimplex N Y)).toPreAbstractSimplicialComplex :=
+      (orderComplex (LabeledSimplex N Y)).toPreAbstractSimplicialComplex :=
     ⟨fun _ ↦ A, fun s hs ↦ by
       rw [Finset.image_const (L.isRelLowerSet_faces.prop_of_mem hs)]
-      exact (orderComplex (LabelledSimplex N Y)).singleton_mem A⟩
+      exact (orderComplex (LabeledSimplex N Y)).singleton_mem A⟩
   have hf (w : Unit) : f w = A := rfl
   refine ⟨A.verts, eval.comp f.realizationMap (vertex L ()), fun v hv ↦ ?_⟩
   let j : Unit ↪ N := ⟨fun _ ↦ v, fun _ _ _ ↦ rfl⟩
@@ -575,9 +575,9 @@ theorem surjective_homotopyGroupMap_eval (n : ℕ) (v : ℕ) (y : Y) :
   exact (congrArg (GenLoop.toSphere p) (θ.apply_symm_apply _)).trans
     (GenLoop.toSphere_cubeToSphere p z)
 
-end LabelledSimplex
+end LabeledSimplex
 
-open LabelledSimplex
+open LabeledSimplex
 
 /-- **Every space is weakly equivalent to a polyhedron.** For every space `Y` there is a weak
 homotopy equivalence to `Y` from the realization of the order complex of a partial order. -/
@@ -585,7 +585,7 @@ public theorem exists_isWeakHomotopyEquivalence_realization_orderComplex (Y : Ty
     [TopologicalSpace Y] :
     ∃ (P : Type u) (_ : PartialOrder P) (e : C(Realization (orderComplex P), Y)),
       e.IsWeakHomotopyEquivalence := by
-  refine ⟨LabelledSimplex ℕ Y, _, eval, ContinuousMap.isWeakHomotopyEquivalence_iff_joined.2
+  refine ⟨LabeledSimplex ℕ Y, _, eval, ContinuousMap.isWeakHomotopyEquivalence_iff_joined.2
     ⟨fun y ↦ ⟨basePoint 0 y, by rw [eval_basePoint]⟩, fun _ _ ↦ joined_of_joined_eval,
       fun n x ↦ ⟨injective_homotopyGroupMap_eval n x, ?_⟩⟩⟩
   obtain ⟨S, y, hS⟩ := exists_joined_basePoint x
