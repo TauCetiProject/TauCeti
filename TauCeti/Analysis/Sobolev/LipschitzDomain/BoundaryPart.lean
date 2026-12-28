@@ -230,28 +230,26 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero
     (hΓΩ : Disjoint Γ (Ω : Set (WithLp 2 (ℝ × E))))
     {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
-    (hψΓ : frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ tsupport ψ ⊆ Γ) {u : W1p volume Ω p}
+    (hψΓ : frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ Function.support ψ ⊆ Γ) {u : W1p volume Ω p}
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0) :
     W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
   refine w1p0Submodule_le_w1pVanishingOnSubmodule hΓΩ ?_
   rw [W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ hb, Lp.eq_zero_iff_ae_eq_zero]
-  -- The trace of `u` vanishes at almost every frontier point of the support of `ψ`.
-  have hS : MeasurableSet (frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ tsupport ψ) :=
-    isClosed_frontier.measurableSet.inter (isClosed_tsupport ψ).measurableSet
+  -- The trace of `u` vanishes at almost every frontier point where `ψ` is nonzero.
   have hu' : ∀ᵐ x ∂(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))),
-      x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ tsupport ψ →
+      x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ Function.support ψ →
         W1p.frontierTrace hp hΩ hb u x = 0 := by
     rw [Measure.restrict_restrict' isClosed_frontier.measurableSet] at hu
-    exact (ae_restrict_iff' hS).1
+    exact ae_imp_of_ae_restrict
       (ae_restrict_of_ae_restrict_of_subset (subset_inter hψΓ inter_subset_left) hu)
   -- So the trace `ψ T u` of `ψ u` vanishes almost everywhere on the frontier.
   filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hψM hgM u,
     ae_restrict_of_ae hu', ae_restrict_mem isClosed_frontier.measurableSet] with x hx hux hxF
   rw [hx, Pi.zero_apply]
-  by_cases hxψ : x ∈ tsupport ψ
+  by_cases hxψ : ψ x = 0
+  · rw [hxψ, zero_mul]
   · rw [hux ⟨hxF, hxψ⟩, mul_zero]
-  · rw [image_eq_zero_of_notMem_tsupport hxψ, zero_mul]
 
 /-- **Reduction of the trace characterization to the relative boundary of `Γ`.** On a bounded
 Lipschitz domain and for `p < ∞`, let `Γ` miss `Ω` and let the trace of `u ∈ W^{1,p}(Ω)` vanish
@@ -279,7 +277,7 @@ theorem W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_me
     refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero hp hΩ hb hΓΩ
       hψ hψM hgM (fun y hy => ?_) hu
     by_contra hyΓ
-    exact hψU hy.2 (subset_closure ⟨hy.1, hyΓ⟩)
+    exact hψU (subset_tsupport ψ hy.2) (subset_closure ⟨hy.1, hyΓ⟩)
   -- Near `x` there is no point of `closure Γ`.
   exact ⟨(closure Γ)ᶜ, isClosed_closure.isOpen_compl.mem_nhds hxΓ,
     fun ψ hψ M hψM hgM hψU => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint hp hΩ
@@ -309,8 +307,7 @@ its cylinder, as the part of the graph lying over an admissible base region `B`.
 `u` vanishes almost everywhere on `Γ`, then `ψ u ∈ W^{1,p}_Γ(Ω)` for every smooth cutoff `ψ`
 supported in the cylinder. -/
 theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E']
-    [BorelSpace E'] (hp : p ≠ (∞ : ℝ≥0∞))
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {L' : ℝ≥0}
     {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} {B : Set E}
@@ -326,9 +323,21 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
   -- The localization of `u` has zero graph trace over `B`, so it vanishes on the part of the
   -- graph over `B`, and undoing the localization gives `ψ u ∈ W^{1,p}_Γ(Ω)`.
   refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
-    hgM hs hc.inter_preimage_normalCylinder_subset
-    ((W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-      hp h.lipschitzWith hB _).2 ?_)
+    hgM hs hc.inter_preimage_normalCylinder_subset ?_
+  -- The model-space characterization needs an inner product on the space modelling the interfaces
+  -- of `B`. A nontrivial `B` supplies one, through its isometry with `E`; otherwise use `ℝ`.
+  rcases isAdmissibleBaseRegion_iff.1 hB with h0 | h0 | ⟨f, -, -, -, -⟩
+  on_goal 1 => refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+    (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inl h0)) _).2 ?_
+  on_goal 2 => refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+    (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inr (Or.inl h0))) _).2 ?_
+  on_goal 3 =>
+    let _ : InnerProductSpace ℝ E' := .ofLinearIsometry f.symmInr
+    have _ : FiniteDimensional ℝ E' := f.finiteDimensional_snd
+    borelize E'
+    refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+      hp h.lipschitzWith hB _).2 ?_
+  all_goals
   simpa only [W1p.lipschitzChartTrace_apply] using
     W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu
 
@@ -337,8 +346,7 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
 `1 ≤ p < ∞`. Then `u ∈ W^{1,p}(Ω)` lies in `W^{1,p}_Γ(Ω)` exactly when its trace vanishes almost
 everywhere on `Γ` for surface measure on the frontier. -/
 theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_isAdmissibleBoundaryPart
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E']
-    [BorelSpace E'] (hp : p ≠ (∞ : ℝ≥0∞))
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (hΓ : (Ω : Set (WithLp 2 (ℝ × E))).IsAdmissibleBoundaryPart Γ E E') (u : W1p volume Ω p) :
@@ -367,8 +375,7 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_isAdmiss
 an admissible boundary part `Γ` and `1 ≤ p < ∞`, `u - g ∈ W^{1,p}_Γ(Ω)` holds exactly when the
 traces of `u` and `g` agree almost everywhere on `Γ` for surface measure on the frontier. -/
 theorem W1p.sub_mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_of_isAdmissibleBoundaryPart
-    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E']
-    [BorelSpace E'] (hp : p ≠ (∞ : ℝ≥0∞))
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (hΓ : (Ω : Set (WithLp 2 (ℝ × E))).IsAdmissibleBoundaryPart Γ E E') (u g : W1p volume Ω p) :
@@ -645,8 +652,8 @@ open TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {U : Opens F} {Γ' : Set F}
   {E' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''] [MeasurableSpace E'']
-  [BorelSpace E''] {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The trace characterization on a Lipschitz domain of a Euclidean space, for an admissible
 boundary part.** Let `U` be a bounded open subset of a nontrivial finite-dimensional real inner

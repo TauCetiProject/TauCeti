@@ -153,6 +153,7 @@ theorem W1p.eq_of_restrictL_comp_eq_id
   obtain ⟨f, hf, hu⟩ := exists_continuousOn_ae_eq_of_restrictL_comp_eq_id hX u
   exact Lp.ext ((hT u f hf hu).trans (hT' u f hf hu).symm)
 
+omit [Fact (1 ≤ q)] in
 open scoped ContDiff Gradient in
 /-- **The trace at the infinite exponent commutes with smooth bounded multiplication.** On an open
 set `Ω` with a bounded linear extension operator from `W^{1,∞}(Ω)` to `W^{1,∞}` of the whole
@@ -161,7 +162,7 @@ restriction. Then `T (ψ u) = ψ T u` almost everywhere for `σ`, for every smoo
 together with its gradient on `Ω`. -/
 theorem W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id
     (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω ∞))
-    {T : W1p mu Ω ∞ →L[ℝ] Lp ℝ q σ}
+    {T : W1p mu Ω ∞ → Lp ℝ q σ}
     (hT : ∀ (u : W1p mu Ω ∞) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
     {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)

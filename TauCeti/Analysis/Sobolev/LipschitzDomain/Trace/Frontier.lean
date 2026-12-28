@@ -502,7 +502,8 @@ theorem W1p.frontierTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞))
       (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))]
       fun x => ψ x * W1p.frontierTrace hp hΩ hb u x :=
-  W1p.apply_contDiffSMul_ae_of_denseRange (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb)
+  W1p.apply_contDiffSMul_ae_of_denseRange (ContinuousLinearMap.continuous _)
+    (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb)
     (fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu)
     hψ hψM hgM u
 

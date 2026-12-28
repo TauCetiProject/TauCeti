@@ -59,14 +59,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] {σ : Measure F} {ψ : F → ℝ} {M : ℝ} {U : Set F}
 
 /-- **A boundary-value operator commutes with smooth bounded multiplication.** Let `T` be a
-bounded linear operator from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u` represented by a
+continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u` represented by a
 function `f` continuous on `closure Ω` to `f`; this forces `σ` to be carried by `closure Ω`. If the
 restrictions to `Ω` of test functions on the whole space are dense in `W^{1,p}(Ω)`, then
 `T (ψ u) = ψ T u` almost everywhere for `σ`, for every smooth `ψ` bounded together with its gradient
 on `Ω`. The trace operators of bounded Lipschitz domains are such operators. The density argument
 is adapted from the flat version `TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in
 `TauCeti.Analysis.Sobolev.Trace.Multiplication`. -/
-theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω p →L[ℝ] Lp ℝ q σ}
+theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω p → Lp ℝ q σ}
+    (hTc : Continuous T)
     (hd : DenseRange fun φ : 𝓓((⊤ : Opens F), ℝ) =>
       W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ))
     (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
@@ -85,11 +86,10 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
         ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
       rw [h]
       simp [f, subset_closure hx]
-    have h := hT 0 f hf h0
-    rw [map_zero] at h
-    filter_upwards [h, Lp.coeFn_zero ℝ q σ] with x hx h0x
+    have h := (hT 0 f hf h0).symm.trans
+      (hT 0 0 continuousOn_const (W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p)))
+    filter_upwards [h] with x hx
     by_contra hc
-    rw [h0x] at hx
     simp [f, hc] at hx
   -- On `closure Ω`, `ψ` is still bounded by `M`.
   have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
@@ -105,9 +105,9 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
   -- Both sides are continuous in `u`, so it suffices to check restrictions of test functions.
   have heq : T (W1p.contDiffSMul ψ hψ hψM hgM u) = S (T u) := by
     refine hd.induction_on u (isClosed_eq ?_ ?_) fun φ => ?_
-    · exact (T.continuous.comp (W1p.contDiffSMulL ψ hψ hψM hgM).continuous).congr fun v =>
+    · exact (hTc.comp (W1p.contDiffSMulL ψ hψ hψM hgM).continuous).congr fun v =>
         congrArg _ (W1p.contDiffSMulL_apply hψ hψM hgM v)
-    · exact S.continuous.comp T.continuous
+    · exact S.continuous.comp hTc
     have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : Ω ≤ ⊤) φ
     refine Lp.ext <| (hT _ _ (hψ.continuous.mul φ.continuous).continuousOn
       (Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hψM hgM _)
@@ -119,20 +119,19 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
 /-- **Multiplication by a cutoff only sees the function on its support.** If `ψ` is supported in
 `U` and `u = g` almost everywhere on `Ω ∩ U`, then `ψ u = ψ g` almost everywhere on `Ω`. -/
 theorem W1p.value_contDiffSMul_ae_of_value_ae_eq_inter (hψ : ContDiff ℝ ∞ ψ)
-    (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (hts : tsupport ψ ⊆ U)
+    (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (hts : Function.support ψ ⊆ U)
     {u : W1p mu Ω p} {g : F → ℝ} (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] g) :
     W1p.value (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[mu.restrict (Ω : Set F)]
       fun x => ψ x * g x := by
-  -- Only the measurable piece `Ω ∩ tsupport ψ` of `Ω ∩ U` matters.
-  have hu' := (ae_restrict_iff' (Ω.isOpen.measurableSet.inter
-    (isClosed_tsupport ψ).measurableSet)).1
+  -- Where `ψ` vanishes both sides are zero, so only `Ω ∩ support ψ ⊆ Ω ∩ U` matters.
+  have hu' := ae_imp_of_ae_restrict
     (ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ hts) hu)
   filter_upwards [W1p.value_contDiffSMul_ae hψ hψM hgM u, ae_restrict_of_ae hu',
     ae_restrict_mem Ω.isOpen.measurableSet] with x hxu hx hxΩ
   rw [hxu, smul_eq_mul]
-  by_cases hxs : x ∈ tsupport ψ
+  by_cases hxs : ψ x = 0
+  · rw [hxs, zero_mul, zero_mul]
   · rw [hx ⟨hxΩ, hxs⟩]
-  · rw [image_eq_zero_of_notMem_tsupport hxs, zero_mul, zero_mul]
 
 /-- **Operators commuting with smooth multiplication are local.** Let `T` be a map, not
 necessarily linear, from `W^{1,p}(Ω)` to `L^q(σ)` with `T (ψ u) = ψ T u` for every smooth `ψ`
@@ -152,8 +151,10 @@ theorem W1p.apply_ae_eq_of_value_ae_eq_inter {T : W1p mu Ω p → Lp ℝ q σ}
   have heq : W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgM x) u =
       W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgM x) v :=
     W1p.ext_value (Lp.ext
-      ((W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _ hts huv).trans
-        (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _ hts
+      ((W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _
+          ((subset_tsupport ψ).trans hts) huv).trans
+        (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _
+          ((subset_tsupport ψ).trans hts)
           Filter.EventuallyEq.rfl).symm))
   exact (hmul ψ hψ M _ _ u).symm.trans
     ((EventuallyEq.of_eq (congrArg (fun w => (T w : F → ℝ)) heq)).trans (hmul ψ hψ M _ _ v))
@@ -187,6 +188,6 @@ theorem W1p.apply_ae_eq_of_continuousOn_inter {T : W1p mu Ω p → Lp ℝ q σ}
     rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
   exact (hmul ψ hψ M _ _ u).symm.trans (hT _ _ hcont
     (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ (fun x _ => hψM x) (fun x _ => hgM x)
-      hts hu))
+      ((subset_tsupport ψ).trans hts) hu))
 
 end TauCeti
