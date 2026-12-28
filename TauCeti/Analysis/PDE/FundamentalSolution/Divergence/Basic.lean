@@ -719,7 +719,9 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
     rw [← ENNReal.ofReal_coe_nnreal]
     congr 1
     push_cast
-    rw [Real.coe_toNNReal _ (by positivity), mul_inv, ← mul_assoc, mul_inv_cancel₀ hd.ne', one_mul]
+    rw [Real.coe_toNNReal _ (by positivity)]
+    field_simp
+    rfl
   calc eLpNorm (divField μ h) q (μ.restrict Ω)
       ≤ (((finrank ℝ E : ℝ≥0) * (d * ω)⁻¹.toNNReal : ℝ≥0) : ℝ≥0∞) *
           eLpNorm (rieszPotential μ 1 h) q (μ.restrict Ω) :=
@@ -761,11 +763,15 @@ theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [Finit
     · simp [ball_eq_empty.2 hr.le]
     have hω : 0 < μ.real (ball (0 : E) 1) :=
       ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
+    -- For `q = p` the constant of the general bound is `d diam B`.
+    have hconst : (μ.real (ball (0 : E) 1))⁻¹ * (rieszDiamConst μ 1 p p *
+        diam (ball x₀ r) ^ (1 - (finrank ℝ E : ℝ) * (p.toReal⁻¹ - p.toReal⁻¹))) =
+          finrank ℝ E * diam (ball x₀ r) := by
+      simp only [rieszDiamConst_self, sub_self, mul_zero, sub_zero, Real.rpow_one]
+      field_simp
     refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp le_rfl
       (.inl (by simp))).trans ?_
-    rw [eLpNorm_congr_ae (indicator_ae_eq_restrict measurableSet_ball.nullMeasurableSet),
-      rieszDiamConst_self, sub_self, mul_zero, sub_zero, Real.rpow_one, div_one, ← mul_assoc,
-      mul_comm (finrank ℝ E : ℝ), inv_mul_cancel_left₀ hω.ne']
+    rw [eLpNorm_congr_ae (indicator_ae_eq_restrict measurableSet_ball.nullMeasurableSet), hconst]
     gcongr
     exact diam_ball hr
   calc ∫ x in ball x₀ r, ⟪H x, ∇ φ x⟫_ℝ ∂μ
