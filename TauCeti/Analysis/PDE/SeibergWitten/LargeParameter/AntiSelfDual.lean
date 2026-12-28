@@ -85,7 +85,7 @@ form of the vector equation. The last two are conclusions of
 `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`. The lower
 and upper density bounds for the measure `μ`, which is the energy of the solution in the
 application, are hypotheses here. On a closed symplectic four-manifold, `TauCeti.SeibergWitten.`
-`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation` derives
+`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_kahlerTwoForm` derives
 them for the defect energy from the coarse estimates of the solution and the growth bound for
 `|Pχ|`, which it still takes as hypotheses. The curvature of `M` and of the reference connection is
 bounded because `M` is compact.

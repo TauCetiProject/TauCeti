@@ -39,7 +39,7 @@ hypotheses: `|χ|² ≤ 2`, the vector equation, and a lower and an upper densit
 bounds for the defect energy under the coarse estimates of the solution and the growth bound for
 `|Pχ|`, and
 `TauCeti.SeibergWitten.`
-`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation` takes
+`exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_kahlerTwoForm` takes
 these as hypotheses in place of the density bounds. This file does not prove the coarse estimates
 or the growth bound, so it does not yet give the Hermitian curvature theorem for solutions.
 

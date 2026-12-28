@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual
+public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.CoarseAntiSelfDual
-import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 
 /-!
 # The refined bound on the anti-self-dual curvature on a closed symplectic four-manifold
@@ -52,8 +52,10 @@ Taubes's gradient bound `|∇φ| ≤ Λ √r`.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.isCoarselyBounded_neg_mextDerivₗ`: the estimates of a solution, in the form
+  of Taubes's coarse estimates for the closed form `-dθ`.
 * `TauCeti.SeibergWitten.`
-  `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation`: the
+  `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_kahlerTwoForm`: the
   refined bound on a closed symplectic four-manifold.
 
 ## References
@@ -96,10 +98,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {P : Π y : M, V y →L[ℝ] V y} {j : SmoothAlmostComplexStructure I M}
   {o : Manifold.Orientation I M (Fin (2 + 2))}
 
-/-- The estimates of a solution on `|φ|`, `|β|` and `dθ`, for `φ = P χ` and `β = χ - P χ`, together
-with the coarse bound on the anti-self-dual part, in the form of
-`TauCeti.SeibergWitten.IsCoarselyBounded` for the closed form `-dθ`. -/
-private theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientation o)
+/-- **The estimates of a solution in the form of Taubes's coarse estimates.** Let `F = dθ`, and let
+`φ = P χ` and `β = χ - P χ` be the components of the spinor `χ` for a field `P` of orthogonal
+projections. Suppose that the `ω`-component of `F`, `|χ|²`, `|β|²` and `|F⁺|` satisfy the estimates
+of a solution at parameter `r > 0` with constant `Λ`, and that `|F⁻|` satisfies the coarse bound
+with constant `C`. Then the closed form `-dθ`, which is the real curvature form, and the functions
+`|φ|` and `|β|` satisfy `TauCeti.SeibergWitten.IsCoarselyBounded` with every constant `K ≥ Λ, C`. -/
+theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientation o)
     (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
     {θ : SmoothForm I M ℝ 1} {χ : Π y : M, V y} {r Λ C K : ℝ} (hr : 0 < r) (hΛK : Λ ≤ K)
     (hCK : C ≤ K) (hχ : CMDiff ∞ (T% χ)) (hφ : Continuous fun x ↦ ‖P x (χ x)‖)
@@ -135,11 +140,11 @@ private theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientat
     exact (hχ₁ x).trans (by gcongr)
   · rw [norm_norm]
     exact (hβ x).trans hΛK
-  · rw [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg, map_neg,
-      LinearMap.neg_apply, neg_neg]
+  · simp only [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, LinearMap.neg_apply,
+      neg_neg]
     exact (hsd x).trans (by gcongr)
-  · rw [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg, map_neg,
-      LinearMap.neg_apply, neg_neg]
+  · simp only [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, LinearMap.neg_apply,
+      neg_neg]
     exact (hasd x).trans (by gcongr)
 
 end Pointwise
@@ -179,7 +184,7 @@ the vector equation holds up to `Λ |χ|`, that `r ∫ |1 - |χ|²| ≤ A`, and 
 
 Then `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` on all of `M`. The constants do not depend on `r`, `θ`,
 `ζ` and `χ`. No bound on the energy of `χ` in small balls is assumed. -/
-theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isCompatibleOrientation
+theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_kahlerTwoForm
     (hjo : j.IsCompatibleOrientation o) (hω : (j.kahlerTwoForm hjo.inner_apply_apply).IsClosed)
     (hcov : cov.IsMetricCompatible)
     (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
-import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 
@@ -36,7 +35,10 @@ solution:
 * `E_r(B_σ(z)) ≥ a σ²` for `c₀ / √r ≤ σ ≤ σ₀` at every point `z` with `|α(z)|² ≤ s₀ < 1`, such as a
   zero of `α`, if `|α|` grows at most at the rate `K √r` away from `z`;
 * the set `{|α|² ≤ s₀}` is covered by at most `N / σ²` balls of radius `σ`, for
-  `2 c₀ / √r ≤ σ ≤ σ₀`.
+  `2 c₀ / √r ≤ σ ≤ σ₀`, if the total defect energy is bounded and `|α|` grows at most at the rate
+  `K √r` away from every point.
+
+The last two hold for `r ≥ r₀`, and the first for `r ≥ 1`.
 
 The balls are those of the Riemannian distance of `M`.
 
@@ -113,11 +115,11 @@ structure IsCoarselyBounded (hJo : J.IsCompatibleOrientation o) (F : SmoothForm 
   /-- The component off the canonical line has `|β|² = O(1 / r)`. -/
   mul_norm_sq_le : ∀ y, r * ‖β y‖ ^ 2 ≤ K
   /-- The bound on the self-dual part of the curvature. -/
-  sqrt_selfDualPart_le : ∀ y, √(alternatingFormInner (TangentSpace I y) 2
+  sqrt_alternatingFormInner_selfDualPart_le : ∀ y, √(alternatingFormInner (TangentSpace I y) 2
     ((SmoothForm.selfDualPart o F).val y) ((SmoothForm.selfDualPart o F).val y)) ≤
       r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 + K
   /-- The coarse bound on the anti-self-dual part of the curvature. -/
-  sqrt_antiSelfDualPart_le : ∀ y, √(alternatingFormInner (TangentSpace I y) 2
+  sqrt_alternatingFormInner_antiSelfDualPart_le : ∀ y, √(alternatingFormInner (TangentSpace I y) 2
     ((SmoothForm.antiSelfDualPart o F).val y) ((SmoothForm.antiSelfDualPart o F).val y)) ≤
       r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 + K
 
@@ -143,9 +145,9 @@ private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α �
     exact norm_add_le ((SmoothForm.selfDualPart o F).val y)
       ((SmoothForm.antiSelfDualPart o F).val y)
   have hp := (ContinuousAlternatingMap.norm_le_sqrt_alternatingFormInner_self _).trans
-    (h.sqrt_selfDualPart_le y)
+    (h.sqrt_alternatingFormInner_selfDualPart_le y)
   have hm := (ContinuousAlternatingMap.norm_le_sqrt_alternatingFormInner_self _).trans
-    (h.sqrt_antiSelfDualPart_le y)
+    (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
   have hK₁ : K / √r ≤ K := div_le_self hK (Real.one_le_sqrt.2 hr)
   have hcoef : r / (4 * √2) * w ≤ r / 4 * w := by
     gcongr
@@ -178,10 +180,11 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
     have hdim := (o.fact_finrank_tangentSpace y).out
     have : Fact (finrank ℝ (TangentSpace I y) = 4) := ⟨hdim⟩
     obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame y
-    have hm := h.sqrt_antiSelfDualPart_le y
-    rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self, SmoothForm.coe_antiSelfDualPart,
-      RoughForm.antiSelfDualPart_apply, Pi.smul_apply, Pi.sub_apply, RoughForm.hodgeStar_apply,
-      map_smul, map_sub, Orientation.alternatingFormEquiv_symm_formHodgeStar] at hm
+    have hm := h.sqrt_alternatingFormInner_antiSelfDualPart_le y
+    rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self] at hm
+    simp only [SmoothForm.coe_antiSelfDualPart, RoughForm.antiSelfDualPart_apply, Pi.smul_apply,
+      Pi.sub_apply, RoughForm.hodgeStar_apply, map_smul, map_sub,
+      Orientation.alternatingFormEquiv_symm_formHodgeStar] at hm
     have hω := h.abs_inner_div_two_sub_le y
     rw [alternatingFormInner_apply, J.alternatingFormEquiv_symm_kahlerTwoForm] at hω
     have key := hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le h₀ h₂ hdim.symm he hr

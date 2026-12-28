@@ -43,7 +43,9 @@ of the defect energy and `κ = C₁ / √r`. This file proves the consequences f
   point `z`, if `μ(M)` is bounded;
 * **lower density**: `μ(B_σ(z)) ≥ a σ²` for `c₀ / √r ≤ σ ≤ σ₀`, if `μ(B_{c₀ / √r}(z)) ≥ c₁ / r`;
 * **packing**: a set of points `z` as in the lower bound is covered by at most `N / σ²` balls of
-  radius `σ`, for `2 c₀ / √r ≤ σ ≤ σ₀`.
+  radius `σ`, for `2 c₀ / √r ≤ σ ≤ σ₀`, if `μ(M)` is bounded.
+
+The last three hold for `r ≥ 1`.
 
 The radii of the charts and the constants depend on `M`, its geometry and the constants in the
 hypotheses. They do not depend on `r`, on `F` and `δ`, or on the point.
