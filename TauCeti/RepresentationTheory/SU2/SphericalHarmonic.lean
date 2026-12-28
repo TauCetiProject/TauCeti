@@ -106,6 +106,28 @@ noncomputable def sphericalHarmonic (l i : ℕ) (x : EuclideanSpace ℝ (Fin 3))
     (Real.sqrt ((2 * l + 1) / (4 * π) * (i ! / (2 * l - i)!)) : ℂ) * (x 0 - I * x 1) ^ (l - i) *
       (((derivative^[l - i] (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ)
 
+/-- For `m = i - l ≥ 0`, `Y_l^m(x) = N_{l,m} (-(x₁ + i x₂))^m P_l^{(m)}(x₃)`. -/
+theorem sphericalHarmonic_of_le {l i : ℕ} (h : l ≤ i) (x : EuclideanSpace ℝ (Fin 3)) :
+    sphericalHarmonic l i x =
+      (Real.sqrt ((2 * l + 1) / (4 * π) * ((2 * l - i)! / i !)) : ℂ) *
+        (-(x 0 + I * x 1)) ^ (i - l) *
+          (((derivative^[i - l] (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ) :=
+  ite_eq_left h
+
+/-- For `m = i - l < 0`, `Y_l^m(x) = N_{l,-m} (x₁ - i x₂)^{-m} P_l^{(-m)}(x₃)`. -/
+theorem sphericalHarmonic_of_lt {l i : ℕ} (h : i < l) (x : EuclideanSpace ℝ (Fin 3)) :
+    sphericalHarmonic l i x =
+      (Real.sqrt ((2 * l + 1) / (4 * π) * (i ! / (2 * l - i)!)) : ℂ) * (x 0 - I * x 1) ^ (l - i) *
+        (((derivative^[l - i] (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ) :=
+  ite_eq_right (Nat.not_le.mpr h)
+
+/-- `sphericalHarmonic l i` vanishes for `i > 2l`, where `|m| = i - l` exceeds `l`. -/
+theorem sphericalHarmonic_of_two_mul_lt {l i : ℕ} (h : 2 * l < i) (x : EuclideanSpace ℝ (Fin 3)) :
+    sphericalHarmonic l i x = 0 := by
+  rw [sphericalHarmonic_of_le (by omega),
+    iterate_derivative_eq_zero ((natDegree_jacobi_le _ _ _).trans_lt (by omega)), eval_zero,
+    ofReal_zero, mul_zero]
+
 /-- On the unit sphere, `x₁ + i x₂ = sin θ e^{iϕ}` at polar angle `θ` and azimuth `ϕ`. -/
 private theorem spherePoint_zero_add_I_mul_one (θ ϕ : ℝ) :
     (spherePoint θ ϕ 0 : ℂ) + I * spherePoint θ ϕ 1 = Real.sin θ * exp (I * ϕ) := by
@@ -142,9 +164,10 @@ theorem sphericalHarmonic_spherePoint (l i : ℕ) (θ ϕ : ℝ) :
       norm_num
     have he : exp (I * (((l + n : ℕ) - l) * ϕ)) = exp (I * ϕ) ^ n := by
       rw [← exp_natCast_mul]
+      congr 1
       push_cast
-      ring_nf
-    rw [sphericalHarmonic, ite_eq_left h, show l + n - l = n by omega,
+      ring
+    rw [sphericalHarmonic_of_le h, show l + n - l = n by omega,
       show 2 * l - (l + n) = l - n by omega, spherePoint_zero_add_I_mul_one, hd, he,
       Real.sqrt_mul hc, spherePoint_apply_two]
     push_cast
@@ -160,9 +183,10 @@ theorem sphericalHarmonic_spherePoint (l i : ℕ) (θ ϕ : ℝ) :
       norm_num
     have he : exp (I * ((i - (i + n + 1 : ℕ)) * ϕ)) = exp (-(I * ϕ)) ^ (n + 1) := by
       rw [← exp_natCast_mul]
+      congr 1
       push_cast
-      ring_nf
-    rw [sphericalHarmonic, ite_eq_right (by omega), show i + n + 1 - i = n + 1 by omega,
+      ring
+    rw [sphericalHarmonic_of_lt h, show i + n + 1 - i = n + 1 by omega,
       show 2 * (i + n + 1) - i = i + n + 1 + (n + 1) by omega, spherePoint_zero_sub_I_mul_one, hd,
       he, Real.sqrt_mul hc, spherePoint_apply_two]
     push_cast
@@ -209,7 +233,7 @@ theorem orbitPoint_eq_orbitPoint_iff {g h : SU2} :
 /-- The torus stabilizes the north pole: `R(gk) e₃ = R(g) e₃` for `k ∈ T`. -/
 theorem orbitPoint_mul_of_mem_torus (g : SU2) {k : SU2} (hk : k ∈ torus) :
     orbitPoint (g * k) = orbitPoint g :=
-  (orbitPoint_eq_orbitPoint_iff.mpr (by simpa using inv_mem hk)).symm
+  (orbitPoint_eq_orbitPoint_iff.mpr (by rwa [inv_mul_cancel_left])).symm
 
 /-- **The orbit of the north pole in Euler angles**: `R(euler α β γ) e₃` has polar angle `β` and
 azimuth `π - α`. -/
@@ -278,7 +302,8 @@ theorem matrixElement_euler_row (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : ℝ)
   have h := neg_one_pow_mul_sqrt_mul_sphericalHarmonic_spherePoint l i β γ
   have hs : ((-1 : ℂ) ^ (i + l : ℕ)) * (-1) ^ (i + l : ℕ) = 1 := by rw [← mul_pow]; norm_num
   rw [matrixElement_euler, magneticWeight_two_mul, magneticWeight_two_mul, wignerSmallD_swap,
-    add_comm l, sub_self, zero_mul, mul_zero, exp_zero, one_mul]
+    add_comm l (i : ℕ)]
+  simp only [sub_self, zero_mul, mul_zero, exp_zero, one_mul]
   push_cast
   linear_combination -(-1) ^ (i + l : ℕ) * h +
     Real.sqrt (4 * π / (2 * l + 1)) * sphericalHarmonic l i (spherePoint β γ) * hs
@@ -302,17 +327,19 @@ theorem sphericalHarmonic_orbitPoint (l : ℕ) (i : Fin (2 * l + 1)) (g : SU2) :
   have he : exp (I * ((i - l) * (π - α : ℝ))) =
       (-1) ^ (i + l : ℕ) * exp (I * ((i - l) * (-α : ℝ))) := by
     rw [← exp_I_mul_sub_mul_pi, ← exp_add]
+    congr 1
     push_cast
-    ring_nf
+    ring
   rw [orbitPoint_euler, sphericalHarmonic_spherePoint, matrixElement_euler, magneticWeight_two_mul,
-    magneticWeight_two_mul, he, map_mul, map_mul, hc, conj_ofReal, sub_self, zero_mul, mul_zero,
-    exp_zero, map_one, mul_one]
+    magneticWeight_two_mul, he]
+  simp only [map_mul, hc, conj_ofReal, sub_self, zero_mul, mul_zero, exp_zero, mul_one]
   linear_combination (Real.sqrt ((2 * l + 1) / (4 * π)) * exp (I * ((i - l) * (-α : ℝ))) *
     wignerSmallD (2 * l) i l β) * hs
 
 /-- **The rotation law of the spherical harmonics**: for a unit vector `x` of `ℝ³`,
 `Y_l^m(R(g)⁻¹ x) = Σ_{m'} D^l_{m'm}(g) Y_l^{m'}(x)`. The hypothesis `‖x‖ = 1` is needed for
-`l ≥ 2`, where the polynomial `sphericalHarmonic l i` is not homogeneous. -/
+`l ≥ 2`, where the family `sphericalHarmonic l` is not homogeneous (for instance the zonal
+`sphericalHarmonic l l`). -/
 theorem sphericalHarmonic_rotation (l : ℕ) (i : Fin (2 * l + 1)) (g : SU2)
     {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
     sphericalHarmonic l i
