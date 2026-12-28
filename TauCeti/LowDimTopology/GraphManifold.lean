@@ -8,9 +8,11 @@ module
 public import TauCeti.Combinatorics.Graph.Serre.Basic
 public import TauCeti.Geometry.Manifold.Basic
 public import TauCeti.LowDimTopology.SeifertFibration
+import TauCeti.Combinatorics.Quiver.Reachable
 import TauCeti.Geometry.Manifold.Boundary.Charts
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.LocallyFinite.Sigma
 
 /-!
 # Graph manifolds and their decomposition graphs
@@ -77,17 +79,37 @@ variable {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
 theorem isGraphManifold_iff : IsGraphManifold M ↔ Nonempty (GraphManifoldDecomposition M) :=
   Iff.rfl
 
+section
+
+variable [ChartedSpace (EuclideanHalfSpace 3) M] (h : IsSeifertFibered M)
+  (hM : IsCompactConnectedThreeManifold M)
+
+/-- The one-piece decomposition of a compact connected Seifert fibred three-manifold.
+The vertex type and the unique piece reduce to `Unit` and `M`, respectively. -/
+abbrev IsSeifertFibered.onePiece (h : IsSeifertFibered M)
+    (hM : IsCompactConnectedThreeManifold M) : GraphManifoldDecomposition M where
+  ι := Unit
+  piece := fun _ ↦ M
+  incl := fun _ ↦ id
+  isCompactConnectedThreeManifold := fun _ ↦ hM
+  isSeifertFibered := fun _ ↦ h
+  isClosedEmbedding_incl := fun _ ↦ IsClosedEmbedding.id
+  iUnion_range_incl := by simp only [range_id, iUnion_const]
+  mem_boundary_of_mem_range := fun _ _ hne ↦ (hne (Subsingleton.elim _ _)).elim
+
+@[simp] theorem IsSeifertFibered.onePiece_ι : (h.onePiece hM).ι = Unit := (rfl)
+
+@[simp] theorem IsSeifertFibered.onePiece_piece (i : Unit) : (h.onePiece hM).piece i = M := (rfl)
+
+@[simp] theorem IsSeifertFibered.onePiece_incl (i : Unit) :
+    (h.onePiece hM).incl i = id := (rfl)
+
 /-- A compact connected Seifert fibred three-manifold is a graph manifold with one piece. -/
-theorem IsSeifertFibered.isGraphManifold [ChartedSpace (EuclideanHalfSpace 3) M]
-    (h : IsSeifertFibered M) (hM : IsCompactConnectedThreeManifold M) : IsGraphManifold M :=
-  ⟨{ ι := Unit
-     piece := fun _ ↦ M
-     incl := fun _ ↦ id
-     isCompactConnectedThreeManifold := fun _ ↦ hM
-     isSeifertFibered := fun _ ↦ h
-     isClosedEmbedding_incl := fun _ ↦ IsClosedEmbedding.id
-     iUnion_range_incl := by simp only [range_id, iUnion_const]
-     mem_boundary_of_mem_range := fun _ _ hne ↦ (hne (Subsingleton.elim _ _)).elim }⟩
+theorem IsSeifertFibered.isGraphManifold (h : IsSeifertFibered M)
+    (hM : IsCompactConnectedThreeManifold M) : IsGraphManifold M :=
+  ⟨h.onePiece hM⟩
+
+end
 
 /-- Transport the embedded pieces through a homeomorphism. -/
 theorem IsGraphManifold.map (h : IsGraphManifold M) (e : M ≃ₜ N) : IsGraphManifold N := by
@@ -124,11 +146,11 @@ theorem image_boundary_component (hij : i ≠ j) {x : D.piece i}
     (connectedComponentIn_subset _ _).trans inter_subset_left
   rw [← (D.isClosedEmbedding_incl i).isInducing.image_connectedComponentIn_preimage hsub]
   congr 1
-  apply Subset.antisymm
-  · apply isPreconnected_connectedComponentIn.subset_connectedComponentIn
-      (mem_connectedComponentIn (D.mem_boundary_of_mem_range i j hij x hx).1)
-    exact fun y hy ↦ ⟨mem_range_self y, (D.mem_boundary_of_mem_range i j hij x hx).2.1 hy⟩
-  · exact connectedComponentIn_mono _ fun y hy ↦ (D.mem_boundary_of_mem_range i j hij y hy.2).1
+  obtain ⟨hb, hc, _⟩ := D.mem_boundary_of_mem_range i j hij x hx
+  symm
+  refine connectedComponentIn_eq_of_mem_of_subset ?_ (mem_connectedComponentIn hb) ?_
+  · exact fun y hy ↦ (D.mem_boundary_of_mem_range i j hij y hy.2).1
+  · exact fun y hy ↦ ⟨mem_range_self y, hc hy⟩
 
 /-- An oriented incidence of a shared torus, identified by its two pieces and
 its underlying subset of the assembled space. -/
@@ -228,6 +250,11 @@ theorem incl_gluing (x : D.incl d.src ⁻¹' d.carrier) :
 /-- Crossing in the opposite direction uses the inverse gluing. -/
 @[simp] theorem gluing_rev : d.rev.gluing = d.gluing.symm := (rfl)
 
+/-- The inverse attaching map also preserves the ambient point. -/
+@[simp] theorem incl_gluing_symm (y : D.incl d.tgt ⁻¹' d.carrier) :
+    D.incl d.src (d.gluing.symm y) = D.incl d.tgt y :=
+  d.rev.incl_gluing y
+
 /-- Distinct tori between the same ordered pair of pieces are disjoint. -/
 theorem eq_of_mem {e : D.Dart} (hs : d.src = e.src) (ht : d.tgt = e.tgt)
     {x : M} (hx : x ∈ d.carrier) (hy : x ∈ e.carrier) : d = e := by
@@ -270,7 +297,8 @@ instance : Finite D.Dart := by
   simp only [f, Prod.mk.injEq, Subtype.mk.injEq] at h
   exact Dart.ext h.1 h.2.1 h.2.2
 
-/-- The decomposition graph, with one pair of opposite darts per shared torus.
+/-- The decomposition graph, with one pair of opposite darts per connected component
+of the intersection of each unordered pair of distinct pieces.
 Its carriers reduce to the piece indices and the darts of the decomposition. -/
 abbrev graph : SerreGraph where
   V := D.ι
@@ -284,25 +312,24 @@ abbrev graph : SerreGraph where
 @[simp] theorem graph_tgt (d : D.Dart) : D.graph.tgt d = d.tgt := (rfl)
 @[simp] theorem graph_rev (d : D.Dart) : D.graph.rev d = d.rev := (rfl)
 
+/-- Two pieces are joined by a dart precisely when they are distinct and intersect. -/
+theorem nonempty_hom_iff (i j : D.ι) :
+    Nonempty (D.graph.toQuiver.Hom i j) ↔
+      i ≠ j ∧ (range (D.incl i) ∩ range (D.incl j)).Nonempty := by
+  constructor
+  · rintro ⟨d, rfl, rfl⟩
+    exact ⟨d.ne, d.nonempty.mono d.subset_inter⟩
+  · rintro ⟨hne, x, hx⟩
+    obtain ⟨d, hs, ht, _⟩ := (D.existsUnique_dart_of_mem_inter hne hx).exists
+    exact ⟨d, hs, ht⟩
+
 /-- Paths in the decomposition graph correspond to chains of intersecting pieces. -/
 theorem nonempty_path_iff (i j : D.ι) :
     Nonempty (D.graph.Path i j) ↔ Relation.ReflTransGen
       (fun a b ↦ a ≠ b ∧ (range (D.incl a) ∩ range (D.incl b)).Nonempty) i j := by
   let : Quiver D.ι := D.graph.toQuiver
-  constructor
-  · rintro ⟨p⟩
-    induction p with
-    | nil => exact .refl
-    | cons _ e ih =>
-      obtain ⟨d, rfl, rfl⟩ := e
-      exact ih.tail ⟨d.ne, d.nonempty.mono d.subset_inter⟩
-  · intro h
-    induction h with
-    | refl => exact ⟨.nil⟩
-    | tail _ h ih =>
-      obtain ⟨hne, x, hx⟩ := h
-      obtain ⟨d, hs, ht, _⟩ := (D.existsUnique_dart_of_mem_inter hne hx).exists
-      exact ih.elim fun p ↦ ⟨p.cons ⟨d, hs, ht⟩⟩
+  refine (Quiver.reachable_iff_reflTransGen (a := i) (b := j)).trans (Iff.of_eq ?_)
+  exact congrArg (Relation.ReflTransGen · i j) (funext₂ fun a b ↦ propext (D.nonempty_hom_iff a b))
 
 /-- Preconnectivity is detected by the decomposition graph, even for an empty cover. -/
 theorem graph_preconnected_iff : D.graph.Preconnected ↔ PreconnectedSpace M := by
@@ -326,26 +353,15 @@ theorem graph_connected_iff : D.graph.Connected ↔ ConnectedSpace M := by
       (D.isCompactConnectedThreeManifold i)).2.2.2
     exact { toPreconnectedSpace := h, toNonempty := Nonempty.map (D.incl i) inferInstance }
   · intro h
-    obtain ⟨x⟩ := h.toNonempty
-    obtain ⟨i, _⟩ := mem_iUnion.mp (D.iUnion_range_incl.symm ▸ mem_univ x :
-      x ∈ ⋃ i, range (D.incl i))
-    exact ⟨⟨i⟩, h.toPreconnectedSpace⟩
+    exact ⟨nonempty_of_nonempty_iUnion_eq_univ D.iUnion_range_incl, h.toPreconnectedSpace⟩
 
 /-- The projection from the disjoint union of the pieces is a quotient map.
 The closed cover gives the final topology without any separation assumption on `M`. -/
 theorem isQuotientMap_incl :
     IsQuotientMap (fun x : Σ i, D.piece i ↦ D.incl x.1 x.2) := by
-  refine isQuotientMap_iff_isClosed.mpr ⟨?_, fun s ↦ ?_⟩
-  · intro y
-    obtain ⟨i, x, rfl⟩ := mem_iUnion.mp (D.iUnion_range_incl.symm ▸ mem_univ y :
-      y ∈ ⋃ i, range (D.incl i))
-    exact ⟨⟨i, x⟩, rfl⟩
-  · rw [isClosed_sigma_iff]
-    refine ⟨fun hs i ↦ hs.preimage (D.isClosedEmbedding_incl i).continuous, fun h ↦ ?_⟩
-    have he : (⋃ i, D.incl i '' (D.incl i ⁻¹' s)) = s := by
-      simp only [image_preimage_eq_inter_range, ← inter_iUnion, D.iUnion_range_incl, inter_univ]
-    exact he ▸ isClosed_iUnion_of_finite fun i ↦
-      (D.isClosedEmbedding_incl i).isClosedMap _ (h i)
+  exact LocallyFinite.isQuotientMap_sigma (f := D.incl) (locallyFinite_of_finite _)
+    (fun i ↦ (D.isClosedEmbedding_incl i).continuous)
+    (fun i ↦ (D.isClosedEmbedding_incl i).isClosedMap) D.iUnion_range_incl
 
 /-- A single gluing step on the disjoint union, specified by a dart and a point
 of its attaching torus. -/
