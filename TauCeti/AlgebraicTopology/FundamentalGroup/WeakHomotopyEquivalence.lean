@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.LocalCoefficient
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
@@ -36,8 +35,6 @@ inverse, such as a CW approximation.
   equivalence induces a bijection of fundamental groups at every base point.
 * `ContinuousMap.IsWeakHomotopyEquivalence.isEquivalence_fundamentalGroupoidMap`: a weak homotopy
   equivalence induces an equivalence of fundamental groupoids.
-* `ContinuousMap.IsWeakHomotopyEquivalence.isEquivalence_localCoefficientSystemPullback`: pulling
-  local coefficient systems back along a weak homotopy equivalence is an equivalence.
 -/
 
 public section
@@ -90,14 +87,5 @@ theorem isEquivalence_fundamentalGroupoidMap (hf : f.IsWeakHomotopyEquivalence) 
   essSurj := ⟨fun y ↦ by
     obtain ⟨x, ⟨γ⟩⟩ := hf.exists_joined y.as
     exact ⟨⟨x⟩, ⟨(Groupoid.isoEquivHom _ _).symm (Path.Homotopic.Quotient.mk γ)⟩⟩⟩
-
-/-- **A weak homotopy equivalence induces an equivalence of categories of local coefficient
-systems.** In particular every local system on `X` is the pullback of one on `Y`. -/
-theorem isEquivalence_localCoefficientSystemPullback {R : Type*} [Ring R] {X Y : TopCat}
-    {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence) :
-    (TauCeti.LocalCoefficientSystem.pullback (R := R) f).IsEquivalence :=
-  have := hf.isEquivalence_fundamentalGroupoidMap
-  -- `pullback f` is by definition whiskering with `FundamentalGroupoid.map f`.
-  inferInstanceAs ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f)).IsEquivalence
 
 end ContinuousMap.IsWeakHomotopyEquivalence

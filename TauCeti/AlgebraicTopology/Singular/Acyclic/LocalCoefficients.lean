@@ -172,7 +172,7 @@ theorem isAcyclicMap_iff_isIso_twistedHomologyMap_int [PathConnectedSpace Y] (f 
   rw [← hac, isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex]
   refine ⟨fun h L n ↦ (key L n).1 (h _ n), fun h L n ↦ ?_⟩
   -- Every local system on `Y'` is pulled back from `Y`.
-  have := hg.isEquivalence_localCoefficientSystemPullback (R := ULift.{u} ℤ)
+  have := isEquivalence_pullback (R := ULift.{u} ℤ) hg.isEquivalence_fundamentalGroupoidMap
   exact (isIso_twistedHomologyMap_iff_of_iso _ ((pullback g.hom).objObjPreimageIso L) n).1
     ((key _ n).2 (h _ n))
 

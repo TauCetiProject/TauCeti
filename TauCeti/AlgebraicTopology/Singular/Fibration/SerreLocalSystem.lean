@@ -70,10 +70,10 @@ such maps
 (`TauCeti.TopCat.serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom`).
 
 Contractible parameter spaces also compare the fibres of `p` with larger parts of its total space. A
-map `f` over `B` is a homology isomorphism on the base changes along a map from a contractible
-space `C` exactly when it is one on the fibres
-(`TauCeti.TopCat.isIso_singularHomologyMap_pullbackMapOfCompEq_iff`), and it is one on the fibres if
-it is one over a nonempty subset of `B` whose inclusion factors through `C`
+map `f` over `B` is a homology isomorphism on the base changes along a map `g : C ⟶ B` from a
+contractible space exactly when it is one on the fibres over any given point `g c`
+(`TauCeti.TopCat.isIso_singularHomologyMap_pullbackMapOfCompEq_iff`), and it is one on the fibres
+over the points `g c` if it is one over a nonempty subset of `B` whose inclusion factors through `g`
 (`TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq`).
 
 ## Main definitions
