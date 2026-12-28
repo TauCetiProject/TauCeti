@@ -73,12 +73,8 @@ private theorem integrable_prod_mul_fundamentalSolutionKernel_sub
     hprod.bdd_mul (hg.measurable.comp measurable_fst).aestronglyMeasurable
       (Filter.Eventually.of_forall fun p ↦ hC p.1)
   apply hmul.congr
-  have ha : ∀ᵐ a ∂μ, a ∈ μ.support := Measure.support_mem_ae
-  have hsupport : ∀ᵐ p ∂volume.prod μ, p.2 ∈ μ.support :=
-    (Measure.ae_prod_iff_ae_ae
-      (p := fun p : Eₙ × Eₙ ↦ p.2 ∈ μ.support)
-      (Measure.isClosed_support.measurableSet.preimage measurable_snd)).2
-      (Filter.Eventually.of_forall fun _ ↦ ha)
+  have hsupport : ∀ᵐ p : Eₙ × Eₙ ∂volume.prod μ, p.2 ∈ μ.support :=
+    Measure.quasiMeasurePreserving_snd.ae (Filter.eventually_mem_set.mpr μ.support_mem_ae)
   filter_upwards [hsupport] with p hp
   by_cases hx : p.1 ∈ tsupport g
   · have hmem : p.1 - p.2 ∈ K := Set.sub_mem_sub hx hp

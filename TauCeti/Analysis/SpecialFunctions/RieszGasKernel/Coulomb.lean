@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.KernelDistributionalLaplacian
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.ShellPotential
 
 /-!
 # The Coulomb gas kernel as a fundamental solution
@@ -18,7 +19,7 @@ area of the unit sphere, the real representative of the corresponding Riesz gas 
 Ceti's fundamental solution of the negative Laplacian. This includes the logarithmic planar
 kernel and the kernel `-|x|` on the line. The distributional identities for the kernel and for
 potentials of compactly supported finite measures follow from the point-source identities and
-Tonelli's theorem.
+Fubini's theorem.
 
 ## References
 
@@ -64,21 +65,12 @@ theorem toReal_gasKernel_coulomb (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
     · subst x
       rw [gasKernel_apply_zero_of_nonneg hs.le]
       simp [fundamentalSolutionKernel_of_ne_two]
-    · have hω := finrank_mul_volume_real_ball_eq_roundSphereVolume
-        (E := EuclideanSpace ℝ (Fin (n + 3)))
-      rw [finrank_euclideanSpace_fin] at hω
-      norm_num only [Nat.cast_add, Nat.cast_one] at hω
+    · have h := toSphere_real_univ_mul_newtonianKernel x
+      rw [Measure.toSphere_real_apply_univ,
+        finrank_mul_volume_real_ball_eq_roundSphereVolume, finrank_euclideanSpace_fin] at h
       rw [gasKernel_of_ne_zero hs.ne' hx, EReal.toReal_coe,
-        fundamentalSolutionKernel_of_ne_two (by omega), newtonianKernel_def, ← hω]
-      have hexp : -((n : ℝ) + 1 + 1 + 1 - 2) = 2 - (↑(n + 1 + 1 + 1) : ℝ) := by
-        push_cast
-        ring
-      rw [hexp]
-      have hV : volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1 + 1 + 1))) 1) ≠ 0 :=
-        (volume_real_unitBall_pos (n + 3)).ne'
-      field_simp [hV, hs.ne']
-      push_cast
-      ring
+        fundamentalSolutionKernel_of_ne_two (by omega)]
+      simpa only [Nat.cast_add, Nat.cast_one, neg_sub] using h.symm
 
 /-- **The distributional Laplacian of a Coulomb gas potential.** For a compactly supported
 finite measure `μ` and a compactly supported `C²` test function `f`, pairing `Δf` with the real
