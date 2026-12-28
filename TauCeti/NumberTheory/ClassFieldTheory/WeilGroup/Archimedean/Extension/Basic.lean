@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupExtension.Defs
+public import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
 
 /-!
@@ -53,6 +54,23 @@ theorem extension_rightHom (w : WeilGroupReal) : extension.rightHom w = toGalois
 theorem extension_mul_inl_mul_inv (w : WeilGroupReal) (z : ℂˣ) :
     w * extension.inl z * w⁻¹ = extension.inl (extension.rightHom w • z) := by
   rw [extension_inl, extension_inl, extension_rightHom, mul_includeComplex_mul_inv]
+
+/-- The extension of the real Galois group by the complex units does not split. -/
+theorem not_nonempty_splitting_extension : ¬ Nonempty extension.Splitting := by
+  rintro ⟨s⟩
+  have h := s.isComplement'_range
+  rw [show extension.inl = includeComplex from MonoidHom.ext extension_inl] at h
+  apply not_rightInverse_mk'_range_includeComplex h.quotientSplitting.toMonoidHom
+  intro x
+  rw [QuotientGroup.mk'_apply]
+  exact h.quotientSplitting.mk_quotientExtension x
+
+/-- The extension realizes the natural Galois action on complex units. -/
+theorem inducesAction_extension : extension.InducesAction := by
+  rw [GroupExtension.inducesAction_iff]
+  intro w z
+  apply extension.inl_injective
+  rw [extension.inl_conjAct_comm, extension_mul_inl_mul_inv]
 
 end WeilGroupReal
 
