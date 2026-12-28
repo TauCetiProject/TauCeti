@@ -405,6 +405,8 @@ theorem _root_.SheafOfModules.ihomObjEquiv_add_app (U : C)
   let P : PresheafOfModulesOfCommRing.{u} R.obj := (ihom M.val).obj N.val
   let a : ((ihom M).obj N).val.obj (op U) →ₗ[R.obj.obj (op U)] P.obj (op U) :=
     (((ihomCompForgetIso M).hom.app N).app (op U)).hom
+  -- The sheaf component .val.app is the presheaf component .app' by definition.
+  -- The map a views the comparison as linear over the original commutative ring.
   simp only [SheafOfModules.ihomObjEquiv_apply]
   refine (congrArg (fun x : P.obj (op U) ↦
     (PresheafOfModules.ihomObjEquiv (R := R.obj) U M.val N.val x).app' (op (Over.mk g)) m)
@@ -423,6 +425,8 @@ theorem _root_.SheafOfModules.ihomObjEquiv_smul_app (U : C)
   let P : PresheafOfModulesOfCommRing.{u} R.obj := (ihom M.val).obj N.val
   let a : ((ihom M).obj N).val.obj (op U) →ₗ[R.obj.obj (op U)] P.obj (op U) :=
     (((ihomCompForgetIso M).hom.app N).app (op U)).hom
+  -- The sheaf component .val.app is the presheaf component .app' by definition.
+  -- The map a views the comparison as linear over the original commutative ring.
   simp only [SheafOfModules.ihomObjEquiv_apply]
   refine (congrArg (fun x : P.obj (op U) ↦
     (PresheafOfModules.ihomObjEquiv (R := R.obj) U M.val N.val x).app' (op (Over.mk g)) m)

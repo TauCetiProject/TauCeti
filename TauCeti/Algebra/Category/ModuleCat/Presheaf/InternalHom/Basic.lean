@@ -134,29 +134,38 @@ theorem ihomObjEquiv_apply_app (s : ((ihom M).obj N).obj (op U)) {V : C} (g : V 
       ((ihom.ev M).app N).app' (op V) (TensorProduct.tmul (R.obj (op V)) m x))
       (freeYonedaEquiv_symm_app_freeMk (P := (ihom M).obj N) s g))
 
+private def evalOver {V : C} (g : V ⟶ U) (m : M.obj (op V)) :
+    ((ihom M).obj N).obj (op U) →ₛₗ[(R.map g.op).hom] N.obj (op V) :=
+  let P : PresheafOfModulesOfCommRing.{u} R := (ihom M).obj N
+  let e : P.obj (op V) →ₗ[R.obj (op V)] N.obj (op V) :=
+    (((ihom.ev M).app N).app' (op V)).hom.comp
+      (TensorProduct.mk (R.obj (op V)) (M.obj (op V)) (P.obj (op V)) m)
+  e.comp (P.restrictₛₗ g.op)
+
+private lemma ihomObjEquiv_evalOver (s : ((ihom M).obj N).obj (op U))
+    {V : C} (g : V ⟶ U) (m : M.obj (op V)) :
+    (ihomObjEquiv U M N s).app' (op (Over.mk g)) m = evalOver U M N g m s :=
+  -- By definition, restricting s and applying e gives the tensor evaluation on the right
+  -- of ihomObjEquiv_apply_app. The types of P and e retain the original commutative rings
+  -- across the presheaf wrapper, so the composite is semilinear along the restriction.
+  ihomObjEquiv_apply_app U M N s g m
+
 /-- Evaluation of a slice morphism is additive in its internal Hom section. -/
 theorem ihomObjEquiv_add_app (s t : ((ihom M).obj N).obj (op U)) {V : C} (g : V ⟶ U)
     (m : M.obj (op V)) :
     (ihomObjEquiv U M N (s + t)).app' (op (Over.mk g)) m =
       (ihomObjEquiv U M N s).app' (op (Over.mk g)) m +
         (ihomObjEquiv U M N t).app' (op (Over.mk g)) m := by
-  simp only [ihomObjEquiv_apply_app]
-  -- The evaluation map uses the original scalar ring under the presheaf wrapper.
-  -- The tensor rewrite needs that definitional identification.
-  erw [map_add, TensorProduct.tmul_add, map_add]
-  rfl
+  simp only [ihomObjEquiv_evalOver]
+  exact map_add (evalOver U M N g m) s t
 
 /-- Scalar multiplication on sections becomes multiplication by the restricted scalar. -/
 theorem ihomObjEquiv_smul_app (r : R.obj (op U)) (s : ((ihom M).obj N).obj (op U))
     {V : C} (g : V ⟶ U) (m : M.obj (op V)) :
     (ihomObjEquiv U M N (r • s)).app' (op (Over.mk g)) m =
       R.map g.op r • ((ihomObjEquiv U M N s).app' (op (Over.mk g)) m : N.obj (op V)) := by
-  simp only [ihomObjEquiv_apply_app]
-  let P : PresheafOfModulesOfCommRing.{u} R := (ihom M).obj N
-  let e : P.obj (op V) →ₗ[R.obj (op V)] N.obj (op V) :=
-    (((ihom.ev M).app N).app' (op V)).hom.comp
-      (TensorProduct.mk (R.obj (op V)) (M.obj (op V)) (P.obj (op V)) m)
-  exact (e.comp (P.restrictₛₗ g.op)).map_smulₛₗ r s
+  simp only [ihomObjEquiv_evalOver]
+  exact (evalOver U M N g m).map_smulₛₗ r s
 
 /-- Restricting a section of `𝓗om(M, N)` along `g : V ⟶ U` restricts the corresponding morphism
 of restrictions to the slice over `V`. -/
