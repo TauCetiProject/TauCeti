@@ -232,7 +232,8 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : adelicUnitaryGroup E (s ∘ e
 
 /-- The reindexing isomorphism `G(s) ≃* G(s ∘ e.symm)` is continuous. -/
 @[fun_prop]
-theorem continuous_reindexEquiv (e : ι ≃ κ) : Continuous (reindexEquiv E e s) := by
+theorem _root_.Equiv.continuous_adelicUnitaryGroup_reindexEquiv (e : ι ≃ κ) :
+    Continuous (reindexEquiv E e s) := by
   have h : Continuous fun g : adelicUnitaryGroup E s ↦
       (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) := continuous_subtypeVal
   exact continuous_induced_rng.2 <|
@@ -266,10 +267,11 @@ theorem coe_reindexEquivOfEq_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ →
 
 /-- The reindexing isomorphism `G(s) ≃* G(t)` is continuous. -/
 @[fun_prop]
-theorem continuous_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t) :
+theorem _root_.Equiv.continuous_adelicUnitaryGroup_reindexEquivOfEq (e : ι ≃ κ)
+    {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t) :
     Continuous (reindexEquivOfEq E e h) := by
   subst h
-  exact (continuous_reindexEquiv (E := E) (s := s) e).congr fun g ↦
+  exact (e.continuous_adelicUnitaryGroup_reindexEquiv (E := E) (s := s)).congr fun g ↦
     Subtype.ext ((coe_reindexEquiv e g).trans (coe_reindexEquivOfEq e rfl g).symm)
 
 end adelicUnitaryGroup

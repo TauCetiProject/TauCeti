@@ -118,6 +118,14 @@ def gridDiagEquiv : ∀ {j : ℕ} (_ : j ≤ 2 ^ D.e),
     ((D.lowerChainGridEquiv 0).symm.sumCongr (Equiv.refl Unit)).trans D.lowerChainCornerEquiv
   | _ + 1, hj => (D.exists_gridDiagEquiv_aux hj).choose
 
+/-- At `j = 0`, `gridDiagEquiv` is the composite of
+`(lowerChainGridEquiv 0).symm.sumCongr (Equiv.refl Unit)` with `lowerChainCornerEquiv`. -/
+@[simp]
+theorem gridDiagEquiv_zero (h0 : 0 ≤ 2 ^ D.e) :
+    D.gridDiagEquiv h0 =
+      ((D.lowerChainGridEquiv 0).symm.sumCongr (Equiv.refl Unit)).trans D.lowerChainCornerEquiv :=
+  (rfl)
+
 /-- `gridDiagEquiv` carries the signs of `Y^j_j ⊕ L_j` to those of `Y'^j_j`. -/
 theorem gridSign_comp_gridDiagEquiv {j : ℕ} (hj : j ≤ 2 ^ D.e) :
     D.gridSign true 0 j j ∘ D.gridDiagEquiv hj =
@@ -231,7 +239,7 @@ theorem coe_subdiagGroupEquiv_symm (j : ℕ)
 /-- `subdiagGroupEquiv j` is continuous. -/
 @[fun_prop]
 theorem continuous_subdiagGroupEquiv (j : ℕ) : Continuous (D.subdiagGroupEquiv j) :=
-  adelicUnitaryGroup.continuous_reindexEquivOfEq ..
+  (D.subdiagEquiv j).continuous_adelicUnitaryGroup_reindexEquivOfEq _
 
 /-- The diagonal embedding `G(Y^j_j) → G(Y'^j_j)` sending `h` to `h ⊕ f^j` reindexed along
 `gridDiagEquiv hj`, where `f = W.lineFlipScalar (D.gridRayModulus ξ)`. -/

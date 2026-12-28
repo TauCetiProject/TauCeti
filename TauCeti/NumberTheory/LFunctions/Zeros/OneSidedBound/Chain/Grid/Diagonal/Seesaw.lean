@@ -24,16 +24,18 @@ A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
   orthogonal-sum factorisation `exists_norm_eq_one_modKernel_eq_columnLineKernel_mul` and the
   proportionality of periods
   (`IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq`),
-  proportionality of `columnLineKernel`-weighted integrals on `S` implies proportionality of
-  diagonal periods along `diagEmbed : G(Y^j_j) → G(Y'^j_j)`.
+  proportionality (in `j`) of `u`-weighted sums of `columnLineKernel`-weighted integrals on `S`
+  implies proportionality of the corresponding `u`-weighted sums of diagonal periods along
+  `diagEmbed : G(Y^j_j) → G(Y'^j_j)`.
 * **Line-flip integration** (`exists_integral_columnLineKernel_eq`, in
   `TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Diagonal.Line`): integrating the
   pointwise line-flip identity `exists_columnLineKernel_eq` turns a `columnLineKernel`-weighted
   integral into a Fourier sum of `rowLineKernel`-weighted integrals.
 * **Second seesaw** (`exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`): using
   `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul` and the proportionality of periods again,
-  proportionality of diagonal periods along `diagEmbed : G(Y^(j+1)_(j+1)) → G(Y'^(j+1)_(j+1))`
-  implies proportionality of `rowLineKernel`-weighted integrals on `S`.
+  proportionality (in `j`) of `u`-weighted sums of diagonal periods along
+  `diagEmbed : G(Y^(j+1)_(j+1)) → G(Y'^(j+1)_(j+1))` implies proportionality of the corresponding
+  `u`-weighted sums of `rowLineKernel`-weighted integrals on `S`.
 
 ## Main results
 
@@ -191,12 +193,14 @@ private theorem range_diagCoord_union {k : ℕ} (hk : k ≤ 2 ^ D.e) :
   simp only [Set.range_prodMap, ← Set.prod_union, ← Sum.range_eq, Set.range_id,
     Equiv.range_eq_univ, Set.univ_prod_univ]
 
-/-- **First seesaw of a diagonal turn.** For `k ≤ 2 ^ D.e`, if the `columnLineKernel`-weighted
-periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of `f j i` against the real translates of the lifts of
-`y j i` along `Y^k_k → Y^(k+1)_k` are proportional to `c` for every line polynomial `P₂` and every
-real point `z` of `Y^(k+1)_k`, then for every real point `r` of `Y'^k_k` and every Fock vector `v`
-the diagonal periods of `y j i` against the real translates of the transposed lifts of `f j i`
-along `Y'^k_k → Y'^(k+1)_k` are proportional to `c`. -/
+/-- **First seesaw of a diagonal turn.** For `k ≤ 2 ^ D.e`, if for every line polynomial `P₂` and
+every real point `z` of `Y^(k+1)_k` the `u j i`-weighted sums over `i` of the
+`columnLineKernel`-weighted periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of `f j i` against the real
+translates of the lifts of `y j i` along `Y^k_k → Y^(k+1)_k` are proportional to `c j` (with a
+constant independent of `j`), then for every Fock vector `v` and every real point `r` of `Y'^k_k`
+the `u j i`-weighted sums over `i` of the diagonal periods along `diagEmbed` of `y j i` against
+the real translates of the transposed lifts of `f j i` along `Y'^k_k → Y'^(k+1)_k` are
+proportional to `c j`. -/
 theorem exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq {m k : ℕ} (hk : k ≤ 2 ^ D.e)
     {J : Type*} {I : J → Type*} [∀ j, Fintype (I j)]
     {υ : U →ₜ* Circle} {ξ : J → MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
@@ -328,12 +332,14 @@ theorem exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq {m k : ℕ} (hk : 
 /-! ### Second seesaw: from diagonal periods to `rowLineKernel`-weighted integrals -/
 
 /-- **Second seesaw of a diagonal turn.** For `k < 2 ^ D.e`, when `υ` is the restriction to the
-norm-one ideles of `W.υ`, if the diagonal periods of `y j i` against the real translates of the
-lifts of `f j i` along `Y'^(k+1)_k → Y'^(k+1)_(k+1)` are proportional to `c` for every real point
-of `Y'^(k+1)_(k+1)`, then for every line polynomial `P₂`, every Fock vector `v`, and every real
-point `z` of `Y^(k+1)_k`, the `rowLineKernel`-weighted periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of
-`f j i` against the real translates of the transposed lifts of `y j i` along
-`Y^(k+1)_k → Y^(k+1)_(k+1)` are proportional to `c`. -/
+norm-one ideles of `W.υ`, if for every real point `r` of `Y'^(k+1)_(k+1)` the `u j i`-weighted
+sums over `i` of the diagonal periods along `diagEmbed` of `y j i` against the real translates of
+the lifts of `f j i` along `Y'^(k+1)_k → Y'^(k+1)_(k+1)` are proportional to `c j` (with a
+constant independent of `j`), then for every line polynomial `P₂`, every Fock vector `v`, and
+every real point `z` of `Y^(k+1)_k`, the `u j i`-weighted sums over `i` of the
+`rowLineKernel`-weighted periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of `f j i` against the real
+translates of the transposed lifts of `y j i` along `Y^(k+1)_k → Y^(k+1)_(k+1)` are proportional
+to `c j`. -/
 theorem exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq {m k : ℕ} (hk : k < 2 ^ D.e)
     {J : Type*} {I : J → Type*} [∀ j, Fintype (I j)]
     {υ : U →ₜ* Circle}
