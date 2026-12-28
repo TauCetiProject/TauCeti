@@ -21,7 +21,8 @@ import TauCeti.RingTheory.TensorProduct.SecondFactor
 
 Let `U = QuantizedEnvelopingAlgebra D q` over a field, with `q ≠ 0` and no `qᵢ² = 1`. For a degree
 `ν = ∑ nᵢ αᵢ` this file defines the components in `U⁻_(-ν) ⊗ U⁺_ν` of two families, whose sums over
-`ν` are inverse to each other (this is not proved here).
+`ν` are inverse to each other (`sum_lusztigQuasiRComponent_mul_quasiRComponent`, proved in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Inverse`).
 
 * `Θ^L_ν`, the component of Lusztig's quasi-R-matrix, with
   `Θ^L_(αᵢ) = -(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. It is the image of the canonical element of Lusztig's form for
@@ -63,6 +64,8 @@ the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbi
   `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_lusztigQuasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.commute_e_tmul_one_quasiRComponent` and
   `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_quasiRComponent`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_halfCanonicalElement_mem`: the image of a canonical
+  element under a pair of algebra maps lies in the tensor product of the images of its degree.
 * `TauCeti.QuantizedEnvelopingAlgebra.lTensor_comul_quasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.rTensor_comul_quasiRComponent`: the coproduct formulas.
 
@@ -166,7 +169,9 @@ private theorem commute_map_halfCanonicalElement_snd {b : Half χ hχ →ₐ[K] 
     congrArg (Algebra.TensorProduct.comm K A A) (commute_map_halfCanonicalElement hn a h hν).eq
 
 variable (a) in
-private theorem map_halfCanonicalElement_mem {ν : ι →₀ ℕ} {S T : Submodule K A}
+/-- If `a` and `b` map the elements of degree `ν` of the half algebra into `S` and `T`, then the
+image of the canonical element of degree `ν` under `a ⊗ b` lies in `S ⊗ T`. -/
+theorem map_halfCanonicalElement_mem {ν : ι →₀ ℕ} {S T : Submodule K A}
     (ha : ∀ z ∈ halfGradedPiece χ hχ ν, a z ∈ S) (hb : ∀ z ∈ halfGradedPiece χ hχ ν, b z ∈ T) :
     Algebra.TensorProduct.map a b (Θ₀ ν) ∈
       LinearMap.range (TensorProduct.map S.subtype T.subtype) := by

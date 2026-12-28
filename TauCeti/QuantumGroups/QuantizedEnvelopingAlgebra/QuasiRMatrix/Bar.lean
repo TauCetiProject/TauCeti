@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Inverse
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Half
 
@@ -17,18 +17,8 @@ involution `σ` of the field with `σ q = q⁻¹`. The semilinear map `ψ ⊗ ψ
 components `Θ^L_ν` of Lusztig's quasi-R-matrix with the components `Θ_ν` of its inverse. Hence
 `Θ^L` and its image under `ψ ⊗ ψ` are inverse to each other. The sums are stated degree by degree.
 
-The twisted coproduct `Δ' = (ψ ⊗ ψ) Δ ψ` has on generators the values that are used in the
-intertwining relations `Δ(u) Θ^L = Θ^L Δ'(u)`.
-
-## Main definitions
-
-* `TauCeti.QuantizedEnvelopingAlgebra.tensorBar`: the semilinear map `ψ ⊗ ψ`.
-
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_comulAlgHom_lusztigBar_e`,
-  `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_comulAlgHom_lusztigBar_f`,
-  `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_comulAlgHom_lusztigBar_k`: `Δ'` on generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_lusztigQuasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_quasiRComponent`: `ψ ⊗ ψ` exchanges `Θ^L_ν` and
   `Θ_ν`.
@@ -54,80 +44,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-/-! ### The map `ψ ⊗ ψ` -/
-
-variable (D) in
-/-- The semilinear map `ψ ⊗ ψ` of `U ⊗ U`, where `ψ` is Lusztig's bar involution of `U`, for
-`q ≠ 0` and an involution `σ` of the field with `σ q = q⁻¹`. -/
-noncomputable def tensorBar : U ⊗[K] U →ₛₗ[σ] U ⊗[K] U :=
-  let ψ : U →ₛₗ[σ] U :=
-    { toFun := lusztigBar D hq hσ hσ₂
-      map_add' := map_add _
-      map_smul' := lusztigBar_smul D hq hσ hσ₂ }
-  TensorProduct.map ψ ψ
-
-/-- `(ψ ⊗ ψ) (x ⊗ y) = ψ x ⊗ ψ y`. -/
-@[simp]
-theorem tensorBar_tmul (x y : U) : tensorBar D hq hσ hσ₂ (x ⊗ₜ[K] y) =
-    lusztigBar D hq hσ hσ₂ x ⊗ₜ[K] lusztigBar D hq hσ hσ₂ y := (rfl)
-
-/-- `ψ ⊗ ψ` preserves `1`. -/
-@[simp]
-theorem tensorBar_one : tensorBar D hq hσ hσ₂ 1 = 1 := by
-  rw [Algebra.TensorProduct.one_def, tensorBar_tmul, map_one]
-
-/-- `ψ ⊗ ψ` is multiplicative. -/
-@[simp]
-theorem tensorBar_mul (x y : U ⊗[K] U) :
-    tensorBar D hq hσ hσ₂ (x * y) = tensorBar D hq hσ hσ₂ x * tensorBar D hq hσ hσ₂ y := by
-  induction x with
-  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
-  | tmul a b =>
-    induction y with
-    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
-    | tmul a' b' => simp
-
-/-- `ψ ⊗ ψ` is an involution. -/
-@[simp]
-theorem tensorBar_tensorBar (x : U ⊗[K] U) :
-    tensorBar D hq hσ hσ₂ (tensorBar D hq hσ hσ₂ x) = x := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a b => simp
-
-/-- `Δ'(Eᵢ) = Eᵢ ⊗ 1 + Kᵢ⁻¹ ⊗ Eᵢ`, for `Δ' = (ψ ⊗ ψ) Δ ψ`. -/
-theorem tensorBar_comulAlgHom_lusztigBar_e (i : ι) :
-    tensorBar D hq hσ hσ₂ (comulAlgHom D q (lusztigBar D hq hσ hσ₂ (e D q i))) =
-      e D q i ⊗ₜ[K] 1 + simpleKInv D q i ⊗ₜ[K] e D q i := by
-  simp
-
-/-- `Δ'(Fᵢ) = Fᵢ ⊗ Kᵢ + 1 ⊗ Fᵢ`, for `Δ' = (ψ ⊗ ψ) Δ ψ`. -/
-theorem tensorBar_comulAlgHom_lusztigBar_f (i : ι) :
-    tensorBar D hq hσ hσ₂ (comulAlgHom D q (lusztigBar D hq hσ hσ₂ (f D q i))) =
-      f D q i ⊗ₜ[K] simpleK D q i + 1 ⊗ₜ[K] f D q i := by
-  simp
-
-/-- `Δ'(K_y) = K_y ⊗ K_y`, for `Δ' = (ψ ⊗ ψ) Δ ψ`. -/
-theorem tensorBar_comulAlgHom_lusztigBar_k (y : Y) :
-    tensorBar D hq hσ hσ₂ (comulAlgHom D q (lusztigBar D hq hσ hσ₂ (k D q y))) =
-      k D q y ⊗ₜ[K] k D q y := by
-  simp
-
 /-- `ψ ⊗ ψ` preserves `U ⊗ U⁺_ν`. -/
 theorem tensorBar_mem_tensorPositivePiece {ν : ι →₀ ℕ} {x : U ⊗[K] U}
     (hx : x ∈ tensorPositivePiece D q ν) :
     tensorBar D hq hσ hσ₂ x ∈ tensorPositivePiece D q ν := by
-  rw [tensorPositivePiece_eq_span] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨u, y, hy, rfl⟩ := hx
-    rw [tensorBar_tmul, lusztigBar_positiveHalf]
-    exact tmul_positiveHalf_mem_tensorPositivePiece _ (halfBar_mem_halfGradedPiece _ _ _ _ hy)
-  | zero => rw [map_zero]; exact zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [LinearMap.map_smulₛₗ]; exact Submodule.smul_mem _ _ hx
-
-/-! ### The quasi-R-matrix -/
+  rw [tensorPositivePiece_eq_span] at hx ⊢
+  refine Submodule.mapsTo_span ?_ hx
+  rintro _ ⟨u, y, hy, rfl⟩
+  rw [tensorBar_tmul, lusztigBar_positiveHalf]
+  exact ⟨_, _, halfBar_mem_halfGradedPiece _ _ _ _ hy, rfl⟩
 
 variable (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1)
 

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Basic
 /-!
 # Semiconjugacy by a power series
 
-Let `R` be a ring, not necessarily commutative, and let `Z` be a power series over `R` in
+Let `R` be a semiring, not necessarily commutative, and let `Z` be a power series over `R` in
 variables `Xᵢ` that commute with `R`. This file writes the relation
 `Z (a + b Xᵢ) = (a + b' Xᵢ) Z` as relations between the coefficients of `Z`.
 
@@ -25,7 +25,7 @@ namespace MvPowerSeries
 
 /-- `Z (a + b Xᵢ) = (a + b' Xᵢ) Z` holds if and only if `a` commutes with the coefficients of `Z`
 in which `Xᵢ` does not occur, and `Z_(ν + eᵢ) a + Z_ν b = a Z_(ν + eᵢ) + b' Z_ν` for all `ν`. -/
-theorem semiconjBy_C_add_monomial_iff {ι R : Type*} [Ring R] (Z : MvPowerSeries ι R)
+theorem semiconjBy_C_add_monomial_iff {ι R : Type*} [Semiring R] (Z : MvPowerSeries ι R)
     (a b b' : R) (i : ι) :
     SemiconjBy Z (C a + monomial (Finsupp.single i 1) b)
         (C a + monomial (Finsupp.single i 1) b') ↔
