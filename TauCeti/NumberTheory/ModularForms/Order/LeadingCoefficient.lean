@@ -45,10 +45,11 @@ replaced by a multiple.
 * `isBigO_cexp_mul_sub_leadingCoeffAtInfty`: the uniform remainder
   `exp (-2 π i v τ) f τ = a + O(exp (-2 π Im τ / h))`.
 * `isBigO_exp_iff_le_orderAtInfty`: the supremum defining the order is attained.
-* `orderAtInfty_mul`, `orderAtInfty_inv`: orders add under products, also when the two widths
-  differ, and change sign under inversion.
-* `leadingCoeffAtInfty_mul`, `leadingCoeffAtInfty_inv`: leading coefficients multiply when one
-  factor is meromorphic at the cusp, and are compatible with inverses.
+* `orderAtInfty_mul`, `leadingCoeffAtInfty_mul`: orders add and leading coefficients multiply when
+  one factor is meromorphic at the cusp. `orderAtInfty_mul_of_leadingCoeffAtInfty_ne_zero` and
+  `leadingCoeffAtInfty_mul_of_ne_zero` need only that one leading coefficient is not `0`.
+* `orderAtInfty_inv`, `leadingCoeffAtInfty_inv`: the order changes sign under inversion, and the
+  leading coefficient is inverted.
 * `min_orderAtInfty_le_orderAtInfty_add`, `orderAtInfty_add_eq_left_of_lt`,
   `leadingCoeffAtInfty_add_eq_left_of_lt`, `orderAtInfty_add_eq_of_eq`,
   `leadingCoeffAtInfty_add_eq_add`: sums, where the order can only increase by cancellation.
@@ -72,7 +73,7 @@ local notation "𝕢" => Function.Periodic.qParam
 
 namespace TauCeti.UpperHalfPlane
 
-variable {f g : ℍ → ℂ} {h h' v : ℝ} {a : ℂ}
+variable {f g : ℍ → ℂ} {h v : ℝ} {a : ℂ}
 
 /-! ### The leading coefficient of an arbitrary function -/
 
@@ -159,6 +160,12 @@ theorem coe_toReal_orderAtInfty (hf : leadingCoeffAtInfty f ≠ 0) :
   (orderAtInfty_eq_of_tendsto_cexp_mul hf
     (tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf)).symm
 
+/-- A function is `O(exp (-2 π t Im τ))` for every `t` below its order at infinity. -/
+theorem isBigO_exp_of_lt_orderAtInfty {E : Type*} [Norm E] {f : ℍ → E} {t : ℝ}
+    (ht : t < orderAtInfty f) : f =O[atImInfty] fun τ ↦ Real.exp (-(2 * π * τ.im * t)) :=
+  have ⟨_, hs, hfs⟩ := lt_orderAtInfty_iff.mp ht
+  le_orderAtInfty_iff.mp (le_orderAtInfty_of_isBigO hfs) t hs
+
 /-! ### The order of a sum -/
 
 section Add
@@ -170,11 +177,8 @@ the inequality strict. -/
 theorem min_orderAtInfty_le_orderAtInfty_add (f g : ℍ → E) :
     min (orderAtInfty f) (orderAtInfty g) ≤ orderAtInfty (f + g) := by
   refine EReal.ge_of_forall_gt_iff_ge.mp fun t ht ↦ ?_
-  have hO {F : ℍ → E} (hF : (t : EReal) < orderAtInfty F) :
-      F =O[atImInfty] fun τ ↦ Real.exp (-(2 * π * τ.im * t)) :=
-    have ⟨s, hs, hFs⟩ := lt_orderAtInfty_iff.mp hF
-    le_orderAtInfty_iff.mp (le_orderAtInfty_of_isBigO hFs) t hs
-  exact le_orderAtInfty_of_isBigO ((hO (lt_min_iff.mp ht).1).add (hO (lt_min_iff.mp ht).2))
+  exact le_orderAtInfty_of_isBigO ((isBigO_exp_of_lt_orderAtInfty (lt_min_iff.mp ht).1).add
+    (isBigO_exp_of_lt_orderAtInfty (lt_min_iff.mp ht).2))
 
 /-- Negation preserves the order at infinity. -/
 @[simp]
@@ -197,7 +201,21 @@ theorem orderAtInfty_add_eq_right_of_lt (hgf : orderAtInfty g < orderAtInfty f) 
 
 end Add
 
-/-! ### The leading coefficient of inverses, translates and sums -/
+/-! ### Constants, inverses and products -/
+
+/-- A nonzero constant function has order `0` at infinity. -/
+@[simp]
+theorem orderAtInfty_const {E : Type*} [NormedAddCommGroup E] {c : E} (hc : c ≠ 0) :
+    orderAtInfty (fun _ : ℍ ↦ c) = 0 :=
+  orderAtInfty_eq_of_isTheta (t := 0) <| by
+    simpa [-isTheta_const_const_iff] using isTheta_const_const hc (one_ne_zero (α := ℝ))
+
+/-- A constant function has itself as leading coefficient at `i∞`. -/
+@[simp]
+theorem leadingCoeffAtInfty_const (c : ℂ) : leadingCoeffAtInfty (fun _ ↦ c) = c := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact leadingCoeffAtInfty_zero
+  · exact leadingCoeffAtInfty_eq_of_tendsto_cexp_mul (v := 0) hc (by simp)
 
 /-- The leading coefficient at `i∞` of the inverse is the inverse of the leading coefficient. -/
 @[simp]
@@ -213,6 +231,89 @@ theorem leadingCoeffAtInfty_inv (f : ℍ → ℂ) :
     rw [hf, inv_zero] at hne
     exact inv_ne_zero hne (by rw [← key hne, inv_inv, hf])
   · exact key hf
+
+/-- If `f` has a nonzero leading coefficient, then the order at infinity of `f⁻¹` is the opposite of
+the order of `f`. -/
+theorem orderAtInfty_inv (hf : leadingCoeffAtInfty f ≠ 0) : orderAtInfty f⁻¹ = -orderAtInfty f := by
+  have := (isTheta_exp_of_tendsto_cexp_mul hf
+    (tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf)).inv
+  simp only [← Real.exp_neg, ← mul_neg _ (orderAtInfty f).toReal] at this
+  rw [Pi.inv_def, orderAtInfty_eq_of_isTheta this, EReal.coe_neg, coe_toReal_orderAtInfty hf]
+
+/-- The order at infinity of a product is at least the sum of the two orders. The inequality can be
+strict: a product of two functions with disjoint supports is `0`. -/
+theorem orderAtInfty_add_le_orderAtInfty_mul {A : Type*} [SeminormedRing A] (f g : ℍ → A) :
+    orderAtInfty f + orderAtInfty g ≤ orderAtInfty (f * g) := by
+  refine EReal.add_le_of_forall_lt fun s hs t ht ↦ ?_
+  induction s with
+  | bot => simp
+  | top => simp at hs
+  | coe s =>
+    induction t with
+    | bot => simp
+    | top => simp at ht
+    | coe t =>
+      rw [← EReal.coe_add]
+      refine le_orderAtInfty_of_isBigO (((isBigO_exp_of_lt_orderAtInfty hs).mul
+        (isBigO_exp_of_lt_orderAtInfty ht)).congr_right fun τ ↦ ?_)
+      rw [← Real.exp_add]
+      ring_nf
+
+private theorem mul_mul_inv_eventuallyEq (f : ℍ → ℂ) (hg : leadingCoeffAtInfty g ≠ 0) :
+    f * g * g⁻¹ =ᶠ[atImInfty] f := by
+  filter_upwards [(tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hg).eventually_ne hg] with τ hτ
+  simp [right_ne_zero_of_mul hτ]
+
+/-- If `g` has a nonzero leading coefficient, then the order at infinity of `f * g` is the sum of
+the orders, for any function `f`. -/
+theorem orderAtInfty_mul_of_leadingCoeffAtInfty_ne_zero (f : ℍ → ℂ)
+    (hg : leadingCoeffAtInfty g ≠ 0) :
+    orderAtInfty (f * g) = orderAtInfty f + orderAtInfty g := by
+  refine le_antisymm ?_ (orderAtInfty_add_le_orderAtInfty_mul f g)
+  have hle := orderAtInfty_add_le_orderAtInfty_mul (f * g) g⁻¹
+  rw [(mul_mul_inv_eventuallyEq f hg).isTheta.orderAtInfty_eq, orderAtInfty_inv hg,
+    ← coe_toReal_orderAtInfty hg] at hle
+  rw [← coe_toReal_orderAtInfty hg]
+  exact EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)) |>.mp hle
+
+/-- If `g` has a nonzero leading coefficient, then the leading coefficient of `f * g` is the product
+of the leading coefficients, for any function `f`. -/
+theorem leadingCoeffAtInfty_mul_of_ne_zero (f : ℍ → ℂ) (hg : leadingCoeffAtInfty g ≠ 0) :
+    leadingCoeffAtInfty (f * g) = leadingCoeffAtInfty f * leadingCoeffAtInfty g := by
+  have key {f g : ℍ → ℂ} (hf : leadingCoeffAtInfty f ≠ 0) (hg : leadingCoeffAtInfty g ≠ 0) :
+      leadingCoeffAtInfty (f * g) = leadingCoeffAtInfty f * leadingCoeffAtInfty g := by
+    refine leadingCoeffAtInfty_eq_of_tendsto_cexp_mul
+      (v := (orderAtInfty f).toReal + (orderAtInfty g).toReal) (mul_ne_zero hf hg)
+      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).mul
+        (tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hg)).congr fun τ ↦ ?_)
+    rw [mul_mul_mul_comm, ← Complex.exp_add, Pi.mul_apply]
+    push_cast
+    ring_nf
+  rcases eq_or_ne (leadingCoeffAtInfty f) 0 with hf | hf
+  · -- Otherwise `f = (f g) g⁻¹` would have a nonzero leading coefficient.
+    by_contra hne
+    rw [hf, zero_mul] at hne
+    have hinv := key hne (g := g⁻¹) (by simpa using hg)
+    rw [leadingCoeffAtInfty_congr (mul_mul_inv_eventuallyEq f hg), hf,
+      leadingCoeffAtInfty_inv] at hinv
+    exact mul_ne_zero hne (inv_ne_zero hg) hinv.symm
+  · exact key hf hg
+
+/-- Multiplying by a constant multiplies the leading coefficient at `i∞` by that constant. -/
+theorem leadingCoeffAtInfty_const_mul (c : ℂ) (f : ℍ → ℂ) :
+    leadingCoeffAtInfty (fun τ ↦ c * f τ) = c * leadingCoeffAtInfty f := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · simpa only [Pi.mul_def, leadingCoeffAtInfty_const, mul_comm _ c] using
+      leadingCoeffAtInfty_mul_of_ne_zero f (g := fun _ ↦ c) (by simpa using hc)
+
+/-- Negation negates the leading coefficient at `i∞`. -/
+@[simp]
+theorem leadingCoeffAtInfty_neg (f : ℍ → ℂ) :
+    leadingCoeffAtInfty (-f) = -leadingCoeffAtInfty f := by
+  simpa [Pi.neg_def] using leadingCoeffAtInfty_const_mul (-1) f
+
+/-! ### The leading coefficient of translates and sums -/
 
 /-- **Leading coefficient of a translate.** Translating a function of order `v` at infinity by a
 real number `x` multiplies its leading coefficient by `exp (2 π i v x)`. By
@@ -271,6 +372,12 @@ theorem leadingCoeffAtInfty_add_eq_left_of_lt (hfg : orderAtInfty f < orderAtInf
     exact hne this.symm
   · exact key hf hfg
 
+/-- If `g` has smaller order at infinity than `f`, then `f + g` has the leading coefficient of
+`g`. -/
+theorem leadingCoeffAtInfty_add_eq_right_of_lt (hgf : orderAtInfty g < orderAtInfty f) :
+    leadingCoeffAtInfty (f + g) = leadingCoeffAtInfty g := by
+  rw [add_comm, leadingCoeffAtInfty_add_eq_left_of_lt hgf]
+
 /-- If `f` and `g` have the same order at infinity and their leading coefficients do not cancel,
 then `f + g` has that order too. -/
 theorem orderAtInfty_add_eq_of_eq (hfg : orderAtInfty f = orderAtInfty g)
@@ -293,6 +400,18 @@ theorem orderAtInfty_add_eq_of_eq (hfg : orderAtInfty f = orderAtInfty g)
     · rw [add_comm]
       exact key hg (by rwa [add_comm, ← hfg])
   · exact key hf hlt
+
+/-- If `f` and `g` have the same order at infinity and nonzero leading coefficients, which do not
+cancel, then the leading coefficient of `f + g` is the sum of the leading coefficients. -/
+theorem leadingCoeffAtInfty_add_eq_add (hf : leadingCoeffAtInfty f ≠ 0)
+    (hg : leadingCoeffAtInfty g ≠ 0) (hfg : orderAtInfty f = orderAtInfty g)
+    (hne : leadingCoeffAtInfty f + leadingCoeffAtInfty g ≠ 0) :
+    leadingCoeffAtInfty (f + g) = leadingCoeffAtInfty f + leadingCoeffAtInfty g := by
+  have hlim := tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hg
+  rw [← hfg] at hlim
+  refine leadingCoeffAtInfty_eq_of_tendsto_cexp_mul (v := (orderAtInfty f).toReal) hne ?_
+  simpa only [Pi.add_apply, mul_add] using
+    (tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).add hlim
 
 /-! ### Functions meromorphic at the cusp -/
 
@@ -485,99 +604,30 @@ theorem isBigO_exp_iff_le_orderAtInfty (hh : 0 < h) (hper : Periodic (f ∘ ofCo
   simp only [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp, neg_le_neg_iff]
   gcongr
 
-/-! ### Products, inverses and sums of functions meromorphic at the cusp -/
+/-! ### Products with a function meromorphic at the cusp -/
 
-/-- The order at infinity of a product of functions meromorphic at the cusp is the sum of the
-orders. The two periods need not agree. -/
-theorem orderAtInfty_mul (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hh' : 0 < h') (hper' : Periodic (g ∘ ofComplex) h')
-    (hg : MeromorphicAt (cuspFunction h' g) 0) :
+/-- The order at infinity of a product is the sum of the orders, as soon as one factor is meromorphic
+at the cusp and the other does not have order `⊥`. -/
+theorem orderAtInfty_mul (hf : orderAtInfty f ≠ ⊥) (hh : 0 < h) (hper : Periodic (g ∘ ofComplex) h)
+    (hg : MeromorphicAt (cuspFunction h g) 0) :
     orderAtInfty (f * g) = orderAtInfty f + orderAtInfty g := by
-  have hzero {f₁ f₂ : ℍ → ℂ} (h0 : f₁ =ᶠ[atImInfty] 0) : orderAtInfty (f₁ * f₂) = ⊤ :=
-    EventuallyEq.isTheta (h0.mono fun τ hτ ↦ by simp [hτ]) |>.orderAtInfty_eq.trans
-      orderAtInfty_zero
-  rcases eq_or_ne (orderAtInfty f) ⊤ with hf0 | hf0
-  · rw [hf0, EReal.top_add_iff_ne_bot.mpr (orderAtInfty_ne_bot hh' hper' hg),
-      hzero ((orderAtInfty_eq_top_iff_eventuallyEq_zero hh hper hf).mp hf0)]
   rcases eq_or_ne (orderAtInfty g) ⊤ with hg0 | hg0
-  · rw [hg0, EReal.add_top_iff_ne_bot.mpr (orderAtInfty_ne_bot hh hper hf), mul_comm,
-      hzero ((orderAtInfty_eq_top_iff_eventuallyEq_zero hh' hper' hg).mp hg0)]
-  have := (isTheta_exp_toReal_orderAtInfty hh hper hf hf0).mul
-    (isTheta_exp_toReal_orderAtInfty hh' hper' hg hg0)
-  simp only [← Real.exp_add, ← neg_add, ← mul_add] at this
-  rw [Pi.mul_def, orderAtInfty_eq_of_isTheta this, EReal.coe_add,
-    EReal.coe_toReal hf0 (orderAtInfty_ne_bot hh hper hf),
-    EReal.coe_toReal hg0 (orderAtInfty_ne_bot hh' hper' hg)]
-
-/-- The order at infinity of the inverse of a function meromorphic at the cusp, not vanishing high
-in the upper half-plane, is the opposite of the order. -/
-theorem orderAtInfty_inv (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hne : orderAtInfty f ≠ ⊤) :
-    orderAtInfty f⁻¹ = -orderAtInfty f := by
-  have := (isTheta_exp_toReal_orderAtInfty hh hper hf hne).inv
-  simp only [← Real.exp_neg, ← mul_neg _ (orderAtInfty f).toReal] at this
-  rw [Pi.inv_def, orderAtInfty_eq_of_isTheta this, EReal.coe_neg,
-    EReal.coe_toReal hne (orderAtInfty_ne_bot hh hper hf)]
+  · have h0 := (orderAtInfty_eq_top_iff_eventuallyEq_zero hh hper hg).mp hg0
+    rw [hg0, EReal.add_top_iff_ne_bot.mpr hf, ← orderAtInfty_zero (E := ℂ)]
+    exact EventuallyEq.isTheta (h0.mono fun τ hτ ↦ by simp [hτ]) |>.orderAtInfty_eq
+  · exact orderAtInfty_mul_of_leadingCoeffAtInfty_ne_zero f
+      ((leadingCoeffAtInfty_eq_zero_iff hh hper hg).not.mpr hg0)
 
 /-- The leading coefficient at `i∞` of a product is the product of the leading coefficients, as soon
 as one factor is meromorphic at the cusp. -/
 theorem leadingCoeffAtInfty_mul (f : ℍ → ℂ) (hh : 0 < h) (hper : Periodic (g ∘ ofComplex) h)
     (hg : MeromorphicAt (cuspFunction h g) 0) :
     leadingCoeffAtInfty (f * g) = leadingCoeffAtInfty f * leadingCoeffAtInfty g := by
-  have key {f g : ℍ → ℂ} (hf : leadingCoeffAtInfty f ≠ 0) (hg : leadingCoeffAtInfty g ≠ 0) :
-      leadingCoeffAtInfty (f * g) = leadingCoeffAtInfty f * leadingCoeffAtInfty g := by
-    refine leadingCoeffAtInfty_eq_of_tendsto_cexp_mul
-      (v := (orderAtInfty f).toReal + (orderAtInfty g).toReal) (mul_ne_zero hf hg)
-      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).mul
-        (tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hg)).congr fun τ ↦ ?_)
-    rw [mul_mul_mul_comm, ← Complex.exp_add, Pi.mul_apply]
-    push_cast
-    ring_nf
   rcases eq_or_ne (leadingCoeffAtInfty g) 0 with hg0 | hg0
-  · rw [hg0, mul_zero, ← leadingCoeffAtInfty_zero]
-    refine leadingCoeffAtInfty_congr ?_
-    filter_upwards [(orderAtInfty_eq_top_iff_eventuallyEq_zero hh hper hg).mp
-      ((leadingCoeffAtInfty_eq_zero_iff hh hper hg).mp hg0)] with τ hτ
-    simp [hτ]
-  rcases eq_or_ne (leadingCoeffAtInfty f) 0 with hf0 | hf0
-  · -- Otherwise `f = (f g) g⁻¹` would have a nonzero leading coefficient.
-    by_contra hne
-    rw [hf0, zero_mul] at hne
-    have hinv := key hne (g := g⁻¹) (by simpa using hg0)
-    have hcancel : f * g * g⁻¹ =ᶠ[atImInfty] f := by
-      filter_upwards [(tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hg0).eventually_ne hg0]
-        with τ hτ
-      simp [right_ne_zero_of_mul hτ]
-    rw [leadingCoeffAtInfty_congr hcancel, hf0, leadingCoeffAtInfty_inv] at hinv
-    exact mul_ne_zero hne (inv_ne_zero hg0) hinv.symm
-  · exact key hf0 hg0
-
-/-- A constant function has itself as leading coefficient at `i∞`. -/
-@[simp]
-theorem leadingCoeffAtInfty_const (c : ℂ) : leadingCoeffAtInfty (fun _ ↦ c) = c := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact leadingCoeffAtInfty_zero
-  · exact leadingCoeffAtInfty_eq_of_tendsto_cexp_mul (v := 0) hc (by simp)
-
-/-- Multiplying by a constant multiplies the leading coefficient at `i∞` by that constant. -/
-theorem leadingCoeffAtInfty_const_mul (c : ℂ) (f : ℍ → ℂ) :
-    leadingCoeffAtInfty (fun τ ↦ c * f τ) = c * leadingCoeffAtInfty f := by
-  simpa only [Pi.mul_def, leadingCoeffAtInfty_const, mul_comm _ c] using
-    leadingCoeffAtInfty_mul f one_pos (g := fun _ ↦ c) (fun _ ↦ rfl)
-      (meromorphicAt_cuspFunction_const c)
-
-/-- If `f` and `g` are meromorphic at the cusp, of the same order at infinity, and their leading
-coefficients do not cancel, then the leading coefficient of `f + g` is the sum of the leading
-coefficients. -/
-theorem leadingCoeffAtInfty_add_eq_add (hh : 0 < h) (hper : Periodic (f ∘ ofComplex) h)
-    (hf : MeromorphicAt (cuspFunction h f) 0) (hh' : 0 < h') (hper' : Periodic (g ∘ ofComplex) h')
-    (hg : MeromorphicAt (cuspFunction h' g) 0) (hfg : orderAtInfty f = orderAtInfty g)
-    (hne : leadingCoeffAtInfty f + leadingCoeffAtInfty g ≠ 0) :
-    leadingCoeffAtInfty (f + g) = leadingCoeffAtInfty f + leadingCoeffAtInfty g := by
-  have hlim := tendsto_cexp_mul_leadingCoeffAtInfty hh' hper' hg
-  rw [← hfg] at hlim
-  refine leadingCoeffAtInfty_eq_of_tendsto_cexp_mul (v := (orderAtInfty f).toReal) hne ?_
-  simpa only [Pi.add_apply, mul_add] using
-    (tendsto_cexp_mul_leadingCoeffAtInfty hh hper hf).add hlim
+  · have h0 := (orderAtInfty_eq_top_iff_eventuallyEq_zero hh hper hg).mp
+      ((leadingCoeffAtInfty_eq_zero_iff hh hper hg).mp hg0)
+    rw [hg0, mul_zero, ← leadingCoeffAtInfty_zero]
+    exact leadingCoeffAtInfty_congr (h0.mono fun τ hτ ↦ by simp [hτ])
+  · exact leadingCoeffAtInfty_mul_of_ne_zero f hg0
 
 end TauCeti.UpperHalfPlane

@@ -115,8 +115,7 @@ example : orderAtInfty (fun τ : ℍ ↦ (𝕢 3 τ)⁻¹) = ((-1 / 3 : ℝ) : E
   simpa using orderAtInfty_eq_of_tendsto_cexp_mul one_ne_zero h
 
 /-- A nonzero constant has order `0`. -/
-example : orderAtInfty (fun _ : ℍ ↦ (1 : ℂ)) = 0 :=
-  orderAtInfty_eq_of_tendsto_cexp_mul (v := 0) (one_ne_zero (α := ℂ)) (by simp)
+example : orderAtInfty (fun _ : ℍ ↦ (1 : ℂ)) = 0 := by simp
 
 /-! ### The modular invariant -/
 

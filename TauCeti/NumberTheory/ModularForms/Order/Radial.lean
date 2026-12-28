@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Order.LeadingCoefficient
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ResToImagAxis
+import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 
 /-!
 # Radial asymptotics at rational cusps
@@ -36,8 +37,6 @@ The radial statements hold for matrices over any ring `R` with an algebra map to
 * `TauCeti.UpperHalfPlane.leadingCoeffAtInfty_comp_smul_mul_T_zpow`: replacing `σ` by `σ T ^ n`
   multiplies the leading coefficient by `exp (2 π i v n)`.
 * `TauCeti.UpperHalfPlane.isBigO_vertical_iff_le_orderAtInfty`: the comparison rule at `∞`.
-* `TauCeti.UpperHalfPlane.smul_ofComplex_neg_div_add_mul_I`: the identity
-  `σ (-d / c + i / (c ^ 2 y)) = a / c + i y`.
 * `TauCeti.UpperHalfPlane.isBigO_exp_mul_radial_sub`: the radial expansion with its remainder.
 * `TauCeti.UpperHalfPlane.isTheta_radial`: the exact radial rate.
 * `TauCeti.UpperHalfPlane.isBigO_radial_iff_le_orderAtInfty`: the comparison rule at a finite cusp.
@@ -78,37 +77,15 @@ theorem leadingCoeffAtInfty_comp_smul_mul_T_zpow (f : ℍ → ℂ) (σ : SL(2, �
   simpa only [mul_smul, modular_T_zpow_smul, ofReal_intCast] using
     leadingCoeffAtInfty_vadd (fun τ ↦ f (σ • τ)) (n : ℝ)
 
-/-- Two matrices in `SL(2, ℤ)` that send `∞` to the same cusp differ, as maps of the upper
-half-plane, by a power of `T` on the right. -/
-theorem exists_forall_smul_eq_mul_T_zpow_smul {σ σ' : SL(2, ℤ)}
-    (h : mapGL ℝ σ • (∞ : OnePoint ℝ) = mapGL ℝ σ' • ∞) :
-    ∃ n : ℤ, ∀ τ : ℍ, σ' • τ = (σ * ModularGroup.T ^ n) • τ := by
-  have hfix (g : SL(2, ℤ)) : mapGL ℝ g • (∞ : OnePoint ℝ) = ∞ ↔ g 1 0 = 0 := by
-    simp [smul_infty_eq_self_iff]
-  have hc : (σ⁻¹ * σ') 1 0 = 0 := by
-    rw [← hfix, map_mul, mul_smul, ← h, map_inv, inv_smul_smul]
-  obtain hT | hT := ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc
-  · exact ⟨_, fun τ ↦ by rw [← hT, mul_inv_cancel_left]⟩
-  · refine ⟨-(σ⁻¹ * σ') 0 1, fun τ ↦ ?_⟩
-    rw [← neg_eq_iff_eq_neg.mpr hT, mul_neg, mul_inv_cancel_left, ModularGroup.SL_neg_smul]
-
 /-- **The order at a cusp does not depend on the matrix.** If `σ` and `σ'` send `∞` to the same
 cusp, then `f ∘ σ` and `f ∘ σ'` have the same order at infinity. -/
 theorem orderAtInfty_comp_smul_eq_of_smul_infty_eq {E : Type*} [Norm E] (f : ℍ → E)
     {σ σ' : SL(2, ℤ)} (h : mapGL ℝ σ • (∞ : OnePoint ℝ) = mapGL ℝ σ' • ∞) :
     orderAtInfty (fun τ ↦ f (σ • τ)) = orderAtInfty fun τ ↦ f (σ' • τ) := by
-  obtain ⟨n, hn⟩ := exists_forall_smul_eq_mul_T_zpow_smul h
+  obtain ⟨n, hn⟩ := ModularGroup.exists_forall_smul_eq_mul_T_zpow_smul h
   simp only [hn, orderAtInfty_comp_smul_mul_T_zpow]
 
 /-! ### Approach to `i∞` along a vertical line -/
-
-private theorem coe_ofComplex_add_mul_I {x t : ℝ} (ht : 0 < t) :
-    (ofComplex (x + t * I) : ℂ) = x + t * I := by
-  rw [ofComplex_apply_of_im_pos (by simpa using ht), coe_mk]
-
-private theorem im_ofComplex_add_mul_I {x t : ℝ} (ht : 0 < t) :
-    (ofComplex (x + t * I)).im = t := by
-  simp [← coe_im, coe_ofComplex_add_mul_I ht]
 
 /-- **Comparison rule at infinity.** For a function meromorphic at the cusp, a bound
 `O(exp (-2 π t s))` along a single vertical line `x + i t` already forces the order at infinity to
@@ -141,38 +118,7 @@ section Radial
 
 variable {R : Type*} [CommRing R] [Algebra R ℝ] {σ : SL(2, R)}
 
-/-- For `σ = [a, b; c, d]` with `c ≠ 0`, the point `a / c + i y` above the cusp `σ ∞` is the image
-under `σ` of `-d / c + i / (c ^ 2 y)`. -/
-theorem smul_ofComplex_neg_div_add_mul_I (hc : algebraMap R ℝ (σ 1 0) ≠ 0) {y : ℝ} (hy : 0 < y) :
-    σ • ofComplex ((-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)) : ℝ) +
-        ((algebraMap R ℝ (σ 1 0) ^ 2 * y)⁻¹ : ℝ) * I) =
-      ofComplex ((algebraMap R ℝ (σ 0 0) / algebraMap R ℝ (σ 1 0) : ℝ) + y * I) := by
-  have hdet : (algebraMap R ℝ (σ 0 0) * algebraMap R ℝ (σ 1 1) -
-      algebraMap R ℝ (σ 0 1) * algebraMap R ℝ (σ 1 0) : ℂ) = 1 := by
-    have h := congrArg (algebraMap R ℝ) σ.det_coe
-    rw [Matrix.det_fin_two, map_sub, map_mul, map_mul, map_one] at h
-    exact_mod_cast h
-  have hc' : (algebraMap R ℝ (σ 1 0) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc
-  have hy' : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr hy.ne'
-  ext1
-  rw [coe_specialLinearGroup_apply, coe_ofComplex_add_mul_I (by positivity),
-    coe_ofComplex_add_mul_I hy]
-  push_cast
-  field_simp
-  linear_combination (-(algebraMap R ℝ (σ 1 0) * y) : ℂ) * hdet -
-    (algebraMap R ℝ (σ 1 0) * y : ℂ) * I_sq
-
 variable {f : ℍ → ℂ} {h : ℝ}
-
-private theorem tendsto_inv_sq_mul_nhdsGT_zero {c : ℝ} (hc : c ≠ 0) :
-    Tendsto (fun y : ℝ ↦ (c ^ 2 * y)⁻¹) (𝓝[>] 0) atTop := by
-  simpa only [mul_inv] using
-    tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.mpr (sq_pos_of_ne_zero hc))
-
-private theorem tendsto_inv_sq_mul_atTop {c : ℝ} (hc : c ≠ 0) :
-    Tendsto (fun t : ℝ ↦ (c ^ 2 * t)⁻¹) atTop (𝓝[>] 0) :=
-  tendsto_inv_atTop_nhdsGT_zero.comp
-    (tendsto_id.const_mul_atTop (sq_pos_of_ne_zero hc))
 
 /-- As `y → 0⁺`, the values of `f` at `a / c + i y` are those of `f ∘ σ` high up on the vertical
 line through `-d / c`. -/
@@ -182,12 +128,6 @@ private theorem eventuallyEq_radial (f : ℍ → ℂ) (hc : algebraMap R ℝ (σ
       fun y ↦ f (ofComplex ((algebraMap R ℝ (σ 0 0) / algebraMap R ℝ (σ 1 0) : ℝ) + y * I)) :=
   eventually_nhdsWithin_of_forall fun _ hy ↦
     congrArg f (smul_ofComplex_neg_div_add_mul_I hc hy)
-
-/-- As `y → 0⁺`, the preimage under `σ` of the point `a / c + i y` tends to `i∞`. -/
-theorem tendsto_ofComplex_neg_div_add_mul_I_atImInfty (hc : algebraMap R ℝ (σ 1 0) ≠ 0) :
-    Tendsto (fun y : ℝ ↦ ofComplex ((-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)) : ℝ) +
-      ((algebraMap R ℝ (σ 1 0) ^ 2 * y)⁻¹ : ℝ) * I)) (𝓝[>] 0) atImInfty :=
-  (tendsto_ofComplex_add_mul_I_atTop_atImInfty _).comp (tendsto_inv_sq_mul_nhdsGT_zero hc)
 
 /-- **Radial expansion at a finite cusp.** Let `σ = [a, b; c, d]` with `c ≠ 0`, and suppose that
 `f ∘ σ` is `h`-periodic and meromorphic at `i∞`, of order `v` and with leading coefficient `A`. Then
@@ -249,20 +189,23 @@ theorem isBigO_radial_iff_le_orderAtInfty (hc : algebraMap R ℝ (σ 1 0) ≠ 0)
       fun y ↦ Real.exp (M / y)) ↔
       ((-(M * algebraMap R ℝ (σ 1 0) ^ 2 / (2 * π)) : ℝ) : EReal) ≤
         orderAtInfty fun τ ↦ f (σ • τ) := by
-  rw [← isBigO_vertical_iff_le_orderAtInfty hh hper hf
-    (-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)))]
-  refine ⟨fun hO ↦ ?_, fun hO ↦ ?_⟩
-  · refine (((eventuallyEq_radial f hc).trans_isBigO hO).comp_tendsto
-      (tendsto_inv_sq_mul_atTop hc)).congr (fun t ↦ ?_) (fun t ↦ ?_)
+  refine ⟨fun hO ↦ ?_, fun hs ↦ ?_⟩
+  · rw [← isBigO_vertical_iff_le_orderAtInfty hh hper hf
+      (-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)))]
+    have hlim : Tendsto (fun t : ℝ ↦ (algebraMap R ℝ (σ 1 0) ^ 2 * t)⁻¹) atTop (𝓝[>] 0) :=
+      tendsto_inv_atTop_nhdsGT_zero.comp (tendsto_id.const_mul_atTop (sq_pos_of_ne_zero hc))
+    refine (((eventuallyEq_radial f hc).trans_isBigO hO).comp_tendsto hlim).congr
+      (fun t ↦ ?_) (fun t ↦ ?_)
     · have ht : (algebraMap R ℝ (σ 1 0) ^ 2 * (algebraMap R ℝ (σ 1 0) ^ 2 * t)⁻¹)⁻¹ = t := by
         field_simp
       rw [comp_apply, ht]
     · rw [comp_apply]
       congr 1
       field_simp
-  · refine (hO.comp_tendsto (tendsto_inv_sq_mul_nhdsGT_zero hc)).congr'
-      (eventuallyEq_radial f hc) (.of_forall fun y ↦ ?_)
-    rw [comp_apply]
+  · refine (((isBigO_exp_iff_le_orderAtInfty hh hper hf _).mpr hs).comp_tendsto
+      (tendsto_ofComplex_neg_div_add_mul_I_atImInfty hc)).congr' (eventuallyEq_radial f hc) ?_
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [comp_apply, im_ofComplex_add_mul_I (inv_pos.mpr (mul_pos (sq_pos_of_ne_zero hc) hy))]
     congr 1
     field_simp
 

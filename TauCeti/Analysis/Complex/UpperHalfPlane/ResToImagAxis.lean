@@ -49,6 +49,10 @@ constant is not determined by the goal.
   from manifold differentiability at the corresponding point.
 * `UpperHalfPlane.tendsto_ofComplex_add_mul_I_atTop_atImInfty`: `x + i t → i∞` as `t → ∞`, and
   its case `x = 0`, `UpperHalfPlane.tendsto_ofComplex_I_mul_atTop_atImInfty`.
+* `UpperHalfPlane.smul_ofComplex_neg_div_add_mul_I`: for a matrix `σ = [a, b; c, d]` with `c ≠ 0`,
+  `σ (-d / c + i / (c ^ 2 y)) = a / c + i y`, and
+  `UpperHalfPlane.tendsto_ofComplex_neg_div_add_mul_I_atImInfty`: this preimage tends to `i∞` as
+  `y → 0⁺`.
 * `Asymptotics.IsBigO.resToImagAxis`: an asymptotic bound at `i∞` restricts to a bound on the
   imaginary axis at `+∞`.
 * `UpperHalfPlane.isBigO_aeval_num_denom`: along the imaginary axis, a polynomial in the
@@ -70,7 +74,7 @@ public section
 
 open Complex Filter Topology
 
-open scoped Manifold
+open scoped Manifold MatrixGroups
 
 namespace UpperHalfPlane
 
@@ -154,10 +158,56 @@ theorem resToImagAxis_smul {α : Type*} [SMulZeroClass α ℂ] (c : α) (F : ℍ
 
 /-! ### Behaviour at `i∞` -/
 
+/-- For `t > 0`, the point `x + i t` of `ℍ` has coercion `x + i t`. -/
+theorem coe_ofComplex_add_mul_I {x t : ℝ} (ht : 0 < t) :
+    (ofComplex (x + t * Complex.I) : ℂ) = x + t * Complex.I := by
+  rw [ofComplex_apply_of_im_pos (by simpa using ht), coe_mk]
+
+/-- For `t > 0`, the point `x + i t` of `ℍ` has imaginary part `t`. -/
+theorem im_ofComplex_add_mul_I {x t : ℝ} (ht : 0 < t) :
+    (ofComplex (x + t * Complex.I)).im = t := by
+  simp [← coe_im, coe_ofComplex_add_mul_I ht]
+
 /-- Along a vertical line, `x + i t` tends to `i∞` as `t → ∞`. -/
 theorem tendsto_ofComplex_add_mul_I_atTop_atImInfty (x : ℝ) :
     Tendsto (fun t : ℝ ↦ ofComplex (x + t * Complex.I)) atTop atImInfty :=
   tendsto_comap_im_ofComplex.comp <| tendsto_comap_iff.mpr <| tendsto_id.congr fun t ↦ by simp
+
+section RadialApproach
+
+variable {R : Type*} [CommRing R] [Algebra R ℝ] {σ : SL(2, R)}
+
+/-- For `σ = [a, b; c, d]` with `c ≠ 0`, the point `a / c + i y` above the cusp `σ ∞` is the image
+under `σ` of `-d / c + i / (c ^ 2 y)`. -/
+theorem smul_ofComplex_neg_div_add_mul_I (hc : algebraMap R ℝ (σ 1 0) ≠ 0) {y : ℝ} (hy : 0 < y) :
+    σ • ofComplex ((-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)) : ℝ) +
+        ((algebraMap R ℝ (σ 1 0) ^ 2 * y)⁻¹ : ℝ) * Complex.I) =
+      ofComplex ((algebraMap R ℝ (σ 0 0) / algebraMap R ℝ (σ 1 0) : ℝ) + y * Complex.I) := by
+  have hdet : (algebraMap R ℝ (σ 0 0) * algebraMap R ℝ (σ 1 1) -
+      algebraMap R ℝ (σ 0 1) * algebraMap R ℝ (σ 1 0) : ℂ) = 1 := by
+    have h := congrArg (algebraMap R ℝ) σ.det_coe
+    rw [Matrix.det_fin_two, map_sub, map_mul, map_mul, map_one] at h
+    exact_mod_cast h
+  have hc' : (algebraMap R ℝ (σ 1 0) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc
+  have hy' : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr hy.ne'
+  ext1
+  rw [coe_specialLinearGroup_apply, coe_ofComplex_add_mul_I (by positivity),
+    coe_ofComplex_add_mul_I hy]
+  push_cast
+  field_simp
+  linear_combination (-(algebraMap R ℝ (σ 1 0) * y) : ℂ) * hdet -
+    (algebraMap R ℝ (σ 1 0) * y : ℂ) * Complex.I_sq
+
+/-- As `y → 0⁺`, the preimage `-d / c + i / (c ^ 2 y)` under `σ = [a, b; c, d]` of the point
+`a / c + i y` tends to `i∞`. -/
+theorem tendsto_ofComplex_neg_div_add_mul_I_atImInfty (hc : algebraMap R ℝ (σ 1 0) ≠ 0) :
+    Tendsto (fun y : ℝ ↦ ofComplex ((-(algebraMap R ℝ (σ 1 1) / algebraMap R ℝ (σ 1 0)) : ℝ) +
+      ((algebraMap R ℝ (σ 1 0) ^ 2 * y)⁻¹ : ℝ) * Complex.I)) (𝓝[>] 0) atImInfty :=
+  (tendsto_ofComplex_add_mul_I_atTop_atImInfty _).comp <| by
+    simpa only [mul_inv] using
+      tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.mpr (sq_pos_of_ne_zero hc))
+
+end RadialApproach
 
 /-- Along the imaginary axis, `i t` tends to `i∞` as `t → ∞`. -/
 theorem tendsto_ofComplex_I_mul_atTop_atImInfty :

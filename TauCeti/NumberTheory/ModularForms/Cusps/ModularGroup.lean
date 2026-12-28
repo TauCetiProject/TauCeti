@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import Mathlib.NumberTheory.ModularForms.Cusps
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -23,13 +24,15 @@ The center `±1` of `SL(2, ℤ)` acts trivially, so `PSL(2, ℤ)` acts on the cu
 (`TauCeti.ModularGroup.stabilizer_infty`): an integral matrix fixing `∞` has lower-left entry `0`,
 so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`). So two elements of
 `PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of `T` on the right
-(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`).
+(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`). Likewise two elements of `SL(2, ℤ)` that
+send `∞` to the same cusp act alike on the upper half-plane up to a power of `T` on the right
+(`TauCeti.ModularGroup.exists_forall_smul_eq_mul_T_zpow_smul`).
 -/
 
 public section
 
 open Matrix Matrix.GeneralLinearGroup Matrix.SpecialLinearGroup ModularGroup OnePoint
-open scoped MatrixGroups
+open scoped MatrixGroups UpperHalfPlane
 
 namespace TauCeti
 
@@ -98,6 +101,20 @@ theorem mapGL_T_mul_S_sq_smul_infty :
 theorem mapGL_T_mul_S_sq_smul_zero :
     (mapGL K T * mapGL K S) ^ 2 • ((0 : K) : OnePoint K) = (1 : K) := by
   rw [pow_two, mul_smul, mapGL_T_mul_S_smul_zero, mapGL_T_mul_S_smul_infty]
+
+/-- Two matrices in `SL(2, ℤ)` that send `∞` to the same cusp differ, as maps of the upper
+half-plane, by a power of `T` on the right. -/
+theorem ModularGroup.exists_forall_smul_eq_mul_T_zpow_smul [CharZero K] {σ σ' : SL(2, ℤ)}
+    (h : mapGL K σ • (∞ : OnePoint K) = mapGL K σ' • ∞) :
+    ∃ n : ℤ, ∀ τ : ℍ, σ' • τ = (σ * T ^ n) • τ := by
+  have hfix (g : SL(2, ℤ)) : mapGL K g • (∞ : OnePoint K) = ∞ ↔ g 1 0 = 0 := by
+    simp [smul_infty_eq_self_iff]
+  have hc : (σ⁻¹ * σ') 1 0 = 0 := by
+    rw [← hfix, map_mul, mul_smul, ← h, map_inv, inv_smul_smul]
+  obtain hT | hT := ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc
+  · exact ⟨_, fun τ ↦ by rw [← hT, mul_inv_cancel_left]⟩
+  · refine ⟨-(σ⁻¹ * σ') 0 1, fun τ ↦ ?_⟩
+    rw [← neg_eq_iff_eq_neg.mpr hT, mul_neg, mul_inv_cancel_left, _root_.ModularGroup.SL_neg_smul]
 
 section PSL
 
