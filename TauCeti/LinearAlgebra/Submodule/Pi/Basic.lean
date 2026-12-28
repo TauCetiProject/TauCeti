@@ -36,7 +36,7 @@ contains `m • ⊤` for a nonzero `m` of the domain, which is a unit at all but
 places.
 
 Declarations whose first explicit argument is a submodule `P` of `∀ i, M i` are in the namespace
-`Submodule`, for dot notation; the others are in `TauCeti`.
+`Submodule` for dot notation. `Set.component_span` takes a set. The others are in `TauCeti`.
 
 ## Main definitions
 
@@ -51,6 +51,7 @@ Declarations whose first explicit argument is a submodule `P` of `∀ i, M i` ar
 * `TauCeti.component_piRing`: the components of a product are its factors; so components and
   products form a Galois insertion (`TauCeti.giComponentPiRing`), and products are injective
   and ordered as their factors (`TauCeti.piRing_injective`, `TauCeti.piRing_le_piRing_iff`).
+* `Set.component_span`: projecting a span gives the span of the projected generators.
 * `TauCeti.ideal_pi_eq_piRing`: for ideals, the product is `Ideal.pi`.
 * `Submodule.piRing_component_eq`: a submodule containing every family vanishing on a finite set
   of indices is the product of its components; `Submodule.piRing_component_eq_of_finite`: over a
@@ -173,6 +174,15 @@ theorem component_bot (i : ι) : (⊥ : Submodule (∀ i, R i) (∀ i, M i)).com
 @[simp]
 theorem component_top (i : ι) : (⊤ : Submodule (∀ i, R i) (∀ i, M i)).component i = ⊤ := by
   rw [← piRing_top, component_piRing]
+
+/-- Projecting a span to one factor gives the span of the projected generators. -/
+@[simp]
+theorem _root_.Set.component_span (s : Set (∀ i, M i)) (i : ι) :
+    (span (∀ i, R i) s).component i = span (R i) (eval i '' s) := by
+  let f : (∀ i, M i) →ₛₗ[Pi.evalRingHom R i] M i :=
+    { toFun := eval i, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  -- Both the component and the semilinear map use the image under evaluation at i.
+  exact Submodule.map_span f s
 
 /-- Taking components and forming products are a Galois insertion: a family of submodules is
 recovered from the components of its product. -/

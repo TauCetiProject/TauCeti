@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.Profinite.AsLimit
-public import Mathlib.CategoryTheory.Limits.Connected
+public import TauCeti.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Filtered.Connected
 
 /-!
@@ -33,11 +33,7 @@ noncomputable def isLimitMapAsLimitConeProd (P : Profinite.{u}) {C : Type v} [Ca
     [HasBinaryProducts C] (F : Profinite.{u} ⥤ C) [PreservesLimit P.diagram F] (S : C) :
     IsLimit ((prod.functor.flip.obj S).mapCone (F.mapCone P.asLimitCone)) := by
   letI : IsConnected (DiscreteQuotient P) := IsCofiltered.isConnected _
-  letI : PreservesLimitsOfShape (DiscreteQuotient P) (prod.functor.obj S) :=
-    prod_preservesConnectedLimits S
-  let swap : prod.functor.obj S ≅ prod.functor.flip.obj S :=
-    NatIso.ofComponents (fun X => prod.braiding S X) (fun f ↦ braid_natural (𝟙 S) f)
-  letI := preservesLimit_of_natIso (P.diagram ⋙ F) swap
+  letI := prod_flip_preservesConnectedLimits (J := DiscreteQuotient P) S
   exact isLimitOfPreserves _ (isLimitOfPreserves F P.asLimit)
 
 end Profinite
