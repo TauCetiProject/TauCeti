@@ -29,13 +29,14 @@ multiplicity (`LinearMap.HasNewtonSlopes.den_dvd_card_filter`): the denominator 
 divides `dim W`. For coprime `(s, r)` that denominator is `r = dim D(s, r)`, so `W` is `0` or
 everything.
 
-Conversely, if `s = d m` and `r = d n` with `d > 1`, the vector
+Conversely, if `r > 0`, `s = d m` and `r = d n` with `d > 1`, the vector
 `w = ∑_(j < d) π ^ (-(m j)) • Φ ^ (j n) e_0` is nonzero and satisfies `Φ ^ n w = π ^ m • w`. The
 endomorphism with `e_0 ↦ w` and the endomorphism with `e_0 ↦ Φ ^ n e_0 - π ^ m • e_0` are nonzero,
 and the first one after the second one is zero. So the endomorphism ring of `D(s, r)` has zero
-divisors, and `D(s, r)` is not simple by Schur's lemma. For instance `D(2, 2)` is not simple. This
-direction needs no valuation. Under the valuation hypothesis, the endomorphism ring of `D(s, r)` is
-therefore a domain exactly when `s` and `r` are coprime.
+divisors, and `D(s, r)` is not simple by Schur's lemma. For instance `D(2, 2)` is not simple. The
+block `D(s, 0)` is zero, hence not simple either. This direction needs no valuation. Under the
+valuation hypothesis, for `r > 0`, the endomorphism ring of `D(s, r)` is therefore a domain exactly
+when `s` and `r` are coprime.
 
 In the motivating case `L` is the completion of the maximal unramified extension of a
 nonarchimedean local field with uniformizer `π`, or `k((π))` in equal characteristic, and `σ` is
@@ -54,8 +55,8 @@ Frobenius is `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFr
 * `TauCeti.FiniteIsocrystal.standardBlock_den_dvd_finrank`: the denominator of `s / r` divides
   the dimension of every Frobenius-stable subspace of `D(s, r)`.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock`: `D(s, r)` is simple for coprime `(s, r)`.
-* `TauCeti.FiniteIsocrystal.exists_ne_zero_frobenius_iterate_eq_zpow_smul`: `D(d m, d n)` has a
-  nonzero vector `w` with `Φ ^ n w = π ^ m • w`.
+* `TauCeti.FiniteIsocrystal.exists_ne_zero_frobenius_iterate_eq_zpow_smul`: for `d n > 0`, the
+  block `D(d m, d n)` has a nonzero vector `w` with `Φ ^ n w = π ^ m • w`.
 * `TauCeti.FiniteIsocrystal.not_noZeroDivisors_end_standardBlock`: for `r > 0`, the endomorphism
   ring of `D(s, r)` has zero divisors when `s` and `r` are not coprime.
 * `TauCeti.FiniteIsocrystal.not_simple_standardBlock`: `D(s, r)` is not simple when `s` and `r`
@@ -247,9 +248,7 @@ theorem not_noZeroDivisors_end_standardBlock [NeZero r] (hσπ : σ π = π)
     simpa [hne] using Pi.single_eq_single_iff.1 h0
 
 /-- **The non-coprime standard blocks are not simple.** If `σ` fixes `π` and `s` and `r` are not
-coprime, then `D(s, r)` is not simple. For `r > 0` its endomorphism ring has zero divisors
-(`not_noZeroDivisors_end_standardBlock`), so it is not a division ring; the block `D(s, 0)` is
-zero. -/
+coprime, then `D(s, r)` is not simple. The case `r = 0` is included. -/
 theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime r) :
     ¬Simple (standardBlock σ hπ s r) := by
   intro hsimple
@@ -257,6 +256,7 @@ theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime 
   · -- `D(s, 0)` is zero, hence not simple.
     exact not_nontrivial (Fin 0 → L) ((simple_iff _).1 hsimple).1
   have : NeZero r := ⟨hr.ne'⟩
+  -- By Schur's lemma the endomorphism ring would be a division ring.
   exact not_noZeroDivisors_end_standardBlock (hπ := hπ) hσπ hsr inferInstance
 
 /-- **Simplicity of the standard blocks.** If `σ` fixes a uniformizer `π` of a discrete valuation

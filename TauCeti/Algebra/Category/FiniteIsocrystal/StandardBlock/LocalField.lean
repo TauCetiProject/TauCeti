@@ -38,8 +38,9 @@ algebra over `E` of dimension `r ^ 2` and invariant `-s / r`.
 * `TauCeti.MaxUnramifiedCompletion.isSimpleRing_end_standardBlock`,
   `TauCeti.MaxUnramifiedCompletion.isCentral_end_standardBlock`,
   `TauCeti.MaxUnramifiedCompletion.finrank_end_standardBlock`,
-  `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_standardBlock`: the algebra
-  `End D(s, r)` is central simple over `E`, of dimension `r ^ 2` and invariant `-s / r`.
+  `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_standardBlock`: for `r > 0`,
+  the algebra `End D(s, r)` is central simple over `E`, of dimension `r ^ 2` and invariant
+  `-s / r`.
 * `TauCeti.MaxUnramifiedCompletion.finiteDimensional_end`: the algebra `End D` of every isocrystal
   `D` is finite-dimensional over `E`.
 * `TauCeti.MaxUnramifiedCompletion.isCentral_end`: the division algebra `End D` of a simple

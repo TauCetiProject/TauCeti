@@ -441,7 +441,8 @@ theorem periodicPts_frobenius :
 variable (E) in
 /-- The field fixed by the Frobenius of `Breve E` is `E`, as an intermediate field. -/
 theorem fixedField_zpowers_frobenius : fixedField (Subgroup.zpowers (frobenius E)) = ⊥ :=
-  eq_bot_iff.2 fun _ hx ↦ mem_bot.2 (frobenius_eq_self_iff.1 ((mem_fixedField_zpowers_iff _ _).1 hx))
+  eq_bot_iff.2 fun _ hx ↦
+    mem_bot.2 (frobenius_eq_self_iff.1 ((mem_fixedField_zpowers_iff _ _).1 hx))
 
 variable (E) in
 /-- **The image of `E_n` in `Breve E` is the field fixed by `σ^n`**, for `n ≠ 0`. -/
