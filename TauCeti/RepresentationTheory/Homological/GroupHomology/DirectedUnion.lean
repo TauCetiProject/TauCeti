@@ -200,16 +200,7 @@ theorem subsingleton_groupHomology_of_forall_span {R : Type*} [Ring R] {M : Type
   have hG : ⨆ s, S s = ⊤ := eq_top_iff.2 fun a _ ↦ Subgroup.mem_iSup_of_mem {a.toAdd} <|
     (Multiplicative.mem_toSubgroup _ _).2 <|
       Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_singleton_self _))
-  refine ModuleCat.subsingleton_of_isZero (isZero_groupHomology_of_directed hS hG fun s ↦ ?_)
-  let e : S s ≃* Multiplicative (Submodule.span R (s : Set M)) :=
-    { toFun x := Multiplicative.ofAdd ⟨x.val.toAdd, (Multiplicative.mem_toSubgroup _ _).1
-        x.property⟩
-      invFun y := ⟨Multiplicative.ofAdd y.toAdd.val, (Multiplicative.mem_toSubgroup _ _).2
-          y.toAdd.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_mul' _ _ := rfl }
-  exact (ModuleCat.isZero_iff_subsingleton.2 (h s)).of_iso
-    (mapIso e (LinearEquiv.refl k A) (fun _ ↦ rfl) n)
+  exact ModuleCat.subsingleton_of_isZero <| isZero_groupHomology_of_directed hS hG fun s ↦
+    ModuleCat.isZero_iff_subsingleton.2 (h s)
 
 end TauCeti.groupHomology
