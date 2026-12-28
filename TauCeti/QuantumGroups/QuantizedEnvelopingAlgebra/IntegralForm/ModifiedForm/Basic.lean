@@ -21,12 +21,14 @@ modified form acts on `M` by `(u 1_μ) m = u m_μ`, where `m_μ` is the componen
 the map `x ↦ x m` is the one given by the universal property of the summands `U_R 1_μ`. The modified
 form is itself such a module, and the product is this action.
 
-The summands are defined over every `R`, by a presentation. That for `R = ℤ[v, v⁻¹]` this is
-Lusztig's subalgebra of the modified form over `ℚ(v)` is not proved here.
+The summands are defined over every `R`, by a presentation. For `R = ℤ[v, v⁻¹]` this is Lusztig's
+subalgebra of the modified form over `ℚ(v)`; see `ModifiedForm.map_injective` and
+`ModifiedForm.range_map` in `ModifiedForm/BaseChange.lean`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm D R`: the modified form `⨁_μ U_R 1_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.toDirectSum`: the modified form as a direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lift`: `U_R`-linear maps out of the modified form
   are the families of `U_R`-linear maps out of the `U_R 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.act`: the action of the modified form on a
@@ -34,10 +36,16 @@ Lusztig's subalgebra of the modified form over `ℚ(v)` is not proved here.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.addMonoidHom_ext`: an additive map out of the
+  modified form is determined by its values on the `u 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.act_mul`: the action is associative.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.mul_idem`: left multiplication by `1_μ` is the
   projection to left weight `μ`, and right multiplication the projection to `U_R 1_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem_of_ne`: for homogeneous
+  `u'`, the product of `u 1_μ` and `u' 1_κ` is `(u u') 1_κ` if `u'` maps weight `κ` to weight `μ`,
+  and `0` otherwise.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.exists_finset_sum_idem_mul`: for each `x`, all
   large enough finite sums of the `1_μ` are two-sided units for `x`.
 * The instances `NonUnitalRing (ModifiedForm D R)` and `IsIdempotented (ModifiedForm D R)`.
@@ -98,6 +106,20 @@ noncomputable def proj (μ : X) :
   DirectSum.component (IntegralFormBaseChange D R) X (fun μ => WeightQuotient D R μ) μ
 
 variable (D R) in
+/-- The modified form as the direct sum of the `U_R 1_μ`, as a `U_R`-module. -/
+noncomputable def toDirectSum :
+    ModifiedForm D R ≃ₗ[IntegralFormBaseChange D R] ⨁ μ : X, WeightQuotient D R μ :=
+  LinearEquiv.refl _ _
+
+omit [DecidableEq X] in
+@[simp] theorem toDirectSum_apply (x : ModifiedForm D R) (μ : X) :
+    toDirectSum D R x μ = proj D R μ x := (rfl)
+
+omit [DecidableEq X] in
+@[simp] theorem proj_toDirectSum_symm (x : ⨁ μ : X, WeightQuotient D R μ) (μ : X) :
+    proj D R μ ((toDirectSum D R).symm x) = x μ := (rfl)
+
+variable (D R) in
 /-- The idempotent `1_μ` of the modified form. -/
 noncomputable def idem (μ : X) : ModifiedForm D R := of D R μ (weightGenerator D R μ)
 
@@ -156,6 +178,15 @@ theorem induction_on {P : ModifiedForm D R → Prop} (x : ModifiedForm D R)
     rwa [idem_def, ← map_smul, smul_weightGenerator] at h
   | add x y hx hy => exact add x y hx hy
 
+/-- An additive map out of the modified form is determined by its values on the `u 1_μ`. -/
+theorem addMonoidHom_ext {B : Type*} [AddZeroClass B] {f g : ModifiedForm D R →+ B}
+    (h : ∀ (u : IntegralFormBaseChange D R) (μ : X), f (u • idem D R μ) = g (u • idem D R μ)) :
+    f = g := by
+  ext x
+  induction x using induction_on with
+  | smul_idem μ u => exact h u μ
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
 variable (D R) in
 /-- The grading of the modified form by left weights: `u 1_μ` has degree `ν + μ` if `u` has degree
 `ν`. -/
@@ -184,6 +215,18 @@ theorem isWeightGrading_grading : IsWeightGrading D (grading D R) := by
     inferInstance
   exact IsWeightGrading.directSum (N := fun μ => WeightQuotient D R μ)
     isWeightGrading_weightQuotientGrading
+
+variable (D R) in
+/-- `1_μ` is a vector of weight `μ` for the action of `U_R` on the modified form. -/
+theorem idem_mem_toralWeightSpace (μ : X) :
+    idem D R μ ∈ toralWeightSpace D R (ModifiedForm D R) μ :=
+  (isWeightGrading_grading D R).piece_le μ (idem_mem_grading μ)
+
+/-- If `u` has degree `ν`, then `u 1_μ` has left weight `μ + ν`. -/
+theorem smul_idem_mem_grading {u : IntegralFormBaseChange D R} {ν : X}
+    (hu : u ∈ (specializedGrading D R).piece ν) (μ : X) :
+    u • idem D R μ ∈ (grading D R).piece (μ + ν) :=
+  add_comm ν μ ▸ (isWeightGrading_grading D R).smul_mem hu (idem_mem_grading μ)
 
 end ModifiedForm
 
@@ -272,8 +315,13 @@ noncomputable instance : NonUnitalRing (ModifiedForm D R) where
   mul_assoc x y z := by
     rw [mul_def (x * y) z, mul_def x (y * z), mul_def y z, IsWeightGrading.act_mul]
 
-instance : SMulCommClass R (ModifiedForm D R) (ModifiedForm D R) :=
-  ⟨fun r x y => by simp only [smul_eq_mul, mul_def, map_smul, LinearMap.smul_apply]⟩
+/-- The scalars from `R`, and those that act through `R`, commute with the product of the modified
+form. -/
+instance smulCommClass_base_self {T : Type*} [CommSemiring T] [Algebra T R] :
+    SMulCommClass T (ModifiedForm D R) (ModifiedForm D R) :=
+  ⟨fun t x y => by
+    rw [← algebraMap_smul R t y, ← algebraMap_smul R t (x • y)]
+    simp only [smul_eq_mul, mul_def, map_smul, LinearMap.smul_apply]⟩
 
 /-- The `1_μ` are idempotent. -/
 @[simp]
@@ -283,6 +331,25 @@ theorem idem_mul_idem_self (μ : X) : idem D R μ * idem D R μ = idem D R μ :=
 /-- The `1_μ` are orthogonal. -/
 theorem idem_mul_idem_of_ne {μ ν : X} (h : μ ≠ ν) : idem D R μ * idem D R ν = 0 := by
   rw [idem_mul, decompose_of_mem_ne _ (idem_mem_grading ν) h.symm]
+
+/-- `(u 1_μ) x = u x` if `x` has left weight `μ`. -/
+theorem smul_idem_mul_of_mem_grading (u : IntegralFormBaseChange D R) {μ : X}
+    {x : ModifiedForm D R} (hx : x ∈ (grading D R).piece μ) : (u • idem D R μ) * x = u • x := by
+  rw [smul_mul_assoc, mem_grading_piece_iff_idem_mul.1 hx]
+
+/-- **The product of the modified form on homogeneous elements.** If `u'` has degree `ν`, then
+`(u 1_(κ+ν)) (u' 1_κ) = (u u') 1_κ`. -/
+theorem smul_idem_mul_smul_idem (u : IntegralFormBaseChange D R) {u' : IntegralFormBaseChange D R}
+    {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν) (κ : X) :
+    (u • idem D R (κ + ν)) * (u' • idem D R κ) = (u * u') • idem D R κ := by
+  rw [smul_idem_mul_of_mem_grading u (smul_idem_mem_grading hu' κ), mul_smul]
+
+/-- If `u'` has degree `ν` and `μ ≠ κ + ν`, then `(u 1_μ) (u' 1_κ) = 0`. -/
+theorem smul_idem_mul_smul_idem_of_ne (u : IntegralFormBaseChange D R)
+    {u' : IntegralFormBaseChange D R} {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν)
+    {μ κ : X} (h : μ ≠ κ + ν) : (u • idem D R μ) * (u' • idem D R κ) = 0 := by
+  rw [← mem_grading_piece_iff_idem_mul.1 (smul_idem_mem_grading hu' κ), smul_mul_assoc,
+    ← mul_assoc, idem_mul_idem_of_ne h, zero_mul, smul_zero]
 
 /-- Right multiplication by `1_μ` is the projection to the summand `U_R 1_μ`. -/
 theorem mul_idem (x : ModifiedForm D R) (μ : X) : x * idem D R μ = of D R μ (proj D R μ x) := by

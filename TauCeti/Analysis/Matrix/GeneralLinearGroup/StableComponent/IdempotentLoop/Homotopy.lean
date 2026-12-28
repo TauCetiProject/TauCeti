@@ -237,9 +237,8 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
   rw [Subsingleton.elim (StableComponentGroup.mk ℂ _ c) 1, map_one, one_mul, hm, map_nsmul,
     ← natCast_zsmul, ← StableComponentGroup.mk_scalar_fourierUnit] at hu'
   have key := congrArg (StableComponentGroup.windingNumber 1) hu'
-  simp only [StableComponentGroup.windingNumber_mk] at key
-  rw [ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
-    ContinuousMap.windingNumberHom_of_coe_eq_fourier (k := m) (by ext; simp)] at key
+  rw [StableComponentGroup.windingNumber_mk, ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
+    StableComponentGroup.windingNumber_mk_scalar_fourierUnit] at key
   exact_mod_cast (Multiplicative.ofAdd.injective key).symm
 
 private theorem isIdempotentElem_zero_one : IsIdempotentElem ((0, 1) : ℂ × ℂ) := by

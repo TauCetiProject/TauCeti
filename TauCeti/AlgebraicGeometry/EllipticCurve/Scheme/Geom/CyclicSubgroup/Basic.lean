@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
-import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.ClosedSubgroup.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
@@ -128,19 +127,8 @@ variable {I : E.carrier.IdealSheafData} {N : ℕ}
 to the closed subscheme cut out by `I`, is the zero section. This is an equality of scheme
 morphisms, not only an equality on geometric points. -/
 theorem IsCyclicSubgroup.subschemeι_comp_mulBy (h : E.IsCyclicSubgroup I N) :
-    I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
-  let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
-    Over.homMk I.subschemeι
-  obtain ⟨grp, hi⟩ := h.exists_grpObj_isMonHom
-  let := grp
-  let := hi
-  have : Mono i := Over.mono_of_mono_left i
-  have hiN : i ≫ E.mulBy N = 1 := by
-    rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i h.isFinite h.flat
-      h.locallyOfFinitePresentation h.finrank_eq
-  simpa only [Over.comp_left, hom_one_left, i, Over.homMk_left, Over.mk_hom, Category.assoc]
-    using congrArg Over.Hom.left hiN
+    I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero :=
+  subschemeι_comp_mulBy_of_finrank h.exists_grpObj_isMonHom h.isFinite h.flat h.finrank_eq
 
 /-- The canonical factorization of a cyclic subgroup of order `N` through the `N`-torsion
 `E[N]`. -/

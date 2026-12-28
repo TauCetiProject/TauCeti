@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialSet.Coskeletal
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # The nerve commutes with filtered colimits of categories
@@ -34,6 +36,8 @@ nerve is fully faithful it then creates the colimit.
   diagram `F` whenever `F ⋙ nerveFunctor` has a colimit.
 * `CategoryTheory.nerveFunctor.preservesFilteredColimitsOfSize`: the nerve preserves filtered
   colimits indexed by categories whose objects live in a universe at most that of the categories.
+* `CategoryTheory.Nerve.nerveFunctor₂.preservesFilteredColimitsOfSize`: the same for the
+  2-truncated nerve.
 
 ## References
 
@@ -66,3 +70,16 @@ instance preservesFilteredColimitsOfSize [UnivLE.{w, u}] :
   preserves_filtered_colimits _ _ _ := inferInstance
 
 end CategoryTheory.nerveFunctor
+
+namespace CategoryTheory.Nerve.nerveFunctor₂
+
+/-- The 2-truncated nerve functor preserves filtered colimits indexed by categories whose objects
+live in a universe at most that of the categories. -/
+instance preservesFilteredColimitsOfSize [UnivLE.{w, u}] :
+    PreservesFilteredColimitsOfSize.{w', w} nerveFunctor₂.{u, u} where
+  preserves_filtered_colimits _ _ _ := by
+    -- The 2-truncated nerve is the nerve followed by restriction to a full subcategory.
+    unfold nerveFunctor₂ SSet.truncation SimplicialObject.truncation
+    infer_instance
+
+end CategoryTheory.Nerve.nerveFunctor₂

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -68,10 +69,12 @@ separates points.
   and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
   the criteria for a base-valued point, on the representation itself.
-* `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_eq` and
+* `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_le` and
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
+* `BialgHom.eq_of_forall_cocharacterWeightSpace_self_eq`: the weight spaces in the regular
+  representation determine the cocharacter.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
 * `mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`, in
@@ -314,22 +317,15 @@ theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
   rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
   exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
-/-- **A cocharacter is determined by its weight spaces in a faithful representation.** -/
-theorem eq_of_forall_cocharacterWeightSpace_eq (hV : IsFaithful (k := R) (H := H) (V := V))
+/-- **A cocharacter is determined by its weight spaces in a faithful representation.** If each
+weight space of `l` there lies in the weight space of `l'` of the same weight, then `l = l'`. -/
+theorem eq_of_forall_cocharacterWeightSpace_le (hV : IsFaithful (k := R) (H := H) (V := V))
     {l l' : H →ₐc[R] LaurentPolynomial R}
-    (h : ∀ n, l.cocharacterWeightSpace V n = l'.cocharacterWeightSpace V n) : l = l' := by
+    (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) : l = l' := by
   refine genericPoint_injective (pointsAction_injective_of_isFaithful hV
     (LinearEquiv.toLinearMap_injective ?_))
   rw [pointsAction_toLinearMap, pointsAction_toLinearMap]
-  refine TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [map_add, hv, hw]
-  | mem n v hv =>
-    simp [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
-      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n ▸ hv)]
+  exact BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R h
 
 /-- **The dynamic parabolic is determined by the weight filtration of a faithful representation.**
 If two cocharacters define the same filtration on such a representation, their dynamic parabolics
@@ -351,6 +347,18 @@ end TauCeti.Comodule.IsFaithful
 
 namespace BialgHom
 
+/-- **A cocharacter is determined by its weight spaces in the regular representation.** The regular
+representation need not be finite, so this holds without a finiteness hypothesis on the group. -/
+theorem eq_of_forall_cocharacterWeightSpace_self_eq {R H : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ n, l.cocharacterWeightSpace H n = l'.cocharacterWeightSpace H n) : l = l' := by
+  ext1 x
+  apply (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
+  simpa using DFunLike.congr_fun (DiagonalizableGroup.eq_of_forall_weightSpace_self_eq
+    (π := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom)
+    (π' := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l').toCoalgHom)
+    fun n ↦ by simpa only [cocharacterWeightSpace_def, ofAdd_toAdd] using h n.toAdd) x
+
 universe u
 
 variable {R H V : Type u} {X : Type*} [CommRing R] [Nontrivial R] [CommRing H] [HopfAlgebra R H]
@@ -363,7 +371,7 @@ theorem eq_of_forall_weightFiltration_cocharacter_eq {π : H →ₐc[R] MonoidAl
     (hV : Comodule.IsFaithful (k := R) (H := H) (V := V)) {ψ ψ' : X →* Multiplicative ℤ}
     (h : ∀ a, (π.cocharacter ψ).weightFiltration V a = (π.cocharacter ψ').weightFiltration V a) :
     ψ = ψ' := by
-  refine cocharacter_injective hπ (hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_)
+  refine cocharacter_injective hπ (hV.eq_of_forall_cocharacterWeightSpace_le fun n ↦ Eq.le ?_)
   rw [cocharacterWeightSpace_cocharacter, cocharacterWeightSpace_cocharacter]
   refine iSup_congr fun χ ↦ ?_
   by_cases hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ = ⊥

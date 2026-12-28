@@ -92,9 +92,7 @@ theorem tendsto_gaussHypergeometric_div_Gamma (a b c₀ z : ℂ) :
   · have hc := (isEulerContinuation_iff _ |>.mp
       isEulerContinuation_regularizedGaussHypergeometric).2.1 a b z hz
     refine ((hc.continuous.tendsto _).mono_left nhdsWithin_le_nhds).congr' ?_
-    have hne := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (Meromorphic.Gamma c₀)).mp
-      (ne_top_of_le_ne_top WithTop.zero_ne_top (meromorphicOrderAt_Gamma_nonpos c₀))
-    filter_upwards [hne] with c hc'
+    filter_upwards [eventually_Gamma_ne_zero_nhdsNE c₀] with c hc'
     rw [gaussHypergeometric_def, mul_div_cancel_left₀ _ hc']
   · simp [hz]
 
@@ -106,12 +104,9 @@ theorem tendsto_gaussHypergeometric_sub_natCast_lower (b : ℂ) (m ℓ : ℕ) (z
       (𝓝 ((-1) ^ (m + ℓ) / ((m + ℓ)! : ℂ) *
         deriv (fun a : ℂ => regularizedGaussHypergeometric a b (a - ℓ) z) (-m))) := by
   let f := fun a : ℂ => regularizedGaussHypergeometric a b (a - ℓ) z
-  have hd : DifferentiableAt ℂ f (-m) := by
-    by_cases hz : 1 - z ∈ slitPlane
-    · exact ((analyticAt_regularizedGaussHypergeometric
-        (x := (-(m : ℂ), b, -m - ℓ, z)) hz).comp
-          (f := fun a : ℂ => (a, b, a - ℓ, z)) (by fun_prop)).differentiableAt
-    · simp [f, hz, differentiableAt_const]
+  have hd : DifferentiableAt ℂ f (-m) :=
+    differentiable_fun_id.regularizedGaussHypergeometric
+      (differentiable_const b) (differentiable_fun_id.sub_const (ℓ : ℂ)) z _
   have he : -↑(m + ℓ) = -(m : ℂ) - ℓ := by push_cast; ring
   have hf : f (-m) = 0 := by
     dsimp only [f]

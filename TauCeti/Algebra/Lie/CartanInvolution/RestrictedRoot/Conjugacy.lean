@@ -108,7 +108,7 @@ theorem exists_mem_adjointFixedSubgroup_apply_mem (h𝔞 : θ.IsMaximalAbelianIn
     (hθ : θ.IsCartanInvolution) {Y : L} (hY : Y ∈ θ.cartanP) :
     ∃ k ∈ θ.adjointFixedSubgroup, k Y ∈ 𝔞 := by
   -- Move `Y` to commute with a regular `H ∈ 𝔞`, whose centralizer in `𝔭` is `𝔞`.
-  obtain ⟨H, hH𝔞, hH⟩ := h𝔞.exists_ker_ad_inf_cartanP_eq hθ
+  obtain ⟨H, hH𝔞, hH⟩ := hθ.isReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq h𝔞
   obtain ⟨k, hk, hkY⟩ :=
     hθ.exists_mem_adjointFixedSubgroup_lie_eq_zero hY (h𝔞.le_cartanP hH𝔞)
   refine ⟨k, hk, hH ▸ Submodule.mem_inf.mpr
@@ -133,7 +133,7 @@ theorem exists_mem_adjointFixedSubgroup_map_eq (h𝔞 : θ.IsMaximalAbelianInP �
     (hθ : θ.IsCartanInvolution) (h𝔞' : θ.IsMaximalAbelianInP 𝔞') :
     ∃ k ∈ θ.adjointFixedSubgroup, 𝔞.map (k.toLinearEquiv : L →ₗ[ℝ] L) = 𝔞' := by
   -- An automorphism moving a regular element of `𝔞` into `𝔞'` carries `𝔞` onto `𝔞'`.
-  obtain ⟨H, hH𝔞, hH⟩ := h𝔞.exists_ker_ad_inf_cartanP_eq hθ
+  obtain ⟨H, hH𝔞, hH⟩ := hθ.isReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq h𝔞
   obtain ⟨k, hk, hkH⟩ :=
     h𝔞'.exists_mem_adjointFixedSubgroup_apply_mem hθ (h𝔞.le_cartanP hH𝔞)
   exact ⟨k, hk, h𝔞.map_eq_of_apply_mem hH.le k
