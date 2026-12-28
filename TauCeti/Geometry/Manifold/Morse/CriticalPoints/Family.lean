@@ -17,6 +17,9 @@ For a function on `P × M`, the critical locus of the family records the pairs `
 where the derivative in the `M` direction vanishes. It is closed even at boundary points.
 On compact manifolds its projection to `M` over a compact parameter set is compact, and any
 open set containing that projection still contains it after small weak Whitney perturbations.
+In a family on a compact manifold, an open set containing the critical points of one member with
+values in a closed set `C` contains those of the nearby members with values in `C`
+(`ContMDiff.eventually_forall_mem_criticalPoints_curry_imp_mem`).
 
 These statements use joint closedness of the zero locus of the differential in the map and
 the point (`TauCeti.isClosed_setOf_mfderiv_eq_zero`) and continuity of currying.
@@ -25,7 +28,7 @@ the point (`TauCeti.isClosed_setOf_mfderiv_eq_zero`) and continuity of currying.
 public section
 
 open Set TauCeti
-open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
+open scoped Manifold ContDiff Topology TauCeti.ManifoldWeakWhitney
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -62,6 +65,25 @@ theorem isCompact_biUnion_criticalPoints [CompactSpace M] (hF : ContMDiff (J.pro
   convert h using 1
   ext x
   simp
+
+/-- **Critical points with prescribed values stay in an open set.** Let `F` be a jointly `C¹`
+family of functions on a compact manifold, `C` a closed set of values and `O` an open set of `M`.
+If every critical point of the member at `p₀` with value in `C` lies in `O`, then so does every
+critical point with value in `C` of the members at parameters close to `p₀`. -/
+theorem eventually_forall_mem_criticalPoints_curry_imp_mem [CompactSpace M]
+    (hF : ContMDiff (J.prod I) 𝓘(ℝ) 1 F) {C : Set ℝ} (hC : IsClosed C) {O : Set M} (hO : IsOpen O)
+    {p₀ : P} (h : ∀ x ∈ criticalPoints I (fun x ↦ F (p₀, x)), F (p₀, x) ∈ C → x ∈ O) :
+    ∀ᶠ p in 𝓝 p₀, ∀ x ∈ criticalPoints I (fun x ↦ F (p, x)), F (p, x) ∈ C → x ∈ O := by
+  -- The pairs `(p, x)` violating the conclusion form a closed set.
+  have hcl : IsClosed {z : P × M | z.2 ∈ criticalPoints I (fun x ↦ F (z.1, x)) ∧
+      F z ∈ C ∧ z.2 ∉ O} :=
+    hF.isClosed_setOf_mem_criticalPoints_curry.inter
+      ((hC.preimage hF.continuous).inter (hO.isClosed_compl.preimage continuous_snd))
+  filter_upwards [isCompact_univ.eventually_forall_of_forall_eventually
+    (P := fun p x ↦ ¬ (x ∈ criticalPoints I (fun x ↦ F (p, x)) ∧ F (p, x) ∈ C ∧ x ∉ O)) fun x _ ↦
+    hcl.isOpen_compl.mem_nhds (x := (p₀, x)) fun hx ↦ hx.2.2 (h x hx.1 hx.2.1)] with p hp x hx hxC
+  by_contra hxO
+  exact hp x (mem_univ x) ⟨hx, hxC, hxO⟩
 
 end ContMDiff
 

@@ -618,9 +618,7 @@ measure, has the Liouville property**: its bounded measurable harmonic functions
 theorem Invariant.hasLiouvilleProperty [IsFiniteMeasure μ] [NeZero μ] (hμ : κ.Invariant μ) :
     κ.HasLiouvilleProperty := by
   rintro u hum hub hu x
-  exact (hμ.isPositiveRecurrent_of_apply_singleton_pos
-    (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x)).isRecurrent.hasLiouvilleProperty u hum
-    hub hu x
+  exact (hμ.isPositiveRecurrent x).isRecurrent.hasLiouvilleProperty u hum hub hu x
 
 /-- **Integrable solutions of the Poisson equation are unique up to a constant.** Let `κ` be
 irreducible with respect to the counting measure, with a nonzero finite invariant measure `μ`, for

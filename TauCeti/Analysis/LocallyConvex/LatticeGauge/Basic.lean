@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 
 import TauCeti.Analysis.Normed.Group.NullFamily
 
@@ -43,14 +44,17 @@ is.
 Finally, the gauges of a lattice `A₀` in an algebra `A` and of a lattice `M₀` in an `A`-module
 are compatible: `A₀ • M₀ ⊆ M₀` gives
 `latticeGauge K M₀ (a • m) ≤ latticeGauge K A₀ a * latticeGauge K M₀ m`; in particular the gauge
-of a multiplicatively closed lattice is submultiplicative, and it takes the value one at one in
-a nonzero Hausdorff algebra.
+of a multiplicatively closed lattice is submultiplicative, so a balanced absorbent one closed
+under addition is a ring seminorm `TauCeti.latticeGaugeRingSeminorm`, and it takes the value one
+at one in a nonzero Hausdorff algebra.
 
 ## Main definitions
 
 * `TauCeti.latticeGauge`: the scalar lattice gauge of a subset of a module over a normed field.
 * `TauCeti.latticeGaugeSeminorm`: over a nontrivially normed field, the gauge of a balanced
   absorbent set closed under addition, as a seminorm.
+* `TauCeti.latticeGaugeRingSeminorm`: in an algebra, the gauge of a balanced absorbent set closed
+  under addition and multiplication, as a ring seminorm.
 * `TauCeti.latticeGaugeNormedAddCommGroup`, `TauCeti.latticeGaugeNormedSpace`: in a Hausdorff
   uniform module, the gauge of a balanced bounded neighbourhood of zero closed under addition, as
   a norm inducing the given uniform structure.
@@ -505,6 +509,20 @@ variable {K A : Type*} [NontriviallyNormedField K] [Ring A] [Algebra K A] {A₀ 
 theorem latticeGauge_mul_le (hA : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) (a b : A) :
     latticeGauge K A₀ (a * b) ≤ latticeGauge K A₀ a * latticeGauge K A₀ b :=
   latticeGauge_smul_le hA hA hmul a b
+
+variable (K) in
+/-- The scalar lattice gauge of a balanced absorbent set closed under addition and
+multiplication, as a ring seminorm. -/
+noncomputable def latticeGaugeRingSeminorm (hb : Balanced K A₀) (hadd : A₀ + A₀ ⊆ A₀)
+    (hs : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) : RingSeminorm A :=
+  { (latticeGaugeSeminorm K hb hadd hs).toAddGroupSeminorm with
+    mul_le' := latticeGauge_mul_le hs hmul }
+
+@[simp]
+theorem coe_latticeGaugeRingSeminorm (hb : Balanced K A₀) (hadd : A₀ + A₀ ⊆ A₀)
+    (hs : Absorbent K A₀) (hmul : A₀ * A₀ ⊆ A₀) :
+    ⇑(latticeGaugeRingSeminorm K hb hadd hs hmul) = latticeGauge K A₀ :=
+  (rfl)
 
 /-- In a nonzero Hausdorff topological algebra, the gauge of a balanced bounded neighbourhood
 `A₀` of zero which contains one and is closed under multiplication takes the value one at one. -/

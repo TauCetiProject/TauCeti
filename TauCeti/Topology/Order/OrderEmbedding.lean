@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -20,11 +21,21 @@ as in `α` itself (`Set.OrdConnected.isPreconnected`).
 
 * `OrderEmbedding.isPreconnected_of_ordConnected`: an order-connected subset of `Y` is
   preconnected.
+* `OrderEmbedding.compactIccSpace_of_ordConnected`: the closed intervals of `Y` are compact.
 -/
 
 public section
 
 open Set
+
+/-- If an order embedding `j : Y ↪o α` into a linear order with compact closed intervals has
+order-connected range, then the closed intervals of `Y` are compact. -/
+theorem OrderEmbedding.compactIccSpace_of_ordConnected {Y α : Type*} [LinearOrder Y]
+    [TopologicalSpace Y] [OrderTopology Y] [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    [CompactIccSpace α] (j : Y ↪o α) (hj : (range j).OrdConnected) : CompactIccSpace Y where
+  isCompact_Icc {a b} := by
+    rw [(j.isEmbedding_of_ordConnected hj).isCompact_iff, OrderEmbedding.image_Icc j hj]
+    exact isCompact_Icc
 
 variable {Y α : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderTopology Y]
   [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]

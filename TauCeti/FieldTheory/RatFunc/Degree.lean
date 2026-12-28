@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.RingTheory.Norm.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -15,7 +16,10 @@ import TauCeti.FieldTheory.RatFunc.NumDenom
 # Degrees of polynomial fractions
 
 The integer degree of a polynomial divided by a power of another polynomial
-is the difference of the numerator and denominator degrees.
+is the difference of the numerator and denominator degrees, and the integer degree of a power is
+the corresponding multiple of the integer degree (`RatFunc.intDegree_pow`).
+Taking norms, if the variable `t` has an `n`-th root in an extension `L` of `k(t)`, then `n` divides
+`[L : k(t)]` (`RatFunc.dvd_finrank_of_pow_eq_algebraMap_X`).
 
 The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rational function
 `f ∈ k(t)`, read in lowest terms, is the degree of the morphism `ℙ¹ → ℙ¹` that `f` defines when
@@ -36,6 +40,22 @@ open Polynomial
 namespace RatFunc
 
 variable {k : Type*} [Field k]
+
+/-- The degree of a power of a rational function. -/
+@[simp]
+theorem intDegree_pow (x : RatFunc k) (n : ℕ) : (x ^ n).intDegree = n * x.intDegree := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · cases n <;> simp
+  · induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hx) hx, ih]; push_cast; ring
+
+/-- If `t` has an `n`-th root in an algebra `L` over `k(t)`, then `n` divides `[L : k(t)]`. -/
+theorem dvd_finrank_of_pow_eq_algebraMap_X {L : Type*} [Ring L] [Algebra (RatFunc k) L] {n : ℕ}
+    {r : L} (h : r ^ n = algebraMap (RatFunc k) L X) : n ∣ Module.finrank (RatFunc k) L := by
+  have hN := congrArg (fun x ↦ (Algebra.norm (RatFunc k) x).intDegree) h
+  simp only [map_pow, Algebra.norm_algebraMap, intDegree_pow, intDegree_X, mul_one] at hN
+  exact Int.natCast_dvd_natCast.1 ⟨_, hN.symm⟩
 
 /-- The degree of a fraction with a power of a polynomial as denominator. -/
 theorem intDegree_algebraMap_div_pow {r q : k[X]} (hr : r ≠ 0) (hq : q ≠ 0) (n : ℕ) :

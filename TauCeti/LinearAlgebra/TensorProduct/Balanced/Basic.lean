@@ -485,6 +485,25 @@ theorem ulift_symm_up_tmul (m : M) (n : N) :
     ulift.{w}.symm (ULift.up (tmul k A m n)) = tmul k A (ULift.up.{w} m) (ULift.up.{w} n) :=
   (rfl)
 
+/-- Injectivity after tensoring does not depend on the universes: for a right `A`-linear map
+`f : M → M'`, the map `ULift f ⊗ ULift N` is injective if and only if `f ⊗ N` is. -/
+theorem rTensor_ulift_injective_iff {M' : Type*} [AddCommGroup M'] [Module k M'] [Module Aᵐᵒᵖ M']
+    [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    [LinearMap.CompatibleSMul (ULift.{w} M) (ULift.{w} M') k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') :
+    Function.Injective (rTensor k (ULift.{w} N)
+        ((ULift.moduleEquiv : ULift.{w} M' ≃ₗ[Aᵐᵒᵖ] M').symm.toLinearMap ∘ₗ f ∘ₗ
+          (ULift.moduleEquiv : ULift.{w} M ≃ₗ[Aᵐᵒᵖ] M).toLinearMap)) ↔
+      Function.Injective (rTensor k N f) := by
+  let c := (ulift.{w} (k := k) (A := A) (M := M) (N := N)).trans ULift.moduleEquiv
+  let c' := (ulift.{w} (k := k) (A := A) (M := M') (N := N)).trans ULift.moduleEquiv
+  rw [← EquivLike.comp_injective _ c', ← EquivLike.injective_comp c (rTensor k N f)]
+  have hc : c'.toLinearMap ∘ₗ rTensor k (ULift.{w} N)
+      ((ULift.moduleEquiv : ULift.{w} M' ≃ₗ[Aᵐᵒᵖ] M').symm.toLinearMap ∘ₗ f ∘ₗ
+        (ULift.moduleEquiv : ULift.{w} M ≃ₗ[Aᵐᵒᵖ] M).toLinearMap) =
+      rTensor k N f ∘ₗ c.toLinearMap :=
+    hom_ext fun m n ↦ by simp [c, c']
+  exact (congrArg (fun g : _ →ₗ[k] _ ↦ Function.Injective g) hc).to_iff
+
 end ULift
 
 end BalancedTensorProduct

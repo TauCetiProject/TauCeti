@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Module.Complemented
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Algebra.Star.Projection.Idempotent
-public import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement
 
@@ -327,7 +327,7 @@ theorem contDiff_idempotentRangeProjection :
     have h : (star : (F →L[ℝ] F) → F →L[ℝ] F) = fun e ↦ adjoint (id e) :=
       funext star_eq_adjoint
     rw [h]
-    exact contDiff_id.adjoint
+    exact contDiff_id.clm_adjoint
   have hd : ContDiff ℝ n fun e : F →L[ℝ] F ↦ idempotentProjectionDenom e := by
     simp_rw [idempotentProjectionDenom_def]
     exact contDiff_const.sub ((contDiff_id.sub hs).pow 2)

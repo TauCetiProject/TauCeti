@@ -38,8 +38,10 @@ postcomposition with an open embedding is an open embedding
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
 neighbourhood of `y` (continuous convergence), then `f a` converges to `g`
-(`ContinuousMap.tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo`), by compactness. On a
-locally compact source the converse holds as well
+(`ContinuousMap.tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo`), by compactness. In
+particular it suffices that `f a y'` tends to `g y` as `a` runs along the filter and `y' → y`
+jointly (`ContinuousMap.tendsto_nhds_of_forall_tendsto_prod`). On a locally compact source the
+converse of the first statement holds as well
 (`ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo`), through a compact
 neighbourhood of `y` on which `g` takes values in the interior of the given neighbourhood.
 
@@ -175,6 +177,16 @@ theorem tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo {α : Type*} {l
   filter_upwards [(eventually_all_finset t).2 fun y hy ↦ hfV y (htK y hy)] with a ha y hy
   obtain ⟨z, hz, hyz⟩ := Set.mem_iUnion₂.1 (hKt hy)
   exact ha z hz hyz
+
+/-- **Joint convergence implies compact-open convergence.** If for every `y` the values `f a y'`
+tend to `g y` as `a` runs along `l` and `y' → y`, then `f a` converges to `g` in the compact-open
+topology. -/
+theorem tendsto_nhds_of_forall_tendsto_prod {α : Type*} {l : Filter α} {f : α → C(Y, Z)}
+    {g : C(Y, Z)} (h : ∀ y, Tendsto (fun p : α × Y ↦ f p.1 p.2) (l ×ˢ 𝓝 y) (𝓝 (g y))) :
+    Tendsto f l (𝓝 g) := by
+  refine tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo fun y U hU ↦ ?_
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 ((h y).eventually hU)
+  exact ⟨{y | q y}, hq, hp.mono fun a ha y hy ↦ hpq ha hy⟩
 
 /-- **On a locally compact space, compact-open convergence is continuous convergence**: `f a`
 converges to `g` exactly when every neighbourhood `U` of each value `g y` contains the values of
