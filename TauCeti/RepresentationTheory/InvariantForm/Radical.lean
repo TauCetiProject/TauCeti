@@ -18,16 +18,17 @@ import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 Let `B` be an invariant bilinear form on a representation `ρ` of a group `G` on `V`. Its left
 radical `ker B = {x | B x = 0}` is a subrepresentation
-(`TauCeti.Representation.IsInvariantForm.kerSubrepresentation`), and a reflexive `B` induces an
-invariant form with trivial radical on the quotient `V ⧸ ker B`.
+(`TauCeti.Representation.IsInvariantForm.kerSubrepresentation`). Over a commutative ring, a
+reflexive `B` induces an invariant form with trivial radical on the quotient `V ⧸ ker B`.
 
-The second half of the file concerns a form for which some element `a` of the group algebra acts by
+Suppose some element `a` of the group algebra acts by
 
 `a · v = B(v, e) e`
 
-for a fixed vector `e`. If `e` generates `ρ`, `B` is not zero and `V` is free over an integral
-domain, this operator is nonzero with image contained in the span of `e`. Thus the only equivariant
-endomorphisms of `ρ` are the scalars, although `ρ` may be reducible.
+for a fixed vector `e`. If `e` generates `ρ`, `B` is not zero and `V` is free over a commutative
+semiring in which nonzero factors cancel, this operator is nonzero with image contained in the span
+of `e`. Thus the only equivariant endomorphisms of `ρ` are the scalars, although `ρ` may be
+reducible.
 
 Over a field, a subrepresentation `U` either contains `e`, hence the subrepresentation generated
 by `e`, or is orthogonal to that subrepresentation. When `e` generates `V` and `B` is not zero, the
@@ -44,12 +45,12 @@ where `a` is the column antisymmetrizer of a tableau and `e` its polytabloid.
 
 ## Main results
 
+* `TauCeti.Representation.IsInvariantForm.algebraMap_intertwiningMap_bijective`: on a free module
+  over a commutative semiring with cancellation by nonzero factors, the equivariant endomorphisms
+  of `ρ` are the scalars when `e` generates `ρ` and the form is not zero.
 * `TauCeti.Representation.IsInvariantForm.isInvariantForm_quotientForm` and
   `TauCeti.Representation.IsInvariantForm.nondegenerate_quotientForm`: the induced form is invariant
   and nondegenerate.
-* `TauCeti.Representation.IsInvariantForm.algebraMap_intertwiningMap_bijective`: on a free module
-  over an integral domain, the equivariant endomorphisms of `ρ` are the scalars when `e` generates
-  `ρ` and the form is not zero.
 * `TauCeti.Representation.IsInvariantForm.cyclicSubrepresentation_le_or_forall_apply_eq_zero`: the
   dichotomy for subrepresentations over a field.
 * `TauCeti.Representation.IsInvariantForm.isCoatom_iff_eq_kerSubrepresentation`: the radical is the
@@ -74,7 +75,7 @@ open _root_.Representation (cyclicSubrepresentation IntertwiningMap)
 open LinearMap (BilinForm)
 open scoped MonoidAlgebra
 
-/-! ### Orthogonality to a cyclic subrepresentation -/
+/-! ### Orthogonality and scalar endomorphisms for cyclic representations -/
 
 section CommSemiring
 
@@ -97,6 +98,22 @@ theorem exists_apply_ne_zero_of_cyclicSubrepresentation_eq_top (hB : IsInvariant
   by_contra! h
   exact hB0 <| LinearMap.ext₂ fun u w ↦ hB.apply_eq_zero_of_mem_cyclicSubrepresentation (e := e)
     (fun g ↦ h (ρ g u)) (he ▸ Subrepresentation.mem_top)
+
+/-- **Scalar equivariant endomorphisms from an invariant form.** Suppose `V` is free over a
+commutative semiring in which nonzero factors cancel. If `a · v = B(v, e) e` for all `v`, `e`
+generates the representation and the form is not zero, then `algebraMap k (IntertwiningMap ρ ρ)`
+is bijective. The representation may be reducible. -/
+theorem algebraMap_intertwiningMap_bijective [IsCancelMulZero k] [Module.Free k V]
+    {a : k[G]} {e : V} (hB : IsInvariantForm ρ B) (ha : ∀ v, ρ.asAlgebraHom a v = B v e • e)
+    (he : cyclicSubrepresentation ρ e = ⊤) (hB0 : B ≠ 0) :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  obtain ⟨v, hv⟩ := hB.exists_apply_ne_zero_of_cyclicSubrepresentation_eq_top he hB0
+  have he0 : e ≠ 0 := by
+    rintro rfl
+    exact hv (map_zero _)
+  exact _root_.Representation.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul (a := a)
+    he (fun v ↦ ⟨B v e, ha v⟩) fun h0 ↦
+      smul_ne_zero hv he0 ((ha v).symm.trans (DFunLike.congr_fun h0 v))
 
 end CommSemiring
 
@@ -160,25 +177,9 @@ theorem nondegenerate_quotientForm (hB : IsInvariantForm ρ B) (hr : B.IsRefl) :
   rw [quotientForm]
   exact h hB.toSubmodule_kerSubrepresentation
 
-/-! ### Forms with an element of the group algebra acting by `v ↦ B(v, e) e` -/
-
-/-- **Scalar equivariant endomorphisms from an invariant form.** Suppose `V` is free over an
-integral domain. If `a · v = B(v, e) e` for all `v`, `e` generates the representation and the form
-is not zero, then `algebraMap k (IntertwiningMap ρ ρ)` is bijective. The representation may be
-reducible. -/
-theorem algebraMap_intertwiningMap_bijective [IsDomain k] [Module.Free k V] {a : k[G]} {e : V}
-    (hB : IsInvariantForm ρ B) (ha : ∀ v, ρ.asAlgebraHom a v = B v e • e)
-    (he : cyclicSubrepresentation ρ e = ⊤) (hB0 : B ≠ 0) :
-    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
-  obtain ⟨v, hv⟩ := hB.exists_apply_ne_zero_of_cyclicSubrepresentation_eq_top he hB0
-  have he0 : e ≠ 0 := by
-    rintro rfl
-    exact hv (map_zero _)
-  exact _root_.Representation.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul (a := a)
-    he (fun v ↦ ⟨B v e, ha v⟩) fun h0 ↦
-      smul_ne_zero hv he0 ((ha v).symm.trans (DFunLike.congr_fun h0 v))
-
 end CommRing
+
+/-! ### Forms with an element of the group algebra acting by `v ↦ B(v, e) e` -/
 
 section Field
 

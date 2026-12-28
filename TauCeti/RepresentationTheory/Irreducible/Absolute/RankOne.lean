@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.Subrepresentation
-import Mathlib.LinearAlgebra.Center
+import Mathlib.Algebra.Module.Submodule.EqLocus
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
@@ -16,15 +16,16 @@ import TauCeti.RepresentationTheory.Irreducible
 /-!
 # Absolute irreducibility from an operator of rank one
 
-Let `ρ` be a representation of a monoid `G` on a free module over an integral domain `k`, generated
-as a representation by a vector `e`. If some `a : k[G]` acts by a nonzero operator with image
-contained in the span of `e`, then the only equivariant endomorphisms of `ρ` are the scalars
+Let `k` be a commutative semiring in which nonzero factors cancel, for instance `ℕ` or an integral
+domain. Let `ρ` be a representation of a monoid `G` on a free `k`-module, generated as a
+representation by a vector `e`. If some `a : k[G]` acts by a nonzero operator with image contained
+in the span of `e`, then the only equivariant endomorphisms of `ρ` are the scalars
 (`Representation.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`).
 
 Indeed, for an equivariant endomorphism `f`, write `a · v = c • e ≠ 0` and `a · f v = d • e`.
 Commuting `f` with `a` gives `c • f e = d • e`, hence `c • f x = d • x` for every `x` by cyclicity.
-Although `c` need not be a unit, this makes `x` and `f x` linearly dependent. On a free module
-this forces `f` to be scalar, with no finiteness or irreducibility assumption.
+Taking the `i`-th coordinate at the `i`-th basis vector shows that `c` divides `d`. Writing
+`d = c * r` and cancelling `c` gives `f x = r • x`, with no finiteness or irreducibility assumption.
 
 Over a field, if `ρ` is irreducible, then every nonzero vector generates it, so an element of
 `k[G]` that acts by a nonzero operator with values in any line is enough
@@ -44,8 +45,9 @@ irreducible in characteristic other than two.
 ## Main results
 
 * `Representation.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`: on a free module
-  over an integral domain, a nonzero monoid-algebra action with image in the span of a cyclic
-  vector forces every equivariant endomorphism to be scalar.
+  over a commutative semiring with cancellation by nonzero factors, a nonzero operator from the
+  monoid algebra with image in the span of a cyclic vector forces every equivariant endomorphism
+  to be scalar.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`: the
   same for an irreducible representation over a field and an operator with values in any line.
 * `Representation.isAbsolutelyIrreducible_of_mem_span_of_finrank_range_eq_one`: an irreducible
@@ -71,11 +73,11 @@ open scoped MonoidAlgebra
 namespace Representation
 
 /-- **A rank-one operator from the monoid algebra forces scalar equivariant endomorphisms.**
-Let `ρ` be a representation on a free module over an integral domain, with cyclic vector `e`.
-If some `a : k[G]` acts nontrivially with image contained in the span of `e`, then
-`algebraMap k (IntertwiningMap ρ ρ)` is bijective. -/
+Let `ρ` be a representation on a free module over a commutative semiring in which nonzero factors
+cancel. If `e` is cyclic and some `a : k[G]` acts nontrivially with image contained in the span
+of `e`, then `algebraMap k (IntertwiningMap ρ ρ)` is bijective. -/
 theorem algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
-    {k G V : Type*} [CommRing k] [IsDomain k] [Monoid G] [AddCommGroup V] [Module k V]
+    {k G V : Type*} [CommSemiring k] [IsCancelMulZero k] [Monoid G] [AddCommMonoid V] [Module k V]
     [Module.Free k V] {ρ : Representation k G V} {a : k[G]} {e : V}
     (he : cyclicSubrepresentation ρ e = ⊤) (ha : ∀ v, ∃ c : k, ρ.asAlgebraHom a v = c • e)
     (ha0 : ρ.asAlgebraHom a ≠ 0) :
@@ -83,23 +85,33 @@ theorem algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
   obtain ⟨v, hv⟩ := DFunLike.exists_ne ha0
   obtain ⟨c, hc⟩ := ha v
   rw [hc, LinearMap.zero_apply, smul_ne_zero_iff] at hv
-  refine ⟨fun x y hxy ↦ ?_, fun f ↦ ?_⟩
-  · have h := DFunLike.congr_fun hxy e
+  have : Nontrivial V := nontrivial_of_ne e 0 hv.2
+  have hscalar (r : k) (x : V) : algebraMap k (IntertwiningMap ρ ρ) r x = r • x := by
     simp only [IntertwiningMap.algebraMap_apply, IntertwiningMap.smul_apply,
-      IntertwiningMap.coe_one, id_eq] at h
-    exact smul_left_injective k hv.2 h
+      IntertwiningMap.coe_one, id_eq]
+  refine ⟨fun r s hrs ↦ eq_of_smul_eq_smul fun x : V ↦ ?_, fun f ↦ ?_⟩
+  · simpa only [hscalar] using DFunLike.congr_fun hrs x
   · obtain ⟨d, hd⟩ := ha (f v)
-    -- Propagate the relation on `e` through the kernel without dividing by `c`.
-    let T : IntertwiningMap ρ ρ := d • 1 - c • f
-    have hT : T.ker = ⊤ := by
-      rw [eq_top_iff, ← he, cyclicSubrepresentation_le_iff]
-      change d • e - c • f e = 0
-      rw [← hd, ← f.apply_asAlgebraHom, hc, map_smul, sub_self]
-    obtain ⟨r, hr⟩ := f.toLinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun x h ↦ by
-      have hx : x ∈ T.ker := hT ▸ Subrepresentation.mem_top
-      change d • x - c • f.toLinearMap x = 0 at hx
-      exact hv.1 (h.eq_zero_of_pair' (sub_eq_zero.mp hx)).2
-    exact ⟨r, IntertwiningMap.ext hr.symm⟩
+    have hfe : c • f e = d • e := by rw [← hd, ← f.apply_asAlgebraHom, hc, map_smul]
+    have hfx (x : V) : c • f x = d • x := by
+      have hmem (y : V) :
+          y ∈ (c • f.toLinearMap).eqLocus (d • LinearMap.id) ↔ c • f y = d • y := by
+        simp only [LinearMap.mem_eqLocus, LinearMap.smul_apply, LinearMap.id_apply,
+          IntertwiningMap.toLinearMap_apply]
+      refine (hmem x).mp <| mem_of_mem_cyclicSubrepresentation (ρ := ρ) (v := e)
+        (fun g ↦ (hmem _).mpr ?_) (he ▸ Subrepresentation.mem_top)
+      simpa only [f.isIntertwining, map_smul] using congrArg (ρ g) hfe
+    -- A diagonal coordinate recovers the scalar even when `c` is not a unit.
+    obtain ⟨r, rfl⟩ : c ∣ d := by
+      let b := Module.Free.chooseBasis k V
+      obtain ⟨i⟩ := b.index_nonempty
+      have h := b.dvd_coord_smul i (f (b i)) c
+      rw [hfx, map_smul] at h
+      simpa using h
+    refine ⟨r, DFunLike.ext _ _ fun x ↦ ?_⟩
+    rw [hscalar]
+    apply smul_right_injective V hv.1
+    rw [← mul_smul, hfx]
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
