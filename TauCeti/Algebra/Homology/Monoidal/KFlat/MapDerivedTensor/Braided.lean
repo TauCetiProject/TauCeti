@@ -12,30 +12,31 @@ import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
 import TauCeti.CategoryTheory.Monoidal.Whiskering
 
 /-!
-# Left derived functors of braided monoidal functors are braided monoidal
+# Left derived functors of monoidal functors are monoidal
 
-Let `F : C ⥤ D` be an additive braided monoidal functor between abelian categories which commutes
+Let `F : C ⥤ D` be an additive monoidal functor between braided abelian categories which commutes
 with tensor products of unbounded cochain complexes, and let `LF : D(C) ⥤ D(D)` be a functor with a
 natural transformation `α : LF K ⟶ F K` of complexes `K`, as for a left derived functor of `F`,
-which is invertible on K-flat complexes. If `F` preserves K-flat complexes, then `LF` is a braided
-monoidal functor (`CategoryTheory.Functor.leftDerivedBraided`), although `F` need not be exact. The
-intended example is extension of scalars along a ring homomorphism, which need not be flat.
+which is invertible on K-flat complexes. If `F` preserves K-flat complexes, then `LF` is a monoidal
+functor (`CategoryTheory.Functor.leftDerivedMonoidal`), although `F` need not be exact, and `LF` is
+braided if `F` is (`CategoryTheory.Functor.leftDerivedBraided`). The intended example is extension
+of scalars along a ring homomorphism, which need not be flat.
 
 The monoidal structures of `D(C)` and `D(D)` are localized from K-flat complexes, on which `LF` is
-`F` by `α` (`CategoryTheory.Functor.leftDerivedKFlatIso`). So the braided structure of `F` on K-flat
-complexes descends to `LF`. In particular the comparisons of `LF` are compatible with associators,
-which are not visible from the derived tensor product as a bifunctor.
+`F` by `α` (`CategoryTheory.Functor.leftDerivedKFlatIso`). So the monoidal structure of `F` on
+K-flat complexes descends to `LF`. In particular the comparisons of `LF` are compatible with
+associators, which are not visible from the derived tensor product as a bifunctor.
 
 The unit comparison is `CategoryTheory.Functor.leftDerivedUnitIso`
-(`CategoryTheory.Functor.leftDerivedBraided_ε`). Under the identification of the derived tensor
+(`CategoryTheory.Functor.leftDerivedMonoidal_ε`). Under the identification of the derived tensor
 product with the tensor product of the derived category, the tensorator is the comparison
 `LF X ⊗ᴸ LF Y ⟶ LF (X ⊗ᴸ Y)` of `CategoryTheory.Functor.leftDerivedTensorComparison`, which is
-characterized by a universal property (`CategoryTheory.Functor.leftDerivedBraided_μ`).
+characterized by a universal property (`CategoryTheory.Functor.leftDerivedMonoidal_μ`).
 
 The construction is compatible with identities and composites: comparisons of left derived functors
 which are induced by monoidal comparisons of functors on K-flat complexes are monoidal
-(`CategoryTheory.Functor.isMonoidal_leftDerivedBraided_toId`,
-`CategoryTheory.Functor.isMonoidal_leftDerivedBraided_comp`).
+(`CategoryTheory.Functor.isMonoidal_leftDerivedMonoidal_toId`,
+`CategoryTheory.Functor.isMonoidal_leftDerivedMonoidal_comp`).
 
 ## References
 
@@ -68,6 +69,8 @@ section MapKFlat
 variable (F : C ⥤ D) [F.Additive] (hF : ∀ (P : CochainComplex C ℤ) [P.IsKFlat],
     CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P))
 
+-- `@[expose]` is required: the statements on the components of `mapKFlatCompιIso` and
+-- `leftDerivedKFlatIso` identify the underlying complex of `(F.mapKFlat hF).obj K` by unfolding.
 /-- The functor between categories of K-flat complexes induced by an additive functor which
 preserves K-flat complexes. It is not an abbreviation, so that its monoidal structure
 `mapKFlatMonoidal` is found by instance resolution also in composites. -/
@@ -158,40 +161,41 @@ lemma leftDerivedKFlatIso_hom_app (K : KFlat C) :
 variable [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
   [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
 
-section Braided
+section Monoidal
 
-variable [BraidedCategory C] [BraidedCategory D] [F.Braided]
+variable [BraidedCategory C] [BraidedCategory D] [F.Monoidal]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
   [(KFlat.localizerMorphism C).IsLocalizedEquivalence]
   [(KFlat.localizerMorphism D).IsLocalizedEquivalence]
 
-/-- **The left derived functor of a braided monoidal functor is braided monoidal.** Here
-`α : LF K ⟶ F K` is invertible on K-flat complexes and `F` preserves them. The structure is the one
-for which the identification of `LF` with `F` on K-flat complexes is monoidal
+/-- **The left derived functor of a monoidal functor is monoidal.** The braidings of `C` and `D` are
+only needed for the monoidal structures of the derived categories. Here `α : LF K ⟶ F K` is
+invertible on K-flat complexes and `F` preserves them. The structure is the one for which the
+identification of `LF` with `F` on K-flat complexes is monoidal
 (`CategoryTheory.Functor.isMonoidal_leftDerivedKFlatIso_hom`). -/
 @[implicit_reducible]
-def leftDerivedBraided : LF.Braided :=
+def leftDerivedMonoidal : LF.Monoidal :=
   letI : Localization.Lifting (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
     (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D) LF := ⟨LF.leftDerivedKFlatIso α hα hF⟩
-  Localization.Monoidal.functorBraidedOfComp (KFlat.toDerivedCategory C) (KFlat.quasiIso C) LF
+  Localization.Monoidal.functorMonoidalOfComp (KFlat.toDerivedCategory C) (KFlat.quasiIso C) LF
     (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D)
 
-/-- For the braided structure `leftDerivedBraided`, the identification of `LF` with `F` on K-flat
+/-- For the monoidal structure `leftDerivedMonoidal`, the identification of `LF` with `F` on K-flat
 complexes is monoidal. -/
 theorem isMonoidal_leftDerivedKFlatIso_hom :
-    letI := LF.leftDerivedBraided α hα hF
+    letI := LF.leftDerivedMonoidal α hα hF
     NatTrans.IsMonoidal (LF.leftDerivedKFlatIso α hα hF).hom :=
   letI : Localization.Lifting (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
     (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D) LF := ⟨LF.leftDerivedKFlatIso α hα hF⟩
   Localization.Monoidal.lifting_isMonoidal (KFlat.toDerivedCategory C) (KFlat.quasiIso C) LF
     (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D)
 
-/-- The unit comparison of `leftDerivedBraided` is the comparison `leftDerivedUnitIso` of the units
+/-- The unit comparison of `leftDerivedMonoidal` is the comparison `leftDerivedUnitIso` of the units
 in degree `0`. -/
-theorem leftDerivedBraided_ε :
-    letI := LF.leftDerivedBraided α hα hF
+theorem leftDerivedMonoidal_ε :
+    letI := LF.leftDerivedMonoidal α hα hF
     LaxMonoidal.ε LF = (LF.leftDerivedUnitIso α (hα _)).hom := by
-  let := LF.leftDerivedBraided α hα hF
+  let := LF.leftDerivedMonoidal α hα hF
   -- The units of both derived categories are the images of the unit complexes, by definition.
   have h : (LaxMonoidal.ε LF ≫ LF.map (𝟙 (𝟙_ (DerivedCategory C)))) ≫
       α.app (𝟙_ (CochainComplex C ℤ)) =
@@ -204,27 +208,54 @@ theorem leftDerivedBraided_ε :
   rw [← cancel_mono (α.app (𝟙_ (CochainComplex C ℤ))), leftDerivedUnitIso_hom_comp_app]
   rwa [CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp] at h
 
+end Monoidal
+
+section Braided
+
+variable [BraidedCategory C] [BraidedCategory D] [F.Braided]
+  [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+  [(KFlat.localizerMorphism C).IsLocalizedEquivalence]
+  [(KFlat.localizerMorphism D).IsLocalizedEquivalence]
+
+-- `@[expose]` is required so that the monoidal structure underlying `leftDerivedBraided` unfolds to
+-- `leftDerivedMonoidal` in downstream modules, where the lemmas on the latter are applied.
+/-- **The left derived functor of a braided monoidal functor is braided monoidal**, with the
+monoidal structure `leftDerivedMonoidal`. -/
+@[expose, implicit_reducible]
+def leftDerivedBraided : LF.Braided where
+  toMonoidal := LF.leftDerivedMonoidal α hα hF
+  braided := by
+    let : Localization.Lifting (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
+      (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D) LF := ⟨LF.leftDerivedKFlatIso α hα hF⟩
+    exact (Localization.Monoidal.functorBraidedOfComp (KFlat.toDerivedCategory C)
+      (KFlat.quasiIso C) LF (F.mapKFlat hF ⋙ KFlat.toDerivedCategory D)).braided
+
+/-- The monoidal structure underlying `leftDerivedBraided` is `leftDerivedMonoidal`. -/
+@[simp]
+theorem leftDerivedBraided_toMonoidal :
+    (LF.leftDerivedBraided α hα hF).toMonoidal = LF.leftDerivedMonoidal α hα hF := (rfl)
+
 end Braided
 
 section Comparison
 
-variable [BraidedCategory C] [BraidedCategory D] [F.Braided]
+variable [BraidedCategory C] [BraidedCategory D] [F.Monoidal]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
   [(KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [(KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
 
-/-- For all complexes `K` and `L`, the tensorator of `leftDerivedBraided` lies over the comparison
+/-- For all complexes `K` and `L`, the tensorator of `leftDerivedMonoidal` lies over the comparison
 `F K ⊗ F L ≅ F (K ⊗ L)` of complexes. -/
 @[reassoc]
-theorem leftDerivedBraided_μ_comp (K L : CochainComplex C ℤ) :
-    letI := LF.leftDerivedBraided α hα hF
+theorem leftDerivedMonoidal_μ_comp (K L : CochainComplex C ℤ) :
+    letI := LF.leftDerivedMonoidal α hα hF
     LaxMonoidal.μ LF (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj L) ≫
         LF.map (LaxMonoidal.μ DerivedCategory.Q K L) ≫ α.app (K ⊗ L) =
       (α.app K ⊗ₘ α.app L) ≫
         LaxMonoidal.μ DerivedCategory.Q ((F.mapHomologicalComplex (.up ℤ)).obj K)
           ((F.mapHomologicalComplex (.up ℤ)).obj L) ≫
         DerivedCategory.Q.map (F.mapCochainTensorIso K L).hom := by
-  let := LF.leftDerivedBraided α hα hF
+  let := LF.leftDerivedMonoidal α hα hF
   -- Both sides are natural in `K` and `L`, so K-flat resolutions reduce to K-flat complexes.
   obtain ⟨P, p, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions K
   obtain ⟨R, r, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions L
@@ -251,16 +282,16 @@ theorem leftDerivedBraided_μ_comp (K L : CochainComplex C ℤ) :
 
 /-- **The tensorator of the left derived functor is the comparison of derived tensor products.**
 Under the identification `TauCeti.derivedTensorIsoCurriedTensor` of the derived tensor product with
-the tensor product of the derived category, the tensorator of `leftDerivedBraided` is
+the tensor product of the derived category, the tensorator of `leftDerivedMonoidal` is
 `leftDerivedTensorComparison`. -/
 @[reassoc]
-theorem leftDerivedBraided_μ (X Y : DerivedCategory C) :
-    letI := LF.leftDerivedBraided α hα hF
+theorem leftDerivedMonoidal_μ (X Y : DerivedCategory C) :
+    letI := LF.leftDerivedMonoidal α hα hF
     ((TauCeti.derivedTensorIsoCurriedTensor D).hom.app (LF.obj X)).app (LF.obj Y) ≫
         LaxMonoidal.μ LF X Y =
       ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app Y ≫
         LF.map (((TauCeti.derivedTensorIsoCurriedTensor C).hom.app X).app Y) := by
-  let := LF.leftDerivedBraided α hα hF
+  let := LF.leftDerivedMonoidal α hα hF
   let W := whiskeringLeft₂ (C₁ := DerivedCategory C) (C₂ := DerivedCategory C)
     (D₁ := DerivedCategory D) (D₂ := DerivedCategory D) (DerivedCategory D)
   let τ₁ := ((W.obj LF).obj LF).map (TauCeti.derivedTensorIsoCurriedTensor D).hom ≫
@@ -282,7 +313,7 @@ theorem leftDerivedBraided_μ (X Y : DerivedCategory C) :
     -- The components of `curriedTensorPreIsoPost` are the tensorators, by definition.
     have hp : ((Functor.curriedTensorPreIsoPost LF).hom.app (DerivedCategory.Q.obj P)).app
         (DerivedCategory.Q.obj R) = LaxMonoidal.μ LF _ _ := rfl
-    rw [Category.assoc, hp, LF.leftDerivedBraided_μ_comp α hα hF P R,
+    rw [Category.assoc, hp, LF.leftDerivedMonoidal_μ_comp α hα hF P R,
       TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_tensorHom_assoc]
     dsimp only [Functor.comp_obj]
     rw [TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q_assoc]
@@ -296,7 +327,7 @@ variable [BraidedCategory C] [(KFlat.localizerMorphism C).IsLocalizedEquivalence
 
 section Id
 
-variable (LI : DerivedCategory C ⥤ DerivedCategory C) {I : C ⥤ C} [I.Additive] [I.Braided]
+variable (LI : DerivedCategory C ⥤ DerivedCategory C) {I : C ⥤ C} [I.Additive] [I.Monoidal]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) I]
   (α : DerivedCategory.Q ⋙ LI ⟶ I.mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q)
   (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P))
@@ -305,14 +336,14 @@ variable (LI : DerivedCategory C ⥤ DerivedCategory C) {I : C ⥤ C} [I.Additiv
 
 /-- Let `e : I ⟶ 𝟭 C` be a monoidal natural transformation, for instance an identification of `I`
 with the identity. A natural transformation `LI ⟶ 𝟭` which lies over `e` on K-flat complexes is
-monoidal, for the braided structure `leftDerivedBraided` on `LI`. -/
-theorem isMonoidal_leftDerivedBraided_toId (e : I ⟶ 𝟭 C) [NatTrans.IsMonoidal e] (τ : LI ⟶ 𝟭 _)
+monoidal, for the monoidal structure `leftDerivedMonoidal` on `LI`. -/
+theorem isMonoidal_leftDerivedMonoidal_toId (e : I ⟶ 𝟭 C) [NatTrans.IsMonoidal e] (τ : LI ⟶ 𝟭 _)
     (hτ : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], τ.app (DerivedCategory.Q.obj P) =
       α.app P ≫ DerivedCategory.Q.map ((NatTrans.mapHomologicalComplex e (.up ℤ)).app P ≫
         (mapHomologicalComplexIdIso C (.up ℤ)).hom.app P)) :
-    letI := LI.leftDerivedBraided α hα hI
+    letI := LI.leftDerivedMonoidal α hα hI
     NatTrans.IsMonoidal τ := by
-  let := LI.leftDerivedBraided α hα hI
+  let := LI.leftDerivedMonoidal α hα hI
   have : NatTrans.IsMonoidal (LI.leftDerivedKFlatIso α hα hI).hom :=
     LI.isMonoidal_leftDerivedKFlatIso_hom α hα hI
   -- On K-flat complexes, `τ` is induced by the monoidal transformation of complexes given by `e`.
@@ -343,35 +374,35 @@ variable [BraidedCategory D] [(KFlat.localizerMorphism D).IsLocalizedEquivalence
   [∀ X Y Z : GradedObject ℤ E, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
   [HasDerivedCategory.{w₃} E] [BraidedCategory E]
   [(KFlat.localizerMorphism E).IsLocalizedEquivalence]
-  [F.Braided] [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
-  (LG : DerivedCategory D ⥤ DerivedCategory E) {G : D ⥤ E} [G.Additive] [G.Braided]
+  [F.Monoidal] [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+  (LG : DerivedCategory D ⥤ DerivedCategory E) {G : D ⥤ E} [G.Additive] [G.Monoidal]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) G]
   (β : DerivedCategory.Q ⋙ LG ⟶ G.mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q)
   (hβ : ∀ (P : CochainComplex D ℤ) [P.IsKFlat], IsIso (β.app P))
   (hG : ∀ (P : CochainComplex D ℤ) [P.IsKFlat],
     CochainComplex.IsKFlat ((G.mapHomologicalComplex (.up ℤ)).obj P))
-  (LH : DerivedCategory C ⥤ DerivedCategory E) {H : C ⥤ E} [H.Additive] [H.Braided]
+  (LH : DerivedCategory C ⥤ DerivedCategory E) {H : C ⥤ E} [H.Additive] [H.Monoidal]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) H]
   (γ : DerivedCategory.Q ⋙ LH ⟶ H.mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q)
   (hγ : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (γ.app P))
   (hH : ∀ (P : CochainComplex C ℤ) [P.IsKFlat],
     CochainComplex.IsKFlat ((H.mapHomologicalComplex (.up ℤ)).obj P))
 
-/-- **Left derived functors of braided functors compose monoidally.** Let `e : F ⋙ G ≅ H` be a
-monoidal isomorphism of braided functors, with `LF`, `LG` and `LH` as in `leftDerivedBraided`. A
+/-- **Left derived functors of monoidal functors compose monoidally.** Let `e : F ⋙ G ≅ H` be a
+monoidal isomorphism of monoidal functors, with `LF`, `LG` and `LH` as in `leftDerivedMonoidal`. A
 natural transformation `LH ⟶ LF ⋙ LG` which lies over `e` on K-flat complexes is monoidal. -/
-theorem isMonoidal_leftDerivedBraided_comp (e : F ⋙ G ≅ H) [NatTrans.IsMonoidal e.hom]
+theorem isMonoidal_leftDerivedMonoidal_comp (e : F ⋙ G ≅ H) [NatTrans.IsMonoidal e.hom]
     (τ : LH ⟶ LF ⋙ LG)
     (hτ : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], τ.app (DerivedCategory.Q.obj P) ≫
         LG.map (α.app P) ≫ β.app ((F.mapHomologicalComplex (.up ℤ)).obj P) =
       γ.app P ≫ DerivedCategory.Q.map ((mapHomologicalComplexCompIso e (.up ℤ)).inv.app P)) :
-    letI := LF.leftDerivedBraided α hα hF
-    letI := LG.leftDerivedBraided β hβ hG
-    letI := LH.leftDerivedBraided γ hγ hH
+    letI := LF.leftDerivedMonoidal α hα hF
+    letI := LG.leftDerivedMonoidal β hβ hG
+    letI := LH.leftDerivedMonoidal γ hγ hH
     NatTrans.IsMonoidal τ := by
-  let := LF.leftDerivedBraided α hα hF
-  let := LG.leftDerivedBraided β hβ hG
-  let := LH.leftDerivedBraided γ hγ hH
+  let := LF.leftDerivedMonoidal α hα hF
+  let := LG.leftDerivedMonoidal β hβ hG
+  let := LH.leftDerivedMonoidal γ hγ hH
   have : NatTrans.IsMonoidal (LF.leftDerivedKFlatIso α hα hF).hom :=
     LF.isMonoidal_leftDerivedKFlatIso_hom α hα hF
   have : NatTrans.IsMonoidal (LG.leftDerivedKFlatIso β hβ hG).hom :=

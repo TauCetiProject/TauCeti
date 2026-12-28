@@ -62,7 +62,7 @@ instance derivedExtendScalarsBraided : (derivedExtendScalars.{u, w₁, w₂} f).
 @[simp]
 theorem derivedExtendScalars_ε :
     LaxMonoidal.ε (derivedExtendScalars.{u, w₁, w₂} f) = (f.derivedExtendScalarsUnitIso 0).inv := by
-  refine (leftDerivedBraided_ε ..).trans ?_
+  refine (leftDerivedMonoidal_ε ..).trans ?_
   -- The unit complex is the single complex of the unit, by definition.
   have h : ((derivedExtendScalars f).leftDerivedUnitIso
       (derivedExtendScalarsCounit.{u, w₁, w₂} f) inferInstance).hom ≫
@@ -101,19 +101,19 @@ theorem derivedExtendScalars_μ (X Y : DerivedCategory (ModuleCat.{u} R)) :
           fun _ _ ↦ inferInstance).app X).app Y ≫
         (derivedExtendScalars f).map
           (((derivedTensorIsoCurriedTensor (ModuleCat.{u} R)).hom.app X).app Y) :=
-  leftDerivedBraided_μ ..
+  leftDerivedMonoidal_μ ..
 
 /-- The transitivity isomorphism `M ⊗ᴸ_R T ≅ (M ⊗ᴸ_R S) ⊗ᴸ_S T` of derived extension of scalars is
 monoidal. -/
 instance isMonoidal_derivedExtendScalarsComp_hom :
     NatTrans.IsMonoidal (derivedExtendScalarsComp.{w₁, w₂, w₃} f g).hom :=
-  isMonoidal_leftDerivedBraided_comp _ _ _ _ _ _ _ _ _ _ _ _
+  isMonoidal_leftDerivedMonoidal_comp _ _ _ _ _ _ _ _ _ _ _ _
     (ModuleCat.extendScalarsComp f g).symm _ fun P _ ↦ derivedExtendScalarsComp_hom_app_Q_comp f g P
 
 /-- The isomorphism `M ⊗ᴸ_R R ≅ M` is monoidal. -/
 instance isMonoidal_derivedExtendScalarsId_hom :
     NatTrans.IsMonoidal (derivedExtendScalarsId.{w₁} R).hom :=
-  isMonoidal_leftDerivedBraided_toId _ _ _ _ (ModuleCat.extendScalarsId R).hom _
+  isMonoidal_leftDerivedMonoidal_toId _ _ _ _ (ModuleCat.extendScalarsId R).hom _
     fun P _ ↦ derivedExtendScalarsId_hom_app_Q R P
 
 end TauCeti
