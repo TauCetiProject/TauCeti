@@ -92,6 +92,19 @@ theorem apply_eq_of_projectionEquivalent {p q : M.Projection}
   le_antisymm (τ.apply_le_of_projectionSubequivalent h.projectionSubequivalent)
     (τ.apply_le_of_projectionSubequivalent h.symm.projectionSubequivalent)
 
+/-- If two projections have trivial meet, the trace of either is bounded by the
+trace of the complement of the other. Orthogonality is unnecessary. -/
+theorem apply_le_compl_of_inf_eq_bot {p q : M.Projection} (hpq : p ⊓ q = ⊥) :
+    τ q.toNonneg ≤ τ pᶜ.toNonneg := by
+  have h := parallelogram_projectionEquivalent p q
+  rw [hpq, Projection.coe_bot, sub_zero] at h
+  let r : M.Projection := ⟨_, h.isStarProjection_left, h.mem_left⟩
+  have hr : r ≤ pᶜ := by
+    rw [← Projection.coe_le_coe, Projection.coe_compl]
+    exact sub_le_sub (p ⊔ q).isStarProjection.le_one le_rfl
+  exact (τ.apply_eq_of_projectionEquivalent (p := r) (q := q) h).symm.trans_le
+    (τ.monotone (Projection.toNonneg_mono hr))
+
 /-- The trace is subadditive on joins of projections: `τ (p ⊔ q) ≤ τ p + τ q`. By Kaplansky's
 parallelogram law `p ⊔ q - p` is equivalent to `q - p ⊓ q ≤ q`. -/
 theorem apply_sup_le (p q : M.Projection) :

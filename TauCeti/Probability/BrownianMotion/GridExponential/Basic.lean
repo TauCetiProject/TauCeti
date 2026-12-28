@@ -90,6 +90,15 @@ theorem gridExponential_pos (τ : ℕ → ℝ≥0) (θ : ℕ → Ω → ℝ)
     (W : ℝ≥0 → Ω → ℝ) (n : ℕ) (ω : Ω) : 0 < gridExponential τ θ W n ω :=
   exp_pos _
 
+/-- The slopes of `h` times the lengths of the cells of a grid add up to the increment of `h`. A
+cell of length zero contributes zero to both sides. -/
+theorem sum_slope_mul (τ : ℕ → ℝ≥0) (h : ℝ≥0 → ℝ) (n : ℕ) :
+    ∑ j ∈ range n, (h (τ (j + 1)) - h (τ j)) / ((τ (j + 1) : ℝ) - τ j) *
+      ((τ (j + 1) : ℝ) - τ j) = h (τ n) - h (τ 0) := by
+  rw [← sum_range_sub fun j ↦ h (τ j)]
+  refine sum_congr rfl fun j _ ↦ div_mul_cancel_of_imp fun hj ↦ ?_
+  rw [NNReal.coe_injective (sub_eq_zero.1 hj), sub_self]
+
 /-- Only the dates and integrator values through `n`, and heights before `n`,
 affect a finite grid likelihood. -/
 theorem gridExponential_congr {τ σ : ℕ → ℝ≥0} {θ η : ℕ → Ω → ℝ}

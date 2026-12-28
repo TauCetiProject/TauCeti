@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Quantile
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Cumulative-weight sampling on countable spaces
@@ -39,6 +40,12 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Set Function
 
 namespace MeasureTheory.Measure
+
+/-- The law of the uniform levels fed to the samplers, Lebesgue measure on `[0,1)`, is a
+probability measure. -/
+instance isProbabilityMeasure_comap_subtypeVal_Ico :
+    IsProbabilityMeasure ((volume : Measure ℝ).comap (Subtype.val : Ico (0 : ℝ) 1 → ℝ)) :=
+  isProbabilityMeasure_comap_subtype measurableSet_Ico volume (Real.volume_Ico.trans (by simp))
 
 variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 

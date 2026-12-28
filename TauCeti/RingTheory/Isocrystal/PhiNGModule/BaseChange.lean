@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.RingTheory.Isocrystal.PhiNGModule
-public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 
 /-!
 # Endomorphisms and automorphisms of a `(φ, N, G)`-module over an algebra
@@ -52,7 +52,7 @@ theorem mem_centralizer_baseChange_operators_iff [SMulCommClass G F D]
     T ∈ Subalgebra.centralizer R (LinearMap.baseChange R '' M.operators) ↔
       (∀ a : L, Commute T ((Algebra.lsmul F F D a).baseChange R)) ∧
       Commute T
-        ((M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp)).baseChange R) ∧
+        ((M.frobenius.restrictScalarsₛₗ (τ := RingHom.id F) (by simp)).baseChange R) ∧
       Commute T ((M.monodromy.restrictScalars F).baseChange R) ∧
       ∀ g : G, Commute T ((DistribSMul.toLinearMap F D g).baseChange R) := by
   rw [Subalgebra.mem_centralizer_iff, Set.forall_mem_image]
@@ -66,7 +66,7 @@ theorem mem_centralizer_baseChange_operators_iff [SMulCommClass G F D]
     obtain ⟨a, h⟩ | h | h | ⟨g, h⟩ := M.mem_operators_iff.1 hX
     · obtain rfl : X = Algebra.lsmul F F D a := LinearMap.ext h
       exact (hL a).symm
-    · obtain rfl : X = M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp) :=
+    · obtain rfl : X = M.frobenius.restrictScalarsₛₗ (τ := RingHom.id F) (by simp) :=
         LinearMap.ext fun x ↦ (h x).trans (by simp)
       exact hφ.symm
     · obtain rfl : X = M.monodromy.restrictScalars F := LinearMap.ext h

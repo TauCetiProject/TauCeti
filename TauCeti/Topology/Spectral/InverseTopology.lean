@@ -179,6 +179,18 @@ private theorem isOpen_constructibleTopology_of_mem {s : Set X}
     (hs : s ∈ {s : Set X | IsClosed s ∧ IsCompact sᶜ}) : IsOpen[constructibleTopology X] s :=
   hs.2.isOpen_constructibleTopology_of_isClosed hs.1
 
+/-- Spectral maps pull generators of the inverse topology back to generators. -/
+private theorem preimage_inverseTopology_generator {f : X → Y} (hf : IsSpectralMap f)
+    {s : Set Y} (hs : IsClosed s ∧ IsCompact sᶜ) : IsClosed (f ⁻¹' s) ∧ IsCompact (f ⁻¹' s)ᶜ :=
+  ⟨hs.1.preimage hf.continuous, hf.isCompact_preimage_of_isOpen hs.1.isOpen_compl hs.2⟩
+
+/-- A spectral map is continuous for the inverse topologies on arbitrary spaces. -/
+theorem _root_.IsSpectralMap.continuous_inverseTopology {f : X → Y} (hf : IsSpectralMap f) :
+    @Continuous X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f := by
+  rw [TauCeti.inverseTopology_def Y]
+  refine (continuous_generateFrom_iff (t := TauCeti.inverseTopology X)).2 fun _ hs ↦ ?_
+  exact (preimage_inverseTopology_generator hf hs).elim isOpen_inverseTopology_of_isClosed
+
 section Spectral
 
 /-! ### Duality on spectral spaces
@@ -313,16 +325,11 @@ variable [CompactSpace Y] [QuasiSober Y] [PrespectralSpace Y] [QuasiSeparatedSpa
 spaces need only be compact, quasi-sober, quasi-separated and prespectral. -/
 theorem _root_.IsSpectralMap.inverseTopology {f : X → Y} (hf : IsSpectralMap f) :
     @IsSpectralMap X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f := by
-  -- The preimage of a closed subset with quasi-compact open complement is again of this form.
-  have key : ∀ s : Set Y, IsClosed s → IsCompact sᶜ → IsClosed (f ⁻¹' s) ∧ IsCompact (f ⁻¹' s)ᶜ :=
-    fun s hs hc ↦ ⟨hs.preimage hf.continuous, hf.isCompact_preimage_of_isOpen hs.isOpen_compl hc⟩
-  refine @IsSpectralMap.mk X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f ?_
-    fun s hso hsc ↦ ?_
-  · rw [TauCeti.inverseTopology_def Y]
-    exact (continuous_generateFrom_iff (t := TauCeti.inverseTopology X)).2 fun s ⟨hs, hc⟩ ↦
-      isOpen_inverseTopology_of_isClosed (key s hs hc).1 (key s hs hc).2
-  · obtain ⟨hs, hc⟩ := isOpen_inverseTopology_and_isCompact_iff.1 ⟨hso, hsc⟩
-    exact (isOpen_inverseTopology_and_isCompact_iff.2 (key s hs hc)).2
+  refine @IsSpectralMap.mk X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f
+    hf.continuous_inverseTopology fun s hso hsc ↦ ?_
+  exact (isOpen_inverseTopology_and_isCompact_iff.2
+    (preimage_inverseTopology_generator hf
+      (isOpen_inverseTopology_and_isCompact_iff.1 ⟨hso, hsc⟩))).2
 
 /-- A map of spectral spaces is spectral if and only if it is spectral for the inverse
 topologies. More generally the spaces need only be compact, quasi-sober, quasi-separated and
