@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.MotionGroup.CircleModel
 # The Fourier picture of the quasi-regular representation of the plane motion group
 
 The plane motion group acts on functions on `ℝ²` by `f ↦ f ∘ g⁻¹`. Restricting the Fourier
-transform to the circle `|ξ| = ρ` of frequencies, parametrized as `ρ e(ψ)` with
+transform to the circle `|ξ| = |ρ|` of frequencies, parametrized as `ρ e(ψ)` with
 `e = circleSphereHomeomorph`, turns this action into the circle model at frequency `-2πρ`:
 `𝓕 (f ∘ g⁻¹) (ρ e(ψ)) = T_{-2πρ}(g) (ψ' ↦ 𝓕 f (ρ e(ψ'))) (ψ)`, for every `ρ : ℝ` and every
 `f : ℝ² → ℂ` (for a non-integrable `f` both sides are `0`). The sign of the frequency comes
@@ -42,7 +42,7 @@ local notation "E" => EuclideanSpace ℝ (Fin 2)
 
 namespace TauCeti.MotionGroup
 
-/-- **On the circle `|ξ| = ρ` the quasi-regular representation is the circle model at
+/-- **On the circle `|ξ| = |ρ|` the quasi-regular representation is the circle model at
 frequency `-2πρ`.** For a plane motion `g`, the Fourier transform of `x ↦ f (g⁻¹ x)` at
 `ρ e(ψ)` is the circle action `T_{-2πρ}(g)` applied to `ψ' ↦ 𝓕 f (ρ e(ψ'))`, at `ψ`. -/
 theorem fourier_comp_motionApply_circle (g : MotionGroup 2) (f : E → ℂ) (ρ : ℝ) (ψ : 𝕋) :
