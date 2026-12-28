@@ -34,7 +34,8 @@ variable {J : Type u} [Category.{v} J] {F G : J ⥤ Type w}
 
 /-- The section of an element of a cone point is compatible with an isomorphism of cones over an
 isomorphism of functors. -/
-theorem sectionsMap_sectionOfCone (e : F ≅ G) {c : Cone F} {d : Cone G} (t : c.pt ≅ d.pt)
+theorem sectionsFunctor_mapIso_toEquiv_sectionOfCone (e : F ≅ G) {c : Cone F} {d : Cone G}
+    (t : c.pt ≅ d.pt)
     (h : ∀ j, t.hom ≫ d.π.app j = c.π.app j ≫ e.hom.app j) (x : c.pt) :
     ((Functor.sectionsFunctor J).mapIso e).toEquiv (sectionOfCone c x) =
       sectionOfCone d (t.toEquiv x) :=
@@ -46,7 +47,7 @@ theorem surjective_sectionOfCone_iff (e : F ≅ G) {c : Cone F} {d : Cone G} (t 
     (h : ∀ j, t.hom ≫ d.π.app j = c.π.app j ≫ e.hom.app j) :
     Function.Surjective (sectionOfCone c) ↔ Function.Surjective (sectionOfCone d) := by
   have key : ((Functor.sectionsFunctor J).mapIso e).toEquiv ∘ sectionOfCone c =
-      sectionOfCone d ∘ t.toEquiv := funext (sectionsMap_sectionOfCone e t h)
+      sectionOfCone d ∘ t.toEquiv := funext (sectionsFunctor_mapIso_toEquiv_sectionOfCone e t h)
   exact (Equiv.comp_surjective _ _).symm.trans ((iff_of_eq (congrArg _ key)).trans
     (Equiv.surjective_comp _ _))
 
@@ -65,7 +66,7 @@ theorem injective_sectionOfCone_iff (e : F ≅ G) {c : Cone F} {d : Cone G} (t :
     (h : ∀ j, t.hom ≫ d.π.app j = c.π.app j ≫ e.hom.app j) :
     Function.Injective (sectionOfCone c) ↔ Function.Injective (sectionOfCone d) := by
   have key : ((Functor.sectionsFunctor J).mapIso e).toEquiv ∘ sectionOfCone c =
-      sectionOfCone d ∘ t.toEquiv := funext (sectionsMap_sectionOfCone e t h)
+      sectionOfCone d ∘ t.toEquiv := funext (sectionsFunctor_mapIso_toEquiv_sectionOfCone e t h)
   exact (Equiv.comp_injective _ _).symm.trans ((iff_of_eq (congrArg _ key)).trans
     (Equiv.injective_comp _ _))
 

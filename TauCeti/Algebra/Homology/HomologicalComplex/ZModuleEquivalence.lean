@@ -27,7 +27,8 @@ namespace HomologicalComplex
 
 variable {ι : Type*} {c : ComplexShape ι}
 
-/-- The homology of a complex of abelian groups does not change when it is read over `ℤ`. -/
+/-- The natural isomorphism between the underlying sets of the homology in degree `j` of a
+complex of abelian groups, computed over `ℤ` and computed in abelian groups. -/
 noncomputable def intModHomologyIso (j : ι) :
     (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv.mapHomologicalComplex c ⋙
       homologyFunctor (ModuleCat.{u} ℤ) c j ⋙

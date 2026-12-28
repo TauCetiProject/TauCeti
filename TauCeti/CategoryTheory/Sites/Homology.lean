@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
-public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Sites.Continuous
 
@@ -23,7 +22,7 @@ regards a complex of sheaves of any shape as its presheaf of section complexes.
 The abbreviation `HomologicalComplex.sheafPresheaf` and its characteristic equations
 retain the caller's section functors and degreewise sheaves.
 
-For any abelian coefficient category and any complex shape, `Sheaf.homologyPresheaf` computes
+For any abelian coefficient category and any complex shape, `Sheaf.homologyPresheafFunctor` computes
 homology before sheafification. The isomorphism `Sheaf.sectionsHomologyIso` compares its evaluation
 with the homology of sections.
 
@@ -236,9 +235,9 @@ namespace CategoryTheory.Sheaf
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   (A : Type*) [Category* A] [Abelian A] {ι : Type*} (c : ComplexShape ι)
 
-/-- The homology presheaf of a complex of sheaves in degree `i`. -/
+/-- The functor sending a complex of sheaves to its homology presheaf in degree `i`. -/
 -- The resolution comparison needs the composite functor to reduce on both objects and maps.
-noncomputable abbrev homologyPresheaf (J : GrothendieckTopology C) (i : ι) :
+noncomputable abbrev homologyPresheafFunctor (J : GrothendieckTopology C) (i : ι) :
     HomologicalComplex (Sheaf J A) c ⥤ Cᵒᵖ ⥤ A :=
   (sheafToPresheaf J A).mapHomologicalComplex c ⋙ HomologicalComplex.homologyFunctor _ c i
 
@@ -246,7 +245,7 @@ noncomputable abbrev homologyPresheaf (J : GrothendieckTopology C) (i : ι) :
 noncomputable def sectionsHomologyIso (V : C) (i : ι) :
     ((sheafSections J A).obj (op V)).mapHomologicalComplex c ⋙
       HomologicalComplex.homologyFunctor _ c i ≅
-    homologyPresheaf A c J i ⋙ (evaluation Cᵒᵖ A).obj (op V) :=
+    homologyPresheafFunctor A c J i ⋙ (evaluation Cᵒᵖ A).obj (op V) :=
   Functor.isoWhiskerLeft ((sheafToPresheaf J A).mapHomologicalComplex c)
     (((evaluation Cᵒᵖ A).obj (op V)).mapHomologicalComplexCompHomologyFunctorIso c i)
 

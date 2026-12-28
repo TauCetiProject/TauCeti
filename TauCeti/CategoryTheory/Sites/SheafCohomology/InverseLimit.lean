@@ -66,9 +66,17 @@ variable {C : Type v} [SmallCategory C] {J : GrothendieckTopology C}
 /-- The homology presheaf specialized to the complexes used in the resolution. -/
 -- The evaluation of each differential needs the underlying composite to reduce.
 private noncomputable abbrev resolutionH (J : GrothendieckTopology C) :=
-  homologyPresheaf AddCommGrpCat.{v} (.up ℕ) J
+  homologyPresheafFunctor AddCommGrpCat.{v} (.up ℕ) J
 
 variable (I : InjectiveResolution F)
+
+omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
+/-- The augmentation at `k` is monic with target the degree zero term of the evaluated complex. -/
+private theorem mono_augmentation_app (k : ℕᵒᵖ) :
+    Mono (Y := (I.cocomplex.asFunctor.obj k).X 0) (I.ι₀.app k) :=
+  -- Evaluation of the complex in degree zero gives `(I.cocomplex.X 0).obj k` by definition.
+  -- The comparison needs the target written using `asFunctor` for instance search.
+  inferInstanceAs (Mono (I.ι₀.app k))
 
 /-- The terms of the resolution of `F.obj k` have no higher cohomology. -/
 private theorem subsingleton_H'_term (k : ℕᵒᵖ) (V : C) (j n : ℕ) :
@@ -81,8 +89,7 @@ private theorem subsingleton_H'_term (k : ℕᵒᵖ) (V : C) (j n : ℕ) :
 /-- The homology presheaf of the resolution of `F.obj k` is its cohomology presheaf. -/
 private noncomputable def homologyPresheafIsoTerm (n : ℕ) (k : ℕᵒᵖ) :
     (resolutionH J n).obj (I.cocomplex.asFunctor.obj k) ≅ (F.obj k).cohomologyPresheaf n :=
-  have : Mono (Y := (I.cocomplex.asFunctor.obj k).X 0) (I.ι₀.app k) :=
-    inferInstanceAs (Mono (I.ι₀.app k))
+  have := mono_augmentation_app I k
   H'.homologyIsoCohomologyPresheaf (K := I.cocomplex.asFunctor.obj k) (I.ι₀.app k)
     (CochainComplex.map_augmentation_comp_d ((evaluation _ _).obj k) I.ι₀_comp_d)
     (CochainComplex.map_augmentation_exact ((evaluation _ _).obj k) I.exact_ι₀)
@@ -99,8 +106,7 @@ private theorem homologyPresheafIsoTerm_naturality (n : ℕ) {G : Sheaf J AddCom
     (resolutionH J n).map ψ ≫ (homologyPresheafIsoTerm I n l).hom =
       (H'.homologyIsoCohomologyPresheaf ι h0 h1 h2 h3 n).hom ≫
         (cohomologyPresheafFunctor J n).map φ :=
-  have : Mono (Y := (I.cocomplex.asFunctor.obj l).X 0) (I.ι₀.app l) :=
-    inferInstanceAs (Mono (I.ι₀.app l))
+  have := mono_augmentation_app I l
   H'.homologyMap_comp_homologyIsoCohomologyPresheaf_hom (K' := I.cocomplex.asFunctor.obj l)
     ι h0 h1 h2 h3 n (I.ι₀.app l) _ _ _ _ (φ := φ) (ψ := ψ) h
 
@@ -108,8 +114,7 @@ private theorem homologyPresheafIsoTerm_naturality (n : ℕ) {G : Sheaf J AddCom
 private noncomputable def homologyPresheafIso (n : ℕ) :
     I.cocomplex.asFunctor ⋙ resolutionH J n ≅ F ⋙ cohomologyPresheafFunctor J n :=
   NatIso.ofComponents (fun k ↦ homologyPresheafIsoTerm I n k) fun {k l} f ↦
-    have : Mono (Y := (I.cocomplex.asFunctor.obj k).X 0) (I.ι₀.app k) :=
-      inferInstanceAs (Mono (I.ι₀.app k))
+    have := mono_augmentation_app I k
     homologyPresheafIsoTerm_naturality I n (K := I.cocomplex.asFunctor.obj k) (I.ι₀.app k)
       _ _ _ _ l (F.map f)
       (I.cocomplex.asFunctor.map f) (I.ι₀.naturality f).symm
@@ -128,9 +133,11 @@ private theorem surjective_sections_map (V : C) (i : ℕ) {k l : ℕᵒᵖ} (f :
     hasColimitsOfShape_discrete _ _
   have : IsSplitEpi ((I.cocomplex.X i).map f) :=
     Functor.isSplitEpi_map_of_injective _ _
-  exact (AddCommGrpCat.epi_iff_surjective _).1 (inferInstanceAs (Epi
-    (((sheafSections J AddCommGrpCat.{v}).obj (op V)).map
-      ((I.cocomplex.X i).map f))))
+  apply (AddCommGrpCat.epi_iff_surjective _).1
+  -- The composite first evaluates the complex at `f`, then takes sections degreewise.
+  -- Its component at `i` is definitionally the sections map of `(I.cocomplex.X i).map f`.
+  exact inferInstanceAs (Epi (((sheafSections J AddCommGrpCat.{v}).obj (op V)).map
+    ((I.cocomplex.X i).map f)))
 
 omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
 include hs in
@@ -192,6 +199,7 @@ private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {
       downward_closed := fun {W W'} f hf g ↦ by
         rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hf, map_zero] }
   refine ⟨S, ?_, fun _ _ h ↦ h⟩
+  -- Keep the two successive covers together since the second restriction uses the first family.
   -- restrict `z` to an object `V` of the class `P`; its images in the cohomology of the sheaves
   -- `F.obj k` are a compatible family, which vanishes on a covering sieve `R'` of `V`
   refine J.transitive (hF.cover U) _ fun V₀ f₀ hf₀ ↦ ?_
@@ -209,19 +217,37 @@ private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {
   refine J.superset_covering (fun W₀ g₀ hg₀ ↦ ?_) (hF.cover W)
   obtain ⟨W', a, g', hW', rfl⟩ := hg₀
   refine Sieve.downward_closed _ ?_ a
-  refine injective_homologyPresheaf hs W' (i + 1) (fun j _ ↦ hF.ml W' hW' j)
-    (Subtype.ext (funext fun k ↦ ?_))
-  have hinj : Function.Injective (((homologyPresheafIso I (i + 1)).hom.app k).app (op W')) :=
-    ((ConcreteCategory.isIso_iff_bijective _).1 inferInstance).1
-  refine hinj ?_
-  have h3 := h0 (g' ≫ g) (R'.downward_closed hg g') k
+  have hzero : ((resolutionH J (i + 1)).obj s.pt).map (g' ≫ g).op zV = 0 := by
+    refine injective_homologyPresheaf hs W' (i + 1) (fun j _ ↦ hF.ml W' hW' j)
+      (Subtype.ext (funext fun k ↦ ?_))
+    have hinj : Function.Injective (((homologyPresheafIso I (i + 1)).hom.app k).app (op W')) :=
+      ((ConcreteCategory.isIso_iff_bijective _).1 inferInstance).1
+    refine hinj ?_
+    have hπ (x : ((resolutionH J (i + 1)).obj s.pt).obj (op W')) :
+        ((homologyPresheafIso I (i + 1)).hom.app k).app (op W')
+          ((Types.sectionOfCone ((resolutionH J (i + 1) ⋙
+            (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op W') ⋙
+            CategoryTheory.forget AddCommGrpCat).mapCone s) x).val k) =
+        (d.π.app k).app (op W') x := by
+      -- The section projects via `Functor.mapCone`. The projection of `Cone.postcompose`
+      -- is this map followed by the comparison at `k`, evaluated at `op W'`.
+      rfl
+    have h3 : ((F.obj k).cohomologyPresheaf (i + 1)).map (g' ≫ g).op
+        ((d.π.app k).app (op V) zV) = 0 :=
+      h0 (g' ≫ g) (R'.downward_closed hg g') k
+    rw [hπ, hπ]
+    have hnat : (d.π.app k).app (op W')
+        (((resolutionH J (i + 1)).obj s.pt).map (g' ≫ g).op zV) =
+        ((F.obj k).cohomologyPresheaf (i + 1)).map (g' ≫ g).op
+          ((d.π.app k).app (op V) zV) :=
+      NatTrans.naturality_apply (d.π.app k) (g' ≫ g).op zV
+    rw [hnat, h3, map_zero]
   have h4 : ((resolutionH J (i + 1)).obj s.pt).map (g' ≫ g).op zV =
       ((resolutionH J (i + 1)).obj s.pt).map ((g' ≫ g) ≫ f).op z :=
     (ConcreteCategory.congr_hom
       (((resolutionH J (i + 1)).obj s.pt).map_comp f.op (g' ≫ g).op) z).symm
-  exact (congrArg ((d.π.app k).app (op W')) h4.symm).trans
-    ((NatTrans.naturality_apply (d.π.app k) (g' ≫ g).op zV).trans
-      (h3.trans (map_zero ((d.π.app k).app (op W')).hom).symm))
+  -- Membership in the pullback of `S` means that restriction along `(g' ≫ g) ≫ f` vanishes.
+  exact h4.symm.trans hzero
 
 include hs in
 /-- The limit complex is exact in positive degrees. -/
@@ -239,22 +265,24 @@ private theorem exactAt_succ_limit {P : C → Prop} (hF : LocallyML F P) (i : �
   have hex : (ShortComplex.mk (Kp.toCycles i (i + 1)) (Kp.homologyπ (i + 1)) (by simp)).Exact :=
     ShortComplex.exact_of_g_is_cokernel _ (Kp.homologyIsCokernel i (i + 1) (by simp))
   obtain ⟨t, ht⟩ := ((ShortComplex.exact_iff_forall_function_exact _).1 hex (op W) _).1 h1
-  refine ⟨t, ?_⟩
-  have h2 := congrArg ((Kp.iCycles (i + 1)).app (op W)) ht
-  exact (Kp.iCycles_app_toCycles_app i (i + 1) t).symm.trans
-    (h2.trans ((NatTrans.naturality_apply (Kp.iCycles (i + 1)) f.op z).trans
-      (congrArg _ hz)))
+  have ht' : (Kp.d i (i + 1)).app (op W) t = (Kp.X (i + 1)).map f.op x := by
+    rw [← Kp.iCycles_app_toCycles_app, ht]
+    exact (NatTrans.naturality_apply (Kp.iCycles (i + 1)) f.op z).trans (congrArg _ hz)
+  -- The presheaf complex `Kp` has the underlying differential of the sheaf complex `s.pt`.
+  exact ⟨t, ht'⟩
 
 variable {c : Cone F} (hc : IsLimit c)
 
 include hc in
-/-- Use the degreewise limit cone so its augmentation is the image under `lim`. -/
+/-- Under `LocallyML F P`, the homology presheaf of the degreewise limit of the resolution
+is isomorphic to the cohomology presheaf of `c.pt`, compatibly with the projections. -/
 private theorem exists_iso_cohomologyPresheaf (I : InjectiveResolution F)
     {P : C → Prop} (hF : LocallyML F P) (n : ℕ) :
     let s := HomologicalComplex.coneOfHasLimitEval I.cocomplex.asFunctor
     ∃ e : (resolutionH J n).obj s.pt ≅ c.pt.cohomologyPresheaf n, ∀ k,
       e.hom ≫ (cohomologyPresheafFunctor J n).map (c.π.app k) =
         (resolutionH J n).map (s.π.app k) ≫ (homologyPresheafIso I n).hom.app k := by
+  -- Use the degreewise limit cone so its augmentation is the image under `lim`.
   let s := HomologicalComplex.coneOfHasLimitEval I.cocomplex.asFunctor
   let hs := HomologicalComplex.isLimitConeOfHasLimitEval I.cocomplex.asFunctor
   have h0 : lim.map I.ι₀ ≫ s.pt.d 0 1 = 0 := CochainComplex.map_augmentation_comp_d lim I.ι₀_comp_d
@@ -264,6 +292,8 @@ private theorem exists_iso_cohomologyPresheaf (I : InjectiveResolution F)
   have h3 (V : C) (j r : ℕ) : Subsingleton ((s.pt.X j).H' (r + 1) V) :=
     have : Injective (s.pt.X j) := lim.injective_obj_of_injective (I.injective j)
     Abelian.Ext.subsingleton_of_injective _ _ r
+  -- The point of `coneOfHasLimitEval` in degree zero is `limit (I.cocomplex.X 0)`.
+  -- Retype the monomorphism with target `s.pt.X 0` for the comparison with cohomology.
   have : Mono (X := limit F) (Y := s.pt.X 0) (lim.map I.ι₀) :=
     inferInstanceAs (Mono (lim.map I.ι₀))
   let e := (limit.isLimit F).conePointUniqueUpToIso hc
@@ -277,7 +307,9 @@ private theorem exists_iso_cohomologyPresheaf (I : InjectiveResolution F)
     h0 h1 h2 h3 k (limit.π F k) (s.π.app k) (limMap_π I.ι₀ k)).symm
 
 include hc in
-/-- The same evaluated resolution comparison transports both conclusions. -/
+/-- Under `LocallyML F P`, the map from `Hⁿ(V, c.pt)` to the limit of the groups
+`Hⁿ(V, F.obj k)` is surjective. It is injective if the groups in degree `i` are
+Mittag-Leffler whenever `i + 1 = n`. -/
 private theorem sectionOfCone_cohomologyPresheaf {P : C → Prop} (hF : LocallyML F P)
     (n : ℕ) (V : C) :
     Function.Surjective (Types.sectionOfCone ((cohomologyPresheafFunctor J n ⋙

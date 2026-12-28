@@ -22,7 +22,8 @@ open CategoryTheory Opposite TopologicalSpace
 
 namespace TopCat.Presheaf
 
-/-- A family of sections that vanish near each point of `V` vanishes on a covering sieve of `V`. -/
+/-- If each point of `V` has a neighbourhood in `V` on which all sections of the family restrict
+to zero, there is a covering sieve of `V` on which they all restrict to zero. -/
 theorem exists_sieve_map_eq_zero {X : Type*} [TopologicalSpace X] {V : Opens X}
     {A : Type*} [Category* A] {FC : A → A → Type*} {CC : A → Type*}
     [∀ M N, FunLike (FC M N) (CC M) (CC N)] [ConcreteCategory A FC]

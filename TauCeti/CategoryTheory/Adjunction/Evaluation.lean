@@ -136,9 +136,16 @@ morphisms out of `X` do. -/
 instance preservesMonomorphisms_evaluationLeftAdjoint (X : C)
     [∀ Y : C, (colim (J := Discrete (X ⟶ Y)) (C := A)).PreservesMonomorphisms] :
     (evaluationLeftAdjoint A X).PreservesMonomorphisms where
-  preserves f _ :=
-    have (Y : C) : Mono (((evaluationLeftAdjoint A X).map f).app Y) :=
-      inferInstanceAs (Mono (Limits.Sigma.map (fun _ : X ⟶ Y ↦ f)))
+  preserves {U V} f _ :=
+    have (Y : C) : Mono (((evaluationLeftAdjoint A X).map f).app Y) := by
+      have h : ((evaluationLeftAdjoint A X).map f).app Y =
+          Limits.Sigma.map (fun _ : X ⟶ Y ↦ f) := by
+        refine evaluationLeftAdjoint_hom_ext (X := U) (a := X) (t := Y) ?_
+        intro g
+        rw [ιEvaluationLeftAdjoint_map_app, ιEvaluationLeftAdjoint_eq, ιEvaluationLeftAdjoint_eq]
+        exact (Limits.Sigma.ι_map (fun _ : X ⟶ Y ↦ f) g).symm
+      rw [h]
+      exact inferInstanceAs (Mono (Limits.Sigma.map (fun _ : X ⟶ Y ↦ f)))
     NatTrans.mono_of_mono_app _
 
 end CategoryTheory
