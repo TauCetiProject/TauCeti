@@ -42,6 +42,9 @@ as sets of edges, are `SimpleGraph.rootedForests`.
   `y ^ #roots * ∏ v, x v ^ #children v`.
 * `TauCeti.IsRootedForest.existsUnique_root`: in a rooted forest every vertex descends from exactly
   one root.
+* `TauCeti.isRootedForest_arrowCongr_iff`, `TauCeti.rootSet_arrowCongr`,
+  `TauCeti.numChildren_arrowCongr`: relabelling the vertices along an equivalence carries rooted
+  forests to rooted forests, with their roots and numbers of children.
 
 ## References
 
@@ -52,8 +55,9 @@ as sets of edges, are `SimpleGraph.rootedForests`.
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, files `EnumerativeCombinatorics/Definitions.lean`,
   `EnumerativeCombinatorics/Tree/PlantedForest.lean` and
   `EnumerativeCombinatorics/Tree/PlantedForestDegree.lean`: the sources of the roots, the numbers
-  of children, their sum, the existence of a root and the product over the vertices, there for a
-  structure `PlantedForest` bundling the parent function.
+  of children, their sum, the existence of a root, the product over the vertices and the relabelling
+  along an equivalence (`PlantedForest.congr`), there for a structure `PlantedForest` bundling the
+  parent function.
 -/
 
 public section
@@ -117,6 +121,16 @@ theorem IsRootedForest.of_forall_apply_eq_some (hp : IsRootedForest p) {q : W �
   isRootedForest_iff_wellFounded.2 <|
     Subrelation.wf (fun {w' w} hw ↦ h w w' hw) (InvImage.wf f (isRootedForest_iff_wellFounded.1 hp))
 
+/-- Relabelling the vertices along an equivalence `e : V ≃ W` turns rooted forests on `V` into
+rooted forests on `W`. The relabelled parent function sends `e v` to the image of the parent of
+`v`. -/
+@[simp]
+theorem isRootedForest_arrowCongr_iff (p : V → Option V) (e : V ≃ W) :
+    IsRootedForest (e.arrowCongr e.optionCongr p) ↔ IsRootedForest p :=
+  ⟨fun h ↦ h.of_forall_apply_eq_some e fun v v' hv ↦ by simp [hv],
+    fun h ↦ h.of_forall_apply_eq_some e.symm fun w w' hw ↦ by
+      simpa [Option.map_eq_some_iff, ← e.eq_symm_apply] using hw⟩
+
 /-- Being a rooted forest on a finite vertex type is decidable. -/
 instance [Fintype V] [DecidableEq V] : DecidablePred (IsRootedForest (V := V)) := fun _ ↦
   decidable_of_iff _ isRootedForest_def.symm
@@ -141,6 +155,13 @@ theorem mem_rootSet {v : V} : v ∈ rootSet p ↔ p v = none := by
 theorem rootSet_eq_univ_iff : rootSet p = univ ↔ p = fun _ ↦ none := by
   simp [eq_univ_iff_forall, funext_iff]
 
+/-- Relabelling the vertices along an equivalence relabels the roots. -/
+@[simp]
+theorem rootSet_arrowCongr [Fintype W] (p : V → Option V) (e : V ≃ W) :
+    rootSet (e.arrowCongr e.optionCongr p) = (rootSet p).map e.toEmbedding := by
+  ext w
+  simp [mem_map_equiv]
+
 variable [DecidableEq V]
 
 /-- The number of children of `v`: the number of vertices whose parent is `v`. -/
@@ -155,6 +176,13 @@ theorem numChildren_def (p : V → Option V) (v : V) : numChildren p v = #{u | p
 @[simp]
 theorem numChildren_const_none (v : V) : numChildren (fun _ : V ↦ none) v = 0 := by
   simp [numChildren_def]
+
+/-- Relabelling the vertices along an equivalence keeps the numbers of children. -/
+@[simp]
+theorem numChildren_arrowCongr [Fintype W] [DecidableEq W] (p : V → Option V) (e : V ≃ W)
+    (w : W) : numChildren (e.arrowCongr e.optionCongr p) w = numChildren p (e.symm w) := by
+  simp only [numChildren_def]
+  exact card_equiv e.symm fun u ↦ by simp [Option.map_eq_some_iff, ← e.eq_symm_apply]
 
 /-- **Roots and children.** Every vertex is a root or a child of exactly one vertex, so the numbers
 of children and the number of roots sum to the number of vertices. This holds for every function
