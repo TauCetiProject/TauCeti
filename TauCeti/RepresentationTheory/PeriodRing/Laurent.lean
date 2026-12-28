@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Simple
 /-!
 # Laurent period rings
 
-For a field with group action and a character with invariant values, vanishing of the
+For a field with monoid action and a character with invariant values, vanishing of the
 invariants of every nonzero twist suffices for regularity of the Laurent period ring.
 In particular its invariant fractions are already invariant scalars.
 -/
@@ -25,21 +25,30 @@ namespace TauCeti.IsRegularPeriodRing
 /-- The Laurent period ring for a character with no nonzero invariant vectors in
 nonzero weights is regular over the field of invariant coefficients. -/
 theorem of_characterAction (F E : Type*) [Field F] [Field E]
-    {G K : Type*} [Group G] [Field K] [MulSemiringAction G K]
+    {G K : Type*} [Monoid G] [Field K] [MulSemiringAction G K]
     [Algebra F K[T;T⁻¹]] [Algebra E K]
     (χ : G →* Kˣ) (hχ : ∀ g h : G, g • (χ h : K) = (χ h : K))
     (hfix : MulAction.fixedPoints G K ⊆ Set.range (algebraMap E K))
     (hvan : ∀ n : ℤ, n ≠ 0 → ∀ a : K,
       (∀ g : G, (χ g : K) ^ n * (g • a) = a) → a = 0) :
-    letI := characterAction χ hχ
+    letI := χ.laurentCharacterAction hχ
     IsRegularPeriodRing F E G K[T;T⁻¹] := by
-  let A := characterAction χ hχ
+  let A := χ.laurentCharacterAction hχ
   let _ := A.toMulAction
   let _ := A.toSMul
-  have he := characterAction_fixedPoints χ hχ (by simpa using hvan)
+  have he := χ.laurentCharacterAction_fixedPoints hχ (by simpa using hvan)
+  have : IsLeftCancelSMul G K[T;T⁻¹] := by
+    constructor
+    intro g f k h
+    apply LaurentPolynomial.ext_iff.mpr
+    intro n
+    have hn := LaurentPolynomial.ext_iff.mp h n
+    rw [χ.laurentCharacterAction_coeff, χ.laurentCharacterAction_coeff] at hn
+    exact (MulSemiringAction.toRingHom G K g).injective
+      (mul_left_cancel₀ (Units.ne_zero _) hn)
   apply of_stable_ideals
   · intro I hI
-    apply characterAction_eq_top_of_stable χ hχ I hI
+    apply χ.laurentCharacterAction_eq_top_of_stable hχ I hI
     rw [he]
     exact Set.image_subset_range _ _
   · rw [he]

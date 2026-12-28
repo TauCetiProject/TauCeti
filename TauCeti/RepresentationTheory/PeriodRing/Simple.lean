@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import Mathlib.RingTheory.Ideal.Colon
 
 /-!
-# Regularity from simplicity under a group action
+# Regularity from simplicity under a monoid action
 
 The denominators of an invariant fraction form a stable ideal. Thus when there are no
 nonzero proper stable ideals, computing invariants in the ring suffices for Fontaine's
@@ -23,14 +23,15 @@ namespace TauCeti.IsRegularPeriodRing
 /-- A domain with no nonzero proper stable ideals is a regular period ring if its
 invariants lie in the image of the coefficient field. The line condition works for
 any field of scalars, independently of the field of invariants. -/
-theorem of_stable_ideals (F E G B : Type*) [Field F] [Field E] [Group G] [CommRing B]
-    [IsDomain B] [Algebra F B] [Algebra E B] [MulSemiringAction G B]
+theorem of_stable_ideals (F E G B : Type*) [Field F] [Field E] [Monoid G] [CommRing B]
+    [IsDomain B] [Algebra F B] [Algebra E B] [MulSemiringAction G B] [IsLeftCancelSMul G B]
     (hs : ∀ I : Ideal B, I ≠ ⊥ → (∀ g : G, ∀ x ∈ I, g • x ∈ I) → I = ⊤)
     (hfix : MulAction.fixedPoints G B ⊆ Set.range (algebraMap E B)) :
     IsRegularPeriodRing F E G B where
   isDomain := inferInstance
   exists_algebraMap_mul_eq {b c} hc h := by
-    have hgc (g : G) : g • c ≠ 0 := (smul_ne_zero_iff_ne g).2 hc
+    have hgc (g : G) : g • c ≠ 0 :=
+      fun h0 => hc (IsLeftCancelSMul.left_cancel g c 0 (h0.trans (smul_zero g).symm))
     let I := (Ideal.span {c}).colon ({b} : Set B)
     have mem (x : B) : x ∈ I ↔ c ∣ x * b :=
       Submodule.mem_colon_singleton.trans Ideal.mem_span_singleton
