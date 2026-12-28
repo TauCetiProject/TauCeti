@@ -31,8 +31,6 @@ onto its terminal copy is from
   product of a finite cone and the interval collapses to the terminal apex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_of_isCone`: a finite cone's
   ordered cylinder collapses to its terminal apex.
-* `AbstractSimplicialComplex.collapsible_orderedCylinder_of_isCone`: a finite cone's ordered
-  cylinder is collapsible.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_top`: the cylinder of a finite full
   simplex collapses to each of its terminal vertices.
 * `AbstractSimplicialComplex.collapsible_orderedCylinder_top`: the cylinder of a full simplex on a
@@ -70,13 +68,6 @@ theorem collapsesTo_point_orderedCylinder_of_isCone {v : ι}
       (PreAbstractSimplicialComplex.point (v, (1 : Fin 2))) := by
   rw [orderedCylinder_toPreAbstractSimplicialComplex]
   exact hK.collapsesTo_point_orderedProd_interval_one hfin
-
-/-- The ordered cylinder of a finite cone is collapsible. -/
-theorem collapsible_orderedCylinder_of_isCone {v : ι} {K : AbstractSimplicialComplex ι}
-    (hfin : K.faces.Finite)
-    (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v) :
-    PreAbstractSimplicialComplex.Collapsible K.orderedCylinder.toPreAbstractSimplicialComplex :=
-  collapsible_orderedCylinder_of_collapsible K (hK.collapsible hfin)
 
 /-- The ordered cylinder of a full simplex on a finite vertex type collapses to any vertex at the
 terminal endpoint. -/

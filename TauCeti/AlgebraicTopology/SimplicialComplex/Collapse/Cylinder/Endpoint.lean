@@ -189,7 +189,8 @@ theorem collapsesTo_orderedCylinder_one (K : AbstractSimplicialComplex ι)
     K.toPreAbstractSimplicialComplex hfin
 
 /-- The ordered cylinder of a collapsible complex is collapsible. This supplies the
-collapsible-base case of the cylinder collapsibility problem. -/
+collapsible-base case of the cylinder collapsibility problem. It applies to finite cones, which are
+collapsible by `PreAbstractSimplicialComplex.IsCone.collapsible`. -/
 theorem collapsible_orderedCylinder_of_collapsible (K : AbstractSimplicialComplex ι)
     (h : PreAbstractSimplicialComplex.Collapsible K.toPreAbstractSimplicialComplex) :
     PreAbstractSimplicialComplex.Collapsible K.orderedCylinder.toPreAbstractSimplicialComplex := by
