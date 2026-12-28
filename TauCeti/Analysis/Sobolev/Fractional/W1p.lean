@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Domain
+public import TauCeti.Analysis.Sobolev.Fractional.RealInterpolation
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 public import TauCeti.Analysis.Sobolev.Trace.Extension
 
-import TauCeti.Analysis.Sobolev.Translation
-import TauCeti.Analysis.Sobolev.W1p.Density
-import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.Analysis.Sobolev.GraphStep.Coordinates
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -21,29 +20,34 @@ For `0 < s < 1` and `1 ≤ p < ∞`, a function of `W^{1,p}` has finite Gagliard
 of order `s`, on the whole space, on a half-space and on a bounded Lipschitz domain: there is `C`
 with `‖u‖ₚ + [u]_{s,p,Ω} ≤ C ‖u‖_{W^{1,p}(Ω)}`, so `W^{1,p}(Ω) ⊆ W^{s,p}(Ω)`.
 
-On the whole space, with `d` the dimension, the translation estimate
-`‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖∇u‖ₚ` (`TauCeti.W1p.eLpNorm_value_comp_add_sub_value_le_mul_enorm_gradient`)
-and the triangle inequality `‖u(· + h) - u‖ₚ ≤ 2 ‖u‖ₚ` bound the energy, written as an integral
-over the increments `h`, by
+On the whole space, of dimension `d`, this is the scalar case of the inclusion
+`TauCeti.FractionalSobolev.ofWeakDerivStep` of the weak-derivative graph space, with the constant
 
-`[u]ᵖ_{s,p} ≤ I_{s,p} ‖u‖ᵖ_{W^{1,p}}`, where `I_{s,p} = ∫ min (‖h‖, 2) ᵖ / ‖h‖ ^ (d + s p) dh`
+`C_{s,p} = 1 + 4 (d μ(B(0, 1))) ^ (1 / p) c_{s,p}`,
 
-(`TauCeti.W1p.slobodeckijEnergy_value_le`). The constant `I_{s,p}` is finite for `0 < s < 1`.
-Restricting to an open set `Ω` only decreases the energy, so the restriction to `Ω` of
-`v ∈ W^{1,p}(ℝᵈ)` has energy at most `I_{s,p} ‖v‖ᵖ_{W^{1,p}}` on `Ω`
-(`TauCeti.W1p.slobodeckijEnergy_value_le_of_restrictL_eq`). A domain with a bounded extension
-operator `W^{1,p}(Ω) → W^{1,p}(ℝᵈ)` therefore satisfies `W^{1,p}(Ω) ⊆ W^{s,p}(Ω)`: the half-space,
-by even reflection (`TauCeti.W1p.extendByReflectionL`), and every bounded Lipschitz domain
-(`TauCeti.W1p.exists_extensionL_of_isLipschitzDomain`).
+where `c_{s,p}` is `TauCeti.CompatibleCouple.kMethodConst`, which is finite for `0 < s < 1`
+(`TauCeti.CompatibleCouple.kMethodConst_lt_top`). The scalar function `u` is viewed in the graph
+space through `TauCeti.WeakDerivStep.smulRightW1pL`, which at most doubles the norm.
+
+Restricting to an open set `Ω` only decreases the `Lᵖ` norm and the energy
+(`TauCeti.W1p.slobodeckijEnergy_value_restrictL_le`). A domain with a bounded extension operator
+`T : W^{1,p}(Ω) → W^{1,p}(ℝᵈ)` therefore satisfies `W^{1,p}(Ω) ⊆ W^{s,p}(Ω)`, with constant
+`C_{s,p} ‖T‖` (`TauCeti.w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id`). This covers
+the half-space, by even reflection (`TauCeti.W1p.extendByReflectionL`), and every bounded
+Lipschitz domain (`TauCeti.W1p.exists_extensionL_of_isLipschitzDomain`).
 
 ## Main statements
 
-* `TauCeti.W1p.slobodeckijEnergy_value_le`: the energy bound `[u]ᵖ_{s,p} ≤ I_{s,p} ‖u‖ᵖ` on the
-  whole space, for any additive Haar measure.
-* `TauCeti.W1p.slobodeckijEnergy_value_le_of_restrictL_eq`: the same bound on an open set `Ω`
-  for the restriction of a function on the whole space.
+* `TauCeti.W1p.slobodeckijEnergy_value_lt_top`,
+  `TauCeti.W1p.enorm_value_add_slobodeckijEnergy_rpow_le`: on the whole space, for any additive
+  Haar measure, `u ∈ W^{1,p}` has finite energy and `‖u‖ₚ + [u]_{s,p} ≤ C_{s,p} ‖u‖_{W^{1,p}}`.
+* `TauCeti.w1p_value_mem_fractionalSobolevSet_top`: on the whole space, `W^{1,p} ⊆ W^{s,p}` with
+  the same bound.
+* `TauCeti.w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id`: on an open set `Ω` with a
+  bounded extension operator `T`, `W^{1,p}(Ω) ⊆ W^{s,p}(Ω)` with
+  `‖u‖ₚ + [u]_{s,p,Ω} ≤ C_{s,p} ‖T‖ ‖u‖_{W^{1,p}(Ω)}`.
 * `TauCeti.w1p_value_mem_fractionalSobolevSet_normalHalfSpace`: on the half-space,
-  `W^{1,p} ⊆ W^{s,p}` with `‖u‖ₚ + [u]_{s,p} ≤ (1 + 2 I_{s,p} ^ (1 / p)) ‖u‖_{W^{1,p}}`.
+  `W^{1,p} ⊆ W^{s,p}` with `‖u‖ₚ + [u]_{s,p} ≤ 2 C_{s,p} ‖u‖_{W^{1,p}}`.
 * `TauCeti.w1p_value_mem_fractionalSobolevSet`: on a bounded Lipschitz domain,
   `W^{1,p}(Ω) ⊆ W^{s,p}(Ω)` with `‖u‖ₚ + [u]_{s,p,Ω} ≤ C ‖u‖_{W^{1,p}(Ω)}`.
 
@@ -57,176 +61,188 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module TopologicalSpace
+open MeasureTheory Module TopologicalSpace Metric
 open scoped ENNReal NNReal
 
 namespace TauCeti
 
-section WholeSpace
+section Haar
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
   [Fact (1 ≤ p)]
 
-/-- The kernel `min (‖h‖, 2) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral for `0 < s < 1`
-and `q > 0`. -/
-private theorem lintegral_min_enorm_two_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
-    (hq : 0 < q) :
-    ∫⁻ h, min ‖h‖ₑ 2 ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) ∂μ < ∞ := by
-  simpa using lintegral_min_rpow_div_lt_top (mu := μ) hs0 hs1 hq 1 2
+/-- Viewing a scalar `W^{1,p}` function as an element of the weak-derivative graph space at most
+doubles its norm. -/
+private theorem norm_smulRightW1pL_one_le {Ω : Opens E} (u : W1p μ Ω p) :
+    ‖WeakDerivStep.smulRightW1pL (1 : ℝ) u‖ ≤ 2 * ‖u‖ := by
+  have hG : ‖WeakDerivStep.smulRightGradientL (E := E) (1 : ℝ)‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun g ↦
+      ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ by
+        simpa using norm_inner_le_norm (𝕜 := ℝ) g v
+  refine (WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ _).trans ?_
+  rw [WeakDerivStep.prev_smulRightW1pL, WeakDerivStep.weakFDeriv_smulRightW1pL, two_mul]
+  refine add_le_add ?_ ?_
+  · refine ((ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)).norm_compLp_le _).trans ?_
+    simpa using W1p.norm_value_le u
+  · exact ((WeakDerivStep.smulRightGradientL (1 : ℝ)).norm_compLp_le _).trans <|
+      (mul_le_of_le_one_left (norm_nonneg _) hG).trans (W1p.norm_gradient_le u)
 
-/-- **The energy of a `W^{1,p}` function on the whole space.** For an additive Haar measure on a
-space of dimension `d` and `1 ≤ p < ∞`, every `u ∈ W^{1,p}` satisfies
-`[u]ᵖ_{s,p} ≤ I_{s,p} ‖u‖ᵖ_{W^{1,p}}` with `I_{s,p} = ∫ min (‖h‖, 2) ᵖ / ‖h‖ ^ (d + s p) dh`,
-which is finite for `0 < s < 1`. -/
-theorem W1p.slobodeckijEnergy_value_le (hp : p ≠ ∞) (s : ℝ) (u : W1p μ ⊤ p) :
-    slobodeckijEnergy μ s p (W1p.value u) ≤
-      (∫⁻ h, min ‖h‖ₑ 2 ^ p.toReal / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ∂μ) *
-        ‖u‖ₑ ^ p.toReal := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have htop := Measure.restrict_coe_opens_top μ
-  set v := W1p.value u
-  have hv : AEStronglyMeasurable v μ := (Lp.aestronglyMeasurable v).mono_measure htop.ge
-  have hvu : eLpNorm v p μ ≤ ‖u‖ₑ :=
-    calc eLpNorm v p μ = ‖v‖ₑ := by
-          rw [Lp.eNorm_def]
-          exact (congrArg (fun ν ↦ eLpNorm (⇑v) p ν) htop).symm
-      _ ≤ ‖u‖ₑ := W1p.enorm_value_le u
-  rw [slobodeckijEnergy_eq_lintegral_eLpNorm_rpow hp0 hp hv,
-    ← lintegral_mul_const' _ _ (by finiteness)]
-  refine lintegral_mono fun h ↦ ?_
-  have hτ := measurePreserving_add_right μ h
-  -- The translation estimate gives `‖h‖ ‖u‖`, the triangle inequality `2 ‖u‖`.
-  have h₁ : eLpNorm (fun x ↦ v (x + h) - v x) p μ ≤ ‖u‖ₑ * ‖h‖ₑ := by
-    refine (W1p.eLpNorm_value_comp_add_sub_value_le_mul_enorm_gradient h
-      (W1p.mem_w1p0Submodule_top hp u)).trans ?_
-    rw [mul_comm]
-    gcongr
-    exact W1p.enorm_gradient_le u
-  have h₂ : eLpNorm (fun x ↦ v (x + h) - v x) p μ ≤ ‖u‖ₑ * 2 :=
-    calc _ ≤ eLpNorm (fun x ↦ v (x + h)) p μ + eLpNorm v p μ :=
-          eLpNorm_sub_le Fact.out
-      _ = eLpNorm v p μ + eLpNorm v p μ := by
-          rw [← eLpNorm_comp_measurePreserving hv hτ]
-          rfl
-      _ ≤ ‖u‖ₑ * 2 := by
-          rw [mul_two]
+/-- The field of the graph-space element attached to a scalar `W^{1,p}` function `u` is `u`. -/
+private theorem topBaseL_smulRightW1pL_one_ae (u : W1p μ ⊤ p) :
+    WeakDerivStep.topBaseL _ (WeakDerivStep.smulRightW1pL (1 : ℝ) u) =ᵐ[μ] W1p.value u := by
+  have h := (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)).coeFn_compLpL (W1p.value u)
+  rw [WeakDerivStep.coeFn_topBaseL, WeakDerivStep.prev_smulRightW1pL, ContinuousLinearMap.id_apply]
+  filter_upwards [ae_mono (Measure.restrict_coe_opens_top μ).ge h] with x hx
+  simpa using hx
+
+/-- **A `W^{1,p}` function on the whole space has finite fractional energy.** For an additive Haar
+measure, `1 ≤ p < ∞` and `0 < s < 1`, the Gagliardo–Slobodeckij energy of order `s` of
+`u ∈ W^{1,p}` is finite. -/
+theorem W1p.slobodeckijEnergy_value_lt_top (hp : p ≠ ∞) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (u : W1p μ ⊤ p) : slobodeckijEnergy μ s p (W1p.value u) < ∞ := by
+  rw [← slobodeckijEnergy_congr_ae (topBaseL_smulRightW1pL_one_ae u)]
+  exact slobodeckijEnergy_topBaseL_lt_top hp ⟨hs0, hs1⟩ _
+
+/-- **The fractional norm of a `W^{1,p}` function on the whole space.** For an additive Haar measure
+on a space of dimension `d`, `1 ≤ p < ∞` and `0 < s < 1`, every `u ∈ W^{1,p}` satisfies
+`‖u‖ₚ + [u]_{s,p} ≤ C_{s,p} ‖u‖_{W^{1,p}}` with
+`C_{s,p} = 1 + 4 (d μ(B(0, 1))) ^ (1 / p) c_{s,p}`, where `c_{s,p}` is
+`TauCeti.CompatibleCouple.kMethodConst`. -/
+theorem W1p.enorm_value_add_slobodeckijEnergy_rpow_le (hp : p ≠ ∞) {s : ℝ} (hs0 : 0 < s)
+    (hs1 : s < 1) (u : W1p μ ⊤ p) :
+    ‖W1p.value u‖ₑ + slobodeckijEnergy μ s p (W1p.value u) ^ (1 / p.toReal) ≤
+      (1 + 4 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) *
+        CompatibleCouple.kMethodConst s p) * ‖u‖ₑ := by
+  set w := WeakDerivStep.smulRightW1pL (1 : ℝ) u
+  have hw : ‖w‖ ≤ 2 * ‖u‖ := norm_smulRightW1pL_one_le u
+  have hf : ‖WeakDerivStep.topBaseL _ w‖ ≤ 2 * ‖u‖ :=
+    ((WeakDerivStep.norm_topBaseL _ w).trans_le (WeakDerivStep.norm_prev_le _ w)).trans hw
+  have hfw : ‖WeakDerivStep.topBaseL _ w‖ ^ (1 - s) * ‖w‖ ^ s ≤ 2 * ‖u‖ :=
+    calc _ ≤ (2 * ‖u‖) ^ (1 - s) * (2 * ‖u‖) ^ s := by
           gcongr
-  calc eLpNorm (fun x ↦ v (x + h) - v x) p μ ^ p.toReal /
-        ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ≤
-        (‖u‖ₑ * min ‖h‖ₑ 2) ^ p.toReal / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) := by
-        gcongr
-        rw [mul_min]
-        exact le_min h₁ h₂
+      _ = 2 * ‖u‖ := by
+          rw [← Real.rpow_add' (by positivity) (by simp), sub_add_cancel, Real.rpow_one]
+  rw [← slobodeckijEnergy_congr_ae (topBaseL_smulRightW1pL_one_ae u), add_mul, one_mul]
+  refine add_le_add (W1p.enorm_value_le u)
+    ((slobodeckijEnergy_topBaseL_rpow_one_div_le hp s w).trans ?_)
+  calc _ ≤ 2 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) * CompatibleCouple.kMethodConst s p *
+        ENNReal.ofReal (2 * ‖u‖) := by gcongr
     _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, mul_div_assoc, mul_comm]
+      rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ofReal_norm]
+      ring
 
-/-- **The energy of the restriction of a `W^{1,p}` function.** If `u ∈ W^{1,p}(Ω)` is the
-restriction of `v ∈ W^{1,p}` on the whole space, then for `1 ≤ p < ∞`,
-`[u]ᵖ_{s,p,Ω} ≤ I_{s,p} ‖v‖ᵖ_{W^{1,p}}` with the constant `I_{s,p}` of
-`TauCeti.W1p.slobodeckijEnergy_value_le`. -/
-theorem W1p.slobodeckijEnergy_value_le_of_restrictL_eq (hp : p ≠ ∞) (s : ℝ) {Ω : Opens E}
-    {u : W1p μ Ω p} {v : W1p μ ⊤ p} (hvu : W1p.restrictL le_top v = u) :
-    slobodeckijEnergy (μ.restrict Ω) s p (W1p.value u) ≤
-      (∫⁻ h, min ‖h‖ₑ 2 ^ p.toReal / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ∂μ) *
-        ‖v‖ₑ ^ p.toReal := by
-  subst hvu
-  calc _ = slobodeckijEnergy (μ.restrict Ω) s p (W1p.value v) :=
-        slobodeckijEnergy_congr_ae (W1p.value_restrictL_ae le_top v)
-    _ ≤ slobodeckijEnergy μ s p (W1p.value v) :=
-        slobodeckijEnergy_mono_measure Measure.restrict_le_self _ _ _
-    _ ≤ _ := W1p.slobodeckijEnergy_value_le hp s v
+/-- Restricting a `W^{1,p}` function to a smaller open set does not increase its energy. -/
+theorem W1p.slobodeckijEnergy_value_restrictL_le {U Ω : Opens E} (hU : U ≤ Ω) (s : ℝ)
+    (u : W1p μ Ω p) :
+    slobodeckijEnergy (μ.restrict U) s p (W1p.value (W1p.restrictL hU u)) ≤
+      slobodeckijEnergy (μ.restrict Ω) s p (W1p.value u) := by
+  rw [slobodeckijEnergy_congr_ae (W1p.value_restrictL_ae hU u)]
+  exact slobodeckijEnergy_mono_measure (Measure.restrict_mono hU le_rfl) _ _ _
 
-/-- The norm form of `TauCeti.W1p.slobodeckijEnergy_value_le_of_restrictL_eq`: the restriction
-`u` of `v` satisfies `‖u‖ₚ + [u]_{s,p,Ω} ≤ ‖u‖_{W^{1,p}(Ω)} + I_{s,p} ^ (1 / p) ‖v‖_{W^{1,p}}`. -/
-private theorem enorm_value_add_slobodeckijEnergy_rpow_le_of_restrictL_eq (hp : p ≠ ∞) (s : ℝ)
-    {Ω : Opens E} {u : W1p μ Ω p} {v : W1p μ ⊤ p} (hvu : W1p.restrictL le_top v = u) :
-    ‖W1p.value u‖ₑ + slobodeckijEnergy (μ.restrict Ω) s p (W1p.value u) ^ (1 / p.toReal) ≤
-      ‖u‖ₑ + (∫⁻ h, min ‖h‖ₑ 2 ^ p.toReal /
-        ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ∂μ) ^ (1 / p.toReal) * ‖v‖ₑ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  gcongr
-  · exact W1p.enorm_value_le u
-  · calc _ ≤ ((∫⁻ h, min ‖h‖ₑ 2 ^ p.toReal /
-            ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal) ∂μ) * ‖v‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
-          ENNReal.rpow_le_rpow (W1p.slobodeckijEnergy_value_le_of_restrictL_eq hp s hvu)
-            (by positivity)
-      _ = _ := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), one_div,
-            ENNReal.rpow_rpow_inv hq.ne']
-
-end WholeSpace
+end Haar
 
 section Domains
 
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **`W^{1,p}` embeds in `W^{s,p}` on the whole space.** For `0 < s < 1` and `1 ≤ p < ∞`, every
+`u ∈ W^{1,p}` lies in `W^{s,p}`, and `‖u‖ₚ + [u]_{s,p} ≤ C_{s,p} ‖u‖_{W^{1,p}}` with the constant
+`C_{s,p}` of `TauCeti.W1p.enorm_value_add_slobodeckijEnergy_rpow_le`. -/
+theorem w1p_value_mem_fractionalSobolevSet_top (hp : p ≠ ∞) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (u : W1p (volume : Measure F) ⊤ p) :
+    W1p.value u ∈ fractionalSobolevSet ⊤ s p ∧
+      ‖W1p.value u‖ₑ + slobodeckijEnergy (volume.restrict ((⊤ : Opens F) : Set F)) s p
+          (W1p.value u) ^ (1 / p.toReal) ≤
+        (1 + 4 * (finrank ℝ F * volume (ball (0 : F) 1)) ^ (1 / p.toReal) *
+          CompatibleCouple.kMethodConst s p) * ‖u‖ₑ := by
+  have h : slobodeckijEnergy (volume.restrict ((⊤ : Opens F) : Set F)) s p (W1p.value u) =
+      slobodeckijEnergy volume s p (W1p.value u) :=
+    congrArg (slobodeckijEnergy · s p (W1p.value u)) (Measure.restrict_coe_opens_top volume)
+  rw [mem_fractionalSobolevSet_iff, h]
+  exact ⟨(W1p.slobodeckijEnergy_value_lt_top hp hs0 hs1 u).ne,
+    W1p.enorm_value_add_slobodeckijEnergy_rpow_le hp hs0 hs1 u⟩
+
+/-- **`W^{1,p}` embeds in `W^{s,p}` on an extension domain.** Let `T : W^{1,p}(Ω) → W^{1,p}(F)` be
+a bounded linear extension operator, a right inverse of restriction to the open set `Ω`. For
+`0 < s < 1` and `1 ≤ p < ∞`, every `u ∈ W^{1,p}(Ω)` lies in `W^{s,p}(Ω)`, and
+`‖u‖ₚ + [u]_{s,p,Ω} ≤ C_{s,p} ‖T‖ ‖u‖_{W^{1,p}(Ω)}` with the constant `C_{s,p}` of
+`TauCeti.W1p.enorm_value_add_slobodeckijEnergy_rpow_le`. So `Ω` enters only through `‖T‖`. -/
+theorem w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id {Ω : Opens F} (hp : p ≠ ∞)
+    {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) {T : W1p volume Ω p →L[ℝ] W1p volume ⊤ p}
+    (hT : (W1p.restrictL le_top).comp T = ContinuousLinearMap.id ℝ (W1p volume Ω p))
+    (u : W1p volume Ω p) :
+    W1p.value u ∈ fractionalSobolevSet Ω s p ∧
+      ‖W1p.value u‖ₑ + slobodeckijEnergy (volume.restrict (Ω : Set F)) s p
+          (W1p.value u) ^ (1 / p.toReal) ≤
+        (1 + 4 * (finrank ℝ F * volume (ball (0 : F) 1)) ^ (1 / p.toReal) *
+          CompatibleCouple.kMethodConst s p) * ‖T‖ₑ * ‖u‖ₑ := by
+  obtain ⟨hmem, hle⟩ := w1p_value_mem_fractionalSobolevSet_top hp hs0 hs1 (T u)
+  have hvu : W1p.restrictL le_top (T u) = u := congrArg (· u) hT
+  have hE := W1p.slobodeckijEnergy_value_restrictL_le (le_top : Ω ≤ ⊤) s (T u)
+  have hN : ‖W1p.value u‖ₑ ≤ ‖W1p.value (T u)‖ₑ := by
+    rw [Lp.eNorm_def, Lp.eNorm_def,
+      ← eLpNorm_congr_ae (W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u)]
+    exact eLpNorm_mono_measure _ (Measure.restrict_mono le_top le_rfl)
+  rw [hvu] at hE
+  refine ⟨mem_fractionalSobolevSet_iff.2 (ne_top_of_le_ne_top
+    (mem_fractionalSobolevSet_iff.1 hmem) hE), ?_⟩
+  rw [mul_assoc]
+  refine (add_le_add hN (ENNReal.rpow_le_rpow hE (by positivity))).trans (hle.trans ?_)
+  gcongr
+  exact T.le_opENorm u
+
 /-- **`W^{1,p}` of a half-space embeds in `W^{s,p}`.** For `0 < s < 1` and `1 ≤ p < ∞`, every
 `u ∈ W^{1,p}` of the half-space `H = {x | a < x.fst}` of `ℝ × E` lies in `W^{s,p}(H)`, and
-`‖u‖ₚ + [u]_{s,p,H} ≤ (1 + 2 I_{s,p} ^ (1 / p)) ‖u‖_{W^{1,p}(H)}`, where `I_{s,p}` is the constant
-of `TauCeti.W1p.slobodeckijEnergy_value_le`; the even reflection extends `u` with norm at most
-`2`. -/
+`‖u‖ₚ + [u]_{s,p,H} ≤ 2 C_{s,p} ‖u‖_{W^{1,p}(H)}`, where `C_{s,p}` is the constant of
+`TauCeti.W1p.enorm_value_add_slobodeckijEnergy_rpow_le`; the even reflection extends `u` with norm
+at most `2`. -/
 theorem w1p_value_mem_fractionalSobolevSet_normalHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (a : ℝ) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (hp : p ≠ ∞) (a : ℝ) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
     (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace a) p) :
     W1p.value u ∈ fractionalSobolevSet (normalHalfSpace a) s p ∧
       ‖W1p.value u‖ₑ + slobodeckijEnergy (volume.restrict (normalHalfSpace (E := E) a : Set _))
           s p (W1p.value u) ^ (1 / p.toReal) ≤
-        (1 + 2 * (∫⁻ h : WithLp 2 (ℝ × E), min ‖h‖ₑ 2 ^ p.toReal /
-          ‖h‖ₑ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal)) ^ (1 / p.toReal)) *
-          ‖u‖ₑ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have hvu := W1p.restrictL_extendByReflectionL a u
-  refine ⟨mem_fractionalSobolevSet_iff.2 (ne_top_of_le_ne_top (ENNReal.mul_ne_top
-    (lintegral_min_enorm_two_rpow_div_lt_top hs0 hs1 hq).ne (by finiteness))
-    (W1p.slobodeckijEnergy_value_le_of_restrictL_eq hp s hvu)), ?_⟩
-  · refine (enorm_value_add_slobodeckijEnergy_rpow_le_of_restrictL_eq hp s hvu).trans ?_
-    have hT : ‖W1p.extendByReflectionL a u‖ₑ ≤ 2 * ‖u‖ₑ :=
-      calc _ = ENNReal.ofReal ‖W1p.extendByReflectionL a u‖ := (ofReal_norm _).symm
-        _ ≤ ENNReal.ofReal (2 * ‖u‖) :=
-            ENNReal.ofReal_le_ofReal (W1p.norm_extendByReflectionL_le a u)
-        _ = 2 * ‖u‖ₑ := by rw [ENNReal.ofReal_mul zero_le_two, ofReal_norm, ENNReal.ofReal_ofNat]
-    calc _ ≤ ‖u‖ₑ + (∫⁻ h : WithLp 2 (ℝ × E), min ‖h‖ₑ 2 ^ p.toReal /
-          ‖h‖ₑ ^ ((finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal)) ^ (1 / p.toReal) *
-            (2 * ‖u‖ₑ) := by gcongr
-      _ = _ := by ring
-
-variable {F E' : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+        2 * (1 + 4 * (finrank ℝ (WithLp 2 (ℝ × E)) *
+          volume (ball (0 : WithLp 2 (ℝ × E)) 1)) ^ (1 / p.toReal) *
+            CompatibleCouple.kMethodConst s p) * ‖u‖ₑ := by
+  have hR : (W1p.restrictL le_top).comp (W1p.extendByReflectionL (E := E) (p := p) a) =
+      ContinuousLinearMap.id ℝ _ := by
+    ext1 v
+    exact W1p.restrictL_extendByReflectionL a v
+  obtain ⟨hmem, hle⟩ :=
+    w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id hp hs0 hs1 hR u
+  have hT : ‖W1p.extendByReflectionL (E := E) (p := p) a‖ₑ ≤ 2 :=
+    calc _ = ENNReal.ofReal ‖W1p.extendByReflectionL (E := E) (p := p) a‖ := (ofReal_norm _).symm
+      _ ≤ ENNReal.ofReal 2 := ENNReal.ofReal_le_ofReal
+          (ContinuousLinearMap.opNorm_le_bound _ zero_le_two (W1p.norm_extendByReflectionL_le a))
+      _ = 2 := ENNReal.ofReal_ofNat 2
+  refine ⟨hmem, hle.trans ?_⟩
+  rw [mul_comm (2 : ℝ≥0∞) (1 + _)]
+  gcongr
 
 /-- **`W^{1,p}` of a bounded Lipschitz domain embeds in `W^{s,p}`.** For `0 < s < 1` and
 `1 ≤ p < ∞`, every `u ∈ W^{1,p}(Ω)` lies in `W^{s,p}(Ω)`, and
 `‖u‖ₚ + [u]_{s,p,Ω} ≤ C ‖u‖_{W^{1,p}(Ω)}` with `C` independent of `u`; one can take
-`C = 1 + I_{s,p} ^ (1 / p) ‖T‖` for a bounded extension operator `T : W^{1,p}(Ω) → W^{1,p}(F)`,
-with `I_{s,p}` the constant of `TauCeti.W1p.slobodeckijEnergy_value_le`. -/
-theorem w1p_value_mem_fractionalSobolevSet {Ω : Opens F} (hΩ : (Ω : Set F).IsLipschitzDomain E')
+`C = C_{s,p} ‖T‖` for a bounded extension operator `T : W^{1,p}(Ω) → W^{1,p}(F)`, with `C_{s,p}`
+the constant of `TauCeti.W1p.enorm_value_add_slobodeckijEnergy_rpow_le`. -/
+theorem w1p_value_mem_fractionalSobolevSet {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {Ω : Opens F} (hΩ : (Ω : Set F).IsLipschitzDomain E')
     (hb : Bornology.IsBounded (Ω : Set F)) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) (hp : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ u : W1p volume Ω p,
       W1p.value u ∈ fractionalSobolevSet Ω s p ∧
         ‖W1p.value u‖ₑ + slobodeckijEnergy (volume.restrict (Ω : Set F)) s p
             (W1p.value u) ^ (1 / p.toReal) ≤ C * ‖u‖ₑ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   obtain ⟨T, hT, -⟩ := W1p.exists_extensionL_of_isLipschitzDomain (mu := volume) (p := p) hΩ hb
-  set I := ∫⁻ h : F, min ‖h‖ₑ 2 ^ p.toReal / ‖h‖ₑ ^ ((finrank ℝ F : ℝ) + s * p.toReal)
-  have hI : I ≠ ∞ := (lintegral_min_enorm_two_rpow_div_lt_top hs0 hs1 hq).ne
-  have hI' : I ^ (1 / p.toReal) ≠ ∞ := by finiteness
-  refine ⟨1 + (I ^ (1 / p.toReal)).toNNReal * ‖T‖₊, fun u ↦ ?_⟩
-  have hvu : W1p.restrictL le_top (T u) = u := congrArg (· u) hT
-  refine ⟨mem_fractionalSobolevSet_iff.2 (ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top hI (by finiteness))
-    (W1p.slobodeckijEnergy_value_le_of_restrictL_eq hp s hvu)), ?_⟩
-  refine (enorm_value_add_slobodeckijEnergy_rpow_le_of_restrictL_eq hp s hvu).trans ?_
-  calc _ ≤ ‖u‖ₑ + I ^ (1 / p.toReal) * (‖T‖ₑ * ‖u‖ₑ) := by
-        gcongr
-        exact T.le_opENorm u
-    _ = _ := by
-        rw [ENNReal.coe_add, ENNReal.coe_mul, ENNReal.coe_toNNReal hI', ENNReal.coe_one,
-          ← eNorm_eq_nnNorm]
-        ring
+  have hc : CompatibleCouple.kMethodConst s p ≠ ∞ :=
+    (CompatibleCouple.kMethodConst_lt_top ⟨hs0, hs1⟩ p).ne
+  have hB : volume (ball (0 : F) 1) ≠ ∞ := measure_ball_lt_top.ne
+  lift (1 + 4 * (finrank ℝ F * volume (ball (0 : F) 1)) ^ (1 / p.toReal) *
+    CompatibleCouple.kMethodConst s p) * ‖T‖ₑ to ℝ≥0 using by finiteness with C hC
+  exact ⟨C, fun u ↦ hC ▸
+    w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id hp hs0 hs1 hT u⟩
 
 end Domains
 
