@@ -44,7 +44,7 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   exactly when the residue characteristic does not divide it.
 * `ValuationSubring.valuation_natCast_lt_one`: the residue characteristic has valuation less
   than `1`.
-* `Valuation.map_intCast_eq_one_of_intCast_ne_zero_residueField`: an integer that is nonzero in
+* `Valuation.map_intCast_eq_one_of_residueField_intCast_ne_zero`: an integer that is nonzero in
   the residue field of a valuation has valuation `1`.
 * `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
   integer has valuation less than `1`.
@@ -80,7 +80,7 @@ open IsLocalRing
 namespace Valuation
 
 /-- An integer that is nonzero in the residue field of a valuation has valuation `1`. -/
-theorem map_intCast_eq_one_of_intCast_ne_zero_residueField {K Γ₀ : Type*} [Field K]
+theorem map_intCast_eq_one_of_residueField_intCast_ne_zero {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {n : ℤ}
     (hn : (n : ResidueField v.valuationSubring) ≠ 0) : v n = 1 := by
   rw [← map_intCast (residue v.valuationSubring), residue_ne_zero_iff_isUnit] at hn

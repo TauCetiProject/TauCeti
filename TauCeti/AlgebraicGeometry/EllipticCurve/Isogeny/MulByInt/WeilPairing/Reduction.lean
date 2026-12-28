@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Reduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # The Weil pairing commutes with good reduction
@@ -132,8 +131,8 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
   have hsum : Finsupp.linearCombination ℤ (id : W.toAffine.Point → W.toAffine.Point) D = 0 := by
     simp only [D, map_sum, map_sub, WeilDivisor.linearCombination_ofPoint, add_sub_cancel_right,
       Finset.sum_const]
-    rw [hs₀, ← Nat.card_eq_card_finite_toFinset, W.toAffine.natCard_setOf_zsmul_eq_zero hNF,
-      ← natCast_zsmul, Nat.cast_pow, Int.natAbs_sq, sq, mul_smul, hR₀, hT]
+    rw [hs₀, ← Nat.card_eq_card_finite_toFinset,
+      W.toAffine.natCard_setOf_zsmul_eq_zero_nsmul hNF, hR₀, hT]
   obtain ⟨g, g', hg, hg', hred⟩ :=
     exists_principal_eq_pushforward_reducesTo v (W := W.toAffine) hdeg hsum
   have hgT : Divisor.principal W.toAffine.isFunctionField g =
@@ -142,23 +141,10 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
     simp [D, hs₀, map_sum]
   have hgT' : Divisor.principal (W_κ).toAffine.isFunctionField g' =
       weilPairingDivisor (W_κ) (psiFunctionField_ne_zero (W_κ) hNκ) (W.torsionReduction v N T) := by
-    rw [hg', weilPairingDivisor_eq_sum (W_κ) hNκ (R₀ := Point.reductionHom v R₀)
-      (by rw [← map_zsmul, hR₀, coe_torsionReduction_apply])]
-    simp only [D, map_sum, map_sub, WeilDivisor.pushforward_ofPoint, map_add]
-    refine Finset.sum_nbij (Point.reductionHom v) (fun P hP ↦ ?_) (fun P hP Q hQ hPQ ↦ ?_)
-      (fun P' hP' ↦ ?_) fun _ _ ↦ rfl
-    · simp only [hs₀, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hP ⊢
-      rw [← map_zsmul, hP, map_zero]
-    · simp only [hs₀, Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP hQ
-      exact Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v
-        (v.map_intCast_eq_one_of_intCast_ne_zero_residueField hNκ)
-        ((Submodule.mem_torsionBy_iff _ _).mpr hP) ((Submodule.mem_torsionBy_iff _ _).mpr hQ) hPQ
-    · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP'
-      obtain ⟨P, hP⟩ := (W.torsionReduction_bijective v hNκ).2
-        ⟨P', (Submodule.mem_torsionBy_iff _ _).mpr hP'⟩
-      refine ⟨P, ?_, by simpa using congrArg Subtype.val hP⟩
-      rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, ← Submodule.mem_torsionBy_iff]
-      exact P.property
+    rw [hg', coe_torsionReduction_apply, weilPairingDivisor_map_eq_sum W (W_κ) hNF hNκ
+      (Point.reductionHom v) (W.torsionReduction_bijective v hNκ)
+      (W.coe_torsionReduction_apply v N) hR₀]
+    simp [D, hs₀, map_sum]
   exact residue_weilPairing_of_reducesTo v W N hN S T hgT hgT' hred
 
 end WeierstrassCurve

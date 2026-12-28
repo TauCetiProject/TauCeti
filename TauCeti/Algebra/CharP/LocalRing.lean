@@ -59,8 +59,9 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
 
 /-- A natural number that is nonzero in the residue field of a local ring `R` is a unit of `R`, so
-it is nonzero in every nontrivial `R`-algebra. -/
-protected theorem natCast_ne_zero_of_residueField_natCast_ne_zero {R A : Type*} [CommRing R]
+it is nonzero in every nontrivial `R`-algebra. For `R` the valuation ring of a field, this applies
+to the field and its extensions. -/
+theorem natCast_ne_zero_of_residueField_natCast_ne_zero {R A : Type*} [CommRing R]
     [IsLocalRing R] [Semiring A] [Nontrivial A] [Algebra R A] {n : ℕ}
     (hn : (n : ResidueField R) ≠ 0) : (n : A) ≠ 0 :=
   IsUnit.natCast_ne_zero_of_algebra (K := R)

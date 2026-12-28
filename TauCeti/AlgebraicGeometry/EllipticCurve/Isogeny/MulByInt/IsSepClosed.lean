@@ -36,6 +36,7 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
 * `WeierstrassCurve.Affine.exists_point_zsmul_eq_of_zsmul_eq_zero` and
   `WeierstrassCurve.Affine.natCard_setOf_zsmul_eq_zero`: the same two facts on the points of `W`
   itself rather than of `W⁄F`.
+* `WeierstrassCurve.Affine.natCard_setOf_zsmul_eq_zero_nsmul`: `#E[n] • R = n • (n • R)`.
 * `WeierstrassCurve.Affine.infinite_point`: the points of `W` are infinitely many, the torsion
   alone being unbounded.
 
@@ -140,6 +141,13 @@ theorem natCard_setOf_zsmul_eq_zero {n : ℤ} (hchar : (n : F) ≠ 0) :
   · rw [← map_zsmul, h, map_zero]
   · have := (Submodule.mem_torsionBy_iff _ _).mp h
     rwa [← map_zsmul, AddEquiv.map_eq_zero_iff] at this
+
+/-- **`#E[n] • R = n • (n • R)`** over a separably closed field in which `n` is invertible: the sum
+of `#E[n]` copies of a point `R` is `n ² • R`. -/
+theorem natCard_setOf_zsmul_eq_zero_nsmul {n : ℤ} (hchar : (n : F) ≠ 0)
+    (R : W.Point) : Nat.card {S : W.Point | n • S = 0} • R = n • (n • R) := by
+  rw [W.natCard_setOf_zsmul_eq_zero hchar, ← natCast_zsmul, Nat.cast_pow, Int.natAbs_sq, sq,
+    mul_smul]
 
 end WeierstrassCurve.Affine
 

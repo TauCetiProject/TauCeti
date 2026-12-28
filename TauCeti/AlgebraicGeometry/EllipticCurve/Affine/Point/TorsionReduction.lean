@@ -81,6 +81,9 @@ Unless indicated otherwise, the results are in `WeierstrassCurve.Affine.Point`.
 * `valuation_xCoord_le_one_of_zsmul_eq_zero`: at an arbitrary valuation `v` and for an integral
   model of `W`, a point of `W(F)` killed by an integer `n` with `v n = 1` has integral
   `x`-coordinate: it is a root of `ΨSqₙ`, whose top coefficient `n²` is a unit.
+* `eq_zero_of_nonsingularReductionHom_eq_zero_of_zsmul_eq_zero`: at an arbitrary valuation `v`, with
+  good or bad reduction, a point of `E₀(F)` killed by `n` with `v n = 1` cannot lie in the kernel of
+  reduction.
 * `eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero` and
   `injOn_reductionHom_torsionBy_of_valuation_eq_one`: at good reduction at an arbitrary valuation
   `v`, reduction is injective on `W(F)[n]` for `v n = 1`.
@@ -163,6 +166,16 @@ theorem valuation_xCoord_le_one_of_zsmul_eq_zero {n : ℤ} (hn : v n = 1)
   rw [xCoord_some, ← ha]
   exact (Valuation.valuationSubring.integers v).map_le_one a
 
+/-- **Nonsingular reduction has no torsion prime to the residue characteristic in its kernel**
+(Silverman AEC VII.3.1(b)), at an arbitrary valuation `v`: if `v n = 1`, a point of `E₀(F)` killed
+by `n` that reduces to the point at infinity is the point at infinity. -/
+theorem eq_zero_of_nonsingularReductionHom_eq_zero_of_zsmul_eq_zero
+    [DecidableEq (ResidueField v.valuationSubring)] {n : ℤ} (hn : v n = 1)
+    {P : W.nonsingularReduction v} (hP : W.nonsingularReductionHom v P = 0)
+    (h : n • (P : W.Point) = 0) : P = 0 :=
+  ZeroMemClass.coe_eq_zero.mp (((nonsingularReductionHom_eq_zero_iff v P).mp hP).resolve_right
+    (valuation_xCoord_le_one_of_zsmul_eq_zero v hn h).not_gt)
+
 variable [(integralModel v.valuationSubring W).IsElliptic]
   [DecidableEq (ResidueField v.valuationSubring)]
 
@@ -212,7 +225,7 @@ theorem _root_.WeierstrassCurve.torsionReduction_bijective [IsSepClosed F] {n : 
     Function.Bijective (W.torsionReduction v n) := by
   -- good reduction makes `W` itself elliptic
   have : W.IsElliptic := baseChange_integralModel_eq v.valuationSubring W ▸ inferInstance
-  have hv := v.map_intCast_eq_one_of_intCast_ne_zero_residueField hn
+  have hv := v.map_intCast_eq_one_of_residueField_intCast_ne_zero hn
   have hn₀ : n ≠ 0 := fun h ↦ hn (by simp [h])
   have hfin := ((integralModel v.valuationSubring W).map
     (residue v.valuationSubring)).finite_torsionBy hn₀
@@ -629,8 +642,8 @@ theorem eq_zero_of_nonsingularReductionHom_eq_zero_of_nsmul_eq_zero {n : ℕ}
     (hn : (n : A) ∉ u.asIdeal) {P : W.nonsingularReduction (u.valuation F)}
     (hP : W.nonsingularReductionHom (u.valuation F) P = 0) (h : n • (P : W.Point) = 0) :
     P = 0 :=
-  Subtype.ext (((nonsingularReductionHom_eq_zero_iff _ _).1 hP).resolve_right
-    (valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero u hn h).1.not_gt)
+  eq_zero_of_nonsingularReductionHom_eq_zero_of_zsmul_eq_zero (u.valuation F) (n := n)
+    (by simpa using (u.valuation_eq_one_iff_notMem (K := F)).mpr hn) hP (by rwa [natCast_zsmul])
 
 /-- **At bad reduction, the `n`-torsion with nonsingular reduction is small** (Silverman AEC
 VII.7.1): if the integral model of `W` at `u` has singular reduction, then for `n ∉ u` the number of
