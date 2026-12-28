@@ -16,6 +16,7 @@ import TauCeti.Dynamics.Cocycle.Measure
 import TauCeti.Dynamics.Cocycle.NormedRing
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteDimensional
+import TauCeti.MeasureTheory.Integral.Log.MatrixEntries
 import TauCeti.Probability.Ergodic.IterateGrowth
 import TauCeti.Probability.Ergodic.Kingman
 
@@ -42,8 +43,6 @@ function `h`, and `h(A(T^{n-1} x)) / n → 0` almost everywhere by Birkhoff's th
 
 ## Main results
 
-* `MeasureTheory.AEStronglyMeasurable.integrable_posLog_norm_of_integrable_log_repr`: on a finite
-  measure space, entries with integrable logarithms make `log⁺ ‖A‖` integrable.
 * `MeasureTheory.MeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos`: for a cocycle with
   positive entries, `(1 / n) log ‖A_n‖` converges to the top Lyapunov exponent almost everywhere
   and in `L¹`, and that exponent is integrable and invariant.
@@ -152,15 +151,6 @@ private theorem neg_sumAbsLogRepr_le_log_repr [Fintype ι] (B : E →L[ℝ] E) (
 private theorem exp_neg_sumAbsLogRepr_le [Fintype ι] {B : E →L[ℝ] E} {k l : ι}
     (hB : 0 < b.repr (B (b l)) k) : Real.exp (-sumAbsLogRepr b B) ≤ b.repr (B (b l)) k :=
   (Real.exp_le_exp.2 (neg_sumAbsLogRepr_le_log_repr b B k l)).trans_eq (Real.exp_log hB)
-
-/-- Every entry of `B`, of any sign, has norm at most `exp (∑_{k,l} |log B_{kl}|)`. -/
-private theorem norm_repr_le_exp_sumAbsLogRepr [Fintype ι] (B : E →L[ℝ] E) (k l : ι) :
-    ‖b.repr (B (b l)) k‖ ≤ Real.exp (sumAbsLogRepr b B) := by
-  rcases eq_or_ne (b.repr (B (b l)) k) 0 with h | h
-  · rw [h, norm_zero]
-    exact (Real.exp_pos _).le
-  · rw [Real.norm_eq_abs, ← Real.exp_log (abs_pos.2 h), Real.log_abs]
-    exact Real.exp_le_exp.2 ((le_abs_self _).trans (abs_log_repr_le_sumAbsLogRepr b B k l))
 
 /-- If the logarithm of each entry of `A` is integrable, so is `∑_{k,l} |log A_{kl}|`. -/
 private theorem integrable_sumAbsLogRepr [Fintype ι] {Ω : Type*} [MeasurableSpace Ω]
@@ -370,44 +360,6 @@ private theorem exists_abs_log_norm_cocycle_le [Fintype ι] :
   rw [abs_le]
   constructor <;> linarith [neg_birkhoffSum_le_log_repr_cocycle b hn hpos i i,
     le_abs_self (Real.log K₁), neg_abs_le (Real.log K₁)]
-
-/-! ### Integrability of the norm -/
-
-/-- **Integrability of `log⁺ ‖A‖` from the entries.** Let `μ` be a finite measure and let `A` be
-almost everywhere strongly measurable. If, in a basis `b`, the logarithm of each entry of the
-matrix of `A(x)` is integrable, then `log⁺ ‖A‖` is integrable. The entries may have any sign. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_posLog_norm_of_integrable_log_repr
-    [FiniteDimensional ℝ E] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
-    {A : Ω → E →L[ℝ] E} (hA : AEStronglyMeasurable A μ) (b : Basis ι ℝ E)
-    (hlog : ∀ k l, Integrable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
-    Integrable (fun x ↦ Real.posLog ‖A x‖) μ := by
-  have := Module.Finite.finite_basis b
-  have := Fintype.ofFinite ι
-  obtain ⟨K, hK, hnorm⟩ := b.exists_opNorm_le_mul_sum_norm_repr b
-  set c := K * (Fintype.card ι * Fintype.card ι)
-  refine Integrable.mono' ((integrable_const (Real.posLog c)).add
-      (integrable_sumAbsLogRepr b hlog))
-    (Real.continuous_posLog.comp_aestronglyMeasurable hA.norm) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg Real.posLog_nonneg]
-  set S := sumAbsLogRepr b (A x)
-  -- Every entry is at most `exp S`, so `‖A x‖ ≤ c * exp S`.
-  have hle : ‖A x‖ ≤ c * Real.exp S := by
-    refine (hnorm (A x)).trans ?_
-    calc K * ∑ i, ∑ k, ‖b.repr (A x (b i)) k‖ ≤ K * ∑ _i : ι, ∑ _k : ι, Real.exp S := by
-          gcongr with i _ k
-          exact norm_repr_le_exp_sumAbsLogRepr b (A x) k i
-      _ = c * Real.exp S := by
-          simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, c]
-          ring
-  have hS : Real.posLog (Real.exp S) = S := by
-    have h1 : 1 ≤ |Real.exp S| := by
-      rw [abs_of_pos (Real.exp_pos _)]
-      exact Real.one_le_exp (sumAbsLogRepr_nonneg b _)
-    rw [Real.posLog_eq_log h1, Real.log_exp]
-  calc Real.posLog ‖A x‖ ≤ Real.posLog (c * Real.exp S) :=
-        Real.posLog_le_posLog (by linarith [norm_nonneg (A x)]) hle
-    _ ≤ Real.posLog c + Real.posLog (Real.exp S) := Real.posLog_mul
-    _ = _ := by rw [hS, Pi.add_apply]
 
 end TauCeti
 
