@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # Affine maps of deformation spaces
@@ -24,6 +25,7 @@ This adapts the affine quotient-deformation comparison by the GromovWitten contr
 public section
 
 open CategoryTheory AlgebraicGeometry
+open TauCeti.AlgebraicGeometry (SpecMap_ofHom_comp)
 
 namespace Ideal.extendedReesAlgebra
 
@@ -57,9 +59,8 @@ theorem specMap_comp_parameterMap (f : R →+* S) (h : I ≤ J.comap f) :
     specMap f h ≫ parameterMap I = parameterMap J ≫
       Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)) := by
   rw [specMap_def, parameterMap_def, parameterMap_def]
-  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-  congr 1
-  exact congrArg CommRingCat.ofHom (map_aevalTInv f h)
+  rw [SpecMap_ofHom_comp (map_aevalTInv f h), SpecMap_ofHom_comp rfl]
+  rfl
 
 /-- A surjective coefficient map whose target ideal is the image of the source ideal induces a
 closed immersion of affine deformation spaces. -/
