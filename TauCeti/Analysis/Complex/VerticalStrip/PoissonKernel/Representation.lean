@@ -27,6 +27,9 @@ the harmonic measure of the strip seen from `z`, of masses `1 - u` and `u`, so t
 form of the Poisson integral formula. It writes values of strip functions, such as those defining
 the complex interpolation method, as averages of their boundary values.
 
+An affine change of variables gives the same formula on a horizontal strip `a < im z < b`
+(`TauCeti.Complex.HadamardThreeLines.eq_stripPoisson_integrals_horizontal`).
+
 ## The argument
 
 For a point `θ` of the real segment, the coordinate
@@ -113,5 +116,58 @@ theorem eq_stripPoisson_integrals (hf : DiffContOnCl ℂ f (verticalStrip 0 1))
       (fun t ↦ stripPoissonKernel (1 - z.re) t • f (1 + t * I + z.im * I)) z.im]
   congr 1 <;> refine integral_congr_ae (.of_forall fun t ↦ ?_) <;> dsimp only <;>
     congr 2 <;> push_cast <;> ring
+
+/-- **Poisson representation on a horizontal strip.** Let `f` be holomorphic and bounded on the open
+strip `a < im z < b` and continuous on its closure. At a point `z` of the open strip, `f z` is the
+sum of the integrals of the values of `f` on the upper line at `(b - a) t + b i` and on the lower
+line at `(b - a) t + a i`, for real `t`, against the densities `P(u, t - re z / (b - a))` with
+`u = (b - im z) / (b - a)` and `u = (im z - a) / (b - a)`, where `P` is `stripPoissonKernel`. -/
+theorem eq_stripPoisson_integrals_horizontal {a b : ℝ} (hf : DiffContOnCl ℂ f (im ⁻¹' Ioo a b))
+    (hb : IsBounded (f '' (im ⁻¹' Ioo a b))) {z : ℂ} (hz : z.im ∈ Ioo a b) :
+    f z = (∫ t : ℝ, stripPoissonKernel ((b - z.im) / (b - a)) (t - z.re / (b - a)) •
+        f ((b - a) * t + b * I)) +
+      ∫ t : ℝ, stripPoissonKernel ((z.im - a) / (b - a)) (t - z.re / (b - a)) •
+        f ((b - a) * t + a * I) := by
+  have hab : 0 < b - a := sub_pos.2 (hz.1.trans hz.2)
+  have hcl : closure (im ⁻¹' Ioo a b) = im ⁻¹' Icc a b := by
+    rw [closure_preimage_im, closure_Ioo (hz.1.trans hz.2).ne]
+  -- The affine map `w ↦ b i - (b - a) i w` carries the unit vertical strip to the horizontal strip.
+  set m : ℂ → ℂ := fun w ↦ b * I - (b - a) * I * w with hm
+  have him (w : ℂ) : (m w).im = b - (b - a) * w.re := by simp [hm]
+  have hopen : MapsTo m (verticalStrip 0 1) (im ⁻¹' Ioo a b) := fun w hw ↦ by
+    rw [mem_verticalStrip_iff] at hw
+    rw [mem_preimage, him]
+    constructor <;> nlinarith [hw.1, hw.2]
+  have hclosed : MapsTo m (verticalClosedStrip 0 1) (im ⁻¹' Icc a b) := fun w hw ↦ by
+    rw [mem_verticalClosedStrip_iff] at hw
+    rw [mem_preimage, him]
+    constructor <;> nlinarith [hw.1, hw.2]
+  have hbd : IsBounded ((f ∘ m) '' verticalClosedStrip 0 1) := by
+    refine hb.closure.subset ?_
+    rw [image_comp]
+    refine (image_mono (hclosed.image_subset.trans hcl.ge)).trans ?_
+    exact hf.continuousOn.image_closure
+  -- `w` is the point of the unit strip that is mapped to `z`.
+  set w : ℂ := ⟨(b - z.im) / (b - a), z.re / (b - a)⟩ with hw
+  have hwz : m w = z := by
+    apply Complex.ext
+    · simp only [hm, hw, sub_re, mul_re, mul_im, ofReal_re, ofReal_im, sub_im, I_re, I_im]
+      field_simp
+      ring
+    · rw [him, hw, mul_div_cancel₀ _ hab.ne', sub_sub_cancel]
+  have hwre : 1 - w.re = (z.im - a) / (b - a) := by
+    rw [hw]
+    field_simp
+    ring
+  have h := eq_stripPoisson_integrals
+    (hf.comp (Differentiable.diffContOnCl (by fun_prop)) hopen) hbd (z := w)
+    ⟨div_pos (sub_pos.2 hz.2) hab, (div_lt_one hab).2 (by linarith [hz.1])⟩
+  have hupper (t : ℝ) : m (t * I) = (b - a) * t + b * I := by
+    simp only [hm]
+    linear_combination (-(b - a) * t : ℂ) * I_sq
+  have hlower (t : ℝ) : m (1 + t * I) = (b - a) * t + a * I := by
+    simp only [hm]
+    linear_combination (-(b - a) * t : ℂ) * I_sq
+  simpa only [Function.comp_apply, hwz, hwre, hupper, hlower] using h
 
 end TauCeti.Complex.HadamardThreeLines
