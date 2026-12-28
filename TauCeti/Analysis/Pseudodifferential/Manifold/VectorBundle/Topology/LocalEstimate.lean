@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Interior.Distribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ChartCutoff
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Distribution
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
@@ -140,16 +142,15 @@ private theorem densityTranspose_smul_comp_smul_apply_eq
   simp [hf x hxL, h]
 
 /-- The readings of `(T a) u` through `C₀`, for a family of operators `T a` depending additively and
-continuously on `a` in an F-space and vanishing on the sections vanishing on the compact set `K`,
-are given by bounded operators between Banach spaces
-of tempered distributions, applied to the readings of `u` near `K` and depending continuously on `a`
-in the operator norm. -/
+continuously on `a` in an F-space and vanishing on the sections vanishing near the compact set `K`,
+are given by bounded operators between Banach spaces of tempered distributions, applied to the
+readings of `u` near `K` and depending continuously on `a` in the operator norm. -/
 private theorem exists_continuousLinearMap_forall_localization_eq
     {A : Type*} [AddCommGroup A] [Module ℝ A] [UniformSpace A] [IsUniformAddGroup A]
     [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℝ A]
     {T : A →+ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m} (hT : Continuous T) {K : Set M} (hK : IsCompact K)
-    (hTK : ∀ a u, (∀ x ∈ K, u x = 0) → (T a).val u = 0)
+    (hTK : ∀ a u, (∀ᶠ x in 𝓝ˢ K, u x = 0) → (T a).val u = 0)
     (C₀ : SectionChartCutoff n M W F) {ι κ : Type*} [Finite ι] [Finite κ]
     (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ))
     (hKC : K ⊆ ⋃ i, (C i).support)
@@ -186,11 +187,9 @@ private theorem exists_continuousLinearMap_forall_localization_eq
     (fun a f ↦ ?_) (fun u f ↦ ?_) hR jX hjY hjX hY
   · -- The readings only involve the values of `u` on two tests `(T a)ᵗ g`, supported in `K`.
     obtain ⟨g, g', -, -, h⟩ := C₀.exists_localization_apply v f
-    have hTK' : ∀ u, (∀ᶠ x in 𝓝ˢ K, u x = 0) → (T a).val u = 0 :=
-      fun u hu ↦ hTK a u fun x hx ↦ hu.self_of_nhdsSet x hx
     exact ⟨_, _,
-      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed hTK' g,
-      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed hTK' g',
+      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed (hTK a) g,
+      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed (hTK a) g',
       fun u ↦ by
         rw [hN, h, ContinuousLinearMap.extendBundleDistributionCLM_apply,
           ContinuousLinearMap.extendBundleDistributionCLM_apply]⟩
@@ -242,11 +241,13 @@ private theorem exists_seminorm_forall_estimate {K : Set M} (hK : IsCompact K)
   let g' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨g, hg⟩
   obtain ⟨α, _, L, S, hSL, -, hSg⟩ :=
     exists_forall_apply_eq_smul_comp_smul
-      (V := V) (E := E) (W := W) (F := F) (m := m) hfc
-      (g := g') hgc
+      (V := V) (E := E) (W := W) (F := F) (m := m)
+      (f := ContMDiffMap.ofReal f) (g := ContMDiffMap.ofReal g')
+      (ContMDiffMap.hasCompactSupport_ofReal.2 hfc) (ContMDiffMap.hasCompactSupport_ofReal.2 hgc)
   have : ContinuousSMul ℝ (α → ClassicalSymbol n ℂ ℂ m) := IsScalarTower.continuousSMul ℂ
   obtain ⟨Λ, hΛ⟩ := exists_continuousLinearMap_forall_localization_eq (T := S.toAddMonoidHom)
-    S.continuous hgc.isCompact hSg C₀ C b hgC hR jX hjY hjX v
+    S.continuous hgc.isCompact (fun a u hu ↦ hSg a u fun x hx ↦ hu.self_of_nhdsSet x
+      (ContMDiffMap.tsupport_ofReal g' ▸ hx)) C₀ C b hgC hR jX hjY hjX v
     fun a ↦ hY _ (S a).property
   -- The controlling seminorm dominates the norm of `Λ (L P)`.
   obtain ⟨ρ, hρ, hle⟩ := (Λ.comp (L.restrictScalars ℝ)).exists_seminorm_forall_norm_le ℂ
@@ -313,7 +314,7 @@ section chart cutoffs for `E`, one of which does not vanish at each given point 
 
 `‖φ (P u)_v‖_{H^{s-m,p}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{H^{s,p}}`.
 
-The set `K` comes from the proper support of `P`, and `c` is the value at `P` of the seminorm of
+For a constant that is a continuous seminorm of `P`, for a given compact set `K`, see
 `TauCeti.exists_seminorm_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le`. -/
 theorem exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le
     {p : ℝ≥0∞} [Fact (1 ≤ p)]

@@ -40,8 +40,8 @@ Over a σ-compact manifold `M`, not necessarily compact, the operators need not 
 and the supports of `P Φ` need not be locally bounded in `P`. The pointwise statements hold in the
 following form, for operators `T a` depending additively and continuously on `a` in a real F-space
 `A`: `(T a) Φ` depends continuously on `a` if all the tests `(T a) Φ` are supported in one compact
-set, and `(T a)ᵗ φ` depends continuously on `a` if every `T a` vanishes on the sections vanishing on
-one compact set `K`. For compact `M` this applies to `T = id` and `K = M`.
+set, and `(T a)ᵗ φ` depends continuously on `a` if every `T a` vanishes on the sections vanishing
+near one compact set `K`. For compact `M` this applies to `T = id` and `K = M`.
 
 ## The argument
 
@@ -68,7 +68,7 @@ holds over σ-compact manifolds, the others over compact ones.
   `continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset`: the
   action on a bundle test and the density transpose of a dual-density test, for families of
   operators whose outputs on the test have a common compact support, respectively which vanish on
-  the sections vanishing on a fixed compact set.
+  the sections vanishing near a fixed compact set.
 * `continuous_sectionPseudodifferentialCLM`: the action on bundle tests depends continuously on `P`,
   for uniform convergence on bounded sets, and in particular pointwise
   (`continuous_sectionPseudodifferentialCLM_apply`).
@@ -157,11 +157,11 @@ variable [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
 /-- **The density transposes of a family of operators are continuous on tests.** Over a σ-compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, let `T a` be classical pseudodifferential operators
 `Γ(E) → Γ(F)` of order `m`, depending additively and continuously on `a` in a real F-space `A`, and
-vanishing on the sections vanishing on one compact set `K`. Then for every dual-density test `φ` of
-`F` the dual-density test `(T a)ᵗ φ` of `E` depends continuously on `a`, in the test topology. -/
+vanishing on the sections vanishing near one compact set `K`. Then for every dual-density test `φ`
+of `F` the dual-density test `(T a)ᵗ φ` of `E` depends continuously on `a`, in the test topology. -/
 theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset
     (hT : Continuous T) {K : Set M} (hK : IsCompact K)
-    (hTK : ∀ a u, (∀ x ∈ K, u x = 0) → (T a).val u = 0)
+    (hTK : ∀ a u, (∀ᶠ x in 𝓝ˢ K, u x = 0) → (T a).val u = 0)
     (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F) :
     Continuous fun a ↦ (sectionPseudodifferentialCLM (T a).val (T a).property).densityTranspose φ
       := by
@@ -179,7 +179,7 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall
       funext fun _ ↦ map_add _ _ _
   refine continuous_of_injective_comp_of_forall_tsupport_subset e hK
     (fun a ↦ tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed
-      (fun u hu ↦ hTK a u fun x hx ↦ hu.self_of_nhdsSet x hx) φ) g
+      (hTK a) φ) g
     (continuous_pi fun t ↦ ContinuousLinearMap.continuous _)
     (fun ψ ψ' h ↦ ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun t ↦ by
       rw [ofSectionApplyCLM_apply, ofSectionApplyCLM_apply]
@@ -275,7 +275,8 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply
       (W := W) (F := F) m) := IsScalarTower.continuousSMul ℂ
   continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset
     (T := AddMonoidHom.id _) continuous_id isCompact_univ
-    (fun P u hu ↦ by rw [show u = 0 from ContMDiffSection.ext fun x ↦ hu x trivial, map_zero]) φ
+    (fun P u hu ↦ by
+      rw [show u = 0 from ContMDiffSection.ext fun x ↦ hu.self_of_nhdsSet x trivial, map_zero]) φ
 
 /-- **The density transpose depends continuously on the operator**, for the topology of uniform
 convergence on bounded sets of dual-density tests. -/

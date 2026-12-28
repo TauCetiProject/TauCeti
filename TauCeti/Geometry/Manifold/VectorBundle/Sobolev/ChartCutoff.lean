@@ -486,10 +486,8 @@ theorem exists_forall_norm_le_of_isLocallyAt [Fintype ι] [Fintype κ]
   have hN' (r : ℝ) (f) : ∃ g g' : BundleTest I F V, closure {x | g x ≠ 0} ⊆ K ∧
       closure {x | g' x ≠ 0} ⊆ K ∧ ∀ T, N' r T f = (T g : ℂ) + Complex.I * (T g' : ℂ) := by
     obtain ⟨g, g', hg, hg', hf⟩ := hN f
-    have hs (g : BundleTest I F V) : {x | (r • g) x ≠ 0} ⊆ {x | g x ≠ 0} := fun x hx h ↦
-      hx (by simp [h])
-    exact ⟨r • g, r • g', (closure_mono (hs g)).trans hg, (closure_mono (hs g')).trans hg',
-      fun T ↦ by simp [N', hf]; ring⟩
+    exact ⟨r • g, r • g', (BundleTest.tsupport_smul_subset r g).trans hg,
+      (BundleTest.tsupport_smul_subset r g').trans hg', fun T ↦ by simp [N', hf]; ring⟩
   obtain ⟨Λ, hΛ⟩ := exists_continuousLinearMap_of_isLocallyAt C b hK hKC hN'
     (fun T f ↦ (continuous_ofReal.mul continuous_const).congr fun r ↦ (by simp [N'] :
       (r : ℂ) * N T f = N' r T f)) hR jX hjY hjX fun r T hT ↦ by

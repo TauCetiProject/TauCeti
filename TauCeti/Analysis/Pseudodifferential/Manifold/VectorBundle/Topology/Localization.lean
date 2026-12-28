@@ -195,35 +195,34 @@ private theorem exists_forall_apply_eq_smul_sum {A α : Type*} [AddCommGroup A] 
     fun a u ↦ congrArg (f • ·) (hT_apply a (g • u))⟩
 
 /-- **Localized pieces of operators factor through finitely many classical symbols.** Let `f` and
-`g` be compactly supported smooth functions on a manifold modelled on `ℝⁿ`, `n ≠ 0`, not necessarily
-compact. There are continuous linear maps `L`, from the classical pseudodifferential operators
-`Γ(E) → Γ(F)` of order `m` to a finite power of the classical symbols of order `m`, and `S`, in the
-other direction, with `S (L P) = f P g` for every `P`. For all tuples `a` of symbols, the outputs of
-`S a` are supported in the support of `f`, and `S a` vanishes on the sections vanishing on the
-support of `g`. -/
-theorem exists_forall_apply_eq_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-    (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
+`g` be compactly supported smooth complex-valued functions on a manifold modelled on `ℝⁿ`, `n ≠ 0`,
+not necessarily compact. There are continuous linear maps `L`, from the classical
+pseudodifferential operators `Γ(E) → Γ(F)` of order `m` to a finite power of the classical symbols
+of order `m`, and `S`, in the other direction, with `S (L P) = f P g` for every `P`. For all tuples
+`a` of symbols, the outputs of `S a` are supported in the support of `f`, and `S a` vanishes on the
+sections vanishing on the support of `g`. -/
+theorem exists_forall_apply_eq_smul_comp_smul
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) :
     ∃ (α : Type u) (_ : Fintype α)
       (L : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
         (F := F) m →L[ℂ] (α → ClassicalSymbol n ℂ ℂ m))
       (S : (α → ClassicalSymbol n ℂ ℂ m) →L[ℂ]
         sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
           (F := F) m),
-      (∀ P, (S (L P)).val =
-        ContMDiffMap.ofReal f • (P.val ∘ₗ (ContMDiffMap.ofReal g • LinearMap.id))) ∧
+      (∀ P, (S (L P)).val = f • (P.val ∘ₗ (g • LinearMap.id))) ∧
       (∀ a u, ((S a).val u).tsupport ⊆ tsupport f) ∧
       ∀ a u, (∀ x ∈ tsupport g, u x = 0) → (S a).val u = 0 := by
   obtain ⟨α, _, x, y, ρ, θ, χ, hρ, hθ, hχ, v, ℓ, ℓ', σ, h⟩ :=
     exists_forall_apply_eq_sum_entry_apply_smul n V E W F hg.isCompact hf.isCompact
   obtain ⟨ι, _, e, he, φ, ψ, φ₁, ψ₁, hQ⟩ :=
-    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization (m := m)
-      (ContMDiffMap.hasCompactSupport_ofReal.2 hf) (ContMDiffMap.hasCompactSupport_ofReal.2 hg)
+    exists_forall_mulLeft_comp_comp_mulLeft_eq_sum_chartQuantization (m := m) hf hg
   -- The scalar operator `Q i a`, quantizing the symbols `a (i, ·)`, replaces the entry `Pᵢ`.
   let Q (i : α) : (α × ι → ClassicalSymbol n ℂ ℂ m) →L[ℂ]
       classicalPseudodifferentialOperators (n := n) (M := M) m :=
     ∑ j, ((e j).chartQuantizationCLM (he j) (φ₁ j) (ψ₁ j)).comp (.proj (i, j))
-  obtain ⟨S, hS⟩ := exists_forall_apply_eq_smul_sum Q (fun i ↦ trivializationAt V E (x i)) ρ hρ ℓ σ
-    (ContMDiffMap.ofReal f) (ContMDiffMap.ofReal g)
+  obtain ⟨S, hS⟩ :=
+    exists_forall_apply_eq_smul_sum Q (fun i ↦ trivializationAt V E (x i)) ρ hρ ℓ σ f g
   let L : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
       (F := F) m →L[ℂ] (α × ι → ClassicalSymbol n ℂ ℂ m) := .pi fun p ↦
     ⟨(e p.2).chartCompressionSymbol (he p.2) (φ p.2) (ψ p.2) ∘ₗ
@@ -237,7 +236,7 @@ theorem exists_forall_apply_eq_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, Coordinat
     by_cases hz : f z = 0
     · simp [hz]
     -- At `z`, both sides are `f(z)` times a sum of scalar operators applied to `g ρᵢ ℓᵢ(tᵢ u)`.
-    have hgu : ∀ z ∉ tsupport g, (ContMDiffMap.ofReal g • u) z = 0 := fun z hz ↦ by
+    have hgu : ∀ z ∉ tsupport g, (g • u) z = 0 := fun z hz ↦ by
       simp [image_eq_zero_of_notMem_tsupport hz]
     simp only [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffSection.coe_sum,
       Finset.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
@@ -247,10 +246,10 @@ theorem exists_forall_apply_eq_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, Coordinat
       (ℓ i) u) z) (hQ (entry (trivializationAt V E (x i)) (θ i) (hθ i) (v i)
         (trivializationAt W F (y i)) (χ i) (hχ i) (ℓ' i) P))
     simpa [Q, L, hz, ← Finset.mul_sum] using this.symm
-  · rw [ContMDiffSection.tsupport_def, hS]
-    refine closure_mono fun z hz h0 ↦ hz ?_
-    simp [ContMDiffSection.smul_apply_of_normedAlgebra, h0]
-  · have h0 : ContMDiffMap.ofReal g • u = 0 := ContMDiffSection.ext fun z ↦ by
+  · rw [hS]
+    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
+      inter_subset_left
+  · have h0 : g • u = 0 := ContMDiffSection.ext fun z ↦ by
       by_cases hz : z ∈ tsupport g
       · simp [hu z hz]
       · simp [image_eq_zero_of_notMem_tsupport hz]

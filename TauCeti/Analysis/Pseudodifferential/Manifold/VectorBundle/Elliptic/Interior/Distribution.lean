@@ -56,9 +56,8 @@ then give the estimate for `φ (P u)_v` by the closed graph theorem
 parametrix `Q`, write `u = Q (P u) - (Q ∘ P - 1) u` and apply this to `Q`, of order `-m`, and to
 `Q ∘ P - 1`, of order `-∞`. The Hölder estimate is the Besov estimate for `p = q = ∞`.
 
-## Main declarations
+## Main results
 
-* `TauCeti.SectionChartCutoff`: the bundle chart cutoffs reading distributional sections.
 * `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besselPotentialSpace_le_add` and
   `TauCeti.IsSectionClassicalElliptic.exists_isCompact_forall_norm_besovSpace_le_add`: interior
   elliptic estimates in `H^{s,p}` and `B^s_{p,q}`.
@@ -102,15 +101,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   [∀ x, ContinuousSMul ℝ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
-
-variable (n M V E) in
-/-- A **section chart cutoff** for the bundle `E`: a chart of `M`, a frame of the dual-density
-bundle `Hom(E, |Λ|)` over its source, and a complex test function on the chart target. It reads
-distributional sections of `E` as tempered distributions on `ℝⁿ`
-(`TauCeti.BundleChartCutoff.localization`). -/
-abbrev SectionChartCutoff :=
-  BundleChartCutoff 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
-    (fun x : M ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
 
 /-- The readings of `P u` through `C₀` only involve the values of `u` on tests supported in a fixed
 compact set. -/
