@@ -194,6 +194,7 @@ theorem table_smul_of_ne {k : Fin 4} (hk : k ≠ 0) (c : R) (τ : SquareTerm R X
 
 end SMul
 
+/-- Scaling the table of the party `0` by `c` scales every coordinate of the square term by `c`. -/
 @[simp]
 theorem coeff_smul [NonUnitalSemiring R] (c : R) (τ : SquareTerm R X) (x : Fin 4 → X) :
     (c • τ).coeff x = c * τ.coeff x := by
