@@ -43,8 +43,8 @@ satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the 
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
 near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
-More generally, if `t` and `t * a` are within `δ < 1` and `ε` of `1`, then
-`‖a - 1‖ ≤ (δ + ε) / (1 - δ)` (`NormedRing.norm_sub_one_le_of_norm_mul_sub_one_le`).
+A companion bound controls a right factor: if `t` and `t * a` are within `δ < 1` and `ε` of
+`1`, then `‖a - 1‖ ≤ (δ + ε) / (1 - δ)` (`NormedRing.norm_sub_one_le_of_norm_mul_sub_one_le`).
 
 For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
 (`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
