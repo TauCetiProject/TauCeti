@@ -67,7 +67,7 @@ def f4SimpleRootCoeff : (Fin 4 ⊕ Fin 4) → Fin 26 → ℤ
       rfl
 
 private theorem f4SimpleRootTable_root_zero_cases (k : Fin 4 ⊕ Fin 4) (b : Fin 26)
-    (β : Fin 48) (hβ : f4Length β = 1) (hw : f4ShortRootWeight b = f4Root β)
+    (β : Fin 48) (hw : f4ShortRootWeight b = f4Root β)
     (hcoeff : (f4SimpleRootCoeff k b : ZMod 2) = 0) :
     β = f4SignedSimpleRootIndex k ∨
       (f4Length (f4SignedSimpleRootIndex k) = 1 ∧
@@ -82,7 +82,7 @@ private theorem f4SimpleRootTable_root_zero_cases (k : Fin 4 ⊕ Fin 4) (b : Fin
   | inl i =>
       simp only [f4SignedSimpleRootIndex_inl]
       simp only [f4OppositeRootIndex_castAdd]
-      rw [f4Length_def] at hβ ⊢
+      rw [f4Length_def]
       simp only [f4SimplyConnectedRootDatum_pairing]
       revert i b β
       decide +kernel
@@ -90,7 +90,7 @@ private theorem f4SimpleRootTable_root_zero_cases (k : Fin 4 ⊕ Fin 4) (b : Fin
       simp only [f4SignedSimpleRootIndex_inr]
       simp only [f4OppositeRootIndex_f4OppositeRootIndex]
       simp only [f4OppositeRootIndex_castAdd]
-      rw [f4Length_def] at hβ ⊢
+      rw [f4Length_def]
       simp only [f4SimplyConnectedRootDatum_pairing]
       revert i b β
       decide +kernel
@@ -107,7 +107,7 @@ private theorem f4SimpleRootTable_coeff_eq_one (k : Fin 4 ⊕ Fin 4) (b : Fin 26
       decide +kernel
 
 private theorem f4SimpleRootTable_root_nonzero_cases (k : Fin 4 ⊕ Fin 4) (b : Fin 26)
-    (β : Fin 48) (hβ : f4Length β = 1) (hw : f4ShortRootWeight b = f4Root β)
+    (β : Fin 48) (hw : f4ShortRootWeight b = f4Root β)
     (hcoeff : (f4SimpleRootCoeff k b : ZMod 2) ≠ 0) :
     β = f4OppositeRootIndex (f4SignedSimpleRootIndex k) ∨
       ∃ γ : Fin 48, f4Length γ = 1 ∧
@@ -117,14 +117,14 @@ private theorem f4SimpleRootTable_root_nonzero_cases (k : Fin 4 ⊕ Fin 4) (b : 
   | inl i =>
       simp only [f4SignedSimpleRootIndex_inl, f4SimpleRootTarget]
       simp only [f4OppositeRootIndex_castAdd]
-      rw [f4Length_def] at hβ ⊢
+      rw [f4Length_def]
       revert i b β
       decide +kernel
   | inr i =>
       simp only [f4SignedSimpleRootIndex_inr, f4SimpleRootTarget]
       simp only [f4OppositeRootIndex_f4OppositeRootIndex]
       simp only [f4OppositeRootIndex_castAdd]
-      rw [f4Length_def] at hβ ⊢
+      rw [f4Length_def]
       revert i b β
       decide +kernel
 
@@ -173,11 +173,11 @@ private theorem f4ShortRootSignedSimpleAdjoint_basis_root_of_coeff_eq_zero (k : 
         f4ShortRootLieIdealBasis (f4SimpleRootTarget k b) := by
   have hw : f4ShortRootWeight b = f4Root β :=
     (f4ShortRootWeightIndexEquiv_apply_eq_inl_iff b ⟨β, hβ⟩).mp hb
-  have hzero := f4SimpleRootTable_root_zero_cases k b β hβ hw hcoeff
+  have hzero := f4SimpleRootTable_root_zero_cases k b β hw hcoeff
   have haction : f4ShortRootSignedSimpleAdjoint k (f4ShortRootLieIdealBasis b) = 0 := by
     apply Subtype.ext
     rw [coe_f4ShortRootSignedSimpleAdjoint_apply, ZeroMemClass.coe_zero,
-      coe_f4ShortRootLieIdealBasis_of_weight_eq_root b β hβ hw]
+      coe_f4ShortRootLieIdealBasis_of_weight_eq_root b β hw]
     rcases hzero with heq | hlong | hnone
     · subst β
       exact lie_self _
@@ -248,7 +248,7 @@ private theorem f4ShortRootSignedSimpleAdjoint_basis_root_of_coeff_ne_zero (k : 
   have hw : f4ShortRootWeight b = f4Root β :=
     (f4ShortRootWeightIndexEquiv_apply_eq_inl_iff b ⟨β, hβ⟩).mp hb
   have hcoeff' := f4SimpleRootTable_coeff_eq_one k b hcoeff
-  have hone := f4SimpleRootTable_root_nonzero_cases k b β hβ hw hcoeff
+  have hone := f4SimpleRootTable_root_nonzero_cases k b β hw hcoeff
   have hscalar : f4ShortRootLieIdealBasis (f4SimpleRootTarget k b) =
       (f4SimpleRootCoeff k b : ZMod 2) •
         f4ShortRootLieIdealBasis (f4SimpleRootTarget k b) := by
@@ -268,21 +268,18 @@ private theorem f4SimpleRootTable_cartan_column (k : Fin 4 ⊕ Fin 4)
         -(f4SimplyConnectedRootDatum.pairing (f4SignedSimpleRootIndex k)
           (Fin.castAdd 44 s) : ZMod 2) ∧
       ((f4SimpleRootCoeff k b : ZMod 2) = 0 ∨
-        ∃ _hα : f4Length (f4SignedSimpleRootIndex k) = 1,
-          f4ShortRootWeight (f4SimpleRootTarget k b) =
-            f4Root (f4SignedSimpleRootIndex k)) := by
+        f4ShortRootWeight (f4SimpleRootTarget k b) =
+          f4Root (f4SignedSimpleRootIndex k)) := by
   rcases hbs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     cases k with
     | inl i =>
         simp only [f4SignedSimpleRootIndex_inl, f4SimpleRootTarget,
           f4SimplyConnectedRootDatum_pairing]
-        rw [f4Length_def]
         revert i
         decide +kernel
     | inr i =>
         simp only [f4SignedSimpleRootIndex_inr, f4SimpleRootTarget,
           f4OppositeRootIndex_castAdd, f4SimplyConnectedRootDatum_pairing]
-        rw [f4Length_def]
         revert i
         decide +kernel
 
@@ -324,12 +321,11 @@ private theorem f4ShortRootSignedSimpleAdjoint_basis_cartan (k : Fin 4 ⊕ Fin 4
       (y : f4ModularChevalleyLieAlgebra)) hadj).trans
         (coe_f4ShortRootAdjoint_simpleCoroot (f4SignedSimpleRootIndex k) _ hs)).trans (by
           rw [hcast, hscalar])
-  rcases hcase with hzero | hnonzero
+  rcases hcase with hzero | htarget
   · apply Subtype.ext
     simpa only [hzero, zero_smul, Submodule.coe_zero] using haction
-  · obtain ⟨hα, htarget⟩ := hnonzero
-    have htargetvec :=
-      coe_f4ShortRootLieIdealBasis_of_weight_eq_root _ _ hα htarget
+  · have htargetvec :=
+      coe_f4ShortRootLieIdealBasis_of_weight_eq_root _ _ htarget
     apply Subtype.ext
     calc
       (f4ShortRootSignedSimpleAdjoint k (f4ShortRootLieIdealBasis b) :

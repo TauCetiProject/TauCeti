@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.WittVector.Big.Comonad
 
+import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Data.PNat.PrimesLift
 
@@ -41,6 +43,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 ## Main results
 
 * `TauCeti.ArithmeticLambdaStructure.adams_adams`: `ψ_m ∘ ψ_n = ψ_{mn}`.
+* `TauCeti.ArithmeticLambdaStructure.adams_algebraMap`: `ψ_n` fixes the image of a ring that is epi
+  over `ℤ`.
 * `TauCeti.ArithmeticLambdaStructure.adams_eq_pow_of_coaction_eq_teichmuller`: if `s(x) = [x]`,
   then `ψ_n(x) = x ^ n`.
 * `TauCeti.ArithmeticLambdaStructure.adams_sub_pow_mem_span`: `ψ_p(a) ≡ a ^ p` modulo `p`.
@@ -110,6 +114,13 @@ theorem ghostComponent_coaction (n : ℕ+) (a : A) :
 theorem adams_one : Λ.adams 1 = RingHom.id A := by
   ext a
   simp [← ghostComponent_coaction]
+
+/-- The Adams operations fix the image of a ring that is epi over `ℤ`, for instance a localization
+of `ℤ`. -/
+@[simp]
+theorem adams_algebraMap {R : Type*} [CommRing R] [Algebra R A] [Algebra.IsEpi ℤ R] (n : ℕ+)
+    (r : R) : Λ.adams n (algebraMap R A r) = algebraMap R A r :=
+  Algebra.IsEpi.ringHom_apply_algebraMap_eq (Λ.adams n) (RingHom.id A) r
 
 /-- **Adams operations on elements of rank one**: if `s(x) = [x]`, then `ψ_n(x) = x ^ n`. -/
 theorem adams_eq_pow_of_coaction_eq_teichmuller {x : A} (h : Λ.coaction x = teichmuller ⊤ x)

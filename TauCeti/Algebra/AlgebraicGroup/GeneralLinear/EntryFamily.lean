@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.HopfAlgebra.Adjoin
+import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # The matrix coefficients of a representation and its dual
@@ -73,12 +75,10 @@ theorem entriesAndInv_pointsMulEquiv_mapDomain (φ : coordinateHopfAlgebra R n �
 matrix, generate the coordinate ring. -/
 theorem adjoin_range_entryFamily {φ : coordinateHopfAlgebra R n →ₐc[R] H}
     (hφ : Function.Surjective φ) : Algebra.adjoin R (Set.range (entryFamily φ)) = ⊤ := by
-  have h := congrArg (Subalgebra.map (φ : coordinateHopfAlgebra R n →ₐ[R] H))
-    (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
-  rw [Algebra.map_top, (AlgHom.range_eq_top _).2 hφ, AlgHom.map_adjoin, Set.image_union,
-    ← Set.range_comp, ← Set.range_comp] at h
   rw [entryFamily, Set.Sum.elim_range]
-  simpa only [genericMatrix_apply] using! h
+  simpa only [genericMatrix_apply, BialgHomClass.map_antipode] using
+    BialgHomClass.adjoin_range_union_antipode_eq_top hφ
+      (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
 
 /-- If `r : G → GL_n` is a closed immersion, the entries of `r(x)` and `r(x)⁻¹` embed the points of
 `G` over a T1 topological ring as a closed subset of affine space. -/
