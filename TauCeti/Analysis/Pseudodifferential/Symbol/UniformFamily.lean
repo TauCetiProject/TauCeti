@@ -19,9 +19,10 @@ the symbol estimates
 
 hold with constants independent of the position and of `i`. These are the bounded sets of uniform
 symbols. Uniform families are closed under the linear operations, under differentiation, under the
-shifted frequency Laplacian (`TauCeti.Symbol.IsUniformFamily.iterate_oneSubFrequencyLaplacian`) and
-under `TauCeti.Symbol.map`. An estimate proved with one constant for every uniform family is an
-estimate by finitely many of the constants of the symbols:
+shifted frequency Laplacian (`TauCeti.Symbol.IsUniformFamily.iterate_oneSubFrequencyLaplacian`),
+under `TauCeti.Symbol.map` and under pointwise composition
+(`TauCeti.Symbol.IsUniformFamily.symbolComp`). An estimate proved with one constant for every
+uniform family is an estimate by finitely many of the constants of the symbols:
 
 * `TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniformFamily`, for a positively
   homogeneous function of one symbol;
@@ -166,6 +167,21 @@ theorem IsUniformFamily.map {a : ι → Symbol n V W m} (ha : IsUniformFamily a)
   ⟨‖Φ‖ * C, fun i x ξ ↦ by
     rw [mixedDeriv_map, mul_assoc]
     exact Φ.le_opNorm_of_le (hC i x ξ)⟩
+
+/-- The pointwise compositions `aᵢ ∘ bᵢ` of the members of two uniform families form a uniform
+family. -/
+theorem IsUniformFamily.symbolComp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m} (ha : IsUniformFamily a)
+    (hb : IsUniformFamily b) :
+    IsUniformFamily fun i ↦ (a i).comp (b i) := by
+  choose C hC using isUniformFamily_iff.1 ha
+  choose D hD using isUniformFamily_iff.1 hb
+  have h i : ((a i).comp (b i)).coefficient =
+      fun p ↦ ((a i).coefficient p).comp ((b i).coefficient p) := funext (coefficient_comp _ _)
+  exact isUniformFamily_iff.2 fun α β ↦ ⟨_, fun i x ξ ↦
+    (congrArg (‖mixedDeriv α β · x ξ‖) (h i)).trans_le <|
+      norm_mixedDeriv_comp_le (a i).contDiff_coefficient (b i).contDiff_coefficient
+        (fun s t ↦ hC s t i x ξ) (fun s t ↦ hD s t i x ξ) α β⟩
 
 /-- The shifted frequency Laplacian `1 - Δ_ξ` maps uniform families to uniform families. -/
 theorem IsUniformFamily.oneSubFrequencyLaplacian {a : ι → Symbol n V W m}

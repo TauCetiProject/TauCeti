@@ -47,6 +47,13 @@ theorem normOneInfinityType_embedding (e : InfinitePlace E → ℤ) (w : Infinit
     normOneInfinityType e w.embedding = e w := by
   simp [normOneInfinityType]
 
+omit [NumberField E] [IsCMField E] in
+/-- The zero weight gives the zero algebraic infinity type. -/
+@[simp]
+theorem normOneInfinityType_zero : normOneInfinityType (0 : InfinitePlace E → ℤ) = 0 := by
+  funext τ
+  simp [normOneInfinityType]
+
 /-- The exponent of `normOneInfinityType e` at the conjugate of `w.embedding` is `-e(w)`. -/
 @[simp]
 theorem normOneInfinityType_conjugate (e : InfinitePlace E → ℤ) (w : InfinitePlace E) :
