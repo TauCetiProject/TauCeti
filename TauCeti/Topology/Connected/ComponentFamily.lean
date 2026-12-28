@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Indexed families of connected components
@@ -26,6 +27,9 @@ Then each set lies in `s` (`TauCeti.IsComponentFamily.subset`) and the sets cove
 (`TauCeti.IsComponentFamily.isPreconnected`), contains every preconnected subset of `s` which it
 meets (`TauCeti.IsComponentFamily.subset_of_isPreconnected`), and is closed when `s` is
 (`TauCeti.IsComponentFamily.isClosed`).
+
+A locally finite, pairwise disjoint family of closed connected sets is the family of connected
+components of its union (`LocallyFinite.isComponentFamily_iUnion`).
 -/
 
 public section
@@ -120,5 +124,35 @@ theorem isClosed (hs : IsClosed s) (a : ι) : IsClosed (U a) := by
   exact hs.connectedComponentIn
 
 end IsComponentFamily
+
+/-- A locally finite, pairwise disjoint family of closed connected sets is the family of connected
+components of its union. -/
+theorem _root_.LocallyFinite.isComponentFamily_iUnion {U : ι → Set X} (hf : LocallyFinite U)
+    (hU : ∀ a, IsClosed (U a)) (hc : ∀ a, IsConnected (U a)) (hdisj : Pairwise (Disjoint on U)) :
+    IsComponentFamily (⋃ a, U a) U where
+  nonempty a := (hc a).nonempty
+  eq_connectedComponentIn a x hx := by
+    refine ((hc a).isPreconnected.subset_connectedComponentIn hx (subset_iUnion U a)).antisymm
+      fun y hy ↦ ?_
+    set C := connectedComponentIn (⋃ a, U a) x
+    have hC : ⋃ b, U b ∩ C = C := by
+      rw [← iUnion_inter, inter_eq_right]
+      exact connectedComponentIn_subset _ _
+    have hxC : x ∈ C := mem_connectedComponentIn (mem_iUnion_of_mem a hx)
+    obtain ⟨b, hyb, -⟩ := mem_iUnion.1 (hC.symm ▸ hy)
+    -- The traces of the sets on the component `C` are linked by a chain of meeting traces, but
+    -- distinct traces do not meet.
+    have hchain := IsPreconnected.transGen_of_iUnion_of_isClosed
+      (hf.subset fun b ↦ inter_subset_left (t := C))
+      (hC.symm ▸ isPreconnected_connectedComponentIn)
+      (fun b ↦ (hU b).inter (hf.isClosed_iUnion hU).connectedComponentIn) a b
+      ⟨x, hx, hxC⟩ ⟨y, hyb, hy⟩
+    have hab : a = b := Relation.transGen_minimal
+      (fun _ _ ⟨z, hk, hl⟩ ↦ hdisj.eq (not_disjoint_iff.2 ⟨z, hk.1, hl.1⟩)) a b hchain
+    exact hab ▸ hyb
+  injective a b hab := hdisj.eq fun h ↦ by
+    rw [onFun, hab, disjoint_self] at h
+    exact (hc b).nonempty.ne_empty h
+  subset_iUnion := Subset.rfl
 
 end TauCeti
