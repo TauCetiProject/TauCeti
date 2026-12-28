@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 
 /-!
 # Consistency of M- and Z-estimators
@@ -19,9 +19,10 @@ vary with the index.
   well separated (for every `ε > 0` there is `η > 0` with `M(θ) ≤ M(θ₀) - η` whenever
   `d(θ, θ₀) ≥ ε`), and `Mₙ(θ̂ₙ) ≥ Mₙ(θ₀) - Rₙ` with `Rₙ → 0` in probability, then `θ̂ₙ → θ₀` in
   probability.
-* **Monotone estimating functions.** If the random functions `Ψₙ : ℝ → ℝ` are nondecreasing,
-  `Ψₙ(θ) → Ψ(θ)` in probability for every `θ`, `Ψ(θ₀ - ε) < 0 < Ψ(θ₀ + ε)` for every `ε > 0`, and
-  `Ψₙ(θ̂ₙ) → 0` in probability, then `θ̂ₙ → θ₀` in probability.
+* **Monotone estimating functions.** On a subset of ℝ, suppose the random functions
+  `Ψₙ` are nondecreasing and converge pointwise in probability to `Ψ`. If `Ψ` takes negative
+  values arbitrarily close to `θ₀` on the left and positive values arbitrarily close on the
+  right, then `Ψₙ(θ̂ₙ) → 0` in probability implies `θ̂ₙ → θ₀` in probability.
 
 No measurability of the criteria, the estimating functions or the estimators is assumed, and the
 measures need not be finite: `TauCeti.TendstoInProbability` measures every event by the outer
@@ -53,7 +54,7 @@ variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpac
 /-- **Consistency of approximate maximizers** (van der Vaart, Theorem 5.7). Let the random
 criteria `Mn i ω` converge to `M` uniformly in probability, `sup_θ |Mn i ω θ - M θ| → 0` with
 `|Mn i ω · - M ·|` bounded above eventually and almost everywhere, let the maximum of `M` at `θ₀`
-be well separated, and let `θhat i ω` maximize `Mn i ω` up to `R i ω`, eventually and almost
+be well separated, and suppose `Mn i ω θ₀ ≤ Mn i ω (θhat i ω) + R i ω` eventually and almost
 everywhere, with `R → 0` in probability. Then `θhat → θ₀` in probability. -/
 theorem tendstoInProbability_of_isWellSeparated {Θ : Type*} [Dist Θ] (μ : ∀ i, Measure (Ω i))
     (Mn : ∀ i, Ω i → Θ → ℝ) (M : Θ → ℝ) (θ₀ : Θ)
@@ -65,15 +66,13 @@ theorem tendstoInProbability_of_isWellSeparated {Θ : Type*} [Dist Θ] (μ : ∀
     TendstoInProbability μ θhat l θ₀ := by
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   obtain ⟨η, hη, hsepη⟩ := hsep ε hε
-  have hlim := (tendstoInProbability_iff_dist.1 hunif (η / 3) (by positivity)).add
-    (tendstoInProbability_iff_dist.1 hR (η / 3) (by positivity))
-  rw [add_zero] at hlim
+  have hlim := tendstoInProbability_iff_dist.1 (hunif.prodMk hR) (η / 3) (by positivity)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (.of_forall fun _ ↦ bot_le) ?_
   filter_upwards [hbdd, hmax] with i hbi hmi
-  refine (measure_mono_ae ?_).trans (measure_union_le _ _)
+  refine measure_mono_ae ?_
   filter_upwards [hbi, hmi] with ω hb hm hω
-  simp only [mem_ofPred_eq, mem_union, Real.dist_eq, sub_zero] at hω ⊢
+  simp only [Prod.dist_eq, le_max_iff, Real.dist_eq, sub_zero] at hω ⊢
   -- on this event `η ≤ 2 sup_θ |Mn - M| + R`, so one of the two terms is at least `η / 3`
   have h₁ := abs_le.1 (le_ciSup hb (θhat i ω))
   have h₂ := abs_le.1 (le_ciSup hb θ₀)
@@ -82,42 +81,40 @@ theorem tendstoInProbability_of_isWellSeparated {Θ : Type*} [Dist Θ] (μ : ∀
   linarith [abs_lt.1 h.1, abs_lt.1 h.2]
 
 /-- **Consistency of near zeros of monotone estimating functions** (van der Vaart, Lemma 5.10).
-Let the random functions `Ψn i ω : ℝ → ℝ` be nondecreasing, eventually and almost everywhere,
-with `Ψn i · θ → Ψ θ` in probability for every `θ`, let `Ψ (θ₀ - ε) < 0 < Ψ (θ₀ + ε)` for every
-`ε > 0`, and let `Ψn i ω (θhat i ω) → 0` in probability. Then `θhat → θ₀` in probability. -/
-theorem tendstoInProbability_of_monotone (μ : ∀ i, Measure (Ω i)) (Ψn : ∀ i, Ω i → ℝ → ℝ)
-    (Ψ : ℝ → ℝ) (θ₀ : ℝ)
+Let `Θ` be a subset of ℝ and let `Ψn i ω : Θ → ℝ` be nondecreasing eventually and almost
+everywhere, with `Ψn i · θ → Ψ θ` in probability for every `θ`. Suppose there are points
+`a < θ₀ < b` arbitrarily close to `θ₀` with `Ψ a < 0 < Ψ b`. If `Ψn i ω (θhat i ω) → 0` in
+probability, then `θhat → θ₀` in probability. -/
+theorem tendstoInProbability_of_monotone {Θ : Set ℝ} (μ : ∀ i, Measure (Ω i))
+    (Ψn : ∀ i, Ω i → Θ → ℝ) (Ψ : Θ → ℝ) (θ₀ : Θ)
     (hmono : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, Monotone (Ψn i ω))
     (hconv : ∀ θ, TendstoInProbability μ (fun i ω ↦ Ψn i ω θ) l (Ψ θ))
-    (hsign : ∀ ε > 0, Ψ (θ₀ - ε) < 0 ∧ 0 < Ψ (θ₀ + ε)) (θhat : ∀ i, Ω i → ℝ)
+    (hsign : ∀ ε > 0, ∃ a b : Θ, (θ₀ : ℝ) - ε ≤ a ∧ a < θ₀ ∧ θ₀ < b ∧
+      (b : ℝ) ≤ θ₀ + ε ∧ Ψ a < 0 ∧ 0 < Ψ b)
+    (θhat : ∀ i, Ω i → Θ)
     (hzero : TendstoInProbability μ (fun i ω ↦ Ψn i ω (θhat i ω)) l 0) :
     TendstoInProbability μ θhat l θ₀ := by
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
-  obtain ⟨hlo, hhi⟩ := hsign ε hε
-  -- `c` is half the smaller of the two distances of `Ψ (θ₀ ∓ ε)` from `0`
-  set c := min (-Ψ (θ₀ - ε)) (Ψ (θ₀ + ε)) / 2 with hc
+  obtain ⟨a, b, ha, _, _, hb, hlo, hhi⟩ := hsign ε hε
+  -- Half the smaller distance of the two bracketing values from zero.
+  set c := min (-Ψ a) (Ψ b) / 2 with hc
   have hc0 : 0 < c := half_pos (lt_min (neg_pos.2 hlo) hhi)
-  have hlim := ((tendstoInProbability_iff_dist.1 (hconv (θ₀ - ε)) c hc0).add
-    (tendstoInProbability_iff_dist.1 (hconv (θ₀ + ε)) c hc0)).add
-    (tendstoInProbability_iff_dist.1 hzero c hc0)
-  rw [add_zero, add_zero] at hlim
+  have hlim := tendstoInProbability_iff_dist.1 (((hconv a).prodMk (hconv b)).prodMk hzero) c hc0
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (.of_forall fun _ ↦ bot_le) ?_
   filter_upwards [hmono] with i hmi
-  refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
-    (add_le_add_left (measure_union_le _ _) _))
+  refine measure_mono_ae ?_
   filter_upwards [hmi] with ω hm hω
-  simp only [mem_ofPred_eq, mem_union, Real.dist_eq, sub_zero] at hω ⊢
-  have hc₁ : c ≤ -Ψ (θ₀ - ε) / 2 := by rw [hc]; gcongr; exact min_le_left _ _
-  have hc₂ : c ≤ Ψ (θ₀ + ε) / 2 := by rw [hc]; gcongr; exact min_le_right _ _
+  simp only [Prod.dist_eq, le_max_iff, Real.dist_eq, sub_zero] at hω ⊢
+  rw [Subtype.dist_eq, Real.dist_eq] at hω
+  have hc₁ : c ≤ -Ψ a / 2 := by rw [hc]; gcongr; exact min_le_left _ _
+  have hc₂ : c ≤ Ψ b / 2 := by rw [hc]; gcongr; exact min_le_right _ _
   by_contra! h
   obtain ⟨⟨h₁, h₂⟩, h₃⟩ := h
   rcases le_abs'.1 hω with hle | hge
-  · -- `θhat ≤ θ₀ - ε`, so `Ψn (θhat) ≤ Ψn (θ₀ - ε) < Ψ (θ₀ - ε) + c ≤ -c`
-    have := hm (show θhat i ω ≤ θ₀ - ε by linarith)
-    linarith [abs_lt.1 h₁, abs_lt.1 h₃]
-  · -- `θhat ≥ θ₀ + ε`, so `Ψn (θhat) ≥ Ψn (θ₀ + ε) > Ψ (θ₀ + ε) - c ≥ c`
-    have := hm (show θ₀ + ε ≤ θhat i ω by linarith)
-    linarith [abs_lt.1 h₂, abs_lt.1 h₃]
+  · have hleft : θhat i ω ≤ a := Subtype.coe_le_coe.mp (by linarith)
+    linarith [hm hleft, abs_lt.1 h₁, abs_lt.1 h₃]
+  · have hright : b ≤ θhat i ω := Subtype.coe_le_coe.mp (by linarith)
+    linarith [hm hright, abs_lt.1 h₂, abs_lt.1 h₃]
 
 end TauCeti
