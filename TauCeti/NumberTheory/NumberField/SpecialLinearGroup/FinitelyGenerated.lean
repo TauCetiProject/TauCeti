@@ -199,8 +199,8 @@ private theorem exists_forall_eqvGen_cuspInfty (K : Type*) [Field K] [NumberFiel
   rw [← cusp_of_ne_zero hv0]
   exact key _ v hv0 rfl
 
-/-- The case of `NumberField.isMulFG_specialLinearGroup_of_isLocalization_away` in which `A` is given
-with an embedding into `K`. -/
+/-- The case of `NumberField.isMulFG_specialLinearGroup_of_isLocalization_away` in which `A` is
+given with an embedding into `K`. -/
 private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : 𝓞 K)
     [IsLocalization.Away s A] : IsMulFG SL(2, A) := by
   obtain ⟨C, hC⟩ := exists_forall_eqvGen_cuspInfty K
