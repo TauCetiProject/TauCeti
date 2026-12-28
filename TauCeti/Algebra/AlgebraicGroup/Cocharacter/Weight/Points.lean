@@ -55,7 +55,8 @@ variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 /-- Containment at every weight implies equality on algebra-valued points
 when their action on the scalar extension of the comodule is faithful. -/
-theorem pointsHom_eq_of_cocharacterWeightSpace_le {A : Type*} [CommSemiring A] [Algebra R A]
+theorem pointsHom_eq_of_injective_pointsRepresentation_of_cocharacterWeightSpace_le
+    {A : Type*} [CommSemiring A] [Algebra R A]
     (hV : Function.Injective (pointsRepresentation (R := R) (H := H) (A := A) V))
     (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V) :
     pointsHom A l = pointsHom A l' := by
@@ -65,11 +66,13 @@ theorem pointsHom_eq_of_cocharacterWeightSpace_le {A : Type*} [CommSemiring A] [
 
 /-- A cocharacter is determined by its weight spaces if points over an extension
 domain with infinitely many units act faithfully. The base field can be finite. -/
-theorem eq_of_cocharacterWeightSpace_le {A : Type*} [CommRing A] [IsDomain A] [Infinite Aˣ]
+theorem eq_of_injective_pointsRepresentation_of_cocharacterWeightSpace_le
+    {A : Type*} [CommRing A] [IsDomain A] [Infinite Aˣ]
     [Algebra R A] (hA : Function.Injective (algebraMap R A))
     (hV : Function.Injective (pointsRepresentation (R := R) (H := H) (A := A) V))
     (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V) : l = l' :=
-  Cocharacter.pointsHom_injective hA (pointsHom_eq_of_cocharacterWeightSpace_le V hV h)
+  Cocharacter.pointsHom_injective hA
+    (pointsHom_eq_of_injective_pointsRepresentation_of_cocharacterWeightSpace_le V hV h)
 
 end ScalarExtension
 
@@ -81,7 +84,8 @@ theorem eq_of_injective_basePointsRepresentation_of_cocharacterWeightSpace_le
     (hV : Function.Injective (basePointsRepresentation (R := R) (H := H) V))
     {l l' : H →ₐc[R] LaurentPolynomial R}
     (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V) : l = l' := by
-  refine eq_of_cocharacterWeightSpace_le (A := R) V Function.injective_id ?_ h
+  refine eq_of_injective_pointsRepresentation_of_cocharacterWeightSpace_le
+    (A := R) V Function.injective_id ?_ h
   intro x y e
   apply hV
   refine LinearMap.ext fun v ↦ ?_

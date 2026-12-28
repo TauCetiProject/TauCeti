@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 
 /-!
@@ -88,7 +89,7 @@ variable {n : ℕ}
 
 /-- **Moving the zero-order term to the right-hand side.** If `u` solves
 `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` weakly in `Ω`, tested against test functions, with an essentially
-bounded principal energy density, an essentially bounded `c` and `f ∈ L²(Ω)`, then `u` solves
+bounded principal energy density, an essentially bounded `c` and `f ∈ L¹(Ω)`, then `u` solves
 `-∂ᵢ(aⁱʲ ∂ⱼu) = (f - c u) - div G` in the same sense. -/
 private theorem energyFormH1_ofTestFunctionₗ_eq_sub_mul
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -96,7 +97,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_sub_mul
     {c f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {u : W1p volume Ω 2}
     (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict Ω))
-    (hc : MemLp c ⊤ (volume.restrict Ω)) (hf : MemLp f 2 (volume.restrict Ω))
+    (hc : MemLp c ⊤ (volume.restrict Ω)) (hf : IntegrableOn f Ω)
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 c u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
       (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
         ∫ x in Ω, f x * φ x) (φ : 𝓓(Ω, ℝ)) :
@@ -113,7 +114,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_sub_mul
   have hsplit : ∫ x in Ω, (f x - c x * W1p.value u x) * φ x =
       (∫ x in Ω, f x * φ x) - ∫ x in Ω, c x * W1p.value u x * φ x := by
     simp_rw [sub_mul]
-    exact integral_sub (hf.integrable_mul hφ) (hcu.integrable_mul hφ)
+    exact integral_sub (hf.mul_of_top_left (memLp_testFunction ⊤ φ)) (hcu.integrable_mul hφ)
   rw [hsplit]
   linarith [hu φ, hval, energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) ha hc u
     (W1p.ofTestFunctionₗ volume Ω 2 φ)]
@@ -154,27 +155,23 @@ private theorem memLp_sub_mul_value_and_toReal_eLpNorm_le
     ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
   ring
 
-/-- For `2 ≤ q` with `β ≤ 1 - (n + 1) / q` and `β > 0`, and `f ∈ L^q(Ω)` on a set of finite
-measure, there is an exponent `r > max 2 (n + 1)` with `f ∈ L^{r/2}(Ω)`: `r = 2q` if `q < ∞`, and
-`r = n + 3` if `q = ∞`. This is the exponent at which Stampacchia's global bound applies. -/
+/-- For `n + 1 < q` and `f ∈ L^q(Ω)` on a set of finite measure, there is an exponent
+`r > max 2 (n + 1)` with `f ∈ L^{r/2}(Ω)`: `r = 2q` if `q < ∞`, and `r = n + 3` if `q = ∞`. This is
+the exponent at which Stampacchia's global bound applies. -/
 private theorem exists_two_lt_and_lt_and_memLp_div_two {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} [IsFiniteMeasure μ] {β : ℝ≥0} (hβ : 0 < β) {q : ℝ≥0∞} (hq : 2 ≤ q)
-    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {f : X → ℝ} (hf : MemLp f q μ) :
+    {μ : Measure X} [IsFiniteMeasure μ] {q : ℝ≥0∞} (hnq : (n : ℝ≥0∞) + 1 < q) {f : X → ℝ}
+    (hf : MemLp f q μ) :
     ∃ r : ℝ≥0, 2 < (r : ℝ) ∧ (n : ℝ) + 1 < r ∧ MemLp f (r / 2 : ℝ≥0) μ := by
   rcases eq_or_ne q ⊤ with rfl | hqt
   · refine ⟨n + 3, by push_cast; linarith [n.cast_nonneg (α := ℝ)], by push_cast; linarith,
       hf.mono_exponent le_top⟩
-  have hq2 : (2 : ℝ) ≤ q.toReal := by
-    simpa using ENNReal.toReal_mono hqt hq
-  -- `β > 0` forces `n + 1 < q`.
-  have hnq : (n : ℝ) + 1 < q.toReal := by
-    have : ((n : ℝ) + 1) / q.toReal < 1 := by linarith [(NNReal.coe_pos.2 hβ)]
-    rwa [div_lt_one (by linarith)] at this
+  have hnq' : (n : ℝ) + 1 < q.toReal := by
+    simpa [ENNReal.toReal_add] using ENNReal.toReal_strict_mono hqt hnq
   refine ⟨2 * q.toNNReal, ?_, ?_, ?_⟩
   · push_cast
-    linarith
+    linarith [n.cast_nonneg (α := ℝ)]
   · push_cast
-    linarith
+    linarith [n.cast_nonneg (α := ℝ)]
   · rw [mul_div_cancel_left₀ _ two_ne_zero, ENNReal.coe_toNNReal hqt]
     exact hf
 
@@ -182,7 +179,7 @@ private theorem exists_two_lt_and_lt_and_memLp_div_two {X : Type*} [MeasurableSp
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary: for every frontier point `x` there
 are rigid coordinates `e` with `e x = 0` and a `C¹` function `γ` with `γ 0 = 0` and `α`-Hölder
 derivative such that, inside a normal cylinder, `Ω` is the region above the graph of `γ`. Let
-`0 < β < 1` with `β ≤ α`, let `2 ≤ q` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let
+`0 < β < 1` with `β ≤ α`, let `q > 0` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let
 `λ, Λ, M, Γ` be given. Then there is a constant `C`, depending only on these data, with the
 following property.
 
@@ -200,7 +197,7 @@ No sign condition on `c` is needed. For `c = 0` the term `‖u‖_{L^∞(Ω)}` i
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule`. -/
 theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1)
-    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -234,6 +231,9 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass {E
         ∀ y ∈ closure (Ω : Set _), ‖h y‖ ≤
           C * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u - g‖ + Kg + Mg +
             (eLpNorm (W1p.value u) ⊤ (volume.restrict (Ω : Set _))).toReal) := by
+  -- `β > 0` forces `n + 1 < q`.
+  have hq1 : 1 ≤ q := le_add_self.trans
+    (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq).le
   obtain ⟨C₀, hC₀, H₀⟩ :=
     exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule hβ hβ1 hβα hq hβq hΩ hchart lam
       Lam M
@@ -250,13 +250,13 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass {E
   have hcae : ∀ᵐ x ∂ν, ‖c x‖ ≤ Γ' := (ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx =>
     (hcΓ x hx).trans (le_max_left _ _)
   -- The datum `f - c u` of the equation without zero-order term lies in `L^q(Ω)`.
-  obtain ⟨hf', hf'le⟩ := memLp_sub_mul_value_and_toReal_eLpNorm_le (one_le_two.trans hq) hf hc
+  obtain ⟨hf', hf'le⟩ := memLp_sub_mul_value_and_toReal_eLpNorm_le hq1 hf hc
     hcae hΓ' huinf
   have hcoeff := memLp_energyIntegrand_of_holderOnWith (mu := volume) subset_closure
     (hell.mono_set subset_closure) hα hKa
   obtain ⟨h, hae, hK, hM⟩ := H₀ hell hKa hKaM hKG hf' hug hDg hDgK hDgM
     (energyFormH1_ofTestFunctionₗ_eq_sub_mul hcoeff (memLp_top_of_bound hc Γ' hcae)
-      (hf.mono_exponent hq) hu)
+      (hf.integrable hq1) hu)
   -- The constants: `‖f - c u‖_q ≤ ‖f‖_q + Γ' V ‖u‖_∞`.
   have key : C₀ * (KG + (eLpNorm (fun x => f x - c x * W1p.value u x) q ν).toReal + ‖u - g‖ +
         Kg + Mg) ≤
@@ -277,7 +277,7 @@ solvable, with a gradient Hölder up to the boundary** (Gilbarg–Trudinger, The
 `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, given by rigid graph charts at its
 frontier points as in
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass`, and let
-`0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, `q ≥ 2`.
+`0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, `q > 0`.
 
 Let `a` be uniformly elliptic and `α`-Hölder on `closure Ω`, let `c` be measurable with
 `0 ≤ c ≤ Γ` on `Ω`, let `G` be `α`-Hölder on `closure Ω`, and let `f ∈ L^q(Ω)`. Let `g ∈ H¹(Ω)` have
@@ -297,7 +297,7 @@ zero boundary values. -/
 theorem
 existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradient_closure_of_mass
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β)
-    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -340,8 +340,13 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
   have ha := aestronglyMeasurable_of_holderOnWith_matrixBilinearForm (mu := volume)
     Ω.isOpen.measurableSet subset_closure hα hKa
   have hGinf : MemLp G ⊤ ν := hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
-  refine ⟨hellΩ.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded hΩ ha hc
-    hcΓ hc0 (hf.mono_exponent hq) (hGinf.mono_exponent le_top) g, fun u hu0 hu => ?_⟩
+  -- `β > 0` forces `n + 1 < q`, so `f` acts continuously on `H¹₀(Ω)`.
+  have hnq := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
+  refine ⟨hellΩ.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
+    (le_add_self.trans hnq.le) (by
+      rw [mul_comm]
+      exact ENNReal.mul_lt_mul hnq (by norm_cast; omega)) hΩ ha hc hcΓ hc0 hf
+    (hGinf.mono_exponent le_top) g, fun u hu0 hu => ?_⟩
   -- The weak equation with the divergence datum written as `-div (-G)`.
   have hu' : ∀ v : W1p0 volume Ω 2, energyFormH1 a 0 c u (v : W1p volume Ω 2) =
       (∫ x in Ω, f x * W1p.value (v : W1p volume Ω 2) x) -
@@ -361,7 +366,7 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
         rw [hx]
         exact hMg x (subset_closure hxΩ)))
   -- `u` is essentially bounded, by Stampacchia's bound with the boundary values of `g`.
-  obtain ⟨r, hr2, hrn, hfr⟩ := exists_two_lt_and_lt_and_memLp_div_two hβ hq hβq hf
+  obtain ⟨r, hr2, hrn, hfr⟩ := exists_two_lt_and_lt_and_memLp_div_two hnq hf
   obtain ⟨CS, -, HS⟩ := exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule (mu := volume)
     (ι := Fin (n + 1)) hr2 (by simpa using hrn) 0
   have hbd := HS (b := 0) (beta := 0) (k := (eLpNorm (W1p.value g) ⊤ ν).toReal)

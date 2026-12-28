@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.GlobalSections
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 
 /-!
 # Derived global sections over a base ring
@@ -38,6 +39,11 @@ zero the identification sends a global section to its class in `H⁰(X, F)`
 
 No hypothesis on `X` or on the coefficients is needed.
 
+The functor `Γ_R(X, -)` is left exact
+(`AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_globalSectionsBaseFunctor`), and a sheaf of
+modules without cohomology in positive degrees, for instance a flasque one, is right acyclic for it
+(`AlgebraicGeometry.Scheme.Modules.rightAcyclic_globalSectionsBaseFunctor`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section III.2.
@@ -59,6 +65,27 @@ namespace AlgebraicGeometry.Scheme.Modules
 open TauCeti TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+
+/-- Global sections as modules over the base ring preserve finite limits. -/
+instance preservesFiniteLimits_globalSectionsBaseFunctor :
+    PreservesFiniteLimits (globalSectionsBaseFunctor R X) := by
+  have : PreservesFiniteLimits
+      (globalSectionsBaseFunctor R X ⋙ forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) :=
+    -- Both functors send `M` to the abelian group `Γ(X, M)`, by definition.
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf (op ⊤) ⋙
+      forget₂ (ModuleCat Γ(X, ⊤)) AddCommGrpCat.{u}))
+  exact preservesFiniteLimits_of_reflects_of_preserves _
+    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+
+variable {X} in
+/-- A sheaf of modules without cohomology in positive degrees is right acyclic for global sections,
+as modules over the base ring. -/
+theorem rightAcyclic_globalSectionsBaseFunctor (M : X.Modules)
+    [h : ∀ n, Subsingleton (Cohomology M (n + 1))] :
+    (globalSectionsBaseFunctor R X).rightAcyclic M :=
+  (Functor.rightAcyclic_iff _ _).2 fun n ↦
+    (@ModuleCat.isZero_of_subsingleton R _ (.of R (Cohomology M (n + 1))) (h n)).of_iso
+      ((rightDerivedGlobalSectionsBaseFunctorIso R X (n + 1)).app M)
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} (ModuleCat.{u} R)]
 
