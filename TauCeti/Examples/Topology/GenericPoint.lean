@@ -47,8 +47,12 @@ theorem genericPointTopology.not_isClosed_pullbackDiagonal_of_mem_nhds_infty
     ¬ IsClosed (Function.pullbackDiagonal (fun x : U => x.val.map (fun _ => ()))) := by
   have hη : U ∈ (pure none : Filter (Option (OnePoint ℕ))) :=
     specializes_iff_pure.mp (genericPointTopology.none_specializes (some ∞)) hU
-  refine genericPointTopology.not_isClosed_pullbackDiagonal_of_nontrivial U (mem_pure.mp hη) ?_
-  exact Set.nontrivial_of_preimage (s := some ⁻¹' U) OnePoint.coe_injective
+  obtain ⟨a, ha, b, hb, hab⟩ :=
     (genericPointTopology.infinite_nat_mem_of_mem_nhds_infty U hU).nontrivial
+  rw [← isSeparatedMap_iff_isClosed_diagonal,
+    genericPointTopology.isSeparatedMap_iff_injective (mem_pure.mp hη)]
+  intro hinj
+  have hxy : (⟨some (a : OnePoint ℕ), ha⟩ : U) = ⟨some (b : OnePoint ℕ), hb⟩ := hinj rfl
+  exact hab (OnePoint.coe_injective (Option.some.inj (congrArg Subtype.val hxy)))
 
 end TauCeti

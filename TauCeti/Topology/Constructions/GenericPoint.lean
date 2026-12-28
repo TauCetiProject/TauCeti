@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Inseparable
-public import Mathlib.Data.Set.Prod
+public import Mathlib.Topology.SeparatedMap
 import TauCeti.Topology.Neighborhoods
 import TauCeti.Topology.SeparatedMap
 
 /-!
 # Adjoining a generic point
 
-Adjoin a point `none` that belongs to every nonempty open set. Collapsing the original
-space to one point gives a map to a two-point set. Its relative diagonal fails to be
-closed on any subset containing the generic point and two distinct original points.
+Adjoin a point `none` that belongs to every nonempty open set.
+On any subset containing this point, `genericPointTopology.isSeparatedMap_iff_injective`
+characterizes separated maps to an arbitrary type by injectivity.
 -/
 
 public section
@@ -82,22 +82,12 @@ theorem genericPointTopology.continuous_iff {Y : Type*} [TopologicalSpace Y]
     · exact hx
     · exact specializes_iff_forall_open.mp (hs x) U hU hx
 
-/-- If a set contains the generic point and two distinct original points, the diagonal
-over the two-point set is not closed. A pair of distinct original points is a specialization
-of the diagonal pair of generic points. -/
-theorem genericPointTopology.not_isClosed_pullbackDiagonal_of_nontrivial
-    (U : Set (Option X)) (hη : none ∈ U) (h : (some ⁻¹' U).Nontrivial) :
-    ¬ IsClosed (Function.pullbackDiagonal (fun x : U => x.val.map (fun _ => ()))) := by
-  intro hclosed
-  obtain ⟨a, ha, b, hb, hab⟩ := h
-  let η : U := ⟨none, hη⟩
-  let x : U := ⟨some a, ha⟩
-  let y : U := ⟨some b, hb⟩
-  have hs (z : U) : η ⤳ z :=
-    (subtype_specializes_iff _ _).mpr (genericPointTopology.none_specializes z.val)
-  let g : U → Option Unit := fun z => z.val.map (fun _ => ())
-  have sep : IsSeparatedMap g := isSeparatedMap_iff_isClosed_diagonal.mpr hclosed
-  have hxy : x = y := sep.eq_of_specializes (hs x) (hs y) rfl
-  exact hab (Option.some.inj (congrArg Subtype.val hxy))
+
+/-- A map on a subset containing the generic point is separated exactly when it is injective. -/
+theorem genericPointTopology.isSeparatedMap_iff_injective {Y : Type*} {U : Set (Option X)}
+    (hη : none ∈ U) {f : U → Y} : IsSeparatedMap f ↔ Function.Injective f := by
+  have hs (z : U) : (⟨none, hη⟩ : U) ⤳ z :=
+    (subtype_specializes_iff _ _).mpr (none_specializes z.val)
+  exact ⟨fun hf _ _ h => hf.eq_of_specializes (hs _) (hs _) h, fun hf => hf.isSeparatedMap⟩
 
 end TauCeti
