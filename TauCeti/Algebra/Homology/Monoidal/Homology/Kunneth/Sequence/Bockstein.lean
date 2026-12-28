@@ -138,7 +138,7 @@ private lemma exists_presentation_lift {K L : ChainComplex (ModuleCat.{u} R) I}
             homologyCross K S.X₃ p (q + 1) (m + 1) (add_add_one_eq h)
               (K.homologyπ p a' ⊗ₜ[R] x₁) := by
   subst e
-  have hgb' : S.g.f q (S.X₂.iCycles q b') = 0 := by
+  have hgb' : (S.g.f q).hom (S.X₂.iCycles q b') = 0 := by
     rw [← moduleCat_iCycles_cyclesMap_apply, hg]
     exact map_zero _
   -- `c` is the cycle `b'`, as an element of `S.X₁`, and `w` is the image of `b` in `S.X₃`.
@@ -177,10 +177,8 @@ private lemma exists_presentation_lift {K L : ChainComplex (ModuleCat.{u} R) I}
     refine (congrArg₂ (· + (ComplexShape.down I).ε (p + 1) • ·)
       (ι_tensorHom_apply (𝟙 K) S.g p (q + 1) (m + 1) (add_add_one_eq h) _ b)
       (ι_tensorHom_apply (𝟙 K) S.g (p + 1) q (m + 1) (add_one_add_eq h) a _)).trans ?_
-    rw [show (S.g.f q).hom (S.X₂.iCycles q b') = 0 from hgb', TensorProduct.tmul_zero, map_zero,
-      smul_zero, add_zero]
-    -- the first factor is mapped by the identity of `K`
-    rfl
+    rw [hgb', TensorProduct.tmul_zero, map_zero, smul_zero, add_zero, HomologicalComplex.id_f,
+      ModuleCat.id_apply]
 
 variable (K L : ChainComplex (ModuleCat.{u} R) I) [∀ q, Projective (cokernel (L.iCycles q))]
   [∀ q, Projective (L.cycles q)]

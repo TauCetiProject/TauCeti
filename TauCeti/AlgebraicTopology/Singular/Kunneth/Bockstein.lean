@@ -60,44 +60,6 @@ namespace TopCat
 
 variable {k : Type w} [CommRing k]
 
-/-- The chain map `C(X; M) ⟶ C(X; M)` induced by multiplication by `r` on `M`. -/
-private abbrev chainSMul (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) :
-    (toSSet.obj X).chainComplex M ⟶ (toSSet.obj X).chainComplex M :=
-  ((SSet.chainComplexFunctor _).map (M.smulShortComplex r).f).app (toSSet.obj X)
-
-/-- The reduction `C(X; M) ⟶ C(X; M/rM)`. -/
-private abbrev chainReduction (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) :
-    (toSSet.obj X).chainComplex M ⟶
-      (toSSet.obj X).chainComplex (ModuleCat.of k (QuotSMulTop r M)) :=
-  ((SSet.chainComplexFunctor _).map (M.smulShortComplex r).g).app (toSSet.obj X)
-
-/-- Multiplication by `r` on the coefficients is multiplication by `r` on chains. -/
-private lemma chainSMul_eq (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) :
-    chainSMul X M r = r • 𝟙 _ := by
-  have h : (M.smulShortComplex r).f = r • 𝟙 M := M.smulShortComplex_f_eq_smul_id r
-  rw [chainSMul, h, Functor.map_smul, NatTrans.app_smul]
-  exact congrArg (r • ·) (NatTrans.congr_app ((SSet.chainComplexFunctor _).map_id M) _)
-
-private lemma chainSMul_comp_chainReduction (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) :
-    chainSMul X M r ≫ chainReduction X M r = 0 :=
-  (X.singularChainComplexCoefficientShortComplex (M.smulShortComplex r)).zero
-
-private lemma shortExact_chainReduction (X : TopCat.{w}) {M : ModuleCat.{w} k} {r : k}
-    (hM : IsSMulRegular M r) :
-    (ShortComplex.mk _ _ (chainSMul_comp_chainReduction X M r)).ShortExact :=
-  X.shortExact_singularChainComplexCoefficientShortComplex hM.smulShortComplex_shortExact
-
-/-- The Bockstein homomorphism of `r`, with its values in the homology of the chain complexes. -/
-private lemma bockstein_eq_δ (X : TopCat.{w}) {M : ModuleCat.{w} k} {r : k}
-    (hM : IsSMulRegular M r) (n : ℕ)
-    (x : ((toSSet.obj X).chainComplex (ModuleCat.of k (QuotSMulTop r M))).homology (n + 1)) :
-    X.singularHomologyBocksteinOfRegular hM (n + 1) n rfl x =
-      (shortExact_chainReduction X hM).δ (n + 1) n (by simp) x := by
-  rw [singularHomologyBocksteinOfRegular_def hM X (n + 1) n rfl,
-    singularHomologyBockstein_eq_δ X _ (n + 1) n rfl]
-  -- the objects of `M.smulShortComplex r` are `M`, `M` and `M/rM` by definition
-  rfl
-
 section
 
 variable (X Y : TopCat.{w}) {M N P : ModuleCat.{w} k} {r : k}
@@ -106,38 +68,25 @@ variable (X Y : TopCat.{w}) {M N P : ModuleCat.{w} k} {r : k}
 
 omit [∀ q, Projective (cokernel (((toSSet.obj Y).chainComplex N).iCycles q))]
   [∀ q, Projective (((toSSet.obj Y).chainComplex N).cycles q)] in
-/-- The cross product with values in the coefficients `P`, on the level of chain complexes. -/
-private lemma singularHomologyCrossPairing_id_tmul (c : M ⊗ N ⟶ P) (p q n : ℕ) (h : p + q = n)
-    (x : ((singularHomologyFunctor _ p).obj M).obj X)
-    (y : ((singularHomologyFunctor _ q).obj N).obj Y) :
-    singularHomologyCrossPairing (𝟙 (X ⊗ Y)) c p q n h (x ⊗ₜ[k] y) =
-      homologyMap (shuffle X Y M N ≫ ((SSet.chainComplexFunctor _).map c).app (toSSet.obj (X ⊗ Y)))
-        n (homologyCross ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) p q n h
-          (x ⊗ₜ[k] y)) := by
-  rw [singularHomologyCrossPairing_def, CategoryTheory.Functor.map_id, Category.comp_id,
-    singularHomologyCross_def, homologyMap_comp]
-  -- the homology of `singularHomologyFunctor` is by definition that of the chain complexes
-  rfl
-
-omit [∀ q, Projective (cokernel (((toSSet.obj Y).chainComplex N).iCycles q))]
-  [∀ q, Projective (((toSSet.obj Y).chainComplex N).cycles q)] in
 /-- The shuffle maps with values in `P` and `P/r` commute with the reductions, when the pairing `c`
 is the reduction of `μ`. -/
-private lemma tensorHom_chainReduction_comp (μ : M ⊗ N ⟶ P)
+private lemma tensorHom_reduction_comp (μ : M ⊗ N ⟶ P)
     (c : ModuleCat.of k (QuotSMulTop r M) ⊗ ModuleCat.of k (QuotSMulTop r N) ⟶
       ModuleCat.of k (QuotSMulTop r P))
     (hc : ((M.smulShortComplex r).g ⊗ₘ (N.smulShortComplex r).g) ≫ c =
       μ ≫ (P.smulShortComplex r).g) :
-    HomologicalComplex.tensorHom (chainReduction X M r) (chainReduction Y N r) ≫
+    HomologicalComplex.tensorHom
+        (X.singularChainComplexCoefficientShortComplex (M.smulShortComplex r)).g
+        (Y.singularChainComplexCoefficientShortComplex (N.smulShortComplex r)).g ≫
         (shuffle X Y _ _ ≫ ((SSet.chainComplexFunctor _).map c).app (toSSet.obj (X ⊗ Y))) =
       (shuffle X Y M N ≫ ((SSet.chainComplexFunctor _).map μ).app (toSSet.obj (X ⊗ Y))) ≫
-        chainReduction (X ⊗ Y) P r := by
+        ((X ⊗ Y).singularChainComplexCoefficientShortComplex (P.smulShortComplex r)).g := by
   have h := shuffle_coefficient_naturality X Y (M.smulShortComplex r).g (N.smulShortComplex r).g
   refine ((reassoc_of% h) _).trans ?_
-  rw [← NatTrans.comp_app, ← Functor.map_comp, hc, Functor.map_comp, NatTrans.comp_app,
-    Category.assoc]
-  -- the second object of `M.smulShortComplex r` is `M` by definition
-  rfl
+  rw [← NatTrans.comp_app, ← Functor.map_comp, hc, Functor.map_comp, NatTrans.comp_app]
+  -- the second object of `M.smulShortComplex r` is `M` by definition, and the maps of the
+  -- coefficient sequence are by definition those of `SSet.chainComplexFunctor`
+  exact (Category.assoc _ _ _).symm
 
 /-- **The Bockstein of a cross product, through the Künneth `Tor` map.** Let `r` be regular on `k`
 and on the modules `M`, `N` and `P ≅ M ⊗ N`, and let `c : M/r ⊗ N/r ⟶ P/r` be the reduction of
@@ -168,24 +117,28 @@ theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulReg
               ⟨_, Y.singularHomologyBocksteinOfRegular_mem_torsionBy hN (q + 1) q rfl y⟩) := by
   obtain ⟨z, hz, hz'⟩ := exists_homologyToTor_eq_torOneMk_δ
     ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) hr
-    (shortExact_chainReduction X hM) (chainSMul_eq X M r)
-    (shortExact_chainReduction Y hN) (chainSMul_eq Y N r)
-    (shortExact_chainReduction (X ⊗ Y) hP) (chainSMul_eq (X ⊗ Y) P r)
-    _ _ (tensorHom_chainReduction_comp X Y μ.hom c hc) h x y
+    (X.shortExact_singularChainComplexCoefficientShortComplex hM.smulShortComplex_shortExact)
+    (X.singularChainComplexCoefficientShortComplex_smulShortComplex_f M r)
+    (Y.shortExact_singularChainComplexCoefficientShortComplex hN.smulShortComplex_shortExact)
+    (Y.singularChainComplexCoefficientShortComplex_smulShortComplex_f N r)
+    ((X ⊗ Y).shortExact_singularChainComplexCoefficientShortComplex hP.smulShortComplex_shortExact)
+    ((X ⊗ Y).singularChainComplexCoefficientShortComplex_smulShortComplex_f P r)
+    _ _ (tensorHom_reduction_comp X Y μ.hom c hc) h x y
     ⟨_, X.singularHomologyBocksteinOfRegular_mem_torsionBy hM (p + 1) p rfl x⟩
-    (bockstein_eq_δ X hM p x).symm
+    (LinearMap.congr_fun (X.singularHomologyBocksteinOfRegular_eq_δ hM (p + 1) p rfl) x).symm
     ⟨_, Y.singularHomologyBocksteinOfRegular_mem_torsionBy hN (q + 1) q rfl y⟩
-    (bockstein_eq_δ Y hN q y).symm
+    (LinearMap.congr_fun (Y.singularHomologyBocksteinOfRegular_eq_δ hN (q + 1) q rfl) y).symm
   have h₁ : (X ⊗ Y).singularHomologyBocksteinOfRegular hP (m + 1 + 1) (m + 1) rfl
       (singularHomologyCrossPairing (𝟙 (X ⊗ Y)) c (p + 1) (q + 1) (m + 1 + 1) (by lia)
         (x ⊗ₜ[k] y)) = ((singularHomologyFunctor _ (m + 1)).map μ.hom).app (X ⊗ Y)
           (homologyMap (shuffle X Y M N) (m + 1) z) := by
-    refine (bockstein_eq_δ (X ⊗ Y) hP (m + 1) _).trans ?_
-    rw [singularHomologyCrossPairing_id_tmul]
+    refine (LinearMap.congr_fun ((X ⊗ Y).singularHomologyBocksteinOfRegular_eq_δ hP
+      (m + 1 + 1) (m + 1) rfl) _).trans ?_
+    rw [singularHomologyCrossPairing_eq_homologyCross_comp_homologyMap,
+      CategoryTheory.Functor.map_id, SSet.chainComplexMap_id, Category.comp_id]
     refine hz.symm.trans ?_
-    rw [homologyMap_comp]
     -- the maps of `singularHomologyFunctor` are by definition those of the homology of chains
-    rfl
+    exact ConcreteCategory.congr_hom (homologyMap_comp (shuffle X Y M N) _ (m + 1)) z
   have h₂ : homologyMap (alexanderWhitney X Y M N) (m + 1)
       (homologyMap (shuffle X Y M N) (m + 1) z) = z :=
     ConcreteCategory.congr_hom

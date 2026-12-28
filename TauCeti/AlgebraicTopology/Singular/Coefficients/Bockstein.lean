@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
@@ -61,6 +62,9 @@ killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`)
   (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`), its values are exactly the classes
   killed by `r` (`TopCat.range_singularHomologyBocksteinOfRegular`), and it is natural in the space
   (`TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular`).
+* `TopCat.singularHomologyBocksteinOfRegular_eq_δ`: the same homomorphism as the connecting map of a
+  sequence of singular chain complexes whose first map is multiplication by `r`
+  (`TopCat.singularChainComplexCoefficientShortComplex_smulShortComplex_f`).
 * `TopCat.singularHomologyBocksteinPow`: the Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of
   a power of a regular element.
 
@@ -193,6 +197,18 @@ end Naturality
 
 section Smul
 
+/-- Multiplication by `r` on the coefficients `M` induces multiplication by `r` on the singular
+chains `C(X; M)`. -/
+lemma singularChainComplexCoefficientShortComplex_smulShortComplex_f {k : Type u} [CommRing k]
+    (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) :
+    (X.singularChainComplexCoefficientShortComplex (M.smulShortComplex r)).f =
+      r • 𝟙 ((toSSet.obj X).chainComplex M) := by
+  have hf : (M.smulShortComplex r).f = r • 𝟙 M := M.smulShortComplex_f_eq_smul_id r
+  -- the maps of the coefficient sequence are by definition those of `SSet.chainComplexFunctor`
+  refine (congrArg (fun f ↦ ((SSet.chainComplexFunctor _).map f).app (toSSet.obj X)) hf).trans ?_
+  rw [Functor.map_smul, NatTrans.app_smul]
+  exact congrArg (r • ·) (NatTrans.congr_app ((SSet.chainComplexFunctor _).map_id M) _)
+
 /-- The Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map
 multiplication by an element `r` that is regular on `M`, takes values in the classes killed
 by `r`. -/
@@ -232,6 +248,16 @@ lemma singularHomologyBocksteinOfRegular_def (X : TopCat.{w}) (n m : ℕ) (h : m
     X.singularHomologyBocksteinOfRegular hr n m h =
       (X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h).hom :=
   (rfl)
+
+/-- The Bockstein homomorphism of a regular element `r` is the connecting morphism of the short
+exact sequence `0 ⟶ C(X; M) ⟶ C(X; M) ⟶ C(X; M/rM) ⟶ 0` of singular chain complexes, whose first map is
+multiplication by `r` (`TopCat.singularChainComplexCoefficientShortComplex_smulShortComplex_f`). -/
+lemma singularHomologyBocksteinOfRegular_eq_δ (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n := by lia) :
+    X.singularHomologyBocksteinOfRegular hr n m h =
+      ((X.shortExact_singularChainComplexCoefficientShortComplex hr.smulShortComplex_shortExact).δ
+        n m (by simpa)).hom :=
+  (singularHomologyBocksteinOfRegular_def hr X n m h).trans
+    (congrArg ModuleCat.Hom.hom (singularHomologyBockstein_eq_δ X _ n m h))
 
 /-- The Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of the power `ϖ ^ s` of an element `ϖ`
 that is regular on `M`. -/
@@ -304,9 +330,12 @@ theorem range_singularHomologyBocksteinOfRegular (X : TopCat.{w}) (n m : ℕ) (h
     -- the first two objects of `M.smulShortComplex r` are `M` by definition
     refine ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
       (X.singularHomology_exact_coefficient₁ hr.smulShortComplex_shortExact n m h) z).1 ?_
+    have hf : (M.smulShortComplex r).f = r • 𝟙 M := M.smulShortComplex_f_eq_smul_id r
     have hs : ((singularHomologyFunctor (ModuleCat.{w} k) m).map (r • 𝟙 M)).app X = r • 𝟙 _ := by
       rw [Functor.map_smul, NatTrans.app_smul, CategoryTheory.Functor.map_id, NatTrans.id_app]
-    exact (ConcreteCategory.congr_hom hs z).trans ((Submodule.mem_torsionBy_iff _ _).mp hz)
+    have hfs := (congrArg
+      (fun f ↦ ((singularHomologyFunctor (ModuleCat.{w} k) m).map f).app X) hf).trans hs
+    exact (ConcreteCategory.congr_hom hfs z).trans ((Submodule.mem_torsionBy_iff _ _).mp hz)
 
 /-- The Bockstein homomorphism of a regular element `r` is zero on reductions. -/
 @[simp]

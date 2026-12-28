@@ -270,6 +270,12 @@ theorem mappingConeSMulHomologyEquiv_mk (hf : IsSMulRegular R f) (X : Type u) [A
   -- `Iso.toLinearEquiv.symm` applies `Iso.inv`.
   rfl
 
+/-- The class of `s` in `R ⧸ (f)` is killed by `r` when `r * s` lies in `(f)`. -/
+private theorem mk_mem_torsionBy {r s : R} (h : r * s ∈ Ideal.span {f}) :
+    Ideal.Quotient.mk (Ideal.span {f}) s ∈ torsionBy R (R ⧸ Ideal.span {f}) r := by
+  rw [mem_torsionBy_iff, ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul]
+  exact (Submodule.Quotient.mk_eq_zero _).mpr h
+
 private theorem quotSMulTopIso_inv_mk (f s : R) :
     (quotSMulTopIso f).inv (Ideal.Quotient.mk (Ideal.span {f}) s) =
       (smulShortComplex (of R R) f).g s :=
@@ -457,9 +463,8 @@ theorem torOneMk_eq_of_mul_eq_mul (hr : IsSMulRegular R r) (hf : IsSMulRegular R
     (n : torsionBy R N r) (m' : torsionBy R M f) (n' : torsionBy R N f)
     (hn : (n : N) = s • (n' : N)) (hm : (m' : M) = t • (m : M)) :
     torOneMk hr M N m n = torOneMk hf M N m' n' := by
-  let n₀ : torsionBy R (of R (R ⧸ Ideal.span {f})) r := ⟨Ideal.Quotient.mk _ s, by
-    rw [mem_torsionBy_iff]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ⟨t, hst⟩)⟩
+  let n₀ : torsionBy R (of R (R ⧸ Ideal.span {f})) r := ⟨Ideal.Quotient.mk _ s,
+    mk_mem_torsionBy (Ideal.mem_span_singleton.mpr ⟨t, hst⟩)⟩
   have hn₀ : TauCeti.torsionByMap r
       (ofHom ((Ideal.quotientSpanSingletonLinearMapEquivTorsionBy N f).symm n')).hom n₀ = n :=
     Subtype.ext <| (TauCeti.coe_torsionByMap_apply _ _ _).trans <|
@@ -502,9 +507,8 @@ private theorem exists_linearEquiv_torOneMk {d b : R} (hd : IsSMulRegular R d)
       LinearEquiv.ofTop _ hv
   have he₀ : e₀ (Ideal.Quotient.mk _ b) = b • v := by
     simp [e₀, ← Ideal.Quotient.mk_eq_mk, quotEquivOfEq_mk]
-  let n' : torsionBy R (of R (R ⧸ Ideal.span {d * b})) d := ⟨Ideal.Quotient.mk _ b, by
-    rw [mem_torsionBy_iff]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)⟩
+  let n' : torsionBy R (of R (R ⧸ Ideal.span {d * b})) d := ⟨Ideal.Quotient.mk _ b,
+    mk_mem_torsionBy (Ideal.mem_span_singleton_self _)⟩
   have hn' : TauCeti.torsionByMap d e₀.toModuleIso.hom.hom n' = n :=
     Subtype.ext <| (TauCeti.coe_torsionByMap_apply _ _ _).trans <| he₀.trans hn.symm
   let E := ((Tor (ModuleCat.{u} R) 1).obj M).mapIso e₀.toModuleIso

@@ -74,7 +74,10 @@ with `𝟙_ C` through the left unitor, the statement needs no coefficient braid
   `TopCat.singularHomologyCross_coefficient_naturality`: naturality in the spaces and in the
   coefficients.
 * `TopCat.singularHomologyCrossPairing`: the product `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)` of a pairing
-  of spaces and a pairing of coefficients, natural in all of them. Its value on the class of a point
+  of spaces and a pairing of coefficients, natural in all of them. It is computed from the cross
+  product of the singular chain complexes by
+  `TopCat.singularHomologyCrossPairing_eq_homologyCross_comp_homologyMap`. Its value on the class
+  of a point
   is `TopCat.singularHomology₀Section_singularHomologyCrossPairing`, and its graded commutativity
   is `TopCat.singularHomologyCrossPairing_braiding`.
 * `TopCat.singularHomology₀Section_singularHomologyCross`: the cross product with the class of a
@@ -251,6 +254,20 @@ lemma singularHomologyCrossPairing_def :
         ((singularHomologyFunctor C n).map c).app (X ⊗ Y) ≫
           ((singularHomologyFunctor C n).obj T).map m :=
   (rfl)
+
+/-- The product of a pairing of spaces and a pairing of coefficients is the cross product
+`HomologicalComplex.homologyCross` of the singular chain complexes, followed by the map on homology
+induced by the shuffle map and the two pairings. -/
+lemma singularHomologyCrossPairing_eq_homologyCross_comp_homologyMap :
+    singularHomologyCrossPairing m c p q n h =
+      homologyCross ((toSSet.obj X).chainComplex R) ((toSSet.obj Y).chainComplex S) p q n h ≫
+        homologyMap (shuffle X Y R S ≫
+          ((SSet.chainComplexFunctor C).map c).app (toSSet.obj (X ⊗ Y)) ≫
+            SSet.chainComplexMap (toSSet.map m) T) n := by
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_def, homologyMap_comp,
+    homologyMap_comp]
+  -- the maps of `singularHomologyFunctor` are by definition those of the homology of chains
+  exact Category.assoc _ _ _
 
 /-- A map out of the target of a pairing of spaces can be moved into the pairing. -/
 @[reassoc (attr := simp)]
