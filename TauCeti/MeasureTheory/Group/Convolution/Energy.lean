@@ -43,6 +43,10 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
   indicators is supported in `A * B`.
 * `MeasureTheory.integral_indicator_one_mconvolution_indicator_one`: its integral is
   `μ.real A * μ.real B`.
+* `MeasureTheory.lintegral_measure_inter_smul_inv`,
+  `MeasureTheory.measurable_measure_inter_smul_inv`: the `ℝ≥0∞`-valued counts
+  `μ (A ∩ x • B⁻¹)` depend measurably on `x` and integrate to `μ A * μ B`, with no finiteness
+  assumption.
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
   `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for measurable sets of finite
   measure it is integrable and in `Lᵖ` for every `1 ≤ p`.
@@ -141,6 +145,49 @@ theorem integral_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
     ((integrable_indicator_iff hB).2 (integrableOn_const hBfin)),
     integral_indicator_const _ hA, integral_indicator_const _ hB, RCLike.real_smul_eq_coe_mul,
     RCLike.real_smul_eq_coe_mul, mul_one, mul_one]
+
+omit [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem measurableSet_setOf_mem_and_inv_mul_mem (hA : MeasurableSet A)
+    (hB : MeasurableSet B) : MeasurableSet {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} :=
+  (measurable_snd hA).inter ((measurable_snd.inv.mul measurable_fst) hB)
+
+omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem preimage_prodMk_setOf_mem_and_inv_mul_mem (A B : Set G) (x : G) :
+    Prod.mk x ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} = A ∩ x • B⁻¹ := by
+  ext y
+  simp [mem_smul_set_iff_inv_smul_mem]
+
+omit [μ.IsMulLeftInvariant] in
+/-- For measurable `A` and `B`, the measure `μ (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
+`a⁻¹ * x ∈ B`, which is the convolution of indicators
+`MeasureTheory.indicator_one_mconvolution_indicator_one_apply`, depends measurably on `x`. -/
+@[to_additive /-- For measurable `A` and `B`, the measure `μ (A ∩ (x +ᵥ -B))` of the set of
+`a ∈ A` with `-a + x ∈ B` depends measurably on `x`. -/]
+theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    Measurable fun x : G ↦ μ (A ∩ x • B⁻¹) := by
+  simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
+    measurable_measure_prodMk_left (ν := μ) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
+
+/-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
+`b ∈ B` integrate to `μ A * μ B`. This is the `ℝ≥0∞`-valued form of
+`MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
+@[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
+with `a ∈ A` and `b ∈ B` integrate to `μ A * μ B`. -/]
+theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
+  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
+  have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
+      A.indicator (fun _ ↦ μ B) y := by
+    by_cases hy : y ∈ A
+    · rw [indicator_of_mem hy, ← measure_preimage_mul μ y⁻¹ B]
+      congr 1
+      ext x
+      simp [hy]
+    · simp [hy]
+  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE,
+    Measure.prod_apply_symm hE, hslice, lintegral_indicator_const hA, mul_comm]
 
 end Indicator
 
