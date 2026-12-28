@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
@@ -171,43 +170,6 @@ theorem geom_sum_exp_two_mul_I_mul_mul_sin (θ : ℂ) (k : ℕ) :
   apply mul_left_cancel₀ (show -2 * I * exp (I * θ) ≠ 0 by
     exact mul_ne_zero (mul_ne_zero (by norm_num) I_ne_zero) (exp_ne_zero _))
   linear_combination hsum - (-2 * I * sin (k * θ)) * hexp
-
-open Finset in
-/-- The product of the conjugate geometric sum and an affine geometric sum, scaled by
-`sin² φ`, in terms of the real sine factor. -/
-theorem star_geom_sum_mul_one_add_mul_sin_mul_sin (φ x : ℝ) {s : ℂ}
-    (hs : 1 + s = (1 + exp (2 * I * φ)) * x) (k : ℕ) :
-    star (∑ j ∈ range (k + 1), exp (2 * I * φ) ^ j) *
-        (1 + s * ∑ j ∈ range k, exp (2 * I * φ) ^ j) * (sin φ * sin φ) =
-      ((Real.sin ((k + 1 : ℕ) * φ) * TauCeti.sinFactor φ x k : ℝ) : ℂ) := by
-  have hE : exp (I * (k * φ)) * exp (-(I * (k * φ))) = 1 := by
-    rw [← exp_add, add_neg_cancel, exp_zero]
-  have h₁ : star (∑ j ∈ range (k + 1), exp (2 * I * φ) ^ j) * sin φ =
-      exp (-(I * (k * φ))) * sin ((k + 1 : ℕ) * φ) := by
-    simpa [← exp_conj, ← sin_conj] using
-      congrArg star (geom_sum_exp_two_mul_I_mul_mul_sin φ (k + 1))
-  have h₂ : (1 + s * ∑ j ∈ range k, exp (2 * I * φ) ^ j) * sin φ =
-      exp (I * (k * φ)) * ((TauCeti.sinFactor φ x k : ℝ) : ℂ) := by
-    have hg := geom_sum_exp_two_mul_I_mul_mul_sin φ k
-    have hs' : s = 2 * exp (I * φ) * cos φ * x - 1 := by
-      rw [← one_add_exp_two_mul_I_mul, ← hs]
-      ring
-    have hexp : exp (I * φ) * exp (I * ((k - 1) * φ)) = exp (I * (k * φ)) := by
-      rw [← exp_add]
-      ring_nf
-    have hexp' : exp (I * ((k - 1) * φ)) = exp (I * (k * φ)) * (cos φ - sin φ * I) := by
-      rw [cos_sub_sin_I, ← exp_add]
-      ring_nf
-    have hk : exp (I * (k * φ)) * (cos (k * φ) - sin (k * φ) * I) = 1 := by
-      rw [cos_sub_sin_I, neg_mul, mul_comm (k * (φ : ℂ)) I, hE]
-    rw [TauCeti.sinFactor_def]
-    push_cast
-    linear_combination s * hg + exp (I * ((k - 1) * φ)) * sin (k * φ) * hs' +
-      2 * cos φ * x * sin (k * φ) * hexp - sin (k * φ) * hexp' - sin φ * hk
-  push_cast at h₁ h₂ ⊢
-  linear_combination (1 + s * ∑ j ∈ range k, exp (2 * I * φ) ^ j) * sin φ * h₁ +
-    sin ((k + 1) * φ) * exp (-(I * (k * φ))) * h₂ +
-    sin ((k + 1) * φ) * (TauCeti.sinFactor φ x k : ℂ) * hE
 
 /-- The sine factor `sin(a + z) sin(a − z) / sin² a` written through `u = e^{2ia}`:
 it is `(1 − u e^{2iz}) (1 − u e^{−2iz}) / (1 − u)²`. Both sides vanish where `sin a = 0`. -/

@@ -71,6 +71,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
 * `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
   along the direction `e`, and equals `r` at the point `r i e`.
+* `Complex.exists_eq_exp_two_mul_I_of_norm_eq_one`: a point of modulus one other than `±1`
+  has the form `exp (± 2 φ i)` with `0 < φ < π / 2`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
 * `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of

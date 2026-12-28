@@ -27,9 +27,10 @@ closed interval together with the discrete values `a_d(Q)`, and at the roots of 
 algebraic theory of the parameters themselves, characterizes the closed and open real interval at
 `Q > -1` by the quadratic relation `a_(-2)(Q) ≤ η * (1 - η)`, defines the set
 `TauCeti.positiveMarkovSet Q` of the interval and the discrete values, and expresses `a_(-r)(Q)`
-in terms of geometric weights. The necessity half of the classification at real parameters is
-proved in `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Symmetrizer`. Continuity and exponential
-evaluations are in
+in terms of geometric weights. The necessity half of the classification is proved in
+`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Symmetrizer` at real parameters and in
+`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.UnitCircle` at unit-circle parameters.
+Continuity and exponential evaluations are in
 `TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Analytic`, root-of-unity evaluations are in
 `TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.RootOfUnity`, and the identification with the Ocneanu
 trace of the geometric atomic model is in
@@ -65,6 +66,8 @@ whenever `Q ≠ 0, 1`, and its value at `Q = 1` is the removable limit.
   `TauCeti.wenzlParam_neg_two_lt_mul_one_sub_iff`: `a_(-2)(Q) = η * (1 - η)` characterizes the
   endpoints `1 / (1 + Q)` and `Q / (1 + Q)`, and `≤` / `<` characterize the closed and open
   intervals between them whenever `1 + Q ≠ 0`.
+* `TauCeti.eq_wenzlParam_neg_of_one_add_mul_sum_eq_zero`: a vanishing trace factor
+  `1 + s [k]_Q` forces the projection parameter to be `a_(-k)(Q)`.
 * `TauCeti.wenzlParam_add_of_pow_eq_one`: `a_d` is periodic in `d` modulo the order of `Q`; in
   particular `a_(l - 2) = a_(-2)` when `Q ^ l = 1`.
 * `TauCeti.wenzlParam_neg_natCast_eq_sum`: for the normalized geometric weights

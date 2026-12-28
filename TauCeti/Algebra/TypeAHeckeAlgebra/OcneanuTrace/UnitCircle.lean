@@ -13,8 +13,9 @@ import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
 import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Symmetrizer
 import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.RootOfUnity
+import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.SineFactor
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.StarAlgebra.GNS.Basic
 
 /-!
@@ -53,6 +54,10 @@ Up to a positive scalar the values of the trace on `star x * x`, for `x` the ind
 
 * `UnitCircle.eq_zero_or_eq_one_or_exists_wenzlParam_of_ocneanuTrace_nonneg`: the necessity half
   of Wenzl's classification at unit-circle parameters.
+* `UnitCircle.exists_wenzlParam_of_ocneanuTrace_nonneg`: at `Q = exp (± 2 π i / l)` with `l ≥ 3`,
+  the projection parameter of a positive trace is one of the discrete values `a_k(Q)`.
+* `UnitCircle.ocneanuTrace_complement_nonneg_iff`: positivity is equivalent at the two
+  complementary parameters for the unit-circle involution.
 * `UnitCircle.ocneanuTrace_star_mul_self_nonneg_of_eq_q_or_eq_neg_inv`: the traces with `z = q` and
   `z = -q⁻¹` are positive at every unitary parameter.
 * `UnitCircle.ocneanuTrace_nonneg_iff_of_forall_ne`: if `Q ≠ ±1` is not `exp (± 2 π i / l)` for an
@@ -70,9 +75,7 @@ open Finset
 
 namespace TauCeti.InfiniteTypeAHeckeAlgebra.UnitCircle
 
-/-! ### The two scalar traces -/
-
-open scoped ComplexOrder
+/-! ### Positivity of the scalar and complementary traces -/
 
 /-- The Ocneanu traces with parameters `z = q` and `z = -q⁻¹`, the index and the sign character,
 are positive for the unit-circle involution. -/
@@ -86,28 +89,32 @@ theorem ocneanuTrace_star_mul_self_nonneg_of_eq_q_or_eq_neg_inv {R : Type*} [Com
   · rw [ocneanuTrace_eq_signCharacter, AlgHom.toLinearMap_apply, map_mul, signCharacter_star]
     exact star_mul_self_nonneg _
 
-/-! ### Necessity -/
-
-section Necessity
-
-variable {q : ℂˣ} [hq : Fact ((q : ℂ) ∈ unitary ℂ)] {z : ℂ}
-
-private theorem ocneanuTrace_complement_nonneg
-    (h : ∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x))
-    (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    0 ≤ ocneanuTrace ℂ q ((q : ℂ) - ↑q⁻¹ - z) (star x * x) := by
+private theorem ocneanuTrace_complement_nonneg {R : Type*} [CommRing R]
+    [PartialOrder R] [StarRing R] {q : Rˣ} [Fact ((q : R) ∈ unitary R)] {z : R}
+    (h : ∀ x : InfiniteTypeAHeckeAlgebra R q, 0 ≤ ocneanuTrace R q z (star x * x))
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    0 ≤ ocneanuTrace R q ((q : R) - ↑q⁻¹ - z) (star x * x) := by
   rw [← (isMarkovTrace_ocneanuTrace z).comp_complementEquiv.eq_ocneanuTrace,
     LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul, complementEquiv_star]
   exact h _
 
 /-- The Ocneanu traces at complementary parameters `z` and `q - q⁻¹ - z` are positive
 simultaneously for the unit-circle involution. -/
-theorem ocneanuTrace_complement_nonneg_iff :
-    (∀ x : InfiniteTypeAHeckeAlgebra ℂ q,
-      0 ≤ ocneanuTrace ℂ q ((q : ℂ) - ↑q⁻¹ - z) (star x * x)) ↔
-      (∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x)) :=
+theorem ocneanuTrace_complement_nonneg_iff {R : Type*} [CommRing R]
+    [PartialOrder R] [StarRing R] {q : Rˣ} [Fact ((q : R) ∈ unitary R)] {z : R} :
+    (∀ x : InfiniteTypeAHeckeAlgebra R q,
+      0 ≤ ocneanuTrace R q ((q : R) - ↑q⁻¹ - z) (star x * x)) ↔
+      (∀ x : InfiniteTypeAHeckeAlgebra R q, 0 ≤ ocneanuTrace R q z (star x * x)) :=
   ⟨fun h ↦ by simpa only [sub_sub_cancel] using ocneanuTrace_complement_nonneg h,
     ocneanuTrace_complement_nonneg⟩
+
+/-! ### Necessity -/
+
+section Necessity
+
+open scoped ComplexOrder
+
+variable {q : ℂˣ} [hq : Fact ((q : ℂ) ∈ unitary ℂ)] {z : ℂ}
 
 /-- If `0 < (q + q⁻¹) ^ 2 ≤ 1`, a positive Ocneanu trace is the index or the sign character. The
 difference `d` of the first two eigenprojections satisfies `d ^ 3 = (1 - τ) • d` with

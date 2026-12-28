@@ -24,6 +24,8 @@ hyperbolic exponential evaluations of `TauCeti.wenzlParam`. Complex root-of-unit
 * `TauCeti.continuousAt_wenzlParam` and `TauCeti.tendsto_one_sub_zpow_div_nhdsNE_one`: continuity
   wherever the denominator is nonzero and the removable limit `(d + 1) / (2 * d)` as `Q → 1`.
 * `TauCeti.wenzlParam_exp_mul_I`: `a_k(exp (2 θ i)) = sin ((k + 1) θ) / (2 cos θ sin (k θ))`.
+* `TauCeti.add_inv_sq_eq_of_sq_eq_exp_two_mul_I`: `(q + q⁻¹) ^ 2 = (2 cos θ) ^ 2` if
+  `q ^ 2 = exp (2 i θ)`.
 * `TauCeti.wenzlParam_exp_two_mul`, `TauCeti.wenzlParam_exp_neg_two_mul`,
   `TauCeti.wenzlParam_real_exp_two_mul`, `TauCeti.wenzlParam_real_exp_neg_two_mul`, and
   `TauCeti.wenzlParam_neg_two_exp_neg_two_mul`:
