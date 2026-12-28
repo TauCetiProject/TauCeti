@@ -73,6 +73,7 @@ parties, even with no party, where a tensor is a scalar.
   products of the matrices.
 * `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`: the sum of
   the absolute values of the coordinates is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.sum_coeff_mul_sq`: so is the sum of the squares of the coordinates.
 * `TauCeti.CoordTensor.exists_coeff_npowRec_eq_pow`: every power `t_x ^ n` of a coordinate is a
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
@@ -298,6 +299,15 @@ theorem sum_abs_coeff_npowRec (t : CoordTensor F ι) (n : ℕ) :
   | succ n ih => rw [npowRec, sum_abs_coeff_mul, ih, pow_succ]
 
 end Abs
+
+/-- The sum of the squares of the coordinates of a Kronecker product is the product of those of the
+factors. -/
+theorem sum_coeff_mul_sq [CommSemiring F] [Fintype ι] [DecidableEq ι] (s t : CoordTensor F ι) :
+    ∑ x, (s * t).coeff x ^ 2 = (∑ x, s.coeff x ^ 2) * ∑ y, t.coeff y ^ 2 := by
+  rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
+    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
+  simp [coeff_mul, mul_pow, finProdFinEquiv_symm_apply]
 
 section Decomposition
 
