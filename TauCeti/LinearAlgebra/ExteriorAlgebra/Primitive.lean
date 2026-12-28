@@ -6,18 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Product
-public import TauCeti.LinearAlgebra.TensorProduct.Separation
-import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaInv
 
 /-!
 # Primitive coproduct on the exterior algebra
 
 The diagonal of a module induces an algebra map to the graded tensor square of its
 exterior algebra. The product of two maps on the generators, extended by projection
-to degree one, takes a wedge to the alternating tensor of their values. For two
-coordinate maps with a common nonzero value over a field this tensor is nonzero.
-This computes the exterior algebra part of the check in EnhancedDerivedSheaves
-E2:towers.1.
+to degree one, takes a wedge to the alternating tensor of their values.
 -/
 
 public section
@@ -52,23 +48,12 @@ lemma primitiveComul_ι_mul_ι (x y : M) :
         ι R y ᵍ⊗ₜ[R] ι R x + 1 ᵍ⊗ₜ[R] (ι R x * ι R y) := by
   let a : ⋀[R]^1 M := ⟨ι R x, by simp⟩
   let b : ⋀[R]^1 M := ⟨ι R y, by simp⟩
-  let 𝒜 := fun i : ℕ ↦ ⋀[R]^i M
-  let _ : GradedAlgebra 𝒜 := ExteriorAlgebra.gradedAlgebra _ _
   rw [map_mul, primitiveComul_ι, primitiveComul_ι, add_mul, mul_add, mul_add]
-  rw [GradedTensorProduct.tmul_one_mul_coe_tmul 𝒜 𝒜 _ b,
+  rw [GradedTensorProduct.tmul_one_mul_coe_tmul (fun i : ℕ ↦ ⋀[R]^i M) (fun i : ℕ ↦ ⋀[R]^i M) _ b,
     GradedTensorProduct.tmul_one_mul_one_tmul,
-    GradedTensorProduct.tmul_coe_mul_coe_tmul 𝒜 𝒜 _ a b,
-    GradedTensorProduct.tmul_coe_mul_one_tmul 𝒜 𝒜 _ a]
+    GradedTensorProduct.tmul_coe_mul_coe_tmul (fun i : ℕ ↦ ⋀[R]^i M) (fun i : ℕ ↦ ⋀[R]^i M) _ a b,
+    GradedTensorProduct.tmul_coe_mul_one_tmul (fun i : ℕ ↦ ⋀[R]^i M) (fun i : ℕ ↦ ⋀[R]^i M) _ a]
   simp [a, b, Units.neg_smul, sub_eq_add_neg, add_assoc]
-  -- The local grading and the exterior grading are definitionally equal.
-  rfl
-
-/-- The degree-one projection vanishes on the unit. -/
-@[simp]
-lemma ιInv_one : ιInv (1 : ExteriorAlgebra R M) = (0 : M) := by
-  let _ : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
-  have : IsCentralScalar R M := ⟨fun _ _ ↦ rfl⟩
-  simp [ιInv]
 
 variable {R} {N : Type w} [AddCommGroup N] [Module R N]
   {P : Type z} [AddCommGroup P] [Module R P]
@@ -79,6 +64,33 @@ noncomputable def primitiveProduct (f : M →ₗ[R] N) (g : M →ₗ[R] P) :
   (TensorProduct.map (f.comp ιInv) (g.comp ιInv)).comp
     ((GradedTensorProduct.of R _ _).symm.toLinearMap.comp (primitiveComul R M).toLinearMap)
 
+/-- The product applies the two degree-one maps to the primitive coproduct. -/
+lemma primitiveProduct_apply (f : M →ₗ[R] N) (g : M →ₗ[R] P) (x : ExteriorAlgebra R M) :
+    primitiveProduct f g x = TensorProduct.map (f.comp ιInv) (g.comp ιInv)
+      ((GradedTensorProduct.of R _ _).symm (primitiveComul R M x)) := by
+  simp only [primitiveProduct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AlgHom.toLinearMap_apply]
+
+/-- The product vanishes on the unit. -/
+@[simp]
+lemma primitiveProduct_one (f : M →ₗ[R] N) (g : M →ₗ[R] P) :
+    primitiveProduct f g 1 = 0 := by
+  rw [primitiveProduct_apply, map_one]
+  change TensorProduct.map (f.comp ιInv) (g.comp ιInv)
+    ((GradedTensorProduct.of R _ _).symm
+      ((1 : ExteriorAlgebra R M) ᵍ⊗ₜ[R] (1 : ExteriorAlgebra R M))) = 0
+  simp only [GradedTensorProduct.tmul,
+    GradedTensorProduct.of_symm_of, TensorProduct.map_tmul, LinearMap.comp_apply,
+    ιInv_one, map_zero, zero_tmul]
+
+/-- The product vanishes on each generator. -/
+@[simp]
+lemma primitiveProduct_ι (f : M →ₗ[R] N) (g : M →ₗ[R] P) (x : M) :
+    primitiveProduct f g (ι R x) = 0 := by
+  simp only [primitiveProduct_apply, primitiveComul_ι, GradedTensorProduct.tmul,
+    map_add, GradedTensorProduct.of_symm_of, TensorProduct.map_tmul, LinearMap.comp_apply,
+    ιInv_one, map_zero, zero_tmul, tmul_zero, zero_add]
+
 /-- The product of the two degree-one maps evaluates to the alternating tensor. -/
 @[simp]
 lemma primitiveProduct_ι_mul_ι (f : M →ₗ[R] N) (g : M →ₗ[R] P) (x y : M) :
@@ -87,17 +99,5 @@ lemma primitiveProduct_ι_mul_ι (f : M →ₗ[R] N) (g : M →ₗ[R] P) (x y : 
     primitiveComul_ι_mul_ι, GradedTensorProduct.tmul, map_add, map_sub,
     LinearEquiv.coe_toLinearMap, GradedTensorProduct.of_symm_of, TensorProduct.map_tmul,
     ιInv_one, ι_leftInverse x, ι_leftInverse y, map_zero, zero_tmul, tmul_zero, zero_add, add_zero]
-
-/-- For the ordered generators (1, 0) and (0, 1), the two coordinate maps
-with value v have product v ⊗ v, which is nonzero over a field. -/
-theorem primitiveProduct_ι_mul_ι_ne_zero {K : Type u} [Field K]
-    {V : Type v} [AddCommGroup V] [Module K V] {v : V} (hv : v ≠ 0) :
-    let l := LinearMap.toSpanSingleton K V v
-    let p := primitiveProduct (l.comp (LinearMap.fst K K K)) (l.comp (LinearMap.snd K K K))
-      (ι K (1, 0) * ι K (0, 1))
-    p = v ⊗ₜ[K] v ∧ p ≠ 0 := by
-  simp only [primitiveProduct_ι_mul_ι, LinearMap.comp_apply, LinearMap.fst_apply,
-    LinearMap.snd_apply, LinearMap.toSpanSingleton_apply_one, map_zero, zero_tmul, sub_zero]
-  exact ⟨True.intro, TauCeti.tmul_ne_zero hv hv⟩
 
 end ExteriorAlgebra
