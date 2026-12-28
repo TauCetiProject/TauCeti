@@ -74,7 +74,7 @@ def fullyFaithfulPostcomp (hβ : ∀ a, (β.app a).toFunctor.FullyFaithful) :
   preimage Γ := homOfNatTrans (preimageApp hβ Γ) fun _ _ f x ↦ preimageApp_comp_naturality hβ Γ f x
   map_preimage {φ φ'} Γ := by
     ext a x
-    simp only [postcomp_map, whiskerRight_as_app, homOfNatTrans_as_app]
+    rw [postcomp_map, whiskerRight_as_app, Cat.whiskerRight_app, homOfNatTrans_as_app]
     exact map_preimageApp_app hβ (φ := φ) (φ' := φ') Γ x
   preimage_map {φ φ'} Γ := by
     ext a x

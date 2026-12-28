@@ -277,6 +277,7 @@ noncomputable def toStrongTransFunctor :
     ext X x
     refine Eq.trans ?_ (Cat.Hom₂.comp_app _ _ _).symm
     simp only [toStrongTransMap_as_app_toNatTrans_app, comp_app]
+    rfl
 
 /-- The morphism of modules induced by a modification of strong transformations. -/
 noncomputable def ofStrongTransMap
@@ -318,10 +319,11 @@ noncomputable def strongTransUnitIso :
     erw [CategoryTheory.Functor.map_id, Category.id_comp]))
     fun f ↦ by
       refine hom_ext fun x ↦ ?_
-      refine (comp_app _ _ x).trans (Eq.trans ?_ (comp_app _ _ x).symm)
-      simp only [Functor.comp_map, Functor.id_map, toStrongTransFunctor_map,
-        ofStrongTransFunctor_map, toStrongTransMap_as_app_toNatTrans_app, ofStrongTransMap_app]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+      have h : (ofStrongTransMap (toStrongTransMap f)).app x = f.app x :=
+        (ofStrongTransMap_app _ x).trans (toStrongTransMap_as_app_toNatTrans_app f _ _)
+      -- The objects of the two identities agree with those of `f.app x` only up to unfolding, so
+      -- `rw` does not find the composites.
+      exact (Category.comp_id _).trans (h.symm.trans (Category.id_comp _).symm)
 
 /-- A strong transformation is recovered from its module: the components are identities. -/
 noncomputable def toStrongTransOfStrongTransIso
@@ -363,11 +365,13 @@ noncomputable def strongTransCounitIso :
   NatIso.ofComponents toStrongTransOfStrongTransIso
     fun Γ ↦ by
       ext X x
+      have h : ((toStrongTransMap (ofStrongTransMap Γ)).as.app X).toNatTrans.app x =
+          (Γ.as.app X).toNatTrans.app x :=
+        toStrongTransMap_as_app_toNatTrans_app _ X x
       refine (Cat.Hom₂.comp_app _ _ _).trans (Eq.trans ?_ (Cat.Hom₂.comp_app _ _ _).symm)
-      simp only [Functor.comp_map, Functor.id_map, toStrongTransFunctor_map,
-        ofStrongTransFunctor_map, toStrongTransMap_as_app_toNatTrans_app, ofStrongTransMap_app,
-        toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+      simp only [toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app]
+      -- As for `strongTransUnitIso`, the identities are absorbed up to unfolding.
+      exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
 
 variable (F) in
 /-- Modules over `F` are equivalent to strong transformations from `F`, viewed as a pseudofunctor
