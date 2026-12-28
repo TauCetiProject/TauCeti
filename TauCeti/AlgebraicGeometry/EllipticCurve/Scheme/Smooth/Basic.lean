@@ -20,6 +20,7 @@ public import TauCeti.RingTheory.Smooth.Jacobian
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.FormallySmooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
+import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Pderiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
 
 /-!
@@ -149,8 +150,10 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
   have hPi : P i = 1 := by
     have h1 := hrel 1
     rwa [chartRelation_one, map_sub, map_one, sub_eq_zero] at h1
-  have hpd (j : Fin 3) (hj : j ≠ i) : π (pderiv j W'.polynomial) = 0 :=
-    Ideal.algebraMap_residueField_eq_zero.mpr (hle (Ideal.subset_span ⟨⟨j, hj⟩, rfl⟩))
+  -- by Euler's relation all three partial derivatives vanish at the point
+  have hpd (k : Fin 3) : π (pderiv k W'.polynomial) = 0 :=
+    Ideal.algebraMap_residueField_eq_zero.mpr
+      (W'.mk_pderiv_mem_of_forall_ne (fun j hj ↦ hle (Ideal.subset_span ⟨⟨j, hj⟩, rfl⟩)) k)
   -- the point lies on the base change of `W'` to the residue field, so it is nonsingular there
   let Wk : Projective m.ResidueField := W'.map (π.comp C)
   have heq : Wk.Equation P := by
@@ -164,19 +167,8 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
     rw [map_polynomialY, ← hπ, polynomialY]
   have hZ : eval P Wk.polynomialZ = π (pderiv 2 W'.polynomial) := by
     rw [map_polynomialZ, ← hπ, polynomialZ]
-  -- Euler's relation at the point, where `Xᵢ = 1`, forces `∂W/∂Xᵢ` to vanish as well
-  have heuler := Wk.polynomial_relation P
-  rw [heq, hX, hY, hZ] at heuler
   rw [hX, hY, hZ] at hns
-  have hi : π (pderiv i W'.polynomial) = 0 := by
-    fin_cases i
-    all_goals
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] at hPi hpd ⊢
-      simpa [hpd, hPi] using heuler.symm
-  have hall (k : Fin 3) : π (pderiv k W'.polynomial) = 0 := by
-    obtain rfl | hk := eq_or_ne k i
-    exacts [hi, hpd k hk]
-  rcases hns with h | h | h <;> exact h (hall _)
+  rcases hns with h | h | h <;> exact h (hpd _)
 
 /-- The standard affine chart `Xᵢ ≠ 0` of an elliptic Weierstrass cubic is, locally on the chart,
 standard smooth of relative dimension one over the base. -/
@@ -196,29 +188,12 @@ namespace WeierstrassCurve
 
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R)
 
-/-- The chart `Spec A_(Xᵢ) ⟶ projModel W` followed by the structure morphism is smooth of relative
-dimension one: it is `Spec` of the structure map of the chart ring, up to the isomorphism
-`awayEquivChartRing`. -/
-private theorem smoothOfRelativeDimension_awayι_projModelOver [W.IsElliptic] (i : Fin 3) :
-    SmoothOfRelativeDimension 1
-      (Proj.awayι _ _ (W.toProjective.coord_mem_grading i) one_pos ≫ W.projModelOver) := by
-  rw [awayι_projModelOver, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1),
-    CommRingCat.hom_ofHom, ← Projective.awayEquivChartRing_symm_comp_algebraMap]
-  exact (RingHom.locally_respectsIso RingHom.isStandardSmoothOfRelativeDimension_respectsIso).left
-    _ _ (W.toProjective.locally_isStandardSmoothOfRelativeDimension_algebraMap i)
-
 /-- If the discriminant is a unit, the projective Weierstrass model is smooth of relative
 dimension one over the base. -/
 instance smoothOfRelativeDimension_one_projModelOver [W.IsElliptic] :
-    SmoothOfRelativeDimension 1 W.projModelOver := by
-  -- the standard charts `D₊(Xᵢ)` form an affine open cover of `projModel W`
-  let 𝒰 := (Proj.affineOpenCoverOfIrrelevantLESpan W.toProjective.grading W.toProjective.coord
-    W.toProjective.coord_mem_grading (fun _ ↦ one_pos)
-    W.toProjective.irrelevant_le_span_range_coord).openCover
-  have (i : 𝒰.I₀) : IsAffine (𝒰.X i) := inferInstanceAs (IsAffine (Spec _))
-  exact HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension 1) 𝒰
-    fun i ↦ (HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension 1)).mp
-      (W.smoothOfRelativeDimension_awayι_projModelOver i)
+    SmoothOfRelativeDimension 1 W.projModelOver :=
+  (W.projModelOver_iff_forall_chart (P := @SmoothOfRelativeDimension 1)).mpr
+    fun i ↦ W.toProjective.locally_isStandardSmoothOfRelativeDimension_algebraMap i
 
 /-- If the discriminant is a unit, the projective Weierstrass model is smooth over the base. -/
 instance smooth_projModelOver [W.IsElliptic] : Smooth W.projModelOver :=

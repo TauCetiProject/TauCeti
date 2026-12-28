@@ -32,6 +32,8 @@ residue degree below require a field.
   any nontrivial commutative base.
 * `WeierstrassCurve.Affine.CoordinateRing.mk_mem_XYIdeal_iff`: a class lies in `XYIdeal W x y`
   exactly when its representative vanishes at `(x, y.eval x)`, over any commutative base ring.
+* `WeierstrassCurve.Affine.CoordinateRing.mk_sub_algebraMap_evalEval_mem_XYIdeal`: a function
+  differs from its value at `(x, y)` by an element of `XYIdeal W x (C y)`.
 * `WeierstrassCurve.Affine.CoordinateRing.mk_mem_XYIdeal_iff_of_ne_top`: over a field,
   properness of the ideal suffices for the same membership test.
 * `WeierstrassCurve.Affine.CoordinateRing.XYIdeal_isMaximal`: `XYIdeal W x y` is maximal
@@ -135,6 +137,19 @@ theorem mk_mem_XYIdeal_iff
     ← Set.image_pair, ← Ideal.map_span]
   exact (Ideal.mem_quotient_iff_mem hle).trans
     mem_span_C_X_sub_C_X_sub_C_iff_eval_eval_eq_zero
+
+/-- **A function differs from its value at a point by an element of the ideal of the point.** The
+point `(x, y)` need not lie on the curve: for `(x, y)` off the curve the value depends on the chosen
+representative `p`. -/
+theorem mk_sub_algebraMap_evalEval_mem_XYIdeal (x y : R) (p : R[X][Y]) :
+    CoordinateRing.mk W p - algebraMap R W.CoordinateRing (p.evalEval x y) ∈
+      CoordinateRing.XYIdeal W x (C y) := by
+  have h := Ideal.mem_map_of_mem (CoordinateRing.mk W)
+    (mem_span_C_X_sub_C_X_sub_C_iff_eval_eval_eq_zero.mpr
+      (by simp [evalEval] : ((p - C (C (p.evalEval x y))).eval (C y)).eval x = 0))
+  rw [Ideal.map_span, Set.image_pair] at h
+  simpa [CoordinateRing.XYIdeal, CoordinateRing.XClass, CoordinateRing.YClass,
+    AdjoinRoot.algebraMap_eq'] using h
 
 section EvalKernel
 
