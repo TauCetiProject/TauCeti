@@ -75,29 +75,23 @@ theorem exists_hom_iff_map_cohomologyClass_eq (f : M →*[G] N)
   rw [← FactorSet.cohomologyClass_map]
   constructor
   · rintro ⟨φ, hin, hout⟩
-    let υ : T.Section := ⟨fun g ↦ φ (σ g), fun g ↦
-      (DFunLike.congr_fun hout (σ g)).trans (by simp)⟩
-    have hυ : υ 1 = 1 := by simp [υ, hσ]
-    have hfac : (factorSet σ hσ hS).map f = factorSet υ hυ hT := by
-      ext ⟨g, h⟩
-      apply T.inl_injective
-      rw [FactorSet.map_apply, coe_factorSet, coe_factorSet]
-      exact (DFunLike.congr_fun hin _).symm.trans
-        (σ.map_inl_factorSetFun υ φ (MonoidHom.id G) (fun _ ↦ rfl) g h)
-    rw [hfac]
-    exact cohomologyClass_factorSet_eq υ τ hυ hτ hT
+    rw [← factorSet_monoidHomComp σ hσ hS hT f φ hin hout]
+    exact cohomologyClass_factorSet_eq _ τ _ hτ hT
   · intro h
     obtain ⟨e⟩ := (nonempty_equiv_groupExtension_iff _ τ hτ hT).2 h.symm
     refine ⟨e.symm.toMulEquiv.toMonoidHom.comp (toFactorSetMapHom σ hσ hS f), ?_, ?_⟩
     · ext m
-      have he := e.symm.map_inl (f m)
-      rw [FactorSet.groupExtension_inl] at he
-      exact (congrArg e.symm (DFunLike.congr_fun
-        (toFactorSetMapHom_comp_inl σ hσ hS f) m)).trans he
+      have hin := DFunLike.congr_fun (toFactorSetMapHom_comp_inl σ hσ hS f) m
+      simp only [MonoidHom.comp_apply] at hin
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        GroupExtension.Equiv.toMulEquiv_eq_coe, GroupExtension.Equiv.coe_toMulEquiv]
+      rw [hin, ← FactorSet.groupExtension_inl, GroupExtension.Equiv.map_inl]
     · ext x
-      have he := e.symm.rightHom_map (toFactorSetMapHom σ hσ hS f x)
-      rw [FactorSet.groupExtension_rightHom] at he
-      exact he.trans (DFunLike.congr_fun (rightHom_comp_toFactorSetMapHom σ hσ hS f) x)
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        GroupExtension.Equiv.toMulEquiv_eq_coe, GroupExtension.Equiv.coe_toMulEquiv,
+        GroupExtension.Equiv.rightHom_map, FactorSet.groupExtension_rightHom]
+      simpa only [MonoidHom.comp_apply] using
+        DFunLike.congr_fun (rightHom_comp_toFactorSetMapHom σ hσ hS f) x
 
 end GroupExtension
 
