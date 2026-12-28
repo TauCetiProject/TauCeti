@@ -240,6 +240,13 @@ theorem inner_metricChange (b : B) (u v : WithFiberMetric g b) :
     ⟪metricChange g h b u, metricChange g h b v⟫_ℝ = h.inner b u v := by
   rw [inner_eq, metricChange_apply, metricChange_apply]
 
+/-- The change of metric is continuous on total spaces: both copies carry the topology of the total
+space of `E`. -/
+theorem continuous_totalSpaceMk_metricChange :
+    Continuous fun v : TotalSpace F (WithFiberMetric g) ↦
+      TotalSpace.mk' F (E := WithFiberMetric h) v.proj (metricChange g h v.proj v.snd) :=
+  continuous_id
+
 /-- Read in the common coordinates of the two copies, the change of metric is the identity of the
 model fibre near each point. -/
 theorem continuousAt_inCoordinates_metricChange (x₀ : B) :

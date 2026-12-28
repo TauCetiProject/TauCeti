@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RealAlgebra
 import Mathlib.Analysis.InnerProductSpace.Completion
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # The modulus of a bounded operator
@@ -61,8 +62,11 @@ No finite dimension is assumed. For linear maps between finite-dimensional space
   commutes with `|T|`.
 * `ContinuousLinearMap.norm_modulus_comp`, `ContinuousLinearMap.norm_comp_modulus`: the
   composition laws `‖|T| D‖ = ‖T D‖` and `‖D |T|‖ = ‖D T†‖`.
-* `ContinuousLinearMap.continuous_modulus`: on real Hilbert spaces, `|T|` depends continuously
-  on `T`.
+* `ContinuousLinearMap.modulus_comp_linearIsometryEquiv`: `|T e| = e⁻¹ |T| e` for a linear
+  isometric equivalence `e` onto the source of `T`.
+* `ContinuousLinearMap.continuous_modulus`: `|T|` depends continuously on `T`, in operator norm;
+  `ContinuousLinearMap.continuous_modulus_of_continuous_adjoint_comp_self`: the modulus of a family
+  with fixed source and varying target is continuous as soon as its Gram operators are.
 
 ## References
 
@@ -201,6 +205,13 @@ theorem modulus_conj {E' F' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 
     ext x
     simp [modulus_modulus_apply]
 
+/-- Precomposing with a linear isometric equivalence conjugates the modulus: `|T e| = e⁻¹ |T| e`. -/
+theorem modulus_comp_linearIsometryEquiv {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace 𝕜 E'] [CompleteSpace E'] (T : E →L[𝕜] F) (e : E' ≃ₗᵢ[𝕜] E) :
+    (T ∘L (e : E' →L[𝕜] E)).modulus =
+      (e.symm : E →L[𝕜] E') ∘L T.modulus ∘L (e : E' →L[𝕜] E) := by
+  simpa using modulus_conj (LinearIsometryEquiv.refl 𝕜 F) e.symm T
+
 /-- The modulus is the square root `CFC.sqrt (T† T)` of the continuous functional calculus, for
 every real algebra structure on `E →L[𝕜] E` compatible with the `𝕜`-action. -/
 theorem modulus_eq_sqrt [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
@@ -310,17 +321,41 @@ end RealAlgebra
 
 section Continuity
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+/-- The realification of the modulus of `T` is the square root of the realification of the Gram
+operator `T† T`, for the real inner product `re ⟪x, y⟫` on the source. -/
+theorem restrictScalars_modulus_eq_sqrt (T : E →L[𝕜] F) :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    T.modulus.restrictScalars ℝ = CFC.sqrt ((T† ∘L T).restrictScalars ℝ) := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  refine (CFC.sqrt_unique ?_ ?_).symm
+  · ext x
+    simp only [mul_apply_eq_comp, coe_restrictScalars', comp_apply, modulus_modulus_apply]
+  · exact nonneg_iff_isPositive.2 (isPositive_restrictScalars_iff.2 T.isPositive_modulus)
 
-/-- The modulus of an operator between real Hilbert spaces depends continuously on the operator,
-in operator norm. -/
-theorem continuous_modulus : Continuous (modulus : (E →L[ℝ] F) → E →L[ℝ] E) := by
-  have hg : Continuous fun T : E →L[ℝ] F ↦ T† ∘L T :=
-    (adjoint (𝕜 := ℝ) (E := E) (F := F)).continuous.clm_comp continuous_id
-  refine (CFC.continuousOn_sqrt.comp_continuous hg fun T ↦ ?_).congr fun T ↦ ?_
-  · exact nonneg_iff_isPositive.2 T.isPositive_adjoint_comp_self
-  · exact (modulus_eq_sqrt T).symm
+/-- **Continuity of the modulus in the Gram operator.** For a family of operators `T x` from a fixed
+Hilbert space to Hilbert spaces which may vary with `x`, the modulus `|T x|` depends continuously
+on `x`, in operator norm, as soon as the Gram operator `(T x)† (T x)` does. -/
+theorem continuous_modulus_of_continuous_adjoint_comp_self {X : Type*} [TopologicalSpace X]
+    {H : X → Type*} [∀ x, NormedAddCommGroup (H x)] [∀ x, InnerProductSpace 𝕜 (H x)]
+    [∀ x, CompleteSpace (H x)] {T : ∀ x, E →L[𝕜] H x}
+    (hT : Continuous fun x ↦ (T x)† ∘L T x) : Continuous fun x ↦ (T x).modulus := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  -- Realification is an isometric embedding, and the square root of positive operators on a real
+  -- Hilbert space is continuous.
+  have hi : Isometry (restrictScalarsIsometry 𝕜 E E ℝ ℝ) :=
+    (restrictScalarsIsometry 𝕜 E E ℝ ℝ).isometry
+  refine hi.isEmbedding.continuous_iff.2 ?_
+  refine (CFC.continuousOn_sqrt.comp_continuous (hi.continuous.comp hT) fun x ↦ ?_).congr
+    fun x ↦ ?_
+  · exact nonneg_iff_isPositive.2
+      (isPositive_restrictScalars_iff.2 (isPositive_adjoint_comp_self (T x)))
+  · exact (restrictScalars_modulus_eq_sqrt (T x)).symm
+
+/-- The modulus of an operator between Hilbert spaces depends continuously on the operator, in
+operator norm. -/
+theorem continuous_modulus : Continuous (modulus : (E →L[𝕜] F) → E →L[𝕜] E) :=
+  continuous_modulus_of_continuous_adjoint_comp_self (T := fun T : E →L[𝕜] F ↦ T)
+    ((adjoint (𝕜 := 𝕜) (E := E) (F := F)).continuous.clm_comp continuous_id)
 
 end Continuity
 
