@@ -229,12 +229,21 @@ private noncomputable def conn (n : ℕ) :
     hochschildHomology k A (Twist φ N'') (n + 1) →ₗ[k] hochschildHomology k A (Twist φ N) n :=
   hochschildHomologyδ (shortExact φ hi hip hp) n
 
+private theorem coeffMap_eq_zero_iff (n : ℕ) (x : hochschildHomology k A (Twist φ N) n) :
+    coeffMap φ i n x = 0 ↔ ∃ y, conn φ hi hip hp n y = x := by
+  unfold coeffMap conn
+  exact exact_hochschildHomologyδ_hochschildHomologyMap (shortExact φ hi hip hp) n x
+
+private theorem conn_eq_zero_iff (n : ℕ) (x : hochschildHomology k A (Twist φ N'') (n + 1)) :
+    conn φ hi hip hp n x = 0 ↔ ∃ y, coeffMap φ p (n + 1) y = x := by
+  unfold coeffMap conn
+  exact exact_hochschildHomologyMap_hochschildHomologyδ (shortExact φ hi hip hp) n x
+
 private theorem conn_injective {n : ℕ}
     (h : Limits.IsZero (hochschildHomology k A (Twist φ N') (n + 1))) :
     Function.Injective (conn φ hi hip hp n) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := (exact_hochschildHomologyMap_hochschildHomologyδ
-    (shortExact φ hi hip hp) n x).1 hx
+  obtain ⟨y, rfl⟩ := (conn_eq_zero_iff hi hip hp n x).1 hx
   have := ModuleCat.subsingleton_of_isZero h
   rw [Subsingleton.elim y 0, map_zero]
 
@@ -292,14 +301,10 @@ private theorem isEquivUpTo_succ [Module.Flat k A] [Module.Flat k B] {n : ℕ}
   · intro y
     obtain ⟨s, hs, x', hx'⟩ := h.1 (conn (AlgHom.id k B) hi hip hp n y)
     obtain ⟨t, ht, htx⟩ := h'.2 (coeffMap φ i n x') (by
-      rw [algMap_coeffMap, hx', coeffMap_act]
-      rw [show coeffMap (AlgHom.id k B) i n (conn (AlgHom.id k B) hi hip hp n y) = 0 from
-        (exact_hochschildHomologyδ_hochschildHomologyMap
-          (shortExact (AlgHom.id k B) hi hip hp) n _).2 ⟨y, rfl⟩, map_zero])
+      rw [algMap_coeffMap, hx', coeffMap_act, (coeffMap_eq_zero_iff hi hip hp n _).2 ⟨y, rfl⟩,
+        map_zero])
     rw [← coeffMap_act] at htx
-    obtain ⟨x, hx⟩ := (exact_hochschildHomologyδ_hochschildHomologyMap
-      (shortExact φ hi hip hp) n _).1 htx
-    replace hx : conn φ hi hip hp n x = act φ N t n x' := hx
+    obtain ⟨x, hx⟩ := (coeffMap_eq_zero_iff hi hip hp n _).1 htx
     refine ⟨t * s, by rw [map_mul, ht, hs, one_mul], x, injB ?_⟩
     rw [conn_algMap, conn_act, act_mul, ← hx', hx]
     exact algMap_coeffMap φ _ n x'

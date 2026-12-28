@@ -174,7 +174,7 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     ∃ s : B ⊗[k] B, lmul' k s = 1 ∧ s * x ∈
       Ideal.span (Set.range fun a : A ↦
         algebraMap A B a ⊗ₜ[k] (1 : B) - 1 ⊗ₜ algebraMap A B a) := by
-  let π : B ⊗[k] B →ₐ[k] B ⊗[A] B := mapOfCompatibleSMul A k k B B
+  let π : B ⊗[k] B →ₐ[A] B ⊗[A] B := mapOfCompatibleSMul A k A B B
   let μ : B ⊗[A] B →ₐ[A] B := lmul' A
   have hμ (y) : μ (π y) = lmul' k y := by
     induction y using _root_.TensorProduct.inductionOn with
@@ -182,12 +182,14 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     | add y z hy hz => simp only [map_add, hy, hz]
   obtain ⟨y, hy, hxy⟩ := (μ.flat_iff_forall_exists_eq_mul_of_surjective
     fun b ↦ ⟨b ⊗ₜ 1, by simp [μ]⟩).1 h (π x) ((hμ x).trans hx)
-  obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k k B B y
+  obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k A B B y
   refine ⟨1 - y, by rw [map_sub, map_one, ← hμ, hy, sub_zero], ?_⟩
-  have hker : (1 - y) * x ∈ LinearMap.ker (_root_.TensorProduct.mapOfCompatibleSMul A k A B B) := by
-    have : π ((1 - y) * x) = 0 := by rw [map_mul, map_sub, map_one]; linear_combination hxy
-    exact this
-  rw [_root_.TensorProduct.AlgebraTensorModule.ker_mapOfCompatibleSMul] at hker
+  have hπ : π.toLinearMap = _root_.TensorProduct.mapOfCompatibleSMul A k A B B :=
+    _root_.TensorProduct.AlgebraTensorModule.ext fun b c ↦ by simp [π]
+  have hker : (1 - y) * x ∈ LinearMap.ker π.toLinearMap := by
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_mul, map_sub, map_one]
+    linear_combination hxy
+  rw [hπ, _root_.TensorProduct.AlgebraTensorModule.ker_mapOfCompatibleSMul] at hker
   refine Submodule.span_le (p := (Ideal.span _).restrictScalars A).2 ?_ hker
   rintro _ ⟨a, b, c, rfl⟩
   have : (a • b) ⊗ₜ[k] c - b ⊗ₜ[k] (a • c) =

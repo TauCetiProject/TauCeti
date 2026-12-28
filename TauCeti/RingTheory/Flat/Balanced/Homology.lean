@@ -53,48 +53,18 @@ namespace BalancedTensorProduct
 `- ⊗_A F` preserves homology. -/
 instance preservesHomology_functor_flip_obj (F : ModuleCat.{v} A) [Module.BalancedFlat A F] :
     ((functor R A).flip.obj F).PreservesHomology := by
-  have : ((functor R A).flip.obj F).PreservesMonomorphisms := ⟨fun {M M'} f hf ↦ by
-    have hinj : Function.Injective (rTensor ℤ F f.hom) :=
-      Module.BalancedFlat.injective_rTensor ((ModuleCat.mono_iff_injective f).mp hf)
-    -- The underlying additive map of `f ⊗_A F` is the one formed over `ℤ`.
-    have h := tensorObjForgetIntIso_hom_naturality R f (𝟙 F)
-    refine (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).mono_of_mono_map ?_
-    have hmap : map (f.hom.restrictScalars ℤ) ((𝟙 F : F ⟶ F).hom.restrictScalars ℤ)
-        (fun a m ↦ f.hom.map_smul (MulOpposite.op a) m)
-        (fun a n ↦ (𝟙 F : F ⟶ F).hom.map_smul a n) = rTensor ℤ F f.hom :=
-      hom_ext fun m n ↦ (map_tmul _ _ _ _ m n).trans (rTensor_tmul _ m n).symm
-    have : Mono (AddCommGrpCat.ofHom (rTensor ℤ F f.hom).toAddMonoidHom) :=
-      (AddCommGrpCat.mono_iff_injective _).mpr hinj
-    have : Mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f (𝟙 F)) ≫
-        (tensorObjForgetIntIso R M' F).hom) := by
-      rw [h, hmap]
-      exact mono_comp _ _
-    exact mono_of_mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f (𝟙 F)))
-      (tensorObjForgetIntIso R M' F).hom⟩
+  have : ((functor R A).flip.obj F).PreservesMonomorphisms := ⟨fun f hf ↦
+    (mono_tensorHom_iff R f (𝟙 F)).2 <| rTensor_eq_map (k := ℤ) (N := F) f.hom ▸
+      Module.BalancedFlat.injective_rTensor ((ModuleCat.mono_iff_injective f).1 hf)⟩
   exact Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
 /-- **Tensoring with a flat right module is exact**: for a flat right `A`-module `F`, the functor
 `F ⊗_A -` preserves homology. -/
 instance preservesHomology_functor_obj [Small.{v} A] (F : ModuleCat.{v} Aᵐᵒᵖ)
     [Module.BalancedFlat Aᵐᵒᵖ F] : ((functor R A).obj F).PreservesHomology := by
-  have : ((functor R A).obj F).PreservesMonomorphisms := ⟨fun {N N'} g hg ↦ by
-    have hinj : Function.Injective (lTensor ℤ F g.hom) :=
-      Module.BalancedFlat.injective_lTensor ((ModuleCat.mono_iff_injective g).mp hg)
-    -- The underlying additive map of `F ⊗_A g` is the one formed over `ℤ`.
-    have h := tensorObjForgetIntIso_hom_naturality R (𝟙 F) g
-    refine (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).mono_of_mono_map ?_
-    have hmap : map ((𝟙 F : F ⟶ F).hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
-        (fun a m ↦ (𝟙 F : F ⟶ F).hom.map_smul (MulOpposite.op a) m)
-        (fun a n ↦ g.hom.map_smul a n) = lTensor ℤ F g.hom :=
-      hom_ext fun m n ↦ (map_tmul _ _ _ _ m n).trans (lTensor_tmul _ m n).symm
-    have : Mono (AddCommGrpCat.ofHom (lTensor ℤ F g.hom).toAddMonoidHom) :=
-      (AddCommGrpCat.mono_iff_injective _).mpr hinj
-    have : Mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R (𝟙 F) g) ≫
-        (tensorObjForgetIntIso R F N').hom) := by
-      rw [h, hmap]
-      exact mono_comp _ _
-    exact mono_of_mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R (𝟙 F) g))
-      (tensorObjForgetIntIso R F N').hom⟩
+  have : ((functor R A).obj F).PreservesMonomorphisms := ⟨fun g hg ↦
+    (mono_tensorHom_iff R (𝟙 F) g).2 <| lTensor_eq_map (k := ℤ) (M := F) g.hom ▸
+      Module.BalancedFlat.injective_lTensor ((ModuleCat.mono_iff_injective g).1 hg)⟩
   exact Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
 /-- **Tensoring with a projective right module is exact**: for a projective right `A`-module `P`,
