@@ -357,14 +357,12 @@ theorem TauCeti.AdjointableMap.exists_isStarProjection_nonempty_linearEquiv (A P
   let e := (j ∘ₗ q).toAdjointableMap
   have he : IsIdempotentElem e := AdjointableMap.ext fun z ↦ by simp [e, mul_def, hqj]
   obtain ⟨p, ⟨hp, hep, hpe⟩, -⟩ := he.existsUnique_isStarProjection_mul_eq_right
-  have hmem (z : P) : j z ∈ p.rangeSubmodule :=
-    mem_rangeSubmodule.mpr ⟨j z, by simpa [e, mul_def, hqj] using DFunLike.congr_fun hpe (j z)⟩
-  refine ⟨n, p, hp, ⟨.ofBijective
-    { toFun z := ⟨j z, hmem z⟩
-      map_add' _ _ := Subtype.ext (map_add j _ _)
-      map_smul' _ _ := Subtype.ext (map_smul j _ _) }
+  have hpj (z : P) : p (j z) = j z := by
+    simpa [e, mul_def, hqj] using DFunLike.congr_fun hpe (j z)
+  refine ⟨n, p, hp, ⟨.ofBijective (p.rangeRestrict.toCoeffLinearMap ∘ₗ j)
     ⟨fun z w h ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩⟩⟩
   · rw [← hqj z, ← hqj w]
-    exact congrArg q (congrArg Subtype.val h)
+    exact congrArg q (by simpa [hpj] using congrArg Subtype.val h)
   · obtain ⟨z, rfl⟩ := mem_rangeSubmodule.mp hy
-    exact ⟨q (p z), Subtype.ext (by simpa [e, mul_def] using DFunLike.congr_fun hep z)⟩
+    exact ⟨q (p z), Subtype.ext (by
+      simpa [e, mul_def, hpj] using DFunLike.congr_fun hep z)⟩
