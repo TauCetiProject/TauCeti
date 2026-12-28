@@ -33,6 +33,8 @@ For a discrete valuation and a uniformizer `t` these are all nonzero `x`.
 * `Derivation.algebraMap_restrictIntegers`: the restriction agrees with `D` on `O`.
 * `Derivation.valuation_apply_le_of_eq_zpow`: a derivation that preserves `O` and satisfies
   `v (D t) ≤ v t` satisfies `v (D x) ≤ v x` whenever `v x` is a power of `v t`.
+* `Derivation.valuation_iterate_lt`: if `v (D y) ≤ v y` for all `y` and `v (D x) < v x`, then
+  `v (D^[n] x) < v x` for `n ≠ 0`.
 -/
 
 public section
@@ -105,5 +107,17 @@ theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommRing R] [Field K]
   refine mul_le_mul_right (v.map_add_le (hD u hu.le) ?_) _
   rw [map_mul, map_mul, map_mul, map_inv₀, hu, mul_one]
   exact mul_le_one hn (inv_mul_le_one_of_le₀ ht zero_le)
+
+/-- If a derivation `D` does not increase the valuation and `v (D x) < v x`, then
+`v (D^[n] x) < v x` for every `n ≠ 0`. -/
+theorem valuation_iterate_lt (D : Derivation R K K) (hD : ∀ y, v (D y) ≤ v y) {x : K}
+    (hx : v (D x) < v x) {n : ℕ} (hn : n ≠ 0) : v (D^[n] x) < v x := by
+  induction n with
+  | zero => exact absurd rfl hn
+  | succ n ih =>
+    rcases eq_or_ne n 0 with rfl | hn'
+    · simpa using hx
+    · rw [Function.iterate_succ_apply']
+      exact (hD _).trans_lt (ih hn')
 
 end Derivation

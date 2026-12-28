@@ -88,14 +88,10 @@ section Repr
 variable {R M I : Type*} [CommRing R] [AddCommGroup M] [Module R M] [LinearOrder I]
   (b : Module.Basis I R M)
 
-/-- The exterior basis vector indexed by the empty set is `1`. -/
-theorem exteriorAlgebra_empty : b.ExteriorAlgebra ∅ = 1 := by
-  simp [b.exteriorAlgebra_eq_prod_map_sort]
-
 /-- Permuting the factors of a product of vectors in the exterior algebra changes it at most by a
 sign. -/
-theorem _root_.List.Perm.exists_prod_map_ι_eq_smul {l l' : List M} (h : l.Perm l') : ∃ ε : ℤˣ,
-    (l.map (ExteriorAlgebra.ι R)).prod = ε • (l'.map (ExteriorAlgebra.ι R)).prod := by
+theorem _root_.List.Perm.exists_prod_map_exteriorAlgebraι_eq_smul {l l' : List M} (h : l.Perm l') :
+    ∃ ε : ℤˣ, (l.map (ExteriorAlgebra.ι R)).prod = ε • (l'.map (ExteriorAlgebra.ι R)).prod := by
   induction h with
   | nil => exact ⟨1, by simp⟩
   | cons m _ ih =>
@@ -120,7 +116,7 @@ theorem exists_exteriorAlgebra_repr_reindex_eq_smul {J : Type*} [LinearOrder J] 
   have h (t : Finset I) : ∃ ε : ℤˣ, b.ExteriorAlgebra t =
       ε • (b.reindex e).ExteriorAlgebra (t.map e.toEmbedding) := by
     rw [b.exteriorAlgebra_eq_prod_map_sort, (b.reindex e).exteriorAlgebra_eq_prod_map_sort]
-    refine List.Perm.exists_prod_map_ι_eq_smul ?_
+    refine List.Perm.exists_prod_map_exteriorAlgebraι_eq_smul ?_
     have hp : t.sort.Perm ((t.map e.toEmbedding).sort.map e.symm) :=
       (List.perm_ext_iff_of_nodup (t.sort_nodup _)
         ((Finset.sort_nodup _ _).map e.symm.injective)).2 fun i ↦ by

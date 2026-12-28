@@ -216,16 +216,17 @@ section Valuation
 variable {A k ι : Type*} [CommRing A] [Field k] [Algebra A k] {B : Module.Basis ι k Ω[k⁄A]}
   {b : ι → k} {W : ValuationSubring k}
 
+/-- The coefficients of the logarithmic differential `du / u` in the basis `dbᵢ / bᵢ`. -/
+private theorem mul_repr_inv_smul_D_eq (i : ι) (u : kˣ) :
+    b i * B.repr ((↑u⁻¹ : k) • D A k u) i = ↑u⁻¹ * (b i * B.dualDerivation i u) := by
+  rw [B.dualDerivation_apply, LinearEquiv.map_smul, smul_apply, smul_eq_mul, mul_left_comm]
+
 /-- The logarithmic differential of a unit is integral in the basis `dbᵢ / bᵢ`. -/
-private theorem mul_repr_inv_smul_D_mem
+private theorem valuation_mul_repr_inv_smul_D_le_one
     (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) (i : ι) (u : kˣ) :
-    b i * B.repr ((↑u⁻¹ : k) • D A k u) i ∈ W := by
-  have h := hW i u
-  rw [B.dualDerivation_apply] at h
-  rw [← W.valuation_le_one_iff, LinearEquiv.map_smul, smul_apply, smul_eq_mul, mul_left_comm,
-    map_mul, Units.val_inv_eq_inv_val, map_inv₀, inv_mul_le_iff₀ (by simp [pos_iff_ne_zero]),
-    mul_one]
-  exact h
+    W.valuation (b i * B.repr ((↑u⁻¹ : k) • D A k u) i) ≤ 1 := by
+  rw [mul_repr_inv_smul_D_eq, map_mul, Units.val_inv_eq_inv_val, map_inv₀]
+  exact inv_mul_le_one_of_le₀ (hW i u) zero_le
 
 /-- The logarithmic differential of a principal unit has coefficients in the maximal ideal in the
 basis `dbᵢ / bᵢ`. -/
@@ -235,9 +236,8 @@ private theorem valuation_mul_repr_inv_smul_D_lt_one
     W.valuation (b i * B.repr ((↑u⁻¹ : k) • D A k u) i) < 1 := by
   have h1 : W.valuation u = 1 := (W.mem_unitGroup_iff u).1 (W.principal_units_le_units hu)
   have h := (hW i (u - 1)).trans_lt ((W.mem_principalUnitGroup_iff u).1 hu)
-  rw [map_sub, Derivation.map_one_eq_zero, sub_zero, B.dualDerivation_apply] at h
-  rwa [LinearEquiv.map_smul, smul_apply, smul_eq_mul, mul_left_comm, map_mul,
-    Units.val_inv_eq_inv_val, map_inv₀, h1, inv_one, one_mul]
+  rw [map_sub, Derivation.map_one_eq_zero, sub_zero] at h
+  rwa [mul_repr_inv_smul_D_eq, map_mul, Units.val_inv_eq_inv_val, map_inv₀, h1, inv_one, one_mul]
 
 variable [LinearOrder ι]
 
@@ -256,27 +256,22 @@ private theorem prod_mul_repr_ι_mul_mem (N : AddSubgroup k) {m : Ω[k⁄A]}
   convert h i (s.erase i) using 1
   ring
 
-/-- Left multiplication by a differential symbol preserves the forms with coefficients in the
-maximal ideal in the basis `dbₛ / ∏ᵢ bᵢ`. -/
-private theorem valuation_prod_mul_repr_dlog_mul_lt_one
-    (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) (x : MilnorK k)
-    {y : ExteriorAlgebra k Ω[k⁄A]}
-    (hy : ∀ s, W.valuation ((∏ j ∈ s, b j) * B.ExteriorAlgebra.repr y s) < 1) (s : Finset ι) :
-    W.valuation ((∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x * y) s) < 1 := by
-  suffices h : (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x * y) s ∈
-      W.valuation.ltAddSubgroup 1 by simpa using h
+/-- Let `N` be an additive group that is stable under multiplication by the elements of `W`. Left
+multiplication by a differential symbol preserves the forms with coefficients in `N` in the basis
+`dbₛ / ∏ᵢ bᵢ`. -/
+private theorem prod_mul_repr_dlog_mul_mem
+    (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) {N : AddSubgroup k}
+    (hN : ∀ c, W.valuation c ≤ 1 → ∀ a ∈ N, c * a ∈ N) {y : ExteriorAlgebra k Ω[k⁄A]}
+    (hy : ∀ s, (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr y s ∈ N) (x : MilnorK k) (s : Finset ι) :
+    (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x * y) s ∈ N := by
   induction x using induction_on_symbol generalizing s with
   | symbol l =>
     induction l generalizing s with
     | nil => simpa using hy s
     | cons u l ih =>
       rw [symbol_cons, map_mul (dlog A), dlog_ofUnit, ← map_smul, mul_assoc]
-      refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) s
-      have h := ih t
-      rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one] at h ⊢
-      rw [map_mul]
-      exact (mul_le_of_le_one_left' ((W.valuation_le_one_iff _).2
-        (mul_repr_inv_smul_D_mem hW i u))).trans_lt h
+      exact prod_mul_repr_ι_mul_mem N
+        (fun i t ↦ hN _ (valuation_mul_repr_inv_smul_D_le_one hW i u) _ (ih t)) s
   | zero => simp
   | add x x' hx hx' =>
     rw [map_add, add_mul, map_add, add_apply, mul_add]
@@ -286,31 +281,21 @@ private theorem valuation_prod_mul_repr_dlog_mul_lt_one
     exact zsmul_mem (hx s) n
 
 /-- Every differential symbol has integral coefficients in the basis `dbₛ / ∏ᵢ bᵢ`. -/
-private theorem prod_mul_repr_dlog_mem
+private theorem valuation_prod_mul_repr_dlog_le_one
     (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) (x : MilnorK k)
-    (s : Finset ι) : (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s ∈ W := by
-  suffices h : (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s ∈ W.toSubring.toAddSubgroup
-    from h
-  induction x using induction_on_symbol generalizing s with
-  | symbol l =>
-    induction l generalizing s with
-    | nil =>
-      rw [symbol_nil, map_one, ← B.exteriorAlgebra_empty, B.ExteriorAlgebra.repr_self]
-      rcases eq_or_ne s ∅ with rfl | hs
-      · simp
-      · rw [Finsupp.single_eq_of_ne hs, mul_zero]
-        exact zero_mem _
-    | cons u l ih =>
-      rw [symbol_cons, map_mul, dlog_ofUnit, ← map_smul]
-      exact prod_mul_repr_ι_mul_mem _
-        (fun i t ↦ W.mul_mem _ _ (mul_repr_inv_smul_D_mem hW i u) (ih t)) s
-  | zero => simp
-  | add x x' hx hx' =>
-    rw [map_add, map_add, add_apply, mul_add]
-    exact add_mem (hx s) (hx' s)
-  | zsmul n x hx =>
-    rw [map_zsmul, map_zsmul, smul_apply, mul_smul_comm]
-    exact zsmul_mem (hx s) n
+    (s : Finset ι) : W.valuation ((∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s) ≤ 1 := by
+  rw [← Valuation.mem_leAddSubgroup_iff, ← mul_one (dlog A x)]
+  refine prod_mul_repr_dlog_mul_mem hW (fun c hc a ha ↦ ?_) (fun t ↦ ?_) x s
+  · rw [Valuation.mem_leAddSubgroup_iff] at ha ⊢
+    rw [map_mul]
+    exact mul_le_one hc ha
+  · have h := B.ExteriorAlgebra.repr_self ∅
+    rw [B.exteriorAlgebra_eq_prod_map_sort, sort_empty, List.map_nil, List.map_nil,
+      List.prod_nil] at h
+    rw [Valuation.mem_leAddSubgroup_iff, h]
+    rcases eq_or_ne t ∅ with rfl | ht
+    · simp
+    · simp [Finsupp.single_eq_of_ne ht]
 
 /-- **Symbols with a principal unit entry have small differential symbols.** Let `W` be a valuation
 ring of `k` with `v(bᵢ ∂ᵢ x) ≤ v(x)` for all `i` and `x`, where the `∂ᵢ` are dual to a basis `dbᵢ`.
@@ -327,14 +312,16 @@ theorem valuation_prod_mul_repr_dlog_lt_one
   | mem x hx =>
     obtain ⟨_, ⟨r, -, _, ⟨u, hu, rfl⟩, rfl⟩, r', -, rfl⟩ := hx
     dsimp only
-    rw [mul_assoc, map_mul, Valuation.mem_ltAddSubgroup_iff, Units.val_one]
-    refine valuation_prod_mul_repr_dlog_mul_lt_one hW r (fun t ↦ ?_) s
-    rw [map_mul (dlog A), dlog_ofUnit, ← map_smul, ← Units.val_one,
-      ← Valuation.mem_ltAddSubgroup_iff]
-    refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) t
-    rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one, map_mul]
-    exact mul_lt_one_of_lt_of_le (valuation_mul_repr_inv_smul_D_lt_one hW i hu)
-      ((W.valuation_le_one_iff _).2 (prod_mul_repr_dlog_mem hW r' t))
+    rw [mul_assoc, map_mul]
+    refine prod_mul_repr_dlog_mul_mem hW (fun c hc a ha ↦ ?_) (fun t ↦ ?_) r s
+    · rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one] at ha ⊢
+      rw [map_mul]
+      exact (mul_le_of_le_one_left' hc).trans_lt ha
+    · rw [map_mul (dlog A), dlog_ofUnit, ← map_smul]
+      refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) t
+      rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one, map_mul]
+      exact mul_lt_one_of_lt_of_le (valuation_mul_repr_inv_smul_D_lt_one hW i hu)
+        (valuation_prod_mul_repr_dlog_le_one hW r' t)
   | zero => simp
   | add x y _ _ hx hy =>
     rw [map_add, map_add, add_apply, mul_add]
@@ -349,17 +336,6 @@ section PrincipalUnit
 
 variable {A k ι : Type*} [CommRing A] [Field k] [Algebra A k] {B : Module.Basis ι k Ω[k⁄A]}
   {b : ι → k}
-
-/-- If a derivation `δ` does not increase the valuation and `v(δ u) < v(u)`, then `v(δⁿ u) < v(u)`
-for `n ≠ 0`. -/
-private theorem valuation_iterate_lt {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation k Γ₀} {δ : Derivation A k k} (hδ : ∀ x, v (δ x) ≤ v x) {u : k}
-    (hu : v (δ u) < v u) {n : ℕ} (hn : n ≠ 0) : v (δ^[n] u) < v u := by
-  induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
-  | base => simpa using hu
-  | succ n _ ih =>
-    rw [Function.iterate_succ_apply']
-    exact (hδ _).trans_lt (ih (by omega))
 
 /-- Let `δ = bᵢ ∂ᵢ`. Since `δ ^ p = δ`, the operator `1 - δ ^ (p - 1)` takes values in the kernel of
 `∂ᵢ`. It preserves the kernels of the other coordinate derivations. -/
@@ -399,7 +375,7 @@ private theorem exists_units_mem_principalUnitGroup (hB : ∀ i, D A k (b i) = B
   let δ := b i • B.dualDerivation i
   have hlt (W) (hW : W ∈ V) (h : W.valuation (b i * c) < 1) :
       W.valuation (δ^[p - 1] u) < W.valuation u := by
-    refine valuation_iterate_lt (hV W hW) ?_ (Nat.sub_ne_zero_of_lt hp.out.one_lt)
+    refine δ.valuation_iterate_lt (hV W hW) ?_ (Nat.sub_ne_zero_of_lt hp.out.one_lt)
     rw [smul_apply, hu, smul_eq_mul, ← mul_assoc, map_mul]
     exact mul_lt_of_lt_one_left ((Valuation.pos_iff _).2 u.ne_zero) h
   let y := (u : k) - δ^[p - 1] u
@@ -601,9 +577,8 @@ private theorem exists_dlog_sub_mem_span (hroot : ∀ c : k, ∃ d, d ^ (p - 1) 
   | empty =>
     rw [prod_empty, one_pow, one_mul, mem_derivRange_empty, sub_eq_zero] at h₁
     obtain ⟨x, hx, h, hxV⟩ := exists_dlog_eq_algebraMap (A := A) p h₁ (by simpa using haV)
-    refine ⟨x, hx, ?_, hxV⟩
-    rw [h, B.exteriorAlgebra_empty, Algebra.algebraMap_eq_smul_one, sub_self]
-    exact zero_mem _
+    exact ⟨x, hx, by simp [h, B.exteriorAlgebra_eq_prod_map_sort, Algebra.algebraMap_eq_smul_one],
+      hxV⟩
   | insert m s hs ih =>
     rcases eq_or_ne a 0 with rfl | ha
     · exact ⟨0, zero_mem _, by simp, fun _ _ ↦ zero_mem _⟩
@@ -698,17 +673,17 @@ theorem exists_dlog_eq_and_mem_span_principalUnitGroup
       ∀ W ∈ V, x ∈ TwoSidedIdeal.span (ofUnit '' (W.principalUnitGroup : Set kˣ)) := by
   rcases eq_or_ne ω 0 with rfl | h0
   · exact ⟨0, zero_mem _, map_zero _, fun _ _ ↦ zero_mem _⟩
-  -- Another order of `ι` changes the coefficients by signs, so we can use a well-order.
-  have hsign := @Module.Basis.exists_exteriorAlgebra_repr_reindex_eq_smul k _ ι _ _ _ _ B ι
-  let l : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  have hl : @WellFoundedLT ι l.toLT := WellOrderingRel.isWellOrder.wf
-  obtain ⟨s, hs, hmax⟩ :=
-    @Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt _ _ _ _ _ _ l B _ h0
-  refine @exists_dlog_eq_of_leading_index A k ι _ _ _ l B b hB p _ _ hl hroot V hV n
-    (@toColex _ s) ω hω (fun W hW t ↦ ?_) hs hmax
-  obtain ⟨ε, hε⟩ := @hsign l (Equiv.refl ι) t
-  rw [B.reindex_refl, Equiv.refl_toEmbedding, map_refl] at hε
-  rw [hε]
+  -- Reindexing changes the coefficients only by signs, so we can use a well-ordered index type.
+  obtain ⟨J, _, _, ⟨e⟩⟩ : ∃ (J : Type _) (_ : LinearOrder J) (_ : WellFoundedLT J),
+      Nonempty (ι ≃ J) :=
+    ⟨(Cardinal.mk ι).ord.ToType, inferInstance, inferInstance, Cardinal.eq.1 (by simp)⟩
+  obtain ⟨s, hs, hmax⟩ := (B.reindex e).exists_exteriorAlgebra_repr_ne_zero_and_forall_lt h0
+  refine exists_dlog_eq_of_leading_index (B := B.reindex e) (b := b ∘ e.symm) (by simp [hB]) p hroot
+    (fun W hW j x ↦ by simpa using hV W hW (e.symm j) x) (toColex s) hω (fun W hW t ↦ ?_) hs hmax
+  obtain ⟨t, rfl⟩ : ∃ t' : Finset ι, t = t'.map e.toEmbedding :=
+    ⟨t.map e.symm.toEmbedding, by ext; simp⟩
+  obtain ⟨ε, hε⟩ := B.exists_exteriorAlgebra_repr_reindex_eq_smul e t
+  rw [hε, prod_map]
   rcases Int.units_eq_one_or ε with rfl | rfl <;> simpa using hωV W hW t
 
 open scoped WithZero in
