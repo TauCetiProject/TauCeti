@@ -71,17 +71,20 @@ lemma primitiveProduct_apply (f : M →ₗ[R] N) (g : M →ₗ[R] P) (x : Exteri
   simp only [primitiveProduct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AlgHom.toLinearMap_apply]
 
+/-- The product vanishes on scalars. -/
+@[simp]
+lemma primitiveProduct_algebraMap (f : M →ₗ[R] N) (g : M →ₗ[R] P) (r : R) :
+    primitiveProduct f g (algebraMap R (ExteriorAlgebra R M) r) = 0 := by
+  rw [primitiveProduct_apply, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
+    map_smul, GradedTensorProduct.of_symm_one, map_smul, Algebra.TensorProduct.one_def,
+    TensorProduct.map_tmul]
+  simp only [LinearMap.comp_apply, ιInv_one, map_zero, zero_tmul, smul_zero]
+
 /-- The product vanishes on the unit. -/
 @[simp]
 lemma primitiveProduct_one (f : M →ₗ[R] N) (g : M →ₗ[R] P) :
     primitiveProduct f g 1 = 0 := by
-  rw [primitiveProduct_apply, map_one]
-  change TensorProduct.map (f.comp ιInv) (g.comp ιInv)
-    ((GradedTensorProduct.of R _ _).symm
-      ((1 : ExteriorAlgebra R M) ᵍ⊗ₜ[R] (1 : ExteriorAlgebra R M))) = 0
-  simp only [GradedTensorProduct.tmul,
-    GradedTensorProduct.of_symm_of, TensorProduct.map_tmul, LinearMap.comp_apply,
-    ιInv_one, map_zero, zero_tmul]
+  simpa only [map_one] using primitiveProduct_algebraMap f g 1
 
 /-- The product vanishes on each generator. -/
 @[simp]

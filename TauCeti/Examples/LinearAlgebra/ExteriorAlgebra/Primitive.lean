@@ -20,7 +20,9 @@ public section
 
 open TensorProduct
 
-namespace ExteriorAlgebra
+namespace TauCeti.PrimitiveProductExamples
+
+open ExteriorAlgebra
 
 universe u v
 
@@ -45,4 +47,4 @@ theorem primitiveProduct_toSpanSingleton_fst_snd_ne_zero {K : Type u} [CommRing 
   rw [primitiveProduct_toSpanSingleton_fst_snd]
   exact TauCeti.tmul_ne_zero hv hv
 
-end ExteriorAlgebra
+end TauCeti.PrimitiveProductExamples
