@@ -63,6 +63,11 @@ The comparisons with Mathlib's `NumberField.InfinitePlace` and `NumberField.Fini
 
 ## Main results
 
+* `AbsoluteValue.Place.exists_forall_apply_sub_lt`: weak approximation at finitely many places.
+* `AbsoluteValue.Place.apply_ratCast_of_not_isNonarchimedean` and
+  `AbsoluteValue.Place.exists_pos_forall_dvd_apply_natCast_lt`: an infinite place is the absolute
+  value on `ℚ`, and a finite place is arbitrarily small on the multiples of a suitable positive
+  integer.
 * `AbsoluteValue.Place.eq_of_isEquiv`, `AbsoluteValue.Place.isEquiv_iff_eq`: equivalent places are
   equal.
 * `AbsoluteValue.Place.isNonarchimedean_iff`, `AbsoluteValue.Place.not_isNonarchimedean_iff`: a
@@ -217,6 +222,36 @@ theorem not_isNonarchimedean_iff (w : Place L) :
   · refine iff_of_false (not_not_intro h) fun hr ↦ ?_
     obtain ⟨p, _, hp⟩ := h
     exact Rat.AbsoluteValue.not_real_isEquiv_padic p (hr ▸ hp ▸ .rfl)
+
+/-- An infinite place takes the value `|q|` at a rational number `q`. -/
+theorem apply_ratCast_of_not_isNonarchimedean {w : Place L} (hw : ¬ IsNonarchimedean w.val)
+    (q : ℚ) : w q = |(q : ℝ)| := by
+  rw [apply_ratCast, w.not_isNonarchimedean_iff.mp hw, Rat.AbsoluteValue.real_eq_abs,
+    Rat.cast_abs]
+
+/-- A finite place is arbitrarily small on the multiples of a suitable positive integer: a power of
+the prime below it. -/
+theorem exists_pos_forall_dvd_apply_natCast_lt {w : Place L} (hw : IsNonarchimedean w.val)
+    {ε : ℝ} (hε : 0 < ε) : ∃ d : ℕ, 0 < d ∧ ∀ n : ℕ, d ∣ n → w.val n < ε := by
+  obtain ⟨q, hq, hwq⟩ := exists_prime_apply_natCast_lt_one hw
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε hwq
+  refine ⟨q ^ k, pow_pos hq.pos k, ?_⟩
+  rintro _ ⟨j, rfl⟩
+  rw [Nat.cast_mul, map_mul, Nat.cast_pow, map_pow]
+  calc w.val q ^ k * w.val j ≤ w.val q ^ k * 1 :=
+        mul_le_mul_of_nonneg_left (hw.apply_natCast_le_one (by simp) (map_one _)) (by positivity)
+    _ < ε := by rwa [mul_one]
+
+/-! ### Weak approximation -/
+
+/-- **Weak approximation for places.** One element of `L` approximates arbitrary targets at
+finitely many places simultaneously. -/
+theorem exists_forall_apply_sub_lt (S : Finset (Place L)) (z : Place L → L) {ε : ℝ}
+    (hε : 0 < ε) : ∃ x : L, ∀ w ∈ S, w (x - z w) < ε := by
+  obtain ⟨x, hx⟩ := _root_.AbsoluteValue.exists_forall_apply_sub_lt
+    (a := fun w : S ↦ (w : Place L).val) (fun w ↦ (w : Place L).isNontrivial)
+    (fun _ _ hvw h ↦ hvw (Subtype.ext (eq_of_isEquiv h))) (fun w ↦ z w) hε
+  exact ⟨x, fun w hw ↦ by simpa only [coe_apply] using hx ⟨w, hw⟩⟩
 
 /-! ### Restriction to a subfield -/
 

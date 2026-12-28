@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.LinearAlgebra.Matrix.Hankel.Truncated
 
 /-!
@@ -52,31 +51,19 @@ and `(δ₋₁ + δ₁) / 2` is the only measure representing `m` up to degree `
 example :
     let m : ℕ → ℝ := fun j => if Even j then 1 else 0
     (hankelMatrix m 3).rank = 2 ∧ (hankelMatrix m 2).rank = 2 ∧
-      ∀ μ : Measure ℝ, RepresentsUpTo μ m 4 ↔
-        μ = (2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1) + Measure.dirac 1) := by
+      ∀ μ : Measure ℝ, RepresentsUpTo μ m 4 ↔ μ = Probability.rademacherMeasure := by
   intro m
-  have hm : m = fun k => ∑ x ∈ ({-1, 1} : Finset ℝ), 2⁻¹ * x ^ k := by
-    ext k
-    rw [Finset.sum_pair (by norm_num)]
-    rcases Nat.even_or_odd k with hk | hk
-    · simp only [m, hk, ite_true, hk.neg_one_pow, one_pow]
-      norm_num
-    · simp [m, Nat.not_even_iff_odd.mpr hk, hk.neg_one_pow]
-  have hw : ∀ x ∈ ({-1, 1} : Finset ℝ), (0 : ℝ) < 2⁻¹ := fun _ _ => by norm_num
-  have hcard : ({-1, 1} : Finset ℝ).card = 2 := Finset.card_pair (by norm_num)
-  have hrep : RepresentsUpTo ((2⁻¹ : ℝ≥0∞) • (Measure.dirac (-1) + Measure.dirac 1)) m 4 := by
-    have h := represents_sum_smul_dirac ({-1, 1} : Finset ℝ) fun x hx => (hw x hx).le
-    rw [Finset.sum_pair (by norm_num), ← smul_add, ENNReal.ofReal_inv_of_pos two_pos,
-      ENNReal.ofReal_ofNat, ← hm] at h
-    exact h.representsUpTo 4
+  have hrep := represents_rademacherMeasure.representsUpTo (2 * 2)
+  have hc : ({-1, 1} : Set ℝ).encard = 2 := by
+    rw [Set.encard_pair (by norm_num)]
   refine ⟨?_, ?_, fun μ => ⟨fun h => ?_, fun h => h ▸ hrep⟩⟩
-  · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    omega
-  · rw [hm, rank_hankelMatrix_sum_mul_pow hw, hcard]
-    omega
+  · apply Nat.cast_injective (R := ℕ∞)
+    norm_num [m, hrep.rank_hankelMatrix_eq_min, hc]
+  · apply Nat.cast_injective (R := ℕ∞)
+    norm_num [m, (represents_rademacherMeasure.representsUpTo (2 * 1)).rank_hankelMatrix_eq_min, hc]
   · refine eq_of_representsUpTo_of_not_posDef (k := 2) (fun hpd => ?_) h hrep
-    rw [hm, posDef_hankelMatrix_sum_mul_pow_iff hw, hcard] at hpd
-    omega
+    have hle := hrep.posDef_hankelMatrix_iff_le_encard.mp hpd
+    norm_num [hc] at hle
 
 /-! ### A positive definite section: Lebesgue measure on `[0, 1]` up to degree `4` -/
 
@@ -141,11 +128,7 @@ example :
   refine ⟨representsUpTo_iff.mpr fun k hk => ⟨hG.integrable_pow k, by rw [hG.integral_pow, hle hk]⟩,
     (hG.integral_pow 6).trans hsix, ?_⟩
   -- the mixtures `(1 - c) λ + c G` represent `m` up to degree `5` and have distinct sixth moments
-  have hL : Represents (volume.restrict (Set.Icc 0 1)) m := represents_iff.mpr fun k =>
-    ⟨(continuous_pow k).integrableOn_Icc, by
-      rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-        integral_pow]
-      norm_num [m]⟩
+  have hL : Represents (volume.restrict (Set.Icc 0 1)) m := represents_volume_restrict_Icc_zero_one
   let f : ℝ → Measure ℝ := fun c =>
     ENNReal.ofReal (1 - c) • volume.restrict (Set.Icc 0 1) + ENNReal.ofReal c • G
   have hmix {c : ℝ} (hc : c ∈ Set.Icc (0 : ℝ) 1) :

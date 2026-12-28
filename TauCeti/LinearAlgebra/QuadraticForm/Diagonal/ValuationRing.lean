@@ -10,9 +10,8 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Henselian
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
-import TauCeti.RingTheory.Henselian.SquareClasses
-import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
 # Springer's theorem for diagonal forms over a valuation ring
@@ -90,29 +89,19 @@ theorem exists_isUnit_and_weightedSumSquares_eq_zero [HenselianLocalRing R] (h2 
   obtain ⟨x', hx', hq⟩ := (not_anisotropic_iff_exists _).mp h
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx'
   rw [Pi.zero_apply] at hi₀
-  choose x hx using fun i ↦ residue_surjective (x' i)
-  obtain rfl : x' = fun i ↦ residue R (x i) := funext fun i ↦ (hx i).symm
-  -- Split off the coordinate `i₀`, which is solved for; the other coordinates keep their lifts.
-  have hsplit (y : ι → R) : weightedSumSquares R (fun i ↦ (u i : R)) y =
-      u i₀ * (y i₀ * y i₀) + ∑ i ∈ Finset.univ.erase i₀, u i * (y i * y i) := by
-    simp only [weightedSumSquares_apply, smul_eq_mul]
-    exact (Finset.add_sum_erase _ _ (Finset.mem_univ i₀)).symm
-  set s := ∑ i ∈ Finset.univ.erase i₀, (u i : R) * (x i * x i)
-  rw [← map_weightedSumSquares, hsplit, map_add] at hq
-  have hinv : residue R ↑(u i₀)⁻¹ * residue R ↑(u i₀) = 1 := by
-    rw [← map_mul, Units.inv_mul, map_one]
-  have hc : residue R (-↑(u i₀)⁻¹ * s) = residue R (x i₀) * residue R (x i₀) := by
-    simp only [map_mul, map_neg] at hq ⊢
-    linear_combination (-residue R ↑(u i₀)⁻¹) * hq + (residue R (x i₀) * residue R (x i₀)) * hinv
-  have hcu : IsUnit (-↑(u i₀)⁻¹ * s) :=
-    (residue_ne_zero_iff_isUnit _).mp (hc ▸ mul_ne_zero hi₀ hi₀)
-  obtain ⟨y, hy⟩ := (isSquare_iff_residue_isSquare h2 hcu).mpr ⟨_, hc⟩
-  refine ⟨Function.update x i₀ y, ⟨i₀, ?_⟩, ?_⟩
-  · rw [Function.update_self]
-    exact isUnit_of_mul_isUnit_left (hy ▸ hcu)
-  · rw [hsplit, Function.update_self, ← hy,
-      Finset.sum_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]]
-    linear_combination (-s) * Units.mul_inv (u i₀)
+  have hred :
+      QuadraticForm.extendScalars (ResidueField R) (weightedSumSquares R fun i ↦ (u i : R)) =
+        weightedSumSquares (ResidueField R) fun i ↦ residue R (u i) := by
+    rw [QuadraticForm.extendScalars_weightedSumSquares, ResidueField.algebraMap_eq]
+    rfl
+  -- The polar value `b(x', e_{i₀}) = 2 r(u i₀) x' i₀` is nonzero, so the zero `x'` lifts.
+  have hpolar : polar (QuadraticForm.extendScalars (ResidueField R)
+      (weightedSumSquares R fun i ↦ (u i : R))) x' (Pi.single i₀ 1) ≠ 0 := by
+    have h2' : residue R 2 ≠ 0 := (residue_ne_zero_iff_isUnit _).mpr h2
+    rw [map_ofNat] at h2'
+    simp [hred, Pi.single_apply, h2', hi₀]
+  obtain ⟨z, hz, hz0⟩ := QuadraticForm.exists_residue_comp_eq_and_apply_eq_zero _ (hred ▸ hq) hpolar
+  exact ⟨z, ⟨i₀, (residue_ne_zero_iff_isUnit _).mp (by simpa [← hz] using hi₀)⟩, hz0⟩
 
 end HenselianLocalRing
 
@@ -156,21 +145,12 @@ theorem anisotropic_weightedSumSquares_sumElim_of_anisotropic (hπ : Irreducible
     (hv : (weightedSumSquares (ResidueField R) fun j ↦ residue R (v j)).Anisotropic) :
     (weightedSumSquares K (Sum.elim (fun i ↦ algebraMap R K (u i))
       fun j ↦ algebraMap R K (π * v j))).Anisotropic := by
+  classical
   intro x hx
   by_contra hx0
-  -- Rescale `x` to an integral zero `z` with the coordinate `z j = 1`.
-  obtain ⟨j, hj, hint⟩ := ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
-  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
-  have hzj : z j = 1 :=
-    IsFractionRing.injective R K (by rw [hz, div_self hj, map_one])
-  have hzx : (fun i ↦ algebraMap R K (z i)) = (x j)⁻¹ • x :=
-    funext fun i ↦ by rw [hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
-  have hw : (fun i ↦ algebraMap R K (Sum.elim u (fun j ↦ π * v j) i)) =
-      Sum.elim (fun i ↦ algebraMap R K (u i)) fun j ↦ algebraMap R K (π * v j) :=
-    funext fun i ↦ by cases i <;> simp only [Sum.elim_inl, Sum.elim_inr]
-  have hq : weightedSumSquares R (Sum.elim u fun j ↦ π * v j) z = 0 := by
-    refine IsFractionRing.injective R K ?_
-    rw [map_weightedSumSquares, hw, hzx, QuadraticMap.map_smul, hx, smul_zero, map_zero]
+  obtain ⟨z, j, hzj, hq, -⟩ := QuadraticForm.exists_eq_one_and_apply_eq_zero_of_extendScalars
+    (weightedSumSquares R (Sum.elim u fun j ↦ π * v j)) hx0
+    (by rw [QuadraticForm.extendScalars_weightedSumSquares, Sum.comp_elim]; exact hx)
   rw [weightedSumSquares_sumElim_apply, weightedSumSquares_mul_left_apply] at hq
   have hunit : (∃ i, IsUnit (z (.inl i))) ∨ ∃ j, IsUnit (z (.inr j)) := by
     cases j with

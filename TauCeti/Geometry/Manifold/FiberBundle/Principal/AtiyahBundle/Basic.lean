@@ -311,7 +311,7 @@ theorem eq_of_quotientMk_eq {v w : TangentBundle (IB.prod IG) (ManifoldTotalSpac
 theorem quotientMk_eq_iff {v w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)} :
     quotientMk IB IG G P v = quotientMk IB IG G P w ↔ ∃ g : Gᵐᵒᵖ, g • v = w := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq
+  · obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
       (x := v.proj) (y := w.proj) (by simpa only [proj_quotientMk] using congrArg TotalSpace.proj h)
     obtain ⟨u, rfl⟩ : ∃ u, op g • u = w := ⟨(op g)⁻¹ • w, smul_inv_smul _ _⟩
     refine ⟨op g, congrArg _ ?_⟩
