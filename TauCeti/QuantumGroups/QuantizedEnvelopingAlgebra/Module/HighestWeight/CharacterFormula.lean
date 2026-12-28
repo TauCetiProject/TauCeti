@@ -151,16 +151,15 @@ theorem finsum_weylGroup_vermaMultiplicity [DecidableEq X] (hq : IsGenericQuantu
 /-! ### Independence of the field and of the parameter -/
 
 omit [Finite ι] in
-/-- The terms of the denominator identity vanish for all but finitely many `w`. -/
-private theorem finite_support_vermaMultiplicity_dotAction (hq : IsGenericQuantumParameter q)
-    (ξ : X) : (Function.support fun w : D.weylGroup => (-1) ^ D.weylCoxeterSystem.length w *
-      (vermaMultiplicity D q (D.dotAction w 0 + ξ) : ℤ)).Finite := by
+/-- Only finitely many terms of the denominator identity `finsum_weylGroup_vermaMultiplicity` are
+nonzero. -/
+theorem finite_setOf_vermaMultiplicity_dotAction_ne_zero (hq : IsGenericQuantumParameter q)
+    (ξ : X) : {w : D.weylGroup | vermaMultiplicity D q (D.dotAction w 0 + ξ) ≠ 0}.Finite := by
   refine (finite_setOf_weightSpace_vermaModule_dotAction_ne_bot hq D.isDominant_zero (-ξ)).subset
     fun w hw hbot => hw ?_
   have h := VermaModule.finrank_weightSpace_eq_vermaMultiplicity (D := D) hq.ne_zero
     (D.dotAction w 0) (-ξ)
-  rw [hbot, finrank_bot, sub_neg_eq_add] at h
-  simp only [← h, Nat.cast_zero, mul_zero]
+  rwa [hbot, finrank_bot, sub_neg_eq_add, eq_comm] at h
 
 variable {K' : Type*} [Field K'] {q' : K'}
 
@@ -200,8 +199,10 @@ theorem vermaMultiplicity_eq_vermaMultiplicity (hq : IsGenericQuantumParameter q
   have h := (finsum_weylGroup_vermaMultiplicity (D := D) hq (D.degreeWeight γ)).trans
     (finsum_weylGroup_vermaMultiplicity (D := D) hq' (D.degreeWeight γ)).symm
   rw [← sub_eq_zero, ← finsum_sub_distrib
-    (finite_support_vermaMultiplicity_dotAction hq (D.degreeWeight γ))
-    (finite_support_vermaMultiplicity_dotAction hq' (D.degreeWeight γ)),
+    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq (D.degreeWeight γ)).subset
+      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero]))
+    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq' (D.degreeWeight γ)).subset
+      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero])),
     finsum_eq_single _ (1 : D.weylGroup) fun w hw => by rw [hterm w hw, sub_self]] at h
   simpa [sub_eq_zero] using h
 
