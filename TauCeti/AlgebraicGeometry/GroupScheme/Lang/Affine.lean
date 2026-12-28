@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.CategoryTheory.CofilteredSystem
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.TwistedStabilizer
+import TauCeti.Algebra.HopfAlgebra.Subalgebra.Adjoin
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp

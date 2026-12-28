@@ -19,15 +19,15 @@ affine line contracts it to a connected space.
 
 ## Main results
 
-* `TauCeti.connectedSpace_primeSpectrum_of_polynomial_contraction`: a contraction `R → R[X]` which
+* `RingHom.connectedSpace_primeSpectrum_of_polynomial_contraction`: a contraction `R → R[X]` which
   factors through a ring with connected spectrum at `X = 0` shows that `Spec R` is connected.
 -/
 
 public section
 
-namespace TauCeti
+namespace RingHom
 
-open _root_.Polynomial
+open Polynomial TauCeti
 
 /-- **Connectedness along a contraction.** Let `a : R → R[X]` be a ring homomorphism which is the
 identity at `X = 1` and which at `X = 0` factors through a ring `S` with connected spectrum. Then
@@ -48,4 +48,4 @@ theorem connectedSpace_primeSpectrum_of_polynomial_contraction {R S : Type*} [Co
     rw [← h₁ e, eq_one_of_isIdempotentElem_of_eval_eq_one (he.map a) (r := 0)
       (by rw [h₀, h, map_one]), eval_one]
 
-end TauCeti
+end RingHom

@@ -141,6 +141,7 @@ theorem positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit
   Subfunctor.le_sheafify _ _ _ ⟨g, rfl⟩
 
 /-- The point `x` lies in its orbit. -/
+@[simp]
 theorem constPt_loopGrassmannianClass_mem_positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩))
     (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     constPt (loopGrassmannianClass x) A.unop.unop ∈ (positiveLoopOrbit x).obj A := by

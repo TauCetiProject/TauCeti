@@ -269,6 +269,16 @@ theorem positiveLoopPerm_loopGrassmannianProjection_app {A : ((CommAlgCat.{u} k)
   -- unfolding.
   exact smul_loopGrassmannianProjection_app k H A _ x
 
+/-- Positive loops fix the base point. -/
+@[simp]
+theorem positiveLoopPerm_loopGrassmannianBasePoint {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) :
+    positiveLoopPerm k H A g (loopGrassmannianBasePoint k H A) =
+      loopGrassmannianBasePoint k H A := by
+  rw [positiveLoopPerm_apply, smul_loopGrassmannianBasePoint,
+    loopGrassmannianProjection_app_eq_basePoint_iff]
+  exact ⟨g, rfl⟩
+
 /-- The action of positive loops is natural in the coefficient algebra. -/
 @[simp]
 theorem loopGrassmannian_map_positiveLoopPerm {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
@@ -279,6 +289,8 @@ theorem loopGrassmannian_map_positiveLoopPerm {A B : ((CommAlgCat.{u} k)ᵒᵖ)�
   have h : (loopGroup k H).map f.unop.unop ((positiveLoopToLoop k H).app A.unop.unop g) =
       (positiveLoopToLoop k H).app B.unop.unop
         (AlgHom.mapValue (PowerSeries.mapAlgHom f.unop.unop.hom) g) :=
+    -- A term, not `rw`: the group `(positiveLoopGroup k H).obj R` is `WithConv (H →ₐ[k] R⟦X⟧)`
+    -- only after unfolding.
     (NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop g).symm.trans
       (congrArg _ (positiveLoopGroup_map_apply k H f.unop.unop g))
   rw [positiveLoopPerm_apply, positiveLoopPerm_apply, loopGrassmannian_map_smul, h]
@@ -330,7 +342,9 @@ theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] k⟦X�
 @[simp]
 theorem loopGrassmannianClass_one :
     loopGrassmannianClass (1 : WithConv (H →ₐ[k] k⸨X⸩)) = loopGrassmannianBasePoint k H _ :=
-  loopGrassmannianProjection_app_one k H _
+  -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  (loopGrassmannianClass_def 1).trans (loopGrassmannianProjection_app_one k H _)
 
 /-- The extension of the base point is the base point. -/
 @[simp]
@@ -344,6 +358,8 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     constPt (loopGrassmannianClass x) A = (loopGrassmannianProjection k H).app (op (op A))
       (ULift.up (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x)) := by
+  -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
   have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
       AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
     (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans

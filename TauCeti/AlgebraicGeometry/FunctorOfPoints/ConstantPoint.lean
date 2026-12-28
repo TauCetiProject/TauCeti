@@ -17,6 +17,13 @@ gives a point of `F` with values in every `k`-algebra `A`, its image under the s
 ## Main definitions
 
 * `TauCeti.FunctorOfPoints.constPt z A`: the image in `F(A)` of `z ∈ F(k)` under `k → A`.
+
+## References
+
+* `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6`, file
+  `src/Lib/General/Geometry/EtaleCharts.lean` (declaration `New.Variety.map_map_structureMap`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The compatibility of constant points with maps of
+  algebras is adapted from this declaration.
 -/
 
 public section

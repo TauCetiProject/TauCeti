@@ -233,7 +233,7 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_of_positiveLoopRescal
       rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_zero]
       simp only [PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply, hθπ]
   have : ConnectedSpace (PrimeSpectrum B) :=
-    connectedSpace_primeSpectrum_of_polynomial_contraction a.toRingHom π.toRingHom θ.toRingHom
+    a.toRingHom.connectedSpace_primeSpectrum_of_polynomial_contraction π.toRingHom θ.toRingHom
       (fun b ↦ by simpa [Polynomial.aeval_def] using congr($h₁ b))
       (fun b ↦ by simpa [Polynomial.aeval_def] using congr($h₀ b))
   exact .of_connectedSpace k B

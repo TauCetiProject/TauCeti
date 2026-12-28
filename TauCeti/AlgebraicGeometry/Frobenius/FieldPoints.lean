@@ -136,8 +136,7 @@ theorem mapMulEquiv_frobeniusPoints {k : Type u} [Field k] [Fintype k] {p a : �
     Spec.mapMulEquiv (frobeniusPoints k 1 x) =
       qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x := by
   rcases subsingleton_or_nontrivial K with _ | _
-  · have : Subsingleton (WithConv (H →ₐ[k] K)) :=
-      ⟨fun _ _ ↦ WithConv.ext (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  · have : Subsingleton (WithConv (H →ₐ[k] K)) := WithConv.ofConv_injective.subsingleton
     obtain ⟨y, hy⟩ := Spec.mapMulEquiv.surjective
       (qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x)
     rw [← hy, Subsingleton.elim y]

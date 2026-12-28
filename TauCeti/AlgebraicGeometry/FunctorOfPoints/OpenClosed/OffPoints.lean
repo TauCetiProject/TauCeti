@@ -51,9 +51,8 @@ open (`TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`).
 
 * `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6`, file
   `src/Lib/General/Geometry/EtaleCharts.lean` (declarations `New.Variety.ComesFromPoints`,
-  `New.Variety.offPoints`, `New.Variety.isOpenSubfunctor_offPoints`,
-  `New.Variety.map_map_structureMap`); Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions
-  and statements are adapted from these declarations.
+  `New.Variety.offPoints`, `New.Variety.isOpenSubfunctor_offPoints`); Apache 2.0, Copyright 2026
+  Anthropic, PBC. The definitions and statements are adapted from these declarations.
 -/
 
 public section
