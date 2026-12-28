@@ -140,7 +140,7 @@ theorem exists_map_eq_pow {M : Type w} {N : Type x} [AddCommMonoid M] [Module k 
     ∃ d > 0, ∃ F ∈ coinvariants k H (SymmetricAlgebra k M),
       F ∈ SymmetricAlgebra.homogeneousSubmodule k M d ∧
         SymmetricAlgebra.map k f.toLinearMap F = SymmetricAlgebra.ι k N (f m) ^ d := by
-  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
+  let : Ring H := Algebra.semiringToRing k
   by_cases h0 : f m = 0
   · exact ⟨1, one_pos, 0, zero_mem _, zero_mem _, by simp [h0]⟩
   -- On a finite-dimensional subcomodule `V` that contains `m`, the map `f` is `v ↦ φ v • f m`.

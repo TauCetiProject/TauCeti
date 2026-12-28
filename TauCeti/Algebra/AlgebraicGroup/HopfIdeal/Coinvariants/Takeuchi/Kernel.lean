@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange.Coinvariants
 import TauCeti.Algebra.TensorProduct.MapLinear
-import TauCeti.RingTheory.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The kernel of the quotient by a normal closed subgroup
@@ -208,7 +208,7 @@ private theorem exists_eq_tmul_one_of_map_coinvariantCoaction_eq [Module.Flat I.
         AlgHom.ext fun h ↦ (ComoduleAlgebra.coactAlgHomOver_apply _ _ h).trans (hc h).symm
       rw [ComoduleAlgebra.mem_coinvariants, ComoduleAlgebra.coact_baseChange,
         ComoduleAlgebra.baseChangeCoact_apply,
-        ← TensorProduct.assoc_symm_map_id_includeLeft, hc',
+        ← TensorProduct.assoc_symm_map_id_includeLeft (T := H), hc',
         EmbeddingLike.apply_eq_iff_eq]
       exact (Algebra.TensorProduct.map_id_left_restrictScalars_apply H c t).trans
         (ht.trans (Algebra.TensorProduct.map_id_left_restrictScalars_apply H _ t).symm)

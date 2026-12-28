@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
 import Mathlib.RingTheory.Flat.Equalizer
-import TauCeti.RingTheory.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Invariants and base change of the affine quotient
@@ -79,7 +79,7 @@ private theorem bijective_codRestrict_algebraMap_of_flat :
       (TensorProduct.AlgebraTensorModule.lTensor B B g) := by
     have h := mem_coinvariants.1 z.property
     rw [coact_baseChange, baseChangeCoact_apply,
-      ← TensorProduct.assoc_symm_map_id_includeLeft,
+      ← TensorProduct.assoc_symm_map_id_includeLeft (T := B),
       EmbeddingLike.apply_eq_iff_eq, ← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply,
       Algebra.TensorProduct.toLinearMap_map, Algebra.TensorProduct.toLinearMap_map] at h
     exact LinearMap.mem_eqLocus.2 h

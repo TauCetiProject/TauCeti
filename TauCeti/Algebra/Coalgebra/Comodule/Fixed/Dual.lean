@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
+import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
 
 /-!
@@ -104,21 +106,21 @@ section Field
 
 open scoped TensorProduct
 
-variable {k C M N : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C] [One C]
-  [AddCommMonoid M] [Module k M] [Comodule k C M] [AddCommMonoid N] [Module k N] [Comodule k C N]
+variable {k H M N : Type*} [Field k] [Ring H] [Bialgebra k H]
+  [AddCommMonoid M] [Module k M] [Comodule k H M] [AddCommMonoid N] [Module k N] [Comodule k H N]
 
 /-- **Invariant functionals from invariant vectors.** Let `f : M → N` be a comodule morphism over a
 field that sends `m` to an invariant vector. Then `m` lies in a finite-dimensional
 subcomodule `V` of `M` on which `f` is `v ↦ φ v • f m` for an invariant functional `φ` on `V`. -/
-theorem Hom.exists_finite_subcomodule_invariant_dual (f : Hom k C M N) {m : M}
-    (hm : f m ∈ fixedSubcomodule k C N) :
-    ∃ (V : Subcomodule k C M) (φ : Module.Dual k V), Module.Finite k V ∧ m ∈ V ∧
+theorem Hom.exists_finite_subcomodule_invariant_dual (f : Hom k H M N) {m : M}
+    (hm : f m ∈ fixedSubcomodule k H N) :
+    ∃ (V : Subcomodule k H M) (φ : Module.Dual k V), Module.Finite k V ∧ m ∈ V ∧
       (∀ v : V, f v = φ v • f m) ∧
-      ∀ v : V, φ.rTensor C (coact (R := k) (C := C) v) = φ v ⊗ₜ[k] 1 := by
+      ∀ v : V, φ.rTensor H (coact (R := k) (C := H) v) = φ v ⊗ₜ[k] 1 := by
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup k
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   -- `f` maps the subcomodule that `m` generates into the line of `f m`.
-  let V : Subcomodule k C M := .cyclic k C m
+  let V : Subcomodule k H M := .cyclic k H m
   have hV (v : V) : f v ∈ k ∙ f m :=
     Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq (e := f.toLinearMap)
       (by rw [LinearMap.rTensor_def, f.map_coact_apply, Comodule.mem_fixedSubcomodule.1 hm])
@@ -126,20 +128,19 @@ theorem Hom.exists_finite_subcomodule_invariant_dual (f : Hom k C M N) {m : M}
   by_cases h0 : f m = 0
   · refine ⟨V, 0, inferInstance, Subcomodule.self_mem_cyclic m, fun v ↦ ?_, fun v ↦ by simp⟩
     simpa [h0] using hV v
-  let ι : k →ₗ[k] N := LinearMap.toSpanSingleton k N (f m)
-  have hι : Function.Injective ι := smul_left_injective k h0
-  let φ : Module.Dual k V := LinearMap.codRestrictOfInjective (f.comp V.subtype).toLinearMap ι hι
-    fun v ↦ by simpa [ι] using Submodule.mem_span_singleton.1 (hV v)
-  have hφ : ι ∘ₗ φ = (f.comp V.subtype).toLinearMap := LinearMap.codRestrictOfInjective_comp ..
-  have hfφ (v : V) : f v = φ v • f m := by simpa [ι] using (LinearMap.congr_fun hφ v).symm
-  refine ⟨V, φ, inferInstance, Subcomodule.self_mem_cyclic m, hfφ, fun v ↦
-    Module.Flat.rTensor_preserves_injective_linearMap ι hι ?_⟩
-  calc ι.rTensor C (φ.rTensor C (coact (R := k) (C := C) v))
-    _ = coact (R := k) (C := C) (f v) := by
-      rw [← LinearMap.rTensor_comp_apply, hφ, LinearMap.rTensor_def, Hom.map_coact_apply,
-        Hom.comp_apply, Subcomodule.subtype_apply]
-    _ = φ v • f m ⊗ₜ[k] 1 := by rw [hfφ, map_smul, Comodule.mem_fixedSubcomodule.1 hm]
-    _ = ι.rTensor C (φ v ⊗ₜ[k] 1) := by simp [ι, TensorProduct.smul_tmul']
+  -- So `f` factors on `V` through the morphism `c ↦ c • f m` from the trivial comodule `k`.
+  let : Comodule k H k := trivial
+  let ι : Hom k H k N := .ofFixed (fixedSubcomodule_eq_top_iff.2 trivial_coact_apply)
+    (LinearMap.toSpanSingleton k N (f m)) fun c ↦ SMulMemClass.smul_mem c hm
+  have hιc (c : k) : ι c = c • f m :=
+    (Hom.ofFixed_apply ..).trans (LinearMap.toSpanSingleton_apply ..)
+  have hι : Function.Injective ι := fun a b h ↦ by simpa [hιc, h0] using h
+  let φ : Hom k H V k := (f.comp V.subtype).codRestrictOfInjective ι hι
+    fun v ↦ by simpa [hιc] using Submodule.mem_span_singleton.1 (hV v)
+  refine ⟨V, φ.toLinearMap, inferInstance, Subcomodule.self_mem_cyclic m, fun v ↦ ?_, fun v ↦ ?_⟩
+  · rw [Hom.coe_toLinearMap, ← hιc, Hom.codRestrictOfInjective_comp_apply, Hom.comp_apply,
+      Subcomodule.subtype_apply]
+  · rw [LinearMap.rTensor_def, φ.map_coact_apply, trivial_coact_apply, Hom.coe_toLinearMap]
 
 end Field
 

@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
 
 /-!
 # Invariant rings of reductive closed subgroups
