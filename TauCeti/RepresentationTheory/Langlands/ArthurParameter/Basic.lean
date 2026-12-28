@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
 public import TauCeti.RepresentationTheory.Langlands.ArthurRestriction
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -174,17 +175,6 @@ theorem arthurSL2_apply (ψ : ArthurParameter σ I) (s : SL(2, k)) : ψ.arthurSL
 theorem isAlgebraic_arthurSL2 (ψ : ArthurParameter σ I) : LGroup.IsAlgebraic ψ.arthurSL2 :=
   ψ.isAlgebraic_comp_inr
 
-/-- The values of an Arthur parameter on `W × SL₂(k)` commute with those on the Arthur `SL₂`. -/
-theorem commute_apply (ψ : ArthurParameter σ I) (x : W × SL(2, k)) (s : SL(2, k)) :
-    Commute (ψ (x, 1)) (ψ (1, s)) :=
-  (MonoidHom.commute_inl_inr x s).map ψ
-
-/-- An Arthur parameter is the product of its restrictions to `W × SL₂(k)` and to the Arthur
-`SL₂`. -/
-theorem apply_eq_mul (ψ : ArthurParameter σ I) (x : W × SL(2, k)) (s : SL(2, k)) :
-    ψ (x, s) = ψ (x, 1) * ψ (1, s) := by
-  rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-
 /-! ### Conjugation by the kernel of the projection -/
 
 section Conj
@@ -256,9 +246,9 @@ def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : 
     refine (Set.image_congr fun w hw ↦ ?_).symm ▸ ψ.finite_image_left
     simp [hχ w hw]
   isSemisimple_toMonoidHom w := by
-    rw [MonoidHom.mk'_apply, apply_eq_mul]
+    rw [MonoidHom.mk'_apply, ← coe_toMonoidHom, ← MonoidHom.apply_mk_one_mul_apply_one_mk]
     exact (ψ.isAlgebraic_arthurSL2.isSemisimple_mul_diag2nUnit_iff
-      (ψ.commute_apply (w, 1) _)).mpr (ψ.isSemisimple_toMonoidHom w)
+      (ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk (w, 1) _)).mpr (ψ.isSemisimple_toMonoidHom w)
   isAlgebraic_comp_inr := by
     convert ψ.isAlgebraic_comp_inl_comp_inr using 1
     exact MonoidHom.ext fun s ↦ by simp
@@ -280,8 +270,8 @@ theorem admissibleParameter_one : ψ.admissibleParameter 1 (fun _ _ ↦ rfl) = �
 theorem admissibleParameter_eq_restrict (h : ψ.arthurSL2 = 1) :
     ψ.admissibleParameter χ hχ = ψ.restrict :=
   AdmissibleParameter.ext fun x ↦ by
-    rw [admissibleParameter_apply, apply_eq_mul, ← arthurSL2_apply, h, one_apply, mul_one,
-      restrict_apply]
+    rw [admissibleParameter_apply, ← coe_toMonoidHom, ← MonoidHom.apply_mk_one_mul_apply_one_mk,
+      coe_toMonoidHom, ← arthurSL2_apply, h, one_apply, mul_one, restrict_apply]
 
 variable [SeparatelyContinuousMul (LGroup σ k)]
 
@@ -418,8 +408,9 @@ theorem mem_range_toArthurParameter {ψ : ArthurParameter σ I} :
   refine ⟨?_, fun h ↦ ⟨ψ.restrict, ArthurParameter.ext fun x ↦ ?_⟩⟩
   · rintro ⟨φ, rfl⟩
     exact φ.arthurSL2_toArthurParameter
-  · rw [toArthurParameter_apply, ArthurParameter.restrict_apply, ψ.apply_eq_mul x.1 x.2,
-      ← ψ.arthurSL2_apply, h, one_apply, mul_one]
+  · have hx := ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
+    rw [ArthurParameter.coe_toMonoidHom, ← ψ.arthurSL2_apply, h, one_apply, mul_one] at hx
+    rw [toArthurParameter_apply, ArthurParameter.restrict_apply, hx]
 
 /-- The extension of admissible parameters to Arthur parameters commutes with conjugation. -/
 @[simp]
@@ -443,8 +434,8 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (ArthurParameter σ I) :=
 theorem prodSL2_restrict_arthurSL2 [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
     (ψ : ArthurParameter σ I) :
     ψ.restrict.prodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2
-      (fun x s ↦ by simpa using ψ.commute_apply x s) = ψ :=
-  ext fun x ↦ by simpa using (ψ.apply_eq_mul x.1 x.2).symm
+      (fun x s ↦ by simpa using ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk x s) = ψ :=
+  ext fun x ↦ by simpa using ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
 
 end ArthurParameter
 

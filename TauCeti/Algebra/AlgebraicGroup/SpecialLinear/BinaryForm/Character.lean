@@ -144,9 +144,9 @@ theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (
       (WithConv.toConv (simpleCorootCocharacter 1 R 0).toAlgHom) : Matrix (Fin 2) (Fin 2) _) =
         !![(LaurentPolynomial.genericUnit R : LaurentPolynomial R), 0;
           0, ((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ)] := by
-    rw [pointsMulEquiv_toConv_simpleCorootCocharacter_zero]
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp
+    rw [pointsMulEquiv_toConv_simpleCorootCocharacter_zero,
+      ← Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+      Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one, TauCeti.coe_diagInvGL]
   rw [BialgHom.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype _)
     (Subcomodule.subtype_injective _), Submodule.mem_comap,
     BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint]

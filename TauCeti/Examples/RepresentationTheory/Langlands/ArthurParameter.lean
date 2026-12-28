@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Langlands.ArthurParameter.Class
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Character
+import TauCeti.RepresentationTheory.Langlands.Tempered.GeneralLinear
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Checks for Arthur parameters
@@ -171,18 +173,23 @@ example (hd : d ≠ 0) {w : W} (hw : 1 < ((norm w).val : ℝ)) :
       (fun w hw ↦ by simp [hI w hw])).toArthurParameter.IsBounded := by
   rw [AdmissibleParameter.isBounded_toArthurParameter_iff, AdmissibleParameter.isTempered_iff]
   intro hc
-  -- The upper left entry of the matrix is a continuous function, so it is bounded on the image.
-  have hf : Continuous fun g : WithConv (GeneralLinear.coordinateHopfAlgebra ℂ (d + 1) →ₐ[ℂ] ℂ) ↦
-      ‖(GeneralLinear.pointsMulEquiv (d + 1) g : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) 0 0‖ :=
-    ((GeneralLinear.isOpenEmbedding_coe_pointsMulEquiv _).continuous.matrix_elem 0 0).norm
-  obtain ⟨C, hC⟩ := (hc.image hf).bddAbove
+  -- In `GL_{d+1}(ℂ)` the parameter is the sum of the characters `w ↦ √‖w‖ ^ (d - 2 * i)`.
+  let χ : W →* (Fin (d + 1) → ℂˣ) := MonoidHom.pi fun i ↦
+    (zpowGroupHom (d - 2 * i : ℤ)).comp (Complex.ofRealSqrtHom.comp norm).toMonoidHom
+  have ht : (CrossedCocycle.equivMonoidHom.symm
+      (Matrix.GeneralLinearGroup.diagonal.comp χ)).IsTempered := by
+    rw [CrossedCocycle.isTempered_iff]
+    convert hc.closure_range_comp
+      (map_continuous (GeneralLinear.pointsContinuousMulEquiv (k := ℂ) (R := ℂ) (d + 1))) using 3
+    ext1 w
+    rw [Function.comp_apply, GeneralLinear.pointsContinuousMulEquiv_apply,
+      pointsMulEquiv_left_admissibleParameter_principalArthurParameter,
+      CrossedCocycle.equivMonoidHom_symm_apply, MonoidHom.comp_apply]
+    exact congrArg _ (funext fun i ↦ by simp [χ])
   have h1 : 1 < √((norm w).val : ℝ) ^ d :=
     one_lt_pow₀ (Real.lt_sqrt_of_sq_lt (by simpa using hw)) hd
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt C h1
-  refine hm.not_ge (hC ⟨_, subset_closure ⟨w ^ m, rfl⟩, ?_⟩)
-  simp only [pointsMulEquiv_left_admissibleParameter_principalArthurParameter,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply]
-  simp [← pow_mul, abs_of_nonneg, mul_comm m]
+  refine h1.ne' ?_
+  simpa [χ, abs_of_nonneg] using CrossedCocycle.isTempered_diagonal_iff.mp ht 0 w
 
 end Complex
 
