@@ -30,12 +30,12 @@ For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugat
 `q` and `ε < 1 - 1/p`, the product `‖u 1_{(-∞, X]}‖_q ‖v 1_{(X, ∞)}‖_p` is the same for every
 `X > 0`, so the Muckenhoupt constant is `(1 - ε q)^(-1/q) ((1 - ε) p - 1)^(-1/p)`.
 
-The constant characterizes the boundedness of the operator: for `1 ≤ p ≤ q ≤ ∞`, `T` is bounded
-from `L^p` to `L^q` exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1, for
-`1 < p ≤ q < ∞`).
+For almost everywhere measurable weights and `1 ≤ p ≤ q ≤ ∞`, `T` is bounded from `L^p` to `L^q`
+exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1, for `1 < p ≤ q < ∞`).
 
-Every bound `‖T f‖_q ≤ C ‖f‖_p` of the operator dominates the Muckenhoupt constant. For `x > X`,
-`T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so `‖v 1_{(X, ∞)}‖_q ∫ u 1_{(-∞, X]} f ≤ C ‖f‖_p` for every `f`.
+For such weights, every bound `‖T f‖_q ≤ C ‖f‖_p` valid for all almost everywhere measurable `f`
+dominates the Muckenhoupt constant. For `x > X`, `T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so
+`‖v 1_{(X, ∞)}‖_q ∫ u 1_{(-∞, X]} f ≤ C ‖f‖_p` for every such `f`.
 By the duality of `L^p` and `L^{p'}`
 (`AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`), when `C < ∞` and
 `‖v 1_{(X, ∞)}‖_q ≠ 0` this bounds `‖u 1_{(-∞, X]}‖_{p'}` by `C / ‖v 1_{(X, ∞)}‖_q`, which is the
@@ -48,15 +48,16 @@ Minkowski's integral inequality (`TauCeti.lintegral_mul_setLIntegral_rpow_le`),
 `‖T f‖_q ≤ ∫ u(t) f(t) ‖v 1_{[t, ∞)}‖_q dt`, together with the bound
 `u t ≤ ‖u 1_{(-∞, t]}‖_∞` for almost every `t` (`TauCeti.ae_le_eLpNorm_top_indicator_Iic`).
 
-For every `p ≤ q` the bound is `‖T f‖_q ≤ 4 A ‖f‖_p`. For `q < ∞` cut the line by the dyadic levels
-of `F x = ∫_{t ≤ x} u f` into the intervals `E k = {2 ^ k < F ≤ 2 ^ (k + 1)}`. If `X` is the last
-point with `F X = 2 ^ (k + 1)`, then Hölder's inequality on `E k` gives
+Sufficiency requires no measurability of `u`, `v` or `f`. For `1 ≤ p ≤ q`, the bound is
+`‖T f‖_q ≤ 4 A ‖f‖_p`. Write `F x = ∫_{t ≤ x} u f`. When `A ‖f‖_p < ∞`, `v` is almost everywhere
+measurable where `F ≠ 0`, and `T f` vanishes almost everywhere outside `{0 < F < ∞}`.
+For `q < ∞`, the dyadic shells `E k = {2 ^ k < F ≤ 2 ^ (k + 1)}` partition this set. If `X` is the
+last point with `F X = 2 ^ (k + 1)`, then Hölder's inequality on `E k` gives
 `2 ^ k = ∫_{E k} u f ≤ ‖u 1_{(-∞, X]}‖_{p'} ‖f 1_{E k}‖_p`, while `T f ≤ 2 ^ (k + 2) v` on
 `E (k + 1) ⊆ (X, ∞)`. So `‖T f 1_{E (k + 1)}‖_q ≤ 4 A ‖f 1_{E k}‖_p`, and the `q`-th powers of these
-bounds add up because `p ≤ q` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`). For `q = ∞` Hölder's
-inequality on `(-∞, s]`, for rational `s < x`, bounds `T f(x)` for almost every `x`, with the
-constant `A` in place of `4 A`. Measurability of the weights and of `f` is not needed: if
-`A ‖f‖_p < ∞`, then `v` is almost everywhere measurable where `F ≠ 0`.
+bounds add up because `p ≤ q` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`). For `q = ∞`, apply
+Hölder's inequality on `(-∞, x]` and bound `v x` by its essential supremum on `(x, ∞)` for almost
+every `x` to obtain the constant `A` in place of `4 A`.
 
 ## Main results
 
@@ -65,8 +66,8 @@ constant `A` in place of `4 A`. Measurability of the weights and of `f` is not n
 * `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
   `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
-* `TauCeti.muckenhouptConst_le`: necessity of the Muckenhoupt condition, `A ≤ C` for every bound
-  `‖T f‖_q ≤ C ‖f‖_p` of the operator.
+* `TauCeti.muckenhouptConst_le`: necessity for almost everywhere measurable weights,
+  `A ≤ C` for every bound `‖T f‖_q ≤ C ‖f‖_p` on almost everywhere measurable inputs.
 * `TauCeti.eLpNorm_weightedHardyOp_le_of_one`: `‖T f‖_q ≤ A ‖f‖₁` for `1 ≤ q`, with the exponent
   `∞` on `u`.
 * `TauCeti.eLpNorm_weightedHardyOp_le`: sufficiency of the Muckenhoupt condition,
@@ -240,8 +241,9 @@ private theorem eLpNorm_mul_lintegral_le {u v : ℝ → ℝ≥0∞} (hv : AEMeas
         exact indicator_mul_lintegral_le_weightedHardyOp u v f X x
     _ ≤ C * eLpNorm f p := hC f hf
 
-/-- **Necessity of the Muckenhoupt condition**: every bound `‖T f‖_q ≤ C ‖f‖_p` of the weighted
-Hardy operator dominates the Muckenhoupt constant. -/
+/-- **Necessity of the Muckenhoupt condition** for almost everywhere measurable weights.
+Every bound `‖T f‖_q ≤ C ‖f‖_p` valid for all almost everywhere measurable `f` dominates the
+Muckenhoupt constant. -/
 theorem muckenhouptConst_le {u v : ℝ → ℝ≥0∞} (hu : AEMeasurable u) (hv : AEMeasurable v)
     {p p' q : ℝ≥0∞} [p.HolderConjugate p'] {C : ℝ≥0∞}
     (hC : ∀ f : ℝ → ℝ≥0∞, AEMeasurable f →
@@ -293,7 +295,7 @@ private theorem setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst (u v f : ℝ �
       muckenhouptConst u v p' q * eLpNorm f p := by
   refine le_trans ?_ (mul_eLpNorm_le_muckenhouptConst u v p' q s (eLpNorm f p))
   refine mul_le_mul_of_nonneg_right ?_ zero_le
-  exact (setLIntegral_mul_le_eLpNorm_indicator_mul u f subset_rfl).trans
+  exact (setLIntegral_mul_le_eLpNorm_indicator_mul u f (ae_of_all _ fun _ hx ↦ hx)).trans
     (mul_le_mul_of_nonneg_left (eLpNorm_indicator_le f measurableSet_Iic.nullMeasurableSet) zero_le)
 
 /-- If `A ‖f‖_p < ∞`, then `v` is almost everywhere measurable on the set where
@@ -347,26 +349,16 @@ theorem eLpNorm_top_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' : ℝ�
   obtain ⟨w, hw, hT, hAw⟩ := exists_aemeasurable_weightedHardyOp_eq hA
   rw [← hT]
   refine le_trans ?_ (mul_le_mul_of_nonneg_right hAw zero_le)
-  set F : ℝ → ℝ≥0∞ := fun x ↦ ∫⁻ t in Iic x, u t * f t
-  have hvs : ∀ᵐ x, ∀ s : ℚ, (Ioi (s : ℝ)).indicator w x ≤ eLpNorm ((Ioi (s : ℝ)).indicator w) ⊤ :=
-    ae_all_iff.2 fun s ↦ ae_le_eLpNormEssSup.mono fun x hx ↦
-      (eNorm_eq_self (x := (Ioi (s : ℝ)).indicator w x) ▸ hx).trans eLpNormEssSup_le_eLpNorm_top
   rw [eLpNorm_exponent_top (aemeasurable_weightedHardyOp (u := u) (f := f) hw).aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-  filter_upwards [hvs] with x hx
-  -- `F x` is the supremum of `F s` over the rational `s < x`.
-  have hsup : F x ≤ ⨆ s : {s : ℚ // (s : ℝ) < x}, F s := by
-    refine le_of_forall_lt fun b hb ↦ ?_
-    obtain ⟨s, hsx, hs⟩ := exists_rat_lt_lt_setLIntegral_Iic hb
-    exact hs.trans_le (le_iSup (fun s : {s : ℚ // (s : ℝ) < x} ↦ F s) ⟨s, hsx⟩)
-  rw [eNorm_eq_self, weightedHardyOp_def]
-  refine (mul_le_mul_of_nonneg_left hsup zero_le).trans ?_
-  rw [ENNReal.mul_iSup]
-  refine iSup_le fun s ↦ ?_
-  rw [mul_comm]
-  refine le_trans ?_ (setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u w f p p' ⊤ s)
-  refine mul_le_mul_of_nonneg_left ?_ zero_le
-  simpa only [indicator_of_mem (mem_Ioi.2 s.property)] using hx s
+  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := volume) OrderDual.toDual w] with x hx
+  rw [eNorm_eq_self, weightedHardyOp_def, mul_comm]
+  refine le_trans ?_ (setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u w f p p' ⊤ x)
+  refine mul_le_mul_of_nonneg_left (le_trans ?_ eLpNormEssSup_le_eLpNorm_top) zero_le
+  rw [eLpNormEssSup_eq_essSup_eNorm]
+  simp only [eNorm_eq_self, ENNReal.essSup_indicator_eq_essSup_restrict
+    measurableSet_Ioi.nullMeasurableSet, restrict_Ioi_eq_restrict_Ici]
+  exact hx
 
 /-- **The weighted Hardy operator from `L¹`**: for `1 ≤ q`, `‖T f‖_q ≤ A ‖f‖₁` with `A` the
 Muckenhoupt constant with the exponent `∞` on `u`. -/
@@ -424,31 +416,15 @@ private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0�
     [p.HolderConjugate p'] (hq : q ≠ 0)
     (hA : muckenhouptConst u v p' q * eLpNorm f p ≠ ⊤) :
     ∀ᵐ x, ∫⁻ t in Iic x, u t * f t = ⊤ → v x = 0 := by
-  set F : ℝ → ℝ≥0∞ := fun x ↦ ∫⁻ t in Iic x, u t * f t
-  -- If `F s = ∞`, the tail norm must vanish.
-  have hvs : ∀ᵐ x, ∀ s : ℚ, F s = ⊤ → (Ioi (s : ℝ)).indicator v x = 0 := by
-    refine ae_all_iff.2 fun s ↦ ?_
-    by_cases hs : F s = ⊤
-    swap
-    · exact .of_forall fun x h ↦ (hs h).elim
-    have hzero : eLpNorm ((Ioi (s : ℝ)).indicator v) q = 0 := by
-      by_contra h0
-      have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q s
-      -- The first factor of `hle` is `F s` by the definition of `F`, which `set` does not
-      -- fold in a hypothesis introduced after it.
-      change F s * _ ≤ _ at hle
-      exact hA (top_unique (by rwa [hs, ENNReal.top_mul h0] at hle))
-    exact ((eLpNorm_eq_zero_iff hq).1 hzero).mono fun x hx _ ↦ hx
-  -- At most one point `x` with `F x = ∞` has `F s < ∞` for every `s < x`.
-  have hN : {x | F x = ⊤ ∧ ∀ s < x, F s ≠ ⊤}.Subsingleton := fun x hx y hy ↦
-    le_antisymm (le_of_not_gt fun h ↦ hx.2 y h hy.1) (le_of_not_gt fun h ↦ hy.2 x h hx.1)
-  filter_upwards [hvs, hN.countable.ae_notMem volume] with x hx hxN hFx
-  obtain ⟨t, htx, ht⟩ : ∃ t < x, F t = ⊤ := by
-    by_contra! h
-    exact hxN ⟨hFx, h⟩
-  obtain ⟨s, hts, hsx⟩ := exists_rat_btwn htx
-  have hFs : F s = ⊤ := top_unique (ht ▸ monotone_setLIntegral_Iic _ hts.le)
-  simpa only [indicator_of_mem (mem_Ioi.2 hsx)] using hx s hFs
+  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := volume) OrderDual.toDual v] with x hx hFx
+  have hzero : eLpNorm ((Ioi x).indicator v) q = 0 := by
+    by_contra h0
+    have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q x
+    exact hA (top_unique (by rwa [hFx, ENNReal.top_mul h0] at hle))
+  have hs := ENNReal.essSup_eq_zero_iff.mpr ((eLpNorm_eq_zero_iff hq).mp hzero)
+  rw [ENNReal.essSup_indicator_eq_essSup_restrict measurableSet_Ioi.nullMeasurableSet,
+    restrict_Ioi_eq_restrict_Ici] at hs
+  exact nonpos_iff_eq_zero.mp (hx.trans_eq hs)
 
 /-- The dyadic step of the Muckenhoupt criterion. Let `F x = ∫_{t ≤ x} u f`. The `L^q` norm of the
 weighted Hardy operator on `{2^(k+1) < F ≤ 2^(k+2)}` is at most `4 A` times the `L^p` norm of `f`
@@ -484,7 +460,7 @@ private theorem setLIntegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞
     have hIoc := setLIntegral_Ioc_eq_sub (t := x₁) (hx₀ ▸ h2top k)
     rw [hx₀, hx₁, h2, ENNReal.add_sub_cancel_right (h2top k)] at hIoc
     rw [← hIoc, hEk]
-    exact setLIntegral_mul_le_eLpNorm_indicator_mul u f Ioc_subset_Iic_self
+    exact setLIntegral_mul_le_eLpNorm_indicator_mul u f (ae_of_all _ fun _ hx ↦ hx.2)
   have hEm : MeasurableSet (E (k + 1)) :=
     volume.measurable_setLIntegral_Iic (fun t ↦ u t * f t) measurableSet_Ioc
   calc ∫⁻ x in E (k + 1), weightedHardyOp u v f x ^ q.toReal
@@ -499,10 +475,9 @@ private theorem setLIntegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞
     _ ≤ ∫⁻ x, (4 * 2 ^ k * (Ioi x₁).indicator v x) ^ q.toReal := setLIntegral_le_lintegral _ _
     _ ≤ (4 * 2 ^ k * eLpNorm ((Ioi x₁).indicator v) q) ^ q.toReal := by
         rw [← eLpNorm_const_mul_ennreal_of_pos hq0.bot_lt]
-        by_cases hV : AEStronglyMeasurable (fun x ↦ 4 * 2 ^ k * (Ioi x₁).indicator v x)
-        · simp only [← lintegral_rpow_enorm_eq_eLpNorm_rpow hq0 hq hV, eNorm_eq_self, le_rfl]
-        rw [eLpNorm_of_not_aestronglyMeasurable hV, ENNReal.top_rpow_of_pos hq']
-        exact le_top
+        simpa only [ENNReal.coe_toNNReal hq, ENNReal.coe_toNNReal_eq_toReal, eNorm_eq_self] using
+          lintegral_rpow_enorm_le_rpow_eLpNorm (μ := volume) (ENNReal.toNNReal_pos hq0 hq).ne'
+            (fun x ↦ 4 * 2 ^ k * (Ioi x₁).indicator v x)
     _ ≤ _ := by
         refine ENNReal.rpow_le_rpow ?_ hq'.le
         calc _ ≤ 4 * (eLpNorm ((Iic x₁).indicator u) p' * eLpNorm ((E k).indicator f) p) *
@@ -529,7 +504,7 @@ private theorem lintegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞}
     (ae_eq_zero_of_setLIntegral_Iic_eq_top hq0 hA).mono fun x hx h ↦ by
       rw [weightedHardyOp_def, ENNReal.rpow_eq_zero_iff_of_pos hq', mul_eq_zero]
       exact h.symm.imp hx id
-  have hcut := lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow hpt
+  have hcut := lintegral_le_tsum_setLIntegral_preimage_Ioc_zpow ENNReal.one_lt_two hpt
   rw [← (Equiv.addRight (1 : ℤ)).tsum_eq] at hcut
   have hstep :=
     setLIntegral_weightedHardyOp_rpow_le (u := u) (v := v) (f := f) (p := p) (p' := p') hq0 hq
@@ -537,7 +512,8 @@ private theorem lintegral_weightedHardyOp_rpow_le {u v f : ℝ → ℝ≥0∞}
     (ENNReal.toReal_mono hq hpq)
     (fun k : ℤ ↦ (volume.measurable_setLIntegral_Iic (fun t ↦ u t * f t)
       (measurableSet_Ioc (a := (2 : ℝ≥0∞) ^ k) (b := 2 ^ (k + 1)))).nullMeasurableSet)
-    (fun _ _ hij ↦ (pairwise_disjoint_preimage_Ioc_two_zpow _ hij).aedisjoint) f (μ := volume)
+    (fun _ _ hij ↦ (pairwise_disjoint_preimage_Ioc_zpow ENNReal.one_lt_two.le _ hij).aedisjoint)
+    f (μ := volume)
   refine hcut.trans ((tsum_le_tsum hstep).trans ?_)
   simp only [ENNReal.mul_rpow_of_nonneg _ _ hq'.le, ENNReal.tsum_mul_left]
   exact mul_le_mul_of_nonneg_left hsum zero_le

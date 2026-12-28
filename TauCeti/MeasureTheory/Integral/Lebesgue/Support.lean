@@ -25,9 +25,6 @@ can carry all the mass. No measurability assumption on the function is needed.
 If `f` vanishes almost everywhere outside a set `s`, its lower integral over `s` equals its lower
 integral over the whole space (`MeasureTheory.setLIntegral_eq_lintegral_of_ae_compl_eq_zero`).
 Neither `f` nor `s` need be measurable.
-If `f` vanishes at every point of `s` outside a set `t`, its lower integral over `s` is at most
-that over `t` (`MeasureTheory.setLIntegral_le_of_inter_support_subset`); here neither `f`, `s`
-nor `t` need be measurable.
 
 ## Norm-bounded functions supported in a set
 
@@ -85,25 +82,6 @@ theorem setLIntegral_eq_lintegral_of_ae_compl_eq_zero {α : Type*} [MeasurableSp
   le_antisymm (setLIntegral_le_lintegral s f) <|
     (lintegral_mono_ae (hf.mono fun x hx ↦ by by_cases h : x ∈ s <;> simp [h, hx])).trans
       (lintegral_indicator_le f s)
-
-/-- If `f` vanishes at every point of `s` outside a set `t`, its lower integral over `s` is at most
-its lower integral over `t`. Neither `f`, `s` nor `t` needs to be measurable. -/
-theorem setLIntegral_le_of_inter_support_subset {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {s t : Set α} {f : α → ℝ≥0∞} (hst : s ∩ Function.support f ⊆ t) :
-    ∫⁻ x in s, f x ∂μ ≤ ∫⁻ x in t, f x ∂μ := by
-  rw [← iSup_lintegral_measurable_le_eq_lintegral]
-  refine iSup₂_le fun g hg ↦ iSup_le fun hgf ↦ ?_
-  -- A measurable minorant `g` of `f` is supported in `support f`, so `support g ∩ s ⊆ t`.
-  have hsupp : Function.support g ∩ s ⊆ Function.support g ∩ t := fun x ⟨hx0, hxs⟩ ↦
-    ⟨hx0, hst ⟨hxs, fun h ↦ hx0 (le_antisymm (h ▸ hgf x) zero_le)⟩⟩
-  calc ∫⁻ x, g x ∂μ.restrict s = ∫⁻ x in Function.support g ∩ s, g x ∂μ := by
-        rw [← Measure.restrict_restrict (measurableSet_support hg),
-          setLIntegral_eq_of_support_subset subset_rfl]
-    _ ≤ ∫⁻ x in Function.support g ∩ t, g x ∂μ := lintegral_mono_set hsupp
-    _ = ∫⁻ x, g x ∂μ.restrict t := by
-        rw [← Measure.restrict_restrict (measurableSet_support hg),
-          setLIntegral_eq_of_support_subset subset_rfl]
-    _ ≤ ∫⁻ x in t, f x ∂μ := lintegral_mono hgf
 
 /-- A function supported in a measurable set `s` and bounded in norm by `ε` has
 `∫⁻ ‖f‖ₑ ∂μ ≤ ε μ(s)`. -/
