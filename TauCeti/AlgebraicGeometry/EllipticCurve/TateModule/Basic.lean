@@ -67,14 +67,14 @@ theorem natCard_tateModuleLevel [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : �
   -- The count of the torsion is stated with the classical decidable equality on `K`.
   convert h
 
-variable [Fact ℓ.Prime]
-
-/-- Over a separably closed field in which the prime `ℓ` is invertible, every point of `E[ℓ ^ n]`
-is the `n`-th component of a point of the Tate module `T_ℓ E`. -/
+/-- Over a separably closed field in which the natural number `ℓ` is invertible, every point of
+`E[ℓ ^ n]` is the `n`-th component of a point of the Tate module `T_ℓ E`. -/
 theorem proj_tateModule_surjective [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Function.Surjective (TateModule.proj (p := ℓ) (A := W.toAffine.Point) n) :=
   TateModule.proj_surjective (TateModule.tateModuleTransition_surjective_of_natCard
-    (Fact.out : ℓ.Prime).ne_zero (W.natCard_tateModuleLevel hℓ)) n
+    (by rintro rfl; exact hℓ Nat.cast_zero) (W.natCard_tateModuleLevel hℓ)) n
+
+variable [Fact ℓ.Prime]
 
 /-- **The Tate module `T_ℓ E` is free of rank `2` over `ℤ_ℓ`**, over a separably closed field in
 which the prime `ℓ` is invertible. The isomorphism is noncanonical, so the result asserts its

@@ -31,7 +31,7 @@ normal directions into that tangent space.
 On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` with `f u = 0` and
 `f v` a multiple of `u` (`Module.End.exists_linearIndependent_of_mul_self_eq_zero`).
 
-Over any ring, square-zero displacement is invariant under an intertwining linear equivalence
+Over any semiring, square-zero displacement is invariant under an intertwining linear equivalence
 (`Module.End.sub_one_sq_eq_zero_congr_iff`).
 -/
 
@@ -64,7 +64,7 @@ namespace Module.End
 -- Not a simp lemma: the target endomorphism is not determined by the left-hand side.
 /-- Intertwining linear equivalences preserve square-zero displacement: if `e` intertwines `u` with
 `v`, then `(u - 1) ^ 2 = 0` if and only if `(v - 1) ^ 2 = 0`. -/
-theorem sub_one_sq_eq_zero_congr_iff {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+theorem sub_one_sq_eq_zero_congr_iff {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {u : End R M} {v : End R N} (e : M ≃ₗ[R] N)
     (h : e.toLinearMap ∘ₗ u = v ∘ₗ e.toLinearMap) : (u - 1) ^ 2 = 0 ↔ (v - 1) ^ 2 = 0 := by
   simp only [pow_two, mul_eq_comp]

@@ -196,12 +196,9 @@ variable {ℓ} in
 invertible in `K`, the base-change map `T_ℓ A → T_ℓ A_L` is bijective. -/
 theorem tateModuleBaseChange_bijective (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L)
-    (hℓ : (ℓ : K) ≠ 0) : Function.Bijective (A.tateModuleBaseChange ℓ σ) := by
-  refine ⟨A.tateModuleBaseChange_injective ℓ σ, fun y ↦ ?_⟩
-  have hlevel n := A.levelMap_geometricPointsBaseChange_bijective σ hℓ n
-  obtain ⟨x, hx⟩ := (TateModule.mem_range_map_iff _ (fun n ↦ (hlevel n).1) y).2
-    fun n ↦ (hlevel n).2 (TateModule.proj n y)
-  exact ⟨x, by rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, hx]⟩
+    (hℓ : (ℓ : K) ≠ 0) : Function.Bijective (A.tateModuleBaseChange ℓ σ) :=
+  TateModule.mapLinearMap_bijective_of_levelMap_bijective
+    (A.levelMap_geometricPointsBaseChange_bijective σ hℓ)
 
 variable {ℓ} in
 /-- For a prime `ℓ` invertible in `K`, a `K`-embedding of separable closures identifies the

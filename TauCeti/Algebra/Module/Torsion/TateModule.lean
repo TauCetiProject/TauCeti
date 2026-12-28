@@ -52,6 +52,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
   `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
+* `TauCeti.TateModule.mapLinearMap_bijective_of_levelMap_bijective`: a homomorphism bijective on
+  every torsion level induces a bijection of Tate modules.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -407,6 +409,17 @@ theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
     Function.Injective (mapLinearMap (p := p) f) := by
   simpa only [Function.Injective, mapLinearMap_apply] using
     map_injective_of_injective (p := p) hf
+
+/-- The linear map induced on Tate modules by a homomorphism that is bijective on every torsion
+level is bijective. -/
+theorem mapLinearMap_bijective_of_levelMap_bijective {f : A →+ B}
+    (hf : ∀ n, Function.Bijective (levelMap (p := p) f n)) :
+    Function.Bijective (mapLinearMap (p := p) f) := by
+  have hinj n := (hf n).1
+  refine ⟨fun x y h ↦ map_injective f hinj (by simpa only [mapLinearMap_apply] using h),
+    fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := (mem_range_map_iff f hinj y).2 fun n ↦ (hf n).2 (proj n y)
+  exact ⟨x, by rw [mapLinearMap_apply, hx]⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 

@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Prolongation
 public import TauCeti.NumberTheory.GaloisRepresentation.ResidualHypotheses
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.TateModule
@@ -164,7 +165,8 @@ theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
     (hσ : σ ∈ inertiaSubgroup K) :
     (E.tateModuleGaloisRepresentation ℓ (toAlgEquiv (mapOfProlongation e σ)) - 1) ^ 2 = 0 := by
   classical
-  have hℓF := natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ
+  have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 :=
+    (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
   let e' := E.tateModuleBaseChangeEquiv K e hℓF
   have he' (x) : e' x = E.tateModuleBaseChange K e ℓ x := tateModuleBaseChangeEquiv_apply ..
   refine (End.sub_one_sq_eq_zero_congr_iff e' (LinearMap.ext fun x ↦ ?_)).mpr
@@ -184,18 +186,16 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
       Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation ℓ).HasRankOneImage
       ((inertiaSubgroup K).map (mapOfProlongation e).toMonoidHom) := by
-  have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 := by
-    simpa only [map_natCast] using
-      (map_ne_zero (algebraMap F (AlgebraicClosure F))).mpr
-        (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ)
+  have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 :=
+    (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
   have := (E⁄(AlgebraicClosure F)).free_tateModule hℓF
-  refine Representation.hasRankOneImage_of_unipotent le_rfl
-    ((E⁄(AlgebraicClosure F)).finrank_tateModule hℓF) ?_ ?_
-  · rintro _ ⟨σ, hσ, rfl⟩
-    exact tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ
-  · obtain ⟨σ, hσ, P, hP, hne⟩ := hram
-    refine ⟨_, ⟨σ, hσ, rfl⟩, fun hle ↦ hne ?_⟩
-    exact (range_tateModuleGaloisRepresentation_sub_one_le_iff hℓF).mp hle P hP
+  obtain ⟨σ, hσ, P, hP, hne⟩ := hram
+  refine Representation.hasRankOneImage_of_unipotent (Subgroup.mem_map_of_mem _ hσ)
+    ((E⁄(AlgebraicClosure F)).finrank_tateModule hℓF)
+    (tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)
+    fun hle ↦ hne ?_
+  exact (range_tateModuleGaloisRepresentation_sub_one_le_iff hℓF 1).mp (by rwa [pow_one]) P
+    (by rwa [pow_one])
 
 /-- **A ramified multiplicative place gives the image condition (Im).** Let `E` be an elliptic
 curve over a subfield `F` of a nonarchimedean local field `K`, with multiplicative reduction over
@@ -210,7 +210,7 @@ theorem hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReducti
     (E.tateModuleGaloisRepresentation ℓ).HasRankOneImage (localCyclotomicCharacter ℓ F).ker := by
   refine (hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction e hE hℓ hram).mono ?_
   rintro _ ⟨σ, hσ, rfl⟩
-  exact (localCyclotomicCharacter_mapOfProlongation ℓ F e σ).trans
+  exact MonoidHom.mem_ker.mpr <| (localCyclotomicCharacter_mapOfProlongation ℓ F e σ).trans
     (localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ)
 
 end Global

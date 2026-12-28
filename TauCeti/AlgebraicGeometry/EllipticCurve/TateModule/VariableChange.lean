@@ -12,12 +12,12 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 /-!
 # The Tate module under a change of variables
 
-Let `W` be a Weierstrass curve over a field `F`, let `K` be an extension of `F` and let `C` be a
-change of variables over `F`. The isomorphism `(C • W)(K) ≃ W(K)` induced by `C`
+Let `W` be a Weierstrass curve over a commutative ring `F`, let `K` be a field over `F` and let `C`
+be a change of variables over `F`. The isomorphism `(C • W)(K) ≃ W(K)` induced by `C`
 (`WeierstrassCurve.pointEquivVariableChange`) gives an isomorphism of Tate modules
-`T_ℓ (C • W) ≃ T_ℓ W`. As `C` has its coefficients in `F`, this isomorphism commutes with
-`Gal(K/F)`. So the `ℓ`-adic Galois representation depends only on the isomorphism class of the
-curve over `F`, and in particular may be computed on a minimal equation.
+`T_ℓ (C • W) ≃ T_ℓ W`. Let now `F` be a field. As `C` has its coefficients in `F`, this isomorphism
+commutes with `Gal(K/F)`. So the `ℓ`-adic Galois representation depends only on the isomorphism
+class of the curve over `F`, and in particular may be computed on a minimal equation.
 
 ## Main definitions
 
@@ -39,7 +39,9 @@ open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
-variable {F : Type*} (K : Type*) [Field F] [Field K] [DecidableEq K] [Algebra F K]
+section BaseRing
+
+variable {F : Type*} (K : Type*) [CommRing F] [Field K] [DecidableEq K] [Algebra F K]
   (W : WeierstrassCurve F) (C : VariableChange F) (ℓ : ℕ) [Fact ℓ.Prime]
 
 /-- The isomorphism `T_ℓ (C • W) ≃ T_ℓ W` of Tate modules over `K` induced by a change of
@@ -67,6 +69,13 @@ theorem coe_proj_tateModuleVariableChangeEquiv_symm
         (W.pointEquivVariableChange K C).symm (TateModule.proj n x) := by
   simp [tateModuleVariableChangeEquiv]
 
+end BaseRing
+
+section Representation
+
+variable {F : Type*} (K : Type*) [Field F] [Field K] [DecidableEq K] [Algebra F K]
+  (W : WeierstrassCurve F) (C : VariableChange F) (ℓ : ℕ) [Fact ℓ.Prime]
+
 /-- **The `ℓ`-adic Galois representation is invariant under a change of variables over the base
 field.** -/
 def tateModuleVariableChangeRepresentationEquiv :
@@ -86,5 +95,7 @@ theorem tateModuleVariableChangeRepresentationEquiv_apply
     W.tateModuleVariableChangeRepresentationEquiv K C ℓ x =
       W.tateModuleVariableChangeEquiv K C ℓ x :=
   (rfl)
+
+end Representation
 
 end WeierstrassCurve

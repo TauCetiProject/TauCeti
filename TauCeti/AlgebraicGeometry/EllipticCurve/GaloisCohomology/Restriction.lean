@@ -140,11 +140,9 @@ open scoped Classical in
 theorem pointCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (P : W.PointCoeff) :
     W.pointCoeffBaseChange τ (absoluteGaloisGroupMap τ g • P) = g • W.pointCoeffBaseChange τ P := by
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  rcases P with _ | ⟨x, y, h⟩
-  · rw [← Affine.Point.zero_def, map_zero, smul_zero, map_zero, smul_zero]
-  · rw [smul_pointCoeffEquiv, Affine.Point.map_some, pointCoeffBaseChange_pointCoeffEquiv_some,
-      pointCoeffBaseChange_pointCoeffEquiv_some, smul_pointCoeffEquiv, Affine.Point.map_some]
-    simp only [AlgEquiv.coe_toAlgHom, absoluteGaloisGroupMap_commutes]
+  rw [smul_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv,
+    pointCoeffBaseChange_pointCoeffEquiv, smul_pointCoeffEquiv,
+    W.pointBaseChange_map L (absoluteGaloisGroupMap_commutes τ g)]
 
 open scoped Classical in
 /-- Precomposing an embedding by a Galois automorphism composes the coordinate map with

@@ -8,16 +8,17 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 
 /-!
-# Points of a Weierstrass curve along an extension of the base field
+# Points of a Weierstrass curve along an extension of the base ring
 
-Let `W` be a Weierstrass curve over a field `F`, let `L` be an extension of `F`, and let
-`f : K → Ω` be an `F`-embedding of an extension `K` of `F` into an extension `Ω` of `L`; for
-instance `L` is a completion of a number field `F` and `f` is an embedding of algebraic closures.
-Applying `f` to coordinates maps the points of `W` over `K` to the points of `W⁄L` over `Ω`. This
-is Mathlib's `WeierstrassCurve.Affine.Point.map`, followed by the identification of `W⁄Ω` with
-`(W⁄L)⁄Ω`.
+Let `W` be a Weierstrass curve over a commutative ring `F`, let `L` be a commutative `F`-algebra,
+and let `f : K → Ω` be an `F`-algebra homomorphism from a field `K` over `F` to a field `Ω` over
+`L`; for instance `L` is a completion of a number field `F` and `f` is an embedding of algebraic
+closures. Applying `f` to coordinates maps the points of `W` over `K` to the points of `W⁄L` over
+`Ω`. This is Mathlib's `WeierstrassCurve.Affine.Point.map`, followed by the identification of `W⁄Ω`
+with `(W⁄L)⁄Ω`.
 
 ## Main definitions
 
@@ -38,13 +39,13 @@ open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
-variable {F K : Type*} (L : Type*) {Ω : Type*} [Field F] [Field K] [Field L] [Field Ω]
+variable {F K : Type*} (L : Type*) {Ω : Type*} [CommRing F] [Field K] [CommRing L] [Field Ω]
   [DecidableEq K] [DecidableEq Ω] [Algebra F K] [Algebra F L] [Algebra F Ω] [Algebra L Ω]
   [IsScalarTower F L Ω] (W : WeierstrassCurve F) (f : K →ₐ[F] Ω)
 
-/-- The homomorphism `W(K) → (W⁄L)(Ω)` applying an `F`-embedding `f : K → Ω` to the coordinates of
-a point: Mathlib's `WeierstrassCurve.Affine.Point.map`, followed by the identification of `W⁄Ω`
-with `(W⁄L)⁄Ω`. -/
+/-- The homomorphism `W(K) → (W⁄L)(Ω)` applying an `F`-algebra homomorphism `f : K → Ω` to the
+coordinates of a point: Mathlib's `WeierstrassCurve.Affine.Point.map`, followed by the
+identification of `W⁄Ω` with `(W⁄L)⁄Ω`. -/
 def pointBaseChange : (W⁄K).toAffine.Point →+ ((W⁄L)⁄Ω).toAffine.Point :=
   (AddEquiv.cast (M := fun V : WeierstrassCurve Ω ↦ V.toAffine.Point)
     (W.baseChange_baseChange (A := L) Ω).symm).toAddMonoidHom.comp
@@ -76,13 +77,12 @@ variable {f} in
 /-- `pointBaseChange` is surjective if `f` is. -/
 theorem pointBaseChange_surjective (hf : Function.Surjective f) :
     Function.Surjective (W.pointBaseChange L f) := by
-  rintro (_ | ⟨x, y, h⟩)
-  · exact ⟨0, map_zero _⟩
-  · obtain ⟨x, rfl⟩ := hf x
-    obtain ⟨y, rfl⟩ := hf y
-    have h' : (W⁄Ω).toAffine.Nonsingular (f x) (f y) := W.baseChange_baseChange (A := L) Ω ▸ h
-    exact ⟨.some x y ((W.toAffine.baseChange_nonsingular f.injective x y).mp h'),
-      W.pointBaseChange_some L f _⟩
+  have hmap : Function.Surjective (Affine.Point.map (W' := W) f) := by
+    rw [funext (Affine.Point.map_eq_cast_mapAlong f)]
+    exact (cast_bijective _).2.comp
+      (Affine.Point.mapAlong_surjective (f : K →+* Ω) f.injective hf)
+  rw [pointBaseChange, AddMonoidHom.coe_comp]
+  exact (AddEquiv.surjective _).comp hmap
 
 variable {f} in
 /-- `pointBaseChange` is Galois-equivariant: it intertwines `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)`
