@@ -1,0 +1,313 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.AddCircle.PositiveArc
+public import TauCeti.LowDimTopology.Heegaard.CurveSystem
+
+/-!
+# Singular chains carried by a marked system of circles
+
+Let `S` be a system of `n` disjoint circles in a space `X`, parametrized by `ℝ / pℤ`, and let `P`
+be a finite set of marked points on the circles. The marked points cut the circles that carry them
+into arcs, one from each marked point `x` to the next marked point `S.next hP x` on its circle. An
+integer function `c` on `P` is thus a `1`-chain made of arcs, with coefficient `c x` on the arc
+starting at `x`; this file turns it into the singular `1`-chain `S.arcChain hc hP c` of `X` and
+computes with it in the first singular homology of `X`.
+
+The class `S.circuitClass hc i` of the `i`-th circle in `H₁(X; ℤ)` is the image of the circuit class
+of `ℝ / pℤ`. Two facts relate arcs and circles.
+
+* The arcs of one circle add up to the circle: if every circle carries a marked point, the chain
+  with coefficient `a i` on all arcs of the `i`-th circle represents `∑ i, a i • [S i]`
+  (`TauCeti.CircleSystem.H₁AddEquivHomology_mk_arcChain`).
+* Only the boundary of an arc chain matters modulo the circles: if the boundary of `c` is
+  `∑ k, ([y k] - [x k])`, and `γ k` is any path from `x k` to `y k` inside one of the circles, then
+  `S.arcChain hc hP c - ∑ k, γ k` is a cycle whose class is a combination of the `[S i]`
+  (`TauCeti.CircleSystem.exists_arcChain_sub_sum_pathChain`). A path inside a circle may wind any
+  number of times, in either direction, and this ambiguity is a multiple of the class of the circle.
+
+For the attaching circles of a Heegaard diagram, marked at the intersection points of the two
+families, these are the computations behind the class `ε(x, y)` of two generators.
+
+## Main definitions
+
+* `TauCeti.CircleSystem.arc`: the arc from a marked point to the next one.
+* `TauCeti.CircleSystem.arcChain`: the singular `1`-chain of an integer function on the arcs.
+* `TauCeti.CircleSystem.circuitClass`: the class of a circle in `H₁(X; ℤ)`.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory ContinuousMap Set TauCeti.HurewiczOne unitInterval
+
+namespace TauCeti
+
+namespace CircleSystem
+
+variable {n : ℕ} {p : ℝ} {X : Type} [TopologicalSpace X]
+  (S : CircleSystem n (AddCircle p) X) (hc : ∀ i, Continuous (S.curve i)) {P : Set X} [Finite P]
+  (hP : P ⊆ S.support)
+
+/-- The parametrization of the `i`-th circle, as a continuous map. -/
+def curveMap (i : Fin n) : C(AddCircle p, X) :=
+  ⟨S.curve i, hc i⟩
+
+@[simp]
+theorem curveMap_apply (i : Fin n) (θ : AddCircle p) : S.curveMap hc i θ = S.curve i θ :=
+  (rfl)
+
+/-- The class in `H₁(X; ℤ)` of the `i`-th circle, run once in the direction of its
+parametrization. -/
+def circuitClass (i : Fin n) : ((singularChains ℤ).obj (TopCat.of X)).homology 1 :=
+  singularHomologyMap ℤ 1 (S.curveMap hc i) (AddCircle.fundamentalClass p)
+
+theorem circuitClass_def (i : Fin n) : S.circuitClass hc i =
+    singularHomologyMap ℤ 1 (S.curveMap hc i) (AddCircle.fundamentalClass p) :=
+  (rfl)
+
+/-! ### The arcs between marked points -/
+
+variable [Fact (0 < p)]
+
+/-- The arc of a marked system of circles from a marked point to the next marked point on its
+circle, in the positive direction. If the point is the only marked point of its circle, the arc runs
+once around the circle. -/
+def arc (x : P) : C(I, X) :=
+  (S.curveMap hc (S.markedEquiv hP x).1).comp
+    (AddCircle.positiveArc ((S.markedEquiv hP x).2 : AddCircle p)
+      ((S.markedParams P (S.markedEquiv hP x).1).cyclicSucc
+        (S.markedEquiv hP x).2)).toContinuousMap
+
+/-- The arc starting at the marked point with parameter `θ` on the `i`-th circle is the image under
+the parametrization of the positive arc from `θ` to its cyclic successor among the marked
+parameters. -/
+@[simp]
+theorem arc_curve {i : Fin n} {θ : AddCircle p} (h : S.curve i θ ∈ P) :
+    S.arc hc hP ⟨S.curve i θ, h⟩ = (S.curveMap hc i).comp
+      (AddCircle.positiveArc θ ((S.markedParams P i).cyclicSucc
+        ⟨θ, S.mem_markedParams.2 h⟩)).toContinuousMap := by
+  suffices ∀ y y' : Σ i, S.markedParams P i, y = y' →
+      (S.curveMap hc y.1).comp (AddCircle.positiveArc (y.2 : AddCircle p)
+        ((S.markedParams P y.1).cyclicSucc y.2)).toContinuousMap =
+      (S.curveMap hc y'.1).comp (AddCircle.positiveArc (y'.2 : AddCircle p)
+        ((S.markedParams P y'.1).cyclicSucc y'.2)).toContinuousMap from
+    this _ _ (S.markedEquiv_curve hP h)
+  rintro y _ rfl
+  rfl
+
+/-- The arc starting at a marked point starts there. -/
+@[simp]
+theorem arc_apply_zero (x : P) : S.arc hc hP x 0 = x := by
+  obtain ⟨⟨i, θ, hθ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  simp
+
+/-- The arc starting at a marked point ends at the next marked point. -/
+@[simp]
+theorem arc_apply_one (x : P) : S.arc hc hP x 1 = S.next hP x := by
+  obtain ⟨⟨i, θ, hθ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  simp
+
+/-- The singular `1`-chain of an integer function on the marked points, read as a chain on the arcs:
+the coefficient at `x` is that of the arc starting at `x`. -/
+def arcChain : (P → ℤ) →+ ((singularChains ℤ).obj (TopCat.of X)).X 1 where
+  toFun c :=
+    letI := Fintype.ofFinite P
+    ∑ x, c x • pathChain ℤ (X := TopCat.of X) (S.arc hc hP x)
+  map_zero' := by simp
+  map_add' c d := by simp [add_zsmul, Finset.sum_add_distrib]
+
+theorem arcChain_apply [Fintype P] (c : P → ℤ) :
+    S.arcChain hc hP c = ∑ x, c x • pathChain ℤ (X := TopCat.of X) (S.arc hc hP x) := by
+  rw [arcChain, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  convert rfl
+
+/-- The arc chain of `c`, sorted by circles: on the `i`-th circle it is the image of a chain of
+positive arcs of `ℝ / pℤ`. -/
+theorem arcChain_eq_sum_map [∀ i, Fintype (S.markedParams P i)] (c : P → ℤ) :
+    S.arcChain hc hP c = ∑ i, ((singularChains ℤ).map (TopCat.ofHom (S.curveMap hc i))).f 1
+      (∑ θ : S.markedParams P i, c ⟨S.curve i θ, S.mem_markedParams.1 θ.property⟩ •
+        pathChain ℤ (X := TopCat.of (AddCircle p)) (AddCircle.positiveArc (θ : AddCircle p)
+          ((S.markedParams P i).cyclicSucc θ)).toContinuousMap) := by
+  let := Fintype.ofFinite P
+  rw [arcChain_apply, ← Equiv.sum_comp (S.markedEquiv hP).symm, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun θ _ ↦ ?_
+  rw [map_zsmul, singularChains_map_f_pathChain, markedEquiv_symm_apply, arc_curve]
+  rfl
+
+/-- **The boundary of an arc chain.** The coefficient at a marked point is that of the arc ending
+there minus that of the arc starting there. -/
+theorem singularChains_d_arcChain [Fintype P] (c : P → ℤ) :
+    ((singularChains ℤ).obj (TopCat.of X)).d 1 0 (S.arcChain hc hP c) =
+      ∑ x, (c ((S.next hP).symm x) - c x) • pointChain ℤ (X := TopCat.of X) (x : X) := by
+  rw [arcChain_apply, map_sum]
+  simp only [map_zsmul, singularChains_d_pathChain, arc_apply_zero, arc_apply_one, zsmul_sub,
+    sub_zsmul, Finset.sum_sub_distrib, ← sub_eq_add_neg]
+  congr 1
+  rw [← Equiv.sum_comp (S.next hP) fun x ↦
+    c ((S.next hP).symm x) • pointChain ℤ (X := TopCat.of X) (x : X)]
+  simp
+
+/-- An arc chain with the same coefficient on the arc ending at each marked point as on the arc
+starting there is a cycle. -/
+theorem arcChain_mem_cycles₁ {c : P → ℤ} (h : ∀ x, c ((S.next hP).symm x) = c x) :
+    S.arcChain hc hP c ∈ cycles₁ ℤ (TopCat.of X) := by
+  let := Fintype.ofFinite P
+  exact mem_cycles₁ (by simp [singularChains_d_arcChain, h])
+
+/-! ### Arc chains made of whole circles -/
+
+/-- **The arcs of a circle add up to the circle.** If every circle carries a marked point, the arc
+chain with coefficient `a i` on all the arcs of the `i`-th circle represents `∑ i, a i • [S i]`. -/
+theorem H₁AddEquivHomology_mk_arcChain (hne : ∀ i, (S.markedParams P i).Nonempty) {c : P → ℤ}
+    {a : Fin n → ℤ} (hca : ∀ x, c x = a (S.index ⟨x, hP x.property⟩))
+    (h : S.arcChain hc hP c ∈ cycles₁ ℤ (TopCat.of X)) :
+    H₁AddEquivHomology ℤ (TopCat.of X) (H₁.mk ⟨_, h⟩) = ∑ i, a i • S.circuitClass hc i := by
+  let (i : Fin n) : Fintype (S.markedParams P i) := Fintype.ofFinite _
+  have key (i : Fin n) : S.circuitClass hc i = _ :=
+    (congrArg _ (AddCircle.H₁AddEquivHomology_mk_sum_positiveArc (hne i)).symm).trans
+      (homologyMap_H₁AddEquivHomology_mk (R := ℤ) (TopCat.ofHom (S.curveMap hc i)) _)
+  simp only [key, ← map_zsmul, ← map_sum]
+  refine congrArg _ (congrArg _ (Subtype.ext ((S.arcChain_eq_sum_map hc hP c).trans
+    (Eq.trans ?_ (map_sum (cycles₁ ℤ (TopCat.of X)).toAddSubgroup.subtype _ _).symm))))
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [hca, index_curve]
+  rw [Finset.sum_zsmul, map_zsmul]
+  rfl
+
+/-! ### Arc chains modulo the circles -/
+
+/-- The chains that are cycles with class in a given subgroup `K` of the first homology. -/
+private def cyclesOver (K : AddSubgroup (((singularChains ℤ).obj (TopCat.of X)).homology 1)) :
+    AddSubgroup (((singularChains ℤ).obj (TopCat.of X)).X 1) :=
+  (K.comap ((H₁AddEquivHomology ℤ (TopCat.of X)).toAddMonoidHom.comp H₁.mk)).map
+    (cycles₁ ℤ (TopCat.of X)).toAddSubgroup.subtype
+
+private theorem mem_cyclesOver_iff
+    {K : AddSubgroup (((singularChains ℤ).obj (TopCat.of X)).homology 1)}
+    {z : ((singularChains ℤ).obj (TopCat.of X)).X 1} :
+    z ∈ cyclesOver K ↔ ∃ h : z ∈ cycles₁ ℤ (TopCat.of X),
+      H₁AddEquivHomology ℤ (TopCat.of X) (H₁.mk ⟨z, h⟩) ∈ K := by
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨y.property, hy⟩
+  · rintro ⟨h, hz⟩
+    exact ⟨⟨z, h⟩, hz, rfl⟩
+
+/-- The subgroup of `H₁(X; ℤ)` generated by the classes of the circles. -/
+private abbrev circuitSubgroup : AddSubgroup (((singularChains ℤ).obj (TopCat.of X)).homology 1) :=
+  AddSubgroup.closure (range (S.circuitClass hc))
+
+/-- The chain of the path from a point of a circle to the point with parameter `0`, modulo the
+circles. -/
+private def potential (i : Fin n) (θ : AddCircle p) :
+    ((singularChains ℤ).obj (TopCat.of X)).X 1 ⧸ cyclesOver (S.circuitSubgroup hc) :=
+  QuotientAddGroup.mk (pathChain ℤ (X := TopCat.of X)
+    ((S.curveMap hc i).comp (AddCircle.positiveArc θ 0).toContinuousMap))
+
+/-- Modulo the circles, the chain of a path in a circle only depends on its ends. -/
+private theorem mk_pathChain_comp (i : Fin n) {θ φ : AddCircle p} (γ : Path θ φ) :
+    (QuotientAddGroup.mk (pathChain ℤ (X := TopCat.of X)
+      ((S.curveMap hc i).comp γ.toContinuousMap)) :
+        ((singularChains ℤ).obj (TopCat.of X)).X 1 ⧸ cyclesOver (S.circuitSubgroup hc)) =
+      S.potential hc i θ - S.potential hc i φ := by
+  rw [potential, potential, ← QuotientAddGroup.mk_sub, QuotientAddGroup.eq_iff_sub_mem]
+  let z : ((singularChains ℤ).obj (TopCat.of (AddCircle p))).X 1 :=
+    pathChain ℤ (X := TopCat.of (AddCircle p)) γ.toContinuousMap -
+      (pathChain ℤ (X := TopCat.of (AddCircle p)) (AddCircle.positiveArc θ 0).toContinuousMap -
+        pathChain ℤ (X := TopCat.of (AddCircle p)) (AddCircle.positiveArc φ 0).toContinuousMap)
+  have hz : z ∈ cycles₁ ℤ (TopCat.of (AddCircle p)) := mem_cycles₁ (by
+    simp only [z, map_sub, singularChains_d_pathChain, Path.coe_toContinuousMap, Path.source,
+      Path.target]
+    abel)
+  have hmap := homologyMap_H₁AddEquivHomology_mk (R := ℤ) (TopCat.ofHom (S.curveMap hc i)) ⟨z, hz⟩
+  have hmem := AddCircle.singularHomologyMap_mem_zmultiples (S.curveMap hc i)
+    (H₁AddEquivHomology ℤ _ (H₁.mk ⟨z, hz⟩))
+  have hfz : ((singularChains ℤ).map (TopCat.ofHom (S.curveMap hc i))).f 1 z =
+      pathChain ℤ (X := TopCat.of X) ((S.curveMap hc i).comp γ.toContinuousMap) -
+        (pathChain ℤ (X := TopCat.of X)
+            ((S.curveMap hc i).comp (AddCircle.positiveArc θ 0).toContinuousMap) -
+          pathChain ℤ (X := TopCat.of X)
+            ((S.curveMap hc i).comp (AddCircle.positiveArc φ 0).toContinuousMap)) := by
+    simp only [z, map_sub, singularChains_map_f_pathChain]
+    rfl
+  rw [← hfz]
+  refine mem_cyclesOver_iff.2 ⟨map_mem_cycles₁ _ hz, hmap ▸ ?_⟩
+  exact (AddSubgroup.zmultiples_le_of_mem (AddSubgroup.subset_closure (mem_range_self i))) hmem
+
+/-- The potential of a marked point: the chain of the path from it to the point with parameter `0`
+on its circle, modulo the circles. -/
+private def markedPotential (x : P) :
+    ((singularChains ℤ).obj (TopCat.of X)).X 1 ⧸ cyclesOver (S.circuitSubgroup hc) :=
+  S.potential hc (S.markedEquiv hP x).1 (S.markedEquiv hP x).2
+
+omit [Finite P] in
+private theorem markedPotential_curve {i : Fin n} {θ : AddCircle p} (h : S.curve i θ ∈ P) :
+    S.markedPotential hc hP ⟨_, h⟩ = S.potential hc i θ := by
+  rw [markedPotential, S.markedEquiv_curve hP h]
+
+/-- Modulo the circles, an arc is the difference of the potentials of its ends. -/
+private theorem mk_pathChain_arc (x : P) :
+    (QuotientAddGroup.mk (pathChain ℤ (X := TopCat.of X) (S.arc hc hP x)) :
+      ((singularChains ℤ).obj (TopCat.of X)).X 1 ⧸ cyclesOver (S.circuitSubgroup hc)) =
+      S.markedPotential hc hP x - S.markedPotential hc hP (S.next hP x) := by
+  obtain ⟨⟨i, θ, hθ⟩, rfl⟩ := (S.markedEquiv hP).symm.surjective x
+  have hθ' := S.mem_markedParams.1 hθ
+  have hnext : S.next hP ⟨S.curve i θ, hθ'⟩ =
+      ⟨S.curve i ((S.markedParams P i).cyclicSucc ⟨θ, hθ⟩),
+        S.mem_markedParams.1 (Subtype.property _)⟩ := Subtype.ext (S.coe_next_curve hP hθ')
+  rw [markedEquiv_symm_apply, arc_curve, mk_pathChain_comp, hnext, markedPotential_curve,
+    markedPotential_curve]
+
+/-- **Summation by parts along a permutation.** If the differences `c (τ⁻¹ q) - c q` are the
+coefficients of `∑ k, ([y k] - [x k])`, then
+`∑ q, c q • (A q - A (τ q)) = ∑ k, (A (x k) - A (y k))`. -/
+private theorem sum_zsmul_sub_comp_perm {ι κ G : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [AddCommGroup G] (A : ι → G) (τ : Equiv.Perm ι) {c : ι → ℤ} {x y : κ → ι}
+    (h : ∀ q, c (τ.symm q) - c q =
+      ∑ k, ((Pi.single (y k) 1 : ι → ℤ) q - (Pi.single (x k) 1 : ι → ℤ) q)) :
+    ∑ q, c q • (A q - A (τ q)) = ∑ k, (A (x k) - A (y k)) := by
+  have hsingle (r : ι) : ∑ q, (Pi.single r 1 : ι → ℤ) q • A q = A r := by
+    rw [Finset.sum_eq_single r (fun q _ hq ↦ by rw [Pi.single_eq_of_ne hq, zero_zsmul]) (by simp),
+      Pi.single_eq_same, one_zsmul]
+  have hτ : ∑ q, c q • A (τ q) = ∑ q, c (τ.symm q) • A q := by
+    rw [← Equiv.sum_comp τ fun q ↦ c (τ.symm q) • A q]
+    simp
+  have key : ∑ q, (c (τ.symm q) - c q) • A q = ∑ k, (A (y k) - A (x k)) := by
+    simp only [h, Finset.sum_smul]
+    rw [Finset.sum_comm]
+    simp only [sub_smul, Finset.sum_sub_distrib, hsingle]
+  simp only [sub_smul, smul_sub, Finset.sum_sub_distrib] at key ⊢
+  rw [hτ, ← neg_sub, key, neg_sub]
+
+/-- **Only the boundary matters modulo the circles.** Let the boundary of the arc chain of `c` be
+`∑ k, ([y k] - [x k])`, where `x k` and `y k` are the marked points with parameters `θ k` and `φ k`
+on the circle `i k`, and let `γ k` be any path from `θ k` to `φ k` in `ℝ / pℤ`. Then the arc chain
+of `c` minus the paths traced by the `γ k` is a cycle, and its class is a combination of the classes
+of the circles. -/
+theorem exists_arcChain_sub_sum_pathChain {κ : Type*} [Fintype κ] [DecidableEq P] {c : P → ℤ}
+    (i : κ → Fin n) {θ φ : κ → AddCircle p} (hθ : ∀ k, S.curve (i k) (θ k) ∈ P)
+    (hφ : ∀ k, S.curve (i k) (φ k) ∈ P) (γ : ∀ k, Path (θ k) (φ k))
+    (hcb : ∀ x, c ((S.next hP).symm x) - c x =
+      ∑ k, ((Pi.single ⟨_, hφ k⟩ 1 : P → ℤ) x - (Pi.single ⟨_, hθ k⟩ 1 : P → ℤ) x)) :
+    ∃ h : S.arcChain hc hP c - ∑ k, pathChain ℤ (X := TopCat.of X)
+        ((S.curveMap hc (i k)).comp (γ k).toContinuousMap) ∈ cycles₁ ℤ (TopCat.of X),
+      H₁AddEquivHomology ℤ (TopCat.of X) (H₁.mk ⟨_, h⟩) ∈
+        AddSubgroup.closure (range (S.circuitClass hc)) := by
+  let := Fintype.ofFinite P
+  rw [← mem_cyclesOver_iff, ← QuotientAddGroup.eq_iff_sub_mem, arcChain_apply,
+    ← QuotientAddGroup.mk'_apply, ← QuotientAddGroup.mk'_apply, map_sum, map_sum]
+  simp only [map_zsmul, QuotientAddGroup.mk'_apply, mk_pathChain_arc, mk_pathChain_comp]
+  rw [sum_zsmul_sub_comp_perm (S.markedPotential hc hP) (S.next hP) hcb]
+  simp only [markedPotential_curve]
+
+end CircleSystem
+
+end TauCeti
