@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
 # The orthogonal projection onto the range of a map, for a bilinear form
@@ -40,7 +40,10 @@ model spaces are normed: see
 
 ## Main results
 
-* `ContinuousLinearMap.eq_rangeCoord_iff`: the characterization of `T`.
+* `ContinuousLinearMap.rangeCoord_def`: `T` is a `ContinuousLinearMap.leftInverseAlong`.
+* `ContinuousLinearMap.eq_rangeCoord_iff`: the characterization of the vector `T w`.
+* `ContinuousLinearMap.eq_rangeCoord`: `T` is the only left inverse of `A` that vanishes on the
+  vectors orthogonal to the range of `A`.
 * `ContinuousLinearMap.apply_orthogonalComplementProjection_left_eq_zero`: `N w` is orthogonal to
   the range of `A`.
 * `ContinuousLinearMap.isCompl_range_orthogonal`: the range of `A` and its orthogonal complement
@@ -63,6 +66,9 @@ variable {𝕜 V W : Type*} [NormedField 𝕜]
 into the continuous dual, and `0` otherwise. -/
 def rangeCoord : W →L[𝕜] V :=
   A.leftInverseAlong (precomp 𝕜 A ∘L b)
+
+/-- The range coordinate is the left inverse of `A` along the kernel of `w ↦ b w (A ·)`. -/
+theorem rangeCoord_def : b.rangeCoord A = A.leftInverseAlong (precomp 𝕜 A ∘L b) := (rfl)
 
 /-- The range coordinate is the inverse of the pulled-back form at the covector
 `v ↦ b w (A v)`. -/
@@ -109,6 +115,18 @@ theorem eq_rangeCoord_iff {w : W} {u : V} :
 theorem rangeCoord_apply_self (v : V) : b.rangeCoord A (A v) = v :=
   leftInverseAlong_apply_self (P := precomp 𝕜 A ∘L b) h v
 
+/-- The range coordinate is a left inverse of `A`. -/
+@[simp]
+theorem rangeCoord_comp_self : b.rangeCoord A ∘L A = .id 𝕜 V :=
+  leftInverseAlong_comp_self (P := precomp 𝕜 A ∘L b) h
+
+/-- **Uniqueness of the range coordinate.** A left inverse of `A` that vanishes on the vectors
+orthogonal to the range of `A` is the range coordinate. -/
+theorem eq_rangeCoord {K : W →L[𝕜] V} (hKA : K ∘L A = .id 𝕜 V)
+    (hK : ∀ w, (∀ v, b w (A v) = 0) → K w = 0) : K = b.rangeCoord A :=
+  eq_leftInverseAlong (P := precomp 𝕜 A ∘L b) h hKA fun w hw ↦
+    hK w (mem_ker_precomp_comp_iff.1 hw)
+
 /-- The range coordinate of `w` vanishes exactly when `w` is orthogonal to the range. -/
 theorem rangeCoord_eq_zero_iff {w : W} : b.rangeCoord A w = 0 ↔ ∀ v, b w (A v) = 0 :=
   (SetLike.ext_iff.1 (ker_leftInverseAlong (P := precomp 𝕜 A ∘L b) h) w).trans
@@ -130,6 +148,11 @@ If the pullback of `b` along `A` is strong and `b` is symmetric, this is the pro
 **orthogonal complement** of the range of `A`, along the range. -/
 def orthogonalComplementProjection : W →L[𝕜] W :=
   .id 𝕜 W - A ∘L b.rangeCoord A
+
+variable (b A) in
+/-- The defining formula of the projection to the orthogonal complement. -/
+theorem orthogonalComplementProjection_def :
+    b.orthogonalComplementProjection A = .id 𝕜 W - A ∘L b.rangeCoord A := (rfl)
 
 @[simp]
 theorem orthogonalComplementProjection_apply (w : W) :

@@ -222,6 +222,25 @@ private theorem tensorialAt_normalConnection_mfderiv (hf : ContMDiffAt I J 2 f x
       add_zero]
   · simp only [normalConnection_apply, cov.alongMap_mfderiv_add hf hY hZ, add_apply, map_add]
 
+/-- The bilinear map given by the normal connection on the fields `df Y`, at a point where `f` is
+`C²` and the induced form is strong. It is the value of the second fundamental form there. -/
+private def normalConnectionMFDerivHom [FiniteDimensional ℝ E] (cov : CovariantDerivative J F
+      (fun y : N ↦ TangentSpace J y)) (hf : ContMDiffAt I J 2 f x)
+    (hx : (g.inducedFormL I f x).IsInvertible) :
+    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace J (f x) :=
+  TensorialAt.mkHom₂ (fun X Y : Π y : M, TangentSpace I y ↦
+      g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) x
+    (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
+      (g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x).toLinearMap)
+    (fun X _ ↦ tensorialAt_normalConnection_mfderiv hf hx X)
+
+private theorem normalConnectionMFDerivHom_apply [FiniteDimensional ℝ E]
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
+    {X Y : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) :
+    normalConnectionMFDerivHom cov hf hx (X x) (Y x) =
+      g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x) :=
+  TensorialAt.mkHom₂_apply _ _ hX hY
+
 variable (I g cov f x) in
 open Classical in
 /-- The **second fundamental form** of a map `f : M → N` at `x`, for a nondegenerate metric `g` and
@@ -232,12 +251,13 @@ def secondFundamentalForm : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ
   if h : ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible then
     have : FiniteDimensional ℝ E :=
       finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_isInvertible_inducedFormL h.2)
-    TensorialAt.mkHom₂ (fun X Y : Π y : M, TangentSpace I y ↦
-        g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x)) x
-      (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
-        (g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x).toLinearMap)
-      (fun X _ ↦ tensorialAt_normalConnection_mfderiv h.1 h.2 X)
+    normalConnectionMFDerivHom cov h.1 h.2
   else 0
+
+private theorem secondFundamentalForm_eq_normalConnectionMFDerivHom [FiniteDimensional ℝ E]
+    (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible) :
+    g.secondFundamentalForm I cov f x = normalConnectionMFDerivHom cov hf hx :=
+  dite_eq_left ⟨hf, hx⟩
 
 /-- The second fundamental form at `(v, Y x)` is the normal part of the covariant derivative of
 `df Y` in the direction `v`. -/
@@ -248,22 +268,26 @@ theorem secondFundamentalForm_apply (hf : ContMDiffAt I J 2 f x)
       g.normalPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := by
   have : FiniteDimensional ℝ E :=
     finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_isInvertible_inducedFormL hx)
-  have h := TensorialAt.mkHom₂_apply (Φ := fun X Y : Π y : M, TangentSpace I y ↦
-        g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x (X x))
-      (fun Y _ ↦ LinearMap.tensorialAt_apply (F := E) (V := fun y : M ↦ TangentSpace I y)
-        (g.normalConnection I cov f (fun y ↦ mfderiv I J f y (Y y)) x).toLinearMap)
-      (fun X _ ↦ tensorialAt_normalConnection_mfderiv hf hx X)
-      (FiberBundle.mdifferentiableAt_extend I E v) hY
-  rw [FiberBundle.extend_apply_self] at h
-  rw [secondFundamentalForm, dite_eq_left ⟨hf, hx⟩, h, normalConnection_apply]
+  have h := normalConnectionMFDerivHom_apply (cov := cov) hf hx
+    (FiberBundle.mdifferentiableAt_extend I E v) hY
+  rwa [FiberBundle.extend_apply_self, ← secondFundamentalForm_eq_normalConnectionMFDerivHom,
+    normalConnection_apply] at h
+
+/-- The second fundamental form is zero at a point where the map is not `C²` or the induced form is
+not strong. -/
+theorem secondFundamentalForm_of_not
+    (h : ¬(ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible)) :
+    g.secondFundamentalForm I cov f x = 0 := dite_eq_right h
 
 /-- The second fundamental form is zero at a point where the map is not `C²`. -/
 theorem secondFundamentalForm_of_not_contMDiffAt (hf : ¬ContMDiffAt I J 2 f x) :
-    g.secondFundamentalForm I cov f x = 0 := dite_eq_right fun h ↦ hf h.1
+    g.secondFundamentalForm I cov f x = 0 :=
+  secondFundamentalForm_of_not fun h ↦ hf h.1
 
 /-- The second fundamental form is zero at a point where the induced form is not strong. -/
 theorem secondFundamentalForm_of_not_isInvertible (hx : ¬(g.inducedFormL I f x).IsInvertible) :
-    g.secondFundamentalForm I cov f x = 0 := dite_eq_right fun h ↦ hx h.2
+    g.secondFundamentalForm I cov f x = 0 :=
+  secondFundamentalForm_of_not fun h ↦ hx h.2
 
 /-- The second fundamental form takes values in the normal space. -/
 theorem secondFundamentalForm_mem (v w : TangentSpace I x) :
@@ -273,7 +297,7 @@ theorem secondFundamentalForm_mem (v w : TangentSpace I x) :
       (FiberBundle.mdifferentiableAt_extend I E w) v
     rw [FiberBundle.extend_apply_self] at hB
     exact hB ▸ normalPart_mem h.2 _
-  · rw [secondFundamentalForm, dite_eq_right h]
+  · rw [secondFundamentalForm_of_not h, zero_apply, zero_apply]
     exact Submodule.zero_mem _
 
 /-- The second fundamental form pairs with a normal vector as the covariant derivative of `df Y`
@@ -303,8 +327,7 @@ theorem secondFundamentalForm_comm (ht : cov.IsTorsionFree)
     rw [normalPart_mfderiv hx, map_sub, sub_eq_zero] at h3
     simp only [FiberBundle.extend_apply_self] at h1 h2 h3
     rw [h1, h2, h3]
-  · rw [secondFundamentalForm, dite_eq_right h]
-    rfl
+  · simp only [secondFundamentalForm_of_not h, zero_apply]
 
 /-! ### The Weingarten equation -/
 
