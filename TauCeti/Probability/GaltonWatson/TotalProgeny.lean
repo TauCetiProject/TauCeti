@@ -48,8 +48,10 @@ infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the exti
   total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`. Its form with
   the factor `k` cancelled is
   `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_convolutionPower_eq`.
-* `MeasureTheory.Measure.IsGaltonWatson.modEq_offspringSpan_of_measure_totalProgeny_ne_zero`: a
-  finite total progeny of positive probability is `1` modulo the span of the offspring law.
+* `MeasureTheory.Measure.modEq_offspringSpan_of_markovChainLaw_gwKernel_totalProgeny_ne_zero`: from
+  `j` individuals, a finite total progeny of positive probability is `j` modulo the span of the
+  offspring law. For a Galton–Watson process, `j = 1`, this is
+  `MeasureTheory.Measure.IsGaltonWatson.modEq_offspringSpan_of_measure_totalProgeny_ne_zero`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure`: Borel's law
   for Poisson offspring.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_totalProgeny_eq_top`: `P(T = ⊤) = 1 - q`.
@@ -264,6 +266,22 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
   rw [mul_left_comm, hkey]
   ring
 
+/-- **The span condition for the total progeny from `j` individuals.** If the total progeny of the
+Galton–Watson chain started from `j` individuals is the finite number `k` with positive
+probability, then `k ≡ j` modulo the span of the offspring law. For span `0`, that is `ν = δ₀`,
+this says `k = j`. -/
+theorem modEq_offspringSpan_of_markovChainLaw_gwKernel_totalProgeny_ne_zero {j k : ℕ}
+    (h : markovChainLaw (dirac j) ν.gwKernel {x | totalProgeny x = k} ≠ 0) :
+    k ≡ j [MOD ν.offspringSpan] := by
+  have hjk : j ≤ k := not_lt.1 (mt markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt h)
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [Nat.le_zero.1 hjk]
+  have hpow : ν.convolutionPower k {k - j} ≠ 0 := by
+    refine right_ne_zero_of_mul (a := (j : ℝ≥0∞)) ?_
+    rw [← natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hjk]
+    exact mul_ne_zero (Nat.cast_ne_zero.2 hk) h
+  exact ((Nat.modEq_iff_dvd' hjk).2 (offspringSpan_dvd_of_convolutionPower_ne_zero hpow)).symm
+
 /-! ### Galton–Watson processes -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
@@ -293,13 +311,8 @@ law. For span `0`, that is `ν = δ₀`, this says `k = 1`. -/
 theorem IsGaltonWatson.modEq_offspringSpan_of_measure_totalProgeny_ne_zero
     (h : IsGaltonWatson ν Z μ) {k : ℕ} (hk : μ {ω | totalProgeny (fun n => Z n ω) = k} ≠ 0) :
     k ≡ 1 [MOD ν.offspringSpan] := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _)] at hk
-    exact absurd (markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt zero_lt_one) hk
-  have hpow : ν.convolutionPower k {k - 1} ≠ 0 := by
-    rw [← h.natCast_mul_measure_totalProgeny_eq hk0]
-    exact mul_ne_zero (Nat.cast_ne_zero.2 hk0.ne') hk
-  exact ((Nat.modEq_iff_dvd' hk0).2 (offspringSpan_dvd_of_convolutionPower_ne_zero hpow)).symm
+  rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _)] at hk
+  exact modEq_offspringSpan_of_markovChainLaw_gwKernel_totalProgeny_ne_zero hk
 
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
 progeny is `k ≥ 1` with probability `e^{-ck} (ck)^{k-1} / k!`. -/
