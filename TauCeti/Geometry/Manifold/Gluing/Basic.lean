@@ -194,6 +194,12 @@ noncomputable def chartedSpaceOfIsOpenEmbedding : ChartedSpace H M where
     exact mem_chart_source H _
   chart_mem_atlas x := mem_range_self x
 
+/-- The glued atlas consists of the charts selected by its `chartAt` function. -/
+theorem exists_eq_chartAt_of_mem_atlas_chartedSpaceOfIsOpenEmbedding
+    {c : OpenPartialHomeomorph M H} (hc : c ∈ (chartedSpaceOfIsOpenEmbedding hφ hcover).atlas) :
+    ∃ x : M, (chartedSpaceOfIsOpenEmbedding hφ hcover).chartAt x = c :=
+  hc
+
 include hcover in
 /-- Every chart of `chartedSpaceOfIsOpenEmbedding` is the inverse of the embedding of a piece
 followed by a chart of that piece. -/
