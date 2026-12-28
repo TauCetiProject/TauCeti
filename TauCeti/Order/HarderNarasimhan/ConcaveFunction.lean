@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Data.Finset.Max
 import TauCeti.Data.Multiset.Filter
-import TauCeti.Order.Interval.Finite
 
 /-!
 # The concave polygon of a finite list of ranks and slopes
@@ -39,8 +38,8 @@ direct sum is the polygon of the sum of the multisets.
 
 ## Main results
 
-The multiset results, including interpolation, use weak multiplicative monotonicity.
-For interpolation we choose the least minimizing slope with rank at most `x` strictly above it.
+The results on multisets hold over a linearly ordered commutative ring (`IsOrderedRing`).
+The results on series hold over an ordered field.
 
 * `Multiset.isLeast_hnPolygon`: the Legendre transform formula.
 * For nonnegative ranks and slopes in decreasing order across the split,
@@ -273,8 +272,7 @@ private theorem rank_filter (P : 𝕜 × 𝕜 → Prop) [DecidablePred P]
 
 variable [IsOrderedRing 𝕜]
 
-/-- At the greatest minimizing slope the rank strictly above it is at most `x`.
-Otherwise the next slope also minimizes, contradicting maximality. -/
+/-- At the greatest minimizing slope the rank strictly above it is at most `x`. -/
 private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
     (hxM : x ≤ (M.map Prod.fst).sum) (hmin : μ * x + hnExcess M μ = hnPolygon M x)
     (hmax : ∀ p ∈ M, p.2 * x + hnExcess M p.2 = hnPolygon M x → p.2 ≤ μ) :
@@ -285,6 +283,7 @@ private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
   have hA0 : A ≠ 0 := by
     rintro rfl
     exact h.not_ge (by simpa using hx)
+  -- Otherwise the next slope also minimizes, contradicting maximality.
   obtain ⟨a, ha, hleast⟩ := Multiset.exists_min_image Prod.snd hA0
   have haμ := hA a ha
   have hv : a.2 * x + hnExcess (A + B) a.2 ≤ μ * x + hnExcess (A + B) μ := by
@@ -296,9 +295,8 @@ private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
     exact (isLeast_hnPolygon hx hxM).2 ⟨a.2, rfl⟩
   exact haμ.not_ge (hmax a (Multiset.mem_add.2 (.inl ha)) ((hv.antisymm hμ).trans hmin))
 
-/-- Among the minimizing slopes with rank at most `x` strictly above them, choose the
-smallest. Its weak upper rank is at least `x`, since otherwise the preceding slope
-would be eligible too. -/
+/-- There is a slope `μ` minimizing `t * x + hnExcess M t` such that the pieces of slope
+`> μ` have total rank at most `x` and those of slope `≥ μ` have total rank at least `x`. -/
 private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     (hxM : x ≤ (M.map Prod.fst).sum) :
     ∃ p ∈ M, p.2 * x + hnExcess M p.2 = hnPolygon M x ∧
@@ -317,6 +315,8 @@ private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     have hp' : p ∈ U := Multiset.mem_filter.2 ⟨hp, rank_above_le_of_greatest hx hxM
       (Multiset.mem_filter.1 hp).2 fun q hq h ↦ hmax q (Multiset.mem_filter.2 ⟨hq, h⟩)⟩
     exact fun h0 ↦ by simp [h0] at hp'
+  -- Choose the smallest eligible slope. If the second bound fails, the preceding
+  -- slope also minimizes and satisfies the first bound.
   obtain ⟨p, hp, hmin⟩ := Multiset.exists_min_image Prod.snd hU
   obtain ⟨hpT, hbound⟩ := Multiset.mem_filter.1 hp
   obtain ⟨hpM, hv⟩ := Multiset.mem_filter.1 hpT
