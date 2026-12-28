@@ -164,10 +164,8 @@ theorem adHarmonicOneFormsEquiv_apply (hF : ∀ x v z, β ((gaugeCurvature β Θ
   rw [adCohomologyOne.mk_apply, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-  -- The inverse of `Submodule.comapSubtypeEquivOfLe`, which has no apply lemma, keeps the element.
-  change ((adTensorialOneFormsEquivSection.ofSubmodules _ _ _).symm ⟨_, hb⟩ :
-    adTensorialForms G P I₀ IG 1) = b
-  rw [LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_apply_apply]
+  rw [Submodule.comapSubtypeEquivOfLe_symm_apply, LinearEquiv.ofSubmodules_symm_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- **The space of harmonic one-forms has the dimension of `H¹_Θ`**: over a compact Riemannian
 manifold, the harmonic one-forms of a connection form `Θ` with central curvature have the dimension
