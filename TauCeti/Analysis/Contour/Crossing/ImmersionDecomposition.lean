@@ -221,7 +221,6 @@ theorem IsPwC1ImmersionOn.exists_crossingDecomposition
   have hregular : IsPiecewiseC1On (exciseCrossings γ s windows) a b :=
     h_imm.isPiecewiseC1On.exciseCrossings
       (pairwise_disjoint_interval_of_pairwise_upper_lt_lower hordered)
-      (fun W hW => (hinside W hW).2.1)
       (fun W hW => eq_circleMap_startAngle_of_mem_exitCapWindows hδ.le hε.le
         (fun t ht => (hγ_window t ht).mono (Icc_subset_Icc le_rfl (by linarith)))
         hat hεL hW)
