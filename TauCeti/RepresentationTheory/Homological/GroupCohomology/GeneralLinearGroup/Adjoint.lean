@@ -102,8 +102,7 @@ theorem subsingleton_H1_adZeroRepresentation (hp : 5 ≤ p) :
   · rw [map_zero, ← resNatTrans_app, resNatTrans_app_H1π_zpowers_eq_zero_iff, Rep.of_ρ,
       mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom _ hu h2k]
     exact lowerLeft_eq_zero k h2.unit h2.unit_spec h3k c
-  · intro v
-    rw [← Nat.cast_smul_eq_nsmul k, ← map_natCast (algebraMap (ZMod p) k),
-      ZMod.natCast_self, map_zero, zero_smul]
+  · let := Module.compHom (Rep.of (adZeroRepresentation ρ)) (algebraMap (ZMod p) k)
+    exact ZModModule.char_nsmul_eq_zero p
 
 end TauCeti.GL2
