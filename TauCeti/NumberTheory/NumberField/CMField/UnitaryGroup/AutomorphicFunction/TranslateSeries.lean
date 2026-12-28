@@ -141,6 +141,17 @@ end Integration
 
 /-! ### Levels -/
 
+/-- Every `k ∈ K_A` factors as `a * b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial
+there. -/
+private theorem exists_mul_eq_of_mem_integralOn {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ integralOn E ι A) :
+    ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧
+      b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧ a * b = k :=
+  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
+  ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
+      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
+    cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
+
 /-- **Levels of the series of translates.** Let `c` be invariant on both sides under the integral
 elements supported on `A ∪ conj A`, on the elements supported there, and let `y` be fixed by these
 integral elements. If `k ∈ K_A` fixes `y`, then `k` fixes `rallisSeries c A y`. No convergence is
@@ -157,14 +168,8 @@ theorem rallisSeries_mul_ofFinite
     {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
     (hk_fix : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
     rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
-  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
   -- `k = a b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial there; both fix `y`.
-  obtain ⟨a, b, ha, hb, rfl⟩ : ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓
-      supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧ b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧
-      a * b = k :=
-    ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
-      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
-      cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
+  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
   have hb_fix g : y (g * adelicUnitaryGroup.ofFinite E s b) = y g := by
     have h := hk_fix (g * adelicUnitaryGroup.ofFinite E s a⁻¹)
     rwa [mul_assoc, ← map_mul, inv_mul_cancel_left, hy _ (inv_mem ha)] at h
@@ -214,13 +219,7 @@ theorem rallisSeries_mul_ofFinite_comm
     (g : adelicUnitaryGroup E s) :
     rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
       rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
-  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
-  obtain ⟨a, b, ha, hb, rfl⟩ : ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓
-      supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧ b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧
-      a * b = k :=
-    ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
-      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
-      cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
+  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
   have hab : a * b = b * a :=
     (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq
   have hlhs : rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s (a * b))) g =
@@ -340,6 +339,7 @@ def rallisSeriesEnd
       exact tsum_congr fun q ↦ by ring }
 
 /-- The underlying function of `rallisSeriesEnd` applied to `F` is `rallisSeries c A F`. -/
+@[simp]
 theorem coe_rallisSeriesEnd_apply
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
     [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
@@ -358,7 +358,7 @@ integrable `x`, the Petersson product `⟨x, rallisSeriesEnd F⟩` is the sum of
 theorem hasSum_petersson_rallisSeriesEnd
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
     [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
     [MeasurableMul (adelicUnitaryGroup E s)]
     (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
     (J : Subgroup (finiteAdelicUnitaryGroup E ι))

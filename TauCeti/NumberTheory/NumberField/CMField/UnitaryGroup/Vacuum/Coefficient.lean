@@ -38,8 +38,10 @@ the coefficient of their product is the product of their coefficients.
 * `TauCeti.WeilData.vacuumCoeff_mul_vacuumCoeff_inv`:
   `mc_{M,b}(γ) · mc_{M,b}(γ⁻¹) = [Ôⁿ : Ôⁿ ∩ γ⁻¹Ôⁿ]^{-M}`.
 * `TauCeti.WeilData.vacuumCoeff_pow`: the power rule when it holds for the finite multiplier.
-* `TauCeti.WeilData.vacuumCoeff_mul_left_of_mem`, `TauCeti.WeilData.vacuumCoeff_mul_right_of_mem`:
-  invariance under left and right multiplication by elements of `K₀` where `b ∘ det = 1`.
+* `TauCeti.WeilData.vacuumCoeff_mul_mul_of_mem`: two-sided invariance under elements of `K₀`
+  where `b ∘ det = 1`, specialized to the one-sided
+  `TauCeti.WeilData.vacuumCoeff_mul_left_of_mem` and
+  `TauCeti.WeilData.vacuumCoeff_mul_right_of_mem`.
 * `TauCeti.WeilData.vacuumCoeff_mul_of_disjoint`: the coefficient of a product with disjoint
   supports.
 * `TauCeti.WeilData.vacuumCoeff_eq_vacuumCoeff_cut_mul_vacuumCoeff_cut_compl`:
@@ -158,18 +160,29 @@ theorem vacuumCoeff_pow (M : ℕ) (b : normOneAutomorphicCharacters E)
   simp only [W.vacuumCoeff_def, map_pow, Units.val_pow_eq_pow_val, Subgroup.coe_pow, hg]
   rw [pow_right_comm _ k M, ← mul_pow, inv_pow]
 
+/-- **Two-sided invariance under `K₀`.** Multiplying on both sides by integral elements on which
+`b ∘ det` is trivial leaves the vacuum coefficient unchanged. -/
+theorem vacuumCoeff_mul_mul_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
+    {a u a' : finiteAdelicUnitaryGroup E n} (ha : a ∈ integralAdelicUnitaryGroup E n)
+    (ha' : a' ∈ integralAdelicUnitaryGroup E n)
+    (hba : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1)
+    (hba' : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a') = 1) :
+    W.vacuumCoeff M b (a * u * a') = W.vacuumCoeff M b u := by
+  have hmul : W.finMultiplier ((a * u * a' : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
+      W.finMultiplier (u : GL n 𝔸ᶠ[E]) := by
+    simpa only [Subgroup.coe_mul] using
+      W.finMultiplier_mul_mul_of_mem ha ha' (u : GL n 𝔸ᶠ[E])
+  rw [vacuumCoeff_def, vacuumCoeff_def, hmul]
+  simp only [map_mul, hba, hba', one_mul, mul_one]
+
 /-- Left multiplication by an integral element on which `b ∘ det` is trivial leaves the vacuum
 coefficient unchanged. -/
 theorem vacuumCoeff_mul_left_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
     {a u : finiteAdelicUnitaryGroup E n} (ha : a ∈ integralAdelicUnitaryGroup E n)
     (hba : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1) :
     W.vacuumCoeff M b (a * u) = W.vacuumCoeff M b u := by
-  rw [vacuumCoeff_def, vacuumCoeff_def, map_mul, map_mul, hba, one_mul]
-  have hmul : W.finMultiplier ((a * u : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
-      W.finMultiplier (u : GL n 𝔸ᶠ[E]) := by
-    simpa only [Subgroup.coe_mul, mul_one, OneMemClass.coe_one] using
-      W.finMultiplier_mul_mul_of_mem ha (one_mem _) (u : GL n 𝔸ᶠ[E])
-  rw [hmul]
+  have h := W.vacuumCoeff_mul_mul_of_mem M b (u := u) ha (one_mem _) hba (by simp only [map_one])
+  rwa [mul_one] at h
 
 /-- Right multiplication by an integral element on which `b ∘ det` is trivial leaves the vacuum
 coefficient unchanged. -/
@@ -177,12 +190,8 @@ theorem vacuumCoeff_mul_right_of_mem (M : ℕ) (b : normOneAutomorphicCharacters
     {u a : finiteAdelicUnitaryGroup E n} (ha : a ∈ integralAdelicUnitaryGroup E n)
     (hba : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1) :
     W.vacuumCoeff M b (u * a) = W.vacuumCoeff M b u := by
-  rw [vacuumCoeff_def, vacuumCoeff_def, map_mul, map_mul, hba, mul_one]
-  have hmul : W.finMultiplier ((u * a : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
-      W.finMultiplier (u : GL n 𝔸ᶠ[E]) := by
-    simpa only [Subgroup.coe_mul, one_mul, OneMemClass.coe_one] using
-      W.finMultiplier_mul_mul_of_mem (one_mem _) ha (u : GL n 𝔸ᶠ[E])
-  rw [hmul]
+  have h := W.vacuumCoeff_mul_mul_of_mem M b (u := u) (one_mem _) ha (by simp only [map_one]) hba
+  rwa [one_mul] at h
 
 section Factorization
 

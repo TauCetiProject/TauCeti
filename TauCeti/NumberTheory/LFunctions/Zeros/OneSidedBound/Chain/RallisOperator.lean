@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Forms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.TranslateSeries
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -110,7 +109,7 @@ theorem mem_rallisPlaces_iff [IsCMField E] {m : ℕ} {ξ : MFoldTwist E (D.p₀ 
     Finset.mem_coe, not_or, and_assoc]
 
 /-- `rallisPlaces ξ` is stable under complex conjugation. -/
-private theorem rallisPlaces_union_preimage [IsCMField E] {m : ℕ}
+theorem rallisPlaces_union_preimage [IsCMField E] {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ = D.rallisPlaces ξ := by
   have hS : conjPlace ⁻¹' ((D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) ∪
@@ -119,28 +118,6 @@ private theorem rallisPlaces_union_preimage [IsCMField E] {m : ℕ}
         conjPlace ⁻¹' (D.auxiliaryPrimePlaces ∪ ξ.modulus : Set (HeightOneSpectrum (𝓞 E))) :=
     Function.Involutive.preimage_union_preimage conjPlace_conjPlace _
   rw [rallisPlaces_def, Set.preimage_compl, hS, Set.union_self]
-
-/-- The ring of integers of `P.hostField (22 * D.e)` contains roots `ω` of `X² + X + 1` and `i` of
-`X² + 1`, since `12 ∣ 5040 ∣ P.q₁ (22 * D.e)`. -/
-private theorem exists_roots_three_four :
-    ∃ (ω i : 𝓞 E), ω ^ 2 + ω + 1 = 0 ∧ i ^ 2 + 1 = 0 := by
-  obtain ⟨ζ₃, hζ₃⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e)
-    ((by decide : 3 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
-  obtain ⟨ζ₄, hζ₄⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e)
-    ((by decide : 4 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
-  have hω_int : IsIntegral ℤ ζ₃ := hζ₃.isIntegral (by decide)
-  have hi_int : IsIntegral ℤ ζ₄ := hζ₄.isIntegral (by decide)
-  refine ⟨⟨ζ₃, hω_int⟩, ⟨ζ₄, hi_int⟩, Subtype.ext ?_, Subtype.ext ?_⟩
-  · have hmul : (ζ₃ - 1) * (ζ₃ ^ 2 + ζ₃ + 1) = 0 := by
-      have := hζ₃.pow_eq_one
-      linear_combination this
-    have hne : ζ₃ - 1 ≠ 0 := sub_ne_zero.2 (hζ₃.ne_one (by decide))
-    exact (mul_eq_zero.1 hmul).resolve_left hne
-  · have hmul : (ζ₄ ^ 2 - 1) * (ζ₄ ^ 2 + 1) = 0 := by
-      have := hζ₄.pow_eq_one
-      linear_combination this
-    have hne : ζ₄ ^ 2 - 1 ≠ 0 := sub_ne_zero.2 (hζ₄.pow_ne_one_of_pos_of_lt (by decide) (by decide))
-    exact (mul_eq_zero.1 hmul).resolve_left hne
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -161,11 +138,11 @@ theorem rallisCharacter_apply {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.
     (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
     (y : normOneIdeles (maximalRealSubfield E) E) :
     ((D.rallisCharacter ξ W j).val y : ℂ) = ((D.descentPair ξ W j).charV W y : ℂ) := by
-  simp [rallisCharacter]
+  simp only [rallisCharacter, coe_circleNormOneAutomorphicCharacter_apply]
 
 /-- On an integral finite unitary matrix supported on `D.rallisPlaces ξ`, `D.rallisCharacter`
 evaluates to `1` on the determinant. -/
-private theorem rallisCharacter_detNormOneIdele_eq_one {m : ℕ}
+theorem rallisCharacter_detNormOneIdele_eq_one {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {a : finiteAdelicUnitaryGroup E ι}
     (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓
@@ -199,7 +176,7 @@ private theorem rallisCharacter_detNormOneIdele_eq_one {m : ℕ}
 
 /-- The moduli of the vacuum coefficients for `D.rallisCharacter` are summable over the cosets of
 `integralOn (D.rallisPlaces ξ)` whenever `2 |ι| < r + t`. -/
-private theorem summable_norm_vacuumCoeff_rallisCharacter {m : ℕ}
+theorem summable_norm_vacuumCoeff_rallisCharacter {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hι : 2 * Fintype.card ι < 3 ^ D.e' + 5 * 3 ^ D.e') :
@@ -207,14 +184,14 @@ private theorem summable_norm_vacuumCoeff_rallisCharacter {m : ℕ}
         finiteAdelicUnitaryGroup.integralOn E ι (D.rallisPlaces ξ) ↦
       ‖W.vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j)
         (finiteAdelicUnitaryGroup.cosetRep q)‖ := by
-  obtain ⟨ω, i, hω, hi⟩ := D.exists_roots_three_four
+  obtain ⟨ω, i, hω, hi⟩ := P.exists_roots_three_four (22 * D.e)
   exact (finiteAdelicUnitaryGroup.summable_vacuumCoeffNorm_cosetRep hω hi
     (by rwa [Nat.card_eq_fintype_card]) (D.rallisPlaces ξ)).congr fun q ↦
       (W.norm_vacuumCoeff (3 ^ D.e' + 5 * 3 ^ D.e') (D.rallisCharacter ξ W j) _).symm
 
 /-- The principal level at the auxiliary places contains the integral points supported on
 `D.rallisPlaces ξ`. -/
-private theorem inf_supportedOn_rallisPlaces_le_principalLevel {m : ℕ}
+theorem inf_supportedOn_rallisPlaces_le_principalLevel {m : ℕ}
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (ι : Type*) [Fintype ι] [DecidableEq ι] :
     integralAdelicUnitaryGroup E ι ⊓
         finiteAdelicUnitaryGroup.supportedOn E ι
@@ -266,6 +243,7 @@ def rallisOperator :
     (V.principalFormsEquiv μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).toLinearMap
 
 /-- `D.rallisOperator` sends a form `y` of principal level to its `rallisSeries`. -/
+@[simp]
 theorem coe_rallisOperator_apply
     (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
     ⇑((D.rallisOperator ξ W V μ e j hι y : (V.formsOfType μ e).toSubmodule) :
@@ -303,7 +281,7 @@ theorem coe_rallisOperator_apply
 /-- **Termwise Petersson product of `D.rallisOperator`.** For any measure `ν` on `G(s)` and
 integrable `f`, `⟨f, Ral_{j, ξ} y⟩ = ∑_q mc_j(r(q)) ⟨f, y(· (1, r(q)))⟩`. -/
 theorem hasSum_petersson_rallisOperator
-    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
     [MeasurableMul (adelicUnitaryGroup E s)]
     {ν : Measure (adelicUnitaryGroup E s)} {f : adelicUnitaryGroup E s → ℂ} (hf : Integrable f ν)
     (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
@@ -340,11 +318,6 @@ theorem commute_rallisOperator_principalRep
   rw [mul_apply_eq_comp, mul_apply_eq_comp, D.coe_rallisOperator_apply,
     FramedHermitianSpace.coe_principalRep_apply_residuePi,
     FramedHermitianSpace.coe_principalRep_apply_residuePi]
-  have hrep : ∀ F : (V.formsOfType μ e).toSubmodule,
-      (((V.formsOfType μ e).toRepresentation k F : (V.formsOfType μ e).toSubmodule) :
-          V.BoundedAutomorphicFunction) =
-        V.boundedAutomorphicRepresentation k F.val :=
-    fun _ ↦ rfl
   have hy_fix : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓
       finiteAdelicUnitaryGroup.supportedOn E ι
         (D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ),
@@ -355,7 +328,8 @@ theorem commute_rallisOperator_principalRep
     exact (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1
       ((FramedHermitianSpace.mem_principalForms_iff y.val).1 y.property) a
       (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι ha)
-  rw [hrep, hrep, FramedHermitianSpace.coe_boundedAutomorphicRepresentation_apply,
+  rw [Subrepresentation.coe_toRepresentation_apply, Subrepresentation.coe_toRepresentation_apply,
+    FramedHermitianSpace.coe_boundedAutomorphicRepresentation_apply,
     FramedHermitianSpace.coe_boundedAutomorphicRepresentation_apply,
     BoundedContinuousFunction.rightRegular_apply, D.coe_rallisOperator_apply]
   have hlhs : (⇑(BoundedContinuousFunction.rightRegular ℂ ℂ (adelicUnitaryGroup E s)
@@ -406,7 +380,7 @@ theorem coe_rallisOnGood_apply
     (D.rallisOnGood ξ W V μ e j hι T y :
         V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
       D.rallisOperator ξ W V μ e j hι y :=
-  (rfl)
+  LinearMap.coe_restrict_apply _ y
 
 end Operator
 

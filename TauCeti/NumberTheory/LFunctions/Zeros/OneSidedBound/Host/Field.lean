@@ -167,6 +167,28 @@ theorem exists_isPrimitiveRoot_hostField (s : ℕ) {n : ℕ} (hn : n ∣ P.q₁ 
     ∃ ζ : P.hostField s, IsPrimitiveRoot ζ n :=
   ⟨_, (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (Nat.div_mul_cancel hn).symm⟩
 
+/-- The ring of integers of `P.hostField s` contains roots `ω` of `X² + X + 1` and `i` of `X² + 1`,
+since `12 ∣ 5040 ∣ P.q₁ s`. -/
+theorem exists_roots_three_four (s : ℕ) :
+    ∃ (ω i : 𝓞 (P.hostField s)), ω ^ 2 + ω + 1 = 0 ∧ i ^ 2 + 1 = 0 := by
+  obtain ⟨ζ₃, hζ₃⟩ := P.exists_isPrimitiveRoot_hostField s
+    ((by decide : 3 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
+  obtain ⟨ζ₄, hζ₄⟩ := P.exists_isPrimitiveRoot_hostField s
+    ((by decide : 4 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
+  have hω_int : IsIntegral ℤ ζ₃ := hζ₃.isIntegral (by decide)
+  have hi_int : IsIntegral ℤ ζ₄ := hζ₄.isIntegral (by decide)
+  refine ⟨⟨ζ₃, hω_int⟩, ⟨ζ₄, hi_int⟩, Subtype.ext ?_, Subtype.ext ?_⟩
+  · have hmul : (ζ₃ - 1) * (ζ₃ ^ 2 + ζ₃ + 1) = 0 := by
+      have := hζ₃.pow_eq_one
+      linear_combination this
+    have hne : ζ₃ - 1 ≠ 0 := sub_ne_zero.2 (hζ₃.ne_one (by decide))
+    exact (mul_eq_zero.1 hmul).resolve_left hne
+  · have hmul : (ζ₄ ^ 2 - 1) * (ζ₄ ^ 2 + 1) = 0 := by
+      have := hζ₄.pow_eq_one
+      linear_combination this
+    have hne : ζ₄ ^ 2 - 1 ≠ 0 := sub_ne_zero.2 (hζ₄.pow_ne_one_of_pos_of_lt (by decide) (by decide))
+    exact (mul_eq_zero.1 hmul).resolve_left hne
+
 /-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
 theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
   (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
