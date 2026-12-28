@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -29,6 +30,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   the two real singleton masses.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
+* `MeasureTheory.Measure.klDiv_map_of_leftInverse`: relative entropy between finite measures is
+  invariant under a measurable map with a measurable left inverse.
 * `MeasureTheory.Measure.klDiv_withDensity_ofReal_ne_top`: for a σ-finite measure `μ` and an
   a.e. measurable density `h` with `h log h` integrable, `klDiv (μ.withDensity (ofReal ∘ h)) μ`
   is finite.
@@ -87,6 +90,14 @@ theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFi
       klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
     simp [measureReal_def, e.map_apply]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- Relative entropy between finite measures is invariant under a measurable map with a measurable
+left inverse. -/
+theorem klDiv_map_of_leftInverse (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    {f : α → β} {g : β → α} (hf : Measurable f) (hg : Measurable g)
+    (hgf : Function.LeftInverse g f) : klDiv (μ.map f) (ν.map f) = klDiv μ ν := by
+  refine le_antisymm (klDiv_map_le μ ν hf) ?_
+  simpa [Measure.map_map hg hf, hgf.id] using klDiv_map_le (μ.map f) (ν.map f) hg
 
 /-- For a σ-finite measure `μ` and an a.e. measurable real density `h` with `h log h` integrable,
 the relative entropy `klDiv (μ.withDensity (ENNReal.ofReal ∘ h)) μ` is finite. -/
