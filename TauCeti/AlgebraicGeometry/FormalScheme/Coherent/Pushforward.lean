@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.GrothendieckGroup
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
 import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Direct images of coherent modules along closed immersions
@@ -90,10 +91,8 @@ instance faithful_pushforward : (pushforward i).Faithful := by
 
 /-- Direct image of coherent modules along a closed immersion preserves cokernels. -/
 instance preservesFiniteColimits_pushforward : PreservesFiniteColimits (pushforward i) :=
-  have : PreservesFiniteColimits (pushforward i ⋙ Coh.ι Y) := by
-    rw [pushforward_comp_ι]
-    exact comp_preservesFiniteColimits _ _
-  preservesFiniteColimits_of_reflects_of_preserves (pushforward i) (Coh.ι Y)
+  have := comp_preservesFiniteColimits (Coh.ι X) (Modules.pushforward i)
+  ObjectProperty.preservesFiniteColimits_lift _ _ _
 
 /-- For a closed immersion `i`, inverse image of coherent modules is left adjoint to direct
 image. -/
