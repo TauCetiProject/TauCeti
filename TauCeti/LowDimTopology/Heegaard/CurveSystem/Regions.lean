@@ -15,8 +15,9 @@ Let a Heegaard region system `H` be drawn on an oriented surface `Σ`. A `1`-cyc
 integer combination of the arcs into which the intersection points cut the attaching circles, and a
 domain is an integer combination of the regions of `Σ ∖ (α ∪ β)`. The group
 `TauCeti.HeegaardRegionSystem.CurveHomology` of `1`-cycles modulo boundaries of domains and whole
-curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩`, and it embeds there as soon as every cycle of `α ∪ β` that
-is null-homologous in `Σ` is the boundary of a domain
+curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩`, and it embeds there as soon as every `α`- and `β`-curve
+carries an intersection point and every cycle of `α ∪ β` that is null-homologous in `Σ` is the
+boundary of a domain
 (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`). This file proves that
 statement for a drawing with regions.
 
@@ -175,11 +176,11 @@ private theorem exists_domain (hR : d.IsRegionDrawing oℂ o R) (hE : finrank �
     isClosed_iUnion_of_finite fun a ↦ (isCompact_range (d.curveArc a).continuous).isClosed
   have hRA (r : Region) : Disjoint (R r) (⋃ a, range (d.curveArc a)) :=
     disjoint_iUnion_right.2 (hR.disjoint_range_curveArc r)
-  have hbA : b ∈ singularRelativeCycles (⋃ a, range (d.curveArc a)) 1 :=
+  have hbA : b ∈ singularRelativeCycles (⋃ a, range (d.curveArc a)) 2 :=
     mem_singularRelativeCycles_iff.2 (hb ▸ sum_mem fun a _ ↦ zsmul_mem
       (pathChain_mem_singularChainsIn _ fun t ↦ mem_iUnion.2 ⟨a, mem_range_self t⟩) _)
-  have hoff {r : Region} {x : X} (hx : x ∈ R r) : b ∈ singularRelativeCycles ({x}ᶜ : Set X) 1 :=
-    singularRelativeCycles_mono (subset_compl_singleton_iff.2 (disjoint_left.1 (hRA r) hx)) 1 hbA
+  have hoff {r : Region} {x : X} (hx : x ∈ R r) : b ∈ singularRelativeCycles ({x}ᶜ : Set X) 2 :=
+    singularRelativeCycles_mono (subset_compl_singleton_iff.2 (disjoint_left.1 (hRA r) hx)) 2 hbA
   let D (r : Region) : ℤ := if h : (R r).Nonempty then
     κ * o.chainDegree (n := 1) hE h.some ⟨b, hoff h.some_mem⟩ else 0
   have hD {r : Region} {x : X} (hx : x ∈ R r) :
