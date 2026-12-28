@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -289,16 +290,8 @@ instance (i : Fin (n + 1)) : GeometricallyIntegral (cubeForget S i) :=
   MorphismProperty.of_isPullback (isPullback_cubeForget (S := S) i).flip inferInstance
 
 /-- A cube face is a closed immersion: it is a section of the separated coordinate projection. -/
-instance (i : Fin (n + 1)) (a : Γ(S, ⊤)) : IsClosedImmersion (cubeFace S i a) := by
-  have : IsSeparated (cubeForget S i) :=
-    haveI : IsSeparated (cubeForget S i ≫ 𝔸(ULift.{u} (Fin n); S) ↘ S) := by
-      rw [comp_over]
-      infer_instance
-    IsSeparated.of_comp (cubeForget S i) (𝔸(ULift.{u} (Fin n); S) ↘ S)
-  have : IsClosedImmersion (cubeFace S i a ≫ cubeForget S i) := by
-    rw [cubeFace_cubeForget]
-    infer_instance
-  exact IsClosedImmersion.of_comp _ (cubeForget S i)
+instance (i : Fin (n + 1)) (a : Γ(S, ⊤)) : IsClosedImmersion (cubeFace S i a) :=
+  (cubeFace S i a).isClosedImmersion_of_comp_eq_id (cubeFace_cubeForget i a)
 
 /-- The equation of the face `cubeFace S i a`: the function `x_i - a` on the affine cube. -/
 def cubeFaceEquation (S : Scheme.{u}) (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
@@ -353,20 +346,42 @@ lemma map_appTop_cubeFaceEquation (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ 
     ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, map_over, Scheme.Hom.comp_appTop,
     CommRingCat.comp_apply]
 
+/-- Let `s` be a section of the projection forgetting the coordinate `x_i`. A morphism to the cube
+factors through `s`, by forgetting that coordinate, if the equation of `s` vanishes along it: this
+is the difference of `x_i` and the function on the smaller cube to which `x_i` restricts. -/
+lemma comp_cubeForget_comp_of_appTop_eq_zero {i : Fin (n + 1)}
+    {s : 𝔸(ULift.{u} (Fin n); S) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)} (hs : s ≫ cubeForget S i = 𝟙 _)
+    {X : Scheme.{u}} (f : X ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S))
+    (hf : f.appTop (coord S (ULift.up i) -
+      (cubeForget S i).appTop (s.appTop (coord S (ULift.up i)))) = 0) :
+    f ≫ cubeForget S i ≫ s = f := by
+  apply hom_ext
+  · rw [← comp_over (cubeForget S i) S]
+    simp only [Category.assoc, reassoc_of% hs]
+  · rintro ⟨k⟩
+    rcases Fin.eq_self_or_eq_succAbove i k with rfl | ⟨k, rfl⟩
+    · rw [map_sub, sub_eq_zero] at hf
+      simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, hf]
+    · have hk : s.appTop (coord S (ULift.up (i.succAbove k))) = coord S (ULift.up k) := by
+        simpa only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
+          Scheme.Hom.id_appTop, CommRingCat.id_apply] using
+          congr(($hs).appTop (coord S (ULift.up k)))
+      simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, hk, cubeForget_appTop_coord]
+
+/-- The equation of a face is that of the section of the projection forgetting its coordinate. -/
+private lemma cubeFaceEquation_eq_sub (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
+    cubeFaceEquation S i a = coord S (ULift.up i) -
+      (cubeForget S i).appTop ((cubeFace S i a).appTop (coord S (ULift.up i))) := by
+  rw [cubeFaceEquation_def, cubeFace_appTop_coord_self, ← CommRingCat.comp_apply,
+    ← Scheme.Hom.comp_appTop, comp_over]
+
 /-- A morphism to the cube along which the equation of a face vanishes factors through that face,
 by forgetting the coordinate of the face. -/
 lemma comp_cubeForget_cubeFace_of_appTop_eq_zero {i : Fin (n + 1)} {a : Γ(S, ⊤)} {X : Scheme.{u}}
     (f : X ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)) (hf : f.appTop (cubeFaceEquation S i a) = 0) :
-    f ≫ cubeForget S i ≫ cubeFace S i a = f := by
-  rw [← Category.assoc]
-  apply hom_ext (by simp)
-  rintro ⟨k⟩
-  rw [comp_cubeFace_appTop_coord]
-  rcases Fin.eq_self_or_eq_succAbove i k with rfl | ⟨k, rfl⟩
-  · rw [Fin.insertNth_apply_same, Category.assoc, comp_over, Scheme.Hom.comp_appTop,
-      CommRingCat.comp_apply, eq_comm, ← sub_eq_zero, ← map_sub, ← cubeFaceEquation_def, hf]
-  · simp only [Fin.insertNth_apply_succAbove, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
-      cubeForget_appTop_coord]
+    f ≫ cubeForget S i ≫ cubeFace S i a = f :=
+  comp_cubeForget_comp_of_appTop_eq_zero (cubeFace_cubeForget i a) f
+    (by rwa [← cubeFaceEquation_eq_sub])
 
 /-- Let `g` be a morphism of cubes which restricts to a morphism `g'` from a face of the source to a
 face of the target. If the equation of the face of the target pulls back along `g` to the equation
@@ -394,24 +409,35 @@ lemma isPullback_cubeFace_of_appTop_cubeFaceEquation {m : ℕ} {i : Fin (m + 1)}
   · intro s m hm _
     simpa using congrArg (fun f ↦ f ≫ cubeForget S i) hm
 
+/-- The ideal sheaf of a section `s` of the projection forgetting the coordinate `x_i` is generated
+by its equation, the difference of `x_i` and the function on the smaller cube to which `x_i`
+restricts. -/
+lemma ker_of_comp_cubeForget_eq_id {i : Fin (n + 1)}
+    {s : 𝔸(ULift.{u} (Fin n); S) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)}
+    (hs : s ≫ cubeForget S i = 𝟙 _) :
+    s.ker = Scheme.IdealSheafData.ofIdealTop (Ideal.span {(coord S (ULift.up i) -
+      (cubeForget S i).appTop (s.appTop (coord S (ULift.up i))))}) := by
+  set e := coord S (ULift.up i) - (cubeForget S i).appTop (s.appTop (coord S (ULift.up i))) with he
+  refine le_antisymm ?_ ?_
+  · -- The zero scheme of the equation factors through the section, by the projection.
+    let f := (Scheme.IdealSheafData.ofIdealTop (Ideal.span {e})).subschemeι
+    have hf : f.appTop e = 0 := by
+      have h := (Scheme.IdealSheafData.ofIdealTop_le_ker_iff f (Ideal.span {e})).mp
+        (Scheme.IdealSheafData.ker_subschemeι _).ge
+      exact h (Ideal.mem_span_singleton_self _)
+    have hfac : (f ≫ cubeForget S i) ≫ s = f :=
+      (Category.assoc _ _ _).trans (comp_cubeForget_comp_of_appTop_eq_zero hs f hf)
+    have hle := (f ≫ cubeForget S i).le_ker_comp s
+    rwa [hfac, Scheme.IdealSheafData.ker_subschemeι] at hle
+  · rw [Scheme.IdealSheafData.ofIdealTop_le_ker_iff, Ideal.span_singleton_le_iff_mem,
+      RingHom.mem_ker, he, map_sub, ← CommRingCat.comp_apply (cubeForget S i).appTop,
+      ← Scheme.Hom.comp_appTop, hs, Scheme.Hom.id_appTop, CommRingCat.id_apply, sub_self]
+
 /-- The ideal sheaf of a face is generated by its equation. -/
 lemma ker_cubeFace (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
     (cubeFace S i a).ker =
       Scheme.IdealSheafData.ofIdealTop (Ideal.span {cubeFaceEquation S i a}) := by
-  refine le_antisymm ?_ ?_
-  · -- The projection to the smaller cube identifies the zero scheme of the equation with the face.
-    let f := (Scheme.IdealSheafData.ofIdealTop (Ideal.span {cubeFaceEquation S i a})).subschemeι
-    have hf : f.appTop (cubeFaceEquation S i a) = 0 := by
-      have h := (Scheme.IdealSheafData.ofIdealTop_le_ker_iff f
-        (Ideal.span {cubeFaceEquation S i a})).mp (Scheme.IdealSheafData.ker_subschemeι _).ge
-      exact h (Ideal.mem_span_singleton_self _)
-    have hfac : (f ≫ cubeForget S i) ≫ cubeFace S i a = f :=
-      (Category.assoc _ _ _).trans (comp_cubeForget_cubeFace_of_appTop_eq_zero f hf)
-    have hle := (f ≫ cubeForget S i).le_ker_comp (cubeFace S i a)
-    rwa [hfac, Scheme.IdealSheafData.ker_subschemeι] at hle
-  · rw [Scheme.IdealSheafData.ofIdealTop_le_ker_iff, Ideal.span_singleton_le_iff_mem,
-      RingHom.mem_ker]
-    exact cubeFace_appTop_cubeFaceEquation_self i a
+  rw [ker_of_comp_cubeForget_eq_id (cubeFace_cubeForget i a), ← cubeFaceEquation_eq_sub]
 
 /-- The points of a face are the zeros of its equation. -/
 lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
@@ -420,19 +446,29 @@ lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
       y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) :=
   (cubeFace S i a).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton (ker_cubeFace i a)
 
+/-- The points of a section of a coordinate projection are not generic in their fibre: the fibre is
+an affine line, which contains other points. -/
+lemma not_isFiberGenericPoint_of_comp_cubeForget_eq_id {i : Fin (n + 1)}
+    {s : 𝔸(ULift.{u} (Fin n); S) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); S)}
+    (hs : s ≫ cubeForget S i = 𝟙 _) (x : 𝔸(ULift.{u} (Fin n); S)) :
+    ¬ (cubeForget S i).IsFiberGenericPoint (s x) := fun hx ↦ by
+  have := s.isClosedImmersion_of_comp_eq_id hs
+  have hs' (z) : cubeForget S i (s z) = z := TauCeti.AlgebraicGeometry.section_apply hs z
+  have hc (b : Γ(S, ⊤)) (z) : cubeForget S i (cubeFace S i b z) = z :=
+    TauCeti.AlgebraicGeometry.section_apply (cubeFace_cubeForget i b) z
+  -- Otherwise the points over `x` on all faces in the direction `i` agree with `s x`.
+  have h (b : Γ(S, ⊤)) : cubeFace S i b x = s x := by
+    obtain ⟨z, hz⟩ := (hx.specializes (by rw [hs', hc]) : _ ⤳ cubeFace S i b x).mem_closed
+      s.isClosedEmbedding.isClosed_range ⟨x, rfl⟩
+    rw [← hz, ← hs' z, hz, hc]
+  exact Set.disjoint_left.mp (disjoint_range_cubeFace S i) ⟨x, rfl⟩ ⟨x, (h 1).trans (h 0).symm⟩
+
 /-- The points of a face are not generic in their fibre under the projection forgetting the
-coordinate: the fibre is an affine line, which contains other points. -/
+coordinate. -/
 lemma not_isFiberGenericPoint_cubeFace (i : Fin (n + 1)) (a : Γ(S, ⊤))
     (x : 𝔸(ULift.{u} (Fin n); S)) :
-    ¬ (cubeForget S i).IsFiberGenericPoint (cubeFace S i a x) := fun hx ↦ by
-  have hs (b : Γ(S, ⊤)) (z) : cubeForget S i (cubeFace S i b z) = z :=
-    TauCeti.AlgebraicGeometry.section_apply (cubeFace_cubeForget i b) z
-  -- Otherwise the points over `x` on all faces in the direction `i` agree.
-  have h (b : Γ(S, ⊤)) : cubeFace S i b x = cubeFace S i a x := by
-    obtain ⟨z, hz⟩ := (hx.specializes (by rw [hs, hs]) : _ ⤳ cubeFace S i b x).mem_closed
-      (cubeFace S i a).isClosedEmbedding.isClosed_range ⟨x, rfl⟩
-    rw [← hz, ← hs a z, hz, hs]
-  exact Set.disjoint_left.mp (disjoint_range_cubeFace S i) ⟨x, rfl⟩ ⟨x, (h 1).trans (h 0).symm⟩
+    ¬ (cubeForget S i).IsFiberGenericPoint (cubeFace S i a x) :=
+  not_isFiberGenericPoint_of_comp_cubeForget_eq_id (cubeFace_cubeForget i a) x
 
 /-- **Dimension of a degenerate point.** Over a locally Noetherian base, the generic point `y` of a
 fibre of a cubical coordinate projection satisfies `dim {y}⁻ = dim {π y}⁻ + 1`, for `π` the

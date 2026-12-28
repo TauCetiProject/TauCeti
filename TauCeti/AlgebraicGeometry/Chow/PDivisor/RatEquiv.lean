@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 public import TauCeti.AlgebraicGeometry.Chow.PDivisor.Basic
+public import TauCeti.AlgebraicGeometry.Chow.Tame.Divisor
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Restriction
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -59,8 +61,9 @@ construction from the normalization of `V`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_mul_right`: on a normal scheme the
-  cycle of the family is additive in `y`;
+* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_mul_right`: the cycle of the family is
+  additive in `y` if the local rings at the points of `S` are discrete valuation rings, for instance
+  on a normal scheme;
   `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_swap` and
   `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_self`: it is antisymmetric, and it
   vanishes for `y = x`.
@@ -124,27 +127,21 @@ a unit at `w`. -/
       (AlgebraicCycle.div x).locallyFiniteSupport).closure.comp_injective
         (Set.inclusion_injective hS)
 
-/-- The summand of `tame x y S` at `w ∈ S` is the pushforward from the reduced closure `W` of `w`
-of the principal cycle of `(y ^ ord_w(x) / x ^ ord_w(y))|_W`. -/
+/-- The summand of `tame x y S` at `w ∈ S` is the tame divisor of `x` and `y` at `w`: the
+pushforward from the reduced closure `W` of `w` of the principal cycle of
+`(y ^ ord_w(x) / x ^ ord_w(y))|_W`. -/
 @[simp]
 theorem component_tame (w : S) :
-    (tame x y S hSx hSj).component w =
-      AlgebraicCycle.map (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height
-        height (AlgebraicCycle.div
-          ((vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
-            (Scheme.tameQuotient x y w.val))) :=
+    (tame x y S hSx hSj).component w = tameDivisor x y w.val :=
   -- The members of `tame x y S hSx hSj` are by definition the reduced closures of the points of
   -- `S`, with the restricted functions.
-  component_def (tame x y S hSx hSj) w
+  (component_def (tame x y S hSx hSj) w).trans (tameDivisor_def x y w.val).symm
 
-/-- The cycle of `tame x y S` is `Σ_{w ∈ S} div((y ^ ord_w(x) / x ^ ord_w(y))|_W)`, pushed forward
-from the reduced closures `W` of the points `w`. -/
+/-- The cycle of `tame x y S` is the sum over `w ∈ S` of the tame divisors of `x` and `y`: the cycle
+`Σ_{w ∈ S} div((y ^ ord_w(x) / x ^ ord_w(y))|_W)`, pushed forward from the reduced closures `W` of
+the points `w`. -/
 theorem cycle_tame_apply (p : X) :
-    (tame x y S hSx hSj).cycle p = ∑ᶠ w : S,
-      AlgebraicCycle.map (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height
-        height (AlgebraicCycle.div
-          ((vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
-            (Scheme.tameQuotient x y w.val))) p := by
+    (tame x y S hSx hSj).cycle p = ∑ᶠ w : S, tameDivisor x y w.val p := by
   rw [cycle_apply]
   exact finsum_congr fun w ↦ congr($(component_tame x y S hSx hSj w) p)
 
@@ -160,9 +157,11 @@ theorem support_cycle_tame_subset : (tame x y S hSx hSj).cycle.support ⊆ closu
   rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk] at hpw
   exact closure_mono (Set.singleton_subset_iff.mpr w.property) hpw
 
-/-- **Additivity in the second function.** On a normal scheme, the cycle of `tame x (y₁ y₂) S` is
-the sum of the cycles of `tame x y₁ S` and `tame x y₂ S`. -/
-theorem cycle_tame_mul_right [IsNormalScheme X] (y₁ y₂ : X.functionFieldˣ) :
+/-- **Additivity in the second function.** If the local rings at the points of `S` are discrete
+valuation rings, for instance on a normal scheme, the cycle of `tame x (y₁ y₂) S` is the sum of the
+cycles of `tame x y₁ S` and `tame x y₂ S`. -/
+theorem cycle_tame_mul_right (hdvr : ∀ w ∈ S, IsDiscreteValuationRing (X.presheaf.stalk w))
+    (y₁ y₂ : X.functionFieldˣ) :
     (tame x (y₁ * y₂) S hSx hSj).cycle =
       (tame x y₁ S hSx hSj).cycle + (tame x y₂ S hSx hSj).cycle := by
   ext p
@@ -174,17 +173,9 @@ theorem cycle_tame_mul_right [IsNormalScheme X] (y₁ y₂ : X.functionFieldˣ) 
   simp only [component_tame] at hfin
   rw [Function.locallyFinsuppWithin.coe_add, Pi.add_apply, cycle_tame_apply, cycle_tame_apply,
     cycle_tame_apply, ← finsum_add_distrib (hfin y₁) (hfin y₂)]
-  refine finsum_congr fun w ↦ ?_
-  -- The image of the generic point of the closure of `w` is `w`, a codimension-one point.
-  have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
-  have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
-  rw [← hw] at hw1
-  have := IsNormalScheme.isDiscreteValuationRing_stalk _ hw1
-  rw [Scheme.tameQuotient_mul_right,
-    Scheme.Hom.restrictFunction_mul _ (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _)
-      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
-    AlgebraicCycle.div_mul, AlgebraicCycle.map_add, Function.locallyFinsuppWithin.coe_add,
-    Pi.add_apply]
+  exact finsum_congr fun w ↦ by
+    rw [tameDivisor_mul_right _ _ _ fun _ ↦ hdvr _ w.property,
+      Function.locallyFinsuppWithin.coe_add, Pi.add_apply]
 
 /-- **Antisymmetry.** If both `x` and `y` have nonzero order at every point of `S`, the cycle of
 `tame y x S` is the negative of that of `tame x y S`. -/
@@ -193,9 +184,8 @@ theorem cycle_tame_swap (hSy : S ⊆ {w | X.ord (y : X.functionField) w ≠ 0}) 
   ext p
   rw [Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply, cycle_tame_apply, cycle_tame_apply,
     ← finsum_neg_distrib]
-  refine finsum_congr fun w ↦ ?_
-  rw [Scheme.tameQuotient_swap, Scheme.Hom.restrictFunction_inv, AlgebraicCycle.div_inv,
-    AlgebraicCycle.map_neg, Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply]
+  exact finsum_congr fun w ↦ by
+    rw [tameDivisor_swap, Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply]
 
 /-- The cycle of `tame x y S` depends on `S` only as a set. -/
 private theorem cycle_tame_congr {T : Set X} (hST : S = T)
@@ -208,9 +198,8 @@ private theorem cycle_tame_congr {T : Set X} (hST : S = T)
 @[simp]
 theorem cycle_tame_self : (tame x x S hSx hSj).cycle = 0 := by
   ext p
-  rw [cycle_tame_apply]
-  simp only [Scheme.tameQuotient_self, Scheme.Hom.restrictFunction_one, AlgebraicCycle.div_one,
-    AlgebraicCycle.map_zero, Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, finsum_zero]
+  simp only [cycle_tame_apply, tameDivisor_self, Function.locallyFinsuppWithin.coe_zero,
+    Pi.zero_apply, finsum_zero]
 
 end Tame
 
@@ -267,7 +256,8 @@ theorem cycle_intersectionWithFunction_mul
     (D.intersectionWithFunction k hM (y₁ * y₂)).cycle =
       (D.intersectionWithFunction k hM y₁).cycle + (D.intersectionWithFunction k hM y₂).cycle := by
   simp only [intersectionWithFunction_def]
-  exact Chow.RatEquivFamily.cycle_tame_mul_right _ _ _ _ _ _
+  refine Chow.RatEquivFamily.cycle_tame_mul_right _ _ _ _ (fun w hw ↦ ?_) _ _
+  exact IsNormalScheme.isDiscreteValuationRing_stalk w hw.2
 
 /-- The cycle of `D · (M, 1)` vanishes. -/
 @[simp]

@@ -36,11 +36,13 @@ impossible when `d` is small.
 ## Main results
 
 * `PiLp.le_gelfandWidth_l1Ball`: the lower bound for the Gelfand widths of the ℓ¹ ball.
+* `PiLp.le_compressiveWidth_l1Ball`: the same lower bound for its compressive widths.
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Theorem 10.10, p. 319, proof pp. 321–322; the two-sided form is Theorem 10.5, p. 315.
+  2013, Theorem 10.10, p. 319, proof pp. 321–322; the two-sided form is Theorem 10.5, p. 315;
+  for compressive widths, Corollary 10.6, p. 315.
   The proof here uses the measurement bound with `5s` in place of `4s` of Theorem 10.11, which
   changes only the absolute constant.
 -/
@@ -189,5 +191,14 @@ theorem le_gelfandWidth_l1Ball {m N : ℕ} (hmN : m < N) :
     hsβ.trans_le (mul_le_mul_of_nonneg_left (min_le_right _ _) (Nat.cast_nonneg s))
   rw [mul_div_assoc', lt_div_iff₀ hm'] at h'
   linarith
+
+/-- **A lower bound for the compressive widths of the ℓ¹ ball** (Foucart–Rauhut, Corollary 10.6).
+For `1 ≤ p ≤ ∞` and `m < N`, every scheme that recovers the vectors of the ℓ¹ unit ball of `ℝᴺ`
+from `m` linear measurements has worst-case `ℓᵖ` error at least
+`min(1, log(eN/m)/m) ^ (1 - 1/p) / 50`. -/
+theorem le_compressiveWidth_l1Ball {m N : ℕ} (hmN : m < N) :
+    ENNReal.ofReal (min 1 (Real.log (Real.exp 1 * N / m) / m) ^ (1 - p⁻¹.toReal) / 50) ≤
+      compressiveWidth (l1Ball p (Fin N)) m :=
+  (le_gelfandWidth_l1Ball p hmN).trans (gelfandWidth_l1Ball_le_compressiveWidth p (Fin N) m)
 
 end PiLp
