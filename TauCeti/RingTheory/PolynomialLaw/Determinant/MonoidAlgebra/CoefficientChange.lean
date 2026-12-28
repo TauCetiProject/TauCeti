@@ -101,8 +101,9 @@ theorem coefficientChange_coefficientChange (ψ : B →+* C) :
 theorem charCoeff_coefficientChange_mapRingHom (i : ℕ) (x : MonoidAlgebra A G) :
     (D.coefficientChange φ).charCoeff i (mapRingHom G φ x) = φ (D.charCoeff i x) := by
   let := φ.toAlgebra
-  have h : tensorCommAlgEquivL A B G (1 ⊗ₜ x) = mapRingHom G φ x :=
-    tensorCommAlgEquivL_one_tmul A B G x
+  have h : tensorCommAlgEquivL A B G (1 ⊗ₜ x) = mapRingHom G φ x := by
+    simpa only [MonoidAlgebra.coe_mapRingHom, RingHom.algebraMap_toAlgebra] using
+      tensorCommAlgEquivL_one_tmul A B G x
   rw [coefficientChange, charCoeff_comap, AlgEquiv.coe_toAlgHom, ← h,
     AlgEquiv.symm_apply_apply, charCoeff_baseChange, RingHom.algebraMap_toAlgebra]
 
