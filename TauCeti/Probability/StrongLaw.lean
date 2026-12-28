@@ -148,23 +148,6 @@ theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Meas
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
 
-/-- **The norms of normalized initial segments.** For a pairwise independent sequence `v` with
-common law `ν` on a normed space and `∫ ‖z‖² dν < ∞`, almost surely the sums of the squared norms of
-`v j / √n` over `j < n` tend to `∫ ‖z‖² dν`. -/
-theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {v : ℕ → Ω → E} {ν : Measure E} (hv : ∀ j, HasLaw (v j) ν μ)
-    (hindep : Pairwise fun i j ↦ v i ⟂ᵢ[μ] v j) (hint : Integrable (fun z ↦ ‖z‖ ^ 2) ν) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ j : Fin n, ‖(√n)⁻¹ • v j ω‖ ^ 2) atTop
-      (𝓝 (∫ z, ‖z‖ ^ 2 ∂ν)) := by
-  have hsq : Measurable fun z : E ↦ ‖z‖ ^ 2 := by fun_prop
-  rw [← (hv 0).integral_comp hsq.aestronglyMeasurable]
-  filter_upwards [tendsto_finiteMean_ae (fun j ω ↦ ‖v j ω‖ ^ 2) ((hv 0).integrable_comp hint)
-    (fun i j hij ↦ (hindep hij).comp hsq hsq) fun j ↦ ((hv j).identDistrib (hv 0)).comp hsq]
-    with ω hω
-  refine hω.congr fun n ↦ ?_
-  simp [finiteMean_eq_inv_smul_sum, norm_smul, mul_pow, Finset.mul_sum]
-
 /-- **Convergence of the moments of sample means.** For a pairwise independent, identically
 distributed sequence with values in a real Banach space and `0 < r < ∞`, if the terms lie in
 `L^{max r 1}`, then the `L^r` norms of the sample means `n⁻¹ • ∑_{i < n} X i` converge to the norm
@@ -270,6 +253,18 @@ theorem ae_tendsto_sampleMean_of_iid {G : Type*} [NormedAddCommGroup G] [NormedS
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (𝓝 (∫ x, s x ∂P)) :=
   ae_tendsto_sampleMean_of_hasLaw hiid.hasLaw (fun _ _ hij ↦ hiid.iIndepFun.indepFun hij) hint
+
+/-- **The norms of normalized initial segments.** For a pairwise independent sequence `v` with
+common law `ν` on a normed space and `∫ ‖z‖² dν < ∞`, almost surely the sums of the squared norms of
+`v j / √n` over `j < n` tend to `∫ ‖z‖² dν`. -/
+theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure Ω} {v : ℕ → Ω → E} {ν : Measure E} (hv : ∀ j, HasLaw (v j) ν μ)
+    (hindep : Pairwise fun i j ↦ v i ⟂ᵢ[μ] v j) (hint : Integrable (fun z ↦ ‖z‖ ^ 2) ν) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ j : Fin n, ‖(√n)⁻¹ • v j ω‖ ^ 2) atTop
+      (𝓝 (∫ z, ‖z‖ ^ 2 ∂ν)) := by
+  filter_upwards [ae_tendsto_sampleMean_of_hasLaw hv hindep hint] with ω hω
+  refine hω.congr fun n ↦ ?_
+  simp [norm_smul, mul_pow, Finset.mul_sum, Finset.sum_range]
 
 /-- **The weak law of large numbers**: the sample mean `n⁻¹ ∑_{i<n} s (X i)` of an integrable
 statistic `s` of an i.i.d. sequence converges in probability to `∫ s dP`. -/

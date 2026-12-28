@@ -359,13 +359,9 @@ by the number of positive eigenvalues. -/
 theorem finrank_le_card_pos_eigenvalues (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
     (hW : ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
     finrank 𝕜 W ≤ #{i | 0 < hG.eigenvalues i} := by
-  have h := hG.neg.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := W)
-    fun x hx hx0 ↦ by simpa [neg_mulVec] using hW x hx hx0
-  have hrev : #{i | hG.neg.eigenvalues₀ i < 0} = #{i | 0 < hG.eigenvalues₀ i} := by
-    simp only [hG.eigenvalues₀_neg, neg_lt_zero, card_filter]
-    exact Equiv.sum_comp Fin.revPerm fun i ↦ if 0 < hG.eigenvalues₀ i then 1 else 0
-  rw [hrev, ← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at h
-  exact h
+  have h := hG.finrank_le_card_lt_eigenvalues₀ (θ := 0) (W := W)
+    fun x hx hx0 ↦ by simpa using hW x hx hx0
+  rwa [← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at h
 
 open Finset in
 /-- **Codimension one.** If the form of the Hermitian matrix `G` is positive at the nonzero
