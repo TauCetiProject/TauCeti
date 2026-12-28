@@ -245,7 +245,7 @@ theorem divergence_add (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤)
 
 /-- The divergence commutes with multiplication by real numbers, if every element of `L²(P)` is a
 functional of `W`. -/
-theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (c : ℝ)
+@[simp] theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (c : ℝ)
     (u : Lp H 2 P) : divergence W P (c • u) = c • divergence W P u := by
   by_cases hu : u ∈ divergenceDom W P
   · exact hW.divergence_eq_of_isDivergence hgen ((isDivergence_divergence hu).smul c)
@@ -257,7 +257,7 @@ theorem divergence_const_smul (hW : IsIsonormal W P) (hgen : gaussianL2 W P = �
 
 /-- If every element of `L²(P)` is a functional of `W`, the divergence commutes with negation,
 including outside its domain. -/
-theorem divergence_neg (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (u : Lp H 2 P) :
+@[simp] theorem divergence_neg (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (u : Lp H 2 P) :
     divergence W P (-u) = -divergence W P u := by
   simpa only [neg_one_smul] using hW.divergence_const_smul hgen (-1) u
 
