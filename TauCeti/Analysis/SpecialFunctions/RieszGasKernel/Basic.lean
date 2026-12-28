@@ -18,7 +18,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
-import TauCeti.Topology.Instances.EReal
 
 /-!
 # The interaction kernel of Coulomb and Riesz gases
@@ -46,8 +45,8 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
 * `TauCeti.kappa_mul_gasKernel_add_le_gasKernel_sub`: for `s < 0`,
   `κ_s (g(x) + g(y)) ≤ g(x - y)`.
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
-* `TauCeti.lowerSemicontinuous_gasKernel`: the kernel is lower semicontinuous for every exponent;
-  it is in fact continuous into `EReal`.
+* `TauCeti.continuous_gasKernel`: the kernel is continuous into `EReal` for every exponent, and
+  `TauCeti.lowerSemicontinuous_gasKernel` records the corresponding lower semicontinuity.
 * `TauCeti.tendsto_gasKernel_cocompact_zero`, `TauCeti.tendsto_gasKernel_cocompact_of_neg`, and
   `TauCeti.tendsto_gasKernel_cocompact_of_pos`: the limits at infinity are `⊥`, `⊥`, and `0`.
 * `TauCeti.integral_gasKernel_sub_nonneg`, `TauCeti.integral_gasKernel_sub_eq_zero_iff`: for
@@ -112,7 +111,7 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
   rw [gasKernel, ite_eq_right fun h => hx h.2, ite_eq_right hs]
 
 /-- A positive-exponent kernel is nonnegative. -/
-theorem zero_le_gasKernel_of_pos {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ gasKernel s x := by
+theorem gasKernel_nonneg_of_pos {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ gasKernel s x := by
   by_cases hx : x = 0
   · simp [hx, gasKernel_apply_zero_of_nonneg hs.le]
   · rw [gasKernel_of_ne_zero hs.ne' hx]
@@ -158,19 +157,23 @@ theorem continuous_gasKernel_of_pos {s : ℝ} (hs : 0 < s) :
     ENNReal.ofReal_ne_top).comp
     (ENNReal.continuous_rpow_const.comp (ENNReal.continuous_ofReal.comp continuous_norm)))
 
-/-- A negative-exponent kernel is continuous and real-valued. -/
+/-- A negative-exponent kernel is continuous into the extended reals. -/
 theorem continuous_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
     Continuous (gasKernel s : F → EReal) := by
   rw [show (gasKernel s : F → EReal) = _ from funext (gasKernel_of_neg hs)]
   exact continuous_coe_real_ereal.comp
     ((continuous_norm.rpow_const (fun _ ↦ Or.inr (neg_nonneg.mpr hs.le))).div_const s)
 
-/-- The gas kernel is lower semicontinuous for every exponent. -/
-theorem lowerSemicontinuous_gasKernel (s : ℝ) : LowerSemicontinuous (gasKernel s : F → EReal) := by
+/-- The gas kernel is continuous into the extended reals for every exponent. -/
+theorem continuous_gasKernel (s : ℝ) : Continuous (gasKernel s : F → EReal) := by
   rcases lt_trichotomy s 0 with hs | rfl | hs
-  · exact (continuous_gasKernel_of_neg hs).lowerSemicontinuous
-  · exact continuous_gasKernel_zero.lowerSemicontinuous
-  · exact (continuous_gasKernel_of_pos hs).lowerSemicontinuous
+  · exact continuous_gasKernel_of_neg hs
+  · exact continuous_gasKernel_zero
+  · exact continuous_gasKernel_of_pos hs
+
+/-- The gas kernel is lower semicontinuous for every exponent. -/
+theorem lowerSemicontinuous_gasKernel (s : ℝ) : LowerSemicontinuous (gasKernel s : F → EReal) :=
+  (continuous_gasKernel s).lowerSemicontinuous
 
 /-- The logarithmic kernel tends to `⊥` at infinity. -/
 theorem tendsto_gasKernel_cocompact_zero [ProperSpace F] :

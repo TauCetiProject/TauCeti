@@ -9,6 +9,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Data.EReal.Basic
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Extended-real limits, `limsup`, local bounds, and lower semicontinuity lemmas
@@ -317,11 +318,8 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
 /-- Multiplication by a positive real constant preserves lower semicontinuity. -/
 theorem LowerSemicontinuous.ereal_const_mul {c : ℝ} (hc : 0 < c) {X : Type*}
     [TopologicalSpace X] {f : X → EReal} (hf : LowerSemicontinuous f) :
-    LowerSemicontinuous fun x ↦ (c : EReal) * f x := by
-  have hm : Continuous fun z : EReal ↦ (c : EReal) * z := continuous_iff_continuousAt.mpr fun x ↦
-    (EReal.continuousAt_mul (p := ((c : EReal), x)) (by simp [hc.ne']) (by simp [hc.ne'])
-      (by simp) (by simp)).comp (continuous_const.prodMk continuous_id).continuousAt
-  exact hm.comp_lowerSemicontinuous hf fun _ _ h ↦
+    LowerSemicontinuous fun x ↦ (c : EReal) * f x :=
+  (EReal.continuous_coe_mul c).comp_lowerSemicontinuous hf fun _ _ h ↦
     mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.mpr hc.le)
 
 /-- Truncating a lower semicontinuous extended-real function to `ℝ≥0∞` gives a lower

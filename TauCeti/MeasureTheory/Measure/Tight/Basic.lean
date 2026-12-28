@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
@@ -27,6 +28,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_compl_le`: a tight set of measures
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
+* `TauCeti.isTightMeasureSet_of_lintegral_le_of_tendsto`: a uniform finite integral bound for a
+  measurable function tending to infinity outside compact sets gives tightness.
 * `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
   map is.
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact`: a set of measures is tight if countably
@@ -69,6 +72,33 @@ open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
 namespace TauCeti
+
+/-- **Tightness from a coercive integral bound.** If a measurable extended-nonnegative function
+tends to infinity outside compact sets, then any family of measures with a common finite upper
+bound on its lower integral is tight. -/
+theorem isTightMeasureSet_of_lintegral_le_of_tendsto {α : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] {S : Set (Measure α)} {f : α → ℝ≥0∞} (hf : Measurable f)
+    (hconf : Tendsto f (cocompact α) (𝓝 ∞)) {B : ℝ≥0∞} (hB : B ≠ ∞)
+    (h : ∀ μ ∈ S, ∫⁻ x, f x ∂μ ≤ B) : IsTightMeasureSet S := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
+  by_cases ht : ε = ∞
+  · exact ⟨∅, isCompact_empty, by simp [ht]⟩
+  let T := (B + 1) / ε
+  have hTtop : T ≠ ∞ := ENNReal.div_ne_top (by simp [hB]) hε.ne'
+  have hT0 : T ≠ 0 := by simp [T, ht]
+  obtain ⟨K, hK, hK'⟩ := mem_cocompact.mp
+    (hconf.eventually (Ioi_mem_nhds (lt_top_iff_ne_top.mpr hTtop)))
+  refine ⟨K, hK, fun μ hμ ↦ ?_⟩
+  have htail : T * μ Kᶜ ≤ B :=
+    (mul_le_mul_right (measure_mono fun x hx ↦ show T ≤ f x from (hK' hx).le) _).trans
+      ((mul_meas_ge_le_lintegral hf T).trans (h μ hμ))
+  calc
+    μ Kᶜ ≤ B / T := (ENNReal.le_div_iff_mul_le (.inl hT0) (.inl hTtop)).mpr
+      (by simpa only [mul_comm T] using htail)
+    _ ≤ ε := (ENNReal.div_le_iff hT0 hTtop).mpr (by
+      dsimp only [T]
+      rw [ENNReal.mul_div_cancel hε.ne' ht]
+      exact le_self_add)
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
   [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]

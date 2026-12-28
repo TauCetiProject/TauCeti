@@ -25,6 +25,9 @@ strict lower bound at `⊥` and a strict upper bound at `⊤`, is strictly incre
 
 `Set.OrdConnected.image_realToEReal` says that the image in `EReal` of an order-connected set of
 real numbers is order-connected.
+
+`EReal.iUnion_inter_setOf_le_natCast` exhausts a set on which an extended-real function is finite
+by its natural-number sublevels.
 -/
 
 public section
@@ -64,6 +67,21 @@ theorem strictMono_rec {α : Type*} [Preorder α] {f : ℝ → α} {a b : α} (h
     | bot => exact absurd h not_lt_bot
     | top => exact hb x
     | coe y => exact hf (EReal.coe_lt_coe_iff.1 h)
+
+/-- The natural-number sublevels of an extended-real function exhaust any set on which it is
+finite. -/
+theorem iUnion_inter_setOf_le_natCast {X : Type*} {V : X → EReal} {K : Set X}
+    (hK : K ⊆ {x | V x < ⊤}) : (⋃ n : ℕ, K ∩ {x | V x ≤ (n : EReal)}) = K := by
+  apply (Set.iUnion_subset fun _ ↦ Set.inter_subset_left).antisymm
+  intro x hx
+  have htop := hK hx
+  induction hval : V x using EReal.rec with
+  | bot => exact Set.mem_iUnion.mpr ⟨0, hx, by simp [hval]⟩
+  | coe r =>
+      obtain ⟨n, hn⟩ := exists_nat_gt r
+      have hn' : (r : EReal) ≤ (n : EReal) := by exact_mod_cast hn.le
+      exact Set.mem_iUnion.mpr ⟨n, hx, by simpa [hval] using hn'⟩
+  | top => simp [hval] at htop
 
 end EReal
 
