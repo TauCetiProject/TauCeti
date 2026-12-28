@@ -12,11 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPoten
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HolderEmbedding
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.ContMDiffSection
 
@@ -45,9 +43,7 @@ of solutions of nonlinear elliptic equations.
   (`TauCeti.SquareChartPartition.exists_norm_besselPotentialOfContMDiffSection_zero_le`).
   Conversely, by the Sobolev embedding, a family of sections which is bounded in `H^{k,p}` with
   `k p > n` takes its values in a compact set
-  (`exists_isCompact_forall_mem_of_norm_besselPotentialOfContMDiffSection_le`,
-  and `TauCeti.SquareChartPartition.exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le` for
-  `p = 2` and a real order `s` with `2 s > n`).
+  (`exists_isCompact_forall_mem_of_norm_besselPotentialOfContMDiffSection_le`).
 * **Products.** The bounded bilinear map on `H^{s,p}`, `s p > n`, induced by a smooth fibrewise
   bilinear map is that map on smooth sections
   (`besselPotentialBilinOfFinrankLtL_besselPotentialOfContMDiffSection`).
@@ -262,108 +258,26 @@ theorem exists_isCompact_forall_mem_of_norm_besselPotentialOfContMDiffSection_le
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
   have hc : SobolevSection.HasContinuousRepresentatives A volume p k :=
     .of_finrank_lt_mul hp hkp
-  have hcomp (i : Fin A.n) : CompactSpace (closure (A.image i : Set E)) :=
-    isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
   let e := SobolevSection.toBesselPotentialSpaceEquiv (A := A) (k := k) B hp hp_top
   -- The readings in chart `i`, on the closure of its image, as an operator on `H^{k,p}(V)`.
   let T (i : Fin A.n) := SobolevSection.coordRestrictL hc i
     (A.closure_image_subset_target_inter_preimage_baseSet i) ∘L e.symm.toContinuousLinearMap
-  refine ⟨⋃ i, A.totalSpaceChart i '' (closure (A.image i : Set E) ×ˢ
-    Metric.closedBall 0 (‖T i‖ * R)), isCompact_iUnion fun i ↦
-      ((A.isCompact_closure_image i).prod (isCompact_closedBall _ _)).image_of_continuousOn
-        ((A.continuousOn_totalSpaceChart i).mono (prod_mono
-          (A.closure_image_subset_target_inter_preimage_baseSet i) (subset_univ _))),
-    fun u huR x ↦ ?_⟩
-  obtain ⟨i, hx⟩ := A.exists_mem_dom x
-  have hy : A.chart i x ∈ closure (A.image i : Set E) :=
-    subset_closure (A.mem_image.2 ⟨x, hx, rfl⟩)
-  set u' : Cₛ^k⟮𝓘(ℝ, E); F, V⟯ := ⟨u, u.contMDiff.of_le (by exact_mod_cast le_top)⟩
+  obtain ⟨K, hK, hKu⟩ := A.exists_isCompact_forall_mem_of_norm_coord_le fun i ↦ ‖T i‖ * R
+  refine ⟨K, hK, fun u huR ↦ hKu u fun i y hy ↦ ?_⟩
+  let u' : Cₛ^k⟮𝓘(ℝ, E); F, V⟯ := ⟨u, u.contMDiff.of_le (by exact_mod_cast le_top)⟩
   have hw : e.symm (B.besselPotentialOfContMDiffSection k hp hp_top u) =
       SobolevSection.ofContMDiffSection A volume p k u' :=
     SobolevSection.toBundleDistribution_injective <| by
       rw [SobolevSection.toBundleDistribution_toBesselPotentialSpaceEquiv_symm,
         besselPotentialToDistribution_besselPotentialOfContMDiffSection]
       exact (SobolevSection.toBundleDistribution_ofContMDiffSection A volume p k u').symm
-  have hT : T i (B.besselPotentialOfContMDiffSection k hp hp_top u) ⟨_, hy⟩ =
-      A.coord i u (A.chart i x) := by
+  have hT : T i (B.besselPotentialOfContMDiffSection k hp hp_top u) ⟨y, subset_closure hy⟩ =
+      A.coord i u y := by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hw,
-      SobolevSection.coordRestrictL_apply, SobolevSection.toSection_ofContMDiffSection]
-    rfl
-  refine mem_iUnion.2 ⟨i, (A.chart i x, A.coord i u (A.chart i x)), ⟨hy, ?_⟩,
-    A.totalSpaceChart_chart_coord hx⟩
-  rw [mem_closedBall_zero_iff, ← hT]
+      SobolevSection.coordRestrictL_apply, SobolevSection.toSection_ofContMDiffSection,
+      ContMDiffSection.coeFn_mk]
+  rw [← hT]
   exact (ContinuousMap.norm_coe_le_norm _ _).trans ((T i).le_opNorm_of_le huR)
-
-/-- The readings in a chart of the continuous representatives of the elements of `H^s`, `2 s > n`,
-are bounded by the `H^s` norm. -/
-private theorem exists_norm_coord_continuousSection_le {s : ℝ} (hs : finrank ℝ E < 2 * s)
-    (A : FiniteBundleAtlas E M F V) (i : Fin A.n) :
-    ∃ C, 0 ≤ C ∧ ∀ (w : B.sobolevSpace s), ∀ y ∈ A.image i,
-      ‖A.coord i (B.continuousSection hs w) y‖ ≤ C * ‖w‖ := by
-  have hsub := A.closure_image_subset_target_inter_preimage_baseSet i
-  have : CompactSpace (closure (A.image i : Set E)) :=
-    isCompact_iff_compactSpace.1 (A.isCompact_closure_image i)
-  have hc : Continuous fun p : B.sobolevSpace s × closure (A.image i : Set E) ↦
-      A.coord i (B.continuousSection hs p.1) p.2 :=
-    (continuous_snd.comp ((A.triv i).continuousOn.comp_continuous
-      ((B.continuous_totalSpace_continuousSection hs).comp (continuous_fst.prodMk
-        ((A.chart i).continuousOn_symm.comp_continuous
-          (continuous_subtypeVal.comp continuous_snd) fun p ↦ (hsub p.2.property).1)))
-      fun p ↦ (A.triv i).mem_source.2 (hsub p.2.property).2)).congr fun p ↦
-        (A.coord_def i _ _).symm
-  -- The readings as a continuous map to the continuous functions on the closure of the image.
-  let G := ContinuousMap.curry ⟨_, hc⟩
-  have hG : G 0 = 0 := ContinuousMap.ext fun y ↦ by
-    simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_zero, zero_apply,
-      A.coord_def, Pi.zero_apply]
-    exact congrArg Prod.snd ((A.triv i).zeroSection ℝ (hsub y.property).2)
-  obtain ⟨ε, hε, hεG⟩ := Metric.continuousAt_iff.1 G.continuous.continuousAt 1 one_pos
-  refine ⟨2 / ε, by positivity, fun w y hy ↦ ?_⟩
-  obtain hw | hw := (norm_nonneg w).eq_or_lt
-  · rw [norm_eq_zero.1 hw.symm, map_zero, A.coord_zero i hy]
-    simp
-  -- By homogeneity it suffices to bound `w` of norm `ε / 2`.
-  have hc₀ : 0 < ε / (2 * ‖w‖) := by positivity
-  have h := hεG (x := (ε / (2 * ‖w‖)) • w) (by
-    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hc₀.le, div_mul_eq_mul_div,
-      mul_div_mul_right _ _ hw.ne', ← half_lt_self_iff] at *
-    linarith)
-  rw [hG, dist_zero_right] at h
-  have h' :=
-    (ContinuousMap.norm_coe_le_norm (G ((ε / (2 * ‖w‖)) • w)) ⟨y, subset_closure hy⟩).trans h.le
-  simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_smul, A.coord_smul i _ _ hy,
-    norm_smul, Real.norm_of_nonneg hc₀.le] at h'
-  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
-  calc ‖A.coord i (B.continuousSection hs w) y‖ * ε
-      = 2 * ‖w‖ * (ε / (2 * ‖w‖) * ‖A.coord i (B.continuousSection hs w) y‖) := by
-        field_simp
-    _ ≤ 2 * ‖w‖ * 1 := by gcongr
-    _ = 2 * ‖w‖ := mul_one _
-
-/-- **`H^s`-bounded sections take values in a compact set** for a real order `s` with `2 s > n`,
-where `n` is the dimension of `M`: for every `R` there is a compact subset of the total space of `V`
-which contains the values of all smooth sections of `V` whose `H^s` norm is at most `R`. -/
-theorem exists_isCompact_forall_mem_of_norm_ofContMDiffSection_le {s : ℝ}
-    (hs : finrank ℝ E < 2 * s) (R : ℝ) :
-    ∃ K : Set (TotalSpace F V), IsCompact K ∧ ∀ u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
-      ‖B.ofContMDiffSection s u‖ ≤ R → ∀ x, TotalSpace.mk' F x (u x) ∈ K := by
-  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
-  -- The readings of the continuous representatives in chart `i` are bounded by the `H^s` norm.
-  choose C hC₀ hC using B.exists_norm_coord_continuousSection_le hs A
-  refine ⟨⋃ i, A.totalSpaceChart i '' (closure (A.image i : Set E) ×ˢ
-    Metric.closedBall 0 (C i * R)), isCompact_iUnion fun i ↦
-      ((A.isCompact_closure_image i).prod (isCompact_closedBall _ _)).image_of_continuousOn
-        ((A.continuousOn_totalSpaceChart i).mono (prod_mono
-          (A.closure_image_subset_target_inter_preimage_baseSet i) (subset_univ _))),
-    fun u huR x ↦ ?_⟩
-  obtain ⟨i, hx⟩ := A.exists_mem_dom x
-  have hy : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
-  refine mem_iUnion.2 ⟨i, (A.chart i x, A.coord i u (A.chart i x)), ⟨subset_closure hy, ?_⟩,
-    A.totalSpaceChart_chart_coord hx⟩
-  have h := hC i (B.ofContMDiffSection s u) _ hy
-  rw [continuousSection_ofContMDiffSection] at h
-  rw [mem_closedBall_zero_iff]
-  exact h.trans (mul_le_mul_of_nonneg_left huR (hC₀ i))
 
 /-- On smooth sections the bilinear map `H^{s,p}(V) × H^{s,p}(V') → H^{s,p}(W)`, `s p > n`, induced
 by a smooth fibrewise bilinear map `Q` is given by `Q` fibrewise. -/

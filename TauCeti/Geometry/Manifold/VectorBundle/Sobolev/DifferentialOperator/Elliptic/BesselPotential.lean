@@ -134,13 +134,10 @@ theorem exists_norm_ofMemBesselPotential_le (hDe : IsSectionElliptic ⟨D, hD⟩
         hp_top (hxy ▸ B.memBesselPotential_besselPotentialToDistribution x)),
         funext fun φ ↦ congrArg (· φ) (A.besselPotentialToDistribution_ofMemBesselPotential _)⟩
   refine ⟨C, hC, fun hs hDT hr ↦ hle _ _ _ (funext fun φ ↦ ?_) (funext fun φ ↦ ?_)⟩
-  · change B.besselPotentialToDistribution t p (B.ofMemBesselPotential hDT) φ =
-      BundleDistribution.differentialOperatorCLM hD
-        (A.besselPotentialToDistribution r p (A.ofMemBesselPotential hr)) φ
+  · simp only [i, P, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
     rw [B.besselPotentialToDistribution_ofMemBesselPotential,
       A.besselPotentialToDistribution_ofMemBesselPotential]
-  · change A.besselPotentialToDistribution s p (A.ofMemBesselPotential hs) φ =
-      A.besselPotentialToDistribution r p (A.ofMemBesselPotential hr) φ
+  · simp only [j, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
     rw [A.besselPotentialToDistribution_ofMemBesselPotential,
       A.besselPotentialToDistribution_ofMemBesselPotential]
 

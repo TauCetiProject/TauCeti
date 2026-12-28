@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPoten
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.SemilinearSystem
 import TauCeti.Topology.VectorBundle.DiscSphere
