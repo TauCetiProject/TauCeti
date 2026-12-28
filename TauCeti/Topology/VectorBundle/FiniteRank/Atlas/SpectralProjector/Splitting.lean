@@ -23,8 +23,8 @@ algebraic multiplicities (`TauCeti.FiniteRankAtlas.rank_spectralSubbundle`). The
 direct sum of the spectral subbundles for `U` and for its complement
 (`TauCeti.FiniteRankAtlas.spectralSplitting`), and `f` is the direct sum of its restrictions to
 them. All eigenvalues of the first restriction lie in `U`, and none of those of the second
-(`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl`,
-`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_frontier_compl`).
+(`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_right`,
+`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_left`).
 
 The spectral subbundle is compatible with isomorphisms, pullbacks and direct sums. For homotopic
 maps from a paracompact R₁ space over which idempotent endomorphisms of bundles split, such as a
@@ -142,6 +142,11 @@ noncomputable def spectralRestrict (h : SpectrumAvoids f (frontier U)) :
     spectralSubbundle f U h ⟶ spectralSubbundle f U h :=
   (spectralRetract h).i ≫ f ≫ (spectralRetract h).r
 
+/-- The restriction of `f` is the inclusion of the spectral subbundle, followed by `f` and the
+projection. -/
+theorem spectralRestrict_def (h : SpectrumAvoids f (frontier U)) :
+    spectralRestrict h = (spectralRetract h).i ≫ f ≫ (spectralRetract h).r := (rfl)
+
 /-- The spectral subbundle is invariant: the inclusion intertwines the restriction of `f` with
 `f`. -/
 @[reassoc (attr := simp)]
@@ -158,7 +163,7 @@ theorem spectralRetract_r_spectralRestrict (h : SpectrumAvoids f (frontier U)) :
     ← spectralRetract_r_i, Category.assoc, Retract.retract, Category.comp_id]
 
 /-- All eigenvalues of the restriction of `f` to its spectral subbundle for `U` lie in `U`. -/
-theorem spectrumAvoids_spectralRestrict_compl (h : SpectrumAvoids f (frontier U)) :
+theorem spectrumAvoids_spectralRestrict_compl_right (h : SpectrumAvoids f (frontier U)) :
     SpectrumAvoids (spectralRestrict h) Uᶜ := by
   have h' : SpectrumAvoids (spectralRestrict h) (frontier U) := 
     h.of_comp_eq (spectralRetract h).finiteRankAtlas_fiberMap_i_injective (spectralRestrict_i h)
@@ -171,9 +176,9 @@ theorem spectrumAvoids_spectralRestrict_compl (h : SpectrumAvoids f (frontier U)
     Set.disjoint_compl_left_iff_subset.2 ((spectralProjector_eq_id_iff h').1 hP x)
 
 /-- No eigenvalue of the restriction of `f` to its spectral subbundle for `Uᶜ` lies in `U`. -/
-theorem spectrumAvoids_spectralRestrict_frontier_compl (h : SpectrumAvoids f (frontier U)) :
+theorem spectrumAvoids_spectralRestrict_compl_left (h : SpectrumAvoids f (frontier U)) :
     SpectrumAvoids (spectralRestrict h.frontier_compl) U := by
-  simpa only [compl_compl] using spectrumAvoids_spectralRestrict_compl h.frontier_compl
+  simpa only [compl_compl] using spectrumAvoids_spectralRestrict_compl_right h.frontier_compl
 
 /-- Under the spectral splitting, `f` is the direct sum of its restrictions to the two spectral
 subbundles. -/

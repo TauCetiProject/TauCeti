@@ -356,6 +356,7 @@ theorem pullbackMap_spectralProjector (h : SpectrumAvoids f (frontier U)) {Y : T
     rfl
 
 /-- The spectral projector of a direct sum is the direct sum of the spectral projectors. -/
+@[simp]
 theorem spectralProjector_biprodMap (h : SpectrumAvoids f (frontier U))
     (h' : SpectrumAvoids f' (frontier U)) :
     spectralProjector (biprod.map f f') U (h.biprodMap h') =
