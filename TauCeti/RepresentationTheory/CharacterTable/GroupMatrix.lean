@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.LinearAlgebra.Charpoly.MulLeft
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.GroupMatrix
@@ -54,13 +55,6 @@ namespace TauCeti
 
 universe u v w
 
-/-- Left multiplication on an algebra, as the value of the algebra homomorphism `Algebra.lmul` and
-as `LinearMap.mulLeft`. -/
-private theorem lmul_eq_mulLeft {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (a : A) :
-    Algebra.lmul R A a = LinearMap.mulLeft R a := by
-  ext x
-  simp
-
 section Complete
 
 variable {k : Type u} {G : Type v} [Field k] [IsAlgClosed k] [Group G] [Fintype G] [DecidableEq G]
@@ -78,8 +72,9 @@ theorem charpoly_of_inv_mul (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i
   let F := fourierAlgEquiv ρ hind hcard
   -- The Fourier transform carries left multiplication by `∑_g f(g) e_g` to that by the blocks.
   rw [Matrix.charpoly_of_inv_mul_eq_charpoly_mulLeft, ← LinearEquiv.charpoly_conj F.toLinearEquiv,
-    AlgEquiv.linearEquivConj_mulLeft, ← lmul_eq_mulLeft, Algebra.charpoly_lmul_pi]
-  simp only [lmul_eq_mulLeft, LinearMap.charpoly_mulLeft]
+    AlgEquiv.linearEquivConj_mulLeft, ← Algebra.lsmul_eq_mulLeft, ← Algebra.lmul_eq_lsmul,
+    Algebra.charpoly_lmul_pi]
+  simp only [Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft, LinearMap.charpoly_mulLeft]
   simp [F]
 
 end Complete

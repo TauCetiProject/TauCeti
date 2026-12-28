@@ -89,7 +89,8 @@ theorem charpoly_adjMatrix_mulCayley [∀ i, FiniteDimensional ℂ (W i)]
   let _ : Invertible (Nat.card Γ : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   have h : ((mulCayley (S : Set Γ)).adjMatrix ℂ).charpoly =
       ∏ i, (LinearMap.charpoly (∑ s ∈ S, ρ i s)) ^ finrank ℂ (W i) := by
-    rw [adjMatrix_mulCayley (S := (S : Set Γ)) ℂ (by rw [← Finset.coe_inv, hS]) h1]
+    rw [adjMatrix_mulCayley (S := (S : Set Γ)) ℂ (by rw [← Finset.coe_inv, hS])
+      (Finset.mem_coe.not.2 h1)]
     simp only [Finset.mem_coe]
     rw [charpoly_of_inv_mul ρ hind hcard fun g ↦ if g ∈ S then 1 else 0]
     simp [ite_smul, Finset.sum_ite_mem]
@@ -100,7 +101,9 @@ theorem charpoly_adjMatrix_mulCayley [∀ i, FiniteDimensional ℂ (W i)]
     (fun i ↦ (LinearMap.charpoly (∑ s ∈ S, ρ i s)) ^ finrank ℂ (W i))
     (fun i _ ↦ pow_ne_zero _ (LinearMap.charpoly_monic _).ne_zero) fun z ↦ ({z} : Multiset ℂ)
   simp only [Multiset.sum_map_singleton, roots_pow] at hprod
-  rwa [h, hprod] at hroots
+  rw [h, hprod, show ⇑Complex.ofRealHom = ((↑) : ℝ → ℂ) from
+    funext Complex.ofRealHom_eq_coe] at hroots
+  exact hroots
 
 /-- **Cayley graphs of normal connection sets.** For a complete family of irreducible complex
 representations `ρ i` of a finite group and a symmetric `S` avoiding `1` and closed under
@@ -118,7 +121,8 @@ theorem charpoly_adjMatrix_mulCayley_of_conj (ρ : ∀ i, Representation ℂ Γ 
     ⟨fun hg ↦ by simpa [mul_assoc] using hconj h⁻¹ _ hg, hconj h g⟩
   let f : ClassFunction ℂ Γ := ⟨fun g ↦ if g ∈ S then 1 else 0,
     ClassFunction.mem_iff.2 fun g h ↦ by simp only [hmem]⟩
-  rw [adjMatrix_mulCayley (S := (S : Set Γ)) ℂ (by rw [← Finset.coe_inv, hS]) h1]
+  rw [adjMatrix_mulCayley (S := (S : Set Γ)) ℂ (by rw [← Finset.coe_inv, hS])
+    (Finset.mem_coe.not.2 h1)]
   simp only [Finset.mem_coe]
   rw [ClassFunction.charpoly_of_inv_mul ρ hind hcard f]
   simp [f, Representation.character, ite_mul, Finset.sum_ite_mem]

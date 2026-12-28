@@ -61,11 +61,10 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 
 ## Implementation notes
 
-These declarations live in `TauCeti.Representation`, not in the root `Representation` namespace, so
-dot notation on a representation does not reach them: they are applied as `centralCharacter ρ`. The
-exception is `Representation.sum_mul_character_mul_mul_character_one`, which mentions no central
-character in its statement and lives in the root namespace, so that it applies as
-`ρ.sum_mul_character_mul_mul_character_one`.
+Most declarations live in `TauCeti.Representation` and are applied as in `centralCharacter ρ`.
+The two theorems `Representation.sum_mul_character_mul_mul_character_one` and
+`Representation.sum_classFunction_smul_eq_smul_one` live in the root `Representation` namespace
+and support dot notation on `ρ`.
 
 ## References
 
