@@ -402,7 +402,8 @@ private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : (Matrix.of ![A *�
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [← orbitSymbol_add hA 1, ← zero_add (k + 1), orbitSymbol_add_left hA hmz, zero_add,
       orbitSymbol, orbitSymbol]
-    refine extendedPreBloch.mk_of_projCrossRatio_swap_first_second (det_of_mul_det_of_ne_zero_or ?_ ?_)
+    refine extendedPreBloch.mk_of_projCrossRatio_swap_first_second
+      (det_of_mul_det_of_ne_zero_or ?_ ?_)
     · simpa [det_of_swap v] using hv
     · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_of_pow_mulVec_pow_mulVec hA v]
       simpa using hv
@@ -418,15 +419,6 @@ private theorem orbitSum_self (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).
 
 end Orbit
 
-/-- Every element of `F` is the trace of a matrix of determinant one for which some vector is not
-an eigenvector, namely of a companion matrix. -/
-private theorem exists_det_eq_one_trace_eq (δ : F) :
-    ∃ (A : Matrix (Fin 2) (Fin 2) F) (v : Fin 2 → F),
-      A.det = 1 ∧ A.trace = δ ∧ (Matrix.of ![A *ᵥ v, v]).det ≠ 0 := by
-  obtain ⟨v, hv⟩ := exists_det_mulVec_ne_zero_fin_two (companionFinTwo_notMem_range_scalar δ 1)
-  exact ⟨companionFinTwo δ 1, v, det_companionFinTwo δ 1, trace_companionFinTwo δ 1, by
-    rwa [det_of_swap, neg_ne_zero]⟩
-
 /-! ### Torsion and change of root -/
 
 namespace extendedPreBloch
@@ -435,7 +427,8 @@ namespace extendedPreBloch
 quantum integer `[m]` vanishes. -/
 theorem quantumOrder_nsmul_mk_cyclotomicEtaSum {n m : ℕ} {δ : F} (hn : qInt F δ n = 0)
     (hm : quantumOrder δ = m) : m • mk F (cyclotomicEtaSum n δ) = 0 := by
-  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
+  obtain ⟨A, v, rfl, hA, hv'⟩ := exists_trace_eq_det_eq_fin_two δ 1
+  have hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0 := by rwa [det_of_swap, neg_ne_zero]
   rw [mk_cyclotomicEtaSum_eq_orbitSum hA hv, nsmul_orbitSum_one_one hA hv hn hm]
 
 /-- If `[n] = 0`, then the class of the eta sum over `k mod n` is killed by `n`. -/
@@ -472,7 +465,8 @@ theorem mk_cyclotomicEtaSum_eval_C {n k : ℕ} {δ : F} (hn : qInt F δ n = 0) (
   · simp [cyclotomicEtaSum_def]
   obtain ⟨m, hm⟩ := exists_quantumOrder_eq_of_qInt_eq_zero hpos hn
   obtain ⟨hm0, hmz, hmin⟩ := (quantumOrder_eq_natCast_iff _ _).1 hm
-  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
+  obtain ⟨A, v, rfl, hA, hv'⟩ := exists_trace_eq_det_eq_fin_two δ 1
+  have hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0 := by rwa [det_of_swap, neg_ne_zero]
   -- Only the residue `r` of `k` modulo the quantum order `m` matters.
   have hr : qInt F A.trace (k % m) ^ 2 = qInt F A.trace k ^ 2 :=
     (periodic_qInt_sq_of_qInt_eq_zero hmz).map_mod_nat k

@@ -44,8 +44,8 @@ theorem qInt_add_one_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0)
     qInt R δ (m + 1) ^ 2 = 1 := by
   simpa [h, add_comm 1 m, sq, eq_comm] using qInt_add_qInt_mul_qInt δ 1 m
 
-/-- If `[m] = 0`, then a shift of the index by `m` multiplies every quantum integer by the sign
-`[m + 1]`. -/
+/-- If `[m] = 0`, then a shift of the index by `m` multiplies every quantum integer by
+`[m + 1]`, whose square is one (`TauCeti.qInt_add_one_sq_of_qInt_eq_zero`). -/
 theorem qInt_add_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) (n : ℕ) :
     qInt R δ (n + m) = qInt R δ (m + 1) * qInt R δ n := by
   have hn := qInt_add_qInt_mul_qInt δ n m
@@ -65,8 +65,10 @@ theorem qInt_gcd_eq_zero {δ : R} {m n : ℕ} (hm : qInt R δ m = 0) (hn : qInt 
   | H1 m n _ ih =>
     rw [Nat.gcd_rec]
     refine ih ?_ hm
-    -- With `N = m (n / m)` also `[N] = 0`, so `[n] = [n % m + N] = [N + 1] [n % m]`, `[N + 1]² = 1`.
-    have hN : qInt R δ (m * (n / m)) = 0 := zero_dvd_iff.1 (hm ▸ qInt_dvd_qInt δ (dvd_mul_right m _))
+    -- With `N = m (n / m)` also `[N] = 0`, so `[n] = [n % m + N] = [N + 1] [n % m]`, where
+    -- `[N + 1]² = 1`.
+    have hN : qInt R δ (m * (n / m)) = 0 :=
+      zero_dvd_iff.1 (hm ▸ qInt_dvd_qInt δ (dvd_mul_right m _))
     rw [← Nat.mod_add_div n m, qInt_add_of_qInt_eq_zero hN] at hn
     exact (IsUnit.of_pow_eq_one (qInt_add_one_sq_of_qInt_eq_zero hN)
       two_ne_zero).mul_right_eq_zero.1 hn

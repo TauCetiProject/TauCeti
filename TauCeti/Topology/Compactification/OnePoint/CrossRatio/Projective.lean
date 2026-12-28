@@ -19,9 +19,9 @@ line `ℙ¹(F) = F ∪ {∞}`, here `OnePoint F`:
 `projCrossRatio u v w z = ([z, u] [w, v]) / ([z, v] [w, u])`,
 
 computed with the projective quotient `OnePoint.projDiv`. On vectors representing four points of
-the projective line with nonzero denominator it is the scalar cross-ratio
-`Projectivization.crossRatio` (`TauCeti.projCrossRatio_eq_coe_crossRatio`), normalized by
-`(0, ∞, 1, x) ↦ x` in column coordinates. Unlike the scalar, it also has the expected value when
+the projective line with `[u] ≠ [v]` and `[w] ≠ [z]`, and with nonzero denominator, it is the scalar
+cross-ratio `Projectivization.crossRatio` (`TauCeti.projCrossRatio_eq_coe_crossRatio`), normalized
+by `(0, ∞, 1, x) ↦ x` in column coordinates. Unlike the scalar, it also has the expected value when
 two of the points coincide. If `u, v` are independent and `w, z` are independent, then the value is
 `0` for `z ∥ u` or `w ∥ v`, and `∞` for `z ∥ v` or `w ∥ u`. If only one of these two pairs is
 independent, and neither of its vectors is proportional to one of the other two, then the value is
@@ -90,8 +90,9 @@ theorem projCrossRatio_eq_one_iff {u v w z : Fin 2 → F} (hzv : (of ![z, v]).de
   rw [projCrossRatio_def, coe_projDiv_coe _ h, OnePoint.coe_eq_coe, div_eq_one_iff_eq h, eq_comm,
     ← sub_eq_zero, det_of_mul_det_of_sub, mul_eq_zero]
 
-/-- On representatives of points of the projective line, with nonzero denominator, the projective
-cross-ratio is the scalar cross-ratio `Projectivization.crossRatio`. -/
+/-- On representatives of points of the projective line with `[u] ≠ [v]` and `[w] ≠ [z]`, and with
+nonzero denominator, the projective cross-ratio is the scalar cross-ratio
+`Projectivization.crossRatio`. -/
 theorem projCrossRatio_eq_coe_crossRatio {u v w z : Fin 2 → F} (hu : u ≠ 0) (hv : v ≠ 0)
     (hw : w ≠ 0) (hz : z ≠ 0) (huv : Projectivization.mk F u hu ≠ Projectivization.mk F v hv)
     (hwz : Projectivization.mk F w hw ≠ Projectivization.mk F z hz)
