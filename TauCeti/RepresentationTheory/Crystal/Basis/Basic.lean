@@ -43,6 +43,7 @@ integrable module, has crystal bases for the operators defined by its own string
 ## Main results
 
 * `TauCeti.IsCrystalBasis.comp_index`: restriction to fewer operators.
+* `TauCeti.IsCrystalBasis.of_forall_exists_le`: change of the subspaces `P_μ`.
 * `TauCeti.IsCrystalBasis.symm`: the definition is symmetric in the `Fₖ` and `Eₖ`.
 * `TauCeti.IsCrystalBasis.linearIndependent`: `B` is linearly independent over `K`.
 * `TauCeti.IsCrystalBasis.F_sub_mem_iff_of_sub_mem`,
@@ -134,6 +135,16 @@ theorem comp_index (h : IsCrystalBasis F E P L B) {κ' : Type*} (g : κ' → κ)
   F_mem_or_exists k := h.F_mem_or_exists (g k)
   E_mem_or_exists k := h.E_mem_or_exists (g k)
   F_sub_mem_iff k := h.F_sub_mem_iff (g k)
+
+/-- **Change of the subspaces.** If every `P_μ` is contained in some `P'_ν`, then a crystal basis
+for the subspaces `P_μ` is a crystal basis for the subspaces `P'_ν`. -/
+theorem of_forall_exists_le {X' : Type*} {P' : X' → Submodule K V} (h : IsCrystalBasis F E P L B)
+    (hP : ∀ μ, ∃ ν, P μ ≤ P' ν) : IsCrystalBasis F E P' L B where
+  __ := h
+  le_iSup := h.le_iSup.trans <| iSup_mono' fun μ => (hP μ).imp fun _ hν => inf_le_inf_left L hν
+  exists_mem b hb :=
+    have ⟨μ, hμ⟩ := h.exists_mem b hb
+    (hP μ).imp fun _ hν => hν hμ
 
 /-! ### The basis of `L / 𝔪 L` -/
 
