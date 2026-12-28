@@ -23,8 +23,10 @@ process without negative jumps:
   `TauCeti.Cadlag.measurable_negPath`).
 * `TauCeti.Cadlag.firstPassageBelow a x` is the first time `x` passes strictly below the level
   `-a`, the first-passage time `TauCeti.Cadlag.firstPassage` of the negated path. At a finite
-  passage time the path is at most `-a` (`TauCeti.Cadlag.apply_firstPassageBelow_le`). The passage
-  time is nondecreasing and right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
+  passage time the path is at most `-a` (`TauCeti.Cadlag.apply_firstPassageBelow_le`). It is
+  equal to `-a` there if it starts at least at `-a` and has no negative jump at that time
+  (`TauCeti.Cadlag.apply_firstPassageBelow`). The passage time is nondecreasing and
+  right-continuous in `a` (`TauCeti.Cadlag.monotone_firstPassageBelow`,
   `TauCeti.Cadlag.isRightContinuous_firstPassageBelow`).
 * `TauCeti.Cadlag.runningInf x` is the running infimum `I t = inf_{s ≤ t} x s` of `x`, the
   negated running supremum of the negated path, again a càdlàg path: its value at `t` is
@@ -33,7 +35,8 @@ process without negative jumps:
   Borel measurable (`TauCeti.Cadlag.measurable_runningInf`).
 * `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
-  nonnegative, vanishes at time `0`, and is Borel measurable in the path
+  nonnegative, vanishes at time `0` and at every first-passage time below a level
+  (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
   (`TauCeti.Cadlag.measurable_reflected`).
 
 The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
@@ -190,6 +193,16 @@ theorem apply_firstPassageBelow_le (h : firstPassageBelow a x ≠ ⊤) :
   rw [firstPassageBelow_def] at h ⊢
   simpa only [negPath_apply, le_neg] using le_apply_firstPassage h
 
+/-- **Continuous passage below a level.** If a path starts at least at `-a` and has no negative jump
+at its first-passage time below `-a`, then it equals `-a` at that time, when it is finite. -/
+theorem apply_firstPassageBelow
+    (hx : leftLim x (firstPassageBelow a x).toNNReal ≤ x (firstPassageBelow a x).toNNReal)
+    (h0 : -a ≤ x 0) (h : firstPassageBelow a x ≠ ⊤) :
+    x (firstPassageBelow a x).toNNReal = -a := by
+  rw [firstPassageBelow_def] at hx h ⊢
+  simpa only [negPath_apply, neg_eq_iff_eq_neg] using
+    apply_firstPassage (x := negPath x) (by simpa using hx) (by simpa using neg_le.1 h0) h
+
 /-- The first-passage time below `-a` is nondecreasing in `a`. -/
 theorem monotone_firstPassageBelow (x : Cadlag ℝ) : Monotone fun a ↦ firstPassageBelow a x := by
   simpa only [firstPassageBelow_def] using monotone_firstPassage (negPath x)
@@ -254,6 +267,13 @@ theorem le_runningInf_of_lt_firstPassageBelow (h : (t : ℝ≥0∞) < firstPassa
   exact neg_le_neg (runningSup_le_of_lt_firstPassage (x := negPath x)
     (by rw [← firstPassageBelow_def]; exact h))
 
+/-- At its first-passage time below a level, every path equals its running infimum. If the passage
+time is infinite, this is the equality of the two at time `0`, the junk value of
+`ENNReal.toNNReal`. -/
+@[simp] theorem runningInf_firstPassageBelow (a : ℝ) (x : Cadlag ℝ) :
+    runningInf x (firstPassageBelow a x).toNNReal = x (firstPassageBelow a x).toNNReal := by
+  rw [firstPassageBelow_def, runningInf_apply, runningSup_firstPassage, negPath_apply, neg_neg]
+
 /-- The first-passage time below `-a` is at most `t` when the running infimum falls below
 `-a` by time `t`. -/
 theorem firstPassageBelow_le_of_runningInf_lt (h : runningInf x t < -a) :
@@ -302,6 +322,12 @@ theorem measurable_reflected : Measurable (reflected : Cadlag ℝ → Cadlag ℝ
 /-- The reflected path vanishes at time `0`. -/
 @[simp] theorem reflected_zero : reflected x 0 = 0 := by
   rw [reflected_apply, runningInf_zero, sub_self]
+
+/-- The reflected path vanishes at the first-passage time of the path below a level: there the path
+equals its running infimum. -/
+@[simp] theorem reflected_firstPassageBelow (a : ℝ) (x : Cadlag ℝ) :
+    reflected x (firstPassageBelow a x).toNNReal = 0 := by
+  rw [reflected_apply, runningInf_firstPassageBelow, sub_self]
 
 end RunningInf
 
