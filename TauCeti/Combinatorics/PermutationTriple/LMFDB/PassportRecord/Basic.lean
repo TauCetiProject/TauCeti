@@ -11,12 +11,13 @@ public import TauCeti.Data.Multiset.Sort
 /-!
 # Passport records
 
-A passport record mirrors one row of the LMFDB table of Belyi passports: the stored fields
+A passport record follows one row of the LMFDB table of Belyi passports: the stored fields
 `plabel`, `deg`, `group`, `abc`, `a_s`/`b_s`/`c_s`, `lambdas`, `g`, `geomtype`, `pass_size`,
-`num_orbits`, `maxdegbf`, `is_primitive`, `primitivization`, `aut_group` and `triples`, parsed
-into Lean data. Two fields carry certificate data besides their stored strings: the
-primitivization carries a block of sheets, and the automorphism group carries a list of
-generators.
+`num_orbits`, `maxdegbf`, `is_primitive`, `primitivization` and `triples`, parsed into Lean data,
+and data for the automorphism group. Besides its stored label, the primitivization carries a block
+of sheets as certificate data. The LMFDB column `aut_group` stores no name: it stores a list of
+permutations generating the automorphism group. The record has a list of generators in its place,
+`autGroupGenerators`, and also a name for the group, `autGroup`, which is not LMFDB data.
 
 `TauCeti.PermutationTriple.LMFDB.PassportRecord.IsValidAt` states what such a row asserts about
 the passport of a connected triple `t`, which must be one of the stored triples and on whose
@@ -80,9 +81,11 @@ namespace LMFDB
 /-- A row of the LMFDB table of Belyi passports in degree `n`, with its stored fields parsed into
 Lean data. The stored degree is the field `deg`, which validity identifies with `n`.
 
-Besides the stored fields, the primitivization and the automorphism group carry certificate data:
-a block of sheets and a list of generators, read on the sheets of a stored triple. The stored
-triples are recorded in this library's multiplication convention, in which a triple satisfies
+Three fields are not copied from the row. The block of sheets `primitivizationBlock` is certificate
+data added here. The generators `autGroupGenerators` take the place of the column `aut_group`, which
+is also a list of generating permutations, but they need not be the permutations stored there. Both
+are read on the sheets of a stored triple. The name `autGroup` has no counterpart in the row. The
+stored triples are recorded in this library's multiplication convention, in which a triple satisfies
 `σinf * σ1 * σ0 = 1`. -/
 structure PassportRecord (n : ℕ) where
   /-- The stored passport label. It is carried as a string and is not interpreted here. -/
@@ -114,9 +117,12 @@ structure PassportRecord (n : ℕ) where
   /-- A block of sheets of the reference triple, certifying the primitivization: its translates
   form the block system whose quotient is the primitivization. -/
   primitivizationBlock : Finset (Fin n)
-  /-- The stored name of the automorphism group. It is carried as a string. -/
+  /-- A name for the automorphism group, carried as a string. It is not LMFDB data: the column
+  `aut_group` stores generating permutations, whose counterpart is `autGroupGenerators`. -/
   autGroup : String
-  /-- Generators of the automorphism group of the reference triple, certifying `autGroup`. -/
+  /-- Generators of the automorphism group of the reference triple, as permutations of its sheets.
+  The LMFDB column `aut_group` also stores a list of generating permutations, but this list need not
+  be equal to it. -/
   autGroupGenerators : List (Perm (Fin n))
   /-- The stored permutation triples, in this library's multiplication convention. -/
   triples : List (PermutationTriple n)

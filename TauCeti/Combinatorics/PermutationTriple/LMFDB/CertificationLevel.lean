@@ -116,7 +116,9 @@ namespace PassportRecord
 
 /-- The stored fields of a `PassportRecord`: the columns of the LMFDB table of Belyi passports,
 except the row identifier `id` and the older label `BelyiDB_plabel`. The stored search orders `a_s`,
-`b_s`, `c_s` form the single field `sortedAbc`. -/
+`b_s`, `c_s` form the single field `sortedAbc`. In place of the column `aut_group`, which stores
+generating permutations, there is the field `autGroup`, a name for the group that is not LMFDB
+data. -/
 inductive StoredField : Type
   /-- `plabel`, the passport label. No value is certified; label semantics are separate. -/
   | plabel
@@ -157,8 +159,11 @@ inductive StoredField : Type
   Certificate data: the primitivization block, and a map row valid for the passport of the
   quotient. Theorem: `BelyiRecord.IsPrimitivizationOf`. -/
   | primitivization
-  /-- `aut_group`, the name of the automorphism group. No value is certified: the name is not
-  parsed into a group, so it is not related to the automorphism-group generators of the row. -/
+  /-- A name for the automorphism group. It is not the value of the column `aut_group`, which is a
+  list of generating permutations; the counterpart of that list is the certificate data
+  `PassportRecord.autGroupGenerators`, with theorem `IsValidAt.closure_autGroupGenerators`. No value
+  of the name is certified: the name is not parsed into a group, so it is not related to these
+  generators. -/
   | autGroup
   /-- `triples`, triples in the passport. Certificate data: the stored triples themselves. Theorem:
   `IsValidAt.hasPassport_of_mem_triples`. -/
