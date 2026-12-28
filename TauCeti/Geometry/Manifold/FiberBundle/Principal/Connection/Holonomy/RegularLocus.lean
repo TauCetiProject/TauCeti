@@ -55,6 +55,8 @@ The topology of `ℱ` is the quotient of the weak Whitney topology on flat conne
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.smul_mem_framedFlatRegularLocus_iff`: the regular locus is invariant
+  under the residual action of the gauge group.
 * `TauCeti.PrincipalBundle.mk_mem_framedFlatRegularLocus_iff`: the regular locus in terms of
   parallel sections, for compact `G`.
 * `TauCeti.PrincipalBundle.isManifold_framedFlatRegularLocus`: the regular locus is a smooth
@@ -115,6 +117,16 @@ theorem mem_framedFlatRegularLocus_iff {c : framedFlatModuli IB IG hβ y₀} :
       framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c ∈
         Lie.homRegularLocus IG G (FundamentalGroup B b₀) :=
   Iff.rfl
+
+/-- **The regular locus is invariant under the residual action** of the gauge group modulo the based
+gauge group, which changes the holonomy by conjugation. Not `@[simp]`:
+`mem_framedFlatRegularLocus_iff` rewrites the left-hand side. -/
+theorem smul_mem_framedFlatRegularLocus_iff (q : gaugeGroup G P IB IG ⧸ basedGaugeGroup IB IG y₀)
+    {c : framedFlatModuli IB IG hβ y₀} :
+    q • c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ ↔
+      c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ := by
+  rw [mem_framedFlatRegularLocus_iff, mem_framedFlatRegularLocus_iff,
+    framedFlatModuliHolonomy_smul, Lie.conjAct_smul_mem_homRegularLocus_iff]
 
 variable (IB IG y₀) in
 /-- The holonomy map from the regular locus of the framed moduli space of flat connections to the
@@ -242,7 +254,8 @@ theorem contMDiff_framedFlatRegularLocus_iff {f : M → framedFlatRegularLocus I
 end Smooth
 
 /-- **The holonomy along every element of the fundamental group is smooth** on the regular locus. -/
-theorem contMDiff_framedFlatModuliHolonomy_apply (γ : FundamentalGroup B b₀) :
+theorem contMDiff_framedFlatModuliHolonomy_apply_framedFlatRegularLocus
+    (γ : FundamentalGroup B b₀) :
     letI := framedFlatRegularLocusChartedSpace IB IG hβ y₀ hy₀ hΦ hΦ' e
     ContMDiff 𝓚 IG ∞ fun c : framedFlatRegularLocus IB IG hβ y₀ hy₀ ↦
       framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c γ :=
@@ -275,8 +288,8 @@ def framedFlatRegularLocusTangentEquiv :
         (framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c))) :=
   letI := Lie.homRegularLocusChartedSpace hΦ hΦ' e
   letI := framedFlatRegularLocusChartedSpace IB IG hβ y₀ hy₀ hΦ hΦ' e
-  ((isLocalDiffeomorph_framedFlatRegularLocusHolonomy hβ hy₀ hΦ hΦ' e c
-    ).mfderivToContinuousLinearEquiv (by simp)).toLinearEquiv.trans
+  ((isLocalDiffeomorph_framedFlatRegularLocusHolonomy hβ hy₀ hΦ hΦ' e
+    ).mfderivToContinuousLinearEquiv (by simp) c).toLinearEquiv.trans
       (Lie.homRegularLocusTangentEquiv hΦ hΦ' e (framedFlatRegularLocusHolonomy IB IG hβ y₀ hy₀ c))
 
 /-- The cocycle of a tangent vector `v` at the class `c` with holonomy `ρ` takes at `γ` the value
@@ -294,10 +307,18 @@ theorem framedFlatRegularLocusTangentEquiv_apply (γ : FundamentalGroup B b₀) 
   have h := mfderiv_comp_apply c
     ((Lie.contMDiff_eval_homRegularLocus hΦ hΦ' e γ).mdifferentiableAt (by simp))
     (hd.contMDiff.mdifferentiableAt (x := c) (by simp)) v
+  have hv : hd.mfderivToContinuousLinearEquiv (by simp) c v =
+      mfderiv 𝓚 𝓚 (framedFlatRegularLocusHolonomy IB IG hβ y₀ hy₀) c v :=
+    DFunLike.congr_fun (hd.mfderivToContinuousLinearEquiv_coe (by simp) c) v
+  rw [← hv] at h
   rw [framedFlatRegularLocusTangentEquiv]
+  -- By definition the composite equivalence applies its two factors in turn, and the point
+  -- `framedFlatRegularLocusHolonomy c` is the representation `framedFlatModuliHolonomy c`. The
+  -- types of the cocycles agree only through this second identity, so `LinearEquiv.trans_apply`
+  -- does not rewrite here.
   exact (Lie.homRegularLocusTangentEquiv_apply hΦ hΦ' e
     (framedFlatRegularLocusHolonomy IB IG hβ y₀ hy₀ c) γ
-    (mfderiv 𝓚 𝓚 (framedFlatRegularLocusHolonomy IB IG hβ y₀ hy₀) c v)).trans
+    (hd.mfderivToContinuousLinearEquiv (by simp) c v)).trans
       (congrArg (mulRightInvariantVectorFieldEquiv IG
         (framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c γ)).symm h.symm)
 

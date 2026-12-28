@@ -16,8 +16,8 @@ import TauCeti.RepresentationTheory.Invariants
 Let `G` be a finite-dimensional real Lie group with Lie algebra `𝔤`, whose centre is `𝔷`, and let
 `Γ` be a group. A homomorphism `ρ : Γ →* G` makes `𝔤` a representation `Ad ∘ ρ` of `Γ`. Its fixed
 vectors `𝔤^ρ` form the Lie algebra of the centralizer of `ρ(Γ)` in `G`. The **regular locus**
-(`TauCeti.Lie.homRegularLocus`) is the set of the `ρ` for which this Lie algebra is as small as
-possible: every vector fixed by `Ad ∘ ρ` is central.
+(`TauCeti.Lie.homRegularLocus`) is the set of the `ρ` for which every vector fixed by `Ad ∘ ρ` is
+central, that is, `𝔤^ρ ≤ 𝔷`.
 
 If `G` is connected then `𝔷 ≤ 𝔤^ρ` for every `ρ`, so the locus is given by the equation `𝔤^ρ = 𝔷`
 (`TauCeti.Lie.mem_homRegularLocus_iff_invariants_eq`), or `dim 𝔤^ρ ≤ dim 𝔷`
@@ -102,7 +102,8 @@ theorem conjAct_smul_mem_homRegularLocus_iff (k : ConjAct G) :
     simpa only [ContinuousLinearMap.comp_apply,
       adjointContinuousLinearMap_inv_adjointContinuousLinearMap] using
       congrArg (adjointContinuousLinearMap (I := I) (ConjAct.ofConjAct k)⁻¹) h
-  exact adjointContinuousLinearMap_mem_center_iff.1 hY
+  rw [← tangentAd_apply] at hY
+  exact (LieEquiv.apply_mem_center_iff _).1 hY
 
 /-- **If the Lie algebra is abelian, every homomorphism is in the regular locus.** -/
 theorem homRegularLocus_eq_univ [IsLieAbelian (GroupLieAlgebra I G)] :

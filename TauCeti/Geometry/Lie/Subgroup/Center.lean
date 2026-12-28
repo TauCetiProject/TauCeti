@@ -84,8 +84,6 @@ nontrivial monodromy.
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
 * `TauCeti.Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center`: for `G` with finitely
   many components, for instance compact, the adjoint orbit of a central vector is finite.
-* `TauCeti.Lie.adjointContinuousLinearMap_mem_center_iff`: the adjoint action of every element of
-  `G` preserves the centre.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
 * `TauCeti.Lie.invariants_adjointRepresentation_le_center`: conversely, for any `G`, a vector
@@ -412,23 +410,6 @@ theorem coe_toRepresentation_centerSubrepresentation_apply (g : G)
   exact h.symm
 
 /-! ### Disconnected Lie groups -/
-
-omit [T2Space G] in
-/-- **The adjoint action preserves the centre of the tangent Lie algebra**: `Ad_g X` is central
-exactly when `X` is. The element `g` is arbitrary, and `Ad_g` need not fix the central elements if
-the group is disconnected. Not `@[simp]`: `adjointContinuousLinearMap_apply` rewrites the left-hand
-side. -/
-theorem adjointContinuousLinearMap_mem_center_iff {g : G} {X : GroupLieAlgebra I G} :
-    adjointContinuousLinearMap (I := I) g X ∈ center ℝ (GroupLieAlgebra I G) ↔
-      X ∈ center ℝ (GroupLieAlgebra I G) := by
-  have h (g : G) (X : GroupLieAlgebra I G) (hX : X ∈ center ℝ (GroupLieAlgebra I G)) :
-      adjointContinuousLinearMap (I := I) g X ∈ center ℝ (GroupLieAlgebra I G) := by
-    rw [LieModule.mem_maxTrivSubmodule] at hX ⊢
-    intro Y
-    rw [← adjointContinuousLinearMap_adjointContinuousLinearMap_inv g Y,
-      ← adjointContinuousLinearMap_lie, hX, map_zero]
-  refine ⟨fun hX ↦ ?_, h g X⟩
-  simpa only [adjointContinuousLinearMap_inv_adjointContinuousLinearMap] using h g⁻¹ _ hX
 
 section IdentityComponent
 

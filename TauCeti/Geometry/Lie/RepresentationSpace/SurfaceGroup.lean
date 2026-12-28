@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Geometry.Lie.Adjoint.WordMap
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ConstantRank.Level
@@ -136,7 +137,7 @@ private theorem mfderivRank_relatorMap_le [PreconnectedSpace G]
   have h₂ := (hB.comp (FreeGroup.lift x)).finrank_coinvariantsKer_add_finrank_invariants hB'
   have h₃ := Submodule.finrank_mono
     (center_le_invariants_adjointRepresentation_comp (I := I) (FreeGroup.lift x))
-  have h₄ := mfderivRank_lift_apply (I := I) x (orientableRelator g 0)
+  have h₄ := mfderivRank_freeGroupLift_apply (I := I) x (orientableRelator g 0)
   unfold relatorMap
   omega
 
@@ -149,12 +150,9 @@ private theorem mfderivRank_relatorMap_add_finrank_invariants
       finrank ℝ (Representation.invariants ((adjointRepresentation ℝ I G).comp ρ)) =
         finrank ℝ E := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hlift : FreeGroup.lift (fun x ↦ ρ (PresentedGroup.of x)) =
-      ρ.comp (PresentedGroup.mk {orientableRelator g 0}) := FreeGroup.ext_hom _ _ fun x ↦ by
-    rw [FreeGroup.lift_apply_of, MonoidHom.comp_apply, PresentedGroup.of]
-  have h := mfderivRank_lift_apply (I := I) (fun x ↦ ρ (PresentedGroup.of x))
+  have h := mfderivRank_freeGroupLift_apply (I := I) (fun x ↦ ρ (PresentedGroup.of x))
     (orientableRelator g 0)
-  rw [hlift, ← MonoidHom.comp_assoc,
+  rw [PresentedGroup.freeGroupLift_comp_of, ← MonoidHom.comp_assoc,
     _root_.Representation.range_foxMap_orientableRelator] at h
   unfold relatorMap
   rw [h]
@@ -174,12 +172,6 @@ section Fibre
 
 variable (e : Orientable g 0 ≃* Γ)
 
-private theorem closure_range_generators :
-    Subgroup.closure (range fun x : OrientableGenerator g 0 ↦ e (PresentedGroup.of x)) = ⊤ := by
-  have h := congrArg (Subgroup.map e.toMonoidHom)
-    (PresentedGroup.closure_range_of {orientableRelator g 0})
-  rwa [MonoidHom.map_closure, ← range_comp, Subgroup.map_top_of_surjective _ e.surjective] at h
-
 omit [TopologicalSpace G] in
 private theorem comp_equiv_apply (ρ : Γ →* G) :
     (fun x : OrientableGenerator g 0 ↦ ρ (e (PresentedGroup.of x))) =
@@ -188,20 +180,11 @@ private theorem comp_equiv_apply (ρ : Γ →* G) :
   rfl
 
 omit [TopologicalSpace G] in
-/-- Substituting the values of a representation for the letters of a word evaluates the
-representation at the word. -/
-private theorem lift_eval (ρ : Γ →* G) :
-    FreeGroup.lift (fun x ↦ ρ (e (PresentedGroup.of x))) =
-      (ρ.comp e.toMonoidHom).comp (PresentedGroup.mk {orientableRelator g 0}) :=
-  -- `PresentedGroup.of x` is by definition the class of the letter `x`.
-  FreeGroup.ext_hom _ _ fun _ ↦ FreeGroup.lift_apply_of
-
-omit [TopologicalSpace G] in
 /-- The values of a representation at the standard generators satisfy the surface relation. -/
 private theorem relatorMap_eval (ρ : Γ →* G) :
     relatorMap G g (fun x ↦ ρ (e (PresentedGroup.of x))) = 1 := by
-  rw [relatorMap, lift_eval, MonoidHom.comp_apply, PresentedGroup.one_of_mem (mem_singleton _),
-    map_one]
+  rw [relatorMap, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply,
+    PresentedGroup.one_of_mem (mem_singleton _), map_one]
 
 variable [PreconnectedSpace G]
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
@@ -239,8 +222,8 @@ private def toFibre (ρ : homRegularLocus I G Γ) :
 private theorem isEmbedding_toFibre : IsEmbedding (toFibre e hB hB') := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   refine (IsEmbedding.of_comp_iff (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)).1 ?_
-  exact (PointwiseTopology.isEmbedding_eval_generators
-    (closure_range_generators e)).comp IsEmbedding.subtypeVal
+  exact (PointwiseTopology.isEmbedding_eval_generators ((e.closure_range_comp_eq_top_iff _).2
+    (PresentedGroup.closure_range_of _))).comp IsEmbedding.subtypeVal
 
 private theorem surjective_toFibre : Surjective (toFibre e hB hB') := by
   rintro ⟨⟨x, hx⟩, hx'⟩
@@ -371,7 +354,7 @@ theorem contMDiff_eval_homRegularLocus (γ : Γ) :
   obtain ⟨w, hw⟩ := PresentedGroup.mk_surjective {orientableRelator g 0} (e.symm γ)
   refine ((FreeGroup.contMDiff_lift_apply w).comp
     (isSmoothEmbedding_eval_homRegularLocus hB hB' e).contMDiff).congr fun ρ ↦ ?_
-  rw [comp_apply, lift_eval, MonoidHom.comp_apply, hw]
+  rw [comp_apply, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply, hw]
   simp
 
 section Smooth
@@ -400,8 +383,14 @@ theorem contMDiff_conjAct_smul_homRegularLocus :
         (conjAct_smul_mem_homRegularLocus_iff _).2 p.2.property⟩ : homRegularLocus I G Γ) := by
   let := homRegularLocusChartedSpace hB hB' e
   refine (contMDiff_homRegularLocus_iff hB hB' e).2 fun γ ↦ ?_
-  exact (contMDiff_fst.mul ((contMDiff_eval_homRegularLocus hB hB' e γ).comp contMDiff_snd)).mul
-    contMDiff_fst.inv
+  have h : ContMDiff (I.prod 𝓚) I ∞ fun p : G × homRegularLocus I G Γ ↦
+      p.1 * p.2.val γ * p.1⁻¹ :=
+    (contMDiff_fst.mul ((contMDiff_eval_homRegularLocus hB hB' e γ).comp contMDiff_snd)).mul
+      contMDiff_fst.inv
+  refine h.congr fun p ↦ ?_
+  dsimp only
+  rw [MonoidHom.conjAct_smul_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
 
 /-! ### The tangent spaces -/
 
@@ -436,6 +425,14 @@ private def tangentToCocycles :
       simp only [map_smul]
       rfl }
 
+private theorem tangentToCocycles_apply (γ : Γ) :
+    letI := homRegularLocusChartedSpace hB hB' e
+    ∀ v : TangentSpace 𝓚 ρ, tangentToCocycles hB hB' e ρ v γ =
+      (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm
+        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) :=
+  -- This is the definition of `tangentToCocycles`.
+  fun _ ↦ rfl
+
 private theorem tangentToCocycles_injective : Injective (tangentToCocycles hB hB' e ρ) := by
   let := homRegularLocusChartedSpace hB hB' e
   have hemb := isSmoothEmbedding_eval_homRegularLocus hB hB' e
@@ -445,8 +442,11 @@ private theorem tangentToCocycles_injective : Injective (tangentToCocycles hB hB
   rw [mfderiv_pi fun x ↦ (contMDiff_eval_homRegularLocus hB hB' e _).mdifferentiableAt (by simp)]
   funext x
   have h : (mulRightInvariantVectorFieldEquiv I (ρ.val (e (PresentedGroup.of x)))).symm
-      (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val (e (PresentedGroup.of x))) ρ v) = 0 :=
-    congrFun (congrArg Subtype.val hv) (e (PresentedGroup.of x))
+      (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val (e (PresentedGroup.of x))) ρ v) = 0 := by
+    rw [← tangentToCocycles_apply hB hB', hv, groupCohomology.cocycles₁.coe_zero, Pi.zero_apply]
+  -- The tangent space of `G^{2g}` is by definition the product of the tangent spaces of the
+  -- factors, so the components at `x` of the derivative and of the zero vector are those of the
+  -- product. `ContinuousLinearMap.pi_apply` does not rewrite through the tangent-space wrapper.
   exact (ContinuousLinearEquiv.map_eq_zero_iff _).1 h
 
 /-- **The tangent spaces of the regular locus are the spaces of one-cocycles** (Weil). At a
