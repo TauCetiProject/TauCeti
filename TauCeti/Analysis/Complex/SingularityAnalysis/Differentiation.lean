@@ -12,9 +12,9 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -250,15 +250,8 @@ theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
     ring
   have hsum : DifferentiableOn ℂ (M 0) (deltaDomain (max φ 0) R) :=
     fun _ hz ↦ (hd 0 hz).differentiableAt.differentiableWithinAt
-  have hmodel (n : ℕ) : EqOn (iteratedDeriv n (M 0)) (M n) (deltaDomain (max φ 0) R) := by
-    induction n with
-    | zero =>
-      rw [iteratedDeriv_zero]
-      exact fun _ _ ↦ rfl
-    | succ n ih =>
-      intro z hz
-      rw [iteratedDeriv_succ, (ih.eventuallyEq_of_mem (hopen.mem_nhds hz)).deriv_eq]
-      exact (hd n hz).deriv
+  have hmodel := iteratedDeriv_eqOn_of_derivative_tower (F := M) (n := r) hopen
+    (fun k _ _ hz ↦ hd k hz)
   have hangle := max_lt hφφ' hφ'
   rw [hzero] at hO
   have hb := iteratedDeriv_isBigO_of_isBigO hangle hR ((hf.mono hsub).sub hsum)
@@ -268,6 +261,6 @@ theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
   have hz' := deltaDomain_subset_deltaDomain hangle.le (le_refl R) hz
   have hmem := hopen.mem_nhds hz'
   rw [iteratedDeriv_sub (((hf.mono hsub).contDiffOn hopen).contDiffAt hmem)
-    ((hsum.contDiffOn hopen).contDiffAt hmem), hmodel r hz']
+    ((hsum.contDiffOn hopen).contDiffAt hmem), hmodel hz']
 
 end TauCeti
