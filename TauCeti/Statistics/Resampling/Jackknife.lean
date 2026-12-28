@@ -31,8 +31,9 @@ means: for an i.i.d. sequence `X` in a real Banach space with law `P`, `∫ ‖x
 mean `m`, and `g` differentiable near `m` with derivative `Dg` continuous at `m`, almost surely
 `n · jackknifeVariance g (X₀, …, X_{n-1}) → Var[Dg(m) X]`. No condition `Dg(m) ≠ 0` is needed;
 when `Dg(m) = 0` the limit is `0`. The proof first establishes the deterministic statement
-for a sequence whose sample means, mean squared norms and sample variances along `L`
-converge, for `g` with strict derivative `L` at `m`: the delete-one means are within
+for a sequence whose sample means and sample variances along `L` converge and whose
+mean squared norms are eventually bounded, for `g` with strict derivative `L` at `m`.
+The delete-one means are within
 `(‖M‖ + maxᵢ ‖xᵢ‖)/(n - 1)` of `M`, which is `o(1)`, and the strict derivative replaces
 `g(Mᵢ) - g(M)` by `L(Mᵢ - M)` with a uniformly small relative error.
 
@@ -159,8 +160,8 @@ theorem jackknifeVariance_linearMap (L : E →ₗ[ℝ] ℝ) (x : Fin n → E) :
 
 /-- For `g = id` on `ℝ` the jackknife variance is `s²/n`, with `s²` the sample variance. -/
 theorem jackknifeVariance_id (x : Fin n → ℝ) :
-    jackknifeVariance id x = sampleVariance x / n :=
-  jackknifeVariance_linearMap LinearMap.id x
+    jackknifeVariance id x = sampleVariance x / n := by
+  simpa only [LinearMap.id_coe, id_eq] using jackknifeVariance_linearMap LinearMap.id x
 
 end Algebra
 
@@ -209,8 +210,9 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (g : E → �
     simp only [a, b, jackknifeRemainder]
     field_simp
     ring
-  have hA : c * ∑ i, a i ^ 2 = sampleVariance (fun i ↦ L (y i)) :=
-    mul_sum_sq_eq_sampleVariance L.toLinearMap y
+  have hA : c * ∑ i, a i ^ 2 = sampleVariance (fun i ↦ L (y i)) := by
+    simpa only [a, c, ContinuousLinearMap.coe_coe] using
+      mul_sum_sq_eq_sampleVariance L.toLinearMap y
   rw [hJ, ← hA]
   -- Expand the square and bound the cross term by the Cauchy–Schwarz inequality.
   have hcs : |∑ i, a i * b i| ≤ √(∑ i, a i ^ 2) * √(∑ i, b i ^ 2) := by
@@ -270,7 +272,7 @@ private theorem eventually_norm_deleteOneMean_sub_lt {x : ℕ → E} {m : E}
 
 /-- Uniformly over a sample, the delete-one means `Mᵢ` satisfy the first-order expansion
 `g(Mᵢ) = g(M) + L(Mᵢ - M)` up to a relative error `ε`, eventually in `n`, when `L` is the strict
-derivative of `g` at the limit `m` of the sample means. -/
+derivative of `g` at `m`. -/
 private theorem eventually_abs_jackknifeRemainder_le {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E}
     {m : E} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
@@ -292,19 +294,18 @@ private theorem eventually_abs_jackknifeRemainder_le {g : E → ℝ} {L : E →L
     linarith [hb i, Metric.mem_ball.1 hn]
   simpa only [Real.norm_eq_abs, jackknifeRemainder] using hδ _ hp
 
-/-- If the mean squared norms of `x` converge, the scaled sum `(n - 1) ∑ᵢ ‖Mᵢ - M‖²` is
-eventually bounded. -/
-private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E} {s : ℝ}
-    (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s)) :
+/-- If the mean squared norms of `x` are eventually bounded, so is the scaled sum
+`(n - 1) ∑ᵢ ‖Mᵢ - M‖²`. -/
+private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E}
+    (hsq : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2))) :
     ∃ K, ∀ᶠ n : ℕ in atTop, ((n : ℝ) - 1) * ∑ i : Fin n,
       ‖deleteOneMean (fun j : Fin n ↦ x j) i - finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 ≤ K := by
-  have hlim := (tendsto_natCast_div_sub_one_atTop.const_mul 4).mul hsq
-  refine ⟨4 * 1 * s + 1, ?_⟩
-  filter_upwards [(tendsto_order.1 hlim).2 _ (lt_add_one _), eventually_ge_atTop 2] with n hn h2
-  refine le_trans ?_ hn.le
-  have hn1 : (0 : ℝ) < n - 1 := by
-    have : (2 : ℝ) ≤ n := by exact_mod_cast h2
-    linarith
+  obtain ⟨C, hC⟩ := hsq.eventually_le
+  refine ⟨8 * C, ?_⟩
+  filter_upwards [hC, eventually_ge_atTop 2] with n hn h2
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast h2
+  have hn1 : (0 : ℝ) < n - 1 := by linarith
+  have hratio : (n : ℝ) / (n - 1) ≤ 2 := (div_le_iff₀ hn1).2 (by linarith)
   -- Jensen's inequality, twice: `‖M‖² ≤ (n⁻¹ ∑ ‖xᵢ‖)² ≤ n⁻¹ ∑ ‖xᵢ‖²`.
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have hM : ‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2 ≤
@@ -333,18 +334,20 @@ private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E} {s : ℝ}
           ← mul_sum, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
           ← mul_sum]
         field_simp
-    _ ≤ 2 * ((n : ℝ) / ((n : ℝ) - 1)) * (finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2) +
-          finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) := by gcongr
+    _ ≤ 2 * 2 * (C + C) := by
+        have hMC := hM.trans hn
+        have hnonneg := (sq_nonneg _).trans hM
+        gcongr
     _ = _ := by ring
 
-/-- If the sample means and the mean squared norms of `x` converge and `g` has strict
-derivative `L` at the limit `m` of the sample means, the scaled centred sum of squares
+/-- If the sample means of `x` converge to `m`, the mean squared norms are eventually bounded and
+`g` has strict derivative `L` at `m`, the scaled centred sum of squares
 `(n - 1) ∑ᵢ (rᵢ - n⁻¹ ∑ⱼ rⱼ)²` of the remainders of the first-order expansion at the delete-one
 means tends to `0`. -/
 private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E}
-    {m : E} {s : ℝ} (hg : HasStrictFDerivAt g L m)
+    {m : E} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
-    (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s)) :
+    (hsq : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2))) :
     Tendsto (fun n : ℕ ↦ ((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g L (fun j : Fin n ↦ x j) i -
       (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L (fun j : Fin n ↦ x j) j) ^ 2) atTop (𝓝 0) := by
   set r : (n : ℕ) → Fin n → ℝ := fun n ↦ jackknifeRemainder g L (fun j ↦ x j)
@@ -378,13 +381,14 @@ private theorem tendsto_mul_sum_sq_jackknifeRemainder {g : E → ℝ} {L : E →
         exact half_lt_self ha
 
 /-- **Consistency of the jackknife variance, deterministic form.** Let `x` be a sequence in a
-real normed space whose sample means converge to `m` and whose mean squared norms converge, and
-let `g` have strict derivative `L` at `m`. If the sample variances of `L xᵢ` converge to `V`, then
+real normed space whose sample means converge to `m` and whose mean squared norms are eventually
+bounded. Let `g` have strict derivative `L` at `m`.
+If the sample variances of `L xᵢ` converge to `V`, then
 `n · jackknifeVariance g (x₀, …, x_{n-1}) → V`. -/
 theorem tendsto_mul_jackknifeVariance_of_tendsto {g : E → ℝ} {L : E →L[ℝ] ℝ} {x : ℕ → E} {m : E}
-    {s V : ℝ} (hg : HasStrictFDerivAt g L m)
+    {V : ℝ} (hg : HasStrictFDerivAt g L m)
     (hmean : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ x j)) atTop (𝓝 m))
-    (hsq : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)) atTop (𝓝 s))
+    (hsq : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ ‖x j‖ ^ 2)))
     (hvar : Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ L (x j))) atTop (𝓝 V)) :
     Tendsto (fun n : ℕ ↦ (n : ℝ) * jackknifeVariance g (fun j : Fin n ↦ x j)) atTop (𝓝 V) := by
   have hB := tendsto_mul_sum_sq_jackknifeRemainder hg hmean hsq
@@ -425,7 +429,7 @@ theorem tendsto_mul_jackknifeVariance [CompleteSpace E] [MeasurableSpace E] {Ω 
     hsl (hL2.integrable one_le_two), hsl hL2.integrable_sq] with ω h1 hsq hL hLsq
   refine tendsto_mul_jackknifeVariance_of_tendsto (x := fun i ↦ X i ω)
     (hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt (hg.mono fun _ h ↦ h.hasFDerivAt) hgc)
-    (h1.congr fun n ↦ (hfin ω n).symm) hsq ?_
+    (h1.congr fun n ↦ (hfin ω n).symm) hsq.isBoundedUnder_le ?_
   rw [variance_eq_sub hL2]
   simpa only [Pi.pow_apply] using
     tendsto_sampleVariance_of_tendsto (z := fun i ↦ L (X i ω)) hL hLsq
