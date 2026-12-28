@@ -208,10 +208,8 @@ theorem homBoundaryEnd_apply (f : S.X₁ ⟶ Y) :
 theorem exact_comp_homBoundaryEnd :
     Function.Exact (fun g : S.X₂ ⟶ Y ↦ S.f ≫ g) (homBoundaryEnd hS Y) := by
   intro f
-  have h : homBoundary ℤ hS Y f = 0 ↔ f ∈ (Linear.leftComp ℤ Y S.f).range :=
-    SetLike.ext_iff.mp (ker_homBoundary ℤ hS Y) f
-  rw [homBoundary_apply, LinearMap.mem_range] at h
-  simpa only [homBoundaryEnd_apply, Set.mem_range, Linear.leftComp_apply] using h
+  rw [homBoundaryEnd_apply]
+  exact hS.extClass_comp_mk₀_eq_zero_iff f
 
 /-- If the middle term is projective, every degree-one class is a boundary. -/
 theorem homBoundaryEnd_surjective [Projective S.X₂] :

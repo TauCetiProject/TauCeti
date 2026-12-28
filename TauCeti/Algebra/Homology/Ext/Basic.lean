@@ -9,9 +9,12 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
@@ -95,7 +98,10 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `Ext¹(Q, S.X₁) = 0`
   (`CategoryTheory.ShortComplex.ShortExact.subsingleton_ext_one_of_hasLiftingProperty`);
 * the vanishing of morphisms from `X` placed in degree `n` to `Y` placed in degree zero in the
-  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`).
+  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`), and
+  of morphisms from `S` placed in degree `n` to an object of `D^{≤ p}` when `S` has projective
+  dimension `< d` and `p + d ≤ n`
+  (`DerivedCategory.singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT`).
 
 The exactness statements are `CategoryTheory.Abelian.Ext.covariant_sequence_exact₂` and
 `CategoryTheory.Abelian.Ext.contravariant_sequence_exact₂` with the vanishing of the composite
@@ -483,6 +489,11 @@ theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M :
     {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
   rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
 
+/-- If `r • 𝟙 N = 0`, then `r` annihilates `Extⁿ(N, M)` for every `M` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero_left {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hN : r • 𝟙 N = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [← mk₀_smul_id_comp, hN, Ext.mk₀_zero, Ext.zero_comp]
+
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
     (y : Ext.{w} N M n) : ℓ • y = 0 := by
@@ -619,11 +630,8 @@ theorem precomp_mk₀_g_injective (Y : C) {n : ℕ}
 /-- **Extension along a monomorphism with orthogonal cokernel**: if `S` is short exact and
 `Ext¹(S.X₃, Y) = 0`, every morphism `S.X₁ ⟶ Y` extends along `S.f`. -/
 lemma exists_f_comp_eq_of_ext_eq_zero {Y : C} (h : ∀ x : Ext.{w} S.X₃ Y 1, x = 0)
-    (ψ : S.X₁ ⟶ Y) : ∃ g : S.X₂ ⟶ Y, S.f ≫ g = ψ := by
-  obtain ⟨x, hx⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ ψ) (n₁ := 1) rfl (h _)
-  refine ⟨Ext.addEquiv₀ x, Ext.homEquiv₀.symm.injective ?_⟩
-  rw [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
-  exact hx
+    (ψ : S.X₁ ⟶ Y) : ∃ g : S.X₂ ⟶ Y, S.f ≫ g = ψ :=
+  (hS.extClass_comp_mk₀_eq_zero_iff ψ).1 (h _)
 
 /-- **Extension along a monomorphism kills `Ext¹` of the cokernel**: if `S` is short exact with
 projective middle term and every morphism `S.X₁ ⟶ Y` extends along `S.f`, then
@@ -766,5 +774,24 @@ lemma singleFunctor_hom_eq_zero_of_ext {X Y : C} {n : ℕ} (h : ∀ e : Ext.{w} 
   rw [h e, ← Ext.hom, Ext.zero_hom] at he
   rw [Functor.map_zero, ← cancel_epi (((singleFunctors C).shiftIso (n : ℤ) 0 n
     (add_zero _)).inv.app X), ← he, comp_zero]
+
+omit [HasExt.{w} C] in
+/-- If `S` has projective dimension `< d` and `X` lies in `D^{≤ p}` with `p + d ≤ n`, then every
+morphism from `S` placed in degree `n` to `X` is zero. The object `X` may be unbounded below. -/
+theorem singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT (S : C) (d : ℕ)
+    [HasProjectiveDimensionLT S d] {X : DerivedCategory C} {n p : ℤ} [X.IsLE p]
+    (hn : p + d ≤ n) (f : (singleFunctor C n).obj S ⟶ X) : f = 0 := by
+  let := HasExt.standard C
+  have : ((singleFunctor C n).obj S).IsGE p := TStructure.t.isGE_of_ge _ p n (by lia)
+  obtain ⟨Y, u, v, rfl⟩ := exists_comp_singleFunctor_eq p f
+  obtain ⟨i, rfl⟩ : ∃ i : ℕ, n = p + i := ⟨(n - p).toNat, by lia⟩
+  -- After the shift by `p`, the morphism `u` goes from `S` in degree `i` to `Y` in degree zero.
+  suffices hu : u = 0 by rw [hu, zero_comp]
+  let e₁ := ((singleFunctors C).shiftIso p i (p + i) rfl).app S
+  let e₂ := ((singleFunctors C).shiftIso p 0 p (add_zero p)).app Y
+  refine (shiftFunctor _ p).map_injective ?_
+  rw [Functor.map_zero, ← cancel_mono e₂.hom, ← cancel_epi e₁.inv, zero_comp, comp_zero]
+  exact singleFunctor_hom_eq_zero_of_ext
+    (fun x ↦ x.eq_zero_of_hasProjectiveDimensionLT d (by lia)) _
 
 end DerivedCategory

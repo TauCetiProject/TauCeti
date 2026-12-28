@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Isogeny.DualMeasure
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -37,8 +37,8 @@ Combined with the Duistermaat–Heckman theorem over values where `Q` acts freel
 the lattice-normalized measure
 (`duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
 `TauCeti.SmoothTwoForm.HamiltonianTorusData` like the next result, in
-`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber`), this gives the density over
-values where the stabilizers of `G` are exactly `ker φ`:
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Basic`), this gives the density
+over values where the stabilizers of `G` are exactly `ker φ`:
 
 `DH_μ = (2π)ⁿ |ker φ|⁻¹ vol(X_c) vol_{𝔤*}` over `T(C)`, at `T(c)`
 
