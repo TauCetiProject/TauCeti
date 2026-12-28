@@ -183,9 +183,10 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
         ≤ C * (t * (1 / 2) ^ j) * (#(A.filter (J · = j)) : ℝ) ^ (1 / p) :=
           h _ a _ fun k hk ↦ (hJ' k hk).2
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
-            (∑ k ∈ A with J k = j, ‖a k‖ ^ τ) ^ (1 / p) :=
-          mul_card_rpow_le_of_half_le hC.le (by positivity) hτ hp.le
-            fun k hk ↦ (hJ' k hk).1.le
+            (∑ k ∈ A with J k = j, ‖a k‖ ^ τ) ^ (1 / p) := by
+          simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
+            (mul_card_rpow_le_of_div_le zero_lt_two (by positivity) hτ hp.le
+              (u := fun k ↦ ‖a k‖) (Λ := A.filter (J · = j)) fun k hk ↦ (hJ' k hk).1.le) hC.le
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) * S ^ (1 / p) := by
           gcongr
           · exact sum_nonneg fun _ _ ↦ by positivity
@@ -203,8 +204,7 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
     _ ≤ C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * (1 - r)⁻¹ := by
         rw [← mul_sum, ← tsum_geometric_of_lt_one (by positivity) hr₁]
         gcongr
-        exact (summable_geometric_of_lt_one (by positivity) hr₁).sum_le_tsum _ (fun i _ ↦
-          pow_nonneg (by positivity) i)
+        exact (summable_geometric_of_lt_one (by positivity) hr₁).sum_le_tsum _ (by bound)
     _ = C * 2 ^ (τ / p) * (1 - r)⁻¹ * t ^ (1 - τ / p) * S ^ (1 / p) := by ring
 
 /-- A family whose finite sums have norm equivalent to the `ℓ^p` norm of the coefficients has
