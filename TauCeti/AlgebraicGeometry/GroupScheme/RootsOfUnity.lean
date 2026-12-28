@@ -181,6 +181,7 @@ theorem mu_comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f :
   rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
 
 /-- A homomorphism out of `μ_N` is killed by `N`. -/
+@[simp]
 theorem mu_hom_pow_eq_one {H : Over S} [MonObj H] (f : (mu S N).X ⟶ H) [IsMonHom f] :
     f ^ N = 1 := by
   simpa using mu_comp_pow_eq_one (𝟙 _) f

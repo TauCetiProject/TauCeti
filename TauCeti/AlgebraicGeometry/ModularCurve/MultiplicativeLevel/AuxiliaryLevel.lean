@@ -65,15 +65,14 @@ variable {K : Type u} [CommRing K] {N M : ℕ} [NeZero N] [NeZero M] {k : ℤ}
 /-! ### Descent -/
 
 /-- **Every marked curve lifts to an auxiliary level after a faithfully flat base change.** Let `M`
-be prime to `N` and invertible in `K`. For a `μ_N`-marked curve `X` over a `K`-algebra `A` there are
-a faithfully flat `A`-algebra `B` and a marked curve of level `N * M` over `B` whose restriction to
-level `N` is the base change of `X`. -/
-theorem MuMarkedWeierstrassCurve.exists_restrict_eq_map (h : N.Coprime M) (hM : IsUnit (M : K))
-    (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
+be prime to `N`. For a `μ_N`-marked curve `X` over a `K`-algebra `A` in which `M` is invertible
+there are a faithfully flat `A`-algebra `B` and a marked curve of level `N * M` over `B` whose
+restriction to level `N` is the base change of `X`. -/
+theorem MuMarkedWeierstrassCurve.exists_restrict_eq_map (h : N.Coprime M)
+    (A : CommAlgCat.{u} K) (hM : IsUnit (M : A)) (X : MuMarkedWeierstrassCurve A N) :
     ∃ (B : CommAlgCat.{u} K) (φ : A →ₐ[K] B) (Y : MuMarkedWeierstrassCurve B (N * M)),
       (φ : A →+* B).FaithfullyFlat ∧ Y.restrict (dvd_mul_right N M) = X.map φ := by
-  obtain ⟨B, _, _, _, _, Z, -, _, hZ, -⟩ := X.curve.exists_universal_marking (M := M) K
-    (by simpa using hM.map (algebraMap K A))
+  obtain ⟨B, _, _, _, _, Z, -, _, hZ, -⟩ := X.curve.exists_universal_marking (M := M) K hM
   obtain ⟨Y, hY, -⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h (X.map (algebraMap A B)) Z
     ((X.map_curve _).trans hZ.symm)
   refine ⟨.of K B, IsScalarTower.toAlgHom K A B, Y, ?_, ?_⟩
@@ -118,7 +117,8 @@ private theorem existsUnique_apply_eq (h : N.Coprime M) (hM : IsUnit (M : K))
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ∃! a : A, ∀ (B : CommAlgCat.{u} K) (φ : A →ₐ[K] B) (Y : MuMarkedWeierstrassCurve B (N * M)),
       Y.restrict (dvd_mul_right N M) = X.map φ → φ a = g B Y := by
-  obtain ⟨B₀, φ₀, Y₀, hφ₀, hY₀⟩ := exists_restrict_eq_map h hM A X
+  obtain ⟨B₀, φ₀, Y₀, hφ₀, hY₀⟩ := exists_restrict_eq_map h A
+    (by simpa using hM.map (algebraMap K A)) X
   algebraize [(φ₀ : A →+* B₀)]
   have : IsScalarTower K A B₀ := .of_algebraMap_eq fun x ↦ (φ₀.commutes x).symm
   obtain ⟨a, ha⟩ : ∃ a, φ₀ a = g B₀ Y₀ :=
@@ -164,7 +164,8 @@ theorem IsWeakArithmeticForm.eq_of_apply_restrict_eq (h : N.Coprime M) (hM : IsU
     (hff' : ∀ (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A (N * M)),
       f A (Y.restrict (dvd_mul_right N M)) = f' A (Y.restrict (dvd_mul_right N M))) : f = f' := by
   funext A X
-  obtain ⟨B, φ, Y, hφ, hY⟩ := exists_restrict_eq_map h hM A X
+  obtain ⟨B, φ, Y, hφ, hY⟩ := exists_restrict_eq_map h A
+    (by simpa using hM.map (algebraMap K A)) X
   refine hφ.injective ?_
   simpa only [hY, hf.apply_map, hf'.apply_map, RingHom.coe_coe] using hff' B Y
 
