@@ -155,8 +155,8 @@ private lemma subsingleton_cohomology_of_forall_pairing_ne {c d : LineBundleClas
     · rw [hL, pullback_lift_toUnit_comp_id, Ne, mul_inv_eq_one]
       exact hne _
   have h : Subsingleton (cohomologyOn L.obj n ⊤) :=
-    (fst G G).left.subsingleton_cohomologyOn_preimage L.obj hflat
-      (W := ⊤) isCompact_univ (fun s _ ↦ hfib s) n
+    (fst G G).left.subsingleton_cohomologyOn_preimage L.obj
+      (W := ⊤) isCompact_univ (fun x _ ↦ hflat x) (fun s _ ↦ hfib s) n
   exact (cohomologyOnTopIso L.obj n).addCommGroupIsoToAddEquiv.symm.toEquiv.subsingleton
 
 /-- **An ample class generates the kernel of the Mumford correspondence** (Mumford, §8, Theorem 1).

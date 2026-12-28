@@ -103,14 +103,13 @@ theorem subsingleton_cohomology_fiber_of_forall_subsingleton_cohomology
         (algebraMap R I.ResidueField))) ↘ Spec (.of I.ResidueField)) (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))) :=
       IsPullback.of_hasPullback _ _
-    obtain ⟨e⟩ :=
-      nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber
-        M hM hfin (n := n) (fun J _ ↦ ih (n + 1) (by omega) J) I.ResidueField H
+    have hbij := bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
+      M hM hfin (n := n) (fun J _ ↦ ih (n + 1) (by omega) J) H
     have := h n
     have : Subsingleton (TensorProduct R I.ResidueField (Cohomology M n)) := by
       have e₀ : Cohomology M n ≃ₗ[R] PUnit.{u + 1} := 0
       exact (e₀.lTensor I.ResidueField).toEquiv.subsingleton
-    exact e.symm.toEquiv.subsingleton
+    exact hbij.surjective.subsingleton
 
 end Ring
 
@@ -138,12 +137,14 @@ private lemma subsingleton_cohomologyOn_preimage_iff (U : S.Opens) (n : ℕ) :
     (subsingleton_cohomology_congr
       ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ U).ι).app M) n)
 
-include hM in
-/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the base.
-If the degree `n` cohomology of `M` vanishes on the fibres over an affine open `U`, then
+/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
+open `U` of the base. If the degree `n` cohomology of `M` vanishes on the fibres over `U`, then
 `Hⁿ(f⁻¹ U, M) = 0`. -/
 theorem subsingleton_cohomologyOn_preimage_of_isAffineOpen {U : S.Opens} (hU : IsAffineOpen U)
-    (n : ℕ)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) (n : ℕ)
     (h : ∀ s ∈ U, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) :
     Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U)) := by
   rw [subsingleton_cohomologyOn_preimage_iff]
@@ -155,11 +156,14 @@ theorem subsingleton_cohomologyOn_preimage_of_isAffineOpen {U : S.Opens} (hU : I
     (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
       M hU n I).mp (h _ (hU.range_fromSpec.le ⟨_, rfl⟩))
 
-include hM in
-/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the base.
-If `H^*(f⁻¹ U, M) = 0` for an affine open `U`, then all the cohomology of `M` vanishes on the
-fibres over `U`. -/
+/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
+open `U` of the base. If `H^*(f⁻¹ U, M) = 0`, then all the cohomology of `M` vanishes on the fibres
+over `U`. -/
 theorem subsingleton_cohomology_fiber_of_isAffineOpen {U : S.Opens} (hU : IsAffineOpen U)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
     (h : ∀ n, Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U))) {s : S} (hs : s ∈ U) (n : ℕ) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
   let := f.preimageOverAffineOpen hU
@@ -172,20 +176,23 @@ theorem subsingleton_cohomology_fiber_of_isAffineOpen {U : S.Opens} (hU : IsAffi
     M hU n p.asIdeal).mpr (subsingleton_cohomology_fiber_of_forall_subsingleton_cohomology _ hN
       (fun n ↦ (f.subsingleton_cohomologyOn_preimage_iff M U n).mp (h n)) p.asIdeal n)
 
-include hM in
-/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the base.
-If all the cohomology of `M` vanishes on the fibres over a quasi-compact open `W`, then
-`H^*(f⁻¹ W, M) = 0`. -/
+/-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the
+quasi-compact open `W` of the base. If all the cohomology of `M` vanishes on the fibres over `W`,
+then `H^*(f⁻¹ W, M) = 0`. -/
 theorem subsingleton_cohomologyOn_preimage {W : S.Opens} (hW : IsCompact (W : Set S))
+    (hM : ∀ x : X, f x ∈ W →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
     (h : ∀ s ∈ W, ∀ n, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n))
     (n : ℕ) : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ W)) := by
-  revert h n
+  revert hM h n
   refine Scheme.Opens.induction_on_isCompact_isQuasiSeparated W hW (.of_quasiSeparatedSpace _)
-    (fun U hU h n ↦ f.subsingleton_cohomologyOn_preimage_of_isAffineOpen M hM hU n
-      fun s hs ↦ h s hs n) fun U V _ _ _ ihU ihV ihUV h n ↦ ?_
-  have hU := ihU fun s hs ↦ h s (Or.inl hs)
-  have hV := ihV fun s hs ↦ h s (Or.inr hs)
-  have hUV := ihUV fun s hs ↦ h s (Or.inl hs.1)
+    (fun U hU hM h n ↦ f.subsingleton_cohomologyOn_preimage_of_isAffineOpen M hU hM n
+      fun s hs ↦ h s hs n) fun U V _ _ _ ihU ihV ihUV hM h n ↦ ?_
+  have hU := ihU (fun x hx ↦ hM x (Or.inl hx)) fun s hs ↦ h s (Or.inl hs)
+  have hV := ihV (fun x hx ↦ hM x (Or.inr hx)) fun s hs ↦ h s (Or.inr hs)
+  have hUV := ihUV (fun x hx ↦ hM x (Or.inl hx.1)) fun s hs ↦ h s (Or.inl hs.1)
   -- Mayer-Vietoris for the cover of `f⁻¹ (U ⊔ V)` by `f⁻¹ U` and `f⁻¹ V`.
   rw [f.preimage_sup]
   cases n with
@@ -195,14 +202,18 @@ theorem subsingleton_cohomologyOn_preimage {W : S.Opens} (hW : IsCompact (W : Se
     exact (mayerVietorisToProdLinear_zero_injective M _ _).subsingleton
   | succ n => exact subsingleton_cohomologyOn_sup_succ M n (hUV n) (hU _) (hV _)
 
-include hM in
-/-- **No isolated fibre with cohomology.** Let `f` be proper to a locally Noetherian scheme and
-`M` a coherent sheaf flat over the base with `H^*(X, M) = 0`. If all the cohomology of `M` vanishes
-on the fibres over `U ∖ {s₀}`, for an open neighbourhood `U` of a closed point `s₀`, then all the
+/-- **No isolated fibre with cohomology.** Let `f` be proper to a locally Noetherian scheme, `U` an
+open neighbourhood of a closed point `s₀` of the base, and `M` a coherent sheaf flat over `U` with
+`H^*(X, M) = 0`. If all the cohomology of `M` vanishes on the fibres over `U ∖ {s₀}`, then all the
 cohomology of `M` vanishes on the fibre over `s₀`. -/
 theorem subsingleton_cohomology_fiber_of_isolated
     (hX : ∀ n, Subsingleton (Cohomology M n)) {s₀ : S} (hs₀ : IsClosed {s₀}) {U : S.Opens}
-    (hsU : s₀ ∈ U) (h : ∀ s ∈ U, s ≠ s₀ → ∀ n,
+    (hsU : s₀ ∈ U)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
+    (h : ∀ s ∈ U, s ≠ s₀ → ∀ n,
       Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) (n : ℕ) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s₀)).obj M) n) := by
   obtain ⟨U', hU', hs₀', hle⟩ := exists_isAffineOpen_mem_and_subset hsU
@@ -213,12 +224,13 @@ theorem subsingleton_cohomology_fiber_of_isolated
     · exact Or.inl (show f x ∈ U' from hx ▸ hs₀')
     · exact Or.inr hx
   have : IsNoetherianRing Γ(S, U') := IsLocallyNoetherian.component_noetherian ⟨U', hU'⟩
-  refine f.subsingleton_cohomology_fiber_of_isAffineOpen M hM hU' (fun n ↦ ?_) hs₀' n
+  refine f.subsingleton_cohomology_fiber_of_isAffineOpen M hU' (fun x hx ↦ hM x (hle hx))
+    (fun n ↦ ?_) hs₀' n
   have hinf : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U' ⊓ f ⁻¹ᵁ V)) :=
-    f.subsingleton_cohomologyOn_preimage M hM (W := U' ⊓ V)
+    f.subsingleton_cohomologyOn_preimage M (W := U' ⊓ V)
       ((TopologicalSpace.noetherianSpace_set_iff _).mp
         (noetherianSpace_of_isAffineOpen U' hU') _ Set.inter_subset_left)
-      (fun s hs ↦ h s (hle hs.1) hs.2) n
+      (fun x hx ↦ hM x (hle hx.1)) (fun s hs ↦ h s (hle hs.1) hs.2) n
   have hsup : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U' ⊔ f ⁻¹ᵁ V)) := by
     rw [hcover]
     exact (cohomologyOnTopIso M n).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
@@ -286,10 +298,10 @@ theorem subsingleton_cohomology_fiber_of_finite [JacobsonSpace S]
     f.subsingleton_cohomology_fiber_of_notMem M hM (hF.inter_of_left (closedPoints S))
       (n := n) (fun t ht htF ↦ h t ht (fun htF' ↦ htF ⟨htF', ht⟩) n) hs
   by_cases hs : s ∈ F ∩ closedPoints S
-  · refine f.subsingleton_cohomology_fiber_of_isolated M hM hX (mem_closedPoints_iff.mp hs.2)
+  · refine f.subsingleton_cohomology_fiber_of_isolated M hX (mem_closedPoints_iff.mp hs.2)
       (U := ⟨((F ∩ closedPoints S) \ {s})ᶜ,
         (isClosed_of_subset_inter_closedPoints hF Set.sdiff_subset).isOpen_compl⟩)
-      (fun h ↦ h.2 rfl) (fun t ht hts ↦ key t fun ht' ↦ ht ⟨ht', hts⟩) n
+      (fun h ↦ h.2 rfl) (fun x _ ↦ hM x) (fun t ht hts ↦ key t fun ht' ↦ ht ⟨ht', hts⟩) n
   · exact key s hs n
 
 end AlgebraicGeometry.Scheme.Hom
