@@ -141,6 +141,12 @@ theorem associator_inv_hom_tmul (X Y Z : VecTwisted R G c) {i j k l m n : Additi
 def unitCoeff : (𝟙_ (VecTwisted R G c)).obj 0 ≃ₗ[R] R :=
   (tensorUnit₀ (I := Additive G) (C := ModuleCat.{u} R)).toLinearEquiv
 
+/-- `VecTwisted.unitCoeff` is the identification `tensorUnit₀` of the degree-zero component of the
+unit of graded modules with the ring. -/
+theorem unitCoeff_apply (r : (𝟙_ (VecTwisted R G c)).obj 0) :
+    unitCoeff r = (tensorUnit₀ (I := Additive G) (C := ModuleCat.{u} R)).hom.hom r :=
+  (rfl)
+
 /-- The components of the unit of `Vec^ω_G` in nonzero degrees vanish. -/
 theorem isZero_tensorUnit_obj {n : Additive G} (hn : n ≠ 0) :
     IsZero ((𝟙_ (VecTwisted R G c)).obj n) :=

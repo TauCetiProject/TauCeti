@@ -6,16 +6,18 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.SubgroupEquivalence
+public import TauCeti.Algebra.Group.AddChar.Int
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.ZMod.Two
 import Mathlib.Tactic.NormNum
 
 /-!
 # Subgroup centralizer examples
 
-The cyclic group of order two carries the super-vector-space braiding: its
-odd-odd scalar is minus one and its double braiding is trivial. This distinguishes
-a full radical from isotropy of the quadratic form.
+Over a commutative ring `k`, the cyclic group of order two carries the Koszul sign braiding of
+super-graded `k`-modules: its odd-odd scalar is minus one and its double braiding is trivial.
+This distinguishes a full radical from isotropy of the quadratic form.
 
 ## References
 
@@ -36,69 +38,66 @@ section Ring
 
 variable (k : Type u) [CommRing k]
 
-private theorem c2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
-  fin_cases a
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
-/-- The scalar of the super braiding on a pair of parities. -/
-def c2Sign (a b : ZMod 2) : kˣ := if a = 1 ∧ b = 1 then -1 else 1
-
-/-- The parity sign is a bicharacter on the additive cyclic group of order two. -/
+/-- The Koszul sign bicharacter `TauCeti.koszulBichar` of `ZMod 2`, with values in the units
+of `k`. -/
 @[expose]
 def c2SignBicharacter : AddChar (ZMod 2) (AddChar (ZMod 2) kˣ) where
   toFun a :=
-    { toFun b := c2Sign k a b
-      map_zero_eq_one' := by simp [c2Sign]
-      map_add_eq_mul' b d := by
-        obtain rfl | rfl := c2_cases a <;>
-          obtain rfl | rfl := c2_cases b <;>
-          obtain rfl | rfl := c2_cases d <;>
-          simp [c2Sign, show (1 : ZMod 2) + 1 = 0 from rfl] }
-  map_zero_eq_one' := by ext b; simp [c2Sign]
-  map_add_eq_mul' a b := by
-    ext d : 1
-    simp only [AddChar.coe_mk, mul_apply]
-    obtain rfl | rfl := c2_cases a <;>
-      obtain rfl | rfl := c2_cases b <;>
-      obtain rfl | rfl := c2_cases d <;>
-      simp [c2Sign, show (1 : ZMod 2) + 1 = 0 from rfl]
+    { toFun b := ((koszulBichar k a).val_isUnit b).unit
+      map_zero_eq_one' := Units.ext (by simp)
+      map_add_eq_mul' b d := Units.ext (by simp [AddChar.map_add_eq_mul]) }
+  map_zero_eq_one' := by ext b; simp
+  map_add_eq_mul' a b := by ext d; simp [AddChar.map_add_eq_mul]
 
-/-- The additive grading underlying the multiplicative group `C2`. -/
-@[expose]
-def c2Grading : Additive (Multiplicative (ZMod 2)) →+ ZMod 2 where
-  toFun a := a.toMul.toAdd
-  map_zero' := rfl
-  map_add' _ _ := rfl
+/-- The sign bicharacter takes the Koszul value in `k`. -/
+@[simp]
+theorem val_c2SignBicharacter_apply (a b : ZMod 2) :
+    (c2SignBicharacter k a b : k) = koszulBichar k a b := rfl
+
+/-- The parity formula: the sign is `-1` exactly on two odd degrees. -/
+theorem val_c2SignBicharacter_apply_eq_ite (a b : ZMod 2) :
+    (c2SignBicharacter k a b : k) = if a = 1 ∧ b = 1 then -1 else 1 := by
+  obtain rfl | rfl := ZMod.eq_zero_or_eq_one a <;> obtain rfl | rfl := ZMod.eq_zero_or_eq_one b <;>
+    simp
 
 /-- The actual normalized abelian cocycle for the C2 super braiding. -/
 @[expose]
 def c2SuperCocycle : GradedObject.AbelianCocycle (Additive (Multiplicative (ZMod 2))) k :=
-  (GradedObject.AbelianCocycle.ofBicharacter (c2SignBicharacter k)).comap c2Grading
+  (GradedObject.AbelianCocycle.ofBicharacter (c2SignBicharacter k)).comap
+    (AddEquiv.additiveMultiplicative (ZMod 2)).toAddMonoidHom
 
 /-- The nonidentity element of the multiplicatively written cyclic group C2. -/
 def c2Odd : Multiplicative (ZMod 2) := .ofAdd 1
 
-/-- The super cocycle has the actual parity sign as its braiding scalar. -/
+/-- The braiding scalar of the super cocycle is the Koszul sign of the two parities. -/
 @[simp]
 theorem c2SuperCocycle_c (a b : Additive (Multiplicative (ZMod 2))) :
-    (c2SuperCocycle k).c a b = c2Sign k (c2Grading a) (c2Grading b) := by
-  simp [c2SuperCocycle, c2SignBicharacter]
+    ((c2SuperCocycle k).c a b : k) = koszulBichar k a.toMul.toAdd b.toMul.toAdd := by
+  simp [c2SuperCocycle]
 
-/-- The double-braiding bicharacter of sVec is identically one. -/
+/-- The two braiding scalars of the super cocycle multiply to one, since the Koszul sign is
+symmetric and squares to one. This is the `simp` normal form of its double braiding. -/
+@[simp]
+theorem c2SuperCocycle_c_mul_c (a b : Additive (Multiplicative (ZMod 2))) :
+    (c2SuperCocycle k).c a b * (c2SuperCocycle k).c b a = 1 := by
+  apply Units.ext
+  rw [Units.val_mul, c2SuperCocycle_c, c2SuperCocycle_c, koszulBichar_comm k b.toMul.toAdd,
+    koszulBichar_apply_mul_self, Units.val_one]
+
+/-- The double-braiding bicharacter of the super cocycle is identically one. It is not a `simp`
+lemma, since `simp` unfolds the bicharacter by `bicharacter_apply_apply`; the resulting product
+is simplified by `c2SuperCocycle_c_mul_c`. -/
 theorem c2SuperCocycle_bicharacter (a b : Additive (Multiplicative (ZMod 2))) :
     (c2SuperCocycle k).bicharacter a b = 1 := by
-  rw [GradedObject.AbelianCocycle.bicharacter_apply_apply, c2SuperCocycle_c, c2SuperCocycle_c]
-  by_cases h : c2Grading a = 1 ∧ c2Grading b = 1
-  · simp [c2Sign, h.1, h.2]
-  · simp [c2Sign, h, and_comm]
+  rw [GradedObject.AbelianCocycle.bicharacter_apply_apply, c2SuperCocycle_c_mul_c]
 
-/-- The nontrivial degree of sVec has quadratic-form value minus one. -/
+/-- The odd degree of the super cocycle has quadratic-form value minus one. -/
 @[simp]
-theorem c2SuperCocycle_quadratic_odd :
+theorem c2SuperCocycle_quadraticForm_odd :
     (c2SuperCocycle k).quadraticForm (.ofMul c2Odd) = (-1 : kˣ) := by
+  apply Units.ext
   rw [GradedObject.AbelianCocycle.quadraticForm_apply, c2SuperCocycle_c]
-  simp [c2Grading, c2Odd, c2Sign]
+  simp [c2Odd]
 
 /-- The radical in the actual C2 super example is the whole group. -/
 @[simp]
@@ -110,18 +109,15 @@ theorem c2SuperCocycle_radical :
   intro h _
   exact c2SuperCocycle_bicharacter k _ _
 
-/-- The full radical of sVec is not isotropic for its quadratic form in
-a ring with two nonzero. -/
+/-- The full radical of the super cocycle is not isotropic for its quadratic form over a
+commutative ring in which two is nonzero. -/
 theorem c2SuperCocycle_radical_not_isotropic (h2 : (2 : k) ≠ 0) :
     ¬ ∀ g ∈ (c2SuperCocycle k).orthogonalSubgroup ⊤,
       (c2SuperCocycle k).quadraticForm (.ofMul g) = 1 := by
   intro h
   have he := h c2Odd (by rw [c2SuperCocycle_radical]; trivial)
-  rw [c2SuperCocycle_quadratic_odd] at he
-  have he' : (-1 : k) = 1 := congrArg Units.val he
-  apply h2
-  have h := congrArg (fun x : k ↦ x + 1) he'
-  simpa only [neg_add_cancel, one_add_one_eq_two] using h.symm
+  rw [c2SuperCocycle_quadraticForm_odd] at he
+  exact neg_one_ne_one_of_two_ne_zero h2 (congrArg Units.val he)
 
 end Ring
 
@@ -152,10 +148,9 @@ example : (subgroupEquivalence σ (⊥ : Subgroup G)).IsMonoidal := inferInstanc
 /-- The whole-subgroup equivalence has the actual strong monoidal structure. -/
 example : (subgroupEquivalence σ (⊤ : Subgroup G)).IsMonoidal := inferInstance
 
-/-- Objects supported at the identity are actual finite biproducts of units. -/
-example (X : (supported σ (⊥ : Subgroup G)).FullSubcategory) :
-    ∃ N : ℕ, Nonempty (X.obj ≅ ⨁ fun _ : Fin N ↦ 𝟙_ (VecTwisted k G σ.toTwistingCocycle)) :=
-  (supported_bot_iff_unitBiproduct σ X.obj).1 X.property
+/-- Objects supported at the identity are sums of units. -/
+example (X : (supported σ (⊥ : Subgroup G)).FullSubcategory) : IsSumOfUnits X.obj :=
+  (supported_bot_iff_isSumOfUnits σ X.obj).1 X.property
 
 end OrdinarySubgroups
 
@@ -163,12 +158,12 @@ section SuperObjects
 
 variable (k₀ : Type) [CommRing k₀]
 
-/-- The actual parity braiding on finite super graded objects. -/
+/-- The Koszul sign braiding on finite super-graded modules. -/
 local instance superAmbientBraiding : BraidedCategory
     (VecTwisted k₀ (Multiplicative (ZMod 2)) (c2SuperCocycle k₀).toTwistingCocycle) :=
   braidedCategory (c2SuperCocycle k₀)
 
-/-- Every finite C2-super graded object, not merely every graded line, is transparent. -/
+/-- Every finite super-graded module, not merely every graded line, is transparent. -/
 @[simp]
 theorem c2SuperCocycle_transparentCenter :
     transparentCenter (VecTwisted k₀ (Multiplicative (ZMod 2))

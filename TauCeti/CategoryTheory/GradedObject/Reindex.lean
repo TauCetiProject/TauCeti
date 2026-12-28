@@ -11,8 +11,9 @@ public import Mathlib.CategoryTheory.GradedObject
 # Injective reindexing of graded objects
 
 Reindexing a family by coproducts along an injection recovers the original object
-in each image degree. The canonical coproduct inclusion and descent give the two
-directions, without any zero-object assumption on the component category.
+in each image degree: the fibre over an image degree is a singleton, so the coproduct is
+identified with its only summand by `CategoryTheory.Limits.coproductUniqueIso`. No zero-object
+assumption on the component category is needed.
 -/
 
 public section
@@ -26,30 +27,34 @@ namespace CategoryTheory.GradedObject
 variable {I J C : Type*} [Category* C] (X : GradedObject I C) (f : I → J)
   [X.HasMap f] (hf : Function.Injective f)
 
+/-- The fibre of an injective function over the image of `i` consists of `i` alone. -/
+@[expose, instance_reducible]
+def uniqueFibreOfInjective (i : I) : Unique (f ⁻¹' {f i}) where
+  default := ⟨i, rfl⟩
+  uniq j := Subtype.ext (hf j.property)
+
 /-- Reindexing by coproducts along an injective function retains the component at
-each original degree. The inverse is the canonical coproduct inclusion. -/
+each original degree: the coproduct is indexed by the singleton fibre. The inverse is the
+canonical coproduct inclusion. -/
 @[expose]
-def mapObjIsoOfInjective (i : I) : X.mapObj f (f i) ≅ X i where
-  hom := X.descMapObj f fun j hj ↦ eqToHom (congrArg X (hf hj))
-  inv := X.ιMapObj f i (f i) rfl
-  hom_inv_id := by
-    apply X.mapObj_ext f
-    intro j hj
-    obtain rfl := hf hj
-    simp
-  inv_hom_id := by simp
+def mapObjIsoOfInjective (i : I) : X.mapObj f (f i) ≅ X i :=
+  letI := uniqueFibreOfInjective f hf i
+  coproductUniqueIso (X.mapObjFun f (f i))
 
 /-- The inverse component comparison is the canonical coproduct inclusion. -/
 @[simp]
 theorem mapObjIsoOfInjective_inv (i : I) :
-    (X.mapObjIsoOfInjective f hf i).inv = X.ιMapObj f i (f i) rfl := rfl
+    (X.mapObjIsoOfInjective f hf i).inv = X.ιMapObj f i (f i) rfl :=
+  letI := uniqueFibreOfInjective f hf i
+  coproductUniqueIso_inv (X.mapObjFun f (f i))
 
 /-- The component comparison sends each coproduct inclusion to degree transport. -/
 @[reassoc (attr := simp)]
 theorem ι_mapObjIsoOfInjective_hom (i j : I) (h : f j = f i) :
     X.ιMapObj f j (f i) h ≫ (X.mapObjIsoOfInjective f hf i).hom =
-      eqToHom (congrArg X (hf h)) := by
-  simp [mapObjIsoOfInjective]
+      eqToHom (congrArg X (hf h)) :=
+  letI := uniqueFibreOfInjective f hf i
+  ι_coproductUniqueIso_hom (X.mapObjFun f (f i)) ⟨j, h⟩
 
 /-- The component comparison is natural in every morphism of graded objects. -/
 @[reassoc]
@@ -58,7 +63,7 @@ theorem mapObjIsoOfInjective_naturality {Y : GradedObject I C} [Y.HasMap f]
     mapMap φ f (f i) ≫ (Y.mapObjIsoOfInjective f hf i).hom =
       (X.mapObjIsoOfInjective f hf i).hom ≫ φ i := by
   apply (cancel_epi (X.mapObjIsoOfInjective f hf i).inv).1
-  simp [mapObjIsoOfInjective, ι_mapMap_assoc]
+  simp [ι_mapMap_assoc]
 
 /-- Reindexing the fibre inclusions and then descending from the reindexed image
 family gives the identity in every image degree. -/
@@ -70,6 +75,6 @@ theorem mapObjIsoOfInjective_triangle
   apply X.mapObj_ext f
   intro j hj
   obtain rfl := hf hj
-  simp [mapObjIsoOfInjective]
+  simp [ι_mapMap_assoc]
 
 end CategoryTheory.GradedObject
