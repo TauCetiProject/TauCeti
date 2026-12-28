@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.LocalDegree
+import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.NumberTheory.RamificationInertia.Splitting
 
@@ -157,7 +158,7 @@ theorem isAuxiliaryThrough_charTwist_iff {χ : Gal(L/F) →* kˣ}
 
 section Split
 
-variable {C : Type*} [NormedField C] [NormedAlgebra ℚ_[p] C] [IsAlgClosed C]
+variable {C : Type*} [NormedField C] [NormedAlgebra ℚ_[p] C]
 
 /-- At a completely split strongly generic prime outside `S`, every comparison
 embedding and every choice of place above `p` satisfy the auxiliary condition. -/
@@ -232,10 +233,10 @@ theorem IsStronglyGenericPrime.infinite_setOf_exists_isAuxiliaryThrough
   have : Fact w.asIdeal.absNorm.Prime := ⟨hq⟩
   have hu : (w.under (𝓞 K)).conjPlace ≠ w.under (𝓞 K) := by
     intro hc
-    have hnorm : (w.under (𝓞 K)).asIdeal.absNorm = w.asIdeal.absNorm :=
-      (hq.eq_one_or_self_of_dvd _ (Ideal.absNorm_dvd_absNorm_of_liesOver _ w.asIdeal)).resolve_left
-        (fun h ↦ (w.under (𝓞 K)).isPrime.ne_top (Ideal.absNorm_eq_one_iff.mp h))
-    exact hex (.inr ⟨_, ⟨hnorm.symm ▸ hq, hc⟩, hnorm⟩)
+    have h := TauCeti.notMem_higherDegreePrimes_iff_of_under_eq (𝔓 := w) (K := K) rfl
+    simp only [TauCeti.notMem_higherDegreePrimes_iff_prime_absNorm] at h
+    obtain ⟨hp, hnorm⟩ := h.mp hq
+    exact hex (.inr ⟨_, ⟨hp, hc⟩, hnorm.symm⟩)
   obtain ⟨ι, ht, haux⟩ := hw.exists_isAuxiliaryThrough w.asIdeal.absNorm_mem
     (fun h ↦ hex (.inl h)) hu τ ha
   exact ⟨this, w, ι, rfl, hw, ht, haux⟩
