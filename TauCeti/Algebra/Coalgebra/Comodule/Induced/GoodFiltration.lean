@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Limits
 public import TauCeti.CategoryTheory.Filtration.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.Functor.OfSequence
+import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 import TauCeti.Algebra.Coalgebra.Comodule.Zero
 
@@ -187,12 +188,13 @@ theorem IsDirectSumOf.hasOneStepFiltrationBy (h : IsDirectSumOf M X) :
   let Z : ComoduleCat.{u, v, w} k C := zero k C
   let _ : Mono (0 : Z ⟶ M) := (isZero_zero k C).mono _
   let A : ℕ → MonoOver M := fun n ↦
-    Nat.casesOn n (MonoOver.mk (0 : Z ⟶ M)) (fun _ ↦ MonoOver.mk (𝟙 M))
+    Nat.casesOn n (MonoOver.mk (0 : Z ⟶ M)) (fun _ ↦ ⊤)
   -- At each successor the structure map is the identity of M.
-  let t : ∀ n, A n ⟶ A (n + 1) := fun n ↦ MonoOver.homMk (A n).arrow (Category.comp_id _)
+  let t : ∀ n, A n ⟶ A (n + 1) := fun n ↦ MonoOver.leTop (A n)
   let F : Filtration M ℕ := ⟨Functor.ofSequence t⟩
   -- The sequence uses the identity of M as its stage-one arrow.
-  have hs : Function.Surjective (F.ι.app 1) := fun m ↦ ⟨m, ComoduleCat.id_apply k C M m⟩
+  have hs : Function.Surjective (F.ι.app 1) := fun m ↦
+    ⟨m, (DFunLike.congr_fun (MonoOver.top_arrow M) m).trans (ComoduleCat.id_apply k C M m)⟩
   have he : ∀ m : M, ∃ n z, F.ι.app n z = m := fun m ↦ ⟨1, hs m⟩
   have hq (n : ℕ) : IsDirectSumOf
       (cokernel ((FilteredObject.mk M F).stepMap (homOfLE n.le_succ))) X := by
@@ -200,7 +202,9 @@ theorem IsDirectSumOf.hasOneStepFiltrationBy (h : IsDirectSumOf M X) :
       unfold F
       rw [FilteredObject.stepMap_mk, Functor.ofSequence_map_homOfLE_succ]
       -- The target arrow at a successor is the identity of M.
-      exact (Category.comp_id (t n).hom.left).symm.trans (MonoOver.w (t n))
+      have hw := MonoOver.w (MonoOver.leTop (A n))
+      rw [MonoOver.top_arrow] at hw
+      exact (Category.comp_id (t n).hom.left).symm.trans hw
     apply (congrArg (fun q : F.obj n ⟶ F.obj (n + 1) ↦
       IsDirectSumOf (cokernel q) X) hm).mpr
     cases n with
