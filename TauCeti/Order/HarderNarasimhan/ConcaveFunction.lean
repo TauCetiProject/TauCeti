@@ -274,10 +274,13 @@ private theorem le_sum_fst_of_forall_le {x μ : 𝕜} (hA : ∀ a ∈ A, μ ≤ 
     x ≤ (A.map Prod.fst).sum := by
   obtain ⟨s, hs, hsB⟩ : ∃ s, s < μ ∧ ∀ b ∈ B, b.2 ≤ s := by
     obtain ⟨s, hs, hsep⟩ := TauCeti.exists_lt_forall_le_of_finite_inter_Ioo
-      (α := OrderDual 𝕜) (a := OrderDual.toDual μ) (b := OrderDual.toDual (μ - 1)) (sub_one_lt μ)
+      (α := OrderDual 𝕜) (a := OrderDual.toDual μ) (b := OrderDual.toDual (μ - 1))
+      (OrderDual.toDual_lt_toDual.2 (sub_one_lt μ))
       ((B.map fun p ↦ OrderDual.toDual p.2).finite_toSet.inter_of_left _)
-    exact ⟨OrderDual.ofDual s, hs, fun b hb ↦ hsep (OrderDual.toDual b.2)
-      (Multiset.mem_map_of_mem (fun p ↦ OrderDual.toDual p.2) hb) (hB b hb)⟩
+    exact ⟨OrderDual.ofDual s, OrderDual.toDual_lt.1 hs, fun b hb ↦
+      OrderDual.le_toDual.1 (hsep (OrderDual.toDual b.2)
+        (Multiset.mem_map_of_mem (fun p ↦ OrderDual.toDual p.2) hb)
+        (OrderDual.toDual_lt_toDual.2 (hB b hb)))⟩
   have h := h s
   rw [mul_add_hnExcess_add x hA fun b hb ↦ (hB b hb).le,
     mul_add_hnExcess_add x (fun a ha ↦ hs.le.trans (hA a ha)) hsB] at h
@@ -309,8 +312,8 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     exists_eq_add_forall_lt_and_forall_le N (fun p ↦ OrderDual.toDual p.2) (OrderDual.toDual μ)
   rw [add_comm] at hsplit
   subst N
-  have hB : ∀ b ∈ B, b.2 < μ := hB
-  have hE : ∀ e ∈ E, μ ≤ e.2 := hE
+  simp only [OrderDual.toDual_lt_toDual] at hB
+  simp only [OrderDual.toDual_le_toDual] at hE
   have hE0 : E ≠ 0 := by
     rintro rfl
     rcases Multiset.mem_add.1 hp₀ with h | h
