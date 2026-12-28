@@ -23,7 +23,7 @@ import TauCeti.RingTheory.Idempotents.Nakayama
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
@@ -45,8 +45,8 @@ This file proves that finitely generated projective `A`-modules and their reduct
 
 When moreover `A` is an algebra over a Noetherian ring `O`, finite as an `O`-module, `O` is
 complete with respect to a principal ideal `(ϖ)` and `ker π = ϖ A`, then `ϖ A` lies in the Jacobson
-radical of `A` (`TauCeti.span_algebraMap_le_jacobson` in `TauCeti/RingTheory/Jacobson/Finite.lean`),
-and:
+radical of `A` (`TauCeti.span_algebraMap_le_jacobson` in
+`TauCeti/RingTheory/Jacobson/Integral.lean`), and:
 
 * every finitely generated projective `B`-module is the reduction of a finitely generated
   projective `A`-module (`TauCeti.exists_projective_reduction_of_projective`);
