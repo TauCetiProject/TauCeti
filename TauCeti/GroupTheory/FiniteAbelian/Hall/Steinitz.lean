@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
 import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
 import TauCeti.Combinatorics.Young.Partitions.Dominance
-import TauCeti.LinearAlgebra.Basis.OfTriangular
+import TauCeti.LinearAlgebra.Finsupp.Unitriangular
 
 /-!
 # Steinitz's theorem
@@ -47,8 +47,9 @@ its image is the product `TauCeti.elementaryProduct p λ` of the classes `u_{(1^
 columns of `λ`. By `TauCeti.elementaryProduct_unitriangular` this is `u_λ` plus classes of the
 same size strictly dominated by `λ`, hence of smaller rank, where the rank of a class is the sum
 `n(λ') = ∑ᵢ (λᵢ choose 2)` of the column indices of the cells of its Young diagram
-(`Nat.Partition.StrictlyDominates.sum_cells_snd_lt`). So the column products form a basis
-(`Module.Basis.ofTriangular`), and Steinitz's map sends the basis of monomials onto it.
+(`Nat.Partition.StrictlyDominates.sum_cells_snd_lt`). So Steinitz's map, read in the basis of
+monomials, is unitriangular for a well-founded ranking, hence bijective
+(`Finsupp.bijective_of_isUnit_of_apply_lt_of_wellFoundedLT`).
 
 ## References
 
@@ -173,46 +174,32 @@ private theorem monomialProduct_eq_elementaryProduct {p : ℕ} (hp : p.Prime) (s
   rw [← Multiset.coe_eq_coe, ← Multiset.map_coe, Multiset.sort_eq, Multiset.sort_eq,
     conjugate_parts_monomialEquiv]
 
-/-- The column product of `λ` is `u_λ` plus a combination of classes of lower rank, the rank of a
-class being the sum of the column indices of the cells of its Young diagram. -/
-private theorem elementaryProduct_sub_mem_span {p : ℕ} (hp : p.Prime) (A : FinAbPGroupClass) :
-    elementaryProduct p A - (1 : ℤ) • Finsupp.basisSingleOne A ∈
-      Submodule.span ℤ (Finsupp.basisSingleOne '' {B |
-        ∑ c ∈ (YoungDiagram.ofPartition B.2).cells, c.2 <
-          ∑ c ∈ (YoungDiagram.ofPartition A.2).cells, c.2}) := by
-  rw [Module.Basis.mem_span_image, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply]
-  intro B hB
-  rw [Finset.mem_coe, Finsupp.mem_support_iff, one_smul, Finsupp.coe_basisSingleOne,
-    sub_apply, Finsupp.single_apply] at hB
-  have hBA : B ≠ A := by
-    rintro rfl
-    simp [(elementaryProduct_unitriangular hp B).1] at hB
-  simp only [hBA, ↓reduceIte, sub_zero] at hB
-  obtain ⟨hsize, hdom⟩ := (elementaryProduct_unitriangular hp A).2 B hB
-  obtain ⟨n, α⟩ := A
-  obtain ⟨m, β⟩ := B
-  obtain rfl : m = n := hsize
-  exact (Nat.Partition.strictlyDominates_iff.2
-    ⟨hdom, fun h ↦ hBA (congrArg _ h.symm)⟩).sum_cells_snd_lt
-
 /-- **Bijectivity of Steinitz's map.** For `p` prime, Steinitz's map is bijective. -/
 theorem steinitzMap_bijective {p : ℕ} (hp : p.Prime) : Function.Bijective (steinitzMap p) := by
-  -- Steinitz's map sends a basis of monomials to the column products, which are unitriangular
-  -- against the basis `u_λ`.
-  set b := (basisMonomials ℕ ℤ).reindex monomialEquiv
-  have hb (A : FinAbPGroupClass) : steinitzMap p (b A) = elementaryProduct p A := by
-    rw [Module.Basis.reindex_apply, coe_basisMonomials, steinitzMap_monomial, one_smul,
-      monomialProduct_eq_elementaryProduct hp, Equiv.apply_symm_apply]
-  set e := (Finsupp.basisSingleOne (R := ℤ)).ofTriangular
-    (fun A : FinAbPGroupClass ↦ ∑ c ∈ (YoungDiagram.ofPartition A.2).cells, c.2)
-    (v := elementaryProduct p) (u := fun _ ↦ 1) (fun _ ↦ isUnit_one)
-    (elementaryProduct_sub_mem_span hp)
-  have h : steinitzMap p = (b.equiv e (Equiv.refl _)).toLinearMap := by
-    refine b.ext fun A ↦ ?_
-    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.refl_apply,
-      Module.Basis.ofTriangular_apply, hb]
-  rw [h]
-  exact (b.equiv e (Equiv.refl _)).bijective
+  -- In the basis of monomials, Steinitz's map sends a monomial to the column product of its class.
+  have hf (s : ℕ →₀ ℕ) :
+      (steinitzMap p ∘ₗ (basisMonomials ℕ ℤ).repr.symm.toLinearMap) (Finsupp.single s 1) =
+        elementaryProduct p (monomialEquiv s) := by
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_symm_single_one,
+      coe_basisMonomials, steinitzMap_monomial, one_smul, monomialProduct_eq_elementaryProduct hp]
+  -- The column products are unitriangular for the sum of the column indices of the cells.
+  refine ((basisMonomials ℕ ℤ).repr.symm.bijective.of_comp_iff _).1 <|
+    Finsupp.bijective_of_isUnit_of_apply_lt_of_wellFoundedLT
+      (f := steinitzMap p ∘ₗ (basisMonomials ℕ ℤ).repr.symm.toLinearMap)
+      (fun s ↦ ∑ c ∈ (YoungDiagram.ofPartition (monomialEquiv s).2).cells, c.2) monomialEquiv
+      (fun s ↦ ?_) fun s t hst h ↦ ?_
+  · rw [hf, (elementaryProduct_unitriangular hp _).1]
+    exact isUnit_one
+  · rw [hf] at h
+    obtain ⟨hsize, hdom⟩ := (elementaryProduct_unitriangular hp _).2 _ h
+    have hne := monomialEquiv.injective.ne hst
+    generalize monomialEquiv s = A at *
+    generalize monomialEquiv t = B at *
+    obtain ⟨n, α⟩ := A
+    obtain ⟨m, β⟩ := B
+    obtain rfl : m = n := hsize
+    exact (Nat.Partition.strictlyDominates_iff.2
+      ⟨hdom, fun h ↦ hne (congrArg _ h)⟩).sum_cells_snd_lt
 
 /-- **Steinitz's theorem.** For `p` prime, Steinitz's map is bijective and multiplicative: the
 Hall algebra of finite abelian `p`-groups is the polynomial ring over `ℤ` in the classes
