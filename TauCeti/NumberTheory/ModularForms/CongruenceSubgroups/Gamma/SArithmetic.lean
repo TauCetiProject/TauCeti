@@ -22,12 +22,21 @@ the identity modulo `m`, for some such `m`.
 This follows from the congruence subgroup property of `SL₂(ℤ[1/p])`, because `Γ_N(ℤ[1/p])` has
 finite index in `SL₂(ℤ[1/p])` for `N ≠ 0`. The corresponding statement for `Γ(N) ≤ SL₂(ℤ)` is false.
 
+For homomorphisms to commutative groups no finiteness is needed, and the level does not depend on
+the homomorphism: if `v` is a unit of `ℤ[1/p]` congruent to `1` modulo `N`, for instance a suitable
+power of `p` when `p` is prime to `N`, then the commutator subgroup of `Γ_N(ℤ[1/p])` contains
+`Γ_m(ℤ[1/p])` for every multiple `m` of `N (v² - 1)`.
+
 ## Main results
 
 * `TauCeti.GammaOver.exists_subgroupOf_le_of_isLocalization_away`: the congruence subgroup property
   of `Γ_N(ℤ[1/p])`.
 * `TauCeti.GammaOver.exists_forall_map_eq_one_of_isLocalization_away`: homomorphisms from
   `Γ_N(ℤ[1/p])` to a finite group factor through a congruence quotient.
+* `TauCeti.GammaOver.gammaOver_le_commutator_of_isLocalization_away`: the commutator subgroup of
+  `Γ_N(ℤ[1/p])` contains principal congruence subgroups of explicit levels.
+* `TauCeti.GammaOver.map_eq_one_of_isLocalization_away`: homomorphisms from `Γ_N(ℤ[1/p])` to a
+  commutative group are trivial on a congruence subgroup that does not depend on the homomorphism.
 
 ## References
 
@@ -38,6 +47,8 @@ finite index in `SL₂(ℤ[1/p])` for `N ≠ 0`. The corresponding statement for
 -/
 
 public section
+
+open scoped commutatorElement
 
 namespace TauCeti.GammaOver
 
@@ -76,5 +87,30 @@ theorem exists_forall_map_eq_one_of_isLocalization_away (hp : ¬ IsUnit p) {G : 
       ∀ g : GammaOver N R, (g : Matrix.SpecialLinearGroup (Fin 2) R) ∈ GammaOver m R → f g = 1 := by
   obtain ⟨m, hm, hmp, h⟩ := exists_subgroupOf_le_of_isLocalization_away p hp f.ker
   exact ⟨m, hm, hmp, fun g hg ↦ MonoidHom.mem_ker.1 (h (Subgroup.mem_subgroupOf.2 hg))⟩
+
+/-- **Commutators in `Γ_N(ℤ[1/p])`.** Let `p` be an integer and let `v` be a unit of `ℤ[1/p]`
+congruent to `1` modulo `N`. The commutator subgroup of `Γ_N(ℤ[1/p])` contains `Γ_m(ℤ[1/p])` for
+every multiple `m` of `N (v² - 1)`. -/
+theorem gammaOver_le_commutator_of_isLocalization_away {v : Rˣ} (hv : (N : R) ∣ v - 1) {m : ℕ}
+    (hm : (N : R) * (v ^ 2 - 1) ∣ (m : R)) :
+    GammaOver m R ≤ ⁅GammaOver N R, GammaOver N R⁆ := by
+  simp only [gammaOver_eq_ker]
+  refine le_trans (Matrix.SpecialLinearGroup.ker_map_quotientMk_mono ?_)
+    (Ideal.ker_map_quotientMk_span_mul_le_commutator_of_isLocalization_int (.powers p)
+      (Ideal.mem_span_singleton.2 hv))
+  rwa [Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_le_span_singleton, mul_comm]
+
+/-- Let `v` be a unit of `ℤ[1/p]` congruent to `1` modulo `N`, and `m` a multiple of `N (v² - 1)`.
+Every homomorphism from `Γ_N(ℤ[1/p])` to a commutative group is trivial on the matrices that are
+congruent to the identity modulo `m`. -/
+theorem map_eq_one_of_isLocalization_away {v : Rˣ} (hv : (N : R) ∣ v - 1) {m : ℕ}
+    (hm : (N : R) * (v ^ 2 - 1) ∣ (m : R)) {A : Type*} [CommGroup A] (f : GammaOver N R →* A)
+    {g : GammaOver N R} (hg : (g : Matrix.SpecialLinearGroup (Fin 2) R) ∈ GammaOver m R) :
+    f g = 1 := by
+  have h := gammaOver_le_commutator_of_isLocalization_away p hv hm hg
+  rw [← Subgroup.map_subtype_commutator] at h
+  obtain ⟨g', h, hg'⟩ := h
+  obtain rfl := Subtype.ext hg'
+  exact Group.Abelianization.commutator_le_ker f h
 
 end TauCeti.GammaOver

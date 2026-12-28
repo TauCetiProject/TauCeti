@@ -65,6 +65,8 @@ lies in `Eˢ(A, I)` as soon as both matrices are congruent to `1` modulo `I`.
 * `Ideal.commutatorElement_diag2nUnit_mem_serreElementarySubgroup`: for a unit `u` with
   `u² ≡ 1` modulo the upper left entry of `x ∈ Γ₂(I)`, the matrix `diag(u, u⁻¹)` commutes with
   `x` modulo `Eˢ(A, I)`.
+* `Ideal.serreElementarySubgroup_span_mul_le_commutator`: if a normal subgroup `N` contains
+  `diag(u, u⁻¹)`, then `⁅N, Eˢ(A, J)⁆` contains `Eˢ(A, (u² - 1) J)`.
 * `Subgroup.exists_serreElementarySubgroup_le`: in characteristic zero, every finite-index
   subgroup of `SL₂(A)` contains `Eˢ(A, I)` for some nonzero ideal `I`.
 * `Subgroup.exists_serreElementarySubgroup_le_of_not_isOfFinOrder`: the same in every
@@ -232,6 +234,20 @@ theorem commutatorElement_diag2nUnit_mem_serreElementarySubgroup {u : Aˣ}
     group
   rw [hfac]
   exact Subgroup.mul_mem _ key (I.normal_serreElementarySubgroup.conj_mem e heI x)
+
+/-- Let `N` be a normal subgroup of `SL₂(A)` containing `diag(u, u⁻¹)` for a unit `u`. Then the
+commutator subgroup `⁅N, Eˢ(A, J)⁆` contains Serre's relative elementary subgroup at level
+`(u² - 1) J`. -/
+theorem serreElementarySubgroup_span_mul_le_commutator
+    {N : Subgroup (SpecialLinearGroup (Fin 2) A)} [N.Normal] {u : Aˣ}
+    (hu : diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u ∈ N) (J : Ideal A) :
+    (span {(u : A) ^ 2 - 1} * J).serreElementarySubgroup ≤ ⁅N, J.serreElementarySubgroup⁆ := by
+  refine serreElementarySubgroup_le_iff.2 fun t ht ↦ ?_
+  obtain ⟨s, hs, rfl⟩ := Ideal.mem_span_singleton_mul.1 ht
+  have h := Subgroup.commutator_mem_commutator hu
+    (transvection_zero_one_mem_serreElementarySubgroup hs)
+  rw [commutatorElement_transvection_zero_one _ (by simp)] at h
+  simpa using h
 
 variable (I) in
 /-- Serre's relative elementary subgroup at level `I` contains the subgroup of `SL₂(A)` generated

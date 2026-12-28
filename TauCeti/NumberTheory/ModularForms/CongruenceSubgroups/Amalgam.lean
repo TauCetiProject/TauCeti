@@ -53,6 +53,10 @@ fundamental domain, and Serre's theorem applies.
 
 * `TauCeti.gammaAwayEdgeHom_injective`: the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are
   injective.
+* `TauCeti.gammaAwayEdgeHom_true_eq_iff`: the second embedding is determined by the matrix equation
+  `γ A = A g`.
+* `TauCeti.gammaAwayVertexHom_mem_gammaOver`: both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map
+  `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
   stabilizers of the two endpoints of the fundamental edge.
 * `TauCeti.range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge`: the image of `Γ(N) ∩ Γ₀(p)`
@@ -111,6 +115,23 @@ theorem coe_gammaAwayEdgeHom_true (hpN : p.Coprime N) (g : ↥(Gamma N ⊓ Gamma
     (gammaAwayEdgeHom hpN true g : SL(2, ℤ)) = conjScaleGamma0 dvd_rfl ⟨g, g.property.2⟩ :=
   (rfl)
 
+/-- The second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` is conjugation by `A = diag(p, 1)`, for
+`p ≠ 0`: the image of `g` is the matrix `γ` with `γ A = A g`. -/
+theorem gammaAwayEdgeHom_true_eq_iff [NeZero p] (hpN : p.Coprime N)
+    {g : ↥(Gamma N ⊓ Gamma0 p)} {γ : Gamma N} :
+    gammaAwayEdgeHom hpN true g = γ ↔
+      ((γ : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
+        diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+  have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (NeZero.ne p)
+  have key : ((gammaAwayEdgeHom hpN true g : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
+      diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
+    have hc := Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [mul_comm _ (p : ℤ), hc]
+  refine ⟨fun h => h ▸ key, fun h => Subtype.ext (Subtype.ext ?_)⟩
+  refine (isRegular_of_isLeftRegular_det ?_).right (key.trans h.symm)
+  simpa using (IsRegular.of_ne_zero hp).left
+
 variable (p) (R : Type*) [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
 
 /-- The unit `p` of `ℤ[1/p]`. -/
@@ -138,6 +159,12 @@ theorem gammaAwayVertexHom_true_apply (γ : Gamma N) :
     gammaAwayVertexHom N p R true γ =
       GammaOver.conjDiagonal (awayUnit p R) (GammaOver.ofGamma N R γ) :=
   (rfl)
+
+/-- Both embeddings of `Γ(N)` in `Γ_N(ℤ[1/p])` map `Γ(N) ∩ Γ(m)` into `Γ_m(ℤ[1/p])`. -/
+theorem gammaAwayVertexHom_mem_gammaOver {m : ℕ} {γ : Gamma N}
+    (hγ : (γ : SL(2, ℤ)) ∈ Gamma m) (b : Bool) :
+    (gammaAwayVertexHom N p R b γ : SL(2, R)) ∈ GammaOver m R := by
+  cases b <;> simpa using GammaOver.map_intCastRingHom_mem_gammaOver hγ
 
 /-- The second embedding of `Γ(N)` in `Γ_N(ℤ[1/p])` is conjugation by `A⁻¹`, for
 `A = diag(p, 1)`: if `g` is the image of `γ` then `A g = γ A`. -/
