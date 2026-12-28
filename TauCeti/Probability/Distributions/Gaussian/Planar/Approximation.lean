@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Calculus.IntervalIntegral.SymmetricAverage
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Approximation of concave profiles for Gaussian perimeter comparison
@@ -46,20 +46,15 @@ private noncomputable def regularData (w : ℝ) : Set (ℝ × ℝ × ℝ × ℝ)
     DifferentiableOn ℝ g (Ioo (-v) v) ∧
     z = (v, stripRadius v g 0, boundaryIntegral v g 0, cdf (gaussianReal 0 1) (g v))}
 
--- Extend the truncated graph constantly on both sides. The choice of extension has
+-- Replace the truncated graph by a continuous extension. The choice of extension has
 -- no effect on the integrals, since the slope only matters on the open interval.
 private theorem mem_regularData (hv : v ∈ Ioo 0 w) (hc : ContinuousOn f (Icc (-v) v))
     (hf : ConcaveOn ℝ (Icc (-v) v) f) (he : ∀ t ∈ Icc (-v) v, f (-t) = f t)
     (hd : DifferentiableOn ℝ f (Ioo (-v) v)) :
     (v, stripRadius v f 0, boundaryIntegral v f 0, cdf (gaussianReal 0 1) (f v)) ∈
       regularData w := by
-  have h := neg_le_self hv.1.le
-  let g := IccExtend h (fun t ↦ f t)
-  have hg : EqOn g f (Icc (-v) v) := fun _ ht ↦ IccExtend_of_mem h _ ht
-  have hloc (t) (ht : t ∈ Ioo (-v) v) : g =ᶠ[𝓝 t] f :=
-    Filter.mem_of_superset (isOpen_Ioo.mem_nhds ht) fun _ hy ↦ hg (Ioo_subset_Icc_self hy)
-  refine ⟨v, g, hv, continuous_IccExtend_iff.mpr (continuousOn_iff_continuous_domRestrict.mp hc),
-    hf.congr hg.symm, ?_, hd.congr (hg.mono Ioo_subset_Icc_self), ?_⟩
+  obtain ⟨g, hgcont, hg⟩ := hc.exists_continuous_eqOn_Icc
+  refine ⟨v, g, hv, hgcont, hf.congr hg.symm, ?_, hd.congr (hg.mono Ioo_subset_Icc_self), ?_⟩
   · intro t ht
     rw [hg ht, hg (by constructor <;> linarith [ht.1, ht.2] : -t ∈ Icc (-v) v), he t ht]
   · have hsub : Ioo 0 v ⊆ Ioo (-v) v := Ioo_subset_Ioo_left (neg_nonpos.mpr hv.1.le)
@@ -72,8 +67,9 @@ private theorem mem_regularData (hv : v ∈ Ioo 0 w) (hc : ContinuousOn f (Icc (
     have hbd : boundaryIntegral v f 0 = boundaryIntegral v g 0 := by
       rw [boundaryIntegral_def, boundaryIntegral_def]
       exact intervalIntegral.integral_congr_Ioo_of_le hv.1.le fun t ht ↦ by
-        rw [hg (Ioo_subset_Icc_self (hsub ht)), (hloc t (hsub ht)).deriv_eq]
-    rw [hrad, hbd, hg (right_mem_Icc.mpr h)]
+        rw [hg (Ioo_subset_Icc_self (hsub ht)),
+          (hg.mono Ioo_subset_Icc_self).deriv isOpen_Ioo (hsub ht)]
+    rw [hrad, hbd, hg (right_mem_Icc.mpr (neg_le_self hv.1.le))]
 
 private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
     (hf : ConcaveOn ℝ (Ioo (-w) w) f) (he : ∀ t ∈ Ioo (-w) w, f (-t) = f t) :
@@ -84,9 +80,9 @@ private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
   have hL := hf.locallyLipschitzOn isOpen_Ioo
   have hΦ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
   have hφ := (lipschitzWith_gaussianPDFReal 0 1).continuous
-  have hr : Tendsto (fun r ↦ stripRadius v (symmetricAverage f r) 0) (𝓝[>] 0)
+  have hr : Tendsto (fun r ↦ stripRadius v (fun x ↦ ⨍ t in x - r..x + r, f t) 0) (𝓝[>] 0)
       (𝓝 (stripRadius v f 0)) := by
-    have hl := hL.tendsto_integral_symmetricAverage_deriv isOpen_Ioo isCompact_Icc hsub
+    have hl := hL.tendsto_integral_intervalAverage_sub_add_deriv isOpen_Ioo isCompact_Icc hsub
       ((hΦ.comp continuous_snd.fst).mul (hφ.comp continuous_fst) :
         Continuous fun p : ℝ × ℝ × ℝ ↦ cdf (gaussianReal 0 1) p.2.1 * gaussianPDFReal 0 1 p.1)
     simp only [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hv.1.le] at hl
@@ -95,7 +91,7 @@ private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
       (stripLevel_mem_Ioo v f 0)).continuousAt.tendsto.comp
     simpa only [stripLevel_def, Pi.mul_apply, Function.comp_apply] using
       hl.const_add (cdf (gaussianReal 0 1) 0)
-  have hb : Tendsto (fun r ↦ boundaryIntegral v (symmetricAverage f r) 0) (𝓝[>] 0)
+  have hb : Tendsto (fun r ↦ boundaryIntegral v (fun x ↦ ⨍ t in x - r..x + r, f t) 0) (𝓝[>] 0)
       (𝓝 (boundaryIntegral v f 0)) := by
     have hF : Continuous fun p : ℝ × ℝ × ℝ ↦ gaussianPDFReal 0 1 p.1 *
         gaussianPDFReal 0 1 p.2.1 * Real.sqrt (1 + p.2.2 ^ 2) :=
@@ -103,9 +99,12 @@ private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
         (Real.continuous_sqrt.comp (continuous_const.add (continuous_snd.snd.pow 2)))
     simpa only [boundaryIntegral_def, intervalIntegral.integral_of_le hv.1.le,
       integral_Icc_eq_integral_Ioc] using
-      hL.tendsto_integral_symmetricAverage_deriv isOpen_Ioo isCompact_Icc hsub hF
-  have hc := (hΦ.tendsto (f v)).comp ((tendsto_symmetricAverage isOpen_Ioo hL.continuousOn
-    (hsub (right_mem_Icc.mpr hv.1.le))).mono_left (nhdsGT_le_nhdsNE 0))
+      hL.tendsto_integral_intervalAverage_sub_add_deriv isOpen_Ioo isCompact_Icc hsub hF
+  have hvw := hsub (right_mem_Icc.mpr hv.1.le)
+  have hc := (hΦ.tendsto (f v)).comp (((hL.continuousOn.continuousAt
+    (isOpen_Ioo.mem_nhds hvw)).tendsto_intervalAverage_sub_add
+      (hL.continuousOn.stronglyMeasurableAtFilter isOpen_Ioo v hvw)).mono_left
+        (nhdsGT_le_nhdsNE 0))
   apply mem_closure_of_tendsto (tendsto_const_nhds.prodMk_nhds
     (hr.prodMk_nhds (hb.prodMk_nhds hc)))
   filter_upwards [self_mem_nhdsWithin,
@@ -115,10 +114,10 @@ private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
     rw [uIcc_of_le (by linarith)]
     exact Icc_subset_Ioo (by linarith [hx.1]) (by linarith [hx.2])
   have hd (x) (hx : x ∈ Icc (-v) v) :=
-    (hasDerivAt_symmetricAverage isOpen_Ioo hL.continuousOn (hw x hx)).differentiableAt
+    (hL.continuousOn.hasDerivAt_intervalAverage_sub_add isOpen_Ioo (hw x hx)).differentiableAt
   refine mem_regularData hv (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt)
-    (hf.symmetricAverage (convex_Icc _ _) hr.le ?_)
-    (fun x hx ↦ symmetricAverage_neg_of_even fun t ht ↦ he t (hw x hx ht))
+    (hf.intervalAverage_sub_add (convex_Icc _ _) hr.le ?_)
+    (fun x hx ↦ intervalAverage_neg_sub_add_of_even fun t ht ↦ he t (hw x hx ht))
     (fun x hx ↦ (hd x (Ioo_subset_Icc_self hx)).differentiableWithinAt)
   intro x hx t ht
   constructor <;> linarith [hx.1, hx.2, ht.1, ht.2]
