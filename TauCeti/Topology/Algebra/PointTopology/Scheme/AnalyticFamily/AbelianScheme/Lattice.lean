@@ -32,7 +32,8 @@ that matches the kernels (`TauCeti.SchemePointTopology.IsUniformization.linearLi
 isomorphism. The identifications of `ℂᵍ` with the tangent space of `A(ℂ)` at zero and of `Λ` with
 the first homology group of `A(ℂ)` are `TauCeti.AlgebraicGeometry.AbelianScheme.tangentEquiv` and
 `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice`, in the files
-`AnalyticFamily/AbelianScheme/Tangent.lean` and `AnalyticFamily/AbelianScheme/Homology.lean`.
+`AnalyticFamily/AbelianScheme/Tangent/Basic.lean` and
+`AnalyticFamily/AbelianScheme/Homology.lean`.
 
 ## Main definitions
 
@@ -51,7 +52,9 @@ the first homology group of `A(ℂ)` are `TauCeti.AlgebraicGeometry.AbelianSchem
 * `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_injective`: a homomorphism is
   determined by its map of period lattices.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_mulBy`: multiplication by `n`
-  on `A` acts on the period lattice as multiplication by `n`.
+  on `A` acts on the period lattice as multiplication by `n`;
+  `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeMap_eq_zsmul_iff`: no other endomorphism
+  does.
 
 ## References
 
@@ -191,6 +194,14 @@ theorem periodLatticeMap_mulBy (n : ℤ) :
   have : IsMonHom (𝟙 A.toOver ^ n) := A.mulBy_eq_zpow n ▸ A.isMonHom_mulBy n
   simp only [periodLatticeMap_def, toOverHom_homEquivIsMonHom_symm_apply, mulBy_eq_zpow,
     IsUniformization.latticeMap_zpow, IsUniformization.latticeMap_id]
+
+/-- An endomorphism of a complex abelian scheme acts on the period lattice as multiplication by `n`
+exactly when it is multiplication by `n`. -/
+theorem periodLatticeMap_eq_zsmul_iff {f : A ⟶ A} {n : ℤ} :
+    periodLatticeMap f = n • LinearMap.id ↔ toOverHom f = A.mulBy n := by
+  have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
+  rw [← A.periodLatticeMap_mulBy n, periodLatticeMap_injective.eq_iff, Equiv.eq_symm_apply,
+    Subtype.ext_iff, homEquivIsMonHom_apply_coe]
 
 /-- **The period lattice functor**, from abelian schemes over `Spec ℂ` to abelian groups. -/
 @[expose, simps]

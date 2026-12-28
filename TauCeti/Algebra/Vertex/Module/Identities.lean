@@ -67,11 +67,8 @@ theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
         (((B.field a)[[n - i]]) (((B.field b)[[r + i]]) x) -
           (n.negOnePow : ℤ) • ((B.field b)[[n + r - i]]) (((B.field a)[[(i : ℤ)]]) x)) := by
   have h := B.jacobi a b x 0 n r
-  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ))
-    (fun i : ℕ ↦ ((B.field (((A.field a)[[n + i]]) b))[[r - i]]) x)
-  simp only [one_mul, one_smul] at hz
   simp only [zero_add] at h
-  rw [hz] at h
+  rw [TauCeti.Ring.finsum_choose_zero_smul] at h
   simpa using h
 
 /-- The action of a state product is the corresponding product of its action fields. -/

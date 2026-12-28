@@ -132,20 +132,8 @@ theorem range_eq_treeSegment_of_injective [IsGeodesicSpace T] {a b : T} (q : Pat
 four-point condition is a real tree. -/
 theorem isRealTree [Nonempty T] [IsGeodesicSpace T] : IsRealTree T where
   nonempty := ‹_›
-  existsUnique_isometry a b := by
-    obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment a b
-    have hf : Isometry fun s : Icc (0 : ℝ) (dist a b) => γ (s / dist a b) :=
-      Isometry.of_dist_eq fun s t => by
-        rw [hγ.dist_apply_div s.property t.property, Subtype.dist_eq, Real.dist_eq]
-    have hf0 : γ ((0 : ℝ) / dist a b) = a := by rw [zero_div, hγ.source]
-    have hf1 : γ (dist a b / dist a b) = b := by
-      rcases eq_or_ne a b with rfl | hab
-      · rw [dist_self, div_zero, hγ.source]
-      · rw [div_self (dist_ne_zero.2 hab), hγ.target]
-    refine ⟨_, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
-    exact h.eq_of_mem_treeSegment (hf'.range_subset_treeSegment hf0' hf1' (mem_range_self s))
-      (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
-      ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
+  existsUnique_isometry _ _ :=
+    InjOn.existsUnique_isometry_of_treeSegment fun _ hx _ hy => h.eq_of_mem_treeSegment hx hy
   range_eq_of_injective a b q hq f hf hf0 hf1 := by
     rw [h.range_eq_treeSegment_of_injective q hq, h.range_eq_treeSegment hf hf0 hf1]
 

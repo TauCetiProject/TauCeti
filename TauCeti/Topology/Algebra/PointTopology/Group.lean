@@ -343,18 +343,7 @@ variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
   [Semiring A] [Bialgebra k A] [CommSemiring R] [Algebra k R] [Algebra K R]
   [IsScalarTower k K R] [TopologicalSpace R]
 
-/-- Extending a point of a bialgebra to the scalar extension is continuous if
-addition and multiplication by fixed scalars from `K` are continuous on `R`.
-Only finite sums of scalar multiples occur in the evaluation of a tensor. -/
-@[fun_prop]
-theorem continuous_baseChangePointsMulEquiv [ContinuousAdd R] [ContinuousConstSMul K R] :
-    Continuous (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)) := by
-  refine isHomeomorph_ofConv.isEmbedding.isInducing.continuous_iff.mpr ?_
-  refine continuous_of_continuous_tmul _ fun c b ↦ ?_
-  simp only [Function.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul]
-  exact (continuous_eval_ofConv b).const_smul c
-
-variable [IsTopologicalSemiring R]
+variable [ContinuousAdd R] [ContinuousConstSMul K R]
 
 /-- For a bialgebra `A`, the inverse of `baseChangeConvHomeomorph` is the convolution-monoid
 isomorphism `AlgHom.baseChangePointsMulEquiv`, so base change of points is at once a homeomorphism
@@ -376,6 +365,14 @@ noncomputable def baseChangePointsContinuousMulEquiv :
   AlgHom.baseChangePointsMulEquiv.toContinuousMulEquiv fun s ↦ by
     rw [← coe_baseChangeConvHomeomorph_symm]
     exact Homeomorph.isOpen_preimage _
+
+/-- Extending a point of a bialgebra to the scalar extension is continuous if
+addition and multiplication by fixed scalars from `K` are continuous on `R`.
+Only finite sums of scalar multiples occur in the evaluation of a tensor. -/
+@[fun_prop]
+theorem continuous_baseChangePointsMulEquiv :
+    Continuous (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)) :=
+  baseChangePointsContinuousMulEquiv.continuous
 
 /-- Extending a point uses the convolution monoid equivalence. -/
 @[simp]
