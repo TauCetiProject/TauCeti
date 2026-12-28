@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Summability.Convolution
 import Mathlib.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Meromorphic.PrincipalPart
 
 /-!
 # Late terms from a simple pole of the minor
@@ -49,20 +50,6 @@ open scoped Nat Topology
 
 namespace TauCeti
 
-/-- If the minor of `a` converges near `0` to `c/ξ + h(ξ)` with `h` continuous at `0`, then
-`c = 0`, since `ξ (∑ minor a n ξⁿ − h(ξ))` tends to `0`. -/
-private theorem eq_zero_of_hasSum_minor_div_add {a : ℕ → ℂ} {c : ℂ} {h : ℂ → ℂ}
-    (hh : ContinuousAt h 0) (hF : ∀ᶠ ξ in 𝓝 0, HasSum (fun n ↦ minor a n * ξ ^ n) (c / ξ + h ξ)) :
-    c = 0 := by
-  have hG := (hasFPowerSeriesAt_tsum_mul_pow
-    (nhdsWithin_le_nhds (hF.mono fun _ hξ ↦ hξ.summable))).continuousAt
-  have ht : Tendsto (fun ξ ↦ ξ * ((∑' n, minor a n * ξ ^ n) - h ξ)) (𝓝 0) (𝓝 0) := by
-    simpa using tendsto_id.mul (hG.sub hh).tendsto
-  refine tendsto_nhds_unique (f := fun ξ ↦ ξ * ((∑' n, minor a n * ξ ^ n) - h ξ))
-    (l := 𝓝[≠] 0) (tendsto_const_nhds.congr' ?_) (ht.mono_left nhdsWithin_le_nhds)
-  filter_upwards [nhdsWithin_le_nhds hF, self_mem_nhdsWithin] with ξ hξ hξ₀
-  rw [hξ.tsum_eq, add_sub_cancel_right, mul_div_cancel₀ c (Set.mem_compl_singleton_iff.mp hξ₀)]
-
 /-- **The late-terms law** for a local decomposition of the minor of `a` as
 `c/(ξ − ω) + h(ξ)` near zero. If `h` is holomorphic on `|ξ| < ρ` and continuous on `|ξ| ≤ ρ`
 for `ρ > 0`, then `a_{n+1} = −c n! ω^{−(n+1)} + O(n! ρ^{−(n+1)})`. -/
@@ -74,8 +61,14 @@ theorem _root_.DiffContOnCl.isBigO_lateTerms_remainder {a : ℕ → ℂ} {c ω :
   have hpole : ∀ᶠ ξ in 𝓝 0, HasSum (fun n ↦ -(c / ω ^ (n + 1)) * ξ ^ n) (c / (ξ - ω)) := by
     by_cases hω : ω = 0
     · subst hω
-      obtain rfl : c = 0 := eq_zero_of_hasSum_minor_div_add
-        (hh.continuousOn_ball.continuousAt (closedBall_mem_nhds 0 hρ)) (by simpa using hF)
+      have hG := (hasFPowerSeriesAt_tsum_mul_pow
+        (nhdsWithin_le_nhds (hF.mono fun _ hξ ↦ hξ.summable))).continuousAt
+      have hh₀ := hh.continuousOn_ball.continuousAt (closedBall_mem_nhds 0 hρ)
+      have hP := eq_zero_of_eval_inv_sub_eventuallyEq (P := Polynomial.C c * Polynomial.X)
+        (by simp) (hG.sub hh₀) (by
+          filter_upwards [nhdsWithin_le_nhds hF] with ξ hξ
+          simp [hξ.tsum_eq, div_eq_mul_inv])
+      obtain rfl : c = 0 := by simpa using congrArg (·.coeff 1) hP
       simp
     · filter_upwards [eball_mem_nhds (0 : ℂ) (eNorm_pos.mpr hω)] with ξ hξ
       have hs := (Complex.one_div_sub_hasFPowerSeriesOnBall_zero hω).hasSum_ofScalars
