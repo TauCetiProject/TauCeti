@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.List.Cycle
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Vector.Basic
 public import Mathlib.NumberTheory.Divisors
@@ -29,7 +30,9 @@ from the fact that two words with a common power commute, and commuting words ar
 common word.
 
 Rotating a word rotates its primitive root (`List.primitiveRoot_rotate`), and a cyclic conjugate
-of a primitive word is primitive (`List.IsRotated.isPrimitive_iff`).
+of a primitive word is primitive (`List.IsRotated.isPrimitive_iff`). So the primitive roots of
+cyclically conjugate words have the same length, and this is the *period* `Cycle.period` of a cyclic
+word.
 
 The length of the primitive root is the period of the rotations of a nonempty word: rotating by `i`
 and by `j` gives the same word exactly when `i` and `j` agree modulo this length
@@ -245,6 +248,33 @@ theorem primitiveRoot_rotate (w : List α) (k : ℕ) :
   conv_lhs => rw [hm]
   exact rotate_flatten_replicate _ _ _
 
+/-- The primitive roots of cyclically conjugate words are cyclically conjugate. -/
+theorem IsRotated.primitiveRoot {l l' : List α} (h : l ~r l') :
+    l.primitiveRoot ~r l'.primitiveRoot := by
+  obtain ⟨k, rfl⟩ := h
+  exact ⟨k, (primitiveRoot_rotate l k).symm⟩
+
+/-- An injective map of alphabets preserves and reflects primitive words. -/
+theorem isPrimitive_map_iff {f : α → β} (hf : f.Injective) {w : List α} :
+    (w.map f).IsPrimitive ↔ w.IsPrimitive := by
+  simp only [isPrimitive_iff]
+  refine not_congr ⟨fun ⟨u, n, hn, h⟩ ↦ ?_, fun ⟨u, n, hn, h⟩ ↦ ⟨u.map f, n, hn, by simp [h]⟩⟩
+  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨v, v', rfl, rfl, -⟩ : ∃ v v', w = v ++ v' ∧ v.map f = u ∧ _ :=
+    map_eq_append_iff.1 (h.trans (by rw [replicate_succ, flatten_cons]))
+  exact ⟨v, n + 1, hn, hf.list_map (h.trans (by simp))⟩
+
+/-- The primitive root commutes with injective maps of alphabets. -/
+theorem primitiveRoot_map {f : α → β} (hf : f.Injective) (w : List α) :
+    (w.map f).primitiveRoot = w.primitiveRoot.map f := by
+  rcases eq_or_ne w [] with rfl | hw
+  · simp
+  obtain ⟨k, hk⟩ := exists_eq_flatten_replicate_primitiveRoot w
+  refine (primitiveRoot_eq_iff (by simpa using hw)).2
+    ⟨(isPrimitive_map_iff hf).2 (isPrimitive_primitiveRoot hw), k, ?_⟩
+  conv_lhs => rw [hk]
+  simp
+
 /-- The primitive root of a word is as long as the word exactly when the word is empty or
 primitive. -/
 @[simp]
@@ -419,3 +449,47 @@ theorem sum_divisors_card_isPrimitive [Finite α] {n : ℕ} (hn : n ≠ 0) :
   simp [Nat.card_fun]
 
 end List
+
+namespace Cycle
+variable {α : Type*}
+
+/-- A nonempty cyclic word has a letter. -/
+theorem exists_mem_of_ne_nil {ω : Cycle α} (hω : ω ≠ nil) : ∃ a, a ∈ ω := by
+  induction ω using Quotient.inductionOn with
+  | h w => exact List.exists_mem_of_ne_nil w fun h ↦ hω ((coe_eq_nil w).2 h)
+
+/-- The *period* of a cyclic word: the length of the primitive root of any of the words which
+represent it. The period of the empty word is `0`. -/
+noncomputable def period : Cycle α → ℕ :=
+  Quotient.lift (fun w ↦ w.primitiveRoot.length) fun _ _ h ↦ h.primitiveRoot.perm.length_eq
+
+/-- The period of the cyclic word of `w` is the length of the primitive root of `w`. -/
+@[simp]
+theorem period_coe (w : List α) : (w : Cycle α).period = w.primitiveRoot.length := (rfl)
+
+/-- The period of a cyclic word divides its length. -/
+theorem period_dvd_length (ω : Cycle α) : ω.period ∣ ω.length := by
+  induction ω using Quotient.inductionOn with
+  | h w => exact w.length_primitiveRoot_dvd
+
+/-- A bijection of alphabets induces a bijection of cyclic words. -/
+def mapEquiv {β : Type*} (e : α ≃ β) : Cycle α ≃ Cycle β where
+  toFun := map e
+  invFun := map e.symm
+  left_inv ω := by
+    induction ω using Quotient.inductionOn with
+    | h w => simp
+  right_inv ω := by
+    induction ω using Quotient.inductionOn with
+    | h w => simp
+
+@[simp]
+theorem coe_mapEquiv {β : Type*} (e : α ≃ β) : ⇑(mapEquiv e) = map e := (rfl)
+
+/-- The period does not change under injective maps of alphabets. -/
+theorem period_map {β : Type*} {f : α → β} (hf : f.Injective) (ω : Cycle α) :
+    (ω.map f).period = ω.period := by
+  induction ω using Quotient.inductionOn with
+  | h w => simp [List.primitiveRoot_map hf]
+
+end Cycle

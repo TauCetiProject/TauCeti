@@ -111,6 +111,33 @@ lemma t_tprod (a : Fin (n + 1) → A) :
     ((precyclicBar R A).t n).asHom.hom (tprod R a) = tprod R (a ∘ (finRotate (n + 1)).symm) :=
   reindex_tprod _ _
 
+/-- The signed cyclic operator on pure tensors. -/
+@[simp]
+lemma cyclicOperator_tprod (a : Fin (n + 1) → A) :
+    ((precyclicBar R A).cyclicOperator n).asHom.hom (tprod R a) =
+      (-1 : ℤ) ^ n • tprod R (a ∘ (finRotate (n + 1)).symm) := by
+  rw [PrecyclicObject.cyclicOperator_asHom, ModuleCat.hom_zsmul, LinearMap.smul_apply, t_tprod]
+
+/-- The powers of the signed cyclic operator on pure tensors. -/
+lemma cyclicOperator_pow_tprod (j : ℕ) (a : Fin (n + 1) → A) :
+    (((precyclicBar R A).cyclicOperator n).asHom.hom ^ j) (tprod R a) =
+      (-1 : ℤ) ^ (n * j) • tprod R (a ∘ (finRotate (n + 1) ^ j).symm) := by
+  induction j with
+  | zero => simp [← Equiv.Perm.inv_def]
+  | succ j ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih, map_zsmul, cyclicOperator_tprod, smul_smul, ← pow_add,
+      mul_add_one, pow_succ', Function.comp_assoc]
+    -- The inverse of a product of permutations is the composite of the inverses by definition.
+    rfl
+
+/-- The cyclic norm on pure tensors is the signed sum of the rotations. -/
+lemma cyclicNorm_tprod (a : Fin (n + 1) → A) :
+    ((precyclicBar R A).cyclicNorm n).asHom.hom (tprod R a) =
+      ∑ j ∈ Finset.range (n + 1),
+        (-1 : ℤ) ^ (n * j) • tprod R (a ∘ (finRotate (n + 1) ^ j).symm) := by
+  rw [PrecyclicObject.cyclicNorm_asHom_hom, LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ cyclicOperator_pow_tprod j a
+
 /-! ### Morphisms out of the terms and multilinear cochains -/
 
 /-- The linear equivalence between multilinear cochains and morphisms out of a term of the precyclic

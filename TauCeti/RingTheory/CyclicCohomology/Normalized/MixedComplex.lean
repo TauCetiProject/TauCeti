@@ -195,6 +195,15 @@ lemma mixedComplexMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
     chainMap_comp]
   exact HomologicalComplex.extendMap_comp _ _ _
 
+/-- The isomorphism of normalized Hochschild mixed complexes induced by an isomorphism of
+algebras. -/
+@[simps]
+noncomputable def mixedComplexCongr (e : A ≃ₐ[R] A') : mixedComplex R A ≅ mixedComplex R A' where
+  hom := mixedComplexMap (e : A →ₐ[R] A')
+  inv := mixedComplexMap (e.symm : A' →ₐ[R] A)
+  hom_inv_id := by rw [← mixedComplexMap_comp, AlgEquiv.symm_comp, mixedComplexMap_id]
+  inv_hom_id := by rw [← mixedComplexMap_comp, AlgEquiv.comp_symm, mixedComplexMap_id]
+
 open ComplexShape in
 variable (R A) in
 /-- In natural degrees, the `b`-homology of the normalized Hochschild mixed complex is normalized

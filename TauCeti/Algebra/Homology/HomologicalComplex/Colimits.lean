@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
@@ -33,6 +34,9 @@ preserve its colimit, then the leg at `i₀` of a colimit cocone is a quasi-isom
 (`HomologicalComplex.quasiIso_ι_of_isColimit`); for a sequence it suffices that the successive
 transition maps from `i₀` on are quasi-isomorphisms
 (`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`).
+
+The alternating face map complex of a simplicial object is described degreewise, so it preserves all
+colimits that exist in the category of terms.
 
 For complexes in a concrete category whose forgetful functor preserves filtered colimits, the
 elements of a filtered colimit are described as usual: each comes from some term of the diagram
@@ -147,3 +151,15 @@ lemma isSMulRegular_of_isColimit [IsFiltered J] [HasColimitsOfShape J AddCommGrp
 end Elements
 
 end HomologicalComplex
+
+namespace AlgebraicTopology
+
+/-- The alternating face map complex preserves colimits, which are computed degreewise. -/
+instance {C : Type*} [Category* C] [Preadditive C] {J : Type*} [Category* J]
+    [HasColimitsOfShape J C] : PreservesColimitsOfShape J (alternatingFaceMapComplex C) :=
+  HomologicalComplex.preservesColimitsOfShape_of_eval _ fun n ↦
+    -- The term of degree `n` of the complex is that of the simplicial object by definition.
+    inferInstanceAs (PreservesColimitsOfShape _
+      ((evaluation _ C).obj (Opposite.op (SimplexCategory.mk n))))
+
+end AlgebraicTopology

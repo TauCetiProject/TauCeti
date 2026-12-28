@@ -6,21 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
+public import TauCeti.AlgebraicTopology.CyclicObject.Connes
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
+import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Adjunction.Whiskering
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 
 /-!
 # Cyclic pointed sets
 
 This file describes the cyclic operator and the extra degeneracy of a cyclic pointed set on
 simplices, the signed cyclic operator `T = (-1)ⁿ t` of its reduced free cyclic module on generators,
-and Connes' operator on its reduced homology.
+Connes' operator on its reduced homology, and its reduced cyclic homology.
 
 ## Main definitions
 
 * `TauCeti.CyclicObject.reducedCyclicOperator`: the signed cyclic operator on reduced chains.
 * `TauCeti.CyclicObject.reducedHomologyB`: Connes' operator on the reduced homology of a cyclic
   pointed set.
+* `TauCeti.CyclicObject.reducedCyclicHomology k q`: the reduced cyclic homology of cyclic pointed
+  sets. It commutes with coproducts and filtered colimits.
 
 ## Main results
 
@@ -29,11 +35,13 @@ and Connes' operator on its reduced homology.
 * `TauCeti.CyclicObject.reducedHomologyB_naturality`,
   `TauCeti.CyclicObject.reducedHomologyB_reducedHomologyB`: Connes' operator on reduced homology is
   natural and squares to zero.
+* `TauCeti.CyclicObject.reducedCyclicHomology_map_eq_zero`: a map to the basepoint is zero on
+  reduced cyclic homology.
 -/
 
 public section
 
-open CategoryTheory Simplicial ModuleCat
+open CategoryTheory Opposite Simplicial ModuleCat
 
 namespace TauCeti
 
@@ -149,6 +157,55 @@ lemma reducedHomologyB_reducedHomologyB (n : ℕ) :
   (X.map (reducedFree k)).homologyB_homologyB n
 
 end Operator
+
+section CyclicHomology
+
+open Limits
+
+variable (k : Type u) [Ring k] (q : ℤ)
+
+/-- The reduced cyclic homology in degree `q`, with coefficients in `k`, of a cyclic pointed set:
+the cyclic homology of the mixed complex of its reduced free cyclic module. -/
+@[expose]
+noncomputable def reducedCyclicHomology : CyclicObject Pointed.{u} ⥤ ModuleCat.{u} k :=
+  (whiskering _ _).obj (reducedFree k) ⋙ mixedComplexFunctor _ ⋙ MixedComplex.cyclicFunctor _ ⋙
+    HomologicalComplex.homologyFunctor _ _ q
+
+variable {q} in
+/-- A morphism of cyclic pointed sets whose values are basepoints induces zero on reduced cyclic
+homology. -/
+lemma reducedCyclicHomology_map_eq_zero {X Y : CyclicObject Pointed.{u}} {f : X ⟶ Y}
+    (h : ∀ (n : ℕ) z, (f.toSimplicial.app (op ⦋n⦌)).toFun z = Pointed.point _) :
+    (reducedCyclicHomology k q).map f = 0 := by
+  have hf : PrecyclicObject.hochschildComplexMap
+      (toPrecyclicMap (((whiskering _ _).obj (reducedFree k)).map f)) = 0 := by
+    refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+    rw [PrecyclicObject.hochschildComplexMap_f, toPrecyclicMap_app]
+    -- The components of the image of `f` are those of `f` under `reducedFree k` by definition.
+    exact reducedFree_hom_ext fun z ↦ (reducedFree_map_mk _ z).trans
+      ((congrArg _ (h n z)).trans reducedFreeMk_point)
+  have hf' : mixedComplexMap (((whiskering _ _).obj (reducedFree k)).map f) = 0 := by
+    refine MixedComplex.hom_ext ?_
+    rw [mixedComplexMap_hom, hf]
+    exact HomologicalComplex.extendMap_zero _ _ _
+  let F := MixedComplex.cyclicFunctor (ModuleCat.{u} k) ⋙ HomologicalComplex.homologyFunctor _ _ q
+  exact (congrArg F.map hf').trans (F.map_zero _ _)
+
+/-- Reduced cyclic homology preserves the colimits of every shape whose colimits of modules are
+exact, for functors on Connes' cyclic category. -/
+instance {J : Type*} [Category* J] [HasColimitsOfShape J Pointed.{u}]
+    [HasColimitsOfShape J (ModuleCat.{u} k)] [HasExactColimitsOfShape J (ModuleCat.{u} k)] :
+    PreservesColimitsOfShape J
+      (ConnesCyclicObject.toCyclicObject _ ⋙ reducedCyclicHomology k q) :=
+  have := ((reducedFreeAdj k).whiskerRight CyclicCategoryᵒᵖ).isLeftAdjoint
+  -- `toCyclicObject` commutes with postcomposition by definition
+  -- (`ConnesCyclicObject.toCyclicObject_comp_whiskering`).
+  inferInstanceAs (PreservesColimitsOfShape J
+    ((Functor.whiskeringRight _ _ _).obj (reducedFree k) ⋙ ConnesCyclicObject.toCyclicObject _ ⋙
+      (mixedComplexFunctor _ ⋙ MixedComplex.cyclicFunctor _) ⋙
+        HomologicalComplex.homologyFunctor _ _ q))
+
+end CyclicHomology
 
 end CyclicObject
 
