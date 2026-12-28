@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.MongeAmpere.Interpolation
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import TauCeti.Analysis.Convex.McCannCondition
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.OptimalTransport.Brenier
 
@@ -247,8 +248,7 @@ theorem internalEnergy_map_gradient (hU0 : U 0 = 0) (hf : Convex ℝ {p : E × �
     rw [lintegral_comp_rnDeriv_map_gradient ρ hf hbot hH hμ hμD
       (Φ := fun a => ENNReal.ofReal (ε * U a.toReal)) (by simp [hU0])]
     exact setLIntegral_ofReal_mul_ofReal_eq_lintegral_ofReal_indicator ρ measurableSet_interior
-      (hDS.mem_iff.mono fun x hx hxD => ((ContinuousLinearMap.isPositive_toLinearMap_iff _).2
-        (hS x (hx.1 hxD)).2.1).det_nonneg) _ ε
+      (hDS.mem_iff.mono fun x hx hxD => (hS x (hx.1 hxD)).2.1.det_nonneg) _ ε
   -- Both parts together give the claimed potential.
   have hsum (ε : ℝ) : ∫⁻ y, ENNReal.ofReal (ε * U ((μ.map G).rnDeriv ρ y).toReal) ∂ρ +
       (ε * recessionConstant U).toENNReal * (μ.map G).singularPart ρ univ =
@@ -319,7 +319,7 @@ private theorem internalEnergy_map_smul_add_smul_gradient_le_of_hessian [Nontriv
       exact hx hxS hx0
   refine potentialEnergy_le_mul_add_mul (hV₀.indicator measurableSet_interior).aestronglyMeasurable
     (aestronglyMeasurable_indicator_ite_det_eq_zero ρ hSm hDS hH'm hHS
-      (fun x hx => ((ContinuousLinearMap.isPositive_toLinearMap_iff _).2 (hS x hx).2.1).det_nonneg)
+      (fun x hx => (hS x hx).2.1.det_nonneg)
       hUm hr (fun _ => ENNReal.toReal_nonneg) L) h₀ h₁ ⟨ht₀.le, ht₁.le⟩ ?_
   -- The pointwise inequality, from Minkowski's determinant inequality.
   filter_upwards [hDS.mem_iff, hr0'] with x hxS hr0x

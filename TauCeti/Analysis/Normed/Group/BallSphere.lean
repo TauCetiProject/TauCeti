@@ -19,7 +19,8 @@ decomposing spheres into punctured spheres. Two points of a sphere centred at ze
 antipodal have nonzero sum (`TauCeti.coe_add_coe_ne_zero`).
 
 An open subset of a closed ball contained in the corresponding open ball embeds openly into the
-ambient space.
+ambient space. The open ball, seen inside the closed ball, has the same image under the restriction
+of a map to the closed ball as under the map itself (`TauCeti.image_restrict_closedBall`).
 
 A map lifting every vector of norm less than `r` to a vector of norm less than `r` lifts each `y`
 to a vector of norm less than `‖y‖ + ε` (`TauCeti.exists_apply_eq_norm_lt_add`).
@@ -90,6 +91,16 @@ theorem _root_.IsOpen.isOpenEmbedding_coe_openSubset_closedBall
     exact ⟨z.property, mem_ball_zero_iff.2 (h z z.property)⟩
   rw [hrange]
   exact hO.inter isOpen_ball
+
+/-- The image of the open ball of radius `r` around `0`, written as a subset of the closed ball of
+radius `r`, under the restriction of a map `g` to the closed ball is the image of the open ball
+under `g`. -/
+theorem image_restrict_closedBall {G X : Type*} [SeminormedAddCommGroup G] (g : G → X) (r : ℝ) :
+    (fun z : closedBall (0 : G) r ↦ g z) '' {z | ‖(z : G)‖ < r} = g '' ball 0 r := by
+  have h : {z : closedBall (0 : G) r | ‖(z : G)‖ < r} = Subtype.val ⁻¹' ball 0 r := by
+    ext; simp
+  rw [h]
+  exact (image_domRestrict g _ _).trans (by rw [inter_eq_left.2 ball_subset_closedBall])
 
 /-- If `f` lifts every vector of norm less than `r` to a vector of norm less than `r`, then every
 `y` is `f x` for some `x` with `‖x‖ < ‖y‖ + ε`, for each `ε > 0`. -/

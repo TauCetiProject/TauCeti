@@ -29,7 +29,7 @@ next step is that the flow-out `(x, t) ↦ Φ x t` of the boundary is injective 
 (`TauCeti.injOn_flowOut_boundary`): forward integral curves that start on the boundary and lie in
 the interior at positive times meet only at equal times and from the same starting point
 (`IsMIntegralCurveOn.eq_and_apply_zero_eq_of_apply_eq`). This holds for any model with corners
-and a C¹ field.
+and only needs the field to be C¹ at the points reached at positive times.
 
 ## Main results
 
@@ -158,14 +158,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [T2Space M]
   {v : (x : M) → TangentSpace I x}
 
-/-- **The flow-out of the boundary is injective.** Let `Φ x t` be a forward flow of a C¹ vector
+/-- **The flow-out of the boundary is injective.** Let `Φ x t` be a forward flow of a vector
 field `v`, given on a set `W ⊆ M × ℝ` as by `TauCeti.exists_contMDiffOn_boundaryFlow`: for a
 boundary point `x` and `(x, t) ∈ W` with `t ≥ 0`, the segment `{x} × [0, t]` lies in `W`, the
 curve `s ↦ Φ x s` starts at `x` and is an integral curve of `v` on `[0, t]`, and `Φ x t` lies in
-the interior of `M` if `t > 0`. Then `(x, t) ↦ Φ x t` is injective on the points of `W` over the
-boundary of `M` at nonnegative times. -/
+the interior of `M` if `t > 0`. If `v` is C¹ at these positive-time images, then `(x, t) ↦ Φ x t`
+is injective on the points of `W` over the boundary of `M` at nonnegative times. -/
 theorem injOn_flowOut_boundary {W : Set (M × ℝ)} {Φ : M → ℝ → M}
-    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hv : ∀ x ∈ I.boundary M, ∀ t, (x, t) ∈ W → 0 < t → CMDiffAt 1 (T% v) (Φ x t))
     (hΦ : ∀ x ∈ I.boundary M, ∀ t, (x, t) ∈ W → 0 ≤ t →
       (∀ s ∈ Icc 0 t, (x, s) ∈ W) ∧ Φ x 0 = x ∧ IsMIntegralCurveOn (Φ x) v (Icc 0 t) ∧
         (0 < t → Φ x t ∈ I.interior M)) :
@@ -177,7 +177,8 @@ theorem injOn_flowOut_boundary {W : Set (M × ℝ)} {Φ : M → ℝ → M}
   obtain ⟨rfl, h0⟩ := hxc.eq_and_apply_zero_eq_of_apply_eq hyc ha hb (by rwa [hx0]) (by rwa [hy0])
     (fun t ht ↦ (hΦ x hx t (hxW t (Ioc_subset_Icc_self ht)) ht.1.le).2.2.2 ht.1)
     (fun t ht ↦ (hΦ y hy t (hyW t (Ioc_subset_Icc_self ht)) ht.1.le).2.2.2 ht.1)
-    (fun t _ ↦ hv _) h
+    (fun t ht ↦ hv x hx t (hxW t ⟨(sub_nonneg.mpr (min_le_left a b)).trans ht.1.le, ht.2⟩)
+      ((sub_nonneg.mpr (min_le_left a b)).trans_lt ht.1)) h
   rw [hx0, hy0] at h0
   rw [h0]
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.Quotient.Lift
 public import TauCeti.RingTheory.Connection.Evaluation
 public import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
 
@@ -123,30 +123,23 @@ theorem _root_.LinearMap.existsUnique_connection_iff_ker_le
     (∃! c : ModuleConnection (KaehlerDifferential.D R A) M,
       c.evalDerivation.comp π = ρ) ↔ LinearMap.ker π ≤ LinearMap.ker ρ := by
   constructor
-  · rintro ⟨c, rfl, -⟩ P hP
-    simp [LinearMap.mem_ker.mp hP]
+  · rintro ⟨c, rfl, -⟩
+    exact LinearMap.ker_le_ker_comp π c.evalDerivation
   · intro h
     let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup A
     let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup A
-    let cov : Derivation R A A →ₗ[A] Module.End R M := π.liftOfSurjective hs ⟨ρ, h⟩
-    have he (P : L) : cov (π P) = ρ P := by simp [cov]
+    obtain ⟨cov, hcov, hu⟩ := (LinearMap.existsUnique_comp_eq_iff_ker_le ρ π hs).2 h
     have hl : ∀ (D : Derivation R A A) (a : A) (m : M),
         cov D (a • m) = a • cov D m + D a • m := by
       intro D a m
       obtain ⟨P, rfl⟩ := hs D
+      have he : cov (π P) = ρ P := LinearMap.congr_fun hcov P
       rw [he, hleib]
     refine ⟨ofEvalDerivation cov hl, ?_, ?_⟩
-    · simp only [evalDerivation_ofEvalDerivation]
-      exact LinearMap.ext he
+    · simpa only [evalDerivation_ofEvalDerivation] using hcov
     · intro c hc
-      have eq : c.evalDerivation = cov := by
-        apply LinearMap.ext
-        intro D
-        obtain ⟨P, rfl⟩ := hs D
-        exact (LinearMap.congr_fun hc P).trans (he P).symm
-      ext m
-      apply (tensorKaehlerEquivDerivationHom R A M).injective
-      ext D
-      rw [tensorKaehlerEquivDerivationHom_apply_connection, eq,
-        tensorKaehlerEquivDerivationHom_apply_connection, evalDerivation_ofEvalDerivation]
+      have eq := hu c.evalDerivation hc
+      subst cov
+      exact (ofEvalDerivation_evalDerivation c).symm
+
 end TauCeti.ModuleConnection
