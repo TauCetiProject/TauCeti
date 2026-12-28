@@ -29,8 +29,9 @@ has coefficients in `A` exactly when its linear coefficient lies in `A` and
   `(σ f)(g) / f ^ p ∈ 1 + p A⟦X⟧`,
 
 where `σ f` applies `σ` to the coefficients of `f`. When `p ^ 2` divides the linear coefficient of
-`g`, the condition on the linear coefficient of `f` is automatic; for `g = X ^ p` this is the
-classical lemma of Dieudonné and Dwork.
+`g`, the condition on the linear coefficient of `f` is automatic. When the linear coefficient of `g`
+is zero, the coefficients of `f` need no bound on their denominators either; for `g = X ^ p` this is
+the classical lemma of Dieudonné and Dwork.
 
 The substitution in the arithmetic Habiro ring is `g = (X + C ζ) ^ p - C ζ ^ p`. If `f` is the
 expansion of a function `F` around a root of unity `ζ` of order prime to `p`, in the coordinate
@@ -45,8 +46,9 @@ series `F` over `A` (`PowerSeries.natCast_dvd_pow_sub_subst_map`). Comparing the
 `e` of `A`, once the earlier coefficients are known to lie in `A`; if `f` has constant coefficient
 `1`, then `e = 1`. As `p ∣ coeff 1 g`, for `n ≥ 2`, and for `n = 1` if `p ^ 2 ∣ coeff 1 g`, this
 says `b - p w σ(b) ∈ A` for some `w ∈ A`. Such a `b` lies in `A` as soon as some `p ^ N b` does, by
-descent on `N` (`Set.MapsTo.mem_of_sub_natCast_mul_mem`). Unlike the source, the argument does not
-use that `A` is `p`-adically complete or that `σ` has finite order.
+descent on `N` (`Set.MapsTo.mem_of_sub_natCast_mul_mem`); if `coeff 1 g = 0`, the term with `σ(b)`
+vanishes and there is nothing to descend. Unlike the source, the argument does not use that `A` is
+`p`-adically complete or that `σ` has finite order.
 
 ## Main results
 
@@ -145,13 +147,14 @@ private theorem coeff_subst_map_add_X_pow_mul
   simp [coeff_X_pow_mul', mul_comm]
 
 /-- The inductive step of Dwork's criterion: for `n ≥ 1` with `p ^ 2 ∣ (coeff 1 g) ^ n`, the
-`n`-th coefficient of `f` lies in `A` once all earlier ones do. -/
+`n`-th coefficient `b` of `f` lies in `A` once all earlier ones do. If `coeff 1 g = 0`, this needs
+no bound on the denominator of `b`. -/
 private theorem coeff_mem_range_of_forall_lt [hp : Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hg₀ : constantCoeff g = 0)
     (hg : (p : A⟦X⟧) ∣ g - X ^ p) (hpB : IsSMulRegular B (p : B)) {f : B⟦X⟧}
     {a : Aˣ} (hf₀ : constantCoeff f = algebraMap A B a) {n : ℕ}
-    (hfp : ∃ N : ℕ, (p : B) ^ N * coeff n f ∈ Set.range (algebraMap A B))
+    (hfp : coeff 1 g = 0 ∨ ∃ N : ℕ, (p : B) ^ N * coeff n f ∈ Set.range (algebraMap A B))
     {h : A⟦X⟧} (hh : (p : A⟦X⟧) ∣ h - 1)
     (heq : (map σB f).subst (map (algebraMap A B) g) = f ^ p * map (algebraMap A B) h)
     (hn : n ≠ 0) (hw : (p : A) ^ 2 ∣ coeff 1 g ^ n)
@@ -181,13 +184,10 @@ private theorem coeff_mem_range_of_forall_lt [hp : Fact p.Prime]
     ring
   -- Modulo `p`, `(σ F)(g) ≡ F ^ p ≡ F ^ p h`.
   obtain ⟨c, hc⟩ : (p : A) ∣ coeff n (F ^ p * h) - coeff n ((map σA F).subst g) := by
-    have hdvd : (p : A⟦X⟧) ∣ F ^ p * h - (map σA F).subst g := by
-      have := dvd_add (dvd_mul_of_dvd_right hh (F ^ p))
-        (natCast_dvd_pow_sub_subst_map p hσA (HasSubst.of_constantCoeff_zero' hg₀) hg F)
-      convert this using 1
-      ring
+    have hdvd := dvd_add (dvd_mul_of_dvd_right hh (F ^ p))
+      (natCast_dvd_pow_sub_subst_map p hσA (HasSubst.of_constantCoeff_zero' hg₀) hg F)
     rw [← map_natCast C, C_dvd_iff_dvd_coeff] at hdvd
-    simpa using hdvd n
+    simpa [mul_sub] using hdvd n
   obtain ⟨w, hw⟩ := hw
   -- `e b + c = p w σ(b)` with `e = a ^ (p - 1) h(0)`, after cancelling `p`.
   have key : ι (a ^ (p - 1) * constantCoeff h) * b + ι c = p * ι w * σB b := by
@@ -202,19 +202,24 @@ private theorem coeff_mem_range_of_forall_lt [hp : Fact p.Prime]
   have he := algebraMap_mul_map_inv_mul_eq_one hp.out.ne_zero hσ hg₀ hf₀ heq
   have hmaps : Set.MapsTo σB ι.range ι.range := fun _ ⟨x, hx⟩ ↦
     ⟨σA x, hx ▸ (RingHom.congr_fun hσ x).symm⟩
-  obtain ⟨N, hN⟩ := hfp
-  refine hmaps.mem_of_sub_natCast_mul_mem ⟨a * σA ↑a⁻¹ * w, rfl⟩ ⟨-(a * σA ↑a⁻¹ * c), ?_⟩ hN
-  rw [map_neg, map_mul _ _ c, map_mul _ _ w]
-  linear_combination -ι (a * σA ↑a⁻¹) * key + b * he
+  have hb : b - p * ι (a * σA ↑a⁻¹ * w) * σB b ∈ ι.range := by
+    refine ⟨-(a * σA ↑a⁻¹ * c), ?_⟩
+    rw [map_neg, map_mul _ _ c, map_mul _ _ w]
+    linear_combination -ι (a * σA ↑a⁻¹) * key + b * he
+  obtain hg₁ | ⟨N, hN⟩ := hfp
+  · have hw₀ : ι w = 0 := hpB.pow 2 (by simpa [hg₁, hn] using (congrArg ι hw).symm)
+    simpa [hw₀] using hb
+  · exact hmaps.mem_of_sub_natCast_mul_mem ⟨a * σA ↑a⁻¹ * w, rfl⟩ hb hN
 
 /-- Dwork's criterion with the linear coefficient of `f` either assumed integral or controlled by
-`p ^ 2 ∣ coeff 1 g`. -/
+`p ^ 2 ∣ coeff 1 g`, and with a bound on the denominators of `f` unless `coeff 1 g = 0`. -/
 private theorem mem_range_map_of_subst_map_eq_pow_mul_aux [hp : Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hg₀ : constantCoeff g = 0)
     (hg : (p : A⟦X⟧) ∣ g - X ^ p) (hpB : IsSMulRegular B (p : B)) {f : B⟦X⟧}
     {a : Aˣ} (hf₀ : constantCoeff f = algebraMap A B a)
-    (hfp : ∀ n, ∃ N : ℕ, (p : B) ^ N * coeff n f ∈ Set.range (algebraMap A B))
+    (hfp : coeff 1 g = 0 ∨
+      ∀ n, ∃ N : ℕ, (p : B) ^ N * coeff n f ∈ Set.range (algebraMap A B))
     (hf₁ : coeff 1 f ∈ Set.range (algebraMap A B) ∨ (p : A) ^ 2 ∣ coeff 1 g) {h : A⟦X⟧}
     (hh : (p : A⟦X⟧) ∣ h - 1)
     (heq : (map σB f).subst (map (algebraMap A B) g) = f ^ p * map (algebraMap A B) h) :
@@ -230,10 +235,10 @@ private theorem mem_range_map_of_subst_map_eq_pow_mul_aux [hp : Fact p.Prime]
       rcases n with _ | _ | n
       · exact ⟨a, by rw [coeff_zero_eq_constantCoeff_apply, hf₀]⟩
       · refine hf₁.elim id fun h₁ ↦ ?_
-        exact coeff_mem_range_of_forall_lt hσ hσA hg₀ hg hpB hf₀ (hfp _) hh heq one_ne_zero
-          (by rwa [pow_one]) ih
-      · exact coeff_mem_range_of_forall_lt hσ hσA hg₀ hg hpB hf₀ (hfp _) hh heq (by omega)
-          ⟨p ^ n * e ^ (n + 2), by rw [he]; ring⟩ ih
+        exact coeff_mem_range_of_forall_lt hσ hσA hg₀ hg hpB hf₀ (hfp.imp_right (· _)) hh heq
+          one_ne_zero (by rwa [pow_one]) ih
+      · exact coeff_mem_range_of_forall_lt hσ hσA hg₀ hg hpB hf₀ (hfp.imp_right (· _)) hh heq
+          (by omega) ⟨p ^ n * e ^ (n + 2), by rw [he]; ring⟩ ih
   simp only [← RingHom.coe_range, SetLike.mem_coe] at key ⊢
   exact (mem_map_range _).2 key
 
@@ -251,7 +256,7 @@ theorem mem_range_map_of_subst_map_eq_pow_mul [Fact p.Prime]
     (hf₁ : coeff 1 f ∈ Set.range (algebraMap A B)) {h : A⟦X⟧} (hh : (p : A⟦X⟧) ∣ h - 1)
     (heq : (map σB f).subst (map (algebraMap A B) g) = f ^ p * map (algebraMap A B) h) :
     f ∈ Set.range (map (algebraMap A B)) :=
-  mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ hg hpB hf₀ hfp (.inl hf₁) hh heq
+  mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ hg hpB hf₀ (.inr hfp) (.inl hf₁) hh heq
 
 /-- **Dwork's criterion without the linear hypothesis.** Let `σ` lift the Frobenius of `A ⧸ p` and
 extend to `B`, in which `p` is a nonzerodivisor, and let `g` have constant coefficient zero and be
@@ -270,7 +275,7 @@ theorem mem_range_map_of_subst_map_eq_pow_mul_of_sq_dvd [Fact p.Prime]
     (hh : (p : A⟦X⟧) ∣ h - 1)
     (heq : (map σB f).subst (map (algebraMap A B) g) = f ^ p * map (algebraMap A B) h) :
     f ∈ Set.range (map (algebraMap A B)) :=
-  mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ hg hpB hf₀ hfp (.inr hg₁) hh heq
+  mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ hg hpB hf₀ (.inr hfp) (.inr hg₁) hh heq
 
 /-- **Dwork's integrality criterion.** Let `σ` lift the Frobenius of `A ⧸ p` and extend to `B`, in
 which `p` is a nonzerodivisor, and let `g` have constant coefficient zero and be congruent to
@@ -312,22 +317,22 @@ theorem mem_range_map_iff_coeff_one_mem_range_and_subst_map_X_add_C_pow_sub_C_po
   simpa using this
 
 /-- **The Dieudonné–Dwork lemma.** Let `σ` lift the Frobenius of `A ⧸ p` and extend to `B`, in
-which `p` is a nonzerodivisor. A series `f ∈ B⟦X⟧` whose constant coefficient is a unit of `A` and
-whose coefficients lie in `A` after multiplication by a power of `p` has coefficients in `A` if and
-only if `(σ f)(X ^ p) = f ^ p h` for some `h ≡ 1` modulo `p`. -/
+which `p` is a nonzerodivisor. A series `f ∈ B⟦X⟧` whose constant coefficient is a unit of `A` has
+coefficients in `A` if and only if `(σ f)(X ^ p) = f ^ p h` for some `h ≡ 1` modulo `p`. Neither the
+linear coefficient nor the denominators of `f` need a hypothesis. -/
 theorem mem_range_map_iff_expand_map_eq_pow_mul [hp : Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hpB : IsSMulRegular B (p : B)) {f : B⟦X⟧}
-    {a : Aˣ} (hf₀ : constantCoeff f = algebraMap A B a)
-    (hfp : ∀ n, ∃ N : ℕ, (p : B) ^ N * coeff n f ∈ Set.range (algebraMap A B)) :
+    {a : Aˣ} (hf₀ : constantCoeff f = algebraMap A B a) :
     f ∈ Set.range (map (algebraMap A B)) ↔ ∃ h : A⟦X⟧, (p : A⟦X⟧) ∣ h - 1 ∧
       expand p hp.out.ne_zero (map σB f) = f ^ p * map (algebraMap A B) h := by
   have hX : map (algebraMap A B) (X ^ p : A⟦X⟧) = X ^ p := by simp
   have hg₀ : constantCoeff (X ^ p : A⟦X⟧) = 0 := by simp [hp.out.ne_zero]
+  have hg₁ : coeff 1 (X ^ p : A⟦X⟧) = 0 := by simp [coeff_X_pow, hp.out.one_lt.ne]
   simp only [expand_apply, ← hX]
-  refine ⟨fun hf ↦ exists_natCast_dvd_sub_one_and_subst_map_eq_pow_mul hσ hσA
+  exact ⟨fun hf ↦ exists_natCast_dvd_sub_one_and_subst_map_eq_pow_mul hσ hσA
       (HasSubst.of_constantCoeff_zero' hg₀) (by simp) hf₀ hf,
-    fun ⟨h, hh, heq⟩ ↦ mem_range_map_of_subst_map_eq_pow_mul_of_sq_dvd hσ hσA hg₀ (by simp)
-      (by simp [coeff_X_pow, hp.out.one_lt.ne]) hpB hf₀ hfp hh heq⟩
+    fun ⟨h, hh, heq⟩ ↦ mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ (by simp) hpB hf₀
+      (.inl hg₁) (.inr (hg₁ ▸ dvd_zero _)) hh heq⟩
 
 end PowerSeries
