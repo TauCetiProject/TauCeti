@@ -262,7 +262,7 @@ theorem errorScale_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
     D.errorScale = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) := by
   rw [errorScale_def, ZMod.card_units_eq_totient]
 
-/-- The error scale `f * a` is positive: the place count, the length `x` and the weight
+/-- The error scale `f * a` is positive: the place count, the short cutoff `x` and the weight
 `b` are all positive. -/
 theorem errorScale_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorScale := by
   rw [errorScale_def]

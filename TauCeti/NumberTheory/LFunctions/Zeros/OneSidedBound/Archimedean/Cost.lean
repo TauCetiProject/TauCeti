@@ -64,7 +64,7 @@ theorem liftRowCost_def (c : ℝ) (j : ℕ) :
 
 /-- At logarithmic scale `log(M/Ω)` from the auxiliary primes and host jet scale, the sum
 of the lift row costs is bounded by the reference cost of the long rows and direction rows,
-plus half the error unit `errorUnit = f * a * (log b)^3`. -/
+plus half the error unit `D.errorUnit`. -/
 theorem sum_liftRowCost_le :
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
