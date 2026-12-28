@@ -42,6 +42,8 @@ map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
 ## Main results
 
 * `TauCeti.specialIdealAlgebraicK1.ofMennickeGroup_injective`: `C_I →* SK₁(A, I)` is injective.
+* `Ideal.MennickeGroup.of_surjective`: every element of `C_I` is a symbol `[b/a]`, and
+  `Ideal.MennickeGroup.exists_snd_ne_zero`: one with `b ≠ 0` if `I ≠ 0`.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_two_eq_one_iff`: the class of a matrix of `SL₂(A, I)` is
   trivial exactly when the generator of `C_I` attached to its first row is trivial.
 * `TauCeti.specialIdealAlgebraicK1.mennickeGroupEquiv_symm_map`: the isomorphism is natural in the
@@ -104,6 +106,28 @@ def mennickeGroupEquiv : MennickeGroup I ≃* specialIdealAlgebraicK1 I.toTwoSid
 theorem mennickeGroupEquiv_apply (x : MennickeGroup I) :
     mennickeGroupEquiv I x = ofMennickeGroup I x :=
   (rfl)
+
+/-- **Every element of the universal Mennicke group is a symbol** `[b/a]` over a Dedekind domain.
+-/
+theorem _root_.Ideal.MennickeGroup.of_surjective :
+    Function.Surjective (MennickeGroup.of : MennickePair I → MennickeGroup I) := fun x ↦ by
+  obtain ⟨p, hp⟩ := mennickeSymbol_surjective_of_dimensionLEOne (mennickeGroupEquiv I x)
+  exact ⟨p, (mennickeGroupEquiv I).injective (by rw [← hp, mennickeGroupEquiv_apply,
+    ofMennickeGroup_of])⟩
+
+/-- Over a Dedekind domain, every element of the universal Mennicke group of a nonzero ideal is a
+symbol `[b/a]` with `b ≠ 0`. For the zero ideal the only pair is `(1, 0)`. -/
+theorem _root_.Ideal.MennickeGroup.exists_snd_ne_zero (hI : I ≠ ⊥) (x : MennickeGroup I) :
+    ∃ p : MennickePair I, p.snd ≠ 0 ∧ MennickeGroup.of p = x := by
+  obtain ⟨p, rfl⟩ := MennickeGroup.of_surjective x
+  by_cases hp : p.snd = 0
+  · -- Here `a` is a unit, and `[0/a] = [t a/a]` for any nonzero `t ∈ I`.
+    obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+    have h := p.isCoprime
+    rw [hp, isCoprime_zero_right] at h
+    exact ⟨p.shiftSnd t ht, by simpa [hp] using ⟨ht0, h.ne_zero⟩,
+      MennickeGroup.isMennickeSymbol_of.map_shiftSnd _ _ _⟩
+  · exact ⟨p, hp, rfl⟩
 
 /-- `SK₁(A, I) ≃* C_I` is a left inverse of `C_I →* SK₁(A, I)`. -/
 @[simp]

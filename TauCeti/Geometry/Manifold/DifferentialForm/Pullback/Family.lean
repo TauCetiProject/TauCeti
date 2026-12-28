@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap.Comp
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -87,33 +88,6 @@ variable {E H M E' H' M' EN HN N F : Type*}
   [IsManifold I 1 M] [IsManifold I' 1 M']
   {k : ℕ} {m n : WithTop ℕ∞}
 
-omit [TopologicalSpace N] in
-/-- In fibre coordinates centred at `g p₀` and `f p₀ (g p₀)`, the pullback of `φ` along `f p` at
-`g p` precomposes the coordinates of `φ` with the coordinates of the derivative of `f p`. The
-target tangent trivialization must be valid at `f p (g p)`. -/
-theorem inCoordinates_mpullback_family (φ : RoughForm I' M' F k) (f : N → M → M') (g : N → M)
-    (p₀ p : N)
-    (hp : f p (g p) ∈ (trivializationAt E' (TangentSpace I') (f p₀ (g p₀))).baseSet) :
-    ContinuousAlternatingMap.inCoordinates E F (g p₀) (g p) (g p₀) (g p)
-        (mpullback I I' (f p) φ (g p)) =
-      (ContinuousAlternatingMap.inCoordinates E' F (f p₀ (g p₀)) (f p (g p)) (f p₀ (g p₀))
-        (f p (g p)) (φ (f p (g p)))).compContinuousLinearMap
-          (inTangentCoordinates I I' g (fun p ↦ f p (g p)) (fun p ↦ mfderiv I I' (f p) (g p))
-            p₀ p) := by
-  have h := ContinuousAlternatingMap.inCoordinates_compContinuousLinearMap
-    (F₁ := E) (F₂ := E') (F₃ := F) (V₁ := TangentSpace I) (V₂ := TangentSpace I')
-    (V₃ := Trivial M' F) (x₀ := g p₀) (y₀ := f p₀ (g p₀)) (z₀ := f p₀ (g p₀))
-    (φ (f p (g p))) (mfderiv I I' (f p) (g p)) hp
-  ext v
-  simpa only [ContinuousAlternatingMap.inCoordinates,
-    Bundle.Trivial.eq_trivialization M F (trivializationAt F (Trivial M F) (g p₀)),
-    Bundle.Trivial.eq_trivialization M' F (trivializationAt F (Trivial M' F) (f p₀ (g p₀))),
-    Bundle.Trivial.continuousLinearMapAt_trivialization,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_def,
-    ContinuousLinearMap.id_apply, inTangentCoordinates, id_eq, mpullback_apply]
-    using congrArg (fun a ↦ a v) h
-
 /-- **Pullback of a smooth family of forms along a smooth family of maps.** Let `φ : N → M' → ⋯`
 be a family of forms on `M'` whose section `(p, y) ↦ φ p y` along the projection to `M'` is `C^m`
 at `(p₀, f p₀ (g p₀))`, let `f : N → M → M'` be jointly `C^n` at `(p₀, g p₀)` and `g : N → M` be
@@ -134,22 +108,15 @@ theorem _root_.ContMDiffAt.mpullback_form_family_of_family [IsManifold J 1 N]
   have hfg : ContMDiffAt J I' m (fun p ↦ f p (g p)) p₀ :=
     (hf.of_le ((le_add_of_nonneg_right zero_le_one).trans hmn)).comp p₀
       (contMDiffAt_id.prodMk hg)
-  have hcoeff := ((contMDiffAt_continuousAlternatingMap_bundle _).mp hφ).2
-  have hc := hcoeff.comp p₀ (contMDiffAt_id.prodMk hfg)
-  have hd := hf.mfderiv f g hg hmn
-  have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
-    (𝕜 := ℝ) (E := E) (F := E') (G := F) (ι := Fin k) m
-  have hp := (hpre.comp_contMDiffAt hd).clm_apply hc
-  apply (contMDiffAt_continuousAlternatingMap_bundle _).mpr
-  refine ⟨hg, hp.congr_of_eventuallyEq ?_⟩
-  have hmem : (fun p ↦ f p (g p)) ⁻¹'
-      (trivializationAt E' (TangentSpace I') (f p₀ (g p₀))).baseSet ∈ 𝓝 p₀ :=
-    hfg.continuousAt.preimage_mem_nhds
-      ((trivializationAt E' (TangentSpace I') (f p₀ (g p₀))).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt' (f p₀ (g p₀))))
-  filter_upwards [hmem] with p hp
-  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
-    id_eq] using inCoordinates_mpullback_family (I := I) (φ p) f g p₀ p hp
+  -- The pullback at `g p` is `φ p` at `f p (g p)` precomposed with the derivative of `f p`.
+  -- The coordinates `inTangentCoordinates` of the derivative are by definition its
+  -- `ContinuousLinearMap.inCoordinates` for the tangent bundles.
+  refine (ContMDiffAt.compContinuousLinearMap_bundle (V₁ := TangentSpace I)
+    (V₂ := TangentSpace I') (α := fun p ↦ φ p (f p (g p)))
+    (L := fun p ↦ mfderiv I I' (f p) (g p)) (hφ.comp p₀ (contMDiffAt_id.prodMk hfg)) hg
+    (hf.mfderiv f g hg hmn)).congr_of_eventuallyEq (.of_forall fun p ↦ ?_)
+  refine congrArg (TotalSpace.mk' _ _) (ContinuousAlternatingMap.ext fun v ↦ ?_)
+  rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def]
 
 /-- **Pullback along a smooth family of maps.** Let `f : N → M → M'` be jointly `C^n` at
 `(p₀, g p₀)` and `g : N → M` be `C^m` at `p₀`, with `m + 1 ≤ n`. If the form `φ` is `C^m` at

@@ -750,6 +750,16 @@ theorem productToPerm_injective [Nontrivial Λ] [FaithfulSMul D Λ] :
 
 end Product
 
+/-- The product action respects pointwise multiplication whenever the base action does. -/
+instance {M : Type*} [Monoid M] [MulDistribMulAction D M] :
+    MulDistribMulAction (WreathProduct D ι) (ι → M) where
+  smul_one w := by
+    funext i
+    simp
+  smul_mul w x y := by
+    funext i
+    simp [smul_mul']
+
 section DotProduct
 
 variable [Fintype ι]

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveShortExact
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
+import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
 /-!
@@ -158,8 +159,7 @@ theorem projectiveDeterminantShortExactEquiv_ofExteriorPower_tmul {n r : ℕ}
       (projectiveDeterminantOfExteriorPower n) (projectiveDeterminantOfExteriorPower r))
     (g := projectiveDeterminantOfExteriorPower (n + r) ∘ₗ
       (exteriorPower.shortExactEquivOfProjective hf he hq hM hP).toLinearMap) ?_ (a ⊗ₜ b)
-  refine TensorProduct.ext (_root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦
-    _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ Subtype.ext ?_)))
+  refine exteriorPower.linearMap_ext_tmul_ιMulti fun v w ↦ Subtype.ext ?_
   obtain ⟨z, rfl⟩ := hq.comp_left w
   have hN (p : PrimeSpectrum R) : rankAtStalk (R := R) N p = n + r := by
     rw [he.rankAtStalk_eq_add hf hq, Pi.add_apply, hM, hP]

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 
@@ -75,12 +76,9 @@ theorem norm_newtonCoeff_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V) (hR : 0 �
       ∑ i ∈ range j, R ^ j * ((V + 1) ^ i * (V + 1 - 1)) := by
     have h := congrArg norm (mul_newtonCoeff_eq_sum M j)
     simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, RCLike.norm_natCast] at h
-    rw [h, sum_filter, Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i k => if i < j then (-1) ^ i * newtonCoeff M i * M k else 0), sum_range_succ,
-      ite_eq_right (lt_irrefl j), add_zero]
+    rw [h, TauCeti.sum_antidiagonal_filter_fst_lt_eq_sum_range]
     refine (norm_sum_le _ _).trans (sum_le_sum fun i hi => ?_)
     rw [mem_range] at hi
-    rw [ite_eq_left hi]
     simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     calc ‖newtonCoeff M i‖ * ‖M (j - i)‖ ≤ ((V + 1) * R) ^ i * (V * R ^ (j - i)) := by
           gcongr

@@ -35,6 +35,8 @@ an elliptic subgroup has central values on a subgroup of finite index.
 ## Main results
 
 * `Subgroup.isEllipticIn_iff_finite`: `Γ` is elliptic in `N` exactly when `𝒮` is finite.
+* `Subgroup.finite_centralizer_inf_iff`: `C_J(Γ) ⊓ N` itself is finite exactly when `Γ` is elliptic
+  in `N` and `Z(J) ⊓ N` is finite.
 * `Subgroup.IsEllipticIn.mono`: a subgroup that contains an elliptic one is elliptic.
 * `Subgroup.isEllipticIn_iff_of_isFiniteRelIndex`: `N` matters only up to finite index.
 * `Subgroup.isEllipticIn_map_iff`: invariance under group isomorphisms.
@@ -109,6 +111,14 @@ theorem isEllipticIn_of_centralizer_inf_le (h : centralizer (Γ : Set J) ⊓ N �
 /-- If `C_J(Γ) ⊓ N` is finite, then `Γ` is elliptic in `N`. -/
 theorem isEllipticIn_of_finite [Finite ↥(centralizer (Γ : Set J) ⊓ N)] : IsEllipticIn Γ N :=
   isEllipticIn_iff_finite.mpr inferInstance
+
+/-- **Ellipticity and finite centralizers.** The group `C_J(Γ) ⊓ N` is finite exactly when `Γ` is
+elliptic in `N` and only finitely many elements of `N` are central in `J`. -/
+theorem finite_centralizer_inf_iff : Finite ↥(centralizer (Γ : Set J) ⊓ N) ↔
+    IsEllipticIn Γ N ∧ Finite ↥(center J ⊓ N) := by
+  rw [finite_iff_finite_and_finiteIndex ((center J ⊓ N).subgroupOf (centralizer (Γ : Set J) ⊓ N)),
+    ← isFiniteRelIndex_iff_finiteIndex, ← isEllipticIn_def, and_comm,
+    (subgroupOfEquivOfLe (inf_le_inf_right N (center_le_centralizer _))).toEquiv.finite_iff]
 
 /-- The whole group is elliptic in each of its subgroups. -/
 @[simp]
