@@ -316,12 +316,10 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame {K C H L R s�
         ENNReal.ofReal (c * σ ^ 2) ≤ (μ.withDensity fun x ↦
           ENNReal.ofReal (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|)) (closedBall x₀ σ) := by
   rcases lt_or_ge K 0 with hK | hK
-  · -- The gradient bound at the centre `x₀` excludes `K < 0`.
+  · -- The bound on `β` at the centre `x₀` excludes `K < 0`.
     refine ⟨1, one_pos, 1, one_pos, 1, one_pos, fun r hr _ F G S φ β α b η x₀ _ _ _ _ _ _ _ _ _ _ _
-      _ _ hgrad ↦ absurd ((sq_nonneg _).trans (hgrad x₀ (mem_ball_self hR))) (not_le.2 ?_)⟩
-    have := mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hK.le
-      (zero_le_one.trans hr)) (le_max_right (1 - ‖φ x₀‖ ^ 2) 0)
-    linarith
+      _ hβK ↦ absurd (nonneg_of_sq_le_div_mul_max_add_div (zero_lt_one.trans_le hr)
+        (hβK x₀ (mem_ball_self hR))) (not_le.2 hK)⟩
   obtain ⟨C', hC', K', hK', hmono⟩ :=
     exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame (μ := μ) (K := K) (H := H)
       (L := L) (R := R) h₀ h₂₃ hQ hkl he hρ h₂ (abs_nonneg C)
