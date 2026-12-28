@@ -356,6 +356,13 @@ theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x :
   filter_upwards [jet_ae_eq hg .rfl α] with z hz
   rw [hz]
 
+/-- **The norm of `H⁰_Λ`** is the `L²` norm over any fundamental domain. -/
+theorem eNorm_eq_eLpNorm (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ 0) :
+    ‖x‖ₑ = eLpNorm (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) 2 (volume.restrict F) := by
+  rw [← (ENNReal.pow_right_strictMono two_ne_zero).injective.eq_iff, eNorm_sq_eq_sobolevNormSq hF,
+    sobolevNormSq_zero,
+    eLpNorm_two_sq_eq_lintegral (AEEqFun.aestronglyMeasurable _).restrict]
+
 /-- The real form of `eNorm_sq_eq_sobolevNormSq`. -/
 theorem norm_sq_eq_toReal_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume)
     (x : sobolevSpace Λ k) :

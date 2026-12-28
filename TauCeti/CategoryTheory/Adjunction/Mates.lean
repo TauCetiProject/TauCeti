@@ -61,6 +61,11 @@ two-square is invertible at `X`, also when `G` is not full.
 
 ## Main declarations
 
+* `CategoryTheory.Adjunction.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_vcomp` for two vertically adjacent squares
+  of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_hcomp` for two adjacent squares of left adjoints;
+
 * `CategoryTheory.mateEquiv_adjunction_id`;
 * `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: for a fully faithful `H` and a
   two-square invertible at `X`, the map `g ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d` is bijective
@@ -70,6 +75,8 @@ two-square is invertible at `X`, also when `G` is not full.
   invertible;
 * `CategoryTheory.Adjunction.homEquiv_conjugateEquiv`;
 * `CategoryTheory.Adjunction.whiskerLeft_eq_whiskerRight_iff_mateEquiv`;
+* `CategoryTheory.Adjunction.mateEquiv_whiskerTop` and
+  `CategoryTheory.Adjunction.mateEquiv_whiskerBottom`: the two whiskering laws for mates;
 * `CategoryTheory.Adjunction.whiskerTop_eq_whiskerBottom_iff_mateEquiv`: compatibility
   with comparison maps between the transition functors on the two sides;
 * `CategoryTheory.Adjunction.mateEquiv_eq_iff_unit_compat` and
@@ -84,6 +91,11 @@ two-square is invertible at `X`, also when `G` is not full.
 * `CategoryTheory.Adjunction.isIso_mateEquiv_symm_of_isEquivalence`: the inverse mate of an
   invertible two-square of right adjoints is invertible when the horizontal functors are
   equivalences.
+## References
+
+P. Scholze, *Étale cohomology of diamonds* (2026), Proposition 23.16(i), for the application
+to exceptional base change. See Mathlib's iterated_mateEquiv_conjugateEquiv for the
+identification with conjugation.
 -/
 
 public section
@@ -200,9 +212,44 @@ theorem mateEquiv_eq_iff_counit_compat
     rw [Adjunction.homEquiv_counit, mateEquiv_counit, Adjunction.homEquiv_counit, ← hc b,
       ← Category.assoc, Iso.hom_inv_id_app_assoc]
 
-/-- A comparison of the transition functors on each side respects two pullback squares
-if and only if it respects their mates. For three cutoffs, take the first square to be
-the direct comparison and the second to be the pasted comparison. -/
+/-- Whiskering the top of a 2-square becomes right whiskering of its mate. -/
+theorem mateEquiv_whiskerTop
+    {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
+    [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₂ : L₂ ⊣ R₂)
+    {G G' : A ⥤ E} {H : B ⥤ F} (c : TwoSquare G' L₁ L₂ H) (f : G ⟶ G') :
+    mateEquiv adj₁ adj₂ (c.whiskerTop f) =
+      (mateEquiv adj₁ adj₂ c).whiskerRight f := by
+  ext b
+  symm
+  simpa only [TwoSquare.whiskerRight_app, Functor.map_id, Category.comp_id] using
+    (adj₂.homEquiv_naturality_right_square_iff (f.app (R₁.obj b))
+      ((mateEquiv adj₁ adj₂ c).app b) ((mateEquiv adj₁ adj₂ (c.whiskerTop f)).app b)
+      (𝟙 (H.obj b))).mp (by
+        simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerTop_app,
+          Category.comp_id, Category.assoc])
+
+/-- Whiskering the bottom of a 2-square becomes left whiskering of its mate. -/
+theorem mateEquiv_whiskerBottom
+    {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
+    [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₂ : L₂ ⊣ R₂)
+    {G : A ⥤ E} {H H' : B ⥤ F} (s : TwoSquare G L₁ L₂ H) (g : H ⟶ H') :
+    mateEquiv adj₁ adj₂ (s.whiskerBottom g) =
+      (mateEquiv adj₁ adj₂ s).whiskerLeft g := by
+  ext b
+  simpa only [TwoSquare.whiskerLeft_app, Category.id_comp] using
+    (adj₂.homEquiv_naturality_right_square_iff (𝟙 (G.obj (R₁.obj b)))
+      ((mateEquiv adj₁ adj₂ (s.whiskerBottom g)).app b) ((mateEquiv adj₁ adj₂ s).app b)
+      (g.app b)).mp (by
+        simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerBottom_app,
+          Functor.map_id, Category.id_comp, Category.assoc, ← g.naturality, Functor.id_obj])
+
+/-- A comparison of the transition functors on each side respects two 2-squares
+if and only if it respects their mates. For pullback functors at three cutoffs, take the first
+square to be the direct comparison and the second to be the pasted comparison. -/
 theorem whiskerTop_eq_whiskerBottom_iff_mateEquiv
     {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
     [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
@@ -212,23 +259,7 @@ theorem whiskerTop_eq_whiskerBottom_iff_mateEquiv
     {c : TwoSquare G' L₁ L₂ H'} {s : TwoSquare G L₁ L₂ H} :
     c.whiskerTop f = s.whiskerBottom g ↔
       (mateEquiv adj₁ adj₂ c).whiskerRight f = (mateEquiv adj₁ adj₂ s).whiskerLeft g := by
-  rw [← (mateEquiv adj₁ adj₂).apply_eq_iff_eq]
-  have top : mateEquiv adj₁ adj₂ (c.whiskerTop f) =
-      (mateEquiv adj₁ adj₂ c).whiskerRight f := by
-    ext b
-    apply (adj₂.homEquiv _ _).symm.injective
-    simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerRight_app,
-      TwoSquare.whiskerTop_app, Functor.map_comp, Category.assoc]
-  have bottom : mateEquiv adj₁ adj₂ (s.whiskerBottom g) =
-      (mateEquiv adj₁ adj₂ s).whiskerLeft g := by
-    ext b
-    apply (adj₂.homEquiv _ _).symm.injective
-    simp only [homEquiv_counit, mateEquiv_counit, TwoSquare.whiskerLeft_app,
-      TwoSquare.whiskerBottom_app, Functor.map_comp, Category.assoc, adj₂.counit_naturality,
-      ← g.naturality, Functor.id_obj]
-    simpa only [Category.assoc] using
-      congrArg (· ≫ g.app b) (mateEquiv_counit adj₁ adj₂ s b).symm
-  rw [top, bottom]
+  rw [← (mateEquiv adj₁ adj₂).apply_eq_iff_eq, mateEquiv_whiskerTop, mateEquiv_whiskerBottom]
 
 /-- Let `adj : P ⊣ Q` be an adjunction of endofunctors, `b : Q ≅ 𝟭 C` an isomorphism and
 `a : P ⟶ 𝟭 C` the transformation conjugate to `b.inv`. If the mate `q` of a square
@@ -289,6 +320,70 @@ theorem app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv {C₁ : Type 
 end Adjunction
 
 end MateCoherence
+
+namespace Adjunction
+
+section IteratedMate
+
+open TwoSquare
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃} {D : Type u₄}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C] [Category.{v₄} D]
+  {L₁ : A ⥤ B} {R₁ : B ⥤ A} {L₂ : C ⥤ D} {R₂ : D ⥤ C}
+  {F₁ : A ⥤ C} {U₁ : C ⥤ A} {F₂ : B ⥤ D} {U₂ : D ⥤ B}
+  (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : F₁ ⊣ U₁) (adj₄ : F₂ ⊣ U₂)
+
+/-- For four adjunctions, taking mates first along the horizontal and then along the
+vertical adjunctions sends an invertible square to an invertible square. -/
+theorem isIso_iterated_mateEquiv (α : TwoSquare F₁ L₁ L₂ F₂) [IsIso α] :
+    IsIso (mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α)) := by
+  rw [iterated_mateEquiv_conjugateEquiv]
+  infer_instance
+
+variable {E : Type*} {K : Type*} [Category* E] [Category* K]
+  {L₃ : B ⥤ E} {R₃ : E ⥤ B} {L₄ : D ⥤ K} {R₄ : K ⥤ D}
+  {F₃ : E ⥤ K} {U₃ : K ⥤ E}
+  (adj₅ : L₃ ⊣ R₃) (adj₆ : L₄ ⊣ R₄) (adj₇ : F₃ ⊣ U₃)
+
+/-- For adjacent squares of left adjoints with a common vertical adjunction,
+the iterated mate of their horizontal pasting is the horizontal pasting of their
+iterated mates in reverse order. -/
+theorem iterated_mateEquiv_hcomp (α : TwoSquare F₁ L₁ L₂ F₂)
+    (β : TwoSquare F₂ L₃ L₄ F₃) :
+    mateEquiv adj₇ adj₃ (mateEquiv (adj₁.comp adj₅) (adj₂.comp adj₆) (α ≫ᵥ β)) =
+      mateEquiv adj₇ adj₄ (mateEquiv adj₅ adj₆ β) ≫ᵥ
+        mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α) := by
+  rw [mateEquiv_hcomp adj₁ adj₂ adj₅ adj₆, mateEquiv_vcomp adj₇ adj₄ adj₃]
+
+end IteratedMate
+
+section IteratedMateVertical
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃} {D : Type u₄}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C] [Category.{v₄} D]
+  {L₁ : A ⥤ B} {R₁ : B ⥤ A} {L₂ : C ⥤ D} {R₂ : D ⥤ C}
+  {F₁ : A ⥤ C} {U₁ : C ⥤ A} {F₂ : B ⥤ D} {U₂ : D ⥤ B}
+  (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : F₁ ⊣ U₁) (adj₄ : F₂ ⊣ U₂)
+  {E : Type*} {K : Type*} [Category* E] [Category* K]
+  {L₃ : E ⥤ K} {R₃ : K ⥤ E} {F₃ : C ⥤ E} {U₃ : E ⥤ C}
+  {F₄ : D ⥤ K} {U₄ : K ⥤ D}
+  (adj₅ : L₃ ⊣ R₃) (adj₆ : F₃ ⊣ U₃) (adj₇ : F₄ ⊣ U₄)
+
+open TwoSquare
+
+/-- For two squares of left adjoints with a common horizontal adjunction,
+the iterated mate of their vertical pasting is the vertical pasting of their
+iterated mates in reverse order. -/
+theorem iterated_mateEquiv_vcomp (α : TwoSquare F₁ L₁ L₂ F₂)
+    (β : TwoSquare F₃ L₂ L₃ F₄) :
+    mateEquiv (adj₄.comp adj₇) (adj₃.comp adj₆) (mateEquiv adj₁ adj₅ (α ≫ₕ β)) =
+      mateEquiv adj₇ adj₆ (mateEquiv adj₂ adj₅ β) ≫ₕ
+        mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α) := by
+  rw [mateEquiv_vcomp adj₁ adj₂ adj₅, mateEquiv_hcomp adj₄ adj₃ adj₇ adj₆]
+
+end IteratedMateVertical
+
+end Adjunction
 
 section Equivalence
 

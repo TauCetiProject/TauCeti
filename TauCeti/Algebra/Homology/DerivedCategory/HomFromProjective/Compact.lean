@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Functor
+import TauCeti.Algebra.Homology.DerivedCategory.Separating
 import TauCeti.CategoryTheory.Triangulated.Compact.Localization
 
 /-!
@@ -80,7 +81,7 @@ theorem localizingClosure_map_singleFunctor_eq_top (hP : P.IsSeparating)
   have : HasCoproducts.{v} (DerivedCategory C) := ⟨fun _ ↦ inferInstance⟩
   (ObjectProperty.localizingClosure_eq_top_iff
     (map_singleFunctor_le_isCompactForCoproducts hproj hcomp)).2
-    (rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero hP hproj)
+    (rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero hP)
 
 /-- **Compact objects of the derived category.** Let `P` be a nonempty essentially small separating
 class of projective objects that are compact for coproducts in `C`. If `C` has exact coproducts and
@@ -93,6 +94,6 @@ theorem isCompactForCoproducts_iff_triangEnvelope_map_singleFunctor [P.Nonempty]
   have : HasCoproducts.{v} (DerivedCategory C) := ⟨fun _ ↦ inferInstance⟩
   ObjectProperty.isCompactForCoproducts_iff_triangEnvelope
     (map_singleFunctor_le_isCompactForCoproducts hproj hcomp)
-    (rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero hP hproj) X
+    (rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero hP) X
 
 end DerivedCategory

@@ -83,9 +83,11 @@ Compression is its inverse on this corner, and extension preserves composition a
   real or complex Hilbert spaces as a real-linear isometric equivalence, inverse to the one in the
   reverse direction (`ContinuousLinearMap.adjointRealLinearIsometryEquiv_symm`), and
   `ContinuousLinearMap.adjointRealCLM`, its underlying real-linear continuous map.
-* `ContDiff.clm_adjoint`: the pointwise adjoint of a `C^n` family of operators is `C^n`; for a
-  continuous family it is continuous (`Continuous.clm_adjoint`). Its derivative is the adjoint of
-  the derivative (`HasFDerivAt.clm_adjoint`, `fderiv_clm_adjoint`).
+* `ContDiff.clm_adjoint`: the pointwise adjoint of a `C^n` family of operators is `C^n`, and
+  likewise at a point, within a set and on a set (`ContDiffAt.clm_adjoint`,
+  `ContDiffWithinAt.clm_adjoint`, `ContDiffOn.clm_adjoint`); for a continuous family it is
+  continuous (`Continuous.clm_adjoint`). Its derivative is the adjoint of the derivative
+  (`HasFDerivAt.clm_adjoint`, `fderiv_clm_adjoint`).
 * `ContinuousLinearMap.adjointCompL`, `ContinuousLinearMap.compAdjointL`: the real-bilinear
   continuous maps `(S, T) ↦ S† ∘ T` and `(T, S) ↦ S ∘ T†`.
 * `ContinuousLinearMap.finiteRankOperators`: the nonunital star subalgebra of finite-rank
@@ -377,6 +379,28 @@ theorem _root_.ContDiff.clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSp
     ContDiff ℝ n fun x ↦ adjoint (f x) := by
   simpa only [Function.comp_def, adjointRealCLM_apply] using
     hf.continuousLinearMap_comp adjointRealCLM
+
+/-- The adjoints of a family of operators that is `C^n` within a set at a point form a family that
+is `C^n` within that set at that point. -/
+theorem _root_.ContDiffWithinAt.clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : WithTop ℕ∞} {f : G → V →L[𝕜] W} {s : Set G} {x : G} (hf : ContDiffWithinAt ℝ n f s x) :
+    ContDiffWithinAt ℝ n (fun y ↦ adjoint (f y)) s x := by
+  simpa only [Function.comp_def, adjointRealCLM_apply] using
+    hf.continuousLinearMap_comp adjointRealCLM
+
+/-- The adjoints of a family of operators that is `C^n` at a point form a family that is `C^n` at
+that point. -/
+theorem _root_.ContDiffAt.clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : WithTop ℕ∞} {f : G → V →L[𝕜] W} {x : G} (hf : ContDiffAt ℝ n f x) :
+    ContDiffAt ℝ n (fun y ↦ adjoint (f y)) x :=
+  ContDiffWithinAt.clm_adjoint hf
+
+/-- The adjoints of a family of operators that is `C^n` on a set form a family that is `C^n` on
+that set. -/
+theorem _root_.ContDiffOn.clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : WithTop ℕ∞} {f : G → V →L[𝕜] W} {s : Set G} (hf : ContDiffOn ℝ n f s) :
+    ContDiffOn ℝ n (fun y ↦ adjoint (f y)) s :=
+  fun x hx ↦ (hf x hx).clm_adjoint
 
 /-- The pointwise adjoint `x ↦ (f x)†` of a family of operators with derivative `f'` at `x₀` has
 derivative `v ↦ (f' v)†` at `x₀`. -/

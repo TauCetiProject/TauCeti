@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.SimpleGraph.Arborescence
 public import TauCeti.Combinatorics.Tree.Plane.Address
+public import TauCeti.Data.List.AddressDist
 
 /-!
 # The graph of a plane tree
@@ -30,15 +32,19 @@ trees, whose children are ordered, to trees as graphs.
 * `TauCeti.PlaneTree.map_graph`: relabelling the vertices of the graph amounts to relabelling the
   root and the parent map.
 * `TauCeti.PlaneTree.isTree_graph`: the graph of a plane tree is a tree.
-* `TauCeti.PlaneTree.dist_graph_default`: the distance from the root to a vertex is the length of
+* `TauCeti.PlaneTree.dist_graph`: the distance of two vertices `u` and `v` is
+  `List.addressDist u v = |u| + |v| - 2 |u ∧ v|`, with `u ∧ v` their longest common prefix.
+  `TauCeti.PlaneTree.dist_graph_default`: the distance from the root to a vertex is the length of
   its address.
 * `TauCeti.PlaneTree.childCount_graph`: the numbers of children in the graph are those in the plane
   tree.
 
 ## References
 
-* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.VertexGraphTree`: an earlier Lean
-  formalization of the graph of a plane tree (theorem `vertexGraph_isTree`).
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  modules `BGW.Tree.VertexGraphTree` (theorem `vertexGraph_isTree`) and `BGW.Tree.GraphMetric`
+  (theorem `vertexGraph_dist`): an earlier Lean formalization of the graph of a plane tree and of
+  its distance, by the same two inequalities.
 -/
 
 public section
@@ -60,16 +66,19 @@ def parent (t : PlaneTree α) (u : TreeVertex t) : TreeVertex t :=
 @[simp] theorem parent_default (t : PlaneTree α) : t.parent default = default :=
   Subtype.ext (by simp)
 
+/-- The ancestor `k` generations above `u` drops the last `k` letters of its address. It is the root
+when `k` is at least the length of `u`. -/
+@[simp] theorem val_iterate_parent (t : PlaneTree α) (k : ℕ) (u : TreeVertex t) :
+    (t.parent^[k] u).val = u.val.take (u.val.length - k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', val_parent, ih,
+      List.dropLast_take (Nat.sub_le _ _), Nat.sub_sub]
+
 /-- Following parents from any vertex of a plane tree leads to the root. -/
-theorem isArborescence_parent (t : PlaneTree α) : IsArborescence default t.parent := by
-  refine isArborescence_def.2 ⟨t.parent_default, fun u ↦ ⟨u.val.length, Subtype.ext ?_⟩⟩
-  have h (k : ℕ) : (t.parent^[k] u).val = u.val.take (u.val.length - k) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', val_parent, ih,
-        List.dropLast_take (Nat.sub_le _ _), Nat.sub_sub]
-  simp [h]
+theorem isArborescence_parent (t : PlaneTree α) : IsArborescence default t.parent :=
+  isArborescence_def.2 ⟨t.parent_default, fun u ↦ ⟨u.val.length, Subtype.ext (by simp)⟩⟩
 
 /-- The vertices other than the root with parent `u` are the vertices `u ++ [j]`. -/
 theorem ne_default_and_parent_eq_iff {t : PlaneTree α} {u w : TreeVertex t} :
@@ -135,15 +144,50 @@ theorem map_graph (t : PlaneTree α) (φ : TreeVertex t ≃ V) :
 theorem isTree_graph (t : PlaneTree α) : t.graph.IsTree :=
   t.isArborescence_parent.isTree_parentGraph
 
+/-- **The graph distance in a plane tree.** The distance of two vertices `u` and `v` is
+`List.addressDist u v = |u| + |v| - 2 |u ∧ v|`, where `u ∧ v`, the longest common prefix of the two
+addresses, is their most recent common ancestor. -/
+theorem dist_graph (t : PlaneTree α) (u v : TreeVertex t) :
+    t.graph.dist u v = u.val.addressDist v.val := by
+  apply le_antisymm
+  · -- Go up from `u` to the most recent common ancestor, then down to `v`.
+    set k := u.val.commonPrefixLength v.val
+    have hu := u.val.commonPrefixLength_le_length_left v.val
+    have hv := u.val.commonPrefixLength_le_length_right v.val
+    have hw : t.parent^[u.val.length - k] u = t.parent^[v.val.length - k] v := Subtype.ext <| by
+      rw [val_iterate_parent, val_iterate_parent, Nat.sub_sub_self hu, Nat.sub_sub_self hv,
+        List.take_commonPrefixLength_eq]
+    have h1 := dist_parentGraph_iterate_le t.parent_default (u.val.length - k) u
+    have h2 := dist_parentGraph_iterate_le t.parent_default (v.val.length - k) v
+    have h3 := t.isTree_graph.connected.dist_triangle (u := u)
+      (v := t.parent^[u.val.length - k] u) (w := v)
+    have h4 := u.val.addressDist_add_two_mul_commonPrefixLength v.val
+    rw [← graph_def] at h1 h2
+    rw [← hw, SimpleGraph.dist_comm] at h2
+    omega
+  · -- Each step of a path moves by `1` for `List.addressDist`.
+    obtain ⟨p, hp⟩ := t.isTree_graph.connected.exists_walk_length_eq_dist u v
+    rw [← hp]
+    clear hp
+    induction p with
+    | nil => simp
+    | @cons u w v h p ih =>
+      have h1 : u.val.addressDist w.val = 1 := by
+        rcases graph_adj.1 h with ⟨j, hj⟩ | ⟨j, hj⟩ <;> simp [hj]
+      have := u.val.addressDist_triangle w.val v.val
+      rw [SimpleGraph.Walk.length_cons]
+      omega
+
 /-- The distance from the root to a vertex in the graph of a plane tree is the length of the address
 of the vertex. -/
 @[simp] theorem dist_graph_default (t : PlaneTree α) (u : TreeVertex t) :
     t.graph.dist default u = u.val.length := by
-  rw [graph]
-  refine dist_parentGraph_root (r := default) (d := fun u ↦ u.val.length) (by simp)
-    (fun w hw ↦ ?_) u
-  obtain ⟨j, hj⟩ := ne_default_and_parent_eq_iff.1 ⟨hw, rfl⟩
-  rw [hj, List.length_append, List.length_singleton]
+  simp [dist_graph]
+
+/-- The graph of a plane tree has finite diameter. So `SimpleGraph.dist_le_diam` applies: two
+vertices are at distance at most `t.graph.diam`. -/
+theorem ediam_graph_ne_top (t : PlaneTree α) : t.graph.ediam ≠ ⊤ :=
+  SimpleGraph.connected_iff_ediam_ne_top.1 t.isTree_graph.connected
 
 /-- The number of children of a vertex in the graph of a plane tree rooted at its root is its degree
 in the plane tree. -/
