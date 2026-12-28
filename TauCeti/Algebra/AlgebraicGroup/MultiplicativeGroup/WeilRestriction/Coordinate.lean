@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Basic
 public import TauCeti.RingTheory.Norm.CharP
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Points
+import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -53,6 +54,8 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
   is the unit-group localization at the generic norm.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv`: this isomorphism
   preserves the unit classified by a point.
+* `eq_of_forall_algHom_apply_eq`, `algHom_ext_basePoints`: over an infinite field, the rational
+  points of `Res_{B/A} 𝔾ₘ` separate functions, so they determine the homomorphisms out of it.
 * `multiplicativeGroupAlgEquiv`: **`Res_{B/A} 𝔾ₘ ≅ Spec A[X][1 / N]`**, for every localization of
   `A[X]` away from the norm form `N`.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupAlgEquiv`: the point attached to a
@@ -129,6 +132,34 @@ theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv
       (toConv (f.comp (multiplicativeGroupUnitEquiv b).toAlgHom)) = pointsEquiv b R f := by
   rw [← map_multiplicativeGroupPoints_id, multiplicativeGroupUnitEquiv,
     map_comp_algEquivOfUniversalUnit]
+
+/-- **Rational points of `Res_{B/K} 𝔾ₘ` separate functions.** For a finite commutative algebra `B`
+over an infinite field `K`, two functions on `Res_{B/K} 𝔾ₘ` with the same value at every rational
+point are equal. -/
+theorem eq_of_forall_algHom_apply_eq {K B : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] {x y : WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ g : WeilRestriction K B B[T;T⁻¹] →ₐ[K] K, g x = g y) : x = y := by
+  let b := Module.Free.chooseBasis K B
+  exact (multiplicativeGroupUnitEquiv b).injective <|
+    eq_of_forall_algHom_apply_eq_of_away b.normForm fun g ↦
+      h (g.comp (multiplicativeGroupUnitEquiv b).toAlgHom)
+
+/-- **Maps out of `Res_{B/K} 𝔾ₘ` are determined by the rational points.** For a finite commutative
+algebra `B` over an infinite field `K`, two `K`-algebra homomorphisms into the coordinate algebra
+of `Res_{B/K} 𝔾ₘ` are equal if they agree after evaluation at the rational point of every unit `u`
+of `B`. -/
+theorem algHom_ext_basePoints {K B H : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] [Semiring H] [Algebra K H]
+    {f g : H →ₐ[K] WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ u : Bˣ, ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval u))).ofConv.comp f =
+      ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval u))).ofConv.comp g) :
+    f = g := by
+  refine AlgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq fun p ↦ ?_
+  obtain ⟨u, hu⟩ := MultiplicativeGroup.pointsMulEquiv.symm.surjective
+    (basePointsMulEquiv K B B[T;T⁻¹] (toConv p))
+  rw [MultiplicativeGroup.pointsMulEquiv_symm_apply] at hu
+  have h := DFunLike.congr_fun (h u) x
+  rwa [hu, MulEquiv.symm_apply_apply] at h
 
 end UnitGroup
 

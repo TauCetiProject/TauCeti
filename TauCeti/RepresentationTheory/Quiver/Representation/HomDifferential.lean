@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
 public import TauCeti.RepresentationTheory.Quiver.Representation.DimensionVector
 public import TauCeti.RepresentationTheory.Quiver.EulerForm
-public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.RepresentationTheory.Quiver.Representation.Morphism
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -39,45 +39,6 @@ universe u v w t
 
 variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
 variable (M N : QuiverRep.{u, v, w, t} k Q)
-
-/-- Families of linear maps between corresponding vertex spaces. -/
-abbrev HomVertex := ∀ i : Q, vertexSpace k Q M i →ₗ[k] vertexSpace k Q N i
-
-/-- The vertex components of a morphism of representations, retyped between vertex spaces. -/
-noncomputable def homVertex (f : M ⟶ N) : HomVertex M N :=
-  fun i ↦ (f.app ((Paths.of Q).obj i)).hom
-
--- Keep the typed vertex family in normal form rather than reverting to path objects.
-/-- The vertex family of a morphism evaluates to its components. -/
-theorem homVertex_apply (f : M ⟶ N) (i : Q) (x : vertexSpace k Q M i) :
-    homVertex M N f i x = (f.app ((Paths.of Q).obj i)).hom x := (rfl)
-
-variable {M N} in
-/-- Vertex components of a composite are the composites at each vertex. -/
-@[simp]
-theorem homVertex_comp {P : QuiverRep.{u, v, w, t} k Q} (f : M ⟶ N) (g : N ⟶ P) (i : Q) :
-    homVertex M P (f ≫ g) i = (homVertex N P g i).comp (homVertex M N f i) := (rfl)
-
-/-- The identity morphism has the identity linear map at each vertex. -/
-@[simp]
-theorem homVertex_id (i : Q) : homVertex M M (𝟙 M) i = LinearMap.id := (rfl)
-
-/-- The zero morphism has the zero linear map at each vertex. -/
-@[simp]
-theorem homVertex_zero (i : Q) : homVertex M N 0 i = 0 := (rfl)
-
-variable {M N} in
-/-- Taking vertex components commutes with scalar multiplication. -/
-@[simp]
-theorem homVertex_smul (r : k) (f : M ⟶ N) (i : Q) :
-    homVertex M N (r • f) i = r • homVertex M N f i := (rfl)
-
-/-- The vertex components of a morphism commute with each arrow action. -/
-theorem homVertex_naturality (f : M ⟶ N) (i j : Q) (a : i ⟶ j)
-    (x : vertexSpace k Q M i) :
-    homVertex M N f j (mapₗ k Q M a.toPath x) =
-      mapₗ k Q N a.toPath (homVertex M N f i x) :=
-  congrArg (fun p ↦ p x) (f.naturality ((Paths.of Q).map a))
 
 /-- Families of linear maps from the source space of each arrow to its target space. -/
 abbrev HomArrow := ∀ i j : Q, (i ⟶ j) → (vertexSpace k Q M i →ₗ[k] vertexSpace k Q N j)
@@ -113,8 +74,8 @@ theorem homDifferential_eq_zero_iff (f : HomVertex M N) :
 /-- The kernel of the Hom differential is the space of representation morphisms. -/
 noncomputable def homEquivKerDifferential : (M ⟶ N) ≃ₗ[k] (homDifferential M N).ker where
   toFun f := ⟨homVertex M N f, LinearMap.mem_ker.mpr <|
-    (homDifferential_eq_zero_iff M N _).mpr fun i j a ↦ by
-    exact congrArg ModuleCat.Hom.hom (f.naturality ((Paths.of Q).map a)).symm⟩
+    (homDifferential_eq_zero_iff M N _).mpr fun i j a ↦
+      (LinearMap.ext (homVertex_naturality M N f i j a)).symm⟩
   invFun f :=
     let app : ∀ i : Q, M.obj i ⟶ N.obj i := fun i ↦ ModuleCat.ofHom (f.val i)
     { app := app
@@ -130,15 +91,15 @@ noncomputable def homEquivKerDifferential : (M ⟶ N) ≃ₗ[k] (homDifferential
         simp only [Functor.map_comp, Category.assoc]
         -- The inclusion into Paths is the identity on vertices; `erw` matches its retyping.
         erw [he, ← Category.assoc, hp, Category.assoc] }
-  left_inv f := by ext; rfl
-  right_inv f := by rfl
-  map_add' f g := by rfl
-  map_smul' c f := by rfl
+  left_inv f := NatTrans.ext (funext fun i ↦ ModuleCat.hom_ext (homVertex_def M N f i))
+  right_inv f := Subtype.ext (funext fun i ↦ homVertex_def M N _ i)
+  map_add' f g := Subtype.ext (funext fun i ↦ homVertex_add f g i)
+  map_smul' c f := Subtype.ext (funext fun i ↦ homVertex_smul c f i)
 
 /-- The kernel identification sends a morphism to its vertex components. -/
 @[simp]
 theorem homEquivKerDifferential_apply (f : M ⟶ N) (i : Q) :
-    (homEquivKerDifferential M N f).val i = (f.app i).hom := (rfl)
+    (homEquivKerDifferential M N f).val i = (f.app i).hom := homVertex_def M N f i
 
 /-- The inverse kernel identification has the prescribed vertex components. -/
 @[simp]

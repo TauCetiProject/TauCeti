@@ -197,6 +197,20 @@ variable {N : Type*} [AddCommGroup N]
 variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 variable {tau : Representation ℤ (L ≃ₐ[k] L) N}
 
+/-- Precomposition by an intertwiner commutes with the Galois action on points. -/
+@[simp] theorem _root_.Representation.IntertwiningMap.diagonalizablePointsAction_comp
+    (f : Representation.IntertwiningMap rho tau)
+    (σ : L ≃ₐ[k] L) (t : Multiplicative N →* Lˣ) :
+    rho.diagonalizablePointsAction σ (t.comp f.toLinearMap.toAddMonoidHom.toMultiplicative) =
+      (tau.diagonalizablePointsAction σ t).comp f.toLinearMap.toAddMonoidHom.toMultiplicative := by
+  apply MonoidHom.ext
+  intro m
+  apply Units.ext
+  simp only [Representation.coe_diagonalizablePointsAction_apply, MonoidHom.comp_apply,
+    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    LinearMap.toAddMonoidHom_coe, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Representation.IntertwiningMap.isIntertwining rho tau f σ⁻¹]
+
 /-- The map of split group algebras induced by an equivariant exponent map commutes with
 the simultaneous Galois action on coefficients and exponents. -/
 @[simp]

@@ -422,6 +422,19 @@ theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] 
   simp only [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
     mapRingHom_comp_algebraMap]
 
+open Matrix in
+/-- A matrix over `R⸨X⸩` has the same image over `B⸨X⸩` directly and through an algebra map
+`A → B`. -/
+@[simp]
+theorem map_mapRingHom_map_mapRingHom_algebraMap {R A B n : Type*} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] [Fintype n] [DecidableEq n] (f : A →ₐ[R] B)
+    (g : GL n R⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom (f : A →+* B))
+        (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    ← HahnSeries.mapRingHom_comp, f.comp_algebraMap]
+
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
 @[simp↓]

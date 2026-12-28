@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Norm.Filtration
@@ -49,6 +50,8 @@ reduces to the matrix of multiplication by `res_S u` on `l`.
 ## Main results
 
 * `TauCeti.IsDiscreteValuationRing.addVal_norm`: `v_R(N x) = f · v_S(x)`.
+* `TauCeti.IsDiscreteValuationRing.irreducible_norm_iff`: the norm of a uniformizer is a uniformizer
+  exactly when `f = 1`.
 * `TauCeti.IsDiscreteValuationRing.residue_norm`: `res_R(N x) = N_{l/k}(res_S x) ^ e`.
 * `TauCeti.IsDiscreteValuationRing.exists_norm_eq_pow_mul_of_irreducible`: the leading coefficient
   of the norm of a uniformizer.
@@ -126,6 +129,13 @@ theorem addVal_norm (x : S) :
   simp only [map_mul, map_pow, IsDiscreteValuationRing.addVal_mul, addVal_norm_unit,
     IsDiscreteValuationRing.addVal_pow, addVal_norm_of_irreducible hϖ,
     IsDiscreteValuationRing.addVal_def' u hϖ m, zero_add, nsmul_eq_mul, mul_comm]
+
+/-- The norm of a uniformizer of `S` is a uniformizer of `R` exactly when the residue degree is
+`1`. -/
+theorem irreducible_norm_iff {ϖ : S} (hϖ : Irreducible ϖ) :
+    Irreducible (Algebra.norm R ϖ) ↔ (maximalIdeal S).inertiaDeg R = 1 := by
+  rw [← addVal_eq_one_iff_irreducible, addVal_norm,
+    _root_.IsDiscreteValuationRing.addVal_uniformizer hϖ, nsmul_one, Nat.cast_eq_one]
 
 /-- **The residue of a norm in a finite free extension of discrete valuation rings**:
 `res_R(N_{S/R}(x)) = N_{l/k}(res_S(x)) ^ e` for every `x ∈ S`, where `k` and `l` are the residue

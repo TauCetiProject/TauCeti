@@ -19,7 +19,7 @@ recurrence `Tₙ,ₛ₊₂ = X (1 - X) (T'ₙ,ₛ₊₁ + n (s + 1) Tₙ,ₛ)`, 
 `X (1 - X) b'ₙ,ₖ = (k - n X) bₙ,ₖ`. By induction on `s`, `Tₙ,ₛ` is a polynomial in `n` of degree
 at most `⌊s/2⌋` whose coefficients are polynomials in `X` that do not depend on `n`. Everything
 here holds over any commutative ring; the resulting bound `|Tₙ,ₛ(x)| ≤ Aₛ n^⌊s/2⌋` on `[0, 1]` is
-in `TauCeti/Analysis/Approximation/PositiveOperators/BernsteinCentralMoment.lean`.
+in `TauCeti/Analysis/Approximation/PositiveOperators/Bernstein/CentralMoment.lean`.
 
 ## Main definitions
 
