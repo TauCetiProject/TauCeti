@@ -14,7 +14,9 @@ Let `𝒫` be a moduli problem on `Ell/B` represented by an elliptic curve `E` o
 Then `M`, the fine moduli scheme of `𝒫`, is also its coarse moduli scheme: a level structure is
 classified by the morphism of bases underlying the unique arrow of `Ell/B` which it corresponds to
 (`TauCeti.AlgebraicGeometry.CoarseModuliData.ofRepresentableBy`). So every theorem on coarse moduli
-schemes applies to fine ones.
+schemes applies to fine ones. For an arbitrary choice of coarse moduli data, the universal level
+structure is classified by an isomorphism from `M` to the coarse moduli scheme
+(`TauCeti.AlgebraicGeometry.CoarseModuliData.isIso_classify_homEquiv_id`).
 
 ## References
 
@@ -64,5 +66,16 @@ noncomputable def ofRepresentableBy : CoarseModuliData P where
 theorem ofRepresentableBy_classify_homEquiv_id :
     (ofRepresentableBy r).classify V (r.homEquiv (𝟙 V)) = 𝟙 V.base :=
   congrArg EllObj.Hom.base (r.homEquiv.symm_apply_apply (𝟙 V))
+
+/-- If `𝒫` is represented by `V`, then every coarse moduli scheme of `𝒫` is isomorphic to the base
+of `V`: the universal level structure is classified by an isomorphism. -/
+theorem isIso_classify_homEquiv_id (C : CoarseModuliData P) :
+    IsIso (C.classify V (r.homEquiv (𝟙 V))) := by
+  have h := (ofRepresentableBy r).classify_map C (Iso.refl P).hom V (r.homEquiv (𝟙 V))
+  rw [ofRepresentableBy_classify_homEquiv_id, ← mapIso_hom, Iso.refl_hom, NatTrans.id_app,
+    types_id_apply] at h
+  -- the coarse moduli scheme of `ofRepresentableBy r` is `V.base`, by definition
+  rw [← (Category.id_comp _).symm.trans h]
+  exact Iso.isIso_hom _
 
 end TauCeti.AlgebraicGeometry.CoarseModuliData
