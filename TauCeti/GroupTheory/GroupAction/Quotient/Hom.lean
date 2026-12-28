@@ -76,13 +76,15 @@ theorem quotientLift_mk (x : G) : H.quotientLift s hs (QuotientGroup.mk x) = x �
 def quotientMapₑ {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G) (h : H' ≤ H.comap f) :
     G' ⧸ H' →ₑ[f] G ⧸ H where
   toFun := TauCeti.QuotientGroup.mapComap f H ∘ quotientMapOfLE h
-  map_smul' g q := QuotientGroup.induction_on q fun x ↦
-    TauCeti.QuotientGroup.mapComap_smul f H g (x : G' ⧸ H.comap f)
+  map_smul' g q := QuotientGroup.induction_on q fun x ↦ by
+    simp only [Function.comp_apply, MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk,
+      TauCeti.QuotientGroup.mapComap_mk, smul_eq_mul, map_mul]
 
 @[simp]
 theorem quotientMapₑ_mk {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G)
     (h : H' ≤ H.comap f) (x : G') : H.quotientMapₑ f h (x : G' ⧸ H') = (f x : G ⧸ H) :=
-  TauCeti.QuotientGroup.mapComap_mk f H x
+  (congrArg (TauCeti.QuotientGroup.mapComap f H) (quotientMapOfLE_apply_mk h x)).trans
+    (TauCeti.QuotientGroup.mapComap_mk f H x)
 
 /-- The induced map of coset spaces is injective when `H'` is the whole preimage of `H`. -/
 theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
@@ -91,7 +93,7 @@ theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f :
   refine (TauCeti.QuotientGroup.injective_mapComap f H).comp fun x y hxy ↦ ?_
   induction x using QuotientGroup.induction_on
   induction y using QuotientGroup.induction_on
-  exact hxy
+  simpa only [quotientMapOfLE_apply_mk] using hxy
 
 /-- The induced map of coset spaces is surjective when the image of `f` meets every coset of `H`. -/
 theorem quotientMapₑ_surjective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}

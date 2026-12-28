@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestric
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PushoutI.Lyndon
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction.Naturality
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.Coset.Transport
 import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.GroupTheory.PushoutI.Map
@@ -80,14 +79,9 @@ private theorem map_ihomPrecomp_bijective (M : Rep.{u} k G) (n : ℕ)
     Function.Bijective (map
       (A := res S.subtype ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M))
       (B := (Rep.ihom (Rep.ofMulAction k S (S ⧸ cS.range))).obj (res S.subtype M))
-      (MonoidHom.id S) (S.subtype.ihomPrecomp a.toRepRes M) n) := by
-  have hL : ⇑(a.toRepRes (k := k)).hom = MonoidAlgebra.mapDomain a :=
-    funext (LinearMap.congr_fun a.toRepRes_hom_toLinearMap)
-  have ha' : Function.Bijective (a.toRepRes (k := k)).hom :=
-    hL ▸ ⟨MonoidAlgebra.mapDomain_injective ha.injective,
-      MonoidAlgebra.mapDomain_surjective ha.surjective⟩
-  exact map_bijective (f := MonoidHom.id S) Function.bijective_id
-    (S.subtype.ihomPrecomp_bijective ha' M) n
+      (MonoidHom.id S) (S.subtype.ihomPrecomp a.toRepRes M) n) :=
+  map_bijective (f := MonoidHom.id S) Function.bijective_id
+    (S.subtype.ihomPrecomp_bijective (MulActionHom.toRepRes_bijective ha) M) n
 
 /-- The connecting map of the amalgam `S`, on the evaluation at the base edge of a class of `S` with
 coefficients in the cochains on the edges of the graph of `G`, is the connecting map of the
@@ -107,19 +101,10 @@ private theorem amalgamδ_map_ihomPrecomp (M : Rep.{u} k G) (n : ℕ)
         (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)) n (n + 1) rfl w := by
   have hjf (b : Bool) : (j b).comp (SK b).subtype = S.subtype.comp (jS b) :=
     MonoidHom.ext fun x ↦ (hjS b x).symm
-  have hab (b : Bool) (e : S ⧸ cS.range) :=
-    (amalgamVertexMap_amalgamEndpoint hjc hjcS hjf ha b e).symm
-  let Φ := graphCoefficientSequenceRes S.subtype a (amalgamVertexMap S.subtype hjf) (hab true)
-    (hab false) M
-  have hΦ := _root_.groupCohomology.δ_naturality ((Rep.shortExact_res S.subtype).2
-    (graphCoefficientSequence_shortExact k
-      (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M))
-    (graphCoefficientSequence_shortExact k
-      (graphChainSequence_amalgamEndpoint_shortExact hjcS k hS) (res S.subtype M)) Φ n (n + 1) rfl
-  rw [graphCoefficientSequenceRes_τ₁, graphCoefficientSequenceRes_τ₃] at hΦ
-  refine ((res S.subtype M).amalgamδ_map_amalgamEvalBase n hφS' hS _).trans ?_
-  refine (congr(($hΦ).hom w)).symm.trans ?_
-  exact congr(($(_root_.groupCohomology.map_id ..)).hom _)
+  have hδ := Rep.amalgamδ_map_amalgamEvalBase_ihomPrecomp n h hφS' hS hjf ha
+    (𝟙 (res S.subtype M)) w
+  rw [CategoryTheory.Functor.map_id, Category.comp_id] at hδ
+  exact hδ.trans congr(($(_root_.groupCohomology.map_id ..)).hom _)
 
 variable [S.FiniteIndex] [SH.FiniteIndex] (M : Rep.{u} k G) (n : ℕ)
 

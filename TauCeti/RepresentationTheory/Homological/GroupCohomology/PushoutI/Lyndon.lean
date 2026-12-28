@@ -63,6 +63,8 @@ edge `H` are the images of the factors.
 * `Rep.amalgamδ_map_amalgamEvalBase`, `Rep.map_amalgamEvalBase_surjective`: every class on `H` is
   the evaluation at the base edge of a class of `G` with coefficients in the cochains on the edges,
   and on such an evaluation the connecting map is that of the coefficient sequence of the graph.
+* `Rep.amalgamδ_map_amalgamEvalBase_ihomPrecomp`: the same description of the connecting map for
+  classes pulled back along a morphism of amalgams.
 
 ## References
 
@@ -554,6 +556,41 @@ variable {G' H' : Type u} {K' : Bool → Type u} [Group G'] [Group H'] [∀ b, G
   (h' : Function.Bijective (PushoutI.lift j' c' hjc')) {M} {M' : Rep.{u} k G'} {f : G' →* G}
   {fK : ∀ b, K' b →* K b} {fH : H' →* H}
 
+omit hφ in
+/-- The connecting map of an amalgam, on classes pulled back from a second amalgam. Let
+`f : G' →* G` and `fK b : K' b →* K b` form a morphism of amalgams with the map `a` of edges, let
+`ψ : Res_f M ⟶ M'` be a coefficient map, and let `w` be a class of `G'` with coefficients in the
+`M`-valued cochains on the edges of the graph of `G`. The connecting map of `G'`, on the evaluation
+at the base edge of the pullback of `w` along `a` and `ψ`, is the image under `ψ` of the connecting
+map of the coefficient sequence of the graph of `G`, restricted to `G'`. -/
+theorem _root_.Rep.amalgamδ_map_amalgamEvalBase_ihomPrecomp
+    (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) {a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range}
+    (ha : ∀ g : G', a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range)) (ψ : res f M ⟶ M')
+    (w : groupCohomology (res f ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M)) n) :
+    M'.amalgamδ n hφ' h' (map ((j' false).comp (φ' false)) (M'.amalgamEvalBase hjc') n
+        (map (MonoidHom.id G') (f.ihomPrecomp a.toRepRes M ≫
+          (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ) n w)) =
+      map (MonoidHom.id G') ψ (n + 1) (δ ((Rep.shortExact_res f).2
+        (graphCoefficientSequence_shortExact k
+          (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)) n (n + 1) rfl w) := by
+  -- The morphism of trees, and the morphism of coefficient sequences that it and `ψ` induce.
+  have hab (b : Bool) (e : G' ⧸ c'.range) :=
+    (amalgamVertexMap_amalgamEndpoint hjc hjc' hjf ha b e).symm
+  let Φ := graphCoefficientSequenceRes f a (amalgamVertexMap f hjf) (hab true) (hab false) M ≫
+    graphCoefficientSequenceMap k _ _ ψ
+  have hτ₁ : Φ.τ₁ = ψ := (congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₁ ..)
+    (graphCoefficientSequenceMap_τ₁ ..)).trans (Category.id_comp ψ)
+  have hτ₃ : Φ.τ₃ = f.ihomPrecomp a.toRepRes M ≫
+      (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ :=
+    congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₃ ..) (graphCoefficientSequenceMap_τ₃ ..)
+  have hδ := _root_.groupCohomology.δ_naturality ((Rep.shortExact_res f).2
+    (graphCoefficientSequence_shortExact k
+      (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M))
+    (graphCoefficientSequence_shortExact k
+      (graphChainSequence_amalgamEndpoint_shortExact hjc' k h') M') Φ n (n + 1) rfl
+  rw [hτ₁, hτ₃] at hδ
+  exact (M'.amalgamδ_map_amalgamEvalBase n hφ' h' _).trans congr(($hδ).hom w).symm
+
 /-- **The connecting map `Rep.amalgamδ` is functorial.** Let `f : G' →* G`, `fK b : K' b →* K b` and
 `fH : H' →* H` form a morphism of amalgams, let `ψ : Res_f M ⟶ M'` be a coefficient map and let `ψH`
 be the same linear map, seen as a coefficient map for `fH`. Then the connecting maps commute with
@@ -566,30 +603,25 @@ theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)
     map f ψ (n + 1) (M.amalgamδ n hφ h z) = M'.amalgamδ n hφ' h' (map fH ψH n z) := by
   obtain ⟨w, rfl⟩ := M.map_amalgamEvalBase_surjective (hjc := hjc) n
     (PushoutI.base_injective_of_injective_lift hφ h.injective) z
-  -- The morphism of trees, and the morphism of coefficient sequences that it and `ψ` induce.
   let a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range :=
     c.range.quotientMapₑ f (MonoidHom.range_le_comap_range_of_comp_eq hcf.symm)
   have ha (g : G') : a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range) := Subgroup.quotientMapₑ_mk f _ g
-  have hab (b : Bool) (e : G' ⧸ c'.range) :=
-    (amalgamVertexMap_amalgamEndpoint hjc hjc' hjf ha b e).symm
-  let Φ := graphCoefficientSequenceRes f a (amalgamVertexMap f hjf) (hab true) (hab false) M ≫
-    graphCoefficientSequenceMap k _ _ ψ
-  have hτ₁ : Φ.τ₁ = ψ := (congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₁ ..)
-    (graphCoefficientSequenceMap_τ₁ ..)).trans (Category.id_comp ψ)
-  have hτ₃ : Φ.τ₃ = f.ihomPrecomp a.toRepRes M ≫
-      (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ :=
-    congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₃ ..) (graphCoefficientSequenceMap_τ₃ ..)
   have hev := map_comp_map_amalgamEvalBase M n hjc hjc' a hcf (by simpa using ha 1) ψ ψH hψH
-  have hδ := δ_naturality f
-    (graphCoefficientSequence_shortExact k
-      (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)
-    (graphCoefficientSequence_shortExact k
-      (graphChainSequence_amalgamEndpoint_shortExact hjc' k h') M') Φ n (n + 1) rfl
-  rw [hτ₁, hτ₃] at hδ
-  rw [M.amalgamδ_map_amalgamEvalBase]
-  refine Eq.trans ?_ (congrArg (M'.amalgamδ n hφ' h') congr(($hev).hom w))
-  refine Eq.trans ?_ (M'.amalgamδ_map_amalgamEvalBase n hφ' h' _).symm
-  exact congr(($hδ).hom w)
+  have hS := graphCoefficientSequence_shortExact k
+    (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M
+  -- Pullback along `(f, ψ)` is restriction along `f` followed by the coefficient map `ψ`.
+  have hf {A : Rep.{u} k G} {B : Rep.{u} k G'} (χ : res f A ⟶ B) (i : ℕ) :
+      map f χ i = map f (𝟙 (res f A)) i ≫ map (MonoidHom.id G') χ i := by
+    rw [← map_comp]
+    exact map_congr rfl rfl i
+  have hδ := δ_naturality f hS ((Rep.shortExact_res f).2 hS) (𝟙 _) n (n + 1) rfl
+  rw [M.amalgamδ_map_amalgamEvalBase, hf ψ]
+  refine (congrArg (map (MonoidHom.id G') ψ (n + 1)) congr(($hδ).hom w)).trans ?_
+  refine (Rep.amalgamδ_map_amalgamEvalBase_ihomPrecomp n h hφ' h' hjf ha ψ _).symm.trans ?_
+  refine congrArg (M'.amalgamδ n hφ' h') (Eq.trans ?_ congr(($hev).hom w))
+  exact congrArg (map ((j' false).comp (φ' false)) (M'.amalgamEvalBase hjc') n)
+    congr(($(hf (f.ihomPrecomp a.toRepRes M ≫
+      (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ) n)).hom w).symm
 
 end Functoriality
 
