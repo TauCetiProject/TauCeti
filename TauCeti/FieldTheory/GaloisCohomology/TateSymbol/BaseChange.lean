@@ -101,20 +101,27 @@ theorem tateTwistTwoCoeffBaseChange_tmul (x y : PadicTateTwist ℓ (SeparableClo
   rw [tateTwistTwoCoeffBaseChange_apply, PadicTateTwistTwo.map_tmul, unitsCoeffBaseChange_def]
 
 theorem continuous_tateTwistTwoCoeffBaseChange : Continuous (tateTwistTwoCoeffBaseChange ℓ τ) :=
-  PadicTateTwistTwo.continuous_map _
+  (PadicTateTwistTwo.continuous_map (τ : SeparableClosure K →* SeparableClosure L)).congr
+    fun z ↦ (tateTwistTwoCoeffBaseChange_apply ℓ τ z).symm
 
 /-- The coefficient map along `τ` is equivariant along `absoluteGaloisGroupMap τ : G_L → G_K`. -/
 theorem tateTwistTwoCoeffBaseChange_smul (g : AbsoluteGaloisGroup L)
     (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
     tateTwistTwoCoeffBaseChange ℓ τ (absoluteGaloisGroupMap τ g • z) =
-      g • tateTwistTwoCoeffBaseChange ℓ τ z :=
-  PadicTateTwistTwo.map_galois_smul (absoluteGaloisGroupMap_commutes τ g) z
+      g • tateTwistTwoCoeffBaseChange ℓ τ z := by
+  simp only [tateTwistTwoCoeffBaseChange_apply]
+  exact PadicTateTwistTwo.map_galois_smul (absoluteGaloisGroupMap_commutes τ g) z
 
 /-- The coefficient map along the identity of `Kˢ` is the identity. -/
 @[simp]
 theorem tateTwistTwoCoeffBaseChange_id :
-    tateTwistTwoCoeffBaseChange ℓ (AlgHom.id K (SeparableClosure K)) = .id _ :=
-  AddMonoidHom.ext fun z ↦ DFunLike.congr_fun PadicTateTwistTwo.map_id z
+    tateTwistTwoCoeffBaseChange ℓ (AlgHom.id K (SeparableClosure K)) = .id _ := by
+  have hid : ((AlgHom.id K (SeparableClosure K) : SeparableClosure K →ₐ[K] SeparableClosure K) :
+      SeparableClosure K →* SeparableClosure K) = .id _ :=
+    MonoidHom.ext fun x ↦ by simp
+  refine AddMonoidHom.ext fun z ↦ ?_
+  rw [tateTwistTwoCoeffBaseChange_apply, hid, PadicTateTwistTwo.map_id, LinearMap.id_apply,
+    AddMonoidHom.id_apply]
 
 /-- Precomposing `τ` with an automorphism `h` of `Kˢ` over `K` precomposes the coefficient map with
 the action of `h`. -/
@@ -168,6 +175,7 @@ theorem tateTwistTwoBaseChange_eq_explicitMap2
         (AbsoluteGaloisGroup L) (PadicTateTwistTwo ℓ (SeparableClosure L))
         (absoluteGaloisGroupMap τ) (tateTwistTwoCoeffBaseChange ℓ τ)
         (continuous_tateTwistTwoCoeffBaseChange ℓ τ) (tateTwistTwoCoeffBaseChange_smul ℓ τ) :=
+  -- by definition `tateTwistTwoBaseChange ℓ K L` is the pullback along `IsSepClosed.lift`
   explicitMap2_absoluteGaloisGroupMap_eq (tateTwistTwoCoeffBaseChange ℓ)
     (continuous_tateTwistTwoCoeffBaseChange ℓ) (tateTwistTwoCoeffBaseChange_smul ℓ)
     (tateTwistTwoCoeffBaseChange_comp ℓ) _ τ
@@ -175,16 +183,8 @@ theorem tateTwistTwoBaseChange_eq_explicitMap2
 /-- The change of field along the trivial extension `K/K` is the identity. -/
 @[simp]
 theorem tateTwistTwoBaseChange_self : tateTwistTwoBaseChange ℓ K K = .id _ := by
-  have hpair := explicitMap2_congr_of_eq (AbsoluteGaloisGroup K)
-    (PadicTateTwistTwo ℓ (SeparableClosure K)) (AbsoluteGaloisGroup K)
-    (PadicTateTwistTwo ℓ (SeparableClosure K)) (absoluteGaloisGroupMap (AlgHom.id K _))
-    (ContinuousMonoidHom.id _) (tateTwistTwoCoeffBaseChange ℓ (AlgHom.id K _)) (AddMonoidHom.id _)
-    (hf := continuous_tateTwistTwoCoeffBaseChange ℓ _) (hq := continuous_id)
-    (hφ := tateTwistTwoCoeffBaseChange_smul ℓ (AlgHom.id K _)) (hψ := fun _ _ ↦ rfl)
-    (ContinuousMonoidHom.ext fun _ ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun _ ↦ rfl)
-    (tateTwistTwoCoeffBaseChange_id ℓ)
-  rw [tateTwistTwoBaseChange_eq_explicitMap2 (AlgHom.id K _), hpair,
-    explicitMap2_id (G := AbsoluteGaloisGroup K) (M := PadicTateTwistTwo ℓ (SeparableClosure K))]
+  rw [tateTwistTwoBaseChange_eq_explicitMap2 (AlgHom.id K _),
+    explicitMap2_absoluteGaloisGroupMap_id _ _ (tateTwistTwoCoeffBaseChange_id ℓ)]
 
 /-- **The change of field is compatible with towers** `K → L → M`. -/
 @[simp]
@@ -316,8 +316,7 @@ theorem tateTwistTwoBaseChange_adicTateSymbol_simpleTransfer (h : IsIntegral K a
     let := (σ : K⟮a⟯ →+* L).toAlgebra
     have : IsScalarTower K K⟮a⟯ L := .of_algebraMap_eq fun c ↦ (σ.commutes c).symm
     rw [MilnorK.degreeTwoEquiv_map, ← tateTwistTwoBaseChange_tateTwistTwoBaseChange (L := K⟮a⟯),
-      ← hxy]
-    exact (tateTwistTwoBaseChange_adicTateSymbol _ _).symm
+      ← hxy, tateTwistTwoBaseChange_adicTateSymbol, RingHom.algebraMap_toAlgebra]
   have hcard : Field.finSepDegree K K⟮a⟯ = Nat.card (K⟮a⟯ →ₐ[K] L) :=
     Field.finSepDegree_eq_of_adjoin_splits K K⟮a⟯ L
       (IntermediateField.adjoin_adjoinSimple_gen_eq_top a) fun _ hs ↦ by

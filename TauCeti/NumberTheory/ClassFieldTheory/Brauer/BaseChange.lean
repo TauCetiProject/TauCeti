@@ -111,16 +111,9 @@ theorem brBaseChange_apply (τ : SeparableClosure K →ₐ[K] SeparableClosure L
 /-- Base change along the trivial extension `K/K` is the identity. -/
 @[simp]
 theorem brBaseChange_self (x : Br K) : brBaseChange K K x = x := by
-  have hpair := explicitMap2_congr_of_eq (AbsoluteGaloisGroup K) (UnitsCoeff K)
-    (AbsoluteGaloisGroup K) (UnitsCoeff K) (absoluteGaloisGroupMap (AlgHom.id K _))
-    (ContinuousMonoidHom.id _) (unitsCoeffBaseChange (AlgHom.id K _)) (AddMonoidHom.id _)
-    (hf := continuous_of_discreteTopology) (hq := continuous_id)
-    (hφ := unitsCoeffBaseChange_smul (AlgHom.id K _)) (hψ := fun _ _ ↦ rfl)
-    (ContinuousMonoidHom.ext fun _ ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun _ ↦ rfl)
-    (AddMonoidHom.ext fun _ ↦ Additive.toMul.injective (Units.ext (by simp)))
-  rw [brBaseChange_apply K K (AlgHom.id K _), hpair,
-    explicitMap2_id (G := AbsoluteGaloisGroup K) (M := UnitsCoeff K), AddMonoidHom.id_apply,
-    AddEquiv.apply_symm_apply]
+  rw [brBaseChange_apply K K (AlgHom.id K _), explicitMap2_absoluteGaloisGroupMap_id _ _
+      (AddMonoidHom.ext fun _ ↦ Additive.toMul.injective (Units.ext (by simp))),
+    AddMonoidHom.id_apply, AddEquiv.apply_symm_apply]
 
 /-- **Base change is transitive**: for a tower `K ⊆ L ⊆ M`, base change from `K` to `L` followed
 by base change from `L` to `M` is base change from `K` to `M`. -/

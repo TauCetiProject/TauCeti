@@ -16,7 +16,8 @@ the same map on explicit `H¹` and on explicit `H²` if precomposing an embeddin
 of `Kˢ` precomposes its coefficient map by the action of that automorphism. Two embeddings differ by
 such an automorphism, and conjugation of compatible pairs acts trivially on cohomology. In a tower
 `K → L → E` it follows that pullback is transitive, whichever embeddings are used. In degree two the
-coefficients may be arbitrary topological modules, for instance `ℤ_ℓ(2)`.
+coefficients may be arbitrary topological modules, for instance `ℤ_ℓ(2)`, and pullback along the
+identity embedding of `Kˢ` is the identity (`explicitMap2_absoluteGaloisGroupMap_id`).
 
 This is the embedding-independence consequence of the conjugation formalism in Neukirch,
 Schmidt and Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §5.
@@ -114,6 +115,21 @@ theorem explicitMap2_absoluteGaloisGroupMap_eq
   obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ'
   exact (explicitMap2_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ h
     (absoluteGaloisGroupMap_comp τ h) (hFcomp τ h)).symm
+
+/-- Pullback on explicit `H²` along the identity embedding of `Kˢ` is the identity if the coefficient
+map is the identity. -/
+theorem explicitMap2_absoluteGaloisGroupMap_id {f : M →+ M} (hfc : Continuous f)
+    (hf : ∀ (g : AbsoluteGaloisGroup K) (m : M),
+      f (absoluteGaloisGroupMap (AlgHom.id K _) g • m) = g • f m)
+    (hfid : f = .id M) :
+    explicitMap2 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K) M
+      (absoluteGaloisGroupMap (AlgHom.id K _)) f hfc hf = .id _ :=
+  (explicitMap2_congr_of_eq (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup K) M
+    (absoluteGaloisGroupMap (AlgHom.id K _)) (ContinuousMonoidHom.id _) f (.id M)
+    (hq := continuous_id) (hψ := fun _ _ ↦ rfl)
+    (ContinuousMonoidHom.ext fun _ ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun _ ↦ by
+      simp only [AlgHom.id_apply, ContinuousMonoidHom.id_toFun]) hfid).trans
+    (explicitMap2_id (AbsoluteGaloisGroup K) M)
 
 /-- **Pullback on explicit `H²` along embeddings of separable closures is transitive** in a tower
 `K → L → E`: the degree-two counterpart of `explicitMap1_explicitMap1_absoluteGaloisGroupMap`, for

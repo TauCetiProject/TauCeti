@@ -58,7 +58,7 @@ and `d y'` agree over `L`, hence over `K`, because change of field from `K` to `
   on `K₂(K){ℓ}`.
 * `TauCeti.nonempty_primaryComponent_symbolGroup_addEquiv`: a noncanonical splitting
   `K₂(K){ℓ} ≃+ Div(K₂(K){ℓ}) × H²(G_K, ℤ_ℓ(2)){ℓ}`.
-* `TauCeti.bijective_primaryComponent_adicTateSymbol_iff`: `h_K` identifies the `ℓ`-primary
+* `TauCeti.primaryComponent_adicTateSymbol_bijective_iff`: `h_K` identifies the `ℓ`-primary
   components exactly when `K₂(K){ℓ}` has no nonzero divisible subgroup.
 
 ## References
@@ -216,13 +216,13 @@ theorem nonempty_primaryComponent_symbolGroup_addEquiv :
 /-- If the Galois symbol `K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is injective, then the adic Tate symbol
 restricts to an isomorphism `K₂(K){ℓ} → H²(G_K, ℤ_ℓ(2)){ℓ}` exactly when `K₂(K){ℓ}` has no nonzero
 divisible subgroup. -/
-theorem bijective_primaryComponent_adicTateSymbol_iff :
+theorem primaryComponent_adicTateSymbol_bijective_iff :
     Function.Bijective ((adicTateSymbol ℓ K hℓ).primaryComponent ℓ) ↔
       maxDivisible (primaryComponent (SymbolGroup K) ℓ) = ⊥ := by
-  rw [maxDivisible_primaryComponent_symbolGroup_eq_ker hℓ hinj, AddMonoidHom.ker_eq_bot_iff]
-  exact and_iff_left ((adicTateSymbol ℓ K hℓ).primaryComponent_surjective
+  rw [maxDivisible_primaryComponent_symbolGroup_eq_ker hℓ hinj, AddMonoidHom.ker_eq_bot_iff,
+    Function.Bijective, and_iff_left ((adicTateSymbol ℓ K hℓ).primaryComponent_surjective
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
-    fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1)
+    fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1)]
 
 end TauCeti
 

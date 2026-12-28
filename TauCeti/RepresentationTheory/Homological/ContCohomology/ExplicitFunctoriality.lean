@@ -839,9 +839,11 @@ theorem explicitMap2_eq_zero_iff_explicitRes2_eq_zero [ContinuousMul G]
     (ContinuousMonoidHom.subgroupSubtype S) (.id M) continuous_id
     (ContinuousMonoidHom.id_subgroupSubtype_smul M S) H N e.toContinuousMonoidHom
     f.toAddMonoidHom hf hequiv') c
+  simp only [AddMonoidHom.comp_id, AddMonoidHom.comp_apply, AddEquiv.toAddMonoidHom_eq_coe] at hcomp
   rw [explicitRes2_eq_explicitMap2,
-    ← (explicitMap2Equiv S M H N e f hf hf' hequiv').map_eq_zero_iff]
-  exact Eq.congr_left hcomp
+    ← (explicitMap2Equiv S M H N e f hf hf' hequiv').map_eq_zero_iff, explicitMap2Equiv_apply]
+  simp only [AddEquiv.toAddMonoidHom_eq_coe]
+  rw [hcomp]
 
 /-- Restricting explicit `H²` first to `S` and then to a subgroup `T` of `S` is restriction
 along the composite inclusion. -/

@@ -286,7 +286,7 @@ theorem map_galois_smul {F' Ω' : Type*} [CommSemiring F'] [CommSemiring Ω'] [A
     (z : PadicTateTwistTwo p Ω) : map f (σ • z) = σ' • map f z := by
   have hu (a : Additive Ωˣ) :
       (Units.map f).toAdditive (σ • a) = σ' • (Units.map f).toAdditive a :=
-    Additive.toMul.injective (Units.ext (h _))
+    Additive.toMul.injective (Units.ext (by simpa using h _))
   induction z using induction_on with
   | tmul x y =>
     rw [galois_smul_tmul, map_tmul, map_tmul, galois_smul_tmul,
