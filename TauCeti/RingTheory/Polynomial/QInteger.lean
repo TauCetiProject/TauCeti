@@ -188,6 +188,7 @@ theorem qInteger_X_eq_cyclotomic : QCrys.qInteger (X : R[X]) p = cyclotomic p R 
 
 /-- For a prime `p`, the value of the cyclotomic polynomial `Φ_p` at `q` is the `q`-integer
 `[p]_q`. -/
+@[simp]
 theorem eval_cyclotomic_prime_eq_qInteger (q : R) :
     (cyclotomic p R).eval q = QCrys.qInteger q p := by
   simp [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_finsetSum, X_pow_eq_monomial]

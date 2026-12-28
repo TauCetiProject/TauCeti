@@ -12,11 +12,10 @@ public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
-import Mathlib.RingTheory.Regular.Flat
-import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.QInteger
+import TauCeti.RingTheory.Polynomial.RegularSequence
 
 /-!
 # Numerators of the lifts of iterated divided powers
@@ -52,6 +51,7 @@ Frobenius is flat.
 
 ## Main results
 
+* `TauCeti.QCrys.map_iteratedNumerator`: `Γ_n` is functorial for `δ`-maps.
 * `TauCeti.QCrys.map_iteratedNumerator_of_map_eq_one`: `Γ_n` reduces to `x ^ (p ^ n)` at `q = 1`.
 * `TauCeti.QCrys.iteratedNumerator_pow_mem`: the degree of `Γ_n ^ α`.
 * `TauCeti.QCrys.iteratedDenominator_dvd_iteratedNumerator_pow`: the divisibility.
@@ -146,26 +146,11 @@ theorem isSMulRegular_quotient_iteratedDenominator_of_flat
     refine monic_prod_of_monic _ _ fun i _ ↦ Monic.pow ?_ _
     rw [← map_cyclotomic _ C, eval_map, eval₂_C_X]
     exact cyclotomic.monic _ _
-  have hreg : RingTheory.Sequence.IsWeaklyRegular ℤ[X]
-      [iteratedDenominator p (X : ℤ[X]) n, (p : ℤ[X])] := by
-    refine (RingTheory.Sequence.isWeaklyRegular_iff_fin _ _).2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-    · refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun f hf ↦ ?_
-      simpa [hmonic.ne_zero] using hf
-    · refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun f hf ↦ ?_
-      have hp' : IsLeftRegular (p : ℤ) :=
-        IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (by exact_mod_cast hp)
-      have hf' : iteratedDenominator p (X : ℤ[X]) n ∣ C (p : ℤ) * f := by
-        simpa [Ideal.mem_span_singleton] using hf
-      simpa [Ideal.mem_span_singleton] using hmonic.dvd_of_dvd_C_mul dvd_rfl hp' hf'
-  algebraize [(aeval q : ℤ[X] →ₐ[ℤ] D).toRingHom]
-  have hD : algebraMap ℤ[X] D (iteratedDenominator p X n) = iteratedDenominator p q n := by
-    simp [RingHom.algebraMap_toAlgebra]
-  have h : RingTheory.Sequence.IsWeaklyRegular D [iteratedDenominator p q n, (p : D)] := by
-    simpa only [List.map_cons, List.map_nil, hD, map_natCast] using hreg.of_flat (S := D)
-  refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun y hy ↦ ?_
-  have hy' := (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).1
-    (h.regular_mod_prev 1 (by simp)) y
-  simpa using hy' (by simpa using hy)
+  have h := hmonic.isSMulRegular_quotient_span_aeval_of_flat hq (r := (p : ℤ))
+    (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (by exact_mod_cast hp))
+  have hD : aeval q (iteratedDenominator p (X : ℤ[X]) n) = iteratedDenominator p q n := by
+    rw [← RingHom.coe_coe (aeval q), map_iteratedDenominator, RingHom.coe_coe, aeval_X]
+  rwa [hD, map_natCast] at h
 
 end Denominator
 
@@ -188,6 +173,16 @@ theorem iteratedNumerator_zero : iteratedNumerator p q b x 0 = x := (rfl)
 theorem iteratedNumerator_succ (n : ℕ) : iteratedNumerator p q b x (n + 1) =
     frobenius p D (iteratedNumerator p q b x n) -
       (cyclotomic (p ^ (n + 1)) D).eval q * (b n * delta p (iteratedNumerator p q b x n)) := (rfl)
+
+/-- The elements `Γ_n` are functorial for `δ`-maps. -/
+theorem map_iteratedNumerator {E : Type*} [CommRing E] [DeltaRing p E] {f : D →+* E}
+    (hf : IsDeltaMap p f) (n : ℕ) :
+    f (iteratedNumerator p q b x n) = iteratedNumerator p (f q) (f ∘ b) (f x) n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iteratedNumerator_succ, iteratedNumerator_succ, map_sub, map_mul, map_mul, hf.map_delta,
+      hf.map_frobenius, ih, ← map_cyclotomic _ f, eval_map_apply, Function.comp_apply]
 
 section Relation
 
@@ -256,6 +251,16 @@ theorem eval_cyclotomic_prime_pow_succ_dvd_frobenius (hq : delta p q = 0)
   have h' := map_dvd (evalRingHom q) h
   rwa [coe_evalRingHom, expand_eval, ← frobenius_apply_of_delta_eq_zero hq,
     ← map_cyclotomic (p ^ i) (frobenius p D), eval_map_apply] at h'
+
+/-- If `δ q = 0` and `[p]_q` divides `φ x`, then `Φ_{p ^ (i + 1)}(q)` divides `φ^{i + 1} x`. -/
+theorem eval_cyclotomic_prime_pow_dvd_iterate_frobenius (hq : delta p q = 0)
+    (hx : x ∈ frobeniusPreimageIdeal p q) (i : ℕ) :
+    (cyclotomic (p ^ (i + 1)) D).eval q ∣ (frobenius p D)^[i + 1] x := by
+  induction i with
+  | zero => simpa [eval_cyclotomic_prime_eq_qInteger] using hx
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    exact (eval_cyclotomic_prime_pow_succ_dvd_frobenius hq (i + 1)).trans (map_dvd _ ih)
 
 section Saturated
 
@@ -344,17 +349,6 @@ private theorem iteratedNumerator_mem_saturatedFiltration (hq : delta p q = 0) {
         exact sub_mem hφ hpow
       rw [iteratedNumerator_succ]
       exact sub_mem hφ (Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _ hδ))
-
-omit hab in
-/-- If `[p]_q` divides `φ x`, then `Φ_{p ^ (i + 1)}(q)` divides `φ^{i + 1} x`. -/
-private theorem eval_cyclotomic_prime_pow_dvd_iterate_frobenius (hq : delta p q = 0)
-    (hx : x ∈ frobeniusPreimageIdeal p q) (i : ℕ) :
-    (cyclotomic (p ^ (i + 1)) D).eval q ∣ (frobenius p D)^[i + 1] x := by
-  induction i with
-  | zero => simpa [eval_cyclotomic_prime_eq_qInteger] using hx
-  | succ i ih =>
-    rw [Function.iterate_succ_apply']
-    exact (eval_cyclotomic_prime_pow_succ_dvd_frobenius hq (i + 1)).trans (map_dvd _ ih)
 
 /-- Up to a power of `p`, every factor of the denominator divides `Γ_n ^ α`, if
 `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n` for all `n`. -/

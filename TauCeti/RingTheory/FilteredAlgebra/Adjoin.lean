@@ -19,7 +19,7 @@ the `y i` of weight at least `n`, where `y i` has weight `d i`.
 
 For example, the powers of an ideal are generated in this way by generators of the ideal, all of
 degree one, and the divided power filtration by the divided powers `γ_m (y)` of generators `y` of
-the ideal, in degree `m`.
+the ideal, in degree `m` (`DividedPowers.pdAlgFiltration_eq_adjoin`).
 
 ## Main definitions
 

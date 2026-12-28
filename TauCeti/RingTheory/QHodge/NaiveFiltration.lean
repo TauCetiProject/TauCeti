@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeriesRing
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -164,6 +165,10 @@ include H
 theorem proj_self_eq_zero : π h = 0 := by
   rw [← RingHom.mem_ker, H.ker_eq]
   exact Ideal.mem_span_singleton_self h
+
+/-- The comparison map sends `x` to a unit exactly when the image of `π x` in `K` is one. -/
+theorem isUnit_apply_iff {x : Q} : IsUnit (c x) ↔ IsUnit (algebraMap D K (π x)) := by
+  rw [isUnit_iff_constantCoeff, H.constantCoeff_apply]
 
 /-- `h x` lies in the step `n + 1` exactly when `x` lies in the step `n`. -/
 theorem self_mul_mem_naiveFiltration_ideal_succ_iff {n : ℕ} {x : Q} :
