@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 
 /-!
 # Gaussian mass under a planar deformation
@@ -137,6 +138,18 @@ theorem stripLevel_mem_Ioo (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : stripLevel w 
     cdf (gaussianReal 0 1) (stripRadius w f x) = stripLevel w f x := by
   rw [stripRadius_def]
   exact cdf_quantile_gaussianReal 0 one_ne_zero (stripLevel_mem_Ioo w f x)
+
+/-- An even planar hypograph of Gaussian mass `2 Φ(a) - 1` has initial strip radius `a`. -/
+theorem stripRadius_zero_eq_of_measureReal_hypograph {w a : ℝ} {f : ℝ → ℝ} (hw : 0 ≤ w)
+    (hf : AEMeasurable f (volume.restrict (Ioo (-w) w)))
+    (he : ∀ᵐ t ∂volume.restrict (Ioo (-w) w), f (-t) = f t)
+    (hm : ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
+      {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} = 2 * cdf (gaussianReal 0 1) a - 1) :
+    stripRadius w f 0 = a := by
+  rw [measureReal_prod_gaussianReal_even_hypograph one_ne_zero hw hf he] at hm
+  apply (strictMono_cdf_gaussianReal 0 one_ne_zero).injective
+  simp only [cdf_stripRadius, stripLevel_def, cdf_gaussianReal_self 0 one_ne_zero]
+  linarith
 
 /-- The strip radius lies between the two endpoints, in either order. -/
 theorem stripRadius_mem_uIcc (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : stripRadius w f x ∈ uIcc x w := by

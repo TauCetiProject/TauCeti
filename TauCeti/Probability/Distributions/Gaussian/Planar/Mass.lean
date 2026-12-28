@@ -45,7 +45,8 @@ theorem measureReal_prod_gaussianReal_hypograph {m : ℝ} {v : ℝ≥0} (hv : v 
     ((gaussianReal m v).prod ν).real {z : ℝ × ℝ | z.1 ∈ s ∧ z.2 ≤ f z.1} =
       ∫ t in s, cdf ν (f t) * gaussianPDFReal m v t := by
   rw [Measure.real_prod_hypograph _ _ hs
-      (hf.mono_ac ((gaussianReal_absolutelyContinuous m hv).restrict s)),
+      ((monotone_cdf ν).measurable.comp_aemeasurable
+        (hf.mono_ac ((gaussianReal_absolutelyContinuous m hv).restrict s))),
     setIntegral_gaussianReal_eq_setIntegral_smul hv hs]
   simp only [smul_eq_mul, mul_comm]
 
