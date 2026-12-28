@@ -148,8 +148,8 @@ theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) :=
 theorem lintegral_crossingTime (n : ℕ) (x : ↥(vertices n)) :
     ∫⁻ ω, (crossingTime n ω : ℝ≥0∞) ∂walkLaw n x =
       (levelNetwork n).walk.meanHittingTime (Measure.dirac x)
-        {cornerVertex n 1, cornerVertex n 2} :=
-  ((levelNetwork n).walk.meanHittingTime_def _ _).symm
+        {cornerVertex n 1, cornerVertex n 2} := by
+  simp_rw [Kernel.meanHittingTime_def, walkLaw_def, crossingTime_def]
 
 /-- On the triangle, the walk started at `p₀` reaches `p₁` or `p₂` at time `1`. -/
 theorem map_crossingTime_zero :
