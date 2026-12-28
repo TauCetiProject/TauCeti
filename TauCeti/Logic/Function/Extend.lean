@@ -51,6 +51,8 @@ vanish on functions having a value outside the range of the postcomposed map.
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
   the range of a map is the extension of its restriction.
+* `Function.FactorsThrough.extend_restrictPreimage`: restricting an extension of `g` along `f` to a
+  set is extending the restriction of `g` to the preimage of the set, if `g` factors through `f`.
 * `Function.FactorsThrough.apply_extend_eq_apply`: gluing. Functions given on blocks of
   coordinates that agree where the blocks meet glue to one function, at which every functional
   of one block takes its value at that block's function.
@@ -209,6 +211,18 @@ theorem extend_comp_eq_of_forall_notMem_range {α γ : Sort*} {β : Type*} {f : 
   · obtain ⟨a, rfl⟩ := hb
     exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
   · rw [extend_apply' _ _ _ hb, hv b hb]
+
+/-- If `g` factors through `f`, for instance if `f` is injective, then the restriction to a set `t`
+of the extension of `g` along `f` is the extension of the restriction of `g` to `f ⁻¹' t`, along the
+map from `f ⁻¹' t` to `t` induced by `f`. -/
+theorem FactorsThrough.extend_restrictPreimage {α β : Type*} {γ : Sort*} {f : α → β} {g : α → γ}
+    (hg : g.FactorsThrough f) (e : β → γ) (t : Set β) :
+    extend (t.restrictPreimage f) (fun x ↦ g x) (fun y ↦ e y) = fun y : t ↦ extend f g e y := by
+  rw [← extend_comp_eq_of_forall_notMem_range (f := t.restrictPreimage f)
+    (v := fun y : t ↦ extend f g e y) (e := fun y ↦ e y)]
+  · simp [comp_def, hg.extend_apply]
+  · rintro ⟨y, hy⟩ h
+    exact extend_apply' _ _ _ fun ⟨x, hx⟩ ↦ h ⟨⟨x, by rwa [Set.mem_preimage, hx]⟩, Subtype.ext hx⟩
 
 /-- Gluing along `e : κ → α` the functions `V i` given on the blocks `e '' (p ⁻¹' {i})`, which
 agree wherever two blocks meet (`fun k => V (p k) (e k)` factors through `e`; for instance, the
