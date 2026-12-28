@@ -34,7 +34,7 @@ a nonzero value at a natural number `s` (Yu 1990, Lemma 1.3, as used in the proo
   (`Finset.exp_sum_intCast_mul_log`). So for integer coefficients `p(λ, d)`, monomials
   `ξ_d ∈ F` and rational evaluation points `u s + λ₋₁ = x_λ`, the value `φ(s; τ₀, τ)` is the image
   under `σ` of `y = ∑_{λ, d} p(λ, d) ξ_d Λ_λ ∏ j, (β_j ^ N ζ ^ r_j) ^ (λ_j s)` with rational
-  `Λ_λ`.
+  `Λ_λ` (`TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_map`).
 * **Denominators.** If `d x_λ` is an integer, then `D Λ_λ` is an integer for
   `D = (L₋₁ + 1)! ^ E d ^ ((L₋₁ + 1) E)` when every `λ₀ + 1 ≤ E`
   (`TauCeti.factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast`),
@@ -63,6 +63,8 @@ the vanishing at the points `s / k`.
 
 ## Main results
 
+* `TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_map`: at a natural number, the value of the
+  auxiliary function is the image under `σ` of an element of the number field.
 * `TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp`: Yu's arithmetic lower bound
   for the values of the auxiliary function at natural numbers.
 
@@ -116,9 +118,13 @@ private theorem exists_intCast_eq_mul_eval_mul_prod_eval (k : ℕ) {e E : ℕ} (
   push_cast
   ring
 
-/-- At a natural number `s`, Yu's auxiliary function with coefficients `a_i σ(ξ_i)`, `a_i ∈ ℤ` and
-`ξ_i ∈ F`, is the image under `σ` of an element of `F`. -/
-private theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_map [CompleteSpace K] {F : Type*} [Field F]
+/-- Suppose each `σ(β_j) ^ N σ(ζ) ^ r_j` lies in the exponential disc, `l_{i j} ≥ 0` for
+`i ∈ t`, and `x_i ∈ ℚ` is the value of `u s + m_i` for `i ∈ t`. Then at a natural number `s`,
+Yu's auxiliary function with coefficients `a_i σ(ξ_i)`, `a_i ∈ ℤ` and `ξ_i ∈ F`, is the image
+under `σ` of an element of `F`, namely of
+`∑ i ∈ t, a_i ξ_i Λ_i ∏ j, (β_j ^ N ζ ^ r_j) ^ (l_{i j} s)` with the rational values
+`Λ_i = Δ(x_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`. -/
+theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_map [CompleteSpace K] {F : Type*} [Field F]
     (σ : F →+* K) {t : Finset κ} (a : κ → ℤ) (ξ : κ → F) (β : Option ι → F) (ζ : F) {N : ℕ}
     {r : Option ι → ℕ} (hα : ∀ j, ‖σ (β j) ^ N * σ ζ ^ r j - 1‖ < amiceRadius p 0)
     (b : Option ι → ℤ) {l : κ → Option ι → ℤ} (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j) (u : ℤ_[p])

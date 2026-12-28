@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -29,6 +30,8 @@ preserves it.
 * `TauCeti.mem_gammaOver_iff`: `Γ_N(R)` consists of the matrices congruent to the identity
   modulo `N`.
 * `TauCeti.gammaOver_int`: `Γ_N(ℤ) = Γ(N)`.
+* `TauCeti.finiteIndex_gammaOver`: `Γ_N(R)` has finite index in `SL₂(R)` if `R` has finite
+  quotients and `N ≠ 0` in `R`.
 * `TauCeti.GammaOver.ofGamma_injective`: `Γ(N) → Γ_N(R)` is injective in characteristic zero.
 -/
 
@@ -48,6 +51,11 @@ def GammaOver : Subgroup SL(2, R) :=
 
 variable {N R}
 
+/-- `Γ_N(R)` is the kernel of reduction modulo `N`. -/
+theorem gammaOver_eq_ker : GammaOver N R =
+    (SpecialLinearGroup.map (Ideal.Quotient.mk (Ideal.span {(N : R)}))).ker :=
+  (rfl)
+
 /-- A matrix lies in `Γ_N(R)` exactly when it is congruent to the identity modulo `N`. -/
 theorem mem_gammaOver_iff {g : SL(2, R)} :
     g ∈ GammaOver N R ↔ ∀ i j, (N : R) ∣ g i j - (1 : Matrix (Fin 2) (Fin 2) R) i j := by
@@ -59,6 +67,13 @@ theorem gammaOver_int : GammaOver N ℤ = Gamma N := by
   ext g
   simp [mem_gammaOver_iff, Fin.forall_fin_two, ← ZMod.intCast_zmod_eq_zero_iff_dvd, sub_eq_zero,
     and_assoc]
+
+/-- If `N` is not zero in `R` and `R` has finite quotients, then `Γ_N(R)` has finite index in
+`SL₂(R)`. -/
+theorem finiteIndex_gammaOver [Ring.HasFiniteQuotients R] (hN : (N : R) ≠ 0) :
+    (GammaOver N R).FiniteIndex := by
+  have := Ring.HasFiniteQuotients.finiteQuotient (I := Ideal.span {(N : R)}) (by simpa using hN)
+  exact Subgroup.finiteIndex_ker _
 
 variable (N R) in
 /-- The homomorphism `Γ(N) → Γ_N(R)` induced by `ℤ → R`. -/

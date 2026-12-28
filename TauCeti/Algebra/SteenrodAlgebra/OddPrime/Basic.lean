@@ -55,6 +55,8 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
   relations.
 * `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_range_reducedPower`: `β` and the `P^i`
   generate the algebra.
+* `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_image_reducedPower_ne_zero`: `β` and the
+  `P^i` with `i > 0` generate the algebra.
 
 ## References
 
@@ -259,6 +261,16 @@ theorem adjoin_insert_bockstein_range_reducedPower : Algebra.adjoin (ZMod p)
   rw [h, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
   exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective (ZMod p) (Rel p))
 
+/-- The Bockstein and the reduced powers of positive degree generate the mod `p` Steenrod
+algebra. -/
+theorem adjoin_insert_bockstein_image_reducedPower_ne_zero : Algebra.adjoin (ZMod p)
+    (insert bockstein (reducedPower '' {i | i ≠ 0}) : Set (OddPrimeSteenrodAlgebra p)) = ⊤ := by
+  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_insert_bockstein_range_reducedPower]
+  refine Algebra.adjoin_mono (Set.insert_subset (by simp) (Set.range_subset_iff.2 fun i ↦ ?_))
+  obtain rfl | hi := eq_or_ne i 0
+  · simp
+  · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi))
+
 section Counit
 
 variable [Fact p.Prime]
@@ -293,6 +305,13 @@ variable (p) in
 protected theorem nsmul_eq_zero (x : M) : p • x = 0 :=
   Module.nsmul_eq_zero_of_natCast_eq_zero (A := OddPrimeSteenrodAlgebra p)
     (by simpa using ZModModule.char_nsmul_eq_zero p (1 : OddPrimeSteenrodAlgebra p)) x
+
+/-- An integer multiple of an element of a module over the mod `p` Steenrod algebra only depends on
+the residue of the integer modulo `p`. -/
+protected theorem zsmul_eq_zsmul_of_modEq {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) :
+    m • x = n • x :=
+  Module.zsmul_eq_zsmul_of_modEq (A := OddPrimeSteenrodAlgebra p)
+    (by simpa using OddPrimeSteenrodAlgebra.nsmul_eq_zero p (1 : OddPrimeSteenrodAlgebra p)) h x
 
 /-- `β β x = 0`. -/
 @[simp]

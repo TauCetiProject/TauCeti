@@ -25,10 +25,11 @@ For a test function `h : ℝ → ℝ` and the standard normal law `γ = gaussian
 
   `f′(w) - w f(w) = h(w) - ∫ h dγ`.
 
-Its left side is the Stein operator `f ↦ f′(x) - x f(x)` of the standard normal law, whose
-integral against `γ` vanishes (Gaussian integration by parts). Stein's method bounds the distance
-from a law `μ` to `γ` by integrating the Stein equation against `μ`, which makes the solution and
-its regularity the basic objects of the method.
+Its left side is the Stein operator `f ↦ f′(x) - x f(x)` of the standard normal law, whose integral
+against `γ` vanishes for instance for every `C¹` function `f` of compact support (Gaussian
+integration by parts). Stein's method bounds the distance from a law `μ` to `γ` by integrating the
+Stein equation against `μ`, which makes the solution and its regularity the basic objects of the
+method.
 
 This file defines the solution
 
