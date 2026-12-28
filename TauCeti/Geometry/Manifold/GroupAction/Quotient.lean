@@ -273,7 +273,7 @@ private theorem exists_contMDiffAt_ker_mfderiv_eq_orbitTangent {x : M}
     rw [mfderiv_comp 0 ht_diff_τ0 (hτ_diff.mdifferentiableAt (by simp)), slice_zero hx] at hid
     exact Function.RightInverse.surjective (DFunLike.congr_fun hid)
   have hle : finrank ℝ E ≤ finrank ℝ E' :=
-    Lie.finrank_le_of_stabilizer_eq_bot I I' hx
+    I.finrank_le_of_stabilizer_eq_bot I' hx
   refine ⟨t, ht_diff, ht_orb,
     ker_mfderiv_eq_orbitTangent_fundamental hx_iso ht_inv ht_surj ?_⟩
   rw [finrank_euclideanSpace_fin]

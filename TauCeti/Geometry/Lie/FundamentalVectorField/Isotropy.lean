@@ -67,8 +67,9 @@ as a subrepresentation of the adjoint representation of any subgroup `K` of `G_p
   the isotropy algebra is the whole Lie algebra.
 * `TauCeti.hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization`: `A_ξ` is the
   derivative at `t = 0` of `t ↦ d(exp (t ξ))_p`.
-* `TauCeti.mfderiv_fundamentalVectorField_eq_isotropyLinearization`: a map into `T_p M` through
-  which the stabilizer `G_p` acts by its differentials sends `ξ_M` to the linear field `v ↦ A_ξ v`.
+* `MDifferentiableAt.mfderiv_fundamentalVectorField_eq_isotropyLinearization`: a map into `T_p M`
+  through which the stabilizer `G_p` acts by its differentials sends `ξ_M` to the linear field
+  `v ↦ A_ξ v`.
 * `TauCeti.isotropyLinearization_apply_mem_of_forall_mem`: `A_ξ` preserves every closed subspace
   preserved by every `d(exp (t ξ))_p`.
 * `TauCeti.tangentRepresentation_comp_isotropyLinearization`: `dg_p ∘ A_ξ = A_η ∘ dg_p` for `g` in
@@ -197,7 +198,8 @@ be a map from `M` to the model space `T_p M`, differentiable at `x`, such that
 `f (g • x) = d(g • ·)_p (f x)` for every `g` in the stabilizer of `p`. For `ξ` in the isotropy
 algebra of `p`, the differential of `f` at `x` sends `ξ_M(x)` to `A_ξ (f x)`, where `A_ξ` is the
 generator of `t ↦ d(exp (t ξ))_p`. -/
-theorem mfderiv_fundamentalVectorField_eq_isotropyLinearization {f : M → E'} {x : M}
+theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_isotropyLinearization
+    {f : M → E'} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, E') f x)
     (hequiv : ∀ g ∈ MulAction.stabilizer G p,
       f (g • x) = mfderiv I' I' (fun y : M ↦ g • y) p (f x))

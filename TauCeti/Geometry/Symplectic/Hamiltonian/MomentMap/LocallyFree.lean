@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 public import TauCeti.Geometry.Manifold.Submersion.ConvexChart
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import TauCeti.Geometry.Manifold.RegularValue
 
@@ -31,8 +30,8 @@ point, built from the local normal form at points with nontrivial stabilizers
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`), from which the convexity theorem
 for such moment maps follows.
 
-In particular, every circle action is locally free away from its fixed points. This holds for
-smooth actions of connected one-dimensional Lie groups even without a moment map
+For a circle these two cases cover every point. A smooth action of a connected one-dimensional
+Lie group is locally free away from its fixed points, even without a moment map
 (`TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`).
 
 ## Main results

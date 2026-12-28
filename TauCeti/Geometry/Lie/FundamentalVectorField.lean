@@ -400,8 +400,9 @@ theorem mfderiv_smul_mulRightInvariantVectorField [ContMDiffMul I 1 G] [ContMDif
   funext h
   simp [mul_smul]
 
-/-- Each orbit map `h ↦ h • x` carries the left-invariant vector field of `ξ` at `g` to the image
-of the fundamental vector field `ξ_M(x)` under the derivative of `y ↦ g • y`. -/
+/-- Suppose the orbit map of `x` is differentiable at the identity and translation by `g` is
+differentiable at `x`. Then the derivative of `h ↦ h • x` at `g` sends the left-invariant field of
+`ξ` to the image of `ξ_M(x)` under the derivative of `y ↦ g • y`. -/
 theorem _root_.MDifferentiableAt.mfderiv_smul_mulInvariantVectorField [ContMDiffMul I 1 G]
     {g : G} {x : M} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hsmul : MDifferentiableAt I' I' (fun y : M ↦ g • y) x) (ξ : GroupLieAlgebra I G) :

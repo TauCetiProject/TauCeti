@@ -47,7 +47,7 @@ subgroup modelled on its Lie algebra `𝔤_x`, this happens exactly when `𝔤_x
 algebra vanishes (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`), and at any locally free (or
 free) point on a finite-dimensional manifold we have `dim G ≤ dim M`
 (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
-`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). Through
+`ModelWithCorners.finrank_le_of_stabilizer_eq_bot`). Through
 `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff` this is what makes every point
 with discrete stabilizer, at which the form is nondegenerate, a regular point of a moment map.
 
@@ -78,7 +78,7 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   pointwise form only requires differentiability of the orbit at the identity and of every
   translation at the given point. For finite-dimensional targets this yields `dim G ≤ dim M`
   (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
-  `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`).
+  `ModelWithCorners.finrank_le_of_stabilizer_eq_bot`).
 
 ## References
 
@@ -341,7 +341,7 @@ include I I' in
 variable (I I') in
 /-- At a point `x` with trivial stabilizer of a `C¹` action of a Banach Lie group `G` on a
 finite-dimensional manifold `M`, the model finranks satisfy `dim G ≤ dim M`. -/
-theorem finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
+theorem _root_.ModelWithCorners.finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   have : Subsingleton (MulAction.stabilizer G x) := by

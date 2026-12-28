@@ -183,7 +183,8 @@ at `x`, and `g` acts at `x` through `f` by the rotation
 `zₖ ↦ χₖ(g) zₖ`, for characters `χₖ` with real weights `αₖ`, `χₖ (exp ξ) = e^{i αₖ(ξ)}`. Then `f`
 sends the fundamental vector field `ξ_M` at `x` to the generator of the rotation by the angles
 `αₖ(ξ)`: along `t ↦ exp (t ξ) • x`, the map `f` is the rotation by the angles `t αₖ(ξ)`. -/
-theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype ι]
+theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_weightGenerator
+    {ι : Type*} [Fintype ι]
     {f : M → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x)
     (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
@@ -407,7 +408,7 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   choose α hα using fun k ↦ (χ k).exists_apply_mulInvariantExp_eq_circleExp (I := I)
   -- In the chart, `ξ_M` is the generator of the rotation by the angles `αₖ(ξ)`.
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
-    mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy)
+    (chart.mdifferentiableAt (by simp) hy).mfderiv_fundamentalVectorField_eq_weightGenerator
       (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) y 1) hα
       (fun g ↦ (hequiv g y hy).2) ξ
   refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,

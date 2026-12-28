@@ -51,6 +51,7 @@ underlying real manifold.
   are differentiable.
 * `MDifferentiableAt.smul_const_of_const_smul`: the orbit map is differentiable at `g` if it is
   differentiable at the identity and translation by `g` is differentiable at the point.
+  The additive version is `MDifferentiableAt.vadd_const_of_const_vadd`.
 * `ContMDiffConstSMul.mdifferentiable_const_smul`, `ContMDiffSMul.mdifferentiable_const_smul`: the
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
 * `MDifferentiableAt.smul_point_of_apply_smul`: differentiability of a map with
@@ -198,6 +199,8 @@ theorem ContMDiffSMul.mdifferentiableAt_smul_const {𝕜 : Type*} [NontriviallyN
 
 /-- For a group with `C¹` multiplication, the orbit map of `x` is differentiable at `g` if it is
 differentiable at the identity and translation by `g` is differentiable at `x`. -/
+@[to_additive /-- For an additive group with `C¹` addition, the orbit map of `x` is differentiable
+at `g` if it is differentiable at zero and translation by `g` is differentiable at `x`. -/]
 theorem MDifferentiableAt.smul_const_of_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}

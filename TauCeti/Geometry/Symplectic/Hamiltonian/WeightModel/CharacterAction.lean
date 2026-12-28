@@ -260,8 +260,8 @@ theorem apply_fundamentalLinearMap_eq_weightGenerator
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
     (ξ : GroupLieAlgebra I G) (v : V) :
     L (fundamentalLinearMap I G V ξ v) = weightGenerator (fun k ↦ α k ξ) (L v) := by
-  have h := mfderiv_fundamentalVectorField_eq_weightGenerator (I' := 𝓘(ℝ, V))
-    L.mdifferentiableAt (ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero v 1)
+  have h := L.mdifferentiableAt.mfderiv_fundamentalVectorField_eq_weightGenerator
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero v 1)
     hα (fun g ↦ hLχ g v) ξ
   rw [L.mfderiv_eq] at h
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]

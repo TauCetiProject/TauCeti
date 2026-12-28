@@ -44,7 +44,7 @@ vanishing of `𝔤_x` is equivalent to discreteness of the stabilizer `G_x`
 At a point with trivial stabilizer, `𝔤_x = 0` even for Banach Lie groups
 (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`). The bound `dim G ≤ dim M` holds for a
 `C¹` action on a finite-dimensional manifold, possibly non-Hausdorff and with corners
-(`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). It applies to free actions on nonempty such
+(`ModelWithCorners.finrank_le_of_stabilizer_eq_bot`). It applies to free actions on nonempty such
 manifolds (`ModelWithCorners.finrank_le_of_isCancelSMul`,
 `ModelWithCorners.finrank_le_of_isCancelVAdd`).
 
@@ -147,7 +147,7 @@ theorem _root_.ModelWithCorners.finrank_le_of_isCancelSMul [FiniteDimensional �
     [IsCancelSMul G M] [Nonempty M] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
   let ⟨x⟩ := ‹Nonempty M›
-  Lie.finrank_le_of_stabilizer_eq_bot I I' (IsCancelSMul.stabilizer_eq_bot (G := G) x)
+  I.finrank_le_of_stabilizer_eq_bot I' (IsCancelSMul.stabilizer_eq_bot (G := G) x)
 
 end Free
 
@@ -169,7 +169,7 @@ a point with trivial stabilizer gives the finrank inequality `dim A ≤ dim N`. 
 theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N}
     (hx : AddAction.stabilizer A x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  Lie.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I I' (x := x)
+  I.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I' (x := x)
     (by simp [hx])
 
 include I A I' N in

@@ -105,9 +105,9 @@ structure on `Gᵐᵒᵖ`).
   Chapter I, §4–§5 (fundamental vector fields of right Lie group actions and principal bundles).
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, 2013, Chapter 20 (infinitesimal generators of Lie group actions).
-* The smoothness, equivariance, bracket, and flow proofs adapt those for left actions in
-  `TauCeti.Geometry.Lie.FundamentalVectorField`, which in turn adapt Sébastien Gouëzel's
-  `contMDiff_mulInvariantVectorField` in `Mathlib.Geometry.Manifold.GroupLieAlgebra`.
+* The smoothness, equivariance and bracket proofs adapt those for left actions in
+  `TauCeti.Geometry.Lie.FundamentalVectorField`. The smoothness proof there adapts Sébastien
+  Gouëzel's `contMDiff_mulInvariantVectorField` in `Mathlib.Geometry.Manifold.GroupLieAlgebra`.
 -/
 
 public section
