@@ -54,7 +54,9 @@ cocharacters do, and these have the same weight filtration on the faithful repre
   cocharacter whose weight spaces are the weight parts of the point, so it is the weight
   cocharacter.
 * `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count`: the weight
-  multiplicities of the real part are the multiplicities of the weights of the point.
+  multiplicities of the real part are the multiplicities of the weights of the point. In
+  `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count_of_conj_semisimplePart`,
+  `ν` is a real part of a conjugate of the semisimple part of the point.
 * `TauCeti.HopfAlgebra.realWeightMultiplicity_eq_of_isGradedPure`: the real parts at two places have
   the same weight multiplicities.
 * `TauCeti.HopfAlgebra.exists_mem_weylGroup_comp_eq_of_isGradedPure`: the real parts at two places
@@ -153,6 +155,20 @@ theorem realWeightMultiplicity_eq_count (hπ : Function.Surjective π)
   rw [count_weightMultiset (hs.isMixed_basePointsRepresentation M),
     realWeightMultiplicity_eq_finrank_cocharacterWeightSpace hψ,
     h.cocharacterWeightSpace_cocharacter_eq_weightPart hπ hs hψ]
+
+/-- Let `γ` be a mixed point, and let `ν` be a real part of a conjugate of its semisimple part. The
+multiplicity of `i` along `ν` is the multiplicity of the weight `i` of `γ`. -/
+theorem realWeightMultiplicity_eq_count_of_conj_semisimplePart (hπ : Function.Surjective π)
+    {γ x : WithConv (H →ₐ[k] k)}
+    (h : HasRealPart ι q π (x * Point.semisimplePart k H k γ * x⁻¹) ν) (hγ : IsMixedPoint q γ)
+    (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] (i : ℤ) :
+    realWeightMultiplicity M π ν i =
+      (weightMultiset q (Comodule.basePointsRepresentation (R := k) (H := H) M γ)).count i := by
+  have hs := isMixedPoint_semisimplePart_iff.mpr hγ
+  have hs' := (isMixedPoint_conj_iff (x := x)).mpr hs
+  rw [h.realWeightMultiplicity_eq_count hπ hs', hs'.count_weightMultiset_eq_finrank,
+    hs.weightCocharacter_mul_mul_inv, finrank_cocharacterWeightSpace_conjCocharacter,
+    hγ.weightCocharacter_semisimplePart, hγ.count_weightMultiset_eq_finrank]
 
 end TauCeti.DiagonalizableGroup.HasRealPart
 
