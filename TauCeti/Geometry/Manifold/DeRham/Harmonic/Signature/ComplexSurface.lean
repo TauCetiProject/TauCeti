@@ -14,6 +14,20 @@ public import TauCeti.Geometry.Manifold.Complex.Orientation
 The intersection form in degree two of a compact complex surface uses the complex orientation
 on the underlying real manifold. Its inertia indices are the dimensions of the two harmonic
 Hodge star eigenspaces for any smooth Riemannian metric.
+
+## Main definitions and results
+
+* `TauCeti.deRhamCohomology.complexSurfaceOrientation`: the complex orientation of a complex
+  surface, indexed by its four real dimensions.
+* `TauCeti.deRhamCohomology.signature_intersectionForm_complexSurface`: the two inertia indices of
+  the intersection form in degree two are the dimensions of the self-dual and anti-self-dual
+  harmonic two-forms.
+
+## References
+
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, author version 2012-06-21,
+  Ch. VI §3, (3.2)–(3.5), p. 291, and (3.17)–(3.18), p. 295.
+* I. Dolgachev, *A brief introduction to Enriques surfaces*, arXiv:1412.7744v2, §3, pp. 8–9.
 -/
 
 public section
@@ -43,9 +57,11 @@ anti-self-dual harmonic two-forms on the underlying real manifold. -/
 theorem signature_intersectionForm_complexSurface (hE : finrank ℂ E = 2) :
     let o := complexSurfaceOrientation M hE
     sigPos (intersectionForm (k := 2) o).toQuadraticMap =
-      finrank ℝ ((harmonicForms o (k := 2) (l := 2) rfl).comap (SmoothForm.selfDualForms o).subtype) ∧
+      finrank ℝ ((harmonicForms o (k := 2) (l := 2) rfl).comap
+        (SmoothForm.selfDualForms o).subtype) ∧
     sigNeg (intersectionForm (k := 2) o).toQuadraticMap =
-      finrank ℝ ((harmonicForms o (k := 2) (l := 2) rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
+      finrank ℝ ((harmonicForms o (k := 2) (l := 2) rfl).comap
+        (SmoothForm.antiSelfDualForms o).subtype) := by
   let o := complexSurfaceOrientation M hE
   exact ⟨sigPos_intersectionForm (k := 1) o even_two, sigNeg_intersectionForm (k := 1) o even_two⟩
 
