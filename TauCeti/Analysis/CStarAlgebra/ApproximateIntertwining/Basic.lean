@@ -180,7 +180,7 @@ private theorem cauchySeq_offset (hc : IsApproximateCocone α ξ F τ) (n : ℕ)
 private theorem exists_stageHom (hc : IsApproximateCocone α ξ F τ) (n : ℕ) :
     ∃ Φ : A n →⋆ₙₐ[ℂ] D, ∀ a,
       Tendsto (fun k ↦ ξ (n + k) (seqTransHom α (Nat.le_add_right n k) a)) atTop (𝓝 (Φ a)) :=
-  NonUnitalStarAlgHom.exists_tendsto_of_cauchySeq
+  NonUnitalStarAlgHom.exists_forall_tendsto_of_cauchy_on_dense (l := atTop)
     (f := fun k ↦ (ξ (n + k)).comp (seqTransHom α (Nat.le_add_right n k)))
     dense_univ fun a _ ↦ hc.cauchySeq_offset n a
 

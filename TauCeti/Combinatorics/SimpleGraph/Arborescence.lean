@@ -35,10 +35,9 @@ weights. These correspondences explain the relation between directed and undirec
 weighted spanning-tree enumerations.
 
 For an arbitrary finite graph `G`, the arborescences whose parent arcs are edges of `G` correspond
-in the same way to the spanning trees of `G`. On the vertex type `Option V` with root `none`, an
-arborescence is given by its restriction `p : V → Option V`, which is a rooted forest on `V`: `p v`
-is the parent of `v`, or `none` if `v` is a root. Joining each `v` to `p v` thus identifies the
-rooted forests on `V` with trees on `Option V`, and the roots become the neighbours of `none`.
+in the same way to the spanning trees of `G`. The case of the vertex type `Option V` with root
+`none`, where the arborescences are the rooted forests on `V`, is in
+`TauCeti.Combinatorics.Enumerative.RootedForest.EdgeSet`.
 
 ## Main results
 
@@ -49,26 +48,11 @@ rooted forests on `V` with trees on `Option V`, and the roots become the neighbo
   spanning trees of `G`.
 * `TauCeti.IsArborescence.treeStep_image`: moving the root of a tree from `r` to `r'` lets `r'` be
   the parent of `r` and keeps the parents of all vertices other than `r` and `r'`.
-* `SimpleGraph.bijOn_image_some_spanningTrees`: rooted forests on `V`, as parent functions along
-  edges of a graph `H` on `Option V`, correspond to the spanning trees of `H`;
-  `SimpleGraph.bijOn_image_some_spanningTrees_neighbors_none` is the version with a given set of
-  roots.
-* `TauCeti.bijOn_image_some_spanningTrees_top_neighbors_none`: rooted forests on `V` with set of
-  roots `R` correspond to the trees on `Option V` in which the neighbours of `none` are the vertices
-  of `R`.
 
 ## References
 
 * R. P. Stanley, *Topics in Algebraic Combinatorics*, draft of 1 February 2013,
   Example 10.6, p. 194.
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999, §5.3,
-  pp. 23–25, where rooted forests are called planted forests.
-* C. Defant, [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
-  (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
-  `EnumerativeCombinatorics/Tree/PlantedForestGraph.lean`: an earlier formalization of rooted
-  forests as parent functions `V → Option V`, whose theorem `bijOn_toGraph_roots` identifies them
-  with acyclic graphs on `V` having one root in each component. The version here adjoins `none` as
-  a vertex instead, and its proof goes through arborescences.
 -/
 
 public section
@@ -520,69 +504,5 @@ theorem IsArborescence.childCount_parentGraph (hp : IsArborescence r p) (v : V) 
     · exact h
   · rintro ⟨hu, rfl⟩
     exact ⟨(hp.adj_parentGraph hu).symm, by rw [hp.dist_parentGraph_eq_add_one hu]; omega⟩
-
-section Option
-
-/-! ### Rooted forests as spanning trees on `Option V`
-
-By `TauCeti.bijOn_bind_isArborescence_none`, the rooted forests on `V`, as parent functions
-`p : V → Option V`, are the arborescences `o ↦ o.bind p` on `Option V` converging to `none`.
-Adjoining `none` as the parent of all the roots makes such a forest a tree on `Option V`. -/
-
-variable [Fintype V] [DecidableEq V] (H : SimpleGraph (Option V)) [Fintype H.edgeSet]
-
-/-- **Spanning trees as parent functions.** Joining every vertex `v` to its parent `p v`, or to
-`none` if it is a root, is a bijection from the rooted forests `p : V → Option V` whose arcs
-`v → p v` are edges of `H` onto the spanning trees of the graph `H` on `Option V`. -/
-theorem _root_.SimpleGraph.bijOn_image_some_spanningTrees :
-    Set.BijOn (fun p : V → Option V ↦ Finset.univ.image fun v ↦ s(some v, p v))
-      {p | IsArborescence none (fun o : Option V ↦ o.bind p) ∧ ∀ v, H.Adj (some v) (p v)}
-      H.spanningTrees := by
-  have himage (p : V → Option V) : ((Finset.univ.erase none).image fun o ↦ s(o, o.bind p)) =
-      Finset.univ.image fun v ↦ s(some v, p v) := by
-    ext e
-    simp [Option.exists]
-  have h := (H.bijOn_image_spanningTrees none).comp
-    (bijOn_bind_isArborescence_none.subset_right fun _ hq ↦ hq.1)
-  simp only [Function.comp_def, himage] at h
-  convert h using 1
-  ext p
-  simp +contextual [Option.forall]
-
-/-- **Spanning trees by the neighbours of a vertex, as parent functions.** Joining every vertex `v`
-to its parent `p v`, or to `none` if it is a root, is a bijection from the rooted forests
-`p : V → Option V` with set of roots `R` whose arcs `v → p v` are edges of `H` onto the spanning
-trees of the graph `H` on `Option V` in which the neighbours of `none` are exactly the vertices of
-`R`. -/
-theorem _root_.SimpleGraph.bijOn_image_some_spanningTrees_neighbors_none (R : Finset V) :
-    Set.BijOn (fun p : V → Option V ↦ Finset.univ.image fun v ↦ s(some v, p v))
-      {p | (IsArborescence none (fun o : Option V ↦ o.bind p) ∧ ∀ v, H.Adj (some v) (p v)) ∧
-        ∀ v, p v = none ↔ v ∈ R}
-      {T | T ∈ H.spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R} := by
-  convert H.bijOn_image_some_spanningTrees.subset_right
-    (r := {T | T ∈ H.spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R}) fun _ hT ↦ hT.1 using 1
-  ext p
-  have hnone (v : V) :
-      s(none, some v) ∈ (Finset.univ.image fun v ↦ s(some v, p v)) ↔ p v = none := by
-    simp
-  exact and_congr_right fun hp ↦
-    ⟨fun h ↦ ⟨H.bijOn_image_some_spanningTrees.mapsTo hp, fun v ↦ (hnone v).trans (h v)⟩,
-      fun h v ↦ (hnone v).symm.trans (h.2 v)⟩
-
-/-- **Rooted forests as trees with one more vertex.** Joining every vertex `v` to its parent `p v`,
-or to `none` if it is a root, is a bijection from the rooted forests `p : V → Option V` with set of
-roots `R` onto the trees on `Option V` in which the neighbours of `none` are exactly the vertices of
-`R`. -/
-theorem bijOn_image_some_spanningTrees_top_neighbors_none
-    [Fintype (⊤ : SimpleGraph (Option V)).edgeSet] (R : Finset V) :
-    Set.BijOn (fun p : V → Option V ↦ Finset.univ.image fun v ↦ s(some v, p v))
-      {p | IsArborescence none (fun o : Option V ↦ o.bind p) ∧ ∀ v, p v = none ↔ v ∈ R}
-      {T | T ∈ (⊤ : SimpleGraph (Option V)).spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R} := by
-  convert (⊤ : SimpleGraph (Option V)).bijOn_image_some_spanningTrees_neighbors_none R using 1
-  ext p
-  refine and_congr_left' (iff_self_and.2 fun hp v ↦ ?_)
-  exact (SimpleGraph.top_adj _ _).2 (hp.ne_apply (Option.some_ne_none v))
-
-end Option
 
 end TauCeti

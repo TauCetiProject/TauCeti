@@ -55,6 +55,8 @@ which for finite-type Hopf algebras is equivalent to smoothness.
 
 * `TauCeti.smoothCommHopfAlgProperty_of_charZero`: **Cartier's theorem**, a finite-type
   commutative Hopf algebra over a field of characteristic zero is smooth.
+* `TauCeti.HopfAlgebra.smooth_of_charZero`: the same for an unbundled Hopf algebra, as an
+  `Algebra.Smooth` statement.
 * `TauCeti.HopfAlgebra.isReduced_of_charZero`: such a Hopf algebra is reduced.
 * `TauCeti.HopfAlgebra.finrank_lie_eq_ringKrullDim_of_charZero`: the dimension of such a group is
   the dimension of its Lie algebra.
@@ -165,13 +167,18 @@ theorem smoothCommHopfAlgProperty_of_charZero (k : Type u) [Field k] [CharZero k
       (Module.Flat.lTensor_preserves_injective_linearMap _ (algebraMap K L).injective)
   exact isReduced_of_injective f hf
 
+/-- **Cartier's theorem** for an unbundled Hopf algebra: a finite-type commutative Hopf algebra over
+a field of characteristic zero is a smooth algebra. -/
+theorem HopfAlgebra.smooth_of_charZero (k : Type u) [Field k] [CharZero k] (H : Type v)
+    [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] : Algebra.Smooth k H :=
+  (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_charZero k (CommHopfAlgCat.of k H))
+
 /-- **A finite-type commutative Hopf algebra over a field of characteristic zero is reduced**:
 affine group schemes of finite type in characteristic zero have no nilpotent functions. -/
 theorem HopfAlgebra.isReduced_of_charZero (k : Type u) [Field k] [CharZero k] (H : Type v)
     [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] : IsReduced H := by
-  have _ : Algebra.Smooth k H :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
-      (CommHopfAlgCat.of k H))
+  have _ : Algebra.Smooth k H := smooth_of_charZero k H
   exact isReduced_of_smooth k H
 
 /-- A finite-type Hopf quotient over a field of characteristic zero is reduced.
@@ -188,8 +195,6 @@ theorem HopfAlgebra.finrank_lie_eq_ringKrullDim_of_charZero (k : Type u) [Field 
     (H : Type v) [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] :
     (Module.finrank k (Derivation k H (Bialgebra.CounitAlgebra k H k)) : WithBot ℕ∞) =
       ringKrullDim H :=
-  HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp <|
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
-      (CommHopfAlgCat.of k H))
+  HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp (HopfAlgebra.smooth_of_charZero k H)
 
 end TauCeti
