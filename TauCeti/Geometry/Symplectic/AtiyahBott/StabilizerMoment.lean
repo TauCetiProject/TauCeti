@@ -142,6 +142,7 @@ theorem stabilizerMoment_zero : stabilizerMoment hβ hΘ hκ o hκs 0 = 0 := by
 /-- **Gauge covariance.** For a gauge transformation `u`, the moment map of the stabilizer of
 `Φ_u^* Θ` satisfies `⟨m(Φ_u^* η), Φ_u^* ξ⟩ = ⟨m(η), ξ⟩`, with `m(η)` that of the stabilizer of
 `Θ`. -/
+@[simp]
 theorem stabilizerMoment_gaugePullback (u : gaugeGroup G P IB IG)
     (η : adTensorialForms G P IB IG 1) (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ)) :
     stabilizerMoment hβ (hΘ.mpullback_gaugeMap u.property) hκ o hκs (gaugePullback u η)

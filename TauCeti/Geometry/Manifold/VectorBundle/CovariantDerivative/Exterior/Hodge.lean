@@ -29,8 +29,8 @@ with `ℋ¹` finite-dimensional, and the range of `Δ` contains that of `d_∇*`
 
 * `IsMetricCompatible.isCompl_range_ker_smoothOneFormLaplacian`: the
   decomposition.
-* `IsMetricCompatible.finiteDimensional_harmonicOneForms`: the harmonic one-forms
-  form a finite-dimensional space.
+* `CovariantDerivative.finiteDimensional_harmonicOneForms`: the harmonic one-forms of a smooth
+  connection form a finite-dimensional space.
 * `IsMetricCompatible.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian`:
   the coexact one-forms are in the range of `Δ`.
 * `IsMetricCompatible.exists_sub_smoothCovariantDerivative_mem_harmonicOneForms`: for a flat
@@ -83,6 +83,25 @@ private theorem isCompl_range_ker_of_metric {V : M → Type*} [TopologicalSpace 
   exact hDe.isCompl_range_ker_of_isFormalAdjoint hasSmoothPositiveDensity_riemannianVolume hD
     (LinearMap.isFormalAdjoint_iff.2 fun u v _ ↦ hsymm u v)
 
+/-- On a compact Riemannian manifold, the harmonic one-forms of a smooth connection form a
+finite-dimensional space: they lie in the kernel of the elliptic operator `d_∇* d_∇ + ∇ ∇*`. -/
+theorem finiteDimensional_harmonicOneForms {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I₀]
+    (cov : _root_.CovariantDerivative I₀ F V) [ContMDiffCovariantDerivative cov ∞]
+    (covT : _root_.CovariantDerivative I₀ (CoordinateSpace n) (TangentSpace I₀ : M → Type _))
+    [ContMDiffCovariantDerivative covT ∞] :
+    FiniteDimensional ℝ (cov.harmonicOneForms covT) := by
+  have := IsSectionElliptic.finiteDimensional_ker
+    (cov.smoothOneFormLaplacian_mem_differentialOperators_two covT)
+    (cov.isSectionLaplaceType_smoothOneFormLaplacian covT).isSectionElliptic
+  refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.ker (cov.smoothOneFormLaplacian covT))
+    fun α hα ↦ ?_
+  rw [LinearMap.mem_ker, smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, (mem_harmonicOneForms.1 hα).1, (mem_harmonicOneForms.1 hα).2, map_zero,
+    map_zero, add_zero]
+
 variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
@@ -112,16 +131,6 @@ theorem isCompl_range_ker_smoothOneFormLaplacian (hcov : cov.IsMetricCompatible)
       (ContMDiffSection.isClosed_tsupport _).isCompact]
   simp_rw [valuedFormInner_comm (cov.smoothExteriorCovDeriv α _),
     real_inner_comm (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α _)]
-
-/-- On a compact Riemannian manifold, the harmonic one-forms of a metric connection form a
-finite-dimensional space. -/
-theorem finiteDimensional_harmonicOneForms (hcov : cov.IsMetricCompatible) :
-    FiniteDimensional ℝ (cov.harmonicOneForms (leviCivitaConnection I₀ M)) := by
-  rw [← hcov.ker_smoothOneFormLaplacian]
-  exact IsSectionElliptic.finiteDimensional_ker
-    (cov.smoothOneFormLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
-    (cov.isSectionLaplaceType_smoothOneFormLaplacian
-      (leviCivitaConnection I₀ M)).isSectionElliptic
 
 /-- **Closed one-forms are cohomologous to harmonic ones**, for a flat metric connection on a
 compact Riemannian manifold: if `d_∇ α = 0`, then `α - ∇ σ` is harmonic for some section `σ`. -/

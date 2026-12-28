@@ -125,6 +125,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **Gauge transformations preserve the harmonic one-forms.** For a gauge transformation `u`, the
 form `Φ_u^* η` is harmonic for `Φ_u^* Θ` if and only if `η` is harmonic for `Θ`. -/
+@[simp]
 theorem gaugePullback_mem_adHarmonicOneForms_iff (u : gaugeGroup G P IB IG)
     {η : adTensorialForms G P IB IG 1} :
     gaugePullback u η ∈ adHarmonicOneForms (hΘ.mpullback_gaugeMap u.property) covT ↔
@@ -150,6 +151,37 @@ theorem gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer {u : gau
 
 end Definition
 
+section FiniteDimensional
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
+  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+  (hΘ : IsConnectionForm Θ)
+  (covT : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n)
+    (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _))
+  [covT.ContMDiffCovariantDerivative ∞]
+
+/-- Over a compact Riemannian manifold, the harmonic one-forms of a connection form are
+finite-dimensional. -/
+theorem finiteDimensional_adHarmonicOneForms :
+    FiniteDimensional ℝ (adHarmonicOneForms hΘ covT) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have := (covariantDerivative (F := AdjointModule IG G) Θ).finiteDimensional_harmonicOneForms covT
+  exact .of_injective (adTensorialOneFormsEquivSection.toLinearMap.restrict fun _ h ↦ h)
+    fun a b h ↦ Subtype.ext (adTensorialOneFormsEquivSection.injective (congrArg Subtype.val h))
+
+end FiniteDimensional
+
 section Hodge
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -173,17 +205,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
   IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-omit [IG.Boundaryless] in
-/-- Over a compact Riemannian manifold, with an `Ad`-invariant inner product on the Lie algebra, the
-harmonic one-forms of a connection form are finite-dimensional. -/
-theorem finiteDimensional_adHarmonicOneForms :
-    FiniteDimensional ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
-    hΘ).finiteDimensional_harmonicOneForms
-  exact .of_injective (adTensorialOneFormsEquivSection.toLinearMap.restrict fun _ h ↦ h)
-    fun a b h ↦ Subtype.ext (adTensorialOneFormsEquivSection.injective (congrArg Subtype.val h))
 
 /-- The class in `H¹_Θ` of a harmonic one-form. -/
 private def adHarmonicOneFormsToCohomology :

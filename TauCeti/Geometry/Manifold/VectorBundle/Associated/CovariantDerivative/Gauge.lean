@@ -118,8 +118,8 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
 parallel, for the connection induced by `A` on its source and that induced by `Φ_u^* A` on its
 target. -/
 theorem hom_gaugeAction_inv_eq_zero {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    [FiniteDimensional ℝ EB] [T2Space B] [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB]
-    (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) (x : B) :
+    [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB] (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) (x : B) :
     (covariantDerivative (F := F) A).hom (covariantDerivative (F := F)
         (SmoothForm.mpullback (gaugeMap u)
           (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A))
