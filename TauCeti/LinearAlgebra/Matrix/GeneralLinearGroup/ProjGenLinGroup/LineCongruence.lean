@@ -10,6 +10,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LineCongruence
 -- `Matrix.ProjGenLinGroup` and the quotient map `Matrix.ProjGenLinGroup.mk`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+-- `TauCeti.CommGroup.natCard_primaryComponent`, the order of the `p`-primary subgroup.
+public import TauCeti.Algebra.Group.Primary.Card
 
 /-!
 # Projective line congruence levels `K₀ ⊇ K_H ⊇ K₁` in `PGL_n`
@@ -31,7 +33,14 @@ when its class lies in the image. The normalized determinant `det(g) · gᵢᵢ�
 scalars and so descends to the image of `K₀(I)`; when `I` lies in the Jacobson radical and `n` has
 at least two indices, it identifies the quotient of the image of `K₀(I)` by that of `K₁(I)` with
 `(R ⧸ I)ˣ`, and every class in the image of `K₀(I)` has a representative with `(i, i)` entry `1`,
-whose normalized determinant is its determinant modulo `I`.
+whose normalized determinant is its determinant modulo `I`. More generally it identifies the
+quotient of the image of `K_H(I)` by that of `K₁(I)` with `H`, and the images of the `K_H(I)`
+determine `H`.
+
+For `H` the `p`-primary subgroup of a finite `(R ⧸ I)ˣ` and a prime `p`, as for `Γ_p ⊇ Γ₁`, the
+index of the image of `K₁(I)` is therefore the largest power of `p` dividing `#(R ⧸ I)ˣ`, which
+over a residue field of `q` elements is the `p`-part of `q - 1`, and the inclusion is strict
+exactly when `p ∣ #(R ⧸ I)ˣ`.
 
 ## Main declarations
 
@@ -46,6 +55,18 @@ whose normalized determinant is its determinant modulo `I`.
   image of `K₁(I)` is `(R ⧸ I)ˣ`.
 * `TauCeti.relIndex_projLineCongruenceSubgroupOf_bot`: the index of the image of `K₁(I)` in the
   image of `K_H(I)` is `#H`.
+* `TauCeti.ProjLineCongruenceSubgroup.normalizedDetOf`,
+  `TauCeti.ProjLineCongruenceSubgroup.quotientEquivOf`: the normalized determinant on the image of
+  `K_H(I)`, with values in `H`, and the resulting identification of the quotient by the image of
+  `K₁(I)` with `H`.
+* `TauCeti.projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff`: the image of `K_H(I)`
+  lies in that of `K_{H'}(I)` exactly when `H ≤ H'`.
+* `TauCeti.relIndex_projLineCongruenceSubgroupOf_bot_primaryComponent` and
+  `TauCeti.relIndex_projLineCongruenceSubgroupOf_bot_primaryComponent_of_isMaximal`: the index of
+  `Γ₁` in `Γ_p` is the `p`-part of `#(R ⧸ I)ˣ`, the `p`-part of `q - 1` over a residue field of `q`
+  elements.
+* `TauCeti.projLineCongruenceSubgroupOf_bot_lt_projLineCongruenceSubgroupOf_primaryComponent_iff`:
+  `Γ₁ ⊊ Γ_p` exactly when `p ∣ #(R ⧸ I)ˣ`.
 * `TauCeti.ProjLineCongruenceSubgroup.exists_apply_self_eq_one_and_mk_eq`: every class in the image
   of `K₀(I)` has a representative with `(i, i)` entry `1`.
 
@@ -165,6 +186,59 @@ theorem relIndex_projLineCongruenceSubgroupOf_bot_projLineCongruenceSubgroup [No
   rw [← projLineCongruenceSubgroupOf_top, relIndex_projLineCongruenceSubgroupOf_bot i hI,
     Subgroup.card_top]
 
+/-- **`Γ_p ⊇ Γ₁` has index the `p`-part of `#(R ⧸ I)ˣ`.** If `I` lies in the Jacobson radical,
+`n` has at least two indices and `(R ⧸ I)ˣ` is finite, the index of the image of `K₁(I)` in the
+image of `K_H(I)` for `H` the `p`-primary subgroup of `(R ⧸ I)ˣ` is the largest power of the prime
+`p` dividing `#(R ⧸ I)ˣ`. For `n = 2` and `i = 0` this is the index of `Γ₁` in `Γ_p`. -/
+theorem relIndex_projLineCongruenceSubgroupOf_bot_primaryComponent [Nontrivial n] (i : n)
+    (hI : I ≤ Ring.jacobson R) [Finite (R ⧸ I)ˣ] {p : ℕ} (hp : p.Prime) :
+    (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).relIndex
+        (projLineCongruenceSubgroupOf i (CommGroup.primaryComponent (R ⧸ I)ˣ p)) =
+      p ^ (Nat.card (R ⧸ I)ˣ).factorization p := by
+  rw [relIndex_projLineCongruenceSubgroupOf_bot i hI, CommGroup.natCard_primaryComponent _ hp]
+
+/-- **`[Γ_p(v) : Γ₁(v)]` is the `p`-part of `q_v - 1`.** If `I` is a maximal ideal lying in the
+Jacobson radical (as the maximal ideal of a local ring) with finite residue field of `q` elements
+and `n` has at least two indices, the index of the image of `K₁(I)` in the image of `K_H(I)` for
+`H` the `p`-primary subgroup of `(R ⧸ I)ˣ` is the largest power of the prime `p` dividing
+`q - 1`. -/
+theorem relIndex_projLineCongruenceSubgroupOf_bot_primaryComponent_of_isMaximal [Nontrivial n]
+    (i : n) (hI : I ≤ Ring.jacobson R) [I.IsMaximal] [Finite (R ⧸ I)] {p : ℕ} (hp : p.Prime) :
+    (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).relIndex
+        (projLineCongruenceSubgroupOf i (CommGroup.primaryComponent (R ⧸ I)ˣ p)) =
+      p ^ (Nat.card (R ⧸ I) - 1).factorization p := by
+  let := Ideal.Quotient.field I
+  rw [relIndex_projLineCongruenceSubgroupOf_bot_primaryComponent i hI hp, Nat.card_units]
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the image of `K_H(I)`
+lies in the image of `K_{H'}(I)` exactly when `H ≤ H'`: the levels `K_H(I)` determine `H`. -/
+theorem projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff [Nontrivial n] (i : n)
+    (hI : I ≤ Ring.jacobson R) {H H' : Subgroup (R ⧸ I)ˣ} :
+    projLineCongruenceSubgroupOf i H ≤ projLineCongruenceSubgroupOf i H' ↔ H ≤ H' := by
+  rw [← Subgroup.comap_le_comap_of_surjective ProjGenLinGroup.mk_surjective,
+    comap_mk_projLineCongruenceSubgroupOf, comap_mk_projLineCongruenceSubgroupOf,
+    lineCongruenceSubgroupOf_le_lineCongruenceSubgroupOf_iff i hI]
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the image of `K_H(I)`
+is strictly smaller than the image of `K_{H'}(I)` exactly when `H < H'`. -/
+theorem projLineCongruenceSubgroupOf_lt_projLineCongruenceSubgroupOf_iff [Nontrivial n] (i : n)
+    (hI : I ≤ Ring.jacobson R) {H H' : Subgroup (R ⧸ I)ˣ} :
+    projLineCongruenceSubgroupOf i H < projLineCongruenceSubgroupOf i H' ↔ H < H' := by
+  rw [lt_iff_le_not_ge, projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI,
+    projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI, ← lt_iff_le_not_ge]
+
+/-- **`Γ₁ ⊊ Γ_p` exactly when `p ∣ #(R ⧸ I)ˣ`.** If `I` lies in the Jacobson radical, `n` has at
+least two indices and `(R ⧸ I)ˣ` is finite, the image of `K₁(I)` is strictly smaller than the
+image of `K_H(I)` for `H` the `p`-primary subgroup of `(R ⧸ I)ˣ` exactly when the prime `p` divides
+`#(R ⧸ I)ˣ`; over a residue field of `q` elements, exactly when `p ∣ q - 1`. -/
+theorem projLineCongruenceSubgroupOf_bot_lt_projLineCongruenceSubgroupOf_primaryComponent_iff
+    [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R) [Finite (R ⧸ I)ˣ] {p : ℕ} (hp : p.Prime) :
+    projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ) <
+        projLineCongruenceSubgroupOf i (CommGroup.primaryComponent (R ⧸ I)ˣ p) ↔
+      p ∣ Nat.card (R ⧸ I)ˣ := by
+  rw [projLineCongruenceSubgroupOf_lt_projLineCongruenceSubgroupOf_iff i hI, bot_lt_iff_ne_bot,
+    Ne, CommGroup.primaryComponent_eq_bot_iff _ hp, not_not]
+
 namespace ProjLineCongruenceSubgroup
 
 /-- The **normalized determinant** on the projective line congruence subgroup: the class of `g`
@@ -237,6 +311,80 @@ theorem quotientEquiv_mk [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R)
     quotientEquiv i hI (x : projLineCongruenceSubgroup i I ⧸
         (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).subgroupOf
           (projLineCongruenceSubgroup i I)) = normalizedDet i I x :=
+  (rfl)
+
+/-- The image of `K₁(I)` is normal in the image of `K_H(I)`, as it is normal in the projective
+line congruence subgroup. -/
+instance normal_projLineCongruenceSubgroupOf_bot_subgroupOf (i : n) (H : Subgroup (R ⧸ I)ˣ) :
+    ((projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).subgroupOf
+      (projLineCongruenceSubgroupOf i H)).Normal :=
+  (Subgroup.normal_subgroupOf_iff_le_normalizer (projLineCongruenceSubgroupOf_mono i bot_le)).mpr
+    ((projLineCongruenceSubgroupOf_le i H).trans
+      (Subgroup.le_normalizer_of_normal_subgroupOf (projLineCongruenceSubgroupOf_le i _)))
+
+/-- The **normalized determinant on the image of `K_H(I)`**, with values in `H`: the restriction
+of `TauCeti.ProjLineCongruenceSubgroup.normalizedDet`, which maps the image of `K_H(I)` into `H`.
+For `n = 2` and `i = 0` it is the ratio of the diagonal entries modulo `I`. -/
+noncomputable def normalizedDetOf (i : n) (H : Subgroup (R ⧸ I)ˣ) :
+    projLineCongruenceSubgroupOf i H →* H :=
+  ((normalizedDet i I).comp (Subgroup.inclusion (projLineCongruenceSubgroupOf_le i H))).codRestrict
+    H fun x ↦ by
+      rw [MonoidHom.comp_apply, ← Subgroup.mem_comap, comap_normalizedDet,
+        Subgroup.mem_subgroupOf]
+      exact x.property
+
+/-- The normalized determinant on the image of `K_H(I)` is the normalized determinant on the
+projective line congruence subgroup. -/
+@[simp]
+theorem coe_normalizedDetOf {i : n} {H : Subgroup (R ⧸ I)ˣ}
+    (x : projLineCongruenceSubgroupOf i H) :
+    (normalizedDetOf i H x : (R ⧸ I)ˣ) =
+      normalizedDet i I (Subgroup.inclusion (projLineCongruenceSubgroupOf_le i H) x) :=
+  (rfl)
+
+/-- The kernel of the normalized determinant on the image of `K_H(I)` is the image of
+`K₁(I) = K_⊥(I)`. -/
+theorem ker_normalizedDetOf (i : n) (H : Subgroup (R ⧸ I)ˣ) :
+    (normalizedDetOf i H).ker =
+      (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).subgroupOf
+        (projLineCongruenceSubgroupOf i H) := by
+  ext x
+  rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_normalizedDetOf, OneMemClass.coe_one,
+    ← MonoidHom.mem_ker, ker_normalizedDet, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+    Subgroup.coe_inclusion]
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the normalized
+determinant maps the image of `K_H(I)` onto `H`. -/
+theorem normalizedDetOf_surjective [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R)
+    (H : Subgroup (R ⧸ I)ˣ) : Function.Surjective (normalizedDetOf i H) := fun u ↦ by
+  obtain ⟨y, hy⟩ := normalizedDet_surjective i hI u
+  have hyH : (y : ProjGenLinGroup n R) ∈ projLineCongruenceSubgroupOf i H := by
+    rw [← Subgroup.mem_subgroupOf, ← comap_normalizedDet, Subgroup.mem_comap, hy]
+    exact u.property
+  refine ⟨⟨y, hyH⟩, Subtype.ext ?_⟩
+  rw [coe_normalizedDetOf, ← hy]
+  exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion _ _))
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the normalized
+determinant identifies the quotient of the image of `K_H(I)` by the image of `K₁(I)` with `H`.
+For `n = 2` and `H` the `p`-primary subgroup of `(R ⧸ I)ˣ` this is `Γ_p ⧸ Γ₁ ≃* H`. -/
+noncomputable def quotientEquivOf [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R)
+    (H : Subgroup (R ⧸ I)ˣ) :
+    projLineCongruenceSubgroupOf i H ⧸
+        (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).subgroupOf
+          (projLineCongruenceSubgroupOf i H) ≃*
+      H :=
+  (QuotientGroup.quotientMulEquivOfEq (ker_normalizedDetOf i H).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ (normalizedDetOf_surjective i hI H))
+
+/-- The identification of the quotient of the image of `K_H(I)` sends a class to the normalized
+determinant of a representative. -/
+@[simp]
+theorem quotientEquivOf_mk [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R)
+    (H : Subgroup (R ⧸ I)ˣ) (x : projLineCongruenceSubgroupOf i H) :
+    quotientEquivOf i hI H (x : projLineCongruenceSubgroupOf i H ⧸
+        (projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ)).subgroupOf
+          (projLineCongruenceSubgroupOf i H)) = normalizedDetOf i H x :=
   (rfl)
 
 /-- **Normalized representatives.** If `I` lies in the Jacobson radical, every class in the
