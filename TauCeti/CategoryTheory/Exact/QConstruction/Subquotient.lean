@@ -110,6 +110,7 @@ theorem ofSubquotientPresentation_ofEpiTop (p : M ⟶ N) [Epi p] :
   exact ⟨asIso (SubquotientPresentation.ofEpiTop p).Z.arrow, by simp, by simp⟩
 
 /-- Composing subquotient presentations is composing their Q-morphisms. -/
+@[simp]
 theorem ofSubquotientPresentation_trans (P : SubquotientPresentation M N)
     (Q : SubquotientPresentation N K) :
     ofSubquotientPresentation (P.trans Q) =
@@ -119,6 +120,20 @@ theorem ofSubquotientPresentation_trans (P : SubquotientPresentation M N)
   exact homMk_eq_homMk_iff.2 ⟨Iso.refl _,
     (Category.id_comp _).trans (SubquotientPresentation.π_trans P Q).symm,
     (Category.id_comp _).trans (Subobject.ofLE_arrow _)⟩
+
+/-- Transporting a presentation of `N` along an isomorphism `e : N ≅ N'` precomposes its Q-morphism
+with that of the inverse of `e`. -/
+@[simp]
+theorem ofSubquotientPresentation_mapIso (S : SubquotientPresentation M N) (e : N ≅ N') :
+    ofSubquotientPresentation (S.mapIso e) = (ofIso e).inv ≫ ofSubquotientPresentation S := by
+  have he : (ofIso e : mk (abelian A) N ≅ mk (abelian A) N').inv =
+      ofDeflation e.hom ((abelian A).isDeflation_of_isIso _) := by
+    rw [ofIso_inv, ← homMk_id_left ((abelian A).isDeflation_id N'),
+      ← homMk_id_right _ _ ((abelian A).isInflation_id N), homMk_eq_homMk_iff]
+    exact ⟨e.symm, by simp, by simp⟩
+  rw [he, ofSubquotientPresentation_def S, ofDeflation_comp_homMk, ofSubquotientPresentation_def,
+    homMk_eq_homMk_iff]
+  exact ⟨Subobject.isoOfEq _ _ (S.mapIso_Z e), (S.π_mapIso' e).symm, Subobject.ofLE_arrow _⟩
 
 /-- **The morphisms of the Q-construction of an abelian category.** The Q-morphisms `N ⟶ M` are the
 presentations of `N` as a subquotient of `M`. -/
@@ -153,6 +168,15 @@ theorem subquotientPresentationEquiv_symm_ofSubquotientPresentation
     (S : SubquotientPresentation M N) :
     (subquotientPresentationEquiv M N).symm (ofSubquotientPresentation S) = S :=
   (subquotientPresentationEquiv M N).symm_apply_apply S
+
+/-- The presentation attached to the Q-morphism of a span `N ↞ L ↣ M` is the one by the image of `L`
+in `M` and the image of the kernel of `L ↠ N`. -/
+@[simp]
+theorem subquotientPresentationEquiv_symm_homMk {L : A} (p : L ⟶ N) [Epi p]
+    (hp : (abelian A).IsDeflation p) (i : L ⟶ M) [Mono i] (hi : (abelian A).IsInflation i) :
+    (subquotientPresentationEquiv M N).symm (homMk p hp i hi) =
+      (SubquotientPresentation.ofMono i).trans (.ofEpiTop p) :=
+  (Equiv.symm_apply_eq _).2 (by simp)
 
 /-- The Q-morphism of the presentation attached to a Q-morphism is that Q-morphism. -/
 @[simp]
