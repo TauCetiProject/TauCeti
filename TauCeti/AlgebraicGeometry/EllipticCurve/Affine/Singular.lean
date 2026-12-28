@@ -30,7 +30,9 @@ accurate for fields".
 Over a general commutative ring uniqueness is not available, but the cube of the difference of the
 `x`-coordinates and the fourth power of the difference of the `y`-coordinates vanish, so the two
 points differ by a nilpotent in each coordinate; reducedness is exactly what turns that into
-equality. Every statement here holds in any characteristic, including two and three.
+equality. The statements here hold in any characteristic, including two and three, except
+`exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero`, which assumes that `2` and `3` are
+invertible instead of assuming that the field is perfect.
 
 ## Main definitions
 
