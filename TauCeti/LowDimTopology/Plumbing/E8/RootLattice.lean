@@ -10,6 +10,12 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Unimodular
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+public import TauCeti.LinearAlgebra.Pi
+public import TauCeti.LinearAlgebra.Matrix.LU
+public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
+import all TauCeti.LowDimTopology.Plumbing.IntersectionForm
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -70,10 +76,7 @@ theorem e8PlumbingRootEquiv_single (i : Fin 8) :
   change typeE₈CoordinateEquiv
     ((LinearEquiv.piCongrLeft ℤ (fun _ : Fin 8 ↦ ℤ)
       e8PlumbingRootPermutation) (Pi.single i 1)) = _
-  apply congrArg typeE₈CoordinateEquiv
-  ext j
-  simp [LinearEquiv.piCongrLeft, LinearEquiv.piCongrLeft', Pi.single_apply,
-    Equiv.symm_apply_eq]
+  rw [LinearEquiv.piCongrLeft_single]
 
 /-- Equality of the forms, on all vectors, with the orientation-reversal sign. -/
 theorem integralForm_e8PlumbingRootEquiv (x y : Fin 8 → ℤ) :
@@ -120,19 +123,9 @@ theorem e8Plumbing_intersectionMatrix_det : e8Plumbing.intersectionMatrix.det = 
 
 /-- Unimodularity of the marked plumbing form, expressed by the native perfect-pairing API. -/
 theorem e8Plumbing_isPerfPair_intersectionForm : e8Plumbing.intersectionForm.IsPerfPair := by
-  have hM : LinearMap.toMatrix₂ (Pi.basisFun ℤ (Fin 8)) (Pi.basisFun ℤ (Fin 8))
-      e8Plumbing.intersectionForm = e8Plumbing.intersectionMatrix := by
-    ext i j
-    simp only [LinearMap.toMatrix₂_apply, Pi.basisFun_apply,
-      PlumbingGraph.intersectionForm_single]
-  apply (Pi.basisFun ℤ (Fin 8)).isPerfPair_of_isUnit_det (Pi.basisFun ℤ (Fin 8))
-    e8Plumbing.intersectionForm
-  rw [hM, e8Plumbing_intersectionMatrix_det]
+  rw [PlumbingGraph.intersectionForm, Matrix.isPerfPair_toBilin'_iff,
+    Matrix.isUnit_iff_isUnit_det, e8Plumbing_intersectionMatrix_det]
   exact isUnit_one
-
-/-- A leading principal block in the marked plumbing order. -/
-def e8PlumbingPrincipalMatrix (k : ℕ) (hk : k ≤ 8) : Matrix (Fin k) (Fin k) ℤ :=
-  e8Plumbing.intersectionMatrix.submatrix (Fin.castLE hk) (Fin.castLE hk)
 
 private theorem e8Plumbing_adj_chain (i j : Fin 7) :
     e8Plumbing.toSimpleGraph.Adj (Fin.castLE (by decide : 7 ≤ 8) i)
@@ -140,12 +133,12 @@ private theorem e8Plumbing_adj_chain (i j : Fin 7) :
   fin_cases i <;> fin_cases j <;> norm_num [e8Plumbing_adj]
 
 /-- Before the branch vertex is included, the positive block is the native chain Cartan matrix. -/
-theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
-    -e8PlumbingPrincipalMatrix k (hk.trans (by decide)) = CartanMatrix.A k := by
+theorem e8Plumbing_neg_leadingBlock_eq_A (k : ℕ) (hk : k ≤ 7) :
+    -e8Plumbing.intersectionMatrix.leadingBlock k (hk.trans (by decide)) = CartanMatrix.A k := by
   ext i j
   by_cases hij : i = j
   · subst j
-    simp [e8PlumbingPrincipalMatrix, PlumbingGraph.intersectionMatrix_diag,
+    simp [Matrix.leadingBlock_apply, PlumbingGraph.intersectionMatrix_diag,
       e8Plumbing_weight, CartanMatrix.A]
   · have hc : Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i ≠
         Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j :=
@@ -161,67 +154,40 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
         simp only [Fin.val_castLE]
       simpa only [hcast, Fin.val_castLE] using
         e8Plumbing_adj_chain (Fin.castLE hk i) (Fin.castLE hk j)
-    simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
+    simp only [Matrix.neg_apply, Matrix.leadingBlock_apply,
       e8Plumbing.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
       Matrix.of_apply, ite_eq_right hij]
     split_ifs <;> norm_num
 
 /-- The positive leading chain determinants satisfy the second-order chain recurrence. -/
-theorem e8PlumbingPrincipalMatrix_neg_det_recurrence (k : ℕ) (hk : k + 2 ≤ 7) :
-    (-e8PlumbingPrincipalMatrix (k + 2) ((hk.trans (by decide)))).det =
-      2 * (-e8PlumbingPrincipalMatrix (k + 1) (by omega)).det -
-        (-e8PlumbingPrincipalMatrix k (by omega)).det := by
-  rw [e8PlumbingPrincipalMatrix_neg_eq_A _ hk,
-    e8PlumbingPrincipalMatrix_neg_eq_A _ (by omega),
-    e8PlumbingPrincipalMatrix_neg_eq_A _ (by omega), CartanMatrix.A_det,
+theorem e8Plumbing_neg_leadingBlock_det_recurrence (k : ℕ) (hk : k + 2 ≤ 7) :
+    (-e8Plumbing.intersectionMatrix.leadingBlock (k + 2) ((hk.trans (by decide)))).det =
+      2 * (-e8Plumbing.intersectionMatrix.leadingBlock (k + 1) (by omega)).det -
+        (-e8Plumbing.intersectionMatrix.leadingBlock k (by omega)).det := by
+  rw [e8Plumbing_neg_leadingBlock_eq_A _ hk,
+    e8Plumbing_neg_leadingBlock_eq_A _ (by omega),
+    e8Plumbing_neg_leadingBlock_eq_A _ (by omega), CartanMatrix.A_det,
     CartanMatrix.A_det, CartanMatrix.A_det]
   push_cast
   ring
 
 /-- The positive leading determinants, including the empty block. -/
-theorem e8PlumbingPrincipalMatrix_neg_det (k : ℕ) (hk : k ≤ 7) :
-    (-e8PlumbingPrincipalMatrix k (hk.trans (by decide))).det = (k : ℤ) + 1 := by
-  revert hk
-  induction k using Nat.twoStepInduction with
-  | zero =>
-    intro hk
-    simp
-  | one =>
-    intro hk
-    rw [Matrix.det_fin_one]
-    simp [e8PlumbingPrincipalMatrix, PlumbingGraph.intersectionMatrix_diag,
-      e8Plumbing_weight]
-  | more k ih₀ ih₁ =>
-    intro hk
-    rw [e8PlumbingPrincipalMatrix_neg_det_recurrence k hk, ih₁ (by omega), ih₀ (by omega)]
-    push_cast
-    ring
+theorem e8Plumbing_neg_leadingBlock_det (k : ℕ) (hk : k ≤ 7) :
+    (-e8Plumbing.intersectionMatrix.leadingBlock k (hk.trans (by decide))).det = (k : ℤ) + 1 := by
+  rw [e8Plumbing_neg_leadingBlock_eq_A k hk, CartanMatrix.A_det]
 
 /-- The signed leading determinants in negative plumbing convention. -/
-theorem e8PlumbingPrincipalMatrix_det (k : ℕ) (hk : k ≤ 7) :
-    (e8PlumbingPrincipalMatrix k (hk.trans (by decide))).det =
+theorem e8Plumbing_leadingBlock_det (k : ℕ) (hk : k ≤ 7) :
+    (e8Plumbing.intersectionMatrix.leadingBlock k (hk.trans (by decide))).det =
       (-1 : ℤ) ^ k * ((k : ℤ) + 1) := by
-  have h := e8PlumbingPrincipalMatrix_neg_det k hk
-  rw [Matrix.det_neg, Fintype.card_fin] at h
   calc
-    _ = (-1 : ℤ) ^ k * ((-1 : ℤ) ^ k *
-        (e8PlumbingPrincipalMatrix k (hk.trans (by decide))).det) := by
-      rw [← mul_assoc, ← pow_add, ← two_mul, pow_mul]
-      norm_num
-    _ = _ := by rw [h]
+    _ = (-(-e8Plumbing.intersectionMatrix.leadingBlock k (hk.trans (by decide)))).det := by
+      rw [neg_neg]
+    _ = _ := by
+      rw [Matrix.det_neg, Fintype.card_fin, e8Plumbing_neg_leadingBlock_det k hk]
 
-/-- The full positive principal block has determinant one. -/
-theorem e8PlumbingPrincipalMatrix_eight_neg_det :
-    (-e8PlumbingPrincipalMatrix 8 (by decide)).det = 1 := by
-  simpa [e8PlumbingPrincipalMatrix] using e8Plumbing_neg_intersectionMatrix_det
-
-/-- The full negative principal block has determinant one. -/
-theorem e8PlumbingPrincipalMatrix_eight_det :
-    (e8PlumbingPrincipalMatrix 8 (by decide)).det = 1 := by
-  simpa [e8PlumbingPrincipalMatrix] using e8Plumbing_intersectionMatrix_det
-
-/-- The alternating two-colour signs in the marked plumbing order. -/
-def e8PlumbingColourSigns : Fin 8 → ℤ := ![1, -1, 1, -1, 1, -1, 1, -1]
+/-- The alternating integer units in the marked plumbing order. -/
+def e8PlumbingColourSigns : Fin 8 → ℤˣ := ![1, -1, 1, -1, 1, -1, 1, -1]
 
 /-- Changing all edge signs keeps diagonal `-2`; it does not negate the whole form. -/
 def e8PlumbingNegativeEdgeMatrix : Matrix (Fin 8) (Fin 8) ℤ :=
@@ -230,21 +196,31 @@ def e8PlumbingNegativeEdgeMatrix : Matrix (Fin 8) (Fin 8) ℤ :=
 /-- Diagonal change of basis gives the all-negative-edge matrix. -/
 theorem e8PlumbingNegativeEdgeMatrix_eq_conjugate :
     e8PlumbingNegativeEdgeMatrix =
-      Matrix.diagonal e8PlumbingColourSigns * e8Plumbing.intersectionMatrix *
-        Matrix.diagonal e8PlumbingColourSigns := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    norm_num [e8PlumbingNegativeEdgeMatrix, e8PlumbingColourSigns,
-      Matrix.diagonal_mul, Matrix.mul_diagonal, PlumbingGraph.intersectionMatrix_apply,
-      Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
-
-/-- The diagonal change of basis is its own inverse over the integers. -/
-theorem e8PlumbingColourSigns_diagonal_mul_self :
-    Matrix.diagonal e8PlumbingColourSigns * Matrix.diagonal e8PlumbingColourSigns = 1 := by
-  rw [Matrix.diagonal_mul_diagonal]
-  congr 1
-  ext i
-  fin_cases i <;> norm_num [e8PlumbingColourSigns]
+      Matrix.diagonal (fun i ↦ (e8PlumbingColourSigns i : ℤ)) * e8Plumbing.intersectionMatrix *
+        Matrix.diagonal (fun i ↦ (e8PlumbingColourSigns i : ℤ)) := by
+  let D : Matrix (Fin 8) (Fin 8) ℤ := diagonal fun i ↦ (e8PlumbingColourSigns i : ℤ)
+  have hD : D * D = 1 := diagonal_intCast_units_mul_self e8PlumbingColourSigns
+  have hanti : D * e8Plumbing.toSimpleGraph.adjMatrix ℤ =
+      -(e8Plumbing.toSimpleGraph.adjMatrix ℤ * D) := by
+    apply e8Plumbing.toSimpleGraph.diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;>
+        norm_num [e8PlumbingColourSigns, e8Plumbing_adj] at *
+    · intro i j hij
+      simp only [SimpleGraph.adjMatrix_apply, ite_eq_right hij]
+    · intro i j
+      exact Commute.all _ _
+  have hdiag : D * diagonal e8Plumbing.weight * D = diagonal e8Plumbing.weight := by
+    change diagonal (fun i ↦ (e8PlumbingColourSigns i : ℤ)) *
+      diagonal e8Plumbing.weight * diagonal (fun i ↦ (e8PlumbingColourSigns i : ℤ)) = _
+    rw [diagonal_mul_diagonal, diagonal_mul_diagonal]
+    congr 1
+    ext i
+    rw [mul_right_comm, Int.isUnit_mul_self (e8PlumbingColourSigns i).isUnit, one_mul]
+  change diagonal e8Plumbing.weight - e8Plumbing.toSimpleGraph.adjMatrix ℤ =
+    D * (diagonal e8Plumbing.weight + e8Plumbing.toSimpleGraph.adjMatrix ℤ) * D
+  rw [mul_add, add_mul, hdiag, hanti, Matrix.neg_mul, mul_assoc, hD, mul_one]
+  rfl
 
 /-- Marked entries distinguish changing the edges from reversing orientation. -/
 theorem e8PlumbingNegativeEdgeMatrix_marked_entries :
@@ -273,10 +249,7 @@ theorem integralForm_e8PlumbingCovectorRootEquiv (k x : Fin 8 → ℤ) :
     (e8PlumbingRootEquiv x) = _
   rw [LinearMap.apply_symm_toPerfPair_self, LinearEquiv.dualMap_apply,
     LinearEquiv.symm_apply_apply, _root_.Module.Basis.toDualEquiv_apply]
-  conv_lhs => rw [← (Pi.basisFun ℤ (Fin 8)).sum_repr x]
-  rw [map_sum]
-  simp only [LinearMap.map_smul, _root_.Module.Basis.toDual_apply_left,
-    Pi.basisFun_repr, smul_eq_mul, mul_comm]
+  simp only [_root_.Module.Basis.toDual_apply_eq_sum, Pi.basisFun_repr]
 
 /-- The representing vector is unique for evaluation on all marked lattice vectors. -/
 theorem e8PlumbingCovectorRootEquiv_unique (k : Fin 8 → ℤ) (w : typeE₈RootLattice)
