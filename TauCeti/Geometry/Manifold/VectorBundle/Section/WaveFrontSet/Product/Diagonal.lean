@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 # The product of distributions on a manifold as a pullback along the diagonal
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space
-`E`, and let `S` and `T` be scalar distributions on `M` with no opposite covectors: if
-`(x, ξ) ∈ WF(S)` then `(x, -ξ) ∉ WF(T)`. Their product `S T`
+`E`, and let `S` and `T` be real- or complex-valued scalar distributions on `M` with no opposite
+covectors: if `(x, ξ) ∈ WF(S)` then `(x, -ξ) ∉ WF(T)`. Their product `S T`
 (`TauCeti.BundleDistribution.product`) is the pullback of their tensor product `S ⊗ T`
 (`TauCeti.BundleDistribution.tensorProduct`), a scalar distribution on `M × M`, along the diagonal
 `Δ : x ↦ (x, x)` (`TauCeti.diagonalWithLp`):
@@ -79,7 +79,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 namespace BundleDistribution
 
 variable [I.Boundaryless] [T2Space M] [MeasurableSpace E] [BorelSpace E]
-  {S T : BundleDistribution I M ℝ (Trivial M ℝ)}
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {S T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
 
 omit [T2Space M] [MeasurableSpace E] [BorelSpace E] in
 /-- The coordinate expression `c_{(x, x)} ∘ Δ ∘ c_x⁻¹` of the diagonal in the preferred charts is
