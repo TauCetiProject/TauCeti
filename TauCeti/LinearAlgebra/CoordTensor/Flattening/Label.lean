@@ -45,9 +45,10 @@ flattening rank of `Z` from below (`Matrix.le_rank_of_add_add_eq_of_submatrix_eq
 ## Main results
 
 * `TauCeti.CoordTensor.flatRank_diagonal_one`, `TauCeti.CoordTensor.flatRank_diagonal_one_eq_one`:
-  the flattening rank of a label `Δ_S(k)` is `k` across a cut with sites of `S` on both sides, and `1`
-  for `k ≠ 0` across a cut with `S` on one side. `TauCeti.CoordTensor.flatRank_pad_diagonal_one` and
-  `TauCeti.CoordTensor.flatRank_pad_diagonal_one_eq_one` are the same for labels padded to `T ⊇ S`.
+  the flattening rank of a label `Δ_S(k)` is `k` across a cut with sites of `S` on both sides, and
+  `1` for `k ≠ 0` across a cut with `S` on one side.
+* `TauCeti.CoordTensor.flatRank_pad_diagonal_one`,
+  `TauCeti.CoordTensor.flatRank_pad_diagonal_one_eq_one`: the same for labels padded to `T ⊇ S`.
 * `TauCeti.CoordTensor.IsLabelProduct.le_flatRank_of_add_add_eq`: if a product of labels `Y` is
   `Z + G + E` as above, then across every cut `A`, with `N` the flattening rank of `Y`,
   `rank_A Z ≥ (1 - ε²) N (q - log_p (1 + ε / √(1 - ε²))) / (q + b)`.
@@ -135,8 +136,10 @@ private theorem submatrix_flattening_diagonal_of_cross [Semiring K] (k : ℕ) {a
 
 /-- The flattening of `Δ_ι(k)` across any cut has the entry `1` at each constant tuple. -/
 private theorem submatrix_flattening_diagonal_unit [Semiring K] [Nonempty ι] {k : ℕ}
-    (j : Fin k) : ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C).submatrix
-      (fun (_ : Unit) p => constIndex K j p.val) (fun (_ : Unit) p => constIndex K j p.val) = 1 := by
+    (j : Fin k) :
+    ((diagonal (fun _ : ι => k) (1 : Fin k → K)).flattening C).submatrix
+      (fun (_ : Unit) p => constIndex K j p.val) (fun (_ : Unit) p => constIndex K j p.val) =
+        1 := by
   rw [submatrix_flattening _ C fun _ => constIndex K j]
   ext
   rw [Matrix.of_apply, Matrix.one_apply_eq]
