@@ -184,7 +184,8 @@ theorem ofOrientedEuclideanPlane_orientation
   let J := (ofOrientedEuclideanPlane hF o).almostComplexStructureAt b
   exact (J.orientation_eq_basis_orientation h hd).trans he
 
-/-- For every nonzero vector, the ordered basis consisting of it and its quarter turn is positive. -/
+/-- For every nonzero vector, the ordered basis consisting of it and its quarter turn is
+positive. -/
 theorem basis_quarterTurn_orientation {b : B} (v : E b) (hv : v ≠ 0) :
     let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
     ((o b).basisRightAngleRotation v hv).orientation = o b := by
