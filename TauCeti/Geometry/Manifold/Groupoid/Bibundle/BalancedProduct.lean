@@ -372,12 +372,11 @@ theorem isSubmersion_balancedProductMk :
     (hP.isSubmersion.isSubmersionAt z.val.1).exists_mapPullback_localSection_eq z
   let := hP.sliceChartedSpace hq σ
   -- The slice map is the inclusion of the slice followed by the projection.
-  have h := ((hP.isLocalDiffeomorph_sliceMap hq σ w).isInvertible_mfderiv (by simp)).bijective.2
+  have h := (hP.isLocalDiffeomorph_sliceMap hq σ w).isRegularPoint (by simp)
   rw [show sliceMap p q σ = BalancedProduct.mk p q ∘ sliceInclusion p q σ from
-      funext (sliceMap_apply p q σ), mfderiv_comp w (hmk.mdifferentiableAt (by simp))
-      ((hP.contMDiff_sliceInclusion hq σ).mdifferentiableAt (by simp)),
-    ContinuousLinearMap.coe_comp] at h
-  exact h.of_comp
+    funext (sliceMap_apply p q σ)] at h
+  exact isRegularPoint_iff.1 <| h.of_comp (hmk.mdifferentiableAt (by simp))
+    ((hP.contMDiff_sliceInclusion hq σ).mdifferentiableAt (by simp))
 
 /-! ### The universal property -/
 

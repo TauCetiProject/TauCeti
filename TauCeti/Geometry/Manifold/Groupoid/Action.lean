@@ -195,12 +195,9 @@ theorem contMDiffOn_actionDomain_iff {EY HY Y : Type*} [NormedAddCommGroup EY]
     {f : Y → {q : Quiver.Total C × X // q.1.left = p q.2}} {s : Set Y} :
     letI := actionDomainChartedSpace I J hp
     ContMDiffOn L 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) n f s ↔
-      ContMDiffOn L J n (fun y ↦ (f y).val.1) s ∧ ContMDiffOn L K n (fun y ↦ (f y).val.2) s := by
-  let := actionDomainChartedSpace I J hp
-  have := isManifold_actionDomain I J hp
-  rw [((isSmoothEmbedding_coe_actionDomain I J hp).of_le hn).contMDiffOn_iff_comp,
-    contMDiffOn_prod_iff]
-  rfl
+      ContMDiffOn L J n (fun y ↦ (f y).val.1) s ∧ ContMDiffOn L K n (fun y ↦ (f y).val.2) s :=
+  contMDiffOn_transverseFiberProduct_iff (n := ∞) (by simp) (contMDiff_source I J C) hp
+    (fun q _ ↦ transverse_source_anchor I J q) hn
 
 /-- **The universal property of the action domain.** A map into the action domain is `C^n`, for
 `n ≤ ∞`, exactly when its arrow and its point are `C^n` functions of the parameter. -/
@@ -209,10 +206,9 @@ theorem contMDiff_actionDomain_iff {EY HY Y : Type*} [NormedAddCommGroup EY] [No
     {n : ℕ∞ω} (hn : n ≤ ∞) {f : Y → {q : Quiver.Total C × X // q.1.left = p q.2}} :
     letI := actionDomainChartedSpace I J hp
     ContMDiff L 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) n f ↔
-      ContMDiff L J n (fun y ↦ (f y).val.1) ∧ ContMDiff L K n (fun y ↦ (f y).val.2) := by
-  let := actionDomainChartedSpace I J hp
-  simp only [← contMDiffOn_univ]
-  exact contMDiffOn_actionDomain_iff I J hp hn
+      ContMDiff L J n (fun y ↦ (f y).val.1) ∧ ContMDiff L K n (fun y ↦ (f y).val.2) :=
+  contMDiff_transverseFiberProduct_iff (n := ∞) (by simp) (contMDiff_source I J C) hp
+    (fun q _ ↦ transverse_source_anchor I J q) hn
 
 end IsLieGroupoid
 

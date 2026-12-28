@@ -127,14 +127,11 @@ theorem isOpenEmbedding_sliceMap {S : Type*} [TopologicalSpace S] {σ : S → X}
     ext z
     constructor
     · rintro ⟨w, hw, hwz⟩
-      obtain ⟨h, hz⟩ := (hP.sliceMap_eq_mk_iff σ).1 hwz
-      let z' : V := ⟨z, w.val.1, h.symm⟩
-      have hsz : s z' = w.val.1 := haσ.injective ((hs z').symm.trans h)
-      have hcoord (t : S) (ht : a z.val.1 = a (σ t)) (htw : t = w.val.1) :
-          hP.sliceCoord σ z t ht = w := by
-        subst htw
-        exact hz
-      exact ⟨z', (congrArg (· ∈ O) (hcoord _ (hs z') hsz)).mpr hw, rfl⟩
+      let z' : V := ⟨z, w.val.1, ((hP.sliceMap_eq_mk_iff σ).1 hwz).1.symm⟩
+      have he : hP.sliceCoord σ z (s z') (hs z') = w :=
+        hP.sliceMap_injective haσ.injective <| (sliceMap_apply p q σ _).trans <|
+          (hP.mk_sliceInclusion_sliceCoord σ z (s z') (hs z')).trans hwz.symm
+      exact ⟨z', Set.mem_preimage.2 (he.symm ▸ hw), rfl⟩
     · rintro ⟨z, hz, rfl⟩
       exact ⟨_, hz, (sliceMap_apply _ _ _ _).trans (hP.mk_sliceInclusion_sliceCoord σ _ _ (hs z))⟩
   rw [← isQuotientMap_quotient_mk'.isOpen_preimage]

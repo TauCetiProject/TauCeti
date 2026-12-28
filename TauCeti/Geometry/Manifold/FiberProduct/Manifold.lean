@@ -36,6 +36,9 @@ every such pair arises (`TauCeti.exists_mfderiv_eq_of_transverseFiberProduct`).
 The existence-only form is
 `TauCeti.exists_isManifold_transverseFiberProduct_isSmoothEmbedding`.
 
+For `m ≤ n`, a map into the transverse fibre product is `C^m` exactly when its two components are
+(`TauCeti.contMDiff_transverseFiberProduct_iff`).
+
 Transversality at a single pair already forces `dim N ≤ dim X + dim Y`
 (`TauCeti.finrank_le_add_finrank_of_transverse`), so on a nonempty fibre product the model
 dimension `dim X + dim Y - dim N` is an exact difference and is the dimension of each tangent
@@ -209,6 +212,38 @@ theorem isSmoothEmbedding_coe_transverseFiberProduct :
       𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) (IX.prod IY) n
       (Subtype.val : {p : X × Y // f p.1 = g p.2} → X × Y) :=
   (exists_isManifold_transverseFiberProduct_isSmoothEmbedding hn hf hg htrans).choose_spec.2.1
+
+section UniversalProperty
+
+variable {EW HW W : Type*} [NormedAddCommGroup EW] [NormedSpace ℝ EW] [TopologicalSpace HW]
+  {IW : ModelWithCorners ℝ EW HW} [TopologicalSpace W] [ChartedSpace HW W] {m : ℕ∞ω}
+
+/-- **The universal property of the transverse fibre product, on a set.** A map into the transverse
+fibre product is `C^m` on a set, for `m ≤ n`, exactly when its two components are. -/
+theorem contMDiffOn_transverseFiberProduct_iff (hm : m ≤ n)
+    {h : W → {p : X × Y // f p.1 = g p.2}} {s : Set W} :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    ContMDiffOn IW 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) m h s ↔
+      ContMDiffOn IW IX m (fun w ↦ (h w).val.1) s ∧
+        ContMDiffOn IW IY m (fun w ↦ (h w).val.2) s := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  have := isManifold_transverseFiberProduct hn hf hg htrans
+  rw [((isSmoothEmbedding_coe_transverseFiberProduct hn hf hg htrans).of_le hm).contMDiffOn_iff_comp,
+    contMDiffOn_prod_iff]
+  rfl
+
+/-- **The universal property of the transverse fibre product.** A map into the transverse fibre
+product is `C^m`, for `m ≤ n`, exactly when its two components are. -/
+theorem contMDiff_transverseFiberProduct_iff (hm : m ≤ n)
+    {h : W → {p : X × Y // f p.1 = g p.2}} :
+    letI := transverseFiberProductChartedSpace hn hf hg htrans
+    ContMDiff IW 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) m h ↔
+      ContMDiff IW IX m (fun w ↦ (h w).val.1) ∧ ContMDiff IW IY m (fun w ↦ (h w).val.2) := by
+  let := transverseFiberProductChartedSpace hn hf hg htrans
+  simp only [← contMDiffOn_univ]
+  exact contMDiffOn_transverseFiberProduct_iff hn hf hg htrans hm
+
+end UniversalProperty
 
 /-- A tangent vector lies in the image of the fibre-product inclusion exactly when its two
 components have equal images under the differentials of the defining maps. -/

@@ -372,11 +372,9 @@ theorem contMDiff_pullback_iff {EW HW W : Type*} [NormedAddCommGroup EW] [Normed
     {m : ℕ∞ω} (hm : m ≤ n) {h : W → {z : X × Y // f z.1 = g z.2}} :
     letI := hg.pullbackChartedSpace hn hf
     ContMDiff IW 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ EN) → ℝ) m h ↔
-      ContMDiff IW IX m (fun w ↦ (h w).val.1) ∧ ContMDiff IW IY m (fun w ↦ (h w).val.2) := by
-  let := hg.pullbackChartedSpace hn hf
-  have := hg.isManifold_pullback hn hf
-  rw [((hg.isSmoothEmbedding_coe_pullback hn hf).of_le hm).contMDiff_iff_comp, contMDiff_prod_iff]
-  rfl
+      ContMDiff IW IX m (fun w ↦ (h w).val.1) ∧ ContMDiff IW IY m (fun w ↦ (h w).val.2) :=
+  TauCeti.contMDiff_transverseFiberProduct_iff hn hf hg.contMDiff
+    (fun z _ ↦ TauCeti.transverse_of_isSubmersion_right hn hg z) hm
 
 end Manifold.IsSubmersion
 

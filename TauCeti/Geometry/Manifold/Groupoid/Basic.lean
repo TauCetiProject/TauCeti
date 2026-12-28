@@ -446,12 +446,11 @@ theorem contMDiffOn_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F]
     {f : X → {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left}} {s : Set X} :
     letI := composablePairsChartedSpace I J C
     ContMDiffOn K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) n f s ↔
-      ContMDiffOn K J n (fun x ↦ (f x).val.1) s ∧ ContMDiffOn K J n (fun x ↦ (f x).val.2) s := by
-  let := composablePairsChartedSpace I J C
-  have := isManifold_composablePairs I J C
-  rw [((isSmoothEmbedding_coe_composablePairs I J C).of_le hn).contMDiffOn_iff_comp,
-    contMDiffOn_prod_iff]
-  rfl
+      ContMDiffOn K J n (fun x ↦ (f x).val.1) s ∧ ContMDiffOn K J n (fun x ↦ (f x).val.2) s :=
+  contMDiffOn_transverseFiberProduct_iff (n := ∞) (by simp)
+    (contMDiff_target I J C) (contMDiff_source I J C)
+    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
+      (isSubmersion_source (I := I) (J := J) (C := C)) p) hn
 
 /-- **The universal property of the composable pairs.** A map into the manifold of composable
 pairs is `C^n`, for `n ≤ ∞`, exactly when both of its arrows are `C^n` functions of the point. -/
@@ -461,11 +460,11 @@ theorem contMDiff_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F] [No
     {f : X → {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left}} :
     letI := composablePairsChartedSpace I J C
     ContMDiff K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) n f ↔
-      ContMDiff K J n (fun x ↦ (f x).val.1) ∧ ContMDiff K J n (fun x ↦ (f x).val.2) := by
-  let := composablePairsChartedSpace I J C
-  have := isManifold_composablePairs I J C
-  rw [← contMDiffOn_univ, contMDiffOn_composablePairs_iff I J C hn, contMDiffOn_univ,
-    contMDiffOn_univ]
+      ContMDiff K J n (fun x ↦ (f x).val.1) ∧ ContMDiff K J n (fun x ↦ (f x).val.2) :=
+  contMDiff_transverseFiberProduct_iff (n := ∞) (by simp)
+    (contMDiff_target I J C) (contMDiff_source I J C)
+    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
+      (isSubmersion_source (I := I) (J := J) (C := C)) p) hn
 
 /-- The **left-shear diffeomorphism** `(a, b) ↦ (a, a ≫ b)` from composable pairs onto pairs of
 arrows with equal source, with smooth inverse `(a, c) ↦ (a, a⁻¹ ≫ c)`. -/
