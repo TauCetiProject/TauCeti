@@ -14,6 +14,8 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
@@ -266,10 +268,12 @@ norm `N_{L/K} x` have the same `p`-adic cyclotomic character:
 This reduces the cyclotomic character of the Artin symbols of a finite extension of `ℚ_p` to those
 of `ℚ_p` itself. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_norm (p : ℕ) [Fact p.Prime] {L : Type}
-    [Field L] [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L] [ValuativeRel L]
+    [Field L] [Algebra K L] [Algebra.IsSeparable K L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L] (x : Lˣ) :
     abelianizedLocalCyclotomicCharacter p L (artinMap L x) =
       abelianizedLocalCyclotomicCharacter p K (artinMap K (Algebra.normUnits K x)) := by
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
   let iota : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (artinMap L x)
   rw [← hτ, ← artinMap_norm L iota x τ hτ, abelianizedLocalCyclotomicCharacter_mk,
@@ -293,7 +297,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
-  have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
   have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
     ext
