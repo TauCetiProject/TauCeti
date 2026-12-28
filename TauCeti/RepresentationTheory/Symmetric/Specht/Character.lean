@@ -81,8 +81,8 @@ open Module
 variable {n : ℕ} {R : Type*} [CommRing R]
 
 /-- **The character of `S^μ` is the character of the diagram-indexed Specht module**
-`TauCeti.spechtSubrepresentation (YoungDiagram.ofPartition μ)`, read through the identification of
-`Sₙ` with the permutations of the `(YoungDiagram.ofPartition μ).card = n` cells. -/
+`TauCeti.spechtSubrepresentation (YoungDiagram.ofPartition μ)`. The permutation of tableau labels
+in `Fin n` is transported to `Fin (YoungDiagram.ofPartition μ).card` by `finCongr`. -/
 theorem character_spechtModule_apply (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     Representation.character (spechtModule (R := R) μ).ρ σ =
       (spechtSubrepresentation (R := R) (YoungDiagram.ofPartition μ)).toRepresentation.character
@@ -126,16 +126,16 @@ private theorem intCast_character_spechtSubrepresentation (D : YoungDiagram)
   rw [h]
   exact (congrFun (c.repr_sum_self (fun S => (b.repr v S : R))) T).symm
 
-/-- **The integer character of `S^μ` casts to the trace on `S^μ` over `R`.** This is an
-explicit rewrite rather than a `simp` lemma so that casts of ordinary character formulas
-are not expanded into traces over arbitrary rings. -/
+-- Simplify the character before `FDRep.of_ρ'` unfolds the action of `spechtModule`.
+/-- **The integer character of `S^μ` casts to the trace on `S^μ` over `R`.** Simplification
+reads this backwards, reducing native characters to casts of the ordinary character. -/
+@[simp↓ ←]
 theorem spechtChar_cast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     (spechtChar μ σ : R) = Representation.character (spechtModule (R := R) μ).ρ σ := by
   rw [character_spechtModule_apply, ← intCast_character_spechtSubrepresentation]
   refine congrArg (Int.cast : ℤ → R) (Int.cast_injective (α := ℚ) ?_)
-  rw [spechtChar_def, FDRep.intCharacter_cast]
-  exact (character_spechtModule_apply (R := ℚ) μ σ).trans
-    (intCast_character_spechtSubrepresentation _ _).symm
+  rw [spechtChar_def, FDRep.intCharacter_cast, ← FDRep.character_ρ,
+    character_spechtModule_apply, intCast_character_spechtSubrepresentation]
 
 /-- **The integer character is a class function.** -/
 @[simp]
@@ -171,23 +171,19 @@ theorem spechtChar_one_pos (μ : n.Partition) : 0 < spechtChar μ 1 := by
   rw [spechtChar_one]
   exact_mod_cast finrank_spechtModule_pos μ
 
-/-- **The character of the Specht module of a diagram**: for a Young diagram `D`, the character of
-`TauCeti.spechtSubrepresentation D`, a representation of the permutations of its `D.card` cells,
-is the integer character of the shape partition of `D` cast into `R`. This is
-`TauCeti.character_spechtModule_apply` with the transport along
-`YoungDiagram.ofPartition (shapePartition D) = D` removed, which is what lets results about the
-diagram-indexed Specht modules be read against `χ^μ`. -/
+-- As above, match the character before simplification of the underlying submodule.
+/-- **The character of the Specht module of a diagram.** The action on
+`TauCeti.spechtSubrepresentation D` relabels tableau entries in `Fin D.card`. Its trace is the
+integer character of the shape partition of `D` cast into `R`. -/
+@[simp↓ ←]
 theorem spechtChar_shapePartition (D : YoungDiagram) (σ : Equiv.Perm (Fin D.card)) :
     (spechtChar (shapePartition D) σ : R) =
       (spechtSubrepresentation (R := R) D).toRepresentation.character σ := by
-  rw [spechtChar_cast, character_spechtModule_apply]
-  -- transport along an equality of diagrams is the identity once the equality is `rfl`
-  suffices h : ∀ (D' : YoungDiagram), D' = D → ∀ (p : D.card = D'.card),
-      (spechtSubrepresentation (R := R) D').toRepresentation.character ((finCongr p).permCongr σ) =
-        (spechtSubrepresentation (R := R) D).toRepresentation.character σ from
-    h _ (ofPartition_shapePartition D) _
-  rintro D' rfl p
-  rw [finCongr_refl, Equiv.permCongr_def, Equiv.refl_symm, Equiv.refl_trans, Equiv.trans_refl]
+  rw [spechtChar_cast, FDRep.of_ρ']
+  let e := spechtSubrepresentationCongr (R := R) (ofPartition_shapePartition D)
+    (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
+  refine (congrFun (Representation.char_iso e) σ).trans ?_
+  simp [Equiv.permCongr_def]
 
 /-! ## Descent to the conjugacy classes -/
 
