@@ -11,10 +11,12 @@ public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Pi
 public import TauCeti.Data.Setoid.Finite
+public import TauCeti.Order.Partition.Refinement
 import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Data.Setoid.Iic
+import TauCeti.Order.Partition.Setoid
 
 /-!
 # The Möbius function of the lattice of set partitions
@@ -24,7 +26,8 @@ form the lattice `Setoid α` of set partitions of `α`. For finite `α` this lat
 this file computes its Möbius function: for `σ ≤ π`,
 `μ(σ, π) = ∏_B (-1) ^ (k_B - 1) (k_B - 1)!`, the product over the classes `B` of `π`, where `k_B`
 is the number of classes of `σ` contained in `B`. In particular `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!`
-when `α` has `n ≥ 1` elements.
+when `α` has `n ≥ 1` elements. The same value is recorded for the lattice `Finpartition s` of set
+partitions of a finite set `s`, which is isomorphic to `Setoid s`.
 
 The proof has three steps.
 * An upper interval `[r, s]` is the interval `[⊥, t]` of the lattice of equivalence relations on
@@ -45,6 +48,8 @@ The proof has three steps.
 * `Setoid.mu_eq_prod_mu_comap`: for `σ ≤ π`, `μ(σ, π) = ∏_c μ(σ|_c, ⊤)` over classes `c` of `π`.
 * `TauCeti.mu_setoid`: for `σ ≤ π`, `μ(σ, π)` is the product over the classes `B` of `π` of
   `(-1) ^ (k - 1) (k - 1)!`, where `k` is the number of classes of `σ` contained in `B`.
+* `Finpartition.mu_bot_top` and `Finpartition.mu_bot_top_fin`: on the lattice of set partitions
+  of a finite set `s`, `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`, and its case `s = Fin n`.
 
 ## References
 
@@ -180,6 +185,29 @@ theorem mu_eq_prod_mu_comap {𝕜 : Type*} [CommRing 𝕜] {σ π : Setoid α}
   simp only [Pi.top_apply]
 
 end Setoid
+
+namespace Finpartition
+
+/-- **The Möbius function of the partition lattice.** On the lattice of set partitions of a finite
+set `s`, the Möbius function takes the value `μ(⊥, ⊤) = (-1) ^ (#s - 1) (#s - 1)!`. For `s = ∅`
+both sides are `1`. This is the value `Setoid.mu_bot_top` for the lattice of equivalence relations,
+transported along `Finpartition.equivSetoidCoe`. -/
+theorem mu_bot_top {α R : Type*} [DecidableEq α] [Ring R] (s : Finset α) :
+    mu R (⊥ : Finpartition s) ⊤ = (-1) ^ (#s - 1) * ((#s - 1).factorial : R) := by
+  classical
+  let _ := Fintype.ofFinite (Setoid s)
+  let _ : LocallyFiniteOrder (Setoid s) := .ofFiniteIcc fun _ _ => Set.toFinite _
+  rw [← (Finpartition.equivSetoidCoe s).mu_map, map_bot, map_top, Setoid.mu_bot_top,
+    Nat.card_eq_finsetCard]
+
+/-- **The Möbius function of `Π_n`.** On the lattice of set partitions of `Fin n`, the Möbius
+function takes the value `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!`. -/
+theorem mu_bot_top_fin {R : Type*} [Ring R] (n : ℕ) :
+    mu R (⊥ : Finpartition (univ : Finset (Fin n))) ⊤ =
+      (-1) ^ (n - 1) * ((n - 1).factorial : R) := by
+  rw [mu_bot_top, card_univ, Fintype.card_fin]
+
+end Finpartition
 
 namespace TauCeti
 
