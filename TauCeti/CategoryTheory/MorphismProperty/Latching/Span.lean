@@ -79,7 +79,7 @@ private lemma exists_lift_leg (I J : MorphismProperty C)
       I i → J p → HasLiftingProperty i p)
     {K : Type*} [Category* K] {i j : K} (f : i ⟶ j)
     {S T X Y : K ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y)
-    (d : ArrowLatchingData (legArrow f φ)) (hd : I d.corner)
+    (d : ArrowLatchingData (legArrow f φ)) (hd : I d.ι)
     (hπ : J.functorCategory K π) {a : S ⟶ X} {b : T ⟶ Y}
     (sq : CommSq a φ π b) (l : T.obj i ⟶ X.obj i)
     (hl : φ.app i ≫ l = a.app i) (hp : l ≫ π.app i = b.app i) :
