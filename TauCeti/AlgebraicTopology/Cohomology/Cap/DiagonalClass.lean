@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Cap.Cross
+public import TauCeti.AlgebraicTopology.Cohomology.Cap.Cross.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 
 /-!
@@ -91,7 +91,9 @@ private theorem singularHomologyMap_prodSwap_singularHomologyCrossBilinear_singu
           ((of A).singularCapLinearMap k (add_zero p) b α) c) =
       ((of A).singularKronecker k p α).hom b •
         ContinuousMap.singularHomologyMap k n ⟨fun x ↦ (x, x₀), by fun_prop⟩ c := by
-  -- The class `b ⌢ α` of degree zero is `⟨α, b⟩` times the class of `x₀`.
+  -- The class `b ⌢ α` of degree zero is `⟨α, b⟩` times the class of `x₀`. The section is taken at
+  -- `ModuleCat.of k k` and the augmentation of `b ⌢ α` at `𝟙_ (ModuleCat k)`, which is
+  -- `ModuleCat.of k k` by definition.
   have h0 : (of A).singularCapLinearMap k (add_zero p) b α =
       singularHomology₀Section (ModuleCat.of k k) (X := of A) x₀
         (((of A).singularKronecker k p α).hom b) :=
@@ -104,9 +106,15 @@ private theorem singularHomologyMap_prodSwap_singularHomologyCrossBilinear_singu
     (singularHomologyCrossBilinear k (of A) (of A) 0 n n (zero_add n) t c)) h0).trans ?_
   refine (congrArg _
     (singularHomologyCrossBilinear_singularHomology₀Section_left k n x₀ _ c)).trans ?_
+  have hx : (ContinuousMap.prodSwap : C(A × A, A × A)).comp ⟨fun y ↦ (x₀, y), by fun_prop⟩ =
+      ⟨fun x ↦ (x, x₀), by fun_prop⟩ := by
+    ext <;> simp
   rw [map_smul]
-  exact congrArg (_ • ·) (ContinuousMap.singularHomologyMap_comp (k := k)
-    (n := n) .prodSwap ⟨fun y ↦ (x₀, y), by fun_prop⟩ c).symm
+  -- `c` lies in the object of `singularHomologyFunctor`, which is by definition the homology module
+  -- on which `ContinuousMap.singularHomologyMap` acts, so `rw` cannot match the composition lemma.
+  exact congrArg (_ • ·) ((ContinuousMap.singularHomologyMap_comp (k := k) (n := n) .prodSwap
+    ⟨fun y ↦ (x₀, y), by fun_prop⟩ c).symm.trans
+      (congrArg (fun g ↦ ContinuousMap.singularHomologyMap k n g c) hx))
 
 /-- **Evaluating a class supported near the diagonal on a cross product.** Let `D ∈ Hⁿ(A × A; k)`,
 for a path-connected space `A`, and let `α ∈ Hᵖ(A; k)` be a class whose pull-backs along the two
@@ -152,6 +160,7 @@ theorem singularKronecker_singularHomologyCrossBilinear_singularCapLinearMap [Pa
   have hsw := singularHomologyMap_prodSwap_singularHomologyCrossBilinear k p n (p + n) rfl b c
   have hsw0 := singularHomologyMap_prodSwap_singularHomologyCrossBilinear_singularCapLinearMap c b
     α x₀
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hsw hsw0
   rw [hs] at h3
   rw [singularKronecker_naturality] at h2
   refine h1.symm.trans ((hD _).trans ?_)

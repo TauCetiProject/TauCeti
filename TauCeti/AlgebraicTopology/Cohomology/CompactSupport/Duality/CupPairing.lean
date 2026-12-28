@@ -65,7 +65,7 @@ of the presentation of the `ℤ`-linear structure (`TopCat.singularCap_eqToHom`)
 * `TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`: capping with
   the integral fundamental class `[M]_ℤ` is bijective.
 * `TauCeti.HomologicalOrientation.exists_singularKronecker_intFundamentalClass_eq_one`: some
-  integral cohomology class has the value `1` on `[M]_ℤ`, for `M` path-connected.
+  integral cohomology class has the value `1` on `[M]_ℤ`, for `M` nonempty.
 * `TauCeti.HomologicalOrientation.exists_forall_singularCupPairing_eq_singularKronecker`: every
   integral homology class has a Poincaré dual for the cup pairing on `[M]_ℤ`.
 * `TauCeti.HomologicalOrientation.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum`:
@@ -148,16 +148,17 @@ theorem poincareDualEquiv_apply {p q : ℕ} (h : p + q = n)
       (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn) α :=
   (rfl)
 
-/-- Some integral cohomology class has the value `1` on the fundamental class of a closed oriented
-path-connected manifold: the Poincaré dual of the class of a point. -/
-theorem exists_singularKronecker_intFundamentalClass_eq_one [PathConnectedSpace M] :
+/-- Some integral cohomology class has the value `1` on the fundamental class of a nonempty
+closed oriented manifold: the Poincaré dual of the class of a point. -/
+theorem exists_singularKronecker_intFundamentalClass_eq_one [Nonempty M] :
     ∃ α : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n,
       ((TopCat.of M).singularKronecker ℤ n α).hom (o.intFundamentalClass hn) = 1 := by
-  obtain ⟨x₀⟩ := (inferInstance : Nonempty M)
+  obtain ⟨x₀⟩ := ‹Nonempty M›
   refine ⟨(o.poincareDualEquiv hn (add_zero n)).symm
     (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x₀ (1 : ℤ)), ?_⟩
   rw [← TopCat.singularHomology₀ε_singularCapLinearMap, ← o.poincareDualEquiv_apply,
     LinearEquiv.apply_symm_apply]
+  -- The augmentation is taken at `𝟙_ (ModuleCat ℤ)`, which is `ModuleCat.of ℤ ℤ` by definition.
   exact singularHomology₀Section_singularHomology₀ε_apply ℤ (TopCat.of M) (ModuleCat.of ℤ ℤ) x₀ 1
 
 /-- **Poincaré duals of integral homology classes.** On a closed manifold `M` of dimension `n` with

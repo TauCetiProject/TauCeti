@@ -30,7 +30,7 @@ evaluates the cochain on the first tensor factor.
 
 This is the algebraic half of the formula for the cap product of a homology cross product with a
 class pulled back from the first factor,
-`TauCeti.AlgebraicTopology.Cohomology.Cap.Cross`; the other half is the coassociativity of the
+`TauCeti.AlgebraicTopology.Cohomology.Cap.Cross.Basic`; the other half is the coassociativity of the
 Alexander–Whitney map.
 
 ## Main results

@@ -39,8 +39,6 @@ Poincaré dual of `α`, and `⟨α, b⟩` is an intersection number.
 
 ## Main results
 
-* `TauCeti.singularCupPairing_singularCohomologyMap_tubeExtension`: the cup product of the extended
-  class with a class pulled back along a retraction of the tube's core.
 * `TauCeti.singularKronecker_tubeExtension_diagonal`: the evaluation of the diagonal class on
   `(c ⌢ α) × b`.
 * `TauCeti.singularKronecker_tubeExtension_diagonal_slice`: the evaluation of a normalised diagonal
@@ -88,30 +86,6 @@ variable {K : Type w} [CommRing K] {X : Type w} [TopologicalSpace X]
   (hΦδ : ∀ b, Φ (zeroSection F E b) = δ b) (hδ : IsClosed (range δ)) {n : ℕ}
   (u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n)
 
-/-- **The extended class against a class pulled back along a retraction.** Let `Φ` be a tube around
-`δ : X → X × X`, let `r : X × X → X` satisfy `r ∘ δ = id`, and let `u` be a class of the Thom pair
-of degree `n`, with extension `D` to `X × X`. Then `⟨r^*α ⌣ D, z⟩ = (-1)ᵖⁿ ⟨α, i^! z⟩` for
-`α ∈ Hᵖ(X)`, where `i^!` is the shriek map of the tube. -/
-theorem singularCupPairing_singularCohomologyMap_tubeExtension {p m : ℕ} (h : n + p = m)
-    (h' : p + n = m) {r : C(X × X, X)} (hr : r.comp δ = ContinuousMap.id X)
-    (α : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) p)
-    (z : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (𝟙_ (ModuleCat.{w} K))).obj
-      (TopCat.of (X × X))) :
-    (TopCat.of (X × X)).singularCupPairing K h' z
-        (TopCat.singularCohomologyMap (TopCat.ofHom r) p α)
-        (tubeExtension (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) F E hΦ hΦδ hδ n u) =
-      (-1) ^ (p * n) * ((TopCat.of X).singularKronecker K p α).hom
-        (tubeShriek F E (𝟙_ (ModuleCat.{w} K)) hΦ hΦδ hδ n p m h u z) := by
-  have hα : TopCat.singularCohomologyMap (TopCat.ofHom δ) p
-      (TopCat.singularCohomologyMap (TopCat.ofHom r) p α) = α :=
-    TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
-      (by rw [← TopCat.ofHom_comp, hr, TopCat.ofHom_id]) α
-  have h1 := ConcreteCategory.congr_hom (singularKronecker_singularCup_tubeExtension F E
-    (𝟙_ (ModuleCat.{w} K)) hΦ hΦδ hδ h u (TopCat.singularCohomologyMap (TopCat.ofHom r) p α)) z
-  rw [hα] at h1
-  rw [TopCat.singularCupPairing_gradedComm _ K h h', TopCat.singularCupPairing_apply, mul_comm n p]
-  exact congrArg (_ * ·) h1
-
 /-- **The diagonal class on a cap product times a class.** Let `Φ` be a tube around the diagonal of
 a path-connected space `X`, and `D` the extension to `X × X` of a class of degree `n` of the Thom
 pair. Then `⟨D, (c ⌢ α) × b⟩ = (-1)ᵖⁿ ⟨α, b⟩ ⟨D, c × [x₀]⟩`, where `c × [x₀]` is the image of `c ∈
@@ -133,9 +107,9 @@ theorem singularKronecker_tubeExtension_diagonal [PathConnectedSpace X]
           (ContinuousMap.singularHomologyMap K n ⟨fun x ↦ (x, x₀), by fun_prop⟩ c)) := by
   refine TopCat.singularKronecker_singularHomologyCrossBilinear_singularCapLinearMap h h' _ α
     (fun z ↦ ?_) c b x₀
-  exact (singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ u (add_comm n p) rfl
+  exact (singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ (add_comm n p) rfl u
     (r := ContinuousMap.fst) (ContinuousMap.ext fun x ↦ congrArg Prod.fst (hδx x)) α z).trans
-    (singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ u (add_comm n p) rfl
+    (singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ (add_comm n p) rfl u
       (r := ContinuousMap.snd) (ContinuousMap.ext fun x ↦ congrArg Prod.snd (hδx x)) α z).symm
 
 /-- **The diagonal class on a slice.** Suppose that the shriek map of a tube around the diagonal
@@ -157,7 +131,7 @@ theorem singularKronecker_tubeExtension_diagonal_slice [PathConnectedSpace X]
   obtain ⟨α, hα⟩ := hc
   have h1 := singularKronecker_tubeExtension_diagonal hΦ hΦδ hδ u hδx (add_zero n) (zero_add n) α
     c c x₀
-  have h2 := singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ u rfl rfl
+  have h2 := singularCupPairing_singularCohomologyMap_tubeExtension hΦ hΦδ hδ rfl rfl u
     (r := ContinuousMap.fst) (ContinuousMap.ext fun x ↦ congrArg Prod.fst (hδx x)) α
     (TopCat.singularHomologyCrossBilinear K (TopCat.of X) (TopCat.of X) n n (n + n) rfl c c)
   have h3 := TopCat.singularCupPairing_singularCohomologyMap_fst_singularHomologyCrossBilinear
@@ -324,6 +298,9 @@ private theorem evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq
   · refine (singularKronecker_tubeExtension_eqToHom_uliftInt hΦ hΦδ hδ oX hn u _ hL).symm.trans ?_
     rw [HomologicalOrientation.intFundamentalClass_prod hn hn] at hsh
     let : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+    -- The slice lemma is stated with `ContinuousMap.singularHomologyMap` and the goal with the map
+    -- of `singularHomologyFunctor`; they agree by definition
+    -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`).
     exact singularKronecker_tubeExtension_diagonal_slice hΦ hΦδ hδ _ hδx _
       (oX.exists_singularKronecker_intFundamentalClass_eq_one hn) hsh x₀
   · refine (intersectionPairing_eq_singularKronecker_tubeExtension oX hn hΦ hΦδ hδ hδx rfl hsh
@@ -331,6 +308,8 @@ private theorem evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq
     refine Eq.trans ?_
       (singularKronecker_tubeExtension_eqToHom_uliftInt hΦ hΦδ hδ (oM.prod hM oN) _ u _ hL)
     refine congrArg _ ?_
+    -- The product `TopCat.of X ⊗ TopCat.of X` of the lemma is `TopCat.of (X × X)` by definition,
+    -- so the lemma is applied with `exact` and explicit `X` and `Y`.
     exact (HomologicalOrientation.map_prodMap_intFundamentalClass_prod hM hN oM oN
       (X := TopCat.of X) (Y := TopCat.of X) f g).symm
 

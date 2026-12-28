@@ -26,10 +26,10 @@ many pairs `(x, y)`, then the homological intersection number of the two maps is
 
 (`TauCeti.HomologicalOrientation.`
 `intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex`). The local index at `(x, y)`
-(`TauCeti.HomologicalOrientation.intersectionIndex`) is the local index of the difference `φ (f x')
-- φ (g y')`, a map of oriented `2p`-manifolds with an isolated zero at `(x, y)`, for a chart `φ` of
-`X` around the common value which carries `oX` to the chosen orientation of the model space
-(`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`). No transversality or
+(`TauCeti.HomologicalOrientation.intersectionIndex`) is the local index of the difference
+`φ (f x') - φ (g y')`, a map of oriented `2p`-manifolds with an isolated zero at `(x, y)`, for a
+chart `φ` of `X` around the common value which carries `oX` to the chosen orientation of the model
+space (`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`). No transversality or
 smoothness of `f` and `g` is needed, and the maps need not be injective: each branch through a
 common value counts separately. For `p = 2`, maps of surfaces into a four-manifold, the global sign
 is `+`
