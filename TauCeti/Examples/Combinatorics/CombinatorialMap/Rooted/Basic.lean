@@ -95,16 +95,14 @@ example : (swap 0 1 : Perm (Fin 2)) • loop = loop ∧ ∀ d : Fin 2, swap 0 1 
   · rw [smul_α, loop, ofFinTwo]
     decide
 
-/-- The map made of two disjoint edges is not connected: exchanging the darts `2` and `3` is a
-symmetry that fixes the dart `0`. -/
-theorem not_isConnected_twoEdges : ¬ twoEdges.IsConnected := by
-  have h : (swap 2 3 : Perm (Fin 4)) • twoEdges = twoEdges := by
-    refine CombinatorialMap.ext ?_ ?_
-    · rw [smul_σ, twoEdges, ofFinFour]
-      decide
-    · rw [smul_α, twoEdges, ofFinFour]
-      decide
-  intro hM
-  exact absurd (hM.eq_one_of_smul_eq_of_apply_eq h (r := 0) (by decide)) (by decide)
+-- Exchanging the darts `2` and `3` is a symmetry of the map made of two disjoint edges that fixes
+-- the dart `0`. This map is not connected.
+example : (swap 2 3 : Perm (Fin 4)) • twoEdges = twoEdges ∧ swap 2 3 (0 : Fin 4) = 0 ∧
+    ¬ twoEdges.IsConnected := by
+  refine ⟨CombinatorialMap.ext ?_ ?_, by decide, not_isConnected_twoEdges⟩
+  · rw [smul_σ, twoEdges, ofFinFour]
+    decide
+  · rw [smul_α, twoEdges, ofFinFour]
+    decide
 
 end TauCeti.Examples.CombinatorialMap
