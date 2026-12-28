@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
 import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The energy ceiling for Floer pairs of pants in a monotone manifold
@@ -36,9 +35,11 @@ namespace `TauCeti.SmoothTwoForm`). On a monotone manifold this file proves the 
 
   with the signs of the ends. The sum depends only on the orbits, so Floer pairs of pants with the
   same orbits and the same index have the same energy up to the curvature terms.
-* **The uniform estimate.** If the contractible orbits of the `H_q` are nondegenerate, there are
-  finitely many of them, and `E(u) - (τ / 2) I(u)` is bounded by a constant which depends on `K`,
-  and not on `J`, on `u` or on its orbits.
+* **The uniform estimate.** If every `H_q` has finitely many contractible orbits, then
+  `E(u) - (τ / 2) I(u)` is bounded by a constant which depends on `K`, and not on `J`, on `u` or on
+  its orbits. Nondegenerate orbits are finitely many
+  (`SmoothTwoForm.IsNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField`, in
+  the namespace `TauCeti`).
 * **The energy ceiling.** So if `τ ≥ 0`, one constant bounds the energies of all Floer pairs of
   pants with `I(u) ≤ N`. The rigid counts of the pair-of-pants product and the one-dimensional
   moduli spaces behind its chain-level identities only involve Floer pairs of pants of index at
@@ -208,21 +209,20 @@ variable (hσ : σ.IsSymplectic) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mext
     K w x = H q (q.endCoord w).im x • q.endAngularForm w)
   (hH : ∀ q, Periodic (H q) 1)
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
-  (hnd : ∀ q, ∀ γ ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (γ 0))
+  (hfin : ∀ q,
+    (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1).Finite)
 
-include hσ ha hc hτ hK hKH hH hHs hnd
+include hσ ha hc hτ hK hKH hH hHs hfin
 
 /-- **On a monotone manifold the energy of a Floer pair of pants is `τ / 2` times its index, up to a
 uniform constant.** Let `(M, σ)` be a closed connected symplectic manifold in which the integral of
 `σ` over every sphere is `τ` times its first Chern number. Let `K` be a smooth perturbation on the
 pair of pants, equal to `H_q(t) dt` beyond the height `T₀` on every end `q`, for smooth one-periodic
-Hamiltonians `H_q` whose contractible one-periodic orbits are nondegenerate. There is a constant `C`
-such that `|E(u) - (τ / 2) (2 c₁(A_u) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞))| ≤ C` for all
-smooth `J` tamed by `σ` and cylindrical beyond some height `T₁` on every end, whatever `T₁`, all
-contractible orbits `x_q` with cap classes `κ_q`, and all Floer pairs of pants `u` with these
-orbits. -/
+Hamiltonians `H_q` with finitely many contractible one-periodic orbits, for example nondegenerate
+ones. There is a constant `C` such that
+`|E(u) - (τ / 2) (2 c₁(A_u) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞))| ≤ C` for all smooth `J`
+tamed by `σ` and cylindrical beyond some height `T₁` on every end, whatever `T₁`, all contractible
+orbits `x_q` with cap classes `κ_q`, and all Floer pairs of pants `u` with these orbits. -/
 theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le :
     let μ (q : Puncture) (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) : ℤ :=
       CappedOrbit.grading
@@ -246,10 +246,7 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_l
           τ / 2 * ((2 * PeriodGroup.chern _ _ (hu.productClass κ) + μ .zero ⟨x .zero, κ .zero⟩ +
             μ .one ⟨x .one, κ .one⟩ - μ .inf ⟨x .inf, κ .inf⟩ : ℤ) : ℝ)| ≤ C := by
   intro μ
-  have hfin (q : Puncture) :
-      Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
-    hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-      ((hHs q).of_le (by simp)) (hnd q)
+  have (q : Puncture) := (hfin q).to_subtype
   let A (q : Puncture) (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) : ℝ :=
     CappedOrbit.action
       (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hσ₁ hdσ ha
@@ -310,7 +307,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le (hτ₀ : 0 
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤ C := by
   intro μ
   obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
-    hσ ha hc hτ hK hKH hH hHs hnd
+    hσ ha hc hτ hK hKH hH hHs hfin
   refine ⟨τ / 2 * N + C, fun T₁ J Jq hJ hJt hJe x κ u hu hN ↦ ?_⟩
   linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,
     mul_le_mul_of_nonneg_left (Int.cast_le (R := ℝ).2 hN) (div_nonneg hτ₀ zero_le_two)]
@@ -341,7 +338,7 @@ theorem exists_forall_le_index_of_isFloerPairOfPants (hτ₀ : 0 < τ) :
           μ .one ⟨x .one, κ .one⟩ - μ .inf ⟨x .inf, κ .inf⟩ := by
   intro μ
   obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
-    hσ ha hc hτ hK hKH hH hHs hnd
+    hσ ha hc hτ hK hKH hH hHs hfin
   refine ⟨⌊-C / (τ / 2)⌋, fun T₁ J Jq hJ hJt hJe x κ u hu ↦ Int.cast_le (R := ℝ).1 ?_⟩
   refine (Int.floor_le _).trans ((div_le_iff₀' (half_pos hτ₀)).2 ?_)
   linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
 import TauCeti.Geometry.Symplectic.Floer.Chart
 
 /-!
