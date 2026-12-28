@@ -139,9 +139,10 @@ private theorem bockstein_mul_mem {d : ℕ} {x : OddPrimeSteenrodAlgebra p}
     · simpa using bocksteinProd_mem_admissibleSpan hl hd
     · simp) hx
 
-/-- The products `P^(k - c) P^c β^ε ⋯` and `P^(k - c) β P^c β^ε ⋯` which occur on the right hand
-side of the Adem relations are sums of admissible products if every `P^i` maps sums of admissible
-products of smaller degree to sums of admissible products. -/
+/-- The products `P^(k + j - c) P^c β^ε ⋯` and `P^(k + j - c) β P^c β^ε ⋯` with `c < j`, which occur
+on the right hand side of the Adem relations for `P^k P^j β^ε ⋯` and `P^k β P^j β^ε ⋯`, are sums of
+admissible products if every `P^i` maps sums of admissible products of smaller degree to sums of
+admissible products. -/
 private theorem reducedPower_mul_mul_bocksteinProd_mem {n : ℕ}
     (H : ∀ n' < n, ∀ (i : ℕ), ∀ x ∈ admissibleSpan p n',
       reducedPower i * x ∈ admissibleSpan p (i + n'))
@@ -304,11 +305,10 @@ private theorem tensorReducedPower_tmul_sub_mem_lowerTerms (T : ℕ → B) (m i 
     -- The first term of the commutation relation, with `Qₖ` unchanged, is lower.
     have h₁ : tensorReducedPower T i ((L.map (primitive p)).prod ⊗ₜ y) ∈
         lowerTerms p B m ((L.map (· + (m + 1))).sum + 1) := by
-      rw [← sub_add_cancel (tensorReducedPower T i _)]
-      refine add_mem (lowerTerms_mono (Nat.le_succ _) (ih i)) ?_
+      refine (Submodule.sub_mem_iff_left _ ?_).1 (lowerTerms_mono (Nat.le_succ _) (ih i))
       split_ifs
-      · exact tmul_mem_lowerTerms (by rw [sum_map_add_one_map_add]; exact Nat.lt_succ_self _) _
-      · exact zero_mem _
+      exacts [tmul_mem_lowerTerms (Nat.lt_succ_of_le (sum_map_add_one_map_add L m).le) _,
+        zero_mem _]
     replace h₁ := primitive_mul_mem_lowerTerms k h₁
     rw [List.map_cons (f := primitive p), List.prod_cons, hmul, tensorReducedPower_primitive_mul,
       add_sub_assoc]
@@ -339,11 +339,10 @@ private theorem tensorReducedPower_mem_lowerTerms (T : ℕ → B) (i : ℕ) {m n
   refine (Submodule.span_le (p := (lowerTerms p B m n).comap (tensorReducedPower T i))).2 ?_ hz
   rintro _ ⟨L, y, hL, rfl⟩
   simp only [Submodule.comap_coe, Set.mem_preimage, SetLike.mem_coe]
-  rw [← sub_add_cancel (tensorReducedPower T i _)]
-  refine add_mem (lowerTerms_mono hL.le (tensorReducedPower_tmul_sub_mem_lowerTerms T m i L y)) ?_
+  refine (Submodule.sub_mem_iff_left _ ?_).1
+    (lowerTerms_mono hL.le (tensorReducedPower_tmul_sub_mem_lowerTerms T m i L y))
   split_ifs
-  · exact tmul_mem_lowerTerms (by rwa [sum_map_add_one_map_add]) _
-  · exact zero_mem _
+  exacts [tmul_mem_lowerTerms (by rwa [sum_map_add_one_map_add]) _, zero_mem _]
 
 /-- The coordinate at `s` in `Λ(Q₀, Q₁, …)` vanishes on the terms lower than `s`. -/
 private theorem repr_eq_zero_of_mem_lowerTerms {n : ℕ} {s : Finset ℕ} (hs : n ≤ ∑ i ∈ s, i)
