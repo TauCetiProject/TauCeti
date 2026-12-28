@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.NumberTheory.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.Algebra.Order.Ring.Square
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -57,18 +59,6 @@ public section
 open NumberField.Units
 
 namespace TauCeti.WInvariant
-
-/-- An even integer `i ≠ 0` has positive dyadic valuation. -/
-private theorem one_le_padicValInt_two {i : ℤ} (hi : i ≠ 0) (h : Even i) : 1 ≤ padicValInt 2 i :=
-  ((padicValInt_dvd_iff 1 i).1 (by simpa using h.two_dvd)).resolve_left hi
-
-/-- A fourth cyclotomic extension contains a primitive fourth root of unity, so if it has no
-primitive `2 ^ (a + 1)`-th root of unity, then `a ≥ 2`. -/
-private theorem two_le_of_forall_not_isPrimitiveRoot (F E : Type*) [Field F] [Field E] [Algebra F E]
-    [IsCyclotomicExtension {4} F E] {a : ℕ} (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) :
-    2 ≤ a :=
-  have : IsCyclotomicExtension {2 ^ 2} F E := by rwa [show 2 ^ 2 = 4 by norm_num]
-  IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot F hmax
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [Normal F K] {i : ℤ}
 
@@ -140,7 +130,7 @@ fourth cyclotomic extension of `F`, of degree one, with a primitive `2 ^ a`-th b
 theorem natCard_primary_two_of_isSquare_neg_one (hF : IsSquare (-1 : F))
     (hζ : IsPrimitiveRoot ζ (2 ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1)))
     (hi : i ≠ 0) : Nat.card (primary F K i 2) = 2 ^ (a + padicValInt 2 i) := by
-  have ha := two_le_of_forall_not_isPrimitiveRoot F E hmax
+  have ha := IsCyclotomicExtension.two_le_of_forall_not_isPrimitiveRoot F hmax
   refine natCard_primary_eq_pow_add_padicValInt hi fun m _ ↦ ?_
   rw [torsionBy_two_pow_le_iff_of_not_isExceptional E (IsExceptional.not_of_sqrt_neg_one_mem hF) hζ
     hmax (by omega), (IsCyclotomicExtension.finrank_four_eq_one_iff F E).2 hF, one_mul,
@@ -152,7 +142,7 @@ root of unity. For even `i ≠ 0`, the `2`-primary part of `W_i(F)` has order `2
 theorem natCard_primary_two_of_isExceptional (hF : IsExceptional F)
     (hζ : IsPrimitiveRoot ζ (2 ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1)))
     (hi : i ≠ 0) (h2 : Even i) : Nat.card (primary F K i 2) = 2 ^ (a + padicValInt 2 i) := by
-  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_two hi h2
+  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_of_dvd (by norm_num) hi h2.two_dvd
   refine natCard_primary_eq_pow_add_padicValInt hi fun m hm ↦ ?_
   rw [torsionBy_two_pow_le_iff_of_isExceptional E hF hζ hmax (by omega), Nat.add_sub_cancel_left]
 
@@ -165,8 +155,8 @@ theorem natCard_primary_two_of_not_isExceptional (hF : ¬ IsExceptional F)
     (hF' : ¬ IsSquare (-1 : F)) (hζ : IsPrimitiveRoot ζ (2 ^ a))
     (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) (hi : i ≠ 0) (h2 : Even i) :
     Nat.card (primary F K i 2) = 2 ^ (a + padicValInt 2 i - 1) := by
-  have ha := two_le_of_forall_not_isPrimitiveRoot F E hmax
-  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_two hi h2
+  have ha := IsCyclotomicExtension.two_le_of_forall_not_isPrimitiveRoot F hmax
+  have hv : 1 ≤ padicValInt 2 i := one_le_padicValInt_of_dvd (by norm_num) hi h2.two_dvd
   rw [show a + padicValInt 2 i - 1 = a - 1 + padicValInt 2 i by omega]
   refine natCard_primary_eq_pow_add_padicValInt hi fun m hm ↦ ?_
   rw [torsionBy_two_pow_le_iff_of_not_isExceptional E hF hζ hmax (by omega),
@@ -212,6 +202,6 @@ theorem natCard_primary_two_rat (K : Type*) [Field K] [Algebra ℚ K] [Normal �
       show 4 = 2 ^ 2 by norm_num, Nat.prime_two.factorization_pow, Finsupp.single_eq_same]
   rw [natCard_primary_two_of_numberField (CyclotomicField 4 ℚ) hi, ite_eq_right,
     ite_eq_left IsExceptional.rat, hfac]
-  exact fun h ↦ IsExceptional.not_of_sqrt_neg_one_mem h .rat
+  exact not_isSquare_neg_one
 
 end TauCeti.WInvariant

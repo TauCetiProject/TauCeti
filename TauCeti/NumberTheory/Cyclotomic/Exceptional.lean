@@ -214,7 +214,7 @@ theorem exponent_aut (h : IsExceptional F) (E : Type*) [Field E] [Algebra F E]
   have := h.charZero
   have : CharZero E := charZero_of_injective_algebraMap (algebraMap F E).injective
   have : IsCyclotomicExtension {2 ^ 2} F E := by rwa [show 2 ^ 2 = 4 by norm_num]
-  have ha : 2 ≤ a := IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot F hmax
+  have ha : 2 ≤ a := IsCyclotomicExtension.two_le_of_forall_not_isPrimitiveRoot F hmax
   have : IsAbelianGalois F L := IsCyclotomicExtension.isAbelianGalois {2 ^ ν} F L
   have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {2 ^ ν} F L
   have hcard : Nat.card Gal(L/F) = 2 ^ (ν - a + 1) := by
@@ -238,8 +238,7 @@ theorem exponent_aut (h : IsExceptional F) (E : Type*) [Field E] [Algebra F E]
   have : FiniteDimensional E M := IsCyclotomicExtension.finiteDimensional {2 ^ ν} E M
   have : IsGalois E M := IsCyclotomicExtension.isGalois {2 ^ ν} E M
   have hcycE : IsCyclic Gal(M/E) := not_imp_comm.1 (of_not_isCyclic ν M) <|
-    not_of_sqrt_neg_one_mem
-      ⟨_, (sq _).symm.trans (IsCyclotomicExtension.zeta_spec 4 F E).sq_eq_neg_one |>.symm⟩
+    not_of_sqrt_neg_one_mem (IsCyclotomicExtension.isSquare_neg_one F E)
   obtain ⟨r, hr⟩ := IsCyclotomicExtension.exists_injective_monoidHom_aut (n := 2 ^ ν) F E M L
   have hdvd := Monoid.exponent_dvd_of_monoidHom r hr
   rw [IsCyclic.exponent_eq_card, IsGalois.card_aut_eq_finrank, hexp,

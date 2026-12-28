@@ -87,7 +87,9 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     obtain ⟨-, hp, hℓ2, hdvd⟩ := Finset.mem_filter.1 hℓ
     have : Fact ℓ.Prime := ⟨hp⟩
     rw [WInvariant.natCard_primary_rat K hℓ2 hi, ite_eq_left hdvd]
-  · simpa [Nat.prime_two] using fun ℓ _ hp _ _ ↦ hp
+  · intro ℓ hℓ
+    rcases Finset.mem_insert.1 hℓ with rfl | hℓ
+    exacts [Nat.prime_two, (Finset.mem_filter.1 hℓ).2.1]
   · intro ℓ hp hℓ
     simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_range, not_or, not_and] at hℓ
     refine primary_rat_eq_bot K hp hℓ.1 hi fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd

@@ -38,6 +38,7 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `K` if and only if `[L : K] = φ n`.
 * `IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot`: if a `p ^ k`-th cyclotomic extension
   has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
+* `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
@@ -152,6 +153,16 @@ theorem ne_zero_of_forall_not_isPrimitiveRoot {p : ℕ} (A : Type*) {B : Type*} 
   have : IsCyclotomicExtension {p ^ 1} A B := by rwa [pow_one]
   Nat.one_le_iff_ne_zero.1 (le_of_forall_not_isPrimitiveRoot A hmax)
 
+/-- A fourth cyclotomic extension `B` of `A` contains a primitive fourth root of unity, so if it has
+no primitive `2 ^ (a + 1)`-th root of unity, then `2 ≤ a`. -/
+theorem two_le_of_forall_not_isPrimitiveRoot (A : Type*) {B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] [IsCyclotomicExtension {4} A B] {a : ℕ}
+    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) : 2 ≤ a := by
+  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
+  have : Nontrivial B := nontrivial_of_ne ζ 1 (hζ.ne_one (by norm_num))
+  have : IsCyclotomicExtension {2 ^ 2} A B := by rwa [show 2 ^ 2 = 4 by norm_num]
+  exact le_of_forall_not_isPrimitiveRoot A hmax
+
 /-- **Degrees in the `p`-power cyclotomic tower.** Let `p` be a prime and `K` a field with a
 primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity, where `a ≥ 1`, and `a ≥ 2` if
 `p = 2`. Then a `p ^ ν`-th cyclotomic extension of `K` has degree `p ^ (ν - a)`, which is `1` for
@@ -210,6 +221,13 @@ theorem finrank_prime_pow_eq_finrank_mul_pow_sub {p : ℕ} (hp : p.Prime) {k a �
     exact ⟨_, rfl, NeZero.ne _, pow_dvd_pow p hkν⟩
   rw [(algEquiv {p ^ ν} F L M).toLinearEquiv.finrank_eq, ← Module.finrank_mul_finrank F E M,
     finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ (by omega) (by grind) hmax M]
+
+/-- In a fourth cyclotomic extension `B` of `A` without zero divisors, `-1` is the square of a
+primitive fourth root of unity. -/
+theorem isSquare_neg_one (A B : Type*) [CommRing A] [CommRing B] [NoZeroDivisors B] [Algebra A B]
+    [IsCyclotomicExtension {4} A B] : IsSquare (-1 : B) := by
+  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
+  exact ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩
 
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/

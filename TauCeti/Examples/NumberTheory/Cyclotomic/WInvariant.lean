@@ -8,13 +8,14 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
-public import TauCeti.NumberTheory.NumberField.Quadratic.Model
+public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.NumberTheory.Padics.PadicVal.Int
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Checks for the numbers `w_i(F)`
@@ -75,13 +76,6 @@ theorem torsionBy_le_zero (n : ℕ) [NeZero n] :
     CyclotomicField.isCyclotomicExtension n ℚ
   torsionBy_le_of_exponent_dvd (CyclotomicField n ℚ) (dvd_zero _)
 
-/-- The value `v` of the `p`-adic valuation at `i`, checked by divisibility. -/
-private theorem padicValInt_eq {p v : ℕ} [Fact p.Prime] {i : ℤ} (h : (p : ℤ) ^ v ∣ i)
-    (h' : ¬ (p : ℤ) ^ (v + 1) ∣ i) : padicValInt p i = v := by
-  have hi : i ≠ 0 := by rintro rfl; exact h' (dvd_zero _)
-  rw [padicValInt_dvd_iff, or_iff_right hi] at h h'
-  omega
-
 section Rat
 
 /-- `w_1(ℚ) = 2`. -/
@@ -91,8 +85,9 @@ theorem wInvariant_rat_one : wInvariant ℚ (AlgebraicClosure ℚ) 1 = 2 :=
 /-- `w_2(ℚ) = 24 = 2 ^ 3 * 3`. -/
 theorem wInvariant_rat_two : wInvariant ℚ (AlgebraicClosure ℚ) 2 = 24 := by
   rw [wInvariant_rat_of_even _ (by norm_num) (by decide), show Finset.filter _ _ = {3} by decide,
-    Finset.prod_singleton, padicValInt_eq (p := 2) (v := 1) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 3) (v := 0) (by norm_num) (by norm_num)]
+    Finset.prod_singleton,
+    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num)]
   norm_num
 
 /-- `w_{-2}(ℚ) = 24`: negative weights are allowed. -/
@@ -101,33 +96,30 @@ theorem wInvariant_rat_neg_two : wInvariant ℚ (AlgebraicClosure ℚ) (-2) = 24
 
 /-- `w_4(ℚ) = 240 = 2 ^ 4 * 3 * 5`. -/
 theorem wInvariant_rat_four : wInvariant ℚ (AlgebraicClosure ℚ) 4 = 240 := by
-  have := Fact.mk Nat.prime_five
   rw [wInvariant_rat_of_even _ (by norm_num) (by decide),
     show Finset.filter _ _ = {3, 5} by decide, Finset.prod_pair (by norm_num),
-    padicValInt_eq (p := 2) (v := 2) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 3) (v := 0) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 5) (v := 0) (by norm_num) (by norm_num)]
+    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 2) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 5) (v := 0) (by norm_num) (by norm_num)]
   norm_num
 
 /-- `w_6(ℚ) = 504 = 2 ^ 3 * 3 ^ 2 * 7`. -/
 theorem wInvariant_rat_six : wInvariant ℚ (AlgebraicClosure ℚ) 6 = 504 := by
-  have := Fact.mk Nat.prime_seven
   rw [wInvariant_rat_of_even _ (by norm_num) (by decide),
     show Finset.filter _ _ = {3, 7} by decide, Finset.prod_pair (by norm_num),
-    padicValInt_eq (p := 2) (v := 1) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 3) (v := 1) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 7) (v := 0) (by norm_num) (by norm_num)]
+    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 1) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 7) (v := 0) (by norm_num) (by norm_num)]
   norm_num
 
 /-- `w_10(ℚ) = 264 = 2 ^ 3 * 3 * 11`. The prime `5` does not occur, as `5 - 1` does not divide
 `10`. -/
 theorem wInvariant_rat_ten : wInvariant ℚ (AlgebraicClosure ℚ) 10 = 264 := by
-  have := Fact.mk Nat.prime_eleven
   rw [wInvariant_rat_of_even _ (by norm_num) (by decide),
     show Finset.filter _ _ = {3, 11} by decide, Finset.prod_pair (by norm_num),
-    padicValInt_eq (p := 2) (v := 1) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 3) (v := 0) (by norm_num) (by norm_num),
-    padicValInt_eq (p := 11) (v := 0) (by norm_num) (by norm_num)]
+    padicValInt_eq_of_dvd_of_not_dvd (p := 2) (v := 1) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num),
+    padicValInt_eq_of_dvd_of_not_dvd (p := 11) (v := 0) (by norm_num) (by norm_num)]
   norm_num
 
 end Rat
@@ -150,15 +142,14 @@ private theorem isCyclotomicExtension_four : IsCyclotomicExtension {4} ℚ ℚi 
 
 private theorem finrank_gaussian : Module.finrank ℚ ℚi = 2 :=
   have := isCyclotomicExtension_four
-  IsCyclotomicExtension.finrank_four_eq_two
-    (fun h ↦ IsExceptional.not_of_sqrt_neg_one_mem h .rat) _
+  IsCyclotomicExtension.finrank_four_eq_two not_isSquare_neg_one _
 
-private theorem isSquare_neg_one_gaussian : IsSquare (-1 : ℚi) := by
+private theorem isSquare_neg_one_gaussian : IsSquare (-1 : ℚi) :=
   have := isCyclotomicExtension_four
-  exact ⟨_, (sq _).symm.trans (IsCyclotomicExtension.zeta_spec 4 ℚ ℚi).sq_eq_neg_one |>.symm⟩
+  IsCyclotomicExtension.isSquare_neg_one ℚ ℚi
 
 /-- For `i ≠ 0`, the `2`-primary part of `W_i(ℚ(i))` has order `2 ^ (2 + v₂(i))`. -/
-theorem natCard_primary_gaussian_two {i : ℤ} (hi : i ≠ 0) :
+theorem natCard_primary_two_gaussian {i : ℤ} (hi : i ≠ 0) :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) i 2) = 2 ^ (2 + padicValInt 2 i) := by
   let E := CyclotomicField 4 ℚi
   have : IsCyclotomicExtension {4} ℚi E := CyclotomicField.isCyclotomicExtension 4 ℚi
@@ -174,14 +165,14 @@ theorem natCard_primary_gaussian_two {i : ℤ} (hi : i ≠ 0) :
 /-- The `2`-primary part of `W_1(ℚ(i))` has order `4`. -/
 theorem natCard_primary_gaussian_one_two :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) 1 2) = 4 := by
-  rw [natCard_primary_gaussian_two one_ne_zero, padicValInt.one]
+  rw [natCard_primary_two_gaussian one_ne_zero, padicValInt.one]
   norm_num
 
 /-- The `2`-primary part of `W_2(ℚ(i))` has order `8`. -/
 theorem natCard_primary_gaussian_two_two :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) 2 2) = 8 := by
-  rw [natCard_primary_gaussian_two two_ne_zero,
-    padicValInt_eq (v := 1) (by norm_num) (by norm_num)]
+  rw [natCard_primary_two_gaussian two_ne_zero,
+    padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
   norm_num
 
 /-- For an odd prime `ℓ`, the extension `ℚ(i, μ_ℓ) / ℚ(i)` has degree `ℓ - 1`. -/
@@ -215,7 +206,7 @@ theorem natCard_primary_gaussian_two_three :
     rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_gaussian, hE] at h
     exact absurd h (by decide)
   rw [natCard_primary_of_odd (by norm_num) E hζ hmax two_ne_zero, hE, ite_eq_left (by norm_num),
-    padicValInt_eq (v := 0) (by norm_num) (by norm_num)]
+    padicValInt_eq_of_dvd_of_not_dvd (v := 0) (by norm_num) (by norm_num)]
   norm_num
 
 /-- **`w_2(ℚ(i)) = 24`.** -/
@@ -249,30 +240,13 @@ local notation "ℚ√-2" => QuadraticAlgebra ℚ (-2) 0
 private theorem isSquare_neg_two : IsSquare (-2 : ℚ√-2) :=
   ⟨QuadraticAlgebra.omega, by rw [QuadraticAlgebra.omega_mul_omega_eq_algebraMap]; simp⟩
 
-/-- A field of characteristic zero containing `√-1` and `√-2` contains a primitive eighth root of
-unity. -/
-private theorem exists_isPrimitiveRoot_eight {E : Type*} [Field E] [CharZero E]
-    (h1 : IsSquare (-1 : E)) (h2 : IsSquare (-2 : E)) : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) := by
-  obtain ⟨x, hx⟩ := h1
-  obtain ⟨s, hs⟩ := h2
-  have hx0 : x ≠ 0 := by rintro rfl; norm_num at hx
-  have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
-  -- The square of `ζ = (1 + x) / (x s)` is `x`.
-  have hsq : ((1 + x) / (x * s)) ^ 2 = x := by
-    field_simp
-    linear_combination (-1 + x * s ^ 2) * hx - x * hs
-  have h4 : ((1 + x) / (x * s)) ^ 2 ^ 2 = -1 := by
-    rw [show 2 ^ 2 = 2 * 2 by norm_num, pow_mul, hsq, sq, ← hx]
-  refine ⟨(1 + x) / (x * s), IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime_pow (n := 2) ?_ ?_)⟩
-  · rw [h4]
-    norm_num
-  · rw [pow_succ 2 2, pow_mul, h4, neg_one_sq]
-
 private theorem finrank_sqrtNegTwo : Module.finrank ℚ ℚ√-2 = 2 :=
   QuadraticAlgebra.finrank_eq_two _ _
 
 private theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : ℚ√-2) := fun h ↦ by
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_eight h isSquare_neg_two
+  obtain ⟨x, hx⟩ := h.exists_sq
+  obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
+  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
   have h := totient_lcm_le_finrank hζ hζ
   rw [finrank_sqrtNegTwo] at h
   exact absurd h (by decide)
@@ -288,9 +262,11 @@ theorem natCard_primary_sqrtNegTwo_two_two :
     Nat.card (primary ℚ√-2 (AlgebraicClosure ℚ√-2) 2 2) = 8 := by
   let E := CyclotomicField 4 ℚ√-2
   have : IsCyclotomicExtension {4} ℚ√-2 E := CyclotomicField.isCyclotomicExtension 4 ℚ√-2
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_eight (E := E)
-    ⟨_, (sq _).symm.trans (IsCyclotomicExtension.zeta_spec 4 ℚ√-2 E).sq_eq_neg_one |>.symm⟩
-    (by simpa only [map_neg, map_ofNat] using isSquare_neg_two.map (algebraMap ℚ√-2 E))
+  obtain ⟨x, hx⟩ := (IsCyclotomicExtension.isSquare_neg_one ℚ√-2 E).exists_sq
+  obtain ⟨s, hs⟩ := (isSquare_neg_two.map (algebraMap ℚ√-2 E)).exists_sq
+  rw [map_neg, map_ofNat] at hs
+  have hζ : IsPrimitiveRoot ((1 + x) / s) (2 ^ 3) :=
+    isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
   -- `E` has degree `4 < φ(16)`.
   have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (2 ^ (3 + 1)) := fun hξ ↦ by
     have h := totient_lcm_le_finrank hξ hξ
@@ -299,7 +275,7 @@ theorem natCard_primary_sqrtNegTwo_two_two :
     exact absurd h (by decide)
   rw [natCard_primary_two_of_not_isExceptional E
     (IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two) not_isSquare_neg_one_sqrtNegTwo hζ hmax
-    two_ne_zero even_two, padicValInt_eq (v := 1) (by norm_num) (by norm_num)]
+    two_ne_zero even_two, padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
   norm_num
 
 end SqrtNegTwo
