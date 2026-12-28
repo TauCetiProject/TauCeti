@@ -250,6 +250,27 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
+/-- Reduction of an unbounded Bézout-type equation `u · x + r = v · y` with `r < u` and `0 < v`
+to bounded witnesses `x' < v` and `y' < u` satisfying `v · y' = u · x' + r`. -/
+private theorem bezout_reduce_bounds {u v r x y : N}
+    (hru : lt r u) (hvpos : lt zero v) (heq : add (mul u x) r = mul v y) :
+    ∃ x', lt x' v ∧ ∃ y', lt y' u ∧ mul v y' = add (mul u x') r := by
+  obtain ⟨t, x', -, hx'v, ht⟩ := exists_eq_mul_add hB hI (ne_of_lt hB hI hvpos).symm x
+  have hmul : add (add (mul v (mul u t)) (mul u x')) r = mul v y := by
+    rw [← heq, ht, mul_add hB hI]; congr 1; congr 1
+    rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI u v]
+  have hle : le (mul u t) y := (not_lt hB hI).mp fun hlt =>
+    lt_irrefl hB hI _ (lt_of_le_of_lt hB hI
+      (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _)
+      (mul_lt_mul_of_pos_left hB hI hlt hvpos))
+  obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
+  have hrel : mul v y' = add (mul u x') r :=
+    (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
+  have hy'u : lt y' u := (mul_lt_mul_iff_left hB hI hvpos).mp <| by
+    rw [hrel, mul_comm hB hI v u, ← add_zero hB (mul u v)]
+    exact mul_add_lt_mul_add hB hI hru hx'v
+  exact ⟨x', hx'v, y', hy'u, hrel⟩
+
 /-- Bounded left-branch step for Bézout's identity: given `m₁ x = m₂ y + d` with
 `0 < r < d ≤ min(m₁, m₂)` and `m₁ = d q + r`, produce `x' < m₂` and `y' < m₁` with
 `m₂ y' = m₁ x' + r`. -/
@@ -271,21 +292,7 @@ private theorem bezout_step_left {m₁ m₂ d x y q r : N}
       rw [← ha, ← mul_assoc hB hI, h, add_mul hB hI, mul_assoc hB hI]
     rw [mul_add_one hB] at h1
     rw [add_assoc hB hI, add_comm hB hI r, ← hdiv, h1]
-  obtain ⟨t, x', -, hx'm₂, ht⟩ := exists_eq_mul_add hB hI (ne_of_lt hB hI hm₂pos).symm a
-  have hmul : add (add (mul m₂ (mul m₁ t)) (mul m₁ x')) r = mul m₂ (mul y q) := by
-    rw [← heq, ht, mul_add hB hI]; congr 1; congr 1
-    rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI m₁ m₂]
-  have hle : le (mul m₁ t) (mul y q) := (not_lt hB hI).mp fun hlt =>
-    lt_irrefl hB hI _ (lt_of_le_of_lt hB hI
-      (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _)
-      (mul_lt_mul_of_pos_left hB hI hlt hm₂pos))
-  obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
-  have hrel : mul m₂ y' = add (mul m₁ x') r :=
-    (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
-  have hy'm₁ : lt y' m₁ := (mul_lt_mul_iff_left hB hI hm₂pos).mp <| by
-    rw [hrel, mul_comm hB hI m₂ m₁, ← add_zero hB (mul m₁ m₂)]
-    exact mul_add_lt_mul_add hB hI hrm₁ hx'm₂
-  exact ⟨x', hx'm₂, y', hy'm₁, hrel⟩
+  exact bezout_reduce_bounds hB hI hrm₁ hm₂pos heq
 
 /-- Bounded right-branch step for Bézout's identity: given `m₂ y = m₁ x + d` with
 `0 < r < d ≤ min(m₁, m₂)` and `m₁ = d q + r`, produce `x' < m₂` and `y' < m₁` with
@@ -294,30 +301,15 @@ private theorem bezout_step_right {m₁ m₂ d x y q r : N}
     (hd₁ : le d m₁) (hd₂ : le d m₂) (h : mul m₂ y = add (mul m₁ x) d)
     (hr0 : lt zero r) (hrd : lt r d) (hdiv : m₁ = add (mul d q) r) :
     ∃ x', lt x' m₂ ∧ ∃ y', lt y' m₁ ∧ mul m₁ x' = add (mul m₂ y') r := by
-  have hrm₁ : lt r m₁ := lt_of_lt_of_le hB hI hrd hd₁
   have hrm₂ : lt r m₂ := lt_of_lt_of_le hB hI hrd hd₂
-  have hm₁pos : lt zero m₁ := lt_trans hB hI hr0 hrm₁
-  have hm₂pos : lt zero m₂ := lt_trans hB hI hr0 hrm₂
+  have hm₁pos : lt zero m₁ := lt_trans hB hI hr0 (lt_of_lt_of_le hB hI hrd hd₁)
   have heq : add (mul m₂ (mul y q)) r = mul m₁ (add (mul x q) one) := by
     calc add (mul m₂ (mul y q)) r
         = add (mul (add (mul m₁ x) d) q) r := by rw [← mul_assoc hB hI, h]
       _ = add (mul m₁ (mul x q)) (add (mul d q) r) := by
           rw [add_mul hB hI, mul_assoc hB hI, add_assoc hB hI]
       _ = mul m₁ (add (mul x q) one) := by rw [← hdiv, mul_add_one hB]
-  obtain ⟨t, x', -, hx'm₂, ht⟩ :=
-    exists_eq_mul_add hB hI (ne_of_lt hB hI hm₂pos).symm (add (mul x q) one)
-  have hmul : add (mul m₂ (mul y q)) r = add (mul m₂ (mul m₁ t)) (mul m₁ x') := by
-    rw [heq, ht, mul_add hB hI]; congr 1
-    rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI m₁ m₂]
-  have hle : le (mul m₁ t) (mul y q) := (not_lt hB hI).mp fun hlt =>
-    ne_of_lt hB hI (mul_add_lt_mul_add hB hI hrm₂ hlt) hmul
-  obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
-  have hrel : mul m₁ x' = add (mul m₂ y') r :=
-    (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
-  have hy'm₁ : lt y' m₁ := (mul_lt_mul_iff_left hB hI hm₂pos).mp <| by
-    rw [mul_comm hB hI m₂ m₁]
-    exact lt_of_le_of_lt hB hI (hrel ▸ le_add_right hB hI _ r)
-      (mul_lt_mul_of_pos_left hB hI hx'm₂ hm₁pos)
+  obtain ⟨y', hy'm₁, x', hx'm₂, hrel⟩ := bezout_reduce_bounds hB hI hrm₂ hm₁pos heq
   exact ⟨x', hx'm₂, y', hy'm₁, hrel⟩
 
 /-- If `d` is the least positive value of `|m₁ x - m₂ y|` with bounded `x ≤ m₂, y ≤ m₁`,
@@ -518,19 +510,12 @@ theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   obtain ⟨k', -, hj⟩ := exists_eq_add_of_lt hB hI hij
   set t := add k' one
   have ht0 : lt zero t := lt_of_le_of_lt hB hI (zero_le hB hI k') (lt_add_one hB k')
-  have htk : le t k := by
-    have hj' : j = add i t := by rw [hj, add_assoc hB hI]
-    exact le_trans hB hI (hj' ▸ le_add_left hB hI i t) hjk
+  have hj' : j = add i t := by rw [hj, add_assoc hB hI]
+  have htk : le t k := le_trans hB hI (hj' ▸ le_add_left hB hI i t) hjk
   have htm : dvd t m := hdiv t ht0 htk
   have hba : b = add a (mul m t) := by
-    have hj' : add j one = add (add i one) t := by
-      calc add j one = add (add (add i k') one) one := by rw [hj]
-        _ = add (add i t) one := by rw [add_assoc hB hI i k' one]
-        _ = add i (add t one) := add_assoc hB hI i t one
-        _ = add i (add one t) := by rw [add_comm hB hI t one]
-        _ = add (add i one) t := (add_assoc hB hI i one t).symm
-    simp only [a, b, hj', mul_add hB hI]
-    rw [add_assoc hB hI, add_comm hB hI (mul m t) one, ← add_assoc hB hI]
+    simp only [a, b]
+    rw [hj', ← add_one_add hB hI, mul_add hB hI, add_one_add hB hI]
   rw [hba] at hdb
   have hdmt : dvd d (mul m t) := (dvd_add_right hB hI hda).mp hdb
   have hd0 : d ≠ zero := by

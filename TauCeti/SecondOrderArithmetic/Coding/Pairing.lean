@@ -118,18 +118,12 @@ theorem pair_lt_of_add_lt {i j i' j' : N} (h : lt (add i j) (add i' j')) :
   rw [pair_def, pair_def]
   set s := add i j
   set s' := add i' j'
-  have h1 : le (add (mul s s) i) (add (mul s s) s) := by
-    obtain ⟨k, hk⟩ := (le_iff_exists_add hB hI).mp (le_add_right hB hI i j)
-    have hsk : s = add i k := hk
-    rw [hsk, ← add_assoc hB hI]
-    exact le_add_right hB hI _ k
+  have h1 : le (add (mul s s) i) (add (mul s s) s) :=
+    (le_iff_exists_add hB hI).mpr ⟨j, (add_assoc hB hI _ i j).symm⟩
   have h2 : lt (add (mul s s) s) (mul (add s one) (add s one)) := by
-    have heq : mul (add s one) (add s one) = add (add (mul s s) s) (add s one) := by
-      rw [add_one_mul hB hI, mul_add_one hB, add_assoc hB hI]
-    rw [heq]
-    have hpos : lt zero (add s one) := lt_of_le_of_lt hB hI (zero_le hB hI s) (lt_add_one hB s)
-    have := add_lt_add_right hB hI hpos (add (mul s s) s)
-    rwa [add_zero hB] at this
+    rw [← mul_add_one hB]
+    exact mul_lt_mul_of_pos_right hB hI (lt_add_one hB s)
+      (lt_of_le_of_lt hB hI (zero_le hB hI s) (lt_add_one hB s))
   have h3 : le (mul (add s one) (add s one)) (mul s' s') := by
     let := commSemiring hB hI
     let := linearOrder hB hI
