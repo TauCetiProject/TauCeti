@@ -27,8 +27,10 @@ all the stalks (`isFiniteType_iff_exists_finite_stalkIdeal_eq_span`). Hence a se
 generates the stalk at one point generates the stalks at all points nearby
 (`exists_le_forall_stalkIdeal_eq_span_singleton`).
 
-The stalks of the kernel of a morphism `R ⟶ f_* S`, for a continuous map `f`, are the kernels of the
-maps of stalk rings if `f` induces the topology of its source (`stalkIdeal_eq_ker_of_isInducing`).
+For a morphism `R ⟶ f_* S`, where the continuous map `f` induces the topology of its source, the
+stalks of the preimage of an ideal sheaf are the preimages of the stalks
+(`stalkIdeal_eq_comap_of_isInducing`), and those of the kernel are the kernels of the maps of stalk
+rings (`stalkIdeal_eq_ker_of_isInducing`).
 
 These statements apply to any space with a sheaf of commutative rings, in particular to formal
 schemes. For quasi-coherent ideal sheaves on a scheme, given by their ideals on affine opens, the
@@ -48,7 +50,8 @@ corresponding ideal is `AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal`.
 * `SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span` and
   `SheafOfModules.Submodule.exists_le_forall_stalkIdeal_eq_span_singleton`: generators of the stalks
   of an ideal sheaf of finite type.
-* `SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing`: stalks of kernels.
+* `SheafOfModules.Submodule.stalkIdeal_eq_comap_of_isInducing` and
+  `SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing`: stalks of preimages and of kernels.
 
 ## References
 
@@ -304,13 +307,48 @@ theorem exists_le_forall_stalkIdeal_eq_span_singleton {S : Set (R.obj.obj (op U)
     exact Ideal.mem_span_singleton.mpr ((hV y hy).2.2 s hs).2.2
   · exact (Ideal.span_singleton_le_iff_mem _).mpr (hV y hy).2.1.2
 
-/-! ### Stalks of kernels -/
+/-! ### Stalks of preimages and kernels -/
 
 section Kernel
 
 variable {Y : TopCat.{u}} {S : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (c : R.obj ⟶ (TopCat.Presheaf.pushforward CommRingCat.{u} f).obj S.obj)
-  (hN : ∀ (U : Opens X) (s : R.obj.obj (op U)), s ∈ N.sections (op U) ↔ c.app (op U) s = 0)
+
+/-- **Stalks of a preimage.** Let `N` be the preimage of an ideal sheaf `K` of `S` under a morphism
+`c : R ⟶ f_* S`. If the topology of `Y` is induced along `f`, for instance if `f` is a closed
+embedding, then the stalk of `N` at `f y` is the preimage of the stalk of `K` at `y` under the map
+`ρ : R_{f(y)} → S_y` induced by `c` on stalks. -/
+theorem stalkIdeal_eq_comap_of_isInducing {K : (SheafOfModules.unit (ringCatSheaf S)).Submodule}
+    (hN : ∀ (U : Opens X) (s : R.obj.obj (op U)),
+      s ∈ N.sections (op U) ↔ c.app (op U) s ∈ K.sections (op ((Opens.map f).obj U)))
+    (hf : Topology.IsInducing f) {y : Y} (ρ : stalk R.obj (f y) ⟶ stalk S.obj y)
+    (hρ : ∀ (U : Opens X) (hy : f y ∈ U) (s : R.obj.obj (op U)),
+      ρ (germ R.obj U (f y) hy s) = germ S.obj ((Opens.map f).obj U) y hy (c.app (op U) s)) :
+    N.stalkIdeal (f y) = (K.stalkIdeal y).comap ρ.hom := by
+  ext a
+  constructor
+  · intro h
+    obtain ⟨U, hyU, s, hs, rfl⟩ := mem_stalkIdeal_iff.mp h
+    exact Ideal.mem_comap.mpr <| (hρ U hyU s).symm ▸ germ_mem_stalkIdeal ((hN U s).mp hs) hyU
+  · intro h
+    obtain ⟨U, hyU, s, rfl⟩ := exists_germ_eq R.obj a
+    obtain ⟨W, i, hyW, hW⟩ := exists_map_mem_sections_of_germ_mem
+      (hρ U hyU s ▸ Ideal.mem_comap.mp h)
+    -- the neighbourhood `W` of `y` is the preimage of some `V`
+    obtain ⟨V, hV, hVW⟩ := hf.isOpen_iff.mp W.isOpen
+    obtain rfl : (Opens.map f).obj ⟨V, hV⟩ = W := Opens.ext hVW
+    let k := Opens.infLELeft U ⟨V, hV⟩
+    let l := (Opens.map f).map (Opens.infLERight U ⟨V, hV⟩)
+    rw [← germ_res_apply R.obj k (f y) ⟨hyU, hyW⟩]
+    refine germ_mem_stalkIdeal ((hN _ _).mpr ?_) _
+    -- the restriction maps of `f_* S` are by definition those of `S` along `(Opens.map f).map _`
+    have hc : c.app (op _) (R.obj.map k.op s) =
+        S.obj.map ((Opens.map f).map k).op (c.app (op U) s) := c.naturality_apply k.op s
+    rw [hc, Subsingleton.elim ((Opens.map f).map k) (l ≫ i), op_comp, Functor.map_comp,
+      CommRingCat.comp_apply]
+    exact K.map_sections_le l.op (Ideal.mem_map_of_mem _ hW)
+
+variable (hN : ∀ (U : Opens X) (s : R.obj.obj (op U)), s ∈ N.sections (op U) ↔ c.app (op U) s = 0)
 include hN
 
 /-- **Stalks of a kernel.** Let `N` be the kernel of a morphism `c : R ⟶ f_* S`. If the topology of
@@ -321,27 +359,9 @@ theorem stalkIdeal_eq_ker_of_isInducing (hf : Topology.IsInducing f) {y : Y}
     (hρ : ∀ (U : Opens X) (hy : f y ∈ U) (s : R.obj.obj (op U)),
       ρ (germ R.obj U (f y) hy s) = germ S.obj ((Opens.map f).obj U) y hy (c.app (op U) s)) :
     N.stalkIdeal (f y) = RingHom.ker ρ.hom := by
-  ext a
-  obtain ⟨U, hyU, s, rfl⟩ := exists_germ_eq R.obj a
-  -- the restriction maps of `f_* S` are by definition those of `S` along `(Opens.map f).map _`
-  have hc {V : Opens X} (k : V ⟶ U) : c.app (op V) (R.obj.map k.op s) =
-      S.obj.map ((Opens.map f).map k).op (c.app (op U) s) := c.naturality_apply k.op s
-  refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (Eq.congr_left (hρ U hyU s)).symm
-  · obtain ⟨V, i, hyV, hV⟩ := exists_map_mem_sections_of_germ_mem h
-    have h0 : S.obj.map ((Opens.map f).map i).op (c.app (op U) s) = 0 :=
-      (hc i).symm.trans ((hN V _).mp hV)
-    exact (germ_res_apply S.obj ((Opens.map f).map i) y hyV _).symm.trans
-      ((congrArg _ h0).trans (map_zero _))
-  · -- the image of `s` vanishes on a neighbourhood of `y`, which is the preimage of some `V`
-    obtain ⟨W, hyW, i, j, hW⟩ := germ_eq S.obj y (U := (Opens.map f).obj U)
-      (V := (Opens.map f).obj U) hyU hyU _ 0 (h.trans (map_zero _).symm)
-    obtain ⟨V, hV, hVW⟩ := hf.isOpen_iff.mp W.isOpen
-    let k := Opens.infLELeft U ⟨V, hV⟩
-    let l : (Opens.map f).obj (U ⊓ ⟨V, hV⟩) ⟶ W := CategoryTheory.homOfLE fun z hz ↦ hVW.subset hz.2
-    rw [← germ_res_apply R.obj k (f y) ⟨hyU, hVW.symm.subset hyW⟩]
-    refine germ_mem_stalkIdeal ((hN _ _).mpr ?_) _
-    rw [hc, Subsingleton.elim ((Opens.map f).map k) (l ≫ i), op_comp, Functor.map_comp,
-      CommRingCat.comp_apply, hW, map_zero, map_zero]
+  rw [stalkIdeal_eq_comap_of_isInducing c (K := ⊥)
+    (fun U s ↦ (hN U s).trans (by rw [bot_sections (R := S), Ideal.mem_bot])) hf ρ hρ, stalkIdeal_bot,
+    RingHom.ker_eq_comap_bot]
 
 /-- The kernel of a morphism `c : R ⟶ f_* S` is the unit ideal at the points outside the closure of
 the image of `f`. -/
