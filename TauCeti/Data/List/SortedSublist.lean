@@ -8,17 +8,37 @@ module
 public import Mathlib.Data.List.Sort
 
 /-!
-# Increasing sublists under appending a letter
+# Sublists and appended letters
 
-The recurrence below splits a bounded weakly increasing sublist according to whether it uses
-the final letter. It is the word-side recurrence in Schensted's longest subsequence theorem.
+`List.append_singleton_sublist_iff` finds the last letter of a sublist in the list, at a position
+such that the other letters form a sublist of the letters before it.
+
+The recurrence `List.exists_sortedLE_sublist_append_singleton_iff` splits a bounded weakly
+increasing sublist according to whether it uses the final letter. It is the word-side recurrence in
+Schensted's longest subsequence theorem.
 -/
 
 public section
 
 namespace List
 
-variable {α : Type*} [Preorder α]
+variable {α : Type*}
+
+/-- The letters of `s ++ [a]` form a sublist of `l` exactly when `a` occurs in `l` at a position
+such that `s` is a sublist of the letters before it. -/
+theorem append_singleton_sublist_iff {s l : List α} {a : α} :
+    s ++ [a] <+ l ↔ ∃ (i : ℕ) (h : i < l.length), l[i] = a ∧ s <+ l.take i := by
+  rw [append_sublist_iff]
+  constructor
+  · rintro ⟨u, v, rfl, hs, hv⟩
+    obtain ⟨j, hj, rfl⟩ := getElem_of_mem (singleton_sublist.mp hv)
+    exact ⟨u.length + j, by simpa using hj, by simp,
+      by rw [take_length_add_append]; exact hs.trans (sublist_append_left u _)⟩
+  · rintro ⟨i, h, rfl, hs⟩
+    exact ⟨l.take i, l.drop i, (take_append_drop i l).symm, hs,
+      singleton_sublist.mpr (by rw [drop_eq_getElem_cons h]; exact mem_cons_self)⟩
+
+variable [Preorder α]
 
 /-- A bounded weakly increasing sublist of length `n + 1` after appending `x` either already
 occurs in the original list, or is obtained by appending `x` to an increasing sublist of length

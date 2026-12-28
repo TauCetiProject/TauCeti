@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Logic.Equiv.Set
 
 /-!
 # Functional graphs
 
 The graph of a function over a set is contained in that of another function over another set exactly
-when the second function extends the first (`Set.graphOn_subset_graphOn_iff`).
+when the second function extends the first (`Set.graphOn_subset_graphOn_iff`). The graph of a
+function over a finite set is finite (`Set.Finite.graphOn`), and exchanging the coordinates of the
+graph of an equivalence gives the graph of its inverse (`Equiv.image_swap_graphOn_univ`).
 
 A set `G ⊆ X × Y` with injective first projection defines a function on `Prod.fst '' G`.
 `Set.InjOn.graphValue` names that function without extending it outside its domain and without
@@ -38,7 +41,18 @@ theorem graphOn_subset_graphOn_iff {α β : Type*} {s t : Set α} {f g : α → 
   obtain ⟨hq, hfq⟩ := mem_graphOn.1 hq
   exact mem_graphOn.2 ⟨hsub hq, (hgf hq).trans hfq⟩
 
+/-- The graph of a function over a finite set is finite. -/
+theorem Finite.graphOn {α β : Type*} {s : Set α} (hs : s.Finite) (f : α → β) :
+    (s.graphOn f).Finite :=
+  hs.image _
+
 end Set
+
+/-- Exchanging the coordinates of the graph of an equivalence gives the graph of its inverse. -/
+theorem Equiv.image_swap_graphOn_univ {α β : Type*} (e : α ≃ β) :
+    Prod.swap '' univ.graphOn e = univ.graphOn e.symm := by
+  ext ⟨b, a⟩
+  simp [← e.eq_symm_apply]
 
 namespace Set.InjOn
 
