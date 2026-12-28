@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -220,10 +221,18 @@ def ofBialgebra : QuasiData k H where
   counit_middle_Φ := by simp
   pentagon := by simp [← Algebra.TensorProduct.one_def]
 
+/-- Reconstructing an ordinary bialgebra from its quasi-data recovers the original instance. -/
+@[simp] theorem toBialgebra_ofBialgebra :
+    (isQuasiBialgebra_ofBialgebra k H).toBialgebra (ofBialgebra_Φ k H) =
+      (inferInstance : Bialgebra k H) := by
+  -- Bialgebra.ofAlgHom retains the algebra, coproduct and counit definitionally.
+  rfl
+
 end
 
 /-- Passing through the ordinary bialgebra recovers all three pieces of data. -/
-theorem ofBialgebra_toBialgebra {q : QuasiData k H} (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) :
+@[simp] theorem ofBialgebra_toBialgebra {q : QuasiData k H} (hq : IsQuasiBialgebra q)
+    (hΦ : q.Φ = 1) :
     letI := hq.toBialgebra hΦ
     ofBialgebra k H = q := by
   let := hq.toBialgebra hΦ
@@ -276,8 +285,7 @@ theorem symm {e : H ≃ₐ[k] K} (he : q.IsHom r e.toAlgHom) : r.IsHom q e.symm.
 
 /-- A strict morphism preserves the inverse associator as well. -/
 theorem map_inv_Φ (hf : q.IsHom r f) : map f (map f f) ↑q.Φ⁻¹ = ↑r.Φ⁻¹ := by
-  apply r.Φ.isUnit.mul_right_cancel
-  rw [Units.inv_mul, ← hf.map_Φ, ← map_mul, Units.inv_mul, map_one]
+  simpa only [zpow_neg_one] using Units.map_val_zpow hf.map_Φ (-1)
 
 end IsHom
 
@@ -399,11 +407,12 @@ theorem transport_eq_iff {r : QuasiData k K} :
   · rintro rfl
     exact q.isHom_transport e
   · intro h
-    refine QuasiData.ext ?_ ?_ (Units.ext ?_)
+    refine QuasiData.ext ?_ ?_ ?_
     · rw [transport_comul, ← AlgHom.comp_assoc, h.map_comp_comul, AlgHom.comp_assoc,
         e.comp_symm, AlgHom.comp_id]
     · rw [transport_counit, ← h.counit_comp, AlgHom.comp_assoc, e.comp_symm, AlgHom.comp_id]
-    · simpa using h.map_Φ
+    · rw [transport_Φ]
+      exact Units.map_eq_of_val_eq (g := map e.toAlgHom (map e.toAlgHom e.toAlgHom)) h.map_Φ
 
 @[simp] theorem transport_refl : q.transport AlgEquiv.refl = q :=
   (q.transport_eq_iff _).mpr (IsHom.id q)
@@ -415,6 +424,10 @@ theorem transport_trans (d : K ≃ₐ[k] L) :
 
 @[simp] theorem transport_transport_symm : (q.transport e).transport e.symm = q :=
   ((q.transport e).transport_eq_iff _).mpr (q.isHom_transport e).symm
+
+@[simp] theorem transport_symm_transport (r : QuasiData k K) :
+    (r.transport e.symm).transport e = r := by
+  simpa only [AlgEquiv.symm_symm] using r.transport_transport_symm e.symm
 
 /-- The normalized quasi-bialgebra laws are invariant under transport. -/
 @[simp] theorem isQuasiBialgebra_transport_iff :
