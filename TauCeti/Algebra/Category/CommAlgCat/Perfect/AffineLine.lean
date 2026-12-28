@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.Perfect.ValuationRing
@@ -113,9 +114,8 @@ abbrev affineLine (R : Type u) [CommRing R] : PerfectFpAlgCat.{w} p R ⥤ Type w
 it sends an algebra `S` to the set of functions `ι → S`. Natural maps `X ⟶ affineSpace p R ι` are
 families of regular functions on `X` indexed by `ι`. -/
 abbrev affineSpace (R : Type u) [CommRing R] (ι : Type v) :
-    PerfectFpAlgCat.{w} p R ⥤ Type (max v w) where
-  obj S := ι → S.obj
-  map f := ↾fun t ↦ f.hom.hom ∘ t
+    PerfectFpAlgCat.{w} p R ⥤ Type (max v w) :=
+  ObjectProperty.ι _ ⋙ opOp (CommAlgCat.{w} R) ⋙ FunctorOfPoints.affineSpaceFunctor.{u, v, w} R ι
 
 variable (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
 

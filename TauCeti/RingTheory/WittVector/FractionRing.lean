@@ -77,6 +77,8 @@ Frobenius.
   `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
   induced by ring maps `W(k) → W(L)` preserve it
   (`TauCeti.WittVector.awayAddVal_awayNatCastMap`).
+* `TauCeti.WittVector.surjective_awayNatCastMap_frobenius_pow`: the powers of the Frobenius are
+  surjective on `W(S)[1/p]` for every commutative ring `S`.
 * `TauCeti.WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`: over a ring `S` of
   characteristic `p`, a Witt vector whose first coordinates are nilpotent and whose next one is a
   unit becomes a unit in `W(S)[1/p]`.
@@ -420,9 +422,28 @@ theorem awayAddVal_awayNatCastMap {L : Type*} [Field L] [CharP L p] [PerfectRing
   rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
     AlgEquiv.symm_apply_apply]
 
+/-- The powers of the Frobenius are surjective on `W(S)[1/p]`, for every commutative ring `S`. -/
+theorem surjective_awayNatCastMap_frobenius_pow {S : Type*} [CommRing S] (r : ℕ) :
+    Function.Surjective (Localization.awayNatCastMap p
+      ((WittVector.frobenius : WittVector p S →+* WittVector p S) ^ r)) := by
+  intro y
+  obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (p : WittVector p S) y
+  have hp := (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (p : WittVector p S)) (p : WittVector p S)).pow (n + r)
+  -- As `F ^ r (V ^ r w) = p ^ r w`, the element `V ^ r w / p ^ (n + r)` maps to `w / p ^ n = y`.
+  obtain ⟨z, hz⟩ := hp.dvd (a := algebraMap _ _ (WittVector.verschiebung^[r] w))
+  refine ⟨z, hp.mul_left_cancel ?_⟩
+  have := congrArg (Localization.awayNatCastMap p
+    ((WittVector.frobenius : WittVector p S →+* WittVector p S) ^ r)) hz
+  rw [Localization.awayNatCastMap_algebraMap, RingHom.coe_pow,
+    WittVector.iterate_frobenius_iterate_verschiebung, map_mul, ← hw, map_mul, map_pow, map_pow,
+    Localization.awayNatCastMap_algebraMap,
+    map_natCast ((WittVector.frobenius : WittVector p S →+* WittVector p S) ^ r)] at this
+  rw [← this, pow_add]
+  ring
+
 /-- Let `S` be a ring of characteristic `p`. A Witt vector `x` over `S` whose coordinates `x_i`, for
-`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in `W(S)[1/p]`: a power
-`F ^ j x` of the Frobenius is `p ^ n` times a unit `u`, and `x * V ^ j u⁻¹ = p ^ (n + j)`. -/
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in `W(S)[1/p]`. -/
 theorem isUnit_algebraMap_away_of_isNilpotent_coeff {S : Type*} [CommRing S] [CharP S p]
     {x : WittVector p S} {n : ℕ} (hx : ∀ i < n, IsNilpotent (x.coeff i))
     (hxn : IsUnit (x.coeff n)) :
@@ -431,6 +452,8 @@ theorem isUnit_algebraMap_away_of_isNilpotent_coeff {S : Type*} [CommRing S] [Ch
     choose! e he using hx
     exact ⟨∑ i ∈ Finset.range n, e i, fun i hi ↦ pow_eq_zero_of_le
       (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.mpr hi)) (he i hi)⟩
+  -- For `j = n + k` the vector `F ^ j x` is `p ^ n` times a unit `z`, with inverse `w`. It follows
+  -- that `x * V ^ j w = p ^ (n + j)`.
   set z := (WittVector.frobenius^[k] x).shift n
   have hz : WittVector.verschiebung^[n] z = WittVector.frobenius^[k] x :=
     .symm <| WittVector.eq_iterate_verschiebung fun i hi ↦ by
@@ -477,7 +500,7 @@ theorem isUnit_of_forall_awayAddVal_eq {S : Type u} [CommRing S]
     exact Int.eq_ofNat_of_zero_le (by exact_mod_cast this)
   have hcoeff ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K) :=
     WittVector.associated_p_pow_iff.mp (awayAddVal_algebraMap_eq_natCast_iff.mp
-      ((hK φ).trans (by rw [hM]; rfl) : _ = ((M : ℕ) : WithTop ℤ)))
+      ((hK φ).trans (by rw [hM, WithTop.coe_natCast]) : _ = ((M : ℕ) : WithTop ℤ)))
   refine isUnit_of_mul_isUnit_left (hy ▸ isUnit_algebraMap_away_of_isNilpotent_coeff (n := M)
     (fun i hi ↦ nilpotent_iff_mem_prime.mpr fun Q hQ ↦ ?_) ?_)
   · obtain ⟨K, _, _, _, φ, rfl⟩ := Q.exists_ringHom_perfectField_ker_eq hp

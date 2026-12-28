@@ -221,20 +221,6 @@ theorem HasSuperbasicLabel.superbasicFrobenius_mem (hM : HasSuperbasicLabel r d 
       (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M :=
   superbasicFrobenius_mem_of_hasRelativePosition hM.hasRelativePosition hx
 
-/-- The power `σ` of the Witt vector Frobenius is surjective on `W(K)[1/p]`. -/
-private theorem surjective_awayNatCastMap_frobenius_pow : Function.Surjective
-    (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) := by
-  have hsurj : Function.Surjective ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r) := by
-    rw [RingHom.coe_pow]
-    exact (WittVector.frobenius_bijective p K).surjective.iterate r
-  have : IsLocalization.Away (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r) (p : 𝕎 K))
-      (Localization.Away (p : 𝕎 K)) := by
-    rw [map_natCast]
-    infer_instance
-  exact RingHom.surjective_of_surjective_of_isLocalizationAway _ _ _
-    (Localization.awayNatCastMap_algebraMap p _) hsurj
-    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
-
 /-- The lattice `g W(K)^h` lies in `X_μ(b)` exactly when the coset of `g` is an affine
 Deligne–Lusztig point for `b` and `p^μ`. -/
 private theorem hasRelativePosition_smul_standard_iff_mk_mem
@@ -274,7 +260,7 @@ private theorem existsUnique_φ_eq (hM : HasRelativePosition
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) M
   exact (existsUnique_extendedSemiModule_superbasicPhi
     WittVector.integers_awayAddVal (WittVector.awayAddVal_awayNatCastMap _)
-    surjective_awayNatCastMap_frobenius_pow (by simp) _ (by simp)
+    (WittVector.surjective_awayNatCastMap_frobenius_pow r) (by simp) _ (by simp)
     (valuation_det_eq_degree WittVector.integers_awayAddVal (ϖ := (p : 𝕎 K)) (by simp) g)
     ((hasRelativePosition_smul_standard_iff_mk_mem g).mp hM)).2
 
@@ -344,7 +330,7 @@ theorem hasHodgeType_iff_hasRelativePosition
     simp
   rw [hasRelativePosition_smul_standard_iff_mk_mem, ← hp, ← mulVecSemilinear_superbasicElement,
     hasHodgeType_coefficientLattice_iff (WittVector.awayAddVal_awayNatCastMap _)
-      surjective_awayNatCastMap_frobenius_pow,
+      (WittVector.surjective_awayNatCastMap_frobenius_pow r),
     GeneralLinearGroup.range_map_algebraMap_integer WittVector.integers_awayAddVal]
 
 /-- **Labels in degree zero.** A lattice has label `E` in degree `0` exactly when, as a lattice `N`

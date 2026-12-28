@@ -767,8 +767,7 @@ private theorem sum_le_of_map_det_eq {u : Fin h → Fin h → K} {a : Fin h → 
   exact lt_irrefl _ this
 
 /-- If the vectors `u i` have leading indices `a i` that are pairwise distinct modulo `h`, then
-`h v(det u) + (0 + 1 + ⋯ + (h - 1)) = ∑ a`: the Leibniz term matching each `u i` with the
-coordinate of its leading index has strictly smaller valuation than the others. -/
+`det u` has a finite valuation `n`, with `h n + (0 + 1 + ⋯ + (h - 1)) = ∑ a`. -/
 theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (hinj : Function.Injective fun i => a i % (h : ℤ)) :
     ∃ n : ℤ, v (Matrix.of u).det = n ∧ h * n + ∑ j : Fin h, (j : ℤ) = ∑ i, a i := by

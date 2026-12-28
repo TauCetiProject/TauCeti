@@ -335,7 +335,7 @@ theorem hasRelativePositionLE_iff_of_subsingleton [Subsingleton n] :
 
 /-- If `ξ` is not a unit and `Λ` and `Λ'` are in relative position `a`, then `Λ'` is contained in
 `Λ` exactly when the entries of `a` are nonnegative. -/
-theorem HasRelativePosition.le_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ')
+theorem HasRelativePosition.ge_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ')
     (hξB : ¬ IsUnit ξ) : Λ' ≤ Λ ↔ 0 ≤ a := by
   obtain ⟨g, rfl, rfl⟩ := ha
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ, diagonal_le_diagonal_iff hξB]
@@ -600,7 +600,7 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
     HasRelativePositionLE hξ (fun i ↦ (μ i : ℤ)) Λ Λ' ↔
       ∑ i, μ i = ∑ l, ν l ∧ ∀ k, ∑ i, min k (μ i) ≤ ∑ l, min k (ν l) := by
   obtain ⟨a, ha⟩ := exists_hasRelativePosition hξ Λ Λ' hϖ
-  lift a to ι → ℕ using (ha.le_iff_nonneg hϖ.not_isUnit).mp hΛ
+  lift a to ι → ℕ using (ha.ge_iff_nonneg hϖ.not_isUnit).mp hΛ
   obtain ⟨e'⟩ := ha.nonempty_relQuotient_equiv_maximalIdeal hϖ
   -- Both `f` and `e'` decompose `Λ ⧸ Λ'`, and the condition on the truncated sums depends only on
   -- this module: it says that a Demazure filtration of type `μ` exists. So `a` may replace `ν`.

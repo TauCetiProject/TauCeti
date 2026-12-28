@@ -41,9 +41,9 @@ So `K` need not be complete.
 
 The three terms, and the solution of the relations by iteration starting from `0`
 (`TauCeti.ExtendedSemiModule.chartFamily`), are defined over every commutative ring `K` with an
-endomorphism `σ`, and if `ϖ` is a unit they commute with ring homomorphisms
-(`TauCeti.ExtendedSemiModule.comp_chartFamily`). Over a field with a valuation as above the `J`-th
-iterate is a chart family to depth `J`.
+endomorphism `σ`, and if `ϖ` is a unit they commute with ring homomorphisms compatible with the
+endomorphisms `σ` (`TauCeti.ExtendedSemiModule.comp_chartFamily`). Over a field with a valuation as
+above the `J`-th iterate is a chart family to depth `J`.
 
 The arguments use induction along the relations (`TauCeti.ExtendedSemiModule.chart_induction`): the
 class of `b` modulo `h` is one step further from the class of `y`, in steps of `m`, than the class
@@ -124,9 +124,9 @@ theorem le_chartTop (hb : b ∈ residueBasis h E.A) : b ≤ E.chartTop :=
   le_csSup E.bddAbove_residueBasis hb
 
 variable (E) in
-/-- The greatest element of the residue basis is nonnegative, because the sum of the residue basis
-of a normalized semi-module is `h (h - 1) / 2`. -/
+/-- The greatest element of the residue basis is nonnegative. -/
 theorem chartTop_nonneg : 0 ≤ E.chartTop := by
+  -- The sum of the residue basis of a normalized semi-module is `h (h - 1) / 2`.
   have hfin := finite_residueBasis E.isNormalizedSemiModule.add_h_mem
   have hh : (1 : ℤ) ≤ h := by exact_mod_cast E.h_pos
   by_contra! hneg
@@ -170,13 +170,6 @@ theorem φ_add_mul_eq_of_chartShift_le (hmh : m.Coprime h) (hb : b ∈ residueBa
     (Ici_add_chartShift_subset hmh hb)) (by rwa [add_right_comm, sub_add_cancel,
       add_sub_cancel_right])
   gcongr
-
-/-- The values of `F` on the residue basis of `A` are its values on the first `h` terms of the
-cycle. -/
-theorem image_residueBasis_eq_range (hmh : m.Coprime h) {β : Type*} (F : ℤ → β) :
-    F '' residueBasis h E.A = Set.range fun i : Fin h => F (semiModuleCycle m h E.A i) := by
-  simp only [← (E.isNormalizedSemiModule.toIsSemiModule.bijOn_semiModuleCycle hmh).image_eq,
-    ← Fin.range_val, ← Set.range_comp, Function.comp_def]
 
 /-- The number of steps from the class of `y` to the class of `a` modulo `h`, in steps of `m`. -/
 private noncomputable def position (m h : ℕ) (y a : ℤ) : ℕ :=
@@ -352,6 +345,13 @@ section ChartStart
 
 variable [NeZero h] {ϖ : K}
 
+/-- The second term of the chart relation at the greatest element `y` of the residue basis is
+`ϖ ^ ⌊y / h⌋ e_{y mod h}`. Over a field this is `TauCeti.ADLV.indexVector h ϖ y`
+(`TauCeti.ExtendedSemiModule.chartStart_chartTop`). -/
+theorem chartStart_chartTop_eq_single : E.chartStart ϖ E.chartTop =
+    Pi.single (Int.divModEquiv h E.chartTop).2 (ϖ ^ (Int.divModEquiv h E.chartTop).1.toNat) := by
+  rw [chartStart, Pi.single_eq_same]
+
 /-- The second term of the chart relation is `0` away from the greatest element of the residue
 basis. -/
 theorem chartStart_of_ne (ha : a ≠ E.chartTop) : E.chartStart ϖ a = 0 := by
@@ -362,7 +362,7 @@ theorem comp_chartStart (f : K →+* L) (ϖ : K) (a : ℤ) :
     f ∘ E.chartStart ϖ a = E.chartStart (f ϖ) a := by
   rcases eq_or_ne a E.chartTop with rfl | hne
   · ext i
-    simp [chartStart, Pi.single_apply, apply_ite f]
+    simp [chartStart_chartTop_eq_single, Pi.single_apply, apply_ite f]
   · ext i
     simp [chartStart_of_ne hne]
 
@@ -515,7 +515,7 @@ variable [NeZero h]
 /-- The second term of the chart relation is the basis vector `e_y` at `y = chartTop`. -/
 @[simp]
 theorem chartStart_chartTop : E.chartStart ϖ E.chartTop = indexVector h ϖ E.chartTop := by
-  rw [chartStart, Pi.single_eq_same, indexVector_of_nonneg ϖ E.chartTop_nonneg]
+  rw [chartStart_chartTop_eq_single, indexVector_of_nonneg ϖ E.chartTop_nonneg]
 
 /-- If the value of `F` at each predecessor `c` of `a` has leading index at least `c + j`, then the
 first term of the chart relation for `a` has leading index at least `a + j`. -/
@@ -775,7 +775,7 @@ private theorem IsChartFamily.span_image_eq_and_leadingIndices_eq
   have hlead := hF.leadingIndex_eq (E.chartDepth_pos.trans_le hJ).ne' hσ hϖ hmh hx
   set S := span (AddValuation.toValuation v).integer (F '' residueBasis h E.A) with hS
   have hSrange : S = span _ (Set.range fun i : Fin h => F (semiModuleCycle m h E.A i)) := by
-    rw [hS, image_residueBasis_eq_range hmh]
+    rw [hS, hA.toIsSemiModule.image_residueBasis_eq_range hmh]
   have hAS : leadingIndices v (S : Set (Fin h → K)) = E.A := by
     ext a
     rw [hSrange, mem_leadingIndices_span_iff hϖ (fun i => hlead _ (residueBasis_subset (hB i)))
@@ -983,16 +983,17 @@ theorem superbasicFrobenius_mem_chartLattice {z : Fin h → K}
 
 /-- For a chart family to depth at least `chartDepth` with integral coordinates, the matrix whose
 rows are its `h` values on the cycle that runs through the residue basis of `A` has a determinant of
-valuation `0`, because `A` is normalized. -/
+valuation `0`. -/
 theorem IsChartFamily.map_det_eq_zero (hF : E.IsChartFamily v σ ϖ x J F) (hJ : E.chartDepth ≤ J) :
     v (Matrix.of fun i : Fin h => F (semiModuleCycle m h E.A i)).det = 0 := by
   have hspan := hF.span_image_residueBasis_eq hJ hσ hϖ hmh hx
-  rw [image_residueBasis_eq_range hmh] at hspan
+  rw [E.isNormalizedSemiModule.toIsSemiModule.image_residueBasis_eq_range hmh] at hspan
   have hbij := E.isNormalizedSemiModule.toIsSemiModule.bijOn_semiModuleCycle hmh
   obtain ⟨n, hn, -⟩ := exists_map_det_eq_of_injective (v := v)
     (fun i => hF.leadingIndex_eq (E.chartDepth_pos.trans_le hJ).ne' hσ hϖ hmh hx _
       (residueBasis_subset (hbij.mapsTo i.isLt)))
     fun i j hij => Fin.ext (eq_of_semiModuleCycle_modEq hmh i.isLt j.isLt hij)
+  -- The valuation is `0` because the set of leading indices `A` of the span is normalized.
   refine (isNormalizedSemiModule_leadingIndices_span_iff (m := m) hσ hϖ
     (v.ne_top_iff.mp (hn ▸ WithTop.coe_ne_top)) ?_).mp ?_
   · rw [hspan]

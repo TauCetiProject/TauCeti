@@ -18,6 +18,7 @@ import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Data.Int.DivMod
 import TauCeti.Data.Int.Interval
@@ -190,11 +191,8 @@ theorem IsSequenceDecomposition.sum_min_le_sum_min {ν : Fin h → ℕ} {φ' : �
       fun a ha => ⟨ha.1, (hle a ha.1).trans_lt ha.2⟩
     rw [hseq.encard_setOf_lt, hseq'.encard_setOf_lt] at this
     exact_mod_cast this
-  have key (x : Fin h → ℕ) : ∑ i, min n (x i) + ∑ i, (n - x i) = ∑ _i : Fin h, n := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => by omega
-  have := key μ
-  have := key ν
+  have := Finset.sum_min_add_sum_tsub Finset.univ (fun _ => n) μ
+  have := Finset.sum_min_add_sum_tsub Finset.univ (fun _ => n) ν
   omega
 
 /-! ### Existence of decompositions into sequences -/
