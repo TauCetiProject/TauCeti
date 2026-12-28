@@ -28,7 +28,7 @@ invertible in `k` and `L` is a separable closure of `k`, this gives `H¹(k, μ_n
 
 * `TauCeti.GaloisPoints.kummerCocycle`: the cocycle `σ ↦ σ(α)/α` with values in `μ_n(L)`, for a
   unit `α` of a field extension `L/k` with `αⁿ ∈ kˣ`. For `n = 0` assume `α` is integral over `k`.
-* `TauCeti.GaloisPoints.kummerClass`: the homomorphism `H¹(Gal(L/k), μ_n(L)) →* kˣ/(kˣ)ⁿ`, for
+* `TauCeti.GaloisPoints.toPowerClass`: the homomorphism `H¹(Gal(L/k), μ_n(L)) →* kˣ/(kˣ)ⁿ`, for
   `L/k` Galois.
 * `TauCeti.GaloisPoints.kummerEquiv`: the isomorphism `kˣ/(kˣ)ⁿ ≃* H¹(Gal(L/k), μ_n(L))`, for
   `L/k` Galois such that each unit of `k` is an `n`th power in `L`.
@@ -41,9 +41,10 @@ invertible in `k` and `L` is a separable closure of `k`, this gives `H¹(k, μ_n
   cocycles are cohomologous exactly when their elements of `kˣ` have the same class.
 * `TauCeti.GaloisPoints.exists_kummerCocycle_eq`: for `L/k` Galois, each cocycle is a Kummer
   cocycle.
-* `TauCeti.GaloisPoints.kummerClass_injective` and
-  `TauCeti.GaloisPoints.powerClassHom_mem_range_kummerClass_iff`: for `L/k` Galois, `kummerClass` is
-  injective, and its image consists of the classes of the units of `k` that are `n`th powers in `L`.
+* `TauCeti.GaloisPoints.toPowerClass_injective` and
+  `TauCeti.GaloisPoints.powerClassHom_mem_range_toPowerClass_iff`: for `L/k` Galois,
+  `toPowerClass` is injective. Its image consists of the classes of the units of `k` that are
+  `n`th powers in `L`.
 
 ## References
 
@@ -232,7 +233,7 @@ private theorem cocyclePowerClass_kummerCocycle {α : Lˣ} {a : kˣ}
 variable (k L n) in
 /-- The homomorphism `H¹(Gal(L/k), μ_n(L)) →* kˣ/(kˣ)ⁿ` that sends the class of the Kummer cocycle
 `σ ↦ σ(α)/α` to the class of `αⁿ`. -/
-noncomputable def kummerClass :
+noncomputable def toPowerClass :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) →*
       powerClassQuotient kˣ n :=
   MonoidHom.mk' (NonabelianH1.lift cocyclePowerClass fun c d h ↦ by
@@ -253,32 +254,32 @@ noncomputable def kummerClass :
 
 /-- The class of the Kummer cocycle `σ ↦ σ(α)/α` with `αⁿ = a` goes to the class of `a`. -/
 @[simp]
-theorem kummerClass_mk_kummerCocycle {α : Lˣ} {a : kˣ}
+theorem toPowerClass_mk_kummerCocycle {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
-    kummerClass k L n
+    toPowerClass k L n
         (NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _))) =
       powerClassHom kˣ n a :=
   (lift_mk _ _ _).trans (cocyclePowerClass_kummerCocycle hα)
 
 /-- `H¹(Gal(L/k), μ_n(L))` embeds into `kˣ/(kˣ)ⁿ`. -/
-theorem kummerClass_injective : Function.Injective (kummerClass k L n) := fun x y h ↦ by
+theorem toPowerClass_injective : Function.Injective (toPowerClass k L n) := fun x y h ↦ by
   induction x using NonabelianH1.induction_on with | mk c => ?_
   induction y using NonabelianH1.induction_on with | mk d => ?_
   obtain ⟨a, α, hα, rfl⟩ := exists_kummerCocycle_eq c
   obtain ⟨b, β, hβ, rfl⟩ := exists_kummerCocycle_eq d
-  rw [kummerClass_mk_kummerCocycle, kummerClass_mk_kummerCocycle] at h
+  rw [toPowerClass_mk_kummerCocycle, toPowerClass_mk_kummerCocycle] at h
   exact (mk_kummerCocycle_eq_mk_kummerCocycle_iff hα hβ).mpr h
 
 /-- The image of `H¹(Gal(L/k), μ_n(L))` in `kˣ/(kˣ)ⁿ` consists of the classes of the units of `k`
 that are `n`th powers in `L`. -/
-theorem powerClassHom_mem_range_kummerClass_iff {a : kˣ} :
-    powerClassHom kˣ n a ∈ (kummerClass k L n).range ↔
+theorem powerClassHom_mem_range_toPowerClass_iff {a : kˣ} :
+    powerClassHom kˣ n a ∈ (toPowerClass k L n).range ↔
       ∃ α : Lˣ, α ^ n = Units.map (algebraMap k L).toMonoidHom a := by
-  refine ⟨?_, fun ⟨α, hα⟩ ↦ ⟨_, kummerClass_mk_kummerCocycle hα⟩⟩
+  refine ⟨?_, fun ⟨α, hα⟩ ↦ ⟨_, toPowerClass_mk_kummerCocycle hα⟩⟩
   rintro ⟨x, hx⟩
   induction x using NonabelianH1.induction_on with | mk c => ?_
   obtain ⟨b, β, hβ, rfl⟩ := exists_kummerCocycle_eq c
-  rw [kummerClass_mk_kummerCocycle, powerClassHom_apply, powerClassHom_apply, QuotientGroup.eq,
+  rw [toPowerClass_mk_kummerCocycle, powerClassHom_apply, powerClassHom_apply, QuotientGroup.eq,
     mem_powerSubgroup_iff] at hx
   obtain ⟨t, ht⟩ := hx
   exact ⟨β * Units.map (algebraMap k L).toMonoidHom t, by
@@ -291,17 +292,17 @@ noncomputable def kummerEquiv
     (h : ∀ a : kˣ, ∃ α : Lˣ, α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
     powerClassQuotient kˣ n ≃*
       NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :=
-  (MulEquiv.ofBijective (kummerClass k L n) ⟨kummerClass_injective, fun x ↦ by
+  (MulEquiv.ofBijective (toPowerClass k L n) ⟨toPowerClass_injective, fun x ↦ by
     obtain ⟨a, rfl⟩ := powerClassHom_surjective kˣ n x
-    exact powerClassHom_mem_range_kummerClass_iff.mpr (h a)⟩).symm
+    exact powerClassHom_mem_range_toPowerClass_iff.mpr (h a)⟩).symm
 
-/-- The inverse of the Kummer isomorphism is `kummerClass`. -/
+/-- The inverse of the Kummer isomorphism is `toPowerClass`. -/
 @[simp]
 theorem kummerEquiv_symm_apply
     (h : ∀ a : kˣ, ∃ α : Lˣ, α ^ n = Units.map (algebraMap k L).toMonoidHom a)
     (x : NonabelianH1 (L ≃ₐ[k] L)
       (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L)) :
-    (kummerEquiv h).symm x = kummerClass k L n x :=
+    (kummerEquiv h).symm x = toPowerClass k L n x :=
   (rfl)
 
 /-- The Kummer isomorphism sends the class of `a = αⁿ` to the class of `σ ↦ σ(α)/α`. -/
@@ -310,7 +311,7 @@ theorem kummerEquiv_powerClassHom
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) :
     kummerEquiv h (powerClassHom kˣ n a) =
       NonabelianH1.mk (kummerCocycle α a hα (fun _ ↦ Algebra.IsIntegral.isIntegral _)) := by
-  rw [← MulEquiv.eq_symm_apply, kummerEquiv_symm_apply, kummerClass_mk_kummerCocycle]
+  rw [← MulEquiv.eq_symm_apply, kummerEquiv_symm_apply, toPowerClass_mk_kummerCocycle]
 
 section SeparableClosure
 
@@ -324,12 +325,12 @@ noncomputable def absoluteKummerEquiv (hn : IsUnit (n : k)) :
       (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) (SeparableClosure k)) :=
   kummerEquiv (exists_pow_eq_units_map hn)
 
-/-- The inverse of the absolute Kummer isomorphism is `kummerClass`. -/
+/-- The inverse of the absolute Kummer isomorphism is `toPowerClass`. -/
 @[simp]
 theorem absoluteKummerEquiv_symm_apply (hn : IsUnit (n : k))
     (x : NonabelianH1 (AbsoluteGaloisGroup k)
       (GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) (SeparableClosure k))) :
-    (absoluteKummerEquiv k n hn).symm x = kummerClass k (SeparableClosure k) n x :=
+    (absoluteKummerEquiv k n hn).symm x = toPowerClass k (SeparableClosure k) n x :=
   kummerEquiv_symm_apply _ x
 
 /-- The absolute Kummer isomorphism sends the class of `a = αⁿ` to the class of `σ ↦ σ(α)/α`. -/

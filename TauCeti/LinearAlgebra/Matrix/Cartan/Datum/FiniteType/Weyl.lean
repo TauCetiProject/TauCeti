@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 import TauCeti.GroupTheory.Coxeter.Restriction
 
 /-!
@@ -129,5 +130,14 @@ theorem length_eq_ncard_inversions (w : D.weylGroup) :
     D.weylCoxeterSystem.length w =
       (inversions hD.toRootPairing hD.base (hD.weylGroupEquiv w)).ncard := by
   rw [← hD.length_weylGroupEquiv, length_weylCoxeterSystem_eq]
+
+open AddMonoidAlgebra in
+/-- Specializing a Weyl-invariant character along a coweight depends only on its Weyl orbit. -/
+theorem mapDomain_pairing_weylGroup {f : AddMonoidAlgebra ℤ X}
+    (hf : IsWeylInvariant hD.toRootPairing f) (w : D.weylGroup) (y : Y) :
+    mapDomain (D.pairing.flip ((w : Y ≃ₗ[ℤ] Y) y)) f = mapDomain (D.pairing.flip y) f := by
+  simpa only [weylGroupFlipEquiv_smul, hD.coweightEquiv_symm_weylGroupEquiv,
+    CartanMatrix.Realisation.toRootPairing_toLinearMap, hD.toRealisation_pairing] using
+    hf.mapDomain_toLinearMap_flip (hD.weylGroupEquiv w) y
 
 end TauCeti.CartanDatum.IsFiniteType
