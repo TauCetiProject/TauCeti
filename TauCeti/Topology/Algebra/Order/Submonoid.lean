@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Submonoid
-public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.Order.Compact
 
 /-!
 # The nonnegative cone of an ordered topological monoid
 
 In an ordered monoid `M` with a topology in which the intervals `[a, ∞)` are closed, the submonoid
 `Submonoid.oneLE M` of the elements `≥ 1` (resp. `AddSubmonoid.nonneg M` of the nonnegative
-elements) is closed, so its inclusion into `M` is a closed embedding. For `M = ℝ` this carries
+elements) is closed, so its inclusion into `M` is a closed embedding. If moreover the intervals
+`[a, b]` of `M` are compact, then so are those of the submonoid. For `M = ℝ` this carries
 closed and compact sets between the times of a semiflow and the real line.
 
 ## Main results
@@ -21,11 +22,13 @@ closed and compact sets between the times of a semiflow and the real line.
 * `Submonoid.isClosed_oneLE`, `AddSubmonoid.isClosed_nonneg`: the submonoid is closed.
 * `Submonoid.isClosedEmbedding_coe_oneLE`, `AddSubmonoid.isClosedEmbedding_coe_nonneg`: its
   inclusion is a closed embedding.
+* `Submonoid.compactIccSpace_oneLE`, `AddSubmonoid.compactIccSpace_nonneg`: the submonoid inherits
+  compactness of closed intervals.
 -/
 
 public section
 
-open Topology
+open Set Topology
 
 namespace Submonoid
 
@@ -43,5 +46,14 @@ theorem isClosed_oneLE : IsClosed (oneLE M : Set M) := by
 embedding. -/]
 theorem isClosedEmbedding_coe_oneLE : IsClosedEmbedding ((↑) : oneLE M → M) :=
   (isClosed_oneLE M).isClosedEmbedding_subtypeVal
+
+/-- If the closed intervals of `M` are compact, so are those of the submonoid of the elements
+`≥ 1`. -/
+@[to_additive /-- If the closed intervals of `M` are compact, so are those of the additive submonoid
+of the nonnegative elements. -/]
+instance compactIccSpace_oneLE [CompactIccSpace M] : CompactIccSpace (oneLE M) where
+  isCompact_Icc {a b} := by
+    rw [← preimage_subtypeVal_Icc]
+    exact (isClosedEmbedding_coe_oneLE M).isCompact_preimage isCompact_Icc
 
 end Submonoid

@@ -30,6 +30,8 @@ The limit sets of a point of a flow over a general monoid of times are in
 * `TauCeti.isCompact_omegaLimit_of_eventually_mem`: the limit set of a trajectory that is
   eventually in a compact subset `K` of a Hausdorff space is a compact subset of `K`, nonempty for a
   nontrivial filter, and the trajectory is eventually in each of its open neighbourhoods.
+* `TauCeti.exists_ge_mem_of_mem_omegaLimit`: a trajectory enters every neighbourhood of a point of
+  its limit set at arbitrarily large times.
 
 ## References
 
@@ -89,5 +91,12 @@ theorem isCompact_omegaLimit_of_eventually_mem [T2Space β] (ϕ : τ → α → 
     exact ⟨y, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x y).mpr hy⟩
   · exact (eventually_mapsTo_of_isCompact_absorbing_of_isOpen_of_omegaLimit_subset _ _ _ hK
       (hx.mono fun _ ht ↦ mapsTo_singleton.mpr ht) hU hLU).mono fun _ ht ↦ mapsTo_singleton.mp ht
+
+/-- A trajectory enters every neighbourhood of a point of its limit set along `atTop` at arbitrarily
+large times. -/
+theorem exists_ge_mem_of_mem_omegaLimit [Preorder τ] {x : α} {y : β}
+    (hy : y ∈ ω atTop ϕ {x}) {n : Set β} (hn : n ∈ 𝓝 y) (T : τ) : ∃ t, T ≤ t ∧ ϕ t x ∈ n := by
+  have := ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hy).frequently hn
+  exact (this.and_eventually (eventually_ge_atTop T)).exists.imp fun _ ↦ And.symm
 
 end TauCeti
