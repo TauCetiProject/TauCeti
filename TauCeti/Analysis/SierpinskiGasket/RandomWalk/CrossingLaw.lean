@@ -11,7 +11,6 @@ public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Topology.UnitInterval.Quarter
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Distributions.Geometric.Basic
 
 /-!
@@ -52,12 +51,9 @@ noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal NNReal Topology
-open unitInterval (quarter coe_quarter)
+open unitInterval (quarter coe_quarter quarter_ne_zero)
 
 namespace TauCeti.SierpinskiGasket
-
-private theorem quarter_ne_zero : quarter ≠ 0 := by
-  simp [← unitInterval.coe_ne_zero, coe_quarter]
 
 /-- The offspring law `ν` of the crossing times: the law of `2 + G` for `G` geometric on
 `{0, 1, 2, …}` with success probability `1/4`. -/
@@ -91,27 +87,17 @@ theorem crossingLaw_singleton_of_lt_two {k : ℕ} (hk : k < 2) : crossingLaw {k}
 
 /-- The crossing law has moments of every order. -/
 theorem memLp_natCast_crossingLaw (p : ℝ≥0) : MemLp (Nat.cast : ℕ → ℝ) p crossingLaw := by
-  have h : MemLp (Nat.cast : ℕ → ℝ) p (geometricMeasure quarter) := by
-    have hint : 0 ∈ interior (integrableExpSet id ((geometricMeasure quarter).map Nat.cast)) := by
-      rw [integrableExpSet_id_map_cast_geometricMeasure quarter_ne_zero, coe_quarter,
-        (isOpen_lt (by fun_prop) continuous_const).interior_eq]
-      norm_num
-    exact (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1
-      (memLp_of_mem_interior_integrableExpSet hint p)
   rw [crossingLaw_def, memLp_map_measure_iff .of_discrete (by fun_prop)]
-  convert h.add (memLp_const 2) using 1
+  convert (memLp_natCast_geometricMeasure p).add (memLp_const 2) using 1
   ext k
   simp
 
 /-- **The crossing law has mean `5`.** -/
 theorem integral_natCast_crossingLaw : ∫ k, (k : ℝ) ∂crossingLaw = 5 := by
-  have h : ∫ k, (k : ℝ) ∂geometricMeasure quarter = 3 := by
-    rw [← integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x ↦ x) (by fun_prop) (by fun_prop),
-      integral_id_map_cast_geometricMeasure, coe_quarter]
-    norm_num
   rw [crossingLaw_def, integral_map (by fun_prop) .of_discrete]
   simp only [Nat.cast_add, Nat.cast_ofNat]
-  rw [integral_add integrable_cast_geometricMeasure (integrable_const _), h, integral_const]
+  rw [integral_add integrable_cast_geometricMeasure (integrable_const _),
+    integral_natCast_geometricMeasure, coe_quarter, integral_const]
   norm_num
 
 /-- **The crossing law has variance `12`.** -/

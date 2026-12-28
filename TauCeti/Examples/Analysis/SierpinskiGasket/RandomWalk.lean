@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.CrossingLaw
-import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Examples.Analysis.SierpinskiGasket.Resistance
 import TauCeti.Examples.Analysis.SierpinskiGasket.SampledRightHandSide
-import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
 # Examples: disjoint hits on the Sierpiński gasket
@@ -80,13 +78,18 @@ def levelOnePath : ℕ → ↥(vertices 1)
 -- Every step of the path is an edge of the graph of level `1`.
 example (k : ℕ) : (levelOnePath (k + 1) : Plane) ∈ neighbors 1 (levelOnePath k) := by
   have h (i : Fin 3) := neighbors_succ_wordMap_midpoint (m := 0) Fin.elim0 i
-  simp only [List.ofFn_zero, IFS.wordMap_nil, id_eq, zero_add] at h
+  have e : (1 : Fin 3) + 1 = 2 ∧ (1 : Fin 3) + 2 = 0 := by decide
+  -- The neighbours of `q₀` are `p₁, p₂, q₁, q₂`, and those of `q₁` are `p₂, p₀, q₂, q₀`.
+  have hq₀ := h 0
+  have hq₁ := h 1
+  simp only [List.ofFn_zero, IFS.wordMap_nil, id_eq, zero_add] at hq₀
+  simp only [List.ofFn_zero, IFS.wordMap_nil, id_eq, zero_add, e.1, e.2] at hq₁
   have h₀ : s(midpoint ℝ (corner 1) (corner 2), corner 1) ∈ edges 1 :=
-    mem_neighbors.1 (by rw [show neighbors 1 (midpoint ℝ (corner 1) (corner 2)) = _ from h 0]; simp)
+    mem_neighbors.1 (by rw [hq₀]; simp)
   have h₁ (y : Plane) (hy : y = corner 0 ∨ y = midpoint ℝ (corner 1) (corner 2)) :
       s(midpoint ℝ (corner 2) (corner 0), y) ∈ edges 1 :=
     mem_neighbors.1 (by
-      rw [show neighbors 1 (midpoint ℝ (corner 2) (corner 0)) = _ from h 1]
+      rw [hq₁]
       rcases hy with rfl | rfl <;> simp)
   match k with
   | 0 | 2 => rw [mem_neighbors_comm]; simpa [levelOnePath] using h₁ _ (.inl rfl)
@@ -101,14 +104,14 @@ example (k : ℕ) : (levelOnePath (k + 1) : Plane) ∈ neighbors 1 (levelOnePath
 
 /-- The first disjoint hit is at time `0`, at the corner `p₀`. -/
 theorem disjointHits_levelOnePath_zero : disjointHits (levelSet 0 1) levelOnePath 0 = (0 : ℕ) := by
-  rw [disjointHits_zero]
-  exact Function.hittingAfter_eq_start (cornerVertex_mem_levelSet 0 1 0)
+  rw [disjointHits_zero, Nat.cast_withTop]
+  exact Function.hittingAfter_eq_start (by simp [levelOnePath])
 
 /-- The second disjoint hit is at time `5`, at the corner `p₁`: the return to `p₀` at time `2` does
 not count. -/
 theorem disjointHits_levelOnePath_one : disjointHits (levelSet 0 1) levelOnePath 1 = (5 : ℕ) := by
   refine disjointHits_succ_eq_natCast_iff.2 ⟨0, by norm_num, disjointHits_levelOnePath_zero,
-    cornerVertex_mem_levelSet 0 1 1, ?_, fun r ⟨h0, h5⟩ hr ↦ ?_⟩
+    by simp [levelOnePath], ?_, fun r ⟨h0, h5⟩ hr ↦ ?_⟩
   · simp [levelOnePath, Subtype.ext_iff, corner_injective.eq_iff]
   · interval_cases r
     · exact absurd (by simpa [levelOnePath, sideMidpoint] using hr)
@@ -147,7 +150,7 @@ example : durations (levelSet 0 1) levelOnePath 0 = 5 :=
 -- The path is at a corner at time `2`, which is not a disjoint hit.
 example : levelOnePath 2 ∈ levelSet 0 1 ∧
     ∀ k, disjointHits (levelSet 0 1) levelOnePath k ≠ (2 : ℕ) := by
-  refine ⟨cornerVertex_mem_levelSet 0 1 0, fun k ↦ ?_⟩
+  refine ⟨by simp [levelOnePath], fun k ↦ ?_⟩
   match k with
   | 0 => simp [disjointHits_levelOnePath_zero, -disjointHits_zero]
   | 1 => simp [disjointHits_levelOnePath_one]

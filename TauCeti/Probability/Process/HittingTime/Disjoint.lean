@@ -78,6 +78,11 @@ noncomputable def skeleton (A : Set S) (ω : ℕ → S) (k : ℕ) : S :=
 noncomputable def durations (A : Set S) (ω : ℕ → S) (k : ℕ) : ℕ :=
   (disjointHits A ω (k + 1)).untopD 0 - (disjointHits A ω k).untopD 0
 
+/-- A time other than `⊤` is the cast of a natural number. -/
+private theorem exists_eq_natCast {a : WithTop ℕ} (h : a ≠ ⊤) : ∃ t : ℕ, a = t := by
+  obtain ⟨t, rfl⟩ := WithTop.ne_top_iff_exists.1 h
+  exact ⟨t, (Nat.cast_withTop t).symm⟩
+
 /-! ### The recursion -/
 
 /-- The first disjoint hit is the first entrance time. -/
@@ -121,9 +126,8 @@ theorem disjointHits_succ_eq_natCast_iff :
       ∀ r ∈ Ioo s t, ω r ∈ A → ω r = ω s := by
   rcases eq_or_ne (disjointHits A ω k) ⊤ with h | h
   · simp [disjointHits_succ_of_eq_top h, h]
-  · obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 h
-    have hs' : disjointHits A ω k = (s : ℕ) := hs.symm
-    rw [disjointHits_succ_of_eq hs', hittingAfter_eq_natCast_iff, hs']
+  · obtain ⟨s, hs⟩ := exists_eq_natCast h
+    rw [disjointHits_succ_of_eq hs, hittingAfter_eq_natCast_iff, hs]
     simp only [mem_sdiff, mem_singleton_iff, Nat.cast_inj, mem_Ico, mem_Ioo]
     grind
 
@@ -132,8 +136,8 @@ theorem disjointHits_succ_eq_natCast_iff :
 /-- A finite disjoint hit is strictly before the next one. -/
 theorem disjointHits_lt_succ (h : disjointHits A ω k ≠ ⊤) :
     disjointHits A ω k < disjointHits A ω (k + 1) := by
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 h
-  rw [disjointHits_succ_of_eq ht.symm, ← ht]
+  obtain ⟨t, ht⟩ := exists_eq_natCast h
+  rw [disjointHits_succ_of_eq ht, ht, Nat.cast_withTop]
   exact (WithTop.coe_lt_coe.2 t.lt_succ_self).trans_le (start_le_hittingAfter _ _ _)
 
 /-- The successive disjoint hits are nondecreasing. -/
@@ -154,9 +158,12 @@ theorem natCast_le_disjointHits (A : Set S) (ω : ℕ → S) (k : ℕ) :
     · rw [disjointHits_succ_of_eq_top h]
       exact le_top
     · have hlt := ih.trans_lt (disjointHits_lt_succ h)
-      cases hk : disjointHits A ω (k + 1) with
-      | top => exact le_top
-      | coe t => exact WithTop.coe_le_coe.2 (WithTop.coe_lt_coe.1 (hk ▸ hlt))
+      by_cases hk : disjointHits A ω (k + 1) = ⊤
+      · exact hk ▸ le_top
+      · obtain ⟨t, ht⟩ := exists_eq_natCast hk
+        rw [ht, Nat.cast_lt] at hlt
+        rw [ht, Nat.cast_le]
+        exact Nat.succ_le_of_lt hlt
 
 /-- Every time from the first hit of `A` on lies between two successive disjoint hits. -/
 theorem exists_disjointHits_le_and_lt (h : hittingAfter ω A 0 ≤ t) :
@@ -170,33 +177,30 @@ theorem exists_disjointHits_le_and_lt (h : hittingAfter ω A 0 ≤ t) :
 
 /-- The skeleton point at an existing disjoint hit is in `A`. -/
 theorem skeleton_mem (h : disjointHits A ω k ≠ ⊤) : skeleton A ω k ∈ A := by
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 h
-  have ht' : disjointHits A ω k = (t : ℕ) := ht.symm
-  rw [skeleton_of_eq ht']
+  obtain ⟨t, ht⟩ := exists_eq_natCast h
+  rw [skeleton_of_eq ht]
   cases k with
-  | zero => exact (hittingAfter_eq_natCast_iff.1 ht').2.1
+  | zero => exact (hittingAfter_eq_natCast_iff.1 ht).2.1
   | succ k =>
-    obtain ⟨_, _, _, htA, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht'
+    obtain ⟨_, _, _, htA, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht
     exact htA
 
 /-- Consecutive points of the skeleton are different, as long as the hits exist. -/
 theorem skeleton_succ_ne (h : disjointHits A ω (k + 1) ≠ ⊤) :
     skeleton A ω (k + 1) ≠ skeleton A ω k := by
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 h
-  have ht' : disjointHits A ω (k + 1) = (t : ℕ) := ht.symm
-  obtain ⟨s, _, hs, _, hne, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht'
-  rwa [skeleton_of_eq ht', skeleton_of_eq hs]
+  obtain ⟨t, ht⟩ := exists_eq_natCast h
+  obtain ⟨s, _, hs, _, hne, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht
+  rwa [skeleton_of_eq ht, skeleton_of_eq hs]
 
 /-- **Between two disjoint hits the path meets `A` only at the last skeleton point.** If
 `σ_k ≤ t < σ_(k+1)` and `ω t ∈ A`, then `ω t` is the skeleton point `ω σ_k`. -/
 theorem apply_eq_skeleton (hk : disjointHits A ω k ≤ t) (hk' : t < disjointHits A ω (k + 1))
     (htA : ω t ∈ A) : ω t = skeleton A ω k := by
-  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (WithTop.natCast_ne_top t) hk)
-  have hs' : disjointHits A ω k = (s : ℕ) := hs.symm
-  rw [skeleton_of_eq hs']
-  rcases (Nat.cast_le.1 (hs' ▸ hk)).eq_or_lt with rfl | hst
+  obtain ⟨s, hs⟩ := exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top t) hk)
+  rw [skeleton_of_eq hs]
+  rcases (Nat.cast_le.1 (hs ▸ hk)).eq_or_lt with rfl | hst
   · rfl
-  · rw [disjointHits_succ_of_eq hs'] at hk'
+  · rw [disjointHits_succ_of_eq hs] at hk'
     by_contra hne
     exact notMem_of_lt_hittingAfter hst hk' ⟨htA, hne⟩
 
@@ -209,22 +213,23 @@ theorem hittingAfter_eq_disjointHits (hBA : B ⊆ A) {N : ℕ}
   obtain ⟨-, hNB, hmin⟩ := hittingAfter_eq_natCast_iff.1 hN
   by_cases h0 : ω 0 ∈ B
   · -- The path starts in `B`, so its first disjoint hit of `A` is at time `0`.
-    have hσ : disjointHits A ω 0 = (0 : ℕ) := hittingAfter_eq_start (hBA h0)
+    have hσ : disjointHits A ω 0 = (0 : ℕ) := by
+      rw [disjointHits_zero, Nat.cast_withTop]
+      exact hittingAfter_eq_start (hBA h0)
     obtain rfl : N = 0 := by
       by_contra hne
       exact hmin 0 ⟨le_rfl, Nat.pos_of_ne_zero hne⟩ (by rwa [skeleton_of_eq hσ])
-    rw [hσ]
+    rw [hσ, Nat.cast_withTop]
     exact hittingAfter_eq_start h0
   -- Otherwise the default value `ω 0` of the skeleton is not in `B`, so `σ_N` is finite.
   have hfin : disjointHits A ω N ≠ ⊤ := fun h ↦ h0 (skeleton_of_eq_top h ▸ hNB)
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hfin
-  have ht' : disjointHits A ω N = (t : ℕ) := ht.symm
-  rw [ht', hittingAfter_eq_natCast_iff]
-  refine ⟨t.zero_le, skeleton_of_eq ht' ▸ hNB, fun s hs hsB ↦ ?_⟩
+  obtain ⟨t, ht⟩ := exists_eq_natCast hfin
+  rw [ht, hittingAfter_eq_natCast_iff]
+  refine ⟨t.zero_le, skeleton_of_eq ht ▸ hNB, fun s hs hsB ↦ ?_⟩
   obtain ⟨k, hk, hk'⟩ := exists_disjointHits_le_and_lt (hittingAfter_le_of_mem s.zero_le (hBA hsB))
   have hkN : k < N := by
     by_contra! hNk
-    exact ((ht' ▸ monotone_disjointHits A ω hNk).trans hk).not_gt (Nat.cast_lt.2 hs.2)
+    exact ((ht ▸ monotone_disjointHits A ω hNk).trans hk).not_gt (Nat.cast_lt.2 hs.2)
   exact hmin k ⟨k.zero_le, hkN⟩ (apply_eq_skeleton hk hk' (hBA hsB) ▸ hsB)
 
 /-- For `B ⊆ A`, the path never enters `B` exactly when its skeleton on `A` never does. -/
@@ -240,17 +245,15 @@ theorem hittingAfter_skeleton_eq_top_iff (hBA : B ⊆ A) :
 /-- An existing disjoint hit is the previous one plus the duration between them. -/
 theorem disjointHits_add_durations (h : disjointHits A ω (k + 1) ≠ ⊤) :
     disjointHits A ω k + durations A ω k = disjointHits A ω (k + 1) := by
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 h
-  have ht' : disjointHits A ω (k + 1) = (t : ℕ) := ht.symm
-  obtain ⟨s, hst, hs, -⟩ := disjointHits_succ_eq_natCast_iff.1 ht'
-  rw [durations_of_eq hs ht', hs, ht', ← Nat.cast_add, Nat.add_sub_cancel' hst.le]
+  obtain ⟨t, ht⟩ := exists_eq_natCast h
+  obtain ⟨s, hst, hs, -⟩ := disjointHits_succ_eq_natCast_iff.1 ht
+  rw [durations_of_eq hs ht, hs, ht, ← Nat.cast_add, Nat.add_sub_cancel' hst.le]
 
 /-- The duration before an existing disjoint hit is positive. -/
 theorem durations_pos (h : disjointHits A ω (k + 1) ≠ ⊤) : 0 < durations A ω k := by
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 h
-  have ht' : disjointHits A ω (k + 1) = (t : ℕ) := ht.symm
-  obtain ⟨s, hst, hs, -⟩ := disjointHits_succ_eq_natCast_iff.1 ht'
-  rw [durations_of_eq hs ht']
+  obtain ⟨t, ht⟩ := exists_eq_natCast h
+  obtain ⟨s, hst, hs, -⟩ := disjointHits_succ_eq_natCast_iff.1 ht
+  rw [durations_of_eq hs ht]
   exact Nat.sub_pos_of_lt hst
 
 /-- An existing disjoint hit is the first one plus the durations in between. -/
@@ -269,9 +272,11 @@ disjoint hits of `A` at the times `0, 1, 2, …`. -/
 theorem disjointHits_eq_natCast (hA : ∀ k, ω k ∈ A) (hω : ∀ k, ω (k + 1) ≠ ω k) (k : ℕ) :
     disjointHits A ω k = k := by
   induction k with
-  | zero => exact hittingAfter_eq_start (hA 0)
+  | zero =>
+    rw [disjointHits_zero, Nat.cast_withTop]
+    exact hittingAfter_eq_start (hA 0)
   | succ k ih =>
-    rw [disjointHits_succ_of_eq ih]
+    rw [disjointHits_succ_of_eq ih, Nat.cast_withTop]
     exact hittingAfter_eq_start ⟨hA (k + 1), hω k⟩
 
 /-! ### Stopping times and measurability -/
