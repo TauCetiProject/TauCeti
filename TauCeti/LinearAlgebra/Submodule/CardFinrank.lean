@@ -40,7 +40,8 @@ For subspaces `S ≤ U ≤ Y` with `Y` finite-dimensional, the relative compleme
 interval `[S, Y]` are the complements of `U / S` in `Y / S`. The subspaces `W ≤ Y` with `W ∩ U = S`
 and `dim W = dim S + d` are the relative complements of `U` in the intervals `[S, Z]`, for `Z`
 between `U` and `Y` of dimension `dim U + d`, so they number
-`q ^ ((dim U - dim S) d) · [dim Y - dim U, d]_q`.
+`q ^ ((dim U - dim S) d) · [dim Y - dim U, d]_q`. In particular the `d`-dimensional subspaces of `V`
+meeting `U` trivially number `q ^ (dim U d) · [dim V - dim U, d]_q`.
 
 ## Main results
 
@@ -58,6 +59,8 @@ between `U` and `Y` of dimension `dim U + d`, so they number
 * `Submodule.natCard_inf_eq_sup_eq`: the relative complements of `U` in the interval `[S, Y]`.
 * `TauCeti.natCard_submodule_inf_eq_finrank_eq`: the subspaces of `Y` of given dimension with given
   intersection with `U`.
+* `TauCeti.card_submodule_disjoint_finrank_eq_pow_mul_gaussianBinomial`: the subspaces of given
+  dimension meeting `U` trivially.
 
 ## References
 
@@ -303,5 +306,16 @@ theorem natCard_submodule_inf_eq_finrank_eq {S U Y : Submodule K V} [FiniteDimen
   rw [Nat.card_congr e, Nat.card_sigma, sum_congr rfl fun Z _ ↦ by
     rw [natCard_inf_eq_sup_eq hSU Z.property.1, Z.property.2.2, Nat.add_sub_cancel_left],
     ← hSup, sum_const, card_univ, ← Nat.card_eq_fintype_card, smul_eq_mul, mul_comm]
+
+/-- **The number of subspaces meeting a subspace trivially.** Over a finite division ring with `q`
+elements, the `d`-dimensional subspaces `X` of `V` with `U ⊓ X = ⊥` number
+`q ^ (dim U d) [dim V - dim U, d]_q`. -/
+theorem card_submodule_disjoint_finrank_eq_pow_mul_gaussianBinomial [FiniteDimensional K V]
+    (U : Submodule K V) (d : ℕ) :
+    Nat.card {X : Submodule K V // Disjoint U X ∧ finrank K X = d} =
+      Nat.card K ^ (finrank K U * d) *
+        gaussianBinomial (Nat.card K) (finrank K V - finrank K U) d := by
+  simpa [disjoint_iff, inf_comm] using
+    natCard_submodule_inf_eq_finrank_eq (bot_le : ⊥ ≤ U) le_top d
 
 end TauCeti
