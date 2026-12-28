@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Topology.Connected.LocallyPathConnected
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Universe
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.AlgebraicTopology.Cohomology.Sheaf
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import Mathlib.CategoryTheory.Sites.LocallyBijective
 import TauCeti.Algebra.Homology.Single.Kernel
@@ -41,12 +43,13 @@ public section
 
 open CategoryTheory Limits Opposite TopologicalSpace
 
-universe u v
+universe u v r
 
 namespace TopCat
 
 variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Abelian C]
-  (X : TopCat.{u}) (R : C) (k : Type u) [Ring k] [Linear k C] (M : C)
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
+  [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
 
 /-- Sheafified singular cochains have zero positive-degree homology on a locally contractible
 space. -/
@@ -96,7 +99,7 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
 
 /-- The constant-sheaf augmentation is a quasi-isomorphism in each positive degree on a locally
 contractible space. -/
-theorem constantToSingularCochainSheafComplex_quasiIsoAt_succ_of_locallyContractible
+theorem quasiIsoAt_succ_constantToSingularCochainSheafComplex_of_locallyContractible
     (hX : LocallyContractibleSpace X) (n : ℕ) :
     QuasiIsoAt (X.constantToSingularCochainSheafComplex R k M) (n + 1) := by
   exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2 <|
@@ -110,7 +113,7 @@ section DegreeZero
 
 open scoped Simplicial
 
-universe w r
+universe w
 
 namespace TopCat
 
@@ -171,7 +174,7 @@ end TopCat
 namespace TopCat
 
 variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Preadditive C]
-  (X : TopCat.{u}) (R : C) (k : Type u) [Ring k] [Linear k C] (M : C)
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
 
 private noncomputable def augmentedSingularZeroCochains :
     ShortComplex (X.Presheaf (ModuleCat.{u} k)) :=
@@ -186,6 +189,8 @@ private theorem augmentedSingularZeroCochains_stalk_exact [LocallyPathConnectedS
   apply ShortComplex.stalkFunctor_map_exact_of_locally_exact_moduleCat
   intro U hxU φ hφ
   exact X.exists_locally_singularCochainPresheafAugmentation_eq R k M x U hxU φ hφ
+
+variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
 
 private theorem augmentedSingularZeroCochains_sheaf_exact [LocallyPathConnectedSpace X] :
     ((augmentedSingularZeroCochains X R k M).map
@@ -226,11 +231,12 @@ end TopCat
 namespace TopCat
 
 variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Abelian C]
-  (X : TopCat.{u}) (R : C) (k : Type u) [Ring k] [Linear k C] (M : C)
+  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
+  [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
 
 /-- On a locally contractible space the constant-sheaf augmentation of singular cochains is a
 quasi-isomorphism. -/
-theorem constantToSingularCochainSheafComplex_quasiIso_of_locallyContractible
+theorem quasiIso_constantToSingularCochainSheafComplex_of_locallyContractible
     (hX : LocallyContractibleSpace X) :
     QuasiIso (X.constantToSingularCochainSheafComplex R k M) := by
   let : LocallyPathConnectedSpace X := hX.locallyPathConnectedSpace
@@ -238,7 +244,7 @@ theorem constantToSingularCochainSheafComplex_quasiIso_of_locallyContractible
   cases n with
   | zero => exact X.quasiIsoAt_zero_constantToSingularCochainSheafComplex R k M
   | succ n =>
-    exact X.constantToSingularCochainSheafComplex_quasiIsoAt_succ_of_locallyContractible R k M hX n
+    exact X.quasiIsoAt_succ_constantToSingularCochainSheafComplex_of_locallyContractible R k M hX n
 
 end TopCat
 
