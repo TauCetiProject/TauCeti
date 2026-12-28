@@ -268,8 +268,8 @@ lemma IsGenusOneMinimalShape.of_affineE8
   rw [isGenusOneMinimalShape_iff]
   itauto
 
-/-- A numerical type of rational `(-2)`-components exhausted by a chain of four or five components
-satisfies `IsGenusOneMinimalShape`. -/
+/-- A numerical type of rational `(-2)`-components exhausted by a chordless chain of four or
+five components satisfies `IsGenusOneMinimalShape`. -/
 private lemma IsGenusOneMinimalShape.of_exhaustive_chain_four_five {t : ℕ} {c : ℕ → T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))
     (ht4 : 4 ≤ t) (ht6 : t < 6) (hcard : Fintype.card T.Component = t)
@@ -305,8 +305,8 @@ private lemma IsGenusOneMinimalShape.of_exhaustive_chain_four_five {t : ℕ} {c 
         ⟨hcard, fun i ↦ c (5 - 1 - i), hc.reverse,
           intersection_reverse_eq_zero_of_nonconsecutive hzero, h5⟩
 
-/-- A numerical type of rational `(-2)`-components exhausted by a chain of at least two components
-satisfies `IsGenusOneMinimalShape`. -/
+/-- A numerical type of rational `(-2)`-components exhausted by a chordless chain of at least
+two components satisfies `IsGenusOneMinimalShape`. -/
 lemma IsGenusOneMinimalShape.of_exhaustive_chain {t : ℕ} {c : ℕ → T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))
     (ht2 : 2 ≤ t) (hcard : Fintype.card T.Component = t)
