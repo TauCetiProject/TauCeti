@@ -159,41 +159,43 @@ theorem baseChangeEquiv_symm_tensor_tmul (n : ℕ) (s : Fin (n + 1) → S) (a : 
       (∏ i, s i) ⊗ₜ tensor R A n a :=
   baseChangeInv_tensor_tmul R S A n s a
 
+/-- Base change of normalized chains commutes with Connes' operator. -/
+theorem B_comp_baseChangeEquiv (n : ℕ) :
+    B S (S ⊗[R] A) n ∘ₗ (baseChangeEquiv R S A n).toLinearMap =
+      (baseChangeEquiv R S A (n + 1)).toLinearMap ∘ₗ (B R A n).baseChange S :=
+  baseChange_tensor_hom_ext fun a ↦ by
+    have h (k : ℕ) := Fin.comp_cons (TensorProduct.mk R S A 1) 1
+      (a ∘ (finRotate (n + 1) ^ k).symm)
+    simp only [Function.comp_def, mk_apply, ← Algebra.TensorProduct.one_def] at h
+    simp [B_tensor, tmul_sum, tmul_zsmul, Function.comp_def, ← h]
+
 end Chains
 
-section Operators
+section Boundary
 
-variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
+variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [NonAssocRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
 
 /-- Base change of normalized chains commutes with the Hochschild boundary. -/
 theorem b_comp_baseChangeEquiv (n : ℕ) :
     b S (S ⊗[R] A) n ∘ₗ (baseChangeEquiv R S A (n + 1)).toLinearMap =
       (baseChangeEquiv R S A n).toLinearMap ∘ₗ (b R A n).baseChange S :=
   baseChange_tensor_hom_ext fun a ↦ by
-    have h (i) := comp_hochschildFace (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) i a
-    simp only [Function.comp_def, Algebra.TensorProduct.includeRight_apply] at h
+    let f : A →ₙ* S ⊗[R] A := ⟨fun x ↦ 1 ⊗ₜ x, fun x y ↦ by simp⟩
+    have h (i) : (fun j ↦ (1 : S) ⊗ₜ[R] hochschildFace i a j) = hochschildFace i fun j ↦ 1 ⊗ₜ a j :=
+      comp_hochschildFace f i a
     simp [b_tensor, tmul_sum, tmul_zsmul, ← h]
 
-/-- Base change of normalized chains commutes with Connes' operator. -/
-theorem B_comp_baseChangeEquiv (n : ℕ) :
-    B S (S ⊗[R] A) n ∘ₗ (baseChangeEquiv R S A n).toLinearMap =
-      (baseChangeEquiv R S A (n + 1)).toLinearMap ∘ₗ (B R A n).baseChange S :=
-  baseChange_tensor_hom_ext fun a ↦ by
-    have h (k : ℕ) := Fin.comp_cons (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) 1
-      (a ∘ (finRotate (n + 1) ^ k).symm)
-    simp only [Function.comp_def, map_one, Algebra.TensorProduct.includeRight_apply] at h
-    simp [B_tensor, tmul_sum, tmul_zsmul, Function.comp_def, ← h]
+end Boundary
 
-variable {R A} in
 /-- Base change of normalized chains is natural in the algebra. -/
-theorem baseChangeEquiv_comp_baseChange_map {A' : Type*} [Ring A'] [Algebra R A']
+theorem baseChangeEquiv_comp_baseChange_map {R A A' : Type*} (S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [Ring A] [Algebra R A] [Ring A'] [Algebra R A']
     (f : A →ₐ[R] A') (n : ℕ) :
     (baseChangeEquiv R S A' n).toLinearMap ∘ₗ (map f n).baseChange S =
       map (Algebra.TensorProduct.map (AlgHom.id S S) f) n ∘ₗ
         (baseChangeEquiv R S A n).toLinearMap :=
   baseChange_tensor_hom_ext fun a ↦ by simp [Function.comp_def]
-
-end Operators
 
 section Complex
 
@@ -315,6 +317,7 @@ def mixedComplexBaseChangeIso :
 
 /-- The isomorphism of `b`-complexes underlying `mixedComplexBaseChangeIso` is the extension by
 zero of `chainComplexBaseChangeIso`. -/
+@[simp]
 theorem mixedComplexBaseChangeIso_hom_hom :
     (mixedComplexBaseChangeIso R S A).hom.hom =
       (HomologicalComplex.mapExtendIso (ModuleCat.extendScalars (algebraMap R S))

@@ -20,14 +20,15 @@ normalized Hochschild mixed complex induces comparison maps
 `S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)` and `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)`
 
 with no flatness hypothesis. They are natural in `A` and compatible with the map
-`I : HH_n → HC_n`, and the map on `HH_n` commutes with Connes' operator `B : HH_n → HH_{n+1}`. If `S`
-is flat over `R` they are bijective. Flatness cannot be dropped: for `R = ℤ`, `S = ℤ/2` and
+`I : HH_n → HC_n`, and the map on `HH_n` commutes with Connes' operator `B : HH_n → HH_{n+1}`. If
+`S` is flat over `R` they are bijective. Flatness cannot be dropped: for `R = ℤ`, `S = ℤ/2` and
 `A = ℤ[x]/(x²)`, the groups `HH_1` and `HC_1` of `A` have `2`-torsion, so by the universal
 coefficient theorem the maps for `n = 2` are not surjective.
 
 The universe of `S` is assumed to contain that of `R`. The statements on the cyclic complex and on
-`HC_n` assume moreover that the universes of `R` and `A` together contain that of `S`. Extension of scalars then preserves coproducts by Mathlib's adjunction
-`ModuleCat.extendRestrictScalarsAdj`, which has this restriction.
+`HC_n` assume moreover that the universes of `R` and `A` together contain that of `S`. Extension
+of scalars then preserves coproducts by Mathlib's adjunction `ModuleCat.extendRestrictScalarsAdj`,
+which has this restriction.
 
 Here `HH_n` is the homology of the normalized Hochschild complex, which is the Hochschild homology
 of `A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`. No hypothesis is made on
