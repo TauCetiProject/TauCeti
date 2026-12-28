@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.LinearMap
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.Quotient.Subquotient.Finrank
 
 /-!
 # Quotient dimensions of decreasing filtrations
@@ -86,9 +87,8 @@ variable {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Fi
 dimension of the member. -/
 theorem finrank_gradedPiece_add_finrank {Fil : ℤ → Submodule K M} (hFil : Antitone Fil) (i : ℤ) :
     Module.finrank K (Fil i ⧸ (Fil (i + 1)).comap (Fil i).subtype) +
-      Module.finrank K (Fil (i + 1)) = Module.finrank K (Fil i) := by
-  rw [← (Submodule.comapSubtypeEquivOfLe (hFil (by omega : i ≤ i + 1))).finrank_eq]
-  exact Submodule.finrank_quotient_add_finrank _
+      Module.finrank K (Fil (i + 1)) = Module.finrank K (Fil i) :=
+  Submodule.finrank_subquotient_add_finrank (hFil (by omega : i ≤ i + 1))
 
 /-- The dimension of `Fil a ⧸ Fil b` for a decreasing filtration `Fil` on a finite-dimensional
 vector space is the sum of the graded-piece dimensions over `Finset.Ico a b`. -/
