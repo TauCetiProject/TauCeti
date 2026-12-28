@@ -31,18 +31,18 @@ All the matrix algebras in `IsSplit` have the same size `m` and all their summan
 multiplicity space `W`. So data for a semisimple algebra whose simple factors become matrix algebras
 of different sizes, or act with different multiplicities, are not covered.
 
-The naive local model of a split datum is a product of Grassmannians. By Morita equivalence a stable
-submodule of a step of the chain is a family of submodules of `W`; the determinant condition says
-that their quotients have the ranks `d i`; and the transitions force the families at the different
-steps to agree. So the naive local model is the product over `i` of the Grassmannians of quotients
-of `W` of rank `d i`
-(`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`).
-In particular the determinant condition is what singles out this one product among those with the
-same total rank. Here `W` can be any module over any base ring. If `W` is a finite-dimensional
-vector space over a field, the product is a flag variety: a partial flag variety of a product of
-general linear groups.
+The naive local model of a split datum without forms, with at least one step in the chain and
+`m ≥ 1`, is a product of Grassmannians. By Morita equivalence a stable submodule of a step of the
+chain is a family of submodules of `W`; the determinant condition says that their quotients have the
+ranks `d i`; and the transitions force the families at the different steps to agree. So the naive
+local model is the product over `i` of the Grassmannians of quotients of `W` of rank `d i`
+(`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`). In particular the
+determinant condition is what singles out this one product among those with the same total rank.
+Here `W` can be any module over any base ring. If `W` is a finite-dimensional vector space over a
+field, the product is a partial flag variety of a product of general linear groups if every `d i` is
+at most `dim W`, and it is empty otherwise.
 
-If a datum over `R` becomes split over an `R`-algebra `K`, the fibre product of its naive local
+If such a datum over `R` becomes split over an `R`-algebra `K`, the fibre product of its naive local
 model with `Spec K` is that product of Grassmannians
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`).
 For `R` a discrete valuation ring and `K` its fraction field, this is the generic fibre.
@@ -54,6 +54,9 @@ kernel. This is the convention of the naive local model, whose points are the qu
 lattices.
 
 ## Main definitions
+
+In the isomorphism below and in the main results the datum has no forms, the chain has at least one
+step and `m ≥ 1`.
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`: split data.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`: the naive
@@ -127,8 +130,9 @@ theorem isPoint_isotypicPoint (h : D.IsSplit e ρ d) (P : ∀ j, G(d j, A ⊗[R]
   quotientDetPoly_eq i := by
     rw [quotientDetPoly_isotypicPoint h.rank_eq (h.act_apply i), h.detPoly_eq]
 
-/-- **The points of the naive local model of a split datum** are the families of isotypic points
-attached to one family of points of the Grassmannians of `W`, the same for all steps. -/
+/-- **The points of the naive local model of a split datum** without forms, with at least one step
+and `m` nonempty, are the families of isotypic points attached to one family of points of the
+Grassmannians of `W`, the same for all steps. -/
 theorem isPoint_iff [NeZero n] [Nonempty m] (h : D.IsSplit e ρ d)
     (N : Fin n → G(D.rank, A ⊗[R] M; A)) :
     D.IsPoint N ↔ ∃ P : ∀ j, G(d j, A ⊗[R] W; A), N = fun i ↦ isotypicPoint (e i) h.rank_eq P := by
@@ -195,8 +199,9 @@ private theorem isIso_hom [NeZero n] [Nonempty m] (h : D.IsSplit e ρ d) : IsIso
     simp only [comp_hom, Equiv.apply_symm_apply, ← hP, Subtype.coe_eta, Equiv.symm_apply_apply]
 
 /-- **The naive local model of a split datum without forms is a product of Grassmannians**, those of
-the quotients of `W` of ranks `d j`. A family of points of these Grassmannians is sent
-to its isotypic point in each step of the chain (`homEquiv_comp_flagGrassmannianProductIso_hom`). -/
+the quotients of `W` of ranks `d j`, if the chain has at least one step and `m` is nonempty. A
+family of points of these Grassmannians is sent to its isotypic point in each step of the chain
+(`homEquiv_comp_flagGrassmannianProductIso_hom`). -/
 noncomputable def flagGrassmannianProductIso [NeZero n] [Nonempty m] (h : D.IsSplit e ρ d) :
     flagGrassmannianProduct R W d ≅ D.scheme :=
   have := h.isIso_hom
@@ -213,9 +218,9 @@ theorem homEquiv_comp_flagGrassmannianProductIso_hom [NeZero n] [Nonempty m]
   rw [flagGrassmannianProductIso, asIso_hom, comp_hom, Equiv.apply_symm_apply]
 
 /-- **The fibre of a naive local model over a splitting algebra.** Let `D` be a datum over `R`
-without forms whose base change to the `R`-algebra `K` is split. The fibre product of the naive
-local model of `D` with `Spec K` over `Spec R` is the product of the Grassmannians of quotients of
-the `K`-module `W` of ranks `d j`. -/
+without forms, with at least one step and `m` nonempty, whose base change to the `R`-algebra `K` is
+split. The fibre product of the naive local model of `D` with `Spec K` over `Spec R` is the product
+of the Grassmannians of quotients of the `K`-module `W` of ranks `d j`. -/
 theorem isPullback_flagGrassmannianProduct {K : Type u} [CommRing K] [Algebra R K] {W : Type u}
     [AddCommGroup W] [Module K W] {e : Fin n → K ⊗[R] M ≃ₗ[K] (Fin s → m → W)}
     {ρ : κ → Fin s → Matrix m m K} [NeZero n] [Nonempty m]

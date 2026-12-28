@@ -31,6 +31,8 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   length `v ⬝ᵥ v` for the standard dot product.
 * `Matrix.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq`: a factorization of
   `Uᵀ * L` gives a factorization of `U * Uᵀ * (L * Lᵀ)` over any non-unital semiring.
+* `Matrix.submatrix_mul_transpose_apply`: the entries of the Gram matrix of the rows of `A`
+  restricted to a finite set of columns.
 * `Matrix.det_mul_transpose_mul_left`: the Gram determinant of `B * A` is `det B ^ 2` times that
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
@@ -91,6 +93,15 @@ theorem mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq
     U * Uᵀ * (L * Lᵀ) = U * Z * (D * (Yᵀ * Lᵀ)) := by
   rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
   simp only [Matrix.mul_assoc]
+
+/-- The entries of the Gram matrix of the rows of `A` restricted to the columns in `B`, as sums
+over `B`. -/
+theorem submatrix_mul_transpose_apply {m n R : Type*} [Mul R] [AddCommMonoid R]
+    (A : Matrix m n R) (B : Finset n) (i j : m) :
+    (A.submatrix id (fun e : B ↦ (e : n)) * (A.submatrix id (fun e : B ↦ (e : n)))ᵀ) i j =
+      ∑ e ∈ B, A i e * A j e := by
+  simp only [Matrix.mul_apply, submatrix_apply, transpose_apply, id_eq]
+  exact Finset.sum_coe_sort B fun e ↦ A i e * A j e
 
 variable {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n]
 

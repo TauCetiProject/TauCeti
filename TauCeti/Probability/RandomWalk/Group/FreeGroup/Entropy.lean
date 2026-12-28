@@ -70,8 +70,6 @@ theorem two_mul_log_div_sqrt_le_avezEntropy_freeWalkStep :
     ENNReal.ofReal (2 * Real.log (Fintype.card α / √(2 * Fintype.card α - 1))) ≤
       (freeWalkStep α).avezEntropy := by
   classical
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp
   have h := two_mul_log_inv_walkSpectralRadius_le_avezEntropy (freeWalkStep α) fun g ↦ by simp
   simpa only [freeWalkStep_real_singleton, walkSpectralRadius_freeGroupStep, inv_div] using h
 

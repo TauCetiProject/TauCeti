@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -38,7 +38,10 @@ consequences.
   and `m < n`, the weight `m` component of `g v` vanishes for `g` in `P(l)`
   (`BialgHom.map_cocharacterWeightProj_coact_eq_zero_of_lt`). For `v ∈ Fᵃ V` the component `pₐ(g v)`
   is the constant coefficient of the conjugate acting on `pₐ(v)`
-  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`).
+  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`). So if `Fᵃ V = V` and the
+  centralizer acts on `V_a` through a character, then `P(l)` acts through a character on the
+  functionals that factor through `pₐ`
+  (`BialgHom.comp_cocharacterWeightProj_mem_semiInvariantFunctionals`).
 * `U(l)` acts trivially on the graded pieces of this filtration. For `v` of weight `n`, the
   weight `n` component of `g v` is `v` for `g` in `U(l)`
   (`BialgHom.map_cocharacterWeightProj_coact_eq_tmul_map_one`).
@@ -109,22 +112,22 @@ theorem conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     ← l.lTensor_conjugationCoeff_coact_of_mem_cocharacterWeightSpace hv,
     ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
 
-/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
-translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
-nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
+/-- Let `h` be a function which has weight `n` under right translation and weight `m` under left
+translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t ^ (m - n)`, so
+the only nonzero coefficient of the conjugation family of `h` is the one of degree `m - n`, which
+is `h`. -/
 theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
-    (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {h : H}
+    (l : H →ₐc[R] LaurentPolynomial R) {m n : ℤ} {h : H}
     (hh : h ∈ l.cocharacterWeightSpace H n)
-    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
-    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
+    (hm : l.toLinearMap.rTensor H (Coalgebra.comul h) = LaurentPolynomial.T m ⊗ₜ[R] h) (j : ℤ) :
+    conjugationCoeff l j h = if n + j = m then h else 0 := by
   have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
     (Coalgebra.counit (R := R) (A := H)) hh j
   rw [matrixCoefficient_counit_self] at key
   rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
-    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
-  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
-  simp only [LaurentPolynomial.lcoeff_apply, LaurentPolynomial.coeff_one]
-  split_ifs <;> simp_all
+    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hm]
+  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, LaurentPolynomial.lcoeff_apply]
+  split_ifs with hj <;> simp [LaurentPolynomial.T_apply, hj]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
@@ -172,6 +175,33 @@ theorem map_cocharacterWeightProj_coact_of_mem_weightFiltration
       exact l.map_cocharacterWeightProj_coact_eq_zero_of_lt hq h hv
   · intro x y hx hy
     simp only [map_add, hx, hy]
+
+/-- **Functionals on the piece of lowest weight are semi-invariant for the dynamic parabolic.** Let
+no weight of `V` be below `a`, and let the limit of `l(t) g l(t)⁻¹` at `t = 0` multiply the vectors
+of weight `a` by `d(g)`, for `g` in `P(l)`. Then `φ (pₐ (g v)) = d(g) φ (pₐ v)` for every functional
+`φ` and every vector `v`. More generally, one can apply any linear map `q` vanishing on the defining
+ideal of `P(l)` to the coefficients of the coaction. -/
+theorem comp_cocharacterWeightProj_mem_semiInvariantFunctionals
+    (l : H →ₐc[R] LaurentPolynomial R) {q : H →ₗ[R] N}
+    (hq : ∀ h ∈ parabolicDefiningHopfIdeal l, q h = 0) {a : ℤ}
+    (ha : l.weightFiltration V a = ⊤) {d : N}
+    (hd : ∀ v ∈ l.cocharacterWeightSpace V a,
+      (q ∘ₗ conjugationCoeff l 0).lTensor V (Comodule.coact v) = v ⊗ₜ[R] d)
+    (φ : Module.Dual R V) : φ ∘ₗ l.cocharacterWeightProj V a ∈ q.semiInvariantFunctionals d V := by
+  refine LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ ?_
+  have hv := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration hq
+    (ha ▸ Submodule.mem_top : v ∈ l.weightFiltration V a)
+  rw [hd _ (l.cocharacterWeightProj_mem a v)] at hv
+  calc q (matrixCoefficient (φ ∘ₗ l.cocharacterWeightProj V a) v)
+      = TensorProduct.lid R N
+          (TensorProduct.map (φ ∘ₗ l.cocharacterWeightProj V a) q (Comodule.coact v)) := by
+        rw [matrixCoefficient_def]
+        exact (LinearMap.congr_fun
+          (CoassocSimps.lid_comp_map (φ ∘ₗ l.cocharacterWeightProj V a) q)
+          (Comodule.coact v)).symm
+    _ = φ (l.cocharacterWeightProj V a v) • d := by
+        rw [← LinearMap.rTensor_comp_map, LinearMap.comp_apply, hv, LinearMap.rTensor_tmul,
+          TensorProduct.lid_tmul]
 
 /-- **The limit of a point of the dynamic unipotent subgroup acts trivially.** Let `q` be a
 linear map vanishing on the defining ideal of the dynamic unipotent subgroup `U(l)`, such as the
