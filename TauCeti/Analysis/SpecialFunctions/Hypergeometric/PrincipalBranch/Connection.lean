@@ -31,10 +31,9 @@ All formulas hold for all complex `a`, `b`, `c`. The connection formulas are sta
 where the sine vanishes they say only that the right side vanishes. Powers are principal, and
 reciprocals of `Γ` vanish at its poles.
 
-On the lens `‖z‖ < 1`, `‖1 - z‖ < 1` the function `𝐅(a, b; c; ·)` is a combination of the two
-solutions of the hypergeometric equation at `1`. For `0 < re (c - a - b) < 1` the two coefficients
-are found from Gauss's sum, as limits at `z = 1` of the function and of its derivative multiplied
-by `(1 - z) ^ (1 - (c - a - b))`; the identity theorem extends the formula in `c` and then in `z`.
+In `SolutionPairs/Connection.lean`, `Complex.regularizedGaussHGFun_connection_one` proves
+DLMF 15.8.4 for the series on the lens `‖z‖ < 1`, `‖1 - z‖ < 1`. Here the identity theorem in
+`z` extends the formula to the doubly slit plane where both `z` and `1 - z` belong to `slitPlane`.
 The other three connection formulas follow by the Pfaff transformation. The jump is the difference
 of the first connection formula above and below the cut; where `c - a - b` is an integer it
 follows from the neighbouring values of `c` by the maximum principle.
@@ -59,8 +58,8 @@ follows from the neighbouring values of `c` by the maximum principle.
 
 Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/Hypergeometric/PrincipalConnections.lean` and
-`DLMF/Hypergeometric/Solutions/Connections.lean`, with the second coefficient found from the
-limit of the scaled derivative `(1 - z)^(1 - (c - a - b)) 𝐅′(z)` at `z = 1`. The jump is new here.
+`DLMF/Hypergeometric/Solutions/Connections.lean`. The proof of the jump formula
+(DLMF 15.2.3) was developed independently of that source.
 -/
 
 public section

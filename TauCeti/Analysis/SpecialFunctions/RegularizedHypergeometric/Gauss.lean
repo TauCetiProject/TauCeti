@@ -444,7 +444,8 @@ theorem hasDerivAt_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ <
   rw [← deriv_regularizedGaussHGFun a b c hz]
   exact (analyticAt_regularizedGaussHGFun a b c hz).differentiableAt.hasDerivAt
 
-/-- The function `w ↦ 𝐅(a, b; c; 1 - w)` is differentiable for `‖1 - w‖ < 1`. -/
+/-- For `‖1 - z‖ < 1`, the function `w ↦ 𝐅(a, b; c; 1 - w)` has derivative
+`-(a * b * 𝐅(a + 1, b + 1; c + 1; 1 - z))` at `z`. -/
 theorem hasDerivAt_regularizedGaussHGFun_one_sub (a b c : ℂ) {z : ℂ} (hz : ‖1 - z‖ < 1) :
     HasDerivAt (fun w => regularizedGaussHGFun a b c (1 - w))
       (-(a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) (1 - z))) z :=
