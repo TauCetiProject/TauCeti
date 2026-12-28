@@ -178,13 +178,14 @@ instance finite_stabilizer_extendedAffineWeylGroup [Finite P.weylGroup] (p : N) 
   let lin (g : MulAction.stabilizer P.extendedAffineWeylGroup p) :
       Subgroup.closure (range P.coreflection) :=
     ⟨g.val.val.linear, (P.mem_extendedAffineWeylGroup_iff.mp g.val.property).1⟩
-  refine Finite.of_injective lin fun g g' h ↦ Subtype.ext <| Subtype.ext <|
-    AffineEquiv.toAffineMap_injective <| AffineMap.ext_linear (p := p) ?_ ?_
-  · simpa [lin] using h
-  · have hfix (g : MulAction.stabilizer P.extendedAffineWeylGroup p) : g.val.val p = p := by
-      simpa only [MulAction.mem_stabilizer_iff, Subgroup.smul_def, AffineEquiv.smul_def] using
-        g.property
-    simp [hfix]
+  have hstab (g : MulAction.stabilizer P.extendedAffineWeylGroup p) :
+      g.val.val ∈ MulAction.stabilizer (N ≃ᵃ[R] N) p := by
+    simpa only [MulAction.mem_stabilizer_iff, Subgroup.smul_def] using g.property
+  refine Finite.of_injective lin fun g g' h ↦ Subtype.ext <| Subtype.ext ?_
+  have h' : TauCeti.affineEquivStabilizerMulEquiv R p ⟨g.val.val, hstab g⟩ =
+      TauCeti.affineEquivStabilizerMulEquiv R p ⟨g'.val.val, hstab g'⟩ := by
+    simpa [lin] using h
+  exact Subtype.mk.inj ((TauCeti.affineEquivStabilizerMulEquiv R p).injective h')
 
 /-- **The extended affine Weyl group permutes the affine roots.** An element `f` of the extended
 affine Weyl group carries each root functional `αⱼ` to an affine function `αⱼ ∘ f = αⱼ' + m` with

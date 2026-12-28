@@ -172,12 +172,9 @@ theorem extendedAffineLength_eq_ncard (f : P.extendedAffineWeylGroup) {x : N}
   obtain ⟨g, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective f
   have hω := (P.mem_fundamentalAlcoveStabilizer b).mp g.right.property
   have hωx : g.right.val x ∈ fundamentalAlcove P b := hω.2 ▸ mem_image_of_mem _ hx
-  rw [extendedAffineLength_mulEquiv, b.affineWeylCoxeterSystem_length hωx]
-  congr 1
-  ext p
-  simp only [mem_separatingAffineRoots, coe_extendedAffineWeylGroupMulEquiv_apply,
-    AffineEquiv.coe_mul, comp_apply]
-  exact and_congr_left fun _ ↦ ((mem_fundamentalAlcove_iff_of_mem hx).mp hωx p.1 p.2).1
+  rw [extendedAffineLength_mulEquiv, b.affineWeylCoxeterSystem_length hωx,
+    separatingAffineRoots_eq_of_mem_fundamentalAlcove hωx hx,
+    coe_extendedAffineWeylGroupMulEquiv_apply, AffineEquiv.coe_mul, comp_apply]
 
 /-- **The length for the base alcove `-A`**, opposite to the fundamental alcove `A`, is the length
 after conjugation by `-1`: this is the number of affine root hyperplanes separating `-A` from its

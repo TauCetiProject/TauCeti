@@ -194,29 +194,20 @@ private lemma root'_iterate_ne (H : IsAdaptedPoint b h p z) (m : ℕ) (j : ι) (
   P.root'_apply_ne_intCast_of_exists_root'_apply_eq_add_intCast (H.root'_iterate_apply m)
     (root'_ne_intCast_of_mem_fundamentalAlcove H.mem_alcove) j n
 
-/-- An affine root which is positive at `hᵐ z` is nonnegative at `hᵐ p`. -/
-private lemma le_root'_iterate (H : IsAdaptedPoint b h p z) {m : ℕ} {j : ι} {n : ℤ}
-    (hj : n < P.root' j (h^[m] z)) : n ≤ P.root' j (h^[m] p) := by
-  obtain ⟨i, n', hi⟩ := H.root'_iterate_apply m j
-  by_contra! hlt
-  rw [hi] at hj hlt
-  have hsep : (i, n - n') ∈ P.separatingAffineRoots z p := by
-    rw [mem_separatingAffineRoots]
-    push_cast
-    constructor <;> linarith
-  rwa [separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove
-    (fundamentalAlcove_subset_closedFundamentalAlcove P b H.mem_alcove) H.mem_closedAlcove] at hsep
-
 /-- **No hyperplane is crossed twice**: an affine root which is positive at `z` and negative at
 `hᵐ z` is negative at `hᵐ⁺¹ z`. -/
 private lemma root'_iterate_succ_lt (H : IsAdaptedPoint b h p z) {m : ℕ} {j : ι} {n : ℤ}
     (hj : n < P.root' j z) (hlt : P.root' j (h^[m] z) < n) : P.root' j (h^[m + 1] z) < n := by
   by_contra hge
-  have h₀ : n ≤ P.root' j p := H.le_root'_iterate (m := 0) hj
-  have h₁ := H.le_root'_iterate ((not_lt.mp hge).lt_of_ne' (H.root'_iterate_ne _ _ _))
-  have h₂ : P.root' j (h^[m] p) ≤ n := by
-    simpa [root'_reflectionPerm_self] using H.le_root'_iterate (m := m) (j := P.reflectionPerm j j)
-      (n := -n) (by simpa [root'_reflectionPerm_self] using hlt)
+  have hz := fundamentalAlcove_subset_closedFundamentalAlcove P b H.mem_alcove
+  -- No hyperplane separates `hⁱ z` from `hⁱ p`.
+  have h₀ : n ≤ P.root' j p := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
+    (H.root'_iterate_apply 0) hz H.mem_closedAlcove hj
+  have h₁ := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
+    (H.root'_iterate_apply (m + 1)) hz H.mem_closedAlcove
+    ((not_lt.mp hge).lt_of_ne' (H.root'_iterate_ne _ _ _))
+  have h₂ := b.root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast
+    (H.root'_iterate_apply m) hz H.mem_closedAlcove hlt
   have hm : 0 < (m : R) := by
     rcases m.eq_zero_or_pos with rfl | hm
     · exact absurd hj hlt.not_gt
