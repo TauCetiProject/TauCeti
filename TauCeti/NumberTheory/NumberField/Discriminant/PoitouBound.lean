@@ -112,6 +112,7 @@ theorem hasCompactSupport_poitouTestFunction {b : ℝ} (hb : b ≠ 0) :
   exact isCompact_Icc
 
 /-- Poitou's test function is continuously differentiable. -/
+@[fun_prop]
 theorem contDiff_poitouTestFunction (b : ℝ) : ContDiff ℝ 1 (poitouTestFunction b) := by
   have h : ContDiff ℝ 1 fun x ↦ odlyzkoKernel (x / b) :=
     contDiff_odlyzkoKernel.comp (contDiff_id.div_const b)
