@@ -8,7 +8,10 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ContravariantForm
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BilinearForm
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
+import TauCeti.RingTheory.SimpleModule.Pairing
 
 /-!
 # Lusztig's form on `V(λ)`
@@ -33,8 +36,9 @@ space `V(λ)_(λ - ν)`.
 For the construction, let `θ` be the automorphism of `U` with `θ(Fᵢ) = qᵢ Fᵢ Kᵢ`,
 `θ(Eᵢ) = qᵢ⁻¹ Kᵢ⁻¹ Eᵢ` and `θ(K_y) = K_y`. It preserves the left ideal defining `V(λ)`, so
 `P u_λ ↦ θ(P) u_λ` is a well-defined map `S` of `V(λ)`, and `(v, w)_λ = (S v, w)`. The degree
-formula for `θ` on the negative half gives the powers of `q`. No genericity of `q` is needed, and
-the index set of the Cartan datum may be infinite.
+formula for `θ` on the negative half gives the powers of `q`. The construction does not need `q` to
+be generic, and the index set of the Cartan datum may be infinite. For generic `q` the module `V(λ)`
+is simple, and the form is nondegenerate.
 
 ## Main definitions
 
@@ -60,6 +64,9 @@ the index set of the Cartan datum may be infinite.
   `TauCeti.QuantizedEnvelopingAlgebra.lusztigForm_eq_zero_of_mem_weightSpace`: weight spaces are
   orthogonal if some `K_y` acts on them by different scalars; for generic `q`, this holds for
   distinct weights.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigForm_nondegenerate`,
+  `TauCeti.QuantizedEnvelopingAlgebra.lusztigForm_restrict_weightSpace_nondegenerate`: for generic
+  `q` the form is nondegenerate, on `V(λ)` and on each weight space.
 
 ## References
 
@@ -444,10 +451,8 @@ theorem eq_lusztigForm {B : LinearMap.BilinForm K V} (hs : B.IsSymm)
 by different scalars. -/
 theorem lusztigForm_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
     (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : V} (hv : v ∈ weightSpace D q V μ)
-    (hw : w ∈ weightSpace D q V ν) : lusztigForm hq hlam v w = 0 := by
-  have hv' : twistMap hq v ∈ weightSpace D q V μ := mem_weightSpace.mpr fun y => by
-    rw [← twist_k hq y, ← twistMap_smul, mem_weightSpace.mp hv, map_smul]
-  exact (isContravariant_contravariantForm hq hlam).apply_eq_zero_of_zpow_ne hy hv' hw
+    (hw : w ∈ weightSpace D q V ν) : lusztigForm hq hlam v w = 0 :=
+  bilinForm_eq_zero_of_zpow_ne (lusztigForm_k_smul hq hlam y) hy hv hw
 
 end Form
 
@@ -474,6 +479,21 @@ theorem lusztigForm_eq_zero_of_mem_weightSpace {μ ν : X} (hμν : μ ≠ ν) {
     lusztigForm hq.ne_zero hlam v w = 0 := by
   obtain ⟨y, hy⟩ := Function.ne_iff.mp ((injective_zpow_pairing (D := D) hq).ne hμν)
   exact lusztigForm_eq_zero_of_zpow_ne hq.ne_zero hlam hy hv hw
+
+/-- **Lusztig's form on `V(λ)` is nondegenerate**, for generic `q` and `λ` dominant. -/
+theorem lusztigForm_nondegenerate : (lusztigForm hq.ne_zero hlam).Nondegenerate := by
+  have := isSimpleModule_irreducibleIntegrable hq hlam
+  refine (isSymm_lusztigForm hq.ne_zero hlam).isRefl.nondegenerate_iff_separatingLeft.mpr <|
+    LinearMap.separatingLeft_of_isSimpleModule (fun h => one_ne_zero (α := K) ?_)
+      fun P : U => ⟨_, lusztigForm_smul hq.ne_zero hlam P⟩
+  rw [← lusztigForm_highestVector hq.ne_zero hlam, h, LinearMap.zero_apply, LinearMap.zero_apply]
+
+/-- For generic `q` and `λ` dominant, Lusztig's form is nondegenerate on each weight space of
+`V(λ)`. -/
+theorem lusztigForm_restrict_weightSpace_nondegenerate (μ : X) :
+    ((lusztigForm hq.ne_zero hlam).restrict (weightSpace D q V μ)).Nondegenerate :=
+  bilinForm_restrict_weightSpace_nondegenerate (lusztigForm_k_smul hq.ne_zero hlam)
+    isTypeOneWeightModule_irreducibleIntegrable (lusztigForm_nondegenerate hq hlam) μ
 
 end Generic
 

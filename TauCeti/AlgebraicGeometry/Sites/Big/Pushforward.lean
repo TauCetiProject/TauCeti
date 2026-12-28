@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Sites.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.Pullback
 
 /-!
@@ -55,9 +55,6 @@ noncomputable abbrev Hom.bigAdjunction : J.overMapPullback A f ⊣ f.bigPushforw
 
 instance bigPushforward_isRightAdjoint : (f.bigPushforward J A).IsRightAdjoint :=
   (f.bigAdjunction J A).isRightAdjoint
-
-instance overMapPullback_isLeftAdjoint : (J.overMapPullback A f).IsLeftAdjoint :=
-  (f.bigAdjunction J A).isLeftAdjoint
 
 variable [HasWeakSheafify (J.over X) A] [HasWeakSheafify (J.over Y) A]
 

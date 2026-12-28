@@ -29,6 +29,8 @@ longer windows linearly in their length, and so makes the measure locally finite
 
 ## Main results
 
+* `MeasureTheory.ae_restrict_Ioc_mem_Ioo`: for a measure with null singletons, almost every point
+  of `(a, b]` lies in `(a, b)`.
 * `MeasureTheory.tendsto_measure_Ioo_atBot`, `MeasureTheory.tendsto_measure_Icc_atBot`:
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
@@ -49,6 +51,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
   the total mass of a finite measure as `x → -∞`.
+* `MeasureTheory.Measure.tendsto_measureReal_Iic_atTop`: the real mass of the ray `(-∞, x]` of a
+  finite measure tends to the total mass as `x → ∞`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
@@ -69,6 +73,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.ae_le_of_measure_Iio_eq_zero`: a measure without mass on `(-∞, a)` is carried
+  by `[a, ∞)`.
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
@@ -200,6 +206,19 @@ end Measure
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 
+/-- A measure that gives no mass to `(-∞, a)` is carried by `[a, ∞)`: almost every point is at
+least `a`. -/
+theorem ae_le_of_measure_Iio_eq_zero [LinearOrder α] {a : α} (h : μ (Iio a) = 0) :
+    ∀ᵐ x ∂μ, a ≤ x :=
+  measure_mono_null (fun x (hx : ¬a ≤ x) ↦ (not_le.1 hx : x < a)) h
+
+/-- For a measure with null singletons, almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_restrict_Ioc_mem_Ioo [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] [NullSingletonClass μ] (a b : α) :
+    ∀ᵐ x ∂μ.restrict (Ioc a b), x ∈ Ioo a b := by
+  rw [← restrict_Ioo_eq_restrict_Ioc]
+  exact ae_restrict_mem measurableSet_Ioo
+
 section Preorder
 
 variable [Preorder α] [(atBot : Filter α).IsCountablyGenerated]
@@ -224,6 +243,12 @@ theorem tendsto_measureReal_Ioi_atBot [NoMinOrder α] (μ : Measure α) [IsFinit
   rw [iUnion_Ioi] at h
   simp only [measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp h
+
+/-- For a finite measure, the real mass of `(-∞, x]` tends to the total real mass as `x → ∞`. -/
+theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [MeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] :
+    Tendsto (fun x ↦ μ.real (Iic x)) atTop (𝓝 (μ.real univ)) :=
+  (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp (tendsto_measure_Iic_atTop μ)
 
 end Preorder
 
