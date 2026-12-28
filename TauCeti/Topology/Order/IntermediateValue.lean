@@ -62,7 +62,9 @@ over a densely ordered domain it takes the value `c` there,
 A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
 has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
 level and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`,
-the mirror image on the order dual.
+the mirror image on the order dual. One which starts strictly above a level and finishes strictly
+below it has a last point at that level, after which it stays strictly below the level,
+`ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt`.
 A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
 an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
@@ -163,6 +165,30 @@ theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
     (hf.comp continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩) hab hb ha
   exact ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc,
     fun s hs ↦ hle (OrderDual.toDual s) ⟨hs.2, hs.1⟩⟩
+
+/-- If a continuous function on `[a, b]` starts strictly above `c` and ends strictly below it,
+then there is a last point `t ∈ (a, b)` where it equals `c`: `f t = c` and `f < c` on `(t, b]`. -/
+theorem ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c < f a) (hb : f b < c) :
+    ∃ t ∈ Ioo a b, f t = c ∧ ∀ s ∈ Ioc t b, f s < c := by
+  -- `t` is the greatest point of `[a, b]` at which `f` is at least `c`.
+  have hS : IsCompact (Icc a b ∩ f ⁻¹' Ici c) := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
+  obtain ⟨t, ⟨ht, htc⟩, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha.le⟩
+  have hafter : ∀ s ∈ Ioc t b, f s < c := fun s hs ↦ lt_of_not_ge fun hcs ↦
+    hs.1.not_ge (hmax ⟨⟨ht.1.trans hs.1.le, hs.2⟩, hcs⟩)
+  -- By the intermediate value theorem on `[t, b]`, `f` takes the value `c` at a point that can
+  -- only be `t`.
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc' ht.2 (hf.mono hsub) ⟨hb.le, htc⟩
+  have htc' : f t = c := le_antisymm (hmax ⟨hsub hu, huc.ge⟩) hu.1 ▸ huc
+  refine ⟨t, ⟨ht.1.lt_of_ne ?_, ht.2.lt_of_ne ?_⟩, htc', hafter⟩
+  · rintro rfl
+    exact ha.ne' htc'
+  · rintro rfl
+    exact hb.ne htc'
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
 and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone

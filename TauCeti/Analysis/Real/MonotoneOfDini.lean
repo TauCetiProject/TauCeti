@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.LocalMonotone
 
 /-!
@@ -91,24 +92,9 @@ theorem mul_sub_le_image_sub_of_le_upperRightDini {f : ℝ → ℝ} {a b m : ℝ
     have := (hs.image g).mono hsub
     rw [Cardinal.Real.Ioo_countable_iff] at this
     exact this.not_gt hgab
-  -- Let `t` be the last point of `[a, b]` at which `g` reaches the level `y`.
-  have hT : IsCompact (Icc a b ∩ g ⁻¹' Ici y) :=
-    isCompact_Icc.of_isClosed_subset (hg.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici)
-      inter_subset_left
-  obtain ⟨t, ⟨htab, hty⟩, htmax⟩ :=
-    hT.exists_isGreatest ⟨a, ⟨left_mem_Icc.mpr hab.le, hy.2.le⟩⟩
-  have hafter : ∀ u ∈ Ioc t b, g u < y := fun u hu ↦ by
-    by_contra! hyu
-    exact hu.1.not_ge (htmax ⟨⟨htab.1.trans hu.1.le, hu.2⟩, hyu⟩)
-  have htb : t < b := htab.2.lt_of_ne <| by rintro rfl; exact (hty.trans_lt hy.1).false
-  -- Continuity from the right forces `g t = y`, so `t` lies in `(a, b)` outside `s`.
-  have hgt : g t = y := by
-    have hcont : Tendsto g (𝓝[Ioc t b] t) (𝓝 (g t)) :=
-      (hg t htab).mono (Ioc_subset_Icc_self.trans (Icc_subset_Icc_left htab.1))
-    have := left_nhdsWithin_Ioc_neBot htb
-    exact le_antisymm
-      (le_of_tendsto hcont (eventually_nhdsWithin_of_forall fun u hu ↦ (hafter u hu).le)) hty
-  have hta : a < t := htab.1.lt_of_ne <| by rintro rfl; exact hy.2.ne' hgt
+  -- Let `t` be the last point of `[a, b]` at which `g` reaches the level `y`; it lies in `(a, b)`
+  -- outside `s`.
+  obtain ⟨t, ⟨hta, htb⟩, hgt, hafter⟩ := hg.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt hab.le hy.2 hy.1
   have hts : t ∉ s := fun hts ↦ hys ⟨t, hts, hgt⟩
   -- Every secant of `f` from `t` to a point of `(t, b]` has slope below `m - ε`.
   have hslope : ∀ u ∈ Ioc t b, slope f t u < m - ε := fun u hu ↦ by
