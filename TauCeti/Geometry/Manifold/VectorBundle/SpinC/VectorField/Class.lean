@@ -80,7 +80,7 @@ theorem toSpinCIsoClass_injective (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F
   have hφ₀ (x : X) : φ x ≠ 0 := fun h ↦ hW₀ x <| by
     rw [← hφW, SpinCStructure.vectorField_eq_zero_iff, h]
   -- The spinor bundle has rank four, so the spinor fields are homotopic outside a finite set.
-  obtain ⟨P, hP, h⟩ := exists_finite_nonvanishingHomotopicOn_compl I
+  obtain ⟨P, hP, h⟩ := I.exists_finite_nonvanishingHomotopicOn_compl
     (by rw [hE', ThreeSpinor.finrank_eq_four]; omega) hψ
     (fun x ↦ SpinCStructure.vectorField_eq_zero_iff.not.1 (hV₀ x)) hφ hφ₀
   exact mk_eq_mk_of_finite_of_nonvanishingHomotopicOn_compl I hE' hP hV hV₀ hW hW₀

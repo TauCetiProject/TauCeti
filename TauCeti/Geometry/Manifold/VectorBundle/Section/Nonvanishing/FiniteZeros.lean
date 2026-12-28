@@ -23,29 +23,31 @@ Let `E → B` be a continuous real vector bundle over a compact Hausdorff manifo
 boundary or corners. Neither the bundle nor the base is assumed to be smooth. If the rank of `E` is
 at least the dimension of `B`, a continuous section of `E` with no zeros on a closed set `D` can be
 changed outside `D` to a continuous section with finitely many zeros
-(`TauCeti.exists_continuous_section_finite_zeros_eqOn`). This is the analogue, one dimension lower,
-of `TauCeti.exists_continuous_section_forall_ne_zero_eqOn`, and is proved in the same way: the
-cover-and-cutoff argument `TauCeti.exists_continuous_section_eventually_ne_zero_eqOn` is applied to
-the cofinite filter. Locally this is an approximation statement for maps from a compact subset of a
-chart domain to a normed space (`PartialEquiv.exists_continuousOn_finite_zeros_dist_lt`).
+(`ModelWithCorners.exists_continuous_section_finite_zeros_eqOn`). This is the analogue, one
+dimension lower, of `TauCeti.exists_continuous_section_forall_ne_zero_eqOn`, and is proved in the
+same way: the cover-and-cutoff argument `TauCeti.exists_continuous_section_eventually_ne_zero_eqOn`
+is applied to the cofinite filter. Locally this is an approximation statement for maps from a
+compact subset of a chart domain to a normed space
+(`PartialEquiv.exists_continuousOn_finite_zeros_dist_lt`).
 
 If the rank of `E` is larger than the dimension of `B`, it follows that any two continuous sections
 without zeros are homotopic through sections without zeros outside a finite subset of `B`
-(`TauCeti.exists_finite_nonvanishingHomotopicOn_compl`). Indeed the straight line between them is a
-section over `B × [0, 1]` without zeros over the two ends, and the dimension of `B × [0, 1]` is at
-most the rank of `E`, so this section can be changed away from the ends to have finitely many zeros.
+(`ModelWithCorners.exists_finite_nonvanishingHomotopicOn_compl`). Indeed the straight line between
+them is a section over `B × [0, 1]` without zeros over the two ends, and the dimension of
+`B × [0, 1]` is at most the rank of `E`, so this section can be changed away from the ends to have
+finitely many zeros.
 To avoid adding a boundary, the interval is replaced by a circle, on which the segment is run
 through forwards and then backwards. In a bundle of real rank four over a closed
 three-manifold, such as a spinor bundle, the finite set is where a homotopy is obstructed.
 
 ## Main results
 
-* `TauCeti.exists_continuous_section_finite_zeros_eqOn`: in a bundle of rank at least the dimension
-  of its compact base, a section without zeros on a closed set can be changed outside this set to a
-  section with finitely many zeros.
-* `TauCeti.exists_finite_nonvanishingHomotopicOn_compl`: in a bundle of rank larger than the
-  dimension of its compact base, sections without zeros are homotopic through such sections outside
-  a finite set.
+* `ModelWithCorners.exists_continuous_section_finite_zeros_eqOn`: in a bundle of rank at least the
+  dimension of its compact base, a section without zeros on a closed set can be changed outside this
+  set to a section with finitely many zeros.
+* `ModelWithCorners.exists_finite_nonvanishingHomotopicOn_compl`: in a bundle of rank larger than
+  the dimension of its compact base, sections without zeros are homotopic through such sections
+  outside a finite set.
 
 ## References
 
@@ -55,10 +57,10 @@ three-manifold, such as a spinor bundle, the finite set is where a homotopy is o
 
 public section
 
-open Bundle Filter Module Set Topology
+open Bundle Filter Module Set TauCeti Topology
 open scoped Manifold
 
-namespace TauCeti
+namespace ModelWithCorners
 
 variable {E' H B F : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
   (I : ModelWithCorners ℝ E' H) [TopologicalSpace B] [ChartedSpace H B] [T2Space B]
@@ -123,8 +125,9 @@ theorem exists_finite_nonvanishingHomotopicOn_compl (hdim : finrank ℝ E' < fin
         (hW.comp continuous_fst))
   have hD : IsClosed {q : B × Circle | w q.2 = 0 ∨ w q.2 = 1} :=
     (isClosed_eq (by fun_prop) continuous_const).union (isClosed_eq (by fun_prop) continuous_const)
-  obtain ⟨ρ', hρ', hρρ', hfin⟩ := exists_continuous_section_finite_zeros_eqOn
-    (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1))) (by simpa using hdim) hD hρ (by
+  obtain ⟨ρ', hρ', hρρ', hfin⟩ := (I.prod
+    𝓘(ℝ, EuclideanSpace ℝ (Fin 1))).exists_continuous_section_finite_zeros_eqOn
+    (by simpa using hdim) hD hρ (by
       rintro q (hq | hq)
       · exact fun h ↦ hV₀ q.1 ((hρ₀ q hq).symm.trans h)
       · exact fun h ↦ hW₀ q.1 ((hρ₁ q hq).symm.trans h))
@@ -140,4 +143,4 @@ theorem exists_finite_nonvanishingHomotopicOn_compl (hdim : finrank ℝ E' < fin
   · exact (hρρ' _ (.inl hγ₀)).trans (hρ₀ (x, γ 0) hγ₀)
   · exact (hρρ' _ (.inr hγ₁)).trans (hρ₁ (x, γ 1) hγ₁)
 
-end TauCeti
+end ModelWithCorners
