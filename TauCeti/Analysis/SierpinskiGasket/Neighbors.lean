@@ -42,7 +42,8 @@ which turns sums over the corners of all the cells into sums over the vertices
 (`sum_wordMap_corner`). The explicit neighbours of the corners are the points entering the
 normal derivatives at the boundary, and the degrees are the diagonal of the level graph
 Laplacians; `levelNetwork_laplacian_mulVec_eq_sum_neighbors` writes the Laplacian of a level network
-as a sum over neighbours.
+as a sum over neighbours, and `levelNetwork_weight` the weight of a vertex as a multiple of the
+number of its neighbours.
 
 The neighbours at level `m + 1` of a new vertex, the midpoint of a side of a cell of level `m`, are
 the two ends of that side and the midpoints of the two other sides of the cell
@@ -260,6 +261,14 @@ theorem card_neighbors_of_notMem_vertices_zero {m : ℕ} {x : Plane} (hx : x ∈
     · rw [neighbors_succ_cellMap i haT fun j _ hj ↦ ha₀ (by simp [hj]),
         Finset.card_image_of_injective _ (cellMap_injective i), ih ha ha₀]
 
+/-- Every vertex of level `m` has a neighbour. -/
+theorem card_neighbors_pos {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    0 < (neighbors m x).card := by
+  by_cases hx₀ : x ∈ vertices 0
+  · obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx₀
+    simp
+  · simp [card_neighbors_of_notMem_vertices_zero hx hx₀]
+
 /-! ### Sums over neighbours -/
 
 /-- A sum over the neighbours of `x` in the level graph, as a sum over the finite set
@@ -283,6 +292,17 @@ theorem levelNetwork_laplacian_mulVec_eq_sum_neighbors {m : ℕ} (f : Plane → 
   classical
   rw [levelNetwork_laplacian_mulVec_apply,
     sum_filter_mem_edges_eq_sum_neighbors x fun y ↦ f x - f y]
+
+/-- The weight of a vertex `x` in the level network, the sum of the conductances at `x`, is
+`(5/3)^m` times the number of neighbours of `x`. -/
+@[simp]
+theorem levelNetwork_weight (m : ℕ) (x : ↥(vertices m)) :
+    (levelNetwork m).weight x = (5 / 3) ^ m * (neighbors m x).card := by
+  classical
+  rw [ElectricalNetwork.weight_def, finsum_eq_sum_of_fintype]
+  simp only [levelNetwork_cond]
+  rw [← Finset.sum_filter, sum_filter_mem_edges_eq_sum_neighbors x.val fun _ ↦ (5 / 3 : ℝ) ^ m,
+    Finset.sum_const, nsmul_eq_mul, mul_comm]
 
 /-! ### Old and new vertices -/
 
