@@ -51,6 +51,8 @@ untilt of `T`.
 ## Main results
 
 * `TauCeti.FarguesFontaine.spaYComap_base_val`: on points, `spaYComap g` is `v ↦ v ∘ g`.
+* `TauCeti.FarguesFontaine.spaYComap_comp_ofRestrict`: composed with `𝒴 ⊆ Spa(𝕎 R, 𝕎 R)`,
+  `spaYComap g` is the morphism induced by `g`.
 * `TauCeti.FarguesFontaine.presentationLimitPreAdicSpacePairComap_comp_spaYComap`: naturality of
   `spaYComap` in the Huber pair `(B, B⁺)`.
 * `TauCeti.FarguesFontaine.isUnit_natCast_of_hom_spaYPreAdicSpace`: `p` is a unit of `B` as soon as
@@ -93,25 +95,6 @@ variable [TopologicalSpace (WittVector p R)] [IsTopologicalRing (WittVector p R)
   (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
     (presentationLimitPresheaf P' T.plus))
 
-omit [IsTopologicalRing (WittVector p R)] [TopologicalSpace B] [IsTopologicalRing B]
-  [IsHuberRing B] in
-/-- A valuation pulled back along a ring homomorphism `φ : 𝕎 R → B` sending `p` and `[ϖ]` to units
-lies in `𝒴` as soon as it lies in `Spa(𝕎 R, 𝕎 R)`. -/
-private theorem comap_mem_spaY {φ : WittVector p R →+* B} (hp : IsUnit (p : B))
-    (hϖ : IsUnit (φ (teichmuller p ϖ))) {v : Spv B}
-    (hv : comap φ v ∈ spa (⊤ : Subring (WittVector p R))) : comap φ v ∈ spaY p ϖ := by
-  refine (mem_spaY_iff p ϖ _).mpr ⟨hv, ?_, ?_⟩ <;> rw [supp_comap, Ideal.mem_comap]
-  · exact Ideal.notMem_of_isUnit _ (by rwa [map_natCast])
-  · exact Ideal.notMem_of_isUnit _ hϖ
-
-omit [IsTopologicalRing (WittVector p R)] in
-include hI in
-/-- Every element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded. -/
-private theorem isPowerBounded_of_mem_top :
-    ∀ ⦃a : WittVector p R⦄, a ∈ (⊤ : Subring (WittVector p R)) → IsPowerBounded a :=
-  fun _ _ ↦ haveI := hI.isLinearTopology
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
-
 /-- The morphism `Spa(B, B⁺) ⟶ Spa(𝕎 R, 𝕎 R)` induced by a continuous `g : 𝕎 R →+* B⁺`. -/
 private def spaComapOfRingHom (g : WittVector p R →+* T.plus) (hg : Continuous g) :
     presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶
@@ -146,11 +129,16 @@ def spaYComap (g : WittVector p R →+* T.plus) (hg : Continuous g)
       exact ⟨⟨_, comap_mem_spaY hp hϖ (hx ▸ Subtype.property _)⟩,
         Subtype.ext ((spaYInclusion_apply_val ϖ _).trans hx.symm)⟩)
 
-private theorem spaYComap_comp_ofRestrict (g : WittVector p R →+* T.plus) (hg : Continuous g)
+/-- **`spaYComap` lifts the comap morphism.** Composing `spaYComap g` with the inclusion
+`𝒴 ⊆ Spa(𝕎 R, 𝕎 R)` gives the morphism `Spa(B, B⁺) ⟶ Spa(𝕎 R, 𝕎 R)` induced by `g`; as the
+inclusion is a monomorphism, this determines `spaYComap g`. -/
+theorem spaYComap_comp_ofRestrict (g : WittVector p R →+* T.plus) (hg : Continuous g)
     (hp : IsUnit (p : B)) (hϖ : IsUnit (g (teichmuller p ϖ) : B)) :
     spaYComap P hI hT hsheaf g hg hp hϖ ≫
         (spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ) =
-      spaComapOfRingHom P hI hT hsheaf g hg :=
+      presentationLimitPreAdicSpaceComap (P := P) (T.plus.subtype.comp g)
+        (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) (isPowerBounded_of_mem_top hI)
+        T.isRingOfIntegralElements.isPowerBounded_of_mem le_top hT hsheaf :=
   @PreAdicSpace.IsOpenImmersion.lift_fac _ _ _ _
     (PreAdicSpace.IsOpenImmersion.ofRestrict _ _) _ _
 
@@ -162,8 +150,9 @@ theorem spaYComap_base_val (g : WittVector p R →+* T.plus) (hg : Continuous g)
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT) :
     ((spaYComap P hI hT hsheaf g hg hp hϖ).base x).val =
       comap (T.plus.subtype.comp g) (x : spa T.plus).val := by
-  rw [← spaComapOfRingHom_base_val P hI hT hsheaf g hg x,
-    ← spaYComap_comp_ofRestrict P hI hT hsheaf g hg hp hϖ]
+  refine Eq.trans ?_ (spaComapOfRingHom_base_val P hI hT hsheaf g hg x)
+  rw [show spaComapOfRingHom P hI hT hsheaf g hg = _ from
+    (spaYComap_comp_ofRestrict P hI hT hsheaf g hg hp hϖ).symm]
   -- the point map of a composite is the composite of the point maps by definition
   exact (spaYInclusion_apply_val ϖ _).symm
 
@@ -190,7 +179,6 @@ theorem presentationLimitPreAdicSpacePairComap_comp_spaYComap {C : Type v} [Comm
     (congrArg (_ ≫ ·) (spaYComap_comp_ofRestrict ..)).trans <|
       Eq.trans ?_ (spaYComap_comp_ofRestrict ..).symm
   rw [presentationLimitPreAdicSpacePairComap_def]
-  unfold spaComapOfRingHom
   exact (presentationLimitPreAdicSpaceComap_comp (P := P) (T.plus.subtype.comp g)
     (continuous_subtypeVal.comp hg) (fun a _ ↦ (g a).property) ψ.toRingHom
     ψ.continuous_toRingHom ψ.map_mem_plus (isPowerBounded_of_mem_top hI)
@@ -371,6 +359,15 @@ def spaYHomTiltEquiv (hp : IsUnit (p : B)) :
       {f : R →+* plusSubring p T.isRingOfIntegralElements //
         Continuous f ∧ IsUnit (f ϖ : uniformTilt p B)} :=
   (spaYHomEquiv P hI hT hsheaf hp).trans (continuousWittVectorHomEquiv _ hk hI).symm
+
+/-- `spaYHomTiltEquiv` is the inverse bounded Witt–`θ` correspondence applied to the ring
+homomorphism `spaYHomEquiv` attaches to a morphism. -/
+theorem spaYHomTiltEquiv_apply (hp : IsUnit (p : B))
+    (g : presentationLimitPreAdicSpace P' T.plus
+      T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI) :
+    spaYHomTiltEquiv hk P hI hT hsheaf hp g =
+      (continuousWittVectorHomEquiv _ hk hI).symm (spaYHomEquiv P hI hT hsheaf hp g) :=
+  (rfl)
 
 /-- **The inverse of `spaYHomTiltEquiv`**: the morphism attached to a tilted map `f` is
 `spaYComap` of the continuous map `θ_B ∘ W(f)`
