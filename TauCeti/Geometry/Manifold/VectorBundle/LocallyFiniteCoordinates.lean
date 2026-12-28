@@ -16,12 +16,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivialization.Cutoff
 A trivialization identifies the fibres of a vector bundle `V → M` with the model fibre `F` only over
 its base set. This file cuts the trivializations off by a square partition of unity `∑ᵢ χᵢ² = 1`
 subordinate to their base sets. The maps `Lᵢ = χᵢ eᵢ : V x → F` and `Rᵢ = χᵢ eᵢ⁻¹ : F → V x` are
-then defined on all fibres and smooth, they are locally finite in `x`, and
+then defined on all fibres, they are as regular as the bundle and locally finite in `x`, and
 
 `∑ᵢ Rᵢ (Lᵢ v) = v`
 
 for every vector `v` of every fibre (`Bundle.exists_locallyFinite_contMDiff_coordinates`). In other
-words, `V` is a smooth retract of a locally finite sum of trivial bundles with fibre `F`.
+words, a `C^n` vector bundle `V`, `n ≤ ∞`, is a `C^n` retract of a locally finite sum of trivial
+bundles with fibre `F`.
 
 This reduces linear problems for sections of `V`, or for sections along a map into `M`, to problems
 for functions with values in the fixed vector space `F`: solve for the coordinates `Lᵢ s` and
@@ -43,18 +44,18 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I]
+  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I]
 
 variable (I F V) in
-/-- **Locally finite global coordinates on a vector bundle.** Over a σ-compact Hausdorff manifold
-there are linear maps `L i x : V x → F` and `R i x : F → V x`, defined on every fibre, smooth on the
-total spaces and locally finite in `x`, with `∑ᵢ R i x (L i x v) = v` for every vector `v` of every
-fibre. -/
+/-- **Locally finite global coordinates on a vector bundle.** For a `C^n` vector bundle `V`, with
+`n ≤ ∞`, over a smooth σ-compact Hausdorff manifold there are linear maps `L i x : V x → F` and
+`R i x : F → V x`, defined on every fibre, `C^n` on the total spaces and locally finite in `x`, with
+`∑ᵢ R i x (L i x v) = v` for every vector `v` of every fibre. -/
 theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
     [T2Space M] [SigmaCompactSpace M] :
     ∃ (L : M → ∀ x, V x →L[ℝ] F) (R : M → ∀ x, F →L[ℝ] V x),
-      (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ fun p : TotalSpace F V ↦ L i p.proj p.snd) ∧
-      (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
+      (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) n fun p : TotalSpace F V ↦ L i p.proj p.snd) ∧
+      (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) n
         fun p : M × F ↦ TotalSpace.mk' F (E := V) p.1 (R i p.1 p.2)) ∧
       LocallyFinite (fun i ↦ {x | L i x ≠ 0}) ∧ LocallyFinite (fun i ↦ {x | R i x ≠ 0}) ∧
       ∀ x (v : V x), ∑ᶠ i, R i x (L i x v) = v := by
@@ -70,8 +71,10 @@ theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [I
     exact hf i
   refine ⟨fun i x ↦ χ i x • (trivializationAt F V i).continuousLinearMapAt ℝ x,
     fun i x ↦ ((trivializationAt F V i).symmL ℝ x).comp (χ i x • ContinuousLinearMap.id ℝ F),
-    fun i ↦ Trivialization.contMDiff_smul_continuousLinearMapAt _ (χ i).contMDiff (hts i),
-    fun i ↦ Trivialization.contMDiff_symmL_smul _ (χ i).contMDiff (hts i),
+    fun i ↦ Trivialization.contMDiff_smul_continuousLinearMapAt _
+      ((χ i).contMDiff.of_le ENat.LEInfty.out) (hts i),
+    fun i ↦ Trivialization.contMDiff_symmL_smul _
+      ((χ i).contMDiff.of_le ENat.LEInfty.out) (hts i),
     f.locallyFinite.subset fun i x hx ↦ ?_, f.locallyFinite.subset fun i x hx ↦ ?_,
     fun x v ↦ ?_⟩
   · rw [← hsupp]

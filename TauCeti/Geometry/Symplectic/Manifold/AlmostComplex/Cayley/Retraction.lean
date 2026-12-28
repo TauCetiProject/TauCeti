@@ -44,10 +44,10 @@ found near given ones reduce to linear problems for sections of `End(TM)`.
 * `SmoothTwoForm.Compatible.exists_compatible_compatibleRetraction_of_mem_compatibleCayleyBall`:
   the retraction is a compatible structure wherever the compatible part of the Cayley coordinate
   lies in the compatible Cayley ball.
-* `TauCeti.SmoothTwoForm.Compatible.exists_isOpen_contMDiffOn_compatibleRetraction`: for a smooth
-  family of endomorphisms along a map into `M`, the retraction is smooth and takes values in the
-  compatible structures over a neighbourhood of the points where the family is a compatible
-  structure.
+* `TauCeti.SmoothTwoForm.Compatible.exists_isOpen_contMDiffOn_compatibleRetraction`: for a `C^n`
+  family of endomorphisms along a `C^n` map into `M`, `n ≤ ∞`, the retraction is `C^n` and takes
+  values in the compatible structures over a neighbourhood of the points where the family is a
+  compatible structure.
 * `TauCeti.SmoothTwoForm.Compatible.contDiffAt_compatibleRetraction`: on a single tangent space the
   retraction is smooth near the compatible structures.
 
@@ -139,12 +139,13 @@ variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [Topolog
   {A : ∀ q, TangentSpace I (f q) →L[ℝ] TangentSpace I (f q)}
 
 omit hK in
-/-- **The retraction near the compatible structures.** Let `A` be a smooth family of tangent
-endomorphisms along a smooth map `f : P → M`. There is an open subset `W` of `P`, containing all
-points at which `A` is a structure compatible with `σ`, over which the retraction of `A` is smooth
-and consists of structures compatible with `σ`. -/
-theorem exists_isOpen_contMDiffOn_compatibleRetraction (hf : ContMDiff IP I ∞ f)
-    (hA : ContMDiff IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+/-- **The retraction near the compatible structures.** Let `A` be a `C^n` family of tangent
+endomorphisms along a `C^n` map `f : P → M`, `n ≤ ∞`. There is an open subset `W` of `P`, containing
+all points at which `A` is a structure compatible with `σ`, over which the retraction of `A` is
+`C^n` and consists of structures compatible with `σ`. -/
+theorem exists_isOpen_contMDiffOn_compatibleRetraction {n : ℕ∞ω} [ENat.LEInfty n]
+    (hf : ContMDiff IP I n f)
+    (hA : ContMDiff IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (A q)) :
     ∃ W : Set P, IsOpen W ∧
       (∀ q, ∀ K : AlmostComplexStructure (TangentSpace I (f q)),
@@ -153,16 +154,16 @@ theorem exists_isOpen_contMDiffOn_compatibleRetraction (hf : ContMDiff IP I ∞ 
       (∀ q ∈ W, ∃ K : AlmostComplexStructure (TangentSpace I (f q)),
         (h₀.isNondegenerate.symplecticFormAt (f q)).Compatible K ∧
           LinearMap.toContinuousLinearMap K.toLinearMap = σ.compatibleRetraction J₀ (f q) (A q)) ∧
-      ContMDiffOn IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+      ContMDiffOn IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) n (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q)
           (σ.compatibleRetraction J₀ (f q) (A q))) W := by
   have hσ := h₀.isNondegenerate
-  have hJ : ContMDiff IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+  have hJ : ContMDiff IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (J₀.toEndomorphism (f q)) :=
-    J₀.toEndomorphism.contMDiff.comp hf
-  -- The compatible part of the Cayley coordinate is smooth wherever `J₀ + A` is invertible.
+    (J₀.toEndomorphism.contMDiff.of_le ENat.LEInfty.out).comp hf
+  -- The compatible part of the Cayley coordinate is `C^n` wherever `J₀ + A` is invertible.
   have hC {q : P} (hq : IsUnit (J₀.toEndomorphism (f q) + A q)) :=
-    (hσ.contMDiff_compatiblePart J₀).contMDiffAt.comp q
+    ((hσ.contMDiff_compatiblePart J₀).of_le ENat.LEInfty.out).contMDiffAt.comp q
       (ContMDiffAt.cayleyCoord_hom_bundle hf.contMDiffAt (hJ q) (hA q) hq)
   refine ⟨{q | IsUnit (J₀.toEndomorphism (f q) + A q) ∧
     (σ.compatiblePart J₀ (f q) (cayleyCoord (J₀.toEndomorphism (f q)) (A q))).toLinearMap ∈
@@ -198,7 +199,7 @@ theorem contDiffAt_compatibleRetraction (h₀ : σ.Compatible J₀) {x : M}
     (hA₀ : A₀ = LinearMap.toContinuousLinearMap K.toLinearMap) :
     ContDiffAt (F := E →L[ℝ] E) ℝ ∞ (fun A : E →L[ℝ] E ↦ σ.compatibleRetraction J₀ x A) A₀ := by
   obtain ⟨W, hW, hKW, -, hs⟩ := h₀.exists_isOpen_contMDiffOn_compatibleRetraction
-    (IP := 𝓘(ℝ, E →L[ℝ] E)) (f := fun _ : E →L[ℝ] E ↦ x) (A := fun A ↦ A) contMDiff_const
+    (n := ∞) (IP := 𝓘(ℝ, E →L[ℝ] E)) (f := fun _ : E →L[ℝ] E ↦ x) (A := fun A ↦ A) contMDiff_const
     fun A ↦ Manifold.contMDiffAt_endomorphism_const_iff.2 contMDiffAt_id
   exact (Manifold.contMDiffAt_endomorphism_const_iff (V := E).1
     (hs.contMDiffAt (hW.mem_nhds (hKW A₀ K hK hA₀)))).contDiffAt
