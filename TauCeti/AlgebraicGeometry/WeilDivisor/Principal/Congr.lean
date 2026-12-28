@@ -30,7 +30,8 @@ places of two isomorphic function fields.
 * `WeilDivisor.OrderSystem.classGroupCongr`: the induced isomorphism of divisor class groups;
 * `WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff`: reindexing preserves and reflects
   linear equivalence;
-* `WeilDivisor.OrderSystem.picZeroCongr`: its restriction to the degree-zero parts.
+* `WeilDivisor.OrderSystem.picZeroCongr`: the restriction of `classGroupCongr` to the degree-zero
+  parts.
 -/
 
 public section

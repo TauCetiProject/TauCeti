@@ -81,10 +81,6 @@ the points `projModelDegreeOnePoint` defined by places: the section of `P` meets
   the place at infinity.
 * `WeierstrassCurve.projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint`: the place of
   the point of a rational point `P` is `pointEquivDegreeOnePlace P`.
-* `WeierstrassCurve.exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff`: on
-  `projModel W`, the divisor `[P] - [O]` is principal exactly when `P = O`.
-* `WeierstrassCurve.principalDivisor_eq_two_zsmul_of_eq_genericX_sub_algebraMap`: for `P` of order
-  two, the function `x - x₀` has divisor `2([P] - [O])` on `projModel W`.
 * `WeierstrassCurve.valuation_toPlace_projModelDegreeOnePoint`: the same for valuations on the
   function field of `projModel W`.
 * `WeierstrassCurve.coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime`: the point of the
@@ -93,6 +89,14 @@ the points `projModelDegreeOnePoint` defined by places: the section of `P` meets
   through `projModelDegreeOnePoint P`.
 * `WeierstrassCurve.projModelPoint_id_apply`: the same in projective coordinates, through
   `WeierstrassCurve.Projective.Point.toAffine`.
+* `WeierstrassCurve.exists_principalDivisor_eq_sum_zsmul_iff`: on `projModel W`, the divisor
+  `∑ nᵢ ([Pᵢ] - [O])` is principal exactly when `∑ nᵢ Pᵢ = O`.
+* `WeierstrassCurve.exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff`: on
+  `projModel W`, the divisor `[P] - [O]` is principal exactly when `P = O`.
+* `WeierstrassCurve.principalDivisor_eq_of_eq_genericX_sub_algebraMap`: the function `x - x₀`
+  has divisor `[P] + [-P] - 2[O]` on `projModel W`.
+* `WeierstrassCurve.principalDivisor_eq_two_zsmul_of_eq_genericX_sub_algebraMap`: for `P` of order
+  two, the function `x - x₀` has divisor `2([P] - [O])` on `projModel W`.
 
 ## References
 
@@ -191,9 +195,11 @@ theorem ord_projModelCodimensionOnePointEquivPlace_apply (y : CodimensionOnePoin
       W.projModel.ord f (y : W.projModel) := by
   rw [ord_projModelCodimensionOnePointEquivPlace, RingEquiv.symm_apply_apply]
 
+-- Transport rules run before `Finsupp.domCongr_apply` expands the divisor reindexing.
 /-- **Principal divisors on the projective model are principal divisors of `K(W)`**: reindexing
 along `projModelCodimensionOnePointEquivPlace` sends the divisor of a rational function `z` on
 `projModel W` to the divisor of its image in `K(W)` under `projModelFunctionFieldEquiv`. -/
+@[simp↓]
 theorem domCongr_projModelCodimensionOnePointEquivPlace_principal
     (z : W.projModel.functionFieldˣ) :
     Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)
@@ -379,6 +385,41 @@ theorem projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint (P : W.to
     rw [coe_projModelDegreeOnePoint_some, Equiv.apply_symm_apply,
       Affine.coe_pointEquivDegreeOnePlace_some]
 
+/-- **The principal-divisor criterion on rational points of the projective model**
+(Silverman III.3.5): the divisor `∑ nᵢ ([Pᵢ] - [O])` on `projModel W` is the divisor of a
+function exactly when `∑ nᵢ Pᵢ = O`. -/
+theorem exists_principalDivisor_eq_sum_zsmul_iff [DecidableEq K] {ι : Type*} (s : Finset ι)
+    (n : ι → ℤ) (P : ι → W.toAffine.Point) :
+    (∃ z : W.projModel.functionFieldˣ,
+      (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
+          (Additive.ofMul z) =
+        ∑ i ∈ s, n i • (AlgebraicGeometry.WeilDivisor.ofPoint
+            (W.projModelDegreeOnePoint (P i)).val -
+          AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint)) ↔
+      ∑ i ∈ s, n i • P i = 0 := by
+  classical
+  have key (z : W.projModel.functionFieldˣ) :
+      (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
+          (Additive.ofMul z) =
+        ∑ i ∈ s, n i • (AlgebraicGeometry.WeilDivisor.ofPoint
+            (W.projModelDegreeOnePoint (P i)).val -
+          AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint) ↔
+      Divisor.principal W.toAffine.isFunctionField (Units.map W.projModelFunctionFieldEquiv z) =
+        ∑ i ∈ s, n i • (AlgebraicGeometry.WeilDivisor.ofPoint
+            (W.toAffine.pointEquivDegreeOnePlace (P i)).val -
+          AlgebraicGeometry.WeilDivisor.ofPoint (Place.infinity W.toAffine)) := by
+    rw [← (Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)).injective.eq_iff]
+    simp only [domCongr_projModelCodimensionOnePointEquivPlace_principal, map_sum, map_zsmul,
+      map_sub, AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
+      projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
+      projModelCodimensionOnePointEquivPlace_projModelZeroPoint]
+  rw [← W.toAffine.exists_principal_eq_sum_zsmul_iff s n P]
+  refine ⟨fun ⟨z, hz⟩ ↦ ⟨_, (key z).1 hz⟩, fun ⟨z, hz⟩ ↦ ⟨Units.map
+    (W.projModelFunctionFieldEquiv.symm : W.toAffine.FunctionField →* W.projModel.functionField) z,
+    (key _).2 ?_⟩⟩
+  rw [← hz]
+  exact congrArg _ (Units.ext (by simp))
+
 /-- **Abel's criterion for a single point on the projective model**: a rational function on
 `projModel W` has divisor `[P] - [O]`, for the codimension-one points of `P` and of the zero section
 `O`, exactly when `P = O`. -/
@@ -389,26 +430,29 @@ theorem exists_principalDivisor_eq_ofPoint_sub_ofPoint_projModelZeroPoint_iff
           (Additive.ofMul z) =
         AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint P).val -
           AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint) ↔ P = 0 := by
-  have key (z : W.projModel.functionFieldˣ) :
-      (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
-          (Additive.ofMul z) =
-        AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint P).val -
-          AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint ↔
-      Divisor.principal W.toAffine.isFunctionField (Units.map W.projModelFunctionFieldEquiv z) =
-        AlgebraicGeometry.WeilDivisor.ofPoint (W.toAffine.pointEquivDegreeOnePlace P).val -
-          AlgebraicGeometry.WeilDivisor.ofPoint (Place.infinity W.toAffine) := by
-    rw [← (Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)).injective.eq_iff,
-      domCongr_projModelCodimensionOnePointEquivPlace_principal, map_sub,
-      AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
-      AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
-      projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
-      projModelCodimensionOnePointEquivPlace_projModelZeroPoint]
-  rw [← W.toAffine.exists_principal_eq_ofPoint_sub_infinity_iff P]
-  refine ⟨fun ⟨z, hz⟩ ↦ ⟨_, (key z).1 hz⟩, fun ⟨z, hz⟩ ↦ ⟨Units.map
-    (W.projModelFunctionFieldEquiv.symm : W.toAffine.FunctionField →* W.projModel.functionField) z,
-    (key _).2 ?_⟩⟩
-  rw [← hz]
-  exact congrArg _ (Units.ext (by simp))
+  classical
+  simpa only [Finset.sum_singleton, one_smul] using
+    W.exists_principalDivisor_eq_sum_zsmul_iff {()} (fun _ ↦ 1) (fun _ ↦ P)
+
+/-- **The divisor of a vertical line on the projective model**: for a point `P = (x₀, y₀)`, the
+rational function on `projModel W` corresponding to `x - x₀` has divisor `[P] + [-P] - 2[O]`, for
+the codimension-one points of `P`, `-P` and the zero section `O`. -/
+theorem principalDivisor_eq_of_eq_genericX_sub_algebraMap {x y : K}
+    (h : W.toAffine.Nonsingular x y) {z : W.projModel.functionFieldˣ}
+    (hz : W.projModelFunctionFieldEquiv z =
+      W.toAffine.genericX - algebraMap K W.toAffine.FunctionField x) :
+    (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
+        (Additive.ofMul z) =
+      AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint (.some x y h)).val +
+        AlgebraicGeometry.WeilDivisor.ofPoint (W.projModelDegreeOnePoint (-.some x y h)).val -
+        (2 : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint := by
+  apply (Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)).injective
+  simp only [domCongr_projModelCodimensionOnePointEquivPlace_principal, map_sub, map_add,
+    map_zsmul, AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
+    projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
+    projModelCodimensionOnePointEquivPlace_projModelZeroPoint]
+  exact W.toAffine.principal_eq_of_eq_genericX_sub_algebraMap h
+    (by rw [Units.coe_map, MonoidHom.coe_ofClass, hz])
 
 /-- **The divisor of a vertical line through a point of order two, on the projective model**: for
 a point `P = (x₀, y₀)` with `-P = P`, the rational function on `projModel W` corresponding to
@@ -424,13 +468,8 @@ theorem principalDivisor_eq_two_zsmul_of_eq_genericX_sub_algebraMap {x y : K}
       (2 : ℤ) • (AlgebraicGeometry.WeilDivisor.ofPoint
           (W.projModelDegreeOnePoint (.some x y h)).val -
         AlgebraicGeometry.WeilDivisor.ofPoint W.projModelZeroPoint) := by
-  apply (Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)).injective
-  rw [domCongr_projModelCodimensionOnePointEquivPlace_principal, map_zsmul, map_sub,
-    AlgebraicGeometry.WeilDivisor.domCongr_ofPoint, AlgebraicGeometry.WeilDivisor.domCongr_ofPoint,
-    projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint,
-    projModelCodimensionOnePointEquivPlace_projModelZeroPoint]
-  exact W.toAffine.principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap h hP
-    (by rw [Units.coe_map, MonoidHom.coe_ofClass, hz])
+  rw [W.principalDivisor_eq_of_eq_genericX_sub_algebraMap h hz, hP]
+  abel
 
 /-- The valuation of the place of the point `projModelDegreeOnePoint P` is the valuation of the
 degree-one place `pointEquivDegreeOnePlace P`, read through the identification of function
