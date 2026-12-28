@@ -78,8 +78,9 @@ theorem derivBilinearTensor_sub_apply
   rw [mvfderiv_fun_sub (hb hu hw) (hb' hu hw), _root_.sub_apply]
   ring
 
-/-- **The Leibniz rule** for the covariant derivative of a function multiple of a field of bilinear
-forms, `(∇_v (f b))(u, w) = f (∇_v b)(u, w) + df(v) b(u, w)`. -/
+/-- **The Leibniz rule** for the covariant derivative of the multiple of a differentiable field `b`
+of bilinear forms by a differentiable function `f`,
+`(∇_v (f b))(u, w) = f (∇_v b)(u, w) + df(v) b(u, w)`. -/
 theorem derivBilinearTensor_smul_apply {f : M → ℝ} (hf : MDiffAt f x)
     (hb : ∀ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ b y (σ y) (τ y)) x) (u w : V x) (v : TangentSpace I x) :

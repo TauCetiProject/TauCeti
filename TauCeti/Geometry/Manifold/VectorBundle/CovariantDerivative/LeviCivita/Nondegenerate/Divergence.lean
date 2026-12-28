@@ -24,8 +24,9 @@ tangent bundle. For a field `b` of bilinear forms, the divergence is the field o
 `(div b)(w) = tr_g ((u, v) ↦ (∇_v b)(u, w))`,
 
 which is `∑ i, ε_i (∇_{e_i} b)(e_i, w)` in a `g`-orthonormal basis with `ε_i = g(e_i, e_i)`. If `∇`
-is compatible with `g`, then the trace with respect to `g` commutes with covariant differentiation,
-`d (tr_g b) = tr_g (∇b)`, and `div (b - f g) = div b - df` for a function `f`.
+is compatible with `g` and `b` is differentiable, then the trace with respect to `g` commutes with
+covariant differentiation, `d (tr_g b) = tr_g (∇b)`, and `div (b - f g) = div b - df` for a
+differentiable function `f`.
 
 ## Main definitions and results
 
@@ -35,8 +36,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   bilinear forms, and its defining formula.
 * `divergenceBilinearTensor_apply_eq_sum_dualBasis`, `divergenceBilinearTensor_apply_eq_sum_div`:
   its values in a basis and the dual basis, and in an orthogonal basis.
-* `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_sub`: compatibility with constant
-  scaling and with differences.
+* `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_add`,
+  `divergenceBilinearTensor_sub`: compatibility with constant scaling, and with sums and differences
+  of differentiable fields.
 * `divergenceBilinearTensor_eq_of_apply_eq_inner`: agreement with the Riemannian divergence.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
 * `IsMetricCompatible.divergenceBilinearTensor_smul_self`,
@@ -140,6 +142,22 @@ theorem divergenceBilinearTensor_const_smul (c : ℝ) :
     Finset.mul_sum]
 
 variable {b} in
+/-- The divergence of a sum of two differentiable fields of bilinear forms is the sum of their
+divergences. -/
+theorem divergenceBilinearTensor_add
+    {b' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x)
+    (hb' : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b' y (σ y) (τ y)) x) :
+    g.divergenceBilinearTensor cov (fun y ↦ b y + b' y) x =
+      g.divergenceBilinearTensor cov b x + g.divergenceBilinearTensor cov b' x := by
+  classical
+  ext w
+  simp [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ (finBasis ℝ (TangentSpace I x)),
+    cov.derivBilinearTensor_add_apply hb hb', Finset.sum_add_distrib]
+
+variable {b} in
 /-- The divergence of a difference of two differentiable fields of bilinear forms is the difference
 of their divergences. -/
 theorem divergenceBilinearTensor_sub
@@ -233,8 +251,8 @@ theorem IsMetricCompatible.divergenceBilinearTensor_smul_self (hcov : g.IsMetric
   conv_rhs => rw [← LinearMap.BilinForm.sum_apply_dualBasis_smul (g.nondegenerate x) e w]
   simp [mul_comm]
 
-/-- For a connection compatible with `g` and a differentiable function `f`,
-`div (b - f g) = div b - df`. -/
+/-- For a connection compatible with `g`, a differentiable function `f` and a differentiable field
+`b` of bilinear forms, `div (b - f g) = div b - df`. -/
 theorem IsMetricCompatible.divergenceBilinearTensor_sub_smul (hcov : g.IsMetricCompatible cov)
     (hk : k ≠ 0) {f : M → ℝ} (hf : MDiffAt f x)
     (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
