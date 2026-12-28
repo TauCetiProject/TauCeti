@@ -31,6 +31,8 @@ map in the holomorphic category, and records how germs of maps behave under prec
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.exists_mdifferentiable_comp_eq`), by descent at
   every point. So a map `h : Y → Z` is holomorphic exactly when `h ∘ f` is
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.mdifferentiable_comp_iff`).
+  The criterion holds for every surjective holomorphic `f` which is constant near no point, without
+  compactness (`TauCeti.RiemannSurface.mdifferentiable_comp_iff_of_surjective`).
 * **Fibres agreeing off a finite set.** If a continuous map `g` to a Hausdorff space is constant
   on the fibres of `f` as soon as these fibres are taken off a finite set, then it is constant on
   all fibres of `f`
@@ -148,6 +150,17 @@ theorem mdifferentiableAt_of_comp_of_not_eventuallyConst {f : X → Y} {h : Y �
   exact (((localMultiplicity_eq_one_iff_isLocalDiffeomorphAt hfy).1
     (hy fun h ↦ hyx (congrArg f h))).mdifferentiableAt_comp_iff one_ne_zero).1 hhy
 
+/-- **Holomorphic descent, as a criterion.** Let `f : X → Y` be a surjective holomorphic map which
+is constant near no point. A map `h : Y → Z` to a Riemann surface is holomorphic if and only if its
+pullback `h ∘ f` is. -/
+theorem mdifferentiable_comp_iff_of_surjective {f : X → Y} {h : Y → Z}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hsurj : Surjective f)
+    (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (h ∘ f) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h :=
+  ⟨fun hh ↦ hsurj.forall.2 fun x ↦
+    mdifferentiableAt_of_comp_of_not_eventuallyConst (.of_forall hf) (hne x) (.of_forall hh),
+    fun hh ↦ hh.comp hf⟩
+
 end Local
 
 /-! ### Descent along finite holomorphic maps -/
@@ -166,22 +179,16 @@ theorem exists_mdifferentiable_comp_eq [CompactSpace X] [T2Space Y] [Preconnecte
     ∃ h : Y → Z, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h ∧ h ∘ f = g := by
   set h : Y → Z := g ∘ surjInv f.surjective
   have hhf : h ∘ f = g := funext fun x ↦ hfg _ _ (surjInv_eq f.surjective (f x))
-  refine ⟨h, ?_, hhf⟩
-  intro y
-  obtain ⟨x, rfl⟩ := f.surjective y
-  exact mdifferentiableAt_of_comp_of_not_eventuallyConst (.of_forall f.holomorphic)
-    (f.not_eventuallyConst x) (hhf ▸ .of_forall hg)
+  exact ⟨h, (mdifferentiable_comp_iff_of_surjective f.holomorphic f.surjective
+    f.not_eventuallyConst).1 (hhf ▸ hg), hhf⟩
 
 /-- **Holomorphic descent, as a criterion.** Let `f : X → Y` be a finite holomorphic map from a
 compact Riemann surface to a connected one. A map `g : Y → Z` to a Riemann surface is holomorphic
 if and only if its pullback `g ∘ f` is. -/
 theorem mdifferentiable_comp_iff [CompactSpace X] [T2Space Y] [PreconnectedSpace Y]
     [TopologicalSpace Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {g : Y → Z} :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (g ∘ f) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g := by
-  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp f.holomorphic⟩
-  obtain ⟨h, hh, hhf⟩ := f.exists_mdifferentiable_comp_eq hg fun x x' hxx' ↦ by
-    simp only [comp_apply, hxx']
-  rwa [f.surjective.injective_comp_right hhf] at hh
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (g ∘ f) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) g :=
+  mdifferentiable_comp_iff_of_surjective f.holomorphic f.surjective f.not_eventuallyConst
 
 /-- **Fibres agreeing off a finite set.** Let `f : X → Y` be a finite holomorphic map. If a
 continuous map `g` to a Hausdorff space takes the same value at any two points outside a finite set

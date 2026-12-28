@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Perfect
 public import Mathlib.Topology.Constructions
+public import Mathlib.Order.Filter.EventuallyConst
 import TauCeti.Topology.DiscreteSubset
 
 /-!
@@ -39,6 +40,10 @@ In particular, a product of infinitely many nontrivial spaces is perfect
 (`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`. A binary
 product `X × Y` is perfect if and only if one of its factors is (`TauCeti.perfectSpace_prod_iff`,
 with the instances `TauCeti.perfectSpace_prod_left` and `TauCeti.perfectSpace_prod_right`).
+
+A map is not constant near a point `x` that is isolated in its fibre but not in the space
+(`TauCeti.not_eventuallyConst_nhds_of_eventually_ne`), for instance if the fibre of `x` is finite
+and the space is `T₁` (`TauCeti.not_eventuallyConst_nhds_of_finite_preimage_singleton`).
 
 ## Main results
 
@@ -313,5 +318,27 @@ theorem perfectSpace_prod_iff : PerfectSpace (X × Y) ↔ PerfectSpace X ∨ Per
   exact (PerfectSpace.not_isolated (x, y)).ne ((isOpen_singleton_iff_punctured_nhds _).1 hopen)
 
 end Prod
+
+section EventuallyConst
+
+variable {X Y : Type*} [TopologicalSpace X] {f : X → Y} {x : X} [(𝓝[≠] x).NeBot]
+
+/-- A map is not constant near a point which is isolated in its fibre, but is not an isolated point
+of the space. -/
+theorem not_eventuallyConst_nhds_of_eventually_ne (h : ∀ᶠ y in 𝓝[≠] x, f y ≠ f x) :
+    ¬ EventuallyConst f (𝓝 x) := fun hc ↦ by
+  have : Nonempty Y := ⟨f x⟩
+  obtain ⟨c, hc⟩ := eventuallyConst_iff_exists_eventuallyEq.1 hc
+  obtain ⟨y, hy, hne⟩ := ((hc.filter_mono nhdsWithin_le_nhds).and h).exists
+  exact hne (hy.trans hc.eq_of_nhds.symm)
+
+/-- In a `T₁` space, a map with a finite fibre through a point which is not isolated is not constant
+near that point. -/
+theorem not_eventuallyConst_nhds_of_finite_preimage_singleton [T1Space X]
+    (h : (f ⁻¹' {f x}).Finite) : ¬ EventuallyConst f (𝓝 x) := by
+  refine not_eventuallyConst_nhds_of_eventually_ne ?_
+  filter_upwards [nhdsNE_le_cofinite x h.compl_mem_cofinite] with y hy using hy
+
+end EventuallyConst
 
 end TauCeti

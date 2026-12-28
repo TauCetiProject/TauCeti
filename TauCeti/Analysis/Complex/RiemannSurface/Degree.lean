@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Analysis.Complex.RiemannSurface.OpenMapping
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Topology.Perfect
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalDegree
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Order.Lattice.Nat
@@ -494,12 +495,10 @@ omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 /-- A finite holomorphic map is constant near no point: a map which is constant near `x` has a
 finite fibre containing a neighbourhood of `x`, which is impossible because neighbourhoods of
 points of a charted space modelled on `ℂ` are infinite. -/
-theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) := fun hx ↦ by
-  have : Nonempty Y := ⟨f x⟩
-  obtain ⟨c, hc⟩ := Filter.eventuallyConst_iff_exists_eventuallyEq.1 hx
+theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f (𝓝 x) := by
   have := ChartedSpace.t1Space ℂ X
   have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
-  exact infinite_of_mem_nhds x hc (f.finite_fiber c)
+  exact not_eventuallyConst_nhds_of_finite_preimage_singleton (f.finite_fiber _)
 
 /-- The local multiplicity of a finite holomorphic map is positive at every point. -/
 theorem localMultiplicity_pos (x : X) : 0 < localMultiplicity f x :=

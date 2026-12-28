@@ -11,7 +11,9 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Separation.Hausdorff
 
 import Mathlib.Tactic.Group
+import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Topology.Algebra.ProperAction.Slice
 
 /-!
 # `G`-clean neighbourhoods
@@ -52,6 +54,8 @@ set `U`, means that `U` is disjoint from its translates by the elements not fixi
 
 * `TauCeti.MulAction.exists_isGClean`: for a finite group acting by continuous maps on a Hausdorff
   space, every neighbourhood of a point contains a `G`-clean neighbourhood of it.
+* `TauCeti.MulAction.exists_isGClean_of_properlyDiscontinuousSMul`: the same for a properly
+  discontinuous action on a locally compact Hausdorff space.
 * `TauCeti.MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
 * `TauCeti.MulAction.IsGClean.inter`, `TauCeti.MulAction.IsGClean.smul`: clean neighbourhoods of
   `x` are closed under intersection, and translating one by `g` gives a clean neighbourhood of
@@ -225,6 +229,20 @@ theorem exists_isGClean [Finite G] [ContinuousConstSMul G X] [T2Space X] (x : X)
     have hdisj := hWd ⟨1, one_smul G x⟩ ⟨g, rfl⟩ (Ne.symm hg)
     exact Set.disjoint_left.mp hdisj (by simpa using mem_iInter.mp hy.1 1)
       (mem_iInter.mp hz.1 g)
+
+/-- **Clean neighbourhoods of properly discontinuous actions.** For a group acting properly
+discontinuously by continuous maps on a locally compact Hausdorff space, every neighbourhood of a
+point `x` contains a `G`-clean neighbourhood of `x`. -/
+theorem exists_isGClean_of_properlyDiscontinuousSMul [ProperlyDiscontinuousSMul G X]
+    [ContinuousConstSMul G X] [T2Space X] [LocallyCompactSpace X] (x : X) (V : Set X)
+    (hV : V ∈ 𝓝 x) : ∃ U ⊆ V, IsGClean G x U := by
+  -- The action is proper for the discrete topology on `G`.
+  let : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  have : ProperSMul G X := properlyDiscontinuousSMul_iff_properSMul.1 inferInstance
+  obtain ⟨U, hUV, hUo, hxU, hs, hd⟩ :=
+    ProperSMul.exists_isOpen_image_smul_eq_and_disjoint G x hV
+  exact ⟨U, hUV, hUo, hxU, hs, fun g hg ↦ (hd g hg).symm⟩
 
 end Clean
 

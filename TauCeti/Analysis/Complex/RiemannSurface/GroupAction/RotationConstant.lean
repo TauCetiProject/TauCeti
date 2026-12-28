@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
+public import TauCeti.RepresentationTheory.Charpoly
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.GroupAction.Linearization
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Rotation constants of a holomorphic group action
@@ -23,9 +25,9 @@ multiplication by a nonzero complex number, the **rotation constant** of `g` at 
 
 If the stabilizer is finite, there is a holomorphic coordinate `e` centred at `x`, with values in a
 disc, in which every `g` in the stabilizer is the rotation `z ↦ ζ z` by its rotation constant `ζ`.
-For a faithful action on a connected Hausdorff surface the rotation constants embed the stabilizer
-in `ℂˣ`, so the stabilizer is cyclic, and the rotation constant of `g` is a primitive root of unity
-of order the order of `g`.
+For a faithful action on a connected Hausdorff surface the rotation constants embed a finite
+stabilizer in `ℂˣ`, so the stabilizer is cyclic, and the rotation constant of `g` is a primitive
+root of unity of order the order of `g`.
 
 Holomorphy of the action is the class `ContMDiffConstSMul 𝓘(ℂ) 1 G X`.
 
@@ -43,8 +45,9 @@ Holomorphy of the action is the class `ContMDiffConstSMul 𝓘(ℂ) 1 G X`.
 * `TauCeti.RiemannSurface.exists_linearizingChart`: the linearizing coordinate at `x`.
 * `TauCeti.RiemannSurface.rotationConstant_injective`,
   `TauCeti.RiemannSurface.isCyclic_stabilizer`,
-  `TauCeti.RiemannSurface.isPrimitiveRoot_rotationConstant`: for a faithful action, the stabilizer
-  embeds in `ℂˣ`, is cyclic, and has rotation constants of exact order.
+  `TauCeti.RiemannSurface.isPrimitiveRoot_rotationConstant`: for a faithful action on a connected
+  Hausdorff surface, a finite stabilizer embeds in `ℂˣ`, is cyclic, and has rotation constants of
+  exact order.
 
 ## References
 
@@ -70,24 +73,18 @@ private theorem mdifferentiableAt_smul (x : X) :
 
 /-- The **rotation constant** at `x` of an element of the stabilizer of `x`, for a holomorphic
 action on a Riemann surface: the nonzero complex number by which it acts on the complex line
-`T_x X`, see `TauCeti.RiemannSurface.mfderiv_smul_apply`. It is defined as the determinant of the
-tangent representation. -/
+`T_x X`, see `TauCeti.RiemannSurface.mfderiv_smul_apply`. It is defined as the determinant character
+of the tangent representation. -/
 noncomputable def rotationConstant (x : X) : stabilizer G x →* ℂˣ :=
-  (LinearMap.det.comp
-    (tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation).toHomUnits
+  (tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation.detChar
 
 /-- The tangent representation at `x` is multiplication by the rotation constants. -/
 private theorem tangentRepresentation_apply_eq_smul (x : X) (g : stabilizer G x)
     (v : TangentSpace 𝓘(ℂ) x) :
     tangentRepresentation (mdifferentiableAt_smul x) g v = (rotationConstant x g : ℂ) • v := by
-  have hfin : Module.finrank ℂ (TangentSpace 𝓘(ℂ) x) = 1 := Module.finrank_self ℂ
-  set T := ((tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation) g with hT
-  obtain ⟨c, hc, -⟩ := T.existsUnique_eq_smul_id_of_finrank_eq_one hfin
-  have hdet : (rotationConstant x g : ℂ) = c := by
-    rw [rotationConstant, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply, ← hT, hc,
-      LinearMap.det_smul, hfin, pow_one, LinearMap.det_id, mul_one]
-  rw [hdet]
-  exact congr($hc v)
+  rw [rotationConstant, Representation.coe_detChar_apply]
+  exact LinearMap.apply_eq_det_smul_of_finrank_eq_one (Module.finrank_self ℂ)
+    (((tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation) g) v
 
 /-- The tangent spaces of a Riemann surface are nonzero. -/
 private theorem exists_tangentSpace_ne_zero (x : X) : ∃ v : TangentSpace 𝓘(ℂ) x, v ≠ 0 :=
@@ -119,7 +116,8 @@ section Finite
 
 variable {x : X} [Finite (stabilizer G x)]
 
-/-- The rotation constant of `g` at `x` is `1` exactly when `g` acts as the identity near `x`. -/
+/-- If the stabilizer of `x` is finite, the rotation constant of `g` at `x` is `1` exactly when `g`
+acts as the identity near `x`. -/
 theorem rotationConstant_eq_one_iff (g : stabilizer G x) :
     rotationConstant x g = 1 ↔ (g : G) ∈ germKernel G x := by
   have := ContMDiffConstSMul.continuousConstSMul (I := 𝓘(ℂ)) (Γ := G) (M := X) 1
@@ -131,16 +129,16 @@ theorem rotationConstant_eq_one_iff (g : stabilizer G x) :
     refine smul_left_injective ℂ hv ?_
     simp only [← tangentRepresentation_apply_eq_smul, h, one_apply_eq_self, one_smul]
 
-/-- The kernel of the rotation constants at `x` consists of the elements acting as the identity
-near `x`. -/
+/-- If the stabilizer of `x` is finite, the kernel of the rotation constants at `x` consists of the
+elements acting as the identity near `x`. -/
 theorem ker_rotationConstant :
     (rotationConstant x : stabilizer G x →* ℂˣ).ker =
       (germKernel G x).subgroupOf (stabilizer G x) := by
   ext g
   rw [MonoidHom.mem_ker, rotationConstant_eq_one_iff, Subgroup.mem_subgroupOf]
 
-/-- The number of rotation constants at `x`, times the number of elements acting as the identity
-near `x`, is the order of the stabilizer. -/
+/-- If the stabilizer of `x` is finite, the number of rotation constants at `x`, times the number of
+elements acting as the identity near `x`, is the order of the stabilizer. -/
 theorem card_range_rotationConstant_mul_card_germKernel :
     Nat.card (rotationConstant x : stabilizer G x →* ℂˣ).range * Nat.card (germKernel G x) =
       Nat.card (stabilizer G x) := by
@@ -196,14 +194,9 @@ theorem exists_linearizingChart [IsManifold 𝓘(ℂ) 1 X] {s : Set X} (hs : s �
   · rintro z hz
     rw [hsource] at hz
     simpa [e.left_inv hz.1] using (hball hz.2).2
-  · ext w
-    rw [← OpenPartialHomeomorph.symm_source, ← (e.restr _).symm.symm_image_target_eq_source]
-    simp only [OpenPartialHomeomorph.symm_symm, OpenPartialHomeomorph.symm_target, hsource,
-      OpenPartialHomeomorph.restr_apply]
-    refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.right_inv (hball hw).1⟩⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact hz.2
-    · exact ⟨e.map_target (hball hw).1, by rwa [mem_preimage, e.right_inv (hball hw).1]⟩
+  · rw [← OpenPartialHomeomorph.image_source_eq_target, hsource]
+    exact (e.image_source_inter_eq' _).trans <| (e.target_inter_inv_preimage_preimage _).trans <|
+      inter_eq_right.2 fun w hw ↦ (hball hw).1
   · intro g z hz
     rw [hsource] at hz ⊢
     obtain ⟨h1, h2⟩ := hσ g z hz.1

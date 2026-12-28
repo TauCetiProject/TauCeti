@@ -148,23 +148,6 @@ theorem mdifferentiable_quotientMk :
 
 variable {Γ}
 
-omit [ProperlyDiscontinuousSMul Γ ℍ] in
-/-- The pullback of a map on the orbit space along the orbit projection is `Γ`-invariant, so it is
-holomorphic at `g • z` as soon as it is holomorphic at `z`. -/
-theorem mdifferentiableAt_comp_quotientMk_smul {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℂ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {F : orbitRel.Quotient Γ ℍ → M'} {z : ℍ}
-    (g : Γ) (hF : MDifferentiableAt 𝓘(ℂ) I' (F ∘ Quotient.mk _) z) :
-    MDifferentiableAt 𝓘(ℂ) I' (F ∘ Quotient.mk _) (g • z) := by
-  have heq : (F ∘ Quotient.mk (orbitRel Γ ℍ)) =
-      (F ∘ Quotient.mk (orbitRel Γ ℍ)) ∘ (fun τ : ℍ ↦ g⁻¹ • τ) := by
-    funext τ
-    simp only [Function.comp_apply, orbitRel.Quotient.quotient_smul_eq]
-  rw [heq]
-  refine MDifferentiableAt.comp (g • z) ?_
-    ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ∞) g⁻¹).mdifferentiable (by simp) (g • z))
-  rwa [inv_smul_smul]
-
 /-- **Holomorphic descent at a free orbit.** A map from the orbit space is holomorphic at the orbit
 of a point with trivial stabilizer as soon as its pullback along the orbit projection is
 holomorphic at that point. -/
@@ -180,7 +163,7 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
   have hm : Nat.card (stabilizer Γ q.out) = 1 := by
     rw [← hg, stabilizer_smul_eq_stabilizer_map_conj, hz, Subgroup.map_bot, Subgroup.card_bot]
   set z₀ := q.out with _
-  have hFg := mdifferentiableAt_comp_quotientMk_smul g hF
+  have hFg := hF.comp_quotientMk_smul (n := ∞) (by simp) g
   rw [hg] at hFg
   -- The inverse of the disc coordinate at `z₀`, as a function on `ℂ`.
   set ψ : ℂ → ℂ := fun w ↦ ((z₀ : ℂ) - conj (z₀ : ℂ) * w) / (1 - w) with hψ

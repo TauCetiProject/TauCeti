@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Topology.OpenPartialHomeomorph.Quotient
 
 /-!
 # The Riemann surface structure of the quotient by coincident branches
@@ -189,37 +190,12 @@ private theorem exists_isHolomorphicChart_of_injOn (hu : ContMDiff 𝓘(ℝ, ℂ
     (hfD : ∀ w ∈ D, f (mk I u w) = χ w ^ k) (hinj : InjOn f (mk I u '' D)) :
     ∃ e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ, e.IsHolomorphicChart ∧
       e.source = mk I u '' D ∧ ∀ q, e q = f q := by
-  have hπ := isOpenQuotientMap_mk hu hJu hne
-  have hfD' : EqOn (f ∘ mk I u) (fun w ↦ χ w ^ k) D := hfD
-  -- `f` is continuous on `π(D)`, since `π` is an open quotient map and `f ∘ π = χ ^ k` on `D`.
-  have hcont : ContinuousOn f (mk I u '' D) := by
-    rintro _ ⟨w, hw, rfl⟩
-    exact (hπ.continuousAt_comp_iff.1 (((χ.continuousAt (hDχ hw)).pow k).congr
-      (hfD'.symm.eventuallyEq_of_mem (hDo.mem_nhds hw)))).continuousWithinAt
-  -- `f` is open on `π(D)`: composed with the continuous surjection `D → π(D)` induced by `π`, it is
-  -- the open map `w ↦ χ(w) ^ k` on `D`.
-  have hopen : IsOpenMap ((mk I u '' D).domRestrict f) := by
-    have hπD : Continuous (imageFactorization (mk I u) D) :=
-      (continuous_mk.comp continuous_subtypeVal).subtype_mk _
-    refine .of_comp hπD imageFactorization_surjective ?_
-    have hcomp : (mk I u '' D).domRestrict f ∘ imageFactorization (mk I u) D =
-        (· ^ k) ∘ χ ∘ Subtype.val := funext fun w ↦ hfD w w.property
-    have : NeZero k := ⟨hk⟩
-    rw [hcomp]
-    refine (Complex.isOpenQuotientMap_pow k).isOpenMap.comp fun U hU ↦ ?_
-    rw [image_comp]
-    exact χ.isOpen_image_of_subset_source (hDo.isOpenMap_subtypeVal U hU)
-      ((Subtype.coe_image_subset _ _).trans hDχ)
-  have : Nonempty (CoincidentBranchQuotient I u) := ⟨mk I u hne.choose⟩
-  let e := OpenPartialHomeomorph.ofContinuousOpenRestrict (hinj.toPartialEquiv f _) hcont hopen
-    (isOpenMap_mk hu hJu hne D hDo)
-  have he_source : e.source = mk I u '' D := by
-    simp only [e, OpenPartialHomeomorph.ofContinuousOpenRestrict_toPartialHomeomorph,
-      PartialHomeomorph.ofContinuousOpenRestrict_toPartialEquiv, InjOn.toPartialEquiv,
-      BijOn.toPartialEquiv_source]
-  have he_coe : ⇑e = f := by
-    simp only [e, OpenPartialHomeomorph.coe_ofContinuousOpenRestrict, InjOn.toPartialEquiv,
-      BijOn.toPartialEquiv_apply]
+  have hfD' : EqOn (f ∘ mk I u) ((· ^ k) ∘ χ) D := hfD
+  have : NeZero k := ⟨hk⟩
+  have : Nonempty S := ⟨hne.choose⟩
+  obtain ⟨e, he_source, he_coe⟩ :=
+    (isOpenQuotientMap_mk hu hJu hne).exists_openPartialHomeomorph_of_injOn hDo hDχ
+      (continuous_pow k) (Complex.isOpenQuotientMap_pow k).isOpenMap hfD' hinj
   refine ⟨e, fun w hw ↦ ?_, he_source, fun _ ↦ by rw [he_coe]⟩
   rw [he_source] at hw
   rw [he_coe]
