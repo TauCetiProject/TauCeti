@@ -52,7 +52,9 @@ preserves the zeroth Fitting ideal of its cokernel
 
 For a map into a projective module, the ideal of `p × p` minors is zero exactly when the `p`-th
 exterior power of the map is zero
-(`LinearMap.minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero`).
+(`LinearMap.minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero`). Every linear form
+on the `p`-th exterior power of the target maps the image of the `p`-th exterior power of the map
+into this ideal (`LinearMap.apply_exteriorPower_map_mem_minorsIdeal`).
 
 ## Implementation notes
 
@@ -182,6 +184,26 @@ theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
   simp [hdim]
 
 end Top
+
+/-- **Linear forms on an exterior power and minors.** For a linear map `f : P → M` into a projective
+module, every linear form on `⋀ᵖM` maps the image of `⋀ᵖf` into the ideal of `p × p` minors of
+`f`. -/
+theorem apply_exteriorPower_map_mem_minorsIdeal {R P M : Type*} [CommRing R] [AddCommGroup P]
+    [Module R P] [AddCommGroup M] [Module R M] [Projective R M] (f : P →ₗ[R] M) (p : ℕ)
+    (μ : Dual R (⋀[R]^p M)) (x : ⋀[R]^p P) :
+    μ (exteriorPower.map p f x) ∈ (range f).minorsIdeal p := by
+  set I := (range f).minorsIdeal p
+  suffices h : I.mkQ ∘ₗ μ ∘ₗ exteriorPower.map p f = 0 by
+    simpa [Ideal.Quotient.eq_zero_iff_mem] using LinearMap.congr_fun h x
+  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
+  -- Modulo the minors, the wedge of the `f (v i)` pairs to zero with every wedge of functionals.
+  have h₀ : (1 : R ⧸ I) ⊗ₜ[R] exteriorPower.ιMulti R p (fun i ↦ f (v i)) = 0 :=
+    exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti fun g ↦ by
+      simpa [exteriorPower.pairingDual_ιMulti_ιMulti, Algebra.smul_def,
+        Ideal.Quotient.eq_zero_iff_mem] using
+        Submodule.det_mem_minorsIdeal g (v := fun i ↦ f (v i)) fun i ↦ mem_range_self f (v i)
+  simpa [Algebra.smul_def, Function.comp_def] using
+    congr(TensorProduct.rid R _ (LinearMap.lTensor _ μ $h₀))
 
 /-- **Minors and exterior powers.** For a linear map `f : P → M` into a projective module, all
 `p × p` minors of `f` vanish exactly when its `p`-th exterior power vanishes. -/
