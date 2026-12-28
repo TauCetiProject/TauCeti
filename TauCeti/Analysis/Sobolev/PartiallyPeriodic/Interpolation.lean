@@ -156,21 +156,13 @@ theorem exists_norm_inclusion_le_rpow_mul_rpow (n k : ℕ) :
   have h := pow_le_mul_pow_mul_pow_of_sq_le_mul (a := a) (zero_le_one.trans hc)
     (by rw [ha (Nat.zero_le k)]; positivity) (by rw [ha le_rfl]; positivity) hrec hj
   rw [ha hj, ha (Nat.zero_le k), ha le_rfl, inclusion_self] at h
-  -- Take `k`-th roots.
-  refine le_of_pow_le_pow_left₀ hk (by positivity) ?_
-  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk
-  have hroot {b : ℝ} (hb : 0 ≤ b) {θ : ℝ} {m : ℕ} (hθ : θ * k = m) : (b ^ θ) ^ k = b ^ m := by
-    rw [← Real.rpow_mul_natCast hb, hθ, Real.rpow_natCast]
-  have h₀ := hroot (norm_nonneg (inclusion (Nat.zero_le k) x)) (θ := 1 - j / k) (m := k - j) (by
-    rw [Nat.cast_sub hj]
-    field_simp)
-  have h₁ := hroot (norm_nonneg x) (θ := j / k) (m := j) (by field_simp)
   have hexp : j * (k - j) * k / 2 ≤ k * k * k :=
     (Nat.div_le_self _ _).trans (by gcongr; exact Nat.sub_le k j)
-  calc ‖inclusion hj x‖ ^ k
-      ≤ c ^ (j * (k - j) * k / 2) * ‖inclusion (Nat.zero_le k) x‖ ^ (k - j) * ‖x‖ ^ j := h
-    _ ≤ c ^ (k * k * k) * ‖inclusion (Nat.zero_le k) x‖ ^ (k - j) * ‖x‖ ^ j := by gcongr
-    _ = _ := by rw [mul_pow, mul_pow, h₀, h₁, pow_mul c, mul_assoc]
+  rw [← mul_assoc]
+  refine le_mul_rpow_mul_rpow_of_pow_le hk hj (norm_nonneg _) (norm_nonneg _) (by positivity)
+    (h.trans ?_)
+  rw [← pow_mul]
+  gcongr
 
 /-! ### Lower semicontinuity -/
 
