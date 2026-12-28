@@ -12,6 +12,7 @@ import Mathlib.Topology.Sheaves.LocallySurjective
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.Topology.Sheaves.ClosedEmbedding
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 

@@ -356,21 +356,6 @@ theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} 
     Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
   exact congrArg (fun w ↦ Submodule.span B (Set.range w)) (funext₂ fun j i ↦ by simp)
 
-/-- If the `g a` generate a left ideal `I`, then the span of the `r j` and of the vectors with one
-nonzero coordinate `g a` is the sum of the span of the `r j` and of the vectors with coordinates in
-`I`. -/
-theorem Submodule.span_range_sumElim_single {R ι κ G : Type*} [Semiring R] [Finite ι]
-    [DecidableEq ι] (r : κ → ι → R) (g : G → R) :
-    Submodule.span R (Set.range (Sum.elim r fun p : G × ι ↦ Pi.single p.2 (g p.1))) =
-      Submodule.span R (Set.range r) ⊔
-        Submodule.pi Set.univ fun _ ↦ Submodule.span R (Set.range g) := by
-  rw [Set.Sum.elim_range, Submodule.span_union, ← Submodule.iSup_map_single]
-  congr 1
-  simp only [Submodule.map_span, ← Set.range_comp, ← Submodule.span_iUnion]
-  congr 1
-  exact Set.ext fun _ ↦ ⟨fun ⟨p, hp⟩ ↦ Set.mem_iUnion.mpr ⟨p.2, p.1, hp⟩,
-    fun h ↦ let ⟨i, a, ha⟩ := Set.mem_iUnion.mp h; ⟨(a, i), ha⟩⟩
-
 /-- Let `ρ : R → S` be a surjective ring homomorphism and `σ : M → N` an injective map from an
 `R`-module to an `S`-module, semilinear along `ρ`. If the images under `ρ` of the `r j` span the
 relations between the `σ (v i)`, then the `r j` and the vectors with coordinates in the kernel of
