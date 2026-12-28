@@ -78,8 +78,8 @@ theorem costructuredArrowMapPresentation_mk {M : A} {Z : B}
       (subquotientPresentationEquiv M (F.obj Z)).symm f :=
   (rfl)
 
-/-- There is a morphism `F Y ⟶ F Y'` in `Q(A)` over `M` exactly when the subobjects of `M` presenting
-`F Y` lie between those presenting `F Y'`. -/
+/-- There is a morphism `F Y ⟶ F Y'` in `Q(A)` over `M` exactly when the subobjects of `M`
+presenting `F Y` lie between those presenting `F Y'`. -/
 private theorem exists_comp_hom_eq_iff {M : A}
     {Y Y' : CostructuredArrow (map hF) (mk (abelian A) M)} :
     (∃ h : (map hF).obj Y.left ⟶ (map hF).obj Y'.left, h ≫ Y'.hom = Y.hom) ↔
@@ -88,8 +88,8 @@ private theorem exists_comp_hom_eq_iff {M : A}
   rw [← exists_comp_ofSubquotientPresentation_eq_iff,
     ofSubquotientPresentation_costructuredArrowMapPresentation,
     ofSubquotientPresentation_costructuredArrowMapPresentation]
-  -- The two sides differ in the form of the objects `F Y` and `F Y'` of `Q(A)`: see the docstring of
-  -- `costructuredArrowMapPresentation`.
+  -- The two sides differ in the form of the objects `F Y` and `F Y'` of `Q(A)`: see the docstring
+  -- of `costructuredArrowMapPresentation`.
   exact Iff.rfl
 
 /-- The functor which sends a Q-morphism `F Y ⟶ M`, represented by a span `F Y ↞ Z ↣ M`, to the
