@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
-import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Existence
+import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 
@@ -41,9 +41,10 @@ nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebra
 
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.sum_eq_kottwitzInvariant`: the Newton slopes add up
   to the Kottwitz invariant.
-* `MonoidHom.TwistedConjClasses.HasNewtonSlopes.ord_det_toBlock_le_prefixSum`: if `b` is
-  block triangular, the order of the determinant of its leading diagonal block of size `r` is at
-  most the sum of the `r` largest Newton slopes.
+* `MonoidHom.TwistedConjClasses.HasNewtonSlopes.ord_det_toBlock_le_prefixSum`: if the
+  span of the standard basis vectors at `r` selected indices is stable under `b`, the order of the
+  determinant of the block of `b` at these indices is at most the sum of the `r` largest Newton
+  slopes.
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.eq_of_hasNewtonSlopes`: classes with the same Newton
   slopes are equal.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
@@ -239,9 +240,13 @@ theorem HasNewtonSlopes.ord_det_toBlock_le_prefixSum (hv : ∀ x, v (σ x) = v x
   have heq := LinearMap.newtonNumber_congr hv (LinearEquiv.ofInjective f hf)
     (Φ := (b.val.toBlock P P).mulVecSemilinear σ) (Ψ := (b.val.mulVecSemilinear σ).restrict hW)
     fun x ↦ Subtype.ext (by simpa using hcomm x)
-  rwa [← heq, LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L _),
-    toMatrix_basisFun_mulVecSemilinear, ← Valuation.ord_def,
-    LinearMap.finrank_range_of_inj hf, finrank_fintype_fun_eq_card] at hle
+  have hord : ((b.val.toBlock P P).mulVecSemilinear σ).newtonNumber v =
+      v.ord (b.val.toBlock P P).det := by
+    rw [LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L _),
+      toMatrix_basisFun_mulVecSemilinear, Valuation.ord_def]
+  have hrank : finrank L (LinearMap.range f) = Fintype.card {i // P i} := by
+    rw [LinearMap.finrank_range_of_inj hf, finrank_fintype_fun_eq_card]
+  rwa [← heq, hord, hrank] at hle
 
 /-- A decreasing tuple of Newton slopes of a class is a Newton vector. -/
 theorem HasNewtonSlopes.isNewtonVector {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)

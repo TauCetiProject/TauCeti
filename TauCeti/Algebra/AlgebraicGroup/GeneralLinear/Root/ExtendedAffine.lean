@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
@@ -38,7 +39,9 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and the
+  orders of the determinants of its diagonal blocks
+  (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -47,6 +50,7 @@ for the affine root hyperplanes and the extended affine Weyl group.
 public section
 
 open Function Equiv
+open scoped WithZero
 
 namespace TauCeti.GeneralLinear
 
@@ -350,6 +354,41 @@ theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
       (u ^ ((g.left j).toAdd - (g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) (g.right⁻¹ j) := by
   rw [iwahoriWeylLift_apply, coe_diagGL_mul_permutationGL_mul_mul_inv_apply, mul_right_comm,
     ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, neg_add_eq_sub]
+
+/-- **The orders of the diagonal blocks of the lift.** Let the set of indices with `P` be stable
+under `σ`. Then the determinant of the block of the lift of `(a, σ)` at these indices has the order
+`∑ i, -a i`, over the indices `i` with `P i`, times the order of `u`. -/
+theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {P : ι → Prop} [DecidablePred P]
+    (hP : ∀ i, P (g.right i) ↔ P i) :
+    v.ord ((iwahoriWeylLift u g).val.toBlock P P).det =
+      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
+  -- the block is again a diagonal matrix times a permutation matrix
+  have hblock : (iwahoriWeylLift u g).val.toBlock P P =
+      (Matrix.GeneralLinearGroup.diagonal (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd)) *
+        permutationGL (g.right.subtypePerm hP)).val := by
+    ext i j
+    rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
+      coe_mul_permutationGL_apply]
+    simp [Subtype.ext_iff]
+  have hsign (τ : Perm {i // P i}) : v (permutationGL (k := k) τ).val.det = 1 := by
+    rw [permutationGL_coe, Matrix.det_permutation]
+    obtain h | h := Int.units_eq_one_or (Perm.sign τ⁻¹) <;> simp [h]
+  have hzpow (m : ℤ) : v.ord ((u ^ m : kˣ) : k) = m * v.ord (u : k) := by
+    simpa [Valuation.ord_def] using
+      congrArg Multiplicative.toAdd (map_zpow (v.powChar (Multiplicative.ofAdd (-1 : ℤ))) u m)
+  have hdiag : v.ord (∏ i : {i // P i}, ((u ^ (-(g.left i).toAdd) : kˣ) : k)) =
+      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
+    rw [v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+      ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+    simp only [hzpow]
+  have hdet : ((iwahoriWeylLift u g).val.toBlock P P).det =
+      (∏ i : {i // P i}, ((u ^ (-(g.left i).toAdd) : kˣ) : k)) *
+        (permutationGL (k := k) (g.right.subtypePerm hP)).val.det := by
+    rw [hblock, Units.val_mul, Matrix.det_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.det_diagonal]
+  rw [← hdiag, hdet]
+  simp only [Valuation.ord_def, map_mul, hsign, mul_one]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]

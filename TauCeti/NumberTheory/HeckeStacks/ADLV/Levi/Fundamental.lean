@@ -131,11 +131,6 @@ private theorem twistedConjugate_eq_of_twist_eq {x m g : GL (Fin n) L}
   nth_rw 1 [← h]
   group
 
-private theorem val_map_sub_one {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (g : GL (Fin n) R) : (GeneralLinearGroup.map f g).val - 1 = (g.val - 1).map f := by
-  rw [GeneralLinearGroup.val_map_apply, Matrix.map_sub _ (map_sub _),
-    Matrix.map_one _ (map_zero _) (map_one _)]
-
 end Twist
 
 section Box
@@ -266,19 +261,30 @@ private theorem isIwahoriFiltration_iwahoriStep {α : Type*} [LinearOrder α] (�
   isIwahoriFiltration_map_iwahoriFiltration (IsFractionRing.injective O L)
     (ringJacobson_eq_maximalIdeal O).ge ν
 
-/-- For `g` in the step `n * k` of the filtration, the entries of `g - 1` have valuation at least
-`k`, and at least `k + 1` below the diagonal. -/
-private theorem sub_one_mem_box {k : ℕ} {g : GL (Fin n) L} (hg : g ∈ iwahoriStep O L n (n * k)) :
-    g.val - 1 ∈ box O L (fun i j ↦ k + lev i j) (fun _ _ ↦ True) := by
-  obtain ⟨g, hg, rfl⟩ := hg
-  intro i j
-  refine ⟨fun _ ↦ trivial, ?_⟩
-  have := (IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff L).2
-    (mem_iwahoriFiltration_mul_iff.1 hg i j)
-  rw [val_map_sub_one, Matrix.map_apply]
-  convert this using 3
-  unfold lev
-  split_ifs <;> simp [*]
+/-- The step `n * k` of the filtration consists of the elements `g` of the Iwahori subgroup for
+which the entries of `g - 1` have valuation at least `k`, and at least `k + 1` below the
+diagonal. -/
+private theorem mem_iwahoriStep_mul_iff {k : ℕ} {g : GL (Fin n) L} :
+    g ∈ iwahoriStep O L n (n * k) ↔ g ∈ iwahoriStep O L n 0 ∧
+      g.val - 1 ∈ box O L (fun i j ↦ k + lev i j) (fun _ _ ↦ True) := by
+  have key (g : GL (Fin n) O) : g ∈ iwahoriFiltration n (maximalIdeal O) (n * k) ↔
+      (GeneralLinearGroup.map (algebraMap O L) g).val - 1 ∈
+        box O L (fun i j ↦ k + lev i j) (fun _ _ ↦ True) := by
+    rw [mem_iwahoriFiltration_mul_iff, mem_box]
+    refine forall₂_congr fun i j ↦ ?_
+    have hentry : ((GeneralLinearGroup.map (algebraMap O L) g).val - 1) i j =
+        algebraMap O L ((g.val - 1) i j) := by
+      simp [Matrix.one_apply, apply_ite (algebraMap O L)]
+    have hlev : (k + lev i j : ℤ) = ((if j < i then k + 1 else k : ℕ) : ℤ) := by
+      unfold lev
+      split_ifs <;> simp
+    rw [hentry, hlev, IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff]
+    simp
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    exact ⟨⟨g, antitone_iwahoriFiltration (Nat.zero_le _) hg, rfl⟩, (key g).1 hg⟩
+  · rintro ⟨⟨g, -, rfl⟩, h⟩
+    exact ⟨g, (key g).2 h, rfl⟩
 
 private theorem one_mem_box {s : Fin n → Fin n → Prop} (hs : ∀ i, s i i) :
     (1 : Matrix (Fin n) (Fin n) L) ∈ box O L lev s := fun i j ↦ by
@@ -288,7 +294,8 @@ private theorem one_mem_box {s : Fin n → Fin n → Prop} (hs : ∀ i, s i i) :
 
 private theorem val_mem_box {g : GL (Fin n) L} (hg : g ∈ iwahoriStep O L n 0)
     {s : Fin n → Fin n → Prop} (hs : ∀ i j, g i j ≠ 0 → s i j) : g.val ∈ box O L lev s := by
-  have h : g.val - 1 ∈ box O L lev fun _ _ ↦ True := by simpa using sub_one_mem_box (k := 0) hg
+  have h : g.val - 1 ∈ box O L lev fun _ _ ↦ True := by
+    simpa using (mem_iwahoriStep_mul_iff (k := 0)).1 hg |>.2
   intro i j
   refine ⟨hs i j, ?_⟩
   simpa using (add_mem h (one_mem_box fun _ ↦ trivial) i j).2
@@ -312,20 +319,6 @@ private theorem exists_val_eq {s : Fin n → Fin n → Prop} {z : Matrix (Fin n)
   · rw [SetLike.mem_coe, iwahoriFiltration_zero, mem_upperTriangularCongruenceSubgroup_iff]
     exact fun i j hij ↦ hlow hij
   · ext; simp
-
-/-- An element `g` of the Iwahori subgroup lies in the step `n * k` of the filtration if the entries
-of `g - 1` have valuation at least `k`, and at least `k + 1` below the diagonal. -/
-private theorem mem_iwahoriStep_of_sub_one_mem_box {k : ℕ} {g : GL (Fin n) L}
-    (hg : g ∈ iwahoriStep O L n 0) {s : Fin n → Fin n → Prop}
-    (h : g.val - 1 ∈ box O L (fun i j ↦ k + lev i j) s) : g ∈ iwahoriStep O L n (n * k) := by
-  obtain ⟨g, -, rfl⟩ := hg
-  refine ⟨g, mem_iwahoriFiltration_mul_iff.2 fun i j ↦
-    (IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff L).1 ?_, rfl⟩
-  have h₁ := (h i j).2
-  rw [val_map_sub_one, Matrix.map_apply] at h₁
-  convert h₁ using 3
-  unfold lev
-  split_ifs <;> simp [*]
 
 variable {u : Lˣ} {w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
 
@@ -463,15 +456,15 @@ private theorem langSurjOn_unitriangular {β : Type*} [LinearOrder β] (μ : Fin
   have hmem : 1 - x.val ∈ box O L (fun i j ↦ k + lev i j) fun i j ↦ μ i < μ j := by
     intro i j
     refine ⟨fun h0 ↦ not_not.1 fun hij ↦ h0 (by simp [hx1 i j hij]), ?_⟩
-    simpa using (neg_mem (sub_one_mem_box hx.2) i j).2
-  obtain ⟨z, hz, hxz⟩ := h x
-    ⟨hx.1, Subgroup.map_mono (antitone_iwahoriFiltration (Nat.zero_le _)) hx.2⟩ a ha hmem
+    simpa using (neg_mem (mem_iwahoriStep_mul_iff.1 hx.2).2 i j).2
+  obtain ⟨z, hz, hxz⟩ := h x ⟨hx.1, (mem_iwahoriStep_mul_iff.1 hx.2).1⟩ a ha hmem
   have hz0 (i j) (hij : ¬ μ i < μ j) : z i j = 0 := not_not.1 fun h ↦ hij ((hz i j).1 h)
   have h1z : 1 + z ∈ box O L lev fun _ _ ↦ True :=
     add_mem (one_mem_box fun _ ↦ trivial) (box_mono (fun _ _ _ ↦ ⟨trivial, by omega⟩) hz)
   obtain ⟨g, hg, hgz⟩ := exists_val_eq h1z fun i ↦ by simp [hz0 i i (lt_irrefl _)]
   refine ⟨g, ⟨(mem_unitriangularSubgroup μ).2 (blockUnitriangular_iff_forall_le.2 fun i j hij ↦ ?_),
-    mem_iwahoriStep_of_sub_one_mem_box hg (by rwa [hgz, add_sub_cancel_left])⟩,
+    mem_iwahoriStep_mul_iff.2 ⟨hg, box_mono (fun _ _ _ ↦ ⟨trivial, le_rfl⟩)
+      (by rwa [hgz, add_sub_cancel_left])⟩⟩,
     twistedConjugate_eq_of_twist_eq hσ ?_⟩
   · simp [hgz, hz0 i j hij.not_gt]
   · rw [hgz, map_add, twist_one, eq_add_of_sub_eq hxz]
@@ -539,18 +532,18 @@ private theorem exists_mul_inv_sub_mem_box (hu : v u.val = exp (-1)) {K : Subgro
     group
   have hψ₁ : ψ.val - 1 ∈ box O L (fun _ _ ↦ (N : ℤ)) fun _ _ ↦ True := by
     have h₁ : ψ.val - 1 = m.val * (g⁻¹.val - 1).map σ * m⁻¹.val := by
-      rw [← val_map_sub_one, mul_sub, sub_mul, mul_one, Units.mul_inv, hψ, Units.val_mul,
-        Units.val_mul]
+      rw [Matrix.map_sub _ (map_sub σ), Matrix.map_one _ (map_zero σ) (map_one σ)]
+      simp [hψ, mul_sub, sub_mul]
     rw [h₁]
     refine conj_mem_box hu (fun i j _ ↦ ⟨trivial, ?_⟩)
-      ((map_mem_box_iff hσ hπ hφπ).2 (sub_one_mem_box (inv_mem hg)))
+      ((map_mem_box_iff hσ hπ hφπ).2 (mem_iwahoriStep_mul_iff.1 (inv_mem hg)).2)
     have := hC (w.right i) (w.right j)
     have := lev_nonneg i j
     push_cast
     omega
   have hgc : (g * c).val - 1 ∈ box O L (fun _ _ ↦ (N : ℤ)) fun _ _ ↦ True :=
     box_mono (fun i j _ ↦ ⟨trivial, by have := lev_nonneg i j; push_cast; omega⟩)
-      (sub_one_mem_box (mul_mem hg hc))
+      (mem_iwahoriStep_mul_iff.1 (mul_mem hg hc)).2
   have ha₀ : a.val ∈ box O L (fun _ _ ↦ 0) fun _ _ ↦ True :=
     box_mono (fun i j _ ↦ ⟨trivial, lev_nonneg i j⟩) (val_mem_box (hK ha) fun _ _ _ ↦ trivial)
   have hψ₀ : ψ.val ∈ box O L (fun _ _ ↦ 0) fun _ _ ↦ True := by

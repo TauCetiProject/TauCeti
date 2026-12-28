@@ -12,11 +12,9 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
-import TauCeti.RingTheory.Valuation.ZPow
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -33,10 +31,10 @@ Write `w = x t^μ y` with `x, y ∈ S_n` and `μ` dominant, where `t^μ` is the 
 entries `π ^ μ i`, and such that `t^μ y` is the longest element of its coset `S_n t^μ y`. Every `w`
 is of this form. The *finite part* of `w` is `y x`. Let `s` be the decreasing vector of Newton
 slopes of `b`. This file proves that `X_w(b)` is empty if the finite part lies in a proper standard
-parabolic subgroup of `S_n` and `μ - s` is a combination of the simple coroots in which every
-coefficient is positive. The coefficient of the coroot `eᵢ - eᵢ₊₁` in `μ - s` is the difference of
-the sums of the first `i + 1` entries, so the condition says that each of these sums, for
-`i < n - 1`, is greater for `μ` than for `s`. The totals need not agree.
+parabolic subgroup of `S_n` and `s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for every `i < n - 1` such that the
+simple reflection exchanging `i` and `i + 1` is not a generator of the parabolic subgroup. The
+totals of `s` and `μ` need not agree. If they do, `μ - s` is a combination of the simple coroots,
+and the condition says that the coefficients of `eᵢ - eᵢ₊₁` for these `i` are positive.
 
 ## The proof
 
@@ -86,57 +84,6 @@ open scoped Finset Isocrystal
 
 namespace TauCeti.ADLV
 
-section Block
-
-variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  {L : Type*} [Field L] [Algebra O L] [IsFractionRing O L] {n : ℕ} {P : Fin n → Prop}
-  [DecidablePred P]
-
-/-- The normalized valuation of `L`. -/
-local notation "v" => IsDedekindDomain.HeightOneSpectrum.valuation L
-  (IsDiscreteValuationRing.maximalIdeal O)
-
-/-- An integral matrix `a` with integral inverse, whose entries at the `(i, j)` with `P i` and not
-`P j` vanish: the block at the indices with `P` has a determinant of valuation `1`. -/
-private theorem valuation_det_toBlock_eq_one {a : GL (Fin n) L}
-    (ha : a ∈ (GeneralLinearGroup.map (n := Fin n) (algebraMap O L)).range)
-    (h : ∀ i j, P i → ¬ P j → a.val i j = 0) : v (a.val.toBlock P P).det = 1 := by
-  have hle (g : GL (Fin n) O) :
-      v ((GeneralLinearGroup.map (algebraMap O L) g).val.toBlock P P).det ≤ 1 := by
-    have : (GeneralLinearGroup.map (algebraMap O L) g).val.toBlock P P =
-        (algebraMap O L).mapMatrix (g.val.toBlock P P) := rfl
-    rw [this, ← RingHom.map_det]
-    exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one _ _
-  obtain ⟨g, rfl⟩ := ha
-  set a := GeneralLinearGroup.map (algebraMap O L) g
-  have hmul : (a.val.toBlock P P).det * (a⁻¹.val.toBlock P P).det = 1 := by
-    rw [← Matrix.det_mul, ← toBlock_mul_of_mul_eq_zero _ _ P P P fun i j k hi hj _ ↦ by
-      rw [h i j hi hj, zero_mul], Units.mul_inv, Matrix.toBlock_one_self, Matrix.det_one]
-  refine le_antisymm (hle g) ?_
-  rw [← map_one v, ← hmul, map_mul]
-  exact mul_le_of_le_one_right' (by simpa only [a, map_inv] using hle g⁻¹)
-
-/-- The block of the lift of `(a, s)` at a set of indices stable under `s` has a determinant of
-order the sum of the `-a i` for these indices. -/
-private theorem ord_det_toBlock_iwahoriWeylLift {u : Lˣ} (hu : v u.val = exp (-1))
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
-    (hw : ∀ i, P (w.right i) ↔ P i) :
-    (v).ord ((iwahoriWeylLift u w).val.toBlock P P).det = ∑ i with P i, -(w.left i).toAdd := by
-  have h : (iwahoriWeylLift u w).val.toBlock P P =
-      Matrix.diagonal (fun i : {i // P i} ↦ (u ^ (-(w.left i).toAdd) : Lˣ).val) *
-        (w.right.subtypePerm hw)⁻¹.permMatrix L := by
-    ext i j
-    rw [iwahoriWeylLift_apply]
-    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Subtype.ext_iff]
-  have hsign (τ : Perm {i // P i}) : v ((Perm.sign τ : ℤ) : L) = 1 := by
-    obtain hτ | hτ := Int.units_eq_one_or (Perm.sign τ) <;> simp [hτ]
-  rw [h, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_permutation, Valuation.ord_def, map_mul,
-    hsign, mul_one, map_prod, ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
-  simp only [Units.val_zpow_eq_zpow_val, Valuation.map_zpow_of_eq_exp_neg_one _ hu]
-  rw [← WithZero.exp_sum, log_exp, Finset.sum_neg_distrib, neg_neg]
-
-end Block
-
 section DiscreteValuationRing
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f n : ℕ}
@@ -148,6 +95,10 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f 
   {b : GL (Fin n) L} {u : Lˣ} (hu : (u : L) = algebraMap O L π) {s : Fin n → ℚ}
   (hb : (TwistedConjClasses.mk (GeneralLinearGroup.map σ) b).HasNewtonSlopes (u : L) s)
   (hs : Antitone s)
+
+/-- The normalized valuation of `L`. -/
+local notation "v" => IsDedekindDomain.HeightOneSpectrum.valuation L
+  (IsDiscreteValuationRing.maximalIdeal O)
 
 /-- The Iwahori subgroup of `GL_n(L)`. -/
 local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori (Fin n) O)
@@ -186,12 +137,32 @@ theorem sum_neg_left_le_prefixSum_of_nonempty {α : Type*} [LinearOrder α] {ν 
       g.val i j = 0 := (mem_leviSubgroup ν).1 hg i j fun h ↦ hij (h ▸ .rfl)
   have hle := hb.ord_det_toBlock_le_prefixSum hv hvπ hs (P := (ν · ≤ c))
     fun i j hj hi ↦ hzero (mul_mem ha.1 hm) i j (by tauto)
-  have hdet := valuation_det_toBlock_eq_one (O := O) (P := (ν · ≤ c))
-    (Subgroup.map_le_range _ _ ha.2) fun i j hi hj ↦ hzero ha.1 i j (by tauto)
-  rwa [Units.val_mul, toBlock_mul_of_mul_eq_zero _ _ _ (ν · ≤ c) _ fun i j k hi hj _ ↦ by
-      rw [hzero ha.1 i j (by tauto), zero_mul], Matrix.det_mul, Valuation.ord_def, map_mul, hdet,
-    one_mul, ← Valuation.ord_def, ord_det_toBlock_iwahoriWeylLift hvπ fun i ↦ by rw [hν],
-    Fintype.card_subtype] at hle
+  -- the block of `a` is the image of an invertible matrix over `O`
+  have hdet : v (a.val.toBlock (ν · ≤ c) (ν · ≤ c)).det = 1 := by
+    obtain ⟨g, -, rfl⟩ := ha.2
+    have hg : g.val.BlockTriangular ν := fun i j hij ↦ IsFractionRing.injective O L <| by
+      simpa using (mem_leviSubgroup ν).1 ha.1 i j hij.ne'
+    have hunit := hg.isUnit_det_toSquareBlockProp (p := (ν · ≤ c))
+      ((Matrix.isUnit_iff_isUnit_det _).1 g.isUnit) fun _ _ h h' ↦ h.trans h'
+    have hblock : (GeneralLinearGroup.map (algebraMap O L) g).val.toBlock (ν · ≤ c) (ν · ≤ c) =
+        (algebraMap O L).mapMatrix (g.val.toBlock (ν · ≤ c) (ν · ≤ c)) := by
+      ext
+      simp
+    rw [hblock, ← RingHom.map_det]
+    exact (IsDiscreteValuationRing.integers_valuation_maximalIdeal
+      L).isUnit_iff_valuation_eq_one.1 hunit
+  have hmul : ((a * iwahoriWeylLift u w).val.toBlock (ν · ≤ c) (ν · ≤ c)).det =
+      (a.val.toBlock (ν · ≤ c) (ν · ≤ c)).det *
+        ((iwahoriWeylLift u w).val.toBlock (ν · ≤ c) (ν · ≤ c)).det := by
+    rw [Units.val_mul, ← Matrix.det_mul, toBlock_mul_of_mul_eq_zero _ _ _ (ν · ≤ c)]
+    intro i j k hi hj _
+    rw [hzero ha.1 i j (by tauto), zero_mul]
+  have hord : (v).ord ((a * iwahoriWeylLift u w).val.toBlock (ν · ≤ c) (ν · ≤ c)).det =
+      ∑ i with ν i ≤ c, -(w.left i).toAdd := by
+    have hlift := ord_det_toBlock_iwahoriWeylLift v u (g := w) (P := (ν · ≤ c)) fun i ↦ by rw [hν]
+    rw [hmul]
+    simpa [hdet, Valuation.ord_def, hvπ] using hlift
+  rwa [hord, Fintype.card_subtype] at hle
 
 /-- **Emptiness from one missing simple reflection.** Let `w = x t^μ y` with `μ` decreasing and
 `y⁻¹ j < y⁻¹ i` for all `i < j` with `μ i = μ j`. Suppose that the finite part `y x` lies in the
@@ -223,12 +194,12 @@ theorem affineDeligneLusztigPoints_eq_empty_of_mem_parabolic_compl_singleton
       (hjk : twoBlockPartition n (i + 1) (x.symm j) < twoBlockPartition n (i + 1) (x.symm k)) :
       (if w.right k < w.right j then 1 else 0) ≤
         (if k < j then 1 else 0) + (w.left (w.right k)).toAdd - (w.left (w.right j)).toAdd := by
-    rw [← hν j, ← hν k, hright, hright, symm_apply_apply, symm_apply_apply,
-      twoBlockPartition_lt_twoBlockPartition_iff] at hjk
+    rw [← hν j, ← hν k, twoBlockPartition_lt_twoBlockPartition_iff] at hjk
+    simp only [hright, symm_apply_apply] at hjk
     have hlt : y j < y k := Fin.lt_def.2 (hjk.1.trans_le hjk.2)
     have hle := hμ hlt.le
     have heq (h : μ (y j) = μ (y k)) : k < j := by simpa using hy _ _ hlt h
-    rw [hleft, hleft, hright, hright, symm_apply_apply, symm_apply_apply]
+    simp only [hleft, hright, symm_apply_apply]
     split_ifs <;> omega
   refine Set.not_nonempty_iff_eq_empty.1 fun hX ↦ hgap.not_ge ?_
   have hle := sum_neg_left_le_prefixSum_of_nonempty hσ hf hφ hπ hφπ hu hb hs hν hc hX 0
@@ -249,19 +220,20 @@ theorem affineDeligneLusztigPoints_eq_empty_of_mem_parabolic_compl_singleton
 `y⁻¹ j < y⁻¹ i` for all `i < j` with `μ i = μ j`. Suppose that the finite part `y x` lies in the
 standard parabolic subgroup of `S_n` for a proper subset `J` of the simple reflections. Let
 `s 0 ≥ s 1 ≥ ⋯` be the Newton slopes of `b`, and suppose that `s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for
-all `i < n - 1`. Then the affine Deligne–Lusztig set of `b` and `w` at Iwahori level is empty. -/
+all `i < n - 1` which are not in `J`. Then the affine Deligne–Lusztig set of `b` and `w` at Iwahori
+level is empty. -/
 theorem affineDeligneLusztigPoints_eq_empty_of_mem_parabolic
     {x y : Perm (Fin n)} {μ : Fin n → ℤ} (hμ : Antitone μ)
     (hy : ∀ i j, i < j → μ i = μ j → y.symm j < y.symm i) {J : Set (Fin (n - 1))}
     (hJ : J ≠ Set.univ)
     (hη : y * x ∈ (permCoxeterSystem n).parabolic J)
-    (hgap : ∀ i : Fin (n - 1), prefixSum (i + 1) s < prefixSum (i + 1) μ) :
+    (hgap : ∀ i ∉ J, prefixSum (i + 1) s < prefixSum (i + 1) μ) :
     affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b (iwahoriWeylLift u
       (.inr x * .inl (fun j ↦ .ofAdd (-μ j)) * .inr y)) = ∅ := by
   obtain ⟨i, hi⟩ := (Set.ne_univ_iff_exists_notMem J).1 hJ
   exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic_compl_singleton hσ hf hφ hπ hφπ hu hb
     hs hμ hy ((permCoxeterSystem n).parabolic_mono
-      (Set.subset_compl_singleton_iff.2 hi) hη) (hgap i)
+      (Set.subset_compl_singleton_iff.2 hi) hη) (hgap i hi)
 
 end DiscreteValuationRing
 
@@ -274,7 +246,7 @@ variable {p n : ℕ} [Fact p.Prime] {k : Type*} [Field k] [IsAlgClosed k] [CharP
 field of characteristic `p`. Let `w = x t^μ y` with `μ` decreasing and `y⁻¹ j < y⁻¹ i` for all
 `i < j` with `μ i = μ j`, lifted for the uniformizer `p`. Suppose that `y x` lies in the standard
 parabolic subgroup of `S_n` for a proper subset `J` of the simple reflections, and that
-`s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for all `i < n - 1`, where `s 0 ≥ s 1 ≥ ⋯` are the Newton slopes of
+`s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for all `i ∉ J`, where `s 0 ≥ s 1 ≥ ⋯` are the Newton slopes of
 `b`. Then the affine Deligne–Lusztig set of `b` and `w` at Iwahori level is empty. -/
 theorem affineDeligneLusztigPoints_eq_empty_wittVector_of_mem_parabolic (hu : (u : K(p, k)) = p)
     {s : Fin n → ℚ}
@@ -285,7 +257,7 @@ theorem affineDeligneLusztigPoints_eq_empty_wittVector_of_mem_parabolic (hu : (u
     (hy : ∀ i j, i < j → μ i = μ j → y.symm j < y.symm i) {J : Set (Fin (n - 1))}
     (hJ : J ≠ Set.univ)
     (hη : y * x ∈ (permCoxeterSystem n).parabolic J)
-    (hgap : ∀ i : Fin (n - 1), prefixSum (i + 1) s < prefixSum (i + 1) μ) :
+    (hgap : ∀ i ∉ J, prefixSum (i + 1) s < prefixSum (i + 1) μ) :
     affineDeligneLusztigPoints (GeneralLinearGroup.map φ(p, k))
       ((iwahori (Fin n) (_root_.WittVector p k)).map
         (GeneralLinearGroup.map (algebraMap (_root_.WittVector p k) K(p, k)))) b
@@ -313,7 +285,7 @@ local notation "Φ" => GeneralLinearGroup.map (n := Fin n) (frobenius E : Breve 
 uniformizer `π` of the nonarchimedean local field `E`. Let `w = x t^μ y` with `μ` decreasing and
 `y⁻¹ j < y⁻¹ i` for all `i < j` with `μ i = μ j`, lifted for `π`. Suppose that `y x` lies in the
 standard parabolic subgroup of `S_n` for a proper subset `J` of the simple reflections, and that
-`s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for all `i < n - 1`, where `s 0 ≥ s 1 ≥ ⋯` are the Newton slopes of
+`s 0 + ⋯ + s i < μ 0 + ⋯ + μ i` for all `i ∉ J`, where `s 0 ≥ s 1 ≥ ⋯` are the Newton slopes of
 `b`. Then the affine Deligne–Lusztig set of `b` and `w` at Iwahori level is empty. -/
 theorem affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic (hπ : Irreducible π)
     (hu : (u : Breve E) = algebraMap E (Breve E) π) {s : Fin n → ℚ}
@@ -323,7 +295,7 @@ theorem affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic (hπ : Irredu
     (hy : ∀ i j, i < j → μ i = μ j → y.symm j < y.symm i) {J : Set (Fin (n - 1))}
     (hJ : J ≠ Set.univ)
     (hη : y * x ∈ (permCoxeterSystem n).parabolic J)
-    (hgap : ∀ i : Fin (n - 1), prefixSum (i + 1) s < prefixSum (i + 1) μ) :
+    (hgap : ∀ i ∉ J, prefixSum (i + 1) s < prefixSum (i + 1) μ) :
     affineDeligneLusztigPoints Φ
       ((iwahori (Fin n) 𝒪[Breve E]).map (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))))
       b (iwahoriWeylLift u (.inr x * .inl (fun j ↦ .ofAdd (-μ j)) * .inr y)) = ∅ := by
