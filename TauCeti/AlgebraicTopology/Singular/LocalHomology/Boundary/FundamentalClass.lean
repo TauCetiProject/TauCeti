@@ -191,13 +191,13 @@ theorem mk_ne_mk_half {t : Ico (0 : ℝ) 1} (ht : (t : ℝ) ≠ 1 / 2) (m : B) :
   fun h ↦ ht ((congrArg (fun q : B × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h).trans coe_half)
 
 /-- The segment above `b` ends at the point `(b, 1 / 2)`. -/
-lemma mem_segment_half : (b, half) ∈ segment b :=
+lemma mk_half_mem_segment : (b, half) ∈ segment b :=
   ⟨rfl, le_of_eq (rfl : ((half : Ico (0 : ℝ) 1) : ℝ) = 1 / 2)⟩
 
 /-- The complement of the segment above `b` lies in the complement of its end `(b, 1 / 2)`. -/
 lemma compl_segment_subset :
     (segment b)ᶜ ⊆ ({(b, half)}ᶜ : Set (B × Ico (0 : ℝ) 1)) :=
-  compl_subset_compl.2 (singleton_subset_iff.2 (mem_segment_half b))
+  compl_subset_compl.2 (singleton_subset_iff.2 (mk_half_mem_segment b))
 
 variable (B) in
 /-- The points of `B × [0, 1)` of depth less than `1 / 2`. -/
@@ -372,7 +372,7 @@ private lemma isZero_localHomology_segment (k : ℕ) :
 segment vanishes. -/
 private instance isIso_singularHomologyδ_triple (k : ℕ) :
     IsIso ((triple b).singularHomologyδ R (k + 1) k) :=
-  isIso_singularHomologyδ_ofSubset_compl R (singleton_subset_iff.2 (mem_segment_half b)) k
+  isIso_singularHomologyδ_ofSubset_compl R (singleton_subset_iff.2 (mk_half_mem_segment b)) k
     (isZero_localHomology_segment R b _)
     (isZero_localHomology_segment R b _)
 
@@ -470,7 +470,7 @@ section Collar
 
 private lemma compl_image_segment_subset {X : Type w} {D : Set X} {c : D × Ico (0 : ℝ) 1 → X}
     (z : D) : (c '' segment z)ᶜ ⊆ {c (z, half)}ᶜ :=
-  compl_subset_compl.2 (singleton_subset_iff.2 (mem_image_of_mem c (mem_segment_half z)))
+  compl_subset_compl.2 (singleton_subset_iff.2 (mem_image_of_mem c (mk_half_mem_segment z)))
 
 section CollarTriples
 
@@ -549,6 +549,15 @@ private def collarTripleMap : triple z ⟶ spaceTriple (c := c) z :=
         have := hc.isOpenEmbedding.continuous; fun_prop⟩)
     (TopCat.ofHom ⟨c, hc.isOpenEmbedding.continuous⟩) rfl rfl⟩
 
+/-- The collar, as a map of the outer pairs of the triples, is the map of pairs induced by `c`. -/
+private lemma outerPair_map_collarTripleMap :
+    TopTriple.outerPair.map (collarTripleMap hc z) =
+      TopPair.ofSubsetMap (X := TopCat.of (D × Ico (0 : ℝ) 1)) (Y := TopCat.of X)
+        (B := ({(z, half)}ᶜ : Set (D × Ico (0 : ℝ) 1))) (B' := {c (z, half)}ᶜ)
+        (TopCat.ofHom ⟨c, hc.isOpenEmbedding.continuous⟩)
+        (fun _ hq h ↦ hq (hc.isOpenEmbedding.injective h)) :=
+  TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm
+
 variable {T : Set X} (hDT : D ⊆ T) (hT : ∀ q, c q ∈ T → (q.2 : ℝ) = 0)
 
 /-- The identity of `X` as a map of triples `(X, T, T ∖ {z}) ⟶ (X, X ∖ {p}, X ∖ σ)`, for a set
@@ -602,9 +611,7 @@ private lemma singularHomologyMap_outerPair_collarTripleMap (k : ℕ) :
     TopPair.singularHomologyMap (TopTriple.outerPair.map (collarTripleMap hc z)) R k =
       localHomologyMap R ⟨c, hc.isOpenEmbedding.continuous⟩ (hc.preimage_apply_half z).subset
         k := by
-  rw [localHomologyMap_def]
-  exact congrArg (TopPair.singularHomologyMap · R k)
-    (TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm)
+  rw [localHomologyMap_def, outerPair_map_collarTripleMap]
 
 private instance isIso_singularHomologyMap_outerPair_collarTripleMap (k : ℕ) :
     IsIso (TopPair.singularHomologyMap (TopTriple.outerPair.map (collarTripleMap hc z)) R k) := by
@@ -623,7 +630,7 @@ private lemma isZero_localHomology_image_segment (k : ℕ) :
 private lemma isIso_singularHomologyδ_spaceTriple (k : ℕ) :
     IsIso ((spaceTriple (c := c) z).singularHomologyδ R (k + 1) k) :=
   isIso_singularHomologyδ_ofSubset_compl R
-    (singleton_subset_iff.2 (mem_image_of_mem c (mem_segment_half z))) k
+    (singleton_subset_iff.2 (mem_image_of_mem c (mk_half_mem_segment z))) k
     (isZero_localHomology_image_segment R hc z _) (isZero_localHomology_image_segment R hc z _)
 
 end CollarHomology
@@ -655,11 +662,10 @@ morphisms of `(X, ∂X)` are read through it at collared points
 (`TauCeti.IsCollar.singularHomologyδ_comp_singularHomologyπ`, and
 `TauCeti.IsCollar.singularHomologyδ_comp_singularHomologyπ_of_subset` for a collar of an open part
 of `∂X`). No manifold structure is assumed on `X` or on `D`. -/
--- The composite has this type because `TopTriple.outerPair.obj (CollarModel.spaceTriple z)` and
--- `TopTriple.innerPair.obj (CollarModel.boundaryTriple z)` unfold, by the `abbrev`s
--- `TopTriple.outerPair`, `TopTriple.innerPair`, `TopTriple.ofSubset` and `TopTriple.of`, to
--- the pairs `TopPair.ofSubset {c (z, half)}ᶜ` and `TopPair.ofSubset ({z}ᶜ : Set ↥D)` of local
--- homology.
+-- The composite has this type because `TopTriple.outerPair.obj` of `CollarModel.spaceTriple z` and
+-- of `CollarModel.triple z` unfold, by the `abbrev`s `TopTriple.outerPair` and
+-- `TopTriple.ofSubset`, to the pairs `TopPair.ofSubset {c (z, half)}ᶜ` and
+-- `TopPair.ofSubset {(z, half)}ᶜ` of local homology.
 def IsCollar.localHomologySuccIso (k : ℕ) :
     localHomology R {c (z, CollarModel.half)} (k + 1) ≅ localHomology R ({z} : Set ↥D) k :=
   (asIso (TopPair.singularHomologyMap
@@ -685,8 +691,8 @@ theorem IsCollar.localHomologyMap_comp_localHomologySuccIso_hom (k : ℕ) :
     localHomologyMap R ⟨c, hc.isOpenEmbedding.continuous⟩ (hc.preimage_apply_half z).subset
         (k + 1) ≫ (hc.localHomologySuccIso R z k).hom =
       (CollarModel.localHomologySuccIso R z k).hom := by
-  rw [← CollarModel.singularHomologyMap_outerPair_collarTripleMap]
-  exact IsIso.hom_inv_id_assoc _ _
+  rw [← CollarModel.singularHomologyMap_outerPair_collarTripleMap R hc z,
+    IsCollar.localHomologySuccIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, IsIso.hom_inv_id_assoc]
 
 variable {T : Set X} (hDT : D ⊆ T) (hT : ∀ q, c q ∈ T → (q.2 : ℝ) = 0)
 
@@ -866,13 +872,7 @@ theorem IsCollar.cubeRelClass_pathPairHom_localHomologySuccIso_hom
       pathPairHom (X := TopCat.of X) (B := {c (z, half)}ᶜ)
         ⟨fun t ↦ c (z, τ t), hc.isOpenEmbedding.continuous.comp (by fun_prop)⟩
         (hc.apply_ne_apply_half z h₀.ne) (hc.apply_ne_apply_half z h₁.ne') := by
-    have e : TopTriple.outerPair.map (collarTripleMap hc z) =
-        TopPair.ofSubsetMap (X := TopCat.of (↥D × Ico (0 : ℝ) 1)) (Y := TopCat.of X)
-          (B := ({(z, half)}ᶜ : Set (↥D × Ico (0 : ℝ) 1))) (B' := {c (z, half)}ᶜ)
-          (TopCat.ofHom ⟨c, hc.isOpenEmbedding.continuous⟩)
-          (fun _ hq h' ↦ hq (hc.isOpenEmbedding.injective h')) :=
-      TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm
-    rw [e]
+    rw [outerPair_map_collarTripleMap]
     exact pathPairHom_comp_ofSubsetMap (X := TopCat.of (↥D × Ico (0 : ℝ) 1))
       (B := ({(z, half)}ᶜ : Set (↥D × Ico (0 : ℝ) 1))) σ hσ₀ hσ₁ _ _
   have hMc : TopPair.singularHomologyMap

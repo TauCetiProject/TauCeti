@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Representative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
+import TauCeti.AlgebraicTopology.Singular.Coefficients.Disk
 import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.CoordinateClass
 
 /-!
@@ -26,26 +27,9 @@ public section
 
 noncomputable section
 
-open CategoryTheory Set TopPair unitInterval Simplicial
+open CategoryTheory Set TopPair unitInterval
 
 namespace TauCeti
-
-/-- The relative class of a `1`-simplex is natural in the coefficients. -/
-private lemma relClass₁_coefficient_naturality {R R' : ModuleCat.{0} ℤ} (φ : R ⟶ R')
-    (Q : SSetPair.{0}) (s : Q.right _⦋1⦌) (v₀ v₁ : Q.left _⦋0⦌)
-    (h₀ : Q.right.δ 1 s = Q.hom.app _ v₀) (h₁ : Q.right.δ 0 s = Q.hom.app _ v₁) :
-    SSetPair.relClass₁ R Q s v₀ v₁ h₀ h₁ ≫
-        HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor _).map φ).app Q) 1 =
-      φ ≫ SSetPair.relClass₁ R' Q s v₀ v₁ h₀ h₁ := by
-  have hπ := congrArg (fun f ↦ f.f 1)
-    (congrArg (fun η ↦ η.app Q) ((SSetPair.chainComplexFunctorπ (ModuleCat.{0} ℤ)).naturality φ))
-  simp only [NatTrans.comp_app, HomologicalComplex.comp_f] at hπ
-  rw [SSetPair.relClass₁_eq, SSetPair.relClass₁_eq, Category.assoc,
-    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
-    ← Category.assoc φ, HomologicalComplex.comp_liftCycles]
-  congr 2
-  rw [Category.assoc, ← SSet.ιChainComplex_chainComplexFunctor_map_app_f_assoc]
-  exact congrArg (_ ≫ ·) hπ.symm
 
 /-- **The class of a path is represented by the path.** For a path `γ` with end points outside `S`,
 the class of `γ` in `H₁(X, X ∖ S; ℤ)` is represented by the singular `1`-cube `γ`. -/
@@ -61,13 +45,17 @@ theorem isLocalCubicalRepresentative_ofCube_pathPairHom {X : Type} [TopologicalS
         (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁) _ 1).hom (ULift.up 1)) =
       TopPair.singularHomologyMap (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁)
         (ModuleCat.of ℤ ℤ) 1 (coordinateCubeClass ℤ 0) := by
-    rw [coordinateCubeClass_zero, cubeRelClass_singularHomologyMap,
-      uliftIntSingularHomologyIso_hom, singularHomologyCoefficientMap_def]
-    refine (ConcreteCategory.congr_hom (relClass₁_coefficient_naturality uliftIntIso.hom
-      (toSSetPair.obj (ofSubset (Sᶜ : Set (TopCat.of X)))) _ _ _ _ _) (ULift.up 1)).trans ?_
-    rw [ConcreteCategory.comp_apply, uliftIntIso_hom_apply]
-    exact (ConcreteCategory.congr_hom (cubeRelClass_singularHomologyMap (ModuleCat.of ℤ ℤ)
-      (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁)) (1 : ℤ)).symm
+    have h : (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
+        (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁) _ 1) ≫
+          (uliftIntSingularHomologyIso _ 1).hom =
+        uliftIntIso.hom ≫ cubeRelClass (ModuleCat.of ℤ ℤ) ≫ TopPair.singularHomologyMap
+          (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁) _ 1 := by
+      rw [Category.assoc, uliftIntSingularHomologyIso_hom,
+        singularHomologyMap_singularHomologyCoefficientMap,
+        cubeRelClass_coefficient_naturality_assoc]
+    refine (ConcreteCategory.congr_hom h (ULift.up 1)).trans ?_
+    rw [coordinateCubeClass_zero, ConcreteCategory.comp_apply, uliftIntIso_hom_apply,
+      ConcreteCategory.comp_apply]
   have hc := IsCubicalRepresentative.map (pathPairHom (X := TopCat.of X) (B := Sᶜ) γ h₀ h₁)
     (isCubicalRepresentative_ofCube_upCube ℤ 0)
   have hn := ConcreteCategory.congr_hom (TopPair.singularCubicalHomologyIso_inv_naturality ℤ

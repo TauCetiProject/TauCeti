@@ -15,11 +15,19 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Bound
 Let `X` be a compact Hausdorff space containing an oriented `(m + 1)`-manifold `M` as an open
 subset, whose complement `∂X` is a collared `m`-manifold. The boundary orientation of `∂X`
 (`TauCeti.HomologicalOrientation.boundary`) is defined by the connecting morphism, so that
-`[∂X] = ∂[X, ∂X]`. This file proves that it is the orientation given by the usual rule, the outward
-normal first: along a collar, the orientation of `M` is the cross product `[−∂r] × o_∂` of the class
-of the normal interval oriented towards the boundary with the boundary orientation
-(`TauCeti.HomologicalOrientation.localHomologyMap_coe_apply_eq_crossLeft_boundary`). The sign is
-`+1` in every dimension.
+`[∂X] = ∂[X, ∂X]`. This file proves that it is outward first at the level of classes of paths: along
+a collar, the orientation of `M` is the cross product `[−∂r] × o_∂` of the class `[−∂r]` in
+`H₁(ℝ, ℝ ∖ {0})` of a path running along the normal interval towards the boundary with the boundary
+orientation (`TauCeti.HomologicalOrientation.localHomologyMap_coe_apply_eq_crossLeft_boundary`). The
+sign is `+1` in every dimension.
+
+**The sign convention.** The class `[−∂r]` is `TauCeti.realLocalOrientation 0`, the local
+orientation which Tau Ceti assigns to the orientation of `ℝ` in which `1` is positive, although it
+is the class of a path running in the decreasing direction
+(`TauCeti.coe_realLocalOrientation_eq_pathPairHom`). In the chart of the collar the depth increases
+with the coordinate of `ℝ`. So for orientations given by coordinates the boundary signs are the
+opposite of those of the usual outward-normal-first rule; they are computed for one-manifolds in
+`TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordinate`.
 
 For a manifold `M` modelled on the half-space `𝓡∂ (n + 1)`, the outward-first cross product is also
 the isomorphism `or_∂M ≅ (or_M)|_∂M` between the orientation local system of the boundary and the
@@ -59,13 +67,18 @@ variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι 
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [ChartedSpace F ↥((range ι)ᶜ : Set X)]
 
-/-- **The boundary orientation is outward first.** Let `c` be a collar of the boundary
-`∂X = X ∖ ι(M)` and `z ∈ ∂X`, and let `x ∈ M` be the interior point with `ι x = c (z, 1 / 2)`. The
-local orientation of `M` at `x`, read in `X`, is the cross product `[−∂r] × o_∂(z)` of the class
-`TauCeti.realLocalOrientation 0` of the normal interval oriented towards the boundary with the
-boundary orientation at `z`, read in the chart `(s, y) ↦ c (y, Real.sigmoid s)`. Since the cross
-product with `[−∂r]` is injective, this determines the boundary orientation, which is defined by the
-connecting morphism of `(X, ∂X)`. -/
+/-- **The boundary orientation is outward first, for classes of paths.** Let `c` be a collar of the
+boundary `∂X = X ∖ ι(M)` and `z ∈ ∂X`, and let `x ∈ M` be the interior point with
+`ι x = c (z, 1 / 2)`. The local orientation of `M` at `x`, read in `X`, is the cross product
+`[−∂r] × o_∂(z)` of the class `TauCeti.realLocalOrientation 0` of a path running along the normal
+interval towards the boundary with the boundary orientation at `z`, read in the chart
+`(s, y) ↦ c (y, Real.sigmoid s)`. Since the cross product with `[−∂r]` is injective, this determines
+the boundary orientation, which is defined by the connecting morphism of `(X, ∂X)`.
+
+In Tau Ceti `[−∂r]` is the *positive* local orientation of `ℝ`, that of the coordinate `s`, which
+increases away from the boundary. So for orientations given by coordinates the boundary signs are
+the opposite of the usual ones
+(`TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordinate`). -/
 theorem localHomologyMap_coe_apply_eq_crossLeft_boundary
     {c : ↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1 → X}
     (hc : IsCollar (Subtype.val : ↥((range ι)ᶜ : Set X) → X) c) (z : ↥((range ι)ᶜ : Set X))
@@ -74,7 +87,8 @@ theorem localHomologyMap_coe_apply_eq_crossLeft_boundary
         (by rintro y (hy : ι y = _); exact hι.injective (hy.trans hx.symm)) (m + 1) (o x).val =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         ((⟨c, hc.isOpenEmbedding.continuous⟩ : C(↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1, X)).comp
-          (CollarModel.cylinderChart _)) (hc.preimage_cylinderChart z).subset (m + 1)
+          (CollarModel.cylinderChart _)) (hc.preimage_comp_cylinderChart_apply_half z).subset
+          (m + 1)
         (eqToHom (congrArg (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
             {((0 : ℝ), z)}) (Nat.add_comm 1 m))
           (localHomologyCrossLeft (0 : ℝ) (realLocalOrientation 0).val m z
@@ -87,23 +101,23 @@ end HomologicalOrientation
 
 namespace IsCollar
 
+/-- The inclusion of the interior carries only the point `(0, y)` of the product chart to
+`c (y, 1 / 2)`. -/
+lemma preimage_subtypeVal_apply_half {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {c : I.boundary M × Ico (0 : ℝ) 1 → M}
+    (hc : IsCollar (Subtype.val : I.boundary M → M) c) (y : I.boundary M) :
+    ContinuousMap.subtypeVal (I.interior M) ⁻¹' {c (y, CollarModel.half)} =
+      {hc.productChart ((0 : ℝ), y)} := by
+  ext x
+  rw [mem_preimage, mem_singleton_iff, mem_singleton_iff, Subtype.ext_iff, coe_productChart_apply,
+    sigmoidDepth_zero]
+  rfl
+
 variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   {c : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M}
   (hc : IsCollar (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) c) [T2Space M]
 include hc
-
-omit [T2Space M] in
-/-- The inclusion of the interior carries only the point `(0, y)` of the product chart to
-`c (y, 1 / 2)`. -/
-lemma preimage_subtypeVal_apply_half (y : (𝓡∂ (n + 1)).boundary M) :
-    ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).interior M) ⁻¹' {c (y, CollarModel.half)} =
-      {hc.productChart ((0 : ℝ), y)} := by
-  have h : IsCollar.sigmoidDepth 0 = CollarModel.half := by
-    rw [Subtype.ext_iff, coe_sigmoidDepth, CollarModel.coe_half, Real.sigmoid_zero, one_div]
-  ext x
-  rw [mem_preimage, mem_singleton_iff, mem_singleton_iff, Subtype.ext_iff, coe_productChart_apply,
-    h]
-  rfl
 
 /-- The product chart of a collar on local homology, followed by the inclusion of the interior, is
 the chart `(s, y) ↦ c (y, Real.sigmoid s)` of `M`. -/
@@ -115,7 +129,7 @@ private lemma localHomologyIsoOfIsLocalHomeomorph_productChart_hom_comp_localHom
         (hc.preimage_subtypeVal_apply_half y).subset k =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         ((⟨c, hc.isOpenEmbedding.continuous⟩ : C(_, M)).comp (CollarModel.cylinderChart _))
-        (hc.preimage_cylinderChart y).subset k := by
+        (hc.preimage_comp_cylinderChart_apply_half y).subset k := by
   rw [localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding _ _
     hc.isOpenEmbedding_productChart, localHomologyIsoOfIsOpenEmbedding_hom]
   have h : (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).interior M)).comp

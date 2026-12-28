@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Left
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Product
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Triple
-import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Assoc
+import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Path
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Cubical
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Path
 
@@ -24,9 +24,15 @@ of a manifold, and `z ∈ D`. The collar suspension `Hₖ₊₁(X, X ∖ {c (z, 
 of `D` at `z` goes to `[−∂r] × a`, where `[−∂r]` is the class in `H₁(ℝ, ℝ ∖ {0})` of a path crossing
 `0` from right to left (`TauCeti.realLocalOrientation`), read in the chart
 `(s, y) ↦ c (y, Real.sigmoid s)` of the collar. In this chart the depth increases with `s`, so the
-path runs towards `D`: this is the convention of the outward normal first. This file proves that the
-two maps are inverse to each other, with sign `+1` in every degree
+path runs towards `D`, and the cross product puts the class of a path running outwards first. This
+file proves that the two maps are inverse to each other, with sign `+1` in every degree
 (`TauCeti.IsCollar.localHomologySuccIso_hom_crossLeft`).
+
+Here "outward first" is a statement about classes of paths in `H₁(ℝ, ℝ ∖ {0})`. The class `[−∂r]` is
+`TauCeti.realLocalOrientation 0`, the local orientation which Tau Ceti assigns to the orientation of
+`ℝ` in which `1` is positive. So for orientations given by coordinates the boundary signs are the
+opposite of the usual ones: see
+`TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordinate`.
 
 ## Proof
 
@@ -60,53 +66,16 @@ open CategoryTheory Set Topology unitInterval
 
 namespace TauCeti
 
-section Chains
-
-open NormalizedCubicalChain
-
-variable {A X Y : Type*} [TopologicalSpace A] [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- **The boundary of the cross product of a path with a relative cycle.** If the boundary of a
-chain `d` of `Y` comes from `A`, the boundary of the cross product of a path `γ` of `X` with `d` is
-the slice of `d` at the end of `γ`, minus the slice at its start, minus the image of a chain of
-`X × A`. -/
-private lemma exists_boundary_cast_crossProduct (j : C(A, Y)) (γ : C(I, X)) :
-    ∀ {n : ℕ} (d : NormalizedCubicalChain Y ℤ n)
-      (_ : ∀ m (h : n = m + 1), ∃ a, map ℤ j m a = boundary Y ℤ m (cast ℤ h d)),
-    ∃ w : NormalizedCubicalChain (X × A) ℤ n,
-      boundary (X × Y) ℤ n (cast ℤ (Nat.add_comm 1 n) (crossProduct X Y ℤ 1 n
-          (ofCube X ℤ (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩)) d)) =
-        map ℤ (.prodMk (.const Y (γ 1)) (.id Y)) n d -
-          map ℤ (.prodMk (.const Y (γ 0)) (.id Y)) n d -
-            map ℤ ((ContinuousMap.id X).prodMap j) n w := by
-  set c : SingularCube X 1 := γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩
-  have hc : boundary X ℤ 0 (ofCube X ℤ c) =
-      ofCube X ℤ (SingularCube.point (γ 1)) - ofCube X ℤ (SingularCube.point (γ 0)) := by
-    rw [boundary_ofCube]
-    simp [SingularCube.face_eq_point, c]
-  rintro (_ | m) d hd
-  · refine ⟨0, ?_⟩
-    have h := boundary_crossProduct_zero_right ℤ (ofCube X ℤ c) d
-    rw [hc, map_sub, LinearMap.sub_apply] at h
-    rw [map_zero (map ℤ ((ContinuousMap.id X).prodMap j) 0), sub_zero, ← crossProduct_point_left,
-      ← crossProduct_point_left, cast_rfl, cast_rfl, cast_rfl]
-    exact h
-  · obtain ⟨a, ha⟩ := hd m rfl
-    refine ⟨cast ℤ (Nat.add_comm 1 m) (crossProduct X A ℤ 1 m (ofCube X ℤ c) a), ?_⟩
-    have h := boundary_crossProduct ℤ (p := 0) (ofCube X ℤ c) d
-    rw [hc, map_sub, LinearMap.sub_apply] at h
-    have h' := congrArg (cast ℤ (by omega : 0 + m + 1 = m + 1)) h
-    rw [← boundary_cast, NormalizedCubicalChain.cast_cast, map_add, map_sub] at h'
-    refine h'.trans ?_
-    rw [← crossProduct_point_left, ← crossProduct_point_left, map_cast, map_crossProduct, map_id,
-      LinearMap.id_apply, ha, cast_rfl]
-    simp [sub_eq_add_neg]
-
-end Chains
+/-- The normal coordinate `0` of the product chart of a collar has depth `1 / 2`. -/
+@[simp]
+lemma IsCollar.sigmoidDepth_zero : IsCollar.sigmoidDepth 0 = CollarModel.half := by
+  rw [Subtype.ext_iff, IsCollar.coe_sigmoidDepth, CollarModel.coe_half, Real.sigmoid_zero, one_div]
 
 namespace CollarModel
 
-variable {B : Type} [TopologicalSpace B] (b : B)
+section Chart
+
+variable {B : Type*} [TopologicalSpace B] (b : B)
 
 variable (B) in
 /-- **The cylinder chart of the model** `B × [0, 1)`: `(s, y) ↦ (y, Real.sigmoid s)`. -/
@@ -124,36 +93,12 @@ lemma cylinderChart_apply (p : ℝ × B) :
 /-- The cylinder chart carries only `(0, b)` to `(b, 1 / 2)`. -/
 lemma preimage_cylinderChart_half : cylinderChart B ⁻¹' {(b, half)} = {((0 : ℝ), b)} := by
   ext ⟨s, y⟩
-  have h : IsCollar.sigmoidDepth s = half ↔ s = 0 := by
-    rw [Subtype.ext_iff, IsCollar.coe_sigmoidDepth, coe_half, one_div, ← Real.sigmoid_zero,
-      Real.sigmoid_injective.eq_iff]
-  simp only [mem_preimage, cylinderChart_apply, mem_singleton_iff, Prod.mk.injEq, h, and_comm]
+  simp only [mem_preimage, cylinderChart_apply, mem_singleton_iff, Prod.mk.injEq,
+    ← IsCollar.sigmoidDepth_zero, IsCollar.isOpenEmbedding_sigmoidDepth.injective.eq_iff, and_comm]
 
-open TopPair in
-/-- Reading integral classes with coefficients `ℤ` commutes with the connecting morphism of a
-triple. -/
-private lemma uliftIntSingularHomologyIso_hom_singularHomologyδ_triple (T : TopTriple.{0}) (n : ℕ)
-    (γ : ((TopTriple.outerPair.obj T).singularHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1) :
-      ModuleCat.{0} ℤ)) :
-    (uliftIntSingularHomologyIso (TopTriple.innerPair.obj T) n).hom
-        (T.singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1) n rfl γ) =
-      T.singularHomologyδ (ModuleCat.of ℤ ℤ) (n + 1) n rfl
-        ((uliftIntSingularHomologyIso (TopTriple.outerPair.obj T) (n + 1)).hom γ) := by
-  -- Both connecting morphisms factor through the homology of the middle space, which is the
-  -- subspace of the outer pair and the ambient space of the inner pair; the composites are chained
-  -- as terms since these two readings of it agree only by definition.
-  have h₁ := T.singularHomologyδ_eq_comp_singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1)
-    n rfl
-  have h₂ := T.singularHomologyδ_eq_comp_singularHomologyπ (ModuleCat.of ℤ ℤ) (n + 1) n rfl
-  have h₃ := ConcreteCategory.congr_hom
-    (singularHomologyδ_comp_uliftInt (TopTriple.outerPair.obj T) (n + 1) n rfl) γ
-  have h₄ := ConcreteCategory.congr_hom
-    (singularHomologyπ_comp_uliftIntSingularHomologyIso_hom (TopTriple.innerPair.obj T) n)
-    (((TopTriple.outerPair.obj T).singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1) n
-      rfl).hom γ)
-  refine (congrArg _ (ConcreteCategory.congr_hom h₁ γ)).trans (Eq.trans h₄ ?_)
-  exact (congrArg ((TopTriple.innerPair.obj T).singularHomologyπ (ModuleCat.of ℤ ℤ) n).hom h₃).trans
-    (ConcreteCategory.congr_hom h₂ _).symm
+end Chart
+
+variable {B : Type} [TopologicalSpace B] (b : B)
 
 /-- The depth of normal coordinate `-1` is less than `1 / 2`. -/
 private lemma sigmoidDepth_neg_one_lt : (IsCollar.sigmoidDepth (-1) : ℝ) < 1 / 2 := by
@@ -216,6 +161,15 @@ private lemma isCubicalRepresentative_sideChain {k : ℕ} {d : NormalizedCubical
       NormalizedCubicalChain.map ℤ (sideCylinder b) k w), (map_neg _ _).trans ?_⟩
   exact (sub_sub_cancel_left _ _).symm
 
+/-- The two inclusions of the model triple compose to the inclusion of the complement of the
+segment. -/
+-- By definition: the maps of `triple b = TopTriple.ofSubset _` are the inclusion of the complement
+-- of the segment into the complement of `(b, 1 / 2)` and the inclusion of the latter into the
+-- model `B × [0, 1)`.
+private lemma outerMap_innerMap_apply (x : ↥(segment b)ᶜ) :
+    (triple b).outerMap.hom ((triple b).innerMap.hom x) = (x : B × Ico (0 : ℝ) 1) :=
+  rfl
+
 /-- The image of `sideChain b d w` in `B × [0, 1)`, read in the cylinder chart. -/
 private lemma map_outerMap_sideChain {k : ℕ} (d : NormalizedCubicalChain B ℤ k)
     (w : NormalizedCubicalChain (ℝ × ↥({b}ᶜ : Set B)) ℤ k) :
@@ -232,10 +186,13 @@ private lemma map_outerMap_sideChain {k : ℕ} (d : NormalizedCubicalChain B ℤ
       (cylinderChart B).comp (.prodMk (.const B (-1)) (.id B)) :=
     ContinuousMap.ext fun y ↦ coe_depthMap_fst_apply b _ sigmoidDepth_neg_one_lt y
   have e₂ : (triple b).outerMap.hom.comp ((triple b).innerMap.hom.comp (upperSlice b)) =
-      (cylinderChart B).comp (.prodMk (.const B 1) (.id B)) := rfl
+      (cylinderChart B).comp (.prodMk (.const B 1) (.id B)) :=
+    ContinuousMap.ext fun y ↦ (outerMap_innerMap_apply b (upperSlice b y)).trans
+      (cylinderChart_apply ((1 : ℝ), y)).symm
   have e₃ : (triple b).outerMap.hom.comp ((triple b).innerMap.hom.comp (sideCylinder b)) =
       (cylinderChart B).comp
-        ((ContinuousMap.id ℝ).prodMap ⟨Subtype.val, continuous_subtypeVal⟩) := rfl
+        ((ContinuousMap.id ℝ).prodMap ⟨Subtype.val, continuous_subtypeVal⟩) :=
+    ContinuousMap.ext fun p ↦ outerMap_innerMap_apply b (sideCylinder b p)
   rw [e₁, e₂, e₃]
 
 /-- **The suspension in the model inverts the outward-first cross product.** For a local class `a`
@@ -258,13 +215,17 @@ theorem localHomologySuccIso_hom_cylinderChart_crossLeft [T1Space B] (k : ℕ)
   have he := ((hγ.localHomologyCrossLeft hd).cast (Nat.add_comm 1 k)).map (cylinderChart B)
     (preimage_cylinderChart_half b).subset
   -- Its boundary in `B × [0, 1)` is the image of a chain `sideChain b d w`.
-  obtain ⟨w, hw⟩ := exists_boundary_cast_crossProduct
+  obtain ⟨w, hw⟩ := NormalizedCubicalChain.exists_boundary_cast_crossProduct_path_eq ℤ
     (⟨Subtype.val, continuous_subtypeVal⟩ : C(↥({b}ᶜ : Set B), B)) outwardPath d (by
       rintro m rfl
       rw [NormalizedCubicalChain.cast_rfl]
       exact (isLocalCubicalRepresentative_iff.1 hd).exists_map_eq_boundary)
   rw [outwardPath_zero, outwardPath_one] at hw
-  -- So the connecting morphism of the model triple sends the class to the image of `a`.
+  -- So the connecting morphism of the model triple sends the class to the image of `a`. The
+  -- representative `he` of a local class at `(b, 1 / 2)` is one for the outer pair of the triple,
+  -- and `key` applies to the goal below, because `TopTriple.outerPair.obj (triple b)` unfolds, by
+  -- the `abbrev`s `TopTriple.outerPair` and `TopTriple.ofSubset`, to
+  -- `TopPair.ofSubset {(b, half)}ᶜ`.
   have key := (triple b).singularHomologyδ_eq_of_isCubicalRepresentative
     (isLocalCubicalRepresentative_iff.1 he) (isCubicalRepresentative_sideChain b hd w)
     ((map_outerMap_sideChain b d w).trans ((congrArg _ hw.symm).trans
@@ -275,24 +236,26 @@ theorem localHomologySuccIso_hom_cylinderChart_crossLeft [T1Space B] (k : ℕ)
     (ModuleCat.of ℤ (ULift.{0} ℤ)) b k) _).trans ?_
   rw [← singularHomologyMap_depthMap _ b _ sigmoidDepth_neg_one_lt]
   refine (TopPair.uliftIntSingularHomologyIso _ k).toLinearEquiv.injective ?_
-  exact (uliftIntSingularHomologyIso_hom_singularHomologyδ_triple _ k _).trans key
+  have hδ := (triple b).singularHomologyδ_coefficient_naturality uliftIntIso.hom (k + 1) k rfl
+  rw [← TopPair.uliftIntSingularHomologyIso_hom, ← TopPair.uliftIntSingularHomologyIso_hom] at hδ
+  exact (ConcreteCategory.congr_hom hδ _).trans key
 
 end CollarModel
+
+/-- The chart `(s, y) ↦ c (y, Real.sigmoid s)` of a collar carries only `(0, z)` to
+`c (z, 1 / 2)`. -/
+lemma IsCollar.preimage_comp_cylinderChart_apply_half {X : Type*} [TopologicalSpace X] {D : Set X}
+    {c : ↥D × Ico (0 : ℝ) 1 → X} (hc : IsCollar (Subtype.val : ↥D → X) c) (z : ↥D) :
+    ((⟨c, hc.isOpenEmbedding.continuous⟩ : C(↥D × Ico (0 : ℝ) 1, X)).comp
+      (CollarModel.cylinderChart ↥D)) ⁻¹' {c (z, CollarModel.half)} = {((0 : ℝ), z)} :=
+  (congrArg (CollarModel.cylinderChart ↥D ⁻¹' ·) (hc.preimage_apply_half z)).trans
+    (CollarModel.preimage_cylinderChart_half z)
 
 section Collar
 
 variable {X : Type} [TopologicalSpace X] [T2Space X] {D : Set X} {c : ↥D × Ico (0 : ℝ) 1 → X}
   (hc : IsCollar (Subtype.val : ↥D → X) c) (z : ↥D)
 include hc
-
-omit [T2Space X] in
-/-- The chart `(s, y) ↦ c (y, Real.sigmoid s)` of a collar carries only `(0, z)` to
-`c (z, 1 / 2)`. -/
-lemma IsCollar.preimage_cylinderChart :
-    ((⟨c, hc.isOpenEmbedding.continuous⟩ : C(↥D × Ico (0 : ℝ) 1, X)).comp
-      (CollarModel.cylinderChart ↥D)) ⁻¹' {c (z, CollarModel.half)} = {((0 : ℝ), z)} :=
-  (congrArg (CollarModel.cylinderChart ↥D ⁻¹' ·) (hc.preimage_apply_half z)).trans
-    (CollarModel.preimage_cylinderChart_half z)
 
 /-- **The collar suspension inverts the outward-first cross product.** Let `c` be a collar of a
 subset `D` of a Hausdorff space `X`, such as the boundary of a manifold, and `z ∈ D`. For a local
@@ -308,7 +271,8 @@ theorem IsCollar.localHomologySuccIso_hom_crossLeft (k : ℕ)
     (hc.localHomologySuccIso (ModuleCat.of ℤ (ULift.{0} ℤ)) z k).hom
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
           ((⟨c, hc.isOpenEmbedding.continuous⟩ : C(↥D × Ico (0 : ℝ) 1, X)).comp
-            (CollarModel.cylinderChart ↥D)) (hc.preimage_cylinderChart z).subset (k + 1)
+            (CollarModel.cylinderChart ↥D)) (hc.preimage_comp_cylinderChart_apply_half z).subset
+          (k + 1)
           (eqToHom (congrArg (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
               {((0 : ℝ), z)}) (Nat.add_comm 1 k))
             (localHomologyCrossLeft (0 : ℝ) (realLocalOrientation 0).val k z a))) = a := by
