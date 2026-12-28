@@ -637,18 +637,22 @@ theorem fderiv_bogovskiiNearField_apply (μ : Measure E) [BorelSpace E] [μ.IsAd
   refine Eq.trans (integral_congr_ae (.of_forall fun y ↦ ?_)) h
   have hy : HasFDerivAt (fun y ↦ x - y) (-ContinuousLinearMap.id ℝ E) y :=
     (hasFDerivAt_id y).const_sub x
-  have hby := (hb.differentiable one_ne_zero (y + s • (x - y))).hasFDerivAt.comp y
-    ((hasFDerivAt_id y).add (hy.const_smul s))
-  have hud := (((ha.differentiable one_ne_zero y).hasFDerivAt.mul hby).const_mul
-    (s ^ (finrank ℝ E - 1))).smul hy
-  have hud' : fderiv ℝ u y = _ := hud.fderiv
-  dsimp only [Pi.sub_apply]
-  rw [show (fderiv ℝ u y) v = _ from congrArg (fun L ↦ L v) hud']
-  simp only [smul_add, add_apply, smul_apply,
-    ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul, Pi.mul_apply,
-    Function.comp_apply, Pi.add_apply, id_eq, Pi.smul_apply, smul_neg,
-    ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_neg,
-    ContinuousLinearMap.comp_smulₛₗ, RingHom.id_apply, neg_add_rev, _root_.neg_apply, neg_neg]
+  have hby : HasFDerivAt (fun y ↦ b (y + s • (x - y)))
+      ((1 - s) • fderiv ℝ b (y + s • (x - y))) y := by
+    refine (((hb.differentiable one_ne_zero (y + s • (x - y))).hasFDerivAt.comp y
+      ((hasFDerivAt_id y).fun_add (hy.fun_const_smul s))).congr_of_eventuallyEq
+        (.of_forall fun _ ↦ by simp only [Function.comp_apply, id_eq])).congr_fderiv ?_
+    ext w
+    simp only [ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.id_apply, smul_apply,
+      _root_.neg_apply, map_add, map_smul, map_neg, smul_eq_mul]
+    ring
+  have hud := (((ha.differentiable one_ne_zero y).hasFDerivAt.fun_mul hby).const_mul
+    (s ^ (finrank ℝ E - 1))).fun_smul hy
+  dsimp only [Pi.sub_apply, u]
+  rw [hud.fderiv]
+  simp only [smul_add, add_apply, smul_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.smulRight_apply, smul_eq_mul, smul_neg, _root_.neg_apply, neg_add_rev,
+    neg_neg, Pi.add_apply]
   module
 
 /-- The derivative of Bogovskii's field is the difference of the derivatives of its two near-field
@@ -711,8 +715,6 @@ variable [BorelSpace E] {w f : E → ℝ} (μ : Measure E) [μ.IsAddHaarMeasure]
 sign. -/
 theorem bogovskiiField_swap (hw : Continuous w) (hwc : HasCompactSupport w) (hf : Continuous f)
     (hfc : HasCompactSupport f) (x : E) : bogovskiiField w f x μ = -bogovskiiField f w x μ := by
-  rcases hfc.eq_zero_or_finiteDimensional ℝ hf with rfl | _
-  · simp [TauCeti.bogovskiiField]
   rw [μ.bogovskiiField_eq_sub_bogovskiiNearField hw hwc hf hfc,
     μ.bogovskiiField_eq_sub_bogovskiiNearField hf hfc hw hwc, neg_sub]
 
@@ -721,8 +723,6 @@ theorem bogovskiiField_add_right {f₁ f₂ : E → ℝ} (hw : Continuous w) (hw
     (hf₁ : Continuous f₁) (hfc₁ : HasCompactSupport f₁) (hf₂ : Continuous f₂)
     (hfc₂ : HasCompactSupport f₂) (x : E) :
     bogovskiiField w (f₁ + f₂) x μ = bogovskiiField w f₁ x μ + bogovskiiField w f₂ x μ := by
-  rcases hwc.eq_zero_or_finiteDimensional ℝ hw with rfl | _
-  · simp
   rw [μ.bogovskiiField_eq_sub_bogovskiiNearField hw hwc (hf₁.add hf₂) (hfc₁.add hfc₂),
     μ.bogovskiiField_eq_sub_bogovskiiNearField hw hwc hf₁ hfc₁,
     μ.bogovskiiField_eq_sub_bogovskiiNearField hw hwc hf₂ hfc₂,
@@ -745,8 +745,6 @@ theorem bogovskiiField_add_left {w₁ w₂ : E → ℝ} (hw₁ : Continuous w₁
 theorem contDiff_bogovskiiField {n : ℕ∞} (hw : ContDiff ℝ n w) (hwc : HasCompactSupport w)
     (hf : ContDiff ℝ n f) (hfc : HasCompactSupport f) :
     ContDiff ℝ n fun x ↦ bogovskiiField w f x μ := by
-  rcases hfc.eq_zero_or_finiteDimensional ℝ hf.continuous with rfl | _
-  · simpa using contDiff_const
   simp only [μ.bogovskiiField_eq_sub_bogovskiiNearField hw.continuous hwc hf.continuous hfc]
   exact (μ.contDiff_bogovskiiNearField hf.continuous hfc hw).sub
     (μ.contDiff_bogovskiiNearField hw.continuous hwc hf)
@@ -763,8 +761,6 @@ theorem fderiv_bogovskiiField_apply (hw : ContDiff ℝ 1 w) (hwc : HasCompactSup
     fderiv ℝ (fun x ↦ bogovskiiField w f x μ) x v =
       bogovskiiField w (fun y ↦ fderiv ℝ f y v) x μ +
         bogovskiiField (fun y ↦ fderiv ℝ w y v) f x μ := by
-  rcases hfc.eq_zero_or_finiteDimensional ℝ hf.continuous with rfl | _
-  · simp [← Pi.zero_def]
   have hdf : Continuous fun y ↦ fderiv ℝ f y v :=
     (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hdw : Continuous fun y ↦ fderiv ℝ w y v :=
