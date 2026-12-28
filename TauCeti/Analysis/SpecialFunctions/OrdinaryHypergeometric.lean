@@ -74,6 +74,9 @@ transformations, are proved.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.map_ordinaryHypergeometricCoefficient`: hypergeometric coefficients commute with field
   homomorphisms; `TauCeti.ofReal_ordinaryHypergeometricCoefficient` is its real-to-complex case.
+* `TauCeti.ordinaryHypergeometric_eq_zero_of_one_lt_norm`: if none of `a`, `b`, `c` is a
+  nonpositive integer, `₂F₁(a, b; c; z)` takes the value `0` for `1 < ‖z‖`, where its series
+  diverges.
 * `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
   `(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0` on the open
   unit ball of a complete normed division algebra over the real or complex parameter field.
@@ -685,7 +688,8 @@ end TauCeti
 
 namespace TauCeti
 
-/-- The native series totalization is zero beyond the convergence radius. -/
+/-- If none of `a`, `b`, `c` is a nonpositive integer, Mathlib's `₂F₁(a, b; c; z)` takes the
+value `0` for `1 < ‖z‖`, where its series diverges. -/
 theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {𝕂 𝔸 : Type*} [RCLike 𝕂]
     [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] {a b c : 𝕂} {z : 𝔸}
     (habc : ∀ n : ℕ, (n : 𝕂) ≠ -a ∧ (n : 𝕂) ≠ -b ∧ (n : 𝕂) ≠ -c)

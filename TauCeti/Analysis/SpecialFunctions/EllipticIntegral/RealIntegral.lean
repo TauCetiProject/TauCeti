@@ -7,7 +7,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Normalized
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
 import TauCeti.Analysis.SpecificLimits.CentralBinomial

@@ -159,8 +159,9 @@ theorem hasDerivAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     rw [ellipticFirstKindK0_apply, Function.comp_apply]
   · ring
 /-- The primitive of `K₀` furnished by Gauss's equation:
-`x ↦ 16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, the hypergeometric Euler operator normalized
-so that its derivative is `K₀` (`TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`). -/
+`x ↦ 16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, that is, `z (1 - z) F′(z) / 4` at `z = 16 x`
+for `F = ₂F₁(1/2, 1/2; 1; ·)`; its derivative in `x` is `K₀`
+(`TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`). -/
 noncomputable def ellipticFirstKindK0Primitive (x : ℂ) : ℂ :=
   (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4
 

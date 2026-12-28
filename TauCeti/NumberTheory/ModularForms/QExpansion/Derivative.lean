@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 
 /-!
@@ -21,6 +22,9 @@ The first Euler formula at `q = 𝕢 h τ` describes the cusp-coordinate chain r
 The width-two nome specialization is
 `TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`, in
 `TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.CuspLocal`.
+
+The nome derivative `TauCeti.nomeDeriv` of `JacobiTheta/HeatEquation` is the width-two case:
+`TauCeti.nomeDeriv_comp_ofComplex` states `nomeDeriv (F ∘ ofComplex) = 2 D F`.
 
 The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
@@ -100,6 +104,22 @@ theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : 
 
 
 end TauCeti.UpperHalfPlane
+
+namespace TauCeti
+
+open Complex Real
+
+open Derivative in
+/-- The nome derivative is twice Mathlib's normalized derivative on the upper half-plane:
+`nomeDeriv (F ∘ ofComplex) = 2 D F`, the width-two case of the cusp-width formula above. -/
+theorem nomeDeriv_comp_ofComplex (F : ℍ → ℂ) (z : ℍ) :
+    nomeDeriv (F ∘ (_root_.UpperHalfPlane.ofComplex : ℂ → ℍ)) z =
+      2 * normalizedDerivOfComplex F z := by
+  rw [nomeDeriv_def, normalizedDerivOfComplex]
+  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+
+end TauCeti
 
 /-! ## Serre derivatives in a cusp coordinate -/
 

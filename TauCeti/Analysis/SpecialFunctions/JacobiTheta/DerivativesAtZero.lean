@@ -390,8 +390,7 @@ theorem iteratedDeriv_two_jacobiThetaTwo_div_sub_iteratedDeriv_two_jacobiThetaTh
       (differentiable_jacobiThetaTwo hτ).contDiff.contDiffAt
       (differentiable_jacobiThetaOne hτ).contDiff.contDiffAt
       (Function.Even.deriv_zero fun z ↦ jacobiThetaThree_neg z τ)
-      (Function.Even.deriv_zero fun z ↦ jacobiThetaTwo_neg z τ)
-      (jacobiThetaOne_zero τ) h3 h2 hEq, deriv_jacobiThetaOne_zero]
+      (jacobiThetaOne_zero τ) h3 h2 hEq.eventuallyEq, deriv_jacobiThetaOne_zero]
   field_simp
 
 /-- The translated Wronskian identity for `θ₃`, obtained from the corresponding identity for

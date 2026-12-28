@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Leibniz's rule at a zero of a power, and for continuous bilinear maps
@@ -50,8 +51,9 @@ set with unique derivatives), Leibniz's rule
 * `TauCeti.iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero`,
   `TauCeti.iteratedDeriv_two_const_mul_sq_sub_const_mul_sq`: the second derivative of
   `b g ² - c h ²` at a point where `g′` and `h` vanish, `2 b g g'' - 2 c h' ²`.
-* `TauCeti.iteratedDeriv_two_div_sub_of_sq_identity`: the quotient identity obtained from
-  equating two such quadratic expressions.
+* `TauCeti.iteratedDeriv_two_div_sub_of_sq_identity`: from `f x ² g ² = g x ² f ² - c h ²` near
+  `x`, with `f′ x = g′ x = h x = 0` and `f x`, `g x` nonzero, the quotient identity
+  `f'' x / f x - g'' x / g x = c (h′ x) ² / (f x ² g x ²)`.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
   fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
@@ -245,17 +247,30 @@ theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {A : Type*} [NormedCommR
     iteratedDeriv_const_mul _ (hh.pow 2), iteratedDeriv_two_fun_sq hh, hhx]
   ring
 
-/-- A common second-order consequence of a quadratic identity at a zero of its odd factor. -/
+/-- **A second-order consequence of a quadratic identity**: if `f x ² g ² = g x ² f ² - c h ²`
+holds near `x`, with `f′ x = h x = 0` and `f x`, `g x` nonzero, then
+`f'' x / f x - g'' x / g x = c (h′ x) ² / (f x ² g x ²)`. Differentiating the identity once shows
+that `g′ x = 0` as well, so that hypothesis is not assumed. -/
 theorem iteratedDeriv_two_div_sub_of_sq_identity [CharZero 𝕜]
     {f g h : 𝕜 → 𝕜} {c x : 𝕜}
     (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) (hh : ContDiffAt 𝕜 2 h x)
-    (hf' : deriv f x = 0) (hg' : deriv g x = 0) (hhx : h x = 0)
+    (hf' : deriv f x = 0) (hhx : h x = 0)
     (hfx : f x ≠ 0) (hgx : g x ≠ 0)
-    (hEq : (fun z ↦ f x ^ 2 * g z ^ 2) =
+    (hEq : (fun z ↦ f x ^ 2 * g z ^ 2) =ᶠ[nhds x]
       fun z ↦ g x ^ 2 * f z ^ 2 - c * h z ^ 2) :
     iteratedDeriv 2 f x / f x - iteratedDeriv 2 g x / g x =
       c * deriv h x ^ 2 / (f x ^ 2 * g x ^ 2) := by
-  have hderiv := congrArg (fun F : 𝕜 → 𝕜 ↦ iteratedDeriv 2 F x) hEq
+  have hdf : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by norm_num)).hasDerivAt
+  have hdg : HasDerivAt g (deriv g x) x := (hg.differentiableAt (by norm_num)).hasDerivAt
+  have hdh : HasDerivAt h (deriv h x) x := (hh.differentiableAt (by norm_num)).hasDerivAt
+  have hg' : deriv g x = 0 := by
+    have hL := (HasDerivAt.pow hdg 2).const_mul (f x ^ 2)
+    have hR := ((HasDerivAt.pow hdf 2).const_mul (g x ^ 2)).sub
+      ((HasDerivAt.pow hdh 2).const_mul c)
+    have hone := hL.unique (hR.congr_of_eventuallyEq hEq)
+    rw [hf', hhx] at hone
+    simpa [hfx, hgx, pow_succ] using hone
+  have hderiv := hEq.iteratedDeriv_eq 2
   rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _ hg hg',
     iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _ hf hh hf' hhx] at hderiv
   field_simp [hfx, hgx]
