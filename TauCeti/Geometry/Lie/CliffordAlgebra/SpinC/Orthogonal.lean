@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Orthogonal
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Projection
-import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
@@ -417,11 +416,8 @@ theorem groupLieAlgebraMap_det_comp_chargeConj :
       invMonoidHom.comp (det (realCliffordForm n 0) hQ) :=
     MonoidHom.ext fun g ↦ det_chargeConj (realCliffordForm n 0) hQ g
   rw [← MonoidHom.groupLieAlgebraMap_comp _ _ hdet (mdifferentiableAt_chargeConj n hQ), hcomp,
-    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet]
-  ext ξ
-  rw [ContinuousLinearMap.comp_apply, MonoidHom.groupLieAlgebraMap_apply, coe_invMonoidHom,
-    GroupLieAlgebra.mfderiv_inv_one_apply]
-  simp
+    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet, MonoidHom.groupLieAlgebraMap_invMonoidHom,
+    ContinuousLinearMap.neg_comp, ContinuousLinearMap.id_comp]
 
 /-- **Charge conjugation negates the differential of the determinant**, pointwise:
 `d det (dχ ξ) = -d det ξ`. -/

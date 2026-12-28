@@ -70,6 +70,9 @@ private lemma solution_naturality (f : R.obj.obj (op U))
   refine congrFun (@hi (fun k ↦ z Y k (M.val.map a.unop.left.op m))
     (fun k ↦ ρ (z X k m)) (funext fun k ↦ ?_)) n
   refine (hz Y _ k).trans ((PresheafOfModules.naturality_apply (s k).val a m).trans ?_)
+  -- Restriction in N.over U along a is restriction in N along a.unop.left by definition.
+  -- The slice wrapper hides the pushforward map, so pushforward_obj_map_apply does
+  -- not match directly. Use change to expose the semilinear restriction ρ.
   change ρ ((s k).val.app X m) = _
   rw [← hz X m k, telescope_apply, map_sub, ρ.map_smulₛₗ, hf, telescope_apply]
 
@@ -107,18 +110,28 @@ lemma isDerivedComplete_ihom {I : Ideal (R.obj.obj (op U))}
         (z X) n).trans (LinearMap.congr_fun (congrFun (hz X) n) m)
     let q (n : ℕ) : M.over U ⟶ N.over U := ⟨{
       app := fun X ↦ by
+        -- At X, the sections and scalars of M.over U are those of M at X.unop.left
+        -- by definition. The let fixes the original commutative ring for elaboration.
         let component := ModuleCat.ofHom (R := R.obj.obj (op X.unop.left)) (z X n)
         exact component
       naturality := by
         intro X Y a
         ext m
+        -- The slice map along a restricts along a.unop.left by definition.
+        -- The component above evaluates to z on these sections.
         exact solution_naturality M N U f p z he a (hb Y).injective m n }⟩
+    -- The component of q is the linear map z on the original sections.
+    have hq (n : ℕ) (X : (Over U)ᵒᵖ) (m : M.val.obj (op X.unop.left)) :
+        (q n).val.app X m = z X n m := rfl
     refine ⟨fun n ↦ (M.ihomObjEquiv N U).symm (q n), funext fun n ↦ ?_⟩
     apply (M.ihomObjEquiv N U).injective
     ext X m
     refine (M.ihomObjEquiv_telescope_apply N U f
       (fun k ↦ (M.ihomObjEquiv N U).symm (q k)) X.unop.hom m n).trans ?_
     simp only [Equiv.apply_symm_apply]
+    have hseq : (fun k ↦ (q k).val.app X m) = fun k ↦ z X k m :=
+      funext fun k ↦ hq k X m
+    rw [hseq]
     exact he X m n
 
 end SheafOfModules
