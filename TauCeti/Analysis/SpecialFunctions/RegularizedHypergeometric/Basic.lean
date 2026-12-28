@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -126,6 +127,9 @@ with no condition on the lower parameters.
   `Complex.exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem` — if an upper parameter is a
   nonpositive integer `-n`, the series terminates, converges at every `z`, and is a polynomial of
   degree at most `n`.
+* `Complex.sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial` and
+  `Complex.hasSum_regularizedHGFun_neg_natCast_cons_mul_pow` give the coefficients and series
+  of the exponential times a regularized hypergeometric function for multiset parameters.
 * `Complex.prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons` — off the poles of the lower
   parameters, `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z` is the terminating sum
   `∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`.
@@ -877,6 +881,37 @@ theorem regularizedHGFun_eq_sum_range_of_neg_natCast_mem {a b : Multiset ℂ} {n
     regularizedHGFunSeries_eq_zero.2 (regularizedHGFunCoeff_eq_zero_left a b m n ha hm)) z]
   simp only [FormalMultilinearSeries.partialSum, regularizedHGFunSeries,
     FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
+
+/-- Convolving the regularized coefficients at `-x` with the exponential coefficients
+adds the terminating upper parameter `-n`, even at poles of the lower Gamma factors. -/
+theorem sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial (a b : Multiset ℂ)
+    (x : ℂ) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), regularizedHGFunCoeff a b k * (-x) ^ k * ((n - k)! : ℂ)⁻¹ =
+      regularizedHGFun (-(n : ℂ) ::ₘ a) b x / n ! := by
+  rw [regularizedHGFun_eq_sum_range_of_neg_natCast_mem (Multiset.mem_cons_self _ _) x,
+    Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [regularizedHGFunCoeff_cons_left, TauCeti.ascPochhammer_eval_neg_natCast,
+    Nat.cast_choose ℂ hk, neg_pow x]
+  field_simp
+
+/-- The Taylor series of the exponential times a regularized hypergeometric function
+at `-xz` has terminating regularized hypergeometric coefficients. -/
+theorem hasSum_regularizedHGFun_neg_natCast_cons_mul_pow {a b : Multiset ℂ}
+    (hcard : a.card ≤ b.card) (x z : ℂ) :
+    HasSum (fun n : ℕ ↦ regularizedHGFun (-(n : ℂ) ::ₘ a) b x / n ! * z ^ n)
+      (exp z * regularizedHGFun a b (-x * z)) := by
+  have h := hasSum_sum_range_mul_of_summable_norm
+    (summable_norm_regularizedHGFun hcard (-x * z)) (NormedSpace.norm_expSeries_div_summable z)
+  rw [(hasSum_regularizedHGFun hcard (-x * z)).tsum_eq,
+    (NormedSpace.expSeries_div_hasSum_exp z).tsum_eq, ← exp_eq_exp_ℂ,
+    mul_comm (regularizedHGFun _ _ _)] at h
+  refine h.congr_fun fun n ↦ ?_
+  rw [← sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [mul_pow, ← pow_mul_pow_sub z (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
+  ring
 
 /-- A terminating sum with Pochhammer coefficients is `Γ(b₁) ⋯ Γ(b_q)` times a regularized
 hypergeometric function: if no lower parameter is a nonpositive integer, then
