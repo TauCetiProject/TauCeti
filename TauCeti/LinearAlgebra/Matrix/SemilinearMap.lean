@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Matrix.Basis
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
@@ -100,7 +101,7 @@ theorem forall_map_apply_eq_iff_toMatrix_mul_eq [DecidableEq ι] {W κ : Type*} 
   -- The columns of the two products are the coordinates of `g (Φ (e i))` and `Ψ (g (e i))`.
   have hl (j : κ) (i : ι) :
       (toMatrix e f g * e.toMatrix (Φ ∘ e)) j i = f.repr (g (Φ (e i))) j :=
-    congrFun (toMatrix_mulVec_repr e f g (Φ (e i))) j
+    congrArg (fun A => A j i) (toMatrix_mul_basis_toMatrix e f g (Φ ∘ e))
   have hr (j : κ) (i : ι) :
       (f.toMatrix (Ψ ∘ f) * (toMatrix e f g).map σ) j i = f.repr (Ψ (g (e i))) j := by
     simp only [repr_apply_eq_sum_toMatrix (Φ := Ψ), Matrix.mul_apply, Matrix.map_apply,

@@ -182,13 +182,15 @@ theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
 end Blocks
 
 /-- For normalized periods `(1 | τ)` and `(1 | σ)`, the first block determines the
-analytic matrix, and the second tests whether the integral blocks are compatible. -/
+analytic matrix, and the second tests whether the integral blocks are compatible.
+Taking the off-diagonal blocks to be `-b` and `-c` gives the convention of Masser and
+Zannier, *Abelian varieties isogenous to no Jacobian*, §4, equation (21) and Lemma 4.1. -/
 theorem mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff
-    [Ring R] {ι ι' κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
+    [Semiring R] {ι ι' κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
     [DecidableEq ι] [DecidableEq κ] (τ : Matrix ι ι' R) (σ : Matrix κ κ' R)
     (A a : Matrix κ ι R) (b : Matrix κ ι' R) (c : Matrix κ' ι R) (d : Matrix κ' ι' R) :
-    A * fromCols 1 τ = fromCols 1 σ * fromBlocks a (-b) (-c) d ↔
-      A = a - σ * c ∧ A * τ = σ * d - b := by
-  simp [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff, sub_eq_add_neg, add_comm]
+    A * fromCols 1 τ = fromCols 1 σ * fromBlocks a b c d ↔
+      A = a + σ * c ∧ A * τ = b + σ * d := by
+  simp [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff]
 
 end Matrix
