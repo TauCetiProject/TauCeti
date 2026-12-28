@@ -44,6 +44,8 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   and `u`.
 * `TauCeti.span_range_succ_vsub_zero_eq_vectorSpan`: the edge vectors `p j.succ -ᵥ p 0` of a
   family `p : Fin (n + 1) → P` span its vector span.
+* `TauCeti.span_range_succ_vsub_castSucc_eq_vectorSpan`: so do the differences
+  `p j.succ -ᵥ p j.castSucc` of consecutive points.
 * `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
   of their vector spans.
 * `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
@@ -158,6 +160,22 @@ theorem span_range_succ_vsub_zero_eq_vectorSpan {n : ℕ} (p : Fin (n + 1) → P
   simpa only [Function.comp_def, finSuccAboveEquiv_apply, Fin.succAbove_zero] using
     (finSuccAboveEquiv 0).surjective.range_comp
       (fun j : {j : Fin (n + 1) // j ≠ 0} => p j -ᵥ p 0)
+
+/-- The span of the differences of consecutive points of a finite family is its vector span. -/
+theorem span_range_succ_vsub_castSucc_eq_vectorSpan {n : ℕ} (p : Fin (n + 1) → P) :
+    Submodule.span k (Set.range fun j : Fin n => p j.succ -ᵥ p j.castSucc) =
+      vectorSpan k (Set.range p) := by
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨j, rfl⟩
+    exact vsub_mem_vectorSpan k (Set.mem_range_self _) (Set.mem_range_self _)
+  · rw [vectorSpan_range_eq_span_range_vsub_right k p 0, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    induction i using Fin.induction with
+    | zero => simp
+    | succ j ih =>
+      rw [← vsub_add_vsub_cancel (p j.succ) (p j.castSucc) (p 0)]
+      exact Submodule.add_mem _ (Submodule.subset_span ⟨j, rfl⟩) ih
 
 /-- Taking the product with a fixed nonempty set preserves and reflects equality of affine spans,
 including for empty `s` and `t`. -/

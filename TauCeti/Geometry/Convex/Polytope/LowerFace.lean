@@ -36,6 +36,9 @@ below `ω` at every other point of `A`. The geometric cells of the regular subdi
   convex hull of their intersection.
 * `Set.IsLowerFace.of_subset`: a subset of an affinely independent lower face of a finite set is a
   lower face.
+* `Set.isLowerFace_sum_sq`: if no point of `A` lies strictly between the hyperplanes `f a = m a` and
+  `f a = m a + 1`, the points of `A` in all the slabs `m a ≤ f a ≤ m a + 1` form a lower face for
+  the heights `∑ a, f a ^ 2`.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
@@ -111,6 +114,38 @@ theorem IsLowerFace.image {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Decidabl
     simpa [hr hx] using hlt x hx fun h => hxs (Finset.mem_image_of_mem f h)
 
 end Ring
+
+/-- **Slabs cut out lower faces.** Let `f a` be finitely many affine functions such that no point of
+`A` lies strictly between the hyperplanes `f a = m a` and `f a = m a + 1`. Then the points of `A`
+in all the slabs `m a ≤ f a ≤ m a + 1` form a lower face of `A` for the heights `∑ a, f a ^ 2`,
+which do not depend on `m`. -/
+theorem isLowerFace_sum_sq {𝕜 E ι : Type*} [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [Fintype ι] {A : Set E} {s : Finset E} {f : ι → E →ᵃ[𝕜] 𝕜}
+    {m : ι → 𝕜} (hsA : ↑s ⊆ A) (hA : ∀ x ∈ A, ∀ a, f a x ≤ m a ∨ m a + 1 ≤ f a x)
+    (hs : ∀ x ∈ A, x ∈ s ↔ ∀ a, f a x ∈ Icc (m a) (m a + 1)) :
+    A.IsLowerFace (fun x => ∑ a, f a x ^ 2) s := by
+  -- The parabola `t ^ 2` is at least its secant `(2 * m a + 1) * t - m a * (m a + 1)` at the values
+  -- `t` of `f a` on `A`, with equality on the slab.
+  have hmul (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ (f a x - m a) * (f a x - (m a + 1)) := by
+    obtain h | h := hA x hx a
+    · exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
+    · exact mul_nonneg (by linarith) (by linarith)
+  refine isLowerFace_iff_le.2 ⟨hsA,
+    ∑ a, ((2 * m a + 1) • f a - AffineMap.const 𝕜 E (m a * (m a + 1))), fun x hx => ?_⟩
+  have hg : ∑ a, f a x ^ 2 - (∑ a, ((2 * m a + 1) • f a -
+      AffineMap.const 𝕜 E (m a * (m a + 1)))) x = ∑ a, (f a x - m a) * (f a x - (m a + 1)) := by
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
+      Pi.smul_apply, AffineMap.const_apply, smul_eq_mul, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  refine ⟨sub_nonneg.1 (hg ▸ Finset.sum_nonneg fun a _ => hmul x hx a), ?_⟩
+  rw [eq_comm, ← sub_eq_zero, hg, Finset.sum_eq_zero_iff_of_nonneg fun a _ => hmul x hx a, hs x hx]
+  refine ⟨fun h a => ?_, fun h a _ => ?_⟩
+  · obtain h | h := mul_eq_zero.1 (h a (Finset.mem_univ a))
+    · exact ⟨by linarith, by linarith⟩
+    · exact ⟨by linarith, by linarith⟩
+  · obtain h' | h' := hA x hx a
+    · rw [h'.antisymm (h a).1, sub_self, zero_mul]
+    · rw [(h a).2.antisymm h', sub_self, mul_zero]
 
 section Field
 

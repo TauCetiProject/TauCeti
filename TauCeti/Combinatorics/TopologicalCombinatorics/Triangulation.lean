@@ -368,6 +368,14 @@ def kuhnComplex (n N : ℕ) : SimplicialComplex 𝕜 (Fin (n + 1) → 𝕜) :=
 theorem finite_faces_kuhnComplex : (kuhnComplex 𝕜 n N).faces.Finite :=
   SimplicialComplex.finite_faces_ofSimplices
 
+/-- The points of the Kuhn triangulation have coordinate sum `N`, at every scale `N`. -/
+theorem sum_eq_of_mem_space_kuhnComplex {x : Fin (n + 1) → 𝕜} (hx : x ∈ (kuhnComplex 𝕜 n N).space) :
+    ∑ i, x i = N := by
+  obtain ⟨s, hs, hxs⟩ := SimplicialComplex.mem_space_iff.1 hx
+  obtain ⟨-, c, hc, hsc⟩ := mem_kuhnComplex_faces.1 hs
+  rw [(mem_convexHull_kuhnSimplex_iff.1 (convexHull_mono (coe_subset.2 hsc) hxs)).1]
+  exact_mod_cast (mem_kuhnCells.1 hc).2
+
 /-- The facets of the Kuhn triangulation are the staircase simplices of the cells. -/
 @[simp] theorem facets_kuhnComplex :
     (kuhnComplex 𝕜 n N).facets = kuhnSimplex 𝕜 '' (kuhnCells n N : Set _) := by
