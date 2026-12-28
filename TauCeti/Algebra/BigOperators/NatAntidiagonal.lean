@@ -267,3 +267,17 @@ theorem sum_range_sum_range_sub_sum_range_sub_eq {M : Type*} [AddCommGroup M]
     sub_add_cancel_left, sum_neg_distrib]
 
 end Finset.Nat
+
+namespace TauCeti
+
+open Finset
+
+/-- Omitting the endpoint `(n, 0)` from the antidiagonal gives a sum indexed by `i < n`. -/
+theorem sum_antidiagonal_filter_fst_lt_eq_sum_range {M : Type*} [AddCommMonoid M]
+    (f : ℕ × ℕ → M) (n : ℕ) :
+    ∑ x ∈ antidiagonal n with x.1 < n, f x = ∑ i ∈ range n, f (i, n - i) := by
+  rw [sum_filter, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ,
+    ite_eq_right (lt_irrefl n), add_zero]
+  exact sum_congr rfl fun i hi ↦ ite_eq_left (mem_range.mp hi)
+
+end TauCeti

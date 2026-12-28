@@ -365,8 +365,10 @@ theorem forall_energyFormH1_eq_setIntegral_iff_forall_testFunction_of_memLp [Non
       ∀ φ : 𝓓(Omega, ℝ),
         energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ)
           = ∫ x in Omega, f x * φ x ∂mu := by
-  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hOmega hr
-    (by rwa [finrank_euclideanSpace]) hf
+  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hOmega (r := r)
+    (by exact_mod_cast hr) (by
+      rw [finrank_euclideanSpace]
+      exact two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul hrn) hf
   -- The test functions, as elements of `H¹₀(Ω)`.
   set T : 𝓓(Omega, ℝ) → W1p0 mu Omega 2 :=
     fun φ => ⟨W1p.ofTestFunctionₗ mu Omega 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
@@ -1044,8 +1046,10 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_setIntegral_of_m
     ∃! w : W1p0 mu Omega 2, ∀ v : W1p0 mu Omega 2,
       energyFormH1 a 0 c (w : W1p mu Omega 2) (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hOmega hr
-    (by rwa [finrank_euclideanSpace]) hf
+  obtain ⟨ℓ, hℓ⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hOmega (r := r)
+    (by exact_mod_cast hr) (by
+      rw [finrank_euclideanSpace]
+      exact two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul hrn) hf
   simpa only [hℓ] using
     h.existsUnique_forall_energyFormH1_eq_of_measure_ne_top ha hc hc_bound hc_nonneg hOmega ℓ
 

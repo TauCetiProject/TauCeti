@@ -23,7 +23,7 @@ Let `d`, `f` and `e` run through approximate units of `D`, `B` and `J`. Then
 `y (d ⊗ f) → y` (`TauCeti.MinTensorProduct.tendsto_mul_of_tmul_approximateUnit`), while
 `x (a ⊗ (f - e)) → 0` uniformly in contractions `a ∈ A` for every `x ∈ A ⊗min J`. Since
 `ι ⊗ id` is isometric, `y (d ⊗ e) → y`, and every `y (d ⊗ e)` lies in `D ⊗min J`
-(`TauCeti.MinTensorProduct.mul_of_tmul_mem_range_map_starAlgHom`), which is closed.
+(`TauCeti.MinTensorProduct.mul_map_mem_range`), which is closed.
 
 ## Main statements
 
@@ -59,22 +59,6 @@ variable {D A B : Type*} [NonUnitalCStarAlgebra D] [NonUnitalCStarAlgebra A]
   [NonUnitalCStarAlgebra B]
 
 variable (J : TwoSidedIdeal B) [IsClosed (J : Set B)]
-
-/-- `D ⊗min J` is a right ideal for the elements `d ⊗ e`, `e ∈ J`: `y (d ⊗ e) ∈ D ⊗min J` for every
-`y ∈ D ⊗min B`. -/
-theorem mul_of_tmul_mem_range_map_starAlgHom (y : MinTensorProduct D B) (d : D) (e : J) :
-    y * of (minCStarTensorNorm D B) (d ⊗ₜ (e : B)) ∈
-      Set.range (map (NonUnitalStarAlgHom.id ℂ D) J.starAlgHom) := by
-  refine CStarTensorProduct.induction_on y
-    ((map _ _).isClosed_setRange.preimage (continuous_id.mul continuous_const)) fun t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul a b =>
-    exact ⟨of _ ((a * d) ⊗ₜ ⟨b * e, J.mul_mem_left b _ e.property⟩), by
-      simp [← map_mul, Algebra.TensorProduct.tmul_mul_tmul]⟩
-  | add t t' ht ht' =>
-    obtain ⟨u, hu⟩ := ht
-    obtain ⟨u', hu'⟩ := ht'
-    exact ⟨u + u', by simp [hu, hu', add_mul]⟩
 
 /-- For `x ∈ A ⊗min J`, `x (ι d ⊗ (f - e)) → 0` along approximate units `d` of `D`, `f` of `B` and
 `e` of `J`. -/
@@ -163,8 +147,10 @@ theorem mem_range_map_starAlgHom_of_map_mem {ι : D →⋆ₙₐ[ℂ] A} (hι : 
       (approximateUnit D ×ˢ (approximateUnit B ×ˢ approximateUnit J)) (𝓝 y) := by
     simpa [tmul_sub, mul_sub] using h1.sub h2
   rw [← (map (NonUnitalStarAlgHom.id ℂ D) J.starAlgHom).isClosed_setRange.closure_eq]
-  exact mem_closure_of_tendsto h3 (Eventually.of_forall fun q ↦
-    mul_of_tmul_mem_range_map_starAlgHom J y q.1 q.2.2)
+  refine mem_closure_of_tendsto h3 (Eventually.of_forall fun q ↦ ?_)
+  have h := mul_map_mem_range (φ := .id ℂ D) (ψ := J.starAlgHom) (fun x a ↦ ⟨x * a, by simp⟩)
+    (fun b e ↦ ⟨⟨b * e, J.mul_mem_left b _ e.property⟩, by simp⟩) y (of _ (q.1 ⊗ₜ q.2.2))
+  rwa [map_of_tmul, NonUnitalStarAlgHom.coe_id, id_eq, TwoSidedIdeal.starAlgHom_apply] at h
 
 end MinTensorProduct
 

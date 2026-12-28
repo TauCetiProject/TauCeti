@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.EisensteinKronecker.Dual
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FourierCharDeriv
@@ -445,8 +446,7 @@ theorem kroneckerTheta_functional_equation_of_ne_zero (hh : ∀ i, 0 < h i)
       cexp (2 * π * I * (hermitianPairing h w z).im) /
           ((metricCovolume h Λ * t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ) *
         kroneckerTheta h (alternatingDual h Λ) ν w z t⁻¹ := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
-  have h0 : ∏ i, (0 : ℂ) ^ ν i = 0 := Finset.prod_eq_zero (Finset.mem_univ i) (zero_pow hi)
-  simpa [h0] using kroneckerTheta_functional_equation hh Λ ν z w ht
+  simpa [hν] using
+    kroneckerTheta_functional_equation hh Λ ν z w ht
 
 end TauCeti.EisensteinKronecker
