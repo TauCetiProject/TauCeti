@@ -140,8 +140,10 @@ theorem re_integral_poitouTestFunction_mul_exp_nonneg (b : ℝ) {s : ℂ}
   have h := hp.re_integral_div_cosh_mul_exp_nonneg_of_re_mem_Icc (by fun_prop) hs
   simpa [poitouTestFunction_def, smul_eq_mul, inv_mul_eq_div] using h
 
-/-- The pole integral: `∫₀^∞ F_b(x) cosh (x / 2) dx = 4b / π²` for `b ≥ 0`, so the pole term
-`-4 ∫₀^∞ F_b(x) cosh (x / 2) dx` of the explicit formula equals `-16b / π²`. -/
+/-- The pole integral: `∫₀^∞ F_b(x) cosh (x / 2) dx = 4b / π²` for `b > 0`, so the pole term
+`-4 ∫₀^∞ F_b(x) cosh (x / 2) dx` of the explicit formula equals `-16b / π²`. At `b = 0` the
+integrand is the constant `1`, so the integral diverges, and the identity `0 = 0` holds only by the
+convention that a non-integrable function has integral `0`. -/
 theorem integral_Ioi_poitouTestFunction_mul_cosh {b : ℝ} (hb : 0 ≤ b) :
     ∫ x in Ioi 0, poitouTestFunction b x * cosh (x / 2) = 4 * b / π ^ 2 := by
   -- At `b = 0` the integrand is the constant `1`, which is not integrable on `(0, ∞)`.
@@ -261,8 +263,10 @@ theorem poitouLowerBound_def (n r₁ : ℕ) (b : ℝ) :
         - 16 * b / π ^ 2 :=
   (rfl)
 
-/-- For `b ≥ 0`, Poitou's lower bound is the archimedean and pole part of the explicit formula
-for `F_b`, with the pole term written as the integral `-4 ∫₀^∞ F_b(x) cosh (x / 2) dx`. -/
+/-- For `b > 0`, Poitou's lower bound is the archimedean and pole part of the explicit formula
+for `F_b`, with the pole term written as the integral `-4 ∫₀^∞ F_b(x) cosh (x / 2) dx`. The
+statement also holds at `b = 0`, but only because the divergent integral `∫₀^∞ 1 dx` is given the
+value `0` by the convention for non-integrable functions. -/
 theorem poitouLowerBound_eq_sub_integral_mul_cosh (n r₁ : ℕ) {b : ℝ} (hb : 0 ≤ b) :
     poitouLowerBound n r₁ b =
       r₁ * π / 2 + n * (eulerMascheroniConstant + log (8 * π))
