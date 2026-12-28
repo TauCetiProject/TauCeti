@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.NatInt
+public import TauCeti.RingTheory.Congruence.Localization
 public import TauCeti.RingTheory.Congruence.Subtractive
+
+import Mathlib.RingTheory.Localization.Basic
 
 /-! # Ideals and congruences of `ℕ`
 
@@ -78,5 +81,21 @@ theorem toRingCon_zeroIdeal_ringConGen_one_two_ne :
     RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩
   rw [← h, RingCon.coe_bot] at h12
   exact absurd h12 (by decide)
+
+/-- The quotient of `ℕ[1/2]` by the localization of the congruence `1 ~ 2` is the quotient of `ℕ`
+by `1 ~ 2`, the Boolean semifield: the map between them is bijective, because `2` already becomes
+the unit `1` in the Boolean semifield. -/
+theorem bijective_algebraMap_quotient_localization_ringConGen_one_two :
+    Function.Bijective (algebraMap (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).Quotient
+      ((ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).localization (.powers 2)
+        (Localization.Away 2)).Quotient) := by
+  set c := ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2
+  have h2 : (2 : c.Quotient) = 1 := by
+    rw [← Nat.cast_ofNat, ← c.coe_natCast, Nat.cast_id, ← c.coe_one, RingCon.eq]
+    exact c.symm (RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩)
+  refine (IsLocalization.atUnits c.Quotient (Algebra.algebraMapSubmonoid c.Quotient (.powers 2))
+    (S := (c.localization (.powers 2) (Localization.Away 2)).Quotient) ?_).bijective
+  rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
+  simp [h2]
 
 end Nat
