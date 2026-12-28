@@ -89,8 +89,7 @@ theorem rTensorUnitary_tmul (U : CStarModuleUnitary Bᵐᵒᵖ E E') (x : E) (y 
 theorem symm_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
     (rTensorUnitary φ U).symm = rTensorUnitary φ U.symm :=
   CStarModuleUnitary.toAdjointableMap_injective <| by
-    rw [← CStarModuleUnitary.adjoint_toAdjointableMap, toAdjointableMap_rTensorUnitary,
-      toAdjointableMap_rTensorUnitary, adjoint_rTensor, U.adjoint_toAdjointableMap]
+    simp [← CStarModuleUnitary.adjoint_toAdjointableMap]
 
 /-- Conjugation by `U ⊗ 1` is `T ⊗ 1 ↦ (U T U⁻¹) ⊗ 1`. -/
 @[simp]

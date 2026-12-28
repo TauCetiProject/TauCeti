@@ -155,8 +155,8 @@ theorem comap_interiorTensor (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom 
 transport of its interior tensor product along `U ⊗ 1`. -/
 theorem interiorTensor_map (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
     (P.map U).interiorTensor S χ hχ hK hF =
-      (P.interiorTensor S χ hχ hK hF).map (rTensorUnitary χ U) := by
-  exact KasparovCycle.ext (grading_ext fun x y ↦ by simp)
+      (P.interiorTensor S χ hχ hK hF).map (rTensorUnitary χ U) :=
+  KasparovCycle.ext (grading_ext fun x y ↦ by simp)
     (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
 
 variable {P P' Q}
@@ -174,8 +174,8 @@ of the interior tensor products. -/
 theorem isUnitarilyEquivalent_interiorTensor_prod (P : KasparovCycle α β.op E)
     (P' : KasparovCycle α β.op E') :
     ((P.prod P').interiorTensor S χ hχ hK hF).IsUnitarilyEquivalent
-      ((P.interiorTensor S χ hχ hK hF).prod (P'.interiorTensor S χ hχ hK hF)) := by
-  exact isUnitarilyEquivalent_of_tmul (prodLeftUnitary E E' χ) (fun x y ↦ by simp)
+      ((P.interiorTensor S χ hχ hK hF).prod (P'.interiorTensor S χ hχ hK hF)) :=
+  isUnitarilyEquivalent_of_tmul (prodLeftUnitary E E' χ) (fun x y ↦ by simp)
     (fun a x y ↦ by simp) (fun x y ↦ by simp)
 
 /-- Interior tensor products of operator homotopic cycles are operator homotopic. -/
@@ -305,8 +305,8 @@ theorem isUnitarilyEquivalent_interiorTensor_changeCoeff (S : CStarModuleGrading
     (hK : ∀ c, χ c ∈ compactOperator D F F) (hF : IsCountablyGenerated D F) :
     ((P.changeCoeff ψ hψ hC).interiorTensor S χ hχ hK hF).IsUnitarilyEquivalent
       (P.interiorTensor S (χ.comp ψ) (fun b y ↦ by simp [hχ, hψ.map_apply])
-        (fun b ↦ by simpa using hK (ψ b)) hF) := by
-  exact isUnitarilyEquivalent_of_eqOn (compUnitary E ψ χ)
+        (fun b ↦ by simpa using hK (ψ b)) hF) :=
+  isUnitarilyEquivalent_of_eqOn (compUnitary E ψ χ)
     (s := Set.range fun p : E × C × F ↦ tmul _ χ (tmul E _ p.1 p.2.1) p.2.2)
     (fun _ _ h ↦ ext_tmul_tmul fun x c y ↦ h ⟨(x, c, y), rfl⟩)
     (Set.forall_mem_range.2 fun p ↦ by simp [hχ])
