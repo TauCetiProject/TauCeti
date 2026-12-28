@@ -99,6 +99,14 @@ theorem relRegularLaurentMap_comp {C : Submodule R (M × M)} {D : Submodule R (N
   simp only [relRegularLaurentMap_apply, LinearMap.comp_apply]
   rw [relRegularMap_comp hg hf, LinearMap.comp_apply]
 
+/-- The zero map induces the zero Laurent-linear map on regular quotients. -/
+@[simp]
+theorem relRegularLaurentMap_zero :
+    C.relRegularLaurentMap D 0 (RelMapsTo.zero C D) = 0 := by
+  apply LinearMap.ext
+  intro x
+  simp
+
 /-- The Laurent action on morphisms preserves addition. -/
 theorem relRegularLaurentMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     {f g : M →ₗ[R] N} (hf : C.RelMapsTo D f f) (hg : C.RelMapsTo D g g) :

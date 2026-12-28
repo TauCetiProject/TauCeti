@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Quiver.Symmetric
-public import TauCeti.RepresentationTheory.Quiver.Representation.Basic
+public import TauCeti.RepresentationTheory.Quiver.Representation.Morphism
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Laurent
 
 /-!
@@ -21,7 +21,7 @@ chain spaces record whether the sequence can be continued indefinitely or can
 be chosen eventually zero. Applying this in both directions gives the numerator
 and denominator of the periodic filtration functor.
 
-`periodicFiltration` is additive and takes values in Laurent modules, with the
+`periodicFiltrationFunctor` is additive and takes values in Laurent modules, with the
 variable acting by one traversal of the period. The natural isomorphism
 `periodicShiftIso` compares the functors for two choices of cut, and
 `periodicReverse` compares the two directions of traversal by Laurent inversion.
@@ -107,55 +107,28 @@ theorem wordRel_reverse (p : Path a b) :
 
 variable {M} {N : QuiverRep.{u, v, w, t} k Q}
 
-/-- The vertex component of a representation morphism, indexed by a doubled-quiver vertex. -/
-def vertexMap (f : M ⟶ N) (a : Symmetrify Q) : M.obj a →ₗ[k] N.obj a :=
-  (f.app a).hom
-
-/-- The vertex map is the linear map underlying the component at the indicated vertex. -/
-theorem vertexMap_def (f : M ⟶ N) (a : Symmetrify Q) :
-    vertexMap f a = (f.app a).hom := (rfl)
-
-@[simp]
-theorem vertexMap_id (M : QuiverRep.{u, v, w, t} k Q) (a : Symmetrify Q) :
-    vertexMap (𝟙 M) a = LinearMap.id := by
-  -- The vertex is indexed by `Symmetrify Q`, whereas natural transformations use `Paths Q`.
-  erw [vertexMap_def, NatTrans.id_app, ModuleCat.hom_id]
-
-@[simp]
-theorem vertexMap_comp {P : QuiverRep.{u, v, w, t} k Q} (f : M ⟶ N) (g : N ⟶ P)
-    (a : Symmetrify Q) :
-    vertexMap (f ≫ g) a = (vertexMap g a).comp (vertexMap f a) := by
-  simp only [vertexMap_def]
-  erw [NatTrans.comp_app, ModuleCat.hom_comp]
-
-@[simp]
-theorem vertexMap_add (f g : M ⟶ N) (a : Symmetrify Q) :
-    vertexMap (f + g) a = vertexMap f a + vertexMap g a := by
-  simp only [vertexMap_def]
-  erw [NatTrans.app_add, ModuleCat.hom_add]
-
 /-- A morphism of representations preserves the relation of each letter, direct or inverse. -/
 theorem relMapsTo_letterRel (f : M ⟶ N) (e : a ⟶ b) :
-    (letterRel M e).RelMapsTo (letterRel N e) (vertexMap f a) (vertexMap f b) := by
-  simp only [vertexMap_def]
-  -- The letter constructors use the underlying vertices in `Q`.
+    (letterRel M e).RelMapsTo (letterRel N e) (homVertex M N f a) (homVertex M N f b) := by
+  -- The letter equations use `Symmetrify.of.obj` on vertices of `Q`, so `erw` retypes
+  -- the endpoints of the doubled arrow before rewriting.
   cases e with
   | inl g =>
-    erw [letterRel_inl, letterRel_inl, LinearMap.relMapsTo_graph_iff]
-    simpa only [ModuleCat.hom_comp] using congrArg ModuleCat.Hom.hom (f.naturality g.toPath)
+    erw [letterRel_inl, letterRel_inl]
+    exact (LinearMap.relMapsTo_graph_iff _ _ _ _).mpr
+      (LinearMap.ext (homVertex_naturality M N f _ _ g))
   | inr g =>
     erw [letterRel_inr, letterRel_inr]
-    apply Submodule.RelMapsTo.relInv
-    erw [LinearMap.relMapsTo_graph_iff]
-    simpa only [ModuleCat.hom_comp] using congrArg ModuleCat.Hom.hom (f.naturality g.toPath)
+    exact Submodule.RelMapsTo.relInv <| (LinearMap.relMapsTo_graph_iff _ _ _ _).mpr
+      (LinearMap.ext (homVertex_naturality M N f _ _ g))
 
 /-- A morphism of representations preserves all word relations. -/
 theorem relMapsTo_wordRel (f : M ⟶ N) (p : Path a b) :
-    (wordRel M p).RelMapsTo (wordRel N p) (vertexMap f a) (vertexMap f b) := by
+    (wordRel M p).RelMapsTo (wordRel N p) (homVertex M N f a) (homVertex M N f b) := by
   induction p with
   | nil =>
-    rw [wordRel_nil, wordRel_nil, LinearMap.relMapsTo_graph_iff]
-    rw [LinearMap.comp_id, LinearMap.id_comp]
+    rw [wordRel_nil, wordRel_nil]
+    exact (LinearMap.relMapsTo_graph_iff _ _ _ _).mpr rfl
   | cons p e ih =>
     rw [wordRel_cons, wordRel_cons]
     exact ih.relComp (relMapsTo_letterRel f e)
@@ -252,44 +225,46 @@ section Laurent
 
 variable (R : Type u) [CommRing R]
 
-/-- The periodic filtration of a closed path `p` sends `V` to the regular quotient C♯/C♭
+/-- The periodic filtration functor of a closed path `p` sends `V` to the regular quotient C♯/C♭
 for C = `wordRel V p`. A morphism acts by the map induced by its component at `a`.
 Multiplication by the Laurent variable traverses the given period once. -/
 -- The object must reduce to the regular quotient for clients to use its representatives.
 @[expose]
-noncomputable def periodicFiltration (p : Path a a) :
+noncomputable def periodicFiltrationFunctor (p : Path a a) :
     QuiverRep.{u, v, w, t} R Q ⥤ ModuleCat.{t} R[T;T⁻¹] where
   obj V := ModuleCat.of _ (wordRel V p).RelRegular
   map {V W} f := ModuleCat.ofHom <|
-    (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a) (relMapsTo_wordRel f p)
+    (wordRel V p).relRegularLaurentMap (wordRel W p) (homVertex V W f a) (relMapsTo_wordRel f p)
+  -- Both laws use `using!` because `homVertex` uses `vertexSpace`, while the word relation
+  -- is stated on the definitionally equal objects of the representation.
   map_id V := by
-    simpa only [vertexMap_id, ModuleCat.ofHom_id] using
+    simpa only [homVertex_id V a, ModuleCat.ofHom_id] using!
       congrArg ModuleCat.ofHom (relRegularLaurentMap_id (wordRel V p))
   map_comp f g := by
-    simpa only [vertexMap_comp, ModuleCat.ofHom_comp] using congrArg ModuleCat.ofHom
+    simpa only [homVertex_comp f g a, ModuleCat.ofHom_comp] using! congrArg ModuleCat.ofHom
       (relRegularLaurentMap_comp (relMapsTo_wordRel g p) (relMapsTo_wordRel f p))
 
 variable {R} {V W : QuiverRep.{u, v, w, t} R Q}
 
-/-- The map of periodic filtrations is the Laurent-linear map induced at the chosen vertex. -/
+/-- On morphisms the periodic filtration functor acts by the map induced at the chosen vertex. -/
 @[simp]
-theorem periodicFiltration_map_hom (p : Path a a) (f : V ⟶ W) :
-    ((periodicFiltration R p).map f).hom =
-      (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a)
+theorem periodicFiltrationFunctor_map_hom (p : Path a a) (f : V ⟶ W) :
+    ((periodicFiltrationFunctor R p).map f).hom =
+      (wordRel V p).relRegularLaurentMap (wordRel W p) (homVertex V W f a)
         (relMapsTo_wordRel f p) := (rfl)
 
-/-- Evaluation of the map of periodic filtrations on the regular quotient. -/
-theorem periodicFiltration_map_hom_apply (p : Path a a) (f : V ⟶ W)
+/-- The periodic filtration functor acts on elements via the induced Laurent-linear map. -/
+theorem periodicFiltrationFunctor_map_hom_apply (p : Path a a) (f : V ⟶ W)
     (x : (wordRel V p).RelRegular) :
-    ((periodicFiltration R p).map f).hom x =
-      (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a)
+    ((periodicFiltrationFunctor R p).map f).hom x =
+      (wordRel V p).relRegularLaurentMap (wordRel W p) (homVertex V W f a)
         (relMapsTo_wordRel f p) x := (rfl)
 
 /-- Additivity gives compatibility with finite direct sums. -/
-instance (p : Path a a) : (periodicFiltration.{u, v, w, t} R p).Additive where
+instance (p : Path a a) : (periodicFiltrationFunctor.{u, v, w, t} R p).Additive where
   map_add {V W f g} := ModuleCat.hom_ext <| LinearMap.ext <|
     fun (x : (wordRel V p).RelRegular) => by
-      simp only [ModuleCat.hom_add, periodicFiltration_map_hom_apply, vertexMap_add]
+      simp only [ModuleCat.hom_add, periodicFiltrationFunctor_map_hom_apply, homVertex_add f g a]
       exact DFunLike.congr_fun (relRegularLaurentMap_add (relMapsTo_wordRel f p)
         (relMapsTo_wordRel g p)) x
 
@@ -321,6 +296,7 @@ theorem periodicShift_symm_apply (p : Path a b) (q : Path b a)
     relRegularLaurentCongr_apply]
 
 /-- Shifting the cut past both pieces multiplies by the Laurent variable. -/
+@[simp]
 theorem periodicShift_periodicShift (p : Path a b) (q : Path b a)
     (x : (wordRel V (p.comp q)).RelRegular) :
     periodicShift V q p (periodicShift V p q x) = (T 1 : R[T;T⁻¹]) • x := by
@@ -356,9 +332,9 @@ variable {V}
 /-- Reversal commutes with maps of representations. -/
 theorem periodicReverse_naturality (f : V ⟶ W) (p : Path a a)
     (x : (wordRel V p.reverse).RelRegular) :
-    periodicReverse W p (((periodicFiltration R p.reverse).map f).hom x) =
-      ((periodicFiltration R p).map f).hom (periodicReverse V p x) := by
-  simp only [periodicReverse, LinearEquiv.trans_apply, periodicFiltration_map_hom_apply]
+    periodicReverse W p (((periodicFiltrationFunctor R p.reverse).map f).hom x) =
+      ((periodicFiltrationFunctor R p).map f).hom (periodicReverse V p x) := by
+  simp only [periodicReverse, LinearEquiv.trans_apply, periodicFiltrationFunctor_map_hom_apply]
   rw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_reverse V p)
     (wordRel_reverse W p) (relMapsTo_wordRel f p.reverse) x]
   exact relInvRegularLaurentEquiv_relRegularLaurentMap _ _ _ (relMapsTo_wordRel f p) _
@@ -366,11 +342,11 @@ theorem periodicReverse_naturality (f : V ⟶ W) (p : Path a a)
 /-- Moving the cut commutes with maps of representations. -/
 theorem periodicShift_naturality (f : V ⟶ W) (p : Path a b) (q : Path b a)
     (x : (wordRel V (p.comp q)).RelRegular) :
-    periodicShift W p q (((periodicFiltration R (p.comp q)).map f).hom x) =
-      ((periodicFiltration R (q.comp p)).map f).hom (periodicShift V p q x) := by
+    periodicShift W p q (((periodicFiltrationFunctor R (p.comp q)).map f).hom x) =
+      ((periodicFiltrationFunctor R (q.comp p)).map f).hom (periodicShift V p q x) := by
   have hp := relMapsTo_wordRel f p
   have hq := relMapsTo_wordRel f q
-  simp only [periodicShift, LinearEquiv.trans_apply, periodicFiltration_map_hom_apply]
+  simp only [periodicShift, LinearEquiv.trans_apply, periodicFiltrationFunctor_map_hom_apply]
   rw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V p q)
       (wordRel_comp W p q) (relMapsTo_wordRel f (p.comp q)) x,
     ← relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V q p).symm
@@ -379,7 +355,7 @@ theorem periodicShift_naturality (f : V ⟶ W) (p : Path a b) (q : Path b a)
 
 /-- Cyclically permuting the two pieces gives naturally isomorphic functors. -/
 noncomputable def periodicShiftIso (R : Type u) [CommRing R] (p : Path a b) (q : Path b a) :
-    periodicFiltration.{u, v, w, t} R (p.comp q) ≅ periodicFiltration R (q.comp p) :=
+    periodicFiltrationFunctor.{u, v, w, t} R (p.comp q) ≅ periodicFiltrationFunctor R (q.comp p) :=
   NatIso.ofComponents (fun V => (periodicShift V p q).toModuleIso) (by
     intro V W f
     apply ModuleCat.hom_ext
