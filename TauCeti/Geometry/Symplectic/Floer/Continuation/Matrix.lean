@@ -21,10 +21,11 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 # The matrix of the mod-two continuation map
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, let `(J, K_s, K_t)` be Floer data on
-the cylinder that interpolate between the data of two Hamiltonians `H₋` and `H₊`, and let `B` be a
-subset of `V`. The matrix `TauCeti.SymplecticForm.continuationMatrix` has its rows indexed by the
-one-periodic orbits of `H₋` in `B` and its columns by those of `H₊`. Its entry at `(x₋, x₊)` is the
-number modulo two of the Floer cylinders from `x₋` to `x₊` with values in `B`
+the cylinder, meant to interpolate between the data of two Hamiltonians `H₋` and `H₊` (the
+definition does not require this), and let `B` be a subset of `V`. The matrix
+`TauCeti.SymplecticForm.continuationMatrix` has its rows indexed by the one-periodic orbits of
+`H₋` in `B` and its columns by those of `H₊`. Its entry at `(x₋, x₊)` is the number modulo two of
+the Floer cylinders from `x₋` to `x₊` with values in `B`
 (`TauCeti.SymplecticForm.connectingCylinderSet`) if the two orbits have the same Conley–Zehnder
 index, and zero otherwise. A row vector `f` of coefficients of the orbits of `H₋` is mapped to the
 row vector `f ᵥ* M`. This is the continuation map on the generators of the mod-two Floer complexes.
@@ -80,12 +81,13 @@ section Defs
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 open scoped Classical in
-/-- **The matrix of the mod-two continuation map** of Floer data `(J, K_s, K_t)` between the
-Hamiltonians `H₋` and `H₊`, for solutions with values in `B`. The rows are indexed by the
-one-periodic orbits of `H₋` in `B` and the columns by those of `H₊`. The entry at `(x, y)` is the
-number modulo two of the Floer cylinders in `B` from `x` to `y` if `x` and `y` have the same
-Conley–Zehnder index, and zero otherwise. The count is `Nat.card`, which is zero for an infinite
-set; for regular data the set is finite. -/
+/-- **The matrix of the mod-two continuation map** of Floer data `(J, K_s, K_t)` from the
+Hamiltonian `H₋` to the Hamiltonian `H₊`, for solutions with values in `B`. The rows are indexed by
+the one-periodic orbits of `H₋` in `B` and the columns by those of `H₊`. The entry at `(x, y)` is
+the number modulo two of the Floer cylinders in `B` from `x` to `y` if `x` and `y` have the same
+Conley–Zehnder index, and zero otherwise. The data `(J, K_s, K_t)` are not required to interpolate
+between `H₋` and `H₊`. The count is `Nat.card`, which is zero for an infinite set; under the
+hypotheses of `finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq` the set is finite. -/
 noncomputable def continuationMatrix (ω : SymplecticForm V)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ) {Hm Hp : ℝ → V → ℝ}
     (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp)) (B : Set V) :
