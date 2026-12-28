@@ -79,9 +79,11 @@ algebra map `R → (ι → A)` of the product algebra.
   simultaneous values.
 * `AlgHom.exists_apply_eq_comp_of_entries`: an algebra map `(ι → T) →ₐ[T] (κ → T)` whose matrix
   entries are all `0` or `1` is induced by a map `κ → ι`.
-* `AlgHom.exists_eq_comp_piEvalAlgHom`: an algebra homomorphism from a finite product of algebras
-  into a domain factors through one of the projections.
-* `RingHom.exists_comp_evalRingHom_eq`: the same for homomorphisms of semirings.
+* `AlgHom.exists_eq_comp_piEvalAlgHom_of_mul_eq_zero`, `AlgHom.exists_eq_comp_piEvalAlgHom`: an
+  algebra homomorphism from a finite product of algebras into an algebra without nontrivial
+  idempotents, for example a domain, factors through one of the projections.
+* `RingHom.exists_comp_evalRingHom_eq`: the version for homomorphisms of semirings into a nontrivial
+  semiring without zero divisors.
 * `AlgHom.sigmaEquivPi`: maps from a finite product into a nontrivial semiring without zero divisors
   are precisely maps from one factor, precomposed with its projection.
 * `AlgHom.finsum_apply_pi`: `∑_{φ : ∏ Aᵢ → B} φ x = ∑ᵢ ∑_{σ : Aᵢ → B} σ (xᵢ)`.
@@ -214,13 +216,16 @@ theorem exists_apply_eq_comp_of_entries {T ι κ : Type*} [CommSemiring T] [Nont
   simp [h0]
 
 
-/-- **An algebra homomorphism from a finite product into a domain factors through a projection.**
-For a finite family of `R`-algebras `A i` and an `R`-algebra `B` without zero divisors, every
-`φ : (Π i, A i) →ₐ[R] B` is `ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. This
-generalises Mathlib's `AlgHom.eq_piEvalAlgHom`, the case `A i = B = R`. -/
-theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
-    {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*} [Semiring B]
-    [Algebra R B] [NoZeroDivisors B] [Nontrivial B] (φ : (Π i, A i) →ₐ[R] B) :
+/-- **An algebra homomorphism from a finite product into an algebra without nontrivial idempotents
+factors through a projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial
+`R`-algebra in which `1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B`
+this means that `0` and `1` are its only idempotents. Then every `φ : (Π i, A i) →ₐ[R] B` is
+`ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. -/
+theorem exists_eq_comp_piEvalAlgHom_of_mul_eq_zero {R ι : Type*} [CommSemiring R]
+    [_root_.Finite ι] {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*}
+    [Semiring B] [Algebra R B] [Nontrivial B]
+    (hB : ∀ a b : B, a * b = 0 → a + b = 1 → a = 0 ∨ b = 0)
+    (φ : (Π i, A i) →ₐ[R] B) :
     ∃ i, ∃ ψ : A i →ₐ[R] B, φ = ψ.comp (Pi.evalAlgHom R A i) := by
   classical
   have := Fintype.ofFinite ι
@@ -230,16 +235,23 @@ theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Fini
   obtain ⟨i, hi⟩ : ∃ i, φ (Pi.single i 1) ≠ 0 := by
     by_contra! h
     simp_all
-  have h2 : ∀ j ≠ i, φ (Pi.single j 1) = 0 := by
-    refine fun j hj ↦ (eq_zero_or_eq_zero_of_mul_eq_zero ?_).resolve_left hi
-    rw [← map_mul]
-    convert map_zero φ
+  have hadd : φ (Pi.single i 1) + φ (Function.update 1 i 0) = 1 := by
+    rw [← map_add, ← map_one φ]
+    congr 1
     ext k
-    by_cases hk : k = i
-    · subst hk
-      simp [hj]
-    · simp [hk]
-  have h3 : φ (Pi.single i 1) = 1 := by rwa [Fintype.sum_eq_single i h2] at h1
+    obtain rfl | hk := eq_or_ne k i <;> simp [*]
+  have h0 : φ (Function.update 1 i 0) = 0 := (hB _ _ (by
+    rw [← map_mul, ← map_zero φ]
+    congr 1
+    ext k
+    obtain rfl | hk := eq_or_ne k i <;> simp [*]) hadd).resolve_left hi
+  have h3 : φ (Pi.single i 1) = 1 := by rwa [h0, add_zero] at hadd
+  have h2 : ∀ j ≠ i, φ (Pi.single j 1) = 0 := by
+    intro j hj
+    rw [← mul_zero (φ (Pi.single j 1)), ← h0, ← map_mul]
+    congr 1
+    ext k
+    obtain rfl | hk := eq_or_ne k i <;> simp [hj.symm, *]
   -- `φ` only sees the `i`-th coordinate: the other summands of `x` are killed by `Pi.single j 1`.
   have h4 (x : Π i, A i) : φ x = φ (Pi.single i (x i)) := by
     conv_lhs => rw [← Finset.univ_sum_single x, map_sum]
@@ -253,6 +265,16 @@ theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Fini
       map_add' a b := by rw [Pi.single_add, map_add]
       commutes' r := by rw [← Pi.algebraMap_apply ι A r i, ← h4, AlgHom.commutes] },
     AlgHom.ext h4⟩
+
+/-- **An algebra homomorphism from a finite product into a domain factors through a projection.**
+For a finite family of `R`-algebras `A i` and an `R`-algebra `B` without zero divisors, every
+`φ : (Π i, A i) →ₐ[R] B` is `ψ ∘ Pi.evalAlgHom R A i` for some `i` and `ψ : A i →ₐ[R] B`. This
+generalises Mathlib's `AlgHom.eq_piEvalAlgHom`, the case `A i = B = R`. -/
+theorem exists_eq_comp_piEvalAlgHom {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
+    {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {B : Type*} [Semiring B]
+    [Algebra R B] [NoZeroDivisors B] [Nontrivial B] (φ : (Π i, A i) →ₐ[R] B) :
+    ∃ i, ∃ ψ : A i →ₐ[R] B, φ = ψ.comp (Pi.evalAlgHom R A i) :=
+  exists_eq_comp_piEvalAlgHom_of_mul_eq_zero (fun _ _ h _ ↦ eq_zero_or_eq_zero_of_mul_eq_zero h) φ
 
 /-- Maps from a finite product into a nontrivial domain are precisely maps from one factor,
 precomposed with the corresponding projection. This includes the empty product, which has no

@@ -22,7 +22,9 @@ class is hereditary, and it has joint embedding or amalgamation exactly when the
 satisfy the corresponding condition. For heredity, the condition is that every finitely generated
 substructure of a representative is isomorphic to a representative. A countable family has
 countably many isomorphism classes in its closure. So the closure of a countable nonempty family
-satisfying these conditions is a Fraïssé class (`isFraisse_representativeClass`).
+satisfying these conditions is a Fraïssé class (`isFraisse_representativeClass`). Conversely,
+every nonempty isomorphism-invariant class with countably many isomorphism classes, in particular
+every Fraïssé class, is the closure of a sequence (`exists_representativeClass_eq`).
 
 When the age of a structure `M` lies in the closure, every finite tuple of `M`, repeated
 coordinates allowed, factors through an embedding of some representative, and injective tuples
@@ -53,6 +55,8 @@ decision procedure for isomorphism is needed, and no canonical representative is
   are equivalent to conditions on the representatives.
 * `FirstOrder.Language.representativeClass_countable_quotient`: a countable family has countably
   many isomorphism classes in its closure.
+* `FirstOrder.Language.exists_representativeClass_eq`: conversely, a nonempty
+  isomorphism-invariant class with countably many isomorphism classes is the closure of a sequence.
 * `FirstOrder.Language.isFraisse_representativeClass`: the closure of a countable nonempty family
   satisfying the representative conditions is a Fraïssé class.
 * `FirstOrder.Language.exists_factor_tuple_of_age_subset` and
@@ -166,6 +170,24 @@ theorem representativeClass_countable_quotient [Countable I] :
   apply (Set.countable_range (fun i => Quotient.mk' (F i))).mono
   rintro _ ⟨M, ⟨i, ⟨e⟩⟩, rfl⟩
   exact ⟨i, Quotient.sound ⟨e.symm⟩⟩
+
+/-- **Countable representatives.** A nonempty class of structures that is invariant under
+isomorphism and has countably many isomorphism classes is the isomorphism closure of a sequence of
+structures. -/
+theorem exists_representativeClass_eq {K : Set (Bundled.{w} L.Structure)}
+    (hK : ∀ M N : Bundled.{w} L.Structure, Nonempty (M ≃[L] N) → M ∈ K → N ∈ K)
+    (hcount : (Quotient.mk' '' K).Countable) (hne : K.Nonempty) :
+    ∃ G : ℕ → Bundled.{w} L.Structure, representativeClass G = K := by
+  -- The representatives are Mathlib's chosen representatives `Quotient.out` of the isomorphism
+  -- classes, so no decision procedure for isomorphism is involved.
+  obtain ⟨q, hq⟩ := hcount.exists_eq_range (hne.image _)
+  have hmem n : (q n).out ∈ K := by
+    obtain ⟨M, hM, hMq⟩ : q n ∈ Quotient.mk' '' K := hq ▸ Set.mem_range_self n
+    exact hK M _ (Quotient.exact (hMq.trans (q n).out_eq.symm)) hM
+  refine ⟨fun n => (q n).out, Set.Subset.antisymm (fun M ⟨n, ⟨e⟩⟩ => hK _ _ ⟨e.symm⟩ (hmem n))
+    fun M hM => ?_⟩
+  obtain ⟨n, hn⟩ : Quotient.mk' M ∈ Set.range q := hq ▸ Set.mem_image_of_mem _ hM
+  exact ⟨n, Quotient.exact (hn.symm.trans (q n).out_eq.symm)⟩
 
 /-- **Hereditary property.** The isomorphism closure is hereditary exactly when every finitely
 generated substructure of a representative is isomorphic to a representative. -/

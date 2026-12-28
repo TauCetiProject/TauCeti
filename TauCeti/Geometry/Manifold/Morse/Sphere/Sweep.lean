@@ -29,7 +29,7 @@ sending `(t, w)` to the point of the trajectory `w` of height `1 - 2t`, the poin
 to the north pole and `t = 1` to the south pole. It is meant to be compared with the sweep of the
 paths of the entry of the Barraud–Cornea cocycle of the height function from the north to the south
 pole: the coefficient of that entry on the attaching cycle of the top cell of the sphere is the
-coordinate of minus its sweep on the characteristic cube in the relative homology `Hₙ(Sⁿ, {b})`
+coordinate of its sweep on the characteristic cube in the relative homology `Hₙ(Sⁿ, {b})`
 relative to the base point `b`
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). That
 comparison is made in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.AttachingCoefficient`, from the

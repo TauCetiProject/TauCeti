@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -53,6 +54,10 @@ and positive semidefiniteness and monotonicity of the updates follow. The inform
 * `Matrix.PosSemidef.measurementUpdate` and `Matrix.PosSemidef.riccatiMap`: the updates preserve
   positive semidefiniteness; `Matrix.PosSemidef.posDef_riccatiMap`: a positive definite process
   noise makes the Riccati map positive definite.
+* `Matrix.innovationCov_replicateRow`, `Matrix.kalmanGain_replicateRow` and
+  `Matrix.IsSymm.measurementUpdate_replicateRow`: the filter for a scalar observation, whose update
+  subtracts a matrix of rank at most one; `Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec`: the
+  updated covariance is positive semidefinite.
 * `Matrix.measurementUpdate_sub_posSemidef` and `Matrix.riccatiMap_sub_posSemidef`: the updates
   are monotone in the Loewner order.
 * `Matrix.inv_measurementUpdate`, `Matrix.kalmanGain_eq_measurementUpdate_mul` and
@@ -360,6 +365,59 @@ theorem PosSemidef.posDef_riccatiMap (hP : P.PosSemidef) (hQ : Q.PosDef) (hR : R
   exact (hP.measurementUpdate hR C).posDef_timeUpdate hQ A
 
 end Positivity
+
+/-! ### A scalar observation
+
+For one real observation `x ⬝ᵥ z` of the state `z`, with noise variance `v`, the innovation
+covariance is the number `s = v + x ⬝ᵥ P *ᵥ x`, and the update subtracts a matrix of rank at most
+one. The observations are indexed by any type `κ` with one element. -/
+
+section ScalarObservation
+
+variable {P : Matrix ι ι ℝ}
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- The innovation covariance of a scalar observation is `v + x ⬝ᵥ P *ᵥ x`. For an arbitrary index
+type `κ`, this is the covariance of copies of one observation, with every entry of the noise
+covariance equal to `v`. -/
+theorem innovationCov_replicateRow (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ) :
+    innovationCov (replicateRow κ x) (of fun _ _ ↦ v) P =
+      of fun _ _ ↦ v + x ⬝ᵥ P *ᵥ x := by
+  rw [innovationCov_def, Matrix.mul_assoc, transpose_replicateRow, ← replicateCol_mulVec,
+    replicateRow_mul_replicateCol, of_add_of]
+  simp only [Pi.add_def, add_comm]
+
+/-- The Kalman gain of a scalar observation is `s⁻¹ • P *ᵥ x`, with `s` the innovation
+covariance. -/
+theorem kalmanGain_replicateRow [Unique κ] (x : ι → ℝ) (v : ℝ) (P : Matrix ι ι ℝ) :
+    kalmanGain (replicateRow κ x) (of fun _ _ ↦ v) P =
+      replicateCol κ ((v + x ⬝ᵥ P *ᵥ x)⁻¹ • P *ᵥ x) := by
+  rw [kalmanGain_def, innovationCov_replicateRow, transpose_replicateRow, ← replicateCol_mulVec]
+  ext i j
+  simp [Matrix.mul_apply, Subsingleton.elim j default, mul_comm]
+
+/-- The measurement update of a symmetric covariance `P` by a scalar observation subtracts a
+matrix of rank at most one. -/
+theorem IsSymm.measurementUpdate_replicateRow [Unique κ] (hP : P.IsSymm) (x : ι → ℝ) (v : ℝ) :
+    Matrix.measurementUpdate (replicateRow κ x) (of fun _ _ ↦ v) P =
+      P - (v + x ⬝ᵥ P *ᵥ x)⁻¹ • vecMulVec (P *ᵥ x) (P *ᵥ x) := by
+  rw [measurementUpdate_def, kalmanGain_replicateRow, Matrix.mul_assoc, ← replicateRow_vecMul,
+    ← mulVec_transpose, hP.eq, ← smul_vecMulVec, vecMulVec_eq κ]
+  -- The two products differ only in the `Fintype κ` instance.
+  congr!
+
+/-- The updated covariance `P - (P x) (P x)ᵀ / (v + x ⬝ P x)` after a scalar observation with noise
+variance `v ≥ 0` is positive semidefinite. -/
+theorem PosSemidef.sub_inv_smul_vecMulVec_mulVec (hP : P.PosSemidef) (x : ι → ℝ)
+    {v : ℝ} (hv : 0 ≤ v) :
+    (P - (v + x ⬝ᵥ P *ᵥ x)⁻¹ • vecMulVec (P *ᵥ x) (P *ᵥ x)).PosSemidef := by
+  have hR : (of fun _ _ ↦ v : Matrix Unit Unit ℝ).PosSemidef := by
+    rw [← diagonal_unique fun _ : Unit ↦ v]
+    exact PosSemidef.diagonal fun _ ↦ hv
+  rw [← hP.isHermitian.isSymm.measurementUpdate_replicateRow (κ := Unit) x v]
+  exact hP.measurementUpdate hR _
+
+end ScalarObservation
 
 /-! ### Monotonicity -/
 
