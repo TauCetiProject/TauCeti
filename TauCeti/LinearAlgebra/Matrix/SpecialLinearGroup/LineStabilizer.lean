@@ -30,15 +30,15 @@ that is finitely generated as an additive group. Then the stabilizer in `SL(2, A
 line need not form a free module, and the stabilizer need not be conjugate to the group of upper
 triangular matrices.
 
-Choose `v = (x, y) ∈ A²` on the line, with `x ≠ 0`. A matrix `g` in the stabilizer multiplies `v` by
-a unit of the integral closure of `A` in `K`, and these units form a finitely generated group by
-Dirichlet's theorem for `S`-units. The kernel of this character, the group of matrices fixing `v`,
-is identified with an ideal `I` of `A` by the upper right entry. The group `I` is not finitely
-generated in general: for `A = ℤ[1/p]` it is isomorphic to `ℤ[1/p]`. It is however contained in a
-finitely generated subgroup of the stabilizer. Some power `c = s ^ m`, `m > 0`, is
-congruent to `1` modulo `x`, and then `v` is an eigenvector with eigenvalue `c` of a lower
-triangular matrix `h`. Conjugation by `h` acts on `I` as multiplication by `c ^ 2`, so `h` and
-finitely many elements of `I` generate a group containing `I`.
+After conjugating by a transvection if necessary, the line contains a vector `v = (x, y) ∈ A²` with
+`x ≠ 0`. A matrix `g` in the stabilizer multiplies `v` by a unit of the integral closure of `A` in
+`K`, and these units form a finitely generated group by Dirichlet's theorem for `S`-units. The
+kernel of this character, the group of matrices fixing `v`, is identified with an ideal `I` of `A`
+by the upper right entry. The group `I` is not finitely generated in general: for `A = ℤ[1/p]` it is
+isomorphic to `ℤ[1/p]`. It is however contained in a finitely generated subgroup of the stabilizer.
+Some power `c = s ^ m`, `m > 0`, is congruent to `1` modulo `x`, and then `v` is an eigenvector with
+eigenvalue `c` of a lower triangular matrix `h`. Conjugation by `h` acts on `I` as multiplication by
+`c ^ 2`, so `h` and finitely many elements of `I` generate a group containing `I`.
 
 ## Main results
 
