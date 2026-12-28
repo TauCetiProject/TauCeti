@@ -107,7 +107,7 @@ theorem not_dvd_index_of_pow_eq_of_dvd (hθ : θ.val ^ n = m) (hm : Squarefree m
     (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ by simp)
   · rw [minpoly_int_eq_X_pow_sub_C hθ hm hu]
     simp
-  · refine fun _ ↦ Or.inr fun hX ↦ ?_
+  · refine fun _ _ ↦ Or.inr fun hX ↦ ?_
     obtain ⟨j, rfl⟩ : (p : ℤ) ∣ k := by
       simpa [X_dvd_iff, ZMod.intCast_zmod_eq_zero_iff_dvd] using hX
     exact hpZ.not_isUnit (hm p ⟨j, by ring⟩)
