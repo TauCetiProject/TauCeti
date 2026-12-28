@@ -9,9 +9,11 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import TauCeti.GroupTheory.Index.SupZMultiples
+import TauCeti.GroupTheory.Index.Sup.ZMultiples
 import TauCeti.LinearAlgebra.AffineSpace.Span
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Simplices between two canonical triangulations
@@ -58,25 +60,6 @@ variable {n : ℕ} {E : Type*} [AddCommGroup E] [DecidableEq E] {v : Fin (n + 1)
 
 namespace TauCeti
 
-omit [DecidableEq E] in
-/-- The image of a staircase vertex under `x ↦ ∑ i, x i • v i`: the image of the base point plus the
-steps `v j - v (j + 1)` taken before the position `t`. -/
-private theorem sum_kuhnVertex_smul (v : Fin (n + 1) → E) (z : Fin (n + 1) → ℤ)
-    (σ : Equiv.Perm (Fin n)) (t : Fin (n + 1)) :
-    ∑ i, kuhnVertex z σ t i • v i = ∑ i, z i • v i +
-      ∑ j, (if (σ.symm j).castSucc < t then 1 else 0 : ℤ) • (v j.castSucc - v j.succ) := by
-  have hstep (j : Fin n) : ∑ i, kuhnStep j i • v i = v j.castSucc - v j.succ := by
-    simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
-  induction t using Fin.induction with
-  | zero => simp
-  | succ t ih =>
-    have hlt (j : Fin n) : (if (σ.symm j).castSucc < t.succ then 1 else 0 : ℤ) =
-        (if (σ.symm j).castSucc < t.castSucc then 1 else 0) + if j = σ t then 1 else 0 := by
-      have h : σ.symm j = t ↔ j = σ t := Equiv.symm_apply_eq σ
-      grind
-    simp only [kuhnVertex_succ, Pi.add_apply, add_smul, sum_add_distrib, ih, hstep, hlt, add_assoc]
-    simp
-
 /-- Let `S` consist of vertices of a translated staircase, and let `x₀` be its first point. The
 differences `x - x₀` are integer combinations of the steps `v j - v (j + 1)`. The coefficients of a
 step are `0` up to a position on the staircase and `1` after it (or `0` throughout, if the step is
@@ -108,18 +91,7 @@ private theorem exists_matrix_of_subset_image_kuhnCellVertices
     have := hmin x hx
     grind
 
-/-- The differences with a point `x₀` of `S` and a point `y₀` of `T` span the sum of the two vector
-spans. -/
-private theorem span_range_sumElim_sub (R : Type*) [Ring R] [Module R E] {x₀ y₀ : E}
-    (hx₀ : x₀ ∈ S) (hy₀ : y₀ ∈ T) :
-    Submodule.span R (Set.range (Sum.elim (fun x : ↥(S.erase x₀) ↦ (x : E) - x₀)
-      fun y : ↥(T.erase y₀) ↦ (y : E) - y₀)) =
-      vectorSpan R (S : Set E) ⊔ vectorSpan R (T : Set E) := by
-  rw [vectorSpan_eq_span_vsub_finset_right_ne R hx₀, vectorSpan_eq_span_vsub_finset_right_ne R hy₀,
-    ← Submodule.span_union, Set.Sum.elim_range]
-  congr 2 <;> ext <;> simp [and_comm]
-
-variable {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [Module 𝕜 E]
+variable {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜] [Module 𝕜 E]
 
 /-- The heart of the matter: `S` and `T` together have at most `n` differences with their first
 points. If these span a space of dimension `n`, they generate the same group as the steps
@@ -132,27 +104,32 @@ private theorem vectorSpan_int_sup_of_le_finrank
     vectorSpan ℤ (S : Set E) ⊔ vectorSpan ℤ (T : Set E) = vectorSpan ℤ (Set.range v) := by
   obtain ⟨x₀, hx₀, A, t, hA, hAS⟩ := exists_matrix_of_subset_image_kuhnCellVertices hS hSne
   obtain ⟨y₀, hy₀, B, t', hB, hBT⟩ := exists_matrix_of_subset_image_kuhnCellVertices hT hTne
-  let u : ↥(S.erase x₀) ⊕ ↥(T.erase y₀) → E := Sum.elim (· - x₀) (· - y₀)
-  have hcardu : Fintype.card (↥(S.erase x₀) ⊕ ↥(T.erase y₀)) ≤ n := by
+  let u : ↥(S \ {x₀} : Set E) ⊕ ↥(T \ {y₀} : Set E) → E :=
+    Sum.elim (fun x ↦ (x : E) -ᵥ x₀) fun y ↦ (y : E) -ᵥ y₀
+  have hcardu : Fintype.card (↥(S \ {x₀} : Set E) ⊕ ↥(T \ {y₀} : Set E)) ≤ n := by
     have := card_pos.2 hSne
     have := card_pos.2 hTne
-    simp only [Fintype.card_sum, Fintype.card_coe, card_erase_of_mem hx₀, card_erase_of_mem hy₀]
+    rw [Fintype.card_sum, Fintype.card_eq_nat_card, Fintype.card_eq_nat_card, Nat.card_coe_set_eq,
+      Nat.card_coe_set_eq, Set.ncard_sdiff_singleton_of_mem (mem_coe.2 hx₀),
+      Set.ncard_sdiff_singleton_of_mem (mem_coe.2 hy₀), Set.ncard_coe_finset,
+      Set.ncard_coe_finset]
     omega
-  have hle : n ≤ (Set.range u).finrank 𝕜 := by rwa [Set.finrank, span_range_sumElim_sub 𝕜 hx₀ hy₀]
+  have hle : n ≤ (Set.range u).finrank 𝕜 := by
+    rwa [Set.finrank, span_range_sumElim_vsub (mem_coe.2 hx₀) (mem_coe.2 hy₀)]
   have hli : LinearIndependent ℤ u :=
     (linearIndependent_iff_card_le_finrank_span.2 (hcardu.trans hle)).restrict_scalars' ℤ
   -- The coefficients of the `u i` form a totally unimodular matrix.
   let M := (Matrix.fromRows A B).submatrix
-    (Sum.map (fun x : ↥(S.erase x₀) ↦ t x) fun y : ↥(T.erase y₀) ↦ t' y) id
+    (Sum.map (fun x : ↥(S \ {x₀} : Set E) ↦ t x) fun y : ↥(T \ {y₀} : Set E) ↦ t' y) id
   have hu : u = fun i ↦ ∑ j, M i j • (v j.castSucc - v j.succ) := by
     ext (x | y)
-    · exact hAS x (mem_of_mem_erase x.property)
-    · exact hBT y (mem_of_mem_erase y.property)
+    · exact hAS x x.property.1
+    · exact hBT y y.property.1
   have hM : M.IsTotallyUnimodular :=
     (Matrix.isTotallyUnimodular_fromRows_of_col_eq_indicator_isUpperSet hA hB).submatrix _ _
   have key := hM.span_range_sum_smul_eq
     (by simpa using hle.trans (finrank_range_le_card u)) (hu ▸ hli)
-  rw [← hu, span_range_sumElim_sub ℤ hx₀ hy₀] at key
+  rw [← hu, span_range_sumElim_vsub (mem_coe.2 hx₀) (mem_coe.2 hy₀)] at key
   rw [key]
   refine le_antisymm (Submodule.span_le.2 ?_) ?_
   · rintro _ ⟨j, rfl⟩
@@ -215,8 +192,7 @@ private theorem sub_notMem_and_card_add_le_and_sup_eq
   have hfin : finrank 𝕜 (vectorSpan 𝕜 (S ∪ T : Set E)) ≤
       finrank 𝕜 ↥(vectorSpan 𝕜 (S : Set E) ⊔ vectorSpan 𝕜 (T : Set E)) + 1 := by
     rw [vectorSpan_union_of_mem (mem_coe.2 hx) (mem_coe.2 hy)]
-    exact (Submodule.finrank_add_le_finrank_add_finrank _ _).trans
-      (Nat.add_le_add_left ((finrank_span_le_card _).trans (by simp)) _)
+    exact Submodule.finrank_sup_span_singleton_le _ _
   have := Submodule.finrank_mono hle
   rw [card_union_of_disjoint hdisj] at hU hcard
   exact ⟨hnot hx hy, by omega, by omega, Submodule.eq_of_le_of_finrank_le hle (by omega)⟩
@@ -242,11 +218,12 @@ end TauCeti
 open TauCeti
 
 /-- **The index of a simplex between two canonical cells.** Let `v 0, …, v n` and `p` be points of
-`L`, and let `S ∪ T` be an affinely independent set of at least `n + 2` points of `L`, with `S` and
-`T` contained in canonical cells of `v`, up to translation. If the difference `y - x` of a point of
-`T` and a point of `S` is `r • (p - v i)` modulo the differences of the points `v i`, the index of
-`S ∪ T` is `|r|` times the index of `{v 0, …, v n, p}`. Here `r` is the difference of the
-coordinates of `y` and `x` at `p`, in barycentric coordinates for `v 0, …, v n, p`. -/
+`L`, and let `S ∪ T` be an affinely independent set of at least `n + 2` points of `L`, where `S` and
+`T` consist of vertices of two canonical cells of `v`, up to translation. If the difference `y - x`
+of a point of `T` and a point of `S` is `r • (p - v i)` modulo the real span of the differences of
+the points `v i`, the index of `S ∪ T` is `|r|` times the index of `{v 0, …, v n, p}`. If `x` and
+`y` lie in the affine span of affinely independent points `v 0, …, v n, p`, then `r` is the
+difference of their barycentric coordinates at `p`. -/
 theorem Submodule.latticeIndex_union_of_subset_image_kuhnCellVertices [Module ℝ E]
     {L : Submodule ℤ E} {p : E} (hv : ∀ i, v i ∈ L) (hp : p ∈ L)
     (hSL : (S : Set E) ⊆ L) (hTL : (T : Set E) ⊆ L)
@@ -266,35 +243,34 @@ theorem Submodule.latticeIndex_union_of_subset_image_kuhnCellVertices [Module �
     exact hyx (by simpa using hr)
   have hdir : vectorSpan ℝ (S ∪ T : Set E) = vectorSpan ℝ (Set.range v ∪ {p}) := by
     rw [vectorSpan_union_of_mem (mem_coe.2 hx) (mem_coe.2 hy), hV,
-      vectorSpan_union_of_mem hvi (Set.mem_singleton p), vectorSpan_singleton, sup_bot_eq]
-    refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_) <;>
-      simp only [Submodule.span_singleton_le_iff_mem, vsub_eq_sub]
-    · rw [← sub_add_cancel (y - x) (r • (p - v i))]
-      exact Submodule.add_mem_sup hr (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-    · rw [← Submodule.smul_mem_iff _ hr0, ← sub_sub_cancel (y - x) (r • (p - v i))]
-      exact sub_mem (Submodule.mem_sup_right (Submodule.mem_span_singleton_self _))
-        (Submodule.mem_sup_left hr)
+      vectorSpan_union_of_mem hvi (Set.mem_singleton p), vectorSpan_singleton, sup_bot_eq,
+      vsub_eq_sub, vsub_eq_sub, Submodule.sup_span_singleton_eq_of_sub_mem hr,
+      Submodule.span_singleton_smul_eq hr0.isUnit]
   have hdir' : L.directionLattice (S ∪ T) = L.directionLattice (insert p (univ.image v)) := by
     rw [L.directionLattice_def, L.directionLattice_def, hcoe, coe_union, hdir]
-  rw [L.latticeIndex_def, L.latticeIndex_def, hdir', L.edgeLattice_eq_vectorSpan_int (S ∪ T)
-    (by simp [hSL, hTL]), L.edgeLattice_eq_vectorSpan_int _
-    (by rw [hcoe]; exact Set.union_subset hvL (Set.singleton_subset_iff.2 hp)), hcoe,
-    coe_union, vectorSpan_int_union_of_subset_image_kuhnCellVertices hS hT hind hcard hx hy,
-    vectorSpan_union_of_mem hvi (Set.mem_singleton p), vectorSpan_singleton, sup_bot_eq,
-    Submodule.sup_toAddSubgroup, Submodule.sup_toAddSubgroup,
-    Submodule.span_singleton_toAddSubgroup_eq_zmultiples,
-    Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
+  -- Both edge lattices adjoin one vector to the group generated by the differences of the `v i`.
+  have hST : L.edgeLattice (S ∪ T) =
+      (vectorSpan ℤ (Set.range v)).toAddSubgroup ⊔ AddSubgroup.zmultiples (y - x) := by
+    rw [L.edgeLattice_eq_vectorSpan_int _ (by simp [hSL, hTL]), coe_union,
+      vectorSpan_int_union_of_subset_image_kuhnCellVertices hS hT hind hcard hx hy]
+    simp only [Submodule.sup_toAddSubgroup, Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
+  have hΔ : L.edgeLattice (insert p (univ.image v)) =
+      (vectorSpan ℤ (Set.range v)).toAddSubgroup ⊔ AddSubgroup.zmultiples (p - v i) := by
+    rw [L.edgeLattice_eq_vectorSpan_int _
+      (by rw [hcoe]; exact Set.union_subset hvL (Set.singleton_subset_iff.2 hp)), hcoe,
+      vectorSpan_union_of_mem hvi (Set.mem_singleton p)]
+    simp only [vectorSpan_singleton, sup_bot_eq, vsub_eq_sub, Submodule.sup_toAddSubgroup,
+      Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
+  rw [L.latticeIndex_def, L.latticeIndex_def, hdir', hST, hΔ]
   have hH : (vectorSpan ℤ (Set.range v)).toAddSubgroup = L.edgeLattice (univ.image v) := by
     rw [L.edgeLattice_eq_vectorSpan_int _ (by simpa using hvL)]
     simp
   have hedge := L.edgeLattice_le_directionLattice (insert p (univ.image v))
   refine AddSubgroup.relIndex_sup_zmultiples_eq_abs_mul (V := vectorSpan ℝ (Set.range v))
-    ?_ ?_ ?_ ?_ hyx hr
+    ?_ ?_ ?_ hyx hr
   · rw [hH]
     exact (L.edgeLattice_le_directionLattice _).trans fun z hz ↦ by
       simpa using ((L.mem_directionLattice _).1 hz).2
-  · rw [hH]
-    exact (L.edgeLattice_mono _ (subset_insert _ _)).trans hedge
   · rw [← hdir']
     exact L.edgeLattice_le_directionLattice _ (L.sub_mem_edgeLattice _
       (mem_union_right _ hy) (mem_union_left _ hx) (L.sub_mem (hTL hy) (hSL hx)))

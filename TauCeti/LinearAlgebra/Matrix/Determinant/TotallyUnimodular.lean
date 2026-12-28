@@ -9,9 +9,10 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Order.Sum.Order
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Totally unimodular matrices: signed incidence and interval matrices
@@ -311,36 +312,27 @@ theorem IsTotallyUnimodular.span_range_sum_smul_eq [IsDomain R] [Fintype m] [Fin
     (h : LinearIndependent R fun i ↦ ∑ j, A i j • e j) :
     Submodule.span R (Set.range fun i ↦ ∑ j, A i j • e j) = Submodule.span R (Set.range e) := by
   classical
-  have hle : Submodule.span R (Set.range fun i ↦ ∑ j, A i j • e j) ≤
-      Submodule.span R (Set.range e) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  refine hle.antisymm ?_
+  -- The combinations are the images of the rows of `A` under `f : c ↦ ∑ j, c j • e j`.
+  let f := Fintype.linearCombination R e
+  have hf : (fun i ↦ ∑ j, A i j • e j) = f ∘ A.row := by
+    ext i
+    simp [f, Fintype.linearCombination_apply]
+  rw [hf] at h ⊢
+  have hrow : LinearIndependent R A.row := .of_comp f h
   -- Independence bounds the number of rows, so `A` is square up to reindexing.
   have hcard' : Fintype.card m ≤ Fintype.card n := by
-    have := linearIndependent_le_span' _ h (Set.range e) (Submodule.span_le.1 hle)
-    rw [Cardinal.mk_fintype, Nat.cast_le] at this
-    exact this.trans (Fintype.card_range_le e)
+    simpa using hrow.fintype_card_le_finrank
   let ε : n ≃ m := Fintype.equivOfCardEq (hcard.antisymm hcard')
   let B : Matrix n n R := A.submatrix ε id
-  have hB : IsUnit B.det := by
-    refine hA.isUnit_det_submatrix fun h0 ↦ ?_
-    obtain ⟨c, hc, hcB⟩ := exists_vecMul_eq_zero_iff.2 h0
-    refine hc (funext (Fintype.linearIndependent_iff.1 (h.comp ε ε.injective) c ?_))
-    have hcB' (j : n) : ∑ k, c k * A (ε k) j = 0 := congrFun hcB j
-    simp only [Function.comp_apply, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp [← Finset.sum_smul, hcB']
-  rw [Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  have hj : e j = ∑ k, B⁻¹ j k • ∑ l, A (ε k) l • e l := by
-    have hBB (l : n) : ∑ k, B⁻¹ j k * A (ε k) l = (1 : Matrix n n R) j l :=
-      congrFun (congrFun (nonsing_inv_mul B hB) j) l
-    simp only [Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp [← Finset.sum_smul, hBB, Matrix.one_apply, ite_smul]
-  rw [hj]
-  exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨ε k, rfl⟩)
+  have hBrow : B.row = A.row ∘ ε := by
+    ext
+    simp [B]
+  have hB : IsUnit B.det := hA.isUnit_det_submatrix
+    (nonsingular_iff_det_ne_zero.1 (linearIndependent_row_iff.1 (hBrow ▸ hrow.comp ε ε.injective)))
+  have hspan : Submodule.span R (Set.range B.row) = ⊤ :=
+    (GeneralLinearGroup.mk'' B hB).span_range_row_eq_top
+  rw [hBrow, ε.surjective.range_comp] at hspan
+  rw [Set.range_comp, ← Submodule.map_span, hspan, Submodule.map_top,
+    Fintype.range_linearCombination]
 
 end Matrix

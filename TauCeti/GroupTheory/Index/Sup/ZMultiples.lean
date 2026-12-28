@@ -9,18 +9,21 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.Abel
-import TauCeti.GroupTheory.Index.SupDisjoint
+import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.Index.Sup.Disjoint
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The index of a subgroup with one vector adjoined
 
-Let `H ≤ D` be additive subgroups of a vector space `E` over an ordered field, and let `V` be a
-linear subspace containing `H`. For a vector `w ∈ D` outside `V`, the index of `H + ℤ w` in `D`
-measures how far `w` is from `V`: if `w` is `r` times `w₀` modulo `V`, then
-`[D : H + ℤ w] = |r| · [D : H + ℤ w₀]`. For lattices this says that replacing the last vector of a
-basis multiplies the determinant by its last coordinate, but here neither `H` nor `D` has to be a
-lattice, and the indices may be infinite.
+Let `H` and `D` be additive subgroups of a vector space `E` over an ordered division ring, and let
+`V` be a linear subspace containing `H`. For a vector `w ∈ D` outside `V`, the relative index
+`[D : H + ℤ w]`, that is, the index of `(H + ℤ w) ∩ D` in `D`, measures how far `w` is from `V`: if
+`w₀ ∈ D` and `w` is `r` times `w₀` modulo `V`, then `[D : H + ℤ w] = |r| · [D : H + ℤ w₀]`. For
+lattices this says that replacing the last vector of a basis multiplies the determinant by its last
+coordinate, but here neither `H` nor `D` has to be a lattice, and the indices may be infinite.
 
 ## Main statements
 
@@ -50,10 +53,11 @@ theorem relIndex_sup_zmultiples_zsmul {G : Type*} [AddCommGroup G] {H : AddSubgr
     (zmultiples_le_of_mem (zsmul_mem_zmultiples w k)) hdisj, relIndex_zmultiples_zsmul, horder]
   simp
 
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+variable {𝕜 E : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E] {H D : AddSubgroup E} {V : Submodule 𝕜 E} {w w₀ : E}
 
-/-- The case of `relIndex_sup_zmultiples_eq_abs_mul` in which the index on the right is finite. -/
+/-- The case of `relIndex_sup_zmultiples_eq_abs_mul` in which `H ≤ D` and the index on the right is
+finite. -/
 private theorem relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero
     (hHV : H ≤ V.toAddSubgroup) (hHD : H ≤ D) (hw : w ∈ D) (hw₀ : w₀ ∈ D)
     (hwV : w ∉ V) {r : 𝕜} (hr : w - r • w₀ ∈ V) (h0 : (H ⊔ zmultiples w₀).relIndex D ≠ 0) :
@@ -68,14 +72,12 @@ private theorem relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero
   -- Compare both subgroups with `H ⊔ ⟨m • w⟩ = H ⊔ ⟨k • w₀⟩`.
   simp only at hk
   have hsup : H ⊔ zmultiples ((m : ℤ) • w) = H ⊔ zmultiples (k • w₀) := by
-    have hle {a b : E} (hab : a - b ∈ H) : H ⊔ zmultiples a ≤ H ⊔ zmultiples b := by
-      refine sup_le le_sup_left (zmultiples_le_of_mem ?_)
-      rw [← sub_add_cancel a b]
-      exact add_mem (mem_sup_left hab) (mem_sup_right (mem_zmultiples b))
-    have hmem : (m : ℤ) • w - k • w₀ ∈ H := by
+    have hmem : (m : ℤ) • w - k • w₀ ∈ toIntSubmodule H := by
       rw [natCast_zsmul, ← hk, add_sub_cancel_right]
       exact hh
-    exact (hle hmem).antisymm (hle (by rw [← neg_sub]; exact neg_mem hmem))
+    simpa only [Submodule.sup_toAddSubgroup, Submodule.span_singleton_toAddSubgroup_eq_zmultiples,
+      toIntSubmodule_toAddSubgroup] using
+      congrArg Submodule.toAddSubgroup (Submodule.sup_span_singleton_eq_of_sub_mem hmem)
   have hzD (a : E) (ha : a ∈ D) (n : ℤ) : H ⊔ zmultiples (n • a) ≤ H ⊔ zmultiples a ∧
       H ⊔ zmultiples a ≤ D :=
     ⟨sup_le_sup_left (zmultiples_le_of_mem (zsmul_mem_zmultiples a n)) _,
@@ -101,24 +103,28 @@ private theorem relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero
   rw [← hrk, abs_mul, abs_of_pos hm', mul_assoc] at h₂'
   exact (mul_left_cancel₀ hm'.ne' h₂').symm
 
-/-- **The index after adjoining a vector.** Let `H ≤ D` be additive subgroups of a vector space,
+/-- **The index after adjoining a vector.** Let `H` and `D` be additive subgroups of a vector space,
 `V` a linear subspace containing `H`, and `w, w₀ ∈ D` with `w ∉ V` and `w - r • w₀ ∈ V`. Then
 `[D : H + ℤ w] = |r| · [D : H + ℤ w₀]`. If one index is infinite, so is the other, and both sides
 are `0`. -/
-theorem relIndex_sup_zmultiples_eq_abs_mul (hHV : H ≤ V.toAddSubgroup) (hHD : H ≤ D)
+theorem relIndex_sup_zmultiples_eq_abs_mul (hHV : H ≤ V.toAddSubgroup)
     (hw : w ∈ D) (hw₀ : w₀ ∈ D) (hwV : w ∉ V) {r : 𝕜} (hr : w - r • w₀ ∈ V) :
     ((H ⊔ zmultiples w).relIndex D : 𝕜) = |r| * (H ⊔ zmultiples w₀).relIndex D := by
-  by_cases h0 : (H ⊔ zmultiples w₀).relIndex D = 0
+  -- Adjoining `H` to `D` changes neither index.
+  rw [← relIndex_sup_left_of_le le_sup_left D, ← relIndex_sup_left_of_le le_sup_left D]
+  replace hw : w ∈ H ⊔ D := mem_sup_right hw
+  replace hw₀ : w₀ ∈ H ⊔ D := mem_sup_right hw₀
+  by_cases h0 : (H ⊔ zmultiples w₀).relIndex (H ⊔ D) = 0
   · rw [h0, Nat.cast_zero, mul_zero, Nat.cast_eq_zero]
     by_contra h1
     have hr0 : r ≠ 0 := by
       rintro rfl
       exact hwV (by simpa using hr)
     have hw₀V : w₀ ∉ V := fun h ↦ hwV ((V.sub_mem_iff_left (V.smul_mem r h)).1 hr)
-    have := relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV hHD hw₀ hw hw₀V (r := r⁻¹)
+    have := relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV le_sup_left hw₀ hw hw₀V (r := r⁻¹)
       (by simpa [smul_sub, smul_smul, hr0, neg_add_eq_sub] using V.smul_mem (-r⁻¹) hr) h1
     rw [h0, Nat.cast_zero, eq_comm, mul_eq_zero] at this
     simp [hr0, h1] at this
-  · exact relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV hHD hw hw₀ hwV hr h0
+  · exact relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV le_sup_left hw hw₀ hwV hr h0
 
 end AddSubgroup
