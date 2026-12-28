@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import TauCeti.RepresentationTheory.Crystal.Basis.WordLattice
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
@@ -27,7 +28,8 @@ highest-weight vector `u`. For the negative half, the vectors congruent to a wor
 of the crystal basis `B(∞)`. In a highest-weight module a word can be zero modulo the maximal ideal.
 There these vectors form the preimage of the classes of the words, which lie in `B(λ) ∪ {0}`, and
 the class zero has to be removed to obtain `B(λ)`. The content plays the role of a grading, so no
-grading of `V` is assumed. The sum of the spans over all contents is the `A`-span of all words.
+grading of `V` is assumed. The sum of the spans over all contents is the `A`-span of all words,
+`TauCeti.wordLattice`.
 
 ## Main definitions
 
@@ -39,7 +41,8 @@ grading of `V` is assumed. The sum of the spans over all contents is the `A`-spa
 
 * `TauCeti.finite_setOf_isOperatorWord`, `TauCeti.fg_contentWordLattice`: there are finitely many
   words of given content, so their span is finitely generated.
-* `TauCeti.iSup_contentWordLattice`: the sum of the lattices is spanned by all words.
+* `TauCeti.iSup_contentWordLattice`: the sum of the lattices is `TauCeti.wordLattice`, the span of
+  all words.
 * `TauCeti.apply_mem_contentWordLattice`, `TauCeti.apply_mem_contentWordClasses`: the operators map
   the lattices and the classes into those of the next content.
 
@@ -127,9 +130,8 @@ section Lattice
 
 variable {A : Type*} [Semiring A] [Module A V]
 
-/-- The `A`-span of the words of content `β`. This is one part of the `A`-span of all words
-`F_(i₁) ⋯ F_(iₙ) u`, which is the sum of these lattices over all `β`
-(`TauCeti.iSup_contentWordLattice`). -/
+/-- The `A`-span of the words of content `β`. The span `wordLattice A F u` of all words is the
+sum of these lattices over all `β` (`TauCeti.iSup_contentWordLattice`). -/
 def contentWordLattice (A : Type*) [Semiring A] [Module A V] (F : I → Module.End K V) (u : V)
     (β : I →₀ ℕ) : Submodule A V := Submodule.span A {x | IsOperatorWord F u β x}
 
@@ -145,10 +147,10 @@ theorem contentWordLattice_def (β : I →₀ ℕ) :
 theorem fg_contentWordLattice (β : I →₀ ℕ) : (contentWordLattice A F u β).FG :=
   Submodule.fg_span (finite_setOf_isOperatorWord β)
 
-/-- The sum of the lattices of all contents is spanned by all words `F_(i₁) ⋯ F_(iₙ) u`. -/
-theorem iSup_contentWordLattice : ⨆ β, contentWordLattice A F u β =
-    Submodule.span A (Set.range fun w : List I => (w.map F).prod u) := by
-  simp only [contentWordLattice_def, ← Submodule.span_iUnion, isOperatorWord_iff_exists_list]
+/-- The sum of the lattices of all contents is the lattice of all words. -/
+theorem iSup_contentWordLattice : ⨆ β, contentWordLattice A F u β = wordLattice A F u := by
+  simp only [contentWordLattice_def, wordLattice_def, ← Submodule.span_iUnion,
+    isOperatorWord_iff_exists_list]
   congr 1
   ext x
   simp
