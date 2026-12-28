@@ -37,8 +37,6 @@ flow `dφ_{0,t}(x(0))`, the frame `ρ_t = Φ_t ∘ Ψ_t` is the value of the uni
 * `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.apply_dysonSeriesLeft_eq_orbitLinearizedFlow`: the
   frame along an orbit given by a unitary frame near it carries the propagator of the coefficient of
   the orbit to the linearized flow.
-* `TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame.exists_loop_trivializedCoeff`: the coefficient of a
-  nondegenerate orbit as a loop with nondegenerate return map.
 -/
 
 public section
@@ -142,47 +140,5 @@ theorem apply_zero_eq_apply_one (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ �
   refine (h 0).trans (Eq.trans ?_ (h 1).symm)
   rw [Set.Icc.coe_zero, Set.Icc.coe_one]
   exact h₁.symm
-
-/-- **The coefficient of a nondegenerate orbit as a loop.** Let `σ` be a nondegenerate two-form, not
-necessarily closed. For a unitary frame near a nondegenerate contractible one-periodic orbit `x` of
-a periodic Hamiltonian `H` with `C¹` Hamiltonian vector field, with the family `Ψ`, the coefficient
-`S_t = -Ψ_t⁻¹ Ψ'_t` of the orbit is a loop `S` on the circle which is infinitesimally symplectic for
-`Im ⟪·, ·⟫` and whose return map has no eigenvalue `1`. -/
-theorem exists_loop_trivializedCoeff [FiniteDimensional ℂ F]
-    (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ) (hσ : σ.IsNondegenerate)
-    (hHp : Function.Periodic H 1)
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
-    (hx : IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x.val 0)) :
-    ∃ S : C(AddCircle (1 : ℝ), F →L[ℝ] F),
-      (fun t : ℝ ↦ S t) = trivializedCoeff Ψ (fun _ ↦ 0) ∧
-      (∀ θ v w, (⟪S θ v, w⟫_ℂ).im + (⟪v, S θ w⟫_ℂ).im = 0) ∧
-      ¬ Module.End.HasEigenvalue
-        ((dysonSeriesLeft (fun r : ℝ ↦ S r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have hγ := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1
-  have hfix : Function.IsFixedPt
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 (0 + 1)) (x.val 0) :=
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 (0 + 1)).trans
-      ((mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0)
-  have hper := hΘ.periodic_trivializedCoeff hX hHp
-    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 (0 + 1)) hfix
-  let S : C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    ⟨hper.lift, hΘ.contDiff_trivializedCoeff.continuous.quotient_liftOn' _⟩
-  have hS : (fun t : ℝ ↦ S t) = trivializedCoeff Ψ (fun _ ↦ 0) :=
-    funext fun t ↦ hper.lift_coe t
-  refine ⟨S, hS, fun θ v w ↦ ?_, ?_⟩
-  · induction θ using QuotientAddGroup.induction_on with
-    | H t => exact hΘ.im_inner_trivializedCoeff_add_eq_zero hσ t v w
-  · choose e he using hΘ.isInvertible
-    let ρ (t : 𝕀) : F ≃L[ℝ] TangentSpace I (orbitLoop x t) :=
-      (e t : F ≃L[ℝ] TangentSpace I (orbitLoop x 0)).trans (orbitLinearizedFlow hX x t)
-    have hρ (t : 𝕀) (v : F) : ρ t v = orbitLinearizedFlow hX x t (Ψ t v) :=
-      congrArg (orbitLinearizedFlow hX x t) (DFunLike.congr_fun (he t) v)
-    rw [hS]
-    exact Floer.not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq
-      (hΘ.apply_zero_eq_apply_one hρ) (hΘ.apply_dysonSeriesLeft_eq_orbitLinearizedFlow hρ)
-      ((isNondegenerateFixedPt_iff_orbitLinearizedFlow hX x).1 hx)
 
 end TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame
