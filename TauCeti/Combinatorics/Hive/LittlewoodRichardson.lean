@@ -424,7 +424,8 @@ theorem _root_.TauCeti.LRTableau.exists_forall_rowCount_eq (hlam : lam.colLen 0 
         refine ⟨?_, hballot j k hkj hj⟩
         rw [sum_range_succ]
         exact le_add_of_nonneg_right (hnonneg j k hkj hj) }
-  have hP : ∀ k j, j ≤ n → P k j = ∑ r ∈ range j, a r k := fun k j hj => ite_eq_left hj
+  have hP : ∀ k j, j ≤ n → P k j = ∑ r ∈ range j, a r k := fun k j hj => by
+    simp only [← GTPattern.entry_eq_coe, P, ite_eq_left hj]
   have hsub : ∀ r < n, ∀ k, P k (r + 1) - P k r = a r k := fun r hr k => by
     rw [hP k _ hr, hP k _ hr.le, sum_range_succ, add_sub_cancel_left]
   have htop : P.topRow = (weightOfShape n μ).val := by

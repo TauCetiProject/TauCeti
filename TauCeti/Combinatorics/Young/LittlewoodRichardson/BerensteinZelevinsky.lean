@@ -55,7 +55,7 @@ three families of inequalities of a pattern:
 * `TauCeti.LRTableau.isBZPattern_bzLabeling`: the pattern of a tableau is a
   Berenstein–Zelevinsky pattern.
 * `TauCeti.natCast_rowCount_lrTableauEquivBZPattern_symm`: the row counts of the tableau of a
-  pattern are partial sums of the pattern.
+  pattern below the diagonal (`q < p`) are partial sums of the pattern along the lines `j = p - q`.
 * `TauCeti.natCard_bzPattern`: the number of patterns is `c^λ_{μ ν}`.
 
 ## References
