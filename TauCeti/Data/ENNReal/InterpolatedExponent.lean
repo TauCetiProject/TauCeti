@@ -35,8 +35,9 @@ Marcinkiewicz). This file records its elementary arithmetic.
   interpolated with the explicit parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁) ∈ [0, 1]`,
   and `TauCeti.exists_inv_eq_of_mem_Ioo` gives `0 < θ < 1` for `s` strictly between `s₀` and
   `s₁`.
-* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`, stated
-  as `s ≠ ∞ ∨ s₀ = ∞ ∧ s₁ = ∞` in `TauCeti.ne_top_or_eq_top_of_inv_eq`; so `s` is finite when
+* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; the
+  forward implication is given as the disjunction `s ≠ ∞ ∨ s₀ = ∞ ∧ s₁ = ∞` in
+  `TauCeti.ne_top_or_eq_top_of_inv_eq`. So `s` is finite when
   `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
   real part (`TauCeti.toReal_pos_of_inv_eq`).
 * `TauCeti.one_sub_mul_toReal_div_add_mul_toReal_div_eq_one`: for finite `s`, the ratios

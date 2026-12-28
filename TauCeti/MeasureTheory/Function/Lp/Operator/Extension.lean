@@ -24,9 +24,9 @@ Let `T` be a linear map defined on the intersection `L^{p₀} ∩ L^{p₁}`
 (`MeasureTheory.memLpSubmodule`) only, with values in almost everywhere classes of functions, and
 let `Lᵖ`, `p ≥ 1`, contain the intersection. If `p < ∞`, then the intersection is dense in `Lᵖ`,
 since finite-measure simple functions lie in every Lebesgue space, and if `p₀ = p₁ = p = ∞`, it is
-all of `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). Whenever the intersection is dense, a
-bound `‖T f‖_q ≤ C ‖f‖_p` gives a unique bounded operator `Lᵖ → L^q` that agrees with `T` on the
-intersection (`LinearMap.memLpSubmoduleExtension`,
+all of `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). Whenever the intersection is dense,
+`q ≥ 1` and the target space `F` is complete, a bound `‖T f‖_q ≤ C ‖f‖_p` gives a unique bounded
+operator `Lᵖ → L^q` that agrees with `T` on the intersection (`LinearMap.memLpSubmoduleExtension`,
 `LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`, `LinearMap.eq_memLpSubmoduleExtension`), and its
 norm is at most `C` (`LinearMap.norm_memLpSubmoduleExtension_apply_le`,
 `LinearMap.opNorm_memLpSubmoduleExtension_le`); otherwise the construction gives `0`
@@ -36,9 +36,9 @@ consistent with every bounded extension of `T` to another Lebesgue space
 
 A linear map `T` initially defined on all of `L^q`, often `L²`, may admit an `Lᵖ → L^{p'}` estimate
 on functions in both `L^q` and `Lᵖ`. Restricted to `L^q ∩ Lᵖ` (`LinearMap.domRestrictMemLp`), it is
-an operator as above, so for `p < ∞` it has a unique bounded extension from `Lᵖ` to `L^{p'}`
-(`LinearMap.strongTypeExtension`). This is the final density step in the Calderón–Zygmund
-strong-type theorem.
+an operator as above, so for `p < ∞`, `p' ≥ 1` and complete `F` it has a unique bounded extension
+from `Lᵖ` to `L^{p'}` (`LinearMap.strongTypeExtension`). This is the final density step in the
+Calderón–Zygmund strong-type theorem.
 
 The construction uses `LinearMap.extendOfBound` from `TauCeti.Analysis.Normed.Operator.Extend`.
 
@@ -349,8 +349,8 @@ variable [Fact (1 ≤ p)] [CompleteSpace F]
 
 /-- **Extension of an operator on `L^{p₀} ∩ L^{p₁}`.** Let `T` be a linear map from
 `L^{p₀} ∩ L^{p₁}`, a subspace of `Lᵖ`, to almost everywhere classes, with
-`‖T f‖_q ≤ C ‖f‖_p`, where `p, q ≥ 1`. This is a bounded operator `Lᵖ → L^q` of norm at most `C`
-(`LinearMap.norm_memLpSubmoduleExtension_apply_le`, and
+`‖T f‖_q ≤ C ‖f‖_p`, where `p, q ≥ 1` and `F` is complete. This is a bounded operator `Lᵖ → L^q`
+of norm at most `C` (`LinearMap.norm_memLpSubmoduleExtension_apply_le`, and
 `LinearMap.opNorm_memLpSubmoduleExtension_le` for the operator norm). If `L^{p₀} ∩ L^{p₁}` is dense
 in `Lᵖ`, as it is when `p < ∞` or `p₀ = p₁ = ∞`
 (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`), it agrees with `T` on `L^{p₀} ∩ L^{p₁}`
