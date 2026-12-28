@@ -31,10 +31,10 @@ and extend by zero to get the same scaling factor on both sides.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Finset
+open MeasureTheory ProbabilityTheory Set Finset TauCeti TauCeti.UMD
 open scoped ENNReal NNReal
 
-namespace TauCeti.UMD
+namespace MeasureTheory.Measure
 
 variable {𝕜 E Ω : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {m : MeasurableSpace Ω} {p : ℝ≥0∞} {C : ℝ≥0}
@@ -92,8 +92,8 @@ theorem cubeBound_iff_lpDifferences_with_initial_value (μ : Measure Ω)
             C * eLpNorm (fun ω ↦ x ω + ∑ i, d i ω) p μ := by
   refine ⟨fun h _ _ _ hd _ hx c hc ↦
     h.eLpNorm_smul_add_sum_smul_le_of_lpDifferences hd hp hptop hx a ha c (fun i ↦ (hc i).le),
-    fun h ↦ (cubeBound_iff_lpDifferences μ hp hptop).mpr fun F n d hd c hc ↦ ?_⟩
+    fun h ↦ (μ.cubeBound_iff_lpDifferences hp hptop).mpr fun F n d hd c hc ↦ ?_⟩
   simpa only [smul_zero, zero_add] using
     h F n d hd (fun _ ↦ 0) aestronglyMeasurable_const c hc
 
-end TauCeti.UMD
+end MeasureTheory.Measure

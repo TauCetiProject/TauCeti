@@ -11,7 +11,6 @@ import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
-import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Algebra.BigOperators.Intervals
@@ -189,22 +188,6 @@ variable {𝕜 E Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
   {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
-/-- Deterministic coefficients in the closed scalar unit disk have the same cube bound
-on every finite Lᵖ difference sequence, over either real or complex scalars. In particular
-arbitrary differences may be suppressed without changing the constant. -/
-theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences_of_norm_le_one
-    (hC : CubeBound 𝕜 E p C) {d : Fin n → Ω → E} (hd : LpDifferences μ F p d)
-    (hp : 1 ≤ p) (hptop : p ≠ ∞) (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ ≤ 1) :
-    eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
-  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (s := Finset.univ) (f := d) (fun i _ ↦ (lpDifferences_iff.mp hd i).2.1)
-    (fun ε hε ↦ by
-      simpa only [Finset.sum_fn, Pi.smul_apply] using
-        hC.eLpNorm_sum_smul_le_of_lpDifferences hd hp hptop ε hε)
-    (t := 1) (a := c) (fun i _ ↦ hc i)
-  simpa only [Finset.sum_fn, Pi.smul_apply, ENNReal.coe_one, one_mul] using h
-
 /-- A cube bound controls contractions of the increments and of an arbitrary
 initially measurable value. The latter need not belong to Lᵖ. -/
 theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
@@ -245,5 +228,16 @@ theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
     exact congrArg (a • g ω + ·) (sum_congr rfl fun i _ ↦ by
       simpa only [b, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i))
   rwa [eLpNorm_congr_ae heq, Pi.add_apply, eLpNorm_congr_ae (hxg.symm.add hplain)] at ht
+
+/-- Deterministic coefficients in the closed scalar unit disk have the same cube bound
+on every finite Lᵖ difference sequence, over either real or complex scalars. In particular
+arbitrary differences may be suppressed without changing the constant. -/
+theorem CubeBound.eLpNorm_sum_smul_le_of_lpDifferences_of_norm_le_one
+    (hC : CubeBound 𝕜 E p C) {d : Fin n → Ω → E} (hd : LpDifferences μ F p d)
+    (hp : 1 ≤ p) (hptop : p ≠ ∞) (c : Fin n → 𝕜) (hc : ∀ i, ‖c i‖ ≤ 1) :
+    eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
+  simpa only [smul_zero, zero_add] using
+    hC.eLpNorm_smul_add_sum_smul_le_of_lpDifferences hd hp hptop
+      (x := fun _ ↦ 0) aestronglyMeasurable_const 0 (by simp) c hc
 
 end TauCeti.UMD
