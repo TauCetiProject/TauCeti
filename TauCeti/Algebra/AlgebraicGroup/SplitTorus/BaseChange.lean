@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
 # Base change of split-torus points

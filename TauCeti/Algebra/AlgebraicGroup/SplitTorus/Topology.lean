@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.Topology.Algebra.Group.Units

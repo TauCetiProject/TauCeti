@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Extension
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
-import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # Galois descent for finite adelic points

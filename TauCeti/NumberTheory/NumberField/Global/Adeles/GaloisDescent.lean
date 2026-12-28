@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RepresentationTheory.GaloisDescent.Range
 
 /-!
@@ -28,10 +27,6 @@ is flat over `K`. For the image, `Gal(L/K)` acts semilinearly on `𝔸_L`, fixes
 and the scalar extension `L ⊗[K] 𝔸_K → 𝔸_L` of the extension map is surjective, so its image is
 all the invariants by `TauCeti.GaloisDescent.range_eq_invariants_of_liftBaseChange_surjective`.
 
-For every extension `L/K`, an element of `L` whose diagonal image in the finite adeles of `L` comes
-from a finite adele of `K` lies in `K` (`mem_range_algebraMap_iff_exists_finiteAdeleExtension_eq`),
-because `L ∩ 𝔸_{K,f} = K` inside `𝔸_{K,f} ⊗[K] L`.
-
 These are the adelic input to Galois descent for the ideles of a separable closure, where the
 ideles of a finite Galois subextension are recovered as the fixed points of its Galois group.
 
@@ -46,8 +41,6 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.mem_range_finiteAdeleExtension_iff`: the same for finite adeles.
-* `TauCeti.GlobalNumberFields.mem_range_algebraMap_iff_exists_finiteAdeleExtension_eq`: an element
-  of `L` lies in `K` exactly when it is extended from a finite adele of `K`.
 
 ## References
 
@@ -153,22 +146,6 @@ theorem adeleBaseChangeAlgEquiv_ofCommRight_map (σ : L ≃ₐ[K] L) (y : L ⊗[
   induction y using TensorProduct.inductionOn with
   | tmul x r => simp
   | add y z hy hz => simp only [map_add, hy, hz]
-
-open scoped FiniteAdeleExtension in
-/-- An element of `L` lies in `K` exactly when its diagonal image in the finite adeles of `L` is
-extended from a finite adele of `K`. The extension `L/K` need not be Galois. -/
-theorem mem_range_algebraMap_iff_exists_finiteAdeleExtension_eq {x : L} :
-    x ∈ (algebraMap K L).range ↔
-      ∃ a, finiteAdeleExtension (𝓞 K) K (𝓞 L) L a = algebraMap L _ x := by
-  refine ⟨?_, fun ⟨a, ha⟩ ↦ ?_⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨_, finiteAdeleExtension_algebraMap (𝓞 K) K (𝓞 L) L y⟩
-  have h : a ⊗ₜ[K] (1 : L) = 1 ⊗ₜ x :=
-    (finiteAdeleBaseChangeAlgEquiv K L).injective (by simp [ha])
-  have : Nontrivial (FiniteAdeleRing (𝓞 K) K) :=
-    (FiniteAdeleRing.algebraMap_injective K (RingOfIntegers.not_isField K)).nontrivial
-  exact (LinearMap.one_tmul_mem_range_baseChange_iff (Algebra.linearMap K L) x).1
-    ⟨a ⊗ₜ 1, by simpa using h⟩
 
 variable [IsGalois K L]
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.GroupTheory.Index
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -120,10 +119,8 @@ private theorem relIndex_inf_fixedPoints_sup_ne_zero (hR : ∀ g : G, ∀ a ∈ 
     refine ⟨R.div_mem (hR g _ (hP p)) (hP p), ?_⟩
     rw [← hiw, smul_mul', hi g, mul_div_mul_left_eq_div]
     exact W.div_mem (hW g w hw) hw
-  let δ : P →* (G → ↥(R ⊓ W)) :=
-    { toFun := fun p g ↦ ⟨g • (p : A) / p, hδ g p⟩
-      map_one' := by ext; simp
-      map_mul' := fun p q ↦ by ext g; simp [smul_mul', mul_div_mul_comm] }
+  let δ : P →* (G → ↥(R ⊓ W)) := MonoidHom.pi fun g ↦
+    ((MulDistribMulAction.toMonoidHom A g).comp P.subtype / P.subtype).codRestrict (R ⊓ W) (hδ g)
   have hker : δ.ker ≤ M.subgroupOf P := fun p hp ↦
     Subgroup.mem_subgroupOf.2 <| Subgroup.mem_sup_left
       ⟨hP p, fun g ↦ div_eq_one.1 (congrArg Subtype.val (congrFun hp g))⟩
