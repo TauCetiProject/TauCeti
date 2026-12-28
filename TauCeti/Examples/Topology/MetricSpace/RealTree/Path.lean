@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples of injective paths in real trees
@@ -53,10 +54,8 @@ example : ∃ (x y : UnitAddCircle) (p q : Path x y), Injective p ∧ Injective 
   obtain ⟨p, q, hp, hq, -, hpq⟩ :=
     hC.exists_injective_path_range_union_eq_and_inter_eq_pair (mem_univ x) (mem_univ y) hxy
   refine ⟨x, y, p, q, hp, hq, fun ⟨φ, hφ⟩ ↦ ?_⟩
-  have hhalf : half ∈ Ioo (0 : I) 1 := by
-    constructor <;> norm_num [← Subtype.coe_lt_coe]
   have h : q half ∈ range q \ {x, y} :=
-    Path.image_Ioo_eq_range_sdiff_endpoints hq ▸ mem_image_of_mem q hhalf
+    Path.image_Ioo_eq_range_sdiff_endpoints hq ▸ mem_image_of_mem q half_mem_Ioo
   exact h.2 (hpq ▸ ⟨⟨φ half, (hφ half).symm⟩, h.1⟩)
 
 end TauCeti.Examples.RealTree

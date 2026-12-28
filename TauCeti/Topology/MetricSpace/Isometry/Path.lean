@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.UnitInterval.Basic
+import Mathlib.Analysis.Normed.Field.Basic
 
 /-!
 # The path along an isometry of an interval
@@ -21,6 +22,7 @@ run at constant speed, is a path from `a` to `b` on `[0, 1]`.
 
 ## Main results
 
+* `Isometry.coe_toPath`: this path is `f` after the interpolation from `0` to `d(a, b)`.
 * `Isometry.dist_toPath`: this path has constant speed `d(a, b)`.
 * `Isometry.range_toPath`: this path has the same range as `f`.
 * `Isometry.toPath_eq_refl`: for `a = b` this path is the constant path.
@@ -51,19 +53,20 @@ theorem Isometry.toPath_apply (hf : Isometry f)
     hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
   (rfl)
 
--- Not a simp lemma: `Isometry.toPath_apply` rewrites the left-hand side first.
 /-- The path along an isometry from `a` to `b` has constant speed `d(a, b)`: its positions at times
-`s` and `t` are at distance `|s - t| * d(a, b)`. -/
+`s` and `t` are at distance `|s - t| * d(a, b)`. This is used by `simp` before
+`Isometry.toPath_apply` rewrites the two positions. -/
+@[simp↓]
 theorem Isometry.dist_toPath (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (s t : unitInterval) :
     dist (hf.toPath hf0 hf1 s) (hf.toPath hf0 hf1 t) = |(s : ℝ) - t| * dist a b := by
-  rw [toPath_apply, toPath_apply, hf.dist_eq, Subtype.dist_eq, Real.dist_eq, ← sub_mul, abs_mul,
-    abs_of_nonneg (dist_nonneg (x := a) (y := b))]
+  rw [toPath_apply, toPath_apply, hf.dist_eq, Subtype.dist_eq, dist_mul_right₀, Real.dist_eq,
+    Real.norm_of_nonneg dist_nonneg]
 
 /-- The path along an isometry `f` from `a` to `b` is `f` after the interpolation from `0` to
 `d(a, b)`. -/
-private theorem Isometry.coe_toPath (hf : Isometry f)
+theorem Isometry.coe_toPath (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     ⇑(hf.toPath hf0 hf1) = f ∘ Icc.convexComb ⟨0, left_mem_Icc.2 dist_nonneg⟩
@@ -103,7 +106,7 @@ theorem Isometry.injective_toPath_iff (hf : Isometry f)
   refine ⟨?_, fun hab ↦ ?_⟩
   · rintro h rfl
     rw [hf.toPath_eq_refl] at h
-    exact zero_ne_one (h (a₁ := 0) (a₂ := 1) (by simp))
+    exact Function.not_injective_const (α := unitInterval) (b := a) h
   · rw [hf.coe_toPath]
     exact hf.injective.comp <| Icc.convexComb_injective fun h ↦
       hab (hf0.symm.trans ((congrArg f h).trans hf1))
