@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
 /-!
-# Local duality at a protected place containing the `p`-th roots of unity
+# Local duality at a protected place
 
 Let `K` be a nonarchimedean local field of residue characteristic `ℓ` (a finite extension of `ℚ_ℓ`
 where exact annihilation and the Euler characteristic formula are used), let `k` be a finite field
@@ -24,13 +24,18 @@ identified with the trace-zero adjoint `ad⁰ ρ` by an equivariant additive iso
 `c` whose first-order lift `(1 + ε c(τ)) ρ(τ)` still satisfies `(ρ(τ) - 1) ^ 2 = 0`, for a tame
 generator `τ` of inertia.
 
+Local Tate duality pairs `H¹(K, M)` with `H¹(K, Hom(M, μ_p))`, and the annihilator `L_v^⊥` of
+`L_v` is the unramified subgroup `H¹_ur(K, Hom(M, μ_p))`, with no root of unity in `K`. This is the
+protected case of
+`TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`.
+
 When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dual
 `Hom(M, μ_p) = M^∨(1)`, through the trace form (`TauCeti.adZeroKummerDual`). This file proves:
 
 * under any such identification the line `L_v` is its own annihilator for local Tate duality.
-  Since `L_v = H¹_ur(K, M)` and an equivariant isomorphism preserves unramified classes, this is
-  the exact annihilation of the unramified subgroups under local Tate duality. It is the protected
-  case of `TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`.
+  Since `L_v = H¹_ur(K, M)`, an equivariant isomorphism preserves unramified classes, and
+  `L_v^⊥` is unramified, this is the exact annihilation of the unramified subgroups under local
+  Tate duality.
 * the local cohomology of `M` has `#H⁰(K, M) = #H²(K, M) = #k` and `#H¹(K, M) = (#k) ^ 2`, that is
   `h⁰ = h² = 1` and `h¹ = 2` over `k`. The invariants are counted in
   `MonoidHom.IsProtectedAt.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity`; local duality and the
@@ -39,6 +44,8 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 ## Main results
 
+* `MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`:
+  `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
   `L_v` is its own annihilator under `M ≅ Hom(M, μ_p)`.
 * `MonoidHom.IsProtectedAt.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity` and
@@ -81,6 +88,32 @@ private theorem nsmul_eq_zero (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) 
 
 include h hc hp h2 hψ
 
+/-- **The annihilator of the tangent line at a protected place is the unramified subgroup.** Let
+`K` be a finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of
+characteristic `p` prime to `ℓ` with `2 ≠ 0`, let `τ` be a tame generator and `M ≅ ad⁰ ρ` finite.
+A class of `H¹(K, Hom(M, μ_p))` is unramified exactly when it pairs to zero under local Tate
+duality with every cocycle `c` in the tangent line `L_v`, that is, whose first-order lift
+`(1 + ε c(τ)) ρ(τ)` satisfies `(ρ(τ) - 1) ^ 2 = 0`. No root of unity is assumed in `K`. -/
+theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite M] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (y : H1 (AbsoluteGaloisGroup K)
+      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p))) :
+    y ∈ unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p)) ↔
+      ∀ c : Z1 (AbsoluteGaloisGroup K) M,
+        ((firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
+          (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+            Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+          dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K p) c y = 0 := by
+  have := charP_residueField K ℓ
+  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
+  -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
+  exact mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero ℓ hψ
+    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ
+    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ) y
+
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
 finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of
 characteristic `p` prime to `ℓ` with `2 ≠ 0`, let `τ` be a tame generator and `M ≅ ad⁰ ρ`. For an
@@ -102,15 +135,10 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
             Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
           dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K p) c'
             (explicitCoeff1 (AbsoluteGaloisGroup K) M d continuous_of_discreteTopology c) = 0 := by
-  have := charP_residueField K ℓ
-  have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
-  -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
-  exact TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero ℓ hψ
-    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ
-    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
-      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
-    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)
-    d hd c
+  -- `L_v = H¹_ur(K, M)`, `d` preserves unramified classes, and `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
+  rw [← h.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hc hp h2 hτ hψ c,
+    ← d.explicitCoeff1_mem_unramifiedH1_iff hd,
+    h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψ ℓ hτ]
 
 /-- **`H²` at a protected place when `μ_p ⊂ K`.** For `K` a nonarchimedean local field containing
 the `p`-th roots of unity, `ρ` locally constant and protected over a finite field `k` of
