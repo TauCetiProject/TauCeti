@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Calculus.TaylorIntegral
 import TauCeti.Analysis.Convex.Strip
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.Inequalities.Hardy.Interval
+import TauCeti.Analysis.Normed.Module.InfDist
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.Inner
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 import TauCeti.Topology.Order.OpenInterval
 
@@ -38,8 +42,8 @@ averaging is needed, and `TauCeti.hardy_deriv_infEDist_compl_le` allows vector-v
 
 ## Main results
 
-* `TauCeti.hardy_deriv_infEDist_compl_le`: the inequality on an open interval of `ℝ`, for locally
-  Lipschitz functions with values in a finite-dimensional normed space.
+* `TauCeti.hardy_deriv_infEDist_compl_le`: the inequality on an open interval of `ℝ`, for
+  absolutely continuous functions with values in a finite-dimensional normed space.
 * `TauCeti.hardy_fderiv_infEDist_compl_le`: the inequality on an open convex set, for any additive
   Haar measure. The distance is `Metric.infEDist x Ωᶜ`, which is `∞` when `Ω` is the whole space.
 * `TauCeti.hardy_fderiv_openHalfSpace_le` and `TauCeti.hardy_fderiv_ball_le`: the cases of a
@@ -89,17 +93,6 @@ private theorem hardy_right_of_left {J : Set ℝ} {b : ℝ} {C : ℝ≥0∞}
   rw [← hneg, ← hneg fun t ↦ ‖deriv g t‖ₑ ^ p]
   simpa [deriv_comp_neg, sub_eq_add_neg, add_comm] using h
 
-/-- A translation moves the left end `a` to `0`. -/
-private theorem hardy_left_of_zero {J : Set ℝ} {a : ℝ} {C : ℝ≥0∞}
-    (h : ∫⁻ t in (· + a) ⁻¹' J, (‖g (t + a)‖ₑ / ENNReal.ofReal t) ^ p ≤
-      C * ∫⁻ t in (· + a) ⁻¹' J, ‖deriv (fun x ↦ g (x + a)) t‖ₑ ^ p) :
-    ∫⁻ t in J, (‖g t‖ₑ / ENNReal.ofReal (t - a)) ^ p ≤ C * ∫⁻ t in J, ‖deriv g t‖ₑ ^ p := by
-  have hadd (f : ℝ → ℝ≥0∞) : ∫⁻ t in (· + a) ⁻¹' J, f (t + a) = ∫⁻ t in J, f t :=
-    (measurePreserving_add_right (volume : Measure ℝ) a).setLIntegral_comp_preimage_emb
-      (measurableEmbedding_addRight a) f J
-  rw [← hadd, ← hadd fun t ↦ ‖deriv g t‖ₑ ^ p]
-  simpa only [deriv_comp_add_const, add_sub_cancel_right] using h
-
 omit [NormedSpace ℝ F] in
 /-- A lower bound `δ` for the distance to the complement of `I` on a part `J` of `I` gives an upper
 bound for the integral over `J` in Hardy's inequality. -/
@@ -115,39 +108,20 @@ private theorem setLIntegral_div_infEDist_compl_rpow_le (hp : 0 ≤ p) {I J : Se
 
 variable [FiniteDimensional ℝ F]
 
-/-- Hardy's inequality on `(a, m]` for the distance to `a`. -/
-private theorem hardy_Ioc_left_le (hp : 1 < p) (hg : LocallyLipschitz g) {a : ℝ}
-    (ha : g a = 0) (m : ℝ) :
-    ∫⁻ t in Ioc a m, (‖g t‖ₑ / ENNReal.ofReal (t - a)) ^ p ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ t in Ioc a m, ‖deriv g t‖ₑ ^ p := by
-  have hF : LocallyLipschitz fun x ↦ g (x + a) :=
-    hg.comp (isometry_add_right a).lipschitzWith.locallyLipschitz
-  refine hardy_left_of_zero ?_
-  simpa using
-    hardy_deriv_Ioc_le hp (hF.absolutelyContinuousOnInterval 0 (m - a)) (by simpa using ha)
-
-/-- Hardy's inequality on `(a, ∞)` for the distance to `a`. -/
-private theorem hardy_Ioi_left_le (hp : 1 < p) (hg : LocallyLipschitz g) {a : ℝ}
-    (ha : g a = 0) :
-    ∫⁻ t in Ioi a, (‖g t‖ₑ / ENNReal.ofReal (t - a)) ^ p ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ t in Ioi a, ‖deriv g t‖ₑ ^ p := by
-  have hF : LocallyLipschitz fun x ↦ g (x + a) :=
-    hg.comp (isometry_add_right a).lipschitzWith.locallyLipschitz
-  refine hardy_left_of_zero ?_
-  simpa [ha] using
-    hardy_deriv_Ioi_le hp le_rfl fun x _ ↦ hF.absolutelyContinuousOnInterval 0 x
-
 /-- **Hardy's inequality for the distance to the ends of an interval.** Let `I ⊆ ℝ` be an open
-interval, bounded or not, and let `g` be a locally Lipschitz function that vanishes outside `I`.
-Then `∫_I (‖g(t)‖ / d(t))^p dt ≤ (p / (p - 1))^p ∫_I ‖g'(t)‖^p dt` for `p > 1`, where `d(t)` is the
+interval, bounded or not, and let `g` be a function that is absolutely continuous on every compact
+interval and vanishes outside `I`. Then
+`∫_I (‖g(t)‖ / d(t))^p dt ≤ (p / (p - 1))^p ∫_I ‖g'(t)‖^p dt` for `p > 1`, where `d(t)` is the
 distance from `t` to the complement of `I`. -/
 theorem hardy_deriv_infEDist_compl_le (hp : 1 < p) {I : Set ℝ} (hI : IsOpen I)
-    (hIc : Convex ℝ I) (hg : LocallyLipschitz g) (h0 : Function.support g ⊆ I) :
+    (hIc : Convex ℝ I) (hg : ∀ a b, AbsolutelyContinuousOnInterval g a b)
+    (h0 : Function.support g ⊆ I) :
     ∫⁻ t in I, (‖g t‖ₑ / infEDist t Iᶜ) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ t in I, ‖deriv g t‖ₑ ^ p := by
   have hp0 : 0 < p := one_pos.trans hp
   have hz {t : ℝ} (ht : t ∉ I) : g t = 0 := Function.notMem_support.1 fun h ↦ ht (h0 h)
-  have hgn : LocallyLipschitz fun x ↦ g (-x) := hg.comp LipschitzWith.id.neg.locallyLipschitz
+  have hgn (a b : ℝ) : AbsolutelyContinuousOnInterval (fun x ↦ g (-x)) a b := by
+    simpa using (hg (-1 * a + 0) (-1 * b + 0)).comp_mul_add
   rcases I.eq_empty_or_nonempty with rfl | hne
   · simp
   have hIp := hIc.isPreconnected
@@ -165,18 +139,18 @@ theorem hardy_deriv_infEDist_compl_le (hp : 1 < p) {I : Set ℝ} (hI : IsOpen I)
     refine add_le_add ?_ ?_
     · refine (setLIntegral_div_infEDist_compl_rpow_le hp0.le measurableSet_Ioc
         (δ := fun t ↦ t - a) fun t ht s hs ↦ ?_).trans
-        (hardy_Ioc_left_le hp hg (hz left_notMem_Ioo) m)
+        (by simpa [hz left_notMem_Ioo] using hardy_deriv_Ioc_sub_left_le hp (hg a m))
       grind
     · refine (setLIntegral_div_infEDist_compl_rpow_le hp0.le measurableSet_Ioo
         (δ := fun t ↦ b - t) fun t ht s hs ↦ ?_).trans ?_
       · grind
       · rw [restrict_Ioo_eq_restrict_Ico]
         refine hardy_right_of_left ?_
-        simpa using hardy_Ioc_left_le hp hgn (a := -b) (by simpa using hz right_notMem_Ioo) (-m)
+        simpa [hz right_notMem_Ioo] using hardy_deriv_Ioc_sub_left_le hp (hgn (-b) (-m))
   · obtain ⟨a, rfl⟩ : ∃ a, I = Ioi a := ⟨_, hIp.eq_Ioi_csInf_of_isOpen hI ha hb⟩
     refine (setLIntegral_div_infEDist_compl_rpow_le hp0.le measurableSet_Ioi
       (δ := fun t ↦ t - a) fun t _ s hs ↦ ?_).trans
-      (hardy_Ioi_left_le hp hg (hz self_notMem_Ioi))
+      (by simpa [hz self_notMem_Ioi] using hardy_deriv_Ioi_sub_left_le hp fun x _ ↦ hg a x)
     have := notMem_Ioi.1 hs
     exact (by linarith : t - a ≤ t - s).trans (le_abs_self _)
   · obtain ⟨b, rfl⟩ : ∃ b, I = Iio b := ⟨_, hIp.eq_Iio_csSup_of_isOpen hI ha hb⟩
@@ -185,7 +159,7 @@ theorem hardy_deriv_infEDist_compl_le (hp : 1 < p) {I : Set ℝ} (hI : IsOpen I)
       (hardy_right_of_left ?_)
     · have := notMem_Iio.1 hs
       exact (by linarith : b - t ≤ -(t - s)).trans (neg_le_abs _)
-    · simpa using hardy_Ioi_left_le hp hgn (a := -b) (by simpa using hz self_notMem_Iio)
+    · simpa [hz self_notMem_Iio] using hardy_deriv_Ioi_sub_left_le hp fun x _ ↦ hgn (-b) x
   · obtain rfl : I = univ := hIp.eq_univ_of_unbounded ha hb
     simp [ENNReal.zero_rpow_of_pos hp0]
 
@@ -288,19 +262,17 @@ private theorem hardy_lineDist_le (hp : 1 < p) (hΩ : IsOpen Ω) (hΩc : Convex 
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun y ↦ ?_
   rw [hsec, hsec]
-  have hline (t : ℝ) : HasDerivAt (fun s : ℝ ↦ (y : E) + s • v) v t := by
-    simpa using ((hasDerivAt_id t).smul_const v).const_add (y : E)
   have hderiv (t : ℝ) :
       deriv (fun s : ℝ ↦ u (y + s • v)) t = fderiv ℝ u (y + t • v) v :=
-    ((hu.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t (hline t)).deriv
+    (hu.differentiable one_ne_zero _).deriv_comp_add_smul
+  have hu' : ContDiff ℝ 1 fun t : ℝ ↦ u (y + t • v) := hu.comp (by fun_prop)
   have h := hardy_deriv_infEDist_compl_le (g := fun t : ℝ ↦ u (y + t • v)) hp
     (I := {t : ℝ | (y : E) + t • v ∈ Ω}) (hΩ.preimage (by fun_prop))
     ((hΩc.translate_preimage_right (y : E)).is_linear_preimage (IsLinearMap.isLinearMap_smul' v))
-    (hu.comp (by fun_prop : ContDiff ℝ 1 fun t : ℝ ↦ (y : E) + t • v)).locallyLipschitz
-    fun t ht ↦ h0 ht
+    hu'.locallyLipschitz.absolutelyContinuousOnInterval fun t ht ↦ h0 ht
   simpa only [hderiv, lineDist_add_smul] using h
 
-/-- The average over the directions `v` of `(c / d_v(x))^p` is at least `A (c / d(x))^p`, where
+/-- The integral over the unit sphere of `(c / d_v(x))^p` in `v` is at least `A (c / d(x))^p`, where
 `d(x)` is the distance from `x` to the complement of `Ω`, `d_v(x)` is this distance in the direction
 `v`, and `A` is the integral of `|⟪e₀, v⟫|^p` over the unit sphere. -/
 private theorem mul_div_infEDist_rpow_le (hp : 0 ≤ p) (hΩc : Convex ℝ Ω) (hne : Ω ≠ univ) {x : E}
@@ -331,9 +303,9 @@ private theorem hardy_fderiv_infEDist_compl_volume_le (hp : 1 < p) (hΩ : IsOpen
   · simp [ENNReal.zero_rpow_of_pos hp0]
   obtain ⟨e, he, -⟩ := exists_forall_mul_lineDist_le hΩc hne hx₀
   set σ := (volume : Measure E).toSphere
-  have hA0 := lintegral_toSphere_eNorm_inner_rpow_ne_zero p he
-  have hAtop := lintegral_toSphere_eNorm_inner_rpow_ne_top hp0.le he
-  have hright (x : E) := lintegral_toSphere_eNorm_apply_rpow hp0.le he (fderiv ℝ u x)
+  have hA0 := lintegral_toSphere_eNorm_inner_rpow_ne_zero (μ := volume) p he
+  have hAtop := lintegral_toSphere_eNorm_inner_rpow_ne_top (μ := volume) hp0.le he
+  have hright (x : E) := lintegral_toSphere_eNorm_apply_rpow (μ := volume) hp0.le he (fderiv ℝ u x)
   have hleft (x : E) (hx : x ∈ Ω) := mul_div_infEDist_rpow_le hp0.le hΩc hne hx ‖u x‖ₑ he
   -- `A` is the integral of `|⟪e, v⟫|^p` over the unit sphere.
   generalize ∫⁻ v : sphere (0 : E) 1, ‖⟪e, (v : E)⟫‖ₑ ^ p ∂σ = A at hA0 hAtop hright hleft
@@ -390,24 +362,8 @@ theorem hardy_fderiv_openHalfSpace_le (hp : 1 < p) (e : E) (hu : ContDiff ℝ 1 
     (h0 : Function.support u ⊆ openHalfSpace e) :
     ∫⁻ x in openHalfSpace e, (‖u x‖ₑ / ENNReal.ofReal (⟪e, x⟫ / ‖e‖)) ^ p ∂μ ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in openHalfSpace e, ‖fderiv ℝ u x‖ₑ ^ p ∂μ := by
-  have hc : Convex ℝ (openHalfSpace e : Set E) := by
-    rw [coe_openHalfSpace]
-    exact convex_halfSpace_gt (innerSL ℝ e).isLinear 0
-  refine (setLIntegral_mono' (openHalfSpace e).isOpen.measurableSet fun x hx ↦ ?_).trans
-    (hardy_fderiv_infEDist_compl_le hp (openHalfSpace e).isOpen hc hu h0)
-  rw [SetLike.mem_coe, mem_openHalfSpace] at hx
-  have he : ‖e‖ ≠ 0 := norm_ne_zero_iff.2 fun h ↦ by simp [h] at hx
-  gcongr
-  -- The orthogonal projection of `x` to the hyperplane is at distance `⟪e, x⟫ / ‖e‖`.
-  have hmem : x - (⟪e, x⟫ / ‖e‖ ^ 2) • e ∈ (openHalfSpace e : Set E)ᶜ := by
-    rw [mem_compl_iff, SetLike.mem_coe, mem_openHalfSpace, inner_sub_right,
-      real_inner_smul_right, real_inner_self_eq_norm_sq, div_mul_cancel₀ _ (pow_ne_zero 2 he),
-      sub_self]
-    exact lt_irrefl 0
-  refine (infEDist_le_edist_of_mem hmem).trans_eq ?_
-  rw [edist_dist, dist_eq_norm, sub_sub_cancel, norm_smul, Real.norm_of_nonneg (by positivity)]
-  congr 1
-  field_simp
+  simpa only [infEDist_compl_openHalfSpace] using
+    hardy_fderiv_infEDist_compl_le hp (openHalfSpace e).isOpen (convex_openHalfSpace e) hu h0
 
 /-- **Hardy's inequality on a ball**: for `p > 1` and a real `C¹` function `u` that vanishes outside
 the ball `B` of centre `c` and radius `r`,
@@ -417,25 +373,8 @@ theorem hardy_fderiv_ball_le [Nontrivial E] (hp : 1 < p) {c : E} {r : ℝ} (hu :
     (h0 : Function.support u ⊆ ball c r) :
     ∫⁻ x in ball c r, (‖u x‖ₑ / ENNReal.ofReal (r - dist x c)) ^ p ∂μ ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in ball c r, ‖fderiv ℝ u x‖ₑ ^ p ∂μ := by
-  refine (setLIntegral_mono' measurableSet_ball fun x hx ↦ ?_).trans
-    (hardy_fderiv_infEDist_compl_le hp isOpen_ball (convex_ball c r) hu h0)
-  gcongr
-  -- The point of the sphere on the ray from `c` through `x` is at distance `r - dist x c`.
-  obtain ⟨e, he, hxe⟩ : ∃ e : E, ‖e‖ = 1 ∧ x - c = dist x c • e := by
-    rcases eq_or_ne x c with rfl | hxc
-    · obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-      exact ⟨e, he, by simp⟩
-    · have hxc' := sub_ne_zero.2 hxc
-      exact ⟨‖x - c‖⁻¹ • (x - c), norm_smul_inv_norm (𝕜 := ℝ) hxc', by
-        rw [dist_eq_norm, smul_inv_smul₀ (norm_ne_zero_iff.2 hxc')]⟩
-  have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.1 hx)
-  have hmem : c + r • e ∈ (ball c r)ᶜ := by
-    simp [dist_eq_norm, norm_smul, he, abs_of_pos hr]
-  refine (infEDist_le_edist_of_mem hmem).trans_eq ?_
-  have hsub : x - (c + r • e) = (dist x c - r) • e := by
-    rw [← sub_sub, hxe, sub_smul]
-  rw [edist_dist, dist_eq_norm x (c + r • e), hsub, norm_smul, he, mul_one, Real.norm_eq_abs,
-    abs_of_neg (sub_neg.2 (mem_ball.1 hx)), neg_sub]
+  simpa only [infEDist_compl_ball] using
+    hardy_fderiv_infEDist_compl_le hp isOpen_ball (convex_ball c r) hu h0
 
 end Main
 
