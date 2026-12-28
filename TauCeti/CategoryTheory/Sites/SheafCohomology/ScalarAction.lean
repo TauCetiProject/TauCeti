@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 
@@ -87,7 +87,6 @@ lemma cohomology_smul (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) (X : C) (r : R)
 variable {F G K : Sheaf J (ModuleCat.{v} R)}
 
 /-- The linear map induced by a morphism of coefficient sheaves. -/
-@[expose]
 noncomputable def cohomologyMapLinear (f : F ⟶ G) (n : ℕ) (X : C) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n X →ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj G).H'.{w'} n X :=
@@ -136,7 +135,6 @@ lemma cohomologyMapLinear_add (f g : F ⟶ G) (n : ℕ) (X : C) :
     (ModuleCat.hom_add (L.map f) (L.map g))
 
 /-- Degree-zero cohomology is linearly equivalent to sections. -/
-@[expose]
 noncomputable def cohomologyZeroSectionsLinearEquiv
     (F : Sheaf J (ModuleCat.{v} R)) (X : C) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 X ≃ₗ[R]
@@ -162,8 +160,16 @@ lemma cohomologyZeroSectionsLinearEquiv_apply
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 X) :
     cohomologyZeroSectionsLinearEquiv F X x = TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) X x :=
-  -- The exposed linear equivalence extends the additive equivalence with the same forward map.
-  rfl
+  (rfl)
+
+/-- The linear comparison sends a section back to the same class as the additive comparison. -/
+@[simp]
+lemma cohomologyZeroSectionsLinearEquiv_symm_apply
+    (F : Sheaf J (ModuleCat.{v} R)) (X : C) (s : F.obj.obj (op X)) :
+    (cohomologyZeroSectionsLinearEquiv F X).symm s =
+      (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv
+        ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) X).symm s :=
+  (rfl)
 
 end
 
