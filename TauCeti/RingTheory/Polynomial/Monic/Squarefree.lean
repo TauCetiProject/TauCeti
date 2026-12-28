@@ -379,7 +379,7 @@ theorem ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one {n : ℕ} (hn : 1 ≤ 
   refine Nat.card_congr ((TauCeti.Polynomial.squarefreeEquivUnitsProdMonic
     (fun d ↦ d = n ∨ d = n - 1)).trans (.prodCongr (.refl _) ?_))
   refine (Equiv.subtypeEquivRight fun h ↦ ?_).trans (Equiv.Set.union (Set.disjoint_left.2
-    fun h (h₁ : _ ∧ _ ∧ _) (h₂ : _ ∧ _ ∧ _) ↦ by omega))
+    fun h h₁ h₂ ↦ by rw [mem_monicSquarefreePolysOfDegree_iff] at h₁ h₂; omega))
   simp only [Set.mem_union, mem_monicSquarefreePolysOfDegree_iff, ← and_or_left]
 
 /-- **Count of squarefree polynomials of degree `n` or `n - 1`, for `n ≥ 3`.** Over a finite field

@@ -59,7 +59,7 @@ theorem ncard_setOf_disc_ne_zero :
   have hrange : S ⊆ Set.range dehomogenize := by
     rw [range_dehomogenize]
     rintro g ⟨-, hg⟩
-    change g.natDegree ≤ 4
+    rw [Set.mem_ofPred_eq]
     omega
   rw [hS, Set.ncard_preimage_of_injective_subset_range dehomogenize_injective hrange,
     ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le K (by norm_num)]
