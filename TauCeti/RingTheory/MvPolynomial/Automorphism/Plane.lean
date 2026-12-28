@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+public import TauCeti.RingTheory.MvPolynomial.Automorphism.Degree
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Tame
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Triangular
 import TauCeti.Algebra.MvPolynomial.AffineMap
@@ -50,6 +51,11 @@ representation `MvPolynomial.shearRep`.
   degree one.
   The degree of `c y + h(x)` is `max 1 (deg h)`, by
   `Polynomial.totalDegree_C_mul_X_add_toMvPolynomial`.
+* `AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup`: the degree of an
+  element of `J` is the degree of the image of `y`.
+* `AlgEquiv.totalDegree_shearAutHom`: the degree of the shear by `h` is `max 1 (deg h)`.
+* `AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup`: an element of `J` and its inverse have the
+  same degree.
 * `MvPolynomial.mem_affineSubgroup_inf_triangularSubgroup_fin_two`: the explicit form of the
   elements of `B`.
 * `MvPolynomial.affineSubgroup_inf_triangularSubgroup_sup_range_shearAutHom`: `B` and the shears
@@ -430,6 +436,36 @@ theorem mem_affineSubgroup_fin_two_iff_of_mem_triangularSubgroup [Nontrivial R]
     totalDegree_apply_X_zero_of_mem_triangularSubgroup hα, h₁,
     Polynomial.totalDegree_C_mul_X_add_toMvPolynomial Fin.zero_ne_one.symm c.ne_zero]
   omega
+
+/-- The degree of a triangular automorphism `x ↦ a x + b`, `y ↦ c y + h(x)` is the degree of the
+image of `y`. -/
+theorem _root_.AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    [Nontrivial R] {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+    (hα : α ∈ triangularSubgroup (Fin 2) R) : α.totalDegree = (α (X 1)).totalDegree := by
+  rw [AlgEquiv.totalDegree_fin_two, totalDegree_apply_X_zero_of_mem_triangularSubgroup hα]
+  exact max_eq_right (α.totalDegree_apply_X_pos 1)
+
+/-- The degree of the shear `x ↦ x`, `y ↦ y + h(x)` is the larger of `1` and the degree of `h`. -/
+@[simp]
+theorem _root_.AlgEquiv.totalDegree_shearAutHom [Nontrivial R] (h : Multiplicative R[X]) :
+    (shearAutHom h).totalDegree = max 1 h.toAdd.natDegree := by
+  rw [AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    (shearAutHom_mem_triangularSubgroup h), shearAutHom_apply_X_one]
+  simpa using Polynomial.totalDegree_C_mul_X_add_toMvPolynomial (R := R)
+    (Fin.zero_ne_one (n := 0)).symm one_ne_zero h.toAdd
+
+/-- A triangular automorphism of the plane and its inverse have the same degree. -/
+theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
+    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+    (hα : α ∈ triangularSubgroup (Fin 2) R) : α⁻¹.totalDegree = α.totalDegree := by
+  obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
+  obtain rfl : _ = α := congrArg Subtype.val hx
+  have hq := affineProdUnitsAutHom_mem_affineSubgroup x.right
+  rw [coe_triangularSubgroupFinTwoEquiv, mul_inv_rev,
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left (inv_mem hq),
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, ← map_inv,
+    AlgEquiv.totalDegree_shearAutHom, AlgEquiv.totalDegree_shearAutHom, toAdd_inv,
+    Polynomial.natDegree_neg]
 
 /-! ### Affine triangular automorphisms, and generators -/
 

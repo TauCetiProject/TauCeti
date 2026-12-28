@@ -58,6 +58,9 @@ degree of `h(f)` can be smaller than the product of the degrees.
 * `MvPolynomial.planeAmalgamToAut_injective` and `MvPolynomial.range_planeAmalgamToAut`: over a
   domain the homomorphism from the amalgamated product is injective, and its image is the tame
   subgroup.
+* `MvPolynomial.planeAmalgamEquiv_symm_apply_of_mem` and
+  `MvPolynomial.planeAmalgamEquiv_symm_apply_of_mem_inf`: the inverse of the isomorphism on `A`, on
+  `J` and on `B`.
 * `MvPolynomial.exists_eq_mul_list_prod_of_mem_tameSubgroup`: every tame automorphism is an element
   of `B` times the product of a reduced word.
 * `MvPolynomial.forall₂_mem_affineSubgroup_iff_of_mul_list_prod_eq`: the length of such a word, and
@@ -83,38 +86,6 @@ open scoped Polynomial
 namespace MvPolynomial
 
 variable {R : Type*} [CommRing R]
-
-/-! ### The degree of a triangular automorphism and of its inverse -/
-
-/-- The degree of a triangular automorphism `x ↦ a x + b`, `y ↦ c y + h(x)` is the degree of the
-image of `y`. -/
-theorem _root_.AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
-    [Nontrivial R] {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
-    (hα : α ∈ triangularSubgroup (Fin 2) R) : α.totalDegree = (α (X 1)).totalDegree := by
-  rw [AlgEquiv.totalDegree_fin_two, totalDegree_apply_X_zero_of_mem_triangularSubgroup hα]
-  exact max_eq_right (α.totalDegree_apply_X_pos 1)
-
-/-- The degree of the shear `x ↦ x`, `y ↦ y + h(x)` is the larger of `1` and the degree of `h`. -/
-@[simp]
-theorem _root_.AlgEquiv.totalDegree_shearAutHom [Nontrivial R] (h : Multiplicative R[X]) :
-    (shearAutHom h).totalDegree = max 1 h.toAdd.natDegree := by
-  rw [AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
-    (shearAutHom_mem_triangularSubgroup h), shearAutHom_apply_X_one]
-  simpa using Polynomial.totalDegree_C_mul_X_add_toMvPolynomial (R := R)
-    (Fin.zero_ne_one (n := 0)).symm one_ne_zero h.toAdd
-
-/-- A triangular automorphism of the plane and its inverse have the same degree. -/
-theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
-    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
-    (hα : α ∈ triangularSubgroup (Fin 2) R) : α⁻¹.totalDegree = α.totalDegree := by
-  obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
-  obtain rfl : _ = α := congrArg Subtype.val hx
-  have hq := affineProdUnitsAutHom_mem_affineSubgroup x.right
-  rw [coe_triangularSubgroupFinTwoEquiv, mul_inv_rev,
-    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left (inv_mem hq),
-    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, ← map_inv,
-    AlgEquiv.totalDegree_shearAutHom, AlgEquiv.totalDegree_shearAutHom, toAdd_inv,
-    Polynomial.natDegree_neg]
 
 /-! ### Multiplying by a letter -/
 
@@ -455,6 +426,22 @@ theorem coe_planeAmalgamEquiv (x : Monoid.PushoutI (planeFactorInclusion R)) :
     (planeAmalgamEquiv R x : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) =
       planeAmalgamToAut R x :=
   (rfl)
+
+/-- The inverse of `MvPolynomial.planeAmalgamEquiv` sends an affine or a triangular automorphism to
+its image in the amalgamated product. -/
+theorem planeAmalgamEquiv_symm_apply_of_mem (b : Bool) {α : tameSubgroup (Fin 2) R}
+    (hα : (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) ∈ planeFactor R b) :
+    (planeAmalgamEquiv R).symm α = Monoid.PushoutI.of b ⟨α, hα⟩ :=
+  (MulEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+
+/-- The inverse of `MvPolynomial.planeAmalgamEquiv` sends an affine triangular automorphism to its
+image in the amalgamated product. -/
+@[simp]
+theorem planeAmalgamEquiv_symm_apply_of_mem_inf {α : tameSubgroup (Fin 2) R}
+    (hα : (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) ∈
+      affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R) :
+    (planeAmalgamEquiv R).symm α = Monoid.PushoutI.base (planeFactorInclusion R) ⟨α, hα⟩ :=
+  (MulEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
 
 /-- If two reduced words have the same product up to affine triangular automorphisms on the left,
 then they have the same length, and letters in the same position are both affine or both
