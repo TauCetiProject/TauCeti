@@ -85,6 +85,8 @@ of a principal connection into the curvature of the induced connection.
   is differentiable at a point when `ξ` and `u` are, with the product rule.
 * `TauCeti.fundamentalLinearMap_lie`: the infinitesimal action is a Lie algebra homomorphism into
   the endomorphisms of `V`.
+* `TauCeti.hasDerivAt_mulInvariantExp_smul_smul`: for a real Lie group, the curve
+  `t ↦ exp (t ξ) • v` solves the linear differential equation `x' = ξ_V x`.
 
 ## References
 
@@ -407,6 +409,29 @@ theorem fundamentalLinearMap_lie (ξ η : GroupLieAlgebra I G) :
   exact hv.symm
 
 end Bracket
+
+section Exponential
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+
+/-- **The exponential flow of a linear action.** The curve `t ↦ exp (t ξ) • v` solves the linear
+differential equation `x' = ξ_V x`. This is the case of a linear action of
+`TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`, read as a derivative in the vector space
+`V`. -/
+theorem hasDerivAt_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (v : V) (t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • v)
+      (fundamentalLinearMap I G V ξ (mulInvariantExp (I := I) (t • ξ) • v)) t := by
+  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := 𝓘(ℝ, V)) ξ v t
+  refine hasDerivAt_iff_hasFDerivAt.2 ((hasMFDerivAt_iff_hasFDerivAt.1 h).congr_fderiv ?_)
+  exact congrArg (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ))
+    (fundamentalLinearMap_apply_eq_fundamentalVectorField (I := I) (V := V) ξ _).symm
+
+end Exponential
 
 end TauCeti
 

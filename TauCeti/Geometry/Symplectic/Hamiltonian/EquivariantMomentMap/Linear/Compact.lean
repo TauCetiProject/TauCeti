@@ -11,7 +11,6 @@ import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Invariants
 import Mathlib.Analysis.ODE.ExistUnique
-import TauCeti.Geometry.Lie.FundamentalVectorField.Linear.Exponential
 
 /-!
 # Quadratic moment maps of compact groups are open onto their image at the origin
@@ -80,6 +79,7 @@ structure `J` commuting with `G`. -/
 private def prodCircleAction (J : AlmostComplexStructure V)
     (hJ : ∀ (g : G) v, J (g • v) = g • J v) : MulAction (G × Circle) V where
   smul p v := (p.2 : ℂ).re • p.1 • v + (p.2 : ℂ).im • J (p.1 • v)
+  -- Both axioms are first restated with the action unfolded to the formula of `smul`.
   one_smul v := by
     change ((1 : Circle) : ℂ).re • (1 : G) • v + ((1 : Circle) : ℂ).im • J ((1 : G) • v) = v
     simp
@@ -92,6 +92,14 @@ private def prodCircleAction (J : AlmostComplexStructure V)
       J.apply_add, J.apply_smul, J.apply_apply, smul_comm p.1 (_ : ℝ), smul_neg]
     generalize p.1 • q.1 • v = a, p.1 • q.1 • J v = b
     module
+
+omit [TopologicalSpace G] [CompactSpace G] [T2Space G] [FiniteDimensional ℝ V] in
+/-- The action of `(g, z) ∈ G × S¹` is `v ↦ Re z • g • v + Im z • J (g • v)`. -/
+private theorem prodCircleAction_smul {J : AlmostComplexStructure V}
+    (hJ : ∀ (g : G) v, J (g • v) = g • J v) (p : G × Circle) (v : V) :
+    letI := prodCircleAction J hJ
+    p • v = (p.2 : ℂ).re • p.1 • v + (p.2 : ℂ).im • J (p.1 • v) :=
+  rfl
 
 omit [I.Boundaryless] [CompactSpace G] [T2Space G] [LieGroup I (⊤ : ℕ∞) G]
   [FiniteDimensional ℝ E] in
@@ -140,7 +148,8 @@ private theorem eventually_forall_fundamentalLinearMap_ne {J : AlmostComplexStru
     ∀ᶠ w in 𝓝 u, ∀ ξ : GroupLieAlgebra I G, fundamentalLinearMap I G V ξ w ≠ J w := by
   let _ := prodCircleAction J hJ
   have hsmul (p : G × Circle) (v : V) :
-      p • v = (p.2 : ℂ).re • p.1 • v + (p.2 : ℂ).im • J (p.1 • v) := rfl
+      p • v = (p.2 : ℂ).re • p.1 • v + (p.2 : ℂ).im • J (p.1 • v) :=
+    prodCircleAction_smul hJ p v
   have hexp {ξ : GroupLieAlgebra I G} {w : V} (hw : fundamentalLinearMap I G V ξ w = J w) (t : ℝ) :
       (mulInvariantExp (I := I) (t • ξ), Circle.exp (-t)) ∈ stabilizer (G × Circle) w := by
     rw [mem_stabilizer_iff, hsmul, mulInvariantExp_smul_smul_eq_of_eq hJ hw]
@@ -184,21 +193,6 @@ private theorem eventually_forall_fundamentalLinearMap_ne {J : AlmostComplexStru
   rw [linearActionMomentMap_apply, hηu, LinearMap.zero_apply] at h
   linarith [hωJ u hu, ω.neg_eq (J u) u]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I (⊤ : ℕ∞) G] [CompactSpace G]
-  [T2Space G] in
-/-- Each component of the quadratic moment map has the expected derivative. -/
-private theorem hasFDerivAt_linearActionMomentMap
-    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (w : V) :
-    HasFDerivAt (fun v ↦ linearActionMomentMap I G ω v ξ)
-      (ω.toBilinForm.toContinuousBilinearMap (fundamentalLinearMap I G V ξ w)) w := by
-  have hd : DifferentiableAt ℝ (fun v ↦ linearActionMomentMap I G ω v ξ) w := by
-    simpa using (((contDiff_linearActionMomentMap_comp ω
-      (ContinuousLinearMap.toSpanSingleton ℝ ξ)).differentiable (by simp)) w).clm_apply
-        (differentiableAt_const (1 : ℝ))
-  convert hd.hasFDerivAt using 1
-  ext x
-  rw [fderiv_linearActionMomentMap_apply ω hω, LinearMap.toContinuousBilinearMap_apply]
-
 /-- On the vectors `w` with `ξ_V w = J w` for some `ξ`, the moment map bounds `‖w‖²`. -/
 private theorem exists_pos_forall_mul_norm_sq_le_of_fundamentalLinearMap_eq
     {J : AlmostComplexStructure V} (hωJ : ω.Tames J) (hJ : ∀ (g : G) v, J (g • v) = g • J v)
@@ -237,8 +231,7 @@ private theorem exists_pos_forall_mul_norm_sq_le_of_fundamentalLinearMap_eq
   have h2 : (fun i ↦ linearActionMomentMap I G ω (‖w‖⁻¹ • w) (b i)) =
       ‖w‖⁻¹ ^ 2 • fun i ↦ linearActionMomentMap I G ω w (b i) := by
     funext i
-    rw [linearActionMomentMap_real_smul]
-    rfl
+    rw [linearActionMomentMap_real_smul, LinearMap.smul_apply, Pi.smul_apply]
   rw [h2, norm_smul, norm_pow, norm_inv, norm_norm,
     inv_pow, inv_mul_eq_div, le_div_iff₀ (by positivity)] at h1
   exact h1
@@ -254,7 +247,7 @@ private theorem exists_fundamentalLinearMap_eq_of_isLocalMin {J : AlmostComplexS
     ∃ ξ : GroupLieAlgebra I G, fundamentalLinearMap I G V ξ w = J w := by
   let B := ω.toBilinForm.toContinuousBilinearMap
   let Jc := LinearMap.toContinuousLinearMap J.toLinearMap
-  have hμ (i : ι) := hasFDerivAt_linearActionMomentMap hω (b i) w
+  have hμ (i : ι) := hasFDerivAt_linearActionMomentMap_apply ω hω (b i) w
   have hq := (B.hasFDerivAt (x := w)).clm_apply (Jc.hasFDerivAt (x := w))
   have hsum := (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
     ((hμ i).sub_const (c i)).pow 2).const_mul n
@@ -266,7 +259,12 @@ private theorem exists_fundamentalLinearMap_eq_of_isLocalMin {J : AlmostComplexS
     rw [← hωJ.invariant_apply w (J x), J.apply_apply]
     exact map_neg (ω.toBilinForm (J w)) x
   have hxJ : ω x (J w) = -ω (J w) x := (ω.neg_eq (J w) x).symm
-  simp [B, Jc] at hx ⊢
+  simp only [LinearMap.coe_toContinuousLinearMap', linearActionMomentMap_apply,
+    Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat, add_apply,
+    ContinuousLinearMap.comp_apply, LinearMap.toContinuousBilinearMap_apply,
+    ContinuousLinearMap.flip_apply, smul_apply, sum_apply, smul_eq_mul, zero_apply, map_smul,
+    map_sum, LinearMap.smul_apply, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply,
+    Pi.smul_apply, map_sub, LinearMap.sub_apply, B, Jc] at hx ⊢
   simp only [mul_assoc, ← Finset.mul_sum] at hx
   simp only at hJx hxJ
   linarith
@@ -285,7 +283,6 @@ private theorem exists_fundamentalLinearMap_eq_and_le {J : AlmostComplexStructur
         ω v (J v) := by
   let N (x : V) : ℝ := ∑ i, (linearActionMomentMap I G ω x (b i) -
     linearActionMomentMap I G ω v (b i)) ^ 2
-  have hci := fun ξ ↦ continuous_linearActionMomentMap_apply (I := I) (G := G) ω ξ
   have hN : Continuous N := by fun_prop
   have hN0 (x : V) : 0 ≤ N x := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
   have hq : Continuous fun x : V ↦ ω x (J x) := by
@@ -312,12 +309,7 @@ its quadratic moment map, `μ(v)(ξ) = ½ ω(ξ_V v, v)`. There is a constant `C
 that of its coordinates in a basis `b` of `𝔤`.
 
 So `μ` is open onto its image at the origin, although its zero level is in general not `{0}`. The
-image itself need not be convex in `𝔤*`.
-
-For an invariant compatible complex structure `J`, the vector `w` is a point of smallest norm
-`ω(w, J w)` in the level of `v`, obtained as a limit of minima of penalized functions. At these
-minima `ξ_V w = J w` for some `ξ ∈ 𝔤`, and on the vectors with this property `μ` bounds `‖w‖²` by
-homogeneity, compactness of the sphere, and the slice theorem for `G × S¹`. -/
+image itself need not be convex in `𝔤*`. -/
 theorem exists_forall_exists_linearActionMomentMap_eq_norm_sq_le
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w)
     {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) :
@@ -342,7 +334,6 @@ theorem exists_forall_exists_linearActionMomentMap_eq_norm_sq_le
   refine ⟨c⁻¹, inv_pos.2 hc, fun v ↦ ?_⟩
   let N (x : V) : ℝ := ∑ i, (linearActionMomentMap I G ω x (b i) -
     linearActionMomentMap I G ω v (b i)) ^ 2
-  have hci := fun ξ ↦ continuous_linearActionMomentMap_apply (I := I) (G := G) ω ξ
   have hN : Continuous N := by fun_prop
   -- For each `n`, minimise the penalized function; the minimum is a critical point.
   choose w hwJ hwa hwN using fun n : ℕ ↦
@@ -367,7 +358,8 @@ theorem exists_forall_exists_linearActionMomentMap_eq_norm_sq_le
   simp only [← hμx]
   exact le_of_tendsto_of_tendsto'
     ((continuous_const.mul (continuous_norm.pow 2)).tendsto x |>.comp hx)
-    (((continuous_pi fun i ↦ hci (b i)).norm.tendsto x).comp hx) fun n ↦
+    (((continuous_pi fun i ↦ continuous_linearActionMomentMap_apply ω (b i)).norm.tendsto
+      x).comp hx) fun n ↦
       (hwJ _).elim (hcle _)
 
 end SymplecticForm

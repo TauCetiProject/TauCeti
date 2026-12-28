@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.Module
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Curve
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Subrepresentation
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.LinearAction
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.SymplecticSlice
@@ -29,8 +30,10 @@ the symplectic slice. On `𝔪` there is no condition on `l`.
 
 ## Main results
 
-Both in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
+* `exists_continuousAt_slice`: a slice through `p`, parametrised by covectors and vectors of the
+  symplectic slice, along which the values of `μ` are read off.
 * `eventually_exists_smul_mem`: the points near `p` have a translate, as near to `p` as desired, at
   which `μ - μ(p)` satisfies the two conditions.
 * `eventually_exists_mem_apply_eq_add`: every small `l` satisfying the two conditions is a value of
@@ -154,15 +157,15 @@ private theorem IsEquivariantMomentMap.exists_normalForm_slice
   refine ⟨fun ξ hξ ↦ (hμs ξ).trans ?_, fun m ↦ (hμs _).trans ?_, fun ξ ↦ ?_⟩
   · rw [sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮 hξ,
       sliceIsotropyProjection_apply_eq_zero h𝔪 h𝔪' h𝔮 hι hrange (Submodule.mem_sup_right hξ),
-      map_zero, map_zero, add_zero, add_zero]
-    rfl
+      map_zero, map_zero, add_zero, add_zero, Lie.toContinuousLinearMap_dual_apply]
   · rw [sliceComplementProjection_modelSubmoduleEquiv, sliceIsotropyProjection_apply_eq_zero h𝔪 h𝔪'
-      h𝔮 hι hrange (Submodule.mem_sup_left (Subtype.property _)), map_zero, add_zero]
-    rfl
+      h𝔮 hι hrange (Submodule.mem_sup_left (Subtype.property _)), map_zero, add_zero,
+      Lie.toContinuousLinearMap_dual_apply]
   · obtain ⟨κ, hκ⟩ := hrange.ge ξ.property
     obtain rfl : ⟨_, hrange.le (LinearMap.mem_range_self _ κ)⟩ = ξ := Subtype.ext hκ
     refine (hμs _).trans ?_
-    rw [← SymplecticSliceModule.linearActionMomentMap_apply hσ.isNondegenerate κ _ rfl]
+    rw [← SymplecticSliceModule.linearActionMomentMap_apply_eq_symplecticSliceMomentMap_apply
+      hσ.isNondegenerate κ _ rfl]
     exact congrArg₂ (μ p _ + · + ·)
       ((congrArg z.1 (sliceComplementProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hrange κ)).trans
         (map_zero _))
@@ -170,14 +173,15 @@ private theorem IsEquivariantMomentMap.exists_normalForm_slice
       |>.trans (congrArg (· + _) (add_zero _))
 
 /-- **A slice for an equivariant moment map.** Let `μ` be an equivariant moment map of a proper
-symplectic action, and let `𝔮` be a `G_p`-invariant complement of the isotropy algebra `𝔤_{μ(p)}`.
-There is a map `s` from `𝔤* × V` to `M`, with `V` the symplectic slice at `p`, continuous at the
-origin with `s 0 = p`, such that near the origin
+symplectic action, and let `𝔮` be a `G_p`-invariant complement of the coadjoint stabilizer algebra
+`𝔤_{μ(p)}`, the Lie algebra of the stabilizer of `μ(p)`. There is a map `s` from `𝔤* × V` to `M`,
+with `V` the symplectic slice at `p`, continuous at the origin with `s 0 = p`, such that near the
+origin
 * `μ (s (l, v))` agrees with `μ(p)` on `𝔮`, and with `μ(p) + μ_V(v)` on the isotropy algebra `𝔤_p`;
 * if `l` vanishes on `𝔮` and restricts to `μ_V(v)` on `𝔤_p`, then `μ (s (l, v)) = μ(p) + l`;
 
 and every point near `p` is moved by `G` to `s z` with `z` near the origin. -/
-private theorem IsEquivariantMomentMap.exists_continuousAt_slice
+theorem IsEquivariantMomentMap.exists_continuousAt_slice
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {p : M}
@@ -238,7 +242,8 @@ private theorem IsEquivariantMomentMap.exists_continuousAt_slice
       ⟨g, e x, hx, hy.trans (congrArg s (hre x).symm)⟩
 
 /-- **The image of an equivariant moment map near a point, upper bound.** Let `𝔮` be a
-`G_p`-invariant complement of the isotropy algebra `𝔤_{μ(p)}`, and `U` a neighbourhood of `p`. Every
+`G_p`-invariant complement of the coadjoint stabilizer algebra `𝔤_{μ(p)}`, the Lie algebra of the
+stabilizer of `μ(p)`, and `U` a neighbourhood of `p`. Every
 point near `p` has a translate `g • y` in `U` at which `μ` agrees with `μ(p)` on `𝔮`, and differs
 from `μ(p)` on the isotropy algebra `𝔤_p` by a value of the quadratic moment map `μ_V` of the
 symplectic slice at `p`. -/
@@ -258,7 +263,8 @@ theorem IsEquivariantMomentMap.eventually_exists_smul_mem
   exact ⟨g, hy ▸ hz.1, hy ▸ hz.2.1, _, hy ▸ hz.2.2.1⟩
 
 /-- **The image of an equivariant moment map near a point, lower bound.** Let `𝔮` be a
-`G_p`-invariant complement of the isotropy algebra `𝔤_{μ(p)}`, and `U` a neighbourhood of `p`. If a
+`G_p`-invariant complement of the coadjoint stabilizer algebra `𝔤_{μ(p)}`, the Lie algebra of the
+stabilizer of `μ(p)`, and `U` a neighbourhood of `p`. If a
 small covector `l` vanishes on `𝔮`, and restricts on the isotropy algebra `𝔤_p` to a value of the
 quadratic moment map `μ_V` of the symplectic slice at `p`, then `μ(p) + l` is a value of `μ` on `U`.
 

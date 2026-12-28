@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linea
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear.Compact
-import TauCeti.Geometry.Lie.FundamentalVectorField.Linear.Exponential
 
 /-!
 # The slice moment map as the moment map of a linear action
@@ -34,7 +33,7 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.SymplecticSliceModul
 
 * `linearEquiv_fundamentalLinearMap`: the infinitesimal action of `G_x` on `V` is the action of the
   isotropy algebra by linearization.
-* `linearActionMomentMap_apply`: the two moment maps agree.
+* `linearActionMomentMap_apply_eq_symplecticSliceMomentMap_apply`: the two moment maps agree.
 * `exists_forall_exists_symplecticSliceMomentMap_eq_norm_sq_le`: for compact `G_x`, a value of `μ_V`
   which is the restriction of a covector `l` on `𝔤` is attained at some `w` with `‖w‖² ≤ C ‖l‖`.
 * `eventually_forall_exists_mem_symplecticSliceMomentMap_eq`: hence small values of `μ_V` are
@@ -129,7 +128,8 @@ theorem linearEquiv_fundamentalLinearMap (κ : GroupLieAlgebra 𝓘(ℝ, F) (sta
 be an element of the Lie algebra of `G_x`, for a smooth structure on `G_x`, whose image in `𝔤` is
 `ξ ∈ 𝔤_x`. Then `μ(v)(κ) = μ_V(v)(ξ)`, for `μ` the quadratic moment map of the linear action of
 `G_x` on the symplectic slice module. -/
-theorem linearActionMomentMap_apply (κ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G x))
+theorem linearActionMomentMap_apply_eq_symplecticSliceMomentMap_apply
+    (κ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G x))
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy x)
     (hξ : (ξ : GroupLieAlgebra I G) = (stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ)
     (v : SymplecticSliceModule I G hσ x) :
@@ -166,7 +166,7 @@ theorem exists_forall_exists_symplecticSliceMomentMap_eq_norm_sq_le
   have hμ (v) (κ) : (symplecticForm hσ).linearActionMomentMap 𝓘(ℝ, K) (stabilizer G x) v κ =
       hσ.symplecticSliceMomentMap hσG.out (linearEquiv hσ v)
         ⟨ι κ, hrange.le (LinearMap.mem_range_self _ κ)⟩ :=
-    linearActionMomentMap_apply hσ κ _ rfl v
+    linearActionMomentMap_apply_eq_symplecticSliceMomentMap_apply hσ κ _ rfl v
   obtain ⟨C, hC0, hC⟩ := SymplecticForm.exists_forall_exists_linearActionMomentMap_eq_norm_sq_le
     𝓘(ℝ, K) (stabilizer G x) (symplecticForm_smul_smul (I := I) (G := G) hσ) b
   -- The coordinates of a covector `l` on `𝔤_x` are bounded by its norm.

@@ -116,25 +116,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : M → Dual ℝ (GroupLieAlgebra I G)}
   {t : Submodule ℝ (GroupLieAlgebra I G)} {ι : Type*}
 
-omit [I.Boundaryless] [T2Space G] [ConnectedSpace G] in
-variable (t) in
-/-- The covector `Ad*_k (B q)`, as a continuous functional, is jointly continuous in `q` and `k`. -/
-private theorem continuous_toContinuousLinearMap_coadjointRepresentation_apply
-    (B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)) :
-    Continuous fun z : t × G ↦ (LinearMap.toContinuousLinearMap
-      (coadjointRepresentation ℝ I G z.2 (B z.1)) : StrongDual ℝ E) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  let L : t →ₗ[ℝ] StrongDual ℝ E :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).toLinearMap ∘ₗ B ∘ₗ t.subtype
-  have hL : Continuous L := LinearMap.continuous_of_finiteDimensional L
-  have hA := (contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous
-  have hc : Continuous fun z : t × G ↦ (L z.1).comp
-      (show E →L[ℝ] E from adjointContinuousLinearMap (I := I) z.2⁻¹) :=
-    (hL.comp continuous_fst).clm_comp (hA.comp continuous_snd.inv)
-  -- The curried map is `(q, k) ↦ L q ∘ Ad_{k⁻¹}`, by definition of the coadjoint action.
-  exact hc.congr fun z ↦ ContinuousLinearMap.ext fun ξ ↦
-    (coadjointRepresentation_apply z.2 _ ξ).symm
-
 namespace SmoothTwoForm.IsEquivariantMomentMap
 
 /-- **The local cone of the Kirwan polytope** at `p ∈ t`, computed at a point `m` with `μ m = B p`,
@@ -211,7 +192,8 @@ theorem isClosed_kirwanLocalCone
         (I := I) (G := G) (x := m) hσ.isNondegenerate
         (isClosed_singleton.preimage (continuous_id.smul continuous_const :
           Continuous fun g : G ↦ g • m)).isCompact).preimage
-          (continuous_toContinuousLinearMap_coadjointRepresentation_apply t B)))
+          ((continuous_toContinuousLinearMap_coadjointRepresentation_apply B).comp
+            (continuous_subtypeVal.prodMap continuous_id))))
   have hroot (i : ι) : IsClosed {q : t | α i p = 0 → 0 ≤ α i q * α i X} := by
     by_cases hi : α i p = 0
     · simpa [hi] using isClosed_le continuous_const
@@ -220,8 +202,8 @@ theorem isClosed_kirwanLocalCone
   convert (isClosed_iInter hroot).inter hcl using 1
   ext q
   simp only [mem_kirwanLocalCone, mem_inter_iff, mem_iInter, mem_ofPred_eq,
-    mem_image, mem_preimage, Prod.exists, exists_and_right, exists_eq_right, SetLike.mem_coe]
-  rfl
+    mem_image, mem_preimage, Prod.exists, exists_and_right, exists_eq_right, SetLike.mem_coe,
+    Function.comp_apply, Prod.map_apply, id_eq, Lie.toContinuousLinearMap_dual_apply]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
@@ -238,15 +220,6 @@ variable [CompactSpace G] [Finite ι]
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
   {X : t} (hX : ∀ i, α i X ≠ 0)
-
-omit [I.Boundaryless] [T2Space G] [ConnectedSpace G] [CompactSpace G] [Finite ι] in
-include hD hB in
-/-- The covectors `B q`, for `q ∈ t`, vanish on the image of `ad p`, for `p ∈ t`. -/
-private theorem apply_eq_zero_of_mem_range_ad (p q : t) {ξ : GroupLieAlgebra I G}
-    (hξ : ξ ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) : B q ξ = 0 :=
-  (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator_biSup
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) (s := {i | α i p ≠ 0})
-      (fun i hi h0 ↦ hi (by simp [h0])) q) ξ (hD.range_ad_eq_biSup p ▸ hξ)
 
 include hD hT hB hsep hF ht hX in
 /-- Near `m` the chamber map takes values in `p` plus the local cone. -/
@@ -275,7 +248,7 @@ private theorem eventually_coe_chamberMap_sub_mem_kirwanLocalCone (h : σ.IsEqui
   obtain ⟨k, hk, q, hq, -, hkq⟩ := hgy ⟨g • y, hgyK,
     (Submodule.mem_dualAnnihilator _).2 fun ξ hξ ↦ by
     rw [hg𝔮 ξ (mem_rangeAdSubrepresentation_iff.2 hξ), hm]
-    exact hD.apply_eq_zero_of_mem_range_ad hB p p hξ⟩ rfl
+    exact hD.apply_eq_zero_of_mem_range_ad hBL p p hξ⟩ rfl
   have hyq : hD.chamberMap hT hB hsep hF ht hX μ y = ⟨q, hq⟩ := by
     rw [← hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul g y,
       ← hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul k (g • y)]
@@ -289,7 +262,8 @@ private theorem eventually_coe_chamberMap_sub_mem_kirwanLocalCone (h : σ.IsEqui
   · -- `Ad*_{k⁻¹} (B q - B p) = μ (g • y) - μ m`.
     have h1 : coadjointRepresentation ℝ I G k⁻¹ (B q) = μ (g • y) := by
       rw [← hkq, ← h.apply_smul, inv_smul_smul]
-    have h2 : coadjointRepresentation ℝ I G k⁻¹ (B p) = B p := inv_mem hk
+    have h2 : coadjointRepresentation ℝ I G k⁻¹ (B p) = B p :=
+      Representation.mem_stabilizer.1 (inv_mem hk)
     rw [Submodule.coe_sub, map_sub, map_sub, h1, h2, LinearMap.sub_apply, hv ξ, hm,
       add_sub_cancel_left]
 
@@ -301,8 +275,8 @@ private theorem eventually_forall_toContinuousLinearMap_coadjointRepresentation_
     ∀ᶠ q in 𝓝 p, ∀ k : G, (LinearMap.toContinuousLinearMap
       (coadjointRepresentation ℝ I G k (B (q - p : t))) : StrongDual ℝ E) ∈ W := by
   have hc := (continuous_toContinuousLinearMap_coadjointRepresentation_apply (I := I) (G := G)
-    t B).comp ((continuous_fst.sub continuous_const).prodMk continuous_snd :
-      Continuous fun z : t × G ↦ (z.1 - p, z.2))
+    B).comp ((continuous_subtypeVal.comp (continuous_fst.sub continuous_const)).prodMk
+      continuous_snd : Continuous fun z : t × G ↦ (((z.1 - p : t) : GroupLieAlgebra I G), z.2))
   refine (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := p) (P := fun q k ↦
     (LinearMap.toContinuousLinearMap (coadjointRepresentation ℝ I G k (B (q - p : t))) :
       StrongDual ℝ E) ∈ W) fun k _ ↦ ?_).mono fun q hq k ↦ hq k (mem_univ k)
@@ -311,19 +285,6 @@ private theorem eventually_forall_toContinuousLinearMap_coadjointRepresentation_
     rw [sub_self, Submodule.coe_zero, map_zero, map_zero]
   exact (congrArg (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) h0).trans
     (map_zero _)
-
-omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [ConnectedSpace G] [CompactSpace G]
-  [Finite ι] in
-/-- A root not vanishing at a point `p` of the closed chamber keeps its sign near `p`. -/
-private theorem eventually_mul_nonneg_of_ne_zero {p : t} (hp : p ∈ closedChamber α X) (i : ι) :
-    ∀ᶠ q in 𝓝 p, α i p ≠ 0 → 0 ≤ α i q * α i X := by
-  by_cases hi : α i p * α i X = 0
-  · exact .of_forall fun q hip ↦ by simp [(mul_eq_zero.1 hi).resolve_left hip]
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hc : Continuous fun q : t ↦ α i q * α i X :=
-    (LinearMap.continuous_of_finiteDimensional (α i)).mul continuous_const
-  exact (hc.continuousAt.eventually_const_lt ((mem_closedChamber.1 hp i).lt_of_ne' hi)).mono
-    fun _ hq _ ↦ hq.le
 
 include hD hT hB hsep hF ht hX in
 /-- **The local image of the chamber map, over all points of the chamber.** Let a compact connected
@@ -355,13 +316,14 @@ theorem map_nhds_coe_chamberMap_eq (h : σ.IsEquivariantMomentMap μ)
       (by
         rw [toSubmodule_rangeAdSubrepresentation, hm]
         exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) (mem_map.1 hS)),
-    eventually_all.2 (eventually_mul_nonneg_of_ne_zero hp)]
+    eventually_all.2 fun i ↦ eventually_imp_distrib_left.2
+      (eventually_mul_nonneg_of_mem_closedChamber (α i).continuous_of_finiteDimensional hp)]
     with q hq hqp ⟨hqL, k, hk, v, hv⟩
   rw [hm] at hk
   have hann (ξ) (hξ : ξ ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) :
       coadjointRepresentation ℝ I G k (B (q - p : t)) ξ = 0 := by
     rw [coadjointRepresentation_apply]
-    exact hD.apply_eq_zero_of_mem_range_ad hB p _
+    exact hD.apply_eq_zero_of_mem_range_ad hBL p _
       (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p _ (inv_mem hk) ξ hξ)
   obtain ⟨y, hyS, hy⟩ := hq k
     (fun ξ hξ ↦ hann ξ (mem_rangeAdSubrepresentation_iff.1 hξ)) ⟨v, hv⟩
@@ -372,9 +334,10 @@ theorem map_nhds_coe_chamberMap_eq (h : σ.IsEquivariantMomentMap μ)
       · exact hqp i hi
     have hyq : μ (k⁻¹ • y) = B q := by
       have h1 : μ y = coadjointRepresentation ℝ I G k (B q) := by
-        have h2 : coadjointRepresentation ℝ I G k (B p) = B p := hk
+        have h2 : coadjointRepresentation ℝ I G k (B p) = B p := Representation.mem_stabilizer.1 hk
         rw [← sub_add_cancel (B q) (B p), map_add, h2, add_comm, ← map_sub]
-        exact LinearMap.ext fun ξ ↦ (hy ξ).trans (by rw [hm]; rfl)
+        exact LinearMap.ext fun ξ ↦ (hy ξ).trans (by
+          rw [hm, Lie.toContinuousLinearMap_dual_apply, Submodule.coe_sub, LinearMap.add_apply])
       rw [h.apply_smul, h1, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
         one_apply_eq_self]
     have := hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hqC hyq

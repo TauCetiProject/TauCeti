@@ -54,7 +54,8 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
   is closed.
 * `TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`: for an action by
   linear symplectomorphisms, each `ξ_V` lies in `sp(V, ω)`.
-* `TauCeti.SymplecticForm.fderiv_linearActionMomentMap_apply`: for an action by linear
+* `TauCeti.SymplecticForm.fderiv_linearActionMomentMap_apply`,
+  `TauCeti.SymplecticForm.hasFDerivAt_linearActionMomentMap_apply`: for an action by linear
   symplectomorphisms, the derivative of `v ↦ μ(v)(ξ)` at `x` is `ω(ξ_V x, ·)`.
 * `TauCeti.SymplecticForm.mpullback_smul_constSmooth`: each element of `G` preserves the constant
   two-form `ω`.
@@ -161,6 +162,7 @@ theorem contDiff_linearActionMomentMap_comp {X : Type*} [NormedAddCommGroup X] [
   simp [B, L]
 
 /-- Each component `v ↦ μ(v)(ξ)` of the quadratic moment map of a linear action is continuous. -/
+@[fun_prop]
 theorem continuous_linearActionMomentMap_apply (ξ : GroupLieAlgebra I G) :
     Continuous fun v ↦ linearActionMomentMap I G ω v ξ := by
   -- It is the smooth map `v ↦ μ(v) ∘ (t ↦ t ξ)` evaluated at `1`.
@@ -209,6 +211,20 @@ theorem fderiv_linearActionMomentMap_apply
       ω (fundamentalLinearMap I G V ξ x) w := by
   simp only [linearActionMomentMap_apply_eq_linearMomentMap ω hω]
   exact ω.fderiv_linearMomentMap_apply _ x w
+
+/-- **The derivative of a component of the quadratic momentum map**, as a `HasFDerivAt` statement.
+For an action by linear symplectomorphisms, `v ↦ μ(v)(ξ)` has derivative `ω(ξ_V x, ·)` at `x`. -/
+theorem hasFDerivAt_linearActionMomentMap_apply
+    (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x : V) :
+    HasFDerivAt (fun v ↦ linearActionMomentMap I G ω v ξ)
+      (ω.toBilinForm.toContinuousBilinearMap (fundamentalLinearMap I G V ξ x)) x := by
+  have hd : DifferentiableAt ℝ (fun v ↦ linearActionMomentMap I G ω v ξ) x := by
+    simpa using (((contDiff_linearActionMomentMap_comp ω
+      (ContinuousLinearMap.toSpanSingleton ℝ ξ)).differentiable (by simp)) x).clm_apply
+        (differentiableAt_const (1 : ℝ))
+  convert hd.hasFDerivAt using 1
+  ext w
+  rw [fderiv_linearActionMomentMap_apply ω hω, LinearMap.toContinuousBilinearMap_apply]
 
 omit [FiniteDimensional ℝ V] in
 /-- **The quadratic momentum map is homogeneous of degree two:** `μ(t v) = t² μ(v)`. -/

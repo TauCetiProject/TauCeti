@@ -158,9 +158,7 @@ theorem eventually_add_smul_mem_closedChamber_and_apply_mem_range
     (𝔮 := rangeAdSubrepresentation hB hsep p hstab)
     (by rw [toSubmodule_rangeAdSubrepresentation, hm]
         exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) hqm fun ξ hξ ↦
-      (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator_biSup hBL
-        (s := {i | α i p ≠ 0}) (fun i hi h0 ↦ hi (by simp [h0])) q) ξ
-          (hD.range_ad_eq_biSup p ▸ mem_rangeAdSubrepresentation_iff.1 hξ)
+      hD.apply_eq_zero_of_mem_range_ad hBL p q (mem_rangeAdSubrepresentation_iff.1 hξ)
   filter_upwards [hs] with r hr
   exact ⟨s r, by rw [hr, hm]; simp⟩
 
