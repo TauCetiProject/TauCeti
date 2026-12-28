@@ -511,6 +511,14 @@ theorem normalizedZetaFunctional_indicatorInteger_of_unramified
   rw [normalizedZetaFunctional_of_unramified ν s hω hϖ]
   simp [regularizedZetaFunctional_indicatorInteger, coe_indicatorInteger]
 
+/-- **Kudla's (3.8) for `TauCeti.unitsHaar K`.** For unramified `ω`, `z₀(s, ω)(1_𝒪) = 1` for every
+`s`, when `z₀` is built from the Haar measure giving `𝒪[K]ˣ` volume `1`. -/
+theorem normalizedZetaFunctional_unitsHaar_indicatorInteger_of_unramified
+    (hω : unitFiltration K 0 ≤ ω.ker) :
+    normalizedZetaFunctional (unitsHaar K) ω s (indicatorInteger K) = 1 := by
+  rw [normalizedZetaFunctional_indicatorInteger_of_unramified _ _ hω, measureReal_def,
+    unitsHaar_unitFiltration_zero, ENNReal.toReal_one, ofReal_one]
+
 /-- **`z₀(s, ω)` is nonzero** for every `s ∈ ℂ`: it takes the value `ν(𝒪[K]ˣ)` at `1_𝒪` for
 unramified `ω`, and the value `ν(U(K, c(ω)))` at Tate's test vector for ramified `ω`. -/
 theorem normalizedZetaFunctional_ne_zero (ω : Kˣ →ₜ* ℂˣ) : normalizedZetaFunctional ν ω s ≠ 0 := by

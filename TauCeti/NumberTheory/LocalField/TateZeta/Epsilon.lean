@@ -168,9 +168,7 @@ theorem epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_un
     epsilonFactor ψ ω s = normalizedZetaFunctional (unitsHaar K) ω⁻¹ (1 - s)
       (fourierCompactlySupported ψ⁻¹ (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
         (indicatorInteger K)) := by
-  have h : normalizedZetaFunctional (unitsHaar K) ω s (indicatorInteger K) = 1 := by
-    rw [normalizedZetaFunctional_indicatorInteger_of_unramified _ _ hω, measureReal_def,
-      unitsHaar_unitFiltration_zero, ENNReal.toReal_one, Complex.ofReal_one]
+  have h := normalizedZetaFunctional_unitsHaar_indicatorInteger_of_unramified s hω
   rw [epsilonFactor_eq_div hψ h1 (unitsHaar K) (h ▸ one_ne_zero), h, div_one]
 
 /-- **Kudla's (3.27) for ramified `ω`.** At Tate's test vector `f₀ = 1_{U(K, c(ω))}`,
@@ -262,8 +260,7 @@ theorem epsilonFactor_eq_one_of_unramified (hψ0 : ψ.conductorExponent = 0) {ω
     simp [hψ0]
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   rw [epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_unramified hψ h1 hω, hF,
-    normalizedZetaFunctional_indicatorInteger_of_unramified _ _ hω', measureReal_def,
-    unitsHaar_unitFiltration_zero, ENNReal.toReal_one, Complex.ofReal_one]
+    normalizedZetaFunctional_unitsHaar_indicatorInteger_of_unramified _ hω']
 
 omit [MeasurableSpace K] [BorelSpace K] in
 /-- The scalar of Kudla's (3.29): `|b| ^ (1/2) (ω⁻¹ ω_{1 - s})(b⁻¹) = ω(b) |b| ^ (s - 1/2)`, where
@@ -389,6 +386,22 @@ private theorem gammaFactor_eq_epsilonFactor_mul_of_unramified_of_pos {ω : Kˣ 
   calc _ = B⁻¹ * (B * _) := (inv_mul_cancel_left₀ hb _).symm
     _ = _ := by rw [h]; ring
 
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- The continuation step of Kudla's (3.26): functions holomorphic on the half-plane
+`re t + r < 1`, `r` the exponent of `ω`, that agree on the strip `0 < re t + r < 1` agree on the
+whole half-plane. -/
+private theorem eqOn_of_eqOn_strip {ω : Kˣ →ₜ* ℂˣ} {f g : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f {t | t.re + characterExponent K ω < 1})
+    (hg : DifferentiableOn ℂ g {t | t.re + characterExponent K ω < 1})
+    (hfg : ∀ t : ℂ, 0 < t.re + characterExponent K ω → t.re + characterExponent K ω < 1 →
+      f t = g t) {s : ℂ} (hs : s.re + characterExponent K ω < 1) : f s = g s := by
+  set r := characterExponent K ω
+  have hU : {t : ℂ | t.re + r < 1} = {t | t.re < 1 - r} :=
+    Set.ext fun _ ↦ (lt_sub_iff_add_lt (b := r)).symm
+  exact DifferentiableOn.eqOn_of_eqOn_re_lt (a := 1 - r) (b := -r) (by linarith) (hU ▸ hf)
+    (hU ▸ hg) (fun t ht ↦ hfg t (by linarith [ht.1]) (by linarith [ht.2]))
+    (show s.re < 1 - r by linarith)
+
 /-- **Kudla's (3.26), ramified case.** For ramified `ω` (nontrivial on `𝒪[K]ˣ`), the gamma factor
 of Tate's local functional equation, for the self-dual measure of `ψ`, is the epsilon factor on
 the half-plane `re s + r < 1`, `r` the exponent of `ω`, where the gamma factor is defined: both
@@ -402,13 +415,9 @@ theorem gammaFactor_eq_epsilonFactor_of_ramified {ω : Kˣ →ₜ* ℂˣ}
       epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto)]
   obtain ⟨hψ, h1⟩ := h
   -- Both sides are holomorphic on the half-plane and agree on the strip `0 < re s + r < 1`.
-  set r := characterExponent K ω
-  have hU : {t : ℂ | t.re + r < 1} = {t | t.re < 1 - r} :=
-    Set.ext fun _ ↦ (lt_sub_iff_add_lt (b := r)).symm
-  exact DifferentiableOn.eqOn_of_eqOn_re_lt (a := 1 - r) (b := -r) (by linarith)
-    (hU ▸ differentiableOn_gammaFactor ω _ ψ) (differentiable_epsilonFactor ψ ω).differentiableOn
-    (fun t ht ↦ gammaFactor_eq_epsilonFactor_of_ramified_of_pos hψ h1 hω (by linarith [ht.1])
-      (by linarith [ht.2])) (show s.re < 1 - r by linarith)
+  exact eqOn_of_eqOn_strip (differentiableOn_gammaFactor ω _ ψ)
+    (differentiable_epsilonFactor ψ ω).differentiableOn
+    (fun _ ht₀ ht₁ ↦ gammaFactor_eq_epsilonFactor_of_ramified_of_pos hψ h1 hω ht₀ ht₁) hs
 
 /-- **Kudla's (3.26), unramified case.** For unramified `ω` and a uniformizer `ϖ`, the gamma
 factor of Tate's local functional equation, for the self-dual measure of `ψ`, is
@@ -426,21 +435,16 @@ theorem gammaFactor_eq_epsilonFactor_mul_of_unramified {ω : Kˣ →ₜ* ℂˣ}
       epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto), zero_mul]
   obtain ⟨hψ, h1⟩ := h
   -- Both sides are holomorphic on the half-plane and agree on the strip `0 < re s + r < 1`.
-  set r := characterExponent K ω
-  have hU : {t : ℂ | t.re + r < 1} = {t | t.re < 1 - r} :=
-    Set.ext fun _ ↦ (lt_sub_iff_add_lt (b := r)).symm
   have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
   set G : ℂ → ℂ := fun t ↦ epsilonFactor ψ ω t * ((1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-t)) *
     (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - t)))⁻¹)
-  have hG : DifferentiableOn ℂ G {t | t.re + r < 1} := by
+  have hG : DifferentiableOn ℂ G {t | t.re + characterExponent K ω < 1} := by
     refine (differentiable_epsilonFactor ψ ω).differentiableOn.mul
       (.mul (by fun_prop (disch := exact Or.inl hq))
         (.inv (by fun_prop (disch := exact Or.inl hq)) fun t ht ↦ ?_))
     simpa using one_sub_apply_mul_natCard_cpow_ne_zero (ω := ω⁻¹) hϖ
       (one_sub_re_add_characterExponent_inv_pos ht)
-  exact DifferentiableOn.eqOn_of_eqOn_re_lt (f := gammaFactor ω _ ψ) (g := G) (a := 1 - r)
-    (b := -r) (by linarith) (hU ▸ differentiableOn_gammaFactor ω _ ψ) (hU ▸ hG)
-    (fun t ht ↦ gammaFactor_eq_epsilonFactor_mul_of_unramified_of_pos hψ h1 hω hϖ
-      (by linarith [ht.1]) (by linarith [ht.2])) (show s.re < 1 - r by linarith)
+  exact eqOn_of_eqOn_strip (g := G) (differentiableOn_gammaFactor ω _ ψ) hG
+    (fun _ ht₀ ht₁ ↦ gammaFactor_eq_epsilonFactor_mul_of_unramified_of_pos hψ h1 hω hϖ ht₀ ht₁) hs
 
 end TauCeti.TateZeta
