@@ -9,9 +9,12 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Monotone.Union
+import TauCeti.Analysis.MeanInequalities.LogMean
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -112,22 +115,12 @@ private theorem exists_neg_hasDerivAt_one_div_sub_one_div_exp_sub_one {u : ℝ} 
     ∃ d < 0, HasDerivAt (fun u => 1 / u - 1 / (exp u - 1)) d u := by
   refine ⟨-(u ^ 2)⁻¹ - -((exp u - 1)⁻¹ + (exp u - 1)⁻¹ ^ 2), ?_, by
     simpa only [one_div] using (hasDerivAt_inv hu).fun_sub (hasDerivAt_inv_exp_sub_one hu)⟩
-  -- `|u| < |2 sinh (u / 2)|`, that is `u² e^u < (e^u - 1)²`
-  have hs : |u / 2| < |sinh (u / 2)| := by
-    rw [abs_sinh]
-    exact self_lt_sinh_iff.2 (abs_pos.2 (div_ne_zero hu two_ne_zero))
-  have h1 : exp u - 1 = 2 * sinh (u / 2) * exp (u / 2) := by
-    rw [sinh_eq, mul_div_cancel₀ _ two_ne_zero, sub_mul, ← exp_add, ← exp_add]
-    simp
-  have h2 : (exp u - 1) ^ 2 = (2 * sinh (u / 2)) ^ 2 * exp u := by
-    rw [h1, mul_pow, ← exp_natCast_mul]
-    congr 2
-    push_cast
-    ring
+  -- the geometric mean of `e^u` and `1` is less than their logarithmic mean `(e^u - 1) / u`
   have h3 : u ^ 2 * exp u < (exp u - 1) ^ 2 := by
-    rw [h2]
-    gcongr ?_ * _
-    linarith [sq_lt_sq.2 hs]
+    have hne : exp u ≠ 1 := (exp_eq_one_iff u).not.2 hu
+    have h := lt_sq_of_sqrt_lt (TauCeti.sqrt_mul_lt_logMean (exp_pos u) one_pos hne)
+    rwa [mul_one, TauCeti.logMean_of_ne hne, log_exp, log_one, sub_zero, div_pow,
+      lt_div_iff₀' (by positivity)] at h
   have h4 := exp_sub_one_ne_zero hu
   have h5 : (exp u - 1)⁻¹ + (exp u - 1)⁻¹ ^ 2 = exp u / (exp u - 1) ^ 2 := by
     field_simp

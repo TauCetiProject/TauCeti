@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Gautschi's inequalities for the upper incomplete Gamma function
@@ -148,13 +149,11 @@ private theorem hasDerivAt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (h
     (((hasDerivAt_neg y).exp.fun_mul ((((hasDerivAt_id' y).add_const c).rpow_const
       (p := a) (Or.inl h3.ne')).fun_sub (Real.hasDerivAt_rpow_const (p := a)
         (Or.inl hy.ne')))).div_const (a * c))).congr_deriv ?_
-  have e1 : (y + c) ^ a = (y + c) ^ (a - 1) * (y + c) := by
-    rw [← Real.rpow_add_one h3.ne', sub_add_cancel]
-  have e2 : y ^ a = y ^ (a - 1) * y := by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]
   rw [show Real.exp (-y) / (a * c) * (y ^ (a - 1) * (y + a * (c - 1))) *
       (Real.exp (gautschiLog a c y) - 1) = Real.exp (-y) / (a * c) *
         ((y + c) ^ (a - 1) * (y + (c - a)) - y ^ (a - 1) * (y + a * (c - 1))) by
-    rw [← hexp]; ring, e1, e2]
+    rw [← hexp]; ring, Real.rpow_eq_rpow_sub_one_mul h3.le ha.ne',
+    Real.rpow_eq_rpow_sub_one_mul hy.le ha.ne']
   field_simp
   ring
 
@@ -223,7 +222,7 @@ private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc 
         ofReal_re]
     have hc0 : c ≠ 0 := by linarith
     have hcpow : c ^ a = a * Real.Gamma a * c := by
-      simpa [hca] using Real.rpow_add_one hc0 (a - 1)
+      rw [Real.rpow_eq_rpow_sub_one_mul (by linarith) ha.ne', hca]
     simp only [h0, neg_zero, Real.exp_zero, one_mul, zero_add, Real.zero_rpow ha.ne', sub_zero,
       hcpow]
     field_simp

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Inequalities for the lower incomplete Gamma function
@@ -81,10 +82,9 @@ private theorem continuousOn_mul_lowerIncompleteGamma_sub (ha : 0 < a) :
     rw [mem_Ici] at hy
   · exact mul_nonneg (Real.rpow_nonneg hy _)
       (sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 hy)))
-  · rcases hy.eq_or_lt with rfl | hy
-    · simp [Real.rpow_nonneg]
-    · calc _ ≤ y ^ (a - 1) * y := by gcongr; linarith [Real.one_sub_le_exp_neg y]
-        _ = y ^ a := by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]
+  · rw [Real.rpow_eq_rpow_sub_one_mul hy ha.ne']
+    gcongr
+    linarith [Real.one_sub_le_exp_neg y]
 
 /-- **DLMF 8.10.2**: for `0 < a ≤ 1` and `0 ≤ x`, `(x^{a-1}/a) (1 - e^{-x}) ≤ γ(a, x)`. -/
 theorem rpow_div_mul_one_sub_exp_neg_le_lowerIncompleteGamma (ha : 0 < a) (ha1 : a ≤ 1)
