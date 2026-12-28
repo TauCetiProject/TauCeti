@@ -34,6 +34,8 @@ subgroup of `J` that contains the kernel of `t` and a power of `g₀`. Such a su
 
 * `TauCeti.fgContinuous_nilpotentConeExp_smul_apply`: the coordinates of `exp (f s • N)` are
   FG-continuous if `f` is.
+* `TauCeti.fgContinuous_nilpotentConeExp_toAdd_smul_apply`: the coordinates of `exp (t g • N)` are
+  FG-continuous.
 * `TauCeti.exists_openSubgroup_forall_eq_nilpotentConeExp_smul`: if `f` and `g ↦ exp (t g • N)`
   agree at one element which is not in the kernel of `t`, then they agree on an open subgroup.
 * `TauCeti.exists_openSubgroup_forall_eq_nilpotentConeExp_smul_of_mul_eq_pow_mul`: **the monodromy
@@ -74,6 +76,18 @@ theorem fgContinuous_nilpotentConeExp_smul_apply {R S : Type*} [CommRing R] [Top
   obtain ⟨p, hp⟩ := exists_polynomial_nilpotentConeExp_smul_apply_eq_eval hN h
   simpa only [hp] using hf.polynomial_eval p
 
+omit [CompactSpace J] in
+variable (t) in
+/-- The homomorphism `g ↦ exp (t g • N)` has FG-continuous coordinates, for a continuous
+homomorphism `t : J → ℤ_p` and a point `N` of the nilpotent cone. -/
+theorem fgContinuous_nilpotentConeExp_toAdd_smul_apply (hN : N ∈ nilpotentConePoints k H Λ)
+    (h : H) :
+    FGContinuous ℚ_[p] fun g ↦ (nilpotentConeExp (algebraMap ℚ_[p] Λ (t g).toAdd • N)
+      (smul_mem_nilpotentConePoints _ hN)).ofConv h :=
+  fgContinuous_nilpotentConeExp_smul_apply hN
+    (.of_continuous (continuous_subtypeVal.comp (continuous_toAdd.comp t.continuous))
+      (Algebra.linearMap ℚ_[p] Λ)) h
+
 /-- Let `t : J → ℤ_p` be a continuous homomorphism on a compact group, and let `f : J → G(Λ)` be a
 homomorphism with FG-continuous coordinates that is trivial on the kernel of `t`. If
 `f g₀ = exp (t g₀ • N)` for one element `g₀` with `t g₀ ≠ 0`, then `f g = exp (t g • N)` for all `g`
@@ -93,9 +107,6 @@ theorem exists_openSubgroup_forall_eq_nilpotentConeExp_smul
       map_one' := by simp
       map_mul' g g' := by
         simp only [map_mul, toAdd_mul, PadicInt.coe_add, map_add, nilpotentConeExp_add_smul hN] }
-  have ht : FGContinuous ℚ_[p] fun g ↦ algebraMap ℚ_[p] Λ (t g).toAdd :=
-    .of_continuous (continuous_subtypeVal.comp (continuous_toAdd.comp t.continuous))
-      (Algebra.linearMap ℚ_[p] Λ)
   -- An element `g` is in `f.eqLocus e` if `f g = e g`, by definition.
   refine ⟨⟨f.eqLocus e, t.isOpen_of_isClosed_of_ker_le_padicInt
     (?_ : IsClosed {g | f g = e g}) (fun g hg ↦ ?_) h hg₀⟩, fun g hg ↦ hg⟩
@@ -104,7 +115,7 @@ theorem exists_openSubgroup_forall_eq_nilpotentConeExp_smul
       simp [WithConv.ext_iff, AlgHom.ext_iff]
     -- Pass to the compact ring `ℤ_p`, over which FG-continuous functions agree on a closed set.
     exact hset ▸ isClosed_iInter fun h ↦ (fgContinuous_padicInt_iff_padic.2 (hf h)).isClosed_eq
-      (fgContinuous_padicInt_iff_padic.2 (fgContinuous_nilpotentConeExp_smul_apply hN ht h))
+      (fgContinuous_padicInt_iff_padic.2 (fgContinuous_nilpotentConeExp_toAdd_smul_apply t hN h))
   · have htg : t g = 1 := MonoidHom.mem_ker.1 hg
     exact (MonoidHom.mem_ker.1 (hker hg)).trans (by simp [e, htg])
 

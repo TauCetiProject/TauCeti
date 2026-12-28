@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.CocycleExponential
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
+import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.FGContinuous
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FiniteWildRamification
 import TauCeti.NumberTheory.Padics.FGContinuous
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 
 /-!
@@ -19,10 +21,10 @@ import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 
 Let `K` be a nonarchimedean local field, with Weil group `W_K` and inertia group `I_K`, and let `ℓ`
 be a prime different from the residue characteristic. Let `G = Spec H` be an affine group of finite
-type over a field `k` of characteristic zero. Let `W_K` act on `G` through a homomorphism
-`η : W_K → Q` with open kernel to a finite group `Q`, and let `Λ` be a commutative algebra over `k`
-and over `ℚ_ℓ`. Let `t : I_K → ℤ_ℓ` be the tame coordinate of inertia for an isomorphism
-`T : ℤ_ℓ(1) ≃ ℤ_ℓ`.
+type over a field `k` of characteristic zero, and let `Λ` be a commutative algebra over `k` and over
+`ℚ_ℓ`. Let `W_K` act on the group `G(Λ)` through a homomorphism `η : W_K → Q` with open kernel to a
+finite group `Q`; the action need not come from an action on `G`. Let `t : I_K → ℤ_ℓ` be the tame
+coordinate of inertia for an isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ`.
 
 This file shows that a crossed cocycle `c` of `W_K` with values in `G(Λ)` is continuous on inertia,
 in the sense that `σ ↦ c σ h` is FG-continuous over `ℚ_ℓ` for each function `h` on `G`, if and only
@@ -33,7 +35,7 @@ of `ℚ_ℓ`, compare `TauCeti.exists_hasExpMonodromy_weilGroup_iff`.
 
 The proof has three steps. The kernel of `t` has pro-order prime to `ℓ`, so `c` is trivial on the
 intersection of this kernel with an open subgroup `J` of inertia. Let `ψ` be a power of a Frobenius
-element that acts trivially on `G`. Conjugation by `ψ` multiplies `t` by a power `q > 1` of the
+element that acts trivially on `G(Λ)`. Conjugation by `ψ` multiplies `t` by a power `q > 1` of the
 order of the residue field, so `c τ` is conjugate to `(c τ) ^ q` for `τ ∈ J` near `1`. Hence a
 positive power of `c τ` has a logarithm `z`. Since `t τ ≠ 0`, this determines `N`: if `z` is the
 logarithm of `(c τ) ^ m` for `m > 0`, then `N = (m * t τ)⁻¹ • z`
@@ -43,9 +45,11 @@ logarithm of `(c τ) ^ m` for `m > 0`, then `N = (m * t τ)⁻¹ • z`
 
 * `TauCeti.CrossedCocycle.exists_hasExpMonodromy_iff_forall_fgContinuous`: **the monodromy
   theorem**, that is, the equivalence above.
-* `TauCeti.CrossedCocycle.HasExpMonodromy.fgContinuous_inertia` and
-  `TauCeti.CrossedCocycle.exists_hasExpMonodromy_of_forall_fgContinuous`: the two directions, each
-  under weaker hypotheses on the action.
+* `TauCeti.CrossedCocycle.exists_hasExpMonodromy_of_forall_fgContinuous`: the direction from
+  continuity to monodromy.
+* `TauCeti.CrossedCocycle.HasExpMonodromy.fgContinuous_inertia_of_isOpen_ker` and
+  `TauCeti.CrossedCocycle.HasExpMonodromy.fgContinuous_inertia`: the other direction, for an action
+  on the group `G(Λ)` with open kernel, and for every action on `G`.
 
 The formula for `N` in terms of a logarithm is
 `TauCeti.CrossedCocycle.HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp`.
@@ -96,24 +100,45 @@ theorem HasExpMonodromy.fgContinuous_inertia [Module.Finite k (Bialgebra.Cotange
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   obtain ⟨hN, U, hU⟩ := (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).1 hc
-  have ht : FGContinuous ℚ_[ℓ] fun u : U ↦
-      algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T u).toAdd :=
-    .of_continuous (continuous_subtypeVal.comp (continuous_toAdd.comp
-      ((inertiaTameCoordinate K hℓ T).continuous.comp continuous_subtypeVal)))
-        (Algebra.linearMap _ Λ)
   -- On a coset `σ U`, the cocycle is the product of `c σ` and the family `η σ • exp (t u • N)`.
   refine fgContinuousOnCompacts_iff_fgContinuous.1
     ((fgContinuousOnCompacts_iff_openSubgroup U).2 fun σ ↦ FGContinuous.fgContinuousOnCompacts ?_)
-  have hx (y : WithConv (H →ₐ[k] Λ)) : (c (inertiaToWeil K σ) * y).ofConv h =
-      ∑ i ∈ (ℛ k h).index,
-        (c (inertiaToWeil K σ)).ofConv ((ℛ k h).left i) * y.ofConv ((ℛ k h).right i) := by
-    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
-      (ℛ k h).convMul_apply (toConv (c (inertiaToWeil K σ)).ofConv.toLinearMap)
-        (toConv y.ofConv.toLinearMap)
-  simp only [map_mul, c.apply_mul, hx, hU _ (Subtype.property _)]
-  refine .sum fun i _ ↦ (FGContinuous.const _).mul ?_
-  simpa using fgContinuous_nilpotentConeExp_smul_apply hN ht
-    (((ρ (η (inertiaToWeil K σ)))⁻¹).asIso.hom.hom ((ℛ k h).right i))
+  simp only [map_mul, c.apply_mul, hU _ (Subtype.property _)]
+  refine fgContinuous_mul_apply (fun _ ↦ .const _) (fun h ↦ ?_) h
+  simpa using (fgContinuous_nilpotentConeExp_toAdd_smul_apply (inertiaTameCoordinate K hℓ T) hN
+    (((ρ (η (inertiaToWeil K σ)))⁻¹).asIso.hom.hom h)).comp (continuous_subtypeVal (p := (· ∈ U)))
+
+/-- **A crossed cocycle with exponential monodromy is continuous on inertia**, for an action of the
+Weil group on the group `G(Λ)` with open kernel. The action need not come from an action on `G`; for
+actions on `G`, see `TauCeti.CrossedCocycle.HasExpMonodromy.fgContinuous_inertia`, which has no
+condition on the kernel. -/
+theorem HasExpMonodromy.fgContinuous_inertia_of_isOpen_ker
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    {α : WeilGroup K →* MulAut (WithConv (H →ₐ[k] Λ))} {c : CrossedCocycle α}
+    {N : Λ ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)}
+    (hc : c.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) N)
+    (hα : IsOpen (α.ker : Set (WeilGroup K))) (h : H) :
+    FGContinuous ℚ_[ℓ] fun σ : inertiaSubgroup K ↦ (c (inertiaToWeil K σ)).ofConv h := by
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  obtain ⟨hN, U, hU⟩ := (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).1 hc
+  obtain ⟨V, hV, -⟩ := (U ⊓ OpenSubgroup.comap (inertiaToWeil K)
+    (isOpenEmbedding_inertiaToWeil K).continuous ⟨α.ker, hα⟩).exists_openNormalSubgroup_le
+  -- On a coset `σ V = V σ`, the cocycle is the product of the family `exp (t v • N)` and `c σ`.
+  refine fgContinuousOnCompacts_iff_fgContinuous.1 ((fgContinuousOnCompacts_iff_openSubgroup
+    V.toOpenSubgroup).2 fun σ ↦ FGContinuous.fgContinuousOnCompacts ?_)
+  have hσ (v : V.toOpenSubgroup) : c (inertiaToWeil K (σ * v)) =
+      nilpotentConeExp (algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T v).toAdd • N)
+        (smul_mem_nilpotentConePoints _ hN) * c (inertiaToWeil K σ) := by
+    obtain ⟨hvU, hvα⟩ := OpenSubgroup.mem_inf.1 (hV (V.isNormal'.conj_mem v v.property σ))
+    have hα : α (inertiaToWeil K (σ * v * σ⁻¹)) = 1 := MonoidHom.mem_ker.1 hvα
+    have ht : inertiaTameCoordinate K hℓ T (σ * v * σ⁻¹) = inertiaTameCoordinate K hℓ T v := by
+      simp
+    rw [← inv_mul_cancel_right (σ * v.val) σ, map_mul, c.apply_mul, hα, MulAut.one_apply, hU _ hvU]
+    simp only [ht]
+  simp only [hσ]
+  exact fgContinuous_mul_apply (fun h ↦ (fgContinuous_nilpotentConeExp_toAdd_smul_apply
+    (inertiaTameCoordinate K hℓ T) hN h).comp continuous_subtypeVal) (fun _ ↦ .const _) h
 
 variable {Q : Type*} [Group Q] [Finite Q] {η : WeilGroup K →* Q} [Algebra.FiniteType k H]
 
@@ -151,21 +176,23 @@ theorem exists_hasExpMonodromy_of_forall_fgContinuous {β : Q →* MulAut (WithC
       J.isOpen.isOpenMap_subtypeVal).2 ⟨U, hU⟩⟩⟩
 
 /-- **A crossed cocycle has exponential monodromy exactly when it is continuous on inertia.** Let
-`G` be an affine group of finite type over a field `k` of characteristic zero, on which the Weil
-group acts through a homomorphism `η` with open kernel to a finite group, and let `Λ` be a
-commutative algebra over `k` and over `ℚ_ℓ`. A crossed cocycle `c` of the Weil group in `G(Λ)` is of
-the form `exp (t σ • N)` on an open subgroup of inertia, for a point `N` of the nilpotent cone, if
-and only if `σ ↦ c σ h` is FG-continuous over `ℚ_ℓ` on inertia for each function `h` on `G`.
+`G` be an affine group of finite type over a field `k` of characteristic zero, and let `Λ` be a
+commutative algebra over `k` and over `ℚ_ℓ`. Let the Weil group act on the group `G(Λ)` through a
+homomorphism `η` with open kernel to a finite group; the action need not come from an action on `G`.
+A crossed cocycle `c` of the Weil group in `G(Λ)` is of the form `exp (t σ • N)` on an open subgroup
+of inertia, for a point `N` of the nilpotent cone, if and only if `σ ↦ c σ h` is FG-continuous over
+`ℚ_ℓ` on inertia for each function `h` on `G`.
 
 The group `Q` has to be finite: for the scaling action of `W_K` on the additive group through the
 degree, the tame coordinate of the Weil group is a continuous crossed cocycle, but the nilpotent
 cone is the origin. -/
-theorem exists_hasExpMonodromy_iff_forall_fgContinuous {ρ : Q →* Aut H}
-    {c : CrossedCocycle ((pointsAction ρ Λ).comp η)} (hη : IsOpen (η.ker : Set (WeilGroup K))) :
+theorem exists_hasExpMonodromy_iff_forall_fgContinuous {β : Q →* MulAut (WithConv (H →ₐ[k] Λ))}
+    {c : CrossedCocycle (β.comp η)} (hη : IsOpen (η.ker : Set (WeilGroup K))) :
     (∃ N, c.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) N) ↔
       ∀ h : H, FGContinuous ℚ_[ℓ] fun σ : inertiaSubgroup K ↦
         (c (inertiaToWeil K σ)).ofConv h :=
-  ⟨fun ⟨_, hc⟩ ↦ hc.fgContinuous_inertia hℓ T hΦ,
+  ⟨fun ⟨_, hc⟩ ↦ hc.fgContinuous_inertia_of_isOpen_ker hℓ T hΦ <| Subgroup.isOpen_mono
+      ((MonoidHom.ker_le_comap η β.ker).trans_eq (MonoidHom.comap_ker β η)) hη,
     exists_hasExpMonodromy_of_forall_fgContinuous hℓ T hΦ hη⟩
 
 end CrossedCocycle

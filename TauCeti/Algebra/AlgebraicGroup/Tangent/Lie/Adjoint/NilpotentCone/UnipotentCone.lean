@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.ClassFunction
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
+import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # The exponential identifies the nilpotent cone with the unipotent cone
@@ -128,9 +129,8 @@ theorem exists_nilpotentConeExp_eq_pow [Algebra.FiniteType k H] {u F : WithConv 
   -- Since `q ^ n - 1` is invertible in `A` for `n > 0`, an eigenvector for `q` is in the cone.
   have hzc : z ∈ nilpotentConePoints k H A := by
     refine mem_nilpotentConePoints_of_endOfPoint_eq_smul hz fun n hn ↦ ?_
-    have hqn : q ^ n - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hn.ne' (by lia))
-    simpa [Nat.cast_sub (Nat.one_le_pow n q (by lia))] using
-      (isUnit_natCast_of_ne_zero (A := A) k hqn).isRegular.left
+    simpa using (isUnit_one_sub_natCast_pow (R := A) (p := q) (by lia) hn.ne' fun _ hp _ ↦
+      isUnit_natCast_of_ne_zero k hp.ne_zero).neg.isRegular.left
   exact ⟨m, hm, z, hzc, by rw [nilpotentConeExp_eq_expValuePoint, hdu]⟩
 
 variable [Module.Finite k (Bialgebra.CotangentSpace k H)]

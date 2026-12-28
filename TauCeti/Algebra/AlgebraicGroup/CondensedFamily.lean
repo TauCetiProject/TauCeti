@@ -44,6 +44,9 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   weakly locally compact space are the locally constant ones.
 * `TauCeti.IsCondensedFamily.isClosed_eq`: over a noetherian compact Hausdorff ring, two
   condensed families on a weakly locally compact space agree on a closed set.
+* `TauCeti.fgContinuous_mul_apply`: the pointwise product of two families of points with
+  FG-continuous coordinates has FG-continuous coordinates. Here the affine group can be defined over
+  another ring than the continuity.
 * `TauCeti.IsCondensedFamily.exists_monoidHom_mapDomain_eq`: a condensed homomorphism that lands in
   a closed subgroup on a dense subset does so everywhere.
 * `TauCeti.IsCondensedFamily.pointsAction`: condensed families are stable under a locally constant
@@ -176,6 +179,20 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
 
 end Algebra
 
+/-- **The pointwise product of two families of points with FG-continuous coordinates has
+FG-continuous coordinates.** The points are those of an affine monoid over a commutative ring `k`
+with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over `R`. -/
+theorem fgContinuous_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k] [Bialgebra k H]
+    [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuous R fun t ↦ (x t).ofConv h)
+    (hy : ∀ h, FGContinuous R fun t ↦ (y t).ofConv h) (h : H) :
+    FGContinuous R fun t ↦ (x t * y t).ofConv h := by
+  have h' (t : X) : (x t * y t).ofConv h =
+      ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp
+  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+
 namespace IsCondensedFamily
 
 section Bialgebra
@@ -195,12 +212,10 @@ theorem mapDomain {K : Type*} [CommRing K] [Bialgebra R K] (hx : IsCondensedFami
 
 /-- The pointwise product of two condensed families is condensed. -/
 theorem mul [IsTopologicalRing R] (hx : IsCondensedFamily x) (hy : IsCondensedFamily y) :
-    IsCondensedFamily fun t ↦ x t * y t := fun h ↦ by
-  have h' (t : X) : (x t * y t).ofConv h =
-      ∑ i ∈ (ℛ R h).index, (x t).ofConv ((ℛ R h).left i) * (y t).ofConv ((ℛ R h).right i) := by
-    rw [AlgHom.convMul_apply, ← (ℛ R h).eq]
-    simp
-  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+    IsCondensedFamily fun t ↦ x t * y t :=
+  fun h ↦ fgContinuousOnCompacts_iff.2 fun K hK ↦ fgContinuous_mul_apply
+    (fun h ↦ fgContinuousOnCompacts_iff.1 (hx h) K hK)
+    (fun h ↦ fgContinuousOnCompacts_iff.1 (hy h) K hK) h
 
 /-- **Condensed homomorphisms that land in a closed subgroup on a dense subset.** Let `f` be a
 surjective homomorphism of coordinate rings, that is, a closed embedding `G → G'` of affine monoids,
