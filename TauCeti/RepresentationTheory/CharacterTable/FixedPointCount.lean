@@ -8,10 +8,9 @@ module
 public import TauCeti.GroupTheory.AlmostConjugate
 public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Induction.Permutation
-import TauCeti.GroupTheory.GroupAction.Burnside
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RepresentationTheory.Invariants
-import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.RepresentationTheory.OfMulAction.Prod
 
 /-!
 # Fixed-point counts and equivalence of permutation representations
@@ -23,9 +22,10 @@ the identity and the transposition on two points have the same trace.
 
 Both actions factor through the finite image of `G` in `Perm X × Perm Y`. For this image the
 numbers of orbits on `X × X`, `X × Y` and `Y × Y` agree: they are the ranks of the invariants
-of three equivalent tensor products, by the orbit-sum basis. Burnside's lemma identifies these
-numbers times the order of the image with the three dot products of the fixed-point count
-vectors over `ℤ`. Thus the difference of the vectors has squared length zero.
+of three equivalent tensor products, by the orbit-sum basis. The integral Burnside pairing
+(`TauCeti.dotProduct_natCard_fixedBy`) identifies these numbers times the order of the image
+with the three dot products of the fixed-point count vectors over `ℤ`. Thus the difference
+of the vectors has squared length zero.
 
 Over a field of characteristic zero the converse holds: equal fixed-point counts give equal
 characters (`TauCeti.char_ofMulAction`), which determine the representations of the finite image
@@ -92,27 +92,25 @@ private theorem exists_perm_subgroup [Semiring k] :
   let f := (toPermHom G X).prod (toPermHom G Y)
   let : MulAction f.range X := compHom X ((MonoidHom.fst _ _).comp f.range.subtype)
   let : MulAction f.range Y := compHom Y ((MonoidHom.snd _ _).comp f.range.subtype)
-  exact ⟨f.range, inferInstance, inferInstance,
-    Representation.nonempty_equiv_comp_iff_of_surjective (ρ := ofMulAction k f.range X)
-      (σ := ofMulAction k f.range Y) f.rangeRestrict f.rangeRestrict_surjective,
-    f.rangeRestrict_surjective.forall⟩
+  have hX (g : G) (x : X) : f.rangeRestrict g • x = g • x := by
+    simp [compHom_smul_def, f]
+  have hY (g : G) (y : Y) : f.rangeRestrict g • y = g • y := by
+    simp [compHom_smul_def, f]
+  refine ⟨f.range, inferInstance, inferInstance, ?_, ?_⟩
+  · have hρX : (ofMulAction k f.range X).comp f.rangeRestrict = ofMulAction k G X :=
+      MonoidHom.ext fun _ ↦ (MonoidAlgebra.basis X k).ext fun _ ↦ by simp [hX]
+    have hρY : (ofMulAction k f.range Y).comp f.rangeRestrict = ofMulAction k G Y :=
+      MonoidHom.ext fun _ ↦ (MonoidAlgebra.basis Y k).ext fun _ ↦ by simp [hY]
+    rw [← Representation.nonempty_equiv_comp_iff_of_surjective f.rangeRestrict
+      f.rangeRestrict_surjective, hρX, hρY]
+  · have hfixedX (g : G) : fixedBy X (f.rangeRestrict g) = fixedBy X g :=
+      Set.ext fun _ ↦ by simp [hX]
+    have hfixedY (g : G) : fixedBy Y (f.rangeRestrict g) = fixedBy Y g :=
+      Set.ext fun _ ↦ by simp [hY]
+    simp only [f.rangeRestrict_surjective.forall, hfixedX, hfixedY]
 
-variable [CommRing k] [Nontrivial k] [Finite X]
+variable {G X Y} [CommRing k] [Nontrivial k] [Finite X]
 
-/-- Compute the integral dot product by counting orbits, without taking traces in `k`. -/
-private theorem dotProduct_natCard_fixedBy [Fintype G] [Finite Y] :
-    (fun g : G ↦ (Nat.card (fixedBy X g) : ℤ)) ⬝ᵥ (fun g : G ↦ (Nat.card (fixedBy Y g) : ℤ)) =
-      (Module.finrank k ((ofMulAction k G X).tprod (ofMulAction k G Y)).invariants : ℤ) *
-        Nat.card G := by
-  let e : (ofMulAction k G (X × Y)).Equiv ((ofMulAction k G X).tprod (ofMulAction k G Y)) :=
-    .mk (MonoidAlgebra.tensorEquiv k).symm fun _ ↦
-      (MonoidAlgebra.basis (X × Y) k).ext fun _ ↦ by
-        simp [MonoidAlgebra.tensorEquiv_symm_single_eq_single_one_tmul]
-  rw [← e.invariantsLinearEquiv.finrank_eq,
-    Module.finrank_eq_nat_card_basis (invariantOrbitSumBasis k G (X × Y)), dotProduct]
-  exact_mod_cast sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group (G := G) X Y
-
-variable {G X Y} in
 /-- **Equivalent permutation representations have equal fixed-point counts.** Over a nontrivial
 commutative ring the counts agree as natural numbers, even in positive characteristic.
 Finiteness of `X` implies that of `Y` by the underlying linear equivalence. -/
