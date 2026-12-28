@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 import TauCeti.Analysis.InnerProductSpace.ConditionNumber
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Approximation
 
 /-!
@@ -31,6 +32,8 @@ Then
 * every fine function `u` splits as `u₀ + ∑_j u_j`, with `u₀` in the coarse space and `u_j` in the
   local spaces, so that `‖∇u₀‖² + ∑_j ‖∇u_j‖² ≤ C (N + 1) (1 + L H)² ‖∇u‖²`
   (`TauCeti.SimplicialMesh.exists_add_sum_eq_and_norm_gradient_sq_add_sum_le`);
+* the same splitting holds in gradient coordinates
+  (`TauCeti.SimplicialMesh.exists_add_sum_eq_and_norm_sq_add_sum_le_of_mem_lagrangeGradientSpace`);
 * `P` is invertible, with spectrum in `[(C (N + 1) (1 + L H)²)⁻¹, N + 1]` and condition number at
   most `C (N + 1)² (1 + L H)²`
   (`TauCeti.SimplicialMesh.exists_conditionNumber_lagrangeTwoLevelSchwarz_le`);
@@ -140,6 +143,26 @@ theorem gradient_add_sum_eq_lagrangeTwoLevelSchwarz {M₀ : SimplicialMesh d} {l
   rw [map_add, M.gradient_sum_eq_lagrangeAdditiveSchwarz S hw, lagrangeAdditiveSchwarz_apply,
     M.coe_lagrangeTwoLevelSchwarz_apply S (M₀.lagrangeGradientSpace_le_of_lagrangeSpace_le hM₀ _),
     (M₀.isPivotProjection_lagrangeSubmoduleW1p0_iff.1 hw₀).2]
+
+/-- **The error after one subspace solve.** Let `y - x` be the energy projection of the error
+`u - x` onto a subspace `G` of the gradient space of the mesh, as after an exact coarse or local
+solve. If `g` is the gradient of `u - x`, then the gradient of `u - y` is `1 - P_G` applied to
+`g`. -/
+theorem gradient_sub_eq_one_sub_starProjection
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d))}
+    {G : Submodule ℝ (Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))} [G.HasOrthogonalProjection]
+    (hG : G ≤ M.lagrangeGradientSpace k Ω) {u x y : W1p0 volume Ω 2}
+    {g : M.lagrangeGradientSpace k Ω}
+    (hg : W1p.gradient ((u - x : W1p0 volume Ω 2) : W1p volume Ω 2) = g)
+    (hy : W1p.gradient ((y - x : W1p0 volume Ω 2) : W1p volume Ω 2) =
+      G.starProjection (W1p.gradient ((u - x : W1p0 volume Ω 2) : W1p volume Ω 2))) :
+    W1p.gradient ((u - y : W1p0 volume Ω 2) : W1p volume Ω 2) =
+      ((1 - (G.submoduleOf (M.lagrangeGradientSpace k Ω)).starProjection) g :
+        M.lagrangeGradientSpace k Ω) := by
+  rw [hg] at hy
+  rw [← sub_sub_sub_cancel_right u y x, Submodule.coe_sub, map_sub, hg, hy, sub_apply,
+    one_apply_eq_self, Submodule.coe_sub, Submodule.coe_starProjection_submoduleOf hG]
 
 variable {S} in
 /-- The norm of the two-level operator is at most `N + 1` if each cell belongs to at most `N`
@@ -255,6 +278,36 @@ theorem exists_add_sum_eq_and_norm_gradient_sq_add_sum_le [NeZero d] {l : ℕ} (
         (le_mul_of_one_le_right (by positivity) hone)
     _ = _ := by ring
 
+/-- **Stability of the two-level decomposition, in gradient coordinates.** Under the hypotheses of
+`TauCeti.SimplicialMesh.exists_add_sum_eq_and_norm_gradient_sq_add_sum_le`, every `g` in the
+gradient space of the fine mesh is the sum of a coarse gradient `g₀` and local gradients `w_j` with
+`‖g₀‖² + ∑_j ‖w_j‖² ≤ C (N + 1) (1 + L H)² ‖g‖²`. The constant can be taken to be at least `1`. -/
+theorem exists_add_sum_eq_and_norm_sq_add_sum_le_of_mem_lagrangeGradientSpace [NeZero d] {l : ℕ}
+    (hl : 0 < l) (hk : 0 < k) (σ : ℝ) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.domainOpens = M.domainOpens →
+      (∀ i, ∃ j, (M.cell i).closedInterior ⊆ (M₀.cell j).closedInterior) →
+      (∀ i, (M₀.cell i).cellDiam ≤ σ * (M₀.cell i).cellInball) → M₀.HasConnectedStars →
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
+        (∀ i, {j | i ∈ S j}.ncard ≤ N) →
+      ∀ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : ℝ≥0), M.IsNodalPartitionOfUnity k S θ L →
+      ∀ g ∈ M.lagrangeGradientSpace k M.domainOpens,
+        ∃ g₀ ∈ M₀.lagrangeGradientSpace l M.domainOpens,
+        ∃ w : ι → Lp (EuclideanSpace ℝ (Fin d)) 2
+            (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))),
+          (∀ j, w j ∈ M.localLagrangeGradientSpace k (S j)) ∧ g₀ + ∑ j, w j = g ∧
+          ‖g₀‖ ^ 2 + ∑ j, ‖w j‖ ^ 2 ≤ C * (N + 1) * (1 + L * M₀.meshSize) ^ 2 * ‖g‖ ^ 2 := by
+  obtain ⟨C, hC, hdec⟩ := exists_add_sum_eq_and_norm_gradient_sq_add_sum_le (d := d) hl hk σ
+  refine ⟨C + 1, by linarith, fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ L hθ g hg ↦ ?_⟩
+  obtain ⟨u, hu, rfl⟩ := M.mem_lagrangeGradientSpace_iff.1 hg
+  obtain ⟨u₀, hu₀, w, hw, hsum, hle⟩ := hdec M₀ M hdom href hσ₀ hM₀ hσ S N hN θ L hθ u hu
+  refine ⟨_, M₀.mem_lagrangeGradientSpace_iff.2 ⟨u₀, hu₀, rfl⟩, fun j ↦ W1p.gradient (w j),
+    fun j ↦ M.mem_localLagrangeGradientSpace_iff.2 ⟨w j, hw j, rfl⟩, ?_, hle.trans ?_⟩
+  · rw [← hsum]
+    simp [map_sum]
+  · gcongr
+    linarith
+
 /-- **The condition number of the overlapping two-level Schwarz method**, in terms of the Lipschitz
 constant of the partition of unity. For positive degrees `l`, `k` and every real `σ` there is
 `C > 0` with the following property. Let the mesh `M` refine the mesh `M₀` of the same open domain,
@@ -277,26 +330,19 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (
         IsUnit P ∧
           spectrum ℝ P ⊆ Icc (C * (N + 1) * (1 + L * M₀.meshSize) ^ 2)⁻¹ (N + 1) ∧
           conditionNumber P ≤ C * (N + 1) ^ 2 * (1 + L * M₀.meshSize) ^ 2 := by
-  obtain ⟨C, hC, hdec⟩ := exists_add_sum_eq_and_norm_gradient_sq_add_sum_le (d := d) hl hk σ
-  refine ⟨C + 1, by positivity, fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ L hθ ↦ ?_⟩
+  obtain ⟨C, hC, hdec⟩ :=
+    exists_add_sum_eq_and_norm_sq_add_sum_le_of_mem_lagrangeGradientSpace (d := d) hl hk σ
+  have hC0 : 0 < C := one_pos.trans_le hC
+  refine ⟨C, hC0, fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ L hθ ↦ ?_⟩
   have hH := M₀.meshSize_nonneg
-  set K : ℝ := (C + 1) * (N + 1) * (1 + L * M₀.meshSize) ^ 2 with hKdef
+  set K : ℝ := C * (N + 1) * (1 + L * M₀.meshSize) ^ 2 with hKdef
   have hK : 0 < K := by positivity
   -- The stable decomposition bounds the quadratic form from below on the fine gradient space.
   have hcoer (g : M.lagrangeGradientSpace k M.domainOpens) : K⁻¹ * ‖g‖ ^ 2 ≤
       ⟪M.lagrangeTwoLevelSchwarz k (M₀.lagrangeGradientSpace l M.domainOpens) S g, g⟫_ℝ := by
-    obtain ⟨u, hu, hug⟩ := M.mem_lagrangeGradientSpace_iff.1 g.property
-    obtain ⟨u₀, hu₀, w, hw, hsum, hle'⟩ := hdec M₀ M hdom href hσ₀ hM₀ hσ S N hN θ L hθ u hu
-    refine (inv_mul_le_iff₀ hK).2 (M.norm_sq_le_mul_inner_lagrangeTwoLevelSchwarz
-      (M₀.mem_lagrangeGradientSpace_iff.2 ⟨u₀, hu₀, rfl⟩)
-      (fun j ↦ M.mem_localLagrangeGradientSpace_iff.2 ⟨w j, hw j, rfl⟩) ?_ ?_)
-    · rw [← hug, ← hsum]
-      simp [map_sum]
-    · rw [← Submodule.norm_coe, ← hug]
-      refine hle'.trans ?_
-      rw [hKdef]
-      gcongr
-      linarith
+    obtain ⟨g₀, hg₀, w, hw, hsum, hle⟩ :=
+      hdec M₀ M hdom href hσ₀ hM₀ hσ S N hN θ L hθ g g.property
+    exact (inv_mul_le_iff₀ hK).2 (M.norm_sq_le_mul_inner_lagrangeTwoLevelSchwarz hg₀ hw hsum hle)
   have hnorm := M.norm_lagrangeTwoLevelSchwarz_le (k := k)
     (M₀.lagrangeGradientSpace l M.domainOpens) hN
   have hpos := M.isPositive_lagrangeTwoLevelSchwarz (k := k)
@@ -307,6 +353,14 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (
     (ContinuousLinearMap.conditionNumber_le_of_coercive (inv_pos.2 hK) hcoer hnorm).trans_eq ?_⟩
   rw [div_inv_eq_mul, hKdef]
   ring
+
+/-- For a Lipschitz constant `L = c/δ`, the factor `1 + L H` of the two-level bounds is at most
+`(1 + c) (1 + H/δ)`, where `H` is the mesh size. -/
+theorem one_add_div_mul_meshSize_le (c δ : ℝ≥0) :
+    1 + ((c / δ : ℝ≥0) : ℝ) * M.meshSize ≤ (1 + c) * (1 + M.meshSize / δ) := by
+  have hq : 0 ≤ M.meshSize / δ := div_nonneg M.meshSize_nonneg δ.coe_nonneg
+  rw [NNReal.coe_div, div_mul_eq_mul_div, mul_div_assoc]
+  nlinarith [c.coe_nonneg]
 
 /-- **The two-level bound** (Brenner–Scott, Theorem 7.4.28). For positive degrees `l`, `k`, every
 real `σ` and every `c ≥ 0` there is `C > 0` with the following property. Let the mesh `M` refine the
@@ -335,10 +389,7 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_div [NeZero d] {l : �
     fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ δ hθ ↦ ?_⟩
   obtain ⟨hunit, -, hκ⟩ := h M₀ M hdom href hσ₀ hM₀ hσ S N hN θ (c / δ) hθ
   refine ⟨hunit, hκ.trans ?_⟩
-  have hq : 0 ≤ M₀.meshSize / δ := div_nonneg M₀.meshSize_nonneg δ.coe_nonneg
-  have hbase : 1 + ((c / δ : ℝ≥0) : ℝ) * M₀.meshSize ≤ (1 + c) * (1 + M₀.meshSize / δ) := by
-    rw [NNReal.coe_div, div_mul_eq_mul_div, mul_div_assoc]
-    nlinarith [c.coe_nonneg]
+  have hbase := M₀.one_add_div_mul_meshSize_le c δ
   have hpos : 0 ≤ 1 + ((c / δ : ℝ≥0) : ℝ) * M₀.meshSize := by
     have := M₀.meshSize_nonneg
     positivity
