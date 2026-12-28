@@ -35,6 +35,8 @@ bilinear pairing `V × W → A` and as an intertwining map `W → V^∨`. Applie
 
 ## Main results
 
+* `Representation.mem_stabilizer_smoothDual_iff`: an element fixes a smooth linear form exactly when
+  the form is invariant under it.
 * `Representation.smoothVectors_dual_eq_top_of_le_stabilizer`: if an open subgroup fixes every
   vector, every linear form is smooth.
 * `Representation.smoothVectors_dual_eq_top`: the dual of a finitely generated smooth
@@ -77,6 +79,12 @@ abbrev smoothDual : Representation A G ρ.dual.smoothVectors.toSubmodule :=
 theorem smoothDual_apply_coe (g : G) (f : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     (ρ.smoothDual g f : Dual A V) v = (f : Dual A V) (ρ g⁻¹ v) :=
   (rfl)
+
+/-- An element of the group fixes a smooth linear form in the smooth dual if and only if the linear
+form is invariant under that element. -/
+theorem mem_stabilizer_smoothDual_iff {l : ρ.dual.smoothVectors.toSubmodule} {g : G} :
+    g ∈ ρ.smoothDual.stabilizer l ↔ ∀ v, (l : Dual A V) (ρ g v) = (l : Dual A V) v := by
+  rw [Subrepresentation.stabilizer_toRepresentation, mem_stabilizer_dual_iff]
 
 /-- If an open subgroup `U` fixes every vector, it fixes every linear form, and every linear form
 is smooth. -/

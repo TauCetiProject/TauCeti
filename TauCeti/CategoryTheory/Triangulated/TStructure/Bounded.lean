@@ -34,6 +34,8 @@ also gives a generation criterion for individual bounded objects.
 
 * `CategoryTheory.Triangulated.TStructure.ext`: t-structures with the same aisles and coaisles
   are equal.
+* `CategoryTheory.Triangulated.TStructure.eq_of_le_of_ge`: t-structures are equal if the aisles and
+  the coaisles of the first are contained in those of the second.
 * `CategoryTheory.Triangulated.TStructure.ge_le_ge_of_heart_le`: if every object is bounded
   above for `t` and `t.heart ≤ t'.heart`, then `t.ge n ≤ t'.ge n`.
 * `CategoryTheory.Triangulated.TStructure.le_le_le_of_heart_le`: if every object is bounded
@@ -72,6 +74,23 @@ lemma ext {t t' : TStructure C} (hle : t.le = t'.le) (hge : t.ge = t'.ge) : t = 
   cases hle
   cases hge
   rfl
+
+/-- If the aisles and the coaisles of `t` are contained in those of `t'`, then `t = t'`. The reverse
+inclusions follow by orthogonality. -/
+theorem eq_of_le_of_ge {t t' : TStructure C} (hle : ∀ n, t.le n ≤ t'.le n)
+    (hge : ∀ n, t.ge n ≤ t'.ge n) : t = t' := by
+  refine ext (funext fun n ↦ le_antisymm (hle n) fun X hX ↦ ?_)
+    (funext fun n ↦ le_antisymm (hge n) fun X hX ↦ ?_)
+  · -- An object `≤ n` for `t'` has no nonzero maps to objects `≥ n + 1` for `t`, which are
+    -- `≥ n + 1` for `t'`.
+    rw [t.le_iff_isLE, t.isLE_iff_orthogonal n (n + 1) rfl]
+    intro Y f hY
+    exact t'.zero_of_isLE_of_isGE f n (n + 1) (by omega) ⟨hX⟩
+      ⟨hge (n + 1) Y ((t.ge_iff_isGE Y _).2 hY)⟩
+  · rw [t.ge_iff_isGE, t.isGE_iff_orthogonal (n - 1) n (by omega)]
+    intro Y f hY
+    exact t'.zero_of_isLE_of_isGE f (n - 1) n (by omega)
+      ⟨hle (n - 1) Y ((t.le_iff_isLE Y _).2 hY)⟩ ⟨hX⟩
 
 variable (t : TStructure C) {t' : TStructure C}
 
@@ -160,21 +179,9 @@ lemma le_le_le_of_heart_le (ht : ∀ X, t.plus X) (h : t.heart ≤ t'.heart) (n 
 /-- A bounded t-structure `t` whose heart is contained in the heart of a t-structure `t'` is
 equal to `t'`. In particular two bounded t-structures with the same heart are equal
 (Bridgeland, the paragraph before Lemma 3.2). -/
-theorem eq_of_heart_le (ht : ∀ X, t.bounded X) (h : t.heart ≤ t'.heart) : t = t' := by
-  have hge := t.ge_le_ge_of_heart_le (fun X ↦ (ht X).2) h
-  have hle := t.le_le_le_of_heart_le (fun X ↦ (ht X).1) h
-  refine ext (funext fun n ↦ le_antisymm (hle n) fun X hX ↦ ?_)
-    (funext fun n ↦ le_antisymm (hge n) fun X hX ↦ ?_)
-  · -- An object `≤ n` for `t'` has no nonzero maps to objects `≥ n + 1` for `t`, which are
-    -- `≥ n + 1` for `t'`.
-    rw [t.le_iff_isLE, t.isLE_iff_orthogonal n (n + 1) rfl]
-    intro Y f hY
-    exact t'.zero_of_isLE_of_isGE f n (n + 1) (by omega) ⟨hX⟩
-      ⟨hge (n + 1) Y ((t.ge_iff_isGE Y _).2 hY)⟩
-  · rw [t.ge_iff_isGE, t.isGE_iff_orthogonal (n - 1) n (by omega)]
-    intro Y f hY
-    exact t'.zero_of_isLE_of_isGE f (n - 1) n (by omega)
-      ⟨hle (n - 1) Y ((t.le_iff_isLE Y _).2 hY)⟩ ⟨hX⟩
+theorem eq_of_heart_le (ht : ∀ X, t.bounded X) (h : t.heart ≤ t'.heart) : t = t' :=
+  eq_of_le_of_ge (t.le_le_le_of_heart_le (fun X ↦ (ht X).1) h)
+    (t.ge_le_ge_of_heart_le (fun X ↦ (ht X).2) h)
 
 /-- The t-structure `t.onBounded` induced by `t` on its full subcategory of bounded objects is
 bounded: the t-bounds of an object for `t` are its t-bounds there. -/

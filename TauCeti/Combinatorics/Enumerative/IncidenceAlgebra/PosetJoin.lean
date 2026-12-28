@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Order.PosetJoin.Basic
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
@@ -20,7 +21,9 @@ ones, such as the boolean algebra of rank `2` and the face lattices of polygons.
 
 ## Main results
 
-* `TauCeti.PosetJoin.mu_eq_neg_one_pow`: the join of two Eulerian posets is Eulerian.
+* `TauCeti.PosetJoin.mu_eq_neg_one_pow`: the Möbius function of the join of two Eulerian posets,
+  with coefficients in any ring.
+* `TauCeti.PosetJoin.isEulerian`: the join of two Eulerian posets is Eulerian.
 
 ## References
 
@@ -83,6 +86,12 @@ theorem mu_eq_neg_one_pow
         ← map_subtype_embedding_Icc _ b b' fun _ _ _ hax _ ha _ => ne_bot_of_le_ne_bot ha hax,
         sum_map]
       simp
+
+/-- The join of two Eulerian posets is Eulerian. This is `TauCeti.PosetJoin.mu_eq_neg_one_pow` in
+terms of `TauCeti.IsEulerian`. -/
+theorem isEulerian (hP : IsEulerian P) (hQ : IsEulerian Q) : IsEulerian (PosetJoin P Q) :=
+  isEulerian_def.2 fun _ _ hst =>
+    mu_eq_neg_one_pow (fun _ _ h => hP.mu_eq ℤ h) (fun _ _ h => hQ.mu_eq ℤ h) hst
 
 end PosetJoin
 

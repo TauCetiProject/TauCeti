@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.RegularValue.Partial
 
@@ -26,7 +32,7 @@ parameter manifold `N`. Adjoining the trivial equation `a' = 0` turns it into th
 the parameter fixed and move in `M` along the field of that parameter: the maximal interval of the
 vertical field through `(a, x)` is that of `v a` through `x`
 (`TauCeti.maximalIntegralCurveInterval_verticalField`, which needs no regularity of the family),
-and when `M` is Hausdorff and boundaryless and `v a` is `C¹`,
+and when `M` is Hausdorff and `v a` is `C¹`,
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t`
 (`TauCeti.flowOf_verticalField`, which needs no regularity in the parameter). So results about one
 vector field, applied to the vertical field, become results about the family which are uniform in
@@ -83,10 +89,13 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
-* `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes when the parameter and time
-  derivatives span the tangent space at the endpoint. This condition persists near the given
-  parameter, time and initial point by `ContMDiff.eventually_surjective_mfderiv_flowOf_param`
-  for Banach parameters on a finite-dimensional manifold.
+* `TauCeti.contMDiff_globalFlow_param`: the flow of a `C^n` family of complete fields is jointly
+  `C^n` in the parameter, the time and the point.
+* `ContMDiff.eventually_surjective_mfderiv_flowOf_param`: surjectivity of the endpoint
+  derivative in parameter and time persists near the given interior parameter, time and
+  initial point. Both manifolds can have infinite-dimensional Banach models.
+* `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes this surjectivity for parameters
+  in a Banach space using the parameter derivative and the field at the endpoint.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -345,10 +354,10 @@ theorem mem_flowDomain_verticalField_iff [IsManifold J 1 N] {v : N → (x : M) �
   rw [mem_flowDomain, mem_flowDomain, maximalIntegralCurveInterval_verticalField]
 
 /-- **The flow of the vertical field** keeps the parameter fixed and follows the flow of the
-field of that parameter: if `M` is Hausdorff and boundaryless and `v a` is `C¹`, then
+field of that parameter: if `M` is Hausdorff and `v a` is `C¹`, then
 `flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x)` for all `t` and `x`. No regularity
 in the parameter is needed. -/
-theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M]
     [IsManifold J 1 N] {v : N → (x : M) → TangentSpace I x} {a : N}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M))) (t : ℝ) (x : M) :
     flowOf (verticalField J v) t (a, x) = (a, flowOf (v a) t x) := by
@@ -359,7 +368,7 @@ theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifol
     have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
     simp only [hγ0] at h1 h2
     rw [flowOf_apply, flowOf_apply, heq,
-      h2.eqOn_maximalIntegralCurve hv h0 (by simp [hγ0]) ht]
+      h2.eqOn_maximalIntegralCurve (fun _ _ ↦ hv _) h0 (by simp [hγ0]) ht]
     exact Prod.ext h1 rfl
   · -- Outside the maximal intervals, both flows take the junk value at the initial point.
     rw [flowOf_apply, flowOf_apply, maximalIntegralCurve_eq_of_not_mem h,
@@ -457,6 +466,73 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (mem_flowDomain_verticalField_iff.2 hP))).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
+
+/-- **The global flow of a family of complete fields is `C^n`** in the parameter, the time and the
+point, if the family is jointly `C^n` with `1 ≤ n`. In particular it is jointly continuous. -/
+theorem contMDiff_globalFlow_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] [IsManifold J n N]
+    (hv : ContMDiff (J.prod I) I.tangent n
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hc : ∀ a, IsCompleteVectorField (v a)) :
+    ContMDiff (J.prod (𝓘(ℝ).prod I)) I n (fun y : N × ℝ × M ↦
+      globalFlow (v y.1) ((hv.apply_param y.1).of_le (by exact_mod_cast hn)) (hc y.1)
+        y.2.1 y.2.2) := by
+  intro y
+  have h := contMDiffAt_flowOf_param hn hv ((hc y.1).mem_flowDomain y.2.1 y.2.2)
+  simpa only [flowOf_eq_globalFlow ((hv.apply_param _).of_le (by exact_mod_cast hn)) (hc _)] using h
+
+omit [T2Space N] [BoundarylessManifold J N] in
+/-- For a jointly `C¹` family of fields on a Hausdorff boundaryless Banach manifold,
+surjectivity of the endpoint derivative in parameter and time persists as the parameter,
+time and initial point vary. The parameter manifold may have boundary and need not be
+Hausdorff, provided the base parameter is an interior point. -/
+theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (ha₀ : J.IsInteriorPoint a₀) (hP : (t, x) ∈ flowDomain (v a₀))
+    (hs : Surjective (mfderiv (J.prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (v q.1) q.2 x) (a₀, t))) :
+    ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) ∧
+      Surjective (mfderiv (J.prod 𝓘(ℝ)) I
+        (fun q ↦ flowOf (v q.1) q.2 z.2.2) (z.1, z.2.1)) := by
+  -- Restrict the parameter to a Hausdorff open subset of the interior.
+  have : T2Space H₁ := J.isClosedEmbedding.toIsEmbedding.t2Space
+  obtain ⟨W, haW, hW⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
+  let U : TopologicalSpace.Opens N := ⟨(W : Set N) ∩ J.interior N,
+    W.isOpen.inter (J.isOpen_interior one_ne_zero)⟩
+  have hU : (U : Set N) = (W : Set N) ∩ J.interior N := TopologicalSpace.Opens.coe_mk
+  have ha : a₀ ∈ U := hU.symm.subset ⟨haW, ha₀⟩
+  have hUW : (U : Set N) ⊆ W := hU.subset.trans inter_subset_left
+  have : T2Space U := (Topology.IsEmbedding.inclusion hUW).t2Space
+  have : BoundarylessManifold J U :=
+    ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr (hU.subset a.property).2⟩
+  let w (a : U) := v a.val
+  have hv' : ContMDiff (J.prod I) I.tangent 1
+      (fun z : U × M ↦ (⟨z.2, w z.1 z.2⟩ : TangentBundle I M)) :=
+    hv.comp (contMDiff_subtypeVal.prodMap contMDiff_id)
+  -- Since ι sends (a, s, y) to (a.val, s, y), pulling back the flow and its domain along ι
+  -- gives the flow and domain of w by definition.
+  let ι : U × ℝ × M → N × ℝ × M := Prod.map Subtype.val id
+  have hι : IsLocalDiffeomorph (J.prod (𝓘(ℝ).prod I)) (J.prod (𝓘(ℝ).prod I)) 1 ι :=
+    isLocalDiffeomorph_subtype_val.prodMap
+      (Diffeomorph.refl (𝓘(ℝ).prod I) (ℝ × M) 1).isLocalDiffeomorph
+  have hιa : ι (⟨a₀, ha⟩, t, x) = (a₀, t, x) := by simp [ι]
+  have hd : ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) := by
+    rw [← hιa, ← hι.isLocalHomeomorph.map_nhds_eq, eventually_map]
+    exact eventually_mem_flowDomain_param (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have hφ : ContMDiffAt (J.prod (𝓘(ℝ).prod I)) I 1
+      (fun z : N × ℝ × M ↦ flowOf (v z.1) z.2.1 z.2.2) (a₀, t, x) := by
+    rw [← hιa, ← (hι (⟨a₀, ha⟩, t, x)).contMDiffAt_comp_iff le_rfl]
+    exact contMDiffAt_flowOf_param le_rfl (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have h := hφ.comp ((a₀, t), x) contMDiff_prod_assoc.contMDiffAt
+  -- Adjoining the initial point converts partial surjectivity into regularity.
+  have hreg := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
+  have ho := hreg.eventually_isRegularPoint_of_completeSpace (h.prodMk contMDiffAt_snd) le_rfl
+  -- The inverse product associator groups the parameter and time for the partial derivative.
+  have hc : ContinuousAt (fun z : N × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a₀, t, x) :=
+    (Homeomorph.prodAssoc N ℝ M).symm.continuous.continuousAt
+  filter_upwards [hd, hc.eventually ho, hc.eventually (h.eventually_mdifferentiableAt one_ne_zero)]
+    with z hz hzreg hf
+  exact ⟨hz, (isRegularPoint_prodMk_snd_iff hf).1 hzreg⟩
 
 /-- **Joint parameter and time derivative of the flow.** If the field at parameter `a`
 carries `p` to `x` at time `T₀`, read the flow starting at `p` in the extended chart at `x`.
@@ -596,30 +672,6 @@ theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace 
   have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (b, t) :=
     isRegularPoint_iff.2 hs
   exact isRegularPoint_iff.1 (hr.of_comp hF hG)
-
-/-- On a finite-dimensional manifold, spanning by parameter and time persists as the parameter,
-time and initial point vary. The parameter space may be any real Banach space. -/
-theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
-    [CompleteSpace Λ] [FiniteDimensional ℝ E]
-    (hP : (t, p) ∈ flowDomain (V a))
-    (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
-    ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
-      Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-        (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
-  let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
-  have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
-      ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=
-    (contMDiffAt_flowOf_param le_rfl hV hz).comp ((z.1, z.2.1), z.2.2)
-      (contMDiffAt_fst.fst.prodMk (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))
-  have h := hf (z := (a, t, p)) hP
-  have hr := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
-  have ho := hr.eventually_isRegularPoint (h.prodMk contMDiffAt_snd) le_rfl
-  have hc : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a, t, p) :=
-    (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
-  filter_upwards [eventually_mem_flowDomain_param hV hP, hc.eventually ho] with z hz hreg
-  exact ⟨hz, (isRegularPoint_prodMk_snd_iff
-    ((hf (z := z) hz).mdifferentiableAt one_ne_zero)).1 hreg⟩
 
 end ParameterTime
 

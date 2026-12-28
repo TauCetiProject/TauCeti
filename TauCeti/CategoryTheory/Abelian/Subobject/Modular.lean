@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.ModularLattice
 public import TauCeti.CategoryTheory.Abelian.ImageSubobject
+import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
 # The subobject lattice of an object of an abelian category is modular
@@ -28,7 +29,7 @@ The modular law is proved by element chasing up to refinements
 image of `A ⨿ B ⟶ X` (`CategoryTheory.Subobject.sup_eq_imageSubobject`), is, after precomposition
 with an epimorphism, a sum `a + b` of morphisms factoring through `A` and `B`. If it also factors
 through `K ≥ A`, then so does `b`, and the sum factors through `A ⊔ (B ⊓ K)`. The epimorphism is
-removed by `CategoryTheory.Subobject.factors_epi_comp_iff`.
+removed by `CategoryTheory.Subobject.factors_comp_iff_of_epi`.
 
 ## References
 
@@ -67,7 +68,7 @@ instance isModularLattice : IsModularLattice (Subobject X) where
     -- The part in `B` lies in `K`, since the whole and the part in `A ≤ K` do.
     have hBK : K.Factors (y ≫ coprod.desc 0 B.arrow) := factors_right_of_factors_add _ _
       (hsplit ▸ factors_of_factors_right π hK) (factors_of_le _ hAK hA)
-    rw [← factors_epi_comp_iff _ π, hsplit]
+    rw [← factors_comp_iff_of_epi _ π, hsplit]
     exact factors_add _ _ (sup_factors_of_factors_left hA)
       (sup_factors_of_factors_right ((inf_factors _).2 ⟨hB, hBK⟩))
 
