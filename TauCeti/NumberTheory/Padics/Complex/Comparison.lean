@@ -35,26 +35,20 @@ open UniformSpace TauCeti.Huber
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The elements of `ℂ_[p]` algebraic over any embedded field are dense. -/
-theorem PadicComplex.denseRange_algebraicClosure (K : Type*) [Field K] [Algebra K ℂ_[p]] :
-    DenseRange (algebraicClosure K ℂ_[p]).val := by
-  let := (algebraMap K ℂ_[p]).charZero
-  refine (PadicComplex.dense_setOf_isAlgebraic p).mono fun x hx ↦ ?_
-  exact ⟨⟨x, mem_algebraicClosure_iff.mpr ((Set.mem_ofPred.mp hx).tower_top K)⟩, rfl⟩
-
 namespace AlgEquiv
 
-variable {K E : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K E : Type*} [NormedField K] [CompleteSpace K]
   [NormedAlgebra K ℂ_[p]] [NormedField E] [NormedAlgebra K E]
   (e : E ≃ₐ[K] _root_.algebraicClosure K ℂ_[p])
 
 /-- The isometric identification of the completed algebraic closure with `ℂ_[p]`
 extending the chosen identification on algebraic elements. -/
 def padicComplexEquiv : Completion E ≃A[K] ℂ_[p] :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
   let f := (_root_.algebraicClosure K ℂ_[p]).val.comp e.toAlgHom
   have hd : DenseRange f :=
-    (PadicComplex.denseRange_algebraicClosure (p := p) K).comp e.surjective.denseRange
+    (TauCeti.PadicComplex.denseRange_algebraicClosure (p := p) K).comp e.surjective.denseRange
       continuous_subtypeVal
   let g := f.completionAlgEquiv f.isometry hd
   have hg : Isometry g := f.isometry_completionAlgEquiv _ _
@@ -96,7 +90,7 @@ def padicComplexIntEquiv [IsUltrametricDist E] :
 theorem coe_padicComplexIntEquiv [IsUltrametricDist E]
     (x : powerBoundedSubring (Completion E)) :
     (e.padicComplexIntEquiv x : ℂ_[p]) = e.padicComplexEquiv x :=
-  (rfl)
+  RingEquiv.restrict_apply_coe _ _ _ _ x
 
 @[simp]
 theorem coe_padicComplexIntEquiv_symm [IsUltrametricDist E] (x : 𝓞_ℂ_[p]) :
@@ -106,18 +100,25 @@ theorem coe_padicComplexIntEquiv_symm [IsUltrametricDist E] (x : 𝓞_ℂ_[p]) :
 
 /-- The integer-ring comparison preserves the subspace metrics. -/
 theorem isometry_padicComplexIntEquiv [IsUltrametricDist E] : Isometry e.padicComplexIntEquiv :=
-  fun x y ↦ e.isometry_padicComplexEquiv.edist_eq (x : Completion E) y
+  fun x y ↦ by
+    rw [← isometry_subtypeVal.edist_eq (e.padicComplexIntEquiv x) (e.padicComplexIntEquiv y),
+      coe_padicComplexIntEquiv, coe_padicComplexIntEquiv, e.isometry_padicComplexEquiv.edist_eq,
+      isometry_subtypeVal.edist_eq]
 
 /-- The action on `ℂ_[p]` obtained by transporting the completed Galois action.
 It depends on the chosen identification `e`, so it is given explicitly. -/
 def padicComplexAction : Gal(E/K) →* (ℂ_[p] ≃ₐ[K] ℂ_[p]) :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
   e.padicComplexEquiv.toAlgEquiv.autCongr.toMonoidHom.comp
     (MulSemiringAction.toAlgAut Gal(E/K) K (Completion E))
 
 theorem padicComplexAction_def (σ : Gal(E/K)) (x : ℂ_[p]) :
-    e.padicComplexAction σ x = e.padicComplexEquiv (σ • e.padicComplexEquiv.symm x) :=
-  (rfl)
+    e.padicComplexAction σ x = e.padicComplexEquiv (σ • e.padicComplexEquiv.symm x) := by
+  simp only [padicComplexAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    autCongr_apply, trans_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply, ← ContinuousAlgEquiv.symm_toAlgEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
 
 /-- The comparison intertwines the two actions. -/
 @[simp]
@@ -130,6 +131,7 @@ theorem padicComplexAction_apply (σ : Gal(E/K)) (x : Completion E) :
 theorem padicComplexAction_algebraicClosure (σ : Gal(E/K))
     (x : _root_.algebraicClosure K ℂ_[p]) :
     e.padicComplexAction σ x = e.autCongr σ x := by
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
   have h := e.padicComplexAction_apply σ (e.symm x)
   simpa only [padicComplexEquiv_coe, apply_symm_apply, Completion.algEquiv_smul_coe,
@@ -137,16 +139,16 @@ theorem padicComplexAction_algebraicClosure (σ : Gal(E/K))
 
 /-- Each transported automorphism preserves the metric of the p-adic complex numbers. -/
 theorem isometry_padicComplexAction (σ : Gal(E/K)) : Isometry (e.padicComplexAction σ) := by
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
-  intro x y
-  obtain ⟨a, rfl⟩ := e.padicComplexEquiv.surjective x
-  obtain ⟨b, rfl⟩ := e.padicComplexEquiv.surjective y
-  rw [padicComplexAction_apply, padicComplexAction_apply, e.isometry_padicComplexEquiv.edist_eq,
-    e.isometry_padicComplexEquiv.edist_eq, (isometry_smul (Completion E) σ).edist_eq]
+  rw [funext (e.padicComplexAction_def σ)]
+  exact e.isometry_padicComplexEquiv.comp ((isometry_smul (Completion E) σ).comp
+    (e.isometry_padicComplexEquiv.right_inv e.padicComplexEquiv.apply_symm_apply))
 
 /-- The transported action is jointly continuous for the Krull and norm topologies. -/
 theorem continuous_padicComplexAction :
     Continuous fun z : Gal(E/K) × ℂ_[p] ↦ e.padicComplexAction z.1 z.2 := by
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
   have h : Continuous fun z : Gal(E/K) × ℂ_[p] ↦ z.1 • e.padicComplexEquiv.symm z.2 :=
     continuous_smul.comp (continuous_fst.prodMk (e.padicComplexEquiv.symm.continuous.comp
@@ -158,7 +160,7 @@ theorem continuous_padicComplexAction :
 theorem eq_padicComplexAction_of_continuous (σ : Gal(E/K)) {f : ℂ_[p] → ℂ_[p]}
     (hf : Continuous f) (h : ∀ x : _root_.algebraicClosure K ℂ_[p], f x = e.autCongr σ x) :
     f = e.padicComplexAction σ := by
-  refine (PadicComplex.denseRange_algebraicClosure K).equalizer hf
+  refine (TauCeti.PadicComplex.denseRange_algebraicClosure K).equalizer hf
     (e.isometry_padicComplexAction σ).continuous (funext fun x ↦ ?_)
   exact (h x).trans (e.padicComplexAction_algebraicClosure σ x).symm
 
@@ -167,6 +169,7 @@ of the image of its algebraic fixed field. The subgroup need not be closed. -/
 theorem fixed_padicComplexAction_eq_closure (H : Subgroup Gal(E/K)) :
     {x : ℂ_[p] | ∀ σ ∈ H, e.padicComplexAction σ x = x} =
       closure (Set.range fun a : IntermediateField.fixedField H ↦ (e (a : E) : ℂ_[p])) := by
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra' ℂ_[p]
   have : Algebra.IsAlgebraic K E := .of_injective e.toAlgHom e.injective
   have : IsAlgClosed (_root_.algebraicClosure K ℂ_[p]) := IsAlgClosure.isAlgClosed K
   have : IsAlgClosed E := .of_ringEquiv' e.symm.toRingEquiv
@@ -201,12 +204,11 @@ theorem fixed_padicComplexAction_eq_range :
   rw [InfiniteGalois.fixedField_bot] at h
   rw [h, ← (algebraMap_isometry K ℂ_[p]).isClosedEmbedding.isClosed_range.closure_eq]
   congr 1
-  ext x
-  constructor
-  · rintro ⟨a, rfl⟩
-    obtain ⟨b, hb⟩ := IntermediateField.mem_bot.mp a.property
-    exact ⟨b, by simp [← hb]⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨⟨algebraMap K E b, IntermediateField.mem_bot.mpr ⟨b, rfl⟩⟩, by simp⟩
+  let f := (_root_.algebraicClosure K ℂ_[p]).val.comp e.toAlgHom
+  have hbot : ((f.comp (⊥ : IntermediateField K E).val).fieldRange : Set ℂ_[p]) =
+      Set.range (algebraMap K ℂ_[p]) := by
+    rw [IntermediateField.fieldRange_comp_val, IntermediateField.map_bot, IntermediateField.coe_bot]
+  simpa only [AlgHom.coe_fieldRange, AlgHom.coe_comp, Function.comp_def, f,
+    IntermediateField.coe_val, AlgEquiv.coe_toAlgHom] using hbot
 
 end AlgEquiv
