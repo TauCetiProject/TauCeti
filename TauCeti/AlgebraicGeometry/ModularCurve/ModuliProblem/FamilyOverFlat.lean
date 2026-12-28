@@ -181,6 +181,7 @@ noncomputable def ofHom : FamilyOverFlatSection F π X where
     rw [h, Category.assoc, Category.assoc, ← F.map_comp, ← F.map_comp, hV''.lift_snd]
 
 /-- The section `ofHom hF hπ a c hc` has value `c` at `a`. -/
+@[simp]
 theorem ofHom_app_id (hV : V.IsFlat) : (ofHom hF hπ a c hc).app (𝟙 X) a hV = c := by
   have h : liftProd hF a c hc (𝟙 X) a hV = c ≫ F.map (hV.lift (𝟙 V) (𝟙 V)) := by
     refine (hF (hV.fst V)).hom_ext ?_ ?_
@@ -209,6 +210,13 @@ noncomputable def equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat) :
 theorem coe_equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat)
     (s : FamilyOverFlatSection F π X) :
     (equivHom hF hπ a hV s).val = s.app (𝟙 X) a hV :=
+  (rfl)
+
+/-- The section corresponding to a point `c` is `ofHom hF hπ a c`. -/
+@[simp]
+theorem equivHom_symm_apply {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat)
+    (c : {c : X.base ⟶ F.obj V // c ≫ π V = a.base}) :
+    (equivHom hF hπ a hV).symm c = ofHom hF hπ a c.val c.property :=
   (rfl)
 
 end FamilyOverFlatSection
