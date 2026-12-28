@@ -30,7 +30,7 @@ continuous sections is `TauCeti.ContinuousSection`.
 ## Main definitions
 
 * `TauCeti.FiniteRankAtlas.Section`: the continuous sections of a bundle atlas, with their
-  `C(X, 𝕜)`-module structure.
+  `C(X, 𝕜)`-module structure and the compatible `𝕜`-module structure.
 * `TauCeti.FiniteRankAtlas.Section.map`: the action of a bundle morphism on sections.
 * `TauCeti.FiniteRankAtlas.sectionFunctor`: the section functor to `ModuleCat C(X, 𝕜)`.
 * `TauCeti.FiniteRankAtlas.trivialConstSectionEquiv`: the sections of the trivial bundle of rank `n`
@@ -119,9 +119,13 @@ instance : SMul ℤ A.Section where
 
 @[simp] theorem coe_sub (s t : A.Section) : ⇑(s - t) = s - t := (rfl)
 
+@[simp] theorem coe_nsmul (n : ℕ) (s : A.Section) : ⇑(n • s) = n • ⇑s := (rfl)
+
+@[simp] theorem coe_zsmul (n : ℤ) (s : A.Section) : ⇑(n • s) = n • ⇑s := (rfl)
+
 instance : AddCommGroup A.Section :=
   DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub
-    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+    (fun s n ↦ coe_nsmul n s) fun s n ↦ coe_zsmul n s
 
 /-- Continuous sections form a module over the continuous functions on the base, with the pointwise
 action. -/
@@ -132,6 +136,19 @@ instance : Module C(X, 𝕜) A.Section where
   smul_add c s t := by ext; simp [mul_add]
   add_smul c d s := by ext; simp [add_mul]
   zero_smul s := by ext; simp
+
+instance : SMul 𝕜 A.Section :=
+  ⟨fun c s ↦ ⟨c • ⇑s, A.continuous_smul continuous_const s.continuous⟩⟩
+
+@[simp] theorem coe_smul (c : 𝕜) (s : A.Section) : ⇑(c • s) = c • ⇑s := (rfl)
+
+/-- Continuous sections form a vector space over the scalars, with the pointwise action. -/
+instance : Module 𝕜 A.Section :=
+  DFunLike.coe_injective.module 𝕜 ⟨⟨_, coe_zero⟩, coe_add⟩ coe_smul
+
+/-- The action of the scalars is the action of the constant functions. -/
+instance : IsScalarTower 𝕜 C(X, 𝕜) A.Section where
+  smul_assoc c f s := by ext; simp [mul_assoc]
 
 variable (A) in
 /-- Evaluation of sections at a point, as an additive homomorphism. -/

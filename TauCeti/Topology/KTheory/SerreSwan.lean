@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.Topology.KTheory.Pullback
 public import TauCeti.Topology.VectorBundle.ContinuousSection.FiniteProjective
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.SerreSwan
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Naturality
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Bundle
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
 
 /-!
@@ -49,7 +51,8 @@ The group `TauCeti.KZero R` is built from right modules. The formulas for classe
 * R. G. Swan, *Vector bundles and projective modules*, Trans. Amer. Math. Soc. 105 (1962), 264–277.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Graduate Studies in
   Mathematics 145, American Mathematical Society (2013), Chapter II, §2.
-* J. Rosenberg, *Algebraic K-Theory and Its Applications*, Springer GTM 147 (1994), §1.6.
+* J. Rosenberg, *Algebraic K-Theory and Its Applications*, Springer GTM 147 (1994), Chapter 1,
+  §6, "An application: Swan's Theorem and topological K-theory".
 -/
 
 public section
@@ -98,7 +101,18 @@ theorem kZeroEquiv_of_eq_of_linearEquiv {A : FiniteRankAtlas 𝕜 X}
   exact congrArg _ (SplitK0.of_congr (ObjectProperty.isoMk _ e.toModuleIso))
 
 /-- The inverse of `TauCeti.TopologicalKZero.kZeroEquiv` sends the class of a finitely generated
-projective module to the class of the bundle attached to it by Swan's theorem.
+projective right module to the class of the bundle attached by Swan's theorem to the same module,
+regarded as a left module. -/
+@[simp]
+theorem kZeroEquiv_symm_of (P : FiniteProjectiveRight C(X, 𝕜)) :
+    (kZeroEquiv 𝕜 X).symm (SplitK0.of.{max u v} P) =
+      SplitK0.of ((serreSwanEquivalence 𝕜 X).inverse.obj
+        ((KZero.finiteProjectiveRightEquivalence C(X, 𝕜)).inverse.obj P)) := by
+  rw [kZeroEquiv, AddEquiv.symm_trans_apply, AddEquiv.symm_symm, KZero.splitK0Equiv_of,
+    SplitK0.mapEquiv_symm_of]
+
+/-- The inverse of `TauCeti.TopologicalKZero.kZeroEquiv` sends the class of a finitely generated
+projective left module to the class of the bundle attached to it by Swan's theorem.
 Not `@[simp]`: `simp` first rewrites the argument by `TauCeti.KZero.splitK0Equiv_symm_of`. -/
 theorem kZeroEquiv_symm_splitK0Equiv_symm_of
     (P : (finiteProjectiveModules C(X, 𝕜)).FullSubcategory) :
