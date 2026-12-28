@@ -243,10 +243,10 @@ private theorem integral_transported_le (hab : a ≤ b)
       (integrable_const N) (fun n ↦ .of_forall fun x ↦ hUN n _)
       (.of_forall fun x ↦ ContDiffBump.convolution_tendsto_right_of_continuous hβ huc (t, x))
   set C := M * Real.exp (K * (b - a + 1)) * ((ν a : Measure E).real univ * (b - a))
-  have _hC : 0 ≤ C := mul_nonneg (by positivity) (mul_nonneg measureReal_nonneg (sub_nonneg.2 hab))
   refine le_of_forall_pos_le_add fun θ hθ ↦ ?_
+  obtain ⟨η, hη, hCη⟩ := exists_pos_mul_lt hθ C
   obtain ⟨δ, hδ, hD⟩ := exists_forall_fderiv_convolution_le (m := m) (hw := hw) (hL := hL) (a := a)
-    (b := b) hχ hχc (η := θ / (C + 1)) (by positivity)
+    (b := b) hχ hχc hη
   refine le_of_tendsto_of_tendsto (hlim b) ((hlim a).add_const θ) ?_
   filter_upwards [hβ.eventually_lt_const hδ] with n hn
   rw [← sub_le_iff_le_add']
@@ -255,10 +255,8 @@ private theorem integral_transported_le (hab : a ≤ b)
       huc.locallyIntegrable fun _ ↦ hN _) (by positivity)
     fun t ht x ↦ hvw t (Ioo_subset_Icc_self ht) ▸
       hD (β n) hn t (Ioo_subset_Icc_self ht) x).trans ?_
-  calc _ = C * (θ / (C + 1)) := by ring
-    _ ≤ θ := by
-      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-      nlinarith
+  calc _ = C * η := by ring
+    _ ≤ θ := hCη.le
 
 end Mollified
 
