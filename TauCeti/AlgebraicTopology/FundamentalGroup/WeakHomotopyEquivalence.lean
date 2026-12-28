@@ -97,6 +97,7 @@ theorem isEquivalence_localCoefficientSystemPullback {R : Type*} [Ring R] {X Y :
     {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence) :
     (TauCeti.LocalCoefficientSystem.pullback (R := R) f).IsEquivalence :=
   have := hf.isEquivalence_fundamentalGroupoidMap
+  -- `pullback f` is by definition whiskering with `FundamentalGroupoid.map f`.
   inferInstanceAs ((Functor.whiskeringLeft _ _ _).obj (FundamentalGroupoid.map f)).IsEquivalence
 
 end ContinuousMap.IsWeakHomotopyEquivalence

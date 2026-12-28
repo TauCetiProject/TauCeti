@@ -36,8 +36,8 @@ open Metric Set Topology Topology.RelCWComplex
 namespace TauCeti
 
 /-- **CW complexes are semilocally simply connected.** -/
-instance instSemilocallySimplyConnectedSpaceOfCWComplexUniv {X : Type*} [TopologicalSpace X] [T2Space X]
-    [CWComplex (univ : Set X)] : SemilocallySimplyConnectedSpace X where
+instance instSemilocallySimplyConnectedSpaceOfCWComplexUniv {X : Type*} [TopologicalSpace X]
+    [T2Space X] [CWComplex (univ : Set X)] : SemilocallySimplyConnectedSpace X where
   semilocallySimplyConnectedAt x := by
     obtain ⟨n, j, hx⟩ : ∃ n, ∃ j : cell (univ : Set X) n, x ∈ openCell n j := by
       simpa using (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set X))).ge (mem_univ x)

@@ -214,7 +214,7 @@ private theorem isIso_singularHomologyMap_preimageMap_singleton_of_cwComplex
   obtain ⟨c, hc⟩ := (MappingPathFiber.nonempty_projFiber_iff (ContinuousMap.id B) b b).2 (.refl b)
   have := isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq hp hp' (ModuleCat.of R R) q hf
     g (_root_.TopCat.ofHom l.val) (congrArg _root_.TopCat.ofHom l.property) hSne hS c
-  have hc' : g c = b := hc
+  have hc' : g c = b := (_root_.TopCat.ofHom_apply _ c).trans hc
   rwa [hc'] at this
 
 end Skeleta
@@ -269,8 +269,8 @@ theorem isIso_singularHomologyMap_preimageMap_singleton [SimplyConnectedSpace B]
   have hc : ContractibleSpace (ULift.{u} unitInterval) := Homeomorph.ulift.contractibleSpace
   have h₀ := isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' (ModuleCat.of R R) q hf i ⟨0⟩
   have h₁ := isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' (ModuleCat.of R R) q hf i ⟨1⟩
-  have e₀ : i ⟨0⟩ = g b' := γ.source
-  have e₁ : i ⟨1⟩ = b := γ.target
+  have e₀ : i ⟨0⟩ = g b' := by simp [i]
+  have e₁ : i ⟨1⟩ = b := by simp [i]
   rw [e₀] at h₀
   rw [e₁] at h₁
   exact h₁.1 (h₀.2 h')
