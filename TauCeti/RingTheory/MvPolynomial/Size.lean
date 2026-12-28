@@ -39,12 +39,13 @@ namespace MvPolynomial
 
 variable {σ τ : Type*}
 
-/-- A polynomial has size at most `g` when its degree is at most `g` and its coefficient sum
-is at most `2^g`. -/
+/-- A polynomial has size at most `g` when its degree is at most `g` and the sum of the absolute
+values of its coefficients is at most `2^g`. -/
 def HasSize (p : MvPolynomial σ ℤ) (g : ℕ) : Prop :=
   p.totalDegree ≤ g ∧ p.l1Norm ≤ 2 ^ g
 
-/-- A size bound consists of a degree bound and a coefficient sum bound. -/
+/-- A size bound consists of a degree bound and a bound on the sum of absolute coefficient
+values. -/
 theorem hasSize_iff {p : MvPolynomial σ ℤ} {g : ℕ} :
     p.HasSize g ↔ p.totalDegree ≤ g ∧ p.l1Norm ≤ 2 ^ g := (Iff.rfl)
 
@@ -176,7 +177,7 @@ theorem hasSize_iff_exists_sum_signed_monomials [DecidableEq σ] :
         _ = ((∑ m ∈ p.support, piece m).map mon).sum :=
           (map_sum (Multiset.sumAddMonoidHom.comp (Multiset.mapAddMonoidHom mon))
             piece p.support).symm
-  · -- Collecting terms preserves the degree bound and can only reduce the coefficient sum.
+  · -- Collecting terms preserves the degree bound and cannot increase the sum of absolute values.
     rintro ⟨terms, hcard, hterms, rfl⟩
     obtain ⟨hd, hc⟩ := sum_signed_monomials_bounds hterms
     exact hasSize_iff.mpr ⟨hd, hc.trans (by exact_mod_cast hcard)⟩
