@@ -34,9 +34,13 @@ measure.
 
 * `ContinuousMap.closureToLp`: the class in `Lᵖ(Ω)` of a continuous function on the closure of `Ω`,
   as a continuous linear map.
+* `ContinuousMap.extendZeroToLpTopL`: the class in `L^∞` of the extension by zero of a continuous
+  function on a compact null-measurable set, as a continuous linear map.
 * `ContinuousLinearMap.closureToLpHolderL`: the pointwise pairing of a continuous function on the
   closure of `Ω` with an element of `Lᵖ(Ω)` under a continuous bilinear map, as an element of
   `Lᵖ(Ω)`.
+* `ContinuousLinearMap.extendZeroHolderL`: the same pairing for the continuous functions on a
+  compact null-measurable set, extended by zero, and `Lᵖ` of an arbitrary measure.
 
 ## Main results
 
@@ -44,7 +48,8 @@ measure.
   zero of a continuous function on a compact null-measurable set is essentially bounded, by the sup
   norm.
 * `ContinuousMap.coeFn_closureToLp`: the class of `u` is represented by its extension by zero.
-* `ContinuousLinearMap.coeFn_closureToLpHolderL`: the pairing is computed pointwise.
+* `ContinuousLinearMap.coeFn_closureToLpHolderL`, `ContinuousLinearMap.coeFn_extendZeroHolderL`: the
+  pairings are computed pointwise.
 -/
 
 public section
@@ -79,6 +84,29 @@ theorem eLpNorm_top_extendZero_le [SeminormedAddCommGroup F] (hs : NullMeasurabl
   rw [eLpNorm_exponent_top (u.memLp_top_extendZero hs).aestronglyMeasurable]
   exact eLpNormEssSup_le_of_ae_eNorm_bound
     (.of_forall fun x ↦ eNorm_le_iff_norm_le.2 (u.norm_extendZero_le x))
+
+/-- The extension by zero of the continuous functions on a compact null-measurable set, as a
+continuous linear map to `L^∞`, for every measure. -/
+def extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (hs : NullMeasurableSet s μ) : C(s, F) →L[𝕜] Lp F ∞ μ :=
+  LinearMap.mkContinuous
+    { toFun := fun u ↦ (u.memLp_top_extendZero hs).toLp _
+      map_add' := fun u v ↦ by
+        simp only [extendZero_add]
+        exact MemLp.toLp_add _ _
+      map_smul' := fun c u ↦ by
+        simp only [extendZero_smul, RingHom.id_apply]
+        exact MemLp.toLp_const_smul _ _ }
+    1 fun u ↦ by
+      rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp]
+      exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
+        ((u.eLpNorm_top_extendZero_le hs).trans_eq (ofReal_norm u).symm)
+
+/-- The class of `u` in `L^∞` is represented by the extension of `u` by zero. -/
+theorem coeFn_extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
+    extendZeroToLpTopL 𝕜 hs u =ᵐ[μ] u.extendZero :=
+  (u.memLp_top_extendZero hs).coeFn_toLp
 
 end Top
 
@@ -165,5 +193,29 @@ theorem coeFn_closureToLpHolderL (B : F →L[𝕜] F' →L[𝕜] G) (μ : Measur
   filter_upwards [B.coeFn_holder (r := p) (closureToLp μ ∞ 𝕜 u) v, coeFn_closureToLp μ ∞ 𝕜 u]
     with x hx hu
   exact hx.trans (by rw [hu])
+
+section ExtendZero
+
+variable {X 𝕜 F F' G : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {s : Set X} [CompactSpace s] {μ : Measure X}
+
+/-- The pointwise pairing `(u, v) ↦ (x ↦ B (u x) (v x))` of the continuous functions on a compact
+null-measurable set `s`, extended by zero, with `Lᵖ`, for a continuous bilinear map `B` and an
+arbitrary measure, as a continuous bilinear map with values in `Lᵖ`. -/
+def extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMeasurableSet s μ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] : C(s, F) →L[𝕜] Lp F' p μ →L[𝕜] Lp G p μ :=
+  B.holderL μ ∞ p p ∘L ContinuousMap.extendZeroToLpTopL 𝕜 hs
+
+/-- The pairing of `u` and `v` is `x ↦ B (u x) (v x)`, for the extension of `u` by zero. -/
+theorem coeFn_extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMeasurableSet s μ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (u : C(s, F)) (v : Lp F' p μ) :
+    B.extendZeroHolderL hs p u v =ᵐ[μ] fun x ↦ B (u.extendZero x) (v x) := by
+  filter_upwards [B.coeFn_holder (r := p) (ContinuousMap.extendZeroToLpTopL 𝕜 hs u) v,
+    ContinuousMap.coeFn_extendZeroToLpTopL 𝕜 hs u] with x hx hu
+  exact hx.trans (by rw [hu])
+
+end ExtendZero
 
 end ContinuousLinearMap
