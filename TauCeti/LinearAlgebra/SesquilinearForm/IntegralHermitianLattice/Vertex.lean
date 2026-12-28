@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Ov
 # Sums and types of Hermitian vertex lattices
 
 The order on the labels of unitary Bruhat–Tits strata reverses lattice inclusion. Thus a common
-substratum requires a common vertex overlattice. For a vertex lattice `L` and an integral lattice
+substratum requires a common vertex overlattice. For a vertex lattice `L` and an integral submodule
 `M`, such an overlattice exists exactly when `M ⊆ L^∨`. In that case the sum `supOfLeDual` is
 itself a vertex lattice and is the least common overlattice. Its type drops by twice the index
 length from `L`. In particular distinct vertex lattices of type one have no common overlattice.
@@ -43,25 +43,22 @@ theorem IsVertex.of_mem_overlattices (hL : L.IsVertex) (hH : H.SeparatingLeft)
   rw [mem_overlattices_iff] at h
   exact fun x hx ↦ h (hL x (dual_le_dual h hx))
 
-/-- If one summand is a vertex lattice then so is the integral sum. -/
+/-- Adjoining an integral submodule in the dual preserves the vertex condition. -/
 theorem IsVertex.supOfLeDual (hL : L.IsVertex) (hH : H.SeparatingLeft)
-    (h : M.carrier ≤ L.dual) : (L.supOfLeDual M h).IsVertex :=
+    {P : Submodule R V} [Submodule.IsLattice K (L.carrier ⊔ P)]
+    (hP : P ≤ H.dualSubmodule L.starRingEnd_algebraMap_mem_one P) (h : P ≤ L.dual) :
+    (L.supOfLeDual P hP h).IsVertex :=
   hL.of_mem_overlattices hH (by simp)
 
-/-- The criterion for a common vertex overlattice needs only one vertex input. -/
-theorem IsVertex.exists_common_overlattice_iff (hL : L.IsVertex) (hH : H.SeparatingLeft) :
-    (∃ N ∈ L.overlattices ∩ M.overlattices, N.IsVertex) ↔ M.carrier ≤ L.dual := by
-  refine ⟨fun ⟨N, h, _⟩ ↦ inter_overlattices_nonempty_iff.mp ⟨N, h⟩, fun h ↦ ?_⟩
-  rw [inter_overlattices_eq h]
-  exact ⟨_, self_mem_overlattices _, hL.supOfLeDual hH h⟩
-
-/-- A vertex lattice has odd type exactly when any given integral lattice in the same space
-has odd valuation. No containment between the two lattices is needed. -/
-theorem IsVertex.odd_type_iff (hL : L.IsVertex) (hH : H.SeparatingLeft)
-    (M : IntegralHermitianLattice R H) : Odd L.type ↔ Odd M.valuation := by
-  have := valuation_sub_valuation_eq_two_mul_lengthIndex hH L M
-  rw [hL.type_eq_valuation, Nat.odd_iff, Nat.odd_iff]
-  omega
+/-- There exists a vertex overlattice containing the given integral submodule
+precisely when that submodule lies in the dual of the original vertex lattice. -/
+theorem IsVertex.exists_common_overlattice_iff (hL : L.IsVertex) (hH : H.SeparatingLeft)
+    {P : Submodule R V} (hP : P ≤ H.dualSubmodule L.starRingEnd_algebraMap_mem_one P) :
+    (∃ N ∈ L.overlattices, P ≤ N.carrier ∧ N.IsVertex) ↔ P ≤ L.dual := by
+  refine ⟨fun ⟨_, hN, hPN, _⟩ ↦ hPN.trans (carrier_le_dual_of_mem_overlattices hN), fun h ↦ ?_⟩
+  have := L.isFullLattice_dual hH
+  have := Submodule.IsLattice.mono K h
+  exact ⟨L.supOfLeDual P hP h, by simp, by simp, hL.supOfLeDual hH hP h⟩
 
 /-- A proper integral enlargement of a vertex lattice decreases the type by at least two. -/
 theorem IsVertex.type_add_two_le (hL : L.IsVertex) (hH : H.SeparatingLeft)
