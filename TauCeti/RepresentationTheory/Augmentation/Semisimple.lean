@@ -60,8 +60,8 @@ theorem not_isSemisimpleRepresentation_ofMulAction [Monoid G] {X : Type*} [MulAc
       -- The image covers the support, so no two supported points can coalesce.
       have hs := Finsupp.mapDomain_support (s := c.coeff) (f := (g • ·))
       rw [hmap] at hs
-      have hinj : Set.InjOn (g • ·) c.coeff.support :=
-        Finset.injOn_of_card_image_eq (le_antisymm Finset.card_image_le (Finset.card_le_card hs))
+      have hinj := Finset.injOn_of_card_image_eq
+        (le_antisymm Finset.card_image_le (Finset.card_le_card hs))
       simpa only [hmap] using Finsupp.mapDomain_apply' _ c.coeff subset_rfl hinj hx₀
     simp only [mem_augmentationSubrepresentation_iff, Module.Basis.coe_sumCoords_eq_finsum,
       Module.Basis.coord_apply, MonoidAlgebra.basis_repr]
