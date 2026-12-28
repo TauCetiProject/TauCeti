@@ -112,6 +112,10 @@ variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [∀ b, Topologic
 def trivAt (x : B) : Trivialization G (π G P) :=
   trivializationOfSection (A.extendSection x) (A.isOpen_baseSet x) (A.continuousOn_extendSection x)
 
+/-- The trivialization determined by the section chosen at `x` is equivariant. -/
+instance isEquivariant_trivAt (x : B) : (A.trivAt x).IsEquivariant :=
+  isEquivariant_trivializationOfSection _ _ _
+
 @[simp]
 theorem baseSet_trivAt (x : B) : (A.trivAt x).baseSet = A.baseSet x :=
   baseSet_trivializationOfSection _ _ _
@@ -163,7 +167,7 @@ theorem principalBundle :
     PrincipalBundle G P := by
   -- Equivariance is a statement about the given bundle, so it is proved before the new
   -- `FiberBundle` instance shadows the given one.
-  have key (x : B) : (A.trivAt x).IsEquivariant := isEquivariant_trivializationOfSection _ _ _
+  have key := A.isEquivariant_trivAt
   have hA (e : Trivialization G (π G P)) := A.memTrivializationAtlas_fiberBundle_iff (e := e)
   let := A.fiberBundle
   refine ⟨fun e he ↦ ?_⟩

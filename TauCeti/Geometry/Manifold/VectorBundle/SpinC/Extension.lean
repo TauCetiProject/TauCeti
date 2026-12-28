@@ -16,14 +16,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Extension
 
 A lift of the orthonormal frame bundle along a homomorphism `ρ : G → GL(ℝⁿ)` induces a `Spinᶜ(n)`
 structure along any continuous homomorphism `σ : G → Spinᶜ(n)` over `ρ`
-(`TauCeti.OrthonormalFrameLift.extendSpinC`). Its frame map is smooth when that of the lift and `σ`
-are. The charge conjugate of a `Spinᶜ` structure and the canonical `Spinᶜ` structure of an almost
-complex structure are both of this form.
+(`TauCeti.OrthonormalFrameLift.extendSpinC`). Its frame map is `C^k`, `k ≤ ∞`, when that of the lift
+and `σ` are. The charge conjugate of a `Spinᶜ` structure and the canonical `Spinᶜ` structure of an
+almost complex structure are both of this form.
 
 ## Main results
 
 * `TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extendSpinC`: the frame map of the
-  `Spinᶜ` structure induced by a lift with smooth frame map is smooth.
+  `Spinᶜ` structure induced by a lift with `C^k` frame map is `C^k`, `k ≤ ∞`.
 
 ## References
 
@@ -64,22 +64,24 @@ local notation "EuclideanOrthogonal" =>
   unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
 local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
 
-/-- **The frame map of the `Spinᶜ` structure induced by a lift is smooth** when that of the lift
-`s` is and the homomorphism `σ` to `Spinᶜ(n)` is smooth: the case of `Spinᶜ(n)` of
+/-- **The frame map of the `Spinᶜ` structure induced by a lift is `C^k`**, `k ≤ ∞`, when that of
+the lift `s` and the homomorphism `σ` to `Spinᶜ(n)` are: the case of `Spinᶜ(n)` of
 `TauCeti.OrthonormalFrameLift.contMDiff_fiberwiseMap_frameFiber_extend`. -/
-theorem contMDiff_fiberwiseMap_frameFiber_extendSpinC (s : OrthonormalFrameLift F E n G ρ)
+theorem contMDiff_fiberwiseMap_frameFiber_extendSpinC {k : ℕ∞ω} [ENat.LEInfty k]
+    (s : OrthonormalFrameLift F E n G ρ)
     (σ : G →* SpinC) (hσ : Continuous σ)
     (hσρ : ((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
       (spinCGroup.toSpecialOrthogonal (realCliffordForm n 0) hQ)).comp σ = ρ)
-    (hσ' : ContMDiff IG IC ∞ σ)
-    (hs : ContMDiff (IB.prod IG) (IB.prod IO) ∞
+    (hσ' : ContMDiff IG IC k σ)
+    (hs : ContMDiff (IB.prod IG) (IB.prod IO) k
       (fiberwiseMap (F := G) (F' := EuclideanOrthogonal) s.frameFiber)) :
-    ContMDiff (IB.prod IC) (IB.prod IO) ∞
+    ContMDiff (IB.prod IC) (IB.prod IO) k
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
         (s.extendSpinC σ hσ hσρ).frameFiber) :=
   contMDiff_fiberwiseMap_frameFiber_extend s hσ hσρ
     norm_toLp_toSpecialOrthogonal_apply continuous_toSpecialOrthogonal_apply hσ'
-    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange n hQ)
+    ((contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange
+      n hQ).of_le ENat.LEInfty.out)
     (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
       n hQ g _) hs
 
