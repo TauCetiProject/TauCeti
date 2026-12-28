@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Lie.Free.Grading
+public import TauCeti.Algebra.Lie.Tree
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 
@@ -19,9 +19,9 @@ direction of its total degree. In particular every such word of zero geometric d
 vanishes, and so does every such word whose direction lies in a real subspace annihilated by
 all leaf normals.
 
-Words are Mathlib's `FreeMagma`; their evaluation uses `TauCeti.FreeLieAlgebra.word` and
-Mathlib's `FreeLieAlgebra.lift`, rather than a second evaluator. The total degree of a word is its
-`FreeMagma.weight` for the leaf degrees.
+Words are elements of Mathlib's `FreeMagma`, and the evaluation of a word at a family of wall
+elements is `TauCeti.lieTreeEval`. The total degree of a word is its `FreeMagma.weight` for the leaf
+degrees.
 
 ## Main definitions and results
 
@@ -82,19 +82,17 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
 /-- The evaluation of a homogeneous wall word belongs to the wall space with its recursively
 specified degree and normal. -/
 theorem word_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) :
-    FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) ∈
-      H.wall (w.weight d) (wallWordNormal ρ d m w) := by
+    lieTreeEval a w ∈ H.wall (w.weight d) (wallWordNormal ρ d m w) := by
   induction w with
   | ih1 s => simpa using ha s
   | ih2 u v hu hv =>
-    simpa only [FreeLieAlgebra.word_mul, LieHom.map_lie, wallWordNormal_mul,
-      FreeMagma.weight_mul] using H.bracket_mem hu hv
+    simpa only [lieTreeEval_mul, wallWordNormal_mul, FreeMagma.weight_mul] using H.bracket_mem hu hv
 
 /-- A wall Lie word with at least two leaves vanishes if every leaf normal annihilates the
 geometric direction of its total degree. -/
 theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
     (w : FreeMagma S) (hw : 2 ≤ w.length) (hm : ∀ s, m s (ρ (w.weight d)) = 0) :
-    FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 := by
+    lieTreeEval a w = 0 := by
   cases w with
   | of s => simp [FreeMagma.length] at hw
   | mul u v =>
@@ -103,14 +101,14 @@ theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d 
     have hnormal (z : FreeMagma S) :
         wallWordNormal ρ d m z (ρ (u.weight d + v.weight d)) = 0 :=
       wallWordNormal_apply_eq_zero ρ d m htotal z
-    simpa only [FreeMagma.mul_eq, FreeLieAlgebra.word_mul, LieHom.map_lie] using
+    simpa only [FreeMagma.mul_eq, lieTreeEval_mul] using
       H.lie_eq_zero_of_normal_total_eq_zero (H.word_mem_wall d m a ha u)
         (H.word_mem_wall d m a ha v) (hnormal u) (hnormal v)
 
 /-- A wall Lie word with at least two leaves and zero geometric direction vanishes. -/
 theorem word_eq_zero_of_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
     (w : FreeMagma S) (hw : 2 ≤ w.length) (hdegree : ρ (w.weight d) = 0) :
-    FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 :=
+    lieTreeEval a w = 0 :=
   H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw (by simp [hdegree])
 
 /-- A wall Lie word with at least two leaves vanishes if the image of its total geometric
@@ -123,7 +121,7 @@ theorem word_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [AddCommG
     (hm : ∀ s, ∀ x ∈ W, hi.realCharacter (m s) x = 0)
     (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) (hw : 2 ≤ w.length)
     (hdegree : i (ρ (w.weight d)) ∈ W) :
-    FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 :=
+    lieTreeEval a w = 0 :=
   H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw fun s => by
     simpa [hi.realCharacter_apply] using hm s _ hdegree
 

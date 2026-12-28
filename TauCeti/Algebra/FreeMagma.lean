@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Free
 public import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Range
+import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -119,6 +120,13 @@ theorem weight_mul (w : ι → M) (a b : FreeMagma ι) :
 theorem weight_map (w : κ → M) (f : ι → κ) (t : FreeMagma ι) :
     (map f t).weight w = t.weight (w ∘ f) := by simp [weight_def]
 
+/-- If every leaf has the same weight `c`, the weight of a tree is `c` times its number of
+leaves. -/
+@[to_additive (attr := simp) /-- If every leaf has the same weight `c`, the weight of a tree is `c`
+times its number of leaves. -/]
+theorem weight_const (c : M) (t : FreeMagma ι) : t.weight (fun _ => c) = t.length • c := by
+  simp [weight_def, List.map_const']
+
 /-- If every leaf has weight at least one, a tree has at most its weight many leaves. -/
 @[to_additive /-- If every leaf has weight at least one, a tree has at most its weight many
 leaves. -/]
@@ -135,8 +143,7 @@ leaves. -/
 @[to_additive]
 private theorem setOf_length_le_succ_subset (n : ℕ) :
     {t : FreeMagma ι | t.length ≤ n + 1} ⊆ Set.range of ∪
-      (fun p : FreeMagma ι × FreeMagma ι => p.1 * p.2) ''
-        ({t | t.length ≤ n} ×ˢ {t | t.length ≤ n}) := by
+      Set.image2 (· * ·) {t | t.length ≤ n} {t | t.length ≤ n} := by
   intro t ht
   cases t with
   | of i => exact .inl ⟨i, rfl⟩
@@ -144,8 +151,8 @@ private theorem setOf_length_le_succ_subset (n : ℕ) :
     have ha := a.length_pos
     have hb := b.length_pos
     simp only [Set.mem_ofPred_eq, length] at ht
-    exact .inr ⟨(a, b), ⟨by simp only [Set.mem_ofPred_eq]; omega,
-      by simp only [Set.mem_ofPred_eq]; omega⟩, rfl⟩
+    exact .inr ⟨a, by simp only [Set.mem_ofPred_eq]; omega,
+      b, by simp only [Set.mem_ofPred_eq]; omega, rfl⟩
 
 /-- Over finitely many generators there are finitely many trees with at most `n` leaves. -/
 @[to_additive
@@ -154,7 +161,7 @@ theorem finite_setOf_length_le [Finite ι] (n : ℕ) : {t : FreeMagma ι | t.len
   induction n with
   | zero => simp [(length_pos _).ne']
   | succ n ih =>
-    exact ((Set.finite_range _).union ((ih.prod ih).image _)).subset (setOf_length_le_succ_subset n)
+    exact ((Set.finite_range _).union (ih.image2 _ ih)).subset (setOf_length_le_succ_subset n)
 
 /-- **Counting trees.** Over `q` generators there are at most `(q + 2) ^ 3 ^ n` trees with at most
 `n` leaves. -/
@@ -182,13 +189,10 @@ theorem ncard_setOf_length_le (n : ℕ) :
     calc {t : FreeMagma ι | t.length ≤ n + 1}.ncard
         ≤ Nat.card ι + b * b := by
           refine (Set.ncard_le_ncard (setOf_length_le_succ_subset n)
-            ((Set.finite_range _).union ((hfin.prod hfin).image _))).trans
+            ((Set.finite_range _).union (hfin.image2 _ hfin))).trans
             ((Set.ncard_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · rw [← Set.image_univ, ← Set.ncard_univ]
-            exact Set.ncard_image_le Set.finite_univ
-          · refine (Set.ncard_image_le (hfin.prod hfin)).trans ?_
-            rw [Set.ncard_prod]
-            exact Nat.mul_le_mul ih ih
+          · exact (Nat.card_coe_set_eq _).symm.trans_le (Finite.card_range_le _)
+          · exact (Set.ncard_image2_le hfin hfin).trans (Nat.mul_le_mul ih ih)
       _ ≤ b ^ 3 := by nlinarith [Nat.mul_le_mul_right (b * b) hb]
       _ = (Nat.card ι + 2) ^ 3 ^ (n + 1) := by rw [← pow_mul, ← pow_succ]
 
