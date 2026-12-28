@@ -11,7 +11,6 @@ public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.BigOperators.Group.List.Filter
 import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
-import TauCeti.Algebra.SteenrodAlgebra.Admissible.Span
 import TauCeti.Algebra.SteenrodAlgebra.OddPrime.MilnorExterior
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
