@@ -32,13 +32,12 @@ of the route.
 * `TauCeti.SecondMoment.Filling.sourceDim_pos`: `0 < D_X`.
 * `TauCeti.SecondMoment.Filling.mainSecondMoment_pos`: `0 < D_X² / (deg · mass_r)`.
 
-## Roadmap
+## Mathematical context
 
-This is a prerequisite for `ShortGRH/SecondMomentsOfPoincareSeries/README.md` section 5.7 (The
-second moment of the Poincaré map and one good translate). The second-moment bound (c) of that
-section bounds the sum of `‖P* s P‖²` over the finite group by
-`(1 + 9 b⁻⁴) · D_X² / (deg · mass_r)`, whose core factor is `mainSecondMoment`, and
-`D_X = sourceDim` is the dimension of the source forms throughout the section.
+In the second-moment estimate for the scaled Poincaré map `P` over the finite group, the sum of
+`‖P* s P‖²` is bounded by `(1 + 9 b⁻⁴) · D_X² / (deg · mass_r)`. Here `D_X = S.sourceDim` is the
+dimension of the space of source forms, and `S.mainSecondMoment = D_X² / (deg · mass_r)` is the
+main term in that upper bound.
 
 ## References
 
@@ -65,30 +64,30 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ}
 /-- The **source dimension** `D_X = #Classes · #BesselCoord` of filling data: the number of
 rational classes `S.Classes` of the level times the number `#BesselCoord` of index tuples of the
 local Bessel systems. It is the dimension of the source forms. -/
-@[expose] noncomputable def sourceDim : ℕ := Nat.card S.Classes * Nat.card S.BesselCoord
+noncomputable def sourceDim : ℕ := Nat.card S.Classes * Nat.card S.BesselCoord
 
 /-- Unfolds `sourceDim` as the product `#Classes · #BesselCoord`. -/
 theorem sourceDim_def : S.sourceDim = Nat.card S.Classes * Nat.card S.BesselCoord :=
-  rfl
+  (rfl)
 
 /-- The source dimension is positive: there is at least one class and at least one index tuple. -/
 theorem sourceDim_pos : 0 < S.sourceDim :=
-  have : Nonempty S.Classes := ⟨Quotient.mk'' 1⟩
   Nat.mul_pos Nat.card_pos Nat.card_pos
 
 /-- The **main second moment** `D_X² / (deg · mass_r)` of filling data: the square of the source
 dimension `D_X = S.sourceDim` over the product of the Bessel degree `deg = S.besselDegree` and the
 mass `mass_r = TauCeti.standardGenusMass E r` of the genus of the standard hermitian lattice
-`𝒪_E^r` of rank `r = #(BesselIndex ϱ κ)`. It bounds the second moment of the scaled Poincaré map
-over the finite group. -/
-@[expose] noncomputable def mainSecondMoment : ℝ :=
+`𝒪_E^r` of rank `r = #(BesselIndex ϱ κ)`. It is the main term in the upper bound
+`(1 + 9 b⁻⁴) · S.mainSecondMoment` for the second moment of the scaled Poincaré map over the
+finite group. -/
+noncomputable def mainSecondMoment : ℝ :=
   (S.sourceDim : ℝ) ^ 2 / (S.besselDegree * (standardGenusMass E (Fintype.card (BesselIndex ϱ κ))))
 
 /-- Unfolds `mainSecondMoment` as `D_X² / (deg · mass_r)`. -/
 theorem mainSecondMoment_def :
     S.mainSecondMoment = (S.sourceDim : ℝ) ^ 2 /
       (S.besselDegree * (standardGenusMass E (Fintype.card (BesselIndex ϱ κ)))) :=
-  rfl
+  (rfl)
 
 /-- The main second moment is positive. -/
 theorem mainSecondMoment_pos : 0 < S.mainSecondMoment := by
