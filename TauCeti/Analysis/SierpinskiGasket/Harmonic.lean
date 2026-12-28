@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.Network
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
+import TauCeti.Analysis.SierpinskiGasket.Connected
 import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
 
 /-!
@@ -44,6 +45,8 @@ of the side opposite the first corner, its level-`1` neighbours have first coord
 * `TauCeti.SierpinskiGasket.IsHarmonic.eqOn_vertexSet`: uniqueness on `V_*` given corner values.
 * `TauCeti.SierpinskiGasket.IsHarmonic.eqOn_of_isAttractor`: uniqueness on the gasket.
 * `TauCeti.SierpinskiGasket.inf'_le_and_le_sup'_of_isHarmonic`: the maximum principle.
+* `TauCeti.SierpinskiGasket.IsHarmonic.image_eq_Icc`: every value between the corner extrema
+  is attained on the gasket.
 
 ## References
 
@@ -193,6 +196,20 @@ theorem inf'_le_and_le_sup'_of_isHarmonic {K : Set Plane} (hK : sierpinskiIFS.Is
   rw [← closure_vertexSet hK] at hc hx
   have h := hf.mapsTo_vertexSet.closure_of_continuousOn hc hx
   rwa [isClosed_Icc.closure_eq] at h
+
+/-- The image of the gasket under a continuous harmonic function is exactly the closed
+interval between its least and greatest corner values. -/
+theorem IsHarmonic.image_eq_Icc {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
+    {f : Plane → ℝ} (hf : IsHarmonic f) (hc : ContinuousOn f K) :
+    f '' K = Icc (Finset.univ.inf' Finset.univ_nonempty (f ∘ corner))
+      (Finset.univ.sup' Finset.univ_nonempty (f ∘ corner)) := by
+  refine Subset.antisymm (image_subset_iff.mpr fun x hx ↦
+    inf'_le_and_le_sup'_of_isHarmonic hK hf hc hx) ?_
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (f ∘ corner)
+  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (f ∘ corner)
+  rw [hi, hj]
+  exact (isConnected_of_isAttractor hK).isPreconnected.intermediate_value
+    (corner_mem_of_isAttractor hK i) (corner_mem_of_isAttractor hK j) hc
 
 /-! ### The first coordinate is not harmonic -/
 
