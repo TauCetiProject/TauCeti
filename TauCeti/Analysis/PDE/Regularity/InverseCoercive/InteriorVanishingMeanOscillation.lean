@@ -111,7 +111,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_isUniforml
   obtain ⟨b, hab, -, hb⟩ := hell.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   exact h (ham.congr hab) hratio
     ((vmoModulus_congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ))) r₀).symm.trans_le hη) hRr hb
-    hball u G f hG hf (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)
+    hball u G f hG hf (setIntegral_matrixBilinearForm_eq_of_ae_eq (ae_restrict_of_ae hab) hu)
 
 /-- **Interior `W^{1,r}` regularity for inverse-coercive coefficients of vanishing mean
 oscillation.** Let `1 < p`, `r < ∞` and `0 < θ < 1`. There is a constant `C`, depending only on `n`,
@@ -177,6 +177,6 @@ theorem memLpLoc_value_and_memLpLoc_gradient_of_memVMO_of_isUniformlyEllipticAE 
   obtain ⟨b, hab, -, hb⟩ := hell.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   exact memLpLoc_value_and_memLpLoc_gradient_of_memVMO hp hr_top
     (hvmo.congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ)))) hb hG hf
-    (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)
+    (setIntegral_matrixBilinearForm_eq_of_ae_eq (ae_restrict_of_ae hab) hu)
 
 end TauCeti.PDE

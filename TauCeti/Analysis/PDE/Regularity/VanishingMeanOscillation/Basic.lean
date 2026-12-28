@@ -119,7 +119,7 @@ functions whose gradient vanishes outside a small ball, so the work is the local
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
   data of a weak solution by a constant.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_ae_eq`: changing the coefficients on a null
-  set does not change the weak equation.
+  subset of `Ω` does not change the weak equation.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
   weak solution as integrals over the support of the cutoff, for test functions on any open set.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
@@ -352,17 +352,17 @@ theorem setIntegral_matrixBilinearForm_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
   simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, smul_eq_mul, real_inner_smul_left,
     mul_assoc, integral_const_mul, hu φ, mul_add]
 
-/-- The weak equation `∫_Ω ⟨∇φ, a ∇u⟩ = T φ` of `u ∈ W^{1,p}(Ω)`, for any right-hand side `T`, does
-not see a change of the coefficients on a null set. -/
+/-- The weak equation `∫_Ω ⟨∇φ, a ∇u⟩ = T φ` of `u ∈ W^{1,p}(Ω)`, for any right-hand side `T`,
+depends on the coefficients only through their values almost everywhere on `Ω`. -/
 theorem setIntegral_matrixBilinearForm_eq_of_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hab : a =ᵐ[volume] b) {u : W1p volume Ω p} {T : 𝓓(Ω, ℝ) → ℝ}
+    (hab : a =ᵐ[volume.restrict Ω] b) {u : W1p volume Ω p} {T : 𝓓(Ω, ℝ) → ℝ}
     (hu : ∀ φ : 𝓓(Ω, ℝ),
       ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) = T φ) (φ : 𝓓(Ω, ℝ)) :
     ∫ x in Ω, matrixBilinearForm (b x) (∇ φ x) (W1p.gradient u x) = T φ := by
   rw [← hu φ]
   refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae hab] with x hx
+  filter_upwards [hab] with x hx
   rw [hx]
 
 /-- The weak equation of `u ∈ W^{1,q}(Ω)` tested against `ζ φ`, for a test function `φ` on any open
