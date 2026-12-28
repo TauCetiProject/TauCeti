@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Nonmonic
-public import TauCeti.Analysis.Analytic.Laurent.Conjugation
+import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Conjugation-compatible Laurent forms of root differences
@@ -83,9 +83,13 @@ theorem exists_root_sub_eq_zpow_mul_unit_conj {d a c : ℕ}
             conj (w₀ i j hij (T p)) := by
     have hform₁ := hform (σ i) (σ j) hσij
     have hform₂ := hform i j hij
-    refine AnalyticAt.laurent_eq_of_conj_of_forms
-      ((hw (σ i) (σ j) hσij).restrictScalars (𝕜 := ℝ)) (hw0 (σ i) (σ j) hσij)
-      (by simpa only [hτ0] using (hw i j hij).restrictScalars (𝕜 := ℝ))
+    have hwc {a b : Fin d} (hab : a ≠ b) :
+        ∀ᶠ x in 𝓝 x₀, ContinuousAt (fun z ↦ w₀ a b hab (x, z)) 0 :=
+      ((Continuous.prodMk_left (0 : ℂ)).continuousAt.eventually
+        (hw a b hab).eventually_continuousAt).mono fun x h ↦
+          h.comp (Continuous.prodMk_right x).continuousAt
+    refine eq_and_eventuallyEq_starRingEnd_of_eventually_eq_zpow_mul (hwc hσij)
+      (hw0 (σ i) (σ j) hσij) (by simpa only [hτ0] using hwc hij)
       (by simpa only [hτ0] using hw0 i j hij) hτ
       (by simpa only [sub_zero] using hform₁.mono fun p hp ↦ hp.2)
       (by rw [hτ0]; simpa only [sub_zero] using hform₂.mono fun p hp ↦ hp.2) ?_
