@@ -83,9 +83,9 @@ on the contraction of `t`, and `φ` is composed with the action of `x` on the ri
 theorem _root_.LinearMap.tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
     LinearMap.tensorComponent φ ⁅x, t⁆ = ⁅x, LinearMap.tensorComponent φ t⁆ +
       LinearMap.tensorComponent (φ ∘ₗ LieModule.toEnd R L N x) t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul m n => simp
-  | add s t hs ht => simp only [lie_add, map_add, hs, ht]; abel
+  change LinearMap.tensorComponent φ (hasBracketAux x t) = _
+  simp only [hasBracketAux, LinearMap.add_apply, map_add, LinearMap.tensorComponent_rTensor,
+    LinearMap.tensorComponent_lTensor, LieModule.toEnd_apply_apply]
 
 /-- The diagonal Lie action on the wedge of two module elements. -/
 @[simp]

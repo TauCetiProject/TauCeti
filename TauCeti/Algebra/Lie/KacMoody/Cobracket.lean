@@ -49,7 +49,7 @@ theorem existsUnique_cobracket :
         (A.symmetrizer i : K) • wedge K (cartanElement R (R.coroot i)) (negativeGenerator R i) := by
   simpa only [LinearMap.zero_apply] using existsUnique_lieDerivation (R := R)
     (M := PresentedLieAlgebra R ⊗[K] PresentedLieAlgebra R) A.isGeneralizedCartan.diag
-    A.isGeneralizedCartan.offDiag_nonpos (fun i j => (A.isGeneralizedCartan.zero_comm i j).1)
+    A.isGeneralizedCartan.offDiag_nonpos
     (fun i => exists_pow_toEnd_tensorProduct_eq_zero (locallyNilpotent_positiveGenerator R i)
       (locallyNilpotent_positiveGenerator R i))
     (fun i => exists_pow_toEnd_tensorProduct_eq_zero (locallyNilpotent_negativeGenerator R i)

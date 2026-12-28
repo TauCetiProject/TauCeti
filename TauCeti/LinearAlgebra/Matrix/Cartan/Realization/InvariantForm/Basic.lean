@@ -150,6 +150,20 @@ theorem form_coroot_self_ne_zero (i : I) : B.form (R.coroot i) (R.coroot i) ≠ 
 
 /-! ### Uniqueness on the coroot span and orthogonality with the Cartan center -/
 
+/-- A linear map sending each simple root `αᵢ` to `dᵢ hᵢ` represents every vector in the
+span of the simple roots under the standard invariant form. -/
+theorem form_apply_eq_of_mem_root_span {t : Dual K H →ₗ[K] H}
+    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i)
+    {α : Dual K H} (hα : α ∈ Submodule.span K (Set.range R.root)) (h : H) :
+    B.form (t α) h = α h := by
+  have heq : Set.EqOn (B.form ∘ₗ t) (LinearMap.id : Dual K H →ₗ[K] Dual K H)
+      (Set.range R.root) := by
+    rintro _ ⟨i, rfl⟩
+    ext k
+    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, ht, map_smul,
+      LinearMap.smul_apply, smul_eq_mul, B.symmetrizer_mul_form_coroot]
+  exact LinearMap.congr_fun (LinearMap.eqOn_span heq hα) h
+
 /-- Every linear combination of simple roots is represented by an element of the coroot span
 under the standard invariant form, even when the form is degenerate. -/
 theorem exists_mem_corootSpan_form_eq {α : Dual K H}

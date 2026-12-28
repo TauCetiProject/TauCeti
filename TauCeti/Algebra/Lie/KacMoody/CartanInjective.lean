@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.ToEndPow
 
 /-!
 # The Cartan subalgebra embeds in the Kac–Moody algebra
@@ -87,6 +88,33 @@ section SerreElement
 
 variable {L : Type*} [LieRing L] [LieAlgebra K L] {φ : H →ₗ[K] L} {E F : I → L}
 
+/-- The simple lowering generator at index `i` commutes with the raising Serre element
+`(ad (E i)) ^ (-Aᵢⱼ) ⁅E i, E j⁆` under the Chevalley relations (Kac, §3.3). -/
+theorem lie_ad_pow_lie_eq_zero_same (i j : I) (hdiag : A i i = 2)
+    (hneg : A i j ≤ 0)
+    (hφE : ∀ x k, ⁅φ x, E k⁆ = R.root k x • E k)
+    (hφF : ⁅φ (R.coroot i), F i⁆ = -(R.root i (R.coroot i) • F i))
+    (hself : ⁅E i, F i⁆ = φ (R.coroot i)) (hne : ⁅E j, F i⁆ = 0) :
+    ⁅F i, (ad K L (E i) ^ (-A i j).toNat) ⁅E i, E j⁆⁆ = 0 := by
+  have hFE : ⁅F i, E j⁆ = 0 := by rw [← lie_skew, hne, neg_zero]
+  have hroot (k : I) : R.root k (R.coroot i) = (A i k : K) := by simp
+  rw [← ad_pow_succ_apply]
+  by_cases h0 : φ (R.coroot i) = 0
+  · have hfi : ⁅F i, E i⁆ = 0 := by rw [← lie_skew, hself, h0, neg_zero]
+    rw [ad_eq_toEnd, lie_pow_toEnd_of_lie_eq_zero hfi, hFE, map_zero]
+  have t : IsSl2Triple (φ (R.coroot i)) (E i) (F i) :=
+    { h_ne_zero := h0
+      lie_e_f := hself
+      lie_h_e_nsmul := by rw [hφE, hroot, hdiag]; simp [two_smul]
+      lie_h_f_nsmul := by rw [hφF, hroot, hdiag]; simp [two_smul] }
+  have hstring := t.lie_f_pow_succ_toEnd_e (y := E j) (μ := (A i j : K))
+    (by rw [hφE, hroot]) hFE (-A i j).toNat
+  rw [← ad_eq_toEnd] at hstring
+  rw [hstring]
+  have hn : (((-A i j).toNat : ℕ) : K) = -(A i j : K) := by
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr hneg), Int.cast_neg]
+  rw [hn, sub_neg_eq_add, neg_add_cancel, mul_zero, zero_smul]
+
 /-- For a generalized Cartan matrix, every `F k` commutes with each raising Serre element
 `(ad (E i)) ^ (-Aᵢⱼ) ⁅E i, E j⁆`, as soon as `φ`, `E` and `F` satisfy the Chevalley relations
 (Kac, §3.3). Neither Serre relation is used. -/
@@ -97,31 +125,13 @@ theorem lie_ad_pow_lie_eq_zero (hdiag : ∀ i, A i i = 2)
     (i j k : I) : ⁅F k, (ad K L (E i) ^ (-A i j).toNat) ⁅E i, E j⁆⁆ = 0 := by
   obtain rfl | hij := eq_or_ne i j
   · simp
-  -- If `⁅f, e⁆ = 0`, then `ad f` commutes with the powers of `ad e`.
-  have lie_ad_pow_of_lie_eq_zero {e f : L} (hfe : ⁅f, e⁆ = 0) (n : ℕ) (y : L) :
-      ⁅f, (ad K L e ^ n) y⁆ = (ad K L e ^ n) ⁅f, y⁆ := by
-    simpa only [mul_apply_eq_comp, ad_apply] using
-      LinearMap.congr_fun ((LieAlgebra.commute_ad_of_lie_eq_zero hfe).pow_right n).eq y
   have hFE (a b : I) (hab : a ≠ b) : ⁅F b, E a⁆ = 0 := by rw [← lie_skew, hne a b hab, neg_zero]
   have hroot (a b : I) : R.root b (R.coroot a) = (A a b : K) := by simp
-  rw [← ad_pow_succ_apply]
   obtain rfl | hki := eq_or_ne k i
-  · by_cases h0 : φ (R.coroot k) = 0
-    · rw [lie_ad_pow_of_lie_eq_zero (by rw [← lie_skew, hself, h0, neg_zero]), hFE j k hij.symm,
-        map_zero]
-    have t : IsSl2Triple (φ (R.coroot k)) (E k) (F k) :=
-      { h_ne_zero := h0
-        lie_e_f := hself k
-        lie_h_e_nsmul := by rw [hφE, hroot, hdiag]; simp [two_smul]
-        lie_h_f_nsmul := by rw [hφF, hroot, hdiag]; simp [two_smul] }
-    have hstring := t.lie_f_pow_succ_toEnd_e (y := E j) (μ := (A k j : K))
-      (by rw [hφE, hroot]) (hFE j k hij.symm) (-A k j).toNat
-    rw [← ad_eq_toEnd] at hstring
-    rw [hstring]
-    have hn : (((-A k j).toNat : ℕ) : K) = -(A k j : K) := by
-      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by linarith [hneg k j hij]), Int.cast_neg]
-    rw [hn, sub_neg_eq_add, neg_add_cancel, mul_zero, zero_smul]
-  rw [lie_ad_pow_of_lie_eq_zero (hFE i k hki.symm)]
+  · exact lie_ad_pow_lie_eq_zero_same k j (hdiag k) (hneg k j hij) hφE
+      (hφF _ _) (hself k) (hne j k hij.symm)
+  rw [← ad_pow_succ_apply]
+  rw [ad_eq_toEnd, lie_pow_toEnd_of_lie_eq_zero (hFE i k hki.symm), ← ad_eq_toEnd]
   obtain rfl | hkj := eq_or_ne k j
   · rw [← lie_skew, hself, pow_succ, mul_apply_eq_comp, map_neg, ad_apply, lie_skew, hφE,
       hroot]

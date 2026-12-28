@@ -23,7 +23,7 @@ relations impose no further condition.
 
 The reason is that a derivation is a splitting of the semidirect product `𝔤 ⋉ M`. Prescribed values
 satisfying the Chevalley relations lift the generators to `𝔤 ⋉ M`, and there a raising Serre element
-is a vector of `M` killed by every `fₖ`, of weight `2 - aᵢⱼ > 0` for `hᵢ`. Since `eᵢ` acts locally
+is a vector of `M` killed by `fᵢ`, of weight `2 - aᵢⱼ > 0` for `hᵢ`. Since `eᵢ` acts locally
 nilpotently on `M`, representation theory of `sl₂` makes this vector zero.
 
 ## Main results
@@ -144,7 +144,6 @@ private theorem eq_zero_of_lie_positiveGenerator_eq_zero [CharZero K] {i j : I} 
   omega
 
 variable [CharZero K] (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
-  (hzero : ∀ i j, A i j = 0 → A j i = 0)
   (hE : ∀ i (m : M), ∃ n : ℕ,
     (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
   (hF : ∀ i (m : M), ∃ n : ℕ,
@@ -156,7 +155,7 @@ variable [CharZero K] (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A 
   (hself : ∀ i, ⁅positiveGenerator R i, F i⁆ - ⁅negativeGenerator R i, E i⁆ = φ (R.coroot i))
   (hne : ∀ i j, i ≠ j → ⁅positiveGenerator R i, F j⁆ = ⁅negativeGenerator R j, E i⁆)
 
-include hdiag hneg hzero hE hF hφ hφE hφF hself hne in
+include hdiag hneg hE hF hφ hφE hφF hself hne in
 /-- Compatible values on the generators lift them to the semidirect product. -/
 private theorem satisfiesRelations_pair :
     SatisfiesRelations R (cartanLift R φ) (fun i => pair (positiveGenerator R i) (E i))
@@ -187,7 +186,10 @@ private theorem satisfiesRelations_pair :
     refine ad_pow_lie_pair_eq_zero (hdiag i) (hneg i j hij)
       (fun k => by rw [← cartanLift_apply, hE1, R.root_coroot, Matrix.map_apply])
       (ad_pow_lie_positiveGenerator_positiveGenerator R i j)
-      (lie_ad_pow_lie_eq_zero hdiag hneg hzero hE1 hF1 hs hn i j i)
+      (lie_ad_pow_lie_eq_zero_same (R := R) (φ := cartanLift R φ)
+        (E := fun k => pair (positiveGenerator R k) (E k))
+        (F := fun k => pair (negativeGenerator R k) (F k))
+        i j (hdiag i) (hneg i j hij) hE1 (hF1 _ _) (hs i) (hn j i hij.symm))
       (eq_zero_of_lie_negativeGenerator_eq_zero (hdiag i) (hneg i j hij) (hE i))
   · obtain rfl | hij := eq_or_ne i j
     · simp
@@ -196,14 +198,16 @@ private theorem satisfiesRelations_pair :
       (fun k => by
         rw [← neg_pair, ← cartanLift_apply, neg_lie, hF1, R.root_coroot, Matrix.map_apply, neg_neg])
       (ad_pow_lie_negativeGenerator_negativeGenerator R i j)
-      (lie_ad_pow_lie_eq_zero (φ := -cartanLift R φ) hdiag hneg hzero
-        (fun x k => by rw [LinearMap.neg_apply, neg_lie, hF1, neg_neg])
-        (fun x k => by rw [LinearMap.neg_apply, neg_lie, hE1]) hs' hn' i j i)
+      (lie_ad_pow_lie_eq_zero_same (R := R) (φ := -cartanLift R φ)
+        (E := fun k => pair (negativeGenerator R k) (F k))
+        (F := fun k => pair (positiveGenerator R k) (E k))
+        i j (hdiag i) (hneg i j hij) (fun x k => by rw [LinearMap.neg_apply, neg_lie, hF1, neg_neg])
+        (by rw [LinearMap.neg_apply, neg_lie, hE1]) (hs' i) (hn' j i hij.symm))
       (eq_zero_of_lie_positiveGenerator_eq_zero (hdiag i) (hneg i j hij) (hF i))
 
 public section
 
-include hdiag hneg hzero hE hF hφ hφE hφF hself hne in
+include hdiag hneg hE hF hφ hφE hφF hself hne in
 /-- **Derivations of a Kac–Moody algebra into an integrable module.** Let `M` be a module over the
 Kac–Moody algebra of a generalized Cartan matrix over a field of characteristic zero. Suppose every
 `eᵢ` and `fᵢ` acts locally nilpotently on `M`. Prescribed values on `H`, `eᵢ`, and `fᵢ` extend to a
@@ -213,7 +217,7 @@ theorem existsUnique_lieDerivation :
     ∃! D : LieDerivation K (PresentedLieAlgebra R) M,
       (∀ x, D (cartanElement R x) = φ x) ∧ (∀ i, D (positiveGenerator R i) = E i) ∧
         ∀ i, D (negativeGenerator R i) = F i := by
-  have h := satisfiesRelations_pair hdiag hneg hzero hE hF hφ hφE hφF hself hne
+  have h := satisfiesRelations_pair hdiag hneg hE hF hφ hφE hφF hself hne
   let g : PresentedLieAlgebra R →ₗ⁅K⁆ Semidirect R M := lift h
   have hg : (ofTwoCocycle.proj _).comp g = LieHom.id :=
     hom_ext (by simp [g, cartanLift_apply]) (by simp [g]) (by simp [g])

@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.InvariantForm.Basi
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.KacMoody.HighestWeight
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.Projection
@@ -189,16 +188,9 @@ private theorem form_symm (x y) : D.form x y = D.form y x := by
 /-! ### Simple roots and the root lattice -/
 
 private theorem form_corep {α : Dual K H} (hα : α ∈ R.rootLattice) (h : H) :
-    B.form (D.corep α) h = α h := by
-  rw [R.rootLattice_def] at hα
-  have heq : Set.EqOn (B.form ∘ₗ D.corep) (LinearMap.id : Dual K H →ₗ[K] Dual K H)
-      (Set.range R.root) := by
-    rintro _ ⟨i, rfl⟩
-    ext k
-    simp only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, D.corep_root, map_smul,
-      LinearMap.smul_apply, smul_eq_mul, B.symmetrizer_mul_form_coroot]
-  exact DFunLike.congr_fun (LinearMap.eqOn_span heq
-    (Submodule.span_le_restrictScalars ℤ K (Set.range R.root) hα)) h
+    B.form (D.corep α) h = α h :=
+  B.form_apply_eq_of_mem_root_span D.corep_root
+    (Submodule.span_le_restrictScalars ℤ K (Set.range R.root) (R.rootLattice_def ▸ hα)) h
 
 private theorem coheight_corep {α : Dual K H} (hα : α ∈ R.rootLattice) :
     D.coheight (D.corep α) = D.ht α := by
@@ -209,21 +201,8 @@ private theorem coheight_corep {α : Dual K H} (hα : α ∈ R.rootLattice) :
   exact LinearMap.eqOn_span heq (Submodule.span_le_restrictScalars ℤ K (Set.range R.root) hα)
 
 private theorem ht_eq_natCast {α : Dual K H} (hα : α ∈ R.posRootCone) :
-    ∃ n : ℕ, D.ht α = n ∧ (n = 0 → α = 0) := by
-  rw [R.posRootCone_def] at hα
-  induction hα using Submodule.span_induction with
-  | mem x hx => obtain ⟨i, rfl⟩ := hx; exact ⟨1, by simp [D.ht_root], by simp⟩
-  | zero => exact ⟨0, by simp, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨n, hn, hn'⟩ := hx
-    obtain ⟨m, hm, hm'⟩ := hy
-    exact ⟨n + m, by simp [hn, hm], fun h => by simp [hn' (by omega), hm' (by omega)]⟩
-  | smul c x _ hx =>
-    obtain ⟨n, hn, hn'⟩ := hx
-    refine ⟨c * n, by simp [map_nsmul, hn], fun h => ?_⟩
-    rcases Nat.mul_eq_zero.1 h with rfl | h
-    · simp
-    · simp [hn' h]
+    ∃ n : ℕ, D.ht α = n ∧ (n = 0 → α = 0) :=
+  R.exists_natCast_eq_of_mem_posRootCone (fun i => ⟨1, Nat.one_pos, by simp [D.ht_root]⟩) hα
 
 /-- For `x ∈ 𝔤_α` and `y ∈ 𝔤_{-α}`, their bracket is `(x, y)` times the Cartan element
 corresponding to the coroot-span representative `D.corep α`. -/
@@ -886,6 +865,17 @@ theorem invariantForm_eq_zero_of_mem_positiveSubalgebra {x y : PresentedLieAlgeb
     exact hα.2 (R.isPointed_posRootCone _ hα.1 (eq_neg_of_add_eq_zero_right h ▸ hβ))
   exact hle hx'
 
+/-- The invariant form pairs `n⁻` trivially with the root spaces of nonpositive weight. -/
+theorem invariantForm_eq_zero_of_mem_negativeSubalgebra {x y : PresentedLieAlgebra R}
+    (hx : x ∈ negativeSubalgebra R) {β : Dual K H} (hβ : -β ∈ R.posRootCone)
+    (hy : y ∈ rootSpace R β) : invariantForm B x y = 0 := by
+  rw [← invariantForm_chevalleyInvolution B x y]
+  refine invariantForm_eq_zero_of_mem_positiveSubalgebra B ?_ hβ ?_
+  · rw [← map_chevalleyInvolution_negativeSubalgebra]
+    exact ⟨x, hx, rfl⟩
+  · rw [← map_chevalleyInvolution_rootSpace]
+    exact ⟨y, hy, rfl⟩
+
 /-! ### The radical -/
 
 /-- The invariant form viewed as an equivariant map to the dual of the adjoint module. -/
@@ -899,6 +889,12 @@ noncomputable def invariantFormHom :
 @[simp]
 theorem toLinearMap_invariantFormHom : (invariantFormHom B).toLinearMap = invariantForm B := by
   rw [invariantFormHom, LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom]
+
+/-- Evaluating the bundled invariant-form morphism gives the invariant form. -/
+@[simp]
+theorem invariantFormHom_apply (x : PresentedLieAlgebra R) :
+    invariantFormHom B x = invariantForm B x :=
+  LinearMap.congr_fun (toLinearMap_invariantFormHom B) x
 
 /-- The radical of the invariant form is the sum of its intersections with the root spaces. -/
 theorem ker_invariantForm_eq_iSup :

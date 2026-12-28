@@ -147,6 +147,30 @@ theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posR
 theorem posRootCone_le_rootLattice : R.posRootCone ≤ R.rootLattice.restrictScalars ℕ :=
   Submodule.span_le_restrictScalars ℕ ℤ _
 
+/-- A functional taking positive natural values on the simple roots takes natural values on the
+positive root cone, and a zero natural value can occur only at zero. -/
+theorem exists_natCast_eq_of_mem_posRootCone {f : Dual K H →ₗ[K] K}
+    (hf : ∀ i, ∃ n : ℕ, 0 < n ∧ f (R.root i) = n)
+    {α : Dual K H} (hα : α ∈ R.posRootCone) :
+    ∃ n : ℕ, f α = n ∧ (n = 0 → α = 0) := by
+  rw [R.posRootCone_def] at hα
+  induction hα using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨i, rfl⟩ := hx
+    obtain ⟨n, hn, heq⟩ := hf i
+    exact ⟨n, heq, fun h => (hn.ne' h).elim⟩
+  | zero => exact ⟨0, by simp, by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨n, hn, hn'⟩ := hx
+    obtain ⟨m, hm, hm'⟩ := hy
+    exact ⟨n + m, by simp [hn, hm], fun h => by simp [hn' (by omega), hm' (by omega)]⟩
+  | smul c x _ hx =>
+    obtain ⟨n, hn, hn'⟩ := hx
+    refine ⟨c * n, by simp [map_nsmul, hn], fun h => ?_⟩
+    rcases Nat.mul_eq_zero.1 h with rfl | h
+    · simp
+    · simp [hn' h]
+
 /-- With no simple roots, the root lattice is zero. -/
 @[simp]
 theorem rootLattice_eq_bot [IsEmpty I] : R.rootLattice = ⊥ := by

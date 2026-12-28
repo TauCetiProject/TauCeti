@@ -167,8 +167,8 @@ theorem exists_nat_of_pow_positiveGenerator_eq_zero {μ : K}
   · refine ⟨0, ?_⟩
     simpa only [Nat.cast_zero, neg_zero] using
       (smul_eq_zero.mp (by simpa [hi] using hv.symm)).resolve_right hv0
-  · have P : (isSl2Triple_generators hdiag hi).symm.HasPrimitiveVectorWith v (-μ) :=
-      ⟨hv0, by rw [neg_lie, hv, neg_smul], hneg⟩
+  · have P := hasPrimitiveVectorWith_symm_of_ne_zero_of_lie_h_eq_smul_of_lie_f_eq_zero
+      (isSl2Triple_generators hdiag hi) hv0 hv hneg
     obtain ⟨n, hn⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero hk
     exact ⟨n, neg_eq_iff_eq_neg.1 hn⟩
 

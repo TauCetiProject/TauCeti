@@ -29,12 +29,13 @@ restriction to `H`. In particular the root spaces `𝔤_α` and `𝔤_{-α}` are
 Kac's proof uses the Casimir operator on category `O`. The one given here stays inside `𝔤 ⊗ 𝔤`. Let
 `δ : 𝔤 → 𝔤 ⊗ 𝔤` be the standard cobracket, the derivation vanishing on `H` with
 `δ eᵢ = dᵢ hᵢ ∧ eᵢ` and `δ fᵢ = dᵢ hᵢ ∧ fᵢ`; it exists by
-`TauCeti.KacMoody.existsUnique_cobracket`. Let `x` be a root vector of the radical whose weight
-`α ∈ Q₊` has minimal height.
+`TauCeti.KacMoody.existsUnique_cobracket`. Let `x` be a nonzero root vector of the radical whose
+weight `α` has minimal height among the nonzero weights in `Q₊` occurring in the radical.
 
 * Then `⁅fᵢ, x⁆ = 0` for every `i`, and `δ x = t_α ∧ x + w` where `w ∈ n⁺ ⊗ n⁺` is again killed by
-  every `fᵢ`. The left tensor factors of `w` span a subspace of `n⁺` stable under every `ad fᵢ`.
-  Such a subspace lies in the radical, so it is zero by minimality, and `w = 0`.
+  every `fᵢ`. The contractions `(id ⊗ φ) w` over all right-factor functionals `φ` span a subspace
+  of `n⁺` stable under every `ad fᵢ`. It lies in the radical and has only weights of smaller height,
+  so the subspace and hence `w` vanish.
 * Applying the bracket `𝔤 ⊗ 𝔤 → 𝔤` to `δ x` gives `4 (ρ, α) x`, and applying it to `t_α ∧ x` gives
   `2 (α, α) x`. If `x ≠ 0`, then `(α, α) = 2 (ρ, α) > 0`.
 * On the other hand `x` is a lowest weight vector for the adjoint action of every `sl₂`-triple, so
@@ -322,23 +323,6 @@ private theorem ker_inf_rootSpace_root (i : I) :
     LinearMap.zero_apply, smul_eq_zero] at this
   rw [this.resolve_right (inv_ne_zero (A.symmetrizer_cast_ne_zero i)), zero_smul]
 
-omit [CharZero K] in
-/-- On the positive root cone, the symmetrizer-weighted map to the coroot span satisfies
-`αᵢ(t α) = dᵢ α(hᵢ)`. -/
-private theorem root_apply_eq_symmetrizer_mul_apply_coroot {t : Dual K H →ₗ[K] H}
-    (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i) {α : Dual K H}
-    (hα : α ∈ R.posRootCone) (i : I) :
-    R.root i (t α) = A.symmetrizer i * α (R.coroot i) := by
-  rw [R.posRootCone_def] at hα
-  induction hα using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨j, rfl⟩ := hx
-    rw [ht, map_smul, smul_eq_mul, R.root_coroot, R.root_coroot, Matrix.map_apply, Matrix.map_apply]
-    exact_mod_cast congrArg (Int.cast : ℤ → K) (A.symmetrizes j i)
-  | zero => simp
-  | add _ _ _ _ hx hy => simp [hx, hy, mul_add]
-  | smul c _ _ hx => rw [map_nsmul, map_nsmul, hx, LinearMap.smul_apply, mul_smul_comm]
-
 /-- Let `t αᵢ = dᵢ hᵢ` and `c αᵢ = 4 dᵢ`. A weight `α ∈ Q₊` taking nonpositive integral
 values on the simple coroots is zero if `c α = 2 * α (t α)`. Here `α (t α)` and `c α` play
 the roles of `(α, α)` and `4 (ρ, α)` in the cobracket argument. -/
@@ -347,38 +331,17 @@ private theorem eq_zero_of_mem_posRootCone_of_apply_coroot_nonpos_of_apply_eq_tw
     (ht : ∀ i, t (R.root i) = (A.symmetrizer i : K) • R.coroot i)
     (hc : ∀ i, c (R.root i) = 4 * A.symmetrizer i) {α : Dual K H} (hα : α ∈ R.posRootCone)
     (hneg : ∀ i, ∃ n : ℕ, α (R.coroot i) = -(n : K)) (h : c α = 2 * α (t α)) : α = 0 := by
-  have key : ∃ a b : ℕ, c α = a ∧ α (t α) = -(b : K) ∧ (a = 0 → α = 0) := by
-    clear h
-    suffices ∀ β ∈ R.posRootCone, ∃ a b : ℕ, c β = a ∧ α (t β) = -(b : K) ∧ (a = 0 → β = 0) from
-      this α hα
-    intro β hβ
-    rw [R.posRootCone_def] at hβ
-    induction hβ using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨i, rfl⟩ := hx
-      obtain ⟨n, hn⟩ := hneg i
-      exact ⟨4 * A.symmetrizer i, A.symmetrizer i * n, by simp [hc], by simp [ht, hn],
-        fun h => absurd h (by simp)⟩
-    | zero => exact ⟨0, 0, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨a, b, h1, h2, h3⟩ := hx
-      obtain ⟨a', b', h1', h2', h3'⟩ := hy
-      refine ⟨a + a', b + b', by simp [h1, h1'], by simp [h2, h2', add_comm], fun h => ?_⟩
-      rw [h3 (by omega), h3' (by omega), add_zero]
-    | smul k x _ hx =>
-      obtain ⟨a, b, h1, h2, h3⟩ := hx
-      refine ⟨k * a, k * b, by simp [map_nsmul, h1], by simp [map_nsmul, h2], fun h => ?_⟩
-      rcases Nat.mul_eq_zero.1 h with rfl | h
-      · simp
-      · rw [h3 h, smul_zero]
-  obtain ⟨a, b, h1, h2, h3⟩ := key
-  refine h3 ?_
-  rw [h1, h2] at h
-  have : ((a + 2 * b : ℕ) : K) = 0 := by push_cast; linear_combination h
-  have := Nat.cast_eq_zero.1 this
-  omega
+  let f := c - (2 : K) • (α.comp t)
+  have hf (i : I) : ∃ n : ℕ, 0 < n ∧ f (R.root i) = n := by
+    obtain ⟨n, hn⟩ := hneg i
+    have := A.symmetrizer_pos i
+    refine ⟨4 * A.symmetrizer i + 2 * (A.symmetrizer i * n), by positivity, ?_⟩
+    simp [f, hc, ht, hn, sub_eq_add_neg]
+  obtain ⟨n, hn, hn0⟩ := R.exists_natCast_eq_of_mem_posRootCone hf hα
+  exact hn0 (Nat.cast_eq_zero.1 (hn.symm.trans (by simp [f, h])))
 
-/-- The inductive step: a root vector in the radical whose weight `α ∈ Q₊` is minimal is zero. -/
+/-- The inductive step: a root vector in the radical is zero at a weight of minimal height
+among the nonzero weights in `Q₊` occurring in the radical. -/
 private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) (hα0 : α ≠ 0)
     (hmin : ∀ β, β ∈ R.posRootCone → β ≠ 0 → α - β ∈ R.posRootCone → α - β ≠ 0 →
       LinearMap.ker (invariantForm B) ⊓ rootSpace R β = ⊥)
@@ -391,6 +354,10 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
   obtain ⟨δ, ⟨-, hδe, hδf⟩, -⟩ := existsUnique_cobracket R
   obtain ⟨h1, h2⟩ := cobracket_of_mem_rootSpace ht hc hδe
     (fun h => hα0 (R.isPointed_posRootCone _ hα h)) hx
+  have htα (i : I) : R.root i (t α) = A.symmetrizer i * α (R.coroot i) := by
+    rw [← B.symmetrizer_mul_form_coroot_right,
+      B.form_apply_eq_of_mem_root_span ht
+        (Submodule.span_le_restrictScalars ℕ K (Set.range R.root) (R.posRootCone_def ▸ hα))]
   -- The part of `δ x` in `n⁺ ⊗ n⁺` is killed by every `fᵢ`, so it vanishes.
   have h3 := eq_zero_of_mem_positiveTensor B hmin h2 fun i => by
     have h4 : ⁅negativeGenerator R i, δ x⁆ = ⁅x, δ (negativeGenerator R i)⁆ := by
@@ -400,7 +367,7 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
     simp only [hδf, lie_smul, lie_wedge, h5, ← lie_skew x (negativeGenerator R i),
       hf, neg_zero, map_zero, add_zero] at h4
     simp only [lie_sub, h4, lie_wedge, lie_negativeGenerator_cartanElement, hf, map_zero,
-      add_zero, root_apply_eq_symmetrizer_mul_apply_coroot ht hα,
+      add_zero, htα,
       map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, wedge_swap K x]
     module
   rw [sub_eq_zero] at h3
