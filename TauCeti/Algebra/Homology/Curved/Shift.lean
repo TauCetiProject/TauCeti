@@ -16,9 +16,9 @@ differentials, is a self-equivalence of the homotopy category `CurvedDuplex.Homo
 This file equips the homotopy category with the shift by `ℤ` that it generates, so that the shift
 by `1` is the parity shift.
 
-This is the shift of the triangulation of the stable category. The componentwise split exact
-structure on curved duplexes is Frobenius, and every curved duplex `X` has the relative injective
-presentation
+This shift corresponds to stable suspension, the shift of the triangulation of the stable category,
+under the equivalence below. The componentwise split exact structure on curved duplexes is
+Frobenius, and every curved duplex `X` has the relative injective presentation
 
 `X ⟶ diskSum X ⟶ X[1]`
 

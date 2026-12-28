@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Exact.Stable.Functor.Equivalence
 
 Let `C` be an additive category. The componentwise split exact structure on differential
 modules in `C` is Frobenius (`TauCeti.ExactStructure.differentialModule_split_isFrobenius`), so
-Happel's construction triangulates its stable category. This file identifies that triangulated
+its stable category is triangulated by Happel's theorem. This file identifies that triangulated
 category with `K₁(C)`, Mathlib's homotopy category of one-periodic complexes, which carries the
 mapping-cone triangulation of `TauCeti.Algebra.Homology.Periodic.Triangulated`.
 
@@ -25,7 +25,7 @@ category. It sends the stable class of a morphism of differential modules to the
 the same morphism of one-periodic complexes
 (`TauCeti.DifferentialModule.projectiveStableFunctor_comp_stableToHomotopy`), and it is an
 equivalence (`TauCeti.DifferentialModule.stableHomotopyEquivalence`). It commutes with the integral
-shifts, Happel's stable suspension on the source and the signed cyclic shift on the target
+shifts, stable suspension on the source and the signed cyclic shift on the target
 (`TauCeti.DifferentialModule.stableToHomotopyCommShift`), and it is a triangle functor
 (`TauCeti.DifferentialModule.stableToHomotopy_isTriangulated`). Consequently a triangle in the
 stable category of differential modules is distinguished exactly when its image in `K₁(C)` is
@@ -174,7 +174,7 @@ instance : (stableHomotopyEquivalence C).functor.Additive := by
   rw [stableHomotopyEquivalence_functor]
   infer_instance
 
-/-- The comparison commutes coherently with the integral shifts: Happel's stable suspension on
+/-- The comparison commutes coherently with the integral shifts: stable suspension on
 differential modules and the signed cyclic shift on one-periodic complexes. It is the composite
 of the shift comparisons of `TauCeti.DifferentialModule.stableOnePeriodicComplexEquivalence` and
 of `TauCeti.PeriodicComplex.stableToHomotopyCommShift`. -/
