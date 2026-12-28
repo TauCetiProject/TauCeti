@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Const
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -184,8 +185,8 @@ theorem mulVec_fderiv_apply_eq_zero {κ : Type*} {S : Matrix κ ι 𝕜} {φ : �
   have h₁ : HasFDerivAt (fun s ↦ (S *ᵥ (φ · s)) l) (∑ k, S l k • fderiv 𝕜 (φ k) t) t := by
     simp only [mulVec_apply_eq_sum]
     exact HasFDerivAt.fun_sum fun k _ ↦ (hφ k).hasFDerivAt.const_mul _
-  have h₂ := (hasFDerivAt_const (𝕜 := 𝕜) a t).congr_of_eventuallyEq h
-  simpa [mulVec_apply_eq_sum] using DFunLike.congr_fun (h₁.unique h₂) v
+  simpa [mulVec_apply_eq_sum] using
+    DFunLike.congr_fun (h₁.eq_zero_of_eventually_const (c := a) h) v
 
 /-- **Directional derivative of a symmetric quadratic form.** If every entry of
 `M : E → Matrix ι ι 𝕜` and the vector field `u` are differentiable at `x` and `M x` is symmetric,

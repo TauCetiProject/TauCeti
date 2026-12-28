@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Convolution.Density
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The continuous density of a weighted sum with an independent variable
@@ -58,17 +58,16 @@ theorem lintegral_mul_sub_eq_of_continuous {𝓧 E : Type*} [MeasurableSpace �
         (by rw [lintegral_mul_const _ hw]; exact ENNReal.mul_ne_top hwi hC)
         ((ae_lt_top hw hwi).mono fun y hy ↦ ((ENNReal.continuous_const_mul hy.ne).comp
           (hp.comp (continuous_id.sub continuous_const))).continuousAt)
-  refine congrFun (Continuous.ae_eq_iff_eq μ hcont hK |>.1 <|
-    ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite hcont.measurable hK.measurable
-      fun s hs _ ↦ ?_) u
+  refine congrFun ((withDensity_eq_iff_of_continuous (μ := μ) hcont hK).1 ?_) u
   -- the weighted law is the convolution of the image under `g` of `w • ν` with `p • μ`
   have hF : (fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν) =
       fun u ↦ ∫⁻ x, p (u - x) ∂(ν.withDensity w).map g := by
     ext u
     rw [lintegral_map (by fun_prop) hg, lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop)]
     simp only [Pi.mul_apply]
+  ext s hs
   have hs1 : Measurable (s.indicator (1 : E → ℝ≥0∞)) := measurable_one.indicator hs
-  rw [← h s hs, hF, ← withDensity_apply _ hs,
+  rw [withDensity_apply K hs, ← h s hs, hF,
     ← conv_withDensity_eq_withDensity_lintegral _ hp.measurable, ← lintegral_indicator_one hs,
     Measure.lintegral_conv hs1, lintegral_map (by fun_prop) hg,
     lintegral_withDensity_eq_lintegral_mul _ hw (by fun_prop), lintegral_prod _ (by fun_prop)]
