@@ -51,6 +51,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.jumpSize_concat_of_lt`, `TauCeti.Cadlag.jumpSize_concat_of_tendsto`,
   `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
   time.
+* `TauCeti.Cadlag.leftLim_shift`: the left limits of a shifted path.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`, `TauCeti.Cadlag.measurable_freeze`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
@@ -213,6 +214,16 @@ theorem continuousAt_coe_concat_iff_of_gt (h : s < t) :
 at `t = 0`, where every shifted path is continuous. -/
 theorem continuousAt_coe_shift (hx : ContinuousAt x (s + t)) : ContinuousAt (shift s x) t :=
   (hx.comp (f := fun u ↦ s + u) (by fun_prop)).congr (.of_forall fun u ↦ (shift_apply s x u).symm)
+
+/-- The left limits of a shifted path after time `0` are those of the path. -/
+@[simp] theorem leftLim_shift [T2Space E] (t : ℝ≥0) (x : Cadlag E) {s : ℝ≥0} (hs : 0 < s) :
+    Function.leftLim (shift t x) s = Function.leftLim x (t + s) := by
+  have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩
+  refine leftLim_eq_of_tendsto ?_
+  refine Tendsto.congr (fun u ↦ (shift_apply t x u).symm) <|
+    (x.isCadlag.tendsto_nhdsLT_leftLim (t + s)).comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+  · exact ((continuous_const_add t).tendsto s).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with u (hu : u < s) using by simpa using hu
 
 /-- Freezing a path at its left limit at `s` makes it continuous at `s`. -/
 @[simp] theorem continuousAt_coe_concat_const_leftLim (s : ℝ≥0) (x : Cadlag E) :

@@ -57,12 +57,15 @@ the function on some lower ray `(-∞, k]`
 (`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
 composing with a map of closed range that induces the topology of its domain, for instance a closed
 embedding (`Topology.IsInducing.isCadlag_comp_iff`). For functions into a product, it can be tested
-on each coordinate (`TauCeti.isCadlag_pi_iff`).
+on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions is càdlàg
+(`IsCadlag.prodMk`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
 distance between two càdlàg functions on `(-∞, T]` also bounds the distance between their left
 limits there (`IsCadlag.edist_leftLim_le`, `IsCadlag.dist_leftLim_le`).
+Left limits commute with continuous functions of two càdlàg functions, such as their difference
+(`IsCadlag.leftLim_continuous_comp₂`).
 Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
 strict left limit at `t` (`IsCadlag.eventually_mem`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
@@ -282,6 +285,12 @@ theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [Topologic
 
 namespace IsCadlag
 
+/-- A pair of càdlàg functions is càdlàg. -/
+theorem prodMk {X Y Z : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {f : X → Y} {g : X → Z} (hf : IsCadlag f) (hg : IsCadlag g) :
+    IsCadlag fun a ↦ (f a, g a) :=
+  hf.continuous_comp₂ hg (φ := Prod.mk) (by fun_prop)
+
 /-- The left limit of a càdlàg function at `t` is inseparable from its value there exactly when the
 function is continuous at `t`. -/
 theorem inseparable_leftLim_iff {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
@@ -309,6 +318,18 @@ theorem dist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [Orde
     dist (f.leftLim t) (g.leftLim t) ≤ C :=
   TauCeti.dist_leftLim_le (hf.tendsto_nhdsLT t) (hg.tendsto_nhdsLT t)
     (eventually_nhdsWithin_of_forall fun s hs ↦ h s (le_trans hs ht))
+
+/-- The left limits of a continuous function of two càdlàg functions are its values at their left
+limits. -/
+theorem leftLim_continuous_comp₂ {X Y Z T : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] [TopologicalSpace Z] [TopologicalSpace T] [T2Space T]
+    {f : X → Y} {g : X → Z} (hf : IsCadlag f) (hg : IsCadlag g) {φ : Y → Z → T}
+    (hφ : Continuous fun p : Y × Z ↦ φ p.1 p.2) (t : X) :
+    leftLim (fun s ↦ φ (f s) (g s)) t = φ (f.leftLim t) (g.leftLim t) := by
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · simp only [leftLim_eq_of_eq_bot _ hbot]
+  · exact leftLim_eq_of_tendsto ((hφ.tendsto (f.leftLim t, g.leftLim t)).comp
+      ((hf.tendsto_nhdsLT_leftLim t).prodMk_nhds (hg.tendsto_nhdsLT_leftLim t)))
 
 /-- Along times approaching `x` strictly from the right, the strict left limit of a càdlàg
 function into a regular space converges to `f x`. -/
