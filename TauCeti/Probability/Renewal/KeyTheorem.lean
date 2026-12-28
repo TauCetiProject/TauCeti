@@ -11,7 +11,7 @@ public import TauCeti.Probability.Renewal.IntervalLimit
 /-!
 # The key renewal theorem for decreasing forcing
 
-For a nonlattice probability law `F` on the nonnegative half-line and a nonnegative,
+For a nonlattice probability law `F` on the nonnegative half-line and a
 decreasing, Lebesgue-integrable real forcing function `h`, convolution against the
 renewal measure converges to the integral of `h` times the reciprocal extended mean
 of `F`. The same limit holds after removing the artificial arrival at zero, and transfers
@@ -77,55 +77,51 @@ theorem tendsto_renewalConv_indicator_Iio (hNL : ¬ F.IsLattice)
   exact F.renewalMeasure.tendsto_renewalConv_indicator_Iio_of_tendsto_measureReal_Ioc
     (F.tendsto_renewalMeasure_real_Ioc hNL) A hh
 
-/-- **Key renewal theorem, excluding the artificial arrival.** For nonnegative decreasing
+/-- **Key renewal theorem, excluding the artificial arrival.** For decreasing
 integrable forcing and a nonlattice interarrival law, convolution against `U - δ₀`
 converges to the forcing integral times the reciprocal extended mean. Infinite mean
 gives limit zero; genuine arrivals at zero are retained. -/
 theorem tendsto_renewalConv_sub_dirac (hNL : ¬ F.IsLattice)
-    {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h (F.renewalMeasure - dirac 0)) atTop
       (𝓝 (((∫⁻ x, (x : ℝ≥0∞) ∂F)⁻¹).toReal *
         ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
   exact F.tendsto_renewalConv_sub_dirac_of_tendsto_measureReal_Ioc
     (measure_singleton_zero_lt_one_of_not_isLattice hNL)
-    (F.tendsto_renewalMeasure_real_Ioc hNL) hh h₀ hint
+    (F.tendsto_renewalMeasure_real_Ioc hNL) hh hint
 
-/-- **Key renewal theorem.** For nonnegative decreasing integrable forcing and a
+/-- **Key renewal theorem.** For decreasing integrable forcing and a
 nonlattice interarrival law, convolution against the full renewal measure converges
 to the forcing integral times the reciprocal extended mean. This includes infinite
 mean and interarrival laws with an atom at zero. -/
 theorem tendsto_renewalConv (hNL : ¬ F.IsLattice)
-    {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h F.renewalMeasure) atTop
       (𝓝 (((∫⁻ x, (x : ℝ≥0∞) ∂F)⁻¹).toReal *
         ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
   exact F.tendsto_renewalConv_of_tendsto_measureReal_Ioc
     (measure_singleton_zero_lt_one_of_not_isLattice hNL)
-    (F.tendsto_renewalMeasure_real_Ioc hNL) hh h₀ hint
+    (F.tendsto_renewalMeasure_real_Ioc hNL) hh hint
 
 end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
 /-- **Asymptotics of solutions to the renewal equation.** For a nonlattice probability law `F`
-and a nonnegative, nonincreasing, Lebesgue-integrable forcing function `h`, every measurable
+and a nonincreasing, Lebesgue-integrable forcing function `h`, every measurable
 solution `g` of `g = h + renewalConv g F` that is bounded on bounded intervals converges as
 `t → ∞` to `((∫⁻ x, (x : ℝ≥0∞) ∂F)⁻¹).toReal * ∫ x in Ioi 0, h x.toNNReal`. -/
 theorem tendsto_of_eq_add_renewalConv {F : Measure ℝ≥0} [IsProbabilityMeasure F]
-    (hNL : ¬ F.IsLattice) {h g : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    (hNL : ¬ F.IsLattice) {h g : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0))
     (hg : Measurable g) (hgb : ∀ t, ∃ C, ∀ s ≤ t, |g s| ≤ C)
     (hgeq : g = h + renewalConv g F) :
     Tendsto g atTop
-      (𝓝 (((∫⁻ x, (x : ℝ≥0∞) ∂F)⁻¹).toReal * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
-  let : IsLocallyFiniteMeasure F.renewalMeasure :=
-    F.isLocallyFiniteMeasure_renewalMeasure
-      (Measure.measure_singleton_zero_lt_one_of_not_isLattice hNL)
-  have hhb : ∀ t, ∃ C, ∀ s ≤ t, |h s| ≤ C := fun _ =>
-    ⟨h 0, fun s _ => by rw [abs_of_nonneg (h₀ s)]; exact hh bot_le⟩
-  rw [eq_renewalConv_renewalMeasure hh.measurable hhb hg hgb hgeq]
-  exact F.tendsto_renewalConv hNL hh h₀ hint
+      (𝓝 (((∫⁻ x, (x : ℝ≥0∞) ∂F)⁻¹).toReal * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) :=
+  tendsto_of_eq_add_renewalConv_of_tendsto_measureReal_Ioc
+    (Measure.measure_singleton_zero_lt_one_of_not_isLattice hNL)
+    (F.tendsto_renewalMeasure_real_Ioc hNL) hh hint hg hgb hgeq
 
 end TauCeti.Probability

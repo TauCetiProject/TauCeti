@@ -42,7 +42,10 @@ counting the embeddings inducing `v`. It is `TauCeti.sectionDegreeOfNorms` for t
   `TauCeti.HermitianBundle.sectionDegree_eq_sectionDegree`: on a line, any two nonzero sections
   compute the same degree (the product formula).
 * `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`: the lattice index term
-  `deg(L') = deg(L) + log #(L' / L)`.
+  `deg(L') = deg(L) + log #(L' / L)`, for a map from a flat module that preserves the norms of
+  the section, when the section generates a sublattice of finite index and the cokernel of the map
+  is finite; `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range_of_injective` is
+  the version for an injective map from any module, under the same finiteness hypotheses.
 * `TauCeti.HermitianMetric.sectionDegree_le_sectionDegree_map_add`: the comparison of the section
   degrees of `s` and `f s` for an injective map `f` with a bound of the norms.
 * `TauCeti.HermitianBundle.sectionDegree_trivial`: every nonzero section of `Ō_K` has degree `0`.
@@ -167,17 +170,47 @@ theorem sectionDegree_eq_sectionDegree [Module.Finite (𝓞 K) E] [Module.Flat (
   exact sectionDegreeOfNorms_eq_of_finrank_eq_one hE (h.norm_one_tmul_smul)
     (fun σ _ hx ↦ (h.norm_pos (Codomain.one_tmul_ne_zero σ hx)).ne') hs ht
 
-/-- **Lattice index term.** Let `f : E → F` be an injective `𝓞 K`-linear map preserving the norms,
-so that `E` is a sublattice of `F` with the same metrics. For a section `s` of `E` generating a
-sublattice of finite index, and `F / f E` finite, the degree of `F` computed with `f s` is the
-degree of `E` computed with `s` plus `log #(F / f E)`. -/
-theorem sectionDegree_map_eq_add_log_cardQuot_range {g : HermitianMetric K F}
-    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f)
-    (hnorm : ∀ σ x, g.norm σ (1 ⊗ₜ f x) = h.norm σ (1 ⊗ₜ x)) (s : E)
+/-- **Lattice index term**, for an injective map. Let `f : E → F` be an injective `𝓞 K`-linear map
+preserving the norms of a section `s` of `E`. If `s` generates a sublattice of finite index and
+`F / f E` is finite, the degree of `F` computed with `f s` is the degree of `E` computed with `s`
+plus `log #(F / f E)`. For flat `E` the hypothesis that `f` is injective is not needed, see
+`TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`. -/
+theorem sectionDegree_map_eq_add_log_cardQuot_range_of_injective {g : HermitianMetric K F}
+    (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f) (s : E)
+    (hnorm : ∀ σ, g.norm σ (1 ⊗ₜ f s) = h.norm σ (1 ⊗ₜ s))
     [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
     g.sectionDegree (f s) = h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
   unfold sectionDegree
-  exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf hnorm s
+  exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf s hnorm
+
+/-- **Lattice index term.** Let `E` be flat and `f : E → F` an `𝓞 K`-linear map preserving the
+norms of a section `s` of `E` which generates a sublattice of finite index. If `F / f E` is finite,
+the degree of `F` computed with `f s` is the degree of `E` computed with `s` plus `log #(F / f E)`;
+injectivity of `f` need not be assumed. -/
+theorem sectionDegree_map_eq_add_log_cardQuot_range [Module.Flat (𝓞 K) E]
+    {g : HermitianMetric K F} (f : E →ₗ[𝓞 K] F) (s : E)
+    (hnorm : ∀ σ, g.norm σ (1 ⊗ₜ f s) = h.norm σ (1 ⊗ₜ s))
+    [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
+    g.sectionDegree (f s) = h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
+  refine h.sectionDegree_map_eq_add_log_cardQuot_range_of_injective f ?_ s hnorm
+  obtain ⟨σ⟩ : Nonempty (K →+* ℂ) := inferInstance
+  refine (injective_iff_map_eq_zero f).2 fun x hx ↦ ?_
+  have hn := Submodule.cardQuot_ne_zero (Submodule.span (𝓞 K) {s})
+  have hmem : (Submodule.span (𝓞 K) {s}).cardQuot • x ∈ Submodule.span (𝓞 K) {s} := by
+    rw [Submodule.cardQuot_eq_index]
+    exact (Submodule.span (𝓞 K) {s}).toAddSubgroup.nsmul_index_mem x
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hmem
+  have hfs : a • f s = 0 := by rw [← map_smul, ha, map_nsmul, hx, smul_zero]
+  have has : a • s = 0 := by
+    obtain rfl | hs := eq_or_ne s 0
+    · exact smul_zero a
+    have h0 := g.norm_one_tmul_smul σ a (f s)
+    rw [hfs, hnorm, TensorProduct.tmul_zero, norm_zero, zero_eq_mul, norm_eq_zero,
+      or_iff_left (h.norm_pos (Codomain.one_tmul_ne_zero σ hs)).ne', map_eq_zero,
+      RingOfIntegers.coe_eq_zero_iff] at h0
+    rw [h0, zero_smul]
+  rw [has, eq_comm, ← Nat.cast_smul_eq_nsmul (𝓞 K)] at ha
+  exact (smul_eq_zero.1 ha).resolve_left (Nat.cast_ne_zero.2 hn)
 
 /-- Let `f : E → F` be an injective `𝓞 K`-linear map with `F / f E` finite and `E` flat, and let
 `s ≠ 0` be a section of `E` with `‖f s‖_σ ≤ C σ * ‖s‖_σ` at every `σ`. Then the section degree of

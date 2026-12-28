@@ -107,6 +107,8 @@ submodule.
 * `Module.IsTorsion.of_injective`, `Module.IsTorsion.of_surjective`, `Module.IsTorsion.prod`,
   `Module.IsTorsion.pi`: submodules, linear images, and binary and finite dependent products of
   torsion modules are torsion.
+* `Module.IsTorsion.subsingleton_of_isTorsionFree`: a module over a ring that is both torsion and
+  torsion-free is trivial.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
 * `LinearEquiv.isTorsion'_iff`: being `S`-torsion is invariant under linear equivalences.
@@ -629,6 +631,15 @@ theorem pi {ι : Type*} [Finite ι] {P : ι → Type*} [∀ i, AddCommMonoid (P 
   rw [Pi.smul_apply, hc, mul_comm, mul_smul, ha i, smul_zero, Pi.zero_apply]
 
 end Module.IsTorsion
+
+/-- A module over a ring that is both torsion and torsion-free is trivial. -/
+theorem Module.IsTorsion.subsingleton_of_isTorsionFree {R M : Type*} [Ring R]
+    [AddCommMonoid M] [Module R M] [Module.IsTorsionFree R M] (h : Module.IsTorsion R M) :
+    Subsingleton M := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨a, ha⟩ := @h x
+  rwa [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
+    at ha
 
 /-- An element `r` of a commutative ring `R` acts by zero on `R ⧸ (r)`. -/
 theorem Module.isTorsionBy_quotient_span_singleton {R : Type*} [CommRing R] (r : R) :

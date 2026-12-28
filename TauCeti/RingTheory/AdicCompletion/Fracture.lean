@@ -115,8 +115,8 @@ theorem exists_localization_sub_completion (r : R)
   let := (Localization.awayMap (algebraMap R (AdicCompletion (Ideal.span {r}) R)) r).toAlgebra
   have := Localization.isScalarTower_awayMap (AdicCompletion (Ideal.span {r}) R) r
   obtain ⟨⟨b, a⟩, h⟩ := TauCeti.surjective_sub_of_quotient_surjective (R₂ := Localization.Away r)
-    (fun n y ↦ by simpa [Ideal.span_singleton_pow, Ideal.map_span] using
-      exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton r) n y) (-z)
+    (fun n y ↦ by simpa only [Ideal.mem_span_singleton] using
+      exists_algebraMap_pow_dvd_sub (t := r) y n) (-z)
   exact ⟨a, b, by rw [← neg_sub, ← neg_neg z]; exact congrArg Neg.neg h⟩
 
 section Completion

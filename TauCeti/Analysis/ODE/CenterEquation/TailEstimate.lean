@@ -117,7 +117,7 @@ private theorem abs_le_of_eq_smul_add_add {e v v' η x x' : E} {T : E →L[ℝ] 
       ← ContinuousLinearMap.coe_coe T, ← hT v x, ContinuousLinearMap.coe_coe, hTv, inner_neg_left]
     ring
   have hproj : ‖v‖⁻¹ * ‖(ℝ ∙ v).starProjection η‖ = ‖v‖⁻¹ ^ 2 * |⟪v, η⟫| := by
-    rw [Submodule.norm_starProjection_singleton_apply, Real.norm_eq_abs]
+    rw [Submodule.norm_starProjection_singleton, Real.norm_eq_abs]
     ring
   have ha : a = ‖v‖⁻¹ ^ 2 * (⟪v, η⟫ - ⟪(ℝ ∙ e)ᗮ.starProjection v, x'⟫ + ⟪v', x⟫) := by
     rw [hinner]

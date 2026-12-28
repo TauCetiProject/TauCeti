@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
@@ -71,6 +72,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
 * `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
   rule in the form used for linear endomorphisms.
+* `Derivation.commute_mulLeft_toLinearMap`: multiplication by an element of the kernel of a
+  derivation commutes with the derivation.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -89,6 +92,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.iterate_smul_apply_eq_add_sum`: the split expansion of `(b • D)^[n]` for `2 ≤ n`.
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
+* `Derivation.smulIterSumCoeff`, `Derivation.sum_smulIterSumCoeff_mul`: an operator
+  `∑ i ≤ m, aᵢ (b • D)ⁱ` as a combination of the `Dʲ`, `j ≤ m`.
 * `Derivation.leibniz_ringInverse`: the derivative of `Ring.inverse a`.
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
@@ -229,6 +234,12 @@ such as `Module.End.pow_apply_mul_of_leibniz`. -/
 theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
     (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
   simp [D.leibniz, add_comm, mul_comm]
+
+/-- Multiplication by an element of the kernel of a derivation commutes with the derivation. -/
+theorem commute_mulLeft_toLinearMap (D : Derivation R A A) {x : A} (hx : D x = 0) :
+    Commute (LinearMap.mulLeft R x) D.toLinearMap := by
+  ext a
+  simp [Derivation.leibniz, hx, smul_eq_mul]
 
 /-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
 `Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
@@ -405,6 +416,49 @@ theorem iterate_smul_apply_eq_add_sum (D : Derivation R A A) (b y : A) {n : ℕ}
   simp only [smulIterCoeff_self, smulIterCoeff_succ_zero, zero_mul, zero_add,
     Function.iterate_one]
   ring
+
+/-- The coefficients of the operator `∑ i ≤ m, aᵢ (b • D)ⁱ` as a combination of the iterates `Dʲ`,
+`j ≤ m` (`sum_smulIterSumCoeff_mul`). -/
+def smulIterSumCoeff (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (j : Fin (m + 1)) : A :=
+  ∑ i, a i * smulIterCoeff D b i j
+
+/-- The coefficients of `∑ i ≤ m, aᵢ (b • D)ⁱ` in terms of those of the powers `(b • D)ⁱ`. -/
+theorem smulIterSumCoeff_apply (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (j : Fin (m + 1)) : smulIterSumCoeff D b a j = ∑ i, a i * smulIterCoeff D b i j :=
+  (rfl)
+
+/-- The leading coefficient of `∑ i ≤ m, aᵢ (b • D)ⁱ` is `aₘ b ^ m`. -/
+@[simp]
+theorem smulIterSumCoeff_last (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A) :
+    smulIterSumCoeff D b a (Fin.last m) = a (Fin.last m) * b ^ m := by
+  rw [smulIterSumCoeff_apply, Finset.sum_eq_single (Fin.last m)]
+  · simp
+  · intro i _ hi
+    rw [smulIterCoeff_eq_zero_of_lt D b (by simpa using Fin.val_lt_last hi), mul_zero]
+  · simp
+
+/-- The coefficients `smulIterSumCoeff` are natural: a ring homomorphism `f` intertwining `D` with
+`E` carries the coefficients of `D`, `b` and `a` to those of `E`, `f b` and `f ∘ a`. -/
+theorem map_smulIterSumCoeff {S B : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+    (f : A →+* B) (D : Derivation R A A) (E : Derivation S B B) (hf : ∀ y, f (D y) = E (f y))
+    (b : A) {m : ℕ} (a : Fin (m + 1) → A) (j : Fin (m + 1)) :
+    f (smulIterSumCoeff D b a j) = smulIterSumCoeff E (f b) (f ∘ a) j := by
+  simp [smulIterSumCoeff_apply, map_smulIterCoeff f D E hf]
+
+/-- The operator `∑ i ≤ m, aᵢ (b • D)ⁱ` is the combination of the iterates `Dʲ`, `j ≤ m`, with
+coefficients `smulIterSumCoeff D b a j`. -/
+theorem sum_smulIterSumCoeff_mul (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (x : A) : ∑ j, smulIterSumCoeff D b a j * D^[j] x = ∑ i, a i * (b • D)^[i] x := by
+  have hexp (i : Fin (m + 1)) :
+      (b • D)^[i] x = ∑ j : Fin (m + 1), smulIterCoeff D b i j * D^[j] x := by
+    rw [iterate_smul_apply_eq_sum,
+      Finset.sum_subset (Finset.range_subset_range.2 (Nat.succ_le_succ i.is_le))
+        fun j _ hj ↦ by
+          rw [smulIterCoeff_eq_zero_of_lt _ _ (by simpa using hj), zero_mul],
+      Finset.sum_range]
+  simp only [smulIterSumCoeff_apply, hexp, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
 /-- An element whose derivative is a unit is squarefree: if `a = x * x * y`, then `x` divides
 `D a = x * D (x * y) + x * y * D x`. -/

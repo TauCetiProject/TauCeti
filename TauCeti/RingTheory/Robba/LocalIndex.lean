@@ -7,143 +7,228 @@ module
 
 public import TauCeti.RingTheory.Robba.LogarithmicPrimitive
 import TauCeti.LinearAlgebra.BilinearForm.Prod
-public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
 /-!
-# The double index on an analytic annulus
+# The alternating local index on an annulus
 
-A pair `(f, a)` represents a primitive `f + a L` with analytic differential,
-where `f` converges at the positive radii in `I` and `dL = dt / t`. The linear map
-`TauCeti.LaurentOn.logToPolynomial` identifies these pairs with a submodule of the
-polynomial ring in the logarithm. Over additively torsion-free coefficients they
-exhaust the polynomials with analytic differential.
+Let `O(A) = LaurentOn R I` be the ring of analytic functions on an annulus, the Laurent series in
+the coordinate `t` converging on the radii in `I`, with coefficients in a complete ultrametric
+normed commutative ring `R`. Adjoin a formal logarithm `L` of `t`, so that `dL = dt / t`. An
+analytic function with at most one logarithmic term is `F = f + a L` with `f ∈ O(A)` and `a ∈ R`.
+We represent it by the pair `(f, a) : LaurentOn R I × R`, as for formal germs in
+`TauCeti.RingTheory.LaurentSeries.LocalIndex`; inside the ring `O(A)[L]` of
+`TauCeti.RingTheory.Robba.LogarithmicPrimitive` it is `C f + a • X`, and the two differentials
+agree (`TauCeti.LaurentOn.derivativeAdjoinLog_logToPolynomial`). The differential of `f + a L` is
+`(f' + a t⁻¹) dt`, and its residue is the logarithmic coefficient `a`.
 
-The double index pairs two such primitives even when both have logarithmic terms.
-It is characterized by alternation and the formula `B(f, G) = Res(f dG)` for analytic
-`f`. The sign corresponds to the orientation with `Res(dt / t) = 1`. The construction
-parallels `TauCeti.logLaurentIndex` for formal germs, but the product coefficients
-are now infinite convolution sums. Alternation holds even over coefficient rings
-with additive torsion.
+The **alternating local index** of two such functions is
+`B(f + a L, g + b L) = Res(f dg) + b Res(f dt / t) - a Res(g dt / t)`, where `Res(f dt / t)` is the
+constant coefficient `f₀`. When the first function has no logarithmic term it is the residue
+`Res(f dG)` of `f` against the differential of the second. The index is alternating: `B(F, F) = 0`
+because the residue of `f df` vanishes, so `B(F, G) = -B(G, F)`. These two properties determine
+it: the residue rule fixes every term except `B(L, L)`, which alternation forces to vanish. In
+particular `B(1, L) = 1`, `B(L, 1) = -1` and `B(t, t⁻¹) = -1`. Adding constants `c` and `d` to the
+two functions changes the index by `c Res(dG) - d Res(dF)`.
 
-The index is unchanged by restriction and isometric coefficient extension.
-On open annuli over characteristic-zero fields, a substitution satisfying the chain
-rule scales the index by the residue of the pullback of `dt / t`, provided the chosen
-logarithm has this pullback as its differential. Rescaling and inversion also work
-on closed annuli.
+The index commutes with isometric extension of coefficients and with restriction to a smaller
+annulus. It is invariant under the change of coordinate `t ↦ c t`, which sends `L` to `L + δ` for
+any chosen constant `δ`, to be thought of as a logarithm of `c`. It changes sign under the inversion
+`t ↦ t⁻¹`, which reverses the orientation of the annulus and sends `L` to `-L`: under it the
+residue of a pulled-back differential is the negative of the original residue.
+
+The local index is the double index of Besser at an end of a wide open: summed over the ends, it
+computes the cup product of the de Rham classes of two forms from their local primitives.
+
+## Main definitions
+
+* `TauCeti.LaurentOn.logLaurentDerivative`: the differential `(f, a) ↦ f' + a t⁻¹`.
+* `TauCeti.LaurentOn.logIndex`: the alternating local index, as a bilinear form.
+
+## Main results
+
+* `TauCeti.LaurentOn.residue_logLaurentDerivative`: `Res(dF)` is the logarithmic coefficient.
+* `TauCeti.LaurentOn.logLaurentDerivative_eq_zero_iff`: without additive torsion the kernel of the
+  differential is the constants.
+* `TauCeti.LaurentOn.logIndex_mk_zero_left`, `TauCeti.LaurentOn.logIndex_mk_zero_right`: the
+  index of an analytic function `f` against `G` is `Res(f dG)`, and that of `F` against `g` is
+  `-Res(g dF)`.
+* `TauCeti.LaurentOn.logIndex_self`, `TauCeti.LaurentOn.logIndex_eq_neg_swap`: alternation and
+  skew-symmetry.
+* `TauCeti.LaurentOn.eq_logIndex_of_isAlt`: uniqueness of an alternating bilinear form with the
+  residue rule.
+* `TauCeti.LaurentOn.logIndex_add_algebraMap`: the change of the index under adding constants.
+* `TauCeti.LaurentOn.map_logIndex`, `TauCeti.LaurentOn.logIndex_restrict`: compatibility with
+  extension of coefficients and restriction.
+* `TauCeti.LaurentOn.logIndex_monomial_monomial`: the index of two monomials.
+* `TauCeti.LaurentOn.logLaurentDerivative_rescale`, `TauCeti.LaurentOn.logIndex_rescale`: the
+  chain rule for `t ↦ c t` and invariance of the index under it.
+* `TauCeti.LaurentOn.logLaurentDerivative_invert`, `TauCeti.LaurentOn.logIndex_invert`: the chain
+  rule for `t ↦ t⁻¹`, and the sign change of the index with the orientation.
+* `TauCeti.LaurentOn.logIndex_logPullback`: on open annuli in characteristic zero a substitution
+  satisfying the chain rule scales the index by the logarithmic coefficient of the chosen
+  pullback of `L`, whose differential must be the pullback of `dt / t`.
 
 ## References
 
-* A. Besser, *p-adic heights and Vologodsky integration*, arXiv:1711.06957,
-  Definitions 3.1–3.2 and Lemma 3.3.
-* A. Besser and R. de Jeu, *The syntomic regulator for K₄ of curves*,
-  Pacific J. Math. 260 (2012), Definition 7.1 and §8.
+* A. Besser, *p-adic heights and Vologodsky integration*, arXiv:1711.06957, Definition 3.1,
+  Definition 3.2 and Lemma 3.3.
+* A. Besser and R. de Jeu, *The syntomic regulator for K₄ of curves*, Pacific J. Math. 260
+  (2012), §7, Definition 7.1 and §8.
 -/
 
 public section
 
-noncomputable section
+namespace TauCeti
 
-namespace TauCeti.LaurentOn
+namespace LaurentOn
 
 open IsConvolutionRing (monomial)
+
+section Ring
 
 variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S]
   {I J : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty] [Fact (J ∩ Set.Ioi 0).Nonempty]
 
-/-! ### Alternation and the residue formula -/
+/-! ### The local index -/
 
 variable (R I) in
-/-- The double index `B(f + a L, g + b L) = Res(f d(g + b L)) - a Res(g dt / t)`. -/
-def doubleIndex : LinearMap.BilinForm R (LaurentOn R I × R) :=
-  let fst := LinearMap.fst R (LaurentOn R I) R
-  let constCoeff := (LinearMap.proj (0 : ℤ)).comp (laurentOnCoeff R I).subtype
-  let pair := (Algebra.lmul R (LaurentOn R I)).toLinearMap.compr₂ (residue R I)
-  pair.compl₁₂ fst (logDerivative R I) -
-    LinearMap.BilinForm.linMulLin (LinearMap.snd R _ _) (constCoeff.comp fst)
+/-- **The alternating local index** of two analytic functions with one logarithmic term on an
+annulus: `B(f + a L, g + b L) = Res(f dg) + b Res(f dt / t) - a Res(g dt / t)`, where
+`Res(f dt / t)` is the constant coefficient of `f`. -/
+noncomputable def logIndex : LinearMap.BilinForm R (LaurentOn R I × R) :=
+  LinearMap.mk₂ R
+    (fun F G ↦ residue R I (F.1 * derivative R I G.1) + G.2 * (F.1 : ℤ → R) 0 -
+      F.2 * (G.1 : ℤ → R) 0)
+    (fun F F' G ↦ by
+      simp only [Prod.fst_add, Prod.snd_add, add_mul, map_add, Submodule.coe_add, Pi.add_apply]
+      ring)
+    (fun c F G ↦ by
+      simp only [Prod.smul_fst, Prod.smul_snd, smul_mul_assoc, map_smul, Submodule.coe_smul,
+        Pi.smul_apply, smul_eq_mul]
+      ring)
+    (fun F G G' ↦ by
+      simp only [Prod.fst_add, Prod.snd_add, map_add, mul_add, Submodule.coe_add, Pi.add_apply]
+      ring)
+    (fun c F G ↦ by
+      simp only [Prod.smul_fst, Prod.smul_snd, Derivation.map_smul, mul_smul_comm, map_smul,
+        Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
+      ring)
 
-theorem doubleIndex_apply (F G : LaurentOn R I × R) :
-    doubleIndex R I F G =
-      residue R I (F.1 * logDerivative R I G) - F.2 * (G.1 : ℤ → R) 0 := (rfl)
+theorem logIndex_apply (F G : LaurentOn R I × R) :
+    logIndex R I F G =
+      residue R I (F.1 * derivative R I G.1) + G.2 * (F.1 : ℤ → R) 0 - F.2 * (G.1 : ℤ → R) 0 :=
+  (rfl)
 
-/-- The analytic-first residue rule. -/
+/-- **The residue rule**: if the first function has no logarithmic term, the local index is the
+residue `Res(f dG)` of `f` against the differential of the second. -/
 @[simp]
-theorem doubleIndex_mk_zero_left (f : LaurentOn R I) (G : LaurentOn R I × R) :
-    doubleIndex R I (f, 0) G = residue R I (f * logDerivative R I G) := by
-  simp [doubleIndex_apply]
-
-@[simp]
-theorem doubleIndex_zero_mk_left (a : R) (G : LaurentOn R I × R) :
-    doubleIndex R I (0, a) G = -(a * (G.1 : ℤ → R) 0) := by
-  simp [doubleIndex_apply]
-
-@[simp]
-theorem doubleIndex_self (F : LaurentOn R I × R) : doubleIndex R I F F = 0 := by
-  simp [doubleIndex_apply, logDerivative_apply, mul_add]
-
-/-- The double index is alternating over every complete ultrametric normed commutative ring. -/
-theorem doubleIndex_isAlt : (doubleIndex R I).IsAlt := doubleIndex_self
-
-/-- The analytic-second residue rule, with the opposite sign. -/
-@[simp]
-theorem doubleIndex_mk_zero_right (F : LaurentOn R I × R) (g : LaurentOn R I) :
-    doubleIndex R I F (g, 0) = -residue R I (g * logDerivative R I F) := by
-  rw [← doubleIndex_isAlt.neg_eq, doubleIndex_mk_zero_left]
-
-@[simp]
-theorem doubleIndex_zero_mk_right (F : LaurentOn R I × R) (b : R) :
-    doubleIndex R I F (0, b) = b * (F.1 : ℤ → R) 0 := by
-  rw [← doubleIndex_isAlt.neg_eq, doubleIndex_zero_mk_left, neg_neg]
-
-/-- A constant in the first slot pairs with the residue of the second differential. -/
-@[simp high]
-theorem doubleIndex_algebraMap_left (a : R) (G : LaurentOn R I × R) :
-    doubleIndex R I (algebraMap R _ a, 0) G = a * G.2 := by
-  rw [doubleIndex_mk_zero_left, ← Algebra.smul_def, map_smul, residue_logDerivative, smul_eq_mul]
-
-@[simp high]
-theorem doubleIndex_algebraMap_right (F : LaurentOn R I × R) (b : R) :
-    doubleIndex R I F (algebraMap R _ b, 0) = -(b * F.2) := by
-  rw [← doubleIndex_isAlt.neg_eq, doubleIndex_algebraMap_left]
-
-/-- Adding constants to the primitives changes the index by the signed residue terms. -/
-theorem doubleIndex_add_algebraMap (F G : LaurentOn R I × R) (a b : R) :
-    doubleIndex R I (F + (algebraMap R _ a, 0)) (G + (algebraMap R _ b, 0)) =
-      doubleIndex R I F G + a * G.2 - b * F.2 := by
-  simp only [map_add, LinearMap.add_apply, doubleIndex_algebraMap_left,
-    doubleIndex_algebraMap_right]
+theorem logIndex_mk_zero_left (f : LaurentOn R I) (G : LaurentOn R I × R) :
+    logIndex R I (f, 0) G = residue R I (f * logLaurentDerivative R I G) := by
+  rw [logIndex_apply, logLaurentDerivative_apply, mul_add, map_add, residue_mul_monomial_neg_one]
   ring
 
-/-- An alternating bilinear form satisfying the analytic-first rule up to a factor
-is the corresponding multiple of the double index. -/
-theorem eq_smul_doubleIndex_of_isAlt {B : LinearMap.BilinForm R (LaurentOn R I × R)}
-    (hB : B.IsAlt) (c : R) (h : ∀ f G, B (f, 0) G = c * residue R I (f * logDerivative R I G)) :
-    B = c • doubleIndex R I := by
-  refine hB.prod_ext (doubleIndex_isAlt.smul c) fun f G ↦ ?_
-  simp only [LinearMap.smul_apply, smul_eq_mul, doubleIndex_mk_zero_left, h]
-
-/-- **Uniqueness of the double index** from alternation and the analytic-first rule. -/
-theorem eq_doubleIndex_of_isAlt {B : LinearMap.BilinForm R (LaurentOn R I × R)}
-    (hB : B.IsAlt) (h : ∀ f G, B (f, 0) G = residue R I (f * logDerivative R I G)) :
-    B = doubleIndex R I := by
-  simpa using eq_smul_doubleIndex_of_isAlt hB 1 (by simpa using h)
-
-/-! ### Restriction and change of coefficients -/
-
-/-- Computing on a smaller annulus gives the same index. -/
+/-- The index of the logarithmic function `a L` against `G` is `-a Res(g dt / t)`. -/
 @[simp]
-theorem doubleIndex_restrict (h : J ⊆ I) (f g : LaurentOn R I) (a b : R) :
-    doubleIndex R J (restrict h f, a) (restrict h g, b) = doubleIndex R I (f, a) (g, b) := by
-  simp only [doubleIndex_apply, logDerivative_restrict, ← map_mul, residue_restrict, coe_restrict]
+theorem logIndex_zero_mk_left (a : R) (G : LaurentOn R I × R) :
+    logIndex R I (0, a) G = -((G.1 : ℤ → R) 0 * a) := by
+  simp [logIndex_apply, mul_comm]
 
-variable {σ : R →+* S} (hσ : Isometry σ)
-
-/-- The double index commutes with isometric coefficient extension. -/
+/-- **The local index is alternating**: `B(F, F) = 0` for every `F`, over every complete
+ultrametric commutative coefficient ring (no 2-torsion hypothesis). -/
 @[simp]
-theorem doubleIndex_map (f g : LaurentOn R I) (a b : R) :
-    doubleIndex S I (map σ hσ f, σ a) (map σ hσ g, σ b) =
-      σ (doubleIndex R I (f, a) (g, b)) := by
-  simp only [doubleIndex_apply, logDerivative_map, ← map_mul, residue_map, coe_map_apply, map_sub]
+theorem logIndex_self (F : LaurentOn R I × R) : logIndex R I F F = 0 := by
+  rw [logIndex_apply, residue_mul_derivative_self]
+  ring
+
+/-- The local index is an alternating bilinear form. -/
+theorem logIndex_isAlt : (logIndex R I).IsAlt :=
+  logIndex_self
+
+/-- The local index is skew-symmetric: `B(F, G) = -B(G, F)`. -/
+theorem logIndex_eq_neg_swap (F G : LaurentOn R I × R) :
+    logIndex R I F G = -logIndex R I G F :=
+  (logIndex_isAlt.neg_eq G F).symm
+
+/-- **The residue rule in the second variable**: if the second function has no logarithmic term,
+the local index is `-Res(g dF)`. -/
+@[simp]
+theorem logIndex_mk_zero_right (F : LaurentOn R I × R) (g : LaurentOn R I) :
+    logIndex R I F (g, 0) = -residue R I (g * logLaurentDerivative R I F) := by
+  rw [logIndex_eq_neg_swap, logIndex_mk_zero_left]
+
+/-- The index of `F` against the logarithmic function `b L` is `b Res(f dt / t)`. -/
+@[simp]
+theorem logIndex_zero_mk_right (F : LaurentOn R I × R) (b : R) :
+    logIndex R I F (0, b) = (F.1 : ℤ → R) 0 * b := by
+  simp [logIndex_apply, mul_comm]
+
+/-- The index of a constant `c` against `G` is `c Res(dG)`. -/
+@[simp high]
+theorem logIndex_algebraMap_left (c : R) (G : LaurentOn R I × R) :
+    logIndex R I (algebraMap R _ c, 0) G = c * G.2 := by
+  rw [logIndex_mk_zero_left, ← Algebra.smul_def, map_smul, residue_logLaurentDerivative,
+    smul_eq_mul]
+
+/-- The index of `F` against a constant `c` is `-c Res(dF)`. -/
+@[simp high]
+theorem logIndex_algebraMap_right (F : LaurentOn R I × R) (c : R) :
+    logIndex R I F (algebraMap R _ c, 0) = -(c * F.2) := by
+  rw [logIndex_eq_neg_swap, logIndex_algebraMap_left]
+
+/-- **Changing primitives by constants**: adding constants `c` and `d` to the two functions changes
+the local index by `c Res(dG) - d Res(dF)`. -/
+theorem logIndex_add_algebraMap (F G : LaurentOn R I × R) (c d : R) :
+    logIndex R I (F + (algebraMap R _ c, 0)) (G + (algebraMap R _ d, 0)) =
+      logIndex R I F G + c * G.2 - d * F.2 := by
+  simp only [map_add, LinearMap.add_apply, logIndex_algebraMap_left, logIndex_algebraMap_right]
+  ring
+
+/-- The index of two monomials: `B(a tᵐ, b tⁿ) = Res(a tᵐ n b tⁿ⁻¹ dt)`, which is `n a b` when
+`m + n = 0` and vanishes otherwise. In particular `B(t, t⁻¹) = -1`. -/
+theorem logIndex_monomial_monomial (m n : ℤ) (a b : R) :
+    logIndex R I (monomial m a, 0) (monomial n b, 0) = if m + n = 0 then n • (a * b) else 0 := by
+  rw [logIndex_mk_zero_left, logLaurentDerivative_mk_zero, IsConvolutionRing.derivative_monomial,
+    IsConvolutionRing.monomial_mul_monomial, residue_apply, IsConvolutionRing.coe_monomial,
+    Pi.single_apply, mul_smul_comm]
+  exact if_congr (by omega) rfl rfl
+
+/-- **Uniqueness of the local index, up to a scalar.** An alternating bilinear form `β` on
+analytic functions with one logarithmic term satisfying the scaled residue rule
+`β(f, G) = c Res(f dG)` is `c` times the local index. -/
+theorem eq_smul_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × R)} (hβ : β.IsAlt)
+    (c : R)
+    (h : ∀ (f : LaurentOn R I) (G : LaurentOn R I × R),
+      β (f, 0) G = c * residue R I (f * logLaurentDerivative R I G)) :
+    β = c • logIndex R I := by
+  refine hβ.prod_ext (logIndex_isAlt.smul c) fun f G ↦ ?_
+  simp only [LinearMap.smul_apply, smul_eq_mul, logIndex_mk_zero_left, h]
+
+/-- **Uniqueness of the local index.** An alternating bilinear form on analytic functions with one
+logarithmic term satisfying the residue rule `β(f, G) = Res(f dG)` is the local index. -/
+theorem eq_logIndex_of_isAlt {β : LinearMap.BilinForm R (LaurentOn R I × R)} (hβ : β.IsAlt)
+    (h : ∀ (f : LaurentOn R I) (G : LaurentOn R I × R),
+      β (f, 0) G = residue R I (f * logLaurentDerivative R I G)) :
+    β = logIndex R I := by
+  simpa using eq_smul_logIndex_of_isAlt hβ 1 (by simpa using h)
+
+/-! ### Extension of coefficients and restriction -/
+
+/-- **Coefficient extension.** An isometric ring homomorphism `σ : R →+* S` sends the local index
+of two functions to the local index of the functions obtained by applying `σ` to their
+coefficients. -/
+theorem map_logIndex {σ : R →+* S} (hσ : Isometry σ) (F G : LaurentOn R I × R) :
+    σ (logIndex R I F G) =
+      logIndex S I (Prod.map (map σ hσ) σ F) (Prod.map (map σ hσ) σ G) := by
+  simp only [logIndex_apply, map_sub, map_add, map_mul, ← residue_map hσ, map_derivative,
+    Prod.map_fst, Prod.map_snd, coe_map_apply]
+
+/-- **Restriction preserves the local index**: restricting both functions to a smaller set of
+radii does not change their index. -/
+@[simp]
+theorem logIndex_restrict (h : J ⊆ I) (f g : LaurentOn R I) (a b : R) :
+    logIndex R J (restrict h f, a) (restrict h g, b) = logIndex R I (f, a) (g, b) := by
+  simp only [logIndex_apply, ← restrict_derivative, ← map_mul, residue_restrict, coe_restrict]
 
 /-! ### Transport with a chosen logarithm -/
 
@@ -152,75 +237,101 @@ variable {φ : LaurentOn R I →ₐ[R] LaurentOn R J} {Λ : LaurentOn R J × R} 
 /-- When the differential of the chosen logarithm is the pullback of `dt / t`, the
 double index transforms by the same factor as residues, including the sign of the
 orientation. This version also applies to closed annuli. -/
-theorem doubleIndex_logPullback_of_residue
+theorem logIndex_logPullback_of_residue
     (hφ : ∀ f, derivative R J (φ f) = φ (derivative R I f) * D)
-    (hΛ : logDerivative R J Λ = φ (monomial (-1) 1) * D)
+    (hΛ : logLaurentDerivative R J Λ = φ (monomial (-1) 1) * D)
     {c : R} (hres : ∀ w, residue R J (φ w * D) = c * residue R I w)
     (F G : LaurentOn R I × R) :
-    doubleIndex R J (logPullback φ Λ F) (logPullback φ Λ G) = c * doubleIndex R I F G := by
-  let B := (doubleIndex R J).compl₁₂ (logPullback φ Λ) (logPullback φ Λ)
+    logIndex R J (logPullback φ Λ F) (logPullback φ Λ G) = c * logIndex R I F G := by
+  let B := (logIndex R J).compl₁₂ (logPullback φ Λ) (logPullback φ Λ)
   have hB : B.IsAlt := by
     intro H
-    simpa only [B, LinearMap.compl₁₂_apply] using doubleIndex_self (logPullback φ Λ H)
-  have heq : B = c • doubleIndex R I := by
-    apply eq_smul_doubleIndex_of_isAlt hB
+    simpa only [B, LinearMap.compl₁₂_apply] using logIndex_self (logPullback φ Λ H)
+  have heq : B = c • logIndex R I := by
+    apply eq_smul_logIndex_of_isAlt hB
     intro f H
-    simp only [B, LinearMap.compl₁₂_apply, logPullback_mk_zero, doubleIndex_mk_zero_left,
-      logDerivative_logPullback hφ hΛ, ← mul_assoc, ← map_mul, hres]
+    simp only [B, LinearMap.compl₁₂_apply, logPullback_mk_zero, logIndex_mk_zero_left,
+      logLaurentDerivative_logPullback hφ hΛ, ← mul_assoc, ← map_mul, hres]
   simpa only [B, LinearMap.compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] using
     LinearMap.congr_fun₂ heq F G
 
-/-! ### Rescaling and transport on open annuli -/
+/-! ### Orientation reversal -/
+
+variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
+
+/-- **The local index changes sign with the orientation**: under the inversion `t ↦ t⁻¹`, which
+reverses the orientation of the annulus and sends `f + a L` to `f(t⁻¹) - a L`, the local index is
+negated. -/
+@[simp]
+theorem logIndex_invert (f g : LaurentOn R I) (a b : R) :
+    logIndex R J (invert h f, -a) (invert h g, -b) = -logIndex R I (f, a) (g, b) := by
+  have hres : residue R J (invert h f * derivative R J (invert h g)) =
+      -residue R I (f * derivative R I g) := by
+    rw [derivative_invert, mul_left_comm, ← map_mul, residue_monomial_neg_two_mul_invert,
+      neg_one_mul]
+  simp only [logIndex_apply, hres, coe_invert_apply, neg_zero]
+  ring
+
+/-- In the inverse coordinate the logarithm can be any `δ - L`. The constant contributes
+opposite terms to the two slots of the index. -/
+@[simp]
+theorem logIndex_logPullback_invert (δ : R) (F G : LaurentOn R I × R) :
+    logIndex R J (logPullback (invert h) (algebraMap R _ δ, -1) F)
+      (logPullback (invert h) (algebraMap R _ δ, -1) G) = -logIndex R I F G := by
+  rw [logIndex_logPullback_of_residue (D := monomial (-2) (-1)) _ _ (c := -1) _, neg_one_mul]
+  · intro f
+    rw [derivative_invert, mul_comm]
+  · rw [invert_monomial, IsConvolutionRing.monomial_mul_monomial]
+    simp [logLaurentDerivative_apply]
+  · intro w
+    rw [mul_comm, residue_monomial_neg_two_mul_invert]
+
+end Ring
+
+/-! ### Change of coordinate by a scalar -/
 
 section Field
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  {ψ : LaurentOn K I →ₐ[K] LaurentOn K J} {L : LaurentOn K J × K} {d : LaurentOn K J}
+  {I J : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty] [Fact (J ∩ Set.Ioi 0).Nonempty]
+  (c : Kˣ) (δ : K) (h : ∀ ρ ∈ J, ‖(c : K)‖ * ρ ∈ I)
 
-/-- Rescaling the parameter by a unit and adding a constant to the logarithm
-preserves the double index, with the corresponding change of radii. -/
+/-- **Invariance under `t ↦ c t`**: for every constant `δ`, to be thought of as a logarithm of `c`,
+the substitution `f + a L ↦ f(c t) + a (L + δ)` preserves the local index. -/
 @[simp]
-theorem doubleIndex_rescale (c : Kˣ) (δ : K) (h : ∀ ρ ∈ J, ‖(c : K)‖ * ρ ∈ I)
-    (F G : LaurentOn K I × K) :
-    doubleIndex K J (logPullback (rescale c h) (algebraMap K _ δ, 1) F)
-      (logPullback (rescale c h) (algebraMap K _ δ, 1) G) = doubleIndex K I F G := by
-  rw [doubleIndex_logPullback_of_residue (D := algebraMap K _ (c : K)) _ _ (c := 1) _, one_mul]
-  · intro f
-    rw [derivative_rescale, mul_comm]
-    exact Algebra.smul_def (c : K) (rescale c h (derivative K I f))
-  · simp [logDerivative_apply]
-  · intro w
-    rw [mul_comm, ← Algebra.smul_def, map_smul, residue_rescale, smul_eq_mul,
-      mul_inv_cancel_left₀ c.ne_zero, one_mul]
+theorem logIndex_rescale (f g : LaurentOn K I) (a b : K) :
+    logIndex K J (rescale c h f + algebraMap K _ a * algebraMap K _ δ, a)
+        (rescale c h g + algebraMap K _ b * algebraMap K _ δ, b) =
+      logIndex K I (f, a) (g, b) := by
+  have hsplit (f' : LaurentOn K I) (a' : K) :
+      (rescale c h f' + algebraMap K _ a' * algebraMap K _ δ, a') =
+      (rescale c h f', a') + (algebraMap K _ (a' * δ), 0) := by
+    ext <;> simp
+  have hres : residue K J (rescale c h f * derivative K J (rescale c h g)) =
+      residue K I (f * derivative K I g) := by
+    rw [derivative_rescale, mul_smul_comm, ← map_mul, map_smul, residue_rescale, smul_eq_mul,
+      mul_inv_cancel_left₀ c.ne_zero]
+  rw [hsplit f a, hsplit g b, logIndex_add_algebraMap]
+  simp only [logIndex_apply, hres, coe_rescale_apply, zpow_zero, one_mul]
+  ring
 
+/-! ### Transport on open annuli -/
+
+variable {ψ : LaurentOn K I →ₐ[K] LaurentOn K J} {L : LaurentOn K J × K} {d : LaurentOn K J}
 variable [CharZero K]
 
 /-- **Transport of the double index** over a characteristic-zero field with open
 source radii `I`. The chosen logarithm must have differential equal to the pullback
 of `dt / t`. Its logarithmic coefficient is the multiplier of the index. -/
-theorem doubleIndex_logPullback (hI : IsOpen I)
+theorem logIndex_logPullback (hI : IsOpen I)
     (hψ : ∀ f, derivative K J (ψ f) = ψ (derivative K I f) * d)
-    (hL : logDerivative K J L = ψ (monomial (-1) 1) * d) (F G : LaurentOn K I × K) :
-    doubleIndex K J (logPullback ψ L F) (logPullback ψ L G) = L.2 * doubleIndex K I F G := by
-  simpa only [← hL, residue_logDerivative] using
-    doubleIndex_logPullback_of_residue hψ hL (residue_pullback hI hψ) F G
+    (hL : logLaurentDerivative K J L = ψ (monomial (-1) 1) * d) (F G : LaurentOn K I × K) :
+    logIndex K J (logPullback ψ L F) (logPullback ψ L G) = L.2 * logIndex K I F G := by
+  simpa only [← hL, residue_logLaurentDerivative] using
+    logIndex_logPullback_of_residue hψ hL (residue_pullback hI hψ) F G
 
 end Field
 
-/-! ### Reversing the orientation -/
+end LaurentOn
 
-variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
-
-/-- **Reversal negates the double index.** In the inverse coordinate the logarithm is
-`δ - L`, allowing an arbitrary constant in the choice of logarithm. -/
-@[simp]
-theorem doubleIndex_invert (δ : R) (F G : LaurentOn R I × R) :
-    doubleIndex R J (logPullback (invert h) (algebraMap R _ δ, -1) F)
-      (logPullback (invert h) (algebraMap R _ δ, -1) G) = -doubleIndex R I F G := by
-  rw [doubleIndex_logPullback_of_residue (derivative_invert h) _ (c := -1) _, neg_one_mul]
-  · rw [← IsConvolutionRing.monomial_neg, invert_monomial, IsConvolutionRing.monomial_mul_monomial]
-    simp [logDerivative_apply]
-  · intro w
-    rw [mul_neg (invert h w) (monomial (-2) 1), map_neg, residue_invert_mul, neg_one_mul]
-
-end TauCeti.LaurentOn
+end TauCeti

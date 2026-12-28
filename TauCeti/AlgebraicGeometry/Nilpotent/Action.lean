@@ -91,7 +91,7 @@ instance nilpotentConeιOver_isModHom : IsModHom G (nilpotentConeιOver k H) := 
     ComoduleAlgebra.specModObj k H P
   let : IsModHom G
       ((algSpec (.of k)).map (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I)).op) :=
-    ComoduleAlgebra.specModObj_isModHom (Ideal.Quotient.mkₐ k I)
+    (AlgHom.specModObj_isModHom_iff (Ideal.Quotient.mkₐ k I)).mpr
       (nilpotentConeComoduleAlgebra_coactAlgHom_comp_mk k H)
   refine { smul_hom := ?_ }
   rw [lieAlgebraAdjointAction_smul]

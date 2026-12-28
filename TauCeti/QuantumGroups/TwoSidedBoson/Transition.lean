@@ -386,7 +386,7 @@ theorem flip_dividedLeft_adString_mem_span (hS : M.scale c = p ^ (m : ℤ) • c
     simp only [dividedLeft_zero, zero_add] at hn ⊢
     induction t with
     | zero =>
-      exact Submodule.subset_span ⟨0, by simp, by simp [stringVec_of_le]⟩
+      exact Submodule.subset_span ⟨0, by simp, by simp⟩
     | succ t ih =>
       have ih := ih (quantumFactorial_ne_zero_of_le t.le_succ hn)
       rw [adString_succ, flip_mulRight, flip_mulLeft]
@@ -597,7 +597,7 @@ private theorem flip_dividedLeft_adString_eq_stringVec_of_eq_zero (h0 : p = 0) (
     rw [N.adString_def, quantumDividedPower_zero_left_of_ne_zero _ hn, LinearMap.zero_apply]
   rcases Nat.eq_zero_or_pos b with rfl | hb
   · rcases Nat.eq_zero_or_pos t with rfl | ht0
-    · simp [stringVec_of_le]
+    · simp
     · rw [hk _ ht0.ne', map_zero, stringVec_of_le (by omega), hd _ (by omega)]
   · rw [hd _ hb.ne']
     rcases Nat.eq_zero_or_pos (min b (m - t)) with h | h

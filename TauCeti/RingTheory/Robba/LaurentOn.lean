@@ -21,9 +21,11 @@ The rings of the annuli `max r 0 < |t| < 1` for `r < 1`, whose union is the Robb
 The ring structure requires `R` to be a complete ultrametric normed ring, and `I` to contain some
 positive radius; the latter is recorded by a `Fact`. When `R` is commutative, `LaurentOn R I` is a
 commutative `R`-algebra. The file constructs restriction to smaller sets of radii, extension of the
-coefficients along an isometric ring homomorphism, the change of coordinate `t ↦ c t`, the
-derivation `d / dt` and the residue. Over a field of characteristic zero and an open set of radii,
-every series is its residue times `t⁻¹` plus a derivative.
+coefficients along an isometric ring homomorphism, the changes of coordinate `t ↦ c t` and
+`t ↦ t⁻¹`, the derivation `d / dt` and the residue. The residue of `f df` vanishes, and inverting
+the coordinate, which reverses the orientation of an annulus, negates residues. Over a field of
+characteristic zero and an open set of radii, every series is its residue times `t⁻¹` plus a
+derivative.
 
 ## Main definitions
 
@@ -31,8 +33,8 @@ every series is its residue times `t⁻¹` plus a derivative.
   the positive radii of `I`, and the ring of the corresponding series.
 * `TauCeti.LaurentOn.restrict`: restriction to a smaller set of radii.
 * `TauCeti.LaurentOn.map`: extension of coefficients along an isometric ring homomorphism.
-* `TauCeti.LaurentOn.invert`: the substitution `t ↦ t⁻¹`.
 * `TauCeti.LaurentOn.rescale`: the substitution `t ↦ c t`.
+* `TauCeti.LaurentOn.invert`: the substitution `t ↦ t⁻¹`.
 * `TauCeti.LaurentOn.derivative`: the derivation `d / dt`.
 * `TauCeti.LaurentOn.residue`: the coefficient of `t⁻¹`.
 
@@ -44,10 +46,18 @@ every series is its residue times `t⁻¹` plus a derivative.
 * `TauCeti.LaurentOn.restrict_derivative`, `TauCeti.LaurentOn.map_derivative`,
   `TauCeti.LaurentOn.derivative_rescale`: compatibility of `d / dt` with these operations.
 * `TauCeti.LaurentOn.derivative_ne_monomial_neg_one`: `c dt / t` is not exact for `c ≠ 0`.
+* `TauCeti.LaurentOn.residue_mul_derivative_self`: `Res(f df) = 0`, over every commutative
+  coefficient ring.
+* `TauCeti.LaurentOn.derivative_invert`, `TauCeti.LaurentOn.residue_invert`,
+  `TauCeti.LaurentOn.residue_monomial_neg_two_mul_invert`,
+  `TauCeti.LaurentOn.residue_invert_mul_derivative_invert`: the chain rule for `t ↦ t⁻¹`, the
+  residue of a substituted series, and the sign change of residues under it.
 * `TauCeti.LaurentOn.exists_derivative_eq_iff`: a series on an open set of radii is a derivative
   exactly when its residue vanishes.
 * `TauCeti.LaurentOn.exists_eq_residue_smul_add_derivative`: every series on an open set of radii
   is its residue times `t⁻¹` plus a derivative.
+* `TauCeti.LaurentOn.residue_pullback`: a substitution satisfying the chain rule scales residues
+  by the residue of the pullback of `dt / t`.
 
 ## References
 
@@ -300,81 +310,122 @@ theorem residue_restrict (h : J ⊆ I) (f : LaurentOn R I) :
     residue R J (restrict h f) = residue R I f :=
   (rfl)
 
-/-- The residue of `f df` vanishes even over coefficient rings with additive torsion. -/
+/-- **The residue of `f df` vanishes**: `Res(f f' dt) = 0`, over every complete ultrametric
+commutative coefficient ring, without a 2-torsion hypothesis. In the setting of
+`TauCeti.LaurentOn.exists_derivative_eq_iff` this makes `f df` exact. -/
 @[simp]
 theorem residue_mul_derivative_self (f : LaurentOn R I) :
     residue R I (f * derivative R I f) = 0 := by
-  rw [mul_comm, residue_apply]
-  have hs := IsConvolutionRing.hasSum_coeff_mul (derivative R I f) f (-1)
-  rw [← hs.tsum_eq, tsum_int_eq_zero_add_tsum_pnat hs.summable]
-  have hneg (n : ℤ) : (derivative R I f : ℤ → R) (-1 - -n) * (f : ℤ → R) (-n) =
-      -((derivative R I f : ℤ → R) (-1 - n) * (f : ℤ → R) n) := by
-    simp only [IsConvolutionRing.coe_derivative, laurentDerivative_apply, zsmul_eq_mul,
-      show -1 - -n + 1 = n by omega, show -1 - n + 1 = -n by omega, Int.cast_neg]
-    ring
-  simp only [hneg, tsum_neg]
-  simp
+  set a : ℤ → R := (f : ℤ → R)
+  -- The residue is the sum of the odd function `k ↦ a₋ₖ (k aₖ)`.
+  have hsum : HasSum (fun k : ℤ ↦ a (-k) * (k • a k)) (residue R I (f * derivative R I f)) := by
+    rw [residue_apply]
+    convert (Equiv.subRight (1 : ℤ)).hasSum_iff.2 (hasSum_coeff_mul f (derivative R I f) (-1))
+      using 2 with k
+    simp only [Function.comp_apply, Equiv.subRight_apply, coe_derivative, laurentDerivative_apply,
+      sub_add_cancel, a]
+    rw [show -1 - (k - 1) = -k by ring]
+  have hodd (k : ℤ) : a (-k) * (k • a k) + a (-(-k)) * ((-k) • a (-k)) = 0 := by
+    rw [neg_neg, neg_smul, mul_neg, mul_smul_comm, mul_smul_comm, mul_comm (a k), add_neg_cancel]
+  have := hsum.nat_add_neg
+  simp only [hodd, neg_zero, zero_smul, mul_zero, add_zero] at this
+  exact (hasSum_zero.unique this).symm
 
-/-- The residue of `f * (a t⁻¹)` is `a` times the constant coefficient of `f`. -/
+/-- The residue of `c f dt / t` is `c` times the constant coefficient of `f`. -/
 @[simp]
-theorem residue_mul_monomial_neg_one (f : LaurentOn R I) (a : R) :
-    residue R I (f * monomial (-1) a) = a * (f : ℤ → R) 0 := by
-  rw [mul_comm, residue_apply, IsConvolutionRing.coe_monomial_mul_apply, sub_self]
+theorem residue_mul_monomial_neg_one (f : LaurentOn R I) (c : R) :
+    residue R I (f * monomial (-1) c) = (f : ℤ → R) 0 * c := by
+  rw [residue_apply, mul_comm, coe_monomial_mul_apply, sub_neg_eq_add, neg_add_cancel, mul_comm]
 
-section Invert
+/-! ### Inversion of the coordinate -/
 
-/-- Coordinate inversion `t ↦ t⁻¹` pulls a series back to any set `J` whose positive
-radii have reciprocals in `I`. -/
+/-- **The substitution `t ↦ t⁻¹`**, which reverses the orientation of an annulus. It sends series
+converging on `I` to series converging on any `J` whose positive radii have inverses in `I`, and
+moves the coefficient of `t⁻ⁿ` to `tⁿ`. For `I = (r, s)` with `0 < r < s` it maps the functions on
+the annulus `r < |t| < s` to those on `s⁻¹ < |t| < r⁻¹`. -/
 noncomputable def invert (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I) : LaurentOn R I →ₐ[R] LaurentOn R J where
-  toFun f := ⟨fun n ↦ (f : ℤ → R) (-n), mem_laurentOnCoeff.mpr fun ρ hρ h₀ ↦ by
-    have hf := mem_laurentOnCoeff.mp f.property _ (h ρ hρ h₀) (inv_pos.mpr h₀)
-    simpa [laurentConvergesAt_iff, Function.comp_def, inv_zpow, zpow_neg] using
-      (laurentConvergesAt_iff.mp hf).comp (Equiv.neg ℤ).injective.tendsto_cofinite⟩
-  map_one' := IsConvolutionRing.ext fun n ↦ by simp [Pi.single_apply]
+  toFun f := ⟨fun n ↦ (f : ℤ → R) (-n), fun ρ hρ h₀ ↦ laurentConvergesAt_iff.2 <| by
+    simpa [Function.comp_def, inv_zpow'] using (laurentConvergesAt_iff.1 (mem_laurentOnCoeff.1
+      f.property _ (h ρ hρ h₀) (inv_pos.2 h₀))).comp neg_injective.tendsto_cofinite⟩
+  map_one' := IsConvolutionRing.ext fun n ↦ by
+    by_cases hn : n = 0 <;> simp [hn]
   map_mul' f g := IsConvolutionRing.ext fun n ↦ by
     rw [mul_comm f g]
     exact DiscreteConvolution.addRingConvolution_apply_neg (g : ℤ → R) (f : ℤ → R) n
   map_zero' := IsConvolutionRing.ext fun n ↦ by simp
-  map_add' _ _ := IsConvolutionRing.ext fun n ↦ by simp
-  commutes' c := IsConvolutionRing.ext fun n ↦ by simp [Pi.single_apply]
+  map_add' f g := IsConvolutionRing.ext fun n ↦ by simp
+  commutes' c := IsConvolutionRing.ext fun n ↦ by
+    by_cases hn : n = 0 <;> simp [hn]
+
+section Invert
 
 variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
 
 @[simp]
 theorem coe_invert_apply (f : LaurentOn R I) (n : ℤ) :
-    (invert h f : ℤ → R) n = (f : ℤ → R) (-n) := (rfl)
+    (invert h f : ℤ → R) n = (f : ℤ → R) (-n) :=
+  (rfl)
 
 @[simp]
-theorem invert_monomial (n : ℤ) (a : R) :
-    invert h (monomial n a : LaurentOn R I) = monomial (-n) a := by
-  apply IsConvolutionRing.ext
-  intro m
-  simp [Pi.single_apply, neg_eq_iff_eq_neg]
+theorem invert_monomial (n : ℤ) (c : R) :
+    invert h (monomial n c : LaurentOn R I) = monomial (-n) c :=
+  IsConvolutionRing.ext fun m ↦ by
+    by_cases hm : m = -n <;> simp [hm, neg_eq_iff_eq_neg]
 
-/-- If the reciprocal inclusion also holds in the other direction, inverting twice
-recovers the original series. -/
+/-- Inverting the coordinate twice is restriction. -/
 @[simp]
-theorem invert_invert (h' : ∀ ρ ∈ I, 0 < ρ → ρ⁻¹ ∈ J) (f : LaurentOn R I) :
-    invert h' (invert h f) = f :=
-  IsConvolutionRing.ext fun _ ↦ by simp
+theorem invert_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty]
+    (h' : ∀ ρ ∈ I', 0 < ρ → ρ⁻¹ ∈ J) (f : LaurentOn R I) (hsub : I' ⊆ I) :
+    invert h' (invert h f) = restrict hsub f :=
+  IsConvolutionRing.ext fun n ↦ by
+    rw [coe_invert_apply, coe_invert_apply, neg_neg, coe_restrict]
 
-/-- The chain rule for coordinate inversion, with Jacobian `-t⁻²`. -/
+/-- The substitution `t ↦ t⁻¹` commutes with restriction after it. -/
+@[simp]
+theorem restrict_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I' ⊆ J)
+    (f : LaurentOn R I) :
+    restrict h' (invert h f) = invert (fun ρ hρ ↦ h ρ (h' hρ)) f :=
+  (rfl)
+
+/-- The substitution `t ↦ t⁻¹` commutes with restriction before it. -/
+@[simp]
+theorem invert_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I ⊆ I')
+    (f : LaurentOn R I') :
+    invert h (restrict h' f) = invert (fun ρ hρ h₀ ↦ h' (h ρ hρ h₀)) f :=
+  (rfl)
+
+/-- The substitution `t ↦ t⁻¹` commutes with extension of coefficients. -/
+theorem map_invert {σ : R →+* S} (hσ : Isometry σ) (f : LaurentOn R I) :
+    map σ hσ (invert h f) = invert h (map σ hσ f) :=
+  (rfl)
+
+/-- **The chain rule for `t ↦ t⁻¹`**: the derivative of `f(t⁻¹)` is `-t⁻² f'(t⁻¹)`. -/
 theorem derivative_invert (f : LaurentOn R I) :
-    derivative R J (invert h f) = invert h (derivative R I f) * -monomial (-2) 1 := by
-  apply IsConvolutionRing.ext
-  intro n
-  rw [← IsConvolutionRing.monomial_neg, mul_comm,
-    IsConvolutionRing.coe_monomial_mul_apply]
-  simp only [IsConvolutionRing.coe_derivative, laurentDerivative_apply, coe_invert_apply,
-    neg_one_mul, show -(n - -2) + 1 = -(n + 1) by omega, neg_smul, neg_neg]
+    derivative R J (invert h f) = monomial (-2) (-1) * invert h (derivative R I f) :=
+  IsConvolutionRing.ext fun n ↦ by
+    simp only [coe_derivative, laurentDerivative_apply, coe_invert_apply, coe_monomial_mul_apply]
+    rw [show -(n - -2) + 1 = -(n + 1) by ring, neg_one_mul, ← neg_smul, neg_neg]
 
-/-- The factor `t⁻²` restores the original residue after inversion. The Jacobian of
-inversion contributes a further minus sign. -/
+/-- The coefficient of `t⁻¹` in `f(t⁻¹)` is the coefficient of `t` in `f`. -/
 @[simp]
-theorem residue_invert_mul (f : LaurentOn R I) :
-    residue R J (invert h f * monomial (-2) 1) = residue R I f := by
-  rw [mul_comm, residue_apply, IsConvolutionRing.coe_monomial_mul_apply, residue_apply]
+theorem residue_invert (f : LaurentOn R I) : residue R J (invert h f) = (f : ℤ → R) 1 :=
+  (rfl)
+
+/-- **The residue under `t ↦ t⁻¹`**: the coefficient of `t⁻¹` in `c t⁻² w(t⁻¹)` is `c` times the
+residue of `w`. With `c = -1` this says that the differential `w(t⁻¹) d(t⁻¹)` obtained from
+`w dt` by the substitution `t ↦ t⁻¹` has residue `-Res(w dt)`. -/
+theorem residue_monomial_neg_two_mul_invert (c : R) (w : LaurentOn R I) :
+    residue R J (monomial (-2) c * invert h w) = c * residue R I w := by
+  rw [residue_apply, IsConvolutionRing.coe_monomial_mul_apply, coe_invert_apply, residue_apply]
   norm_num
+
+/-- **Inverting the coordinate negates residues**: the differential `f(t⁻¹) d(t⁻¹)` obtained from
+`f dt` by the substitution `t ↦ t⁻¹` has residue `-Res(f dt)`. -/
+theorem residue_invert_mul_derivative_invert (f : LaurentOn R I) :
+    residue R J (invert h f * derivative R J (invert h (monomial 1 1))) = -residue R I f := by
+  rw [derivative_invert, IsConvolutionRing.derivative_monomial, mul_left_comm, ← map_mul,
+    residue_monomial_neg_two_mul_invert]
+  simp
 
 end Invert
 
