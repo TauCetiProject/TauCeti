@@ -237,18 +237,18 @@ private theorem sum_multinomial_mul_prod_le_of_support_eq {P S : Finset ℕ} {s 
   · exact mul_nonneg (Nat.cast_nonneg _) <| prod_nonneg fun p _ ↦
       inv_mul_one_sub_inv_pow_add_one_sub_inv_mul_neg_inv_pow_nonneg p (α p)
 
-/-- A multiplicity vector of positive total `k` with no entry equal to `1` is unpaired
-(some entry is neither `0` nor `2`) exactly when its support has at most `(k - 1) / 2` elements. -/
+/-- If the multiplicities on `P` have positive sum `k` and none equals `1`, then some entry on
+`P` is neither `0` nor `2` exactly when at most `(k - 1) / 2` entries on `P` are nonzero. -/
 theorem unpaired_iff_card_filter_ne_zero_le_of_ne_one
-    {ι : Type*} [DecidableEq ι] {P : Finset ι} {k : ℕ} (hk : k ≠ 0)
-    {α : ι → ℕ} (hα : α ∈ P.piAntidiag k) (h1 : ∀ p ∈ P, α p ≠ 1) :
+    {ι : Type*} {P : Finset ι} {k : ℕ} (hk : k ≠ 0)
+    {α : ι → ℕ} (hα : ∑ p ∈ P, α p = k) (h1 : ∀ p ∈ P, α p ≠ 1) :
     (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
   let S := {p ∈ P | α p ≠ 0}
   have htwo (p : ι) (hp : p ∈ S) : 2 ≤ α p := by
     obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
     have := h1 p hpP
     omega
-  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans (mem_piAntidiag.1 hα).1
+  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans hα
   have hle := sum_le_sum htwo
   have heq := sum_eq_sum_iff_of_le htwo
   rw [hsum, sum_const, smul_eq_mul] at hle heq

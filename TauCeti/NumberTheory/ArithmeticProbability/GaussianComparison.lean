@@ -95,7 +95,8 @@ private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprim
     · unfold modelTerm at h
       have h1 : ∀ p ∈ S, α p ≠ 1 := fun p hp he ↦
         h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
-      simp only [paired, unpaired_iff_card_filter_ne_zero_le_of_ne_one hk hα h1]
+      simp only [paired,
+        unpaired_iff_card_filter_ne_zero_le_of_ne_one hk (mem_piAntidiag.1 hα).1 h1]
   refine (abs_sub_le _ _ _).trans (add_le_add (abs_integral_sub_model_le hP k m) ?_)
   rw [← hsplit, add_sub_cancel_left, hrest]
   unfold modelTerm
