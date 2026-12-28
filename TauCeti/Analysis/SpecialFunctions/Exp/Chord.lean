@@ -22,6 +22,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
+* `Real.exp_mul_sub_one_le_div_rpow_mul`: for `0 ≤ u ≤ y`, `0 ≤ l` and `t ≤ 1`, the exponential
+  increment at `u` is at most `(u / y) ^ t` times the increment at `y`.
 * `Real.mul_le_one_sub_exp_neg_mul`: a bound `ρ x ≤ 1 - exp (-c x)` at `x = a` holds on `[0, a]`.
 * `Real.lt_one_sub_exp_neg_mul`: a bound `x ≤ 1 - exp (-c x)` at `x = a` is strict on `(0, a)`.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
@@ -81,6 +83,22 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
     (mul_ne_zero hb hs.ne').symm (by linarith : 0 < 1 - t / s) hθ0 (by ring)
   simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h
   rw [show t / s * (b * s) = b * t by field_simp] at h
+  linarith
+
+/-- A power-weighted exponential chord bound. The exponent may be negative since
+`r ≤ r ^ t` for `r ∈ [0, 1]` and `t ≤ 1`. When `y = 0`, both increments vanish. -/
+theorem exp_mul_sub_one_le_div_rpow_mul {u y l t : ℝ} (hu : 0 ≤ u) (huy : u ≤ y)
+    (hl : 0 ≤ l) (ht : t ≤ 1) :
+    exp (l * u) - 1 ≤ (u / y) ^ t * (exp (l * y) - 1) := by
+  rcases (hu.trans huy).eq_or_lt with h | hy
+  · rw [← h, le_antisymm (huy.trans_eq h.symm) hu]
+    simp
+  have hr₀ := div_nonneg hu hy.le
+  have hr₁ := (div_le_one hy).2 huy
+  have hc := exp_mul_le_one_sub_mul ⟨hr₀, hr₁⟩ (l * y)
+  rw [mul_assoc, mul_div_cancel₀ _ hy.ne'] at hc
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (self_le_rpow_of_le_one hr₀ hr₁ ht)
+    (sub_nonneg.mpr (one_le_exp (mul_nonneg hl hy.le))))
   linarith
 
 /-- By concavity of `x ↦ 1 - exp (-c x)`, which vanishes at `0`, a linear lower bound
