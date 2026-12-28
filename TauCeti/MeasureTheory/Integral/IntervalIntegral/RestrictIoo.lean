@@ -29,6 +29,8 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.intervalIntegral_congr_of_ae_eq`: interval integrals over `[s, t]`, with
   `a ≤ s ≤ t ≤ b`, of an expression in a function of time only see that function almost
   everywhere on `(a, b)`;
+* `TauCeti.ae_restrict_Ioc_mem_Ioo`: for a measure with null singletons, almost every point of
+  `(a, b]` lies in `(a, b)`;
 * `TauCeti.ae_restrict_uIoc_of_ae_restrict_Ioo`: a property that holds almost everywhere on
   `(a, b)` holds almost everywhere on `Ι s t` for `s, t ∈ [a, b]`;
 * `TauCeti.intervalIntegrable_of_continuousOn_Ioo_diff` and
@@ -102,6 +104,13 @@ theorem ae_restrict_uIoc_of_ae_restrict_Ioo {s t : ℝ} {P : ℝ → Prop} (hs :
   rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc] at h
   exact ae_restrict_of_ae_restrict_of_subset (show Ι s t ⊆ Ioc a b from
     fun r hr ↦ ⟨(le_inf hs.1 ht.1).trans_lt hr.1, hr.2.trans (sup_le hs.2 ht.2)⟩) h
+
+/-- For a measure with null singletons, almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_restrict_Ioc_mem_Ioo {α : Type*} [MeasurableSpace α] [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] [OpensMeasurableSpace α] {μ : Measure α}
+    [NullSingletonClass μ] (a b : α) : ∀ᵐ x ∂μ.restrict (Ioc a b), x ∈ Ioo a b := by
+  rw [← restrict_Ioo_eq_restrict_Ioc]
+  exact ae_restrict_mem measurableSet_Ioo
 
 /-- Almost every point between two points of `[a, b]` lies in `(a, b)` off a countable set. -/
 theorem ae_restrict_uIoc_mem_Ioo_diff {N : Set ℝ} (hN : N.Countable) {s t : ℝ}
