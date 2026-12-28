@@ -16,6 +16,7 @@ the predicted filtrations of the first through the `(p - 1)`st theta iterates fo
 ordered list. The starting point matters, even when two rows are cyclic permutations.
 
 * `TauCeti.ThetaCycle.largeTable` gives the rows in characteristic greater than three.
+  Its weight-one, ordinary and nonordinary equations give the ordered runs before rotation.
 * `TauCeti.ThetaCycle.table` includes the exceptional characteristics two and three.
 * `TauCeti.ThetaCycle.table_isSome_iff` and `TauCeti.ThetaCycle.length_of_table_eq_some`
   give the exact domain and size of the rows.
@@ -80,6 +81,35 @@ variable {p k : ℕ} {ordinary : Bool} {row : List ℕ}
 theorem table_eq_largeTable (h₂ : p ≠ 2) (h₃ : p ≠ 3) :
     table p k ordinary = largeTable p k ordinary := by
   simp [table, h₂, h₃]
+
+/-- Weight one gives the same progression for both ordinarity flags. -/
+@[simp] theorem largeTable_one (hp : p.Prime) (hp₃ : 3 < p) :
+    largeTable p 1 ordinary = some (range' (p + 2) (p - 1) (p + 1)) := by
+  simp [largeTable, hp, hp₃, hp.ne_zero]
+
+/-- At weight `p` the ordinary row starts at the same filtration as at weight one. -/
+@[simp] theorem largeTable_self_ordinary (hp : p.Prime) (hp₃ : 3 < p) :
+    largeTable p p true = some (range' (p + 2) (p - 1) (p + 1)) := by
+  simp [largeTable, hp, hp₃, show 1 ≤ p by omega]
+
+/-- At weight `p + 1` the ordinary row starts at twice the step size. -/
+@[simp] theorem largeTable_succ_ordinary (hp : p.Prime) (hp₃ : 3 < p) :
+    largeTable p (p + 1) true = some (range' (2 * p + 2) (p - 1) (p + 1)) := by
+  simp [largeTable, hp, hp₃, hp.ne_zero]
+
+/-- The two successive runs of an ordinary row strictly between weights one and `p`. -/
+theorem largeTable_ordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k < p) :
+    largeTable p k true = some (range' (k + p + 1) (p - k) (p + 1) ++
+      range' (2 * p + 2 - k) (k - 1) (p + 1)) := by
+  unfold largeTable
+  split_ifs <;> grind
+
+/-- A nonordinary row from weight two through `p` ends by returning to its weight. -/
+theorem largeTable_nonordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k ≤ p) :
+    largeTable p k false = some (range' (k + p + 1) (p - k) (p + 1) ++
+      range' (p + 3 - k) (k - 2) (p + 1) ++ [k]) := by
+  unfold largeTable
+  split_ifs <;> grind
 
 /-- Exact domain of the large-prime formulas. -/
 @[simp] theorem largeTable_isSome_iff :
