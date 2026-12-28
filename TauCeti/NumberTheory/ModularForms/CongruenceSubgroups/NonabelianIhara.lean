@@ -65,15 +65,17 @@ variable {N p : ℕ}
 /-- Each of the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, the inclusion and `g ↦ A g A⁻¹` for
 `A = diag(p, 1)`, meets the coset `G a` of every `a ∈ Γ(N)`, for a subgroup `G` of `SL(2, ℤ)`
 containing the normal closure of `T ^ N`. -/
-theorem exists_gammaAwayEdgeHom_mul_inv_mem [NeZero p] (hpN : p.Coprime N)
+theorem exists_gammaAwayEdgeHom_mul_inv_mem (hpN : p.Coprime N)
     {G : Subgroup SL(2, ℤ)} (hG : normalClosure {ModularGroup.T ^ N} ≤ G) (b : Bool)
     (a : Gamma N) :
     ∃ g, (gammaAwayEdgeHom hpN b g : SL(2, ℤ)) * (a : SL(2, ℤ))⁻¹ ∈ G := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · -- `Γ(0)` is trivial
-    obtain rfl : a = 1 := Subtype.ext (by simpa [Gamma_zero_bot] using a.property)
-    exact ⟨1, by simp⟩
-  have : NeZero (N * p) := ⟨mul_ne_zero hN (NeZero.ne p)⟩
+  by_cases hN : N ≤ 2
+  · -- then `G` contains `Γ(N)`
+    rw [normalClosure_T_pow_eq_Gamma_of_le_two hN] at hG
+    exact ⟨1, by simpa using hG a.property⟩
+  -- `p ≠ 0`, because `0` is prime only to `1`
+  have : NeZero p := ⟨by rintro rfl; exact hN (by simp_all)⟩
+  have : NeZero (N * p) := ⟨mul_ne_zero (by lia) (NeZero.ne p)⟩
   -- write `a = k h` with `k` in the normal closure of `T ^ N` and `h ∈ Γ(N p)`
   obtain ⟨k, hk, h, hh, hkh⟩ := mem_sup_of_normal_left.1
     (Gamma_le_normalClosure_T_pow_sup_Gamma N (N * p) a.property)
@@ -102,12 +104,12 @@ theorem eq_one_of_comp_gammaAwayEdgeHom_eq [Fact p.Prime] (hpN : p.Coprime N) {Q
   set K := (χ false).ker.map (Gamma N).subtype
   have hKN : K ≤ Gamma N := map_subtype_le _
   have hcl : normalClosure {ModularGroup.T ^ N} ≤ K := fun γ hγ ↦
-    ⟨⟨γ, normalClosure_T_pow_le_Gamma N hγ⟩, hT _ hγ, rfl⟩
+    ⟨⟨γ, normalClosure_T_pow_le_Gamma N hγ⟩, MonoidHom.mem_ker.2 (hT _ hγ), rfl⟩
   suffices h : Gamma N ≤ K by
     ext γ
     obtain ⟨γ', hγ', hγγ'⟩ := h γ.property
     rw [Subtype.ext hγγ'] at hγ'
-    exact hγ'
+    simpa using hγ'
   by_cases hN : N ≤ 2
   · rwa [← normalClosure_T_pow_eq_Gamma_of_le_two hN]
   -- `K` is a congruence subgroup: the pair extends to `Γ_N(ℤ[1/p])`, whose homomorphisms to finite
@@ -131,7 +133,7 @@ theorem eq_one_of_comp_gammaAwayEdgeHom_eq [Fact p.Prime] (hpN : p.Coprime N) {Q
   have hW := hK.Gamma_le_adjoinNegOne_of_forall_conj_T_pow_mem fun σ ↦ K.le_adjoinNegOne
     (hcl (normalClosure_normal.conj_mem _ (subset_normalClosure rfl) σ))
   intro γ hγ
-  refine (hW hγ).resolve_right fun hneg ↦ ?_
+  refine (mem_adjoinNegOne_iff.1 (hW hγ)).resolve_right fun hneg ↦ ?_
   have h1 : (-1 : SL(2, ℤ)) ∈ Gamma N := by
     simpa using mul_mem (hKN hneg) (inv_mem hγ)
   exact hN (Nat.le_of_dvd two_pos (neg_one_mem_Gamma_iff.1 h1))
@@ -213,12 +215,13 @@ theorem exists_gammaAwayEdgeHom_mul_inv_mem_and_mul_inv_mem [Fact p.Prime] (hpN 
   · simpa [div_eq_mul_inv] using hg.1
   · simpa [div_eq_mul_inv] using hg.2
 
-/-- **The nonabelian Ihara lemma, in terms of matrices.** Let `p` be a prime not dividing `N`, let
-`G` be a finite-index subgroup of `SL(2, ℤ)` containing every `SL(2, ℤ)`-conjugate of `T ^ N`,
-and let `c : Γ(N) ∩ Γ₀(p) → Γ(N)` be conjugation by `diag(p, 1)` on rational matrices. For all
-`a, b ∈ Γ(N)` there is `g ∈ Γ(N) ∩ Γ₀(p)` with `g a⁻¹ ∈ G` and `c(g) b⁻¹ ∈ G`. -/
+/-- **The nonabelian Ihara lemma, in terms of matrices.** Let `p` be a prime, let `G` be a
+finite-index subgroup of `SL(2, ℤ)` containing every `SL(2, ℤ)`-conjugate of `T ^ N`, and let
+`c : Γ(N) ∩ Γ₀(p) → Γ(N)` be conjugation by `diag(p, 1)` on rational matrices. For `N ≠ 0` such a
+`c` exists only if `p` does not divide `N`. For all `a, b ∈ Γ(N)` there is `g ∈ Γ(N) ∩ Γ₀(p)` with
+`g a⁻¹ ∈ G` and `c(g) b⁻¹ ∈ G`. -/
 theorem exists_mul_inv_mem_and_mul_inv_mem_of_forall_map_eq_conj [Fact p.Prime]
-    (hpN : p.Coprime N) {G : Subgroup SL(2, ℤ)} [G.FiniteIndex]
+    {G : Subgroup SL(2, ℤ)} [G.FiniteIndex]
     (hG : normalClosure {ModularGroup.T ^ N} ≤ G) (c : ↥(Gamma N ⊓ Gamma0 p) →* Gamma N)
     (hc : ∀ g, ((c g : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℚ) =
       Matrix.diagonal ![(p : ℚ), 1] *
@@ -227,6 +230,27 @@ theorem exists_mul_inv_mem_and_mul_inv_mem_of_forall_map_eq_conj [Fact p.Prime]
     (a b : Gamma N) :
     ∃ g : ↥(Gamma N ⊓ Gamma0 p),
       (g : SL(2, ℤ)) * (a : SL(2, ℤ))⁻¹ ∈ G ∧ (c g : SL(2, ℤ)) * (b : SL(2, ℤ))⁻¹ ∈ G := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- `G` contains `Γ(0)`, which is trivial
+    rw [normalClosure_T_pow_eq_Gamma_of_le_two zero_le_two] at hG
+    exact ⟨1, by simpa using hG a.property, by simpa using hG b.property⟩
+  -- `p` does not divide `N`: otherwise `c` would map `(1, 0; N, 1)` to `(1, 0; N / p, 1) ∉ Γ(N)`
+  have hp : p.Prime := Fact.out
+  have hpN : p.Coprime N := by
+    refine hp.coprime_iff_not_dvd.2 fun hpN ↦ ?_
+    let u : SL(2, ℤ) := ⟨!![1, 0; N, 1], by simp⟩
+    have hu : u ∈ Gamma N ⊓ Gamma0 p :=
+      ⟨Gamma_mem.2 (by simp [u]), mem_Gamma0_iff_dvd.2 (by simpa [u] using mod_cast hpN)⟩
+    have h : ((c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 : ℚ) = N * (p : ℚ)⁻¹ := by
+      simpa [u] using congr_fun₂ (hc ⟨u, hu⟩) 1 0
+    obtain ⟨-, -, ⟨k, hk⟩, -⟩ := mem_Gamma_iff_dvd.1 (c ⟨u, hu⟩).property
+    have hk1 : (p : ℤ) * k = 1 := by
+      have hp0 : (p : ℚ) ≠ 0 := mod_cast hp.ne_zero
+      rw [hk] at h
+      push_cast at h
+      field_simp at h
+      exact_mod_cast (mul_comm _ _).trans h
+    exact hp.not_isUnit (Int.ofNat_isUnit.1 (.of_mul_eq_one _ hk1))
   obtain ⟨g, h₁, h₂⟩ := exists_gammaAwayEdgeHom_mul_inv_mem_and_mul_inv_mem hpN hG a b
   rw [(gammaAwayEdgeHom_true_eq_iff_map_eq_conj hpN).2 (hc g)] at h₂
   exact ⟨g, by simpa using h₁, h₂⟩
