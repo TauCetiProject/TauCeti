@@ -150,6 +150,17 @@ theorem numLeftChildren_map (f : α → β) (t : BinaryTree α) :
   | nil => simp [map]
   | node a l r hl hr => cases l <;> simp_all [map]
 
+-- `left_map` and `right_map` are not simp lemmas: Mathlib tags the definitions `BinaryTree.left`
+-- and `BinaryTree.right` with `@[simp]`, so `simp` unfolds the left-hand sides before they apply.
+
+/-- Relabeling a tree relabels its left subtree. -/
+theorem left_map (f : α → β) (t : BinaryTree α) : (t.map f).left = t.left.map f := by
+  cases t <;> simp only [map, left]
+
+/-- Relabeling a tree relabels its right subtree. -/
+theorem right_map (f : α → β) (t : BinaryTree α) : (t.map f).right = t.right.map f := by
+  cases t <;> simp only [map, right]
+
 /-! ### Depths of the leaves -/
 
 /-- The depths of the leaves of a binary tree, from left to right. The only leaf of `nil` has
