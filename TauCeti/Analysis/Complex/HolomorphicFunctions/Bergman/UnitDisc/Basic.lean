@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 import Mathlib.Analysis.Complex.MeanValue
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Zonal.Disk.Orthogonality
