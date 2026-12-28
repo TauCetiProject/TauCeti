@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!

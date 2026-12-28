@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.Campanato.HolderSpace
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.Normed.Module.InfDist
+import TauCeti.MeasureTheory.Measure.Haar.BallDensity
 
 /-!
 # The measure density property of Lipschitz domains
@@ -246,12 +247,8 @@ theorem exists_pos_mul_measure_ball_le_measure_ball_inter
   obtain ⟨δ, hδ, hball⟩ := hΩ.exists_ball_subset_inter_ball hK hR
   refine ⟨Real.toNNReal (δ ^ finrank ℝ F), by simp [hδ], fun x hx r hr hrR ↦ ?_⟩
   obtain ⟨y, hy⟩ := hball x hx r hr hrR
-  calc ((Real.toNNReal (δ ^ finrank ℝ F) : ℝ≥0) : ℝ≥0∞) * μ (ball x r)
-      = μ (ball y (δ * r)) := by
-        rw [← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (by positivity),
-          Measure.addHaar_ball_of_pos μ x hr, Measure.addHaar_ball_of_pos μ y (by positivity),
-          mul_pow, ENNReal.ofReal_mul (by positivity), mul_assoc]
-    _ ≤ μ (ball x r ∩ Ω) := measure_mono (hy.trans (inter_comm _ _).subset)
+  rw [ENNReal.ofNNReal_toNNReal]
+  exact μ.ofReal_pow_mul_addHaar_ball_le hδ fun _ ↦ ⟨y, hy.trans (inter_comm _ _).subset⟩
 
 /-- **The measure density property of a Lipschitz domain.** For a Lipschitz domain `Ω` with
 compact frontier, an additive Haar measure `μ` and `R > 0`, there is `c > 0` such that

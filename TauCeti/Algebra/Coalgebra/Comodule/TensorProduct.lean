@@ -281,6 +281,20 @@ theorem tensorCoact_tmul [Semiring C] [Bialgebra R C]
           coact (R := R) (C := C) (M := N) n) := by
   simp [tensorCoact_def (R := R) (C := C) (M := M) (N := N)]
 
+/-- The tensor swap intertwines the diagonal coactions over a commutative bialgebra. -/
+theorem tensorCoact_comm [CommSemiring C] [Bialgebra R C]
+    [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N] :
+    TensorProduct.map (TensorProduct.comm R M N).toLinearMap LinearMap.id ∘ₗ
+      tensorCoact (R := R) (C := C) (M := M) (N := N) =
+        tensorCoact (R := R) (C := C) (M := N) (N := M) ∘ₗ
+          (TensorProduct.comm R M N).toLinearMap := by
+  apply TensorProduct.ext'
+  intro m n
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TensorProduct.comm_tmul, tensorCoact_tmul, tensorCoact_tmul]
+  exact tensorCombine_comm _ _
+
 /-- The coaction of `m ⊗ n` is `(m ⊗ n₀) ⊗ n₁` if `m` is fixed by the coaction. -/
 theorem tensorCoact_tmul_of_coact_eq_tmul_one [Semiring C] [Bialgebra R C]
     [AddCommMonoid M] [Module R M] [Comodule R C M]

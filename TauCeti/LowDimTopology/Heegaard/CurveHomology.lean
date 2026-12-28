@@ -31,8 +31,10 @@ boundaries of domains and the cycles supported on whole curves. For the incidenc
 actual diagram in which every attaching curve meets the other family, so that the arcs cover
 `α ∪ β`, the boundaries of domains are exactly the cycles of `α ∪ β` that bound in `Σ`,
 so this group is the image of `H₁(α ∪ β)` in `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y)` and embeds in
-`H₁(Y)`; that identification is geometric and is not formalized here. The embedding need not be
-onto: for the genus-one diagram of `S¹ × S²` in
+`H₁(Y)`; for a diagram drawn on a space, the map to `H₁(Σ) / ⟨[αᵢ], [βⱼ]⟩` and its injectivity under
+this condition on the boundaries of domains are in
+`TauCeti.LowDimTopology.Heegaard.CurveSystem.FirstHomology`. The embedding need not be onto: for
+the genus-one diagram of `S¹ × S²` in
 `TauCeti.LowDimTopology.Heegaard.CircleTimesSphere`, the core of the annulus is not homologous
 to a cycle in `α ∪ β`, and the group is trivial although `H₁(S¹ × S²) = ℤ`. Since `ε(x, y)` is
 the class of a cycle in `α ∪ β`, nothing is lost for it.

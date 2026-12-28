@@ -35,6 +35,8 @@ are Scott sets.
   with closure under paths through coded infinite binary trees.
 * `TauCeti.SecondOrderArithmetic.IsScottSet.has_path_of_turingReducible`: every infinite binary
   tree computable from a member of a Scott set has a path coded in the Scott set.
+* `TauCeti.SecondOrderArithmetic.IsScottSet.exists_isBranch`: `Descriptive.tree Bool` version of
+  `IsScottSet.has_path`.
 * `TauCeti.SecondOrderArithmetic.IsScottSet.exists_mem_not_turingReducible`: a Scott set has no
   greatest Turing degree.
 * `TauCeti.SecondOrderArithmetic.isScottSet_univ`: `Set.univ` is a Scott set.
@@ -50,7 +52,7 @@ are Scott sets.
 * S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
   Cambridge University Press, 2009, §VIII.2.
 * D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
-  Theory and Applications of Computability, Springer, 2022, §4.6.3.
+  Theory and Applications of Computability, Springer, 2022, §§2.8, 4.6.3.
 -/
 
 public section
@@ -85,6 +87,14 @@ theorem has_path_of_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X �
     ∃ f : ℕ → Bool, IsPath f T ∧ pathSet f ∈ S :=
   hS.has_path hT (hS.mem_of_turingReducible hX hTc)
 
+/-- Formulation of `IsScottSet.has_path` for a bundled `Descriptive.tree Bool`. -/
+theorem exists_isBranch (hS : IsScottSet S) {T : Descriptive.tree Bool}
+    (hinf : (T : Set (List Bool)).Infinite) (hTS : encodeTree (T : Set (List Bool)) ∈ S) :
+    ∃ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ∧ pathSet f ∈ S := by
+  have hTree : IsTree (T : Set (List Bool)) := isTree_def.2 T.prop
+  obtain ⟨f, hf, hfS⟩ := hS.has_path (isInfiniteTree_iff.2 ⟨hTree, hinf⟩) hTS
+  exact ⟨f, (isPath_iff_isBranch hTree).1 hf, hfS⟩
+
 /-- No member of a Scott set computes every member: for each `X ∈ S` there is `Y ∈ S` with
 `Y ≰ᵀ X`. Equivalently, a Scott set has no greatest Turing degree. -/
 theorem exists_mem_not_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X ∈ S) :
@@ -92,11 +102,8 @@ theorem exists_mem_not_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X
   obtain ⟨T, hinf, hred, hno⟩ :=
     exists_turingReducible_infinite_tree_bool_not_turingReducible_branch X
   rw [← encodeTree_def] at hred
-  have hT : IsInfiniteBinaryTree (T : Set (List Bool)) :=
-    isInfiniteTree_iff.2 ⟨isTree_def.2 T.property, hinf⟩
-  obtain ⟨f, hf, hfS⟩ := hS.has_path_of_turingReducible hX hT hred
-  refine ⟨pathSet f, hfS, fun h => hno f ?_ (pathSet_def f ▸ h)⟩
-  simpa using (isPath_iff_isBranch hT.isTree).1 hf
+  obtain ⟨f, hf, hfS⟩ := hS.exists_isBranch hinf (hS.mem_of_turingReducible hX hred)
+  exact ⟨pathSet f, hfS, fun h => hno f hf (pathSet_def f ▸ h)⟩
 
 end IsScottSet
 

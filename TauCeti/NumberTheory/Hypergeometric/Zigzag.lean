@@ -35,7 +35,10 @@ proves that the walk is `Z` read at the ends of its blocks of equal entries:
   inside a block of `β` at or above it.
 
 The swap reflects the walk and negates `Z`, and a shift by `μ` translates `Z` at the shifted
-representatives by `-Z(1 - rep μ)`.
+representatives by `-Z(1 - rep μ)`. Negation `(α, β) ↦ (-α, -β)` reverses the order of the
+representatives other than `1`, which reflects `Z`: at `rep (-a) = 1 - rep a`, for a class
+`a ≠ 0`, the counting function of the negated pair is minus `Z` just below `rep a`, shifted by
+the multiplicities of the class `0`.
 
 ## Main declarations
 
@@ -46,8 +49,8 @@ representatives by `-Z(1 - rep μ)`.
   `height_succ_eq_add_one_or_sub_one` and the discrete intermediate-value property
   `exists_height_eq_of_le_of_lt`.
 * `TauCeti.Hypergeometric.Parameters.countingFunction`: the counting function `Z`, with
-  `height_card_filter_rep_le`, `height_succ_eq_countingFunction` and its behaviour
-  `countingFunction_vadd_rep_add` under shifts.
+  `height_card_filter_rep_le`, `height_succ_eq_countingFunction`, its behaviour
+  `countingFunction_vadd_rep_add` under shifts and `countingFunction_neg_rep_neg` under negation.
 * `TauCeti.Hypergeometric.Parameters.blockStart`: the position of the block of a class, with
   `take_count_drop_blockStart`, `getElem_sortedReps_of_le_of_lt`, `height_blockStart`, the block
   form `height_blockStart_add_of_mem_α`, `blockStart_le`, `lt_blockStart_add_count` (every entry
@@ -466,5 +469,68 @@ theorem countingFunction_vadd_rep_add (μ a : AddCircle (1 : ℚ)) :
     Function.comp_def]
   rw [P.card_eq] at hα
   linarith
+
+/-! ### Negation -/
+
+/-- How the representatives order after negation: away from the class `0`, whose representative
+`1` is fixed, negation reverses the order of the representatives. Counted over a multiset, this is
+the counting identity behind `countingFunction_neg_rep_neg`. -/
+private theorem card_filter_rep_neg_le (s : Multiset (AddCircle (1 : ℚ))) (ha : a ≠ 0) :
+    (((s.map Neg.neg).filter fun c ↦ rep c ≤ rep (-a)).card : ℤ) =
+      s.card - (s.filter fun c ↦ rep c ≤ rep a).card + s.count a - s.count 0 := by
+  have hrep (x : AddCircle (1 : ℚ)) (hx : x ≠ 0) : rep (-x) = 1 - rep x := by
+    rw [rep_neg, rep_eq_rep0 hx]
+  have ha' := rep_mem_Ioc a
+  have ha1 : rep a ≠ 1 := by rwa [Ne, rep_eq_one_iff]
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    simp only [Multiset.map_cons, Multiset.filter_cons, Multiset.card_add, Multiset.card_cons,
+      Multiset.count_cons, hrep a ha] at ih ⊢
+    by_cases hx0 : x = 0
+    · subst hx0
+      have h₁ : ¬rep (-0 : AddCircle (1 : ℚ)) ≤ 1 - rep a := by
+        rw [neg_zero, rep_zero]
+        linarith [ha'.1]
+      have h₂ : ¬rep (0 : AddCircle (1 : ℚ)) ≤ rep a := by
+        rw [rep_zero]
+        exact fun h ↦ ha1 (le_antisymm ha'.2 h)
+      simp only [h₁, h₂, ha, ↓reduceIte, Multiset.card_zero]
+      push_cast
+      omega
+    have hx0' : ¬(0 : AddCircle (1 : ℚ)) = x := Ne.symm hx0
+    simp only [hrep x hx0, hx0', ↓reduceIte]
+    by_cases hxa : x = a
+    · subst hxa
+      simp only [le_refl, ↓reduceIte, Multiset.card_singleton]
+      push_cast
+      omega
+    simp only [Ne.symm hxa, ↓reduceIte]
+    rcases lt_or_gt_of_ne (by rwa [Ne, rep_inj] : rep x ≠ rep a) with hlt | hlt
+    · have h₁ : ¬1 - rep x ≤ 1 - rep a := by linarith
+      simp only [h₁, hlt.le, ↓reduceIte, Multiset.card_zero, Multiset.card_singleton]
+      push_cast
+      omega
+    · have h₁ : 1 - rep x ≤ 1 - rep a := by linarith
+      simp only [h₁, not_le.2 hlt, ↓reduceIte, Multiset.card_zero, Multiset.card_singleton]
+      push_cast
+      omega
+
+/-- Negation reflects the counting function: at the representative `rep (-a)` of the negative of
+a class `a`, the counting function of `-P` is
+`α.count a - β.count a - Z(rep a) + β.count 0 - α.count 0`. For `a ≠ 0` this representative is
+`1 - rep a`; the class `0` keeps its representative `1`, at which both counting functions vanish. -/
+theorem countingFunction_neg_rep_neg (a : AddCircle (1 : ℚ)) :
+    (-P).countingFunction (rep (-a)) =
+      P.α.count a - P.β.count a - P.countingFunction (rep a) + P.β.count 0 - P.α.count 0 := by
+  by_cases ha : a = 0
+  · subst ha
+    rw [neg_zero, rep_zero, countingFunction_of_one_le _ le_rfl,
+      countingFunction_of_one_le _ le_rfl]
+    ring
+  have hα := card_filter_rep_neg_le P.α ha
+  have hβ := card_filter_rep_neg_le P.β ha
+  rw [countingFunction_def, countingFunction_def, neg_α, neg_β, hα, hβ, card_α, card_β]
+  ring
 
 end TauCeti.Hypergeometric.Parameters
