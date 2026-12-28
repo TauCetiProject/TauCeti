@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -22,17 +21,9 @@ public section
 
 open CategoryTheory Limits TauCeti
 
-universe u v
+universe u
 
 namespace ModuleCat
-
-/-- Modules in universe `max u v` admit coproducts indexed by a type in universe `v`.
-Enable this locally when typeclass search does not infer the universe shrink. -/
-theorem hasCoproducts_shrink (R : Type*) [Ring R] :
-    HasCoproducts.{v} (ModuleCat.{max u v} R) := by
-  let : HasColimitsOfSize.{v, v} (ModuleCat.{max u v} R) :=
-    hasColimitsOfSizeShrink.{v, v, u, u} _
-  infer_instance
 
 /-- The regular module of a ring is compact for coproducts. -/
 theorem isCompactForCoproducts_ring (R : Type u) [Ring R] :

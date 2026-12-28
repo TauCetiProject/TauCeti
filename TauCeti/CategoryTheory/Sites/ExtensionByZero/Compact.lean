@@ -6,13 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Over.Extension
-public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
-public import Mathlib.CategoryTheory.Sites.ConstantSheaf
-public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
-public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Category.ModuleCat.Compact
 
 /-!
@@ -39,8 +33,8 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (U : C)
 /-- If sections over `U` preserve coproducts, then extension by zero of the constant
 sheaf on the slice over `U` takes compact coefficients to compact sheaves. -/
 theorem isCompactForCoproducts_sheafPullback_constantSheaf_of_isCompactForCoproducts
-    {A : Type*} [Category.{max u v} A] [Preadditive A] [HasCoproducts.{v} A]
-    [HasWeakSheafify J A] [HasWeakSheafify (J.over U) A]
+    {A : Type*} [Category.{max u v} A] [Preadditive A]
+    [(J.overPullback A U).IsRightAdjoint] [HasWeakSheafify (J.over U) A]
     {M : A} (hM : IsCompactForCoproducts M)
     [hU : ∀ I : Type (max u v), PreservesColimitsOfShape (Discrete I)
       ((sheafSections J A).obj (op U))] :
@@ -55,9 +49,9 @@ theorem isCompactForCoproducts_sheafPullback_constantSheaf_of_isCompactForCoprod
     ((constantSheafAdj (J.over U) A (Over.mkIdTerminal (X := U))).comp
       ((Over.forget U).sheafAdjunctionContinuous A (J.over U) J))
 
-attribute [local instance] ModuleCat.hasCoproducts_shrink
-
 variable (Λ : Type (max u v)) [Ring Λ]
+
+local instance : HasCoproducts.{v} (ModuleCat.{max u v} Λ) := hasCoproducts_shrink.{v, u}
 
 /-- If sections over `U` preserve coproducts, then extension by zero of the constant
 regular module sheaf on the slice over `U` is compact for coproducts. -/
