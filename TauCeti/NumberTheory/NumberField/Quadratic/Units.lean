@@ -56,6 +56,8 @@ subgroups.
   imaginary quadratic field in terms of its discriminant.
 * `TauCeti.NumberField.Units.eq_one_or_neg_one_of_isTotallyComplex`: apart from discriminants
   `-3` and `-4`, the only units of an imaginary quadratic field are `±1`.
+* `TauCeti.NumberField.mem_range_algebraMap_of_pow_three_mem_range`: apart from discriminant `-3`,
+  an element of a quadratic field with rational cube is rational.
 -/
 
 public section
@@ -195,5 +197,61 @@ theorem eq_one_or_neg_one_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank
     ⟨u, torsion_eq_top_of_isTotallyComplex hK ▸ Subgroup.mem_top u⟩
 
 end Units
+
+/-- **Rational cubes in a quadratic field.** In a quadratic field `K` of discriminant other than
+`-3`, an element whose cube is rational is itself rational. Otherwise `1, x` is a basis of `K` over
+`ℚ`; writing `x² = a + b x`, the rationality of `x³ = a b + (a + b²) x` forces `a = -b²`, so that
+`x / b` is a primitive sixth root of unity, and only `ℚ(√-3)` contains one
+(`TauCeti.NumberField.Units.torsionOrder_eq_of_finrank_eq_two`). The hypothesis on the
+discriminant is needed: in `ℚ(√-3)`, the primitive cube roots of unity have cube `1`. -/
+theorem mem_range_algebraMap_of_pow_three_mem_range (hK : finrank ℚ K = 2) (hD : discr K ≠ -3)
+    {x : K} (hx : x ^ 3 ∈ (algebraMap ℚ K).range) : x ∈ (algebraMap ℚ K).range := by
+  by_contra hxq
+  obtain ⟨q, hq⟩ := hx
+  -- `1, x` is a basis of `K` over `ℚ`, so `x² = a + b x` for some rationals `a, b`.
+  have hli : LinearIndependent ℚ ![1, x] := by
+    refine LinearIndependent.pair_iff.mpr fun s t hst ↦ ?_
+    by_cases ht : t = 0
+    · subst ht
+      simpa using hst
+    · refine absurd ⟨-s / t, ?_⟩ hxq
+      rw [Algebra.smul_def, Algebra.smul_def, mul_one] at hst
+      rw [map_div₀, map_neg, div_eq_iff ((_root_.map_ne_zero _).mpr ht)]
+      linear_combination -hst
+  have hspan := hli.span_eq_top_of_card_eq_finrank (by simp [hK])
+  obtain ⟨c, hc⟩ := Submodule.mem_span_range_iff_exists_fun ℚ |>.mp
+    (hspan ▸ Submodule.mem_top (x := x ^ 2))
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Algebra.smul_def,
+    mul_one] at hc
+  set a := algebraMap ℚ K (c 0)
+  set b := algebraMap ℚ K (c 1)
+  -- `x³ = a b + (a + b²) x` is rational, so `a + b² = 0`.
+  have hab : a + b ^ 2 = 0 := by
+    by_contra hne
+    refine hxq ⟨(q - c 0 * c 1) / (c 0 + c 1 ^ 2), ?_⟩
+    rw [map_div₀, map_sub, map_mul, map_add, map_pow, hq, div_eq_iff hne]
+    linear_combination (-x - b) * hc
+  -- Then `ζ = x / b` satisfies `ζ² - ζ + 1 = 0`.
+  have hb : b ≠ 0 := by
+    rintro hb
+    refine hxq ⟨0, ?_⟩
+    rw [map_zero, eq_comm, ← pow_eq_zero_iff two_ne_zero]
+    linear_combination -hc + hab + (x - b) * hb
+  set ζ := x / b
+  have hζ : ζ ^ 2 - ζ + 1 = 0 := by
+    simp only [ζ, div_pow]
+    field_simp
+    linear_combination -hc + hab
+  -- A primitive sixth root of unity lies only in `ℚ(√-3)`, whose discriminant is `-3`.
+  have h4 : ζ ^ 4 = 1 := by
+    have h6 : ζ ^ 6 = 1 := by linear_combination (ζ ^ 4 + ζ ^ 3 - ζ - 1) * hζ
+    have hζt := (isOfFinOrder_iff_pow_eq_one.mpr ⟨6, by norm_num, h6⟩).pow_torsionOrder_eq_one
+    rw [Units.torsionOrder_eq_of_finrank_eq_two hK] at hζt
+    split_ifs at hζt
+    · exact hζt
+    · rw [show ζ ^ 4 = (ζ ^ 2) ^ 2 by ring, hζt, one_pow]
+  have h3 : (3 : K) = 0 := by
+    linear_combination (1 - (ζ - 2) * ζ * (ζ + 1)) * hζ + (ζ - 2) * h4
+  exact three_ne_zero h3
 
 end TauCeti.NumberField
