@@ -14,6 +14,7 @@ import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Order.Filter.Extr
 
 /-!
 # Source coding bounds for prefix codes
@@ -186,15 +187,11 @@ theorem exists_isPrefixCode_expectedLength_eq_minExpectedLength [Nontrivial α] 
       by_cases ha : μ.real (X ⁻¹' {a}) = 0 <;> simp [ha]
   obtain ⟨⟨c, hc, hcT⟩, hcle⟩ : sInf T ∈ T :=
     Set.Nonempty.csInf_mem ⟨_, ⟨c₀, hc₀, rfl⟩, le_rfl⟩ hTfin
+  have hmin : IsMinOn id S (sInf T) :=
+    (isMinOn_sublevel_iff (f := id) (S := S) hcle).1 fun _ hL ↦ csInf_le hTfin.bddBelow hL
+  have hleast : IsLeast S (sInf T) := ⟨⟨c, hc, hcT⟩, fun _ hL ↦ hmin hL⟩
   refine ⟨c, hc, ?_⟩
-  have hleast : IsLeast S (μ.expectedLength X c) := by
-    refine ⟨⟨c, hc, rfl⟩, ?_⟩
-    rintro _ ⟨c', hc', rfl⟩
-    rw [hcT]
-    by_cases h' : μ.expectedLength X c' ≤ μ.expectedLength X c₀
-    · exact csInf_le hTfin.bddBelow ⟨⟨c', hc', rfl⟩, h'⟩
-    · exact (Set.mem_Iic.1 hcle).trans (not_le.1 h').le
-  rw [minExpectedLength_def, ← hS, hleast.csInf_eq]
+  rw [minExpectedLength_def, ← hS, hleast.csInf_eq, hcT]
 
 end MeasureTheory.Measure
 
