@@ -77,6 +77,13 @@ theorem lukasiewiczPath_eq_forestWalk (hx : x ∈ PiNat.wordCylinder w) {j : ℕ
       simp [PiNat.mem_wordCylinder_iff.1 hx i (hi.trans_le hj), hi.trans_le hj]) hj
   simpa using h.symm
 
+/-- On a word that `x` starts with, the heights coded by the word are those coded by `x`. -/
+theorem forestHeight_getD_eq_forestHeight (hx : x ∈ PiNat.wordCylinder w) {k : ℕ}
+    (hk : k ≤ w.length) : forestHeight (fun j ↦ w.getD j 0) k = forestHeight x k :=
+  dependsOn_forestHeight k fun j hj ↦ by
+    have hj' : j < w.length := (Set.mem_Iio.1 hj).trans_le hk
+    simp [PiNat.mem_wordCylinder_iff.1 hx j hj', hj']
+
 /-- A word that `x` starts with is a forest code for `r` exactly when its length is the first time
 at which the walk of `x` equals `-r`. -/
 theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :

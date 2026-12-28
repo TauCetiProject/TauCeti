@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of module connections
@@ -131,10 +132,7 @@ theorem IsHorizontal.baseChange {N : Type*} [AddCommMonoid N] [Module A N]
   intro m
   simp only [LinearMap.baseChange_tmul, baseChange_tmul, hf, Derivation.map_one_eq_zero,
     tmul_zero, add_zero]
-  generalize c m = t
-  induction t using TensorProduct.inductionOn with
-  | tmul x ω => simp
-  | add x y hx hy => simp [tmul_add, hx, hy]
+  exact (rTensor_baseChange_lTensor_distribBaseChange φ f 1 (c m)).symm
 
 /-- The canonical map `m ↦ 1 ⊗ m` from a module with connection to its pullback is semilinearly
 horizontal along `ω ↦ φ (1 ⊗ ω)`. -/

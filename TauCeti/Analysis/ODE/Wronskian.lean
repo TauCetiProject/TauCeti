@@ -45,9 +45,14 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   preconnected open set is constant.
 * `TauCeti.wronskian_eq_of_iteratedDeriv_eq_mul`: the same for `C²` solutions, with the equation
   written with `iteratedDeriv 2` and the Wronskian with `deriv`.
-* `TauCeti.wronskian_mul_eq_add_of_iteratedDeriv_eq_mul`: for three `C²` solutions,
+* `TauCeti.wronskian_mul_eq_add_of_hasDerivAt`,
+  `TauCeti.wronskian_mul_eq_add_of_iteratedDeriv_eq_mul`: for three solutions,
   `𝒲{g, h} f = 𝒲{f, h} g + 𝒲{g, f} h` with the Wronskians `𝒲{u, w} = u w' - u' w` taken at any one
-  point, so two solutions with invertible Wronskian span all solutions.
+  point, for derivatives given by functions and for `C²` solutions.
+* `TauCeti.exists_eqOn_of_wronskian_ne_zero`,
+  `TauCeti.exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero`: two solutions with nonzero
+  Wronskian span all solutions, for derivatives given by functions and for a solution of the
+  equation written with `deriv`.
 * `TauCeti.wronskian_eq_one_of_hasDerivAt`: the Wronskian of the fundamental pair is one.
 * `TauCeti.wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc`: for functions `C²` on `(a, b)`,
   continuous on `[a, b]` together with their derivatives, that solve `f'' = q f` on `(a, b)`, the
@@ -170,6 +175,53 @@ theorem wronskian_eq_of_hasDerivAt (hs : IsOpen s) (hs' : IsPreconnected s)
     (fun r hr ↦ (hderiv r hr).differentiableAt.differentiableWithinAt)
     (fun r hr ↦ (hderiv r hr).deriv) ht ha
 
+/-- **Three solutions of `w'' = q w`**, with derivatives given by functions: for solutions `f`, `g`,
+`h` on a preconnected open set `s`, and `x, y ∈ s`,
+`𝒲{g, h}(y) f(x) = 𝒲{f, h}(y) g(x) + 𝒲{g, f}(y) h(x)`, where `𝒲{u, w} = u w' - u' w`. -/
+theorem wronskian_mul_eq_add_of_hasDerivAt {f' g' h' : 𝕜 → 𝔸} (hs : IsOpen s)
+    (hs' : IsPreconnected s)
+    (hf : ∀ t ∈ s, HasDerivAt f (f' t) t) (hf' : ∀ t ∈ s, HasDerivAt f' (q t * f t) t)
+    (hg : ∀ t ∈ s, HasDerivAt g (g' t) t) (hg' : ∀ t ∈ s, HasDerivAt g' (q t * g t) t)
+    (hh : ∀ t ∈ s, HasDerivAt h (h' t) t) (hh' : ∀ t ∈ s, HasDerivAt h' (q t * h t) t)
+    {x y : 𝕜} (hx : x ∈ s) (hy : y ∈ s) :
+    (g y * h' y - g' y * h y) * f x =
+      (f y * h' y - f' y * h y) * g x + (g y * f' y - g' y * f y) * h x := by
+  linear_combination -(f x) * wronskian_eq_of_hasDerivAt hs hs' hh hh' hg hg' hx hy +
+    g x * wronskian_eq_of_hasDerivAt hs hs' hh hh' hf hf' hx hy +
+    h x * wronskian_eq_of_hasDerivAt hs hs' hf hf' hg hg' hx hy
+
+/-- **Two solutions of `w'' = q w` with nonzero Wronskian span all solutions**, on a preconnected
+open set and with values in a normed field. The Wronskian is constant, so it is enough that it is
+nonzero at one point. -/
+theorem exists_eqOn_of_wronskian_ne_zero {F : Type*} [NormedField F] [NormedAlgebra 𝕜 F]
+    {q f f' g g' h h' : 𝕜 → F} (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hf : ∀ t ∈ s, HasDerivAt f (f' t) t) (hf' : ∀ t ∈ s, HasDerivAt f' (q t * f t) t)
+    (hg : ∀ t ∈ s, HasDerivAt g (g' t) t) (hg' : ∀ t ∈ s, HasDerivAt g' (q t * g t) t)
+    (hh : ∀ t ∈ s, HasDerivAt h (h' t) t) (hh' : ∀ t ∈ s, HasDerivAt h' (q t * h t) t)
+    {a : 𝕜} (ha : a ∈ s) (hW : g a * h' a - g' a * h a ≠ 0) :
+    ∃ A B : F, EqOn f (fun x ↦ A * g x + B * h x) s := by
+  refine ⟨(f a * h' a - f' a * h a) / (g a * h' a - g' a * h a),
+    (g a * f' a - g' a * f a) / (g a * h' a - g' a * h a), fun x hx ↦ ?_⟩
+  dsimp only
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hW, mul_comm]
+  exact wronskian_mul_eq_add_of_hasDerivAt hs hs' hf hf' hg hg' hh hh' hx ha
+
+/-- **Two solutions of `w'' = q w` with nonzero Wronskian span all solutions**, for a solution `f`
+of the equation written with `deriv`. Only differentiability of `f` and `deriv f` on the set is
+assumed, and no regularity of `q`. -/
+theorem exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero {F : Type*} [NormedField F]
+    [NormedAlgebra 𝕜 F] {q f g g' h h' : 𝕜 → F} (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hf : DifferentiableOn 𝕜 f s) (hf' : DifferentiableOn 𝕜 (deriv f) s)
+    (hfq : ∀ t ∈ s, deriv (deriv f) t = q t * f t)
+    (hg : ∀ t ∈ s, HasDerivAt g (g' t) t) (hg' : ∀ t ∈ s, HasDerivAt g' (q t * g t) t)
+    (hh : ∀ t ∈ s, HasDerivAt h (h' t) t) (hh' : ∀ t ∈ s, HasDerivAt h' (q t * h t) t)
+    {a : 𝕜} (ha : a ∈ s) (hW : g a * h' a - g' a * h a ≠ 0) :
+    ∃ A B : F, EqOn f (fun x ↦ A * g x + B * h x) s :=
+  exists_eqOn_of_wronskian_ne_zero hs hs'
+    (fun _ ht ↦ (hf.differentiableAt (hs.mem_nhds ht)).hasDerivAt)
+    (fun t ht ↦ hfq t ht ▸ (hf'.differentiableAt (hs.mem_nhds ht)).hasDerivAt)
+    hg hg' hh hh' ha hW
+
 /-- **The Wronskian of `C²` solutions is constant.** For two solutions `u`, `w` of `w'' = q w`,
 `C²` on a preconnected open set `s`, the Wronskian `u w' - u' w` takes the same value at any two
 points of `s`. No continuity of `q` is needed. -/
@@ -193,11 +245,14 @@ theorem wronskian_mul_eq_add_of_iteratedDeriv_eq_mul (hs : IsOpen s) (hs' : IsPr
     (hh : ContDiffOn 𝕜 2 h s) (hhq : ∀ x ∈ s, iteratedDeriv 2 h x = q x * h x) {x y : 𝕜}
     (hx : x ∈ s) (hy : y ∈ s) :
     (g y * deriv h y - deriv g y * h y) * f x =
-      (f y * deriv h y - deriv f y * h y) * g x + (g y * deriv f y - deriv g y * f y) * h x := by
-  rw [← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hg hgq hh hhq hx hy,
-    ← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hf hfq hh hhq hx hy,
-    ← wronskian_eq_of_iteratedDeriv_eq_mul hs hs' hg hgq hf hfq hx hy]
-  ring
+      (f y * deriv h y - deriv f y * h y) * g x + (g y * deriv f y - deriv g y * f y) * h x :=
+  wronskian_mul_eq_add_of_hasDerivAt hs hs'
+    (fun _ ht ↦ (hf.hasDerivAt_and_hasDerivAt_deriv hs ht).1)
+    (fun t ht ↦ hfq t ht ▸ (hf.hasDerivAt_and_hasDerivAt_deriv hs ht).2)
+    (fun _ ht ↦ (hg.hasDerivAt_and_hasDerivAt_deriv hs ht).1)
+    (fun t ht ↦ hgq t ht ▸ (hg.hasDerivAt_and_hasDerivAt_deriv hs ht).2)
+    (fun _ ht ↦ (hh.hasDerivAt_and_hasDerivAt_deriv hs ht).1)
+    (fun t ht ↦ hhq t ht ▸ (hh.hasDerivAt_and_hasDerivAt_deriv hs ht).2) hx hy
 
 /-- The Wronskian `ψ φ' - φ ψ'` of the fundamental pair of solutions of `f'' = q f` at `a`, with
 `φ(a) = 0`, `φ'(a) = 1` and `ψ(a) = 1`, is identically one. The value `ψ'(a)` is irrelevant,

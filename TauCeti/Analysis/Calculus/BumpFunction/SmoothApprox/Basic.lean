@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 
 /-!
@@ -22,7 +23,9 @@ For finite-dimensional values, data which are Lipschitz only on a neighbourhood 
 have smooth approximations, uniformly close on the compact set, whose derivatives are bounded at
 its points by the same Lipschitz constant, and by the smaller Lipschitz constants near each point
 (`LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le_ball`,
-`LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`).
+`LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`). The local version
+`IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith` only needs a bound for the
+Lipschitz constants near each point of the compact set.
 `LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto` gives a pointwise approximation sequence
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
 `Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist` separates two sets at distance at least `d`
@@ -301,3 +304,26 @@ theorem LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn [FiniteDimensiona
     filter_upwards [(tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 δ hδ] with j hj
     exact hgL j x hx L (hL.mono
       ((ball_subset_ball ((min_le_right _ _).trans hj.le)).trans hδV))
+
+/-- **Smooth approximation with local Lipschitz constants**: let `s` be compact, and let `ρ` be such
+that, for every `x ∈ s`, every `L > ρ x` is a Lipschitz constant of `f` near `x`. Then `f` is the
+uniform limit on `s` of smooth maps `g j` within any given `δ > 0` of `f` on `s`, whose derivatives
+are uniformly bounded on `s`, and at each `x ∈ s` are bounded by any given `L > ρ x` for large `j`.
+-/
+theorem IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith [FiniteDimensional ℝ F]
+    {s : Set E} (hs : IsCompact s) {ρ : E → ℝ≥0}
+    (hf : ∀ x ∈ s, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (M : ℝ≥0) (g : ℕ → E → F), (∀ j, ContDiff ℝ ∞ (g j)) ∧ TendstoUniformlyOn g f atTop s ∧
+      (∀ j, ∀ x ∈ s, ‖fderiv ℝ (g j) x‖ ≤ M) ∧ (∀ j, ∀ x ∈ s, ‖g j x - f x‖ ≤ δ) ∧
+      ∀ x ∈ s, ∀ L : ℝ≥0, ρ x < L → ∀ᶠ j in atTop, ‖fderiv ℝ (g j) x‖ ≤ L := by
+  obtain ⟨M, U, hU, hfU⟩ := hs.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
+    ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
+  obtain ⟨g, hg, hgf, hgM, hgρ⟩ := hfU.exists_seq_contDiff_tendstoUniformlyOn hs hU
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hgf δ hδ)
+  refine ⟨M, fun j ↦ g (j + N), fun j ↦ hg _, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
+      (tendsto_add_atTop_nat N).eventually (Metric.tendstoUniformlyOn_iff.1 hgf ε hε),
+    fun j ↦ hgM _, fun j x hx ↦ ?_, fun x hx L hL ↦ ?_⟩
+  · rw [← dist_eq_norm, dist_comm]
+    exact (hN _ (Nat.le_add_left N j) x hx).le
+  · obtain ⟨V, hV, hfV⟩ := hf x hx L hL
+    exact (tendsto_add_atTop_nat N).eventually (hgρ x hx L V hV hfV)
