@@ -304,11 +304,7 @@ family `L` of functionals separates that kernel, then finitely many members of `
 separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
 image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
 not be finite-dimensional, the target of `P` is only an additive monoid, and no cardinality
-assumption is made on the index type.
-
-The common kernels of the finite subfamilies form an antitone family indexed by `Finset ι`, and
-`Submodule.exists_forall_inf_eq_inf_iInf_of_antitone` shows that their traces on the Artinian
-kernel of `P` stabilize. -/
+assumption is made on the index type. -/
 theorem exists_finset_forall_eq_of_separating_ker {ι U : Type*} [AddCommMonoid U] [Module K U]
     (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
     (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
