@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Creates
+public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Basic
 
 /-!
@@ -17,9 +19,13 @@ preserves the limit of the underlying diagram `K`, then the point `L` of a limit
 isomorphisms `h ⊙ₗ L ≅ L`, because `h ⊙ₗ L` is a limit of the twisted diagram, which is
 isomorphic to `K`. The case of colimits is dual.
 
-For an action of a group all action functors are equivalences, so the hypothesis always holds:
-the category of equivariant objects has all limits and colimits that `C` has, and the forgetful
-functor preserves them.
+For a group action every action functor is an equivalence. For each shape, equivariant objects
+therefore have the limits and colimits of that shape that `C` has.
+
+* `hasFiniteLimits` and `preservesFiniteLimits_forget` give finite limits and their preservation
+  by the forgetful functor for a group action when `C` has finite limits.
+* `hasFiniteColimits` and `preservesFiniteColimits_forget` give the dual results when `C` has
+  finite colimits.
 
 ## References
 
@@ -240,5 +246,29 @@ instance hasColimitsOfShape [∀ c : Discrete H, PreservesColimitsOfShape J (act
   hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape (forget H C)
 
 end Shape
+
+section Finite
+
+variable (G : Type*) [Group G] (C : Type*) [Category* C] [MonoidalLeftAction (Discrete G) C]
+
+/-- For a group action, equivariant objects have finite limits if `C` does. -/
+instance hasFiniteLimits [HasFiniteLimits C] : HasFiniteLimits (EquivariantObject G C) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- For a group action, the forgetful functor preserves finite limits if `C` has them. -/
+instance preservesFiniteLimits_forget [HasFiniteLimits C] :
+    PreservesFiniteLimits (forget G C) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- For a group action, equivariant objects have finite colimits if `C` does. -/
+instance hasFiniteColimits [HasFiniteColimits C] : HasFiniteColimits (EquivariantObject G C) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- For a group action, the forgetful functor preserves finite colimits if `C` has them. -/
+instance preservesFiniteColimits_forget [HasFiniteColimits C] :
+    PreservesFiniteColimits (forget G C) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+end Finite
 
 end TauCeti.EquivariantObject
