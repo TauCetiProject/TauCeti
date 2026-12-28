@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Basic
 public import TauCeti.Probability.Determinantal.SpectralForm
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
@@ -36,6 +37,9 @@ the spectrum of `T` lies in `[0, 1]` exactly when every eigenvalue is at most `1
 
 * `TauCeti.SpectralForm.inner_eigenvector`, `TauCeti.SpectralForm.orthonormal_eigenvector`: the
   eigenvectors of nonzero eigenvalue are orthonormal.
+* `TauCeti.SpectralForm.memLp`: the kernel is square-integrable on `W × W`.
+* `TauCeti.SpectralForm.exists_isKernelOperatorL2`: the kernel admits an integral operator on
+  `L²(μ|W)` for s-finite `μ`.
 * `TauCeti.SpectralForm.hasSum_rankOne`: `T = ∑ₖ λₖ |φₖ⟩⟨φₖ|` in operator norm.
 * `TauCeti.SpectralForm.isPositive`: `T` is positive.
 * `TauCeti.SpectralForm.nuclearENorm_eq_tsum`: `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`.
@@ -96,14 +100,11 @@ theorem orthonormal_eigenvector :
     simpa only [Subtype.ext_iff] using F.inner_eigenvector i.property j.property
 
 /-- An eigenvector of nonzero eigenvalue has norm `1`. -/
-theorem norm_eigenvector {k : ℕ} (hk : F.eigenvalue k ≠ 0) : ‖F.eigenvector k‖ = 1 := by
-  have h := F.inner_eigenvector hk hk
-  simp only [↓reduceIte, inner_self_eq_norm_sq_to_K] at h
-  have h' : ‖F.eigenvector k‖ ^ 2 = 1 := by exact_mod_cast h
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h'
+theorem norm_eigenvector {k : ℕ} (hk : F.eigenvalue k ≠ 0) : ‖F.eigenvector k‖ = 1 :=
+  F.orthonormal_eigenvector.1 ⟨k, hk⟩
 
 /-- The weights `λₖ ‖φₖ‖²` of the expansion are the eigenvalues. -/
-theorem eigenvalue_mul_norm_eigenvector_sq (k : ℕ) :
+@[simp] theorem eigenvalue_mul_norm_eigenvector_sq (k : ℕ) :
     F.eigenvalue k * ‖F.eigenvector k‖ ^ 2 = F.eigenvalue k := by
   by_cases hk : F.eigenvalue k = 0
   · rw [hk, zero_mul]
@@ -145,7 +146,20 @@ private theorem tsum_kernelTerm_ae_eq (hW : MeasurableSet W) :
     with z hz hz1 hz2
   simpa only [hz] using F.hasSum z.1 hz1 z.2 hz2
 
+include F in
+/-- A kernel with a spectral form on a measurable window is square-integrable there. -/
+theorem memLp (hW : MeasurableSet W) :
+    MemLp (fun z ↦ K z.1 z.2) 2 ((μ.restrict W).prod (μ.restrict W)) :=
+  (Lp.memLp _).ae_eq (F.tsum_kernelTerm_ae_eq hW)
+
 variable [SFinite μ] {T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W)}
+
+include F in
+/-- A kernel with a spectral form on a measurable window admits an integral operator. -/
+theorem exists_isKernelOperatorL2 (hW : MeasurableSet W) :
+    ∃ T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W),
+      IsKernelOperatorL2 T fun z ↦ K z.1 z.2 :=
+  ⟨_, isKernelOperatorL2_integralOperatorL2_toLp (F.memLp hW)⟩
 
 /-- **The spectral expansion of the integral operator**: an integral operator `T` of a kernel
 with a spectral form on a measurable window `W` is `∑ₖ λₖ |φₖ⟩⟨φₖ|`, the series converging in
@@ -215,19 +229,10 @@ operator, `T φₖ = λₖ φₖ`. -/
 theorem apply_eigenvector (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2)
     {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     T (F.eigenvector k) = (F.eigenvalue k : 𝕜) • F.eigenvector k := by
-  have h := (F.hasSum_rankOne hW hT).mapL (ContinuousLinearMap.apply 𝕜 _ (F.eigenvector k))
-  simp only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply] at h
-  refine h.unique ?_
-  convert hasSum_ite_eq k ((F.eigenvalue k : 𝕜) • F.eigenvector k) using 2 with j
-  by_cases hj : F.eigenvalue j = 0
-  · rw [hj, RCLike.ofReal_zero, zero_smul]
-    split_ifs with hjk
-    · rw [← hjk, hj, RCLike.ofReal_zero, zero_smul]
-    · rfl
-  · rw [F.inner_eigenvector hj hk]
-    split_ifs with hjk
-    · rw [hjk, one_smul]
-    · rw [zero_smul, smul_zero]
+  have hs := (hasSum_subtype_iff_of_support_subset (s := {k | F.eigenvalue k ≠ 0})
+    fun k hk h0 ↦ hk (by simp [h0])).2 (F.hasSum_rankOne hW hT)
+  exact F.orthonormal_eigenvector.apply_eq_of_hasSum_smul_rankOne
+    (c := fun i ↦ (F.eigenvalue i : 𝕜)) (f := fun i ↦ F.eigenvector i) hs ⟨k, hk⟩
 
 /-- Each nonzero eigenvalue `λₖ` lies in the real spectrum of the integral operator. -/
 theorem eigenvalue_mem_spectrum (hW : MeasurableSet W)
