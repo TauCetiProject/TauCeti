@@ -53,6 +53,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   integrand between any two real points, and
   `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
   weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
+* `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one` — interval integrability of the beta
+  integrand between `0` and `x < 1` for `0 < a` and every real `b`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
 * `TauCeti.intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one` and
@@ -130,13 +132,13 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 
 The proof of `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` transposes the argument of
 Mathlib's `Complex.betaIntegral_convergent` and `Complex.betaIntegral_convergent_left` to the
-real-valued setting: split `[0, 1]` at `1 / 2` and handle each endpoint singularity with
-`intervalIntegral.intervalIntegrable_rpow'` against a factor that is continuous there, obtaining
-the right half from the left one by the reflection `t ↦ 1 - t`; outside `[0, 1]` the factor
-not being integrated is continuous, so the same lemma gives the remaining pieces. The proof of
-`TauCeti.integral_rpow_mul_one_sub_rpow` adapts the normalization argument for
-`ProbabilityTheory.betaMeasure` in Mathlib, `ProbabilityTheory.lintegral_betaPDF_eq_one`:
-descend from `Complex.betaIntegral` by taking real parts.
+real-valued setting: `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one` handles the
+singularity at `0` with `intervalIntegral.intervalIntegrable_rpow'` against a factor that is
+continuous away from `1`, and the reflection `t ↦ 1 - t` turns it into the statement at `1`; the
+two are joined at `1 / 2`. The proof of `TauCeti.integral_rpow_mul_one_sub_rpow` adapts the
+normalization argument for `ProbabilityTheory.betaMeasure` in Mathlib,
+`ProbabilityTheory.lintegral_betaPDF_eq_one`: descend from `Complex.betaIntegral` by taking real
+parts.
 
 The substitution `u = t ^ p` carries the open unit interval onto itself and is run through
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul`, like the changes of variables below.
@@ -164,57 +166,32 @@ open Filter MeasureTheory ProbabilityTheory Set
 
 variable {a b x : ℝ}
 
+/-- The beta integrand `t ^ (a - 1) * (1 - t) ^ (b - 1)` is interval integrable between `0` and any
+`x < 1` when `0 < a`. As the interval does not reach the singularity at `1`, the parameter `b` may
+be any real number. For `x < 0`, the first factor uses Mathlib's `Real.rpow` convention for negative
+bases. -/
+theorem intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one (ha : 0 < a) (b : ℝ) (hx : x < 1) :
+    IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 x :=
+  (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn
+    (ContinuousOn.rpow_const (by fun_prop) fun _ ht =>
+      .inl (sub_pos.2 (ht.2.trans_lt (max_lt one_pos hx))).ne')
+
 /-- The integrand `t ^ (a - 1) * (1 - t) ^ (b - 1)` of Euler's beta integral is interval
 integrable between any two real points when `0 < a` and `0 < b`. Outside `[0, 1]`, the factors
 use Mathlib's `Real.rpow` convention for negative bases. -/
 theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v : ℝ} :
     IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume u v := by
   -- only the singularity at `0` needs an argument; the one at `1` is its mirror image
-  have half : ∀ p q : ℝ, 0 < p →
-      IntervalIntegrable (fun t : ℝ => t ^ (p - 1) * (1 - t) ^ (q - 1)) volume 0 (1 / 2) := by
-    intro p q hp
-    refine (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn ?_
-    refine ContinuousOn.rpow_const (by fun_prop) fun t ht => Or.inl ?_
-    rw [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2)] at ht
-    have ht1 : t < 1 := by linarith [ht.2]
-    exact sub_ne_zero_of_ne ht1.ne'
-  have key : IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 1 := by
-    have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
-    have hright := (half b a hb).comp_sub_left 1
-    simp only [sub_zero, sub_sub_cancel] at hright
-    have hmul : (fun t : ℝ => (1 - t) ^ (b - 1) * t ^ (a - 1)) =
-        fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1) := by
-      ext t
-      rw [mul_comm]
-    rw [hhalf, hmul] at hright
-    exact (half a b ha).trans hright.symm
-  have left (x : ℝ) (hx : x ≤ 0) :
-      IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 x := by
-    have h : IntervalIntegrable (fun t : ℝ => t ^ (a - 1)) volume x 0 :=
-      intervalIntegral.intervalIntegrable_rpow' (by linarith)
-    refine (h.mul_continuousOn
-      (ContinuousOn.rpow_const (by fun_prop) fun t ht => Or.inl ?_)).symm
-    rw [uIcc_of_le hx] at ht
-    linarith [ht.2]
-  have right (x : ℝ) (hx : 1 ≤ x) :
+  have from_one {x : ℝ} (hx : 0 < x) :
       IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 1 x := by
-    have h0 : IntervalIntegrable (fun t : ℝ => t ^ (b - 1)) volume (1 - 1) (1 - x) :=
-      intervalIntegral.intervalIntegrable_rpow' (by linarith)
-    have h := h0.comp_sub_left 1
-    simp only [sub_self, sub_zero, sub_sub_cancel] at h
-    refine h.continuousOn_mul (g := fun t : ℝ => t ^ (a - 1))
-      (ContinuousOn.rpow_const (by fun_prop) fun t ht => Or.inl ?_)
-    rw [uIcc_of_le hx] at ht
-    linarith [ht.1]
+    simpa [mul_comm] using (intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one hb a
+      (sub_lt_self 1 hx)).comp_sub_left 1
   have from_zero (x : ℝ) :
       IntervalIntegrable (fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) volume 0 x := by
-    rcases le_total x 0 with hx | hx
-    · exact left x hx
-    rcases le_total x 1 with hx1 | hx1
-    · refine key.mono_set (uIcc_subset_uIcc left_mem_uIcc ?_)
-      rw [uIcc_of_le zero_le_one]
-      exact ⟨hx, hx1⟩
-    · exact key.trans (right x hx1)
+    rcases lt_or_ge x 1 with hx | hx
+    · exact intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one ha b hx
+    · exact ((intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one ha b one_half_lt_one).trans
+        (from_one one_half_pos).symm).trans (from_one (one_pos.trans_le hx))
   exact (from_zero u).symm.trans (from_zero v)
 
 /-- The weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1` is integrable on

@@ -1,0 +1,316 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.Solvable
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
+
+/-!
+# Conjugacy of diagonalizable subgroups of solvable groups
+
+Let `G` be a smooth connected solvable affine group of finite type over an algebraically closed
+field `k`, and let `N` be a smooth connected unipotent normal subgroup of `G`. This file proves that
+two homomorphisms `u` and `s` from a diagonalizable group `D` to `G` that agree modulo `N` are
+conjugate by a rational point of `N`. Hence, if `T` is a closed subgroup that maps isomorphically
+onto the quotient of `G` by its unipotent radical `U`, every diagonalizable closed subgroup of `G`
+is conjugate into `T` by a rational point of `U`. There is no hypothesis on the characteristic, and
+`D` may be nonreduced or disconnected. For a group in characteristic zero that need not be solvable,
+see `TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`.
+
+The proof is by induction on `N`. If `N` is nontrivial, there is a homomorphism `x : N → 𝔾ₐ` with
+nonzero differential on which `G` acts through a character `χ`
+(`TauCeti.HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight`). The ratio `n = u s⁻¹`
+is a crossed homomorphism `D → N`, so `x ∘ n` is a crossed homomorphism from `D` to `𝔾ₐ`, twisted by
+`χ ∘ s`. As `D` is diagonalizable, it is a coboundary. As `k` is algebraically closed, a conjugate
+of `u` by a rational point of `N` therefore agrees with `s` modulo the kernel `K` of `x`, which is
+normal in `G`, and smooth because the differential of `x` is nonzero. The group `K` may be
+disconnected, but `u` and `s` agree even modulo its identity component `K°`
+(`TauCeti.mul_inv_mem_quotientPointsSubgroup_identityComponent`). The induction hypothesis applies
+to `K°`.
+
+Coordinate rings reverse arrows: a homomorphism `D → G` is a bialgebra homomorphism out of the
+coordinate algebra of `G`, regarded as a point of `G` with values in the coordinate algebra `B` of
+`D`, and `D` is diagonalizable when `B` is spanned by its group-like elements.
+
+## Main declarations
+
+* `TauCeti.exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup`: two homomorphisms from a
+  diagonalizable group that agree modulo a smooth connected unipotent normal subgroup are conjugate
+  by one of its rational points.
+* `TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso_of_isSolvable`: diagonalizable
+  subgroups are conjugate into a complement of the unipotent radical.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 16.33(d), p. 336.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), Theorem 10.6.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u
+
+variable {k : Type u} [Field k]
+
+section Step
+
+variable {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k G}
+
+/-- Let `x : N → 𝔾ₐ` be a homomorphism on which `G` acts through `χ`. The value of `x` on the
+crossed homomorphism `u s⁻¹` is a coboundary. -/
+private theorem exists_apply_mul_inv_eq_smul (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
+    (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
+    (hweight : HopfIdeal.HasWeight I f χ)
+    {B : Type u} [CommRing B] [Bialgebra k B]
+    (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
+    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+      CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :
+    ∃ β : k, (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f = β • (1 - s χ) := by
+  have hl := CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup G.obj I
+    (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] B) h
+  have hr := CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup G.obj I
+    (Algebra.TensorProduct.includeRight : B →ₐ[k] B ⊗[k] B) h
+  let S := AlgHom.mapValue (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] B)
+    (toConv s.toAlgHom)
+  have hc := (CommHopfAlgCat.quotientPointsSubgroup_normal G.obj I hI _).conj_mem _ hr S
+  -- At the universal pair of points, the crossed homomorphism identity for `u s⁻¹` reads
+  -- `Δ x = x ⊗ 1 + s χ ⊗ x`, for the value `x` of `f` at `u s⁻¹`.
+  have hcomul : Coalgebra.comul (R := k) ((toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f) =
+      (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f ⊗ₜ[k] (1 : GroupLike k B).val +
+        s χ ⊗ₜ[k] (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f := by
+    have h := congr(($(BialgHom.mapValue_comulAlgHom_mul_inv u s)).ofConv f)
+    rw [HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hl hc, hweight.conj_apply S hr] at h
+    simp only [S, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+      Bialgebra.comulAlgHom_apply, BialgHom.coe_toAlgHom, Algebra.TensorProduct.includeLeft_apply,
+      Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+      mul_one] at h
+    rw [h, GroupLike.val_one]
+  obtain ⟨β, hβ⟩ :=
+    Subcoalgebra.exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hB
+      1 hcomul
+  exact ⟨β, by rw [hβ, GroupLike.val_one]⟩
+
+/-- Let `x : N → 𝔾ₐ` be a homomorphism with nonzero differential, for a smooth connected unipotent
+normal subgroup `N` of `G`, and suppose that the kernel of `x` is normal in `G`. The kernel is
+reduced and unipotent, and its identity component is again a smooth connected unipotent normal
+subgroup of `G`. -/
+private theorem isUnipotentRadicalCandidate_identityComponent_ker [IsAlgClosed k] [IsReduced G]
+    (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) {f : G}
+    (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
+    (hcot : TauCeti.Bialgebra.cotangentMap k (CommHopfAlgCat.quotient G.obj I)
+      ((CommHopfAlgCat.mkQuotient G.obj I).hom f) ≠ 0)
+    {K : HopfIdeal k G} (hK : K = (HopfIdeal.ofPrimitive hprim).comapOfSurjective
+      (CommHopfAlgCat.mkQuotient G.obj I).hom (CommHopfAlgCat.mkQuotient_surjective G.obj I))
+    (hKn : K.IsNormal) :
+    IsReduced (FiniteTypeCommHopfAlgCat.quotient G K) ∧
+      unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj K) ∧
+      HopfIdeal.IsUnipotentRadicalCandidate G K.identityComponent := by
+  have hIK : I ≤ K := hK ▸ CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
+  have hquot {J : HopfIdeal k G} (hJ : I ≤ J)
+      (hs : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient G J)) :
+      smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) :=
+    smoothUnipotentCommHopfAlgProperty_of_surjective k
+      (FiniteTypeCommHopfAlgCat.quotientMapOfLe G hJ)
+      (FiniteTypeCommHopfAlgCat.quotientMapOfLe_surjective G hJ)
+      ((geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mpr
+        ((smoothUnipotentCommHopfAlgProperty_iff k _).mp hI.smoothUnipotent).2) hs
+  have hKsm : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient G K) := by
+    subst hK
+    have := hI.isDomain
+    have := hI.smooth
+    exact (CommHopfAlgCat.Hom.smooth_quotient_comapOfSurjective_iff
+      (CommHopfAlgCat.mkQuotient G.obj I) (CommHopfAlgCat.mkQuotient_surjective G.obj I)
+      (HopfIdeal.ofPrimitive hprim)).mpr (hprim.smooth_quotient_ofPrimitive hcot)
+  have hKred : IsReduced (FiniteTypeCommHopfAlgCat.quotient G K) := isReduced_of_smooth k _
+  exact ⟨hKred,
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp (hquot hIK hKsm)).2,
+    .mk hKn.identityComponent K.geometricallyConnected_identityComponent
+      (hquot (hIK.trans (HopfIdeal.le_identityComponent K)) K.smooth_identityComponent)⟩
+
+/-- Let `x : N → 𝔾ₐ` be a homomorphism on which `G` acts through `χ`, and let `x (u s⁻¹)` be the
+coboundary of `β`. If `y` is a rational point of `N` with `x y = -β`, then `x` vanishes on
+`(y u y⁻¹) s⁻¹`. -/
+private theorem conj_mul_inv_mem_and_apply_eq_zero (hI : I.IsNormal) {f : G} {χ : GroupLike k G}
+    (hprim : Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient G.obj I).hom f))
+    (hweight : HopfIdeal.HasWeight I f χ)
+    {B : Type u} [CommRing B] [Bialgebra k B] (u s : G →ₐc[k] B)
+    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+      CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) {β : k}
+    (hβ : (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹).ofConv f = β • (1 - s χ))
+    {y : WithConv (G →ₐ[k] k)}
+    (hy : y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k k))
+    (hyf : y.ofConv f = -β) :
+    let z := toConv (u.comp (HopfAlgebra.pointConjugationBialgEquiv y).toBialgHom).toAlgHom *
+      (toConv s.toAlgHom)⁻¹
+    z ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B) ∧ z.ofConv f = 0 := by
+  intro z
+  let Y : WithConv (G →ₐ[k] B) := AlgHom.mapValue (Algebra.ofId k B) y
+  let S : WithConv (G →ₐ[k] B) := toConv s.toAlgHom
+  have hY : Y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B) :=
+    CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup G.obj I (Algebra.ofId k B) hy
+  have hYf : Y.ofConv f = -algebraMap k B β := by
+    simp [Y, AlgHom.mapValue_apply, hyf, Algebra.ofId_apply]
+  have hc := (CommHopfAlgCat.quotientPointsSubgroup_normal G.obj I hI (CommAlgCat.of k B)).conj_mem
+    Y⁻¹ (inv_mem hY) S
+  have hz : z = Y * (toConv u.toAlgHom * S⁻¹) * (S * Y⁻¹ * S⁻¹) := by
+    simp only [z, HopfAlgebra.toConv_comp_pointConjugationBialgEquiv, Y, S]
+    group
+  have hYn := mul_mem hY h
+  rw [hz]
+  refine ⟨mul_mem hYn hc, ?_⟩
+  rw [HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hYn hc,
+    HopfIdeal.convMul_apply_of_isPrimitiveElem hprim hY h,
+    hweight.conj_apply S (inv_mem hY),
+    HopfIdeal.convInv_apply_of_isPrimitiveElem hprim hY, hYf, hβ]
+  simp only [S, Algebra.smul_def, BialgHom.coe_toAlgHom]
+  ring
+
+/-- One step of the induction in `exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup`: after
+conjugation by a point of `N`, the homomorphisms `u` and `s` agree modulo a smaller subgroup. -/
+private theorem exists_lt_mul_inv_mem [IsAlgClosed k] [IsReduced G]
+    [ConnectedSpace (PrimeSpectrum G)] [Group.IsSolvable (WithConv (G →ₐ[k] k))]
+    (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) (hne : I ≠ HopfIdeal.augmentation k G)
+    {B : Type u} [CommRing B] [Bialgebra k B]
+    (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
+    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+      CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :
+    ∃ M : HopfIdeal k G, I < M ∧ HopfIdeal.IsUnipotentRadicalCandidate G M ∧
+      ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k k),
+        toConv (u.comp (HopfAlgebra.pointConjugationBialgEquiv y).toBialgHom).toAlgHom *
+            (toConv s.toAlgHom)⁻¹ ∈
+          CommHopfAlgCat.quotientPointsSubgroup G.obj M (CommAlgCat.of k B) := by
+  have := hI.connectedSpace
+  have := hI.isReduced
+  have := hI.isDomain
+  have : Algebra.FiniteType k (CommHopfAlgCat.quotient G.obj I) :=
+    (FiniteTypeCommHopfAlgCat.quotient G I).property
+  obtain ⟨f, χ, hprim, hcot, hweight⟩ :=
+    HopfIdeal.exists_isPrimitiveElem_cotangentMap_ne_zero_hasWeight hI.isNormal hI.unipotent hne
+  have hf0 : (CommHopfAlgCat.mkQuotient G.obj I).hom f ≠ 0 := fun h0 ↦
+    hcot (by rw [h0, map_zero])
+  -- A rational point `y` of `N` at which `f` takes the value prescribed by the coboundary.
+  obtain ⟨β, hβ⟩ := exists_apply_mul_inv_eq_smul hI.isNormal hprim hweight hB u s h
+  obtain ⟨y₀, hy₀⟩ := hprim.exists_ofConv_eq hf0 (-β)
+  let y : WithConv (G →ₐ[k] k) := CommHopfAlgCat.quotientPointsHom G.obj I (CommAlgCat.of k k) y₀
+  have hy : y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k k) := ⟨y₀, rfl⟩
+  have hyf : y.ofConv f = -β :=
+    (CommHopfAlgCat.quotientPointsHom_apply_apply G.obj I (CommAlgCat.of k k) y₀ f).trans hy₀
+  -- The kernel `K` of `f` on `N`, and its identity component.
+  let K : HopfIdeal k G := (HopfIdeal.ofPrimitive hprim).comapOfSurjective
+    (CommHopfAlgCat.mkQuotient G.obj I).hom (CommHopfAlgCat.mkQuotient_surjective G.obj I)
+  have hIK : I ≤ K := CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
+  have hfK : f ∈ K := HopfIdeal.mem_comapOfSurjective.mpr (HopfIdeal.self_mem_ofPrimitive hprim)
+  have hKn : K.IsNormal := hI.isNormal.comapOfSurjective_ofPrimitive hprim hweight
+  obtain ⟨hKred, hKU, hM⟩ :=
+    isUnipotentRadicalCandidate_identityComponent_ker hI hprim hcot rfl hKn
+  have hKM := HopfIdeal.le_identityComponent K
+  refine ⟨K.identityComponent, lt_of_le_not_ge (hIK.trans hKM) fun hle ↦
+    hf0 ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj I f).mpr (hle (hKM hfK))), hM, y, hy, ?_⟩
+  exact mul_inv_mem_quotientPointsSubgroup_identityComponent hKn hKU hB _ s
+    ((HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff hprim
+      (CommAlgCat.of k B) _).mpr
+        (conj_mul_inv_mem_and_apply_eq_zero hI.isNormal hprim hweight u s h hβ hy hyf))
+
+end Step
+
+/-- **Conjugacy of homomorphisms from a diagonalizable group.** Let `N` be a smooth connected
+unipotent normal subgroup of a smooth connected solvable group `G` over an algebraically closed
+field, and let `u` and `s` be homomorphisms from a diagonalizable group to `G` that agree modulo
+`N`. Then `u` is the conjugate of `s` by a rational point of `N`. -/
+theorem exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup [IsAlgClosed k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
+    [Group.IsSolvable (WithConv (G →ₐ[k] k))] {I : HopfIdeal k G}
+    (hI : HopfIdeal.IsUnipotentRadicalCandidate G I) {B : Type u} [CommRing B] [Bialgebra k B]
+    (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
+    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+      CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k B)) :
+    ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of k k),
+      toConv u.toAlgHom = AlgHom.mapValue (Algebra.ofId k B) y * toConv s.toAlgHom *
+        (AlgHom.mapValue (Algebra.ofId k B) y)⁻¹ := by
+  have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
+  induction I using WellFoundedGT.induction generalizing u with
+  | ind I IH =>
+  by_cases hne : I = HopfIdeal.augmentation k G
+  · refine ⟨1, one_mem _, ?_⟩
+    subst hne
+    have h1 := CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation G.obj _ h
+    rw [map_one, one_mul, inv_one, mul_one]
+    exact mul_inv_eq_one.mp h1
+  obtain ⟨M, hIM, hM, y, hy, hyM⟩ := exists_lt_mul_inv_mem hI hne hB u s h
+  obtain ⟨z, hz, hzeq⟩ := IH M hIM hM _ hyM
+  refine ⟨y⁻¹ * z, mul_mem (inv_mem hy)
+    (CommHopfAlgCat.quotientPointsSubgroup_antitone G.obj _ hIM.le hz), ?_⟩
+  rw [HopfAlgebra.toConv_comp_pointConjugationBialgEquiv, mul_inv_eq_iff_eq_mul,
+    ← eq_inv_mul_iff_mul_eq] at hzeq
+  rw [hzeq, map_mul, map_inv]
+  group
+
+namespace FiniteTypeCommHopfAlgCat
+
+/-- **Diagonalizable subgroups of a solvable group are conjugate into a complement of the unipotent
+radical.** Let `G` be a reduced connected solvable affine group of finite type over an algebraically
+closed field, with unipotent radical `U`, and let `J` cut out a closed subgroup `T` that maps
+isomorphically onto `G ⧸ U`. For every diagonalizable closed subgroup `T'`, cut out by `J'`, there
+is a rational point `y` of `U` with `T' ⊆ y T y⁻¹`. -/
+theorem exists_conjugate_le_of_isIso_of_isSolvable [IsAlgClosed k]
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
+    [Group.IsSolvable (WithConv (G →ₐ[k] k))] {J J' : HopfIdeal k G}
+    [IsIso (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
+      CommHopfAlgCat.mkQuotient G.obj J)]
+    (hJ' : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J')) :
+    ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
+        (CommAlgCat.of k k), J.conjugate y ≤ J' := by
+  have hN := isNormal_unipotentRadicalDefiningIdeal G
+  let ι := CommHopfAlgCat.coinvariantsι hN
+  let u := CommHopfAlgCat.mkQuotient G.obj J'
+  -- The homomorphism `s` sends a point of `T'` to the point of `T` with the same image modulo `U`.
+  let s := CommHopfAlgCat.mkQuotient G.obj J ≫ inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u
+  have hιs : ι ≫ s = ι ≫ u := by rw [← Category.assoc, IsIso.hom_inv_id_assoc]
+  obtain ⟨y, hy, h⟩ := exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup
+    (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G)
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp hJ') u.hom s.hom (by
+      rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN]
+      exact (CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff ι).mpr
+        (CommHopfAlgCat.mapDomain_eq_of_comp_eq ι hιs.symm))
+  refine ⟨y, hy, fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J' x).mp ?_⟩
+  rw [← HopfAlgebra.comp_pointConjugationAlgHom] at h
+  have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr (HopfIdeal.mem_conjugate.mp hx)
+  have hs (z : G) : s.hom z = (inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u).hom
+      ((CommHopfAlgCat.mkQuotient G.obj J).hom z) := by
+    rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp]
+  have hux := congr(($h).ofConv x)
+  rw [ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom, hs, hx0, map_zero] at hux
+  exact hux
+
+end FiniteTypeCommHopfAlgCat
+
+end TauCeti

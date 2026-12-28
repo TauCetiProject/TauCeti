@@ -11,12 +11,15 @@ public import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.Ideal.Operations
 
 /-!
-# Direct sums of submodules: suprema, ideals and spans
+# Direct sums of submodules: suprema, ideals, spans and transport
 
 Let `N i` be an `R`-submodule of `M i` for every `i`. Their direct sum `DirectSum.piSubmodule N`
 consists of the elements of `⨁ i, M i` all of whose components lie in the `N i`. This file describes
 it as a supremum, and shows that it is compatible with multiplication by an ideal and with the span
 over a second semiring `S` that acts on the `M i`.
+
+It also transports a decomposition of a submodule as a direct sum of submodules along a linear
+equivalence of the ambient modules.
 
 ## Main results
 
@@ -25,6 +28,8 @@ over a second semiring `S` that acts on the `M i`.
 * `TauCeti.DirectSum.smul_piSubmodule`: `I • piSubmodule N` is the direct sum of the `I • N i`.
 * `TauCeti.DirectSum.span_piSubmodule`: its `S`-span is the direct sum of the `S`-spans of the
   `N i`.
+* `LinearEquiv.directSumCongrSubmodules`: if a linear equivalence of `V` with `V'` carries `N` to
+  `N'` and `S i` to `S' i`, an isomorphism `N ≃ ⨁ i, S i` gives an isomorphism `N' ≃ ⨁ i, S' i`.
 -/
 
 public section
@@ -100,3 +105,42 @@ theorem span_piSubmodule (N : ∀ i, Submodule R (M i)) :
 end DirectSum
 
 end TauCeti
+
+namespace LinearEquiv
+
+variable {R ι V V' : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid V']
+  [Module R V'] (φ : V ≃ₗ[R] V') {N : Submodule R V} {N' : Submodule R V'}
+  {S : ι → Submodule R V} {S' : ι → Submodule R V'}
+
+/-- If `φ` carries `N` to `N'` and `S i` to `S' i` for every `i`, an isomorphism `N ≃ ⨁ i, S i`
+gives an isomorphism `N' ≃ ⨁ i, S' i`. -/
+def directSumCongrSubmodules (hN : N.map (φ : V →ₗ[R] V') = N')
+    (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) : N' ≃ₗ[R] ⨁ i, S' i :=
+  (φ.ofSubmodules N N' hN).symm.trans <| e.trans <|
+    DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)
+
+/-- The components of the transported isomorphism are the images under `φ` of those of `e`. -/
+@[simp]
+theorem coe_directSumCongrSubmodules_apply (hN : N.map (φ : V →ₗ[R] V') = N')
+    (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) (x : N') (i : ι) :
+    (directSumCongrSubmodules φ hN hS e x i : V') = φ (e ((φ.ofSubmodules N N' hN).symm x) i) := by
+  rw [directSumCongrSubmodules, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.ofSubmodules_apply]
+
+/-- The inverse of the transported isomorphism on the summand `S' i`. -/
+@[simp]
+theorem coe_directSumCongrSubmodules_symm_lof [DecidableEq ι] (hN : N.map (φ : V →ₗ[R] V') = N')
+    (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) (i : ι) (s : S' i) :
+    ((directSumCongrSubmodules φ hN hS e).symm (DirectSum.lof R ι (fun i ↦ S' i) i s) : V') =
+      φ (e.symm (DirectSum.lof R ι (fun i ↦ S i) i ((φ.ofSubmodules _ _ (hS i)).symm s))) := by
+  have h : (DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)).symm
+      (DirectSum.lof R ι (fun i ↦ S' i) i s) =
+        DirectSum.lof R ι (fun i ↦ S i) i ((φ.ofSubmodules _ _ (hS i)).symm s) := by
+    rw [LinearEquiv.symm_apply_eq, DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rw [directSumCongrSubmodules, LinearEquiv.trans_symm, LinearEquiv.trans_symm,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, h, LinearEquiv.symm_symm,
+    LinearEquiv.ofSubmodules_apply]
+
+end LinearEquiv

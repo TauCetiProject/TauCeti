@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Quasiperiodic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Basis.Diagonal

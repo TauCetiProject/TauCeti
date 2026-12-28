@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.TreeWalk.Product
 public import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 
 /-!
 # Trace words of Wigner matrices
@@ -149,10 +150,8 @@ private theorem aemeasurable_cornerEntry {n : ℕ}
     (hξm : ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ ij) P)
     (hηm : ∀ i < n, AEMeasurable (η i) P)
     (r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) :
-    AEMeasurable (Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P := by
-  cases r with
-  | inl ij => exact hξm ij.val ij.property
-  | inr i => exact Complex.measurable_ofReal.comp_aemeasurable (hηm i.val i.property)
+    AEMeasurable (Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P :=
+  aemeasurable_sumElim_ofReal (fun ij ↦ hξm ij.val ij.property) (fun i ↦ hηm i.val i.property) r
 
 /-- The coordinate of the corner entry array read by the `(i, j)` entry is almost everywhere
 measurable when the upper entry at the unordered position `{i, j}` is, or, for `i = j`, the

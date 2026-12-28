@@ -131,7 +131,8 @@ theorem faithfullyFlat_coinvariants_of_isLinearlyReductive
   have hJ := I.isLinearlyReductive_quotient_baseChangeHopfIdeal K hI
   let : Algebra.FiniteType K J.coinvariants :=
     J.finiteType_coinvariants_of_isLinearlyReductive hJ
-  have hsurj := J.surjective_comap_coinvariants_of_isLinearlyReductive hJ
+  have hsurj := J.surjective_comap_coinvariants_of_isGeometricallyReductive
+    hJ.isGeometricallyReductive
   exact RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mpr
     ⟨J.flat_coinvariants_of_surjective_comap hsurj, hsurj⟩
 

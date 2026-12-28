@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
+import TauCeti.RingTheory.Perfectoid.UniformTilt.Gauge
 
 /-!
 # Perfectoid tilts of uniform algebras
@@ -46,9 +47,9 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type*}
 private theorem exists_parameter_uniformTilt (f : A →+* B) (hf : Continuous f) :
     ∃ ϖ : uniformTilt p B, IsPseudoUniformizer (uniformTilt.coeff p B 0 ϖ) := by
   obtain ⟨ϖ⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := A)
-  refine ⟨uniformTilt.mk (fun n ↦ f (ϖ.root n)) (fun n ↦ ?_), ?_⟩
-  · rw [← map_pow, ϖ.root_succ_pow]
-  · simpa only [uniformTilt.coeff_mk] using ϖ.isPseudoUniformizer_root_zero.map hf
+  refine ⟨(ϖ.map f hf).toTilt, ?_⟩
+  rw [PseudoUniformizerRoots.coeff_toTilt]
+  exact (ϖ.map f hf).isPseudoUniformizer_root_zero
 
 /-- A complete uniform Tate ring receiving a continuous homomorphism from a perfectoid Tate
 ring has a Tate tilt: the image of a compatible-root parameter is a parameter in its tilt. -/

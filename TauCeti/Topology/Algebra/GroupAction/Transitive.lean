@@ -53,6 +53,8 @@ topology on `X` for which some orbit map is a quotient map.
   is the orbit topology.
 * `TauCeti.continuousSMul_orbitTopology`: a topological group acts continuously for the orbit
   topology.
+* `Topology.IsQuotientMap.continuousSMul`: a topological group acts continuously if some orbit map
+  is a quotient map.
 * `TauCeti.t2Space_orbitTopology`: for a transitive action the orbit topology is Hausdorff when
   the stabilizer of a point is closed.
 
@@ -247,6 +249,14 @@ theorem continuousSMul_orbitTopology [ContinuousMul G] :
   have hc : Continuous fun p : G × G ↦ (p.1 * p.2) • x :=
     (continuous_smul_orbitTopology x).comp continuous_mul
   simpa [Function.comp_def, mul_smul] using hc.tendsto (g, 1)
+
+/-- If some orbit map `g ↦ g • x` of an action of a topological group is a quotient map, the action
+is continuous. -/
+theorem _root_.Topology.IsQuotientMap.continuousSMul [ContinuousMul G] [t : TopologicalSpace X]
+    {x : X} (hx : IsQuotientMap fun g : G ↦ g • x) : ContinuousSMul G X := by
+  have h := hx.eq_orbitTopology
+  subst h
+  exact continuousSMul_orbitTopology
 
 /-- For a transitive action the orbit topology is Hausdorff when the stabilizer of some point is
 closed. -/

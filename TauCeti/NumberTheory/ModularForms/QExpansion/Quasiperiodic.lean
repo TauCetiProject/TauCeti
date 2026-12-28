@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
-public import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
