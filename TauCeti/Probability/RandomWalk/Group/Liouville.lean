@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.Finiteness
 import TauCeti.Probability.MarkovChain.Lazy
 import TauCeti.Probability.MarkovChain.TailInvariants
 import TauCeti.Probability.RandomWalk.Group.Lazy
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The theorem of Kaimanovich, Vershik and Derriennic
@@ -231,15 +232,13 @@ theorem hasLiouvilleProperty_multiplicativeWalk_of_closure_eq_top_of_avezEntropy
     (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) (h : μ.avezEntropy = 0) :
     μ.multiplicativeWalk.HasLiouvilleProperty := by
   refine hasLiouvilleProperty_iff.2 fun u _ hub hu x y ↦ ?_
-  -- The elements that leave `u` invariant form a subgroup containing the points charged by `μ`.
-  have hinv (s : G) : ∀ z, u (z * s) = u z := by
-    have hs : s ∈ Subgroup.closure {g | μ {g} ≠ 0} := hgen ▸ Subgroup.mem_top s
-    induction hs using Subgroup.closure_induction with
-    | mem g hg => exact hu.apply_mul_eq_of_avezEntropy_eq_zero hub h hg
-    | one => simp
-    | mul a b _ _ ha hb => exact fun z ↦ by rw [← mul_assoc, hb, ha]
-    | inv a _ ha => exact fun z ↦ by rw [← ha (z * a⁻¹), inv_mul_cancel_right]
-  simpa using hinv (y⁻¹ * x) y
+  -- The right translations that leave `u` invariant form a subgroup, which contains the points
+  -- charged by `μ`.
+  have hle : Subgroup.closure {g | μ {g} ≠ 0} ≤ rightTranslationStabilizer u :=
+    (Subgroup.closure_le _).2 fun g hg ↦
+      mem_rightTranslationStabilizer.2 (hu.apply_mul_eq_of_avezEntropy_eq_zero hub h hg)
+  rw [hgen] at hle
+  simpa using mem_rightTranslationStabilizer.1 (hle (Subgroup.mem_top (y⁻¹ * x))) y
 
 /-- **The entropy criterion for the Liouville property of a generating walk.** Let `μ` be a
 probability measure of finite entropy on a countable group, which the points charged by `μ` generate
