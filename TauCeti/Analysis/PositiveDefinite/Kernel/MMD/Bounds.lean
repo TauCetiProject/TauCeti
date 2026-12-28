@@ -14,26 +14,30 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 Let `k` be a real positive-definite kernel with canonical feature map `Φ = hk.kolmogorovFeature`
 and kernel mean embedding `m μ = ∫ Φ dμ`. This file bounds the maximum mean discrepancy
-`MMD(μ, ν) = ‖m μ - m ν‖` by three classical distances between measures.
+`MMD(μ, ν) = ‖m μ - m ν‖` using coupling costs, Wasserstein distance and total variation.
 
 * **Couplings.** If `π` couples `μ` and `ν` and `Φ` is integrable for both, then
   `m μ - m ν = ∫ (Φ x - Φ y) dπ(x, y)`, hence `MMD(μ, ν) ≤ ∫ ‖Φ x - Φ y‖ dπ(x, y)`.
-* **Wasserstein distance.** If `Φ` is `L`-Lipschitz and `μ`, `ν` have the same total mass, then
+* **Wasserstein distance.** If `μ` and `ν` have equal mass and `Φ` is `L`-Lipschitz and
+  integrable for both measures, then
   `MMD(μ, ν) ≤ L W₁(μ, ν)`, with `W₁ = TauCeti.wassersteinEDist 1` (an inequality in `ℝ≥0∞`).
-* **Total variation.** If `μ`, `ν` are finite and `k x x ≤ C` almost everywhere for both, then
+* **Total variation.** If `μ` and `ν` are finite, `Φ` is a.e. strongly measurable for both,
+  and `k x x ≤ C` almost everywhere for both, then
   `MMD(μ, ν) ≤ √C · tvDist μ ν`, where Mathlib's `tvDist` is the total mass of `|μ - ν|`.
 
 ## Main results
+
+Under the respective hypotheses above, we prove the following results.
 
 * `Matrix.PosSemidef.kernelMeanEmbedding_sub_eq_integral`: `m μ - m ν = ∫ (Φ x - Φ y) dπ`.
 * `Matrix.PosSemidef.mmd_le_integral_norm_sub`: the MMD is at most the transport cost
   `∫ ‖Φ x - Φ y‖ dπ` of every coupling.
 * `Matrix.PosSemidef.ofReal_mmd_le_mul_wassersteinEDist`: `MMD(μ, ν) ≤ L W₁(μ, ν)` for an
-  `L`-Lipschitz feature map.
-* `Matrix.PosSemidef.mmd_le_sqrt_mul_tvDist`: `MMD(μ, ν) ≤ √C · tvDist μ ν` for a kernel with
-  diagonal bounded by `C`.
+  `L`-Lipschitz feature map integrable for both measures of equal mass.
+* `Matrix.PosSemidef.mmd_le_sqrt_mul_tvDist`: `MMD(μ, ν) ≤ √C · tvDist μ ν` for finite measures
+  with `Φ` a.e. strongly measurable and `k x x ≤ C` a.e. for both.
 * `Matrix.PosSemidef.mmd_le`: the three bounds together, for finite measures of the same total
-  mass on a pseudometric space, with the Lipschitz condition written as
+  mass on a pseudometric space and `Φ` integrable for both. The Lipschitz condition is
   `‖Φ x - Φ y‖ ≤ L * dist x y`.
 
 ## References
@@ -83,25 +87,20 @@ theorem ofReal_mmd_le_mul_wassersteinEDist [PseudoEMetricSpace X] (hk : Matrix.P
     ENNReal.ofReal (hk.mmd μ ν) ≤ L * TauCeti.wassersteinEDist 1 μ ν := by
   rcases eq_or_ne L 0 with rfl | hL₀
   · -- A `0`-Lipschitz feature map is constant, and two measures of equal mass embed alike.
-    rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-    · simp [Subsingleton.elim μ ν]
-    have hΦ : hk.kolmogorovFeature = fun _ ↦ hk.kolmogorovFeature x₀ :=
-      funext fun x ↦ hL.edist_le_mul x x₀ |>.trans_eq (by simp) |> edist_le_zero.mp
+    obtain ⟨c, hΦ⟩ := Function.isConst_iff_exists_eq_const.mp ((LipschitzWith.zero_iff _).mp hL)
     have h0 : hk.mmd μ ν = 0 := by
       rw [mmd_def, kernelMeanEmbedding_def, kernelMeanEmbedding_def, hΦ]
-      simp [Measure.real, hμν]
+      simp [Function.const_apply, Measure.real, hμν]
     simp [h0]
   have hL₀' : (L : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hL₀
   -- For every coupling, the MMD is at most `L` times its `L¹` transport cost.
   have hπ : ∀ π, TauCeti.IsCoupling π μ ν →
       ENNReal.ofReal (hk.mmd μ ν) ≤ L * eLpNorm (fun z : X × X ↦ edist z.1 z.2) 1 π := by
     intro π hπ
-    by_cases hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) π
-    swap
-    · rw [eLpNorm_of_not_aestronglyMeasurable hd, ENNReal.mul_top hL₀']
-      exact le_top
+    refine le_trans ?_ (mul_le_mul_right (lintegral_eNorm_le_eLpNorm_one
+      (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)) (L : ℝ≥0∞))
     rw [mmd_def, hk.kernelMeanEmbedding_sub_eq_integral hπ hμ hν, ofReal_norm,
-      eLpNorm_one_eq_lintegral_eNorm hd, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+      ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z ↦ ?_)
     rw [← eDist_eq_eNorm_sub, eNorm_eq_self]
     exact hL.edist_le_mul z.1 z.2
