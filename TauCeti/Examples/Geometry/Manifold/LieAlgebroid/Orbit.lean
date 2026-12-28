@@ -8,15 +8,11 @@ module
 public import TauCeti.Geometry.Lie.Discrete
 public import TauCeti.Geometry.Lie.FundamentalVectorField.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.IrrationalLine
-public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Transformation
-import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.Algebra.SMul.IntUnitsReal
 import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
-import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Topology.Connected.TypeTags
 
@@ -38,13 +34,14 @@ on `M` are the orbits of the identity component of `G`
   `t • p = (t, θ t) + p` (`TauCeti.Examples.IrrationalFlow.smul_def`). As `ℝ` is connected, the
   orbit of `p` under the algebroid is the line `{(t, θ t) + p | t ∈ ℝ}`
   (`TauCeti.Examples.IrrationalFlow.orbit_ofMulAction`). For irrational `θ` it is injectively
-  parametrized (`TauCeti.Examples.IrrationalFlow.injective_smul_const`), and it is dense
+  parametrized (`TauCeti.Lie.IrrationalLine.injective_hom_add_const`), and it is dense
   (`TauCeti.Examples.IrrationalFlow.dense_orbit_ofMulAction`) but not closed
   (`TauCeti.Examples.IrrationalFlow.not_isClosed_orbit_ofMulAction`). The parametrization is not an
   embedding, for this or any other slope
-  (`TauCeti.Examples.IrrationalFlow.not_isEmbedding_smul_const`): the subspace topology of `T²` is
+  (`TauCeti.Lie.IrrationalLine.not_isEmbedding_hom_add_const`): the subspace topology of `T²` is
   not the topology of the line.
-  The intrinsic topology of the orbits, which is that of the line, is not treated here.
+  The intrinsic topology of the orbits, which for irrational `θ` is that of the line, is not
+  treated here. (For rational `θ` the orbits are circles.)
 * **The rotations of `ℝ³`.** The orbits of the transformation algebroid of `SO(3)` acting on `ℝ³`
   are the spheres about the origin (`TauCeti.Examples.Rotation.orbit_ofMulAction`). The kernel of
   the anchor is the isotropy algebra of the rotations
@@ -130,8 +127,9 @@ local notation "C" => AddCircle (1 : ℝ)
 /-- The torus `(ℝ/ℤ)²`. -/
 local notation "T²" => C × C
 
-/-- The real line acting on the torus `(ℝ/ℤ)²` along the lines of slope `θ`: a copy of the
-multiplicative group of `ℝ`, which carries the slope `θ` so that the action can be an instance. -/
+/-- The real line acting on the torus `(ℝ/ℤ)²` along the lines of slope `θ`: the additive group of
+`ℝ` written multiplicatively, with a phantom parameter, the slope `θ`, so that the action can be an
+instance. -/
 def Flow (_θ : ℝ) : Type := Multiplicative ℝ
 
 variable {θ : ℝ}
@@ -142,7 +140,7 @@ instance : ChartedSpace ℝ (Flow θ) := inferInstanceAs (ChartedSpace ℝ (Mult
 instance : LieGroup 𝓘(ℝ) ∞ (Flow θ) := inferInstanceAs (LieGroup 𝓘(ℝ) ∞ (Multiplicative ℝ))
 instance : PreconnectedSpace (Flow θ) := inferInstanceAs (PreconnectedSpace (Multiplicative ℝ))
 
-/-- The multiplicative group of `ℝ` is the flow group. -/
+/-- The additive group of `ℝ`, written multiplicatively, is the flow group. -/
 def mulEquiv (θ : ℝ) : Multiplicative ℝ ≃* Flow θ := MulEquiv.refl _
 
 /-- The time `t ∈ ℝ` as an element of the flow group. -/
@@ -151,18 +149,51 @@ def time (θ : ℝ) (t : ℝ) : Flow θ := mulEquiv θ (Multiplicative.ofAdd t)
 /-- The real time of an element of the flow group. -/
 def toTime (t : Flow θ) : ℝ := ((mulEquiv θ).symm t).toAdd
 
+theorem time_def (t : ℝ) : time θ t = mulEquiv θ (Multiplicative.ofAdd t) := (rfl)
+
+theorem toTime_def (t : Flow θ) : toTime t = ((mulEquiv θ).symm t).toAdd := (rfl)
+
 @[simp]
 theorem toTime_time (t : ℝ) : toTime (time θ t) = t := by
-  rw [toTime, time, MulEquiv.symm_apply_apply, toAdd_ofAdd]
+  rw [toTime_def, time_def, MulEquiv.symm_apply_apply, toAdd_ofAdd]
 
 @[simp]
 theorem time_toTime (t : Flow θ) : time θ (toTime t) = t := by
-  rw [toTime, time, ofAdd_toAdd, MulEquiv.apply_symm_apply]
+  rw [toTime_def, time_def, ofAdd_toAdd, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem time_zero : time θ 0 = 1 := by
+  rw [time_def, ofAdd_zero, map_one]
+
+@[simp]
+theorem time_add (s t : ℝ) : time θ (s + t) = time θ s * time θ t := by
+  rw [time_def, ofAdd_add, map_mul, ← time_def, ← time_def]
+
+@[simp]
+theorem toTime_one : toTime (1 : Flow θ) = 0 := by
+  rw [toTime_def, map_one, toAdd_one]
+
+@[simp]
+theorem toTime_mul (s t : Flow θ) : toTime (s * t) = toTime s + toTime t := by
+  rw [toTime_def, map_mul, toAdd_mul, ← toTime_def, ← toTime_def]
+
+/-- The time parametrization `ℝ → Flow θ` is smooth. -/
+theorem contMDiff_time : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (time θ) :=
+  -- `Flow θ` carries the charts of `ℝ`, for which `time θ` is the identity.
+  contMDiff_id
+
+/-- The time of an element of the flow group is a smooth function. With
+`TauCeti.Examples.IrrationalFlow.contMDiff_time`, it identifies the flow group with the real line
+as a manifold. -/
+theorem contMDiff_toTime : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (toTime : Flow θ → ℝ) :=
+  -- `Flow θ` carries the charts of `ℝ`, for which `toTime` is the identity.
+  contMDiff_id
 
 /-- The flow group maps onto the line of slope `θ` in the torus, `t ↦ (t, θ t)`. -/
 def lineHom (θ : ℝ) : Flow θ →* Multiplicative T² :=
   (hom θ).toMultiplicative.comp (mulEquiv θ).symm.toMonoidHom
 
+@[simp]
 theorem lineHom_apply (t : Flow θ) : lineHom θ t = Multiplicative.ofAdd (hom θ (toTime t)) :=
   (rfl)
 
@@ -193,37 +224,17 @@ theorem orbit_ofMulAction (p : T²) :
   exact ⟨fun ⟨t, ht⟩ ↦ ⟨toTime t, by rw [← ht, smul_def]⟩,
     fun ⟨t, ht⟩ ↦ ⟨time θ t, by rw [time_smul, ht]⟩⟩
 
-/-- For irrational slope, the orbit `t ↦ (t, θ t) + p` is injectively parametrized. -/
-theorem injective_smul_const (hθ : Irrational θ) (p : T²) : Injective fun t ↦ hom θ t + p :=
-  fun _ _ h ↦ hom_injective hθ (add_right_cancel h)
-
-/-- The line through `p` is the translate by `p` of the line through `0`. -/
-theorem range_add_const (p : T²) :
-    (range fun t ↦ hom θ t + p) = Homeomorph.addRight p '' range (hom θ) := by
-  rw [← range_comp, Homeomorph.coe_addRight, comp_def]
-
 /-- **The orbits of the irrational flow are dense in the torus.** -/
 theorem dense_orbit_ofMulAction (hθ : Irrational θ) (p : T²) :
     Dense ((LieAlgebroid.ofMulAction 𝓘(ℝ) (Flow θ) (𝓘(ℝ).prod 𝓘(ℝ)) T²).orbit p) := by
-  rw [orbit_ofMulAction, range_add_const]
+  rw [orbit_ofMulAction, range_hom_add_const]
   exact (Homeomorph.addRight p).isDenseEmbedding.dense_image.2 (denseRange_hom hθ)
 
 /-- **The orbits of the irrational flow are not closed in the torus.** -/
 theorem not_isClosed_orbit_ofMulAction (hθ : Irrational θ) (p : T²) :
     ¬ IsClosed ((LieAlgebroid.ofMulAction 𝓘(ℝ) (Flow θ) (𝓘(ℝ).prod 𝓘(ℝ)) T²).orbit p) := by
-  rw [orbit_ofMulAction, range_add_const, Homeomorph.isClosed_image]
+  rw [orbit_ofMulAction, range_hom_add_const, Homeomorph.isClosed_image]
   exact not_isClosed_range_hom hθ
-
-/-- **No parametrized line in the torus is embedded.** The map `t ↦ (t, θ t) + p` is not an
-embedding for any slope `θ`: otherwise the subgroup `{(t, θ t)}` of the torus would be locally
-compact, hence closed, and `ℝ` would be compact. For irrational `θ`, where the map is injective, it
-says that the subspace topology of the torus on the orbit is not the topology of the real line. -/
-theorem not_isEmbedding_smul_const (p : T²) : ¬ IsEmbedding fun t ↦ hom θ t + p := by
-  intro h
-  have he : IsEmbedding (hom θ) := (Homeomorph.addRight p).comp_isEmbedding_iff.1 h
-  have hc : IsClosedEmbedding (hom θ) :=
-    ⟨he, AddMonoidHom.isClosed_range_of_isStrictMap he.isStrictMap⟩
-  exact not_compactSpace_iff.2 inferInstance hc.compactSpace
 
 end IrrationalFlow
 
@@ -246,19 +257,12 @@ local notation "𝒜" => LieAlgebroid.ofMulAction I₃ SO₃ 𝓘(ℝ, Fin 3 →
 under the transformation algebroid of `SO(3)` is the sphere `{v | v ⬝ᵥ v = m ⬝ᵥ m}`; for `m = 0`
 it is the origin. -/
 theorem orbit_ofMulAction (m : Fin 3 → ℝ) : (𝒜).orbit m = {v | v ⬝ᵥ v = m ⬝ᵥ m} := by
-  rw [LieAlgebroid.orbit_ofMulAction_of_preconnectedSpace]
-  ext v
-  rw [MulAction.mem_orbit_iff, mem_ofPred_eq]
-  constructor
-  · rintro ⟨g, rfl⟩
-    rw [Submonoid.smul_def, Matrix.smul_eq_mulVec]
-    exact Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec.1 g.property.1 m m
-  · intro h
-    obtain ⟨g, hg, hgm⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq (by simp) h.symm
-    exact ⟨⟨g, hg⟩, by rw [Submonoid.smul_def, Matrix.smul_eq_mulVec]; exact hgm⟩
+  rw [LieAlgebroid.orbit_ofMulAction_of_preconnectedSpace,
+    Matrix.orbit_specialOrthogonalGroup (by simp)]
 
 /-- The isotropy of the transformation algebroid of the rotations at `m` is the isotropy algebra
-of the rotations at `m`, the Lie algebra of the rotations about the axis through `m`. -/
+of the rotations at `m`. For `m ≠ 0` it is the Lie algebra of the rotations about the axis through
+`m`; at the origin, which every rotation fixes, it is all of `so(3)`. -/
 theorem isotropy_ofMulAction (m : Fin 3 → ℝ) :
     (𝒜).isotropy m = ((InfinitesimalAction.fundamental I₃ SO₃ 𝓘(ℝ, Fin 3 → ℝ)
       (Fin 3 → ℝ)).isotropy m).toSubmodule := by
@@ -269,11 +273,7 @@ by the values of the fundamental vector fields, of which the anchor is the negat
 theorem anchorDistribution_ofMulAction (m : Fin 3 → ℝ) :
     (𝒜).anchorDistribution m =
       (InfinitesimalAction.fundamental I₃ SO₃ 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).orbitTangent m := by
-  ext v
-  simp only [LieAlgebroid.mem_anchorDistribution, LieAlgebroid.ofMulAction_anchor_apply,
-    InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.fundamental_apply]
-  exact (Equiv.neg _).exists_congr fun ξ ↦ by
-    rw [Equiv.neg_apply, fundamentalVectorField_neg, Pi.neg_apply]
+  rw [LieAlgebroid.ofMulAction_eq, InfinitesimalAction.anchorDistribution_lieAlgebroid]
 
 /-- The ranks of the anchor and of the isotropy of the rotations at `m` add up to `3`, the
 dimension of `SO(3)`. -/
