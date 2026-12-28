@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.RealReductive
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
@@ -27,7 +28,7 @@ minimal. Among the `g ∈ G` with a given value `g v`, choose one that minimizes
 `tr (g† g) + tr ((g† g)⁻¹)`, and write `g = k * exp A` with `k ∈ K` and `A ∈ 𝔭`. The first order
 condition is
 
-  `∑ i, (exp (2 μ i) - exp (-2 μ i)) * ⟪e i, B (e i)⟫ = 0` for every `B ∈ 𝔭` with `B v = 0`,
+  `∑ i, sinh (2 μ i) * ⟪e i, B (e i)⟫ = 0` for every `B ∈ 𝔭` with `B v = 0`,
 
 where `e` is an orthonormal eigenbasis of `A` with eigenvalues `μ`. If the vectors `g v` stay
 bounded and the operators `A` do not, a subsequence of `A / ‖A‖` converges to some `B ∈ 𝔭` of norm
@@ -57,6 +58,7 @@ compactness of `K` shows that the orbit is closed. This argument does not use th
 public section
 
 open NormedSpace Set Filter Topology
+open TauCeti.UnitarilyInvariantSeminorm (frobenius sq_frobenius_apply)
 open scoped InnerProductSpace
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
@@ -70,22 +72,20 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- The sum of the squares of the Hilbert–Schmidt norms of `g` and of the adjoint of `g⁻¹`. -/
 private noncomputable def size (g : (V →L[ℝ] V)ˣ) : ℝ :=
-  ∑ i, (‖(g : V →L[ℝ] V) (stdOrthonormalBasis ℝ V i)‖ ^ 2 +
-    ‖star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) (stdOrthonormalBasis ℝ V i)‖ ^ 2)
+  frobenius ℝ V V (g : V →L[ℝ] V) ^ 2 +
+    frobenius ℝ V V (star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) : V →L[ℝ] V) ^ 2
 
 private theorem size_eq {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V) (g : (V →L[ℝ] V)ˣ) :
     size g = ∑ i, (‖(g : V →L[ℝ] V) (e i)‖ ^ 2 +
       ‖star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) (e i)‖ ^ 2) := by
-  have h (T : V →L[ℝ] V) := LinearMap.sum_norm_apply_sq_eq_sum_norm_apply_sq (T : V →ₗ[ℝ] V)
-    (stdOrthonormalBasis ℝ V) e
-  simp only [ContinuousLinearMap.coe_coe] at h
-  rw [size, Finset.sum_add_distrib, Finset.sum_add_distrib, h, h]
+  rw [size, sq_frobenius_apply e, sq_frobenius_apply e, ← Finset.sum_add_distrib]
+  rfl
 
 private theorem continuous_size : Continuous (size : (V →L[ℝ] V)ˣ → ℝ) := by
   have : Continuous fun g : (V →L[ℝ] V)ˣ ↦ (g : V →L[ℝ] V) := Units.continuous_val
   have : Continuous fun g : (V →L[ℝ] V)ˣ ↦ star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
     (Units.continuous_val.comp continuous_inv).star
-  unfold size
+  simp only [funext (size_eq (stdOrthonormalBasis ℝ V))]
   fun_prop
 
 /-- The size of `k * exp A * exp (t B)`, for `k` unitary and `A`, `B` self-adjoint. -/
@@ -119,14 +119,13 @@ private theorem exists_eigenbasis (hA : IsSelfAdjoint A) :
     hA.isSymmetric.apply_eigenvectorBasis rfl i⟩
 
 /-- If the size of `k * exp A` is least among the `k * exp A * exp (t B)`, then
-`∑ i, (exp (2 μ i) - exp (-2 μ i)) * ⟪e i, B (e i)⟫ = 0`, for an orthonormal eigenbasis `e` of
-`A`. -/
+`∑ i, sinh (2 μ i) * ⟪e i, B (e i)⟫ = 0`, for an orthonormal eigenbasis `e` of `A`. -/
 private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : OrthonormalBasis ι ℝ V}
     {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) {k : (V →L[ℝ] V)ˣ}
     (hk : k ∈ unitarySubgroup (V →L[ℝ] V)ˣ) (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
     (hmin : ∀ t : ℝ, size (k * TauCeti.expUnit A) ≤
       size (k * TauCeti.expUnit A * TauCeti.expUnit (t • B))) :
-    ∑ i, (Real.exp (2 * μ i) - Real.exp (-(2 * μ i))) * ⟪e i, B (e i)⟫_ℝ = 0 := by
+    ∑ i, Real.sinh (2 * μ i) * ⟪e i, B (e i)⟫_ℝ = 0 := by
   have hlocal : IsLocalMin (fun t : ℝ ↦
       ∑ i, (‖exp A (exp (t • B) (e i))‖ ^ 2 + ‖exp (-A) (exp ((-t) • B) (e i))‖ ^ 2)) 0 := by
     refine .of_forall fun t ↦ ?_
@@ -151,9 +150,10 @@ private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : Orthonormal
   have h := hlocal.hasDerivAt_eq_zero (hderiv.congr_of_eventuallyEq (.of_forall fun t ↦ by simp))
   have h2 : ∑ i, (2 * (Real.exp (2 * μ i) * ⟪e i, B (e i)⟫_ℝ) +
       2 * (Real.exp (2 * -μ i) * ⟪e i, B (e i)⟫_ℝ) * -1) =
-      2 * ∑ i, (Real.exp (2 * μ i) - Real.exp (-(2 * μ i))) * ⟪e i, B (e i)⟫_ℝ := by
+      4 * ∑ i, Real.sinh (2 * μ i) * ⟪e i, B (e i)⟫_ℝ := by
     rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_neg 2 (μ i)]; ring
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [mul_neg 2 (μ i), Real.sinh_eq]; ring
   rw [h2] at h
   linarith
 
@@ -173,38 +173,22 @@ private theorem nonempty_of_ne_zero {ι : Type*} [Fintype ι] (e : OrthonormalBa
   rw [not_nonempty_iff] at h
   exact hA (ContinuousLinearMap.coe_injective (e.toBasis.ext fun i ↦ h.elim i))
 
-private theorem abs_exp_sub_exp_neg (x : ℝ) : |Real.exp (2 * x) - Real.exp (-(2 * x))| =
-    Real.exp (2 * |x|) - Real.exp (-(2 * |x|)) := by
-  rcases le_total 0 x with h | h
-  · rw [abs_of_nonneg h, abs_of_nonneg (sub_nonneg.2 (Real.exp_le_exp.2 (by linarith)))]
-  · rw [abs_of_nonpos h, abs_of_nonpos (sub_nonpos.2 (Real.exp_le_exp.2 (by linarith))), neg_sub,
-      mul_neg, neg_neg]
-
-private theorem mul_exp_sub_exp_neg (x : ℝ) :
-    (Real.exp (2 * x) - Real.exp (-(2 * x))) * x =
-      |Real.exp (2 * x) - Real.exp (-(2 * x))| * |x| := by
-  rw [← abs_mul, eq_comm, abs_eq_self]
-  rcases le_total 0 x with h | h
-  · exact mul_nonneg (sub_nonneg.2 (Real.exp_le_exp.2 (by linarith))) h
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (Real.exp_le_exp.2 (by linarith))) h
-
 omit [FiniteDimensional ℝ V] [CompleteSpace V] in
 /-- If `B` is close to `A / ‖A‖`, the sum in the first order condition is positive. -/
 private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasis ι ℝ V}
     {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) (hA0 : A ≠ 0)
     (hB : Fintype.card ι * ‖B - ‖A‖⁻¹ • A‖ < 1) :
-    0 < ∑ i, (Real.exp (2 * μ i) - Real.exp (-(2 * μ i))) * ⟪e i, B (e i)⟫_ℝ := by
+    0 < ∑ i, Real.sinh (2 * μ i) * ⟪e i, B (e i)⟫_ℝ := by
   have : Nonempty ι := nonempty_of_ne_zero e hA0
   obtain ⟨j, hj, hmax⟩ := exists_norm_le_abs he
   have hn : 0 < ‖A‖ := norm_pos_iff.2 hA0
   set D := B - ‖A‖⁻¹ • A with hD
-  set s : ι → ℝ := fun i ↦ Real.exp (2 * μ i) - Real.exp (-(2 * μ i))
-  have hsj : 0 < |s j| := abs_pos.2 <| sub_ne_zero.2 fun h ↦
-    abs_pos.1 (hn.trans_le hj) (by linarith [Real.exp_injective h])
+  set s : ι → ℝ := fun i ↦ Real.sinh (2 * μ i)
+  have hsj : 0 < |s j| := abs_pos.2 <| Real.sinh_ne_zero.2 <|
+    mul_ne_zero two_ne_zero (abs_pos.1 (hn.trans_le hj))
   have hs (i) : |s i| ≤ |s j| := by
-    simp only [s, abs_exp_sub_exp_neg]
-    exact sub_le_sub (Real.exp_le_exp.2 (by linarith [hmax i]))
-      (Real.exp_le_exp.2 (by linarith [hmax i]))
+    simpa only [s, Real.abs_sinh, abs_mul, Real.sinh_le_sinh] using
+      mul_le_mul_of_nonneg_left (hmax i) (abs_nonneg 2)
   have hterm (i) : |s i| * (‖A‖⁻¹ * |μ i|) - |s j| * ‖D‖ ≤ s i * ⟪e i, B (e i)⟫_ℝ := by
     have hBi : ⟪e i, B (e i)⟫_ℝ = ⟪e i, D (e i)⟫_ℝ + ‖A‖⁻¹ * μ i := by
       rw [hD, sub_apply, smul_apply, he, inner_sub_right, inner_smul_right, inner_smul_right,
@@ -217,7 +201,11 @@ private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasi
       refine (neg_le_neg ?_).trans (neg_abs_le _)
       rw [abs_mul]
       exact mul_le_mul (hs i) hDi (abs_nonneg _) (abs_nonneg _)
-    have h2 : s i * μ i = |s i| * |μ i| := mul_exp_sub_exp_neg (μ i)
+    have h2 : s i * μ i = |s i| * |μ i| := by
+      rw [← abs_mul, eq_comm, abs_eq_self]
+      rcases le_total 0 (μ i) with h | h
+      · exact mul_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) h
+      · exact mul_nonneg_of_nonpos_of_nonpos (Real.sinh_nonpos_iff.2 (by linarith)) h
     rw [hBi, mul_add, mul_left_comm (s i), h2]
     linarith
   calc 0 < |s j| * (1 - Fintype.card ι * ‖D‖) := mul_pos hsj (sub_pos.2 hB)

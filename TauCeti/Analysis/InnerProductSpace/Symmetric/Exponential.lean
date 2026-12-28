@@ -92,9 +92,6 @@ private theorem exists_norm_exp_apply_sq_eq (hA : (A : E →ₗ[ℝ] E).IsSymmet
   rw [hcexp, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
   ring
 
-private theorem exp_sub_one_sub_nonneg (x : ℝ) : 0 ≤ Real.exp x - 1 - x := by
-  linarith [Real.add_one_le_exp x]
-
 /-- **The exponential of a symmetric operator lies above its tangent line.** For a symmetric
 operator `A` on a finite-dimensional real inner product space,
 `‖v‖² + 2 ⟪A v, v⟫ ≤ ‖exp A v‖²`. -/
@@ -103,7 +100,7 @@ theorem norm_sq_add_two_mul_inner_le_norm_exp_apply_sq (hA : (A : E →ₗ[ℝ] 
   obtain ⟨b, μ, -, h⟩ := hA.exists_norm_exp_apply_sq_eq v
   rw [h]
   exact le_add_of_nonneg_right <| Finset.sum_nonneg fun i _ ↦
-    mul_nonneg (exp_sub_one_sub_nonneg _) (sq_nonneg _)
+    mul_nonneg (by linarith [Real.add_one_le_exp (2 * μ i)]) (sq_nonneg _)
 
 /-- If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a finite-dimensional real inner product
 space, then `exp A` does not decrease the norm of `v`. -/
@@ -120,7 +117,7 @@ theorem apply_eq_zero_of_norm_exp_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetr
   obtain ⟨b, μ, hμ, he⟩ := hA.exists_norm_exp_apply_sq_eq v
   have hnonneg (i) (_ : i ∈ Finset.univ) :
       0 ≤ (Real.exp (2 * μ i) - 1 - 2 * μ i) * ⟪b i, v⟫_ℝ ^ 2 :=
-    mul_nonneg (exp_sub_one_sub_nonneg _) (sq_nonneg _)
+    mul_nonneg (by linarith [Real.add_one_le_exp (2 * μ i)]) (sq_nonneg _)
   have hsum := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).1 (le_antisymm
     (by linarith [pow_le_pow_left₀ (norm_nonneg _) h 2]) (Finset.sum_nonneg hnonneg))
   refine InnerProductSpace.ext_inner_left_basis (𝕜 := ℝ) b.toBasis fun i ↦ ?_

@@ -67,13 +67,6 @@ namespace Subgroup
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [CompleteSpace V] {G : Subgroup (V →L[ℝ] V)ˣ} {𝔱 : Submodule ℝ (V →L[ℝ] V)} {v w : V} {Y : Set V}
 
-omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-private theorem tendsto_units_apply {g : ℕ → (V →L[ℝ] V)ˣ} {g₀ : (V →L[ℝ] V)ˣ} {u : ℕ → V}
-    (hg : Tendsto g atTop (𝓝 g₀)) (hu : Tendsto u atTop (𝓝 v)) :
-    Tendsto (fun n ↦ (g n : V →L[ℝ] V) (u n)) atTop (𝓝 ((g₀ : V →L[ℝ] V) v)) :=
-  ((((Units.continuous_val.comp continuous_fst).clm_apply continuous_snd).tendsto
-    (g₀, v)).comp (hg.prodMk_nhds hu) :)
-
 /-- For a maximal abelian subspace `𝔱` of the symmetric part of `G`, the minimal vectors for `G` are
 minimal for `exp 𝔱`. -/
 private theorem toMinimalVector_eq_self (h𝔱 : G.IsMaximalAbelianInSymmetricPart 𝔱)
@@ -114,7 +107,7 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
   -- `exp (A n) (c n v) = (k n)⁻¹ (u n)` converges to a point of `Y`.
   have h1 : Tendsto (fun n ↦ exp (A (φ n)) ((c (φ n) : V →L[ℝ] V) v)) atTop
       (𝓝 (((k₀⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) y)) := by
-    refine (tendsto_units_apply hlimk.inv (huy.comp hφ.tendsto_atTop)).congr fun n ↦ ?_
+    refine (hlimk.inv.smul (huy.comp hφ.tendsto_atTop)).congr fun n ↦ ?_
     have h : ((k (φ n))⁻¹ : (V →L[ℝ] V)ˣ) • u (φ n) =
         (TauCeti.expUnit (A (φ n)) * c (φ n)) • v := by
       rw [← hgu, inv_smul_eq_iff, smul_smul, ← mul_assoc, hkc]
@@ -127,7 +120,7 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
     ((hr.tendsto _).comp h1).congr fun n ↦
       Submodule.toMinimalVector_exp_apply h𝔱.isSelfAdjoint (hA _) _
   have h3 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) v)) atTop (𝓝 (r ((c₀ : V →L[ℝ] V) v))) :=
-    (hr.tendsto _).comp (tendsto_units_apply hlimc tendsto_const_nhds)
+    (hr.tendsto _).comp (hlimc.smul tendsto_const_nhds)
   rw [tendsto_nhds_unique h3 h2]
   exact toMinimalVector_mem h𝔱 hY hYG (hYG _ (inv_mem (mem_inf.1 hk₀).1) hy)
 
@@ -188,7 +181,7 @@ private theorem mem_orbit_of_mem_closure (hG : G.IsRealReductiveLinearGroup)
     (isCompact_inf_unitarySubgroup hG.isClosed).tendsto_subseq (x := c) hc
   have h1 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) (u (φ n)))) atTop
       (𝓝 (r ((c₀ : V →L[ℝ] V) z))) :=
-    (hr.tendsto _).comp (tendsto_units_apply hlim (huz.comp hφ.tendsto_atTop))
+    (hr.tendsto _).comp (hlim.smul (huz.comp hφ.tendsto_atTop))
   have h2 := hw.mem_of_tendsto h1 (.of_forall fun n ↦ hcw _)
   have h3 : r ((c₀ : V →L[ℝ] V) z) = (c₀ : V →L[ℝ] V) z :=
     toMinimalVector_eq_self h𝔱 (hG.apply_mem_minimalVectors hz hc₀)

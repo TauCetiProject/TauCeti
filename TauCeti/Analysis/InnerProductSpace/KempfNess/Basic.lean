@@ -107,25 +107,13 @@ theorem mem_symmetricPart_iff :
 theorem zero_mem_symmetricPart : (0 : V →L[ℝ] V) ∈ G.symmetricPart :=
   ⟨.zero _, zero_mem_linearLieAlgebra⟩
 
-/-- The exponential of an element of the symmetric part is an element of `G`. -/
-theorem exists_mem_eq_exp_of_mem_symmetricPart (hA : A ∈ G.symmetricPart) :
-    ∃ g ∈ G, (g : V →L[ℝ] V) = exp A := by
-  simpa using (mem_symmetricPart_iff.1 hA).2 1
-
-/-- `K exp 𝔭 ⊆ G`: the product of an element of `G` with the exponential of an element of the
-symmetric part is an element of `G`. -/
-theorem exists_mem_eq_mul_exp_of_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G)
-    (hA : A ∈ G.symmetricPart) : ∃ g ∈ G, (g : V →L[ℝ] V) = k * exp A := by
-  obtain ⟨g, hg, hgA⟩ := exists_mem_eq_exp_of_mem_symmetricPart hA
-  exact ⟨k * g, mul_mem hk hg, by rw [Units.val_mul, hgA]⟩
-
 /-- The symmetric part is stable under real scalars. -/
 theorem smul_mem_symmetricPart (c : ℝ) (hA : A ∈ G.symmetricPart) : c • A ∈ G.symmetricPart :=
   ⟨(IsSelfAdjoint.all c).smul hA.1, smul_mem_linearLieAlgebra c hA.2⟩
 
 /-- The exponential of an element of the symmetric part, as a unit, is an element of `G`. -/
-theorem expUnit_mem_of_mem_symmetricPart (hA : A ∈ G.symmetricPart) : TauCeti.expUnit A ∈ G := by
-  simpa using mem_linearLieAlgebra_iff.1 (mem_symmetricPart.1 hA).2 1
+theorem expUnit_mem_of_mem_symmetricPart (hA : A ∈ G.symmetricPart) : TauCeti.expUnit A ∈ G :=
+  expUnit_mem_of_mem_linearLieAlgebra (mem_symmetricPart.1 hA).2
 
 /-- The isometries in `G` act on the symmetric part of `G` by conjugation. -/
 theorem conj_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ)
