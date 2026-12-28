@@ -751,16 +751,6 @@ theorem mem_unitsBallSubgroup {K : Type*} [SeminormedRing K] [IsUltrametricDist 
     u ∈ unitsBallSubgroup K hr₀ hr₁ ↔ ‖(u : K) - 1‖ < r :=
   Iff.rfl
 
-/-- An additive endomorphism of an ultrametric normed group preserves the norm if its
-displacement at every nonzero element has strictly smaller norm than that element. -/
-theorem _root_.AddMonoidHomClass.norm_apply_of_norm_sub_lt {M : Type*} [NormedAddCommGroup M]
-    [IsUltrametricDist M] {F : Type*} [FunLike F M M] [AddMonoidHomClass F M M]
-    (f : F) (h : ∀ x, x ≠ 0 → ‖f x - x‖ < ‖x‖) (x : M) : ‖f x‖ = ‖x‖ := by
-  by_cases hx : x = 0
-  · rw [hx, map_zero]
-  exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-    ((norm_sub_rev x (f x)).trans_lt (h x hx))).symm
-
 /-- Ring automorphisms that preserve the leading term of every nonzero element. -/
 def wildAutomorphisms (C : Type*) [NormedRing C] [IsUltrametricDist C] :
     Subgroup (C ≃+* C) where

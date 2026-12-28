@@ -73,11 +73,8 @@ theorem IsProP.smul_eq_self_of_norm_smul_sub_lt {q : ℕ} [Fact q.Prime] (hG : I
     (hcont : ∀ x : M, Continuous fun g : G ↦ g • x)
     (hlt : ∀ (g : G) (x : M), x ≠ 0 → ‖g • x - x‖ < ‖x‖) (g : G) (x : M) : g • x = x := by
   by_contra hne
-  have hnorm (h : G) (y : M) : ‖h • y‖ = ‖y‖ := by
-    rcases eq_or_ne y 0 with rfl | hy
-    · rw [smul_zero]
-    · exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-        (norm_sub_rev y (h • y) ▸ hlt h y hy)).symm
+  have hnorm (h : G) (y : M) : ‖h • y‖ = ‖y‖ :=
+    AddMonoidHomClass.norm_apply_of_norm_sub_lt (DistribSMul.toAddMonoidHom M h) (hlt h) y
   have hqpow (n : ℕ) (y : M) : ‖q ^ n • y‖ = ‖y‖ := by
     induction n with
     | zero => rw [pow_zero, one_smul]
@@ -234,7 +231,8 @@ theorem _root_.Nat.Prime.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_o
   have : CompactSpace H := isCompact_iff_compactSpace.mp hc
   have hmk (b : H) : QuotientGroup.kerLift σ (QuotientGroup.mk' σ.ker b) = σ b := by
     rw [QuotientGroup.mk'_apply, QuotientGroup.kerLift_mk]
-  have hσ (b : H) : σ b = ρ (b : G) := rfl
+  have hσ (b : H) : σ b = ρ (b : G) := by
+    simp [σ]
   have he (y : C) : Continuous fun b : H ⧸ σ.ker ↦ QuotientGroup.kerLift σ b y := by
     apply (QuotientGroup.isQuotientMap_mk σ.ker).continuous_iff.mpr
     simpa only [Function.comp_def, QuotientGroup.kerLift_mk, hσ] using
@@ -251,8 +249,11 @@ theorem _root_.Nat.Prime.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_o
       exact hg)
   have ha (n : ℕ) : σ (a ^ n) = ρ (g ^ n) := by
     rw [hσ, Subgroup.coe_pow]
-  simpa only [Function.comp_def, map_one, RingAut.one_apply, q, ← map_pow (QuotientGroup.mk' σ.ker),
-    hmk, ha] using
-    ((he x).tendsto 1).comp (h.tendsto_pow_pow_of_mem hq (mem_closedZpowers q))
+  have hlim := ((he x).tendsto 1).comp (h.tendsto_pow_pow_of_mem hq (mem_closedZpowers q))
+  rw [map_one, RingAut.one_apply] at hlim
+  have heq (n : ℕ) :
+      QuotientGroup.kerLift σ ((QuotientGroup.mk' σ.ker a) ^ p ^ n) x = ρ (g ^ p ^ n) x := by
+    rw [map_pow, hmk, ← map_pow, ha]
+  exact hlim.congr heq
 
 end TauCeti

@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Algebra.Equiv
 import Mathlib.NumberTheory.Ostrowski
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric normed fields
