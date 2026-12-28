@@ -140,28 +140,18 @@ theorem dense_setOf_fourier_smul_eq_sum :
 `z = fourier 1`. -/
 theorem exists_finsupp_forall_norm_sub_sum_fourier_smul_lt (f : C(AddCircle T, E)) {ε : ℝ}
     (hε : 0 < ε) : ∃ p : ℤ →₀ E, ∀ x, ‖f x - p.sum fun k a ↦ fourier k x • a‖ < ε := by
-  obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.1
-    (span_fourier_smul_const_closure_eq_top.ge (mem_top (x := f))) ε hε
-  suffices h : ∃ p : ℤ →₀ E, ∀ x, g x = p.sum fun k a ↦ fourier k x • a by
-    obtain ⟨p, hp⟩ := h
-    exact ⟨p, fun x ↦ hp x ▸ dist_eq_norm (f x) (g x) ▸
-      (ContinuousMap.dist_apply_le_dist x).trans_lt hfg⟩
-  clear hfg
-  induction hg using span_induction with
-  | mem g hg =>
-    obtain ⟨⟨n, v⟩, rfl⟩ := hg
-    exact ⟨.single n v, fun x ↦ by simp⟩
-  | zero => exact ⟨0, fun x ↦ by simp⟩
-  | add g h _ _ hg hh =>
-    obtain ⟨p, hp⟩ := hg
-    obtain ⟨q, hq⟩ := hh
-    exact ⟨p + q, fun x ↦ by
-      rw [add_apply, hp, hq, Finsupp.sum_add_index' (fun _ ↦ smul_zero _) fun _ ↦ smul_add _]⟩
-  | smul c g _ hg =>
-    obtain ⟨p, hp⟩ := hg
-    exact ⟨c • p, fun x ↦ by
-      rw [smul_apply, hp, Finsupp.sum_smul_index' fun _ ↦ smul_zero _, Finsupp.smul_sum]
-      simp only [smul_comm c]⟩
+  obtain ⟨g, ⟨N, a, ha⟩, hfg⟩ := dense_setOf_fourier_smul_eq_sum.exists_dist_lt f hε
+  refine ⟨∑ k ∈ Finset.range (2 * N + 1), .single (k - N : ℤ) (a k), fun x ↦ ?_⟩
+  have hg : g x = ∑ k ∈ Finset.range (2 * N + 1), fourier (k - N : ℤ) x • a k := by
+    calc g x = fourier (-N : ℤ) x • fourier (N : ℤ) x • g x := by
+          rw [smul_smul, ← fourier_add, neg_add_cancel, fourier_zero, one_smul]
+      _ = _ := by
+          rw [ha, Finset.smul_sum]
+          exact Finset.sum_congr rfl fun k _ ↦ by
+            rw [smul_smul, ← fourier_add, neg_add_eq_sub]
+  rw [← Finsupp.sum_finsetSum_index (fun _ ↦ smul_zero _) fun _ ↦ smul_add _]
+  simp only [Finsupp.sum_single_index, smul_zero, ← hg, ← dist_eq_norm]
+  exact (ContinuousMap.dist_apply_le_dist x).trans_lt hfg
 
 /-- **Interpolation of loops by Laurent polynomials.** For every `δ > 0` there are finitely many
 points `y` of the circle and Laurent polynomials `w y` in `z = fourier 1` such that every loop `g`

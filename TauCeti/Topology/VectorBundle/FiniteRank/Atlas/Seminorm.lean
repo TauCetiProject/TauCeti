@@ -64,7 +64,7 @@ theorem exists_eventually_norm_chartCLM_le [ProperSpace 𝕜]
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 z, ∀ v, ‖A.chartCLM z x v‖ ≤ C * p x v := by
   obtain ⟨C, hC, h⟩ := exists_eventually_forall_norm_le_mul_seminorm
     (p := fun x ↦ (p x).comp (A.chartSymmCLM z x).toLinearMap)
-    (continuousAt_seminorm_chartSymmCLM hp z) fun v hv ↦
+    (continuousAt_seminorm_chartSymmCLM hp z) fun v hv ↦ norm_eq_zero.2 <|
       (isInvertible_chartSymmCLM (A.mem_chartBaseSet_self z)).bijective.injective <|
         (hp₀ _ hv).trans (map_zero _).symm
   refine ⟨C, hC, ?_⟩

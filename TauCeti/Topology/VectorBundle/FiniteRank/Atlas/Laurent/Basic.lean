@@ -183,7 +183,8 @@ theorem laurentHom_injective : Function.Injective (laurentHom (A := A) (D := D))
   · -- The characters `z ↦ zᵏ` of the circle are linearly independent.
     refine linearIndependent_iff'.1 (linearIndependent_fourier (T := 1) one_ne_zero) a.support
       (fun k ↦ (a k).fiberMap x v i) (funext fun θ ↦ Eq.trans ?_ (h θ)) k hk
-    simp [Finsupp.sum, LinearMap.sum_apply, AddCircle.toCircle_zsmul, mul_comm]
+    simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply, LinearMap.sum_apply,
+      LinearMap.smul_apply, smul_eq_mul, fourier_apply_eq_coe_toCircle_zpow, mul_comm]
   · simp [Finsupp.notMem_support_iff.1 hk]
 
 end TauCeti.FiniteRankAtlas

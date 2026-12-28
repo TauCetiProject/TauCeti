@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Seminorm
@@ -99,9 +100,9 @@ private theorem exists_seq_laurentHom :
         ∀ x₀ : X, ∀ η > 0, ∀ᶠ p : ℕ × X in atTop ×ˢ 𝓝 x₀, ∀ z,
           ‖inChartCoordinates x₀ p.2 ((sliceHom z (φ - laurentHom (b p.1))).fiberCLM p.2)‖ ≤ η := by
   let e : AddCircle (1 : ℝ) ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
-  have he (k : ℤ) (θ) : AddCircle.fourier k θ = (e θ : ℂ) ^ k := by
-    rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow]
-    exact congrArg (fun z : Circle ↦ (z : ℂ) ^ k) (AddCircle.homeomorphCircle_apply _ θ).symm
+  have he (k : ℤ) (θ) : AddCircle.fourier k θ = (e θ : ℂ) ^ k :=
+    (fourier_apply_eq_coe_toCircle_zpow k θ).trans <|
+      congrArg (fun z : Circle ↦ (z : ℂ) ^ k) (AddCircle.homeomorphCircle_apply _ θ).symm
   choose s w hw using fun n : ℕ ↦ AddCircle.exists_finset_forall_norm_sub_sum_fourier_smul_le
     (T := 1) (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
   let b (n : ℕ) : ℤ →₀ (A ⟶ D) := ∑ y ∈ s n,

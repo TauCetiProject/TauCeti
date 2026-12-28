@@ -27,8 +27,8 @@ family of seminorms near a point of the parameter space.
 * `ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm`: a continuous family of seminorms is
   bounded near each parameter by a constant multiple of the norm.
 * `TauCeti.exists_eventually_forall_norm_le_mul_seminorm`: on a proper space, if one member of a
-  continuous family of seminorms is a norm, then constant multiples of the nearby ones bound the
-  given norm.
+  continuous family of seminorms vanishes only on vectors of norm zero, then constant multiples of
+  the nearby ones bound the norm.
 -/
 
 public section
@@ -103,8 +103,8 @@ theorem eventually_abs_sub_le_comp_continuousLinearMap {X : Type*} {l : Filter X
 
 section ContinuousFamily
 
-variable {𝕜 X E : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {p : X → Seminorm 𝕜 E} {x₀ : X}
+variable {𝕜 X E : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {p : X → Seminorm 𝕜 E} {x₀ : X}
 
 /-- If the seminorm `p x v` is continuous in `(x, v)` at `(x₀, 0)`, then it is bounded by a constant
 multiple of the norm of `v`, for all `x` near `x₀`. -/
@@ -117,21 +117,24 @@ theorem _root_.ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm
   obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1 hV
   refine ⟨r⁻¹ * ‖c‖, mul_pos (inv_pos.2 hr) (one_pos.trans hc), ?_⟩
   filter_upwards [hU] with x hx v
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  obtain ⟨a, ha, har, -, ha'⟩ := rescale_to_shell hc hr hv
-  have h : p x (a • v) < 1 := hUV (a := (x, a • v)) ⟨hx, hrV (mem_ball_zero_iff.2 har)⟩
-  rw [map_smul_eq_mul, ← lt_inv_mul_iff₀ (norm_pos_iff.2 ha), mul_one] at h
-  exact h.le.trans ha'
+  have hlt {v : E} (hv : v ∈ V) : p x v < 1 := hUV (a := (x, v)) ⟨hx, hv⟩
+  by_cases hv : ‖v‖ = 0
+  · -- `p x` is continuous, so it vanishes on the vectors of norm zero.
+    have hpx : Continuous (p x) := Seminorm.continuous (r := 1) <|
+      Filter.mem_of_superset hV fun v hv ↦ (p x).mem_ball_zero.2 (hlt hv)
+    rw [((inseparable_zero_iff_norm.2 hv).map hpx).eq, map_zero, hv, mul_zero]
+  · refine (normSeminorm 𝕜 E).bound_of_shell (p x) hr hc (fun v hle hvr ↦ ?_) hv
+    refine (hlt (hrV (mem_ball_zero_iff.2 hvr))).le.trans ?_
+    rwa [mul_assoc, ← div_eq_inv_mul, one_le_div hr, ← div_le_iff₀' (one_pos.trans hc)]
 
 /-- Let `p x` be seminorms on a proper normed space `E` that depend continuously on `x` near `x₀`.
-If `p x₀` is a norm, then the norm of `v` is bounded by a constant multiple of `p x v`, for all `x`
-near `x₀`. -/
+If `p x₀` vanishes only on vectors of norm zero, then the norm of `v` is bounded by a constant
+multiple of `p x v`, for all `x` near `x₀`. -/
 theorem exists_eventually_forall_norm_le_mul_seminorm [ProperSpace E]
     (hp : ∀ v, ContinuousAt (fun w : X × E ↦ p w.1 w.2) (x₀, v))
-    (hp₀ : ∀ v, p x₀ v = 0 → v = 0) :
+    (hp₀ : ∀ v, p x₀ v = 0 → ‖v‖ = 0) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 x₀, ∀ v, ‖v‖ ≤ C * p x v := by
-  -- Every nonzero vector has a multiple in the compact shell `K`.
+  -- Every vector of nonzero norm has a multiple in the compact shell `K`.
   obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
   let K : Set E := Metric.closedBall 0 1 ∩ {v | 1 / ‖c‖ ≤ ‖v‖}
   have hK : IsCompact K := (isCompact_closedBall 0 1).inter_right
@@ -149,9 +152,10 @@ theorem exists_eventually_forall_norm_le_mul_seminorm [ProperSpace E]
         have h := (inv_le_iff_one_le_mul₀ (hpos hv)).1 (hC ⟨v, hv, rfl⟩)
         nlinarith [le_max_left C 0, hpos hv]
   filter_upwards [hev] with x hx v
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  obtain ⟨a, ha, ha₁, ha₂, -⟩ := rescale_to_shell hc one_pos hv
+  by_cases hv : ‖v‖ = 0
+  · rw [hv]
+    positivity
+  obtain ⟨a, ha, ha₁, ha₂, -⟩ := rescale_to_shell_semi_normed hc one_pos hv
   have h := ha₁.le.trans (hx (a • v) ⟨mem_closedBall_zero_iff.2 ha₁.le, ha₂⟩).le
   rw [norm_smul, map_smul_eq_mul, mul_left_comm] at h
   exact le_of_mul_le_mul_left h (norm_pos_iff.2 ha)
