@@ -39,8 +39,9 @@ from the algebraic modular forms of weight `ρ_{ν,e}` on `V ⊕ V'` to those of
 * `TauCeti.FramedHermitianSpace.restrictLeftBranching_mem_algebraicModularFormsOfLevel`: `res`
   preserves levels.
 
-Nonzero equivariant branching matrices `br`, as required by the hypothesis `hbr`, exist under
-an interlacing condition by
+Nonzero equivariant branching matrices `br`, as required by the hypothesis `hbr`, exist when at
+every place `ν τ` has at most `n + 1` rows, `κ₀ τ` has at most `n` rows, and the shifted highest
+weights interlace, by
 `TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`.
 
 ## Provenance
@@ -82,7 +83,9 @@ local notation "diagFin" => finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit
 /-- **Restriction to `U(V)` through a branching map.** For an equivariant branching matrix `br`
 from `ν` to `κ₀` and a constant `c`, the linear map sending an algebraic modular form `ψ` on
 `V ⊕ V'` of weight `blockSuccWeightRep n ν e` to the algebraic modular form
-`h ↦ c • br(ψ(diag(h, 1)))` on `V` of weight `schurWeightRep n κ₀ e`. Such nonzero `br` exist by
+`h ↦ c • br(ψ(diag(h, 1)))` on `V` of weight `schurWeightRep n κ₀ e`. When at every place
+`ν τ` has at most `n + 1` rows, `κ₀ τ` has at most `n` rows, and the shifted highest weights
+interlace, a nonzero such `br` exists by
 `TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`. -/
 def restrictLeftBranching :
     ((V.sum V').algebraicModularForms (Φ.blockSuccWeightRep n ν e)).toSubmodule →ₗ[ℂ]
