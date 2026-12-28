@@ -111,23 +111,24 @@ bundles of finite rank over a compact base. Its inverse is `t ↦ (x ↦ (G x)�
 def clmEquivL
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
     LpSection 𝕜 F E p μ ≃L[𝕜] LpSection 𝕜 F' E' p μ :=
-  -- CHECK: `_` for the family of operators in the two proofs is found from `continuous_hom_mk`.
-  .equivOfInverse (clmApplyL p μ (fun x ↦ (G x : E x →L[𝕜] E' x)) (continuous_hom_mk hG))
+  .ofContinuousLinearMap (clmApplyL p μ (fun x ↦ (G x : E x →L[𝕜] E' x)) (continuous_hom_mk hG))
     (clmApplyL p μ (fun x ↦ ((G x).symm : E' x →L[𝕜] E x))
       (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)))
-    (fun s ↦ (ext_iff _ _).2 <| by
-      filter_upwards [coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm)
-          (continuous_bundle_symm G hG)) (clmApplyL p μ _ (continuous_hom_mk hG) s),
-        coeFn_clmApplyL (continuous_hom_mk hG) s] with x h₁ h₂
-      rw [h₁, h₂, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.symm_apply_apply])
-    fun t ↦ (ext_iff _ _).2 <| by
+    (ContinuousLinearMap.ext fun t ↦ (ext_iff _ _).2 <| by
       filter_upwards [coeFn_clmApplyL (continuous_hom_mk hG) (clmApplyL p μ _
           (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)) t),
         coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm)
           (continuous_bundle_symm G hG)) t] with x h₁ h₂
-      rw [h₁, h₂, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.apply_symm_apply]
+      rw [ContinuousLinearMap.comp_apply, h₁, h₂, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
+        ContinuousLinearMap.id_apply])
+    (ContinuousLinearMap.ext fun s ↦ (ext_iff _ _).2 <| by
+      filter_upwards [coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm)
+          (continuous_bundle_symm G hG)) (clmApplyL p μ _ (continuous_hom_mk hG) s),
+        coeFn_clmApplyL (continuous_hom_mk hG) s] with x h₁ h₂
+      rw [ContinuousLinearMap.comp_apply, h₁, h₂, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
+        ContinuousLinearMap.id_apply])
 
 variable (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
 

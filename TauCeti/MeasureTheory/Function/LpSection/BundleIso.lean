@@ -167,7 +167,6 @@ theorem bundleIsoEquiv_trans {φ₂ : N ≃ₜ P} (hφ : MeasurePreserving φ μ
       (fun x v ↦ (congrArg Φ₂ (hΦ x v)).trans (hΦ₂ (φ x) (A x v))) u,
     coeFn_bundleIsoEquiv_symm hφ hΦ ((bundleIsoEquiv p hφ₂ A₂ Φ₂ hΦ₂).symm u),
     hφ.quasiMeasurePreserving.ae (coeFn_bundleIsoEquiv_symm hφ₂ hΦ₂ u)] with x h₁ h₂ h₃
-  -- CHECK: both sides unfold `LinearIsometryEquiv.trans` and `Homeomorph.trans` in this chain.
   exact (h₂.trans (congrArg (A x).symm h₃)).trans h₁.symm
 
 end TauCeti.LpSection

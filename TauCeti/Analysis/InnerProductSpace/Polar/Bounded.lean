@@ -574,8 +574,9 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- The inverse of the polar isometry of an invertible operator `e` is `|e| e⁻¹`. -/
-theorem polarIsometryEquiv_symm_apply (e : E ≃L[𝕜] F) (y : F) :
-    ((e : E →L[𝕜] F).polarIsometryEquiv e.injective e.surjective.denseRange).symm y =
+theorem polarIsometryEquiv_symm_apply (e : E ≃L[𝕜] F)
+    (hi : Function.Injective (e : E →L[𝕜] F)) (hd : DenseRange (e : E →L[𝕜] F)) (y : F) :
+    ((e : E →L[𝕜] F).polarIsometryEquiv hi hd).symm y =
       (e : E →L[𝕜] F).modulus (e.symm y) := by
   rw [ContinuousLinearMap.coe_polarIsometryEquiv_symm,
     ← ContinuousLinearMap.adjoint_polarFactor_apply_apply, ContinuousLinearEquiv.coe_coe,

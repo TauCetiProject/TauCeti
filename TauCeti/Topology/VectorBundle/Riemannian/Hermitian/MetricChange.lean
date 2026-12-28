@@ -95,7 +95,7 @@ variable (G : ∀ x, E x ≃L[𝕜] E' x) (x : B)
 /-- The metric change unitary is `|G x| (G x)⁻¹`. -/
 theorem metricChangeUnitary_apply (w : E' x) :
     metricChangeUnitary G x w = (G x : E x →L[𝕜] E' x).modulus ((G x).symm w) :=
-  (G x).polarIsometryEquiv_symm_apply w
+  (G x).polarIsometryEquiv_symm_apply _ _ w
 
 /-- The metric change unitary composed with `G x` is the modulus of `G x`. -/
 @[simp]
@@ -133,8 +133,8 @@ theorem eq_metricChangeUnitary_iff {U : E' x ≃ₗᵢ[𝕜] E x} :
         LinearIsometryEquiv.inner_map_map, ContinuousLinearMap.adjoint_inner_left]
     refine LinearIsometryEquiv.ext fun w ↦ ?_
     have hw := DFunLike.congr_fun h ((G x).symm w)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply, LinearIsometryEquiv.coe_coe''] at hw
+    rw [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at hw
     rw [hw, metricChangeUnitary_apply]
 
 end Fiber
@@ -184,7 +184,8 @@ theorem continuous_totalSpaceMk_modulus {G : ∀ x, E x →L[𝕜] E' x}
       ((hσ (b i)).inner_bundle_of_continuousFiberNorm (𝕜 := 𝕜) (hσ v)).smul
         (continuous_const (y := b i))).congr fun y ↦ ?_
     refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (b.sum_repr' (((T y)† ∘L T y) v))
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right, hT, hT]
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right, hT, hT,
+      Pi.smul_apply']
   refine ((ContinuousLinearMap.continuous_modulus_of_continuous_adjoint_comp_self hGram).comp
     continuous_snd).congr fun p ↦ ?_
   exact ContinuousLinearMap.modulus_comp_linearIsometryEquiv (G p.2) (σ p.2)
@@ -241,7 +242,6 @@ theorem modulus_metricChange_eq_smul_one {b : B} {c : ℝ} (hc : 0 ≤ c)
   refine (ContinuousLinearMap.eq_modulus_iff.2
     ⟨ContinuousLinearMap.isPositive_one.smul_of_nonneg hc,
       ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_⟩).symm
-  -- CHECK: `hgh u v` elaborates for `u v : WithFiberMetric g b`, which unfolds to `E b`.
   rw [inner_adjoint_comp_metricChange, hgh u v, ← inner_eq g b u v]
   simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, _root_.one_apply_eq_self,
     real_inner_smul_left]

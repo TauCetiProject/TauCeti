@@ -56,8 +56,8 @@ def bundleIsoFiber (y : N) : E (φ.symm y) ≃ₗᵢ[𝕜] E' y :=
 /-- `TauCeti.bundleIsoFiber φ A y` is `A (φ⁻¹ y)`, followed by the identification of the fibre over
 `φ (φ⁻¹ y)` with the fibre over `y`. -/
 theorem bundleIsoFiber_apply (y : N) (v : E (φ.symm y)) :
-    bundleIsoFiber φ A y v = fiberCast (R := 𝕜) (φ.apply_symm_apply y) (A (φ.symm y) v) :=
-  (rfl)
+    bundleIsoFiber φ A y v = fiberCast (R := 𝕜) (φ.apply_symm_apply y) (A (φ.symm y) v) := by
+  rw [bundleIsoFiber, LinearIsometryEquiv.trans_apply, coe_fiberCastₗᵢ]
 
 /-- Over the point `φ x`, the transport of a section `s` along `A` has the value `A x (s x)`. -/
 theorem bundleIsoFiber_apply_section (s : ∀ x, E x) (x : M) :
@@ -110,7 +110,6 @@ are continuous in charts. -/
 theorem isContinuousBundleMap_bundleIsoFiber :
     IsContinuousBundleMap 𝕜 F F' φ.symm
       fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry.toContinuousLinearMap :=
-  -- CHECK: the fibre maps of the goal, coerced from isometric equivalences, unify with the lemma.
   isContinuousBundleMap_of_continuous φ.symm.continuous Φ.continuous
     (apply_mk_eq_mk_bundleIsoFiber hΦ)
 
