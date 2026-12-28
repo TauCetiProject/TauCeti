@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Data.ZMod.Pow
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
@@ -40,9 +39,9 @@ two-power level from their values at `-1` and `5`.
   `TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow`: a subgroup not containing `-1` is
   cyclic, and a cyclic subgroup containing `-1` has at most two elements.
 * `TauCeti.ZMod.mem_or_neg_mem_ker_unitsMap_four`,
-  `TauCeti.ZMod.neg_one_notMem_ker_unitsMap_four`,
-  `TauCeti.ZMod.four_dvd_sub_one_of_mem_ker_unitsMap`: the units congruent to one modulo `4` form
-  a subgroup of index two not containing `-1`, which contains `u` or `-u` for every unit `u`.
+  `TauCeti.ZMod.neg_one_notMem_ker_unitsMap_four`, `TauCeti.ZMod.index_ker_unitsMap_four`: for
+  `4 ∣ N`, the units modulo `N` congruent to one modulo `4` form a subgroup of index two not
+  containing `-1`, which contains `u` or `-u` for every unit `u`.
 
 ## Reference
 
@@ -226,29 +225,23 @@ theorem natCard_le_two_of_neg_one_mem_units_two_pow {n : ℕ} {H : Subgroup (ZMo
 
 /-! ### Units congruent to one modulo `4` -/
 
-/-- Every unit `u` modulo `2 ^ n`, for `n ≥ 2`, has `u` or `-u` congruent to one modulo `4`. -/
-theorem mem_or_neg_mem_ker_unitsMap_four {n : ℕ} (hn : 2 ≤ n) (u : (ZMod (2 ^ n))ˣ) :
-    u ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hn)).ker ∨
-      -u ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hn)).ker := by
+/-- For `4 ∣ N`, every unit `u` modulo `N` has `u` or `-u` congruent to one modulo `4`. -/
+theorem mem_or_neg_mem_ker_unitsMap_four {N : ℕ} (h : 4 ∣ N) (u : (ZMod N)ˣ) :
+    u ∈ (ZMod.unitsMap h).ker ∨ -u ∈ (ZMod.unitsMap h).ker := by
   have h4 : ∀ v : (ZMod 4)ˣ, v = 1 ∨ v = -1 := by decide
   simp only [MonoidHom.mem_ker, ZMod.unitsMap_neg, neg_eq_iff_eq_neg]
   exact h4 _
 
-/-- The unit `-1` modulo `2 ^ n`, for `n ≥ 2`, is not congruent to one modulo `4`. -/
-theorem neg_one_notMem_ker_unitsMap_four {n : ℕ} (hn : 2 ≤ n) :
-    (-1 : (ZMod (2 ^ n))ˣ) ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hn)).ker := by
+/-- For `4 ∣ N`, the unit `-1` modulo `N` is not congruent to one modulo `4`. -/
+theorem neg_one_notMem_ker_unitsMap_four {N : ℕ} (h : 4 ∣ N) :
+    (-1 : (ZMod N)ˣ) ∉ (ZMod.unitsMap h).ker := by
   rw [MonoidHom.mem_ker, ZMod.unitsMap_neg, map_one]
   decide
 
-/-- A unit modulo `2 ^ n` congruent to one modulo `4` is `1` plus a multiple of `4`. -/
-theorem four_dvd_sub_one_of_mem_ker_unitsMap {n : ℕ} (hn : 2 ≤ n) {u : (ZMod (2 ^ n))ˣ}
-    (hu : u ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hn)).ker) :
-    (4 : ZMod (2 ^ n)) ∣ (u : ZMod (2 ^ n)) - 1 := by
-  obtain ⟨m, hm⟩ := Nat.pow_dvd_pow 2 hn
-  rw [MonoidHom.mem_ker, Units.ext_iff, ZMod.unitsMap_val, Units.val_one] at hu
-  have := (ZMod.castHom_eq_zero_iff_natCast_dvd (m := m) 4 (by rw [hm, mul_comm])
-    ((u : ZMod (2 ^ n)) - 1)).1 (by rw [map_sub, ZMod.castHom_apply, hu, map_one, sub_self])
-  exact_mod_cast this
+/-- For `4 ∣ N`, the units modulo `N` congruent to one modulo `4` form a subgroup of index two. -/
+theorem index_ker_unitsMap_four {N : ℕ} (h : 4 ∣ N) : (ZMod.unitsMap h).ker.index = 2 :=
+  Subgroup.index_eq_two_iff_exists_notMem_and'.2 ⟨-1, neg_one_notMem_ker_unitsMap_four h,
+    fun b ↦ by simpa [or_comm] using mem_or_neg_mem_ker_unitsMap_four h b⟩
 
 /-! ### Examples -/
 

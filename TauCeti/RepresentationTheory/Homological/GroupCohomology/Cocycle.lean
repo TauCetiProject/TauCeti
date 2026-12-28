@@ -339,10 +339,10 @@ theorem _root_.Representation.apply_pow_of_apply_mul {k G V : Type*} [Semiring k
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) {f : G → V}
     (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) (n : ℕ) :
     f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
-  induction n with
-  | zero => simpa using hf 1 1
-  | succ n ih =>
-    rw [pow_succ, hf, ih, Finset.sum_range_succ, LinearMap.add_apply, map_pow, add_comm]
+  let : MulAction G V := MulAction.compHom V ρ
+  rw [LinearMap.sum_apply]
+  simp_rw [← map_pow]
+  exact IsCocycle₁.apply_pow (M := V) hf g n
 
 /-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
 theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :

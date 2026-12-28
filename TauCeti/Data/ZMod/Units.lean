@@ -72,6 +72,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
   `TauCeti/NumberTheory/LegendreSymbol/JacobiSymbol/ClassOfOne.lean`.
+* `ZMod.mem_ker_unitsMap_iff_natCast_dvd_sub_one` — a unit `u` modulo `N` lies in the kernel of
+  `ZMod.unitsMap` to a divisor `d` of `N` exactly when `d ∣ u - 1` in `ZMod N`. Its consumer is the
+  first cohomology of a group of units modulo a power of two in
+  `TauCeti/RepresentationTheory/Homological/GroupCohomology/UnitsZMod.lean`.
 * `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — a unit homomorphism that agrees with a lowered
   one after restriction along `ZMod.unitsMap` is itself that lowered one, read at the smaller
   modulus. Its consumers are the descent arguments of
@@ -353,6 +357,15 @@ theorem ZMod.unitOfCoprime_mem_ker_unitsMap_iff {m n : ℕ} (hmn : m ∣ n) {a :
     ZMod.unitOfCoprime a ha ∈ (ZMod.unitsMap hmn).ker ↔ a ≡ 1 [MOD m] := by
   rw [MonoidHom.mem_ker, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, ZMod.coe_unitOfCoprime,
     Units.val_one, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
+
+/-- For `d ∣ N`, a unit `u` modulo `N` lies in the kernel of the reduction
+`ZMod.unitsMap : (ZMod N)ˣ →* (ZMod d)ˣ` exactly when `u - 1` is a multiple of `d` in `ZMod N`. -/
+theorem ZMod.mem_ker_unitsMap_iff_natCast_dvd_sub_one {d N : ℕ} (h : d ∣ N) (u : (ZMod N)ˣ) :
+    u ∈ (ZMod.unitsMap h).ker ↔ (d : ZMod N) ∣ (u : ZMod N) - 1 := by
+  obtain ⟨m, rfl⟩ := id h
+  rw [← ZMod.castHom_eq_zero_iff_natCast_dvd (m := m) d (mul_comm m d), map_sub, map_one,
+    ZMod.castHom_apply, sub_eq_zero, MonoidHom.mem_ker, Units.ext_iff, ZMod.unitsMap_val,
+    Units.val_one]
 
 /-- **A unit with an integer lift `c`, `c n ≡ 1` modulo a divisor `Q`, reduces to `n⁻¹`.** If the
 unit `u` of `ZMod N` is the class of an integer `c` with `c n = 1 + Q t`, where `Q ∣ N` and `n` is

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Data.ZMod.Units
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
@@ -76,8 +77,8 @@ variable {p r : ℕ} {H : Subgroup (ZMod (p ^ r))ˣ}
 
 /-- The action of `H` on `ZMod (p ^ r)` is multiplication. -/
 private theorem subgroup_units_smul_def (h : H) (a : ZMod (p ^ r)) :
-    h • a = ((h : (ZMod (p ^ r))ˣ) : ZMod (p ^ r)) * a :=
-  (rfl)
+    h • a = ((h : (ZMod (p ^ r))ˣ) : ZMod (p ^ r)) * a := by
+  rw [Subgroup.smul_def, Units.smul_def, smul_eq_mul]
 
 variable [Fact p.Prime]
 
@@ -95,10 +96,14 @@ theorem IsCocycle₁.sub_one_dvd_apply {f : H → ZMod (p ^ r)} (hf : IsCocycle�
 
 /-! ### The case `p = 2` -/
 
-/-- For `r ≥ 2`, every `1`-cocycle on a subgroup `H` of `(ZMod (2 ^ r))ˣ` with `-1 ∉ H` is a
-coboundary. -/
-private theorem isCoboundary₁_of_two_pow {H : Subgroup (ZMod (2 ^ r))ˣ} (hr : 2 ≤ r)
+/-- Every `1`-cocycle on a subgroup `H` of `(ZMod (2 ^ r))ˣ` with `-1 ∉ H` is a coboundary. -/
+private theorem isCoboundary₁_of_two_pow {H : Subgroup (ZMod (2 ^ r))ˣ}
     (hH : -1 ∉ H) {f : H → ZMod (2 ^ r)} (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
+  -- For `r ≤ 1` the unit `-1` is `1`, which lies in `H`.
+  have hr : 2 ≤ r := by
+    by_contra! hr
+    exact hH (by convert H.one_mem using 1; interval_cases r <;> decide)
+  have h4r : 4 ∣ 2 ^ r := Nat.pow_dvd_pow 2 hr
   have : NeZero r := ⟨by omega⟩
   have hunit := fun x : ZMod (2 ^ r) ↦
     (TauCeti.IsLocalRing.isUnit_iff_not_dvd (ZMod.maximalIdeal_prime_pow_eq_span 2 r) (z := x))
@@ -114,12 +119,15 @@ private theorem isCoboundary₁_of_two_pow {H : Subgroup (ZMod (2 ^ r))ˣ} (hr :
   by_cases h2 : ((2 : ℕ) : ZMod (2 ^ r)) ∣ u - 1
   swap
   · exact ((hunit _).2 h2).dvd
-  -- Now `u ≡ -1` modulo `4`, so `u ^ 2 ≡ 1` modulo `4`, and `f (g ^ 2) = (u + 1) * f g` is a
-  -- multiple of `u ^ 2 - 1`.
+  -- Now `u ≡ -1` modulo `4`. Squares are `≡ 1` modulo `4`, the units `≡ 1` modulo `4` having
+  -- index two, so `f (g ^ 2) = (u + 1) * f g` is a multiple of `u ^ 2 - 1`.
   obtain ⟨a, ha⟩ := h2
   have hg2 : (((g ^ 2 : H) : (ZMod (2 ^ r))ˣ) : ZMod (2 ^ r)) = u ^ 2 := by simp [hu]
-  obtain ⟨z, hz⟩ := hf.sub_one_dvd_apply (h := g ^ 2) fun _ ↦
-    ⟨a * (a + 1), by rw [hg2]; linear_combination (u + 1 + 2 * a) * ha⟩
+  obtain ⟨z, hz⟩ := hf.sub_one_dvd_apply (h := g ^ 2) fun _ ↦ by
+    have := (ZMod.mem_ker_unitsMap_iff_natCast_dvd_sub_one h4r _).1
+      (Subgroup.sq_mem_of_index_two (TauCeti.ZMod.index_ker_unitsMap_four h4r)
+        (g : (ZMod (2 ^ r))ˣ))
+    rwa [← Subgroup.coe_pow, Nat.cast_ofNat] at this
   rw [hg2, pow_two g, hf g g, subgroup_units_smul_def] at hz
   have key : (u + 1) * (f g - (u - 1) * z) = 0 := by linear_combination hz
   -- Since `g ≠ -1`, `u + 1 ≠ 0`, so `2 ∣ f g - (u - 1) * z`.
@@ -149,7 +157,7 @@ theorem IsCocycle₁.isCoboundary₁_of_subgroup_units_zmod
       have h1 : ∀ u : (ZMod (2 ^ r))ˣ, u = 1 := by interval_cases r <;> decide
       exact ⟨0, fun g ↦ by
         rw [smul_zero, sub_zero, show g = 1 from Subtype.ext (h1 g), map_one_of_isCocycle₁ hf]⟩
-    · exact isCoboundary₁_of_two_pow hr (fun h ↦ hH ⟨rfl, hr, h⟩) hf
+    · exact isCoboundary₁_of_two_pow (fun h ↦ hH ⟨rfl, hr, h⟩) hf
   · -- For odd `p` the group `(ZMod (p ^ r))ˣ` is cyclic, hence so is `H`.
     have := ZMod.isCyclic_units_of_prime_pow p Fact.out hp2 r
     obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := H)
@@ -164,26 +172,29 @@ section NegOneMem
 variable {H : Subgroup (ZMod (2 ^ r))ˣ}
 
 open TauCeti.ZMod (mem_or_neg_mem_ker_unitsMap_four neg_one_notMem_ker_unitsMap_four
-  four_dvd_sub_one_of_mem_ker_unitsMap)
+  index_ker_unitsMap_four)
 
 /-- The fixed points of the units of `H` congruent to one modulo `4`. -/
-private abbrev fixedOneModFour (hr : 2 ≤ r) (H : Subgroup (ZMod (2 ^ r))ˣ) :
+private abbrev fixedOneModFour (h4 : 4 ∣ 2 ^ r) (H : Subgroup (ZMod (2 ^ r))ˣ) :
     AddSubgroup (ZMod (2 ^ r)) :=
-  FixedPoints.addSubgroup ↥(H ⊓ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker) (ZMod (2 ^ r))
+  FixedPoints.addSubgroup ↥(H ⊓ (ZMod.unitsMap h4).ker) (ZMod (2 ^ r))
 
-private theorem mul_eq_of_mem_fixedOneModFour (hr : 2 ≤ r) {y : ZMod (2 ^ r)}
-    (hy : y ∈ fixedOneModFour hr H) {u : (ZMod (2 ^ r))ˣ} (huH : u ∈ H)
-    (huK : u ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker) : (u : ZMod (2 ^ r)) * y = y :=
-  (FixedPoints.mem_addSubgroup _ _ y).1 hy ⟨u, huH, huK⟩
+private theorem mul_eq_of_mem_fixedOneModFour (h4 : 4 ∣ 2 ^ r) {y : ZMod (2 ^ r)}
+    (hy : y ∈ fixedOneModFour h4 H) {u : (ZMod (2 ^ r))ˣ} (huH : u ∈ H)
+    (huK : u ∈ (ZMod.unitsMap h4).ker) : (u : ZMod (2 ^ r)) * y = y :=
+  (subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap h4).ker) ⟨u, huH, huK⟩ y).symm.trans
+    ((FixedPoints.mem_addSubgroup _ _ y).1 hy ⟨u, huH, huK⟩)
 
 /-- `2 ^ (r - 1)` is a nonzero fixed point. -/
-private theorem two_pow_mem_fixedOneModFour (hr : 2 ≤ r) :
-    ((2 ^ (r - 1) : ℕ) : ZMod (2 ^ r)) ∈ fixedOneModFour hr H ∧
+private theorem two_pow_mem_fixedOneModFour (h4 : 4 ∣ 2 ^ r) :
+    ((2 ^ (r - 1) : ℕ) : ZMod (2 ^ r)) ∈ fixedOneModFour h4 H ∧
       ((2 ^ (r - 1) : ℕ) : ZMod (2 ^ r)) ≠ 0 := by
+  have hr : 2 ≤ r := (Nat.pow_dvd_pow_iff_le_right (by norm_num)).1 (h4 : 2 ^ 2 ∣ 2 ^ r)
   refine ⟨(FixedPoints.mem_addSubgroup _ _ _).2 fun u ↦ ?_, ?_⟩
-  · obtain ⟨c, hc⟩ := four_dvd_sub_one_of_mem_ker_unitsMap hr (Subgroup.mem_inf.1 u.property).2
+  · obtain ⟨c, hc⟩ := (ZMod.mem_ker_unitsMap_iff_natCast_dvd_sub_one h4 _).1
+      (Subgroup.mem_inf.1 u.property).2
     have h0 : ((2 ^ r : ℕ) : ZMod (2 ^ r)) = 0 := ZMod.natCast_self _
-    rw [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker),
+    rw [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap h4).ker),
       ← sub_eq_zero, ← sub_one_mul, hc]
     obtain ⟨s, rfl⟩ : ∃ s, r = s + 2 := ⟨r - 2, by omega⟩
     rw [show s + 2 - 1 = s + 1 by omega]
@@ -195,70 +206,61 @@ private theorem two_pow_mem_fixedOneModFour (hr : 2 ≤ r) :
 
 open scoped Classical in
 /-- The cocycle that is `0` on the units congruent to one modulo `4` and `y` elsewhere. -/
-private def signCocycle (hr : 2 ≤ r) (y : ZMod (2 ^ r)) (h : H) : ZMod (2 ^ r) :=
-  if (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker then 0 else y
+private def signCocycle (h4 : 4 ∣ 2 ^ r) (y : ZMod (2 ^ r)) (h : H) : ZMod (2 ^ r) :=
+  if (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap h4).ker then 0 else y
 
-private theorem signCocycle_sub (hr : 2 ≤ r) (y y' : ZMod (2 ^ r)) :
-    signCocycle (H := H) hr y - signCocycle hr y' = signCocycle hr (y - y') := by
+private theorem signCocycle_sub (h4 : 4 ∣ 2 ^ r) (y y' : ZMod (2 ^ r)) :
+    signCocycle (H := H) h4 y - signCocycle h4 y' = signCocycle h4 (y - y') := by
   funext h
   simp only [Pi.sub_apply, signCocycle]
   split_ifs <;> simp
 
 /-- Off the units congruent to one modulo `4`, the elements of `H` act on the fixed points by
 `-1`. -/
-private theorem mul_eq_neg_of_notMem (hr : 2 ≤ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
-    (hy : y ∈ fixedOneModFour hr H) {u : (ZMod (2 ^ r))ˣ} (huH : u ∈ H)
-    (huK : u ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker) : (u : ZMod (2 ^ r)) * y = -y := by
-  have hneg := mul_eq_of_mem_fixedOneModFour hr hy (u := -u)
+private theorem mul_eq_neg_of_notMem (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
+    (hy : y ∈ fixedOneModFour h4 H) {u : (ZMod (2 ^ r))ˣ} (huH : u ∈ H)
+    (huK : u ∉ (ZMod.unitsMap h4).ker) : (u : ZMod (2 ^ r)) * y = -y := by
+  have hneg := mul_eq_of_mem_fixedOneModFour h4 hy (u := -u)
     (by simpa using H.mul_mem hH huH)
-    ((mem_or_neg_mem_ker_unitsMap_four hr u).resolve_left huK)
+    ((mem_or_neg_mem_ker_unitsMap_four h4 u).resolve_left huK)
   rw [Units.val_neg, neg_mul] at hneg
   exact neg_eq_iff_eq_neg.1 hneg
 
-private theorem isCocycle₁_signCocycle (hr : 2 ≤ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
-    (hy : y ∈ fixedOneModFour hr H) : IsCocycle₁ (signCocycle (H := H) hr y) := by
+private theorem isCocycle₁_signCocycle (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
+    (hy : y ∈ fixedOneModFour h4 H) : IsCocycle₁ (signCocycle (H := H) h4 y) := by
   intro g h
-  have hmul (a b : (ZMod (2 ^ r))ˣ) (ha : a ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker)
-      (hb : b ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker) :
-      a * b ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker := by
-    simpa using (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker.mul_mem
-      ((mem_or_neg_mem_ker_unitsMap_four hr a).resolve_left ha)
-      ((mem_or_neg_mem_ker_unitsMap_four hr b).resolve_left hb)
-  simp only [signCocycle, Subgroup.coe_mul, subgroup_units_smul_def]
-  by_cases hg : (g : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker <;>
-    by_cases hh : (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker
-  · simp [hg, hh, Subgroup.mul_mem _ hg hh]
-  · have : (g : (ZMod (2 ^ r))ˣ) * h ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker := fun hgh ↦
-      hh (by simpa using Subgroup.mul_mem _ (Subgroup.inv_mem _ hg) hgh)
-    simp [hg, hh, this, mul_eq_of_mem_fixedOneModFour hr hy g.property hg]
-  · have : (g : (ZMod (2 ^ r))ˣ) * h ∉ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker := fun hgh ↦
-      hg (by simpa using Subgroup.mul_mem _ hgh (Subgroup.inv_mem _ hh))
-    simp [hg, hh, this]
-  · simp [hg, hh, hmul _ _ hg hh, mul_eq_neg_of_notMem hr hH hy g.property hg]
+  simp only [signCocycle, Subgroup.coe_mul, subgroup_units_smul_def,
+    Subgroup.mul_mem_iff_of_index_two (index_ker_unitsMap_four h4)]
+  by_cases hg : (g : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap h4).ker <;>
+    by_cases hh : (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap h4).ker
+  · simp [hg, hh]
+  · simp [hg, hh, mul_eq_of_mem_fixedOneModFour h4 hy g.property hg]
+  · simp [hg, hh]
+  · simp [hg, hh, mul_eq_neg_of_notMem h4 hH hy g.property hg]
 
 /-- `signCocycle y` is the coboundary of `-b` when `y = 2 b` with `b` a fixed point. -/
-private theorem isCoboundary₁_signCocycle (hr : 2 ≤ r) (hH : -1 ∈ H) {b : ZMod (2 ^ r)}
-    (hb : b ∈ fixedOneModFour hr H) : IsCoboundary₁ (signCocycle (H := H) hr (2 * b)) := by
+private theorem isCoboundary₁_signCocycle (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H) {b : ZMod (2 ^ r)}
+    (hb : b ∈ fixedOneModFour h4 H) : IsCoboundary₁ (signCocycle (H := H) h4 (2 * b)) := by
   refine ⟨-b, fun h ↦ ?_⟩
   rw [subgroup_units_smul_def, signCocycle]
   split_ifs with hK
-  · rw [mul_neg, mul_eq_of_mem_fixedOneModFour hr hb h.property hK, sub_self]
-  · rw [mul_neg, mul_eq_neg_of_notMem hr hH hb h.property hK]
+  · rw [mul_neg, mul_eq_of_mem_fixedOneModFour h4 hb h.property hK, sub_self]
+  · rw [mul_neg, mul_eq_neg_of_notMem h4 hH hb h.property hK]
     ring
 
 /-- If `signCocycle y` is a coboundary, then `y = 2 b` for a fixed point `b`. -/
-private theorem exists_eq_two_mul_of_isCoboundary₁ (hr : 2 ≤ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
-    (hc : IsCoboundary₁ (signCocycle (H := H) hr y)) :
-    ∃ b ∈ fixedOneModFour hr H, y = 2 * b := by
+private theorem exists_eq_two_mul_of_isCoboundary₁ (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H) {y : ZMod (2 ^ r)}
+    (hc : IsCoboundary₁ (signCocycle (H := H) h4 y)) :
+    ∃ b ∈ fixedOneModFour h4 H, y = 2 * b := by
   obtain ⟨b, hb⟩ := hc
   refine ⟨-b, (FixedPoints.mem_addSubgroup _ _ _).2 fun u ↦ ?_, ?_⟩
   · have hu := Subgroup.mem_inf.1 u.property
     have := hb ⟨u, hu.1⟩
     simp only [subgroup_units_smul_def, signCocycle, hu.2, ite_true, sub_eq_zero] at this
-    rw [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker), mul_neg]
+    rw [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap h4).ker), mul_neg]
     exact congrArg Neg.neg this
   · have := hb ⟨-1, hH⟩
-    simp only [subgroup_units_smul_def, signCocycle, neg_one_notMem_ker_unitsMap_four hr,
+    simp only [subgroup_units_smul_def, signCocycle, neg_one_notMem_ker_unitsMap_four h4,
       ite_false] at this
     rw [← this]
     push_cast
@@ -266,19 +268,21 @@ private theorem exists_eq_two_mul_of_isCoboundary₁ (hr : 2 ≤ r) (hH : -1 ∈
 
 /-- **Normal form of a cocycle.** Every `1`-cocycle on `H` differs from some `signCocycle y`, with
 `y` a fixed point, by a coboundary. -/
-private theorem exists_isCoboundary₁_sub_signCocycle (hr : 2 ≤ r) (hH : -1 ∈ H)
+private theorem exists_isCoboundary₁_sub_signCocycle (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H)
     {f : H → ZMod (2 ^ r)} (hf : IsCocycle₁ f) :
-    ∃ y ∈ fixedOneModFour hr H, IsCoboundary₁ (f - signCocycle hr y) := by
+    ∃ y ∈ fixedOneModFour h4 H, IsCoboundary₁ (f - signCocycle h4 y) := by
   -- The restriction of `f` to the units `≡ 1` modulo `4` is the coboundary of some `z`.
-  let H₁ := H ⊓ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker
+  let H₁ := H ⊓ (ZMod.unitsMap h4).ker
   have hf₁ : IsCocycle₁ (f ∘ Subgroup.inclusion (inf_le_left : H₁ ≤ H)) :=
-    hf.comp_mulHom (Subgroup.inclusion inf_le_left : H₁ →* H).toMulHom fun _ _ ↦ rfl
+    hf.comp_mulHom (Subgroup.inclusion inf_le_left : H₁ →* H).toMulHom fun _ _ ↦ by
+      simp only [MulHom.coe_mk, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, Subgroup.smul_def,
+        Subgroup.coe_inclusion]
   obtain ⟨z, hz⟩ := hf₁.isCoboundary₁_of_subgroup_units_zmod fun h ↦
-    neg_one_notMem_ker_unitsMap_four hr (Subgroup.mem_inf.1 h.2.2).2
+    neg_one_notMem_ker_unitsMap_four h4 (Subgroup.mem_inf.1 h.2.2).2
   -- So `f' = f - δ z` vanishes there, and is determined by `y = f' (-1)`.
   set f' : H → ZMod (2 ^ r) := fun h ↦ f h - (h • z - z) with hf'
   have hf'c : IsCocycle₁ f' := hf.sub (IsCoboundary₁.isCocycle₁ ⟨z, fun _ ↦ rfl⟩)
-  have hf'0 (h : H) (hK : (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker) :
+  have hf'0 (h : H) (hK : (h : (ZMod (2 ^ r))ˣ) ∈ (ZMod.unitsMap h4).ker) :
       f' h = 0 := by
     have hincl : Subgroup.inclusion (inf_le_left : H₁ ≤ H) ⟨h, h.property, hK⟩ = h :=
       Subtype.ext (Subgroup.coe_inclusion _ _)
@@ -288,14 +292,12 @@ private theorem exists_isCoboundary₁_sub_signCocycle (hr : 2 ≤ r) (hH : -1 �
     rw [subgroup_units_smul_def, sub_eq_zero]
     exact this.symm
   refine ⟨f' ⟨-1, hH⟩, (FixedPoints.mem_addSubgroup _ _ _).2 fun u ↦ ?_, z, fun h ↦ ?_⟩
-  · -- The Sah identity for the central element `-1`: `u • f' (-1) - f' (-1) = -f' u - f' u = 0`.
+  · -- `f'` vanishes at `u` and at its conjugate by `-1`, so `u` fixes `f' (-1)`.
     have hu := Subgroup.mem_inf.1 u.property
-    have hcomm := hf'c.smul_apply_sub_apply_eq (z := ⟨-1, hH⟩) (g := ⟨u, hu.1⟩)
-      (by rw [mul_comm (⟨-1, hH⟩ : H), inv_mul_cancel, map_one_of_isCocycle₁ hf'c])
-    rw [hf'0 ⟨u, hu.1⟩ hu.2, smul_zero, sub_zero] at hcomm
-    rw [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker)]
-    rw [subgroup_units_smul_def] at hcomm
-    exact (sub_eq_zero.1 hcomm.symm)
+    have hfix := hf'c.smul_apply_eq_self_of_apply_eq_zero (γ := ⟨u, hu.1⟩) (φ := ⟨-1, hH⟩)
+      (hf'0 _ hu.2) (by rw [mul_comm, mul_inv_cancel_left]; exact hf'0 _ hu.2)
+    rw [subgroup_units_smul_def] at hfix
+    rwa [subgroup_units_smul_def (H := H ⊓ (ZMod.unitsMap h4).ker)]
   · simp only [Pi.sub_apply, signCocycle]
     split_ifs with hK
     · have := hf'0 h hK
@@ -303,7 +305,7 @@ private theorem exists_isCoboundary₁_sub_signCocycle (hr : 2 ≤ r) (hH : -1 �
       rw [sub_zero]
       exact (sub_eq_zero.1 this).symm
     · -- Off `H₁`, write `h = (-1) * (-h)` with `-h ∈ H₁`.
-      have hnK := (mem_or_neg_mem_ker_unitsMap_four hr h).resolve_left hK
+      have hnK := (mem_or_neg_mem_ker_unitsMap_four h4 h).resolve_left hK
       have hmem : -(h : (ZMod (2 ^ r))ˣ) ∈ H := by simpa using H.mul_mem hH h.property
       have hnh : (⟨-1, hH⟩ : H) * ⟨-h, hmem⟩ = h := Subtype.ext (by simp)
       have := hf'c ⟨-1, hH⟩ ⟨-h, hmem⟩
@@ -314,36 +316,36 @@ private theorem exists_isCoboundary₁_sub_signCocycle (hr : 2 ≤ r) (hH : -1 �
 
 /-- For an integer `k`, `signCocycle (k * y)` is a coboundary if `k` is even, and differs from
 `signCocycle y` by a coboundary if `k` is odd. -/
-private theorem isCoboundary₁_signCocycle_intCast_mul (hr : 2 ≤ r) (hH : -1 ∈ H)
-    {y : ZMod (2 ^ r)} (hy : y ∈ fixedOneModFour hr H) (k : ℤ) :
-    IsCoboundary₁ (signCocycle (H := H) hr ((k : ZMod (2 ^ r)) * y)) ∨
-      IsCoboundary₁ (signCocycle (H := H) hr ((k : ZMod (2 ^ r)) * y) - signCocycle hr y) := by
-  have hjY (j : ℤ) : (j : ZMod (2 ^ r)) * y ∈ fixedOneModFour hr H := by
+private theorem isCoboundary₁_signCocycle_intCast_mul (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H)
+    {y : ZMod (2 ^ r)} (hy : y ∈ fixedOneModFour h4 H) (k : ℤ) :
+    IsCoboundary₁ (signCocycle (H := H) h4 ((k : ZMod (2 ^ r)) * y)) ∨
+      IsCoboundary₁ (signCocycle (H := H) h4 ((k : ZMod (2 ^ r)) * y) - signCocycle h4 y) := by
+  have hjY (j : ℤ) : (j : ZMod (2 ^ r)) * y ∈ fixedOneModFour h4 H := by
     rw [← zsmul_eq_mul]
     exact AddSubgroup.zsmul_mem _ hy j
   rcases Int.even_or_odd' k with ⟨j, rfl | rfl⟩
   · left
-    convert isCoboundary₁_signCocycle hr hH (hjY j) using 2
+    convert isCoboundary₁_signCocycle h4 hH (hjY j) using 2
     push_cast
     ring
   · right
     rw [signCocycle_sub]
-    convert isCoboundary₁_signCocycle hr hH (hjY j) using 2
+    convert isCoboundary₁_signCocycle h4 hH (hjY j) using 2
     push_cast
     ring
 
 /-- If `y₀` generates the fixed points, then `signCocycle y₀` is not a coboundary: otherwise
 `y₀ = 2 k y₀`, so `y₀ = 0` and there are no nonzero fixed points, although `2 ^ (r - 1)` is one. -/
-private theorem not_isCoboundary₁_signCocycle_of_generator (hr : 2 ≤ r) (hH : -1 ∈ H)
+private theorem not_isCoboundary₁_signCocycle_of_generator (h4 : 4 ∣ 2 ^ r) (hH : -1 ∈ H)
     {y₀ : ZMod (2 ^ r)}
-    (hgen : ∀ y ∈ fixedOneModFour hr H, ∃ k : ℤ, y = (k : ZMod (2 ^ r)) * y₀) :
-    ¬ IsCoboundary₁ (signCocycle (H := H) hr y₀) := by
+    (hgen : ∀ y ∈ fixedOneModFour h4 H, ∃ k : ℤ, y = (k : ZMod (2 ^ r)) * y₀) :
+    ¬ IsCoboundary₁ (signCocycle (H := H) h4 y₀) := by
   intro hc
-  obtain ⟨b, hbY, hb⟩ := exists_eq_two_mul_of_isCoboundary₁ hr hH hc
+  obtain ⟨b, hbY, hb⟩ := exists_eq_two_mul_of_isCoboundary₁ h4 hH hc
   obtain ⟨k, rfl⟩ := hgen b hbY
   have hunit : IsUnit ((2 : ℕ) * (-k : ZMod (2 ^ r)) + 1) := ZMod.isUnit_natCast_mul_add isUnit_one
   have hy₀ : y₀ = 0 := hunit.mul_right_eq_zero.1 (by push_cast; linear_combination hb)
-  obtain ⟨hmem, hne⟩ := two_pow_mem_fixedOneModFour hr (H := H)
+  obtain ⟨hmem, hne⟩ := two_pow_mem_fixedOneModFour h4 (H := H)
   obtain ⟨k', hk'⟩ := hgen _ hmem
   exact hne (by rw [hk', hy₀, mul_zero])
 
@@ -366,30 +368,33 @@ theorem natCard_H1_subgroup_units_zmod :
     have hf := isCocycle₁_of_mem_cocycles₁ _ f.property
     exact (coboundariesOfIsCoboundary₁ (hf.isCoboundary₁_of_subgroup_units_zmod hH)).property
   obtain ⟨rfl, hr, hH⟩ := hH
+  have h4 : 4 ∣ 2 ^ r := Nat.pow_dvd_pow 2 hr
   -- The coboundaries, as an additive subgroup of the functions `H → ZMod (2 ^ r)`.
   let C : AddSubgroup (H → ZMod (2 ^ r)) :=
     (coboundaries₁ (Rep.ofDistribMulAction ℤ H (ZMod (2 ^ r)))).toAddSubgroup
   have hcob {g : H → ZMod (2 ^ r)} (hg : IsCoboundary₁ g) : g ∈ C :=
     (coboundariesOfIsCoboundary₁ hg).property
   -- The fixed points `Y` form a cyclic group, with a generator `y₀`.
-  obtain ⟨⟨y₀, hy₀Y⟩, hy₀⟩ := IsAddCyclic.exists_generator (α := fixedOneModFour hr H)
-  have hgen (y : ZMod (2 ^ r)) (hy : y ∈ fixedOneModFour hr H) :
+  obtain ⟨⟨y₀, hy₀Y⟩, hy₀⟩ := IsAddCyclic.exists_generator (α := fixedOneModFour h4 H)
+  have hgen (y : ZMod (2 ^ r)) (hy : y ∈ fixedOneModFour h4 H) :
       ∃ k : ℤ, y = (k : ZMod (2 ^ r)) * y₀ := by
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (hy₀ ⟨y, hy⟩)
-    exact ⟨k, by rw [← zsmul_eq_mul]; exact (congrArg Subtype.val hk).symm⟩
+    have hk' := congrArg Subtype.val hk
+    rw [AddSubgroup.coe_zsmul] at hk'
+    exact ⟨k, by rw [← zsmul_eq_mul, hk']⟩
   rw [Nat.card_eq_two_iff' 0]
-  refine ⟨H1π _ (cocyclesOfIsCocycle₁ (k := ℤ) (isCocycle₁_signCocycle hr hH hy₀Y)),
+  refine ⟨H1π _ (cocyclesOfIsCocycle₁ (k := ℤ) (isCocycle₁_signCocycle h4 hH hy₀Y)),
     fun hc ↦ ?_, fun x hx ↦ ?_⟩
   · rw [H1π_eq_zero_iff] at hc
-    exact not_isCoboundary₁_signCocycle_of_generator hr hH hgen
+    exact not_isCoboundary₁_signCocycle_of_generator h4 hH hgen
       (isCoboundary₁_of_mem_coboundaries₁ _ hc)
   · induction x using H1_induction_on with | h f => ?_
     -- Every class is that of `signCocycle (k * y₀)`, which is `0` or the class of `signCocycle y₀`.
     let F : H → ZMod (2 ^ r) := f
     have hf : IsCocycle₁ F := isCocycle₁_of_mem_cocycles₁ _ f.property
-    obtain ⟨y, hyY, hfy⟩ := exists_isCoboundary₁_sub_signCocycle hr hH hf
+    obtain ⟨y, hyY, hfy⟩ := exists_isCoboundary₁_sub_signCocycle h4 hH hf
     obtain ⟨k, rfl⟩ := hgen y hyY
-    rcases isCoboundary₁_signCocycle_intCast_mul hr hH hy₀Y k with hk | hk
+    rcases isCoboundary₁_signCocycle_intCast_mul h4 hH hy₀Y k with hk | hk
     · refine absurd ?_ hx
       rw [H1π_eq_zero_iff]
       have := add_mem (hcob hfy) (hcob hk)
