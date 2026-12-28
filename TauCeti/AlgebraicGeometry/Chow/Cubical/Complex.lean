@@ -195,7 +195,7 @@ theorem cubicalCycleModulePullback_comp_eq_comp {X' : Scheme.{u}} [X'.Over (Spec
   have hd : j + ((e₁ + e₂ : ℕ) : ℤ) = j'' := by push_cast; lia
   rw [← cubicalCycleModulePullback_comp f g e₁ e₂ (e₁ + e₂) hd hg hf,
     ← cubicalCycleModulePullback_comp f' g' e₁' e₂' (e₁ + e₂) hd hg' hf']
-  congr 1
+  simp only [w]
 
 /-- Pullback of cubical cycles along an isomorphism is an isomorphism. -/
 instance isIso_cubicalCycleModulePullback (f : Y ⟶ X) [IsIso f] [f.IsOver (Spec (.of k))]

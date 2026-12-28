@@ -505,20 +505,15 @@ section Abelian
 
 variable {C : Type*} [Category* C] [Abelian C]
 
-/-- The mapping cocone of an identity morphism is acyclic, since it is contractible. -/
-lemma acyclic_mappingCocone_id (L : CochainComplex C ℤ) : (mappingCocone (𝟙 L)).Acyclic :=
-  fun i ↦ by
-    rw [HomologicalComplex.exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero]
-    have := ((mappingCone.homotopyToZeroOfId L).shift (-1)).homologyMap_eq i
-    simp only [CategoryTheory.Functor.map_id, Functor.map_zero, homologyMap_id,
-      homologyMap_zero] at this
-    exact this
-
 /-- The mapping cocone of a morphism is acyclic exactly when the morphism is a
 quasi-isomorphism. -/
 theorem acyclic_mappingCocone_iff_quasiIso {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
     (mappingCocone φ).Acyclic ↔ QuasiIso φ := by
   rw [mappingCocone, acyclic_shift_iff, ← quasiIso_iff_acyclic_mappingCone]
+
+/-- The mapping cocone of an identity morphism is acyclic. -/
+lemma acyclic_mappingCocone_id (L : CochainComplex C ℤ) : (mappingCocone (𝟙 L)).Acyclic :=
+  (acyclic_mappingCocone_iff_quasiIso (𝟙 L)).2 inferInstance
 
 variable {K L : CochainComplex C ℤ} (φ : K ⟶ L)
 
@@ -533,7 +528,7 @@ private lemma toId_comp_fst : toId φ ≫ fst (𝟙 L) = fst φ ≫ φ :=
 
 @[reassoc]
 private lemma toId_f_fst_f (p : ℤ) : (toId φ).f p ≫ (fst (𝟙 L)).f p = (fst φ).f p ≫ φ.f p :=
-  HomologicalComplex.congr_hom (toId_comp_fst φ) p
+  map_f_fst_f _ _ _ _ _ p
 
 @[reassoc]
 private lemma toId_f_snd_v (p : ℤ) :
