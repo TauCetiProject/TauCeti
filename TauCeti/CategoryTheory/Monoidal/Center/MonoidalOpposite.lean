@@ -33,6 +33,9 @@ condition for the ordinary braiding holds at `Z, Z'` exactly when the double bra
 * `CategoryTheory.Center.toMop_μ_f_unmop`, `CategoryTheory.Center.toMop_δ_f_unmop`,
   `CategoryTheory.Center.toMop_ε_f_unmop` and `CategoryTheory.Center.toMop_η_f_unmop`:
   the canonical monoidal comparison maps of `toMop`;
+* `CategoryTheory.Center.fromMop_μ_f`, `CategoryTheory.Center.fromMop_δ_f`,
+  `CategoryTheory.Center.fromMop_ε_f` and `CategoryTheory.Center.fromMop_η_f`: the comparison maps
+  of `fromMop`, whose monoidal structure is the one induced by the equivalence;
 * `CategoryTheory.Center.toMop_μ_comp_map_braiding` and
   `CategoryTheory.Center.toMop_μ_comp_map_braiding_eq_iff`: compatibility with the reverse
   braiding, and the obstruction for the ordinary braiding.
@@ -128,13 +131,8 @@ variable (C) in
 /-- The half-braiding of `toMop Z ⊗ toMop Z'` is that of `toMop (Z' ⊗ Z)`. -/
 theorem toMop_tensor_β_hom (Z Z' : Center C) (U : Cᴹᵒᵖ) :
     (((toMop C).obj Z ⊗ (toMop C).obj Z').2.β U).hom = (((toMop C).obj (Z' ⊗ Z)).2.β U).hom := by
-  -- `tensor_β` rewrites across the definitionally equal underlying objects of the centre's
-  -- tensor construction and `toMop.obj`; `erw` unfolds these dependent source/target wrappers.
-  erw [Center.tensor_β]
-  rw [toMop_obj_β_hom]
-  erw [Center.tensor_β]
   apply Quiver.Hom.unmop_inj
-  simp [toMop_obj_β_hom]
+  simp
 
 variable (C) in
 /-- The Drinfeld centre of `Cᴹᵒᵖ` to that of `C`. -/
@@ -266,6 +264,9 @@ private theorem associator_hom_f_unmop (X Y Z : Center Cᴹᵒᵖ) :
   dsimp only [tensor_fst]
   simp only [associator_hom_f, unmop_hom_associator]
 
+private theorem toMop_map_f_unmop {Z Z' : Center C} (f : Z ⟶ Z') :
+    Quiver.Hom.unmop ((toMop C).map f).f = f.f := rfl
+
 private theorem leftUnitor_hom_f_unmop (X : Center Cᴹᵒᵖ) :
     Quiver.Hom.unmop ((λ_ X).hom.f) = (ρ_ X.1.unmop).hom := by
   rw [leftUnitor_hom_f]
@@ -283,7 +284,10 @@ the inverse braiding `Z' ⊗ Z ⟶ Z ⊗ Z'` of the centre. -/
 private def toMopμIso (Z Z' : Center C) :
     (toMop C).obj Z ⊗ (toMop C).obj Z' ≅ (toMop C).obj (Z ⊗ Z') :=
   mkIso (Y := (toMop C).obj (Z' ⊗ Z)) (Iso.refl _)
-      (fun _ ↦ by simp) ≪≫
+      (fun U ↦ by
+        dsimp only [Iso.refl_hom, tensor_fst, toMop_obj_fst]
+        rw [id_whiskerRight, Category.id_comp, MonoidalCategory.whiskerLeft_id, Category.comp_id]
+        exact (toMop_tensor_β_hom Z Z' U).symm) ≪≫
     (toMop C).mapIso (β_ Z Z').symm
 
 /-- The underlying morphism of the tensorator of `toMop`, read in `C`. -/
@@ -296,17 +300,22 @@ private def toMopμIso (Z Z' : Center C) :
     Quiver.Hom.unmop ((toMopμIso Z Z').inv.f) = (Z.2.β Z'.1).hom := by
   simp [toMopμIso, mkIso]
 
+/-- The half-braiding condition for the unit comparison of `toMop`, stated at the unit `𝟙_ Cᴹᵒᵖ`
+rather than at the underlying object of the centre unit. -/
+private theorem toMopεIso_comm (U : Cᴹᵒᵖ) :
+    𝟙 (𝟙_ Cᴹᵒᵖ) ▷ U ≫ ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv).mop =
+      ((λ_ U).hom ≫ (ρ_ U).inv) ≫ U ◁ 𝟙 (𝟙_ Cᴹᵒᵖ) := by
+  simp only [mop_comp, mop_hom_rightUnitor, mop_inv_leftUnitor, mop_unmop, id_whiskerRight,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
+
 /-- The unit comparison of `toMop`. -/
 private def toMopεIso : 𝟙_ (Center Cᴹᵒᵖ) ≅ (toMop C).obj (𝟙_ (Center C)) :=
   mkIso (Iso.refl _) fun U ↦ by
     rw [toMop_obj_β_hom, tensorUnit_β, tensorUnit_β]
-    apply Quiver.Hom.unmop_inj
-    -- The identity and whiskering endpoints still contain the centre's tensor-unit projection.
-    -- `rw` cannot unify these dependent source/target projections under implicit transparency.
-    -- The half-braidings were rewritten above; only the unit object endpoints reduce below.
-    change U.unmop ◁ 𝟙 (𝟙_ C) ≫ ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) =
-      ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) ≫ 𝟙 (𝟙_ C) ▷ U.unmop
-    simp
+    simp only [Iso.refl_hom, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv]
+    -- The goal is `toMopεIso_comm U` with the unit object written as the underlying object
+    -- `(𝟙_ (Center Cᴹᵒᵖ)).1` of the centre unit, which is `𝟙_ Cᴹᵒᵖ` by definition.
+    exact toMopεIso_comm U
 
 /-- The underlying hom of the unit comparison of `toMop`, read in `C`. -/
 @[simp] private theorem toMopεIso_hom_f_unmop :
@@ -376,14 +385,16 @@ private theorem toMop_left_unitality (X : Center C) :
   ext
   apply Quiver.Hom.unmop_inj
   rw [leftUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop,
-    toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
+    toMop_map_f_unmop, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
-  -- The remaining map is the transported centre unitor, with underlying ambient unitor.
-  -- `simp` cannot unify the dependent centre tensor endpoints under implicit transparency.
-  -- Only those object and unitor-map projections reduce below; the half-braiding was rewritten.
-  change (ρ_ X.1).hom = X.1 ◁ 𝟙 (𝟙_ C) ≫
-    ((ρ_ X.1).hom ≫ (λ_ X.1).inv) ≫ (λ_ X.1).hom
-  simp
+  dsimp only [toMop_obj_fst, unmop_mop]
+  rw [leftUnitor_hom_f]
+  -- The goal already reads as below. The implicit unit object of the whiskered identity is still
+  -- the underlying object of the centre unit, read through `toMop`; `change` only replaces it by
+  -- `𝟙_ C` (definitionally equal), so that `whiskerLeft_id` matches. No morphism is rewritten.
+  change (ρ_ X.1).hom = X.1 ◁ 𝟙 (𝟙_ C) ≫ ((ρ_ X.1).hom ≫ (λ_ X.1).inv) ≫ (λ_ X.1).hom
+  rw [MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
 
 private theorem toMop_right_unitality (X : Center C) :
     (ρ_ ((toMop C).obj X)).hom =
@@ -392,13 +403,16 @@ private theorem toMop_right_unitality (X : Center C) :
   ext
   apply Quiver.Hom.unmop_inj
   rw [rightUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop,
-    toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
-  -- Normalize the centre unit's object argument and the transported centre unitor map.
-  -- `rw` cannot reach that argument through the dependent centre tensor endpoints.
-  -- Only those object and map projections reduce; the named half-braiding formula applies below.
+    toMop_map_f_unmop, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
+  dsimp only [toMop_obj_fst, unmop_mop]
+  rw [rightUnitor_hom_f]
+  -- The goal already reads as below, except that the half-braiding is taken at the underlying
+  -- object `(𝟙_ (Center C)).1` of the centre unit, which is also the implicit unit object of the
+  -- whiskered identity. `change` only replaces these by `𝟙_ C` (definitionally equal), so that
+  -- `β_tensorUnit_inv` and `id_whiskerRight` match. No morphism is rewritten.
   change (λ_ X.1).hom = 𝟙 (𝟙_ C) ▷ X.1 ≫ (X.2.β (𝟙_ C)).inv ≫ (ρ_ X.1).hom
-  rw [X.2.β_tensorUnit_inv]
-  simp
+  rw [HalfBraiding.β_tensorUnit_inv, id_whiskerRight, Category.id_comp, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
 
 /-- The monoidal structure of `toMop`, with tensorator the inverse braiding of the centre. -/
 private def toMopCoreMonoidal : (toMop C).CoreMonoidal where
@@ -417,7 +431,8 @@ private def toMopCoreMonoidal : (toMop C).CoreMonoidal where
 noncomputable instance : (mopEquivalence (C := C)).functor.Monoidal :=
   inferInstanceAs (toMop C).Monoidal
 
-/-- The inverse functor carries the canonical monoidal structure induced by the equivalence. -/
+/-- The inverse functor of the centre equivalence carries the canonical monoidal structure
+induced by the equivalence. -/
 noncomputable instance : (mopEquivalence (C := C)).inverse.Monoidal :=
   (mopEquivalence (C := C)).inverseMonoidal
 
@@ -425,7 +440,30 @@ noncomputable instance : (mopEquivalence (C := C)).inverse.Monoidal :=
 instance : (mopEquivalence (C := C)).IsMonoidal := by
   infer_instance
 
+/-- `fromMop` is monoidal, with the structure of the inverse of the centre equivalence. -/
+noncomputable instance : (fromMop C).Monoidal :=
+  inferInstanceAs (mopEquivalence (C := C)).inverse.Monoidal
+
 open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+private theorem mopEquivalence_inverse_map_f {Y Y' : Center Cᴹᵒᵖ} (g : Y ⟶ Y') :
+    ((mopEquivalence (C := C)).inverse.map g).f = g.f.unmop := rfl
+
+private theorem mopEquivalence_inverse_obj_β_hom (Y : Center Cᴹᵒᵖ) (U : C) :
+    (((mopEquivalence (C := C)).inverse.obj Y).2.β U).hom =
+      (Y.2.β (MonoidalOpposite.mop U)).inv.unmop := rfl
+
+private theorem mopEquivalence_functor_δ_f_unmop (Z Z' : Center C) :
+    (δ (mopEquivalence (C := C)).functor Z Z').f.unmop = (Z.2.β Z'.1).hom :=
+  toMopμIso_inv_f_unmop Z Z'
+
+private theorem mopEquivalence_functor_η_f_unmop :
+    (η (mopEquivalence (C := C)).functor).f.unmop = 𝟙 (𝟙_ C) :=
+  toMopεIso_inv_f_unmop
+
+private theorem mopEquivalence_unit_app_f (Z : Center C) :
+    ((mopEquivalence (C := C)).unit.app Z).f = 𝟙 Z.1 :=
+  mopEquivalence_unitIso_hom_app_f Z
 
 /-- The underlying tensor comparison of the monoidal functor `toMop`, read in `C`. -/
 @[simp] theorem toMop_μ_f_unmop (Z Z' : Center C) :
@@ -442,6 +480,45 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 /-- The underlying inverse unit comparison of the monoidal functor `toMop`, read in `C`. -/
 @[simp] theorem toMop_η_f_unmop : (η (toMop C)).f.unmop = 𝟙 (𝟙_ C) :=
   toMopεIso_inv_f_unmop
+
+/-- The underlying tensor comparison of the monoidal functor `fromMop`: the image in `C` of the
+inverse half-braiding. -/
+@[simp] theorem fromMop_μ_f (Y Y' : Center Cᴹᵒᵖ) :
+    (μ (fromMop C) Y Y').f = (Y.2.β Y'.1).inv.unmop := by
+  refine (congrArg Hom.f (Adjunction.IsMonoidal.leftAdjoint_μ
+    (adj := (mopEquivalence (C := C)).toAdjunction) Y Y')).trans ?_
+  simp only [Equivalence.toAdjunction_unit, Equivalence.toAdjunction_counit, comp_f,
+    mopEquivalence_unit_app_f, mopEquivalence_inverse_map_f, unmop_comp,
+    mopEquivalence_functor_δ_f_unmop, mopEquivalence_inverse_obj_β_hom]
+  -- Unfolding `mopEquivalence` turns the remaining `inverse.obj` endpoints into `fromMop.obj`
+  -- and the counit into `fromMopCompToMopIso`, whose components are identities.
+  dsimp only [mopEquivalence, fromMop_obj_fst, mop_unmop]
+  simp only [tensor_fst, fromMop_obj_fst, unmop_tensorObj, Functor.comp_obj, toMop_obj_fst,
+    mop_tensorObj, mop_unmop, Functor.id_obj, Equivalence.Equivalence_mk'_counit, tensor_f,
+    fromMopCompToMopIso_hom_app_f, tensorHom_id, id_whiskerRight, unmop_id, Category.comp_id,
+    Category.id_comp]
+
+/-- The underlying inverse tensor comparison of the monoidal functor `fromMop`: the image in `C`
+of the half-braiding. -/
+@[simp] theorem fromMop_δ_f (Y Y' : Center Cᴹᵒᵖ) :
+    (δ (fromMop C) Y Y').f = (Y.2.β Y'.1).hom.unmop := by
+  have h := congrArg Hom.f (Functor.Monoidal.μ_δ (fromMop C) Y Y')
+  rw [comp_f, fromMop_μ_f, id_f] at h
+  exact (Iso.inv_comp_eq_id (Y.2.β Y'.1).unmop).1 h
+
+/-- The underlying unit comparison of the monoidal functor `fromMop`. -/
+@[simp] theorem fromMop_ε_f : (ε (fromMop C)).f = 𝟙 (𝟙_ C) := by
+  refine (congrArg Hom.f (Adjunction.IsMonoidal.leftAdjoint_ε
+    (adj := (mopEquivalence (C := C)).toAdjunction))).trans ?_
+  rw [Equivalence.toAdjunction_unit, comp_f, mopEquivalence_unit_app_f,
+    mopEquivalence_inverse_map_f, mopEquivalence_functor_η_f_unmop]
+  exact Category.id_comp _
+
+/-- The underlying inverse unit comparison of the monoidal functor `fromMop`. -/
+@[simp] theorem fromMop_η_f : (η (fromMop C)).f = 𝟙 (𝟙_ C) := by
+  have h := congrArg Hom.f (Functor.Monoidal.ε_η (fromMop C))
+  rw [comp_f, fromMop_ε_f, id_f] at h
+  exact (Category.id_comp _).symm.trans h
 
 /-- `toMop` is braided for the reverse braiding of the centre of `Cᴹᵒᵖ`: it sends the braiding of
 `Center C` to the inverse braiding of `Center Cᴹᵒᵖ`. -/
