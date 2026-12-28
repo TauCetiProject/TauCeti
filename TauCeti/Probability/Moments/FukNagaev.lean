@@ -9,7 +9,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
-import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
+import TauCeti.Data.Real.Truncation
 
 /-!
 # The Fuk–Nagaev inequality for nonnegative summands
@@ -66,37 +66,11 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- For `0 ≤ u ≤ y`, `λ ≥ 0` and `t ≤ 1`, `e^{λu} ≤ 1 + (u / y)^t (e^{λy} - 1)`: the chord bound
-gives `e^{λu} - 1 ≤ (u / y) (e^{λy} - 1)`, and `u / y ≤ (u / y)^t` as `u / y ≤ 1`. -/
-private theorem exp_mul_le_one_add_div_rpow_mul {l u y t : ℝ} (hl : 0 ≤ l) (hu : 0 ≤ u)
-    (huy : u ≤ y) (hy : 0 < y) (ht : t ≤ 1) :
-    Real.exp (l * u) ≤ 1 + (u / y) ^ t * (Real.exp (l * y) - 1) := by
-  have ha0 : 0 ≤ u / y := div_nonneg hu hy.le
-  have ha1 : u / y ≤ 1 := div_le_one_of_le₀ huy hy.le
-  have hchord := Real.exp_mul_le_one_sub_mul ⟨ha0, ha1⟩ (l * y)
-  rw [mul_assoc, mul_div_cancel₀ u hy.ne'] at hchord
-  have hexp : 0 ≤ Real.exp (l * y) - 1 := sub_nonneg.2 (Real.one_le_exp (mul_nonneg hl hy.le))
-  have hat : u / y ≤ (u / y) ^ t := Real.self_le_rpow_of_le_one ha0 ha1 ht
-  nlinarith
-
-/-- The truncation `u ↦ u 1{u ≤ y}` of a nonnegative number, as a real number. -/
-private def trunc (y : ℝ) (u : ℝ≥0) : ℝ := if (u : ℝ) ≤ y then u else 0
-
-private theorem measurable_trunc (y : ℝ) : Measurable (trunc y) :=
-  Measurable.ite (measurableSet_le measurable_coe_nnreal_real measurable_const)
-    measurable_coe_nnreal_real measurable_const
-
-private theorem trunc_le (y : ℝ) (hy : 0 ≤ y) (u : ℝ≥0) : trunc y u ≤ y := by
-  unfold trunc; split_ifs with h <;> assumption
-
-private theorem trunc_nonneg (y : ℝ) (u : ℝ≥0) : 0 ≤ trunc y u := by
-  unfold trunc; split_ifs <;> simp
-
 /-- The moment-generating function of a truncated nonnegative variable at `λ ≥ 0` is at most
 `1 + (e^{λy} - 1) E[Z^t; Z ≤ y] / y^t`, for `0 ≤ t ≤ 1`. -/
 private theorem mgf_trunc_le [IsProbabilityMeasure P] {Z : Ω → ℝ≥0} (hZ : AEMeasurable Z P)
     {l y t : ℝ} (hl : 0 ≤ l) (hy : 0 < y) (ht : t ∈ Icc (0 : ℝ) 1) :
-    mgf (fun ω ↦ trunc y (Z ω)) P l ≤
+    mgf (fun ω ↦ Real.truncate y (Z ω)) P l ≤
       1 + (Real.exp (l * y) - 1) / y ^ t * ∫ ω in {ω | (Z ω : ℝ) ≤ y}, (Z ω : ℝ) ^ t ∂P := by
   set s : Set Ω := {ω | (Z ω : ℝ) ≤ y}
   set c : ℝ := (Real.exp (l * y) - 1) / y ^ t
@@ -110,30 +84,27 @@ private theorem mgf_trunc_le [IsProbabilityMeasure P] {Z : Ω → ℝ≥0} (hZ :
     · rw [indicator_of_mem hω, Real.norm_of_nonneg (by positivity)]
       exact Real.rpow_le_rpow (Z ω).coe_nonneg hω ht.1
     · rw [indicator_of_notMem hω, norm_zero]; positivity
-  have htr : AEMeasurable (fun ω ↦ trunc y (Z ω)) P := (measurable_trunc y).comp_aemeasurable hZ
-  have hexp : Integrable (fun ω ↦ Real.exp (l * trunc y (Z ω))) P := by
-    refine Integrable.of_bound
-      (Real.measurable_exp.comp_aemeasurable (htr.const_mul l)).aestronglyMeasurable
-      (Real.exp (l * y)) (ae_of_all _ fun ω ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (trunc_le y hy.le _) hl)
-  have hpt : ∀ ω, Real.exp (l * trunc y (Z ω)) ≤
+  have htr : AEMeasurable (fun ω ↦ Real.truncate y (Z ω)) P :=
+    (Real.measurable_truncate y).comp_aemeasurable hZ.coe_nnreal_real
+  have hexp : Integrable (fun ω ↦ Real.exp (l * Real.truncate y (Z ω))) P :=
+    integrable_exp_mul_of_le l y hl htr
+      (ae_of_all _ fun ω ↦ (le_abs_self _).trans (Real.abs_truncate_le hy.le _))
+  have hpt : ∀ ω, Real.exp (l * Real.truncate y (Z ω)) ≤
       1 + c * s.indicator (fun ω ↦ (Z ω : ℝ) ^ t) ω := by
     intro ω
     by_cases hω : ω ∈ s
     · have hω' : (Z ω : ℝ) ≤ y := hω
-      have htr : trunc y (Z ω) = Z ω := by simp [trunc, hω']
-      rw [indicator_of_mem hω, htr]
+      rw [indicator_of_mem hω, Real.truncate_of_abs_le (by rwa [NNReal.abs_eq])]
       calc Real.exp (l * Z ω) ≤ 1 + ((Z ω : ℝ) / y) ^ t * (Real.exp (l * y) - 1) :=
-            exp_mul_le_one_add_div_rpow_mul hl (Z ω).coe_nonneg hω' hy ht.2
+            Real.exp_mul_le_one_add_div_rpow_mul hl (Z ω).coe_nonneg hω' ht.2
         _ = 1 + c * (Z ω : ℝ) ^ t := by
             rw [Real.div_rpow (Z ω).coe_nonneg hy.le]
             simp only [c]
             ring
-    · have hω' : ¬ (Z ω : ℝ) ≤ y := hω
-      simp [indicator_of_notMem hω, trunc, hω']
-  calc mgf (fun ω ↦ trunc y (Z ω)) P l
-      = ∫ ω, Real.exp (l * trunc y (Z ω)) ∂P := rfl
+    · have hω' : y < |(Z ω : ℝ)| := by rwa [NNReal.abs_eq, ← not_le]
+      simp [indicator_of_notMem hω, Real.truncate_of_lt_abs hω']
+  calc mgf (fun ω ↦ Real.truncate y (Z ω)) P l
+      = ∫ ω, Real.exp (l * Real.truncate y (Z ω)) ∂P := by rw [mgf]
     _ ≤ ∫ ω, (1 + c * s.indicator (fun ω ↦ (Z ω : ℝ) ^ t) ω) ∂P :=
         integral_mono hexp ((integrable_const _).add (hind.const_mul c)) hpt
     _ = 1 + c * ∫ ω in s, (Z ω : ℝ) ^ t ∂P := by
@@ -151,18 +122,21 @@ private theorem measureReal_sum_ge_le_exp {X : ι → Ω → ℝ≥0} (hindep : 
       Real.exp (-l * x + (Real.exp (l * y) - 1) / y ^ t *
         ∑ i ∈ s, ∫ ω in {ω | (X i ω : ℝ) ≤ y}, (X i ω : ℝ) ^ t ∂P) := by
   have := hindep.isProbabilityMeasure
-  set Y : ι → Ω → ℝ := fun i ω ↦ trunc y (X i ω)
+  set Y : ι → Ω → ℝ := fun i ω ↦ Real.truncate y (X i ω)
   set c : ℝ := (Real.exp (l * y) - 1) / y ^ t
-  have hY : ∀ i, AEMeasurable (Y i) P := fun i ↦ (measurable_trunc y).comp_aemeasurable (hX i)
-  have hYind : iIndepFun Y P := hindep.comp (fun _ ↦ trunc y) fun _ ↦ measurable_trunc y
+  have htr : Measurable fun u : ℝ≥0 ↦ Real.truncate y u :=
+    (Real.measurable_truncate y).comp measurable_coe_nnreal_real
+  have hY : ∀ i, AEMeasurable (Y i) P := fun i ↦ htr.comp_aemeasurable (hX i)
+  have hYind : iIndepFun Y P := hindep.comp (fun _ u ↦ Real.truncate y u) fun _ ↦ htr
   have hsub : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} ⊆
       {ω | x ≤ ∑ i ∈ s, Y i ω} := by
     rintro ω ⟨hsum, hmax⟩
     refine hsum.trans_eq (Finset.sum_congr rfl fun i hi ↦ ?_)
-    simp [Y, trunc, hmax i hi]
+    exact (Real.truncate_of_abs_le (by rw [NNReal.abs_eq]; exact hmax i hi)).symm
   have hint : Integrable (fun ω ↦ Real.exp (l * ∑ i ∈ s, Y i ω)) P :=
     integrable_exp_mul_of_le l (∑ _i ∈ s, y) hl (Finset.aemeasurable_fun_sum s fun i _ ↦ hY i)
-      (ae_of_all _ fun ω ↦ Finset.sum_le_sum fun i _ ↦ trunc_le y hy.le _)
+      (ae_of_all _ fun ω ↦ Finset.sum_le_sum fun i _ ↦
+        (le_abs_self _).trans (Real.abs_truncate_le hy.le _))
   calc P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y}
       ≤ P.real {ω | x ≤ ∑ i ∈ s, Y i ω} := measureReal_mono hsub
     _ ≤ Real.exp (-l * x) * mgf (fun ω ↦ ∑ i ∈ s, Y i ω) P l := measure_ge_le_exp_mul_mgf x hl hint
@@ -288,45 +262,41 @@ theorem measureReal_sum_range_ge_le_fukNagaev {X : ℕ → Ω → ℝ≥0} (hind
 
 /-- **The Fuk–Nagaev inequality for a regularly varying tail.** Let `X 0, X 1, …` be independent
 identically distributed nonnegative random variables whose tail `F((x, ∞))` is regularly varying
-with index `-α`, `α < 1`, and let `γ` be real. There is `K` such that, for every `n` and `x > 0`,
-the probability that `X 0 + ⋯ + X (n - 1) ≥ x` while `X i ≤ γ x` for every `i < n` is at most
-`e^{1/γ} (K n F((x, ∞)))^{1/γ}`. The bound has content for `γ > 0`; for `γ ≤ 0` the event is
+with index `-α`, `α < 1`, and let `γ` be real. There is `K > 0` such that, for every `n` and
+`x > 0`, the probability that `X 0 + ⋯ + X (n - 1) ≥ x` while `X i ≤ γ x` for every `i < n` is at
+most `e^{1/γ} (K n F((x, ∞)))^{1/γ}`. The bound has content for `γ > 0`; for `γ ≤ 0` the event is
 empty. -/
 theorem exists_measureReal_sum_range_ge_le_tailFn {X : ℕ → Ω → ℝ≥0} (hindep : iIndepFun X P)
     (hid : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ} (hα : α < 1)
     (hF : TauCeti.IsRegularlyVarying (-α) (TauCeti.tailFn (P.map (X 0)))) (γ : ℝ) :
-    ∃ K, ∀ (n : ℕ) (x : ℝ), 0 < x →
+    ∃ K > 0, ∀ (n : ℕ) (x : ℝ), 0 < x →
       P.real {ω | x ≤ ∑ i ∈ Finset.range n, (X i ω : ℝ) ∧ ∀ i < n, (X i ω : ℝ) ≤ γ * x} ≤
         Real.exp γ⁻¹ * (K * n * TauCeti.tailFn (P.map (X 0)) x) ^ γ⁻¹ := by
   have := hindep.isProbabilityMeasure
   rcases le_or_gt γ 0 with hγ | hγ
-  · refine ⟨0, fun n x hx ↦ ?_⟩
+  · refine ⟨1, one_pos, fun n x hx ↦ ?_⟩
     have h := measureReal_sum_ge_eq_zero_of_nonpos (P := P) (X := X) (Finset.range n) hx
       (mul_nonpos_of_nonpos_of_nonneg hγ hx.le)
     simp only [Finset.mem_range] at h
-    rw [h, zero_mul, zero_mul]
-    positivity
+    rw [h, one_mul]
+    exact mul_nonneg (Real.exp_pos _).le
+      (Real.rpow_nonneg (mul_nonneg n.cast_nonneg (TauCeti.tailFn_nonneg _ x)) _)
   set F : Measure ℝ≥0 := P.map (X 0)
   have hX0 : AEMeasurable (X 0) P := (hid 0).aemeasurable_fst
-  have hanti := TauCeti.antitone_tailFn F
-  have hpos := hF.pos_of_antitone hanti
   -- The truncated mean is dominated by the tail: `E[X 0; X 0 ≤ y] ≤ K₁ y F((y, ∞))`.
-  obtain ⟨K₁, hK₁⟩ := TauCeti.exists_setIntegral_rpow_le_mul_tailFn F hF hα
+  obtain ⟨K₁, hK₁pos, hK₁⟩ := TauCeti.exists_setIntegral_rpow_le_mul_tailFn F hF hα
   have hmom : ∀ y > 0, ∫ ω in {ω | (X 0 ω : ℝ) ≤ y}, (X 0 ω : ℝ) ^ (1 : ℝ) ∂P ≤
-      max K₁ 0 * y * TauCeti.tailFn F y := by
+      K₁ * y * TauCeti.tailFn F y := by
     intro y hy
     have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
       measurableSet_le measurable_coe_nnreal_real measurable_const
     have h := hK₁ y hy
     rw [setIntegral_map hS (measurable_coe_nnreal_real.pow_const _).aestronglyMeasurable hX0,
       Real.rpow_one] at h
-    refine h.trans ?_
-    gcongr
-    · exact (hpos y).le
-    · exact le_max_left _ _
+    exact h
   -- The tail at `γ x` is comparable with the tail at `x`: `F((γ x, ∞)) ≤ K₂ F((x, ∞))`.
-  obtain ⟨K₂, hratio⟩ := TauCeti.exists_tailFn_mul_le_mul_tailFn F hF hγ
-  refine ⟨max K₁ 0 * γ * K₂, fun n x hx ↦ ?_⟩
+  obtain ⟨K₂, hK₂pos, hratio⟩ := TauCeti.exists_tailFn_mul_le_mul_tailFn F hF hγ
+  refine ⟨K₁ * γ * K₂, by positivity, fun n x hx ↦ ?_⟩
   have hγx : 0 < γ * x := mul_pos hγ hx
   have h := measureReal_sum_range_ge_le_fukNagaev hindep hid n hx.le
     (y := γ * x) (t := 1) ⟨zero_le_one, le_rfl⟩
@@ -338,11 +308,11 @@ theorem exists_measureReal_sum_range_ge_le_tailFn {X : ℕ → Ω → ℝ≥0} (
       (integral_nonneg fun ω ↦ Real.rpow_nonneg (X 0 ω).coe_nonneg _)) hx.le
   · rw [div_le_iff₀ hx]
     calc (n : ℝ) * ∫ ω in {ω | (X 0 ω : ℝ) ≤ γ * x}, (X 0 ω : ℝ) ^ (1 : ℝ) ∂P
-        ≤ n * (max K₁ 0 * (γ * x) * TauCeti.tailFn F (γ * x)) :=
+        ≤ n * (K₁ * (γ * x) * TauCeti.tailFn F (γ * x)) :=
           mul_le_mul_of_nonneg_left (hmom _ hγx) n.cast_nonneg
-      _ ≤ n * (max K₁ 0 * (γ * x) * (K₂ * TauCeti.tailFn F x)) := by
+      _ ≤ n * (K₁ * (γ * x) * (K₂ * TauCeti.tailFn F x)) := by
           gcongr
           exact hratio x
-      _ = max K₁ 0 * γ * K₂ * n * TauCeti.tailFn F x * x := by ring
+      _ = K₁ * γ * K₂ * n * TauCeti.tailFn F x * x := by ring
 
 end ProbabilityTheory.iIndepFun

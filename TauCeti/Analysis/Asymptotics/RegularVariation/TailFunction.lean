@@ -14,7 +14,7 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 
 /-!
-# The Abelian estimate for a regularly varying tail
+# The Abelian estimate and truncated moments for a regularly varying tail
 
 Let `F` be a probability measure on `ℝ≥0` whose tail `tailFn F x = F((x, ∞))` is regularly
 varying with index `-α`, `α < 1`. Writing the Laplace transform through the tail,
@@ -22,6 +22,12 @@ varying with index `-α`, `α < 1`. Writing the Laplace transform through the ta
 gives `1 - F̂(s) ∼ Γ(1 - α) F((1/s, ∞))` as `s ↓ 0`. This is the estimate behind the asymptotics
 of the renewal function of a law with infinite mean, and behind the stable limit of sums of such
 laws.
+
+For a finite measure `F` with a regularly varying tail, the file also bounds quantities at a
+threshold by the tail there, uniformly in the threshold. The tails at the proportional thresholds
+`c x` and `x` are comparable, and for an index `-α` the truncated moment of order `t > α` at `y` is
+at most a constant multiple of `y ^ t F((y, ∞))`. Both bounds enter the Fuk–Nagaev inequality for
+sums with a truncated maximum.
 
 ## Main results
 
@@ -101,16 +107,17 @@ theorem tendsto_laplaceTransform_div_pow (F : Measure ℝ≥0) [IsProbabilityMea
   simpa using Real.tendsto_one_add_pow_exp_of_tendsto hexp
 
 /-- **Tails at proportional thresholds are comparable.** If the tail of a finite measure `F` on
-`ℝ≥0` is regularly varying, then for every `c > 0` there is `K` with
+`ℝ≥0` is regularly varying, then for every `c > 0` there is `K > 0` with
 `F((c x, ∞)) ≤ K F((x, ∞))` for every real `x`. -/
 theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F] {ρ : ℝ}
     (hF : IsRegularlyVarying ρ (tailFn F)) {c : ℝ} (hc : 0 < c) :
-    ∃ K, ∀ x, tailFn F (c * x) ≤ K * tailFn F x := by
+    ∃ K > 0, ∀ x, tailFn F (c * x) ≤ K * tailFn F x := by
   have hanti := antitone_tailFn F
   have hpos := hF.pos_of_antitone hanti
   obtain ⟨x₀, hx₀⟩ := eventually_atTop.1
     ((hF.tendsto_div c hc).eventually_lt_const (lt_add_one (c ^ ρ)))
-  refine ⟨max (c ^ ρ + 1) (F.real univ / tailFn F x₀), fun x ↦ ?_⟩
+  refine ⟨max (c ^ ρ + 1) (F.real univ / tailFn F x₀), lt_max_of_lt_left (by positivity),
+    fun x ↦ ?_⟩
   rcases le_or_gt x₀ x with hx₀x | hxx₀
   · have h := (hx₀ x hx₀x).le
     rw [div_le_iff₀ (hpos x), mul_comm x c] at h
@@ -119,7 +126,9 @@ theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F
       _ = F.real univ / tailFn F x₀ * tailFn F x₀ := (div_mul_cancel₀ _ (hpos x₀).ne').symm
       _ ≤ _ := by
           gcongr
-          all_goals first | exact le_max_right _ _ | exact hanti hxx₀.le | exact (hpos _).le
+          · exact (hpos _).le
+          · exact le_max_right _ _
+          · exact hanti hxx₀.le
 
 /-! ### Truncated moments -/
 
@@ -149,11 +158,11 @@ private theorem eventually_integral_rpow_mul_tailFn_le (F : Measure ℝ≥0) [Is
 
 /-- **Truncated moments of a regularly varying tail.** If the tail of a finite measure `F` on
 `ℝ≥0` is regularly varying with index `-α` and `α < t`, the truncated moment of order `t` is
-dominated by the tail: there is `K` with `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for every
+dominated by the tail: there is `K > 0` with `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for every
 `y > 0`. -/
 theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F] {α t : ℝ}
     (hF : IsRegularlyVarying (-α) (tailFn F)) (hαt : α < t) :
-    ∃ K, ∀ y > 0, ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F ≤ K * y ^ t * tailFn F y := by
+    ∃ K > 0, ∀ y > 0, ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F ≤ K * y ^ t * tailFn F y := by
   have hanti := antitone_tailFn F
   have hpos := hF.pos_of_antitone hanti
   have hα : 0 ≤ α := by
@@ -161,7 +170,8 @@ theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMea
       fun a _ b _ hab ↦ inv_anti₀ (hpos b) (hanti hab)
   have ht : 0 < t := hα.trans_lt hαt
   obtain ⟨y₀, hy₀⟩ := eventually_atTop.1 (eventually_integral_rpow_mul_tailFn_le F hF hαt ht)
-  refine ⟨max (2 * t / (t - α)) (F.real univ / tailFn F y₀), fun y hy ↦ ?_⟩
+  refine ⟨max (2 * t / (t - α)) (F.real univ / tailFn F y₀),
+    lt_max_of_lt_left (div_pos (by positivity) (sub_pos.2 hαt)), fun y hy ↦ ?_⟩
   rcases le_or_gt y₀ y with hy₀y | hyy₀
   · -- Large `y`: the layer-cake bound and Karamata's theorem.
     calc ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F

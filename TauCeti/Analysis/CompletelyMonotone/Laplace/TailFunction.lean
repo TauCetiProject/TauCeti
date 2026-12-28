@@ -8,10 +8,9 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -53,7 +52,7 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 public section
 
 open MeasureTheory Filter Set Topology
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -186,46 +185,37 @@ theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFinite
     {t y : ℝ} (ht : 0 < t) (hy : 0 ≤ y) :
     ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂μ ≤
       t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z := by
-  set S : Set ℝ≥0 := {u | (u : ℝ) ≤ y}
-  have hS : MeasurableSet S := measurableSet_le measurable_coe_nnreal_real measurable_const
-  set f : ℝ≥0 → ℝ := S.indicator fun u ↦ (u : ℝ) ^ t
-  have hf_nn : ∀ u, 0 ≤ f u :=
-    fun u ↦ indicator_nonneg (fun u _ ↦ Real.rpow_nonneg u.coe_nonneg t) u
-  have hf_int : Integrable f μ := by
-    refine Integrable.of_bound
-      ((measurable_coe_nnreal_real.pow_const t).indicator hS).aestronglyMeasurable (y ^ t)
-      (ae_of_all _ fun u ↦ ?_)
-    by_cases hu : u ∈ S
-    · simp only [f, indicator_of_mem hu]
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg u.coe_nonneg t)]
-      exact Real.rpow_le_rpow u.coe_nonneg hu ht.le
-    · simp only [f, indicator_of_notMem hu, norm_zero]; positivity
-  -- `{z ^ t < f u}` only contains points `u` with `z < u ≤ y`.
-  have hsub : ∀ z, 0 < z → {u | z ^ t < f u} ⊆ {u : ℝ≥0 | z < u ∧ (u : ℝ) ≤ y} := by
-    intro z hz u (hu : z ^ t < f u)
-    by_cases huS : u ∈ S
-    · simp only [f, indicator_of_mem huS] at hu
-      exact ⟨(Real.rpow_lt_rpow_iff hz.le u.coe_nonneg ht).1 hu, huS⟩
-    · simp only [f, indicator_of_notMem huS] at hu
-      exact absurd hu (not_lt.2 (Real.rpow_nonneg hz.le t))
-  have hset : Ioi (0 : ℝ) ∩ Ioc 0 y = Ioc 0 y := inter_eq_right.2 Ioc_subset_Ioi_self
-  rw [← integral_indicator hS, hf_int.integral_eq_integral_meas_lt (ae_of_all _ hf_nn),
-    ← integral_comp_rpow_Ioi (fun s ↦ μ.real {u | s < f u}) ht.ne',
-    intervalIntegral.integral_of_le hy, ← integral_const_mul, ← hset,
-    ← setIntegral_indicator measurableSet_Ioc]
-  refine integral_mono_of_nonneg
-    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun z (hz : 0 < z) ↦
-      smul_nonneg (mul_nonneg (abs_nonneg t) (Real.rpow_nonneg hz.le _)) measureReal_nonneg))
-    (IntegrableOn.integrable_indicator ((integrableOn_rpow_mul_tailFn μ ht y).const_mul t)
-      measurableSet_Ioc).integrableOn
-    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun z (hz : 0 < z) ↦ ?_))
-  simp only [smul_eq_mul, abs_of_pos ht]
-  by_cases hzy : z ≤ y
-  · rw [indicator_of_mem (show z ∈ Ioc 0 y from ⟨hz, hzy⟩), ← mul_assoc, tailFn_def]
-    exact mul_le_mul_of_nonneg_left
-      (measureReal_mono (s₂ := {u : ℝ≥0 | z < u}) fun u hu ↦ (hsub z hz hu).1) (by positivity)
-  · have hempty : {u | z ^ t < f u} = ∅ :=
-      eq_empty_of_subset_empty fun u hu ↦ hzy ((hsub z hz hu).1.le.trans (hsub z hz hu).2)
-    rw [indicator_of_notMem (fun h : z ∈ Ioc 0 y ↦ hzy h.2), hempty, measureReal_empty, mul_zero]
+  have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
+    measurableSet_le measurable_coe_nnreal_real measurable_const
+  have hnn : ∀ z, 0 ≤ z → 0 ≤ z ^ (t - 1) * tailFn μ z := fun z hz ↦
+    mul_nonneg (Real.rpow_nonneg hz _) (tailFn_nonneg μ z)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun u ↦ Real.rpow_nonneg u.coe_nonneg t)
+    (measurable_coe_nnreal_real.pow_const t).aestronglyMeasurable]
+  refine ENNReal.toReal_le_of_le_ofReal
+    (mul_nonneg ht.le (intervalIntegral.integral_nonneg hy fun z hz ↦ hnn z hz.1)) ?_
+  calc ∫⁻ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, ENNReal.ofReal ((u : ℝ) ^ t) ∂μ
+      ≤ ∫⁻ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, min (u : ℝ≥0∞) y.toNNReal ^ t ∂μ := by
+        -- On `{u ≤ y}` the cap at `y` is not active.
+        refine setLIntegral_mono' hS fun u (hu : (u : ℝ) ≤ y) ↦ ?_
+        rw [min_eq_left (ENNReal.coe_le_coe.2 (NNReal.le_toNNReal_of_coe_le hu)),
+          ← ENNReal.ofReal_rpow_of_nonneg u.coe_nonneg ht.le, ENNReal.ofReal_coe_nnreal]
+    _ ≤ ∫⁻ u, min (u : ℝ≥0∞) y.toNNReal ^ t ∂μ := setLIntegral_le_lintegral _ _
+    _ = ENNReal.ofReal t * ∫⁻ z in Ioo 0 y,
+          μ {u : ℝ≥0 | ENNReal.ofReal z < u} * ENNReal.ofReal (z ^ (t - 1)) := by
+        rw [μ.lintegral_min_rpow_eq measurable_coe_nnreal_ennreal.aemeasurable _ ht,
+          Real.coe_toNNReal y hy]
+    _ = ENNReal.ofReal t * ∫⁻ z in Ioo 0 y, ENNReal.ofReal (z ^ (t - 1) * tailFn μ z) := by
+        congr 1
+        refine setLIntegral_congr_fun measurableSet_Ioo fun z hz ↦ ?_
+        have hset : {u : ℝ≥0 | ENNReal.ofReal z < u} = {u : ℝ≥0 | z < u} := by
+          ext u
+          simp [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hz.1.le]
+        rw [hset, ENNReal.ofReal_mul (Real.rpow_nonneg hz.1.le _), tailFn_def,
+          ofReal_measureReal, mul_comm]
+    _ = ENNReal.ofReal (t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z) := by
+        rw [ENNReal.ofReal_mul ht.le, intervalIntegral.integral_of_le hy,
+          ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_tailFn μ ht y)
+            ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun z hz ↦ hnn z hz.1.le)),
+          setLIntegral_congr Ioo_ae_eq_Ioc]
 
 end TauCeti
