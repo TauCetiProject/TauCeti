@@ -179,7 +179,7 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
   norm_num only [PNat.val_ofNat, Nat.cast_ofNat] at hexp
   rw [hexp]
   exact _root_.LaurentSeries.coeff_expand_of_not_dvd (2 : ℕ+) _
-    (by simpa only [even_iff_two_dvd] using hn)
+    (by simpa only [PNat.val_ofNat, Nat.cast_ofNat, even_iff_two_dvd] using hn)
 
 end IsWeakForm
 
