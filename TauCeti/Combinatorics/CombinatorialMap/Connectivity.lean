@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
@@ -40,6 +39,8 @@ and `α d` lie in one face, so the bridges of a planar map are the loops of its 
 * `TauCeti.CombinatorialMap.reachable_vertexOf_iff`: the components of the graph correspond to the
   orbits of the cartographic group.
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is.
+* `TauCeti.CombinatorialMap.IsConnected.rootDist_eq_dist`: in a connected map, the extended
+  distance from the root is the graph distance.
 * `TauCeti.CombinatorialMap.faceOf_α_eq_of_isBridge`: a finite face with a bridge on its boundary
   lies on both sides of it.
 * `TauCeti.CombinatorialMap.IsPlanar.isBridge_edgeOf_iff`: in a planar map, an edge is a bridge iff
@@ -115,6 +116,12 @@ theorem isConnected_iff_graph_connected : M.IsConnected ↔ M.graph.Connected :=
 theorem IsConnected.graph_connected (hM : M.IsConnected) : M.graph.Connected :=
   M.isConnected_iff_graph_connected.1 hM
 
+/-- In a connected map, the extended distance from the root to a dart is the graph distance between
+their vertices. -/
+theorem IsConnected.rootDist_eq_dist (hM : M.IsConnected) (ρ d : D) :
+    M.rootDist ρ d = M.graph.dist (M.vertexOf ρ) (M.vertexOf d) := by
+  rw [rootDist_def, (hM.graph_connected.preconnected _ _).coe_dist_eq_edist]
+
 /-! ### Bridges -/
 
 variable (M) in
@@ -189,9 +196,8 @@ same face. -/
 theorem IsPlanar.isBridge_edgeOf_iff [Finite D] (hM : M.IsPlanar) {d : D} :
     M.multigraph.IsBridge (M.edgeOf d) ↔ M.faceOf (M.α d) = M.faceOf d := by
   classical
-  refine ⟨fun h ↦ M.faceOf_α_eq_of_isBridge h ?_, fun h ↦ ?_⟩
-  · rw [faceDegree_def]
-    exact (M.facePerm.minimalPeriod_pos d).ne'
+  refine ⟨fun h ↦ M.faceOf_α_eq_of_isBridge h
+    (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts d)).ne', fun h ↦ ?_⟩
   -- The cut of the set of vertices that `d` reaches without crossing its edge.
   let τ := M.α * swap d (M.α d)
   let K := Subgroup.closure {M.σ, τ}

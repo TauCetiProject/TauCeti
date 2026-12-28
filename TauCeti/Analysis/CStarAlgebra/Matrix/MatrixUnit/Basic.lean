@@ -56,7 +56,6 @@ variable {n A : Type*}
 
 /-- Multiplying two C⋆-matrix units with matching inner index yields a matrix unit with the product
 of their entries. -/
-@[simp]
 theorem ofMatrix_single_mul_ofMatrix_single_same {l m k : Type*} [Fintype m]
     [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
     (i : l) (j : m) (p : k) (c d : A) :
@@ -65,7 +64,6 @@ theorem ofMatrix_single_mul_ofMatrix_single_same {l m k : Type*} [Fintype m]
   ofMatrix.symm.injective (by simp)
 
 /-- Multiplying two C⋆-matrix units with distinct inner indices yields zero. -/
-@[simp]
 theorem ofMatrix_single_mul_ofMatrix_single_of_ne {l m k : Type*} [Fintype m]
     [DecidableEq l] [DecidableEq m] [DecidableEq k] [NonUnitalNonAssocSemiring A]
     (i : l) {j j' : m} (h : j ≠ j') (p : k) (c d : A) :
@@ -89,7 +87,6 @@ theorem isIdempotentElem_ofMatrix_single_one [Fintype n] [DecidableEq n] [NonAss
 
 /-- The conjugate transpose of a C⋆-matrix unit swaps its indices and applies `star` to the
 entry. -/
-@[simp]
 theorem conjTranspose_ofMatrix_single {m : Type*} [DecidableEq m] [DecidableEq n]
     [AddMonoid A] [StarAddMonoid A] (i : m) (j : n) (a : A) :
     (ofMatrix (Matrix.single i j a)).conjTranspose = ofMatrix (Matrix.single j i (star a)) :=

@@ -12,7 +12,6 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.RowMajor.L2OpNorm
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
-import TauCeti.Probability.Concentration.Poincare.Herbst
 import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
 
 /-!
@@ -55,10 +54,9 @@ theorem singularValues_toMatrix_upper_tail_of_fintype {I J : Type*} [Fintype I] 
   rcases (card I).eq_zero_or_pos with hm | hm
   · simp [hm]
   have hroot : 0 < √(card I : ℝ) := by positivity
-  -- Apply Herbst's argument to the 1-Lipschitz function x ↦ ‖toMatrix x‖.
-  have hLS := logSobolevInequality_stdGaussian (EuclideanSpace ℝ (I × J))
-  have hmgf := hLS.hasSubgaussianMGF_of_lipschitzWith lipschitzWith_toMatrix_l2_opNorm.norm
-  have htail := hmgf.measure_ge_le (mul_nonneg hroot.le ht)
+  -- One-sided Gaussian concentration of the 1-Lipschitz function x ↦ ‖toMatrix x‖.
+  have htail := measureReal_sub_integral_ge_le_of_lipschitzWith_stdGaussian
+    (EuclideanSpace ℝ (I × J)) lipschitzWith_toMatrix_l2_opNorm.norm (mul_nonneg hroot.le ht)
   refine (measureReal_mono ?_).trans (htail.trans_eq ?_)
   · -- The unscaled threshold is √m + √s + √m t, at least √m t above the mean.
     refine Set.ofPred_subset_ofPred.mpr fun x hx ↦ ?_
