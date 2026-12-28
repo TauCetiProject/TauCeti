@@ -32,7 +32,7 @@ The identity has `E_δ = X`, the zeta functions have `E_ζ = exp X - 1`, and so 
 whose sequence is the inverse of that of the zeta functions, have the compositional inverse
 `E_μ = log (1 + X)`. For `n ≥ 1`, its coefficient of `Xⁿ`, times `n!`, is the value
 `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!` of the Möbius function of `Π_n`
-(`TauCeti.Finpartition.mu_bot_top_fin`). Over a `ℚ`-algebra the lower-interval sums of a
+(`Finpartition.mu_bot_top_fin`). Over a `ℚ`-algebra the lower-interval sums of a
 multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
 
 ## Main definitions
@@ -64,6 +64,13 @@ multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
   discussion of multiplicative functions around it.
 * P. Doubilet, G.-C. Rota and R. Stanley, *On the foundations of combinatorial theory VI. The idea
   of generating function*, Section 5.2.
+* C. Defant, AxiomMath/EnumerativeCombinatorics (Apache-2.0),
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean`: an earlier Lean
+  formalization of Theorem 5.1.11. The proofs here are independent of it; they rest on the
+  composition law for multiplicative sequences and the compositional formula for exponential
+  generating functions already in Tau Ceti.
 -/
 
 public section
@@ -114,7 +121,36 @@ theorem coeff_one_multiplicativeEGF (F : PartitionIncidence K) :
     coeff 1 F.multiplicativeEGF = F 1 ⊥ ⊤ := by
   simpa using F.factorial_mul_coeff_multiplicativeEGF one_ne_zero
 
+/-- The exponential series of the identity is `X`. -/
+@[simp]
+theorem multiplicativeEGF_one : (1 : PartitionIncidence K).multiplicativeEGF = X := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [coeff_multiplicativeEGF _ hn, ← lowerIntervalSum_one_right _ hn, lowerIntervalSum_one,
+    coeff_X]
+  split_ifs with h
+  · simp [h]
+  · rw [mul_zero]
+
 end Semiring
+
+section Ring
+
+variable [Ring K] [Algebra ℚ K]
+
+/-- The exponential series of the zeta functions is `exp X - 1`. -/
+@[simp]
+theorem multiplicativeEGF_zeta :
+    multiplicativeEGF (fun _ ↦ IncidenceAlgebra.zeta K : PartitionIncidence K) = exp K - 1 := by
+  ext n
+  rw [map_sub, coeff_exp, coeff_one]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [coeff_multiplicativeEGF _ hn, IncidenceAlgebra.zeta_of_le bot_le, ite_eq_right hn, mul_one,
+    sub_zero]
+
+end Ring
 
 section CommSemiring
 
@@ -173,16 +209,6 @@ theorem IsMultiplicative.lowerIntervalSum_eq_expRiordanArray (hF : F.IsMultiplic
   obtain ⟨f, hf⟩ := isMultiplicative_iff.1 hF
   rw [hf.multiplicativeEGF_eq]
   exact hf.lowerIntervalSum_eq_expRiordanArray n k
-
-/-- The exponential series of the identity is `X`. -/
-@[simp]
-theorem multiplicativeEGF_one : (1 : PartitionIncidence K).multiplicativeEGF = X := by
-  rw [isMultiplicativeWith_one.multiplicativeEGF_eq_egf (ite_eq_right zero_ne_one)]
-  ext n
-  rw [coeff_egf, coeff_X]
-  split_ifs with hn
-  · simp [hn]
-  · rw [mul_zero]
 
 end CommSemiring
 
@@ -271,17 +297,6 @@ theorem multiplicativeEGF_unitsMultiplicativeEGFEquiv_symm (u : (FormalCoordinat
       multiplicativeSubmonoid K) : PartitionIncidence K).multiplicativeEGF =
       u.unop.toPowerSeries := by
   rw [← toPowerSeries_unop_unitsMultiplicativeEGFEquiv, MulEquiv.apply_symm_apply]
-
-/-- The exponential series of the zeta functions is `exp X - 1`. -/
-@[simp]
-theorem multiplicativeEGF_zeta :
-    multiplicativeEGF (fun _ ↦ IncidenceAlgebra.zeta K : PartitionIncidence K) = exp K - 1 := by
-  rw [isMultiplicativeWith_zeta.multiplicativeEGF_eq]
-  ext n
-  rw [coeff_egf, map_sub, coeff_exp, coeff_one]
-  split_ifs with hn
-  · simp [hn]
-  · rw [Pi.one_apply, mul_one, sub_zero]
 
 /-- The exponential series of the Möbius functions is `log (1 + X)`, the compositional inverse of
 the exponential series `exp X - 1` of the zeta functions. -/
