@@ -18,7 +18,8 @@ they constrain `W`.
 * *Labels.* On a nonempty finite set `S` of sites, the label `Δ_S(q)`, the diagonal tensor with
   one index of dimension `q ≥ 1` at every site and all diagonal entries `1`, has the value
   `W S · log₂ q` (`TauCeti.IsLocalPrice.apply_diagonal_one`): it is the sum of the block family
-  `⊗_s e_j`, `j < q`, whose members have the value `0`.
+  `⊗_s e_j`, `j < q`, whose members have the value `0`. At `q = 2` the value is `W S`
+  (`TauCeti.IsLocalPrice.apply_diagonal_two`).
 * *Wires.* At two sites `a ≠ b`, the wire `E_ab(q)`, the `q × q` identity matrix as a tensor at
   `a` and `b`, has the value `W {a, b} · log₂ q` (`TauCeti.IsLocalPrice.apply_ofMatrix_one`).
 * *Monotonicity.* `W` is monotone on nonempty finite sets (`TauCeti.IsLocalPrice.width_mono`): for
@@ -42,6 +43,7 @@ The comparisons for `W` use the labels with `q = 2`, whose values are `W S`.
 ## Main results
 
 * `TauCeti.IsLocalPrice.apply_diagonal_one`: the value of a label.
+* `TauCeti.IsLocalPrice.apply_diagonal_two`: the value `W S` of the label of level `2`.
 * `TauCeti.IsLocalPrice.apply_ofMatrix_one`: the value of a wire.
 * `TauCeti.IsLocalPrice.width_mono`: the width function is monotone on nonempty sets.
 * `TauCeti.IsLocalPrice.width_union_le`: the width function is subadditive on sets that meet.
@@ -80,6 +82,14 @@ theorem apply_diagonal_one (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.None
   simp only [Pi.one_apply, map_one, Real.logb_one, WithBot.coe_zero]
   rw [softMax_const (hF.width_nonneg S hS), zero_add]
   simp
+
+/-- **The scale.** On a nonempty finite set `S` of sites, a local price gives the label with one
+index of dimension `2` at every site, `Δ_S(2)`, the value `W S`. This is the value that forces the
+width function, and in the price of a finite set of sites it is the scale. -/
+theorem apply_diagonal_two (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty) :
+    F S (diagonal (fun _ => 2) (1 : Fin 2 → K)) = (W S : WithBot ℝ) := by
+  rw [hF.apply_diagonal_one hS two_ne_zero, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two,
+    mul_one]
 
 /-- **The value of a wire.** At two sites `a ≠ b`, a local price gives the wire `E_ab(q)`, the
 `q × q` identity matrix as a tensor at `a` and `b`, the value `W {a, b} · log₂ q` for `q ≥ 1`. -/

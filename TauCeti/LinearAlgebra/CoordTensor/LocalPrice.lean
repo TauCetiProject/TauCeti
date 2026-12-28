@@ -232,7 +232,7 @@ theorem cutPrice_mul (T U : CoordTensor K S) :
     rw [cutPrice_of_coeff_eq_zero hTU, cutPrice_of_coeff_eq_zero hU, WithBot.add_bot]
   have hT' := mt (hz T).1 hT
   have hU' := mt (hz U).1 hU
-  have hTU : (T * U).coeff ≠ 0 := fun h => mul_ne_zero hT' hU' (hmul ▸ (hz _).2 h)
+  have hTU : (T * U).coeff ≠ 0 := coeff_mul_ne_zero hT hU
   rw [cutPrice_of_coeff_ne_zero hTU, cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero hU,
     hmul, Nat.cast_mul, Real.logb_mul (Nat.cast_ne_zero.2 hT') (Nat.cast_ne_zero.2 hU'), mul_add,
     WithBot.coe_add]
