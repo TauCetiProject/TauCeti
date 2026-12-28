@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
@@ -83,6 +84,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
+* postcomposition with `S.f` is injective on `Extⁿ⁺¹(P, -)` when postcomposition with `S.g` is onto
+  `Extⁿ(P, S.X₃)` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_f_injective`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
   `Ext¹(S.X₃, Y) = 0` (`CategoryTheory.ShortComplex.ShortExact.exists_f_comp_eq_of_ext_eq_zero`),
   and conversely when `S.X₂` is projective
@@ -606,6 +609,14 @@ theorem precomp_mk₀_g_injective (Y : C) {n : ℕ}
     obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS Y x hx (add_comm 1 n)
     obtain ⟨z, rfl⟩ := h n rfl y
     simp
+
+/-- Let `S` be short exact and `n₀ + 1 = n₁`. If postcomposition with `S.g` maps `Extⁿ⁰(P, S.X₂)`
+onto `Extⁿ⁰(P, S.X₃)`, then postcomposition with `S.f` is injective on `Extⁿ¹(P, S.X₁)`. -/
+theorem postcomp_mk₀_f_injective (P : C) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (hg : Function.Surjective ((Ext.mk₀.{w} S.g).postcomp P (add_zero n₀))) :
+    Function.Injective ((Ext.mk₀.{w} S.f).postcomp P (add_zero n₁)) :=
+  ((TauCeti.exact_postcomp₃ hS P n₀ n₁ h).surjective_iff_injective
+    (TauCeti.exact_postcomp₁ hS P n₀ n₁ h)).mp hg
 
 /-- **Extension along a monomorphism with orthogonal cokernel**: if `S` is short exact and
 `Ext¹(S.X₃, Y) = 0`, every morphism `S.X₁ ⟶ Y` extends along `S.f`. -/
