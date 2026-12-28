@@ -268,13 +268,14 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c) {i : I}
       let e := Scheme.Modules.pullbackComp (c.π.app j) (F.map f) ≪≫
         Scheme.Modules.pullbackCongr (c.w f)
       (e.hom.app K.obj).app ⊤ ((c.π.app j).pullbackSections _ ⊤ t) = s := by
-  -- `sliceDiagram F i` is a diagram of schemes affine over `F i`, with the same limit as `F`.
+  -- `F.sliceDiagram i` is a diagram of schemes affine over `F i`, with the same limit as `F`.
   -- The sheaf underlying a pullback of `K` is the pullback of `K.obj`, by definition
   -- (`InvertibleSheaf.pullback_obj_obj`), and `e.hom.app K.obj` is by definition the composite of
   -- the two comparisons in `bigSectionsRestrict_apply`.
-  obtain ⟨j, t, ht⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit K.obj (isLimitSliceCone hc i) s
+  obtain ⟨j, t, ht⟩ :=
+    exists_bigSectionsRestrict_π_eq_of_isLimit K.obj (hc.mapConeForgetSliceCone i) s
   exact ⟨j.unop.left, j.unop.hom, t,
-    (bigSectionsRestrict_apply K.obj ((sliceCone c i).π.app (.op j)) t).symm.trans ht⟩
+    (bigSectionsRestrict_apply K.obj ((c.sliceCone i).π.app (.op j)) t).symm.trans ht⟩
 
 /-- A global section `s` of the pullback to the limit of a line bundle `K` on a stage comes from a
 section `t` at some later stage, and the nonvanishing locus of `s` is the preimage of that of `t`.

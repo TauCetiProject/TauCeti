@@ -24,7 +24,7 @@ a stage whose preimage in the limit is affine has affine preimage at some later 
 Mathlib's `AlgebraicGeometry.Scheme.exists_isQuasiAffine_of_isLimit` gives the same for
 quasi-affine preimages.
 
-The stages over `i₀` are also a diagram of schemes over `F i₀`, `sliceDiagram F i₀`, with the same
+The stages over `i₀` are also a diagram of schemes over `F i₀`, `F.sliceDiagram i₀`, with the same
 limit. Its index category is written as the opposite of a filtered category, which is the shape in
 which descent over a fixed base is stated.
 
@@ -38,8 +38,10 @@ Mathlib's `AlgebraicGeometry.exists_map_eq_top` applies to the union of these.
   restricted to the preimages of `A`, the map `(opensCone F c i₀ A).π.app j`.
 * `TauCeti.AlgebraicGeometry.opensDiagramResLE`: a transition map over `i₀`, restricted to the
   preimages of `A`, the map `(opensDiagram F i₀ A).map g`.
-* `TauCeti.AlgebraicGeometry.sliceDiagram` and `TauCeti.AlgebraicGeometry.sliceCone`: the stages
+* `CategoryTheory.Functor.sliceDiagram` and `CategoryTheory.Limits.Cone.sliceCone`: the stages
   over `i₀` as schemes over `F i₀`, and the cone on them given by a cone of `F`.
+* `CategoryTheory.Limits.IsLimit.mapConeForgetSliceCone`: if the cone of `F` is a limit, then so is
+  the image in schemes of the cone on the stages over `i₀`.
 
 ## Main results
 
@@ -153,48 +155,66 @@ lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i�
   (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
     (.of_quasiSeparatedSpace _)
 
+end TauCeti.AlgebraicGeometry
+
 /-! ### The stages over `i₀` as schemes over `F i₀`
 
-`sliceDiagram` and `sliceCone` are abbreviations, so `simp` unfolds them and proves the lemmas on
-their components below by itself; the lemmas are for `rw` and are not tagged `simp`. -/
+`CategoryTheory.Functor.sliceDiagram` and `CategoryTheory.Limits.Cone.sliceCone` are abbreviations,
+so `simp` unfolds them and proves the lemmas on their components below by itself; the lemmas are for
+`rw` and are not tagged `simp`. -/
 
-section Slice
+namespace CategoryTheory.Functor
+
+variable {I : Type u} [Category.{u} I]
 
 /-- The stages over `i₀`, as an inverse system of schemes over `F.obj i₀` indexed by the opposite of
 a filtered category when `I` is cofiltered. -/
 abbrev sliceDiagram (F : I ⥤ Scheme.{u}) (i₀ : I) : (Over i₀)ᵒᵖᵒᵖ ⥤ Over (F.obj i₀) :=
   (opOpEquivalence (Over i₀)).functor ⋙ Over.post F
 
-/-- The cone of `sliceDiagram F i₀` given by a cone of `F`. -/
-abbrev sliceCone (c : Cone F) (i₀ : I) : Cone (sliceDiagram F i₀) :=
-  ((Over.conePost F i₀).obj c).whisker (opOpEquivalence (Over i₀)).functor
+variable {F : I ⥤ Scheme.{u}} {i₀ : I}
 
 /-- The structure morphism of a stage over `i₀` is the transition morphism of `F`. -/
 lemma sliceDiagram_obj_hom (j : (Over i₀)ᵒᵖᵒᵖ) :
-    ((sliceDiagram F i₀).obj j).hom = F.map j.unop.unop.hom := rfl
-
-/-- The structure morphism of the point of `sliceCone c i₀` is the projection of `c` to `i₀`. -/
-lemma sliceCone_pt_hom : (sliceCone c i₀).pt.hom = c.π.app i₀ := rfl
-
-/-- The projections of `sliceCone c i₀` are those of `c`. -/
-lemma sliceCone_π_app_left (j : (Over i₀)ᵒᵖᵒᵖ) :
-    ((sliceCone c i₀).π.app j).left = c.π.app j.unop.unop.left := rfl
+    ((F.sliceDiagram i₀).obj j).hom = F.map j.unop.unop.hom := rfl
 
 /-- If the transition morphisms of `F` are affine, then the stages over `i₀` are affine over
 `F.obj i₀`. -/
 instance isAffineHom_sliceDiagram_obj_hom [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
-    (j : (Over i₀)ᵒᵖᵒᵖ) : IsAffineHom ((sliceDiagram F i₀).obj j).hom := by
+    (j : (Over i₀)ᵒᵖᵒᵖ) : IsAffineHom ((F.sliceDiagram i₀).obj j).hom := by
   rw [sliceDiagram_obj_hom]
   infer_instance
 
-/-- The point of a limit cone of `F` is also the limit of the stages over `i₀`. -/
-noncomputable def isLimitSliceCone [IsCofiltered I] (hc : IsLimit c) (i₀ : I) :
-    IsLimit ((Over.forget (F.obj i₀)).mapCone (sliceCone c i₀)) :=
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Limits
+
+variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F}
+
+/-- The cone of `F.sliceDiagram i₀` given by a cone of `F`. -/
+abbrev Cone.sliceCone (c : Cone F) (i₀ : I) : Cone (F.sliceDiagram i₀) :=
+  ((Over.conePost F i₀).obj c).whisker (opOpEquivalence (Over i₀)).functor
+
+/-- The structure morphism of the point of `c.sliceCone i₀` is the projection of `c` to `i₀`. -/
+lemma Cone.sliceCone_pt_hom {i₀ : I} : (c.sliceCone i₀).pt.hom = c.π.app i₀ := rfl
+
+/-- The projections of `c.sliceCone i₀` are those of `c`. -/
+lemma Cone.sliceCone_π_app_left {i₀ : I} (j : (Over i₀)ᵒᵖᵒᵖ) :
+    ((c.sliceCone i₀).π.app j).left = c.π.app j.unop.unop.left := rfl
+
+/-- The point of a limit cone of `F` is also the limit of the schemes underlying the stages over
+`i₀`: the image of `c.sliceCone i₀` under the forgetful functor to schemes is a limit cone. -/
+noncomputable def IsLimit.mapConeForgetSliceCone [IsCofiltered I] (hc : IsLimit c) (i₀ : I) :
+    IsLimit ((Over.forget (F.obj i₀)).mapCone (c.sliceCone i₀)) :=
   have : IsConnected (Over i₀) := IsCofiltered.isConnected _
   ((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i₀ hc)).whiskerEquivalence
     (opOpEquivalence (Over i₀))).ofIsoLimit (Functor.mapConeWhisker _).symm
 
-end Slice
+end CategoryTheory.Limits
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
 
 section Local
 
