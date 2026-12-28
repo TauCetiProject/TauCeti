@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Inverse
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Half
 
 /-!
 # The bar involution and the quasi-R-matrix
@@ -43,16 +42,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   (hσ₂ : Function.Involutive σ)
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
-
-/-- `ψ ⊗ ψ` preserves `U ⊗ U⁺_ν`. -/
-theorem tensorBar_mem_tensorPositivePiece {ν : ι →₀ ℕ} {x : U ⊗[K] U}
-    (hx : x ∈ tensorPositivePiece D q ν) :
-    tensorBar D hq hσ hσ₂ x ∈ tensorPositivePiece D q ν := by
-  rw [tensorPositivePiece_eq_span] at hx ⊢
-  refine Submodule.mapsTo_span ?_ hx
-  rintro _ ⟨u, y, hy, rfl⟩
-  rw [tensorBar_tmul, lusztigBar_positiveHalf]
-  exact ⟨_, _, halfBar_mem_halfGradedPiece _ _ _ _ hy, rfl⟩
 
 variable (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1)
 

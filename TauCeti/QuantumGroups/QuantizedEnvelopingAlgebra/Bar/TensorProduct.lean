@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Half
 
 /-!
 # The bar involution on the tensor square
 
 Let `ψ` be Lusztig's bar involution of `U = QuantizedEnvelopingAlgebra D q`, for `q ≠ 0` and an
 involution `σ` of the field with `σ q = q⁻¹`. This file defines the semilinear map `ψ ⊗ ψ` of
-`U ⊗ U`. It is multiplicative and an involution.
+`U ⊗ U`. It is multiplicative and an involution, and it preserves the subspaces `U ⊗ U⁺_ν`.
 
 ## Main definitions
 
@@ -22,6 +24,8 @@ involution `σ` of the field with `σ q = q⁻¹`. This file defines the semilin
 
 * `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_mul`,
   `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_tensorBar`: it is multiplicative and an involution.
+* `TauCeti.QuantizedEnvelopingAlgebra.tensorBar_mem_tensorPositivePiece`: it preserves
+  `U ⊗ U⁺_ν`.
 
 ## References
 
@@ -79,5 +83,15 @@ theorem tensorBar_tensorBar (x : U ⊗[K] U) :
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a b => simp
+
+/-- `ψ ⊗ ψ` preserves `U ⊗ U⁺_ν`. -/
+theorem tensorBar_mem_tensorPositivePiece {ν : ι →₀ ℕ} {x : U ⊗[K] U}
+    (hx : x ∈ tensorPositivePiece D q ν) :
+    tensorBar D hq hσ hσ₂ x ∈ tensorPositivePiece D q ν := by
+  rw [tensorPositivePiece_eq_span] at hx ⊢
+  refine Submodule.mapsTo_span ?_ hx
+  rintro _ ⟨u, y, hy, rfl⟩
+  rw [tensorBar_tmul, lusztigBar_positiveHalf]
+  exact ⟨_, _, halfBar_mem_halfGradedPiece _ _ _ _ hy, rfl⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

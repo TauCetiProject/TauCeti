@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.CanonicalElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
 import TauCeti.Algebra.OreExtension.TensorProduct
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -51,6 +52,9 @@ the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbi
   `αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range`: they lie in `U_(-ν) ⊗ U_ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_tensorPositivePiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_tensorPositivePiece`: they lie in
+  `U ⊗ U⁺_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_tmul_one_mul_lusztigQuasiRComponent_add_single_add`,
   `TauCeti.QuantizedEnvelopingAlgebra.one_tmul_f_mul_lusztigQuasiRComponent_add_single_add`,
   `TauCeti.QuantizedEnvelopingAlgebra.commute_k_tmul_k_lusztigQuasiRComponent`: the identity
@@ -64,8 +68,6 @@ the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbi
   `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_lusztigQuasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.commute_e_tmul_one_quasiRComponent` and
   `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_quasiRComponent`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_halfCanonicalElement_mem`: the image of a canonical
-  element under a pair of algebra maps lies in the tensor product of the images of its degree.
 * `TauCeti.QuantizedEnvelopingAlgebra.lTensor_comul_quasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.rTensor_comul_quasiRComponent`: the coproduct formulas.
 
@@ -168,19 +170,6 @@ private theorem commute_map_halfCanonicalElement_snd {b : Half χ hχ →ₐ[K] 
   simpa [Commute, SemiconjBy, comm_map_halfCanonicalElement] using
     congrArg (Algebra.TensorProduct.comm K A A) (commute_map_halfCanonicalElement hn a h hν).eq
 
-variable (a) in
-/-- If `a` and `b` map the elements of degree `ν` of the half algebra into `S` and `T`, then the
-image of the canonical element of degree `ν` under `a ⊗ b` lies in `S ⊗ T`. -/
-theorem map_halfCanonicalElement_mem {ν : ι →₀ ℕ} {S T : Submodule K A}
-    (ha : ∀ z ∈ halfGradedPiece χ hχ ν, a z ∈ S) (hb : ∀ z ∈ halfGradedPiece χ hχ ν, b z ∈ T) :
-    Algebra.TensorProduct.map a b (Θ₀ ν) ∈
-      LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (halfGradedPiece χ hχ ν)), map_sum]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  rw [Algebra.TensorProduct.map_tmul]
-  exact ⟨⟨_, ha _ (Submodule.coe_mem _)⟩ ⊗ₜ ⟨_, hb _ (Submodule.coe_mem _)⟩, rfl⟩
-
 end Canonical
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
@@ -232,6 +221,12 @@ theorem lusztigQuasiRComponent_mem_range (ν : ι →₀ ℕ) :
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
   map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
     fun _ hz => positiveHalf_mem_gradedPiece hz
+
+/-- `Θ^L_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
+theorem lusztigQuasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν :=
+  mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
+    (fun _ _ => Submodule.mem_top) fun _ hz => Submodule.mem_map_of_mem hz)
 
 private theorem e_mul_negativeHalf (i : ι)
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
@@ -339,6 +334,14 @@ theorem quasiRComponent_mem_range (ν : ι →₀ ℕ) :
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
   map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
     fun _ hz => positiveHalfInv_mem_gradedPiece hq hz
+
+/-- `Θ_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
+theorem quasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
+    quasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν := by
+  refine mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
+    (fun _ _ => Submodule.mem_top) fun z hz => ?_)
+  rw [positiveHalfInv_apply]
+  exact Submodule.mem_map_of_mem (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz)
 
 /-- `Θ_ν` commutes with the torus elements `K_y ⊗ K_y`. -/
 theorem commute_k_tmul_k_quasiRComponent (ν : ι →₀ ℕ) (y : Y) :

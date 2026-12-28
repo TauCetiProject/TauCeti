@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # The subspaces `U ⊗ U⁺_ν`
@@ -25,7 +26,11 @@ The components of the quasi-R-matrix in degree `ν` lie in this subspace.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_tensorPositivePiece_iff`: the members are the images of
   the tensors in `U ⊗ f_ν`, where `f_ν` is the piece of degree `ν` of the half algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.tensorPositivePiece_eq_map₂`: it is the tensor product of
+  the submodules `U` and `U⁺_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.tensorPositivePiece_eq_span`: generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.mem_tensorPositivePiece_of_mem_range`: it contains `S ⊗ U⁺_ν`
+  for every subspace `S` of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mul_mem_tensorPositivePiece`: products.
 * `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_of_mem_tensorPositivePiece`: the
   commutation with `1 ⊗ Fᵢ`.
@@ -56,6 +61,20 @@ theorem mem_tensorPositivePiece_iff {ν : ι →₀ ℕ} {x : U ⊗[K] U} :
       ∃ t : U ⊗[K] ℋ ν, ((positiveHalf D q).toLinearMap ∘ₗ (ℋ ν).subtype).lTensor U t = x := by
   rw [tensorPositivePiece, LinearMap.mem_range]
 
+/-- `U ⊗ U⁺_ν` is the tensor product of the submodules `U` and `U⁺_ν` of `U`. -/
+theorem tensorPositivePiece_eq_map₂ (ν : ι →₀ ℕ) : tensorPositivePiece D q ν =
+    Submodule.map₂ (TensorProduct.mk K U U) ⊤ ((ℋ ν).map (positiveHalf D q).toLinearMap) := by
+  rw [tensorPositivePiece, LinearMap.lTensor_def, TensorProduct.range_map, LinearMap.range_id,
+    LinearMap.range_comp, Submodule.range_subtype]
+
+/-- `S ⊗ U⁺_ν ⊆ U ⊗ U⁺_ν` for every subspace `S` of `U`. -/
+theorem mem_tensorPositivePiece_of_mem_range {ν : ι →₀ ℕ} {S : Submodule K U} {x : U ⊗[K] U}
+    (hx : x ∈ LinearMap.range (TensorProduct.map S.subtype
+      ((ℋ ν).map (positiveHalf D q).toLinearMap).subtype)) : x ∈ tensorPositivePiece D q ν := by
+  rw [← TensorProduct.mapIncl, TensorProduct.range_mapIncl] at hx
+  rw [tensorPositivePiece_eq_map₂]
+  exact Submodule.map₂_le_map₂_left le_top hx
+
 /-- `U ⊗ U⁺_ν` is spanned by the `u ⊗ y⁺` for `y` of degree `ν` in the half algebra. -/
 theorem tensorPositivePiece_eq_span (ν : ι →₀ ℕ) : tensorPositivePiece D q ν =
     Submodule.span K {x | ∃ u : U, ∃ y ∈ ℋ ν, u ⊗ₜ[K] positiveHalf D q y = x} := by
@@ -68,8 +87,8 @@ theorem tensorPositivePiece_eq_span (ν : ι →₀ ℕ) : tensorPositivePiece D
 theorem tmul_positiveHalf_mem_tensorPositivePiece (u : U) {ν : ι →₀ ℕ}
     {y : Half (cartanBraiding D q) (cartanBraiding_symm D q)} (hy : y ∈ ℋ ν) :
     u ⊗ₜ[K] positiveHalf D q y ∈ tensorPositivePiece D q ν := by
-  rw [tensorPositivePiece_eq_span]
-  exact Submodule.subset_span ⟨u, y, hy, rfl⟩
+  rw [tensorPositivePiece_eq_map₂]
+  exact Submodule.apply_mem_map₂ _ Submodule.mem_top (Submodule.mem_map_of_mem hy)
 
 /-- `1 ∈ U ⊗ U⁺_0`. -/
 theorem one_mem_tensorPositivePiece : (1 : U ⊗[K] U) ∈ tensorPositivePiece D q 0 := by
@@ -81,11 +100,11 @@ theorem mul_mem_tensorPositivePiece {α β : ι →₀ ℕ} {x y : U ⊗[K] U}
     (hx : x ∈ tensorPositivePiece D q α) (hy : y ∈ tensorPositivePiece D q β) :
     x * y ∈ tensorPositivePiece D q (α + β) := by
   have h := Submodule.mul_mem_mul hx hy
-  rw [tensorPositivePiece_eq_span, tensorPositivePiece_eq_span, Submodule.span_mul_span] at h
-  refine Submodule.span_le.2 ?_ h
-  rintro _ ⟨_, ⟨u, a, ha, rfl⟩, _, ⟨u', b, hb, rfl⟩, rfl⟩
-  simp only [SetLike.mem_coe, Algebra.TensorProduct.tmul_mul_tmul, ← map_mul]
-  exact tmul_positiveHalf_mem_tensorPositivePiece _ (SetLike.mul_mem_graded ha hb)
+  rw [tensorPositivePiece_eq_map₂, tensorPositivePiece_eq_map₂, Submodule.map₂_mk_mul_map₂_mk,
+    ← Submodule.map_mul] at h
+  rw [tensorPositivePiece_eq_map₂]
+  exact Submodule.map₂_le_map₂ le_top
+    (Submodule.map_mono (Submodule.mul_le.2 fun _ ha _ hb => SetLike.mul_mem_graded ha hb)) h
 
 /-- `1 ⊗ Fᵢ` commutes with `U ⊗ U⁺_ν` if `αᵢ` does not occur in `ν`. -/
 theorem commute_one_tmul_f_of_mem_tensorPositivePiece {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0)

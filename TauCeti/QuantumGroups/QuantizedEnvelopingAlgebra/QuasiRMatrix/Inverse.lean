@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
 import Mathlib.RingTheory.MvPowerSeries.Inverse
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Rigidity
@@ -53,36 +52,8 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
-local notation "ℋ" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
-
-/-! ### The components lie in `U ⊗ U⁺_ν` -/
-
-/-- `S ⊗ T ⊆ U ⊗ U⁺_ν` for `T = U⁺_ν`. -/
-private theorem mem_tensorPositivePiece_of_mem_range {ν : ι →₀ ℕ} {S : Submodule K U}
-    {x : U ⊗[K] U} (hx : x ∈ LinearMap.range (TensorProduct.map S.subtype
-      ((ℋ ν).map (positiveHalf D q).toLinearMap).subtype)) : x ∈ tensorPositivePiece D q ν := by
-  rw [TensorProduct.range_map_eq_span_tmul] at hx
-  refine Submodule.span_le.2 ?_ hx
-  rintro _ ⟨u, ⟨_, y, hy, rfl⟩, rfl⟩
-  exact tmul_positiveHalf_mem_tensorPositivePiece _ hy
 
 variable (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1)
-
-/-- `Θ^L_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
-theorem lusztigQuasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
-    lusztigQuasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν := by
-  rw [lusztigQuasiRComponent_def hq hq2 fun i => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).neg]
-  exact mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
-    (fun _ _ => Submodule.mem_top) fun _ hz => Submodule.mem_map_of_mem hz)
-
-/-- `Θ_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
-theorem quasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
-    quasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν := by
-  rw [quasiRComponent_def hq hq2 (isUnit_inv_pow_symmetrizer_sub_inv hq hq2)]
-  refine mem_tensorPositivePiece_of_mem_range (map_halfCanonicalElement_mem _ _ _ (S := ⊤)
-    (fun _ _ => Submodule.mem_top) fun z hz => ?_)
-  rw [positiveHalfInv_apply]
-  exact Submodule.mem_map_of_mem (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz)
 
 /-! ### Uniqueness -/
 
@@ -193,9 +164,8 @@ theorem sum_quasiRComponent_mul_lusztigQuasiRComponent (ν : ι →₀ ℕ) :
     exact sum_lusztigQuasiRComponent_mul_quasiRComponent hq hq2 ν
   have h0 : MvPowerSeries.constantCoeff B = 1 := quasiRComponent_zero hq hq2
   -- `B` is invertible because its constant coefficient is `1`.
-  obtain ⟨u, hu⟩ : IsUnit B := MvPowerSeries.isUnit_iff_constantCoeff.2 (h0 ▸ isUnit_one)
-  have hA : A = ↑u⁻¹ := left_inv_eq_right_inv hAB (by rw [← hu, u.mul_inv])
-  have hBA : B * A = 1 := by rw [hA, ← hu, u.mul_inv]
+  have hB : IsUnit B := MvPowerSeries.isUnit_iff_constantCoeff.2 (h0 ▸ isUnit_one)
+  have hBA : B * A = 1 := hB.isRegular.right.mul_eq_one_symm hAB
   have h := congrArg (MvPowerSeries.coeff ν) hBA
   rwa [MvPowerSeries.coeff_mul, MvPowerSeries.coeff_one] at h
 
