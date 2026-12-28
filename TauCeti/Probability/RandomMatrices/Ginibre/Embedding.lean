@@ -34,6 +34,10 @@ vectors that matter for sketching:
   `k`, `t ≥ 0` and `a = 1 - (1 + √k)/√d - t`, the matrix `Γ` fails to be an `ε`-subspace
   embedding of `V`, with `ε = max ((1 + √k/√d + t)² - 1) (1 - a²)`, with probability at most
   `2 exp (-d t² / 2)`.
+* `TauCeti.Probability.measureReal_not_sketch_and_solve_le`: with the same probability, every
+  minimiser of the sketched least-squares residual `‖Γ(Ax - b)‖²` over a set is a minimiser of
+  `‖Ax - b‖²` up to the factor `(1 + ε) / (1 - ε)`, for `V` the span of the columns of `A` and
+  of `b` and `ε < 1`.
 * `TauCeti.Probability.measureReal_exists_norm_toEuclideanLin_sub_notMem_Icc_le`: for points
   `a : ι → ℝⁿ` with `N = #ι`, `t ≥ 0` and `(1 + √(2 log (N (N - 1) / 2)))/√d + t ≤ ε`, the
   probability that `Γ` multiplies some distance `‖aᵢ - aⱼ‖` by a factor outside `[1 - ε, 1 + ε]`
@@ -140,6 +144,29 @@ theorem measureReal_not_isSubspaceEmbedding_le (V : Submodule ℝ (n → ℝ)) {
   have hpq : 1 / √d ≤ √k / √d := by gcongr
   rw [add_div] at ha
   nlinarith
+
+/-- **Gaussian sketch-and-solve.** Let `A` be an `n × p` real matrix, `b ∈ ℝⁿ`, `k` the dimension
+of the span `V` of the columns of `A` and of `b`, and `Γ = d^{-1/2} G` for a standard Gaussian
+matrix `G` with `d` rows. For `t ≥ 0` and `ε < 1` at least the `ε` of
+`TauCeti.Probability.measureReal_not_isSubspaceEmbedding_le` for `V`, the probability that some
+minimiser `x₀` of the sketched squared residual `‖Γ(Ax - b)‖²` over a set `C` fails
+`‖Ax₀ - b‖² ≤ ((1 + ε) / (1 - ε)) ‖Ax - b‖²` for some `x ∈ C` is at most `2 exp (-d t² / 2)`. -/
+theorem measureReal_not_sketch_and_solve_le {p : Type*} [Fintype p] (A : Matrix n p ℝ)
+    (b : n → ℝ) {t ε : ℝ} (ht : 0 ≤ t)
+    (hεV : max ((1 + √(finrank ℝ ↥(LinearMap.range A.mulVecLin ⊔ Submodule.span ℝ {b}) : ℝ) /
+        √(Fintype.card m : ℝ) + t) ^ 2 - 1)
+      (1 - (1 - (1 + √(finrank ℝ ↥(LinearMap.range A.mulVecLin ⊔ Submodule.span ℝ {b}) : ℝ)) /
+        √(Fintype.card m : ℝ) - t) ^ 2) ≤ ε) (hε : ε < 1) :
+    (stdGaussian (EuclideanSpace ℝ (m × n))).real
+        {x | ¬ ∀ (C : Set (p → ℝ)) (x₀ : p → ℝ),
+          IsMinOn (fun y ↦ ((√(Fintype.card m : ℝ))⁻¹ • toMatrix x) *ᵥ (A *ᵥ y - b) ⬝ᵥ
+            ((√(Fintype.card m : ℝ))⁻¹ • toMatrix x) *ᵥ (A *ᵥ y - b)) C x₀ →
+          ∀ y ∈ C, (A *ᵥ x₀ - b) ⬝ᵥ (A *ᵥ x₀ - b) ≤
+            (1 + ε) / (1 - ε) * ((A *ᵥ y - b) ⬝ᵥ (A *ᵥ y - b))} ≤
+      2 * Real.exp (-(Fintype.card m : ℝ) * t ^ 2 / 2) := by
+  refine (measureReal_mono fun x hx ↦ ?_).trans
+    (measureReal_not_isSubspaceEmbedding_le (LinearMap.range A.mulVecLin ⊔ Submodule.span ℝ {b}) ht)
+  exact fun hS ↦ hx fun _ _ hmin ↦ (hS.mono le_rfl hεV).sketch_and_solve hε hmin
 
 /-- The normalized differences of the points `a i`: a set of at most `N (N - 1) / 2` unit vectors,
 `N = #ι`, containing for every pair of distinct points their normalized difference in one of the
