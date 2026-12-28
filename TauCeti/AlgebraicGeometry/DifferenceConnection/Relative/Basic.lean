@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Inserter.Limits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
@@ -458,13 +459,16 @@ variable {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : σ ≫ π = π)
 
 /-- Pulling bundles back along an invariant projection gives a functor to relative
 difference connections. Its horizontal maps are the ordinary pullbacks of bundle maps. -/
-@[expose] def invariantPullback : FiniteLocallyFreeSheaf B ⥤ RelativeDifferenceConnection σ I where
-  obj := ofPullbackInvariant π hπ I
-  map {E F} f := homMk ((FiniteLocallyFreeSheaf.pullback π).map f) (by
-    exact ((Functor.whiskerRight (pullbackCompIsoOfEq hπ).inv
-      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl))).naturality f).symm)
-  map_id _ := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_id _)
-  map_comp _ _ := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_comp _ _)
+@[expose] def invariantPullback : FiniteLocallyFreeSheaf B ⥤ RelativeDifferenceConnection σ I :=
+  let U := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
+  ObjectProperty.lift _ (Inserter.lift U (FiniteLocallyFreeSheaf.pullback σ ⋙ U)
+    (FiniteLocallyFreeSheaf.pullback π) (Functor.whiskerRight (pullbackCompIsoOfEq hπ).inv U))
+    (fun E ↦ by
+      simp only [Inserter.lift_obj_hom, Functor.whiskerRight_app]
+      exact inferInstanceAs (IsIso (U.map ((pullbackCompIsoOfEq hπ).inv.app E))))
+
+@[simp] theorem invariantPullback_comp_forget :
+    invariantPullback π hπ I ⋙ forget σ I = FiniteLocallyFreeSheaf.pullback π := (rfl)
 
 @[simp] theorem invariantPullback_obj (E : FiniteLocallyFreeSheaf B) :
     (invariantPullback π hπ I).obj E = ofPullbackInvariant π hπ I E := rfl
@@ -478,14 +482,16 @@ instance : (invariantPullback π hπ I).Additive where
 
 instance [(FiniteLocallyFreeSheaf.pullback π).Faithful] :
     (invariantPullback π hπ I).Faithful := by
-  have : (invariantPullback π hπ I ⋙ forget σ I).Faithful :=
-    ‹(FiniteLocallyFreeSheaf.pullback π).Faithful›
+  have : (invariantPullback π hπ I ⋙ forget σ I).Faithful := by
+    rw [invariantPullback_comp_forget]
+    infer_instance
   exact Functor.Faithful.of_comp _ (forget σ I)
 
 instance [(FiniteLocallyFreeSheaf.pullback π).ReflectsIsomorphisms] :
     (invariantPullback π hπ I).ReflectsIsomorphisms := by
-  have : (invariantPullback π hπ I ⋙ forget σ I).ReflectsIsomorphisms :=
-    ‹(FiniteLocallyFreeSheaf.pullback π).ReflectsIsomorphisms›
+  have : (invariantPullback π hπ I ⋙ forget σ I).ReflectsIsomorphisms := by
+    rw [invariantPullback_comp_forget]
+    infer_instance
   exact reflectsIsomorphisms_of_comp _ (forget σ I)
 
 /-- If the invariant projection has a section, its pullback connections are isomorphic

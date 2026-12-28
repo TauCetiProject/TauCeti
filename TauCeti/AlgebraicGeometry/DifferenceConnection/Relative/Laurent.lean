@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling.Laurent
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Laurent difference connections on a family over the projective line
@@ -52,9 +53,8 @@ lemma laurentTwist_def (m : ℤ) :
 @[simp] theorem nonempty_iso_laurentTwist_iff [Nontrivial R] (m d : ℤ) :
     Nonempty (laurentTwist R q m ≅ laurentTwist R q d) ↔ m = d := by
   rw [laurentTwist_def, laurentTwist_def, nonempty_iso_ofPullbackInvariant_iff]
-  refine ⟨fun ⟨e⟩ ↦ (nonempty_iso_twistingSheaf_iff_eq R m d).mp ⟨?_⟩,
-    fun h ↦ h ▸ ⟨Iso.refl _⟩⟩
-  exact (ObjectProperty.ι _).mapIso e
+  rw [← (ObjectProperty.fullyFaithfulι _).nonempty_iso_obj_iff]
+  exact nonempty_iso_twistingSheaf_iff_eq R m d
 
 /-- In particular, the underlying line bundle for the shift on the pullback of
 `𝒪(1)` is nontrivial over every nonzero ring. -/
@@ -66,10 +66,9 @@ lemma laurentTwist_def (m : ℤ) :
   let a : (E 0) ≅ FiniteLocallyFreeSheaf.free (projectiveLine R) PUnit.{u+1} :=
     ObjectProperty.isoMk _ ((Proj.unitIsoTwistingSheafZero _).symm ≪≫
       (TauCeti.SheafOfModules.freePUnitIsoUnit _).symm)
-  refine ⟨fun ⟨e⟩ ↦ (nonempty_iso_twistingSheaf_iff_eq R m 0).mp ?_, ?_⟩
-  · exact ⟨(ObjectProperty.ι _).mapIso (e ≪≫ a.symm)⟩
-  · rintro rfl
-    exact ⟨a⟩
+  rw [(Iso.isoCongrRight a.symm).nonempty_congr,
+    ← (ObjectProperty.fullyFaithfulι _).nonempty_iso_obj_iff]
+  exact nonempty_iso_twistingSheaf_iff_eq R m 0
 
 end
 

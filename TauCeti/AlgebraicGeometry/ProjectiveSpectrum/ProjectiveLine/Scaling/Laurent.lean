@@ -52,9 +52,6 @@ instance : IsIso (laurentScale R q) := by
   rw [laurentScale_def, h]
   infer_instance
 
-instance : IsSplitEpi (scalingToBase R) :=
-  IsSplitEpi.mk' ⟨scalingUnit R, scalingUnit_over R⟩
-
 variable {S : Scheme.{u}} (p : S ⟶ Spec (CommRingCat.of R))
 
 /-- The projection from the Laurent family to its base, split by the unit section. -/
@@ -65,20 +62,24 @@ def laurentShift :=
   Limits.pullback.map (scalingToBase R) p (scalingToBase R) p
     (laurentScale R q) (𝟙 _) (𝟙 _) (by simp) (by simp)
 
+lemma laurentShift_def :
+    laurentShift R q p = Limits.pullback.map (scalingToBase R) p (scalingToBase R) p
+      (laurentScale R q) (𝟙 _) (𝟙 _) (by simp) (by simp) := (rfl)
+
 instance : IsIso (laurentShift R q p) := by
-  unfold laurentShift
+  rw [laurentShift_def]
   infer_instance
 
 @[reassoc (attr := simp)]
 lemma laurentShift_fst :
     laurentShift R q p ≫ Limits.pullback.fst (scalingToBase R) p =
       Limits.pullback.fst (scalingToBase R) p ≫ laurentScale R q := by
-  simp [laurentShift]
+  simp [laurentShift_def]
 
 @[reassoc (attr := simp)]
 lemma laurentShift_projection :
     laurentShift R q p ≫ laurentProjection R p = laurentProjection R p := by
-  simp [laurentShift, laurentProjection]
+  simp [laurentShift_def, laurentProjection]
 
 end
 
