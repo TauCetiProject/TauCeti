@@ -138,11 +138,6 @@ section Quadrature
 
 open Finset Polynomial MeasureTheory
 
-private theorem integrable_pow_unitInterval (j : ℕ) :
-    Integrable (fun t : ℝ ↦ t ^ j) (volume.restrict (Set.Ioc 0 1)) :=
-  (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-    ((continuous_pow j).intervalIntegrable _ _)
-
 /-- Under `B(m)` the quadrature rule of a tableau integrates `t ^ q`, `q < m`, exactly. -/
 private theorem SimplifyingB.sum_b_mul_pow {m : ℕ} (hB : T.SimplifyingB m) (q : ℕ) (hq : q < m) :
     ∑ i, T.b i * T.c i ^ q = ∫ t in (0 : ℝ)..1, t ^ q := by
@@ -162,7 +157,7 @@ theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.
     (hroot : ∀ i, P.IsRoot (T.c i)) : T.SimplifyingB (s + k) := by
   refine simplifyingB_iff.2 fun m hm ↦ ?_
   have h := sum_mul_eval_eq_integral_eval_of_orthogonal (S := univ) (p := X ^ m) (k := k)
-    (fun j _ ↦ integrable_pow_unitInterval j) hP
+    (fun j _ ↦ (continuous_pow j).integrableOn_Ioc) hP
     (fun i _ ↦ hroot i) (by simpa only [intervalIntegral.integral_of_le zero_le_one] using horth)
     (w := T.b) (by simpa only [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow)
     (by rw [degree_X_pow]; exact_mod_cast hm)
@@ -173,7 +168,7 @@ theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.
 theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
   rw [← Set.injOn_univ, ← coe_univ]
   exact injOn_of_sum_mul_pow_eq_integral_pow (w := T.b)
-    (fun j _ ↦ integrable_pow_unitInterval j)
+    (fun j _ ↦ (continuous_pow j).integrableOn_Ioc)
     (fun _ hp _ ↦ by
       rw [← intervalIntegral.integral_of_le zero_le_one]
       exact integral_eval_mul_self_pos hp zero_lt_one)
@@ -182,7 +177,7 @@ theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T
 /-- Under `B(2s - 1)`, every quadrature weight is positive. -/
 theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T.b i :=
   pos_of_sum_mul_pow_eq_integral_pow (v := T.c)
-    (fun j _ ↦ integrable_pow_unitInterval j)
+    (fun j _ ↦ (continuous_pow j).integrableOn_Ioc)
     (fun _ hp _ ↦ by
       rw [← intervalIntegral.integral_of_le zero_le_one]
       exact integral_eval_mul_self_pos hp zero_lt_one)
