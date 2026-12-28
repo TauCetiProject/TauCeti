@@ -67,7 +67,7 @@ theorem Filter.Tendsto.mem_determinantLimits [IsTopologicalRing K] {z : Matrix �
     (hz : Tendsto (fun n : ℕ ↦ (ρ ((s ^ n)⁻¹ * x * s ^ n)).val) atTop (𝓝 z)) :
     x ∈ ρ.determinantLimits s D :=
   mem_determinantLimits_iff.mpr fun π _ ↦
-    mem_backwardLimits_of_tendsto (ρ.blockDet_mem_matrixCoordinates π) hz
+    mem_backwardLimits_of_tendsto (ρ.blockDet_detConjLinear_mem_polynomialsDegLEVia π) hz
 
 /-- Right multiplication by a stabilizer element preserves the limit tests
 when the conjugating element also stabilizes the subspace. -/
@@ -98,7 +98,7 @@ theorem MonoidHom.isAlgebraicSet_determinantLimits [ContinuousAdd K] [Continuous
     IsAlgebraicSet (matrixCoordinates ρ) (ρ.determinantLimits s D) := by
   rw [ρ.determinantLimits_def]
   exact isAlgebraicSet_iInter fun π ↦ isAlgebraicSet_iInter fun _ ↦
-    isAlgebraicSet_backwardLimits (ρ.blockDet_mem_matrixCoordinates π) s
+    isAlgebraicSet_backwardLimits (ρ.blockDet_detConjLinear_mem_polynomialsDegLEVia π) s
 
 variable [IsTopologicalRing K] [T2Space K] [TopologicalSpace G] [IsTopologicalGroup G]
 
@@ -110,7 +110,7 @@ theorem Continuous.mem_conjStabilizer_of_mem_determinantLimits (hρ : Continuous
   have hm : ∀ x ∈ D, detConjLinear (ρ w) x ∈ D := by
     apply mapsTo_of_forall_blockDet_ne_zero
     intro π hπ
-    have hf := ρ.blockDet_mem_matrixCoordinates π
+    have hf := ρ.blockDet_detConjLinear_mem_polynomialsDegLEVia π
     obtain ⟨p, _, hp⟩ := mem_polynomialsDegLEVia_iff.mp hf
     have hc : Continuous (fun g ↦ blockDet π (detConjLinear (ρ g))) :=
       ((MvPolynomial.continuous_eval p).comp (continuous_matrixCoordinates hρ)).congr fun x ↦ hp x

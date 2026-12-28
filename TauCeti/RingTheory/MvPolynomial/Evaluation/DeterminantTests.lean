@@ -120,7 +120,7 @@ open TauCeti
 
 /-- For a matrix representation `ρ`, the projected determinant of scaled conjugation
 has degree at most `determinantTestDegree ι` in the entries of `ρ`. -/
-theorem MonoidHom.blockDet_mem_matrixCoordinates {G ι K : Type*}
+theorem MonoidHom.blockDet_detConjLinear_mem_polynomialsDegLEVia {G ι K : Type*}
     [MulOne G] [Fintype ι] [DecidableEq ι] [CommRing K] (ρ : G →* GeneralLinearGroup ι K)
     {D : Submodule K (Matrix ι ι K)} (π : Matrix ι ι K →ₗ[K] D) :
     (fun g ↦ LinearMap.blockDet π (detConjLinear (ρ g))) ∈
