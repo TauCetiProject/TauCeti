@@ -217,7 +217,8 @@ theorem character_evaluation (c : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 
   B.singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm _ h₁ _ c
 
 include h₁ in
-/-- First integral cohomology vanishes when actual first integral homology is cyclic of order two. -/
+/-- First integral cohomology vanishes when actual first integral homology is cyclic of order
+two. -/
 theorem integral_cohomology_one_eq_zero
     (α : B.singularCohomology (ModuleCat.of ℤ (ULift.{u} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{u} ℤ)) 1) : α = 0 := by
