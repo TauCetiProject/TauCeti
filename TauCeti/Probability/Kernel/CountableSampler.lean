@@ -40,6 +40,14 @@ open MeasureTheory ProbabilityTheory Set Function
 
 namespace MeasureTheory.Measure
 
+/-- The law of the uniform levels fed to the samplers, Lebesgue measure on `[0,1)`, is a
+probability measure. -/
+instance isProbabilityMeasure_comap_subtypeVal_Ico :
+    IsProbabilityMeasure ((volume : Measure ℝ).comap (Subtype.val : Ico (0 : ℝ) 1 → ℝ)) :=
+  ⟨by rw [← volume_set_subtypeVal_def, ← preimage_univ (f := Subtype.val),
+    volume_preimage_coe measurableSet_Ico.nullMeasurableSet MeasurableSet.univ, univ_inter,
+    Real.volume_Ico, sub_zero, ENNReal.ofReal_one]⟩
+
 variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 
 /-- The first state `n` whose cumulative mass `μ.real (Iic n)` is strictly above `u`.
