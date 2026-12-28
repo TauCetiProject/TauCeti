@@ -15,21 +15,59 @@ import TauCeti.Analysis.Normed.Field.Dense
 /-!
 # Intermediate fields of `PadicAlgCl p` and their norms
 
-An intermediate field `L` between `ℚ_[p]` and its algebraic closure `PadicAlgCl p` carries two
-norms: the restriction of the spectral norm of `PadicAlgCl p`, and the norm
-`algebraicExtensionNormedField ℚ_[p] L` that `L` has as an algebraic extension of `ℚ_[p]`. Both
-extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal.
+An extension `L` of `ℚ_[p]` embedded in the algebraic closure `PadicAlgCl p`, for instance an
+intermediate field, carries two norms: the restriction of the spectral norm of `PadicAlgCl p`, and
+the norm `algebraicExtensionNormedField ℚ_[p] L` that `L` has as an algebraic extension of
+`ℚ_[p]`. Both extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal. In
+particular the norm of `PadicAlgCl p` induces on `L` the order of its valuation.
 
 The intermediate fields finite over `ℚ_[p]` are countably many.
 
 ## Main results
 
+* `TauCeti.PadicAlgCl.norm_algebraMap_eq`: the two norms on an embedded extension agree.
+* `TauCeti.PadicAlgCl.norm_algebraMap_le_norm_algebraMap_iff`: the norm of `PadicAlgCl p` induces
+  the order of the valuation on an embedded extension.
 * `IntermediateField.norm_coe_padicAlgCl`: the two norms on an intermediate field agree.
 * `TauCeti.PadicAlgCl.countable_setOf_finiteDimensional`: `PadicAlgCl p` has countably many
   intermediate fields finite over `ℚ_[p]`.
 -/
 
 public section
+
+namespace TauCeti.PadicAlgCl
+
+section EmbeddedExtension
+
+variable {p : ℕ} [Fact p.Prime] {L : Type*} [Field L] [Algebra ℚ_[p] L]
+  [Algebra.IsAlgebraic ℚ_[p] L] [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
+
+/-- The norm induced by an embedding of an algebraic extension of `ℚ_[p]` into `PadicAlgCl p`
+agrees with its spectral norm over `ℚ_[p]`. -/
+theorem norm_algebraMap_eq (x : L) :
+    letI := algebraicExtensionNormedField ℚ_[p] L
+    ‖algebraMap L (PadicAlgCl p) x‖ = ‖x‖ := by
+  let v := (NormedField.toAbsoluteValue (PadicAlgCl p)).under L
+  refine algebraicExtensionNormedField_norm_unique ℚ_[p] (f := v) ?_ x
+  intro y
+  simp only [v, AbsoluteValue.under_apply, NormedField.toAbsoluteValue_apply,
+    ← IsScalarTower.algebraMap_apply, PadicAlgCl.norm_extends]
+  rw [← coe_nnNorm, ← Padic.normalizedAbsoluteValue_eq_nnnorm p y]
+  norm_cast
+
+/-- The norm of `PadicAlgCl p` induces on an embedded algebraic extension of `ℚ_[p]` the order of
+its valuation. -/
+theorem norm_algebraMap_le_norm_algebraMap_iff [ValuativeRel L] [ValuativeExtension ℚ_[p] L]
+    (x y : L) :
+    ‖algebraMap L (PadicAlgCl p) x‖ ≤ ‖algebraMap L (PadicAlgCl p) y‖ ↔
+      ValuativeRel.valuation L x ≤ ValuativeRel.valuation L y := by
+  rw [norm_algebraMap_eq, norm_algebraMap_eq,
+    ← vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] x y,
+    (ValuativeRel.valuation L).vle_iff_le]
+
+end EmbeddedExtension
+
+end TauCeti.PadicAlgCl
 
 namespace IntermediateField
 
@@ -40,14 +78,8 @@ local-field spectral norm on an intermediate field. -/
 theorem norm_coe_padicAlgCl {p : ℕ} [Fact p.Prime]
     (L : IntermediateField ℚ_[p] (PadicAlgCl p)) (x : L) :
     letI := algebraicExtensionNormedField ℚ_[p] L
-    ‖(x : PadicAlgCl p)‖ = ‖x‖ := by
-  let v := (NormedField.toAbsoluteValue (PadicAlgCl p)).under L
-  refine algebraicExtensionNormedField_norm_unique ℚ_[p] (f := v) ?_ x
-  intro y
-  simp only [v, AbsoluteValue.under_apply, NormedField.toAbsoluteValue_apply,
-    ← IsScalarTower.algebraMap_apply, PadicAlgCl.norm_extends]
-  rw [← coe_nnNorm, ← Padic.normalizedAbsoluteValue_eq_nnnorm p y]
-  norm_cast
+    ‖(x : PadicAlgCl p)‖ = ‖x‖ :=
+  PadicAlgCl.norm_algebraMap_eq x
 
 end IntermediateField
 
