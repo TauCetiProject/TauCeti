@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Compactness
 import TauCeti.Analysis.PDE.Ellipticity.Basic
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 
 /-!
 # Compactness of uniformly elliptic coefficient fields with a common VMO modulus

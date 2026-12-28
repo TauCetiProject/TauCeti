@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Analysis.Sobolev.Wkp.Restriction.Comparison
