@@ -18,11 +18,6 @@ import TauCeti.Topology.OpenPartialHomeomorph.Support
 /-!
 # Vector fields through partial diffeomorphisms
 
-Let `Φ` be a partial diffeomorphism of positive order between two manifolds. Suppose it carries
-a vector field `X` to a vector field `Y`, meaning `dΦ_x (X x) = Y (Φ x)` for `x ∈ Φ.source`.
-Then `Φ.symm` carries `Y` back to `X` on the target
-(`PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`).
-
 Let `Φ` map an open subset of a Hausdorff manifold onto an open subset of a normed space, as
 in a straightening chart. A `C^m` field `W₀` with compact support in the target of `Φ` pulls
 back to a `C^m` field on the manifold, provided `Φ` has at least one more derivative. On the
@@ -47,8 +42,6 @@ edge vector.
   linear family of vector fields. Regularity is required only for each fixed parameter.
 * `PartialDiffeomorph.exists_contMDiff_cutoff_transplant`: localize a field near a compact set
   in the target and transplant it while preserving its zeros.
-* `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
-  diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 * `PartialDiffeomorph.coordinateVectorField`: the differential applied to a constant vector.
 * `PartialDiffeomorph.contMDiffOn_coordinateVectorField`: smoothness of a coordinate field.
 -/
@@ -176,28 +169,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
-
-section Related
-
-variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
-  {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-
-/-- If a partial diffeomorphism of positive order carries `X` to `Y` on its source, its inverse
-carries `Y` to `X` on its target. -/
-theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq (Φ : PartialDiffeomorph I I' M M' n)
-    (hn : n ≠ 0) (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x))
-    {y : M'} (hy : y ∈ Φ.target) :
-    mfderiv I' I Φ.symm y (Y y) = X (Φ.symm y) := by
-  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Φ.source, Φ x = y := ⟨_, Φ.map_target hy, Φ.right_inv hy⟩
-  rw [← hXY x hx, Φ.mfderiv_symm_apply_mfderiv_apply hn hx]
-  -- The tangent spaces at `x` and at `Φ⁻¹ (Φ x) = x` are both the model space `E`.
-  exact congrArg (fun z ↦ (X z : E)) (Φ.left_inv hx).symm
-
-end Related
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   [T2Space M] [IsManifold I 1 M]
 
 /-- **Transplanting a vector field through a partial diffeomorphism.** Let `Φ` be a `C^n` partial
