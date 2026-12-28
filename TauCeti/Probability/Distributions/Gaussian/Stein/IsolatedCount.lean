@@ -59,11 +59,16 @@ For the bound `6 / s`, write `s² = μ K` with `K = 1 + (n p - 1) r ^ (n - 2)`. 
 independent trials, they are at most `1`, and this gives `e₂ + 2 e₁ + 1 - r ^ (n - 1) ≤ 4 K` and
 `r ^ (n - 1) V₁ ≤ 2 n K`.
 
+## Main definitions
+
+* `TauCeti.Probability.isolatedCountNormalBound`: the explicit bound above, as a function of `n`
+  and `p`, with `TauCeti.Probability.isolatedCountNormalBound_def` its formula.
+
 ## Main results
 
 * `TauCeti.Probability.wassersteinEDist_isolatedCount_le`: the normal approximation, with the
   explicit bound above.
-* `TauCeti.Probability.sizeBias_bound_isolatedCount_le_six_div`: this explicit bound is at most
+* `TauCeti.Probability.isolatedCountNormalBound_le_six_div`: this explicit bound is at most
   `6 / s`.
 * `TauCeti.Probability.wassersteinEDist_isolatedCount_le_six_div`: the normal approximation, with
   the bound `6 / s`.
@@ -184,35 +189,64 @@ private theorem variance_condExp_erasedCount_sub_count_le :
 
 end Coupling
 
+/-- **The explicit bound in the normal approximation of the number of isolated vertices of
+`G(n, p)`**, as a function of `n` and `p`. Let `X` be the number of isolated vertices, with mean
+`μ = n (1 - p) ^ (n - 1)` and variance `s² = μ (1 + (n p - 1) (1 - p) ^ (n - 2))`. Let
+`e₁ = (n - 1) p (1 - p) ^ (n - 2)` and `e₂ = e₁ + (n - 1) (n - 2) p² (1 - p) ^ (2 n - 5)` be the
+first two moments of the number of neighbours of degree one of a vertex, and let
+`V₁ = n e₁ (1 - e₁) + n (n - 1) (p (1 - p) ^ (2 n - 4) + (n - 2)² p² (1 - p) ^ (2 n - 5) - e₁²)`
+be the variance of the number of vertices of degree one. The bound is
+`μ s⁻² √(2/π) (√2 / n) √(V₁ + s²) + μ s⁻³ (e₂ + 2 e₁ + 1 - (1 - p) ^ (n - 1))`.
+
+It bounds a distance when `n ≥ 2` and `s > 0`
+(`TauCeti.Probability.wassersteinEDist_isolatedCount_le`), in particular for `0 < p < 1`. Where
+`s = 0`, for example at `p = 0`, the formula has the value `0` and bounds nothing. -/
+noncomputable def isolatedCountNormalBound (n : ℕ) (p : ℝ) : ℝ :=
+  let r : ℝ := 1 - p
+  let μ : ℝ := n * r ^ (n - 1)
+  let s : ℝ := √(μ * (1 + (n * p - 1) * r ^ (n - 2)))
+  let e₁ : ℝ := (n - 1) * p * r ^ (n - 2)
+  let e₂ : ℝ := e₁ + (n - 1) * (n - 2) * p ^ 2 * r ^ (2 * n - 5)
+  let V₁ : ℝ := n * e₁ * (1 - e₁) + n * (n - 1) *
+    (p * r ^ (2 * n - 4) + (n - 2) ^ 2 * p ^ 2 * r ^ (2 * n - 5) - e₁ ^ 2)
+  μ / s ^ 2 * √(2 / π) * (√2 / n) * √(V₁ + s ^ 2) + μ / s ^ 3 * (e₂ + 2 * e₁ + 1 - r ^ (n - 1))
+
+/-- The formula for `isolatedCountNormalBound`. -/
+theorem isolatedCountNormalBound_def (n : ℕ) (p : ℝ) :
+    isolatedCountNormalBound n p =
+      let r : ℝ := 1 - p
+      let μ : ℝ := n * r ^ (n - 1)
+      let s : ℝ := √(μ * (1 + (n * p - 1) * r ^ (n - 2)))
+      let e₁ : ℝ := (n - 1) * p * r ^ (n - 2)
+      let e₂ : ℝ := e₁ + (n - 1) * (n - 2) * p ^ 2 * r ^ (2 * n - 5)
+      let V₁ : ℝ := n * e₁ * (1 - e₁) + n * (n - 1) *
+        (p * r ^ (2 * n - 4) + (n - 2) ^ 2 * p ^ 2 * r ^ (2 * n - 5) - e₁ ^ 2)
+      μ / s ^ 2 * √(2 / π) * (√2 / n) * √(V₁ + s ^ 2) +
+        μ / s ^ 3 * (e₂ + 2 * e₁ + 1 - r ^ (n - 1)) :=
+  (rfl)
+
+/-- At `p = 0` the variance is `0`, and so is the value of `isolatedCountNormalBound`. -/
+@[simp]
+theorem isolatedCountNormalBound_zero_right (n : ℕ) : isolatedCountNormalBound n 0 = 0 := by
+  simp [isolatedCountNormalBound]
+
 /-- **Normal approximation of the number of isolated vertices of `G(n, p)`.** Let `X` be the number
 of isolated vertices of `G(V, p)` on `n ≥ 2` vertices, with mean `μ = n (1 - p) ^ (n - 1)`, and let
 `s > 0` with `s² = μ (1 + (n p - 1) (1 - p) ^ (n - 2))`, the variance of `X`
-(`SimpleGraph.variance_isolatedCount`). Let `e₁ = (n - 1) p (1 - p) ^ (n - 2)` and
-`e₂ = e₁ + (n - 1) (n - 2) p² (1 - p) ^ (2 n - 5)` be the first two moments of the number of
-neighbours of degree one of a vertex, and let
-`V₁ = n e₁ (1 - e₁) + n (n - 1) (p (1 - p) ^ (2 n - 4) + (n - 2)² p² (1 - p) ^ (2 n - 5) - e₁²)`
-be the variance of the number of vertices of degree one. Then the law of `(X - μ) / s` is within
-`μ s⁻² √(2/π) (√2 / n) √(V₁ + s²) + μ s⁻³ (e₂ + 2 e₁ + 1 - (1 - p) ^ (n - 1))`
-of the standard normal law in the `1`-Wasserstein distance.
+(`SimpleGraph.variance_isolatedCount`). Then the law of `(X - μ) / s` is within
+`isolatedCountNormalBound n p` of the standard normal law in the `1`-Wasserstein distance.
 
 For `0 < p < 1` one can take `s = √(Var X)`, which is positive by
 `SimpleGraph.variance_isolatedCount_pos`. -/
 theorem wassersteinEDist_isolatedCount_le [Nontrivial V] {s : ℝ} (hs : 0 < s)
     (hvar : s ^ 2 = Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
       (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2))) :
-    let n : ℝ := Fintype.card V
-    let r : ℝ := 1 - p
-    let μ : ℝ := n * r ^ (Fintype.card V - 1)
-    let e₁ : ℝ := (n - 1) * p * r ^ (Fintype.card V - 2)
-    let e₂ : ℝ := e₁ + (n - 1) * (n - 2) * p ^ 2 * r ^ (2 * Fintype.card V - 5)
-    let V₁ : ℝ := n * e₁ * (1 - e₁) + n * (n - 1) *
-      (p * r ^ (2 * Fintype.card V - 4) +
-        (n - 2) ^ 2 * p ^ 2 * r ^ (2 * Fintype.card V - 5) - e₁ ^ 2)
-    wassersteinEDist 1 (G(V, p).map fun G ↦ ((G.isolatedCount : ℝ) - μ) / s)
+    wassersteinEDist 1 (G(V, p).map fun G ↦
+        ((G.isolatedCount : ℝ) - Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) / s)
         (gaussianReal 0 1) ≤
-      ENNReal.ofReal (μ / s ^ 2 * √(2 / π) * (√2 / n) * √(V₁ + s ^ 2) +
-        μ / s ^ 3 * (e₂ + 2 * e₁ + 1 - r ^ (Fintype.card V - 1))) := by
-  intro n r μ e₁ e₂ V₁
+      ENNReal.ofReal (isolatedCountNormalBound (Fintype.card V) p) := by
+  simp only [isolatedCountNormalBound_def, ← hvar, Real.sqrt_sq hs.le]
+  set μ : ℝ := Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)
   let _ : MeasurableSpace V := ⊤
   have _ : DiscreteMeasurableSpace V := ⟨fun _ ↦ trivial⟩
   have hμ : ∫ z, count z ∂graphVertexLaw (V := V) p = μ :=
@@ -233,10 +267,9 @@ theorem wassersteinEDist_isolatedCount_le [Nontrivial V] {s : ℝ} (hs : 0 < s)
     rw [← (measurePreserving_fst (μ := G(V, p)) (ν := uniformOn (Set.univ : Set V))).map_eq,
       Measure.map_map .of_discrete measurable_fst]
     rfl
-  have hsq : ∫ z, (erasedCount z - count z) ^ 2 ∂graphVertexLaw (V := V) p =
-      e₂ + 2 * e₁ + 1 - r ^ (Fintype.card V - 1) :=
-    integral_graphVertexLaw_of_forall_eq p
-      (integral_sq_isolatedCount_deleteIncidenceSet_sub p)
+  have hsq := integral_graphVertexLaw_of_forall_eq p
+    (g := fun z : SimpleGraph V × V ↦ (erasedCount z - count z) ^ 2)
+    (integral_sq_isolatedCount_deleteIncidenceSet_sub p)
   have hcond := variance_condExp_erasedCount_sub_count_le (V := V) p
   rw [variance_leafCount, hvarX] at hcond
   rw [hμ, hlaw, hsq, abs_of_nonneg hμ₀] at key
@@ -367,25 +400,16 @@ private theorem sizeBias_bound_le_six_div {n s ρ K S W : ℝ} (hn : 0 < n) (hs 
   calc _ ≤ 2 / s + 4 / s := add_le_add hfirst hsecond
     _ = 6 / s := by ring
 
-/-- **The explicit bound for isolated vertices is at most `6 / s`.** On `n ≥ 2` vertices, let `s²`
-be the variance of the number of isolated vertices of `G(V, p)`, with `s > 0`. Then the bound of
-`TauCeti.Probability.wassersteinEDist_isolatedCount_le`, with `μ`, `e₁`, `e₂` and `V₁` as there, is
-at most `6 / s`. The constant depends neither on `n` nor on `p`. -/
-theorem sizeBias_bound_isolatedCount_le_six_div [Nontrivial V] {s : ℝ} (hs : 0 < s)
-    (hvar : s ^ 2 = Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
-      (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2))) :
-    let n : ℝ := Fintype.card V
-    let r : ℝ := 1 - p
-    let μ : ℝ := n * r ^ (Fintype.card V - 1)
-    let e₁ : ℝ := (n - 1) * p * r ^ (Fintype.card V - 2)
-    let e₂ : ℝ := e₁ + (n - 1) * (n - 2) * p ^ 2 * r ^ (2 * Fintype.card V - 5)
-    let V₁ : ℝ := n * e₁ * (1 - e₁) + n * (n - 1) *
-      (p * r ^ (2 * Fintype.card V - 4) +
-        (n - 2) ^ 2 * p ^ 2 * r ^ (2 * Fintype.card V - 5) - e₁ ^ 2)
-    μ / s ^ 2 * √(2 / π) * (√2 / n) * √(V₁ + s ^ 2) +
-      μ / s ^ 3 * (e₂ + 2 * e₁ + 1 - r ^ (Fintype.card V - 1)) ≤ 6 / s := by
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
-  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at hvar ⊢
+/-- **The explicit bound for isolated vertices is at most `6 / s`.** For `n ≥ 2` let `s²` be the
+variance of the number of isolated vertices of `G(n, p)`, with `s > 0`. Then
+`isolatedCountNormalBound n p` is at most `6 / s`. The constant depends neither on `n` nor on
+`p`. -/
+theorem isolatedCountNormalBound_le_six_div {n : ℕ} (hn : 2 ≤ n) {s : ℝ} (hs : 0 < s)
+    (hvar : s ^ 2 = n * (1 - p : ℝ) ^ (n - 1) * (1 + (n * p - 1) * (1 - p : ℝ) ^ (n - 2))) :
+    isolatedCountNormalBound n p ≤ 6 / s := by
+  simp only [isolatedCountNormalBound_def, ← hvar, Real.sqrt_sq hs.le]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at hvar ⊢
   have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
   exact sizeBias_bound_le_six_div (by positivity) hs (pow_nonneg hr₀ _)
     (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p))) hvar.symm
@@ -406,7 +430,8 @@ theorem wassersteinEDist_isolatedCount_le_six_div {s : ℝ} (hs : 0 < s)
     exact absurd hvar (pow_pos hs 2).ne
   rw [variance_isolatedCount] at hvar
   exact (wassersteinEDist_isolatedCount_le p hs hvar.symm).trans
-    (ENNReal.ofReal_le_ofReal (sizeBias_bound_isolatedCount_le_six_div hs hvar.symm))
+    (ENNReal.ofReal_le_ofReal
+      (isolatedCountNormalBound_le_six_div Fintype.one_lt_card hs hvar.symm))
 
 /-- **Asymptotic normality of the number of isolated vertices.** Along any filter, if the variance
 of the number `X` of isolated vertices of `G(V, p)` tends to infinity, then the law of `X`, centred
