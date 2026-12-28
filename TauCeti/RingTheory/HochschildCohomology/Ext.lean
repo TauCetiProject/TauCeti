@@ -25,7 +25,7 @@ natural in `M`. The class of a cocycle `f` goes to the class
 In degree zero, the cocycles are the central elements `m` of the bimodule, the bimodule maps
 `A → M` are the maps `a ↦ a m` for these `m`, and the isomorphism above is this bijection. In degree
 one, a derivation `D : A → M` goes to the class of `a₀ ⊗ a₁ ⊗ a₂ ↦ a₀ D(a₁) a₂`
-(`TauCeti.hochschildBarComplexHomEquiv_ofSubsingleton_apply`).
+(`TauCeti.hochschildBarComplexHomEquiv_hom_tmul_tprod`).
 
 ## Main definitions
 

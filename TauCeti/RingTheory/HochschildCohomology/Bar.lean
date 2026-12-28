@@ -41,8 +41,8 @@ bar chains.
 * `TauCeti.hochschildBarChainsHomEquiv_comp_hochschildBarBoundary`: the bijection turns
   precomposition with `b'` into the Hochschild coboundary.
 * `TauCeti.d_comp_hochschildBarComplexHomEquiv`: the same for the morphisms out of the bar complex.
-* `TauCeti.hochschildBarComplexHomEquiv_ofSubsingleton_apply`: in degree one, the map out of the
-  bar complex that corresponds to `D : A → M`.
+* `TauCeti.hochschildBarComplexHomEquiv_hom_tmul_tprod`: the map out of the bar complex that
+  corresponds to a cochain `f` is `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`.
 * `TauCeti.linearYonedaObjMap_comp_hochschildBarCochainIso_hom`: naturality in the bimodule.
 
 ## References
@@ -206,14 +206,6 @@ theorem hochschildBarComplexHomEquiv_hom_tmul_tprod (f : (Fin n → A) →ₘₗ
         (.of (a ⊗ₜ op b) ⊗ₜ tprod k v : hochschildBarChains k A n) = a • op b • f v := by
   rw [hochschildBarComplexHomEquiv_apply]
   exact hochschildBarChainsHomEquiv_symm_tmul_tprod f a b v
-
-/-- In degree one, the morphism attached to a linear map `D : A → M` is
-`a ⊗ d ⊗ b ↦ a D(d) b`. -/
-theorem hochschildBarComplexHomEquiv_ofSubsingleton_apply (D : A →ₗ[k] M) (a d b : A) :
-    (hochschildBarComplexHomEquiv k A M 1
-        (MultilinearMap.ofSubsingleton (RingHom.id k) A M (0 : Fin 1) D)).hom
-        (.of (a ⊗ₜ op b) ⊗ₜ tprod k (fun _ ↦ d) : hochschildBarChains k A 1) = a • op b • D d :=
-  hochschildBarComplexHomEquiv_hom_tmul_tprod _ a b _
 
 /-- The differential of the bar complex corresponds to the Hochschild coboundary, with no sign. -/
 theorem d_comp_hochschildBarComplexHomEquiv (f : (Fin n → A) →ₘₗ[k] M) :

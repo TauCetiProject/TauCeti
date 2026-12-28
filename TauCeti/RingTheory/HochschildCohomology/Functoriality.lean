@@ -618,25 +618,6 @@ universe u v w
 attribute [local instance 10] TensorProduct.Algebra.module
 attribute [local instance] Algebra.TensorProduct.isScalarTower_module
 
-section Factors
-
-variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
-  [AddCommMonoid M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
-  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommMonoid N] [Module k N] [Module A N]
-  [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
-
-/-- A linear map over the enveloping algebra commutes with the left action. -/
-private theorem map_left_smul (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (a : A) (x : M) :
-    f (a • x) = a • f x := by
-  simpa [TensorProduct.Algebra.smul_def] using f.map_smul (a ⊗ₜ[k] (1 : Aᵐᵒᵖ)) x
-
-/-- A linear map over the enveloping algebra commutes with the right action. -/
-private theorem map_op_smul (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (a : A) (x : M) :
-    f (op a • x) = op a • f x := by
-  simpa [TensorProduct.Algebra.smul_def] using f.map_smul ((1 : A) ⊗ₜ[k] op a) x
-
-end Factors
-
 variable {k : Type u} {A : Type v} {M N : Type w} [CommRing k] [Semiring A] [Algebra k A]
   [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
   [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
@@ -647,7 +628,8 @@ linear map over the enveloping algebra. -/
 def hochschildBimoduleCochainComplexMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
     hochschildBimoduleCochainComplex k A M ⟶ hochschildBimoduleCochainComplex k A N :=
   (NonUnitalAlgHom.id k A).hochschildBimoduleCochainComplexMap (f.restrictScalars k)
-    (map_left_smul f) (map_op_smul f)
+    f.map_smul_left_of_tensorProductAlgebraModule
+    fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)
 
 /-- In each degree, the map of cochain complexes induced by a homomorphism `f` of bimodules is
 postcomposition with `f`. -/
@@ -843,7 +825,8 @@ theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k]
     rw [MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ, compMultilinearMapₗ_apply]
   rw [h]
   exact NonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles (NonUnitalAlgHom.id k A)
-    (f.restrictScalars k) (map_left_smul f) (map_op_smul f) hψ
+    (f.restrictScalars k) f.map_smul_left_of_tensorProductAlgebraModule
+    (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) hψ
 
 /-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules sends the class of
 a cocycle `ψ` to the class of `f ∘ ψ`. -/
@@ -918,13 +901,14 @@ def hochschildBimoduleCocyclesZeroEquivHom :
   invFun g := ⟨.constOfIsEmpty (RingHom.id k) (fun _ : Fin 0 ↦ A) (g 1),
     (mem_hochschildBimoduleCocycles_zero_iff _).2 fun a ↦ by
       have h : a • g 1 = op a • g 1 := by
-        rw [← LinearMap.map_left_smul, ← LinearMap.map_op_smul, smul_eq_mul, op_smul_eq_mul,
-          mul_one, one_mul]
+        rw [← g.map_smul_left_of_tensorProductAlgebraModule,
+          ← g.map_smul_right_of_tensorProductAlgebraModule, smul_eq_mul, op_smul_eq_mul, mul_one,
+          one_mul]
       simpa using h⟩
   left_inv ψ := Subtype.ext <| MultilinearMap.ext fun v ↦ by
     simp [Subsingleton.elim v 0]
   right_inv g := LinearMap.ext fun a ↦ by
-    simpa using (LinearMap.map_left_smul g a 1).symm
+    simpa using (g.map_smul_left_of_tensorProductAlgebraModule a 1).symm
 
 variable {k A M}
 
