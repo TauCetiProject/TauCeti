@@ -345,14 +345,14 @@ theorem oneFoldPfisterClass_three_padicTwo :
 
 /-! ### The annihilator of `c` and the principal ideal `(c)` -/
 
-/-- An additive equivalence from `A` onto an ideal `S` of `W(ℚ_2)`, given an injective map `g`
-into the coordinates whose image consists of the coordinates of the elements of `S`. -/
+/-- An additive equivalence from `A` onto an additive subgroup `S` of `W(ℚ_2)`, given an injective
+map `g` into the coordinates whose image consists of the coordinates of the elements of `S`. -/
 private noncomputable def coordSubgroupEquiv {A : Type*} [AddCommGroup A]
     (g : A →+ ZMod 8 × ZMod 2 × ZMod 2) (hg : Function.Injective g)
-    (S : Submodule (WittRing ℚ_[2]) (WittRing ℚ_[2]))
+    (S : AddSubgroup (WittRing ℚ_[2]))
     (hS : ∀ t, wittRingPadicTwoEquiv t ∈ S ↔ t ∈ Set.range g) : A ≃+ S :=
   AddEquiv.ofBijective
-    ((wittRingPadicTwoEquiv.toAddMonoidHom.comp g).codRestrict S.toAddSubgroup
+    ((wittRingPadicTwoEquiv.toAddMonoidHom.comp g).codRestrict S
       fun a ↦ (hS _).mpr ⟨a, rfl⟩)
     ⟨fun _ _ h ↦ hg (wittRingPadicTwoEquiv.injective (congrArg Subtype.val h)),
       fun ⟨x, hx⟩ ↦ by
@@ -362,7 +362,7 @@ private noncomputable def coordSubgroupEquiv {A : Type*} [AddCommGroup A]
 
 private theorem coe_coordSubgroupEquiv_apply {A : Type*} [AddCommGroup A]
     (g : A →+ ZMod 8 × ZMod 2 × ZMod 2) (hg : Function.Injective g)
-    (S : Submodule (WittRing ℚ_[2]) (WittRing ℚ_[2]))
+    (S : AddSubgroup (WittRing ℚ_[2]))
     (hS : ∀ t, wittRingPadicTwoEquiv t ∈ S ↔ t ∈ Set.range g) (a : A) :
     (coordSubgroupEquiv g hg S hS a : WittRing ℚ_[2]) = wittRingPadicTwoEquiv (g a) :=
   (rfl)
@@ -381,8 +381,8 @@ private def spanCoord : ZMod 2 × ZMod 2 →+ ZMod 8 × ZMod 2 × ZMod 2 :=
 noncomputable def kerMulOneFoldPfisterClassNegThreePadicTwoEquiv :
     ZMod 4 × ZMod 2 ≃+ LinearMap.ker (LinearMap.mulLeft (WittRing ℚ_[2])
       (oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num)))) :=
-  coordSubgroupEquiv annCoord (by decide) _ fun ⟨a, b, e⟩ ↦ by
-    rw [LinearMap.mem_ker, LinearMap.mulLeft_apply,
+  coordSubgroupEquiv annCoord (by decide) (LinearMap.ker _).toAddSubgroup fun ⟨a, b, e⟩ ↦ by
+    rw [Submodule.mem_toAddSubgroup, LinearMap.mem_ker, LinearMap.mulLeft_apply,
       oneFoldPfisterClass_neg_three_mul_wittRingPadicTwoEquiv_eq_zero_iff]
     revert a b e
     decide
@@ -414,8 +414,9 @@ theorem natCard_ker_mulLeft_oneFoldPfisterClass_neg_three_padicTwo :
 noncomputable def spanOneFoldPfisterClassNegThreePadicTwoEquiv :
     ZMod 2 × ZMod 2 ≃+
       Ideal.span {oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num))} :=
-  coordSubgroupEquiv spanCoord (by decide) _ fun ⟨a, b, e⟩ ↦ by
-    rw [wittRingPadicTwoEquiv_mem_span_oneFoldPfisterClass_neg_three_iff]
+  coordSubgroupEquiv spanCoord (by decide) (Ideal.span _).toAddSubgroup fun ⟨a, b, e⟩ ↦ by
+    rw [Submodule.mem_toAddSubgroup,
+      wittRingPadicTwoEquiv_mem_span_oneFoldPfisterClass_neg_three_iff]
     revert a b e
     decide
 
@@ -497,19 +498,11 @@ theorem residueParity_eq_zero_iff_padicTwo (𝔭 : HeightOneSpectrum ℤ_[2]) (x
 `TauCeti.coe_kerResidueParityPadicTwoEquiv_apply`. -/
 noncomputable def kerResidueParityPadicTwoEquiv (𝔭 : HeightOneSpectrum ℤ_[2]) :
     ZMod 8 × ZMod 2 ≃+ (residueParity (K := ℚ_[2]) 𝔭).ker :=
-  AddEquiv.ofBijective
-    ((wittRingPadicTwoEquiv.toAddMonoidHom.comp
-      ((AddMonoidHom.fst _ _).prod ((0 : ZMod 8 × ZMod 2 →+ ZMod 2).prod
-        (AddMonoidHom.snd _ _)))).codRestrict _ fun t ↦ by
-          simp [AddMonoidHom.mem_ker])
-    ⟨fun s t h ↦ by
-      have h' := wittRingPadicTwoEquiv.injective (congrArg Subtype.val h)
-      simp only [AddMonoidHom.prod_apply, AddMonoidHom.coe_fst, zero_apply,
-        AddMonoidHom.coe_snd, Prod.mk.injEq] at h'
-      exact Prod.ext h'.1 h'.2.2,
-    fun ⟨x, hx⟩ ↦ by
-      obtain ⟨a, e, rfl⟩ := (residueParity_eq_zero_iff_padicTwo 𝔭 x).mp hx
-      exact ⟨(a, e), rfl⟩⟩
+  coordSubgroupEquiv ((AddMonoidHom.fst _ _).prod ((0 : ZMod 8 × ZMod 2 →+ ZMod 2).prod
+      (AddMonoidHom.snd _ _))) (by decide) _ fun ⟨a, b, e⟩ ↦ by
+    rw [AddMonoidHom.mem_ker, residueParity_wittRingPadicTwoEquiv]
+    revert a b e
+    decide
 
 /-- The equivalence `TauCeti.kerResidueParityPadicTwoEquiv` sends `(a, e)` to `a u + e c`, the
 class with coordinates `(a, 0, e)`. -/

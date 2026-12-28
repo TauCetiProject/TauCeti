@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Witt.Exact
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Witt.PadicTwo.Basic
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.UnramifiedQuadratic
+import TauCeti.Algebra.Field.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
@@ -34,15 +35,15 @@ extension `W(ℚ_2) → W(E)`.
 
 ## Main definitions
 
-* `TauCeti.quotBaseChangePadicTwoEquiv`: the cokernel of `W(ℚ_2) → W(E)` is `ℤ/4 × ℤ/2`, through
-  transfer along a functional vanishing on `1`.
+* `TauCeti.quotBaseChangePadicTwoEquivOfMulSelfEqNegThree`: the cokernel of `W(ℚ_2) → W(E)` is
+  `ℤ/4 × ℤ/2`, through transfer along a functional vanishing on `1`.
 
 ## Main results
 
 * `TauCeti.ker_baseChange_padicTwo_of_mul_self_eq_neg_three`: the kernel of `W(ℚ_2) → W(E)` is
   `(c)`.
-* `TauCeti.baseChange_wittRingPadicTwoEquiv_eq_zero_iff`: `a u + b v + e c` restricts to zero
-  exactly when `4 ∣ a` and `b = 0`.
+* `TauCeti.baseChange_wittRingPadicTwoEquiv_eq_zero_iff_of_mul_self_eq_neg_three`:
+  `a u + b v + e c` restricts to zero exactly when `4 ∣ a` and `b = 0`.
 * `TauCeti.addOrderOf_one_wittRing_of_mul_self_eq_neg_three`: `⟨1⟩` has order four in `W(E)`.
 * `TauCeti.natCard_range_baseChange_padicTwo_of_mul_self_eq_neg_three`: the image of `W(ℚ_2)`
   has `8` elements.
@@ -73,10 +74,9 @@ variable {E : Type*} [Field E] [Algebra ℚ_[2] E]
 
 /-- A square root of `-3` in an extension of `ℚ_2` does not lie in `ℚ_2`. -/
 private theorem notMem_range_algebraMap_of_mul_self_eq_neg_three {θ : E}
-    (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) : θ ∉ Set.range (algebraMap ℚ_[2] E) := by
-  rintro ⟨r, rfl⟩
-  rw [← map_mul, (algebraMap ℚ_[2] E).injective.eq_iff] at hθ
-  exact Padic.not_isSquare_neg_three_padicTwo ⟨r, hθ.symm⟩
+    (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) : θ ∉ Set.range (algebraMap ℚ_[2] E) :=
+  notMem_range_algebraMap_of_sq_eq_of_not_isSquare Padic.not_isSquare_neg_three_padicTwo
+    (by rw [sq, hθ])
 
 variable [Algebra.IsQuadraticExtension ℚ_[2] E]
 
@@ -97,7 +97,7 @@ theorem ker_baseChange_padicTwo_of_mul_self_eq_neg_three {θ : E}
 /-- **The Witt kernel of `ℚ_2(√-3) / ℚ_2` in coordinates.** Scalar extension to a quadratic
 extension containing a square root of `-3` kills `a u + b v + e c` exactly when `4 ∣ a` and
 `b = 0`: its kernel is `{0, c, 4u, c + 4u}`. -/
-theorem baseChange_wittRingPadicTwoEquiv_eq_zero_iff {θ : E}
+theorem baseChange_wittRingPadicTwoEquiv_eq_zero_iff_of_mul_self_eq_neg_three {θ : E}
     (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) (a : ZMod 8) (b e : ZMod 2) :
     WittRing.baseChange (L := E) (wittRingPadicTwoEquiv (a, b, e)) = 0 ↔ 4 ∣ a.val ∧ b = 0 := by
   rw [← RingHom.mem_ker, ker_baseChange_padicTwo_of_mul_self_eq_neg_three hθ,
@@ -115,10 +115,10 @@ theorem addOrderOf_one_wittRing_of_mul_self_eq_neg_three {θ : E}
   have := Fact.mk Nat.prime_two
   refine addOrderOf_eq_prime_pow (p := 2) (n := 1) ?_ ?_
   · rw [show 2 ^ 1 = (2 : ZMod 8).val from rfl, h,
-      baseChange_wittRingPadicTwoEquiv_eq_zero_iff hθ]
+      baseChange_wittRingPadicTwoEquiv_eq_zero_iff_of_mul_self_eq_neg_three hθ]
     decide
   · rw [show 2 ^ (1 + 1) = (4 : ZMod 8).val from rfl, h,
-      baseChange_wittRingPadicTwoEquiv_eq_zero_iff hθ]
+      baseChange_wittRingPadicTwoEquiv_eq_zero_iff_of_mul_self_eq_neg_three hθ]
     decide
 
 /-- **The image of `W(ℚ_2) → W(ℚ_2(√-3))` has `8` elements**: it is `W(ℚ_2) / (c)`, of order
@@ -141,9 +141,10 @@ section Transfer
 containing a square root of `-3`, and let `s : E → ℚ_2` be a nonzero functional with `s 1 = 0`.
 Scharlau transfer along `s` identifies the cokernel of scalar extension `W(ℚ_2) → W(E)` with the
 annihilator `ann(c) = ℤ/4 · 2u ⊕ ℤ/2 · c` of `c = ⟨1, 3⟩`; see
-`TauCeti.kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_quotBaseChangePadicTwoEquiv_mk`. -/
-noncomputable def quotBaseChangePadicTwoEquiv {θ : E} (hθ : θ * θ = algebraMap ℚ_[2] E (-3))
-    (s : E →ₗ[ℚ_[2]] ℚ_[2]) (hs : s ≠ 0) (h₁ : s 1 = 0) :
+`kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_quotBaseChangePadicTwoEquivOfMulSelfEqNegThree_mk`.
+-/
+noncomputable def quotBaseChangePadicTwoEquivOfMulSelfEqNegThree {θ : E}
+    (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) (s : E →ₗ[ℚ_[2]] ℚ_[2]) (hs : s ≠ 0) (h₁ : s 1 = 0) :
     letI : Invertible (2 : E) := invertibleTwoOfBaseField ℚ_[2] E
     letI : Module (WittRing ℚ_[2]) (WittRing E) :=
       Module.compHom (WittRing E) (WittRing.baseChange (L := E))
@@ -157,21 +158,25 @@ noncomputable def quotBaseChangePadicTwoEquiv {θ : E} (hθ : θ * θ = algebraM
     (WittRing.scharlauTransfer_one_of_apply_one_eq_zero s hs h₁)).toAddEquiv.trans
     kerMulOneFoldPfisterClassNegThreePadicTwoEquiv.symm
 
-/-- The cokernel equivalence `TauCeti.quotBaseChangePadicTwoEquiv` is induced by Scharlau
-transfer: the class of `x` goes to the coordinates of `s_* x` in `ann(c) = ℤ/4 · 2u ⊕ ℤ/2 · c`. -/
+/-- The cokernel equivalence `TauCeti.quotBaseChangePadicTwoEquivOfMulSelfEqNegThree` is induced by
+Scharlau transfer: the class of `x` goes to the coordinates of `s_* x` in
+`ann(c) = ℤ/4 · 2u ⊕ ℤ/2 · c`. -/
 @[simp]
-theorem kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_quotBaseChangePadicTwoEquiv_mk {θ : E}
-    (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) (s : E →ₗ[ℚ_[2]] ℚ_[2]) (hs : s ≠ 0) (h₁ : s 1 = 0) :
+theorem
+    kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_quotBaseChangePadicTwoEquivOfMulSelfEqNegThree_mk
+    {θ : E} (hθ : θ * θ = algebraMap ℚ_[2] E (-3)) (s : E →ₗ[ℚ_[2]] ℚ_[2]) (hs : s ≠ 0)
+    (h₁ : s 1 = 0) :
     letI : Invertible (2 : E) := invertibleTwoOfBaseField ℚ_[2] E
     letI : Module (WittRing ℚ_[2]) (WittRing E) :=
       Module.compHom (WittRing E) (WittRing.baseChange (L := E))
     ∀ x : WittRing E,
       (kerMulOneFoldPfisterClassNegThreePadicTwoEquiv
-          (quotBaseChangePadicTwoEquiv hθ s hs h₁ (Submodule.Quotient.mk x)) : WittRing ℚ_[2]) =
+          (quotBaseChangePadicTwoEquivOfMulSelfEqNegThree hθ s hs h₁ (Submodule.Quotient.mk x)) :
+            WittRing ℚ_[2]) =
         WittRing.scharlauTransfer s hs x := by
   intro x
-  simp only [quotBaseChangePadicTwoEquiv, AddEquiv.trans_apply, AddEquiv.apply_symm_apply,
-    LinearEquiv.coe_toAddEquiv]
+  simp only [quotBaseChangePadicTwoEquivOfMulSelfEqNegThree, AddEquiv.trans_apply,
+    AddEquiv.apply_symm_apply, LinearEquiv.coe_toAddEquiv]
   exact WittRing.quotBaseChangeEquivKerMulOneFoldPfisterClass_apply_mk
     (notMem_range_algebraMap_of_mul_self_eq_neg_three hθ) hθ s hs
     (WittRing.scharlauTransfer_one_of_apply_one_eq_zero s hs h₁) x
@@ -193,7 +198,8 @@ theorem natCard_quot_range_toSpanSingleton_padicTwo_of_mul_self_eq_neg_three {θ
     have h' := LinearMap.congr_fun h (b 1)
     rw [Module.Basis.coord_apply, b.repr_self, Finsupp.single_eq_same] at h'
     exact one_ne_zero h'
-  exact Nat.card_congr (quotBaseChangePadicTwoEquiv hθ _ hs h₁).toEquiv |>.trans (by simp)
+  exact Nat.card_congr (quotBaseChangePadicTwoEquivOfMulSelfEqNegThree hθ _ hs h₁).toEquiv |>.trans
+    (by simp)
 
 /-- **`W(ℚ_2(√-3))` has `64` elements**: the image of `W(ℚ_2)`, of order `8`, and the cokernel
 `ann(c)`, of order `8`. -/
