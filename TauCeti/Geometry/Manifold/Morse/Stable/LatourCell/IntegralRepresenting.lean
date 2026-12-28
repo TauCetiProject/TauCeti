@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Corner
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
-import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 
 /-!
 # Integral representing chain systems of the trajectory spaces and the Latour cells
@@ -53,8 +52,6 @@ trajectories (`TauCeti.IsAdaptedPseudoGradient.trajectorySign`).
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `contractibleSpace_compl_morseLatourCellBoundary`: the unbroken half-trajectories leaving a
-  critical point form a contractible space.
 * `IsMorseSmale.existsUnique_localHomologyCross_eq_boundary`: orientations of the Latour cells
   determine orientations of the trajectory spaces satisfying the relation on the faces of the cells.
 * `IsMorseSmale.localHomologyCross_eq_negOnePow_smul_boundary`: these satisfy relation (5.11).
@@ -86,19 +83,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
   {hX : IsAdaptedPseudoGradient f X}
-
-/-- **The unbroken half-trajectories leaving a critical point form a contractible space.** They are
-a copy of the unstable manifold
-(`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseLatourCellBoundary`), which for a
-Morse function is a copy of a vector space. -/
-theorem contractibleSpace_compl_morseLatourCellBoundary (hf : IsMorse 𝓘(ℝ, E) f) (c : ι → ℝ)
-    (x : criticalPoints 𝓘(ℝ, E) f) :
-    ContractibleSpace ↥(hX.morseLatourCellBoundary c x)ᶜ := by
-  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_compl_morseLatourCellBoundary (c := c) (x : M)
-  obtain ⟨L, -, j, hj, hrange, -⟩ := hX.exists_isSmoothEmbedding_unstableSet hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-  exact ((Φ.trans (Homeomorph.setCongr hrange.symm)).trans
-    hj.isEmbedding.toHomeomorph.symm).contractibleSpace
 
 namespace IsMorseSmale
 
@@ -216,7 +200,7 @@ theorem existsUnique_localHomologyCross_eq_boundary
             ((hX.morseLatourCellComp hc x y).codRestrict _ hA (r.1.val, r.2.val))).val := by
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
-  have := contractibleSpace_compl_morseLatourCellBoundary (hX := hX) hf c y
+  have := hX.contractibleSpace_compl_morseLatourCellBoundary (c := c) hf y
   have hA := morseLatourCellComp_mem_compl_range (hX := hX) hc hdense x y
   have hφ := h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y hA
   have hBx := hB x (by omega)
@@ -226,7 +210,7 @@ theorem existsUnique_localHomologyCross_eq_boundary
     ↥(hX.morseLatourCellBoundary c y)ᶜ) := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := F x y × D y) _
       (by rw [finrank_prod, hF x y hyx, hD y, hBx]; omega)
   obtain ⟨o, ho, huniq⟩ := HomologicalOrientation.existsUnique_eq_localHomologyPointCross
-    (E := F x y) (F := D y) (G := B x) (hF x y hyx) (hD y) rfl (by rw [hBx]; omega)
+    (E := F x y) (F := D y) (G := B x) (hF x y hyx) (hD y) rfl
     (((τ x).boundary (F := B x) (hD x)
       (IsOpen.isOpenEmbedding_subtypeVal
         (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl)
@@ -249,9 +233,7 @@ face `L(x, y) × Ū(y)` of a Latour cell the product orientation is the boundary
 Then for `ind y < ind z < ind x`, on the face `L(x, z) × L(z, y)` of `∂L(x, y)` the product of
 `o x z` and `o z y` is `(-1) ^ (ind x - ind z)` times the boundary orientation of `o x y`. This is
 relation (5.11) of Barraud, Damian, Humilière and Oancea, in the form that
-`exists_isRepresenting_of_boundaryOrientation` takes. The two faces of `∂Ū(x)` at `z` and at `y`
-meet along the concatenations that break at `z` and at `y`, and the sign is that of this corner
-(`HomologicalOrientation.localHomologyMap_localHomologyPointCross_eq_neg_one_pow_smul_boundary`). -/
+`exists_isRepresenting_of_boundaryOrientation` takes. -/
 theorem localHomologyCross_eq_negOnePow_smul_boundary
     (o : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
@@ -315,7 +297,7 @@ theorem localHomologyCross_eq_negOnePow_smul_boundary
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
-  have := contractibleSpace_compl_morseLatourCellBoundary (hX := hX) hf c y
+  have := hX.contractibleSpace_compl_morseLatourCellBoundary (c := c) hf y
   have hL := morseLatourCellComp_mem_compl_range (hX := hX) hc hdense
   -- The face relations of the cells, in one degree on every boundary `∂Ū(x)`.
   have key (x y : criticalPoints 𝓘(ℝ, E) f)
@@ -369,10 +351,7 @@ critical values and are dense between them. For every commutative ring `R`, the 
 carry fundamental classes `μ x y` with coefficients in `R` relative to their boundaries, and some
 twisting chain system `S` represents them; the Latour cells carry fundamental classes `ν x` relative
 to their boundaries, and some cell chain system over `S` represents these. No orientations are
-assumed: the unbroken half-trajectories leaving a critical point form a contractible manifold, which
-is orientable, and any choice of orientations of these determines orientations of the unbroken
-trajectories which satisfy the relations on the faces
-(`existsUnique_localHomologyCross_eq_boundary`, `localHomologyCross_eq_negOnePow_smul_boundary`). -/
+assumed. -/
 theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting
     [Fintype (criticalPoints 𝓘(ℝ, E) f)] (R : Type) [CommRing R] :
     ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -436,7 +415,7 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting
       ↥(hX.morseLatourCellBoundary c x)ᶜ
       (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat))
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat) :=
-    have := contractibleSpace_compl_morseLatourCellBoundary (hX := hX) hf c x
+    have := hX.contractibleSpace_compl_morseLatourCellBoundary (c := c) hf x
     HomologicalOrientation.nonempty_of_simplyConnectedSpace finrank_euclideanSpace_fin
   have τ := fun x ↦ (hτ x).some
   choose o ho using fun x y hyx ↦

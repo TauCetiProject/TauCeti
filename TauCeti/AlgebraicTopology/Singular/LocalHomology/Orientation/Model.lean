@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Section
 
 /-!
 # Homological orientations from local classes, and change of the model
@@ -16,10 +16,10 @@ orientations preserved by transport along paths, and the transport is defined th
 on a model space `E`. This file gives the description without charts: a family of local orientations
 is an orientation as soon as near every point its members are the restrictions of one local homology
 class (`TauCeti.HomologicalOrientation.ofLocalClass`), the local consistency condition in the usual
-definition of an orientation. Conversely the local orientations of an orientation are the
-restrictions of its fundamental classes on compact sets
-(`TauCeti.HomologicalOrientation.localHomologyRestriction_fundamentalClassOn`). So an orientation of
-`M` for the model `E` is one for every other model on which `M` is charted
+definition of an orientation. Conversely every family invariant under transport is near every
+point the family of restrictions of one class
+(`TauCeti.exists_mem_nhds_localHomologyRestriction_eq_of_invariant`). So an orientation of `M` for
+the model `E` is one for every other model on which `M` is charted
 (`TauCeti.HomologicalOrientation.changeModel`).
 
 ## Main definitions
@@ -90,22 +90,20 @@ theorem ofLocalClass_apply (z : ∀ x : M, LocalOrientation M x d)
     ofLocalClass (E := E) z hz x = z x :=
   ofLocal_apply _ _ x
 
-/-- **Independence of the model.** A homological orientation of a manifold `M` of dimension `d`,
-read for another model `E'` with charts on `M`, with the same local orientations. -/
-def changeModel (hE : finrank ℝ E = d) (o : HomologicalOrientation M E d) (E' : Type)
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M] :
+/-- **Independence of the model.** A homological orientation of a manifold `M`, read for another
+model `E'` with charts on `M`, with the same local orientations. -/
+def changeModel (o : HomologicalOrientation M E d) (E' : Type) [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M] :
     HomologicalOrientation M E' d :=
-  .ofLocalClass (fun x ↦ o x) fun x ↦ by
-    have := ChartedSpace.locallyCompactSpace E M
-    obtain ⟨K, hK, hxK⟩ := exists_compact_mem_nhds x
-    exact ⟨K, hxK, o.fundamentalClassOn hE hK, fun y hy ↦
-      o.localHomologyRestriction_fundamentalClassOn hE hK hy⟩
+  .ofLocalClass (fun x ↦ o x) (exists_mem_nhds_localHomologyRestriction_eq_of_invariant (E := E) _ d
+    (fun x ↦ (o x).val) fun f ↦ by
+      rw [← coe_localOrientationTransport, o.localOrientationTransport_apply])
 
 /-- Changing the model does not change the local orientations. -/
 @[simp]
-theorem changeModel_apply (hE : finrank ℝ E = d) (o : HomologicalOrientation M E d) (E' : Type)
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M]
-    (x : M) : o.changeModel hE E' x = o x :=
+theorem changeModel_apply (o : HomologicalOrientation M E d) (E' : Type) [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' M] (x : M) :
+    o.changeModel E' x = o x :=
   ofLocalClass_apply _ _ x
 
 end HomologicalOrientation

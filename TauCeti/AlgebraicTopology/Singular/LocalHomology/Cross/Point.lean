@@ -88,7 +88,47 @@ lemma localHomologyPointCross_eq_eqToHom (h : p + q = d)
         (localHomologyCrossLeft x a q y b) :=
   (rfl)
 
-/-- The product is linear in the first class. -/
+/-- The product is additive in the first class. -/
+@[simp]
+lemma localHomologyPointCross_add_left (h : p + q = d)
+    (a a' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
+    (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q) :
+    localHomologyPointCross h (a + a') b =
+      localHomologyPointCross h a b + localHomologyPointCross h a' b := by
+  subst h
+  simp only [localHomologyPointCross_rfl, localHomologyCrossLeft_add, ModuleCat.hom_add,
+    LinearMap.add_apply]
+
+/-- The product is additive in the second class. -/
+@[simp]
+lemma localHomologyPointCross_add_right (h : p + q = d)
+    (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
+    (b b' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q) :
+    localHomologyPointCross h a (b + b') =
+      localHomologyPointCross h a b + localHomologyPointCross h a b' := by
+  subst h
+  simp only [localHomologyPointCross_rfl, map_add]
+
+/-- Reversing the first class reverses the product. -/
+@[simp]
+lemma localHomologyPointCross_neg_left (h : p + q = d)
+    (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
+    (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q) :
+    localHomologyPointCross h (-a) b = -localHomologyPointCross h a b := by
+  subst h
+  simp only [localHomologyPointCross_rfl, localHomologyCrossLeft_neg, ModuleCat.hom_neg,
+    LinearMap.neg_apply]
+
+/-- Reversing the second class reverses the product. -/
+@[simp]
+lemma localHomologyPointCross_neg_right (h : p + q = d)
+    (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
+    (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q) :
+    localHomologyPointCross h a (-b) = -localHomologyPointCross h a b := by
+  subst h
+  simp only [localHomologyPointCross_rfl, map_neg]
+
+/-- An integer multiple of the first class multiplies the product by the same integer. -/
 @[simp]
 lemma localHomologyPointCross_zsmul_left (h : p + q = d) (c : ℤ)
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
@@ -97,7 +137,7 @@ lemma localHomologyPointCross_zsmul_left (h : p + q = d) (c : ℤ)
   subst h
   simp [localHomologyPointCross_rfl]
 
-/-- The product is linear in the second class. -/
+/-- An integer multiple of the second class multiplies the product by the same integer. -/
 @[simp]
 lemma localHomologyPointCross_zsmul_right (h : p + q = d) (c : ℤ)
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
@@ -297,14 +337,15 @@ private lemma localHomologyMap_prodSwap_prodMap {M' N' : Type} [TopologicalSpace
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
           (ContinuousMap.prodSwap : C(M × N, N × M)) (preimage_prodSwap_singleton x y).subset d
           c) := by
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, localHomologyMap_comp,
-    localHomologyMap_comp]
-  rfl
+  have h : ((g.prodMap f).comp ContinuousMap.prodSwap) ⁻¹' {(y', x')} ⊆ {(x, y)} :=
+    fun _ hw ↦ (preimage_prodSwap_singleton x y).subset (hgf hw)
+  rw [localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) hfg _ h,
+    localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) _ hgf h]
 
 /-- **Graded commutativity.** Let `M` and `N` be manifolds of dimensions `p` and `q`. The exchange
 of the factors carries the product `a × b` of local classes of degrees `p` and `q` to
 `(-1) ^ (p * q)` times `b × a`. -/
-theorem localHomologyMap_prodSwap_localHomologyPointCross [T2Space M] [T2Space N]
+theorem localHomologyMap_prodSwap_localHomologyPointCross [T1Space M] [T1Space N]
     [ChartedSpace E M] [ChartedSpace F N] (hE : finrank ℝ E = p) (hF : finrank ℝ F = q)
     (h : p + q = d) (h' : q + p = d)
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
@@ -358,8 +399,8 @@ theorem localHomologyMap_prodSwap_localHomologyPointCross [T2Space M] [T2Space N
   exact localHomologyMap_prodSwap_singularHomologyπ h h' a' b'
 
 /-- **A product with a local orientation on the left determines the other factor.** -/
-theorem IsLocalOrientation.localHomologyPointCross_right_injective [T2Space M]
-    [T2Space N] [ChartedSpace E M] [ChartedSpace F N] (hE : finrank ℝ E = p) (h : p + q = d)
+theorem IsLocalOrientation.localHomologyPointCross_right_injective [T1Space M]
+    [T1Space N] [ChartedSpace E M] [ChartedSpace F N] (hE : finrank ℝ E = p) (h : p + q = d)
     {a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p}
     (ha : IsLocalOrientation x p a) :
     Function.Injective (localHomologyPointCross (y := y) (q := q) h a) := by
@@ -369,8 +410,8 @@ theorem IsLocalOrientation.localHomologyPointCross_right_injective [T2Space M]
   exact (bijective_localHomologyCrossLeft x hE ha (chartAt F y) (mem_chart_source F y) q).1 hb
 
 /-- **A product with a local orientation on the right determines the other factor.** -/
-theorem IsLocalOrientation.localHomologyPointCross_left_injective [T2Space M]
-    [T2Space N] [ChartedSpace E M] [ChartedSpace F N] (hE : finrank ℝ E = p)
+theorem IsLocalOrientation.localHomologyPointCross_left_injective [T1Space M]
+    [T1Space N] [ChartedSpace E M] [ChartedSpace F N] (hE : finrank ℝ E = p)
     (hF : finrank ℝ F = q) (h : p + q = d)
     {b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q}
     (hb : IsLocalOrientation y q b) :

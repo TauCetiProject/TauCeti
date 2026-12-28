@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.OutwardFirst
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Division
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Path
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coordinate
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Real.Monotone
 import TauCeti.Topology.Homeomorph.Action
 
 /-!
@@ -17,10 +18,10 @@ import TauCeti.Topology.Homeomorph.Action
 Let `W` be an oriented manifold in which two faces meet along a corner `A × B × V`. The first face
 is `P × V` and the second `A × Q`, where `P` and `Q` are compact spaces with collared boundaries and
 oriented interiors, `A × B` is an open part of `∂P`, and `B × V` an open part of `∂Q`; the manifolds
-`A`, `B` and `V` are oriented. Suppose that on the interior of each face the orientation of `W` is
-the product orientation, and that on `B × V` the boundary orientation of `Q` is the product
-orientation. Then on `A × B` the product orientation is `(-1) ^ (p + 1)` times the boundary
-orientation of `P`, where `p` is the dimension of `A`
+`A`, `B` and `V` are oriented, and `V` is nonempty. Suppose that on the interior of each face the
+orientation of `W` is the product orientation, and that on `B × V` the boundary orientation of `Q`
+is the product orientation. Then on `A × B` the product orientation is `(-1) ^ (p + 1)` times the
+boundary orientation of `P`, where `p` is the dimension of `A`
 (`localHomologyMap_localHomologyPointCross_eq_neg_one_pow_smul_boundary`, in the namespace
 `TauCeti.HomologicalOrientation`).
 
@@ -34,7 +35,7 @@ the faces of `U` it gives those on the faces of `P`.
 runs into the second. It is continuous and injective, hence an open embedding by invariance of
 domain. The orientation of `W`, read through `Φ`, is the product of the positive orientation of `ℝ`
 with one class `κ` of the corner
-(`TauCeti.HomologicalOrientation.exists_forall_eq_localHomologyPointCross_left`). In a collar an
+(`TauCeti.HomologicalOrientation.exists_forall_eq_localHomologyPointCross_right`). In a collar an
 orientation is the product of the orientation of the depth with the boundary orientation
 (`TauCeti.HomologicalOrientation.localHomologyMap_coe_apply_eq_crossLeft_boundary`). On the positive
 side the depth increases with the coordinate of `ℝ`, so `κ` is the product of the boundary
@@ -64,17 +65,24 @@ open CategoryTheory Module Set Topology
 
 namespace TauCeti
 
-/-- The maps of local homology of a composite, for any descriptions of the maps. -/
-private lemma localHomologyMap_localHomologyMap {M N P : Type} [TopologicalSpace M]
-    [TopologicalSpace N] [TopologicalSpace P] {f : C(M, N)} {g : C(N, P)} {k : C(M, P)}
-    (hk : ∀ x, g (f x) = k x) {x : M} {y : N} {z : P} (hf : f ⁻¹' {y} ⊆ {x})
-    (hg : g ⁻¹' {z} ⊆ {y}) (h : k ⁻¹' {z} ⊆ {x}) {d : ℕ}
-    (c : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) d) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg d
-        (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf d c) =
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k h d c := by
-  obtain rfl : g.comp f = k := ContinuousMap.ext hk
-  rw [← ConcreteCategory.comp_apply, localHomologyMap_comp]
+/-- Pushing `ρ × c_* θ` forward along `l` is pushing `ρ × θ` forward along `l ∘ (id × c)`. -/
+private lemma localHomologyMap_localHomologyPointCross_localHomologyMap {S K Z N : Type}
+    [TopologicalSpace S] [TopologicalSpace K] [TopologicalSpace Z] [TopologicalSpace N]
+    {l : C(S × Z, N)} {c : C(K, Z)} (hc : Function.Injective c) {s : S} {k : K} {t m n : ℕ}
+    (htm : t + m = n)
+    (ρ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({s} : Set S) t)
+    (θ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({k} : Set K) m)
+    (hc' : c ⁻¹' {c k} ⊆ {k}) (hl' : l ⁻¹' {l (s, c k)} ⊆ {(s, c k)})
+    (h : l.comp ((ContinuousMap.id S).prodMap c) ⁻¹' {l (s, c k)} ⊆ {(s, k)}) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) l hl' n
+        (localHomologyPointCross htm ρ
+          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) c hc' m θ)) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (l.comp ((ContinuousMap.id S).prodMap c)) h n
+        (localHomologyPointCross htm ρ θ) := by
+  have h₁ : (ContinuousMap.id S).prodMap c ⁻¹' {(s, c k)} ⊆ {(s, k)} :=
+    fun _ hw ↦ (Function.injective_id.prodMap hc) hw
+  rw [← localHomologyMap_id_prodMap_localHomologyPointCross c hc' h₁,
+    localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₁ hl' h]
 
 /-- A product with a factor carried along injective maps, in the first of two iterated products. -/
 private lemma localHomologyMap_iterate_left {S K Z N V W : Type} [TopologicalSpace S]
@@ -97,8 +105,6 @@ private lemma localHomologyMap_iterate_left {S K Z N V W : Type} [TopologicalSpa
         (localHomologyPointCross hte ρ (localHomologyPointCross hmr θ γ)) := by
   have hi : Function.Injective (l.comp ((ContinuousMap.id S).prodMap c)) :=
     hl.comp (Function.injective_id.prodMap hc)
-  have h₁ : (ContinuousMap.id S).prodMap c ⁻¹' {(s, c k)} ⊆ {(s, k)} :=
-    fun _ hw ↦ (Function.injective_id.prodMap hc) hw
   have h₂ : l.comp ((ContinuousMap.id S).prodMap c) ⁻¹' {l (s, c k)} ⊆ {(s, k)} :=
     fun _ hw ↦ hi hw
   have h₃ : (l.comp ((ContinuousMap.id S).prodMap c)).prodMap (.id V) ⁻¹' {(l (s, c k), v)} ⊆
@@ -108,12 +114,11 @@ private lemma localHomologyMap_iterate_left {S K Z N V W : Type} [TopologicalSpa
   have h₅ : ((l.comp ((ContinuousMap.id S).prodMap c)).prodMap (.id V)).comp
       (Homeomorph.prodAssoc S K V).symm.toContinuousMap ⁻¹' {(l (s, c k), v)} ⊆
       {(s, (k, v))} := fun _ hw ↦ h₄ (h₃ hw)
-  rw [← localHomologyMap_id_prodMap_localHomologyPointCross c hc' h₁,
-    localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₁ hl' h₂,
+  rw [localHomologyMap_localHomologyPointCross_localHomologyMap hc htm ρ θ hc' hl' h₂,
     ← localHomologyMap_prodMap_id_localHomologyPointCross _ h₂ h₃,
     ← localHomologyMap_prodAssoc_symm_localHomologyPointCross htm hnr hmr hte _ _ _ h₄,
-    localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₄ h₃ h₅,
-    localHomologyMap_localHomologyMap (fun _ ↦ (hu _ _ _).symm) h₅ hg' h]
+    localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₄ h₃ h₅,
+    localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ (hu _ _ _).symm) h₅ hg' h]
 
 /-- A product with a factor carried along injective maps, in the second of two iterated
 products. -/
@@ -136,16 +141,13 @@ private lemma localHomologyMap_iterate_right {A S K Z N W : Type} [TopologicalSp
         (localHomologyPointCross hpn α (localHomologyPointCross htm ρ θ)) := by
   have hi : Function.Injective (l.comp ((ContinuousMap.id S).prodMap c)) :=
     hl.comp (Function.injective_id.prodMap hc)
-  have h₁ : (ContinuousMap.id S).prodMap c ⁻¹' {(s, c k)} ⊆ {(s, k)} :=
-    fun _ hw ↦ (Function.injective_id.prodMap hc) hw
   have h₂ : l.comp ((ContinuousMap.id S).prodMap c) ⁻¹' {l (s, c k)} ⊆ {(s, k)} :=
     fun _ hw ↦ hi hw
   have h₃ : (ContinuousMap.id A).prodMap (l.comp ((ContinuousMap.id S).prodMap c)) ⁻¹'
       {(a, l (s, c k))} ⊆ {(a, (s, k))} := fun _ hw ↦ (Function.injective_id.prodMap hi) hw
-  rw [← localHomologyMap_id_prodMap_localHomologyPointCross c hc' h₁,
-    localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₁ hl' h₂,
+  rw [localHomologyMap_localHomologyPointCross_localHomologyMap hc htm ρ θ hc' hl' h₂,
     ← localHomologyMap_id_prodMap_localHomologyPointCross _ h₂ h₃,
-    localHomologyMap_localHomologyMap (fun _ ↦ (hu _ _ _).symm) h₃ hg' h]
+    localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ (hu _ _ _).symm) h₃ hg' h]
 
 /-! ### Moving a factor past two others -/
 
@@ -164,10 +166,26 @@ private def shuffle : C(A × (S × (B × V)), S × ((A × B) × V)) where
   toFun w := (w.2.1, ((w.1, w.2.2.1), w.2.2.2))
   continuous_toFun := by fun_prop
 
+@[simp]
+private lemma leftComm_apply (w : A × (S × K)) : leftComm w = (w.2.1, (w.1, w.2.2)) :=
+  rfl
+
+@[simp]
+private lemma shuffle_apply (w : A × (S × (B × V))) :
+    shuffle w = (w.2.1, ((w.1, w.2.2.1), w.2.2.2)) :=
+  rfl
+
+private lemma injective_leftComm : Function.Injective (leftComm : A × (S × K) → _) := by
+  rintro ⟨a, s, k⟩ ⟨a', s', k'⟩ h
+  simp only [leftComm_apply, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  rfl
+
 private lemma injective_shuffle : Function.Injective (shuffle : A × (S × (B × V)) → _) := by
   rintro ⟨a, s, b, v⟩ ⟨a', s', b', v'⟩ h
-  have h' : (s, ((a, b), v)) = (s', ((a', b'), v')) := h
-  simp_all
+  simp only [shuffle_apply, Prod.mk.injEq] at h
+  obtain ⟨rfl, ⟨rfl, rfl⟩, rfl⟩ := h
+  rfl
 
 variable [T2Space A] [T2Space S] {EA ES : Type}
   [NormedAddCommGroup EA] [NormedSpace ℝ EA] [FiniteDimensional ℝ EA] [ChartedSpace EA A]
@@ -202,8 +220,8 @@ private lemma localHomologyMap_leftComm (hEA : finrank ℝ EA = p) (hES : finran
   have h₁₂ : ((ContinuousMap.prodSwap : C(A × S, S × A)).prodMap (.id K)).comp
       (Homeomorph.prodAssoc A S K).symm.toContinuousMap ⁻¹' {((s, a), k)} ⊆
       {(a, (s, k))} := fun w hw ↦ h₁ (h₂ hw)
-  rw [← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₁₂ h₃ h,
-    ← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₁ h₂ h₁₂, e₁, e₂, map_zsmul, e₃]
+  rw [← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₁₂ h₃ h,
+    ← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₁ h₂ h₁₂, e₁, e₂, map_zsmul, e₃]
 
 /-- Moving the second factor to the front, in an iterated product. -/
 private lemma localHomologyMap_shuffle (hEA : finrank ℝ EA = p) (hES : finrank ℝ ES = t)
@@ -220,11 +238,8 @@ private lemma localHomologyMap_shuffle (hEA : finrank ℝ EA = p) (hES : finrank
       ((-1 : ℤ) ^ (p * t)) • localHomologyPointCross hte ρ
         (localHomologyPointCross hmr (localHomologyPointCross hm α β) γ) := by
   have hpn : p + n = e := by omega
-  have h₁ : leftComm ⁻¹' {(s, (a, (b, v)))} ⊆ {(a, (s, (b, v)))} := by
-    intro w hw
-    have hw' : (w.2.1, (w.1, w.2.2)) = (s, (a, (b, v))) := hw
-    simp only [Prod.mk.injEq] at hw'
-    exact Prod.ext hw'.2.1 (Prod.ext hw'.1 hw'.2.2)
+  have h₁ : leftComm ⁻¹' {(s, (a, (b, v)))} ⊆ {(a, (s, (b, v)))} :=
+    fun _ hw ↦ injective_leftComm hw
   have h₂ : (Homeomorph.prodAssoc A B V).symm.toContinuousMap ⁻¹' {((a, b), v)} ⊆
       {(a, (b, v))} := Homeomorph.preimage_singleton_subset_of_apply_eq rfl
   have h₃ : (ContinuousMap.id S).prodMap (Homeomorph.prodAssoc A B V).symm.toContinuousMap ⁻¹'
@@ -236,7 +251,7 @@ private lemma localHomologyMap_shuffle (hEA : finrank ℝ EA = p) (hES : finrank
     (Homeomorph.prodAssoc A B V).symm.toContinuousMap h₂ h₃ hte ρ
     (localHomologyPointCross hpn α (localHomologyPointCross hn β γ))
   rw [localHomologyMap_prodAssoc_symm_localHomologyPointCross hm hmr hn hpn] at e₂
-  rw [← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₁ h₃ h, e₁, map_zsmul, e₂]
+  rw [← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₁ h₃ h, e₁, map_zsmul, e₂]
 
 end Shuffle
 
@@ -261,7 +276,7 @@ private lemma exists_forall_eq_of_eq_localHomologyMap (hEV : finrank ℝ EV = e)
   let : ChartedSpace (ℝ × EV) (ℝ × V) := prodChartedSpace ℝ ℝ EV V
   let : ChartedSpace EW (ℝ × V) := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := ℝ × EV) (E' := EW) _
     (by rw [finrank_prod, finrank_self, hEV, hte, hEW])
-  obtain ⟨κ, hκ⟩ := HomologicalOrientation.exists_forall_eq_localHomologyPointCross_left
+  obtain ⟨κ, hκ⟩ := HomologicalOrientation.exists_forall_eq_localHomologyPointCross_right
     (finrank_self ℝ) hEV hte hEW (ω.comap hΦ) realHomologicalOrientation v
   refine ⟨κ, fun s h κ' hκ' ↦ ?_⟩
   have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (A := ModuleCat.{0} ℤ)
@@ -334,7 +349,7 @@ private lemma localHomologyPointCross_eq_of_isOpenEmbedding (hEA : finrank ℝ E
         {((0 : ℝ), ((a, b), v))} :=
       fun _ hw ↦ (strictMono_expMap.injective.prodMap Function.injective_id) hw
     refine hκ _ (hinj _) _ (hpos.trans ?_)
-    rw [← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₂ (hinj _) hp',
+    rw [← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₂ (hinj _) hp',
       localHomologyMap_prodMap_id_localHomologyPointCross _ h₁,
       localHomologyMap_realLocalOrientation_of_strictMono strictMono_expMap rfl]
   -- On the negative side, `κ = -(-1) ^ p • ((α × β) × γ)`.
@@ -349,9 +364,9 @@ private lemma localHomologyPointCross_eq_of_isOpenEmbedding (hEA : finrank ℝ E
     have h₄ : shuffle ⁻¹' {((0 : ℝ), ((a, b), v))} ⊆ {(a, ((0 : ℝ), (b, v)))} :=
       fun _ hw ↦ injective_shuffle hw
     refine hκ _ (hinj _) _ (hneg.trans ?_)
-    rw [← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₄ h₃ hn',
+    rw [← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₄ h₃ hn',
       localHomologyMap_shuffle hEA (finrank_self ℝ) hm hn hmr hte htn hd, map_zsmul,
-      ← localHomologyMap_localHomologyMap (fun _ ↦ rfl) h₂ (hinj _) h₃,
+      ← localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) h₂ (hinj _) h₃,
       localHomologyMap_prodMap_id_localHomologyPointCross _ h₁,
       localHomologyMap_realLocalOrientation_of_strictAnti strictAnti_negExpMap rfl,
       ← neg_one_zsmul (realLocalOrientation _).val, localHomologyPointCross_zsmul_left,
@@ -423,7 +438,7 @@ private lemma coe_apply_eq_localHomologyMap_boundary (o : HomologicalOrientation
     (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨ι, hι.continuous⟩ hι hx hi (m + 1)
   refine (ConcreteCategory.bijective_of_isIso (localHomologyMap (A := ModuleCat.{0} ℤ)
     (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨ι, hι.continuous⟩ hi (m + 1))).1 ?_
-  rw [localHomologyMap_localHomologyMap (fun w ↦ (hl w.1 w.2).trans
+  rw [localHomologyMap_comp_of_apply_eq_apply _ (fun w ↦ (hl w.1 w.2).trans
     (congrArg c (CollarModel.cylinderChart_apply w).symm)) h hi
     (hc.preimage_comp_cylinderChart_apply_half z).subset, localHomologyPointCross_eq_eqToHom]
   exact o.localHomologyMap_coe_apply_eq_crossLeft_boundary (F := F) hn hι hιf hf hc z hx
@@ -576,11 +591,11 @@ private lemma coe_apply_eq_localHomologyMap_of_eq (ω : HomologicalOrientation W
 
 /-- **The sign at a corner.** Let `P` and `Q` be compact Hausdorff spaces with collared boundaries
 `∂P` and `∂Q` and with interiors `NP` and `NQ`, oriented by `oP` and `oQ`. Let `A`, `B`, `V` and `W`
-be manifolds oriented by `oA`, `oB`, `oV` and `ω`, with `A` of dimension `p`. Let `gP : P × V → W`
-and `gQ : A × Q → W` be continuous injective maps with disjoint images of the interiors `NP × V` and
-`A × NQ`, and let `cP : A × B → ∂P` and `cQ : B × V → ∂Q` be open embeddings with
-`gP (cP (a, b), v) = gQ (a, cQ (b, v))`: the two faces `P × V` and `A × Q` of `W` meet along the
-corner `A × B × V`. Suppose that
+be manifolds oriented by `oA`, `oB`, `oV` and `ω`, with `A` of dimension `p` and `V` nonempty. Let
+`gP : P × V → W` and `gQ : A × Q → W` be continuous injective maps with disjoint images of the
+interiors `NP × V` and `A × NQ`, and let `cP : A × B → ∂P` and `cQ : B × V → ∂Q` be open
+embeddings with `gP (cP (a, b), v) = gQ (a, cQ (b, v))`: the two faces `P × V` and `A × Q` of `W`
+meet along the corner `A × B × V`. Suppose that
 
 * on `NP × V` and on `A × NQ` the orientation `ω` is the product orientation;
 * on `B × V` the boundary orientation of `oQ` is the product orientation.
