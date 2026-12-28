@@ -48,8 +48,9 @@ real.
   chains of two `P`-close pairs are `(P - 1)`-close.
 * `TauCeti.isPClose_ofReal_iff`: for real numbers, `P`-closeness is closeness with an integer
   multiple of `2 ^ P` as large error and a real small error.
-* `TauCeti.isPClose_sum_two_zpow_of_eq_sum`: replacing the rational coefficients of an integral
-  sum by their inverses modulo a power of `2` keeps the sum `P`-close to it.
+* `TauCeti.isPClose_sum_two_zpow_of_eq_sum`: replacing each rational coefficient of an integral
+  sum by the dyadic number obtained from inverting the odd part of its denominator modulo a power
+  of `2` keeps the sum `P`-close to it.
 -/
 
 public section
@@ -209,41 +210,41 @@ private theorem mul_sub_two_zpow_mul_eq {P : ℕ} {c : ℚ} {T : ℤ} {b q : ℕ
   field_simp
   linear_combination (-(n : ℚ) * T) * hkl
 
-/-- Rounding the rational coefficients of an integral sum `2`-adically preserves `P`-closeness.
-Let the integer `y` be `∑ l, c l * T l` with integers `T l` and rationals `c l` of denominators
-`2 ^ b l * q l`, and let `q' l` invert `q l` modulo `2 ^ (P + b l)`. Then `y` is `P`-close to
-`∑ l, 2 ^ (-b l) * (num (c l) * q' l * T l)`. For `P ≥ 1` there is no small error: each `q l` is
-odd, and the difference is `2 ^ P` times a rational number with an odd denominator that is also
-dyadic, hence an integer. -/
-theorem isPClose_sum_two_zpow_of_eq_sum {m P : ℕ} {y : ℤ} {c : Fin m → ℚ}
-    {T : Fin m → ℤ} {b q : Fin m → ℕ} {q' k : Fin m → ℤ}
-    (hden : ∀ l, (c l).den = 2 ^ b l * q l) (hk : ∀ l, (q l : ℤ) * q' l - 1 = 2 ^ (P + b l) * k l)
-    (hy : (y : ℚ) = ∑ l, c l * T l) :
-    IsPClose P y (∑ l, (2 : ℂ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℂ)) := by
+/-- Rounding the rational coefficients of an integral sum `2`-adically preserves `P`-closeness:
+if the integer `y` is `∑ l ∈ s, c l * T l` with integers `T l` and rationals `c l` whose
+denominators are `2 ^ b l * q l`, and `q' l` inverts `q l` modulo `2 ^ (P + b l)`, then `y` is
+`P`-close to `∑ l ∈ s, 2 ^ (-b l) * (num (c l) * q' l * T l)`. -/
+theorem isPClose_sum_two_zpow_of_eq_sum {ι : Type*} {P : ℕ} {s : Finset ι} {y : ℤ} {c : ι → ℚ}
+    {T : ι → ℤ} {b q : ι → ℕ} {q' k : ι → ℤ}
+    (hden : ∀ l ∈ s, (c l).den = 2 ^ b l * q l)
+    (hk : ∀ l ∈ s, (q l : ℤ) * q' l - 1 = 2 ^ (P + b l) * k l)
+    (hy : (y : ℚ) = ∑ l ∈ s, c l * T l) :
+    IsPClose P y (∑ l ∈ s, (2 : ℂ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℂ)) := by
   rcases Nat.eq_zero_or_pos P with rfl | hP
   · exact isPClose_zero _ _
+  -- For `P ≥ 1` the difference is `2 ^ P` times an integer, so there is no small error.
   -- Each `q l` is odd, since `q l * q' l` is `1` modulo the even number `2 ^ (P + b l)`.
-  have hq (l : Fin m) : Odd (q l) := by
+  have hq (l : ι) (hl : l ∈ s) : Odd (q l) := by
     have h : Odd ((q l : ℤ) * q' l) := by
-      rw [show (q l : ℤ) * q' l = 2 ^ (P + b l) * k l + 1 by linear_combination hk l]
+      rw [show (q l : ℤ) * q' l = 2 ^ (P + b l) * k l + 1 by linear_combination hk l hl]
       exact ((Int.even_pow.2 ⟨even_two, by omega⟩).mul_right _).add_one
     exact (Int.odd_natCast _).1 (Int.odd_mul.1 h).1
   -- The difference is `2 ^ P * z` for a rational `z`.
-  set z : ℚ := ∑ l, (-((c l).num * k l * T l) : ℤ) / ((q l : ℤ) : ℚ) with hz
-  have hdiff : (y : ℚ) - ∑ l, (2 : ℚ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℚ) =
+  set z : ℚ := ∑ l ∈ s, (-((c l).num * k l * T l) : ℤ) / ((q l : ℤ) : ℚ) with hz
+  have hdiff : (y : ℚ) - ∑ l ∈ s, (2 : ℚ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℚ) =
       2 ^ P * z := by
     rw [hy, hz, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun l _ => mul_sub_two_zpow_mul_eq (hden l) (hk l)
+    exact Finset.sum_congr rfl fun l hl => mul_sub_two_zpow_mul_eq (hden l hl) (hk l hl)
   -- `z` has an odd denominator, as a sum of fractions with odd denominators.
   have hodd : Odd z.den := by
-    refine Nat.coprime_two_right.1 ((Nat.coprime_prod_left_iff.2 fun l _ =>
+    refine Nat.coprime_two_right.1 ((Nat.coprime_prod_left_iff.2 fun l hl =>
       Nat.coprime_two_right.2 ?_).coprime_dvd_left (Finset.Rat.den_sum_dvd_prod_den _ _))
     rw [← Rat.divInt_eq_div]
-    exact (hq l).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
+    exact (hq l hl).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
   -- `z` is dyadic, as `2 ^ (-P)` times an integer minus a sum of dyadic numbers.
   have hdyadic : (z : ℝ).IsDyadic := by
     have hzR : (z : ℝ) = ((y : ℝ) -
-        ∑ l, (2 : ℝ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℝ)) / 2 ^ P := by
+        ∑ l ∈ s, (2 : ℝ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℝ)) / 2 ^ P := by
       have hR := congrArg (fun r : ℚ => (r : ℝ)) hdiff
       rw [eq_div_iff (by positivity)]
       push_cast at hR ⊢

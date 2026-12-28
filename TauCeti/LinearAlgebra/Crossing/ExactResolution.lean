@@ -114,7 +114,8 @@ theorem HasExactCrossingResolution.hasCloseCrossingResolution {H L N : ℕ}
         (hq'0 l) (by positivity)
     exact (hheight.smul hcq).mono (by omega)
   · simp only [SquareTerm.coeff_smul]
-    have := isPClose_sum_two_zpow_of_eq_sum (T := fun l => (τ l).coeff x) hden hk (hx x)
+    have := isPClose_sum_two_zpow_of_eq_sum (T := fun l => (τ l).coeff x)
+      (fun l _ => hden l) (fun l _ => hk l) (hx x)
     push_cast at this ⊢
     exact this
 

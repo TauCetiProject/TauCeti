@@ -40,7 +40,7 @@ precision, the height, the load and the number of terms as parameters.
 * `TauCeti.crossingCoeff`: the coordinates of the crossing tensor.
 * `TauCeti.SquareTerm`: square terms with coefficients in `R`, with their load
   (`TauCeti.SquareTerm.load`) and coordinates (`TauCeti.SquareTerm.coeff`). Coefficients act by
-  scaling the first table.
+  scaling the first table, by a `MulAction` over a monoid.
 * `TauCeti.SquareTerm.IsOfHeight`: heights of integral square terms.
 * `TauCeti.HasCloseCrossingResolution`: the crossing tensor is `P`-close to a sum of at most `N`
   terms `2 ^ e τ` with `|e| ≤ H`, `τ` of height `H` and load at most `L`.
@@ -179,6 +179,11 @@ non-unital semiring, scales every coordinate (`TauCeti.SquareTerm.coeff_smul`). 
 instance : SMul R (SquareTerm R X) :=
   ⟨fun c τ => ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩⟩
 
+/-- Scaling a square term: the widths are unchanged, and the table of the party `0` is scaled. -/
+theorem smul_def (c : R) (τ : SquareTerm R X) :
+    c • τ = ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩ :=
+  (rfl)
+
 @[simp]
 theorem u_smul (c : R) (τ : SquareTerm R X) : (c • τ).u = τ.u :=
   (rfl)
@@ -208,6 +213,19 @@ theorem table_smul_apply_of_ne {k : Fin 4} (hk : k ≠ 0) (c : R) (τ : SquareTe
   rw [table_smul, Function.update_of_ne hk]
 
 end SMul
+
+/-- Scaling by `1` changes nothing, and scaling twice is scaling by the product. -/
+instance [Monoid R] : MulAction R (SquareTerm R X) where
+  one_smul τ := by simp [smul_def]
+  mul_smul c₁ c₂ τ := by
+    rw [smul_def c₁ (c₂ • τ), smul_def c₂ τ, smul_def (c₁ * c₂) τ]
+    simp [mul_smul]
+
+/-- Scaling the zero square term gives the zero square term. -/
+instance [MulZeroClass R] : SMulZeroClass R (SquareTerm R X) where
+  smul_zero c := by
+    have h : c • (0 : SquareTerm R X).table 0 = (0 : SquareTerm R X).table 0 := by simp
+    rw [smul_def, h, Function.update_eq_self]
 
 /-- Scaling the table of the party `0` by `c` scales every coordinate of the square term by `c`. -/
 @[simp]
@@ -286,7 +304,8 @@ theorem HasCloseCrossingResolution.mono [DecidableEq X] {P H L N P' H' L' N' : �
 /-- The two-error crossing rule: for all integers `A ≥ 0` and `D ≥ 1` there is an integer `C`
 such that, for all large `w`, the crossing tensor `X_w` on the index type `Fin w → Fin 2` is
 `(A w)`-close to a sum of at most `2 ^ ⌊w / D⌋` terms `2 ^ e τ`, where `τ` is a square term of
-height `C w` and load at most `w` and `|e| ≤ C w`. -/
+height `C w` and load at most `w` and `|e| ≤ C w`. This is a statement, not a theorem: it is not
+proved here, only concluded from stronger hypotheses, and witnessed for `D = 1`. -/
 def TwoErrorCrossingRule : Prop :=
   ∀ A D : ℕ, 1 ≤ D → ∃ C : ℕ, ∀ᶠ w : ℕ in atTop,
     HasCloseCrossingResolution (Fin w → Fin 2) (A * w) (C * w) w (2 ^ (w / D))
