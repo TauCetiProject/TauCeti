@@ -7,27 +7,61 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.TorAmplitude
 
 /-!
-# Tor sheaves of finite locally free modules
+# Tor sheaves and flat representatives of complexes of sheaves of modules
 
-Let `R` be a sheaf of commutative rings on a small site with pullbacks, and let `F` and `G` be
-sheaves of `R`-modules. If `F` or `G` is finite locally free, then `Tor_n(F, G)` vanishes for
-`n > 0` (`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
+Let `R` be a sheaf of commutative rings on a small site. An object of the derived category of
+sheaves of `R`-modules has Tor amplitude in `[a, b]` if and only if it is represented by a complex
+of flat sheaves of modules concentrated in degrees `[a, b]`
+(`SheafOfModules.torAmplitude_iff_exists_flat`).
+
+Suppose that the site has pullbacks, and let `F` and `G` be sheaves of `R`-modules. If `F` or `G` is
+finite locally free, then `Tor_n(F, G)` vanishes for `n > 0`
+(`SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_left`,
 `SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right`), because finite locally free
 modules are flat.
+
+## References
+
+* [Stacks Project, Lemma 20.48.3](https://stacks.math.columbia.edu/tag/08CI), for ringed spaces.
 -/
 
 public section
 
 universe u w
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory DerivedCategory
 
 namespace TauCeti.SheafOfModules
 
 open _root_.SheafOfModules
+
+section FlatRepresentatives
+
+variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+  {R : Sheaf J CommRingCat.{u}} [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
+
+/-- **Tor amplitude and flat representatives.** An object of the derived category of sheaves of
+modules has Tor amplitude in `[a, b]` if and only if it is represented by a complex of flat sheaves
+of modules concentrated in degrees `[a, b]`. -/
+theorem _root_.SheafOfModules.torAmplitude_iff_exists_flat {a b : ℤ}
+    {K : DerivedCategory (SheafOfModules.{u} (ringCatSheaf R))} :
+    torAmplitude _ a b K ↔ ∃ L : CochainComplex (SheafOfModules.{u} (ringCatSheaf R)) ℤ,
+      L.IsStrictlyGE a ∧ L.IsStrictlyLE b ∧
+        (∀ i, PreservesFiniteLimits (tensorLeft (L.X i))) ∧ Nonempty (Q.obj L ≅ K) := by
+  refine ⟨fun hK ↦ ?_, fun ⟨L, _, _, _, ⟨e⟩⟩ ↦
+    (torAmplitude _ a b).prop_of_iso e (torAmplitude_Q_obj_of_flat L)⟩
+  have := (isGE_and_isLE_of_torAmplitude hK).2
+  obtain ⟨M, _, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
+  obtain ⟨P, π, _, _, _, _⟩ :=
+    CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE M b
+  exact CochainComplex.exists_flat_iso_of_torAmplitude hK P (asIso (Q.map π) ≪≫ e.symm)
+
+end FlatRepresentatives
 
 variable {C : Type u} [SmallCategory C] [HasPullbacks C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
