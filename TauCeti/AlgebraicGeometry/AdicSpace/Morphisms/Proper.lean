@@ -46,6 +46,10 @@ partially proper but not quasi-compact, hence not proper.
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
   stably sheafy adic space has specializing underlying map.
 * `TauCeti.AdicSpace.IsProper.isPartiallyProper`: proper morphisms are partially proper.
+* `TauCeti.AdicSpace.IsSeparated.isProper_of_universallyClosed_comp_of_surjective`:
+  if `f ≫ g` is universally
+  closed and `f` is surjective on points, then `g` is proper as soon as it is separated,
+  quasi-compact and locally of +weakly finite type.
 * `TauCeti.AdicSpace.isProper_eq`, `TauCeti.AdicSpace.isPartiallyProper_eq`: both notions as
   infima of morphism properties.
 * `TauCeti.AdicSpace.IsProper.respectsIso`, `TauCeti.AdicSpace.IsPartiallyProper.respectsIso`:
@@ -170,6 +174,15 @@ empty, every morphism `f : X ⟶ Y` of adic spaces is proper. -/
 theorem IsProper.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsProper f :=
   ⟨QuasiCompact.of_isEmpty f, (LocallyOfFiniteType.of_isEmpty f).locallyOfPlusWeaklyFiniteType,
     IsSeparated.of_isEmpty f, UniversallyClosed.of_isEmpty f⟩
+
+/-- **Properness descends along surjections**: let `f : X ⟶ Y` be surjective on points and let
+`g : Y ⟶ Z` be separated, quasi-compact and locally of +weakly finite type. If `f ≫ g` is
+universally closed, then `g` is proper. -/
+theorem IsSeparated.isProper_of_universallyClosed_comp_of_surjective
+    {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hg : IsSeparated g) (hqc : QuasiCompact g) (hft : LocallyOfPlusWeaklyFiniteType g)
+    (hfg : UniversallyClosed (f ≫ g)) (hf : Function.Surjective f.hom.base) : IsProper g :=
+  ⟨hqc, hft, hg, hfg.of_comp_of_surjective hg.locallyOfWeaklyFiniteType hf⟩
 
 /-! ### Partially proper morphisms -/
 
