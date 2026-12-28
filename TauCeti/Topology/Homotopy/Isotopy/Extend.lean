@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
 public import TauCeti.Topology.Homeomorph.ClosedBall.Basic
-import Mathlib.Tactic.TypeStar
-import TauCeti.Topology.Homotopy.Isotopy.Total
 import TauCeti.Topology.Homeomorph.Extend
 
 /-!
@@ -59,11 +57,11 @@ theorem exists_ambientIsotopy_extend
     · obtain ⟨x, rfl⟩ := hy
       exact (congrArg Prod.snd (hFj 0 x)).trans (congrArg j (Φ.map_zero_left x))
     · exact congrArg Prod.snd (hfix (0, y) (fun h ↦ hy (hCr h)))
-  refine ⟨AmbientIsotopy.ofTotalHomeomorph F (fun p ↦ htime p.1 p.2) hzero, ?_, ?_⟩
+  refine ⟨F.toAmbientIsotopy (fun p ↦ htime p.1 p.2) hzero, ?_, ?_⟩
   · intro t x
-    simpa only [AmbientIsotopy.ofTotalHomeomorph_apply] using congrArg Prod.snd (hFj t x)
+    simpa only [Homeomorph.toAmbientIsotopy_apply] using congrArg Prod.snd (hFj t x)
   · intro t y hy
-    simpa only [AmbientIsotopy.ofTotalHomeomorph_apply] using congrArg Prod.snd (hfix (t, y) hy)
+    simpa only [Homeomorph.toAmbientIsotopy_apply] using congrArg Prod.snd (hfix (t, y) hy)
 
 end Topology.IsOpenEmbedding
 
