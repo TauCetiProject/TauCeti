@@ -330,6 +330,14 @@ theorem mem_intersectionPoints_iff_exists {x : X} :
   simp only [mem_intersectionPoints, CircleSystem.mem_support, mem_inter_iff]
   exact ⟨fun ⟨⟨i, hi⟩, j, hj⟩ => ⟨i, j, hi, hj⟩, fun ⟨i, j, hi, hj⟩ => ⟨⟨i, hi⟩, j, hj⟩⟩
 
+/-- The intersection points lie on the `α`-circles. -/
+theorem intersectionPoints_subset_support_alpha : D.intersectionPoints ⊆ D.alpha.support :=
+  inter_subset_left
+
+/-- The intersection points lie on the `β`-circles. -/
+theorem intersectionPoints_subset_support_beta : D.intersectionPoints ⊆ D.beta.support :=
+  inter_subset_right
+
 theorem intersectionPoints_eq_iUnion :
     D.intersectionPoints = ⋃ i, ⋃ j, range (D.alpha.curve i) ∩ range (D.beta.curve j) := by
   simp only [intersectionPoints, CircleSystem.support, iUnion_inter, inter_iUnion]
@@ -433,6 +441,17 @@ noncomputable def alphaNext : Equiv.Perm D.intersectionPoints :=
 along its `β`-circle, oriented by the circular order of `C`. -/
 noncomputable def betaNext : Equiv.Perm D.intersectionPoints :=
   D.beta.next fun _ hx => hx.2
+
+/-- The successor along the `α`-circles is the successor of the system of `α`-circles, marked at the
+intersection points. -/
+theorem alphaNext_def :
+    D.alphaNext = D.alpha.next D.intersectionPoints_subset_support_alpha :=
+  (rfl)
+
+/-- The successor along the `β`-circles is the successor of the system of `β`-circles, marked at the
+intersection points. -/
+theorem betaNext_def : D.betaNext = D.beta.next D.intersectionPoints_subset_support_beta :=
+  (rfl)
 
 /-- The successor of the intersection point with parameter `θ` on the `i`-th `α`-circle has as
 parameter the cyclic successor of `θ` among the parameters of the intersection points on that
