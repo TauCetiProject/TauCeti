@@ -108,7 +108,8 @@ a recorded number.
 
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
   version 3, presentation `J3G1-P1`, with no individual contributor recorded,
-  <https://brauer.maths.qmul.ac.uk/Atlas/v3/pres/J3G1-P1>, with the relator list and the
+  <https://brauer.maths.qmul.ac.uk/Atlas/v3/pres/J3G1-P1>, on the standard generators defined in
+  <https://brauer.maths.qmul.ac.uk/Atlas/v3/spor/J3/>, with the relator list and the
   demonstration of correctness in the Magma source file
   <https://brauer.maths.qmul.ac.uk/Atlas/spor/J3/mag/J3G1-P1.M>.
 -/
@@ -158,8 +159,9 @@ list and the demonstration of correctness in the Magma source file
 https://brauer.maths.qmul.ac.uk/Atlas/spor/J3/mag/J3G1-P1.M
 
 Generator convention: The ATLAS standard generators a and b of J3, that is, a in class 2A and b in
-class 3A with ab of order 19, in that order, so index 0 is a and index 1 is b. Products are read
-left to right, negative exponents denote inverses, and [r,s] denotes r^-1 s^-1 r s.
+class 3A with ab of order 19 and ababb of order 9, in that order, so index 0 is a and index 1 is
+b. Products are read left to right, negative exponents denote inverses, and [r,s] denotes
+r^-1 s^-1 r s.
 
 Transcription notes: The eight words of the source's relator list are stored as eight relators
 equal to the identity, in the order of the Magma file; the ATLAS page records no individual

@@ -42,6 +42,8 @@ every `n`, so `ω` bounds the quadratic form of the generator.
   the operators `S t` are self-adjoint if and only if the generator is symmetric.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_self_nonneg`: the operators of a
   symmetric semigroup are nonnegative.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_apply_eq_norm_sq_of_isSelfAdjoint`:
+  for a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.one_of_isFormalAdjoint`: a
   symmetric semigroup with growth bound `(ω, M)` has growth bound `(ω, 1)`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.inner_generator_le`: the quadratic
@@ -121,6 +123,15 @@ theorem isSelfAdjoint_iff_isFormalAdjoint_generator :
       hsymm]
   · exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 fun x y ↦
       S.inner_apply_eq_inner_apply hS t x y
+
+/-- For a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`. -/
+theorem inner_apply_apply_eq_norm_sq_of_isSelfAdjoint
+    (hS : ∀ t, IsSelfAdjoint (S t)) (x : H) (s t : ℝ≥0) :
+    ⟪S s x, S t x⟫_ℝ = ‖S ((s + t) / 2) x‖ ^ 2 := by
+  have hs := (hS s).isSymmetric x (S t x)
+  have hm := (hS ((s + t) / 2)).isSymmetric x (S ((s + t) / 2) x)
+  simp only [ContinuousLinearMap.coe_coe] at hs hm
+  rw [← real_inner_self_eq_norm_sq, hs, hm, ← S.map_add_apply, ← S.map_add_apply, add_halves]
 
 variable {S}
 

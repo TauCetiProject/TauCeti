@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
-import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The universal Tate normal form over a scheme
@@ -77,8 +76,12 @@ schemes in an arbitrary universe the universal Tate normal form is read over its
   `Spec ℤ`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff`: a Tate point is a section `P`
   such that none of `P`, `2P` and `3P` meets the zero section.
+* `WeierstrassCurve.isTatePoint_affineSection_iff`: over an affine base, `[x : y : 1]` is a Tate
+  point of a Weierstrass curve exactly when `ψ₂(x, y)` and `Ψ₃(x)` are units.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.isTatePoint`: for `N ≥ 4`,
   the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ` is a Tate point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfNaiveExactOrder.isTatePoint`: for `N ≥ 4`, a
+  point of naive exact order `N` is a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isTatePoint`: every elliptic curve over a
   separably closed field has a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff_of_isPullback` and
@@ -767,20 +770,33 @@ theorem isTatePoint_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} :
     exact ⟨h₁ s, h₂ s, h₃ s⟩
 
 open MonObj in
+/-- For `N ≥ 4`, a point `P` such that none of `P, 2P, …, (N - 1)P` meets the zero section is a Tate
+point. -/
+theorem isTatePoint_of_forall_pow_left_ne_zero {N : ℕ} (hN : 4 ≤ N)
+    {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hP : ∀ k : ℕ, 0 < k → k < N → ∀ s, (P ^ k).left s ≠ E.zero s) : E.IsTatePoint P := by
+  have hn (n : ℕ) (hn : 0 < n) (hnN : n < N) (s : S) :
+      (P.left ≫ (E.mulBy n).left) s ≠ E.zero s := by
+    rw [← Over.comp_left, comp_mulBy, zpow_natCast]
+    exact hP n hn hnN s
+  exact isTatePoint_iff.mpr ⟨fun s ↦ by simpa using hP 1 one_pos (by omega) s,
+    hn 2 two_pos (by omega), hn 3 three_pos (by omega)⟩
+
+open MonObj in
 /-- For `N ≥ 4`, the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ : ℤ/Nℤ →* E(S)` is a Tate
 point: since `φ` is injective on every fibre, none of `P`, `2P` and `3P` meets the zero section. -/
 theorem IsFiberwiseInjective.isTatePoint {N : ℕ} (h4 : 4 ≤ N)
     {φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) : E.IsTatePoint (φ (.ofAdd 1)) := by
   have : NeZero N := ⟨by omega⟩
-  rw [isTatePoint_iff]
-  have h := isFiberwiseInjective_zmod_iff.mp hφ
-  have hn (n : ℕ) (hn : 0 < n) (hnN : n < N) (s : S) :
-      ((φ (.ofAdd 1)).left ≫ (E.mulBy n).left) s ≠ E.zero s := by
-    rw [← Over.comp_left, comp_mulBy, zpow_natCast]
-    exact h n hn hnN s
-  exact ⟨fun s ↦ by simpa using h 1 one_pos (by omega) s, hn 2 two_pos (by omega),
-    hn 3 three_pos (by omega)⟩
+  exact isTatePoint_of_forall_pow_left_ne_zero h4 (isFiberwiseInjective_zmod_iff.mp hφ)
+
+/-- For `N ≥ 4`, a point of naive exact order `N` is a Tate point. -/
+theorem IsOfNaiveExactOrder.isTatePoint {N : ℕ} {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hP : E.IsOfNaiveExactOrder P N) (hN : 4 ≤ N) : E.IsTatePoint P := by
+  have : NeZero N := ⟨by omega⟩
+  exact isTatePoint_of_forall_pow_left_ne_zero hN fun k hk hkN ↦
+    (isEmpty_equalizer_one_iff _).mp ((isOfNaiveExactOrder_iff_forall_lt.mp hP).2 k hk hkN)
 
 open MonObj in
 /-- **Every elliptic curve over a separably closed field has a Tate point**: a point `P` such that
@@ -797,10 +813,7 @@ theorem exists_isTatePoint {K : Type u} [Field K] [IsSepClosed K]
     exact one_ne_zero (α := K) (by linear_combination h5 - h4)
   have : NeZero N := ⟨by omega⟩
   obtain ⟨P, hP⟩ := E.exists_isOfNaiveExactOrder hN
-  have h := (isFiberwiseInjective_iff_isOfNaiveExactOrder
-    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP.pow_eq_one⟩)).mpr
-      (by rwa [zmodMonoidHomEquiv_symm_apply_ofAdd_one])
-  exact ⟨P, by simpa only [zmodMonoidHomEquiv_symm_apply_ofAdd_one] using h.isTatePoint h4⟩
+  exact ⟨P, hP.isTatePoint h4⟩
 
 /-- **The conditions of the Tate normal form are necessary.** An `S`-point `P` of an elliptic curve
 `E` over `S` is the pullback of the point `(0, 0)` of the universal Tate normal form along a
@@ -877,6 +890,20 @@ namespace UniversalTate
 
 open MonoidalCategory
 
+/-- **Base change of the point `(0, 0)`**: for `φ : ℤ[A, B][Δ⁻¹] →+* R`, the point `(0, 0)` of the
+Tate normal form over `R` with coefficients `φ(A)` and `φ(B)` lies over the point `(0, 0)` of the
+universal Tate normal form. -/
+theorem affineSection_zero_left_comp_projModelBaseChange {R : Type u} [CommRing R]
+    (φ : ULift.{u} UniversalTate.Ring →+* R) [(curveULift.map φ).IsElliptic]
+    (h : (curveULift.map φ).toAffine.Equation 0 0) :
+    ((curveULift.map φ).affineSection h).left ≫ (curveULift.map φ).toEllipticCurveGeomIso.hom ≫
+      curveULift.projModelBaseChange φ ≫ curveULift.toEllipticCurveGeomIso.inv =
+        Spec.map (CommRingCat.ofHom φ) ≫ pointHom.left := by
+  have hs : (curveULift.map φ).affineSection h =
+      (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) := by simp
+  rw [hs, ← pointsPullback_affineSection, pointHom_def]
+  exact EllipticCurveGeom.pointsPullback_left_comp _ _ _
+
 /-- The point `(0, 0)` of the universal Tate normal form is a Tate point: none of `(0, 0)`,
 `2 (0, 0)` and `3 (0, 0)` meets the zero section. -/
 theorem isTatePoint_pointHom : curveGeom.{u}.IsTatePoint pointHom := by
@@ -889,3 +916,28 @@ theorem isTatePoint_pointHom : curveGeom.{u}.IsTatePoint pointHom := by
 end UniversalTate
 
 end TauCeti.AlgebraicGeometry
+
+namespace WeierstrassCurve
+
+open MonoidalCategory
+
+/-- **Tate points in coordinates.** For an elliptic Weierstrass curve `W` over a commutative ring
+`R`, the section `[x : y : 1]` is a Tate point exactly when the values `ψ₂(x, y)` and `Ψ₃(x)` of the
+division polynomials are units of `R`. -/
+theorem isTatePoint_affineSection_iff {R : Type u} [CommRing R] {W : WeierstrassCurve R}
+    [W.IsElliptic] {x y : R} (h : W.toAffine.Equation x y) :
+    W.toEllipticCurveGeom.IsTatePoint (W.affineSection h) ↔
+      IsUnit (W.ψ₂.evalEval x y) ∧ IsUnit (W.Ψ₃.eval x) := by
+  have key (n : ℤ) : (∀ s : Spec (.of R),
+      ((W.affineSection h).left ≫ (W.toEllipticCurveGeom.mulBy n).left) s ≠
+        W.toEllipticCurveGeom.zero s) ↔ IsUnit ((W.ψ n).evalEval x y) := by
+    rw [isUnit_evalEval_ψ_iff h]
+    refine forall_congr' fun s ↦ not_congr ?_
+    rw [← Over.comp_left, EllipticCurveGeom.comp_mulBy,
+      affineSection_zpow_left_apply_eq_zero_iff_eq_projModelZero]
+  have h1 : ∀ s : Spec (.of R), (W.affineSection h).left s ≠ W.toEllipticCurveGeom.zero s := by
+    simpa using (key 1).mpr (by simp)
+  rw [EllipticCurveGeom.isTatePoint_iff, key 2, key 3, ψ_two, ψ_three, Polynomial.evalEval_C,
+    and_iff_right h1]
+
+end WeierstrassCurve

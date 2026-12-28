@@ -31,6 +31,8 @@ if `b` is true and for its inverse if `b` is false. So the inverse of the letter
 * `TauCeti.FreeGroup.InfiniteReducedWord.initial`: the element of the free group spelled by the
   first `n` letters. Its inverse deletes these letters
   (`TauCeti.FreeGroup.InfiniteReducedWord.inv_initial_smul`).
+* `FreeGroup.exists_forall_mul_initial_eq`: up to a shift of the
+  lengths, multiplication by `g` turns the initial parts of `ξ` into those of `g • ξ`.
 * `TauCeti.FreeGroup.InfiniteReducedWord.mk_smul_apply_of_ne`: in the product of a finite reduced
   word `w` and an infinite one, the letters of `w` that precede the place where the cancellation
   stops survive.
@@ -89,6 +91,16 @@ theorem const_apply (x : α × Bool) (n : ℕ) : const x n = x := (rfl)
 /-- Different letters give different constant words. -/
 theorem const_injective : Injective (const : α × Bool → InfiniteReducedWord α) :=
   fun x y h ↦ by simpa using DFunLike.congr_fun h 0
+
+/-- If there is at most one generator, every infinite reduced word is constant. -/
+theorem const_bijective_of_subsingleton [Subsingleton α] :
+    Bijective (const : α × Bool → InfiniteReducedWord α) := by
+  refine ⟨const_injective, fun ξ ↦ ⟨ξ 0, ext fun n ↦ ?_⟩⟩
+  rw [const_apply]
+  induction n with
+  | zero => rfl
+  | succ n ih => exact ih.trans (Prod.ext (Subsingleton.elim _ _)
+      (ξ.snd_eq_of_fst_eq n (Subsingleton.elim _ _)))
 
 /-- There are at least three infinite reduced words in at least two generators. -/
 theorem three_le_card [Nontrivial α] : 3 ≤ ENat.card (InfiniteReducedWord α) := by
@@ -237,6 +249,18 @@ theorem isReduced_map_range (ξ : InfiniteReducedWord α) (n : ℕ) :
   refine List.isChain_iff_getElem.2 fun i hi ↦ ?_
   simpa using ξ.snd_eq_of_fst_eq i
 
+/-- The reduced word of the element spelled by the first `n` letters consists of these letters. -/
+@[simp]
+theorem toWord_initial [DecidableEq α] (ξ : InfiniteReducedWord α) (n : ℕ) :
+    (ξ.initial n).toWord = (List.range n).map ξ := by
+  rw [initial_def, toWord_mk, (ξ.isReduced_map_range n).reduce_eq]
+
+/-- The element spelled by the first `n` letters has length `n`. -/
+@[simp]
+theorem norm_initial [DecidableEq α] (ξ : InfiniteReducedWord α) (n : ℕ) :
+    (ξ.initial n).norm = n := by
+  simp [norm]
+
 /-- An infinite reduced word is the product of its first `n` letters and the remaining word. -/
 @[simp]
 theorem initial_smul_drop (ξ : InfiniteReducedWord α) (n : ℕ) : ξ.initial n • ξ.drop n = ξ := by
@@ -257,6 +281,33 @@ theorem initial_smul_drop (ξ : InfiniteReducedWord α) (n : ℕ) : ξ.initial n
 theorem inv_initial_smul (ξ : InfiniteReducedWord α) (n : ℕ) :
     (ξ.initial n)⁻¹ • ξ = ξ.drop n := by
   rw [inv_smul_eq_iff, initial_smul_drop]
+
+/-- Multiplication by `g` turns the initial parts of `ξ`, from some place on, into the initial parts
+of `g • ξ`, with a fixed shift of the lengths. -/
+theorem _root_.FreeGroup.exists_forall_mul_initial_eq (g : FreeGroup α)
+    (ξ : InfiniteReducedWord α) :
+    ∃ a b, ∀ n, g * ξ.initial (n + a) = (g • ξ).initial (n + b) := by
+  have key (x : α × Bool) (ξ : InfiniteReducedWord α) :
+      ∃ a b, ∀ n, mk [x] * ξ.initial (n + a) = (mk [x] • ξ).initial (n + b) := by
+    by_cases h : ξ 0 = (x.1, !x.2)
+    · refine ⟨1, 0, fun n ↦ ?_⟩
+      induction n with
+      | zero => simp [initial_succ, h, ← inv_mk_singleton, -inv_mk]
+      | succ n ih => simp_all [initial_succ, ← mul_assoc, mk_singleton_smul_eq_drop h]
+    · refine ⟨0, 1, fun n ↦ ?_⟩
+      induction n with
+      | zero => simp [initial_succ, mk_singleton_smul_apply_zero h]
+      | succ n ih => simp_all [initial_succ, ← mul_assoc, mk_singleton_smul_apply_succ h]
+  induction g using FreeGroup.induction_on generalizing ξ with
+  | one => exact ⟨0, 0, by simp⟩
+  | of a => simpa only [mk_eq_of] using key (a, true) ξ
+  | inv_of a _ => simpa only [mk_eq_inv_of] using key (a, false) ξ
+  | mul g h hg hh =>
+    obtain ⟨a, b, hab⟩ := hh ξ
+    obtain ⟨c, d, hcd⟩ := hg (h • ξ)
+    refine ⟨c + a, b + d, fun n ↦ ?_⟩
+    simp only [mul_assoc, ← add_assoc, hab, mul_smul]
+    rw [Nat.add_right_comm, hcd]
 
 /-- If an infinite reduced word `η` starts with the inverse of `w`, all of `w` cancels in the
 product of `w` and `η`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
+public import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.Geometry.Manifold.Distribution.Flow
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -36,6 +37,8 @@ theorem for Lie algebroids.
 
 ## Main results
 
+* `TauCeti.LieAlgebroid.mfderivRank_le_finrank_anchorDistribution`: maps tangent to the anchor
+  distribution have rank at most that of the anchor.
 * `TauCeti.LieAlgebroid.exists_linearIndependent_anchorField_span_eq`: at every point there are
   compactly supported sections whose anchors there form a basis of the anchor distribution.
 * `TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`: flows of anchors of sections preserve
@@ -95,6 +98,18 @@ theorem anchorField_apply_mem_anchorDistribution (a : Cₛ^∞⟮I; F, V⟯) (x 
     A.anchorField a x ∈ A.anchorDistribution x := by
   rw [anchorField_apply]
   exact A.anchor_apply_mem_anchorDistribution x (a x)
+
+/-- The rank of a map whose derivative at `p` takes values in the anchor distribution is at most
+the rank of the anchor at its value. -/
+theorem mfderivRank_le_finrank_anchorDistribution {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {h : N → M} {p : N} [FiniteDimensional ℝ (A.anchorDistribution (h p))]
+    (hD : ∀ w, mfderiv J I h p w ∈ A.anchorDistribution (h p)) :
+    mfderivRank J I h p ≤ finrank ℝ (A.anchorDistribution (h p)) := by
+  rw [mfderivRank_def]
+  refine Submodule.finrank_mono ?_
+  rintro _ ⟨w, rfl⟩
+  exact hD w
 
 /-- The anchor distribution vanishes at a point exactly when the anchor does. -/
 theorem anchorDistribution_eq_bot_iff {x : M} : A.anchorDistribution x = ⊥ ↔ A.anchor x = 0 := by
