@@ -42,12 +42,16 @@ theorem exists_specialization_conj {k K H R : Type*} [Field k] [Field K] [Algebr
       ∀ x y : WithConv (H →ₐ[k] k),
         g * mapValue (Algebra.ofId k R) x * g⁻¹ = mapValue (Algebra.ofId k R) y →
           q * mapValue (Algebra.ofId k K) x * q⁻¹ = mapValue (Algebra.ofId k K) y := by
+  let := (algebraMap k R).commSemiringToCommRing
   let S := g.ofConv.range
   let s : WithConv (H →ₐ[k] S) := toConv g.ofConv.rangeRestrict
-  obtain ⟨(e : S →ₐ[k] K), he⟩ := TauCeti.exists_algHom_ker_le (K := K) g.ofConv
+  have : Algebra.FiniteType k S := .of_surjective g.ofConv.rangeRestrict
+    g.ofConv.rangeRestrict_surjective
+  obtain ⟨e⟩ := TauCeti.nonempty_algHom (k := k) (A := S) (K := K)
   refine ⟨mapValue e s, ?_, fun x y h ↦ ?_⟩
   · rw [mapValue_apply]
-    exact he
+    exact (AlgHom.ker_rangeRestrict g.ofConv).ge.trans
+      ((Ideal.ker_le_comap _).trans_eq (AlgHom.comap_ker e g.ofConv.rangeRestrict))
   · have hs : s * mapValue (Algebra.ofId k S) x * s⁻¹ = mapValue (Algebra.ofId k S) y := by
       apply mapValue_injective (φ := S.val) Subtype.val_injective
       have hg : mapValue S.val s = g := by

@@ -122,6 +122,8 @@ relations, for instance the rationalisation of a module over an integral group r
 * `TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_smul_top` and
   `TensorProduct.AlgebraTensorModule.ker_rTensor_mkQ_smul_top`: tensoring the quotient map by a
   scalar on either factor has kernel the multiples of that scalar.
+* `TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top`: tensoring the quotient map
+  `M → M ⧸ I M` by `N` has kernel `(I S) (N ⊗[R] M)`.
 * `TensorProduct.AlgebraTensorModule.tensorQuotientEquiv_comp_lTensor_mapQ`: Mathlib's
   `M ⊗[R] (N ⧸ n) ≃ (M ⊗[R] N) ⧸ (M ⊗ n)` is natural in the pair `(N, n)`.
 * `TensorProduct.AlgebraTensorModule.range_lTensor_subtype_smul_top_le`: the image of
@@ -592,6 +594,59 @@ namespace TensorProduct.AlgebraTensorModule
 open LinearMap
 open scoped Pointwise
 
+variable {R S N M : Type*} [CommRing R] [Ring S] [Algebra R S]
+  [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+  [AddCommGroup M] [Module R M]
+
+/-- If `I S ≤ J`, the image of `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)`. -/
+theorem range_lTensor_subtype_smul_top_le {I : Ideal R} {J : Ideal S}
+    (hIJ : I.map (algebraMap R S) ≤ J) :
+    range (AlgebraTensorModule.lTensor S N (I • ⊤ : Submodule R M).subtype) ≤
+      (J • ⊤ : Submodule S (N ⊗[R] M)) := by
+  rintro _ ⟨w, rfl⟩
+  induction w with
+  | add x z hx hz => rw [map_add]; exact add_mem hx hz
+  | tmul n v =>
+    obtain ⟨v, hv⟩ := v
+    rw [AlgebraTensorModule.lTensor_tmul, Submodule.subtype_apply, Submodule.coe_mk]
+    refine Submodule.smul_induction_on hv (fun a ha m _ ↦ ?_) (fun x z hx hz ↦ ?_)
+    · rw [tmul_smul, ← algebraMap_smul S a]
+      exact Submodule.smul_mem_smul (hIJ (Ideal.mem_map_of_mem _ ha)) trivial
+    · rw [tmul_add]
+      exact add_mem hx hz
+
+/-- Dividing `M` by an ideal `I` corresponds to dividing `N ⊗[R] M` by the extended ideal `I S`:
+the kernel of `𝟙 N ⊗ mkQ : N ⊗[R] M → N ⊗[R] (M ⧸ I M)` is `(I S) (N ⊗[R] M)`. -/
+theorem ker_lTensor_mkQ_ideal_smul_top (I : Ideal R) :
+    ker (AlgebraTensorModule.lTensor S N (I • ⊤ : Submodule R M).mkQ) =
+      (I.map (algebraMap R S) • ⊤ : Submodule S (N ⊗[R] M)) := by
+  refine le_antisymm (fun z hz ↦ ?_) (Submodule.smul_le.mpr fun a ha z _ ↦ ?_)
+  · obtain ⟨w, rfl⟩ := ((_root_.lTensor_exact N (LinearMap.exact_subtype_mkQ _)
+      (Submodule.mkQ_surjective _)) z).mp hz
+    exact range_lTensor_subtype_smul_top_le le_rfl ⟨w, rfl⟩
+  · rw [mem_ker, map_smul]
+    generalize AlgebraTensorModule.lTensor S N (I • ⊤ : Submodule R M).mkQ z = w
+    induction ha using Submodule.span_induction with
+    | mem _ hx =>
+      obtain ⟨r, hr, rfl⟩ := hx
+      rw [algebraMap_smul]
+      induction w with
+      | add a b ha hb => rw [smul_add, ha, hb, add_zero]
+      | tmul n q =>
+        obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective _ q
+        rw [← tmul_smul, ← map_smul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr
+          (Submodule.smul_mem_smul hr trivial), tmul_zero]
+    | zero => rw [zero_smul]
+    | add x y _ _ hx hy => rw [add_smul, hx, hy, add_zero]
+    | smul s x _ hx => rw [smul_eq_mul, mul_smul, hx, smul_zero]
+
+end TensorProduct.AlgebraTensorModule
+
+namespace TensorProduct.AlgebraTensorModule
+
+open LinearMap
+open scoped Pointwise
+
 variable {R S N M : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
   [AddCommGroup M] [Module R M]
@@ -636,30 +691,8 @@ of `𝟙 N ⊗ mkQ : N ⊗[R] M → N ⊗[R] (M ⧸ x M)` is `x (N ⊗[R] M)`. -
 theorem ker_lTensor_mkQ_smul_top (x : R) :
     ker (AlgebraTensorModule.lTensor S N (x • ⊤ : Submodule R M).mkQ) =
       (algebraMap R S x • ⊤ : Submodule S (N ⊗[R] M)) := by
-  ext z
-  rw [mem_ker]
-  constructor
-  · intro hz
-    obtain ⟨w, rfl⟩ := ((_root_.lTensor_exact N (LinearMap.exact_subtype_mkQ _)
-      (Submodule.mkQ_surjective _)) z).mp hz
-    clear hz
-    induction w with
-    | add a b ha hb => rw [map_add]; exact add_mem ha hb
-    | tmul n v =>
-      obtain ⟨v, hv⟩ := v
-      obtain ⟨m, -, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hv
-      rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, Submodule.coe_mk, tmul_smul,
-        ← algebraMap_smul S x]
-      exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  · intro hz
-    obtain ⟨z, -, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hz
-    rw [map_smul]
-    generalize AlgebraTensorModule.lTensor S N (x • ⊤ : Submodule R M).mkQ z = w
-    induction w with
-    | add a b ha hb => rw [smul_add, ha, hb, add_zero]
-    | tmul n p =>
-      rw [algebraMap_smul, ← tmul_smul,
-        Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator M x), tmul_zero]
+  rw [← Submodule.ideal_span_singleton_smul x ⊤, ker_lTensor_mkQ_ideal_smul_top, Ideal.map_span,
+    Set.image_singleton, Submodule.ideal_span_singleton_smul]
 
 /-- The kernel of `mkQ ⊗ 𝟙 M : N ⊗[R] M → (N ⧸ y N) ⊗[R] M` is `y (N ⊗[R] M)`. -/
 theorem ker_rTensor_mkQ_smul_top (y : S) :
@@ -674,23 +707,6 @@ theorem ker_rTensor_mkQ_smul_top (y : S) :
     ext w
     simp [Submodule.mem_smul_pointwise_iff_exists, h]
   rw [← hN, ker_rTensor_mkQ, hNM]
-
-/-- If `I S ≤ J`, the image of `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)`. -/
-theorem range_lTensor_subtype_smul_top_le {I : Ideal R} {J : Ideal S}
-    (hIJ : I.map (algebraMap R S) ≤ J) :
-    range (AlgebraTensorModule.lTensor S N (I • ⊤ : Submodule R M).subtype) ≤
-      (J • ⊤ : Submodule S (N ⊗[R] M)) := by
-  rintro _ ⟨w, rfl⟩
-  induction w with
-  | add x z hx hz => rw [map_add]; exact add_mem hx hz
-  | tmul n v =>
-    obtain ⟨v, hv⟩ := v
-    rw [AlgebraTensorModule.lTensor_tmul, Submodule.subtype_apply, Submodule.coe_mk]
-    refine Submodule.smul_induction_on hv (fun a ha m _ ↦ ?_) (fun x z hx hz ↦ ?_)
-    · rw [tmul_smul, ← algebraMap_smul S a]
-      exact Submodule.smul_mem_smul (hIJ (Ideal.mem_map_of_mem _ ha)) trivial
-    · rw [tmul_add]
-      exact add_mem hx hz
 
 end TensorProduct.AlgebraTensorModule
 
@@ -825,14 +841,13 @@ theorem baseChange_eq_top_iff_subsingleton (p : Submodule R M) :
 
 variable {A} in
 /-- For an ideal `J` of `R`, a tensor in `A ⊗[R] M` vanishes in `A ⊗[R] (M ⧸ J M)` if and only if it
-lies in `(J A) (A ⊗[R] M)`. For a single element of `R` this is
-`TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_smul_top`. -/
+lies in `(J A) (A ⊗[R] M)`. This is the case `N = A` of
+`TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top`. -/
 theorem lTensor_mkQ_smul_top_eq_zero_iff (J : Ideal R) (t : A ⊗[R] M) :
     (J • ⊤ : Submodule R M).mkQ.lTensor A t = 0 ↔
       t ∈ J.map (algebraMap R A) • (⊤ : Submodule A (A ⊗[R] M)) := by
-  rw [← baseChange_top, ← baseChange_smul,
-    lTensor_exact A (LinearMap.exact_subtype_mkQ _) (mkQ_surjective _) t]
-  simp [baseChange, LinearMap.baseChange_eq_lTensor]
+  rw [← TensorProduct.AlgebraTensorModule.coe_lTensor (A := A), ← LinearMap.mem_ker,
+    TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top]
 
 end Submodule
 

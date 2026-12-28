@@ -131,14 +131,6 @@ private theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeig
   exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _)
     (contMDiff_sphereHeight (n := n) v)
 
-/-- Forward in time, the height along a negative gradient trajectory stays at most its initial
-value. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) ≤
-      sphereHeight v x :=
-  mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (contMDiff_sphereHeight (n := n) v)
-    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht, ht⟩
-
 /-- **Negative gradient trajectories of the height function converge to the south pole.** For any
 `C¹` Riemannian metric on the sphere, the trajectory of `-grad h` through any point other than the
 north pole converges to the south pole. -/
@@ -155,7 +147,8 @@ theorem tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) :
     have hle : ∀ᶠ t in atTop, sphereHeight p (maximalIntegralCurve
         (-mgradient (𝓡 n) (sphereHeight p)) x t) ≤ sphereHeight p x := by
       filter_upwards [eventually_ge_atTop 0] with t ht
-      exact sphereHeight_maximalIntegralCurve_neg_mgradient_le (n := n) ht
+      exact ((contMDiff_sphereHeight (n := n) p).mdifferentiable one_ne_zero)
+        |>.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic ht
     exact absurd (le_of_tendsto ((hcont.tendsto p).comp hconv) hle)
       (sphereHeight_lt_self hx).not_ge
   · exact hconv
@@ -447,7 +440,10 @@ theorem exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient
     ring
   rw [hnorm, heq, mul_pow, Real.sq_sqrt hc.le]
   have : 0 ≤ R * Real.exp (-t) ^ 2 := by positivity
-  nlinarith [sphereHeight_maximalIntegralCurve_neg_mgradient_le (n := n) (v := v) (x := x) ht]
+  have hle : sphereHeight v (γ t) ≤ sphereHeight v x :=
+    ((contMDiff_sphereHeight (n := n) v).mdifferentiable one_ne_zero)
+      |>.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic ht
+  nlinarith
 
 /-- **No exponential rate faster than `exp (-t)`.** For the round metric, if `x` is not the south
 pole, then for every `μ > 1` the Riemannian distance from the trajectory of `-grad h` through `x` to

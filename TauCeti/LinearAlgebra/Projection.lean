@@ -62,6 +62,8 @@ remains injective.
   onto `p` along `q` and onto `q` along `p` are complementary idempotents.
 * `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
   of `v` onto `p` along `q` is `s`.
+* `Submodule.projection_mem_of_le`: if `q ≤ q'` and `IsCompl p q`, projecting onto `p` along `q`
+  maps `q'` into itself.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
@@ -250,6 +252,12 @@ theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl
     _ = p.projection q h ((v - s) + s) := by rw [sub_add_cancel]
     _ = s := by
       rw [map_add, projection_apply_of_mem_right _ hu, projection_apply_of_mem_left _ hs, zero_add]
+
+/-- If `q ≤ q'`, the projection onto `p` along `q` maps `q'` into itself, since
+`x - π x ∈ q ≤ q'`. -/
+theorem projection_mem_of_le {p q q' : Submodule R V} (h : IsCompl p q) (hq : q ≤ q')
+    {x : V} (hx : x ∈ q') : p.projection q h x ∈ q' :=
+  (sub_mem_iff_right q' hx).mp (hq (sub_projection_mem h x))
 
 /-- An additive homomorphism sending each summand into the corresponding summand
 commutes with the projections onto the first summands. -/

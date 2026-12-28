@@ -38,8 +38,8 @@ some `k`-point of `C`, provided the special fibre is reduced and of finite type 
   Nullstellensatz for finite-type algebras.
 * `TauCeti.exists_algHom_apply_ne_zero_of_not_isNilpotent`: a non-nilpotent element is nonzero at
   some algebraically closed point.
-* `TauCeti.exists_algHom_ker_le`: an algebra-valued point of a finite-type algebra specializes
-  through its image to a point over an algebraically closed extension.
+* `TauCeti.nonempty_algHom`: every nontrivial finite-type algebra has a point valued in
+  any algebraically closed extension of the ground field.
 * `TauCeti.forall_algHom_apply_eq_zero_iff_isNilpotent`: the common kernel of all algebraically
   closed points is the nilradical.
 * `TauCeti.eq_of_isIdempotentElem_of_forall_algHom_apply_eq`: two idempotents that agree at every
@@ -106,19 +106,12 @@ theorem exists_algHom_apply_ne_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpot
   (exists_algHom_apply_ne_zero_of_notMem_radical ⊥ (mt mem_nilradical.mp hx)).imp
     fun _ ↦ And.right
 
-/-- A point of a finite-type algebra over a nonzero commutative algebra specializes through
-its image to a point over any algebraically closed extension of the ground field. All
-equations that hold at the original point still hold at the specialization. -/
-theorem exists_algHom_ker_le {B R : Type*} [Semiring B] [Algebra k B] [Algebra.FiniteType k B]
-    [CommSemiring R] [Algebra k R] [Nontrivial R] (g : B →ₐ[k] R) :
-    ∃ e : g.range →ₐ[k] K, RingHom.ker g.toRingHom ≤
-      RingHom.ker (e.comp g.rangeRestrict).toRingHom := by
-  let := (algebraMap k R).commSemiringToCommRing
-  have : Algebra.FiniteType k g.range := .of_surjective g.rangeRestrict g.rangeRestrict_surjective
-  obtain ⟨e, _⟩ := exists_algHom_apply_ne_zero_of_not_isNilpotent
-    (k := k) (A := g.range) (K := K) (x := 1) not_isNilpotent_one
-  exact ⟨e, (AlgHom.ker_rangeRestrict g).ge.trans
-    ((Ideal.ker_le_comap _).trans_eq (AlgHom.comap_ker e g.rangeRestrict))⟩
+/-- A nontrivial finite-type commutative algebra over a field has a point valued
+in any algebraically closed extension of the ground field. -/
+theorem nonempty_algHom [Nontrivial A] : Nonempty (A →ₐ[k] K) := by
+  obtain ⟨f, _⟩ := exists_algHom_apply_ne_zero_of_not_isNilpotent
+    (k := k) (K := K) (x := (1 : A)) not_isNilpotent_one
+  exact ⟨f⟩
 
 /-- An element of a finite-type algebra over a field vanishes at every point valued in an
 algebraically closed extension exactly when it is nilpotent. Equivalently, the common kernel of

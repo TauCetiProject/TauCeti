@@ -88,7 +88,7 @@ theorem _root_.IsLocalDiffeomorph.exists_contMDiffSection_extension_along_collar
   let D := f ⁻¹' O ∩ (fun p ↦ TotalSpace.mk' F (f p) (a p)) ⁻¹' zeroSectionCompl F V
   have hD : IsOpen D :=
     (hO.preimage hf.contMDiff.continuous).inter
-      ((isOpen_zeroSectionCompl F V).preimage ha.continuous)
+      ((isOpen_zeroSectionCompl ℝ F V).preimage ha.continuous)
   have hD₀ (y : N) : (y, t₀) ∈ D := ⟨hKO (mem_range_self y), mem_zeroSectionCompl.2 (ha₀ y)⟩
   obtain ⟨_, W, -, hW, hu, hW₀, hWD⟩ := generalized_tube_lemma isCompact_univ isCompact_singleton hD
     (by rintro ⟨y, t⟩ ⟨-, rfl⟩; exact hD₀ y)
