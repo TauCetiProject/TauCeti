@@ -199,7 +199,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_finitePresent
   obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
   have : MorphismProperty.RespectsLeft @IsProper (MorphismProperty.isomorphisms Scheme.{u}) :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso.toRespectsLeft
-  obtain ⟨k, Z, p, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property j₀ @IsProper
+  obtain ⟨k, -, Z, p, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property j₀ @IsProper
     (fun {j} _ _ {Z} p hfp hqc _ hproper ↦ by
       have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace p
       exact exists_isProper_pullback_snd_of_isLimit_affine_noetherian A _ hc j p) f ‹_›
@@ -295,7 +295,7 @@ theorem exists_isPullback_of_isProper
       IsPullback a f f₀ (c.π.app i) := by
   have : MorphismProperty.RespectsLeft @IsProper (MorphismProperty.isomorphisms Scheme.{u}) :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso.toRespectsLeft
-  obtain ⟨i, X₀, f₀, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property i₀ @IsProper
+  obtain ⟨i, -, X₀, f₀, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property i₀ @IsProper
     (fun {_} _ _ {_} q _ _ _ _ ↦ hc.exists_isProper_pullback_snd q) f ‹_›
   exact ⟨i, X₀, f₀, hp, hfp, a, H⟩
 

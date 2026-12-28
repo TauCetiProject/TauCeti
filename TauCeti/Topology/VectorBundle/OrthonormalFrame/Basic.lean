@@ -371,15 +371,16 @@ theorem continuousOn_frame_symm_apply [ContinuousFiberNorm F E] [FiniteDimension
     (f y).frame.symm_apply_eq_sum_inner b (w y)
 
 /-- **The division of continuous families of frames is continuous.** For a bundle with continuous
-fibre norms and two families of frames `φ y`, `ψ y` of `E y`, both continuous on `U`, the unitary
-transformation `φ y⁻¹ ∘ ψ y` depends continuously on `y ∈ U`. -/
+fibre norms, a map `f : Y → B` and two families of frames `φ y`, `ψ y` of `E (f y)`, both continuous
+on `U`, the unitary transformation `φ y⁻¹ ∘ ψ y` depends continuously on `y ∈ U`. -/
 theorem continuousOn_frameDivision [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 V]
-    [CompleteSpace V] {U : Set B} {φ ψ : ∀ y, V ≃ₗᵢ[𝕜] E y}
-    (hφ : ContinuousOn (fun y ↦ (⟨y, φ y⟩ : OrthonormalFrameBundle 𝕜 F E V)) U)
-    (hψ : ContinuousOn (fun y ↦ (⟨y, ψ y⟩ : OrthonormalFrameBundle 𝕜 F E V)) U) :
+    [CompleteSpace V] {Y : Type*} [TopologicalSpace Y] {f : Y → B} {U : Set Y}
+    {φ ψ : ∀ y, V ≃ₗᵢ[𝕜] E (f y)}
+    (hφ : ContinuousOn (fun y ↦ (⟨f y, φ y⟩ : OrthonormalFrameBundle 𝕜 F E V)) U)
+    (hψ : ContinuousOn (fun y ↦ (⟨f y, ψ y⟩ : OrthonormalFrameBundle 𝕜 F E V)) U) :
     ContinuousOn (fun y ↦ frameDivision (φ y) (ψ y)) U := by
   refine Topology.IsInducing.subtypeVal.continuousOn_iff.2 (continuousOn_clm_apply.2 fun v ↦ ?_)
-  have hw : ContinuousOn (fun y ↦ (⟨y, ψ y v⟩ : TotalSpace F E)) U :=
+  have hw : ContinuousOn (fun y ↦ (⟨f y, ψ y v⟩ : TotalSpace F E)) U :=
     continuous_totalSpaceMk_frame_apply.comp_continuousOn (hψ.prodMk continuousOn_const) (s := U)
   simpa using continuousOn_frame_symm_apply hφ hw
 

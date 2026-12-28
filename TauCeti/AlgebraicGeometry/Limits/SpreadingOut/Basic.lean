@@ -95,7 +95,7 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_property
     (M.localizationAwaySpecConeIsLimit K).exists_isPullback_of_property
       (Opposite.op ∅) P (fun {_} _ _ {_} q _ _ _ hq ↦ hP q hq) (X := X)
   dsimp only [M.localizationAwaySpecCone_pt K] at desc
-  obtain ⟨t, Y, q, hfp, hqc, hqs, ht, a, h⟩ := desc p hp
+  obtain ⟨t, -, Y, q, hfp, hqc, hqs, ht, a, h⟩ := desc p hp
   obtain ⟨f, k, hk, Y', q', a', h₁⟩ := M.exists_localizationAway_of_stage K
     (fun A k ↦ ∃ (Y : Scheme.{u}) (q : Y ⟶ Spec (.of A)) (a : X ⟶ Y),
       LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ P q ∧
