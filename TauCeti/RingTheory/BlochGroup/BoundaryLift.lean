@@ -739,7 +739,7 @@ theorem map_torusHom_comp_inv_comp_rankTwoPointsToTorus (n : ℕ) :
 variable (F) in
 /-- For an infinite field, the homology of `GL₂(F)` with coefficients in the points of the
 projective line is that of the torus. -/
-theorem isIso_rankTwoPointsToTorus [Infinite F] (n : ℕ) : IsIso (rankTwoPointsToTorus F k n) := by
+instance isIso_rankTwoPointsToTorus [Infinite F] (n : ℕ) : IsIso (rankTwoPointsToTorus F k n) := by
   have := isIso_map_GL2Borel_torusHom (R := F) (k := k) k n
   have h := map_torusHom_comp_inv_comp_rankTwoPointsToTorus (F := F) k n
   rw [← Category.assoc] at h

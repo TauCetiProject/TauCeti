@@ -42,8 +42,9 @@ matrices has to have the homology of its torus.
 
 ## Main definitions
 
-* `TauCeti.groupHyperhomologyToBlochGroup`: the map `H₃(GL₂(F); C_*) → B(F)`, for every field.
-* `TauCeti.groupHomologyToBlochGroup`: the rank-two Bloch map `H₃(GL₂(F), ℤ) → B(F)`, for an
+* `TauCeti.rankTwoGroupHyperhomologyToBlochGroup`: the map `H₃(GL₂(F); C_*) → B(F)`, for every
+  field.
+* `TauCeti.rankTwoGroupHomologyToBlochGroup`: the rank-two Bloch map `H₃(GL₂(F), ℤ) → B(F)`, for an
   infinite field.
 
 ## Main results
@@ -53,9 +54,9 @@ matrices has to have the homology of its torus.
   points to the points is `1 - σ_*`.
 * `TauCeti.preBloch.exists_mem_transgression`: every class `x` of `P(F)` has a zigzag, whose end has
   the invariants `(∂x, -∂x)`.
-* `TauCeti.coe_groupHomologyToBlochGroup`: the composite of the rank-two Bloch map with the
+* `TauCeti.coe_rankTwoGroupHomologyToBlochGroup`: the composite of the rank-two Bloch map with the
   inclusion of `B(F)` in `P(F)` is the canonical map to the homology of the coinvariants.
-* `TauCeti.groupHomologyToBlochGroup_surjective`: the rank-two Bloch map is surjective.
+* `TauCeti.rankTwoGroupHomologyToBlochGroup_surjective`: the rank-two Bloch map is surjective.
 
 ## References
 
@@ -119,9 +120,9 @@ private lemma mk_rankTwoLiftCycle_mem_transgression {a b : Fˣ} (h : (a : F) + b
     ((coinvariantsHomologyThreeEquivPreBloch F).symm (preBlochSymbol (a : F)),
         π _ 2 (rankTwoLiftCycle ℤ h)) ∈
       transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) := by
-  refine mk_mem_transgression_iff.2 ⟨_, rankTwoLiftOne ℤ a b, rankTwoLiftTwo ℤ a b, _,
-    moduleCatCyclesToKer _ 2 1 (rankTwoLiftCycle ℤ h), d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h,
-    ?_, ?_, (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
+  refine mk_mem_groupHyperhomologyTransgression_iff.2 ⟨_, rankTwoLiftOne ℤ a b,
+    rankTwoLiftTwo ℤ a b, _, moduleCatCyclesToKer _ 2 1 (rankTwoLiftCycle ℤ h),
+    d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h, ?_, ?_, (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
       ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩).symm, ?_⟩
   · exact (zeroChainsToCoinvariants_homogeneousChain _ _).symm
   · exact (coe_moduleCatCyclesToKer ..).trans (iCycles_rankTwoLiftCycle ℤ h)
@@ -174,7 +175,6 @@ private lemma mem_range_homologyDifferential [Infinite F]
     (hθ : h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) = 0) :
     θ ∈ LinearMap.range (homologyDifferential ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 2).hom := by
   obtain ⟨ζ, hζ⟩ := (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).1 hθ
-  have := isIso_rankTwoPointsToTorus F ℤ 2
   refine ⟨(ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
       (stabilizerInftyZeroEquiv F) 2).inv ζ,
     (ModuleCat.mono_iff_injective (rankTwoPointsToTorus F ℤ 2)).1 inferInstance ?_⟩
@@ -186,7 +186,7 @@ variable (F) in
 /-- **The rank-two Bloch map on hyperhomology.** For every field `F`, the map from the
 hyperhomology `H₃(GL₂(F); C_*(ℙ¹(F)))` of the complex of ordered configurations to the homology
 `P(F)` of its coinvariants takes its values in the Bloch group `B(F)`. -/
-def groupHyperhomologyToBlochGroup :
+def rankTwoGroupHyperhomologyToBlochGroup :
     (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3 →+
       blochGroup F :=
   AddMonoidHom.codRestrict
@@ -203,9 +203,9 @@ def groupHyperhomologyToBlochGroup :
 /-- In the pre-Bloch group, the rank-two Bloch map on hyperhomology is the map to the homology of
 the coinvariants. -/
 @[simp]
-theorem coe_groupHyperhomologyToBlochGroup
+theorem coe_rankTwoGroupHyperhomologyToBlochGroup
     (y : (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3) :
-    (groupHyperhomologyToBlochGroup F y : preBloch F) =
+    (rankTwoGroupHyperhomologyToBlochGroup F y : preBloch F) =
       coinvariantsHomologyThreeEquivPreBloch F
         ((configurationComplex ℤ (GL (Fin 2) F) _).groupHyperhomologyToCoinvariants 3 y) :=
   (rfl)
@@ -213,8 +213,8 @@ theorem coe_groupHyperhomologyToBlochGroup
 variable (F) in
 /-- For an infinite field, every element of the Bloch group comes from the hyperhomology of the
 complex of ordered configurations. -/
-theorem groupHyperhomologyToBlochGroup_surjective [Infinite F] :
-    Function.Surjective (groupHyperhomologyToBlochGroup F) := by
+theorem rankTwoGroupHyperhomologyToBlochGroup_surjective [Infinite F] :
+    Function.Surjective (rankTwoGroupHyperhomologyToBlochGroup F) := by
   rintro ⟨x, hx⟩
   obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgression x
   rw [mem_blochGroup.1 hx, map_zero, neg_zero] at h
@@ -230,42 +230,44 @@ variable (F) in
 /-- **The rank-two Bloch map** `H₃(GL₂(F), ℤ) → B(F)` of an infinite field `F` (Weibel, K-book,
 Theorem VI.5.7). A class of `H₃(GL₂(F), ℤ)` is read in the hyperhomology of the complex of ordered
 configurations of points of `ℙ¹(F)`, which resolves `ℤ`, and is sent to the homology `P(F)` of the
-coinvariants of that complex, see `TauCeti.coe_groupHomologyToBlochGroup`. -/
-def groupHomologyToBlochGroup :
+coinvariants of that complex, see `TauCeti.coe_rankTwoGroupHomologyToBlochGroup`. -/
+def rankTwoGroupHomologyToBlochGroup :
     groupHomology (Rep.trivial ℤ (GL (Fin 2) F) ℤ) 3 →+ blochGroup F :=
-  (groupHyperhomologyToBlochGroup F).comp
+  (rankTwoGroupHyperhomologyToBlochGroup F).comp
     (inv (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3)).hom.toAddMonoidHom
 
 /-- The rank-two Bloch map is the map on hyperhomology, read through the augmentation. -/
 @[simp]
-theorem groupHomologyToBlochGroup_groupHyperhomologyAugmentation
+theorem rankTwoGroupHomologyToBlochGroup_groupHyperhomologyAugmentation
     (y : (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3) :
-    groupHomologyToBlochGroup F (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) _ 3 y) =
-      groupHyperhomologyToBlochGroup F y :=
-  congrArg (groupHyperhomologyToBlochGroup F)
+    rankTwoGroupHomologyToBlochGroup F (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) _ 3 y) =
+      rankTwoGroupHyperhomologyToBlochGroup F y :=
+  congrArg (rankTwoGroupHyperhomologyToBlochGroup F)
     (ConcreteCategory.congr_hom (IsIso.hom_inv_id (groupHyperhomologyAugmentation ℤ _ _ 3)) y)
 
 /-- Followed by the inclusion of the Bloch group in the pre-Bloch group, the rank-two Bloch map is
 the canonical map to the homology in degree three of the configurations of `ℙ¹(F)` modulo
 `GL₂(F)`, identified with `P(F)` by the cross-ratio. -/
 @[simp]
-theorem coe_groupHomologyToBlochGroup (y : groupHomology (Rep.trivial ℤ (GL (Fin 2) F) ℤ) 3) :
-    (groupHomologyToBlochGroup F y : preBloch F) =
+theorem coe_rankTwoGroupHomologyToBlochGroup
+    (y : groupHomology (Rep.trivial ℤ (GL (Fin 2) F) ℤ) 3) :
+    (rankTwoGroupHomologyToBlochGroup F y : preBloch F) =
       coinvariantsHomologyThreeEquivPreBloch F
         (groupHomologyToCoinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3 y) := by
   obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
     (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3)).1 inferInstance y
-  rw [groupHomologyToBlochGroup_groupHyperhomologyAugmentation, coe_groupHyperhomologyToBlochGroup]
+  rw [rankTwoGroupHomologyToBlochGroup_groupHyperhomologyAugmentation,
+    coe_rankTwoGroupHyperhomologyToBlochGroup]
   exact congrArg _ (ConcreteCategory.congr_hom
     (groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants ℤ _ _ 3) y).symm
 
 variable (F) in
 /-- **The rank-two Bloch map is surjective**: for an infinite field `F`, every element of the Bloch
 group comes from `H₃(GL₂(F), ℤ)`. -/
-theorem groupHomologyToBlochGroup_surjective :
-    Function.Surjective (groupHomologyToBlochGroup F) := fun x ↦
-  have ⟨y, hy⟩ := groupHyperhomologyToBlochGroup_surjective F x
-  ⟨_, (groupHomologyToBlochGroup_groupHyperhomologyAugmentation y).trans hy⟩
+theorem rankTwoGroupHomologyToBlochGroup_surjective :
+    Function.Surjective (rankTwoGroupHomologyToBlochGroup F) := fun x ↦
+  have ⟨y, hy⟩ := rankTwoGroupHyperhomologyToBlochGroup_surjective F x
+  ⟨_, (rankTwoGroupHomologyToBlochGroup_groupHyperhomologyAugmentation y).trans hy⟩
 
 end Infinite
 
