@@ -48,6 +48,9 @@ at every prime.
 * `TauCeti.EllipticFamily.isLarge_family_iff`: for a family cut out by local conditions on the
   invariants, largeness is `TauCeti.LocalConditions.IsLargeRel` for the bad loci
   `p² ∣ 4I³ - J²`.
+* `TauCeti.EllipticFamily.congruenceFamily_eq_inter_family` and
+  `TauCeti.EllipticFamily.congruenceFamily_nonzero_eq_family`: `F_Σ` is the sign condition
+  intersected with the family of `TauCeti.LocalConditions` given by the local sets `V p`.
 * `TauCeti.EllipticFamily.congruenceFamily_univ_nonzero` and
   `TauCeti.EllipticFamily.congruenceFamily_nonsingular_nonzero`: with no local condition beyond
   nonsingularity and no sign condition, `F_Σ` is the whole family.
@@ -212,6 +215,30 @@ theorem congruenceFamily_nonzero (V : (p : ℕ) → [Fact p.Prime] → Set (ℤ_
   refine ⟨fun hE ↦ hE.2, fun hE ↦ ⟨?_, hE⟩⟩
   rw [SignCondition.holds_nonzero, E.four_mul_invI_pow_three_sub_invJ_sq]
   exact mul_ne_zero (by norm_num) E.four_mul_a₄_pow_three_add_ne_zero
+
+/-- **`F_Σ` as a family cut out by local conditions.** `F_Σ` is the curves satisfying the sign
+condition inside the family of `TauCeti.LocalConditions` given by the local sets `V p` on the
+invariant pairs, indexed by `Nat.Primes`. -/
+theorem congruenceFamily_eq_inter_family (V : (p : ℕ) → [Fact p.Prime] → Set (ℤ_[p] × ℤ_[p]))
+    (s : SignCondition) :
+    congruenceFamily V s = {E | s.Holds (4 * E.invI ^ 3 - E.invJ ^ 2)} ∩
+      (⟨fun p ↦ V p⟩ : LocalConditions fun (p : Nat.Primes) (E : Carrier) ↦
+        ((E.invI : ℤ_[p]), (E.invJ : ℤ_[p]))).family := by
+  ext E
+  rw [mem_inter_iff, LocalConditions.mem_family]
+  exact and_congr Iff.rfl ⟨fun h p ↦ h p, fun h p _ ↦ h ⟨p, Fact.out⟩⟩
+
+/-- Without a sign condition, `F_Σ` is the family of `TauCeti.LocalConditions` given by the local
+sets `V p`, so `isLarge_family_iff` and the `TauCeti.LocalConditions` API apply to it. -/
+theorem congruenceFamily_nonzero_eq_family
+    (V : (p : ℕ) → [Fact p.Prime] → Set (ℤ_[p] × ℤ_[p])) :
+    congruenceFamily V .nonzero =
+      (⟨fun p ↦ V p⟩ : LocalConditions fun (p : Nat.Primes) (E : Carrier) ↦
+        ((E.invI : ℤ_[p]), (E.invJ : ℤ_[p]))).family := by
+  rw [congruenceFamily_nonzero]
+  ext E
+  rw [LocalConditions.mem_family]
+  exact ⟨fun h p ↦ h p, fun h p _ ↦ h ⟨p, Fact.out⟩⟩
 
 /-- With no local conditions and no sign condition, `F_Σ` is the whole family. -/
 theorem congruenceFamily_univ_nonzero :
