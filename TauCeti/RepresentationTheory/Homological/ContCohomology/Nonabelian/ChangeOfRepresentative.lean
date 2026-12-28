@@ -93,7 +93,6 @@ theorem Cocycle.ofTwistEquiv_mapEquiv_gaugeEquiv (z : Cocycle G (Twist c)) :
   simp [mul_assoc]
 
 /-- After passing to gauge classes, transport preserves the translation to `H¹(G, A)`. -/
-@[simp]
 theorem ofTwistEquiv_mapEquiv_gaugeEquiv (x : NonabelianH1 G (Twist c)) :
     ofTwistEquiv (b • c) (mapEquiv (Twist.gaugeEquiv c b) (Twist.gaugeEquiv_smul c b) x) =
       ofTwistEquiv c x := by
@@ -163,6 +162,7 @@ theorem eq_twistCongr_iff (h : mk c = mk d)
 
 /-- The pointed equivalence induced by conjugation is the canonical comparison.
 In particular the induced map on classes is independent of the gauge witness. -/
+@[simp]
 theorem mapEquiv_gaugeEquiv [ContinuousSMul G A] (c : Cocycle G A) (b : A) :
     mapEquiv (Twist.gaugeEquiv c b) (Twist.gaugeEquiv_smul c b) =
       twistCongr (mk_smul b c).symm := by
