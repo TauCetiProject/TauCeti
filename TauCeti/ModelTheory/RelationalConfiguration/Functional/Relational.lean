@@ -27,29 +27,6 @@ namespace TauCeti.FunctionalConfiguration
 
 variable {L : Language} [L.IsRelational] {V : Type*}
 
-/-- For a relational language, projecting to the relational part is a homeomorphism whose inverse
-adjoins the empty function table. -/
-def relHomeomorph [TopologicalSpace V] : FunctionalConfiguration L V ≃ₜ
-    RelationalConfiguration L V where
-  toFun := rel
-  invFun := mk isEmptyElim
-  left_inv F := rel_injective (rel_mk _ F.rel)
-  right_inv := rel_mk _
-  continuous_toFun := continuous_rel
-  continuous_invFun := continuous_mk continuous_const continuous_id
-
-/-- The homeomorphism forgetting the empty table reads the relational part. -/
-@[simp]
-theorem relHomeomorph_apply [TopologicalSpace V] (F : FunctionalConfiguration L V) :
-    relHomeomorph F = F.rel :=
-  (rfl)
-
-/-- The inverse homeomorphism adjoins the empty function table. -/
-@[simp]
-theorem relHomeomorph_symm_apply [TopologicalSpace V] (c : RelationalConfiguration L V) :
-    relHomeomorph.symm c = mk isEmptyElim c :=
-  (rfl)
-
 /-- For a relational language, graph coding transports the relational part along the canonical
 equivalence with the graph language. -/
 theorem graphCode_eq_onConfiguration (F : FunctionalConfiguration L V) :
