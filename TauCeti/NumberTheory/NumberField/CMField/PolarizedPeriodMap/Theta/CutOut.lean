@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.CutOutAt
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.GoodReduction
 public import TauCeti.RingTheory.MvPolynomial.CutOut
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Ranks
@@ -42,24 +43,31 @@ its ranks: the dimensions `σ_j` (`AddSubgroup.thetaRank`) of the theta function
   points covering the duals, with ranks `σ_j`.
 * `TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal_levelTorsion`: the reduced theta vectors are
   cut out by the level points.
+* `TauCeti.PolarizedPeriodMap.isCutOutAt_range_map`,
+  `TauCeti.PolarizedPeriodMap.isCutOutAt_range_map_levelTorsion`: scheme-level cut-out statement at
+  a `k`-point with linear systems whose homogeneous coordinates are the reduced coordinates at
+  covering points or level points.
+* `TauCeti.PolarizedPeriodMap.isCutOutAt_range_thetaCoord`: specialization to the trivial valuation
+  on `ℂ`, cutting out the complex theta vectors at a complex point.
 
 ## Provenance
 
 Adapted from `New.ThetaTori.ThetaTorus.isCutOutAt_reduction` and the lemmas before it
 (`surjective_map_homogeneous`, `IsSmallForm`, `isSmallForm_iff_forall_eval_map_eq_zero`,
 `isSmallForm_mul_X_pow_iff`, `finrank_imageMod_eq_thetaRanks`,
-`mem_iff_forall_eval_transition_eq_zero`) in `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean`
+`mem_iff_forall_eval_transition_eq_zero`) in `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean`,
+and `New.ThetaTori.ThetaTorus.isCutOutAt_range_thetaCoord` in
+`src/Lib/Shimura/ThetaModuli/FamilyFromPoints.lean`,
 of leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (lineage: grh-lean,
 https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-Here the statement is algebraic: it is about the ideal of the reduced vectors in a chart and
-the reduced coordinates at arbitrary covering points, not about line bundles on a scheme.
 -/
 
 public section
 
 noncomputable section
 
-open Module IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField MvPolynomial
+open AlgebraicGeometry TauCeti.AlgebraicGeometry Module IsDedekindDomain
+  IsDedekindDomain.FiniteAdeleRing NumberField MvPolynomial
 open scoped NNReal NumberField.AdeleRing
 
 namespace TauCeti.PolarizedPeriodMap
@@ -309,5 +317,90 @@ theorem isCutOut_chartIdeal_levelTorsion {k : Type*} [Field k] {φ : v.valuation
   isCutOut_chartIdeal hφ hG hϑ hϑ0 hq c D.exponentBound
     (pt := fun l : D.levelTorsion ↦ x.liftPoint l)
     (fun _ hj _ hu ↦ x.exists_liftPoint_levelTorsion_sub_mem_periodLattice hj hu) hp
+
+/-- **The reduced theta vectors are cut out at a point by linear systems.** Under the hypotheses of
+`TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal`, if `t` is a `k`-point of a scheme `S` at which
+linear systems `(L b, s b)` have homogeneous coordinates `φ ∘ p b`, then the ideals of
+`{φ ∘ q z : z ∈ V}` are cut out at `t` by the `(L b, s b)` with ranks `σ_j` up to `i`. -/
+theorem isCutOutAt_range_map.{u} {k : Type u} [Field k] {φ : v.valuationSubring →+* k}
+    (hφ : Function.Surjective φ)
+    (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
+      D.paddedNorm)
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
+    (hϑ0 : ϑ ≠ 0) {q : V → D.dualTorsion → v.valuationSubring}
+    (hq : ∀ z, ∃ s : ℂ, (∀ t, x.thetaCoord ϑ t z = s * q z t) ∧ ∃ t, IsUnit (q z t))
+    (i : ℕ) {I : Type*} {pt : I → V}
+    (hpt : ∀ j ≤ i, ∀ u ∈ (D.paddedNorm ^ j • x.form.riemannForm).dualSubmodule x.periodLattice,
+      ∃ b, pt b - u ∈ x.periodLattice)
+    {p : I → D.dualTorsion → v.valuationSubring}
+    (hp : ∀ b, ∃ s : ℂ, (∀ t, x.thetaCoord ϑ t (pt b) = s * p b t) ∧ ∃ t, IsUnit (p b t))
+    {S : Scheme.{u}} {t : Spec (.of k) ⟶ S} {L : I → InvertibleSheaf S}
+    {s : ∀ b, D.dualTorsion → Γ((L b).obj, ⊤)}
+    (ht : ∀ b, t.IsHomogeneousCoordinates (L b).obj (s b) fun j ↦
+      (Scheme.ΓSpecIso (.of k)).inv (φ (p b j))) :
+    t.IsCutOutAt D.paddedNorm i (D.dualTorsion.thetaRank D.paddedNorm) L s
+      (Set.range fun z j ↦ φ (q z j)) := by
+  rw [Scheme.Hom.isCutOutAt_iff_forall_isCutOut ht]
+  simp only [CategoryTheory.Iso.inv_hom_id_apply]
+  refine ⟨fun b ↦ ?_, fun c ↦ isCutOut_chartIdeal hφ hG hϑ hϑ0 hq c i hpt hp⟩
+  obtain ⟨_, _, j, hj⟩ := hp b
+  exact ⟨j, (hj.map φ).ne_zero⟩
+
+/-- **The reduced theta vectors are cut out at a point by the level-point linear systems.**
+Under the hypotheses of `TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal_levelTorsion`, if `t` is a
+`k`-point of a scheme `S` at which linear systems `(L l, s l)` have homogeneous coordinates
+`φ ∘ p l` for each level class `l`, then the ideals of `{φ ∘ q z : z ∈ V}` are cut out at `t` by
+the `(L l, s l)` with ranks `σ_j` up to the exponent bound of `D`. -/
+theorem isCutOutAt_range_map_levelTorsion.{u} {k : Type u} [Field k]
+    {φ : v.valuationSubring →+* k} (hφ : Function.Surjective φ)
+    (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
+      D.paddedNorm)
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
+    (hϑ0 : ϑ ≠ 0) {q : V → D.dualTorsion → v.valuationSubring}
+    (hq : ∀ z, ∃ s : ℂ, (∀ t, x.thetaCoord ϑ t z = s * q z t) ∧ ∃ t, IsUnit (q z t))
+    {p : D.levelTorsion → D.dualTorsion → v.valuationSubring}
+    (hp : ∀ l : D.levelTorsion, ∃ s : ℂ,
+      (∀ t, x.thetaCoord ϑ t (x.liftPoint l) = s * p l t) ∧ ∃ t, IsUnit (p l t))
+    {S : Scheme.{u}} {t : Spec (.of k) ⟶ S} {L : D.levelTorsion → InvertibleSheaf S}
+    {s : ∀ l, D.dualTorsion → Γ((L l).obj, ⊤)}
+    (ht : ∀ l, t.IsHomogeneousCoordinates (L l).obj (s l) fun j ↦
+      (Scheme.ΓSpecIso (.of k)).inv (φ (p l j))) :
+    t.IsCutOutAt D.paddedNorm D.exponentBound (D.dualTorsion.thetaRank D.paddedNorm) L s
+      (Set.range fun z j ↦ φ (q z j)) :=
+  isCutOutAt_range_map hφ hG hϑ hϑ0 hq D.exponentBound
+    (pt := fun l : D.levelTorsion ↦ x.liftPoint l)
+    (fun _ hj _ hu ↦ x.exists_liftPoint_levelTorsion_sub_mem_periodLattice hj hu) hp ht
+
+/-- **The complex theta vectors are cut out at a complex point by the level-point linear systems.**
+Specializing `TauCeti.PolarizedPeriodMap.isCutOutAt_range_map_levelTorsion` to the trivial
+valuation on `ℂ`, if `t` is a `ℂ`-point of a scheme `S` at which linear systems `(L l, s l)` have
+homogeneous coordinates `(θ_j (a_l))_j` for each level class `l`, then the ideals of
+`{(θ_j (z))_j : z ∈ V}` are cut out at `t` by the `(L l, s l)` with ranks `σ_j` up to the
+exponent bound of `D`. -/
+theorem isCutOutAt_range_thetaCoord
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
+    (hϑ0 : ϑ ≠ 0) {S : Scheme.{0}} {t : Spec (.of ℂ) ⟶ S}
+    {L : D.levelTorsion → InvertibleSheaf S} {s : ∀ l, D.dualTorsion → Γ((L l).obj, ⊤)}
+    (ht : ∀ l, t.IsHomogeneousCoordinates (L l).obj (s l) fun j ↦
+      (Scheme.ΓSpecIso (.of ℂ)).inv (x.thetaCoord ϑ j (x.liftPoint l))) :
+    t.IsCutOutAt D.paddedNorm D.exponentBound (D.dualTorsion.thetaRank D.paddedNorm) L s
+      (Set.range fun z j ↦ x.thetaCoord ϑ j z) := by
+  have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
+  let φ : (1 : Valuation ℂ ℝ≥0).valuationSubring →+* ℂ :=
+    (1 : Valuation ℂ ℝ≥0).valuationSubring.subtype
+  have hmem (c : ℂ) : c ∈ (1 : Valuation ℂ ℝ≥0).valuationSubring := by
+    simp [Valuation.one_apply_le_one]
+  have hφ : Function.Surjective φ := fun c ↦ ⟨⟨c, hmem c⟩, rfl⟩
+  have hcoords (z : V) : ∃ r : ℂ,
+      (∀ j, x.thetaCoord ϑ j z = r * (⟨x.thetaCoord ϑ j z, hmem _⟩ :
+        (1 : Valuation ℂ ℝ≥0).valuationSubring)) ∧
+      ∃ j, IsUnit (⟨x.thetaCoord ϑ j z, hmem _⟩ :
+        (1 : Valuation ℂ ℝ≥0).valuationSubring) := by
+    obtain ⟨j, hj⟩ := exists_thetaCoord_apply_ne_zero hϑ₀ hϑ0 z
+    refine ⟨1, fun _ ↦ (one_mul _).symm, j, ?_⟩
+    exact isUnit_iff_exists_inv.mpr ⟨⟨(x.thetaCoord ϑ j z)⁻¹, hmem _⟩,
+      Subtype.ext (mul_inv_cancel₀ hj)⟩
+  exact isCutOutAt_range_map_levelTorsion (v := 1) hφ x.hasGoodReduction_one hϑ hϑ0
+    hcoords (fun l ↦ hcoords (x.liftPoint l)) ht
 
 end TauCeti.PolarizedPeriodMap
