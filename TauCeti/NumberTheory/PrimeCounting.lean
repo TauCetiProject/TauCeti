@@ -347,3 +347,60 @@ theorem tendsto_prod_primesLE_filter_notMem_iff {G₀ : Type*} [CommGroupWithZer
 end FiniteDeletion
 
 end Nat
+
+namespace TauCeti
+
+open Nat
+
+/-- A uniform bound on consecutive gaps of an infinite subset of the natural
+numbers gives a point in each of `(x-M,x]` and `(x,x+M]`. Only gaps starting in
+`[b,x]` are needed, provided that this interval contains a point of the set. -/
+theorem exists_mem_Ioc_of_nth_gap_le {P : ℕ → Prop} (hP : (Set.ofPred P).Infinite)
+    {b x M : ℝ} (hstart : ∃ r : ℕ, P r ∧ b ≤ r ∧ (r : ℝ) ≤ x)
+    (hgap : ∀ n : ℕ, b ≤ (nth P n : ℝ) → (nth P n : ℝ) ≤ x →
+      (nth P (n + 1) : ℝ) - nth P n ≤ M) :
+    (∃ p : ℕ, P p ∧ x - M < p ∧ (p : ℝ) ≤ x) ∧
+    (∃ q : ℕ, P q ∧ x < q ∧ (q : ℝ) ≤ x + M) := by
+  classical
+  obtain ⟨r, hr, hbr, hrx⟩ := hstart
+  obtain ⟨n, hn, hp', hq'⟩ := (nth_strictMono hP).tendsto_atTop.exists_le_lt_succ
+    (a := count P r) (x := ⌊x⌋₊) (by rw [nth_count hr]; exact le_floor hrx)
+  have hpx := (le_floor_iff ((cast_nonneg r).trans hrx)).mp hp'
+  have hxq : x < (nth P (n + 1) : ℝ) :=
+    (lt_floor_add_one x).trans_le (by exact_mod_cast hq')
+  have hp : b ≤ (nth P n : ℝ) :=
+    hbr.trans (cast_le.mpr ((nth_count hr).ge.trans (nth_monotone hP hn)))
+  have h := hgap n hp hpx
+  exact ⟨⟨_, nth_mem_of_infinite hP n, by linarith, hpx⟩,
+    ⟨_, nth_mem_of_infinite hP (n + 1), hxq, by linarith⟩⟩
+
+/-- If an interval of length `K g(x)` contains more than `f(x)` primes for
+all sufficiently large `x`, a single larger constant works for all `x ≥ 2`,
+provided that `f` is increasing and `g` is bounded below by a positive constant
+there. Use the interval at the threshold to cover smaller starting points. -/
+theorem extend_primeCounting_lower {f g : ℝ → ℝ} {K c : ℝ}
+    (hf : MonotoneOn f (Set.Ici 2)) (hc : 0 < c) (hg : ∀ x : ℝ, 2 ≤ x → c ≤ g x)
+    (hK : 0 < K)
+    (h : ∀ᶠ x : ℝ in atTop, f x <
+      (primeCounting ⌊x + K * g x⌋₊ : ℝ) - primeCounting ⌊x⌋₊) :
+    ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x → f x <
+      (primeCounting ⌊x + C * g x⌋₊ : ℝ) - primeCounting ⌊x⌋₊ := by
+  obtain ⟨X, hX⟩ := eventually_atTop.1 h
+  let B := X + K * g X
+  let C := max K (B / c)
+  have hC : 0 < C := hK.trans_le (le_max_left _ _)
+  refine ⟨C, hC, fun x hx ↦ ?_⟩
+  have hg₀ := hc.trans_le (hg x hx)
+  rcases le_total X x with h₁ | h₁
+  · refine (hX x h₁).trans_le (sub_le_sub_right ?_ _)
+    exact cast_le.mpr (monotone_primeCounting (floor_mono (add_le_add_right
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hg₀.le) _)))
+  · have hB : B ≤ x + C * g x :=
+      ((div_le_iff₀ hc).mp (le_max_right _ _)).trans
+        ((mul_le_mul_of_nonneg_left (hg x hx) hC.le).trans
+          (le_add_of_nonneg_left (by linarith)))
+    refine (hf hx (hx.trans h₁) h₁).trans_lt ((hX X le_rfl).trans_le ?_)
+    exact sub_le_sub (cast_le.mpr (monotone_primeCounting (floor_mono hB)))
+      (cast_le.mpr (monotone_primeCounting (floor_mono h₁)))
+
+end TauCeti
