@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.Real
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Moments of the square-root symmetrization
@@ -20,8 +20,6 @@ moment of order `2 n` is the moment of order `n` of `μ`. This turns a Stieltjes
 
 ## Main results
 
-* `MeasureTheory.Integrable.sqrt_pow`: for a finite measure, integrability of `f ^ n` for a real
-  function `f` gives integrability of `√f ^ n`.
 * `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization_iff`,
   `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization`: `x ^ n` is integrable against the
   symmetrization exactly when `√x ^ n` is integrable against the measure, so the symmetrization of
@@ -43,21 +41,6 @@ The proofs are adapted from B. Braams, `lean-CKMA`
 public section
 
 open MeasureTheory
-
-/-- For a finite measure and an almost everywhere strongly measurable real function `f`,
-integrability of `f ^ n` implies integrability of `√f ^ n`. -/
-theorem MeasureTheory.Integrable.sqrt_pow {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-    [IsFiniteMeasure μ] {f : α → ℝ} {n : ℕ} (hf : AEStronglyMeasurable f μ)
-    (hn : Integrable (fun x ↦ f x ^ n) μ) : Integrable (fun x ↦ √(f x) ^ n) μ := by
-  refine ((integrable_const (1 : ℝ)).add hn.norm).mono'
-    ((Real.continuous_sqrt.comp_aestronglyMeasurable hf).pow n) (.of_forall fun x ↦ ?_)
-  have h0 : 0 ≤ √(f x) := Real.sqrt_nonneg _
-  simp only [norm_pow, Real.norm_eq_abs, abs_of_nonneg h0, Pi.add_apply]
-  rcases le_total √(f x) 1 with h1 | h1
-  · exact (pow_le_one₀ h0 h1).trans (le_add_of_nonneg_right (by positivity))
-  · have hx : √(f x) ≤ |f x| := by
-      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self (f x)]
-    exact (pow_le_pow_left₀ h0 hx n).trans (le_add_of_nonneg_left zero_le_one)
 
 namespace MeasureTheory.Measure
 
