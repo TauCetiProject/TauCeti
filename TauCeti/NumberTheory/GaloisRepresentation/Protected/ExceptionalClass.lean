@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GaloisRepresentation.Protected
+public import TauCeti.NumberTheory.GaloisRepresentation.Protected.Duality
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.UnipotentDetection
 
@@ -35,6 +35,26 @@ is nontrivial and unipotent. So this is the detection theorem
 `TauCeti.ContCohomology.eq_zero_of_explicitRes1_ker_inf_ker_eq_zero_of_range_eq_range_mapGL`,
 read at a protected place.
 
+Dual Selmer groups impose at a protected place the dual condition `L_v^⊥` on classes of
+`H¹(G, M(1))`: the localization pairs to zero under local Tate duality with the tangent line
+`L_v` of the unipotent-inertia condition. Over a finite extension `K` of `ℚ_ℓ` with `ℓ ≠ p`, and
+for `ρ ∘ φ` locally constant, `L_v^⊥` is the unramified subgroup
+(`MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`), so a
+class satisfies the dual condition exactly when it vanishes on `φ(I_K)`
+(`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`). When `M(1)`
+is identified with `ad⁰ ρ`, as the trace form does when the base contains the `p`-th roots of
+unity (`TauCeti.adZeroKummerDual`), the classes satisfying the dual condition and vanishing on
+`ker ρ ∩ ker χ` are therefore zero
+(`MonoidHom.IsProtectedAt.eq_zero_of_explicitRes1_eq_zero_of_forall_dualityMap1_eq_zero`).
+
+## Main results
+
+* `MonoidHom.IsProtectedAt.eq_zero_of_explicitRes1_eq_zero_of_explicitMap1_mem_unramifiedH1`:
+  exceptional classes ramify at protected places.
+* `MonoidHom.IsProtectedAt.eq_zero_of_explicitRes1_eq_zero_of_forall_dualityMap1_eq_zero`: classes
+  of `H¹(G, M(1))` satisfying `L_v^⊥` at a protected place and vanishing on `ker ρ ∩ ker χ` are
+  zero.
+
 ## References
 
 * CaptainSude (pseudonymous), *Every elliptic curve over a CM number field is modular*,
@@ -44,7 +64,7 @@ read at a protected place.
 public section
 
 open Matrix TauCeti TauCeti.ContCohomology
-open scoped MatrixGroups
+open scoped DualNumber MatrixGroups ValuativeRel
 
 namespace MonoidHom.IsProtectedAt
 
@@ -87,5 +107,69 @@ theorem eq_zero_of_explicitRes1_eq_zero_of_explicitMap1_mem_unramifiedH1
   exact eq_zero_of_explicitRes1_ker_inf_ker_eq_zero_of_range_eq_range_mapGL hp2 ρ hf Q hρ ψ hψ χ
     (by rw [Ne, Subgroup.map_eq_bot_iff]; exact h.not_le_ker) h.isNilpotent_sub_one hx
     ((φ.explicitMap1_mem_unramifiedH1_iff hg hgc hequiv).1 hxv)
+
+section DualCondition
+
+variable {G : Type u} [Group G] [TopologicalSpace G] {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
+  [CharP k p] {ρ : G →* GL (Fin 2) k}
+  {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {φ : AbsoluteGaloisGroup K →ₜ* G}
+  (h : (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)).IsProtectedAt (inertiaSubgroup K))
+  (hc : IsLocallyConstant (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)))
+  (hp : p.Coprime (ringChar 𝓀[K])) (h2 : (2 : k) ≠ 0)
+  {Mv : Type} [AddCommGroup Mv] [TopologicalSpace Mv] [DiscreteTopology Mv]
+  [DistribMulAction (AbsoluteGaloisGroup K) Mv] [ContinuousSMul (AbsoluteGaloisGroup K) Mv]
+  {ψv : Mv ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  (hψv : ∀ (σ : Field.absoluteGaloisGroup K) (m : Mv),
+    ψv (absoluteGaloisGroupRestrictEquiv K σ • m) =
+      adZeroRepresentation (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+        (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)) σ (ψv m))
+  {M : Type v} [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [ContinuousSMul G M]
+  {g : M →+ InternalHom (AbsoluteGaloisGroup K) Mv (KummerCoeff K p)} (hg : Function.Bijective g)
+  (hgc : Continuous g) (hequiv : ∀ (σ : AbsoluteGaloisGroup K) (m : M), g (φ σ • m) = σ • g m)
+
+include h hc hp h2 hψv hg
+
+/-- **Classes satisfying the dual condition at a protected place.** Let `ρ : G →* GL₂(k)` have
+image conjugate to `SL(2, 𝔽_p)` after an injective change of coefficients `f : k →+* A` to an
+`𝔽_p`-algebra, with `k` a field of characteristic `p` in which `2 ≠ 0`. Let `M` be a `G`-module
+identified with `ad⁰ ρ` by `ψ`, for instance `M(1)` when the base contains the `p`-th roots of
+unity, and `χ` an abelian character of `G`. Let `φ : G_K → G` come from a finite extension `K` of
+`ℚ_ℓ` with `p` prime to `ℓ` and `ρ ∘ φ` locally constant and protected, and `g : M → Hom(M_v, μ_p)`
+a continuous compatible bijection, with `M_v ≅ ad⁰ (ρ ∘ φ)` finite. Then a class of `H¹(G, M)`
+that restricts to zero on `ker ρ ∩ ker χ` and whose localization along `(φ, g)` satisfies the dual
+condition `L_v^⊥` is zero. -/
+theorem eq_zero_of_explicitRes1_eq_zero_of_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite Mv] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    {A : Type*} [CommRing A] [Algebra (ZMod p) A] {f : k →+* A} (hf : Function.Injective f)
+    (Q : GL (Fin 2) A)
+    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
+      (SpecialLinearGroup.mapGL A : SL(2, ZMod p) →* GL (Fin 2) A).range)
+    (ψ : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k))
+    (hψ : ∀ (σ : G) (m : M), ψ (σ • m) = adZeroRepresentation ρ σ (ψ m))
+    {C : Type*} [Group C] [IsMulCommutative C] (χ : G →* C) {x : H1 G M}
+    (hx : explicitRes1 G M (ρ.ker ⊓ χ.ker) x = 0)
+    (hxv : ∀ c : Z1 (AbsoluteGaloisGroup K) Mv,
+      ((firstOrderMatrix (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+          (absoluteGaloisGroupRestrictEquiv K).toMonoidHom) τ)
+        (ψv ((c : AbsoluteGaloisGroup K → Mv)
+          (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+            Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+        dualityMap1 (AbsoluteGaloisGroup K) Mv (KummerCoeff K p) c
+          (explicitMap1 G M (AbsoluteGaloisGroup K) _ φ g hgc hequiv x) = 0) :
+    x = 0 := by
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    exact h2 (by exact_mod_cast CharP.cast_eq_zero k 2)
+  -- The dual condition `L_v^⊥` is unramifiedness, by local Tate duality at a protected place.
+  exact h.eq_zero_of_explicitRes1_eq_zero_of_explicitMap1_mem_unramifiedH1 hp2 hf Q hρ ψ hψ χ hg
+    hgc hequiv hx
+    ((h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψv ℓ hτ _).2 hxv)
+
+end DualCondition
 
 end MonoidHom.IsProtectedAt
