@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.InvariantForm
 import TauCeti.Algebra.Lie.KacMoody.Cobracket
 import TauCeti.Algebra.Lie.KacMoody.Integrable
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
-import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -305,8 +305,8 @@ private theorem eq_zero_of_mem_positiveTensor {α : Dual K H}
     (iSupIndep_rootSpace R).iSup₂_inf_iSup_eq_iSup₂ (fun _ => inf_le_right) (· ∈ S)] at hle
   have hbot : N = ⊥ := le_bot_iff.1 (hle.trans (iSup₂_le fun β hβ => by
     rw [hα β hβ.1.1 hβ.1.2 hβ.2.1 hβ.2.2]))
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero (id : Dual K _ → Dual K _)
-    (fun n hn => (Module.forall_dual_apply_eq_zero_iff K n).1 hn) w fun φ => ?_
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ => ?_
+  rw [map_zero]
   exact (Submodule.mem_bot K).1 (hbot ▸ ⟨φ, rfl⟩)
 
 /-- The radical contains no root vector of weight `αᵢ`. -/

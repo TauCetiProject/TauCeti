@@ -651,11 +651,8 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCarta
     {J : LieIdeal K (PresentedLieAlgebra R)}
     (hJ : Disjoint J.toSubmodule (cartanSubalgebra R).toSubmodule) :
     J.toSubmodule ≤ LinearMap.ker Φ := by
-  have hgr := J.toSubmodule.inf_iSup_iInf_eigenspace
-    (f := fun h => ad K (PresentedLieAlgebra R) (cartanElement R h))
-    (fun h _ hm => J.lie_mem hm) (DFunLike.coe : Dual K H → H → K)
-  simp_rw [← rootSpace_def] at hgr
-  rw [iSup_rootSpace_eq_top, inf_top_eq] at hgr
+  have hgr := J.inf_iSup_kacMoodyWeightSpace
+  simp only [weightSpace_eq_rootSpace, iSup_rootSpace_eq_top, inf_top_eq] at hgr
   rw [hgr]
   refine iSup_le fun α x ⟨hxJ, hx⟩ => hΦ.mem_ker_of_mem_kacMoodyRootSpace hx fun y hy => ?_
   rw [← rootSpace_zero_eq] at hJ

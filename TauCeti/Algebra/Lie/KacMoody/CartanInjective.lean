@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.KacMoody.Basic
 import Mathlib.Algebra.FreeMonoid.Basic
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.Sl2.WeightString
 import TauCeti.Algebra.Lie.ToEndPow
