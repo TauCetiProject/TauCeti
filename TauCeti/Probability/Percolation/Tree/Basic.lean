@@ -233,11 +233,6 @@ theorem measurableSet_setOf_mem_rootCluster (x : List ℕ) :
     measurable_const.imp <| measurable_const.imp <| measurable_set_mem y
 
 variable (T) in
-/-- The open cluster is a measurable function of the configuration. -/
-@[fun_prop] theorem measurable_rootCluster : Measurable T.rootCluster :=
-  measurable_set_iff.2 fun x ↦ measurableSet_setOfPred.1 (measurableSet_setOf_mem_rootCluster x)
-
-variable (T) in
 /-- The event that the open cluster of the root has a vertex of depth `n`. -/
 def reachLevel (n : ℕ) : Set (Set (List ℕ)) :=
   {ω | ∃ x ∈ T.rootCluster ω, x.length = n}
