@@ -112,9 +112,8 @@ theorem relGowersNorm_const (hk : k ≠ 0) (hQ : Q.Nonempty) (c : ℂ) :
     relGowersNorm k Q (fun _ ↦ c) = ‖c‖ := by
   have := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hk)
   have hc : (#(Q.cubes k) : ℂ) ≠ 0 := by simpa using hQ.ne_empty
-  rw [relGowersNorm, relGowersInner, sum_const, prod_conjPow, nsmul_eq_mul,
-    mul_div_cancel_left₀ _ hc, Fintype.card_fin, ← Complex.ofReal_pow, Complex.ofReal_re]
-  exact mod_cast Real.pow_rpow_inv_natCast (norm_nonneg c) (pow_ne_zero k two_ne_zero)
+  simpa [relGowersNorm, relGowersInner, prod_conjPow, hc, ← Complex.ofReal_pow] using
+    Real.pow_rpow_inv_natCast (norm_nonneg c) (pow_ne_zero k two_ne_zero)
 
 /-- On a nonempty set, the Gowers norms of the constant function `1` are `1`, in every
 dimension. -/
@@ -136,9 +135,9 @@ theorem relGowersInner_one_eq_expect_mul_conj_expect (F : (Fin 1 → Bool) → A
 /-- In dimension one, the Gowers norm on `Q` is the absolute value of the average over `Q`. -/
 theorem relGowersNorm_one_eq_norm_expect (f : A → ℂ) :
     relGowersNorm 1 Q f = ‖𝔼 x ∈ Q, f x‖ := by
-  rw [relGowersNorm, relGowersInner_one_eq_expect_mul_conj_expect, Complex.mul_conj',
-    ← Complex.ofReal_pow, Complex.ofReal_re, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-  norm_num
+  simpa [relGowersNorm, relGowersInner_one_eq_expect_mul_conj_expect, Complex.mul_conj',
+    ← Complex.ofReal_pow] using
+    Real.pow_rpow_inv_natCast (norm_nonneg (𝔼 x ∈ Q, f x)) two_ne_zero
 
 /-! ### Splitting off the first direction, and positivity -/
 
