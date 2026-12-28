@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.LinearAlgebra.PELDatum.Rational
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # The centralizer algebra of a rational PEL datum
