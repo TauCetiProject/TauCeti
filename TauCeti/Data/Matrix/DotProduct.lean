@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
@@ -46,7 +47,11 @@ pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`; so the pairing of `G * J` is invari
 `(A, B)` when `J * B = C * J`, `G * C = Pᵀ * G` and `P * A = 1`. Pairing a finite sum
 `∑ j ∈ s, A j *ᵥ w j` with `u`
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
-with its diagonal removed is its sum over ordered off-diagonal pairs.
+with its diagonal removed is its sum over ordered off-diagonal pairs. For a symmetric matrix `M`
+over a commutative ring and vectors `a`, `ψ`, the form of `M` at the entrywise product `a ψ`
+differs from `(a a ψ)ᵀ M ψ` by half of `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y`; when `M ψ = θ ψ`, the
+first form is `θ` times the squared norm of `a ψ`, and the signs of the terms control the form of
+`M` on vectors `a ψ`.
 
 A skew-symmetric matrix `x` is skew-adjoint for the dot product, `a ⬝ᵥ x b = -(x a ⬝ᵥ b)`, and
 over a domain in which `2 ≠ 0` it satisfies `v ⬝ᵥ x v = 0`, so its
@@ -76,6 +81,8 @@ the same affine change of the bilinear form of `A`.
 * `Matrix.sum_mulVec_dotProduct`: `(∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`.
 * `Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag`: the zero-diagonal part of a matrix
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
+* `Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`: for symmetric `M`,
+  `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y = 2 ((a a ψ)ᵀ M ψ - (a ψ)ᵀ M (a ψ))`.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
 * `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
@@ -354,6 +361,34 @@ theorem dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {𝕜 : Type*} [DecidableE
   rw [he, ← Finset.sum_offDiag_eq_sum_product _ fun a _ ↦ by simp [f]]
   exact Finset.sum_congr rfl fun _ hp ↦ by
     simp only [f, Matrix.sub_apply, diagonal_apply_ne _ (Finset.mem_offDiag.mp hp).2.2, sub_zero]
+
+omit [Fintype m] in
+/-- **The form of a symmetric matrix at a product.** For a symmetric matrix `M` over a commutative
+ring and vectors `a`, `ψ`, the sum `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` is twice the difference
+between `(a a ψ)ᵀ M ψ` and the form `(a ψ)ᵀ M (a ψ)` of `M` at the entrywise product `a ψ`. When
+`M ψ = θ ψ`, the first term is `θ` times the squared norm of `a ψ`. -/
+theorem IsSymm.sum_sum_mul_sub_sq_mul_mul {R : Type*} [CommRing R] {M : Matrix n n R}
+    (hM : M.IsSymm) (a ψ : n → R) :
+    ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      2 * ((a * a * ψ) ⬝ᵥ M *ᵥ ψ - (a * ψ) ⬝ᵥ M *ᵥ (a * ψ)) := by
+  -- The terms `a y ^ 2` contribute as much as the terms `a x ^ 2`, by the symmetry of `M`.
+  have h : ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply]; ring
+  have h₁ : (a * a * ψ) ⬝ᵥ M *ᵥ ψ = ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have h₂ : (a * ψ) ⬝ᵥ M *ᵥ (a * ψ) = ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have hexp : ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) + ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) -
+        2 * ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [hexp, h, h₁, h₂]
+  ring
 
 omit [Fintype m] in
 /-- Over a linearly ordered semiring satisfying `ExistsAddOfLE`, the dot product `v ⬝ᵥ v`, a sum
