@@ -75,6 +75,16 @@ theorem coe_basisPiece_apply (p : ι) (a : {a // d a = p}) :
     (G.basisPiece b d hb p a : M) = b a.val := by
   simp [basisPiece]
 
+/-- The coordinates of a homogeneous element in the restricted basis are its coordinates in the
+original basis. -/
+@[simp]
+theorem basisPiece_repr_apply (p : ι) (x : G.piece p) (a : {a // d a = p}) :
+    (G.basisPiece b d hb p).repr x a = b.repr (x : M) a := by
+  classical
+  have h : (G.basisPiece b d hb p).coord a = b.coord a ∘ₗ (G.piece p).subtype :=
+    (G.basisPiece b d hb p).ext fun c ↦ by simp [Finsupp.single_apply, Subtype.ext_iff]
+  exact LinearMap.congr_fun h x
+
 /-- The rank of a homogeneous piece counts the basis vectors of that degree. -/
 theorem finrank_piece_eq_card_basis [StrongRankCondition R] (p : ι) :
     Module.finrank R (G.piece p) = Nat.card {a // d a = p} :=
@@ -115,6 +125,14 @@ basis. -/
 theorem coe_decompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
     (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (a : {a // d a = p}) :
     (decompositionPiece b d ℳ hb p a : M) = b a.val := by
+  simp [decompositionPiece]
+
+/-- The coordinates of an element of a decomposition piece in the restricted basis are its
+coordinates in the original basis. -/
+@[simp]
+theorem decompositionPiece_repr_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (x : ℳ p) (a : {a // d a = p}) :
+    (decompositionPiece b d ℳ hb p).repr x a = b.repr (x : M) a := by
   simp [decompositionPiece]
 
 end Module.Basis

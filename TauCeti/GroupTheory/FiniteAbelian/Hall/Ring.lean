@@ -183,10 +183,7 @@ coefficients in the Hall algebra. -/
 @[simp]
 theorem homogeneousBasis_repr_apply (p n : ℕ) (x : homogeneousSubmodule p n) (lam : n.Partition) :
     (homogeneousBasis p n).repr x lam = (basis p).repr x ⟨n, lam⟩ := by
-  have h : (homogeneousBasis p n).coord lam =
-      (basis p).coord ⟨n, lam⟩ ∘ₗ (homogeneousSubmodule p n).subtype :=
-    (homogeneousBasis p n).ext fun β ↦ by simp [single_apply]
-  exact LinearMap.congr_fun h x
+  simp [homogeneousBasis, Equiv.sigmaSubtype]
 
 /-- The Hall algebra is graded by the size of the classes: a product `u_μ u_ν` involves only
 classes of size `|μ| + |ν|`. -/
@@ -255,11 +252,17 @@ Hall algebra, over the parts of the conjugate partition of `λ`. -/
 theorem coe_columnBasis [Fact p.Prime] (n : ℕ) (lam : n.Partition) :
     (columnBasis p n lam : PGroupHallAlgebra p) =
       (lam.conjugate.parts.map fun c ↦ basis p (FinAbPGroupClass.columnClass c)).prod := by
+  have h (l : List ℕ) :
+      (basis p).repr (l.map fun c ↦ basis p (FinAbPGroupClass.columnClass c)).prod =
+        columnProduct p l := by
+    induction l with
+    | nil => simp
+    | cons c l ih =>
+      rw [List.map_cons, List.prod_cons, mul_comm, repr_mul, ih, Basis.repr_self,
+        columnProduct_cons Fact.out]
   refine (basis p).repr.injective ?_
   conv_rhs => rw [← lam.conjugate.parts.sort_eq (· ≥ ·)]
-  rw [repr_columnBasis, elementaryProduct_eq_foldl, Multiset.map_coe, Multiset.prod_coe,
-    List.prod_eq_foldl, List.foldl_map, List.foldl_map, ← repr_one]
-  exact List.foldl_hom (basis p).repr fun x c ↦ by rw [repr_mul, Basis.repr_self]
+  rw [repr_columnBasis, elementaryProduct_eq_columnProduct, Multiset.map_coe, Multiset.prod_coe, h]
 
 end PGroupHallAlgebra
 
