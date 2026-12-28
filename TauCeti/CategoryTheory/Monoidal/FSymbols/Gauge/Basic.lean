@@ -297,6 +297,35 @@ theorem smul_preFSymbols_Finv_mul_left (P : PreFSymbols R N) (a b c d : ι) :
     (g • P).Finv a b c d * (left g a b c d).val = (right g a b c d).val * P.Finv a b c d := by
   rw [smul_preFSymbols_Finv, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
 
+/-- The changed inverse fusion matrix in the original fusion-space coordinates. -/
+theorem smul_preFSymbols_Finv_apply (P : PreFSymbols R N) (a b c d e f : ι)
+    (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    (g • P).Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ =
+      ∑ i' : Fin (N.N a b e), ∑ j' : Fin (N.N e c d),
+        ∑ k' : Fin (N.N b c f), ∑ l' : Fin (N.N a f d),
+          (g.val b c f).val k k' * (g.val a f d).val l l' *
+            P.Finv a b c d ⟨f, k', l'⟩ ⟨e, i', j'⟩ *
+              (g.val a b e).inv i' i * (g.val e c d).inv j' j := by
+  rw [smul_preFSymbols_Finv, Matrix.mul_apply]
+  simp only [Fintype.sum_sigma]
+  -- The left basis matrix is zero outside the fixed internal label `e`.
+  rw [Fintype.sum_eq_single e]
+  · simp only [left_inv_val, Matrix.blockDiagonal'_apply_eq,
+      Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun i' _ => Finset.sum_congr rfl fun j' _ => ?_
+    rw [Matrix.mul_apply]
+    simp only [Fintype.sum_sigma]
+    -- The right basis matrix similarly selects the fixed internal label `f`.
+    rw [Fintype.sum_eq_single f]
+    · simp only [right_val, Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply,
+        Fintype.sum_prod_type, Finset.sum_mul, mul_assoc]
+    · intro f' hf'
+      exact Finset.sum_eq_zero fun _ _ => by
+        rw [right_val, Matrix.blockDiagonal'_apply_ne _ _ _ hf'.symm, zero_mul]
+  · intro e' he'
+    exact Finset.sum_eq_zero fun _ _ => by
+      rw [left_inv_val, Matrix.blockDiagonal'_apply_ne _ _ _ he', mul_zero]
+
 private theorem change_pentagon_left
     (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
     (A B C D E p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
