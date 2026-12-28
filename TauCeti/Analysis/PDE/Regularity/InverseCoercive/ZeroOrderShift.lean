@@ -26,7 +26,8 @@ oscillation. The constant `C` and the oscillation threshold `δ` depend only on 
 
 * **Data in `L²`.** For every `κ > 0`, with no hypothesis on the oscillation of `a` and in every
   dimension, the equation has exactly one weak solution in `H¹`
-  (`existsUnique_forall_energyFormH1_eq_of_pos`).
+  (`TauCeti.PDE.IsUniformlyEllipticAE.existsUnique_forall_energyFormH1_eq_of_pos`, in
+  `TauCeti/Analysis/PDE/DirichletProblem/WholeSpace.lean`).
 * **Data in `L² ∩ Lᵖ`.** If the VMO modulus of `a` at a scale `r₀ > 0` is at most `λ δ` and
   `κ ≥ 16 λ / r₀²`, that solution lies in `W^{1,p}(ℝ^{n+1})` and satisfies
   `‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`
@@ -62,32 +63,6 @@ open scoped ENNReal NNReal Distributions Gradient InnerProductSpace
 namespace TauCeti.PDE
 
 namespace IsUniformlyEllipticAE
-
-/-! ### Data in `L²` -/
-
-/-- **Existence and uniqueness for the whole-space equation with a zero-order shift under
-inverse-coercive ellipticity.** Let `a` be a measurable coefficient matrix on
-`ℝ^ι = EuclideanSpace ℝ ι`, uniformly elliptic in the inverse-coercive sense with constants `λ, Λ`,
-not necessarily symmetric, and let `κ > 0`. For all `f ∈ L²(ℝ^ι)` and `G ∈ L²(ℝ^ι; ℝ^ι)` there is
-exactly one `u ∈ H¹(ℝ^ι)` solving
-
-`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
-
-weakly, that is `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` for every test function `φ`. -/
-theorem existsUnique_forall_energyFormH1_eq_of_pos {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (h : IsUniformlyEllipticAE volume univ a lam Lam) (ha : AEStronglyMeasurable a volume)
-    (hκ : 0 < κ) {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
-    (hG : MemLp G 2 volume) (hf : MemLp f 2 volume) :
-    ∃! u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2,
-      ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
-        energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-          ∫ x, f x * φ x ∂volume +
-            ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume := by
-  obtain ⟨b, hab, hb⟩ := h.exists_ae_eq_uniformlyEllipticOn
-  rw [Measure.restrict_univ] at hab
-  simpa only [energyFormH1_congr_ae (ae_restrict_of_ae hab) .rfl .rfl] using
-    hb.existsUnique_forall_energyFormH1_eq_of_pos (ha.congr hab) hκ hG hf
 
 variable {n : ℕ}
 
