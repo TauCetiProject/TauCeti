@@ -75,6 +75,15 @@ theorem colSubgroup_def (t : YoungTableau μ) :
   ext σ
   rw [mem_colSubgroup, mem_fiberSubgroup]
 
+/-- The relabeling from `t` to `u` lies in the column group of `t` exactly when the two tableaux
+put every label in the same column. -/
+theorem relabelPerm_mem_colSubgroup_iff {t u : YoungTableau μ} :
+    relabelPerm t u ∈ colSubgroup t ↔ colIndex u = colIndex t := by
+  rw [mem_colSubgroup]
+  refine ⟨fun h => funext fun k => ?_, fun h k => ?_⟩
+  · simpa [colIndex_def] using (h (t (u.symm k))).symm
+  · rw [relabelPerm_apply, ← h, colIndex_apply, h, colIndex_def]
+
 /-- The transposition of two labels lying in a common row of `t` belongs to the row group. -/
 theorem swap_mem_rowSubgroup {t : YoungTableau μ} {x y : Fin μ.card}
     (h : rowIndex t x = rowIndex t y) : Equiv.swap x y ∈ rowSubgroup t := by
