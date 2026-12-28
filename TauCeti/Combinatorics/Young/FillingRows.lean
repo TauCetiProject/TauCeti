@@ -85,19 +85,19 @@ theorem length_getD_getElem?_fillingRows (f : ↥μ.cells → α) (i : ℕ) :
     ((fillingRows f)[i]?.getD []).length = μ.rowLen i := by
   rw [← getD_eq_getElem?_getD, length_getD_of_map_length_eq_rowLens (map_length_fillingRows f)]
 
-/-- Looking up the coordinates of a cell in the rows of a filling recovers its value there. -/
-@[simp]
-theorem getElem?_getD_getElem?_fillingRows (f : ↥μ.cells → α) (c : ↥μ.cells) :
-    ((fillingRows f)[c.val.1]?.getD [])[c.val.2]? = some (f c) := by
-  have hi : c.val.1 < (fillingRows f).length := by simpa using μ.lt_colLen_zero_of_mem c.property
-  have hj : c.val.2 < μ.rowLen c.val.1 := mem_iff_lt_rowLen.mp c.property
-  rw [getElem?_eq_getElem hi]
-  simp [hj]
-
 /-- A list of rows with the row lengths of `μ` has a row for the row of every cell of `μ`. -/
 theorem lt_length_of_map_length_eq_rowLens {rows : List (List α)}
     (h : rows.map length = μ.rowLens) {i j : ℕ} (hc : (i, j) ∈ μ) : i < rows.length := by
   simpa [← length_map (f := length), h] using μ.lt_colLen_zero_of_mem hc
+
+/-- Looking up the coordinates of a cell in the rows of a filling recovers its value there. -/
+@[simp]
+theorem getElem?_getD_getElem?_fillingRows (f : ↥μ.cells → α) (c : ↥μ.cells) :
+    ((fillingRows f)[c.val.1]?.getD [])[c.val.2]? = some (f c) := by
+  have hi := lt_length_of_map_length_eq_rowLens (map_length_fillingRows f) c.property
+  have hj : c.val.2 < μ.rowLen c.val.1 := mem_iff_lt_rowLen.mp c.property
+  rw [getElem?_eq_getElem hi]
+  simp [hj]
 
 /-- In a list of rows with the row lengths of `μ`, each row has the length of that row of `μ`. -/
 theorem length_getElem_of_map_length_eq_rowLens {rows : List (List α)}
@@ -144,12 +144,14 @@ theorem fillingRowsEquiv_symm_apply (rows : {rows : List (List α) // rows.map l
 @[simp]
 theorem fillingRows_fillingRowsEquiv_symm
     (rows : {rows : List (List α) // rows.map length = μ.rowLens}) :
-    fillingRows ((fillingRowsEquiv μ α).symm rows) = rows.val :=
-  congrArg Subtype.val ((fillingRowsEquiv μ α).apply_symm_apply rows)
+    fillingRows ((fillingRowsEquiv μ α).symm rows) = rows.val := by
+  rw [← fillingRowsEquiv_apply_coe, Equiv.apply_symm_apply]
 
 /-- A filling is determined by its rows. -/
-theorem fillingRows_injective : Function.Injective (fillingRows (μ := μ) (α := α)) :=
-  Subtype.val_injective.comp (fillingRowsEquiv μ α).injective
+theorem fillingRows_injective : Function.Injective (fillingRows (μ := μ) (α := α)) := by
+  intro f g h
+  rwa [← fillingRowsEquiv_apply_coe, ← fillingRowsEquiv_apply_coe, Subtype.val_inj,
+    Equiv.apply_eq_iff_eq] at h
 
 /-- Two fillings have the same rows if and only if they are equal. -/
 @[simp]
@@ -159,12 +161,8 @@ theorem fillingRows_inj {f g : ↥μ.cells → α} : fillingRows f = fillingRows
 /-- The entries in the rows of a filling are its values on the cells, with multiplicity. -/
 theorem coe_flatten_fillingRows (f : ↥μ.cells → α) :
     ((fillingRows f).flatten : Multiset α) = Finset.univ.val.map f := by
-  let e : (Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) ≃ ↥μ.cells :=
-    { toFun x := ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩
-      invFun c := ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
-        ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩ }
-  rw [← Finset.sum_multiset_map_singleton, ← e.sum_comp, Fintype.sum_sigma,
+  rw [← Finset.sum_multiset_map_singleton, ← μ.sigmaRowCellsEquiv.sum_comp, Fintype.sum_sigma,
     ← Multiset.coe_join, fillingRows]
-  simp [Multiset.join, List.sum_ofFn, List.map_ofFn, e, Function.comp_def, Fin.univ_val_map]
+  simp [Multiset.join, List.sum_ofFn, List.map_ofFn, Function.comp_def, Fin.univ_val_map]
 
 end YoungDiagram

@@ -92,7 +92,7 @@ theorem getElem?_getD_getElem?_toRows (T : BoundedSSYT n μ) (c : ↥μ.cells) :
 def rowsEquiv (n : ℕ) (μ : YoungDiagram) :
     BoundedSSYT n μ ≃
       {rows : List (List (Fin n)) // rows.IsTableauRows ∧ rows.map length = μ.rowLens} :=
-  (pPartitionEquiv (fun _ _ => bottomUpLabel_lt_of_row)
+  (pPartitionEquiv (fun _ _ h h' => (bottomUpLabel_lt_of_row h h').not_gt)
     fun _ _ _ => bottomUpLabel_lt_of_lt).trans <|
   ((fillingRowsEquiv μ (Fin n)).subtypeEquiv fun f => by
     rw [fillingRowsEquiv_apply_coe, isTableauRows_fillingRows_iff]).trans <|
@@ -101,9 +101,11 @@ def rowsEquiv (n : ℕ) (μ : YoungDiagram) :
 /-- `TauCeti.BoundedSSYT.rowsEquiv` sends a tableau to its rows. -/
 @[simp]
 theorem rowsEquiv_apply_coe (T : BoundedSSYT n μ) :
-    (rowsEquiv n μ T : List (List (Fin n))) = T.toRows :=
-  (fillingRowsEquiv_apply_coe _).trans <|
-    congrArg fillingRows (funext (coe_pPartitionEquiv_apply _ _ T))
+    (rowsEquiv n μ T : List (List (Fin n))) = T.toRows := by
+  simp only [rowsEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, Equiv.subtypeEquiv_apply,
+    fillingRowsEquiv_apply_coe, toRows_def]
+  exact congrArg fillingRows (funext (coe_pPartitionEquiv_apply _ _ T))
 
 /-- The rows of a semistandard tableau are weakly increasing, with strictly increasing columns. -/
 theorem isTableauRows_toRows (T : BoundedSSYT n μ) : T.toRows.IsTableauRows :=
@@ -139,9 +141,13 @@ theorem val_rowsEquiv_symm_apply
     {i j : ℕ} (h : (i, j) ∈ μ) :
     ((rowsEquiv n μ).symm rows).val i j =
       (rows.val[i]'(lt_length_of_map_length_eq_rowLens rows.property.2 h))[j]'
-        (lt_length_getElem_of_map_length_eq_rowLens rows.property.2 h) :=
-  (coe_pPartitionEquiv_symm_apply _ _ _ ⟨(i, j), h⟩).trans <|
-    congrArg Fin.val (fillingRowsEquiv_symm_apply ⟨rows.val, rows.property.2⟩ ⟨(i, j), h⟩)
+        (lt_length_getElem_of_map_length_eq_rowLens rows.property.2 h) := by
+  have hentry := getElem?_getD_getElem?_toRows ((rowsEquiv n μ).symm rows) ⟨(i, j), h⟩
+  simp only [toRows_rowsEquiv_symm,
+    getElem?_eq_getElem (lt_length_of_map_length_eq_rowLens rows.property.2 h), Option.getD_some,
+    getElem?_eq_getElem (lt_length_getElem_of_map_length_eq_rowLens rows.property.2 h),
+    Option.some_inj] at hentry
+  exact (congrArg Fin.val hentry).symm
 
 /-- The number of occurrences of a letter in the rows of a semistandard tableau is its multiplicity
 in the content of the tableau. -/
@@ -150,7 +156,8 @@ theorem count_flatten_toRows (T : BoundedSSYT n μ) (a : Fin n) :
     T.toRows.flatten.count a = T.val.content a := by
   have hmap : (T.toRows.flatten : Multiset (Fin n)).map Fin.val =
       μ.cells.val.map fun c => T.val c.1 c.2 := by
-    rw [toRows, coe_flatten_fillingRows, Multiset.map_map]
+    simp only [toRows_def, coe_flatten_fillingRows, Multiset.map_map, Finset.univ_eq_attach,
+      Finset.attach_val, Function.comp_def]
     exact Multiset.attach_map_val' μ.cells.val fun c => T.val c.1 c.2
   rw [← Multiset.coe_count, ← Multiset.count_map_eq_count' _ _ Fin.val_injective, hmap,
     SemistandardYoungTableau.content_apply, Multiset.count_map]
@@ -196,15 +203,17 @@ theorem pairRowsEquiv_apply_coe {m : ℕ}
 theorem toRows_snd_fst_pairRowsEquiv_symm {m : ℕ}
     (p : {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧
       p.2.IsTableauRows ∧ ∀ i, (p.1.getD i []).length = (p.2.getD i []).length}) :
-    ((pairRowsEquiv n m).symm p).2.1.toRows = p.val.1 :=
-  congrArg (fun q => q.val.1) ((pairRowsEquiv n m).apply_symm_apply p)
+    ((pairRowsEquiv n m).symm p).2.1.toRows = p.val.1 := by
+  simpa only [pairRowsEquiv_apply_coe] using
+    congrArg (fun q => q.val.1) ((pairRowsEquiv n m).apply_symm_apply p)
 
 /-- The second tableau of the pair with given rows has the second list as its rows. -/
 @[simp]
 theorem toRows_snd_snd_pairRowsEquiv_symm {m : ℕ}
     (p : {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧
       p.2.IsTableauRows ∧ ∀ i, (p.1.getD i []).length = (p.2.getD i []).length}) :
-    ((pairRowsEquiv n m).symm p).2.2.toRows = p.val.2 :=
-  congrArg (fun q => q.val.2) ((pairRowsEquiv n m).apply_symm_apply p)
+    ((pairRowsEquiv n m).symm p).2.2.toRows = p.val.2 := by
+  simpa only [pairRowsEquiv_apply_coe] using
+    congrArg (fun q => q.val.2) ((pairRowsEquiv n m).apply_symm_apply p)
 
 end TauCeti.BoundedSSYT

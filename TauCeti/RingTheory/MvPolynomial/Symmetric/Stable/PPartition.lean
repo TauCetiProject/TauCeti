@@ -11,8 +11,8 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PPartition
 /-!
 # Schur functions as P-partition enumerators
 
-Label the cells of a Young diagram `μ` by any `γ` that increases from left to right along each row
-and decreases from top to bottom down each column. Then the Schur function `s_μ`, viewed as a
+Label the cells of a Young diagram `μ` by any `γ` that never decreases from left to right along a
+row and decreases from top to bottom down each column. Then the Schur function `s_μ`, viewed as a
 quasisymmetric function, is the P-partition enumerator of the poset of cells of `μ`. This is the
 identity `TauCeti.diagramSchurPoly_eq_pPartitionEnumerator` of polynomials, in all finite alphabets
 at once.
@@ -40,12 +40,12 @@ public section
 namespace TauCeti
 
 /-- **A Schur function is a P-partition enumerator**: for a labelling `γ` of the cells of `μ` that
-increases from left to right along each row and decreases from top to bottom down each column, the
-Schur function `s_μ`, as a quasisymmetric function, is the P-partition enumerator `K_(P,γ)` of the
-poset `P` of cells of `μ`, ordered componentwise. -/
+never decreases from left to right along a row and decreases from top to bottom down each column,
+the Schur function `s_μ`, as a quasisymmetric function, is the P-partition enumerator `K_(P,γ)` of
+the poset `P` of cells of `μ`, ordered componentwise. -/
 theorem stableSymmetricToQuasisymmetric_stableSchur_eq_stablePPartitionEnumerator (R : Type*)
-    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [LT L] {γ : ↥μ.cells → L}
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     stableSymmetricToQuasisymmetric R μ.card (stableSchur R (shapePartition μ)) =
       stablePPartitionEnumerator R γ (Fintype.card_coe μ.cells) :=

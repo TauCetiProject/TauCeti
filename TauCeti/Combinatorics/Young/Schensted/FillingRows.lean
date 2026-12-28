@@ -40,12 +40,12 @@ theorem isTableauRows_fillingRows_iff [Preorder α] {f : ↥μ.cells → α} :
   · refine isPPartition_of_rows_cols
       (fun _ _ hrow hcol => (bottomUpLabel_lt_of_row hrow hcol).not_gt) ?_ ?_
     · rintro ⟨⟨i, j⟩, hc⟩ ⟨⟨_, k⟩, hd⟩ rfl hjk
-      have hi : i < (fillingRows f).length := by simpa using μ.lt_colLen_zero_of_mem hc
+      have hi := lt_length_of_map_length_eq_rowLens (map_length_fillingRows f) hc
       have hs := h.sortedLE _ (getElem_mem hi)
       rw [getElem_fillingRows, sortedLE_ofFn_iff] at hs
       exact hs (a := ⟨j, mem_iff_lt_rowLen.mp hc⟩) (b := ⟨k, mem_iff_lt_rowLen.mp hd⟩) hjk.le
     · rintro ⟨⟨i, j⟩, hc⟩ ⟨⟨k, _⟩, hd⟩ rfl hik
-      have hk : k < (fillingRows f).length := by simpa using μ.lt_colLen_zero_of_mem hd
+      have hk := lt_length_of_map_length_eq_rowLens (map_length_fillingRows f) hd
       have habove := pairwise_iff_getElem.mp h.isChain.pairwise i k (hik.trans hk) hk hik
       simpa using habove.getElem_rel j (by simpa using mem_iff_lt_rowLen.mp hc)
         (by simpa using mem_iff_lt_rowLen.mp hd)
