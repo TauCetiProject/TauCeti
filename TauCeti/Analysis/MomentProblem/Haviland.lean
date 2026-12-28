@@ -27,6 +27,9 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `IsClosed.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
+  a polynomial subspace `P` whose restrictions to `K` are adapted. It suffices to test `L` on
+  polynomials in `P` that are nonnegative on `K`.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
 * `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
@@ -140,8 +143,10 @@ theorem isAdapted_range_toContinuousMapOnAlgHom [Finite ι] (hK : IsClosed K) :
   rw [Function.comp_apply, toContinuousMapOnAlgHom_apply]
   simp
 
-/-- If the restrictions of a polynomial subspace `P` to a locally compact closed set `K`
-are adapted, then positivity on `P` gives a representing measure carried by `K`. -/
+/-- Let `ι` be countable and `K ⊆ ℝ^ι` closed and locally compact. Suppose the restrictions
+of a polynomial subspace `P` to `K` form an adapted subspace of `C(K, ℝ)`. If a linear functional
+`L` is nonnegative on every `p ∈ P` that is nonnegative on `K`, then there is a measure `μ`
+carried by `K` such that every `p ∈ P` is integrable with `∫ p dμ = L p`. -/
 theorem _root_.IsClosed.exists_measure_of_isAdapted [Countable ι] (hK : IsClosed K)
     [LocallyCompactSpace K] (P : Submodule ℝ (MvPolynomial ι ℝ))
     (hE : IsAdapted (P.map (toContinuousMapOnAlgHom K).toLinearMap))

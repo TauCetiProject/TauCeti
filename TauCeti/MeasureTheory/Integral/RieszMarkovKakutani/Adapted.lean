@@ -29,6 +29,8 @@ unbounded functions. As there, `μ` need not be finite.
 ## Main definitions and results
 
 * `TauCeti.IsAdapted`: adapted subspaces of `C(X, ℝ)`.
+* `TauCeti.isAdapted_of_one_mem` shows that when `X` is compact, every subspace of `C(X, ℝ)`
+  containing `1` is adapted.
 * `TauCeti.isAdapted_top`: on a compact space, `C(X, ℝ)` itself is adapted.
 * `TauCeti.isAdapted_toSubmodule_of_tendsto_atTop`: a subalgebra of `C(X, ℝ)` containing a
   function that tends to infinity along the cocompact filter is adapted.
