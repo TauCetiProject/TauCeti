@@ -231,7 +231,7 @@ theorem eulerDegree_residueFiber_eq_relativePicardFppfSheafDegree {R : Type u} [
   let π := pullback.fst a f
   let q := pullback.mapSnd π ξ (ψ ≫ ξ) ψ rfl
   have : IsIso ψ := inferInstanceAs (IsIso (Spec.map (Scheme.Spec.residueFieldIso (.of R) p).inv))
-  have : IsIso q := (isPullback_mapSnd_snd ψ ξ π).isIso_fst_of_isIso
+  have : IsIso q := (isPullback_mapSnd_snd ψ ξ rfl π).isIso_fst_of_isIso
   let T := op (Over.mk a)
   have : CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
       (T.unop.left.fromSpecResidueField t)) := by
@@ -300,6 +300,19 @@ theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}
   rw [mem_relativePicardDegreeFppfSubfunctor_obj_iff]
   exact ⟨fun h t ↦ h _ _, fun h K _ _ ξ ↦
     (relativePicardFppfSheafDegree_apply_geometricPoint f ξ σ).symm.trans (h _)⟩
+
+/-- Restriction along a surjective map of test schemes preserves and detects constant degree. -/
+theorem relativePicardFppfSheaf_map_mem_relativePicardDegreeFppfSubfunctor_iff
+    {U V : Over S} (i : U ⟶ V) [Surjective i.left] (d : ℤ)
+    (a : (relativePicardFppfSheaf f).obj.obj (op V)) :
+    (relativePicardFppfSheaf f).obj.map i.op a ∈
+        (relativePicardDegreeFppfSubfunctor f d).obj (op U) ↔
+      a ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op V) := by
+  simp only [mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq,
+    relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  refine ⟨fun h t ↦ ?_, fun h u ↦ h (i.left u)⟩
+  obtain ⟨u, rfl⟩ := i.left.surjective t
+  exact h u
 
 end
 

@@ -32,7 +32,7 @@ change under extension of the separably closed field; in particular algebraicall
 have the same stalks as separably closed ones. This rests on the fact that the residue field
 extensions of an étale morphism are finite separable, so their embeddings into an extension of a
 separably closed field `Ω₂` all land in `Ω₂`
-(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`).
+(`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`).
 
 For a point `x` of `S`, `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint x` is the
 geometric point `Spec κ(x)ˢᵉᵖ ⟶ S` through the separable closure of the residue field. These are
@@ -186,17 +186,8 @@ instance isIso_toPointFunctor_map {s₁ s₂ : GeometricPoint S} (φ : s₁ ⟶ 
   rw [GrothendieckTopology.Point.isIso_iff_isIso_hom, NatTrans.isIso_iff_isIso_app]
   intro U
   rw [isIso_iff_bijective]
-  have : Etale U.hom := U.prop
-  -- Identify lifts in `Over S` with lifts of the underlying morphisms of schemes.
-  let e (s : GeometricPoint S) (t : Spec (.of s.Ω) ⟶ S) (ht : s.hom = t) :
-      (Over.mk s.hom ⟶ (Scheme.Etale.forget S).obj U) ≃
-        {u : Spec (.of s.Ω) ⟶ U.left // u ≫ U.hom = t} :=
-    { toFun u := ⟨u.left, (Over.w u).trans ht⟩
-      invFun u := Over.homMk u.val (u.property.trans ht.symm)
-      left_inv _ := by cat_disch
-      right_inv _ := rfl }
-  exact (e s₁ _ φ.w.symm).symm.bijective.comp
-    ((U.hom.bijective_comp_of_formallyUnramified φ.hom s₂.hom).comp (e s₂ _ rfl).bijective)
+  have : Etale ((Scheme.Etale.forget S).obj U).hom := U.prop
+  exact bijective_homMk_comp_of_formallyUnramified _ φ.hom s₂.hom φ.w
 
 /-- The geometric point `Spec κ(x)ˢᵉᵖ ⟶ S` over a point `x` of `S`, through the separable closure
 of the residue field at `x`. -/

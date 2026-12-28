@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
+import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 
 /-!
 # Positive operators dominated by a compact operator
@@ -25,14 +28,23 @@ seminorm `‖C ·‖`: the quadratic form of `D i` is at most `re ⟪C h, h⟫ �
 at `h`. The second follows from `‖D x‖² ≤ ‖C‖ re ⟪D x, x⟫`
 (`ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le`).
 
-This is the operator-theoretic core of the fact that pointwise convergence of Galerkin solution
-operators of a symmetric coercive problem implies their norm convergence.
+The norm of a nonzero compact positive operator on a complete space is an eigenvalue
+(`ContinuousLinearMap.IsPositive.hasEigenvalue_norm_of_isCompactOperator`). Hence a compact positive
+operator `T` with `re ⟪T x, x⟫ < c ‖x‖ ^ 2` for every nonzero `x` satisfies `‖T‖ < c`
+(`ContinuousLinearMap.IsPositive.norm_lt_of_isCompactOperator`).
+
+The convergence statement is the operator-theoretic core of the fact that pointwise convergence of
+Galerkin solution operators of a symmetric coercive problem implies their norm convergence.
 
 ## Main results
 
 * `ContinuousLinearMap.tendstoUniformlyOn_re_inner_of_nonneg_of_le`: uniform convergence of the
   quadratic forms on the closed unit ball.
 * `ContinuousLinearMap.tendsto_norm_of_nonneg_of_le`: convergence in operator norm.
+* `ContinuousLinearMap.IsPositive.hasEigenvalue_norm_of_isCompactOperator`: the norm of a nonzero
+  compact positive operator is an eigenvalue.
+* `ContinuousLinearMap.IsPositive.norm_lt_of_isCompactOperator`: for a compact positive operator, a
+  strict pointwise bound on the quadratic form gives a strict bound on the norm.
 
 ## References
 
@@ -115,5 +127,34 @@ theorem tendsto_norm_of_nonneg_of_le {l : Filter ι} {D : ι → E →L[𝕜] E}
           · linarith
       _ = (ε / 2) ^ 2 := by field_simp; ring
   exact pow_le_pow_iff_left₀ (norm_nonneg _) (half_pos hε).le two_ne_zero |>.mp (hsq.trans hle)
+
+/-- **The norm of a nonzero compact positive operator is an eigenvalue.** -/
+theorem IsPositive.hasEigenvalue_norm_of_isCompactOperator [CompleteSpace E] {T : E →L[𝕜] E}
+    (hT : T.IsPositive) (hTc : IsCompactOperator T) (h0 : T ≠ 0) :
+    Module.End.HasEigenvalue (T : E →ₗ[𝕜] E) (‖T‖ : 𝕜) := by
+  obtain ⟨x, hx⟩ := DFunLike.ne_iff.1 h0
+  have : Nontrivial E := nontrivial_of_ne _ _ hx
+  refine (hTc.hasEigenvalue_or_mem_resolventSet (by simpa using h0)).resolve_right fun hr ↦ ?_
+  obtain ⟨ε, hε, hle⟩ := T.rayleighQuotient_le_of_norm_mem_resolventSet hr
+  have hsup : ‖T‖ ≤ ‖T‖ - ε := by
+    conv_lhs => rw [T.norm_eq_iSup_rayleighQuotient hT.isSymmetric]
+    refine ciSup_le fun x ↦ ?_
+    have hx : 0 ≤ T.rayleighQuotient x := div_nonneg (hT.re_inner_nonneg_left x) (sq_nonneg _)
+    exact (abs_of_nonneg hx).trans_le (hle x)
+  linarith
+
+/-- **A strict bound on the quadratic form of a compact positive operator is uniform.** A compact
+positive operator `T` with `re ⟪T x, x⟫ < c ‖x‖ ^ 2` for every nonzero `x` has norm less than `c`,
+because `‖T‖` is an eigenvalue of `T` unless `T = 0`. -/
+theorem IsPositive.norm_lt_of_isCompactOperator [CompleteSpace E] {T : E →L[𝕜] E}
+    (hT : T.IsPositive) (hTc : IsCompactOperator T) {c : ℝ} (hc : 0 < c)
+    (h : ∀ x ≠ 0, RCLike.re ⟪T x, x⟫_𝕜 < c * ‖x‖ ^ 2) : ‖T‖ < c := by
+  rcases eq_or_ne T 0 with rfl | h0
+  · rwa [norm_zero]
+  obtain ⟨x, hx⟩ := (hT.hasEigenvalue_norm_of_isCompactOperator hTc h0).exists_hasEigenvector
+  have hlt := h x hx.right
+  have hTx : T x = (‖T‖ : 𝕜) • x := hx.apply_eq_smul
+  rw [hTx, inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq] at hlt
+  exact lt_of_mul_lt_mul_right hlt (sq_nonneg _)
 
 end ContinuousLinearMap

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.CosetPresheaf
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Whiskering
 
@@ -33,7 +34,8 @@ the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`). It differs from
 * `TauCeti.CategoryTheory.cosetSheaf J i`: the sheaf `G/N`, with the projection `cosetSheaf.π`.
 * `TauCeti.CategoryTheory.cosetSheaf.homEquiv`: the universal property.
 * `TauCeti.CategoryTheory.cosetSheaf.map`: the map induced by a morphism `G ⟶ G'` that carries
-  the image of `N` into the image of `N'`.
+  the image of `N` into the image of `N'`, an isomorphism when `G ⟶ G'` is one that identifies
+  the two images (`cosetSheaf.mapIso`).
 
 ## Main results
 
@@ -44,6 +46,8 @@ the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`). It differs from
   `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff`: the fibres of `π`.
 * `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff`: the coset presheaf is separated exactly
   when membership in the image of `N` is local.
+* `TauCeti.CategoryTheory.cosetSheaf.mono_map` and `TauCeti.CategoryTheory.cosetSheaf.mono_map_iff`:
+  when the map induced by a morphism `G ⟶ G'` is a monomorphism.
 * `TauCeti.CategoryTheory.cosetSheaf.isIso_homEquiv_symm`: recognition of the quotient.
 
 ## References
@@ -176,6 +180,13 @@ def map (β : G ⟶ G')
     cosetSheaf.{w'} J i ⟶ cosetSheaf.{w'} J i' :=
   (presheafToSheaf J (Type (max w w'))).map (cosetPresheaf.map β h)
 
+/-- The induced map of coset sheaves is the sheafification of the induced map of coset
+presheaves. -/
+theorem map_def (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) :
+    map.{w'} J β h = (presheafToSheaf J (Type (max w w'))).map (cosetPresheaf.map β h) :=
+  (rfl)
+
 /-- The unit of sheafification intertwines the induced maps of coset presheaves and sheaves. -/
 @[reassoc]
 theorem toSheafify_map (β : G ⟶ G')
@@ -216,6 +227,31 @@ theorem map_comp_map (β : G ⟶ G') (β' : G' ⟶ G'')
     map.{w'} J β h ≫ map J β' h' =
       map J (β ≫ β') fun X n hn ↦ by simpa using h' X _ (h X n hn) := by
   rw [map, map, map, ← Functor.map_comp, cosetPresheaf.map_comp_map]
+
+/-- An isomorphism `e : G ≅ G'` under which the image of `N` corresponds to the image of `N'`
+induces an isomorphism of coset sheaves `G/N ≅ G'/N'`. -/
+def mapIso (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    cosetSheaf.{w'} J i ≅ cosetSheaf.{w'} J i' where
+  hom := map J e.hom fun X n hn ↦ (h X n).mpr hn
+  inv := map J e.inv fun X n hn ↦ (h X _).mp (by simpa using hn)
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+/-- The isomorphism of coset sheaves induced by `e` is the map induced by `e.hom`. -/
+@[simp]
+theorem mapIso_hom (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    (mapIso.{w'} J e h).hom = map J e.hom fun X n hn ↦ (h X n).mpr hn :=
+  (rfl)
+
+/-- The inverse of the isomorphism of coset sheaves induced by `e` is the map induced by
+`e.inv`. -/
+@[simp]
+theorem mapIso_inv (e : G ≅ G')
+    (h : ∀ X, ∀ g, e.hom.app X g ∈ (i'.app X).hom.range ↔ g ∈ (i.app X).hom.range) :
+    (mapIso.{w'} J e h).inv = map J e.inv fun X n hn ↦ (h X _).mp (by simpa using hn) :=
+  (rfl)
 
 end map
 
@@ -264,6 +300,37 @@ theorem π_app_eq_iff (hi : Presieve.IsSeparated J (cosetPresheaf.{w'} i)) (X : 
   refine ⟨fun hS ↦ (hi _ hS).ext fun Y f hf ↦ hf, fun h ↦ ?_⟩
   rw [h, Presheaf.equalizerSieve_self_eq_top]
   exact J.top_mem _
+
+section map
+
+variable {N' G' : Cᵒᵖ ⥤ GrpCat.{w}} {i} {i' : N' ⟶ G'}
+
+/-- **Injectivity of induced maps.** If `β : G ⟶ G'` pulls the image of `N'` back into the image of
+`N`, then the induced map of coset sheaves is a monomorphism. -/
+theorem mono_map (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range)
+    (h' : ∀ X, ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range) :
+    Mono (map.{w'} J β h) := by
+  have := Presheaf.isLocallyInjective_of_injective J (cosetPresheaf.map.{w'} β h) fun X ↦
+    (cosetPresheaf.map_app_injective_iff β h X).2 (h' X)
+  have : Sheaf.IsLocallyInjective (map.{w'} J β h) :=
+    (Presheaf.isLocallyInjective_presheafToSheaf_map_iff J _).2 this
+  exact Sheaf.mono_of_isLocallyInjective _
+
+/-- If the presheaf of cosets of `N` is separated, then the induced map of coset sheaves is a
+monomorphism exactly when `β` pulls the image of `N'` back into the image of `N`. -/
+theorem mono_map_iff (hi : Presieve.IsSeparated J (cosetPresheaf.{w'} i)) (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) :
+    Mono (map.{w'} J β h) ↔
+      ∀ X, ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range := by
+  refine ⟨fun _ X g hg ↦ ?_, mono_map J β h⟩
+  -- The class of `g` and the class of `1` have the same image.
+  have key : (π.{w'} J i).app X (ULift.up 1) = (π J i).app X (ULift.up g) := by
+    apply Sheaf.injective_app_of_mono (map.{w'} J β h) X
+    rw [map_app_π_app, map_app_π_app, map_one, ← one_mul (β.app X g), π_app_mul_of_mem J i' 1 hg]
+  simpa using (π_app_eq_iff J i hi X 1 g).1 key
+
+end map
 
 /-- **Recognising the coset sheaf.** A natural map from `G` to a sheaf `F` which is invariant
 under right multiplication by the image of `N`, locally surjective, and whose fibres are the left

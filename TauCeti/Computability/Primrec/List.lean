@@ -16,6 +16,8 @@ Rotation and cyclic-permutation testing are primitive recursive on the standard 
 encoding. The bounded rotation criterion includes the empty list, so it also applies to
 cyclic reductions of trivial free-group words.
 
+Being a prefix of a list is a primitive-recursive relation (`List.primrecRel_isPrefix`).
+
 Searching a list for its first element passing a test, `List.find?`, is primitive recursive.
 Over `List.range n` this is the bounded least-witness search of finite-stage constructions,
 returning `none` when no number below `n` passes the test. A relation searched over all numbers
@@ -29,8 +31,8 @@ bounded exhaustive searches; in particular, `List.allBoolLists` is primitive rec
 (`Primrec.list_allBoolLists`). The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
 primitive recursive, the sum of a list are primitive recursive as well.
 
-Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons` /
-`Fin.tail` on tuples are also primitive recursive.
+Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
+`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
 -/
 
 public section
@@ -101,6 +103,17 @@ theorem fin_cons {n : ℕ} : Primrec₂ (@Fin.cons n (fun _ => α)) :=
   (vector_get'.comp (vector_cons.comp fst (vector_ofFn'.comp snd))).to₂.of_eq fun _ _ =>
     funext fun i => Fin.cases (by simp) (by simp) i
 
+/-- Appending an element to a finite tuple `Fin n → α` via `Fin.snoc` is primitive recursive. -/
+theorem fin_snoc {n : ℕ} : Primrec₂ (@Fin.snoc n (fun _ => α)) := by
+  have h : ∀ i : Fin (n + 1),
+      Primrec fun p : (Fin n → α) × α => Fin.snoc (α := fun _ => α) p.1 p.2 i := fun i => by
+    induction i using Fin.lastCases with
+    | last => exact snd.of_eq fun p => (Fin.snoc_last (α := fun _ => α) p.2 p.1).symm
+    | cast j =>
+      exact (fin_app.comp fst (const j)).of_eq fun p =>
+        (Fin.snoc_castSucc (α := fun _ => α) p.2 p.1 j).symm
+  exact fin_curry.2 ((fin_curry₁.2 h).comp snd fst)
+
 /-- Dropping the first element of a finite tuple `Fin (n + 1) → α` via `Fin.tail` is primitive
 recursive. -/
 theorem fin_tail {n : ℕ} : Primrec (Fin.tail : (Fin (n + 1) → α) → Fin n → α) :=
@@ -131,6 +144,12 @@ end PrimrecRel
 namespace List
 
 variable {α : Type*} [Primcodable α]
+
+/-- Being a prefix is a primitive-recursive relation. -/
+theorem primrecRel_isPrefix : PrimrecRel (IsPrefix : List α → List α → Prop) :=
+  (Primrec.eq.comp Primrec.fst
+    (Primrec.list_take.comp (Primrec.list_length.comp Primrec.fst) Primrec.snd)).of_eq
+    fun _ => prefix_iff_eq_take.symm
 
 /-- Cyclic permutation is a primitive-recursive relation, including for empty lists. -/
 theorem primrecRel_isRotated : PrimrecRel (IsRotated : List α → List α → Prop) := by

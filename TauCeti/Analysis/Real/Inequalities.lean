@@ -32,6 +32,8 @@ import Mathlib.Tactic.Ring
   `x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`.
 * `Real.abs_mul_div_sqrt_add_le`: for `α, ε, C ≥ 0`, if `|a| ≤ C √b` then
   `|α a / (√b + ε)| ≤ α C`, the coordinatewise bound on the steps of adaptive gradient methods.
+* `Real.exists_le_mul_iff_exists_sq_le_mul_sq`: for nonnegative functions `f` and `g`, `f ≤ K g`
+  for some `K` exactly when `f² ≤ K g²` for some `K`.
 -/
 
 public section
@@ -101,5 +103,16 @@ theorem abs_mul_div_sqrt_add_le {α ε a b C : ℝ} (hα : 0 ≤ α) (hε : 0 �
   refine div_le_of_le_mul₀ hd (mul_nonneg hα hC) ?_
   calc α * |a| ≤ α * (C * √b) := by gcongr
     _ ≤ α * C * (√b + ε) := by nlinarith [mul_nonneg hα hC]
+
+/-- For nonnegative functions `f` and `g`, there is a bound `f ≤ K g` for some `K` exactly when
+there is a bound `f² ≤ K g²` for some `K`. -/
+theorem exists_le_mul_iff_exists_sq_le_mul_sq {α : Type*} {f g : α → ℝ} (hf : ∀ x, 0 ≤ f x)
+    (hg : ∀ x, 0 ≤ g x) :
+    (∃ K, ∀ x, f x ≤ K * g x) ↔ ∃ K, ∀ x, f x ^ 2 ≤ K * g x ^ 2 := by
+  refine ⟨fun ⟨K, hK⟩ ↦ ⟨K ^ 2, fun x ↦ ?_⟩, fun ⟨K, hK⟩ ↦ ⟨√K, fun x ↦ ?_⟩⟩
+  · rw [← mul_pow]
+    exact pow_le_pow_left₀ (hf x) (hK x) 2
+  · rw [← sqrt_sq (hf x), ← sqrt_sq (hg x), ← sqrt_mul' K (sq_nonneg _)]
+    exact sqrt_le_sqrt (hK x)
 
 end Real

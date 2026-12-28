@@ -73,14 +73,14 @@ local instance : CharP (powerBoundedSubring ℂ_[p] ⧸ Ideal.span {(p : powerBo
 
 local instance :
     IsAdicComplete (Ideal.span {(p : powerBoundedSubring ℂ_[p])}) (powerBoundedSubring ℂ_[p]) :=
-  IsUniform.isAdicComplete_span_singleton _ (isPseudoUniformizer_natCast_padicComplex p)
+  IsUniform.isAdicComplete_span_singleton _ (Padic.isPseudoUniformizer_natCast ℂ_[p])
 
 -- The canonical quotient topology on the residue factors is already discrete.
 example : DiscreteTopology
     (powerBoundedSubring ℂ_[p] ⧸ Ideal.span {(p : powerBoundedSubring ℂ_[p])}) :=
   ((powerBoundedSubring ℂ_[p]).isAdic_span_singleton_of_isOpen_of_isBounded
     (isOpen_powerBoundedSubring _) IsUniform.isBounded_powerBoundedSubring
-    (isPseudoUniformizer_natCast_padicComplex p) (natCast_mem _ p)).discreteTopology_quotient
+    (Padic.isPseudoUniformizer_natCast ℂ_[p]) (natCast_mem _ p)).discreteTopology_quotient
 
 example : IsTopologicalRing (Perfection
     (powerBoundedSubring ℂ_[p] ⧸ Ideal.span {(p : powerBoundedSubring ℂ_[p])}) p) :=
@@ -92,7 +92,7 @@ example : IsHomeomorph (uniformTilt.plusEquiv
   apply uniformTilt.isHomeomorph_plusEquiv
   exact (powerBoundedSubring ℂ_[p]).isAdic_span_singleton_of_isOpen_of_isBounded
     (isOpen_powerBoundedSubring _) IsUniform.isBounded_powerBoundedSubring
-    (isPseudoUniformizer_natCast_padicComplex p) (natCast_mem _ p)
+    (Padic.isPseudoUniformizer_natCast ℂ_[p]) (natCast_mem _ p)
 
 -- A genuine, nonzero compatible-root parameter gives a null sequence after reduction.
 example (ϖ : PseudoUniformizerRoots p ℂ_[p]) :
@@ -106,7 +106,7 @@ example (ϖ : PseudoUniformizerRoots p ℂ_[p]) :
     (Ideal.span {(p : powerBoundedSubring ℂ_[p])})
     ((powerBoundedSubring ℂ_[p]).isAdic_span_singleton_of_isOpen_of_isBounded
       (isOpen_powerBoundedSubring _) IsUniform.isBounded_powerBoundedSubring
-      (isPseudoUniformizer_natCast_padicComplex p) (natCast_mem _ p))
+      (Padic.isPseudoUniformizer_natCast ℂ_[p]) (natCast_mem _ p))
   have ht : IsTopologicallyNilpotent (uniformTilt.mk ϖ.root ϖ.root_succ_pow) :=
     uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mpr
       (by simpa using ϖ.isPseudoUniformizer_root_zero.isTopologicallyNilpotent)

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.LinearAlgebra.Pi.Detection
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
@@ -24,6 +25,7 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Support
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
 
 /-!
@@ -46,7 +48,7 @@ bound on the module.
 
 Multiplication by a ring element `a` on a module `M` is written throughout as
 `LinearMap.range (LinearMap.lsmul A M a)`, which is the submodule `aM`. Mathlib spells the same
-submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `TauCeti.map_lsmul_eq_smul`
+submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `Submodule.map_lsmul_eq_smul`
 is the single bridge between the two readings: `TauCeti.range_lsmul_eq_smul_top` and hence
 `TauCeti.length_quotient_lsmul_congr` are derived from it, so that Mathlib's `QuotSMulTop` API
 applies to the quotients appearing here without any further appeal to defeq.
@@ -109,8 +111,7 @@ applies to the quotients appearing here without any further appeal to defeq.
   and `N ⧸ Q`.
 * `TauCeti.natCast_length_toNat_of_finite`: the length of a finite module is finite, so it is the
   cast of its `ENat.toNat`.
-* `TauCeti.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
-  pointwise `a • N` and `a • ⊤`.
+* `TauCeti.range_lsmul_eq_smul_top`: the image of multiplication by `a` as the pointwise `a • ⊤`.
 * `TauCeti.comap_subtype_map_lsmul`: `aN` computed inside `N` agrees with `aN` computed in the
   ambient module.
 * `TauCeti.length_quotient_lsmul_congr`: the length of `M ⧸ aM` is a linear-equivalence invariant.
@@ -210,6 +211,13 @@ bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean, Copyright 2026 Anthropic
 public section
 
 namespace LinearMap
+
+/-- A bijective semilinear map over a surjective ring homomorphism preserves length. -/
+theorem length_eq_of_bijective {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
+    (f : M →ₛₗ[σ] N) (hf : Function.Bijective f) : Module.length R M = Module.length S N := by
+  rw [Module.length, Module.length, WithBot.unbot_inj,
+    Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
 
 variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
 
@@ -345,15 +353,21 @@ theorem length_quotient_eq_length_quotient_comap_subtype_add {P N : Submodule A 
       Module.length A (↥N ⧸ P.comap N.subtype) + Module.length A (M ⧸ N) := by
   rw [length_quotient_eq_length_map_add_length_quotient_sup N P, length_map_mkQ, sup_eq_right.2 h]
 
-/-- An injective linear map `φ` induces `φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
-theorem length_quotient_comap_subtype_range_map {M' : Type*} [AddCommGroup M'] [Module A M']
-    {φ : M →ₗ[A] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
-    Module.length A (↥(LinearMap.range φ) ⧸ (N.map φ).comap (LinearMap.range φ).subtype) =
+/-- An injective semilinear map `φ` over a surjective ring homomorphism induces
+`φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
+theorem length_quotient_comap_subtype_range_map {B M' : Type*} [Ring B] [AddCommGroup M']
+    [Module B M'] {σ : A →+* B} [RingHomSurjective σ]
+    {φ : M →ₛₗ[σ] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
+    Module.length B (↥(LinearMap.range φ) ⧸ (N.map φ).comap (LinearMap.range φ).subtype) =
       Module.length A (M ⧸ N) := by
-  refine (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).length_eq.symm
-  ext ⟨x, hx⟩
-  simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearEquiv.coe_toLinearMap, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
+  let Q := (N.map φ).comap (LinearMap.range φ).subtype
+  have he : Q.comap φ.rangeRestrict = N := by
+    unfold Q
+    rw [← Submodule.comap_comp, LinearMap.subtype_comp_rangeRestrict]
+    exact Submodule.comap_map_eq_of_injective hφ N
+  exact (LinearMap.length_eq_of_bijective (N.mapQ Q φ.rangeRestrict he.ge)
+    ⟨(N.mapQ_injective_iff Q φ.rangeRestrict he.ge).2 he.le,
+      N.mapQ_surjective Q φ.rangeRestrict he.ge φ.surjective_rangeRestrict⟩).symm
 
 /-- **The colength identity.** For submodules `S ≤ X` and `P`, the image of `X` in `M ⧸ P` is
 filtered by the image of `S` and by `X ⧸ (S ⊔ X ⊓ P)`: in `ℕ∞`,
@@ -565,19 +579,21 @@ theorem length_add_length_add_length_eq_of_cyclic_exact {A₀ B₀ C₀ A₁ B�
     h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
   ac_rfl
 
-/-- An injective linear map `f` identifies `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
+/-- An injective semilinear map `f` over a surjective ring homomorphism identifies
+`N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
 have the same length. -/
-theorem length_quotient_comap_subtype_map {M' : Type*} [AddCommGroup M'] [Module A M']
-    {f : M →ₗ[A] M'} (hf : Function.Injective f) (N P : Submodule A M) :
-    Module.length A (↥(N.map f) ⧸ (P.map f).comap (N.map f).subtype) =
+theorem length_quotient_comap_subtype_map {B M' : Type*} [Ring B] [AddCommGroup M']
+    [Module B M'] {σ : A →+* B} [RingHomSurjective σ]
+    {f : M →ₛₗ[σ] M'} (hf : Function.Injective f) (N P : Submodule A M) :
+    Module.length B (↥(N.map f) ⧸ (P.map f).comap (N.map f).subtype) =
       Module.length A (↥N ⧸ P.comap N.subtype) := by
-  have hr : LinearMap.range (f ∘ₗ N.subtype) = N.map f := by
+  have hr : LinearMap.range (f.comp N.subtype) = N.map f := by
     rw [LinearMap.range_comp, Submodule.range_subtype]
-  have hc : ((P.comap N.subtype).map (f ∘ₗ N.subtype)).comap (N.map f).subtype =
+  have hc : ((P.comap N.subtype).map (f.comp N.subtype)).comap (N.map f).subtype =
       (P.map f).comap (N.map f).subtype := by
     rw [Submodule.map_comp, Submodule.map_comap_subtype, Submodule.map_inf f hf,
       Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]
-  have hφ : Function.Injective (f ∘ₗ N.subtype) := hf.comp N.injective_subtype
+  have hφ : Function.Injective (f.comp N.subtype) := hf.comp N.injective_subtype
   rw [← length_quotient_comap_subtype_range_map hφ, hr, hc]
 
 /-- For submodules `P ≤ Q ≤ N`, the quotient `N ⧸ P` is filtered by `Q ⧸ P` and `N ⧸ Q`. -/
@@ -627,18 +643,11 @@ open scoped Pointwise
 
 variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
 
-/-- `aN`, written as the image of the submodule `N` under multiplication by `a`, is the pointwise
-scalar multiple `a • N`. This is the only bridge between the two readings of `aN`; the rest of
-this file meets Mathlib's pointwise API through it. -/
-theorem map_lsmul_eq_smul (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
-  rw [Submodule.pointwise_smul_def]
-  exact congrArg (fun f : M →ₗ[A] M => Submodule.map f N) (LinearMap.ext fun _ => rfl)
-
 /-- `aM`, written as the range of multiplication by `a`, is the pointwise scalar multiple
 `a • ⊤` that Mathlib's `QuotSMulTop` quotients by. -/
 theorem range_lsmul_eq_smul_top (a : A) :
     LinearMap.range (LinearMap.lsmul A M a) = a • (⊤ : Submodule A M) := by
-  rw [← map_lsmul_eq_smul, Submodule.map_top]
+  rw [← Submodule.map_lsmul_eq_smul, Submodule.map_top]
 
 /-- For a submodule `N`, the elements of `N` lying in `aN` computed in the ambient module are
 exactly the elements of `aN` computed in `N`. -/
@@ -1352,14 +1361,6 @@ namespace LinearMap
 
 variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module S N] {σ : R →+* S} [RingHomSurjective σ]
-
-/-- **A bijective semilinear map preserves length.** Along a surjective ring homomorphism `σ`, a
-bijective `σ`-semilinear map identifies the lattices of submodules of its source and target, so
-the two modules have the same length. -/
-theorem length_eq_of_bijective (f : M →ₛₗ[σ] N) (hf : Function.Bijective f) :
-    Module.length R M = Module.length S N := by
-  rw [Module.length, Module.length, WithBot.unbot_inj,
-    Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
 
 /-- Along a surjective ring homomorphism `σ`, a `σ`-semilinear map between modules of the same
 finite length is injective if and only if it is surjective. -/

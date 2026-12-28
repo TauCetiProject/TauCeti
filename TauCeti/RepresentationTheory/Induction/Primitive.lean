@@ -84,7 +84,7 @@ For a compact group, such as a profinite Galois group, every open subgroup has f
 the finite-index condition only matters for non-compact groups. No continuity is imposed on `σ`:
 when `ρ` is continuous for the discrete topology on its space, any `σ` with `ρ ≅ Ind_H^G σ` is
 continuous too, since `σ` embeds `H`-equivariantly in the restriction of `ρ` through
-`a ↦ ⟦1 ⊗ a⟧` (`Representation.IndV.mk_one_injective`, `Representation.ind_apply_map_mk_one`).
+`a ↦ ⟦1 ⊗ a⟧` (`Representation.IndV.mk_injective`, `Representation.ind_apply_map_mk_one`).
 In both definitions `σ` ranges over representations on modules in the universe of the space of
 `ρ`; this loses nothing (`Representation.not_isWeaklyPrimitive_of_equiv_ind` and
 `Representation.not_isStronglyPrimitive_of_equiv_semisimplification_ind` accept `σ` in any
@@ -177,7 +177,7 @@ theorem not_isWeaklyPrimitive_of_equiv_ind {H : Subgroup G} (hH : IsOpen (H : Se
   intro h
   -- Move `σ` to its copy on the subspace `e⁻¹⟦1 ⊗ W⟧` of `V`, a module in the universe of `V`.
   let ε := LinearEquiv.ofInjective (e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
+    (e.symm.injective.comp (IndV.mk_injective H.subtype_injective σ 1))
   exact (h hH hne _ (σ.transport ε)).false (e.trans (Equiv.ind H.subtype (σ.transportEquiv ε)))
 
 /-- **`Ind_H^G σ` is not weakly primitive** when `H` is a proper open subgroup of finite index. -/
@@ -234,7 +234,7 @@ theorem not_isStronglyPrimitive_of_equiv_semisimplification_ind {H : Subgroup G}
   let a : IndV H.subtype σ ≃ₗ[k] V := .ofFinrankEq _ _
     (by rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification])
   let ε := LinearEquiv.ofInjective (a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (a.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
+    (a.injective.comp (IndV.mk_injective H.subtype_injective σ 1))
   obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv
     (Equiv.ind H.subtype (σ.transportEquiv ε))
   exact (h.2 hH hne _ (σ.transport ε)).false (e.trans f)
@@ -264,7 +264,7 @@ theorem IsStronglyPrimitive.isWeaklyPrimitive [FiniteDimensional k V]
   have := h.1
   have : FiniteDimensional k (IndV H.subtype σ) := e.toLinearEquiv.finiteDimensional
   have : FiniteDimensional k W :=
-    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_one_injective H.subtype_injective σ)
+    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_injective H.subtype_injective σ 1)
   have := e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.toLinearEquiv.surjective
   obtain ⟨f⟩ := (ind H.subtype σ).nonempty_equiv_semisimplification_iff.mpr this
   exact (h.2 hH hne W σ).false (e.trans f.symm)
@@ -576,7 +576,7 @@ private theorem semisimplification_apply_eq_one_of_mem_ker {H : Subgroup G} [H.F
   let N := ρ.ker.subgroupOf H
   -- `σ` embeds `H`-equivariantly in `Ind_H^G σ` through `w ↦ ⟦1 ⊗ w⟧`.
   have hunip (n : N) : IsNilpotent (σ (N.subtype n) - 1) :=
-    Module.End.isNilpotent_of_comp_eq_comp (IndV.mk_one_injective H.subtype_injective σ)
+    Module.End.isNilpotent_of_comp_eq_comp (IndV.mk_injective H.subtype_injective σ 1)
       (by
         simp only [LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id, LinearMap.comp_id,
           LinearMap.id_comp]

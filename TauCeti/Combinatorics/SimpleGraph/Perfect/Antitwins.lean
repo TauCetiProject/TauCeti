@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Perfect.IndepSet
 
 /-!
@@ -16,6 +18,8 @@ Two distinct vertices are antitwins if every other vertex is adjacent to exactly
 Olariu's lemma (1988) excludes such pairs in a minimal imperfect graph. This is the obstruction
 used in the homogeneous pair lemma of Chvátal and Sbihi when two adjacent vertices are added
 to the two parts of the pair, each complete to its own part and anticomplete to the other.
+We deduce that a graph with antitwins is perfect if deleting either one leaves a
+perfect graph, and apply this when adding an edge to an induced subgraph.
 
 For putative antitwins `u`, `v`, we find a clique among the neighbours of `v` and, by passing to
 the complement, an independent set among the neighbours of `u`. Two edges between these sets
@@ -115,3 +119,54 @@ public theorem not_antitwins (hG : G.IsMinimalImperfect) (huv : u ≠ v) :
   exact absurd he (by decide)
 
 end SimpleGraph.IsMinimalImperfect
+
+namespace SimpleGraph
+
+variable {V : Type*} {G : SimpleGraph V} {u v : V}
+
+/-- A graph with two antitwins is perfect if deleting either one leaves a perfect graph. -/
+public theorem isPerfect_of_antitwins (huv : u ≠ v)
+    (ht : ∀ w, w ≠ u → w ≠ v → (G.Adj w u ↔ ¬G.Adj w v))
+    (hu : (G.induce {u}ᶜ).IsPerfect) (hv : (G.induce {v}ᶜ).IsPerfect) : G.IsPerfect := by
+  by_contra h
+  obtain ⟨s, hs⟩ := exists_finset_isMinimalImperfect_induce h
+  have mem {x : V} (hx : (G.induce {x}ᶜ).IsPerfect) : x ∈ (s : Set V) :=
+    by_contra fun hxs ↦ hs.not_isPerfect (hx.induce_of_subset
+      (Set.subset_compl_singleton_iff.mpr hxs))
+  refine hs.not_antitwins (u := ⟨u, mem hu⟩) (v := ⟨v, mem hv⟩)
+    (Subtype.coe_ne_coe.mp huv) fun w hwu hwv ↦ ?_
+  rw [induce_adj, induce_adj]
+  exact ht w (Subtype.coe_ne_coe.mpr hwu) (Subtype.coe_ne_coe.mpr hwv)
+
+/-- If two vertices of a minimal imperfect graph are antitwins on a set containing
+them, joining them by an edge gives a perfect graph on that set. This is the
+two-vertex extension used by Chvátal and Sbihi in the homogeneous pair lemma. -/
+public theorem IsMinimalImperfect.isPerfect_induce_sup_edge_of_antitwins
+    (hG : G.IsMinimalImperfect) {s : Set V} (hu : u ∈ s) (hv : v ∈ s) (huv : u ≠ v)
+    (ht : ∀ w ∈ s, w ≠ u → w ≠ v → (G.Adj w u ↔ ¬G.Adj w v)) :
+    ((G ⊔ edge u v).induce s).IsPerfect := by
+  -- Deleting either endpoint removes the added edge and omits that vertex of G.
+  have del (x : s) (hx : x.val = u ∨ x.val = v) :
+      (((G ⊔ edge u v).induce s).induce {x}ᶜ).IsPerfect := by
+    refine ((Embedding.induce _).isoInduceImage _).isPerfect_iff.mpr ?_
+    rw [Embedding.coe_induce]
+    let t := Subtype.val '' ({x}ᶜ : Set s)
+    have hxt : x.val ∉ t := by
+      rintro ⟨y, hy, he⟩
+      exact hy (Subtype.ext he)
+    have heq : (G ⊔ edge u v).induce t = G.induce t := by
+      ext a b
+      have ha := ne_of_mem_of_not_mem a.property hxt
+      have hb := ne_of_mem_of_not_mem b.property hxt
+      rw [induce_adj, induce_adj, sup_adj, edge_adj]
+      grind
+    rw [heq]
+    exact hG.isPerfect_induce ((Set.ne_univ_iff_exists_notMem t).mpr ⟨_, hxt⟩)
+  refine isPerfect_of_antitwins (u := ⟨u, hu⟩) (v := ⟨v, hv⟩)
+    (Subtype.coe_ne_coe.mp huv) ?_ (del _ (.inl rfl)) (del _ (.inr rfl))
+  intro w hwu hwv
+  have h₁ : w.val ≠ u := Subtype.coe_ne_coe.mpr hwu
+  have h₂ : w.val ≠ v := Subtype.coe_ne_coe.mpr hwv
+  simpa [induce_adj, sup_adj, edge_adj, h₁, h₂] using ht w w.property h₁ h₂
+
+end SimpleGraph

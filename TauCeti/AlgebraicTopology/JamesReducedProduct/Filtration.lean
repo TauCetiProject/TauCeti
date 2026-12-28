@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
 public import TauCeti.Topology.Category.TopPair.FatWedge
 public import TauCeti.Topology.Category.TopPair.Quotient
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The quotients of the word-length filtration of the James reduced product
@@ -41,7 +42,8 @@ Both quotients are formed with `TopPair.ordinaryPairQuotient`, for the pairs
 
 * `TauCeti.JamesReducedProduct.filtrationMk`: the reduction of words `Xʳ → J_r X`.
 * `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`, functorial in pointed
-  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`.
+  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`. Its subspace is the stage `J_r X` by
+  `TauCeti.JamesReducedProduct.filtrationPairSndIso`.
 * `TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`: the homeomorphism
   `Xʳ⁺¹ / fat wedge ≃ₜ J_(r+1) X / J_r X` induced by the reduction of words.
 
@@ -68,6 +70,7 @@ noncomputable section
 universe v u
 
 open Set Topology
+open scoped CategoryTheory
 
 namespace TauCeti
 
@@ -236,6 +239,35 @@ abbrev filtrationPair (r : ℕ) : TopPair.{u} :=
 
 instance (r : ℕ) : Nonempty (filtrationPair X x₀ r).snd :=
   ⟨⟨⟨1, one_mem_filtration _⟩, one_mem_filtration _⟩⟩
+
+variable (X x₀) in
+/-- The subspace of the pair `(J_(r+1) X, J_r X)` is the stage `J_r X`. -/
+def filtrationPairSndIso (r : ℕ) :
+    TopCat.of (filtration X x₀ r) ≅ (filtrationPair X x₀ r).snd :=
+  TopCat.isoOfHomeo (Homeomorph.Set.preimageVal (filtration_monotone r.le_succ)).symm
+
+-- Not a simp lemma: `simp` first unfolds the subspace of the pair in the implicit arguments of the
+-- left-hand side.
+/-- `filtrationPairSndIso` views a word of `J_r X` as a word of `J_(r+1) X`. -/
+theorem coe_filtrationPairSndIso_hom (r : ℕ) (w : filtration X x₀ r) :
+    ((filtrationPairSndIso X x₀ r).hom w).val = ⟨w, filtration_monotone r.le_succ w.property⟩ :=
+  congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply (filtration_monotone r.le_succ) w)
+
+-- Not a simp lemma: `simp` first unfolds the subspace of the pair in the implicit arguments of the
+-- left-hand side.
+/-- The inverse of `filtrationPairSndIso` does not change the underlying word. -/
+theorem coe_filtrationPairSndIso_inv (r : ℕ) (w : (filtrationPair X x₀ r).snd) :
+    ((filtrationPairSndIso X x₀ r).inv w : JamesReducedProduct X x₀) = w.val.val :=
+  congrArg Subtype.val (Homeomorph.Set.preimageVal_apply (filtration_monotone r.le_succ) w)
+
+/-- Through `filtrationPairSndIso`, the structure map of the pair `(J_(r+1) X, J_r X)` is the
+inclusion of stages. -/
+@[reassoc]
+theorem filtrationPairSndIso_hom_comp_map (r : ℕ) :
+    (filtrationPairSndIso X x₀ r).hom ≫ (filtrationPair X x₀ r).map =
+      TopCat.ofHom (ContinuousMap.inclusion (filtration_monotone r.le_succ)) :=
+  -- The structure map of a pair `TopPair.ofSubset` is the inclusion by definition.
+  TopCat.ext (coe_filtrationPairSndIso_hom r)
 
 section Map
 

@@ -9,11 +9,14 @@ public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
-# Functions with values in `{0, 1}`, and binary operations on indicator functions
+# Indicator functions
 
 A function `f` all of whose values are `0` or `1` is the indicator function
 `{x | f x = 1}.indicator 1` of the set where it is `1`. For instance, a vector of `{0, 1}^ι` is
 the indicator vector of a set of coordinates, as for the states of the components of a system.
+
+Restricting every member of a family of functions to one set restricts the uncurried function to
+the preimage of that set under the second projection.
 
 A binary operation `op` which vanishes when one of its arguments is `0`, for instance a bilinear
 map, sends two indicator functions to the indicator function of the intersection.
@@ -24,6 +27,8 @@ map, sends two indicator functions to the indicator function of the intersection
   `f = {x | f x = 1}.indicator 1`.
 * `Set.exists_finset_eq_indicator_one`: on a finite type, such a function is the indicator
   function of a `Finset`.
+* `Set.uncurry_indicator`, `Set.uncurry_mulIndicator`: the uncurried form of
+  `fun i ↦ s.indicator (f i)` is `(Prod.snd ⁻¹' s).indicator (Function.uncurry f)`.
 * `Set.inter_indicator_map₂`: `(s ∩ t).indicator (fun i ↦ op (f i) (g i))` is
   `op (s.indicator f i) (t.indicator g i)` at `i`, if `op 0 y = 0` and `op x 0 = 0`.
 -/
@@ -50,6 +55,16 @@ theorem exists_finset_eq_indicator_one [Finite α] {f : α → M} (hf : ∀ x, f
   ⟨(toFinite _).toFinset, by
     rw [Finite.coe_toFinset]
     exact eq_indicator_one_of_eq_zero_or_eq_one hf⟩
+
+/-- Uncurrying a family of functions, each restricted to the set `s`, gives the restriction of the
+uncurried family to the preimage of `s` under the second projection. -/
+@[to_additive /-- Uncurrying a family of functions, each restricted to the set `s`, gives the
+restriction of the uncurried family to the preimage of `s` under the second projection. -/]
+theorem uncurry_mulIndicator {ι α M : Type*} [One M] (f : ι → α → M) (s : Set α) :
+    Function.uncurry (fun i ↦ s.mulIndicator (f i)) =
+      (Prod.snd ⁻¹' s).mulIndicator (Function.uncurry f) := by
+  ext ⟨i, x⟩
+  by_cases hx : x ∈ s <;> simp [hx]
 
 /-- A binary operation `op` which vanishes when one of its arguments is `0` sends the indicator
 functions of `s` and `t` to the indicator function of `s ∩ t`. The multiplication is the case of

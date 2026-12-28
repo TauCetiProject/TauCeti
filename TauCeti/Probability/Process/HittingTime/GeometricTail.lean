@@ -13,6 +13,10 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Geometric tails for extended-natural times
 
+An extended-natural time is almost surely finite exactly when the real measures of its tails
+tend to zero, provided the tails are null measurable and at least one has finite measure
+(`MeasureTheory.Measure.ae_lt_top_iff_tendsto_measureReal_natCast_lt`).
+
 For an extended-natural time with submultiplicative tail probabilities,
 `MeasureTheory.Measure.measureReal_natCast_mul_lt_le_pow_of_submultiplicative`
 bounds the tail at multiples of a fixed time by powers of the failure probability at that time.
@@ -26,6 +30,25 @@ open Set Filter
 open scoped Topology
 
 namespace MeasureTheory.Measure
+
+/-- If the tails of an extended-natural time are null measurable and one has finite measure,
+the time is almost surely finite exactly when the real measures of the tails tend to zero. -/
+theorem ae_lt_top_iff_tendsto_measureReal_natCast_lt {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) {T : Ω → ℕ∞}
+    (hT : ∀ t : ℕ, NullMeasurableSet {ω | (t : ℕ∞) < T ω} μ)
+    (hfin : ∃ t : ℕ, μ {ω | (t : ℕ∞) < T ω} ≠ ⊤) :
+    (∀ᵐ ω ∂μ, T ω < ⊤) ↔ Tendsto (fun t : ℕ => μ.real {ω | (t : ℕ∞) < T ω}) atTop (𝓝 0) := by
+  have hlim := tendsto_measure_iInter_atTop hT
+    (fun _ _ h _ hω => lt_of_le_of_lt (ENat.natCast_le_natCast.mpr h) hω)
+    hfin
+  simp only [Function.comp_def, ← ofPred_forall, ← ENat.eq_top_iff_forall_gt] at hlim
+  obtain ⟨t, ht⟩ := hfin
+  have htop : μ {ω | T ω = ⊤} ≠ ⊤ :=
+    measure_ne_top_of_subset (fun _ hω => (ENat.natCast_lt_top t).trans_eq (Eq.symm hω)) ht
+  have hreal := (ENNReal.tendsto_toReal htop).comp hlim
+  simp only [Function.comp_def, ← measureReal_def] at hreal
+  simp only [ae_iff, not_lt, top_le_iff, ← measureReal_eq_zero_iff htop]
+  exact ⟨fun h => h ▸ hreal, tendsto_nhds_unique hreal⟩
 
 variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
   {T : Ω → ℕ∞}

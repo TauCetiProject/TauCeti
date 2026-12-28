@@ -24,7 +24,9 @@ solution of the linear stochastic differential equation `dS_t = μ_t S_t dt + σ
 Here `∫₀ᵗ σ dB` is the deterministic Wiener integral, a Gaussian `L²` class; the process uses
 its chosen representative at each time. That `S` solves the differential equation requires
 Itô calculus and is not proved here. For constant coefficients `S` agrees almost surely with
-`TauCeti.Probability.geometricBrownianMotion` at every time.
+`TauCeti.Probability.geometricBrownianMotion` at every time, and that process is a strong solution
+if `B` is progressive with almost surely continuous paths
+(`TauCeti.Probability.IsFilteredPreBrownianReal.isStrongSolution_geometricBrownianMotion`).
 
 For `s > 0`, `log S_t` is Gaussian with mean `log s + ∫₀ᵗ (μ - σ² / 2)` and variance
 `∫₀ᵗ σ²`, so `S_t` is log-normal. Every real absolute moment is
@@ -49,6 +51,9 @@ filtration is assumed, adaptedness of the chosen representatives is not asserted
   with geometric Brownian motion for constant coefficients.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.condExp_timeDependentGeometricBrownianMotion`:
   `E[S_t | ℱ_u] = exp (∫ᵤᵗ μ) S_u`.
+* `TauCeti.Probability.IsFilteredPreBrownianReal.condExp_exp_wienerIntegral_toLp`: for `S ≤ T` and
+  `u` square integrable on `(0, T]`, the conditional expectation of `exp (∫₀ᵀ u dB - ½ ∫₀ᵀ u²)`
+  given `ℱ S` is `exp (∫₀ˢ u dB - ½ ∫₀ˢ u²)`.
 * `IsFilteredPreBrownianReal.integral_abs_rpow_timeDependentGeometricBrownianMotion_random_initial`:
   absolute moments for an initial value known at time zero.
 
@@ -452,6 +457,37 @@ theorem condExp_timeDependentGeometricBrownianMotion (hW : IsFilteredPreBrownian
       fun ω ↦ exp ((∫ v, μ v ∂timeMeasure t) - ∫ v, μ v ∂timeMeasure u) *
         hW.timeDependentGeometricBrownianMotion s μ σ hσ u ω := by
   simpa using hW.condExp_rpow_timeDependentGeometricBrownianMotion s 1 hσ hut hμ
+
+/-- **The exponential martingale of a deterministic integrand.** For a Brownian motion `W`
+relative to `ℱ`, times `S ≤ T` and a function `u` that is square integrable on `(0, T]`, the
+conditional expectation of `exp (∫₀ᵀ u dW - ½ ∫₀ᵀ u²)` given `ℱ S` is
+`exp (∫₀ˢ u dW - ½ ∫₀ˢ u²)`. For the velocity `u` of a Cameron–Martin shift this restricts the
+Cameron–Martin density to a shorter horizon. -/
+theorem condExp_exp_wienerIntegral_toLp (hW : IsFilteredPreBrownianReal ℱ W P) {S T : ℝ≥0}
+    (hST : S ≤ T) {u : ℝ≥0 → ℝ} (hu : MemLp u 2 (timeMeasure T)) :
+    P[fun ω ↦ exp (hW.wienerIntegral T (hu.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2) | ℱ S] =ᵐ[P]
+      fun ω ↦ exp (hW.wienerIntegral S ((hu.mono_measure (timeMeasure_mono hST)).toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure S) / 2) := by
+  -- The two sides are values of a driftless geometric Brownian motion with volatility `u`, cut off
+  -- after `T` to be square integrable on every horizon.
+  let σ : ℝ≥0 → ℝ := (Iic T).indicator u
+  have hσ (t : ℝ≥0) : MemLp σ 2 (timeMeasure t) := hu.indicator_Iic_timeMeasure t
+  have key {t : ℝ≥0} (ht : t ≤ T) : hW.timeDependentGeometricBrownianMotion 1 0 σ hσ t =
+      fun ω ↦ exp (hW.wienerIntegral t ((hu.mono_measure (timeMeasure_mono ht)).toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure t) / 2) := by
+    have hae : σ =ᵐ[timeMeasure t] u := by
+      filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
+      exact indicator_of_mem (hs.2.trans ht) u
+    have hint : ∫ s, σ s ^ 2 ∂timeMeasure t = ∫ s, u s ^ 2 ∂timeMeasure t :=
+      integral_congr_ae (hae.mono fun s hs ↦ by simp only [hs])
+    ext ω
+    rw [IsPreBrownianReal.timeDependentGeometricBrownianMotion_def,
+      integral_sub_sq_div_two (integrable_zero _ _ _) (hσ t), hint,
+      MemLp.toLp_congr (hσ t) (hu.mono_measure (timeMeasure_mono ht)) hae]
+    simp [sub_eq_neg_add]
+  simpa [key le_rfl, key hST] using
+    hW.condExp_timeDependentGeometricBrownianMotion (μ := 0) 1 hσ hST (integrable_zero _ _ _)
 
 private theorem indepFun_rpow_timeDependentGeometricBrownianMotion_one_of_measurable_zero
     (hW : IsFilteredPreBrownianReal ℱ W P) {ξ : Ω → ℝ} (hξ : Measurable[ℱ 0] ξ) (q : ℝ)

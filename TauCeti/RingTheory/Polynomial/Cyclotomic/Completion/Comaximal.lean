@@ -68,6 +68,7 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
   `TauCeti.CycloCompletion.restrict_union_right_comaximalProdEquiv_symm`,
   `TauCeti.CycloCompletion.restrict_comaximalComponentEquiv_symm`: the inverses of the three
   decompositions have the prescribed restrictions.
+* `TauCeti.CycloCompletion.map_comaximalEquiv_symm`: naturality in the coefficient ring.
 * `TauCeti.CycloCompletion.orthogonalIdempotents_comaximalEquiv_symm_single`,
   `TauCeti.CycloCompletion.completeOrthogonalIdempotents_comaximalEquiv_symm_single`: the elements
   restricting to `1` on one part and to `0` on the others are orthogonal idempotents, complete
@@ -90,6 +91,9 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
 * `TauCeti.CycloCompletion.piAdicCompletionEquiv_apply`: the component at an order `n` of the
   decomposition into adic completions is the restriction to `{n}` followed by the map to the
   `(Φ_n)`-adic completion.
+* `TauCeti.CycloCompletion.isCoprime_cyclotomic_of_restrict_eq_one_of_restrict_eq_zero`: an element
+  restricting to `1` at one order and to `0` at another exists only if the cyclotomic polynomials of
+  the two orders are coprime.
 * `TauCeti.CycloCompletion.not_isDomain_of_pairwise_isCoprime_of_nontrivial`: if the cyclotomic
   polynomials of distinct orders of `S` are coprime and `S` has two positive orders, `R[q]^S` is
   not a domain.
@@ -263,6 +267,19 @@ theorem restrict_comaximalEquiv_symm
     (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) (i : ι) :
     restrict R (hCS i) ((comaximalEquiv hC hCS hSC).symm y) = y i := by
   rw [← comaximalEquiv_apply hC hCS hSC, ContinuousAlgEquiv.apply_symm_apply]
+
+/-- Coefficient change acts on the comaximal decomposition part by part. -/
+@[simp]
+theorem map_comaximalEquiv_symm {R' : Type*} [CommRing R'] (φ : R →+* R')
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) :
+    map φ S ((comaximalEquiv hC hCS hSC).symm y) =
+      (comaximalEquiv (fun i j hij m hm n hn ↦ by
+        simpa using (hC i j hij m hm n hn).map (mapRingHom φ)) hCS hSC).symm
+          fun i ↦ map φ (C i) (y i) := by
+  rw [ContinuousAlgEquiv.eq_symm_apply]
+  ext1 i
+  rw [comaximalEquiv_apply, restrict_map, restrict_comaximalEquiv_symm]
 
 variable (R S) in
 /-- The **comaximal component decomposition** `R[q]^S ≃ ∏_C R[q]^C` over the classes of the
@@ -487,5 +504,29 @@ theorem not_isDomain_of_forall_isUnit_of_nontrivial (hS : ∀ n ∈ S, IsUnit (n
   refine not_isDomain_of_pairwise_isCoprime_of_nontrivial (fun m hm n hn hmn ↦
     isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit hmn (hS m hm) (hS n hn)) ?_ h
   rwa [Set.sdiff_singleton_eq_self h0]
+
+/-! ### Separating two orders -/
+
+/-- If some element of `R[q]^S` restricts to `1` at the order `m` and to `0` at the order `n`, then
+`Φ_m` and `Φ_n` are coprime over `R`. So for orders with non-coprime cyclotomic polynomials the
+restrictions to the single orders do not decompose `R[q]^S` as a product. -/
+theorem isCoprime_cyclotomic_of_restrict_eq_one_of_restrict_eq_zero {m n : ℕ} (hm : m ∈ S)
+    (hn : n ∈ S) {x : CycloCompletion R S} (h1 : restrict R (Set.singleton_subset_iff.2 hm) x = 1)
+    (h0 : restrict R (Set.singleton_subset_iff.2 hn) x = 0) :
+    IsCoprime (cyclotomic m R) (cyclotomic n R) := by
+  have hm' : cyclotomic m R ∈ cycloIndex R {m} := cyclotomic_mem_cycloIndex rfl
+  have hn' : cyclotomic n R ∈ cycloIndex R {n} := cyclotomic_mem_cycloIndex rfl
+  -- A representative `p` of `x` modulo `Φ_m Φ_n` is `1` modulo `Φ_m` and `0` modulo `Φ_n`.
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (⟨_, mul_mem (cyclotomic_mem_cycloIndex hm)
+    (cyclotomic_mem_cycloIndex hn)⟩ : cycloIndex R S) x)
+  have h1' := congrArg (proj ⟨_, hm'⟩) h1
+  have h0' := congrArg (proj ⟨_, hn'⟩) h0
+  rw [proj_restrict, proj_eq_mk_of_dvd (dvd_mul_right (cyclotomic m R) (cyclotomic n R)) hp.symm,
+    map_one, ← map_one (AdjoinRoot.mk _)] at h1'
+  rw [proj_restrict, proj_eq_mk_of_dvd (dvd_mul_left (cyclotomic n R) (cyclotomic m R)) hp.symm,
+    map_zero] at h0'
+  obtain ⟨u, hu⟩ : cyclotomic m R ∣ p - 1 := AdjoinRoot.mk_eq_mk.1 h1'
+  obtain ⟨v, hv⟩ : cyclotomic n R ∣ p := AdjoinRoot.mk_eq_zero.1 h0'
+  exact ⟨-u, v, by linear_combination hu - hv⟩
 
 end TauCeti.CycloCompletion

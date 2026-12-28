@@ -60,7 +60,7 @@ private theorem beta_le_mul_conjExponent_of_le {p q : ℝ}
 end OrderedExponents
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
+  [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- The optimal UMD constant at exponent `p > 1` is at most `226 p p′` times its value
 at any exponent `q > 1`. The coefficient is independent of `q`, and both infinite

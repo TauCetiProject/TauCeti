@@ -204,8 +204,10 @@ theorem abs_sigmoid_sub_sigmoid_le_tanh (x y : ℝ) :
     ring
   have ht : Real.tanh ((x - y) / 4) =
       (Real.exp ((x - y) / 4) ^ 2 - 1) / (Real.exp ((x - y) / 4) ^ 2 + 1) := by
-    rw [Real.tanh_eq, Real.exp_neg]
-    field_simp
+    rw [← Real.exp_natCast_mul, ← Real.tanh_half]
+    congr 1
+    push_cast
+    ring
   rw [Real.sigmoid_def, Real.sigmoid_def, hy, ht]
   generalize Real.exp (-x) = a at ha ⊢
   generalize Real.exp ((x - y) / 4) = s at hs ⊢

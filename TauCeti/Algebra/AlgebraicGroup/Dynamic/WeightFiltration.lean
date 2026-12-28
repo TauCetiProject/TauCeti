@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -38,13 +38,18 @@ consequences.
   and `m < n`, the weight `m` component of `g v` vanishes for `g` in `P(l)`
   (`BialgHom.map_cocharacterWeightProj_coact_eq_zero_of_lt`). For `v ∈ Fᵃ V` the component `pₐ(g v)`
   is the constant coefficient of the conjugate acting on `pₐ(v)`
-  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`).
+  (`BialgHom.map_cocharacterWeightProj_coact_of_mem_weightFiltration`). So if `Fᵃ V = V` and the
+  centralizer acts on `V_a` through a character, then `P(l)` acts through a character on the
+  functionals that factor through `pₐ`
+  (`BialgHom.comp_cocharacterWeightProj_mem_semiInvariantFunctionals`).
 * `U(l)` acts trivially on the graded pieces of this filtration. For `v` of weight `n`, the
   weight `n` component of `g v` is `v` for `g` in `U(l)`
   (`BialgHom.map_cocharacterWeightProj_coact_eq_tmul_map_one`).
 * `U(l)` fixes the vectors of highest weight. If `v` has weight `n` and no weight of `V` is above
   `n`, then `g v = v` for `g` in `U(l)`
   (`BialgHom.lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot`).
+* Over a field, `U(l)` fixes the vectors of its stable lines: compare the components of lowest
+  weight in `g v = χ(g) v` (`BialgHom.lTensor_coact_eq_tmul_map_one_of_eq_tmul`).
 
 The results apply to linear maps `q` out of `H` that vanish on the defining ideal of `P(l)`
 or of `U(l)`. These include the maps restricting functions to any of their subgroups.
@@ -171,6 +176,33 @@ theorem map_cocharacterWeightProj_coact_of_mem_weightFiltration
   · intro x y hx hy
     simp only [map_add, hx, hy]
 
+/-- **Functionals on the piece of lowest weight are semi-invariant for the dynamic parabolic.** Let
+no weight of `V` be below `a`, and let the limit of `l(t) g l(t)⁻¹` at `t = 0` multiply the vectors
+of weight `a` by `d(g)`, for `g` in `P(l)`. Then `φ (pₐ (g v)) = d(g) φ (pₐ v)` for every functional
+`φ` and every vector `v`. More generally, one can apply any linear map `q` vanishing on the defining
+ideal of `P(l)` to the coefficients of the coaction. -/
+theorem comp_cocharacterWeightProj_mem_semiInvariantFunctionals
+    (l : H →ₐc[R] LaurentPolynomial R) {q : H →ₗ[R] N}
+    (hq : ∀ h ∈ parabolicDefiningHopfIdeal l, q h = 0) {a : ℤ}
+    (ha : l.weightFiltration V a = ⊤) {d : N}
+    (hd : ∀ v ∈ l.cocharacterWeightSpace V a,
+      (q ∘ₗ conjugationCoeff l 0).lTensor V (Comodule.coact v) = v ⊗ₜ[R] d)
+    (φ : Module.Dual R V) : φ ∘ₗ l.cocharacterWeightProj V a ∈ q.semiInvariantFunctionals d V := by
+  refine LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ ?_
+  have hv := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration hq
+    (ha ▸ Submodule.mem_top : v ∈ l.weightFiltration V a)
+  rw [hd _ (l.cocharacterWeightProj_mem a v)] at hv
+  calc q (matrixCoefficient (φ ∘ₗ l.cocharacterWeightProj V a) v)
+      = TensorProduct.lid R N
+          (TensorProduct.map (φ ∘ₗ l.cocharacterWeightProj V a) q (Comodule.coact v)) := by
+        rw [matrixCoefficient_def]
+        exact (LinearMap.congr_fun
+          (CoassocSimps.lid_comp_map (φ ∘ₗ l.cocharacterWeightProj V a) q)
+          (Comodule.coact v)).symm
+    _ = φ (l.cocharacterWeightProj V a v) • d := by
+        rw [← LinearMap.rTensor_comp_map, LinearMap.comp_apply, hv, LinearMap.rTensor_tmul,
+          TensorProduct.lid_tmul]
+
 /-- **The limit of a point of the dynamic unipotent subgroup acts trivially.** Let `q` be a
 linear map vanishing on the defining ideal of the dynamic unipotent subgroup `U(l)`, such as the
 restriction of functions to a subgroup of `U(l)`. Applying `q` after the constant coefficient of
@@ -227,5 +259,32 @@ theorem lTensor_coact_eq_tmul_map_one_of_forall_cocharacterWeightSpace_eq_bot
     have h₀ : l.cocharacterWeightProj V m = 0 := by
       rw [← LinearMap.range_eq_bot, range_cocharacterWeightProj, htop m hmn]
     simp [h₀]
+
+/-- **The dynamic unipotent subgroup fixes the vectors of its stable lines.** Let `v` be a vector of
+a representation over a field, with coaction `∑ v₀ ⊗ v₁`, and let `q` be a linear map vanishing on
+the defining ideal of the dynamic unipotent subgroup `U(l)`, such as the restriction of functions to
+a subgroup of `U(l)`. If `∑ v₀ ⊗ q(v₁) = v ⊗ d` for some `d`, then `∑ v₀ ⊗ q(v₁) = v ⊗ q(1)`.
+
+This fails over a ring with nilpotent elements: over `k[ε]`, the matrix `[[1, x], [0, 1]]` sends
+`(1, ε)` to `(1 + ε x) (1, ε)`. -/
+theorem lTensor_coact_eq_tmul_map_one_of_eq_tmul {k H V N : Type*} [Field k] [CommRing H]
+    [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommMonoid N] [Module k N]
+    (l : H →ₐc[k] LaurentPolynomial k) {q : H →ₗ[k] N}
+    (hq : ∀ h ∈ l.unipotentDefiningHopfIdeal, q h = 0) {v : V} {d : N}
+    (hd : q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] d) :
+    q.lTensor V (Comodule.coact v) = v ⊗ₜ[k] q 1 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  -- Let `n` be the lowest weight at which `v` has a nonzero component.
+  obtain ⟨n, hn, hvn⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv
+  -- `U(l)` raises weights, so it fixes the component of weight `n`; compare with `v ⊗ d`.
+  have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration
+    (fun h hh ↦ hq h (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l hh)) hvn
+  rw [l.lTensor_comp_conjugationCoeff_zero_coact hq, ← LinearMap.rTensor_comp_lTensor,
+    LinearMap.comp_apply, hd, LinearMap.rTensor_tmul] at h
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k hn
+  have hdq : d = q 1 := by
+    simpa [hφ] using congrArg (TensorProduct.lid k N ∘ φ.rTensor N) h
+  rw [hd, hdq]
 
 end BialgHom

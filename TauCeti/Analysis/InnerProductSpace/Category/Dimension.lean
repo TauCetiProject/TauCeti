@@ -26,11 +26,11 @@ exact pairing of `X` and `Y` to one of `F X` and `F Y` whose cups are the images
 cups up to unitary comparisons. So the Hilbert dimension of `F X` is at most `‖η‖ ‖ε‖` for every
 solution of the conjugate equations for `X`. For objects admitting a right dual, it is therefore
 at most the intrinsic dimension of `X`, the infimum of these norm products; for a standard solution
-the norm product is `‖η‖ ^ 2`. When `C`
-is moreover a C*-tensor category (its tensor product bilinear and compatible with the dagger) and
-`X` has scalar endomorphisms, `‖η‖ ^ 2` is the intrinsic dimension of `X`
-(`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). The Hilbert dimension can be
-strictly smaller: a fiber functor need not carry standard solutions to standard solutions.
+the norm product is `‖η‖ ^ 2`. When the tensor product in `C` is compatible with the dagger, this
+is the intrinsic dimension of `X`
+(`CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_eq_norm_coevaluation_sq`).
+The Hilbert dimension can be strictly smaller because a fiber functor may carry a standard
+solution to a nonstandard one.
 
 ## Main declarations
 
@@ -116,9 +116,9 @@ theorem finrank_obj_le_norm_coevaluation_mul_norm_evaluation (X Y : C) [ExactPai
 
 /-- A complex-linear dagger functor to finite-dimensional Hilbert spaces with a unitary monoidal
 structure, such as a unitary fiber functor, bounds the Hilbert dimension of the image of `X` by the
-squared cup norm `‖η‖ ^ 2` of a standard solution of the conjugate equations for `X`. When `C` is
-moreover a C*-tensor category and `X` has scalar endomorphisms, this is the intrinsic dimension of
-`X` (`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). -/
+squared cup norm `‖η‖ ^ 2` of a standard solution of the conjugate equations for `X`. When the
+tensor product in `C` is compatible with the dagger, this is the intrinsic dimension of `X`
+(`CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_eq_norm_coevaluation_sq`). -/
 theorem finrank_obj_le_norm_coevaluation_sq_of_isStandard {X Y : C} {P : ExactPairing X Y}
     (hP : P.IsStandard) : (finrank ℂ (F.obj X) : ℝ) ≤ ‖η_ X Y‖ ^ 2 := by
   rw [sq]

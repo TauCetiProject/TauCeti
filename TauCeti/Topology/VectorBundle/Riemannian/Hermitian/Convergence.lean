@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Topology.UniformSpace.HeineCantor
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Convergence in the fibre norm of a vector bundle

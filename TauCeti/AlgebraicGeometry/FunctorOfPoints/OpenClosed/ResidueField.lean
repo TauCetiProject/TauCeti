@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 
 /-!
 # Open subfunctors are detected on residue fields
@@ -27,6 +28,9 @@ lies in no prime.
   values in a field is unchanged by restriction along a map to a nonzero ring.
 * `TauCeti.FunctorOfPoints.mem_iff_forall_map_toPrimeResidueField_mem`: membership in an open
   subfunctor is detected on residue fields.
+* `TauCeti.FunctorOfPoints.isOpenSubfunctor_of_forall_isField`,
+  `TauCeti.FunctorOfPoints.mem_iff_not_le_ker_of_isField`: openness and membership read off from
+  maps to fields.
 -/
 
 public section
@@ -90,5 +94,28 @@ theorem mem_iff_forall_map_toPrimeResidueField_mem (hG : IsOpenSubfunctor G)
   by_contra hne
   obtain ⟨m, hm, hIm⟩ := Ideal.exists_le_maximal I hne
   exact (map_toPrimeResidueField_eq_top_iff I ⟨m, hm.isPrime⟩).1 (h ⟨m, hm.isPrime⟩) hIm
+
+/-- A subfunctor `H` of `F` is open if for every point `x ∈ F(A)` there is an ideal `I` of `A` such
+that, for every map `φ : A ⟶ B` of algebras, `F(φ)(x)` lies in `H(B)` exactly when no map from `B`
+to a field kills the image of `I`. -/
+theorem isOpenSubfunctor_of_forall_isField {H : Subfunctor F}
+    (hH : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
+      ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B), F.map φ.op.op x ∈ H.obj (op (op B)) ↔
+        ∀ (K : CommAlgCat.{u} R) (ψ : B ⟶ K), IsField K →
+          ¬ I ≤ RingHom.ker ((φ ≫ ψ).hom : A →+* K)) :
+    IsOpenSubfunctor H :=
+  (isOpenSubfunctor_iff _).2 fun A x ↦ (hH A x).imp fun I hI B φ ↦
+    (hI B φ).trans (Ideal.map_eq_top_iff_forall_isField_not_le_ker I φ).symm
+
+/-- Over a field, a point lies in an open subfunctor exactly when the map to the field does not kill
+the ideal of the subfunctor at the point. -/
+theorem mem_iff_not_le_ker_of_isField {A : CommAlgCat.{u} R} {x : F.obj (op (op A))} {I : Ideal A}
+    (hI : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤)
+    {K : CommAlgCat.{u} R} (hK : IsField K) (χ : A ⟶ K) :
+    F.map χ.op.op x ∈ G.obj (op (op K)) ↔ ¬ I ≤ RingHom.ker (χ.hom : A →+* K) := by
+  let := hK.toField
+  rw [hI, ← Ideal.map_eq_bot_iff_le_ker]
+  exact ⟨fun h ↦ h ▸ top_ne_bot, (Ideal.eq_bot_or_top _).resolve_left⟩
 
 end TauCeti.FunctorOfPoints

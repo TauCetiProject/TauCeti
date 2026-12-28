@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bigraded.Basic
-public import TauCeti.Algebra.Module.GradedModule.Internal
-public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -41,14 +40,6 @@ namespace TauCeti.InternalGrading
 variable {K M M' : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
   [AddCommGroup M'] [Module K M'] [Module.Finite K M']
 
-/-- Only finitely many pieces of an internal grading of a finite-dimensional vector space have
-nonzero dimension. -/
-theorem finite_support_finrank_piece {ι : Type*} [DecidableEq ι] (G : InternalGrading K M ι) :
-    (Function.support fun p => Module.finrank K (G.piece p)).Finite :=
-  G.finite_piece_ne_bot.subset fun p hp hbot => by
-    rw [Function.mem_support, hbot, finrank_bot] at hp
-    exact hp rfl
-
 /-- The Poincaré series of an internal bigrading of a finite-dimensional vector space: its
 coefficient in bidegree `g` is the dimension of the bidegree-`g` piece. -/
 noncomputable def poincareSeries (G : InternalGrading K M (ℤ × ℤ)) : Bigraded.Series :=
@@ -64,9 +55,8 @@ theorem coeff_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) (g : ℤ × 
 @[simp]
 theorem totalDim_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) :
     Bigraded.totalDim G.poincareSeries = Module.finrank K M := by
-  rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal G.isInternal
-    G.finite_piece_ne_bot, finsum_eq_sum_of_support_subset _ (s := G.poincareSeries.coeff.support)
-    fun g hg => ?_]
+  rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal G.isInternal,
+    finsum_eq_sum_of_support_subset _ (s := G.poincareSeries.coeff.support) fun g hg => ?_]
   · simp only [Finsupp.sum, coeff_poincareSeries]
   · rwa [Finset.mem_coe, Finsupp.mem_support_iff, coeff_poincareSeries]
 

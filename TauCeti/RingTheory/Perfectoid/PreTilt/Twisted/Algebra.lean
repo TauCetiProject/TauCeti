@@ -33,6 +33,9 @@ the reduction modulo `π` of each coordinate is `O`-linear (`TauCeti.TwistedPreT
 An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
 (`TauCeti.TwistedPreTilt.mapOfResidueField`): the map `TauCeti.TwistedPreTilt.mapₐ` of
 `𝔽_q`-algebras, with scalars restricted to `O`.
+Likewise the canonical isomorphism `TauCeti.TwistedPreTilt.changePolynomial` between the twisted
+pretilts of two polynomials `P, P' ≡ X ^ q` is an isomorphism of `O`-algebras
+(`TauCeti.TwistedPreTilt.changePolynomialOfResidueField`).
 
 ## Main definitions
 
@@ -44,6 +47,8 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
   map from a perfect algebra to `R ⧸ π`.
 * `TauCeti.TwistedPreTilt.mapOfResidueField`: the `O`-algebra map of twisted pretilts induced by an
   `O`-algebra map of the underlying rings.
+* `TauCeti.TwistedPreTilt.changePolynomialOfResidueField`: the change of polynomial, as an
+  isomorphism of `O`-algebras.
 
 ## Main results
 
@@ -51,6 +56,10 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
   `TauCeti.TwistedPreTilt.map`.
 * `TauCeti.TwistedPreTilt.mk_coeff_algebraMap_of_residueField`: every coordinate of a scalar
   reduces modulo `π` to that scalar.
+* `TauCeti.TwistedPreTilt.algebraMap_uniformizer_eq_zero`: `π` vanishes in the twisted pretilt.
+* `TauCeti.TwistedPreTilt.isLocalHom_coeffResidue`: a compatible system is a unit as soon as one of
+  its coordinates is a unit modulo `π`.
+* `TauCeti.TwistedPreTilt.algebraMap_eq_zero_of_mem_maximalIdeal`: `π` acts by zero.
 * `TauCeti.TwistedPreTilt.coeffResidue_surjective`: if Frobenius is surjective on `R ⧸ π`, so is
   the reduction of each coordinate.
 * `TauCeti.TwistedPreTilt.eq_liftOfResidueField`: uniqueness of the lift.
@@ -137,6 +146,13 @@ theorem mk_coeff_algebraMap_of_residueField (a : O) (n : ℕ) :
   rw [algebraMap_of_residueField_apply, mk_coeff_algebraMap,
     FiniteField.iterateFrobeniusEquiv_symm_mul_apply Fact.out, algebraMap_residue]
 
+/-- The elements of the maximal ideal of `O`, in particular `π`, act by zero on the twisted
+pretilt, which is an algebra over the residue field. -/
+theorem algebraMap_eq_zero_of_mem_maximalIdeal {a : O} (ha : a ∈ maximalIdeal O) :
+    algebraMap O T a = 0 := by
+  have := FiniteField.charP_of_natCard_eq_prime_pow (Fact.out : Nat.card (ResidueField O) = p ^ f)
+  rw [algebraMap_of_residueField_apply, (residue_eq_zero_iff a).2 ha, map_zero]
+
 /-- The reduction modulo `π` of the `n`-th coordinate, as an `O`-algebra map. -/
 noncomputable def coeffResidue (n : ℕ) : T →ₐ[O] R ⧸ 𝔭 where
   toRingHom := (Perfection.coeff (R ⧸ 𝔭) p (n * f)).comp equivPerfection.toRingHom
@@ -152,6 +168,31 @@ coordinate of some compatible system. -/
 theorem coeffResidue_surjective (hF : Function.Surjective (frobenius (R ⧸ 𝔭) p)) (n : ℕ) :
     Function.Surjective (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) :=
   (Perfection.coeff_surjective hF (n * f)).comp equivPerfection.surjective
+
+/-- The uniformizer vanishes in the twisted pretilt, which is an algebra over the residue field. -/
+@[simp]
+theorem algebraMap_uniformizer_eq_zero : algebraMap O T π = 0 :=
+  ext_mk_coeff fun n ↦ by
+    rw [mk_coeff_algebraMap_of_residueField, ← coeffResidue_apply (π := π) n 0, map_zero,
+      ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_singleton_self]
+
+/-- The `q`-th power map of the twisted pretilt is bijective. -/
+instance perfectRing_natCard : PerfectRing T (Nat.card (ResidueField O)) :=
+  (Fact.out : Nat.card (ResidueField O) = p ^ f) ▸ inferInstance
+
+/-- A compatible system is a unit as soon as one of its coordinates is a unit modulo `π`. -/
+instance isLocalHom_coeffResidue (n : ℕ) : IsLocalHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) where
+  map_nonunit x hx := by
+    rw [coeffResidue_apply, ← coeff_equivPerfection] at hx
+    exact isUnit_of_map_unit equivPerfection x (isUnit_of_map_unit (Perfection.coeff _ p _) _ hx)
+
+/-- A compatible system one of whose coordinates vanishes modulo `π` lies in the Jacobson radical
+of the twisted pretilt. -/
+theorem mem_jacobson_of_coeffResidue_eq_zero {n : ℕ} {x : T}
+    (hx : (coeffResidue n x : R ⧸ 𝔭) = 0) : x ∈ Ring.jacobson T :=
+  have := isLocalHom_toRingHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭)
+  RingHom.ker_le_jacobson_of_isLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) <| by
+    rwa [RingHom.mem_ker, RingHom.coe_coe]
 
 section Lift
 
@@ -276,6 +317,42 @@ theorem coeff_mapOfResidueField (g : R →ₐ[O] S) (hP : P.map (g : R →+* S) 
   rw [mapOfResidueField_apply g (le_comap_span g), coeff_map _ _ hP, RingHom.coe_coe]
 
 end Map
+
+section ChangePolynomial
+
+variable {P' : R[X]}
+  [Fact (P'.map (Ideal.Quotient.mk (Ideal.span {algebraMap O R π})) = X ^ (p ^ f))]
+
+/-- Changing the polynomial is an isomorphism of `O`-algebras, since it preserves every coordinate
+modulo `π`. -/
+noncomputable def changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P' :=
+  AlgEquiv.ofCommutes changePolynomial fun a ↦ ext_mk_coeff fun n ↦ by
+    rw [mk_coeff_changePolynomial, mk_coeff_algebraMap_of_residueField,
+      mk_coeff_algebraMap_of_residueField]
+
+@[simp]
+theorem changePolynomialOfResidueField_apply (x : T) :
+    changePolynomialOfResidueField (P' := P') x = changePolynomial x :=
+  (rfl)
+
+/-- Reversing the change of polynomial of `O`-algebras exchanges the source and target
+polynomials. -/
+theorem changePolynomialOfResidueField_symm :
+    (changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P').symm =
+      changePolynomialOfResidueField :=
+  AlgEquiv.ext fun x ↦ by
+    rw [AlgEquiv.symm_apply_eq, changePolynomialOfResidueField_apply,
+      changePolynomialOfResidueField_apply, ← changePolynomial_symm, RingEquiv.symm_apply_apply]
+
+/-- The inverse of the change of polynomial of `O`-algebras is the change of polynomial in the
+reverse direction. -/
+@[simp]
+theorem changePolynomialOfResidueField_symm_apply (x : TwistedPreTilt 𝔭 p f P') :
+    (changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P').symm x =
+      changePolynomial x := by
+  rw [changePolynomialOfResidueField_symm, changePolynomialOfResidueField_apply]
+
+end ChangePolynomial
 
 end ResidueFieldAlgebra
 

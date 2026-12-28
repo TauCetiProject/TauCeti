@@ -40,6 +40,8 @@ of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
 The file also records that the square of a cokernel against a zero object is a pushout
 (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork`), and that so is the square comparing the
 cokernels of `i` and of `i ≫ j` (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork_comp`).
+Dually, the square comparing the kernels of `p ≫ g` and of `g` is a pullback
+(`CategoryTheory.IsPullback.of_isLimit_kernelFork_comp`).
 -/
 
 public section
@@ -226,3 +228,28 @@ theorem of_isColimit_cokernelCofork_comp {C : Type*} [Category* C] [HasZeroMorph
     rw [CokernelCofork.π_ofπ, hm, (d s).property]
 
 end CategoryTheory.IsPushout
+
+namespace CategoryTheory.IsPullback
+
+open Limits
+
+/-- **The kernel square of a composite.** If `i : X ⟶ Y` is a kernel of `g : Y ⟶ Z` and
+`k : K ⟶ W` is a kernel of `p ≫ g`, then the square formed by `p`, `i`, `k` and a map `α : K ⟶ X`
+with `α ≫ i = k ≫ p` (necessarily the map induced between the kernels) is a pullback. -/
+theorem of_isLimit_kernelFork_comp {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {K W X Y Z : C} {i : X ⟶ Y} {g : Y ⟶ Z} {hig : i ≫ g = 0}
+    (hi : IsLimit (KernelFork.ofι i hig)) {p : W ⟶ Y} {k : K ⟶ W} {hk : k ≫ p ≫ g = 0}
+    (hk' : IsLimit (KernelFork.ofι k hk)) {α : K ⟶ X} (hα : α ≫ i = k ≫ p) :
+    IsPullback α k i p := by
+  have hlift : ∀ s : PullbackCone i p, s.snd ≫ p ≫ g = 0 := fun s ↦ by
+    rw [← reassoc_of% s.condition, hig, comp_zero]
+  let l : ∀ s : PullbackCone i p, { l : s.pt ⟶ K // l ≫ k = s.snd } := fun s ↦
+    KernelFork.IsLimit.lift' hk' s.snd (hlift s)
+  refine of_isLimit' ⟨hα⟩ (PullbackCone.IsLimit.mk _ (fun s ↦ (l s).val)
+    (fun s ↦ ?_) (fun s ↦ (l s).property) (fun s m _ hm ↦ ?_))
+  · refine Fork.IsLimit.hom_ext hi ?_
+    simp [hα, reassoc_of% (l s).property, s.condition]
+  · refine Fork.IsLimit.hom_ext hk' ?_
+    rw [KernelFork.ι_ofι, hm, (l s).property]
+
+end CategoryTheory.IsPullback

@@ -249,12 +249,9 @@ private theorem exists_local_operators (hw : w.conjPlace ≠ w)
         (y : (offFixed ρ hw K).toSubmodule) := by
     rw [LinearMap.coe_restrict_apply]
     exact LinearMap.coe_restrict_apply _ _
-  let T := (σ.doubleCosetOperator J t).restrict (p := invariants (σ.comp J.subtype))
-    (q := invariants (σ.comp J.subtype)) fun y hy ↦ by
-      rw [← weightSpace_one] at hy ⊢
-      exact doubleCosetOperator_apply_mem_weightSpace _ hy
+  let T := σ.invariantsDoubleCosetOperator J t
   have hT (y) : (T y : (offFixed ρ hw K).toSubmodule) = σ.doubleCosetOperator J t y :=
-    LinearMap.coe_restrict_apply _ _
+    σ.coe_invariantsDoubleCosetOperator_apply J t y
   refine ⟨A, T, A.restrict (hA_inv J), A.restrict (hA_inv I), hA, hT,
     fun _ ↦ LinearMap.coe_restrict_apply _ _, fun _ ↦ LinearMap.coe_restrict_apply _ _,
     fun S hS ↦ ?_, fun l m ↦ ?_⟩

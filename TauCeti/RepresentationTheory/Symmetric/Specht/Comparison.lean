@@ -176,7 +176,7 @@ representations.** -/
 def spechtIdealEquivSpechtSubrepresentation (t : YoungTableau μ) :
     (spechtIdealRep t).ρ.Equiv (spechtSubrepresentation (R := ℚ) μ).toRepresentation := by
   letI : (spechtSubrepresentation (R := ℚ) μ).toRepresentation.IsIrreducible :=
-    isIrreducible_spechtSubrepresentation μ
+    isIrreducible_spechtSubrepresentation (isCompl_orthogonalSubrepresentation _).disjoint
   exact (spechtIdealToSubrepresentation t).ofBijective
     ((Representation.IsIrreducible.bijective_or_eq_zero
       (spechtIdealToSubrepresentation t)).resolve_right

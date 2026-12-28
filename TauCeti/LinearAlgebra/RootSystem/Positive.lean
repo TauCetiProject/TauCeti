@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Group.Submonoid.Support
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
+import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Positive and negative roots
@@ -44,6 +46,8 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
+* `TauCeti.sum_toNat_eq_sum_posRootsFinset_natAbs` says that the positive parts of an odd integer
+  function on the roots add up to its absolute values on the positive roots.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
   roots not orthogonal to a weight are as many as the roots pairing negatively with it.
 * `RootPairing.root_reflectionPerm_self` says the root of the self-reflection of `i` is the
@@ -109,7 +113,9 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `RootPairing.mul_coroot'_eq_of_forall_mem_support` extends scalar proportionality of simple coroot
   pairings to all coroots, and `TauCeti.smul_eq_self_of_forall_coroot'_eq_zero` says a weight killed
   by the simple coroots is fixed by the whole Weyl group.
-* `RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone` says a member of `Q⁺` is nonnegative
+* `RootPairing.map_nonneg_of_mem_posRootCone` says an additive map to an ordered monoid which is
+  nonnegative on the simple roots is nonnegative on `Q⁺`, and
+  `RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone` that a member of `Q⁺` is nonnegative
   at a point of the coweight space where every simple root is nonnegative.
   `TauCeti.toWeightBasis_repr_nonneg_of_mem_posRootCone` says its coordinates in the basis of
   simple roots are nonnegative.
@@ -310,6 +316,20 @@ lemma isPos_reflectionPerm_self_iff_mem_negRoots (i : ι) :
   let := P.indexNeg
   rw [← RootPairing.indexNeg_neg, mem_negRoots]
   exact RootPairing.Base.IsPos.neg_iff_not b i
+
+/-- **Pairing the roots `±α`**: if `F` takes opposite integer values at opposite roots, the sum of
+its positive parts over all roots is the sum of its absolute values over the positive roots. -/
+lemma sum_toNat_eq_sum_posRootsFinset_natAbs [Fintype ι] {F : ι → ℤ}
+    (hF : ∀ i, F (P.reflectionPerm i i) = -F i) :
+    ∑ i, (F i).toNat = ∑ i ∈ posRootsFinset P b, (F i).natAbs := by
+  classical
+  rw [posRootsFinset_eq_filter, Finset.sum_filter]
+  refine Finset.sum_eq_sum_of_involution _ (fun i ↦ P.reflectionPerm i i) (by simp)
+    (fun i _ ↦ reflectionPerm_self_involutive P i) (fun i _ hi ↦ ?_) fun i _ _ ↦ ?_
+  · have h : F i = 0 := by have := hF i; rw [hi] at this; omega
+    simp [h]
+  · simp only [hF, isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots]
+    split_ifs <;> omega
 
 /-- The negative of a negative root is positive. -/
 lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
@@ -573,21 +593,9 @@ coroot**, since every coroot is an integer combination of the simple coroots. -/
 theorem _root_.RootPairing.exists_intCast_eq_coroot'_of_forall_mem_support {x : M}
     (hx : ∀ i ∈ b.support, ∃ m : ℤ, P.coroot' i x = (m : R)) (j : ι) :
     ∃ m : ℤ, P.coroot' j x = (m : R) := by
-  suffices ∀ n ∈ Submodule.span ℤ (P.coroot '' b.support), ∃ m : ℤ, P.toLinearMap.flip n x = m
-    from this _ (b.coroot_mem_span_int j)
-  intro n hn
-  induction hn using Submodule.span_induction with
-  | mem n hn =>
-    obtain ⟨i, hi, rfl⟩ := hn
-    exact hx i hi
-  | zero => exact ⟨0, by simp⟩
-  | add n n' _ _ hn hn' =>
-    obtain ⟨m, hm⟩ := hn
-    obtain ⟨m', hm'⟩ := hn'
-    exact ⟨m + m', by simp [hm, hm']⟩
-  | smul z n _ hn =>
-    obtain ⟨m, hm⟩ := hn
-    exact ⟨z * m, by simp [hm]⟩
+  simp only [RootPairing.coroot', LinearMap.flip_apply] at hx ⊢
+  exact Submodule.exists_intCast_eq_of_mem_span_int (forall_mem_image.mpr hx)
+    (b.coroot_mem_span_int j)
 
 omit [CharZero R] in
 /-- **Scalar proportionality of simple coroot pairings extends to all coroots**, since every
@@ -617,14 +625,26 @@ theorem smul_eq_self_of_forall_coroot'_eq_zero {x : M} (hx : ∀ i ∈ b.support
 
 omit [CharZero R] in
 variable {P b} in
+/-- An additive map which is nonnegative on the simple roots is nonnegative on the positive root
+cone. -/
+theorem _root_.RootPairing.map_nonneg_of_mem_posRootCone {A : Type*} [AddCommMonoid A] [Preorder A]
+    [IsOrderedAddMonoid A] (f : M →+ A) (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) {v : M}
+    (hv : v ∈ posRootCone P b) : 0 ≤ f v := by
+  obtain ⟨n, rfl⟩ := (mem_posRootCone P b).mp hv
+  rw [map_sum]
+  exact Finset.sum_nonneg fun i hi ↦ by
+    rw [map_nsmul]
+    exact nsmul_nonneg (hf i hi) _
+
+omit [CharZero R] in
+variable {P b} in
 /-- An element of the positive root cone is nonnegative at a point where every simple root is
 nonnegative. -/
 theorem _root_.RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone [Preorder R]
     [IsOrderedAddMonoid R] {x : N} (hx : ∀ i ∈ b.support, 0 ≤ P.root' i x) {v : M}
     (hv : v ∈ posRootCone P b) : 0 ≤ P.toLinearMap v x := by
-  obtain ⟨f, rfl⟩ := (mem_posRootCone P b).mp hv
-  simp only [map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply]
-  exact Finset.sum_nonneg fun i hi ↦ nsmul_nonneg (hx i hi) _
+  simpa using RootPairing.map_nonneg_of_mem_posRootCone (P.toLinearMap.flip x).toAddMonoidHom
+    (by simpa [RootPairing.root'] using hx) hv
 
 omit [CharZero R] in
 variable {P b} in

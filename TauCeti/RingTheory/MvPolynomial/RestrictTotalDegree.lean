@@ -48,6 +48,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   `⊥` for `j < 0` and `restrictTotalDegree σ R j` for `j : ℕ`. Multiplication by a variable
   raises the bound by one (`MvPolynomial.X_mul_mem_totalDegreeLE`), a partial derivative lowers
   it by one (`MvPolynomial.pderiv_mem_totalDegreeLE`).
+* `MvPolynomial.finite_and_ncard_setOf_totalDegree_le_coeff_mem_le`: in finitely many variables,
+  the polynomials of total degree at most `d` with coefficients in a finite set `Q` are finite in
+  number, at most `#Q` to the power of the number of exponents of degree at most `d`.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
 * `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
@@ -189,6 +192,32 @@ theorem coeff_eq_zero_of_mem_restrictTotalDegree {d : ℕ} {p : MvPolynomial σ 
   apply coeff_eq_zero_of_totalDegree_lt
   rw [← Finsupp.degree_apply]
   exact ((mem_restrictTotalDegree σ d p).mp hp).trans_lt ha
+
+/-- In finitely many variables, the polynomials of total degree at most `d` all of whose
+coefficients lie in a finite set `Q` form a finite set with at most `#Q ^ N` elements, where `N`
+is the number of exponents of degree at most `d`: such a polynomial is determined by its
+coefficients at these exponents. -/
+theorem finite_and_ncard_setOf_totalDegree_le_coeff_mem_le [Finite σ] (d : ℕ) {Q : Set R}
+    (hQ : Q.Finite) :
+    {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.Finite ∧
+      {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.ncard ≤
+        Q.ncard ^ Nat.card {s : σ →₀ ℕ // s.degree ≤ d} := by
+  set S := {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}
+  have : Finite Q := hQ.to_subtype
+  let f : S → ({s : σ →₀ ℕ // s.degree ≤ d} → Q) :=
+    fun p s ↦ ⟨p.val.coeff s.val, p.property.2 s.val⟩
+  have hf : Function.Injective f := by
+    intro p p' h
+    ext s
+    by_cases hs : s.degree ≤ d
+    · exact congrArg Subtype.val (congrFun h ⟨s, hs⟩)
+    · have hmem (q : S) : q.val ∈ restrictTotalDegree σ R d :=
+        (mem_restrictTotalDegree _ _ _).2 q.property.1
+      rw [coeff_eq_zero_of_mem_restrictTotalDegree (hmem p) (not_le.1 hs),
+        coeff_eq_zero_of_mem_restrictTotalDegree (hmem p') (not_le.1 hs)]
+  refine ⟨Set.finite_coe_iff.1 (Finite.of_injective f hf), ?_⟩
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq Q, ← Nat.card_fun]
+  exact Nat.card_le_card_of_injective f hf
 
 /-- A polynomial of total degree at most `n` whose coefficients vanish at all exponents of
 degree below `n` is homogeneous of degree `n`. -/

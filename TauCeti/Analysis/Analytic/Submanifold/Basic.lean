@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 public import Mathlib.Topology.LocallyClosed
+public import TauCeti.Data.Fin.VecResize
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 
@@ -96,16 +97,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F : Type*} [NormedAddC
 
 variable (𝕜) in
 /-- `TauCeti.firstCoords 𝕜 m k v` is the vector of `𝕜ᵏ` whose coordinate of index `i` is that of
-`v ∈ 𝕜ᵐ` when `i < m`, and zero otherwise. For `d ≤ n`, `firstCoords 𝕜 d n` includes `𝕜ᵈ` in `𝕜ⁿ`
-as the subspace of the first `d` coordinates, and `firstCoords 𝕜 n d` is the projection onto
-these coordinates. -/
+`v ∈ 𝕜ᵐ` when `i < m`, and zero otherwise; as a function it is `Matrix.vecResize`. For `d ≤ n`,
+`firstCoords 𝕜 d n` includes `𝕜ᵈ` in `𝕜ⁿ` as the subspace of the first `d` coordinates, and
+`firstCoords 𝕜 n d` is the projection onto these coordinates. -/
 def firstCoords (m k : ℕ) : (Fin m → 𝕜) →L[𝕜] Fin k → 𝕜 :=
   ContinuousLinearMap.pi fun i ↦ if h : i.val < m then ContinuousLinearMap.proj ⟨i, h⟩ else 0
 
 @[simp]
 theorem firstCoords_apply (v : Fin m → 𝕜) (i : Fin n) :
-    firstCoords 𝕜 m n v i = if h : i.val < m then v ⟨i, h⟩ else 0 := by
+    firstCoords 𝕜 m n v i = Matrix.vecResize v i := by
   unfold firstCoords
+  rw [Matrix.vecResize_apply]
   split_ifs <;> simp [*]
 
 /-- The coordinates of index at least `m` of `firstCoords 𝕜 m n v` vanish. -/

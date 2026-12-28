@@ -68,6 +68,9 @@ rules, subgroup, and normalizer-quotient bookkeeping built on it.
   `φ ∘ h_*` for any homomorphism `φ` through which `g_*` factors via `f_*`.
 * `ContinuousMap.Homotopy.exists_path_fundamentalGroupMulEquivOfPath_map_comp`: the case of a
   homotopy right inverse `s` of `f`.
+* `ContinuousMap.Homotopic.ker_fundamentalGroupMap`,
+  `FundamentalGroup.basepointChangeSubgroup_ker_map`: homotopic maps induce homomorphisms with the
+  same kernel, and the kernel of an induced map transports along paths.
 * `FundamentalGroup.conjClassesEquivOfPath`: the induced equivalence of conjugacy classes.
 * `FundamentalGroup.conjClassesEquivOfPath_eq`: this equivalence is independent of the path.
 * `FundamentalGroup.conjClassesEquivOfPathConnected_trans`: canonical conjugacy-class transport
@@ -296,6 +299,15 @@ lemma _root_.ContinuousMap.Homotopy.fundamentalGroupMulEquivOfPath_evalAt_map {X
   ext
   exact (Iso.conj_apply_asHom α _).trans
     ((congrArg (α.inv ≫ ·) h).trans (Iso.inv_hom_id_assoc α _))
+
+/-- **Homotopic maps kill the same loops**: the homomorphisms induced on `π₁(X, x)` by freely
+homotopic maps differ by an isomorphism of the target, so they have the same kernel. -/
+lemma _root_.ContinuousMap.Homotopic.ker_fundamentalGroupMap {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁) (x : X) :
+    (map f₀ x).ker = (map f₁ x).ker := by
+  ext a
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← h.some.fundamentalGroupMulEquivOfPath_evalAt_map,
+    MulEquiv.map_eq_one_iff]
 
 /-- **Freely homotopic maps induce the same map on fundamental groups, up to basepoint change**,
 with explicit target basepoint equalities: if `H.evalAt x = γ.cast hf₀ hf₁`, then `mapOfEq f₁ hf₁`
@@ -638,6 +650,11 @@ lemma basepointChangeSubgroup_mono (γ : Path x₀ x₁)
   rw [basepointChangeSubgroup, basepointChangeSubgroup]
   exact Subgroup.map_mono h
 
+/-- Basepoint-change transport is injective on subgroups. -/
+lemma basepointChangeSubgroup_injective (γ : Path x₀ x₁) :
+    Function.Injective (basepointChangeSubgroup γ) :=
+  Subgroup.map_injective (fundamentalGroupMulEquivOfPath γ).injective
+
 /-- Normality is invariant under basepoint-change transport. -/
 lemma basepointChangeSubgroup_normal_iff (γ : Path x₀ x₁)
     (H : Subgroup (FundamentalGroup X x₀)) :
@@ -650,6 +667,16 @@ lemma basepointChangeSubgroup.normal (γ : Path x₀ x₁)
     {H : Subgroup (FundamentalGroup X x₀)} (hH : H.Normal) :
     (basepointChangeSubgroup γ H).Normal :=
   (basepointChangeSubgroup_normal_iff γ H).2 hH
+
+/-- **The kernel of an induced map moves along paths**: the kernel of the map induced by `f` at
+`x₁` is the transport of its kernel at `x₀` along any path from `x₀` to `x₁`. -/
+@[simp]
+lemma basepointChangeSubgroup_ker_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y))
+    (γ : Path x₀ x₁) : basepointChangeSubgroup γ (map f x₀).ker = (map f x₁).ker := by
+  ext a
+  obtain ⟨a, rfl⟩ := (fundamentalGroupMulEquivOfPath γ).surjective a
+  rw [mem_basepointChangeSubgroup_iff, MulEquiv.symm_apply_apply, MonoidHom.mem_ker,
+    MonoidHom.mem_ker, map_fundamentalGroupMulEquivOfPath, MulEquiv.map_eq_one_iff]
 
 /-- The normalizer quotient `N(H) / H` transported along a basepoint-change path. -/
 noncomputable def basepointChangeNormalizerQuotientEquiv (γ : Path x₀ x₁)

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 
 /-!
 # Partial isometries between Hilbert spaces
@@ -68,7 +69,9 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   `ContinuousLinearMap.compression_mem_unitary`: compressing a unitary which, together with its
   adjoint, preserves the range gives a unitary.
 * `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
-  partial isometry are `1`, repeated as often as its rank, followed by zeros.
+  partial isometry are `1`, repeated as often as its rank, followed by zeros, and
+  `LinearIsometry.singularValues_toLinearMap`: those of a linear isometry are `1`, repeated
+  `dim E` times.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
   have orthogonal cross blocks if one block is a partial isometry.
 * `Submodule.exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero`: if `Kᗮ` is at
@@ -492,6 +495,14 @@ theorem LinearIsometry.isPartialIsometry_toLinearMap [FiniteDimensional 𝕜 E]
     [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) : f.toLinearMap.IsPartialIsometry := by
   rw [LinearMap.isPartialIsometry_iff, f.adjoint_comp_self', LinearMap.comp_id]
 
+/-- The singular values of a linear isometry between finite-dimensional inner product spaces are
+`1`, repeated `dim E` times, followed by zeros. -/
+theorem LinearIsometry.singularValues_toLinearMap [FiniteDimensional 𝕜 E]
+    [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) (i : ℕ) :
+    f.toLinearMap.singularValues i = if i < Module.finrank 𝕜 E then 1 else 0 := by
+  rw [f.isPartialIsometry_toLinearMap.singularValues_eq,
+    LinearMap.finrank_range_of_inj f.injective]
+
 namespace Submodule
 
 variable [CompleteSpace E]
@@ -503,15 +514,9 @@ theorem exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero
     (K : Submodule 𝕜 E) [FiniteDimensional 𝕜 K]
     (hK : (Module.finrank 𝕜 K : Cardinal) ≤ Module.rank 𝕜 Kᗮ) :
     ∃ u : E →L[𝕜] E, star u * u = K.starProjection ∧ K.starProjection * u = 0 := by
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank hK
-  let W : Submodule 𝕜 Kᗮ := span 𝕜 (Set.range v)
-  have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range v)
-  have hW : Module.finrank 𝕜 K = Module.finrank 𝕜 W := by
-    rw [finrank_span_eq_card hv, Fintype.card_fin]
-  -- An isometry from `K` onto the subspace `W` of `Kᗮ`, which has the same dimension.
-  let e : K ≃ₗᵢ[𝕜] W := (stdOrthonormalBasis 𝕜 K).equiv (stdOrthonormalBasis 𝕜 W) (finCongr hW)
-  let L : K →ₗᵢ[𝕜] E := Kᗮ.subtypeₗᵢ.comp (W.subtypeₗᵢ.comp e.toLinearIsometry)
-  have hLK : ∀ x, L x ∈ Kᗮ := fun x => ((e x : W) : Kᗮ).property
+  obtain ⟨L₀⟩ := TauCeti.nonempty_linearIsometry_of_finrank_le_rank hK
+  let L : K →ₗᵢ[𝕜] E := Kᗮ.subtypeₗᵢ.comp L₀
+  have hLK : ∀ x, L x ∈ Kᗮ := fun x => (L₀ x).property
   have hKK : ∀ z, K.starProjection (K.starProjection z) = K.starProjection z :=
     fun z => starProjection_eq_self_iff.mpr (K.orthogonalProjectionOnto z).property
   refine ⟨L.toContinuousLinearMap ∘L K.orthogonalProjectionOnto, ?_, ?_⟩

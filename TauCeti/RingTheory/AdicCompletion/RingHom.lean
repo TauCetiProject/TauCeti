@@ -31,7 +31,9 @@ If instead every element of `B` is a `q`-th power modulo an element `ϖ`, and `q
 homomorphisms `B →+* T` with the same value in `J` at `ϖ` are equal as soon as they agree modulo `J`
 (`IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul`), since raising to the `q`-th power improves
 congruences modulo powers of `J`. This applies to lifts `B` of perfect rings of characteristic `p`,
-such as rings of Witt vectors.
+such as rings of Witt vectors. For the same reason, two multiplicative maps into `T` from a monoid
+in which every element is a `q`-th power are equal as soon as they agree modulo `J`
+(`IsHausdorff.monoidHom_ext_of_surjective_pow`), so Teichmüller representatives are unique.
 -/
 
 public section
@@ -71,3 +73,17 @@ theorem IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul {B T : Type*} [Comm
       exact Ideal.mul_mem_mul hg (SModEq.sub_mem.1 (ih d))
   exact RingHom.coe_inj <| IsHausdorff.funext' J fun m b ↦
     SModEq.idealQuotientMk.1 ((key m b).mono (Ideal.pow_le_pow_right m.le_succ))
+
+/-- **Multiplicative maps out of a perfect monoid are determined by their reductions.** Let every
+element of `M` be a `q`-th power, and let `T` be `J`-adically Hausdorff with `q ∈ J`. Two
+multiplicative maps `M →* T` which agree modulo `J` are equal. -/
+theorem IsHausdorff.monoidHom_ext_of_surjective_pow {M T : Type*} [Monoid M] [CommRing T]
+    {J : Ideal T} [IsHausdorff J T] {q : ℕ} (hq : (q : T) ∈ J)
+    (hM : Function.Surjective fun m : M ↦ m ^ q) {f g : M →* T}
+    (H : ∀ m, Ideal.Quotient.mk J (f m) = Ideal.Quotient.mk J (g m)) : f = g := by
+  refine DFunLike.coe_injective <| IsHausdorff.funext' J fun n m ↦ ?_
+  -- Both values are the `q ^ n`-th powers of elements which agree modulo `J`.
+  obtain ⟨m, rfl⟩ := hM.iterate n m
+  simp only [pow_iterate, map_pow]
+  exact SModEq.idealQuotientMk.1 <|
+    ((SModEq.idealQuotientMk.2 (H m)).pow_pow_add_one hq n).mono (Ideal.pow_le_pow_right n.le_succ)

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.DysonSeries
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.Analysis.ODE.DysonSeries
 import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
@@ -133,6 +133,20 @@ theorem mem_squareIntegrableSolutionsOn {x : F} :
       ∃ v : ℝ → F, v 0 = x ∧ (∀ τ, HasDerivAt v (-A τ (v τ)) τ) ∧
         MemLp v 2 (volume.restrict s) :=
   Iff.rfl
+
+/-- A vector lies in `TauCeti.squareIntegrableSolutionsOn A s` when the solution of `v' + A v = 0`
+through it, given by the propagator `TauCeti.dysonSeriesLeft (-A)`, is square integrable on `s`. -/
+theorem mem_squareIntegrableSolutionsOn_iff_dysonSeriesLeft [CompleteSpace F] (hA : Continuous A)
+    {x : F} :
+    x ∈ squareIntegrableSolutionsOn A s ↔
+      MemLp (fun τ ↦ dysonSeriesLeft (-A) τ x) 2 (volume.restrict s) := by
+  rw [mem_squareIntegrableSolutionsOn]
+  refine ⟨fun ⟨v, hv0, hv, hv2⟩ ↦ ?_, fun h ↦ ⟨_, by simp, fun τ ↦ ?_, h⟩⟩
+  · have : v = fun τ ↦ dysonSeriesLeft (-A) τ x := funext fun τ ↦ by
+      rw [← hv0]
+      exact eq_dysonSeriesLeft_apply hA.neg (fun τ ↦ by simpa using hv τ) τ
+    rwa [← this]
+  · simpa using hasDerivAt_dysonSeriesLeft_apply hA.neg x τ
 
 /-- Square integrability on a larger set of times is a stronger condition. -/
 theorem squareIntegrableSolutionsOn_antitone (A : ℝ → F →L[ℝ] F) :

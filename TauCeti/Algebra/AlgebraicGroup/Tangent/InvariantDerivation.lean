@@ -56,15 +56,20 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
 * `TauCeti.Bialgebra.comul_iterate_leftInvariantDerivation`: the same invariance for its
   iterates.
 * `TauCeti.Bialgebra.iterate_leftInvariantDerivation_apply`: `Dⁿ h = ∑ h₍₁₎ ε(Dⁿ h₍₂₎)`.
+* `TauCeti.Bialgebra.toConv_counit_comp_pow_leftInvariantDerivation`: `ε ∘ Dⁿ` is the `n`-th
+  convolution power of `d`.
 * `TauCeti.Bialgebra.eq_leftInvariantDerivation`: a left-invariant derivation is determined
   by its value at the identity.
 * `BialgHom.map_leftInvariantDerivation`: invariant derivations intertwine a
-  bialgebra morphism and its tangent map. The same holds for their iterates; local nilpotence
-  descends through surjective coordinate maps and is reflected by injective ones.
+  bialgebra morphism and its tangent map. The same holds for their iterates.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero`: the differential of a
+  homomorphism preserves local nilpotence; it reflects it along surjective coordinate maps.
 * `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: local nilpotence
   is invariant under a bialgebra isomorphism.
-* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
-  nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`,
+  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_nsmul_eq_zero` and
+  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_neg_eq_zero`: scaling and negation
+  preserve local nilpotence of `leftInvariantDerivation`.
 * `TauCeti.Bialgebra.iterate_two_leftInvariantDerivation_smul_eq_zero`: the left-invariant
   derivation of a square-zero multiple of a tangent vector has square zero.
 * `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
@@ -215,6 +220,21 @@ theorem counit_iterate_add_leftInvariantDerivation
   rw [Derivation.iterate_sum_smul, map_sum]
   simp only [map_smul, smul_eq_mul, mul_comm]
 
+/-- **Iterates of an invariant vector field are convolution powers at the identity**: the functional
+`ε ∘ Dⁿ` is the `n`-th convolution power of the tangent vector `d = ε ∘ D`. -/
+theorem toConv_counit_comp_pow_leftInvariantDerivation (d : Derivation R H (CounitAlgebra R H R))
+    (n : ℕ) :
+    WithConv.toConv (Coalgebra.counit (R := R) ∘ₗ (leftInvariantDerivation d).toLinearMap ^ n) =
+      WithConv.toConv ((CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap) ^ n := by
+  induction n with
+  | zero => ext h; simp
+  | succ n ih =>
+    rw [pow_succ (WithConv.toConv _), ← ih]
+    ext h
+    have hn := counit_iterate_add_leftInvariantDerivation d h (Coalgebra.Repr.arbitrary R h) n 1
+    rw [(Coalgebra.Repr.arbitrary R h).convMul_apply]
+    simpa [FunLike.coe_pow_eq_iterate] using hn
+
 /-- A left-invariant derivation with value `d` at the identity is the left-invariant
 extension of `d`. -/
 theorem eq_leftInvariantDerivation (D : Derivation R H H)
@@ -239,6 +259,24 @@ theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
     ∀ h, ∃ n, (leftInvariantDerivation (t • d))^[n] h = 0 := by
   simpa only [leftInvariantDerivation_smul] using
     (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
+
+/-- A natural multiple of a tangent vector whose left-invariant derivation is locally nilpotent
+again has a locally nilpotent left-invariant derivation. -/
+theorem exists_iterate_leftInvariantDerivation_nsmul_eq_zero
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (m : ℕ) :
+    ∀ h, ∃ n, (leftInvariantDerivation (m • d))^[n] h = 0 := by
+  rw [← Nat.cast_smul_eq_nsmul R]
+  exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
+
+/-- The negative of a tangent vector whose left-invariant derivation is locally nilpotent again has
+a locally nilpotent left-invariant derivation. -/
+theorem exists_iterate_leftInvariantDerivation_neg_eq_zero
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) :
+    ∀ h, ∃ n, (leftInvariantDerivation (-d))^[n] h = 0 := by
+  rw [← neg_one_smul R]
+  exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
 
 /-- **A square-zero multiple of a tangent vector has a square-zero invariant vector field**: for
 a scalar `s` with `s * s = 0`, the left-invariant derivation of `s • d` composed with itself
@@ -370,16 +408,33 @@ theorem map_iterate_leftInvariantDerivation {K : Type*} [CommRing K] [Bialgebra 
       (leftInvariantDerivation d)^[n] (f h) :=
   Function.Semiconj.iterate_right (f.map_leftInvariantDerivation d) n h
 
-/-- An injective coordinate map reflects local nilpotence of related invariant vector fields.
-Geometrically, this transports local nilpotence along a schematically dominant morphism. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_of_injective
+/-- **Homomorphisms preserve locally nilpotent tangent vectors.** If the invariant vector field of
+`d` is locally nilpotent, so is that of its image under the differential of a homomorphism of affine
+monoids, here a bialgebra homomorphism `f` of coordinate rings in the opposite direction. -/
+theorem exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
     {K : Type*} [CommRing K] [Bialgebra R K] (f : H →ₐc[R] K)
-    (hf : Function.Injective f) (d : Derivation R K (CounitAlgebra R K R))
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
-    ∀ x, ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
-  intro x
-  obtain ⟨n, hn⟩ := hd (f x)
-  exact ⟨n, hf (by rw [map_iterate_leftInvariantDerivation, hn, map_zero])⟩
+    (d : Derivation R K (CounitAlgebra R K R))
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
+  -- The iterates at `x` contract the second factor of `Δ x` against `ε ∘ Dⁿ ∘ f`.
+  have key (z : H ⊗[R] H) : ∃ n, ∀ m, n ≤ m → tensorComponent (Coalgebra.counit (R := R) ∘ₗ
+      (leftInvariantDerivation (derivationComp f d)).toLinearMap ^ m) z = 0 := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b =>
+      obtain ⟨n, hn⟩ := hd (f b)
+      refine ⟨n, fun m hm ↦ ?_⟩
+      have hb : Coalgebra.counit (R := R) ((leftInvariantDerivation (derivationComp f d))^[m] b) =
+          0 := by
+        rw [← CoalgHomClass.counit_comp_apply f, map_iterate_leftInvariantDerivation,
+          ← Nat.sub_add_cancel hm, Function.iterate_add_apply, hn, iterate_map_zero, map_zero]
+      simp [pow_apply_eq_iterate, hb]
+    | add y z hy hz =>
+      obtain ⟨n, hn⟩ := hy
+      obtain ⟨k, hk⟩ := hz
+      refine ⟨max n k, fun m hm ↦ ?_⟩
+      rw [map_add, hn m (le_of_max_le_left hm), hk m (le_of_max_le_right hm), add_zero]
+  obtain ⟨n, hn⟩ := key (Coalgebra.comul (R := R) x)
+  exact ⟨n, by rw [iterate_leftInvariantDerivation_apply, hn n le_rfl]⟩
 
 /-- Local nilpotence descends through a surjective coordinate map. In particular it restricts
 to a closed subgroup whenever the tangent vector comes from that subgroup. -/
@@ -409,7 +464,7 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_iff (e : H ≃ₐc[R] K)
     (∀ x, ∃ n, (leftInvariantDerivation (derivationComp e.toBialgHom d))^[n] x = 0) ↔
       ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0 :=
   ⟨e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective e.surjective d,
-    e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_injective e.injective d⟩
+    e.toBialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d⟩
 
 end BialgEquiv
 

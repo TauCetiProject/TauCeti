@@ -205,12 +205,8 @@ theorem wassersteinEDist_map_sum_le {X : ι → Ω → ℝ} (hindep : iIndepFun 
         ∑ i, ∫ ω, |X i ω| ^ 3 ∂P) := by
   have hW : AEMeasurable (fun ω => ∑ i, X i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ => (hX i).aestronglyMeasurable.aemeasurable
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
-  obtain ⟨hfd, -, -, hf3⟩ := mem_steinClass.1 hf
-  have hc : Continuous fun x : ℝ => deriv f x - x * f x :=
-    hf3.continuous.sub (continuous_id.mul hfd.continuous)
-  rw [integral_map hW hc.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal (abs_integral_deriv_sub_mul_le_of_iIndepFun hf hindep hX hX0 hvar)
+  exact wassersteinEDist_map_le_of_abs_integral_stein_le hW fun f hf =>
+    abs_integral_deriv_sub_mul_le_of_iIndepFun hf hindep hX hX0 hvar
 
 /-- **Normal approximation of a sum of independent variables in `W₁`, third-moment form.** Let
 `X₁, …, Xₙ` be independent real random variables with `E Xᵢ = 0`, `E|Xᵢ|³ < ∞` and

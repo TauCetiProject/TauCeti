@@ -18,8 +18,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Separation
 # Tensor products of bilinear forms
 
 Tensoring a symmetric bilinear form over a commutative `R`-algebra `A` with an alternating
-form over `R` gives an alternating form over `A` (`LinearMap.BilinForm.IsSymm.tmul_isAlt`), and
-tensoring two alternating forms gives a symmetric form (`LinearMap.BilinForm.IsAlt.tmul_isSymm`).
+form over `R` gives an alternating form over `A` (`LinearMap.BilinForm.IsSymm.tmul_isAlt`), a
+case of the same statement for bilinear maps with values in modules
+(`LinearMap.BilinMap.tmul_isAlt`), and tensoring two alternating forms gives a symmetric form
+(`LinearMap.BilinForm.IsAlt.tmul_isSymm`).
 For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y ⊗ x` with itself to
 `2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
@@ -32,9 +34,39 @@ nondegenerate forms is nondegenerate when the second module is projective
 
 public section
 
-namespace LinearMap.BilinForm
+namespace LinearMap
 
-open LinearMap (BilinForm)
+open LinearMap (BilinMap BilinForm)
+
+namespace BilinMap
+
+variable {R A M₁ M₂ N₁ N₂ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M₁] [Module R M₁] [Module A M₁] [IsScalarTower R A M₁]
+  [AddCommMonoid N₁] [Module R N₁] [Module A N₁] [IsScalarTower R A N₁]
+  [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N₂] [Module R N₂]
+
+/-- The tensor product of a symmetric bilinear map and an alternating bilinear map is
+alternating, with values in any modules. -/
+theorem tmul_isAlt {B : BilinMap A M₁ N₁} {C : BilinMap R M₂ N₂}
+    (hB : ∀ x y, B x y = B y x) (hC : C.IsAlt) : (B.tmul C).IsAlt := by
+  have hswap (x y : M₂) : C x y + C y x = 0 := by
+    simpa [hC x, hC y] using hC (x + y)
+  have hskew : B.tmul C + (B.tmul C).flip = 0 := by
+    refine TensorProduct.AlgebraTensorModule.ext fun x₁ x₂ ↦ ?_
+    refine TensorProduct.AlgebraTensorModule.ext fun y₁ y₂ ↦ ?_
+    simp only [LinearMap.add_apply, LinearMap.flip_apply, LinearMap.zero_apply,
+      BilinMap.tensorDistrib_tmul]
+    rw [hB y₁ x₁, ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero]
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp [hC n]
+  | add x y hx hy =>
+    simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
+    simpa using congr($hskew y x)
+
+end BilinMap
+
+namespace BilinForm
 
 variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
@@ -42,23 +74,12 @@ variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- The tensor product of a symmetric form and an alternating form is alternating. -/
 theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
-    (hB : B.IsSymm) (hC : C.IsAlt) : (B.tmul C).IsAlt := by
-  have hskew : B.tmul C + (B.tmul C).flip = 0 := by
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro x₁ x₂
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro y₁ y₂
-    have halt := congr($(hC.add_flip_eq_zero) x₂ y₂)
-    simp only [LinearMap.add_apply, BilinForm.flip_apply, LinearMap.zero_apply] at halt
-    simp only [LinearMap.add_apply, LinearMap.flip_apply, LinearMap.zero_apply,
-      BilinForm.tensorDistrib_tmul]
-    rw [hB.eq y₁ x₁, ← add_smul, halt, zero_smul]
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | tmul m n => simp [hC n]
-  | add x y hx hy =>
-    simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
-    simpa using congr($hskew y x)
+    (hB : B.IsSymm) (hC : C.IsAlt) : (B.tmul C).IsAlt := fun x ↦ by
+  -- By definition (`LinearMap.BilinForm.tensorDistrib`), `B.tmul C` is the bilinear map
+  -- `LinearMap.BilinMap.tmul B C` followed by the unitor `A ⊗[R] R ≃ A`.
+  have h := congr(TensorProduct.AlgebraTensorModule.rid R A A $(BilinMap.tmul_isAlt hB.eq hC x))
+  rw [map_zero] at h
+  exact h
 
 section Pure
 
@@ -152,4 +173,6 @@ theorem tmul_apply_tmul_sub_tmul_self {ω : BilinForm R N} (hω : ω.IsAlt) (x y
 
 end Ring
 
-end LinearMap.BilinForm
+end BilinForm
+
+end LinearMap

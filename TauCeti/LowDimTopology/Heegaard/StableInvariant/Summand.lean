@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Summand
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Summand
 public import TauCeti.LowDimTopology.Heegaard.Stabilization.Summand

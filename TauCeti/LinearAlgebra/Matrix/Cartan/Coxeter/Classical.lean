@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.Coxeter
 import TauCeti.LinearAlgebra.Charpoly.Permutation
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -575,14 +576,6 @@ private theorem isLeftRegular_det_basisD (m : ℕ) : IsLeftRegular (basisD m).de
   isLeftRegular_det_right_of_mul_eq_smul_one (IsRegular.of_ne_zero' two_ne_zero).left
     (adjBasisD_mul_basisD m)
 
-/-- The entries of `CartanMatrix.D n`, with the edge condition written as a single disjunction. -/
-private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j = if i = j then 2 else
-      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
-        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
-  simp only [CartanMatrix.D, Matrix.of_apply]
-  split_ifs <;> omega
-
 /-- `CartanMatrix.D n` read in Bourbaki's order, the reverse of its own: the fork nodes are
 `n - 2` and `n - 1`, and the chain runs from `0` to the branch node `n - 3`. -/
 private def cartanMatrixDB (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
@@ -603,7 +596,7 @@ private theorem cartanMatrix_D_apply_succ_succ (m : ℕ) (i j : Fin (m + 2)) :
   have hi := i.isLt; have hj := j.isLt
   have hir : (i.rev : ℕ) = m + 1 - i := by rw [Fin.val_rev]; omega
   have hjr : (j.rev : ℕ) = m + 1 - j := by rw [Fin.val_rev]; omega
-  rw [cartanMatrixDB, Matrix.submatrix_apply, cartanMatrixD_apply_eq_ite]
+  rw [cartanMatrixDB, Matrix.submatrix_apply, cartanMatrix_D_apply]
   simp only [Fin.rev_inj]
   generalize (i.rev : ℕ) = a at hir ⊢
   generalize (j.rev : ℕ) = b at hjr ⊢

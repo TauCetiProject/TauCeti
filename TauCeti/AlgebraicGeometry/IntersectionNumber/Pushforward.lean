@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
 import TauCeti.AlgebraicGeometry.Curves.Image.Basic
+import TauCeti.AlgebraicGeometry.Curves.Lift
 import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
+import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 
 /-!
 # Pushforward of curve classes
@@ -28,9 +30,10 @@ scheme-theoretic image `g(C)` is again a curve over `S`, and `C ⟶ g(C)` is fin
 extends linearly to real 1-cycles and satisfies the **projection formula**
 `(α · g_* z) = (g^* α · z)` for `α ∈ N¹(X/S)`. It therefore sends numerically trivial cycles to
 numerically trivial cycles and descends to a linear map `g_* : N₁(X'/S) ⟶ N₁(X/S)` adjoint to
-`g^*`, which carries the cone of curves `NE(X'/S)` into `NE(X/S)`. This is the relative analogue,
-for curves over closed points of the base, of `LineBundleClass.cycleIntersectionNumber_cyclesMap`
-over a field.
+`g^*`, which carries the cone of curves `NE(X'/S)` into `NE(X/S)`, and onto it when `g` is
+surjective, since then every curve over `S` in `X` is dominated by one in `X'`. This is the
+relative analogue, for curves over closed points of the base, of
+`LineBundleClass.cycleIntersectionNumber_cyclesMap` over a field.
 
 ## Main declarations
 
@@ -41,7 +44,10 @@ over a field.
   `LineBundleClass.relCyclePairing_relCyclePushforward`;
 * `LineBundleClass.relCurvePushforward`: the induced map `g_* : N₁(X'/S) ⟶ N₁(X/S)`, with the
   projection formula `LineBundleClass.relCurvePairing_relCurvePushforward` and
-  `LineBundleClass.relCurvePushforward_mem_relCurveCone`: `g_* NE(X'/S) ⊆ NE(X/S)`.
+  `LineBundleClass.relCurvePushforward_mem_relCurveCone`: `g_* NE(X'/S) ⊆ NE(X/S)`;
+* `LineBundleClass.map_relCurvePushforward_relCurveCone` and
+  `LineBundleClass.relCurvePushforward_surjective`: for surjective `g`, `g_* NE(X'/S) = NE(X/S)`
+  and `g_*` is surjective.
 
 ## References
 
@@ -313,6 +319,75 @@ theorem relCurvePushforward_mem_relCurveCone {z : RelRealCurveClasses f'}
   obtain ⟨c, hc, rfl⟩ := mem_relCurveCone_iff.mp hz
   rw [relCurvePushforward_relCycleClass]
   exact mem_relCurveCone_iff.mpr ⟨_, relCyclePushforward_nonneg g hg hc, rfl⟩
+
+/-- **Curves lift along surjections**: if `g : X' ⟶ X` is surjective, then for every curve `C` over
+`S` in `X` there is a curve `C'` over `S` in `X'` with `g_* [C'] = n [C]` for some `n > 0`. -/
+theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : RelCurve f) :
+    ∃ (γ' : RelCurve f') (n : ℕ), 0 < n ∧
+      relCurvePushforward g hg (relCurveClass γ') = n • relCurveClass γ := by
+  subst hg
+  let := f.fiberOverSpecResidueField γ.point
+  have hsq := (g.isPullback_fiberCompMap f γ.point).flip
+  have : IsProper g := .of_comp g f
+  have : IsProper (g.fiberCompMap f γ.point) := MorphismProperty.of_isPullback hsq ‹_›
+  have : IsProper (γ.ideal.subschemeι ≫
+      f.fiber γ.point ↘ Spec (.of (S.residueField γ.point))) :=
+    -- The structure morphism of the curve is this composite, by `RelCurve.over_eq`.
+    inferInstanceAs (IsProper (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))))
+  -- A curve `i : D ⟶ X'_s` with a finite surjection `w` onto the given curve.
+  obtain ⟨D, i, w, _, _, hD, _, hw⟩ := (g.fiberCompMap f γ.point).exists_curve_lift_of_surjective
+    (k := S.residueField γ.point) γ.ideal.subschemeι γ.dim_eq
+  let : D.Over (Spec (.of (S.residueField γ.point))) :=
+    ⟨i ≫ (g ≫ f).fiberToSpecResidueField γ.point⟩
+  have hi : D ↘ Spec (.of (S.residueField γ.point)) =
+      i ≫ (g ≫ f).fiberToSpecResidueField γ.point := rfl
+  have : IsProper (D ↘ Spec (.of (S.residueField γ.point))) := hi ▸ inferInstance
+  have : D.IsCurveOver (S.residueField γ.point) :=
+    Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hD⟩
+  have : w.IsOver (Spec (.of (S.residueField γ.point))) := ⟨by
+    rw [γ.over_eq, ← reassoc_of% hw, Scheme.Hom.fiberCompMap_fiberToSpecResidueField, hi]⟩
+  obtain ⟨n, hn, hpull⟩ := exists_intersectionNumber_pullback_eq_mul_of_isDominant
+    (S.residueField γ.point) w γ.ideal.subschemeι _ hw
+  refine ⟨.ofClosedImmersion γ.isClosed_point i hD, n, hn, ?_⟩
+  -- Both sides have the same degree against every class, by the projection formula for `w`.
+  refine sub_eq_zero.mp (rightNumericalPairing_separatingRight _ _ fun α ↦ ?_)
+  rw [map_sub, sub_eq_zero, map_nsmul, relCurvePairing_relCurvePushforward,
+    relCurvePairing_relCurveClass, relCurvePairing_relCurveClass]
+  induction α using TensorProduct.inductionOn with
+  | add α β hα hβ => simp only [map_add, hα, hβ, smul_add]
+  | tmul r x =>
+    obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (Additive.toMul x)
+    rw [← ofMul_toMul x, ← ha, relRealNumericalPullback_tmul,
+      RelCurve.degree_ofClosedImmersion_tmul _ _ hi, RelCurve.degree_tmul, pullback_comp,
+      ← Scheme.Hom.fiberCompMap_fiberι, ← pullback_comp, hpull]
+    push_cast
+    ring
+
+/-- **Pushforward along a surjection maps the cone of curves onto the cone of curves**:
+`g_* NE(X'/S) = NE(X/S)`. -/
+@[simp]
+theorem map_relCurvePushforward_relCurveCone [Surjective g] :
+    (relCurveCone f').map (relCurvePushforward g hg) = relCurveCone f := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun z hz ↦
+    relCurvePushforward_mem_relCurveCone g hg hz) ?_
+  have hmem (γ : RelCurve f) :
+      relCurveClass γ ∈ (relCurveCone f').map (relCurvePushforward g hg) := by
+    obtain ⟨γ', n, hn, h⟩ := exists_relCurvePushforward_relCurveClass_eq_nsmul g hg γ
+    refine PointedCone.mem_map.mpr ⟨(n : ℝ)⁻¹ • relCurveClass γ',
+      (relCurveCone f').smul_mem (inv_nonneg.mpr n.cast_nonneg)
+        (relCurveClass_mem_relCurveCone γ'), ?_⟩
+    rw [map_smul, h, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (by exact_mod_cast hn.ne')]
+  rw [relCurveCone_eq_hull f]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr hmem)
+
+/-- Pushforward `g_* : N₁(X'/S) ⟶ N₁(X/S)` along a surjection is surjective. -/
+theorem relCurvePushforward_surjective [Surjective g] :
+    Function.Surjective (relCurvePushforward g hg) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_range_relCurveClass f, Submodule.span_le]
+  rintro _ ⟨γ, rfl⟩
+  obtain ⟨z, -, hz⟩ := PointedCone.mem_map.mp
+    ((map_relCurvePushforward_relCurveCone g hg).ge (relCurveClass_mem_relCurveCone γ))
+  exact ⟨z, hz⟩
 
 end Pushforward
 

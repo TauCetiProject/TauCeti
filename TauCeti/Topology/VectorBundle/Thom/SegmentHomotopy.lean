@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Convex.Segment
 public import TauCeti.Topology.VectorBundle.EulerClass
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Smul
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Straight-line homotopies of maps into a Thom pair

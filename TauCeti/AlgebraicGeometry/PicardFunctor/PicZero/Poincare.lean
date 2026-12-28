@@ -56,7 +56,7 @@ theorem mk_degreeZeroPoincareLineBundle :
 @[simp↓]
 theorem mk_pullback_degreeZeroPoincareLineBundle {T : Over S} (g : T ⟶ P) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ g) (hP.degreeZeroPoincareLineBundle)) =
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g) (hP.degreeZeroPoincareLineBundle)) =
       (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀).app (op T) (hP.homEquiv g) :=
   hP.mk_pullback_universalRigidifiedLineBundle
     (Functor.whiskerRight (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀) (forget CommGrpCat)) g
@@ -64,7 +64,7 @@ theorem mk_pullback_degreeZeroPoincareLineBundle {T : Over S} (g : T ⟶ P) :
 /-- Pullback of the class of the degree-zero Poincaré bundle gives the class of the parameter. -/
 @[simp↓]
 theorem pullback_mk_degreeZeroPoincareLineBundle {T : Over S} (g : T ⟶ P) :
-    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
       (RigidifiedLineBundleClass.mk hP.degreeZeroPoincareLineBundle) =
       (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀).app (op T) (hP.homEquiv g) := by
   rw [RigidifiedLineBundleClass.pullback_mk, hP.mk_pullback_degreeZeroPoincareLineBundle]
@@ -72,7 +72,7 @@ theorem pullback_mk_degreeZeroPoincareLineBundle {T : Over S} (g : T ⟶ P) :
 /-- Pullbacks of the degree-zero Poincaré bundle have fibrewise degree zero. -/
 theorem mk_pullback_degreeZeroPoincareLineBundle_mem {T : Over S} (g : T ⟶ P) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ g) (hP.degreeZeroPoincareLineBundle)) ∈
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g) (hP.degreeZeroPoincareLineBundle)) ∈
       rigidifiedPicardDegreeZeroSubgroup f x₀ hx₀ (op T) := by
   rw [mk_pullback_degreeZeroPoincareLineBundle]
   exact rigidifiedPicardDegreeZeroFunctorι_app_mem f x₀ hx₀ (hP.homEquiv g)
@@ -80,16 +80,15 @@ theorem mk_pullback_degreeZeroPoincareLineBundle_mem {T : Over S} (g : T ⟶ P) 
 /-- Forgetting the rigidification gives the relative degree-zero Picard class of the parameter. -/
 theorem mk_mk_lineBundle_pullback_degreeZeroPoincareLineBundle {T : Over S} (g : T ⟶ P) :
     (QuotientGroup.mk (LineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
       (hP.degreeZeroPoincareLineBundle)).lineBundle) :
         (relativePicardPresheaf f).obj (op T)) =
       (relativePicardDegreeZeroFunctorι f).app (op T)
         ((rigidifiedPicardDegreeZeroToRelative f x₀ hx₀).app (op T) (hP.homEquiv g)) := by
   rw [← RigidifiedLineBundleClass.toLineBundleClass_mk,
     ← rigidifiedPicardFunctorIso_hom_app_apply, mk_pullback_degreeZeroPoincareLineBundle]
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι f x₀ hx₀)
-    (op T)) (hP.homEquiv g)).symm
+  exact (rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι_app_apply
+    f x₀ hx₀ (hP.homEquiv g)).symm
 
 /-- Each degree-zero rigidified line bundle is a pullback along a unique parameter, up to an
 isomorphism respecting the rigidification. -/
@@ -98,7 +97,8 @@ theorem existsUnique_nonempty_rigidifiedIso_pullback_degreeZeroPoincareLineBundl
     (hL : RigidifiedLineBundleClass.mk L ∈ rigidifiedPicardDegreeZeroSubgroup f x₀ hx₀ (op T)) :
     ∃! g : T ⟶ P,
       Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map f x₀ hx₀ g) (hP.degreeZeroPoincareLineBundle)) L) := by
+        (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
+          (hP.degreeZeroPoincareLineBundle)) L) := by
   simpa only [degreeZeroPoincareLineBundle, ← RigidifiedLineBundleClass.mk_eq_mk_iff] using
     existsUnique_mk_pullback_universalRigidifiedLineBundle_eq
       hP (Functor.whiskerRight (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀) (forget CommGrpCat))
@@ -128,7 +128,7 @@ theorem picardSchemeRepresentableBy_homEquiv_comp_degreeZeroPicardToPicardScheme
       _ (picardSchemeRepresentableBy f).homEquiv (g ≫ hP.degreeZeroPicardToPicardScheme) =
       (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
         (LineBundleClass.mk (RigidifiedLineBundle.pullback
-          (baseChangeSection_comp_pullback_map f x₀ hx₀ g)
+          (baseChangeSection_comp_baseChangeMap f x₀ hx₀ g)
           (hP.degreeZeroPoincareLineBundle)).lineBundle)) := by
   rw [degreeZeroPicardToPicardScheme, hP.homEquiv_comp_homOfNatTrans]
   calc
@@ -183,7 +183,7 @@ theorem rigidifiedPicardSchemeIso_hom_app_degreeZeroPicardToPicardScheme :
 bundle, with its rigidification preserved. -/
 def degreeZeroPoincareLineBundleIso :
     RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ (hP.degreeZeroPicardToPicardScheme))
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (hP.degreeZeroPicardToPicardScheme))
       (poincareLineBundle f x₀ hx₀ hRigid)) (hP.degreeZeroPoincareLineBundle) :=
   Classical.choice (RigidifiedLineBundleClass.mk_eq_mk_iff.mp (by
     rw [mk_pullback_poincareLineBundle,

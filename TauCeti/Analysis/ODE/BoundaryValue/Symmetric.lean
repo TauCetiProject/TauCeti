@@ -54,6 +54,7 @@ which holds exactly at a nondegenerate chord
   through `ι` on `H1 F₀ F₁`.
 * `TauCeti.PathSobolev.inner_compLpL_comp_boundaryValueOperator_valueL`: the operator
   `J (d/dt - A)` is symmetric through `ι`.
+* `TauCeti.PathSobolev.ae_inner_zero_apply_comm`: the zero coefficient is `J`-symmetric.
 
 ## References
 
@@ -188,6 +189,16 @@ theorem inner_compLpL_comp_boundaryValueOperator_valueL (hJ : ∀ u v : X, ⟪J 
   congr 1
   rw [Lp.inner_compLpL_eq_neg_inner_compLpL hJ, Lp.inner_operatorMultiplication_compLpL hA,
     Lp.inner_compLpL_eq_neg_inner_compLpL hJ, neg_neg]
+
+variable (J) in
+/-- The zero coefficient is `J`-symmetric, so that
+`TauCeti.PathSobolev.inner_compLpL_comp_boundaryValueOperator_valueL` applies to `J d/dt`. -/
+theorem ae_inner_zero_apply_comm :
+    ∀ᵐ t ∂μ₁, ∀ u v : X,
+      ⟪(0 : Lp (X →L[ℝ] X) ∞ μ₁) t u, J v⟫ = ⟪J u, (0 : Lp (X →L[ℝ] X) ∞ μ₁) t v⟫ :=
+  (Lp.coeFn_zero ..).mono fun t ht u v ↦ by
+    rw [ht]
+    simp
 
 end PathSobolev
 

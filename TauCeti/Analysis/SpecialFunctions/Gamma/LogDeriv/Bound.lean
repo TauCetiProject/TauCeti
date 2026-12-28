@@ -11,7 +11,9 @@ public import TauCeti.Analysis.SpecialFunctions.Log.Pi
 public import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # An explicit bound for the real-place gamma term on `[1, 3]`
@@ -50,6 +52,9 @@ quadratic decay in the height is therefore integrable.
   its norm is at most `C log (|Im s| + 2)`.
 * `Complex.integrable_logDeriv_Gammaℝ_add_mul_I_mul`: hence on a line `Re s = σ > 0` its product
   with a function `H` with `(1 + |y|)² ‖H y‖` bounded almost everywhere is integrable.
+* `Complex.tendsto_integral_logDeriv_Gammaℝ_mul`: on a strip `d ≤ Re s ≤ c` with `0 < d ≤ c`, the
+  integrals over the horizontal segments of its product with a function `G` with
+  `(1 + |Im s|) ‖G s‖` bounded tend to zero as the height tends to `±∞`.
 * `Complex.norm_logDeriv_Gammaℝ_one`, `Complex.one_lt_norm_logDeriv_Gammaℝ_one`: the norm at the
   tight end `s = 1` is `(γ + 2 log 2 + log π) / 2`, which exceeds `1`, so the `|log π|` term
   of `C_Γ` cannot be dropped.
@@ -249,6 +254,31 @@ theorem integrable_logDeriv_Gammaℝ_add_mul_I_mul {σ : ℝ} (hσ : 0 < σ) {H 
   simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
     zero_add] at h
   nlinarith
+
+/-- If `(1 + |Im s|) ‖G s‖ ≤ B` on the strip `d ≤ Re s ≤ c` with `0 < d ≤ c`, the integral of
+`logDeriv Gammaℝ * G` over the horizontal segment of the strip at height `T` tends to zero as
+`T → ±∞`. -/
+theorem tendsto_integral_logDeriv_Gammaℝ_mul {G : ℂ → ℂ} {d c B : ℝ}
+    (hd : 0 < d) (hdc : d ≤ c)
+    (hB : ∀ s : ℂ, s.re ∈ Icc d c → (1 + |s.im|) * ‖G s‖ ≤ B) :
+    Filter.Tendsto (fun T : ℝ ↦ ∫ x : ℝ in d..c, logDeriv Gammaℝ (x + T * I) * G (x + T * I))
+      (Filter.cocompact ℝ) (nhds 0) := by
+  obtain ⟨C, -, hΓ⟩ := exists_norm_logDeriv_Gammaℝ_le_log (b := c) hd
+  refine TauCeti.intervalIntegral.tendsto_integral_nhds_zero_of_ae_norm_le
+    (B := fun T : ℝ ↦ C * B * (Real.log (|T| + 2) / (|T| + 1)))
+    (by simpa [Function.comp_def, Real.norm_eq_abs] using
+      ((Real.tendsto_pow_log_add_div_add_atTop 2 1 1).comp
+        (tendsto_norm_cocompact_atTop (E := ℝ))).const_mul (C * B))
+    (Filter.Eventually.of_forall fun T ↦ MeasureTheory.ae_of_all _ fun x hx ↦ ?_)
+  rw [uIoc_of_le hdc] at hx
+  have hs : (x + T * I : ℂ).re ∈ Icc d c := by simpa using Ioc_subset_Icc_self hx
+  have h := hB _ hs
+  have h' := hΓ _ hs
+  have him : (x + T * I : ℂ).im = T := by simp
+  rw [him] at h h'
+  have hG : ‖G (x + T * I)‖ ≤ B / (|T| + 1) := by
+    rwa [le_div_iff₀' (by positivity), add_comm |T|]
+  exact (norm_mul_le_of_le h' hG).trans_eq (by ring)
 
 /-- A constant that used `ψ(1) = -γ` in place of `ψ(1/2)` would be
 `(γ + |ψ(3/2)| + log π) / 2 ≈ 0.87922`, which is below `‖logDeriv Gammaℝ 1‖ ≈ 1.55412`, so it

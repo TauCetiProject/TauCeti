@@ -70,6 +70,7 @@ theorem iSup_slopeSpace_eq_top [IsFractionRing O L] {V : Type*} [AddCommMonoid V
   let := Module.addCommMonoidToAddCommGroup L (M := V)
   (iSup_slopeSpace Φ _).trans (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ)
 
+omit [Fact p.Prime] in
 /-- **Slope spaces do not depend on the uniformizer.** Let `O` be a complete discrete valuation
 ring with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of
 `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be an extension of `φ` to a

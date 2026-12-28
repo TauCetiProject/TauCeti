@@ -17,9 +17,11 @@ For a tilt element `ε` with `ε.untilt = 1`, this file constructs `t = log[ε]`
 logarithm at `[ε] - 1`. For a primitive compatible system of roots of unity over a complete
 perfectoid field of characteristic zero, it proves that `t` is associated to the image of the
 cyclotomic kernel generator `ξ`, generates the Fontaine kernel, is nonzero, and becomes a unit in
-`BDeRham`. The logarithm is natural for the maps of de Rham rings induced by ring
-homomorphisms (`PreTilt.bDeRhamPlusMap_bDeRhamLogarithm`). These statements supply the de Rham
-logarithmic period with which crystalline logarithmic periods can be compared.
+`BDeRham`; more generally, `μ = [ε] - 1` becomes a unit in `BDeRham` whenever `ξ` generates the
+Fontaine kernel and the maximal ideal of a local `BDeRhamPlus` is that kernel
+(`PreTilt.isUnit_algebraMap_toBDeRhamPlus_mu`). The logarithm is natural for the maps of de Rham
+rings induced by ring homomorphisms (`PreTilt.bDeRhamPlusMap_bDeRhamLogarithm`). These statements
+supply the de Rham logarithmic period with which crystalline logarithmic periods can be compared.
 
 Evaluation uses the algebraic completeness of the defining Fontaine-kernel filtration.
 No topology on either native period carrier is selected here.
@@ -163,6 +165,20 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p 
     (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp))
   exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
     (hinj (by simpa only [map_zero] using h))
+
+/-- Let `R` be a domain with `p ≠ 0`, let `ξ = xi p ε` generate the kernel of `θ`, and let `B_dR⁺`
+be a local ring whose maximal ideal is the kernel of `θ`. Then the image of `μ = [ε] - 1` is a unit
+of `B_dR`. -/
+theorem isUnit_algebraMap_toBDeRhamPlus_mu {ε : PreTilt R p} (hp : (p : R) ≠ 0)
+    (hker : RingHom.ker (fontaineTheta R p) = span {Perfectoid.xi p ε})
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p)) :
+    IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p)
+      (toBDeRhamPlus R p (Perfectoid.mu p ε))) := by
+  rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, map_mul]
+  exact (isUnit_algebraMap_toBDeRhamPlus R p hker).mul
+    ((isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε hp hmax
+      (PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker)).map _)
 
 variable [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
 

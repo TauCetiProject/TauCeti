@@ -67,6 +67,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.mk_span_X_eq_iff`: two power series are congruent modulo `(X)` exactly when their
+  constant coefficients agree.
 * `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
@@ -184,6 +186,13 @@ theorem quotientSpanXAlgEquiv_comp_mk :
     ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
       (Ideal.Quotient.mk _)) = constantCoeff :=
   RingHom.ext quotientSpanXAlgEquiv_mk
+
+/-- Two power series are congruent modulo `X` exactly when their constant coefficients agree. -/
+theorem mk_span_X_eq_iff {f g : S⟦X⟧} :
+    Ideal.Quotient.mk (Ideal.span {X}) f = Ideal.Quotient.mk (Ideal.span {X}) g ↔
+      constantCoeff f = constantCoeff g := by
+  rw [← (quotientSpanXAlgEquiv ℕ S).injective.eq_iff, quotientSpanXAlgEquiv_mk,
+    quotientSpanXAlgEquiv_mk]
 
 /-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
 for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/

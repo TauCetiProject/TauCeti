@@ -302,7 +302,7 @@ theorem ord_add_eq_min_of_ord_ne {f g : F} (hf : f ≠ 0) (hg : g ≠ 0)
   Valuation.ord_add_eq_min_of_ord_ne P.valuation
     (P.valuation.ne_zero_iff.mpr hf) (P.valuation.ne_zero_iff.mpr hg) h
 
-/-- A finite sum one of whose summands has strictly least order at `P` does not vanish. -/
+/-- A finite sum with a nonzero summand of strictly least order at `P` does not vanish. -/
 theorem sum_ne_zero_of_forall_ord_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j : ι} (hj : j ∈ s)
     (hfj : f j ≠ 0) (hlt : ∀ i ∈ s, i ≠ j → P.ord (f j) < P.ord (f i)) :
     ∑ i ∈ s, f i ≠ 0 :=
@@ -444,12 +444,11 @@ theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the
 image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
-    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ :=
-  ⟨fun h ↦ ValuationSubring.ext _ _ fun f ↦
-      ⟨fun _ ↦ trivial, fun _ ↦ P.mem_integers_iff.mpr <| by
-        have := h; exact Valuation.IsTrivialOn.valuation_algebraMap_le_one P.valuation f⟩,
-    fun h ↦ .of_le_one P.valuation fun x ↦
-      P.mem_integers_iff.mp (ValuationSubring.mem_comap.mp (h.symm ▸ ValuationSubring.mem_top x))⟩
+    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ := by
+  rw [Valuation.isTrivialOn_iff_forall_valuation_algebraMap_le_one, _root_.eq_top_iff]
+  simp only [← P.mem_integers_iff]
+  exact ⟨fun h x _ ↦ ValuationSubring.mem_comap.mpr (h x),
+    fun h x ↦ ValuationSubring.mem_comap.mp (h (ValuationSubring.mem_top x))⟩
 
 end Constants
 
@@ -532,8 +531,8 @@ theorem mem_maximalIdeal_iff_valuation_lt_one {f : P.integers} :
     f ∈ IsLocalRing.maximalIdeal P.integers ↔ P.valuation (f : F) < 1 :=
   Valuation.mem_maximalIdeal_iff (v := P.valuation)
 
-/-- The elements of positive order are exactly those of valuation less than one: the maximal
-ideal of `𝒪_P`, read at the level of `F`. -/
+/-- The nonzero elements of positive order are exactly the nonzero elements of valuation less than
+one: the nonzero elements of the maximal ideal of `𝒪_P`, read at the level of `F`. -/
 theorem valuation_lt_one_iff_ord_pos {f : F} (hf : f ≠ 0) :
     P.valuation f < 1 ↔ 0 < P.ord f := by
   rw [P.valuation_eq_exp_neg_ord hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
@@ -613,6 +612,12 @@ noncomputable instance : Algebra k P.integers :=
 
 instance : IsScalarTower k P.integers F :=
   .of_algebraMap_eq fun _ => rfl
+
+/-- A module over the function field that is compatible with the constants is compatible with them
+as a module over the valuation ring of a place. -/
+instance isScalarTower_integers_module {V : Type*} [AddCommGroup V] [Module F V] [Module k V]
+    [IsScalarTower k F V] : IsScalarTower k P.integers V :=
+  IsScalarTower.to₁₂₄ k P.integers F V
 
 /-- A constant, viewed in `𝒪_P` and then back in `F`, is that constant.  The name says
 `constants` rather than `integers` because `TauCeti.Place.coe_algebraMap_integers` is the
@@ -701,7 +706,7 @@ noncomputable def eval : P.integers →ₐ[k] P.ResidueField :=
 theorem eval_apply (f : P.integers) : P.eval f = IsLocalRing.residue P.integers f := by
   rw [eval, IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
-/-- Evaluation at a place vanishes exactly on elements of positive valuation. -/
+/-- Evaluation at a place vanishes exactly on the elements of valuation less than one. -/
 theorem residue_eq_zero_iff_valuation_lt_one {f : P.integers} :
     IsLocalRing.residue P.integers f = 0 ↔ P.valuation (f : F) < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, P.mem_maximalIdeal_iff_valuation_lt_one]

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Different.Hilbert
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.DiscreteValuationRing.Monogenic
 
 /-!
@@ -203,13 +204,10 @@ theorem differentExponent_adicCompletion_eq_multiplicity_differentIdeal :
   let e := w.integerEquivAdicCompletionIntegers (K := L)
   let f : (ValuativeRel.valuation (w.adicCompletion L)).integer →+* w.adicCompletionIntegers L :=
     e
-  let E : Ideal (ValuativeRel.valuation (w.adicCompletion L)).integer ≃*
-      Ideal (w.adicCompletionIntegers L) :=
-    { e.idealComapOrderIso.symm.toEquiv with
-      map_mul' := Ideal.map_mul f }
-  rw [TauCeti.differentExponent_def, ← multiplicity_map_eq E]
-  -- `E` is the ideal equivalence induced by `e`; exposing its applications turns the two
-  -- remaining goals into the characteristic map lemmas for the maximal ideal and the different.
+  rw [TauCeti.differentExponent_def, ← multiplicity_map_eq e.idealMapMulEquiv,
+    e.idealMapMulEquiv_apply, e.idealMapMulEquiv_apply]
+  -- Writing the images along `f` turns the two remaining goals into the characteristic map lemmas
+  -- for the maximal ideal and the different.
   change multiplicity
     ((IsLocalRing.maximalIdeal (ValuativeRel.valuation (w.adicCompletion L)).integer).map f)
     ((differentIdeal (ValuativeRel.valuation (v.adicCompletion K)).integer

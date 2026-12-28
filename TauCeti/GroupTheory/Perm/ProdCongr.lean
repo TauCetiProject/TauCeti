@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
 # Permutations of a product acting on one factor, and the coordinate exchange
@@ -30,12 +31,16 @@ discriminant of a matrix algebra uses it.
 * `Equiv.Perm.sameCycle_prodCongrLeft_iff`, `Equiv.Perm.sameCycle_prodCongrRight_iff`: two points
   share a cycle exactly when they agree on the fixed factor and their other coordinates share a
   cycle of the permutation over that point.
+* `Equiv.Perm.minimalPeriod_prodCongrLeft`, `Equiv.Perm.minimalPeriod_prodCongrRight`: the length of
+  a cycle is that of the cycle in the permuted factor.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
 * `Equiv.Perm.sign_prodComm`: exchanging the two coordinates of `α × α` has sign
   `(-1) ^ (card α).choose 2`, one transposition for each pair of distinct points of `α`.
 -/
+
+open Function
 
 public section
 
@@ -83,6 +88,22 @@ theorem sameCycle_prodCongrRight_iff (τ : α → Perm β) {x y : α × β} :
   obtain ⟨a', b'⟩ := y
   simp only [SameCycle, prodCongrRight_zpow, Equiv.prodCongrRight_apply, Prod.mk.injEq]
   exact ⟨fun ⟨k, ha, hb⟩ => ⟨ha, k, hb⟩, fun ⟨ha, k, hb⟩ => ⟨k, ha, hb⟩⟩
+
+/-- Under a family of permutations of the first factor, a point returns to itself after as many
+steps as its first coordinate does under the permutation over its second coordinate. -/
+@[simp]
+theorem minimalPeriod_prodCongrLeft (σ : β → Perm α) (x : α × β) :
+    minimalPeriod (Equiv.prodCongrLeft σ) x = minimalPeriod (σ x.2) x.1 :=
+  Semiconj.minimalPeriod_eq_of_injective (f := (·, x.2))
+    (fun a ↦ (Equiv.prodCongrLeft_apply σ a x.2).symm) (Prod.mk_left_injective x.2) x.1
+
+/-- Under a family of permutations of the second factor, a point returns to itself after as many
+steps as its second coordinate does under the permutation over its first coordinate. -/
+@[simp]
+theorem minimalPeriod_prodCongrRight (τ : α → Perm β) (x : α × β) :
+    minimalPeriod (Equiv.prodCongrRight τ) x = minimalPeriod (τ x.1) x.2 :=
+  Semiconj.minimalPeriod_eq_of_injective (f := (x.1, ·))
+    (fun b ↦ (Equiv.prodCongrRight_apply τ x.1 b).symm) (Prod.mk_right_injective x.1) x.2
 
 /-- If the permutation of the first factor over `b` is one cycle on `s`, then the family acts on
 the product as one cycle on the slice `s ×ˢ {b}`. -/

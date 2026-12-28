@@ -241,7 +241,7 @@ private theorem braidImage_commutator_self_of_ne {i j : ι} (hij : i ≠ j)
     ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hfac
   have hT : D.coreflection i (D.simpleTorus j) =
       D.simpleTorus j + ((-D.cartan i j).toNat : ℤ) • D.simpleTorus i := by
-    rw [D.coreflection_simpleTorus, hn, neg_smul, sub_eq_add_neg]
+    rw [D.coreflection_simpleTorus_of_ne hij, natCast_zsmul]
   rw [braidImage_e_of_ne D q hij, braidImage_f_of_ne D q hij, mul_smul_comm, smul_mul_assoc,
     ← smul_sub, adStringE_mul_adStringF_sub hij hn hfac, smul_smul, braidImage_k, braidImage_k,
     map_neg, hT]

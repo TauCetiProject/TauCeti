@@ -72,6 +72,8 @@ group of level `m` is cyclic, so every intermediate field of level `m` is the le
   to level `n`, for `n ∣ m`, along the power map `TauCeti.rootsOfUnityPowOfDvd`.
 * `TauCeti.puiseuxField.levelKummer_injective`: distinct roots of unity give distinct Kummer
   automorphisms.
+* `TauCeti.puiseuxField.levelKummer_apply_injective`: distinct roots of unity move a generator of
+  level `d` to distinct series.
 * `TauCeti.puiseuxField.levelKummer_mem_fixingSubgroup_restrict_iff`: the Kummer automorphism of
   level `m` attached to `η` fixes level `n` exactly when `η ^ (m / n) = 1`.
 * `TauCeti.puiseuxField.levelKummer_apply_eq_self_iff` and
@@ -301,6 +303,18 @@ theorem levelKummer_injective : Function.Injective (levelKummer K d) := by
   have h' := (algebraMap K K⸨X⸩).injective
     ((algebraMap K⸨X⸩ (level K d)).injective (h.trans (map_one _).symm) |>.trans (map_one _).symm)
   exact Subtype.ext (Units.ext h')
+
+/-- If a series `x` of level `d` generates level `d` over `K⸨X⸩`, then distinct `d`-th roots of
+unity move `x` to distinct series under the Kummer automorphisms of level `d`: an automorphism of
+level `d` fixing a generator is the identity. -/
+theorem levelKummer_apply_injective {x : level K d}
+    (hx : IntermediateField.adjoin K⸨X⸩ {(x : puiseuxField K)} = level K d) :
+    Function.Injective fun η : rootsOfUnity d K ↦ levelKummer K d η x := by
+  intro η η' h
+  refine levelKummer_injective (AlgEquiv.coe_toAlgHom_injective <|
+    IntermediateField.algHom_ext_of_eq_adjoin K⸨X⸩ hx.symm ?_)
+  rintro y rfl
+  exact h
 
 /-- **Restriction of Kummer automorphisms.** For `n ∣ m`, the Kummer automorphism of level `m`
 attached to `η` restricts on level `n` to the Kummer automorphism attached to `η ^ (m / n)`. -/

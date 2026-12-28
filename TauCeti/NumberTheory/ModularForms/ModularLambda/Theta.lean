@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
 /-!
@@ -34,6 +35,11 @@ formula `TauCeti.ModularForm.modularLambda_eq_mul_tprod_div_tprod` for the eta q
 complementary identity then follows from `k² + k′² = 1`, which is Jacobi's quartic identity
 `θ₃⁴ = θ₂⁴ + θ₄⁴`.
 
+Read backwards, with Jacobi's product `θ₄(0|τ) = ∏_{n ≥ 1} (1 - q^{2n-1})² (1 - Qⁿ)`
+(`TauCeti.jacobiThetaFour_zero_eq_tprod`), the quotient `1 - λ = (θ₄/θ₃)⁴` gives the product formula
+`1 - λ = (∏_{n ≥ 0} (1 - q^{2n+1}) / ∏_{n ≥ 0} (1 + q^{2n+1}))⁸`, and with Euler's identity also
+`λ (1 - λ) = 16 q / ∏_{n ≥ 0} (1 + q^{2n+1})²⁴`.
+
 ## Main results
 
 * `TauCeti.ModularForm.modularLambda_eq_thetaModulus_sq`: `λ = k²`.
@@ -42,6 +48,9 @@ complementary identity then follows from `k² + k′² = 1`, which is Jacobi's q
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_thetaComplModulus_sq`: `1 - λ = k′²`.
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four`:
   `1 - λ = (θ₄/θ₃)⁴`.
+* `TauCeti.ModularForm.one_sub_modularLambda_eq_tprod_div_tprod`,
+  `TauCeti.ModularForm.modularLambda_mul_one_sub_eq_mul_div_tprod`: the product formulas for `1 - λ`
+  and `λ (1 - λ)`.
 
 ## References
 
@@ -108,5 +117,37 @@ theorem one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four {
     1 - modularLambda τ = (jacobiThetaFour 0 τ / jacobiThetaThree 0 τ) ^ 4 := by
   rw [one_sub_modularLambda_eq_thetaComplModulus_sq hτ, thetaComplModulus_def]
   ring
+
+/-! ### Product formulas for `1 - λ` and `λ (1 - λ)` -/
+
+/-- **The product formula for `1 - λ`**: with `q = e^{π i τ}`,
+`1 - λ(τ) = (∏_{n ≥ 0} (1 - q^{2n+1}) / ∏_{n ≥ 0} (1 + q^{2n+1}))⁸` on the upper half-plane. This
+is `1 - λ = (θ₄/θ₃)⁴` in terms of Jacobi's products for `θ₃` and `θ₄`. -/
+theorem one_sub_modularLambda_eq_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
+    1 - modularLambda τ = ((∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1))) /
+      ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
+  have h₃ := jacobiThetaThree_zero_ne_zero hτ
+  rw [jacobiThetaThree_zero, jacobiTheta_eq_tprod hτ] at h₃
+  rw [one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four hτ,
+    jacobiThetaFour_zero_eq_tprod hτ, jacobiThetaThree_zero, jacobiTheta_eq_tprod hτ,
+    mul_div_mul_right _ _ (right_ne_zero_of_mul h₃), ← div_pow, ← pow_mul]
+
+/-- **The product formula for `λ (1 - λ)`**: with `q = e^{π i τ}`,
+`λ(τ) (1 - λ(τ)) = 16 q / ∏_{n ≥ 0} (1 + q^{2n+1})²⁴` on the upper half-plane. It follows from
+the product formulas for `λ` and `1 - λ` by Euler's identity. The integral form of this product,
+for the series `x = λ / 16`, is
+`TauCeti.ModularForm.modularLambdaCoordinate_mul_one_sub_sixteen_mul`. -/
+theorem modularLambda_mul_one_sub_eq_mul_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
+    modularLambda τ * (1 - modularLambda τ) =
+      16 * cexp (π * I * τ) / (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 24 := by
+  -- by Euler's identity the products in the two factors combine to a power of `∏ (1 + q^{2n+1})`
+  have heuler := tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)
+  rw [one_sub_modularLambda_eq_tprod_div_tprod hτ, modularLambda_eq_mul_tprod_div_tprod hτ,
+    eq_inv_of_mul_eq_one_right heuler]
+  have hOP := left_ne_zero_of_mul_eq_one heuler
+  have hO := left_ne_zero_of_mul hOP
+  have hP := right_ne_zero_of_mul hOP
+  field_simp
 
 end TauCeti.ModularForm

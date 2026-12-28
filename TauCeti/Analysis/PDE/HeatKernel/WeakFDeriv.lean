@@ -25,7 +25,7 @@ flow of the gradient of `f`.
 
 The heat kernel is not compactly supported, so the statement does not follow from the mollification
 lemmas. On tempered distributions the heat semigroup is the Fourier multiplier with symbol
-`exp(-4π² t ‖ξ‖²)`, and Fourier multipliers of temperate growth commute with directional derivatives
+`exp(-4π² t ‖ξ‖²)`, and Fourier multipliers commute with directional derivatives
 (`TemperedDistribution.lineDerivOp_fourierMultiplierCLM`). Weak derivatives of `Lᵖ` functions on the
 whole space are derivatives of tempered distributions
 (`TauCeti.HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq` and its converse). Tempered
@@ -71,8 +71,7 @@ theorem HasWeakLineDerivOn.heatSemigroup (hp : p ≠ ∞) {f d : Lp G p (volume 
       Lp.toTemperedDistribution (L.compLp (TauCeti.heatSemigroup hp t d)) := by
     rw [hc, hc, ← heatSemigroup_toTemperedDistribution hp,
       ← heatSemigroup_toTemperedDistribution hp,
-      ← h₁, heatSemigroup_eq_fourierMultiplierCLM,
-      lineDerivOp_fourierMultiplierCLM (hasTemperateGrowth_heatSymbol t)]
+      ← h₁, heatSemigroup_eq_fourierMultiplierCLM, lineDerivOp_fourierMultiplierCLM]
   -- Back to real fields through the real part.
   have h₃ := (hasWeakLineDerivOn_of_lineDerivOp_toTemperedDistribution_eq h₂).clm_comp
     (WithLp.complexificationReCLM G)

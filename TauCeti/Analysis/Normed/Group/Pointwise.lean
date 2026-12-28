@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Pointwise
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 
 /-!
 # Pointwise sums and image diameters in seminormed groups
@@ -32,6 +33,8 @@ frequencies in a ball and a function with frequencies in an annulus.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
+* `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
+  pointwise almost-period bounds along powers (or multiples) of a set.
 -/
 
 public section
@@ -91,3 +94,42 @@ theorem sum_ediam_image_mul_le {α ι E : Type*} [SeminormedCommGroup E]
   exact Finset.sum_le_sum fun _ _ ↦ ediam_image_mul_le F G _
 
 end TauCeti
+
+namespace Set
+
+/-- Iterated pointwise almost periods: if every `x ∈ A` translates `h : G → E` by at most `δ` at
+every point, then every `x ∈ A ^ j` translates `h` by at most `j * δ` at every point. -/
+@[to_additive
+/-- Iterated pointwise almost periods (additive): if every `x ∈ A` satisfies
+`‖h (-x + y) - h y‖ ≤ δ` for all `y`, then every `x ∈ j • A` satisfies
+`‖h (-x + y) - h y‖ ≤ j * δ` for all `y`. -/]
+theorem norm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [SeminormedAddGroup E]
+    {h : G → E} {A : Set G} {δ : ℝ} (hA : ∀ x ∈ A, ∀ y, ‖h (x⁻¹ * y) - h y‖ ≤ δ) (j : ℕ)
+    {x : G} (hx : x ∈ A ^ j) (y : G) :
+    ‖h (x⁻¹ * y) - h y‖ ≤ j * δ := by
+  rcases eq_or_ne j 0 with rfl | hj
+  · rw [pow_zero, Set.mem_one] at hx
+    simp [hx]
+  have hA_nonempty : A.Nonempty := by
+    by_contra hempty
+    rw [Set.not_nonempty_iff_eq_empty] at hempty
+    simp [hempty, empty_pow hj] at hx
+  obtain ⟨a₀, ha₀⟩ := hA_nonempty
+  have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans (hA a₀ ha₀ 1)
+  have hbound : (⨆ z, ‖h (x⁻¹ * z) - h z‖ₑ) ≤ j • ENNReal.ofReal δ :=
+    Set.comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ ⨆ z, ‖f z‖ₑ) (by simp)
+      (fun f g ↦ iSup_le fun z ↦ (eNorm_add_le (f z) (g z)).trans
+        (add_le_add (le_iSup (fun z ↦ ‖f z‖ₑ) z) (le_iSup (fun z ↦ ‖g z‖ₑ) z)))
+      (fun f g ↦ (Equiv.mulLeft g).iSup_comp (g := fun z ↦ ‖f z‖ₑ))
+      (fun a ha ↦ iSup_le fun z ↦ by
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (hA a ha z))
+      j hx
+  have hy : ‖h (x⁻¹ * y) - h y‖ₑ ≤ ENNReal.ofReal ((j : ℝ) * δ) :=
+    (le_iSup (fun z ↦ ‖h (x⁻¹ * z) - h z‖ₑ) y).trans
+      (hbound.trans_eq (by rw [nsmul_eq_mul, ← ENNReal.ofReal_natCast,
+        ← ENNReal.ofReal_mul (Nat.cast_nonneg j)]))
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Nat.cast_nonneg j) hδ₀)).1
+    (by rwa [ofReal_norm])
+
+end Set
