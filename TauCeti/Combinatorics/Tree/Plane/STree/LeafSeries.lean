@@ -158,10 +158,7 @@ theorem node_mem_leafSTrees_iff {a : Unit} {f : PlaneForest Unit} :
       f = [] ∧ m = 1 ∨ f.length ∈ S \ {0} ∧ f ∈ leafSForests S f.length m := by
   rcases f with _ | ⟨t, f⟩
   · simp [← leaf_def, eq_comm]
-  · simp only [mem_leafSTrees, isSTree_node_iff, reduceCtorEq, false_or, ne_eq,
-      not_false_eq_true, leafCount_node_of_ne_nil, false_and, mem_leafSForests, true_and,
-      Set.mem_sdiff, Set.mem_singleton_iff, List.length_cons, Nat.add_one_ne_zero, and_true,
-      and_assoc]
+  · simp [isSTree_node_iff, and_assoc]
 
 /-! ### Finiteness -/
 
