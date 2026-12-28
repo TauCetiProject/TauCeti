@@ -15,14 +15,15 @@ import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 /-!
 # Completed base change of derived complete objects
 
-Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative subset of `A` and
-`T ⊆ f(S)` a multiplicative subset of `B`, for instance `T = f(S)`. The derived base
+Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative subset of `A` and `T` a
+multiplicative subset of `B`. The derived base
 change `M ⊗^L_A B` of a derived `S`-complete object `M` of `D(A)` is usually not derived complete at
 `T`, even if `f` is flat. The *completed base change* (`TauCeti.completedBaseChangeAt`) is its
 derived completion at `T`, a functor from the derived `S`-complete objects of `D(A)` to the derived
 `T`-complete objects of `D(B)`.
 
-Restriction of scalars sends derived `T`-complete objects to derived `S`-complete objects
+Suppose that `T` is contained in the saturation of `f(S)`, for instance `T = f(S)`. Then restriction
+of scalars sends derived `T`-complete objects to derived `S`-complete objects
 (`TauCeti.restrictScalarsDerivedCompleteAt`), and completed base change is its left adjoint
 (`TauCeti.completedBaseChangeAtAdj`). Consequently completing before base change makes no
 difference: for every `M` in `D(A)`, the completion of `M ⊗^L_A B` at `T` is the completed base
