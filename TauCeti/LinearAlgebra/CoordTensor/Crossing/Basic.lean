@@ -1,0 +1,230 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.NumberTheory.Zsqrtd.PClose
+
+/-!
+# Square terms and the two-error crossing rule
+
+On four parties `0, 1, 2, 3` with a common index type `X`, the crossing tensor is the product of
+the wire between `0` and `2` and the wire between `1` and `3`: its coordinate at
+`x : Fin 4 → X` is `1` when `x 0 = x 2` and `x 1 = x 3`, and `0` otherwise
+(`TauCeti.crossingCoeff`). For `X = Fin w → Fin 2` it is the crossing tensor `X_w`, the product
+of two wires of `w` bits each.
+
+A square term of widths `(u, v)` is the contraction
+`∑ i j a b, t₀(x₀, i, b) t₁(x₁, i, a) t₂(x₂, j, a) t₃(x₃, j, b)` of four tables, with `i, j`
+ranging over `u`-bit labels and `a, b` over `v`-bit labels (`TauCeti.SquareTerm`). The labels
+`i` and `j` run along the sides `0–1` and `2–3` of the square `0, 1, 2, 3`, and `a` and `b` along
+the sides `1–2` and `3–0`, so a square term routes `u + v` bits, its load, around the square
+instead of across its diagonals. The tables here are integral, and a square term has height `h`
+when all entries of its tables are at most `2 ^ h` in absolute value.
+
+The two-error crossing rule (`TauCeti.TwoErrorCrossingRule`) asks that the crossing tensor be
+approximated, under the two errors of `P`-closeness (`TauCeti.IsPClose`), by sums of few square
+terms of small load and of height linear in `w`: for all integers `A ≥ 0` and `D ≥ 1` there is an
+integer `C` such that, for all large `w`, `X_w` is `(A w)`-close to a sum of at most `2 ^ ⌊w/D⌋`
+terms `2 ^ e τ`, where `τ` is a square term of height `C w` and load at most `w`, and `|e| ≤ C w`.
+The predicate `TauCeti.HasCloseCrossingResolution` packages one such approximation, with the
+precision, the height, the load and the number of terms as parameters.
+
+## Main definitions
+
+* `TauCeti.crossingCoeff`: the coordinates of the crossing tensor.
+* `TauCeti.SquareTerm`: square terms with integral tables, with their load
+  (`TauCeti.SquareTerm.load`), coordinates (`TauCeti.SquareTerm.coeff`) and heights
+  (`TauCeti.SquareTerm.IsOfHeight`). Integers act by scaling the first table.
+* `TauCeti.HasCloseCrossingResolution`: the crossing tensor is `P`-close to a sum of at most `N`
+  terms `2 ^ e τ` with `|e| ≤ H`, `τ` of height `H` and load at most `L`.
+* `TauCeti.TwoErrorCrossingRule`: the two-error crossing rule.
+
+## Main results
+
+* `TauCeti.SquareTerm.coeff_smul`: scaling the first table scales the coordinates.
+* `TauCeti.HasCloseCrossingResolution.mono`: resolutions survive a lower precision, a larger
+  height, a larger load and more terms.
+-/
+
+public section
+
+open Filter
+
+namespace TauCeti
+
+variable {X : Type*}
+
+/-! ### The crossing tensor -/
+
+/-- The coordinate of the crossing tensor at `x : Fin 4 → X`: the product of the wire between the
+parties `0` and `2` and the wire between the parties `1` and `3`, which is `1` when `x 0 = x 2` and
+`x 1 = x 3`, and `0` otherwise. -/
+def crossingCoeff [DecidableEq X] (x : Fin 4 → X) : ℤ :=
+  if x 0 = x 2 ∧ x 1 = x 3 then 1 else 0
+
+theorem crossingCoeff_def [DecidableEq X] (x : Fin 4 → X) :
+    crossingCoeff x = if x 0 = x 2 ∧ x 1 = x 3 then 1 else 0 :=
+  (rfl)
+
+@[simp]
+theorem crossingCoeff_eq_one [DecidableEq X] {x : Fin 4 → X} (h₀₂ : x 0 = x 2)
+    (h₁₃ : x 1 = x 3) : crossingCoeff x = 1 := by
+  simp [crossingCoeff_def, h₀₂, h₁₃]
+
+theorem crossingCoeff_eq_zero [DecidableEq X] {x : Fin 4 → X} (h : ¬(x 0 = x 2 ∧ x 1 = x 3)) :
+    crossingCoeff x = 0 := by
+  simp [crossingCoeff_def, h]
+
+/-! ### Square terms -/
+
+/-- A square term with integral tables on four parties with index type `X`. It has widths `u` and
+`v` and four tables `table k : X → (Fin u → Fin 2) → (Fin v → Fin 2) → ℤ`, one for each party
+`k`. Its coordinates are the contraction
+`∑ i j a b, table 0 x₀ i b * table 1 x₁ i a * table 2 x₂ j a * table 3 x₃ j b`
+(`TauCeti.SquareTerm.coeff`): the `u`-bit labels `i` and `j` join the parties `0, 1` and
+`2, 3`, and the `v`-bit labels `a` and `b` join the parties `1, 2` and `3, 0`. -/
+structure SquareTerm (X : Type*) where
+  /-- The width of the labels joining the parties `0, 1` and the parties `2, 3`. -/
+  u : ℕ
+  /-- The width of the labels joining the parties `1, 2` and the parties `3, 0`. -/
+  v : ℕ
+  /-- The table of each party: an integer for every index at that party, every `u`-bit label and
+  every `v`-bit label. -/
+  table : Fin 4 → X → (Fin u → Fin 2) → (Fin v → Fin 2) → ℤ
+
+namespace SquareTerm
+
+/-- The load `u + v` of a square term: the number of bits it routes around the square. -/
+def load (τ : SquareTerm X) : ℕ :=
+  τ.u + τ.v
+
+theorem load_def (τ : SquareTerm X) : τ.load = τ.u + τ.v :=
+  (rfl)
+
+/-- The coordinate of a square term at `x : Fin 4 → X`, the contraction of its four tables. -/
+def coeff (τ : SquareTerm X) (x : Fin 4 → X) : ℤ :=
+  ∑ i, ∑ j, ∑ a, ∑ b,
+    τ.table 0 (x 0) i b * τ.table 1 (x 1) i a * τ.table 2 (x 2) j a * τ.table 3 (x 3) j b
+
+theorem coeff_def (τ : SquareTerm X) (x : Fin 4 → X) :
+    τ.coeff x = ∑ i, ∑ j, ∑ a, ∑ b,
+      τ.table 0 (x 0) i b * τ.table 1 (x 1) i a * τ.table 2 (x 2) j a * τ.table 3 (x 3) j b :=
+  (rfl)
+
+/-- A square term has height `h` when every entry of its tables has absolute value at most
+`2 ^ h`. -/
+def IsOfHeight (τ : SquareTerm X) (h : ℕ) : Prop :=
+  ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h
+
+theorem isOfHeight_iff {τ : SquareTerm X} {h : ℕ} :
+    τ.IsOfHeight h ↔ ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h :=
+  Iff.rfl
+
+theorem IsOfHeight.mono {τ : SquareTerm X} {h h' : ℕ} (hτ : τ.IsOfHeight h) (hh : h ≤ h') :
+    τ.IsOfHeight h' := fun k y i a =>
+  (hτ k y i a).trans (pow_le_pow_right₀ one_le_two hh)
+
+/-- The zero square term, of widths `(0, 0)` with zero tables. -/
+instance : Zero (SquareTerm X) :=
+  ⟨⟨0, 0, 0⟩⟩
+
+@[simp]
+theorem load_zero : (0 : SquareTerm X).load = 0 :=
+  (rfl)
+
+@[simp]
+theorem coeff_zero (x : Fin 4 → X) : (0 : SquareTerm X).coeff x = 0 := by
+  simp [coeff_def, show (0 : SquareTerm X).table = 0 from rfl]
+
+@[simp]
+theorem isOfHeight_zero (h : ℕ) : (0 : SquareTerm X).IsOfHeight h := fun _ _ _ _ => by
+  simp [show (0 : SquareTerm X).table = 0 from rfl]
+
+/-- Integers act on square terms by scaling the table of the party `0`, which scales every
+coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
+instance : SMul ℤ (SquareTerm X) :=
+  ⟨fun c τ => ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩⟩
+
+@[simp]
+theorem load_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).load = τ.load :=
+  (rfl)
+
+/-- The tables of `c • τ`: the table of the party `0` is scaled by `c`. -/
+theorem table_smul (c : ℤ) (τ : SquareTerm X) :
+    (c • τ).table = Function.update τ.table 0 (c • τ.table 0) :=
+  (rfl)
+
+@[simp]
+theorem coeff_smul (c : ℤ) (τ : SquareTerm X) (x : Fin 4 → X) :
+    (c • τ).coeff x = c * τ.coeff x := by
+  have h₀ : (c • τ).table 0 = c • τ.table 0 := by rw [table_smul, Function.update_self]
+  have h (k : Fin 4) (hk : k ≠ 0) : (c • τ).table k = τ.table k := by
+    rw [table_smul, Function.update_of_ne hk]
+  simp only [coeff_def, h₀, h 1 (by decide), h 2 (by decide), h 3 (by decide), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
+    Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Scaling a square term of height `h` by an integer of absolute value at most `2 ^ a` gives a
+square term of height `a + h`. -/
+theorem IsOfHeight.smul {τ : SquareTerm X} {h a : ℕ} (hτ : τ.IsOfHeight h) {c : ℤ}
+    (hc : |c| ≤ 2 ^ a) : (c • τ).IsOfHeight (a + h) := by
+  intro k y i b
+  rw [table_smul, pow_add]
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [Function.update_self, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul]
+    exact mul_le_mul hc (hτ 0 y i b) (abs_nonneg _) (by positivity)
+  · rw [Function.update_of_ne hk]
+    exact (hτ k y i b).trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ one_le_two))
+
+end SquareTerm
+
+/-! ### Resolutions of the crossing tensor and the two-error crossing rule -/
+
+/-- The crossing tensor on the index type `X` is `P`-close to a sum of at most `N` terms
+`2 ^ e l * τ l`, where each `τ l` is a square term of height `H` and load at most `L`, and each
+exponent `e l` has `|e l| ≤ H`. -/
+def HasCloseCrossingResolution (X : Type*) [DecidableEq X] (P H L N : ℕ) : Prop :=
+  ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+    (∀ l, |e l| ≤ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
+    ∀ x : Fin 4 → X,
+      IsPClose P (crossingCoeff x) (∑ l, (2 : ℂ) ^ e l * ((τ l).coeff x : ℂ))
+
+theorem hasCloseCrossingResolution_iff [DecidableEq X] {P H L N : ℕ} :
+    HasCloseCrossingResolution X P H L N ↔
+      ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+        (∀ l, |e l| ≤ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
+        ∀ x : Fin 4 → X,
+          IsPClose P (crossingCoeff x) (∑ l, (2 : ℂ) ^ e l * ((τ l).coeff x : ℂ)) :=
+  Iff.rfl
+
+/-- A resolution of the crossing tensor survives a lower precision, a larger height, a larger
+load and a larger number of terms. -/
+theorem HasCloseCrossingResolution.mono [DecidableEq X] {P H L N P' H' L' N' : ℕ}
+    (h : HasCloseCrossingResolution X P H L N) (hP : P' ≤ P) (hH : H ≤ H') (hL : L ≤ L')
+    (hN : N ≤ N') : HasCloseCrossingResolution X P' H' L' N' := by
+  obtain ⟨m, e, τ, hm, hτ, hx⟩ := h
+  refine ⟨m, e, τ, hm.trans hN, fun l => ?_, fun x => (hx x).mono hP⟩
+  obtain ⟨he, hh, hl⟩ := hτ l
+  exact ⟨he.trans (by exact_mod_cast hH), hh.mono hH, hl.trans hL⟩
+
+/-- The two-error crossing rule: for all integers `A ≥ 0` and `D ≥ 1` there is an integer `C`
+such that, for all large `w`, the crossing tensor `X_w` on the index type `Fin w → Fin 2` is
+`(A w)`-close to a sum of at most `2 ^ ⌊w / D⌋` terms `2 ^ e τ`, where `τ` is a square term of
+height `C w` and load at most `w` and `|e| ≤ C w`. -/
+def TwoErrorCrossingRule : Prop :=
+  ∀ A D : ℕ, 1 ≤ D → ∃ C : ℕ, ∀ᶠ w : ℕ in atTop,
+    HasCloseCrossingResolution (Fin w → Fin 2) (A * w) (C * w) w (2 ^ (w / D))
+
+theorem twoErrorCrossingRule_iff :
+    TwoErrorCrossingRule ↔ ∀ A D : ℕ, 1 ≤ D → ∃ C : ℕ, ∀ᶠ w : ℕ in atTop,
+      HasCloseCrossingResolution (Fin w → Fin 2) (A * w) (C * w) w (2 ^ (w / D)) :=
+  Iff.rfl
+
+end TauCeti
