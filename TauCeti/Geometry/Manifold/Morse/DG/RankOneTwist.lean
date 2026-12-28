@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.RestrictedCoefficients
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Twist
-public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
+public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
 
 /-!
 # Twisting the DG Morse complex by a local system of rank one
@@ -46,6 +46,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `rankOneTwist_one`, `rankOneTwist_rankOneTwist`: the twists by the trivial local system and by a
   product.
 * `barraudCorneaCocycle_rankOneTwist`: the Barraud–Cornea cocycle of the twist.
+* `rankOneTwist_pullback`, `barraudCorneaCocycle_comp_rankOneTwist_pullback`: twisting by a
+  pulled-back local system.
 * `dgMorseComplexTensorIso_hom_naturality`, `dgMorseComplexTensorIso_inv_naturality`: the
   isomorphism is natural in the DG local system.
 
@@ -153,6 +155,28 @@ theorem barraudCorneaCocycle_rankOneTwist :
     RankOneLocalSystem.twistCocycle, RankOneLocalSystem.twist_def]
   exact S.twistingCocycle_twist L.character L.character_eq_of_joined _
 
+/-- **Twisting by a pulled-back local system is twisting after changing the target of the
+evaluation**: for a based map `g : (Y, y₀) → (Y', y₁)`, the twist by `g^* L` for `θ` is the twist by
+`L` for `g ∘ θ`. -/
+theorem rankOneTwist_pullback {Y' : Type*} [TopologicalSpace Y'] {y₁ : Y'} (g : C(Y, Y'))
+    (hg : g y₀ = y₁) (L : RankOneLocalSystem Y' y₁ R) :
+    hX.rankOneTwist hf hdense hθ hc (RankOneLocalSystem.pullback g hg L) S =
+      hX.rankOneTwist hf hdense (θ := g.comp θ) (comp_apply_criticalPoints_eq hθ g hg) hc L S :=
+  TwistingChainSystem.ext fun x y ↦ by
+    rw [rankOneTwist_chain, rankOneTwist_chain, hX.morseLoopEvaluation_comp hf hdense hθ g hg]
+    refine congrArg (cubicalChainSumTwist · (S.chain x y)) (funext fun w ↦ ?_)
+    simp
+
+/-- **The Barraud–Cornea cocycle for `g ∘ θ` of the twist of a chain system by `g^* L`** is the
+twist by `L` of the Barraud–Cornea cocycle for `g ∘ θ`. -/
+theorem barraudCorneaCocycle_comp_rankOneTwist_pullback {Y' : Type*} [TopologicalSpace Y']
+    {y₁ : Y'} (g : C(Y, Y')) (hg : g y₀ = y₁) (L : RankOneLocalSystem Y' y₁ R) :
+    hX.barraudCorneaCocycle hf hdense (θ := g.comp θ) (comp_apply_criticalPoints_eq hθ g hg) hc
+        (hX.rankOneTwist hf hdense hθ hc (RankOneLocalSystem.pullback g hg L) S) =
+      L.twistCocycle (hX.barraudCorneaCocycle hf hdense (θ := g.comp θ)
+        (comp_apply_criticalPoints_eq hθ g hg) hc S) := by
+  rw [rankOneTwist_pullback, barraudCorneaCocycle_rankOneTwist]
+
 end ChainSystem
 
 /-! ### The DG Morse complex with coefficients in `𝓕 ⊗ L` -/
@@ -171,6 +195,15 @@ noncomputable def dgMorseComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
       hX.dgMorseComplex hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 :=
   TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
     (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕
+
+/-- The isomorphism `dgMorseComplexTensorIso` is the identification of the twisted complex with
+coefficients restricted along `Φ^L` with that of the image of the Barraud–Cornea cocycle under
+`Φ^L`, which is the Barraud–Cornea cocycle of the twist (`barraudCorneaCocycle_rankOneTwist`). -/
+theorem dgMorseComplexTensorIso_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕 =
+      TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
+        (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕 :=
+  (rfl)
 
 /-- The isomorphism `dgMorseComplexTensorIso` is the identity of the underlying families. -/
 @[simp]

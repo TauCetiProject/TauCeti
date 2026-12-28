@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Fibers
+import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # The special fibre as the fibre at the closed point
@@ -20,8 +23,12 @@ including its projection identities.
 The comparison lets statements about the special fibre be transported between its base-change
 presentation and the fibre over the closed point, while preserving both projections; in
 particular, the underlying set of the special fibre is the preimage of the closed point
-(`TauCeti.range_specialFiberι`), which is closed under specialization
+(`TauCeti.range_specialFiberι` and `TauCeti.range_fst_of_isPullback_residue`), which is closed
+under specialization
 (`AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint`).
+`TauCeti.mem_iff_ne_section_on_closedFiber` identifies the complement of a closed section on
+this fibre. For any omitted point, `TauCeti.preimage_eq_compl_singleton_on_closedFiber` describes
+the corresponding open on a cartesian presentation of the fibre.
 
 Every point of the spectrum of a local domain of Krull dimension at most one, such as a discrete
 valuation ring, is its generic point or its closed point, which coincide when the ring is a field
@@ -199,6 +206,52 @@ theorem range_specialFiberι (R : Type u) [CommRing R] [IsLocalRing R]
           (specialFiberIsoFiberClosedPoint_inv_specialFiberι (.of R) toBase)
     _ = toBase ⁻¹' {closedPoint R} := Scheme.Hom.range_fiberι toBase (closedPoint R)
 
+/-- The image of any cartesian presentation of the special fibre is the preimage
+of the closed point of the base. -/
+theorem range_fst_of_isPullback_residue {R : Type u} [CommRing R] [IsLocalRing R]
+    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} {g : Y ⟶ X}
+    {f : Y ⟶ Spec (.of (ResidueField R))}
+    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (residue R)))) :
+    Set.range g = π ⁻¹' {closedPoint R} :=
+  (Scheme.Pullback.range_fst_of_isPullback H).trans
+    ((Scheme.Pullback.range_fst π (Spec.map (CommRingCat.ofHom (residue R)))).symm.trans
+      (range_specialFiberι R π))
+
+/-- Let `s` be a closed section over a local ring. If an open restricts on the special
+fibre to the complement of the section, a point over the closed point belongs to the open
+exactly when it differs from the value of `s` there. -/
+theorem mem_iff_ne_section_on_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
+    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} {s : Spec (.of R) ⟶ X} [IsClosedImmersion s]
+    (hs : s ≫ π = 𝟙 _) {g : Y ⟶ X} {f : Y ⟶ Spec (.of (ResidueField R))}
+    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (residue R))))
+    (D : X.Opens) (hD : g ⁻¹ᵁ D = g ⁻¹ᵁ s.ker.support.compl)
+    (q : X) (hq : π q = closedPoint R) :
+    q ∈ D ↔ q ≠ s (closedPoint R) := by
+  obtain ⟨v, rfl⟩ : q ∈ Set.range g := (range_fst_of_isPullback_residue H).ge hq
+  rw [← Scheme.Hom.mem_preimage, hD, Scheme.Hom.mem_preimage]
+  apply not_congr
+  rw [Scheme.Hom.support_ker, s.isClosedEmbedding.isClosed_range.closure_eq]
+  refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
+  rintro ⟨x, hx⟩
+  rw [← hx] at hq ⊢
+  exact congrArg s ((AlgebraicGeometry.section_apply hs x).symm.trans hq)
+
+/-- If an open misses exactly one point over the closed point of a local ring, its preimage
+in any presentation of the special fibre is the complement of the corresponding singleton. -/
+theorem preimage_eq_compl_singleton_on_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
+    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} {x : X} (hx : π x = closedPoint R)
+    {g : Y ⟶ X} {f : Y ⟶ Spec (.of (ResidueField R))}
+    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (residue R)))) (D : X.Opens)
+    (hD : ∀ q, π q = closedPoint R → (q ∈ D ↔ q ≠ x)) :
+    ∃ a : Y, g a = x ∧ (g ⁻¹ᵁ D : Set Y) = {a}ᶜ := by
+  have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (residue R))) :=
+    IsClosedImmersion.spec_of_surjective _ residue_surjective
+  have : IsClosedImmersion g := MorphismProperty.of_isPullback H.flip inferInstance
+  have hr := range_fst_of_isPullback_residue H
+  obtain ⟨a, ha⟩ : x ∈ Set.range g := hr.ge hx
+  refine ⟨a, ha, Set.ext fun q ↦ ?_⟩
+  exact (hD (g q) (hr.le ⟨q, rfl⟩)).trans (ha ▸ g.isClosedEmbedding.injective.ne_iff)
+
 variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
 /-- Every point of the special fibre maps to the closed point of the local base. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.base_specialFiberι_eq_closedPoint
@@ -214,6 +267,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_cl
     (toBase : X ⟶ Spec (.of R)) {x : X} (hx : toBase x = closedPoint R) :
     closure {x} ⊆ toBase ⁻¹' {closedPoint R} :=
   ((isClosed_singleton_closedPoint R).preimage toBase.continuous).mem_iff_closure_subset.mp hx
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
+/-- Over a local ring, an open of a universally closed scheme containing the entire
+closed fibre is the whole scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.eq_top_of_closedFiber_subset
+    (p : X ⟶ Spec (.of R)) [UniversallyClosed p] (U : X.Opens)
+    (h : ∀ x : X, p x = closedPoint R → x ∈ U) : U = ⊤ := by
+  have ht := (closedPoint_mem_iff (p.fiberSubsetOpen U)).mp ((p.mem_fiberSubsetOpen U _).mpr h)
+  exact top_unique ((p.le_fiberSubsetOpen_iff U ⊤).mp ht.ge)
 
 section DimensionLEOne
 

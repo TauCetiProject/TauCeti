@@ -30,7 +30,7 @@ Dividing it by `(m + n)! q(z)` gives the error `eᶻ - p(z) / q(z)` of the appro
 * `TauCeti.factorial_mul_eval_padeNum_eq_integral`,
   `TauCeti.factorial_mul_eval_padeDen_eq_integral`: the integrals for numerator and denominator.
 * `TauCeti.factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum`: the remainder.
-* `TauCeti.factorial_mul_eval_neg_ofReal_padeDen_eq_integral` and
+* `TauCeti.factorial_mul_eval_padeDen_neg_ofReal` and
   `TauCeti.norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum` give real integrals
   at `z = -x` for real `x`.
 * `TauCeti.norm_exp_neg_sub_pade_eq` divides the remainder integral scaled by `|x|^(m+n+1)`
@@ -127,18 +127,56 @@ theorem factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ) (z : ℂ
   push_cast
   ring
 
-/-- **Perron's integral for the denominator on the real axis**: for real `x`,
-`(m + n)! q(-x) = ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt` is real, for the `[m/n]` Padé approximant `p / q` of
-the exponential. -/
-theorem factorial_mul_eval_neg_ofReal_padeDen_eq_integral (m n : ℕ) (x : ℝ) :
+/-- The scaled denominator of the `[m/n]` Padé approximant of `eᶻ` at `-x` is the real integral
+`(m + n)! q(-x) = ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
+theorem factorial_mul_eval_padeDen_neg_ofReal (m n : ℕ) (x : ℝ) :
     ((m + n)! : ℂ) * (padeDen m n).eval (-(x : ℂ)) =
       ((∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
-  rw [factorial_mul_eval_padeDen_eq_integral]
-  rw [← integral_complex_ofReal]
-  congr 1
-  ext t
+  rw [factorial_mul_eval_padeDen_eq_integral, ← integral_complex_ofReal]
+  refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
   push_cast
-  rw [sub_neg_eq_add]
+  ring
+
+private theorem padeRemainder_integral_ofReal (m n : ℕ) (x : ℝ) :
+    (∫ u in (0 : ℝ)..1, (u : ℂ) ^ n * (1 - (u : ℂ)) ^ m * Complex.exp (u * -(x : ℂ))) =
+      ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) := by
+  rw [← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun u _ ↦ ?_
+  push_cast
+  ring_nf
+
+/-- The scaled residual of the `[m/n]` Padé approximant `p / q` of `eᶻ` at `-x` is the real
+integral `(m + n)! (e⁻ˣ q(-x) - p(-x)) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt`. -/
+theorem factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal (m n : ℕ) (x : ℝ) :
+    ((m + n)! : ℂ) * ((Real.exp (-x) : ℂ) * (padeDen m n).eval (-(x : ℂ)) -
+        (padeNum m n).eval (-(x : ℂ))) =
+      (-1) ^ (m + 1) *
+        ((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  have hexp : (Real.exp (-x) : ℂ) = Complex.exp (-(x : ℂ)) := by
+    rw [Complex.ofReal_exp, Complex.ofReal_neg]
+  rw [hexp, factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum]
+  -- substitute `t = u x` to pass from `[0, 1]` to `[0, x]`
+  have hsub : x ^ (m + n + 1) *
+      ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) =
+        ∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t) := by
+    have h := intervalIntegral.smul_integral_comp_mul_right (a := 0) (b := 1)
+      (fun t : ℝ ↦ t ^ n * (x - t) ^ m * Real.exp (-t)) x
+    have hcongr : (∫ u in (0 : ℝ)..1, (u * x) ^ n * (x - u * x) ^ m * Real.exp (-(u * x))) =
+        x ^ (m + n) * ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) := by
+      rw [← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun u _ ↦ ?_
+      rw [show x - u * x = x * (1 - u) by ring, mul_pow, mul_pow, pow_add]
+      ring
+    rw [zero_mul, one_mul, smul_eq_mul, hcongr] at h
+    rw [pow_succ', mul_assoc, h]
+  rw [padeRemainder_integral_ofReal, ← hsub]
+  push_cast
+  rw [neg_pow, neg_pow (x : ℂ)]
+  have h2 : ((-1 : ℂ) ^ n) * (-1) ^ (m + n + 1) = (-1) ^ (m + 1) := by
+    rw [← pow_add, show n + (m + n + 1) = (m + 1) + 2 * n by ring, pow_add, pow_mul, neg_one_sq,
+      one_pow, mul_one]
+  linear_combination (x : ℂ) ^ (m + n + 1) *
+    ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) * h2
 
 /-- **The remainder of the Padé approximants on the real axis**: for real `x`,
 `‖(m + n)! (e^{-x} q(-x) - p(-x))‖ = |x|^(m + n + 1) ∫₀¹ uⁿ (1 - u)ᵐ e^{-ux} du` for the `[m/n]`
@@ -153,12 +191,7 @@ theorem norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ)
       have : 0 ≤ 1 - u := sub_nonneg.2 hu₁
       positivity
   rw [factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum,
-    show ∫ u in (0 : ℝ)..1, (u : ℂ) ^ n * (1 - (u : ℂ)) ^ m * Complex.exp (u * -(x : ℂ)) =
-      ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) by
-        rw [← intervalIntegral.integral_ofReal]
-        refine intervalIntegral.integral_congr fun u _ ↦ ?_
-        push_cast
-        rw [mul_neg]]
+    padeRemainder_integral_ofReal]
   simp [norm_pow, abs_of_nonneg hI]
 
 /-- At every real argument `-x` where the denominator is nonzero, the Padé error is the
@@ -183,6 +216,6 @@ theorem norm_exp_neg_sub_pade_eq (m n : ℕ) {x : ℝ}
     _ = _ := by
       unfold c r q
       rw [norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum,
-        factorial_mul_eval_neg_ofReal_padeDen_eq_integral, Complex.norm_real, Real.norm_eq_abs]
+        factorial_mul_eval_padeDen_neg_ofReal, Complex.norm_real, Real.norm_eq_abs]
 
 end TauCeti

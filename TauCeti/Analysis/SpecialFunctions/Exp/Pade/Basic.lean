@@ -200,7 +200,7 @@ theorem factorial_mul_eval_padeDen (m n : ℕ) (z : ℂ) :
 open scoped Nat ComplexOrder in
 /-- For `x ≥ 0` the denominator `q` of the `[m/n]` Padé approximant of the exponential is real
 and positive at `-x`, in the order `ComplexOrder`. -/
-theorem eval_neg_ofReal_padeDen_pos (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+theorem eval_padeDen_neg_ofReal_pos (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     0 < (padeDen m n).eval (-(x : ℂ)) := by
   have h := factorial_mul_eval_padeDen m n (-(x : ℂ))
   have hN : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)

@@ -31,6 +31,8 @@ needs nothing beyond the definition of `gaussianReal`.
 ## Main statements
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
+* `TauCeti.Probability.gaussianPDFReal_toNNReal_inv` — the density in terms of the precision `t`:
+  `gaussianPDFReal m (t⁻¹).toNNReal y = (√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`, for every real `t`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
 * `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
@@ -52,7 +54,8 @@ needs nothing beyond the definition of `gaussianReal`.
   mean; `TauCeti.Probability.gaussianPDFReal_le_of_sq_le` — it decreases in the squared distance
   to the mean.
 * `TauCeti.Probability.gaussianPDFReal_self`, `TauCeti.Probability.gaussianPDFReal_le_self`,
-  `TauCeti.Probability.gaussianPDFReal_le`, and `TauCeti.Probability.gaussianPDF_le` — the density
+  `TauCeti.Probability.gaussianPDFReal_le`, `TauCeti.Probability.iSup_gaussianPDFReal`, and
+  `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
 * `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
@@ -97,6 +100,18 @@ open scoped Topology NNReal
 theorem gaussianPDFReal_zero_one (x : ℝ) :
     gaussianPDFReal 0 1 x = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(x ^ 2 / 2)) := by
   simp [gaussianPDFReal, neg_div]
+
+/-- The Gaussian density of mean `m` and precision `t`: at the variance parameter `t⁻¹`, truncated
+at `0`, its value at `y` is `(√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`. For `t ≤ 0` both sides are
+`0`. -/
+theorem gaussianPDFReal_toNNReal_inv (m t y : ℝ) :
+    gaussianPDFReal m (t⁻¹).toNNReal y =
+      (√(2 * π))⁻¹ * √t * Real.exp (-(t * (y - m) ^ 2) / 2) := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [Real.toNNReal_of_nonpos (inv_nonpos.2 ht), Real.sqrt_eq_zero_of_nonpos ht]
+  rw [gaussianPDFReal_def, Real.coe_toNNReal _ (inv_nonneg.2 ht.le),
+    Real.sqrt_mul (by positivity) t⁻¹, Real.sqrt_inv, mul_inv, inv_inv]
+  field_simp
 
 /-- The standard Gaussian weight `e^{-x²/2}` is `√(2π)` times the standard normal density. -/
 theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :
@@ -230,6 +245,14 @@ every variance `v`, including `v = 0` where both sides vanish. -/
 theorem gaussianPDFReal_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDFReal μ v x ≤ (√(2 * π * (v : ℝ)))⁻¹ :=
   gaussianPDFReal_self μ v ▸ gaussianPDFReal_le_self μ v x
+
+/-- The supremum of the density of `N(μ, v)` is `(√(2 * π * v))⁻¹`, for every variance `v`,
+including `v = 0`, where both sides vanish. -/
+theorem iSup_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) :
+    ⨆ x, gaussianPDFReal μ v x = (√(2 * π * (v : ℝ)))⁻¹ := by
+  have h : IsGreatest (Set.range (gaussianPDFReal μ v)) (√(2 * π * (v : ℝ)))⁻¹ :=
+    ⟨⟨μ, gaussianPDFReal_self μ v⟩, Set.forall_mem_range.2 (gaussianPDFReal_le μ v)⟩
+  exact h.isLUB.iSup_eq
 
 /-- Uniform upper bound on the `ℝ≥0∞`-valued Gaussian density `gaussianPDF`, valid at every
 variance `v` (including `v = 0`, where both sides vanish). -/

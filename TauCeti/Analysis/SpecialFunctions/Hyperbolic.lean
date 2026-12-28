@@ -52,6 +52,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   because that derivative is at most `1`.
 * `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
+* `Real.mul_tanh_pow_nonneg` — `x * tanh y ^ n` is nonnegative for odd `n` when `x` and `y`
+  have the same sign.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
   `Real.one_sub_tanh_div_two`, `Real.one_add_tanh_div_two`, `Real.one_add_tanh_le` and
@@ -108,6 +110,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
+* `Real.cosh_add_one_div_cosh_sub_one` — `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`,
+  written with `sinh (x / 2) / cosh (x / 2)`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
@@ -283,6 +287,15 @@ theorem tendsto_tanh_atBot : Filter.Tendsto tanh Filter.atBot (nhds (-1)) := by
   simpa [Function.comp_def, tanh_neg] using
     (tendsto_tanh_atTop.comp Filter.tendsto_neg_atBot_atTop).neg
 
+/-- An odd power of `tanh y` has the sign of `y`, so its product with any `x` of the same sign as
+`y` is nonnegative. -/
+theorem mul_tanh_pow_nonneg {x y : ℝ} (h : 0 ≤ x * y) {n : ℕ} (hn : Odd n) :
+    0 ≤ x * tanh y ^ n := by
+  rcases mul_nonneg_iff.1 h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact mul_nonneg hx (pow_nonneg (tanh_nonneg_iff.2 hy) n)
+  · refine mul_nonneg_of_nonpos_of_nonpos hx (hn.pow_nonpos ?_)
+    exact not_lt.1 fun h' ↦ hy.not_gt (tanh_pos_iff.1 h')
+
 /-- `1 + tanh x = exp x / cosh x`, since `cosh x + sinh x = exp x`. -/
 theorem one_add_tanh (x : ℝ) : 1 + tanh x = exp x / cosh x := by
   have := (cosh_pos x).ne'
@@ -375,6 +388,16 @@ theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (
   have h := cosh_two_mul (x / 2)
   rw [show 2 * (x / 2) = x by ring, cosh_sq] at h
   linarith
+
+/-- The half-argument form of `(cosh x + 1) / (cosh x - 1)`: it is the reciprocal of
+`tanh² (x / 2) = (sinh (x / 2) / cosh (x / 2)) ^ 2`, since `cosh x + 1 = 2 cosh² (x / 2)` and
+`cosh x - 1 = 2 sinh² (x / 2)`. -/
+theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
+    (cosh x + 1) / (cosh x - 1) = ((sinh (x / 2) / cosh (x / 2)) ^ 2)⁻¹ := by
+  rw [div_pow, inv_div, cosh_eq_one_add_two_mul_sinh_half_sq,
+    show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
+    show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
+    mul_div_mul_left _ _ two_ne_zero]
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/

@@ -1,0 +1,269 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Plumbing
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Area.Limit
+
+/-!
+# The area of caps glued along a member of the associativity family
+
+A member `τ` of the associativity family of the pair-of-pants product has as domain the sphere with
+three moving input ends of centers `TauCeti.Floer.associativityCenter f τ i` and scales
+`TauCeti.Floer.associativityScale f τ i`, for the plumbing factor `f = exp (-2πL) / 4` of the neck
+length `L > 4`. A map `u` of this sphere into a compact manifold, whose loops along the input ends
+converge to `γ₁`, `γ₂`, `γ₃` and along the output end to `γ`, glues cap classes `q₁`, `q₂`, `q₃` of
+the inputs to a cap class of `γ` (`TauCeti.Floer.SphericalCapClass.associativityGlue`). This file
+computes its area for a closed `C¹` two-form `σ`:
+
+`area (associativityGlue q₁ q₂ q₃) - area q₁ - area q₂ - area q₃ = lim_{R → ∞} ∫_{Σ_R} u^* σ`,
+
+where `Σ_R` is the truncation of the sphere of the member `τ` along the circles at height `R` of its
+ends (`TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`). The map `u` is smooth, and its
+loops along the ends converge in `C¹` (`TauCeti.Floer.HasLoopLimit`). Neither integrability of
+`u^* σ` nor charts containing loops of `u` are assumed, so the formula applies to all closed
+two-forms at once, not only to the symplectic form, for which integrability follows from finite
+energy.
+
+**The proof.** The flow `Φ_τ = TauCeti.Floer.associativityFlow L τ` is an orientation preserving
+diffeomorphism of the plane which carries the truncations of the plumbed sphere of `(x₁ x₂) x₃`, the
+sphere of the member `0`, onto those of the sphere of the member `τ`, and the ends to the ends,
+point by point in the end coordinates. So the integrals of `u^* σ` and `(u ∘ Φ_τ)^* σ` over the
+truncations agree, and the formula is that of the map `u ∘ Φ_τ` of the plumbed sphere
+(`TauCeti.Floer.SphericalCapClass.`
+`tendsto_setIntegral_plumbedTruncation_area_glue₃_plumbedSphereHomLeft`), whose truncations are
+those of the sphere of the member `0` from the middle of the neck on
+(`TauCeti.ThricePuncturedSphere.Puncture.puncturedSphereTruncation_plumbedCenters_plumbedScales`).
+
+## Main results
+
+* `TauCeti.Floer.HasLoopLimit.comp_associativityFlow`: the loops of a map along an input end, read
+  through the flow on the plumbed sphere, converge in `C¹` to the same loop.
+* `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue`:
+  the integrals of `u^* σ` over the truncations converge to the area of the glued cap class minus
+  the areas of the input cap classes.
+* `TauCeti.Floer.SphericalCapClass.setIntegral_eq_area_associativityGlue_sub`: if `u^* σ` is
+  integrable, this difference of areas is its integral over the sphere.
+
+## References
+
+* S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
+  cohomology*, in *Contact and symplectic geometry*, Publ. Newton Inst. 8 (1996), 171–200, on the
+  classes and energies of pairs of pants relative to caps of their asymptotic orbits.
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the associativity of the pair-of-pants product.
+-/
+
+public section
+
+open Set Real Function MeasureTheory Filter TauCeti.ThricePuncturedSphere
+open TauCeti.ThricePuncturedSphere.Puncture
+open TauCeti.Complex (realChart realChart_apply equivRealProdCLM_symm_realChart)
+open scoped Topology _root_.Manifold
+
+namespace TauCeti.Floer
+
+/-- **The loops of a map of the sphere of the member `τ` along an input end, read through the flow
+on the plumbed sphere, converge in `C¹` to the same loop.** Here the chart `e` of an end of the
+plumbed sphere is the end lift of the input `i` of the member `0`. This is the `C¹` form of
+`TauCeti.Floer.tendsto_comp_realChart_associativityFlow_of_eq`. -/
+theorem HasLoopLimit.comp_associativityFlow {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I 1 M] {L τ : ℝ} {u : ℝ × ℝ → M} {g : ℝ → M} (hL : 0 ≤ L)
+    (i : Fin 3) {e : ℝ × ℝ → ℝ × ℝ} (he : ∀ z, Complex.equivRealProdCLM.symm (e z) =
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) 0 i *
+          zero.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
+    (hg : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift w)) g) :
+    HasLoopLimit I (u ∘ realChart (associativityFlow L τ) ∘ e) g :=
+  hg.congr (a := 1) fun s t hs ↦ by
+    simp only [comp_apply, realChart_associativityFlow_of_eq hL i he (z := (s, t)) hs.le]
+
+namespace SphericalCapClass
+
+open CategoryTheory AlgebraicTopology HomotopyGroup
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
+  {σ : RoughForm I M ℝ 2} {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {L τ : ℝ} {u : ℝ × ℝ → M} {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂}
+  {γ₃ : Path y₃ y₃} {γ : Path y y} {g₁ g₂ g₃ g : ℝ → M}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] in
+/-- A smooth map of the sphere of the member `τ`, read through the flow, is a smooth map of the
+plumbed sphere. -/
+private theorem contMDiffOn_comp_realChart_associativityFlow_plumbed (hL : 0 ≤ L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (u ∘ realChart (associativityFlow L τ))
+      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
+  rw [← setOf_forall_ne_endCenter_plumbingMap_endCenter (q := zero) (r := one) (by decide)
+    (by decide) (by decide) L, ← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl]
+  exact contMDiffOn_comp_realChart_associativityFlow hL τ hu
+
+/-- **The area of a cap glued along a member of the associativity family is the limit of truncated
+integrals.** Let `u` be a smooth map of the sphere of the member `τ` of the associativity family
+of neck length `L > 4` into a compact manifold, whose loops along the input ends `0`, `1`, `2`
+converge to `γ₁`, `γ₂`, `γ₃` and along the output end to `γ`, in `C¹` to smooth loops
+(`TauCeti.Floer.HasLoopLimit`), and let `σ` be a closed `C¹` two-form. Glue cap classes `q₁`, `q₂`,
+`q₃` of the inputs along `u` to a cap class of `γ`
+(`TauCeti.Floer.SphericalCapClass.associativityGlue`). Then the integrals of `u^* σ` over the
+truncations of the sphere converge as `R → ∞`, to the area of the glued cap class minus the areas of
+`q₁`, `q₂` and `q₃`. No integrability of `u^* σ` is assumed, and the limit loops need not lie in
+charts. -/
+theorem tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue (hL : 4 < L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hg₁ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w)) g₁)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w)) g₂)
+    (hg₃ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w)) g₃)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
+    (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
+    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
+    (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
+    (q₃ : SphericalCapClass ω c γ₃) :
+    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
+          puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+            (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) R,
+        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) atTop
+      (𝓝 (area hσ hdσ (hω y) h
+          (associativityGlue hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ q₁ q₂ q₃) -
+        area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂ -
+          area hσ hdσ (hω y₃) hc₃ q₃)) := by
+  have hL₀ : 0 ≤ L := by linarith
+  have hφ := contDiff_realChart_associativityFlow hL₀ (n := ⊤) τ
+  -- Read through the flow, `u` is a smooth map of the plumbed sphere with the same loops.
+  have hv := contMDiffOn_comp_realChart_associativityFlow_plumbed hL₀ hu
+  have key := tendsto_setIntegral_plumbedTruncation_area_glue₃_plumbedSphereHomLeft hL hv
+    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
+        (hγ₁ t))
+    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul
+        (hγ₂ t))
+    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
+      equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (hγ₃ t))
+    (fun t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (hγ t))
+    (HasLoopLimit.comp_associativityFlow hL₀ 0
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
+      hg₁)
+    (HasLoopLimit.comp_associativityFlow hL₀ 1
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul
+      hg₂)
+    (HasLoopLimit.comp_associativityFlow hL₀ 2
+      equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul
+      hg₃)
+    (hg.congr (a := 2) fun s t hs ↦ by
+      simp only [comp_apply]
+      rw [realChart_associativityFlow_endChart_inf hL₀ (z := (-s, t)) (by simpa using hs.le)])
+    hω hc₁ hc₂ hc₃ h q₁ q₂ q₃
+  rw [associativityGlue_def]
+  refine key.congr' ?_
+  -- The flow carries truncations to truncations, and preserves the integral of the two-form.
+  filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (L / 2)] with R hR hR'
+  rw [← puncturedSphereTruncation_plumbedCenters_plumbedScales (r := one) (by decide) (by decide)
+      (by decide) hL₀ hR',
+    ← associativityCenter_eq_plumbedCenters_of_nonpos le_rfl,
+    ← associativityScale_eq_plumbedScales_of_nonpos le_rfl,
+    ← image_realChart_associativityFlow_preimage_puncturedSphereTruncation hL₀ τ hR]
+  have ha := (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL₀ 0).1
+  refine (integral_apply_mfderiv_image σ
+    (isCompact_preimage_puncturedSphereTruncation _ _ R).measurableSet
+    (realChart_associativityFlow_injective hL₀ τ).injOn
+    (fun w _ ↦ hφ.differentiable (by simp) w)
+    (fun w _ ↦ (det_fderiv_realChart_associativityFlow_pos hL₀ τ w).le) fun w hw ↦ ?_).symm
+  exact (hu.of_le (by simp)).mdifferentiableAt_realChart_associativityFlow_apply hL₀ τ
+    (preimage_puncturedSphereTruncation_subset ha R hw)
+
+/-- **The area of a member of the associativity family through cap classes.** Let `u` be a smooth
+map of the sphere of the member `τ` of the associativity family of neck length `L > 4` into a closed
+manifold, whose loops along the input ends converge to `γ₁`, `γ₂`, `γ₃` and along the output end to
+`γ`, in `C¹` to smooth loops, and let `σ` be a closed `C¹` two-form such that `u^* σ` is integrable.
+Then the integral of `u^* σ` over the sphere is the area of the cap class of `γ` glued from cap
+classes `q₁`, `q₂`, `q₃` of the inputs along `u`, minus the areas of `q₁`, `q₂` and `q₃`. -/
+theorem setIntegral_eq_area_associativityGlue_sub (hL : 4 < L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
+    (hA : IntegrableOn (fun z ↦ σ (u z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hg₁ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w)) g₁)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w)) g₂)
+    (hg₃ : HasLoopLimit I (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w)) g₃)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
+    (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
+    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
+    (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
+    (q₃ : SphericalCapClass ω c γ₃) :
+    ∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ),
+        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
+      area hσ hdσ (hω y) h (associativityGlue hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ q₁ q₂ q₃) -
+        area hσ hdσ (hω y₁) hc₁ q₁ - area hσ hdσ (hω y₂) hc₂ q₂ - area hσ hdσ (hω y₃) hc₃ q₃ :=
+  tendsto_nhds_unique
+    (tendsto_setIntegral_puncturedSphereTruncation
+      (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+        (show 0 ≤ L by linarith) τ).1 hA)
+    (tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue hL hu hγ₁ hγ₂ hγ₃ hγ hg₁
+      hg₂ hg₃ hg hω hc₁ hc₂ hc₃ h q₁ q₂ q₃)
+
+end SphericalCapClass
+
+end TauCeti.Floer

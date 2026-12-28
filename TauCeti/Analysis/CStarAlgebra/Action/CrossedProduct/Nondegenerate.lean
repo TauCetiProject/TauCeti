@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.CoefficientApproximateUnit
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Nondegenerate
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Nondegeneracy of the canonical coefficient map

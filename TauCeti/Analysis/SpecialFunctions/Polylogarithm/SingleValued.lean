@@ -9,9 +9,12 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BernoulliCoeff
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BlochWigner
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -27,9 +30,10 @@ where `cₖ = 2^k Bₖ / k!` are the Bernoulli coefficients `TauCeti.Polylog.ber
 boundary values on the cut `(1, ∞)`), and the parity projection `πₙ` is the real part for odd `n`
 and the imaginary part for even `n`. Although each `Liⱼ` is many-valued, Zagier showed that this
 combination does not depend on the branch chosen, so that `Lₙ` is real analytic on `ℂ ∖ {0, 1}`,
-across the cut, and continuous on the Riemann sphere; these analytic properties are not proved in
-this file, and the functional equations below do not use them. The family supplies the real
-regulators of odd and even weight; in weight two it is the Bloch–Wigner dilogarithm.
+across the cut, and continuous on the Riemann sphere. This file proves the real analyticity, from
+the functional equations below; branch independence and continuity on the sphere are not proved
+here. The family supplies the real regulators of odd and even weight; in weight two it is the
+Bloch–Wigner dilogarithm.
 
 This file defines `Lₙ` (`TauCeti.Polylog.singleValued`) by the displayed finite sum at every point
 of `ℂ`, and its extension `TauCeti.Polylog.singleValuedSphere` to the Riemann sphere
@@ -59,6 +63,10 @@ Bernoulli-polynomial defect that remains has vanishing parity projection
 Distribution `Lₙ(z^m) = m^{n - 1} ∑_j Lₙ(ζ^j z)` follows termwise from distribution of the
 principal polylogarithms with their lower boundary values, since `log |z^m| = m log |z|`. At an
 `m`-th root of unity only the term `k = 0` survives.
+
+Off the closed ray `[1, ∞)` every principal `Liⱼ` is holomorphic, so `Lₙ` is real analytic there
+except possibly at `0`. Inversion exchanges the cut `(1, ∞)` with the interval `(0, 1)`, and so
+carries real analyticity to the points of the cut.
 
 The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
 neither `log |z|` nor Zagier's `P₁(z) = log |z| / 2 - log |1 - z|`, whose extra term `k = n` (with
@@ -96,6 +104,9 @@ zero the sum is empty.
 * `TauCeti.Polylog.singleValued_distribution_of_isPrimitiveRoot`,
   `TauCeti.Polylog.singleValued_distribution`: `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)` for
   every `z`, `m ≥ 1` and `n ≠ 1`.
+* `TauCeti.Polylog.analyticAt_singleValued`, `TauCeti.Polylog.analyticOnNhd_singleValued`: `Lₙ` is
+  real analytic on `ℂ ∖ {0, 1}`, the points of the cut `(1, ∞)` included; in weight two,
+  `TauCeti.Polylog.analyticAt_blochWigner`.
 
 ## References
 
@@ -485,6 +496,59 @@ example : singleValued 3 1 = 4 * (singleValued 3 1 + singleValued 3 (-1)) := by
     (IsPrimitiveRoot.neg_one_iff.mpr (by norm_num : (2 : ℂ) ≠ 0)) two_ne_zero 1
   norm_num [Finset.sum_range_succ] at h
   exact h
+
+/-! ### Real analyticity -/
+
+/-- Off the cut `[1, ∞)` and away from `0`, `Lₙ` is real analytic, as a polynomial in holomorphic
+functions and `log |z|`. -/
+private theorem analyticAt_singleValued_of_one_sub_mem_slitPlane (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0)
+    (hz : 1 - z ∈ Complex.slitPlane) : AnalyticAt ℝ (singleValued n) z := by
+  have hlog' : AnalyticAt ℝ (fun w : ℂ ↦ Real.log ‖w‖) z := by
+    simpa using (contDiffAt_log_norm_sub (n := ⊤) hz₀).analyticAt
+  have hlog : AnalyticAt ℝ (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ)) z :=
+    (Complex.ofRealCLM.analyticAt _).comp hlog'
+  have hsum : AnalyticAt ℝ (bernoulliSum n) z := by
+    rw [funext (bernoulliSum_def n)]
+    exact Finset.analyticAt_fun_sum _ fun k _ ↦
+      (analyticAt_const.mul (analyticAt_polylog _ hz).restrictScalars).mul (hlog.pow k)
+  rw [funext (singleValued_eq_parityProj n)]
+  exact ((parityProj n).analyticAt _).comp hsum
+
+/-- **Real analyticity of Zagier's single-valued polylogarithms.** `Lₙ` is real analytic at every
+`z ≠ 0, 1`, the points of the cut `(1, ∞)` included, where the principal `Liₙ` jumps. At `0` it need
+not be: `L₂` is not differentiable there. -/
+theorem analyticAt_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    AnalyticAt ℝ (singleValued n) z := by
+  by_cases hz : 1 - z ∈ Complex.slitPlane
+  · exact analyticAt_singleValued_of_one_sub_mem_slitPlane n hz₀ hz
+  obtain rfl | hn := eq_or_ne n 1
+  · -- In weight one `L₁(z) = -log |1 - z|`, with no cut at all.
+    have h : AnalyticAt ℝ (fun w : ℂ ↦ -Real.log ‖w - 1‖) z :=
+      (contDiffAt_log_norm_sub (n := ⊤) hz₁).analyticAt.neg
+    refine h.congr (.of_forall fun w ↦ ?_)
+    simp [singleValued_def, norm_sub_rev w 1, Complex.log_re]
+  -- In the other weights use `Lₙ(z) = (-1)^(n - 1) Lₙ(1/z)`, where `1/z ∈ (0, 1)` is off the cut.
+  have hz' : 1 - z⁻¹ ∈ Complex.slitPlane := by
+    rw [one_sub_inv_mem_slitPlane_iff]
+    rintro ⟨t, ht, rfl⟩
+    refine hz ((Complex.one_sub_mem_slitPlane_iff _).mpr ⟨.inr ?_, hz₁⟩)
+    simpa using ht.2
+  have hinv : AnalyticAt ℂ (fun w : ℂ ↦ w⁻¹) z := analyticAt_inv hz₀
+  have h := (analyticAt_singleValued_of_one_sub_mem_slitPlane n (inv_ne_zero hz₀) hz').comp
+    (hinv.restrictScalars (𝕜 := ℝ))
+  refine (analyticAt_const (v := (-1 : ℝ) ^ (n - 1)).mul h).congr (.of_forall fun w ↦ ?_)
+  simpa using (singleValued_inv_eq hn w⁻¹).symm
+
+/-- `Lₙ` is real analytic on `ℂ ∖ {0, 1}`, across the classical cut `(1, ∞)`. -/
+theorem analyticOnNhd_singleValued (n : ℕ) : AnalyticOnNhd ℝ (singleValued n) {0, 1}ᶜ :=
+  fun _ hz ↦ analyticAt_singleValued n (fun h ↦ hz (.inl h)) fun h ↦ hz (.inr h)
+
+/-- The Bloch–Wigner function is real analytic at every `z ≠ 0, 1`, the points of the cut `(1, ∞)`
+included. -/
+theorem analyticAt_blochWigner {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    AnalyticAt ℝ blochWigner z := by
+  rw [← funext singleValued_two_eq_blochWigner]
+  exact analyticAt_singleValued 2 hz₀ hz₁
 
 /-! ### The Riemann sphere -/
 

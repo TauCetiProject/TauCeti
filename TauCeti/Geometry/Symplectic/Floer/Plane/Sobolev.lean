@@ -69,6 +69,10 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
   field is essentially bounded on the plane
   (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_pssPlane`), and
   `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes `D_u` from `W^{1,2}` to `L²`.
+  For a general continuous zeroth-order term `C`, not necessarily that of a linearized operator,
+  uniform convergence of `i conj(φ') C(φ)` at the end suffices: it gives an essentially bounded
+  term `ρ^(-1/2) C` on conformal jets
+  (`TauCeti.Floer.PSSPlane.memLp_inv_sqrt_cylindricalWeight_smul_of_tendstoUniformlyOn`).
 * **Finite-dimensional kernel and closed range.** The semi-Fredholm estimate of a PSS plane
   (`TauCeti.SymplecticForm.exists_forall_le_mul_integral_floerLinearization_add_of_finite_energy`)
   bounds the `W^{1,2}` norm of the cylinder on the end `ε s > R` and of the plane on the disc
@@ -100,7 +104,7 @@ noncomputable section
 
 open Set Function Filter MeasureTheory Real
 open TauCeti.Complex (realChart realChart_apply contDiff_realChart)
-open scoped ENNReal Topology
+open scoped ComplexConjugate ENNReal Topology
 
 namespace TauCeti
 
@@ -289,6 +293,60 @@ theorem integral_cylindricalWeight_mul_add_le (p : PSSPlane) {ξ : ℝ × ℝ �
   · exact setIntegral_cylindricalWeight_mul_add_le p hξ hξc R
 
 end Energy
+
+/-! ### Zeroth-order terms that converge at the end -/
+
+/-- **A continuous zeroth-order term that converges at the end is bounded.** Let `C` be a continuous
+field on the plane, for instance of real-linear operators of a complex vector space, such that, for
+the end lift `φ` of the PSS plane `p` with end sign `ε`, `i conj(φ'(s, t)) C(φ(s, t))` converges to
+`S(t)` as `ε s → ∞`, uniformly over `t ∈ [0, 1]`. Then the zeroth-order term `(√ρ)⁻¹ C` on conformal
+jets, for the cylindrical weight `ρ`, is essentially bounded: on the end, `(√ρ)⁻¹` is at most
+`|φ'|`. -/
+theorem memLp_inv_sqrt_cylindricalWeight_smul_of_tendstoUniformlyOn {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {C : ℝ × ℝ → E} {S : ℝ → E} (p : PSSPlane)
+    (hC : Continuous C)
+    (hend : TendstoUniformlyOn (fun s t : ℝ ↦
+      (Complex.I * conj (deriv p.cylindricalEndLift ((p.endSign * s : ℝ) + t * Complex.I))) •
+        C (realChart p.cylindricalEndLift (p.endSign * s, t))) S atTop (Icc 0 1)) :
+    MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • C z) ∞ (volume.restrict univ) := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hend 1 one_pos)
+  -- The limit is continuous on `[0, 1]`, as a uniform limit of continuous paths.
+  have hφ : Continuous p.cylindricalEndLift := (p.contDiff_cylindricalEndLift (n := 0)).continuous
+  have hS : ContinuousOn S (Icc 0 1) := hend.continuousOn <| .of_forall fun s ↦ by
+    simp only [deriv_cylindricalEndLift, realChart_apply]
+    fun_prop
+  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn hS
+  set r := Real.exp (2 * π * max T 0)
+  obtain ⟨B', hB'⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
+    hC.continuousOn
+  have hρ : Continuous fun z ↦ (√(cylindricalWeight z))⁻¹ :=
+    continuous_cylindricalWeight.sqrt.inv₀ fun z ↦
+      (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z (mem_univ z))).ne'
+  refine memLp_top_of_bound (hρ.smul hC).aestronglyMeasurable (max ((1 + r) * B') (B + 1))
+    (ae_of_all _ fun z ↦ ?_)
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  have hw := inv_sqrt_cylindricalWeight_le z
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hz | hz
+  · -- Over the disc the field is bounded by compactness.
+    exact le_max_of_le_left (mul_le_mul (hw.trans (by linarith)) (hB' z hz) (norm_nonneg _)
+      (by positivity))
+  · -- On the end `(√ρ)⁻¹ ≤ 2 |w| ≤ |φ'|`.
+    refine le_max_of_le_right ?_
+    obtain ⟨ζ, hζ, hζ₂, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq hz
+    have h := hT (p.endSign * ζ.1) ((le_max_left _ _).trans hζ.le) ζ.2 (Ico_subset_Icc_self hζ₂)
+    rw [← mul_assoc, endSign_mul_endSign, one_mul, Prod.mk.eta] at h
+    have hn : ‖Complex.I * conj (deriv p.cylindricalEndLift (ζ.1 + ζ.2 * Complex.I))‖ =
+        2 * π * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+      rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, Complex.equivRealProdCLM_symm_apply,
+        deriv_cylindricalEndLift]
+      simp [abs_of_pos pi_pos]
+    have h₁ : 1 ≤ r := Real.one_le_exp (by positivity)
+    have h₂ := (norm_le_norm_add_norm_sub (S ζ.2) _).trans
+      (add_le_add (hB _ (Ico_subset_Icc_self hζ₂)) (dist_eq_norm (S ζ.2) _ ▸ h.le))
+    rw [norm_smul, hn] at h₂
+    refine le_trans ?_ h₂
+    gcongr
+    nlinarith [Real.two_le_pi]
 
 end Floer.PSSPlane
 

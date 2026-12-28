@@ -1,59 +1,160 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bastiaan Braams, Claude
+Authors: The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Integral
+public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
+import TauCeti.Analysis.Approximation.Rational.Basic
 import TauCeti.Analysis.Polynomial.Exp.Integral
+import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
-# Padé approximants of `e^{-x}` on the half-line
+# The Padé approximants of `e^{-x}` on the half-line
 
-Let `p = padeNum m n` and `q = padeDen m n` be the numerator and the denominator of the `[m/n]`
-Padé approximant of `eᶻ`. On the negative real axis `z = -x`, `x ≥ 0`, the denominator is real and
-positive, so `p(-x) / q(-x)` approximates `e^{-x}` on the half-line `[0, ∞)` without poles.
+Let `p / q` be the `[m/n]` Padé approximant of `eᶻ`. At `z = -x` with `x ≥ 0` Perron's integrals
+become integrals of nonnegative real functions:
 
-For the `[m/3m]` approximants the error is at most `3^{-3m}` uniformly on `[0, ∞)`: by Perron's
-integrals, `(4m)! q(-x) = ∫₀^∞ (t(t + x)³)ᵐ e⁻ᵗ dt`, and the error times `(4m)! q(-x)` is, up to
-sign, `∫₀^x (t³(x - t))ᵐ e⁻ᵗ dt`; the identity
-`t(x + t)³ = 27 t³ (x - t) + t(x + 7t)(x - 2t)²` compares the two integrands on `[0, x]`.
+* `(m + n)! q(-x) = ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`, which is positive,
+* `(m + n)! (e⁻ˣ q(-x) - p(-x)) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt`,
+
+so the error `e⁻ˣ - p(-x) / q(-x)` is, up to the sign `(-1)^(m + 1)`, the quotient of these two
+integrals. For `n = 3m` the polynomial identity
+`t (x + t)³ = 27 t³ (x - t) + t (x + 7t) (x - 2t)²` bounds the integrand of the numerator by
+`27⁻ᵐ` times that of the denominator on `[0, x]`, so the `(m, 3m)` approximant of `e^{-x}` has
+error at most `3^(-3m)` on the whole half-line `[0, ∞)`. In particular the error
+`E_{nn}(e^{-x})` of best rational approximation of type `(n, n)` on `[0, ∞)` is at most `3⁻ⁿ`
+whenever `3` divides `n`.
 
 ## Main results
 
-* `TauCeti.norm_exp_neg_sub_pade_le`: for `x ≥ 0` the `[m/3m]` approximant has a positive
-  denominator at `-x` and `‖e^{-x} - p(-x) / q(-x)‖ ≤ (1 / 3) ^ (3m)`.
+* `TauCeti.factorial_mul_eval_padeDen_neg_ofReal`: the denominator at `-x` as a real integral.
+* `TauCeti.eval_padeDen_neg_ofReal_pos`: the denominator is positive at `-x` for `x ≥ 0`.
+* `TauCeti.factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal`: the residual at
+  `-x` as a real integral over `[0, x]`.
+* `TauCeti.exp_neg_sub_padeNum_div_padeDen_eq`: the error at `-x`, for `x ≥ 0`, as the quotient
+  of the two integrals.
+* `TauCeti.exists_ratFunc_eval_eq_padeNum_div_padeDen`: on `[0, ∞)` the approximant at `-x` is a
+  real rational function of type `(m, n)` without poles.
+* `TauCeti.norm_exp_neg_sub_pade_le`: the `(m, 3m)` approximant has a positive denominator and
+  error at most `3^(-3m)` on `[0, ∞)`.
+* `TauCeti.expDecayError_three_mul_le_one_third_pow`,
+  `TauCeti.expDecayError_self_le_one_third_pow`: `E_{m,3m}(e^{-x}) ≤ 3^(-3m)`, and
+  `E_{nn}(e^{-x}) ≤ 3⁻ⁿ` when `3 ∣ n`.
 
 ## References
 
 * D. Braess, *Nonlinear Approximation Theory*, Springer Series in Computational Mathematics 7,
-  Springer, 1986, Ch. V, (5.19), p. 143, proof p. 144.
+  Springer, 1986, Ch. V, §5B, (5.18)–(5.19), pp. 143–144.
 -/
 
 public section
 
-open Set
-open scoped Nat ComplexOrder
+open MeasureTheory Polynomial Set
+open scoped ComplexOrder Nat
 
 namespace TauCeti
 
-/-- The `[m/3m]` Padé approximant `p / q` of the exponential approximates `e^{-x}` on `[0, ∞)`
-with error at most `3^{-3m}`: for `x ≥ 0` the denominator `q(-x)` is real and positive, in the
-order `ComplexOrder`, and `‖e^{-x} - p(-x) / q(-x)‖ ≤ (1 / 3) ^ (3m)`. -/
+/-! ### Perron's integrals on the negative real axis -/
+
+/-- **The error of the Padé approximants of `e^{-x}` on the half-line**: for `x ≥ 0` the error of
+the `[m/n]` approximant `p / q` of `eᶻ` at `-x` is
+`e⁻ˣ - p(-x) / q(-x) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt / ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
+theorem exp_neg_sub_padeNum_div_padeDen_eq (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (Real.exp (-x) : ℂ) - (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ)) =
+      (-1) ^ (m + 1) * (((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t)) /
+        ∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  have hq := (eval_padeDen_neg_ofReal_pos m n hx).ne'
+  have hf : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [Complex.ofReal_div, ← factorial_mul_eval_padeDen_neg_ofReal, mul_div_assoc', ←
+    factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal]
+  field_simp
+
+/-! ### The `(m, 3m)` approximants -/
+
+/-- **The `(m, 3m)` Padé approximants of `e^{-x}`**: for `x ≥ 0` the denominator of the
+`[m/3m]` Padé approximant `p / q` of `eᶻ` is real and positive at `-x` (in the order
+`ComplexOrder`), and `|e⁻ˣ - p(-x) / q(-x)| ≤ 3^(-3m)`. -/
 theorem norm_exp_neg_sub_pade_le (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     0 < (padeDen m (3 * m)).eval (-(x : ℂ)) ∧
       ‖(Real.exp (-x) : ℂ) -
           (padeNum m (3 * m)).eval (-(x : ℂ)) / (padeDen m (3 * m)).eval (-(x : ℂ))‖ ≤
         (1 / 3 : ℝ) ^ (3 * m) := by
-  have hq := eval_neg_ofReal_padeDen_pos m (3 * m) hx
+  have hq := eval_padeDen_neg_ofReal_pos m (3 * m) hx
   refine ⟨hq, ?_⟩
   have hD : 0 < ∫ t in Ioi (0 : ℝ), (t + x) ^ (3 * m) * t ^ m * Real.exp (-t) := by
     have h := mul_pos (by positivity : (0 : ℂ) < ((m + 3 * m)! : ℂ)) hq
-    rwa [factorial_mul_eval_neg_ofReal_padeDen_eq_integral, Complex.zero_lt_real] at h
+    rwa [factorial_mul_eval_padeDen_neg_ofReal, Complex.zero_lt_real] at h
   have hbound := three_pow_mul_integral_pow_mul_one_sub_pow_mul_exp_le_integral_Ioi m hx
   rw [norm_exp_neg_sub_pade_eq m (3 * m) hq.ne', abs_of_nonneg hx, abs_of_pos hD]
   rw [one_div_pow, div_le_div_iff₀ hD (by positivity), one_mul]
   simpa only [mul_comm] using hbound
+
+/-! ### The error of best approximation -/
+
+/-- On the half-line `[0, ∞)` the `[m/n]` Padé approximant `p / q` of `eᶻ`, taken at `-x`, is a
+real rational function of type `(m, n)`: there is `r : RatFunc ℝ` whose normalized numerator and
+denominator have degrees at most `m` and `n`, whose denominator has no zero on `[0, ∞)`, and with
+`r(x) = p(-x) / q(-x)` for `x ≥ 0`. -/
+theorem exists_ratFunc_eval_eq_padeNum_div_padeDen (m n : ℕ) :
+    ∃ r : RatFunc ℝ, r.num.natDegree ≤ m ∧ r.denom.natDegree ≤ n ∧
+      ∀ x : ℝ, 0 ≤ x → r.denom.eval x ≠ 0 ∧ ((r.num.eval x / r.denom.eval x : ℝ) : ℂ) =
+        (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ)) := by
+  -- the real polynomials `P(x) = (m + n)! p(-x)` and `Q(x) = (m + n)! q(-x)`
+  set P : ℝ[X] := ∑ k ∈ Finset.range (m + 1),
+    C ((m.choose k : ℝ) * (m + n - k)! * (-1) ^ k) * X ^ k with hP
+  set Q : ℝ[X] := ∑ k ∈ Finset.range (n + 1),
+    C ((n.choose k : ℝ) * (m + n - k)!) * X ^ k with hQ
+  have hPx (x : ℝ) : ((P.eval x : ℝ) : ℂ) = ((m + n)! : ℂ) * (padeNum m n).eval (-(x : ℂ)) := by
+    rw [factorial_mul_eval_padeNum, hP, eval_finsetSum]
+    push_cast
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [eval_mul, eval_C, eval_pow, eval_X]
+    push_cast
+    rw [neg_pow (x : ℂ)]
+    ring
+  have hQx (x : ℝ) : ((Q.eval x : ℝ) : ℂ) = ((m + n)! : ℂ) * (padeDen m n).eval (-(x : ℂ)) := by
+    rw [factorial_mul_eval_padeDen, hQ, eval_finsetSum]
+    push_cast
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [eval_mul, eval_C, eval_pow, eval_X, neg_neg]
+    push_cast
+    ring
+  have hf : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  have hQne {x : ℝ} (hx : 0 ≤ x) : Q.eval x ≠ 0 := by
+    have h := hQx x
+    exact_mod_cast h ▸ mul_ne_zero hf (eval_padeDen_neg_ofReal_pos m n hx).ne'
+  have hdeg {N : ℕ} (c : ℕ → ℝ) :
+      (∑ k ∈ Finset.range (N + 1), C (c k) * X ^ k).natDegree ≤ N :=
+    natDegree_sum_le_of_forall_le _ _ fun k hk ↦
+      (natDegree_C_mul_X_pow_le _ k).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+  -- `P / Q` is of type `(m, n)` without poles on every interval `[0, x]`
+  have hr (x : ℝ) : IsRationalOn 0 x m n
+      (algebraMap ℝ[X] (RatFunc ℝ) P / algebraMap ℝ[X] (RatFunc ℝ) Q) :=
+    isRationalOn_div (hdeg _) (hdeg _) fun y hy ↦ hQne hy.1
+  simp only [isRationalOn_iff] at hr
+  refine ⟨_, (hr 0).1, (hr 0).2.1, fun x hx ↦ ⟨(hr x).2.2 x (right_mem_Icc.2 hx), ?_⟩⟩
+  rw [← RatFunc.eval_id_eq_div, RingHom.eval_algebraMap_div_algebraMap _
+    (by simpa using hQne hx), eval₂_id, eval₂_id, Complex.ofReal_div, hPx, hQx,
+    mul_div_mul_left _ _ hf]
+
+/-- The error `E_{m,3m}(e^{-x})` of best rational approximation of type `(m, 3m)` of `e^{-x}` on
+`[0, ∞)` is at most `3^(-3m)`. -/
+theorem expDecayError_three_mul_le_one_third_pow (m : ℕ) :
+    expDecayError m (3 * m) ≤ (1 / 3 : ℝ) ^ (3 * m) := by
+  obtain ⟨r, hm, hn, hr⟩ := exists_ratFunc_eval_eq_padeNum_div_padeDen m (3 * m)
+  refine expDecayError_le hm hn fun x hx ↦ ?_
+  have h := (norm_exp_neg_sub_pade_le m hx).2
+  rw [← (hr x hx).2, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h
+
+/-- The error `E_{nn}(e^{-x})` of best rational approximation of type `(n, n)` of `e^{-x}` on
+`[0, ∞)` is at most `3⁻ⁿ` whenever `3` divides `n`. -/
+theorem expDecayError_self_le_one_third_pow {n : ℕ} (hn : 3 ∣ n) :
+    expDecayError n n ≤ (1 / 3 : ℝ) ^ n := by
+  obtain ⟨m, rfl⟩ := hn
+  exact (expDecayError_anti (by omega) le_rfl).trans (expDecayError_three_mul_le_one_third_pow m)
 
 end TauCeti
