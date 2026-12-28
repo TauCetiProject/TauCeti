@@ -25,7 +25,7 @@ The weak-form carrier, principal-part map and shifted kernel are provided by `Ba
 
 public noncomputable section
 
-open UpperHalfPlane
+open UpperHalfPlane TauCeti.UpperHalfPlane
 
 namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
@@ -56,24 +56,24 @@ theorem rowWindowCoordinates_symm_apply {ι : Type*} {N : ι → ℕ} (s : ι �
 /-- The shifted principal part vanishes beyond a translated lower bound of the old row. -/
 theorem gaugePrincipalPart_add_intCast_eq_zero_of_lt {ι : Type*} (η : ι → ℂ) (s : ι → ℤ)
     (F : ℍ → ι → ℂ) (j : ι)
-    (hm : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0)
-    {b : ℤ} (hb : ∀ n < b, gaugeCoeff η F j n = 0) {r : ℕ}
+    (hm : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 η F j)) 0)
+    {b : ℤ} (hb : ∀ n < b, gaugeCoeff 1 η F j n = 0) {r : ℕ}
     (hr : s j - b < (r : ℤ)) : gaugePrincipalPart (η + fun i ↦ (s i : ℂ)) F j r = 0 := by
-  rw [gaugePrincipalPart_apply, gaugeCoeff_add_intCast hm]
+  rw [gaugePrincipalPart_apply, gaugeCoeff_add_intCast one_pos hm]
   exact hb _ (by omega)
 
 /-- Shifted principal coordinates through degree `N j` read the old Laurent coefficients
 in the inclusive window `[s j - N j, s j]`, for each cusp-meromorphic row. -/
 theorem piMap_coordinateRestriction_gaugePrincipalPart_add_intCast {ι : Type*} {N : ι → ℕ}
     (η : ι → ℂ) (s : ι → ℤ) (F : ℍ → ι → ℂ)
-    (hm : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0) :
+    (hm : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeComponent 1 η F j)) 0) :
     LinearMap.piMap (fun j ↦ Finsupp.coordinateRestriction (R := ℂ) (N j + 1))
         (gaugePrincipalPart (η + fun i ↦ (s i : ℂ)) F) =
-      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff η F j n.val) := by
+      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff 1 η F j n.val) := by
   funext j r
   rw [LinearMap.coe_piMap, Pi.map_apply, Finsupp.coordinateRestriction_apply,
     rowWindowCoordinates_apply, Int.coe_finSuccEquivIccSub_apply, gaugePrincipalPart_apply,
-    gaugeCoeff_add_intCast (hm j)]
+    gaugeCoeff_add_intCast one_pos (hm j)]
   congr 1
   omega
 
