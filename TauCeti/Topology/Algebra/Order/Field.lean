@@ -129,11 +129,13 @@ theorem exists_one_lt_pow_mul_lt {α : Type*} [Monoid α] [LinearOrder α]
 /-- **Squeezing between multiples close to one.** Let `g` tend to `c`. If for every `r > 1` the
 functions `f` and `g` eventually agree up to a factor `r ^ n`, in both directions, then `f` tends
 to `c`. -/
-theorem tendsto_of_forall_eventually_le_pow_mul {𝕜 α : Type*} [Semiring 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [DenselyOrdered 𝕜]
-    [ContinuousMul 𝕜] {l : Filter α} {f g : α → 𝕜} {c : 𝕜} (n : ℕ) (hg : Tendsto g l (𝓝 c))
+theorem tendsto_of_forall_eventually_le_pow_mul {𝕜 α : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
+    [ZeroLEOneClass 𝕜] [PosMulMono 𝕜] [NoMaxOrder 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+    [DenselyOrdered 𝕜] [ContinuousMul 𝕜] {l : Filter α} {f g : α → 𝕜} {c : 𝕜} (n : ℕ)
+    (hg : Tendsto g l (𝓝 c))
     (h : ∀ r : 𝕜, 1 < r → ∀ᶠ x in l, f x ≤ r ^ n * g x ∧ g x ≤ r ^ n * f x) :
     Tendsto f l (𝓝 c) := by
+  have : PosMulReflectLT 𝕜 := PosMulMono.toPosMulReflectLT
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨r, hr, hra⟩ := exists_one_lt_pow_mul_lt ha n
     filter_upwards [hg.eventually_const_lt hra, h r hr] with x hx hx'

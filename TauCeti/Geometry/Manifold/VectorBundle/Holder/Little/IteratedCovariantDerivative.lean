@@ -83,7 +83,7 @@ namespace CovariantDerivative
 open TauCeti.HolderSection
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
@@ -103,15 +103,18 @@ private theorem mem_littleHolder_iff_totalCovariantDerivative_of_convex
     (hv : toSection v = totalCovariantDerivative covT cov j (toSection w)) :
     v ∈ littleHolder (A.tangentMultilinear (j + 1)) k α ↔
       w ∈ littleHolder (A.tangentMultilinear j) (k + 1) α := by
+  have := A.t2Space
   have hcov := (covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv
   have hs : ContMDiffCovariantDerivative (covT.continuousMultilinearMap (Fin j) cov) (k + 1) :=
     mod_cast contMDiffCovariantDerivative_continuousMultilinearMap covT cov (k + 1)
-  have hconv' := convex_image_tangentMultilinear j hconv
+  have hconv' : ∀ i, Convex ℝ ((A.tangentMultilinear j).image i : Set E) :=
+    fun i : Fin A.n ↦ by simpa only [image_tangentMultilinear] using hconv i
   rw [← hcov.holderL_mem_littleHolder_iff hs.contMDiff (A.tangentMultilinear j) hconv' hα]
   -- The charts of both tensor atlases are those of `A`, so their index types are `Fin A.n`.
   exact mem_littleHolder_iff_of_coord_eq_equiv_apply (A := (A.tangentMultilinear j).tangentHom)
     (B := A.tangentMultilinear (j + 1)) hα (Equiv.refl (Fin A.n))
-    (A.image_tangentMultilinear_succ j)
+    (fun i : Fin A.n ↦ show _ = (A.tangentMultilinear j).tangentHom.image i by
+      simp [(A.tangentMultilinear j).image_tangentHom i])
     (fun _ ↦ (continuousMultilinearCurryLeftEquiv ℝ
       (fun _ : Fin (j + 1) ↦ E) F).symm.toContinuousLinearEquiv)
     fun i y hy ↦ by
@@ -131,6 +134,7 @@ theorem mem_littleHolder_iff_of_toSection_eq_totalCovariantDerivative (hα : α 
     v ∈ littleHolder (A.tangentMultilinear (j + 1)) k α ↔
       w ∈ littleHolder (A.tangentMultilinear j) (k + 1) α := by
   -- Pass to an atlas with convex chart images, which leaves the underlying sections unchanged.
+  have := A.t2Space
   have := A.compactSpace
   have := FiniteDimensional.proper_real E
   obtain ⟨B, hconv⟩ :=
@@ -175,7 +179,7 @@ end CovariantDerivative
 namespace TauCeti.HolderSection
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -204,6 +208,7 @@ theorem mem_littleHolder_iff_forall_exists_hasParallelIncrementLE (hα : α < 1)
     w ∈ littleHolder A k α ↔ ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ),
       cov'.HasParallelIncrementLE α ε δ
         (iteratedCovariantDerivative covT cov k (toSection w)) := by
+  have := A.t2Space
   obtain ⟨v, hv⟩ := memHolderSection_iff_exists_toSection_eq.1
     (memHolderSection_iteratedCovariantDerivative (A := A) (k := 0) (j := k)
       (s := toSection w) covT cov hα.le ((zero_add k).symm ▸ memHolderSection_toSection w))

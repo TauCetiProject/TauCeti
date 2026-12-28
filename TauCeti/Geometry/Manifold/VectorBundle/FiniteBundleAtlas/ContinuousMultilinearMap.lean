@@ -187,22 +187,6 @@ theorem chart_tangentMultilinear (i : Fin A.n) : (A.tangentMultilinear j).chart 
 theorem image_tangentMultilinear (i : Fin A.n) : (A.tangentMultilinear j).image i = A.image i :=
   (image_continuousMultilinearMap (A := A.tangent) i).trans (image_ofBaseSet i)
 
-/-- The atlases of tensors of rank `j + 1` and of one-forms with values in the tensors of rank `j`
-have the same chart images. -/
-theorem image_tangentMultilinear_succ (i : Fin A.n) :
-    (A.tangentMultilinear (j + 1)).image i = (A.tangentMultilinear j).tangentHom.image i :=
-  (A.image_tangentMultilinear (j + 1) i).trans
-    (((A.tangentMultilinear j).image_tangentHom i).trans (A.image_tangentMultilinear j i)).symm
-
-variable {A} in
-/-- If the chart images of `A` are convex, so are those of the atlas of covariant tensors. -/
-theorem convex_image_tangentMultilinear (hA : ∀ i, Convex ℝ (A.image i : Set E))
-    (i : Fin (A.tangentMultilinear j).n) :
-    Convex ℝ ((A.tangentMultilinear j).image i : Set E) :=
-  -- The charts of the tensor atlas are those of `A`, so its index type is `Fin A.n`.
-  (congrArg (fun U : TopologicalSpace.Opens E ↦ Convex ℝ (U : Set E))
-    (A.image_tangentMultilinear j i)).mpr (hA i)
-
 variable {j}
 
 /-- On the image of a chart, a `V`-valued covariant tensor is read in a chart of

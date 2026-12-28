@@ -65,7 +65,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   (cov : CovariantDerivative 𝓘(ℝ, E) F V)
   (A : FiniteBundleAtlas E M F V) {j k : ℕ} {α : ℝ≥0}
 
-variable [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞]
 
 variable {A}
@@ -78,15 +78,16 @@ private theorem memHolderSection_totalCovariantDerivative_of_convex
     (hB : (A.tangentMultilinear j).MemHolderSection (k + 1) α B) :
     (A.tangentMultilinear (j + 1)).MemHolderSection k α
       (totalCovariantDerivative covT cov j B) := by
+  have := A.t2Space
   have hs : ContMDiffCovariantDerivative (covT.continuousMultilinearMap (Fin j) cov) (k + 1) :=
     mod_cast contMDiffCovariantDerivative_continuousMultilinearMap covT cov (k + 1)
   have h := (covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv
     |>.memHolderSection_tangentHom hs.contMDiff (A.tangentMultilinear j)
-      (convex_image_tangentMultilinear j hconv) hα hB
+      (fun i : Fin A.n ↦ by simpa only [image_tangentMultilinear] using hconv i) hα hB
   -- The charts of both tensor atlases are those of `A`, so their index types are `Fin A.n`.
   exact h.of_coord_eq_clm_apply (A := (A.tangentMultilinear j).tangentHom)
     (B := A.tangentMultilinear (j + 1)) (fun i : Fin A.n ↦ i)
-    (fun i ↦ (A.image_tangentMultilinear_succ j i).le)
+    (fun i : Fin A.n ↦ by simp [(A.tangentMultilinear j).image_tangentHom i])
     (fun _ ↦ ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F).symm :
       (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F) →L[ℝ]
         ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F))
@@ -102,6 +103,7 @@ theorem memHolderSection_totalCovariantDerivative (hα : α ≤ 1)
     (A.tangentMultilinear (j + 1)).MemHolderSection k α
       (totalCovariantDerivative covT cov j B) := by
   -- Pass to an atlas with convex chart images.
+  have := A.t2Space
   have := A.compactSpace
   have := FiniteDimensional.proper_real E
   obtain ⟨A', hconv⟩ :=
