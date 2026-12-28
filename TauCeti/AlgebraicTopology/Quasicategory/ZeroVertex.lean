@@ -17,7 +17,7 @@ vertex (`SSet.HasZeroVertex`) is *pointed* in the sense of Lurie. Pointedness is
 condition in the definition of a stable quasicategory, whose fibres and cofibres are pullbacks and
 pushouts along a zero object. A zero vertex is a zero object of the homotopy category
 (`SSet.IsZeroVertex.isZero_mk`). In any simplicial set, every edge between zero vertices is an
-equivalence (`SSet.IsZeroVertex.isEquivalence`). The name `HasZeroVertex`, after `HasZeroObject`,
+equivalence (`SSet.IsInitialVertex.isEquivalence`). The name `HasZeroVertex`, after `HasZeroObject`,
 avoids the other meaning of a pointed simplicial set, one with a chosen basepoint.
 
 In the nerve of a category the zero vertices are the zero objects
@@ -71,12 +71,6 @@ lemma isZero_mk (hx : X.IsZeroVertex x) : IsZero (HomotopyCategory.mk x) :=
       hx.isInitialVertex.isInitialMk.hom_ext _ _⟩⟩,
     fun y ↦ ⟨⟨⟨hx.isTerminalVertex.isTerminalMk.from y⟩, fun _ ↦
       hx.isTerminalVertex.isTerminalMk.hom_ext _ _⟩⟩⟩
-
-/-- Every edge between two zero vertices of a simplicial set is an equivalence. -/
-lemma isEquivalence {y : X _⦋0⦌} (hx : X.IsZeroVertex x)
-    (hy : X.IsZeroVertex y) (e : X.Edge x y) : e.IsEquivalence := by
-  obtain ⟨i⟩ := hx.isInitialVertex.nonempty_invStruct hy.isInitialVertex e
-  exact i.isEquivalence
 
 end IsZeroVertex
 

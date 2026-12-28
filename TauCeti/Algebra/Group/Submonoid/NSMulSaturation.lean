@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import Mathlib.GroupTheory.Subgroup.Saturated
+public import TauCeti.Algebra.Group.Pointwise.Set.PowSaturation
 public import TauCeti.Algebra.Group.Submonoid.GroupCompletion
+import Mathlib.Algebra.Group.Submonoid.Pointwise
 import TauCeti.Algebra.Group.Submonoid.Membership
 
 /-!
@@ -43,6 +45,8 @@ compatibility lemmas with `AddSubmonoid.toGroupClosure`).
   an affine semigroup, is `PowSaturated`.
 * `Submonoid.powSaturation`: the elements of `M` having a positive power in `s`.
 * `Submonoid.mem_powSaturation`: the membership criterion.
+* `Submonoid.coe_powSaturation`: the saturation of `s` is the saturation `Set.powSaturation` of
+  its carrier.
 * `Submonoid.le_powSaturation`: `s` is contained in its saturation.
 * `Submonoid.powSaturation_mono`: the saturation is monotone in `s`.
 * `Submonoid.powSaturated_powSaturation`: the saturation is `PowSaturated`.
@@ -142,6 +146,18 @@ if and only if some positive multiple of it lies in `s`. -/]
 theorem mem_powSaturation {s : Submonoid M} {x : M} :
     x ∈ s.powSaturation ↔ ∃ n, 0 < n ∧ x ^ n ∈ s :=
   Iff.rfl
+
+open scoped Pointwise in
+/-- The saturation of a submonoid is the saturation `Set.powSaturation` of its carrier, since
+`s ^ c = s` for `c ≠ 0`. -/
+@[to_additive /-- The saturation of an additive submonoid is the saturation `Set.nsmulSaturation`
+of its carrier, since `c • s = s` for `c ≠ 0`. -/]
+theorem coe_powSaturation (s : Submonoid M) :
+    (s.powSaturation : Set M) = (s : Set M).powSaturation := by
+  ext x
+  simp only [SetLike.mem_coe, mem_powSaturation, Set.mem_powSaturation]
+  exact ⟨fun ⟨c, hc, hx⟩ ↦ ⟨c, hc.ne', by rwa [coe_set_pow hc.ne']⟩,
+    fun ⟨c, hc, hx⟩ ↦ ⟨c, Nat.pos_of_ne_zero hc, by rwa [coe_set_pow hc] at hx⟩⟩
 
 /-- Every submonoid is contained in its saturation. -/
 @[to_additive (attr := simp) /-- Every additive submonoid is contained in its saturation. -/]

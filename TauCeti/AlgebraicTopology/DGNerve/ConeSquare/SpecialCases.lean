@@ -22,7 +22,7 @@ cofibre. The two (0,1) corners are zero vertices (`isZeroVertex_vertex_mappingCo
 and `isZeroVertex_vertex_mappingCoconeSquare`). An identity gives a cofibre square
 (`isCofiberSquare_mappingConeSquare_id`) and a fibre square
 (`isFiberSquare_mappingCoconeSquare_id`). A contractible source gives a cofibre square
-(`isCofiberSquare_mappingConeSquare_of_contractible`), in particular for a zero source
+(`isCofiberSquare_mappingConeSquare_of_homotopy_id_zero`), in particular for a zero source
 (`isCofiberSquare_mappingConeSquare_of_isZero`).
 
 With binary biproducts the identity results extend to homotopy equivalences
@@ -50,20 +50,27 @@ theorem isZeroVertex_mappingCone_id (K : CochainComplex C ℤ) [HasHomotopyCofib
     (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
 
 variable (R) in
+/-- The mapping cocone of a map with a contractible cone is a zero vertex of the dg nerve. -/
+theorem isZeroVertex_mappingCocone_of_homotopy {X Y : CochainComplex C ℤ}
+    (f : X ⟶ Y) [HasHomotopyCofiber f] (h : Homotopy (𝟙 (mappingCone f)) 0) :
+    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
+      ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone f)) :=
+  -- The shifted homotopy is typed on the shifted cone `(mappingCone f)⟦-1⟧`, which is
+  -- `mappingCocone f` only up to unfolding.
+  isZeroVertex_cochainComplex_of_homotopy_id_zero R
+    (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
+      (Homotopy.shift (K := mappingCone f) (L := mappingCone f)
+        h (-1))).trans
+        (Homotopy.ofEq (Functor.map_zero _ _ _)))
+
+variable (R) in
 /-- The mapping cocone of an identity is a zero vertex of the dg nerve of complexes. -/
 theorem isZeroVertex_mappingCocone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
       ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone (𝟙 K))) :=
-  -- The shifted homotopy is typed on the shifted cone `(mappingCone (𝟙 K))⟦-1⟧`, which is
-  -- `mappingCocone (𝟙 K)` only up to unfolding.
-  isZeroVertex_cochainComplex_of_homotopy_id_zero R
-    (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
-      (Homotopy.shift (K := mappingCone (𝟙 K)) (L := mappingCone (𝟙 K))
-        (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩) (-1))).trans
-        (Homotopy.ofEq (Functor.map_zero _ _ _)))
+  isZeroVertex_mappingCocone_of_homotopy R (𝟙 K)
+    (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
 
-/-- If `K` is zero, the edge from `L` to the mapping cone of `g : K ⟶ L` in the cone triangle is an
-equivalence. -/
 theorem isEquivalence_edgeMk_inr_of_isZero {K L : CochainComplex C ℤ} (hK : IsZero K) (g : K ⟶ L)
     [HasHomotopyCofiber g] :
     (edgeMk R (CochainComplex C ℤ)
@@ -111,23 +118,21 @@ lemma isZeroVertex_vertex_mappingCoconeSquare :
   exact isZeroVertex_cochainComplex_of_isZero R (isZero_zero _)
 
 /-- A homotopy equivalence with a specified contraction of its cone gives a cofibre square. -/
-theorem isCofiberSquare_mappingConeSquare_of_isIso_of_homotopy
+theorem isCofiberSquare_mappingConeSquare_of_isIso_quotient_map_of_homotopy_id_zero
     [hf : IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f)]
     (h : Homotopy (𝟙 (mappingCone f)) 0) :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R f) 0) (mappingConeSquare R f) := by
   have hz := isZeroVertex_vertex_mappingConeSquare R f
   refine ⟨rfl, hz, ?_⟩
   have hb : (square.edgeFst (mappingConeSquare R f) 0).IsEquivalence :=
-    (Edge.isEquivalence_iff_of_edge_eq ((edgeFst_mappingConeSquare_zero_edge R f).trans
-      (edgeMk_edge R (CochainComplex C ℤ) _).symm)).2
-      ((isEquivalence_edgeMk_cochainComplex_iff f).2 hf)
+    (isEquivalence_edgeFst_mappingConeSquare_zero_iff R f).2 hf
   apply (square.isPushoutSquare_iff_isEquivalence_edgeFst hb).2
-  refine hz.isEquivalence ?_ (square.edgeFst (mappingConeSquare R f) 1)
+  refine hz.isInitialVertex.isEquivalence ?_ (square.edgeFst (mappingConeSquare R f) 1)
   rw [vertex_mappingConeSquare_one_one]
-  exact isZeroVertex_cochainComplex_of_homotopy_id_zero R h
+  exact (isZeroVertex_cochainComplex_of_homotopy_id_zero R h).isInitialVertex
 
 /-- A homotopy equivalence with a specified contraction of its cone gives a fibre square. -/
-theorem isFiberSquare_mappingCoconeSquare_of_isIso_of_homotopy
+theorem isFiberSquare_mappingCoconeSquare_of_isIso_quotient_map_of_homotopy_id_zero
     [hf : IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f)]
     (h : Homotopy (𝟙 (mappingCone f)) 0) :
     IsFiberSquare (square.edgeSnd (mappingCoconeSquare R f) 1) (mappingCoconeSquare R f) := by
@@ -135,30 +140,26 @@ theorem isFiberSquare_mappingCoconeSquare_of_isIso_of_homotopy
   refine ⟨rfl, hz, ?_⟩
   apply (square.isPullbackSquare_flip_iff _).1
   have hr : (square.edgeSnd (mappingCoconeSquare R f) 1).IsEquivalence :=
-    (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingCoconeSquare_one_edge R f).trans
-      (edgeMk_edge R (CochainComplex C ℤ) _).symm)).2
-      ((isEquivalence_edgeMk_cochainComplex_iff f).2 hf)
+    (isEquivalence_edgeSnd_mappingCoconeSquare_one_iff R f).2 hf
   apply (square.isPullbackSquare_iff_isEquivalence_edgeFst
     ((Edge.isEquivalence_iff_of_edge_eq (square.edgeFst_flip_edge _ 1)).2 hr)).2
   apply (Edge.isEquivalence_iff_of_edge_eq (square.edgeFst_flip_edge _ 0)).2
-  refine IsZeroVertex.isEquivalence ?_ hz (square.edgeSnd (mappingCoconeSquare R f) 0)
+  refine IsInitialVertex.isEquivalence ?_ hz.isInitialVertex
+    (square.edgeSnd (mappingCoconeSquare R f) 0)
   rw [vertex_mappingCoconeSquare_zero_zero]
-  -- The mapping cocone is the shift of the cone by -1.
-  exact isZeroVertex_cochainComplex_of_homotopy_id_zero R
-    (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
-      (Homotopy.shift (K := mappingCone f) (L := mappingCone f) h (-1))).trans
-        (Homotopy.ofEq (Functor.map_zero _ _ _)))
+  exact (isZeroVertex_mappingCocone_of_homotopy R f h).isInitialVertex
 
 /-- The cone square of a map with contractible source is a cofibre square. -/
-theorem isCofiberSquare_mappingConeSquare_of_contractible (hX : Homotopy (𝟙 X) 0) :
+theorem isCofiberSquare_mappingConeSquare_of_homotopy_id_zero (hX : Homotopy (𝟙 X) 0) :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R f) 0) (mappingConeSquare R f) := by
   have hz := isZeroVertex_vertex_mappingConeSquare R f
   refine ⟨rfl, hz, ?_⟩
   apply (square.isPushoutSquare_flip_iff _).1
   have hl : (square.edgeSnd (mappingConeSquare R f) 0).IsEquivalence := by
-    refine IsZeroVertex.isEquivalence ?_ hz (square.edgeSnd (mappingConeSquare R f) 0)
+    refine IsInitialVertex.isEquivalence ?_ hz.isInitialVertex
+      (square.edgeSnd (mappingConeSquare R f) 0)
     rw [vertex_mappingConeSquare_zero_zero]
-    exact isZeroVertex_cochainComplex_of_homotopy_id_zero R hX
+    exact (isZeroVertex_cochainComplex_of_homotopy_id_zero R hX).isInitialVertex
   apply (square.isPushoutSquare_iff_isEquivalence_edgeFst
     ((Edge.isEquivalence_iff_of_edge_eq (square.edgeFst_flip_edge _ 0)).2 hl)).2
   apply (Edge.isEquivalence_iff_of_edge_eq (square.edgeFst_flip_edge _ 1)).2
@@ -170,16 +171,14 @@ theorem isCofiberSquare_mappingConeSquare_of_contractible (hX : Homotopy (𝟙 X
     homotopyCofiber.homotopyEquivOfContraction_inv f hX hc
   rw [hinv] at hi
   -- The mapping cone and its inclusion are defined by the homotopy cofibre and its inclusion.
-  exact (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingConeSquare_one_edge R f).trans
-    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).2
-      ((isEquivalence_edgeMk_cochainComplex_iff (mappingCone.inr f)).2 hi)
+  exact (isEquivalence_edgeSnd_mappingConeSquare_one_iff R f).2 hi
 
 /-- The cone square of an identity is a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_id (K : CochainComplex C ℤ)
     [HasHomotopyCofiber (𝟙 K)] :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R (𝟙 K)) 0)
       (mappingConeSquare R (𝟙 K)) := by
-  exact isCofiberSquare_mappingConeSquare_of_isIso_of_homotopy R (𝟙 K)
+  exact isCofiberSquare_mappingConeSquare_of_isIso_quotient_map_of_homotopy_id_zero R (𝟙 K)
     (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
 
 /-- The cocone square of an identity is a fibre square. -/
@@ -187,13 +186,13 @@ theorem isFiberSquare_mappingCoconeSquare_id (K : CochainComplex C ℤ)
     [HasHomotopyCofiber (𝟙 K)] :
     IsFiberSquare (square.edgeSnd (mappingCoconeSquare R (𝟙 K)) 1)
       (mappingCoconeSquare R (𝟙 K)) := by
-  exact isFiberSquare_mappingCoconeSquare_of_isIso_of_homotopy R (𝟙 K)
+  exact isFiberSquare_mappingCoconeSquare_of_isIso_quotient_map_of_homotopy_id_zero R (𝟙 K)
     (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
 
 /-- The cone square of a map with zero source is a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_of_isZero (hX : IsZero X) :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R f) 0) (mappingConeSquare R f) :=
-  isCofiberSquare_mappingConeSquare_of_contractible R f
+  isCofiberSquare_mappingConeSquare_of_homotopy_id_zero R f
     (Homotopy.ofEq (hX.eq_of_src _ _))
 
 section
@@ -201,18 +200,18 @@ section
 variable [HasBinaryBiproducts C] {A B : CochainComplex C ℤ} (g : A ⟶ B)
 
 /-- The cone square of a homotopy equivalence is a cofibre square. -/
-theorem isCofiberSquare_mappingConeSquare_of_isIso
+theorem isCofiberSquare_mappingConeSquare_of_isIso_quotient_map
     [IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map g)] :
     IsCofiberSquare (square.edgeFst (mappingConeSquare R g) 0) (mappingConeSquare R g) := by
   obtain ⟨h⟩ := mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map g
-  exact isCofiberSquare_mappingConeSquare_of_isIso_of_homotopy R g h
+  exact isCofiberSquare_mappingConeSquare_of_isIso_quotient_map_of_homotopy_id_zero R g h
 
 /-- The cocone square of a homotopy equivalence is a fibre square. -/
-theorem isFiberSquare_mappingCoconeSquare_of_isIso
+theorem isFiberSquare_mappingCoconeSquare_of_isIso_quotient_map
     [IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map g)] :
     IsFiberSquare (square.edgeSnd (mappingCoconeSquare R g) 1) (mappingCoconeSquare R g) := by
   obtain ⟨h⟩ := mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map g
-  exact isFiberSquare_mappingCoconeSquare_of_isIso_of_homotopy R g h
+  exact isFiberSquare_mappingCoconeSquare_of_isIso_quotient_map_of_homotopy_id_zero R g h
 
 end
 

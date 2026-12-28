@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Regular.Locus
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.FirstOrder
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
+public import TauCeti.RingTheory.Poisson.CompletedCotangent
 
 /-!
 # Hamiltonian vector fields on the space of `PGL₂`-opers
@@ -35,6 +36,8 @@ numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge eq
   `g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson`: the bracket at `q` is
   `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`.
+* `TauCeti.ProjectiveGeneralLinear.eval_completedSharp_smul_completedOperPoisson`: the anchor of a
+  continuous differential `ξ` at `q` is the vector `P_q(ξ(q))`.
 
 ## References
 
@@ -104,6 +107,42 @@ theorem eval_completedOperPoisson (f g : LaurentCoordinateAlgebra Unit R) :
   have h := congrArg snd (evalFirstOrder_operLieDeriv_gradient (q := q) f g)
   rw [snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique] at h
   simpa using h.symm
+
+/-- **The anchor of a continuous differential on the space of opers**: at the oper with coordinate
+`q`, the Hamiltonian derivation of `ξ` for the bracket `r {·, ·}` is the vector `P_q(r ξ(q))`, where
+the value `ξ(q)` of `ξ` at `q` is a Laurent series. -/
+theorem eval_completedSharp_smul_completedOperPoisson {r : R}
+    (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
+      (r • completedOperPoisson R) y.1 y.2)
+    (ξ : CompletedDifferential Unit R) (g : LaurentCoordinateAlgebra Unit R) :
+    eval (fun _ ↦ q) (exists_isPoleBound _)
+        ((r • completedOperPoisson R).completedSharp hρ ξ g) =
+      (evalFirstOrder (fun _ ↦ q)
+        (fun _ ↦ operLieDeriv
+          (algebraMap R S r • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
+        (exists_isPoleBound _) (exists_isPoleBound _) g).snd := by
+  -- with the discrete topology on `S`, which is Hausdorff, evaluation at `q` is continuous
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  let φ : CompletedDifferential Unit R →ₛₗ[(eval (ι := Unit) (k := R) (fun _ ↦ q)
+      (exists_isPoleBound _) : LaurentCoordinateAlgebra Unit R →+* S)] S :=
+    { toFun := fun ξ ↦ eval (fun _ ↦ q) (exists_isPoleBound _)
+        ((r • completedOperPoisson R).completedSharp hρ ξ g)
+      map_add' := by simp
+      map_smul' := by simp }
+  have hφ (ξ) : φ ξ = eval (fun _ ↦ q) (exists_isPoleBound _)
+      ((r • completedOperPoisson R).completedSharp hρ ξ g) := rfl
+  have hφc : Continuous φ := (LaurentCoordinateAlgebra.continuous_eval _).comp
+    (((r • completedOperPoisson R).continuous_completedSharp_uncurry hρ).comp (.prodMk_left g))
+  -- on the differentials of the coordinates this is the Hamiltonian vector field of `-r g`
+  have h := CompletedDifferential.apply_eq_sum_residueProductPairing (exists_isPoleBound _) hφc
+    (u := fun _ ↦ -(algebraMap R S r •
+      operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun ⟨⟩ j ↦ by
+        simp [hφ, ← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
+          Algebra.smul_def]) ξ
+  rw [← hφ, h]
+  simp [snd_evalFirstOrder_eq_sum_residueProductPairing, operLieDeriv_smul,
+    residueProductPairing_operLieDeriv_eq_neg_swap (gradient _ _ g ()), -algebraMap_smul]
 
 /-! ### Poisson maps from the functions on opers -/
 

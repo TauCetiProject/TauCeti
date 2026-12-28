@@ -11,9 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
@@ -110,8 +110,7 @@ theorem faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal
     (f ≫ CommHopfAlgCat.mkQuotient G.obj
       (CommHopfAlgCat.derivedDefiningIdeal G.obj)).hom.toAlgHom.toRingHom.FaithfullyFlat := by
   have hQ := hG.semisimple_of_kernel_eq_center f hf hker
-  have : Algebra.Smooth k Q := hQ.smooth
-  exact (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced _).mpr
+  exact (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective _).mpr
     (CommHopfAlgCat.comp_mkQuotient_derivedDefiningIdeal_injective hQ.derivedDefiningIdeal_eq_bot
       f hf.injective)
 

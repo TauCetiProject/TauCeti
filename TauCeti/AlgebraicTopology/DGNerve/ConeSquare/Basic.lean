@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Basic
+public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
@@ -461,6 +462,33 @@ lemma edgeFst_mappingCoconeSquare_one_edge :
       DGNerve.Simplex.edge (0 : dgCycles R (0 : CochainComplex C ℤ) Y) := by
   rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingCoconeSquare,
     Equiv.apply_symm_apply, δ_zero_zeroTriangle]
+
+/-- The cone square edge is an equivalence precisely when the corresponding
+map becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeFst_mappingConeSquare_zero_iff :
+    (square.edgeFst (mappingConeSquare R f) 0).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeFst_mappingConeSquare_zero_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff f)
+
+/-- The cone square edge is an equivalence precisely when the corresponding
+map becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeSnd_mappingConeSquare_one_iff :
+    (square.edgeSnd (mappingConeSquare R f) 1).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map (mappingCone.inr f)) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingConeSquare_one_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff (mappingCone.inr f))
+
+/-- The cocone square edge is an equivalence precisely when the corresponding
+map becomes invertible in the homotopy category. -/
+lemma isEquivalence_edgeSnd_mappingCoconeSquare_one_iff :
+    (square.edgeSnd (mappingCoconeSquare R f) 1).IsEquivalence ↔
+      IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
+  (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingCoconeSquare_one_edge R f).trans
+    (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
+      (isEquivalence_edgeMk_cochainComplex_iff f)
 
 /-! ### The filling cochains and the edges in terms of inclusions and projections -/
 
