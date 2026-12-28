@@ -503,6 +503,40 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
       (hβ_apply B ⟨i, hi⟩).symm.trans (congr_fun hB ⟨i, hi⟩)
     rw [hBi, Real.exp_log hpos, div_mul_cancel₀ _ hi]
 
+/-- If, along a sequence in a real vector space `U`, the linear forms `α i` with `i ∈ s` converge and
+those with `i ∈ t` tend to `-∞`, then some element of `U` is a zero of the former and negative on the
+latter. -/
+private theorem exists_apply_eq_zero_and_apply_neg {U ι : Type*} [Finite ι] [AddCommGroup U]
+    [Module ℝ U] (α : U →ₗ[ℝ] ι → ℝ) {a : ℕ → U} {s t : Set ι}
+    (hs : ∀ i ∈ s, ∃ c, Tendsto (fun n ↦ α (a n) i) atTop (𝓝 c))
+    (ht : ∀ i ∈ t, Tendsto (fun n ↦ α (a n) i) atTop atBot) :
+    ∃ u, (∀ i ∈ s, α u i = 0) ∧ ∀ i ∈ t, α u i < 0 := by
+  -- `β` collects the forms of index in `s`, and `g (β u)` has the same values under `β` as `u`.
+  let β : U →ₗ[ℝ] s → ℝ := LinearMap.pi fun i ↦ LinearMap.proj i.val ∘ₗ α
+  obtain ⟨g, hg⟩ : ∃ g : (s → ℝ) →ₗ[ℝ] U, ∀ u, β (g (β u)) = β u := by
+    obtain ⟨r, hr⟩ := β.rangeRestrict.exists_rightInverse_of_surjective β.range_rangeRestrict
+    obtain ⟨g, hg⟩ := r.exists_extend
+    refine ⟨g, fun u ↦ ?_⟩
+    have h : g (β u) = r (β.rangeRestrict u) := LinearMap.congr_fun hg (β.rangeRestrict u)
+    rw [h]
+    exact congrArg Subtype.val (LinearMap.congr_fun hr (β.rangeRestrict u))
+  choose! c hc using hs
+  have hlim : Tendsto (fun n ↦ β (a n)) atTop (𝓝 fun i ↦ c i) :=
+    tendsto_pi_nhds.2 fun i ↦ hc i i.property
+  -- For large `n`, the element `a n - g (β (a n))` is as required.
+  have hneg : ∀ᶠ n in atTop, ∀ i ∈ t, α (a n - g (β (a n))) i < 0 := by
+    refine (eventually_all_finite t.toFinite).2 fun i hi ↦ ?_
+    let ℓ : (s → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i ∘ₗ α ∘ₗ g
+    have h : Tendsto (fun n ↦ ℓ (β (a n))) atTop (𝓝 _) :=
+      (ℓ.continuous_of_finiteDimensional.tendsto _).comp hlim
+    filter_upwards [((ht i hi).atBot_add h.neg).eventually_lt_atBot 0] with n hn
+    rw [map_sub, Pi.sub_apply, sub_eq_add_neg]
+    exact hn
+  obtain ⟨n, hn⟩ := hneg.exists
+  refine ⟨_, fun i hi ↦ ?_, hn⟩
+  rw [map_sub, Pi.sub_apply, sub_eq_zero]
+  exact (congr_fun (hg (a n)) ⟨i, hi⟩).symm
+
 /-- **The minimal vector is reached, up to `exp 𝔱`, along a one-parameter subgroup.** For every `v`
 there is `A ∈ 𝔱` such that `exp (t A) v` converges, as `t → ∞`, to a point of the orbit of the
 minimal vector in the closure of the orbit of `v`. -/
@@ -526,60 +560,30 @@ theorem exists_tendsto_exp_smul_apply_mem_orbit_toMinimalVector (hs : ∀ A ∈ 
   simp only [hb _ (hA _)] at hAm
   have hv0 (i) (hi : b.repr m i ≠ 0) : b.repr v i ≠ 0 := fun h ↦ hi <|
     tendsto_nhds_unique (hAm i) (by simp [h])
-  -- The weights on the support of `m`, and an element `g (β a)` of `𝔱` with the same weights as `a`
-  -- there that depends linearly on them.
-  let β : 𝔱 →ₗ[ℝ] {i // b.repr m i ≠ 0} → ℝ :=
-    LinearMap.pi fun i ↦ LinearMap.proj i.val ∘ₗ α ∘ₗ 𝔱.subtype
-  have hβ_apply (B : 𝔱) (i : {i // b.repr m i ≠ 0}) : β B i = α B i := by
-    simp only [β, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-      LinearMap.proj_apply]
-  obtain ⟨s, hsβ⟩ := β.rangeRestrict.exists_rightInverse_of_surjective β.range_rangeRestrict
-  obtain ⟨g, hg⟩ := s.exists_extend
-  have hgβ (a : 𝔱) : β (g (β a)) = β a := by
-    have h1 : g (β a) = s (β.rangeRestrict a) := (LinearMap.congr_fun hg (β.rangeRestrict a))
-    have h2 := congrArg Subtype.val (LinearMap.congr_fun hsβ (β.rangeRestrict a))
-    rw [h1]
-    exact h2
-  have hlog (i) (hi : b.repr m i ≠ 0) :
-      Tendsto (fun n ↦ α (A n) i) atTop (𝓝 (Real.log (b.repr m i / b.repr v i))) := by
-    refine (((hAm i).div_const _).log (div_ne_zero hi (hv0 i hi))).congr fun n ↦ ?_
-    rw [mul_div_cancel_right₀ _ (hv0 i hi), Real.log_exp]
-  have hβlim : Tendsto (fun n ↦ β ⟨A n, hA n⟩) atTop
-      (𝓝 fun i ↦ Real.log (b.repr m i / b.repr v i)) :=
-    tendsto_pi_nhds.2 fun i ↦ (hlog i i.property).congr fun n ↦ (hβ_apply _ i).symm
-  -- `B n = A n - g (β (A n))` has weight `0` on the support of `m`, and for large `n` it has
-  -- negative weights at the other nonzero coordinates of `v`.
-  let B (n : ℕ) : 𝔱 := ⟨A n, hA n⟩ - g (β ⟨A n, hA n⟩)
-  have hαB (n i) : α (B n) i = α (A n) i - α (g (β ⟨A n, hA n⟩)) i := by
-    simp only [B, AddSubgroupClass.coe_sub, map_sub, Pi.sub_apply]
-  have hB0 (n i) (hi : b.repr m i ≠ 0) : α (B n) i = 0 := by
-    rw [hαB, ← hβ_apply _ ⟨i, hi⟩, hgβ, hβ_apply, sub_self]
-  have hBneg : ∀ᶠ n in atTop, ∀ i, b.repr m i = 0 → b.repr v i ≠ 0 → α (B n) i < 0 := by
-    refine eventually_all.2 fun i ↦ ?_
-    by_cases hi : b.repr m i = 0 ∧ b.repr v i ≠ 0
-    swap
-    · exact .of_forall fun n h h' ↦ (hi ⟨h, h'⟩).elim
-    have h1 : Tendsto (fun n ↦ α (A n) i) atTop atBot := by
-      refine Real.tendsto_exp_comp_nhds_zero.1 ?_
+  -- `B` has weight `0` on the support of `m`, and negative weights at the other nonzero coordinates
+  -- of `v`.
+  obtain ⟨B, hB0, hBneg⟩ := exists_apply_eq_zero_and_apply_neg (α ∘ₗ 𝔱.subtype)
+    (a := fun n ↦ ⟨A n, hA n⟩) (s := {i | b.repr m i ≠ 0})
+    (t := {i | b.repr m i = 0 ∧ b.repr v i ≠ 0})
+    (fun i hi ↦ by
+      refine ⟨_, (((hAm i).div_const _).log (div_ne_zero hi (hv0 i hi))).congr fun n ↦ ?_⟩
+      rw [mul_div_cancel_right₀ _ (hv0 i hi), Real.log_exp, LinearMap.comp_apply,
+        Submodule.subtype_apply])
+    (fun i hi ↦ by
       have h := (hAm i).div_const (b.repr v i)
       rw [hi.1, zero_div] at h
-      exact h.congr fun n ↦ mul_div_cancel_right₀ _ hi.2
-    let ℓ : ({i // b.repr m i ≠ 0} → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i ∘ₗ α ∘ₗ 𝔱.subtype ∘ₗ g
-    have h2 : Tendsto (fun n ↦ ℓ (β ⟨A n, hA n⟩)) atTop (𝓝 _) :=
-      (ℓ.continuous_of_finiteDimensional.tendsto _).comp hβlim
-    filter_upwards [(h1.atBot_add h2.neg).eventually_lt_atBot 0] with n hn _ _
-    rw [hαB, sub_eq_add_neg]
-    exact hn
-  obtain ⟨n, hn⟩ := hBneg.exists
-  refine ⟨B n, (B n).property, _, hw, b.tendsto_iff_forall_repr_tendsto.2 fun i ↦ ?_⟩
-  simp only [repr_mask, hb _ (𝔱.smul_mem _ (B n).property), map_smul, Pi.smul_apply, smul_eq_mul]
+      refine Real.tendsto_exp_comp_nhds_zero.1 (h.congr fun n ↦ ?_)
+      rw [mul_div_cancel_right₀ _ hi.2, LinearMap.comp_apply, Submodule.subtype_apply])
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply] at hB0 hBneg
+  refine ⟨B, B.property, _, hw, b.tendsto_iff_forall_repr_tendsto.2 fun i ↦ ?_⟩
+  simp only [repr_mask, hb _ (𝔱.smul_mem _ B.property), map_smul, Pi.smul_apply, smul_eq_mul]
   split_ifs with hi
   · by_cases hvi : b.repr v i = 0
     · simp [hvi]
     · have h := (Real.tendsto_exp_atBot.comp
-        (tendsto_id.atTop_mul_const_of_neg (hn i hi hvi))).mul_const (b.repr v i)
+        (tendsto_id.atTop_mul_const_of_neg (hBneg i ⟨hi, hvi⟩))).mul_const (b.repr v i)
       simpa using h
-  · simp [hB0 n i hi]
+  · simp [hB0 i hi]
 
 /-- **The closure of every orbit of `exp 𝔱` contains exactly one closed orbit.** -/
 theorem existsUnique_isClosed_orbit_subset_closure (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)

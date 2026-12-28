@@ -23,6 +23,7 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
 
 * `OrthonormalBasis.repr_pow_apply_of_eigenbasis`: in an orthonormal eigenbasis, the coordinates
   of `(T ^ k) x` are those of `x` scaled by `d i ^ k`.
+* `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any bound for the `‖d i‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.
@@ -66,6 +67,18 @@ theorem repr_pow_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →
     b.repr ((T ^ k) x) i = d i ^ k * b.repr x i :=
   b.repr_apply_of_eigenbasis _
     (fun j ↦ HasEigenvector.pow_apply ⟨mem_eigenspace_iff.2 (hbd j), b.toBasis.ne_zero j⟩ k) x i
+
+/-- The norm of an operator with an orthonormal eigenbasis is at most any bound for the moduli of the
+eigenvalues. -/
+theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E} {d : ι → 𝕜}
+    (hbd : ∀ i, T (b i) = d i • b i) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
+  refine T.opNorm_le_bound hC₀ fun x ↦ ?_
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, b.norm_sq_eq_sum_sq_norm_repr, b.norm_sq_eq_sum_sq_norm_repr x, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← T.coe_coe, b.repr_apply_of_eigenbasis (T : E →ₗ[𝕜] E) hbd, norm_mul, mul_pow]
+  gcongr
+  exact hC i
 
 /-- In an orthonormal eigenbasis `b` of `T`, with `T (b i) = d i • b i`, the orthogonal projection
 onto the eigenspace of `λ` keeps the coordinates of index `i` with `d i = λ` and kills the
