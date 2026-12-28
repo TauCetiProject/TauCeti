@@ -378,7 +378,7 @@ theorem graph_connected_iff : D.graph.Connected ↔ ConnectedSpace M := by
 
 /-- The projection from the disjoint union of the pieces is a quotient map.
 The closed cover gives the final topology without any separation assumption on `M`. -/
-theorem isQuotientMap_incl :
+theorem isQuotientMap_sigma_incl :
     IsQuotientMap (fun x : Σ i, D.piece i ↦ D.incl x.1 x.2) := by
   exact LocallyFinite.isQuotientMap_sigma (f := D.incl) (locallyFinite_of_finite _)
     (fun i ↦ (D.isClosedEmbedding_incl i).continuous)
@@ -419,7 +419,7 @@ noncomputable def realizationHomeomorph : Quot D.Glued ≃ₜ M := by
   let f : Quot D.Glued → M := Quot.lift (fun p ↦ D.incl p.1 p.2)
     fun p q h ↦ ((D.glued_iff p q).mp h).2
   refine IsHomeomorph.homeomorph f (isHomeomorph_iff_isQuotientMap_injective.mpr
-    ⟨isQuotientMap_quot_mk.of_comp_isQuotientMap D.isQuotientMap_incl, ?_⟩)
+    ⟨isQuotientMap_quot_mk.of_comp_isQuotientMap D.isQuotientMap_sigma_incl, ?_⟩)
   intro p q
   refine Quot.induction_on₂ p q fun a b h ↦ ?_
   -- On representatives the quotient lift computes to the piece inclusions.
