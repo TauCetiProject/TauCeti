@@ -12,16 +12,18 @@ public import Mathlib.Data.Set.Lattice.Indexed
 
 This file packages two bookkeeping steps used after substantive classification arguments. A family
 of reconstruction maps and retained parameter sets determines a union of image sets. Branch
-coverage, exact fiber reduction, soundness, and invariance then give classification up to an
-equivalence relation. A pairwise-inequivalent set of classified representatives covering the
-retained set upgrades this to a unique-orbit-representative statement.
+coverage, exact fiber reduction, soundness, and invariance then give classification of a
+predicate `P` up to a transitive relation `R`. If `R` is also symmetric and `P` is classified up
+to `R` by a set `L`, a set `C` of pairwise inequivalent objects satisfying `P` that covers `L` up
+to `R` upgrades this to a classification by unique representatives: an object satisfies `P`
+exactly when it is related to exactly one member of `C`.
 
 ## Main results
 
-* `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply the
-  classification iff.
-* `TauCeti.iff_existsUnique_mem_rel`: orbit coverage and pairwise inequivalence give a
-  unique representative for every classified object.
+* `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply that `P a` holds
+  iff `a` is related to a member of the union of the retained branch images.
+* `TauCeti.iff_existsUnique_mem_rel`: if `C` covers `L` up to `R` by pairwise inequivalent
+  objects satisfying `P`, then `P a` holds iff `a` is related to exactly one member of `C`.
 -/
 
 public section
@@ -51,8 +53,9 @@ theorem iff_exists_mem_iUnion_image_rel {R : A → A → Prop}
     obtain ⟨i, z, hz, rfl⟩ := Set.mem_iUnion.1 hb
     exact (hinvariant hab).mpr (hsound i z hz)
 
-/-- If a classified set is covered by pairwise inequivalent classified representatives, every
-classified object has exactly one representative in that set. -/
+/-- Suppose `P` is classified up to `R` by the set `L`, and `C` is a set of pairwise inequivalent
+objects satisfying `P` that covers `L` up to `R`. Then an object satisfies `P` if and only if it
+is related to exactly one member of `C`. -/
 theorem iff_existsUnique_mem_rel {R : A → A → Prop}
     (hsymm : ∀ ⦃a b⦄, R a b → R b a)
     (htrans : ∀ ⦃a b c⦄, R a b → R b c → R a c) (P : A → Prop) (L C : Set A)
