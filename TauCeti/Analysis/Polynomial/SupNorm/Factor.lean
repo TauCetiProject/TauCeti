@@ -62,7 +62,7 @@ theorem prod_supNorm_le_two_pow_mul_supNorm_prod
         exact Finset.prod_le_prod₀ (fun i _ ↦ (f i).supNorm_nonneg)
           (fun i _ ↦ (f i).supNorm_le_choose_natDegree_div_two_mul_mahlerMeasure)
       _ = (∏ i ∈ s, ((f i).natDegree.choose ((f i).natDegree / 2) : ℝ)) *
-          (∏ i ∈ s, f i).mahlerMeasure := by rw [Finset.prod_mul_distrib, mahlerMeasure_finset_prod]
+          (∏ i ∈ s, f i).mahlerMeasure := by rw [Finset.prod_mul_distrib, mahlerMeasure_finsetProd]
       _ ≤ ((∏ i ∈ s, f i).natDegree.choose ((∏ i ∈ s, f i).natDegree / 2) : ℝ) *
           (∏ i ∈ s, f i).mahlerMeasure := by
         refine mul_le_mul_of_nonneg_right ?_ (Polynomial.mahlerMeasure_nonneg _)
