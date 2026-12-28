@@ -107,12 +107,14 @@ instance (n : ℕ) (x : ↥(vertices n)) : IsProbabilityMeasure (walkLaw n x) :=
   infer_instance
 
 /-- The walk started at `x` is almost surely at `x` at time `0`. -/
-theorem ae_walkLaw_apply_zero (x : ↥(vertices n)) : ∀ᵐ ω ∂walkLaw n x, ω 0 = x :=
-  markovChainLaw_dirac_ae_apply_zero _ x
+theorem ae_walkLaw_apply_zero (x : ↥(vertices n)) : ∀ᵐ ω ∂walkLaw n x, ω 0 = x := by
+  rw [walkLaw_def]
+  exact markovChainLaw_dirac_ae_apply_zero _ x
 
 /-- Almost surely the walk moves along an edge of the level-`n` graph at every step. -/
 theorem ae_walkLaw_forall_mem_edges (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, s((ω k : Plane), ω (k + 1)) ∈ edges n := by
+  rw [walkLaw_def]
   filter_upwards [(levelNetwork n).walk.ae_forall_apply_singleton_ne_zero (Measure.dirac x)]
     with ω hω k
   have h := hω k
@@ -138,8 +140,9 @@ theorem crossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
   (rfl)
 
 @[fun_prop]
-theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) :=
-  measurable_hittingAfter_coord (Set.toFinite _).measurableSet 0
+theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) := by
+  rw [funext (crossingTime_def n)]
+  exact measurable_hittingAfter_coord (Set.toFinite _).measurableSet 0
 
 /-- The mean crossing time of the walk started at `x` is the mean hitting time of `{p₁, p₂}`. -/
 theorem lintegral_crossingTime (n : ℕ) (x : ↥(vertices n)) :
@@ -157,12 +160,11 @@ theorem map_crossingTime_zero :
     -- The only vertices of `G₀` are the three corners, and the first step leaves `p₀`.
     have h1 : ω 1 ∈ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
       obtain ⟨i, hi⟩ := exists_cornerVertex_eq_iff.2 (ω 1).property
-      have := hne 0
-      rw [h0, ← hi] at this
-      fin_cases i
-      · exact absurd rfl this
-      · exact Or.inl hi.symm
-      · exact Or.inr hi.symm
+      have hi0 : i ≠ 0 := by
+        rintro rfl
+        exact hne 0 (by rw [zero_add, h0, hi])
+      rw [← hi, Set.mem_insert_iff, Set.mem_singleton_iff]
+      fin_cases i <;> simp at hi0 ⊢
     have h0' : ω 0 ∉ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
       simp [h0, Subtype.ext_iff, corner_injective.eq_iff]
     rw [crossingTime_def]
