@@ -23,9 +23,9 @@ This file records how the coproduct inclusion associated to a simplex behaves un
 simplicial operators and under a morphism of coefficient objects, and how the degreewise
 components of the chain maps induced by maps of simplicial sets compose with each other and with
 changes of coefficients. Simplicial chains are linear in the coefficients
-(`SSet.chainComplexFunctor_linear`). For modules over a ring, it evaluates the boundary of the chain of a
-simplex as the alternating sum of the chains of its faces (`SSet.ιChainComplex_d_apply`), and
-records that simplicial chain modules with semisimple coefficients are semisimple and, over a
+(`SSet.chainComplexFunctor_linear`). For modules over a ring, it evaluates the boundary of the
+chain of a simplex as the alternating sum of the chains of its faces (`SSet.ιChainComplex_d_apply`),
+and records that simplicial chain modules with semisimple coefficients are semisimple and, over a
 commutative ring, those with flat coefficients are flat. Simplicial chains with projective
 coefficients are projective, both as modules and, for coefficients in any preadditive category with
 coproducts, as objects of that category.

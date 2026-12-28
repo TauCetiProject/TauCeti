@@ -19,15 +19,15 @@ Let `r` be a regular element of a commutative ring `k` and let `β` be the Bocks
 general not a sum of cross products. Its image under the map
 `Hₘ₊₁(X × Y; k) ⟶ ⨁_{p + q = m} Tor₁(Hₚ(X; k), H_q(Y; k))` of the Künneth sequence is computed here:
 it is `(-1)^p` times Mac Lane's element `⟨β x, r, β y⟩` of `Tor₁` for the `r`-torsion classes `β x`
-and `β y` (`ModuleCat.torOneMk`), in the summand `(p, q)`. No finiteness is assumed of the homology of
-`X` and `Y`.
+and `β y` (`ModuleCat.torOneMk`), in the summand `(p, q)`. No finiteness is assumed of the homology
+of `X` and `Y`.
 
 By `TopCat.range_singularHomologyBocksteinOfRegular` every pair of `r`-torsion classes is of the
 form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by Bocksteins.
 If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, for a regular
 element `ϖ`, then with `d = min i j` the classes `ϖ ^ (i - d) • u` and `ϖ ^ (j - d) • v` are killed
-by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)` maps to a
-generator of `Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d`.
+by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)` maps to
+the image of a generator of `Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d` under the inclusions of `⟨u⟩` and `⟨v⟩`.
 
 ## Main results
 
@@ -203,6 +203,8 @@ theorem singularHomologyToTor_singularHomologyBocksteinOfRegular (hr : IsSMulReg
   rw [h₅, singularHomologyToTor_def]
   rw [ComplexShape.ε_down_ℕ] at hz'
   refine Eq.trans ?_ hz'
+  -- the left side is by definition `homologyToTor` applied to the left side of `h₂`: `rw` cannot
+  -- split the composite, whose source is written with `singularHomologyFunctor`
   exact congrArg (homologyToTor ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) m)
     h₂
 
@@ -241,6 +243,11 @@ theorem singularHomologyKunnethUnitShortComplex_g_singularHomologyBocksteinOfReg
         ModuleCat.ofHom (LinearMap.mul' k (QuotSMulTop r k)) =
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom ≫ ((𝟙_ (ModuleCat.{w} k)).smulShortComplex r).g := by
     refine ModuleCat.hom_ext <| TensorProduct.ext' fun (a : k) (b : k) ↦ ?_
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
+      ModuleCat.hom_ofHom, LinearMap.mul'_apply, smul_eq_mul]
+    -- the second map of `smulShortComplex r` on `k` is by definition the ring homomorphism
+    -- `Ideal.Quotient.mk (r • ⊤)`
     exact (map_mul (Ideal.Quotient.mk (r • (⊤ : Ideal k))) a b).symm
   exact singularHomologyToTor_singularHomologyBocksteinOfRegular X Y hr hr hr hr
     (λ_ (𝟙_ (ModuleCat.{w} k))) _ hc h x y
