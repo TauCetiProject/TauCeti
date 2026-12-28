@@ -63,9 +63,9 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
   uniformly on `Ω` through `e`, and pointwise in `M`, to a continuous limit with values in `K`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp`).
-  The derivative bounds make the maps `e ∘ uₙ` equicontinuous, the Arzelà–Ascoli theorem applies
-  to them, and since `e` restricts to a closed embedding of `K` their limit is read back in `K`
-  (`IsCompact.exists_tendsto_of_tendsto_comp`).
+  The energy density bounds the derivatives of the maps `e ∘ uₙ`, so the Arzelà–Ascoli theorem
+  applies to them, and since `e` restricts to a closed embedding of `K` their limit is read back in
+  `K` (`IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le`).
 * **Compactness on exhausting discs.** The same holds for solutions defined on closed discs of
   radii `Rₙ → ∞`, with energy densities bounded on these discs by a common constant: a subsequence
   converges locally uniformly on all of `ℝ × ℝ`
@@ -366,24 +366,13 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     mdifferentiableAt_iff_differentiableAt.1
       ((he _ (huK n hz)).comp z (hu n z hz))
   -- The energy density bounds the derivatives of the `e ∘ uₙ` on compact subsets of `Ω`.
-  have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCΩ : C ⊆ Ω) :
-      ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L := by
-    obtain ⟨A, hA⟩ := hρ C hC hCΩ
-    exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
-      (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
-      (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
-  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
-      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) hbd
-  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
-  have hec : ContinuousOn e K := fun x hx ↦ (he x hx).continuousAt.continuousWithinAt
-  obtain ⟨φ, hφ, G, hGc, hconvG⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
-      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
-  -- The limit is read back in `K` through `e`.
-  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
-    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
-  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
+  refine hK.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le
+    (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ
+    (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) huK fun C hC hCΩ ↦ ?_
+  obtain ⟨A, hA⟩ := hρ C hC hCΩ
+  exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
+    (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
+    (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
 
 /-- **Floer solutions in a manifold with bounded energy density on exhausting discs converge.**
 Let `uₙ` solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on the closed discs
