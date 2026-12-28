@@ -510,7 +510,7 @@ theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
     (M.faceDegree_def d).symm.trans (h d (mt M.faceOf_eq_faceOf_iff.1 hd))
 
 /-- Splitting off the root face from the number of faces of degree `j`. -/
-theorem natCard_faceDegree_eq_inner_add [Finite D] (r : D) (j : ℕ) :
+theorem natCard_faceDegree_eq_inner_add [Finite M.Face] (r : D) (j : ℕ) :
     Nat.card {f : M.Face // M.faceDegree f.out = j} =
       Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} +
         if M.faceDegree r = j then 1 else 0 := by
