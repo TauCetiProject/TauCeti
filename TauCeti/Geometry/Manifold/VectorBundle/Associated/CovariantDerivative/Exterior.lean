@@ -44,6 +44,10 @@ is the bracket. So `∇_X (β Y) - ∇_Y (β X) - β [X, Y]` is the class of
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_apply_mfderiv`: the value `[p, b(v)]` of
+  the section of `b` at the projection of a tangent vector `v` at `p`, and
+  `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_proj_apply_mfderiv`: the same at a point
+  of the total space.
 * `TauCeti.AssociatedBundle.exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms`: the two
   exterior covariant derivatives agree.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adBracket_apply`: the bracket of
@@ -275,6 +279,33 @@ theorem adTensorialOneFormsEquivSection_apply_apply (b : adTensorialForms G P IB
     adTensorialOneFormsEquivSection b x v =
       (adTensorialFormsEquivAdjointBundleForms G P IB IG 1 b).val x ![v] :=
   (degreeOneEquiv_apply_apply _ x v).trans (congrArg _ (Matrix.vec_single_eq_const v).symm)
+
+/-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector
+`v` of the total space at the point `p` as `[p, b(v)]`. -/
+theorem adTensorialOneFormsEquivSection_apply_mfderiv (b : adTensorialForms G P IB IG 1) {x : B}
+    (p : P x) (v : TangentSpace (IB.prod IG) (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩)) :
+    adTensorialOneFormsEquivSection b x (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P)
+      (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) v) =
+        mk G p (AdjointModule.of (I := IG) (G := G) (b.val.val _ ![v])) := by
+  refine (adTensorialOneFormsEquivSection_apply_apply _ _ _).trans ?_
+  rw [coe_adTensorialFormsEquivAdjointBundleForms,
+    ← adjointBundleForm_apply_mfderiv (mem_adTensorialForms.1 b.property) p ![v]]
+  exact congrArg _ (funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl)
+
+/-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector `v`
+of the total space at `y` as `[y, b(v)]`: the form of
+`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_apply_mfderiv` at a point `y` which is not
+given as a point of a fibre. -/
+theorem adTensorialOneFormsEquivSection_proj_apply_mfderiv (b : adTensorialForms G P IB IG 1)
+    (y : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) y) :
+    adTensorialOneFormsEquivSection b (ManifoldTotalSpace.proj G P y)
+        (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) y v) =
+      mk G ((ManifoldTotalSpace.homeomorph G P).symm y).snd
+        (AdjointModule.of (I := IG) (G := G) (b.val.val y ![v])) := by
+  have h := adTensorialOneFormsEquivSection_apply_mfderiv b
+    ((ManifoldTotalSpace.homeomorph G P).symm y).snd
+  rw [Homeomorph.apply_symm_apply] at h
+  exact h v
 
 /-- The one-form on the base underlying the section of a tensorial one-form `b` is the
 `ad(P)`-valued form of `b`. -/
