@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.SurfaceGroup.HolonomyTuple
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import TauCeti.GroupTheory.GroupExtension.Commutator
@@ -18,7 +19,9 @@ A tuple `(a₁, b₁, …, a_g, b_g)` in `SO(3)` with `⁅a₁, b₁⁆ ⋯ ⁅a
 flat `SO(3)`-connection on a closed oriented surface of genus `g`. Lifting the entries along the
 double cover `SU(2) → SO(3)` (`TauCeti.SU2.toSO3`), whose kernel `{1, -1}` is central, the ordered
 commutator product of the lifts is `1` or `-1`, independently of the chosen lifts. It is `1`
-exactly when the holonomy lifts to `SU(2)`, that is, when the flat `SO(3)`-bundle has
+exactly when the representation of the surface group with this holonomy lifts to `SU(2)`
+(`TauCeti.holonomyTuple_mem_relationSetSO3_one_iff`,
+`TauCeti.holonomyTuple_mem_relationSetSO3_neg_one_iff`), that is, when the flat `SO(3)`-bundle has
 `w₂ = 0`; it is `-1` for the bundle with `w₂ ≠ 0`. This file records the two classes as the images
 `TauCeti.relationSetSO3 1 g` and `TauCeti.relationSetSO3 (-1) g` of the twisted `SU(2)` relation
 sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
@@ -76,6 +79,8 @@ supported on the first pair, and the stabilizer of the image in `SO(3)` is isomo
 
 * `TauCeti.toSO3Tuple`: the entrywise double cover `(SU(2) × SU(2))^g →* (SO(3) × SO(3))^g`.
 * `TauCeti.relationSetSO3`: the image of `relationSet 2 ζ g` in `(SO(3) × SO(3))^g`.
+* `TauCeti.relationSetSO3ToHom`: the homomorphism from a closed surface group to `SO(3)` with a
+  given holonomy tuple, as an equivariant map.
 * `TauCeti.stabilizerCenterTwist`: the central twist by which lifts of stabilizer elements
   conjugate a tuple of `SU(2)`.
 
@@ -211,6 +216,23 @@ theorem disjoint_relationSetSO3_one_neg_one (g : ℕ) :
     Disjoint (relationSetSO3 1 g) (relationSetSO3 (-1) g) :=
   disjoint_relationSetSO3 (by norm_num) g
 
+/-- Every tuple in a relation set of `SO(3)` solves the surface relation: the commutator product of
+a lift to `SU(2)` is a scalar matrix, so it lies in the kernel of the double cover. -/
+theorem commutatorProduct_eq_one_of_mem_relationSetSO3 {ζ : ℂ} {y : Fin g → SO3 × SO3}
+    (hy : y ∈ relationSetSO3 ζ g) : commutatorProduct g y = 1 := by
+  obtain ⟨x, hx, rfl⟩ := hy
+  rw [mem_relationSet] at hx
+  rw [commutatorProduct_toSO3Tuple, ← MonoidHom.mem_ker, SU2.ker_toSO3, Subgroup.mem_center_iff]
+  exact fun u ↦ Subtype.ext (by simp [hx])
+
+/-- A solution of the surface relation in `SO(3)` lies in the class `w₂ ≠ 0` exactly when it does
+not lie in the class `w₂ = 0`. -/
+theorem mem_relationSetSO3_neg_one_iff_notMem_one {y : Fin g → SO3 × SO3}
+    (hy : commutatorProduct g y = 1) :
+    y ∈ relationSetSO3 (-1) g ↔ y ∉ relationSetSO3 1 g :=
+  ⟨fun h h' ↦ Set.disjoint_left.1 (disjoint_relationSetSO3_one_neg_one g) h' h,
+    (commutatorProduct_eq_one_iff_mem_relationSetSO3.1 hy).resolve_left⟩
+
 /-- Simultaneous conjugation in `SO(3)` preserves the relation set of class `ζ`. -/
 theorem conjAct_smul_mem_relationSetSO3 {ζ : ℂ} (R : ConjAct SO3) {y : Fin g → SO3 × SO3}
     (hy : y ∈ relationSetSO3 ζ g) : R • y ∈ relationSetSO3 ζ g := by
@@ -230,6 +252,77 @@ instance instMulActionConjActRelationSetSO3 (ζ : ℂ) (g : ℕ) :
 theorem coe_conjAct_smul_relationSetSO3 {ζ : ℂ} (R : ConjAct SO3) (y : relationSetSO3 ζ g) :
     ((R • y : relationSetSO3 ζ g) : Fin g → SO3 × SO3) = R • y.val :=
   (rfl)
+
+/-! ### Lifting representations of the surface group -/
+
+section Lift
+
+open SurfaceGroup
+
+variable {Γ : Type*} [Group Γ] (e : Orientable g 0 ≃* Γ) {ρ : Γ →* SO3}
+
+/-- **The class `w₂ = 0` consists of the representations which lift to `SU(2)`**: for a closed
+surface group `Γ`, a homomorphism `ρ : Γ →* SO(3)` lifts along the double cover exactly when its
+holonomy tuple lies in `relationSetSO3 1 g`. -/
+theorem holonomyTuple_mem_relationSetSO3_one_iff :
+    holonomyTuple e ρ ∈ relationSetSO3 1 g ↔ ∃ σ : Γ →* SU2, SU2.toSO3.comp σ = ρ := by
+  have hcomp (σ : Γ →* SU2) :
+      holonomyTuple e (SU2.toSO3.comp σ) = toSO3Tuple g (holonomyTuple e σ) := by
+    ext <;> simp
+  constructor
+  · rintro ⟨x, hx, hxρ⟩
+    obtain ⟨σ, hσ⟩ := (holonomyTupleEquiv e).surjective ⟨x, Subtype.ext (by simpa using hx)⟩
+    obtain rfl : holonomyTuple e σ = x := by
+      rw [← coe_holonomyTupleEquiv_apply, hσ]
+    exact ⟨σ, holonomyTuple_injective e ((hcomp σ).trans hxρ)⟩
+  · rintro ⟨σ, rfl⟩
+    rw [hcomp, toSO3Tuple_mem_relationSetSO3_iff, mem_relationSet, commutatorProduct_holonomyTuple]
+    simp
+
+/-- **The class `w₂ ≠ 0` consists of the representations which do not lift to `SU(2)`**: for a
+closed surface group `Γ`, a homomorphism `ρ : Γ →* SO(3)` has its holonomy tuple in
+`relationSetSO3 (-1) g` exactly when it does not lift along the double cover. -/
+theorem holonomyTuple_mem_relationSetSO3_neg_one_iff :
+    holonomyTuple e ρ ∈ relationSetSO3 (-1) g ↔ ¬∃ σ : Γ →* SU2, SU2.toSO3.comp σ = ρ := by
+  rw [← holonomyTuple_mem_relationSetSO3_one_iff e,
+    mem_relationSetSO3_neg_one_iff_notMem_one (commutatorProduct_holonomyTuple e ρ)]
+
+/-- **The homomorphism with a given holonomy tuple** in the relation set of class `ζ`, for a closed
+surface group `Γ`. It is equivariant for conjugation in `SO(3)`. -/
+noncomputable def relationSetSO3ToHom (ζ : ℂ) :
+    relationSetSO3 ζ g →ₑ[(id : ConjAct SO3 → ConjAct SO3)] (Γ →* SO3) where
+  toFun y := (holonomyTupleEquiv e).symm
+    ⟨y.val, commutatorProduct_eq_one_of_mem_relationSetSO3 y.property⟩
+  map_smul' R y := holonomyTuple_injective e <| by
+    rw [id, holonomyTuple_conjAct_smul]
+    simp only [← coe_holonomyTupleEquiv_apply, Equiv.apply_symm_apply,
+      coe_conjAct_smul_relationSetSO3]
+
+/-- The homomorphism attached to a tuple `y` is the inverse of the holonomy tuple at `y`. -/
+theorem relationSetSO3ToHom_apply {ζ : ℂ} (y : relationSetSO3 ζ g) :
+    relationSetSO3ToHom e ζ y = (holonomyTupleEquiv e).symm
+      ⟨y.val, commutatorProduct_eq_one_of_mem_relationSetSO3 y.property⟩ :=
+  (rfl)
+
+/-- The holonomy tuple of the homomorphism attached to a tuple `y` is `y`. -/
+@[simp]
+theorem holonomyTuple_relationSetSO3ToHom {ζ : ℂ} (y : relationSetSO3 ζ g) :
+    holonomyTuple e (relationSetSO3ToHom e ζ y) = y := by
+  rw [relationSetSO3ToHom_apply, ← coe_holonomyTupleEquiv_apply, Equiv.apply_symm_apply]
+
+/-- A homomorphism is recovered from its holonomy tuple. -/
+@[simp]
+theorem relationSetSO3ToHom_holonomyTuple {ζ : ℂ} (h : holonomyTuple e ρ ∈ relationSetSO3 ζ g) :
+    relationSetSO3ToHom e ζ ⟨holonomyTuple e ρ, h⟩ = ρ :=
+  holonomyTuple_injective e (holonomyTuple_relationSetSO3ToHom e _)
+
+/-- A tuple is determined by the homomorphism attached to it. -/
+theorem relationSetSO3ToHom_injective (ζ : ℂ) :
+    Function.Injective (relationSetSO3ToHom e ζ : relationSetSO3 ζ g → Γ →* SO3) :=
+  fun y y' h ↦ Subtype.ext <| by
+    rw [← holonomyTuple_relationSetSO3ToHom e y, h, holonomyTuple_relationSetSO3ToHom]
+
+end Lift
 
 /-! ### Stabilizers and central twists -/
 
