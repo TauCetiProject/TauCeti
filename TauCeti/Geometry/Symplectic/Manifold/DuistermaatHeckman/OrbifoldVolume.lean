@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
 public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.InvariantLevel
 import TauCeti.Geometry.Manifold.GroupAction.Restrict

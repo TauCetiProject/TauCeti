@@ -20,7 +20,9 @@ order. At every point, the tangent-bundle trivialization of an open submanifold 
 vectors as the ambient one does
 (`TauCeti.Manifold.trivializationAt_tangentSpace_opens_eq`). So a map into the tangent
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
-bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
+bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`); in particular constant
+vector fields on an open subset of a normed space depend smoothly on their value
+(`TauCeti.Manifold.contMDiff_tangentBundle_opens_mk`). The same holds for native Hom
 sections restricted to open products and for restricted vector fields
 (`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`,
 `TauCeti.Manifold.contMDiff_restrictOpen_vectorField`). Likewise a field of linear maps between
@@ -70,6 +72,15 @@ theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
   rw [← ContMDiffAt.subtypeVal_comp_iff U g q]
   exact and_congr_right fun _ ↦ Filter.EventuallyEq.contMDiffAt_iff <|
     .of_forall fun y ↦ trivializationAt_tangentSpace_opens_eq (I := I) (g q) (g y) (V y)
+
+/-- **Constant vector fields on an open subset `U` of a normed space depend smoothly on their
+value**: the map `(v, x) ↦ (x, v)` from `E × U` to the tangent bundle of `U` is `C^n`. -/
+theorem contMDiff_tangentBundle_opens_mk {n : ℕ∞ω} {U : Opens E} :
+    ContMDiff (𝓘(𝕜, E).prod 𝓘(𝕜, E)) 𝓘(𝕜, E).tangent n
+      (fun z : E × U ↦ (⟨z.2, z.1⟩ : TangentBundle 𝓘(𝕜, E) U)) := fun z ↦ by
+  refine contMDiffAt_tangentBundle_opens_iff.2 (contMDiffAt_totalSpace_iff.2
+    ⟨(contMDiff_subtypeVal.comp contMDiff_snd).contMDiffAt, ?_⟩)
+  simpa only [trivializationAt_model_space_apply] using contMDiff_fst.contMDiffAt
 
 /-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
 along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
