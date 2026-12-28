@@ -379,7 +379,8 @@ variable (k) in
 /-- **Exterior multiplication by a real covector on complex-valued forms**: the complex-linear map
 `α ↦ ⟪u, ·⟫ ∧ α` from complex-valued `k`-forms to `(k + 1)`-forms, the complexification of
 `TauCeti.wedgeCovector u k`. It acts on the real and imaginary parts of `α`
-(`TauCeti.reCLM_complexWedgeCovector`, `TauCeti.imCLM_complexWedgeCovector`). -/
+(`TauCeti.reCLM_compContinuousAlternatingMap_complexWedgeCovector`,
+`TauCeti.imCLM_compContinuousAlternatingMap_complexWedgeCovector`). -/
 def complexWedgeCovector (u : V) :
     (V [⋀^Fin k]→L[ℝ] ℂ) →ₗ[ℂ] V [⋀^Fin (k + 1)]→L[ℝ] ℂ :=
   complexificationEquiv.toLinearMap ∘ₗ (wedgeCovector u k).toLinearMap.baseChange ℂ ∘ₗ
@@ -396,7 +397,7 @@ theorem complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
 
 /-- The real part of `⟪u, ·⟫ ∧ α` is `⟪u, ·⟫ ∧ Re α`. -/
 @[simp]
-theorem reCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+theorem reCLM_compContinuousAlternatingMap_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
     reCLM.compContinuousAlternatingMap (complexWedgeCovector k u α) =
       wedgeCovector u k (reCLM.compContinuousAlternatingMap α) := by
   ext v
@@ -404,7 +405,7 @@ theorem reCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
 
 /-- The imaginary part of `⟪u, ·⟫ ∧ α` is `⟪u, ·⟫ ∧ Im α`. -/
 @[simp]
-theorem imCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+theorem imCLM_compContinuousAlternatingMap_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
     imCLM.compContinuousAlternatingMap (complexWedgeCovector k u α) =
       wedgeCovector u k (imCLM.compContinuousAlternatingMap α) := by
   ext v
@@ -415,14 +416,14 @@ theorem imCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
 theorem re_complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) (v : Fin (k + 1) → V) :
     (complexWedgeCovector k u α v).re =
       wedgeCovector u k (reCLM.compContinuousAlternatingMap α) v :=
-  congr($(reCLM_complexWedgeCovector u α) v)
+  congr($(reCLM_compContinuousAlternatingMap_complexWedgeCovector u α) v)
 
 /-- The imaginary part of `(⟪u, ·⟫ ∧ α)(v)` is `(⟪u, ·⟫ ∧ Im α)(v)`. -/
 @[simp]
 theorem im_complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) (v : Fin (k + 1) → V) :
     (complexWedgeCovector k u α v).im =
       wedgeCovector u k (imCLM.compContinuousAlternatingMap α) v :=
-  congr($(imCLM_complexWedgeCovector u α) v)
+  congr($(imCLM_compContinuousAlternatingMap_complexWedgeCovector u α) v)
 
 variable (k) in
 /-- Exterior multiplication on complex-valued forms as a real-linear map of the covector:

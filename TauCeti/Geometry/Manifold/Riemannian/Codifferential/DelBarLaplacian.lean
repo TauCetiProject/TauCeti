@@ -85,10 +85,10 @@ integrability of `J` is needed.
 * `TauCeti.SmoothAlmostComplexStructure.barHodgeStar_delBarLaplacian`,
   `TauCeti.SmoothAlmostComplexStructure.barHodgeStar_delLaplacian`:
   `barStar Δ_∂bar = Δ_∂bar barStar` and `barStar Δ_∂ = Δ_∂ barStar`.
-* `TauCeti.SmoothAlmostComplexStructure.delBar_funSMulₗ_val`,
-  `TauCeti.SmoothAlmostComplexStructure.del_funSMulₗ_val`,
-  `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential_funSMulₗ_val`,
-  `TauCeti.SmoothAlmostComplexStructure.delCodifferential_funSMulₗ_val`: the Leibniz rules for
+* `TauCeti.SmoothAlmostComplexStructure.delBar_funSMulₗ_val_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.del_funSMulₗ_val_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential_funSMulₗ_val_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.delCodifferential_funSMulₗ_val_apply`: the Leibniz rules for
   `∂bar`, `∂`, `∂bar*` and `∂*` with a real function, for an orthogonal `J`.
 * `TauCeti.SmoothAlmostComplexStructure.coe_lie_lie_delBarLaplacian_funSMulₗ`,
   `TauCeti.SmoothAlmostComplexStructure.coe_lie_lie_delBarLaplacian_funSMulₗ_self`,
@@ -363,7 +363,7 @@ omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **The Leibniz rule for `∂bar` and a real function**: for an orthogonal `J`,
 `∂bar (f α) = f ∂bar α + ½ (⟪u, ·⟫ - i ⟪J u, ·⟫) ∧ α` at `x`, with `u` the gradient of `f` at
 `x`. -/
-theorem delBar_funSMulₗ_val
+theorem delBar_funSMulₗ_val_apply
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f : C^∞⟮I, M; ℝ⟯)
     (α : SmoothForm I M ℂ k) (x : M) :
     (J.delBar (funSMulₗ f α)).val x = f x • (J.delBar α).val x +
@@ -387,7 +387,7 @@ theorem delBar_funSMulₗ_val
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **The Leibniz rule for `∂` and a real function**: for an orthogonal `J`,
 `∂ (f α) = f ∂α + ½ (⟪u, ·⟫ + i ⟪J u, ·⟫) ∧ α` at `x`, with `u` the gradient of `f` at `x`. -/
-theorem del_funSMulₗ_val
+theorem del_funSMulₗ_val_apply
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (f : C^∞⟮I, M; ℝ⟯)
     (α : SmoothForm I M ℂ k) (x : M) :
     (J.del (funSMulₗ f α)).val x = f x • (J.del α).val x +
@@ -399,13 +399,13 @@ theorem del_funSMulₗ_val
     rw [J.mapCoeff_delBar_of_map_smul_conj (fun c z ↦ by simp), mapCoeff_conj_mapCoeff_conj]
   ext v
   rw [hd, hd α, mapCoeff_val_apply, mapCoeff_val_apply, mapCoeff_funSMulₗ,
-    delBar_funSMulₗ_val hJ]
+    delBar_funSMulₗ_val_apply hJ]
   simp [mapCoeff_val_apply, complexWedgeCovector_apply_eq_sum, map_ofNat, mul_add]
 
 /-- **The Leibniz rule for `∂bar*` and a real function**: for an orthogonal `J`,
 `∂bar* (f β) = f ∂bar* β - ½ (ι_u + i ι_(J u)) β` at `x`, with `u` the gradient of `f` at `x` and
 `ι` the interior product. -/
-theorem delBarCodifferential_funSMulₗ_val
+theorem delBarCodifferential_funSMulₗ_val_apply
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (f : C^∞⟮I, M; ℝ⟯)
     (β : SmoothForm I M ℂ (k + 1)) (x : M) :
@@ -419,7 +419,8 @@ theorem delBarCodifferential_funSMulₗ_val
   set u := Manifold.mgradient I f x
   rw [delBarCodifferential_apply J o hkl hlk, delBarCodifferential_apply J o hkl hlk,
     complexHodgeStar_funSMulₗ]
-  simp only [SetLike.val_smul, Pi.smul_apply, complexHodgeStar_val_apply, del_funSMulₗ_val hJ f]
+  simp only [SetLike.val_smul, Pi.smul_apply, complexHodgeStar_val_apply,
+    del_funSMulₗ_val_apply hJ f]
   simp only [map_add, map_smul, ← Complex.coe_smul]
   set o' := o.orientationAt x
   have key (w : TangentSpace I x) :=
@@ -430,7 +431,7 @@ theorem delBarCodifferential_funSMulₗ_val
 /-- **The Leibniz rule for `∂*` and a real function**: for an orthogonal `J`,
 `∂* (f β) = f ∂* β - ½ (ι_u - i ι_(J u)) β` at `x`, with `u` the gradient of `f` at `x` and `ι`
 the interior product. -/
-theorem delCodifferential_funSMulₗ_val
+theorem delCodifferential_funSMulₗ_val_apply
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (f : C^∞⟮I, M; ℝ⟯)
     (β : SmoothForm I M ℂ (k + 1)) (x : M) :
@@ -445,7 +446,7 @@ theorem delCodifferential_funSMulₗ_val
     rw [mapCoeff_conj_delBarCodifferential, mapCoeff_conj_mapCoeff_conj]
   ext v
   rw [hd, hd β, mapCoeff_val_apply, mapCoeff_val_apply, mapCoeff_funSMulₗ,
-    delBarCodifferential_funSMulₗ_val hJ]
+    delBarCodifferential_funSMulₗ_val_apply hJ]
   simp [mapCoeff_val_apply, map_ofNat, sub_eq_add_neg]
 
 variable (J) in
@@ -562,22 +563,22 @@ private theorem delBarWedge_delBarContr_top
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The commutator of `∂bar` with a real function is fibrewise, `[∂bar, h] = delBarWedge h`. -/
-private theorem delBar_funSMulₗ_val_eq_add_delBarWedge
+private theorem delBar_funSMulₗ_val_apply_eq_add_delBarWedge
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (j : ℕ)
     (h : C^∞⟮I, M; ℝ⟯) (a : SmoothForm I M ℂ j) (y : M) :
     (J.delBar.restrictScalars ℝ (funSMulₗ h a)).val y =
       h y • (J.delBar.restrictScalars ℝ a).val y + delBarWedge J h j y (a.val y) := by
-  simp [delBar_funSMulₗ_val hJ, delBarWedge_apply]
+  simp [delBar_funSMulₗ_val_apply hJ, delBarWedge_apply]
 
 /-- The commutator of `∂bar*` with a real function is fibrewise, `[∂bar*, h] = delBarContr h`. -/
-private theorem delBarCodifferential_funSMulₗ_val_eq_add_delBarContr
+private theorem delBarCodifferential_funSMulₗ_val_apply_eq_add_delBarContr
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
     (o : Manifold.Orientation I M (Fin m)) (j l' : ℕ) (hjl : j + 1 + l' = m)
     (h : C^∞⟮I, M; ℝ⟯) (b : SmoothForm I M ℂ (j + 1)) (y : M) :
     ((J.delBarCodifferential o hjl).restrictScalars ℝ (funSMulₗ h b)).val y =
       h y • ((J.delBarCodifferential o hjl).restrictScalars ℝ b).val y +
         delBarContr J h j y (b.val y) := by
-  simp [delBarCodifferential_funSMulₗ_val hJ, delBarContr_apply, sub_eq_add_neg]
+  simp [delBarCodifferential_funSMulₗ_val_apply hJ, delBarContr_apply, sub_eq_add_neg]
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The symmetrized scalar of the Koszul identities is `-⟪u, v⟫`: the imaginary parts cancel. -/
@@ -603,8 +604,8 @@ private theorem lie_lie_delBarLaplacian_funSMulₗ_val_add_one_add_one
     (α : SmoothForm I M ℂ (k + 1)) (x : M) :
     (⁅⁅(J.delBarLaplacian o hkl).restrictScalars ℝ, funSMulₗ (F := ℂ) (k := k + 1) f⁆,
         funSMulₗ g⁆ α).val x = (koszulScalar J f g x + koszulScalar J g f x) • α.val x := by
-  have hP := delBar_funSMulₗ_val_eq_add_delBarWedge hJ
-  have hQ := delBarCodifferential_funSMulₗ_val_eq_add_delBarContr hJ o
+  have hP := delBar_funSMulₗ_val_apply_eq_add_delBarWedge hJ
+  have hQ := delBarCodifferential_funSMulₗ_val_apply_eq_add_delBarContr hJ o
   have h : k + 1 + 1 + l = m := by omega
   have hL : (J.delBarLaplacian o hkl).restrictScalars ℝ =
       (J.delBarCodifferential o h).restrictScalars ℝ ∘ₗ J.delBar.restrictScalars ℝ +
@@ -635,8 +636,8 @@ theorem coe_lie_lie_delBarLaplacian_funSMulₗ
   funext x
   have hm := (o.fact_finrank_tangentSpace x).out
   have hS := koszulScalar_add hJ f g x
-  have hP := delBar_funSMulₗ_val_eq_add_delBarWedge hJ
-  have hQ := delBarCodifferential_funSMulₗ_val_eq_add_delBarContr hJ o
+  have hP := delBar_funSMulₗ_val_apply_eq_add_delBarWedge hJ
+  have hQ := delBarCodifferential_funSMulₗ_val_apply_eq_add_delBarContr hJ o
   rcases k with _ | k <;> rcases l with _ | l
   · -- On a zero-dimensional manifold both sides vanish.
     have : Subsingleton (TangentSpace I x) := Module.finrank_zero_iff.1 (hm.trans (by omega))
