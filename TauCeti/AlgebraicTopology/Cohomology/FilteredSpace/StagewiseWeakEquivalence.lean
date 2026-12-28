@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace.Basic
-public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.StagewiseWeakEquivalence
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Stagewise
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 
@@ -19,7 +19,7 @@ For `a ≤ b`, the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induces isomorphis
 cohomology with constant or local coefficients. The induced map of cohomology spectral sequences
 is an isomorphism from the first page on. For the weak equivalences on the two components of the
 pair and the relative homology theorem, see
-`TauCeti.AlgebraicTopology.Singular.FilteredSpace.StagewiseWeakEquivalence`.
+`TauCeti.AlgebraicTopology.Singular.FilteredSpace.Stagewise`.
 
 For example, `g` can be the map of a filtered CW approximation (`TauCeti.FilteredCWApproximation`),
 which has this property by `TauCeti.FilteredCWApproximation.isWeakHomotopyEquivalence_restrict`.

@@ -56,6 +56,8 @@ isomorphism.
   `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`: every simple object is isomorphic to a member,
   so simple objects have scalar endomorphisms.
 * `TauCeti.IsSplitSimpleFamily.simple`: over a field the members are simple.
+* `TauCeti.IsSplitSimpleFamily.simple_iff_existsUnique_iso`: over a field an object is simple
+  exactly when it is isomorphic to exactly one member.
 * `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`: over a field a split simple family is indexed
   by the simple classes.
 * `TauCeti.IsSplitSimpleFamily.homFunctor`: the functor `X ↦ (i ↦ (S i ⟶ X))` to graded
@@ -152,6 +154,16 @@ theorem simple (i : ι) : Simple (S i) where
       rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul]
     have : IsSplitEpi m := IsSplitEpi.mk' ⟨inv (f ≫ m) ≫ f, by simp⟩
     exact isIso_of_mono_of_isSplitEpi m
+
+/-- **The simple objects of a category with a split simple family over a field** are the objects
+that are isomorphic to exactly one member of the family. -/
+theorem simple_iff_existsUnique_iso (Y : C) : Simple Y ↔ ∃! i, Nonempty (S i ≅ Y) := by
+  refine ⟨fun _ ↦ ?_, fun ⟨i, ⟨e⟩, _⟩ ↦ ?_⟩
+  · obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso Y
+    exact ⟨i, ⟨e⟩, fun j ⟨e'⟩ ↦ hS.eq_of_iso (e' ≪≫ e.symm)⟩
+  · have := hS.simple i
+    exact Simple.of_iso e.symm
+
 /-- A split simple family over a field is indexed by the simple classes: `i` is sent to the class
 of `S i`, characterized by `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv_eq_iff`. Distinct
 members are not isomorphic, since there are no nonzero morphisms between them. -/

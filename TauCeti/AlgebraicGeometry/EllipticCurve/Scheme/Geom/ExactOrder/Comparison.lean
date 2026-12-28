@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Naive
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.FiniteSubgroup
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
@@ -60,9 +61,7 @@ theorem IsOfNaiveExactOrder.isOfExactOrder
   have hφ : E.IsFiberwiseInjective φ :=
     isFiberwiseInjective_iff_isOfNaiveExactOrder.mpr (by rwa [hφ1])
   have hkill (a : Multiplicative (ZMod N)) : φ a ^ N = 1 := by
-    rw [← map_pow]
-    have : a ^ N = 1 := Multiplicative.toAdd.injective (by simp [nsmul_eq_mul])
-    rw [this, map_one]
+    rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
   have hgrp := hφ.exists_grpObj_isMonHom_pointsDivisor hN hkill
   have hI : E.multiplesDivisor P N = E.pointsDivisor φ := by
     simpa only [hφ1] using multiplesDivisor_eq_pointsDivisor_of_isUnit φ isUnit_one

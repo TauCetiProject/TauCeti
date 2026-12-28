@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 public import TauCeti.Topology.CWComplex.Abstract.AttachCells
-public import TauCeti.Topology.CWComplex.Classical.CellularApproximation
 public import TauCeti.Topology.CWComplex.Classical.MappingCylinder
 public import TauCeti.Topology.CWComplex.Classical.Trans
 public import TauCeti.Topology.Homeomorph.Sigma
+import TauCeti.AlgebraicTopology.Homotopy.CellularWhitehead
 
 /-!
 # CW approximation of pairs
@@ -76,23 +76,10 @@ theorem exists_cwComplex_isWeakHomotopyEquivalence_comp_eq {Z : Type u} [Topolog
       IsClosedEmbedding i ∧ (∀ n c, ⇑(map n (ι n c)) = i ∘ map n c) ∧ φ.comp i = f ∧
         φ.IsWeakHomotopyEquivalence := by
   have hγ := isWeakHomotopyEquivalence_sigmaCWApproximationMap X
-  have := CWType.of_cwComplex_univ Z
-  -- Lift `f` to the CW approximation of `X`, and make the lift cellular.
-  obtain ⟨g₀, hg₀⟩ := hγ.exists_comp_homotopic f
-  obtain ⟨g, hg, hgg⟩ : ∃ g : C(Z, sigmaCWApproximation X), (∀ n : ℕ, MapsTo g
-      (skeletonLT (univ : Set Z) (n : ℕ∞))
-        (skeletonLT (univ : Set (sigmaCWApproximation X)) (n : ℕ∞))) ∧ g₀.Homotopic g := by
-    let j : C((univ : Set Z), Z) := .subtypeVal univ
-    let v : C((univ : Set (sigmaCWApproximation X)), sigmaCWApproximation X) := .subtypeVal univ
-    let j' : C(Z, (univ : Set Z)) := ⟨fun z ↦ ⟨z, trivial⟩, by fun_prop⟩
-    let v' : C(sigmaCWApproximation X, (univ : Set (sigmaCWApproximation X))) :=
-      ⟨fun z ↦ ⟨z, trivial⟩, by fun_prop⟩
-    obtain ⟨g, hg, hgg⟩ := exists_isCellular_homotopic (TopCat.ofHom ((v'.comp g₀).comp j))
-    exact ⟨(v.comp g.hom).comp j', fun n z hz ↦ hg n (x := ⟨z, trivial⟩) hz,
-      ((ContinuousMap.Homotopic.refl v).comp hgg).comp (.refl j')⟩
+  obtain ⟨g, hgf, hg⟩ := hγ.exists_comp_homotopic_mapsTo_skeletonLT f
   -- The mapping cylinder of `g` maps to `X` by a homotopy from `f` to the composite with `g`.
   obtain ⟨H⟩ : f.Homotopic ((sigmaCWApproximationMap X).hom.comp g) :=
-    hg₀.symm.trans ((ContinuousMap.Homotopic.refl _).comp hgg)
+    hgf.symm
   let φ : C(MappingCylinder g, X) :=
     MappingCylinder.lift H.toContinuousMap (sigmaCWApproximationMap X).hom H.apply_one
   have hφ : φ.comp (MappingCylinder.mkBase g) = (sigmaCWApproximationMap X).hom :=

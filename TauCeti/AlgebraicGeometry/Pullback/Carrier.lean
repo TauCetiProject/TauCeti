@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Underlying sets and residue fields of fibre products
@@ -41,6 +42,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
+* `AlgebraicGeometry.Scheme.Pullback.range_section_of_isPullback`: the points of a base change
+  lying over the image of a section form the image of the base-changed section.
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
@@ -78,6 +81,18 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
+
+/-- **The points over a section are the base-changed section.** Let `Y'` be the base change of
+`p : Y ⟶ S` along `t : S' ⟶ S`, with projections `πY : Y' ⟶ Y` and `q : Y' ⟶ S'`. If `s` is a
+section of `p` and `s'` a section of `q` with `s' ≫ πY = t ≫ s`, then the points of `Y'` lying
+over the image of `s` are exactly the image of `s'`. For instance, the base change of a rational
+point of a scheme over a field `K` along a field extension `K'/K` is the only point lying over
+it. -/
+theorem range_section_of_isPullback {S S' Y Y' : Scheme.{u}} {p : Y ⟶ S} {q : Y' ⟶ S'}
+    {t : S' ⟶ S} {πY : Y' ⟶ Y} (hY : IsPullback πY q p t) {s : S ⟶ Y} (hs : s ≫ p = 𝟙 S)
+    {s' : S' ⟶ Y'} (hs' : s' ≫ q = 𝟙 S') (w : s' ≫ πY = t ≫ s) :
+    Set.range s' = πY ⁻¹' Set.range s :=
+  range_fst_of_isPullback (hY.of_sections hs hs' w)
 
 /-- The first projection sends the image of a point under the diagonal back to that point. -/
 theorem fst_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :

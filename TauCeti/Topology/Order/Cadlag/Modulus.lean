@@ -56,6 +56,8 @@ the Skorokhod space of càdlàg paths.
   modulus is finite.
 * `IsCadlag.tendsto_cadlagModulus`: for a càdlàg function and `T > 0`, `w'(f, δ, T) → 0` as
   `δ → 0`; this follows from Billingsley's partition lemma `IsCadlag.exists_partition_edist_lt`.
+  In particular `w'(f, 0, T) = 0`, so the gap condition is what lets the modulus detect jumps
+  (`IsCadlag.cadlagModulus_zero_eq_zero`).
 * `IsCadlag.cadlagModulus_le_of_oscillationExit`: if the `r`-oscillation exit times of a càdlàg
   function before `T > 0` are each followed by a gap longer than `δ`, then `w'(f, δ, T) ≤ 2 r`. This
   holds for an arbitrary function with an exit time that is at least `T`
@@ -70,7 +72,9 @@ the Skorokhod space of càdlàg paths.
   is followed by a long gap or preceded by a long interval on which the function hardly moves.
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
-  whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
+  whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg. Together
+  with `IsCadlag.cadlagModulus_zero_eq_zero` this gives
+  `TauCeti.isCadlag_iff_forall_cadlagModulus_zero_eq_zero`.
 
 ## References
 
@@ -337,7 +341,7 @@ theorem tendsto_cadlagModulus_nhdsLT {L : E} (hL : Tendsto f (𝓝[<] T) (𝓝 L
 
 /-- On a partition whose oscillations are all less than `c`, two values on the same interval are
 less than `c` apart. -/
-private theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
+theorem edist_lt_of_iSup_ediam_lt {n : ℕ} {p : ℕ → ℝ≥0}
     (h : ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1))) < c) {i : ℕ} (hi : i < n) {s r : ℝ≥0}
     (hs : s ∈ Ico (p i) (p (i + 1))) (hr : r ∈ Ico (p i) (p (i + 1))) :
     edist (f s) (f r) < c :=
@@ -524,6 +528,14 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     rw [Fin.castSucc_mk, Fin.succ_mk] at hosci
     exact (hosci s hs r hr).le
 
+/-- **Without the gap condition the modulus vanishes.** For a càdlàg function and `T > 0`, the
+modulus `w'(f, 0, T)`, an infimum over the partitions whose points merely increase, is `0`: the
+partitions can cut arbitrarily close to the jumps. This is the converse of
+`TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero`. -/
+theorem _root_.IsCadlag.cadlagModulus_zero_eq_zero (hf : IsCadlag f) (hT : 0 < T) :
+    cadlagModulus f 0 T = 0 :=
+  eq_of_tendsto_nhds (f := (cadlagModulus f · T)) (hf.tendsto_cadlagModulus hT)
+
 /-- **Càdlàg functions are characterised by their modulus.** For complete `E`, a function
 `f : ℝ≥0 → E` is càdlàg iff `w'(f, δ, T) → 0` as `δ ↓ 0` for every `T > 0`. -/
 theorem isCadlag_iff_forall_tendsto_cadlagModulus [CompleteSpace E] :
@@ -532,6 +544,12 @@ theorem isCadlag_iff_forall_tendsto_cadlagModulus [CompleteSpace E] :
     fun h ↦ isCadlag_of_forall_cadlagModulus_zero_eq_zero fun T hT ↦ ?_⟩
   exact nonpos_iff_eq_zero.1 <| ge_of_tendsto (h T hT) <|
     Eventually.of_forall fun δ ↦ monotone_cadlagModulus f T zero_le
+
+/-- **Càdlàg functions are characterised by their modulus at the gap `0`.** For complete `E`, a
+function `f : ℝ≥0 → E` is càdlàg iff `w'(f, 0, T) = 0` for every `T > 0`. -/
+theorem isCadlag_iff_forall_cadlagModulus_zero_eq_zero [CompleteSpace E] :
+    IsCadlag f ↔ ∀ T, 0 < T → cadlagModulus f 0 T = 0 :=
+  ⟨fun hf _ hT ↦ hf.cadlagModulus_zero_eq_zero hT, isCadlag_of_forall_cadlagModulus_zero_eq_zero⟩
 
 end PseudoEMetric
 
