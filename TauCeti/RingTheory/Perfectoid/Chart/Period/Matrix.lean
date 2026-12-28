@@ -28,8 +28,8 @@ Let `c` be a chart in `A_inf = W(A♭)` (`TauCeti.Perfectoid.Chart`) with ring `
 and `E = c.E`, let `ε ∈ A♭` with `μ = [ε] - 1` and `τ = φ⁻¹(μ)`, and let `S_B ⊆ B⁺_max` be the ring
 `c.SB ε`. Let a monoid `G` act on `A` by ring endomorphisms; in the main example `A` is the ring of
 integers of `ℂ_p` and `G = Gal(PadicAlgCl p / ℚ_[p])`. The results suppose that `ξ = xi p ε` is
-regular modulo `p` and that `E` is a unit multiple of `ξ`; both hold if `p ≠ 0` in `A` and `ξ`
-generates the kernel of `θ : A_inf → A` (`PreTilt.isSMulRegular_xi_of_ker`,
+regular modulo `p` and that `E` is a unit multiple of `ξ`; both hold if `A` is a domain, `p ≠ 0` in
+`A` and `ξ` generates the kernel of `θ : A_inf → A` (`PreTilt.isSMulRegular_xi_of_ker`,
 `TauCeti.Perfectoid.Chart.associated_E_xi_of_fontaineTheta_xi_eq_zero`).
 
 A *period matrix* of height `h` is a square matrix `U` over `B⁺_max` that divides `(E τ) ^ h`, whose
