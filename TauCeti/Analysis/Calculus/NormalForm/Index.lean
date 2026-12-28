@@ -25,8 +25,6 @@ index: this is the finite-dimensional reduction of Kuranishi.
 
 ## Main results
 
-* `TauCeti.AbstractNormalForm.finrank_cokernel`: the chosen cokernel has the dimension of the
-  quotient by the range of the linear part.
 * `TauCeti.AbstractNormalForm.index_linear_eq_finrank_sub`: the index of the linear part is the
   dimension of its kernel minus the dimension of the chosen cokernel.
 * `TauCeti.AbstractNormalForm.finiteDimensional_cokernel`: the chosen cokernel is
@@ -51,11 +49,6 @@ namespace TauCeti.AbstractNormalForm
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
   (A : AbstractNormalForm 𝕜 E F n)
-
-/-- The chosen cokernel of an abstract normal form has the dimension of the quotient by the range
-of the linear part. -/
-theorem finrank_cokernel : finrank 𝕜 A.cokernel = finrank 𝕜 (F ⧸ A.linear.range) :=
-  (Submodule.quotientEquivOfIsCompl _ _ A.isTopCompl_cokernel_range.isCompl.symm).finrank_eq.symm
 
 /-- The index of the linear part of an abstract normal form is the dimension of its kernel minus
 the dimension of the chosen cokernel. -/
