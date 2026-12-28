@@ -8,11 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.ENat.Lattice
-public import TauCeti.NumberTheory.LucasSequence.Basic
-import TauCeti.NumberTheory.LucasSequence.Divisibility
-import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
-import Mathlib.Tactic.LinearCombination
+import TauCeti.QuantumGroups.QuantumInteger.LucasSequence
 
 /-!
 # Quantum order of a loop parameter
@@ -28,12 +25,9 @@ works over every commutative ring, including positive characteristic, and is pre
 injective ring homomorphisms.
 
 The vanishing indices are governed by the first one. If `[m] = 0`, then `[m + 1]² = 1` and
-`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`), and `[m - k] = -[m + 1] [k]` for `k ≤ m`
-(`qInt_sub_of_qInt_eq_zero`). The quantum integers are the Lucas sequence
-`Uₙ(δ, 1)` (`qInt_eq_lucasU`), whose strong divisibility shows that the vanishing indices are closed
-under greatest common divisors (`qInt_gcd_eq_zero`). At finite quantum order they are exactly its
-multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`). At an index coprime to a vanishing index the
-quantum integer is a unit (`isUnit_qInt_of_coprime`).
+`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`). At finite quantum order the vanishing indices
+are exactly its multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`), because they are closed under
+greatest common divisors (`qInt_gcd_eq_zero`).
 -/
 
 public section
@@ -57,47 +51,10 @@ theorem qInt_add_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) (n : �
   rw [h, zero_mul, add_zero] at hn
   rw [hn, ← mul_assoc, ← sq, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
 
-/-- If `[m] = 0`, then the reflection `k ↦ m - k` of the index multiplies every quantum integer by
-`-[m + 1]`, whose square is one (`TauCeti.qInt_add_one_sq_of_qInt_eq_zero`). -/
-theorem qInt_sub_of_qInt_eq_zero {δ : R} {m k : ℕ} (h : qInt R δ m = 0) (hk : k ≤ m) :
-    qInt R δ (m - k) = -(qInt R δ (m + 1) * qInt R δ k) := by
-  have := qInt_add_qInt_mul_qInt δ (m - k) k
-  rw [Nat.sub_add_cancel hk, h, mul_zero] at this
-  linear_combination this
-
 /-- If `[m] = 0`, then the squares of the quantum integers are periodic of period `m`. -/
 theorem periodic_qInt_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) :
     Function.Periodic (fun n ↦ qInt R δ n ^ 2) m := fun n ↦ by
   simp only [qInt_add_of_qInt_eq_zero h, mul_pow, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
-
-/-- The quantum integers at `δ` are the Lucas sequence `Uₙ(δ, 1)`. -/
-theorem qInt_eq_lucasU (δ : R) (n : ℕ) : qInt R δ n = lucasU δ 1 n := by
-  cases n with
-  | zero => simp
-  | succ n => rw [qInt_def, lucasU_one_right_succ_eq_chebyshev_S_eval, Nat.cast_add_one,
-      add_sub_cancel_right]
-
-/-- The vanishing indices of the quantum integers are closed under greatest common divisors. -/
-theorem qInt_gcd_eq_zero {δ : R} {m n : ℕ} (hm : qInt R δ m = 0) (hn : qInt R δ n = 0) :
-    qInt R δ (m.gcd n) = 0 := by
-  rw [qInt_eq_lucasU] at hm hn ⊢
-  rw [← Ideal.span_singleton_eq_bot,
-    ← span_pair_lucasU (isCoprime_one_right : IsCoprime δ 1), hm, hn]
-  simp
-
-/-- If `[n] = 0` and `k` is coprime to `n`, then `[k]` is a unit. -/
-theorem isUnit_qInt_of_coprime {δ : R} {k n : ℕ} (hkn : k.Coprime n) (hn : qInt R δ n = 0) :
-    IsUnit (qInt R δ k) := by
-  rw [qInt_eq_lucasU] at hn ⊢
-  exact isCoprime_zero_right.1 (hn ▸ isCoprime_lucasU_of_coprime isCoprime_one_right hkn)
-
-/-- If `[n] = 0` at `δ` and `k` is coprime to `n`, then `[n] = 0` at `Cₖ(δ)`, for the Chebyshev
-polynomial `Cₖ` with `Cₖ(q + q⁻¹) = qᵏ + q⁻ᵏ`. -/
-theorem qInt_eval_C_eq_zero_of_coprime {δ : R} {k n : ℕ} (hkn : k.Coprime n)
-    (hn : qInt R δ n = 0) : qInt R ((Polynomial.Chebyshev.C R k).eval δ) n = 0 := by
-  have h := qInt_mul δ k n
-  rw [mul_comm k n, qInt_mul, hn, zero_mul, eq_comm] at h
-  exact (isUnit_qInt_of_coprime hkn hn).mul_right_eq_zero.1 h
 
 /-! ### The quantum order -/
 

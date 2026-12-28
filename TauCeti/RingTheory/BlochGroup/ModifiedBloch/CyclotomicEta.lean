@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.LucasSequence
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.CrossRatio
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Exterior
@@ -14,6 +15,7 @@ import TauCeti.Algebra.BigOperators.ModEq
 import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
+import TauCeti.QuantumGroups.QuantumInteger.ClebschGordan
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
 import TauCeti.QuantumGroups.QuantumInteger.MatrixPower
 import Mathlib.RingTheory.Polynomial.Dickson
@@ -132,8 +134,16 @@ theorem periodic_cyclotomicEtaArg_of_qInt_eq_zero {n : ℕ} {δ : F} (h : qInt F
 /-- If `[n] = 0`, then `1 - 1 / [k]²` does not change under the reflection `k ↦ n - k`. -/
 theorem cyclotomicEtaArg_sub_of_qInt_eq_zero {n k : ℕ} {δ : F} (h : qInt F δ n = 0) (hk : k ≤ n) :
     cyclotomicEtaArg δ (n - k) = cyclotomicEtaArg δ k := by
-  rw [cyclotomicEtaArg_def, qInt_sub_of_qInt_eq_zero h hk, neg_sq, mul_pow,
-    qInt_add_one_sq_of_qInt_eq_zero h, one_mul, cyclotomicEtaArg_def]
+  obtain _ | _ | m := n
+  · simp [Nat.le_zero.1 hk]
+  · simp at h
+  obtain _ | a := k
+  · simp [cyclotomicEtaArg_of_qInt_eq_zero h]
+  have hm : qInt F δ (m + 1) ^ 2 = 1 := by
+    simpa [sq] using qInt_mul_qInt_eq_qInt_sub_of_add_two_eq_zero h (Nat.le_succ m)
+  rw [cyclotomicEtaArg_def, show m + 1 + 1 - (a + 1) = m + 1 - a by omega,
+    ← qInt_mul_qInt_eq_qInt_sub_of_add_two_eq_zero h (by omega), mul_pow, hm, mul_one,
+    cyclotomicEtaArg_def]
 
 /-- At `δ = u + u⁻¹` for a unit `u ≠ ±1`, the point `1 - 1 / [k]²` is
 `1 - ((u - u⁻¹) / (uᵏ - u⁻ᵏ))²`. -/
@@ -259,14 +269,14 @@ theorem projCrossRatio_pow_mulVec (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, 
     projCrossRatio v (A ^ k *ᵥ v) (A ^ j *ᵥ v) (A ^ (j + k) *ᵥ v) =
       projDiv ((qInt F A.trace j ^ 2 - qInt F A.trace k ^ 2 : F) : OnePoint F)
         ((qInt F A.trace j ^ 2 : F) : OnePoint F) := by
-  have hj := det_of_pow_mulVec_pow_mulVec hA v j 0
-  have hk := det_of_pow_mulVec_pow_mulVec hA v k 0
-  have hkj := det_of_pow_mulVec_pow_mulVec hA v k j
+  have hj := det_of_pow_mulVec_pow_mulVec_eq_qInt hA v j 0
+  have hk := det_of_pow_mulVec_pow_mulVec_eq_qInt hA v k 0
+  have hkj := det_of_pow_mulVec_pow_mulVec_eq_qInt hA v k j
   simp only [add_zero, pow_zero, one_mulVec] at hj hk
   have hP := det_of_mul_det_of_sub v (A ^ k *ᵥ v) (A ^ j *ᵥ v) (A ^ (j + k) *ᵥ v)
   rw [add_comm k j] at hkj
-  rw [det_of_pow_mulVec_pow_mulVec hA v j k, hj, hkj, hk] at hP
-  rw [projCrossRatio_def, det_of_pow_mulVec_pow_mulVec hA v j k, hj,
+  rw [det_of_pow_mulVec_pow_mulVec_eq_qInt hA v j k, hj, hkj, hk] at hP
+  rw [projCrossRatio_def, det_of_pow_mulVec_pow_mulVec_eq_qInt hA v j k, hj,
     ← coe_mul_projDiv_coe_mul (pow_ne_zero 2 hv) (qInt F A.trace j ^ 2 - _)]
   congr 2
   · linear_combination -hP
@@ -341,7 +351,7 @@ private theorem orbitSum_add_left (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, 
     rwa [det_of_swap, neg_ne_zero]
   have hdet {i : ℕ} (hi : qInt F A.trace i ≠ 0) (j : ℕ) :
       (Matrix.of ![A ^ (i + j) *ᵥ v, A ^ j *ᵥ v]).det ≠ 0 := by
-    rw [det_of_pow_mulVec_pow_mulVec hA v]; exact mul_ne_zero hi hv
+    rw [det_of_pow_mulVec_pow_mulVec_eq_qInt hA v]; exact mul_ne_zero hi hv
   have hne (i : ℕ) : A ^ i *ᵥ v ≠ 0 := fun h ↦ by
     simpa [h, det_fin_two] using hdet (i := 1) (by simp) i
   have hor (j i : ℕ) : (Matrix.of ![A ^ j *ᵥ v, A ^ i *ᵥ v]).det ≠ 0 ∨
@@ -427,7 +437,7 @@ private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : (Matrix.of ![A *�
     refine extendedPreBloch.mk_of_projCrossRatio_swap_first_second
       (det_of_mul_det_of_ne_zero_or ?_ ?_)
     · simpa [det_of_swap v] using hv
-    · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_of_pow_mulVec_pow_mulVec hA v]
+    · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_of_pow_mulVec_pow_mulVec_eq_qInt hA v]
       simpa using hv
   rw [succ_nsmul, ← hk, hneg, neg_add_cancel]
 
