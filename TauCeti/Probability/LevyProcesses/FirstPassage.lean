@@ -30,7 +30,8 @@ above its starting point `0` immediately, that is, `τ 0 = 0` almost surely.
 If `τ b` is finite, then `Y` is at least `b` at time `τ b`. By the strong Markov property, the time
 that it needs after `τ b` to pass above `b + a` is stochastically at most `τ a`. So the probability
 of `τ b + ε < τ (b + a)` is at most that of `ε < τ a`. If `τ 0 = 0` almost surely, the latter tends
-to `0` as `a` decreases to `0`, so `τ` is almost surely left-continuous at every given level.
+to `0` as `a` decreases to `0`, for every fixed `ε > 0`, so `τ` is almost surely left-continuous at
+every given level.
 
 By a zero-one law, `τ 0 = 0` has probability `0` or `1`. It has probability `1` if `P (0 < Y t)`
 does not tend to `0` as `t` decreases to `0`, for instance if `Y t` has a symmetric law without
@@ -90,7 +91,7 @@ theorem measure_firstPassage_add_lt_le (hY : IsLevyProcessInLaw (fun t ω ↦ Y 
       rw [Cadlag.map_apply _ (by fun_prop), Cadlag.shift_apply]
     have hZY : IdentDistrib Z Y P P := hY.identDistrib_cadlag_strongMarkov hℱ
       (fun _ _ ↦ hY.hasIndepIncrements.indep_comap_sub_natural hsm hY.ae_eval_zero) hσ
-      (.of_forall hfin) hZ
+      (.of_forall hfin) fun t ↦ .of_forall (hZ · t)
     have hlaw : P {ω | ε < (Z ω).firstPassage a} = P {ω | ε < (Y ω).firstPassage a} :=
       hZY.measure_mem_eq (s := {x | ε < x.firstPassage a})
         (measurableSet_lt measurable_const (Cadlag.measurable_firstPassage a))

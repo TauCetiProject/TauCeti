@@ -40,7 +40,8 @@ equal to the level there if it starts at most at the level and does not jump upw
 At the passage time the path always equals its running supremum.
 
 The passage time is a Borel function on the Skorokhod space, and a stopping time for the
-right-continuous hull of every filtration to which the coordinate process is adapted. As a
+right-continuous hull of every filtration to which the coordinate process is adapted; the same holds
+for the passage time of a random càdlàg path adapted to a filtration. As a
 functional on the Skorokhod space with its J1 topology, it is upper semicontinuous at every path,
 like the hitting time of any open set, and continuous exactly at the paths whose supremum over each
 `[0, s]` with `s` before the passage time is strictly below the level. This condition excludes the
@@ -72,9 +73,8 @@ As a function of the level, the passage time is nondecreasing and right-continuo
 * `TauCeti.Cadlag.firstPassage_add_le_add`: a bound for the passage time above `b + a` by the
   passage time above `a` of the path restarted at a time where it is at least `b`.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
-* `MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage`,
-  `TauCeti.Cadlag.isStoppingTime_firstPassage`: the stopping-time property, for random càdlàg paths
-  and for the coordinate process.
+* `MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage`: the stopping-time property, for random
+  càdlàg paths.
 * `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
   an open set, for càdlàg paths in any pseudo-extended-metric space.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
@@ -264,7 +264,10 @@ theorem measurable_firstPassage (a : ℝ) : Measurable (firstPassage a) :=
   measurable_firstPassage₂.comp (measurable_const.prodMk measurable_id)
 
 /-- The first-passage time of a random càdlàg path `Y` above a level is a stopping time for the
-right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted. -/
+right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted, for instance
+the canonical filtration when `Y` is the identity of the Skorokhod space, that is, for the
+coordinate process. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree
+on `[0, 1]`, but only the first passes above `1` by time `1`. -/
 theorem _root_.MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
     (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
@@ -273,16 +276,6 @@ theorem _root_.MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage {Ω : Ty
   exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
     (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
     isOpen_Ioi 0
-
-/-- The first-passage time is a stopping time for the right-continuous hull `ℱ.rightCont` of
-every filtration `ℱ` to which the coordinate process is adapted, for instance the canonical
-filtration. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree on
-`[0, 1]`, but only the first passes above `1` by time `1`. -/
-theorem isStoppingTime_firstPassage
-    {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
-    (hℱ : Adapted ℱ fun t (w : Cadlag ℝ) ↦ w t) (a : ℝ) :
-    IsStoppingTime ℱ.rightCont (firstPassage a) :=
-  hℱ.isStoppingTime_cadlag_firstPassage a
 
 /-! ### Continuity on the Skorokhod space -/
 
@@ -350,7 +343,7 @@ theorem continuousAt_firstPassage_iff :
 
 /-- The first-passage time above the starting point `x 0` of a path is J1-continuous at `x` exactly
 when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times. -/
-theorem continuousAt_firstPassage_apply_zero_iff :
+@[simp] theorem continuousAt_firstPassage_apply_zero_iff :
     ContinuousAt (firstPassage (x 0)) x ↔ firstPassage (x 0) x = 0 := by
   rw [continuousAt_firstPassage_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩

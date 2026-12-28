@@ -70,13 +70,7 @@ theorem tendstoInDistribution_stepPath_cauchyMeasure
   have hiid := (cauchyMeasure 0 1).isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have h : TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ (∑ i ∈ range n, ω i - 0) / n) atTop id
       (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1) (cauchyMeasure 0 1) := by
-    refine (tendstoInDistribution_const aemeasurable_id).congr_map (fun n ↦ by fun_prop)
-      aemeasurable_id ?_ rfl
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    have := NeZero.mk hn
-    have havg := (hiid.iIndepFun.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
-      fun i : Fin n ↦ hiid.hasLaw i
-    simpa [Finset.sum_range, div_eq_inv_mul] using havg.map_eq.symm
+    simpa using hiid.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure hiid.hasLaw
   simpa using hiid.iIndepFun.tendstoInDistribution_stepPath_levy (hiid.identDistrib · 0) h hY hY1
 
 /-- **First-passage times of the Cauchy walk.** The first `j` with `S j / n > u`, divided by `n`,
