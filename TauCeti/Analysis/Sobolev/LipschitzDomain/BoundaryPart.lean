@@ -327,15 +327,18 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
   -- The model-space characterization needs an inner product on the space modelling the interfaces
   -- of `B`. A nontrivial `B` supplies one, through its isometry with `E`; otherwise use `ℝ`.
   rcases isAdmissibleBaseRegion_iff.1 hB with h0 | h0 | ⟨f, -, -, -, -⟩
-  on_goal 1 => refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-    (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inl h0)) _).2 ?_
-  on_goal 2 => refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-    (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inr (Or.inl h0))) _).2 ?_
+  on_goal 1 => refine
+    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+      (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inl h0)) _).2 ?_
+  on_goal 2 => refine
+    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+      (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inr (Or.inl h0))) _).2 ?_
   on_goal 3 =>
     let _ : InnerProductSpace ℝ E' := .ofLinearIsometry f.symmInr
     have _ : FiniteDimensional ℝ E' := f.finiteDimensional_snd
     borelize E'
-    refine (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+    refine
+    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
       hp h.lipschitzWith hB _).2 ?_
   all_goals
   simpa only [W1p.lipschitzChartTrace_apply] using

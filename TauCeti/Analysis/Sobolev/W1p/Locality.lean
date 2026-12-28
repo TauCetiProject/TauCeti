@@ -59,9 +59,10 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] {σ : Measure F} {ψ : F → ℝ} {M : ℝ} {U : Set F}
 
 /-- **A boundary-value operator commutes with smooth bounded multiplication.** Let `T` be a
-continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u` represented by a
-function `f` continuous on `closure Ω` to `f`; this forces `σ` to be carried by `closure Ω`. If the
-restrictions to `Ω` of test functions on the whole space are dense in `W^{1,p}(Ω)`, then
+continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u`
+represented by a function `f` continuous on `closure Ω` to `f`; this forces `σ` to be carried by
+`closure Ω`. If the restrictions to `Ω` of test functions on the whole space are dense in
+`W^{1,p}(Ω)`, then
 `T (ψ u) = ψ T u` almost everywhere for `σ`, for every smooth `ψ` bounded together with its gradient
 on `Ω`. The trace operators of bounded Lipschitz domains are such operators. The density argument
 is adapted from the flat version `TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in
