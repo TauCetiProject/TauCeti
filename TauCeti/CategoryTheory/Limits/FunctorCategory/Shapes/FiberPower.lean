@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
 public import Mathlib.CategoryTheory.Limits.Shapes.Multiequalizer
 public import Mathlib.CategoryTheory.Limits.Types.Limits
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Yoneda
+
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Types.Multiequalizer
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Types.Basic
 
 /-!
 # Fibre powers of natural transformations between Type-valued functors
@@ -25,6 +32,14 @@ Projections (`Multiequalizer.ι`), compatibility (`Multiequalizer.condition`), l
 directly by Mathlib's `Multiequalizer` API. We add functorial index reindexing
 (`TauCeti.CategoryTheory.Limits.fiberPower.reindex`) and the concrete evaluation equivalence
 (`TauCeti.CategoryTheory.Limits.fiberPowerObjEquiv`) for Čech-type fibre powers `E ×_Y ⋯ ×_Y E`.
+
+For an index type in `Type` the lifts to a larger universe can be dropped: `fiberPower.proj p j` is
+the projection to `E` itself. Fibre powers are iterated fibre products
+(`isPullback_fiberPower_reindex_castSucc`), so a property of maps stable under base change and
+composition passes from `p` to the maps from its fibre powers to `Y`
+(`CategoryTheory.MorphismProperty.whiskerLeft_fiberPower_proj_comp`). As a functor of the map `p`,
+the fibre power of a map of sets is corepresentable
+(`isCorepresentable_fiberPower_leftToRight`), and so commutes with limits.
 
 ## References
 
@@ -153,5 +168,118 @@ theorem fiberPowerObjEquiv_reindex_app_val (p : E ⟶ Y) {J J' : Type w'} (σ : 
   Multiequalizer.hom_ext (fiberPowerIndex p J₃) _ _ fun (j : J₃) ↦ by
     simp only [reindex_ι, Function.comp_apply, Category.assoc]
     exact (fiberPower.reindex_ι p σ (τ j)).symm
+
+section Projections
+
+variable {B : Type u} [Category.{v} B] {E Y : B ⥤ Type w}
+
+/-- The `j`-th projection `E ×_Y ⋯ ×_Y E ⟶ E` of a fibre power indexed by `J : Type`: the
+`Multiequalizer.ι` of `fiberPowerIndex p J`, without the lift of `E` along `uliftFunctor`. -/
+noncomputable def fiberPower.proj (p : E ⟶ Y) {J : Type} (j : J) : fiberPower p J ⟶ E where
+  app A := ↾fun x ↦ (fiberPowerObjEquiv p J A x).val j
+  naturality _ _ g := by ext x; exact fiberPowerObjEquiv_map_val p J g x j
+
+/-- The `j`-th projection takes the `j`-th entry of a family of points. -/
+@[simp]
+theorem fiberPower.proj_app_apply (p : E ⟶ Y) {J : Type} (j : J) (A : B)
+    (x : (fiberPower p J).obj A) :
+    (fiberPower.proj p j).app A x = (fiberPowerObjEquiv p J A x).val j :=
+  (rfl)
+
+/-- The entries of a point of a fibre power of `p` have the same image under `p`. -/
+@[reassoc]
+theorem fiberPower.condition (p : E ⟶ Y) {J : Type} (i j : J) :
+    fiberPower.proj p i ≫ p = fiberPower.proj p j ≫ p := by
+  ext A x
+  exact (fiberPowerObjEquiv p J A x).property i j
+
+/-- Reindexing along `σ` followed by the `j`-th projection is the `σ j`-th projection. -/
+@[reassoc (attr := simp)]
+theorem fiberPower.reindex_proj (p : E ⟶ Y) {J J' : Type} (σ : J' → J) (j : J') :
+    fiberPower.reindex p σ ≫ fiberPower.proj p j = fiberPower.proj p (σ j) := by
+  ext A x
+  exact fiberPowerObjEquiv_reindex_app_val p σ A x j
+
+/-- The `(k + 2)`-fold fibre power is the fibre product over `Y` of the `(k + 1)`-fold one, formed
+by the first `k + 1` entries, and of `E`, the last entry. -/
+theorem isPullback_fiberPower_reindex_castSucc (p : E ⟶ Y) (k : ℕ) :
+    IsPullback (fiberPower.reindex p (Fin.castSucc : Fin (k + 1) → Fin (k + 2)))
+      (fiberPower.proj p (Fin.last (k + 1))) (fiberPower.proj p (0 : Fin (k + 1)) ≫ p) p := by
+  refine IsPullback.of_forall_isPullback_app fun A ↦ (Types.isPullback_iff _ _ _ _).2
+    ⟨?_, fun x y h ↦ (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun j ↦ ?_)),
+      fun x e h ↦ ?_⟩
+  · exact congr_app ((fiberPower.reindex_proj_assoc p Fin.castSucc (0 : Fin (k + 1)) p).trans
+      (fiberPower.condition p _ _)) A
+  · induction j using Fin.lastCases with
+    | last => exact h.2
+    | cast j =>
+      rw [← fiberPowerObjEquiv_reindex_app_val, ← fiberPowerObjEquiv_reindex_app_val, h.1]
+  · let z := fiberPowerObjEquiv p _ A x
+    have hz (i : Fin (k + 1)) : p.app A (z.val i) = p.app A e := (z.property i 0).trans h
+    let e' : { f : Fin (k + 2) → E.obj A // ∀ i j, p.app A (f i) = p.app A (f j) } :=
+      ⟨Fin.snoc (α := fun _ ↦ E.obj A) z.val e, fun i j ↦ by
+        induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp [hz]⟩
+    refine ⟨(fiberPowerObjEquiv p _ A).symm e',
+      (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun j ↦ ?_)), ?_⟩
+    · rw [fiberPowerObjEquiv_reindex_app_val, Equiv.apply_symm_apply]
+      exact Fin.snoc_castSucc (α := fun _ ↦ E.obj A) _ _ _
+    · rw [fiberPower.proj_app_apply, Equiv.apply_symm_apply]
+      exact Fin.snoc_last (α := fun _ ↦ E.obj A) _ _
+
+/-- The projection from a fibre power with one factor is an isomorphism. -/
+instance (p : E ⟶ Y) {J : Type} [Unique J] (j : J) : IsIso (fiberPower.proj p j) := by
+  rw [FunctorToTypes.isIso_iff_bijective]
+  refine fun A ↦
+    ⟨fun x y h ↦ (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun i ↦ ?_)), fun e ↦
+      ⟨(fiberPowerObjEquiv p _ A).symm ⟨fun _ ↦ e, fun _ _ ↦ rfl⟩, by simp⟩⟩
+  rw [Subsingleton.elim i j]
+  exact h
+
+/-- Let `W` be a property of maps of functors `C ⥤ Type w` stable under base change and composition,
+and `X : C ⥤ B`. If `p : E ⟶ Y` has `W` after restriction along `X`, so has the map
+`E ×_Y ⋯ ×_Y E ⟶ Y` from every fibre power of `p` with at least one factor. -/
+theorem _root_.CategoryTheory.MorphismProperty.whiskerLeft_fiberPower_proj_comp
+    {C : Type*} [Category* C] (W : MorphismProperty (C ⥤ Type w)) [W.IsStableUnderBaseChange]
+    [W.IsStableUnderComposition] (X : C ⥤ B) (p : E ⟶ Y) (hp : W (Functor.whiskerLeft X p))
+    {k : ℕ} (j : Fin (k + 1)) :
+    W (Functor.whiskerLeft X (fiberPower.proj p j ≫ p)) := by
+  rw [fiberPower.condition p j 0]
+  induction k with
+  | zero =>
+    rw [Functor.whiskerLeft_comp]
+    have : IsIso (Functor.whiskerLeft X (fiberPower.proj p (0 : Fin 1))) :=
+      inferInstanceAs (IsIso (((Functor.whiskeringLeft C B (Type w)).obj X).map _))
+    exact (W.cancel_left_of_respectsIso _ _).2 hp
+  | succ k ih =>
+    have h := W.comp_mem _ _ (W.of_isPullback ((isPullback_fiberPower_reindex_castSucc p k).map
+      ((Functor.whiskeringLeft C B (Type w)).obj X)).flip hp) (ih 0)
+    rwa [Functor.whiskeringLeft_obj_map, ← Functor.whiskerLeft_comp, fiberPower.reindex_proj_assoc]
+      at h
+
+/-- The `J`-fold fibre power of a map of sets, as a functor of the map, is corepresented by the map
+from `J` to a point: a map from it to `f` is a family of points of the source of `f` with the same
+image. In particular it preserves limits. -/
+instance isCorepresentable_fiberPower_leftToRight (J : Type) [Nonempty J] :
+    (fiberPower (Arrow.leftToRight (C := Type w)) J).IsCorepresentable := by
+  let K : Arrow (Type w) := Arrow.mk (↾fun _ : ULift.{w} J ↦ PUnit.unit.{w + 1})
+  let j₀ : J := Classical.arbitrary J
+  let e (f : Arrow (Type w)) : (K ⟶ f) ≃ { e : J → Arrow.leftFunc.obj f //
+      ∀ i j : J, Arrow.leftToRight.app f (e i) = Arrow.leftToRight.app f (e j) } :=
+    { toFun g := ⟨fun j ↦ g.left ⟨j⟩, fun i j ↦
+        (ConcreteCategory.congr_hom g.w ⟨i⟩).trans (ConcreteCategory.congr_hom g.w ⟨j⟩).symm⟩
+      invFun e := Arrow.homMk (↾fun j ↦ e.val j.down) (↾fun _ ↦ f.hom (e.val j₀))
+        (by ext j; exact e.property _ _)
+      left_inv g := by
+        ext x
+        · rfl
+        · exact ConcreteCategory.congr_hom g.w ⟨j₀⟩
+      right_inv _ := rfl }
+  refine ⟨K, ⟨{ homEquiv := fun {f} ↦ (e f).trans (fiberPowerObjEquiv Arrow.leftToRight J f).symm,
+                homEquiv_comp := fun {f f'} g h ↦ ?_ }⟩⟩
+  refine (fiberPowerObjEquiv _ J f').injective (Subtype.ext (funext fun j ↦ ?_))
+  rw [fiberPowerObjEquiv_map_val]
+  simp [e]
+
+end Projections
 
 end TauCeti.CategoryTheory.Limits

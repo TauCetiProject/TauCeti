@@ -22,6 +22,8 @@ types preserves filtered colimits indexed by categories in `Type`, for instance 
 ## Main declarations
 
 * `TauCeti.AddCommGrpCat.isColimitOfJointlySurjective`: the criterion for additive groups.
+* `TauCeti.AddCommGrpCat.isColimitOfJointlySurjectiveOfEqZero`: over a filtered diagram it is enough
+  that every element vanishing in the apex vanishes deeper in the diagram.
 * `TauCeti.CommGrpCat.isColimitOfJointlySurjective`: the multiplicative criterion, transported
   through `commGroupAddCommGroupEquivalence`.
 * `TauCeti.AddCommGrpCat.preservesFilteredColimitsOfSize_zero_forget`: the forgetful functor from
@@ -92,6 +94,24 @@ noncomputable def isColimitOfJointlySurjective (t : Cocone F)
         ext x
         obtain ⟨j, y, rfl⟩ := hsurj x
         exact (ConcreteCategory.congr_hom (hm j) y).trans (hfac s j y).symm }
+
+/-- A cocone on a filtered diagram of additive commutative groups is colimiting as soon as its legs
+are jointly surjective and every element that vanishes in the apex already vanishes somewhere deeper
+in the diagram. -/
+noncomputable def isColimitOfJointlySurjectiveOfEqZero [IsFiltered J] (t : Cocone F)
+    (hsurj : ∀ x : t.pt, ∃ (j : J) (y : F.obj j), (t.ι.app j).hom y = x)
+    (hzero : ∀ (j : J) (x : F.obj j), (t.ι.app j).hom x = 0 →
+      ∃ (k : J) (f : j ⟶ k), (F.map f).hom x = 0) :
+    IsColimit t :=
+  isColimitOfJointlySurjective t hsurj fun i j x y h ↦ by
+    have hw {i j : J} (f : i ⟶ j) (x : F.obj i) :
+        (t.ι.app j).hom ((F.map f).hom x) = (t.ι.app i).hom x :=
+      ConcreteCategory.congr_hom (t.w f) x
+    -- pass to a common stage, and there apply the hypothesis to the difference
+    obtain ⟨k, f, h'⟩ := hzero (IsFiltered.max i j) ((F.map (IsFiltered.leftToMax i j)).hom x -
+      (F.map (IsFiltered.rightToMax i j)).hom y) (by rw [map_sub, hw, hw, h, sub_self])
+    refine ⟨k, IsFiltered.leftToMax i j ≫ f, IsFiltered.rightToMax i j ≫ f, ?_⟩
+    simpa [sub_eq_zero] using h'
 
 end AddCommGrpCat
 

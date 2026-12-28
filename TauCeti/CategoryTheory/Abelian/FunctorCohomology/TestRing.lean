@@ -53,6 +53,7 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `Hom(B, -)|_Test` bijective at every test ring is corepresented by `B`.
 * `TauCeti.TestRingCat.cohomology Λ Y n`: the cohomology `Hⁿ_Λ(Y)` of a functor on rings, and
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
+* `TauCeti.TestRingCat.cohomologyFunctor Λ n`: the contravariant functor `Y ↦ Hⁿ_Λ(Y)`.
 * `TauCeti.TestRingCat.cohomologyFunctorOfAntitone Λ hV n`: the direct system `a ↦ Hⁿ_Λ(V a)` of
   an antitone family of subfunctors, and `TauCeti.TestRingCat.cohomologyMapFromPreimage Λ hV u n`
   the pull-back `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` along `u : X ⟶ Y`, natural in `a`.
@@ -238,6 +239,20 @@ lemma cohomologyMap_comp (u : X ⟶ Y) (v : Y ⟶ Z) (n : ℕ) :
   rw [AddMonoidHom.comp_apply, cohomologyMap_apply, cohomologyMap_apply, cohomologyMap_apply,
     Functor.whiskerLeft_comp, Functor.whiskerRight_comp, ← Ext.mk₀_comp_mk₀,
     Ext.comp_assoc_of_first_deg_zero]
+
+/-- The cohomology `Y ↦ Hⁿ_Λ(Y)` with its pull-backs, as a contravariant functor on functors on
+rings. -/
+@[expose, simps]
+noncomputable def cohomologyFunctor (n : ℕ) :
+    (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ ⥤ AddCommGrpCat.{t} where
+  obj Y := .of (cohomology.{t} Λ Y.unop n)
+  map f := AddCommGrpCat.ofHom (cohomologyMap Λ f.unop n)
+  map_id Y := by
+    ext : 1
+    exact cohomologyMap_id Λ Y.unop n
+  map_comp f g := by
+    ext : 1
+    exact cohomologyMap_comp Λ g.unop f.unop n
 
 /-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
 restriction maps. -/
