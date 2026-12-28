@@ -219,6 +219,14 @@ theorem projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff [Nontri
     comap_mk_projLineCongruenceSubgroupOf, comap_mk_projLineCongruenceSubgroupOf,
     lineCongruenceSubgroupOf_le_lineCongruenceSubgroupOf_iff i hI]
 
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, the image of `K_H(I)`
+is strictly smaller than the image of `K_{H'}(I)` exactly when `H < H'`. -/
+theorem projLineCongruenceSubgroupOf_lt_projLineCongruenceSubgroupOf_iff [Nontrivial n] (i : n)
+    (hI : I ≤ Ring.jacobson R) {H H' : Subgroup (R ⧸ I)ˣ} :
+    projLineCongruenceSubgroupOf i H < projLineCongruenceSubgroupOf i H' ↔ H < H' := by
+  rw [lt_iff_le_not_ge, projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI,
+    projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI, ← lt_iff_le_not_ge]
+
 /-- **`Γ₁ ⊊ Γ_p` exactly when `p ∣ #(R ⧸ I)ˣ`.** If `I` lies in the Jacobson radical, `n` has at
 least two indices and `(R ⧸ I)ˣ` is finite, the image of `K₁(I)` is strictly smaller than the
 image of `K_H(I)` for `H` the `p`-primary subgroup of `(R ⧸ I)ˣ` exactly when the prime `p` divides
@@ -228,10 +236,8 @@ theorem projLineCongruenceSubgroupOf_bot_lt_projLineCongruenceSubgroupOf_primary
     projLineCongruenceSubgroupOf i (⊥ : Subgroup (R ⧸ I)ˣ) <
         projLineCongruenceSubgroupOf i (CommGroup.primaryComponent (R ⧸ I)ˣ p) ↔
       p ∣ Nat.card (R ⧸ I)ˣ := by
-  rw [lt_iff_le_not_ge, projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI,
-    projLineCongruenceSubgroupOf_le_projLineCongruenceSubgroupOf_iff i hI, le_bot_iff,
-    CommGroup.primaryComponent_eq_bot_iff _ hp]
-  simp
+  rw [projLineCongruenceSubgroupOf_lt_projLineCongruenceSubgroupOf_iff i hI, bot_lt_iff_ne_bot,
+    Ne, CommGroup.primaryComponent_eq_bot_iff _ hp, not_not]
 
 namespace ProjLineCongruenceSubgroup
 
@@ -355,7 +361,9 @@ theorem normalizedDetOf_surjective [Nontrivial n] (i : n) (hI : I ≤ Ring.jacob
   have hyH : (y : ProjGenLinGroup n R) ∈ projLineCongruenceSubgroupOf i H := by
     rw [← Subgroup.mem_subgroupOf, ← comap_normalizedDet, Subgroup.mem_comap, hy]
     exact u.property
-  exact ⟨⟨y, hyH⟩, Subtype.ext hy⟩
+  refine ⟨⟨y, hyH⟩, Subtype.ext ?_⟩
+  rw [coe_normalizedDetOf, ← hy]
+  exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion _ _))
 
 /-- If `I` lies in the Jacobson radical and `n` has at least two indices, the normalized
 determinant identifies the quotient of the image of `K_H(I)` by the image of `K₁(I)` with `H`.
