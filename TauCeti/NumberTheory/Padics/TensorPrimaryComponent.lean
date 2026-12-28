@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -47,8 +48,6 @@ of its localization at `p`.
   equivalence for groups of finite exponent, natural in the group. In multiplicative notation,
   the underlying element of the image of `1 ⊗ x` is `TauCeti.pPart p x`.
 * `AddMonoidHom.primaryComponent`: the induced linear map on primary components.
-* `TauCeti.AddCommGroup.tmul_eq_zero_of_nsmul_eq_zero`: an element killed by an integer prime to
-  `p` vanishes in `ℤ_p ⊗[ℤ] A`.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
   scalar acts through its truncation modulo `p ^ N`.
 
@@ -82,15 +81,6 @@ private theorem exists_idempotent_data (hA : AddMonoid.ExponentExists A) :
   refine ⟨N, m, v * m, hm, fun x ↦ hd ▸ AddMonoid.exponent_nsmul_eq_zero x, ⟨-u, ?_⟩,
     dvd_mul_left _ _⟩
   linear_combination huv
-
-/-- An element killed by a natural number prime to `p` vanishes after scalar extension to
-`ℤ_p`, because that number is a unit of `ℤ_p`. -/
-theorem tmul_eq_zero_of_nsmul_eq_zero {m : ℕ} (hm : ¬p ∣ m) {y : A} (hy : m • y = 0)
-    (a : ℤ_[p]) : a ⊗ₜ[ℤ] y = 0 := by
-  obtain ⟨u, hu⟩ := PadicInt.isUnit_natCast_iff.mpr hm
-  have ha : a = (m : ℤ) • (a * ↑u⁻¹) := by
-    rw [zsmul_eq_mul, Int.cast_natCast, ← hu, mul_left_comm, Units.mul_inv, mul_one]
-  rw [ha, smul_tmul, natCast_zsmul, hy, tmul_zero]
 
 /-- On an element killed by `p ^ N`, a `p`-adic scalar acts through its truncation modulo
 `p ^ N`. -/
@@ -187,7 +177,7 @@ private theorem exists_mem_primaryComponent_one_tmul_eq (t : ℤ_[p] ⊗[ℤ] A)
       ⟨N, by rwa [← natCast_zsmul, Nat.cast_pow]⟩) _, ?_⟩
     -- The prime-to-`p` part `x - c • x` is killed by `m`, a unit of `ℤ_p`.
     have hrest : a ⊗ₜ[ℤ] (x - c • x) = 0 := by
-      refine tmul_eq_zero_of_nsmul_eq_zero hm ?_ a
+      refine tmul_eq_zero_of_nsmul_eq_zero (PadicInt.isUnit_natCast_iff.mpr hm) ?_ a
       obtain ⟨j, hj⟩ := hc
       have hA' : ((p : ℤ) ^ N * m) • x = 0 := by exact_mod_cast hA x
       have hc' : c = (p : ℤ) ^ N * j + 1 := by linear_combination hj
@@ -312,7 +302,8 @@ theorem coe_primaryComponentProj_ofMul (x : G) :
     rw [← ofMul_pow, ofMul_eq_zero, ← orderOf_pPart, pow_orderOf_eq_one]
   have hfree : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pFreePart p x) = 0 := by
     have hx := ne_zero_of_dvd_ne_zero (NeZero.ne _) (Monoid.order_dvd_exponent x)
-    apply tmul_eq_zero_of_nsmul_eq_zero (not_dvd_orderOf_pFreePart hp.out hx)
+    apply tmul_eq_zero_of_nsmul_eq_zero
+      (PadicInt.isUnit_natCast_iff.mpr (not_dvd_orderOf_pFreePart hp.out hx))
     rw [← ofMul_pow, pow_orderOf_eq_one, ofMul_one]
   have heq : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul x =
       (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pPart p x) := by
