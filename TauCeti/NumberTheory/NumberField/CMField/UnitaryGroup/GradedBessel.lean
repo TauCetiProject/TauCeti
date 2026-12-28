@@ -248,17 +248,6 @@ theorem coe_finiteGradedCoords_of_indexEquiv_eq_trans
   rw [coe_finiteGradedCoords, coe_finiteGradedCoords, h, submatrix_submatrix]
   rfl
 
-/-- The graded Bessel group does not see a relabelling of the block `X`: its defining condition
-concerns only the columns of the string vectors. -/
-private theorem mem_gradedBesselGroup_iff_of_eq_submatrix {R : Type*} [CommRing R] [StarRing R]
-    {N : R} {g : unitaryGroupOf (gradedGram X m N)} {g' : unitaryGroupOf (gradedGram X' m N)}
-    (h : g'.val.val = g.val.val.submatrix
-      (e.sumCongr (Equiv.refl _)).symm (e.sumCongr (Equiv.refl _)).symm) :
-    g' ∈ gradedBesselGroup X' m N ↔ g ∈ gradedBesselGroup X m N := by
-  simp only [mem_gradedBesselGroup_iff, h, ← (e.sumCongr (Equiv.refl (Fin m))).forall_congr_right]
-  refine forall₂_congr fun i b ↦ ?_
-  rcases i with i | i <;> simp [Matrix.one_apply]
-
 /-- **The adelic Bessel group does not depend on the labelling of the definite block**, nor on the
 constant `c`: two gradings of the same Gram matrix whose identifications differ by a bijection
 `e : X ≃ X'` of the blocks have the same Bessel group. -/

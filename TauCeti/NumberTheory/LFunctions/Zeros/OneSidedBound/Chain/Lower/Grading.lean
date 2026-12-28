@@ -43,11 +43,10 @@ is the chain idele (`TauCeti.OneSidedBound.AdmissibleData.chainIdele`).
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.lowerChainConst_def`: the defining equation of `c_Y`, at
+  the chosen generator `δ_E`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_lowerChainConst_eq`: the defining formula of `c_Y`,
   with the properties of `δ_E`.
-* `TauCeti.OneSidedBound.AdmissibleData.valued_neg_inv_mul_mul_eq_chainIdele_mul_star`: for any
-  generator `δ` of the absolute different of `E`, `-(W.j * (p₀ * p₁ * δ))⁻¹` has the valuations of
-  `a ā`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainConst_ne_zero`,
   `TauCeti.OneSidedBound.AdmissibleData.complexConj_lowerChainConst`,
   `TauCeti.OneSidedBound.AdmissibleData.valued_lowerChainConst`: `c_Y` is nonzero, fixed by complex
@@ -94,33 +93,6 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-! ### The constant of the gradings -/
 
-/-- For any generator `δ` of the absolute different of `E`, the element
-`-(W.j * (p₀ * p₁ * δ))⁻¹` has the same valuation as `a ā` at every finite place `w`. -/
-theorem valued_neg_inv_mul_mul_eq_chainIdele_mul_star (W : WeilData (P.hostCMType (22 * D.e)))
-    {δ : 𝓞 E} (hδ : differentIdeal ℤ (𝓞 E) = Ideal.span {δ}) (w : HeightOneSpectrum (𝓞 E)) :
-    Valued.v (algebraMap E 𝔸ᶠ[E] (-(W.j * ((D.p₀ : E) * D.p₁ * (δ : E)))⁻¹) w) =
-      Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w) := by
-  have hlhs : Valued.v (algebraMap E 𝔸ᶠ[E] (-(W.j * ((D.p₀ : E) * D.p₁ * (δ : E)))⁻¹) w) =
-      (w.valuation E W.j * (w.valuation E ((D.p₀ : E) * D.p₁) * w.valuation E (δ : E)))⁻¹ := by
-    rw [FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.valuedAdicCompletion_eq_valuation',
-      Valuation.map_neg, map_inv₀, map_mul, map_mul]
-  rw [hlhs]
-  refine inv_eq_of_mul_eq_one_right ?_
-  calc
-    w.valuation E W.j * (w.valuation E ((D.p₀ : E) * D.p₁) * w.valuation E (δ : E)) *
-        Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w)
-      = w.valuation E W.j *
-          (Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w) *
-            w.valuation E ((D.p₀ : E) * D.p₁)) * w.valuation E (δ : E) := by
-          ac_rfl
-    _ = w.valuation E W.j * Valued.v (((W.α : 𝔸ᶠ[E]) * star (W.α : 𝔸ᶠ[E])) w) *
-          w.valuation E (δ : E) := by
-          rw [D.valued_weilData_α_mul_star W w]
-    _ = Valued.v ((W.scaleIdele : 𝔸ᶠ[E]) w) * w.valuation E (δ : E) := by
-          simp [WeilData.coe_scaleIdele, FiniteAdeleRing.mul_apply, map_mul,
-            FiniteAdeleRing.algebraMap_apply, mul_assoc]
-    _ = 1 := W.valued_scaleIdele_mul_valuation_eq_one hδ w
-
 /-- **The grading constant `c_Y = -(W.j * M * δ_E)⁻¹`** of the lower spaces `Y_j` with `j ≤ m - 1`,
 the same for all these stages, where `m = 2 ^ D.e`, `M = p₀ p₁` and `δ_E` is a purely imaginary
 generator of the absolute different of `E`. The terminal space `Y_m` is graded with the constant `1`
@@ -132,6 +104,13 @@ The generator `δ_E` is a choice, whose properties are recorded with the definin
 noncomputable def lowerChainConst (W : WeilData (P.hostCMType (22 * D.e))) : E :=
   -(W.j * ((D.p₀ : E) * D.p₁ *
     ((P.exists_differentIdeal_hostField_eq_span (22 * D.e)).choose : E)))⁻¹
+
+/-- The defining equation of `c_Y`, at the generator `δ_E` chosen from
+`TauCeti.OneSidedBound.Parameters.exists_differentIdeal_hostField_eq_span`. -/
+theorem lowerChainConst_def (W : WeilData (P.hostCMType (22 * D.e))) :
+    D.lowerChainConst W = -(W.j * ((D.p₀ : E) * D.p₁ *
+      ((P.exists_differentIdeal_hostField_eq_span (22 * D.e)).choose : E)))⁻¹ :=
+  (rfl)
 
 /-- **The defining formula of `c_Y`**: there is a generator `δ` of the absolute different of `E`,
 the same for all Weil data `W`, with `c_Y = -(W.j * (p₀ * p₁ * δ))⁻¹`. It is negated by complex
@@ -145,9 +124,10 @@ theorem exists_lowerChainConst_eq :
       ∀ W : WeilData (P.hostCMType (22 * D.e)),
         D.lowerChainConst W = -(W.j * ((D.p₀ : E) * D.p₁ * (δ : E)))⁻¹ :=
   have h := (P.exists_differentIdeal_hostField_eq_span (22 * D.e)).choose_spec
-  ⟨_, h.1, h.2.1, h.2.2, fun _ ↦ rfl⟩
+  ⟨_, h.1, h.2.1, h.2.2, D.lowerChainConst_def⟩
 
 /-- The grading constant `c_Y` is nonzero. -/
+@[simp]
 theorem lowerChainConst_ne_zero (W : WeilData (P.hostCMType (22 * D.e))) :
     D.lowerChainConst W ≠ 0 := by
   obtain ⟨δ, hδ, -, -, hc⟩ := D.exists_lowerChainConst_eq

@@ -124,13 +124,14 @@ theorem besselLeviSection_reindexEquivOfEq {X' : Type*} [Fintype X'] [DecidableE
     (h : Y'.indexEquiv = Y.indexEquiv.trans (e.sumCongr (Equiv.refl _)))
     (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :
     V.besselLeviSection Y' (reindexEquivOfEq E e (Pi.one_comp _) a) = V.besselLeviSection Y a := by
+  have hsymm : ⇑(e.sumCongr (Equiv.refl (Fin m))).symm = Sum.map e.symm id := rfl
   refine V.ext_gradedCoords Y' (unitaryGroupOf.ext ?_) (unitaryGroupOf.ext ?_)
   · rw [V.coe_infiniteGradedCoords_of_indexEquiv_eq_trans Y Y' h (V.besselLeviSection Y a),
-      infiniteGradedCoords_besselLeviSection, infiniteGradedCoords_besselLeviSection]
-    ext (i | i) (k | k) <;> simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.one_apply]
+      infiniteGradedCoords_besselLeviSection, infiniteGradedCoords_besselLeviSection, hsymm]
+    simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.fromBlocks_submatrix_sumMap]
   · rw [V.coe_finiteGradedCoords_of_indexEquiv_eq_trans Y Y' h (V.besselLeviSection Y a),
-      finiteGradedCoords_besselLeviSection, finiteGradedCoords_besselLeviSection]
-    ext (i | i) (k | k) <;> simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.one_apply]
+      finiteGradedCoords_besselLeviSection, finiteGradedCoords_besselLeviSection, hsymm]
+    simp [coe_gradedInclusion, coe_unitaryEquivOfEq, Matrix.fromBlocks_submatrix_sumMap]
 
 /-- The section takes values in `R(𝔸)`. -/
 theorem besselLeviSection_mem_besselGroup (a : adelicUnitaryGroup E (1 : X → ℤˣ)) :

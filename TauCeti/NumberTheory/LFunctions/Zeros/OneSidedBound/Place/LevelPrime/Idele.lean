@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Factorization
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SplitSquarefree
 import TauCeti.NumberTheory.NumberField.CMField.Basic
@@ -85,10 +84,8 @@ theorem isSplitSquarefree_levelIdele :
       w.valuation_of_algebraMap]
     exact (D.intValuation_πN_eq_and_intValuation_conjPlace_πN_eq_one_of_mem hw).1
   valued_of_notMem w hw := by
-    rw [coe_levelIdele, FiniteAdeleRing.algebraMap_apply,
-      HeightOneSpectrum.valuedAdicCompletion_eq_valuation', RingOfIntegers.coe_eq_algebraMap,
-      w.valuation_of_algebraMap]
-    exact HeightOneSpectrum.intValuation_eq_one_iff.mpr
+    rw [coe_levelIdele, FiniteAdeleRing.algebraMap_apply]
+    exact (w.notMem_asIdeal_iff_valued_algebraMap_eq_one (K := E)).mp
       (mt D.mem_levelPrimePlaces_iff.mpr hw)
 
 end TauCeti.OneSidedBound.AdmissibleData

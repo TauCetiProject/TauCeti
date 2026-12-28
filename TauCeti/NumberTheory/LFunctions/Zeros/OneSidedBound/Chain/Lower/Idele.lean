@@ -40,6 +40,9 @@ the auxiliary idele.
 * `TauCeti.OneSidedBound.AdmissibleData.chainIdele_def`: defining quotient of `chainIdele`.
 * `TauCeti.OneSidedBound.AdmissibleData.valued_weilData_α_mul_star`: `α (conj α)` has the
   valuations of `a ā · p₀ p₁`.
+* `TauCeti.OneSidedBound.AdmissibleData.valued_neg_inv_mul_mul_eq_chainIdele_mul_star`: for any
+  generator `δ` of the absolute different of `E`, `-(W.j * (p₀ * p₁ * δ))⁻¹` has the valuations of
+  `a ā`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainScale`: the scale `u_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.coe_chainScale`: underlying finite adele of `chainScale`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainScale_eq_one_of_le`: `u_j = 1` for `m ≤ j`.
@@ -47,8 +50,9 @@ the auxiliary idele.
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/UpperBound/Objects/Rows.lean`, declarations `New.Data.ideleA` and
-`New.Data.latticeScale`, and file `grh/src/New/UpperBound/Seesaw/LevelIdeles.lean`, declaration
-`New.Data.v_alpha_mul_star_eq_ideleA_norm_mul_M`.
+`New.Data.latticeScale`, and file `grh/src/New/UpperBound/Seesaw/LevelIdeles.lean`, declarations
+`New.Data.v_alpha_mul_star_eq_ideleA_norm_mul_M` and
+`New.Data.v_gradingY_genericConst_eq_ideleA_mul_star`.
 -/
 
 public noncomputable section
@@ -90,13 +94,45 @@ theorem valued_weilData_α_mul_star (W : WeilData (P.hostCMType (22 * D.e)))
       D.ringOfIntegersComplexConj_auxiliaryLevelFactor]
   have hnorm : Valued.v (((D.auxiliaryIdele : 𝔸ᶠ[E]) * star (D.auxiliaryIdele : 𝔸ᶠ[E])) w) =
       w.valuation E ((D.p₀ : E) * D.p₁) := by
-    rw [FiniteAdeleRing.mul_apply, map_mul, FiniteAdeleRing.valued_star_apply,
-      D.valued_auxiliaryIdele w, D.valued_auxiliaryIdele w.conjPlace, hconj, ← map_mul,
-      D.auxiliaryLevelFactor_mul, ← w.valuation_of_algebraMap (K := E)]
-    simp only [map_mul, map_natCast]
+    simp only [FiniteAdeleRing.mul_apply, map_mul, FiniteAdeleRing.valued_star_apply,
+      D.valued_auxiliaryIdele, hconj]
+    calc
+      w.intValuation D.auxiliaryLevelFactor *
+          w.intValuation (algebraMap (𝓞 P.baseField) (𝓞 E) D.πM)
+        = w.intValuation ((D.p₀ : 𝓞 E) * D.p₁) := by
+          rw [← map_mul, D.auxiliaryLevelFactor_mul]
+      _ = w.valuation E (D.p₀ : E) * w.valuation E (D.p₁ : E) := by
+          simp [← w.valuation_of_algebraMap (K := E)]
   rw [hα, star_mul, star_star, ← hnorm, ← map_mul, ← FiniteAdeleRing.mul_apply]
   congr 2
   ring
+
+/-- For any generator `δ` of the absolute different of `E`, the element
+`-(W.j * (p₀ * p₁ * δ))⁻¹` has the same valuation as `a ā` at every finite place `w`. -/
+theorem valued_neg_inv_mul_mul_eq_chainIdele_mul_star (W : WeilData (P.hostCMType (22 * D.e)))
+    {δ : 𝓞 E} (hδ : differentIdeal ℤ (𝓞 E) = Ideal.span {δ}) (w : HeightOneSpectrum (𝓞 E)) :
+    Valued.v (algebraMap E 𝔸ᶠ[E] (-(W.j * ((D.p₀ : E) * D.p₁ * (δ : E)))⁻¹) w) =
+      Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w) := by
+  have hlhs : Valued.v (algebraMap E 𝔸ᶠ[E] (-(W.j * ((D.p₀ : E) * D.p₁ * (δ : E)))⁻¹) w) =
+      (w.valuation E W.j * (w.valuation E ((D.p₀ : E) * D.p₁) * w.valuation E (δ : E)))⁻¹ := by
+    rw [FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.valuedAdicCompletion_eq_valuation',
+      Valuation.map_neg, map_inv₀, map_mul, map_mul]
+  rw [hlhs]
+  refine inv_eq_of_mul_eq_one_right ?_
+  calc
+    w.valuation E W.j * (w.valuation E ((D.p₀ : E) * D.p₁) * w.valuation E (δ : E)) *
+        Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w)
+      = w.valuation E W.j *
+          (Valued.v (((D.chainIdele W : 𝔸ᶠ[E]) * star (D.chainIdele W : 𝔸ᶠ[E])) w) *
+            w.valuation E ((D.p₀ : E) * D.p₁)) * w.valuation E (δ : E) := by
+          ac_rfl
+    _ = w.valuation E W.j * Valued.v (((W.α : 𝔸ᶠ[E]) * star (W.α : 𝔸ᶠ[E])) w) *
+          w.valuation E (δ : E) := by
+          rw [D.valued_weilData_α_mul_star W w]
+    _ = Valued.v ((W.scaleIdele : 𝔸ᶠ[E]) w) * w.valuation E (δ : E) := by
+          simp [WeilData.coe_scaleIdele, FiniteAdeleRing.mul_apply, map_mul,
+            FiniteAdeleRing.algebraMap_apply, mul_assoc]
+    _ = 1 := W.valued_scaleIdele_mul_valuation_eq_one hδ w
 
 /-- The scale `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, where `a` is the chain
 idele and `m - j` is truncated natural subtraction (so `u_j = 1` for `m ≤ j`). -/

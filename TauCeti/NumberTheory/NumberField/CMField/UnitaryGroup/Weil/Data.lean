@@ -265,12 +265,18 @@ theorem valued_scaleIdele_mul_valuation_eq_one {δ : 𝓞 E}
   have hδ_ne : (δ : E) ≠ 0 := algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) hδ
   let uδ : (FiniteAdeleRing (𝓞 E) E)ˣ := unitEmbedding (𝓞 E) E (Units.mk0 (δ : E) hδ_ne)
   have hprod : toFractionalIdeal (W.scaleIdele * uδ) = 1 := by
+    have hdiff : FractionalIdeal.spanSingleton (𝓞 E)⁰ (δ : E) =
+        (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))⁻¹ := by
+      rw [← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (B := 𝓞 E) E, hδ,
+        FractionalIdeal.coeIdeal_span_singleton]
     refine Units.ext ?_
-    rw [map_mul, W.toFractionalIdeal_scaleIdele, toFractionalIdeal_unitEmbedding, Units.val_mul,
-      Units.val_mk0, Units.val_one, coe_toPrincipalIdeal, Units.val_mk0,
-      RingOfIntegers.coe_eq_algebraMap, ← FractionalIdeal.coeIdeal_span_singleton, ← hδ,
-      coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (B := 𝓞 E) E,
-      mul_inv_cancel₀ (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)]
+    calc
+      ((toFractionalIdeal (W.scaleIdele * uδ) : (FractionalIdeal (𝓞 E)⁰ E)ˣ) :
+          FractionalIdeal (𝓞 E)⁰ E)
+        = FractionalIdeal.dual ℤ ℚ 1 * FractionalIdeal.spanSingleton (𝓞 E)⁰ (δ : E) := by
+          simp [uδ, W.toFractionalIdeal_scaleIdele, toFractionalIdeal_unitEmbedding]
+      _ = 1 := by
+          rw [hdiff, mul_inv_cancel₀ (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)]
   simpa [uδ, FiniteAdeleRing.mul_apply, unitEmbedding_apply, FiniteAdeleRing.algebraMap_apply,
     HeightOneSpectrum.valuedAdicCompletion_eq_valuation', -coe_scaleIdele]
     using adicOrd_eq_zero_iff.mp (toFractionalIdeal_eq_one_iff.mp hprod w)
