@@ -12,7 +12,6 @@ public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.InformationTheory.KullbackLeibler.SmoothVariational
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
@@ -66,7 +65,7 @@ of `γ` by `G_t` gives the inequality for every bounded measurable `f`.
 
 public section
 
-open Filter InformationTheory Laplacian MeasureTheory ProbabilityTheory Set Topology
+open Filter InformationTheory MeasureTheory ProbabilityTheory Set Topology
 open scoped ContDiff ENNReal Gradient RealInnerProductSpace
 
 namespace TauCeti.Probability
@@ -270,7 +269,7 @@ private theorem exp_mul_log_integral_exp_ouSemigroup_le_of_hasCompactSupport
     Real.exp (-2 * t) *
         Real.log (∫ x, Real.exp (Real.exp (2 * t) * ouSemigroup t f x) ∂γ) ≤
       Real.log (∫ x, Real.exp (f x) ∂γ) := by
-  obtain ⟨C, hC⟩ := exists_bounds_of_hasCompactSupport hf hfc
+  obtain ⟨C, hC⟩ := hf.exists_bounds_ouGenerator_of_hasCompactSupport hfc
   have hC₀ (x) := (hC x).1
   have hpos (s : ℝ) := partitionFlow_pos hf.continuous hC₀ s
   have hanti : AntitoneOn (fun s ↦ Real.exp (-2 * s) * Real.log (partitionFlow f s)) (Ici 0) := by

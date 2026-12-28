@@ -37,7 +37,7 @@ derivatives alone. On twice differentiable functions `L` is linear.
   twice differentiable functions.
 * `ContDiff.continuous_ouGenerator`: `L f` is continuous for `f` of class `C²`.
 * `TauCeti.Probability.measurable_ouGenerator`: `L f` is measurable for every `f`.
-* `TauCeti.Probability.exists_bounds_of_hasCompactSupport`: a `C²` function of compact support is
+* `ContDiff.exists_bounds_ouGenerator_of_hasCompactSupport`: a `C²` function of compact support is
   bounded together with `Df`, `D²f` and `L f`.
 * `TauCeti.Probability.norm_ouGenerator_le`: `L f` grows at most polynomially when `Df` and `D²f`
   do.
@@ -177,7 +177,8 @@ theorem norm_ouGenerator_le {f : EuclideanSpace ℝ ι → ℝ} {C₁ C₂ : ℝ
 
 /-- A `C²` function of compact support is bounded together with its first two derivatives and its
 image under the generator. -/
-theorem exists_bounds_of_hasCompactSupport {f : EuclideanSpace ℝ ι → ℝ}
+theorem _root_.ContDiff.exists_bounds_ouGenerator_of_hasCompactSupport
+    {f : EuclideanSpace ℝ ι → ℝ}
     (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     ∃ C, ∀ x, |f x| ≤ C ∧ ‖fderiv ℝ f x‖ ≤ C ∧ ‖iteratedFDeriv ℝ 2 f x‖ ≤ C ∧
       |ouGenerator f x| ≤ C := by

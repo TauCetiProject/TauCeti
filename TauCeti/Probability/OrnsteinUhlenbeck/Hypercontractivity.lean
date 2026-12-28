@@ -478,7 +478,8 @@ function. -/
 private theorem exists_isTest {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f) {ε : ℝ}
     (hε : 0 < ε) (hle : ∀ x, ε ≤ f x) (hfc : HasCompactSupport fun x ↦ f x - ε) :
     ∃ b C, IsTest f ε b C := by
-  obtain ⟨C, hC⟩ := exists_bounds_of_hasCompactSupport (hf.sub contDiff_const) hfc
+  obtain ⟨C, hC⟩ :=
+    (hf.sub contDiff_const).exists_bounds_ouGenerator_of_hasCompactSupport hfc
   -- `f - ε` has the derivatives of `f`, and `L f = L (f - ε)`.
   have hD : fderiv ℝ (fun x ↦ f x - ε) = fderiv ℝ f := funext fun x ↦ fderiv_sub_const ε
   have hL (x) : ouGenerator (fun x ↦ f x - ε) x = ouGenerator f x :=
