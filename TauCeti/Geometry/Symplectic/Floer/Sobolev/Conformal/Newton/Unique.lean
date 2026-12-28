@@ -17,9 +17,10 @@ bounded geometry, which solve the Floer equation of data `(J_R, K_s^R, K_t^R)` u
 have right inverses bounded independently of `R`, the Newton iteration gives a solution `w_R + ξ_R`
 with `ξ_R = O(e^{-κ R})`, and the solutions `w_R + ξ` with `ξ` small form a graph over the kernel of
 `D_{w_R}` (`TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`). This file treats
-the case in which the operators are also bounded below, `‖ξ‖ ≤ C₂ ‖D_{w_R} ξ‖`. The kernels then
-vanish and the graph is a point: `w_R + ξ_R` is the only solution within a radius of `w_R` which
-does not depend on `R`.
+the case in which the operators `D_{w_R}` are also injective. The graph is then a point: `w_R + ξ_R`
+is the only solution within a radius of `w_R` which does not depend on `R`. No uniform lower bound
+for the operators is assumed: the radius is uniform because the right inverses are uniformly
+bounded.
 
 This is the analytic input for counting rigid solutions near a broken configuration, whose
 pre-glued maps have invertible linearized operators when its pieces are rigid and regular.
@@ -27,8 +28,8 @@ pre-glued maps have invertible linearized operators when its pieces are rigid an
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall`: near
-  approximate solutions whose linearized operators are uniformly invertible there is exactly one
-  solution, within a radius independent of the parameter.
+  approximate solutions whose linearized operators are injective and have uniformly bounded right
+  inverses there is exactly one solution, within a radius independent of the parameter.
 
 ## References
 
@@ -47,22 +48,14 @@ open Real ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- A right inverse of an operator which is bounded below is also a left inverse. -/
-private theorem sub_apply_eq_zero_of_comp_eq_id {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {D : E →L[ℝ] F} {Q : F →L[ℝ] E}
-    {C : ℝ} (hQ : D.comp Q = ContinuousLinearMap.id ℝ F) (hD : ∀ y, ‖y‖ ≤ C * ‖D y‖) (y : E) :
-    y - Q (D y) = 0 := by
-  have h : D (Q (D y)) = D y := congr($hQ (D y))
-  simpa only [map_sub, h, sub_self, norm_zero, mul_zero, norm_le_zero_iff] using hD (y - Q (D y))
-
-/-- **Near a family of approximate solutions with uniformly invertible linearizations there is
-exactly one solution.** Under the hypotheses of `TauCeti.SymplecticForm.`
+/-- **Near a family of approximate solutions with injective linearizations and uniformly bounded
+right inverses there is exactly one solution.** Under the hypotheses of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry`, for open
 sets `U_R` of the plane with finite complements and weights `ρ_R` of bounded geometry on them whose
 Sobolev embeddings `W^{1,p}_0(U_R) → C⁰_b` have norms at most `E`, suppose that for every large `R`
 the linearized operator `D_{w_R}` of the data at `R` has a right inverse of norm at most `C₁`, and
-that `‖ξ‖ ≤ C₂ ‖D_{w_R} ξ‖` for all `ξ ∈ W^{1,p}_0(U_R)`. Then there are a radius `r > 0`, a
-constant `C'` and sections `ξ_R` such that for every large `R`
+that `D_{w_R}` has zero kernel. Then there are a radius `r > 0`, a constant `C'` and sections `ξ_R`
+such that for every large `R`
 
 * `‖ξ_R‖ ≤ C' e^{-κ R}` and `‖ξ_R‖ ≤ r`;
 * for `‖η‖ ≤ r` the map `w_R + η` solves the Floer equation of the data at `R` in jet form if and
@@ -109,9 +102,8 @@ theorem exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall
       (ω.floerConformalW1pOperator (U R) (ρ R) p
         (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁)
-    {C₂ : ℝ}
-    (hD : ∀ᶠ R in atTop, ∀ ξ, ‖ξ‖ ≤ C₂ * ‖ω.floerConformalW1pOperator (U R) (ρ R) p
-      (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R) ξ‖) :
+    (hD : ∀ᶠ R in atTop, (ω.floerConformalW1pOperator (U R) (ρ R) p
+      (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R)).ker = ⊥) :
     ∃ r > 0, ∃ C', ∃ ξ : (R : ℝ) → W1p V (U R) (ρ R) p,
       ∀ᶠ R in atTop, ‖ξ R‖ ≤ C' * exp (-(κ * R)) ∧ ‖ξ R‖ ≤ r ∧
         ∀ η : W1p V (U R) (ρ R) p, ‖η‖ ≤ r →
@@ -135,10 +127,12 @@ theorem exists_pos_eventually_ae_floerConformal_add_iff_eq_of_forall
   filter_upwards [hξ, hη, hD, (tendsto_const_mul_exp_neg_mul_atTop C' hκ).eventually_le_const hr]
     with R ⟨hξn, hξF⟩ ⟨Q, hQ, _, huniq, _⟩ hDR hC'
   refine ⟨hξn, hξn.trans hC', fun η hηn ↦ ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩⟩
-  -- The kernel components vanish, as the linearized operator along `w_R` is injective.
+  -- The kernel components vanish: as `D_{w_R}` is injective, `Q` is also a left inverse of it.
+  have hinv : LeftInverse Q (ω.floerConformalW1pOperator (U R) (ρ R) p
+      (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R)) :=
+    RightInverse.leftInverse_of_injective (fun y ↦ congr($hQ y)) (LinearMap.ker_eq_bot.1 hDR)
   have h := huniq η (ξ R) hηn (hξn.trans hC') hηF hξF
-  rw [sub_apply_eq_zero_of_comp_eq_id hQ hDR, sub_apply_eq_zero_of_comp_eq_id hQ hDR, sub_zero,
-    norm_zero, mul_zero] at h
+  rw [hinv, hinv, sub_self, sub_self, sub_self, norm_zero, mul_zero] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
 end TauCeti.SymplecticForm

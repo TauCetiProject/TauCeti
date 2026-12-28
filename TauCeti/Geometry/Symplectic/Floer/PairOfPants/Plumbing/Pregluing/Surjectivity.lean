@@ -41,8 +41,8 @@ This file proves that the gluing construction is locally onto, uniformly in `R`,
   solution of norm at most `r₀` with that kernel component
   (`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueComposition`):
   `w_k` is the solution that the gluing construction attaches to a small kernel element.
-* **Uniqueness.** If moreover `‖ξ‖ ≤ C₂ ‖D_{w_R} ξ‖` with `C₂` independent of `R`, so that the
-  kernels vanish, then for every large `R` there is exactly one solution `w_R + ξ` with `‖ξ‖ ≤ r₀`
+* **Uniqueness.** If moreover the operators `D_{w_R}` are injective, then for every large `R` there
+  is exactly one solution `w_R + ξ` with `‖ξ‖ ≤ r₀`
   (`exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq`).
 
 The plumbed spheres move with `R`: the fourth puncture `ψ(1)` approaches `c_q` as the neck grows.
@@ -370,24 +370,24 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_a
 hypotheses of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_add`, suppose that for every
 large `R` the linearized operator `D_{w_R}` along the pre-glued composition
-`w_R = preglueComposition q x u u' R` has a right inverse of norm at most `C₁`, and that
-`‖ξ‖ ≤ C₂ ‖D_{w_R} ξ‖` for all `ξ`. Then there are a radius `r₀ > 0`, a constant `C'` and sections
-`ξ_R` with `‖ξ_R‖ ≤ C' e^{-κ R}` and `‖ξ_R‖ ≤ r₀`, for every large `R`, such that for `‖η‖ ≤ r₀` the
-map `w_R + η` solves the Floer equation of `J_R` and `K_R` in jet form if and only if `η = ξ_R`.
+`w_R = preglueComposition q x u u' R` has a right inverse of norm at most `C₁` and zero kernel. Then
+there are a radius `r₀ > 0`, a constant `C'` and sections `ξ_R` with `‖ξ_R‖ ≤ C' e^{-κ R}` and
+`‖ξ_R‖ ≤ r₀`, for every large `R`, such that for `‖η‖ ≤ r₀` the map `w_R + η` solves the Floer
+equation of `J_R` and `K_R` in jet form if and only if `η = ξ_R`.
 
 Since the kernels vanish, the graph of
 `exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_add_sub_apply_eq`
 is a point. -/
 theorem exists_pos_eventually_ae_floerConformal_preglueComposition_add_iff_eq
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal) {C₂ : ℝ}
-    (hD : ∀ᶠ R in atTop, ∀ ξ, ‖ξ‖ ≤ C₂ * ‖ω.floerConformalW1pOperator
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
+    (hD : ∀ᶠ R in atTop, (ω.floerConformalW1pOperator
       (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
       (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (preglueComposition q x u u' R) ξ‖) :
+      (preglueComposition q x u u' R)).ker = ⊥) :
     ∃ r₀ > 0, ∃ C', ∃ ξ : (R : ℝ) → W1p V
         (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
         (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) p,

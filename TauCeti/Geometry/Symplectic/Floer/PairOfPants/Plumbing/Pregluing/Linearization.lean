@@ -12,9 +12,10 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Surjecti
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.NearOrbit
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Homothety
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
+import TauCeti.Analysis.Normed.Group.UniformConvergence
+import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.Analysis.Sobolev.Conformal.Homothety.LowerBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -547,16 +548,6 @@ private theorem plumbedJetCoeff_sub_pieces_le (ω : SymplecticForm V)
         norm_zero]
       exact hε
 
-/-- A tolerance `ε`, for the coefficient fields and for the slopes of the cutoffs, which makes an
-error depending continuously on it, and vanishing with it, at most `1 / 2`. -/
-private theorem exists_pos_error_le_half {f : ℝ → ℝ} (hf : Continuous f) (h₀ : f 0 = 0) :
-    ∃ ε > 0, f ε ≤ 1 / 2 := by
-  have h : ∀ᶠ ε in 𝓝 (0 : ℝ), f ε < 1 / 2 :=
-    hf.continuousAt.eventually_lt continuousAt_const (by rw [h₀]; norm_num)
-  obtain ⟨ε, hε, hε₀⟩ := ((h.filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  exact ⟨ε, hε₀, hε.le⟩
-
 /-- The coefficient field of the linearized operator of the plumbed data along a `C¹` map is
 continuous on the plumbed sphere of neck length `L > 4`, hence measurable. -/
 private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq : q ≠ inf)
@@ -629,29 +620,42 @@ private theorem exists_forall_eventually_exists_isCutHomothety_plumbedJetCoeff
         (areaMeasure {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}
           (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])) ∧
-      ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i},
-        (z ∈ {z | (positiveEndCoord q z).1 < 3 * R / 4} → β₁ z = 1) ∧
-        (z ∈ {z | (positiveEndCoord q z).1 < 3 * R / 4}ᶜ → β₂ z = 1) ∧
-        (z ∈ tsupport β₁ →
-          ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z -
-            (ω.pantsJetCoeff Hb Jb u ((1 : ℝ) • z + 0)).comp ((homothetyScale
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ∩
+          {z | (positiveEndCoord q z).1 < 3 * R / 4}, β₁ z = 1) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ∩
+          {z | (positiveEndCoord q z).1 < 3 * R / 4}ᶜ, β₂ z = 1) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ∩ tsupport β₁,
+        ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z -
+          (ω.pantsJetCoeff Hb Jb u ((1 : ℝ) • z + 0)).comp ((homothetyScale
+            (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
+              cylindricalWeight 1 0 z • fst ℝ V (V × V)).prod (snd ℝ V (V × V)))‖ ≤ ε) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ∩ tsupport β₂,
+        ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z -
+          (ω.pantsJetCoeff Ha Ja u' ((q.plumbingFactor (2 * R)).re⁻¹ • z +
+            (-((q.plumbingFactor (2 * R)).re⁻¹ • Complex.equivRealProdCLM q.endCenter)))).comp
+            ((homothetyScale
               (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-                cylindricalWeight 1 0 z • fst ℝ V (V × V)).prod (snd ℝ V (V × V)))‖ ≤ ε) ∧
-        (z ∈ tsupport β₂ →
-          ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z -
-            (ω.pantsJetCoeff Ha Ja u' ((q.plumbingFactor (2 * R)).re⁻¹ • z +
-              (-((q.plumbingFactor (2 * R)).re⁻¹ • Complex.equivRealProdCLM q.endCenter)))).comp
-              ((homothetyScale
-                (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-                cylindricalWeight (q.plumbingFactor (2 * R)).re⁻¹
-                (-((q.plumbingFactor (2 * R)).re⁻¹ • Complex.equivRealProdCLM q.endCenter))
-                z • fst ℝ V (V × V)).prod (snd ℝ V (V × V)))‖ ≤ ε) ∧
-        ∀ β ∈ ({β₁, β₂} : Set (ℝ × ℝ → ℝ)),
-          ‖fderiv ℝ β z‖ ≤ δ * √(movingEndsWeight
-            ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z) ∧
-          (fderiv ℝ β z ≠ 0 →
-            ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z‖ ≤ B) := by
+              cylindricalWeight (q.plumbingFactor (2 * R)).re⁻¹
+              (-((q.plumbingFactor (2 * R)).re⁻¹ • Complex.equivRealProdCLM q.endCenter))
+              z • fst ℝ V (V × V)).prod (snd ℝ V (V × V)))‖ ≤ ε) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i},
+        ‖fderiv ℝ β₁ z‖ ≤ δ * √(movingEndsWeight
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z)) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i},
+        ‖fderiv ℝ β₂ z‖ ≤ δ * √(movingEndsWeight
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z)) ∧
+      (∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}, fderiv ℝ β₁ z ≠ 0 →
+        ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z‖ ≤ B) ∧
+      ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}, fderiv ℝ β₂ z ≠ 0 →
+        ‖ω.plumbedJetCoeff Ha Hb q r (2 * R) (J R) (preglueComposition q x u u' R) z‖ ≤ B := by
   obtain ⟨B, hB, hneck⟩ := ω.exists_forall_pos_eventually_plumbedJetCoeff_neck hq r hab (hHb q)
     (hHbs q) hJe hJb hJbe hx hxp hu hu' hux hdux hu'x hdu'x
   have hxc : ContDiff ℝ 1 x :=
@@ -660,17 +664,27 @@ private theorem exists_forall_eventually_exists_isCutHomothety_plumbedJetCoeff
   filter_upwards [hneck ε hε, eventually_exists_cutoffs hq hrq hr hδ, eventually_ge_atTop 8, hJ,
     eventually_contDiffOn_preglueComposition hq hrq hr hxc hxp hu hu'] with
     R hneckR ⟨β₁, β₂, h₁, h₂, hβ⟩ hR hJR hwR
-  refine ⟨β₁, β₂, h₁, h₂, ω.aestronglyMeasurable_plumbedJetCoeff hq hrq hr hab hHa hHb hHas hHbs
-    (by linarith) hJR hwR, fun z hz ↦ ?_⟩
-  have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
-  have hfst : (positiveEndCoord q z).1 = (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
+  -- Away from the puncture `c_q` the properties of the cutoffs are stated in terms of the height.
+  have hzq {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) :
+      Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
+  have hfst (z : ℝ × ℝ) :
+      (positiveEndCoord q z).1 = (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
     rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  have hpieces := ω.plumbedJetCoeff_sub_pieces_le hq hrq hr hab hR (hJb R) (hJa R) hε.le rfl rfl
-    (fun z hz h h' ↦ (hneckR z hz h h').2) hz
-  obtain ⟨h₁₁, h₂₁, hs₁, hs₂, hd⟩ := hβ z hzq
-  exact ⟨fun h ↦ h₁₁ (hfst.symm.trans_lt h), fun h ↦ h₂₁ ((not_lt.1 h).trans_eq hfst),
-    fun h ↦ hpieces.1 (hs₁ h), fun h ↦ hpieces.2 (hs₂ h) ((h₂.mem_iff z h).2 hz),
-    fun β hβ ↦ (hd β hβ).imp_right fun h h₀ ↦ (hneckR z hzq (h h₀).1 (h h₀).2).1⟩
+  have hpieces {z : ℝ × ℝ} (hz) := ω.plumbedJetCoeff_sub_pieces_le hq hrq hr hab hR (hJb R) (hJa R)
+    hε.le rfl rfl (fun z hz h h' ↦ (hneckR z hz h h').2) (z := z) hz
+  have hslope {z : ℝ × ℝ} (hz) := (hβ z (hzq hz)).2.2.2.2
+  have hbound {z : ℝ × ℝ} (hz) {β : ℝ × ℝ → ℝ} (hβ' : β ∈ ({β₁, β₂} : Set (ℝ × ℝ → ℝ)))
+      (h₀ : fderiv ℝ β z ≠ 0) :=
+    (hneckR z (hzq hz) ((hslope hz β hβ').2 h₀).1 ((hslope hz β hβ').2 h₀).2).1
+  exact ⟨β₁, β₂, h₁, h₂,
+    ω.aestronglyMeasurable_plumbedJetCoeff hq hrq hr hab hHa hHb hHas hHbs (by linarith) hJR hwR,
+    fun z hz ↦ (hβ z (hzq hz.1)).1 ((hfst z).symm.trans_lt hz.2),
+    fun z hz ↦ (hβ z (hzq hz.1)).2.1 ((not_lt.1 hz.2).trans_eq (hfst z)),
+    fun z hz ↦ (hpieces hz.1).1 ((hβ z (hzq hz.1)).2.2.1 hz.2),
+    fun z hz ↦ (hpieces hz.1).2 ((hβ z (hzq hz.1)).2.2.2.1 hz.2) ((h₂.mem_iff z hz.2).2 hz.1),
+    fun z hz ↦ (hslope hz β₁ (by simp)).1, fun z hz ↦ (hslope hz β₂ (by simp)).1,
+    fun z hz ↦ hbound hz (by simp), fun z hz ↦ hbound hz (by simp)⟩
 
 /-- **Uniformly bounded right inverses along the pre-glued compositions.** Let `q` and `r` be the
 two inputs of a pair of pants, and let `u` and `u'` be `C¹` maps on `S = ℂ ∖ {0, 1}` such that
@@ -743,23 +757,21 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
           (preglueComposition q x u u' R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨B, hB, h⟩ := ω.exists_forall_eventually_exists_isCutHomothety_plumbedJetCoeff hq hrq
     hr hab hHa hHb hHas hHbs hJe hJ hJb hJa hJbe hx hxp hu hu' hux hdux hu'x hdu'x
-  obtain ⟨ε, hε, hsmall⟩ := exists_pos_error_le_half
-    (f := fun ε ↦ (1 * 3 * ε + B * ε) * 3 ^ 5 * (‖Qu‖ + ‖Qu'‖)) (by fun_prop) (by simp)
+  have hsmall : Tendsto (fun ε ↦ (1 * 3 * ε + B * ε) * 3 ^ 5 * (‖Qu‖ + ‖Qu'‖)) (𝓝 0) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  obtain ⟨ε, hε, hsmall⟩ := (hsmall.eventually_le_const one_half_pos).exists_gt
   refine ⟨6 * 1 * 3 ^ 6 * (‖Qu‖ + ‖Qu'‖), ?_⟩
   -- The operators with right inverses have essentially bounded coefficients.
   have hMu := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu
   have hMu' := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu'
-  filter_upwards [h ε hε ε hε] with R ⟨β₁, β₂, h₁, h₂, hmeas, hβ⟩
+  filter_upwards [h ε hε ε hε] with
+    R ⟨β₁, β₂, h₁, h₂, hmeas, hβ₁, hβ₂, hε₁, hε₂, hδ₁, hδ₂, hB₁, hB₂⟩
   -- Read the operators and the comparisons of the coefficient fields in terms of the raw fields.
   rw [floerConformalW1pOperator_def] at hQu hQu' ⊢
-  simp only [plumbedJetCoeff, pantsJetCoeff] at hβ hmeas
+  simp only [plumbedJetCoeff, pantsJetCoeff] at hmeas hε₁ hε₂ hB₁ hB₂
   exact exists_rightInverse_of_isCutHomothety h₁ h₂ zero_le_one hε.le hε.le hB
     (measurableSet_lt (measurable_positiveEndCoord q).fst measurable_const)
-    (fun z hz ↦ (hβ z hz.1).1 hz.2) (fun z hz ↦ (hβ z hz.1).2.1 hz.2) hmeas hMu hMu'
-    (fun z hz ↦ (hβ z hz.1).2.2.1 hz.2) (fun z hz ↦ (hβ z hz.1).2.2.2.1 hz.2)
-    (fun z hz ↦ ((hβ z hz).2.2.2.2 β₁ (by simp)).1) (fun z hz ↦ ((hβ z hz).2.2.2.2 β₂ (by simp)).1)
-    (fun z hz ↦ ((hβ z hz).2.2.2.2 β₁ (by simp)).2) (fun z hz ↦ ((hβ z hz).2.2.2.2 β₂ (by simp)).2)
-    hQu hQu' hsmall
+    hβ₁ hβ₂ hmeas hMu hMu' hε₁ hε₂ hδ₁ hδ₂ hB₁ hB₂ hQu hQu' hsmall
 
 /-- **A uniform lower bound along the pre-glued compositions.** In the situation of
 `TauCeti.SymplecticForm.`
@@ -833,26 +845,19 @@ theorem exists_eventually_forall_norm_le_mul_norm_floerConformalW1pOperator_preg
     (mul_le_mul_of_nonneg_right (le_max_left N 0) (norm_nonneg _))
   replace hDu' := fun y ↦ (hDu' y).trans
     (mul_le_mul_of_nonneg_right (le_max_left N' 0) (norm_nonneg _))
-  obtain ⟨ε, hε, hsmall⟩ := exists_pos_error_le_half
-    (f := fun ε ↦ 3 ^ 3 * (1 + 1 * 3) * (max N 0 + max N' 0) *
-      (1 * 3 ^ 5 * ε + 3 ^ 4 * (B + ε) * ε)) (by fun_prop) (by simp)
+  have hsmall : Tendsto (fun ε ↦ 3 ^ 3 * (1 + 1 * 3) * (max N 0 + max N' 0) *
+      (1 * 3 ^ 5 * ε + 3 ^ 4 * (B + ε) * ε)) (𝓝 0) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  obtain ⟨ε, hε, hsmall⟩ := (hsmall.eventually_le_const one_half_pos).exists_gt
   refine ⟨2 * 1 * 3 ^ 6 * (1 + 1 * 3) * (max N 0 + max N' 0), ?_⟩
-  filter_upwards [h ε hε ε hε] with R ⟨β₁, β₂, h₁, h₂, hmeas, hβ⟩ ξ
+  filter_upwards [h ε hε ε hε] with
+    R ⟨β₁, β₂, h₁, h₂, hmeas, hβ₁, hβ₂, hε₁, hε₂, hδ₁, hδ₂, hB₁, hB₂⟩ ξ
   rw [floerConformalW1pOperator_def] at hDu hDu' ⊢
-  simp only [plumbedJetCoeff, pantsJetCoeff] at hβ hmeas
+  simp only [plumbedJetCoeff, pantsJetCoeff] at hmeas hε₁ hε₂ hB₁ hB₂
   exact norm_le_mul_norm_jetOperator_of_isCutHomothety h₁ h₂ zero_le_one hε.le hε.le hB
     (measurableSet_lt (measurable_positiveEndCoord q).fst measurable_const)
-    (fun z hz ↦ (hβ z hz.1).1 hz.2) (fun z hz ↦ (hβ z hz.1).2.1 hz.2) hmeas hMu hMu'
-    (fun z hz ↦ (hβ z hz.1).2.2.1 hz.2) (fun z hz ↦ (hβ z hz.1).2.2.2.1 hz.2)
-    (fun z hz ↦ ((hβ z hz).2.2.2.2 β₁ (by simp)).1) (fun z hz ↦ ((hβ z hz).2.2.2.2 β₂ (by simp)).1)
-    (fun z hz ↦ ((hβ z hz).2.2.2.2 β₁ (by simp)).2) (fun z hz ↦ ((hβ z hz).2.2.2.2 β₂ (by simp)).2)
+    hβ₁ hβ₂ hmeas hMu hMu' hε₁ hε₂ hδ₁ hδ₂ hB₁ hB₂
     (le_max_right _ _) (le_max_right _ _) hDu hDu' hsmall ξ
-
-/-- Uniform convergence of a family of maps to a normed space, from a bound tending to zero. -/
-private theorem tendstoUniformlyOn_of_norm_sub_le {ι α E : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {s : Set α} {g : ι → ℝ} {F : ι → α → E} {f : α → E} (hg : Tendsto g l (𝓝 0))
-    (h : ∀ᶠ i in l, ∀ a ∈ s, ‖F i a - f a‖ ≤ g i) : TendstoUniformlyOn F f l s :=
-  tendstoUniformlyOn_of_dist_le hg (by simpa only [dist_eq_norm] using h)
 
 /-- **Gluing two regular Floer pairs of pants broken at an orbit.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, suppose
@@ -985,38 +990,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueComposition hℓ hq hrq hr hab hHa hHb
     hHas hHbs hJe.continuous hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB
     hu'B hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
-
-/-- The zeroth order term of the plumbed Floer data, read in the orthonormal frame of the metric, is
-continuous on the plumbed sphere of neck length `2R > 4`. -/
-theorem continuousOn_floerConformalZerothOrder_plumbedPerturbation (ω : SymplecticForm V)
-    (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
-    (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
-    (hHas : ∀ p, ContDiff ℝ 2 (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ 2 (uncurry (Hb p))) {R : ℝ}
-    (hR : 2 < R) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ)) :
-    ContinuousOn (uncurry (ω.floerConformalZerothOrder
-      (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
-        Complex.I)))
-      (movingEndsDomain ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] ×ˢ univ) := by
-  have hK (v : ℂ) := contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain (n := 2) hq hrq hr hHa
-    hHb hHas hHbs hab (by linarith : 4 < 2 * R) v
-  have hρ := isWeight_movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]
-  exact ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_movingEndsDomain _) hJ (hK 1)
-      (hK Complex.I)).continuousOn
-
-/-- An operator with a bounded right inverse `Q` and zero kernel is bounded below, with constant
-`‖Q‖`. -/
-private theorem norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {D : E →L[ℝ] F} {Q : F →L[ℝ] E} (hQ : D.comp Q = ContinuousLinearMap.id ℝ F)
-    (hD : D.ker = ⊥) (y : E) : ‖y‖ ≤ ‖Q‖ * ‖D y‖ := by
-  have h : Q (D y) = y := LinearMap.ker_eq_bot.1 hD (by exact congr($hQ (D y)))
-  simpa only [h] using Q.le_opNorm (D y)
 
 /-- **Two rigid regular Floer pairs of pants broken at an orbit glue uniquely.** Under the
 hypotheses of `TauCeti.SymplecticForm.`
@@ -1189,20 +1162,17 @@ theorem exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueCompositio
   have hdu'x₀ := tendstoUniformlyOn_of_norm_sub_le h₀' hdu'x
   have hMu := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu
   have hMu' := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu'
-  have hNu := norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot
-    (E := W1p V thricePuncturedSphereReal cylindricalWeight p) hQu hDu
-  have hNu' := norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot
-    (E := W1p V thricePuncturedSphereReal cylindricalWeight p) hQu' hDu'
   -- Along the pre-glued compositions the linearized operators are uniformly invertible.
   obtain ⟨C₁, hQ⟩ :=
     ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq hr
       hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) (hJe.of_le hℓ') hJw
       hJb hJa hJbe hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') hux₀ hdux₀ hu'x₀ hdu'x₀ hQu hQu'
   obtain ⟨C₂, hD⟩ :=
-    ω.exists_eventually_forall_norm_le_mul_norm_floerConformalW1pOperator_preglueComposition hq hrq
-      hr hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) (hJe.of_le hℓ') hJw
-      hJb hJa hJbe hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') hux₀ hdux₀ hu'x₀ hdu'x₀ hMu hMu'
-      hNu hNu'
+    ω.exists_eventually_forall_norm_le_mul_norm_floerConformalW1pOperator_preglueComposition
+      (p := p) hq hrq hr hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2)
+      (hJe.of_le hℓ') hJw hJb hJa hJbe hx hxp (hu.of_le hℓ') (hu'.of_le hℓ') hux₀ hdux₀ hu'x₀
+      hdu'x₀ hMu hMu' (norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot hQu hDu)
+      (norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot hQu' hDu')
   have hxℓ : ContDiff ℝ 1 x :=
     ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHbs q) hx).of_le le_self_add).of_le hℓ'
   have hK (v : ℂ) := (eventually_gt_atTop (2 : ℝ)).mono fun R hR ↦
@@ -1216,7 +1186,9 @@ theorem exists_pos_eventually_floerOperator_eq_zero_and_unique_preglueCompositio
       (fun p ↦ (hHas p).of_le (hℓ'.trans le_self_add)) ((hHbs q).of_le h2) hJe.continuous hJb hJa
       hJbe hJae hx hxp huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
       (hJℓ.mono fun _ h ↦ h.continuousOn) hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
-      (hu.of_le hℓ') (hu'.of_le hℓ') hD
+      (hu.of_le hℓ') (hu'.of_le hℓ')
+      (hD.mono fun _ h ↦ LinearMap.ker_eq_bot'.2 fun ξ hξ ↦
+        norm_le_zero_iff.1 ((h ξ).trans_eq (mul_eq_zero_of_right _ (norm_eq_zero.2 hξ))))
   refine ⟨r₀, hr₀, C', ξ, ?_⟩
   filter_upwards [hξ, hJℓ, hK 1, hK Complex.I,
     eventually_contDiffOn_preglueComposition hq hrq hr hxℓ hxp (hu.of_le hℓ') (hu'.of_le hℓ')]

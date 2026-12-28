@@ -69,23 +69,20 @@ theorem homothetyScale_inv (hb : b ≠ 0) (z : ℝ × ℝ) :
     div_eq_mul_inv, mul_inv]
   ring
 
-namespace IsCutHomothety
+/-- A point lies in the support of the cutoff read in the other domain exactly when the inverse
+homothety sends it into the support of the cutoff. -/
+private theorem mem_tsupport_comp_inv_iff (hb : b ≠ 0) {w : ℝ × ℝ} :
+    w ∈ tsupport (fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d))) ↔ b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β := by
+  let e : ℝ × ℝ ≃ₜ ℝ × ℝ :=
+    (Homeomorph.smulOfNeZero b⁻¹ (inv_ne_zero hb)).trans (Homeomorph.addRight (-(b⁻¹ • d)))
+  have he : ⇑e = fun w ↦ b⁻¹ • w + -(b⁻¹ • d) := by
+    ext1 w
+    simp [e]
+  have h := tsupport_comp_eq_preimage β e
+  rw [he, Function.comp_def] at h
+  rw [h, mem_preimage]
 
-/-- The inverse homothety stretches lengths by at most the factor `Λ` on the support of the
-cutoff. -/
-private theorem norm_inv_mul_sqrt_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {w : ℝ × ℝ}
-    (hw : w ∈ U') (hwβ : b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β) :
-    ‖b⁻¹‖ * √(ρ (b⁻¹ • w + -(b⁻¹ • d))) ≤ Λ * √(ρ' w) := by
-  have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
-  have hz := (h.mem_iff _ hwβ).1 (by rwa [smul_inv_smul_add_neg_add h.ne_zero])
-  have hle := h.weight_le _ ⟨hz, hwβ⟩
-  have hb2 : 0 < b ^ 2 := by have := h.ne_zero; positivity
-  rw [smul_inv_smul_add_neg_add h.ne_zero] at hle
-  rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _), ← Real.sqrt_sq hΛ,
-    ← Real.sqrt_mul (sq_nonneg Λ)]
-  refine Real.sqrt_le_sqrt ?_
-  rw [inv_pow, ← div_eq_inv_mul, div_le_iff₀ hb2]
-  linarith
+namespace IsCutHomothety
 
 /-- The derivative of the cutoff, read in the other domain: a bound by `δ` in the metric `ρ` becomes
 a bound by `δ Λ` in the metric `ρ'`. -/
@@ -96,13 +93,19 @@ private theorem norm_fderiv_cutoff_symm_le (h : IsCutHomothety U ρ U' ρ' b d �
   rw [fderiv_comp_smul (f := fun w ↦ β (w + -(b⁻¹ • d))), fderiv_comp_add_right, norm_smul]
   by_cases hwβ : b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β
   · have hz := (h.mem_iff _ hwβ).1 (by rwa [smul_inv_smul_add_neg_add h.ne_zero])
+    have hρ' : 0 < √(ρ' w) := Real.sqrt_pos.2 (h.isWeight'.pos _ hw)
+    -- The inverse homothety has scale at most `Λ`, so it stretches lengths by at most `Λ`.
+    have hs := h.inv_abs_homothetyScale_le hz hwβ
+    rw [← abs_inv, ← homothetyScale_inv h.ne_zero, smul_inv_smul_add_neg_add h.ne_zero,
+      homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
+      abs_of_nonneg (Real.sqrt_nonneg _), div_le_iff₀ hρ', ← Real.norm_eq_abs] at hs
     calc ‖b⁻¹‖ * ‖fderiv ℝ β (b⁻¹ • w + -(b⁻¹ • d))‖
         ≤ ‖b⁻¹‖ * (δ * √(ρ (b⁻¹ • w + -(b⁻¹ • d)))) := by
           gcongr
           exact hδ _ hz
       _ = δ * (‖b⁻¹‖ * √(ρ (b⁻¹ • w + -(b⁻¹ • d)))) := by ring
       _ ≤ δ * (Λ * √(ρ' w)) :=
-          mul_le_mul_of_nonneg_left (norm_inv_mul_sqrt_le h hw hwβ) hδ₀
+          mul_le_mul_of_nonneg_left hs hδ₀
       _ = δ * Λ * √(ρ' w) := by ring
   · rw [fderiv_of_notMem_tsupport (𝕜 := ℝ) hwβ, norm_zero, mul_zero]
     positivity
@@ -115,12 +118,8 @@ theorem symm (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (hB : 0 ≤ B) :
   have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
   have hgg' := smul_inv_smul_add_neg_add h.ne_zero d
   have hb2 : 0 < b ^ 2 := by have := h.ne_zero; positivity
-  let e : ℝ × ℝ ≃ₜ ℝ × ℝ :=
-    (Homeomorph.smulOfNeZero b⁻¹ (inv_ne_zero h.ne_zero)).trans (Homeomorph.addRight (-(b⁻¹ • d)))
-  have hsupp : tsupport (fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d))) = e ⁻¹' tsupport β :=
-    tsupport_comp_eq_preimage β e
   have hmem {w : ℝ × ℝ} (hw : w ∈ tsupport fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d))) :
-      b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β := by rwa [hsupp] at hw
+      b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β := (mem_tsupport_comp_inv_iff h.ne_zero).1 hw
   have hU {w : ℝ × ℝ} (hw : b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β) :
       b⁻¹ • w + -(b⁻¹ • d) ∈ U ↔ w ∈ U' := by
     rw [← h.mem_iff _ hw, hgg']
@@ -181,10 +180,8 @@ private theorem norm_comp_homothetyCoeff_symm_sub_le (h : IsCutHomothety U ρ U'
   have hz' := (h.mem_iff z hzβ).2 hz
   have hε : 0 ≤ ε := (norm_nonneg _).trans (hMM' z ⟨hz, hzβ⟩)
   have hN := norm_sub_comp_inv_scale_le h hz hzβ (hMM' z ⟨hz, hzβ⟩)
-  have hz'β : b • z + d ∈ tsupport fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d)) := by
-    have := tsupport_comp_eq_preimage β ((Homeomorph.smulOfNeZero b⁻¹
-      (inv_ne_zero h.ne_zero)).trans (Homeomorph.addRight (-(b⁻¹ • d))))
-    exact this.symm.subset (show b⁻¹ • (b • z + d) + -(b⁻¹ • d) ∈ tsupport β by rwa [hgg])
+  have hz'β : b • z + d ∈ tsupport fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d)) :=
+    (mem_tsupport_comp_inv_iff h.ne_zero).2 (by rwa [hgg])
   have key := (h.symm hB).norm_comp_homothetyCoeff_sub_le (N := M' (b • z + d)) (N' := M z)
     (ε := Λ * ε) (δ := δ * Λ) (C := Λ * (C + ε)) hz' hz'β
     (by rwa [homothetyScale_inv h.ne_zero]) (norm_fderiv_cutoff_symm_le h hδ₀ hδ hz')
@@ -287,10 +284,7 @@ theorem norm_jetOperator_pullbackW1p_symm_le (h : IsCutHomothety U ρ U' ρ' b d
     by_cases hwβ : w ∈ tsupport fun w ↦ β (b⁻¹ • w + -(b⁻¹ • d))
     · set z := b⁻¹ • w + -(b⁻¹ • d) with hzw
       have hz : z ∈ U := (h'.mem_iff w hwβ).2 hw
-      have hzβ : z ∈ tsupport β := by
-        have := tsupport_comp_eq_preimage β ((Homeomorph.smulOfNeZero b⁻¹
-          (inv_ne_zero h.ne_zero)).trans (Homeomorph.addRight (-(b⁻¹ • d))))
-        exact this.subset hwβ
+      have hzβ : z ∈ tsupport β := (mem_tsupport_comp_inv_iff h.ne_zero).1 hwβ
       have hwz : b • z + d = w := smul_inv_smul_add_neg_add h.ne_zero d w
       have herr := norm_comp_homothetyCoeff_symm_sub_le h hB hδ₀ hC₀ hMM' hδ hC hz hzβ
       rw [hwz] at herr

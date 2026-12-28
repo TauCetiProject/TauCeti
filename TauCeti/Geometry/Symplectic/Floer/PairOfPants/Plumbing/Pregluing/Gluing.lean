@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -56,8 +57,8 @@ inputs, uniform in `R`, are the following; the first three are proved, together 
 `C^(ℓ+1)`, the weak solutions are classical: for every large `R` a map of class `C^ℓ` on the plumbed
 sphere solves the Floer equation of `K_R` and `J_R` at every point of it and lies within
 `C' e^{-κ R}` of `w_R` at every point. The plumbed perturbation is then of class `C^(ℓ+1)` on the
-plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`), and `w_R` is of class
-`C^ℓ` there (`TauCeti.Floer.contDiffOn_preglueComposition`).
+plumbed sphere (`TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain`), and `w_R`
+is of class `C^ℓ` there (`TauCeti.Floer.contDiffOn_preglueComposition`).
 
 ## Main results
 
@@ -85,26 +86,6 @@ open Filter Set Function MeasureTheory ContinuousLinearMap Real TauCeti.ThricePu
   TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev
 open TauCeti.Complex (realChart)
 open scoped ENNReal NNReal
-
-namespace TauCeti.Floer
-
-/-- In the real coordinates, the components of the plumbed perturbation of Hamiltonians of class
-`C^n` are `C^n` on the sphere with the three moving input ends `c_q`, `ψ(1)` and `c_r`, times the
-target. This is `TauCeti.Floer.contDiffOn_uncurry_plumbedPerturbation`, for the description of the
-plumbed four-punctured sphere by the centers of its ends. -/
-theorem contDiffOn_uncurry_plumbedPerturbation_movingEndsDomain {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {n : ℕ∞} (hq : q ≠ inf)
-    (hrq : r ≠ q) (hr : r ≠ inf) (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
-    (hHas : ∀ p, ContDiff ℝ n (uncurry (Ha p))) (hHbs : ∀ p, ContDiff ℝ n (uncurry (Hb p)))
-    (hab : Hb q = Ha inf) {L : ℝ} (hL : 4 < L) (v : ℂ) :
-    ContDiffOn ℝ n
-      (uncurry fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x v)
-      (movingEndsDomain ![q.endCenter, q.plumbingMap L 1, r.endCenter] ×ˢ univ) := by
-  rw [movingEndsDomain, ← Puncture.plumbedCenters_def,
-    setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-  exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL v
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

@@ -9,13 +9,13 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.C
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Surjectivity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.ThinNeck
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Group.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Solutions on plumbed spheres converging to two regular pairs of pants are glued solutions
@@ -585,14 +585,14 @@ private theorem exists_eventually_exists_rightInverse_preglueComposition_of_exp 
     (hJ₁.mono fun _ h z hz ↦ h.contDiffAt
       (prod_mem_nhds ((isOpen_movingEndsDomain _).mem_nhds hz) univ_mem)) hJb hJa (hJbT q)
     hx hxper (hu.of_le one_le_two) (hu'.of_le one_le_two)
-    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀ (hux.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_))
-    (tendstoUniformlyOn_of_dist_le h₀' (hu'x.mono fun s hs t ht ↦ ?_)) hQu hQu'
-  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm, comp_apply] using hval (hs t ht) (norm_nonneg _)
-  · simpa only [dist_eq_norm] using hder (hs t ht) (norm_nonneg _)
+    (tendstoUniformlyOn_of_norm_sub_le h₀ (hux.mono fun s hs t ht ↦
+      hval (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀ (hux.mono fun s hs t ht ↦
+      hder (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀' (hu'x.mono fun s hs t ht ↦
+      hval (hs t ht) (norm_nonneg _)))
+    (tendstoUniformlyOn_of_norm_sub_le h₀' (hu'x.mono fun s hs t ht ↦
+      hder (hs t ht) (norm_nonneg _))) hQu hQu'
 
 include hq hrq hr hab hHa hHb hHaper hHbper hJb hJa hJbT hJaT hW hJbe hJae hK hKW hJbt hJat hLb hLa
   hndb hnda hx hxper hxK hy hyper hyK hy' hy'per hy'K hu hu' hκ₀ hux huy hu'x hu'y hpt hR hw hwF in
