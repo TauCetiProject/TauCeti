@@ -60,5 +60,6 @@ theorem IsAlgebraic.exists_aeval_eq_zero_and_map_ne_zero_of_height_le_one
     refine eq_bot_iff.mpr fun r hr ↦ ?_
     have hr' : C r ∈ P := heq.symm ▸ Ideal.mem_map_of_mem C hr
     rw [memP] at hr'
+    apply Ideal.mem_bot.mpr
     exact (map_eq_zero_iff _ hinj).mp (by rwa [aeval_C] at hr')
   exact hP (by rw [heq, hbot, Ideal.map_bot])
