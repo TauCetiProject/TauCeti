@@ -12,17 +12,13 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.OfLi
 # The Friedrichs extension of an operator that factors through a closed operator
 
 Let `S` be a densely defined symmetric operator with lower bound `γ` on a Hilbert space `E`, and
-`S_F` its Friedrichs extension (`LinearPMap.friedrichsExtension`).
+`S_F` its Friedrichs extension (`LinearPMap.friedrichsExtension`). Suppose that
+`⟪S x, y⟫ = ⟪T x, T y⟫ + γ ⟪x, y⟫` for a closed operator `T : E → F` with core the domain of `S`;
+for instance `S = -div grad` on test functions and `T` the closure of `grad` on test functions.
 
-* The domain of `S_F` is the intersection of the form domain of `S` with the domain of the adjoint
-  `S†`, and `S_F` acts there as `S†`
-  (`LinearPMap.mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint`,
-  `LinearPMap.mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint`).
-* Suppose that `⟪S x, y⟫ = ⟪T x, T y⟫ + γ ⟪x, y⟫` for a closed operator `T : E → F` with core the
-  domain of `S`; for instance `S = -div grad` on test functions and `T` the closure of `grad` on
-  test functions. Then the closure of the form of `S` is the form `⟪T x, T y⟫ + γ ⟪x, y⟫` on the
-  domain of `T` (`LinearPMap.friedrichsClosedForm_eq_ofLinearPMap`), and `S_F = T†T + γ`
-  (`LinearPMap.friedrichsExtension_eq_adjointComp_subScalar`).
+* The closure of the form of `S` is the form `⟪T x, T y⟫ + γ ⟪x, y⟫` on the domain of `T`
+  (`LinearPMap.friedrichsClosedForm_eq_ofLinearPMap`).
+* `S_F = T†T + γ` (`LinearPMap.friedrichsExtension_eq_adjointComp_subScalar`).
 
 ## References
 
@@ -39,42 +35,7 @@ namespace LinearPMap
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] {S : E →ₗ.[𝕜] E} {γ : ℝ}
-  (hS : S.IsSymmetricBoundedBelow γ)
-
-/-- **The Friedrichs extension is the adjoint on the form domain.** A pair `(x, h)` lies on the
-graph of the Friedrichs extension of `S` exactly when `x` lies in the form domain of `S` and
-`(x, h)` lies on the graph of `S†`. -/
-theorem mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint
-    (hdense : Dense (S.domain : Set E)) {x h : E} :
-    (x, h) ∈ (friedrichsExtension hS hdense).graph ↔
-      x ∈ (friedrichsClosedForm hS).domain ∧ (x, h) ∈ S.adjoint.graph := by
-  rw [domain_friedrichsClosedForm, mem_graph_friedrichsExtension_iff]
-  constructor
-  · rintro ⟨u, hu, hform⟩
-    exact ⟨⟨u, hu⟩, le_graph_of_le (friedrichsExtension_le_adjoint hS hdense)
-      ((mem_graph_friedrichsExtension_iff hS hdense).2 ⟨u, hu, hform⟩)⟩
-  · rintro ⟨⟨u, rfl⟩, hadj⟩
-    refine ⟨u, rfl, fun v ↦ ?_⟩
-    -- Both sides are continuous in `v`, so it is enough to take `v` in the domain of `S`.
-    refine (denseRange_toFriedrichsSpace hS).induction_on v
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun y ↦ ?_
-    obtain ⟨z, hz, hzh⟩ := S.adjoint.mem_graph_iff.1 hadj
-    simp only [ContinuousLinearMap.coe_coe] at hz hzh
-    rw [friedrichsForm_toFriedrichsSpace_right, friedrichsInclusion_toFriedrichsSpace, ← hzh,
-      adjoint_isFormalAdjoint hdense z y, hz]
-
-/-- **The domain of the Friedrichs extension** is the intersection of the form domain of `S` with
-the domain of `S†`. -/
-theorem mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint
-    (hdense : Dense (S.domain : Set E)) {x : E} :
-    x ∈ (friedrichsExtension hS hdense).domain ↔
-      x ∈ (friedrichsClosedForm hS).domain ∧ x ∈ S.adjoint.domain := by
-  simp only [mem_domain_iff, exists_and_left,
-    mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint]
-
-section Factorization
-
-variable {T : E →ₗ.[𝕜] F}
+  (hS : S.IsSymmetricBoundedBelow γ) {T : E →ₗ.[𝕜] F}
 
 omit [CompleteSpace E] in
 /-- Suppose that `⟪S x, y⟫ = ⟪T x, T y⟫ + γ ⟪x, y⟫` on the domain of `S`. A sequence of the domain
@@ -149,7 +110,5 @@ theorem friedrichsExtension_eq_adjointComp_subScalar
     ← operator_friedrichsClosedForm]
   congr 1
   exact friedrichsClosedForm_eq_ofLinearPMap hS hT hcore h
-
-end Factorization
 
 end LinearPMap

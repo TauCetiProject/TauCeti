@@ -21,6 +21,8 @@ The energy form `𝔞(u, v) = ⟪∇u, ∇v⟫`, conjugate-linear in `u`, is a c
 form on `H¹(M)` (`TauCeti.Manifold.energyForm I M`) and on `H¹₀(M)`
 (`TauCeti.Manifold.energyFormZero I M`).
 
+Let `Δ₀` (`TauCeti.Manifold.initialNegLaplacian`) be the nonnegative Laplacian `Δ = -div grad` on
+test functions, and `Δ_F` (`TauCeti.Manifold.friedrichsNegLaplacian`) its Friedrichs extension.
 The Friedrichs Laplacian `Δ_F` is the operator of the energy form on `H¹₀(M)`: this form is the
 closure of `⟪Δ₀ u, v⟫` on test functions
 (`TauCeti.Manifold.friedrichsClosedForm_initialNegLaplacian_eq_energyFormZero`). Hence

@@ -25,6 +25,8 @@ The subspace `H¹₀(M)` is the closure of the test functions `C_c^∞(M)` in `H
 *minimal gradient* `TauCeti.Manifold.minimalGradient I M`, the closure in `L²` of the gradient on
 test functions.
 
+Here `Δ = -div grad` is the nonnegative Laplacian, and `Δ₀`
+(`TauCeti.Manifold.initialNegLaplacian`) is its restriction to test functions.
 An element `w` of `H¹(M)` is orthogonal to `H¹₀(M)` exactly when `⟪Δφ + φ, w⟫ = 0` for every test
 function `φ`, that is, when `Δw = -w` weakly
 (`TauCeti.Manifold.mem_orthogonal_complexSobolevH1Zero_iff`). So `H¹₀(M) = H¹(M)` when `-1` is not
@@ -246,7 +248,8 @@ theorem map_graphFst_complexSobolevH1Zero :
 
 /-! ### The orthogonal complement of `H¹₀` -/
 
-/-- The inner product of `H¹(M)` against a test function: `⟪φ, w⟫_{H¹} = ⟪φ + Δφ, w⟫_{L²}`. -/
+/-- The inner product of `H¹(M)` against a test function: `⟪φ, w⟫_{H¹} = ⟪φ + Δφ, w⟫_{L²}`, where
+`Δ = -div grad`. -/
 theorem inner_testToComplexSobolevH1 (φ : LieTestFunction I M) (w : ComplexSobolevH1 I M) :
     ⟪testToComplexSobolevH1 I M φ, w⟫_ℂ =
       ⟪LieTestFunction.toL2 (riemannianVolume I M) (φ + testNegLaplacian I M φ),
@@ -256,7 +259,8 @@ theorem inner_testToComplexSobolevH1 (φ : LieTestFunction I M) (w : ComplexSobo
     inner_testGradient_weakGradient, map_add, inner_add_left]
 
 /-- **The orthogonal complement of `H¹₀(M)` in `H¹(M)`** consists of the `w ∈ H¹(M)` with `Δw = -w`
-weakly: the function of `w` lies in the deficiency subspace `ker (Δ₀† + 1)`. -/
+weakly, where `Δ = -div grad`: the function of `w` lies in the deficiency subspace `ker (Δ₀† + 1)`
+of the initial Laplacian `Δ₀`. -/
 theorem mem_orthogonal_complexSobolevH1Zero_iff {w : ComplexSobolevH1 I M} :
     w ∈ Submodule.orthogonal (𝕜 := ℂ) (E := ComplexSobolevH1 I M) (complexSobolevH1Zero I M) ↔
       (weakGradient I M).graphFst w ∈
@@ -284,7 +288,8 @@ theorem mem_orthogonal_complexSobolevH1Zero_iff {w : ComplexSobolevH1 I M} :
     rw [initialNegLaplacian_toL2] at hφ
     exact (key φ).2 hφ
 
-/-- **`H¹₀(M) = H¹(M)` when `Δ₀† + 1` is injective.** -/
+/-- **`H¹₀(M) = H¹(M)` when `Δ₀† + 1` is injective**, where `Δ₀` is the initial Laplacian, the
+operator `-div grad` on test functions. -/
 theorem complexSobolevH1Zero_eq_top_of_deficiencySubspace_eq_bot
     (h : (initialNegLaplacian I M).deficiencySubspace ((-1 : ℝ) : ℂ) = ⊥) :
     complexSobolevH1Zero I M = ⊤ := by
