@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.InputFirst
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Reindex
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Shift
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Shift
 
 /-!
 # Matrices of operators on null families: worked examples
@@ -77,9 +77,9 @@ section Shift
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The backward shift has the entries `1` at `(i, i + 1)` and `0` elsewhere. -/
-theorem matrixCoeff_leftShift (i j : ℕ) :
-    (leftShift ℚ_[p] ℚ_[p]).matrixCoeff i j = if j = i + 1 then 1 else 0 := by
-  simp [matrixCoeff_apply, Pi.single_apply, eq_comm]
+example (i j : ℕ) :
+    (leftShift ℚ_[p] ℚ_[p]).matrixCoeff i j = if j = i + 1 then 1 else 0 :=
+  matrixCoeff_leftShift_apply ℚ_[p] i j
 
 /-- The columns of the backward shift are null. -/
 example (j : ℕ) :
@@ -90,18 +90,17 @@ example (j : ℕ) :
 example : ‖leftShift ℚ_[p] ℚ_[p]‖ = ⨆ q : ℕ × ℕ, ‖(leftShift ℚ_[p] ℚ_[p]).matrixCoeff q.1 q.2‖ ∧
     ‖leftShift ℚ_[p] ℚ_[p]‖ = 1 := by
   have hle (q : ℕ × ℕ) : ‖(leftShift ℚ_[p] ℚ_[p]).matrixCoeff q.1 q.2‖ ≤ 1 := by
-    simp only [matrixCoeff_leftShift]
+    simp only [matrixCoeff_leftShift_apply]
     split_ifs <;> simp
   rw [opNorm_eq_iSup_norm_matrixCoeff]
   refine ⟨rfl, le_antisymm (ciSup_le hle) ?_⟩
   refine le_trans (le_of_eq ?_) (le_ciSup ⟨1, Set.forall_mem_range.2 hle⟩ (0, 1))
-  simp [matrixCoeff_leftShift]
+  simp
 
 /-- The forward shift has the entries `1` at `(i + 1, i)` and `0` elsewhere. -/
 example (i j : ℕ) :
-    (rightShift ℚ_[p] ℚ_[p]).matrixCoeff i j = if i = j + 1 then 1 else 0 := by
-  rw [matrixCoeff_apply, rightShift_single]
-  simp [Pi.single_apply]
+    (rightShift ℚ_[p] ℚ_[p]).matrixCoeff i j = if i = j + 1 then 1 else 0 :=
+  matrixCoeff_rightShift_apply ℚ_[p] i j
 
 /-- The forward shift is an isometry. -/
 example : Isometry (rightShift ℚ_[p] ℚ_[p]) :=
