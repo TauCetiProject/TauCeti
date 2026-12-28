@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.TorusModel
 import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Rigidity
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Uniformization
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.WeilMatrix
@@ -79,11 +78,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ�
   {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {e : V →+ Additive (Points (R := ℂ) x.datum.toOver.hom)}
 
-omit [NormedSpace ℂ V] in
-/-- Over `ℂ`, the complex point of an object at `z` along `e` is `e z`. -/
-theorem complexPointFamily_complex (z : V) : complexPointFamily x e z = (e z).toMul.val := by
-  simp only [complexPointFamily, TauCeti.IsScalarTower.toAlgHom_self, mapAlgHom_id]
-
 /-- **Theta coordinates of complex objects.** Over `ℂ`, the coordinates of an object have theta
 coordinates of a type with positive Riemann form along every uniformization `e` of its abelian
 scheme: they define a projective embedding, whose class satisfies the parallelogram law. -/
@@ -139,7 +133,6 @@ theorem FullLevelStructure.exists_zhatUnit_circleExp_riemannForm (ε : FullLevel
   rw [RingHom.id_apply, key] at hc
   rw [← nsmul_eq_mul, ← LinearMap.smul_apply, ← LinearMap.smul_apply, ← map_nsmul]
   exact Circle.coe_inj.1 hc
-
 
 /-- The adelic identity behind the rescaling of the Weil pairing: for vectors `Y, Z` of `𝔸_fⁿ`,
 `ξ (N Z)ᴴ (u Mᴴ M) (N Y) = u N² ξ (M Z)ᴴ (M Y)`. -/
@@ -204,7 +197,6 @@ private theorem exists_fourierChar_riemannForm_eq (ε : FullLevelStructure X x)
       star fun i ↦ algebraMap E 𝔸ᶠ[E] (z i) from funext fun i ↦ algebraMap_star_comm _, halg z,
     algebraMap_mul_star_nsmul_dotProduct]
 
-
 /-- If `E_B (Q z, Q y) = Tr_{E/ℚ} (ξ zᴴ β y)` on `Eⁿ` for a form `B` with positive Riemann form and
 a real linear isomorphism `Q` from `(E ⊗ ℝ)ⁿ`, then `β y = 0` only for `y = 0`: otherwise `Q y`
 would pair trivially under `E_B` with the real span of `Q (Eⁿ)`, which is `V`. -/
@@ -217,45 +209,9 @@ private theorem eq_zero_of_mulVec_eq_zero {B : V →L[ℝ] V →L[ℂ] ℂ}
   have h0 : B.riemannForm.flip (Q (Φ.vecEmbedding y)) ∘ₗ Q.toLinearMap = 0 :=
     LinearMap.ext_on_range (CMType.span_range_vecEmbedding Φ) fun z ↦ by
       simp [hβ, hy]
-  by_contra hne
-  have hQ : Q (Φ.vecEmbedding y) ≠ 0 := fun h ↦
-    hne (CMType.vecEmbedding_injective Φ (by rw [Q.map_eq_zero_iff.1 h, map_zero]))
-  have := ContinuousLinearMap.hasPositiveRiemannForm_iff.1 hB _ hQ
-  have h1 := LinearMap.congr_fun h0 (Q.symm (Complex.I • Q (Φ.vecEmbedding y)))
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.apply_symm_apply, LinearMap.zero_apply] at h1
-  exact this.ne' h1
-
-/-- **Invertibility of the adelic matrix.** If the image of a matrix `β` over `E` with `β y = 0`
-only for `y = 0` is `u Mᴴ M` for a unit `u`, then `M` is invertible. -/
-private theorem isUnit_det_of_map_eq [DecidableEq n] {β : Matrix n n E}
-    (hβ : ∀ y : n → E, β *ᵥ y = 0 → y = 0) {M : Matrix n n 𝔸ᶠ[E]} {u : 𝔸ᶠ[E]ˣ}
-    (hM : β.map (algebraMap E 𝔸ᶠ[E]) = (u : 𝔸ᶠ[E]) • (star M * M)) : IsUnit M.det := by
-  have hdet : β.det ≠ 0 := fun h ↦ by
-    obtain ⟨v, hv, hv0⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h
-    exact hv (hβ v hv0)
-  have h := (Ne.isUnit hdet).map (algebraMap E 𝔸ᶠ[E])
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, hM, det_smul, det_mul] at h
-  exact isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right h)
-
-/-- **The frame of the adelic matrix.** If the image of `β` is `u Mᴴ M` for a unit `u` of `Ô_ℚ`,
-then `M⁻¹` is a frame for `-β`. -/
-private theorem isFrameFor_neg [DecidableEq n] {β : Matrix n n E} {M : Matrix n n 𝔸ᶠ[E]}
-    (hdet : IsUnit M.det) {u : (integralAdeles ℤ ℚ)ˣ}
-    (hM : β.map (algebraMap E 𝔸ᶠ[E]) = (zhatUnitsMap E u : 𝔸ᶠ[E]) • (star M * M)) :
-    IsFrameFor E (-β) ((isUnit_iff_isUnit_det M).2 hdet).unit⁻¹ := by
-  refine isFrameFor_iff.2 ⟨-u, ?_⟩
-  have hdet' : IsUnit (star M).det := by
-    rw [star_eq_conjTranspose, det_conjTranspose]
-    exact hdet.star
-  rw [coe_units_inv, IsUnit.unit_spec, Matrix.map_neg _ fun a ↦ map_neg _ a, hM,
-    star_eq_conjTranspose,
-    conjTranspose_nonsing_inv, ← star_eq_conjTranspose]
-  simp only [coe_zhatUnitsMap, Units.val_neg, NegMemClass.coe_neg, map_neg]
-  rw [neg_smul, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul,
-    Matrix.smul_mul, ← Matrix.mul_assoc, nonsing_inv_mul _ hdet', Matrix.one_mul,
-    mul_nonsing_inv _ hdet]
-
+  refine CMType.vecEmbedding_injective Φ (Q.injective ?_)
+  rw [map_zero, map_zero]
+  exact hB.nondegenerate.2 _ fun v ↦ by simpa using LinearMap.congr_fun h0 (Q.symm v)
 
 /-- **The polarized period map of a uniformized object.** In the situation of
 `TauCeti.PELData.ThetaFamily.Object.exists_torusModel_of_isPeriodMap`, given theta coordinates of a
@@ -278,21 +234,25 @@ private theorem exists_polarizedPeriodMap [DecidableEq n] (ε : FullLevelStructu
     (fun y ↦ AddMonoidHom.mk' (fun z ↦ D'.riemannForm (Q (Φ.vecEmbedding z))
       (Q (Φ.vecEmbedding y))) fun _ _ ↦ by simp only [map_add, LinearMap.add_apply])
     (fun h ↦ by simpa [h] using D.im_xi_pos φ₀) _ hu
-  have hpos' : D'.form.HasPositiveRiemannForm := ContinuousLinearMap.hasPositiveRiemannForm_iff.2
-    fun v hv ↦ by simpa only [AppellHumbertData.riemannForm_eq_form_riemannForm] using
-      D'.isPositive_iff.1 hpos v hv
-  have hdet := isUnit_det_of_map_eq (fun y hy ↦ eq_zero_of_mulVec_eq_zero hpos' Q (fun y z ↦ by
+  have hpos' := AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.1 hpos
+  have hdet : β.det ≠ 0 := fun h ↦ by
+    obtain ⟨y, hy, hy0⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h
+    refine hy (eq_zero_of_mulVec_eq_zero hpos' Q (ξ := D.xi) (fun y z ↦ ?_) hy0)
     simpa only [AddMonoidHom.mk'_apply, AppellHumbertData.riemannForm_eq_form_riemannForm] using
-      hβ y z) hy) hβM
-  refine ⟨((isUnit_iff_isUnit_det M).2 hdet).unit⁻¹,
+      hβ y z
+  -- `β` is invertible, hence so is `M`, as `u Mᴴ M` is the image of `β`
+  have hunit := ((isUnit_iff_isUnit_det β).2 hdet.isUnit).map (algebraMap E 𝔸ᶠ[E]).mapMatrix
+  rw [RingHom.mapMatrix_apply, hβM, ← Matrix.smul_mul] at hunit
+  obtain ⟨M, rfl⟩ := isUnit_of_mul_isUnit_right hunit
+  refine ⟨M⁻¹,
     { formMatrix := -β
-      isFrameFor := isFrameFor_neg hdet hβM
+      isFrameFor := (isFrameFor_inv_iff.2 ⟨u, hβM⟩).neg
       periodMap := Q
       isPeriodMap := hQ
       form := D'.form
       re_form_comm := D'.re_form_comm
       hasPositiveRiemannForm := hpos'
-      riemannForm_periodMap_vecEmbedding := fun y z ↦ ?_ }, by simp, rfl, rfl⟩
+      riemannForm_periodMap_vecEmbedding := fun y z ↦ ?_ }, by rw [inv_inv], rfl, rfl⟩
   -- `E_B (Q y, Q z) = -E_B (Q z, Q y) = -Tr (ξ zᴴ β y)`
   have h := hβ y z
   simp only [AddMonoidHom.mk'_apply] at h

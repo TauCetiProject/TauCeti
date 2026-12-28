@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
@@ -144,6 +145,12 @@ open SchemePointTopology
 
 omit [DecidableEq n]
 
+/-- Over `ℂ`, the complex point of an object at `z` along `e` is `e z`. -/
+theorem complexPointFamily_complex {x : X.Object (Spec (.of ℂ))} {V : Type} [NormedAddCommGroup V]
+    {e : V →+ Additive (Points (R := ℂ) x.datum.toOver.hom)} (z : V) :
+    complexPointFamily x e z = (e z).toMul.val := by
+  simp only [complexPointFamily, TauCeti.IsScalarTower.toAlgHom_self, mapAlgHom_id]
+
 variable (x : X.Object (Spec (.of O))) {V : Type} [NormedAddCommGroup V]
   {e : V →+ Additive (Points (R := O) x.datum.toOver.hom)}
 
@@ -174,10 +181,10 @@ theorem dense_range_complexPointFamily [IsDomain O] [ValuationRing O] [IsFractio
 
 /-- **The commutator of lifts of translations along a uniformization.** Let `x` be an object over a
 valuation ring `O` with fraction field `ℂ`, `e` a uniformization of its abelian scheme with kernel
-`L`, and `θ` theta coordinates of type `D` along `e` for the coordinates of `x`. Let `Φ'`, `Ψ'` be
+`L`, and `θ` theta coordinates of type `D'` along `e` for the coordinates of `x`. Let `Φ'`, `Ψ'` be
 lifts to the `k`-th tensor power of the line bundle of the translations by the sections `e (a)` and
 `e (b)`. Then `Φ' (Ψ' σ) = c • Ψ' (Φ' σ)` on all products `σ` of `k` coordinates exactly when the
-image of `c` in `ℂ` is the phase `exp (2πi k E_D (b, a))`. -/
+image of `c` in `ℂ` is the phase `exp (2πi k E_{D'} (b, a))`. -/
 theorem forall_apply_apply_tensorPowProdSection_eq_smul_iff [IsDomain O] [ValuationRing O]
     [IsFractionRing O ℂ] [NormedSpace ℂ V] [FiniteDimensional ℂ V] (he : IsUniformization e)
     {L : Submodule ℤ V} (hL : e.ker = L.toAddSubgroup) {D' : AppellHumbertData L}
