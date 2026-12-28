@@ -193,8 +193,9 @@ theorem sum_range_hardy_weighted_le {p : ℝ} (hp : 1 < p) {w a : ℕ → ℝ} {
   rw [div_mul_eq_mul_div, le_div_iff₀ hp1]
   linarith [htel.trans (mul_le_mul_of_nonneg_left hhold hp0.le)]
 
-/-- For nonnegative real weights and data, the weighted Hardy means have summable weighted
-`p`-th powers with a strict bound whenever the data are positive at some positive weight. -/
+/-- For `p > 1` and nonnegative real weights `w` and data `a`, suppose `w n * a n ^ p` is summable
+and `a` is positive at some index of positive weight. Then the weighted `p`-th powers of the Hardy
+means are summable and satisfy the strict Hardy inequality. -/
 theorem tsum_hardy_weighted_lt_real {p : ℝ} (hp : 1 < p) {w a : ℕ → ℝ}
     (hw : ∀ n, 0 ≤ w n) (ha : ∀ n, 0 ≤ a n) (hne : ∃ n, 0 < w n ∧ 0 < a n)
     (hs : Summable (fun n ↦ w n * a n ^ p)) :
@@ -283,7 +284,7 @@ private theorem weighted_hardy_term_le {p : ℝ} (hp : 0 < p) {w a : ℕ → ℝ
     ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
 
 /-- **Strict Hardy inequality for weighted series** (Hardy–Littlewood–Pólya, Theorem 332).
-The bound is strict when the weighted sum of the input powers is finite and nonzero.
+For `p > 1`, the bound is strict when the weighted sum of the input powers is finite and nonzero.
 Individual weights may vanish or be infinite. -/
 theorem tsum_hardy_weighted_lt {p : ℝ} (hp : 1 < p) {w a : ℕ → ℝ≥0∞}
     (hne : (∑' n, w n * a n ^ p) ≠ 0) (h : (∑' n, w n * a n ^ p) ≠ ⊤) :

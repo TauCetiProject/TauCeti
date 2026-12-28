@@ -77,7 +77,8 @@ theorem summable_rpow_and_tsum_lt_of_sum_range_le_mul_rpow {p : ℝ} (hp : 1 < p
   simp only [hsa.tsum_add (hsb.mul_left _), tsum_mul_left] at hlt hle
   exact ⟨hsb, by linarith⟩
 
-/-- Weighted strict comparison by Young's inequality. For nonnegative sequences with summable
+/-- Weighted strict comparison by Young's inequality.
+For `p > 1` and nonnegative sequences with summable
 `w a^p`, suppose the partial sums of `w b^p` are bounded by those of `w a b^(p-1)`. If `a` and `b`
 differ at a positive weight, the weighted sum of `b^p` is finite and strictly smaller than
 that of `a^p`. -/
