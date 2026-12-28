@@ -182,8 +182,9 @@ theorem mem_restrictedRoots_iff {μ : Dual ℝ (diagonalLine I)} :
     obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I X
     obtain ⟨ha, hb, hc⟩ := (elt_mem_restrictedRootSpace_iff I).1 hX
     have hμ : μ (diagonalElt I) ≠ 0 := fun h ↦ h0 <| LinearMap.ext fun ⟨Y, hY⟩ ↦ by
-      obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 hY
-      have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I := Subtype.ext ht.symm
+      obtain ⟨t, ht⟩ := (mem_diagonalLine I).1 hY
+      have : (⟨Y, hY⟩ : diagonalLine I) = t • diagonalElt I :=
+        Subtype.ext (by simp [ht, smul_elt])
       rw [this, map_smul, h, smul_zero, LinearMap.zero_apply]
     by_contra! hne
     refine hX0 ?_
@@ -492,7 +493,8 @@ theorem coe_unipotentElt_zpow (n : ℤ) :
 theorem mem_integralUnipotent_iff {g : SL₂} :
     g ∈ integralUnipotent ↔
       ∃ n : ℤ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, (n : ℝ); 0, 1] := by
-  refine Subgroup.mem_zpowers_iff.trans (exists_congr fun n ↦ ?_)
+  rw [integralUnipotent, Subgroup.mem_zpowers_iff]
+  refine exists_congr fun n ↦ ?_
   rw [← coe_unipotentElt_zpow, eq_comm]
   exact Subtype.val_inj.symm
 
@@ -517,8 +519,10 @@ theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) :=
 
 /-- The Lie algebra of the integral upper unipotent group is zero. -/
 theorem lieSubalgebraOfSubgroup_integralUnipotent_eq_bot :
-    lieSubalgebraOfSubgroup (I := I) integralUnipotent = ⊥ :=
-  lieSubalgebraOfSubgroup_eq_bot_of_countable (Set.countable_range _)
+    lieSubalgebraOfSubgroup (I := I) integralUnipotent = ⊥ := by
+  refine lieSubalgebraOfSubgroup_eq_bot_of_countable ?_
+  rw [integralUnipotent, Subgroup.coe_zpowers]
+  exact Set.countable_range _
 
 /-- The integral upper unipotent group is not connected. -/
 theorem not_isConnected_integralUnipotent : ¬ IsConnected (integralUnipotent : Set SL₂) := by
@@ -527,7 +531,7 @@ theorem not_isConnected_integralUnipotent : ¬ IsConnected (integralUnipotent : 
     (continuous_subtypeVal.matrix_elem 0 1).continuousOn).ordConnected
   obtain ⟨g, hg, hg'⟩ := himage.out
     ⟨1, one_mem integralUnipotent, by simp⟩
-    ⟨unipotentElt, Subgroup.mem_zpowers _, by simp⟩
+    ⟨unipotentElt, mem_integralUnipotent_iff.2 ⟨1, by simp⟩, by simp⟩
     (show (1 / 2 : ℝ) ∈ Set.Icc 0 1 by norm_num)
   obtain ⟨n, hn⟩ := mem_integralUnipotent_iff.1 hg
   have h2 : (n : ℝ) = 1 / 2 := by simpa [hn] using hg'
