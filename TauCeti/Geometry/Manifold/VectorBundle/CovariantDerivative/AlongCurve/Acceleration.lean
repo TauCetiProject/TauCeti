@@ -303,6 +303,29 @@ theorem accelerationWithin_eq_symmL {x : M} {s : Set 𝕜} {t : 𝕜} (hs : Uniq
         (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
     accelerationWithin_def]
 
+/-- The covariant acceleration of a curve that is `C²` at `t` is the chart expression
+`v' + Γ (v, v)` transported to the tangent space at `γ t`. -/
+theorem acceleration_eq_symmL_chart {x : M} {t : 𝕜} (hγ : ContMDiffAt 𝓘(𝕜, 𝕜) I 2 γ t)
+    (hx : γ t ∈ (extChartAt I x).source) :
+    let e := trivializationAt E (TangentSpace I) x
+    let v := deriv (extChartAt I x ∘ γ)
+    cov.acceleration γ t = e.symmL 𝕜 (γ t) (deriv v t +
+      christoffelMap (Module.finBasis 𝕜 E) (cov.isCovariantDerivativeOn (s := e.baseSet))
+        (γ t) (v t) (v t)) := by
+  let e := trivializationAt E (TangentSpace I) x
+  have he : γ t ∈ e.baseSet := by
+    simpa only [e, TangentBundle.trivializationAt_baseSet, extChartAt_source] using hx
+  obtain ⟨U, hU, hγU⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).mp hγ
+  obtain ⟨V, hVU, hVo, htV⟩ := mem_nhds_iff.mp hU
+  have ht : V ∈ 𝓝 t := hVo.mem_nhds htV
+  have hchart := accelerationWithin_eq_symmL cov γ hVo.uniqueDiffOn (hγU.mono hVU) htV he
+  have hN : derivWithin (extChartAt I x ∘ γ) V =ᶠ[𝓝 t] deriv (extChartAt I x ∘ γ) := by
+    filter_upwards [ht] with a ha
+    exact derivWithin_of_mem_nhds (hVo.mem_nhds ha)
+  rw [accelerationWithin_of_mem_nhds cov γ ht, derivWithin_of_mem_nhds ht,
+    hN.deriv_eq, hN.self_of_nhds] at hchart
+  exact hchart
+
 /-- **The chain rule for the covariant acceleration of a `C²` curve** under a `C²` change of
 parameter `φ` from `u` into `s`: `D_t (γ ∘ φ)' = φ''(t) γ'(φ t) + φ'(t)² D_t γ'(φ t)`.  This is
 `CovariantDerivative.accelerationWithin_comp` with its differentiability side conditions

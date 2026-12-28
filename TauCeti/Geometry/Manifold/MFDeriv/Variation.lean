@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Variations of a curve with fixed endpoints
@@ -28,6 +31,8 @@ manifold structure, not a metric; `[a, b]` is the unordered interval `Set.uIcc a
 
 ## Main definitions and results
 
+* `ContMDiffAt.exists_variation_chart`: near a parameter pair of finite regularity, the
+  variation retains that regularity and takes values in the chart at its value there.
 * `TauCeti.Manifold.IsFixedEndpointVariation`: a two-parameter family is a `C^n` variation of its
   central curve with fixed endpoints.
 * `TauCeti.Manifold.IsFixedEndpointVariation.contMDiffAt_apply_zero`: the central curve of a
@@ -48,8 +53,8 @@ manifold structure, not a metric; `[a, b]` is the unordered interval `Set.uIcc a
 
 public section
 
-open Filter Set
-open scoped Manifold Topology
+open Bundle Filter Set
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -58,6 +63,63 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {m n : WithTop ℕ∞} {F : ℝ → ℝ → M} {a b : ℝ}
+
+/-- A variation of finite regularity at `(r, s)` has the same regularity on an open
+neighbourhood of `(r, s)` whose image lies in the extended chart at `F r s`. -/
+theorem _root_.ContMDiffAt.exists_variation_chart {k : ℕ∞} [IsManifold I k M] {r s : ℝ}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I k (fun p : ℝ × ℝ ↦ F p.1 p.2) (r, s))
+    (hk : k ≠ ∞) :
+    ∃ V : Set (ℝ × ℝ), IsOpen V ∧ (r, s) ∈ V ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I k (fun p : ℝ × ℝ ↦ F p.1 p.2) V ∧
+      MapsTo (fun p : ℝ × ℝ ↦ F p.1 p.2) V (extChartAt I (F r s)).source := by
+  let A := {p : ℝ × ℝ | ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I k
+    (fun q : ℝ × ℝ ↦ F q.1 q.2) p}
+  let V := A ∩ (fun p : ℝ × ℝ ↦ F p.1 p.2) ⁻¹' (extChartAt I (F r s)).source
+  have hA : IsOpen A := isOpen_setOfPred_contMDiffAt (by simpa using hk)
+  have hFA : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I k (fun p : ℝ × ℝ ↦ F p.1 p.2) A :=
+    fun _ hp ↦ hp.contMDiffWithinAt
+  exact ⟨V, hFA.continuousOn.isOpen_inter_preimage hA (isOpen_extChartAt_source _),
+    ⟨hF, mem_extChartAt_source _⟩, hFA.mono inter_subset_left, fun _ hp ↦ hp.2⟩
+
+/-- A variation retains its regularity in chart coordinates with the parameters swapped. -/
+theorem _root_.ContMDiffAt.contDiffAt_swappedChartVariation {k : ℕ∞} [IsManifold I k M]
+    {x : M} {r s : ℝ}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I k (fun p : ℝ × ℝ ↦ F p.1 p.2) (r, s))
+    (hx : F r s ∈ (extChartAt I x).source) :
+    ContDiffAt ℝ k (fun p : ℝ × ℝ ↦ extChartAt I x (F p.2 p.1)) (s, r) := by
+  have hswap : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) k
+      (fun p : ℝ × ℝ ↦ (p.2, p.1)) := contMDiff_iff_contDiff.mpr (by fun_prop)
+  exact (hF.comp (s, r) hswap.contMDiffAt).contDiffAt_extChartAt_comp hx
+
+/-- The reversed chart variation is as differentiable as the original variation on the
+preimage of its parameter set under the coordinate swap. -/
+theorem _root_.ContMDiffOn.contDiffOn_swappedChartVariation {k : ℕ∞} [IsManifold I k M]
+    {x : M} {V : Set (ℝ × ℝ)}
+    (hF : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I k (fun p : ℝ × ℝ ↦ F p.1 p.2) V)
+    (hx : MapsTo (fun p : ℝ × ℝ ↦ F p.1 p.2) V (extChartAt I x).source) :
+    ContDiffOn ℝ k (fun p : ℝ × ℝ ↦ extChartAt I x (F p.2 p.1))
+      ((fun p : ℝ × ℝ ↦ (p.2, p.1)) ⁻¹' V) :=
+  (hF.contDiffOn_extChartAt_comp hx).comp (contDiffOn_snd.prodMk contDiffOn_fst)
+    (mapsTo_preimage _ _)
+
+/-- The two coordinate velocities of the swapped variation transport to its native curve
+velocities in the second and first variables, respectively. -/
+theorem _root_.MDifferentiableAt.symmL_swappedChartVariation_velocities
+    [IsManifold I 1 M] {x : M} {r s : ℝ}
+    (hF : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (fun p : ℝ × ℝ ↦ F p.1 p.2) (r, s))
+    (hx : F r s ∈ (extChartAt I x).source) :
+    let e := trivializationAt E (TangentSpace I) x
+    let Q := fun p : ℝ × ℝ ↦ extChartAt I x (F p.2 p.1)
+    e.symmL ℝ (F r s) (fderiv ℝ Q (s, r) (1, 0)) = curveVelocity I (F r) s ∧
+      e.symmL ℝ (F r s) (fderiv ℝ Q (s, r) (0, 1)) = curveVelocity I (fun a ↦ F a s) r := by
+  have hswap : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ)
+      (fun p : ℝ × ℝ ↦ (p.2, p.1)) (s, r) :=
+    mdifferentiableAt_iff_differentiableAt.mpr (by fun_prop)
+  have h := hF.comp (s, r) hswap
+  exact ⟨(h.continuousAt.symmL_fderiv_extChartAt_comp_apply hx (1, 0)).trans
+    (curveVelocity_eq_mfderiv_fst (f := fun t a ↦ F a t) h).symm,
+    (h.continuousAt.symmL_fderiv_extChartAt_comp_apply hx (0, 1)).trans
+      (curveVelocity_eq_mfderiv_snd (f := fun t a ↦ F a t) h).symm⟩
 
 variable (I) in
 /-- A two-parameter family `F : ℝ → ℝ → M` is a **`C^n` variation with fixed endpoints** of its

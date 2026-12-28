@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Variation
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulVariation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The first variation of the Levi-Civita connection
@@ -407,6 +406,40 @@ theorem two_mul_apply_deriv_difference_eq_derivBilinearTensor
   exact (congrArg (fun v' : E ↦ 2 * G t v' w') hderiv.symm).trans (hK.trans hid)
 
 end FirstOrderPath
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- The connection difference is differentiated in the model space. Its derivative in the
+tangent fibre is obtained through the inverse of the defining model-space identification. -/
+private theorem hasDerivAt_in_tangentSpace {y : M} {f : ℝ → E} {v : E}
+    (h : HasDerivAt f v t) :
+    HasDerivAt (F := TangentSpace I y) (fun r ↦ f r) v t := by
+  let L := (tangentSpaceCastModel I y).symm.toContinuousLinearMap
+  -- The inverse model identification acts as the identity on the underlying vectors.
+  have hL (w : E) : L w = (w : TangentSpace I y) := rfl
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
+    one_smul, Function.comp_def, hL] using (L.comp_hasFDerivAt h.hasFDerivAt).hasDerivAt
+
+/-- In a fixed tangent trivialization, the derivative of the lifted Christoffel map is the
+derivative of the tensorial difference of the slice connections. -/
+theorem hasDerivAt_symmL_christoffelMap
+    (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ) (x : M) {y : M}
+    (hy : y ∈ (trivializationAt E (TangentSpace I) x).baseSet) (u v : E) :
+    let e := trivializationAt E (TangentSpace I) x
+    let cov := fun r : ℝ ↦ (g.metric r).leviCivitaConnection
+    HasDerivAt (F := TangentSpace I y) (fun r ↦ e.symmL ℝ y (christoffelMap (Module.finBasis ℝ E)
+      ((cov r).isCovariantDerivativeOn (s := e.baseSet)) y v u))
+      (deriv (fun r ↦ (cov r).difference (cov t) y) t (e.symmL ℝ y v) (e.symmL ℝ y u)) t := by
+  let e := trivializationAt E (TangentSpace I) x
+  let cov := fun r : ℝ ↦ (g.metric r).leviCivitaConnection
+  have hcov : ∀ᶠ r in 𝓝 t, (g.metric (id r)).IsLeviCivitaConnection (cov r) :=
+    Eventually.of_forall fun r ↦ (g.metric r).isLeviCivitaConnection_leviCivitaConnection
+  have hY := mdifferentiableAt_symm_of_mem_baseSet (I := I) (e := e) v hy
+  have h := g.hasDerivAt_apply_of_difference mdifferentiableAt_id hcov hY (e.symmL ℝ y u)
+  simp only [e.symmL_apply (R := ℝ) hy] at h
+  simpa only [e, cov, e.symmL_apply (R := ℝ) hy] using
+    hasDerivAt_in_tangentSpace (I := I) (y := y) (h.congr_of_eventuallyEq
+      (Eventually.of_forall fun r ↦ (covariantDerivative_symm_apply_symm (Module.finBasis ℝ E)
+        ((cov r).isCovariantDerivativeOn (s := e.baseSet)) hy v u).symm))
 
 /-- **Levi-Civita connections vary differentiably along a parameter curve.** Let `g` be a smooth
 family of nondegenerate metrics parametrized by `P`, let `c` be differentiable at `t`, and let

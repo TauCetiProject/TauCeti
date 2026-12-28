@@ -5,8 +5,8 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Family
 
 /-!
 # The native Ricci-flow equation
@@ -54,6 +54,23 @@ theorem IsRicciFlowAt.hasDerivAt {t : ℝ} (h : IsRicciFlowAt r t)
     (x : M) (u v : TangentSpace I x) :
     HasDerivAt (fun s ↦ (r s).inner x u v) (-2 * (r t).ricciTensor x u v) t :=
   (isRicciFlowAt_iff r).mp h x u v
+
+variable {r} in
+/-- The metric evolves by the same Ricci equation in a nondegenerate representative
+that agrees with the given family near the evaluation time. -/
+theorem IsRicciFlowAt.hasDerivAt_nondegenerateMetricFamily {t : ℝ} (h : IsRicciFlowAt r t)
+    {N : Manifold.ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ}
+    (hN : ∀ᶠ q in 𝓝 t, N.metric q = (r q).toNondegenerateMetric)
+    (x : M) (u v : TangentSpace I x) :
+    HasDerivAt (fun q ↦ N (q, x) u v)
+      (-2 * (N.metric t).leviCivitaConnection.ricciTensor x u v) t := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+  have hRic := N.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner
+    (N.metric t).isLeviCivitaConnection_leviCivitaConnection
+    (N.apply_eq_inner_of_metric_eq hN.self_of_nhds)
+  rw [hRic, ← ContMDiffRiemannianMetric.ricciTensor_def]
+  exact (h.hasDerivAt x u v).congr_of_eventuallyEq (hN.mono fun q hq ↦
+    (N.apply_eq_inner_of_metric_eq hq x u v).trans ((r q).inner_eq x u v))
 
 variable {r} in
 /-- The Ricci-flow equation at a time is preserved by equality of metric families near that time. -/

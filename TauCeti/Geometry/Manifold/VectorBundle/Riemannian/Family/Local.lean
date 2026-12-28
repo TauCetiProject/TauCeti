@@ -29,7 +29,28 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+section
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {r : ℝ → ContMDiffRiemannianMetric I ∞ F V}
+
+/-- At an interior time, a smooth change of time gives a globally smooth metric family
+that agrees with the original family on a neighborhood of that time. -/
+theorem IsSmoothMetricFamilyOn.exists_smooth_reparametrization {s : Set ℝ}
+    (hr : IsSmoothMetricFamilyOn r s) {t : ℝ} (ht : t ∈ interior s) :
+    ∃ r', IsSmoothMetricFamilyOn r' univ ∧ r' =ᶠ[𝓝 t] r := by
+  obtain ⟨f, hf, hmem, hnear⟩ := exists_contDiff_timeMap_of_mem_interior ht
+  exact ⟨r ∘ f, hr.comp hf.contDiffOn (fun q _ ↦ hmem q),
+    hnear.mono (fun _ hq ↦ congrArg r hq)⟩
+
+end
+
+variable [IsManifold I ∞ M]
   {r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
 
 /-- Near an interior time a smooth family agrees with a family admitting a globally smooth
@@ -39,9 +60,9 @@ theorem IsSmoothMetricFamilyOn.exists_nondegenerateMetricFamily_eventuallyEq {s 
     ∃ (r' : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
       (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ),
       r' =ᶠ[𝓝 t] r ∧ ∀ q, g.metric q = (r' q).toNondegenerateMetric := by
-  obtain ⟨f, hfs, hmem, hnear⟩ := exists_contDiff_timeMap_of_mem_interior ht
+  obtain ⟨r', hr', hnear⟩ := hr.exists_smooth_reparametrization ht
   obtain ⟨g, hg⟩ := ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric
-    (r ∘ f) (contMDiff_inner_comp_time r hr.contMDiffOn hfs.contMDiff hmem)
-  exact ⟨r ∘ f, g, hnear.mono (fun _ hq ↦ congrArg r hq), hg⟩
+    r' (isSmoothMetricFamilyOn_univ.mp hr')
+  exact ⟨r', g, hnear, hg⟩
 
 end TauCeti

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -28,6 +28,13 @@ how a first variation is read off from an exact quadratic expansion along a line
 
 `TauCeti.deriv_const_mul_mul_const_of_isUnit`: for units `a` and `b` of a normed algebra,
 `deriv (a f b) = a (deriv f) b`, with no differentiability assumption on `f`.
+
+`TauCeti.hasDerivAt_sub_sq` computes the derivative of the reversed square parameter `T - s²`.
+
+## References
+
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -81,6 +88,12 @@ theorem HasDerivAt.hasDerivAt_iff_hasDerivAt_smul {u : 𝕜 → 𝕜'} {c : 𝕜
 end Gauge
 
 namespace TauCeti
+
+/-- The derivative of the reversed square parameter `s ↦ T - s²` is `-2 * s`. -/
+theorem hasDerivAt_sub_sq (T s : 𝕜) :
+    HasDerivAt (fun r ↦ T - r ^ 2) (-2 * s) s := by
+  simpa only [Pi.pow_apply, id_eq, Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one, neg_mul] using
+    (HasDerivAt.const_sub T ((hasDerivAt_id s).pow 2))
 
 /-- A quadratic polynomial `t ↦ u + t • v + t ^ 2 • w` with vector coefficients has derivative `v`
 at `0`. -/

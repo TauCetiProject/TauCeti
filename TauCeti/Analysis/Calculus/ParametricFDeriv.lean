@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Prod
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
@@ -33,6 +35,8 @@ over a general nontrivially normed field, it is analyticity.
 
 * `hasDerivAt_parameterCurve`: the parameter velocity differentiates the corresponding parameter
   curve.
+* `DifferentiableAt.timeFDeriv_lift`: a linear image of the parameter velocity of a
+  reparametrized curve is the derivative of the curve scaled by the derivative of the time map.
 * `timeFDeriv_uncurry_mul`: the time derivative of a product from a joint derivative of the
   first factor and the product, and a parameter-curve derivative of the second factor.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
@@ -172,6 +176,20 @@ theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
   simpa only [timeFDeriv_apply, Function.comp_def, ContinuousLinearMap.inl_apply] using
     hF.hasFDerivAt.comp_hasDerivAt t (hasFDerivAt_prodMk_left t x).hasDerivAt
 
+/-- If the linear image of a parameter curve agrees locally with a reparametrized curve,
+its velocity is the velocity of that curve scaled by the derivative of the time map. -/
+theorem DifferentiableAt.timeFDeriv_lift {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [Module 𝕜 G] [ContinuousAdd G] [ContinuousSMul 𝕜 G] [T2Space G]
+    {F : 𝕜 × E → F'} {s : 𝕜} {k : E} {D : G} {L : F' →L[𝕜] G}
+    {C : 𝕜 → G} {τ : 𝕜 → 𝕜} {τ' : 𝕜} (hF : DifferentiableAt 𝕜 F (s, k))
+    (hτ : HasDerivAt τ τ' s) (hC : HasDerivAt C D (τ s))
+    (heq : ∀ᶠ r in 𝓝 s, L (F (r, k)) = C (τ r)) :
+    L (timeFDeriv F s k) = τ' • D := by
+  have hleft := L.comp_hasFDerivAt (hasDerivAt_parameterCurve hF).hasFDerivAt
+  have hright := hC.hasFDerivAt.comp s hτ.hasFDerivAt
+  simpa only [ContinuousLinearMap.comp_apply, toSpanSingleton_apply, one_smul] using
+    hleft.hasDerivAt.unique (hright.congr_of_eventuallyEq heq).hasDerivAt
+
 /-- The time derivative of a product of two parametric maps. The second factor need only
 have a derivative along the parameter curve, provided the product is jointly differentiable. -/
 theorem timeFDeriv_uncurry_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
@@ -218,6 +236,66 @@ theorem LipschitzWith.norm_spatialFDeriv_le {P : Type*} [NormedAddCommGroup P] [
   by_cases hF : DifferentiableAt 𝕜 F (t, x)
   · exact (hasFDerivAt_timeSlice hF).le_of_lipschitz hL
   · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hF]
+
+section SpatialSlice
+
+variable {E F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F'] [NormedSpace ℝ F']
+
+/-- With the first parameter fixed, differentiate a spatial differential applied to a
+moving vector by differentiating both the differential and the vector. -/
+theorem DifferentiableAt.hasDerivAt_fderiv_apply_zero_mk
+    {q v : ℝ × ℝ → E} {P : ℝ × E → F'} {p : ℝ × ℝ}
+    (hq : DifferentiableAt ℝ q p) (hv : DifferentiableAt ℝ v p)
+    (hP : DifferentiableAt ℝ (fun x ↦ fderiv ℝ P (p.1, x)) (q p)) :
+    HasDerivAt (fun r ↦ fderiv ℝ P (p.1, q (p.1, r)) (0, v (p.1, r)))
+      (fderiv ℝ (fun x ↦ fderiv ℝ P (p.1, x)) (q p) (fderiv ℝ q p (0, 1)) (0, v p) +
+        fderiv ℝ P (p.1, q p) (0, fderiv ℝ v p (0, 1))) p.2 := by
+  obtain ⟨s, t⟩ := p
+  have hPq := hP.hasFDerivAt.comp_hasDerivAt t (TauCeti.hasDerivAt_slice_right hq)
+  have hv' := (hasDerivAt_const t (0 : ℝ)).prodMk (TauCeti.hasDerivAt_slice_right hv)
+  simpa only [Function.comp_apply, Prod.mk.eta] using hPq.clm_apply hv'
+
+end SpatialSlice
+
+/-- Where the second-variable slice is locally `c • f`, its differential agrees with the
+spatial differential of the full map, including the factor `c`. -/
+theorem DifferentiableAt.fderiv_apply_zero_mk_of_eventuallyEq_smul
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {s : P} {k : E} {f : E → F'} {c : 𝕜}
+    (hF : DifferentiableAt 𝕜 F (s, k))
+    (heq : (fun l ↦ F (s, l)) =ᶠ[𝓝 k] c • f) (a : E) :
+    fderiv 𝕜 F (s, k) (0, a) = c • fderiv 𝕜 f k a := by
+  rw [hF.fderiv_apply_zero_mk, heq.fderiv_eq, fderiv_const_smul_field,
+    Pi.smul_apply, smul_apply]
+
+/-- The derivative of a spatial differential evaluated on a fixed vector scales by the
+constant relating the two slices near the point. -/
+theorem Filter.Eventually.fderiv_fderiv_slice_apply_zero_mk_of_eventuallyEq_smul
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {s : P} {k : E} {f : E → F'} {c : 𝕜}
+    (hF : ∀ᶠ l in 𝓝 k, DifferentiableAt 𝕜 F (s, l))
+    (hDF : DifferentiableAt 𝕜 (fun l ↦ fderiv 𝕜 F (s, l)) k)
+    (heq : (fun l ↦ F (s, l)) =ᶠ[𝓝 k] c • f) (a v : E) :
+    fderiv 𝕜 (fun l ↦ fderiv 𝕜 F (s, l)) k a (0, v) =
+      c • fderiv 𝕜 (fun l ↦ fderiv 𝕜 f l v) k a := by
+  have hnear : (fun l ↦ fderiv 𝕜 F (s, l) (0, v)) =ᶠ[𝓝 k]
+      c • (fun l ↦ fderiv 𝕜 f l v) := by
+    filter_upwards [hF, heq.eventuallyEq_nhds] with l hl hel
+    exact hl.fderiv_apply_zero_mk_of_eventuallyEq_smul hel v
+  rw [← TauCeti.fderiv_clm_apply_const_apply hDF (0, v) a, hnear.fderiv_eq,
+    fderiv_const_smul_field, Pi.smul_apply, smul_apply]
+
+/-- A jointly `Cⁿ` map with `1 ≤ n` is differentiable at nearby points of its
+second-variable slice. -/
+theorem ContDiffAt.eventually_differentiableAt_timeSlice
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {s : P} {k : E} {n : ℕ∞ω} (hF : ContDiffAt 𝕜 n F (s, k))
+    (hn : 1 ≤ n) :
+    ∀ᶠ l in 𝓝 k, DifferentiableAt 𝕜 F (s, l) := by
+  have hs : ContinuousAt (fun l : E ↦ (s, l)) k :=
+    continuousAt_const.prodMk continuousAt_id
+  exact hs.eventually (hF.eventually_differentiableAt hn)
 
 namespace TauCeti
 

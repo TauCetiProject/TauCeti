@@ -16,7 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 A native nondegenerate metric identifies covectors and vectors. Composing its inverse flat map
 with a connection's native Ricci tensor gives the Ricci endomorphism. Lowering the index
 recovers the original Ricci tensor. The connection need not be compatible with the metric.
-An orthonormal basis computes the lowered square of the Ricci endomorphism by a coefficient sum.
+An orthonormal basis computes the lowered square of the Ricci endomorphism by a coefficient sum
+and the sum of the squared norms of its images by the sum of squared Ricci coefficients.
 For a metric-compatible torsion-free connection, raising the index by the tangent metric
 gives a fibrewise self-adjoint endomorphism.
 -/
@@ -95,6 +96,16 @@ theorem inner_ricciEndomorphism_ofRiemannianBundle (x : M) (u v : TangentSpace I
     ⟪cov.ricciEndomorphism g x u, v⟫_ℝ = cov.ricciTensor x u v := by
   simpa only [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply] using
     cov.inner_ricciEndomorphism g x u v
+
+/-- The sum of squared norms of the images of an orthonormal basis under raised Ricci
+equals the sum of the squared Ricci coefficients in that basis. -/
+theorem sum_inner_ricciEndomorphism_self (x : M) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    ∑ i, ⟪cov.ricciEndomorphism g x (b i), cov.ricciEndomorphism g x (b i)⟫_ℝ =
+      ∑ i, ∑ j, cov.ricciTensor x (b i) (b j) ^ 2 := by
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [real_inner_self_eq_norm_sq, ← b.sum_sq_inner_left]
+  simp only [cov.inner_ricciEndomorphism_ofRiemannianBundle]
 
 /-- The Ricci endomorphism raised by the tangent metric is self-adjoint when the connection
 is metric-compatible and torsion-free. -/

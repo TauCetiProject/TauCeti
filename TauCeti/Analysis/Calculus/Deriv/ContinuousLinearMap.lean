@@ -49,6 +49,20 @@ open Set
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
+open ContinuousLinearMap in
+/-- Differentiate a pairing with a moving form. If the derivative of the form contains the
+two terms from applying `K` to its arguments, absorb them into the argument derivatives. -/
+theorem HasDerivAt.clm_apply₂_add_correction
+    {G : ℝ → E →L[ℝ] E →L[ℝ] ℝ} {A B : ℝ → E} {t : ℝ}
+    {D H : E →L[ℝ] E →L[ℝ] ℝ} {a b : E} {K : E →L[ℝ] E}
+    (hG : HasDerivAt G D t) (hA : HasDerivAt A a t) (hB : HasDerivAt B b t)
+    (h : D (A t) (B t) = G t (K (A t)) (B t) + G t (A t) (K (B t)) + H (A t) (B t)) :
+    HasDerivAt (fun r ↦ G r (A r) (B r))
+      (G t (a + K (A t)) (B t) + G t (A t) (b + K (B t)) + H (A t) (B t)) t := by
+  refine ((hG.clm_apply hA).clm_apply hB).congr_deriv ?_
+  simp only [add_apply, map_add, h]
+  ring
+
 /-- A curve whose derivative on a closed interval is sent to zero by a continuous linear map `L`
 has constant image under `L` on that interval. -/
 theorem ContinuousLinearMap.apply_eq_apply_left_of_hasDerivWithinAt (L : E →L[ℝ] F)
