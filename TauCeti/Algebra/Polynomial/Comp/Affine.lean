@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -14,7 +13,8 @@ public import Mathlib.RingTheory.Polynomial.ScaleRoots
 Substituting `u X + b` for `X`, with `u` a unit, multiplies the leading coefficient
 of a degree-`d` polynomial by `u^d`. Divide by this factor to preserve the leading
 coefficient, in particular monicity. This makes affine substitution act on the monic
-equations defining polynomial quotient algebras.
+equations defining polynomial quotient algebras. The construction uses Mathlib's
+`Polynomial.taylor`, then `Polynomial.scaleRoots` with the inverse slope.
 -/
 
 public section
@@ -35,6 +35,11 @@ def affineChange (p : R[X]) (u : Rˣ) (b : R) : R[X] :=
 @[simp] theorem natDegree_affineChange (p : R[X]) (u : Rˣ) (b : R) :
     (p.affineChange u b).natDegree = p.natDegree := by
   simp [affineChange]
+
+/-- Normalized affine substitution also preserves the degree valued in `WithBot ℕ`. -/
+@[simp] theorem degree_affineChange (p : R[X]) (u : Rˣ) (b : R) :
+    (p.affineChange u b).degree = p.degree := by
+  simp [affineChange, degree_scaleRoots, degree_taylor]
 
 /-- Normalization preserves the leading coefficient. -/
 @[simp] theorem leadingCoeff_affineChange (p : R[X]) (u : Rˣ) (b : R) :
@@ -61,9 +66,26 @@ the inverse slope to the degree of the polynomial. -/
 theorem affineChange_eq_C_mul_comp (p : R[X]) (u : Rˣ) (b : R) :
     p.affineChange u b =
       C ((↑u⁻¹ : R) ^ p.natDegree) * p.comp (C (u : R) * X + C b) := by
-  have h := (taylor b p).scaleRoots_aeval_smul (C (u : R) * X) (↑u⁻¹ : R)
-  rw [natDegree_taylor] at h
-  simpa [affineChange, Algebra.smul_def, ← comp_eq_aeval, ← mul_assoc, ← C_mul, taylor_apply,
-    comp_assoc] using h
+  have hcancel : (↑u⁻¹ : R) • (C (u : R) * X) = X := by
+    rw [Algebra.smul_def, algebraMap_eq, ← mul_assoc, ← C_mul, u.inv_mul, C_1, one_mul]
+  have h := scaleRoots_aeval_smul (p := taylor b p) (C (u : R) * X) (↑u⁻¹ : R)
+  rw [hcancel, aeval_X_left_apply, natDegree_taylor] at h
+  calc
+    p.affineChange u b = C ((↑u⁻¹ : R) ^ p.natDegree) *
+        (taylor b p).comp (C (u : R) * X) := by
+      simpa only [affineChange, Algebra.smul_def, algebraMap_eq, comp_eq_aeval] using h
+    _ = _ := by rw [taylor_apply, comp_assoc, add_comp, X_comp, C_comp]
+
+/-- Successive affine substitutions compose their slopes and translations. -/
+theorem affineChange_affineChange (p : R[X]) (u v : Rˣ) (b c : R) :
+    (p.affineChange u b).affineChange v c = p.affineChange (u * v) ((u : R) * c + b) := by
+  have hcomp : (C (u : R) * X + C b).comp (C (v : R) * X + C c) =
+      C (↑(u * v) : R) * X + C ((u : R) * c + b) := by
+    rw [add_comp, mul_comp, X_comp, C_comp, C_comp, mul_add, ← mul_assoc,
+      ← C_mul, ← C_mul, add_assoc, ← C_add, Units.val_mul]
+  rw [affineChange_eq_C_mul_comp (p.affineChange u b), natDegree_affineChange,
+    affineChange_eq_C_mul_comp p u b, affineChange_eq_C_mul_comp p (u * v)]
+  simp only [mul_comp, C_comp, comp_assoc, hcomp, mul_inv_rev, Units.val_mul, mul_pow, C_mul]
+  ac_rfl
 
 end Polynomial
