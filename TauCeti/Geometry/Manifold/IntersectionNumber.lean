@@ -19,8 +19,8 @@ import TauCeti.Topology.VectorBundle.Thom.Tube.Diagonal
 
 Let `X` be a closed connected oriented smooth manifold of dimension `2p`, and let `f : M → X` and
 `g : N → X` be continuous maps from closed oriented `p`-manifolds. If `f x = g y` for only finitely
-many pairs `(x, y)`, then the homological intersection number of the two maps is the sum of their
-local intersection indices at these pairs:
+many pairs `(x, y)`, then the homological intersection number of the two maps is, up to the sign
+`(-1)ᵖᵖ`, the sum of their local intersection indices at these pairs:
 
 `f_*[M] · g_*[N] = (-1)ᵖᵖ ∑_{f x = g y} o_{M × N}.intersectionIndex oX (f ∘ pr₁) (g ∘ pr₂) (x, y)`
 
@@ -87,9 +87,8 @@ dimension `2p > 0`, with a homological orientation `oX`. There are a class
 `c ∈ H²ᵖ(X × X, X × X ∖ Δ; ℤ)` supported on the diagonal and a sign `ε = ±1` such that the image of
 `c` in `H²ᵖ(X × X; ℤ)` has the value `ε` on every slice `X × {x₀}`, and
 `f_*[M] · g_*[N] = ε (-1)ᵖᵖ ⟨c, (f × g)_*[M × N]⟩` for all maps `f : M → X` and `g : N → X` from
-closed oriented `p`-manifolds. The class is the Thom class of a tubular neighbourhood of the
-diagonal. -/
-theorem exists_diagonalClass (hp : p ≠ 0) (o : Manifold.Orientation I X (Fin (p + p))) :
+closed oriented `p`-manifolds. -/
+theorem exists_diagonalClass [Orientable I X] (hp : p ≠ 0) :
     ∃ (c : (TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p)) (ε : ℤ),
       (ε = 1 ∨ ε = -1) ∧
@@ -114,7 +113,9 @@ theorem exists_diagonalClass (hp : p ≠ 0) (o : Manifold.Orientation I X (Fin (
               ((TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomologyπ
                 (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p)
                   c)).down) := by
+  obtain ⟨o'⟩ := Orientable.nonempty_orientation (I := I) (M := X)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
+  let o := o'.reindex (finCongr hn)
   let δ : SmoothEmbedding I (I.prod I) ∞ X (X × X) := SmoothEmbedding.diagonal
   have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hdim : finrank ℝ EX = finrank ℝ (EX × EX) - finrank ℝ EX := by simp [finrank_prod]
@@ -164,12 +165,12 @@ private theorem evalFundamentalClass_prodMap_eq_sum_mul [CompactSpace (M × N)]
       (∑ q ∈ hfin.toFinset,
         oP.intersectionIndex oX (f.comp .fst) (g.comp .snd) q) * ε := by
   have hpre : (f.prodMap g) ⁻¹' (diagonal X)ᶜᶜ = {q : M × N | f q.1 = g q.2} := by
-    rw [compl_compl]; rfl
+    ext; simp
   -- The slice through `x₀` meets the diagonal only in `x₀`.
   have hslice (x₀ : X) : (oX.localEval (ModuleCat.of ℤ (ULift.{0} ℤ)) c
       ((ContinuousMap.id X).prodMk (.const X x₀)) x₀).down = ε := by
     have h₀ : ((ContinuousMap.id X).prodMk (.const X x₀)) ⁻¹' (diagonal X)ᶜᶜ = {x₀} := by
-      rw [compl_compl]; rfl
+      ext; simp
     have h := oX.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval
       (ModuleCat.of ℤ (ULift.{0} ℤ)) c ((ContinuousMap.id X).prodMk (.const X x₀)) hn
       (h₀ ▸ finite_singleton x₀)
@@ -190,9 +191,9 @@ connected smooth manifold of dimension `2p > 0`, orientable, with a homological 
 `oX`. Let `f : M → X` and `g : N → X` be continuous maps from closed oriented `p`-manifolds with
 `f x = g y` for only finitely many pairs `(x, y)`. Then the intersection number `f_*[M] · g_*[N]` is
 `(-1)ᵖᵖ` times the sum over these pairs of the intersection indices of `f ∘ pr₁` and `g ∘ pr₂`, for
-the product orientation of `M × N`. The smooth orientation `o` need not be compatible with `oX`. -/
-theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex (hp : p ≠ 0)
-    (o : Manifold.Orientation I X (Fin (p + p))) (oM : HomologicalOrientation M EM p)
+the product orientation of `M × N`. -/
+theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex
+    [Orientable I X] (hp : p ≠ 0) (oM : HomologicalOrientation M EM p)
     (oN : HomologicalOrientation N EN p) (hM : finrank ℝ EM = p) (hN : finrank ℝ EN = p)
     (f : C(M, X)) (g : C(N, X)) (hfin : {q : M × N | f q.1 = g q.2}.Finite) :
     oX.intersectionPairing hn rfl
@@ -202,25 +203,25 @@ theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex (hp
           (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
       (-1) ^ (p * p) * ∑ q ∈ hfin.toFinset,
         (oM.prod hM oN).intersectionIndex oX (f.comp .fst) (g.comp .snd) q := by
-  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass oX hn hp o
+  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass (I := I) oX hn hp
   rw [hc oM oN hM hN f g, evalFundamentalClass_prodMap_eq_sum_mul oX hn c hs _ _ f g hfin]
   rcases hε with rfl | rfl <;> ring
 
 /-- **The intersection number of two surfaces in a four-manifold is the sum of the local
-intersection indices.** Let `X` be a closed connected smooth oriented four-manifold, and let
+intersection indices.** Let `X` be a closed connected oriented smooth four-manifold, and let
 `f : M → X` and `g : N → X` be continuous maps from closed oriented surfaces with `f x = g y` for
 only finitely many pairs `(x, y)`. Then `f_*[M] · g_*[N]` is the sum over these pairs of the
 intersection indices of `f ∘ pr₁` and `g ∘ pr₂`, for the product orientation of `M × N`. -/
-theorem intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex
+theorem intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex [Orientable I X]
     (oX : HomologicalOrientation X EX 4) (hn : finrank ℝ EX = 4)
-    (o : Manifold.Orientation I X (Fin 4)) (oM : HomologicalOrientation M EM 2)
+    (oM : HomologicalOrientation M EM 2)
     (oN : HomologicalOrientation N EN 2) (hM : finrank ℝ EM = 2) (hN : finrank ℝ EN = 2)
     (f : C(M, X)) (g : C(N, X)) (hfin : {q : M × N | f q.1 = g q.2}.Finite) :
     oX.intersectionForm hn rfl (oM.mapFundamentalClass hM f) (oN.mapFundamentalClass hN g) =
       ∑ q ∈ hfin.toFinset, (oM.prod hM oN).intersectionIndex oX (f.comp .fst) (g.comp .snd) q := by
   rw [intersectionForm_apply, uliftIntHomologyIso_hom]
-  have h := intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex (p := 2)
-    oX hn two_ne_zero o oM oN hM hN f g hfin
+  have h := intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex (I := I)
+    (p := 2) oX hn two_ne_zero oM oN hM hN f g hfin
   rw [show (-1 : ℤ) ^ (2 * 2) = 1 by norm_num, one_mul] at h
   refine Eq.trans ?_ h
   exact congrArg₂ (fun x y ↦ oX.intersectionPairing hn rfl x y)

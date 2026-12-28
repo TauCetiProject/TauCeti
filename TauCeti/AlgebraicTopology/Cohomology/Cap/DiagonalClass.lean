@@ -23,8 +23,8 @@ such as the tubular extension of a Thom class of the diagonal of a manifold
 (`TopCat.singularKronecker_singularHomologyCrossBilinear_singularCapLinearMap`), where `x₀` is any
 point of `A` and `c × [x₀]` is the image of `c` under `x ↦ (x, x₀)`. When `c` is the fundamental
 class of a closed oriented manifold and `⟨D, c × [x₀]⟩ = 1`, this says that `D` evaluated on a cross
-product `a × b` of classes of complementary degrees pairs `b` with the Poincaré dual of `a`: it
-computes intersection numbers.
+product `a × b` of classes of complementary degrees pairs `b` with the Poincaré dual of `a`: up to
+the sign `(-1)ᵖⁿ`, it computes intersection numbers.
 
 The proof only uses the cap product of a cross product, `(x × y) ⌢ pr₁^*α = (x ⌢ α) × y`. Both sides
 are evaluations of `D` after capping `c × b` with `α`, on the left through the first factor and on
@@ -33,7 +33,6 @@ class of a point.
 
 ## Main results
 
-* `TopCat.singularHomology₀ε_singularCapLinearMap`: `ε (b ⌢ α) = ⟨α, b⟩`.
 * `TopCat.singularCupPairing_singularCohomologyMap_fst_singularHomologyCrossBilinear`:
   `⟨pr₁^*α ⌣ D, x × y⟩ = ⟨D, (x ⌢ α) × y⟩`.
 * `TopCat.singularKronecker_singularHomologyCrossBilinear_singularCapLinearMap`: the evaluation of
@@ -57,22 +56,7 @@ universe w
 
 namespace TopCat
 
-variable (k : Type w) [CommRing k] {A : Type w} [TopologicalSpace A]
-
-/-- **The augmentation of a cap product into degree zero**, `ε (b ⌢ α) = ⟨α, b⟩`, with
-coefficients in a commutative ring. -/
-theorem singularHomology₀ε_singularCapLinearMap (X : TopCat.{w}) {p : ℕ}
-    (b : ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
-    (α : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
-    X.singularHomology₀ε (𝟙_ (ModuleCat.{w} k)) (X.singularCapLinearMap k (add_zero p) b α) =
-      (X.singularKronecker k p α).hom b := by
-  have h := singularCap_comp_singularHomology₀ε (R := 𝟙_ (ModuleCat.{w} k))
-    (M := 𝟙_ (ModuleCat.{w} k)) X k p (add_zero p) α
-  rw [← unitors_equal, ← unitors_inv_equal] at h
-  rw [singularCapLinearMap_apply]
-  exact ConcreteCategory.congr_hom h b
-
-variable {k}
+variable {k : Type w} [CommRing k] {A : Type w} [TopologicalSpace A]
 
 /-- **Evaluating a product with a class of the first factor on a cross product**,
 `⟨pr₁^*α ⌣ D, x × y⟩ = ⟨D, (x ⌢ α) × y⟩`: for `x ∈ Hₙ(A)`, `y ∈ H_s(B)`, `α ∈ Hᵖ(A)` and a class `D`
@@ -162,8 +146,9 @@ theorem singularKronecker_singularHomologyCrossBilinear_singularCapLinearMap [Pa
   have hs : (TopCat.singularCohomologyMap (ofHom s) p
       (TopCat.singularCohomologyMap (ofHom ContinuousMap.snd) p α)) =
       TopCat.singularCohomologyMap (ofHom ContinuousMap.fst) p α := by
-    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp]
-    rfl
+    have hfst : ofHom s ≫ ofHom ContinuousMap.snd = ofHom (ContinuousMap.fst : C(A × A, A)) := by
+      ext; simp [s]
+    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, hfst]
   have hsw := singularHomologyMap_prodSwap_singularHomologyCrossBilinear k p n (p + n) rfl b c
   have hsw0 := singularHomologyMap_prodSwap_singularHomologyCrossBilinear_singularCapLinearMap c b
     α x₀

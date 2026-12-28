@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.DiagonalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
-import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
 /-!
 # The Thom class of a tube around the diagonal
@@ -17,7 +16,7 @@ Let `X` be a closed connected topological manifold of dimension `n` with an orie
 let `Φ` be a tube around the diagonal `δ : X → X × X`: an open embedding of the total space of a
 vector bundle over `X` restricting to `δ` on the zero section. A Thom class of the bundle extends by
 zero to a class `D ∈ Hⁿ(X × X; ℤ)` (`TauCeti.tubeExtension`), the **diagonal class**. This file
-proves that `D` computes intersection numbers: for `a, b ∈ Hₚ(X; ℤ)` with `n = 2p`,
+proves that `D` computes intersection numbers up to sign: for `a, b ∈ Hₚ(X; ℤ)` with `n = 2p`,
 
 `a · b = ε (-1)ᵖᵖ ⟨D, a × b⟩`,
 
@@ -103,7 +102,7 @@ theorem singularCupPairing_singularCohomologyMap_tubeExtension {p m : ℕ} (h : 
   have hα : TopCat.singularCohomologyMap (TopCat.ofHom δ) p
       (TopCat.singularCohomologyMap (TopCat.ofHom r) p α) = α :=
     TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
-      (by rw [← TopCat.ofHom_comp, hr]; rfl) α
+      (by rw [← TopCat.ofHom_comp, hr, TopCat.ofHom_id]) α
   have h1 := ConcreteCategory.congr_hom (singularKronecker_singularCup_tubeExtension F E
     (𝟙_ (ModuleCat.{w} K)) hΦ hΦδ hδ h u (TopCat.singularCohomologyMap (TopCat.ofHom r) p α)) z
   rw [hα] at h1
@@ -209,19 +208,6 @@ variable {X EX : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
   (hΦδ : ∀ b, Φ (zeroSection F E b) = δ b) (hδ : IsClosed (range δ))
   {u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n}
 
-omit [ChartedSpace (EX × EX) (X × X)] in
-/-- Some integral cohomology class has the value `1` on the fundamental class of a closed oriented
-path-connected manifold: the Poincaré dual of the class of a point. -/
-theorem exists_singularKronecker_intFundamentalClass_eq_one [PathConnectedSpace X] :
-    ∃ α : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n,
-      ((TopCat.of X).singularKronecker ℤ n α).hom (oX.intFundamentalClass hn) = 1 := by
-  obtain ⟨x₀⟩ := (inferInstance : Nonempty X)
-  refine ⟨(oX.poincareDualEquiv hn (add_zero n)).symm
-    (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of X) x₀ (1 : ℤ)), ?_⟩
-  rw [← TopCat.singularHomology₀ε_singularCapLinearMap, ← oX.poincareDualEquiv_apply,
-    LinearEquiv.apply_symm_apply]
-  exact singularHomology₀Section_singularHomology₀ε_apply ℤ (TopCat.of X) (ModuleCat.of ℤ ℤ) x₀ 1
-
 /-- **The normalised diagonal class computes intersection numbers.** Let `X` be a closed
 path-connected oriented manifold of dimension `n = 2p`, with a tube around its diagonal whose shriek
 map sends `[X × X]_ℤ` to `[X]_ℤ`. Then `a · b = (-1)ᵖᵖ ⟨D, a × b⟩` for `a, b ∈ Hₚ(X; ℤ)`, where `D`
@@ -242,7 +228,7 @@ theorem intersectionPairing_eq_singularKronecker_tubeExtension [PathConnectedSpa
   rw [oX.intersectionPairing_poincareDualEquiv_left, oX.poincareDualEquiv_apply]
   refine congrArg (_ * ·) ?_
   refine Eq.trans ?_ (singularKronecker_tubeExtension_diagonal_of_tubeShriek_eq hΦ hΦδ hδ u hδx h h
-    α _ (exists_singularKronecker_intFundamentalClass_eq_one oX hn) hsh b).symm
+    α _ (oX.exists_singularKronecker_intFundamentalClass_eq_one hn) hsh b).symm
   rw [← h, mul_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
 
 end Integral
@@ -336,7 +322,7 @@ private theorem evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq
     rw [HomologicalOrientation.intFundamentalClass_prod hn hn] at hsh
     let : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
     exact singularKronecker_tubeExtension_diagonal_slice hΦ hΦδ hδ _ hδx _
-      (exists_singularKronecker_intFundamentalClass_eq_one oX hn) hsh x₀
+      (oX.exists_singularKronecker_intFundamentalClass_eq_one hn) hsh x₀
   · refine (intersectionPairing_eq_singularKronecker_tubeExtension oX hn hΦ hΦδ hδ hδx rfl hsh
       _ _).trans (congrArg _ ?_)
     refine Eq.trans ?_

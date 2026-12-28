@@ -113,31 +113,30 @@ theorem singularHomologyCross_comp_singularCap_fst (X Y : TopCat.{w}) (S' : C)
         (X ⊗ Y).singularCap k ((u ▷ S') ≫ (α_ R S S').hom) (λ_ (S ⊗ S')).hom p m N h'
           (TopCat.singularCohomologyMap (fst X Y) p α) =
       (X.singularCap k u (λ_ S).hom p q n h α ▷ _) ≫ singularHomologyCross X Y S S' q s m hm := by
-  have hunit (Z : TopCat.{w}) (A : C) :
-      (toSSet.obj Z).chainComplexPairing (λ_ A).hom =
-        TauCeti.ChainComplex.unitAction ((toSSet.obj Z).chainComplex A) := by
-    ext i : 1
-    exact ((toSSet.obj Z).chainComplexPairing_leftUnitor_hom_f A i).trans
-      (TauCeti.ChainComplex.unitAction_f _ i).symm
   have hiso : IsIso (homologyMap (alexanderWhitney X Y S S') m) := by
     rw [← eilenbergZilberHomotopyEquiv_hom]
     exact ((eilenbergZilberHomotopyEquiv X Y S S').toHomologyIso m).isIso_hom
   have hnat := TauCeti.ChainComplex.cap_naturality (k := k)
     ((X.alexanderWhitneyDiagonal u ▷ (toSSet.obj Y).chainComplex S') ≫ (α_ _ _ _).hom)
-    (TauCeti.ChainComplex.unitAction _)
+    (HomologicalComplex.unitAction _)
     ((X ⊗ Y).alexanderWhitneyDiagonal ((u ▷ S') ≫ (α_ R S S').hom))
-    (TauCeti.ChainComplex.unitAction _)
+    (HomologicalComplex.unitAction _)
     (alexanderWhitney X Y T S') (SSet.chainComplexMap (toSSet.map (fst X Y)) R)
     (alexanderWhitney X Y S S') (alexanderWhitney X Y S S')
     (alexanderWhitneyDiagonal_comp_tensorHom_fst_alexanderWhitney X Y S' u).symm
-    (TauCeti.ChainComplex.unitAction_naturality _) p m N h' α
-  rw [singularCap_def, singularCap_def, hunit, hunit]
+    (HomologicalComplex.unitAction_naturality _) p m N h' α
+  rw [singularCap_def, singularCap_def, SSet.chainComplexPairing_leftUnitor_hom,
+    SSet.chainComplexPairing_leftUnitor_hom]
+  -- Singular homology is the homology of the singular chain complex, and `singularCohomologyMap` is
+  -- the map of homology in `hnat`, only after unfolding `singularHomologyFunctor` and
+  -- `TopCat.singularCohomologyMap`. So `rw` does not find `hnat` or `Category.assoc` here, and the
+  -- composites are rewritten and reassociated as terms.
   refine (cancel_mono (homologyMap (alexanderWhitney X Y S S') m)).1 ?_
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hnat).trans ?_)
   refine (Category.assoc _ _ _).symm.trans ?_
   refine (congrArg (· ≫ _)
     (singularHomologyCross_comp_homologyMap_alexanderWhitney X Y T S' n s N hN)).trans ?_
-  refine (TauCeti.ChainComplex.homologyCross_comp_cap_associator _ _ p q n s m N h hN hm h'
+  refine (_root_.ChainComplex.homologyCross_comp_cap_associator _ _ p q n s m N h hN hm h'
     α).trans ?_
   exact (congrArg (_ ≫ ·)
     (singularHomologyCross_comp_homologyMap_alexanderWhitney X Y S S' q s m hm)).symm.trans

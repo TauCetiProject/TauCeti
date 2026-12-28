@@ -29,8 +29,8 @@ of maps `(f, g) : P → X × X`, the local evaluation of `c` at `p` is
 
 (`TauCeti.HomologicalOrientation.localEval_prodMk`). Indeed, near a coincidence `p` of `f` and `g`
 with value `x₀`, the pair `(f, g)` is homotopic to `(d, x₀)` for `d` the difference of `f` and `g`
-in a chart (`TauCeti.exists_homotopy_chartDifference`), and the intersection index is by definition
-the local index of `d` (`TauCeti.HomologicalOrientation.intersectionIndex`).
+in a chart (`OpenPartialHomeomorph.exists_homotopy_chartDifference`), and the intersection index is
+by definition the local index of `d` (`TauCeti.HomologicalOrientation.intersectionIndex`).
 
 ## Main results
 
@@ -41,7 +41,8 @@ the local index of `d` (`TauCeti.HomologicalOrientation.intersectionIndex`).
 * `TauCeti.HomologicalOrientation.localEval_eq_of_homotopy`: homotopy invariance.
 * `TauCeti.HomologicalOrientation.localEval_comp`: the local evaluation along a composite.
 * `TauCeti.HomologicalOrientation.localEval_prodMk`: the local evaluations of a class of the
-  diagonal are the intersection indices, up to a factor which does not depend on the two maps.
+  diagonal are the intersection indices, up to a factor which depends only on the common value
+  `f p`, the local evaluation of the class on the slice through that point.
 
 ## References
 
@@ -55,16 +56,9 @@ public section
 noncomputable section
 
 open CategoryTheory Filter Module Set Topology TopologicalSpace
+open OpenPartialHomeomorph (chartDifference_eq_iff exists_homotopy_chartDifference)
 
 namespace TauCeti
-
-/-- A map `g` sending every point other than `z` into `A` is a map of pairs
-`(N, N ∖ {z}) ⟶ (X, A)`. -/
-theorem _root_.ContinuousMap.mapsTo_compl_singleton {N X : Type} [TopologicalSpace N]
-    [TopologicalSpace X] {g : C(N, X)} {A : Set X} {z : N}
-    (hz : ∀ x, g x ∉ A → x = z) :
-    MapsTo (TopCat.ofHom g) ({z}ᶜ : Set (TopCat.of N)) (A : Set (TopCat.of X)) :=
-  fun x hx ↦ by_contra fun h ↦ hx (hz x h)
 
 namespace HomologicalOrientation
 
@@ -82,17 +76,17 @@ of `c` along `g` at `j w` is the Kronecker pairing of the pull-back of `c` along
 (X, A)` with the local orientation `o (j w)`, read in `Hₙ(W, W ∖ {w}; ℤ)` through excision. -/
 theorem localEval_eq_of_isOpenEmbedding {W : Type} [TopologicalSpace W] {j : W → N}
     (hj : IsOpenEmbedding j) {f : C(W, X)} (hf : ∀ x, g (j x) = f x) {w : W}
-    (hw : ∀ x, f x ∉ A → x = w) :
+    (hw : MapsTo (TopCat.ofHom f) ({w}ᶜ : Set (TopCat.of W)) (A : Set (TopCat.of X))) :
     o.localEval V c g (j w) =
       ((TopPair.ofSubset ({w}ᶜ : Set (TopCat.of W))).singularKronecker ℤ n
         (TopPair.singularCohomologyMap
-          (TopPair.ofSubsetMap _ (ContinuousMap.mapsTo_compl_singleton hw)) n c)).hom
+          (TopPair.ofSubsetMap _ hw) n c)).hom
         ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hj w n).inv
           (o (j w)).val) := by
   have hU : IsOpen (range j) := hj.isOpen_range
   have hUz : ∀ x ∈ range j, g x ∉ A → x = j w := by
     rintro _ ⟨x, rfl⟩ hx
-    rw [hw x (hf x ▸ hx)]
+    exact congrArg j (by_contra fun h ↦ hx ((hf x).symm ▸ hw h))
   let e : C(W, range j) := ⟨rangeFactorization j, hj.continuous.subtype_mk _⟩
   have he : e ⁻¹' {⟨j w, mem_range_self w⟩} ⊆ {w} := fun x hx ↦
     hj.injective (congrArg Subtype.val hx)
@@ -113,8 +107,8 @@ theorem localEval_eq_of_isOpenEmbedding {W : Type} [TopologicalSpace W] {j : W �
   rw [localEval_eq o V c g hU (mem_range_self w) hUz, hexc, localHomologyMap_def,
     ← ModuleCat.comp_apply, ← TopPair.singularKronecker_naturality,
     ← TopPair.singularCohomologyMap_comp_apply,
-    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _
-      (ContinuousMap.mapsTo_compl_singleton hw) (TopCat.ext hf)]
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ hw
+      (TopCat.ext hf)]
 
 /-- **The local evaluation is natural under open embeddings.** For an open embedding `j : W → N`,
 the local evaluation along `f = g ∘ j` at `w`, for the orientation pulled back from `N`, is the
@@ -126,9 +120,9 @@ theorem localEval_comap {W : Type} [TopologicalSpace W] [T2Space W] [ChartedSpac
   · obtain ⟨U, hU, hw, hUw⟩ := h
     have hU' := hU.isOpenEmbedding_subtypeVal
     rw [(o.comap hj).localEval_eq_of_isOpenEmbedding V c f hU' (f := f.restrict U) (fun _ ↦ rfl)
-      (w := ⟨w, hw⟩) fun x hx ↦ Subtype.ext (hUw x x.property hx)]
+      (w := ⟨w, hw⟩) (f.mapsTo_restrict_compl_singleton hw hUw)]
     have := o.localEval_eq_of_isOpenEmbedding V c g (hj.comp hU') (f := f.restrict U)
-      (fun x ↦ hf x) (w := ⟨w, hw⟩) fun x hx ↦ Subtype.ext (hUw x x.property hx)
+      (fun x ↦ hf x) (w := ⟨w, hw⟩) (f.mapsTo_restrict_compl_singleton hw hUw)
     refine Eq.trans ?_ this.symm
     congr 1
     have := IsOpenEmbedding.localOrientationEquiv_trans hU' hj ⟨w, hw⟩ n
@@ -145,10 +139,10 @@ theorem localEval_comap {W : Type} [TopologicalSpace W] [T2Space W] [ChartedSpac
 point other than `z` into `A` at all times have the same local evaluation at `z`. -/
 theorem localEval_eq_of_homotopy {g₀ g₁ : C(N, X)} (F : g₀.Homotopy g₁) {z : N}
     (hF : ∀ t x, x ≠ z → F (t, x) ∈ A) : o.localEval V c g₀ z = o.localEval V c g₁ z := by
-  have h₀ : ∀ x, g₀ x ∉ A → x = z := fun x hx ↦
-    by_contra fun h ↦ hx (F.apply_zero x ▸ hF 0 x h)
-  have h₁ : ∀ x, g₁ x ∉ A → x = z := fun x hx ↦
-    by_contra fun h ↦ hx (F.apply_one x ▸ hF 1 x h)
+  have h₀ : MapsTo (TopCat.ofHom g₀) ({z}ᶜ : Set (TopCat.of N)) (A : Set (TopCat.of X)) :=
+    fun x hx ↦ F.apply_zero x ▸ hF 0 x hx
+  have h₁ : MapsTo (TopCat.ofHom g₁) ({z}ᶜ : Set (TopCat.of N)) (A : Set (TopCat.of X)) :=
+    fun x hx ↦ F.apply_one x ▸ hF 1 x hx
   have e₀ := o.localEval_eq_of_isOpenEmbedding V c g₀ IsOpenEmbedding.id (fun _ ↦ rfl) h₀
   have e₁ := o.localEval_eq_of_isOpenEmbedding V c g₁ IsOpenEmbedding.id (fun _ ↦ rfl) h₁
   refine e₀.trans (Eq.trans ?_ e₁.symm)
@@ -171,11 +165,8 @@ theorem localEval_comp (f : C(N, M)) (s : C(M, X)) {z : N}
   by_cases hf : ∀ᶠ x in 𝓝[≠] z, f x ≠ f z
   swap
   · have hf' : ∃ᶠ x in 𝓝[≠] z, f x = f z := by simpa using not_eventually.1 hf
-    rw [o.localIndex_of_frequently_eq o' f hf', zero_smul, localEval_of_not_isolated]
-    rintro ⟨U, hU, hz, hUz⟩
-    refine hf' (eventually_nhdsWithin_iff.2 ?_)
-    filter_upwards [hU.mem_nhds hz] with x hx hxz hfx
-    exact hxz (hUz x hx (by simpa [hfx] using hsz))
+    rw [o.localIndex_of_frequently_eq o' f hf', zero_smul, localEval_of_frequently_notMem]
+    exact hf'.mono fun x hx ↦ by simpa [hx] using hsz
   obtain ⟨V₀, hV₀, hVo, hzV⟩ := _root_.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hs)
   obtain ⟨U₀, hU₀o, hzU₀, hU₀⟩ := eventually_nhdsNE_ne_iff_exists_isOpen.1 hf
   have hUo : IsOpen (U₀ ∩ f ⁻¹' V₀) := hU₀o.inter (hVo.preimage f.continuous)
@@ -183,6 +174,8 @@ theorem localEval_comp (f : C(N, M)) (s : C(M, X)) {z : N}
     Subtype.ext (hU₀ x x.property.1 hx)
   have hV₁ : ∀ x : V₀, s x ∉ A → x = ⟨f z, hzV⟩ := fun x hx ↦
     by_contra fun h ↦ hx (hV₀ x x.property fun h' ↦ h (Subtype.ext h'))
+  -- `f` carries the local orientation at `z`, read in `U₀ ∩ f⁻¹ V₀`, to its local index times the
+  -- local orientation at `f z`, read in `V₀`.
   let φ : C(↥(U₀ ∩ f ⁻¹' V₀), V₀) :=
     ⟨fun x ↦ ⟨f x, x.property.2⟩, (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   have hφ : φ ⁻¹' {⟨f z, hzV⟩} ⊆ {⟨z, hzU₀, hzV⟩} := fun x hx ↦
@@ -192,14 +185,9 @@ theorem localEval_comp (f : C(N, M)) (s : C(M, X)) {z : N}
         hUo.isOpenEmbedding_subtypeVal ⟨z, hzU₀, hzV⟩ n).inv (o z).val) =
       o.localIndex o' f z • (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
         hVo.isOpenEmbedding_subtypeVal ⟨f z, hzV⟩ n).inv (o' (f z)).val := by
-    refine (ConcreteCategory.bijective_of_isIso (localHomologyIsoOfIsOpenEmbedding
-      (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) hVo.isOpenEmbedding_subtypeVal
-      ⟨f z, hzV⟩ n).hom).1 ?_
-    rw [map_zsmul, Iso.inv_hom_id_apply, localHomologyIsoOfIsOpenEmbedding_hom,
-      ← ConcreteCategory.comp_apply, localHomologyMap_comp]
-    have := o.localHomologyMap_restrict_localOrientationEquiv_symm o' f rfl hUo ⟨hzU₀, hzV⟩
-      fun x hx ↦ hU₀ x hx.1
-    rwa [IsOpenEmbedding.coe_localOrientationEquiv_symm] at this
+    simpa only [IsOpenEmbedding.coe_localOrientationEquiv_symm] using
+      o.localHomologyMap_codRestrict_localOrientationEquiv_symm o' f hUo ⟨hzU₀, hzV⟩ hVo hzV
+        (fun _ ↦ rfl) hφ
   rw [o.localEval_eq V c (s.comp f) hUo ⟨hzU₀, hzV⟩ fun x hx hsx ↦
       congrArg Subtype.val (hU₁ ⟨x, hx⟩ (congrArg Subtype.val (hV₁ ⟨f x, hx.2⟩ hsx))),
     o'.localEval_eq V c s hVo hzV fun x hx hsx ↦ congrArg Subtype.val (hV₁ ⟨x, hx⟩ hsx),
@@ -208,6 +196,7 @@ theorem localEval_comp (f : C(N, M)) (s : C(M, X)) {z : N}
   rw [← ModuleCat.comp_apply,
     ← TopPair.singularKronecker_naturality, ← TopPair.singularCohomologyMap_comp_apply,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl]
+  -- `s ∘ f` restricted to `U₀ ∩ f⁻¹ V₀` is by definition the restriction of `s` to `V₀` after `φ`.
   rfl
 
 end Naturality
@@ -233,20 +222,18 @@ theorem localEval_prodMk (hF : finrank ℝ F = n) (V : ModuleCat.{0} ℤ)
   by_cases hfg : ∀ᶠ q in 𝓝[≠] p, f q ≠ g q
   swap
   · have hfg' : ∃ᶠ q in 𝓝[≠] p, f q = g q := by simpa using not_eventually.1 hfg
-    rw [o.intersectionIndex_of_frequently_eq oX f g hfg', zero_smul, localEval_of_not_isolated]
-    rintro ⟨U, hU, hz, hUz⟩
-    refine hfg' (eventually_nhdsWithin_iff.2 ?_)
-    filter_upwards [hU.mem_nhds hz] with q hq hqp hfq
-    exact hqp (hUz q hq (by simpa using hfq))
+    rw [o.intersectionIndex_of_frequently_eq oX f g hfg', zero_smul,
+      localEval_of_frequently_notMem]
+    exact hfg'.mono fun q hq ↦ by simpa using hq
   obtain ⟨V₀, hV, hVo, hpV⟩ := _root_.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hfg)
   have hφ := mem_chart_source F (f p)
   obtain ⟨W, hW, H, hpW, hH0, hH1, hHeq, _⟩ :=
     exists_homotopy_chartDifference (φ := chartAt F (f p)) (f := f) (g := g) (p := p) rfl h.symm hφ
   let W' : Opens W := ⟨Subtype.val ⁻¹' V₀, hVo.preimage continuous_subtypeVal⟩
   have hj := W.isOpenEmbedding'.comp W'.isOpenEmbedding'
-  let i : C(W', chartDifferenceDomain (chartAt F (f p)) f g (f p)) :=
+  let i : C(W', (chartAt F (f p)).chartDifferenceDomain f g (f p)) :=
     ⟨fun q ↦ ⟨q, hW q.val.property⟩, by fun_prop⟩
-  let κ := (chartDifference (chartAt F (f p)) f g (f p)).comp i
+  let κ := ((chartAt F (f p)).chartDifference f g (f p)).comp i
   let s : C(X, X × X) := (ContinuousMap.id X).prodMk (.const X (f p))
   let p' : W' := ⟨⟨p, hpW⟩, hpV⟩
   have hκ : κ p' = f p := (chartDifference_eq_iff hφ _).2 h
@@ -261,7 +248,7 @@ theorem localEval_prodMk (hF : finrank ℝ F = n) (V : ModuleCat.{0} ℤ)
     rw [hκ]
     exact eventually_nhdsWithin_of_forall fun x hx ↦ hx)
   rw [hκ, o.localIndex_comap_opens oX hF hj (i := i) (fun _ ↦ rfl)
-    (f := chartDifference (chartAt F (f p)) f g (f p)) (f' := κ) fun _ ↦ rfl] at h₂
+    (f := (chartAt F (f p)).chartDifference f g (f p)) (f' := κ) fun _ ↦ rfl] at h₂
   rw [o.localEval_comap V c (f.prodMk g) hj (fun _ ↦ rfl) p'] at h₁
   exact h₁.trans (h₂.trans (congrArg (· • _)
     (o.intersectionIndex_eq_localIndex_chartDifference oX f g hF hφ h).symm))

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.Cap.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.Algebra.Homology.Monoidal.Summand
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 
 /-!
 # Cap products and cross products of chain complexes
@@ -32,12 +33,10 @@ class pulled back from the first factor,
 `TauCeti.AlgebraicTopology.Cohomology.Cap.Cross`; the other half is the coassociativity of the
 Alexander–Whitney map.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.ChainComplex.unitAction`: the action of the unit object on a chain complex, by the left
-  unitors.
-* `TauCeti.ChainComplex.ιTensorObj_capChain_associator`: `(x ⊗ y) ⌢ φ = (x ⌢ φ) ⊗ y` on chains.
-* `TauCeti.ChainComplex.homologyCross_comp_cap_associator`: `(x × y) ⌢ α = (x ⌢ α) × y` on
+* `ChainComplex.ιTensorObj_capChain_associator`: `(x ⊗ y) ⌢ φ = (x ⌢ φ) ⊗ y` on chains.
+* `ChainComplex.homologyCross_comp_cap_associator`: `(x × y) ⌢ α = (x ⌢ α) × y` on
   homology.
 
 ## References
@@ -51,9 +50,9 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MonoidalCategory HomologicalComplex
+open CategoryTheory Limits MonoidalCategory HomologicalComplex TauCeti.ChainComplex
 
-namespace TauCeti.ChainComplex
+namespace ChainComplex
 
 universe v u
 
@@ -64,24 +63,6 @@ variable {C : Type u} [Category.{v} C]
 section Chain
 
 variable [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-
-/-- **The action of the unit object on a chain complex**: the chain map `𝟙 ⊗ K ⟶ K` given by the
-left unitors. It is the action along which a cochain with values in the unit object is capped. -/
-def unitAction (K : ChainComplex C ℕ) :
-    ((tensorLeft (𝟙_ C)).mapHomologicalComplex _).obj K ⟶ K where
-  f i := (λ_ (K.X i)).hom
-
-/-- The components of the action of the unit object are the left unitors. -/
-@[simp]
-lemma unitAction_f (K : ChainComplex C ℕ) (i : ℕ) : (unitAction K).f i = (λ_ (K.X i)).hom :=
-  (rfl)
-
-/-- The action of the unit object is natural in the chain complex. -/
-@[reassoc]
-lemma unitAction_naturality {K K' : ChainComplex C ℕ} (g : K ⟶ K') :
-    unitAction K ≫ g = ((tensorLeft (𝟙_ C)).mapHomologicalComplex _).map g ≫ unitAction K' := by
-  ext i : 1
-  simp
 
 variable [HasFiniteCoproducts C] {k : Type*} [Semiring k] [Linear k C] [MonoidalLinear k C]
   {A B E : ChainComplex C ℕ}
@@ -104,7 +85,7 @@ lemma ιTensorObj_capChain_associator (p q n s m N : ℕ) (h : p + q = n) (hN : 
       Set.Finite.to_subtype (s := {pq : ℕ × ℕ | pq.1 + pq.2 = n})
         ((Finset.antidiagonal n).finite_toSet.subset fun _ ↦ Finset.mem_antidiagonal.2)
     refine Functor.map_tensorObj_hom_ext (tensorRight (L.X s)) fun i j hij ↦ ?_
-    change (ιTensorObj A B i j n hij ▷ L.X s) ≫ _ = (ιTensorObj A B i j n hij ▷ L.X s) ≫ _
+    simp only [Functor.flip_obj_map, curriedTensor_map_app]
     rw [ι_ι_associator_hom_assoc A B L i j s n (j + s) N hij rfl hN (by omega),
       ← comp_whiskerRight_assoc]
     by_cases hi : i = p
@@ -183,4 +164,4 @@ lemma homologyCross_comp_cap_associator (p q n s m N : ℕ) (h : p + q = n) (hN 
 
 end Homology
 
-end TauCeti.ChainComplex
+end ChainComplex
