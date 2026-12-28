@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
+import TauCeti.Algebra.TemperleyLieb.PathModel.PathGraph
 import TauCeti.Algebra.TemperleyLieb.Quotient.Positivity
-import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
 
 /-!
@@ -35,6 +35,15 @@ namespace TauCeti.TemperleyLieb.IsMarkovTrace
 variable {m : ℕ} {δ : ℝ}
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
   (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
+
+/-- At the discrete loop value `2 cos (π / m)`, the trace radical vanishes before level `m - 1`. -/
+theorem traceRadical_eq_bot_of_eq_two_mul_cos_of_add_one_lt
+    (hδ : δ = 2 * cos (π / m)) {n : ℕ} (hn : n + 1 < m) :
+    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+  htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦ by
+    rw [hδ]
+    exact qInt_two_mul_cos_pi_div_pos (Finset.mem_Icc.mp hj).1
+      ((Finset.mem_Icc.mp hj).2.trans_lt hn)
 
 /-- At the discrete loop value `2 cos (π / m)`, the Jones quotient on `m - 1` strands has
 complex dimension `catalan (m - 1) - 1`. -/
