@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Finiteness.Defs
+import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 
 /-!
@@ -32,11 +34,7 @@ theorem not_finite_pi_of_infinite {R ι N : Type*} [CommSemiring R] [Infinite ι
   obtain ⟨n, p, hp⟩ := Module.Finite.exists_fin' R (ℕ → N)
   obtain ⟨f, hf⟩ := projective_lifting_property p (LinearMap.funLeft R N Nat.succ ∘ₗ p) hp
   have hpow (j : ℕ) (v : Fin n → R) : p ((f ^ j) v) 0 = p v j := by
-    induction j generalizing v with
-    | zero => simp
-    | succ j ih =>
-      rw [pow_succ, mul_apply_eq_comp, ih]
-      exact congrFun (LinearMap.congr_fun hf v) j
+    rw [← End.pow_apply_of_comp_eq hf, TauCeti.funLeft_succ_pow_apply, zero_add]
   -- A sequence supported at `n` kills all lower terms of the recurrence, but not the leading one.
   have hCH := Matrix.exists_pow_card_add_sum_eq_sum (LinearMap.toMatrixAlgEquiv' f)
   rw [Fintype.card_fin] at hCH
