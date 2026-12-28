@@ -57,16 +57,25 @@ private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
     DirectSum.decomposeTensor (homogeneousSubmodule R V) (⋀[R]^k V) m :=
   (DirectSum.decomposeTensor_apply _ _).symm
 
+variable (R V) in
+/-- The projection used for the Koszul differential is the one used for `A ⊗ H` in
+`TauCeti.RingTheory.GradedAlgebra.DecomposeTensor`. -/
+private theorem proj_eq_homogeneousComponent (m : ℕ) :
+    GradedAlgebra.proj (homogeneousSubmodule R V) m =
+      homogeneousComponent (homogeneousSubmodule R V) m := by
+  ext
+  simp
+
 private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
       incl R V m k y := by
-  rw [GradedAlgebra.proj_eq_homogeneousComponent, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
+  rw [proj_eq_homogeneousComponent, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
   exact LinearMap.mem_range_self ..
 
 private theorem rTensor_proj_mem_range_incl (m k : ℕ) (z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z ∈
       LinearMap.range (incl R V m k) := by
-  rw [GradedAlgebra.proj_eq_homogeneousComponent, range_incl]
+  rw [proj_eq_homogeneousComponent, range_incl]
   exact DirectSum.rTensor_homogeneousComponent_mem_decomposeTensor _ z
 
 private theorem koszulDifferential_incl_mem (m k : ℕ)
