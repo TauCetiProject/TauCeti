@@ -25,13 +25,15 @@ maximum principle bounds `v`.
 
 The argument is an elliptic bootstrap. The pointwise bound on `v` bounds `Q₁ (v, v)`, so the
 elliptic estimate in `Lᵖ`, which also uses the `H^r` bound on `u` and the bound on `f`, bounds `u`
-in `H^{1,p}`, for every finite `p`. For `p > n` the Sobolev
-embedding then bounds `u` pointwise, hence also `Q₂ (u, v)`, and `v` is bounded in `H^{1,p}` as
-well. Since `H^{σ,p}` is an algebra for `σ p > n`, each further application of the elliptic
-estimates gains one derivative, as long as `f` permits it. If `f` is bounded in `H^s`, then it is
-bounded in `H^{s - δ,p}` with `1 / p = 1 / 2 - δ / n`. So the steps in the spaces `H^{σ,p}` stop at
-the order `s - δ + 1`. Since `n < 2 (s + 1)`, the exponent `p` can then be lowered to `2` in
-finitely many steps, each of which keeps `σ p > n`, and at `p = 2` the order is `σ = s + 1`.
+in `H^{1,p}` for every finite `p ≥ 2` with `1 / p ≥ 1 / 2 - s / n`, the exponents for which the
+`H^s` bound on `f` gives an `Lᵖ` bound. Since `n < 2 (s + 1)`, some such `p` is larger than `n`, and
+for such a `p` the Sobolev embedding then bounds `u` pointwise, hence also `Q₂ (u, v)`, and `v` is
+bounded in `H^{1,p}` as well. Since `H^{σ,p}` is an algebra for `σ p > n`, each further application
+of the elliptic estimates gains one derivative, as long as `f` permits it. If `f` is bounded in
+`H^s`, then it is bounded in `H^{s - δ,p}` with `1 / p = 1 / 2 - δ / n`. So the steps in the spaces
+`H^{σ,p}` stop at the order `s - δ + 1`. Since `n < 2 (s + 1)`, the exponent `p` can then be lowered
+to `2` in finitely many steps, each of which keeps `σ p > n`, and at `p = 2` the order is
+`σ = s + 1`.
 
 ## Main results
 

@@ -64,34 +64,19 @@ private theorem exists_norm_coord_continuousSection_le {s : ℝ} (hs : finrank �
           (continuous_subtypeVal.comp continuous_snd) fun p ↦ (hsub p.2.property).1)))
       fun p ↦ (A.triv i).mem_source.2 (hsub p.2.property).2)).congr fun p ↦
         (A.coord_def i _ _).symm
-  -- The readings as a continuous map to the continuous functions on the closure of the image.
-  let G := ContinuousMap.curry ⟨_, hc⟩
-  have hG : G 0 = 0 := ContinuousMap.ext fun y ↦ by
-    simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_zero, zero_apply,
-      A.coord_def, Pi.zero_apply]
-    exact congrArg Prod.snd ((A.triv i).zeroSection ℝ (hsub y.property).2)
-  obtain ⟨ε, hε, hεG⟩ := Metric.continuousAt_iff.1 G.continuous.continuousAt 1 one_pos
-  refine ⟨2 / ε, by positivity, fun w y hy ↦ ?_⟩
-  obtain hw | hw := (norm_nonneg w).eq_or_lt
-  · rw [norm_eq_zero.1 hw.symm, map_zero, A.coord_zero i hy]
-    simp
-  -- By homogeneity it suffices to bound `w` of norm `ε / 2`.
-  have hc₀ : 0 < ε / (2 * ‖w‖) := by positivity
-  have h := hεG (x := (ε / (2 * ‖w‖)) • w) (by
-    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hc₀.le, div_mul_eq_mul_div,
-      mul_div_mul_right _ _ hw.ne', ← half_lt_self_iff] at *
-    linarith)
-  rw [hG, dist_zero_right] at h
-  have h' :=
-    (ContinuousMap.norm_coe_le_norm (G ((ε / (2 * ‖w‖)) • w)) ⟨y, subset_closure hy⟩).trans h.le
-  simp only [G, ContinuousMap.curry_apply, ContinuousMap.coe_mk, map_smul, A.coord_smul i _ _ hy,
-    norm_smul, Real.norm_of_nonneg hc₀.le] at h'
-  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
-  calc ‖A.coord i (B.continuousSection hs w) y‖ * ε
-      = 2 * ‖w‖ * (ε / (2 * ‖w‖) * ‖A.coord i (B.continuousSection hs w) y‖) := by
-        field_simp
-    _ ≤ 2 * ‖w‖ * 1 := by gcongr
-    _ = 2 * ‖w‖ := mul_one _
+  -- The readings as a bounded operator to the continuous functions on the closure of the image.
+  let T : B.sobolevSpace s →L[ℝ] C(closure (A.image i : Set E), F) :=
+    { toFun := ContinuousMap.curry ⟨_, hc⟩
+      map_add' := fun w w' ↦ ContinuousMap.ext fun y ↦ by
+        simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk, FunLike.coe_add,
+          A.coord_eq_continuousLinearMapAt (hsub y.property).2, map_add, Pi.add_apply]
+      map_smul' := fun c w ↦ ContinuousMap.ext fun y ↦ by
+        simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk, FunLike.coe_smul,
+          A.coord_eq_continuousLinearMapAt (hsub y.property).2, map_smul, Pi.smul_apply,
+          RingHom.id_apply]
+      cont := (ContinuousMap.curry ⟨_, hc⟩).continuous }
+  exact ⟨‖T‖, T.opNorm_nonneg, fun w y hy ↦
+    ((T w).norm_coe_le_norm ⟨y, subset_closure hy⟩).trans (T.le_opNorm w)⟩
 
 /-- **`H^s`-bounded sections take values in a compact set** for a real order `s` with `2 s > n`,
 where `n` is the dimension of `M`: for every `R` there is a compact subset of the total space of `V`

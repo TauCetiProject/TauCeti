@@ -118,10 +118,12 @@ private def quadraticSection :=
     (AssociatedBundle.bilinearSection ∞ I₀ s.P (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ)
       quadraticTwoFormSelfDualPolarL_smul_smul)
 
-omit [CompactSpace X] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+omit [T2Space X] [CompactSpace X]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [ContinuousFiberNorm (CoordinateSpace n) (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
+  [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, CoordinateSpace n) IC] in
 private theorem quadraticSection_apply_self (x : X) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     quadraticSection o hQ b ρ hρ s x ψ ψ = (0, s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ) := by
   rw [quadraticSection, ContMDiffSection.inrBilin_apply,
@@ -153,7 +155,7 @@ variable {om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))
   (P₃ : SquareChartPartition κ₃ 𝓘(ℝ, CoordinateSpace n) (selfDual o hQ b →L[ℝ] ℝ)
     fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
 
-omit [CompactSpace X] in
+omit [T2Space X] [CompactSpace X] in
 include hom in
 /-- The curvature equation in Coulomb gauge: if `d*θ = 0` and `F⁺ = q(ψ) + η` for the connection
 `A' + i θ`, then `(-2 d*θ, d⁺θ) = (0, q(ψ)) + (0, η - F_{A'}⁺)`. -/
@@ -168,7 +170,7 @@ private theorem coulombSelfDualDerivSection_eq (θ : SmoothForm I₀ X ℝ 1)
       s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ x) + η x) (x : X) :
     coulombSelfDualDerivSection o hQ b om hs (SmoothBundleForm.toContMDiffSection θ) x =
       quadraticSection o hQ b ρ hρ s x (ψ x) (ψ x) +
-        (ContMDiffSection.inrSection I₀ (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) Λ⁰ Λ⁺
+        (ContMDiffSection.inrSection I₀ ∞ (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) Λ⁰ Λ⁺
           (s.selfDualTwoFormBundle o hQ b)).clmApply (η - s.selfDualCurvatureSection o hQ b hs hA')
           x := by
   have hx := h x
@@ -233,7 +235,7 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_eq_zero {ε : �
     (V := fun x ↦ (Λ⁰ ×ᵇ s.selfDualTwoFormBundle o hQ b) x →L[ℝ] DensityBundle I₀ X x)
   have hsol' := fun j ↦ (monopoleMap_eq_zero_iff s hs cov hε hcov (hA'' j) (ψ j) (η j)).1 (hsol j)
   -- The inhomogeneous terms `(0, η - F⁺)` are bounded in `H^t`.
-  let q := ContMDiffSection.inrSection I₀ (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) Λ⁰ Λ⁺
+  let q := ContMDiffSection.inrSection I₀ ∞ (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) Λ⁰ Λ⁺
     (s.selfDualTwoFormBundle o hQ b)
   let F := s.selfDualCurvatureSection o hQ b hs hA'
   have hf : ∃ C, ∀ j, ‖B₁.ofContMDiffSection t (q.clmApply (η j - F))‖ ≤ C := by
