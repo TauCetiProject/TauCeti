@@ -76,9 +76,10 @@ theorem dense_domain_adjoint_weakExtDerivPMap₀ :
       Set (Lp (Covector V (k + 1)) 2 (μ.restrict Ω))) :=
   LinearPMap.dense_adjoint_domain isClosed_weakExtDerivPMap₀.isClosable
 
+omit [μ.IsAddHaarMeasure] in
 /-- The adjoint of the maximal exterior derivative is densely defined, since the maximal
 exterior derivative is closed. -/
-theorem dense_domain_adjoint_weakExtDerivPMap :
+theorem dense_domain_adjoint_weakExtDerivPMap [IsFiniteMeasureOnCompacts μ] :
     Dense ((weakExtDerivPMap μ Ω 2 k)†.domain :
       Set (Lp (Covector V (k + 1)) 2 (μ.restrict Ω))) :=
   LinearPMap.dense_adjoint_domain isClosed_weakExtDerivPMap.isClosable
