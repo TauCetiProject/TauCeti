@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Pullback
@@ -37,6 +38,8 @@ logarithm `TauCeti.Manifold.riemannianLog`. When `M` is compact such radii exist
   target, with simpler forms `TauCeti.Manifold.mem_riemannianExpGraphTube_source_of_forall_mem` and
   `TauCeti.Manifold.mem_riemannianExpGraphTube_target_of_forall_mem` when `u(M) ⊆ U`.
 * `TauCeti.Manifold.prodMk_mem_riemannianExpGraphTube_target`: the graph of `u` lies in its target.
+* `TauCeti.Manifold.fiberwiseDeriv_riemannianExpGraphTube_zero`: its derivative along the fibres is
+  the identity at the zero section.
 
 ## References
 
@@ -155,5 +158,24 @@ theorem prodMk_mem_riemannianExpGraphTube_target (huU : ∀ x, u x ∈ U) (hr₀
     (x, u x) ∈ (riemannianExpGraphTube hu hU hr).target :=
   (mem_riemannianExpGraphTube_target_of_forall_mem hr hu hU huU).2
     ⟨0, Metric.mem_ball_self hr₀, riemannianExp_zero _⟩
+
+/-- The derivative of the exponential map along `u` in the fibre direction is the identity at the
+zero section. -/
+@[simp]
+theorem fiberwiseDeriv_riemannianExpGraphTube_zero (hr₀ : 0 < r) {x : M} (hxU : u x ∈ U)
+    (b : ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) x) :
+    fiberwiseDeriv I J (riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ b = b := by
+  have h := mk_fiberwiseDeriv_eq (I := I) (I' := J)
+    (Φ := riemannianExpGraphTube hu hU hr) (w := ⟨x, 0⟩)
+    ((riemannianExpGraphTube hu hU hr).mdifferentiableAt (by simp)
+      ((mem_riemannianExpGraphTube_source hr hu hU).2 ⟨hxU, by simpa using hr₀⟩)) b
+  -- The curve in the fibre is the radial curve `t ↦ exp_{u x} (t • b)`.
+  have hγ (γ : ℝ → N) (hγ : γ = fun t : ℝ ↦ riemannianExp J N (u x) (t • b)) :
+      (mfderiv 𝓘(ℝ) J γ 0 (1 : ℝ) : E') = b := by
+    subst hγ
+    rw [← curveVelocity_apply]
+    exact curveVelocity_riemannianExp_smul_zero (I := J) (u x) b
+  exact (eq_of_heq (TotalSpace.mk.inj h).2).trans (hγ _ (funext fun t ↦ by
+    rw [riemannianExpGraphTube_apply, zero_add]))
 
 end TauCeti.Manifold

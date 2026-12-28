@@ -18,10 +18,10 @@ Let `g : E → F` be a `C^n` map, `n ≠ 0`, between Banach spaces over `ℝ` or
 derivative and complemented kernel at a point `p` of the level set `{x | g x = c}`. The inverse of
 the chart `TauCeti.levelSetChart` parametrizes this level set near `p` by the kernel of `dg_p`.
 This file packages that parametrization, read in any model space `M` identified with the kernel,
-as plain maps: a `C^n` map `φ : M → E` with `φ 0 = p` and injective derivative at `0`, together
-with a left inverse `ψ` of `φ` on the level set, continuous on an open neighbourhood `V` of `p`,
-such that near `0` the point `φ z` lies in `V ∩ {x | g x = c}` and the tangent plane
-`range dφ_z` is the kernel of `dg` at `φ z`
+as plain maps: a `C^n` map `φ : M → E` with `φ 0 = p` whose derivative at `0` is the
+identification of `M` with the kernel, together with a left inverse `ψ` of `φ` on the level set,
+continuous on an open neighbourhood `V` of `p`, such that near `0` the point `φ z` lies in
+`V ∩ {x | g x = c}` and the tangent plane `range dφ_z` is the kernel of `dg` at `φ z`
 (`TauCeti.exists_parametrization_levelSet`).
 
 This is the form in which a regular level set is used as a parametrized surface, for instance to
@@ -30,8 +30,8 @@ recognize a regular zero set with `J`-invariant tangent planes as a `J`-holomorp
 ## Main results
 
 * `TauCeti.exists_parametrization_levelSet`: a regular level set is, near each of its points, the
-  image of a `C^n` parametrization by a model space of the kernel, with a continuous left inverse
-  and with tangent planes the kernels of the derivative.
+  image of a `C^n` parametrization by a model space of the kernel, with a continuous left inverse,
+  with prescribed derivative at the point and with tangent planes the kernels of the derivative.
 -/
 
 public section
@@ -49,7 +49,7 @@ variable {𝕜 E F M : Type*} [RCLike 𝕜]
 /-- **A regular level set is locally a parametrized submanifold.** Let `g` be `C^n`, `n ≠ 0`, at a
 point `p` with `g p = c`, with surjective derivative and complemented kernel there, and let `ι`
 identify a model space `M` with that kernel. Then there are a map `φ : M → E`, `C^n` at `0` with
-`φ 0 = p` and injective derivative there, an open set `V`, and a map `ψ : E → M`, continuous on
+`φ 0 = p` and derivative `ι` there, an open set `V`, and a map `ψ : E → M`, continuous on
 `V`, with `φ (ψ x) = x` for every `x ∈ V` with `g x = c`, such that for `z` near `0` the point
 `φ z` lies in `V` and on the level set, `ψ (φ z) = z`, and `range dφ_z = ker dg_(φ z)`.
 
@@ -59,7 +59,8 @@ theorem exists_parametrization_levelSet {n : ℕ∞ω} (hn : n ≠ 0) {g : E →
     (hg : ContDiffAt 𝕜 n g p) (hgp : g p = c) (hsurj : (fderiv 𝕜 g p).range = ⊤)
     (hK : (fderiv 𝕜 g p).ker.ClosedComplemented) (ι : M ≃L[𝕜] (fderiv 𝕜 g p).ker) :
     ∃ (φ : M → E) (ψ : E → M) (V : Set E), IsOpen V ∧ φ 0 = p ∧ ContDiffAt 𝕜 n φ 0 ∧
-      Injective (fderiv 𝕜 φ 0) ∧ ContinuousOn ψ V ∧ (∀ x ∈ V, g x = c → φ (ψ x) = x) ∧
+      fderiv 𝕜 φ 0 = (fderiv 𝕜 g p).ker.subtypeL.comp (ι : M →L[𝕜] _) ∧
+      ContinuousOn ψ V ∧ (∀ x ∈ V, g x = c → φ (ψ x) = x) ∧
       ∀ᶠ z in 𝓝 0, φ z ∈ V ∧ g (φ z) = c ∧ ψ (φ z) = z ∧
         LinearMap.range (fderiv 𝕜 φ z : M →ₗ[𝕜] E) =
           LinearMap.ker (fderiv 𝕜 g (φ z) : E →ₗ[𝕜] F) := by
@@ -73,9 +74,8 @@ theorem exists_parametrization_levelSet {n : ℕ∞ω} (hn : n ≠ 0) {g : E →
     rw [levelSetChart_source, mem_preimage]
   set φ : (fderiv 𝕜 g p).ker → E := fun k ↦ Φ.symm k
   have hφ : ContDiffAt 𝕜 n φ 0 := contDiffAt_coe_levelSetChart_symm hd hg hsurj hK hgp
-  have hinj : Injective (fderiv 𝕜 φ 0) := by
-    rw [(hasStrictFDerivAt_coe_levelSetChart_symm hd hsurj hK hgp).hasFDerivAt.fderiv]
-    exact Subtype.val_injective
+  have hφ' : fderiv 𝕜 φ 0 = (fderiv 𝕜 g p).ker.subtypeL :=
+    (hasStrictFDerivAt_coe_levelSetChart_symm hd hsurj hK hgp).hasFDerivAt.fderiv
   have hφψ (x : E) (hx : x ∈ V) (hgx : g x = c) : φ (P (x - p)) = x := by
     have h := Φ.left_inv ((hsrc ⟨x, hgx⟩).2 hx)
     rw [hΦ] at h
@@ -102,8 +102,7 @@ theorem exists_parametrization_levelSet {n : ℕ∞ω} (hn : n ≠ 0) {g : E →
     (hι.eventually hev).mono fun z hz ↦ ⟨hz.1, hz.2.1, by simp [hz.2.2.1], by
       rw [comp_apply, ← hz.2.2.2, ι.comp_right_fderiv]
       exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 ι.surjective)⟩⟩
-  rw [ι.comp_right_fderiv, map_zero]
-  exact hinj.comp ι.injective
+  rw [ι.comp_right_fderiv, map_zero, hφ']
 
 end TauCeti
 
