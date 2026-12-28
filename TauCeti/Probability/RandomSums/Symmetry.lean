@@ -73,7 +73,8 @@ theorem SymmetricLaw.map_prod_smul [MeasurableSpace 𝕜] [MeasurableSMul₂ �
 
 /-- For a symmetric law `ν`, multiplying the coordinates by scalars of modulus one preserves the
 product law of independent coefficients with law `ν`. -/
-theorem SymmetricLaw.measurePreserving_smul_pi [Fintype ι] {ν : Measure 𝕜} [SigmaFinite ν]
+theorem SymmetricLaw.measurePreserving_smul_pi [Fintype ι] [MeasurableSpace 𝕜]
+    [MeasurableConstSMul 𝕜 𝕜] {ν : Measure 𝕜} [SigmaFinite ν]
     (hν : SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
     MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
       (Measure.pi fun _ : ι ↦ ν) :=
