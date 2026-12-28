@@ -43,18 +43,28 @@ def restrictSl : (Matrix n n R ≃ₐ[R] Matrix n n R) →* (sl n R ≃ₗ⁅R�
   toFun e := e.toLieEquiv.ofSubalgebras _ _ <| LieSubalgebra.map_eq_of_mem _
     (fun X h ↦ mem_sl_iff.mpr ((e.toAlgHom.trace_apply_matrix X).trans (mem_sl_iff.mp h)))
     (fun X h ↦ mem_sl_iff.mpr ((e.symm.toAlgHom.trace_apply_matrix X).trans (mem_sl_iff.mp h)))
-  map_one' := LieEquiv.ext fun _ ↦ Subtype.ext rfl
-  map_mul' _ _ := LieEquiv.ext fun _ ↦ Subtype.ext rfl
+  map_one' := by
+    refine LieEquiv.ext fun A ↦ Subtype.ext ?_
+    simp only [LieEquiv.ofSubalgebras_apply, toLieEquiv_apply, AlgEquiv.one_apply,
+      LieEquiv.one_eq_refl, LieEquiv.refl_apply]
+  map_mul' e f := by
+    refine LieEquiv.ext fun A ↦ Subtype.ext ?_
+    simp only [LieEquiv.mul_eq_trans, LieEquiv.trans_apply, LieEquiv.ofSubalgebras_apply,
+      toLieEquiv_apply, AlgEquiv.mul_apply]
 
 /-- Restriction acts by the original automorphism on underlying matrices. -/
 @[simp]
 theorem coe_restrictSl_apply (e : Matrix n n R ≃ₐ[R] Matrix n n R) (A : sl n R) :
-    (restrictSl e A : Matrix n n R) = e A := (rfl)
+    (restrictSl e A : Matrix n n R) = e A := by
+  simp only [restrictSl, MonoidHom.coe_mk, OneHom.coe_mk, LieEquiv.ofSubalgebras_apply,
+    toLieEquiv_apply]
 
 /-- The inverse restriction acts by the inverse matrix automorphism. -/
 @[simp]
 theorem coe_restrictSl_symm_apply (e : Matrix n n R ≃ₐ[R] Matrix n n R) (A : sl n R) :
-    ((restrictSl e).symm A : Matrix n n R) = e.symm A := (rfl)
+    ((restrictSl e).symm A : Matrix n n R) = e.symm A := by
+  simp only [restrictSl, MonoidHom.coe_mk, OneHom.coe_mk, LieEquiv.ofSubalgebras_symm_apply,
+    toLieEquiv_symm_apply]
 
 /-- Restriction is faithful in every characteristic. In size at least two the off-diagonal
 matrix units already generate the full matrix algebra. -/
@@ -63,8 +73,7 @@ theorem restrictSl_injective :
   intro e f hef
   have hoff (i j : n) (h : i ≠ j) (a : R) :
       e (Matrix.single i j a) = f (Matrix.single i j a) := by
-    let A : sl n R := ⟨_, mem_sl_iff.mpr (Matrix.trace_single_eq_of_ne i j a h)⟩
-    exact (coe_restrictSl_apply e A).symm.trans (by rw [hef, coe_restrictSl_apply])
+    rw [← val_single i j h a, ← coe_restrictSl_apply, hef, coe_restrictSl_apply]
   apply AlgEquiv.toLinearMap_injective
   refine Matrix.ext_linearMap R fun i j ↦ LinearMap.ext fun a ↦ ?_
   simp only [LinearMap.comp_apply, Matrix.singleLinearMap_apply, AlgEquiv.toLinearMap_apply]
@@ -100,8 +109,7 @@ theorem charpoly_eq_charpoly_restrictSl_mul [Nonempty n]
   nontriviality R
   let i := (sl n R).toSubmodule.subtype
   let π := Matrix.traceLinearMap n R R
-  have hex : Function.Exact i π := by
-    rw [LinearMap.exact_iff, Submodule.range_subtype, sl_toSubmodule]
+  have hex : Function.Exact i π := LinearMap.exact_subtype_ker_map π
   have hi : e.toLinearMap ∘ₗ i = i ∘ₗ (restrictSl e).toLinearEquiv.toLinearMap :=
     LinearMap.ext fun A ↦ (coe_restrictSl_apply e A).symm
   have hπ : π ∘ₗ e.toLinearMap = (1 : Module.End R R) ∘ₗ π :=
@@ -126,17 +134,12 @@ theorem eigenvalueSubgroup_restrictSl (e : Matrix n n K ≃ₐ[K] Matrix n n K) 
   | inr h =>
     have he (z : Kˣ) : Module.End.HasEigenvalue e.toLinearMap (z : K) ↔
         Module.End.HasEigenvalue (restrictSl e).toLinearEquiv.toLinearMap (z : K) ∨ z = 1 := by
-      simp only [Module.End.hasEigenvalue_iff_isRoot_charpoly,
-        charpoly_eq_charpoly_restrictSl_mul e, IsRoot.def, eval_mul, mul_eq_zero,
-        eval_sub, eval_X, eval_one, sub_eq_zero, Units.val_eq_one]
+      rw [Module.End.hasEigenvalue_iff_isRoot_charpoly,
+        Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_eq_charpoly_restrictSl_mul e,
+        root_mul, ← C_1, root_X_sub_C, eq_comm (a := (1 : K)), Units.val_eq_one]
+    rw [eigenvalueSubgroup_def, eigenvalueSubgroup_def, ← Subgroup.closure_union_one]
     -- Each unit built by `ofLinearEquiv` has the original linear map as its value.
-    apply le_antisymm
-    · exact eigenvalueSubgroup_le_iff.mpr fun z hz ↦
-        mem_eigenvalueSubgroup_of_hasEigenvalue ((he z).mpr (.inl hz))
-    · refine eigenvalueSubgroup_le_iff.mpr fun z hz ↦ ?_
-      rcases (he z).mp hz with hz' | rfl
-      · exact mem_eigenvalueSubgroup_of_hasEigenvalue hz'
-      · exact Subgroup.one_mem _
+    exact congrArg Subgroup.closure (Set.ext fun z ↦ (he z).symm)
 
 /-- A matrix algebra automorphism acts neatly on the special linear Lie algebra exactly
 when it acts neatly on all matrices. -/
