@@ -62,9 +62,6 @@ theorem ofDiscrete_obj_iso (x : Discrete (X × Y × W)) :
     ((ofDiscrete P Q F G Φ).obj x).iso = (Φ x.as.1 x.as.2.1).symm x.as.2.2 :=
   (rfl)
 
-instance faithful_ofDiscrete : (ofDiscrete P Q F G Φ).Faithful :=
-  ⟨fun _ ↦ Subsingleton.elim _ _⟩
-
 /-- Morphisms between the images of `(x, y, w)` and `(x', y', w')` come from equalities, because
 this holds for `P` and `Q`. -/
 instance full_ofDiscrete [P.Full] [Q.Full] : (ofDiscrete P Q F G Φ).Full where

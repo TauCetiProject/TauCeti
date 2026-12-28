@@ -252,8 +252,8 @@ theorem gauge_toGaugeGroupoid_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
     GaugeGroupoid.gauge ((toGaugeGroupoid D e).map f) = gauge f :=
   IsomonodromyGroupoid.gauge_toGaugeGroupoid_map f.hom
 
-instance : (toGaugeGroupoid D e).Faithful where
-  map_injective h := hom_ext <| by simpa using congrArg GaugeGroupoid.gauge h
+instance : (toGaugeGroupoid D e).Faithful := by
+  unfold toGaugeGroupoid; infer_instance
 
 section Map
 

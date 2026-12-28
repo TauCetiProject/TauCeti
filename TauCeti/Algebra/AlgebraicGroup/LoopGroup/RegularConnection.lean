@@ -578,15 +578,9 @@ category theory, between the restrictions of two connections on the disc to `G(R
 noncomputable def puncturedIsoEquiv [Algebra ℚ R]
     (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
     ((regularToPuncturedGaugeGroupoid k H R).obj a ≅
-      (regularToPuncturedGaugeGroupoid k H R).obj b) ≃ WithConv (H →ₐ[k] R) where
-  toFun i := puncturedHomEquiv a b i.hom
-  invFun g :=
-    { hom := (puncturedHomEquiv a b).symm g
-      inv := (puncturedHomEquiv b a).symm g⁻¹
-      hom_inv_id := (puncturedHomEquiv a a).injective <| by simp
-      inv_hom_id := (puncturedHomEquiv b b).injective <| by simp }
-  left_inv _ := Iso.ext (Equiv.symm_apply_apply _ _)
-  right_inv _ := Equiv.apply_symm_apply _ _
+      (regularToPuncturedGaugeGroupoid k H R).obj b) ≃ WithConv (H →ₐ[k] R) :=
+  (Groupoid.isoEquivHom ((regularToPuncturedGaugeGroupoid k H R).obj a)
+    ((regularToPuncturedGaugeGroupoid k H R).obj b)).trans (puncturedHomEquiv a b)
 
 @[simp]
 theorem puncturedIsoEquiv_apply [Algebra ℚ R]

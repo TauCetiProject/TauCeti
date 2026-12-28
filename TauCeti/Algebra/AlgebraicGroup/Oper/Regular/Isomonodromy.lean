@@ -172,10 +172,8 @@ instance full_regularToPuncturedOperIsomonodromyGroupoid [HasUniqueDiv S] :
 
 /-- Isomorphisms of opers on the disc are determined by their restriction to the punctured disc. -/
 instance faithful_regularToPuncturedOperGroupoid :
-    (regularToPuncturedOperGroupoid e S).Faithful where
-  map_injective h := Derivation.OperGroupoid.hom_ext <|
-    AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective <| by
-      simpa using congrArg Derivation.OperGroupoid.gauge h
+    (regularToPuncturedOperGroupoid e S).Faithful :=
+  .of_comp_eq (regularToPuncturedOperGroupoid_comp_toGaugeGroupoid e)
 
 variable (S) in
 /-- **The connection of an oper on the disc, restricted to the punctured disc**, as a functor from

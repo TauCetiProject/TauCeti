@@ -146,13 +146,14 @@ instance essSurj_mapBase [H.Full] [H.ReflectsIsomorphisms] : (mapBase F G H).Ess
 instance isEquivalence_mapBase [H.Full] [H.Faithful] : (mapBase F G H).IsEquivalence where
 
 /-- For a fully faithful functor `H`, the functor `(F ⋙ H) ⊡ (G ⋙ H) ⥤ F ⊡ G` which keeps both
-components of an object and lifts its structural isomorphism along `H`. It is the inverse of the
-equivalence `CategoricalPullback.mapBaseEquivalence`. -/
+components of an object and lifts its structural isomorphism along `H`. It is the functor
+`patchingFunctor` of the canonical square of `(F ⋙ H) ⊡ (G ⋙ H)`, with `H` cancelled, and the
+inverse of the equivalence `CategoricalPullback.mapBaseEquivalence`. -/
 -- As for `mapBase`, the projections must reduce in the types of the lemmas below.
 @[expose]
-noncomputable def liftBase [H.Full] [H.Faithful] : (F ⋙ H) ⊡ (G ⋙ H) ⥤ F ⊡ G where
-  obj y := ⟨y.fst, y.snd, H.preimageIso y.iso⟩
-  map f := ⟨f.fst, f.snd, H.map_injective (by simpa using f.w)⟩
+noncomputable def liftBase [H.Full] [H.Faithful] : (F ⋙ H) ⊡ (G ⋙ H) ⥤ F ⊡ G :=
+  patchingFunctor (P := π₁ (F ⋙ H) (G ⋙ H)) (Q := π₂ (F ⋙ H) (G ⋙ H)) <|
+    Functor.fullyFaithfulCancelRight H (catCommSq (F ⋙ H) (G ⋙ H)).iso
 
 section LiftBase
 
@@ -189,21 +190,15 @@ theorem liftBase_map_snd {y z : (F ⋙ H) ⊡ (G ⋙ H)} (f : y ⟶ z) :
 noncomputable def mapBaseEquivalence : F ⊡ G ≌ (F ⋙ H) ⊡ (G ⋙ H) where
   functor := mapBase F G H
   inverse := liftBase F G H
-  -- The squares for `mkIso` are stated for the components of `x` and of `y`.
-  unitIso := NatIso.ofComponents
-    (fun x ↦
-      have w : F.map (𝟙 x.fst) ≫ H.preimage (H.map x.iso.hom) = x.iso.hom ≫ G.map (𝟙 x.snd) := by
-        simp
-      mkIso (Iso.refl x.fst) (Iso.refl x.snd) w)
-    fun f ↦ hom_ext ((Category.comp_id f.fst).trans (Category.id_comp f.fst).symm)
-      ((Category.comp_id f.snd).trans (Category.id_comp f.snd).symm)
-  counitIso := NatIso.ofComponents
-    (fun y ↦
-      have w : (F ⋙ H).map (𝟙 y.fst) ≫ y.iso.hom =
-          H.map (H.preimageIso y.iso).hom ≫ (G ⋙ H).map (𝟙 y.snd) := by simp
-      mkIso (Iso.refl y.fst) (Iso.refl y.snd) w)
-    fun f ↦ hom_ext ((Category.comp_id f.fst).trans (Category.id_comp f.fst).symm)
-      ((Category.comp_id f.snd).trans (Category.id_comp f.snd).symm)
+  -- Both functors keep the components by definition, so the projections of either composite are
+  -- `π₁` and `π₂`, and the squares can be stated for the components of `x` and of `y`.
+  unitIso := mkNatIso (Iso.refl (π₁ F G)) (Iso.refl (π₂ F G)) <|
+    mkNatIso_coherence (𝟭 _) (mapBase F G H ⋙ liftBase F G H) _ _ fun x ↦
+      show F.map (𝟙 x.fst) ≫ H.preimage (H.map x.iso.hom) = x.iso.hom ≫ G.map (𝟙 x.snd) by simp
+  counitIso := mkNatIso (Iso.refl (π₁ (F ⋙ H) (G ⋙ H))) (Iso.refl (π₂ (F ⋙ H) (G ⋙ H))) <|
+    mkNatIso_coherence (liftBase F G H ⋙ mapBase F G H) (𝟭 _) _ _ fun y ↦
+      show (F ⋙ H).map (𝟙 y.fst) ≫ y.iso.hom =
+        H.map (H.preimageIso y.iso).hom ≫ (G ⋙ H).map (𝟙 y.snd) by simp
   functor_unitIso_comp x := hom_ext (Category.comp_id (𝟙 x.fst)) (Category.comp_id (𝟙 x.snd))
 
 @[simp]
