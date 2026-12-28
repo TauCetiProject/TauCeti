@@ -29,9 +29,11 @@ programming duality.
 * `SimpleGraph.fractionalChromaticNumber_compl_sum`: `χ_f((G ⊕g H)ᶜ) = χ_f(Gᶜ) + χ_f(Hᶜ)`.
 * `SimpleGraph.fractionalChromaticNumber_compl_strongProd`:
   `χ_f((G ⊠ H)ᶜ) = χ_f(Gᶜ) χ_f(Hᶜ)`.
-* `SimpleGraph.IsFractionalClique.sumElim`,
-  `SimpleGraph.IsFractionalClique.mul_compl_strongProd`: the fractional cliques of the join and
-  of the complement of the strong product built from those of the two graphs.
+* `SimpleGraph.IsFractionalClique.sumElim`: fractional cliques of `G` and `H` side by side form
+  a fractional clique of `join G H`.
+* `SimpleGraph.IsFractionalClique.mul_compl_strongProd`: fractional cliques of `Gᶜ` and `Hᶜ`,
+  that is, vertex weights under which every clique of `G`, respectively `H`, has weight at most
+  `1`, multiply to a fractional clique of `(G ⊠ H)ᶜ`.
 
 ## References
 

@@ -248,6 +248,11 @@ theorem exists_isFractionalCover_sum_eq_sum_mul (S : ι → Finset α) (hc : ∀
       (A *ᵥ Sum.elim x z) e = ∑ i with (e : α) ∈ S i, x i - z e := by
     rw [Matrix.fromCols_mulVec_sumElim, Matrix.neg_mulVec, Matrix.one_mulVec]
     simp [M, Matrix.mulVec, dotProduct, sum_filter, sub_eq_add_neg]
+  have hAt (y : univ.biUnion S → ℝ) :
+      Aᵀ *ᵥ y = Sum.elim (fun i ↦ ∑ e : univ.biUnion S, if (e : α) ∈ S i then y e else 0) (-y) := by
+    rw [Matrix.transpose_fromCols, Matrix.fromRows_mulVec, Matrix.transpose_neg,
+      Matrix.transpose_one, Matrix.neg_mulVec, Matrix.one_mulVec]
+    exact congrArg (Sum.elim · _) (funext fun i ↦ by simp [M, Matrix.mulVec, dotProduct])
   have hc' : 0 ≤ (Sum.elim c 0 : ι ⊕ univ.biUnion S → ℝ) := by
     rintro (i | e)
     exacts [hc i, le_rfl]
@@ -260,6 +265,7 @@ theorem exists_isFractionalCover_sum_eq_sum_mul (S : ι → Finset α) (hc : ∀
   obtain ⟨⟨x, y, hx, hAx, hy, heq, -⟩, -⟩ := A.linearProgramming_duality 1 (Sum.elim c 0)
     ⟨_, hfeas, funext fun e ↦ by simp [hA]⟩
     ⟨0, fun x hx _ ↦ sum_nonneg fun j _ ↦ mul_nonneg (hc' j) (hx j)⟩
+  rw [hAt] at hy
   obtain ⟨x, z, rfl⟩ : ∃ x' z, x = Sum.elim x' z := ⟨_, _, (Sum.elim_comp_inl_inr x).symm⟩
   -- Extend the prices by zero off the union.
   let y' (e : α) : ℝ := if h : e ∈ univ.biUnion S then y ⟨e, h⟩ else 0
@@ -270,9 +276,7 @@ theorem exists_isFractionalCover_sum_eq_sum_mul (S : ι → Finset α) (hc : ∀
     rw [Pi.one_apply] at h
     linarith
   · by_cases h : e ∈ univ.biUnion S
-    · rw [hy' ⟨e, h⟩]
-      simpa [A, Matrix.transpose_fromCols, Matrix.fromRows_mulVec, Matrix.neg_mulVec]
-        using hy (.inr ⟨e, h⟩)
+    · exact (neg_nonpos.1 (hy (.inr ⟨e, h⟩))).trans_eq (hy' ⟨e, h⟩).symm
     · simp only [y', dite_eq_right h, le_refl]
   · calc
       _ = ∑ e ∈ univ.biUnion S, if e ∈ S i then y' e else 0 := by
@@ -280,9 +284,7 @@ theorem exists_isFractionalCover_sum_eq_sum_mul (S : ι → Finset α) (hc : ∀
       _ = ∑ e : univ.biUnion S, if (e : α) ∈ S i then y e else 0 := by
         rw [← sum_coe_sort]
         exact sum_congr rfl fun e _ ↦ by rw [hy']
-      _ ≤ c i := by
-        simpa [A, Matrix.transpose_fromCols, Matrix.fromRows_mulVec, M, Matrix.mulVec, dotProduct]
-          using hy (.inl i)
+      _ ≤ c i := hy (.inl i)
   · calc
       _ = ∑ e : univ.biUnion S, y e := by
         rw [← sum_coe_sort]

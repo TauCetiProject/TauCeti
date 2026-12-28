@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SetFamily.FractionalCover
-import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
 
 /-!
 # Fractional cliques and the dual form of the fractional chromatic number
@@ -80,20 +77,21 @@ theorem isFractionalColoring_compl_iff : Gᶜ.IsFractionalColoring w ↔
       ∀ x, 1 ≤ ∑ s with x ∈ s, w s := by
   simp [isFractionalColoring_iff]
 
+/-- The cocliques of `G` cover the vertices, as the singletons are cocliques. -/
+private theorem biUnion_isIndepSet [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] :
+    univ.biUnion (fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)) = univ :=
+  eq_univ_of_forall fun v ↦ mem_biUnion.2 ⟨⟨{v}, by simp⟩, mem_univ _, mem_singleton_self v⟩
+
 /-- **Weak duality.** The total weight of a fractional clique is at most the total weight of a
 fractional colouring. -/
 theorem IsFractionalClique.sum_le_sum (hy : G.IsFractionalClique y)
-    (hw : G.IsFractionalColoring w) : ∑ v, y v ≤ ∑ s, w s :=
-  calc
-    _ ≤ ∑ v, y v * ∑ s with v ∈ s, w s :=
-      Finset.sum_le_sum fun v _ ↦ le_mul_of_one_le_right (hy.nonneg v) (hw.one_le_sum v)
-    _ = ∑ s, (∑ v ∈ s, y v) * w s := by
-      simp_rw [mul_sum, sum_mul]
-      exact sum_comm' (by simp)
-    _ ≤ _ := Finset.sum_le_sum fun s _ ↦ by
-      by_cases hs : w s = 0
-      · simp [hs]
-      · exact mul_le_of_le_one_left (hw.nonneg s) (hy.sum_le_one (hw.isIndepSet hs))
+    (hw : G.IsFractionalColoring w) : ∑ v, y v ≤ ∑ s, w s := by
+  classical
+  have hsum := hw.sum_isIndepSet_filter fun _ ↦ True
+  simp only [filter_true] at hsum
+  simpa [biUnion_isIndepSet, hsum] using
+    hw.isFractionalCover_isIndepSet.sum_le_sum_mul (c := fun _ ↦ 1) (fun v _ ↦ hy.nonneg v)
+      fun s ↦ hy.sum_le_one s.property
 
 /-- The total weight of a fractional clique is at most the fractional chromatic number. -/
 theorem IsFractionalClique.sum_le_fractionalChromaticNumber (hy : G.IsFractionalClique y) :
@@ -112,9 +110,7 @@ theorem exists_isFractionalClique_sum_eq :
     (c := fun _ ↦ 1) fun _ ↦ zero_le_one
   have hyG : G.IsFractionalClique y := ⟨hy, fun hs ↦ hle ⟨_, hs⟩⟩
   refine ⟨y, hyG, hyG.sum_le_fractionalChromaticNumber.antisymm ?_⟩
-  -- The singletons are cocliques, so the cocliques cover all vertices.
-  have hS : univ.biUnion S = univ :=
-    eq_univ_of_forall fun v ↦ mem_biUnion.2 ⟨⟨{v}, by simp⟩, mem_univ _, mem_singleton_self v⟩
+  have hS : univ.biUnion S = univ := biUnion_isIndepSet
   obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover S x hx.nonneg
     (fun s _ ↦ s.property) fun v ↦ hx.one_le_sum ⟨{v}, by simp⟩ v (mem_singleton_self v)
   simpa [← hS, heq, ← hsum] using fractionalChromaticNumber_le_sum hw
@@ -132,7 +128,8 @@ theorem fractionalChromaticNumber_top :
     (⊤ : SimpleGraph V).fractionalChromaticNumber = Fintype.card V := by
   refine (fractionalChromaticNumber_le_card _).antisymm ?_
   have h : (⊤ : SimpleGraph V).IsFractionalClique 1 := ⟨fun _ ↦ zero_le_one, fun {s} hs ↦ by
-    have : #s ≤ 1 := card_le_one.2 fun a ha b hb ↦ by_contra fun hab ↦ hs ha hb hab hab
+    have : #s ≤ 1 := card_le_one.2 fun a ha b hb ↦ by_contra fun hab ↦
+      hs ha hb hab ((top_adj a b).2 hab)
     simpa using this⟩
   simpa using h.sum_le_fractionalChromaticNumber
 

@@ -19,11 +19,15 @@ import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Uniqueness
 # Fractional clique covers of the pentagon
 
 The fractional clique cover number of a graph is the fractional chromatic number of its
-complement. For the pentagon `C₅` it is `5 / 2`: the constant vertex weight `1 / 2` has total
-weight `5 / 2`, and no clique of `C₅` has more than two vertices. It is not an integer, so it
-differs from the clique cover number of `C₅`, which is `3`, and from the independence number,
-which is `2`. The values of `C₅ ⊠ C₅` and of the disjoint union of `C₅` and a point follow by
-multiplicativity and additivity.
+complement. For the pentagon `C₅` it is `5 / 2`. From below, the constant vertex weight `1 / 2`
+has total weight `5 / 2` and gives every clique weight at most `1`, as no clique of `C₅` has more
+than two vertices. From above, the weight `1 / 2` on each of the five edges covers every vertex
+with total weight `1`. The proof below instead uses that `C₅` is vertex-transitive and isomorphic
+to its complement, so that the value is `n / α = 5 / 2`.
+
+The value is not an integer, so it differs from the clique cover number of `C₅`, which is `3`, and
+from the independence number, which is `2`. The values of `C₅ ⊠ C₅` and of the disjoint union of
+`C₅` and a point follow by multiplicativity and additivity.
 -/
 
 public section
