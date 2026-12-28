@@ -33,6 +33,8 @@ product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jac
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
+* `Complex.hasDerivAt_ofReal_cpow_const_of_ne_zero`: derivative of `y ↦ (y : ℂ) ^ r` for any
+  `r : ℂ`, including `r = 0`, and `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
 * `Real.hasDerivAt_rpow_mul_exp_mul_sq`, `Complex.hasDerivAt_ofReal_cpow_mul_cexp_mul_sq`:
@@ -79,6 +81,14 @@ end Real
 
 namespace Complex
 
+/-- For any complex exponent `r` and nonzero `x : ℝ`, the derivative of `y ↦ (y : ℂ) ^ r` at `x` is
+`r * (x : ℂ) ^ (r - 1)`. Unlike `hasDerivAt_ofReal_cpow_const`, this includes `r = 0`. -/
+theorem hasDerivAt_ofReal_cpow_const_of_ne_zero {x : ℝ} (hx : x ≠ 0) (r : ℂ) :
+    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ r) (r * (x : ℂ) ^ (r - 1)) x := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simpa only [cpow_zero, zero_mul] using hasDerivAt_const x (1 : ℂ)
+  · exact hasDerivAt_ofReal_cpow_const hx hr
+
 /-- For any complex exponent `r` and nonzero `x : ℝ`, the derivative of
 `y ↦ (y : ℂ) ^ r * log y` at `x` is `(r * log x + 1) * (x : ℂ) ^ (r - 1)`. -/
 theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
@@ -103,10 +113,7 @@ theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
 theorem hasDerivAt_ofReal_cpow_mul_cexp_mul_sq (s b : ℂ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s * exp (b * (y : ℂ) ^ 2))
       ((s + 2 * b * (x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * (x : ℂ) ^ 2)) x := by
-  have hpow : HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
-    rcases eq_or_ne s 0 with rfl | hs
-    · simpa using hasDerivAt_const x (1 : ℂ)
-    · exact hasDerivAt_ofReal_cpow_const hx hs
+  have hpow := hasDerivAt_ofReal_cpow_const_of_ne_zero hx s
   have hexp := (hasDerivAt_cexp_mul_sub_sq b 0 (x : ℂ)).comp_ofReal
   simp only [sub_zero] at hexp
   refine (hpow.mul hexp).congr_deriv ?_
