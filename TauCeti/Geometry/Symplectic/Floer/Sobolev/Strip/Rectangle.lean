@@ -136,7 +136,7 @@ private theorem exists_forall_norm_sub_le_of_sq {f : ℂ → ℂ} {H : Set ℂ} 
   obtain ⟨κ, rfl, hκm⟩ : ∃ κ' : ℝ, (κ' : ℂ) = κ ∧ |κ'| = m := by
     rcases hκ with rfl | rfl
     · exact ⟨m, rfl, abs_of_pos hm⟩
-    · exact ⟨-m, by push_cast; rfl, by rw [abs_neg, abs_of_pos hm]⟩
+    · exact ⟨-m, Complex.ofReal_neg m, by rw [abs_neg, abs_of_pos hm]⟩
   refine ⟨κ, fun z hz ↦ ?_⟩
   have h₁ := (hle z hz).trans (h z hz)
   rw [hm'] at h₁
@@ -985,9 +985,8 @@ private theorem exists_frame : ∃ (ε₁ : ℝ) (a : Fin 2 → ℂ → Fin 2 �
   · rw [← hr, hr₀, h₀, Complex.ofReal_zero, zero_pow two_ne_zero]
   · refine (shiftFrame_eq hv hw).trans ?_
     rw [hr₀]
-    simp only [k, hX, ← Complex.coe_smul]
-    push_cast
-    rfl
+    simp only [k, hX, ← Complex.coe_smul, Complex.ofReal_sub, Complex.ofReal_add,
+      Complex.ofReal_mul]
 
 omit h in
 /-- The derivative of the elementary symmetric coordinates along a horizontal line, in terms of the
@@ -1027,7 +1026,7 @@ private theorem exists_frame_boundary {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀
     rw [add_zero] at hw
     rw [pairTangentSpace_eq_span (ha₀ s) (hb₀ s)]
     exact hspan s hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.1) (rexp (π * s))
-      (by push_cast; rfl) _ _ _ _ (hv₀ s) hw
+      (by rw [Complex.ofReal_exp, Complex.ofReal_mul]) _ _ _ _ (hv₀ s) hw
   · have hs : (s + Complex.I : ℂ) ∈ 𝕊 ε₁ := by constructor <;> simp <;> linarith [ha.pos]
     rw [pairTangentSpace_eq_span (ha₁ s) (hb₁ s)]
     refine hspan _ hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.2) (-rexp (π * s)) ?_ _ _ _ _

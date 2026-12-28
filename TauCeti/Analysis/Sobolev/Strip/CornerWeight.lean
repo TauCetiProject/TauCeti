@@ -51,13 +51,17 @@ variable {α β : ℝ}
 /-- The exponent which is `α s` for `s ≤ 0` and `β s` for `s ≥ 0`. -/
 def cornerExponent (α β s : ℝ) : ℝ := α * min s 0 + β * max s 0
 
+/-- `cornerExponent α β s` is `α * min s 0 + β * max s 0`. -/
+theorem cornerExponent_def (α β s : ℝ) :
+    cornerExponent α β s = α * min s 0 + β * max s 0 := (rfl)
+
 /-- On the negative half-line the exponent is `α s`. -/
 theorem cornerExponent_of_nonpos {s : ℝ} (hs : s ≤ 0) : cornerExponent α β s = α * s := by
-  simp [cornerExponent, hs]
+  simp [cornerExponent_def, hs]
 
 /-- On the positive half-line the exponent is `β s`. -/
 theorem cornerExponent_of_nonneg {s : ℝ} (hs : 0 ≤ s) : cornerExponent α β s = β * s := by
-  simp [cornerExponent, hs]
+  simp [cornerExponent_def, hs]
 
 /-- For `β ≤ α` the exponent is the smaller of `α s` and `β s`. -/
 theorem cornerExponent_eq_min (h : β ≤ α) (s : ℝ) :
@@ -78,7 +82,7 @@ theorem cornerExponent_eq_add_abs (α β s : ℝ) :
 /-- The exponent is continuous. -/
 @[fun_prop]
 theorem continuous_cornerExponent : Continuous (cornerExponent α β) := by
-  unfold cornerExponent
+  rw [funext (cornerExponent_def α β)]
   fun_prop
 
 /-- The exponent is Lipschitz with constant `|α| + |β|`. -/
@@ -86,7 +90,7 @@ theorem abs_cornerExponent_sub_le (α β a b : ℝ) :
     |cornerExponent α β a - cornerExponent α β b| ≤ (|α| + |β|) * |a - b| := by
   have h : cornerExponent α β a - cornerExponent α β b =
       α * (min a 0 - min b 0) + β * (max a 0 - max b 0) := by
-    unfold cornerExponent
+    rw [cornerExponent_def, cornerExponent_def]
     ring
   rw [h, add_mul]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [abs_mul] <;>
