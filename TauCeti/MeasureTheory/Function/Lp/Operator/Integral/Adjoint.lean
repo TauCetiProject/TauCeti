@@ -28,9 +28,11 @@ composition of one such operator with the adjoint of another, as integral operat
   integrals (`TauCeti.adjoint_comp_integralOperatorLp`). Symmetrically, for kernels with the same
   source space, `T₁ ∘ T₂†` has the kernel `(x, z) ↦ ∫ y, K₁ x y ∘ (K₂ z y)† ∂ν`
   (`TauCeti.integralOperatorLp_comp_adjoint`).
-* More generally, on a proper metric measure space, let `T : L²(V; H) → L²(V; K)` be a bounded
+* More generally, on a pseudometric space with measure finite on bounded
+  sets, let `T : L²(V; H) → L²(V; K)` be a bounded
   operator that is integration against a kernel `k` only away from the support of its argument.
-  If `k` is bounded away from the diagonal, then `T†` is integration against the adjoint kernel
+  If `k` is bounded away from the diagonal for the first variable in a bounded set,
+  then `T†` is integration against the adjoint kernel
   `(x, z) ↦ (k z x)†` away from the support of its argument
   (`ContinuousLinearMap.ae_adjoint_apply_eq_integral`). No integral bound on `k` is needed, so
   this applies to singular integral operators.
@@ -50,6 +52,8 @@ the proof of the Calderón–Vaillancourt theorem.
 * `TauCeti.adjoint_integralOperatorLp`: the adjoint is the integral operator of the adjoint kernel.
 * `TauCeti.adjoint_comp_integralOperatorLp`, `TauCeti.integralOperatorLp_comp_adjoint`: the
   kernels of `T₂† ∘ T₁` and `T₁ ∘ T₂†`.
+* `ContinuousLinearMap.ae_adjoint_apply_eq_integral_of_disjoint`: the adjoint kernel on a pair
+  of disjoint sets of finite measure, without metric assumptions.
 * `ContinuousLinearMap.ae_adjoint_apply_eq_integral`: the kernel of the adjoint of an operator
   given by a kernel only away from the support of its argument.
 
@@ -380,10 +384,10 @@ end TauCeti
 
 /-! ### Kernels known off the support
 
-The rest of the file concerns a bounded operator `T` on `L²` of a proper metric measure space that
+The rest of the file concerns a bounded operator `T` on `L²` of a pseudometric space that
 is integration against a kernel `k` only away from the support of its argument, as singular
-integral operators are. The kernel need not satisfy any integral bound, only boundedness away from
-the diagonal. -/
+integral operators are. The kernel need not satisfy any integral bound, only a bound away from the
+diagonal with the first variable in a bounded set. -/
 
 namespace TauCeti
 
@@ -436,31 +440,29 @@ namespace ContinuousLinearMap
 open Metric Set Filter
 open scoped InnerProductSpace
 
-variable {𝕜 V H K : Type*} [RCLike 𝕜] [MetricSpace V] [ProperSpace V] [MeasurableSpace V]
-  [BorelSpace V] {μ : Measure V} [IsFiniteMeasureOnCompacts μ]
+variable {𝕜 V H K : Type*} [RCLike 𝕜] [MeasurableSpace V] {μ : Measure V} [SFinite μ]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [NormedSpace ℝ H]
   [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K] [NormedSpace ℝ K]
 
-omit [BorelSpace V] in
 /-- The pairing identity behind `ContinuousLinearMap.ae_adjoint_apply_eq_integral`: against a test
-function `φ` vanishing outside a compact set `t` disjoint from the compact set `s` outside which
+function `φ` vanishing outside a set `t` disjoint from the set `s` outside which
 `g` vanishes, `T† g` pairs like the integral of the transposed kernel. -/
 private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
     {k : V → V → H →L[𝕜] K} (hkm : StronglyMeasurable (Function.uncurry k))
-    (hrep : ∀ (f : Lp H 2 μ) (s : Set V), IsCompact s → (∀ᵐ x ∂μ, x ∉ s → f x = 0) →
-      ∀ᵐ x ∂μ, x ∉ s → T f x = ∫ z, k x z (f z) ∂μ)
-    {s t : Set V} (hs : IsCompact s) (ht : IsCompact t) (hst : Disjoint s t) {M : ℝ}
+    {s t : Set V} (hrep : ∀ f : Lp H 2 μ, (∀ᵐ x ∂μ, x ∉ t → f x = 0) →
+      ∀ᵐ x ∂μ, x ∉ t → T f x = ∫ z, k x z (f z) ∂μ)
+    (hs : μ s ≠ ∞) (ht : μ t ≠ ∞) (hst : Disjoint s t) {M : ℝ}
     (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ} (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0)
     {φ : Lp H 2 μ} (hφ : ∀ᵐ x ∂μ, x ∉ t → φ x = 0) :
     ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂μ = ∫ y, ⟪∫ z, adjoint (k z y) (g z) ∂μ, φ y⟫_𝕜 ∂μ := by
-  have hgi := (Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs.measure_lt_top.ne hg
-  have hφi := (Lp.memLp φ).integrable_of_ae_notMem_eq_zero one_le_two ht.measure_lt_top.ne hφ
+  have hgi := (Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs hg
+  have hφi := (Lp.memLp φ).integrable_of_ae_notMem_eq_zero one_le_two ht hφ
   calc ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂μ = ⟪adjoint T g, φ⟫_𝕜 := (L2.inner_def _ _).symm
     _ = ⟪g, T φ⟫_𝕜 := adjoint_inner_left _ _ _
     _ = ∫ z, ⟪g z, T φ z⟫_𝕜 ∂μ := L2.inner_def _ _
     _ = ∫ z, ∫ y, ⟪g z, k z y (φ y)⟫_𝕜 ∂μ ∂μ := by
       refine integral_congr_ae ?_
-      filter_upwards [hg, hrep φ t ht hφ] with z hgz hTz
+      filter_upwards [hg, hrep φ hφ] with z hgz hTz
       by_cases hz : z ∈ s
       · rw [hTz (disjoint_left.1 hst hz)]
         exact (integral_inner (hφi.apply_of_norm_le
@@ -484,18 +486,19 @@ private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 μ →L[𝕜] Lp K 2
       · simp [hy hyt]
 
 omit [NormedSpace ℝ K] in
-/-- On a compact set `t` such that `k` is bounded on `s × t`, where `g` vanishes outside `s`, the
+/-- If `s` and `t` have finite measure, `k` is bounded on `s × t` and `g` vanishes off `s`, the
 transposed kernel integral `x ↦ ∫ (k z x)† (g z) dz` is bounded, so its restriction to `t` lies in
 `L²`. -/
 private theorem memLp_indicator_integral_adjoint_apply {k : V → V → H →L[𝕜] K}
-    (hkm : StronglyMeasurable (Function.uncurry k)) {s t : Set V} (hs : IsCompact s)
-    (ht : IsCompact t) {M : ℝ} (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ}
+    (hkm : StronglyMeasurable (Function.uncurry k)) {s t : Set V} (hs : μ s ≠ ∞)
+    (ht : μ t ≠ ∞) (htm : MeasurableSet t) {M : ℝ}
+    (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ}
     (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
     MemLp (t.indicator fun x ↦ ∫ z, adjoint (k z x) (g z) ∂μ) 2 μ := by
-  have : IsFiniteMeasure (μ.restrict t) := isFiniteMeasure_restrict.2 ht.measure_lt_top.ne
-  refine (memLp_indicator_iff_restrict ht.measurableSet.nullMeasurableSet).2 ?_
+  have : IsFiniteMeasure (μ.restrict t) := isFiniteMeasure_restrict.2 ht
+  refine (memLp_indicator_iff_restrict htm.nullMeasurableSet).2 ?_
   refine MemLp.of_bound (C := M * ∫ z, ‖g z‖ ∂μ) (AEStronglyMeasurable.restrict ?_)
-    ((ae_restrict_iff' ht.measurableSet).2 (.of_forall fun x hx ↦ ?_))
+    ((ae_restrict_iff' htm).2 (.of_forall fun x hx ↦ ?_))
   · exact AEStronglyMeasurable.integral_prod_right'
       (f := fun p : V × V ↦ adjoint (k p.2 p.1) (g p.2))
       ((isBoundedBilinearMap_apply.continuous).comp_aestronglyMeasurable
@@ -505,7 +508,7 @@ private theorem memLp_indicator_integral_adjoint_apply {k : V → V → H →L[�
             Measure.quasiMeasurePreserving_snd)))
   · rw [← integral_const_mul]
     refine norm_integral_le_of_norm_le
-      (((Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs.measure_lt_top.ne
+      (((Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs
         hg).norm.const_mul M) ?_
     filter_upwards [hg] with z hz
     by_cases hzs : z ∈ s
@@ -514,18 +517,19 @@ private theorem memLp_indicator_integral_adjoint_apply {k : V → V → H →L[�
     · simp [hz hzs]
 
 /-- The local form of `ContinuousLinearMap.ae_adjoint_apply_eq_integral`: the identity holds almost
-everywhere on every compact set `t` disjoint from `s`. -/
-private theorem ae_adjoint_apply_eq_integral_of_disjoint (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
+everywhere on a measurable set `t` disjoint from `s` when both have finite measure and the kernel
+is bounded on their product. -/
+theorem ae_adjoint_apply_eq_integral_of_disjoint (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
     {k : V → V → H →L[𝕜] K} (hkm : StronglyMeasurable (Function.uncurry k))
-    (hrep : ∀ (f : Lp H 2 μ) (s : Set V), IsCompact s → (∀ᵐ x ∂μ, x ∉ s → f x = 0) →
-      ∀ᵐ x ∂μ, x ∉ s → T f x = ∫ z, k x z (f z) ∂μ)
-    {s t : Set V} (hs : IsCompact s) (ht : IsCompact t) (hst : Disjoint s t) {M : ℝ}
+    {s t : Set V} (hrep : ∀ f : Lp H 2 μ, (∀ᵐ x ∂μ, x ∉ t → f x = 0) →
+      ∀ᵐ x ∂μ, x ∉ t → T f x = ∫ z, k x z (f z) ∂μ)
+    (hs : μ s ≠ ∞) (ht : μ t ≠ ∞) (htm : MeasurableSet t) (hst : Disjoint s t) {M : ℝ}
     (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ} (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
     ∀ᵐ x ∂μ, x ∈ t → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
-  have hψ := memLp_indicator_integral_adjoint_apply hkm hs ht hM hg
+  have hψ := memLp_indicator_integral_adjoint_apply hkm hs ht htm hM hg
   -- `w = T† g - ψ` is orthogonal to its restriction `φ` to `t`, so `φ = 0`.
   set w := adjoint T g - hψ.toLp _
-  have hφ := (Lp.memLp w).indicator (s := t) ht.measurableSet.nullMeasurableSet
+  have hφ := (Lp.memLp w).indicator (s := t) htm.nullMeasurableSet
   have hφt : ∀ᵐ x ∂μ, x ∉ t → hφ.toLp _ x = 0 := by
     filter_upwards [hφ.coeFn_toLp] with x hx hxt
     rw [hx, indicator_of_notMem hxt]
@@ -558,44 +562,55 @@ private theorem ae_adjoint_apply_eq_integral_of_disjoint (T : Lp H 2 μ →L[�
     with x hxφ hx0 hxψ hxw hxt
   simpa [hx0, hxw, hxψ, indicator_of_mem hxt, sub_eq_zero] using hxφ.symm
 
-/-- **The kernel of the adjoint.** Let `T` be a bounded operator `L²(V, H) → L²(V, K)` given by a
-kernel `k` away from the support of its argument: if `f` vanishes outside a compact set `s`, then
-`T f x = ∫ k x z (f z) dz` for almost every `x ∉ s`. If `k` is bounded on the pairs of points at
-distance at least `r`, for every `r > 0`, then the adjoint is given in the same way by the
-transposed kernel `(x, z) ↦ (k z x)†`: if `g` vanishes outside a compact set `s`, then
-`T† g x = ∫ (k z x)† (g z) dz` for almost every `x ∉ s`.
+omit [SFinite μ] in
+/-- **The kernel of the adjoint.** Suppose the measure is finite on bounded sets and `T` acts
+by integration against `k` outside any bounded closed set carrying its input. Then outside a
+closed set `s` of finite measure carrying `g`, the adjoint acts by integration against the
+transposed adjoint kernel, provided `k x y` is uniformly bounded for `x ∈ s` and `dist x y ≥ r`
+for each `r > 0`.
 
-For scalar kernels this is the familiar statement that the adjoint of an integral operator with
-kernel `K (x, y)` has the kernel `conj (K (y, x))`. Only the kernel of `T` enters, and no size or
-smoothness estimate beyond boundedness away from the diagonal. -/
-theorem ae_adjoint_apply_eq_integral (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
+For scalar kernels the adjoint kernel is `conj (k y x)`. Allowing the bound to depend on `s`
+accommodates kernels controlled by the reciprocal of a ball measure on doubling spaces. -/
+theorem ae_adjoint_apply_eq_integral [PseudoMetricSpace V] [OpensMeasurableSpace V]
+    (T : Lp H 2 μ →L[𝕜] Lp K 2 μ) (hμ : ∀ t : Set V, Bornology.IsBounded t → μ t ≠ ∞)
     {k : V → V → H →L[𝕜] K} (hkm : StronglyMeasurable (Function.uncurry k))
-    (hk : ∀ r > 0, ∃ M, ∀ x y, r ≤ dist x y → ‖k x y‖ ≤ M)
-    (hrep : ∀ (f : Lp H 2 μ) (s : Set V), IsCompact s → (∀ᵐ x ∂μ, x ∉ s → f x = 0) →
-      ∀ᵐ x ∂μ, x ∉ s → T f x = ∫ z, k x z (f z) ∂μ)
-    (g : Lp K 2 μ) {s : Set V} (hs : IsCompact s) (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
+    (hrep : ∀ (f : Lp H 2 μ) (t : Set V), IsClosed t → Bornology.IsBounded t →
+      (∀ᵐ x ∂μ, x ∉ t → f x = 0) → ∀ᵐ x ∂μ, x ∉ t → T f x = ∫ z, k x z (f z) ∂μ)
+    (g : Lp K 2 μ) {s : Set V} (hs : IsClosed s) (hfin : μ s ≠ ∞)
+    (hk : ∀ r > 0, ∃ M, ∀ x ∈ s, ∀ y, r ≤ dist x y → ‖k x y‖ ≤ M)
+    (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
     ∀ᵐ x ∂μ, x ∉ s → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
-  -- The complement of `s` is covered by the compact sets `t m` at distance at least `1 / (m + 1)`
-  -- from `s`, and the identity holds almost everywhere on each of them.
-  set t : ℕ → Set V := fun m ↦ compactCovering V m ∩ {x | ∀ y ∈ s, ((m : ℝ) + 1)⁻¹ ≤ dist x y}
+  rcases isEmpty_or_nonempty V with h | ho
+  · exact .of_forall fun x ↦ isEmptyElim x
+  obtain ⟨o⟩ := ho
+  have : SigmaFinite μ :=
+    ⟨⟨{ set := fun n ↦ closedBall o n
+        set_mem := fun _ ↦ trivial
+        finite := fun _ ↦ (hμ _ isBounded_closedBall).lt_top
+        spanning := iUnion_closedBall_nat o }⟩⟩
+  -- Exhaust the complement by bounded closed sets separated from the support.
+  set t : ℕ → Set V := fun m ↦ closedBall o m ∩ {x | ∀ y ∈ s, ((m : ℝ) + 1)⁻¹ ≤ dist x y}
   have hloc : ∀ m, ∀ᵐ x ∂μ, x ∈ t m → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
     intro m
     have hc : (0 : ℝ) < ((m : ℝ) + 1)⁻¹ := by positivity
-    have ht : IsCompact (t m) := by
-      refine (isCompact_compactCovering V m).inter_right ?_
+    have hb : Bornology.IsBounded (t m) := isBounded_closedBall.subset inter_subset_left
+    have ht : IsClosed (t m) := by
+      refine isClosed_closedBall.inter ?_
       simp only [ofPred_forall]
       exact isClosed_biInter fun y _ ↦ isClosed_le continuous_const
         (continuous_id.dist continuous_const)
     have hst : Disjoint s (t m) := disjoint_left.2 fun x hxs hxt ↦
       (hc.trans_le (hxt.2 x hxs)).ne' (dist_self x)
     obtain ⟨M, hM⟩ := hk _ hc
-    exact ae_adjoint_apply_eq_integral_of_disjoint T hkm hrep hs ht hst
-      (fun x hx y hy ↦ hM x y (by rw [dist_comm]; exact hy.2 x hx)) hg
+    exact ae_adjoint_apply_eq_integral_of_disjoint T hkm (fun f ↦ hrep f _ ht hb)
+      hfin (hμ _ hb) ht.measurableSet hst
+      (fun x hx y hy ↦ hM x hx y (by rw [dist_comm]; exact hy.2 x hx)) hg
   filter_upwards [ae_all_iff.2 hloc] with x hx hxs
-  obtain ⟨m₁, hm₁⟩ := exists_mem_compactCovering x
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hs.isClosed.isOpen_compl x hxs
+  obtain ⟨m₁, hm₁⟩ := exists_nat_gt (dist x o)
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hs.isOpen_compl x hxs
   obtain ⟨m₂, hm₂⟩ := exists_nat_one_div_lt hε
-  refine hx (max m₁ m₂) ⟨compactCovering_subset V (le_max_left _ _) hm₁, fun y hy ↦ ?_⟩
+  refine hx (max m₁ m₂) ⟨mem_closedBall.2 (hm₁.le.trans ?_), fun y hy ↦ ?_⟩
+  · exact_mod_cast le_max_left m₁ m₂
   refine le_trans ?_ (not_lt.1 fun hlt ↦ hball (mem_ball'.2 hlt) hy)
   rw [← one_div]
   refine hm₂.le.trans' (one_div_le_one_div_of_le (by positivity) ?_)
