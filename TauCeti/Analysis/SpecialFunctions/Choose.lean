@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Choose
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Data.Nat.Choose.Bounds
@@ -69,6 +69,8 @@ coefficients in the binomial basis.
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `TauCeti.tendsto_choose_mul_pow_of_tendsto_mul` — if `n → ∞` and `n p → c`, then
+  `n.choose k * p ^ k → c ^ k / k!`.
 * `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
   variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
@@ -123,6 +125,21 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
   simp_rw [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_eval_eq_prod_range, div_eq_mul_inv,
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
+
+/-- If `n → ∞` and `n p → c` along a filter, then `n.choose k * p ^ k → c ^ k / k!`.
+
+This is the reciprocal form of `TauCeti.tendsto_choose_div_pow_of_tendsto_div`, with `b = p⁻¹`. The
+factor `p` may vanish, and `c = 0` is allowed. The hypothesis on the norm of `𝕜`, which holds for
+`ℝ` and `ℂ`, makes `n` unbounded in `𝕜`. -/
+theorem tendsto_choose_mul_pow_of_tendsto_mul {α 𝕜 : Type*} [NormedField 𝕜] [NormSMulClass ℤ 𝕜]
+    {l : Filter α} {n : α → ℕ} {p : α → 𝕜} {c : 𝕜} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : 𝕜) * p i) l (𝓝 c)) (k : ℕ) :
+    Tendsto (fun i ↦ ((n i).choose k : 𝕜) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
+  have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun i ↦ (n i : 𝕜)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
+  have : CharZero 𝕜 := ⟨fun a b hab ↦ by simpa using congrArg norm hab⟩
+  simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
+    (by simpa using h) (by simpa using hp) k
 
 /-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
 to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
