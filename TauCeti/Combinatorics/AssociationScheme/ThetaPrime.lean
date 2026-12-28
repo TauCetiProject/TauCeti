@@ -143,9 +143,11 @@ theorem sum_sum_delsarteMatrix (h : IsAssocScheme rel) (a : Fin (d + 1) → ℝ)
     inv_mul_cancel_left₀ h.natCast_card_ne_zero]
   exact Finset.sum_congr rfl fun i _ => mul_div_cancel₀ _ (h.valency_ne_zero i)
 
+omit [DecidableEq X] in
 /-- The coordinate of a matrix at the identity relation is its trace. -/
 theorem inner_adjMat_zero (h : IsAssocScheme rel) (B : Matrix X X ℝ) :
     ⟪adjMat rel 0, B⟫ = B.trace := by
+  classical
   rw [h.adjMat_zero, frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_one, one_mul]
 
 omit [DecidableEq X] in
