@@ -92,6 +92,50 @@ private theorem word_mem (w : ℕ) : word w ∈ J3 :=
     obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
     exact letter_mem t
 
+/-- The image of the number `n` of a point under the letter `t`, in the form the kernel evaluates:
+a case distinction on `t`. -/
+private noncomputable def letterImage (t n : ℕ) : ℕ :=
+  Nat.rec (aImage (bImage n)) (fun _ _ ↦ aImage (bImage (bImage n))) t
+
+private theorem letter_apply_val (t : ℕ) (x : Fin 6156) : (letter t x : ℕ) = letterImage t x := by
+  cases t with
+  | zero => exact (a_apply_val (b x)).trans (congrArg aImage (b_apply_val x))
+  | succ t => exact (a_apply_val (b⁻¹ x)).trans (congrArg aImage (b_inv_apply_val x))
+
+/-- The image of the number `n` of a point under `word w`, read with at most `f` letters, in the
+form the kernel evaluates: `wordImage f w n`. The word and the image are passed through
+`Nat.force`, so that the kernel reduces them to numerals before the next letter is read. -/
+private noncomputable def wordImage : ℕ → ℕ → ℕ → ℕ :=
+  Nat.rec (fun _ n ↦ n) fun _ ih w n ↦
+    Nat.rec n (fun _ _ ↦ Nat.force (Nat.div w 2) fun v ↦
+      Nat.force (letterImage (Nat.mod w 2) n) (ih v)) (Nat.sub w 1)
+
+private theorem word_of_le_one {w : ℕ} (hw : w ≤ 1) : word w = 1 := by
+  interval_cases w <;> simp [word]
+
+private theorem word_eq_mul {w : ℕ} (hw : 1 < w) : word w = word (w / 2) * letter (w % 2) := by
+  have h : (Nat.digits 2 (w / 2)).reverse ≠ [] := by
+    simpa [Nat.digits_ne_nil_iff_ne_zero] using by omega
+  rw [word, word, Nat.digits_def' one_lt_two (by omega), List.reverse_cons,
+    List.tail_append_of_ne_nil h, List.map_append, List.prod_append, List.map_singleton,
+    List.prod_singleton]
+
+private theorem word_apply_val {f w : ℕ} (hw : w < 2 ^ (f + 1)) (x : Fin 6156) :
+    (word w x : ℕ) = wordImage f w x := by
+  induction f generalizing w x with
+  | zero => rw [word_of_le_one (by omega)]; rfl
+  | succ f ih =>
+    rcases w with _ | _ | w
+    · rw [word_of_le_one (by omega)]; rfl
+    · rw [word_of_le_one (by omega)]; rfl
+    · rw [word_eq_mul (by omega), Equiv.Perm.mul_apply, ih (by omega), letter_apply_val]
+      -- the step of the recursion that reads a letter; `Nat.div` and `Nat.mod` are the functions
+      -- that `/` and `%` unfold to
+      change _ = Nat.force (Nat.div (w + 1 + 1) 2) (fun v ↦
+        Nat.force (letterImage (Nat.mod (w + 1 + 1) 2) x) (wordImage f v))
+      rw [Nat.force_eq, Nat.force_eq]
+      rfl
+
 /-! ### The points and the words of the three levels -/
 
 /-- The sequence of points `0, 15, 2` along which the stabilizer chain is taken, continued by
