@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Geometry.Lie.Haar.Ultrametric
 import TauCeti.Topology.Algebra.Group.Connected
@@ -50,13 +51,10 @@ theorem eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall :
     (ge_mem_nhds hs)] with r hr hrs
   have hB : B r ∈ 𝓝 (1 : G) := extChartAt_symm_image_closedBall_mem_nhds hr
   have heq : (MulAction.stabilizer G (B r) : Set G) = B r := by
-    ext g
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff]
-    constructor
-    · intro hg
-      have hg' := Set.smul_mem_smul_set (a := g) (mem_of_mem_nhds hB)
-      rwa [hg, smul_eq_mul, mul_one] at hg'
-    · rintro ⟨a, ha, rfl⟩
+    apply Subset.antisymm
+    · simpa using MulAction.op_smul_set_stabilizer_subset (mem_of_mem_nhds hB)
+    · rintro _ ⟨a, ha, rfl⟩
+      apply MulAction.mem_stabilizer_iff.mpr
       exact (h a (closedBall_subset_closedBall hrs ha) r hrs).trans
         (congrArg _ (IsUltrametricDist.closedBall_eq_of_mem ha).symm)
   exact ⟨⟨_, Subgroup.isOpen_of_mem_nhds _ (heq.symm ▸ hB)⟩, heq⟩
