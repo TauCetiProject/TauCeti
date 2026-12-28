@@ -116,7 +116,7 @@ theorem isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomolo
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin n, projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber _ hN hfin
     (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h)⟩
 
@@ -140,7 +140,7 @@ private lemma isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or
   have H₀ := H.isPullback_resLE_preimage hU hV hVU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact h.elim
     (fun h ↦ bijective_cohomologyBaseChange_of_isLocallyConstant _ hN hfin
       (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h) H₀)
@@ -198,7 +198,7 @@ theorem isFiniteLocallyFree_pushforward_of_isLocallyConstant_fiberCohomologyFinr
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin 0, projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber
     _ hN hfin (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU 1 h)⟩
 
@@ -229,7 +229,7 @@ theorem isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber (n : �
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have : Subsingleton (Cohomology N n) :=
     subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _ hN hfin
       (fun I _ ↦ (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField

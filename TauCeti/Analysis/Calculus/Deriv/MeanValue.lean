@@ -55,16 +55,27 @@ equating it with a derivative value, and covers `u = v`.
   the increase over an interval `[a, b]` when the initial derivative vanishes.
 * `TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`: if `F' = P` and `P' = Q ≥ 0` on
   `(a, t)` with `F`, `P` continuous on `[a, t]` and `a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`.
+* `TauCeti.sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le`: if `u'' ≤ v''` on `(a, t)`
+  with `u`, `u'`, `v`, `v'` continuous on `[a, t]` and `a ≤ t`, then `v - u` lies at `t` on or
+  above its tangent at `a`.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
 * `TauCeti.abs_add_sub_two_mul_add_le`: a second derivative bounded by `M` on `(a, b]` bounds the
   second differences `K (x + h) - 2 K x + K (x - h)` on `[a, b]` by `M h²`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.mul_abs_sub_le_abs_sub_of_le_abs_deriv`: if `|f'| ≥ m` on the line, then
+  `m |x - y| ≤ |f x - f y|`.
 * `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
+* `TauCeti.eqOn_const_Icc_of_hasDerivAt_zero`: a function continuous on `[a, b]` with zero
+  derivative on `(a, b)` is constant on `[a, b]`.
+* `TauCeti.eqOn_deriv_of_deriv_deriv_eq_zero`, `TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero`:
+  a function `C²` on `(a, b)` with values in a real normed space, continuous on `[a, b]` together
+  with its derivative, that solves `φ'' = 0` on `(a, b)` has constant derivative `φ' a` on
+  `[a, b]` and is the affine function `φ a + (θ - a) φ' a` there.
 
 ## The mean value theorem for second differences
 
@@ -158,6 +169,22 @@ theorem add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg {F P Q : ℝ → ℝ} 
       exact hPmono (left_mem_Icc.2 hat) (Ioo_subset_Icc_self hs) hs.1.le)
     a (left_mem_Icc.2 hat) t (right_mem_Icc.2 hat) hat
   linarith
+
+/-- **Comparison of two functions by their second derivatives.** If `u` and `v` have first
+derivatives `u'`, `v'` and second derivatives `u'' ≤ v''` on `(a, t)`, and `u`, `u'`, `v`, `v'` are
+continuous on `[a, t]` with `a ≤ t`, then `v - u` lies at `t` on or above its tangent at `a`:
+`v(a) - u(a) + (v'(a) - u'(a)) (t - a) ≤ v(t) - u(t)`. -/
+theorem sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le
+    {u u' u'' v v' v'' : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
+    (huc : ContinuousOn u (Icc a t)) (huc' : ContinuousOn u' (Icc a t))
+    (hvc : ContinuousOn v (Icc a t)) (hvc' : ContinuousOn v' (Icc a t))
+    (hu : ∀ s ∈ Ioo a t, HasDerivAt u (u' s) s) (hu' : ∀ s ∈ Ioo a t, HasDerivAt u' (u'' s) s)
+    (hv : ∀ s ∈ Ioo a t, HasDerivAt v (v' s) s) (hv' : ∀ s ∈ Ioo a t, HasDerivAt v' (v'' s) s)
+    (h : ∀ s ∈ Ioo a t, u'' s ≤ v'' s) :
+    v a - u a + (v' a - u' a) * (t - a) ≤ v t - u t :=
+  add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg hat (hvc.fun_sub huc) (hvc'.fun_sub huc')
+    (fun s hs ↦ (hv s hs).fun_sub (hu s hs)) (fun s hs ↦ (hv' s hs).fun_sub (hu' s hs))
+    fun s hs ↦ sub_nonneg.2 (h s hs)
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
 interior of `D`, is strictly monotone on `D`. -/
@@ -358,6 +385,20 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
 
+/-- A function on the line whose derivative is at least `m` in absolute value changes by at least
+`m |x - y|` between `x` and `y`. If `m > 0`, the bound implies differentiability. -/
+theorem mul_abs_sub_le_abs_sub_of_le_abs_deriv {f : ℝ → ℝ} {m : ℝ} (hf : ∀ t, m ≤ |deriv f t|)
+    (x y : ℝ) : m * |x - y| ≤ |f x - f y| := by
+  rcases le_or_gt m 0 with hm | hm
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm (abs_nonneg _)).trans (abs_nonneg _)
+  have hd (t : ℝ) : HasDerivAt f (deriv f t) t :=
+    (differentiableAt_of_deriv_ne_zero (abs_pos.1 (hm.trans_le (hf t)))).hasDerivAt
+  obtain ⟨d, hdm, h⟩ := exists_mem_sub_eq_mul_sub_of_hasDerivAt (s := {d | m ≤ |d|}) ⟨_, hf 0⟩
+    (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ ⟨_, hf t, hd t⟩)
+    (right_mem_uIcc : y ∈ uIcc x y) left_mem_uIcc
+  rw [h, abs_mul]
+  exact mul_le_mul_of_nonneg_right hdm (abs_nonneg _)
+
 /-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
 derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at
 some `ξ ∈ (p, q)`. -/
@@ -384,5 +425,50 @@ theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     simpa using tendsto_nhds_unique h hfL
   intro t ht
   simpa [hC0] using hC ht
+
+section SecondDerivZero
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f φ : ℝ → E} {a b : ℝ}
+
+/-- **Constancy on a closed interval.** A function that is continuous on `[a, b]` and has zero
+derivative at every point of `(a, b)` is constant on `[a, b]`. Mathlib's
+`constant_of_has_deriv_right_zero` also asks for a zero right derivative at `a`. -/
+theorem eqOn_const_Icc_of_hasDerivAt_zero (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ t ∈ Ioo a b, HasDerivAt f 0 t) : EqOn f (fun _ ↦ f a) (Icc a b) := by
+  intro θ hθ
+  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
+  · rw [le_antisymm hθ.2 hθ.1]
+  obtain ⟨c, hc⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo
+    (fun t ht ↦ (hf' t ht).differentiableAt.differentiableWithinAt) fun t ht ↦ (hf' t ht).deriv
+  have hcl : EqOn f (fun _ ↦ c) (Icc a b) := EqOn.of_subset_closure hc hf continuousOn_const
+    Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
+  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
+
+/-- **The derivative of a solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, whose
+derivative is continuous on `[a, b]`, and that solves `φ'' = 0` on `(a, b)` has constant
+derivative `φ' a` on `[a, b]`. -/
+theorem eqOn_deriv_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₁ : ContinuousOn (deriv φ) (Icc a b)) (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn (deriv φ) (fun _ ↦ deriv φ a) (Icc a b) :=
+  eqOn_const_Icc_of_hasDerivAt_zero hφ₁ fun t ht ↦
+    h t ht ▸ ((hφ.deriv_of_isOpen isOpen_Ioo (m := 1) (by norm_num)).differentiableOn
+      one_ne_zero).hasDerivAt (Ioo_mem_nhds ht.1 ht.2)
+
+/-- **The general solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, continuous on
+`[a, b]` together with its derivative, and that solves `φ'' = 0` on `(a, b)` is the affine function
+`φ a + (θ - a) φ' a` on `[a, b]`. -/
+theorem eqOn_add_smul_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₀ : ContinuousOn φ (Icc a b)) (hφ₁ : ContinuousOn (deriv φ) (Icc a b))
+    (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn φ (fun θ ↦ φ a + (θ - a) • deriv φ a) (Icc a b) := by
+  have hconst := eqOn_const_Icc_of_hasDerivAt_zero (f := fun θ ↦ φ θ - (θ - a) • deriv φ a)
+    (hφ₀.sub (by fun_prop)) fun t ht ↦ by
+      have hd := (hφ.differentiableOn two_ne_zero).hasDerivAt (Ioo_mem_nhds ht.1 ht.2)
+      refine (hd.sub (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a))).congr_deriv ?_
+      simp [eqOn_deriv_of_deriv_deriv_eq_zero hφ hφ₁ h (Ioo_subset_Icc_self ht)]
+  intro θ hθ
+  simpa [sub_eq_iff_eq_add] using hconst hθ
+
+end SecondDerivZero
 
 end TauCeti

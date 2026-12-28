@@ -51,8 +51,8 @@ operator norm:
 * `TauCeti.Vortex.continuous_orthogonalKerProjection_sobolevGaugeFixedOperator_polynomialVortexLp`,
 * `TauCeti.Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp`.
 
-In particular both are bounded uniformly over every compact set of coefficients, including the
-coefficients of divisors with colliding zeros
+In particular both are bounded uniformly over every compact set of parameters, for instance a
+compact set of coefficients that includes divisors with colliding zeros
 (`TauCeti.Vortex.exists_norm_orthogonalKerProjection_sobolevGaugeFixedOperator_le_of_isCompact`,
 `TauCeti.Vortex.exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact`).
 No bound uniform over all of `Sym^m ℂ`, which is not compact, is asserted. Smooth dependence on
@@ -81,7 +81,7 @@ the coefficients is proved in `TauCeti.Analysis.PDE.Vortex.Divisor.Smooth`.
   monic polynomials of a fixed positive degree.
 * `TauCeti.Vortex.exists_norm_orthogonalKerProjection_sobolevGaugeFixedOperator_le_of_isCompact`,
   `TauCeti.Vortex.exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact`:
-  their bounds over a compact set of coefficients.
+  their bounds over a compact set of parameters.
 
 ## References
 
@@ -347,38 +347,36 @@ theorem continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVo
     fun x ↦ finiteDimensional_ker_sobolevGaugeFixedOperator_polynomialVortexLp (hmonic x)
       ((hdeg x).symm ▸ hm)
 
-omit hm hmonic hdeg hcoeff
-
-/-- **The kernel projections are bounded over a compact window of divisors.** For `m ≥ 1` and a
-compact set `K` of coefficient tuples `c ∈ ℂᵐ`, symmetric coordinates on `Sym^m ℂ` that include
-divisors with colliding zeros, the orthogonal kernel projections of `L_P` at the vortices of the
-monic polynomials `P = TauCeti.Polynomial.monicOfCoeff c`, `c ∈ K`, are bounded in operator norm by
-one constant. -/
+/-- **The kernel projections are bounded over a compact window of divisors.** For a family of
+monic polynomials of a fixed positive degree whose coefficients depend continuously on a parameter,
+and a compact set `K` of parameters, the orthogonal kernel projections of `L_P` at the vortices of
+the polynomials `P x`, `x ∈ K`, are bounded in operator norm by one constant. For the coefficient
+tuples `c ∈ ℂᵐ` of `P = TauCeti.Polynomial.monicOfCoeff c`, symmetric coordinates on `Sym^m ℂ`,
+`K` may include divisors with colliding zeros. -/
 theorem exists_norm_orthogonalKerProjection_sobolevGaugeFixedOperator_le_of_isCompact
-    (hm : 0 < m) {K : Set (Fin m → ℂ)} (hK : IsCompact K) :
-    ∃ C, ∀ c ∈ K, ‖ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues
-      (sobolevGaugeFixedOperator (polynomialVortexLp (Polynomial.monicOfCoeff c)))‖ ≤ C := by
+    {K : Set X} (hK : IsCompact K) :
+    ∃ C, ∀ x ∈ K, ‖ContinuousLinearMap.orthogonalKerProjection sobolevFieldValues
+      (sobolevGaugeFixedOperator (polynomialVortexLp (P x)))‖ ≤ C := by
   -- The codomain is given explicitly so that its operator norm is found.
   exact hK.exists_bound_of_continuousOn
     (E := (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
     (continuous_orthogonalKerProjection_sobolevGaugeFixedOperator_polynomialVortexLp hm
-      Polynomial.monic_monicOfCoeff Polynomial.natDegree_monicOfCoeff
-      Polynomial.continuous_coeff_monicOfCoeff).continuousOn
+      hmonic hdeg hcoeff).continuousOn
 
-/-- **The right inverses are bounded over a compact window of divisors.** For `m ≥ 1` and a
-compact set `K` of coefficient tuples `c ∈ ℂᵐ`, symmetric coordinates on `Sym^m ℂ` that include
-divisors with colliding zeros, the right inverses of `L_P` orthogonal to its kernel at the vortices
-of the monic polynomials `P = TauCeti.Polynomial.monicOfCoeff c`, `c ∈ K`, are bounded in operator
-norm by one constant. -/
+/-- **The right inverses are bounded over a compact window of divisors.** For a family of monic
+polynomials of a fixed positive degree whose coefficients depend continuously on a parameter, and a
+compact set `K` of parameters, the right inverses of `L_P` orthogonal to its kernel at the vortices
+of the polynomials `P x`, `x ∈ K`, are bounded in operator norm by one constant. For the
+coefficient tuples `c ∈ ℂᵐ` of `P = TauCeti.Polynomial.monicOfCoeff c`, symmetric coordinates on
+`Sym^m ℂ`, `K` may include divisors with colliding zeros. -/
 theorem exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact
-    (hm : 0 < m) {K : Set (Fin m → ℂ)} (hK : IsCompact K) :
-    ∃ C, ∀ c ∈ K, ‖ContinuousLinearMap.orthogonalRightInverse sobolevFieldValues
-      (sobolevGaugeFixedOperator (polynomialVortexLp (Polynomial.monicOfCoeff c)))‖ ≤ C := by
+    {K : Set X} (hK : IsCompact K) :
+    ∃ C, ∀ x ∈ K, ‖ContinuousLinearMap.orthogonalRightInverse sobolevFieldValues
+      (sobolevGaugeFixedOperator (polynomialVortexLp (P x)))‖ ≤ C := by
   -- The codomain is given explicitly so that its operator norm is found.
   exact hK.exists_bound_of_continuousOn
     (E := Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
     (continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp hm
-      Polynomial.monic_monicOfCoeff Polynomial.natDegree_monicOfCoeff
-      Polynomial.continuous_coeff_monicOfCoeff).continuousOn
+      hmonic hdeg hcoeff).continuousOn
 
 end TauCeti.Vortex

@@ -9,7 +9,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Broken
 public import TauCeti.Topology.Circle.Loop
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # Radial contraction of short free loops

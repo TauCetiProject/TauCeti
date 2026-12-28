@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.Minpoly.Lifts
+import TauCeti.RingTheory.Adjoin.Polynomial.Transcendental
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Adjoin
 
 /-!
@@ -51,6 +52,8 @@ independent over `A`.
 
 The declarations live in Mathlib's `IntermediateField` namespace so that this dot notation works.
 
+`IntermediateField.LinearDisjoint.fieldRange_toAlgHom` exchanges the two sides of a linear
+disjointness between an intermediate field and a field with a map to the overfield.
 `IntermediateField.LinearDisjoint.linearIndependent_algebraMap_comp` extends scalars on the other
 side: if the image of `k'` in a common overfield `E` is linearly disjoint from `F` over `k`, a
 family of `F` linearly independent over `k` stays linearly independent over `k'` in `E`.
@@ -107,6 +110,15 @@ namespace TauCeti
 universe u v w
 
 variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
+
+/-- **Linear disjointness is symmetric**, between an intermediate field `A` of `L / k` and a field
+`D` with a map to `L`: if `A` is linearly disjoint from `D`, then the image of `D` in `L` is
+linearly disjoint from `A`. -/
+theorem _root_.IntermediateField.LinearDisjoint.fieldRange_toAlgHom
+    {A : IntermediateField k L} {D : Type*} [Field D] [Algebra k D] [Algebra D L]
+    [IsScalarTower k D L] (hAD : A.LinearDisjoint D) :
+    (IsScalarTower.toAlgHom k D L).fieldRange.LinearDisjoint A :=
+  .symm' (A.fieldRange_val.symm ▸ hAD)
 
 open IntermediateField in
 /-- If `A` is linearly disjoint from a field `D` over `k`, the rank of `A` over `k` is at most the
@@ -333,14 +345,11 @@ theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_transcendental 
   set A := (IsScalarTower.toAlgHom k k' E).fieldRange
   set S : Subalgebra k E := Algebra.adjoin k {y}
   have hy : Transcendental k y := fun ha ↦ hy' (ha.tower_top k')
-  let eS : Polynomial k ≃ₐ[k] S :=
-    (AlgEquiv.ofInjective (Polynomial.aeval y) (transcendental_iff_injective.mp hy)).trans
-      (Subalgebra.equivOfEq _ _ (Algebra.adjoin_singleton_eq_range_aeval k y).symm)
-  let bS : Module.Basis ℕ k S := (Polynomial.basisMonomials k).map eS.toLinearEquiv
+  let bS : Module.Basis ℕ k S := hy.basisAdjoin
   have hbS : LinearIndependent A (S.val ∘ bS) := by
     convert (IsScalarTower.toAlgHom k k' E).linearIndependent_fieldRange
       (fun _ ↦ rfl) hy'.linearIndependent_pow using 1
-    ext n; simp [bS, eS]
+    ext n; exact hy.coe_basisAdjoin n
   have hAS : A.toSubalgebra.LinearDisjoint S := Subalgebra.LinearDisjoint.of_basis_right _ _ bS hbS
   let a := Module.Basis.ofVectorSpace k A
   exact IntermediateField.LinearDisjoint.of_basis_left a
@@ -518,11 +527,6 @@ theorem _root_.IntermediateField.LinearDisjoint.extendScalars_adjoin (H : A.Line
       {f : ι → L} (hf : LinearIndependent R f) : LinearIndependent R' f :=
     hf.map_of_surjective_injectiveₛ e (.id L) e.surjective Function.injective_id
       fun r m ↦ by simp [Algebra.smul_def, he]
-  -- the image of `D` under its tower map is `D` itself
-  have hD : (IsScalarTower.toAlgHom k D L).fieldRange = D := by ext; simp
-  have H' : (IsScalarTower.toAlgHom k D L).fieldRange.LinearDisjoint A := by
-    rw [hD]
-    exact H.symm
   -- `B`, as an intermediate field `C ≃ₐ[k] B` of `A / k`
   let C : IntermediateField k A := B.comap A.val
   have hCB : C.map A.val = B := by rw [map_comap_val, inf_eq_right.2 hBA]
@@ -544,7 +548,7 @@ theorem _root_.IntermediateField.LinearDisjoint.extendScalars_adjoin (H : A.Line
     rw [hrange, restrictScalars_adjoin_eq_sup, restrictScalars_adjoin_eq_sup, adjoin_self,
       adjoin_self, sup_comm]
   exact .of_basis_left a (transport (equivOfEq heq).toRingEquiv (fun _ ↦ by simp)
-    (H'.linearIndependent_adjoin_algebraMap_comp C hc))
+    (H.fieldRange_toAlgHom.linearIndependent_adjoin_algebraMap_comp C hc))
 
 /-- **Intersection through a tower.** Let `B ≤ A` and `D` be intermediate fields of `L / k`. If
 `A` and `D` are linearly disjoint over `k`, then `A ⊓ (B ⊔ D) = B`. -/

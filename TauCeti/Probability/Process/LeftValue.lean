@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 
 /-!
 # The left value of a process at a random time
@@ -27,6 +32,11 @@ times the `dA`-integral of `‖V‖²` over `(⊥, τ)`, for every simple proces
 Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, ∞]` by `A` satisfy
 `A_{τ-} ≤ k`, even when `A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
 
+For a single path `a` with values in `ℝ≥0∞`, the left value at a time `t` is written `⨆ s < t, a s`,
+and the jump at `t` is `a t - ⨆ s < t, a s`. For a real path the left value is written
+`⨆ s : Iio t, a s`, and the jump is `a t - ⨆ s : Iio t, a s`: in `ℝ` the expression `⨆ s < t, a s`
+also takes the value `0` of the empty suprema at the times `s ≥ t` into account.
+
 ## Main definitions
 
 * `TauCeti.leftValue A τ ω`: the left value `A_{τ-}(ω) ∈ [0, ∞]`.
@@ -42,6 +52,14 @@ Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, 
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.measurable_leftValue`: if `A` has measurable values and right-continuous paths and `τ` is
+  measurable, then `ω ↦ A_{τ-}(ω)` is measurable.
+* `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue`: the Stieltjes measure of a
+  path with `A_⊥ ≥ 0` gives mass at most `A_{τ-}` to `(⊥, τ)`.
+* `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
+  path is at most `c` plus its largest jump.
+* `Monotone.ofReal_sub_iSup_ofReal_le`: the jump of the positive part of a nondecreasing real path
+  is at most the positive part of its jump.
 
 ## References
 
@@ -54,6 +72,9 @@ The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_l
 (https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
 by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+The statement of `measurable_leftValue` is adapted from the file
+`BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne at the same commit, where `τ` is a
+stopping time; the proof is different.
 -/
 
 public section
@@ -107,6 +128,20 @@ theorem leftValue_const_mul {c : ℝ} (hc : 0 ≤ c) :
 theorem leftValue_of_eq_bot [OrderBot ι] (h : τ ω = ⊥) : leftValue A τ ω = 0 := by
   simp [leftValue_def, h]
 
+/-- The jump of the positive part of a nondecreasing real path is at most the positive part of its
+jump. -/
+theorem _root_.Monotone.ofReal_sub_iSup_ofReal_le {a : ι → ℝ} (ha : Monotone a) (t : ι) :
+    ENNReal.ofReal (a t) - ⨆ s < t, ENNReal.ofReal (a s) ≤
+      ENNReal.ofReal (a t - ⨆ s : Iio t, a s) := by
+  have hbdd : BddAbove (range fun s : Iio t ↦ a s) :=
+    ⟨a t, by rintro _ ⟨s, rfl⟩; exact ha s.property.le⟩
+  have hsup : ⨆ s < t, ENNReal.ofReal (a s) = ENNReal.ofReal (⨆ s : Iio t, a s) := by
+    rw [ENNReal.ofReal_iSup hbdd]
+    exact iSup_subtype'
+  rw [hsup, tsub_le_iff_left]
+  simpa only [add_sub_cancel] using
+    ENNReal.ofReal_add_le (p := ⨆ s : Iio t, a s) (q := a t - ⨆ s : Iio t, a s)
+
 end Preorder
 
 section LinearOrder
@@ -147,6 +182,52 @@ theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
   leftValue_le_iff.2 fun t ht ↦
     (hAY t).trans (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)).le
 
+/-- Up to and including the first time at which a path `a` reaches `[c, ∞]`, the path is at most
+`c` plus its largest jump. -/
+theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0∞} {u T : ι}
+    (huT : u ≤ T) (hu : u ≤ Function.hittingAfter a (Ici c) ⊥) :
+    a u ≤ c + ⨆ t ≤ T, (a t - ⨆ s < t, a s) := by
+  have hlt (s : ι) (hs : s < u) : a s ≤ c :=
+    (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le
+      ((WithTop.coe_lt_coe.2 hs).trans_le hu))).le
+  calc a u ≤ (⨆ s < u, a s) + (a u - ⨆ s < u, a s) := le_add_tsub
+    _ ≤ c + ⨆ t ≤ T, (a t - ⨆ s < t, a s) :=
+      add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
+
 end HittingTime
+
+section Measurability
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {A : ι → Ω → ℝ} {τ : Ω → WithTop ι}
+
+/-- If `A` has measurable values and right-continuous paths, its left value at a measurable random
+time, for instance at a stopping time, is measurable. -/
+@[fun_prop]
+theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
+    Measurable (leftValue A τ) := by
+  simp_rw [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  exact MeasureTheory.measurable_iSup_lt (fun t ↦ (hA t).ennreal_ofReal)
+    (fun ω t _ ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt (hA_rc ω t))
+    fun _ ↦ measurableSet_lt measurable_const hτ
+
+end Measurability
+
+section Stieltjes
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {A : ι → Ω → ℝ} {ω : Ω}
+
+/-- If the path of `A` is nonnegative at `⊥`, its Stieltjes measure gives mass at most the left
+value `A_{τ-}` to the times strictly between `⊥` and `τ`. The path need not be monotone or
+right-continuous: its Stieltjes measure is `0` if it is not. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue (hA : 0 ≤ A ⊥ ω)
+    (τ : Ω → WithTop ι) :
+    stieltjesMeasureOfMono (A · ω) {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} ≤ leftValue A τ ω :=
+  (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le (A · ω) (τ ω)).trans <| iSup₂_le fun _ ht ↦
+    (ENNReal.ofReal_le_ofReal (sub_le_self _ hA)).trans (le_leftValue ht)
+
+end Stieltjes
 
 end TauCeti

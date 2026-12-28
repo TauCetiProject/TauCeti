@@ -63,6 +63,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
   acts on the vectors above `S ∪ conj S` as an element of `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
   the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
+* `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_mem_integralOn_singleton_iff`: transport along an
+  isomorphism of CM fields carrying `w` to `w'` maps the level at `w` onto the level at `w'`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
   represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
@@ -95,6 +97,11 @@ formalization here is written independently, on the supports and cuts of
 `New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.finiteAdelicUnitaryGroup.mapEquiv_mem_integralOn_singleton_iff` is adapted from
+`New.map_locMap_mem_intGL_iff` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean, Copyright 2026 Anthropic, PBC).
 
 `apply_cosetRep_mk`, `injective_mk_cosetRep_of_subset` and `eventually_mem_range_mk_cosetRep_inter`
 are adapted from `New.SiegelWeil.vacuumCoeff_cosetRep_mk` and
@@ -246,6 +253,19 @@ theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_mem_range_iff g w).mpr h
+
+/-- Transport along `e : K ≃+* L` carrying `w` to `w'` maps the level `K_{w}` onto `K_{w'}`. -/
+theorem mapEquiv_mem_integralOn_singleton_iff {K L : Type*} [Field K] [NumberField K]
+    [IsCMField K] [Field L] [NumberField L] [IsCMField L] (e : K ≃+* L)
+    {w : HeightOneSpectrum (𝓞 K)} {w' : HeightOneSpectrum (𝓞 L)}
+    (hw : ∀ x, w'.valuation L (e x) = w.valuation K x)
+    {g : finiteAdelicUnitaryGroup K ι} :
+    mapEquiv ι e g ∈ integralOn L ι {w'} ↔ g ∈ integralOn K ι {w} := by
+  simp only [mem_integralOn_iff, Set.mem_singleton_iff, forall_eq, proj_mapEquiv e hw]
+  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`
+  exact GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := (w.adicCompletionIntegers K).toSubring) (s := (w'.adicCompletionIntegers L).toSubring)
+    fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff hw
 
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :

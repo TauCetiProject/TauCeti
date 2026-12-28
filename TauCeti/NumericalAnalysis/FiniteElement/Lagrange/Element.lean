@@ -67,6 +67,7 @@ translation.
   for `0 < k` these are the nodes lying on that face.
 * `Affine.Simplex.isLagrangeInterpolant_map_iff`: for `0 < k` and an injective affine map `A`,
   `q` interpolates `f` on `K.map A hA` iff `q ∘ A` interpolates `f ∘ A` on `K`.
+* `Affine.Simplex.isLagrangeInterpolant_one`: the interpolant of degree one is `∑ₐ f(vₐ) λₐ`.
 
 ## References
 
@@ -354,6 +355,26 @@ theorem eqOn_convexHull_of_eqOn_nodes [Finite ι] (hk : 0 < k)
   intro x hx
   have h := hz (closedInterior_subset_affineSpan (hhull ▸ hx))
   simpa only [Pi.sub_apply, Pi.zero_apply, sub_eq_zero] using h
+
+/-- The Lagrange interpolant of degree one is `∑ₐ f(vₐ) λₐ`, in the barycentric coordinates `λₐ`
+of the vertices `vₐ`. -/
+theorem isLagrangeInterpolant_one [Finite ι] (f : EuclideanSpace ℝ ι → ℝ) :
+    K.IsLagrangeInterpolant 1 f fun x ↦ ∑ a, f (K.points a) * (K.affineBasis hK).coord a x := by
+  classical
+  refine K.isLagrangeInterpolant_iff.2 ⟨?_, fun α ↦ ?_⟩
+  · have h : (fun x ↦ ∑ a, f (K.points a) * (K.affineBasis hK).coord a x) =
+        ∑ a, f (K.points a) • ⇑((K.affineBasis hK).coord a) := by
+      ext x
+      simp
+    rw [h]
+    exact Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _
+      ((K.affineBasis hK).coord a).coe_mem_polynomialsDegLE
+  · obtain ⟨b, hb⟩ := K.range_node_one ▸ Set.mem_range_self α
+    have hc (a : Fin (d + 1)) :
+        (K.affineBasis hK).coord a (K.points b) = if a = b then 1 else 0 := by
+      rw [← K.coe_affineBasis hK]
+      exact (K.affineBasis hK).coord_apply a b
+    simp [← hb, hc]
 
 end Basis
 

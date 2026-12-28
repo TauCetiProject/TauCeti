@@ -84,6 +84,9 @@ almost everywhere.
   the complementary inverses `R_P` depend continuously on the parameter along families with
   continuous coefficients, the counterpart of
   `TauCeti.Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp`.
+* `exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact`:
+  so one constant bounds the right inverses of `L_P` and the left inverses of `L_P*` over a compact
+  set of parameters.
 
 ## References
 
@@ -532,6 +535,28 @@ theorem continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVort
       (f := fun y ↦ sobolevGaugeFixedAdjoint (polynomialVortexLp (P y)))
       (continuous_sobolevGaugeFixedAdjoint.comp
         (continuous_polynomialVortexLp hm hdeg hcoeff)).continuousAt
+
+/-- **The right inverses of `L_P` and the left inverses of `L_P*` are bounded uniformly over a
+compact window of divisors.** For a family of monic polynomials `P y` of a fixed degree `m ≥ 1`
+whose coefficients depend continuously on `y`, and a compact set `K` of parameters, one constant
+bounds, for every `y ∈ K`, the right inverse of `L_{P y}` with values `L²`-orthogonal to its kernel
+and the left inverse of `L_{P y}*` vanishing on the `L²`-orthogonal complement of its range. -/
+theorem exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact
+    {Y : Type*} [TopologicalSpace Y] {P : Y → _root_.Polynomial ℂ} (hm : 0 < m)
+    (hmonic : ∀ y, (P y).Monic) (hdeg : ∀ y, (P y).natDegree = m)
+    (hcoeff : ∀ k, Continuous fun y ↦ (P y).coeff k) {K : Set Y} (hK : IsCompact K) :
+    ∃ M : ℝ, ∀ y ∈ K,
+      ‖ContinuousLinearMap.orthogonalRightInverse sobolevFieldValues
+        (sobolevGaugeFixedOperator (polynomialVortexLp (P y)))‖ ≤ M ∧
+      ‖(sobolevGaugeFixedAdjoint (polynomialVortexLp (P y))).orthogonalLeftInverse‖ ≤ M := by
+  obtain ⟨C₁, hC₁⟩ := exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact
+    hm hmonic hdeg hcoeff hK
+  obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn
+    (E := Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
+    (continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp hm
+      hmonic hdeg hcoeff).continuousOn
+  exact ⟨max C₁ C₂, fun y hy ↦ ⟨(hC₁ y hy).trans (le_max_left _ _),
+    (hC₂ y hy).trans (le_max_right _ _)⟩⟩
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {P : X → _root_.Polynomial ℂ}
   {n : ℕ∞}

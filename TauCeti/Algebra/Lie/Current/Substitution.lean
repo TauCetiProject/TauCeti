@@ -120,11 +120,8 @@ theorem substLieEquiv_mem_orderSubmodule_iff (φ : FormalCoordinate R) (N : ℤ)
 
 /-- Coordinate changes are continuous in the order topology. -/
 theorem continuous_substLieEquiv (φ : FormalCoordinate R) :
-    Continuous (substLieEquiv (L := L) φ) := by
-  refine continuous_of_continuousAt_zero (substLieEquiv (L := L) φ).toLinearEquiv.toAddEquiv ?_
-  rw [ContinuousAt, map_zero,
-    (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L)]
-  exact fun N _ ↦ ⟨N, trivial, fun u hu ↦ substLieEquiv_mem_orderSubmodule φ hu⟩
+    Continuous (substLieEquiv (L := L) φ) :=
+  continuous_of_exists_forall_map_mem_orderSubmodule _ ⟨0, fun _ _ hu ↦ by simpa using hu⟩
 
 /-- The residue pairing on formal currents is invariant under coordinate changes, for every
 bilinear form on the coefficient Lie algebra. -/
@@ -138,9 +135,7 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.B
     induction v using TensorProduct.inductionOn with
     | tmul g y =>
       rw [substLieEquiv_tmul, substLieEquiv_tmul, residuePairing_tmul, residuePairing_tmul,
-        _root_.LaurentSeries.residuePairing_apply, _root_.LaurentSeries.residuePairing_apply,
-        LaurentSeries.derivative_substAlgEquiv, ← mul_assoc, ← map_mul,
-        LaurentSeries.coeff_neg_one_substAlgEquiv_mul_derivative]
+        _root_.LaurentSeries.residuePairing_substAlgEquiv]
     | add v w hv hw => simp only [map_add, hv, hw]
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation
@@ -29,7 +29,7 @@ The neck positions are given by a `C³` map `L : P → (Puncture → ℝ)` on a 
 normed space `P` of parameters, such as a path `P = ℝ` or the whole space of neck positions
 `P = Puncture → ℝ`. The compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 applies once its hypotheses are checked for the family.
 
 * **The data in the charts of `M`.** The perturbations are smooth jointly in the neck positions,
@@ -65,12 +65,13 @@ applies once its hypotheses are checked for the family.
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; for fixed neck
   positions, in the namespace `TauCeti.SmoothTwoForm.Compatible`,
   `contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and they are
-  tame. For fixed neck positions, one extension off `S` with all of these properties is
-  `exists_eq_pairOfPantsContinuationAlmostComplex`, in the same namespace.
+  tame. One extension off `S` with all of these properties, jointly in the parameters, is
+  `exists_forall_eq_pairOfPantsContinuationAlmostComplex`, in the same namespace; for fixed neck
+  positions it is `exists_eq_pairOfPantsContinuationAlmostComplex`.
 
 The almost complex structures `J_p(z, x)` of the general theorem are any family tamed by `ω` on `S`
 which, read in the charts of `M`, is `C²` jointly in `(p, z, y)` near the parameter and domain
-windows. As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured
+windows. As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured
 through an injective differentiable map `e : M → F` into a normed space, such as the Whitney
 embedding of a closed manifold, with the structures uniformly tame with respect to `e` and the
 pushforwards through `e` of the Hamiltonian vector fields bounded.
@@ -517,6 +518,55 @@ theorem contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostCom
       ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
         contMDiff_fst).prodMk contMDiff_snd).contMDiffAt) α
 
+omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
+/-- **The structures of the continuation family over a space of parameters, extended off `S`.**
+For a `C²` map `L` from parameters to neck positions, there are smooth almost complex structures
+`J_{(p, z)}` on `M`, indexed by the parameters `p` and the points `z` of the plane, equal at every
+`z ∈ S` to the structure of the continuation family at the neck positions `L(p)`. Read in the chart
+at every point of `M`, they are `C²` jointly in `(p, z)` on `P × S` times the chart target; at every
+point of `S` they are tamed by `σ`, and `σ` pairs with them as with the structure of the family. -/
+theorem exists_forall_eq_pairOfPantsContinuationAlmostComplex
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    {L : P → Puncture → ℝ} (hL : ContDiff ℝ 2 L) :
+    ∃ Jf : P × (ℝ × ℝ) → SmoothAlmostComplexStructure I M,
+      (∀ q (hq : q.2 ∈ thricePuncturedSphereReal),
+        Jf q = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1)
+          ⟨equivRealProdCLM.symm q.2, hq⟩) ∧
+      (∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun q ↦ (Jf q).almostComplexStructureAt)
+        ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)) ∧
+      (∀ q, q.2 ∈ thricePuncturedSphereReal → σ.Tames (Jf q)) ∧
+      ∀ q (hq : q.2 ∈ thricePuncturedSphereReal) x v,
+        h₀.isNondegenerate.symplecticFormAt x v ((Jf q).almostComplexStructureAt x v) =
+          σ.eval₂ x v (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1)
+            ⟨equivRealProdCLM.symm q.2, hq⟩ x v) := by
+  classical
+  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
+  let Jf : P × (ℝ × ℝ) → SmoothAlmostComplexStructure I M := fun q ↦
+    if hq : q.2 ∈ thricePuncturedSphereReal then
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1) ⟨equivRealProdCLM.symm q.2, hq⟩
+    else J₀
+  have hJf (q : P × (ℝ × ℝ)) (hq : q.2 ∈ thricePuncturedSphereReal) :
+      Jf q = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1)
+        ⟨equivRealProdCLM.symm q.2, hq⟩ :=
+    dite_eq_left hq
+  refine ⟨Jf, hJf, contDiffOn_almostComplexInChartAt_almostComplexStructureAt fun q hq x ↦
+    h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hL
+      hJf hq.2 x, fun q hq ↦ ?_, fun q hq x v ↦ ?_⟩
+  · rw [hJf q hq]
+    exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _
+  · rw [hJf q hq, IsNondegenerate.symplecticFormAt_apply,
+      SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The structures of the continuation family at fixed neck positions, extended off `S`.** There
 are smooth almost complex structures `J_z` on `M`, indexed by the points `z` of the plane, equal at
@@ -524,7 +574,8 @@ every `z ∈ S` to the structure of the continuation family at the fixed neck po
 the chart at every point of `M`, they are `C²` on `S` times the chart target; at every point of `S`
 they are tamed by `σ`, and `σ` pairs with them as with the structure of the family. This is the
 counterpart for the continuation family of
-`TauCeti.SmoothTwoForm.Compatible.exists_eq_pairOfPantsAlmostComplex`. -/
+`TauCeti.SmoothTwoForm.Compatible.exists_eq_pairOfPantsAlmostComplex`, and the case of constant
+neck positions of `exists_forall_eq_pairOfPantsContinuationAlmostComplex`. -/
 theorem exists_eq_pairOfPantsContinuationAlmostComplex
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
@@ -549,22 +600,14 @@ theorem exists_eq_pairOfPantsContinuationAlmostComplex
         h₀.isNondegenerate.symplecticFormAt x v ((Jf z).almostComplexStructureAt x v) =
           σ.eval₂ x v (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
             ⟨equivRealProdCLM.symm z, hz⟩ x v) := by
-  classical
-  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀ ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
-  refine ⟨Jf, hJf, h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
-    J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀ hJf, fun z hz ↦ ?_, fun z hz x v ↦ ?_⟩
-  · rw [hJf z hz]
-    exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _
-  · rw [hJf z hz, IsNondegenerate.symplecticFormAt_apply,
-      SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+  -- Restrict the family over the parameter space `ℝ` with constant neck positions `L₀` to the
+  -- parameter `0`.
+  obtain ⟨Jf, hJf, -, hJt, hJω⟩ := h₀.exists_forall_eq_pairOfPantsContinuationAlmostComplex J₁ J₂
+    hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (P := ℝ) (L := fun _ ↦ L₀) contDiff_const
+  have hJf₀ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) := hJf (0, z) hz
+  exact ⟨fun z ↦ Jf (0, z), hJf₀,
+    h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂
+      hJ₁p hJ₂p hJ₁s hJ₂s L₀ hJf₀, fun z hz ↦ hJt (0, z) hz, fun z hz ↦ hJω (0, z) hz⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The finite energy of solutions for the structures of the family.** A solution of the
@@ -750,18 +793,10 @@ exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  classical
   have hω := h₀.isNondegenerate
-  set S := thricePuncturedSphereReal
-  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
-  let Jf : P × (ℝ × ℝ) → SmoothAlmostComplexStructure I M := fun q ↦
-    if hq : q.2 ∈ S then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1) ⟨equivRealProdCLM.symm q.2, hq⟩
-    else J₀
-  have hJf {q : P × (ℝ × ℝ)} (hq : q.2 ∈ S) :
-      Jf q = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L q.1)
-        ⟨equivRealProdCLM.symm q.2, hq⟩ :=
-    dite_eq_left hq
+  -- The structures of the family are defined at the points of `S`; extend them off `S`.
+  obtain ⟨Jf, hJf, hJfs, hJft, hJfω⟩ := h₀.exists_forall_eq_pairOfPantsContinuationAlmostComplex
+    J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (hL.of_le (by norm_num))
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
     (Ks := fun p z x ↦ pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x 1)
@@ -769,23 +804,15 @@ exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_
         (equivRealProdCLM.symm z) x Complex.I)
     (J := fun p z ↦ (Jf (p, z)).almostComplexStructureAt) he he_inj
     (isOpen_univ.prod isOpen_thricePuncturedSphereReal) hC hD (prod_mono (subset_univ _) hDS)
-    (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
-      fun q hq ↦ contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p
-        hJ₂p hJ₁s hJ₂s (hL.of_le (by norm_num)) (fun _ ↦ hJf) hq.2)
+    hJfs
     (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
       hL 1 α)
     (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
       hL Complex.I α)
-    (fun p _ z hz x ↦ hω.tames_iff.1
-      (by rw [hJf (q := (p, z)) (hDS hz)]
-          exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-    hκ
-    (fun p hp z hz x v ↦ by
-      simpa only [hJf (q := (p, z)) (hDS hz), IsNondegenerate.symplecticFormAt_apply,
-        SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc p hp z hz x v)
-    hLs hLt
+    (fun p _ z hz x ↦ hω.tames_iff.1 (hJft (p, z) (hDS hz)) x) hκ
+    (fun p hp z hz x v ↦ (hJfω (p, z) (hDS hz) x v).trans_ge (hJc p hp z hz x v)) hLs hLt
   exact ⟨δ, hδ, fun Ω p u E₀ hΩ hΩD hpC hu hfl ↦ hconv hΩ hΩD hpC hu fun k z hz ↦ by
-    simpa only [hJf (q := (p k, z)) (hDS (hΩD hz))] using hfl k z (hDS (hΩD hz)) hz⟩
+    simpa only [hJf (p k, z) (hDS (hΩD hz))] using hfl k z (hDS (hΩD hz)) hz⟩
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
 many bubbling points, for the structures of the family.** Let `σ` be a two-form on a closed

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Measure
-import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -311,11 +310,9 @@ variable [μ.IsAddHaarMeasure]
 /-- Convolution with a nonnegative normalized bump preserves an almost-everywhere bound on the
 norm. -/
 theorem norm_normed_convolution_le (ρ : ContDiffBump (0 : G)) {M : ℝ} (hM : ∀ᵐ x ∂μ, ‖g x‖ ≤ M)
-    (x : G) : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤ M := by
-  simpa only [convolution_def, lsmul_apply, Real.norm_of_nonneg (ρ.nonneg_normed _),
-    ρ.integral_normed, one_mul] using
-    TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
-      ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
+    (x : G) : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤ M :=
+  (norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le ρ.integrable_normed hM x).trans_eq
+    (by simp only [Real.norm_of_nonneg (ρ.nonneg_normed _), ρ.integral_normed, one_mul])
 
 /-- Translating a normalized bump with Lipschitz constant `L` by `h` changes it in `L¹` by at most
 `L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/

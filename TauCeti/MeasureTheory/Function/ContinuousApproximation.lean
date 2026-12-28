@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 public import TauCeti.MeasureTheory.Measure.Regular
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Simultaneous continuous approximation for finitely many measures
@@ -26,7 +27,10 @@ If moreover `‖f x‖ ≤ M` everywhere, the approximant can be chosen with the
 `g` with the radial retraction onto the closed ball of radius `M` keeps it continuous and
 integrable, does not move the values of `f`, and at most doubles the distance from them, so it
 costs only a factor of two in each `L¹` error. A sequence of such approximants then has `L¹`
-errors tending to zero for every `μ i`. When `f` vanishes outside a closed set `K`, multiplying
+errors tending to zero for every `μ i`. For the sum measure, a subsequence converges almost
+everywhere, so the same subsequence converges almost everywhere for each `μ i`.
+
+When `f` vanishes outside a closed set `K`, multiplying
 the approximant by an Urysohn function cuts it off outside a given neighbourhood of `K` without
 increasing the error.
 
@@ -43,6 +47,8 @@ operators bounded.
   bounded by `M` is approximated in this way by a continuous function bounded by `M`.
 * `MeasureTheory.exists_seq_continuous_norm_le_tendsto_integral_norm_sub`: a sequence of
   continuous functions bounded by `M` whose `L¹(μ i)` distances to `f` tend to zero for all `i`.
+* `MeasureTheory.exists_seq_continuous_norm_le_ae_tendsto`: a sequence of continuous functions
+  bounded by `M` converging to `f` almost everywhere for every `μ i`.
 * `MeasureTheory.exists_continuous_norm_le_support_subset_integral_norm_sub_le`: a function bounded
   by `M` and vanishing outside a closed set `K` is approximated in `L¹(ν)` by continuous functions
   bounded by `M` vanishing outside a given neighbourhood of `K`.
@@ -138,6 +144,26 @@ theorem exists_seq_continuous_norm_le_tendsto_integral_norm_sub {f : α → E}
   exact squeeze_zero (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun n ↦ (hg n i).2)
     tendsto_one_div_add_atTop_nhds_zero_nat
 
+/-- **Bounded continuous approximation almost everywhere.** On a normal Borel space, a function
+bounded by `M` and integrable for each of finitely many weakly regular measures `μ i` is the limit,
+`μ i`-almost everywhere for every `i`, of a sequence of continuous functions bounded by `M`. -/
+theorem exists_seq_continuous_norm_le_ae_tendsto {f : α → E} (hf : ∀ i, Integrable f (μ i))
+    {M : ℝ} (hfM : ∀ x, ‖f x‖ ≤ M) :
+    ∃ g : ℕ → C(α, E), (∀ n x, ‖g n x‖ ≤ M) ∧
+      ∀ i, ∀ᵐ x ∂μ i, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
+  have := Fintype.ofFinite ι
+  set ν : Measure α := ∑ i, μ i
+  have hfν : Integrable f ν := integrable_finsetSum_measure.2 fun i _ ↦ hf i
+  obtain ⟨g, hgM, hgi, hlim⟩ :=
+    exists_seq_continuous_norm_le_tendsto_integral_norm_sub (μ := fun _ : Unit ↦ ν)
+      (fun _ ↦ hfν) hfM
+  have hL : Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) 1 ν) atTop (𝓝 0) :=
+    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_integral_norm_sub
+      (.of_forall fun n ↦ (hgi n ()).sub hfν) (by simpa only [norm_sub_rev] using hlim ())
+  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hL).exists_seq_tendsto_ae
+  exact ⟨fun n ↦ g (ns n), fun n ↦ hgM _, fun i ↦
+    ae_finsetSum_measure_iff.mp hae i (Finset.mem_univ i)⟩
+
 /-- **Bounded continuous approximation with a cutoff.** On a normal Borel space, a function bounded
 by `M`, integrable for a weakly regular measure `ν` and vanishing outside a closed set `K`, is
 approximated in `L¹(ν)` by continuous functions bounded by `M` that vanish outside any given open
@@ -183,9 +209,9 @@ theorem IntegrableOn.exists_continuous_setIntegral_norm_sub_le {X : Type*} [Topo
 
 end MeasureTheory
 
-namespace TauCeti.BoundedBorelFunction
-
 open MeasureTheory
+
+namespace TauCeti.BoundedBorelFunction
 
 variable {α : Type*} [TopologicalSpace α] [NormalSpace α] [CompactSpace α] [MeasurableSpace α]
   [BorelSpace α] {F : Type*} [MetricSpace F]

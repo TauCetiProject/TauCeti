@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
+public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Equiv
 import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
@@ -72,11 +73,14 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
+* `TauCeti.map_units_inv_of_map_eq` and `TauCeti.map_units_inv_of_map_eq_neg`: a multiplicative
+  endomorphism that fixes or negates a unit does the same to its inverse.
 * `TauCeti.apply_eq_iterate_of_eq_pow`: a ring endomorphism equal to `σ ^ n` acts as the
   `n`-th iterate of `σ`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
+* `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
@@ -208,6 +212,17 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
   rw [add_mul, hs1, hs2]
   ac_rfl
 
+/-- A multiplicative endomorphism that fixes a unit `u` fixes `u⁻¹`. -/
+theorem map_units_inv_of_map_eq {M F : Type*} [Monoid M] [FunLike F M M] [MonoidHomClass F M M]
+    {σ : F} {u : Mˣ} (hu : σ u = u) : σ ↑u⁻¹ = ↑u⁻¹ :=
+  Units.eq_inv_of_mul_eq_one_left (by rw [← hu, ← map_mul, Units.mul_inv, map_one])
+
+/-- A multiplicative endomorphism that sends a unit `u` to `-u` sends `u⁻¹` to `-u⁻¹`. -/
+theorem map_units_inv_of_map_eq_neg {M F : Type*} [Monoid M] [HasDistribNeg M] [FunLike F M M]
+    [MonoidHomClass F M M] {σ : F} {u : Mˣ} (hu : σ u = -u) : σ ↑u⁻¹ = -↑u⁻¹ :=
+  neg_eq_iff_eq_neg.mp <| Units.eq_inv_of_mul_eq_one_left <| by
+    rw [← neg_mul_comm, ← hu, ← map_mul, Units.mul_inv, map_one]
+
 /-- A ring endomorphism equal to `σ ^ n` acts as the `n`-th iterate of `σ`. -/
 theorem apply_eq_iterate_of_eq_pow {R : Type*} [NonAssocSemiring R] {τ σ : R →+* R} {n : ℕ}
     (h : τ = σ ^ n) (a : R) : τ a = σ^[n] a := by
@@ -233,6 +248,11 @@ theorem natCast_pow_mul_apply_mem {R S F : Type*} [Semiring R] [Semiring S]
   simpa only [map_mul, map_pow, map_natCast] using hf hx
 
 end Set.MapsTo
+
+/-- The powers of a surjective ring endomorphism are surjective. -/
+instance RingHomSurjective.pow {R : Type*} [Semiring R] (σ : R →+* R) [RingHomSurjective σ]
+    (n : ℕ) : RingHomSurjective (σ ^ n) :=
+  ⟨by simpa using σ.surjective.iterate n⟩
 
 namespace MulHom
 
@@ -376,12 +396,14 @@ theorem comp_symm_eq_symm_comp {R R' S S' : Type*} [NonAssocSemiring R] [NonAsso
   RingHom.ext fun x ↦ τ.injective <| by
     simpa using (RingHom.congr_fun h (σ.symm x)).symm
 
-/-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
-theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    [NonAssocSemiring T] {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
-    {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
-    (g.comp f).comp σ = υ.comp (g.comp f) := by
-  rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
+/-- Two commutative squares of ring homomorphisms side by side form a commutative square. For
+example, the composite of two ring homomorphisms intertwining endomorphisms intertwines them. -/
+theorem comp_intertwines {R S T R' S' T' : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] [NonAssocSemiring R'] [NonAssocSemiring S'] [NonAssocSemiring T']
+    {σ : R →+* R'} {τ : S →+* S'} {υ : T →+* T'} {f : R →+* S} {g : S →+* T} {f' : R' →+* S'}
+    {g' : S' →+* T'} (hf : f'.comp σ = τ.comp f) (hg : g'.comp τ = υ.comp g) :
+    (g'.comp f').comp σ = υ.comp (g.comp f) := by
+  rw [comp_assoc, hf, ← comp_assoc f τ g', hg, comp_assoc]
 
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,

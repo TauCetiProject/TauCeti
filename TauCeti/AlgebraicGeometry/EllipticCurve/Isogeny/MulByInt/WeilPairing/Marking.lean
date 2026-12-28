@@ -17,7 +17,8 @@ If the Weil pairing `e_N(P, Q)` of two `N`-torsion points is a primitive `N`-th 
 it generates `μ_N` (`IsPrimitiveRoot.mem_zmultiples_weilPairing`). Since `N` kills `Q`,
 there is a unique homomorphism
 `IsPrimitiveRoot.weilPairingMarking` from `μ_N`, written additively, to `W[N]` sending
-`e_N(P, Q)` to `Q`. Pairing with `P` is a left inverse, so this marking is injective.
+`e_N(P, Q)` to `Q`. Pairing with `P` is a left inverse, so this marking is injective. In
+particular `Q` has exact order `N` (`IsPrimitiveRoot.addOrderOf_right_of_weilPairing`).
 -/
 
 public noncomputable section
@@ -39,16 +40,18 @@ theorem mem_zmultiples_weilPairing (x : Additive (rootsOfUnity N F)) :
   simpa only [Subtype.coe_eta, ofMul_toMul] using
     (coe_units_iff.mp hPQ).mem_zmultiples_ofMul_of_isCyclic x
 
+include hPQ in
+/-- A primitive Weil pairing value `e_N(P, Q)` has order `N` in `μ_N`, written additively. -/
+theorem addOrderOf_weilPairing : addOrderOf (weilPairing W N hN P Q) = N := by
+  rw [← ofMul_toMul (weilPairing W N hN P Q), addOrderOf_ofMul_eq_orderOf,
+    ← (coe_submonoidClass_iff.mp (coe_units_iff.mp hPQ)).eq_orderOf]
+
 /-- The multiplicative marking determined by the primitive Weil pairing value `e_N(P, Q)`
 and its prescribed image `Q`. -/
 def weilPairingMarking :
     Additive (rootsOfUnity N F) →+ Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ) :=
-  have hζ := coe_units_iff.mp hPQ
-  have hord : addOrderOf (weilPairing W N hN P Q) = N := by
-    rw [← ofMul_toMul (weilPairing W N hN P Q), addOrderOf_ofMul_eq_orderOf,
-      ← (coe_submonoidClass_iff.mp hζ).eq_orderOf]
   addMonoidHomOfForallMemZMultiples hPQ.mem_zmultiples_weilPairing (g' := Q) (by
-    rw [hord]
+    rw [hPQ.addOrderOf_weilPairing]
     exact addOrderOf_dvd_of_nsmul_eq_zero (AddSubgroup.torsionBy.nsmul Q))
 
 /-- The marking sends the Weil pairing of the two points to the second point. -/
@@ -80,5 +83,12 @@ theorem weilPairing_weilPairingMarking (ξ : Additive (rootsOfUnity N F)) :
 /-- The multiplicative marking embeds `μ_N` in the `N`-torsion of the curve. -/
 theorem weilPairingMarking_injective : Function.Injective hPQ.weilPairingMarking :=
   Function.LeftInverse.injective (g := weilPairing W N hN P) hPQ.weilPairing_weilPairingMarking
+
+include hPQ in
+/-- If the Weil pairing of two `N`-torsion points is a primitive `N`-th root of unity, then the
+second point has exact order `N`: it is the image of `e_N(P, Q)` under the injective marking. -/
+theorem addOrderOf_right_of_weilPairing : addOrderOf Q = N := by
+  have h := addOrderOf_injective _ hPQ.weilPairingMarking_injective (weilPairing W N hN P Q)
+  rwa [weilPairingMarking_apply_weilPairing, hPQ.addOrderOf_weilPairing] at h
 
 end IsPrimitiveRoot

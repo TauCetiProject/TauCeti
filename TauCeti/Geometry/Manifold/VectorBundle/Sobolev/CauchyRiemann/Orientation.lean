@@ -410,18 +410,25 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ
 
 section Naturality
 
-variable {D' : (Π x : M, W x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
+variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace ℂ M'] [IsManifold 𝓘(ℂ) ∞ M'] [T2Space M']
+  {W : M' → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, ContinuousSMul ℂ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+  {D' : (Π x : M', W x) → Π x : M', TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
 
 /-- **Naturality of the canonical orientation.** Let `D` and `D'` be smooth real Cauchy–Riemann
-operators on complex vector bundles `V` and `W` over `M`, with finite bundle atlases `A` and `B`,
-and let `e₁ : W^{1,p}(V) ≃ W^{1,p}(W)` and `e₂ : Lᵖ(Λ^{0,1} ⊗ V) ≃ Lᵖ(Λ^{0,1} ⊗ W)` be isomorphisms
-commuting with multiplication by `i` which conjugate the realization of `D` to that of `D'`, and
-the realization of the complex-linear part `D^ℂ` to that of `D'^ℂ`. Then the induced isomorphism of
-determinant lines (`LinearMap.detLineCongr`) carries the canonical orientation of `D` to that of
-`D'` (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+operators on complex vector bundles `V` over `M` and `W` over `M'`, with finite bundle atlases `A`
+and `B`, and let `e₁ : W^{1,p}(V) ≃ W^{1,p}(W)` and
+`e₂ : Lᵖ(Λ^{0,1} ⊗ V) ≃ Lᵖ(Λ^{0,1} ⊗ W)` be isomorphisms commuting with multiplication by `i` which
+conjugate the realization of `D` to that of `D'`, and the realization of the complex-linear part
+`D^ℂ` to that of `D'^ℂ`. Then the induced isomorphism of determinant lines
+(`LinearMap.detLineCongr`) carries the canonical orientation of `D` to that of `D'`
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
 theorem map_detLineCongr_canonicalDetLineOrientation_of_comp_eq
-    (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M) D')
-    (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ) (B : FiniteBundleAtlas ℂ M G W)
+    (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M') D')
+    (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ) (B : FiniteBundleAtlas ℂ M' G W)
     (e₁ : SobolevSection A volume p 1 ≃L[ℝ] SobolevSection B volume p 1)
     (e₂ : zeroOneSobolevSections A volume p 0 ≃L[ℝ] zeroOneSobolevSections B volume p 0)
     (he₁ : ∀ w, e₁ (SobolevSection.almostComplexStructure A volume p 1 w) =
@@ -577,10 +584,10 @@ end Congr
 
 section Exponent
 
-/-- **The segment from the complex-linear part.** For real `t`, the operator
-`D^ℂ + t (D - D^ℂ)` between the realizations of `D^ℂ` and `D` is the realization of the smooth real
-Cauchy–Riemann operator `(1 - t) D^ℂ + t D`. -/
-private theorem exists_sobolevL_eq_complexLinearPartSobolevL_add_smul (t : ℝ) :
+/-- **The segment from the complex-linear part.** For real `t` there is a smooth real
+Cauchy–Riemann operator `D'`, independent of the exponent `p`, whose realization at every `p` is
+`D^ℂ + t (D - D^ℂ)`, formed from the realizations of `D^ℂ` and `D`. -/
+theorem exists_sobolevL_eq_complexLinearPartSobolevL_add_smul (t : ℝ) :
     ∃ (D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x)
       (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
       (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ),

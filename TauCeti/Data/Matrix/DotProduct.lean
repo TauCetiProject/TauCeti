@@ -63,6 +63,8 @@ the same affine change of the bilinear form of `A`.
 
 ## Main results
 
+* `Matrix.sum_sum_add_scalar_identity_mul_mul_eq`: over a semiring, adding `a • 1` to a matrix
+  adds `a * ∑ i, w i ^ 2` to its quadratic expression.
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the row and column indices
@@ -163,6 +165,17 @@ theorem map_dotProduct_mulVec (f : R →+* S) (A : Matrix m n R) (v : m → R) (
 end RingHom
 
 namespace Matrix
+
+/-- Adding a scalar multiple of the identity adds that scalar times the sum of squares
+to the matrix's quadratic expression. -/
+theorem sum_sum_add_scalar_identity_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [Semiring R] (M : Matrix ι ι R) (w : ι → R) (a : R) :
+    (∑ i, ∑ j, (M i j + a * (if i = j then 1 else 0)) * w i * w j) =
+      (∑ i, ∑ j, M i j * w i * w j) + a * (∑ i, w i ^ 2) := by
+  simp only [add_mul, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+    ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    ← Finset.mul_sum, mul_assoc, pow_two]
+
 
 /-- A constant matrix sends a vector to the constant vector with value the matrix entry
 times the sum of the vector's entries. -/

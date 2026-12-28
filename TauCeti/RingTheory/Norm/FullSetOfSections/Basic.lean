@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.TensorProduct.Pi
 public import TauCeti.RingTheory.NormTrace.BaseChange
 public import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
 # Full sets of sections

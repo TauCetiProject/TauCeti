@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
-public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # The subtorus `x ι_E(x) ∈ 𝔾_m` of `Res_{E/ℚ} 𝔾_m` for a CM field `E`
@@ -20,6 +20,8 @@ subgroup `TauCeti.cmSubtorusUnits E R` of the units `x` of `E ⊗_ℚ R` with
 
 * `TauCeti.complexConjBaseChange E R`: the involutive algebra automorphism `ι_E ⊗ id` of
   `E ⊗_ℚ R`.
+* `TauCeti.complexConjBaseChangeLeft E R`: the same involution of `R ⊗_ℚ E`, with the factors in the
+  other order, as a homomorphism of `R`-algebras.
 * `TauCeti.cmSubtorusUnits E R`: the `R`-points of the subtorus `x ι_E(x) ∈ 𝔾_m` of
   `Res_{E/ℚ} 𝔾_m`.
 
@@ -27,6 +29,9 @@ subgroup `TauCeti.cmSubtorusUnits E R` of the units `x` of `E ⊗_ℚ R` with
 
 * `TauCeti.complexConjBaseChange_apply_apply`, `TauCeti.complexConjBaseChange_symm`: `ι_E ⊗ id`
   is an involution.
+* `TauCeti.complexConjBaseChangeLeft_apply_apply`: so is `id ⊗ ι_E`.
+* `TauCeti.comm_complexConjBaseChange`: exchanging the factors turns `complexConjBaseChange` into
+  `complexConjBaseChangeLeft`.
 * `TauCeti.mem_cmSubtorusUnits`: membership in `cmSubtorusUnits E R`.
 -/
 
@@ -75,6 +80,36 @@ theorem complexConjBaseChange_apply_apply (x : E ⊗[ℚ] R) :
 theorem complexConjBaseChange_symm :
     (complexConjBaseChange E R).symm = complexConjBaseChange E R :=
   AlgEquiv.ext fun x ↦ (AlgEquiv.symm_apply_eq _).2 (complexConjBaseChange_apply_apply x).symm
+
+variable (E R)
+
+/-- The conjugation `id ⊗ ι_E` of `R ⊗_ℚ E`, for a CM field `E` and a commutative `ℚ`-algebra `R`.
+It is `TauCeti.complexConjBaseChange` with the factors in the other order
+(`TauCeti.comm_complexConjBaseChange`), and it is `R`-linear for the left factor `R`. -/
+abbrev complexConjBaseChangeLeft : R ⊗[ℚ] E →ₐ[R] R ⊗[ℚ] E :=
+  Algebra.TensorProduct.lTensor (S := R) R
+    ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E)
+
+variable {E R}
+
+/-- `id ⊗ ι_E` is an involution of `R ⊗_ℚ E`. -/
+@[simp]
+theorem complexConjBaseChangeLeft_apply_apply (x : R ⊗[ℚ] E) :
+    complexConjBaseChangeLeft E R (complexConjBaseChangeLeft E R x) = x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul r e => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Exchanging the factors of `E ⊗_ℚ R` turns `ι_E ⊗ id` into `id ⊗ ι_E`. -/
+theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :
+    Algebra.TensorProduct.comm ℚ E R (complexConjBaseChange E R x) =
+      complexConjBaseChangeLeft E R (Algebra.TensorProduct.comm ℚ E R x) := by
+  have h : (complexConjBaseChangeLeft E R).restrictScalars ℚ =
+      Algebra.TensorProduct.map (AlgHom.id ℚ R)
+        ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E) := by
+    ext <;> simp
+  rw [complexConjBaseChange_def, Algebra.TensorProduct.comm_comp_map_apply, ← h,
+    AlgHom.restrictScalars_apply]
 
 variable (E R)
 

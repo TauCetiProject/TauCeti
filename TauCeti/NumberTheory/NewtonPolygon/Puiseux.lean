@@ -55,6 +55,22 @@ For example `Y² - t` has the single slope `-1/2`, and its two roots `± t ^ (1/
   and `Polynomial.card_filter_roots_map_realAddVal_eq`: for such `P`, the endpoints and the width
   of a finite face of slope `σ` count the Puiseux roots of order above `-σ`, at least `-σ` and
   exactly `-σ`.
+* `Polynomial.Splits.isGreatest_card_filter_roots_addVal_nonneg`: for a split polynomial over the
+  Puiseux field whose coefficients have order at least `0`, with at least one of order `0`, the
+  number of roots of order at least `0` is the largest index of a coefficient of order `0`;
+  `Polynomial.isGreatest_card_filter_roots_addVal_nonneg_of_isAlgClosed` is the form over an
+  algebraically closed `K` of characteristic zero.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
+  Proposition 6.1.8, for the count of the roots of nonnegative order.
+* That count is `isGreatest_countP_isFracPowerSeries_roots` in the Lean formalization
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
+  (Apache-2.0), files `EnumerativeCombinatorics/AlgebraicSeries/Conjugates.lean` and
+  `EnumerativeCombinatorics/AlgebraicSeries/FractionalPowerSeriesRoots.lean` at commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, by Colin Defant. The statement here is adapted from
+  it; the proof reads the count off the Newton polygon.
 -/
 
 public section
@@ -164,6 +180,26 @@ theorem card_filter_roots_map_realAddVal_eq {P : K⸨X⸩[X]}
   card_filter_roots_addValuation_eq (fun _ => realAddVal_eq_top_iff.mp) hP
     (by rwa [newtonPolygon_map_puiseuxField])
 
+/-- **Counting the roots of nonnegative order** (Stanley, EC2, Proposition 6.1.8). Let
+`P = ∑ Fᵢ Yⁱ` be a polynomial over the Puiseux field that splits, whose coefficients all have order
+at least `0`, at least one of them order `0`. Then the number of roots of `P` of order at least
+`0`, counted with multiplicity and including the root zero, is the largest `j` for which `Fⱼ` has
+order `0`. -/
+theorem Splits.isGreatest_card_filter_roots_addVal_nonneg {P : (puiseuxField K)[X]}
+    (hs : P.Splits) (hP : ∀ i, 0 ≤ addVal K (P.coeff i)) (h0 : ∃ i, addVal K (P.coeff i) = 0) :
+    IsGreatest {j | addVal K (P.coeff j) = 0} (P.roots.filter (0 ≤ addVal K ·)).card := by
+  have hle (x : puiseuxField K) : (0 : WithTop ℝ) ≤ realAddVal K x ↔ 0 ≤ addVal K x := by
+    simpa using ratCast_le_realAddVal_iff (x := x) (q := 0)
+  -- The horizontal axis supports the coefficient heights, and meets them where they vanish.
+  have hface : supportingFace (fun n ↦ realAddVal K (P.coeff n)) 0 0 =
+      {j | addVal K (P.coeff j) = 0} := by
+    ext j
+    simpa using realAddVal_eq_ratCast_iff (x := P.coeff j) (q := 0)
+  have h := isGreatest_card_filter_roots_le_addValuation (fun _ ↦ realAddVal_eq_top_iff.mp) hs
+    (σ := 0) (c := 0) (isSupportingLine_iff_forall.mpr fun n ↦ by simpa using (hle _).mpr (hP n))
+    (hface ▸ h0)
+  simpa only [hface, neg_zero, WithTop.coe_zero, hle] using h
+
 section AlgClosed
 
 variable [IsAlgClosed K] [CharZero K]
@@ -186,6 +222,16 @@ theorem exists_aeval_eq_zero_addVal_eq_of_mem_newtonSlopes_of_isAlgClosed {P : K
     (hσ : σ ∈ P.newtonSlopes (LaurentSeries.realAddVal K)) :
     ∃ α : puiseuxField K, α ≠ 0 ∧ aeval α P = 0 ∧ ((addVal K α).untop₀ : ℝ) = -σ :=
   exists_aeval_eq_zero_addVal_eq_of_mem_newtonSlopes (IsAlgClosed.splits _) hσ
+
+/-- **Counting the roots of nonnegative order** (Stanley, EC2, Proposition 6.1.8). Let `K` be
+algebraically closed of characteristic zero and `P = ∑ Fᵢ Yⁱ` a polynomial over the Puiseux field
+whose coefficients all have order at least `0`, at least one of them order `0`. Then the number of
+roots of `P` of order at least `0`, counted with multiplicity and including the root zero, is the
+largest `j` for which `Fⱼ` has order `0`, with no splitting assumption. -/
+theorem isGreatest_card_filter_roots_addVal_nonneg_of_isAlgClosed {P : (puiseuxField K)[X]}
+    (hP : ∀ i, 0 ≤ addVal K (P.coeff i)) (h0 : ∃ i, addVal K (P.coeff i) = 0) :
+    IsGreatest {j | addVal K (P.coeff j) = 0} (P.roots.filter (0 ≤ addVal K ·)).card :=
+  (IsAlgClosed.splits P).isGreatest_card_filter_roots_addVal_nonneg hP h0
 
 end AlgClosed
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.NumericalAnalysis.KernelInterpolation.ConditionallyPositiveDefinite
 import TauCeti.Analysis.Bochner.Gaussian.Measure
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 
 /-!
@@ -40,6 +41,8 @@ degree at most `m`.
 
 * `TauCeti.isCondPosSemidef_of_completelyMonotone`: the semidefinite form.
 * `TauCeti.isCondPosDef_of_completelyMonotone`: the definite form.
+* `TauCeti.isCondPosDef_of_iteratedDeriv_eq`: the definite form when `(-1) ^ m φ⁽ᵐ⁾` is a known
+  nonconstant completely monotone function on `(0, ∞)`.
 
 ## References
 
@@ -444,6 +447,28 @@ theorem isCondPosDef_of_completelyMonotone (φ : ℝ → ℝ) (m : ℕ) (hφ : C
   by_contra hp0
   exact (mul_pos (Real.exp_pos _)
     (radialForm_expRemainder_pos hc hc0 (pos_of_ne_zero hp0))).ne' hp
+
+/-- Micchelli's theorem for a function whose `m`-th derivative is known on `(0, ∞)`: it suffices
+that `(-1) ^ m` times it is completely monotone and nonconstant on `(0, ∞)`. -/
+theorem isCondPosDef_of_iteratedDeriv_eq {ψ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Ici 0)) (hs : ContDiffOn ℝ m φ (Ioi 0))
+    (hψ : IsCompletelyMonotoneOnIoi ψ)
+    (h : ∀ t, 0 < t → (-1) ^ m * iteratedDeriv m φ t = ψ t)
+    (hne : ∃ a b, 0 < a ∧ 0 < b ∧ ψ a ≠ ψ b) :
+    IsCondPosDef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2) := by
+  refine isCondPosDef_of_completelyMonotone φ m hφ hs (hψ.congr fun t ht ↦ h t ht) ?_ d
+  rintro ⟨p, hp, hφp⟩
+  -- The `m`-th derivative of a polynomial of degree at most `m` is constant.
+  have hconst (t : ℝ) (ht : 0 < t) : ψ t = (-1) ^ m * (Polynomial.derivative^[m] p).coeff 0 := by
+    have hev : φ =ᶠ[𝓝 t] p.eval :=
+      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun s hs ↦ hφp (Ioi_subset_Ici_self hs)
+    have hdeg : (Polynomial.derivative^[m] p).natDegree ≤ 0 :=
+      (p.natDegree_iterate_derivative m).trans (by omega)
+    rw [← h t ht, hev.iteratedDeriv_eq m, p.iteratedDeriv,
+      Polynomial.eq_C_of_natDegree_le_zero hdeg]
+    simp
+  obtain ⟨a, b, ha, hb, hab⟩ := hne
+  exact hab ((hconst a ha).trans (hconst b hb).symm)
 
 end Micchelli
 
