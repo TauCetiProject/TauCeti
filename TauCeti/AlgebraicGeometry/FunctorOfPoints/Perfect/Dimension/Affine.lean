@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
-import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import Mathlib.RingTheory.KrullDimension.Polynomial
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 
@@ -93,7 +93,8 @@ end Points
 variable {k : Type u} [Field k] [CharP k p] {B : CommAlgCat.{w} k}
 
 /-- An extension field `κ` of `k` has a perfect extension field `K` which is `p`-radical over it, so
-that both have the same transcendence degree over `k`. -/
+that both have the same transcendence degree over `k`. This is `trdeg_eq_of_isAlgebraic_top` for the
+perfect closure of `κ`, as an object of the category of perfect `k`-algebras. -/
 private theorem exists_isPRadical_trdeg_eq (κ : Type w) [Field κ] [Algebra k κ] :
     ∃ (K : PerfectFpAlgCat.{w} p k) (_ : IsField K.obj) (i : κ →ₐ[k] K.obj),
       IsPRadical (i : κ →+* K.obj) p ∧ Algebra.trdeg k K.obj = Algebra.trdeg k κ := by
@@ -108,7 +109,7 @@ private theorem exists_isPRadical_trdeg_eq (κ : Type w) [Field κ] [Algebra k �
     (Algebra.isIntegral_def.2 (IsPRadical.isIntegral i p)).isAlgebraic
   refine ⟨⟨of k K, isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing K p),
     CharP.cast_eq_zero K p⟩⟩, Field.toIsField K, IsScalarTower.toAlgHom k _ K, hi, ?_⟩
-  exact (trdeg_add_eq k κ (A := K)).symm.trans (by rw [trdeg_eq_zero (R := κ), add_zero])
+  exact (trdeg_eq_of_isAlgebraic_top (S := κ) (A := K)).symm
 
 /-- Every prime ideal `P` of `B` is the kernel of a map from `B` to a perfect field `K` with the
 transcendence degree of the residue field of `P`, through which all maps from `B` to perfect fields
