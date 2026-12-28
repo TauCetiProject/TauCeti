@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -192,11 +191,8 @@ theorem ofGLIntertwiner_apply (v : n → A) :
 @[simp]
 theorem ofGLIntertwiner_symm_apply (v : n → A) :
     (a.ofGLIntertwiner h).symm v = (a⁻¹).val *ᵥ v := by
-  have hi : Function.Injective (a.ofGLIntertwiner h) :=
-    (a.ofGLIntertwiner h).injective
-  apply hi
-  rw [Representation.Equiv.apply_symm_apply, ofGLIntertwiner_apply]
-  exact (mulVec_inv_mulVec a v).symm
+  rw [← TauCeti.matrixGeneralLinearEquiv_apply a⁻¹ v, map_inv]
+  rfl
 
 @[simp]
 theorem ofGLIntertwiner_toLinearMap :
@@ -256,6 +252,11 @@ theorem adRepresentation_apply (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
 theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
   (rfl)
+
+/-- Each `g` acts multiplicatively in the adjoint representation. -/
+theorem adRepresentation_apply_mul (ρ : G →* GL n A) (g : G) (X Y : Matrix n n A) :
+    adRepresentation ρ g (X * Y) = adRepresentation ρ g X * adRepresentation ρ g Y :=
+  map_mul (GeneralLinearGroup.innerAut (ρ g)) X Y
 
 theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by

@@ -106,9 +106,9 @@ variable {E HM : Type} {V₀ V₁ V ι : Type*} [NormedAddCommGroup E] [NormedSp
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Ja Jb : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -212,9 +212,19 @@ theorem finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (hω : ω
     hω.exists_forall_norm_setIntegral_plumbedPerturbation_single_inf_le_of_floer
       (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property) hq hH hHs hJa hJat
       hJb hJbt hJJb hJJa hJe hiso E₀
-  exact SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
-    hend₀ hend₁ hend hc₀ hc₁ h C C₀ C₁
-    (fun φ i ↦ hC φ (L i) (hL i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) D₀ D₁ hD₀ hD₁
+  refine SphericalCapClass.finite_range_pantsGlue_mk_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C C₀ C₁ (fun φ i ↦ .of_forall
+      (hC φ (L i) (hL i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) D₀ D₁ hD₀ hD₁
+  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₀ i
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend₁ i
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) (by decide)) hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp))) hξ hp ht hs hv⟩
 
 /-- Auxiliary form of
 `finite_setOf_pantsGlue_plumbedPerturbation_single_inf_zero_vsub_area_lt_of_floer` for both inputs:

@@ -232,6 +232,9 @@ theorem MulAction.mk_eq_iff_mem_orbit_out {y : X} {ω : MulAction.orbitRel.Quoti
 
 /-- **Every point of an orbit is a translate of its chosen representative.** This is Mathlib's
 `MulAction.orbitRel.Quotient.orbit_eq_orbit_out` in existential form. -/
+@[to_additive AddAction.exists_vadd_out_eq /-- **Every point of an orbit is a translate of its
+chosen representative.** This is Mathlib's `AddAction.orbitRel.Quotient.orbit_eq_orbit_out` in
+existential form. -/]
 lemma MulAction.exists_smul_out_eq {y : X} {ω : MulAction.orbitRel.Quotient G X}
     (h : (Quotient.mk'' y : MulAction.orbitRel.Quotient G X) = ω) : ∃ g : G, g • ω.out = y :=
   MulAction.mem_orbit_iff.1 <| MulAction.mk_eq_iff_mem_orbit_out.1 h
