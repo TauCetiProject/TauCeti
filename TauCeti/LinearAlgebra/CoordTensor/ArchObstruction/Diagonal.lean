@@ -27,7 +27,8 @@ inequality at a matrix (`TauCeti.IsLocalPrice.heightInequality_ofMatrix`):
   `H(diag(c)) = W {a, b} · log₂ r` (`TauCeti.IsLocalPrice.apply_diagonal_of_trivial`,
   `TauCeti.IsLocalPrice.apply_ofMatrix_of_trivial`), and the two widths agree;
 * it does not raise the archimedean size, since the nonzero coordinates of the contracted tensor
-  are coordinates of `D_S(c)` (`TauCeti.arch_comp_le`);
+  are coordinates of `D_S(c)`
+  (`TauCeti.CoordTensor.exists_injective_coeff_pad_diagonal_eq_comp`, `TauCeti.arch_comp_le`);
 * its matrices have entries `0` and `1`, so the height inequality passes along it
   (`TauCeti.IsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec`), as does
   padding (`TauCeti.HeightInequality.pad`).
@@ -52,63 +53,6 @@ open CoordTensor NumberField Real
 variable {K X : Type*} [Field K] [NumberField K] [DecidableEq K] [DecidableEq X]
   {W : Finset X → ℝ} {H : (S : Finset X) → CoordTensor K S → WithBot ℝ} {S : Finset X} {a b : X}
 
-omit [DecidableEq K] in
-/-- **Padding a diagonal tensor does not raise its archimedean size.** At two sites `a ≠ b` of
-`S`, the diagonal tensor with diagonal `c` on `{a, b}`, padded to `S`, has at most the
-archimedean size of the diagonal tensor with diagonal `c` on `S`: an index tuple of the padded
-tensor is read, injectively, as one of the diagonal tensor on `S`, since the padded tensor has
-one index at the sites of `S` other than `a` and `b`. -/
-private theorem arch_coeff_pad_diagonal_le (hab : a ≠ b) (hsub : ({a, b} : Finset X) ⊆ S) {q : ℕ}
-    {c : Fin q → K} (h0 : (pad hsub (diagonal (fun _ => q) c)).coeff ≠ 0) :
-    arch (pad hsub (diagonal (fun _ => q) c)).coeff ≤
-      arch (diagonal (fun _ : S => q) c).coeff := by
-  have ha : a ∈ S := hsub (by simp)
-  have hb : b ∈ S := hsub (by simp)
-  have hdimU (s : S) (hs : (s : X) ∈ ({a, b} : Finset X)) :
-      (pad hsub (diagonal (fun _ => q) c)).dim s = q := by
-    rw [dim_pad_of_mem hsub _ hs, dim_diagonal]
-  have hdimT (s : S) : (diagonal (fun _ : S => q) c).dim s = q := congrFun (dim_diagonal c) s
-  set e : (∀ s : S, Fin ((pad hsub (diagonal (fun _ => q) c)).dim s)) →
-      ∀ s : S, Fin ((diagonal (fun _ : S => q) c).dim s) :=
-    fun x s => if (s : X) = b then
-        Fin.cast ((hdimU ⟨b, hb⟩ (by simp)).trans (hdimT s).symm) (x ⟨b, hb⟩)
-      else Fin.cast ((hdimU ⟨a, ha⟩ (by simp)).trans (hdimT s).symm) (x ⟨a, ha⟩) with he
-  -- Outside `{a, b}` the padded tensor has one index, so `e` loses nothing.
-  have hinj : Function.Injective e := by
-    intro x y hxy
-    funext s
-    by_cases hs : (s : X) = b
-    · have hb' := congrFun hxy ⟨b, hb⟩
-      simp only [he, ite_true] at hb'
-      have hsb : (⟨b, hb⟩ : S) = s := Subtype.ext hs.symm
-      rw [← hsb]
-      exact Fin.ext (by simpa using congrArg Fin.val hb')
-    · by_cases hsa : (s : X) = a
-      · have ha' := congrFun hxy ⟨a, ha⟩
-        simp only [he, hab, ite_false] at ha'
-        have hsa' : (⟨a, ha⟩ : S) = s := Subtype.ext hsa.symm
-        rw [← hsa']
-        exact Fin.ext (by simpa using congrArg Fin.val ha')
-      · have h1 : (pad hsub (diagonal (fun _ => q) c)).dim s = 1 :=
-          dim_pad_of_notMem hsub _ (by simp [hs, hsa])
-        exact Fin.ext (by have := (x s).isLt.trans_eq h1; have := (y s).isLt.trans_eq h1; omega)
-  have hcoeff : (pad hsub (diagonal (fun _ => q) c)).coeff =
-      (diagonal (fun _ : S => q) c).coeff ∘ e := by
-    funext x
-    rw [Function.comp_apply, coeff_pad, coeff_diagonal, coeff_diagonal]
-    refine Finset.sum_congr rfl fun j _ => if_congr ⟨fun hx s => ?_, fun hx s => ?_⟩ rfl rfl
-    · by_cases hs : (s : X) = b
-      · simpa [he, hs] using hx ⟨b, by simp⟩
-      · simpa [he, hs] using hx ⟨a, by simp⟩
-    · rcases Finset.mem_insert.1 s.property with hs | hs
-      · rw [(Subtype.ext hs : s = (⟨a, by simp⟩ : ({a, b} : Finset X)))]
-        simpa [he, hab] using hx ⟨a, ha⟩
-      · rw [(Subtype.ext (Finset.mem_singleton.1 hs) :
-          s = (⟨b, by simp⟩ : ({a, b} : Finset X)))]
-        simpa [he] using hx ⟨b, hb⟩
-  rw [hcoeff]
-  exact arch_comp_le hinj (hcoeff ▸ h0)
-
 namespace IsLocalPrice
 
 /-- **The height inequality at a diagonal tensor.** Let `H` be a local price for the trivial
@@ -131,9 +75,7 @@ theorem heightInequality_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H) 
     rw [Matrix.diagonal_apply]
     split_ifs
     exacts [hci i, isIntegral_zero]
-  have hM0 : Matrix.diagonal c ≠ 0 := by
-    obtain ⟨j, hj⟩ := Function.ne_iff.1 hc0
-    exact fun h => hj (by simpa using congrFun (congrFun h j) j)
+  have hM0 : Matrix.diagonal c ≠ 0 := Matrix.diagonal_eq_zero.not.2 hc0
   have hrank : (Matrix.diagonal c).rank = (Finset.univ.filter fun j => c j ≠ 0).card := by
     rw [Matrix.rank_diagonal, Fintype.card_subtype]
   have hdim : (ofMatrix hab (Matrix.diagonal c)).dim = fun _ => q :=
@@ -146,7 +88,8 @@ theorem heightInequality_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H) 
   have hpad : HeightInequality H S (pad hsub (diagonal (fun _ => q) c))
       (1 / 2 * logb 2 (Finset.univ.filter fun j => c j ≠ 0).card) := by
     rw [← hVdiag, ← hrank]
-    exact (hH.heightInequality_ofMatrix hab _ hMi hM0).pad hH.toIsFlexiblePrice.map_pad hsub
+    exact (hH.heightInequality_ofMatrix hab _ hMi hM0).pad hsub
+      (hH.toIsFlexiblePrice.map_pad hsub)
   -- Contracting the legs at the sites of `S` other than `a` and `b` with all-ones covectors.
   refine hH.toIsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec
     (A := fun s : S => Matrix.of fun i j =>
@@ -160,8 +103,11 @@ theorem heightInequality_diagonal (hH : IsLocalPrice AbsoluteValue.trivial W H) 
     rw [hH.toIsFlexiblePrice.map_pad, ← hVdiag, hH.apply_ofMatrix_of_trivial hab hM0, hrank,
       hH.apply_diagonal_of_trivial ⟨a, ha⟩ _ hc0 fun j _ _ => j.isLt, hW]
   · -- The nonzero coordinates of the contraction are coordinates of the diagonal tensor.
-    refine arch_coeff_pad_diagonal_le hab hsub fun h0 => hM0 ?_
-    exact (coeff_ofMatrix_eq_zero_iff hab _).1 (hVdiag ▸ (coeff_pad_eq_zero_iff hsub _).1 h0)
+    have h0 : (pad hsub (diagonal (fun _ => q) c)).coeff ≠ 0 := by
+      rwa [Ne, coeff_pad_eq_zero_iff, ← hVdiag, coeff_ofMatrix_eq_zero_iff]
+    obtain ⟨e, he, hcoeff⟩ := exists_injective_coeff_pad_diagonal_eq_comp hsub ⟨a, by simp⟩ c
+    rw [hcoeff] at h0 ⊢
+    exact arch_comp_le he h0
 
 end IsLocalPrice
 

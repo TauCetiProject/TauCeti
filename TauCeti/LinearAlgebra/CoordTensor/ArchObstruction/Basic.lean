@@ -73,7 +73,7 @@ for every algebraic extension `K` of `ℚ`.
   dimension `1`.
 * `TauCeti.IsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec`: the height
   inequality passes from a tensor `U` to a tensor `T` contracting to it by integral matrices, when
-  `U` has the same price and at most the archimedean size of `T`.
+  `U` is no cheaper than `T` and has at most the archimedean size of `T`.
 * `TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`: at an
   integral tensor of price `0`, no power `T^⊗k` with `k ≥ 1` is `E + Z` with `E` small at every
   infinite place and `Z` cheaper.
@@ -91,8 +91,7 @@ namespace TauCeti
 
 open CoordTensor NumberField Filter Real
 open IsDedekindDomain (HeightOneSpectrum)
-open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral
-  normalizedAbsValue_inl normAbs_pow_finrank)
+open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral normAbs_inl_le_iff)
 open scoped Matrix
 
 variable {K X : Type*} [Field K] [DecidableEq X]
@@ -214,42 +213,25 @@ theorem HeightInequality.mono {H : (S : Finset X) → CoordTensor K S → WithBo
   heightInequality_iff.mpr fun s β δ hδ hk => hc.trans (heightInequality_iff.mp h s β δ hδ hk)
 
 /-- **The height inequality passes to a padded tensor.** Padding a tensor with sites of dimension
-`1` changes neither the powers, through `TauCeti.CoordTensor.padEquiv`, nor the archimedean size,
-so the height inequality at `T` on `S` gives the height inequality at `pad h T` on `S' ⊇ S`. The
-only property of `H` used is its invariance under padding, which is one of the laws of a flexible
-price (`TauCeti.IsFlexiblePrice.map_pad`). -/
+`1` changes neither the powers, read through `TauCeti.CoordTensor.npowRecPadEquiv`, nor the
+archimedean size, so the height inequality at `T` on `S` gives the height inequality at `pad h T`
+on `S' ⊇ S`. The only property of `H` used is its invariance under padding from `S` to `S'`, which
+is one of the laws of a flexible price (`TauCeti.IsFlexiblePrice.map_pad`). -/
 theorem HeightInequality.pad {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
-    (hpad : ∀ {S S' : Finset X} (h : S ⊆ S') (T : CoordTensor K S),
-      H S' (CoordTensor.pad h T) = H S T)
-    {S S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {c : ℝ}
-    (hT : HeightInequality H S T c) : HeightInequality H S' (CoordTensor.pad h T) c := by
+    {S S' : Finset X} (h : S ⊆ S')
+    (hpad : ∀ T : CoordTensor K S, H S' (CoordTensor.pad h T) = H S T)
+    {T : CoordTensor K S} {c : ℝ} (hT : HeightInequality H S T c) :
+    HeightInequality H S' (CoordTensor.pad h T) c := by
   intro s β δ hδ hfreq
   have hcoeff : (CoordTensor.pad h T).coeff = T.coeff ∘ padEquiv h T := funext fun _ => coeff_pad ..
   rw [hcoeff, arch_comp_equiv]
   refine hT s β δ hδ (hfreq.mono fun k hk v hv => ?_)
   obtain ⟨Z, hZ, hZx⟩ := hk v hv
-  -- Read `Z` on the index tuples of `npowRec k T` through `npowRecPadEquiv`.
-  set e := npowRecPadEquiv h T k with he
-  -- `Z`, read on the index tuples of `pad h (npowRec k T)`, is a padded tensor on `S`.
-  set Z₀ : (∀ s, Fin ((CoordTensor.pad h (npowRec k T)).dim s)) → K := fun y =>
-    Z fun s => Fin.cast (congrFun (congrArg CoordTensor.dim (npowRec_pad h T k)) s).symm (y s)
-  have hcomp : Z ∘ e.symm = Z₀ ∘ (padEquiv h (npowRec k T)).symm :=
-    funext fun y => congrArg Z (funext fun s => npowRecPadEquiv_symm_apply h T k y s)
-  have hten : CoordTensor.pad h ⟨(npowRec k T).dim, Z ∘ e.symm⟩ =
-      ⟨(npowRec k (CoordTensor.pad h T)).dim, Z⟩ := by
-    refine Eq.trans ?_ (CoordTensor.ext (congrArg CoordTensor.dim (npowRec_pad h T k)).symm
-      fun x => congrArg Z (funext fun s => Fin.ext rfl) :
-      (⟨_, Z₀⟩ : CoordTensor K S') = ⟨(npowRec k (CoordTensor.pad h T)).dim, Z⟩)
-    rw [hcomp]
-    exact pad_mk_comp_padEquiv_symm h (npowRec k T) Z₀
-  refine ⟨Z ∘ e.symm, ?_, fun x => ?_⟩
-  · calc H S ⟨_, Z ∘ e.symm⟩ + ((k * δ : ℝ) : WithBot ℝ)
-        = H S' ⟨_, Z⟩ + ((k * δ : ℝ) : WithBot ℝ) := by rw [← hpad h, hten]
-      _ ≤ k • H S' (CoordTensor.pad h T) := hZ
-      _ = k • H S T := by rw [hpad]
-  · rw [show (npowRec k T).coeff x = (npowRec k (CoordTensor.pad h T)).coeff (e.symm x) by
-      rw [coeff_npowRec_pad, he, Equiv.apply_symm_apply]]
-    exact hZx _
+  -- Read `Z` on the index tuples of `npowRec k T`; its padding is `Z`.
+  refine ⟨Z ∘ (npowRecPadEquiv h T k).symm, ?_, fun x => ?_⟩
+  · rwa [← hpad, ← hpad T, pad_mk_comp_npowRecPadEquiv_symm]
+  · simpa only [coeff_npowRec_pad, Equiv.apply_symm_apply, Function.comp_apply] using
+      hZx ((npowRecPadEquiv h T k).symm x)
 
 end Predicates
 
@@ -344,24 +326,14 @@ theorem heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec
     exact (add_le_add hmono le_rfl).trans (hZ.trans (nsmul_le_nsmul_right hHUT k))
   · -- At `v` the entries of `B` have absolute value at most `1`, and `|·|_v` is nonarchimedean.
     have hdiff : (npowRec k U).coeff x - (Matrix.kroneckerPi B *ᵥ Z) x =
-        Matrix.kroneckerPi B x ⬝ᵥ ((npowRec k T).coeff - Z) := by
-      rw [hBUT, ← Pi.sub_apply, ← Matrix.mulVec_sub]
-      rfl
-    have hna := HeightOneSpectrum.isNonarchimedean_adicAbv K v
-    have hpow {y : K} {t : ℝ} (hy : normAbs (.inl v) y ≤ t) :
-        HeightOneSpectrum.adicAbv K v y ≤ t ^ Module.finrank ℚ K := by
-      rw [← normalizedAbsValue_inl, ← normAbs_pow_finrank]
-      exact pow_le_pow_left₀ (GlobalNumberFields.normAbs_nonneg _ _) hy _
-    have hdot := (HeightOneSpectrum.adicAbv K v).apply_dotProduct_le_mul_of_isNonarchimedean hna
-      zero_le_one (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ (k * β v)) ^ Module.finrank ℚ K)
-      (y := Matrix.kroneckerPi B x) (x := (npowRec k T).coeff - Z)
-      (fun j => (hpow (normAbs_inl_le_one_of_isIntegral v (hBi x j))).trans_eq (one_pow _))
-      fun j => hpow (by rw [Pi.sub_apply]; exact hZx j)
-    rw [hdiff]
-    refine (pow_le_pow_iff_left₀ (GlobalNumberFields.normAbs_nonneg _ _) (by positivity)
-      (Module.finrank_pos (R := ℚ) (M := K)).ne').1 ?_
-    rw [normAbs_pow_finrank, normalizedAbsValue_inl]
-    exact hdot.trans_eq (one_mul _)
+        (Matrix.kroneckerPi B).row x ⬝ᵥ ((npowRec k T).coeff - Z) := by
+      rw [hBUT, ← Pi.sub_apply, ← Matrix.mulVec_sub, Matrix.mulVec_apply]
+    rw [hdiff, normAbs_inl_le_iff v (by positivity), ← one_mul (_ ^ _)]
+    refine (HeightOneSpectrum.adicAbv K v).apply_dotProduct_le_mul_of_isNonarchimedean
+      (HeightOneSpectrum.isNonarchimedean_adicAbv K v) zero_le_one (by positivity) (fun j => ?_)
+      fun j => (normAbs_inl_le_iff v (by positivity)).1 (hZx j)
+    simpa only [Matrix.row_apply, one_pow] using
+      (normAbs_inl_le_iff v zero_le_one).1 (normAbs_inl_le_one_of_isIntegral v (hBi x j))
 
 /-- A flexible price `H` for the trivial absolute value of a number field satisfies the height
 inequality at every tensor `T` with entries in the ring of integers and `H(T) = 0`. -/

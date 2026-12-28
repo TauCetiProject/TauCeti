@@ -77,6 +77,8 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
   `TauCeti.CoordTensor.isIntegralRestriction_pad_diagonal`: a diagonal tensor on `S`, padded to
   `S' ⊇ S`, is read off the diagonal tensor on `S'` by matrices with entries `0` and `1`, and so
   is an integral restriction of it.
+* `TauCeti.CoordTensor.exists_injective_coeff_pad_diagonal_eq_comp`: for nonempty `S`, the
+  coordinates of that padded tensor are distinct coordinates of the diagonal tensor on `S'`.
 * `TauCeti.CoordTensor.isIntegralRestriction_diagonal_union`: a diagonal tensor on `S₁ ∪ S₂`, for
   `S₁` and `S₂` that meet, is an integral restriction of the product of diagonal tensors on `S₁`
   and on `S₂`.
@@ -268,6 +270,26 @@ theorem coeff_diagonal_eq_ite [Fintype ι] {q : ℕ} (c : Fin q → K) (s₀ : �
   split_ifs with hx
   · exact coeff_diagonal_of_forall_eq c hx
   · exact coeff_diagonal_eq_zero c fun j hj => hx fun s => (hj s).trans (hj s₀).symm
+
+/-- **A padded diagonal tensor is a subfamily of a diagonal tensor.** For `S ⊆ S'` with `S`
+nonempty, the coordinates of the diagonal tensor with diagonal `c` on `S`, padded to `S'`, are
+coordinates of the diagonal tensor with diagonal `c` on `S'`, at distinct index tuples: the padded
+tensor has one index at the sites of `S' \ S`, and there one repeats the index of a site of `S`. -/
+theorem exists_injective_coeff_pad_diagonal_eq_comp {X : Type*} [DecidableEq X] {S S' : Finset X}
+    (h : S ⊆ S') (hS : S.Nonempty) {q : ℕ} (c : Fin q → K) :
+    ∃ e : (∀ s, Fin ((pad h (diagonal (fun _ => q) c)).dim s)) →
+        ∀ s, Fin ((diagonal (fun _ : S' => q) c).dim s),
+      Function.Injective e ∧
+        (pad h (diagonal (fun _ => q) c)).coeff = (diagonal (fun _ => q) c).coeff ∘ e := by
+  have : Nonempty S := hS.to_subtype
+  -- A map `σ` choosing a site of `S` for each site of `S'`, and hitting every site of `S`.
+  obtain ⟨σ, hσ⟩ : ∃ σ : S' → S, Function.Surjective σ :=
+    ⟨_, Function.invFun_surjective (Set.inclusion_injective h)⟩
+  refine ⟨fun x s => Fin.cast (by simp only [dim_diagonal]) (padEquiv h _ x (σ s)),
+    fun x y hxy => (padEquiv h _).injective (funext fun s => ?_), funext fun x => ?_⟩
+  · obtain ⟨t, rfl⟩ := hσ s
+    exact Fin.cast_injective _ (congrFun hxy t)
+  · simp only [Function.comp_apply, coeff_pad, coeff_diagonal, Fin.val_cast, hσ.forall]
 
 end AddCommMonoid
 
