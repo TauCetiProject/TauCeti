@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Exp
@@ -19,6 +18,9 @@ For an essentially bounded integrable function `f`, subtracting one makes
 `exp (t * f) - 1` integrable even on a space of infinite measure. Its integral is the
 cumulant generating function of a Poisson integral. Each positive-order derivative
 introduces the corresponding power of `f` as a weight on the exponential.
+
+Mathlib’s `hasDerivAt_integral_of_dominated_loc_of_deriv_le` justifies differentiation
+under the integral at each induction step, with a local bound proportional to `|f|`.
 -/
 
 public section
@@ -26,7 +28,7 @@ public section
 open Filter MeasureTheory Real
 open scoped Topology
 
-namespace TauCeti.MeasureTheory
+namespace MeasureTheory.Integrable
 
 /-- All positive-order derivatives of the integral of `exp (t * f) - 1` for an essentially
 bounded integrable `f`. No finiteness assumption on the underlying measure is needed. -/
@@ -72,4 +74,4 @@ theorem iteratedDeriv_integral_exp_mul_sub_one {X : Type*} [MeasurableSpace X]
       exact ⟨hd.1, hd.2.deriv⟩
   simpa only [F, zero_pow hn, sub_zero] using (key n t).2
 
-end TauCeti.MeasureTheory
+end MeasureTheory.Integrable

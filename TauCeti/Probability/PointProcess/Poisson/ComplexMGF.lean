@@ -6,28 +6,27 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Probability.Moments.ComplexMGF
-import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
-import TauCeti.MeasureTheory.Integral.Exp.BoundedIntegrand
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
 
 /-!
-# Exponential moments of bounded integrals against a Poisson random measure
+# Exponential moments of Poisson integrals with essentially bounded integrands
 
 Let `N` be a Poisson random measure with intensity `Λ` on a measurable space `X`, and let
-`f : X → ℝ` be measurable and bounded, with support of finite intensity. Then for every complex
+`f : X → ℝ` be integrable and essentially bounded with respect to `Λ`. Then for every complex
 `z` the random variable `exp (z ∫ f dN)` is integrable and
 
 `𝔼 exp (z ∫ f dN) = exp (∫ (exp (z f) - 1) dΛ)`.
 
 No σ-finiteness of `Λ` is needed. At `z = i u` this is the characteristic function and at real `z`
-the moment-generating function of `∫ f dN`. This finite-window formula is the input for the
-characteristic functional of a general integrand and for the second moment and the cumulants of
-`∫ f dN`, which follow from it by truncation and limits.
+the moment-generating function of `∫ f dN`. The formula applies even when the support
+of `f` has infinite intensity.
 
 ## Main results
 
@@ -36,17 +35,18 @@ characteristic functional of a general integrand and for the second moment and t
   measurable sets of finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_cexp_mul_integral`: integrability of
   `exp (z ∫ f dN)`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.complexMGF_integral`: the finite-window formula.
+* `TauCeti.Probability.IsPoissonRandomMeasure.complexMGF_integral`: the exponential formula.
 * `TauCeti.Probability.IsPoissonRandomMeasure.mgf_integral`: its real form
   `𝔼 exp (θ ∫ f dN) = exp (∫ (exp (θ f) - 1) dΛ)`.
 
 ## Implementation notes
 
 For a simple function the integral against `N ω` is a linear combination of independent Poisson
-counts, whose transform is a product of Poisson transforms. A bounded `f` is the pointwise limit
-of simple functions with the same bound vanishing outside the support of `f`; both sides then
-converge by dominated convergence, with the integrable bound `exp (|z| C N(S))` on the left, where
-`S` is the support of `f`.
+counts, whose transform is a product of Poisson transforms. As in
+`IsPoissonRandomMeasure.integral_cexp_integral`, simple approximants of finite-measure support
+can be dominated by `|f|`. The transform at twice the real part of the parameter controls the
+second moments of the exponentials, allowing `TauCeti.tendsto_integral_of_integral_norm_sq_le`
+to pass to the limit.
 
 ## References
 
@@ -146,86 +146,90 @@ theorem IsPoissonRandomMeasure.aestronglyMeasurable_cexp_mul_integral
     (hg.stronglyMeasurable.integral_kernel (κ := ⟨N, h.measurable⟩)).measurable
     ).aestronglyMeasurable
 
-/-- If measurable functions `s k`, uniformly bounded and vanishing outside a measurable set `S`
-of finite intensity, converge pointwise to `f`, then the complex moment-generating functions of
-`∫ s k dN` converge to that of `∫ f dN`. -/
-private theorem IsPoissonRandomMeasure.tendsto_complexMGF_integral
-    (h : IsPoissonRandomMeasure P N Λ) {f : X → ℝ} {s : ℕ → X → ℝ}
-    (hs : ∀ k, Measurable (s k)) {S : Set X} (hS : MeasurableSet S) (hΛS : Λ S < ∞) {c : ℝ}
-    (hsc : ∀ k x, |s k x| ≤ c) (hsS : ∀ k, support (s k) ⊆ S)
-    (hlim : ∀ x, Tendsto (fun k ↦ s k x) atTop (𝓝 (f x))) (z : ℂ) :
-    Tendsto (fun k ↦ complexMGF (fun ω ↦ ∫ x, s k x ∂N ω) P z) atTop
-      (𝓝 (complexMGF (fun ω ↦ ∫ x, f x ∂N ω) P z)) := by
-  refine tendsto_integral_of_dominated_convergence
-    (fun ω ↦ Real.exp (‖z‖ * c * (N ω S).toReal))
-    (fun k ↦ h.aestronglyMeasurable_cexp_mul_integral (hs k) z)
-    ((h.hasLaw_toReal hS hΛS).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * c))
-    (fun k ↦ ?_) ?_
-  · filter_upwards [h.ae_lt_top hS hΛS] with ω hω
-    exact MeasureTheory.norm_cexp_mul_integral_le hω (hsc k) (hsS k) z
-  · -- Where `N(S)` is finite, `∫ s k dN → ∫ f dN` by bounded convergence against `N ω`.
-    filter_upwards [h.ae_lt_top hS hΛS] with ω hω
-    exact ((continuous_ofReal.tendsto _).const_mul z).cexp.comp
-      (MeasureTheory.tendsto_integral_of_norm_le_of_support_subset
-        (fun k ↦ (hs k).aestronglyMeasurable) hω
-        (fun k x ↦ (Real.norm_eq_abs _).trans_le (hsc k x)) hsS (.of_forall hlim))
-
 variable {f : X → ℝ} {C : ℝ}
 
-/-- For a measurable `f` bounded by `C` whose support has finite intensity, `exp (z ∫ f dN)` is
-integrable for every complex `z`. -/
-theorem IsPoissonRandomMeasure.integrable_cexp_mul_integral (h : IsPoissonRandomMeasure P N Λ)
-    (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hsupp : Λ (support f) < ∞) (z : ℂ) :
-    Integrable (fun ω ↦ cexp (z * ∫ x, f x ∂N ω)) P := by
-  have hS : MeasurableSet (support f) := measurableSet_support hf
-  refine Integrable.mono'
-    ((h.hasLaw_toReal hS hsupp).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * C))
-    (h.aestronglyMeasurable_cexp_mul_integral hf z) ?_
-  filter_upwards [h.ae_lt_top hS hsupp] with ω hω
-  exact MeasureTheory.norm_cexp_mul_integral_le hω hC subset_rfl z
-
-/-- **The finite-window formula.** For a Poisson random measure `N` with intensity `Λ` and a
-measurable `f` bounded by `C` whose support has finite intensity, the complex moment-generating
-function of `∫ f dN` is `z ↦ exp (∫ (exp (z f) - 1) dΛ)`. No σ-finiteness of `Λ` is needed. -/
+/-- The complex moment-generating function of a Poisson integral of an essentially bounded
+integrable function. Its support may have infinite intensity. -/
 theorem IsPoissonRandomMeasure.complexMGF_integral (h : IsPoissonRandomMeasure P N Λ)
-    (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hsupp : Λ (support f) < ∞) (z : ℂ) :
+    (hf : Integrable f Λ) (hC : ∀ᵐ x ∂Λ, |f x| ≤ C) (z : ℂ) :
     complexMGF (fun ω ↦ ∫ x, f x ∂N ω) P z = cexp (∫ x, (cexp (z * f x) - 1) ∂Λ) := by
-  have hS : MeasurableSet (support f) := measurableSet_support hf
-  obtain ⟨s, hnorm, hlim⟩ := hf.stronglyMeasurable.exists_simpleFunc_norm_le
-  have hsC (k : ℕ) (x : X) : |s k x| ≤ C := by
-    have := hnorm k x
-    rw [Real.norm_eq_abs, Real.norm_eq_abs] at this
-    exact this.trans (hC x)
-  have hsS (k : ℕ) : support (s k) ⊆ support f := fun x hx hfx ↦
-    hx (by simpa [hfx] using hnorm k x)
-  have hk (k : ℕ) := complexMGF_integral_simpleFunc h (s k)
-    ((measure_mono (hsS k)).trans_lt hsupp) z
-  refine tendsto_nhds_unique (h.tendsto_complexMGF_integral (fun k ↦ (s k).measurable) hS hsupp
-    hsC hsS hlim z) ?_
-  simp_rw [hk]
-  exact (continuous_exp.tendsto _).comp (MeasureTheory.tendsto_integral_cexp_mul_sub_one
-    (fun k ↦ (s k).aestronglyMeasurable) hsupp hsC hsS (.of_forall hlim) z)
+  have := h.isProbabilityMeasure
+  obtain ⟨s, hs, hlim⟩ := hf.aefinStronglyMeasurable.exists_simpleFunc_norm_le
+  let Y (k : ℕ) (ω : Ω) := ∫ x, s k x ∂N ω
+  have heq (k : ℕ) (u : ℂ) : complexMGF (Y k) P u = cexp (∫ x, (cexp (u * s k x) - 1) ∂Λ) :=
+    complexMGF_integral_simpleFunc h (s k) (hs k) u
+  have hmgf (u : ℂ) : Tendsto (fun k ↦ complexMGF (Y k) P u) atTop
+      (𝓝 (cexp (∫ x, (cexp (u * f x) - 1) ∂Λ))) := by
+    simp_rw [heq]
+    refine Tendsto.cexp (tendsto_integral_of_dominated_convergence
+      (fun x ↦ ‖u‖ * ‖f x‖ * Real.exp (‖u‖ * C)) (fun k ↦ ?_)
+      ((hf.norm.const_mul _).mul_const _) (fun k ↦ ?_) ?_)
+    · exact (by fun_prop : Continuous fun y : ℝ ↦ cexp (u * y) - 1
+        ).comp_aestronglyMeasurable (s k).aestronglyMeasurable
+    · filter_upwards [hlim, hC] with x hx hCx
+      rw [Complex.exp_eq_exp_ℂ]
+      refine (TauCeti.norm_exp_sub_one_le _).trans ((le_abs_self _).trans
+        (abs_exp_sub_one_le_mul_exp ?_ ?_))
+      · rw [abs_norm, norm_mul, norm_real]
+        exact mul_le_mul_of_nonneg_left (hx.1 k) (norm_nonneg u)
+      · rw [abs_norm, norm_mul, norm_real]
+        exact mul_le_mul_of_nonneg_left ((hx.1 k).trans hCx) (norm_nonneg u)
+    · exact hlim.mono fun x hx ↦
+        ((((continuous_ofReal.tendsto _).const_mul u).cexp).sub_const 1).comp hx.2
+  -- The squared modulus is a real exponential at twice the real part of z.
+  have hsq (y : ℝ) : ‖cexp (z * y)‖ ^ 2 = Real.exp (2 * z.re * y) := by
+    rw [norm_exp_mul_ofReal, sq, ← Real.exp_add, two_mul, add_mul]
+  have h₂ (k : ℕ) : MemLp (fun ω ↦ cexp (z * Y k ω)) 2 P := by
+    refine (memLp_two_iff_integrable_sq_norm
+      (h.aestronglyMeasurable_cexp_mul_integral (s k).measurable z)).mpr ?_
+    simp_rw [hsq]
+    apply Integrable.of_integral_ne_zero
+    rw [← mgf, ← Complex.ofReal_ne_zero, ← complexMGF_ofReal, heq]
+    exact Complex.exp_ne_zero _
+  obtain ⟨B, hB⟩ := (hmgf (2 * z.re : ℝ)).re.isBoundedUnder_le
+  rw [eventually_map] at hB
+  have hright := hmgf z
+  unfold complexMGF at hright ⊢
+  refine tendsto_nhds_unique (tendsto_integral_of_integral_norm_sq_le
+    (.of_forall h₂) (B := B) ?_
+    (tendstoInMeasure_of_tendsto_ae (fun k ↦ (h₂ k).aestronglyMeasurable) ?_)) hright
+  · filter_upwards [hB] with k hk
+    rw [RCLike.re_eq_complex_re, re_complexMGF_ofReal, mgf] at hk
+    simpa only [hsq] using hk
+  · filter_upwards [h.ae_integrable hf, h.ae_ae_of_ae hlim] with ω hω hlimω
+    exact ((continuous_ofReal.tendsto _).const_mul z).cexp.comp
+      (tendsto_integral_of_dominated_convergence (fun x ↦ ‖f x‖)
+        (fun k ↦ (s k).aestronglyMeasurable) hω.norm (fun k ↦ hlimω.mono fun _ hx ↦ hx.1 k)
+        (hlimω.mono fun _ hx ↦ hx.2))
 
-/-- **The finite-window formula, real form.** For a Poisson random measure `N` with intensity `Λ`
-and a measurable `f` bounded by `C` whose support has finite intensity, the moment-generating
-function of `∫ f dN` is `θ ↦ exp (∫ (exp (θ f) - 1) dΛ)`. -/
+/-- An essentially bounded integrable function gives a Poisson integral with integrable
+complex exponential at every complex parameter. -/
+theorem IsPoissonRandomMeasure.integrable_cexp_mul_integral (h : IsPoissonRandomMeasure P N Λ)
+    (hf : Integrable f Λ) (hC : ∀ᵐ x ∂Λ, |f x| ≤ C) (z : ℂ) :
+    Integrable (fun ω ↦ cexp (z * ∫ x, f x ∂N ω)) P := by
+  apply Integrable.of_integral_ne_zero
+  rw [← complexMGF, h.complexMGF_integral hf hC]
+  exact Complex.exp_ne_zero _
+
+/-- The real moment-generating function of a Poisson integral of an essentially bounded
+integrable function. -/
 theorem IsPoissonRandomMeasure.mgf_integral (h : IsPoissonRandomMeasure P N Λ)
-    (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hsupp : Λ (support f) < ∞) (θ : ℝ) :
+    (hf : Integrable f Λ) (hC : ∀ᵐ x ∂Λ, |f x| ≤ C) (θ : ℝ) :
     mgf (fun ω ↦ ∫ x, f x ∂N ω) P θ = Real.exp (∫ x, (Real.exp (θ * f x) - 1) ∂Λ) := by
-  have hc := h.complexMGF_integral hf hC hsupp θ
+  have hc := h.complexMGF_integral hf hC θ
   rw [complexMGF_ofReal] at hc
   apply Complex.ofReal_injective
   rw [hc, Complex.ofReal_exp, ← integral_complex_ofReal]
   congr 2 with x
   simp
 
-/-- For a measurable `f` bounded by `C` whose support has finite intensity, `exp (θ ∫ f dN)` is
-integrable for every real `θ`. -/
+/-- For an essentially bounded integrable `f`, the exponential `exp (θ ∫ f dN)` is integrable
+for every real `θ`. -/
 theorem IsPoissonRandomMeasure.integrable_exp_mul_integral (h : IsPoissonRandomMeasure P N Λ)
-    (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hsupp : Λ (support f) < ∞) (θ : ℝ) :
+    (hf : Integrable f Λ) (hC : ∀ᵐ x ∂Λ, |f x| ≤ C) (θ : ℝ) :
     Integrable (fun ω ↦ Real.exp (θ * ∫ x, f x ∂N ω)) P := by
   have := h.isProbabilityMeasure
-  rw [← mgf_pos_iff, h.mgf_integral hf hC hsupp]
+  rw [← mgf_pos_iff, h.mgf_integral hf hC]
   exact Real.exp_pos _
 
 end TauCeti.Probability

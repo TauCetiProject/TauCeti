@@ -54,7 +54,7 @@ A strongly measurable `f` with `∫ min (|f|, 1) dΛ < ∞` is finitely strongly
 (`MeasureTheory.StronglyMeasurable.finStronglyMeasurable_of_lintegral_min_eNorm_one_lt_top`), so
 it has simple approximants `sₖ` with support of finite intensity, converging pointwise to `f` with
 `|sₖ| ≤ |f|` (`MeasureTheory.FinStronglyMeasurable.exists_simpleFunc_norm_le`). Being simple,
-they are bounded, so the finite-window formula `IsPoissonRandomMeasure.complexMGF_integral`
+they are bounded and integrable, so `IsPoissonRandomMeasure.complexMGF_integral`
 applies to them. Since `f` is almost surely integrable against `N`
 (`IsPoissonRandomMeasure.integrable_dichotomy`), the left sides converge by dominated convergence
 twice, and the exponents on the right converge with the integrable bound `2 min (|f|, 1)`.
@@ -89,7 +89,9 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_stronglyMeasura
   have hk (k : ℕ) : ∫ ω, cexp (I * ∫ x, s k x ∂N ω) ∂P =
       cexp (∫ x, (cexp (I * s k x) - 1) ∂Λ) := by
     obtain ⟨C, hC⟩ := (s k).exists_forall_norm_le
-    have := h.complexMGF_integral (s k).measurable hC (hsupp k) I
+    have hi := SimpleFunc.integrable_iff_finMeasSupp.mpr
+      ((s k).finMeasSupp_iff_support.mpr (hsupp k))
+    have := h.complexMGF_integral hi (.of_forall hC) I
     rwa [complexMGF] at this
   -- The left sides converge: almost surely `f` is integrable against `N ω`, and then
   -- `∫ sₖ dN → ∫ f dN` by dominated convergence against `N ω`.
