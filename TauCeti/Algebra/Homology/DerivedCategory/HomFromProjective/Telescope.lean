@@ -20,7 +20,7 @@ boundedness assumption, `RHom_A(L, M) = 0` if and only if the telescope map
 `(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)` of `a` is bijective on every cohomology module `Hⁿ(M)`
 (`TauCeti.forall_singleFunctor_hom_eq_zero_iff_bijective_seqTelescope`). For the constant sequence
 `a = f`, with `L = A[1/f]`, this is the cohomological criterion for derived `f`-completeness
-(Stacks, Tag 091T).
+(Stacks, Tag 091P; see Tag 091U for completeness with respect to an ideal).
 
 ## Implementation notes
 
@@ -32,8 +32,8 @@ bijectivity of the telescope map.
 
 ## References
 
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N),
-  Lemma 15.93.1 (Tag 091P) and Proposition 15.93.5 (Tag 091T).
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N),
+  Lemma 15.94.1 (Tag 091P) and Lemma 15.94.6(2) (Tag 091U).
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, proof of
   Lemma B.2, for the case of the localization of `ℤ[q]` at all `q ^ m - 1`.
 -/

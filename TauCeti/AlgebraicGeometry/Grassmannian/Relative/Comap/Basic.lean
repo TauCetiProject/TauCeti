@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Comap
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Relative Grassmannians along a surjection
@@ -55,6 +56,9 @@ quotient.
   identity, and the construction is contravariantly functorial in epimorphisms.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isIso_grassmannianComap`: an isomorphism of modules
   induces an isomorphism.
+* `AlgebraicGeometry.Scheme.Modules.grassmannianComap_appₗ_hom_eq_schemeIsoOfLinearEquiv_hom`:
+  over an affine open, the closed immersion induced by the sections of an isomorphism `p` is the
+  isomorphism of Grassmannian schemes induced by the inverse of `p` on sections.
 
 ## References
 
@@ -210,3 +214,20 @@ theorem inv_grassmannianComap [IsIso p] :
   IsIso.inv_eq_of_hom_inv_id (by simp)
 
 end AlgebraicGeometry.Scheme.Modules.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}} {E E' : X.Modules} [E.IsQuasicoherent] [E'.IsQuasicoherent]
+
+/-- Over an affine open `U`, the closed immersion `G(k, Γ(E, U)) ⟶ G(k, Γ(E', U))` induced by the
+sections of an isomorphism `p : E' ≅ E` is the isomorphism of Grassmannian schemes induced by the
+inverse of the linear equivalence `Γ(E', U) ≃ Γ(E, U)` of sections. -/
+theorem grassmannianComap_appₗ_hom_eq_schemeIsoOfLinearEquiv_hom (p : E' ≅ E) {U : X.Opens}
+    (hU : IsAffineOpen U) (k : ℕ) :
+    (p.hom.appₗ U).grassmannianComap (p.hom.appₗ_surjective_of_epi_of_isAffineOpen U hU) k =
+      (Module.Grassmannian.schemeIsoOfLinearEquiv k (sectionsLinearEquiv p U).symm).hom := by
+  simpa using Module.Grassmannian.schemeIsoOfLinearEquiv_hom_comp_grassmannianComap (k := k)
+    (LinearEquiv.refl _ Γ(E, U)) (sectionsLinearEquiv p U).symm (p.hom.appₗ U)
+    (p.hom.appₗ_surjective_of_epi_of_isAffineOpen U hU) (LinearMap.ext fun s ↦ by simp)
+
+end AlgebraicGeometry.Scheme.Modules

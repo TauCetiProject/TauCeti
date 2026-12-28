@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Partition.Finpartition
+public import TauCeti.Order.Partition.Lattice
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -25,6 +26,8 @@ set are graded by the number of its points minus the number of parts.
 * `Finpartition.mergeParts`: the partition obtained by merging two parts.
 * `Finpartition.mergeParts_le_iff`: which partitions it refines.
 * `Finpartition.mem_part_mergeParts_iff`: which points of a finite set share a part after merging.
+* `Finpartition.mergeParts_sup_eq_mergeParts`: the join of `Q` with a partition obtained by merging
+  two parts of a refinement of `Q`.
 * `Finpartition.covBy_iff`: the covers of `P` are obtained by merging two distinct parts of `P`.
 * `Finpartition.covBy_iff_le_and_card`: they are the coarser partitions with one part fewer.
 
@@ -147,7 +150,7 @@ theorem covBy_iff : P ⋖ Q ↔ ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c �
 
 section Finset
 
-variable {α : Type*} [DecidableEq α] {s b c : Finset α} {P : Finpartition s} {x y : α}
+variable {α : Type*} [DecidableEq α] {s b c d e : Finset α} {P Q : Finpartition s} {x y : α}
 
 /-- After merging the parts `b` and `c` of a partition of a finite set, the part through a point of
 `b ∪ c` is `b ∪ c`. -/
@@ -171,6 +174,21 @@ theorem part_mergeParts_of_notMem (hb : b ∈ P.parts) (hc : c ∈ P.parts) (hx 
     (P.mergeParts hb hc).part x = P.part x := by
   ext y
   simp [hx]
+
+/-- Let `P` refine `Q`, and let `d` and `e` be the parts of `Q` containing the parts `b` and `c` of
+`P`. The join of `Q` with the partition obtained from `P` by merging `b` and `c` is obtained from
+`Q` by merging `d` and `e`. The parts `d` and `e` may be equal, and then the join is `Q`. -/
+theorem mergeParts_sup_eq_mergeParts (hPQ : P ≤ Q) (hb : b ∈ P.parts) (hc : c ∈ P.parts)
+    (hd : d ∈ Q.parts) (he : e ∈ Q.parts) (hbd : b ⊆ d) (hce : c ⊆ e) :
+    P.mergeParts hb hc ⊔ Q = Q.mergeParts hd he := by
+  refine le_antisymm (sup_le ((mergeParts_le_iff hb hc).2 ⟨hPQ.trans (le_mergeParts hd he), d ∪ e,
+    by simp, hbd.trans subset_union_left, hce.trans subset_union_right⟩) (le_mergeParts hd he)) ?_
+  obtain ⟨-, f, hf, hbf, hcf⟩ := (mergeParts_le_iff hb hc).1
+    (le_sup_left : P.mergeParts hb hc ≤ P.mergeParts hb hc ⊔ Q)
+  -- The part `f` of the join contains `b` and `c`, so it contains the parts `d` and `e` above them.
+  exact (mergeParts_le_iff hd he).2 ⟨le_sup_right, f, hf,
+    le_of_le_of_le_of_ne_bot le_sup_right hd hf hbd hbf (P.ne_bot hb),
+    le_of_le_of_le_of_ne_bot le_sup_right he hf hce hcf (P.ne_bot hc)⟩
 
 end Finset
 

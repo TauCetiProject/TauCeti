@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.TateNormalForm
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The moduli problem of Tate points
@@ -21,13 +22,16 @@ This problem is relatively representable over every base `B`
 the base changes `E_T` of `E` are represented by the Tate locus of `E`, the open subscheme of
 points `e` of `E` such that none of `e`, `2e` and `3e` lies on the zero section. As an open
 subscheme of `E`, the representing scheme is smooth of relative dimension one over `S`
-(`ModuliProblem.hasProperty_smoothOfRelativeDimension_tatePointRelRepData`), and it maps onto `S`
-as soon as `E` has a Tate point over `S` (`ModuliProblem.surjective_tatePointRelRepData_rep_hom`).
+(`ModuliProblem.hasProperty_smoothOfRelativeDimension_tatePointRelRepData`). It maps onto `S`
+(`ModuliProblem.hasProperty_surjective_tatePointRelRepData`), because every elliptic curve over a
+separably closed field has a Tate point (`EllipticCurveGeom.exists_isTatePoint`).
 
 The problem is also representable, by the universal Tate normal form over `B × Spec ℤ[a, b][Δ⁻¹]`
 (`ModuliProblem.tatePointRepresentableBy`, in the file of `Y₁(N)`). Comparing the two projections
-of the simultaneous problem of a naive `[Γ₁(N)]`-structure and a Tate point computes the relative
-dimension of the fine modular curve `Y₁(N)`.
+of the simultaneous problem of a Tate point and a structure of an étale moduli problem shows that
+the fine moduli scheme of the étale problem is smooth of relative dimension one
+(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`), for example the curve
+`Y₁(N)`.
 
 ## Main definitions
 
@@ -42,8 +46,8 @@ dimension of the fine modular curve `Y₁(N)`.
 
 * `ModuliProblem.hasProperty_smoothOfRelativeDimension_tatePointRelRepData`: the Tate point
   problem is smooth of relative dimension one over `Ell/B`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.surjective_tatePointRelRepData_rep_hom`: the
-  representing scheme over an elliptic curve with a Tate point maps onto the base.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_tatePointRelRepData`: the Tate
+  point problem is surjective over `Ell/B`.
 
 ## References
 
@@ -232,21 +236,17 @@ theorem hasProperty_smoothOfRelativeDimension_tatePointRelRepData :
   (RelRepData.hasProperty_iff _).mpr fun X ↦ inferInstanceAs
     (SmoothOfRelativeDimension (0 + 1) (X.curve.tateLocusOpens.ι ≫ X.curve.structureMap))
 
-/-- **The Tate locus covers the base if there is a Tate point.** If the curve of `X = (E/S)` has
-a Tate point over `S`, then the representing morphism of the Tate point problem over `X` is
-surjective: the Tate point passes through the Tate locus over every point of `S`. -/
-theorem surjective_tatePointRelRepData_rep_hom {P : 𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap}
-    (hP : X.curve.IsTatePoint P) : Surjective ((tatePointRelRepData B).rep X).hom := by
-  have hrange : Set.range P.left ⊆ Set.range X.curve.tateLocusOpens.ι := by
-    rw [Scheme.Opens.range_ι, coe_tateLocusOpens]
-    rintro _ ⟨s, rfl⟩
-    exact hP.mem_tateLocus s
-  -- `P` factors through the Tate locus by a section of its structure morphism
-  let l := IsOpenImmersion.lift X.curve.tateLocusOpens.ι P.left hrange
-  have hl : l ≫ (tateLocusOver X).hom = 𝟙 _ :=
-    (IsOpenImmersion.lift_fac_assoc _ _ _ _).trans (left_comp_structureMap P)
-  rw [tatePointRelRepData_rep]
-  exact ⟨fun s ↦ ⟨l s, (Scheme.Hom.comp_apply l _ s).symm.trans (by rw [hl]; rfl)⟩⟩
+/-- **The Tate point problem is surjective over `Ell/B`**: each representing morphism is surjective,
+because every elliptic curve over an algebraically closed field has a Tate point
+(`EllipticCurveGeom.exists_isTatePoint`). -/
+theorem hasProperty_surjective_tatePointRelRepData :
+    (tatePointRelRepData B).HasProperty @Surjective := by
+  refine (RelRepData.hasProperty_surjective_iff _).mpr fun X s ↦ ?_
+  obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (X.base.residueField s)))) := inferInstance
+  let T : Over X.base := Over.mk (X.base.fromSpecAlgebraicClosure s)
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition, the spectrum of a field
+  obtain ⟨P, hP⟩ := (X.baseChangeFunctor.obj T).curve.exists_isTatePoint
+  exact ⟨T, ⟨p, X.base.fromSpecAlgebraicClosure_apply s p⟩, ⟨(tatePointEquiv _).symm ⟨P, hP⟩⟩⟩
 
 end Representable
 

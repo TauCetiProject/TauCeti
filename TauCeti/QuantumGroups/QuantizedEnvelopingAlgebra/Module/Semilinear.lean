@@ -16,7 +16,9 @@ a `τ`-semilinear ring endomorphism of `U` with `σ(K_y) = K_(-y)` which maps `E
 left ideals they generate. This file proves that `x u_λ ↦ σ(x) u_λ` is a well-defined map of `V(λ)`.
 It is determined by its value on `u_λ` (`IrreducibleIntegrable.hom_ext`), and it preserves every
 weight space (`map_mem_weightSpace_of_semilinear`). Lusztig's and Kashiwara's bar maps of `U` have
-these properties.
+these properties. The left ideal is also preserved by `K`-linear endomorphisms which fix every
+`K_y` and map `Eᵢ` and the powers of `Fᵢ` into the left ideals they generate, such as Kashiwara's
+change of generators `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ`.
 
 ## Main definitions and results
 
@@ -24,6 +26,9 @@ these properties.
   `x u_λ ↦ σ(x) u_λ`, for a ring endomorphism `σ` preserving the left ideal which defines `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap`: a criterion for `σ` to
   preserve this ideal.
+* `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap_of_map_k`: the same for a
+  `K`-linear `σ` which fixes every `K_y` and maps `Eᵢ` and the powers of `Fᵢ` into the left ideals
+  they generate.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.semilinear_ext_of_f_smul`: a map of
   `V(λ)` which is semilinear over `K` is determined by its value on `u_λ` and by its behaviour
   under the `Fᵢ` on weight vectors.
@@ -46,11 +51,12 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 variable {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q}
 
-/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
-`τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the powers of `Fᵢ` into the left
-ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
-theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
-    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
+/-- A ring endomorphism of `U` which maps each relation `K_y - q^⟨λ, y⟩` into the left ideal
+defining `V(λ)`, and `Eᵢ` and the powers of `Fᵢ` into the left ideals they generate, preserves the
+left ideal defining `V(λ)`. -/
+private theorem span_integrableRelations_le_comap_of_forall
+    (hk : ∀ y, σ (k D q y - algebraMap K U (q ^ D.pairing lam y)) ∈
+      Submodule.span U (integrableRelations D q lam))
     (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
     (hf : ∀ i n, σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
     Submodule.span U (integrableRelations D q lam) ≤
@@ -60,10 +66,36 @@ theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
   have hle : Submodule.span U {x} ≤ Submodule.span U (integrableRelations D q lam) :=
     Submodule.span_mono (Set.singleton_subset_iff.2 hx)
   rcases mem_integrableRelations_iff.1 hx with ⟨y, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · simpa [hk, hc, hτ] using
-      Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam (-y))
+  · exact hk y
   · exact hle (he i)
   · exact hle (hf i _)
+
+/-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
+`τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the powers of `Fᵢ` into the left
+ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
+theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
+    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
+    (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
+    (hf : ∀ i n, σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    Submodule.span U (integrableRelations D q lam) ≤
+      (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap :=
+  span_integrableRelations_le_comap_of_forall (fun y => by
+    simpa [hk, hc, hτ] using
+      Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam (-y))) he hf
+
+/-- A ring endomorphism `σ` of `U` which fixes the scalars and every `K_y`, and maps `Eᵢ` and the
+powers of `Fᵢ` into the left ideals they generate, preserves the left ideal which defines `V(λ)`.
+Kashiwara's change of generators `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` and its inverse have these
+properties. -/
+theorem span_integrableRelations_le_comap_of_map_k {σ : U →+* U}
+    (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U c) (hk : ∀ y, σ (k D q y) = k D q y)
+    (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
+    (hf : ∀ i n, σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    Submodule.span U (integrableRelations D q lam) ≤
+      (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap :=
+  span_integrableRelations_le_comap_of_forall (fun y => by
+    simpa [hk, hc] using
+      Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam y)) he hf
 
 namespace IrreducibleIntegrable
 

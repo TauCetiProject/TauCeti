@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.RingTheory.PowerSeries.Additive
 import Mathlib.Data.Nat.Choose.Lucas
+import TauCeti.Algebra.Polynomial.XPow.Span
 
 /-!
 # Additive polynomials
@@ -192,17 +193,15 @@ when it is a `p`-polynomial: an `R`-linear combination of the powers `X ^ p ^ i`
 theorem aeval_C_X_add_Y_eq_iff_mem_span (p : ℕ) [Fact p.Prime] (hR : (p : R) = 0) {f : R[X]} :
     aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔
       f ∈ Submodule.span R (Set.range fun i => (X : R[X]) ^ p ^ i) := by
-  have hspan : Submodule.span R (Set.range fun i => (X : R[X]) ^ p ^ i) =
-      AddMonoidAlgebra.supported R R (Set.range (p ^ ·)) := by
-    rw [AddMonoidAlgebra.supported_eq_span_single, ← Set.range_comp]
-    simp [Function.comp_def, single_eq_monomial, X_pow_eq_monomial]
   -- The coefficient criterion is the one for `f` as a power series, whose prime-characteristic
   -- form is the support criterion `PowerSeries.subst_add_eq_iff_coeff_eq_zero`.
   have hseries := (PowerSeries.subst_add_eq_iff_constantCoeff_eq_zero_and_choose_mul_coeff_eq_zero
     (f : PowerSeries R)).symm.trans <|
       PowerSeries.subst_add_eq_iff_coeff_eq_zero (f : PowerSeries R) (Fact.out : p.Prime) hR
   simp only [coeff_coe, constantCoeff_coe, Nat.pos_iff_ne_zero] at hseries
-  rw [aeval_C_X_add_Y_eq_iff, hseries, hspan, AddMonoidAlgebra.mem_supported']
+  rw [aeval_C_X_add_Y_eq_iff, hseries, mem_span_range_X_pow_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [mem_support_iff, not_imp_comm]
   simp [eq_comm]
 
 end CommRing

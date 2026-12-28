@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.MeasureTheory.Measure.Prod.NullMeasurable
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
@@ -64,6 +65,8 @@ against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegr
 If the sections of an event of two independent variables have probability at most `b`, restricting
 to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
 (`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
+The probability of an event of two independent variables is the mean, over the first variable, of
+the probability of its section (`ProbabilityTheory.IndepFun.measureReal_preimage_eq_integral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -403,6 +406,21 @@ theorem setLIntegral_comp_le_mul_lintegral {Ω α β : Type*}
         gcongr
     _ = b * ∫⁻ ω, f (X ω) ∂P := by
         rw [lintegral_const_mul _ hf, lintegral_map' hf.aemeasurable hX]
+
+/-- The probability of an event of two independent random variables is the mean of the probability
+of its section at the first variable. The section is measured under the law of the second
+variable. -/
+theorem measureReal_preimage_eq_integral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : NullMeasurableSet s ((P.map X).prod (P.map Y))) :
+    P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) = ∫ ω, (P.map Y).real (Prod.mk (X ω) ⁻¹' s) ∂P := by
+  have hprod := hXY.map_prod_eq_prod_map_map hX hY
+  have hm := hs.aemeasurable_measure_prodMk_left
+  rw [measureReal_def, ← Measure.map_apply₀ (hX.prodMk hY) (hprod ▸ hs), hprod,
+    Measure.prod_apply₀ hs, lintegral_map' hm hX]
+  exact (integral_toReal (hm.comp_aemeasurable hX) (.of_forall fun _ ↦ measure_lt_top _ _)).symm
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/

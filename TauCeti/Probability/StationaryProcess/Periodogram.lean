@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.StationaryProcess.SpectralMeasure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.Multiplier.Measure
-import TauCeti.Analysis.Fourier.PeriodicSinc
 import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Lp

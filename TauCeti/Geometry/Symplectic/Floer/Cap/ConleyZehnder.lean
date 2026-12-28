@@ -40,9 +40,9 @@ loop is a symplectic frame along it
 (`TauCeti.Floer.IsSmoothBasedCap.isSymplecticFrame_apply_zero`).
 
 The proof combines three facts. Along `γ` the two frames differ by a loop `k` of unitary maps of
-the model `G`. The index read in the second frame is the index read in the first plus twice the
-Maslov index of `k⁻¹` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`). The
-Maslov index of a loop of unitary maps is minus the winding number of its complex determinant
+the model `G`. The index read in the second frame is the index read in the first minus twice the
+Maslov index of `k⁻¹` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`). The
+Maslov index of a loop of unitary maps is the winding number of its complex determinant
 (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`), and the winding
 number of the determinant of `k` is minus the first Chern number of the sphere glued from the two
 caps, by clutching

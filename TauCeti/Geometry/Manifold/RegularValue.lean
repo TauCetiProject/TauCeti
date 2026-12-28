@@ -30,9 +30,9 @@ Lindelöf real manifold to a real manifold, both modelled on finite-dimensional 
 dimension and of class at least `C¹`, are dense.
 
 Read in the extended charts at arbitrary points `x₀` and `y₀` whose sources contain `x` and
-`f x`, the point `x` is regular exactly when the Fréchet derivative of the coordinate expression
-of `f` within `range I` is surjective. This is how flat statements about critical points transfer
-to manifolds, including manifolds with boundary or corners.
+`f x`, a point `x` at which `f` is continuous is regular exactly when the Fréchet derivative of the
+coordinate expression of `f` within `range I` is surjective. This is how flat statements about
+critical points transfer to manifolds, including manifolds with boundary or corners.
 
 ## Main definitions
 

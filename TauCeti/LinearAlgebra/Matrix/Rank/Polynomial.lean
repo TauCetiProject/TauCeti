@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.Basic
+import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
 /-!
@@ -14,7 +15,9 @@ import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
 A matrix of multivariate polynomials gives a matrix over the coefficient field at each
 parameter. The locus where its rank is at least a prescribed integer is polynomial Zariski
-open. Over an infinite field, every nonempty such locus is dense.
+open. Over an infinite field, every nonempty such locus is dense, and the rank at a point over an
+extension field is at most the rank at some point over the coefficient field
+(`Matrix.exists_rank_map_aeval_le`).
 
 For finitely many polynomial matrix families, all their individually attained rank maxima
 are attained simultaneously on an open dense set. Moreover, one nonzero polynomial has its
@@ -88,6 +91,23 @@ theorem dense_polynomialTopology_le_rank_map_eval (P : Matrix m n (MvPolynomial 
   let := polynomialTopology σ K
   have := irreducibleSpace_polynomialTopology (σ := σ) (R := K)
   exact (P.isOpen_polynomialTopology_le_rank_map_eval r).dense ⟨x₀, hx₀⟩
+
+/-- **Extending the field does not raise the generic rank.** Over an infinite field `K`, the rank of
+a matrix of polynomials at a point with coordinates in an extension field `A` is at most its rank
+at some point with coordinates in `K`. -/
+theorem exists_rank_map_aeval_le {A : Type*} [Field A] [Algebra K A]
+    (P : Matrix m n (MvPolynomial σ K)) (a : σ → A) :
+    ∃ x : σ → K, (P.map (aeval a)).rank ≤ (P.map (eval x)).rank := by
+  classical
+  obtain ⟨r, c, hrc⟩ := le_rank_iff_exists_det_submatrix_ne_zero.1 (P.map (aeval a)).rank.le_refl
+  rw [submatrix_map, ← AlgHom.mapMatrix_apply, ← AlgHom.map_det] at hrc
+  -- A minor that is nonzero at `a` is a nonzero polynomial, so it is nonzero at a point over `K`.
+  obtain ⟨x, hx⟩ : ∃ x, eval x (P.submatrix r c).det ≠ 0 := by
+    by_contra! h
+    have h0 : (P.submatrix r c).det = 0 := MvPolynomial.funext fun x ↦ by rw [h, map_zero]
+    exact hrc (by rw [h0, map_zero])
+  exact ⟨x, le_rank_iff_exists_det_submatrix_ne_zero.2
+    ⟨r, c, by rwa [submatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det]⟩⟩
 
 omit [Infinite K] in
 /-- A polynomial matrix family has a nonzero polynomial whose nonvanishing forces

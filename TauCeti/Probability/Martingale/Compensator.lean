@@ -115,7 +115,7 @@ private lemma exists_predictable_density [SFinite P] [IsFiniteMeasure (P.doleans
     (P := P) (fun s _ ↦ hμ_meas s) (κ := stieltjesKernelOfMono (variationProcess A ⊥))
     (hA_fin.mono fun ω h s _ ↦ by
       rw [stieltjesKernelOfMono_apply hV_meas]
-      exact (hμ ω h).2.2 s)
+      exact (hμ ω h).2.2 ⊥ s)
     𝓕.predictable_le_prod (ρ := P.doleansMeasureOfMono W) fun S hS ↦ by
       rw [← hVW S hS, Measure.doleansMeasureOfMono_apply hV_meas (𝓕.predictable_le_prod S hS)]
       simp only [stieltjesKernelOfMono_apply hV_meas, le_refl]

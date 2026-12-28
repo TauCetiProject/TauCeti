@@ -26,14 +26,19 @@ horizon, fixed-set evaluations of the finite-horizon Stieltjes vector measure
 have gaps, as in `ℕ`. This supplies finite-variation integrators without assuming that the original
 path is increasing or globally BV. The open initial endpoint excludes an initial atom.
 
-For continuous real paths, the predictable variation parts from
-`MeasureTheory.StronglyAdapted.exists_stieltjesFunction_sub_stieltjesFunction` identify it with
-the difference of the parts' restricted Stieltjes measures via
+The time index is a second-countable, densely ordered linear order with its order topology, in which
+closed intervals are compact, such as `ℝ` or `ℝ≥0`. Discrete indices such as `ℕ` are excluded.
+
+If such an index also has a least element, then for right-continuous real paths of locally bounded
+variation the positive and negative variation parts
+`LocallyBoundedVariationOn.posVariationStieltjesFunction` and
+`LocallyBoundedVariationOn.negVariationStieltjesFunction` identify the derivative vector measure on
+a finite horizon with the difference of the parts' restricted Stieltjes measures via
 `BoundedVariationOn.vectorMeasureIcc_eq_toSignedMeasure_sub`.
 
-For a process with right-continuous paths on a time index with a bottom element, possibly with gaps,
-the Stieltjes vector measures of the paths of finite total variation form a random vector measure,
-dominated by the Stieltjes measures of the variation process
+For a process with right-continuous paths on a time index which may have gaps, the Stieltjes vector
+measures of the paths of finite total variation form a random vector measure, dominated by the
+Stieltjes measures of the variation process from any base point
 (`MeasureTheory.exists_randomVectorMeasure_eq_stieltjesMeasure`).
 
 On a time index which may have gaps, as `ℕ`, let the paths be right-continuous. The integrals over
@@ -95,23 +100,23 @@ end MeasureTheory.StronglyAdapted
 
 namespace MeasureTheory
 
-variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
-  [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
-  [MeasurableSpace ι] [BorelSpace ι] [NormedAddCommGroup F] [CompleteSpace F] {A : ι → Ω → F}
+variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι] [MeasurableSpace ι]
+  [BorelSpace ι] [NormedAddCommGroup F] [CompleteSpace F] {A : ι → Ω → F}
 
 /-- **The Stieltjes vector measures of the paths of a process.** Let `A` be a process with strongly
 measurable values and right-continuous paths, on a time index which may have gaps. There is a random
 vector measure `μ` such that, for every `ω` for which the path of `A` has finite total variation,
 `μ ω` is the Stieltjes vector measure of that path. For these `ω`, the mass of `(a, b]` is
 `A b ω - A a ω`, and `μ ω` is dominated by the Stieltjes measure of the path of the variation
-process of `A`. -/
+process of `A` from any base point `c`. -/
 theorem exists_randomVectorMeasure_eq_stieltjesMeasure
     (hA : ∀ t, StronglyMeasurable (A t)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
     ∃ μ : Ω → VectorMeasure ι F, (∀ s, StronglyMeasurable fun ω ↦ μ ω s) ∧
       ∀ ω (h : BoundedVariationOn (A · ω) univ),
         μ ω = h.stieltjesMeasure ∧
         (∀ a b, a ≤ b → μ ω (Ioc a b) = A b ω - A a ω) ∧
-        ∀ s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A ⊥ · ω) s := by
+        ∀ c s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A c · ω) s := by
   -- the total variation is measurable, so the paths of infinite variation can be replaced by `0`
   let N : Set Ω := {ω | BoundedVariationOn (A · ω) univ}
   have hN : MeasurableSet N :=
@@ -130,9 +135,9 @@ theorem exists_randomVectorMeasure_eq_stieltjesMeasure
   have hμ : (hv ω).stieltjesMeasure = h.stieltjesMeasure := by
     simp only [hA' h]
   simp only [hμ, true_and]
-  refine ⟨fun a b hab ↦ h.stieltjesMeasure_Ioc_of_isRightContinuous (hA_rc ω) hab, fun s ↦ ?_⟩
+  refine ⟨fun a b hab ↦ h.stieltjesMeasure_Ioc_of_isRightContinuous (hA_rc ω) hab, fun c s ↦ ?_⟩
   refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
-  simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) ⊥, variationProcess_apply]
+  simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) c, variationProcess_apply]
 
 end MeasureTheory
 

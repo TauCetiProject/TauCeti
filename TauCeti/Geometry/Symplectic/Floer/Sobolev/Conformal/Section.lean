@@ -897,6 +897,16 @@ theorem coeFn_floerConformalW1pOperator (ω : SymplecticForm V) {J : ℝ × ℝ 
         ((x : Lp (V × V × V) p (areaMeasure U ρ)) z) :=
   coeFn_jetOperator (p := p) hM x
 
+/-- If the `W^{1,p}` realization of the linearized Floer operator of a conformal metric has a right
+inverse, its coefficient field on conformal jets is essentially bounded for the area measure:
+otherwise the realization is `0` by convention. -/
+theorem memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
+    (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt u).comp Q = ContinuousLinearMap.id ℝ _) :
+    MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ) :=
+  memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite (by rwa [floerConformalW1pOperator_def] at hQ)
+
 /-- On the orthonormal jet of a test section `ξ`, the `W^{1,p}` realization of the linearized Floer
 operator of a conformal metric is `ρ^(-1/2) D_u ξ`, when the coefficient field on conformal jets is
 essentially bounded for the area measure. -/

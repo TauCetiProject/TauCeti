@@ -36,13 +36,13 @@ direct sum of copies of `D A`.
 ## Main definitions
 
 * `TauCeti.IsInjectiveEnvelope.fgModuleCatMatlisDuality`: the anti-equivalence
-  `(mod A)ᵒᵖ ≌ mod Aᵐᵒᵖ`, whose unit and counit are evaluation.
+  `(mod A)ᵒᵖ ≌ mod Aᵐᵒᵖ`, the inverses of whose unit and counit are evaluation.
 * `TauCeti.IsInjectiveEnvelope.fgModuleCatMatlisDualRegular`: the Matlis dual `D A` of the right
   regular module, a finitely generated left `A`-module.
 * `TauCeti.IsInjectiveEnvelope.fgModuleCatMatlisDualRegularEquiv`: the underlying module of `D A`
   is the Matlis dual `Hom_R(A, E)` of the right regular module.
 * `TauCeti.IsInjectiveEnvelope.fgModuleCatMatlisDualObjFgModuleCatMatlisDualRegularIso`: the Matlis
-  dual of `D A` is the right regular module, by evaluation.
+  dual of `D A` is the right regular module, by the inverse of evaluation.
 
 ## Main results
 
@@ -120,7 +120,7 @@ theorem IsInjectiveEnvelope.fgModuleCatMatlisDuality_inverse_map_unop_hom
     (hf.fgModuleCatMatlisDuality.inverse.map g).unop.hom = matlisDualOpMap R E g.hom :=
   rfl
 
-/-- The unit of the Matlis duality is evaluation `M → D_R (D_R M)`. -/
+/-- The inverse of the unit of the Matlis duality is evaluation `M → D_R (D_R M)`. -/
 @[simp]
 theorem IsInjectiveEnvelope.fgModuleCatMatlisDuality_unitIso_inv_app (hf : IsInjectiveEnvelope f)
     (M : (FGModuleCat.{v} A)ᵒᵖ) :
@@ -196,7 +196,7 @@ theorem IsInjectiveEnvelope.fgModuleCatMatlisDualRegularEquiv_apply (hf : IsInje
         (matlisDualOpObjEquiv R E _ ((eqToHom hf.fgModuleCatMatlisDualRegular_obj).hom φ)) a := by
   simp [fgModuleCatMatlisDualRegularEquiv]
 
-/-- The Matlis dual of `D A` is the regular right module, by evaluation. -/
+/-- The Matlis dual of `D A` is the regular right module, by the inverse of evaluation. -/
 def IsInjectiveEnvelope.fgModuleCatMatlisDualObjFgModuleCatMatlisDualRegularIso
     (hf : IsInjectiveEnvelope f) :
     (hf.fgModuleCatMatlisDuality (A := A)).functor.obj (op hf.fgModuleCatMatlisDualRegular) ≅

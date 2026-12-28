@@ -44,7 +44,9 @@ complexes compute the right derived functor, as injective complexes do. Conseque
 functor preserves quasi-isomorphisms between bounded below complexes of right acyclic objects
 (`CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isRightAcyclic`). Conversely, for a left
 exact `F`, an object `B` is right acyclic exactly when `F(B[0]) ⟶ RF(B[0])` is an isomorphism
-(`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`).
+(`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`). If the
+map is an isomorphism, then `B` is right acyclic also when `F` is not left exact
+(`CategoryTheory.Functor.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single`).
 
 ## References
 
@@ -171,6 +173,28 @@ theorem quasiIso_mapCochainComplexPlus_of_isRightAcyclic [PreservesFiniteLimits 
   have := F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic L hL
   exact F.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app f
 
+/-- If the map `F(B[0]) ⟶ RF(B[0])` is an isomorphism, then `B` is right acyclic for the additive
+functor `F`. Here `B[0]` is the single complex `(CochainComplex.singleFunctor C 0).obj B`, regarded
+as a bounded below complex. For a left exact `F` the converse holds, see
+`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`. -/
+theorem isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single (B : C)
+    [IsIso (F.rightDerivedFunctorPlusUnit.app
+      ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩)] : F.IsRightAcyclic B := by
+  intro i hi
+  let K : CochainComplex.Plus C := ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩
+  -- `B[0]` in the bounded below derived category is the localization of `K`
+  let e : (Plus.singleFunctor C 0).obj B ≅ Plus.Q.obj K :=
+    Plus.ι.preimageIso ((Plus.singleFunctorιIso C 0).app B ≪≫
+      (singleFunctorIsoCompQ C 0).app B ≪≫ ((Plus.QCompιIso C).app K).symm)
+  -- so `Hⁱ(RF(B[0]))` is the cohomology of the complex `F(B[0])`, which is zero in degree `i`
+  refine IsZero.of_iso ?_ ((Plus.homologyFunctor D i).mapIso
+    (F.rightDerivedFunctorPlus.mapIso e ≪≫ (asIso (F.rightDerivedFunctorPlusUnit.app K)).symm))
+  -- the cohomology of a localized complex is the cohomology of the complex itself
+  refine IsZero.of_iso ?_ ((homologyFunctor D i).mapIso ((Plus.QCompιIso D).app _) ≪≫
+    (homologyFunctorFactors D i).app _)
+  exact ShortComplex.isZero_homology_of_isZero_X₂ _
+    (F.map_isZero (HomologicalComplex.isZero_single_obj_X _ 0 B i (by lia)))
+
 /-- For a left exact functor `F`, an object `B` is right acyclic if and only if the map
 `F(B[0]) ⟶ RF(B[0])` is an isomorphism, that is, `RF(B[0]) ≅ F(B)[0]` through this map. Here
 `B[0]` is the single complex `(CochainComplex.singleFunctor C 0).obj B`, regarded as a bounded
@@ -178,24 +202,12 @@ below complex. -/
 theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [PreservesFiniteLimits F]
     (B : C) : F.IsRightAcyclic B ↔ IsIso (F.rightDerivedFunctorPlusUnit.app
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) := by
-  let K : CochainComplex.Plus C := ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩
-  refine ⟨fun h ↦ F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic K fun n ↦ ?_,
-    fun h i hi ↦ ?_⟩
-  · -- the terms of `B[0]` are `B` and zero objects
-    by_cases hn : n = 0
-    · subst hn
-      exact ObjectProperty.prop_of_iso _ (HomologicalComplex.singleObjXSelf _ 0 B).symm h
-    · exact ObjectProperty.prop_of_isZero _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn)
-  · -- `B[0]` in the bounded below derived category is the localization of `K`
-    let e : (Plus.singleFunctor C 0).obj B ≅ Plus.Q.obj K :=
-      Plus.ι.preimageIso ((Plus.singleFunctorιIso C 0).app B ≪≫
-        (singleFunctorIsoCompQ C 0).app B ≪≫ ((Plus.QCompιIso C).app K).symm)
-    -- so `Hⁱ(RF(B[0]))` is the cohomology of the complex `F(B[0])`, which is zero in degree `i`
-    refine IsZero.of_iso ?_ ((Plus.homologyFunctor D i).mapIso
-      (F.rightDerivedFunctorPlus.mapIso e ≪≫ (asIso (F.rightDerivedFunctorPlusUnit.app K)).symm))
-    refine IsZero.of_iso ?_ ((homologyFunctor D i).mapIso ((Plus.QCompιIso D).app _) ≪≫
-      (homologyFunctorFactors D i).app _)
-    exact ShortComplex.isZero_homology_of_isZero_X₂ _
-      (F.map_isZero (HomologicalComplex.isZero_single_obj_X _ 0 B i (by lia)))
+  refine ⟨fun h ↦ F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic _ fun n ↦ ?_,
+    fun _ ↦ F.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single B⟩
+  -- the terms of `B[0]` are `B` and zero objects
+  by_cases hn : n = 0
+  · subst hn
+    exact ObjectProperty.prop_of_iso _ (HomologicalComplex.singleObjXSelf _ 0 B).symm h
+  · exact ObjectProperty.prop_of_isZero _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn)
 
 end CategoryTheory.Functor

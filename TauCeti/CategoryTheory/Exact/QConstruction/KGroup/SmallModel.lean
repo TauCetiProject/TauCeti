@@ -53,6 +53,8 @@ are instances of the constructions for exact equivalences in
   `TauCeti.ExactStructure.SmallKGroup.kGroupMap_equivOfModel`: the cocycle law and naturality of
   the identifications with the K-groups of small exact models.
 * `TauCeti.ExactStructure.subsingleton_smallKGroup`: the K-groups of a zero exact category vanish.
+* `TauCeti.ExactStructure.SmallKGroup.map_eq_one_of_isZero`: a functor whose values are zero objects
+  induces the trivial maps.
 * `TauCeti.ExactStructure.SmallKGroup.map_exactK0MulEquiv`: naturality in degree zero.
 
 ## References
@@ -144,6 +146,13 @@ theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact 
     (n : ℕ) : map.{w} hF n = map hG n := by
   simp only [map_def]
   exact ExactEquiv.kGroupMap_eq_of_iso _ _ hF hG α n
+
+/-- **A functor whose values are zero objects induces the trivial maps of K-groups.** -/
+theorem map_eq_one_of_isZero (hF : E.IsConflationExact E' F) (h : ∀ X, IsZero (F.obj X)) (n : ℕ) :
+    map.{w} hF n = 1 := by
+  rw [map_def, ExactEquiv.kGroupMap_def]
+  exact KGroup.map_eq_one_of_isZero _ (fun _ ↦
+    (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv.equiv.functor.map_isZero (h _)) n
 
 /-- **Commuting squares.** A square of conflation-exact functors that commutes up to a natural
 isomorphism gives a commuting square of maps of K-groups. -/

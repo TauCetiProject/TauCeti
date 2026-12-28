@@ -29,7 +29,13 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   commutative square formed by the first projection of `FunctorToTypes.prod F G` and a map `a` is a
   pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
   (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
-* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
+* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`,
+  with its projections `CategoryTheory.FunctorToTypes.pi.π`. It is the product of the functors
+  (`CategoryTheory.FunctorToTypes.isLimitFanPi`): families of morphisms give morphisms
+  `CategoryTheory.FunctorToTypes.pi.lift` to it, which are determined by their projections
+  (`CategoryTheory.FunctorToTypes.pi.hom_ext`). There are also the entrywise maps
+  `CategoryTheory.FunctorToTypes.piMap` and the reindexing
+  `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
   `CategoryTheory.FunctorToTypes.sigma.ι`, and
@@ -112,6 +118,110 @@ lemma isPullback_prod_fst_of_existsUnique {F' E : C ⥤ Type w} {a : prod F G �
 def pi {I : Type w'} (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
   obj A := ∀ i, (F i).obj A
   map g := ↾fun x i => (F i).map g (x i)
+
+/-- The functor of tuples acts entrywise. -/
+lemma pi_map_apply {I : Type w'} (F : I → C ⥤ Type w) {A B : C} (g : A ⟶ B)
+    (x : (pi F).obj A) (i : I) : (pi F).map g x i = (F i).map g (x i) :=
+  (rfl)
+
+/-- The projection of the functor of tuples to the entry `i`. The values of the `F i` lie in a
+universe containing `I`, so that they lie in the same universe as the tuples. -/
+@[expose, simps]
+def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i where
+  app _ := ↾fun x ↦ x i
+
+/-- The projection to the entry `i`, evaluated at a tuple. -/
+lemma pi.π_app_apply {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) {A : C}
+    (x : (pi F).obj A) : (pi.π F i).app A x = x i :=
+  (rfl)
+
+/-- The morphism to the functor of tuples given by a family of morphisms `G ⟶ F i`. -/
+def pi.lift {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) : G ⟶ pi F where
+  app _ := ↾fun x i ↦ (τ i).app _ x
+  naturality _ _ f := by
+    apply ConcreteCategory.hom_ext
+    exact fun x ↦ funext fun i ↦ NatTrans.naturality_apply (τ i) f x
+
+/-- The morphism given by a family of morphisms, evaluated at an entry. -/
+@[simp]
+lemma pi.lift_app_apply {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) {A : C} (x : G.obj A) (i : I) :
+    (pi.lift τ).app A x i = (τ i).app A x :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+lemma pi.lift_π {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) (i : I) : pi.lift τ ≫ pi.π F i = τ i := (rfl)
+
+/-- Two morphisms to the functor of tuples agree if their composites with every projection agree. -/
+@[ext]
+lemma pi.hom_ext {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    {f g : G ⟶ pi F} (h : ∀ i, f ≫ pi.π F i = g ≫ pi.π F i) : f = g :=
+  NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun x ↦ funext fun i ↦
+    ConcreteCategory.congr_hom (NatTrans.congr_app (h i) A) x)
+
+/-- `pi F` with the projections `pi.π F` is a product in `C ⥤ Type (max w w')`. -/
+def isLimitFanPi {I : Type w'} (F : I → C ⥤ Type (max w w')) :
+    IsLimit (Fan.mk (pi F) (pi.π F)) :=
+  Fan.IsLimit.mk _ (fun s ↦ pi.lift s.proj) (fun s i ↦ pi.lift_π s.proj i) fun s _ h ↦
+    pi.hom_ext fun i ↦ (h i).trans (pi.lift_π s.proj i).symm
+
+/-- The entrywise map of tuples given by a family of morphisms of functors. -/
+def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : pi F ⟶ pi G where
+  app _ := ↾fun x i ↦ (α i).app _ (x i)
+  naturality _ _ f := by
+    apply ConcreteCategory.hom_ext
+    exact fun x ↦ funext fun i ↦ NatTrans.naturality_apply (α i) f (x i)
+
+/-- The entrywise map, evaluated at an entry. -/
+@[simp]
+lemma piMap_app_apply {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) {A : C}
+    (x : (pi F).obj A) (i : I) : (piMap α).app A x i = (α i).app A (x i) :=
+  (rfl)
+
+@[simp] lemma piMap_id {I : Type w'} (F : I → C ⥤ Type w) : piMap (fun i ↦ 𝟙 (F i)) = 𝟙 _ := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piMap_comp {I : Type w'} {F G H : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i)
+    (β : ∀ i, G i ⟶ H i) : piMap α ≫ piMap β = piMap fun i ↦ α i ≫ β i := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piMap_π {I : Type w'} {F G : I → C ⥤ Type (max w w')} (α : ∀ i, F i ⟶ G i) (i : I) :
+    piMap α ≫ pi.π G i = pi.π F i ≫ α i := (rfl)
+
+/-- A family of isomorphisms gives an isomorphism of the functors of tuples. -/
+instance {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) [∀ i, IsIso (α i)] :
+    IsIso (piMap α) :=
+  ⟨piMap fun i ↦ inv (α i), by simp, by simp⟩
+
+/-- The inverse of an entrywise isomorphism is the entrywise map of the inverses. -/
+@[simp]
+lemma inv_piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) [∀ i, IsIso (α i)] :
+    inv (piMap α) = piMap fun i ↦ inv (α i) :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
+/-- Reindexing of tuples along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to `(y_{ζ i})_{i ∈ I}`.
+The universes of `I` and `J` agree so that both functors have the same target. -/
+@[expose, simps]
+def piReindex {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) :
+    pi F ⟶ pi fun i ↦ F (ζ i) where
+  app _ := ↾fun y i ↦ y (ζ i)
+
+/-- The reindexed tuple, evaluated at an entry. -/
+lemma piReindex_app_apply {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) {A : C}
+    (y : (pi F).obj A) (i : I) : (piReindex F ζ).app A y i = y (ζ i) :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+lemma piReindex_π {I J : Type w'} (F : J → C ⥤ Type (max w w')) (ζ : I → J) (i : I) :
+    piReindex F ζ ≫ pi.π (fun i ↦ F (ζ i)) i = pi.π F (ζ i) := (rfl)
+
+@[simp] lemma piReindex_id {I : Type w'} (F : I → C ⥤ Type w) : piReindex F id = 𝟙 _ := (rfl)
+
+@[reassoc (attr := simp)]
+lemma piReindex_comp {I J K : Type w'} (F : K → C ⥤ Type w) (ξ : I → J) (ζ : J → K) :
+    piReindex F ζ ≫ piReindex (fun j ↦ F (ζ j)) ξ = piReindex F (ζ ∘ ξ) := (rfl)
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
 `X : J → C ⥤ Type w`. -/

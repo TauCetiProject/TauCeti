@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.Algebra.UniformRing
 import TauCeti.RingTheory.Huber.Completion.Basic
 import TauCeti.RingTheory.Huber.AdicHom.Completion
+import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.UniformRing
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
 
@@ -275,6 +276,17 @@ theorem dense_adjoin_range_inl :
   | add x y hx hy =>
     rw [map_add]
     exact Subalgebra.add_mem _ hx hy
+
+/-- For base change of an affinoid chart in a tilde-limit, let `S i` be the stage image
+in the completed tensor product. If these subalgebras are directed, contain the fixed factor
+and collectively contain the image of a dense set in the varying factor, their union is dense. -/
+theorem dense_iUnion_of_dense_inl {ι : Type*}
+    (S : ι → Subalgebra C (CompletedTensor A B C)) (hS : Directed (· ≤ ·) S)
+    {s : Set B} (hs : Dense s)
+    (hl : ∀ b ∈ s, ∃ i, inl A B C b ∈ S i) :
+    Dense (⋃ i, (S i : Set (CompletedTensor A B C))) :=
+  Subalgebra.dense_iUnion_of_dense_adjoin S hS (continuous_inl A B C)
+    (dense_adjoin_range_inl A B C) hs hl
 
 end
 

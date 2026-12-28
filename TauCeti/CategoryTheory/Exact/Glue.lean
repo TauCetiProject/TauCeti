@@ -21,7 +21,7 @@ whose left square is a pullback along a deflation `f'` and whose right square is
 an inflation `g`, both squares are bicartesian, so the outer rectangle is a pullback. Its biproduct
 short complex `A ⟶ C ⊞ A' ⟶ C'` is a conflation: it is a kernel by the pullback property, and its
 deflation `(c, -(f' ≫ g'))` is the composite of `(𝟙, -f')` with the deflation `(c, g')` of the
-pushout square (Bühler, Corollary 3.6). This is the step that makes the mapping cone of a map of
+pushout square (Bühler, Corollary 2.14). This is the step that makes the mapping cone of a map of
 acyclic complexes acyclic.
 
 ## Main results
@@ -32,7 +32,7 @@ acyclic complexes acyclic.
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Corollary 3.6.
+  <https://arxiv.org/abs/0811.1480v2>, Corollary 2.14.
 -/
 
 public section
@@ -46,7 +46,7 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   (E : ExactStructure C)
 
-/-- **Gluing a pullback with a pushout** (Bühler, Corollary 3.6). In a commutative diagram
+/-- **Gluing a pullback with a pushout** (Bühler, Corollary 2.14). In a commutative diagram
 ```
 A --f--> B --g--> C
 |a       |b       |c

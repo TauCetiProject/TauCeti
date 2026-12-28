@@ -327,6 +327,17 @@ theorem singularHomologyMap_eq_singularHomologyFunctor_map {Y Z : Type u} [Topol
   rfl
 
 variable {k n} in
+/-- The map induced on singular homology by a continuous map `g` is bijective exactly when the
+singular homology functor sends `g` to an isomorphism. -/
+theorem bijective_singularHomologyMap_iff {Y Z : Type u} [TopologicalSpace Y]
+    [TopologicalSpace Z] (g : C(Y, Z)) :
+    Function.Bijective (singularHomologyMap k n g) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map
+        (TopCat.ofHom g)) := by
+  rw [singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact (ConcreteCategory.isIso_iff_bijective _).symm
+
+variable {k n} in
 /-- The map induced on singular homology by a continuous map is the map induced on the homology of
 the singular simplicial sets: `singularChains k` is by definition the simplicial chain complex of
 `TopCat.toSSet`. This identifies results stated for the homology of `TopCat.toSSet` with
