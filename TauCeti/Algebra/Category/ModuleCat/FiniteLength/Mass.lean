@@ -76,26 +76,29 @@ section DiscreteValuationRing
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {n : ℕ}
 
+omit [IsDomain O] [IsDiscreteValuationRing O] in
+/-- An object of the category of modules of length `n` has finite length. -/
+private theorem isFiniteLength_obj (M : (hasLength.{v} O n).FullSubcategory) :
+    IsFiniteLength O M.obj :=
+  Module.length_ne_top_iff.mp <| (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
+
 /-- The elementary divisors of a module of length `n`, as a partition of `n`. -/
 private noncomputable def elementaryDivisorsPartition (M : (hasLength.{v} O n).FullSubcategory) :
     n.Partition where
   parts := IsDiscreteValuationRing.elementaryDivisors O M.obj
   parts_pos := IsDiscreteValuationRing.pos_of_mem_elementaryDivisors
   parts_sum := by
-    have hM : IsFiniteLength O M.obj := Module.length_ne_top_iff.mp <|
-      (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
-    exact_mod_cast (IsDiscreteValuationRing.length_eq_sum_elementaryDivisors hM).symm.trans
-      (hasLength_iff.mp M.property)
+    exact_mod_cast (IsDiscreteValuationRing.length_eq_sum_elementaryDivisors
+      (isFiniteLength_obj M)).symm.trans (hasLength_iff.mp M.property)
 
 /-- Two modules of length `n` are isomorphic exactly when they have the same partition of
 elementary divisors. -/
 private theorem nonempty_iso_iff_elementaryDivisorsPartition_eq
     {M N : (hasLength.{v} O n).FullSubcategory} :
     Nonempty (M ≅ N) ↔ elementaryDivisorsPartition M = elementaryDivisorsPartition N := by
-  have h (M : (hasLength.{v} O n).FullSubcategory) : IsFiniteLength O M.obj :=
-    Module.length_ne_top_iff.mp <| (hasLength_iff.mp M.property).trans_ne (ENat.natCast_ne_top n)
   rw [nonempty_iso_fullSubcategory_iff, Nat.Partition.ext_iff]
-  exact IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq (h M) (h N)
+  exact IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq
+    (isFiniteLength_obj M) (isFiniteLength_obj N)
 
 variable (O n) in
 /-- Over a discrete valuation ring there are finitely many isomorphism classes of modules of length

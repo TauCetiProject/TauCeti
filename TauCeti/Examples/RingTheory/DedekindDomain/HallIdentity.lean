@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RingTheory.DedekindDomain.HallIdentity
-import Mathlib.Data.ZMod.QuotientRing
+import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.Int.Basic
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 import TauCeti.RingTheory.Polynomial.HallIdentity
@@ -35,8 +35,7 @@ theorem sum_inv_natCard_linearEquiv_int_two :
         ((Π i : Fin μ.parts.toList.length, ℤ ⧸ Ideal.span {(2 : ℤ) ^ μ.parts.toList.get i}) ≃ₗ[ℤ]
           Π i : Fin μ.parts.toList.length, ℤ ⧸ Ideal.span {(2 : ℤ) ^ μ.parts.toList.get i}) :
             ℚ)⁻¹ = 2 / 3 := by
-  have hcard : Nat.card (ℤ ⧸ Ideal.span {(2 : ℤ)}) = 2 := by
-    simpa using Nat.card_congr (Int.quotientSpanNatEquivZMod 2).toEquiv
+  have hcard : Nat.card (ℤ ⧸ Ideal.span {(2 : ℤ)}) = 2 := Int.card_ideal_quot 2
   have : Finite (ℤ ⧸ Ideal.span {(2 : ℤ)}) := Nat.finite_of_card_ne_zero (by simp [hcard])
   rw [Int.prime_two.irreducible.sum_inv_natCard_linearEquiv, hcard]
   norm_num [prod_range_succ]

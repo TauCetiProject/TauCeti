@@ -157,8 +157,8 @@ theorem symmetricKernelLaw_eq_prod {r n : ℕ} (h : n ≤ r) :
   -- `∏_{i=1}^{m} (qⁱ - 1) = q ^ ((m + 1).choose 2) ∏_{i=1}^{m} (1 - q⁻ⁱ)`
   have hG (m : ℕ) : ∏ i ∈ range m, (q ^ (i + 1) - 1) =
       q ^ (m + 1).choose 2 * ∏ i ∈ range m, (1 - q⁻¹ ^ (i + 1)) := by
-    rw [prod_pow_succ_sub_one_eq hq₀, qPochhammer_self, Nat.choose_succ_succ, Nat.choose_one_right,
-      add_comm]
+    rw [prod_pow_succ_sub_one_eq hq₀, qPochhammer_self, Nat.choose_succ_succ m 1,
+      Nat.choose_one_right, add_comm m (m.choose 2)]
   -- the factors `q ^ (r - i) - 1` for `i < r - n` complete `∏_{i=1}^{n} (qⁱ - 1)` to
   -- `∏_{i=1}^{r} (qⁱ - 1)`
   have hrefl : (∏ i ∈ range (r - n), (q ^ (r - i) - 1)) * ∏ i ∈ range n, (q ^ (i + 1) - 1) =

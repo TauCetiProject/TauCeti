@@ -57,7 +57,9 @@ theorem hasSum_symmetricKernelLimit :
     have hsign : (-1 : ℝ) ^ n * q ^ n.choose 2 * (-q) ^ n = q ^ (n.choose 2 + n) := by
       rw [mul_comm ((-1 : ℝ) ^ n), mul_assoc, ← mul_pow]
       simp only [neg_mul, one_mul, neg_neg, pow_add]
-    rw [hsign, prod_pow_succ_sub_one_eq two_ne_zero, mul_inv, ← inv_pow, div_eq_mul_inv]
+    rw [hsign, div_eq_mul_inv]
+    simp only [q]
+    rw [prod_pow_succ_sub_one_eq two_ne_zero, mul_inv, ← inv_pow]
   have hprod : (∏' j : ℕ, (1 - (-q) * q ^ j)) = ∏' j : ℕ, (1 + q ^ (j + 1)) :=
     tprod_congr fun j ↦ by rw [neg_mul, sub_neg_eq_add, pow_succ']
   have hseries := (hasSum_tprod_one_sub_mul_pow hq (-q)).congr_fun fun n ↦ (hterm n).symm
