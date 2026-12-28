@@ -12,10 +12,11 @@ import TauCeti.Data.Matrix.DotProduct
 /-!
 # Moving the integral tight frame by a CM-field unitary
 
-Let `E` be a CM field, `μ : Φ → YoungDiagram` a family of diagrams all fitting in `N` rows, and
-`G = prodGramMatrix` the multi-place Weyl Gram matrix with Hermitian form `⟨a, b⟩_G = a* G b`. Fix
-a rational unitary matrix `γ` over `E` (`γᴴ γ = 1`), a family of complex embeddings
-`ι : Φ → (E →+* ℂ)`, and integer twists `e`, so that `γ` acts on coordinate vectors through
+Let `E` be a CM field, `N : ℕ`, `n : Φ → ℕ`, and `μ : Φ → YoungDiagram` a family of diagrams with
+each `μ τ` having at most `min N (n τ)` rows, and let `G = prodGramMatrix` be the multi-place Weyl
+Gram matrix with Hermitian form `⟨a, b⟩_G = a* G b`. Fix a rational unitary matrix `γ` over `E`
+(`γᴴ γ = 1`), a family of complex embeddings `ι : Φ → (E →+* ℂ)`, and integer twists `e`, so that
+`γ` acts on coordinate vectors through
 `A = kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (γ.map (ι τ)))`, a `G`-unitary matrix.
 
 Starting from the integral tight frame `TauCeti.DualWeylModule.exists_tightFrame_prodGramMatrix`
@@ -32,8 +33,9 @@ The moved frame is obtained from the general tight-frame transport
 `Matrix.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing`, using the CM-field pairing invariance
 (`TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField`).
 
-This is the data-free form of the frame of integral form tuples used to realise the comparison
-operator of a single theta lift as a tight-frame sum of rank-one operators.
+Applied at each class representative of a definite unitary group, these vectors serve as the values
+of a tight frame of tuples of algebraic modular forms, which writes the comparison operator of a
+single theta lift as a sum of rank-one operators.
 
 ## Main result
 
