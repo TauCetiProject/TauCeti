@@ -51,14 +51,6 @@ private theorem clm_mem_testSection {X Y : Type*} [NormedAddCommGroup X] [Normed
   frame_mem_testSection_of_mapsTo (Φ := fun _ ↦ A) contDiff_const (fun _ ↦ h₀) fun _ ↦ h₁
 
 omit [Fintype ι] in
-/-- The inclusion of a factor carries `F i` into the product of the `F j`. -/
-private theorem mapsTo_single [DecidableEq ι] (F : ∀ i, Submodule ℝ (V i)) (i : ι) :
-    MapsTo (ContinuousLinearMap.single ℝ V i) (F i) (Submodule.pi univ F) := fun x hx j _ ↦ by
-  rcases eq_or_ne j i with rfl | h
-  · simpa using hx
-  · simp [h]
-
-omit [Fintype ι] in
 /-- A coordinate carries the product of the `F j` into `F i`. -/
 private theorem mapsTo_proj (F : ∀ i, Submodule ℝ (V i)) (i : ι) :
     MapsTo (ContinuousLinearMap.proj (R := ℝ) (φ := V) i) (Submodule.pi univ F) (F i) :=
@@ -84,14 +76,17 @@ variable (p F₀ F₁) in
 private def sumL [DecidableEq ι] : (∀ i, jetClosure p (testSection (F₀ i) (F₁ i))) →L[ℝ]
     jetClosure p (testSection (Submodule.pi univ F₀) (Submodule.pi univ F₁)) :=
   ∑ i, (constFrameL (.single ℝ V i)
-    (clm_mem_testSection (mapsTo_single F₀ i) (mapsTo_single F₁ i))).comp (.proj i)
+    (clm_mem_testSection (fun _ hx ↦ Submodule.le_comap_single_pi F₀ hx)
+      fun _ hx ↦ Submodule.le_comap_single_pi F₁ hx)).comp (.proj i)
 
 private theorem coeFn_sumL [DecidableEq ι] (x : ∀ i, jetClosure p (testSection (F₀ i) (F₁ i))) :
     (sumL p F₀ F₁ x : Lp ((∀ i, V i) × (∀ i, V i) × (∀ i, V i)) p stripMeasure) =ᵐ[stripMeasure]
       fun z ↦ (fun i ↦ ((x i : Lp (V i × V i × V i) p stripMeasure) z).1,
         fun i ↦ ((x i : Lp (V i × V i × V i) p stripMeasure) z).2.1,
         fun i ↦ ((x i : Lp (V i × V i × V i) p stripMeasure) z).2.2) := by
-  have hA (i : ι) := clm_mem_testSection (mapsTo_single F₀ i) (mapsTo_single F₁ i)
+  have hA (i : ι) := clm_mem_testSection (A := .single ℝ V i)
+    (G₀ := Submodule.pi univ F₀) (G₁ := Submodule.pi univ F₁)
+    (fun _ hx ↦ Submodule.le_comap_single_pi F₀ hx) fun _ hx ↦ Submodule.le_comap_single_pi F₁ hx
   have h : (sumL p F₀ F₁ x : Lp ((∀ i, V i) × (∀ i, V i) × (∀ i, V i)) p stripMeasure) =
       ∑ i, (constFrameL (.single ℝ V i) (hA i) (x i) :
         Lp ((∀ i, V i) × (∀ i, V i) × (∀ i, V i)) p stripMeasure) := by
