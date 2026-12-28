@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Etale.Weakly
 public import TauCeti.RingTheory.HochschildHomology.BaseChange
-import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Canonical
 import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.HochschildHomology.Etale.Coefficients
@@ -47,8 +46,8 @@ module of Kähler differentials of `k[x]`, which is not zero.
 
 * `TauCeti.hochschildCommHomologyBaseChange_bijective`: **étale base change**.
 * `TauCeti.hochschildCommHomologyBaseChange_bijective_of_isLocalization`: the case of localizations.
-* `TauCeti.isZero_hochschildCommHomology_succ_of_flat_lmul'`: `HHₙ₊₁(B/A)` vanishes if
-  `B ⊗[A] B → B` is flat, in particular for `A → B` weakly étale.
+* `TauCeti.isZero_hochschildCommHomology_succ_of_flat_lmul'`: `HHₙ₊₁(B/A, N)` vanishes
+  for every bimodule `N` if `B ⊗[A] B → B` is flat, in particular for `A → B` weakly étale.
 
 ## References
 
@@ -266,16 +265,17 @@ theorem hochschildCommHomologyBaseChange_bijective_of_isLocalization (S : Submon
   hochschildCommHomologyBaseChange_bijective k A B n
 
 omit [Algebra k A] [Algebra k B] [IsScalarTower k A B] in
-/-- The Hochschild homology `HHₙ₊₁(B/A)` vanishes for every `n` if the multiplication
-`B ⊗[A] B → B` is flat. This holds for `B` weakly étale, for instance étale, over `A`
-(`Algebra.WeaklyEtale.flat_lmul'`). -/
-theorem isZero_hochschildCommHomology_succ_of_flat_lmul'
-    (h : (Algebra.TensorProduct.lmul' A (S := B)).Flat) (n : ℕ) :
-    Limits.IsZero (hochschildCommHomology A B B (n + 1)) :=
-  have := ModuleCat.subsingleton_of_isZero (isZero_hochschildHomology_succ_of_flat_lmul' h n)
-  have : Subsingleton (hochschildCommHomology A B B (n + 1)) :=
+/-- The Hochschild homology `HHₙ₊₁(B/A, N)` vanishes for every `n` and every `B`-bimodule `N` over
+`A` if the multiplication `B ⊗[A] B → B` is flat. This holds for `B` weakly étale, for instance
+étale, over `A` (`Algebra.WeaklyEtale.flat_lmul'`). For `N = B` it says that `HHₙ₊₁(B/A) = 0`. -/
+theorem isZero_hochschildCommHomology_succ_of_flat_lmul' (N : Type u) [AddCommGroup N] [Module A N]
+    [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower A B N] [IsScalarTower A Bᵐᵒᵖ N]
+    [SMulCommClass B Bᵐᵒᵖ N] (h : (Algebra.TensorProduct.lmul' A (S := B)).Flat) (n : ℕ) :
+    Limits.IsZero (hochschildCommHomology A B N (n + 1)) :=
+  have := ModuleCat.subsingleton_of_isZero (isZero_hochschildHomology_succ_of_flat_lmul' N h n)
+  have : Subsingleton (hochschildCommHomology A B N (n + 1)) :=
     (ConcreteCategory.bijective_of_isIso
-      (hochschildCommHomologyRestrictScalarsIso A B B (n + 1)).hom).injective.subsingleton
+      (hochschildCommHomologyRestrictScalarsIso A B N (n + 1)).hom).injective.subsingleton
   ModuleCat.isZero_of_subsingleton _
 
 end Etale
