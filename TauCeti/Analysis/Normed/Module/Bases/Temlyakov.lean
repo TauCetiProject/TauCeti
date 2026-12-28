@@ -207,41 +207,48 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
         exact (summable_geometric_of_lt_one (by positivity) hr₁).sum_le_tsum _ (by bound)
     _ = C * 2 ^ (τ / p) * (1 - r)⁻¹ * t ^ (1 - τ / p) * S ^ (1 / p) := by ring
 
+/-- An upper ℓ^p estimate on finite sums gives the upper Temlyakov bound. -/
+theorem hasUpperTemlyakovBound_of_le (hp : 0 < p) {C₂ : ℝ}
+    (hupper : ∀ (Λ : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ Λ, a i • e i‖ ≤ C₂ * (∑ i ∈ Λ, ‖a i‖ ^ p) ^ (1 / p)) :
+    HasUpperTemlyakovBound 𝕜 e p := by
+  refine ⟨max C₂ 1, by positivity, fun Λ a M hM ↦ ?_⟩
+  obtain rfl | ⟨i, hi⟩ := Λ.eq_empty_or_nonempty
+  · simp [Real.zero_rpow, hp.ne']
+  refine (hupper Λ a).trans ?_
+  have hM₀ := (norm_nonneg _).trans (hM i hi)
+  rw [mul_assoc, mul_comm M, ← Real.Lp_const_of_nonneg Λ hM₀ hp.ne']
+  gcongr with i hi
+  · exact Real.rpow_nonneg (sum_nonneg fun _ _ ↦ by positivity) _
+  · exact le_max_left _ _
+  · exact sum_nonneg fun _ _ ↦ by positivity
+  · exact hM i hi
+
+/-- A lower ℓ^p estimate on finite sums gives the lower Temlyakov bound. -/
+theorem hasLowerTemlyakovBound_of_le (hp : 0 < p) {C₁ : ℝ} (hC₁ : 0 < C₁)
+    (hlower : ∀ (Λ : Finset ι) (a : ι → 𝕜),
+      C₁ * (∑ i ∈ Λ, ‖a i‖ ^ p) ^ (1 / p) ≤ ‖∑ i ∈ Λ, a i • e i‖) :
+    HasLowerTemlyakovBound 𝕜 e p := by
+  refine ⟨C₁, hC₁, fun Λ a M hM ↦ ?_⟩
+  obtain hM₀ | hM₀ := le_total M 0
+  · exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hC₁.le hM₀)
+      (by positivity)).trans (norm_nonneg _)
+  refine le_trans ?_ (hlower Λ a)
+  rw [mul_assoc, mul_comm M, ← Real.Lp_const_of_nonneg Λ hM₀ hp.ne']
+  gcongr with i hi
+  · exact sum_nonneg fun _ _ ↦ by positivity
+  · exact hM i hi
+
 /-- A family whose finite sums have norm equivalent to the `ℓ^p` norm of the coefficients has
 Temlyakov's property with exponent `p`. -/
-theorem isTemlyakov_of_le_of_le {p : ℝ≥0} {C₁ C₂ : ℝ} (hC₁ : 0 < C₁)
+theorem isTemlyakov_of_le_of_le (hp : 0 < p) {C₁ C₂ : ℝ} (hC₁ : 0 < C₁)
     (hlower : ∀ (Λ : Finset ι) (a : ι → 𝕜),
-      C₁ * (∑ i ∈ Λ, ‖a i‖ ^ (p : ℝ)) ^ (1 / p : ℝ) ≤ ‖∑ i ∈ Λ, a i • e i‖)
+      C₁ * (∑ i ∈ Λ, ‖a i‖ ^ p) ^ (1 / p) ≤ ‖∑ i ∈ Λ, a i • e i‖)
     (hupper : ∀ (Λ : Finset ι) (a : ι → 𝕜),
-      ‖∑ i ∈ Λ, a i • e i‖ ≤ C₂ * (∑ i ∈ Λ, ‖a i‖ ^ (p : ℝ)) ^ (1 / p : ℝ)) :
-    IsTemlyakov 𝕜 e p := by
-  have hp : 0 < (p : ℝ) := by
-    refine p.coe_nonneg.lt_of_ne' fun hp ↦ ?_
-    -- For exponent `0`, the lower bound fails for the empty sum.
-    have := hlower ∅ 0
-    simp only [hp, div_zero, Real.rpow_zero, mul_one, sum_empty, norm_zero] at this
-    linarith
-  have key (Λ : Finset ι) {M : ℝ} (hM : 0 ≤ M) :
-      M * (#Λ : ℝ) ^ (1 / p : ℝ) = (∑ _i ∈ Λ, M ^ (p : ℝ)) ^ (1 / p : ℝ) := by
-    rw [Real.Lp_const_of_nonneg Λ hM hp.ne', mul_comm]
-  refine isTemlyakov_iff.2 ⟨C₁, |C₂|, hC₁, fun Λ a M ↦ ⟨fun hM ↦ ?_, fun hM ↦ ?_⟩⟩
-  · obtain rfl | ⟨i, hi⟩ := Λ.eq_empty_or_nonempty
-    · simp [Real.zero_rpow, hp.ne']
-    · refine (hupper Λ a).trans ?_
-      rw [mul_assoc, key Λ ((norm_nonneg _).trans (hM i hi))]
-      gcongr with i hi
-      · exact Real.rpow_nonneg (sum_nonneg fun _ _ ↦ by positivity) _
-      · exact le_abs_self _
-      · exact sum_nonneg fun _ _ ↦ by positivity
-      · exact hM i hi
-  · obtain hM₀ | hM₀ := le_total M 0
-    · exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hC₁.le hM₀)
-        (by positivity)).trans (norm_nonneg _)
-    · refine le_trans ?_ (hlower Λ a)
-      rw [mul_assoc, key Λ hM₀]
-      gcongr with i hi
-      · exact sum_nonneg fun _ _ ↦ by positivity
-      · exact hM i hi
+      ‖∑ i ∈ Λ, a i • e i‖ ≤ C₂ * (∑ i ∈ Λ, ‖a i‖ ^ p) ^ (1 / p)) :
+    IsTemlyakov 𝕜 e p :=
+  isTemlyakov_iff_upper_and_lower.2
+    ⟨hasUpperTemlyakovBound_of_le hp hupper, hasLowerTemlyakovBound_of_le hp hC₁ hlower⟩
 
 end TauCeti
 
@@ -259,7 +266,7 @@ theorem lp.isTemlyakov_single {ι 𝕜 : Type*} [DecidableEq ι] [NormedRing �
     have hnorm := lp.norm_sum_single (E := fun _ ↦ 𝕜) (p := p) (by simpa using hp₀) a Λ
     rw [ENNReal.coe_toReal] at hnorm
     rw [← hnorm, one_div, Real.rpow_rpow_inv (norm_nonneg _) hp₀.ne']
-  exact TauCeti.isTemlyakov_of_le_of_le (C₁ := 1) (C₂ := 1) one_pos
+  exact TauCeti.isTemlyakov_of_le_of_le (C₁ := 1) (C₂ := 1) hp₀ one_pos
     (fun Λ a ↦ by rw [one_mul, h]) (fun Λ a ↦ by rw [one_mul, h])
 
 /-- Every orthonormal family has Temlyakov's property with exponent `2`. -/
@@ -270,6 +277,6 @@ theorem Orthonormal.isTemlyakov {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAdd
     have := hv.orthogonalFamily.norm_sum a Λ
     simp only [LinearIsometry.toSpanSingleton_apply] at this
     simp only [Real.rpow_two, ← this, ← Real.sqrt_eq_rpow, Real.sqrt_sq (norm_nonneg _)]
-  simpa using TauCeti.isTemlyakov_of_le_of_le (p := 2) (C₁ := 1) (C₂ := 1) one_pos
-    (fun Λ a ↦ by rw [one_mul, NNReal.coe_ofNat, h])
-    (fun Λ a ↦ by rw [one_mul, NNReal.coe_ofNat, h])
+  exact TauCeti.isTemlyakov_of_le_of_le (C₁ := 1) (C₂ := 1) zero_lt_two one_pos
+    (fun Λ a ↦ by rw [one_mul, h])
+    (fun Λ a ↦ by rw [one_mul, h])

@@ -13,6 +13,7 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Approximation.Stechkin
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # `N`-term approximation from a basis
@@ -169,6 +170,12 @@ theorem le_nTermError_iff {r : ℝ} :
   rw [nTermError_def, le_infDist nTermSet_nonempty]
   simp only [dist_eq_norm]
 
+/-- A strict upper bound on the best error is attained as a strict bound by some approximant. -/
+theorem nTermError_lt_iff {r : ℝ} :
+    nTermError 𝕜 e N f < r ↔ ∃ g ∈ nTermSet 𝕜 e N, ‖f - g‖ < r := by
+  rw [nTermError_def, infDist_lt_iff nTermSet_nonempty]
+  simp only [dist_eq_norm]
+
 /-- The error of best approximation by no terms is the norm. -/
 @[simp]
 theorem nTermError_zero_left : nTermError 𝕜 e 0 f = ‖f‖ := by
@@ -316,26 +323,32 @@ theorem coeffNorm_smul (hτ : 0 < τ) (c : 𝕜) (f : E) :
     ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ENNReal.tsum_mul_left]
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), one_div, ENNReal.rpow_rpow_inv hτ.ne']
 
+/-- For exponents in `(0, 1]`, the `τ`-th power of the coefficient quasi-norm is subadditive. -/
+theorem coeffNorm_add_rpow_le (hτ : 0 < τ) (h₁ : τ ≤ 1) (f g : E) :
+    b.coeffNorm τ (f + g) ^ τ ≤ b.coeffNorm τ f ^ τ + b.coeffNorm τ g ^ τ := by
+  simp only [coeffNorm_rpow _ hτ.ne', ← tsum_add]
+  refine tsum_le_tsum fun i ↦ ?_
+  rw [map_add]
+  exact (ENNReal.rpow_le_rpow (eNorm_add_le _ _) hτ.le).trans
+    (ENNReal.rpow_add_le_add_rpow _ _ hτ.le h₁)
+
 /-- The coefficient quasi-norm satisfies a quasi-triangle inequality, even for infinite values. -/
 theorem coeffNorm_add_le (hτ : 0 < τ) (f g : E) :
     b.coeffNorm τ (f + g) ≤ ENNReal.LpAddConst (ENNReal.ofReal τ) *
       (b.coeffNorm τ f + b.coeffNorm τ g) := by
-  let u := fun (f : E) i ↦ ‖b.coord i f‖ₑ
-  have h : b.coeffNorm τ (f + g) ≤ (∑' i, (u f i + u g i) ^ τ) ^ (1 / τ) := by
+  rcases le_total 1 τ with h₁ | h₁
+  · rw [ENNReal.LpAddConst_of_one_le (by simpa using ENNReal.ofReal_le_ofReal h₁), one_mul]
+    refine le_trans ?_ (ENNReal.Lp_add_le_tsum (fun i ↦ ‖b.coord i f‖ₑ)
+      (fun i ↦ ‖b.coord i g‖ₑ) h₁)
     refine ENNReal.rpow_le_rpow (tsum_le_tsum fun i ↦ ?_) (by positivity)
     rw [map_add]
     exact ENNReal.rpow_le_rpow (eNorm_add_le _ _) hτ.le
+  have h := ENNReal.rpow_le_rpow (b.coeffNorm_add_rpow_le hτ h₁ f g) (inv_nonneg.mpr hτ.le)
+  rw [ENNReal.rpow_rpow_inv hτ.ne'] at h
   refine h.trans ?_
-  rcases le_total 1 τ with h₁ | h₁
-  · rw [ENNReal.LpAddConst_of_one_le (by simpa using ENNReal.ofReal_le_ofReal h₁), one_mul]
-    exact ENNReal.Lp_add_le_tsum (u f) (u g) h₁
-  have hs : ∑' i, (u f i + u g i) ^ τ ≤ (∑' i, u f i ^ τ) + ∑' i, u g i ^ τ := by
-    rw [← tsum_add]
-    exact tsum_le_tsum fun i ↦ ENNReal.rpow_add_le_add_rpow _ _ hτ.le h₁
-  refine (ENNReal.rpow_le_rpow hs (by positivity)).trans ?_
-  simpa only [ENNReal.toReal_ofReal hτ.le, one_div, coeffNorm_def, u] using
+  simpa only [ENNReal.toReal_ofReal hτ.le, ENNReal.rpow_rpow_inv hτ.ne'] using
     ENNReal.rpow_add_le_mul_rpow_add_rpow'' (p := ENNReal.ofReal τ)
-      (∑' i, u f i ^ τ) (∑' i, u g i ^ τ)
+      (b.coeffNorm τ f ^ τ) (b.coeffNorm τ g ^ τ)
 
 /-- For exponents at least one the coefficient norm satisfies the triangle inequality. -/
 theorem coeffNorm_add_le_of_one_le (hτ : 1 ≤ τ) (f g : E) :
@@ -356,6 +369,27 @@ noncomputable def coeffQuasiENorm (hτ : 0 < τ) : QuasiENorm 𝕜 E where
 @[simp]
 theorem coeffQuasiENorm_apply (hτ : 0 < τ) (f : E) :
     b.coeffQuasiENorm hτ f = b.coeffNorm τ f := (rfl)
+
+/-- The quasi-triangle constant of the coefficient quasi-norm is bounded by the ℓ^τ constant. -/
+theorem K_coeffQuasiENorm_le (hτ : 0 < τ) :
+    ((b.coeffQuasiENorm hτ).K : ℝ≥0∞) ≤ ENNReal.LpAddConst (ENNReal.ofReal τ) :=
+  QuasiENorm.K_le _ (ENNReal.one_le_LpAddConst _) (b.coeffNorm_add_le hτ)
+
+/-- The coefficient quasi-norm satisfies the power triangle inequality for `min 1 τ`. -/
+theorem isRhoNorm_coeffQuasiENorm (hτ : 0 < τ) :
+    (b.coeffQuasiENorm hτ).IsRhoNorm (min 1 τ) := by
+  refine (QuasiENorm.isRhoNorm_iff _).2 fun f g ↦ ?_
+  simp only [coeffQuasiENorm_apply]
+  rcases le_total 1 τ with h | h
+  · rw [min_eq_left h]
+    simpa using b.coeffNorm_add_le_of_one_le h f g
+  · rw [min_eq_right h]
+    exact b.coeffNorm_add_rpow_le hτ h f g
+
+/-- The coefficient quasi-norm is definite for a nontrivial summation filter. -/
+theorem isDefinite_coeffQuasiENorm [L.NeBot] (hτ : 0 < τ) :
+    (b.coeffQuasiENorm hτ).IsDefinite :=
+  (QuasiENorm.isDefinite_iff _).2 fun _ ↦ (b.coeffNorm_eq_zero_iff hτ).mp
 
 /-- A finite sum of `τ`-th powers of norms of coefficients is at most the `τ`-th power of their
 `ℓ^τ` quasi-norm, if the latter is finite. -/
