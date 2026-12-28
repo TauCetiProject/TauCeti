@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Alteration.Pullback
 
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Flat base change of alterations
@@ -117,7 +118,7 @@ noncomputable def baseChangeFst (X : S.Alt) : ((baseChange g).obj X).left ⟶ X.
 
 /-- The projection from the base change is the closed immersion into the fibre product followed by
 its first projection. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma baseChangeι_fst (X : S.Alt) :
     baseChangeι g X ≫ pullback.fst X.hom g = baseChangeFst g X :=
   (rfl)
@@ -146,7 +147,8 @@ lemma baseChange_map_hom_left_baseChangeι {X Y : S.Alt} (φ : X ⟶ Y) :
 @[reassoc (attr := simp)]
 lemma baseChange_map_hom_left_baseChangeFst {X Y : S.Alt} (φ : X ⟶ Y) :
     ((baseChange g).map φ).hom.left ≫ baseChangeFst g Y = baseChangeFst g X ≫ φ.hom.left := by
-  simp [baseChangeFst]
+  rw [← baseChangeι_fst g Y, baseChange_map_hom_left_baseChangeι_assoc]
+  simp
 
 /-- A morphism of schemes `a : T ⟶ X` from an object of alt/S' to an object of alt/S, lying over
 `g`, induces a morphism from `T` to the base change of `X` in alt/S'. -/
@@ -167,7 +169,7 @@ lemma baseChangeLift_baseChangeι {X : S.Alt} {T : S'.Alt} (a : T.left ⟶ X.lef
 @[reassoc (attr := simp)]
 lemma baseChangeLift_baseChangeFst {X : S.Alt} {T : S'.Alt} (a : T.left ⟶ X.left)
     (ha : a ≫ X.hom = T.hom ≫ g) : (baseChangeLift g a ha).hom.left ≫ baseChangeFst g X = a := by
-  simp [baseChangeFst]
+  rw [← baseChangeι_fst, baseChangeLift_baseChangeι_assoc, pullback.lift_fst]
 
 /-- Morphisms to a base change agree once their composites to `X` agree. -/
 lemma baseChange_hom_ext {X : S.Alt} {T : S'.Alt} {φ ψ : T ⟶ (baseChange g).obj X}
@@ -175,7 +177,7 @@ lemma baseChange_hom_ext {X : S.Alt} {T : S'.Alt} {φ ψ : T ⟶ (baseChange g).
   ext
   apply (cancel_mono (baseChangeι g X)).mp
   apply pullback.hom_ext
-  · simpa [baseChangeFst] using h
+  · simpa using h
   · simp [(w φ).trans (w ψ).symm]
 
 /-- The base change of the terminal object `S_red` of alt/S is terminal in alt/S'. -/
@@ -221,38 +223,30 @@ lemma baseChangeMapToPullback_snd :
 `(Y ×_S S')_red` to the ordinary fibre product `Y ×_X (X ×_S S')_red` is a thickening. -/
 instance isThickening_baseChangeMapToPullback :
     TauCeti.AlgebraicGeometry.IsThickening (baseChangeMapToPullback g f) := by
-  -- `Y ×_S S'` is the base change of `X ×_S S'` along `f`, by pasting with `X ×_S S' ⟶ S'`.
-  have hY : IsPullback (pullback.fst Y.hom g)
-      (pullback.map Y.hom g X.hom g f.hom.left (𝟙 S') (𝟙 S) (by simp) (by simp))
-      f.hom.left (pullback.fst X.hom g) :=
-    .of_bot (by simpa using IsPullback.of_hasPullback Y.hom g) (by simp)
-      (.of_hasPullback X.hom g)
-  -- Hence `Y ×_X (X ×_S S')_red` is the base change of `X ×_S S'` along the thickening
+  -- `Y ×_S S'` is the base change of `X ×_S S'` along `f`.
+  have hY := (IsPullback.pullback_map_fst (pX' := Y.hom) (pX := X.hom) (iX := f.hom.left)
+    (by simp) (IsPullback.id_vert g)).flip
+  -- Hence `Y ×_X (X ×_S S')_red` is the base change of `Y ×_S S'` along the thickening
   -- `(X ×_S S')_red ⟶ X ×_S S'`, so its map `k` to `Y ×_S S'` is a thickening.
-  let k := pullback.lift (f := Y.hom) (g := g) (pullback.fst f.hom.left (baseChangeFst g X))
-    (pullback.snd f.hom.left (baseChangeFst g X) ≫ ((baseChange g).obj X).hom) (by
-      rw [← w f, pullback.condition_assoc, baseChangeFst_hom, Category.assoc])
-  have hk : IsPullback k (pullback.snd f.hom.left (baseChangeFst g X))
-      (pullback.map Y.hom g X.hom g f.hom.left (𝟙 S') (𝟙 S) (by simp) (by simp))
-      (baseChangeι g X) := by
-    refine .of_right ?_ (pullback.hom_ext ?_ ?_) hY
-    · simp only [k, pullback.lift_fst, baseChangeι_fst]
-      exact .of_hasPullback f.hom.left (baseChangeFst g X)
-    · simp [k, pullback.condition, ← baseChangeι_fst]
-    · simp [k]
+  have hX : IsPullback (pullback.fst f.hom.left (baseChangeFst g X))
+      (pullback.snd f.hom.left (baseChangeFst g X)) f.hom.left
+      (baseChangeι g X ≫ pullback.fst X.hom g) := by
+    simpa using IsPullback.of_hasPullback f.hom.left (baseChangeFst g X)
+  have hk := IsPullback.of_right' hX hY
+  set k := hY.lift _ _ _
   have : TauCeti.AlgebraicGeometry.IsThickening k :=
     MorphismProperty.of_isPullback (P := @TauCeti.AlgebraicGeometry.IsThickening) hk.flip
       inferInstance
   -- Our morphism followed by `k` is the thickening `(Y ×_S S')_red ⟶ Y ×_S S'`.
   have hc : baseChangeMapToPullback g f ≫ k = baseChangeι g Y :=
-    pullback.hom_ext (by simp [k, ← baseChangeι_fst]) (by simp [k])
-  have : IsClosedImmersion (baseChangeMapToPullback g f ≫ k) := by
+    hY.hom_ext (by simp [k]) (by simp [k])
+  have : TauCeti.AlgebraicGeometry.IsThickening (baseChangeMapToPullback g f ≫ k) := by
     rw [hc]
     infer_instance
   have := IsClosedImmersion.of_comp (baseChangeMapToPullback g f) k
-  refine { surj := fun q ↦ ?_ }
-  obtain ⟨y, hy⟩ := (baseChangeι g Y).surjective (k q)
-  exact ⟨y, k.isClosedEmbedding.injective (by rw [← Scheme.Hom.comp_apply, hc, hy])⟩
+  have hs := (baseChangeMapToPullback g f ≫ k).surjective
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp] at hs
+  exact { surj := hs.of_comp_left k.isClosedEmbedding.injective }
 
 /-- The base change of an étale morphism of alt/S is étale: over the reduced scheme
 `(X ×_S S')_red` the ordinary fibre product `Y ×_X (X ×_S S')_red` is étale, hence reduced, so it

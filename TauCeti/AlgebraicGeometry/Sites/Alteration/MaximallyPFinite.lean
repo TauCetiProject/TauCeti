@@ -118,11 +118,9 @@ theorem isMaximallyPFinite_baseChange_map
       rw [← Scheme.Hom.comp_apply, ← baseChange_map_hom_left_baseChangeFst, Scheme.Hom.comp_apply]⟩
   obtain ⟨y', -, hy', hdy'⟩ := exists_isPNumber_residueDegree_baseChange_map g f hP hy hdy
   -- A point over a component-generic point of `(X ×_S S')_red` is component-generic, since
-  -- `(Y ×_S S')_red` is finite over the generic points of `S'`.
-  refine ⟨y', ((Alt.baseChange g).obj Y).isFiniteOverGenericPoints.mem_genericPoints ?_, hy', hdy'⟩
-  rw [← w ((Alt.baseChange g).map f), Scheme.Hom.comp_apply, hy']
-  exact (((Alt.baseChange g).obj X).hom.isMaximallyDominating_iff.mp
-    ((Alt.baseChange g).obj X).isMaximallyDominating) _ hx'
+  -- the base change of `f` is finite over generic points.
+  exact ⟨y', (hom_isFiniteOverGenericPoints ((Alt.baseChange g).map f)).mem_genericPoints
+    (by rwa [hy']), hy', hdy'⟩
 
 end BaseChange
 
