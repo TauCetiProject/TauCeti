@@ -216,15 +216,17 @@ theorem inv_sqrt_movingEndsWeight_le_norm_sub (i : ι) {z : ℝ × ℝ}
   rw [Real.sqrt_inv, Real.sqrt_sq hd.le] at h
   simpa using inv_anti₀ (inv_pos.2 hd) h
 
+/-- The cylindrical weight of a sphere with moving input ends is at least `(1 + |w|²)⁻¹`. -/
+theorem inv_one_add_norm_sq_le_movingEndsWeight (c : ι → ℂ) (z : ℝ × ℝ) :
+    (1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2)⁻¹ ≤ movingEndsWeight c z := by
+  rw [movingEndsWeight_apply]
+  exact le_add_of_nonneg_left (by positivity)
+
 /-- The inverse square root of the cylindrical weight at `w` is at most `1 + |w|`. -/
 theorem inv_sqrt_movingEndsWeight_le (c : ι → ℂ) (z : ℝ × ℝ) :
     (√(movingEndsWeight c z))⁻¹ ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ := by
   set d := ‖Complex.equivRealProdCLM.symm z‖
-  have h1 : (1 + d ^ 2)⁻¹ ≤ movingEndsWeight c z := by
-    rw [movingEndsWeight_apply]
-    have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦
-      inv_nonneg.2 (sq_nonneg ‖Complex.equivRealProdCLM.symm z - c j‖)
-    linarith
+  have h1 : (1 + d ^ 2)⁻¹ ≤ movingEndsWeight c z := inv_one_add_norm_sq_le_movingEndsWeight c z
   have hd : 0 ≤ d := norm_nonneg _
   have h2 := inv_anti₀ (Real.sqrt_pos.2 (by positivity)) (Real.sqrt_le_sqrt h1)
   rw [Real.sqrt_inv, inv_inv] at h2
