@@ -36,8 +36,6 @@ the relevant first derivatives where they are needed.
 
 * `TauCeti.schwarzian_eq_div_sub_sq` -- the classical formula
   `S(f) = f''' / f' - (3 / 2) * (f'' / f') ^ 2`, valid everywhere for the totalized definition.
-* `TauCeti.schwarzian_eq_deriv_deriv_deriv_div_sub_sq` -- the same formula with the higher
-  derivatives written as nested `deriv`s.
 * `TauCeti.schwarzian_eq_deriv_logDeriv_deriv_sub` -- the Schwarzian in terms of the
   pre-Schwarzian derivative `logDeriv (deriv f)`.
 * `TauCeti.schwarzian_eq_of_sq_eq_deriv` -- the Schwarzian through a square root `s` of `f'`,
@@ -91,21 +89,6 @@ theorem schwarzian_eq_div_sub_sq (f : ℂ → ℂ) (x : ℂ) :
   by_cases h : deriv f x = 0
   · simp [h]
   · field_simp
-
-/-- The classical form of the Schwarzian derivative with the higher derivatives written as
-nested `deriv`s: `S(f) = f''' / f' - (3 / 2) * (f'' / f') ^ 2`.  Both sides vanish at a
-critical point, so the identity holds everywhere. -/
-theorem schwarzian_eq_deriv_deriv_deriv_div_sub_sq (f : ℂ → ℂ) (x : ℂ) :
-    schwarzian f x = deriv (deriv (deriv f)) x / deriv f x -
-      (3 / 2 : ℂ) * (deriv (deriv f) x / deriv f x) ^ 2 := by
-  rw [schwarzian_eq_div_sub_sq]
-  have h2eq : iteratedDeriv 2 f x = deriv (deriv f) x := by
-    rw [iteratedDeriv_eq_iterate]
-    simp [Function.iterate_succ, Function.comp_apply]
-  have h3eq : iteratedDeriv 3 f x = deriv (deriv (deriv f)) x := by
-    rw [iteratedDeriv_eq_iterate]
-    simp [Function.iterate_succ, Function.comp_apply]
-  rw [h2eq, h3eq]
 
 /-- The Schwarzian derivative vanishes at a critical point, by totalization. -/
 theorem schwarzian_of_deriv_eq_zero (h : deriv f x = 0) : schwarzian f x = 0 := by
@@ -315,10 +298,10 @@ theorem schwarzian_moebius {a b c d : ℂ} (hD : a * d - b * c ≠ 0) (hf : Anal
         ((analyticAt_const.mul hf).add analyticAt_const) hx,
       schwarzian_const_mul_add hc]
 
-/-- **The inverse chain rule for the Schwarzian derivative.** If `g` is a local left inverse of
-`f` at `f x` (`g (f x) = x` and `f (g y) = y` eventually near `f x`), then
-`S(g)(f x) = - S(f)(x) / (f'(x))²`.  The nonvanishing of `f' x` is automatic from the local
-inverse identities. -/
+/-- **The inverse chain rule for the Schwarzian derivative.** Let `f` be analytic at `x` and `g`
+analytic at `f x`, with `g (f x) = x` and `f (g y) = y` for `y` near `f x`. Then
+`S(g)(f x) = - S(f)(x) / (f'(x))²`. Here `f' x ≠ 0` is automatic: differentiating `f ∘ g = id`
+at `f x` gives `f' x * g' (f x) = 1`. -/
 theorem schwarzian_of_local_left_inverse {f g : ℂ → ℂ} {x : ℂ}
     (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g (f x))
     (hgx : g (f x) = x)
@@ -330,13 +313,9 @@ theorem schwarzian_of_local_left_inverse {f g : ℂ → ℂ} {x : ℂ}
   have hf_at_g : AnalyticAt ℂ f (g (f x)) := by
     rw [hgx]
     exact hf
-  have hcomp_deriv : deriv (f ∘ g) (f x) = deriv f x * deriv g (f x) := by
-    have hcomp := hf_at_g.differentiableAt.hasDerivAt.comp (f x) hg.differentiableAt.hasDerivAt
-    simpa [hgx] using hcomp.deriv
-  have hprod : deriv f x * deriv g (f x) = 1 := by
-    rw [← hcomp_deriv, Filter.EventuallyEq.deriv_eq hfg_eq]
-    simp
-  have hfn : deriv f x ≠ 0 := left_ne_zero_of_mul (by rw [hprod]; exact one_ne_zero)
+  have hfn : deriv f x ≠ 0 := fun h =>
+    (not_differentiableAt_of_local_left_inverse_hasDerivAt_zero
+      (by rw [hgx]; exact h ▸ hf.differentiableAt.hasDerivAt) hfg_eq) hg.differentiableAt
   have hfx : HasDerivAt f (deriv f x) (g (f x)) := by
     rw [hgx]
     exact hf.differentiableAt.hasDerivAt

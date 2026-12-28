@@ -50,6 +50,9 @@ linear differential equation whose solution quotients recover the inverse.
   equation of `w` when `s ^ 2 = w'`.
 * `TauCeti.LinearEquation.exists_isSolution_ofSchwarzian`: on a simply connected domain, `w` is the
   quotient of two solutions of its Schwarzian equation with Wronskian `-1`.
+* `TauCeti.eqOn_of_schwarzian_eq_of_jet_two`: on a connected open set, a holomorphic function with
+  nonvanishing derivative is determined by its Schwarzian and its `2`-jet at one point. This
+  identifies a local inverse of a covering with an explicit quotient of ODE solutions.
 
 ## References
 
@@ -272,29 +275,6 @@ end LinearEquation
 
 /-! ## Uniqueness from the Schwarzian and a `2`-jet -/
 
-/-- First-order uniqueness with zero initial value: if `u' = A u` on a preconnected open set
-and `u z₀ = 0`, then `u = 0`. This is `eqOn_of_hasDerivAt_clm_apply_add` with scalar
-coefficient `A`. -/
-private theorem eqOn_of_deriv_eq_mul_of_eq_zero {U : Set ℂ} {z₀ : ℂ} {u A : ℂ → ℂ}
-    (hU : IsOpen U) (hUc : IsPreconnected U) (hz₀ : z₀ ∈ U)
-    (hu_an : AnalyticOnNhd ℂ u U) (hA_an : AnalyticOnNhd ℂ A U)
-    (hODE : ∀ z ∈ U, deriv u z = A z * u z) (hu0 : u z₀ = 0) :
-    Set.EqOn u (fun _ : ℂ => (0 : ℂ)) U := by
-  let Aclm : ℂ → ℂ →L[ℂ] ℂ := fun z => ContinuousLinearMap.mul ℂ ℂ (A z)
-  have hAclm : AnalyticAt ℂ Aclm z₀ :=
-    ((ContinuousLinearMap.mul ℂ ℂ).analyticAt (A z₀)).comp (hA_an z₀ hz₀)
-  have hu_ode : ∀ᶠ z in 𝓝 z₀, HasDerivAt u (Aclm z (u z) + (0 : ℂ)) z := by
-    filter_upwards [hU.mem_nhds hz₀] with z hz
-    have hd : HasDerivAt u (deriv u z) z := (hu_an z hz).differentiableAt.hasDerivAt
-    rw [hODE z hz] at hd
-    simpa [Aclm] using hd
-  have hzero_ode : ∀ᶠ z in 𝓝 z₀, HasDerivAt (fun _ : ℂ => (0 : ℂ))
-      (Aclm z ((fun _ : ℂ => (0 : ℂ)) z) + (0 : ℂ)) z := by
-    exact Filter.Eventually.of_forall fun z => by
-      simpa [Aclm] using hasDerivAt_const (x := z) (c := (0 : ℂ))
-  exact eqOn_of_hasDerivAt_clm_apply_add (A := Aclm) (b := (0 : ℂ → ℂ)) hU hUc hz₀ hAclm
-    hu_an.differentiableOn (differentiableOn_const (0 : ℂ)) hu_ode hzero_ode hu0
-
 /-- Two holomorphic functions with nonvanishing derivatives on a preconnected open set, equal
 Schwarzians and equal logarithmic derivatives of their derivatives at one point have equal
 logarithmic derivatives of their derivatives on the whole set. -/
@@ -328,9 +308,8 @@ private theorem eqOn_logDeriv_deriv_of_schwarzian_eq {f g : ℂ → ℂ} {U : Se
     have hPgz := hPg_an z hz
     have hSf := schwarzian_eq_deriv_logDeriv_deriv_sub (f := f) (x := z) (hf_an z hz) (hfn z hz)
     have hSg := schwarzian_eq_deriv_logDeriv_deriv_sub (f := g) (x := z) (hg_an z hz) (hgn z hz)
-    have hdiff : deriv u z = deriv Pg z - deriv Pf z := by
-      change deriv (Pg - Pf) z = deriv Pg z - deriv Pf z
-      exact deriv_sub hPgz.differentiableAt hPfz.differentiableAt
+    have hdiff : deriv u z = deriv Pg z - deriv Pf z :=
+      deriv_fun_sub hPgz.differentiableAt hPfz.differentiableAt
     have hSdiff : deriv Pg z - deriv Pf z = (Pg z ^ 2 - Pf z ^ 2) / 2 := by
       have h := hS hz
       rw [hSf, hSg] at h

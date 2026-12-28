@@ -79,6 +79,8 @@ They have the initial jets `(0, 1)` and `(1, 0)`, Wronskian `-1` on the unit dis
   `η₁` and `η₂` solve the inverse-cover equation on the unit disc.
 * `TauCeti.inverseRatioNum_div_inverseRatioDen`: `η₁ / η₂ = J_N`.
 * `TauCeti.inverseRatioNum_mul_deriv_inverseRatioDen_sub`: the Wronskian `η₁ η₂' - η₁' η₂` is `-1`.
+* `TauCeti.deriv_inverseRatio_of_den_ne_zero`: on the unit disc, away from zeros of the denominator
+  `η₂`, `J_N'(u) = η₂(u)⁻²`.
 
 ## References
 
@@ -694,6 +696,36 @@ theorem inverseRatioNum_mul_deriv_inverseRatioDen_sub {N : ℕ} (hN : 2 ≤ N) {
     (Metric.mem_ball_self one_pos)
   rw [hconst]
   simp [hN, hN₀]
+
+/-- Eventually on the unit disc, `‖v ^ N‖ < 1` and the denominator `η₂` does not vanish. -/
+private theorem eventually_norm_lt_one_and_inverseRatioDen_ne_zero {N : ℕ} {u : ℂ}
+    (hu : ‖u ^ N‖ < 1) (hden : inverseRatioDen N u ≠ 0) :
+    ∀ᶠ v in 𝓝 u, ‖v ^ N‖ < 1 ∧ inverseRatioDen N v ≠ 0 := by
+  have hball : ∀ᶠ v in 𝓝 u, ‖v ^ N‖ < 1 :=
+    (continuous_norm.comp (continuous_pow N)).continuousAt.eventually_lt continuousAt_const hu
+  have hne : ∀ᶠ v in 𝓝 u, inverseRatioDen N v ≠ 0 :=
+    (analyticAt_inverseRatioDen hu).continuousAt.eventually_ne hden
+  filter_upwards [hball, hne] with v hv hvne
+  exact ⟨hv, hvne⟩
+
+/-- On the unit disc where the denominator does not vanish, the derivative of `J_N = η₁ / η₂`
+is `η₂⁻²`, by the Wronskian `η₁ η₂' - η₁' η₂ = -1`. -/
+theorem deriv_inverseRatio_of_den_ne_zero {N : ℕ} (hN : 2 ≤ N) {u : ℂ}
+    (hu : ‖u ^ N‖ < 1) (hden : inverseRatioDen N u ≠ 0) :
+    deriv (inverseRatio N) u = (inverseRatioDen N u)⁻¹ ^ 2 := by
+  have h₁ : AnalyticAt ℂ (inverseRatioNum N) u := analyticAt_inverseRatioNum hu
+  have h₂ : AnalyticAt ℂ (inverseRatioDen N) u := analyticAt_inverseRatioDen hu
+  have hev : inverseRatio N =ᶠ[𝓝 u]
+      fun v => inverseRatioNum N v / inverseRatioDen N v := by
+    filter_upwards [eventually_norm_lt_one_and_inverseRatioDen_ne_zero hu hden] with v hv
+    exact (inverseRatioNum_div_inverseRatioDen hv.1).symm
+  have hW := inverseRatioNum_mul_deriv_inverseRatioDen_sub hN hu
+  have hnum : deriv (inverseRatioNum N) u * inverseRatioDen N u -
+      inverseRatioNum N u * deriv (inverseRatioDen N) u = 1 := by
+    linear_combination -hW
+  rw [Filter.EventuallyEq.deriv_eq hev,
+    deriv_fun_div h₁.differentiableAt h₂.differentiableAt hden, hnum, one_div]
+  field_simp [hden]
 
 /-- On the sector `-π/N < arg u ≤ π/N`, where the principal branch gives `(u ^ N) ^ (1/N) = u`,
 `η₁(u)` is the first hypergeometric solution
