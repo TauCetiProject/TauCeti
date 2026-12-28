@@ -117,6 +117,18 @@ lemma map_comp (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a �
   simp only [map_def, extendMap_comp]
   exact mappingCocone.map_comp ..
 
+/-- The composite of the maps of homotopy fibres induced by two commutative squares is the map
+induced by any square whose vertical maps are the composites. Unlike `map_comp`, this applies as a
+term when the homotopy fibres are given as values of functors, where `rw` does not find the
+composite. -/
+lemma map_comp_map_eq {a : K₁ ⟶ K₂} {b : L₁ ⟶ L₂} (comm : f₁ ≫ b = a ≫ f₂) {a' : K₂ ⟶ K₃}
+    {b' : L₂ ⟶ L₃} (comm' : f₂ ≫ b' = a' ≫ f₃) {a'' : K₁ ⟶ K₃} {b'' : L₁ ⟶ L₃}
+    (ha : a ≫ a' = a'') (hb : b ≫ b' = b'') :
+    map a b comm ≫ map a' b' comm' =
+      map a'' b'' (by rw [← ha, ← hb, reassoc_of% comm, comm', Category.assoc]) := by
+  subst ha hb
+  exact (map_comp ..).symm
+
 /-- Homotopies `ha` and `hb` of the vertical maps of a commutative square which are compatible with
 its horizontal maps, `f₁ ≫ hb = ha ≫ f₂` in every pair of degrees, induce a homotopy of the maps of
 homotopy fibres. -/
@@ -208,10 +220,8 @@ def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
   app φ := intHomotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom)
   naturality φ ψ α := by
     rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map]
-    -- The objects are values of the functors, which `rw` does not identify with the homotopy
-    -- fibres, so the equalities are composed as terms.
-    exact (intHomotopyFiber.map_comp ..).symm.trans <| Eq.trans
-      (by congr 1 <;> exact τ.naturality _) (intHomotopyFiber.map_comp ..)
+    exact (intHomotopyFiber.map_comp_map_eq _ _ (τ.naturality _) (τ.naturality _)).trans
+      (intHomotopyFiber.map_comp ..)
 
 /-- The components of the map of homotopy fibres. This is not a `simp` lemma: it would replace a
 morphism between values of functors by one between homotopy fibres, and `simp` does not identify

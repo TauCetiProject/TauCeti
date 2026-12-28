@@ -87,12 +87,8 @@ theorem intHomotopyFiber_refinedComplexFunctorι_app_comp_refinedFiberRetraction
       𝟙 _ := by
   rw [refinedFiberRetraction_def, NatTrans.intHomotopyFiber_app]
   simp only [refinedComplexFunctorι_app]
-  -- The objects are values of the functors, which `rw` does not identify with the homotopy fibres,
-  -- so the equalities are composed as terms.
-  refine (intHomotopyFiber.map_comp ..).symm.trans (Eq.trans ?_ (intHomotopyFiber.map_id _))
-  congr 1
-  · exact c.refinedComplexι_comp_refinedComplexRetraction
-  · exact c'.refinedComplexι_comp_refinedComplexRetraction
+  exact (intHomotopyFiber.map_comp_map_eq _ _ c.refinedComplexι_comp_refinedComplexRetraction
+    c'.refinedComplexι_comp_refinedComplexRetraction).trans (intHomotopyFiber.map_id _)
 
 /-- The retraction of homotopy fibres followed by the inclusion is **homotopic to the identity**, by
 the homotopy with components the homotopies
@@ -104,7 +100,7 @@ def refinedFiberHomotopy :
   (Homotopy.ofEq (by
     rw [refinedFiberRetraction_def, NatTrans.intHomotopyFiber_app]
     simp only [refinedComplexFunctorι_app]
-    exact (intHomotopyFiber.map_comp ..).symm)).trans <|
+    exact intHomotopyFiber.map_comp_map_eq _ _ rfl rfl)).trans <|
     (intHomotopyFiber.mapHomotopy _ ((Category.comp_id _).trans (Category.id_comp _).symm)
       c.refinedComplexHomotopy c'.refinedComplexHomotopy
       (refinedComplexHomotopy_hom_naturality φ.hom hφ)).trans <|
@@ -200,12 +196,8 @@ theorem refinedFiberRetraction_naturality :
       refinedFiberRetraction hφ ≫ refinedComplexFunctor.intHomotopyFiber.map α := by
   rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map, refinedFiberRetraction_def,
     refinedFiberRetraction_def]
-  -- The objects are values of the functors, which `rw` does not identify with the homotopy fibres,
-  -- so the equalities are composed as terms.
-  refine (intHomotopyFiber.map_comp ..).symm.trans (Eq.trans ?_ (intHomotopyFiber.map_comp ..))
-  congr 1
-  · exact refinedComplexRetraction_naturality α.left hl
-  · exact refinedComplexRetraction_naturality α.right hr
+  exact (intHomotopyFiber.map_comp_map_eq _ _ (refinedComplexRetraction_naturality α.left hl)
+    (refinedComplexRetraction_naturality α.right hr)).trans (intHomotopyFiber.map_comp ..)
 
 /-- The homotopy from the retraction of homotopy fibres to the identity is natural for the morphisms
 of arrows of cubical modules whose two components commute with the connections. -/

@@ -154,6 +154,14 @@ theorem coe_cubicalCycleModulePullback_f_apply (f : Y ⟶ X) [Flat f] [f.IsOver 
       (cubicalCyclesPullback k f e j n α).val :=
   (rfl)
 
+/-- In each degree the pullback to the dimension grading `j + e` is the pullback of cubical
+cycles. -/
+@[simp]
+theorem cubicalCycleModulePullback_f_apply (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))]
+    (e : ℕ) [PureRelativeDimension e f] (α : cubicalCycles X j n) :
+    (cubicalCycleModulePullback k f e rfl).f n α = cubicalCyclesPullback k f e j n α :=
+  Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl α)
+
 /-- Along an open immersion the pullback is the restriction of cubical cycles. -/
 theorem cubicalCycleModulePullback_f_apply_eq_cubicalCyclesRestrict (f : Y ⟶ X) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (α : cubicalCycles X j n) :

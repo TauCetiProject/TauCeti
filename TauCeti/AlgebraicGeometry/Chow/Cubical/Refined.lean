@@ -146,14 +146,13 @@ theorem cubicalCycleConnection_conn_cubicalCycleModulePullback (f : Y ⟶ X) [Fl
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   subst h
-  have hf (m : ℕ) (β : cubicalCycles X j m) :
-      (cubicalCycleModulePullback k f e rfl).f m β = cubicalCyclesPullback k f e j m β :=
-    Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl β)
   -- The elements of `(cubicalCycleModule k X j).X n` are cubical cycles only by definition, which
   -- `rw` and `simp` do not see, so the equalities are composed as terms.
-  refine (congrArg _ (hf (n + 1) α)).trans <| (cubicalCycleConnection_conn_apply k i _).trans <|
-    (cubicalCyclesPullback_cubicalCyclesConn k f e i α).symm.trans ?_
-  exact (hf (n + 2) _).symm.trans (congrArg _ (cubicalCycleConnection_conn_apply k i α).symm)
+  exact (congrArg _ (cubicalCycleModulePullback_f_apply f e α)).trans <|
+    (cubicalCycleConnection_conn_apply k i _).trans <|
+      (cubicalCyclesPullback_cubicalCyclesConn k f e i α).symm.trans <|
+        (cubicalCycleModulePullback_f_apply f e _).symm.trans
+          (congrArg _ (cubicalCycleConnection_conn_apply k i α).symm)
 
 /-- Proper pushforward commutes with the connections. -/
 theorem cubicalCycleConnection_conn_cubicalCycleModuleMap (f : X ⟶ Y) [IsProper f]
