@@ -45,6 +45,8 @@ moment maps of Hamiltonian group actions are equivariant.
   finite-dimensional model, each component `g ↦ (Ad*_g ν) ξ` of the coadjoint action is smooth.
 * `TauCeti.Lie.continuous_toContinuousLinearMap_coadjointRepresentation_apply`: for a bilinear
   form `B`, the covector `Ad*_g (B q)` is jointly continuous in `(q, g)`.
+* `TauCeti.Lie.eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem`: for a compact
+  group, `Ad*_g (B q)` is small for all `g` at once when `q` is near `0`.
 * `TauCeti.Lie.mvfderiv_coadjointRepresentation_apply_one`: the derivative at the identity of
   `g ↦ (Ad*_g ν) ξ` in the direction `η` is `ν ⁅ξ, η⁆`.
 * `TauCeti.Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype`: the adjoint
@@ -66,7 +68,7 @@ noncomputable section
 
 namespace TauCeti.Lie
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -201,6 +203,23 @@ theorem continuous_toContinuousLinearMap_coadjointRepresentation_apply
   -- The curried map is `(q, g) ↦ L q ∘ Ad_{g⁻¹}`, by definition of the coadjoint action.
   exact hc.congr fun z ↦ ContinuousLinearMap.ext fun ξ ↦
     (coadjointRepresentation_apply z.2 _ ξ).symm
+
+/-- **The coadjoint action of a compact group is uniformly small near zero.** For a compact smooth
+real Lie group and a bilinear form `B` on `𝔤`, if `q` is near `0`, then all the covectors
+`Ad*_g (B q)`, with `g` in the group, lie in a given neighbourhood of zero. -/
+theorem eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem [CompactSpace G]
+    (B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)) {W : Set (StrongDual ℝ E)} (hW : W ∈ 𝓝 0) :
+    ∀ᶠ q in 𝓝 (0 : GroupLieAlgebra I G), ∀ g : G, (LinearMap.toContinuousLinearMap
+      (coadjointRepresentation ℝ I G g (B q)) : StrongDual ℝ E) ∈ W := by
+  refine (isCompact_univ.eventually_forall_of_forall_eventually
+    (x₀ := (0 : GroupLieAlgebra I G)) (P := fun q g ↦ (LinearMap.toContinuousLinearMap
+      (coadjointRepresentation ℝ I G g (B q)) : StrongDual ℝ E) ∈ W) fun g _ ↦ ?_).mono
+    fun q hq g ↦ hq g (Set.mem_univ g)
+  refine ((continuous_toContinuousLinearMap_coadjointRepresentation_apply B).tendsto' (0, g) 0
+    ?_).eventually_mem hW
+  have h0 : coadjointRepresentation ℝ I G g (B 0) = 0 := by rw [map_zero, map_zero]
+  exact (congrArg (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) h0).trans
+    (map_zero _)
 
 /-- The derivative at the identity of the component `g ↦ (Ad*_g ν) ξ = ν (Ad_{g⁻¹} ξ)` of the
 coadjoint action, in the direction `η`, is `ν ⁅ξ, η⁆`. -/

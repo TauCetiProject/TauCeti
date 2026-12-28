@@ -267,25 +267,6 @@ private theorem eventually_coe_chamberMap_sub_mem_kirwanLocalCone (h : σ.IsEqui
     rw [Submodule.coe_sub, map_sub, map_sub, h1, h2, LinearMap.sub_apply, hv ξ, hm,
       add_sub_cancel_left]
 
-omit [I.Boundaryless] [T2Space G] [ConnectedSpace G] in
-/-- For `q` near `p`, all the covectors `Ad*_k (B (q - p))`, with `k` in the compact group `G`, lie
-in a given neighbourhood of zero. -/
-private theorem eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem
-    {p : t} {W : Set (StrongDual ℝ E)} (hW : W ∈ 𝓝 0) :
-    ∀ᶠ q in 𝓝 p, ∀ k : G, (LinearMap.toContinuousLinearMap
-      (coadjointRepresentation ℝ I G k (B (q - p : t))) : StrongDual ℝ E) ∈ W := by
-  have hc := (continuous_toContinuousLinearMap_coadjointRepresentation_apply (I := I) (G := G)
-    B).comp ((continuous_subtypeVal.comp (continuous_fst.sub continuous_const)).prodMk
-      continuous_snd : Continuous fun z : t × G ↦ (((z.1 - p : t) : GroupLieAlgebra I G), z.2))
-  refine (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := p) (P := fun q k ↦
-    (LinearMap.toContinuousLinearMap (coadjointRepresentation ℝ I G k (B (q - p : t))) :
-      StrongDual ℝ E) ∈ W) fun k _ ↦ ?_).mono fun q hq k ↦ hq k (mem_univ k)
-  refine (hc.tendsto' (p, k) 0 ?_).eventually_mem hW
-  have h0 : coadjointRepresentation ℝ I G k (B (p - p : t)) = 0 := by
-    rw [sub_self, Submodule.coe_zero, map_zero, map_zero]
-  exact (congrArg (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)) h0).trans
-    (map_zero _)
-
 include hD hT hB hsep hF ht hX in
 /-- **The local image of the chamber map, over all points of the chamber.** Let a compact connected
 Lie group `G` act smoothly on a symplectic manifold `(M, σ)` with equivariant momentum map `μ`, and
@@ -310,12 +291,13 @@ theorem map_nhds_coe_chamberMap_eq_nhdsWithin_kirwanLocalCone (h : σ.IsEquivari
     (hD.eventually_coe_chamberMap_sub_mem_kirwanLocalCone hT hB hsep hF ht hX h hσ hp hm)))
     fun S hS ↦ ?_
   rw [mem_nhdsWithin_iff_eventually]
-  filter_upwards [eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem
-    (h.eventually_exists_mem_apply_eq_add hσ (h.toIsMomentMap.mpullback_smul hσ.isClosed) (p := m)
-      (𝔮 := rangeAdSubrepresentation hB hsep p hstab)
-      (by
-        rw [toSubmodule_rangeAdSubrepresentation, hm]
-        exact hD.isCompl_lieAnnihilator_range_ad hBL hsep p) (mem_map.1 hS)),
+  have hsub : Tendsto (fun q : t ↦ ((q - p : t) : GroupLieAlgebra I G)) (𝓝 p) (𝓝 0) :=
+    (continuous_subtypeVal.comp (continuous_id.sub continuous_const)).tendsto' _ _ (by simp)
+  filter_upwards [hsub.eventually
+    (eventually_forall_toContinuousLinearMap_coadjointRepresentation_mem B
+      (h.eventually_exists_mem_apply_eq_add hσ (h.toIsMomentMap.mpullback_smul hσ.isClosed)
+        (p := m) (𝔮 := rangeAdSubrepresentation hB hsep p hstab)
+        (by simpa [hm] using hD.isCompl_lieAnnihilator_range_ad hBL hsep p) (mem_map.1 hS))),
     eventually_all.2 fun i ↦ eventually_imp_distrib_left.2
       (eventually_mul_nonneg_of_mem_closedChamber (α i).continuous_of_finiteDimensional hp)]
     with q hq hqp ⟨hqL, k, hk, v, hv⟩
