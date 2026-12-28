@@ -167,10 +167,10 @@ lemma legsCompl_le_legsCompl_comp (q : J → Fin k) (ζ : I → J) {T : Over B}
   fun _ hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦
     mem_legsCompl_iff_notMem_support.mp hz (ζ i) hi
 
-/-- If the block `c i` of every leg with `d i = j` lies between `s j` and `s (j + 1)`, then the
-complement of the legs in the block `j` of `d` is contained in the complement of the legs in each
-block `l` of `c` with `s j ≤ l < s (j + 1)`. This is the condition for merging the consecutive
-blocks of `c` into those of `d` with unchanged legs. -/
+/-- If every leg `i` has `s (d i) ≤ c i < s (d i + 1)`, then for each block `j` of `d` the
+complement of its legs is contained in the complement of the legs in each block `l` of `c` with
+`s j ≤ l < s (j + 1)`. This is the condition for merging the consecutive blocks of `c` into those
+of `d` with unchanged legs. -/
 lemma legsCompl_le_legsCompl_of_mem_block {m : ℕ} {c : I → Fin k} {d : I → Fin m} {T : Over B}
     (x : I → (T ⟶ Over.mk f)) (s : Fin (m + 1) →o Fin (k + 1))
     (hcd : ∀ i, s (d i).castSucc ≤ (c i).castSucc ∧ (c i).castSucc < s (d i).succ)

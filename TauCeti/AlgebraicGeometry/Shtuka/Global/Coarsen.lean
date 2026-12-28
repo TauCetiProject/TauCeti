@@ -59,7 +59,6 @@ universe w w' u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open FiniteLocallyFreeSheaf (FixedRank frobeniusTwist frobeniusBaseChangeIso)
 
 noncomputable section
 
@@ -70,47 +69,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {I : Type w} [Fintype I] {J : Type w'} [Fintype J] {m m' m'' : ℕ}
   {ha : Nat.card k = p ^ a} {n : ℕ}
   {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {d : J → Fin m'} {y : J → (S ⟶ Over.mk f)}
-
-section FrobeniusIsoOfEq
-
-variable {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0) (h₁ : i₁ = Fin.last m)
-
-/-- The Frobenius isomorphism `(Frob_S × id_X)^* E₀ ≅ E_m` of a global shtuka, with `E₀` and `E_m`
-written as `E_{i₀}` and `E_{i₁}` for indices `i₀ = 0` and `i₁ = m`. -/
-def frobeniusIsoOfEq (E : GlobalShtuka ha c n x) :
-    (frobeniusTwist f S ha).obj (E.chain.bundle i₀).obj ≅ (E.chain.bundle i₁).obj :=
-  (frobeniusTwist f S ha).mapIso (eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₀)) ≪≫
-    E.frobeniusIso ≪≫ eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₁.symm)
-
-/-- For the indices `0` and `m` themselves, `frobeniusIsoOfEq` is the Frobenius isomorphism. -/
-@[simp]
-theorem frobeniusIsoOfEq_rfl (E : GlobalShtuka ha c n x) :
-    E.frobeniusIsoOfEq rfl rfl = E.frobeniusIso := by
-  simp [frobeniusIsoOfEq]
-
-/-- Morphisms of global shtukas commute with the transported Frobenius isomorphisms. This is
-`frobeniusIso_hom_app_last` for indices equal to `0` and `m`. -/
-@[reassoc]
-theorem frobeniusIsoOfEq_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
-    (frobeniusTwist f S ha).map (φ.hom.hom.app i₀) ≫ (F.frobeniusIsoOfEq h₀ h₁).hom =
-      (E.frobeniusIsoOfEq h₀ h₁).hom ≫ φ.hom.hom.app i₁ := by
-  subst h₀ h₁
-  simp [frobeniusIso_hom_app_last]
-
-/-- The transported Frobenius isomorphism of a base change is the base change of the transported
-Frobenius isomorphism. This is `baseChange_obj_frobeniusIso` for indices equal to `0` and `m`. -/
-theorem baseChange_obj_frobeniusIsoOfEq {I' : Type*} [Fintype I'] {c' : I' → Fin m}
-    {x' : I' → (S' ⟶ Over.mk f)} (φ : S' ⟶ S)
-    (hb : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
-    (E : GlobalShtuka ha c n x) :
-    ((baseChange φ hb).obj E).frobeniusIsoOfEq h₀ h₁ =
-      (frobeniusBaseChangeIso f ha φ).app (E.chain.bundle i₀).obj ≪≫
-        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso
-          (E.frobeniusIsoOfEq h₀ h₁) := by
-  subst h₀ h₁
-  rw [frobeniusIsoOfEq_rfl, frobeniusIsoOfEq_rfl, baseChange_obj_frobeniusIso]
-
-end FrobeniusIsoOfEq
 
 section Coarsen
 
@@ -141,8 +99,8 @@ def coarsen : GlobalShtuka ha c n x ⥤ GlobalShtuka ha d n y :=
 
 /-- The transported Frobenius isomorphism of the merged shtuka is a transported Frobenius
 isomorphism of `E`. -/
-theorem coarsen_obj_frobeniusIsoOfEq {j₀ j₁ : Fin (m' + 1)} (h₀ : j₀ = 0) (h₁ : j₁ = Fin.last m')
-    (E : GlobalShtuka ha c n x) :
+@[simp] theorem coarsen_obj_frobeniusIsoOfEq {j₀ j₁ : Fin (m' + 1)} (h₀ : j₀ = 0)
+    (h₁ : j₁ = Fin.last m') (E : GlobalShtuka ha c n x) :
     ((coarsen s hs₀ hsₗ h).obj E).frobeniusIsoOfEq h₀ h₁ =
       E.frobeniusIsoOfEq (i₀ := s j₀) (i₁ := s j₁) (by rw [h₀, hs₀]) (by rw [h₁, hsₗ]) := by
   subst h₀ h₁
@@ -194,7 +152,8 @@ successively coarser partitions of the legs. -/
 def coarsenComp :
     coarsen (ha := ha) (n := n) s hs₀ hsₗ h ⋙ coarsen s' hs₀' hsₗ' h' ≅
       coarsen (s.comp s') (by simp [hs₀', hs₀]) (by simp [hsₗ', hsₗ])
-        fun j l h₁ h₂ ↦ Fin.le_of_forall_adjacent_le_of_monotone s.monotone h (h' j) l h₁ h₂ :=
+        fun j l h₁ h₂ ↦ Fin.le_of_forall_adjacent_le h (s'.monotone j.castSucc_le_succ) (h' j) l h₁
+          h₂ :=
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
     (ModificationChain.coarsenComp s h s' h'))
     -- The components are identities, and the indices `(s.comp s') 0` and `s (s' 0)` agree by
@@ -244,7 +203,7 @@ def coarsenBaseChange :
     fun E ↦ by
     simp only [Functor.comp_obj, coarsen_obj_frobeniusIso, baseChange_obj_frobeniusIso]
     exact (congrArg (· ≫ _)
-      (congrArg Iso.hom (baseChange_obj_frobeniusIsoOfEq hs₀ hsₗ φ hb E)).symm).trans
+      (congrArg Iso.hom (baseChange_obj_frobeniusIsoOfEq φ hb hs₀ hsₗ E)).symm).trans
       (Functor.comp_eq_map_comp_of_eq_id _ _
         (ModificationChain.coarsenPullback_hom_app_app s h _ hb hb' h' _ 0)
         (ModificationChain.coarsenPullback_hom_app_app s h _ hb hb' h' _ (Fin.last m')))

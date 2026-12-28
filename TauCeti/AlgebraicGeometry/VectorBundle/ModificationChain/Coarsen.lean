@@ -122,6 +122,7 @@ theorem composite_succ {a : Fin (k + 1)} (l : Fin k) (hal : a ≤ l.castSucc)
   simp [composite, compositeAux, hal]
 
 /-- The composite of the single modification `E_l ⤳ E_{l + 1}` is its restriction. -/
+@[simp]
 theorem composite_castSucc_succ (l : Fin k)
     (hW : ∀ l' : Fin k, l.castSucc ≤ l'.castSucc → l'.castSucc < l.succ → W ≤ U l') :
     C.composite W l.castSucc_le_succ hW =
@@ -236,7 +237,7 @@ theorem composite_coarsen_obj (C : ModificationChain n U) (W : X.Opens) {a b : F
     (hab : a ≤ b) (hW : ∀ j : Fin k', a ≤ j.castSucc → j.castSucc < b → W ≤ V j) :
     ((coarsen s hV).obj C).composite W hab hW =
       C.composite W (s.monotone.imp hab)
-        (Fin.le_of_forall_adjacent_le_of_monotone s.monotone hV hW) := by
+        (Fin.le_of_forall_adjacent_le hV hab hW) := by
   induction a, b, hab using Fin.le_induction_castSucc with
   | refl =>
     rw [composite_self, composite_self]
@@ -248,7 +249,7 @@ theorem composite_coarsen_obj (C : ModificationChain n U) (W : X.Opens) {a b : F
     refine Iso.ext ((congrArg Iso.hom (composite_succ _ W j haj hW)).trans (Eq.trans ?_
       (congrArg Iso.hom (composite_trans C W (s.monotone.imp haj)
         (s.monotone.imp j.castSucc_le_succ)
-        (Fin.le_of_forall_adjacent_le_of_monotone s.monotone hV
+        (Fin.le_of_forall_adjacent_le hV haj
           fun j' h₁ h₂ ↦ hW j' h₁ (h₂.trans j.castSucc_lt_succ))
         fun l h₁ h₂ ↦ (hW j haj j.castSucc_lt_succ).trans (hV j l h₁ h₂)))))
     exact congrArg₂ (· ≫ ·)
@@ -286,7 +287,7 @@ the same, so the components are identities. -/
 def coarsenComp :
     coarsen (n := n) s hV ⋙ coarsen s' hV' ≅
       coarsen (s.comp s') fun j l h₁ h₂ ↦
-        Fin.le_of_forall_adjacent_le_of_monotone s.monotone hV (hV' j) l h₁ h₂ :=
+        Fin.le_of_forall_adjacent_le hV (s'.monotone j.castSucc_le_succ) (hV' j) l h₁ h₂ :=
   -- By definition the bundles of both chains are the `E_{s (s' j)}`, and the modifications of the
   -- first are composites of composites.
   NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ _ fun j ↦
