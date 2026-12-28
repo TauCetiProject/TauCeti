@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
+import TauCeti.Topology.InverseSystem
+
 /-!
 # The ring of functions on a punctured relative period disc
 
@@ -71,7 +73,7 @@ public section
 namespace TauCeti.RamifiedWittVector
 
 open UniformSpace (Completion)
-open IsLocalRing Set Filter Topology Uniformity
+open IsLocalRing OrderDual Set Filter Topology Uniformity
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -141,16 +143,20 @@ instance : T2Space (D r) :=
   inferInstanceAs (T2Space (puncturedDiscSubalgebra hpow hπ hc r))
 
 instance : CompleteSpace (D r) := by
-  have h : (puncturedDiscSubalgebra hpow hπ hc r : Set (∀ s : Ioc (0 : ℝ) r,
-      IntervalRing hpow hπ hc s.property.1 (s.property.1.trans_le s.property.2))) =
-      ⋂ (s : Ioc (0 : ℝ) r) (t : Ioc (0 : ℝ) r) (h : s.val ≤ t.val),
-        {x | intervalRingRestrict hpow hπ hc _ _ h t.property.2 le_rfl (x s) = x t} := by
-    ext x
-    simp only [SetLike.mem_coe, mem_puncturedDiscSubalgebra_iff, mem_iInter, mem_ofPred_eq]
   refine completeSpace_coe_iff_isComplete.2 (IsClosed.isComplete ?_)
-  rw [h]
-  exact isClosed_iInter fun s ↦ isClosed_iInter fun t ↦ isClosed_iInter fun h ↦
-    isClosed_eq (by fun_prop) (by fun_prop)
+  -- The restriction `B_[s,r] → B_[t,r]` is defined for `s ≤ t`, so the inverse system is indexed by
+  -- the inner exponents in reverse order.
+  have h := isClosed_setOf_forall_map_eq (ι := (Ioc (0 : ℝ) r)ᵒᵈ) (X := fun i ↦ IntervalRing hpow
+    hπ hc (ofDual i).property.1 ((ofDual i).property.1.trans_le (ofDual i).property.2))
+    (f := fun i _ h ↦ intervalRingRestrict hpow hπ hc _ _ (ofDual_le_ofDual.2 h)
+      (ofDual i).property.2 le_rfl) fun _ _ _ ↦ continuous_intervalRingRestrict ..
+  have hdual : Continuous fun (x : ∀ s : Ioc (0 : ℝ) r, IntervalRing hpow hπ hc s.property.1
+      (s.property.1.trans_le s.property.2)) (i : (Ioc (0 : ℝ) r)ᵒᵈ) ↦ x (ofDual i) := by fun_prop
+  convert h.preimage hdual using 1
+  ext x
+  simp only [SetLike.mem_coe, mem_puncturedDiscSubalgebra_iff, mem_preimage, mem_ofPred_eq,
+    OrderDual.forall, toDual_le_toDual, ofDual_toDual]
+  exact forall_comm
 
 end PuncturedPeriodDiscRing
 
