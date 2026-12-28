@@ -33,7 +33,6 @@ derivative bounds hold as soon as the energies of the `u_n` are bounded over eve
   `exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_norm_fderiv_le_family`: solutions for a family
   of data, at parameters in a compact set, with values in a compact set and derivatives bounded on
   compact sets, have a subsequence converging in `C¹`, along which the parameters converge.
-  `contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family` is elliptic regularity at one parameter.
 * In the same namespace, `exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_norm_fderiv_le`: the
   same for one datum, as the constant family over a point.
 * In the same namespace,
@@ -57,29 +56,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 section Family
 
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {Ks Kt : P → ℝ × ℝ → V → ℝ} {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
   {W : Set (P × (ℝ × ℝ))}
-
-/-- **Elliptic regularity at one parameter.** Let the structures `J(p, z, x)` be of class `C^ℓ` and
-the Hamiltonians `K_s(p, z, x)` and `K_t(p, z, x)` of class `C^{ℓ + 1}` on `W × V`, for a set `W`
-of pairs `(p, z)` of a parameter and a point of the plane, and let `U` be an open set with
-`(p, z) ∈ W` for `z ∈ U`. Then a `C¹` solution on `U` of the Floer equation at `p` is of class
-`C^ℓ` on `U`. -/
-theorem contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family (ω : SymplecticForm V) {ℓ : ℕ∞}
-    (hJ : ContDiffOn ℝ ℓ (fun q : (P × (ℝ × ℝ)) × V ↦
-      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) (W ×ˢ univ))
-    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry (uncurry Ks)) (W ×ˢ univ))
-    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry (uncurry Kt)) (W ×ˢ univ)) {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) {p : P} (hm : MapsTo (Prod.mk p) U W) {f : ℝ × ℝ → V}
-    (hf : ContDiffOn ℝ 1 f U)
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (f z))
-      (ω.perturbedFDeriv (Ks p) (Kt p) f z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiffOn ℝ ℓ f U :=
-  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
-    (hJ.comp_prodMap_prodMk_right hm) (hKs.comp_prodMap_prodMk_right hm)
-    (hKt.comp_prodMap_prodMk_right hm) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
-
-variable [FiniteDimensional ℝ P]
 
 /-- **Floer solutions with bounded derivatives have a `C¹`-convergent subsequence, for a family of
 data.** Let the perturbation `K_s ds + K_t dt` and `J(p, z, x)` be smooth on `W × V`, for an open
