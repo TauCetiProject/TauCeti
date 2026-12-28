@@ -25,10 +25,10 @@ row, obtained from the explicit coefficient bound. Consequently they no longer d
 integer solution of the initial system was chosen. Under the hypotheses of
 `TauCeti.Yu.exists_auxiliaryCoefficients` (in particular the initial equation deficit) and of
 `TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt` (in particular
-Kummer independence of the `q`-th roots `γ_j` over a field `F₀`, `L_n < q ^ J₀` and the final
-counting inequality), the strict comparisons between the analytic upper bounds and these
-arithmetic lower bounds cannot hold at every stage. The radii, grids, derivative counts and
-numerical comparisons remain explicit parameters.
+Kummer independence over a field `F₀` of the parts `y_j` of the `q`-th roots
+`γ_j = y_j ε ^ r_j`, `L_n < q ^ J₀` and the final counting inequality), the strict comparisons
+between the analytic upper bounds and these arithmetic lower bounds cannot hold at every stage.
+The radii, grids, derivative counts and numerical comparisons remain explicit parameters.
 
 ## References
 
@@ -145,9 +145,12 @@ embedding of `F` into the `p`-adic field `K` with `w(z) ^ ρ ≤ ‖σ z‖` at 
 Suppose the monomials `δ ^ e₀ d ∏ j, β j ^ k d j` (with `δ` of finite order and `k d j ≤ M`)
 form a `ℚ`-basis of `E`, which need not span `F`, and that their images under `σ` have norm at
 most `C`. Let `γ_j ∈ F` be `q`-th roots of `β_j ^ N ζ ^ r_j` lying in the exponential disc,
-where `ζ ^ G₀ = δ ^ a`, and assume the Kummer condition: for `q ∤ s` the monomials in the
-`σ(γ_j) ^ s` with exponents below `q` are linearly independent over a field `F₀ → K` whose
-image contains the `σ(β_j) ^ N σ(ζ) ^ r_j` and the `σ` images of `δ` and the `β_j`. Let `b` be
+where `ζ ^ G₀ = δ ^ a`, write `γ_j = y_j ε ^ r_j` with `y_j, ε ∈ F`, let `G₁ ∣ G₀` be prime to `q`,
+and assume the Kummer condition: for `q ∤ s` the monomials in the `σ(y_j) ^ s` with exponents
+below `q` are linearly independent over a field `F₀ → K` whose image contains the `σ(y_j) ^ q`,
+`σ(ε) ^ G₁` and the `σ` images of `δ` and the `β_j`. In Yu's notation `ε` is the root of unity
+`ξ` and `y_j = (α_j ^ (1 / q)) ^ (p ^ κ)` (his (2.25)); the admissible exponents satisfy
+`G₁ ∣ ∑ j, r_j l_j`, which is what lets the factor `ε ^ r_j` stay outside `F₀`. Let `b` be
 the linear form with `b_n ≠ 0` and `‖b_j‖ ≤ ‖b_n‖` in `K`, `A` bound the cross terms
 `|b_n| L_j + |b_j| L_n`, and `L_n < q ^ J₀`. For each stage `J < J₀`, let `c J ≥ 1` be a radius
 satisfying the convergence condition `hγc` on the reduced linear forms, `Ξ ≥ 1` bound the
@@ -177,13 +180,14 @@ theorem not_forall_auxiliary_comparison_lt [DecidableEq ι] [CompleteSpace K]
     (hq : p.Coprime q) (r : Option ι → ℕ) {γ : Option ι → F}
     (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0)
     (hγq : ∀ j, γ j ^ q = algebraMap E F (β j) ^ N * ζ ^ r j)
+    {y : Option ι → F} {ε : F} (hγy : ∀ j, γ j = y j * ε ^ r j) (hG₁q : G₁.Coprime q)
     {F₀ : Type*} [Field F₀] [Algebra F₀ K] {α₀ : Option ι → F₀}
-    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (algebraMap E F (β j)) ^ N * σ ζ ^ r j)
-    {η₀ : Option (Option ι) → F₀}
+    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (y j) ^ q) {ε₀ : F₀}
+    (hε₀ : algebraMap F₀ K ε₀ = σ ε ^ G₁) {η₀ : Option (Option ι) → F₀}
     (hη₀ : ∀ o, algebraMap F₀ K (η₀ o) =
       σ (o.elim (algebraMap E F δ) (algebraMap E F ∘ β)))
     (hli : ∀ s : ℕ, ¬q ∣ s →
-      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (γ j) ^ s) ^ (v j : ℕ))
+      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (y j) ^ s) ^ (v j : ℕ))
     {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
     (hb_le : ∀ j : ι, ‖(b (some j) : K)‖ ≤ ‖(b none : K)‖)
     (L₁ L₀ : ℕ) (L : Option ι → ℕ) {A : ℝ}
@@ -252,10 +256,11 @@ theorem not_forall_auxiliary_comparison_lt [DecidableEq ι] [CompleteSpace K]
   -- Construct the coefficient array first, then supply its bounds and initial zeros to the
   -- induction. The explicit arguments below keep the basis and Kummer fields distinct.
   have hvanish := eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt
-    σ w hσ hζ hq hγ hγq hα₀ hη₀ hli hb hb_le
+    σ w hσ hζ hq hγ hγq hγy hG₁q hα₀ hε₀ hη₀ hli hb hb_le
     (t := t) (β := fun j ↦ algebraMap E F (β j))
     (l := fun i j ↦ (i.1.2.2 j : ℤ))
     (fun i hi j ↦ ⟨Int.natCast_nonneg _, by exact_mod_cast (hbox i hi).2.2 j⟩)
+    (fun i hi ↦ by exact_mod_cast (mem_filter.1 (mem_product.1 hi).1).2)
     hJ₀ hc (fun J hJ i hi ↦ hγc J hJ i.1 (mem_product.1 hi).1)
     hΞ hℓ (a := fun i ↦ aI i.1 i.2)
     (g := fun i o ↦ o.elim (e₀ i.2) (k i.2))

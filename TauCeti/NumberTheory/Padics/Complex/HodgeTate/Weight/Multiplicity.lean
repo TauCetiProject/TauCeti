@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Basis
-import TauCeti.FieldTheory.KrullTopology
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
@@ -498,7 +498,8 @@ theorem hasHodgeTateJumps_of_hodgeTateBasis [FiniteDimensional ℚ_[p] L]
     (hdual : Function.Bijective (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p]) ιT)) :
     HasHodgeTateJumps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ (Finset.univ.val.map k) := by
   classical
-  exact hasHodgeTateJumps_of_basis L.range_restrictScalarsHom_mem_nhds_one
+  exact hasHodgeTateJumps_of_basis
+    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] L (PadicAlgCl p))
     (e.dualBasis.map (LinearEquiv.ofBijective _ hdual))
     (dualBasis_map_lcompₛₗ_mem_hodgeTateMaps L act hsmul e he ιT hι hdual)
 
@@ -519,7 +520,8 @@ theorem hodgeTateJump_eq_finrank_hodgeTateTwistInvariants [FiniteDimensional ℚ
       Module.finrank L (hodgeTateTwistInvariants L act hsmul u) := by
   classical
   have := Fintype.ofFinite ι
-  rw [hodgeTateJump_eq_card_of_basis L.range_restrictScalarsHom_mem_nhds_one
+  rw [hodgeTateJump_eq_card_of_basis
+      (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] L (PadicAlgCl p))
       (e.dualBasis.map (LinearEquiv.ofBijective _ hdual))
       (dualBasis_map_lcompₛₗ_mem_hodgeTateMaps L act hsmul e he ιT hι hdual) u,
     finrank_hodgeTateTwistInvariants_eq_card L act hsmul e he u]

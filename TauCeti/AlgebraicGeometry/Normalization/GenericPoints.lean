@@ -59,6 +59,9 @@ All in the namespace `AlgebraicGeometry`:
 * `Scheme.le_isoLocus_fromNormalization_fromGenericPointScheme` and
   `Scheme.isIso_fromNormalization_fromGenericPointScheme`: the normalization is an isomorphism over
   every open that is a normal scheme, so a normal scheme is its own normalization.
+* `Scheme.Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq`: for `S` smooth over a
+  normal scheme `Y` with `Y.fromGenericPointScheme` quasi-compact, morphisms from `S` over `P` to a
+  scheme integral over `P` extend uniquely from the generic fibres.
 * `Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`: a finite
   normalization is an isomorphism near `x` exactly when `X` is normal at `x`.
 * `Scheme.isModification_fromNormalization_fromGenericPointScheme`: the finite
@@ -259,6 +262,24 @@ instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
   exact X.le_isoLocus_fromNormalization_fromGenericPointScheme ⊤
 
 end QuasiCompact
+
+/-- **Morphisms to schemes integral over the base extend from the generic fibre.** Let `Y` be a
+normal scheme such that `Y.fromGenericPointScheme` is quasi-compact, for instance with finitely many
+irreducible components or locally Noetherian, and let `s : S ⟶ Y` be smooth. A morphism to a scheme
+`T` integral over `P`, defined on the fibres of `S` over the generic points of `Y` and lying over a
+morphism `q : S ⟶ P`, extends uniquely to a morphism `S ⟶ T` over `q`. Indeed `S` is its own
+normalization in these fibres, since normalization commutes with smooth base change, so
+`Scheme.Hom.existsUnique_comp_eq_of_isIso_fromNormalization` applies. -/
+theorem Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq {Y S T P : Scheme.{u}}
+    [IsNormalScheme Y] [QuasiCompact Y.fromGenericPointScheme] (s : S ⟶ Y) [Smooth s] (t : T ⟶ P)
+    [IsIntegralHom t] (q : S ⟶ P) (τ : pullback Y.fromGenericPointScheme s ⟶ T)
+    (hτ : τ ≫ t = pullback.snd _ _ ≫ q) :
+    ∃! β : S ⟶ T, β ≫ t = q ∧ pullback.snd Y.fromGenericPointScheme s ≫ β = τ := by
+  let r := pullback.snd Y.fromGenericPointScheme s
+  have hr : IsIso r.fromNormalization := by
+    rw [← Hom.normalizationPullback_snd]
+    infer_instance
+  exact r.existsUnique_comp_eq_of_isIso_fromNormalization t q τ hτ
 
 section LocallyNoetherian
 

@@ -56,16 +56,13 @@ theorem existsUnique_eq_add_mpullback_proj_mapCoeff (hA : IsConnectionForm A)
       A' = A + SmoothForm.mpullback _
         (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
         (SmoothForm.mapCoeff realToCircleLieAlgebra θ) := by
-  -- `realToCircleLieAlgebra` is the inverse of the coordinate `circleGroupLieAlgebraEquiv`.
-  have hsymm : realToCircleLieAlgebra =
-      (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) :=
-    ContinuousLinearMap.ext fun t ↦
-      (realToCircleLieAlgebra_apply t).trans (circleGroupLieAlgebraEquiv_symm_apply t).symm
   let κ : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := circleGroupLieAlgebraEquiv
   have h₁ : realToCircleLieAlgebra.comp κ = .id ℝ _ := by
-    rw [hsymm]; exact circleGroupLieAlgebraEquiv.coe_symm_comp_coe
+    rw [realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm]
+    exact circleGroupLieAlgebraEquiv.coe_symm_comp_coe
   have h₂ : κ.comp realToCircleLieAlgebra = .id ℝ _ := by
-    rw [hsymm]; exact circleGroupLieAlgebraEquiv.coe_comp_coe_symm
+    rw [realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm]
+    exact circleGroupLieAlgebraEquiv.coe_comp_coe_symm
   obtain ⟨a, ha, huniq⟩ := hA.existsUnique_eq_add_mpullback_proj hA'
   refine ⟨SmoothForm.mapCoeff κ a, ?_, fun θ hθ ↦ ?_⟩
   · beta_reduce

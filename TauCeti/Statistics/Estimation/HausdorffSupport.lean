@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
@@ -210,9 +211,8 @@ private theorem add_mul_sampling_bound_le {c L D : ℝ} (ha : 0 < a) (hb : 0 < b
   have ht : 0 < L / n := div_pos hL0 hn0
   obtain ⟨hm, h4⟩ := hε ▸ sampling_bound_level_eq ha hb.ne' (by positivity : 0 ≤ c * (L / n))
   have hexp : Real.exp (-(n * (c * (L / n)))) = (n : ℝ)⁻¹ * ((n : ℝ) ^ b⁻¹)⁻¹ := by
-    rw [show n * (c * (L / n)) = L + L * b⁻¹ by rw [hc]; field_simp, neg_add,
-      Real.exp_add, Real.exp_neg, Real.exp_neg, hL, Real.exp_log hn0,
-      ← Real.rpow_def_of_pos hn0]
+    rw [show n * (c * (L / n)) = L + L * b⁻¹ by rw [hc]; field_simp, hL,
+      Real.exp_neg_log_add hn0, Real.exp_neg, ← Real.rpow_def_of_pos hn0, div_eq_inv_mul]
   have htb : (L / n) ^ b⁻¹ = L ^ b⁻¹ * ((n : ℝ) ^ b⁻¹)⁻¹ := by
     rw [Real.div_rpow hL0.le hn0.le, div_eq_mul_inv]
   have hεt : ε = 2 * (c / a) ^ b⁻¹ * (L / n) ^ b⁻¹ := by

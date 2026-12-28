@@ -201,12 +201,9 @@ omit hfin in
 /-- The graded pieces `gr^p H^n` with `p` not the filtration degree of a position of `t` vanish. -/
 private lemma isZero_gr_of_notMem (p : ℤ) (hp : p ∉ t.image A.fil) :
     IsZero ((FilteredObject.gr (C := ModuleCat.{v} K) p).obj (H n)) := by
-  by_cases h : ∃ pq, A.fil pq = p ∧ A.deg pq = n
-  · obtain ⟨pq, rfl, hpq⟩ := h
-    have hpt : pq ∉ t := fun hpt ↦ hp (Finset.mem_image_of_mem _ hpt)
-    exact (E.isZero_limitPage_of_isZero_page_X pq r hr (hzero pq hpq hpt)).of_iso
-      (V.grIsoLimitPage hn hpq)
-  · exact V.isZero_gr n hn p h
+  apply V.toWeakConvergence.isZero_gr_of_isZero_page hn hr
+  intro pq hfil hdeg
+  exact hzero pq hdeg fun hpt ↦ hp (Finset.mem_image.mpr ⟨pq, hpt, hfil⟩)
 
 include ht
 
