@@ -33,14 +33,12 @@ trivial, so if `X ≠ 0` the one-dimensional module is a quotient of `V(λ)` for
 There is no restriction on the Cartan type or on the field. Simplicity of `V(λ)`, by which these
 quotient maps are isomorphisms, is proved in `Module/IrreducibleIntegrable/Simple.lean`.
 
-The highest-weight vectors of weight `λ` form a subspace `highestWeightSpace D q M λ` of `M_λ`. So
-`g ↦ g u_λ` is an isomorphism from `Hom_U(V(λ), M)` to it, if every `Fᵢ` acts nilpotently on each of
-these vectors.
+The highest-weight vectors of weight `λ` form the subspace `highestWeightSpace D q M λ` of `M_λ`,
+defined in `Module/HighestWeight/Basic.lean`. So `g ↦ g u_λ` is an isomorphism from
+`Hom_U(V(λ), M)` to it, if every `Fᵢ` acts nilpotently on each of these vectors.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.highestWeightSpace`: the vectors of weight `λ` killed by
-  every `Eᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.homEquivHighestWeightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.homEquivHighestWeightSpace`: for generic `qᵢ`,
   `Hom_U(V(λ), M) ≃ highestWeightSpace D q M λ`.
@@ -88,27 +86,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-! ### The space of highest-weight vectors -/
-
-variable (D q M) in
-/-- The vectors of weight `λ` in `M` killed by every `Eᵢ`. -/
-noncomputable def highestWeightSpace (lam : X) : Submodule K M :=
-  weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
-
-@[simp]
-theorem mem_highestWeightSpace {lam : X} {m : M} : m ∈ highestWeightSpace D q M lam ↔
-    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := by
-  simp [highestWeightSpace]
-
-theorem highestWeightSpace_le_weightSpace {lam : X} :
-    highestWeightSpace D q M lam ≤ weightSpace D q M lam := inf_le_left
-
-/-- A `U`-linear map sends highest-weight vectors to highest-weight vectors. -/
-theorem _root_.LinearMap.map_mem_highestWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
-    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
-    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam := by
-  rw [mem_highestWeightSpace] at hm ⊢
-  exact ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
 
 theorem highestVector_mem_highestWeightSpace {lam : X} :
     highestVector D q lam ∈ highestWeightSpace D q (IrreducibleIntegrable D q lam) lam :=

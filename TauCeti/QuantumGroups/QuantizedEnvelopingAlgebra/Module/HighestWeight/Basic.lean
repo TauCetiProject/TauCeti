@@ -28,6 +28,14 @@ contains `v`: if `v ≠ 0`, then `M` is indecomposable.
 The results are stated for a module `M` with a given vector `v`. They apply to the Verma modules
 and to the modules `V(λ)`.
 
+In any `U`-module, the vectors of weight `λ` killed by every `Eᵢ` form a subspace, and
+`U`-linear maps preserve these subspaces.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.highestWeightSpace`: the vectors of weight `λ` killed by
+  every `Eᵢ`.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_negativeHalf_smul_eq`,
@@ -76,6 +84,39 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 
 local notation "𝒢" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-! ### The space of highest-weight vectors -/
+
+section HighestWeightSpace
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+variable (D q M) in
+/-- The vectors of weight `λ` in `M` killed by every `Eᵢ`. -/
+noncomputable def highestWeightSpace (lam : X) : Submodule K M :=
+  weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+
+theorem highestWeightSpace_def {lam : X} : highestWeightSpace D q M lam =
+    weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i)) := (rfl)
+
+@[simp]
+theorem mem_highestWeightSpace {lam : X} {m : M} : m ∈ highestWeightSpace D q M lam ↔
+    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := by
+  simp [highestWeightSpace]
+
+theorem highestWeightSpace_le_weightSpace {lam : X} :
+    highestWeightSpace D q M lam ≤ weightSpace D q M lam := inf_le_left
+
+/-- A `U`-linear map sends highest-weight vectors to highest-weight vectors. -/
+theorem _root_.LinearMap.map_mem_highestWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
+    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam := by
+  rw [mem_highestWeightSpace] at hm ⊢
+  exact ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
+
+end HighestWeightSpace
 
 /-! ### Highest-weight modules -/
 

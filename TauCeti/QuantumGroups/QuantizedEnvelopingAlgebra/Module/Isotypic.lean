@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.RingTheory.Semisimple.IsotypicTensor
 
 import TauCeti.Algebra.Group.Action.List
@@ -282,31 +283,31 @@ variable (D q M) in
 /-- The graded piece `Gr_λ^W(M)` of the filtration at `λ`: the quotient of `W_λ(M)` by its part
 above `λ`. -/
 abbrev GradedIsotypicFiltration (lam : X) : Type _ :=
-  isotypicFiltration D q M lam ⧸
-    (isotypicFiltrationGT D q M lam).submoduleOf (isotypicFiltration D q M lam)
+  (isotypicFiltration D q M lam).Subquotient (isotypicFiltrationGT D q M lam)
 
 /-- For generic `q`, the map `Gr_λ^W(M) → Gr_λ^W(N)` induced by a `U`-linear map `g : M → N`. -/
 noncomputable def gradedIsotypicFiltrationMap (hq : IsGenericQuantumParameter q) (lam : X)
     (g : M →ₗ[U] N) : GradedIsotypicFiltration D q M lam →ₗ[U] GradedIsotypicFiltration D q N lam :=
-  Submodule.mapQ _ _ (g.restrict (isotypicFiltration_le_comap hq g))
-    fun _ hx => isotypicFiltrationGT_le_comap hq g hx
+  Submodule.Subquotient.map g (isotypicFiltration_le_comap hq g)
+    (isotypicFiltrationGT_le_comap hq g)
 
 @[simp]
 theorem gradedIsotypicFiltrationMap_mk (hq : IsGenericQuantumParameter q) (g : M →ₗ[U] N)
     (x : isotypicFiltration D q M lam) :
     gradedIsotypicFiltrationMap hq lam g (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨g x, isotypicFiltration_le_comap hq g x.property⟩ := (rfl)
+      Submodule.Quotient.mk ⟨g x, isotypicFiltration_le_comap hq g x.property⟩ :=
+  Submodule.Subquotient.map_mk ..
 
 @[simp]
 theorem gradedIsotypicFiltrationMap_id (hq : IsGenericQuantumParameter q) :
     gradedIsotypicFiltrationMap hq lam (LinearMap.id (R := U) (M := M)) = LinearMap.id :=
-  Submodule.linearMap_qext _ (LinearMap.ext fun x => gradedIsotypicFiltrationMap_mk hq _ x)
+  Submodule.Subquotient.map_id _ _
 
 theorem gradedIsotypicFiltrationMap_comp {P : Type*} [AddCommGroup P] [Module U P]
     (hq : IsGenericQuantumParameter q) (h : N →ₗ[U] P) (g : M →ₗ[U] N) :
     gradedIsotypicFiltrationMap hq lam (h ∘ₗ g) =
       gradedIsotypicFiltrationMap hq lam h ∘ₗ gradedIsotypicFiltrationMap hq lam g :=
-  Submodule.linearMap_qext _ (LinearMap.ext fun x => by simp)
+  Submodule.Subquotient.map_comp g _ _ h _ _
 
 /-- **The graded piece of the filtration at `λ` is the isotypic component `I_λ(M)`**, for generic
 `q`. Both are zero if `λ` is not dominant. -/
