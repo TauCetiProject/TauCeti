@@ -38,34 +38,20 @@ namespace NumberField
 
 variable (K : Type*) [Field K] [NumberField K]
 
-/-- An integral linear combination of the integral basis of `K`, or more generally a rational one,
-has house at most `C` times a bound for the coefficients. -/
-private theorem exists_house_sum_le : ∃ C : ℝ, 1 ≤ C ∧
-    ∀ (c : Free.ChooseBasisIndex ℤ (𝓞 K) → ℚ) (t : ℝ), (∀ i, |(c i : ℝ)| ≤ t) →
-      house (∑ i, c i • integralBasis K i) ≤ C * t := by
-  refine ⟨1 + ∑ i, house (integralBasis K i),
-    le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ house_nonneg _), fun c t hc ↦ ?_⟩
-  obtain ⟨i₀⟩ : Nonempty (Free.ChooseBasisIndex ℤ (𝓞 K)) := inferInstance
-  have ht : 0 ≤ t := (abs_nonneg _).trans (hc i₀)
-  calc house (∑ i, c i • integralBasis K i)
-      ≤ ∑ i, house (c i • integralBasis K i) := house_sum_le_sum_house _ _
-    _ ≤ ∑ i, t * house (integralBasis K i) := Finset.sum_le_sum fun i _ ↦ by
-        refine house_le_of_forall_norm_embedding_le fun σ ↦ ?_
-        rw [Rat.smul_def, map_mul, map_ratCast, norm_mul, Complex.norm_ratCast]
-        exact mul_le_mul (hc i) (norm_embedding_le_house _ σ) (norm_nonneg _) ht
-    _ ≤ (1 + ∑ i, house (integralBasis K i)) * t := by
-        rw [← Finset.mul_sum, mul_comm, add_mul, one_mul]
-        exact le_add_of_nonneg_left ht
-
 /-- **Dirichlet's approximation theorem in a number field.** There is a constant `B`, depending only
 on `K`, such that every `x ∈ K` has, for every `Q > 1`, an approximation `p / q` by algebraic
 integers with `q ≠ 0`, in which every conjugate of `q` is at most `B Q` and every conjugate of
 `q x - p` is at most `B / Q`. -/
 theorem exists_house_mul_sub_le : ∃ B : ℝ, 1 ≤ B ∧ ∀ (x : K) {Q : ℝ}, 1 < Q →
     ∃ p q : 𝓞 K, q ≠ 0 ∧ house (q : K) ≤ B * Q ∧ house (q * x - p : K) ≤ B / Q := by
-  obtain ⟨B, hB, h⟩ := exists_house_sum_le K
-  refine ⟨B, hB, fun x Q hQ ↦ ?_⟩
   let b := integralBasis K
+  have hb : 0 ≤ ∑ i, house (b i) := Finset.sum_nonneg fun _ _ ↦ house_nonneg _
+  refine ⟨1 + ∑ i, house (b i), le_add_of_nonneg_right hb, fun x Q hQ ↦ ?_⟩
+  have hQ0 : 0 < Q := zero_lt_one.trans hQ
+  have h (c : Free.ChooseBasisIndex ℤ (𝓞 K) → ℚ) {t : ℝ} (ht : 0 ≤ t) (hc : ∀ i, |(c i : ℝ)| ≤ t) :
+      house (∑ i, c i • b i) ≤ (1 + ∑ i, house (b i)) * t :=
+    (house_sum_ratCast_smul_le _ fun i _ ↦ hc i).trans
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) ht)
   let A : Matrix (Free.ChooseBasisIndex ℤ (𝓞 K)) (Free.ChooseBasisIndex ℤ (𝓞 K)) ℚ :=
     Algebra.leftMulMatrix b x
   obtain ⟨y, u, hy, hyQ, hu⟩ := Matrix.dirichlet_linearForms (A.map (Rat.cast : ℚ → ℝ)) hQ
@@ -86,9 +72,9 @@ theorem exists_house_mul_sub_le : ∃ B : ℝ, 1 ≤ B ∧ ∀ (x : K) {Q : ℝ}
   refine ⟨∑ i, u i • e i, ∑ i, y i • e i, fun h0 ↦ hy ?_, ?_, ?_⟩
   · exact funext (Fintype.linearIndependent_iff.1 e.linearIndependent y h0)
   · rw [he]
-    exact h _ _ fun i ↦ by simpa using hyQ i
+    exact h _ hQ0.le fun i ↦ by simpa using hyQ i
   · rw [hx, div_eq_mul_inv]
-    refine h _ _ fun i ↦ ?_
+    refine h _ (inv_nonneg.2 hQ0.le) fun i ↦ ?_
     have hd : (Fintype.card (Free.ChooseBasisIndex ℤ (𝓞 K)) : ℝ) ≠ 0 := by simp
     have := hu i
     rw [neg_div, div_self hd, Real.rpow_neg_one] at this

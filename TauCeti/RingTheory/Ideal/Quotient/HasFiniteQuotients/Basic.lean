@@ -115,8 +115,13 @@ theorem of_isLocalization_of_isAddFG {R : Type*} (S : Type*) [CommRing R] [CommR
   have hf : Function.Surjective f := (algebraMap R S).rangeRestrict_surjective
   have : IsAddFG (algebraMap R S).range := .of_surjective f hf
   have : Ring.HasFiniteQuotients (algebraMap R S).range := .of_module_finite ℤ _
+  have hcomp : (RingHom.id S).comp (algebraMap R S) =
+      (algebraMap (algebraMap R S).range S).comp f := by
+    ext r
+    rw [RingHom.id_comp, RingHom.comp_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+      RingHom.coe_rangeRestrict]
   have : IsLocalization (M.map f) S :=
-    .of_surjective M S f hf (RingHom.id S) Function.surjective_id rfl
+    .of_surjective M S f hf (RingHom.id S) Function.surjective_id hcomp
       (((RingHom.ker_eq_bot_iff_eq_zero _).2 fun _ h ↦ h).trans_le bot_le)
   exact .of_isLocalization S (M.map f)
 

@@ -53,9 +53,10 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
   · have : CharZero K := CharP.charP_to_charZero K
     have := TauCeti.IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG A ℚ K (.powers s)
     have : NumberField K := {}
-    have hint (r : R) : IsIntegral ℤ (algebraMap A K (algebraMap R A r)) :=
-      (Algebra.IsIntegral.isIntegral (R := ℤ) r).map
-        ((algebraMap A K).comp (algebraMap R A)).toIntAlgHom
+    have hint (r : R) : IsIntegral ℤ (algebraMap A K (algebraMap R A r)) := by
+      simpa only [RingHom.toIntAlgHom_apply, RingHom.comp_apply] using
+        (Algebra.IsIntegral.isIntegral (R := ℤ) r).map
+          ((algebraMap A K).comp (algebraMap R A)).toIntAlgHom
     -- the image of `s` in `𝓞 K`, and the primes dividing it
     obtain ⟨t, htK⟩ : ∃ t : 𝓞 K, algebraMap (𝓞 K) K t = algebraMap A K (algebraMap R A s) :=
       ⟨⟨_, hint s⟩, NumberField.RingOfIntegers.map_mk _ _⟩
@@ -74,8 +75,9 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
     have hφ : (algebraMap (S.integer K) K).comp φ = (RingHom.id K).comp (algebraMap A K) :=
       RingHom.ext fun a ↦ RingHom.codRestrict_apply _ _ hAS a
     have hS (c : integralClosure A K) : (c : K) ∈ S.integer K := by
-      obtain ⟨y, hy : (y : K) = c⟩ := IsIntegrallyClosed.isIntegral_iff.1
+      obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.1
         (IsIntegral.map_of_comp_eq (T := S.integer K) φ (RingHom.id K) hφ c.property)
+      rw [Subalgebra.algebraMap_def, RingHom.id_apply] at hy
       exact hy ▸ y.property
     have : IsMulFG (S.integer K)ˣ :=
       .of_surjective (S.unitEquivUnitsInteger K) (MulEquiv.surjective _)

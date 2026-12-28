@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -17,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
 import TauCeti.LinearAlgebra.Projectivization.Reduction
 import TauCeti.NumberTheory.NumberField.Units.SUnit.IntegralClosure
+import TauCeti.RepresentationTheory.LinearCharacter.Extension
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 
 /-!
@@ -55,39 +57,6 @@ section Unipotent
 
 variable {A : Type*} [CommRing A] [NoZeroDivisors A] {v : Fin 2 → A}
 
-/-- The entries of a matrix fixing a vector `(x, y)` with `x ≠ 0`, multiplied by powers of `x`, in
-terms of the upper right entry. -/
-private theorem entries_of_smul_eq_self (hv : v 0 ≠ 0) {g : SL(2, A)} (hg : g • v = v) :
-    v 0 * g 0 0 = v 0 - v 1 * g 0 1 ∧ v 0 * g 1 1 = v 0 + v 1 * g 0 1 ∧
-      v 0 * (v 0 * g 1 0) = -(v 1 * (v 1 * g 0 1)) := by
-  have h₀ := (smul_fin_two_apply g v 0).symm.trans (congrFun hg 0)
-  have h₁ := (smul_fin_two_apply g v 1).symm.trans (congrFun hg 1)
-  have ht := trace_eq_two_of_smul_eq_self (fun h ↦ hv (congrFun h 0)) hg
-  rw [trace_fin_two] at ht
-  refine ⟨by linear_combination h₀, by linear_combination v 0 * ht - h₀, ?_⟩
-  linear_combination v 0 * h₁ - v 1 * (v 0 * ht - h₀)
-
-/-- A matrix fixing `(x, y)` with `x ≠ 0` is determined by its upper right entry. -/
-private theorem eq_of_smul_eq_self (hv : v 0 ≠ 0) {g k : SL(2, A)} (hg : g • v = v)
-    (hk : k • v = v) (h : g 0 1 = k 0 1) : g = k := by
-  obtain ⟨g₁, g₂, g₃⟩ := entries_of_smul_eq_self hv hg
-  obtain ⟨k₁, k₂, k₃⟩ := entries_of_smul_eq_self hv hk
-  have h₀ : g 0 0 = k 0 0 := mul_left_cancel₀ hv (by linear_combination g₁ - k₁ - v 1 * h)
-  have h₁ : g 1 0 = k 1 0 := mul_left_cancel₀ hv <| mul_left_cancel₀ hv <| by
-    linear_combination g₃ - k₃ - v 1 * v 1 * h
-  have h₂ : g 1 1 = k 1 1 := mul_left_cancel₀ hv (by linear_combination g₂ - k₂ + v 1 * h)
-  refine Subtype.ext ?_
-  rw [eta_fin_two g.val, eta_fin_two k.val, h₀, h, h₁, h₂]
-
-/-- On the matrices fixing `(x, y)` with `x ≠ 0`, the upper right entry is additive. -/
-private theorem mul_apply_zero_one (hv : v 0 ≠ 0) {g k : SL(2, A)} (hg : g • v = v)
-    (hk : k • v = v) : (g * k) 0 1 = g 0 1 + k 0 1 := by
-  obtain ⟨g₁, -, -⟩ := entries_of_smul_eq_self hv hg
-  obtain ⟨-, k₂, -⟩ := entries_of_smul_eq_self hv hk
-  refine mul_left_cancel₀ hv ?_
-  rw [coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-  linear_combination k 0 1 * g₁ + g 0 1 * k₂
-
 /-- The upper right entries of the matrices in `H` that fix a vector `(x, y)` with `x ≠ 0` form an
 additive group. -/
 private def fixedEntryAddSubgroup (hv : v 0 ≠ 0) (H : Subgroup SL(2, A)) : AddSubgroup A where
@@ -95,10 +64,15 @@ private def fixedEntryAddSubgroup (hv : v 0 ≠ 0) (H : Subgroup SL(2, A)) : Add
   zero_mem' := ⟨1, H.one_mem, one_smul _ _, by simp⟩
   add_mem' := by
     rintro _ _ ⟨g, hgH, hg, rfl⟩ ⟨k, hkH, hk, rfl⟩
-    exact ⟨g * k, mul_mem hgH hkH, by rw [mul_smul, hk, hg], mul_apply_zero_one hv hg hk⟩
+    exact ⟨g * k, mul_mem hgH hkH, by rw [mul_smul, hk, hg],
+      mul_apply_zero_one_of_smul_eq_self (fun h ↦ hv (congrFun h 0)) hg hk⟩
   neg_mem' := by
     rintro _ ⟨g, hgH, hg, rfl⟩
     exact ⟨g⁻¹, inv_mem hgH, inv_smul_eq_iff.2 hg.symm, inv_apply_zero_one g⟩
+
+private theorem mem_fixedEntryAddSubgroup {hv : v 0 ≠ 0} {H : Subgroup SL(2, A)} {b : A} :
+    b ∈ fixedEntryAddSubgroup hv H ↔ ∃ g ∈ H, g • v = v ∧ g 0 1 = b :=
+  Iff.rfl
 
 /-- The upper right entries of all the matrices of `SL(2, A)` fixing a vector `(x, y)` with `x ≠ 0`
 form an ideal. -/
@@ -123,6 +97,11 @@ private def fixedEntryIdeal (hv : v 0 ≠ 0) : Ideal A where
     · rw [smul_fin_two_apply]
       simp only [k, of_apply, cons_val_zero, cons_val_one]
       linear_combination r * h₁
+
+private theorem mem_fixedEntryIdeal {hv : v 0 ≠ 0} {b : A} :
+    b ∈ fixedEntryIdeal hv ↔ ∃ g : SL(2, A), g • v = v ∧ g 0 1 = b :=
+  -- membership in the ideal is membership in the additive group it extends
+  (mem_fixedEntryAddSubgroup (hv := hv) (H := ⊤)).trans (by simp)
 
 end Unipotent
 
@@ -152,8 +131,8 @@ private theorem mem_fixedEntryAddSubgroup_of_sq_mul_mem [NoZeroDivisors A] {v : 
     (hv : v 0 ≠ 0) {H : Subgroup SL(2, A)} {h : SL(2, A)} (hH : h ∈ H) {c : Aˣ}
     (hhv : h • v = c • v) (h₀₁ : h 0 1 = 0) (h₀₀ : h 0 0 = c) {a : A}
     (ha : (c : A) ^ 2 * a ∈ fixedEntryAddSubgroup hv H) : a ∈ fixedEntryAddSubgroup hv H := by
-  obtain ⟨g, hgH, hg, hga⟩ := ha
-  refine ⟨h⁻¹ * g * h, mul_mem (mul_mem (inv_mem hH) hgH) hH, ?_, (c ^ 2).isUnit.mul_left_cancel ?_⟩
+  obtain ⟨g, hgH, hg, hga⟩ := mem_fixedEntryAddSubgroup.1 ha
+  refine mem_fixedEntryAddSubgroup.2 ⟨h⁻¹ * g * h, mul_mem (mul_mem (inv_mem hH) hgH) hH, ?_, (c ^ 2).isUnit.mul_left_cancel ?_⟩
   · rw [mul_smul, mul_smul, hhv, smul_comm g, hg, ← hhv, inv_smul_smul]
   · have hdet := fin_two_mul_sub_mul_eq_one h
     rw [h₀₁, zero_mul, sub_zero] at hdet
@@ -186,28 +165,13 @@ private theorem mul_mem_of_forall_smul_mem {W : AddSubgroup A} {m : ℕ} (hm : 0
   rw [Algebra.smul_def, map_mul, map_pow, ← hr]
   ring
 
-omit [IsDomain A] in
-/-- A group generated by matrices with eigenvector `v`, with unit eigenvalues, consists of such
-matrices. -/
-private theorem exists_smul_eq_units_smul_of_mem_closure {E : Set SL(2, A)}
-    (hE : ∀ g ∈ E, ∃ c : Aˣ, g • v = c • v) {g : SL(2, A)} (hg : g ∈ Subgroup.closure E) :
-    ∃ c : Aˣ, g • v = c • v := by
-  induction hg using Subgroup.closure_induction with
-  | mem g hg => exact hE g hg
-  | one => exact ⟨1, by simp⟩
-  | mul g k _ _ hg hk =>
-    obtain ⟨⟨c, hc⟩, d, hd⟩ := hg, hk
-    exact ⟨d * c, by rw [mul_smul, hd, smul_comm, hc, mul_smul]⟩
-  | inv g _ hg =>
-    obtain ⟨c, hc⟩ := hg
-    exact ⟨c⁻¹, by rw [inv_smul_eq_iff, smul_comm, hc, inv_smul_smul]⟩
-
 include R s in
 /-- Let `A = R[1/s]` with `R` finitely generated as an additive group, and let `v = (x, y)` be a
 vector of `A²` with `x ≠ 0`. Some finitely generated group of matrices of `SL(2, A)` with
 eigenvector `v` contains every matrix fixing `v`. -/
 private theorem exists_isMulFG_subgroup [IsAddFG R] (hv : v 0 ≠ 0) :
-    ∃ H : Subgroup SL(2, A), IsMulFG H ∧ (∀ g ∈ H, ∃ c : Aˣ, g • v = c • v) ∧
+    ∃ H : Subgroup SL(2, A), IsMulFG H ∧
+      H ≤ (Representation.ofDistribMulAction A SL(2, A) (Fin 2 → A)).eigenSubgroup v ∧
       ∀ g : SL(2, A), g • v = v → g ∈ H := by
   have : Ring.HasFiniteQuotients A := .of_isLocalization_of_isAddFG A (Submonoid.powers s)
   have hs := IsLocalization.Away.algebraMap_isUnit (S := A) s
@@ -219,10 +183,7 @@ private theorem exists_isMulFG_subgroup [IsAddFG R] (hv : v 0 ≠ 0) :
   have hTI (r : R) {b : A} (hb : b ∈ T) : r • b ∈ fixedEntryIdeal hv :=
     Submodule.smul_of_tower_mem _ r (hT ▸ Submodule.subset_span hb)
   -- `f b` is a matrix fixing `v` with upper right entry `b`
-  have hf (b : A) (hb : b ∈ fixedEntryIdeal hv) : ∃ g : SL(2, A), g • v = v ∧ g 0 1 = b := by
-    obtain ⟨g, -, hg⟩ := hb
-    exact ⟨g, hg⟩
-  choose! f hfv hfb using hf
+  choose! f hfv hfb using fun b (hb : b ∈ fixedEntryIdeal hv) ↦ mem_fixedEntryIdeal.1 hb
   let E : Set SL(2, A) := insert h (f '' Set.image2 (fun (r : R) b ↦ r • b) S T)
   have : Finite E :=
     (((S.finite_toSet.image2 _ T.finite_toSet).image f).insert h).to_subtype
@@ -231,7 +192,7 @@ private theorem exists_isMulFG_subgroup [IsAddFG R] (hv : v 0 ≠ 0) :
     have hr : r ∈ AddSubgroup.closure (S : Set R) := hS ▸ AddSubgroup.mem_top r
     induction hr using AddSubgroup.closure_induction with
     | mem r hr =>
-      exact ⟨f (r • b), Subgroup.subset_closure (Set.mem_insert_of_mem _
+      exact mem_fixedEntryAddSubgroup.2 ⟨f (r • b), Subgroup.subset_closure (Set.mem_insert_of_mem _
         ⟨_, Set.mem_image2_of_mem hr hb, rfl⟩), hfv _ (hTI r hb), hfb _ (hTI r hb)⟩
     | zero => simp
     | add r r' _ _ hr hr' => rw [add_smul]; exact add_mem hr hr'
@@ -244,13 +205,14 @@ private theorem exists_isMulFG_subgroup [IsAddFG R] (hv : v 0 ≠ 0) :
     | smul_mem a b hb =>
       exact mul_mem_of_forall_smul_mem R s hm (fun _ ↦ mem_fixedEntryAddSubgroup_of_sq_mul_mem hv
         (Subgroup.subset_closure (Set.mem_insert _ _)) hhv hh₀₁ hh₀₀) (hR hb) a
-  refine ⟨.closure E, inferInstance, fun g ↦ exists_smul_eq_units_smul_of_mem_closure ?_,
-    fun g hg ↦ ?_⟩
+  refine ⟨.closure E, inferInstance, (Subgroup.closure_le _).2 ?_, fun g hg ↦ ?_⟩
   · rintro _ (rfl | ⟨_, ⟨r, -, b, hb, rfl⟩, rfl⟩)
-    · exact ⟨_, hhv⟩
-    · exact ⟨1, by rw [hfv _ (hTI r hb), one_smul]⟩
-  · obtain ⟨k, hkH, hk, hkg⟩ := hW _ ⟨g, Subgroup.mem_top g, hg, rfl⟩
-    exact eq_of_smul_eq_self hv hk hg hkg ▸ hkH
+    · exact (Representation.mem_eigenSubgroup_iff _).2 ⟨_, by
+        rw [Representation.ofDistribMulAction_apply_apply, hhv, Units.smul_def]⟩
+    · exact Representation.mem_eigenSubgroup_of_apply_eq _ (by
+        rw [Representation.ofDistribMulAction_apply_apply, hfv _ (hTI r hb)])
+  · obtain ⟨k, hkH, hk, hkg⟩ := mem_fixedEntryAddSubgroup.1 (hW _ (mem_fixedEntryIdeal.2 ⟨g, hg, rfl⟩))
+    exact eq_of_smul_eq_self_of_apply_zero_one_eq hv hk hg hkg ▸ hkH
 
 end FinitelyGenerated
 
@@ -258,41 +220,34 @@ section Line
 
 variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
 
-omit [IsFractionRing A K] in
-/-- Eigenvalues over `K` of matrices of `SL(2, A)` with a common eigenvector multiply. -/
-private theorem comp_mul_smul {v : Fin 2 → A} {g k : SL(2, A)} {c d : K}
-    (hg : algebraMap A K ∘ (g • v) = c • (algebraMap A K ∘ v))
-    (hk : algebraMap A K ∘ (k • v) = d • (algebraMap A K ∘ v)) :
-    algebraMap A K ∘ ((g * k) • v) = (c * d) • (algebraMap A K ∘ v) := by
-  rw [mul_smul, ← map_smul_comp, hk, smul_comm, map_smul_comp, hg, smul_smul, mul_comm]
-
-/-- A matrix of `SL(2, A)` preserves the line through a nonzero vector `v` of `A²` exactly when `v`
-is an eigenvector over the fraction field `K`, whose eigenvalue is then a unit of the integral
-closure of `A` in `K`. -/
-private theorem mem_comap_stabilizer_iff {v : Fin 2 → A} (hv : algebraMap A K ∘ v ≠ 0)
-    {g : SL(2, A)} :
-    g ∈ (stabilizer SL(2, K) (Projectivization.mk K _ hv)).comap
-        (SpecialLinearGroup.map (algebraMap A K)) ↔
-      ∃ c : (integralClosure A K)ˣ,
-        algebraMap A K ∘ (g • v) = (c : integralClosure A K).val • (algebraMap A K ∘ v) := by
-  set P := (stabilizer SL(2, K) (Projectivization.mk K _ hv)).comap
+/-- The representation of `SL(2, A)` on `K²`. -/
+private noncomputable abbrev vecRep (A K : Type*) [CommRing A] [Field K] [Algebra A K] :
+    Representation K SL(2, A) (Fin 2 → K) :=
+  (Representation.ofDistribMulAction K SL(2, K) (Fin 2 → K)).comp
     (SpecialLinearGroup.map (algebraMap A K))
-  have hP {g : SL(2, A)} :
-      g ∈ P ↔ ∃ c : K, c • (algebraMap A K ∘ v) = algebraMap A K ∘ (g • v) := by
-    rw [Subgroup.mem_comap, mem_stabilizer_iff, Projectivization.smul_mk,
-      Projectivization.mk_eq_mk_iff']
-    simp only [map_smul_comp]
-  refine ⟨fun hg ↦ ?_, fun ⟨c, hc⟩ ↦ hP.2 ⟨_, hc.symm⟩⟩
-  have : IsDomain A := IsDomain.of_faithfulSMul A K
-  have aux {g : SL(2, A)} (hg : g ∈ P) :
-      ∃ c : integralClosure A K, algebraMap A K ∘ (g • v) = c.val • (algebraMap A K ∘ v) := by
-    obtain ⟨c, hc⟩ := hP.1 hg
-    exact ⟨⟨c, isIntegral_of_hasEigenvalue_map (M := g.val)
-      (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2
-        ((map_smul_comp (algebraMap A K) g v).trans hc.symm), hv⟩)⟩, hc.symm⟩
-  obtain ⟨⟨c, hc⟩, d, hd⟩ := aux hg, aux (inv_mem hg)
-  refine ⟨.mkOfMulEqOne c d (Subtype.ext (smul_left_injective K hv ?_)), hc⟩
-  simpa using (comp_mul_smul hc hd).symm
+
+omit [IsFractionRing A K] in
+private theorem vecRep_apply (g : SL(2, A)) (w : Fin 2 → K) :
+    vecRep A K g w = SpecialLinearGroup.map (algebraMap A K) g • w := by
+  rw [MonoidHom.comp_apply, Representation.ofDistribMulAction_apply_apply]
+
+omit [IsFractionRing A K] in
+/-- A matrix preserves the line through `w` exactly when `w` is an eigenvector. -/
+private theorem comap_stabilizer_mk_eq_eigenSubgroup {w : Fin 2 → K} (hw : w ≠ 0) :
+    (stabilizer SL(2, K) (Projectivization.mk K w hw)).comap
+      (SpecialLinearGroup.map (algebraMap A K)) = (vecRep A K).eigenSubgroup w := by
+  ext g
+  rw [Subgroup.mem_comap, mem_stabilizer_iff, Projectivization.smul_mk,
+    Projectivization.mk_eq_mk_iff', Representation.mem_eigenSubgroup_iff_exists_smul]
+  simp only [vecRep_apply, eq_comm]
+
+omit [IsFractionRing A K] in
+/-- The eigenvalues of a matrix of `SL(2, A)` are integral over `A`. -/
+private theorem isIntegral_of_vecRep_apply {w : Fin 2 → K} (hw : w ≠ 0) {g : SL(2, A)} {c : K}
+    (h : vecRep A K g w = c • w) : IsIntegral A c := by
+  refine isIntegral_of_hasEigenvalue_map (M := g.val)
+    (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw⟩)
+  rwa [vecRep_apply, SpecialLinearGroup.smul_def, map_apply_coe, smul_eq_mulVec] at h
 
 variable {R : Type*} [CommRing R] [IsAddFG R] [Algebra R A] (s : R) [IsLocalization.Away s A]
 
@@ -304,26 +259,36 @@ private theorem isMulFG_comap_stabilizer_mk {v : Fin 2 → A} (h0 : v 0 ≠ 0)
     IsMulFG ((stabilizer SL(2, K) (Projectivization.mk K _ hv)).comap
       (SpecialLinearGroup.map (algebraMap A K))) := by
   have : IsDomain A := IsDomain.of_faithfulSMul A K
-  have : IsMulFG (integralClosure A K)ˣ := IsLocalization.Away.isMulFG_units_integralClosure s
   obtain ⟨H, hH, hHv, hvH⟩ := exists_isMulFG_subgroup R s h0
-  set P := (stabilizer SL(2, K) (Projectivization.mk K _ hv)).comap
-    (SpecialLinearGroup.map (algebraMap A K))
+  rw [comap_stabilizer_mk_eq_eigenSubgroup]
+  set P := (vecRep A K).eigenSubgroup (algebraMap A K ∘ v)
   have hHP : H ≤ P := fun g hg ↦ by
-    obtain ⟨c, hc⟩ := hHv g hg
-    refine (mem_comap_stabilizer_iff hv).2 ⟨Units.map (algebraMap A (integralClosure A K)) c, ?_⟩
+    obtain ⟨c, hc⟩ := (Representation.mem_eigenSubgroup_iff _).1 (hHv hg)
+    rw [Representation.ofDistribMulAction_apply_apply] at hc
+    refine (Representation.mem_eigenSubgroup_iff_exists_smul _).2 ⟨algebraMap A K c, ?_⟩
+    rw [vecRep_apply, map_smul_comp, hc]
     ext i
-    simp [hc, Units.smul_def]
-  -- the eigenvalue of `v`, as a character of the stabilizer of its line
-  choose χ hχ using fun g : P ↦ (mem_comap_stabilizer_iff hv).1 g.property
-  let χ' : P →* (integralClosure A K)ˣ := .mk' χ fun g k ↦
-    Units.ext <| Subtype.ext <| smul_left_injective K hv <|
-      (hχ (g * k)).symm.trans (comp_mul_smul (hχ g) (hχ k))
+    simp
+  -- the eigenvalue of `v`, a character with values in the units of the integral closure
+  let χ : P →* Kˣ := (vecRep A K).eigenCharacter (smul_left_injective K hv)
+  have hχ (g : P) : (χ g : K) • (algebraMap A K ∘ v) = vecRep A K g (algebraMap A K ∘ v) :=
+    Representation.eigenCharacter_apply_smul _ _ g
+  have hint (g : P) : (χ g : K) ∈ (integralClosure A K).toSubmonoid :=
+    isIntegral_of_vecRep_apply hv (hχ g).symm
+  let U : Subgroup Kˣ := (integralClosure A K).toSubmonoid.units
+  have : IsMulFG (integralClosure A K)ˣ := IsLocalization.Away.isMulFG_units_integralClosure s
+  have : IsMulFG U := .of_surjective
+    (integralClosure A K).toSubmonoid.unitsEquivUnitsType.symm (MulEquiv.surjective _)
+  have hU : χ.range ≤ U := by
+    rintro _ ⟨g, rfl⟩
+    exact (Submonoid.mem_units_iff _ _).2 ⟨hint g, by simpa only [map_inv] using hint g⁻¹⟩
+  have : IsMulFG χ.range := .of_injective (Subgroup.inclusion hU) (Subgroup.inclusion_injective hU)
   have : IsMulFG (H.subgroupOf P) :=
     .of_surjective (Subgroup.subgroupOfEquivOfLe hHP).symm (MulEquiv.surjective _)
-  refine IsMulFG.of_ker_le (H := H.subgroupOf P) χ' fun g hg ↦ hvH _ ?_
-  refine (IsFractionRing.injective A K).comp_left ((hχ g).trans ?_)
-  have hg1 : χ g = 1 := by simpa only [χ', MonoidHom.mem_ker, MonoidHom.mk'_apply] using hg
-  rw [hg1, Units.val_one, OneMemClass.coe_one, one_smul]
+  refine IsMulFG.of_ker_le (H := H.subgroupOf P) χ fun g hg ↦ Subgroup.mem_subgroupOf.2 (hvH _ ?_)
+  have hg1 : χ g = 1 := MonoidHom.mem_ker.1 hg
+  refine (IsFractionRing.injective A K).comp_left ?_
+  simpa only [hg1, Units.val_one, one_smul, vecRep_apply, map_smul_comp] using (hχ g).symm
 
 include s in
 /-- **Stabilizers of lines in `SL(2, A)` are finitely generated**, for a domain `A = R[1/s]` with

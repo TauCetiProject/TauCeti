@@ -46,6 +46,7 @@ theorem smul_fin_two_apply {R : Type*} [CommRing R] (g : SL(2, R)) (v : Fin 2 �
 
 /-- The standard action of the special linear group on vectors is compatible with extension of
 scalars. -/
+@[simp]
 theorem map_smul_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
     map f g • (f ∘ v) = f ∘ (g • v) := by
