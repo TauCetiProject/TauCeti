@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
 public import TauCeti.GroupTheory.CrossedCocycle.Coaction
-import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Gauge invariant functions as coinvariants of the gauge coaction
@@ -31,8 +30,6 @@ algebra `cocycleInvariants` which the excursion algebra uses.
   `TauCeti.InvariantWordAlgebra.cocycleInvariantsEquiv_symm_apply`: the coinvariant of an invariant
   function is its value at the universal crossed cocycle, and the function of a coinvariant `a` at
   `c` is the value of `a` at the point of `c`.
-* `TauCeti.InvariantWordAlgebra.exists_finset_forall_val_eq`: if `A` is of finite type over a
-  Noetherian ring, then finitely many invariant functions decide the values of all.
 
 ## References
 
@@ -138,31 +135,5 @@ theorem cocycleInvariantsEquiv_symm_apply (R : CommAlgCat.{a} k)
     ∀ a : coinvariants k H A, ((cocycleInvariantsEquiv N φ hφ ν hν η e).symm a).val R c =
       (e.homEquiv.symm c).hom a :=
   fun _ ↦ (rfl)
-
-variable {N φ hφ η} in
-/-- **Finitely many gauge invariant functions decide the values of all.** Let `k` be Noetherian and
-let an algebra `A` of finite type represent the crossed cocycles. The algebra of the gauge invariant
-functions need not be finitely generated, but it has a finite subset `s` such that two crossed
-cocycles with the same values on `s` have the same values on each gauge invariant function. -/
-theorem exists_finset_forall_val_eq [IsNoetherianRing k] [Algebra.FiniteType k A]
-    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
-      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
-    ∃ s : Finset (cocycleInvariants N φ hφ η), ∀ (S : CommAlgCat.{a} k)
-      (c c' : CrossedCocycle ((φ S).comp η)), (∀ F ∈ s, F.val S c = F.val S c') →
-        ∀ F : cocycleInvariants N φ hφ η, F.val S c = F.val S c' := by
-  classical
-  let E (F : cocycleInvariants N φ hφ η) : A := F.val A (e.homEquiv (𝟙 A))
-  obtain ⟨t, ht, h⟩ := AlgHom.exists_finset_subset_forall_eqOn (R := k) (Set.range E)
-  obtain ⟨s, -, rfl⟩ := Finset.subset_set_image_iff.1 (Set.image_univ ▸ ht)
-  refine ⟨s, fun S c c' hs F ↦ ?_⟩
-  have key (c : CrossedCocycle ((φ S).comp η)) (F : cocycleInvariants N φ hφ η) :
-      F.val S c = ((e.homEquiv (Y := S)).symm c).hom (E F) :=
-    (congrArg (F.val S) ((e.homEquiv (Y := S)).apply_symm_apply c).symm).trans
-      (val_homEquiv N φ hφ η e F _)
-  rw [key, key]
-  refine h _ _ (fun x hx ↦ ?_) ⟨F, rfl⟩
-  obtain ⟨F, hF, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
-  rw [← key, ← key]
-  exact hs F hF
 
 end TauCeti.InvariantWordAlgebra

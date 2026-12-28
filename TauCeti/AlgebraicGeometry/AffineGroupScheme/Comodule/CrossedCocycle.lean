@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
@@ -16,7 +17,10 @@ import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.CategoryTheory.Yoneda.Cofan
+import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
+import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Closed gauge orbits of crossed cocycles and of tuples
@@ -45,9 +49,15 @@ tuples gives this property.
 The property `HasClosedGaugeOrbit` says that the orbit of a crossed cocycle is closed, without the
 choice of a representing scheme. The rational points of the scheme are the crossed cocycles with
 values in `N(k)`, and the action of a rational point of `Spec H` is the gauge transformation by its
-image in `N(k)`. Over an algebraically closed field this gives a criterion: if the restriction of
-`c'` along `f` has a closed orbit, and if each gauge transformation that fixes the restriction also
-fixes `c'`, then `c'` has a closed orbit.
+image in `N(k)`. Over an algebraically closed field this gives a criterion, if `Spec H` and both
+representing schemes are of finite type: if the restriction of `c'` along `f` has a closed orbit,
+and if each gauge transformation that fixes the restriction also fixes `c'`, then `c'` has a closed
+orbit.
+
+Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
+for each crossed cocycle `c` of a group `Γ` there is a tuple `δ` of elements of `Γ` such that a
+gauge transformation that fixes the values of `c` at `δ` fixes `c`. The condition remains true if
+the tuple becomes longer.
 
 ## Main definitions
 
@@ -69,6 +79,12 @@ fixes `c'`, then `c'` has a closed orbit.
   the representing scheme.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
+* `TauCeti.crossedCocycleFunctor.exists_fin_forall_smul_eq`: finitely many values of a crossed
+  cocycle have the same stabilizer as the crossed cocycle.
+* `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq`: the existence of a
+  tuple with the same stabilizer as the crossed cocycle and with a closed orbit.
+* `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.comapOfEq_lift`: the extensions of such a tuple
+  have closed orbits.
 
 ## References
 
@@ -94,6 +110,8 @@ local notation "𝐗[" R ", " A "]" =>
   Functor.obj (algSpec (CommRingCat.of R)) (op (CommAlgCat.of R A))
 
 attribute [local instance] ComoduleAlgebra.specModObj
+
+section CommRing
 
 variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] {Q : Type v} [Monoid Q]
   (N : CommAlgCat.{u} k ⥤ GrpCat.{u})
@@ -341,6 +359,20 @@ def HasClosedGaugeOrbit (c : CrossedCocycle ((φ (.of k k)).comp θ)) : Prop :=
     letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     IsClosed (SchemeAction.orbit 𝐆[k, H] x)
 
+/-- A crossed cocycle of `Δ` has a closed gauge orbit if and only if there are an affine scheme that
+represents the crossed cocycles of `Δ` and a rational point of the crossed cocycle in this scheme
+whose orbit is closed. -/
+theorem hasClosedGaugeOrbit_def {c : CrossedCocycle ((φ (.of k k)).comp θ)} :
+    HasClosedGaugeOrbit N φ hφ ν c ↔
+      ∃ (A : CommAlgCat.{u} k) (e : (crossedCocycleFunctor N
+          (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A)
+        (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]),
+        toUnit 𝐗[k, k] ≫ x =
+          (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op ∧
+        letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
+        IsClosed (SchemeAction.orbit 𝐆[k, H] x) :=
+  Iff.rfl
+
 /-- A crossed cocycle has a closed gauge orbit if and only if the orbit of its rational point is
 closed, in any affine scheme that represents the crossed cocycles. -/
 theorem hasClosedGaugeOrbit_iff {A : CommAlgCat.{u} k}
@@ -364,16 +396,6 @@ theorem hasClosedGaugeOrbit_iff {A : CommAlgCat.{u} k}
     ⟨_, congrArg (fun p : A ⟶ A ↦ p.hom a) hid⟩
   exact (isClosed_orbit_iff_of_surjective_comapHom N φ hφ ν (f := MonoidHom.id Δ) e₀ e
     (fun _ ↦ rfl) hx₀ hx hsurj).1 h
-
-variable {N φ hφ ν} in
-/-- If a crossed cocycle of `Δ` has a closed gauge orbit, then an affine scheme represents the
-crossed cocycles of `Δ`. -/
-theorem HasClosedGaugeOrbit.exists_corepresentableBy
-    {c : CrossedCocycle ((φ (.of k k)).comp θ)} (h : HasClosedGaugeOrbit N φ hφ ν c) :
-    ∃ A : CommAlgCat.{u} k, Nonempty ((crossedCocycleFunctor N
-      (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A) :=
-  let ⟨A, e, _⟩ := h
-  ⟨A, ⟨e⟩⟩
 
 /-- A gauge transformation that comes from a point of `Spec H` preserves and reflects closed gauge
 orbits. -/
@@ -399,6 +421,8 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
 
 end HasClosedGaugeOrbit
 
+end CommRing
+
 section Field
 
 variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
@@ -409,9 +433,11 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶ N)
 
-/-- **Closed gauge orbits and stabilizers.** Let `c` be the restriction along `f : Δ →* Δ'` of a
-crossed cocycle `c'` of `Δ'`, and let `c` have a closed gauge orbit. If each gauge transformation
-that fixes `c` also fixes `c'`, then `c'` has a closed gauge orbit. -/
+/-- **Closed gauge orbits and stabilizers.** Let `Spec H` be of finite type over an algebraically
+closed field, and let the crossed cocycles of `Δ` and of `Δ'` be represented by affine schemes of
+finite type. Let `c` be the restriction along `f : Δ →* Δ'` of a crossed cocycle `c'` of `Δ'`, and
+let `c` have a closed gauge orbit. If each gauge transformation that fixes `c` also fixes `c'`, then
+`c'` has a closed gauge orbit. -/
 theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : Type w'} [Monoid Δ']
     {θ : Δ →* Q} {θ' : Δ' →* Q} {A A' : CommAlgCat.{u} k} [Algebra.FiniteType k A]
     [Algebra.FiniteType k A']
@@ -445,5 +471,119 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)
 
 end Field
+
+section Tuples
+
+/-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
+local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
+
+section Noetherian
+
+variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.HopfAlgebra k H]
+  [Algebra.FiniteType k H] {Q : Type v} [Monoid Q]
+  {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
+    𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
+  {Γ : Type w} [Group Γ] {q : Γ →* Q} (c : CrossedCocycle ((φ (.of k k)).comp q))
+
+include hφ in
+/-- **Finitely many values have the stabilizer of the crossed cocycle.** Let `H` be of finite type
+over a Noetherian ring `k`. There is a tuple `δ` of elements of `Γ` such that each gauge
+transformation that fixes the values of `c` at `δ` fixes `c`. There is no condition on `Γ`. -/
+theorem exists_fin_forall_smul_eq :
+    ∃ (n : ℕ) (δ : Fin n → Γ), ∀ g : 𝐏[k, H].obj (.of k k),
+      (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
+  classical
+  -- The coordinates of a crossed cocycle `d` with values in the `R`-points.
+  let F {R : CommAlgCat.{u} k} (d : CrossedCocycle ((φ R).comp q)) (x : Γ × H) : R :=
+    WithConv.ofConv (A := H →ₐ[k] R) (d x.1) x.2
+  -- The gauge transform `u • c'` of `c` by the universal point of `Spec H`.
+  let j : CommAlgCat.of k k ⟶ .of k H := CommAlgCat.ofHom (Algebra.ofId k H)
+  let u : 𝐏[k, H].obj (.of k H) := toConv (AlgHom.id k H)
+  let c' : CrossedCocycle ((φ (.of k H)).comp q) :=
+    c.map (𝐏[k, H].map j).hom fun γ n ↦ hφ j (q γ) n
+  -- The values of its coordinates at a point `g` are the coordinates of `g • c`.
+  have key (g : 𝐏[k, H].obj (.of k k)) (x : Γ × H) :
+      WithConv.ofConv (A := H →ₐ[k] k) g (F (u • c') x) = F (g • c) x := by
+    let p : CommAlgCat.of k H ⟶ .of k k := CommAlgCat.ofHom (WithConv.ofConv (A := H →ₐ[k] k) g)
+    have hu : 𝐏[k, H].map p u = g :=
+      (HopfAlgebra.mapPoints_toConv p (AlgHom.id k H)).trans (WithConv.ext (AlgHom.comp_id _))
+    have hc : c'.map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = c := by
+      have hjp : j ≫ p = 𝟙 _ := CommAlgCat.hom_ext (Subsingleton.elim _ _)
+      refine CrossedCocycle.ext fun γ ↦ ?_
+      simpa [c'] using congrArg (fun f ↦ (𝐏[k, H].map f).hom (c γ)) hjp
+    have hp : (u • c').map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = g • c :=
+      (CrossedCocycle.map_smul _ _ u c').trans (congrArg₂ (· • ·) hu hc)
+    refine .trans ?_ (congrArg (F · x) hp)
+    exact congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) <|
+      (HopfAlgebra.mapPoints_apply p ((u • c') x.1)).symm.trans
+        (CrossedCocycle.map_apply _ _ (u • c') x.1).symm
+  obtain ⟨s, hs, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range (F (u • c')))
+  obtain ⟨t, -, rfl⟩ := Finset.subset_set_image_iff.1 (Set.image_univ ▸ hs)
+  refine ⟨t.card, fun i ↦ (t.equivFin.symm i).val.1, fun g hg ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
+  -- The points `g` and `1` agree on the coordinates in `t`, so they agree on all coordinates.
+  have key₁ (x : Γ × H) :
+      WithConv.ofConv (A := H →ₐ[k] k) (1 : 𝐏[k, H].obj (.of k k)) (F (u • c') x) = F c x :=
+    (key 1 x).trans (congrArg (F · x) (one_smul _ c))
+  refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
+  refine (key g (γ, a)).symm.trans <| (h _ _ (fun y hy ↦ ?_) ⟨(γ, a), rfl⟩).trans (key₁ (γ, a))
+  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
+  have hgx : (g • c) x.1 = c x.1 := by simpa using hg (t.equivFin ⟨x, hx⟩)
+  exact (key g x).trans <|
+    (congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) hgx).trans (key₁ x).symm
+
+/-- Let each tuple of elements of `Γ` be a part of a tuple `ε` such that `c ∘ ε` has a closed orbit.
+Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and each gauge transformation that
+fixes the values of `c` at `δ` fixes `c`. -/
+theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq
+    (hc : ∀ (n : ℕ) (δ : Fin n → Γ), ∃ (m : ℕ) (ε : Fin m → Γ) (t : Fin n → Fin m), ε ∘ t = δ ∧
+      HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift ε))
+        (c.comap (FreeGroup.lift ε))) :
+    ∃ (n : ℕ) (δ : Fin n → Γ),
+      HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
+        (c.comap (FreeGroup.lift δ)) ∧
+      ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
+  obtain ⟨n, δ, hδ⟩ := exists_fin_forall_smul_eq (hφ := hφ) c
+  obtain ⟨m, ε, t, rfl, hε⟩ := hc n δ
+  exact ⟨m, ε, hε, fun g hg ↦ hδ g fun i ↦ hg (t i)⟩
+
+end Noetherian
+
+variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
+  [Algebra.FiniteType k H] {Q : Type v} [Monoid Q]
+  {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
+    𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
+  {Γ : Type w} [Group Γ] {q : Γ →* Q} {c : CrossedCocycle ((φ (.of k k)).comp q)}
+
+/-- Let `δ` be a tuple of elements of `Γ` such that the tuple `c ∘ δ` has a closed orbit, and such
+that each gauge transformation that fixes this tuple fixes `c`. If `δ` is a part of the tuple `ε`,
+then `c ∘ ε` has a closed orbit. The homomorphism `θ` with the values `q (ε i)` is a variable, so
+that two tuples `ε` with the same image in `Q` can be compared. -/
+theorem HasClosedGaugeOrbit.comapOfEq_lift {m n : ℕ} {δ : Fin n → Γ}
+    (hδ : HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
+      (c.comap (FreeGroup.lift δ)))
+    (hstab : ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c)
+    {ε : Fin m → Γ} {t : Fin n → Fin m} (ht : ε ∘ t = δ) {θ : FreeGroup (Fin m) →* Q}
+    (hθ : q.comp (FreeGroup.lift ε) = θ) :
+    HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := θ)
+      (c.comapOfEq (FreeGroup.lift ε) (by rw [MonoidHom.comp_assoc, hθ])) := by
+  subst hθ ht
+  obtain ⟨A, hA, ⟨e⟩⟩ := exists_finiteType_corepresentableBy
+    (fun R ↦ (φ R).comp (q.comp (FreeGroup.lift (ε ∘ t)))) (fun _ _ f δ n ↦ hφ f _ n)
+    (HopfAlgebra.pointsCorepresentableBy H)
+  obtain ⟨A', hA', ⟨e'⟩⟩ := exists_finiteType_corepresentableBy
+    (fun R ↦ (φ R).comp (q.comp (FreeGroup.lift ε))) (fun _ _ f δ n ↦ hφ f _ n)
+    (HopfAlgebra.pointsCorepresentableBy H)
+  refine hδ.of_forall_smul_eq _ _ _ _ e e' (f := FreeGroup.map t)
+    (fun w ↦ congrArg q (FreeGroup.lift_map ε t w)) (fun w ↦ ?_)
+    fun (g : 𝐏[k, H].obj (.of k k)) hg ↦ ?_
+  · rw [CrossedCocycle.comapOfEq_apply, CrossedCocycle.comap_apply, FreeGroup.lift_map]
+  · -- The component of `𝟙` at `k` is the identity by definition.
+    have hg : g • c.comap (FreeGroup.lift (ε ∘ t)) = c.comap (FreeGroup.lift (ε ∘ t)) := hg
+    rw [← CrossedCocycle.comap_smul, CrossedCocycle.comap_lift_eq_comap_lift_iff] at hg
+    exact (CrossedCocycle.comapOfEq_smul c _ _ g).symm.trans (by rw [hstab g hg])
+
+end Tuples
 
 end TauCeti.crossedCocycleFunctor

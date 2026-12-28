@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
@@ -13,6 +15,7 @@ import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # The invariant word algebra as a colimit of invariant functions on crossed cocycles
@@ -55,6 +58,9 @@ components in `Q`.
 
 * `TauCeti.InvariantWordAlgebra.val_homEquiv`: an invariant function is determined by its value at
   the universal crossed cocycle, if the crossed cocycles are corepresentable.
+* `TauCeti.InvariantWordAlgebra.exists_finset_forall_val_eq`: if an algebra of finite type over a
+  Noetherian ring corepresents the crossed cocycles, then finitely many invariant functions decide
+  the values of all.
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
 * `TauCeti.InvariantWordAlgebra.ιCocycle_surjective`: the structure map at a surjection from a free
   group is surjective.
@@ -117,6 +123,33 @@ theorem val_homEquiv (η : Δ →* Q) {A : CommAlgCat.{a} k}
     F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
   (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
     ((mem_cocycleInvariants.1 F.property).1 p _).symm
+
+variable {N φ hφ} in
+/-- **Finitely many gauge invariant functions decide the values of all.** Let `k` be Noetherian and
+let an algebra `A` of finite type represent the crossed cocycles. The algebra of the gauge invariant
+functions need not be finitely generated, but it has a finite subset `s` such that two crossed
+cocycles with the same values on `s` have the same values on each gauge invariant function. -/
+theorem exists_finset_forall_val_eq [IsNoetherianRing k] {η : Δ →* Q} {A : CommAlgCat.{a} k}
+    [Algebra.FiniteType k A]
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
+    ∃ s : Finset (cocycleInvariants N φ hφ η), ∀ (S : CommAlgCat.{a} k)
+      (c c' : CrossedCocycle ((φ S).comp η)), (∀ F ∈ s, F.val S c = F.val S c') →
+        ∀ F : cocycleInvariants N φ hφ η, F.val S c = F.val S c' := by
+  classical
+  let E (F : cocycleInvariants N φ hφ η) : A := F.val A (e.homEquiv (𝟙 A))
+  obtain ⟨t, ht, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range E)
+  obtain ⟨s, -, rfl⟩ := Finset.subset_set_image_iff.1 (Set.image_univ ▸ ht)
+  refine ⟨s, fun S c c' hs F ↦ ?_⟩
+  have key (c : CrossedCocycle ((φ S).comp η)) (F : cocycleInvariants N φ hφ η) :
+      F.val S c = ((e.homEquiv (Y := S)).symm c).hom (E F) :=
+    (congrArg (F.val S) ((e.homEquiv (Y := S)).apply_symm_apply c).symm).trans
+      (val_homEquiv N φ hφ η e F _)
+  rw [key, key]
+  refine h _ _ (fun x hx ↦ ?_) ⟨F, rfl⟩
+  obtain ⟨F, hF, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
+  rw [← key, ← key]
+  exact hs F hF
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 

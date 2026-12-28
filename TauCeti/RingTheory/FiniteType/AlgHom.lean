@@ -31,7 +31,7 @@ invariants.
 
 * `AlgHom.finitePresentation_of_isNoetherianRing`: an algebra homomorphism from a Noetherian
   algebra to an algebra of finite type over the base ring is of finite presentation.
-* `AlgHom.exists_finset_subset_forall_eqOn`: homomorphisms from an algebra of finite type over a
+* `Set.exists_finset_subset_forall_eqOn`: homomorphisms from an algebra of finite type over a
   Noetherian ring agree on a set if they agree on a suitable finite subset.
 * `Algebra.FiniteType.finite_algHom`: `A →ₐ[R] B` is finite when `A` is of finite type over `R`
   and `B` is finite.
@@ -74,7 +74,7 @@ open scoped TensorProduct in
 /-- **Finitely many elements decide agreement on a set.** Let `A` be a commutative algebra of finite
 type over a Noetherian ring `R`. Each set `S` of elements of `A` has a finite subset `s` such that
 two homomorphisms from `A` to a commutative `R`-algebra agree on `S` if they agree on `s`. -/
-theorem AlgHom.exists_finset_subset_forall_eqOn.{w} {R A : Type*} [CommRing R] [IsNoetherianRing R]
+theorem Set.exists_finset_subset_forall_eqOn.{w} {R A : Type*} [CommRing R] [IsNoetherianRing R]
     [CommRing A] [Algebra R A] [Algebra.FiniteType R A] (S : Set A) :
     ∃ s : Finset A, (s : Set A) ⊆ S ∧
       ∀ {B : Type w} [CommRing B] [Algebra R B] (f g : A →ₐ[R] B),
@@ -86,13 +86,14 @@ theorem AlgHom.exists_finset_subset_forall_eqOn.{w} {R A : Type*} [CommRing R] [
   let d := Algebra.TensorProduct.includeLeftSubRight R A
   obtain ⟨s, hs, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (d '' S)).1
     (IsNoetherian.noetherian (Ideal.span (d '' S)))
+  simp only [Ideal.submodule_span_eq] at hspan
   classical
   obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
   refine ⟨t, ht, fun {B} _ _ f g h a ha ↦ sub_eq_zero.1 ?_⟩
   let m : A ⊗[R] A →ₐ[R] B := Algebra.TensorProduct.lift f g fun _ _ ↦ Commute.all _ _
   have hm (a : A) : m (d a) = f a - g a := by simp [m, d]
   have hle : Ideal.span (d '' S) ≤ RingHom.ker (m : A ⊗[R] A →+* B) := by
-    refine (show Ideal.span (d '' S) = Ideal.span _ from hspan).trans_le (Ideal.span_le.2 ?_)
+    refine hspan.trans_le (Ideal.span_le.2 ?_)
     intro x hx
     obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
     exact RingHom.mem_ker.2 ((hm b).trans (sub_eq_zero.2 (h hb)))
