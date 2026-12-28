@@ -152,6 +152,7 @@ theorem range_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
 
 /-- Tangent vectors of a time slice at a positive time have no time component: their images
 under the inclusion lie in `ker dt`. -/
+@[simp]
 theorem mvfderiv_time_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s}) :
     letI := C.sliceChartedSpace hs
     ∀ v : TangentSpace 𝓘(ℝ, Fin n → ℝ) z, mvfderiv (𝓡∂ (n + 1)) C.time z

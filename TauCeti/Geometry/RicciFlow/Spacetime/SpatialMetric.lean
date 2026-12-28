@@ -11,8 +11,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The spatial metric of a spacetime
@@ -157,6 +157,14 @@ theorem ext_of_mem_ker {g g' : C.SpatialMetric}
 
 /-! ## The spacetime metric -/
 
+/-- Adding the square of the differential of time to the spatial metric gives a symmetric form. -/
+private theorem inner_add_smulRight_mvfderiv_time_comm (v w : TangentSpace (𝓡∂ (n + 1)) x) :
+    (g.inner x +
+      (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x)) v w =
+    (g.inner x +
+      (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x)) w v := by
+  simp [g.symm x v w, mul_comm]
+
 /-- Adding the square of the differential of time to the spatial metric gives a positive definite
 form: the spatial metric controls the spatial component of a tangent vector, `dt` its time
 component. -/
@@ -174,24 +182,23 @@ metric on the spacetime, smooth up to the initial slice, which agrees with `g` o
 the time vector `∂ₜ` a unit vector and makes `∂ₜ` orthogonal to `ker dt`. -/
 def spacetimeMetric :
     ContMDiffRiemannianMetric (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
-      (TangentSpace (𝓡∂ (n + 1)) : M → Type _) where
-  inner x := g.inner x +
-    (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x)
-  symm x v w := by simp [g.symm x v w, mul_comm]
-  pos _ _ hv := g.inner_add_smulRight_mvfderiv_time_self_pos hv
-  isVonNBounded _ := ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos
-    (E := EuclideanSpace ℝ (Fin (n + 1))) _ fun _ hv ↦
-      g.inner_add_smulRight_mvfderiv_time_self_pos hv
-  contMDiff x := by
-    have hdt := (C.contMDiff_time.of_le (by simp)).contMDiff_totalSpaceMk_mvfderiv (n := ∞) x
-    exact (g.contMDiff x).add_section (hdt.clm_bundle_smulRight hdt)
+      (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
+  .ofPositiveDefiniteSection
+    ⟨fun x ↦ g.inner x +
+      (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x), fun x ↦ by
+      have hdt := (C.contMDiff_time.of_le (by simp)).contMDiff_totalSpaceMk_mvfderiv (n := ∞) x
+      exact (g.contMDiff x).add_section (hdt.clm_bundle_smulRight hdt)⟩
+    ((Manifold.mem_positiveDefiniteBilinearSections _).2
+      ⟨(Manifold.mem_symmetricBilinearSections _).2 fun _ ↦
+          g.inner_add_smulRight_mvfderiv_time_comm,
+        fun _ _ hv ↦ g.inner_add_smulRight_mvfderiv_time_self_pos hv⟩)
 
 /-- The spacetime metric is the spatial metric plus the product of the time components. -/
 @[simp]
 theorem spacetimeMetric_inner (v w : TangentSpace (𝓡∂ (n + 1)) x) :
     g.spacetimeMetric.inner x v w =
       g.inner x v w + mvfderiv (𝓡∂ (n + 1)) C.time x v * mvfderiv (𝓡∂ (n + 1)) C.time x w :=
-  (rfl)
+  ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner _ _ x v w
 
 /-- For the spacetime metric, the inner product with the time vector is the time component. In
 particular `∂ₜ` is a unit vector orthogonal to `ker dt`. -/
