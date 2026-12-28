@@ -191,7 +191,7 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) w
         rwa [Set.image_image, Set.image_image] at h
       isSemisimple_toMonoidHom w :=
         (LGroup.isSemisimple_conj_iff _ _).mpr (φ.isSemisimple_toMonoidHom w)
-      isAlgebraic_comp_inr := φ.isAlgebraic_comp_inr.conj x.property }
+      isAlgebraic_comp_inr := φ.isAlgebraic_comp_inr.conj x }
 
 @[simp]
 theorem smul_apply (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I)

@@ -205,8 +205,8 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (ArthurParameter σ I) where
         simpa using (x • ψ.restrict).finite_image_left
       isSemisimple_toMonoidHom w :=
         (LGroup.isSemisimple_conj_iff _ _).mpr (ψ.isSemisimple_toMonoidHom w)
-      isAlgebraic_comp_inl_comp_inr := ψ.isAlgebraic_comp_inl_comp_inr.conj x.property
-      isAlgebraic_comp_inr := ψ.isAlgebraic_comp_inr.conj x.property }
+      isAlgebraic_comp_inl_comp_inr := ψ.isAlgebraic_comp_inl_comp_inr.conj x
+      isAlgebraic_comp_inr := ψ.isAlgebraic_comp_inr.conj x }
 
 @[simp]
 theorem smul_apply (x : (rightHom : LGroup σ k →* W).ker) (ψ : ArthurParameter σ I)
@@ -244,7 +244,7 @@ section LParameter
 /-- The **Langlands parameter associated with an Arthur parameter** `ψ` and a continuous character
 `χ` of `W` which is trivial on `I`: the admissible parameter
 `(w, s) ↦ ψ ((w, s), diag(χ w, (χ w)⁻¹))`. For the Weil group of a local field and `k = ℂ`, the
-character is the positive square root of the norm. -/
+character is the positive square root of the norm. The values at `(1, s)` are those of `ψ`. -/
 def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
     AdmissibleParameter σ I where
   toMonoidHom := MonoidHom.mk' (fun x ↦ ψ (x, diag2nUnit zero_ne_one (χ x.1))) fun x y ↦ by
@@ -269,12 +269,6 @@ variable (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ
 theorem admissibleParameter_apply (x : W × SL(2, k)) :
     ψ.admissibleParameter χ hχ x = ψ (x, diag2nUnit zero_ne_one (χ x.1)) :=
   (rfl)
-
-/-- The associated Langlands parameter agrees with `ψ` on the factor `SL₂(k)` of the Langlands
-group. -/
-theorem admissibleParameter_apply_one_mk (s : SL(2, k)) :
-    ψ.admissibleParameter χ hχ (1, s) = ψ ((1, s), 1) := by
-  simp
 
 /-- For the trivial character the associated Langlands parameter is the restriction of `ψ`. -/
 @[simp]

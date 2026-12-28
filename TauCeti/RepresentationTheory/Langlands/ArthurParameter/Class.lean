@@ -23,7 +23,7 @@ bounded classes of Arthur parameters over `F` are usually called `Ψ⁺(G)` and 
   its subset of bounded classes.
 * If `F` is archimedean, the Langlands group of `F` is `W`, without a factor `SL₂(ℂ)`. In this case
   `Ψ⁺(G)` and `Ψ(G)` consist of the classes, respectively bounded classes, in
-  `ArthurParameterClass σ ⊥` which satisfy `ArthurParameterClass.IsTrivialOnLanglandsSL2`, that is,
+  `ArthurParameterClass σ ⊥` which satisfy `ArthurParameterClass.IsTrivialOnDeligneSL2`, that is,
   are trivial on the first factor `SL₂(ℂ)`. The map `ψ ↦ φ_ψ` preserves this condition.
 
 The set `Ψ⁺(G)` is needed because the localizations of a global parameter are not known to be
@@ -39,8 +39,8 @@ corresponds to `φ`.
 * `TauCeti.Langlands.ArthurParameterClass σ I`: conjugacy classes of Arthur parameters.
 * `TauCeti.Langlands.ArthurParameterClass.IsBounded`,
   `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnArthurSL2`,
-  `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnLanglandsSL2`: bounded classes, and classes
-  trivial on the second factor `SL₂`, the Arthur `SL₂`, or on the first one.
+  `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnDeligneSL2`: bounded classes, and classes
+  trivial on the second factor `SL₂`, the Arthur `SL₂`, or on the first one, the Deligne `SL₂`.
 * `TauCeti.Langlands.ArthurParameterClass.admissibleClass`: the map `ψ ↦ φ_ψ` on conjugacy classes.
 * `TauCeti.Langlands.AdmissibleParameter.arthurClass`: the map from classes of admissible
   parameters to classes of Arthur parameters.
@@ -156,15 +156,15 @@ theorem isTrivialOnArthurSL2_mk (ψ : ArthurParameter σ I) :
     IsTrivialOnArthurSL2 (Quotient.mk _ ψ) ↔ ψ.arthurSL2 = 1 :=
   (MulAction.orbitRelQuotientLift_mk (f := fun ψ : ArthurParameter σ I ↦ ψ.arthurSL2 = 1) ψ).to_iff
 
-/-- A conjugacy class of Arthur parameters is **trivial on the Langlands `SL₂`**, the factor
+/-- A conjugacy class of Arthur parameters is **trivial on the Deligne `SL₂`**, the factor
 `SL₂(k)` of `W × SL₂(k)`, if its members are. For an archimedean local field these are the classes
 which come from its Langlands group, the Weil group `W`. -/
-def IsTrivialOnLanglandsSL2 : ArthurParameterClass σ I → Prop :=
+def IsTrivialOnDeligneSL2 : ArthurParameterClass σ I → Prop :=
   MulAction.orbitRelQuotientLift (fun ψ ↦ ∀ s, ψ ((1, s), 1) = 1) fun x ψ ↦ propext <| by simp
 
 @[simp]
-theorem isTrivialOnLanglandsSL2_mk (ψ : ArthurParameter σ I) :
-    IsTrivialOnLanglandsSL2 (Quotient.mk _ ψ) ↔ ∀ s, ψ ((1, s), 1) = 1 :=
+theorem isTrivialOnDeligneSL2_mk (ψ : ArthurParameter σ I) :
+    IsTrivialOnDeligneSL2 (Quotient.mk _ ψ) ↔ ∀ s, ψ ((1, s), 1) = 1 :=
   (MulAction.orbitRelQuotientLift_mk
     (f := fun ψ : ArthurParameter σ I ↦ ∀ s, ψ ((1, s), 1) = 1) ψ).to_iff
 
@@ -237,12 +237,12 @@ theorem mem_range_arthurClass {c : ArthurParameterClass σ I} :
         ((ArthurParameterClass.isTrivialOnArthurSL2_mk ψ).mp hc)
       exact ⟨Quotient.mk _ φ, arthurClass_mk φ⟩
 
-/-- The class of `φ_ψ` is trivial on `SL₂` exactly when that of `ψ` is trivial on the Langlands
+/-- The class of `φ_ψ` is trivial on `SL₂` exactly when that of `ψ` is trivial on the Deligne
 `SL₂`. -/
 @[simp]
-theorem isTrivialOnLanglandsSL2_arthurClass_admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
     (c : ArthurParameterClass σ I) :
-    (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnLanglandsSL2 ↔ c.IsTrivialOnLanglandsSL2 := by
+    (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
   induction c using Quotient.inductionOn with
   | h ψ => simp
 

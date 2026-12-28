@@ -33,7 +33,7 @@ factors.
   simple coroot of `SL₂`.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.continuous`: algebraic homomorphisms are continuous.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.conj`: algebraic homomorphisms are stable under conjugation
-  by points of `G`.
+  by elements of the L-group.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.isSemisimple_mul_diag2nUnit_iff`: multiplication by a
   commuting value at a diagonal matrix preserves and reflects semisimple elements of the L-group.
 -/
@@ -125,13 +125,19 @@ theorem continuous [TopologicalSpace k] [IsTopologicalRing k] [TopologicalSpace 
   exact SemidirectProduct.continuous_inl.comp ((BialgHom.continuous_mapDomain f.hom).comp
     (SpecialLinear.pointsContinuousMulEquiv k k 2).symm.continuous)
 
-/-- The conjugate of an algebraic homomorphism by a point of `G` is algebraic. -/
-theorem conj (hθ : IsAlgebraic θ) {x : LGroup σ k}
-    (hx : x ∈ (rightHom : LGroup σ k →* W).ker) :
+/-- The conjugate of an algebraic homomorphism by an element of the L-group is algebraic. -/
+theorem conj (hθ : IsAlgebraic θ) (x : LGroup σ k) :
     IsAlgebraic ((MulAut.conj x).toMonoidHom.comp θ) := by
-  obtain ⟨g, rfl⟩ := (range_inl_eq_ker_rightHom (φ := pointsAction σ k)).ge hx
   obtain ⟨f, rfl⟩ := hθ
-  exact ⟨g • f, algebraicHom_smul g f⟩
+  refine ⟨x.left • ((σ x.right)⁻¹.asIso.hom ≫ f), MonoidHom.ext fun s ↦ ?_⟩
+  -- Conjugation by `x.right` is composition with an automorphism of `G`.
+  have h : algebraicHom σ ((σ x.right)⁻¹.asIso.hom ≫ f) s =
+      inr x.right * algebraicHom σ f s * (inr x.right)⁻¹ := by
+    rw [algebraicHom_apply, algebraicHom_apply, ← map_inv inr, ← inl_aut, pointsAction_apply,
+      CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [algebraicHom_smul, MonoidHom.comp_apply, h, MonoidHom.comp_apply]
+  conv_rhs => rw [← inl_left_mul_inr_right x]
+  simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_inv_rev, mul_assoc]
 
 /-- Let `θ` be an algebraic homomorphism from `SL₂(k)` to the L-group, and let `x` commute with its
 value at `diag(u, u⁻¹)`. The product of `x` with this value is semisimple exactly when `x` is. -/
