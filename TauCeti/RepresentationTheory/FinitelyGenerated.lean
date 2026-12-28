@@ -84,9 +84,9 @@ theorem span_biUnion_range_apply_eq_top (ρ : Representation A G V) {T : Set ρ.
   simp_rw [← toSubmodule_cyclicSubrepresentation]
   exact fun w _ ↦ Subrepresentation.mem_iSup_asSubmodule_iff.1 (h Submodule.mem_top)
 
-/-- **Irreducible representations are finitely generated.** A representation without proper nonzero
-subrepresentations is generated over `A[G]` by any nonzero vector. Over a field the instance
-hypothesis is `ρ.IsIrreducible`. -/
+/-- **Irreducible representations are finitely generated**: a nonzero representation without proper
+nonzero subrepresentations is finitely generated over `A[G]`. Over a field the instance hypothesis
+is `ρ.IsIrreducible`. -/
 theorem finite_asModule_of_isSimpleOrder (ρ : Representation A G V)
     [h : IsSimpleOrder (Subrepresentation ρ)] : Module.Finite A[G] ρ.asModule := by
   have := Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.1 h

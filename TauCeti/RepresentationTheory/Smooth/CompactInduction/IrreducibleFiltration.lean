@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
 # Filtrations by quotients of compact inductions of irreducible representations
@@ -29,8 +30,8 @@ the quotients of the compact inductions of irreducible representations of `K`.
 
 The filtration comes from a composition series of a `K`-stable submodule `W` of finite length that
 generates `ρ`: the subrepresentation `V_S` attached to `S ≤ W` is the image of
-`c-Ind_K^G S → c-Ind_K^G W → ρ`. For `S, T ≤ W`, the quotient of `V_T` by the vectors that lie in
-`V_S` is a quotient of `c-Ind_K^G (T ⧸ S)`
+`c-Ind_K^G S → c-Ind_K^G W → ρ`. For `S, T ≤ W`, the quotient `V_T ⧸ (V_S ⊓ V_T)` is a quotient of
+`c-Ind_K^G (T ⧸ (S ⊓ T))`
 (`Representation.IntertwiningMap.exists_compactInduction_quotient_surjective`).
 
 Irreducibility over a commutative ring is stated as `IsSimpleOrder (Subrepresentation σ)`, which
@@ -38,7 +39,7 @@ over a field is `Representation.IsIrreducible σ`.
 
 ## Main definitions
 
-* `Representation.IsQuotientOfIrreducibleCompactInduction σ K`: `σ` is a quotient of `c-Ind_K^G W`
+* `Representation.IsQuotientOfCompactInductionOfIrreducible σ K`: `σ` is a quotient of `c-Ind_K^G W`
   for an irreducible smooth representation `W` of `K`.
 
 ## Main results
@@ -52,9 +53,9 @@ over a field is `Representation.IsIrreducible σ`.
   `Representation.finite_asModule_of_relSeries`.
 * `Representation.finite_asModule_iff_exists_relSeries_of_field`: the same over a field, without
   the hypothesis on submodules.
-* `Representation.isQuotientOfIrreducibleCompactInduction_of_isSimpleOrder`: an irreducible smooth
+* `Representation.isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder`: an irreducible smooth
   representation is itself a quotient of such a compact induction; over a field this is
-  `Representation.isQuotientOfIrreducibleCompactInduction_of_isIrreducible`.
+  `Representation.isQuotientOfCompactInductionOfIrreducible_of_isIrreducible`.
 
 ## References
 
@@ -72,7 +73,7 @@ namespace Representation
 
 section Step
 
-variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {A G V W : Type*} [Ring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {H : Subgroup G}
   {τ : Representation A H W} {ρ : Representation A G V}
 
@@ -90,7 +91,7 @@ private theorem apply_compactInductionUnit_mem_range [IsSmooth τ] (hH : IsOpen 
 /-- **Compact induction and subquotients.** Let `f : c-Ind_H^G τ → ρ` be an intertwiner, `H` open
 and `τ` smooth. For a subrepresentation `S` of `τ` let `V_S` be the image of `c-Ind_H^G S` under
 `f`. Then, for subrepresentations `S` and `T` of `τ`, the quotient of `V_T` by `V_S ⊓ V_T` is a
-quotient of `c-Ind_H^G (T ⧸ S ⊓ T)`. -/
+quotient of `c-Ind_H^G (T ⧸ (S ⊓ T))`. -/
 theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ]
     (hH : IsOpen (H : Set G)) (f : IntertwiningMap τ.compactInduction.toRepresentation ρ)
     (S T : Subrepresentation τ) :
@@ -100,10 +101,8 @@ theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ
       Function.Surjective g := by
   let VS := (f.comp (compactInductionMap S.subtype)).range
   let fT := f.comp (compactInductionMap T.subtype)
-  -- The surjection `m : c-Ind T → V_T ⧸ V_S`.
+  -- The surjection `m : c-Ind T → V_T ⧸ (V_S ⊓ V_T)`.
   let r := fT.codRestrict fT.range fun v ↦ ⟨v, rfl⟩
-  have hr (v) : (r v : V) = f (compactInductionMap T.subtype v) :=
-    (fT.codRestrict_apply_coe _ _ v).trans (IntertwiningMap.comp_apply _ _ _ _ _ v)
   let m := (VS.comap fT.range.subtype).mkQ.comp r
   have hm : Function.Surjective m := by
     refine (Subrepresentation.mkQ_surjective _).comp ?_
@@ -111,100 +110,151 @@ theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ
     exact ⟨v, Subtype.ext (fT.codRestrict_apply_coe _ _ v)⟩
   -- Its restriction to `T`, embedded by identity-coset vectors, vanishes on `S ⊓ T`.
   let φ := (m.res H.subtype).comp (compactInductionUnit hH)
+  have hφ_apply (x) : φ x = m (compactInductionUnit hH x) := by simp [φ]
   have hφ : (S.comap T.subtype).toSubmodule ≤ LinearMap.ker φ.toLinearMap := fun x hx ↦ by
-    rw [Subrepresentation.mem_toSubmodule, Subrepresentation.mem_comap,
-      Subrepresentation.coe_subtype] at hx
-    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
-      IntertwiningMap.coe_res, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ,
-      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Subrepresentation.mem_toSubmodule,
-      Subrepresentation.mem_comap, Subrepresentation.coe_subtype,
-      hr, compactInductionMap_compactInductionUnit, Subrepresentation.coe_subtype]
-    exact apply_compactInductionUnit_mem_range hH f hx
+    have hr : (r (compactInductionUnit hH x) : V) = f (compactInductionUnit hH (x : W)) :=
+      (fT.codRestrict_apply_coe _ _ _).trans <| by
+        simp only [fT, IntertwiningMap.comp_apply, compactInductionMap_compactInductionUnit,
+          Subrepresentation.coe_subtype]
+    refine (hφ_apply x).trans ((Subrepresentation.mkQ_comap_subtype_eq_zero_iff _).2 (hr ▸ ?_))
+    exact apply_compactInductionUnit_mem_range hH f (by simpa using hx)
   let ψ := (S.comap T.subtype).liftQ φ hφ
   have h : (ψ.compactInductionLift hH).comp (compactInductionMap (S.comap T.subtype).mkQ) = m := by
-    refine IntertwiningMap.compactInduction_ext hH fun x hx ↦ ?_
-    rw [← compactInductionUnit_apply, IntertwiningMap.comp_apply,
-      compactInductionMap_compactInductionUnit, compactInductionLift_apply_compactInductionUnit,
-      Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Subrepresentation.liftQ_mk,
-      IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
-  refine ⟨ψ.compactInductionLift hH, fun y ↦ ?_⟩
-  obtain ⟨z, hz⟩ := hm y
-  exact ⟨compactInductionMap (S.comap T.subtype).mkQ z, by
-    rw [← hz, ← h, IntertwiningMap.comp_apply]⟩
+    rw [← IntertwiningMap.compactInductionLift_comp_compactInductionMap,
+      Subrepresentation.liftQ_comp_mkQ]
+    exact (φ.compactInductionLift_unique hH fun x hx ↦ by
+      rw [hφ_apply, compactInductionUnit_apply hH x hx]).symm
+  refine ⟨ψ.compactInductionLift hH, .of_comp (g := compactInductionMap (S.comap T.subtype).mkQ) ?_⟩
+  rw [← h] at hm
+  exact hm
 
 end Step
 
 section Predicate
 
-variable {A : Type u} {G V V' : Type*} [CommRing A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [AddCommGroup V']
-  [Module A V'] {σ : Representation A G V} {σ' : Representation A G V'} {K : Subgroup G}
+variable {A : Type u} {G V V' : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommMonoid V] [AddCommMonoid V']
 
-/-- `σ.IsQuotientOfIrreducibleCompactInduction K` means that `σ` is a quotient of the compact
-induction `c-Ind_K^G W` of an irreducible smooth representation `W` of `K`, irreducibility being
-the absence of proper nonzero subrepresentations. The module of `W` is taken in the universe of
-`A`; for compact `K` this is no restriction
-(`Representation.isQuotientOfIrreducibleCompactInduction_of_surjective`). -/
-def IsQuotientOfIrreducibleCompactInduction (σ : Representation A G V) (K : Subgroup G) : Prop :=
+section CommSemiring
+
+variable [CommSemiring A] [Module A V] [Module A V'] {σ : Representation A G V}
+  {σ' : Representation A G V'} {K : Subgroup G}
+
+/-- `σ.IsQuotientOfCompactInductionOfIrreducible K` means that `σ` is a quotient of the compact
+induction `c-Ind_K^G W` of an irreducible smooth representation `W` of `K`, irreducible meaning that
+`W` is nonzero and has no proper nonzero subrepresentations. The module of `W` is taken in the
+universe of `A`; for compact `K` this is no restriction
+(`Representation.IntertwiningMap.isQuotientOfCompactInductionOfIrreducible_of_compactSpace`). -/
+def IsQuotientOfCompactInductionOfIrreducible (σ : Representation A G V) (K : Subgroup G) : Prop :=
   ∃ W : TauCeti.SmoothRep.{u} A K, IsSimpleOrder (Subrepresentation W.obj.ρ) ∧
     ∃ f : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation σ, Function.Surjective f
 
-theorem isQuotientOfIrreducibleCompactInduction_iff :
-    σ.IsQuotientOfIrreducibleCompactInduction K ↔
+theorem isQuotientOfCompactInductionOfIrreducible_iff :
+    σ.IsQuotientOfCompactInductionOfIrreducible K ↔
       ∃ W : TauCeti.SmoothRep.{u} A K, IsSimpleOrder (Subrepresentation W.obj.ρ) ∧
         ∃ f : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation σ, Function.Surjective f :=
   Iff.rfl
 
-namespace IsQuotientOfIrreducibleCompactInduction
+namespace IsQuotientOfCompactInductionOfIrreducible
 
 /-- A quotient of a quotient of `c-Ind_K^G W` is a quotient of `c-Ind_K^G W`. -/
-theorem of_surjective (h : σ.IsQuotientOfIrreducibleCompactInduction K)
+theorem of_surjective (h : σ.IsQuotientOfCompactInductionOfIrreducible K)
     (f : IntertwiningMap σ σ') (hf : Function.Surjective f) :
-    σ'.IsQuotientOfIrreducibleCompactInduction K := by
+    σ'.IsQuotientOfCompactInductionOfIrreducible K := by
   obtain ⟨W, hW, g, hg⟩ := h
   exact ⟨W, hW, f.comp g, hf.comp hg⟩
 
 /-- A quotient of a compact induction is smooth. -/
-theorem isSmooth (h : σ.IsQuotientOfIrreducibleCompactInduction K) : IsSmooth σ := by
+theorem isSmooth (h : σ.IsQuotientOfCompactInductionOfIrreducible K) : IsSmooth σ := by
   obtain ⟨_, -, g, hg⟩ := h
   exact IsSmooth.of_surjective g hg
 
-end IsQuotientOfIrreducibleCompactInduction
-
-/-- A quotient of a compact induction from a compact open subgroup of an irreducible smooth
+/-- A quotient of the compact induction from an open subgroup of an irreducible smooth
 representation is finitely generated over `A[G]`. -/
-theorem IsQuotientOfIrreducibleCompactInduction.finite_asModule {K : OpenSubgroup G}
-    (hK : IsCompact (K : Set G))
-    (h : σ.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G)) :
+theorem finite_asModule {K : OpenSubgroup G}
+    (h : σ.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)) :
     Module.Finite A[G] σ.asModule := by
-  have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hK
-  have : SeparatelyContinuousMul (K : Subgroup G) :=
-    (K : Subgroup G).toSubmonoid.separatelyContinuousMul
   obtain ⟨W, _, g, hg⟩ := h
-  have := finite_of_isSimpleOrder_of_compactSpace W.obj.ρ
+  have := W.obj.ρ.finite_asModule_of_isSimpleOrder
   have := finite_asModule_compactInduction K.isOpen W.obj.ρ
   exact finite_asModule_of_surjective g hg
 
-/-- **Introduction rule in any universe**: for compact `K`, a quotient of `c-Ind_K^G τ` with `τ`
-irreducible and smooth satisfies `Representation.IsQuotientOfIrreducibleCompactInduction`, whatever
-the universe of the module of `τ`. -/
-theorem isQuotientOfIrreducibleCompactInduction_of_surjective [CompactSpace K] {W : Type*}
-    [AddCommGroup W] [Module A W] {τ : Representation A K W} [IsSmooth τ]
+end IsQuotientOfCompactInductionOfIrreducible
+
+end CommSemiring
+
+section CommRing
+
+variable {W : Type*} [CommRing A] [Module A V] [AddCommGroup W] [Module A W]
+  {σ : Representation A G V} {K : Subgroup G} {τ : Representation A K W}
+
+/-- Over a nonzero ring, the zero representation is a quotient of the compact induction of an
+irreducible smooth representation, for instance of the trivial action on a simple quotient of
+`A`. -/
+theorem IsQuotientOfCompactInductionOfIrreducible.of_subsingleton [Nontrivial A] [Subsingleton V]
+    (σ : Representation A G V) (K : Subgroup G) :
+    σ.IsQuotientOfCompactInductionOfIrreducible K := by
+  obtain ⟨I, hI⟩ := Ideal.exists_maximal A
+  have : IsSimpleModule A (A ⧸ I) := isSimpleModule_iff_isCoatom.2 hI.out
+  have := IsSimpleModule.nontrivial A (A ⧸ I)
+  exact ⟨TauCeti.SmoothRep.of (trivial A K (A ⧸ I)),
+    ⟨fun S ↦ (eq_bot_or_eq_top S.toSubmodule).imp (Subrepresentation.toSubmodule_injective ·)
+      (Subrepresentation.toSubmodule_injective ·)⟩, 0, fun v ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+
+/-- For `τ` irreducible, either `τ` is smooth or it has no nonzero smooth vector. In the second case
+`c-Ind_K^G τ` is zero, and so is each quotient `σ` of it. -/
+private theorem isSmooth_or_isQuotientOfCompactInductionOfIrreducible
     [IsSimpleOrder (Subrepresentation τ)]
     (f : IntertwiningMap τ.compactInduction.toRepresentation σ) (hf : Function.Surjective f) :
-    σ.IsQuotientOfIrreducibleCompactInduction K := by
-  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  have := finite_of_isSimpleOrder_of_compactSpace τ
-  have : Small.{u} W := Module.Finite.small A W
-  let e := τ.transportEquiv (Shrink.linearEquiv A W).symm
-  have : IsSmooth (τ.transport (Shrink.linearEquiv A W).symm) := e.isSmooth_iff.1 inferInstance
-  refine ⟨TauCeti.SmoothRep.of (τ.transport (Shrink.linearEquiv A W).symm), ?_,
-    f.comp (compactInductionMap e.symm.toIntertwiningMap), hf.comp fun v ↦
-      ⟨compactInductionMap e.toIntertwiningMap v,
-        Subtype.ext (Subtype.ext (funext fun x ↦ by simp))⟩⟩
-  exact (Subrepresentation.subrepresentationSubmoduleOrderIso.trans
-    ((Submodule.orderIsoMapComap (TauCeti.Representation.asModuleLinearEquivOfEquiv e.symm)).trans
-      Subrepresentation.subrepresentationSubmoduleOrderIso.symm)).isSimpleOrder
+    IsSmooth τ ∨ σ.IsQuotientOfCompactInductionOfIrreducible K := by
+  refine (eq_bot_or_eq_top τ.smoothVectors).symm.imp smoothVectors_eq_top_iff.1 fun h ↦ ?_
+  have hs := hf.comp (compactInductionMap_subtype_surjective h.le)
+  have : Subsingleton V := subsingleton_of_forall_eq 0 fun v ↦
+    (Subrepresentation.mem_bot (ρ := σ)).1 <| by
+      rw [← f.range_comp_compactInductionMap_bot]
+      exact hs v
+  -- The module of `τ` is nonzero, so `A` is.
+  have : Nontrivial W := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    bot_ne_top (α := Subrepresentation τ)
+      (Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _))
+  have := Module.nontrivial A W
+  exact .of_subsingleton σ K
+
+/-- **Introduction rule**: a quotient of `c-Ind_K^G τ` with `τ` irreducible satisfies
+`Representation.IsQuotientOfCompactInductionOfIrreducible` as soon as the module of `τ` is small
+relative to the universe of `A`. The representation `τ` need not be smooth: if it is not, its
+compact induction is zero. -/
+theorem IntertwiningMap.isQuotientOfCompactInductionOfIrreducible_of_surjective [Small.{u} W]
+    [IsSimpleOrder (Subrepresentation τ)]
+    (f : IntertwiningMap τ.compactInduction.toRepresentation σ) (hf : Function.Surjective f) :
+    σ.IsQuotientOfCompactInductionOfIrreducible K := by
+  obtain _ | h := isSmooth_or_isQuotientOfCompactInductionOfIrreducible f hf
+  · let e := τ.transportEquiv (Shrink.linearEquiv A W).symm
+    have : IsSmooth (τ.transport (Shrink.linearEquiv A W).symm) := e.isSmooth_iff.1 inferInstance
+    refine ⟨TauCeti.SmoothRep.of (τ.transport (Shrink.linearEquiv A W).symm), ?_,
+      f.comp (compactInductionMap e.symm.toIntertwiningMap), hf.comp fun v ↦
+        ⟨compactInductionMap e.toIntertwiningMap v,
+          Subtype.ext (Subtype.ext (funext fun x ↦ by simp))⟩⟩
+    exact (Subrepresentation.subrepresentationSubmoduleOrderIso.trans
+      ((Submodule.orderIsoMapComap (TauCeti.Representation.asModuleLinearEquivOfEquiv e.symm)).trans
+        Subrepresentation.subrepresentationSubmoduleOrderIso.symm)).isSimpleOrder
+  · exact h
+
+/-- **Introduction rule for compact `K`**: a quotient of `c-Ind_K^G τ` with `τ` irreducible
+satisfies `Representation.IsQuotientOfCompactInductionOfIrreducible`, whatever the universe of the
+module of `τ`. -/
+theorem IntertwiningMap.isQuotientOfCompactInductionOfIrreducible_of_compactSpace [CompactSpace K]
+    [IsSimpleOrder (Subrepresentation τ)]
+    (f : IntertwiningMap τ.compactInduction.toRepresentation σ) (hf : Function.Surjective f) :
+    σ.IsQuotientOfCompactInductionOfIrreducible K := by
+  obtain _ | h := isSmooth_or_isQuotientOfCompactInductionOfIrreducible f hf
+  · have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
+    have := finite_of_isSimpleOrder_of_compactSpace τ
+    have : Small.{u} W := Module.Finite.small A W
+    exact f.isQuotientOfCompactInductionOfIrreducible_of_surjective hf
+  · exact h
+
+end CommRing
 
 end Predicate
 
@@ -214,110 +264,79 @@ variable {A : Type u} {G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [AddCommGroup W]
   [Module A W] {ρ : Representation A G V} {K : OpenSubgroup G}
 
-/-- The image of the compact induction of a subrepresentation grows with the subrepresentation. -/
-private theorem range_comp_compactInductionMap_mono {H : Subgroup G} {τ : Representation A H W}
-    (f : IntertwiningMap τ.compactInduction.toRepresentation ρ) {S T : Subrepresentation τ}
-    (h : S ≤ T) : (f.comp (compactInductionMap S.subtype)).range ≤
-      (f.comp (compactInductionMap T.subtype)).range := by
-  rintro _ ⟨v, rfl⟩
-  refine ⟨compactInductionMap (S.subtype.codRestrict T fun x ↦ by
-    simpa only [Subrepresentation.coe_subtype] using! h x.property) v, ?_⟩
-  simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply]
-  congr 1
-  exact Subtype.ext (Subtype.ext (funext fun x ↦ by simp))
-
-/-- Compact induction of the zero subrepresentation has zero image. -/
-private theorem range_comp_compactInductionMap_bot {H : Subgroup G} {τ : Representation A H W}
-    (f : IntertwiningMap τ.compactInduction.toRepresentation ρ) :
-    (f.comp (compactInductionMap (⊥ : Subrepresentation τ).subtype)).range = ⊥ := by
-  refine eq_bot_iff.2 ?_
-  rintro _ ⟨v, rfl⟩
-  have hv : v = 0 := Subtype.ext (Subtype.ext (funext fun x ↦
-    Subtype.ext ((Submodule.mem_bot A).1 (v.val.val x).property)))
-  rw [hv, map_zero]
-  exact (⊥ : Subrepresentation ρ).toSubmodule.zero_mem
-
-/-- Compact induction of the whole representation has the same image. -/
-private theorem range_comp_compactInductionMap_top {H : Subgroup G} {τ : Representation A H W}
-    (f : IntertwiningMap τ.compactInduction.toRepresentation ρ) (hf : Function.Surjective f) :
-    (f.comp (compactInductionMap (⊤ : Subrepresentation τ).subtype)).range = ⊤ := by
-  refine eq_top_iff.2 fun y _ ↦ ?_
-  obtain ⟨v, rfl⟩ := hf y
-  let i : IntertwiningMap τ (⊤ : Subrepresentation τ).toRepresentation :=
-    (IntertwiningMap.id τ).codRestrict ⊤ fun _ ↦ Submodule.mem_top
-  refine ⟨compactInductionMap i v, ?_⟩
-  simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply]
-  congr 1
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  rw [compactInductionMap_apply_apply, compactInductionMap_apply_apply,
-    Subrepresentation.coe_subtype]
-  exact (IntertwiningMap.id τ).codRestrict_apply_coe _ _ _
-
-/-- **Filtering a quotient of a compact induction.** If `K` is a compact open subgroup and `τ` is a
-smooth representation of `K` on an `A`-module of finite length, every quotient of `c-Ind_K^G τ` has
-a finite filtration whose graded pieces are quotients of compact inductions from `K` of irreducible
+/-- **Filtering a quotient of a compact induction.** If `K` is an open subgroup and `τ` is a
+representation of `K` on an `A`-module of finite length, every quotient of `c-Ind_K^G τ` has a
+finite filtration whose graded pieces are quotients of compact inductions from `K` of irreducible
 smooth representations. -/
-theorem exists_relSeries_of_compactInduction_surjective (hK : IsCompact (K : Set G))
-    {τ : Representation A (K : Subgroup G) W} [IsSmooth τ] (hW : IsFiniteLength A W)
-    (f : IntertwiningMap τ.compactInduction.toRepresentation ρ) (hf : Function.Surjective f) :
+theorem exists_relSeries_of_compactInduction_surjective {τ : Representation A (K : Subgroup G) W}
+    (hW : IsFiniteLength A W) (f : IntertwiningMap τ.compactInduction.toRepresentation ρ)
+    (hf : Function.Surjective f) :
     ∃ s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
-        (S.comap T.subtype).quotient.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G)},
+        (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)},
       s.head = ⊥ ∧ s.last = ⊤ := by
-  have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hK
+  -- Replace `τ` by its smooth vectors, which have the same compact induction.
+  let τ' := τ.smoothVectors.toRepresentation
+  let f' : IntertwiningMap τ'.compactInduction.toRepresentation ρ :=
+    f.comp (compactInductionMap τ.smoothVectors.subtype)
+  have hf' : Function.Surjective f' := hf.comp (compactInductionMap_subtype_surjective le_rfl)
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 hW
-  have hmono : StrictMono (Subrepresentation.toSubmodule : Subrepresentation τ → Submodule A W) :=
+  have : Small.{u} W := Module.Finite.small A W
+  have hmono : StrictMono (Subrepresentation.toSubmodule : Subrepresentation τ' → Submodule A _) :=
     Monotone.strictMono_of_injective (fun _ _ h ↦ h) Subrepresentation.toSubmodule_injective
   have := hmono.wellFoundedLT
   have := hmono.wellFoundedGT
   obtain ⟨a, h0, n, hn, ha⟩ :=
-    exists_covBy_seq_of_wellFoundedLT_wellFoundedGT (Subrepresentation τ)
-  refine ⟨⟨n, fun i ↦ (f.comp (compactInductionMap (a i).subtype)).range, fun i ↦
-    ⟨range_comp_compactInductionMap_mono f (ha i i.isLt).le, ?_⟩⟩, ?_, ?_⟩
+    exists_covBy_seq_of_wellFoundedLT_wellFoundedGT (Subrepresentation τ')
+  let F (i : ℕ) : Subrepresentation ρ := (f'.comp (compactInductionMap (a i).subtype)).range
+  have hF0 : F 0 = ⊥ := by
+    simp only [F]
+    rw [h0.eq_bot, f'.range_comp_compactInductionMap_bot]
+  have hFn : F n = ⊤ := by
+    simp only [F]
+    rw [hn.eq_top, f'.range_comp_compactInductionMap_top]
+    exact f'.surjective_iff_range_eq_top.1 hf'
+  refine ⟨⟨n, fun i ↦ F i, fun i ↦
+    ⟨f'.range_comp_compactInductionMap_mono (ha i i.isLt).le, ?_⟩⟩, ?_, ?_⟩
   · have := Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy (ha i i.isLt)
-    obtain ⟨g, hg⟩ := f.exists_compactInduction_quotient_surjective K.isOpen (a i) (a (i + 1))
-    exact isQuotientOfIrreducibleCompactInduction_of_surjective g hg
-  · change (f.comp (compactInductionMap (a 0).subtype)).range = ⊥
-    rw [h0.eq_bot, range_comp_compactInductionMap_bot]
-  · change (f.comp (compactInductionMap (a n).subtype)).range = ⊤
-    rw [hn.eq_top, range_comp_compactInductionMap_top f hf]
+    obtain ⟨g, hg⟩ := f'.exists_compactInduction_quotient_surjective K.isOpen (a i) (a (i + 1))
+    have := small_of_surjective ((a i).comap (a (i + 1)).subtype).mkQ_surjective
+    exact g.isQuotientOfCompactInductionOfIrreducible_of_surjective hg
+  · simp only [RelSeries.head, Fin.val_zero, hF0]
+  · simp only [RelSeries.last, Fin.val_last, hFn]
 
 /-- **Finite generation from a filtration.** A representation with a finite filtration whose graded
-pieces are quotients of compact inductions, from a compact open subgroup, of irreducible smooth
+pieces are quotients of compact inductions, from an open subgroup, of irreducible smooth
 representations is finitely generated over `A[G]`. -/
-theorem finite_asModule_of_relSeries (hK : IsCompact (K : Set G))
+theorem finite_asModule_of_relSeries
     (s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
-      (S.comap T.subtype).quotient.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G)})
+      (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)})
     (h0 : s.head = ⊥) (h1 : s.last = ⊤) : Module.Finite A[G] ρ.asModule := by
   have key (i : Fin (s.length + 1)) : Module.Finite A[G] (s i).toRepresentation.asModule := by
     induction i using Fin.induction with
     | zero =>
-      have : Subsingleton (s 0) := by
-        change Subsingleton s.head
-        rw [h0]
-        exact inferInstanceAs (Subsingleton (⊥ : Submodule A V))
-      have : Subsingleton (s 0).toRepresentation.asModule := this
+      rw [s.apply_zero, h0]
+      have : Subsingleton (⊥ : Subrepresentation ρ).toSubmodule := by
+        rw [Subrepresentation.toSubmodule_bot]
+        infer_instance
+      have := (⊥ : Subrepresentation ρ).toRepresentation.asModuleEquiv.toEquiv.subsingleton
       infer_instance
     | succ i ih =>
       obtain ⟨hle, hq⟩ := s.step i
       let S := (s i.castSucc).comap (s i.succ).subtype
-      let j₀ := (s i.castSucc).subtype.codRestrict (s i.succ) fun x ↦ by
+      let j := (s i.castSucc).subtype.codRestrict (s i.succ) fun x ↦ by
         simpa only [Subrepresentation.coe_subtype] using! hle x.property
-      have hj₀ (x) : (j₀ x : V) = x := by
-        rw [IntertwiningMap.codRestrict_apply_coe, Subrepresentation.coe_subtype]
-      let j := j₀.codRestrict S fun x ↦ Subrepresentation.mem_comap.2 (by
-        rw [Subrepresentation.coe_subtype, hj₀]
-        exact x.property)
-      have : Module.Finite A[G] S.toRepresentation.asModule := by
-        refine finite_asModule_of_surjective j fun x ↦ ?_
-        have hx := Subrepresentation.mem_comap.1 x.property
-        rw [Subrepresentation.coe_subtype] at hx
-        exact ⟨⟨_, hx⟩, Subtype.ext ((j₀.codRestrict_apply_coe _ _ _).trans
-          (Subtype.ext (hj₀ _)))⟩
-      have := hq.finite_asModule hK
-      exact finite_asModule_of_exact S.exact_subtype_mkQ S.mkQ_surjective
+      have hj : j.toLinearMap =
+          Submodule.inclusion (Subrepresentation.toSubmodule_le_toSubmodule.2 hle) :=
+        LinearMap.ext fun x ↦ Subtype.ext (by simp [j])
+      have hex : Function.Exact j.toLinearMap S.mkQ.toLinearMap := by
+        rw [LinearMap.exact_iff, Subrepresentation.toLinearMap_mkQ, Submodule.ker_mkQ, hj,
+          Submodule.range_inclusion, Subrepresentation.toSubmodule_comap,
+          Subrepresentation.toLinearMap_subtype]
+      have := hq.finite_asModule
+      exact finite_asModule_of_exact (f := j) hex S.mkQ_surjective
   have := key (Fin.last _)
-  refine finite_asModule_of_surjective (s (Fin.last _)).subtype
-    ((Subrepresentation.subtype_surjective_iff _).2 h1)
+  exact finite_asModule_of_surjective (s (Fin.last _)).subtype
+    ((Subrepresentation.subtype_surjective_iff _).2 (s.apply_last.trans h1))
 
 /-- **Smooth representations of finite type are filtered by quotients of compact inductions of
 irreducible representations.** Let `K` be a compact open subgroup of `G` and `ρ` a smooth
@@ -329,21 +348,21 @@ theorem finite_asModule_iff_exists_relSeries [IsSmooth ρ] (hK : IsCompact (K : 
     (hfl : ∀ S : Submodule A V, S.FG → IsFiniteLength A S) :
     Module.Finite A[G] ρ.asModule ↔
       ∃ s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
-          (S.comap T.subtype).quotient.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G)},
+          (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)},
         s.head = ⊥ ∧ s.last = ⊤ := by
-  refine ⟨fun _ ↦ ?_, fun ⟨s, h0, h1⟩ ↦ finite_asModule_of_relSeries hK s h0 h1⟩
+  refine ⟨fun _ ↦ ?_, fun ⟨s, h0, h1⟩ ↦ finite_asModule_of_relSeries s h0 h1⟩
   obtain ⟨S, hS, hf⟩ :=
     OpenSubgroup.exists_subrepresentation_compactInductionLift_surjective (ρ := ρ) K hK
-  exact exists_relSeries_of_compactInduction_surjective hK
+  exact exists_relSeries_of_compactInduction_surjective
     (hfl S.toSubmodule (Module.Finite.iff_fg.1 hS)) _ hf
 
 /-- **An irreducible smooth representation is a quotient of the compact induction of an irreducible
 representation** of any given compact open subgroup `K`, provided its finitely generated
 `A`-submodules have finite length. -/
-theorem isQuotientOfIrreducibleCompactInduction_of_isSimpleOrder [IsSmooth ρ]
+theorem isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder [IsSmooth ρ]
     [IsSimpleOrder (Subrepresentation ρ)] (hK : IsCompact (K : Set G))
     (hfl : ∀ S : Submodule A V, S.FG → IsFiniteLength A S) :
-    ρ.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G) := by
+    ρ.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G) := by
   obtain ⟨s, h0, h1⟩ := (finite_asModule_iff_exists_relSeries hK hfl).1
     (finite_asModule_of_isSimpleOrder ρ)
   -- Some step of the filtration goes from `⊥` to `⊤`.
@@ -351,9 +370,9 @@ theorem isQuotientOfIrreducibleCompactInduction_of_isSimpleOrder [IsSmooth ρ]
     by_contra! h
     have key (i : Fin (s.length + 1)) : s i = ⊥ := by
       induction i using Fin.induction with
-      | zero => exact h0
+      | zero => exact s.apply_zero.trans h0
       | succ i ih => exact (eq_bot_or_eq_top _).resolve_right (h i ih)
-    exact bot_ne_top ((key (Fin.last _)).symm.trans h1)
+    exact bot_ne_top ((key (Fin.last _)).symm.trans (s.apply_last.trans h1))
   have hq := (s.step i).2
   let S := (s i.castSucc).comap (s i.succ).subtype
   have hS : S = (s i.succ).subtype.ker := by
@@ -377,20 +396,20 @@ See Colmez–Dospinescu–Nizioł (2023), Proposition 1.19, p. 17. -/
 theorem finite_asModule_iff_exists_relSeries_of_field [IsSmooth ρ] (hK : IsCompact (K : Set G)) :
     Module.Finite k[G] ρ.asModule ↔
       ∃ s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ | S ≤ T ∧
-          (S.comap T.subtype).quotient.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G)},
+          (S.comap T.subtype).quotient.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G)},
         s.head = ⊥ ∧ s.last = ⊤ :=
   finite_asModule_iff_exists_relSeries hK fun S hS ↦
     have : Module.Finite k S := Module.Finite.iff_fg.2 hS
-    isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩
+    TauCeti.isFiniteLength_of_finite k S
 
 /-- **An irreducible smooth representation over a field is a quotient of `c-Ind_K^G W`** for an
 irreducible smooth representation `W` of any given compact open subgroup `K`. -/
-theorem isQuotientOfIrreducibleCompactInduction_of_isIrreducible [IsSmooth ρ] [ρ.IsIrreducible]
+theorem isQuotientOfCompactInductionOfIrreducible_of_isIrreducible [IsSmooth ρ] [ρ.IsIrreducible]
     (hK : IsCompact (K : Set G)) :
-    ρ.IsQuotientOfIrreducibleCompactInduction (K : Subgroup G) :=
-  isQuotientOfIrreducibleCompactInduction_of_isSimpleOrder hK fun S hS ↦
+    ρ.IsQuotientOfCompactInductionOfIrreducible (K : Subgroup G) :=
+  isQuotientOfCompactInductionOfIrreducible_of_isSimpleOrder hK fun S hS ↦
     have : Module.Finite k S := Module.Finite.iff_fg.2 hS
-    isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩
+    TauCeti.isFiniteLength_of_finite k S
 
 end Field
 

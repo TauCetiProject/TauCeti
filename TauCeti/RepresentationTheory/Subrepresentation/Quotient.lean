@@ -48,6 +48,8 @@ complement.
 
 ## Main results
 
+* `Subrepresentation.mkQ_comap_subtype_eq_zero_iff`: a vector of `T` has zero class in the
+  subquotient `T ⧸ (S ⊓ T)` exactly when it lies in `S`.
 * `Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy`: if `T` covers `S`, then the
   subquotient `T ⧸ S` has no proper nonzero subrepresentation.
 * `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
@@ -151,15 +153,20 @@ theorem liftQ_unique (g : ρ'.quotient.IntertwiningMap σ) (hg : g.comp ρ'.mkQ 
 
 end liftQ
 
+/-- The class in the subquotient `T ⧸ (S ⊓ T)` of a vector of `T` is zero exactly when the vector
+lies in `S`. -/
+theorem mkQ_comap_subtype_eq_zero_iff {S T : Subrepresentation ρ} (x : T.toSubmodule) :
+    (S.comap T.subtype).mkQ x = 0 ↔ (x : W) ∈ S := by
+  rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule, mem_comap,
+    coe_subtype]
+
 /-- **Consecutive subrepresentations have an irreducible subquotient.** If `T` covers `S` in the
 lattice of subrepresentations, then `T ⧸ S` is nonzero without proper nonzero subrepresentations.
 Over a field the conclusion is `Representation.IsIrreducible`. -/
 theorem isSimpleOrder_quotient_comap_subtype_of_covBy {S T : Subrepresentation ρ} (h : S ⋖ T) :
     IsSimpleOrder (Subrepresentation (S.comap T.subtype).quotient) := by
   let q := (S.comap T.subtype).mkQ
-  have hq (x : T.toSubmodule) : q x = 0 ↔ (x : W) ∈ S := by
-    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule, mem_comap,
-      coe_subtype]
+  have hq (x : T.toSubmodule) : q x = 0 ↔ (x : W) ∈ S := mkQ_comap_subtype_eq_zero_iff x
   obtain ⟨x, hxT, hxS⟩ := exists_mem_notMem_of_lt h.lt
   have : Nontrivial (T.toSubmodule ⧸ (S.comap T.subtype).toSubmodule) :=
     ⟨q ⟨x, hxT⟩, 0, fun h0 ↦ hxS ((hq _).1 h0)⟩
