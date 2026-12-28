@@ -16,7 +16,7 @@ import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UnitInterval
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Statistics.Estimation.MinContrast
+import TauCeti.Topology.ContinuousMap.Minimizers
 
 /-!
 # Minimum contrast estimation of summary functions
@@ -45,7 +45,7 @@ functions and a power `c`, the contrast on `[t₀, t₁]` is
 * `TauCeti.Probability.SummaryStatistics.contrast_pos`: for `t₀ < t₁` and `0 < c`, the contrast of
   `S(θ₀, ·)` is positive at each `θ` with `S(θ, ·)` different from `S(θ₀, ·)` on `[t₀, t₁]`, when
   both are continuous and nonnegative there.
-* `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast`: on a compact pseudometric
+* `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast`: on a compact
   parameter space, for an identifiable nonnegative jointly continuous family, `t₀ < t₁` and
   `0 < c`, along every filter the minimisers of the contrasts of estimates that converge
   uniformly on `[t₀, t₁]` to `S(θ₀, ·)` converge to `θ₀`.
@@ -216,12 +216,12 @@ theorem contrast_pos {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ < t
       ((Real.continuous_rpow_const hc.le).comp_continuousOn hθ)).pow 2)
     (fun _ _ ↦ sq_nonneg _) ⟨r, hr, lt_of_le_of_ne (sq_nonneg _) (pow_ne_zero 2 hpow).symm⟩
 
-/-- **Consistency of minimum contrast estimates**: on a compact pseudometric parameter space,
+/-- **Consistency of minimum contrast estimates**: on a compact parameter space,
 for `t₀ < t₁`, `0 < c` and a family that is jointly continuous and nonnegative on
 `Θ × [t₀, t₁]` and identifiable on `[t₀, t₁]`, along every filter the minimisers of the contrasts
 of almost everywhere strongly measurable estimates converging uniformly on `[t₀, t₁]` to
 `S(θ₀, ·)` converge to `θ₀`. -/
-theorem tendsto_minimumContrast [PseudoMetricSpace Θ] [CompactSpace Θ] {ι : Type*}
+theorem tendsto_minimumContrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : Type*}
     {l : Filter ι} {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ < t₁) (hc : 0 < c)
     (hS : ContinuousOn (uncurry S) (univ ×ˢ Icc t₀ t₁)) (hS0 : ∀ θ, ∀ r ∈ Icc t₀ t₁, 0 ≤ S θ r)
     {θ₀ : Θ} (hident : ∀ θ, (∀ r ∈ Icc t₀ t₁, S θ r = S θ₀ r) → θ = θ₀) {Shat : ι → ℝ → ℝ}
@@ -234,45 +234,29 @@ theorem tendsto_minimumContrast [PseudoMetricSpace Θ] [CompactSpace Θ] {ι : T
   have hU := tendstoUniformly_contrast ht.le hc.le hS hShatm hunif
   have hθ₀c := (Real.continuous_rpow_const hc.le).comp_continuousOn hθ₀
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hθ₀c
-  have hKc : UniformContinuous K := CompactSpace.uniformContinuous_of_continuous <|
+  have hKc : Continuous K :=
     continuous_contrast ht.le hc.le hS <| MemLp.of_bound
       (hθ₀c.aestronglyMeasurable measurableSet_Icc) C
       ((ae_restrict_mem measurableSet_Icc).mono hC)
-  -- the conditions of `tendstoInMeasure_of_isMinContrast` for the Dirac law at `()`
-  have hsub : ∀ α ∈ (univ : Set Θ), α ≠ θ₀ → ∀ ε > 0, Tendsto (fun n ↦ Measure.dirac ()
-      {_ω : Unit | contrast (Shat n) S c t₀ t₁ α - contrast (Shat n) S c t₀ t₁ θ₀ ≤ K α - ε})
-      l (𝓝 0) := by
-    intro α _ _ ε hε
-    have hlim := (hU.tendsto_at α).sub (hU.tendsto_at θ₀)
-    rw [contrast_self, sub_zero] at hlim
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hlim.eventually (lt_mem_nhds (sub_lt_self _ hε))] with n hn
-    exact (measure_mono_null (t := ∅) (fun _ hω ↦ (hn.not_ge hω).elim) measure_empty).symm
-  have hmod : ∀ δ > 0, ∃ ρ > 0, Tendsto (fun n ↦ Measure.dirac () {_ω : Unit | ∃ α ∈ univ,
-      ∃ α' ∈ univ, dist α α' < ρ ∧
-        δ ≤ |contrast (Shat n) S c t₀ t₁ α - contrast (Shat n) S c t₀ t₁ α'|}) l (𝓝 0) := by
-    intro δ hδ
-    obtain ⟨ρ, hρ, hKρ⟩ := Metric.uniformContinuous_iff.1 hKc (δ / 3) (by positivity)
-    refine ⟨ρ, hρ, tendsto_const_nhds.congr' ?_⟩
-    filter_upwards [Metric.tendstoUniformly_iff.1 hU (δ / 3) (by positivity)] with n hn
-    refine (measure_mono_null (t := ∅) (fun _ hω ↦ ?_) measure_empty).symm
-    obtain ⟨α, -, α', -, hd, hδ'⟩ := hω
-    have h1 := abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn α)
-    have h2 := abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn α')
-    have h3 := abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hKρ hd)
-    exact hδ'.not_gt (abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩)
-  have key := tendstoInMeasure_of_isMinContrast (μ := Measure.dirac ()) isCompact_univ
-    (fun n θ (_ : Unit) ↦ contrast (Shat n) S c t₀ t₁ θ) K
-    (fun θ _ hθ ↦ contrast_pos ht hc hθ₀ (hS.uncurry_left θ (mem_univ _)) (hS0 θ₀) (hS0 θ)
-      (by by_contra! h; exact hθ (hident θ h))) hsub hmod (fun n _ ↦ θhat n)
-    fun n ↦ Eventually.of_forall fun _ ↦ ⟨mem_univ _, hmin n θ₀⟩
-  rw [tendstoInMeasure_iff_dist] at key
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  filter_upwards [(key ε hε).eventually (gt_mem_nhds zero_lt_one)] with n hn
-  by_contra! h
-  have h1 : Measure.dirac () {_x : Unit | ε ≤ dist (θhat n) θ₀} = 1 :=
-    Measure.dirac_apply_of_mem h
-  exact absurd h1 hn.ne
+  -- `K (θhat n)` tends to the minimum value `K θ₀ = 0`
+  have hK : Tendsto (fun n ↦ K (θhat n)) l (𝓝 0) := by
+    refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
+    filter_upwards [Metric.tendstoUniformly_iff.1 hU (η / 2) (half_pos hη)] with n hn
+    have h1 := (abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn (θhat n))).1
+    have h2 := (abs_sub_lt_iff.1 (Real.dist_eq _ _ ▸ hn θ₀)).2
+    rw [contrast_self] at h2
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (contrast_nonneg _ _ _ ht.le _)]
+    linarith [hmin n θ₀]
+  -- `θ₀` is the only minimiser of `K`
+  have hset : {θ | ∀ t, K θ ≤ K t} = {θ₀} := by
+    refine Subset.antisymm (fun θ hθ ↦ hident θ ?_) (singleton_subset_iff.2 fun t ↦
+      (contrast_self S c t₀ t₁ θ₀).trans_le (contrast_nonneg _ _ _ ht.le t))
+    by_contra! h
+    exact ((hθ θ₀).trans_eq (contrast_self S c t₀ t₁ θ₀)).not_gt
+      (contrast_pos ht hc hθ₀ (hS.uncurry_left θ (mem_univ _)) (hS0 θ₀) (hS0 θ) h)
+  rw [← nhdsSet_singleton, ← hset]
+  exact (tendsto_const_nhds (x := (⟨K, hKc⟩ : C(Θ, ℝ)))).nhdsSet_setOf_forall_le hK
+    fun n t ↦ le_add_of_nonneg_left (contrast_nonneg _ _ _ ht.le t)
 
 /-- The check `Shat ≡ 1`, `S(θ, r) = θ`, `c = 1` on `[0, 1]` with `Θ = [0, 1]`: a minimum contrast
 estimate exists. -/
