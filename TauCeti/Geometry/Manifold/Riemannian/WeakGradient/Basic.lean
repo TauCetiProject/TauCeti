@@ -190,87 +190,69 @@ theorem inner_l2ComplexVectorField (G K : L2ComplexVectorField I M) :
 
 /-! ### Gradients of test functions -/
 
-/-- The real part of a test function, as a smooth function. -/
-private def reMap (u : LieTestFunction I M) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ (u x).re, Complex.reCLM.contDiff.comp_contMDiff u.contMDiff⟩
-
-/-- The imaginary part of a test function, as a smooth function. -/
-private def imMap (u : LieTestFunction I M) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ (u x).im, Complex.imCLM.contDiff.comp_contMDiff u.contMDiff⟩
-
 /-- The gradient of the real part of a test function. -/
 private def reGradientField (u : LieTestFunction I M) :
     ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) :=
-  compactlySupportedGradient (reMap u)
-    (u.hasCompactSupport.comp_left (g := Complex.re) Complex.zero_re)
+  compactlySupportedGradient (ContMDiffMap.re u.toContMDiffMap)
+    (ContMDiffMap.hasCompactSupport_re (u.coe_toContMDiffMap ▸ u.hasCompactSupport))
 
 /-- The gradient of the imaginary part of a test function. -/
 private def imGradientField (u : LieTestFunction I M) :
     ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) :=
-  compactlySupportedGradient (imMap u)
-    (u.hasCompactSupport.comp_left (g := Complex.im) Complex.zero_im)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [SigmaCompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] in
-private theorem reMap_apply (u : LieTestFunction I M) (x : M) : reMap u x = (u x).re := rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [SigmaCompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] in
-private theorem imMap_apply (u : LieTestFunction I M) (x : M) : imMap u x = (u x).im := rfl
+  compactlySupportedGradient (ContMDiffMap.im u.toContMDiffMap)
+    (ContMDiffMap.hasCompactSupport_im (u.coe_toContMDiffMap ▸ u.hasCompactSupport))
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem coe_reGradientField (u : LieTestFunction I M) :
-    (reGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) = smoothGradient I M (reMap u) :=
+    (reGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) =
+      smoothGradient I M (ContMDiffMap.re u.toContMDiffMap) :=
   coe_compactlySupportedGradient _ _
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem coe_imGradientField (u : LieTestFunction I M) :
-    (imGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) = smoothGradient I M (imMap u) :=
+    (imGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) =
+      smoothGradient I M (ContMDiffMap.im u.toContMDiffMap) :=
   coe_compactlySupportedGradient _ _
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem reGradientField_apply (u : LieTestFunction I M) (x : M) :
-    (reGradientField u).val x = mgradient I (fun y ↦ (u y).re) x :=
-  compactlySupportedGradient_apply _ _ x
+    (reGradientField u).val x = mgradient I (fun y ↦ (u y).re) x := by
+  have h : ⇑(ContMDiffMap.re u.toContMDiffMap) = fun y ↦ (u y).re := funext fun y ↦ by simp
+  rw [reGradientField, compactlySupportedGradient_apply, h]
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem imGradientField_apply (u : LieTestFunction I M) (x : M) :
-    (imGradientField u).val x = mgradient I (fun y ↦ (u y).im) x :=
-  compactlySupportedGradient_apply _ _ x
+    (imGradientField u).val x = mgradient I (fun y ↦ (u y).im) x := by
+  have h : ⇑(ContMDiffMap.im u.toContMDiffMap) = fun y ↦ (u y).im := funext fun y ↦ by simp
+  rw [imGradientField, compactlySupportedGradient_apply, h]
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem reGradientField_add (u v : LieTestFunction I M) :
     reGradientField (u + v) = reGradientField u + reGradientField v := by
-  have h : reMap (u + v) = reMap u + reMap v := ContMDiffMap.ext fun x ↦ by simp [reMap_apply]
   refine Subtype.ext ?_
-  rw [Submodule.coe_add, coe_reGradientField, coe_reGradientField, coe_reGradientField, h, map_add]
+  simp only [Submodule.coe_add, coe_reGradientField, ← LieTestFunction.toContMDiffMapₗ_apply,
+    map_add]
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem imGradientField_add (u v : LieTestFunction I M) :
     imGradientField (u + v) = imGradientField u + imGradientField v := by
-  have h : imMap (u + v) = imMap u + imMap v := ContMDiffMap.ext fun x ↦ by simp [imMap_apply]
   refine Subtype.ext ?_
-  rw [Submodule.coe_add, coe_imGradientField, coe_imGradientField, coe_imGradientField, h, map_add]
+  simp only [Submodule.coe_add, coe_imGradientField, ← LieTestFunction.toContMDiffMapₗ_apply,
+    map_add]
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem reGradientField_smul (c : ℂ) (u : LieTestFunction I M) :
     reGradientField (c • u) = c.re • reGradientField u - c.im • imGradientField u := by
-  have h : reMap (c • u) = c.re • reMap u - c.im • imMap u :=
-    ContMDiffMap.ext fun x ↦ by simp [reMap_apply, imMap_apply]
   refine Subtype.ext ?_
-  rw [Submodule.coe_sub, Submodule.coe_smul, Submodule.coe_smul, coe_reGradientField,
-    coe_reGradientField, coe_imGradientField, h, map_sub, map_smul, map_smul]
+  simp only [Submodule.coe_sub, Submodule.coe_smul, coe_reGradientField, coe_imGradientField,
+    ← LieTestFunction.toContMDiffMapₗ_apply, map_smul, ContMDiffMap.complex_smul_re, map_sub]
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 private theorem imGradientField_smul (c : ℂ) (u : LieTestFunction I M) :
     imGradientField (c • u) = c.re • imGradientField u + c.im • reGradientField u := by
-  have h : imMap (c • u) = c.re • imMap u + c.im • reMap u :=
-    ContMDiffMap.ext fun x ↦ by simp [reMap_apply, imMap_apply]
   refine Subtype.ext ?_
-  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul, coe_imGradientField,
-    coe_imGradientField, coe_reGradientField, h, map_add, map_smul, map_smul]
+  simp only [Submodule.coe_add, Submodule.coe_smul, coe_reGradientField, coe_imGradientField,
+    ← LieTestFunction.toContMDiffMapₗ_apply, map_smul, ContMDiffMap.complex_smul_im, map_add]
 
 variable (I M) in
 /-- The gradient `∇ Re u + i ∇ Im u` of a test function `u`, in `L²(TM ⊗ ℂ)`, as a complex-linear
