@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Antitone
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Tractability of linear problems via approximation numbers
@@ -240,23 +241,14 @@ theorem tailConstant_le_iff {S : ∀ d, E' d →L[ℝ] G' d} {C₁ q₁ q₂ τ 
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤ c := by
   rw [tailConstant_def, iSup₂_le_iff]
 
-private theorem normalized_tail_le_iff {T c : ℝ≥0∞} {q₂ τ : ℝ} (hτ : 0 < τ)
-    {d : ℕ} (hd : 1 ≤ d) :
-    T ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤ c ↔ T ≤ c ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
-  have hd0 : (0 : ℝ≥0∞) < d := by exact_mod_cast hd
-  have hdtop := ENNReal.natCast_ne_top d
-  rw [one_div, ENNReal.rpow_neg, ← div_eq_mul_inv,
-    ENNReal.div_le_iff (ENNReal.rpow_pos hd0 hdtop).ne'
-      (ENNReal.rpow_ne_top_of_ne_zero hd0.ne' hdtop),
-    ENNReal.rpow_inv_le_iff hτ, ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ← ENNReal.rpow_mul]
-
 /-- For `d ≥ 1` and `τ > 0`, the tail sum is at most `C₂^τ d^{q₂ τ}`. -/
 theorem tsum_le_tailConstant_rpow_mul (S : ∀ d, E' d →L[ℝ] G' d) {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ)
     {d : ℕ} (hd : 1 ≤ d) :
     (∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ≤
       tailConstant E' G' S C₁ q₁ q₂ τ ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
-  exact (normalized_tail_le_iff hτ hd).1 (tailConstant_le_iff.1 le_rfl d hd)
+  exact (ENNReal.rpow_one_div_mul_rpow_neg_le_iff hτ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd))
+    (ENNReal.natCast_ne_top d)).1 (tailConstant_le_iff.1 le_rfl d hd)
 
 /-- **The tractability bound** (Novak–Wozniakowski, Theorem 5.1). For `τ > 0`, `d ≥ 1` and
 `ε ∈ (0, 1]`, `n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}`, where `C₁` enters as
@@ -388,7 +380,8 @@ theorem exists_tailConstant_ne_top_of_forall_le (S : ∀ d, E' d →L[ℝ] G' d)
   -- the tail starts beyond `D + 1`
   have htail := (S d).tsum_singularValue_rpow_le_of_forall_informationComplexity_le hP hbound
     (N := ⌈(C' + 2) * (d : ℝ) ^ q'⌉₊) (by nlinarith [Nat.le_ceil ((C' + 2) * (d : ℝ) ^ q')])
-  refine (normalized_tail_le_iff hP hd).2 (htail.trans_eq ?_)
+  refine (ENNReal.rpow_one_div_mul_rpow_neg_le_iff hP (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd))
+    (ENNReal.natCast_ne_top d)).2 (htail.trans_eq ?_)
   rw [one_div, ENNReal.rpow_inv_rpow hP.ne', div_mul_cancel₀ _ hP.ne', ← mul_assoc,
     ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast d,
     ENNReal.ofReal_rpow_of_pos hdpos]

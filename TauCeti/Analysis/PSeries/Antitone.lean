@@ -12,16 +12,16 @@ import TauCeti.Topology.Algebra.InfiniteSum.Order
 /-!
 # Power sums of antitone sequences
 
-`Antitone.add_one_mul_rpow_le_tsum` bounds a tail sum from below by counting the terms
-between the start of the tail and a given index.
+`Antitone.add_one_mul_rpow_le_tsum` gives the bound `(k + 1) * ε ^ r ≤ ∑_{j ≥ m} a_j ^ r`
+for any real exponent `r` when `a` is antitone and `ε ≤ a (m + k)`.
 -/
 
 public section
 
 open scoped ENNReal NNReal
 
-/-- If `ε ≤ a (m + k)` for an antitone sequence, the first `k + 1` terms of the tail starting
-at `m` are at least `ε`. For negative exponents the tail sum is infinite. -/
+/-- For an antitone sequence `a` in `ℝ≥0` and any real `r`, if `ε ≤ a (m + k)` then
+`(k + 1) * ε ^ r ≤ ∑_{j ≥ m} a_j ^ r` in `ℝ≥0∞`. For negative `r` the tail sum is infinite. -/
 theorem Antitone.add_one_mul_rpow_le_tsum {a : ℕ → ℝ≥0} (ha : Antitone a) (r : ℝ)
     (m k : ℕ) {ε : ℝ≥0∞} (h : ε ≤ a (m + k)) :
     (k + 1 : ℝ≥0∞) * ε ^ r ≤ ∑' j, if m ≤ j then (a j : ℝ≥0∞) ^ r else 0 := by
