@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Int.Units
 public import Mathlib.Data.ZMod.Basic
-public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.LocalRing.Pullback
+public import TauCeti.RingTheory.AdjoinRoot.Basic
+public import TauCeti.RingTheory.Pullback
+import TauCeti.RingTheory.LocalRing.Pullback
 
 /-!
 # The covering ring `ℤ[π]/(π² − 1)`
@@ -35,7 +36,9 @@ over `ℤ`, and the mutually annihilating elements `1 + π` and `1 − π`.
   `TauCeti.Khovanov.CoveringRing.toZModTwo`: the specializations `π ↦ 1`, `π ↦ −1` and
   `π ↦ 1 ∈ ZMod 2`.
 * `TauCeti.Khovanov.CoveringRing.equivPullback`: the ring isomorphism of `ℤ_π` with the pullback
-  of `ℤ → ZMod 2 ← ℤ`, given by `x ↦ (toEven x, toOdd x)`.
+  of `ℤ → ZMod 2 ← ℤ`, given by `x ↦ (toEven x, toOdd x)`;
+  `TauCeti.Khovanov.CoveringRing.equivPullback_symm_apply` gives its inverse
+  `(a, b) ↦ (a + b)/2 + ((a − b)/2) π`.
 * `TauCeti.Khovanov.CoveringRing.basis`: the basis `1, π` of `ℤ_π` over `ℤ`.
 
 ## Main results
@@ -78,9 +81,8 @@ theorem root_eq_pi : AdjoinRoot.root (X ^ 2 - 1 : ℤ[X]) = pi :=
   (rfl)
 
 @[simp]
-theorem pi_sq : pi ^ 2 = 1 := by
-  have h := AdjoinRoot.eval₂_root (X ^ 2 - 1 : ℤ[X])
-  rwa [eval₂_sub, eval₂_X_pow, eval₂_one, sub_eq_zero] at h
+theorem pi_sq : pi ^ 2 = 1 :=
+  AdjoinRoot.root_X_pow_sub_one_pow 2
 
 @[simp]
 theorem pi_mul_pi : pi * pi = 1 := by
@@ -193,12 +195,9 @@ theorem toEven_modEq_toOdd (x : CoveringRing) : toEven x ≡ toOdd x [ZMOD 2] :=
 private theorem monic_X_sq_sub_one : (X ^ 2 - 1 : ℤ[X]).Monic :=
   monic_X_pow_sub_one two_ne_zero
 
-private theorem dim_powerBasis' : (AdjoinRoot.powerBasis' monic_X_sq_sub_one).dim = 2 := by
-  rw [AdjoinRoot.powerBasis'_dim, ← C_1, natDegree_X_pow_sub_C]
-
 /-- The basis `1, π` of the covering ring over `ℤ`. -/
 noncomputable def basis : Module.Basis (Fin 2) ℤ CoveringRing :=
-  (AdjoinRoot.powerBasis' monic_X_sq_sub_one).basis.reindex (finCongr dim_powerBasis')
+  AdjoinRoot.rootPowBasis monic_X_sq_sub_one (by rw [← C_1, natDegree_X_pow_sub_C])
 
 @[simp]
 theorem basis_zero : basis 0 = 1 := by
@@ -256,16 +255,46 @@ theorem exists_toEven_toOdd_iff (a b : ℤ) :
 noncomputable def equivPullback :
     CoveringRing ≃+* (Int.castRingHom (ZMod 2)).pullback (Int.castRingHom (ZMod 2)) :=
   RingEquiv.ofBijective
-    ((toEven.prod toOdd).codRestrict _ fun x ↦ by simp [RingHom.mem_eqLocus])
-    ⟨fun _ _ h ↦ injective_toEven_prod_toOdd (congrArg Subtype.val h), fun ⟨⟨a, b⟩, h⟩ ↦ by
-      obtain ⟨x, ha, hb⟩ := (exists_toEven_toOdd_iff a b).2
-        ((ZMod.intCast_eq_intCast_iff a b 2).1 (by simpa [RingHom.mem_eqLocus] using h))
-      exact ⟨x, Subtype.ext (Prod.ext ha hb)⟩⟩
+    (RingHom.pullbackLift _ _ toEven toOdd
+      (castRingHom_comp_toEven.trans castRingHom_comp_toOdd.symm))
+    ⟨fun _ _ h ↦ injective_toEven_prod_toOdd (by simpa using congrArg Subtype.val h),
+      fun ⟨⟨a, b⟩, h⟩ ↦ by
+        obtain ⟨x, ha, hb⟩ := (exists_toEven_toOdd_iff a b).2
+          ((ZMod.intCast_eq_intCast_iff a b 2).1 (RingHom.mem_pullback.1 h))
+        exact ⟨x, Subtype.ext (by simp [ha, hb])⟩⟩
 
 @[simp]
 theorem coe_equivPullback_apply (x : CoveringRing) :
     (equivPullback x : ℤ × ℤ) = (toEven x, toOdd x) :=
-  (rfl)
+  RingHom.coe_pullbackLift_apply _ _ _ x
+
+@[simp]
+theorem toEven_equivPullback_symm
+    (y : (Int.castRingHom (ZMod 2)).pullback (Int.castRingHom (ZMod 2))) :
+    toEven (equivPullback.symm y) = (y : ℤ × ℤ).1 := by
+  simpa only [coe_equivPullback_apply] using
+    congrArg Prod.fst (Subtype.ext_iff.1 (equivPullback.apply_symm_apply y))
+
+@[simp]
+theorem toOdd_equivPullback_symm
+    (y : (Int.castRingHom (ZMod 2)).pullback (Int.castRingHom (ZMod 2))) :
+    toOdd (equivPullback.symm y) = (y : ℤ × ℤ).2 := by
+  simpa only [coe_equivPullback_apply] using
+    congrArg Prod.snd (Subtype.ext_iff.1 (equivPullback.apply_symm_apply y))
+
+/-- The inverse of `equivPullback`: a pair `(a, b)` of integers congruent modulo two is the image
+of `(a + b)/2 + ((a − b)/2) π`. -/
+theorem equivPullback_symm_apply
+    (y : (Int.castRingHom (ZMod 2)).pullback (Int.castRingHom (ZMod 2))) :
+    equivPullback.symm y = (((y : ℤ × ℤ).1 + (y : ℤ × ℤ).2) / 2 : ℤ) +
+      (((y : ℤ × ℤ).1 - (y : ℤ × ℤ).2) / 2 : ℤ) * pi := by
+  obtain ⟨⟨a, b⟩, h⟩ := y
+  have h' : a % 2 = b % 2 := (ZMod.intCast_eq_intCast_iff a b 2).1 (RingHom.mem_pullback.1 h)
+  refine injective_toEven_prod_toOdd (Prod.ext ?_ ?_)
+  · simp only [toEven_equivPullback_symm, map_add, map_mul, map_intCast, Int.cast_id, toEven_pi]
+    omega
+  · simp only [toOdd_equivPullback_symm, map_add, map_mul, map_intCast, Int.cast_id, toOdd_pi]
+    omega
 
 /-! ### Units -/
 
