@@ -30,7 +30,9 @@ commutative ring; `A⁻¹` is Mathlib's `Matrix.inv`, which is `0` at a singular
 
 * `TauCeti.LevelHierarchy`: the sizes, system matrices, prolongations, restrictions and the
   approximate inverses `N_ℓ ≈ A_ℓ⁻¹` defining the smoothers of a multigrid hierarchy.
-* `TauCeti.LevelHierarchy.smoother`: the smoothing iteration matrix `S_ℓ = I - N_ℓ A_ℓ`.
+* `TauCeti.LevelHierarchy.smoother`: the smoothing iteration matrix `S_ℓ = I - N_ℓ A_ℓ`; for
+  `N_ℓ = c • I` it is Richardson's `I - c • A_ℓ`
+  (`TauCeti.LevelHierarchy.smoother_eq_one_sub_smul`).
 * `TauCeti.LevelHierarchy.coarseCorrection`: the coarse-grid correction matrix
   `I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}` at the fine level `ℓ + 1`.
 * `TauCeti.LevelHierarchy.twoGridMatrix`: the two-grid iteration matrix `M^TG(ν₁, ν₂)`.
@@ -87,6 +89,12 @@ def smoother (ℓ : ℕ) : Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) R :=
   1 - H.N ℓ * H.A ℓ
 
 theorem smoother_def (ℓ : ℕ) : H.smoother ℓ = 1 - H.N ℓ * H.A ℓ := (rfl)
+
+/-- If `N_ℓ = c • I`, the smoother is Richardson's iteration matrix `S_ℓ = I - c • A_ℓ`. -/
+theorem smoother_eq_one_sub_smul {S : Type*} [Monoid S] [DistribMulAction S R]
+    [IsScalarTower S R R] {ℓ : ℕ} {c : S} (hN : H.N ℓ = c • 1) :
+    H.smoother ℓ = 1 - c • H.A ℓ := by
+  rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
 
 end NonAssocRing
 

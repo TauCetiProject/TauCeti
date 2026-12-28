@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Exact.Split
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 
 /-!
 # The wedge product along a submodule does not depend on the section
@@ -34,7 +35,6 @@ namespace TauCeti
 
 namespace exteriorPower
 
-open _root_.exteriorPower
 open scoped TensorProduct
 
 variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
@@ -54,11 +54,9 @@ theorem prodEquivOfSection_wedgeTensor_eq (hs : F.mkQ ∘ₗ s = LinearMap.id)
       wedgeTensor R F (M ⧸ F) p q (p + q) rfl =
       ((F.prodEquivOfSection s' hs').exteriorPower (p + q)).toLinearMap ∘ₗ
       wedgeTensor R F (M ⧸ F) p q (p + q) rfl from LinearMap.congr_fun H t
-  refine TensorProduct.ext (linearMap_ext (AlternatingMap.ext fun u ↦
-    linearMap_ext (AlternatingMap.ext fun v ↦ ?_)))
-  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.compAlternatingMap_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeTensor_tmul_ιMulti, Fin.cast_refl,
-    Function.comp_id, LinearEquiv.exteriorPower_apply_ιMulti]
+  refine linearMap_ext_tmul_ιMulti fun u v ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeTensor_tmul_ιMulti,
+    Fin.cast_refl, Function.comp_id, LinearEquiv.exteriorPower_apply_ιMulti]
   -- The first `p` factors are those of `u`, in `F`; the others differ by `s (v j) - s' (v j)`.
   refine F.ιMulti_eq_of_sub_mem (Finset.univ.map (Fin.castAddEmb q)) (by simpa using hp)
     (fun i hi ↦ ?_) (fun i hi ↦ ?_) (fun i hi ↦ ?_)

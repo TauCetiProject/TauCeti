@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.Pi
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.Surjective
 

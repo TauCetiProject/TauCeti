@@ -261,23 +261,23 @@ the deck group to the isomorphism class of `hp.characterContMDiffCore IB n χ` i
 `ContMDiffPicardGroup IB n X`. Over `𝓘(ℂ, EB)` with `n = ∞`, this lands in the holomorphic Picard
 group of `X`. -/
 noncomputable def characterPicardHom : (G →* 𝕜ˣ) →* ContMDiffPicardGroup IB n X where
-  toFun χ := ContMDiffPicardGroup.mkOfTensorIsoUnit
+  toFun χ := Skeleton.unitOfTensorIso
     (hp.characterContMDiffCoreMulIso IB n χ χ⁻¹ ≪≫
       hp.characterContMDiffCoreCongr IB n (mul_inv_cancel χ) ≪≫
       hp.characterContMDiffCoreOneIso IB n)
   map_one' := Units.ext <| by
-    rw [ContMDiffPicardGroup.val_mkOfTensorIsoUnit, Units.val_one, Skeleton.one_eq]
+    rw [Skeleton.val_unitOfTensorIso, Units.val_one, Skeleton.one_eq]
     exact Quotient.sound ⟨hp.characterContMDiffCoreOneIso IB n⟩
   map_mul' χ ψ := Units.ext <| by
-    rw [Units.val_mul, ContMDiffPicardGroup.val_mkOfTensorIsoUnit,
-      ContMDiffPicardGroup.val_mkOfTensorIsoUnit, ContMDiffPicardGroup.val_mkOfTensorIsoUnit,
+    rw [Units.val_mul, Skeleton.val_unitOfTensorIso,
+      Skeleton.val_unitOfTensorIso, Skeleton.val_unitOfTensorIso,
       ← Skeleton.toSkeleton_tensorObj]
     exact Quotient.sound ⟨(hp.characterContMDiffCoreMulIso IB n χ ψ).symm⟩
 
 @[simp] theorem val_characterPicardHom_apply (χ : G →* 𝕜ˣ) :
     (hp.characterPicardHom IB n χ : Skeleton (ContMDiffFiniteRankBundleCore IB n X)) =
       toSkeleton (hp.characterContMDiffCore IB n χ) :=
-  ContMDiffPicardGroup.val_mkOfTensorIsoUnit _
+  Skeleton.val_unitOfTensorIso _
 
 /-- The character class `[L_χ]` is trivial in `ContMDiffPicardGroup IB n X` if and only if
 `hp.characterContMDiffCore IB n χ` is isomorphic to `𝟙_` in
@@ -285,7 +285,7 @@ noncomputable def characterPicardHom : (G →* 𝕜ˣ) →* ContMDiffPicardGroup
 theorem characterPicardHom_eq_one_iff_nonempty_iso (χ : G →* 𝕜ˣ) :
     hp.characterPicardHom IB n χ = 1 ↔
       Nonempty (hp.characterContMDiffCore IB n χ ≅ 𝟙_ (ContMDiffFiniteRankBundleCore IB n X)) :=
-  ContMDiffPicardGroup.mkOfTensorIsoUnit_eq_one_iff _
+  Skeleton.unitOfTensorIso_eq_one_iff _
 
 /-- The `m`-th power `[L_χ] ^ m` is trivial in `ContMDiffPicardGroup IB n X` if and only if the
 `m`-th tensor power `tensorPow (hp.characterContMDiffCore IB n χ) m` is isomorphic to `𝟙_` in
@@ -294,7 +294,7 @@ theorem characterPicardHom_pow_eq_one_iff_nonempty_iso (χ : G →* 𝕜ˣ) (m :
     hp.characterPicardHom IB n χ ^ m = 1 ↔
       Nonempty (tensorPow (hp.characterContMDiffCore IB n χ) m ≅
         𝟙_ (ContMDiffFiniteRankBundleCore IB n X)) :=
-  ContMDiffPicardGroup.pow_mkOfTensorIsoUnit_eq_one_iff _ m
+  Skeleton.unitOfTensorIso_pow_eq_one_iff _ m
 
 /-- **Tensor-order divisibility.** The order of `[L_χ]` in `ContMDiffPicardGroup IB n X` divides the
 order of the character `χ`. -/

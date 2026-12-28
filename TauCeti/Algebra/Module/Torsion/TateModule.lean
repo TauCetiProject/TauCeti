@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
@@ -54,7 +55,12 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
-  locally constantly acts jointly continuously on Tate modules.
+  locally constantly acts jointly continuously on Tate modules. In particular a continuous action
+  of a topological group on a discrete group `A` gives a continuous `ℤ_p`-linear action on `T_p A`,
+  whose instances are scoped in `TauCeti.TateModule`.
+* `TauCeti.TateModule.exists_coe_proj_eq`: a compatible system of `p`-power divisions of `0` is a
+  point of the Tate module; `TauCeti.exists_forall_smul_succ_eq` gives such systems when `p` acts
+  surjectively.
 * `TauCeti.TateModule.surjective_of_forall_surjective_proj`: a continuous map from a compact
   space into the Tate module is surjective when each of its components is.
 * `TauCeti.TateModule.proj_surjective`: if the transition maps are surjective, so is every
@@ -435,6 +441,75 @@ end Map
 
 end PadicModule
 
+/-! ### Systems of divisions -/
+
+section Division
+
+/-- A system of `p`-power divisions of `0` is a point of the Tate module. -/
+theorem exists_coe_proj_eq {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (h0 : α 0 = 0) :
+    ∃ x : TateModule p A, ∀ n, (proj n x : A) = α n :=
+  ⟨mk (fun n ↦ ⟨α n, AddSubgroup.torsionBy.nsmul_iff.2 <| by
+    rw [pow_smul_eq_of_forall_smul_succ_eq hα, h0]⟩) fun n ↦ Subtype.ext <| by simp [hα],
+    fun n ↦ by simp⟩
+
+end Division
+
+/-! ### The action of a group acting on `A` -/
+
+section Action
+
+variable {G : Type*} [Group G] [DistribMulAction G A]
+
+/-- A group acting additively on `A` acts on the Tate module of `A` componentwise. For the
+absolute Galois group of a field and `A` the multiplicative group of a separable closure, this is
+the Galois action on the Tate twist `ℤ_p(1)`.
+
+The instance is scoped in `TauCeti.TateModule`: as a global instance it would give `ℤˣ`, and `ℤ_pˣ`
+when `A` is a `ℤ_p`-module, a second action on `T_p A` besides the one through scalars, equal to it
+but not by definition. It is defined for groups only, not for monoids: otherwise `ℕ`, and `ℤ_p` when
+`A` is a `ℤ_p`-module, would act in two ways wherever the scope is open. The components are written
+out, rather than quoted from `map`, so that for a subgroup `U` of `G` the action of `U` defined here
+and the restriction to `U` of the action of `G` agree by unfolding instances. -/
+scoped instance : SMul G (TateModule p A) where
+  smul g x := mk
+    (fun n ↦ ⟨g • (proj n x : A), by
+      simpa using (levelMap (DistribSMul.toAddMonoidHom A g) n (proj n x)).property⟩)
+    fun n ↦ Subtype.ext <| by
+      simpa using congrArg Subtype.val (proj_succ (map (DistribSMul.toAddMonoidHom A g) x) n)
+
+/-- The action of `g` on the Tate module is the map induced by the action of `g` on `A`. -/
+theorem smul_eq_map (g : G) (x : TateModule p A) :
+    g • x = map (DistribSMul.toAddMonoidHom A g) x :=
+  (rfl)
+
+/-- The components of `g • x` are obtained by letting `g` act on the components of `x`. -/
+@[simp]
+theorem coe_proj_smul (g : G) (x : TateModule p A) (n : ℕ) :
+    (proj n (g • x) : A) = g • (proj n x : A) :=
+  (rfl)
+
+/-- The map of Tate modules induced by an equivariant map `f` is equivariant: if
+`f (g • a) = h • f a` for all `a`, then `f (g • x) = h • f x` on Tate modules. -/
+theorem map_smul_of_equivariant {B H : Type*} [AddCommGroup B] [Group H] [DistribMulAction H B]
+    {f : A →+ B} {g : G} {h : H} (hf : ∀ a, f (g • a) = h • f a) (x : TateModule p A) :
+    map f (g • x) = h • map f x :=
+  ext fun n ↦ Subtype.ext <| by simp [hf]
+
+/-- The componentwise action on the Tate module is by additive maps. -/
+scoped instance : DistribMulAction G (TateModule p A) where
+  one_smul x := ext fun n ↦ Subtype.ext <| by simp
+  mul_smul g h x := ext fun n ↦ Subtype.ext <| by simp [mul_smul]
+  smul_zero g := ext fun n ↦ Subtype.ext <| by simp
+  smul_add g x y := ext fun n ↦ Subtype.ext <| by simp [smul_add]
+
+/-- The action on the Tate module is `ℤ_p`-linear. -/
+scoped instance [Fact p.Prime] : SMulCommClass G ℤ_[p] (TateModule p A) where
+  smul_comm g a x := by
+    simpa only [smul_eq_map, mapLinearMap_apply] using
+      (mapLinearMap (DistribSMul.toAddMonoidHom A g)).map_smul a x
+
+end Action
+
 /-! ### The inverse-limit topology -/
 
 /-- The inverse-limit topology, induced from the product of the discrete torsion levels. -/
@@ -535,6 +610,14 @@ theorem continuous_map_apply {G : Type*} [TopologicalSpace G] {B : Type*} [AddCo
   filter_upwards [hg, hy] with q hgq hyq
   rw [proj_map, proj_map, hyq]
   exact Subtype.ext hgq
+
+/-- **A continuous action on a discrete group `A` induces a continuous action on its Tate module.**
+-/
+scoped instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A]
+    [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul G A] :
+    ContinuousSMul G (TateModule p A) where
+  continuous_smul := continuous_map_apply (f := DistribSMul.toAddMonoidHom A) fun _ _ ↦
+    (IsLocallyConstant.iff_continuous _).2 (continuous_id.smul continuous_const)
 
 /-! ### Freeness -/
 

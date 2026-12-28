@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
-public import Mathlib.MeasureTheory.Measure.DiracProba
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Height
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space.Scaling
 public import TauCeti.Topology.MetricSpace.RealTree.Reroot
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RealTree
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Estimates
 
 /-!
@@ -34,13 +35,20 @@ costs nothing more than comparing the distances.
 * `TauCeti.codedTreeClass_eq_toRootedGHPSpace`: if `P` maps `I` onto `X` with
   `d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, then `codedTreeClass g` is the
   class of `X` with the root `P 0` and the measure `μ`.
+* `ContinuousMap.isRealTree_rep_codedTreeClass`,
+  `ContinuousMap.isOpenPosMeasure_measure_codedTreeClass`: the chosen space in the class of `T_g` is
+  a real tree, and its measure has full support.
 * `TauCeti.height_codedTreeClass`: when `g` is smallest at `0`, the height of the class of `T_g` is
   `max g - g 0`.
 * `TauCeti.height_codedTreeClass_smul`: for every `g` and `a ≥ 0`, the height of the class of
   `T_{a g}` is `a` times that of `T_g`.
+* `TauCeti.diam_codedTreeClass`: the diameter of the class of `T_g` is the largest value of `d_g`.
 * `TauCeti.dist_codedTreeClass_le`: the distance of the classes of `T_g` and `T_h` is at most
   `6 ‖g - h‖`. So `codedTreeClass` is Lipschitz (`TauCeti.lipschitzWith_codedTreeClass`), continuous
   and Borel measurable (`TauCeti.measurable_codedTreeClass`).
+* `TauCeti.codedTreeClass_smul`: for `a ≥ 0`, the class of the tree coded by `a g` is the class of
+  `T_g` scaled by `a`, with its root and its mass measure
+  (`TauCeti.forgetRoot_codedTreeClass_smul` for the unrooted classes).
 * `TauCeti.codedTreeClass_reroot`: when `g` is smallest at `0` and `g 0 = g 1`, the class of `T_g`
   with the root `p_g(u)` in place of `p_g(0)` is the class coded by the re-rooted function
   `TauCeti.reroot g hg u`.
@@ -59,7 +67,8 @@ costs nothing more than comparing the distances.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.ContinuumTrees.CodingStability`, theorem `Coding.lipschitzWith_rootedMeasuredGHSpace`:
   an earlier formalization of the class of the coded tree, with the bound `6 ‖g - h‖`, its
-  continuity and its measurability.
+  continuity and its measurability. Its module `BGW.ContinuumTrees.CodingScaling`, theorem
+  `Coding.rootedMeasuredGHSpace_smul`, has the scaling of the class for positive factors.
 -/
 
 public section
@@ -86,6 +95,18 @@ theorem forgetRoot_codedTreeClass (g : C(I, ℝ)) :
     (codedTreeClass g).forgetRoot = toGHPSpace (CodedTree g) (CodedTree.mass g) := by
   rw [codedTreeClass_def, RootedGHPSpace.forgetRoot_toRootedGHPSpace]
 
+/-- The chosen space in the class of a coded tree is a real tree. -/
+theorem _root_.ContinuousMap.isRealTree_rep_codedTreeClass (g : C(I, ℝ)) :
+    IsRealTree (codedTreeClass g).Rep := by
+  rw [codedTreeClass_def, isRealTree_rep_toRootedGHPSpace_iff]
+  exact isRealTree_codedTree g
+
+/-- The measure of the chosen space in the class of a coded tree charges every nonempty open set. -/
+instance _root_.ContinuousMap.isOpenPosMeasure_measure_codedTreeClass (g : C(I, ℝ)) :
+    ((codedTreeClass g).measure : Measure (codedTreeClass g).Rep).IsOpenPosMeasure := by
+  rw [codedTreeClass_def, isOpenPosMeasure_measure_toRootedGHPSpace_iff]
+  infer_instance
+
 /-- **Recognizing the class of a coded tree.** If `P` maps `[0, 1]` onto the compact metric space
 `X`, with `d_g(s, t) = dist (P s) (P t)`, and sends Lebesgue measure to `μ`, then the class of `T_g`
 is the class of `X` with the root `P 0` and the measure `μ`. -/
@@ -110,6 +131,13 @@ theorem height_codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
   simp only [codedTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, CodedTree.root_def,
     ← (CodedTree.surjective_proj _).iSup_comp, CodedTree.dist_proj, codingDist_smul ha,
     Real.mul_iSup_of_nonneg ha]
+
+/-- The diameter of the class of `T_g` is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`, where `m_g(s, t)` is the minimum of `g` between `s` and `t`
+(`TauCeti.codingMin`). -/
+theorem diam_codedTreeClass (g : C(I, ℝ)) :
+    (codedTreeClass g).forgetRoot.toGHSpace.diam = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  simp [CodedTree.diam_univ]
 
 /-- The function `0` codes a point. -/
 @[simp]
@@ -145,6 +173,29 @@ of the tree coded by a random continuous function is a random variable. -/
 @[fun_prop]
 theorem measurable_codedTreeClass : Measurable codedTreeClass :=
   continuous_codedTreeClass.measurable
+
+/-- **Scaling a coded tree.** For `a ≥ 0`, the class of the tree coded by `a g` is the class of the
+tree coded by `g` with distances multiplied by `a`, and the same root and mass measure. For `a = 0`
+both are the class of a point. -/
+theorem codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
+    codedTreeClass (a • g) = (codedTreeClass g).scale a := by
+  obtain ⟨e, he, her⟩ := toRootedGHPSpace_eq_toRootedGHPSpace_iff.1 <|
+    (codedTreeClass_def g).symm.trans (codedTreeClass g).toRootedGHPSpace_rep.symm
+  obtain ⟨h, hh, hhd, hhm, hhr⟩ := (codedTreeClass g).exists_surjective_measurePreserving_scale a
+  -- The map `h ∘ e ∘ p_g` parametrizes the scaled space, with the distances `a d_g = d_{a g}`.
+  have hdist (s t : I) : codingDist (a • g) s t =
+      dist (h (e (CodedTree.proj g s))) (h (e (CodedTree.proj g t))) := by
+    rw [hhd, e.dist_eq, CodedTree.dist_proj, abs_of_nonneg ha, codingDist_smul ha]
+  rw [codedTreeClass_eq_toRootedGHPSpace hdist
+      (hh.comp (e.surjective.comp (CodedTree.surjective_proj g)))
+      (hhm.comp (he.comp (CodedTree.measurePreserving_proj g))),
+    ← CodedTree.root_def, her, hhr, RootedGHPSpace.toRootedGHPSpace_rep]
+
+/-- For `a ≥ 0`, the unrooted class of the tree coded by `a g` is the unrooted class of the tree
+coded by `g` with distances multiplied by `a`. -/
+theorem forgetRoot_codedTreeClass_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
+    (codedTreeClass (a • g)).forgetRoot = (codedTreeClass g).forgetRoot.scale a := by
+  rw [codedTreeClass_smul ha, RootedGHPSpace.forgetRoot_scale]
 
 /-- **The class of a re-rooted coded tree** (Le Gall, Lemma 2.3, without the measure): when
 `d_g(0, 1) = 0`, that is, when `g` is smallest at `0` and `g 0 = g 1`, the tree coded by

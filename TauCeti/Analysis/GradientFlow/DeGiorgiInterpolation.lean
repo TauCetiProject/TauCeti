@@ -82,21 +82,22 @@ def deGiorgiInterpolant (τ : ℝ≥0) (V : ℕ → ℝ → X) (t : ℝ) : X :=
   V (⌈t / τ⌉₊ - 1) (t - (⌈t / τ⌉₊ - 1 : ℕ) * τ)
 
 /-- On the time interval `(n τ, (n + 1) τ]`, the variational interpolant is `V n (t - n τ)`. -/
-theorem deGiorgiInterpolant_of_mem_Ioc (hτ : 0 < τ) {n : ℕ} {t : ℝ}
+theorem deGiorgiInterpolant_of_mem_Ioc {n : ℕ} {t : ℝ}
     (ht : t ∈ Ioc (n * τ : ℝ) ((n + 1) * τ)) :
     deGiorgiInterpolant τ V t = V n (t - n * τ) := by
-  have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
+  -- A nonempty time interval forces the time step to be positive.
+  have hτ' : (0 : ℝ) < τ := by linarith [ht.1.trans_le ht.2]
   have hceil : ⌈t / τ⌉₊ = n + 1 := (Nat.ceil_eq_iff n.succ_ne_zero).2
     ⟨by simpa [lt_div_iff₀ hτ'] using ht.1, by simpa [div_le_iff₀ hτ'] using ht.2⟩
   rw [deGiorgiInterpolant, hceil, Nat.add_sub_cancel]
 
 /-- The integral of a function of the variational interpolant over the time interval
 `(n τ, (n + 1) τ]` is the integral of the same function of `V n` over `(0, τ]`. -/
-theorem setLIntegral_deGiorgiInterpolant (hτ : 0 < τ) (f : X → ℝ≥0∞) (n : ℕ) :
+theorem setLIntegral_deGiorgiInterpolant (f : X → ℝ≥0∞) (n : ℕ) :
     ∫⁻ t in Ioc (n * τ : ℝ) ((n + 1) * τ), f (deGiorgiInterpolant τ V t) =
       ∫⁻ r in Ioc 0 (τ : ℝ), f (V n r) := by
   rw [setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ by
-    rw [deGiorgiInterpolant_of_mem_Ioc hτ ht]]
+    rw [deGiorgiInterpolant_of_mem_Ioc ht]]
   have h := (measurePreserving_add_right volume (n * τ : ℝ)).setLIntegral_comp_preimage_emb
     (measurableEmbedding_addRight (n * τ : ℝ)) (fun t ↦ f (V n (t - n * τ)))
     (Ioc (n * τ : ℝ) ((n + 1) * τ))
@@ -114,11 +115,11 @@ variable {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal} {τ : ℝ≥0} {U
 
 /-- On the time interval `(n τ, (n + 1) τ]`, the variational interpolant of a family of resolvent
 steps `V n r ∈ J_r (U n)` is the resolvent step of time `t - n τ` from `U n`. -/
-theorem deGiorgiInterpolant_mem_moreauYosidaResolvent (hτ : 0 < τ) {n : ℕ}
+theorem deGiorgiInterpolant_mem_moreauYosidaResolvent {n : ℕ}
     (hV : ∀ r ∈ Ioc 0 (τ : ℝ), V n r ∈ moreauYosidaResolvent φ r.toNNReal (U n))
     {t : ℝ} (ht : t ∈ Ioc (n * τ : ℝ) ((n + 1) * τ)) :
     deGiorgiInterpolant τ V t ∈ moreauYosidaResolvent φ (t - n * τ).toNNReal (U n) := by
-  rw [deGiorgiInterpolant_of_mem_Ioc hτ ht]
+  rw [deGiorgiInterpolant_of_mem_Ioc ht]
   exact hV _ ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
 /-- **Existence of a variational selection.** If every resolvent `J_r (U n)` with `0 < r < τ` is
@@ -147,11 +148,11 @@ theorem mem_moreauYosidaResolvent_of_forall_mem_Ioc_of_eq (hτ : 0 < τ)
 
 /-- **Energy along the variational interpolant.** On the time interval `(n τ, (n + 1) τ]`, the
 variational interpolant has energy at most `φ (U n)`. -/
-theorem apply_deGiorgiInterpolant_le (hτ : 0 < τ) {n : ℕ}
+theorem apply_deGiorgiInterpolant_le {n : ℕ}
     (hV : ∀ r ∈ Ioc 0 (τ : ℝ), V n r ∈ moreauYosidaResolvent φ r.toNNReal (U n))
     {t : ℝ} (ht : t ∈ Ioc (n * τ : ℝ) ((n + 1) * τ)) :
     φ (deGiorgiInterpolant τ V t) ≤ φ (U n) :=
-  apply_le_of_mem_moreauYosidaResolvent (deGiorgiInterpolant_mem_moreauYosidaResolvent hτ hV ht)
+  apply_le_of_mem_moreauYosidaResolvent (deGiorgiInterpolant_mem_moreauYosidaResolvent hV ht)
 
 /-- At every positive time, a variational interpolation along a minimizing movement sequence
 has energy at most the initial energy. -/
@@ -168,21 +169,21 @@ theorem apply_deGiorgiInterpolant_le_initial (hτ : 0 < τ)
   have hmem : t ∈ Ioc ((⌈t / τ⌉₊ - 1 : ℕ) * τ : ℝ) (((⌈t / τ⌉₊ - 1 : ℕ) + 1) * τ) := by
     rw [← Nat.cast_add_one, hn]
     exact ⟨(lt_div_iff₀ hτ').1 hc.1, (div_le_iff₀ hτ').1 hc.2⟩
-  exact (apply_deGiorgiInterpolant_le hτ (hV _) hmem).trans
+  exact (apply_deGiorgiInterpolant_le (hV _) hmem).trans
     (antitone_comp_of_forall_mem_moreauYosidaResolvent hU (Nat.zero_le _))
 
 /-- **Distance along the variational interpolant.** On the time interval `(n τ, (n + 1) τ]`, the
 variational interpolant of a selection with `V n τ = U (n + 1)` stays within distance
 `d(U n, U (n + 1))` of `U n`, provided `φ (U n) ≠ ⊤` and `φ (U (n + 1)) ≠ ⊥`. -/
-theorem edist_deGiorgiInterpolant_le (hτ : 0 < τ) {n : ℕ}
+theorem edist_deGiorgiInterpolant_le {n : ℕ}
     (hV : ∀ r ∈ Ioc 0 (τ : ℝ), V n r ∈ moreauYosidaResolvent φ r.toNNReal (U n))
     (hVU : V n τ = U (n + 1)) (hn : φ (U n) ≠ ⊤) (hn' : φ (U (n + 1)) ≠ ⊥) {t : ℝ}
     (ht : t ∈ Ioc (n * τ : ℝ) ((n + 1) * τ)) :
     edist (U n) (deGiorgiInterpolant τ V t) ≤ edist (U n) (U (n + 1)) := by
-  rw [deGiorgiInterpolant_of_mem_Ioc hτ ht]
-  have hU : U (n + 1) ∈ moreauYosidaResolvent φ τ (U n) := by
-    simpa [hVU] using hV τ ⟨NNReal.coe_pos.2 hτ, le_rfl⟩
+  rw [deGiorgiInterpolant_of_mem_Ioc ht]
   have hr : t - n * τ ∈ Ioc 0 (τ : ℝ) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hU : U (n + 1) ∈ moreauYosidaResolvent φ τ (U n) := by
+    simpa [hVU] using hV τ ⟨hr.1.trans_le hr.2, le_rfl⟩
   rcases hr.2.lt_or_eq with hrτ | hrτ
   · -- A shorter resolvent step goes less far.
     have hr₀ : 0 < (t - n * τ).toNNReal := Real.toNNReal_pos.2 hr.1
@@ -242,7 +243,7 @@ theorem tendsto_deGiorgiInterpolant_of_forall_mem_moreauYosidaResolvent
       constructor
       · exact (lt_div_iff₀ (by exact hτ k)).1 (by simpa using hc.1)
       · exact (div_le_iff₀ (by exact hτ k)).1 (by simpa using hc.2)
-    have hd := edist_deGiorgiInterpolant_le (hτ k) (hV k n) (hVU k n)
+    have hd := edist_deGiorgiInterpolant_le (hV k n) (hVU k n)
       (htop k n) (hbot _) hmem
     have hd' : dist (U k n) (deGiorgiInterpolant (τ k) (V k) t) ≤
         dist (U k n) (U k (n + 1)) := by
@@ -261,7 +262,7 @@ section EMetricSpace
 variable {X : Type*} [EMetricSpace X] {φ : X → EReal} {τ : ℝ≥0} {U : ℕ → X} {V : ℕ → ℝ → X}
 
 /-- **Discrete energy–dissipation inequality** (compare Ambrosio–Gigli–Savaré, Lemma 3.2.2).
-Let `U` be a minimizing movement sequence for `φ` with time step `τ > 0`, and let
+Let `U` be a minimizing movement sequence for `φ` with time step `τ`, and let
 `V n r ∈ J_r (U n)` be resolvent steps for every `r ∈ (0, τ]`. Then, with `W` the variational
 interpolant `deGiorgiInterpolant τ V`, for every `N`
 
@@ -269,7 +270,7 @@ interpolant `deGiorgiInterpolant τ V`, for every `N`
 
 where `|∂φ|` is the descending slope. -/
 theorem apply_add_sum_add_lintegral_descendingSlope_le_of_forall_mem_moreauYosidaResolvent
-    (hτ : 0 < τ) (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
+    (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
     (hV : ∀ n, ∀ r ∈ Ioc 0 (τ : ℝ), V n r ∈ moreauYosidaResolvent φ r.toNNReal (U n)) (N : ℕ) :
     φ (U N) + (∑ n ∈ Finset.range N, edist (U n) (U (n + 1)) ^ 2 / (2 * τ) : ℝ≥0∞) +
       ((∫⁻ t in Ioc 0 (N * τ : ℝ), descendingSlope φ (deGiorgiInterpolant τ V t) ^ 2 / 2 :
@@ -285,7 +286,7 @@ theorem apply_add_sum_add_lintegral_descendingSlope_le_of_forall_mem_moreauYosid
       have hNτ : (0 : ℝ) ≤ N * τ := by positivity
       rw [Nat.cast_succ, ← Ioc_union_Ioc_eq_Ioc hNτ (by gcongr; linarith),
         lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
-        setLIntegral_deGiorgiInterpolant hτ (fun x ↦ descendingSlope φ x ^ 2 / 2) N]
+        setLIntegral_deGiorgiInterpolant (fun x ↦ descendingSlope φ x ^ 2 / 2) N]
     calc φ (U (N + 1)) + ((∑ n ∈ Finset.range (N + 1),
             edist (U n) (U (n + 1)) ^ 2 / (2 * τ) : ℝ≥0∞) : EReal) +
           ((∫⁻ t in Ioc 0 ((N + 1 : ℕ) * τ : ℝ), f t : ℝ≥0∞) : EReal)
@@ -298,7 +299,7 @@ theorem apply_add_sum_add_lintegral_descendingSlope_le_of_forall_mem_moreauYosid
       _ ≤ φ (U N) + (∑ n ∈ Finset.range N, edist (U n) (U (n + 1)) ^ 2 / (2 * τ) : ℝ≥0∞) +
             ((∫⁻ t in Ioc 0 (N * τ : ℝ), f t : ℝ≥0∞) : EReal) := by
           gcongr
-          exact apply_add_add_lintegral_descendingSlope_le hτ (hU N) (hV N)
+          exact apply_add_add_lintegral_descendingSlope_le (hU N) (hV N)
       _ ≤ φ (U 0) := ih
 
 end EMetricSpace

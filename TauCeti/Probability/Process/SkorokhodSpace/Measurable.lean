@@ -64,6 +64,8 @@ products, and measure uniqueness assumes finiteness only of the first measure.
 * `TauCeti.Cadlag.measurable_iff_eval_of_dense`, `TauCeti.Cadlag.aemeasurable_iff_eval_of_dense`:
   a map into path space is measurable, or almost everywhere measurable, iff its evaluations at a
   dense set of times are.
+* `Dense.cadlag_aemeasurable`: it is almost everywhere measurable if its evaluations at the finite
+  sets of times of a dense set are.
 * `TauCeti.Cadlag.measure_ext_of_eval`: finite-dimensional laws at a dense set of times determine
   a finite law.
 * `TauCeti.Cadlag.isPiSystem_eval`, `TauCeti.Cadlag.generateFrom_eval`: the separating π-system of
@@ -367,6 +369,16 @@ theorem aemeasurable_iff_eval_of_dense [PseudoEMetricSpace E] [SecondCountableTo
     (measurable_iff_eval_of_dense (Ω := NullMeasurableSpace Ω μ) hS).2
       fun t ht ↦ (hf t ht).nullMeasurable.measurable'
   exact hnull.aemeasurable
+
+/-- A map into path space is almost everywhere measurable if its evaluations at the finite sets of
+times of a dense set are, for instance if they converge in distribution. -/
+theorem _root_.Dense.cadlag_aemeasurable [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : Ω → Cadlag E} {S : Set ℝ≥0} (hS : Dense S)
+    (hf : ∀ J : Finset ℝ≥0, ↑J ⊆ S → AEMeasurable (fun ω (t : J) ↦ f ω t) μ) :
+    AEMeasurable f μ :=
+  (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
+    aemeasurable_pi_iff.1 (hf {t} (by simpa using ht)) ⟨t, by simp⟩
 
 /-- The finite-dimensional cylinder sets based on a prescribed set of times form a π-system. -/
 theorem isPiSystem_eval [TopologicalSpace E] [MeasurableSpace E] (S : Set ℝ≥0) :

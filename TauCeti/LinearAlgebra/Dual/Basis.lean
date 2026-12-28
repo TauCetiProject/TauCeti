@@ -57,6 +57,8 @@ modulo a maximal ideal.
   at the basis vectors.
 * `Module.Basis.sum_apply_mul_apply_coord`: expanding a functional `ν` in the dual basis,
   `Σ i, ν (b i) * D (K (b.coord i)) = D (K ν)` for a linear map `K` from the dual to the module.
+* `Module.Basis.sum_dual_apply_smul_coord_of_forall_notMem`: a functional which vanishes on almost
+  all basis vectors is a combination of coordinates.
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
 * `Module.Basis.equiv_dualBasis_apply_apply`: identifying a module with the dual by sending a basis
   to a dual basis pairs vectors by the dot product of their coordinates.
@@ -137,6 +139,17 @@ theorem sum_apply_mul_apply_coord [Fintype ι] (b : Basis ι R M) (K : Module.Du
     ∑ i, ν (b i) * D (K (b.coord i)) = D (K ν) := by
   conv_rhs => rw [← b.sum_dual_apply_smul_coord ν]
   simp only [map_sum, map_smul, smul_eq_mul]
+
+/-- A functional which vanishes on the basis vectors outside a finite set `s` is the sum of its
+values on the basis vectors in `s` times the coordinates. This is
+`Module.Basis.sum_dual_apply_smul_coord` without finiteness of the basis. -/
+theorem sum_dual_apply_smul_coord_of_forall_notMem (b : Basis ι R M) (f : Module.Dual R M)
+    {s : Finset ι} (h : ∀ i ∉ s, f (b i) = 0) : ∑ i ∈ s, f (b i) • b.coord i = f := by
+  classical
+  refine b.ext fun i ↦ ?_
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, coord_apply, repr_self,
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
+  exact ite_eq_left_iff.2 fun hi ↦ (h i hi).symm
 
 end Comm
 

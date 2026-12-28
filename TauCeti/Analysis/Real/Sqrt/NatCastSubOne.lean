@@ -1,0 +1,32 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Real.Sqrt
+
+/-!
+# The square root of `d - 1` for a natural number `d`
+
+For `d ≥ 2`, `2 √(d - 1)` is the spectral radius of the infinite `d`-regular tree, the bound in
+the Alon–Boppana and Serre theorems and in the definition of a Ramanujan graph. This file records
+that, for every natural number `d`, the square of `√(d - 1)` is `d - 1` with truncated subtraction
+(`Real.sq_sqrt_natCast_sub_one`).
+-/
+
+public section
+
+namespace Real
+
+/-- For a natural number `d`, the square of `√(d - 1)` is `d - 1`, with truncated subtraction on
+the right (both sides vanish for `d = 0`). -/
+theorem sq_sqrt_natCast_sub_one (d : ℕ) : √((d : ℝ) - 1) ^ 2 = ((d - 1 : ℕ) : ℝ) := by
+  rcases d with _ | d
+  · norm_num [sqrt_eq_zero']
+  · rw [sq_sqrt (by simp)]
+    push_cast
+    ring
+
+end Real

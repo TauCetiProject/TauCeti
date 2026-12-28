@@ -26,7 +26,7 @@ circle of radius `|z² - 1|^{1/2}` it becomes Laplace's integral, which bounds `
 ## Main results
 
 * `Complex.iteratedDeriv_sq_sub_one_pow`: `(d/dz)ⁿ (z² - 1)ⁿ = 2ⁿ n! Pₙ(z)` for every `z : ℂ`.
-* `Complex.legP_eq_circleIntegral`: **Schläfli's integral** (DLMF 14.12.8 at `m = 0`),
+* `Complex.legP_eq_circleIntegral`: **Schläfli's integral** (Whittaker–Watson §15·12),
   `∮_{|t - z| = r} (t² - 1)ⁿ / (2ⁿ (t - z)ⁿ⁺¹) dt = 2πi Pₙ(z)` for `r > 0`.
 * `Complex.legP_eq_inv_pi_mul_integral`: **Laplace's integral** (DLMF 14.12.7 at `m = 0`),
   `Pₙ(z) = π⁻¹ ∫₀^π (z + w cos φ)ⁿ dφ` for every `z : ℂ` and either square root `w` of `z² - 1`.
@@ -51,7 +51,7 @@ recurrence; here it follows from Schläfli's integral, as in Whittaker–Watson 
 
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, §§15·12, 15·23.
 * N. M. Temme, *Special Functions*, (6.49), (6.50), (6.52).
-* DLMF, *NIST Digital Library of Mathematical Functions*, 14.7.13, 14.12.7, 14.12.8.
+* DLMF, *NIST Digital Library of Mathematical Functions*, 14.7.13, 14.12.7.
 -/
 
 public section
@@ -71,8 +71,8 @@ theorem iteratedDeriv_sq_sub_one_pow (n : ℕ) (z : ℂ) :
   rw [h, iterate_derivative_X_sq_sub_one_pow]
   simp [div_eq_inv_mul]
 
-/-- **Schläfli's integral** for the Legendre polynomial (DLMF 14.12.8 at `m = 0`): for every
-circle about `z`, `∮ (t² - 1)ⁿ / (2ⁿ (t - z)ⁿ⁺¹) dt = 2πi Pₙ(z)`. -/
+/-- **Schläfli's integral** for the Legendre polynomial (Whittaker–Watson §15·12): for every circle
+about `z`, `∮ (t² - 1)ⁿ / (2ⁿ (t - z)ⁿ⁺¹) dt = 2πi Pₙ(z)`. -/
 theorem legP_eq_circleIntegral (n : ℕ) (z : ℂ) {r : ℝ} (hr : 0 < r) :
     (∮ t in C(z, r), (t ^ 2 - 1) ^ n / (2 ^ n * (t - z) ^ (n + 1))) =
       2 * π * I * ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by

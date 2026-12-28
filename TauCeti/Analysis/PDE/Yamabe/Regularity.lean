@@ -124,8 +124,8 @@ private theorem dirichletForm_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ�
       ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
     ENNReal.ofReal_le_ofReal (criticalExponent_def _).le
   rw [dirichletForm_eq_integral_of_energyForm_eq hn
-    ((SobolevH1.memLp_toLp hn hq w).integrable_abs_rpow_sub_two_mul_mul
-      (SobolevH1.memLp_toLp hn hq v) (by linarith)) (hw v)]
+    ((SobolevH1.memLp_toLp hq w).integrable_abs_rpow_sub_two_mul_mul
+      (SobolevH1.memLp_toLp hq v) (by linarith)) (hw v)]
   exact integral_congr_ae (.of_forall fun x ↦ by dsimp only; ring)
 
 /-- **Integrability improvement for the Yamabe equation.** On a closed manifold of dimension
@@ -141,7 +141,7 @@ theorem memLp_toLp_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ} {w : 
   have hn' : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
   have hP := two_lt_criticalExponent hn
   have hV := memLp_yamabePotential (I := I) hn μ₀
-    (SobolevH1.memLp_toLp hn (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le) w)
+    (SobolevH1.memLp_toLp (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le) w)
   -- `pₙ / (pₙ - 2) = n / 2`.
   have hexp : ENNReal.ofReal (criticalExponent (finrank ℝ E)) /
       ENNReal.ofReal (criticalExponent (finrank ℝ E) - 2) =

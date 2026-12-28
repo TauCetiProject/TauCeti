@@ -52,8 +52,10 @@ when their lines have the same first Chern class
 (`TauCeti.circleBundleTransitionClass_eq_iff_lineFirstChernClass_eq`). As the transition class
 classifies principal circle bundles, so does the first Chern class: `P` and `Q` are isomorphic, by a
 smooth `Circle`-equivariant isomorphism over the base, exactly when `c₁(P) = c₁(Q)`, torsion classes
-included (`TauCeti.lineFirstChernClass_eq_iff_exists_equivariant`). No sign relating the two classes
-themselves is fixed.
+included (`TauCeti.lineFirstChernClass_eq_iff_exists_equivariant`). The two classes
+themselves agree up to one universal sign
+(`TauCeti.uliftIntCohomologyIso_inv_circleBundleTransitionClass`, in
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.TransitionSign`).
 
 **Pulled-back first Chern classes.** With the naturality `c₁(f^* P) = f^* c₁(P)`
 (`TauCeti.PrincipalBundle.lineFirstChernClass_pullback`), this gives the line form of the pullback

@@ -195,9 +195,9 @@ theorem IsIrreducible.finrank_pos [FiniteDimensional k V]
   have := h.nontrivial
   Module.finrank_pos
 
-/-- **The dimension of an irreducible representation is nonzero in the base field.** In
-characteristic zero it is therefore invertible there: this is the scalar the orthogonality
-relations and the integrated operator of an irreducible representation are normalised by. -/
+/-- **In characteristic zero, the dimension of a finite-dimensional irreducible representation is
+nonzero, hence invertible, in the base field.** This is the scalar the orthogonality relations and
+the integrated operator of an irreducible representation are normalised by. -/
 theorem IsIrreducible.natCast_finrank_ne_zero [CharZero k]
     [FiniteDimensional k V] {ρ : Representation k G V} (h : ρ.IsIrreducible) :
     (Module.finrank k V : k) ≠ 0 :=
