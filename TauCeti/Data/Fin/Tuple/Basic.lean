@@ -55,6 +55,8 @@ set of the earlier ones.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
+* `Fin.snoc_const_succ`: a constant tuple of length `n + 1` with an entry appended is the constant
+  tuple of length `n` with the same entry appended and the constant prepended.
 * `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
   gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
@@ -221,6 +223,16 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
     tail (snoc a x : Fin (n + 2) → α) = snoc (tail a) x := by
   conv_lhs => rw [← cons_self_tail a, ← cons_snoc_eq_snoc_cons, tail_cons]
+
+/-- The tuple `a, …, a, b` with `n + 1` entries `a` is `a` followed by the tuple `a, …, a, b` with
+`n` entries `a`. -/
+theorem snoc_const_succ (a b : α) (n : ℕ) :
+    (snoc (fun _ : Fin (n + 1) => a) b : Fin (n + 2) → α) =
+      cons a (snoc (fun _ : Fin n => a) b) := by
+  rw [cons_snoc_eq_snoc_cons]
+  congr 1
+  funext i
+  exact cases rfl (fun _ => rfl) i
 
 /-- Dropping the first entry of `Pi.single 0 x` leaves the zero tuple. -/
 @[simp]

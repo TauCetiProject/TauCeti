@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Torsion
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 
 /-!
 # Iterated Frobenius and its fixed points
