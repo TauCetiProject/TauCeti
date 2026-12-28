@@ -31,6 +31,9 @@ when that term is defined.
   the conormal derivative of `u` is at most the norm of `∇u`, and the operator norm at most one.
 * `TauCeti.conormalDerivative_apply_ofW1p` and `TauCeti.conormalDerivative_apply_of_trace_eq`:
   for weakly harmonic `u`, the conormal derivative is computed with any lifting.
+* `TauCeti.eq_conormalDerivative_of_forall_ofW1p` gives uniqueness for
+  `TauCeti.conormalDerivative_apply_ofW1p`. Any functional satisfying that identity for every
+  lifting equals `TauCeti.conormalDerivative u`.
 
 ## References
 
@@ -86,9 +89,10 @@ theorem opNorm_conormalDerivative_le : ‖conormalDerivative (mu := mu) (Ω := �
     rw [one_mul]
     exact (norm_conormalDerivative_le u).trans (W1p.norm_gradient_le u)
 
-/-- **The conormal derivative of a weakly harmonic function does not depend on the lifting**: if
-`∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`, then the conormal derivative of `u` sends the projection
-of `w ∈ H¹(Ω)` to the trace space to `⟪∇u, ∇w⟫`. -/
+/-- If `u` is weakly harmonic on `Ω` (`TauCeti.WeaklyHarmonicOn`), then
+`conormalDerivative u (HHalf.ofW1p w) = ⟪∇u, ∇w⟫` for every `w ∈ H¹(Ω)`.
+By `TauCeti.W1p.weaklyHarmonicOn_value_iff`, weak harmonicity is equivalent to
+`∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`. -/
 theorem conormalDerivative_apply_ofW1p {u : W1p mu Ω 2}
     (hu : WeaklyHarmonicOn mu Ω (W1p.value u))
     (w : W1p mu Ω 2) :
@@ -101,7 +105,8 @@ theorem conormalDerivative_apply_ofW1p {u : W1p mu Ω 2}
   rw [map_sub, inner_sub_right, sub_eq_zero] at h
   rw [conormalDerivative_apply, h]
 
-/-- The Dirichlet pairing on all liftings uniquely determines the boundary functional. -/
+/-- If `g ∈ H^{-1/2}(∂Ω)` satisfies `g (HHalf.ofW1p w) = ⟪∇u, ∇w⟫` for every `w ∈ H¹(Ω)`,
+then `g = conormalDerivative u`. -/
 theorem eq_conormalDerivative_of_forall_ofW1p {u : W1p mu Ω 2} {g : HMinusHalf mu Ω}
     (hg : ∀ w, g (HHalf.ofW1p w) = ⟪W1p.gradient u, W1p.gradient w⟫_ℝ) :
     g = conormalDerivative u := by
@@ -110,9 +115,10 @@ theorem eq_conormalDerivative_of_forall_ofW1p {u : W1p mu Ω 2} {g : HMinusHalf 
 
 variable [Nontrivial F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **The conormal derivative of a weakly harmonic function on a bounded Lipschitz domain**: if
-`∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`, then the conormal derivative of `u` sends `v` to
-`⟪∇u, ∇w⟫ = ∫_Ω ⟪∇u, ∇w⟫` for every `w ∈ H¹(Ω)` whose trace is the trace of `v`. -/
+/-- If `u` is weakly harmonic on a bounded Lipschitz domain `Ω` (`TauCeti.WeaklyHarmonicOn`),
+then `conormalDerivative u v = ⟪∇u, ∇w⟫` for every `w ∈ H¹(Ω)` with boundary trace
+`HHalf.traceL hΩ hb v`. By `TauCeti.W1p.weaklyHarmonicOn_value_iff`, weak harmonicity is
+equivalent to `∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`. -/
 theorem conormalDerivative_apply_of_trace_eq (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) {u : W1p mu Ω 2}
     (hu : WeaklyHarmonicOn mu Ω (W1p.value u))
