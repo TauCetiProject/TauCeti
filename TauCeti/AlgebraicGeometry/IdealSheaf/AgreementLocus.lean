@@ -10,7 +10,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import Mathlib.RingTheory.Filtration
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -47,6 +49,15 @@ For the affine line with doubled origin over `S = 𝔸¹`, with `X = S` and `a`,
 through the two origins, the base changes of `a` and `b` agree exactly over the open complement of
 the origin, which is not closed.
 
+Finiteness of `f` cannot be replaced by flatness and finite presentation. Let `f` be the inclusion
+`Spec R[1/r] ⟶ Spec R` of a basic open, an open immersion, and let `a` and `b` be its composites
+with the two components `Spec R ⟶ Spec (R × R) = Spec R ⊔ Spec R`, which are disjoint. Then `a` and
+`b` agree on `X ×_S T` exactly when it is empty, that is when `r` vanishes at every point of `T`.
+Every `Spec R/(rⁿ)` has this property while, for `r` not nilpotent, `S` itself does not; when
+`⋂ₙ (rⁿ) = 0`, for instance for a nonzero nonunit of a noetherian domain such as `2 ∈ ℤ`, no closed
+subscheme of `S` represents the functor
+(`Scheme.IdealSheafData.not_exists_forall_le_ker_iff_pullback_snd_Spec_away`).
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus f a b`: the Weil restriction along `f`
@@ -68,6 +79,10 @@ the origin, which is not closed.
   base change is the agreement locus of the base-changed morphisms.
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_le_ker_of_isPullback`: for every `f`,
   the base map of a pullback square on which `a` and `b` agree factors through the agreement locus.
+* `AlgebraicGeometry.Scheme.IdealSheafData.not_exists_forall_le_ker_iff_pullback_snd_Spec_away`
+  and `not_exists_forall_le_ker_iff_pullback_snd_Spec_away_of_isDomain`: along the flat, finitely
+  presented inclusion of a basic open `Spec R[1/r] ⟶ Spec R`, with `R` `r`-adically separated and
+  `r` not nilpotent, no closed subscheme of the base represents the agreement of two morphisms.
 * `CategoryTheory.Limits.IsLimit.exists_agreementLocus_le_ker_map`: if two morphisms over a
   member `Dᵢ` of a cofiltered limit agree over the limit, then some transition map `Dⱼ ⟶ Dᵢ`
   factors through their agreement locus.
@@ -256,6 +271,124 @@ theorem comap_agreementLocus {X' S' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ S'
   (isWeilRestriction_agreementLocus_of_finite f a b).comap_agreementLocus hab H
 
 end Finite
+
+/-! ### Flatness and finite presentation do not suffice -/
+
+section NotRepresentable
+
+variable {R : Type u} [CommRing R]
+
+/-- The base change of the basic open `Spec R[1/r] ⟶ Spec R` along `t : T ⟶ Spec R` is empty
+exactly when `r` lies in the image under `t` of every point of `T`. -/
+private theorem isEmpty_pullback_Spec_away_iff (r : R) {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
+    IsEmpty ↥(pullback t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))) ↔
+      ∀ x : T, r ∈ (t x).asIdeal := by
+  let f := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))
+  rw [← not_nonempty_iff, ← not_iff_not, not_not, not_forall]
+  constructor
+  · rintro ⟨z⟩
+    refine ⟨pullback.fst t f z, fun hr => ?_⟩
+    let y : PrimeSpectrum (Localization.Away r) := pullback.snd t f z
+    -- On points, `f` is `PrimeSpectrum.comap` of the localization map.
+    have h : (t (pullback.fst t f z) : PrimeSpectrum R) =
+        PrimeSpectrum.comap (algebraMap R (Localization.Away r)) y :=
+      congr($(pullback.condition (f := t) (g := f)) z)
+    have hr' : r ∈ (PrimeSpectrum.comap (algebraMap R (Localization.Away r)) y).asIdeal := h ▸ hr
+    exact y.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_comap.1 hr')
+      (IsLocalization.Away.algebraMap_isUnit r))
+  · rintro ⟨x, hx⟩
+    let p : PrimeSpectrum R := t x
+    obtain ⟨y, hy⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap R (Localization.Away r))) := by
+      rw [PrimeSpectrum.localization_away_comap_range (Localization.Away r) r]
+      exact hx
+    obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := t) (g := f) x y hy.symm
+    exact ⟨z⟩
+
+/-- A morphism to `Spec R` has equal composites with the two components
+`Spec R ⟶ Spec (R × R)` of `Spec (R × R) = Spec R ⊔ Spec R` exactly when its source is empty. -/
+private theorem comp_Spec_map_fst_eq_comp_Spec_map_snd_iff {P : Scheme.{u}} (h : P ⟶ Spec (.of R)) :
+    h ≫ Spec.map (CommRingCat.ofHom (RingHom.fst R R)) =
+        h ≫ Spec.map (CommRingCat.ofHom (RingHom.snd R R)) ↔ IsEmpty P := by
+  refine ⟨fun e => ⟨fun x => ?_⟩, fun _ => isInitialOfIsEmpty.hom_ext _ _⟩
+  let p : PrimeSpectrum R := h x
+  -- On points, `Spec R ⟶ Spec (R × R)` induced by a ring map is `PrimeSpectrum.comap`.
+  have hx : PrimeSpectrum.comap (RingHom.fst R R) p = PrimeSpectrum.comap (RingHom.snd R R) p :=
+    congr($e x)
+  have h₁ : ((0, 1) : R × R) ∈ (PrimeSpectrum.comap (RingHom.fst R R) p).asIdeal := by simp
+  rw [hx] at h₁
+  exact p.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (by simpa using h₁))
+
+/-- **The agreement locus is not representable along a flat morphism of finite presentation.**
+Let `r ∈ R` be an element which is not nilpotent and for which `R` is `r`-adically separated, and
+let `f : X = Spec R[1/r] ⟶ S = Spec R` be the inclusion of the basic open `D(r)`, an open
+immersion, so flat and of finite presentation. Let `a` and `b` be the composites of `f` with the
+two components `Spec R ⟶ Spec (R × R)`, which are open and closed immersions; so `a` and `b` are
+open immersions into `Spec (R × R)`, which is affine and in particular separated over `S`, and they
+are morphisms over `S`. Then no ideal sheaf
+`J` on `S` represents the functor of points of `S` over which `a` and `b` agree: there is no `J`
+such that `t : T ⟶ S` factors through the closed subscheme of `J` exactly when `a` and `b` agree on
+`T ×_S X`.
+
+Indeed `a` and `b` agree on `T ×_S X` exactly when it is empty, that is when `r` lies in every
+prime in the image of `t`. This holds for every `Spec R/(rⁿ)`, which forces `J` to lie in
+`⋂ₙ (rⁿ) = 0`, and then for `t` the identity, which says that `r` is nilpotent.
+
+So finiteness cannot be dropped from `Scheme.IdealSheafData.agreementLocus_le_ker_iff`, nor can
+projectivity of the sections be weakened to flatness in
+`Scheme.IdealSheafData.isWeilRestriction_agreementLocus`. -/
+theorem not_exists_forall_le_ker_iff_pullback_snd_Spec_away (r : R) (hr : ¬IsNilpotent r)
+    (hsep : ⨅ n : ℕ, Ideal.span {r} ^ n = ⊥) :
+    ¬∃ J : (Spec (.of R)).IdealSheafData, ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)),
+      J ≤ t.ker ↔
+        pullback.snd t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫
+              Spec.map (CommRingCat.ofHom (RingHom.fst R R)) =
+          pullback.snd t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫
+              Spec.map (CommRingCat.ofHom (RingHom.snd R R)) := by
+  rintro ⟨J, hJ⟩
+  obtain ⟨I, rfl⟩ := exists_ofIdealTop_eq J
+  -- Agreement on `T ×_S X` says that `r` lies in every prime in the image of `t`.
+  have key {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
+      ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom) ≤ t.ker ↔
+        ∀ x : T, r ∈ (t x).asIdeal := by
+    rw [hJ t, ← Category.assoc, ← Category.assoc, comp_Spec_map_fst_eq_comp_Spec_map_snd_iff,
+      isEmpty_pullback_Spec_away_iff]
+  -- Testing against `Spec R/(rⁿ)` puts `I` inside `⋂ₙ (rⁿ) = 0`.
+  have hI : I = ⊥ := by
+    refine eq_bot_iff.2 (hsep ▸ le_iInf fun n => ?_)
+    have h₀ : Ideal.Quotient.mk (Ideal.span {r} ^ n) r ^ n = 0 := by
+      rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.pow_mem_pow (Ideal.mem_span_singleton_self r) n
+    have h := (key (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {r} ^ n))))).2
+      fun x => (x.isPrime.comap _).mem_of_pow_mem n (by simp [h₀])
+    rwa [Ideal.ofIdealTop_le_ker_Spec_map_iff, CommRingCat.hom_ofHom, Ideal.mk_ker] at h
+  -- Testing against the identity of `Spec R` then makes `r` nilpotent.
+  refine hr (nilpotent_iff_mem_prime.2 fun p hp => ?_)
+  have h := (key (Spec.map (𝟙 (CommRingCat.of R)))).1 (by
+    rw [Ideal.ofIdealTop_le_ker_Spec_map_iff, hI]
+    exact bot_le)
+  exact h ⟨p, hp⟩
+
+/-- **The agreement locus is not representable along a flat morphism of finite presentation**,
+for a nonzero nonunit `r` of a noetherian domain `R`, such as `2 ∈ ℤ`: Krull's intersection
+theorem shows that `R` is `r`-adically separated, so
+`Scheme.IdealSheafData.not_exists_forall_le_ker_iff_pullback_snd_Spec_away` applies. -/
+theorem not_exists_forall_le_ker_iff_pullback_snd_Spec_away_of_isDomain [IsNoetherianRing R]
+    [IsDomain R] (r : R) (hr₀ : r ≠ 0) (hr : ¬IsUnit r) :
+    ¬∃ J : (Spec (.of R)).IdealSheafData, ∀ {T : Scheme.{u}} (t : T ⟶ Spec (.of R)),
+      J ≤ t.ker ↔
+        pullback.snd t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫
+              Spec.map (CommRingCat.ofHom (RingHom.fst R R)) =
+          pullback.snd t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))) ≫
+            Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫
+              Spec.map (CommRingCat.ofHom (RingHom.snd R R)) :=
+  not_exists_forall_le_ker_iff_pullback_snd_Spec_away r (fun h => hr₀ h.eq_zero)
+    (Ideal.iInf_pow_eq_bot_of_isDomain (I := Ideal.span {r}) (by
+      rwa [Ne, Ideal.span_singleton_eq_top]))
+
+end NotRepresentable
 
 end Scheme.IdealSheafData
 
