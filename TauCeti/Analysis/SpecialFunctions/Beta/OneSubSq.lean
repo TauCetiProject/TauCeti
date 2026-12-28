@@ -19,10 +19,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 For a complex exponent `s` with `Re s > −1` the weight `(1 − t²)^s` is integrable on `[0, 1]`,
 and its moments are Beta integrals:
 
-`∫₀¹ (1 − t²)^s t^m dt = Γ((m + 1)/2) Γ(s + 1) / (2 Γ((m + 1)/2 + s + 1))`.
+`∫₀¹ (1 − t²)^s t^w dt = Γ((w + 1)/2) Γ(s + 1) / (2 Γ((w + 1)/2 + s + 1))` for `Re w > −1`.
 
 These are the integrals behind Poisson's integrals for Bessel-type functions (with
-`s = ν − 1/2`), which are computed by integrating a power series term by term.
+`s = ν − 1/2`) and Sonine's finite integral, which are computed by integrating a power series
+term by term.
 
 This file uses the substitution `x = t²` from
 `TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts` and `t = cos θ` from
@@ -31,8 +32,11 @@ This file uses the substitution `x = t²` from
 ## Main results
 
 * `Complex.intervalIntegrable_one_sub_sq_cpow`: integrability of `(1 − t²)^s` on `[0, 1]`.
-* `Complex.integral_one_sub_sq_cpow_mul_pow`, `Complex.integral_one_sub_sq_cpow_mul_pow_odd`:
-  the moments, through `Complex.betaIntegral`.
+* `Complex.intervalIntegrable_one_sub_sq_cpow_mul_cpow`: integrability of `(1 − t²)^s t^w` on
+  `[0, 1]` for `Re w > −1`.
+* `Complex.integral_one_sub_sq_cpow_mul_cpow`, `Complex.integral_one_sub_sq_cpow_mul_pow`,
+  `Complex.integral_one_sub_sq_cpow_mul_pow_odd`: the moments against principal and natural
+  powers, through `Complex.betaIntegral`.
 * `Complex.hasSum_integral_one_sub_sq_cpow_mul`: term-by-term integration against the weight of
   an absolutely convergent power series on `[0, 1]`.
 * `Complex.integral_one_sub_sq_cpow_mul_eq_integral_sin`: the trigonometric form
@@ -70,27 +74,56 @@ theorem intervalIntegrable_one_sub_sq_cpow {s : ℂ} (hs : -1 < s.re) :
   push_cast
   ring_nf
 
+/-- For `Re s > −1` and `Re w > −1` the weighted power `(1 − t²)^s t^w` is integrable on
+`[0, 1]`: near `0` the weight is continuous and near `1` the power is. -/
+theorem intervalIntegrable_one_sub_sq_cpow_mul_cpow {s w : ℂ} (hs : -1 < s.re) (hw : -1 < w.re) :
+    IntervalIntegrable (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ s * (t : ℂ) ^ w) volume 0 1 := by
+  refine IntervalIntegrable.trans (b := 1 / 2) ?_ ?_
+  · refine (intervalIntegral.intervalIntegrable_cpow' hw).continuousOn_mul fun t ht => ?_
+    rw [uIcc_of_le (by norm_num)] at ht
+    have hmem : 1 - (t : ℂ) ^ 2 ∈ slitPlane := by
+      rw [← ofReal_one, ← ofReal_pow, ← ofReal_sub]
+      exact ofReal_mem_slitPlane.2 (by nlinarith [ht.1, ht.2])
+    exact ((continuous_const.sub
+      ((continuous_ofReal.pow 2))).continuousAt.cpow continuousAt_const hmem).continuousWithinAt
+  · refine ((intervalIntegrable_one_sub_sq_cpow hs).mono_set ?_).mul_continuousOn fun t ht => ?_
+    · rw [uIcc_of_le (by norm_num), uIcc_of_le zero_le_one]
+      exact Icc_subset_Icc (by norm_num) le_rfl
+    rw [uIcc_of_le (by norm_num)] at ht
+    exact (continuous_ofReal.continuousAt.cpow continuousAt_const
+      (ofReal_mem_slitPlane.2 (by linarith [ht.1]))).continuousWithinAt
+
+/-- The moments of the weight `(1 − t²)^s` on `[0, 1]` against a principal power, for
+`Re s > −1` and `Re w > −1`:
+`∫₀¹ (1 − t²)^s t^w dt = Γ((w + 1)/2) Γ(s + 1) / (2 Γ((w + 1)/2 + s + 1))`. -/
+theorem integral_one_sub_sq_cpow_mul_cpow {s w : ℂ} (hs : -1 < s.re) (hw : -1 < w.re) :
+    ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ s * (t : ℂ) ^ w =
+      Gamma ((w + 1) / 2) * Gamma (s + 1) / (2 * Gamma ((w + 1) / 2 + (s + 1))) := by
+  have hu : 0 < ((w + 1) / 2 : ℂ).re := by
+    simp only [div_ofNat_re, add_re, one_re]
+    linarith
+  have hv : 0 < (s + 1).re := by simp only [add_re, one_re]; linarith
+  have hsq := TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq le_rfl zero_le_one
+    (fun x : ℝ => (x : ℂ) ^ ((w + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1))
+  rw [zero_pow two_ne_zero, one_pow] at hsq
+  rw [mul_comm (2 : ℂ), ← div_div, ← betaIntegral_eq_Gamma_mul_div _ _ hu hv,
+    betaIntegral, ← hsq, ← intervalIntegral.integral_div]
+  refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun t ht => ?_
+  have hw : (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ ((w + 1) / 2 - 1 : ℂ) = (t : ℂ) ^ w := by
+    rw [ofReal_mul_ofReal_sq_cpow ht.1, show 2 * ((w + 1) / 2 - 1) + 1 = w by ring]
+  rw [← hw, add_sub_cancel_right, real_smul]
+  push_cast
+  ring
+
 /-- The moments of the weight `(1 − t²)^s` on `[0, 1]`, for `Re s > −1`:
 `∫₀¹ (1 − t²)^s t^m dt = Γ((m + 1)/2) Γ(s + 1) / (2 Γ((m + 1)/2 + s + 1))`. -/
 theorem integral_one_sub_sq_cpow_mul_pow {s : ℂ} (hs : -1 < s.re) (m : ℕ) :
     ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ s * (t : ℂ) ^ m =
       Gamma ((m + 1) / 2) * Gamma (s + 1) / (2 * Gamma ((m + 1) / 2 + (s + 1))) := by
-  have hu : 0 < ((m + 1) / 2 : ℂ).re := by
-    simp only [div_ofNat_re, add_re, natCast_re, one_re]
-    positivity
-  have hv : 0 < (s + 1).re := by simp only [add_re, one_re]; linarith
-  have hsq := TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq le_rfl zero_le_one
-    (fun x : ℝ => (x : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) * (1 - (x : ℂ)) ^ (s + 1 - 1))
-  rw [zero_pow two_ne_zero, one_pow] at hsq
-  rw [mul_comm (2 : ℂ), ← div_div, ← betaIntegral_eq_Gamma_mul_div _ _ hu hv,
-    betaIntegral, ← hsq, ← intervalIntegral.integral_div]
-  refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun t ht => ?_
-  have hw : (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ ((m + 1) / 2 - 1 : ℂ) = (t : ℂ) ^ m := by
-    rw [ofReal_mul_ofReal_sq_cpow ht.1, show 2 * (((m : ℂ) + 1) / 2 - 1) + 1 = m by ring,
-      cpow_natCast]
-  rw [← hw, add_sub_cancel_right, real_smul]
-  push_cast
-  ring
+  have hm : -1 < (m : ℂ).re := by
+    rw [natCast_re]
+    linarith [m.cast_nonneg (α := ℝ)]
+  simpa only [cpow_natCast] using integral_one_sub_sq_cpow_mul_cpow hs hm
 
 /-- The odd moments of the weight `(1 − t²)^s` on `[0, 1]`, for `Re s > −1`:
 `∫₀¹ (1 − t²)^s t^{2k+1} dt = k! Γ(s + 1) / (2 Γ(k + s + 2))`. -/

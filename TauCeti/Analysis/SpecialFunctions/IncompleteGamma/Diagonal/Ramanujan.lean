@@ -20,7 +20,8 @@ Specializing the diagonal incomplete Gamma expansions of
 `n^{1 - n} e^n (γ(n, n) - Γ(n) / 2)` directly with Ramanujan's remainder `θ(n)` in
 `∑_{k < n} n^k / k! + (n^n / n!) θ(n) = e^n / 2`. This yields Ramanujan's four-term asymptotic
 expansion of `θ(n)` and the companion expansions and limits of the central exponential partial sums
-`e^{-n} ∑_{k ≤ n} n^k / k!` and `e^{-n} ∑_{k < n} n^k / k!` (DLMF 8.11.14–8.11.17).
+`e^{-n} ∑_{k ≤ n} n^k / k!` and `e^{-n} ∑_{k < n} n^k / k!` (compare DLMF 8.11.14–8.11.16
+at `x = 1`).
 
 ## Main definitions
 
@@ -33,19 +34,22 @@ expansion of `θ(n)` and the companion expansions and limits of the central expo
   `TauCeti.exp_neg_mul_sum_range_succ_eq_add_sub_ramanujanTheta`,
   `TauCeti.regularizedGamma_diag_natCast_eq_add_ramanujanTheta`, and
   `TauCeti.ramanujanTheta_eq_mul_lowerIncompleteGamma_sub_half_Gamma`: Ramanujan's defining
-  equation and incomplete-Gamma identities (DLMF 8.11.14–8.11.15).
+  equation and incomplete-Gamma identities (compare DLMF 8.11.14–8.11.15 at `x = 1`).
 * `TauCeti.isBigO_ramanujanTheta_sub` and `TauCeti.tendsto_ramanujanTheta_atTop`: Ramanujan's
-  four-term expansion of `θ(n)` to `O(n^{-4})` and limit `θ(n) → 1 / 3` (DLMF 8.11.17).
+  four-term expansion of `θ(n)` to `O(n^{-4})` and limit `θ(n) → 1 / 3` (DLMF 8.11.16, whose
+  left side is `θ(n) - 1`).
 * `TauCeti.isBigO_exp_neg_mul_sum_range_succ_sub` and
   `TauCeti.isBigO_exp_neg_mul_sum_range_sub`: four-term expansions to `O(n^{-9/2})` for the
-  inclusive and strict central exponential partial sums (DLMF 8.11.16).
+  inclusive and strict central exponential partial sums (from DLMF 8.11.14, 8.11.16 and
+  Stirling's series).
 * `TauCeti.tendsto_exp_neg_mul_sum_range_atTop`: the limit `1 / 2` of the strict partial sums. For
   the inclusive ones see `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_self`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§8.11(v)](https://dlmf.nist.gov/8.11.v),
-  Eqs. 8.11.14–8.11.17.
+  Eqs. 8.11.14–8.11.16. The function `S_n` there satisfies
+  `θ(n) = 1 + S_n(1) - n! e^n / (2 n^n)`.
 * S. Ramanujan, *Question 294*, J. Indian Math. Soc. **3** (1911), 128; *Collected Papers of
   Srinivasa Ramanujan*, Cambridge Univ. Press (1927), 46–48 and 323–324.
 * E. T. Copson, *An approximation connected with $e^{-x}$*, Proc. Edinburgh Math. Soc. (2) **3**
@@ -64,7 +68,7 @@ open scoped Nat Topology
 namespace TauCeti
 
 /-- Ramanujan's remainder function `θ(n)` for the central partial sum of the exponential series
-(Ramanujan 1911; DLMF 8.11.14–8.11.15), uniquely determined for every `n : ℕ` by
+(Ramanujan 1911; compare DLMF 8.11.14–8.11.16 at `x = 1`), uniquely determined for every `n : ℕ` by
 `∑ k < n, n ^ k / k! + (n ^ n / n!) * θ(n) = exp n / 2`. -/
 def ramanujanTheta (n : ℕ) : ℝ :=
   (n ! : ℝ) / (n : ℝ) ^ n * (Real.exp n / 2 - ∑ k ∈ Finset.range n, (n : ℝ) ^ k / (k ! : ℝ))
@@ -82,7 +86,7 @@ theorem ramanujanTheta_zero : ramanujanTheta 0 = 1 / 2 := by simp [ramanujanThet
 @[simp]
 theorem ramanujanTheta_one : ramanujanTheta 1 = Real.exp 1 / 2 - 1 := by simp [ramanujanTheta_def]
 
-/-- **DLMF 8.11.14 / Ramanujan's defining equation**: for every `n : ℕ`,
+/-- **Ramanujan's defining equation** (compare DLMF 8.11.14 at `x = 1`): for every `n : ℕ`,
 `∑_{k < n} n^k / k! + (n^n / n!) θ(n) = e^n / 2`. -/
 theorem sum_range_add_ramanujanTheta (n : ℕ) :
     (∑ k ∈ Finset.range n, (n : ℝ) ^ k / (k ! : ℝ)) +
@@ -92,7 +96,8 @@ theorem sum_range_add_ramanujanTheta (n : ℕ) :
   have hp : (n : ℝ) ^ n ≠ 0 := by cases n <;> positivity
   field_simp [hf, hp]; ring
 
-/-- Normalized form of DLMF 8.11.14 for the strict partial sum `k < n`, valid for every `n : ℕ`. -/
+/-- Normalized form of Ramanujan's defining equation for the strict partial sum `k < n`, valid for
+every `n : ℕ`. -/
 theorem exp_neg_mul_sum_range_eq_sub_ramanujanTheta (n : ℕ) :
     Real.exp (-(n : ℝ)) * (∑ k ∈ Finset.range n, (n : ℝ) ^ k / (k ! : ℝ)) =
       1 / 2 - Real.exp (-(n : ℝ)) * (n : ℝ) ^ n / (n ! : ℝ) * ramanujanTheta n := by
@@ -101,14 +106,14 @@ theorem exp_neg_mul_sum_range_eq_sub_ramanujanTheta (n : ℕ) :
     rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   linear_combination h + 1 / 2 * he
 
-/-- Normalized form of DLMF 8.11.14 for the inclusive partial sum `k ≤ n`, valid for every
-`n : ℕ`. -/
+/-- Normalized form of Ramanujan's defining equation for the inclusive partial sum `k ≤ n`, valid
+for every `n : ℕ`. -/
 theorem exp_neg_mul_sum_range_succ_eq_add_sub_ramanujanTheta (n : ℕ) :
     Real.exp (-(n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (n : ℝ) ^ k / (k ! : ℝ)) =
       1 / 2 + Real.exp (-(n : ℝ)) * (n : ℝ) ^ n / (n ! : ℝ) * (1 - ramanujanTheta n) := by
   rw [Finset.sum_range_succ, mul_add, exp_neg_mul_sum_range_eq_sub_ramanujanTheta]; ring
 
-/-- **DLMF 8.11.15**: for `n ≠ 0`, `P(n, n) = 1 / 2 + e^{-n} (n^n / n!) θ(n)`.
+/-- For `n ≠ 0`, `P(n, n) = 1 / 2 + e^{-n} (n^n / n!) θ(n)` (compare DLMF 8.11.15 at `x = 1`).
 The hypothesis `n ≠ 0` is necessary because `TauCeti.regularizedGamma 0 0 = 0`, whereas the
 right-hand side evaluates to `1` at `n = 0`. -/
 theorem regularizedGamma_diag_natCast_eq_add_ramanujanTheta {n : ℕ} (hn : n ≠ 0) :
@@ -147,8 +152,9 @@ theorem ramanujanTheta_eq_mul_lowerIncompleteGamma_sub_half_Gamma {n : ℕ} (hn 
             rw [hsub, hfact]; ring
     _ = ramanujanTheta n := by rw [hrpow, hexp, mul_one]; field_simp [hn_pos.ne', hG_pos.ne']
 
-/-- **DLMF 8.11.17 (Ramanujan's asymptotic expansion)**: four-term asymptotic expansion of
-`TauCeti.ramanujanTheta n` as `n → ∞`, with sharp remainder `O(n^{-4})`. -/
+/-- **Ramanujan's asymptotic expansion** (DLMF 8.11.16): four-term asymptotic expansion of
+`TauCeti.ramanujanTheta n` as `n → ∞`, with remainder `O(n^{-4})`. In the notation of DLMF the
+equation expands `S_n(1) - n! e^n / (2 n^n)`, which is `θ(n) - 1`. -/
 theorem isBigO_ramanujanTheta_sub :
     (fun n : ℕ => ramanujanTheta n -
       (1 / 3 + 4 / (135 * (n : ℝ)) - 8 / (2835 * (n : ℝ) ^ 2) - 16 / (8505 * (n : ℝ) ^ 3)))
@@ -180,8 +186,9 @@ theorem tendsto_ramanujanTheta_atTop :
   have hsum := (herr.add hmain).congr fun n => sub_add_cancel _ _
   rwa [zero_add] at hsum
 
-/-- **DLMF 8.11.16**: four-term asymptotic expansion of the central exponential partial sum
-`e^{-n} ∑_{k ≤ n} n^k / k!` as `n → ∞`, with remainder `O(n^{-9/2})`. -/
+/-- Four-term asymptotic expansion of the central exponential partial sum
+`e^{-n} ∑_{k ≤ n} n^k / k!` as `n → ∞`, with remainder `O(n^{-9/2})`. This is the expansion that
+DLMF 8.11.16 gives through 8.11.14 at `x = 1` and Stirling's series for `n!`. -/
 theorem isBigO_exp_neg_mul_sum_range_succ_sub :
     (fun n : ℕ => Real.exp (-(n : ℝ)) * (∑ k ∈ Finset.range (n + 1), (n : ℝ) ^ k / (k ! : ℝ)) -
       (1 / 2 + (Real.sqrt (2 * Real.pi * n))⁻¹ *
