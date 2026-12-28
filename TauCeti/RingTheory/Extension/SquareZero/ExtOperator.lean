@@ -81,7 +81,7 @@ attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_mod
 variable {A : Type u} {B M : Type v} [CommRing A] [CommRing B] [Algebra A B] [AddCommGroup M]
   [Module B M]
 
-attribute [local instance] algebraRing isScalarTower_ring
+attribute [local instance] algebraRing
 
 /-- The actions of `A` and `E` on a `B`-module form a scalar tower. -/
 theorem isScalarTower_ring_moduleCat (E : SquareZeroExtension.{v} A B M) (N : ModuleCat.{v} B) :

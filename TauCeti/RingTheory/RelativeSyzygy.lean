@@ -448,6 +448,7 @@ theorem relativeSyzygyScalarMap_scalarMap (x : relativeSyzygy R S N) :
 
 /-- The maps `B ⊗[S] W → Z` to the relative syzygy over `B` are natural in the algebra `S`
 over `B`. -/
+@[simp]
 theorem relativeSyzygyBaseChange_transition (z : B ⊗[S] relativeSyzygy R S N) :
     relativeSyzygyBaseChange R S' B N (relativeSyzygyTransition R S S' B N z) =
       relativeSyzygyBaseChange R S B N z := by

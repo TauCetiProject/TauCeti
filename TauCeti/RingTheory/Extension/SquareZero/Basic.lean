@@ -117,11 +117,6 @@ is not a global instance. -/
 abbrev algebraRing : Algebra E.Ring B :=
   E.π.toRingHom.toAlgebra
 
-attribute [local instance] algebraRing in
-/-- `A → E → B` is a scalar tower. -/
-theorem isScalarTower_ring : IsScalarTower A E.Ring B :=
-  .of_algebraMap_eq fun a ↦ (E.π.commutes a).symm
-
 /-- The kernel of the projection of a square-zero extension is an ideal of square zero. -/
 theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   rw [pow_two, eq_bot_iff, Ideal.mul_le]
