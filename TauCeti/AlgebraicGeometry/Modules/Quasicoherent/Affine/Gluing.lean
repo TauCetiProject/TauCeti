@@ -41,6 +41,8 @@ unless one is a basic open of the other.
   identity.
 * `TauCeti.AffineModuleData.sectionsEquiv_map`: this identification is compatible with restriction
   to basic opens.
+* `TauCeti.AffineModuleData.sectionsEquiv_map_eq_iff`: restriction between any two affine opens
+  `V ⊆ U` is determined by the restriction maps to the common basic opens of `U` and `V`.
 * `TauCeti.AffineModuleData.isQuasicoherent_sheaf`: the module is quasi-coherent.
 * `TauCeti.AffineModuleData.sectionsEquiv_lift_app`, `TauCeti.AffineModuleData.hom_ext`: the
   universal property of `D.sheaf`. The morphism `lift` is given on affine opens by the maps which
@@ -83,6 +85,8 @@ structure AffineModuleData where
   /-- Restriction to a basic open `D(f)` is the localization at `f`. -/
   isLocalizedModule (U : X.AffineZariskiSite) (f : Γ(X, U.toOpens)) :
     IsLocalizedModule (.powers f) (res (U.basicOpen_le f)).hom
+
+attribute [simp] AffineModuleData.res_res
 
 namespace AffineModuleData
 
@@ -203,6 +207,34 @@ theorem sectionsEquiv_map {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(D.sh
   refine (congrArg _ key).trans ?_
   exact ConcreteCategory.congr_hom (tilde.toOpen_res (D.obj V) _ _ (homOfLE hV)) _
 
+/-- Restriction of sections of the module defined by `D` between any two affine opens `V ⊆ U`, where
+`V` need not be a basic open of `U`: a section `s` over `U`, with element `D.sectionsEquiv U s` of
+`D.obj U`, restricts to the section over `V` with element `m` if and only if the two elements have
+the same restriction to every common basic open of `U` and `V`. -/
+theorem sectionsEquiv_map_eq_iff {U V : X.AffineZariskiSite} (h : V.toOpens ≤ U.toOpens)
+    (s : Γ(D.sheaf, U.toOpens)) (m : D.obj V) :
+    D.sectionsEquiv V (D.sheaf.presheaf.map (homOfLE h).op s) = m ↔
+      ∀ (W : X.AffineZariskiSite) (hWU : W ≤ U) (hWV : W ≤ V),
+        D.res hWU (D.sectionsEquiv U s) = D.res hWV m := by
+  -- Restriction from `U` to `W` factors through `V`.
+  have key {W : X.AffineZariskiSite} (hWU : W ≤ U) (hWV : W ≤ V) :
+      D.sheaf.presheaf.map (homOfLE (toOpens_mono hWV)).op
+          (D.sheaf.presheaf.map (homOfLE h).op s) =
+        D.sheaf.presheaf.map (homOfLE (toOpens_mono hWU)).op s := by
+    rw [← Functor.map_comp_apply, ← op_comp, homOfLE_comp]
+  refine ⟨?_, fun hm ↦ ?_⟩
+  · rintro rfl W hWU hWV
+    rw [← D.sectionsEquiv_map hWU, ← D.sectionsEquiv_map hWV, key hWU hWV]
+  -- The affine open `V` is covered by opens `W` which are basic opens of both `U` and `V`.
+  refine (D.sectionsEquiv V).eq_symm_apply.1 <|
+    TopCat.Presheaf.IsSheaf.section_ext D.sheaf.isSheaf fun x hx ↦ ?_
+  obtain ⟨f, g, hfg, hxf⟩ := exists_basicOpen_le_affine_inter U.property V.property x ⟨h hx, hx⟩
+  have hWU : V.basicOpen g ≤ U := ⟨f, hfg⟩
+  have hWV : V.basicOpen g ≤ V := V.basicOpen_le g
+  refine ⟨(V.basicOpen g).toOpens, toOpens_mono hWV, hfg.le hxf,
+    (key hWU hWV).trans ((D.sectionsEquiv _).injective ?_)⟩
+  rw [D.sectionsEquiv_map hWU, D.sectionsEquiv_map hWV, LinearEquiv.apply_symm_apply, hm _ hWU hWV]
+
 /-- The module defined by `D` is quasi-coherent. -/
 instance isQuasicoherent_sheaf : D.sheaf.IsQuasicoherent := by
   refine D.sheaf.isQuasicoherent_of_isLocalizedModule (fun U : X.AffineZariskiSite ↦ U.toOpens)
@@ -245,21 +277,10 @@ private theorem sectionsEquiv_symm_map {U V : X.affineOpens} (i : V.val ⟶ U.va
     (s : Γ(E, U.val)) :
     (D.sectionsEquiv V).symm (φ V (E.presheaf.map i.op s)) =
       D.sheaf.presheaf.map i.op ((D.sectionsEquiv U).symm (φ U s)) := by
-  -- Restriction to a basic open is compatible with `φ`.
-  have key {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(E, U.toOpens)) :
-      D.sheaf.presheaf.map (homOfLE (toOpens_mono h)).op ((D.sectionsEquiv U).symm (φ U s)) =
-        (D.sectionsEquiv V).symm (φ V (E.presheaf.map (homOfLE (toOpens_mono h)).op s)) := by
-    rw [LinearEquiv.eq_symm_apply, sectionsEquiv_map D h, LinearEquiv.apply_symm_apply, hφ h]
-  -- The affine open `V` is covered by opens `W` which are basic opens of both `U` and `V`.
-  refine TopCat.Presheaf.IsSheaf.section_ext D.sheaf.isSheaf fun x hx ↦ ?_
-  obtain ⟨f, g, hfg, hxf⟩ :=
-    exists_basicOpen_le_affine_inter U.property V.property x ⟨i.le hx, hx⟩
-  let W : X.AffineZariskiSite := basicOpen V g
-  have hWU : W ≤ U := ⟨f, hfg⟩
-  have hWV : W ≤ V := basicOpen_le V g
-  refine ⟨W.toOpens, toOpens_mono hWV, hfg.le hxf, ?_⟩
-  refine (key hWV _).trans (Eq.trans ?_ ((key hWU s).symm.trans ?_))
-  all_goals rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (_ ≫ i)]
+  refine (D.sectionsEquiv V).symm_apply_eq.2 <|
+    ((D.sectionsEquiv_map_eq_iff (U := U) (V := V) i.le _ _).2 fun W hWU hWV ↦ ?_).symm
+  rw [LinearEquiv.apply_symm_apply, ← hφ hWU, ← hφ hWV, ← Functor.map_comp_apply, ← op_comp,
+    Subsingleton.elim (_ ≫ i)]
 
 /-- The morphism `E ⟶ D.sheaf` defined by linear maps `Γ(E, U) → D.obj U` for the affine opens `U`
 which are compatible with restriction to basic opens. It is the only morphism with these maps on

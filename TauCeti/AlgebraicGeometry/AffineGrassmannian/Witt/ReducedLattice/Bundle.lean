@@ -8,10 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.ReducedLattice.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
-public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Gluing
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -42,7 +42,7 @@ of a point `y` of `X` is to choose a quotient of prescribed rank of the reductio
 * `TauCeti.AffineGrassmannian.awayNatCastBaseChange_affineOpenLattice`: the lattices `Λ_U` are
   compatible with restriction.
 * `TauCeti.AffineGrassmannian.reducedLatticeBundleSectionsEquiv_map`: the identification of the
-  sections is compatible with restriction from an affine open to its basic opens.
+  sections is compatible with restriction between affine opens.
 
 ## References
 
@@ -125,23 +125,26 @@ noncomputable def reducedLatticeBundle : TauCeti.AlgebraicGeometry.FiniteLocally
 
 /-- The sections over an affine open `U` of the bundle of reductions are the reduction of the
 lattice over `U`. -/
-noncomputable def reducedLatticeBundleSectionsEquiv (U : X.left.AffineZariskiSite) :
-    Γ((reducedLatticeBundle x).obj, U.toOpens) ≃ₗ[Γ(X.left, U.toOpens)]
-      ReducedLattice (affineOpenLattice x ⟨U.toOpens, U.property⟩) :=
+noncomputable def reducedLatticeBundleSectionsEquiv (U : X.left.affineOpens) :
+    Γ((reducedLatticeBundle x).obj, U.val) ≃ₗ[Γ(X.left, U.val)]
+      ReducedLattice (affineOpenLattice x U) :=
+  -- By definition, a member of `X.left.affineOpens` is a member of `X.left.AffineZariskiSite`.
   (reducedLatticeModuleData x).sectionsEquiv U
 
-/-- Restriction of sections of the bundle of reductions from an affine open `U` to a basic open `V`
-of `U` is the map of reductions. -/
+/-- Restriction of sections of the bundle of reductions between affine opens `V ⊆ U` is the map of
+reductions. -/
 @[simp]
-theorem reducedLatticeBundleSectionsEquiv_map {U V : X.left.AffineZariskiSite} (h : V ≤ U)
-    (s : Γ((reducedLatticeBundle x).obj, U.toOpens)) :
-    reducedLatticeBundleSectionsEquiv x V ((reducedLatticeBundle x).obj.presheaf.map
-        (homOfLE (Scheme.AffineZariskiSite.toOpens_mono h)).op s) =
-      reducedLatticeMap (Scheme.AffineZariskiSite.restrictHom h).hom
-        (awayNatCastBaseChange_affineOpenLattice x (U := ⟨U.toOpens, U.property⟩)
-          (V := ⟨V.toOpens, V.property⟩) (Scheme.AffineZariskiSite.toOpens_mono h))
-        (reducedLatticeBundleSectionsEquiv x U s) :=
-  -- The restriction maps of `reducedLatticeModuleData x` are `reducedLatticeMap`, by definition.
-  (reducedLatticeModuleData x).sectionsEquiv_map h s
+theorem reducedLatticeBundleSectionsEquiv_map {U V : X.left.affineOpens} (h : V.val ≤ U.val)
+    (s : Γ((reducedLatticeBundle x).obj, U.val)) :
+    reducedLatticeBundleSectionsEquiv x V
+        ((reducedLatticeBundle x).obj.presheaf.map (homOfLE h).op s) =
+      reducedLatticeMap (X.left.presheaf.map (homOfLE h).op).hom
+        (awayNatCastBaseChange_affineOpenLattice x h) (reducedLatticeBundleSectionsEquiv x U s) :=
+  -- The restriction maps of `reducedLatticeModuleData x` are `reducedLatticeMap`, by definition,
+  -- and these compose.
+  ((reducedLatticeModuleData x).sectionsEquiv_map_eq_iff (U := U) (V := V) h s _).2
+    fun _ _ hWV ↦ (reducedLatticeMap_reducedLatticeMap
+      (RingHom.ext fun a ↦ congr($(X.left.presheaf.map_comp (homOfLE h).op
+        (homOfLE (Scheme.AffineZariskiSite.toOpens_mono hWV)).op) a)) _ _ _ _).symm
 
 end TauCeti.AffineGrassmannian

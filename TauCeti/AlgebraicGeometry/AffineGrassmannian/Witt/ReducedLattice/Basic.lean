@@ -21,9 +21,10 @@ zeroth Witt coordinate; for `A` perfect of characteristic `p` this is `Λ ⧸ p�
 projective. Its formation commutes with base change along a map `φ : A →+* A'` for which
 `W(A') → W(A')[1/p]` is injective, for example if `A'` is perfect of characteristic `p`: there is a
 `φ`-semilinear map `A ⊗ Λ → A' ⊗ Λ'` to the reduction of the base change `Λ'` of `Λ`, which exhibits
-its target as the base change of its source. These maps compose. In particular, given lattices over
-the Witt vectors of the rings of functions on the affine opens of a perfect scheme of characteristic
-`p` which are compatible with restriction, their reductions are the sections of a vector bundle
+its target as the base change of its source. These maps compose. In particular, a morphism from a
+perfect scheme `X` over a commutative ring to the Witt vector affine Grassmannian of `GL_n` gives a
+lattice over `W(Γ(X, U))` for every affine open `U` of `X`, compatibly with restriction, and the
+reductions of these lattices are the sections of a vector bundle on `X`
 (`TauCeti.AffineGrassmannian.reducedLatticeBundle`).
 
 The points of the Witt vector affine Grassmannian and of its Demazure resolutions are lattices and
