@@ -11,8 +11,8 @@ import TauCeti.Combinatorics.Matroid.Exchange
 /-!
 # Five bases on four elements
 
-Removing the pair `{0, 1}` from the six pairs leaves a matroid in which the two heaviest
-elements can be parallel. We compute its maximizing bases when these elements tie.
+The bases are all pairs except `{0, 1}`. We compute the maximizing bases when the parallel
+elements `0` and `1` tie and all three elements `0`, `1`, and `2` outweigh `3`.
 The missing pair also distinguishes one-sided exchange from symmetric exchange.
 -/
 
