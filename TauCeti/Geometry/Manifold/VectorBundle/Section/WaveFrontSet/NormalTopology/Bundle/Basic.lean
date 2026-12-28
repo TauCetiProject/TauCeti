@@ -241,6 +241,10 @@ instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V Γ) :=
   isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun hε ↦
     isTopologicalAddGroup_induced (contractₗ (Γ := Γ) hε)
 
+instance : ContinuousSMul ℝ (BundleWaveFrontSpace F V Γ) :=
+  continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun hε ↦
+    continuousSMul_induced (contractₗ (Γ := Γ) hε)
+
 variable (F V Γ) in
 /-- The normal topology of `𝓓'_Γ(M; V)` is induced by the contractions with all the smooth sections
 of `V*`, jointly. -/
