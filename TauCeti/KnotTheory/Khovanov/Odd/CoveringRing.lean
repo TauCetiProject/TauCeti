@@ -238,8 +238,8 @@ theorem injective_toEven_prod_toOdd :
   rfl
 
 /-- The image of the covering ring in `ℤ × ℤ` under its even and odd specializations is the
-pairs congruent modulo two (Putyra–Shumakovitch, Lemma 2.1). The pair `(a, b)` is the image of
-`(a + b)/2 + ((a − b)/2) π`. -/
+pairs congruent modulo two (Putyra–Shumakovitch, Lemma 2.1). The explicit preimage is given by
+`equivPullback_symm_apply`. -/
 theorem exists_toEven_toOdd_iff (a b : ℤ) :
     (∃ x : CoveringRing, toEven x = a ∧ toOdd x = b) ↔ a ≡ b [ZMOD 2] := by
   refine ⟨fun ⟨x, ha, hb⟩ ↦ ha ▸ hb ▸ toEven_modEq_toOdd x, fun h ↦ ?_⟩
