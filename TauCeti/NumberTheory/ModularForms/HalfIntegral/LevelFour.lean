@@ -246,7 +246,9 @@ noncomputable def gamma0FourEquivGamma1Four (k : ℕ) :
 @[simp]
 theorem gamma0FourEquivGamma1Four_toLinearMap (k : ℕ) :
     (gamma0FourEquivGamma1Four k).toLinearMap = restrict (Gamma1_le_Gamma0 4) :=
-  LinearMap.ext fun _ ↦ rfl
+  LinearMap.ext fun _ ↦ by
+    simp only [LinearEquiv.coe_toLinearMap, gamma0FourEquivGamma1Four,
+      LinearEquiv.ofBijective_apply]
 
 /-- The equivalence `TauCeti.HalfIntegralForm.gamma0FourEquivGamma1Four` does not change the
 underlying function. -/

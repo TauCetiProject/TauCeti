@@ -29,7 +29,7 @@ namespace TauCeti.Examples.HalfIntegralGammaOneFour
 open HalfIntegralForm
 
 /-- Every form of weight `1/2` on `Γ₁(4)` is a multiple of `θ`. -/
-theorem exists_eq_smul_theta (f : HalfIntegralForm 0 (Gamma1 4)) :
+theorem exists_smul_theta_eq (f : HalfIntegralForm 0 (Gamma1 4)) :
     ∃ c : ℂ, c • (thetaPow 0 : HalfIntegralForm 0 (Gamma1 4)) = f :=
   (finrank_eq_one_iff_of_ne_zero' _ (thetaPow_ne_zero 0)).mp (finrank_Gamma1_four 0) f
 
