@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Moments.Variance
 
 /-!
-# Bounds between covariances and variances
+# Bounds between covariances and variances, and covariances of sums
 
 For square-integrable `X` and `Y` under a finite measure, `|cov[X, Y]| ≤ (Var X + Var Y) / 2`,
 since both `Var (X + Y)` and `Var (X - Y)` are nonnegative. Rescaling `X` gives the weighted form
@@ -24,6 +24,10 @@ and `k ∈ t l`, and its covariance is charged half to `Y k` and half to `Y l`. 
 bound behind normal approximation under local dependence, where `t k` is a neighbourhood of `k`
 outside of which the variables are independent of `Y k`.
 
+If the variables `X i` are square-integrable and pairwise uncorrelated, the covariance of two
+weighted sums of them has only diagonal terms:
+`cov[∑ᵢ aᵢ Xᵢ, ∑ᵢ bᵢ Xᵢ] = ∑ᵢ aᵢ bᵢ Var Xᵢ`.
+
 ## Main results
 
 * `TauCeti.abs_covariance_le_add_variance`: `|cov[X, Y]| ≤ (Var X + Var Y) / 2`;
@@ -31,7 +35,9 @@ outside of which the variables are independent of `Y k`.
 * `TauCeti.variance_sub_le_two_mul_add`: `Var (X - Y) ≤ 2 (Var X + Var Y)`;
 * `TauCeti.variance_sub_sq_covariance_div_nonneg`: `0 ≤ Var Y - cov[X, Y]² / (v + Var X)` for
   `v ≥ 0`;
-* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`.
+* `TauCeti.variance_sum_le_sum_card_mul_variance`: the bound `Var (∑ₖ Yₖ) ≤ ∑ₖ |t k| Var Yₖ`;
+* `TauCeti.Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero`: the covariance of
+  two weighted sums of pairwise uncorrelated variables.
 -/
 
 public section
@@ -131,5 +137,22 @@ theorem variance_sum_le_sum_card_mul_variance [IsFiniteMeasure μ] {κ : Type*} 
     _ = ∑ k ∈ s, ((t k).card : ℝ) * Var[Y k; μ] := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- The covariance of two weighted sums of pairwise uncorrelated square-integrable variables on a
+finite measure space. -/
+theorem Probability.covariance_weighted_coordinate_sum_of_covariance_eq_zero {ι : Type*}
+    [IsFiniteMeasure μ] {X : ι → Ω → ℝ} {s : Finset ι} (a b : ι → ℝ)
+    (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
+    (hcov : (s : Set ι).Pairwise fun i j ↦ cov[X i, X j; μ] = 0) :
+    cov[fun ω ↦ ∑ i ∈ s, a i * X i ω, fun ω ↦ ∑ i ∈ s, b i * X i ω; μ] =
+      ∑ i ∈ s, a i * b i * Var[X i; μ] := by
+  rw [covariance_fun_sum_fun_sum' (fun i hi ↦ (hX i hi).const_mul (a i))
+    fun i hi ↦ (hX i hi).const_mul (b i)]
+  simp only [covariance_const_mul_left, covariance_const_mul_right]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
+      rw [hcov hi hj hji.symm, mul_zero, mul_zero],
+    covariance_self (hX i hi).aemeasurable]
+  ring
 
 end TauCeti
