@@ -164,11 +164,6 @@ private def conjForm (c : ℂ) : ℂ →L⋆[ℂ] ℂ := c • ((starL ℂ : ℂ
 
 private theorem conjForm_apply_one (c : ℂ) : conjForm c 1 = c := by simp [conjForm]
 
-/-- A conjugate linear form on `ℂ` vanishes when its value at `1` does. -/
-private theorem eq_zero_of_apply_one {L : ℂ →L⋆[ℂ] ℂ} (h : L 1 = 0) : L = 0 := by
-  refine ContinuousLinearMap.ext fun ξ ↦ ?_
-  rw [← mul_one ξ, ← smul_eq_mul, ContinuousLinearMap.map_smulₛₗ, h, smul_zero, zero_apply]
-
 /-- A smooth function gives a field of conjugate linear forms which is Lipschitz on compact sets. -/
 private theorem exists_holderOnWith_conjForm {f : ℂ → ℂ} (hf : ContDiff ℝ ∞ f) {K : Set ℂ}
     (hK : IsCompact K) : ∃ C, HolderOnWith C 1 (fun z ↦ conjForm (f z)) K := by
@@ -285,8 +280,8 @@ private theorem IsNormalMultisection.exists_multisectionBranches
       (fun z _ ↦ ⟨(A.card_multisectionCoord i R z).trans (hR.card_eq _), fun _ _ ↦ rfl⟩) one_pos
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).1 hK)
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).2 hK)
-      (fun z hz j hj ↦ eq_zero_of_apply_one (by
-        simpa [conjForm_apply_one] using hR.conjWirtingerDeriv_esymm_add i z (hrU hz) j hj))
+      (fun z hz j hj ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
+        simpa [conjForm_apply_one] using hR.conjWirtingerDeriv_esymm_add i z (hrU hz) j hj)))
       (mem_ball_self hr)
   simp only [conjForm_apply_one] at hJ
   -- over the disc of radius `min ε r` the branches lie in the discs of parameters of radius `δ`

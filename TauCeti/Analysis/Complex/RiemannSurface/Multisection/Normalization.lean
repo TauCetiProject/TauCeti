@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Multisection.Branches
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 import TauCeti.Geometry.Manifold.Instances.PunctureFilling
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The normalization of a multisection over a compact Riemann surface
@@ -823,33 +824,15 @@ section Component
 variable {M : Type u} {E : Type v} [TopologicalSpace M] [ChartedSpace ℂ M] [TopologicalSpace E]
   {X : Type w} [TopologicalSpace X] [ChartedSpace ℂ X] [CompactSpace X] [LocallyConnectedSpace X]
 
-/-- A connected component of a compact surface, as an open subset. -/
-private def component (c : ConnectedComponents X) : TopologicalSpace.Opens X :=
-  ⟨ConnectedComponents.mk ⁻¹' {c}, (isOpen_discrete _).preimage ConnectedComponents.continuous_coe⟩
-
-omit [ChartedSpace ℂ X] [CompactSpace X] in
-private theorem mk_eq {c : ConnectedComponents X} (s : component c) :
-    ConnectedComponents.mk (s : X) = c := s.property
-
-omit [ChartedSpace ℂ X] [CompactSpace X] in
-private theorem isConnected_component (c : ConnectedComponents X) :
-    IsConnected (component c : Set X) := by
-  obtain ⟨s, rfl⟩ := ConnectedComponents.surjective_coe c
-  have := isConnected_connectedComponent (x := s)
-  rwa [← connectedComponents_preimage_singleton] at this
-
-private instance (c : ConnectedComponents X) : ConnectedSpace (component c) :=
-  isConnected_iff_connectedSpace.1 (isConnected_component c)
-
-private instance (c : ConnectedComponents X) : CompactSpace (component c) :=
-  isCompact_iff_compactSpace.1 ((isClosed_discrete ({c} : Set (ConnectedComponents X))).preimage
-    ConnectedComponents.continuous_coe).isCompact
+private instance (c : ConnectedComponents X) : CompactSpace c.opens :=
+  isCompact_iff_compactSpace.1 (ConnectedComponents.isClopen_opens c).isClosed.isCompact
 
 omit [ChartedSpace ℂ X] [CompactSpace X] in
 private theorem injective_component_val :
-    Injective fun s : Σ c : ConnectedComponents X, component c ↦ (s.snd : X) := by
+    Injective fun s : Σ c : ConnectedComponents X, c.opens ↦ (s.snd : X) := by
   rintro ⟨c, s⟩ ⟨c', s'⟩ (hss' : (s : X) = s')
-  obtain rfl : c = c' := (mk_eq s).symm.trans ((congrArg _ hss').trans (mk_eq s'))
+  obtain rfl : c = c' := (ConnectedComponents.mem_opens.1 s.property).symm.trans
+    ((congrArg _ hss').trans (ConnectedComponents.mem_opens.1 s'.property))
   rw [Subtype.ext hss']
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 M] {P : X → M}
@@ -857,9 +840,9 @@ variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 M] {P : X → M}
 include hP
 
 omit [CompactSpace X] in
-private theorem localMultiplicity_comp_val (c : ConnectedComponents X) (s : component c) :
-    localMultiplicity (fun s : component c ↦ P s) s = localMultiplicity P s := by
-  have hval : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : component c → X) :=
+private theorem localMultiplicity_comp_val (c : ConnectedComponents X) (s : c.opens) :
+    localMultiplicity (fun s : c.opens ↦ P s) s = localMultiplicity P s := by
+  have hval : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : c.opens → X) :=
     (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
   refine (localMultiplicity_comp_of_eventually_mdifferentiableAt (g := P) (.of_forall hP)
     (.of_forall hval)).trans ?_
@@ -870,17 +853,17 @@ variable (hne : ∀ s, ¬ EventuallyConst P (𝓝 s))
 include hne
 
 /-- The restriction to a component of a holomorphic map which is constant near no point. -/
-private def componentMap (c : ConnectedComponents X) : FiniteHolomorphicMap (component c) M :=
-  have hmd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun s : component c ↦ P s :=
+private def componentMap (c : ConnectedComponents X) : FiniteHolomorphicMap c.opens M :=
+  have hmd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun s : c.opens ↦ P s :=
     hP.comp ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
-  have hnec (s : component c) : ¬ EventuallyConst (fun s : component c ↦ P s) (𝓝 s) := by
+  have hnec (s : c.opens) : ¬ EventuallyConst (fun s : c.opens ↦ P s) (𝓝 s) := by
     rw [← localMultiplicity_pos_iff (.of_forall hmd), localMultiplicity_comp_val hP]
     exact (localMultiplicity_pos_iff (.of_forall hP)).2 (hne s)
   { toFun := fun s ↦ P s
     holomorphic := hmd
     nonconstant := by
       by_contra! hc
-      obtain ⟨s⟩ := (inferInstance : Nonempty (component c))
+      obtain ⟨s⟩ := (inferInstance : Nonempty c.opens)
       exact hnec s ((EventuallyConst.const (P s)).congr (.of_forall fun s' ↦ hc s s'))
     finite_fiber := finite_preimage_singleton hmd hnec }
 
@@ -890,14 +873,15 @@ private theorem sum_filter_eq_map_fiberMultiset [DecidableEq (ConnectedComponent
     (hy : (P ⁻¹' {y}).Finite) (F : X → E) (c : ConnectedComponents X) :
     ∑ s ∈ hy.toFinset with ConnectedComponents.mk s = c,
         Multiset.replicate (localMultiplicity P s) (F s) =
-      (fiberMultiset (componentMap hP hne c) y).map fun s : component c ↦ F s := by
+      (fiberMultiset (componentMap hP hne c) y).map fun s : c.opens ↦ F s := by
   have hy' := (componentMap hP hne c).finite_fiber y
   have hfib : {s ∈ hy.toFinset | ConnectedComponents.mk s = c} =
-      hy'.toFinset.map (Function.Embedding.subtype (· ∈ component c)) := by
+      hy'.toFinset.map (Function.Embedding.subtype (· ∈ c.opens)) := by
     ext s
     simp only [Finset.mem_filter, Finite.mem_toFinset, Finset.mem_map, mem_preimage,
       mem_singleton_iff, Function.Embedding.subtype_apply]
-    exact ⟨fun hs ↦ ⟨⟨s, hs.right⟩, hs.left, rfl⟩, fun ⟨s', hs', hs⟩ ↦ hs ▸ ⟨hs', mk_eq s'⟩⟩
+    exact ⟨fun hs ↦ ⟨⟨s, ConnectedComponents.mem_opens.2 hs.right⟩, hs.left, rfl⟩,
+      fun ⟨s', hs', hs⟩ ↦ hs ▸ ⟨hs', ConnectedComponents.mem_opens.1 s'.property⟩⟩
   rw [hfib, Finset.sum_map, fiberMultiset_eq_sum hy', ← Multiset.coe_mapAddMonoidHom, map_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [Multiset.coe_mapAddMonoidHom, Multiset.map_replicate]
@@ -917,7 +901,7 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
     (ConnectedComponents.surjective_coe c).choose_spec
   { Component := ConnectedComponents X
     fintypeComponent := .ofFinite _
-    Surface := fun c ↦ component c
+    Surface := fun c ↦ c.opens
     proj := componentMap hP hne
     map := fun c s ↦ F s
     mult := fun c ↦ N (rep c)
@@ -931,8 +915,10 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       rw [← sum_filter_eq_map_fiberMultiset hP hne hy F c, Finset.smul_sum]
       refine Finset.sum_congr rfl fun s hs ↦ congrArg (· • _) ?_
-      exact hN.apply_eq_of_isPreconnected (isConnected_component c).isPreconnected
-        (Finset.mem_filter.1 hs).right (hrep c)
+      exact hN.apply_eq_of_isPreconnected (isConnected_iff_connectedSpace.2
+        (ConnectedComponents.connectedSpace_opens c)).isPreconnected
+        (ConnectedComponents.mem_opens.2 (Finset.mem_filter.1 hs).right)
+        (ConnectedComponents.mem_opens.2 (hrep c))
     finite_setOf_map_eq := by
       refine (hinj.preimage injective_component_val.injOn).subset ?_
       rintro s ⟨s', hss', hs⟩
