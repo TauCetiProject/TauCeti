@@ -103,6 +103,8 @@ Neumann series.
 * `TauCeti.frameSymbolQuantization`, `TauCeti.patchedSectionSymbolQuantization`: the linear
   quantization of `Hom(E, F)`-valued symbols over one common base set, and its locally finite
   patching, for a linear quantization of scalar symbols.
+* `TauCeti.inverseSymbol s`: the fibrewise inverse of a family `s(x, ξ) : E_x → F_x` at the nonzero
+  covectors where it is bijective.
 
 ## Main results
 
@@ -135,7 +137,8 @@ Neumann series.
   homogeneous symbols of degrees `m` and `m'` is one of degree `m + m'`.
 * `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
   pair of frames by a smooth family of matrices.
-* `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
+* `TauCeti.inverseSymbol_mem_sectionHomogeneousCotangentSymbols`,
+  `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
   principal symbol of a scalar operator tensored with cut-off frames.
@@ -456,7 +459,7 @@ variable {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ]
 
 /-- The fibrewise inverse `s(x, ξ)⁻¹ : F_x → E_x` of a family of linear maps
 `s(x, ξ) : E_x → F_x`, at the nonzero covectors where it is bijective, and `0` elsewhere. -/
-private def inverseSymbol
+def inverseSymbol
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) : F x →ₗ[ℂ] E x :=
   open Classical in
@@ -465,29 +468,65 @@ private def inverseSymbol
   else 0
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
-private theorem apply_inverseSymbol_apply {x : M}
+/-- The fibrewise inverse of `s` at the zero covector is `0`. -/
+@[simp]
+theorem inverseSymbol_zero_covector (x : M) : inverseSymbol s x 0 = 0 := by
+  simp [inverseSymbol]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a covector where `s(x, ξ)` is not bijective, the fibrewise inverse of `s` is `0`. -/
+@[simp]
+theorem inverseSymbol_of_not_bijective {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (h : ¬ Function.Bijective (s x ξ)) :
+    inverseSymbol s x ξ = 0 := by
+  simp [inverseSymbol, h]
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse is a right inverse. -/
+@[simp]
+theorem apply_inverseSymbol_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : Function.Bijective (s x ξ)) (y : F x) : s x ξ (inverseSymbol s x ξ y) = y := by
   simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply]
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
-private theorem inverseSymbol_apply_apply {x : M}
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse is a left inverse. -/
+@[simp]
+theorem inverseSymbol_apply_apply {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (h : Function.Bijective (s x ξ)) (u : E x) : inverseSymbol s x ξ (s x ξ u) = u := by
   simp only [inverseSymbol, hξ, h, ne_eq, not_false_eq_true, and_self, ↓reduceDIte,
     LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply]
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, its fibrewise inverse composed with
+`s(x, ξ)` is the identity of `E_x`. -/
+@[simp]
+theorem inverseSymbol_comp_self {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) : inverseSymbol s x ξ ∘ₗ s x ξ = LinearMap.id :=
+  LinearMap.ext (inverseSymbol_apply_apply hξ h)
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
+/-- At a nonzero covector where `s(x, ξ)` is bijective, `s(x, ξ)` composed with its fibrewise
+inverse is the identity of `F_x`. -/
+@[simp]
+theorem self_comp_inverseSymbol {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (h : Function.Bijective (s x ξ)) : s x ξ ∘ₗ inverseSymbol s x ξ = LinearMap.id :=
+  LinearMap.ext (apply_inverseSymbol_apply hξ h)
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] in
 /-- Where `s` is positively homogeneous of degree `m` at `ξ`, its fibrewise inverse is positively
 homogeneous of degree `-m` at `ξ`. -/
-private theorem inverseSymbol_smul_covector {x : M}
+theorem inverseSymbol_smul_covector {x : M}
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c)
     (hsc : s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ) :
     inverseSymbol s x (c • ξ) = (((c ^ m : ℝ) : ℂ))⁻¹ • inverseSymbol s x ξ := by
   have hcm : ((c ^ m : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hc m).ne'
   by_cases hξ : ξ = 0
-  · simp [inverseSymbol, hξ]
+  · simp [hξ]
   have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
   by_cases h : Function.Bijective (s x ξ)
   · have h' : Function.Bijective (s x (c • ξ)) := by
@@ -500,7 +539,7 @@ private theorem inverseSymbol_smul_covector {x : M}
   · have h' : ¬ Function.Bijective (s x (c • ξ)) := by
       rw [hsc, LinearMap.coe_smul]
       exact fun h' ↦ h ((MulAction.bijective (Units.mk0 _ hcm)).of_comp_iff' _ |>.1 h')
-    simp only [inverseSymbol, h, h', and_false, ↓reduceDIte, smul_zero]
+    rw [inverseSymbol_of_not_bijective h, inverseSymbol_of_not_bijective h', smul_zero]
 
 variable [FiniteDimensional ℂ W]
 
@@ -704,12 +743,15 @@ private theorem contDiffWithinAt_inverseSymbol_reading
       |>.comp_contDiffWithinAt p ((hA p hp).clm_inverse (hAinv p hp hp1).1))
     (fun q hq hqφ ↦ by simp [(hAinv q hq hqφ).2 w]) hg ℓ
 
-/-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** -/
-private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
+/-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** If a smooth positively
+homogeneous symbol `s(x, ξ) : E_x → F_x` of degree `m` is bijective at every nonzero covector, its
+fibrewise inverse `TauCeti.inverseSymbol s` is a smooth positively homogeneous symbol of degree
+`-m`. -/
+theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
     inverseSymbol s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) :=
-  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp [inverseSymbol])
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ inverseSymbol_zero_covector x)
     (fun x ξ c hc ↦ by
       rw [inverseSymbol_smul_covector ξ hc
           (apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc),
@@ -729,8 +771,7 @@ theorem exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id
     ∃ s' ∈ sectionHomogeneousCotangentSymbols n W F V E (-m), ∀ x ξ, ξ ≠ 0 →
       s' x ξ ∘ₗ s x ξ = LinearMap.id ∧ s x ξ ∘ₗ s' x ξ = LinearMap.id :=
   ⟨inverseSymbol s, inverseSymbol_mem_sectionHomogeneousCotangentSymbols hs hb,
-    fun x ξ hξ ↦ ⟨LinearMap.ext (inverseSymbol_apply_apply hξ (hb x ξ hξ)),
-      LinearMap.ext (apply_inverseSymbol_apply hξ (hb x ξ hξ))⟩⟩
+    fun x ξ hξ ↦ ⟨inverseSymbol_comp_self hξ (hb x ξ hξ), self_comp_inverseSymbol hξ (hb x ξ hξ)⟩⟩
 
 end Inverse
 
