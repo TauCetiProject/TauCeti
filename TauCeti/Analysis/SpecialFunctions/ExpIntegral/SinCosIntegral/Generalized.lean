@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.Complex.PoleSeries
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Series
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -171,9 +172,7 @@ theorem generalizedCosIntegralTail_add_I_mul_generalizedSinIntegralTail_of_neg_p
   have hlog := log_neg_I_mul hz harg
   have hw : -I * z ∈ slitPlane := by
     refine mem_slitPlane_iff_arg.mpr ⟨?_, mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz⟩
-    have him := congrArg Complex.im hlog
-    simp [log_im] at him
-    rw [neg_mul]
+    rw [arg_neg_I_mul hz harg]
     linarith [arg_le_pi z, Real.pi_pos]
   rw [generalizedCosIntegralTail_add_I_mul_generalizedSinIntegralTail, pi_mul_I_div_two,
     ← hlog, upperIncompleteGammaLog_log hw]
@@ -187,8 +186,7 @@ theorem generalizedCosIntegralTail_sub_I_mul_generalizedSinIntegralTail_of_arg_l
   have hlog := log_I_mul hz harg.le
   have hw : I * z ∈ slitPlane := by
     refine mem_slitPlane_iff_arg.mpr ⟨?_, mul_ne_zero I_ne_zero hz⟩
-    have him := congrArg Complex.im hlog
-    simp [log_im] at him
+    rw [arg_I_mul hz harg.le]
     linarith [neg_pi_lt_arg z, Real.pi_pos]
   rw [generalizedCosIntegralTail_sub_I_mul_generalizedSinIntegralTail, pi_mul_I_div_two,
     ← hlog, upperIncompleteGammaLog_log hw]
@@ -212,12 +210,6 @@ private theorem summable_coeff_and_tendsto {f : ℕ → ℕ} (hf : Function.Inje
   · simp only [Complex.norm_natCast, Nat.cofinite_eq_atTop]
     exact tendsto_natCast_atTop_atTop.comp hf.nat_tendsto_atTop
 
-private theorem inj_two_mul_add_one : Function.Injective fun k : ℕ ↦ 2 * k + 1 :=
-  fun _ _ h ↦ by simp only at h; omega
-
-private theorem inj_two_mul : Function.Injective fun k : ℕ ↦ 2 * k :=
-  fun _ _ h ↦ by simp only at h; omega
-
 /-- The terms of the sine series as simple poles in `a`. -/
 private theorem sin_term_eq (a z : ℂ) (k : ℕ) :
     (-1 : ℂ) ^ k * z ^ (2 * k + 1) / ((2 * k + a + 1) * ((2 * k + 1)! : ℂ)) =
@@ -240,13 +232,14 @@ private theorem cos_term_eq (a z : ℂ) (k : ℕ) :
 theorem summable_generalizedSinIntegral_series (a z : ℂ) :
     Summable fun k : ℕ ↦
       (-1 : ℂ) ^ k * z ^ (2 * k + 1) / ((2 * k + a + 1) * ((2 * k + 1)! : ℂ)) := by
-  obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto inj_two_mul_add_one z
+  obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto (f := fun k ↦ 2 * k + 1)
+    ((add_left_injective 1).comp (mul_right_injective₀ two_ne_zero)) z
   simpa only [sin_term_eq] using (summable_div_add_iff hp a).2 hc
 
 /-- The series defining the generalized cosine integral (DLMF 8.21.15) converges. -/
 theorem summable_generalizedCosIntegral_series (a z : ℂ) :
     Summable fun k : ℕ ↦ (-1 : ℂ) ^ k * z ^ (2 * k) / ((2 * k + a) * ((2 * k)! : ℂ)) := by
-  obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto inj_two_mul z
+  obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto (mul_right_injective₀ two_ne_zero) z
   simpa only [cos_term_eq] using (summable_div_add_iff hp a).2 hc
 
 /-- For `z ≠ 0` the series `z^a ∑ₖ (−1)ᵏ z^{f k} / ((f k)! (a + f k))`, along an injective `f`,
@@ -379,7 +372,8 @@ theorem analyticAt_generalizedSinIntegral_left (z : ℂ) {a : ℂ}
     exact analyticAt_const
   simp only [generalizedSinIntegral_def, sin_term_eq]
   exact ((differentiable_fun_id.const_cpow (.inl hz)).analyticAt a).mul
-    (analyticAt_tsum_div_add (summable_coeff_and_tendsto inj_two_mul_add_one z).2
+    (analyticAt_tsum_div_add (summable_coeff_and_tendsto (f := fun k ↦ 2 * k + 1)
+      ((add_left_injective 1).comp (mul_right_injective₀ two_ne_zero)) z).2
       fun k hk ↦ absurd (by push_cast at hk; linear_combination hk) (ha k))
 
 /-- `Ci(·, z)` is analytic off `{0, −2, −4, …}`. -/
@@ -390,7 +384,7 @@ theorem analyticAt_generalizedCosIntegral_left (z : ℂ) {a : ℂ} (ha : ∀ n :
     exact analyticAt_const
   simp only [generalizedCosIntegral_def, cos_term_eq]
   exact ((differentiable_fun_id.const_cpow (.inl hz)).analyticAt a).mul
-    (analyticAt_tsum_div_add (summable_coeff_and_tendsto inj_two_mul z).2
+    (analyticAt_tsum_div_add (summable_coeff_and_tendsto (mul_right_injective₀ two_ne_zero) z).2
       fun k hk ↦ absurd (by push_cast at hk; linear_combination hk) (ha k))
 
 /-- `Si(·, z)` has a simple pole at `a = −(2n + 1)` with residue `(−1)ⁿ / (2n + 1)!`, for
@@ -400,7 +394,8 @@ theorem tendsto_mul_generalizedSinIntegral_left (n : ℕ) {z : ℂ} (hz : z ≠ 
       (𝓝 ((-1) ^ n / (2 * n + 1)!)) := by
   have e : ((2 * n + 1 : ℕ) : ℂ) = 2 * n + 1 := by push_cast; rfl
   simp only [generalizedSinIntegral_def, sin_term_eq, ← e]
-  exact tendsto_mul_cpow_mul_tsum inj_two_mul_add_one n hz
+  exact tendsto_mul_cpow_mul_tsum
+    ((add_left_injective 1).comp (mul_right_injective₀ two_ne_zero)) n hz
 
 /-- `Ci(·, z)` has a simple pole at `a = −2n` with residue `(−1)ⁿ / (2n)!`, for `z ≠ 0`. -/
 theorem tendsto_mul_generalizedCosIntegral_left (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -408,7 +403,7 @@ theorem tendsto_mul_generalizedCosIntegral_left (n : ℕ) {z : ℂ} (hz : z ≠ 
       (𝓝 ((-1) ^ n / (2 * n)!)) := by
   have e : ((2 * n : ℕ) : ℂ) = 2 * n := by push_cast; rfl
   simp only [generalizedCosIntegral_def, cos_term_eq, ← e]
-  exact tendsto_mul_cpow_mul_tsum inj_two_mul n hz
+  exact tendsto_mul_cpow_mul_tsum (mul_right_injective₀ two_ne_zero) n hz
 
 /-! ### Special values -/
 
