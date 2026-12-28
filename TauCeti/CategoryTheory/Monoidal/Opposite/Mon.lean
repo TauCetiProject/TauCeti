@@ -40,12 +40,14 @@ open scoped CategoryTheory.MonObj
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (A : C) [MonObj A]
 
 /-- The unit of `mop A` is the unit of `A`. -/
+@[simp]
 theorem unmop_one_mop : (η[mop A]).unmop = η[A] :=
   (rfl)
 
 /-- The multiplication of `mop A` is the multiplication of `A`. Here the source of `μ[mop A]` is
 written as `mop A ⊗ mop A`, whereas in Mathlib's `MonObj.mopMonObj_mul_unmop` it is `mop (A ⊗ A)`,
 so that `simp` does not apply that lemma to `μ[mop A]`. -/
+@[simp]
 theorem unmop_mul_mop : (μ[mop A]).unmop = μ[A] :=
   (rfl)
 

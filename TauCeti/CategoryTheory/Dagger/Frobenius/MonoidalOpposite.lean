@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Dagger.Frobenius
-public import TauCeti.CategoryTheory.Dagger.MonoidalOpposite
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Mon
 
 /-!
@@ -18,13 +18,14 @@ are exchanged. This exchanges the two Frobenius equations `m†m = (m ⊗ 1)(1 �
 `m†m = (1 ⊗ m)(m† ⊗ 1)`, so `mop Q` is a dagger Frobenius object of `Cᴹᵒᵖ` exactly when `Q` is a
 dagger Frobenius object of `C`.
 
-The adjoint `x* = (x† ⊗ 1) m†i` of an element `x : 𝟙_ C ⟶ Q` is not the same for `mop Q`, where it
-is `(1 ⊗ x†) m†i`.
+The adjoint `x* = (x† ⊗ 1) m†i` of an element `x : 𝟙_ C ⟶ Q` need not be the same for `mop Q`,
+where it is `(1 ⊗ x†) m†i`.
 
 ## Main declarations
 
-* `TauCeti.daggerFrobeniusObj_mop_iff`, `TauCeti.daggerFrobeniusObj_unmop_iff`: a monoid object is a
-  dagger Frobenius object exactly when its opposite is, with the corresponding instances.
+* `TauCeti.daggerFrobeniusObj_mop_iff`,
+  `CategoryTheory.MonoidalOpposite.daggerFrobeniusObj_unmop_iff`: a monoid object is a dagger
+  Frobenius object exactly when its opposite is, with the corresponding instances.
 * `CategoryTheory.MonObj.starPoint_mop`: the adjoint of an element of `mop Q`.
 -/
 
@@ -43,7 +44,7 @@ theorem CategoryTheory.MonObj.starPoint_mop {Q : C} [MonObj Q] (x : 𝟙_ C ⟶ 
     starPoint (P := mop Q) x.mop =
       (η[Q] ≫ dagger μ[Q] ≫ Q ◁ dagger x ≫ (ρ_ Q).hom).mop := by
   apply Quiver.Hom.unmop_inj
-  simp [starPoint_def, unmop_one_mop, unmop_mul_mop]
+  simp [starPoint_def]
 
 namespace TauCeti
 
@@ -53,8 +54,13 @@ variable [DaggerMonoidalCategory C]
 opposite. -/
 instance daggerFrobeniusObj_mop (Q : C) [MonObj Q] [DaggerFrobeniusObj Q] :
     DaggerFrobeniusObj (mop Q) where
-  frobenius_right := Quiver.Hom.unmop_inj (by
-    simpa [MonObj.unmop_mul_mop] using DaggerFrobeniusObj.frobenius_left Q)
+  frobenius_right := Quiver.Hom.unmop_inj (by simpa using DaggerFrobeniusObj.frobenius_left Q)
+
+end TauCeti
+
+namespace CategoryTheory.MonoidalOpposite
+
+variable [DaggerMonoidalCategory C]
 
 /-- The object of `C` underlying a dagger Frobenius object of `Cᴹᵒᵖ` is a dagger Frobenius
 object. -/
@@ -64,17 +70,23 @@ instance daggerFrobeniusObj_unmop (Q : Cᴹᵒᵖ) [MonObj Q] [DaggerFrobeniusOb
     simpa [MonObj.unmopMonObj_mul] using
       congrArg Quiver.Hom.unmop (DaggerFrobeniusObj.frobenius_left Q)
 
-/-- The opposite `mop Q` is a dagger Frobenius object exactly when `Q` is. -/
-@[simp]
-theorem daggerFrobeniusObj_mop_iff (Q : C) [MonObj Q] :
-    DaggerFrobeniusObj (mop Q) ↔ DaggerFrobeniusObj Q :=
-  ⟨fun _ => daggerFrobeniusObj_unmop (mop Q), fun _ => daggerFrobeniusObj_mop Q⟩
-
 /-- A monoid object of `Cᴹᵒᵖ` is a dagger Frobenius object exactly when its underlying object of `C`
 is. -/
 @[simp]
 theorem daggerFrobeniusObj_unmop_iff (Q : Cᴹᵒᵖ) [MonObj Q] :
     DaggerFrobeniusObj (unmop Q) ↔ DaggerFrobeniusObj Q :=
   ⟨fun _ => daggerFrobeniusObj_mop (unmop Q), fun _ => daggerFrobeniusObj_unmop Q⟩
+
+end CategoryTheory.MonoidalOpposite
+
+namespace TauCeti
+
+variable [DaggerMonoidalCategory C]
+
+/-- The opposite `mop Q` is a dagger Frobenius object exactly when `Q` is. -/
+@[simp]
+theorem daggerFrobeniusObj_mop_iff (Q : C) [MonObj Q] :
+    DaggerFrobeniusObj (mop Q) ↔ DaggerFrobeniusObj Q :=
+  ⟨fun _ => daggerFrobeniusObj_unmop (mop Q), fun _ => daggerFrobeniusObj_mop Q⟩
 
 end TauCeti
