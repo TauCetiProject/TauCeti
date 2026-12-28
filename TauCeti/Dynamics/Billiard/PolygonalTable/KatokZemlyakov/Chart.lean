@@ -276,18 +276,20 @@ namespace IsSideNhd
 
 variable {s : T.Side} {W : Set ℂ}
 
+/-- The reflection of a point of a side neighbourhood lies in the table if the point is a limit of
+points outside the table. -/
+theorem sideLineReflection_mem_of_mem_closure_compl (hW : IsSideNhd s W) {w : ℂ} (hw : w ∈ W)
+    (hwT : w ∈ closure T.carrierᶜ) : sideLineReflection s w ∈ T.carrier :=
+  T.isClosed_carrier.closure_subset <| map_mem_closure (sideLineReflection s).continuous
+    (hW.isOpen.inter_closure ⟨hw, hwT⟩) fun w' hw' => (hW.mem_or_mem w' hw'.1).resolve_left hw'.2
+
 /-- The points of the table in a side neighbourhood are interior points or points of the relative
 interior of the side. -/
 theorem mem_interior_or_mem_sideInterior (hW : IsSideNhd s W) {w : ℂ} (hw : w ∈ W)
     (hwT : w ∈ T.carrier) : w ∈ interior T.carrier ∨ w ∈ T.sideInterior s := by
   refine or_iff_not_imp_left.2 fun hwi => hW.mem_sideInterior w hw hwT ?_
-  -- There are points `w'` close to `w` outside the table, and their reflections are in the table.
-  have hcl : w ∈ closure (W ∩ T.carrierᶜ) := by
-    rw [interior_eq_compl_closure_compl, mem_compl_iff, not_not] at hwi
-    exact hW.isOpen.inter_closure ⟨hw, hwi⟩
-  refine T.isClosed_carrier.closure_subset ((map_mem_closure
-    (sideLineReflection s).continuous hcl) fun w' hw' =>
-    (hW.mem_or_mem w' hw'.1).resolve_left hw'.2)
+  rw [interior_eq_compl_closure_compl, mem_compl_iff, not_not] at hwi
+  exact hW.sideLineReflection_mem_of_mem_closure_compl hw hwi
 
 /-- A point outside the table in a side neighbourhood is the reflection of an interior point. -/
 theorem sideLineReflection_mem_interior (hW : IsSideNhd s W) {w : ℂ} (hw : w ∈ W)
@@ -402,28 +404,19 @@ private theorem sideInv_of_reflection_mem (hW : IsSideNhd s W) {w : ℂ} (hw : w
     exact congrArg _ (Subtype.ext (coe_toCarrier hw'))
 
 private theorem continuousOn_sideInv (hW : IsSideNhd s W) : ContinuousOn (sideInv g s) W := by
-  have h₁ : ContinuousOn (sideInv g s) (W ∩ T.carrier) := by
-    refine ((T.mirrorStructure.continuous_point g).comp_continuousOn
-      (continuousOn_toCarrier.mono inter_subset_right)).congr fun w hw => ?_
-    rw [sideInv, ite_eq_left hw.2, Function.comp_apply]
-  have h₂ : ContinuousOn (sideInv g s) (W ∩ sideLineReflection s ⁻¹' T.carrier) := by
-    refine ((T.mirrorStructure.continuous_point (g * T.mirrorStructure.reflection s))
-      |>.comp_continuousOn (continuousOn_toCarrier.comp
-        (sideLineReflection s).continuous.continuousOn
-        fun _ (hw : _ ∈ W ∩ _) => hw.2)).congr fun w hw => ?_
-    rw [sideInv_of_reflection_mem hW hw.1 hw.2]
-    exact congrArg _ (Subtype.ext (coe_toCarrier hw.2).symm)
-  intro w hw
-  have hcover : W ⊆ (W ∩ T.carrier) ∪ (W ∩ sideLineReflection s ⁻¹' T.carrier) := fun w hw =>
-    (hW.mem_or_mem w hw).imp (⟨hw, ·⟩) (⟨hw, ·⟩)
-  have key {A : Set ℂ} (hA : IsClosed A) (h : ContinuousOn (sideInv g s) (W ∩ A)) :
-      ContinuousWithinAt (sideInv g s) (W ∩ A) w := by
-    by_cases hwA : w ∈ A
-    · exact h w ⟨hw, hwA⟩
-    · refine continuousWithinAt_of_notMem_closure fun hcl => hwA ?_
-      exact hA.closure_subset (closure_mono inter_subset_right hcl)
-  exact ((key T.isClosed_carrier h₁).union (key (T.isClosed_carrier.preimage
-    (sideLineReflection s).continuous) h₂)).mono hcover
+  unfold sideInv
+  refine ContinuousOn.if (fun w ⟨hw, hwT⟩ => ?_) ?_ ?_
+  · -- On the frontier of the table both formulas give the same point over the side.
+    have hwT' : w ∈ T.carrier := T.isClosed_carrier.frontier_subset hwT
+    have hs := (hW.mem_interior_or_mem_sideInterior hw hwT').resolve_left hwT.2
+    rw [sideLineReflection_eq_self (T.sideInterior_subset_side s hs),
+      point_eq_point_iff_of_mem_sideInterior (by rwa [coe_toCarrier hwT'])]
+    exact ⟨rfl, .inr rfl⟩
+  · exact (T.mirrorStructure.continuous_point g).comp_continuousOn
+      (continuousOn_toCarrier.mono fun w hw => T.isClosed_carrier.closure_subset hw.2)
+  · exact (T.mirrorStructure.continuous_point _).comp_continuousOn
+      (continuousOn_toCarrier.comp (sideLineReflection s).continuous.continuousOn
+        fun _ hw => hW.sideLineReflection_mem_of_mem_closure_compl hw.1 hw.2)
 
 private theorem isOpen_sideSource (hW : IsSideNhd s W) : IsOpen (sideSource g s W) := by
   refine T.mirrorStructure.isOpen_unfolding_iff.2 fun k => ?_
