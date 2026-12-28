@@ -48,6 +48,8 @@ because `(q + 1) / 2` is divisible by `ℓ`.
 * `Ideal.ker_map_quotientMk_eq_serreElementarySubgroup_of_isLocalization_int`,
   `Ideal.ker_map_quotientMk_eq_serreElementarySubgroup_of_isLocalization_away`:
   `Γ₂(I) = Eˢ(A, I)`.
+* `Ideal.ker_map_quotientMk_span_mul_le_commutator_of_isLocalization_int`: the commutator subgroup
+  of `Γ₂(I)` contains `Γ₂((v² - 1) I)` for every unit `v ≡ 1` modulo `I`.
 * `Subgroup.exists_ker_map_quotientMk_le_of_isLocalization_int`: the congruence subgroup property.
 * `Subgroup.exists_ker_map_quotientMk_le_of_isLocalization_away`: every finite-index subgroup of
   `SL₂(ℤ[1/m])`, for `m ≠ 1, -1`, contains the principal congruence subgroup of level `k` for some
@@ -226,6 +228,33 @@ theorem ker_map_quotientMk_eq_serreElementarySubgroup_of_isLocalization_away
     exact Subsingleton.elim _ _
   obtain ⟨u, hu⟩ := TauCeti.exists_not_isOfFinOrder_of_isLocalization_away (A := A) m hm
   exact ker_map_quotientMk_eq_serreElementarySubgroup_of_isLocalization_int (.powers m) hu I
+
+/-- **Commutators in principal congruence subgroups.** Let `A` be a localization of `ℤ`, `I` an
+ideal of `A`, and `v` a unit congruent to `1` modulo `I`. The commutator subgroup of the principal
+congruence subgroup of level `I` in `SL₂(A)` contains the principal congruence subgroup of level
+`(v² - 1) I`. This level is zero if `v` has finite order. -/
+theorem ker_map_quotientMk_span_mul_le_commutator_of_isLocalization_int {A : Type*} [CommRing A]
+    (M : Submonoid ℤ) [IsLocalization M A] {I : Ideal A} {v : Aˣ} (hv : (v : A) - 1 ∈ I) :
+    (SpecialLinearGroup.map (n := Fin 2)
+        (Ideal.Quotient.mk (span {(v : A) ^ 2 - 1} * I))).ker ≤
+      ⁅(SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
+        (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker⁆ := by
+  by_cases hfin : IsOfFinOrder v
+  · have h : (v : A) ^ 2 = 1 := by
+      simpa using congrArg Units.val
+        (TauCeti.sq_eq_one_of_isOfFinOrder_of_isLocalization_int M hfin)
+    rw [h, sub_self, Ideal.span_singleton_zero, Ideal.bot_mul,
+      SpecialLinearGroup.ker_map_quotientMk_bot]
+    exact bot_le
+  have hmem : diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) v ∈
+      (SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker := by
+    have h : Units.map (Ideal.Quotient.mk I : A →* A ⧸ I) v = 1 :=
+      Units.ext (by simpa using Ideal.Quotient.eq.2 hv)
+    rw [MonoidHom.mem_ker, map_diag2nUnit, h, diag2nUnit_one]
+  have hA := ker_map_quotientMk_eq_serreElementarySubgroup_of_isLocalization_int M hfin
+  rw [hA (_ * _)]
+  nth_rw 2 [hA I]
+  exact serreElementarySubgroup_span_mul_le_commutator hmem I
 
 end Ideal
 

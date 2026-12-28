@@ -126,18 +126,9 @@ theorem tendsto_inv_visitCount_smul_sum_range (h : {n | x n = a}.Infinite) {f : 
   have hN := tendsto_visitCount_atTop h
   have hinv : Tendsto (fun n => (visitCount x a n : ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hN)
-  have hD0 (j : ℕ) : 0 ≤ D j :=
-    calc (0 : ℝ) ≤ ∑ k ∈ Ico (visitTime x a j) (visitTime x a (j + 1)), ‖f (x k)‖ :=
-          sum_nonneg fun _ _ => norm_nonneg _
-      _ = D j := sum_Ico_visitTime_eq_add_sum_excursion (exists_visitCount_of_infinite h (j + 1))
-          fun y => ‖f y‖
   -- The last, possibly incomplete, cycle is negligible: `M⁻¹ * D (M - 1) → 0`.
-  have hlast : Tendsto (fun M : ℕ => (M : ℝ)⁻¹ * D (M - 1)) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun M => mul_nonneg (by positivity) (hD0 _)) ?_
-      ((tendsto_inv_smul_of_cesaro hnorm).comp (tendsto_sub_atTop_nat 1))
-    filter_upwards [eventually_ge_atTop 2] with M hM
-    have hpos : (0 : ℝ) < (M - 1 : ℕ) := Nat.cast_pos.2 (by omega)
-    exact mul_le_mul_of_nonneg_right (inv_anti₀ hpos (by exact_mod_cast M.sub_le 1)) (hD0 _)
+  have hlast : Tendsto (fun M : ℕ => (M : ℝ)⁻¹ * D (M - 1)) atTop (𝓝 0) :=
+    tendsto_inv_smul_sub_one (tendsto_inv_smul_of_cesaro hnorm)
   have hr : Tendsto (fun n => (visitCount x a n : ℝ)⁻¹ • r n) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (hlast.comp hN)
     filter_upwards [hN.eventually_ge_atTop 1] with n hn

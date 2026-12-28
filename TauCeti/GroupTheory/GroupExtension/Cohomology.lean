@@ -371,9 +371,10 @@ namespace GroupExtension
 variable {E E' : Type*} [Group E] [Group E'] {S : GroupExtension M E G}
   {S' : GroupExtension M E' G}
 
-/-- An extension splits exactly when the class of a normalized section vanishes. -/
-theorem nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero (σ : S.Section)
-    (hσ : σ 1 = 1) (hact : S.InducesAction) :
+/-- An extension of `G` by `M` that induces the given action splits if and only if
+the factor set of a normalized section represents zero in `H²(G, M)`. -/
+theorem _root_.GroupExtension.Section.nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) :
     Nonempty S.Splitting ↔ (factorSet σ hσ hact).cohomologyClass = 0 :=
   (factorSetToGroupExtensionEquiv σ hσ hact).nonempty_splitting_iff.symm.trans
     FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero
