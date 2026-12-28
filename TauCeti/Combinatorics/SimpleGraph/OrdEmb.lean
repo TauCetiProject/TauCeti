@@ -51,6 +51,9 @@ instance : FunLike (OrdEmb A B) U V where
     congr
     exact DFunLike.coe_injective h
 
+instance : EmbeddingLike (OrdEmb A B) U V where
+  injective' f := f.toEmbedding.injective
+
 @[simp]
 theorem coe_toEmbedding (f : OrdEmb A B) : ⇑f.toEmbedding = f := (rfl)
 
@@ -62,9 +65,6 @@ theorem ext {f g : OrdEmb A B} (h : ∀ v, f v = g v) : f = g := DFunLike.ext f 
 
 /-- An ordered embedding is strictly increasing. -/
 theorem strictMono (f : OrdEmb A B) : StrictMono f := f.strictMono'
-
-/-- An ordered embedding is injective. -/
-theorem injective (f : OrdEmb A B) : Function.Injective f := f.toEmbedding.injective
 
 /-- An ordered embedding preserves and reflects adjacency. -/
 @[simp]

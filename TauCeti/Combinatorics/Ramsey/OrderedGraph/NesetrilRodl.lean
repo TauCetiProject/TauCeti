@@ -8,12 +8,14 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.OrdEmb
 import Mathlib.Basic.Finite.Prod
+import Mathlib.Basic.Finite.Sigma
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Combinatorics.SimpleGraph.Prod
 import Mathlib.Data.Finset.Sort
 import TauCeti.Combinatorics.Ramsey.OrderedGraph.PartiteLemma
 import TauCeti.Combinatorics.Ramsey.OrderEmbedding
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
 
 /-!
 # The Nešetřil–Rödl theorem for ordered graphs
@@ -30,9 +32,10 @@ a finite linear order `P`. The construction starts with disjoint copies of `B`, 
 family of increasing maps from the vertices of `B` to the levels. Then it treats the placements
 `ε` of the vertices of `A` on the levels one after the other. For each `ε` the partite lemma, for
 the part of the current graph on the levels of `ε`, gives a graph `E`, and the next graph is the
-union of one copy of the current graph for each copy of that part in `E`. In the last graph some
-copy of the first one has the property that the colour of a copy of `A` depends only on its
-placement on the levels, and a Ramsey property of the placements finds the copy of `B`.
+free amalgam (`SimpleGraph.freeAmalgam`) of `E` and one copy of the current graph for each copy of
+that part in `E`. In the last graph some copy of the first one has the property that the colour of
+a copy of `A` depends only on its placement on the levels, and a Ramsey property of the placements
+finds the copy of `B`.
 
 The construction is used twice. The first time the levels are given by the finite Ramsey theorem,
 which proves the theorem without control of cliques. The second time the levels are the vertices
@@ -52,134 +55,6 @@ public section
 namespace SimpleGraph
 
 universe u v w
-
-/-! ### The union of copies of a graph along a part of it -/
-
-section Glue
-
-variable {U W Φ : Type*} {S : Set W} {E : SimpleGraph U} {G : SimpleGraph W}
-
-/-- The copy with index `f` of the vertices of `G` in the union of `E` and copies of `G`, in which
-the part of `G` on `S` is identified with its image in `E` under the embedding `F f`. -/
-private noncomputable def glue (F : Φ → G.induce S ↪g E) (f : Φ) (w : W) : U ⊕ Φ × ↥Sᶜ :=
-  open Classical in if h : w ∈ S then .inl (F f ⟨w, h⟩) else .inr (f, ⟨w, h⟩)
-
-variable (F : Φ → G.induce S ↪g E)
-
-private theorem glue_of_mem (f : Φ) {w : W} (h : w ∈ S) : glue F f w = .inl (F f ⟨w, h⟩) :=
-  dite_eq_left h
-
-private theorem glue_of_notMem (f : Φ) {w : W} (h : w ∉ S) : glue F f w = .inr (f, ⟨w, h⟩) :=
-  dite_eq_right h
-
-private theorem glue_eq_inl_iff {f : Φ} {w : W} {u : U} :
-    glue F f w = .inl u ↔ ∃ h : w ∈ S, F f ⟨w, h⟩ = u := by
-  by_cases h : w ∈ S <;> simp [glue, h]
-
-private theorem glue_eq_inr_iff {f g : Φ} {w : W} {x : ↥Sᶜ} :
-    glue F f w = .inr (g, x) ↔ f = g ∧ w = x := by
-  by_cases h : w ∈ S
-  · simp only [glue_of_mem F f h, reduceCtorEq, false_iff, not_and]
-    rintro - rfl
-    exact x.prop h
-  · simp [glue_of_notMem F f h, Subtype.ext_iff]
-
-private theorem glue_injective (f : Φ) : Function.Injective (glue F f) := by
-  intro v w h
-  by_cases hw : w ∈ S
-  · rw [glue_of_mem F f hw, glue_eq_inl_iff] at h
-    obtain ⟨hv, h⟩ := h
-    exact congrArg Subtype.val ((F f).injective h)
-  · rw [glue_of_notMem F f hw, glue_eq_inr_iff] at h
-    exact h.2
-
-/-- The union of `E` and copies of `G`, one for each embedding `F f` of the part of `G` on `S`
-in `E`. The copies are disjoint outside `E`. -/
-private def amalgam : SimpleGraph (U ⊕ Φ × ↥Sᶜ) where
-  Adj x y := (∃ u v, E.Adj u v ∧ x = .inl u ∧ y = .inl v) ∨
-    ∃ f v w, G.Adj v w ∧ x = glue F f v ∧ y = glue F f w
-  symm := ⟨by
-    rintro x y (⟨u, v, h, hx, hy⟩ | ⟨f, v, w, h, hx, hy⟩)
-    · exact .inl ⟨v, u, h.symm, hy, hx⟩
-    · exact .inr ⟨f, w, v, h.symm, hy, hx⟩⟩
-  loopless := ⟨by
-    rintro x (⟨u, v, h, rfl, hy⟩ | ⟨f, v, w, h, rfl, hy⟩)
-    · exact h.ne (Sum.inl_injective hy)
-    · exact h.ne (glue_injective F f hy)⟩
-
-private theorem amalgam_adj_inl {u v : U} :
-    (amalgam F).Adj (.inl u) (.inl v) ↔ E.Adj u v := by
-  refine ⟨?_, fun h ↦ .inl ⟨u, v, h, rfl, rfl⟩⟩
-  rintro (⟨u', v', h, hu, hv⟩ | ⟨f, v', w', h, hu, hv⟩)
-  · rwa [Sum.inl_injective hu, Sum.inl_injective hv]
-  · obtain ⟨_, rfl⟩ := (glue_eq_inl_iff F).1 hu.symm
-    obtain ⟨_, rfl⟩ := (glue_eq_inl_iff F).1 hv.symm
-    exact (F f).map_adj_iff.2 h
-
-/-- The neighbours of a vertex outside `E` lie in the copy of `G` of that vertex. -/
-private theorem amalgam_adj_inr {f : Φ} {x : ↥Sᶜ} {y : U ⊕ Φ × ↥Sᶜ} :
-    (amalgam F).Adj (.inr (f, x)) y ↔ ∃ w, G.Adj x w ∧ y = glue F f w := by
-  constructor
-  · rintro (⟨u, v, -, h, -⟩ | ⟨g, v, w, h, hx, hy⟩)
-    · exact absurd h (by simp)
-    · obtain ⟨rfl, rfl⟩ := (glue_eq_inr_iff F).1 hx.symm
-      exact ⟨w, h, hy⟩
-  · rintro ⟨w, h, rfl⟩
-    exact .inr ⟨f, x, w, h, (glue_of_notMem F f x.prop).symm, rfl⟩
-
-private theorem amalgam_adj_glue (f : Φ) (v w : W) :
-    (amalgam F).Adj (glue F f v) (glue F f w) ↔ G.Adj v w := by
-  refine ⟨fun h ↦ ?_, fun h ↦ .inr ⟨f, v, w, h, rfl, rfl⟩⟩
-  by_cases hv : v ∈ S
-  · by_cases hw : w ∈ S
-    · rw [glue_of_mem F f hv, glue_of_mem F f hw, amalgam_adj_inl] at h
-      exact (F f).map_adj_iff.1 h
-    · rw [glue_of_notMem F f hw, adj_comm, amalgam_adj_inr] at h
-      obtain ⟨v', h, hv'⟩ := h
-      exact glue_injective F f hv' ▸ h.symm
-  · rw [glue_of_notMem F f hv, amalgam_adj_inr] at h
-    obtain ⟨w', h, hw'⟩ := h
-    exact glue_injective F f hw' ▸ h
-
-/-- The copy of `G` with index `f` in the amalgam. -/
-private noncomputable def glueEmbedding (f : Φ) : G ↪g amalgam F :=
-  ⟨⟨glue F f, glue_injective F f⟩, amalgam_adj_glue F f _ _⟩
-
-private theorem glueEmbedding_apply (f : Φ) (w : W) : glueEmbedding F f w = glue F f w := rfl
-
-/-- The copy of `E` in the amalgam. -/
-private def inlEmbedding : E ↪g amalgam F := ⟨⟨.inl, Sum.inl_injective⟩, amalgam_adj_inl F⟩
-
-private theorem inlEmbedding_apply (u : U) : inlEmbedding F u = .inl u := rfl
-
-/-- A clique of the amalgam lies in `E` or in one of the copies of `G`. -/
-private theorem cliqueFree_amalgam {n : ℕ} (hE : E.CliqueFree n) (hG : G.CliqueFree n) :
-    (amalgam F).CliqueFree n := by
-  rw [cliqueFree_iff_isEmpty_copy_top_fin] at hE hG ⊢
-  refine ⟨fun c ↦ ?_⟩
-  have hc {i j : Fin n} (hij : i ≠ j) : (amalgam F).Adj (c i) (c j) := c.toHom.map_adj hij
-  by_cases h : ∃ i f x, c i = .inr (f, x)
-  · obtain ⟨i, f, x, hi⟩ := h
-    have hex (j : Fin n) : ∃ w, c j = glue F f w := by
-      obtain rfl | hij := eq_or_ne i j
-      · exact ⟨x, hi.trans (glue_of_notMem F f x.prop).symm⟩
-      · have := hc hij
-        rw [hi, amalgam_adj_inr] at this
-        exact this.imp fun _ ↦ And.right
-    choose g hg using hex
-    let φ : completeGraph (Fin n) →g G :=
-      ⟨g, fun {i j} hij ↦ (amalgam_adj_glue F f _ _).1 (hg i ▸ hg j ▸ hc hij)⟩
-    exact hG.false ⟨φ, φ.injective_of_top_hom⟩
-  · have hex (j : Fin n) : ∃ u, c j = .inl u := by
-      cases hj : c j with
-      | inl u => exact ⟨u, rfl⟩
-      | inr x => exact absurd ⟨j, x.1, x.2, hj⟩ h
-    choose g hg using hex
-    let φ : completeGraph (Fin n) →g E :=
-      ⟨g, fun {i j} hij ↦ (amalgam_adj_inl F).1 (hg i ▸ hg j ▸ hc hij)⟩
-    exact hE.false ⟨φ, φ.injective_of_top_hom⟩
-
-end Glue
 
 /-! ### The partite construction -/
 
@@ -205,38 +80,39 @@ private theorem exists_partite_step (A : SimpleGraph V) (T : SimpleGraph P) {ε 
   obtain ⟨m, E, ρ, hE, hχ⟩ := exists_partite_forall_comp_eq A (G.induce S) δ κ
   let Φ := {f : G.induce S ↪g E // ∀ w, ρ (f w) = δ w}
   let F : Φ → G.induce S ↪g E := Subtype.val
-  let π' : Fin m ⊕ Φ × ↥Sᶜ → P := Sum.elim (ε ∘ ρ) fun x ↦ π x.2
-  have hπ' (f : Φ) (w : W) : π' (glue F f w) = π w := by
+  let π' : (Fin m ⊕ Σ _ : Φ, ↥Sᶜ) → P := Sum.elim (ε ∘ ρ) fun x ↦ π x.2
+  have hπ' (f : Φ) (w : W) : π' (freeAmalgamGlue F f w) = π w := by
     by_cases hw : w ∈ S
-    · simp [π', glue_of_mem F f hw, F, f.prop, hδ]
-    · simp [π', glue_of_notMem F f hw]
+    · simp [π', freeAmalgamGlue_of_mem F hw, F, f.prop, hδ]
+    · simp [π', freeAmalgamGlue_of_notMem F hw]
   have : Finite (G.induce S ↪g E) := .of_injective _ DFunLike.coe_injective
   have : Finite Φ := Subtype.finite
-  refine ⟨_, inferInstance, amalgam F, π', fun hA hG ↦ ?_, fun χ ↦ ?_⟩
+  refine ⟨_, inferInstance, freeAmalgam F, π', fun hA hG ↦ ?_, fun χ ↦ ?_⟩
   · subst hA
     have hle : G.induce S ≤ (T.comap ε).comap δ := fun v w h ↦ by
       rw [comap_adj, comap_adj, hδ, hδ]
       exact hG h
-    refine ⟨?_, fun n hn ↦ cliqueFree_amalgam F ((hE hle).2 n ?_) hn⟩
-    · rintro x y (⟨u, v, h, rfl, rfl⟩ | ⟨f, v, w, h, rfl, rfl⟩)
+    refine ⟨?_, fun n hn ↦ (cliqueFree_freeAmalgam_iff F).2 ⟨(hE hle).2 n ?_, fun _ ↦ hn⟩⟩
+    · intro x y hxy
+      obtain ⟨u, v, h, rfl, rfl⟩ | ⟨f, v, w, h, rfl, rfl⟩ := (freeAmalgam_adj F).1 hxy
       · exact (hE hle).1 h
       · simpa only [comap_adj, hπ'] using hG h
     · exact hn.comap (Embedding.induce S).isContained
-  · obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ ((inlEmbedding F).comp e)
-    refine ⟨glueEmbedding F ⟨f, hf⟩, fun w ↦ by rw [glueEmbedding_apply, hπ'],
+  · obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ ((freeAmalgamInl F).comp e)
+    refine ⟨freeAmalgamCopy F ⟨f, hf⟩, fun w ↦ by rw [freeAmalgamCopy_apply, hπ'],
       fun e₁ e₂ h₁ h₂ ↦ ?_⟩
     -- A copy of `A` in `G` with placement `ε` is a transversal copy in the part of `G` on `S`.
     have key (e : A ↪g G) (he : ∀ v, π (e v) = ε v) : ∃ e' : A ↪g G.induce S,
         (∀ v, δ (e' v) = v) ∧
-          (glueEmbedding F ⟨f, hf⟩).comp e = (inlEmbedding F).comp (f.comp e') := by
+          (freeAmalgamCopy F ⟨f, hf⟩).comp e = (freeAmalgamInl F).comp (f.comp e') := by
       have hS (v : V) : e v ∈ S := ⟨v, (he v).symm⟩
       let e' : A ↪g G.induce S :=
         ⟨⟨fun v ↦ ⟨e v, hS v⟩, fun v w h ↦ e.injective (congrArg Subtype.val h)⟩, e.map_adj_iff⟩
       have he' (v : V) : e' v = ⟨e v, hS v⟩ := rfl
       refine ⟨e', fun v ↦ hε (by rw [hδ, he', he]), ?_⟩
       ext v : 1
-      simp only [Embedding.coe_comp, Function.comp_apply, glueEmbedding_apply, inlEmbedding_apply,
-        glue_of_mem F _ (hS v), he', F]
+      simp only [Embedding.coe_comp, Function.comp_apply, freeAmalgamCopy_apply,
+        freeAmalgamInl_apply, freeAmalgamGlue_of_mem F (hS v), he', F]
     obtain ⟨e₁', h₁', h₁⟩ := key e₁ h₁
     obtain ⟨e₂', h₂', h₂⟩ := key e₂ h₂
     rw [h₁, h₂]
@@ -372,7 +248,7 @@ theorem exists_forall_ordEmb_comp_eq (A : SimpleGraph V) (B : SimpleGraph W) (κ
     let o := Fintype.orderIsoFinOfCardEq W rfl
     refine ⟨_, B.comap o, fun n hn ↦ hn.comap (Iso.comap o.toEquiv B).isContained, fun _ ↦
       ⟨⟨(Iso.comap o.toEquiv B).symm.toEmbedding, o.symm.strictMono⟩, fun e ↦ ?_⟩⟩
-    exact absurd (.of_injective e e.injective) hV
+    exact absurd (.of_injective e (EmbeddingLike.injective e)) hV
 
 end Ramsey
 
