@@ -108,12 +108,15 @@ section Halving
 theorem toggle_add_one_mul_mul_toggle_add_one_mem_fiberSubgroup {p : Perm (Y × ZMod 2)}
     {l r : Y → ZMod 2} (h : toggle r * p * toggle l ∈ fiberSubgroup Prod.snd) :
     toggle (r + 1) * p * toggle (l + 1) ∈ fiberSubgroup Prod.snd := by
-  rw [mem_fiberSubgroup] at h ⊢
-  intro q
-  have := h (q.1, q.2 + 1)
-  simp only [Perm.mul_apply, toggle_apply, Pi.add_apply, Pi.one_apply] at this ⊢
-  rw [← add_assoc, add_comm (l q.1), ← add_assoc, this, add_assoc, CharTwo.add_self_eq_zero,
-    add_zero]
+  -- The new product is the old one conjugated by `toggle 1`, which exchanges the two copies of `Y`.
+  have hconj : toggle (r + 1) * p * toggle (l + 1) =
+      toggle 1 * (toggle r * p * toggle l) * (toggle 1)⁻¹ := by
+    rw [add_comm r, toggle_add, toggle_add, toggle_inv]
+    simp only [mul_assoc]
+  have hnorm := (mem_normalizer_fiberSubgroup_iff (f := Prod.snd)
+    (σ := toggle (1 : Y → ZMod 2))).mpr fun a b => by simp
+  rw [hconj]
+  exact (Subgroup.mem_normalizer_iff.mp hnorm _).mp h
 
 /-- If `p` fixes a point over `y₀`, the two toggles of a halving of `p` agree at `y₀`. -/
 theorem eq_of_toggle_mul_mul_toggle_mem_fiberSubgroup {p : Perm (Y × ZMod 2)} {l r : Y → ZMod 2}

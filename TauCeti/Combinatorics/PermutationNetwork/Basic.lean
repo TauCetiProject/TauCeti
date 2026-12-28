@@ -77,9 +77,9 @@ structure IsLayer (Λ : Finset (Finset X)) : Prop where
   /-- Different switches are disjoint. -/
   pairwiseDisjoint : (Λ : Set (Finset X)).PairwiseDisjoint id
 
-namespace IsLayer
+theorem isLayer_empty : IsLayer (∅ : Finset (Finset X)) := ⟨by simp, by simp⟩
 
-theorem empty : IsLayer (∅ : Finset (Finset X)) := ⟨by simp, by simp⟩
+namespace IsLayer
 
 theorem mono {Λ' : Finset (Finset X)} (hΛ : IsLayer Λ) (h : Λ' ⊆ Λ) : IsLayer Λ' :=
   ⟨fun s hs => hΛ.card_eq_two s (h hs), hΛ.pairwiseDisjoint.subset (by exact_mod_cast h)⟩

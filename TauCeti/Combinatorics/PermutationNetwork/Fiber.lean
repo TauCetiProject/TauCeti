@@ -90,6 +90,7 @@ variable [Fintype B] [DecidableEq X] {κ : X → B}
 def fiberUnion (κ : X → B) (Λ : ∀ b, Finset (Finset {x // κ x = b})) : Finset (Finset X) :=
   Finset.univ.biUnion fun b => (Λ b).map (Finset.mapEmbedding (.subtype _)).toEmbedding
 
+@[simp]
 theorem mem_fiberUnion_iff {Λ : ∀ b, Finset (Finset {x // κ x = b})} {s : Finset X} :
     s ∈ fiberUnion κ Λ ↔ ∃ b, ∃ t ∈ Λ b, t.map (.subtype _) = s := by
   simp [fiberUnion]
