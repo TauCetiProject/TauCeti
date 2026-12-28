@@ -223,7 +223,7 @@ private theorem norm_integral_smul_sub_le (hX : Martingale X 𝓕 P) (hY : Marti
   refine (norm_add_le _ _).trans (add_le_add (norm_integral_le_of_norm_le ?_ ?_)
     (norm_integral_le_of_norm_le hN.norm
       (ae_of_all _ fun ω ↦ norm_smul_le_of_norm_le_one (hh1 ω) (N ω))))
-  · exact ((memLp_one_iff_integrable.1 (hS.mul (r := 1) hR)).const_mul _).indicator hA
+  · exact ((hS.integrable_mul hR).const_mul _).indicator hA
   filter_upwards [hXS, hYR] with ω hS hR
   refine (norm_smul_le_of_norm_le_one (hh1 ω) _).trans ?_
   obtain ⟨σ, hσ, hsum, hσm⟩ :=
@@ -246,8 +246,9 @@ variable [TopologicalSpace ι] [OrderTopology ι] [IsFiniteMeasure P]
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- Along grids of `[s, t]` which become dense, the sums of the products of the increments of a path
 without jumps and of a path of bounded variation, stopped when the variation along the grid exceeds
-a level, tend to `0` in `L¹`. The two processes need no measurability, only a domination on the
-grids. -/
+a level, have norms whose integrals tend to `0`. The two processes need no measurability, only a
+domination on the grids; when the stopped sums are a.e. strongly measurable, this is convergence to
+`0` in `L¹`. -/
 private theorem tendsto_integral_norm_sum_variationGate [CompactIccSpace ι]
     (B : E →L[ℝ] F →L[ℝ] G) (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) {s t : ι}
     (hYv : ∀ᵐ ω ∂P, BoundedVariationOn (Y · ω) (Set.Icc s t))
@@ -266,12 +267,8 @@ private theorem tendsto_integral_norm_sum_variationGate [CompactIccSpace ι]
     rw [norm_smul, Real.norm_of_nonneg (variationGate_nonneg _ c i)]
     refine (mul_le_mul_of_nonneg_left (B.le_opNorm₂ _ _) (variationGate_nonneg _ c i)).trans_eq ?_
     ring
-  have hint : Integrable (fun ω ↦ ‖B‖ * (2 * S ω * (c + 2 * R ω))) P := by
-    have h₁ := (hS.integrable (ENNReal.HolderConjugate.one_le p q)).const_mul (2 * c)
-    have h₂ := (memLp_one_iff_integrable.1 (hS.mul (r := 1) hR)).const_mul 4
-    refine ((h₁.add h₂).const_mul ‖B‖).congr (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.add_apply, Pi.mul_apply]
-    ring
+  have hint : Integrable (fun ω ↦ ‖B‖ * (2 * S ω * (c + 2 * R ω))) P :=
+    ((hS.const_mul 2).integrable_mul ((memLp_const c).add (hR.const_mul 2))).const_mul ‖B‖
   refine tendsto_integral_zero_of_dominated_convergence hint (.of_forall fun k ↦ ?_) ?_
   · filter_upwards [hXS, hYR] with ω hXω hYω
     have hY' := sum_variationGate_mul_le (b := fun j ↦ Y (u k j) ω) (C := R ω) hc (m := k + 1)
@@ -314,18 +311,18 @@ private theorem integral_smul_bilin_sub_eq_zero [CompactIccSpace ι] (hX : Marti
   -- Both processes are dominated on the grids, which have countably many points.
   obtain ⟨S, hS, hXS⟩ := hX.exists_memLp_forall_norm_le
     (hXj.mono fun _ h r _ ↦ h.continuous.continuousWithinAt) hp
-    ((ENNReal.HolderConjugate.lt_top_iff_one_lt p q).2 hq).ne (hXp t)
+    (hXp t)
   replace hXS : ∀ᵐ ω ∂P, ∀ k i, ‖X (u k i) ω‖ ≤ S ω := hXS.mono fun ω h k i ↦ h _ (hmem k i).2
   obtain ⟨R, hR, hYR⟩ := hY.exists_memLp_forall_mem_norm_le
     (Set.countable_range fun a : ℕ × ℕ ↦ u a.1 a.2) (Set.forall_mem_range.2 fun a ↦ (hmem _ _).2) hq
-    ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp).ne (hYq t)
+    (hYq t)
   replace hYR : ∀ᵐ ω ∂P, ∀ k i, ‖Y (u k i) ω‖ ≤ R ω := hYR.mono fun ω h k i ↦ h _ ⟨(k, i), rfl⟩
   let w (k : ℕ) (ω : Ω) : ℝ := ∑ j ∈ range (k + 1), ‖Y (u k (j + 1)) ω - Y (u k j) ω‖
   let W (ω : Ω) : ℝ≥0∞ := ⨆ k, ENNReal.ofReal (w k ω)
   let N (n k : ℕ) (ω : Ω) : G := ∑ i ∈ range (k + 1), variationGate (fun j ↦ Y (u k j) ω) n i •
     B (X (u k (i + 1)) ω - X (u k i) ω) (Y (u k (i + 1)) ω - Y (u k i) ω)
   have hD : Integrable (fun ω ↦ 2 * ‖B‖ * (S ω * R ω)) P :=
-    (memLp_one_iff_integrable.1 (hS.mul (r := 1) hR)).const_mul _
+    (hS.integrable_mul hR).const_mul _
   have hYm (r : ι) : StronglyMeasurable (Y r) := (hY.stronglyAdapted r).mono (𝓕.le r)
   have hWm : Measurable W := .iSup fun k ↦ ENNReal.measurable_ofReal.comp <|
     (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦ ((hYm _).sub (hYm _)).norm).measurable
