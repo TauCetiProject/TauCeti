@@ -71,6 +71,8 @@ the closure of `H`.
 
 ## Main results
 
+* `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
+  an action
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -87,6 +89,8 @@ the closure of `H`.
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field `E`
   that is the fixed field of `Gal(M/E)`, for instance with `M / E` Galois, without a Galois
   assumption on the original base
+* `IntermediateField.le_iff_fixingSubgroup_le`: if `L` is the fixed field of `Gal(M/L)`, then
+  `E ≤ L` exactly when every automorphism fixing `L` fixes `E`
 * `IntermediateField.exists_fixedField_zpowers_pow_algEquiv`: if `σ ^ r = 1`, the field fixed by
   `σ ^ r` is the whole extension, compatibly with `σ`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
@@ -147,6 +151,23 @@ public section
 
 open IntermediateField
 
+namespace FixedPoints
+
+variable {G F : Type*} [Monoid G] [Field F] [MulSemiringAction G F]
+
+/-- Membership in the fixed subfield. -/
+@[simp]
+theorem mem_subfield {x : F} : x ∈ FixedPoints.subfield G F ↔ ∀ g : G, g • x = x :=
+  -- `FixedPoints.subfield` is defined as a copy with this underlying set.
+  Iff.rfl
+
+/-- The fixed subfield has the fixed points of the action as its underlying set. -/
+@[simp, norm_cast]
+theorem coe_subfield : (FixedPoints.subfield G F : Set F) = MulAction.fixedPoints G F :=
+  (rfl)
+
+end FixedPoints
+
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
@@ -194,6 +215,14 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGaloisGroup Gal
     obtain ⟨y, rfl⟩ := IsGaloisGroup.isInvariant (G := Gal(M/E)).isInvariant (A := E) x hfixed
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
+
+/-- **Inclusions of intermediate fields are detected by automorphisms.** If `L` is the fixed field
+of `Gal(M/L)`, then `E ≤ L` exactly when every automorphism of `M` over `K` fixing `L` pointwise
+also fixes `E` pointwise. This holds if `M / L` is Galois, and also if `M` is algebraically closed
+and `L` is perfect, for instance for all subfields of `ℂ`. -/
+theorem le_iff_fixingSubgroup_le {E L : IntermediateField K M} [IsGaloisGroup Gal(M/L) L M] :
+    E ≤ L ↔ L.fixingSubgroup ≤ E.fixingSubgroup := by
+  rw [← le_fixedField_iff_le_fixingSubgroup, fixedField_fixingSubgroup]
 
 /-- If `K` is the fixed field of `Gal(M/K)`, for instance if `M / K` is Galois, an intermediate
 field is fixed by every automorphism exactly when it is `⊥`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic

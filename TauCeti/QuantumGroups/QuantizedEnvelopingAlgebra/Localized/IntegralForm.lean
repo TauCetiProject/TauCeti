@@ -106,13 +106,13 @@ theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParam
   · intro i m
     rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
       mapRingHom_e, ← algebraMap_parameter_eq_laurentParameter K]
-    exact ((localizedForm D K).toSubmodule.quantumDividedPower_mem_iff
-      (K := K) (D.symmetrizer_pos i) _ m).mpr (pow_mem (e_mem_localizedForm D K i) m)
+    exact (localizedForm D K).quantumDividedPower_mem_of_parameter_pow
+      (e_mem_localizedForm D K i) _ m
   · intro i m
     rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
       mapRingHom_f, ← algebraMap_parameter_eq_laurentParameter K]
-    exact ((localizedForm D K).toSubmodule.quantumDividedPower_mem_iff
-      (K := K) (D.symmetrizer_pos i) _ m).mpr (pow_mem (f_mem_localizedForm D K i) m)
+    exact (localizedForm D K).quantumDividedPower_mem_of_parameter_pow
+      (f_mem_localizedForm D K i) _ m
   · intro y; simp
   · intro i m
     rw [simpleToralBinomial_def]

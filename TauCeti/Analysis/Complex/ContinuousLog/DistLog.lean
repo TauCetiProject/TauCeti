@@ -52,6 +52,9 @@ containing `0`, is uniqueness of lifts (`IsCoveringMap.eqOn_of_comp_eqOn`).
   `f i ^ k i`, with `k i ≠ 0` eventually, converge locally uniformly to a function `φ` without zeros
   and `j i / k i → c`, then `f i ^ j i → exp (c * distLog φ)` pointwise. The functions `f i` may
   have zeros.
+* `TauCeti.tendsto_natCast_mul_sub_one_distLog`: for the same `f i`, if the powers `f i ^ k i`, with
+  `k i → ∞`, converge locally uniformly to a function `φ` without zeros, then
+  `k i * (f i - 1) → distLog φ` pointwise.
 * `ContinuousOn.mul_norm_one_sub_pow_le`: for `φ` continuous between `0` and `T` with `φ 0 = 1` and
   `‖φ T‖ ≤ 1`, if `φ ^ k` stays within `1/2` of `1` between `0` and `T`, then
   `k ‖1 - φ T ^ j‖ ≤ 3/2 j ‖1 - φ T ^ k‖` for every `j`.
@@ -166,6 +169,21 @@ theorem eqOn_distLog (hφ : Continuous φ) (h0 : φ 0 = 1) (hne : ∀ t, φ t �
 
 section Algebra
 
+/-- The distinguished logarithm of an inverse is the negative of the distinguished logarithm. This
+holds also for the junk value `0`. -/
+@[simp]
+theorem distLog_inv (φ : ℝ → ℂ) : distLog φ⁻¹ = -distLog φ := by
+  by_cases h : ∃ ψ : ℝ → ℂ, Continuous ψ ∧ ψ 0 = 0 ∧ ∀ t, cexp (ψ t) = φ t
+  · obtain ⟨ψ, hψ, hψ0, hψφ⟩ := h
+    obtain rfl : (fun t ↦ cexp (ψ t)) = φ := funext hψφ
+    have hinv : (fun t ↦ cexp (ψ t))⁻¹ = fun t ↦ cexp ((-ψ) t) := by
+      ext t
+      simp [exp_neg]
+    rw [hinv, distLog_cexp hψ hψ0, distLog_cexp hψ.neg (by simp [hψ0])]
+  · rw [distLog_of_not_exists h, neg_zero]
+    exact distLog_of_not_exists fun ⟨ψ, hψ, hψ0, hψφ⟩ ↦
+      h ⟨-ψ, hψ.neg, by simp [hψ0], fun t ↦ by simp [exp_neg, hψφ]⟩
+
 variable (hφ : Continuous φ) (h0 : φ 0 = 1) (hne : ∀ t, φ t ≠ 0)
 include hφ h0 hne
 
@@ -176,17 +194,11 @@ theorem distLog_mul (hχ : Continuous χ) (hχ0 : χ 0 = 1) (hχne : ∀ t, χ t
     ⟨(continuous_distLog hφ h0 hne).add (continuous_distLog hχ hχ0 hχne), by simp, fun t ↦ by
       simp [exp_add, cexp_distLog hφ h0 hne, cexp_distLog hχ hχ0 hχne]⟩
 
-/-- The distinguished logarithm of an inverse is the negative of the distinguished logarithm. -/
-theorem distLog_inv : distLog φ⁻¹ = -distLog φ :=
-  (distLog_eq_iff (hφ.inv₀ hne) (by simp [h0]) fun t ↦ inv_ne_zero (hne t)).2
-    ⟨(continuous_distLog hφ h0 hne).neg, by simp, fun t ↦ by
-      simp [exp_neg, cexp_distLog hφ h0 hne]⟩
-
 /-- The distinguished logarithm of a quotient is the difference of the distinguished logarithms. -/
 theorem distLog_div (hχ : Continuous χ) (hχ0 : χ 0 = 1) (hχne : ∀ t, χ t ≠ 0) :
     distLog (φ / χ) = distLog φ - distLog χ := by
   rw [div_eq_mul_inv, distLog_mul hφ h0 hne (hχ.inv₀ hχne) (by simp [hχ0])
-    (fun t ↦ inv_ne_zero (hχne t)), distLog_inv hχ hχ0 hχne, sub_eq_add_neg]
+    (fun t ↦ inv_ne_zero (hχne t)), distLog_inv, sub_eq_add_neg]
 
 /-- The distinguished logarithm of a power is the corresponding multiple of the distinguished
 logarithm. -/
@@ -372,6 +384,34 @@ theorem tendsto_pow_cexp_mul_distLog {ι : Type*} {l : Filter ι} {f : ι → �
   filter_upwards [hLf, hk] with i hi hki
   push_cast
   rw [← hi, ← exp_natCast_mul, ← mul_assoc, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hki)]
+
+/-- **Scaled increments from a locally uniform limit of powers.** Let the `f i` be continuous with
+`f i 0 = 1`, and let the powers `f i ^ k i`, with `k i → ∞`, converge locally uniformly to a
+function `φ` without zeros. Then `k i * (f i - 1)` converges pointwise to `distLog φ`. The functions
+`f i` may have zeros. -/
+theorem tendsto_natCast_mul_sub_one_distLog {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℂ}
+    {φ : ℝ → ℂ} (hf : ∀ i, Continuous (f i)) (h0 : ∀ i, f i 0 = 1) (hne : ∀ t, φ t ≠ 0)
+    {k : ι → ℕ} (h : TendstoLocallyUniformly (fun i ↦ f i ^ k i) φ l) (hk : Tendsto k l atTop)
+    (t : ℝ) : Tendsto (fun i ↦ k i * (f i t - 1)) l (𝓝 (distLog φ t)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hφ : Continuous φ := h.continuous (Frequently.of_forall fun i ↦ (hf i).pow _)
+  have hk0 := hk.eventually_ne_atTop 0
+  obtain ⟨L, hLf, hL⟩ := exists_tendsto_mul_distLog hf h0 hφ hne h hk0 t
+  have hk' : Tendsto (fun i ↦ (k i : ℝ)⁻¹) l (𝓝 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.comp hk
+  -- `L i = (k i)⁻¹ (k i L i)` tends to `0`, and the derivative of `exp` at `0` is `1`.
+  have hL0 : Tendsto L l (𝓝 0) := by
+    have := hk'.ofReal.mul hL
+    simp only [ofReal_zero, zero_mul] at this
+    refine this.congr' (hk0.mono fun i hi ↦ ?_)
+    push_cast
+    exact inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hi) _
+  have hlim := (hasDerivAt_exp 0).hasDerivWithinAt.hasFDerivWithinAt.lim (s := univ)
+    (c := fun i ↦ (k i : ℂ)) hL0 (.of_forall fun _ ↦ mem_univ _) hL
+  simp only [zero_add, exp_zero, smul_eq_mul, ContinuousLinearMap.toSpanSingleton_apply,
+    mul_one] at hlim
+  exact hlim.congr' (hLf.mono fun i hi ↦ by rw [hi])
 
 /-! ### Comparison of powers -/
 

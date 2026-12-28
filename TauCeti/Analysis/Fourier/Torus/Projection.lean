@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.UnitCube
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # The projection from Euclidean space onto the torus
@@ -119,6 +120,13 @@ theorem proj_apply (v : EuclideanSpace ℝ d) (i : d) : proj v i = (v i : UnitAd
 theorem proj_eq_coe (x : EuclideanSpace ℝ d) :
     proj x = fun i ↦ (x i : UnitAddCircle) :=
   funext (proj_apply x)
+
+/-- A function on the torus is continuous exactly when its lift through the projection is. -/
+theorem continuous_comp_proj_iff {X : Type*} [TopologicalSpace X] {f : UnitAddTorus d → X} :
+    Continuous (fun x ↦ f (proj x)) ↔ Continuous f :=
+  ⟨fun hf ↦ continuous_comp_coe_iff.1 <| by
+      simpa only [Function.comp_def, proj_eq_coe] using hf.comp (PiLp.continuous_toLp 2 _),
+    fun hf ↦ hf.comp proj.continuous⟩
 
 /-- The kernel of the projection is the lattice `ℤᵈ`. -/
 theorem proj_eq_zero_iff {v : EuclideanSpace ℝ d} :

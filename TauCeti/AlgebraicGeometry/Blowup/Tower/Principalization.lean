@@ -70,7 +70,7 @@ effective Cartier (`TauCeti.AlgebraicGeometry.BlowupTower.isEffectiveCartier_com
   factorization*, Publ. Math. IHÉS 36 (1969), Lemma 21.2.
 * C. Huneke, I. Swanson, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge University Press, 2006, Chapter 14.
-* [The Stacks Project, Lemma 54.4.3](https://stacks.math.columbia.edu/tag/0C5H), principalization
+* [The Stacks Project, Lemma 54.4.1](https://stacks.math.columbia.edu/tag/0AHH), principalization
   on regular surfaces.
 * [The Stacks Project, Lemma 54.17.1](https://stacks.math.columbia.edu/tag/0C5R), factoring
   modifications via principalization.

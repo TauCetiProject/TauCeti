@@ -166,13 +166,14 @@ theorem isUnit_one_sub_parameter_pow_inv {n : ℕ} (hn : 0 < n) :
   rw [h]
   exact (Units.isUnit _).mul (isUnit_parameter_pow_sub_one hn)
 
-/-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
-theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Field K]
+/-- Any map from the coefficient ring to a nontrivial semiring sends its parameter to a generic
+one. -/
+theorem isGenericQuantumParameter_apply_parameter {K F : Type*} [Semiring K] [Nontrivial K]
     [FunLike F SerreCoefficientRing K] [RingHomClass F SerreCoefficientRing K] (f : F) :
     IsGenericQuantumParameter (f (parameter : SerreCoefficientRing)) :=
-  isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn =>
-    sub_ne_zero.mp (by simpa only [map_sub, map_pow, map_one] using
-      ((isUnit_parameter_pow_sub_one hn).map f).ne_zero)⟩
+  isGenericQuantumParameter_iff.mpr ⟨(parameter.isUnit.map f).ne_zero, fun n hn h =>
+    ((isUnit_parameter_pow_sub_one hn).map f).ne_zero (by
+      rw [sub_eq_add_neg, map_add, map_pow, h, ← map_one f, ← map_add, add_neg_cancel, map_zero])⟩
 
 private theorem isUnit_aeval_denominator {K : Type*} [Field K] {q : K}
     (hq : IsGenericQuantumParameter q) (s : serreCoefficientDenominators) :
@@ -318,6 +319,21 @@ theorem _root_.Submodule.quantumDividedPower_mem_iff
     ← (isUnit_laurentEval_laurentQuantumFactorial hd n).unit_spec, ← map_units_inv,
     algebraMap_smul]
   exact S.smul_mem_iff_of_isUnit (Units.isUnit _)
+
+/-- A subalgebra over the localized coefficient ring contains the quantum divided powers of its
+elements at every power `v ^ d`. For `d > 0` the quantum factorials there are units. For `d = 0` the
+divided powers of positive exponent are zero, because `[1] = 0` at the parameter `1`. -/
+theorem _root_.Subalgebra.quantumDividedPower_mem_of_parameter_pow {K A : Type*} [Field K]
+    [Algebra SerreCoefficientRing K] [Semiring A] [Algebra K A] [Algebra SerreCoefficientRing A]
+    [IsScalarTower SerreCoefficientRing K A] (S : Subalgebra SerreCoefficientRing A) {x : A}
+    (hx : x ∈ S) (d n : ℕ) :
+    quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)
+      x n ∈ S := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · cases n with
+    | zero => rw [quantumDividedPower_zero]; exact S.one_mem
+    | succ n => simp [quantumDividedPower_def, quantumFactorial_def, quantumInteger_def]
+  exact (S.toSubmodule.quantumDividedPower_mem_iff (K := K) hd x n).mpr (S.pow_mem hx n)
 
 end SerreCoefficientRing
 
