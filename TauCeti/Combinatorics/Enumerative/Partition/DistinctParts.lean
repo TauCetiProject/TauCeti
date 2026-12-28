@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Complex.Taylor.FormalIdentity
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
