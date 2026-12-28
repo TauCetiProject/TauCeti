@@ -38,6 +38,7 @@ of `GL₂(𝔸_f)` (`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Congruenc
 These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 (`Matrix.GeneralLinearGroup.mem_range_map_val_iff`,
 `IsIdempotentElem.cutGL_mem_range_map_val`, `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
+`Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul`,
 `Matrix.GeneralLinearGroup.mem_map_map_val_iff`) and for an open embedding
 (`Topology.IsOpenEmbedding.generalLinearGroup_map`).
 
@@ -54,6 +55,9 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
+* `IsDedekindDomain.FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul`: if
+  `g = B k` with `k ∈ GL_n(Ô)`, a vector has integral coordinates in `g` exactly when its
+  coordinates in `B` are integral.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mul_mem_integralAdeles_iff`: multiplying a rectangular
   matrix on the right by a matrix of `GL_n(Ô)` keeps it integral, and only then.
 * `IsDedekindDomain.FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL`: a matrix
@@ -221,6 +225,15 @@ theorem forall_mulVec_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]}
     (∀ i, ((g : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
       ∀ i, v i ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.forall_mulVec_mem_iff hg
+
+/-- If `g = B k` with `k ∈ GL_n(Ô)`, a finite adelic vector has integral coordinates in `g`
+exactly when its coordinates in `B` are integral. -/
+theorem forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul {g k : GL ι 𝔸ᶠ[R, K]}
+    {B : Matrix ι ι 𝔸ᶠ[R, K]} (hk : k ∈ (integralGL K ι).range)
+    (h : (g : Matrix ι ι 𝔸ᶠ[R, K]) = B * k) {v : ι → 𝔸ᶠ[R, K]} :
+    (∀ i, ((↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
+      ∀ i, (B⁻¹ *ᵥ v) i ∈ integralAdeles R K :=
+  Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul hk h
 
 /-- **Integral matrices preserve integral matrices, on the right.** For `g ∈ GL_n(Ô)` and a
 rectangular matrix `M`, the product `M g` is integral exactly when `M` is. -/

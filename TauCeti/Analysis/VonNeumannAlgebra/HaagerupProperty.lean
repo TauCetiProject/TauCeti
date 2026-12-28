@@ -10,8 +10,8 @@ public import TauCeti.Analysis.CStarAlgebra.TracialFunctional
 public import TauCeti.Analysis.VonNeumannAlgebra.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.InnerProductSpace.Schmidt
+import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!
 # Haagerup approximation of a von Neumann algebra
@@ -152,16 +152,10 @@ theorem hasHaagerupApproximation_iff_exists_tendsto_gnsMap :
   classical
   constructor
   · intro h
-    choose φ hφ hdist using fun i : Finset M.toStarSubalgebra × ℕ ↦
-      h i.1 (1 / ((i.2 : ℝ) + 1)) (by positivity)
-    refine ⟨φ, hφ, (CompletelyPositiveMap.tendsto_gnsMap_apply_iff φ τ
-      (fun i ↦ (hφ i).map_one_le) (fun i ↦ (hφ i).apply_le)).mpr ?_⟩
-    intro a
-    refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-    obtain ⟨n, hn⟩ := eventually_atTop.1
-      (tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds hε))
-    exact eventually_atTop.2 ⟨({a}, n), fun i hi ↦
-      (hdist i a (hi.1 (Finset.mem_singleton_self a))).trans (hn _ hi.2)⟩
+    obtain ⟨φ, hφ, hlim⟩ := TauCeti.exists_net_tendsto_of_forall_finset_dist_lt
+      (p := M.IsHaagerupApproximant τ) (F := fun a φ ↦ τ.toGNS (φ a)) (x := τ.toGNS) h
+    exact ⟨φ, hφ, (CompletelyPositiveMap.tendsto_gnsMap_apply_iff φ τ
+      (fun i ↦ (hφ i).map_one_le) (fun i ↦ (hφ i).apply_le)).mpr hlim⟩
   · rintro ⟨φ, hφ, hlim⟩
     exact .of_tendsto hφ ((CompletelyPositiveMap.tendsto_gnsMap_apply_iff φ τ
       (fun i ↦ (hφ i).map_one_le) (fun i ↦ (hφ i).apply_le)).mp hlim)
