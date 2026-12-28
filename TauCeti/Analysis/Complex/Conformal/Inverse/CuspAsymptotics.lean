@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.GammaRadius
-public import TauCeti.Analysis.Complex.Conformal.Inverse.RootsCover
+public import TauCeti.Analysis.Complex.Conformal.Inverse.RootsCover.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basic
 import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.Analysis.Normed.Ring.Basic
