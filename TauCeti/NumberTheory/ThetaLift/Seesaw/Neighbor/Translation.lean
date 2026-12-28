@@ -11,24 +11,24 @@ public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
 /-!
 # The residue translation of a pair of edges
 
-Fix a CM field `E`, a prime `N`, a finite set `P` of places of `E` holding one place of each
-conjugate pair above `N`, and a finite adele `ν`. For a double lift `X → X' → X''` the sum
-`X⁻ ⊕ X''` of the two outer definite spaces has basis `PairIndex X X''`, with marked last
-vectors `PairIndex.lastSource` and `PairIndex.lastTarget`, and a matrix on `Hom(X', X⁻ ⊕ X'')`
-has rows indexed by `PairIndex X X''` and columns by `X'`.
+Fix a CM field `E`, a natural number `N`, a finite set `P` of finite places of `E`, and a finite
+adele `ν`. For a double lift `X → X' → X''` the sum `X⁻ ⊕ X''` of the two outer definite spaces
+has basis `PairIndex X X''`, with marked last vectors `PairIndex.lastSource` and
+`PairIndex.lastTarget`, and a matrix on `Hom(X', X⁻ ⊕ X'')` has rows indexed by `PairIndex X X''`
+and columns by `X'`.
 
 For a family of residues `y : X' → P → ZMod N`, the **residue translation**
-`TauCeti.ThetaLift.neighborTranslation X X'' ν y` is the such matrix whose column `j` has
+`TauCeti.ThetaLift.neighborTranslation X X'' ν y` is the matrix whose column `j` has
 `ν · conj (y_j / N)` in the row of the last source vector, `- conj (y_j / N)` in the row of the
 last target vector and `0` in every other row (`y_j / N = TauCeti.residueOverN P N (y j)` is the
 finite adele that is `(y_j)_w / N` at each place `w` of `P` and `0` elsewhere). The entries of a
-column are thus supported within the places conjugate to those of `P`, which lie above `N`.
+column are thus supported within the places conjugate to those of `P`.
 
 In the intended application — a split prime `N` with `P` holding one place of each conjugate pair
 above `N`, and `ν` a unit of norm `-1` — these translation vectors represent the cosets of the
 neighbour lattice of `TauCeti.ThetaLift.neighborMatrix` modulo its integral points. Here only the
-matrix, its entries and the support of its columns are treated, and the lemmas below do not need
-that condition.
+matrix, its entries and the support of its columns are treated, and the declarations below do not
+need those conditions.
 
 ## Main definitions
 
@@ -112,9 +112,8 @@ theorem neighborTranslation_apply_inr_inl (ν : 𝔸ᶠ[E]) (y : X' → P → ZM
 
 variable {X X''}
 
-/-- Every entry of `neighborTranslation X X'' ν y` vanishes at a place `w` whose conjugate is not
-in `P`: the nonzero entries are multiples of `conj (y_j / N)`, which is supported at the places
-conjugate to those of `P`. -/
+/-- Every entry of `neighborTranslation X X'' ν y` vanishes at every place `w` whose conjugate is
+not in `P`. -/
 @[simp]
 theorem neighborTranslation_apply_eq_zero_of_conjPlace_notMem (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     (i : PairIndex X X'' × X') {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ∉ P) :
@@ -128,9 +127,8 @@ theorem neighborTranslation_apply_eq_zero_of_conjPlace_notMem (ν : 𝔸ᶠ[E]) 
   · rw [neighborTranslation_apply_lastTarget, FiniteAdeleRing.neg_apply,
       star_residueOverN_apply_of_notMem _ hw, neg_zero]
 
-/-- The conjugate of each entry of `neighborTranslation X X'' ν y` vanishes at a place `w` outside
-`P`: since `w ∉ P`, the conjugate place `w.conjPlace` lies outside the conjugates of `P`, so the
-original entry vanishes at `w.conjPlace`, and hence its conjugate vanishes at `w`. -/
+/-- The conjugate of each entry of `neighborTranslation X X'' ν y` vanishes at every place `w`
+outside `P`. -/
 @[simp]
 theorem star_neighborTranslation_apply_eq_zero_of_notMem (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     (i : PairIndex X X'' × X') {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ P) :
@@ -143,8 +141,7 @@ theorem star_neighborTranslation_apply_eq_zero_of_notMem (ν : 𝔸ᶠ[E]) (y : 
 variable [Fintype X] [Fintype X'] [Fintype X'']
 
 /-- The conjugate of `neighborTranslation X X'' ν y`, viewed as a vector indexed by row-column
-pairs, is orthogonal to every such vector `x` that vanishes at the places of `P`: the conjugate
-entries are supported within `P`, where `x` vanishes. -/
+pairs, is orthogonal to every such vector `x` that vanishes at the places of `P`. -/
 theorem star_neighborTranslation_dotProduct_eq_zero (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     {x : PairIndex X X'' × X' → 𝔸ᶠ[E]} (hx : ∀ i, ∀ w ∈ P, x i w = 0) :
     star (neighborTranslation X X'' ν y) ⬝ᵥ x = 0 := by
