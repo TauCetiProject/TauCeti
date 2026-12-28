@@ -32,7 +32,7 @@ parametrized by the two stopped unit directions and a real number. -/
 theorem productStop_eq_union (s : Set E) (t : Set F) :
     productStop s t =
       (Metric.sphere 0 1 ∩ s) ×ˢ {0} ∪ {0} ×ˢ (Metric.sphere 0 1 ∩ t) ∪
-        mixedDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ) := by
+        prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ) := by
   rw [← productStop_empty_right, ← productStop_empty_left]
   refine Subset.antisymm ?_ (union_subset (union_subset
     (productStop_mono Subset.rfl (empty_subset _))
@@ -43,7 +43,7 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
     · exact .inl (.inr (mem_productStop.mpr ⟨h, mem_relativeSkeleton.mpr (.inl hx), ht⟩))
     by_cases hy : y = 0
     · exact .inl (.inl (mem_productStop.mpr ⟨h, hs, mem_relativeSkeleton.mpr (.inl hy)⟩))
-    refine .inr ⟨_, ?_, (mixedDirection_normalize x y).trans
+    refine .inr ⟨_, ?_, (prodDirection_normalize x y).trans
       (normalize_eq_self_of_norm_eq_one h)⟩
     exact ⟨⟨by simp [norm_normalize hx], (mem_relativeSkeleton.mp hs).resolve_left hx⟩,
       ⟨by simp [norm_normalize hy], (mem_relativeSkeleton.mp ht).resolve_left hy⟩, trivial⟩
@@ -55,7 +55,7 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
       rw [relativeSkeleton_productStop, mem_prod, smul_mem_relativeSkeleton_iff (exp_pos r),
         mem_relativeSkeleton_iff_of_norm_eq_one hx, mem_relativeSkeleton_iff_of_norm_eq_one hy]
       exact ⟨hs, ht⟩
-    rw [mixedDirection_def]
+    rw [prodDirection_def]
     exact (mem_relativeSkeleton.mp hm).resolve_left hn
 
 end TauCeti.Radial
