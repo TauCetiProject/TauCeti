@@ -62,11 +62,14 @@ namespace TauCeti
 
 namespace CStarInductiveLimit
 
-open NonUnitalStarRingHom (ofClass)
+open NonUnitalStarAlgHom (ofClass)
 
 variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι → Type*}
-  [∀ i, NonUnitalCStarAlgebra (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[ℂ] A j}
-  [DirectedSystem A (f · · ·)] {B : Type*} [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
+  [∀ i, NonUnitalCStarAlgebra (A i)] {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
+  [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
+  [∀ i j (h : i ≤ j), NonUnitalAlgHomClass (T h) ℂ (A i) (A j)]
+  [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)] {B : Type*}
+  [NonUnitalCStarAlgebra B] {g : ∀ i, A i →⋆ₙₐ[ℂ] B}
 
 variable (hg : ∀ i j h a, g j (f i j h a) = g i a) (hg₀ : ∀ i a, g i a = 0 → of A f i a = 0)
   (hd : Dense (⋃ i, Set.range (g i)))
@@ -77,9 +80,9 @@ include hg hg₀ hd in
 private theorem projectionKZero_mapEquiv_unitizationEquiv_map_of (i : ι)
     (y : ProjectionKZero (Unitization ℂ (A i))) :
     ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv
-        (ProjectionKZero.map (ofClass (of (fun i ↦ Unitization ℂ (A i))
-          (fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom) i)) y) =
-      ProjectionKZero.map (ofClass (Unitization.starMap (g i))) y := by
+        (ProjectionKZero.map (NonUnitalStarRingHom.ofClass (of (fun i ↦ Unitization ℂ (A i))
+          (fun i j h ↦ (Unitization.starMap (ofClass (f i j h))).toNonUnitalStarAlgHom) i)) y) =
+      ProjectionKZero.map (NonUnitalStarRingHom.ofClass (Unitization.starMap (g i))) y := by
   rw [ProjectionKZero.mapEquiv_apply, ProjectionKZero.map_map]
   congr 2
   ext1 a
@@ -91,7 +94,8 @@ theorem exists_unitizationKZero_map_eq (x : UnitizationKZero ℂ B) :
     ∃ i, ∃ y : UnitizationKZero ℂ (A i), UnitizationKZero.map (g i) y = x := by
   obtain ⟨i, y, hy⟩ := exists_projectionKZero_map_of_eq
     ((ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv).symm x)
-  have h : ProjectionKZero.map (ofClass (Unitization.starMap (g i))) y = x := by
+  have h :
+      ProjectionKZero.map (NonUnitalStarRingHom.ofClass (Unitization.starMap (g i))) y = x := by
     rw [AddEquiv.eq_symm_apply, projectionKZero_mapEquiv_unitizationEquiv_map_of] at hy
     exact hy
   refine ⟨i, ⟨y, ?_⟩, Subtype.ext ((UnitizationKZero.coe_map _ _).trans h)⟩
@@ -103,10 +107,10 @@ include hg hg₀ hd in
 a later stage. -/
 theorem exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero {i : ι}
     {y : UnitizationKZero ℂ (A i)} (hy : UnitizationKZero.map (g i) y = 0) :
-    ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (f i j h) y = 0 := by
+    ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (ofClass (f i j h)) y = 0 := by
   obtain ⟨j, hij, hj⟩ := exists_projectionKZero_map_f_eq_zero_of_map_of_eq_zero
     (A := fun i ↦ Unitization ℂ (A i))
-    (f := fun i j h ↦ (Unitization.starMap (f i j h)).toNonUnitalStarAlgHom)
+    (f := fun i j h ↦ (Unitization.starMap (ofClass (f i j h))).toNonUnitalStarAlgHom)
     (i := i) (y := (y : ProjectionKZero (Unitization ℂ (A i)))) <| by
       refine (injective_iff_map_eq_zero _).1
         (ProjectionKZero.mapEquiv (unitizationEquiv hg hg₀ hd).toStarRingEquiv).injective _ ?_
@@ -126,7 +130,7 @@ theorem exists_unitizationKZero_map_of_eq
 vanishes in `K₀` of the limit vanishes in a later stage. -/
 theorem exists_unitizationKZero_map_f_eq_zero_of_map_of_eq_zero {i : ι}
     {y : UnitizationKZero ℂ (A i)} (hy : UnitizationKZero.map (of A f i) y = 0) :
-    ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (f i j h) y = 0 :=
+    ∃ j, ∃ h : i ≤ j, UnitizationKZero.map (ofClass (f i j h)) y = 0 :=
   exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero (fun _ _ h a ↦ of_f h a)
     (fun _ _ h ↦ h) (dense_iUnion_range_of A f) hy
 
@@ -156,7 +160,7 @@ theorem unitizationKZero_map_bijective_of_forall {C : Type*} [NonUnitalCStarAlge
     congr 2
     ext a
     refine hinj j ?_
-    rw [NonUnitalStarAlgHom.comp_apply, hg]
+    rw [NonUnitalStarAlgHom.comp_apply, NonUnitalStarAlgHom.coe_ofClass, hg]
     exact (DFunLike.congr_fun (hc j) a).trans (DFunLike.congr_fun (hc i) a).symm
   · intro x
     obtain ⟨i, y, rfl⟩ := exists_unitizationKZero_map_eq hg hg₀ hd x
@@ -173,17 +177,17 @@ variable (A f) in
 by the connecting maps. -/
 def unitizationKZeroSystem (i j : ι) (h : i ≤ j) :
     UnitizationKZero ℂ (A i) →+ UnitizationKZero ℂ (A j) :=
-  UnitizationKZero.map (f i j h)
+  UnitizationKZero.map (ofClass (f i j h))
 
 omit [IsDirectedOrder ι] [Nonempty ι] [DirectedSystem A (f · · ·)] in
 theorem unitizationKZeroSystem_apply {i j : ι} (h : i ≤ j) (y : UnitizationKZero ℂ (A i)) :
-    unitizationKZeroSystem A f i j h y = UnitizationKZero.map (f i j h) y :=
+    unitizationKZeroSystem A f i j h y = UnitizationKZero.map (ofClass (f i j h)) y :=
   (rfl)
 
 /-- The maps induced on `K₀` by the canonical maps are compatible with the connecting maps. -/
 @[simp]
 theorem unitizationKZero_map_of_map_f {i j : ι} (hij : i ≤ j) (y : UnitizationKZero ℂ (A i)) :
-    UnitizationKZero.map (of A f j) (UnitizationKZero.map (f i j hij) y) =
+    UnitizationKZero.map (of A f j) (UnitizationKZero.map (ofClass (f i j hij)) y) =
       UnitizationKZero.map (of A f i) y := by
   rw [UnitizationKZero.map_map]
   congr 2
@@ -194,8 +198,8 @@ omit [IsDirectedOrder ι] [Nonempty ι] in
 @[simp]
 theorem unitizationKZero_map_f_map_f {i j k : ι} (hij : i ≤ j) (hjk : j ≤ k)
     (y : UnitizationKZero ℂ (A i)) :
-    UnitizationKZero.map (f j k hjk) (UnitizationKZero.map (f i j hij) y) =
-      UnitizationKZero.map (f i k (hij.trans hjk)) y := by
+    UnitizationKZero.map (ofClass (f j k hjk)) (UnitizationKZero.map (ofClass (f i j hij)) y) =
+      UnitizationKZero.map (ofClass (f i k (hij.trans hjk))) y := by
   rw [UnitizationKZero.map_map]
   congr 2
   exact NonUnitalStarAlgHom.ext (DirectedSystem.map_map' f hij hjk)
@@ -205,7 +209,7 @@ omit [IsDirectedOrder ι] [Nonempty ι] in
 instance directedSystem_unitizationKZeroSystem :
     DirectedSystem (fun i ↦ UnitizationKZero ℂ (A i)) (unitizationKZeroSystem A f · · ·) where
   map_self i y := by
-    have h : f i i le_rfl = NonUnitalStarAlgHom.id ℂ (A i) :=
+    have h : ofClass (f i i le_rfl) = NonUnitalStarAlgHom.id ℂ (A i) :=
       NonUnitalStarAlgHom.ext fun a ↦ DirectedSystem.map_self' f a
     rw [unitizationKZeroSystem_apply, h, UnitizationKZero.map_id, AddMonoidHom.id_apply]
   map_map {i j k} hij hjk y := by
