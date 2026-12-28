@@ -199,7 +199,9 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
 attribute [local instance] Comodule.tensor
 
 -- The lemmas on elements of the next two isomorphisms are not `@[simp]`: in their left-hand sides,
--- `simp` rewrites the carrier of a corestriction to the carrier of the original comodule.
+-- `simp` rewrites the carrier of a corestriction to the carrier of the original comodule. These two
+-- carriers agree by definition (`corestrict_obj_coe`), and so do those of `g.line` and `R`. The
+-- isomorphisms and the lemmas use this.
 
 /-- The tensor product of a comodule `M` with the line of `g` is the corestriction of `M` along the
 coalgebra map `x ↦ x * g`. -/

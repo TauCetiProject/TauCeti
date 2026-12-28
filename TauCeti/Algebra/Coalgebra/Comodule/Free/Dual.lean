@@ -106,8 +106,8 @@ theorem dualTensorHom_rTensor_freeCoopEquiv_coact_apply
   exact freeCoopEquiv_toConv_smul_apply ψ x e
 
 /-- Pushing the coefficient leg of the coaction of
-`Comodule.dualTensorHom_rTensor_freeCoopEquiv_coact_apply` along a linear map `f` gives the linear map
-`e ↦ f (∑ φ(e₍₁₎) e₍₂₎)`. -/
+`Comodule.dualTensorHom_rTensor_freeCoopEquiv_coact_apply` along a linear map `f` gives the
+linear map `e ↦ f (∑ φ(e₍₁₎) e₍₂₎)`. -/
 theorem dualTensorHom_map_freeCoopEquiv_coact_apply {N : Type*} [AddCommMonoid N] [Module R N]
     (f : Coop E →ₗ[R] N) (x : WithConv (Module.Dual R (Coop E)) ⊗[R] R) (e : E) :
     dualTensorHom R E N (TensorProduct.map (freeCoopEquiv R E).toLinearMap f

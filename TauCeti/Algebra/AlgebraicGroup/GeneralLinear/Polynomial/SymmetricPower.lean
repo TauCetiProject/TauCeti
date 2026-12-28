@@ -153,6 +153,9 @@ the `d`-th symmetric power of `n` copies of the standard representation. -/
 noncomputable def twistedPolynomialComoduleZeroIso (d : ℕ) :
     (twistedPolynomialComodule R n d 0).obj ≅ ComoduleCat.of R (coordinateHopfAlgebra R n)
       (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n) (Fin n → Fin n → R) d) :=
+  -- By definition, `FGComoduleCat.corestrict` keeps the module and has the coaction of
+  -- `Comodule.Corestrict` (`corestrict_obj_coe`, `corestrict_obj_coact`). So
+  -- `polynomialEquivSymmetricPower_coact` is the compatibility for `twistedPolynomialComodule`.
   ComoduleCat.isoOfLinearEquiv R (coordinateHopfAlgebra R n)
     (M := (twistedPolynomialComodule R n d 0).obj)
     (N := ComoduleCat.of R _ (Comodule.symmetricPowerSubcomodule R _ _ d))
@@ -164,6 +167,8 @@ theorem coe_twistedPolynomialComoduleZeroIso_hom_apply (d : ℕ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     ((twistedPolynomialComoduleZeroIso R n d).hom p : SymmetricAlgebra R (Fin n → Fin n → R)) =
       MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n) p :=
+  -- The module underlying `twistedPolynomialComodule` is the one of homogeneous polynomials, as in
+  -- the definition of `twistedPolynomialComoduleZeroIso`.
   have h : (twistedPolynomialComoduleZeroIso R n d).hom p = polynomialEquivSymmetricPower R n d p :=
     ComoduleCat.isoOfLinearEquiv_hom_apply R (coordinateHopfAlgebra R n)
       (M := (twistedPolynomialComodule R n d 0).obj)
@@ -180,6 +185,8 @@ theorem coe_twistedPolynomialComoduleZeroIso_inv_apply (d : ℕ)
     (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype
         ((twistedPolynomialComoduleZeroIso R n d).inv x) =
       (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x :=
+  -- As in `coe_twistedPolynomialComoduleZeroIso_hom_apply`, `twistedPolynomialComodule` has the
+  -- homogeneous polynomials as underlying module.
   have h : (twistedPolynomialComoduleZeroIso R n d).inv x =
       (polynomialEquivSymmetricPower R n d).symm x :=
     ComoduleCat.isoOfLinearEquiv_inv_apply R (coordinateHopfAlgebra R n)

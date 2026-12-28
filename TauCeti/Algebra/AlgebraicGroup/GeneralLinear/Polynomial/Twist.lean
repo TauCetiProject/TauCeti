@@ -151,6 +151,7 @@ noncomputable abbrev twistedPolynomialComodule (d : ℕ) (m : ℤ) :
     (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)
 
 instance (d : ℕ) (m : ℤ) : Module.Projective R (twistedPolynomialComodule R n d m) :=
+  -- Corestriction keeps the underlying module (`FGComoduleCat.corestrict_obj_coe`).
   inferInstanceAs <| Module.Projective R
     (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule
 
