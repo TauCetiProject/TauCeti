@@ -21,7 +21,7 @@ Write `Dε = {y > 0, ||x| - y| > ε}`. Folding at the origin gives the following
 
 `π⁻¹ ∫_{Dε} (f(y) / (x - y) + f(-y) / (x + y)) dy → L`.
 
-For complex-valued functions, the equivalent convergence conditions simplify to
+Writing division by a real number for scalar multiplication by its inverse, parity gives
 
 * `(2x/π) ∫_{Dε} f(y) / (x² - y²) dy → L` for even `f`,
 * `(2/π) ∫_{Dε} y f(y) / (x² - y²) dy → L` for odd `f`.
@@ -29,20 +29,22 @@ For complex-valued functions, the equivalent convergence conditions simplify to
 At `x = 0` the even expression vanishes for each `ε`, so the principal value exists and is zero
 regardless of convergence of the unscaled integrals.
 
-The folding equivalence also holds formally for incomplete normed spaces. In that case
-Mathlib defines both Bochner integrals to be zero, so both convergence conditions reduce
+These equivalences also hold formally for incomplete normed spaces. In that case
+Mathlib defines the Bochner integrals to be zero, so both convergence conditions reduce
 to `L = 0` and give no classical principal-value interpretation.
 
 ## Main results
 
 * `TauCeti.hasHilbertTransformAt_iff_tendsto_fold`: the folded limit criterion at any real point.
+* `TauCeti.hasHilbertTransformAt_iff_tendsto_smul_of_even` and
+  `TauCeti.hasHilbertTransformAt_iff_tendsto_smul_of_odd`: vector-valued parity criteria.
 * `TauCeti.hasHilbertTransformAt_iff_of_even`: the principal value of an even function.
 * `TauCeti.hasHilbertTransformAt_iff_of_odd`: the principal value of an odd function.
 
 ## References
 
-* F. W. King, *Hilbert Transforms*, Vol. 1, Cambridge University Press, 2009, §4.6, (4.82),
-  p. 157.
+* F. W. King, *Hilbert Transforms*, Vol. 1, Cambridge University Press, 2009, (4.4)–(4.6),
+  p. 146.
 * B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), file
   `SFIT/Hilbert/Algebra.lean` (`hasHilbertTransformAt_iff_of_even`,
   `hasHilbertTransformAt_iff_of_odd`), whose statements are followed here; the reflection step
@@ -154,8 +156,7 @@ private theorem hasHilbertTransformAt_iff_tendsto_fold_of_nonneg {f : ℝ → E}
     simpa only [sub_neg_eq_add] using hε₀.comp_neg.mono_set (show Ioi 0 ⊆
         -{a : ℝ | ε₀ < |x - a|} from by
       intro y hy
-      change ε₀ < |x - -y|
-      rw [sub_neg_eq_add]
+      rw [Set.mem_neg, mem_ofPred_eq, sub_neg_eq_add]
       exact hε₀x.2.trans_le ((le_add_of_nonneg_right (le_of_lt hy)).trans (le_abs_self _)))
   rw [hasHilbertTransformAt_iff_tendsto]
   apply tendsto_iff_of_dist
@@ -187,27 +188,13 @@ theorem hasHilbertTransformAt_iff_tendsto_fold {f : ℝ → E} {L : E} {x : ℝ}
 
 /-! ### Even and odd functions -/
 
-/-- Off `y = ±x`, `z / (x - y) + w / (x + y) = ((x + y) z + (x - y) w) / (x² - y²)`. -/
-private theorem inv_sub_smul_add_inv_add_smul {x y : ℝ} (h₁ : x - y ≠ 0) (h₂ : x + y ≠ 0)
-    (z w : ℂ) :
-    (x - y)⁻¹ • z + (x + y)⁻¹ • w = ((x + y) * z + (x - y) * w) / (x ^ 2 - y ^ 2) := by
-  have h₁' : (x : ℂ) - y ≠ 0 := by exact_mod_cast h₁
-  have h₂' : (x : ℂ) + y ≠ 0 := by exact_mod_cast h₂
-  have h : (x : ℂ) ^ 2 - y ^ 2 ≠ 0 := by
-    rw [sq_sub_sq]
-    exact mul_ne_zero h₂' h₁'
-  rw [Complex.real_smul, Complex.real_smul]
-  push_cast
-  field_simp
-  ring
-
-/-- The folded limit criterion when the integrand is `c g(y)`. -/
-private theorem hasHilbertTransformAt_iff_of_fold_eq_mul {f g : ℝ → ℂ} {x : ℝ}
-    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) (c : ℂ)
+/-- The folded limit criterion when the integrand is `c • g(y)`. -/
+private theorem hasHilbertTransformAt_iff_of_fold_eq_smul {f g : ℝ → E} {x : ℝ}
+    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) (c : ℝ)
     (hk : ∀ y, x - y ≠ 0 → x + y ≠ 0 →
-      (x - y)⁻¹ • f y + (x + y)⁻¹ • f (-y) = c * g y) {L : ℂ} :
+      (x - y)⁻¹ • f y + (x + y)⁻¹ • f (-y) = c • g y) {L : E} :
     HasHilbertTransformAt f L x ↔
-      Tendsto (fun ε ↦ c / Real.pi * ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, g y) (𝓝[>] 0)
+      Tendsto (fun ε ↦ (c / Real.pi) • ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, g y) (𝓝[>] 0)
         (𝓝 L) := by
   have hT (ε : ℝ) : MeasurableSet {y : ℝ | 0 < y ∧ ε < |(|x|) - y|} := by
     rw [ofPred_and]
@@ -217,14 +204,45 @@ private theorem hasHilbertTransformAt_iff_of_fold_eq_mul {f g : ℝ → ℂ} {x 
   refine tendsto_congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   have hker (y : ℝ) (hy : y ∈ {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}) :
-      (x - y)⁻¹ • f y + (x + y)⁻¹ • f (-y) = c * g y := by
+      (x - y)⁻¹ • f y + (x + y)⁻¹ • f (-y) = c • g y := by
     have hne : |x| ≠ |y| := by
       rw [abs_of_pos hy.1]
       exact sub_ne_zero.mp (abs_pos.mp (hε.trans hy.2))
     exact hk y (sub_ne_zero.mpr fun h ↦ hne (abs_eq_abs.mpr (.inl h)))
       (fun h ↦ hne (abs_eq_abs.mpr (.inr (eq_neg_of_add_eq_zero_left h))))
-  rw [setIntegral_congr_fun (hT ε) hker, integral_const_mul, Complex.real_smul]
-  push_cast
+  rw [setIntegral_congr_fun (hT ε) hker, integral_smul, smul_smul,
+    div_eq_mul_inv, mul_comm c]
+
+/-- The folded criterion for an even vector-valued function. -/
+theorem hasHilbertTransformAt_iff_tendsto_smul_of_even {f : ℝ → E}
+    (heven : ∀ y, f (-y) = f y) {x : ℝ}
+    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
+    {L : E} :
+    HasHilbertTransformAt f L x ↔
+      Tendsto (fun ε ↦ (2 * x / Real.pi) •
+        ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, (x ^ 2 - y ^ 2)⁻¹ • f y) (𝓝[>] 0)
+        (𝓝 L) := by
+  refine hasHilbertTransformAt_iff_of_fold_eq_smul hf _ fun y h₁ h₂ ↦ ?_
+  rw [heven, ← add_smul, smul_smul]
+  congr 1
+  rw [sq_sub_sq]
+  field_simp
+  ring
+
+/-- The folded criterion for an odd vector-valued function. -/
+theorem hasHilbertTransformAt_iff_tendsto_smul_of_odd {f : ℝ → E}
+    (hodd : ∀ y, f (-y) = -f y) {x : ℝ}
+    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
+    {L : E} :
+    HasHilbertTransformAt f L x ↔
+      Tendsto (fun ε ↦ (2 / Real.pi) •
+        ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, (y / (x ^ 2 - y ^ 2)) • f y) (𝓝[>] 0)
+        (𝓝 L) := by
+  refine hasHilbertTransformAt_iff_of_fold_eq_smul hf _ fun y h₁ h₂ ↦ ?_
+  rw [hodd, smul_neg, ← sub_eq_add_neg, ← sub_smul, smul_smul]
+  congr 1
+  rw [sq_sub_sq]
+  field_simp
   ring
 
 /-- **The Hilbert transform of an even function.** If `f` is even and the truncated integrals at
@@ -238,9 +256,8 @@ theorem hasHilbertTransformAt_iff_of_even {f : ℝ → ℂ} (heven : ∀ y, f (-
     HasHilbertTransformAt f L x ↔
       Tendsto (fun ε ↦ (2 * x / Real.pi : ℂ) *
         ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, f y / (x ^ 2 - y ^ 2)) (𝓝[>] 0) (𝓝 L) := by
-  refine hasHilbertTransformAt_iff_of_fold_eq_mul hf _ fun y h₁ h₂ ↦ ?_
-  rw [heven, inv_sub_smul_add_inv_add_smul h₁ h₂]
-  ring
+  simpa [Complex.real_smul, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using
+    hasHilbertTransformAt_iff_tendsto_smul_of_even heven hf (L := L)
 
 /-- **The Hilbert transform of an odd function.** If `f` is odd and the truncated integrals at
 `x` converge absolutely for all small `ε > 0` (for instance if `f ∈ Lᵖ`, `1 ≤ p < ∞`, by
@@ -254,8 +271,7 @@ theorem hasHilbertTransformAt_iff_of_odd {f : ℝ → ℂ} (hodd : ∀ y, f (-y)
       Tendsto (fun ε ↦ (2 / Real.pi : ℂ) *
         ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}, y * f y / (x ^ 2 - y ^ 2)) (𝓝[>] 0)
         (𝓝 L) := by
-  refine hasHilbertTransformAt_iff_of_fold_eq_mul hf _ fun y h₁ h₂ ↦ ?_
-  rw [hodd, inv_sub_smul_add_inv_add_smul h₁ h₂]
-  ring
+  simpa [Complex.real_smul, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using
+    hasHilbertTransformAt_iff_tendsto_smul_of_odd hodd hf (L := L)
 
 end TauCeti
