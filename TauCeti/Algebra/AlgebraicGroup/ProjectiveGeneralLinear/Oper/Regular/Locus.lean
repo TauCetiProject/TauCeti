@@ -43,7 +43,8 @@ change of coordinate `a ∂_X`.
 * `TauCeti.ProjectiveGeneralLinear.toOperCompletion R`: the inclusion of the polynomials in the
   coefficients of `q` into the topological algebra of functions on opers.
 * `TauCeti.ProjectiveGeneralLinear.completedOperPoisson R`: the Poisson bracket on this algebra.
-* `TauCeti.ProjectiveGeneralLinear.RegularOperConormal R`: its conormal Lie–Rinehart algebra.
+* `TauCeti.ProjectiveGeneralLinear.RegularOperConormal R`: the conormal Lie–Rinehart algebra of
+  regular opers, `I ⧸ I ^ 2` for the ideal `I = regularIdeal Unit R`.
 * `TauCeti.ProjectiveGeneralLinear.conormalVectorField R a`: the conormal vector `[H_a]`.
 
 ## Main results
@@ -53,8 +54,8 @@ change of coordinate `a ∂_X`.
   and extends the bracket of the polynomials.
 * `TauCeti.ProjectiveGeneralLinear.isCoisotropic_regularIdeal_completedOperPoisson`: regular opers
   are coisotropic.
-* `TauCeti.ProjectiveGeneralLinear.exists_completedOperPoisson_notMem_regularIdeal`: the ideal is
-  not a Poisson ideal.
+* `TauCeti.ProjectiveGeneralLinear.exists_completedOperPoisson_notMem_regularIdeal`: the ideal of
+  regular opers is not a Poisson ideal.
 * `TauCeti.ProjectiveGeneralLinear.conormalVectorField_lie_conormalVectorField`: the bracket of the
   classes `[H_a]`.
 * `TauCeti.ProjectiveGeneralLinear.regularEval_conormalVectorField_lie_coord`: the action of
