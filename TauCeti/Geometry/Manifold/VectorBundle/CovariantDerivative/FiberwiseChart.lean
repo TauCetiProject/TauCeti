@@ -56,7 +56,8 @@ operators on maps `M → N` are read in the chart `Φ`.
 
 * `TauCeti.Manifold.fst_mfderiv_apply_of_proj_eq`: `dΦ_w` keeps the component along `M`.
 * `CovariantDerivative.fiberwiseChartConnector_mfderiv`: `K_w ∘ (dΦ_w)⁻¹` sends `dΦ_w ζ` to `K_w ζ`.
-* `CovariantDerivative.apply_eq_horizontal_add_vertical`: the formula `∇ s = H_s + P_s ∘ df`.
+* `CovariantDerivative.apply_eq_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp_mfderiv`:
+  the formula `∇ s = H_s + P_s ∘ df`.
 * `CovariantDerivative.fiberwiseChartVertical_fiberwiseDeriv`,
   `CovariantDerivative.fiberwiseDeriv_fiberwiseChartVertical`: `P_w` and `L_w` are inverse to each
   other.
@@ -66,8 +67,8 @@ operators on maps `M → N` are read in the chart `Φ`.
   `CovariantDerivative.contMDiffAt_fiberwiseChartVertical_apply`: `L_w` and `P_w` send smooth fields
   to smooth fields.
 * `CovariantDerivative.contMDiffOn_fiberwiseChartHorizontal`,
-  `CovariantDerivative.contMDiffOn_fiberwiseChartVertical_comp`: `H_w` and `P_w ∘ B ∘ L_w` are
-  smooth in `w`.
+  `CovariantDerivative.contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv`: `H_w` and
+  `P_w ∘ B ∘ L_w` are smooth in `w`.
 -/
 
 public section
@@ -214,7 +215,8 @@ total space of `V` to `M × N` covering the identity of `M`, let `s` be a sectio
 `x` with `(x, s x)` in the source of `Φ`, and put `f y = (Φ (y, s y)).2`. Then
 `∇ s = H + P ∘ df` at `x`, where `H` and `P` are the horizontal and vertical parts of the
 connection at `(x, s x)`. -/
-theorem apply_eq_horizontal_add_vertical (hn : n ≠ 0) (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
+theorem apply_eq_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp_mfderiv (hn : n ≠ 0)
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
     {s : ∀ x, V x} {x : M} (hs : MDiffAt (T% s) x) (hx : TotalSpace.mk' F x (s x) ∈ Φ.source) :
     cov s x = cov.fiberwiseChartHorizontal I' Φ ⟨x, s x⟩ +
       (cov.fiberwiseChartVertical I' Φ ⟨x, s x⟩).comp
@@ -434,7 +436,8 @@ theorem contMDiffAt_fiberwiseChartVertical_apply (hproj : ∀ z ∈ Φ.source, (
 /-- For a smooth field `B` of endomorphisms of `TN`, the endomorphism `P_w ∘ B ∘ L_w` of the fibre
 of `V` through `w` depends smoothly on `w`. Here `P_w` is the vertical part of the connection in the
 chart `Φ` and `L_w` is the fibre derivative of `Φ`. -/
-theorem contMDiffOn_fiberwiseChartVertical_comp (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
+theorem contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
     {B : Π y : N, TangentSpace I' y →L[ℝ] TangentSpace I' y}
     (hB : ContMDiff I' (I'.prod 𝓘(ℝ, E' →L[ℝ] E')) ∞ (fun y ↦ TotalSpace.mk' (E' →L[ℝ] E')
       (E := fun y ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) y (B y))) :

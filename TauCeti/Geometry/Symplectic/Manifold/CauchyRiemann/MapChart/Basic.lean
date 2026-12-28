@@ -36,6 +36,14 @@ chart `Φ` (`CovariantDerivative.fiberwiseChartVertical`) is an isomorphism from
 `ξ ↦ P ∘ ∂bar f` from an open subset of the Banach space `W^{1,p}(V)` to the Banach space
 `L^p(Hom(TM, V))`.
 
+The values of this map lie in the image under `P` of the `(j, J(f))`-antilinear maps, a subbundle
+of half the rank of `Hom(TM, V)` which depends on `ξ`. So this map is not the map `F_u` of McDuff
+and Salamon, Section 3.1, which uses a `J`-preserving trivialization and takes values in the
+`(0, 1)`-forms, and at a zero its derivative is not onto `L^p(Hom(TM, V))`. To get a Fredholm
+map at a zero, it still has to be composed with a projection onto the `(0, 1)`-forms along the
+fixed map, or `P` has to be replaced by a trivialization that intertwines the almost complex
+structures.
+
 The definition of this map uses no weak differential of `f`. It is the product of a coefficient,
 which is a superposition operator in `ξ` with values in `L^∞`, and the transported derivative
 `TauCeti.SobolevSection.mapChartDeriv`. Both factors are smooth in `ξ`.
@@ -62,8 +70,8 @@ which is a superposition operator in `ξ` with values in `L^∞`, and the transp
   does not depend on the connection.
 * `TauCeti.SobolevSection.cauchyRiemannMapChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic`,
   `TauCeti.SobolevSection.bijOn_mapChart_cauchyRiemannMapChart_eq_zero`: on a closed Riemann
-  surface, the chart identifies its zeros with the pseudoholomorphic maps in the domain of the
-  chart.
+  surface and for `p > 2`, the chart is a bijection from its zeros in the source onto the smooth
+  pseudoholomorphic curves in the target of the chart.
 
 ## References
 
@@ -103,7 +111,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 space: the endomorphism `α ↦ ½ (α + P J L ∘ α ∘ j)` of `Hom(TM, V)`, where `L` is the derivative of
 `(Φ ·).2` along the fibre at `w` and `P` is the vertical part of the connection. It corresponds
 under `P` to `β ↦ ½ (β + J ∘ β ∘ j)`
-(`cauchyRiemannMapChartCoeff_vertical_comp`). -/
+(`cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp`). -/
 def cauchyRiemannMapChartCoeff (Φ : TotalSpace F V → M × N) (w : TotalSpace F V) :
     (TangentSpace I w.proj →L[ℝ] V w.proj) →L[ℝ] TangentSpace I w.proj →L[ℝ] V w.proj :=
   (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ _ +
@@ -123,7 +131,7 @@ theorem cauchyRiemannMapChartCoeff_apply (Φ : TotalSpace F V → M × N) (w : T
 
 /-- The vertical part `P` intertwines the coefficient in the chart with
 `β ↦ ½ (β + J ∘ β ∘ j)`. -/
-theorem cauchyRiemannMapChartCoeff_vertical_comp {n : ℕ∞ω} (hn : n ≠ 0)
+theorem cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp {n : ℕ∞ω} (hn : n ≠ 0)
     {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod I') (TotalSpace F V) (M × N) n}
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
     {w : TotalSpace F V} (hw : w ∈ Φ.source)
@@ -153,7 +161,8 @@ theorem contMDiffOn_cauchyRiemannMapChartCoeff [FiniteDimensional ℝ E] [T2Spac
   have hs' := (hs w₀).contMDiffWithinAt (s := Φ.source)
   have hj := ((j.toEndomorphism.contMDiff _).comp w₀
     (contMDiff_proj V w₀)).contMDiffWithinAt (s := Φ.source)
-  have hQ := cov.contMDiffOn_fiberwiseChartVertical_comp hproj J.toEndomorphism.contMDiff w₀ hw₀
+  have hQ := cov.contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv hproj
+    J.toEndomorphism.contMDiff w₀ hw₀
   have hc := hQ.clm_bundle_comp (hs'.clm_bundle_comp hj)
   exact (contMDiffWithinAt_const (c := (2⁻¹ : ℝ))).smul_totalSpace (hs'.add_sectionAlong hc)
 
@@ -184,7 +193,11 @@ the closed manifold `M`, this is the map from `W^{1,p}(V)` to `L^p(Hom(TM, V))` 
 section `ξ` with values in the source of `Φ` to `P ∘ ½ (Df + J(f) ∘ Df ∘ j)`, for the map
 `f x = (Φ (x, ξ x)).2` with weak differential `Df` (`represents_cauchyRiemannMapChart`). It is
 defined as the product of the coefficient `cauchyRiemannMapChartCoeff` along `ξ` and the transported
-derivative `mapChartDeriv`. -/
+derivative `mapChartDeriv`.
+
+Its values lie in the image under `P` of the `(j, J(f))`-antilinear maps, a subbundle of half the
+rank of `Hom(TM, V)`, so at a zero its derivative is not onto `L^p(Hom(TM, V))`. It is not the
+map `F_u` of McDuff and Salamon, which takes values in the `(0, 1)`-forms. -/
 def cauchyRiemannMapChart
     (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
     (ξ : SobolevSection A μ p 1) : SobolevSection A.tangentHom μ p 0 :=
@@ -261,7 +274,7 @@ theorem represents_cauchyRiemannMapChart_of_represents
       hi (hDf i)
   convert hF using 1
   exact funext fun x ↦
-    (cauchyRiemannMapChartCoeff_vertical_comp j J cov (by simp) hproj (hξ x) _).symm
+    (cauchyRiemannMapChartCoeff_fiberwiseChartVertical_comp j J cov (by simp) hproj (hξ x) _).symm
 
 end Smooth
 

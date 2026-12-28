@@ -39,8 +39,8 @@ the element is `∇ ξ - H(ξ)`. It is smooth in `ξ` because `∇` is a bounded
 ## Main results
 
 * `TauCeti.SobolevSection.contDiffOn_mapChartDeriv`: it is a smooth function of `ξ`.
-* `TauCeti.SobolevSection.represents_sobolevL_horizontal_add_vertical`: the formula
-  `∇ ξ = H(ξ) + P ∘ Df` for the weak differential.
+* `SobolevSection.represents_sobolevL_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp`:
+  the formula `∇ ξ = H(ξ) + P ∘ Df` for the weak differential.
 * `TauCeti.SobolevSection.represents_mapChartDeriv`: the element is represented by `P ∘ Df`.
 
 ## References
@@ -199,7 +199,8 @@ private theorem ae_exists_section_covariantDerivative_eq
       TotalSpace.mk' F ((A.chart i).symm y) (s ((A.chart i).symm y)) :=
     congrArg (TotalSpace.mk' F _) htv
   have htΦ := hw ▸ hsΦ ((A.chart i).symm y)
-  rw [cov.apply_eq_horizontal_add_vertical (by simp) hproj ht htΦ, hy']
+  rw [cov.apply_eq_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp_mfderiv (by simp) hproj
+    ht htΦ, hy']
   ext v
   refine horizontal_add_vertical_congr cov htv v ?_
   -- The tangent spaces of the total space at the values of `t` and `s` are both the model space
@@ -213,7 +214,7 @@ elements of `W^{1,p}(V)` have continuous representatives. If the continuous repr
 `toSection ξ` of `ξ ∈ W^{1,p}(V)` has values in the source of the chart `Φ`, and `Df` is a weak
 differential of the map `x ↦ (Φ (x, toSection ξ x)).2`, then `∇ ξ` is represented by
 `H(ξ) + P ∘ Df`. -/
-theorem represents_sobolevL_horizontal_add_vertical
+theorem represents_sobolevL_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp
     (h : HasContinuousRepresentatives A volume p 1)
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {ξ : SobolevSection A volume p 1}
     (hξ : ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source)
@@ -260,8 +261,8 @@ theorem represents_mapChartDeriv (h : HasContinuousRepresentatives A volume p 1)
     (Φ := fun x v ↦ cov.fiberwiseChartHorizontal J Φ ⟨x, v⟩) fun x ↦
       ((cov.contMDiffOn_fiberwiseChartHorizontal hproj).contMDiffAt
         (Φ.open_source.mem_nhds (hξ x))).of_le (by simp)).lowerOrderL
-  have hsum := (represents_sobolevL_horizontal_add_vertical cov h hproj hξ hDf).add
-    (hH.smul (-1))
+  have hsum := (represents_sobolevL_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp cov h
+    hproj hξ hDf).add (hH.smul (-1))
   rw [mapChartDeriv_def, sub_eq_add_neg, ← neg_one_smul ℝ
     (A.tangentHom.sectionChartData.lowerOrderL volume p 0 _)]
   convert hsum using 1

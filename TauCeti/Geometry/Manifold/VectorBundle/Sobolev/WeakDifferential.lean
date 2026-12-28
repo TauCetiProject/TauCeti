@@ -56,31 +56,6 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 local notation "IE" => 𝓘(ℝ, E)
 local notation "IV" => ModelWithCorners.prod 𝓘(ℝ, E) 𝓘(ℝ, F)
 
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, E) 1 M] [NormedSpace ℝ F]
-  [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
-/-- Over the image of chart `i`, sections take values in the source of the chart of the total space
-over chart `i`. -/
-private theorem mk_extend_symm_mem_source {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
-    (t : ∀ x, V x) : TotalSpace.mk' F (((A.chart i).extend IE).symm y)
-      (t (((A.chart i).extend IE).symm y)) ∈
-        (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source := by
-  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
-  simp only [mfld_simps]
-  exact A.mk_mem_chartAt_source i ((A.chart i).map_target hyt) hyb _
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [IsManifold 𝓘(ℝ, E) 1 M] [∀ x, Module ℝ (V x)]
-  [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
-/-- In chart `i`, a section `t` with reading `u`, as a map to the total space, is `y ↦ (y, u y)`. -/
-private theorem extend_comp_mk_comp_extend_symm {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
-    (t : ∀ x, V x) : ((chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).extend IV ∘
-      (fun x ↦ TotalSpace.mk' F x (t x)) ∘ ((A.chart i).extend IE).symm) y =
-        (y, A.coord i t y) := by
-  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
-  simpa only [Function.comp_apply, OpenPartialHomeomorph.extend_coe_symm,
-    modelWithCornersSelf_coe_symm, id_eq] using A.extend_chartAt_mk_chart_symm t i hyt hyb
-
 /-- **The weak differential of a section in a bundle chart.** In chart `i`, the weak differential of
 a continuous section whose reading has the weak derivative `Du`, as a map to the total space, is
 `(id, Du)` almost everywhere. For the classical differential this is
@@ -100,11 +75,11 @@ theorem HasWeakMFDerivMap.chartTangentHom_mk_ae {s : ∀ x, V x}
     (IsManifold.chart_mem_maximalAtlas (⟨A.center i, 0⟩ : TotalSpace F V))).mono
       (Ω' := A.image i) (interior_maximal (fun y hy ↦
         ⟨by simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1,
-          mk_extend_symm_mem_source A hy s⟩) (A.image i).isOpen)
+          A.mk_extend_symm_mem_chartAt_source hy s⟩) (A.image i).isOpen)
   have hid := hasWeakFDerivOn_of_eqOn_continuousLinearMap (μ := volume) (Ω := A.image i)
     (u := id) (A := .id ℝ E) fun _ _ ↦ rfl
   exact (hw₁.congr_ae ((ae_restrict_iff' (A.image i).isOpen.measurableSet).2
-    (.of_forall fun y hy ↦ extend_comp_mk_comp_extend_symm A hy s))).ae_eq (hid.prodMk hDu)
+    (.of_forall fun y hy ↦ A.extend_chartAt_comp_mk_comp_extend_symm hy s))).ae_eq (hid.prodMk hDu)
 
 omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] in
@@ -160,7 +135,7 @@ private theorem exists_section_mfderiv_eq {s : ∀ x, V x}
     (du' := fun x ↦ (tangentSpaceCast IV (σ x)
       (TotalSpace.mk' F x (s x))).toContinuousLinearMap.comp (mfderiv IE IV σ x))
     (by rw [hex]; exact congrArg (TotalSpace.mk' F ((A.chart i).symm y)) hval) rfl
-  have heq := (chartTangentHom_eq_iff hem hψm hyt' (mk_extend_symm_mem_source A hy s)).1
+  have heq := (chartTangentHom_eq_iff hem hψm hyt' (A.mk_extend_symm_mem_chartAt_source hy s)).1
     ((hmap.symm.trans hσ).trans hD.symm)
   rw [hex] at heq
   exact fun v ↦ DFunLike.congr_fun heq v -- `tangentSpaceCast` is the identity on `E × F`

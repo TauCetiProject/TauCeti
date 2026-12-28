@@ -48,8 +48,10 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
   sections back to the sections, and are continuous and `C^n`, over the part of the chart target
   over which the bundle is trivialized.
 * `TauCeti.FiniteBundleAtlas.extend_chartAt_mk_chart_symm`,
-  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`: a section read in the chart of the total space
-  over chart `i`, and the vectors in the source of that chart.
+  `TauCeti.FiniteBundleAtlas.extend_chartAt_comp_mk_comp_extend_symm`,
+  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`,
+  `TauCeti.FiniteBundleAtlas.mk_extend_symm_mem_chartAt_source`: a section read in the chart of the
+  total space over chart `i`, and the vectors in the source of that chart.
 -/
 
 public section
@@ -189,6 +191,29 @@ theorem extend_chartAt_mk_chart_symm (s : ∀ x, V x) (i : Fin A.n) {y : E}
     rw [h₁, (A.chart i).right_inv hy]
   · simp only [FiberBundle.chartedSpace_chartAt, A.coord_def, mfld_simps]
 
+omit [NormedSpace ℝ F] in
+/-- Over the image of chart `i`, the values of a section lie in the source of the chart of the total
+space at the zero vector over the centre of chart `i`. -/
+theorem mk_extend_symm_mem_chartAt_source {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
+    (s : ∀ x, V x) : TotalSpace.mk' F (((A.chart i).extend 𝓘(ℝ, E)).symm y)
+      (s (((A.chart i).extend 𝓘(ℝ, E)).symm y)) ∈
+        (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source := by
+  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
+  simp only [mfld_simps]
+  exact A.mk_mem_chartAt_source i ((A.chart i).map_target hyt) hyb _
+
+/-- Over the image of chart `i`, a section `s`, as a map to the total space, reads as
+`y ↦ (y, A.coord i s y)` in the extended chart `i` and the extended chart of the total space at the
+zero vector over the centre of chart `i`. -/
+theorem extend_chartAt_comp_mk_comp_extend_symm {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
+    (s : ∀ x, V x) :
+    ((chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).extend
+      (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∘ (fun x ↦ TotalSpace.mk' F x (s x)) ∘
+        ((A.chart i).extend 𝓘(ℝ, E)).symm) y = (y, A.coord i s y) := by
+  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
+  simpa only [Function.comp_apply, OpenPartialHomeomorph.extend_coe_symm,
+    modelWithCornersSelf_coe_symm, id_eq] using A.extend_chartAt_mk_chart_symm s i hyt hyb
+
 /-- **The differential of a section in a bundle chart.** In chart `i`, the differential of a section
 `s`, as a map to the total space, that is differentiable at the point with coordinate `y` and whose
 reading has the derivative `D` at `y`, is `(id, D)`. -/
@@ -206,18 +231,17 @@ theorem chartTangentHom_mfderiv_mk [IsManifold 𝓘(ℝ, E) 1 M] {V : M → Type
           (ContinuousLinearMap.id ℝ E).prod D := by
   have : IsManifold (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 1 (TotalSpace F V) :=
     Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) F V
-  have hex (z : E) : ((A.chart i).extend 𝓘(ℝ, E)).symm z = (A.chart i).symm z := by
+  have hyt' : y ∈ ((A.chart i).extend 𝓘(ℝ, E)).target := by
+    simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1
+  have hex : ((A.chart i).extend 𝓘(ℝ, E)).symm y = (A.chart i).symm y := by
     simp only [mfld_simps]
-  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
-  have hyt' : y ∈ ((A.chart i).extend 𝓘(ℝ, E)).target := by simpa only [mfld_simps] using hyt
   rw [chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas (A.center i))
     (IsManifold.chart_mem_maximalAtlas (⟨A.center i, 0⟩ : TotalSpace F V))
     (mem_interior_iff_mem_nhds.2 (((A.chart i).isOpen_extend_target (I := 𝓘(ℝ, E))).mem_nhds hyt'))
-    (hex y ▸ A.mk_mem_chartAt_source i ((A.chart i).map_target hyt) hyb _) (hex y ▸ hs)]
+    (A.mk_extend_symm_mem_chartAt_source hy s) (hex ▸ hs)]
   refine (HasFDerivAt.congr_of_eventuallyEq ((hasFDerivAt_id y).prodMk hD) ?_).fderiv
   filter_upwards [(A.image i).isOpen.mem_nhds hy] with z hz
-  obtain ⟨hzt, hzb⟩ := A.image_subset_target_inter_preimage_baseSet i hz
-  rw [Function.comp_apply, Function.comp_apply, hex, A.extend_chartAt_mk_chart_symm s i hzt hzb, id]
+  exact A.extend_chartAt_comp_mk_comp_extend_symm hz s
 
 end ExtendedChart
 

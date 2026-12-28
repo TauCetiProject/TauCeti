@@ -28,6 +28,10 @@ source of the chart the map does not depend on the connection
 (`CovariantDerivative.fiberwiseChartVertical_eq`). The connection only enters how the map is
 written, as `∇ξ − H(ξ)`, which is what makes its smoothness visible.
 
+As explained in the module `TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Basic`, the
+values of this map lie in the image under `P` of the `(0, 1)`-forms along `f`, so it is not the map
+`F_u` of McDuff and Salamon, and at a zero its derivative is not onto `L^p(Hom(TM, u^* TN))`.
+
 ## Main definitions
 
 * `TauCeti.SobolevSection.cauchyRiemannExpChart`: the Cauchy–Riemann section in the exponential
@@ -44,8 +48,8 @@ written, as `∇ξ − H(ξ)`, which is what makes its smoothness visible.
   which is `P ∘ ∂bar f` when `f` is of class `C¹`.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_eq`: on the source of the exponential chart it does
   not depend on the connection.
-* `TauCeti.SobolevSection.cauchyRiemannExpChart_zero_eq_zero_iff`: if `u(M) ⊆ U`, it vanishes at
-  the zero section exactly when `u` is pseudoholomorphic.
+* `TauCeti.SobolevSection.cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic`: if
+  `u(M) ⊆ U`, it vanishes at the zero section exactly when `u` is pseudoholomorphic.
 * `TauCeti.SobolevSection.bijOn_expChart_cauchyRiemannExpChart_eq_zero`: on a closed Riemann
   surface and for `p > 2`, the exponential chart is a bijection from its zeros onto the smooth
   pseudoholomorphic curves in the target of the chart.
@@ -176,7 +180,7 @@ theorem cauchyRiemannExpChart_eq
 
 /-- Let `u(M) ⊆ U`. Then the Cauchy–Riemann section in the exponential chart at the smooth map `u`
 vanishes at the zero section exactly when `u` is pseudoholomorphic. -/
-theorem cauchyRiemannExpChart_zero_eq_zero_iff (huU : ∀ x, u x ∈ U) :
+theorem cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic (huU : ∀ x, u x ∈ U) :
     cauchyRiemannExpChart (A := A) hu j J cov hp hU hr 0 = 0 ↔ IsPseudoholomorphic j J u := by
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu
