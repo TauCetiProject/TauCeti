@@ -22,7 +22,8 @@ functional if its coefficient `f (Pi.single i 1)` is right-regular. Forgetting t
 coordinate of `Fin (n + 1) → R` has kernel the first coordinate axis. A tuple lies in the kernel of
 the restriction `v ↦ v ∘ f` exactly when it vanishes on the image of `f`, and over a division ring
 the tuples vanishing on the image of an injective map `f : κ → ι` of finite types form a subspace of
-codimension `card κ`.
+codimension `card κ`. The vectors at which the coordinates in a finite set `I` of a linear map
+`V →ₗ[K] J → K` vanish contain a subspace of codimension at most `#I`.
 
 ## Main results
 
@@ -41,6 +42,8 @@ codimension `card κ`.
   on the image of `f`.
 * `LinearMap.finrank_ker_funLeft_of_injective`: over a division ring, the kernel of the restriction
   `v ↦ v ∘ f` along an injective map `f : κ → ι` of finite types has dimension `card ι - card κ`.
+* `LinearMap.exists_submodule_finrank_le_card_add_finrank`: the coordinates in `I` of a linear map
+  vanish on a subspace of codimension at most `#I`.
 
 These coordinate arguments are adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -123,5 +126,20 @@ theorem finrank_ker_funLeft_of_injective {K κ : Type*} [DivisionRing K] [Fintyp
     Module.finrank K (ker (funLeft K K f)) = Fintype.card ι - Fintype.card κ := by
   simpa only [Module.finrank_fintype_fun_eq_card] using
     finrank_ker_eq_sub_of_surjective (funLeft K K f) (funLeft_surjective_of_injective K K f hf)
+
+omit [DecidableEq ι] in
+/-- Over a division ring, the coordinates in a finite set `I` of a linear map vanish on a subspace
+of codimension at most `#I`. -/
+theorem exists_submodule_finrank_le_card_add_finrank {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] (L : V →ₗ[K] ι → K) (I : Finset ι) :
+    ∃ W : Submodule K V, Module.finrank K V ≤ I.card + Module.finrank K W ∧
+      ∀ v ∈ W, ∀ i ∈ I, L v i = 0 := by
+  let L' := funLeft K K (Subtype.val : I → ι) ∘ₗ L
+  refine ⟨ker L', ?_, fun v hv i hi ↦ congrFun (mem_ker.1 hv) ⟨i, hi⟩⟩
+  by_cases hV : FiniteDimensional K V
+  · rw [← finrank_range_add_finrank_ker L']
+    gcongr
+    simpa using Submodule.finrank_le (range L')
+  · simp [Module.finrank_of_not_finite hV]
 
 end LinearMap

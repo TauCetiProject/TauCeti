@@ -27,8 +27,9 @@ of matrices over `R` is convex over `𝕜`; in particular, the cone of real or c
 convex over `ℝ`.
 
 Positivity of the real part of `star x ⬝ᵥ M *ᵥ x` on nonzero vectors cuts out an open set
-of real or complex square matrices, Hermitian or not. Hence it survives a small multiple of a
-converging perturbation, eventually along any filter. A sesquilinear form has this positivity
+of real or complex square matrices, Hermitian or not, and so does positivity on the nonzero vectors
+of a fixed subspace. Hence it survives a small multiple of a converging perturbation, eventually
+along any filter. A sesquilinear form has this positivity
 exactly when its Gram matrix in a finite basis does, and then the Gram matrix of a Hermitian form
 is positive definite.
 
@@ -49,6 +50,10 @@ bound. These inverse-segment arguments are adapted from the
 * `TauCeti.convex_setOfPred_posDef` — the positive-definite matrices form a convex set;
 * `TauCeti.isOpen_setOfPred_re_dotProduct_pos` — positivity of the quadratic form on nonzero
   vectors is an open condition on real or complex square matrices;
+* `TauCeti.eventually_forall_mem_re_dotProduct_pos_of_tendsto` — positivity of the quadratic form on
+  a subspace passes from a limit of matrices to the matrices, eventually, and
+  `TauCeti.eventually_forall_re_dotProduct_pos_of_tendsto_diagonal` — the case of a diagonal limit
+  and a coordinate subspace;
 * `TauCeti.exists_pos_eventually_re_add_smul_pos` — this positivity persists, eventually, under
   a small fixed multiple of a converging perturbation;
 * `LinearMap.forall_re_pos_iff_toMatrix₂` — a sesquilinear form has this positivity exactly when
@@ -140,31 +145,64 @@ theorem convex_setOfPred_posDef {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialO
   rw [← Convex.combo_self hab x]
   simp only [smul_eq_zero_of_smul_q hA a hA₁, smul_eq_zero_of_smul_q hB b hB₁, add_zero]
 
-/-- Positivity of the real part of the quadratic form on nonzero vectors is an open condition
-on square real or complex matrices, Hermitian or not. -/
-theorem isOpen_setOfPred_re_dotProduct_pos {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] :
-    IsOpen {M : Matrix ι ι 𝕜 | ∀ x : ι → 𝕜, x ≠ 0 →
-      0 < RCLike.re (star x ⬝ᵥ M *ᵥ x)} := by
-  rw [isOpen_iff_mem_nhds]
-  intro M hM
-  -- By compactness of the unit sphere, positivity on it is stable under small perturbations.
-  have key : ∀ᶠ N in 𝓝 M, ∀ x ∈ Metric.sphere (0 : ι → 𝕜) 1,
+/-- **Positivity of a quadratic form on a subspace passes to nearby matrices.** If real or complex
+matrices `N a` tend to `N₀`, and the quadratic form of `N₀` has positive real part on the nonzero
+vectors of a subspace `W`, then so does eventually that of `N a`. The matrices need not be
+Hermitian. -/
+theorem eventually_forall_mem_re_dotProduct_pos_of_tendsto {ι α 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    {l : Filter α} {N : α → Matrix ι ι 𝕜} {N₀ : Matrix ι ι 𝕜} (hN : Filter.Tendsto N l (𝓝 N₀))
+    (W : Submodule 𝕜 (ι → 𝕜)) (h : ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ N₀ *ᵥ x)) :
+    ∀ᶠ a in l, ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ N a *ᵥ x) := by
+  refine hN.eventually (p := fun N ↦ ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ N *ᵥ x)) ?_
+  -- By compactness of the unit sphere of `W`, positivity on it is stable under small perturbations.
+  have key : ∀ᶠ N in 𝓝 N₀, ∀ x ∈ Metric.sphere (0 : ι → 𝕜) 1 ∩ W,
       0 < RCLike.re (star x ⬝ᵥ N *ᵥ x) := by
-    refine (isCompact_sphere (0 : ι → 𝕜) 1).eventually_forall_of_forall_eventually
-      fun y hy => ?_
+    refine ((isCompact_sphere (0 : ι → 𝕜) 1).inter_right
+      W.isClosed_of_finiteDimensional).eventually_forall_of_forall_eventually fun y hy => ?_
     have hcont : Continuous fun z : Matrix ι ι 𝕜 × (ι → 𝕜) =>
         RCLike.re (star z.2 ⬝ᵥ z.1 *ᵥ z.2) := by
       fun_prop
-    exact (hcont.tendsto (M, y)).eventually_const_lt
-      (hM y (ne_zero_of_mem_sphere one_ne_zero ⟨y, hy⟩))
+    exact (hcont.tendsto (N₀, y)).eventually_const_lt
+      (h y hy.2 (ne_zero_of_mem_sphere one_ne_zero ⟨y, hy.1⟩))
   -- Rescale a nonzero vector onto the unit sphere; the quadratic form scales by a positive factor.
-  filter_upwards [key] with N hN x hx
+  filter_upwards [key] with N hN x hxW hx
   have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have h := hN (‖x‖⁻¹ • x) (by simp [norm_smul, hx0.ne'])
+  have h := hN (‖x‖⁻¹ • x) ⟨by simp [norm_smul, hx0.ne'], W.smul_of_tower_mem _ hxW⟩
   simp only [star_smul, star_trivial, Matrix.mulVec_smul, smul_dotProduct,
     dotProduct_smul, RCLike.smul_re] at h
   exact (mul_pos_iff_of_pos_left (inv_pos.mpr hx0)).mp
     ((mul_pos_iff_of_pos_left (inv_pos.mpr hx0)).mp h)
+
+/-- If real or complex matrices `N a` tend to a real diagonal matrix whose entries with index in `S`
+are positive, then eventually the quadratic form of `N a` has positive real part at every nonzero
+vector supported on `S`. -/
+theorem eventually_forall_re_dotProduct_pos_of_tendsto_diagonal {ι α 𝕜 : Type*} [Fintype ι]
+    [DecidableEq ι] [RCLike 𝕜] {l : Filter α} {N : α → Matrix ι ι 𝕜} {d : ι → ℝ}
+    (hN : Filter.Tendsto N l (𝓝 (Matrix.diagonal fun i ↦ (d i : 𝕜)))) {S : Set ι}
+    (hd : ∀ i ∈ S, 0 < d i) :
+    ∀ᶠ a in l, ∀ x : ι → 𝕜, (∀ i ∉ S, x i = 0) → x ≠ 0 →
+      0 < RCLike.re (star x ⬝ᵥ N a *ᵥ x) := by
+  have h := eventually_forall_mem_re_dotProduct_pos_of_tendsto hN (Submodule.pi Sᶜ fun _ ↦ ⊥)
+    fun x hx hx₀ ↦ ?_
+  · simpa only [Submodule.mem_pi, Set.mem_compl_iff, Submodule.mem_bot] using h
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hx₀
+    have hxS (j : ι) (hj : j ∉ S) : x j = 0 := hx j hj
+    simp only [Matrix.star_dotProduct_diagonal_mulVec, map_sum, RCLike.re_ofReal_mul,
+      RCLike.ofReal_re]
+    refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, ?_⟩
+    · by_cases hj : j ∈ S
+      · exact mul_nonneg (hd j hj).le (sq_nonneg _)
+      · simp [hxS j hj]
+    · exact mul_pos (hd i (not_not.1 (mt (hxS i) hi))) (pow_pos (norm_pos_iff.2 hi) 2)
+
+/-- Positivity of the real part of the quadratic form on nonzero vectors is an open condition
+on square real or complex matrices, Hermitian or not. -/
+theorem isOpen_setOfPred_re_dotProduct_pos {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] :
+    IsOpen {M : Matrix ι ι 𝕜 | ∀ x : ι → 𝕜, x ≠ 0 →
+      0 < RCLike.re (star x ⬝ᵥ M *ᵥ x)} :=
+  isOpen_iff_eventually.2 fun M hM ↦ by
+    simpa using eventually_forall_mem_re_dotProduct_pos_of_tendsto (Filter.tendsto_id (x := 𝓝 M)) ⊤
+      fun x _ ↦ hM x
 
 /-- If `G a → G₀` and `D a → D₀` along a filter, and the quadratic form of `G₀` has positive real
 part on nonzero vectors, then for some `t > 0` the quadratic form of `G a + t • D a` eventually

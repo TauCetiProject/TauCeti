@@ -52,6 +52,9 @@ extended to those below `k + 1`.
   `Fin.card_filter_castSucc_lt_insert_max_of_le`, and
   `Fin.card_filter_castSucc_lt_insert_max_last`: cut-set block cardinalities under inserting a
   maximum cut `j`.
+* `Antitone.lt_card_filter_lt_iff`, `Antitone.lt_card_filter_le`: more than `j` terms of a
+  decreasing tuple exceed `x` exactly when its term with index `j` does, and more than `j` terms are
+  at least the term with index `j`.
 -/
 
 public section
@@ -350,3 +353,23 @@ theorem card_filter_castSucc_lt {n : ℕ} (i : Fin (n + 1)) :
   card_filter_val_lt.trans (min_eq_right (Nat.le_of_lt_succ i.isLt))
 
 end Fin
+
+/-- More than `j` terms of a decreasing tuple exceed `x` exactly when the term with index `j`
+does. -/
+theorem Antitone.lt_card_filter_lt_iff {n : ℕ} {α : Type*} [Preorder α] [DecidableLT α]
+    {f : Fin n → α} (hf : Antitone f) (j : Fin n) {x : α} : (j : ℕ) < #{i | x < f i} ↔ x < f j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hle
+    have hsub : ({i | x < f i} : Finset (Fin n)) ⊆ Iio j := fun i hi ↦
+      mem_Iio.2 (lt_of_not_ge fun hji ↦ hle ((mem_filter_univ i).1 hi |>.trans_le (hf hji)))
+    exact absurd (card_le_card hsub) (by simpa using h)
+  · have hsub : Iic j ⊆ ({i | x < f i} : Finset (Fin n)) := fun i hi ↦
+      (mem_filter_univ _).2 (h.trans_le (hf (mem_Iic.1 hi)))
+    exact Nat.lt_of_succ_le (by simpa using card_le_card hsub)
+
+/-- More than `j` terms of a decreasing tuple are at least its term with index `j`. -/
+theorem Antitone.lt_card_filter_le {n : ℕ} {α : Type*} [Preorder α] [DecidableLE α]
+    {f : Fin n → α} (hf : Antitone f) (j : Fin n) : (j : ℕ) < #{i | f j ≤ f i} := by
+  have hsub : Iic j ⊆ ({i | f j ≤ f i} : Finset (Fin n)) := fun i hi ↦
+    (mem_filter_univ _).2 (hf (mem_Iic.1 hi))
+  exact Nat.lt_of_succ_le (by simpa using card_le_card hsub)

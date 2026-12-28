@@ -7,14 +7,19 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Integrable
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Concentration
+import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
 import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.AlmostSure
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.Semicircle.Spike
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Conjugation
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Principle
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The isotropic resolvent of the GOE and GUE
@@ -50,9 +55,10 @@ equicontinuous.
 
 A real `x` off the spectrum of `H_N` is an eigenvalue of the rank-one spiked matrix
 `H_N + θ u uᴴ` exactly when `1 + θ uᴴ (H_N - x)⁻¹ u = 0`
-(`Matrix.mem_spectrum_add_vecMulVec_iff`). The convergence proved here, off the
-real axis, is the isotropic input for locating the outliers of spiked GOE and GUE matrices; using
-it at real `x` outside `[-2, 2]` also requires the convergence of the extreme eigenvalues of `H_N`.
+(`Matrix.mem_spectrum_add_vecMulVec_iff`). So the convergence at real `x` is the isotropic input for
+locating the outliers of spiked GOE and GUE matrices. Since the largest eigenvalue of `H_N` tends to
+the edge `2`, the convergence off the real axis extends to every real `x > 2`. We state this for the
+compression `Uᴴ (H_N - x)⁻¹ U` by a matrix `U` with finitely many orthonormal columns.
 
 ## Main results
 
@@ -71,6 +77,9 @@ it at real `x` outside `[-2, 2]` also requires the convergence of the extreme ei
   transform of the semicircle law at `z`.
 * `TauCeti.Probability.ae_forall_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`:
   almost surely, this holds at every non-real `z` at once.
+* `TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`:
+  almost surely, the compression `Uᴴ (H_N - x)⁻¹ U` by a deterministic `U` with finitely many
+  orthonormal columns tends to `m(x) • 1` at every real `x > 2`.
 
 ## References
 
@@ -306,8 +315,7 @@ theorem ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     refine (tendsto_integral_normalizedResolventTrace_gaussianEnsemble (β := β) hG hz).congr
       fun n ↦ ?_
     have hdot : star (u n) ⬝ᵥ u n = 1 := by
-      simp only [dotProduct, Pi.star_apply, RCLike.star_def, Complex.conj_mul']
-      exact_mod_cast hu n
+      rw [← ofReal_sum_norm_sq_eq_dotProduct_star_self, hu n, RCLike.ofReal_one]
     rw [(hG n).integral_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec hz, hdot, one_mul]
   filter_upwards [hfluct] with ω hω
   simpa using hω.add hmean
@@ -367,5 +375,80 @@ theorem ae_forall_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulV
   exact hequi.tendsto_of_mem_closure (s := {w : ℂ | w.im ≠ 0} ∩ D)
     (hcont.tendsto.mono_left nhdsWithin_le_nhds) (fun w hw ↦ hω w hw.2 hw.1)
     (hDd.open_subset_closure_inter (isOpen_ne_fun Complex.continuous_im continuous_const) hz)
+
+/-! ### The real axis above the edge, in finitely many directions -/
+
+variable {r : ℕ} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
+  {U : ∀ n : ℕ, Matrix (Fin (n + 1)) (Fin r) ℂ}
+
+/-- The resolvent quadratic form in the direction `U a`, for `U` with eventually orthonormal
+columns. -/
+private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (a : Fin r → ℂ) :
+    ∀ᵐ ω ∂P, ∀ x : ℝ, 2 < x → Tendsto (fun n ↦
+      star a ⬝ᵥ ((U n)ᴴ * (gaussianEnsemble β (n + 1) (G n ω) - (x : ℂ) • 1)⁻¹ * U n) *ᵥ a) atTop
+        (𝓝 (((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) * (star a ⬝ᵥ a))) := by
+  classical
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  set t : ℝ := ∑ i, ‖a i‖ ^ 2
+  have hta : star a ⬝ᵥ a = (t : ℂ) := (ofReal_sum_norm_sq_eq_dotProduct_star_self a).symm
+  have ht : 0 < t := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
+    exact Finset.sum_pos' (fun i _ ↦ by positivity) ⟨i, Finset.mem_univ i, by
+      have := norm_pos_iff.2 hi
+      positivity⟩
+  -- Normalize the direction, and use any unit vector while the columns are not orthonormal.
+  let u (n : ℕ) : Fin (n + 1) → ℂ :=
+    if (U n)ᴴ * U n = 1 then (((√t)⁻¹ : ℝ) : ℂ) • (U n *ᵥ a) else Pi.single 0 1
+  have htt : (((√t)⁻¹ : ℝ) : ℂ) * (((√t)⁻¹ : ℝ) : ℂ) = ((t⁻¹ : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt ht.le]
+  have hform {n : ℕ} (hn : (U n)ᴴ * U n = 1) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
+      star (u n) ⬝ᵥ M *ᵥ u n = ((t⁻¹ : ℝ) : ℂ) * (star a ⬝ᵥ ((U n)ᴴ * M * U n) *ᵥ a) := by
+    simp only [u, hn, ↓reduceIte, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,
+      smul_eq_mul, Complex.star_def, Complex.conj_ofReal, ← mul_assoc, htt,
+      star_dotProduct_conjTranspose_mul_mul_mulVec]
+  have hu (n : ℕ) : ∑ i, ‖u n i‖ ^ 2 = 1 := by
+    by_cases hn : (U n)ᴴ * U n = 1
+    swap
+    · simp [u, hn, Pi.single_apply, apply_ite]
+    have h := hform hn 1
+    rw [one_mulVec, Matrix.mul_one, hn, one_mulVec, hta, ← Complex.ofReal_mul,
+      inv_mul_cancel₀ ht.ne'] at h
+    rw [← Complex.ofReal_inj, ← h]
+    exact ofReal_sum_norm_sq_eq_dotProduct_star_self (u n)
+  filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hG,
+    ae_forall_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (β := β) hG u hu]
+    with ω h2 hiso x hx
+  have h := (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal
+    (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) (.of_forall fun n ↦ (hu n).le)
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) (fun z hz ↦ hiso z hz.ne') x hx).const_mul
+      (t : ℂ)
+  rw [hta, mul_comm]
+  refine h.congr' (hU.mono fun n hn ↦ ?_)
+  rw [hform hn, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ ht.ne', Complex.ofReal_one,
+    one_mul]
+
+/-- **The isotropic semicircle law in finitely many directions.** Let each array `G n` have
+independent standard Gaussian coordinates, with any coupling across `n`, and let `U n` be
+deterministic matrices whose `r` columns are orthonormal for all large `n`. Then almost surely, at
+every real `x` above the edge `2`, the compressions `Uᴴ (H_N - x)⁻¹ U` of the resolvents of
+`H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, tend to `m(x) • 1`, where `m` is the resolvent
+transform of the standard semicircle law. -/
+theorem ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) :
+    ∀ᵐ ω ∂P, ∀ x : ℝ, 2 < x → Tendsto (fun n ↦
+      (U n)ᴴ * (gaussianEnsemble β (n + 1) (G n ω) - (x : ℂ) • 1)⁻¹ * U n) atTop
+        (𝓝 (((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) • 1)) := by
+  have hdir := ae_all_iff.2 fun i : Fin r ↦ ae_all_iff.2 fun j : Fin r ↦
+    (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
+      ae_forall_tendsto_quadraticForm_gaussianEnsemble (β := β) hG hU
+        (Pi.single i 1 + c • Pi.single j 1)
+  filter_upwards [hdir] with ω hω x hx
+  refine tendsto_of_forall_tendsto_star_dotProduct_mulVec fun i j c hc ↦ ?_
+  rw [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+  exact hω i j c hc x hx
 
 end TauCeti.Probability

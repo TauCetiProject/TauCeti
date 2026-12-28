@@ -43,7 +43,8 @@ of scalars is measurable even at zero.
   sets of the second-countable entry space are.
 * `TauCeti.measurable_matrix_mul` — matrix multiplication is measurable, and the
   `MeasurableMul₂` instance it supplies for square matrices.
-* `TauCeti.measurable_matrix_mul_conjTranspose` — the Gram matrix `X * Xᴴ` is measurable.
+* `TauCeti.measurable_matrix_mul_conjTranspose`, `TauCeti.measurable_matrix_conjTranspose_mul` —
+  the Gram matrices `X * Xᴴ` and `Xᴴ * X` are measurable.
 * `TauCeti.measurable_matrix_blockSucc` — the upper-left block extension `Matrix.blockSucc` is
   measurable.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
@@ -232,6 +233,17 @@ theorem measurable_matrix_mul_conjTranspose {R : Type*} [Mul R] [AddCommMonoid R
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
   exact Finset.measurable_sum _ fun k _ ↦
     measurable_id.eval_matrix.mul (hstar.comp measurable_id.eval_matrix)
+
+/-- The Gram matrix `Xᴴ * X` is measurable in `X`. -/
+@[fun_prop]
+theorem measurable_matrix_conjTranspose_mul {R : Type*} [Mul R] [AddCommMonoid R] [Star R]
+    [MeasurableSpace R] [MeasurableMul₂ R] [MeasurableAdd₂ R]
+    (hstar : Measurable (star : R → R)) {m n : Type*} [Fintype m] :
+    Measurable fun X : Matrix m n R ↦ X.conjTranspose * X := by
+  refine Measurable.of_eval_matrix _ fun i j ↦ ?_
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
+  exact Finset.measurable_sum _ fun k _ ↦
+    (hstar.comp measurable_id.eval_matrix).mul measurable_id.eval_matrix
 
 example {m n : Type*} [Fintype n] :
     Measurable fun X : Matrix m n (ℝ × ℝ) ↦ X * X.conjTranspose :=

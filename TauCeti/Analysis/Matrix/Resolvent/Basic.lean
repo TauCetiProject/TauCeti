@@ -58,7 +58,9 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
 * `Continuous.matrix_inv_sub_smul_one` — at a fixed non-real parameter, the resolvent
   of a continuous Hermitian matrix family is continuous;
 * `Matrix.IsHermitian.notMem_spectrum_of_forall_eigenvalues_lt` — a real number above every
-  eigenvalue lies outside the real spectrum of a Hermitian matrix;
+  eigenvalue lies outside the real spectrum of a Hermitian matrix, and
+  `Matrix.IsHermitian.ofReal_notMem_spectrum_of_forall_eigenvalues_lt` — outside its spectrum over
+  the base field;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le_inv` — the resolvent bound
   `‖(A - z • 1)⁻¹‖ ≤ δ⁻¹` for `z` at distance at least `δ` from the eigenvalues, also for real `z`;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le` — the resolvent bound
@@ -271,6 +273,13 @@ theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.ei
   rw [hA.spectrum_real_eq_range_eigenvalues]
   rintro ⟨j, rfl⟩
   exact lt_irrefl _ (hμA j)
+
+/-- A real number above every eigenvalue of a Hermitian matrix lies outside its spectrum over the
+base field. -/
+theorem ofReal_notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ}
+    (hμA : ∀ j, hA.eigenvalues j < μ) : (μ : 𝕜) ∉ spectrum 𝕜 A := by
+  rw [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
+  exact hA.notMem_spectrum_of_forall_eigenvalues_lt hμA
 
 /-- A shifted Hermitian matrix `A - z • 1` is invertible when `z` is not real. -/
 theorem isUnit_sub_smul_one_of_im_ne_zero {z : 𝕜} (hz : RCLike.im z ≠ 0) :

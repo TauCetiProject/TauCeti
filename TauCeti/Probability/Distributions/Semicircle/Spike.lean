@@ -324,13 +324,13 @@ variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)
   {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {u : ∀ k, ι k → ℂ}
 
 include hH in
-/-- **The isotropic semicircle law above the edge.** Let `H k` be Hermitian matrices whose largest
-eigenvalue tends to `2`, and `u k` unit vectors such that `uᴴ (H k - z)⁻¹ u` tends to the transform
-`m(z)` of the standard semicircle law at every `z` in the upper half-plane. Then `uᴴ (H k - x)⁻¹ u`
-tends to `m(x)` at every real `x > 2`. -/
-theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal
-    (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
-    (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
+/-- **The isotropic semicircle law above the edge.** Let `H k` be Hermitian matrices whose
+eigenvalues eventually lie below every `y > 2`, and `u k` eventually bounded vectors such that
+`uᴴ (H k - z)⁻¹ u` tends to the transform `m(z)` of the standard semicircle law at every `z` in the
+upper half-plane. Then `uᴴ (H k - x)⁻¹ u` tends to `m(x)` at every real `x > 2`. -/
+theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal {C : ℝ}
+    (hu : ∀ᶠ k in atTop, ∑ i, ‖u k i‖ ^ 2 ≤ C)
+    (h2 : ∀ y, 2 < y → ∀ᶠ k in atTop, ∀ j, (hH k).eigenvalues j < y)
     (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
       (𝓝 (resolventTransform (semicircleReal 0 1) z)))
     (x : ℝ) (hx : 2 < x) :
@@ -346,8 +346,7 @@ theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal
     simp
   rw [← Measure.resolventTransform_ofReal]
   exact tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds hH
-    (l' := 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)) (.of_forall fun k ↦ (hu k).le)
-    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hx nhdsWithin_le_nhds
+    (l' := 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)) hu h2 hx nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall hiso) (hcont.tendsto.mono_left nhdsWithin_le_nhds)
 
 include hH in
@@ -370,7 +369,8 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i
     split_ifs with hθ1
     exacts [(two_lt_add_inv_of_one_lt hθ1).le, le_rfl]
   refine tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH h2
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso) hθ h2ρ
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH
+      (.of_forall fun k ↦ (hu k).le) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hiso) hθ h2ρ
     (fun y hy hyρ ↦ ?_) (fun y hy ↦ ?_) hB
   · split_ifs at hyρ with hθ1
     · exact (one_add_mul_resolventTransform_semicircleReal_neg_iff (hedge hy)).2
@@ -409,8 +409,9 @@ theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i�
   rw [← hlim]
   refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2)
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso) hθ0.ne'
-    h2ρ (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH
+      (.of_forall fun k ↦ (hu k).le) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hiso)
+    hθ0.ne' h2ρ (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
     (hd ▸ inv_ne_zero (by nlinarith)) ?_ (.of_forall he) (.of_forall he₁)
   simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
 
@@ -432,7 +433,8 @@ theorem tendsto_norm_star_dotProduct_sq_of_le_one (hu : ∀ k, ∑ i, ‖u k i�
   rw [zero_add_two_mul_sqrt_one] at hblow
   refine tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j)
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH
+      (.of_forall fun k ↦ (hu k).le) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2) hiso)
     hθ.ne' hblow ?_ (.of_forall fun k j ↦ ?_) (.of_forall he) (.of_forall he₁)
   · simpa [not_lt.2 hθ1] using
       tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ.le hB

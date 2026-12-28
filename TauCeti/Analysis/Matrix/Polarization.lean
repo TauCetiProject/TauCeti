@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Convergence of complex matrices from their quadratic forms
@@ -44,10 +44,8 @@ theorem tendsto_of_forall_tendsto_star_dotProduct_mulVec {m α : Type*} [Fintype
       star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
         A *ᵥ (Pi.single i 1 + c • Pi.single j 1) =
           A i i + c * A i j + star c * A j i + star c * c * A j j := by
-    simp only [star_add, star_smul, Pi.star_single, star_one, mulVec_add, mulVec_smul,
-      add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, single_one_dotProduct,
-      mulVec_single_one, col_apply, smul_eq_mul]
-    ring
+    simpa [mul_assoc] using star_smul_add_smul_dotProduct_mulVec_smul_add_smul A 1 c 1 c
+      (Pi.single i 1) (Pi.single j 1) (Pi.single i 1) (Pi.single j 1)
   simp only [hform] at h
   have h0 (i : m) : Tendsto (fun k ↦ M k i i) l (𝓝 (L i i)) := by
     simpa using h i i 0 (by simp)

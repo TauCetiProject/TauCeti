@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm.Compression
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Stability of Hermitian matrix resolvents
@@ -38,6 +41,9 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div`: the Lipschitz bound
   `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
   the eigenvalues, also at real parameters.
+* `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: if the compressed resolvents
+  `Uᴴ R_A(x) U` of Hermitian matrices tend to `L x` at every real `x` above their spectra, then
+  `Uᴴ R_A(x)² U` tends to the derivative `L' x`.
 
 ## References
 
@@ -155,3 +161,57 @@ example :
   ring
 
 end Matrix.IsHermitian
+
+open Filter Matrix Topology in
+/-- **Compressed squares of resolvents.** Let the eigenvalues of the Hermitian matrices `H k`
+eventually lie below every `y > b`, let the norms of `U k` be bounded, and let the compressed
+resolvents `Uᴴ (H k - x)⁻¹ U` tend to `L x` at every real `x > b`. If `L` has derivative `L'` at
+`ρ > b`, then `Uᴴ (H k - ρ)⁻² U` tends to `L'`. -/
+theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ m : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)]
+    [∀ k, DecidableEq (ι k)] {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian)
+    {U : ∀ k, Matrix (ι k) m 𝕜} {D b ρ : ℝ} (hU : ∀ᶠ k in l, ‖U k‖ ≤ D)
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) {L : ℝ → Matrix m m 𝕜}
+    {L' : Matrix m m 𝕜} (hL : ∀ x : ℝ, b < x →
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 (L x)))
+    (hρ : b < ρ) (hL' : HasDerivAt L L' ρ) :
+    Tendsto (fun k ↦ (U k)ᴴ * ((H k - (ρ : 𝕜) • 1)⁻¹ * (H k - (ρ : 𝕜) • 1)⁻¹) * U k) l
+      (𝓝 L') := by
+  let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
+  set δ := (ρ - b) / 2
+  have hδ : 0 < δ := by simp only [δ]; linarith
+  have hev := hb (ρ - δ) (by simp only [δ]; linarith)
+  -- Compare with the difference quotients of the compressed resolvents at the steps `h ↓ 0`.
+  refine TauCeti.tendsto_of_eventually_dist_le (l := 𝓝[>] (0 : ℝ))
+    (F := fun h k ↦ h⁻¹ • ((U k)ᴴ * (H k - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹ * U k -
+      (U k)ᴴ * (H k - (ρ : 𝕜) • 1)⁻¹ * U k))
+    (u := fun h ↦ D * (h / (δ * δ) * δ⁻¹) * D) ?_ hL'.tendsto_slope_zero_right ?_ ?_
+  · filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+    exact ((hL _ (by linarith)).sub (hL _ hρ)).const_smul _
+  · have hc : Continuous fun h : ℝ ↦ D * (h / (δ * δ) * δ⁻¹) * D := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hpos : ∀ᶠ h : ℝ in 𝓝[>] 0, 0 < h := self_mem_nhdsWithin
+  filter_upwards [hpos.prod_mk (hU.and hev)] with ⟨h, k⟩ ⟨hh, hUk, hk⟩
+  have hgap {y : ℝ} (hy : ρ ≤ y) (j : ι k) : δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (y : 𝕜)‖ := by
+    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_sub_comm]
+    exact (by linarith [hk j] : δ ≤ y - (hH k).eigenvalues j).trans (le_abs_self _)
+  have hunit {y : ℝ} (hy : ρ ≤ y) : IsUnit (H k - (y : 𝕜) • 1) :=
+    isUnit_sub_smul_one_of_notMem_spectrum
+      ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ (hgap hy))
+  have hρh : ρ ≤ ρ + h := by linarith
+  have hres := inv_sub_smul_one_sub_inv_sub_smul_one_eq (iff_of_true (hunit hρh) (hunit le_rfl))
+  have hnorm := (hH k).norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div hδ hδ (hgap hρh)
+    (hgap le_rfl)
+  rw [← RCLike.ofReal_sub, add_sub_cancel_left] at hres hnorm
+  rw [RCLike.norm_ofReal, abs_of_pos hh] at hnorm
+  set R := (H k - (ρ : 𝕜) • 1)⁻¹
+  set R' := (H k - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹
+  have hdiff : (U k)ᴴ * (R * R) * U k - h⁻¹ • ((U k)ᴴ * R' * U k - (U k)ᴴ * R * U k) =
+      -((U k)ᴴ * ((R' - R) * R) * U k) := by
+    rw [← Matrix.sub_mul, ← Matrix.mul_sub, hres, ← RCLike.real_smul_eq_coe_smul, Matrix.mul_smul,
+      Matrix.smul_mul, inv_smul_smul₀ hh.ne', RCLike.real_smul_eq_coe_smul (K := 𝕜), ← hres]
+    simp only [Matrix.sub_mul, Matrix.mul_sub]
+    abel
+  rw [dist_eq_norm, hdiff, norm_neg]
+  exact l2_opNorm_conjTranspose_mul_mul_le hUk (norm_mul_le_of_le hnorm
+    ((hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ (hgap le_rfl))) hUk

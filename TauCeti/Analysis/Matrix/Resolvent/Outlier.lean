@@ -95,10 +95,8 @@ include hA in
 private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → 𝕜) {x : ℝ}
     (hx : ∀ j, hA.eigenvalues j < x) :
     star u ⬝ᵥ (A - (x : 𝕜) • 1)⁻¹ *ᵥ u = (secSum hA u x : 𝕜) := by
-  have hx' : (x : 𝕜) ∉ spectrum 𝕜 A := by
-    rw [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
-    exact hA.notMem_spectrum_of_forall_eigenvalues_lt hx
-  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec hx', secSum]
+  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec
+    (hA.ofReal_notMem_spectrum_of_forall_eigenvalues_lt hx), secSum]
   simp only [RCLike.ofReal_sum, RCLike.ofReal_div, RCLike.ofReal_sub]
 
 include hA in

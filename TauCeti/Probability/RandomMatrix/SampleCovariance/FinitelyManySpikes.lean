@@ -6,21 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
-import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Matrix.SampleCovariance.Companion
+import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
-import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
+import TauCeti.Analysis.SpecificLimits.NatSub
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
-import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
 import TauCeti.Topology.Order.Lattice
@@ -35,8 +31,8 @@ eigenvalues of the sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` a
 spike `τⱼ > 1 + √y` creates the outlier `τⱼ (1 + y / (τⱼ - 1))` above the edge `(1 + √y)²` of the
 Marchenko–Pastur law `MP_y`; any other spike sends the `j`-th largest eigenvalue to the edge. The
 spectral projector at an outlier, compressed to finitely many coordinates, tends to a multiple of
-the projector on the coordinates of the spikes that create it. This covers repeated spikes, for
-which the individual eigenvectors have no limiting overlaps.
+the projector on the coordinates of the spikes that create it. This covers repeated spikes; the
+overlaps of individual eigenvectors are computed for simple spikes only.
 
 ## Proof
 
@@ -100,7 +96,7 @@ private lemma monotone_spikeLimit (y : ℝ≥0) : Monotone (spikeLimit y) := by
   by_cases hℓ : 1 + √(y : ℝ) < ℓ
   · have hℓ' := hℓ.trans_le h
     simpa only [spikeLimit, hℓ, hℓ', ↓reduceIte] using
-      (strictMonoOn_mul_one_add_div_sub_one y).monotoneOn hℓ hℓ' h
+      y.strictMonoOn_mul_one_add_div_sub_one.monotoneOn hℓ hℓ' h
   · exact (ite_eq_right hℓ).trans_le (edge_le_spikeLimit y ℓ')
 
 private lemma spikeLimit_eq_iff {ℓ ℓ' : ℝ} (hℓ' : 1 + √(y : ℝ) < ℓ') :
@@ -108,7 +104,12 @@ private lemma spikeLimit_eq_iff {ℓ ℓ' : ℝ} (hℓ' : 1 + √(y : ℝ) < ℓ
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have hℓ : 1 + √(y : ℝ) < ℓ := edge_lt_spikeLimit_iff.1 (h ▸ edge_lt_spikeLimit_iff.2 hℓ')
   simp only [spikeLimit, hℓ, hℓ', ↓reduceIte] at h
-  exact (strictMonoOn_mul_one_add_div_sub_one y).injOn hℓ hℓ' h
+  exact y.strictMonoOn_mul_one_add_div_sub_one.injOn hℓ hℓ' h
+
+private lemma spikeLimit_eq_edge (hτ : ∀ i, r ≤ i → τ i = 1) {i : ℕ} (hi : r ≤ i) :
+    spikeLimit y (τ i) = (1 + √(y : ℝ)) ^ 2 := by
+  rw [hτ i hi]
+  exact ite_eq_right (by linarith [Real.sqrt_nonneg (y : ℝ)])
 
 /-- Below the limit of the spike `ℓ`, the secular function of `max ℓ 0` is negative. -/
 private lemma secular_neg_of_lt_spikeLimit {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
@@ -168,9 +169,26 @@ private lemma isHermitian_spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ →
   (isHermitian_bulkCompanion a r s n).add (isHermitian_mul_mul_conjTranspose _
     (isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)))
 
-private lemma ofReal_inv_sqrt_mul_self (n : ℕ) :
-    (((√n)⁻¹ : ℝ) : ℂ) * (((√n)⁻¹ : ℝ) : ℂ) = ((1 / n : ℝ) : ℂ) := by
-  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt n.cast_nonneg, one_div]
+private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) : spikeRows a r n =
+    (((√n)⁻¹ : ℝ) : ℂ) • (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ := by
+  ext j i
+  simp only [of_apply, Matrix.smul_apply, conjTranspose_apply, smul_eq_mul]
+
+private lemma spikeRows_mul_mul_conjTranspose (a : ℕ × ℕ → ℂ) (r n : ℕ)
+    (D : Matrix (Fin r) (Fin r) ℂ) : spikeRows a r n * D * (spikeRows a r n)ᴴ =
+      (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ * D *
+        Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) := by
+  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, Matrix.smul_mul,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal,
+    ofReal_inv_sqrt_mul_self, Complex.coe_smul, Fintype.card_fin]
+
+private lemma conjTranspose_spikeRows_mul_mul (a : ℕ × ℕ → ℂ) (r n : ℕ)
+    (M : Matrix (Fin n) (Fin n) ℂ) : (spikeRows a r n)ᴴ * M * spikeRows a r n =
+      (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) * M *
+        (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ) := by
+  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, Matrix.smul_mul,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal,
+    ofReal_inv_sqrt_mul_self, Complex.coe_smul, Fintype.card_fin]
 
 /-- The companion of the spiked data matrix is a finite-rank perturbation of the companion of the
 rows without a spike. -/
@@ -178,40 +196,23 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
     (hp : s + r = p) (n : ℕ) :
     (1 / (Fintype.card (Fin n) : ℝ)) • ((spikedCorner τ a p n)ᴴ * spikedCorner τ a p n) =
       spikedCompanion τ a r s n := by
-  subst hp
-  ext j k
-  have hentry (i : ℕ) : star (((√(τ i) : ℝ) : ℂ) * a (i, j)) * (((√(τ i) : ℝ) : ℂ) * a (i, k)) =
-      ((max (τ i) 0 : ℝ) : ℂ) * (star (a (i, j)) * a (i, k)) := by
-    rw [← Real.mul_self_sqrt (le_max_right (τ i) 0), star_mul', Complex.star_def,
-      Complex.conj_ofReal, Complex.ofReal_mul]
-    have h : √(max (τ i) 0) = √(τ i) := by
-      rcases le_total (τ i) 0 with h | h
-      · rw [max_eq_right h, Real.sqrt_zero, Real.sqrt_eq_zero_of_nonpos h]
-      · rw [max_eq_left h]
-    rw [h]
-    ring
-  have hsum := Finset.sum_range_add
-    (fun i ↦ ((max (τ i) 0 : ℝ) : ℂ) * (star (a (i, j)) * a (i, k))) r s
-  have hbulk (i : ℕ) : ((max (τ (r + i)) 0 : ℝ) : ℂ) * (star (a (r + i, j)) * a (r + i, k)) =
-      star (a (i + r, j)) * a (i + r, k) := by
-    rw [hτ _ (Nat.le_add_right r i), max_eq_left zero_le_one, Complex.ofReal_one, one_mul,
-      Nat.add_comm r i]
-  simp only [hbulk] at hsum
-  rw [Finset.sum_range, Finset.sum_range, Finset.sum_range, Nat.add_comm r s] at hsum
-  have hL : ((spikedCorner τ a (s + r) n)ᴴ * spikedCorner τ a (s + r) n) j k =
-      ∑ i : Fin (s + r), ((max (τ i) 0 : ℝ) : ℂ) * (star (a (i, j)) * a (i, k)) := by
-    rw [Matrix.mul_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [conjTranspose_apply, spikedCorner_apply, spikedCorner_apply,
-        RCLike.ofReal_eq_complex_ofReal, hentry]
-  rw [Matrix.smul_apply, hL, hsum, spikedCompanion, bulkCompanion, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.mul_apply, Matrix.mul_apply, add_comm, smul_add]
-  congr 1
-  rw [Fintype.card_fin, Complex.real_smul, ← ofReal_inv_sqrt_mul_self, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [mul_diagonal, conjTranspose_apply, of_apply, star_mul', Complex.star_def,
-    Complex.conj_ofReal, Complex.conj_conj]
-  ring
+  let e : Fin r ⊕ Fin s ≃ Fin p := finSumFinEquiv.trans (finCongr (by omega))
+  have hl (i : Fin r) : (e (.inl i) : ℕ) = i := by simp [e]
+  have hr (i : Fin s) : (e (.inr i) : ℕ) = i + r := by simp [e, Nat.add_comm]
+  have h := conjTranspose_mul_self_diagonal_sqrt_mul (τ := fun i : Fin p ↦ τ i) e
+    (fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k))
+    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j))
+  have hXl : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inl) id =
+      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) := by
+    ext i j
+    simp only [submatrix_apply, Function.comp_apply, of_apply, hl, id_eq]
+  have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
+      Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) := by
+    ext i j
+    simp only [submatrix_apply, Function.comp_apply, of_apply, hr, id_eq]
+  simp only [hXl, hXr, hl] at h
+  rw [spikedCorner, h, smul_add, spikedCompanion, spikeRows_mul_mul_conjTranspose]
+  simp only [RCLike.ofReal_eq_complex_ofReal]
 
 /-- The entries of a spectral projector of the spiked sample covariance at the first coordinates in
 terms of the functional calculus of its companion. -/
@@ -221,24 +222,10 @@ private lemma cfc_indicator_sampleCovariance_spikedCorner_apply (hτ : ∀ i, r 
     cfc (O.indicator 1) (sampleCovariance (spikedCorner τ a p n)) i' j' =
       ((√(τ i) * √(τ j) : ℝ) : ℂ) * ((spikeRows a r n)ᴴ *
         cfc (O.indicator (·⁻¹)) (spikedCompanion τ a r s n) * spikeRows a r n) i j := by
-  rw [cfc_indicator_sampleCovariance _ hO, companion_spikedCorner hτ a hp]
-  have hentry : ((√(τ i) * √(τ j) : ℝ) : ℂ) * ((spikeRows a r n)ᴴ *
-        cfc (O.indicator (·⁻¹)) (spikedCompanion τ a r s n) * spikeRows a r n) i j =
-      ∑ k, ∑ l, ((√(τ i) * √(τ j) : ℝ) : ℂ) * (star (spikeRows a r n l i) *
-        cfc (O.indicator (·⁻¹)) (spikedCompanion τ a r s n) l k * spikeRows a r n k j) := by
-    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
-  have hentry' (M : Matrix (Fin n) (Fin n) ℂ) :
-      (spikedCorner τ a p n * M * (spikedCorner τ a p n)ᴴ) i' j' =
-        ∑ k, ∑ l, spikedCorner τ a p n i' l * M l k * star (spikedCorner τ a p n j' k) := by
-    rw [Matrix.mul_apply]
-    exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
-  rw [hentry, Matrix.smul_apply, hentry', Fintype.card_fin, Complex.real_smul,
-    ← ofReal_inv_sqrt_mul_self]
-  simp only [spikedCorner_apply, of_apply, RCLike.ofReal_eq_complex_ofReal, star_mul',
-    Complex.star_def, Complex.conj_ofReal, Complex.conj_conj, Finset.mul_sum, hi, hj,
-    Complex.ofReal_mul]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+  rw [cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply (fun i : Fin p ↦ τ i) _ hO,
+    companion_spikedCorner hτ a hp, conjTranspose_spikeRows_mul_mul,
+    RCLike.ofReal_eq_complex_ofReal]
+  simp only [Matrix.smul_apply, Matrix.mul_apply, conjTranspose_apply, of_apply, hi, hj]
 
 /-! ### The spiked sample covariance along a fixed array -/
 
@@ -271,16 +258,17 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
     secular_neg_of_lt_spikeLimit ht h
   have hpos (i : Fin r) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : spikeLimit y (τ i) < t) :=
     secular_pos_of_spikeLimit_lt ht h
+  have hanti' : Antitone fun i : Fin r ↦ spikeLimit y (τ i) := fun i i' h ↦
+    monotone_spikeLimit y (hanti i.isLt i'.isLt h)
   rcases lt_or_ge j r with hj | hj
-  · rw [← max_eq_left (edge_le_spikeLimit y (τ j))]
-    exact tendsto_eigenvalues₀_max_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
-      (ha.bulk r) (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) ⟨j, hj⟩ hμ
-  · have h1 : spikeLimit y (τ j) = (1 + √(y : ℝ)) ^ 2 := by
-      rw [hτ j hj]
-      exact ite_eq_right (by linarith [Real.sqrt_nonneg (y : ℝ)])
-    rw [h1]
-    exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
-      (ha.bulk r) ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj)) hμ
+  · exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
+      (ha.bulk r) (edge_le_spikeLimit y (τ j))
+      (not_lt.1 (mt (hanti'.lt_card_filter_lt_iff ⟨j, hj⟩).1 (lt_irrefl _)))
+      (fun _ ↦ hanti'.lt_card_filter_le ⟨j, hj⟩) hμ
+  · rw [spikeLimit_eq_edge hτ hj]
+    exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
+      (ha.bulk r) le_rfl ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj))
+      (fun h ↦ (lt_irrefl _ h).elim) hμ
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
@@ -378,30 +366,28 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ x ij ω := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hmean : ∫ z, z ∂ν = 0 := (hx (0, 0)).integral_eq.symm.trans (hsub (0, 0)).integral_eq_zero
-  have h4 : MemLp id 4 ν := by
-    rw [← (hx (0, 0)).map_eq,
-      memLp_map_measure_iff aestronglyMeasurable_id (hx (0, 0)).aemeasurable]
-    exact (hsub (0, 0)).memLp 4
+  have : IsProbabilityMeasure ν := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
+  have hν : IsSubgaussianVector id K ν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
+  have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
   have hinj (r : ℕ) : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
-  have hq (r : ℕ) := eventually_max_sub_add_eq_and_tendsto_div (y := y) (by exact_mod_cast hy) hp r
+  have hq (r : ℕ) := hp.natCast_max_sub_one_div hy' r
   have (r n : ℕ) : NeZero (max (p n - r) 1) := ⟨by omega⟩
   filter_upwards [ae_all_iff.2 fun r ↦ ae_tendsto_iSup_eigenvalues_companion
-      (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r)) hmean hvar h4 hy
-        (hq r).2,
+      (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _) (hindep.precomp (hinj r))
+        hν.integral_eq_zero hvar (hν.memLp 4) hy (hq r),
     ae_all_iff.2 fun r ↦ marchenkoPastur_ae (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _)
-      (hindep.precomp (hinj r)) hmean hvar hy (hq r).2,
+      (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
     ae_all_iff.2 fun r ↦ ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
-      (r := r) hx hindep hvar hsub hy (hq r).2,
+      (r := r) hx hindep hvar hsub hy (hq r),
     ae_forall_tendsto_sum_norm_sq_row hx hindep hvar] with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simp only [Fintype.card_fin]
-    refine tendsto_natCast_atTop_iff.1 (((hq r).2.pos_mul_atTop (by exact_mod_cast hy)
+    refine tendsto_natCast_atTop_iff.1 (((hq r).pos_mul_atTop hy'
       tendsto_natCast_atTop_atTop).congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_))
     exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
-  refine ⟨fun r ↦ (hq r).1, fun r t ht ↦ ?_, fun r t ht ↦ ?_, fun r t ht ↦ hiso r t ht,
-    fun r ↦ eventually_all.2 fun i ↦ (hnorm i).eventually (ge_mem_nhds one_lt_two)⟩
+  refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
+    hiso, fun r ↦ eventually_all.2 fun i ↦ (hnorm i).eventually (ge_mem_nhds one_lt_two)⟩
   · exact eventually_forall_lt_of_tendsto_ciSup
       (hedge r fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) ht
   · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
@@ -418,127 +404,7 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
 
 end Complex
 
-/-! ### Isolating a simple spike -/
-
-section SimpleSpike
-
-variable {𝕜 : Type*} [RCLike 𝕜] {S : ∀ n, Matrix (Fin (p n)) (Fin (p n)) 𝕜} {j : ℕ}
-
-/-- The limit of a simple supercritical spike has a compact neighbourhood above the edge which does
-not contain the limits of the other spikes. -/
-private lemma exists_compact_nhds_spikeLimit (hτ : ∀ i, r ≤ i → τ i = 1)
-    (hj : 1 + √(y : ℝ) < τ j) (hsimple : ∀ i, τ i = τ j → i = j) :
-    ∃ O ∈ 𝓝 (spikeLimit y (τ j)), IsCompact O ∧ O.OrdConnected ∧
-      (∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t) ∧ ∀ i, spikeLimit y (τ i) ∈ O → i = j := by
-  set F : Set ℝ :=
-    (fun i ↦ spikeLimit y (τ i)) '' {i | i < r ∧ i ≠ j} ∪ Set.Iic ((1 + √(y : ℝ)) ^ 2)
-  have hF : IsClosed F :=
-    (((Set.finite_Iio r).inter_of_left {i | i ≠ j}).image _).isClosed.union isClosed_Iic
-  have hjF : spikeLimit y (τ j) ∉ F := by
-    rintro (⟨i, ⟨_, hij⟩, hi⟩ | h)
-    · exact hij (hsimple i ((spikeLimit_eq_iff hj).1 hi))
-    · exact (edge_lt_spikeLimit_iff.2 hj).not_ge h
-  obtain ⟨δ, hδ, hδF⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hF.isOpen_compl.mem_nhds hjF)
-  refine ⟨_, Metric.closedBall_mem_nhds _ hδ, isCompact_closedBall _ _, ?_, fun t ht ↦ ?_,
-    fun i hi ↦ ?_⟩
-  · rw [Real.closedBall_eq_Icc]
-    exact Set.ordConnected_Icc
-  · exact not_le.1 fun h ↦ hδF ht (Or.inr h)
-  · by_contra hij
-    rcases lt_or_ge i r with hir | hir
-    · exact hδF hi (Or.inl ⟨i, ⟨hir, hij⟩, rfl⟩)
-    · refine hδF hi (Or.inr ?_)
-      rw [hτ i hir, Set.mem_Iic, spikeLimit, ite_eq_right
-        (by linarith [Real.sqrt_nonneg (y : ℝ)])]
-
-/-- If the ordered eigenvalues converge to the limits of the spikes, then a neighbourhood which
-isolates the limit of the `j`-th spike eventually contains no eigenvalue of index other than
-`j`. -/
-private lemma eventually_forall_eigenvalues₀_mem_imp (hS : ∀ n, (S n).IsHermitian)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r))
-    (hlam : ∀ i : ℕ, Tendsto (fun n ↦ if h : i < Fintype.card (Fin (p n)) then
-      (hS n).eigenvalues₀ ⟨i, h⟩ else 0) atTop (𝓝 (spikeLimit y (τ i))))
-    (hj : 1 + √(y : ℝ) < τ j) {O : Set ℝ} (hOc : IsClosed O) (hO : O.OrdConnected)
-    (hOj : O ∈ 𝓝 (spikeLimit y (τ j))) (hOτ : ∀ i, spikeLimit y (τ i) ∈ O → i = j) :
-    ∀ᶠ n in atTop, ∀ m, (hS n).eigenvalues₀ m ∈ O → (m : ℕ) = j := by
-  have hout (i : ℕ) (hi : i ≠ j) :=
-    (hlam i).eventually (hOc.isOpen_compl.mem_nhds fun h ↦ hi (hOτ i h))
-  -- The next eigenvalue is eventually below that of index `j`.
-  have hjr : j < r := by
-    by_contra! h
-    rw [hτ j h] at hj
-    linarith [Real.sqrt_nonneg (y : ℝ)]
-  have hnext : τ (j + 1) ≤ τ j := by
-    rcases lt_or_ge (j + 1) r with h | h
-    · exact hanti hjr h j.le_succ
-    · rw [hτ _ h]
-      linarith [Real.sqrt_nonneg (y : ℝ)]
-  have hlt : spikeLimit y (τ (j + 1)) < spikeLimit y (τ j) :=
-    (monotone_spikeLimit y hnext).lt_of_ne fun h ↦
-      j.succ_ne_self (hOτ (j + 1) (h ▸ mem_of_mem_nhds hOj))
-  filter_upwards [(eventually_all_finite (Set.finite_Iio j)).2 fun i hi ↦ hout i hi.ne,
-    hout (j + 1) j.succ_ne_self, (hlam j).eventually hOj,
-    (hlam (j + 1)).eventually_lt (hlam j) hlt] with n hbelow hnextO hjO hltn m hm
-  rcases lt_trichotomy (m : ℕ) j with h | h | h
-  · exact absurd ((dite_eq_left m.isLt).symm ▸ hm) (hbelow m h)
-  · exact h
-  · -- The interval `O` would contain the next eigenvalue.
-    have hj1 : j + 1 < Fintype.card (Fin (p n)) := Nat.lt_of_le_of_lt h m.isLt
-    rw [dite_eq_left hj1] at hnextO hltn
-    have hle := (hS n).eigenvalues₀_antitone (show ⟨j + 1, hj1⟩ ≤ m from Nat.succ_le_of_lt h)
-    exact absurd (hO.out hm hjO ⟨hle, hltn.le⟩) hnextO
-
-/-- If the ordered eigenvalues and the spectral projectors at the coordinates converge, then so do
-the squared coordinates of the unit eigenvectors of a simple supercritical spike. -/
-private lemma tendsto_norm_sq_apply_of_tendsto_cfc_indicator (hS : ∀ n, (S n).IsHermitian)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r))
-    (hlam : ∀ i : ℕ, Tendsto (fun n ↦ if h : i < Fintype.card (Fin (p n)) then
-      (hS n).eigenvalues₀ ⟨i, h⟩ else 0) atTop (𝓝 (spikeLimit y (τ i))))
-    (hj : 1 + √(y : ℝ) < τ j) (hsimple : ∀ i, τ i = τ j → i = j) {k : ℕ} {c : ℝ}
-    (hproj : ∀ O ∈ 𝓝 (τ j * (1 + y / (τ j - 1))), IsCompact O →
-      (∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t) →
-      (∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = τ j) →
-      Tendsto (fun n ↦ if h : k < p n then cfc (O.indicator 1) (S n) ⟨k, h⟩ ⟨k, h⟩ else 0) atTop
-        (𝓝 (if τ k = τ j then (c : 𝕜) else 0)))
-    {e : ∀ n, Fin (p n) → 𝕜} (he : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin (p n)),
-      S n *ᵥ e n = ((hS n).eigenvalues₀ ⟨j, h⟩ : 𝕜) • e n)
-    (he₁ : ∀ᶠ n in atTop, star (e n) ⬝ᵥ e n = 1) :
-    Tendsto (fun n ↦ if h : k < p n then ‖e n ⟨k, h⟩‖ ^ 2 else 0) atTop
-      (𝓝 (if k = j then c else 0)) := by
-  classical
-  obtain ⟨O, hO, hOc, hOo, hOb, hOτ⟩ := exists_compact_nhds_spikeLimit hτ hj hsimple
-  have hψ : spikeLimit y (τ j) = τ j * (1 + y / (τ j - 1)) := ite_eq_left hj
-  have h := hproj O (hψ ▸ hO) hOc hOb fun i hi hiO ↦
-    congrArg τ (hOτ i (by rwa [spikeLimit, ite_eq_left hi]))
-  have hkj : (if τ k = τ j then (c : 𝕜) else 0) = ((if k = j then c else 0 : ℝ) : 𝕜) := by
-    by_cases hkj : k = j
-    · simp [hkj]
-    · simp [hkj, mt (hsimple k) hkj]
-  rw [hkj] at h
-  refine (((RCLike.continuous_re.tendsto _).comp h).congr' ?_).trans_eq (by rw [RCLike.ofReal_re])
-  filter_upwards [eventually_forall_eigenvalues₀_mem_imp hS hτ hanti hlam hj hOc.isClosed hOo
-    hO hOτ, (hlam j).eventually hO, he, he₁] with n hn hin ⟨hjn, hen⟩ hen₁
-  rw [dite_eq_left hjn] at hin
-  rw [Function.comp_apply]
-  split_ifs with hk
-  swap
-  · exact RCLike.zero_re
-  have hcard : #{m | (hS n).eigenvalues m ∈ O} ≤ 1 := by
-    rw [← Fintype.card_subtype, (hS n).card_eigenvalues_eq_card_eigenvalues₀ (· ∈ O)]
-    refine Finset.card_le_one.2 fun a ha b hb ↦ Fin.ext ?_
-    rw [mem_filter_univ] at ha hb
-    rw [hn a ha, hn b hb]
-  have hnorm : ‖WithLp.toLp 2 (e n)‖ = 1 := by
-    have h1 := EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (e n))
-    rw [hen₁, eq_comm, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h1
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h1
-  have heig : (S n).toEuclideanLin (WithLp.toLp 2 (e n)) =
-      ((hS n).eigenvalues₀ ⟨j, hjn⟩ : 𝕜) • WithLp.toLp 2 (e n) := by
-    rw [toLpLin_apply, hen, WithLp.toLp_smul]
-  rw [(hS n).cfc_indicator_eq_vecMulVec hnorm heig hin hcard, vecMulVec_apply, Pi.star_apply,
-    RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-
-end SimpleSpike
+/-! ### Real or complex entries -/
 
 section RCLike
 
@@ -563,18 +429,9 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ toComplexStarAlgHom 𝕜 (x ij ω) := by
-  set f := toComplexStarAlgHom 𝕜
-  have hiso : Isometry f := isometry_toComplexStarAlgHom 𝕜
-  have hf : Measurable f := hiso.continuous.measurable
-  have hfn (z : 𝕜) : ‖f z‖ = ‖z‖ := hiso.norm_map_of_map_zero (map_zero f) z
-  have hsub' (ij : ℕ × ℕ) : IsSubgaussianVector (x ij) K P :=
-    isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦
-      HasSubgaussianMGF.of_map (X := fun z ↦ RCLike.re (star u * z)) (hx ij).aemeasurable
-        ((hx ij).map_eq.symm ▸ hsub u)
-  exact ae_isGoodArray (x := fun ij ω ↦ f (x ij ω))
-    (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij)) (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
-    ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
-    (fun ij ↦ (hsub' ij).linearIsometry_comp ⟨f.toAlgHom.toLinearMap, hfn⟩) hy hp
+  obtain ⟨hx', hindep', hvar', hsub'⟩ :=
+    hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom hx hindep hvar hsub
+  exact ae_isGoodArray hx' hindep' hvar' hsub' hy hp
 
 /-- **The largest eigenvalues of a sample covariance with finitely many spikes** (Baik–Silverstein;
 Benaych-Georges–Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or
@@ -668,9 +525,21 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
       hτ hanti,
     ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply hx hindep hvar hsub hy hp hτ]
     with ω hlam hproj j hj hsimple e he he₁ k
-  exact tendsto_norm_sq_apply_of_tendsto_cfc_indicator (fun n ↦ isHermitian_sampleCovariance _)
-    hτ hanti hlam hj hsimple (fun O hO hOc hOb hOτ ↦ by
-      simpa only [true_and, and_self] using hproj _ hj O hO hOc hOb hOτ k k) he he₁
+  obtain ⟨O, hO, hOc, hOb, hOτ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec
+    (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _) hlam
+    (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le) (edge_lt_spikeLimit_iff.2 hj)
+    (fun i h ↦ hsimple i ((spikeLimit_eq_iff hj).1 h)) he he₁
+  have h := (RCLike.continuous_re.tendsto _).comp (hproj (τ j) hj O
+    (by simpa only [spikeLimit, hj, ↓reduceIte] using hO) hOc hOb (fun i hi hiO ↦
+      congrArg τ (hOτ i (by simpa only [spikeLimit, hi, ↓reduceIte] using hiO))) k k)
+  refine (h.congr' (hP.mono fun n hn ↦ ?_)).trans_eq ?_
+  · by_cases hk : k < p n
+    · simp only [Function.comp_apply, hn, hk, and_self, ↓reduceDIte, vecMulVec_apply, Pi.star_apply,
+        RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+    · simp [hk]
+  · rcases eq_or_ne k j with rfl | hkj
+    · simp only [and_self, ↓reduceIte, RCLike.ofReal_re]
+    · simp [hkj, mt (hsimple k) hkj]
 
 end RCLike
 

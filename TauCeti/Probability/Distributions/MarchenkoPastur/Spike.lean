@@ -35,7 +35,7 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
 
 * `TauCeti.Probability.one_add_sqrt_sq_lt_mul_one_add_div_sub_one`: the outlier location lies
   above the upper edge.
-* `TauCeti.Probability.strictMonoOn_mul_one_add_div_sub_one`: the outlier location is strictly
+* `NNReal.strictMonoOn_mul_one_add_div_sub_one`: the outlier location is strictly
   increasing in the spike above the threshold.
 * `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_eq_zero_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff`,
@@ -92,7 +92,7 @@ theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y
 
 /-- The outlier location `ℓ (1 + y / (ℓ - 1))` is strictly increasing in the spike `ℓ` above the
 threshold `1 + √y`. -/
-theorem strictMonoOn_mul_one_add_div_sub_one (y : ℝ≥0) :
+theorem _root_.NNReal.strictMonoOn_mul_one_add_div_sub_one (y : ℝ≥0) :
     StrictMonoOn (fun ℓ : ℝ ↦ ℓ * (1 + y / (ℓ - 1))) (Set.Ioi (1 + √(y : ℝ))) := by
   intro ℓ hℓ ℓ' hℓ' h
   have hr := Real.sq_sqrt y.coe_nonneg

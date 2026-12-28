@@ -10,17 +10,15 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
+import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.ProperComplex
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
-import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 
 /-!
@@ -97,10 +95,6 @@ private abbrev bulkCompanion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin 
 /-- The conjugate of the first `n` entries of the row `0` of `a`, divided by `√n`. -/
 private def spikeVector (a : ℕ × ℕ → ℂ) (n : ℕ) : Fin n → ℂ :=
   fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (a (0, j))
-
-private lemma ofReal_inv_sqrt_mul_self (n : ℕ) :
-    (((√n)⁻¹ : ℝ) : ℂ) * (((√n)⁻¹ : ℝ) : ℂ) = ((1 / n : ℝ) : ℂ) := by
-  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt n.cast_nonneg, one_div]
 
 private lemma isHermitian_bulkCompanion (a : ℕ × ℕ → ℂ) (r n : ℕ) :
     (bulkCompanion a r n).IsHermitian :=
@@ -196,7 +190,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {x : ℕ × ℕ → 
 /-- Almost surely, the companion of the rows `1, …, q n` has largest eigenvalue tending to
 `(1 + √y)²`, and its resolvent satisfies the Marchenko–Pastur isotropic law in the direction of the
 row `0`. -/
-private lemma ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm [∀ n, NeZero (q n)]
+private lemma ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
@@ -209,15 +203,12 @@ private lemma ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm [∀ n
             spikeVector (fun ij ↦ x ij ω) n) atTop
           (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hmean : ∫ z, z ∂ν = 0 := (hx (0, 0)).integral_eq.symm.trans (hsub (0, 0)).integral_eq_zero
-  have h4 : MemLp id 4 ν := by
-    rw [← (hx (0, 0)).map_eq,
-      memLp_map_measure_iff aestronglyMeasurable_id (hx (0, 0)).aemeasurable]
-    exact (hsub (0, 0)).memLp 4
+  have : IsProbabilityMeasure ν := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
+  have hν : IsSubgaussianVector id K ν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
   have hinj : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + 1, ij.2) :=
     (add_left_injective 1).prodMap Function.injective_id
   filter_upwards [ae_tendsto_iSup_eigenvalues_companion (x := fun ij ↦ x (ij.1 + 1, ij.2))
-      (fun ij ↦ hx _) (hindep.precomp hinj) hmean hvar h4 hy hq,
+      (fun ij ↦ hx _) (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq,
     ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul (r := 1) hx hindep hvar hsub
       hy hq] with ω hedge hiso
   refine ⟨hedge fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n, fun t ht ↦ ?_⟩
@@ -351,11 +342,11 @@ private theorem ae_tendsto_spikedCorner {x : ℕ × ℕ → Ω → ℂ} {ν : Me
             (spikedCorner ℓ (fun ij ↦ x ij ω) (p n) n)).eigenvalues i : ℝ) : ℂ) • e n) →
         (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
           (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) := by
-  obtain ⟨hqp, hq⟩ := eventually_max_sub_add_eq_and_tendsto_div (y := y) (by exact_mod_cast hy) hp 1
-  replace hqp : ∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1 := hqp.mono fun n hn ↦ by omega
-  have (n : ℕ) : NeZero (max (p n - 1) 1) := ⟨by omega⟩
+  have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
+  have hqp : ∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1 :=
+    (hp.eventually_max_sub_one_add_eq_of_natCast_div hy' 1).mono fun n hn ↦ by omega
   filter_upwards [ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm hx hindep hvar hsub
-    hy hq] with ω ⟨hedge, hiso⟩
+    hy (hp.natCast_max_sub_one_div hy' 1)] with ω ⟨hedge, hiso⟩
   exact ⟨tendsto_iSup_eigenvalues_spikedCorner hℓ hqp hedge hiso,
     fun e he he₁ ↦ tendsto_norm_sq_apply_zero_spikedCorner hy hℓ hqp hedge hiso he he₁⟩
 
@@ -413,19 +404,11 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
     simpa only [spikedData_of_nonpos _ (not_le.1 hℓ).le, h1, h2, ↓reduceIte] using h0
   set f := toComplexStarAlgHom 𝕜
   have hiso : Isometry f := isometry_toComplexStarAlgHom 𝕜
-  have hf : Measurable f := hiso.continuous.measurable
   have hfn (z : 𝕜) : ‖f z‖ = ‖z‖ := hiso.norm_map_of_map_zero (map_zero f) z
   have hfr (r : ℝ) : f (r : 𝕜) = r := f.toAlgHom.commutes r
-  have hvar' : ∫ z, ‖z‖ ^ 2 ∂ν.map f = 1 :=
-    (integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar
-  have hsub' (ij : ℕ × ℕ) : IsSubgaussianVector (x ij) K P :=
-    isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦
-      HasSubgaussianMGF.of_map (X := fun z ↦ RCLike.re (star u * z)) (hx ij).aemeasurable
-        ((hx ij).map_eq.symm ▸ hsub u)
-  filter_upwards [ae_tendsto_spikedCorner (x := fun ij ω ↦ f (x ij ω))
-    (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij)) (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
-    hvar' (fun ij ↦ (hsub' ij).linearIsometry_comp ⟨f.toAlgHom.toLinearMap, hfn⟩) hy hp hℓ]
-    with ω hω
+  obtain ⟨hx', hindep', hvar', hsub'⟩ :=
+    hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom hx hindep hvar hsub
+  filter_upwards [ae_tendsto_spikedCorner hx' hindep' hvar' hsub' hy hp hℓ] with ω hω
   have hS (n : ℕ) := sampleCovariance_spikedCorner_toComplexStarAlgHom ℓ (fun ij ↦ x ij ω) (p n) n
   have hlam (n : ℕ) := iSup_eigenvalues_eq_of_eq_map (isHermitian_sampleCovariance _)
     (isHermitian_sampleCovariance _) (hS n)

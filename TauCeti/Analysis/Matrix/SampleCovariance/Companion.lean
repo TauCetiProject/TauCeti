@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.SampleCovariance.Eigenvalues
 
