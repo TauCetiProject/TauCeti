@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
 # Finite étale covers equivariant for an endomorphism of the base
@@ -35,7 +34,8 @@ For `S = X ×_k Y` a product of schemes over a finite field `k` and `φ` the par
   for `φ`, with the faithful functor `TauCeti.FiniteEtaleScheme.Equivariant.forget` to finite étale
   `S`-schemes, which reflects isomorphisms.
 * `TauCeti.FiniteEtaleScheme.pullbackEquivariant p hp`: base change along `p`, for `φ ≫ p = p`, as
-  a functor to equivariant finite étale schemes.
+  a functor to equivariant finite étale schemes, with its geometric fibres
+  `TauCeti.FiniteEtaleScheme.pullbackEquivariantCompFiberIso`.
 * `TauCeti.FiniteEtaleScheme.Equivariant.baseChange q hq`: base change along a morphism `q` which
   commutes with endomorphisms `φ'` and `φ`, as a functor from the finite étale schemes equivariant
   for `φ` to those equivariant for `φ'`.
@@ -141,6 +141,14 @@ instance isIso_hom_left {T T' : Equivariant φ} (f : T ⟶ T') [IsIso f] : IsIso
   have : IsIso f.hom := inferInstanceAs (IsIso ((forget φ).map f))
   inferInstance
 
+/-- The square formed by a morphism of equivariant schemes and the endomorphisms is cartesian. -/
+theorem isPullback_hom_left {T T' : Equivariant φ} (α : T ⟶ T') :
+    IsPullback T.act α.hom.hom.left α.hom.hom.left T'.act := by
+  refine .of_bot ?_ α.comm T'.isPullback
+  have h : α.hom.hom.left ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
+  rw [h]
+  exact T.isPullback
+
 /-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
 equivariant schemes. -/
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
@@ -177,42 +185,20 @@ isomorphism if its base change to `W` is. -/
 theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α : T ⟶ T')
     {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α.hom)]
     (hx : ∀ C : Set S, IsClopen C → φ ⁻¹' C = C → C.Nonempty → ∃ w, x w ∈ C) : IsIso α := by
-  let d := α.hom.hom.left
-  have hd : IsPullback T.act d d T'.act := by
-    refine .of_bot ?_ α.comm T'.isPullback
-    have hw : d ≫ T'.cover.obj.hom = T.cover.obj.hom := Over.w α.hom.hom
-    rw [hw]
-    exact T.isPullback
-  -- The set `C` of points of `S` over which `d` is not an isomorphism is open, closed and stable.
-  let C : Set S := T'.cover.obj.hom '' {t | d.finrank t ≠ 1}
-  have hC : IsClopen C := by
-    have hE : IsClopen {t | d.finrank t ≠ 1} :=
-      (d.isLocallyConstant_finrank.isClopen_fiber 1).compl
-    exact ⟨T'.cover.obj.hom.isClosedMap _ hE.1, T'.cover.obj.hom.isOpenMap _ hE.2⟩
+  -- The set `C` of points of `S` over which `α` is not an isomorphism is open, closed and stable.
+  let C : Set S := T'.cover.obj.hom '' {t | α.hom.hom.left.finrank t ≠ 1}
   have hCφ : φ ⁻¹' C = C :=
     (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
       ext t
       rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hd]
-  -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
-  obtain h₀ | h₁ := C.eq_empty_or_nonempty
-  · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
-      h₀.le ⟨t, ht, rfl⟩
-    -- By definition `d` is the image of `(forget φ).map α` under the functor to schemes.
-    have : IsIso ((forget φ).map α) :=
-      (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)).mp this
-    exact isIso_of_reflects_iso α (forget _)
-  · obtain ⟨w, t, ht, htw⟩ := hx C hC hCφ h₁
-    obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w htw
-    let β := (pullback x).map α.hom
-    -- By definition `β.hom.left` is the image of `β` under the functor to schemes.
-    have hβ : IsIso β.hom.left := inferInstanceAs
-      (IsIso (((finiteEtaleSchemeProperty W).ι ⋙ Over.forget W).map β))
-    -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
-    have hd' : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) d :=
-      Over.isPullback_pullback_map_left x α.hom.hom
-    exact absurd ((Scheme.Hom.finrank_of_isPullback _ _ _ _ hd'.flip r).symm.trans
-      (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)) ht
+        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_hom_left α)]
+  -- Over a point `x w` the morphism `α` is an isomorphism, so `C` is empty.
+  have : IsIso α.hom := (isIso_iff_finrank_hom_left_eq_one α.hom).mpr fun t ↦ by_contra fun ht ↦ by
+    obtain ⟨w, t', ht', hw⟩ :=
+      hx C (isClopen_image_finrank_hom_left_ne_one α.hom) hCφ ⟨_, t, ht, rfl⟩
+    exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α.hom x ⟨w, hw.symm⟩)
+  have : IsIso ((forget φ).map α) := by rwa [forget_map]
+  exact isIso_of_reflects_iso α (forget φ)
 
 section Stable
 
@@ -308,6 +294,37 @@ noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ w
 /-- Forgetting the endomorphism, `pullbackEquivariant` is base change. -/
 theorem pullbackEquivariant_comp_forget :
     pullbackEquivariant p hp ⋙ Equivariant.forget φ = pullback p :=
+  (rfl)
+
+/-- The endomorphism of the base change of `Y` does not change the projection to `Y`. -/
+@[reassoc]
+theorem pullbackEquivariant_obj_act_fst (Y : FiniteEtaleScheme X) :
+    ((pullbackEquivariant p hp).obj Y).act ≫ pullbackFst p Y = pullbackFst p Y := by
+  rw [pullbackFst_def]
+  exact pullback.mapSnd_fst ..
+
+/-- The geometric fibre at `z` of the base change along `p : S ⟶ X` of a finite étale `X`-scheme,
+as an equivariant scheme, is its geometric fibre at `z ≫ p`. -/
+noncomputable def pullbackEquivariantCompFiberIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) :
+    pullbackEquivariant p hp ⋙ Equivariant.forget φ ⋙ fiber z ≅ fiber (z ≫ p) :=
+  -- By definition the left hand side is `pullback p ⋙ fiber z`, see
+  -- `pullbackEquivariant_comp_forget`.
+  pullbackCompFiberIso p z
+
+/-- The components of `pullbackEquivariantCompFiberIso` are those of `pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantCompFiberIso_hom_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) (Y : FiniteEtaleScheme X) :
+    (pullbackEquivariantCompFiberIso p hp z).hom.app Y = (pullbackCompFiberIso p z).hom.app Y :=
+  (rfl)
+
+/-- The components of the inverse of `pullbackEquivariantCompFiberIso` are those of the inverse of
+`pullbackCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantCompFiberIso_inv_app {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (z : Spec (.of Ω) ⟶ S) (Y : FiniteEtaleScheme X) :
+    (pullbackEquivariantCompFiberIso p hp z).inv.app Y = (pullbackCompFiberIso p z).inv.app Y :=
   (rfl)
 
 /-- `pullbackEquivariant` is faithful if base change along `p` is. -/
