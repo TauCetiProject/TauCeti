@@ -46,6 +46,8 @@ hypothesis with `c = 1/12`, by the distributional Johnson–Lindenstrauss lemma.
   property from the concentration inequality, with explicit constants.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`: the restricted isometry
   property of `m^{-1/2} A` for a matrix `A` with independent standard Gaussian entries.
+* `TauCeti.exists_restrictedIsometryConstant_le`: for `s ≤ N` and `δ > 0`, some real `m × N` matrix
+  has `δₛ ≤ δ` as soon as `m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`.
 
 `TauCeti.rip_of_subgaussian` is the corresponding statement for matrices with independent
 sub-Gaussian entries, with constants that are not explicit.
@@ -244,5 +246,41 @@ theorem measureReal_lt_restrictedIsometryConstant_le_of_gaussian {A : Ω → Mat
   have hm0 : (0 : ℝ) ≤ Fintype.card m := Nat.cast_nonneg _
   have ht : t ^ 2 / 12 ≤ (t ^ 2 / 2 - t ^ 3 / 3) / 2 := by nlinarith [sq_nonneg t]
   nlinarith [mul_le_mul_of_nonneg_left ht hm0]
+
+variable (m ι) in
+/-- **Existence of matrices with small restricted isometry constants.** If `s ≤ N`, `δ > 0` and
+`m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`, then some real `m × N` matrix has restricted isometry
+constant `δₛ ≤ δ`. -/
+theorem exists_restrictedIsometryConstant_le {s : ℕ} (hs : s ≤ Fintype.card ι) {δ : ℝ}
+    (hδ0 : 0 < δ)
+    (hm : 8 / δ ^ 2 * (s * (9 + 2 * log (Fintype.card ι / s)) + 2 * log 2) < Fintype.card m) :
+    ∃ A : Matrix m ι ℝ, A.restrictedIsometryConstant s ≤ δ := by
+  rcases le_or_gt 1 δ with hδ1 | hδ1
+  · -- For `δ ≥ 1` the zero matrix will do.
+    refine ⟨0, (hasRIP_iff_restrictedIsometryConstant_le hδ0.le).1
+      ((hasRIP_def _ s δ).2 fun x _ ↦ ?_)⟩
+    simp only [map_zero, LinearMap.zero_apply, norm_zero]
+    constructor <;> nlinarith [sq_nonneg ‖x‖]
+  -- The strict inequality leaves room for a failure probability `ε = exp (-r) < 1`.
+  set X := s * (9 + 2 * log (Fintype.card ι / s)) + 2 * log 2
+  set r := (δ ^ 2 / 8 * Fintype.card m - X) / 2 with hr
+  have hr0 : 0 < r := by
+    have h : 8 / δ ^ 2 * X = X / (δ ^ 2 / 8) := by field_simp
+    rw [h, div_lt_iff₀' (by positivity)] at hm
+    linarith
+  have hlog : log (2 / exp (-r)) = log 2 + r := by
+    rw [log_div two_ne_zero (exp_pos _).ne', log_exp, sub_neg_eq_add]
+  -- Draw the entries from the product of standard Gaussian laws.
+  let P : Measure (m × ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
+  have hbad := measureReal_lt_restrictedIsometryConstant_le_of_gaussian (μ := P)
+    (A := fun ω ↦ Matrix.of fun i j ↦ ω (i, j)) (iIndepFun_pi fun _ ↦ aemeasurable_id)
+    (fun q ↦ (measurePreserving_eval (fun _ : m × ι ↦ gaussianReal 0 1) q).hasLaw)
+    hs hδ0 hδ1 (exp_pos (-r)) (by
+      rw [hlog, show s * (9 + 2 * log (Fintype.card ι / s)) + 2 * (log 2 + r) =
+        δ ^ 2 / 8 * Fintype.card m by rw [hr]; ring]
+      exact le_of_eq (by field_simp))
+  by_contra! h
+  simp only [h, Set.ofPred_true, probReal_univ] at hbad
+  exact (exp_lt_one_iff.2 (neg_lt_zero.2 hr0)).not_ge hbad
 
 end TauCeti
