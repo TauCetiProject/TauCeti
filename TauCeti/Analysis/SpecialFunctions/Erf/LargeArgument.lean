@@ -50,7 +50,6 @@ private theorem mul_erfc_eq_parabolicCylinderU (z : ℂ) :
     cexp ((√2 * z) ^ 2 / 4) * (√2 * z) ^ ((1 / 2 : ℂ) + 1 / 2) *
         parabolicCylinderU (1 / 2) (√2 * z) = √π * z * cexp (z ^ 2) * Complex.erfc z := by
   have hπ : (√π : ℂ) ≠ 0 := ofReal_sqrt_ne_zero Real.pi_pos
-  have h2 : (√2 : ℂ) ^ 2 = 2 := by exact_mod_cast Real.sq_sqrt (zero_le_two (α := ℝ))
   have hexp : cexp (z ^ 2) * cexp (-(z ^ 2 / 2)) = cexp (z ^ 2 / 2) := by
     rw [← Complex.exp_add]
     ring_nf
@@ -58,7 +57,7 @@ private theorem mul_erfc_eq_parabolicCylinderU (z : ℂ) :
   rw [iteratedErfc_zero, Nat.cast_zero, zero_add, zero_add, pow_one] at h
   rw [h, sq_ofReal_sqrt_two_mul_div_four, add_halves, cpow_one, ← hexp]
   field_simp
-  rw [h2]
+  rw [sq_ofReal_sqrt_two]
 
 /-- **The expansion of `erfc` for large argument** (DLMF 7.12.1): for every `δ > 0` and every `N`,
 as `z → ∞` in `|arg z| ≤ 3π/4 − δ`,
@@ -78,10 +77,10 @@ theorem Complex.isBigO_erfc_sub_sum {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
     congr 1
     refine sum_congr rfl fun m _ => ?_
     have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
-    have hsq : (√2 : ℂ) ^ 2 = 2 := by exact_mod_cast Real.sq_sqrt (zero_le_two (α := ℝ))
     rw [add_halves, ascPochhammer_eval_one,
-      ← ascPochhammer_eval_one_half_mul_four_pow_mul_factorial (K := ℂ), mul_pow, mul_pow, hsq,
-      show (4 : ℂ) ^ m = 2 ^ m * 2 ^ m by rw [← mul_pow]; norm_num, mul_pow, pow_mul]
+      ← ascPochhammer_eval_one_half_mul_four_pow_mul_factorial (K := ℂ), mul_pow, mul_pow,
+      sq_ofReal_sqrt_two, show (4 : ℂ) ^ m = 2 ^ m * 2 ^ m by rw [← mul_pow]; norm_num, mul_pow,
+      pow_mul]
     field_simp
   · rw [Function.comp_apply, norm_mul, Complex.norm_of_nonneg (Real.sqrt_nonneg 2),
       Real.mul_rpow (Real.sqrt_nonneg 2) (norm_nonneg z),

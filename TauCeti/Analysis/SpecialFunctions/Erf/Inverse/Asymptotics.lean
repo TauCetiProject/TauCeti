@@ -453,12 +453,10 @@ theorem erfInv_one_sub_isBigO (u v : ℝ → ℝ)
     (hc4 : ∀ w, c 4 w = (4 * w ^ 3 + 27 * w ^ 2 + 108 * w - 300) / 384) {N : ℕ} (hN : N ≤ 5) :
     (fun x => erfInv (1 - x) - ∑ j ∈ range N, c j (v x) * u x ^ ((j : ℝ) - 1 / 2))
       =O[𝓝[>] 0] fun x => u x ^ ((N : ℝ) - 1 / 2) * (1 + |v x|) ^ N := by
-  have hlim : Tendsto (fun x : ℝ => erfInv (1 - x)) (𝓝[>] 0) atTop := by
-    refine tendsto_erfInv_nhdsLT_one.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-    · exact tendsto_nhdsWithin_of_tendsto_nhds
-        (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_sub 1)
-    · filter_upwards [self_mem_nhdsWithin] with x hx
-      simpa using hx
+  have hlim : Tendsto (fun x : ℝ => erfInv (1 - x)) (𝓝[>] 0) atTop :=
+    tendsto_erfInv_nhdsLT_one.comp <|
+      show Tendsto (1 - ·) (𝓝[>] (0 : ℝ)) (𝓝[<] 1) by
+        rw [Tendsto, map_subLeft_nhdsGT, sub_zero]
   have h := (isBigO_sub_sum_atTop c hc0 hc1 hc2 hc3 hc4 hN rfl rfl rfl).comp_tendsto hlim
   have hx : ∀ᶠ x : ℝ in 𝓝[>] 0, -log (erfc (erfInv (1 - x))) = log (1 / x) ∧
       (log (1 / x) - log π / 2 - log (log (1 / x)) / 2)⁻¹ = u x := by
