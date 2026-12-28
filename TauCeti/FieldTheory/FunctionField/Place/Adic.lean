@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 
 /-!
 # Places attached to the height-one primes of a Dedekind model
@@ -81,6 +82,25 @@ def ofPrime (p : HeightOneSpectrum R) : Place k F where
 @[simp]
 theorem valuation_ofPrime (p : HeightOneSpectrum R) : (ofPrime k F p).valuation = p.valuation F :=
   (rfl)
+
+variable {k F} in
+/-- An isomorphism of affine models transports the adic place of a prime to that of
+the image prime. -/
+theorem equivOfRingEquiv_ofPrime {k' F' R' : Type*} [Field k'] [Field F']
+    [CommRing R'] [IsDedekindDomain R'] [Algebra k' F'] [Algebra k' R'] [Algebra R' F']
+    [IsScalarTower k' R' F'] [IsFractionRing R' F']
+    (σ : k ≃+* k') (τ : F ≃+* F')
+    (h : ∀ c, τ (algebraMap k F c) = algebraMap k' F' (σ c))
+    (e : R ≃+* R') (he : ∀ r, τ (algebraMap R F r) = algebraMap R' F' (e r))
+    (v : HeightOneSpectrum R) :
+    equivOfRingEquiv σ τ h (ofPrime k F v) =
+      ofPrime k' F' (HeightOneSpectrum.equivOfRingEquiv e v) := by
+  apply Place.ext
+  ext z
+  obtain ⟨z, rfl⟩ := τ.surjective z
+  rw [valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply, valuation_ofPrime,
+    valuation_ofPrime, HeightOneSpectrum.valuation_ringEquiv e he
+      (HeightOneSpectrum.asIdeal_equivOfRingEquiv e v)]
 
 variable (p : HeightOneSpectrum R)
 

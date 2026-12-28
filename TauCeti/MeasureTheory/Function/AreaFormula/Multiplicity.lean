@@ -78,7 +78,8 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
 * `LipschitzOnWith.integrable_signedFiberCount`: for a self-map Lipschitz on a null-measurable
   finite-volume set, the signed fibre count of the set is integrable.
 * `TauCeti.signedFiberCount_union`, `TauCeti.signedFiberCount_apply_of_injOn`: additivity of the
-  signed fibre count over disjoint sets, and its value on an injective sheet.
+  signed fibre count over disjoint sets, at points with finitely many preimages in the union at
+  which `det Df` does not vanish, and its value on an injective sheet.
 * `TauCeti.measurable_encard_inter_preimage_singleton`,
   `TauCeti.aemeasurable_encard_inter_preimage_singleton`: fibre counts over a measurable,
   respectively null-measurable, set of regular points are measurable, respectively almost
@@ -407,8 +408,9 @@ theorem measurable_ncard_inter_preimage_singleton (hs : MeasurableSet s)
 
 /-- The **signed fibre count** of `f` over `y` in `s`: the number of preimages of `y` in `s` at
 which `det Df` is positive minus the number at which it is negative. The derivative is the
-totalized `fderiv`, so points where `f` is not differentiable are counted by neither term, and an
-infinite set of preimages counts as zero. -/
+totalized `fderiv`, so for `E` finite-dimensional the points where `f` is not differentiable are
+counted by neither term. (On an infinite-dimensional space the zero map has determinant `1` by
+convention.) If the set of preimages in one of the two terms is infinite, that term is zero. -/
 noncomputable def signedFiberCount (f : E → E) (s : Set E) (y : E) : ℤ :=
   ((s ∩ {x | 0 < (fderiv ℝ f x).det} ∩ f ⁻¹' {y}).ncard : ℤ) -
     (s ∩ {x | (fderiv ℝ f x).det < 0} ∩ f ⁻¹' {y}).ncard

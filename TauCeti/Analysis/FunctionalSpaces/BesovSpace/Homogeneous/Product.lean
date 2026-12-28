@@ -407,7 +407,6 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   refine ⟨C, hC, fun S u v ↦ ?_⟩
   obtain ⟨h, hh, hsum, hle⟩ := hsumm u v
   have hcond : RealizationCondition E s 2 1 := realizationCondition_two_of_le (by linarith) le_rfl
-  have := completeSpace (F := F) (φ := φ) hcond
   -- Each product of blocks is an element of `\dot B^s_{2,1}`.
   have hT (x : ℤ × ℤ) : ∃ T : HomogeneousBesovSpace F φ s 2 1,
       T.toDistr = ((u.block x.1 • v.block x.2 : Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) ∧

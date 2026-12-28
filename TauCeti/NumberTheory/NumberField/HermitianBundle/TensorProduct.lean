@@ -191,9 +191,7 @@ theorem tensorAssoc_apply_tmul (h'' : HermitianMetric K G) (x : E) (y : F) (z : 
     tensorAssoc h h' h'' ((x ⊗ₜ y) ⊗ₜ z) = x ⊗ₜ (y ⊗ₜ z) :=
   (rfl)
 
-section NumberField
-
-variable [NumberField K]
+section Trivial
 
 /-- The tensor product `Ō_K ⊗ E` is isometric to `E`, through `a ⊗ x ↦ a • x`. -/
 def tensorLId : IsometryEquiv ((trivial K).tmul h) h where
@@ -235,7 +233,7 @@ theorem tensorRId_symm_apply (x : E) : (tensorRId h).symm x = x ⊗ₜ 1 := by
   rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
     toLinearEquiv_tensorRId, TensorProduct.rid_symm_apply]
 
-end NumberField
+end Trivial
 
 end HermitianMetric
 

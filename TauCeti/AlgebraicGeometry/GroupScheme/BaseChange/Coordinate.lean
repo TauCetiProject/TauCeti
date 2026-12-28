@@ -26,6 +26,19 @@ The maps to `X` can be arbitrary: no open-immersion, flatness or finiteness hypo
 This permits comparisons over affine opens of two different bases, for example when gluing
 parameter spaces of subgroup schemes after a change of base.
 
+For a morphism `g : Y ⟶ X` and `c : Spec S ⟶ Y`, the coordinate bialgebras of `G ×_X Spec S`, along
+`c ≫ g`, and of the iterated base change `(G ×_X Y) ×_Y Spec S` are identified by pullback of
+functions along the canonical isomorphism of fibre products
+(`CategoryTheory.Over.pullbackCompBialgEquiv`). Composed with the comparison above, this compares
+coordinate Hopf algebras of `G` over affine opens of `X` with those of `G ×_X Y` over affine opens
+of `Y`.
+
+## Main definitions
+
+* `CategoryTheory.Over.pullbackBialgEquiv`: scalar extension of coordinate bialgebras along a
+  commutative triangle `Spec S ⟶ Spec R ⟶ X`.
+* `CategoryTheory.Over.pullbackCompBialgEquiv`: coordinate bialgebras of an iterated base change.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Section 1.f.
@@ -228,5 +241,45 @@ theorem pullbackBialgEquiv_one_tmul
     exact ((congrArg (· ≫ _) (SpecMap_pullbackBialgEquiv G f a b w)).trans
       (pullbackHopfSpecIso_hom_left_includeRight G f a b w)).trans (h₂.trans h₁)
   exact ConcreteCategory.congr_hom (Spec.map_injective key) x
+
+section Comp
+
+open scoped CategoryTheory.Obj
+
+variable {Y : Scheme.{u}} (g : Y ⟶ X) (c : Spec S ⟶ Y)
+  [IsAffine (Limits.pullback G.hom (c ≫ g))]
+  [IsAffine (Limits.pullback ((Over.pullback g).obj G).hom c)]
+
+/-- **Coordinate Hopf algebras of an iterated base change.** For a group scheme `G` over `X` and
+morphisms `c : Spec S ⟶ Y` and `g : Y ⟶ X`, the coordinate bialgebra of `G ×_X Spec S`, along
+`c ≫ g`, is that of `(G ×_X Y) ×_Y Spec S`. It is pullback of functions along the canonical
+isomorphism of fibre products (`CategoryTheory.Over.pullbackCompBialgEquiv_apply`). -/
+noncomputable def pullbackCompBialgEquiv :
+    Γ(Limits.pullback G.hom (c ≫ g), ⊤) ≃ₐc[S]
+      Γ(Limits.pullback ((Over.pullback g).obj G).hom c, ⊤) :=
+  CommRingCat.globalSectionsBialgEquivOfIso S
+    ((Over.mapGrpPullbackCompOfEq c (a := g) rfl).app (Grp.mk G))
+
+/-- `CategoryTheory.Over.pullbackCompBialgEquiv` is pullback of functions along the canonical
+isomorphism `(G ×_X Y) ×_Y Spec S ≅ G ×_X Spec S`. -/
+theorem pullbackCompBialgEquiv_apply (x : Γ(Limits.pullback G.hom (c ≫ g), ⊤)) :
+    pullbackCompBialgEquiv G g c x = (pullbackLeftPullbackSndIso G.hom g c).hom.appTop x := by
+  refine (CommRingCat.globalSectionsBialgEquivOfIso_apply S
+    (G := Limits.pullback ((Over.pullback g).obj G).hom c) (G' := Limits.pullback G.hom (c ≫ g))
+    ((Over.mapGrpPullbackCompOfEq c (a := g) rfl).app (Grp.mk G)) x).trans ?_
+  -- the comparison of group schemes is the canonical isomorphism of fibre products
+  have h : ((Over.mapGrpPullbackCompOfEq c (a := g) rfl).app (Grp.mk G)).hom.hom.hom.left =
+      (pullbackLeftPullbackSndIso G.hom g c).hom := by
+    rw [Iso.app_hom, mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app]
+    apply Limits.pullback.hom_ext
+    · exact (pullbackCompIsoOfEq_hom_app_left_fst rfl G).trans
+        (pullbackLeftPullbackSndIso_hom_fst _ _ _).symm
+    · exact (pullbackCompIsoOfEq_hom_app_left_snd rfl G).trans
+        (pullbackLeftPullbackSndIso_hom_snd _ _ _).symm
+  rw [h]
+  -- the two sides agree up to the implicit presentation of the schemes as objects over `Spec S`
+  rfl
+
+end Comp
 
 end CategoryTheory.Over

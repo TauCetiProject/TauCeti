@@ -323,8 +323,8 @@ theorem rawCubicalChainComplex_d_rawCubicalChainOfCube {X : TopCat.{u}} {n : ℕ
     (c : SingularCube X (n + 1)) :
     ((rawCubicalChainComplex k).obj X).d (n + 1) n (rawCubicalChainOfCube c) =
       ∑ i : Fin (n + 1), (-1 : k) ^ (i : ℕ) •
-        (rawCubicalChainOfCube (SingularCube.face i 0 c) -
-          rawCubicalChainOfCube (SingularCube.face i 1 c)) := by
+        (rawCubicalChainOfCube (SingularCube.face i 1 c) -
+          rawCubicalChainOfCube (SingularCube.face i 0 c)) := by
   simp only [rawCubicalChainOfCube_def]
   refine (rawCubicalChainComplexObj_d_apply X (ModuleCat.of k k) n (single c (1 : k))).trans
     ((CubicalChain.boundary_single (M := ModuleCat.of k k) k c (1 : k)).trans
