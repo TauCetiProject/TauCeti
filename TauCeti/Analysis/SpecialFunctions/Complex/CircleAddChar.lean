@@ -86,6 +86,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   cofactor `r_p = c / q_p`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
+* `ZMod.norm_stdAddChar_sub_one_sq`: its square, `2 (1 - cos (2π k / N))`.
 * `ZMod.dist_stdAddChar`: the distance `2 sin (π (j - k) / N)` of the values at `j` and `k`.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`: the same bound as
@@ -497,6 +498,14 @@ theorem norm_stdAddChar_sub_one (k : ZMod N) :
     ring_nf
   rw [hchar, TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc hk]
   ring_nf
+
+/-- The squared distance from `1` to the value of the standard character at `k` is
+`2 (1 - cos (2π k / N))`. -/
+theorem norm_stdAddChar_sub_one_sq (k : ZMod N) :
+    ‖stdAddChar k - 1‖ ^ 2 = 2 * (1 - Real.cos (2 * π * k.val / N)) := by
+  have h : 2 * (π * k.val / N) = 2 * π * k.val / N := by ring
+  rw [norm_stdAddChar_sub_one, mul_pow, Real.sin_sq_eq_half_sub, h]
+  ring
 
 /-- The distance of the values of the standard character at `j` and `k` is `2 sin (π (j - k) / N)`,
 where `j - k` is taken to be its least nonnegative representative. -/
