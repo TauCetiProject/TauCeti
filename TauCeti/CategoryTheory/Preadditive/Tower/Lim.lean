@@ -202,6 +202,11 @@ lemma towerLimMap_ι_π [HasKernel F.towerDifference] [HasKernel G.towerDifferen
       kernel.ι F.towerDifference ≫ Pi.π _ n ≫ α.app (op n) := by
   simp [towerLimMap]
 
+/-- A levelwise monomorphism of towers induces a monomorphism on `lim`. -/
+instance mono_towerLimMap [HasKernel F.towerDifference] [HasKernel G.towerDifference]
+    (α : F ⟶ G) [∀ n : ℕ, Mono (α.app (op n))] : Mono (towerLimMap α) :=
+  mono_of_mono_fac (kernel.lift_ι _ _ _)
+
 /-- The morphism induced on `lim¹` is induced by the morphism of products of the terms. -/
 @[reassoc]
 lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]

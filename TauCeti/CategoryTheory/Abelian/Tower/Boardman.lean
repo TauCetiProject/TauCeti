@@ -204,11 +204,9 @@ private lemma isZero_towerLim_kernelTower : IsZero (kernelTower A).towerLim := b
 
 private lemma isIso_kernelSequence_towerLimδ : IsIso (kernelSequence_shortExact A).towerLimδ := by
   have := isIso_towerDifference_completionTower A
-  have h₁ : IsZero (completionTower A).towerLim := isZero_kernel_of_mono _
-  have h₂ : IsZero (completionTower A).towerLimOne := isZero_cokernel_of_epi _
-  have := (kernelSequence_shortExact A).towerLimMap_towerLimδ_exact.mono_g (h₁.eq_of_src _ _)
-  have := (kernelSequence_shortExact A).towerLimδ_towerLimOneMap_exact.epi_f (h₂.eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+  exact (kernelSequence_shortExact A).isIso_towerLimδ
+    (isZero_kernel_of_mono (completionTower A).towerDifference)
+    (isZero_cokernel_of_epi (completionTower A).towerDifference)
 
 /-- The connecting isomorphism `lim_s RQ^s ≅ lim¹_s K^s` of `0 ⟶ K ⟶ Â ⟶ RQ ⟶ 0`. -/
 private def kernelTowerConnectingIso : A.boardmanRQ.towerLim ≅ (kernelTower A).towerLimOne :=
@@ -222,34 +220,19 @@ section PartialSum
 
 variable [HasCountableProducts C]
 
-/-- The partial sums `∑_{k < r} i^k a_{s+k}` of a family `(a_t)_t ∈ ∏_t A^t`. -/
-private def partialSum (s r : ℕ) : (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ A.obj (op s) :=
-  ∑ k ∈ Finset.range r, Pi.π _ (s + k) ≫ A.towerIter s k
+/-- The partial sums `∑_{k < r} i^k a_{s+k}` of a family `(a_t)_t ∈ ∏_t A^t`, which are
+`A.towerSum s s (s + r)`, grow by `i^r a_{s+r}`. -/
+private lemma towerSum_self_add_succ (s r : ℕ) :
+    A.towerSum s s (s + (r + 1)) = A.towerSum s s (s + r) + Pi.π _ (s + r) ≫ A.towerIter s r := by
+  rw [← Nat.add_assoc, ← A.towerSum_add (Nat.le_add_right s r) (Nat.le_succ _),
+    ← A.towerSum_comp (Nat.le_add_right s r) le_rfl, towerSum_self_succ, towerTransition_of_le]
 
-private lemma partialSum_succ (s r : ℕ) :
-    partialSum A s (r + 1) = partialSum A s r + Pi.π _ (s + r) ≫ A.towerIter s r := by
-  rw [partialSum, partialSum, Finset.sum_range_succ]
-
-private lemma partialSum_sub_partialSum_comp (s r : ℕ) :
-    partialSum A s r - partialSum A (s + 1) r ≫ A.map (homOfLE (Nat.le_succ s)).op =
-      Pi.π _ s - Pi.π _ (s + r) ≫ A.towerIter s r := by
-  have h : partialSum A (s + 1) r ≫ A.map (homOfLE (Nat.le_succ s)).op =
-      ∑ k ∈ Finset.range r, Pi.π _ (s + (k + 1)) ≫ A.towerIter s (k + 1) := by
-    rw [partialSum, Preadditive.sum_comp]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Category.assoc, map_homOfLE_op_comp_map_homOfLE_op]
-    exact A.π_comp_map_homOfLE_op_congr (by lia) _ _
-  have h₀ : Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + 0) ≫ A.towerIter s 0 = Pi.π _ s := by
-    refine (A.π_comp_map_homOfLE_op_congr (Nat.add_zero s) (Nat.le_add_right s 0) le_rfl).trans ?_
-    simp
-  have h' := Finset.sum_range_succ' (fun k ↦ Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + k) ≫
-    A.towerIter s k) r
-  rw [h₀] at h'
-  have h'' : ∑ k ∈ Finset.range r, Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + (k + 1)) ≫
-      A.towerIter s (k + 1) = partialSum A s (r + 1) - Pi.π _ s :=
-    eq_sub_of_add_eq h'.symm
-  rw [h, h'', partialSum_succ]
-  abel
+/-- The difference of the partial sums at `s` and, pushed down, at `s + 1`. -/
+private lemma towerSum_self_add_sub_towerSum_comp (s r : ℕ) :
+    A.towerSum s s (s + r) - A.towerSum (s + 1) (s + 1) (s + 1 + r) ≫
+      A.map (homOfLE (Nat.le_succ s)).op = Pi.π _ s - Pi.π _ (s + r) ≫ A.towerIter s r := by
+  rw [A.towerSum_sub_towerSum_comp (Nat.le_add_right s r) (by lia) (by lia),
+    Nat.add_right_comm s 1 r, towerSum_self_succ]
 
 end PartialSum
 
@@ -292,11 +275,7 @@ def boardmanShortComplex : ShortComplex C :=
 sequence `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0` is short exact. -/
 theorem boardmanShortComplex_shortExact : (boardmanShortComplex A).ShortExact := by
   have hS := firstSequence_shortExact A
-  have : Mono (firstSequence A).towerLimOne.f :=
-    hS.mono_towerLimOneMap_of_isZero_towerLim (isZero_towerLim_kernelTower A)
-  have : Epi (firstSequence A).towerLimOne.g := hS.epi_towerLimOneMap
-  have hS' : (firstSequence A).towerLimOne.ShortExact :=
-    ShortComplex.ShortExact.mk' hS.towerLimOne_exact inferInstance inferInstance
+  have hS' := hS.towerLimOne_shortExact_of_isZero_towerLim (isZero_towerLim_kernelTower A)
   refine ShortComplex.shortExact_of_iso (S₁ := (firstSequence A).towerLimOne)
     (ShortComplex.isoMk (Iso.refl _) (towerLimOneMapIso (compConstCompTowerLimFunctorIso A))
       (kernelTowerConnectingIso A).symm ?_ ?_) hS'
@@ -318,14 +297,14 @@ section Representatives
 /-- The element `(∑_{k < r} i^k a_{s+k} mod Im^r A^s)_r` of `Â^s = lim_r A^s / Im^r A^s`. -/
 private def partialSumLift (s : ℕ) :
     (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ (completionTower A).obj (op s) :=
-  kernel.lift _ (Pi.lift fun r ↦ partialSum A s r ≫
+  kernel.lift _ (Pi.lift fun r ↦ A.towerSum s s (s + r) ≫
       ((cokernel.π (imageBitowerι A)).app (op s)).app (op r)) <| by
     refine (comp_towerDifference_eq_zero_iff _ _).2 fun r ↦ ?_
     -- The transitions of `r ↦ A^s / Im^r A^s` are induced by the identity of `A^s`, and the
     -- partial sums at `r + 1` and `r` differ by `i^r a_{s+r}`, which lies in `Im^r A^s`.
     rw [Pi.lift_comp_π_assoc, Pi.lift_comp_π, Category.assoc, cokernel_π_app_app_comp_map,
-      partialSum_succ, Preadditive.add_comp, Category.assoc, towerIter_comp_cokernel_π_app_app,
-      comp_zero, add_zero]
+      towerSum_self_add_succ, Preadditive.add_comp, Category.assoc,
+      towerIter_comp_cokernel_π_app_app, comp_zero, add_zero]
 
 /-- The family `(i^r a_{s+r})_r ∈ ∏_r Im^r A^s`, with `Im^r A^s` written as the first term of
 `levelSequence`. -/
@@ -336,7 +315,7 @@ private def imageFamily (s : ℕ) :
 /-- The partial sums, as a family in `∏_r A^s`, written as the middle term of `levelSequence`. -/
 private def partialSumFamily (s : ℕ) :
     (∏ᶜ fun t : ℕ ↦ A.obj (op t)) ⟶ ∏ᶜ fun r : ℕ ↦ (levelSequence A (op s)).X₂.obj (op r) :=
-  Pi.lift fun r ↦ partialSum A s r
+  Pi.lift fun r ↦ A.towerSum s s (s + r)
 
 /-- The connecting morphism `Â^s ⟶ RQ^s` sends `partialSumLift` to minus the class of
 `imageFamily`. -/
@@ -352,17 +331,18 @@ private lemma partialSumLift_comp_completionTowerδ_app (s : ℕ) :
   · refine Pi.hom_ext _ _ fun r ↦ ?_
     have hL : (partialSumFamily A s ≫
         Limits.Pi.map fun n ↦ (levelSequence A (op s)).g.app (op n)) ≫ Pi.π _ r =
-          partialSum A s r ≫ (levelSequence A (op s)).g.app (op r) := by
+          A.towerSum s s (s + r) ≫ (levelSequence A (op s)).g.app (op r) := by
       rw [Category.assoc, Limits.Pi.map_π]
       exact Pi.lift_comp_π_assoc _ r _
     have hR : (partialSumLift A s ≫
         kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference) ≫ Pi.π _ r =
-          partialSum A s r ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
+          A.towerSum s s (s + r) ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
       rw [partialSumLift, kernel.lift_ι, Pi.lift_comp_π]
     exact hL.trans hR.symm
   · refine Pi.hom_ext _ _ fun r ↦ ?_
-    have e₁ : partialSum A s r - partialSum A s (r + 1) = -(Pi.π _ (s + r) ≫ A.towerIter s r) := by
-      rw [partialSum_succ]
+    have e₁ : A.towerSum s s (s + r) - A.towerSum s s (s + (r + 1)) =
+        -(Pi.π _ (s + r) ≫ A.towerIter s r) := by
+      rw [towerSum_self_add_succ]
       abel
     have e₂ : (Pi.π (fun t : ℕ ↦ A.obj (op t)) (s + r) ≫
         factorThruImageSubobject (A.towerIter s r)) ≫ (A.towerImage s r).arrow =
@@ -377,7 +357,7 @@ private lemma partialSumLift_comp_completionTowerδ_app (s : ℕ) :
       exact (Preadditive.neg_comp _ _).trans
         (congrArg Neg.neg ((Pi.lift_comp_π_assoc _ r _).trans e₂))
     have hR : (partialSumFamily A s ≫ (levelSequence A (op s)).X₂.towerDifference) ≫ Pi.π _ r =
-        partialSum A s r - partialSum A s (r + 1) := by
+        A.towerSum s s (s + r) - A.towerSum s s (s + (r + 1)) := by
       rw [Category.assoc, towerDifference_π, Preadditive.comp_sub]
       exact congrArg₂ (· - ·) (Pi.lift_comp_π _ r)
         ((Pi.lift_comp_π_assoc _ (r + 1) _).trans (Category.comp_id _))
@@ -387,7 +367,8 @@ omit [CountableAB4Star C] in
 @[reassoc]
 private lemma partialSumLift_ι_π (s r : ℕ) :
     partialSumLift A s ≫ kernel.ι ((cokernel (imageBitowerι A)).obj (op s)).towerDifference ≫
-      Pi.π _ r = partialSum A s r ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
+      Pi.π _ r =
+        A.towerSum s s (s + r) ≫ ((cokernel.π (imageBitowerι A)).app (op s)).app (op r) := by
   rw [partialSumLift, kernel.lift_ι_assoc, Pi.lift_comp_π]
 
 /-- The morphism `A ⟶ Â` induced by the projections `A^s ⟶ A^s / Im^r A^s`. -/
@@ -428,7 +409,7 @@ private lemma partialSumLifts_comp_towerDifference :
     towerLimMap_ι_π _ r
   rw [Category.assoc, hd, Preadditive.sub_comp, Category.assoc, hm,
     partialSumLift_ι_π, partialSumLift_ι_π_assoc, hn, ← Category.assoc, ← Preadditive.sub_comp,
-    partialSum_sub_partialSum_comp, Preadditive.sub_comp, Category.assoc,
+    towerSum_self_add_sub_towerSum_comp, Preadditive.sub_comp, Category.assoc,
     towerIter_comp_cokernel_π_app_app, comp_zero, sub_zero, Limits.Pi.map_π, Category.assoc,
     Category.assoc, completionι_app_ι_π]
 

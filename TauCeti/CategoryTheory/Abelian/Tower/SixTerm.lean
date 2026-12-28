@@ -339,6 +339,20 @@ theorem mono_towerLimOneMap_of_isZero_towerLim (h : IsZero S.X₃.towerLim) :
     Mono (towerLimOneMap S.f) :=
   hS.towerLimδ_towerLimOneMap_exact.mono_g (h.eq_of_src _ _)
 
+/-- If `lim F₃ = 0`, then `0 ⟶ lim¹ F₁ ⟶ lim¹ F₂ ⟶ lim¹ F₃ ⟶ 0` is short exact. -/
+theorem towerLimOne_shortExact_of_isZero_towerLim (h : IsZero S.X₃.towerLim) :
+    S.towerLimOne.ShortExact where
+  exact := hS.towerLimOne_exact
+  mono_f := hS.mono_towerLimOneMap_of_isZero_towerLim h
+  epi_g := hS.epi_towerLimOneMap
+
+/-- If `lim F₂ = 0` and `lim¹ F₂ = 0`, then the connecting morphism `lim F₃ ⟶ lim¹ F₁` is an
+isomorphism. -/
+theorem isIso_towerLimδ (h : IsZero S.X₂.towerLim) (h' : IsZero S.X₂.towerLimOne) :
+    IsIso hS.towerLimδ := by
+  rw [towerLimδ_eq_δ]
+  exact hS.towerLimSnakeInput.isIso_δ h h'
+
 end ShortExact
 
 section Naturality

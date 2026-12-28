@@ -277,12 +277,6 @@ instance mono_boardmanQι : Mono A.boardmanQι :=
   have (s : ℕᵒᵖ) : Mono (A.boardmanQι.app s) := by
     obtain ⟨s⟩ := s
     have (n : ℕ) : Mono ((A.imageTowerι s).app (op n)) := Subobject.arrow_mono _
-    -- `towerLimMap` is the morphism of kernels induced by the monomorphism of products.
-    have h : towerLimMap (A.imageTowerι s) ≫ kernel.ι _ =
-        kernel.ι (A.imageTower s).towerDifference ≫
-          Limits.Pi.map fun n ↦ (A.imageTowerι s).app (op n) :=
-      kernel.lift_ι _ _ _
-    have : Mono (towerLimMap (A.imageTowerι s)) := mono_of_mono_fac h
     have : Mono (towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso (A.obj (op s))).hom) :=
       mono_comp _ _
     rw [boardmanQι_app]
