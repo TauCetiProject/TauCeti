@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Probability.RandomSums.Norm.Dual
 import TauCeti.Probability.RandomSums.Norm.Map
@@ -41,30 +42,34 @@ same random norm.
 
 public section
 
-open ContinuousLinearMap (precompLinearIsometry precompLinearIsometry_apply)
 open MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal
 
 namespace TauCeti.RBounded
 
-variable {𝕜 : Type*} [RCLike 𝕜] {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-
 /-! ### Families of adjoints -/
 
 section Adjoints
 
-variable {T : X →L[𝕜] Y} {S S' : Set (X →L[𝕜] Y)}
+-- The spaces are normed, as for `familyBound`. With seminormed spaces, Lean does not find the
+-- normed structure of the biduals in `familyBound ν p q (adjoints (adjoints S))`.
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {X Y : Type*} [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {T : X →L[𝕜] Y} {S S' : Set (X →L[𝕜] Y)}
 
 /-- The family of adjoints `y ↦ y ∘ T` of the operators `T` in `S`, as operators between the
 strong duals over the scalar field. -/
 def adjoints (S : Set (X →L[𝕜] Y)) : Set (StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) :=
-  precompLinearIsometry '' S
+  ContinuousLinearMap.precomp 𝕜 '' S
+
+/-- The family of adjoints is the image of the family under precomposition. -/
+theorem adjoints_def (S : Set (X →L[𝕜] Y)) :
+    adjoints S = ContinuousLinearMap.precomp 𝕜 '' S := (rfl)
 
 /-- The members of the family of adjoints are the adjoints of the members of the family. -/
 theorem mem_adjoints_iff {G : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X} :
     G ∈ adjoints S ↔ ∃ T ∈ S, ContinuousLinearMap.precomp 𝕜 T = G := by
-  simp [adjoints]
+  rw [adjoints_def, mem_image]
 
 /-- The adjoints of an indexed family of operators. -/
 @[simp]
@@ -74,11 +79,15 @@ theorem adjoints_range {ι : Type*} (F : ι → X →L[𝕜] Y) :
   simp [mem_adjoints_iff]
 
 /-- An operator belongs to a family exactly when its adjoint belongs to the family of
-adjoints. -/
+adjoints, if the functionals on the target separate points. -/
 @[simp]
-theorem precomp_mem_adjoints : ContinuousLinearMap.precomp 𝕜 T ∈ adjoints S ↔ T ∈ S := by
-  rw [← precompLinearIsometry_apply]
-  exact (LinearIsometry.isometry precompLinearIsometry).injective.mem_set_image
+theorem precomp_mem_adjoints [SeparatingDual 𝕜 Y] :
+    ContinuousLinearMap.precomp 𝕜 T ∈ adjoints S ↔ T ∈ S := by
+  rw [adjoints_def]
+  refine Function.Injective.mem_set_image fun T₁ T₂ h ↦ ?_
+  ext x
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)).2 fun y ↦ ?_
+  simpa using congr($h y x)
 
 /-- Taking adjoints of families is monotone. -/
 @[gcongr]
@@ -90,16 +99,9 @@ end Adjoints
 
 section Biadjoint
 
-variable [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] {ν : Measure 𝕜}
-
-/-- The canonical embedding into the bidual preserves random norms. -/
-private theorem lawNorm_inclusionInDoubleDual {ι : Type*} [Fintype ι] (x : ι → X) (q : ℝ≥0∞) :
-    lawNorm ν q (fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 X (x i)) = lawNorm ν q x := by
-  have hLi : ⇑(NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)) =
-      NormedSpace.inclusionInDoubleDual 𝕜 X := rfl
-  rw [← hLi]
-  exact LinearIsometry.lawNorm_comp (𝕜 := 𝕜) (F := StrongDual 𝕜 (StrongDual 𝕜 X))
-    (NormedSpace.inclusionInDoubleDualLi 𝕜) x
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] {X Y : Type*}
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {ν : Measure 𝕜}
 
 /-- A finite test of the biadjoints `w i` of operators `T i` is controlled, up to a factor
 arbitrarily close to one, by a test of the operators `T i` themselves. -/
@@ -123,10 +125,11 @@ private theorem exists_lawNorm_biadjoint_le {k : ℕ} (T : Fin k → X →L[𝕜
       w i e = NormedSpace.inclusionInDoubleDual 𝕜 Y (T i (x i)) (e : StrongDual 𝕜 Y) :=
     (hw i e).trans (hxG i _ (Submodule.subset_span ⟨(i, e), rfl⟩)).symm
   simp only [hval]
-  exact (lawNorm_apply_finset_le ν p _ ht).trans_eq (lawNorm_inclusionInDoubleDual _ p)
+  exact (lawNorm_apply_finset_le ν p _ ht).trans_eq (lawNorm_inclusionInDoubleDual _)
 
 /-- A family of operators and the family of their biadjoints `X⋆⋆ → Y⋆⋆` have the same bound, for
 every coefficient law and all input and output moments. -/
+@[simp↓]
 theorem familyBound_adjoints_adjoints (p q : ℝ≥0∞) (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q (adjoints (adjoints S)) = familyBound ν p q S := by
   refine le_antisymm ?_ ?_
@@ -140,7 +143,7 @@ theorem familyBound_adjoints_adjoints (p q : ℝ≥0∞) (S : Set (X →L[𝕜] 
     refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul 2 fun A hA ↦ ?_
     obtain ⟨ε, hε, rfl⟩ : ∃ ε : ℝ, 0 < ε ∧ 1 + ε = A := ⟨A - 1, by linarith, by ring⟩
     obtain ⟨x, hxz, hTx⟩ := exists_lawNorm_biadjoint_le T z
-      (w := fun i ↦ precompLinearIsometry (precompLinearIsometry (T i)) (z i))
+      (w := fun i ↦ ContinuousLinearMap.precomp 𝕜 (ContinuousLinearMap.precomp 𝕜 (T i)) (z i))
       (fun i e ↦ by simp) hε ν p q
     have hx : lawNorm ν q x ≠ ∞ :=
       ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hz) hxz
@@ -154,13 +157,13 @@ theorem familyBound_adjoints_adjoints (p q : ℝ≥0∞) (S : Set (X →L[𝕜] 
     refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
     rw [← lawNorm_inclusionInDoubleDual x, ← lawNorm_inclusionInDoubleDual fun i ↦ T i (x i)]
     have hJ (i : Fin k) : NormedSpace.inclusionInDoubleDual 𝕜 Y (T i (x i)) =
-        precompLinearIsometry (precompLinearIsometry (T i))
+        ContinuousLinearMap.precomp 𝕜 (ContinuousLinearMap.precomp 𝕜 (T i))
           (NormedSpace.inclusionInDoubleDual 𝕜 X (x i)) := by
-      ext e
-      simp
+      rw [ContinuousLinearMap.precomp_apply,
+        ContinuousLinearMap.precomp_precomp_inclusionInDoubleDual]
     simp only [hJ]
     exact div_le_familyBound (S := adjoints (adjoints S))
-      (fun i ↦ mem_image_of_mem _ (mem_image_of_mem _ (hT i))) _
+      (fun i ↦ mem_adjoints_iff.2 ⟨_, mem_adjoints_iff.2 ⟨_, hT i, rfl⟩, rfl⟩) _
 
 end Biadjoint
 

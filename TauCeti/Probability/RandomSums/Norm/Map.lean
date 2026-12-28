@@ -50,8 +50,8 @@ namespace LinearMap
 
 variable {𝕜 E F ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
   {ν : Measure 𝕜} {s : ℝ≥0∞} {C : ℝ}
 
 /-- An upper norm bound on a linear map bounds the moment of every finite random sum

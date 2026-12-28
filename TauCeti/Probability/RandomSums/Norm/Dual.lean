@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.LocallyConvex.Bipolar
-import Mathlib.Analysis.LocallyConvex.WeakDual
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.Probability.RandomSums.Norm.Map
@@ -28,6 +28,10 @@ vectors of `E`.
 * `MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_apply`: the random norm is lower
   semicontinuous under pointwise convergence of the operators, for every coefficient law and
   exponent. For functionals this is weak-star lower semicontinuity.
+* `MeasureTheory.Measure.lawNorm_inclusionInDoubleDual`: the canonical embedding into the bidual
+  preserves random norms.
+* `MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual`: the random norm of a tuple of vectors
+  is weakly lower semicontinuous, for every coefficient law and exponent.
 * `MeasureTheory.Measure.lawNorm_le_of_forall_norm_sum_apply_le_one`: for `1 ≤ q`, the ball of any
   radius for the random norm at moment `q` of the tuples in `E⋆` is its own bipolar with respect to
   the pairing `∑ i, fᵢ (xᵢ)` with the tuples in `E`.
@@ -49,9 +53,13 @@ open scoped ENNReal ComplexOrder
 
 namespace MeasureTheory.Measure
 
-variable {ι : Type*} [Fintype ι] {𝕜 E F : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
-  [OpensMeasurableSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+variable {ι : Type*} [Fintype ι]
+
+section NontriviallyNormedField
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- Evaluating a tuple of operators on finitely many vectors of norm at most one does not
 increase its random norm. The values are measured in the supremum norm. The coefficient law and
@@ -59,11 +67,16 @@ the exponent are arbitrary. -/
 theorem lawNorm_apply_finset_le (ν : Measure 𝕜) (s : ℝ≥0∞) (f : ι → E →L[𝕜] F) {t : Finset E}
     (ht : ∀ e ∈ t, ‖e‖ ≤ 1) :
     lawNorm ν s (fun i (e : t) ↦ f i e) ≤ lawNorm ν s f := by
-  rw [lawNorm_def, lawNorm_def]
-  refine eLpNorm_mono (by fun_prop : Continuous _).aestronglyMeasurable fun z ↦ ?_
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun e ↦ ?_
+  suffices h : ∀ z : ι → 𝕜, ‖∑ i, z i • fun e : t ↦ f i e‖ ≤ 1 * ‖∑ i, z i • f i‖ by
+    simpa using lawNorm_le_ofReal_mul_of_forall_norm_sum_le h ν s
+  refine fun z ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 fun e ↦ ?_
   have h := (∑ i, z i • f i).le_of_opNorm_le_of_le le_rfl (ht e e.property)
   simpa using h
+
+end NontriviallyNormedField
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A finite tuple of operators is almost normed by its values on finitely many vectors of norm
 at most one. For every `A > 1` a single finite set of such vectors serves all coefficient laws
@@ -99,6 +112,33 @@ theorem lawNorm_le_liminf_of_tendsto_apply {α : Type*} {l : Filter α} (ν : Me
     _ ≤ l.liminf fun a ↦ lawNorm ν s (f a) :=
         liminf_le_liminf (.of_forall fun a ↦ lawNorm_apply_finset_le ν s (f a) ht)
 
+/-- The canonical embedding into the bidual preserves random norms, for every coefficient law and
+every exponent. -/
+@[simp]
+theorem lawNorm_inclusionInDoubleDual {V : Type*} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {ν : Measure 𝕜} {s : ℝ≥0∞} (x : ι → V) :
+    lawNorm ν s (fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 V (x i)) = lawNorm ν s x := by
+  -- The bidual isometry has `inclusionInDoubleDual` as its underlying continuous linear map.
+  have hLi : ⇑(NormedSpace.inclusionInDoubleDualLi 𝕜 (E := V)) =
+      NormedSpace.inclusionInDoubleDual 𝕜 V := rfl
+  rw [← hLi]
+  exact LinearIsometry.lawNorm_comp (𝕜 := 𝕜) (F := StrongDual 𝕜 (StrongDual 𝕜 V))
+    (NormedSpace.inclusionInDoubleDualLi 𝕜) x
+
+/-- The random norm is weakly lower semicontinuous: if every coordinate of a net of tuples
+converges weakly, then the random norm of the limit tuple is at most the lower limit of the random
+norms. The coefficient law and the exponent are arbitrary. -/
+theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (ν : Measure 𝕜) (s : ℝ≥0∞)
+    {x : α → ι → E} {y : ι → E}
+    (hx : ∀ i (f : StrongDual 𝕜 E), Tendsto (fun a ↦ f (x a i)) l (𝓝 (f (y i)))) :
+    lawNorm ν s y ≤ l.liminf fun a ↦ lawNorm ν s (x a) := by
+  -- Weak convergence is pointwise convergence of the images in the bidual.
+  have h := lawNorm_le_liminf_of_tendsto_apply ν s
+    (f := fun a i ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x a i))
+    (g := fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (y i))
+    (by simpa only [NormedSpace.dual_def] using hx)
+  simpa only [lawNorm_inclusionInDoubleDual] using h
+
 /-- **The bipolar theorem for random balls.** Let `1 ≤ q`. If a tuple `f` of functionals on `E`
 satisfies `‖∑ i, fᵢ (xᵢ)‖ ≤ 1` for every tuple `x` in `E` with `‖∑ i, gᵢ (xᵢ)‖ ≤ 1` for all tuples
 `g` of functionals of random norm at most `R` at moment `q`, then the random norm of `f` at moment
@@ -115,38 +155,43 @@ theorem lawNorm_le_of_forall_norm_sum_apply_le_one {ν : Measure 𝕜} {q R : �
   let e := ContinuousLinearMap.piDomainEquivL 𝕜 𝕜 (fun _ : ι ↦ E) 𝕜
   let L : WeakDual 𝕜 (ι → E) →ₗ[𝕜] ι → StrongDual 𝕜 E :=
     e.toLinearEquiv.toLinearMap ∘ₗ WeakDual.toStrongDual.toLinearMap
-  have hL (φ : WeakDual 𝕜 (ι → E)) (i : ι) (v : E) : L φ i v = φ (Pi.single i v) :=
-    ContinuousLinearMap.piDomainEquivL_apply ..
-  have hsum (φ : WeakDual 𝕜 (ι → E)) (x : ι → E) : ∑ i, L φ i (x i) = φ x := by
-    simp only [hL]
-    rw [← _root_.map_sum φ, Finset.univ_sum_single]
-  have hLe (g : ι → StrongDual 𝕜 E) : L (StrongDual.toWeakDual (e.symm g)) = g :=
-    e.apply_symm_apply g
+  have hL (φ : WeakDual 𝕜 (ι → E)) (i : ι) (v : E) : L φ i v = φ (Pi.single i v) := by
+    simp only [L, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.piDomainEquivL_apply,
+      WeakDual.toStrongDual_apply]
+  have hLe (g : ι → StrongDual 𝕜 E) : L (StrongDual.toWeakDual (e.symm g)) = g := by
+    simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      StrongDual.toStrongDual_toWeakDual, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.apply_symm_apply]
   let B : Set (WeakDual 𝕜 (ι → E)) := L ⁻¹' {g | lawNorm ν q g ≤ R}
+  have hB (φ : WeakDual 𝕜 (ι → E)) : φ ∈ B ↔ lawNorm ν q (L φ) ≤ R := by
+    simp only [B, mem_preimage, mem_ofPred_eq]
   have hBconv : AbsConvex 𝕜 B := by
     refine ⟨balanced_iff_smul_mem.2 fun {a} ha φ hφ ↦ ?_,
       (convex_setOf_lawNorm_le hq R).linear_preimage L⟩
-    change lawNorm ν q (L (a • φ)) ≤ R
+    rw [hB] at hφ ⊢
     rw [map_smul, lawNorm_smul]
     refine (mul_le_of_le_one_left' ?_).trans hφ
     rwa [← ofReal_norm, ENNReal.ofReal_le_one]
   have hBclosed : IsClosed B := isClosed_iff_forall_filter.2 fun φ l _ hlB hlφ ↦ by
     have hlim (i : ι) (v : E) : Tendsto (fun ψ ↦ L ψ i v) l (𝓝 (L φ i v)) := by
       simpa only [hL] using WeakDual.tendsto_iff_forall_eval_tendsto.1 hlφ (Pi.single i v)
-    have hB : ∀ᶠ ψ in l, lawNorm ν q (L ψ) ≤ R := le_principal_iff.1 hlB
-    exact (lawNorm_le_liminf_of_tendsto_apply ν q hlim).trans
-      (liminf_le_of_frequently_le' hB.frequently)
+    have hlR : ∀ᶠ ψ in l, lawNorm ν q (L ψ) ≤ R := by
+      simpa only [hB] using eventually_mem_set.2 (le_principal_iff.1 hlB)
+    exact (hB φ).2 ((lawNorm_le_liminf_of_tendsto_apply ν q hlim).trans
+      (liminf_le_of_frequently_le' hlR.frequently))
   -- So it is its own bipolar, and the hypothesis says that `f` lies in the bipolar.
   have hf : StrongDual.toWeakDual (e.symm f) ∈
       (WeakDual.pairing 𝕜 (ι → E)).flip.polar ((WeakDual.pairing 𝕜 (ι → E)).polar B) := by
-    intro x hx
-    change ‖StrongDual.toWeakDual (e.symm f) x‖ ≤ 1
-    rw [← hsum, hLe]
+    refine (LinearMap.polar_mem_iff _ _ _).2 fun x hx ↦ ?_
+    rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply,
+      ContinuousLinearMap.piDomainEquivL_symm_apply]
     refine h x fun g hg ↦ ?_
-    rw [← hLe g, hsum]
-    exact hx _ (show lawNorm ν q (L (StrongDual.toWeakDual (e.symm g))) ≤ R by rwa [hLe])
+    have hgx := (LinearMap.polar_mem_iff _ _ _).1 hx (StrongDual.toWeakDual (e.symm g))
+      ((hB _).2 (by rwa [hLe]))
+    rwa [WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply,
+      ContinuousLinearMap.piDomainEquivL_symm_apply] at hgx
   rw [LinearMap.flip_polar_polar _ ⟨0, by simp [B]⟩] at hf
-  simpa only [B, mem_preimage, mem_ofPred_eq, hLe] using
-    closedAbsConvexHull_min Subset.rfl hBconv hBclosed hf
+  simpa only [hB, hLe] using closedAbsConvexHull_min Subset.rfl hBconv hBclosed hf
 
 end MeasureTheory.Measure
