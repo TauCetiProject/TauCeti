@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
-import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
