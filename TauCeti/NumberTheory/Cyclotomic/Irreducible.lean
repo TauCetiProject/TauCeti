@@ -166,8 +166,9 @@ theorem two_le_of_forall_not_isPrimitiveRoot (A : Type*) {B : Type*} [CommRing A
   have : IsCyclotomicExtension {2 ^ 2} A B := by rwa [show 2 ^ 2 = 4 by norm_num]
   exact le_of_forall_not_isPrimitiveRoot A hmax
 
-/-- An `n`-th cyclotomic extension of `F` has degree `1` exactly when `F` contains a primitive `n`-th
-root of unity. For `n = 0` both statements hold, as `0` is a primitive `0`-th root of unity. -/
+/-- An `n`-th cyclotomic extension of `F` has degree `1` exactly when `F` contains a primitive
+`n`-th root of unity. For `n = 0` both statements hold, as `0` is a primitive `0`-th root of
+unity. -/
 theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} (F E : Type*) [Field F]
     [Field E] [Algebra F E] [IsCyclotomicExtension {n} F E] :
     Module.finrank F E = 1 ↔ ∃ ζ : F, IsPrimitiveRoot ζ n := by
