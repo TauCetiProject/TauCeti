@@ -10,6 +10,7 @@ public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Invariants of forms
@@ -77,14 +78,27 @@ degree `d`: the coefficient `aₑ` goes to the coefficient of `xᵉ` in `φ(g x)
 form `φ = ∑ₑ aₑ xᵉ`. -/
 noncomputable def formAction (g : Matrix (Fin n) (Fin n) K) :
     MvPolynomial (FormIndex n d) K →ₐ[K] MvPolynomial (FormIndex n d) K :=
-  aeval fun e' ↦ ∑ e, C ((linearSubst g (monomial e.val 1)).coeff e'.val) * X e
+  let b := homogeneousMonomialBasis (σ := Fin n) (R := K) d
+  linearSubst (LinearMap.toMatrix b b (linearSubstRep (Fin n) K d (MulOpposite.op g)))
 
 variable {K n d}
 
 /-- The action of a substitution on a coefficient variable. -/
+@[simp]
 theorem formAction_X (g : Matrix (Fin n) (Fin n) K) (e' : FormIndex n d) :
     formAction K n d g (X e') = ∑ e, C ((linearSubst g (monomial e.val 1)).coeff e'.val) * X e := by
-  rw [formAction, aeval_X]
+  simp [formAction, linearSubst_X, LinearMap.toMatrix_apply]
+
+/-- The identity substitution fixes the coefficient ring. -/
+@[simp]
+theorem formAction_one :
+    formAction K n d 1 = AlgHom.id K _ := by
+  simp [formAction]
+
+/-- Substitution on coefficients composes in the order of matrix multiplication. -/
+theorem formAction_mul (g h : Matrix (Fin n) (Fin n) K) :
+    formAction K n d (g * h) = (formAction K n d g).comp (formAction K n d h) := by
+  simp only [formAction, MulOpposite.op_mul, map_mul, LinearMap.toMatrix_mul, linearSubst_mul]
 
 /-- Evaluating `formAction g P` at a coefficient vector `c` evaluates `P` at the coefficients of
 the substituted form. -/
@@ -92,11 +106,10 @@ theorem eval_formAction (g : Matrix (Fin n) (Fin n) K) (c : FormIndex n d → K)
     (P : MvPolynomial (FormIndex n d) K) :
     eval c (formAction K n d g P) =
       eval (formCoeffs K n d (linearSubst g ((homogeneousMonomialBasis d).equivFun.symm c))) P := by
-  rw [← coe_aeval_eq_eval, formAction]
-  refine (DFunLike.congr_fun (comp_aeval _ (aeval c)) P).trans ?_
-  refine congrArg (fun v ↦ eval v P) (funext fun e' ↦ ?_)
-  rw [Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
-  simp [formCoeffs, mul_comm]
+  simp only [formAction, eval_linearSubst, LinearMap.toMatrix_mulVec_eq_repr,
+    ← Module.Basis.equivFun_symm_apply]
+  refine congrArg (fun v ↦ eval v P) (funext fun e ↦ ?_)
+  simp [formCoeffs]
 
 end CommSemiring
 

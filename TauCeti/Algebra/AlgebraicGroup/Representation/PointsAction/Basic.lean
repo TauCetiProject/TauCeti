@@ -301,12 +301,10 @@ theorem coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates
       ∀ g : WithConv (H →ₐ[k] k), basePointsRepresentation M g m = m := by
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   refine ⟨fun hm g ↦ basePointsRepresentation_eq_of_coact_eq_tmul_one m hm g, fun h ↦ ?_⟩
-  rw [← sub_eq_zero, ← (TensorProduct.comm k M H).map_eq_zero_iff]
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero
+  rw [← sub_eq_zero]
+  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
     (fun g : WithConv (H →ₐ[k] k) ↦ g.ofConv.toLinearMap) hsep _ fun g ↦ ?_
-  rw [LinearMap.rTensor_comm, map_sub, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
-    map_one, map_sub, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation, h g,
-    TensorProduct.comm_tmul, sub_self]
+  simp [← basePointsRepresentation_apply_eq_tensorComponent, h g]
 
 section BasePointsEigenvector
 

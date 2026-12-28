@@ -11,6 +11,8 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 
 /-!
 # Finite generation of the invariants of forms
@@ -120,16 +122,25 @@ theorem basePointsRepresentation_polynomialComodule (g : WithConv (OSL →ₐ[K]
 variable {K n d} in
 /-- A point of `SLₙ(K)` evaluated at the antipode of a matrix coefficient of the forms of
 degree `d` is a coefficient of the substituted monomial. -/
-private theorem apply_antipode_matrixCoefficient_formsBasis (g : WithConv (OSL →ₐ[K] K))
+private theorem apply_antipode_matrixCoefficient_formsBasis
+    {A : Type*} [CommRing A] [Algebra K A] (g : WithConv (OSL →ₐ[K] A))
     (e e' : FormIndex n d) :
     g.ofConv (HopfAlgebra.antipode K (Comodule.matrixCoefficient (C := OSL)
       ((formsBasis K n d).coord e) (formsBasis K n d e'))) =
-      (linearSubst (pointsMulEquiv (A := K) K n g : Matrix.SpecialLinearGroup (Fin n) K)
+      (linearSubst (pointsMulEquiv (A := A) K n g : Matrix.SpecialLinearGroup (Fin n) A)
         (monomial e'.val 1)).coeff e.val := by
+  have hc (z : A ⊗[K] MvPolynomial (Fin n) K) :
+      Module.Dual.baseChange A (lcoeff K e.val) z =
+        (algebraTensorAlgEquiv K A z).coeff e.val := by
+    induction z with
+    | tmul a p => simp [Module.Dual.baseChange_apply_tmul, coeff_map, Algebra.smul_def, mul_comm]
+    | add z w hz hw => simp [hz, hw]
   rw [← WithConv.algHom_inv_apply, formsBasis_coord, ← Comodule.matrixCoefficient_map,
-    Comodule.apply_matrixCoefficient, basePointsRepresentation_polynomialComodule]
-  simp only [map_inv, inv_inv, Subcomodule.subtype_apply, lcoeff_apply]
-  rw [coe_formsBasis]
+    ← Comodule.baseChange_endOfPoint_one_tmul, hc,
+    algebraTensorAlgEquiv_endOfPoint_polynomialComodule]
+  simp only [map_inv, inv_inv, Subcomodule.subtype_apply]
+  rw [coe_formsBasis, linearSubst_eq_aeval]
+  simp only [aeval_monomial, map_one]
 
 /-- The polynomials in the coefficients of forms of degree `d`, as a comodule algebra over
 `O(SLₙ)`: the polynomial functions on the forms of degree `d`. -/
@@ -137,6 +148,26 @@ private theorem apply_antipode_matrixCoefficient_formsBasis (g : WithConv (OSL �
 noncomputable def formsComoduleAlgebra :
     ComoduleAlgebra K OSL (MvPolynomial (FormIndex n d) K) :=
   ComoduleAlgebra.polynomial OSL (formsBasis K n d)
+
+/-- The coaction on a coefficient variable reads off that coefficient after substitution
+by the generic determinant-one matrix. -/
+theorem formsComoduleAlgebra_coact_X (e : FormIndex n d) :
+    letI := formsComoduleAlgebra K n d
+    Comodule.coact (R := K) (C := OSL) (X e : MvPolynomial (FormIndex n d) K) =
+      ∑ e' : FormIndex n d, X e' ⊗ₜ[K]
+        (linearSubst ((GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom)
+          (monomial e'.val 1)).coeff e.val := by
+  let _ := formsComoduleAlgebra K n d
+  rw [Comodule.polynomial_coact_X (H := OSL) (formsBasis K n d) e]
+  refine Finset.sum_congr rfl fun e' _ ↦ congrArg (X e' ⊗ₜ[K] ·) ?_
+  have h := apply_antipode_matrixCoefficient_formsBasis (K := K) (n := n)
+    (toConv (AlgHom.id K OSL)) e e'
+  have hg : (pointsMulEquiv (A := OSL) K n (toConv (AlgHom.id K OSL)) :
+      Matrix (Fin n) (Fin n) OSL) =
+      (GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom := by
+    ext i j
+    rw [coe_pointsMulEquiv_apply, ofConv_toConv, AlgHom.id_apply]
+  simpa only [hg, ofConv_toConv, AlgHom.id_apply] using h
 
 variable {K n d} in
 /-- A point of `SLₙ(K)` acts on the polynomials in the coefficients of forms of degree `d` by
@@ -185,7 +216,6 @@ of forms of degree `d` in `n` variables under `SLₙ(K)` form a finitely generat
 theorem fg_formInvariants (K : Type*) [Field K] [CharZero K] (n d : ℕ) :
     (formInvariants K n d).FG := by
   let _ := SpecialLinear.formsComoduleAlgebra K n d
-  have : Infinite K := Infinite.of_injective Nat.cast Nat.cast_injective
   have hH : Coalgebra.IsLinearlyReductive K (SpecialLinear.coordinateHopfAlgebra K n) :=
     (linearlyReductiveCommHopfAlgProperty_iff K _).1
       (SpecialLinear.linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)

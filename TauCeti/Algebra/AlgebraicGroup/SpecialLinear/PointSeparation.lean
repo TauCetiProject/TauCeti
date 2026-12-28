@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Points of `SLₙ` separate its coordinate functions
@@ -44,19 +45,10 @@ local notation "OSL" => coordinateHopfAlgebra K n
 /-- The determinant-one matrix over `O(GLₙ)` obtained from the generic matrix by dividing the
 first column by the determinant. -/
 private noncomputable def retractionMatrix : Matrix.SpecialLinearGroup (Fin n) OGL :=
-  ⟨GeneralLinear.genericMatrix K n * Matrix.diagonal fun i : Fin n ↦
-    if (i : ℕ) = 0 then (↑(GeneralLinear.isUnit_det_genericMatrix K n).unit⁻¹ : OGL) else 1, by
-    rw [Matrix.det_mul, Matrix.det_diagonal]
-    rcases n with _ | m
-    · simp
-    · rw [Fin.prod_univ_succ]
-      simp⟩
-
-/-- The entries of the retraction matrix. -/
-private theorem coe_retractionMatrix : (retractionMatrix K n : Matrix (Fin n) (Fin n) OGL) =
-    GeneralLinear.genericMatrix K n * Matrix.diagonal fun i : Fin n ↦
-      if (i : ℕ) = 0 then (↑(GeneralLinear.isUnit_det_genericMatrix K n).unit⁻¹ : OGL) else 1 :=
-  rfl
+  let g := Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
+    (GeneralLinear.isUnit_det_genericMatrix K n)
+  ⟨(detOneRescale g).val, by
+    rw [← Matrix.GeneralLinearGroup.val_det_apply, det_detOneRescale, Units.val_one]⟩
 
 /-- The retraction `O(SLₙ) → O(GLₙ)` of the closed embedding `SLₙ ⊆ GLₙ`, the comorphism of
 `g ↦ g diag(det g⁻¹, 1, …, 1)`. -/
@@ -67,22 +59,22 @@ private noncomputable def retraction : OSL →ₐ[K] OGL :=
 private theorem coordinateMap_comp_retraction :
     ((coordinateMap K n).hom : OGL →ₐ[K] OSL).comp (retraction K n) = AlgHom.id K OSL := by
   let f : OGL →ₐ[K] OSL := (coordinateMap K n).hom
-  have hdet : f (GeneralLinear.genericMatrix K n).det = 1 := by
-    rw [AlgHom.map_det]
-    exact det_map_genericMatrix_coordinateMap K n
-  have hinv : f (↑(GeneralLinear.isUnit_det_genericMatrix K n).unit⁻¹ : OGL) = 1 := by
-    have h1 := congrArg f ((GeneralLinear.isUnit_det_genericMatrix K n).unit.inv_mul)
-    rwa [map_mul, IsUnit.unit_spec, hdet, mul_one, map_one] at h1
+  let g := Matrix.GeneralLinearGroup.mk'' (GeneralLinear.genericMatrix K n)
+    (GeneralLinear.isUnit_det_genericMatrix K n)
+  have hdet : Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.map f.toRingHom g) = 1 :=
+    Units.ext (det_map_genericMatrix_coordinateMap K n)
   apply toConv_injective
   apply (pointsMulEquiv (A := OSL) K n).injective
   have h : toConv (f.comp (retraction K n)) = AlgHom.mapValue f
       ((pointsMulEquiv (A := OGL) K n).symm (retractionMatrix K n)) := by
     rw [AlgHom.mapValue_apply, retraction]
   rw [h, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  apply Subtype.ext
+  change (Matrix.GeneralLinearGroup.map f.toRingHom (detOneRescale g)).val = _
+  rw [map_detOneRescale, detOneRescale_of_det_eq_one hdet]
   ext i j
   rw [coe_pointsMulEquiv_apply]
-  simp [coe_retractionMatrix, Matrix.mul_diagonal, apply_ite, hinv]
-  simp [f]
+  rfl
 
 /-- **Points of `SLₙ(K)` separate the functions on `SLₙ`** over an infinite field: an element of
 `O(SLₙ)` vanishing at every point of `SLₙ(K)` is zero. -/
