@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.Balanced
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite

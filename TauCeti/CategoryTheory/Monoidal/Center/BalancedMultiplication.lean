@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.BalancedProduct
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Product
 public import TauCeti.CategoryTheory.Monoidal.Center.Action
 
 /-!

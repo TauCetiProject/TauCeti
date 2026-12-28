@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.BalancedFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Functor
 public import Mathlib.CategoryTheory.Equivalence
 
 /-!
