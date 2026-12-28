@@ -27,7 +27,9 @@ the Tate module of the torus `M₃`.
 Both identifications are additive equivalences, with targets Mathlib's `AdicCompletion` for the
 ideal `(p)` of `ℤ`. For prime `p` the map to the completion is semilinear along
 `ℤ_[p] ≃ ℤ^_p` (`TauCeti.tateModuleδ_smul`), and for finitely generated `M₁` the Tate module of
-`M₃` is `ℤ_[p] ⊗ M₁` as a `ℤ_[p]`-module (`TauCeti.tateModuleδPadicEquiv`).
+`M₃` is `ℤ_[p] ⊗ M₁` as a `ℤ_[p]`-module (`TauCeti.tateModuleδPadicEquiv`). All these maps are
+natural in the short exact sequence (`TauCeti.tateModuleLevelδ_levelMap`,
+`TauCeti.tateModuleδ_map`, `TauCeti.tateModuleδPadicEquiv_mapLinearMap`).
 
 ## Main definitions
 
@@ -50,6 +52,10 @@ ideal `(p)` of `ℤ`. For prime `p` the map to the completion is semilinear alon
   bijective on `M₂`.
 * `TauCeti.tateModuleδ_smul`: for prime `p`, the map to the completion sends `a • x` to
   `a • δ x`, with `a ∈ ℤ_[p]` acting on the completion through `ℤ_[p] ≃ ℤ^_p`.
+* `TauCeti.coe_proj_tateModuleδPadicEquiv_symm_one_tmul`: `1 ⊗ z` comes from the compatible
+  family of the points `g yₙ` with `pⁿ yₙ = f z`.
+* `TauCeti.tateModuleδPadicEquiv_mapLinearMap`: a morphism of short exact sequences acts on
+  `ℤ_[p] ⊗ M₁` by the base change of its first component.
 -/
 
 public noncomputable section
@@ -268,6 +274,77 @@ theorem tateModuleδPadicEquiv_symm_apply (hp : Bijective fun x : M₂ ↦ (p : 
   apply (PadicInt.tensorAdicCompletionEquiv p M₁).injective
   simp
 
+/-- **The Tate-module point of `1 ⊗ z`**: its `n`-th level is `g y`, for any `y` with
+`pⁿ y = f z`. -/
+theorem coe_proj_tateModuleδPadicEquiv_symm_one_tmul (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x)
+    (z : M₁) {n : ℕ} {y : M₂} (hy : f z = ((p ^ n : ℕ) : ℤ) • y) :
+    (TateModule.proj n ((tateModuleδPadicEquiv p hfg hf hg hp).symm (1 ⊗ₜ z)) : M₃) = g y := by
+  have hmem : g y ∈ AddSubgroup.torsionBy M₃ ((p ^ n : ℕ) : ℤ) :=
+    (mem_torsionBy_iff _ _).2 <| by rw [← map_smul, ← hy, hfg.apply_apply_eq_zero]
+  rw [tateModuleδPadicEquiv_symm_apply,
+    proj_tateModuleδEquiv_symm_eq_of_tateModuleLevelδ_eq p hfg hf hg hp _ (y := ⟨g y, hmem⟩)]
+  rw [tateModuleLevelδ_eq p hfg hf hg _ rfl hy, PadicInt.tensorAdicCompletionEquiv_tmul, map_one,
+    one_smul, AdicCompletion.of_apply, Submodule.mkQ_apply]
+
 end PadicFinite
+
+section Naturality
+
+variable {M₁ M₂ M₃ N₁ N₂ N₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+  [AddCommGroup N₁] [AddCommGroup N₂] [AddCommGroup N₃] {f : M₁ →ₗ[ℤ] M₂} {g : M₂ →ₗ[ℤ] M₃}
+  {f' : N₁ →ₗ[ℤ] N₂} {g' : N₂ →ₗ[ℤ] N₃} {α : M₁ →ₗ[ℤ] N₁} {β : M₂ →ₗ[ℤ] N₂} {γ : M₃ →+ N₃}
+
+/-- **Naturality of the level maps.** For a morphism `(α, β, γ)` of short exact sequences, the
+map `M₃[pⁿ] → N₃[pⁿ]` induced by `γ` corresponds to the map `M₁ ⧸ (p)ⁿM₁ → N₁ ⧸ (p)ⁿN₁` induced by
+`α`. -/
+theorem tateModuleLevelδ_levelMap (p : ℕ) (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    (hfg' : Exact f' g') (hf' : Injective f') (hg' : Surjective g') (hαβ : ∀ z, β (f z) = f' (α z))
+    (hβγ : ∀ y, γ (g y) = g' (β y)) (n : ℕ) (x : TateModuleLevel p M₃ n) :
+    tateModuleLevelδ p hfg' hf' hg' n (TateModule.levelMap γ n x) =
+      α.reduceModIdeal (Ideal.span {(p : ℤ)} ^ n) (tateModuleLevelδ p hfg hf hg n x) := by
+  obtain ⟨y, hy⟩ := hg x
+  obtain ⟨z, hz⟩ := (hfg (((p ^ n : ℕ) : ℤ) • y)).1 <| by
+    rw [map_smul, hy]
+    exact (mem_torsionBy_iff _ _).1 x.property
+  rw [tateModuleLevelδ_eq p hfg hf hg x hy hz,
+    tateModuleLevelδ_eq p hfg' hf' hg' _ (y := β y) (z := α z)
+      (by rw [TateModule.levelMap_apply, ← hy, hβγ]) (by rw [← hαβ, hz, map_smul]),
+    LinearMap.reduceModIdeal_apply]
+
+/-- **Naturality of the map to the completion** in the short exact sequence. -/
+theorem tateModuleδ_map (p : ℕ) (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    (hfg' : Exact f' g') (hf' : Injective f') (hg' : Surjective g') (hαβ : ∀ z, β (f z) = f' (α z))
+    (hβγ : ∀ y, γ (g y) = g' (β y)) (x : TateModule p M₃) :
+    tateModuleδ p hfg' hf' hg' (TateModule.map γ x) =
+      AdicCompletion.map _ α (tateModuleδ p hfg hf hg x) :=
+  AdicCompletion.ext fun n ↦ by
+    rw [tateModuleδ_apply_val, AdicCompletion.map_val_apply, tateModuleδ_apply_val,
+      TateModule.proj_map, tateModuleLevelδ_levelMap p hfg hf hg hfg' hf' hg' hαβ hβγ]
+
+end Naturality
+
+section NaturalityPadic
+
+variable (p : ℕ) [Fact p.Prime] {M₁ N₁ : Type} {M₂ M₃ N₂ N₃ : Type*} [AddCommGroup M₁]
+  [Module.Finite ℤ M₁] [AddCommGroup M₂] [AddCommGroup M₃] [AddCommGroup N₁] [Module.Finite ℤ N₁]
+  [AddCommGroup N₂] [AddCommGroup N₃] {f : M₁ →ₗ[ℤ] M₂} {g : M₂ →ₗ[ℤ] M₃} {f' : N₁ →ₗ[ℤ] N₂}
+  {g' : N₂ →ₗ[ℤ] N₃} {α : M₁ →ₗ[ℤ] N₁} {β : M₂ →ₗ[ℤ] N₂} {γ : M₃ →+ N₃}
+
+/-- **Naturality of `T_p M₃ ≃ ℤ_[p] ⊗ M₁`.** For a morphism `(α, β, γ)` of short exact sequences,
+the map of Tate modules induced by `γ` corresponds to the base change of `α`. -/
+theorem tateModuleδPadicEquiv_mapLinearMap (hfg : Exact f g) (hf : Injective f)
+    (hg : Surjective g) (hfg' : Exact f' g') (hf' : Injective f') (hg' : Surjective g')
+    (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x) (hp' : Bijective fun x : N₂ ↦ (p : ℤ) • x)
+    (hαβ : ∀ z, β (f z) = f' (α z)) (hβγ : ∀ y, γ (g y) = g' (β y)) (x : TateModule p M₃) :
+    tateModuleδPadicEquiv p hfg' hf' hg' hp' (TateModule.mapLinearMap γ x) =
+      α.baseChange ℤ_[p] (tateModuleδPadicEquiv p hfg hf hg hp x) := by
+  apply (PadicInt.tensorAdicCompletionEquiv p N₁).injective
+  rw [PadicInt.tensorAdicCompletionEquiv_baseChange,
+    tensorAdicCompletionEquiv_tateModuleδPadicEquiv,
+    tensorAdicCompletionEquiv_tateModuleδPadicEquiv, tateModuleδEquiv_apply,
+    tateModuleδEquiv_apply, TateModule.mapLinearMap_apply,
+    tateModuleδ_map p hfg hf hg hfg' hf' hg' hαβ hβγ]
+
+end NaturalityPadic
 
 end TauCeti

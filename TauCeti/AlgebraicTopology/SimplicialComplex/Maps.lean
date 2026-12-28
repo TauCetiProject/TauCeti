@@ -20,6 +20,11 @@ complex, together with the connection to Mathlib's image complex
 `PreAbstractSimplicialComplex.map`. A simplicial map that is increasing on the vertices of
 a cell carries its increasing enumeration and deleted-vertex faces to those of the image cell.
 
+A simplicial map is non-degenerate (`PreAbstractSimplicialComplex.SimplicialMap.IsNondegenerate`)
+when it is injective on the vertices of every simplex, so that it collapses no simplex. This is
+weaker than injectivity on the vertices of the complex: distinct simplices may have the same image,
+as for a fold. Non-degenerate maps are closed under composition and contain the identities.
+
 These maps are basic infrastructure for subdivision and geometric realization. We work with
 `PreAbstractSimplicialComplex`, since constructions such as links and elementary collapses
 naturally change the set of vertices represented by singleton faces.
@@ -198,6 +203,46 @@ theorem inclusion_apply [DecidableEq α] (h : K ≤ K') (x : α) : inclusion h x
 theorem inclusion_injective [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
   rw [coe_inclusion]
   exact Function.injective_id
+
+/-! ### Non-degenerate simplicial maps -/
+
+/-- A simplicial map is **non-degenerate** when it is injective on the vertices of every simplex of
+its source. -/
+def IsNondegenerate (f : SimplicialMap K L) : Prop :=
+  ∀ σ ∈ K, Set.InjOn f (σ : Set α)
+
+/-- Unfold `PreAbstractSimplicialComplex.SimplicialMap.IsNondegenerate`. -/
+theorem isNondegenerate_iff {f : SimplicialMap K L} :
+    f.IsNondegenerate ↔ ∀ σ ∈ K, Set.InjOn f (σ : Set α) :=
+  Iff.rfl
+
+/-- A simplicial map is non-degenerate exactly when it preserves the dimension of every simplex. -/
+theorem isNondegenerate_iff_card_image {f : SimplicialMap K L} :
+    f.IsNondegenerate ↔ ∀ σ ∈ K, (σ.image f).card = σ.card :=
+  forall₂_congr fun _ _ => Finset.card_image_iff.symm
+
+/-- A non-degenerate simplicial map preserves the number of vertices of a simplex. -/
+theorem IsNondegenerate.card_image {f : SimplicialMap K L} (hf : f.IsNondegenerate) {σ : Finset α}
+    (hσ : σ ∈ K) : (σ.image f).card = σ.card :=
+  isNondegenerate_iff_card_image.1 hf σ hσ
+
+/-- A simplicial map which is injective on vertices is non-degenerate. -/
+theorem isNondegenerate_of_injective {f : SimplicialMap K L} (hf : Function.Injective f) :
+    f.IsNondegenerate :=
+  fun _ _ => hf.injOn
+
+/-- The identity simplicial map is non-degenerate. -/
+theorem isNondegenerate_id [DecidableEq α] (K : PreAbstractSimplicialComplex α) :
+    (id K).IsNondegenerate :=
+  isNondegenerate_of_injective <| by simpa using Function.injective_id
+
+/-- A composite of non-degenerate simplicial maps is non-degenerate. -/
+theorem IsNondegenerate.comp {g : SimplicialMap L P} {f : SimplicialMap K L}
+    (hg : g.IsNondegenerate) (hf : f.IsNondegenerate) : (g.comp f).IsNondegenerate := by
+  intro σ hσ
+  rw [coe_comp]
+  exact (hg _ (f.map_face hσ)).comp (hf σ hσ) fun a ha =>
+    Finset.mem_coe.2 (Finset.mem_image_of_mem f ha)
 
 end SimplicialMap
 

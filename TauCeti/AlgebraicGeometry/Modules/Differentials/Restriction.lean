@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Basic
-import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -48,6 +47,16 @@ def relativeDifferentialsRestrictIso : (Y.relativeDifferentials R).restrict f �
     (Y ↘ Spec (.of R)).relativeDifferentialsRestrictIso f ≪≫
     eqToIso (congrArg Scheme.Hom.relativeDifferentials hf.comp_over) ≪≫
     X.relativeDifferentialsOverSpecIso R
+
+/-- The restriction comparison over `Spec R` is the one for the structure morphism of `Y`, carried
+over to the differentials over `R`. -/
+lemma relativeDifferentialsRestrictIso_hom :
+    (relativeDifferentialsRestrictIso R f).hom =
+      (Scheme.Modules.restrictFunctor f).map (Y.relativeDifferentialsOverSpecIso R).inv ≫
+        ((Y ↘ Spec (.of R)).relativeDifferentialsRestrictIso f).hom ≫
+          (eqToIso (congrArg Scheme.Hom.relativeDifferentials hf.comp_over)).hom ≫
+            (X.relativeDifferentialsOverSpecIso R).hom := by
+  simp only [relativeDifferentialsRestrictIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
 
 /-- The restriction comparison carries the differential of a function on `Y` to the
 differential of that function on `X`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import TauCeti.RingTheory.RingHom.Pure
 public import TauCeti.RingTheory.SplitAlgebra.Basic
 
 import TauCeti.RingTheory.Pure.Complete
@@ -32,13 +31,8 @@ theorem splitAlgebra_iff_isPure_of_isAdicComplete
     {R S : Type*} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
     [IsAdicComplete (maximalIdeal R) R] [CommRing S] [Algebra R S] :
     SplitAlgebra R S ↔ (algebraMap R S).IsPure := by
-  rw [RingHom.isPure_algebraMap_iff]
-  constructor
-  · intro h
-    obtain ⟨ρ, hρ⟩ := h.exists_leftInverse
-    exact LinearMap.isPure_of_comp_eq_id (g := ρ) (LinearMap.ext hρ)
-  · intro h
-    obtain ⟨ρ, hρ⟩ := h.exists_leftInverse_of_isAdicComplete
-    exact SplitAlgebra.of_map_one ρ (by simpa using hρ 1)
+  refine ⟨SplitAlgebra.isPure_algebraMap, fun h ↦ ?_⟩
+  obtain ⟨ρ, hρ⟩ := (RingHom.isPure_algebraMap_iff.mp h).exists_leftInverse_of_isAdicComplete
+  exact SplitAlgebra.of_map_one ρ (by simpa using hρ 1)
 
 end TauCeti

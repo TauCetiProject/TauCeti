@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.LocalEquation
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.RegularImmersion
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -159,18 +160,11 @@ theorem IsEffectiveCartier.extension (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
   exact ⟨_, _, hx, isLocalEquation_extension ht f fun z hz ↦
     hf z _ (ht.germ_mem_nonZeroDivisors _ hz) (ht.stalkIdeal_eq _ hz)⟩
 
-/-- The extension of an effective Cartier ideal sheaf along a morphism with flat maps of local rings
-is effective Cartier. -/
-theorem IsEffectiveCartier.extension_of_flat (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
-    (hf : ∀ z, (f.hom.stalkMap z).hom.Flat) : (𝒥.extension f).IsEffectiveCartier :=
-  h.extension f fun z _ ht _ ↦ (hf z).map_mem_nonZeroDivisors ht
-
-/-- The restriction of an effective Cartier ideal sheaf along an open immersion is effective
-Cartier. -/
-theorem IsEffectiveCartier.extension_of_isOpenImmersion (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
-    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] :
+/-- The extension of an effective Cartier ideal sheaf along a flat morphism, for instance an open
+immersion, is effective Cartier. -/
+theorem IsEffectiveCartier.extension_of_flat (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X) [Flat f] :
     (𝒥.extension f).IsEffectiveCartier :=
-  h.extension_of_flat f fun z ↦ .of_bijective (stalkMap_bijective_of_isOpenImmersion f z)
+  h.extension f fun z _ ht _ ↦ (Flat.flat_stalkMap f z).map_mem_nonZeroDivisors ht
 
 /-! ### Detecting effective Cartier divisors on local rings -/
 
