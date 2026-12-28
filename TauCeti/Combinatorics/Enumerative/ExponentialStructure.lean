@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Order.Partition.Finpartition
 
 import TauCeti.Data.Fintype.Fiber.Basic
-import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.Interval.Set.Pi
@@ -175,20 +174,6 @@ theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : Is
 
 end IsExponentialStructure
 
-/-- Suppose that the elements above every minimal element of each `Q (b j)` form the lattice of
-partitions of `Fin (b j)`. If the elements below `π` form the product of the `Q (b j)`, then the
-elements between a minimal element `ρ ≤ π` and `π` form the product of these partition lattices. -/
-private theorem nonempty_orderIso_Icc_of_orderIso_Iic {n : ℕ} {π ρ : Q n} {ι : Type*} {b : ι → ℕ}
-    (h : ∀ j, ∀ σ : Q (b j), IsMin σ →
-      Nonempty (Set.Ici σ ≃o Finpartition (univ : Finset (Fin (b j)))))
-    (f : Set.Iic π ≃o ((j : ι) → Q (b j))) (hρ : IsMin ρ) (hρπ : ρ ≤ π) :
-    Nonempty (Set.Icc ρ π ≃o ((j : ι) → Finpartition (univ : Finset (Fin (b j))))) := by
-  -- the image of `ρ` in the product has minimal coordinates, above which each factor is known
-  have hfρ : IsMin (f ⟨ρ, hρπ⟩) := (OrderIso.isMin_apply f).2 (Set.Iic.isMin_coe.1 hρ)
-  exact ⟨(((OrderIso.iciSubtypeIic ⟨ρ, hρπ⟩).symm.trans
-    (f.subtypeEquiv fun _ => f.le_iff_le.symm)).trans (Pi.iciOrderIso _)).trans
-    (.piCongrRight fun j => (h j _ (hfρ.apply j)).some)⟩
-
 /-- A sequence `Q` is an exponential structure exactly when it satisfies the other axioms and the
 elements below each `π` in `Q n` form a product of members `Q (b j)` with positive `b j` of sum `n`.
 The decomposition of the intervals `[ρ, π]` with `ρ` minimal need not be assumed. -/
@@ -209,7 +194,7 @@ theorem isExponentialStructure_iff :
     refine ⟨hfin, h0, htop, fun n hn C hC => hchain n hn C hC, fun n π => hupper n π,
       fun n π ρ hρ hρπ => ?_⟩
     obtain ⟨m, b, hb, hsum, ⟨f⟩⟩ := hlower n π
-    refine ⟨m, b, hb, hsum, nonempty_orderIso_Icc_of_orderIso_Iic (fun j σ hσ => ?_) f hρ hρπ, ⟨f⟩⟩
+    refine ⟨m, b, hb, hsum, f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun j σ hσ => ?_, ⟨f⟩⟩
     obtain ⟨k, ⟨e⟩⟩ := hupper (b j) σ
     exact e.nonempty_orderIso_Ici_of_ncard_eq hσ (hchain (b j) (hb j).ne')
 
@@ -236,22 +221,21 @@ namespace IsExponentialStructure
 
 variable {n : ℕ} {π ρ : Q n}
 
-/-- The numbers `b j` in the definition of an exponential structure, for a minimal element below
-`π`, form a partition of `n`. -/
+/-- There is a partition of `n` with parts `b j` such that the elements below `π` form the product
+of the `Q (b j)`. -/
 private theorem exists_partition (hQ : IsExponentialStructure Q) (π : Q n) :
     ∃ (p : n.Partition) (m : ℕ) (b : Fin m → ℕ), univ.val.map b = p.parts ∧
       Nonempty (Set.Iic π ≃o ((j : Fin m) → Q (b j))) := by
-  obtain ⟨ρ, hρ, hρπ⟩ := hQ.exists_isMin_le π
-  obtain ⟨m, b, hb, hsum, -, he⟩ := hQ.exists_orderIso_pi hρ hρπ
-  exact ⟨⟨univ.val.map b, by simpa using hb, hsum⟩, m, b, rfl, he⟩
+  obtain ⟨-, -, -, -, -, hlower⟩ := isExponentialStructure_iff.1 hQ
+  obtain ⟨m, b, hb, hsum, he⟩ := hlower n π
+  exact ⟨⟨univ.val.map b, by simpa using hb, by simpa only [sum_map_val] using hsum⟩, m, b, rfl, he⟩
 
 /-- The *type* `λ(π)` of an element `π` of the member `Q n` of an exponential structure: the
-partition of `n` whose parts are the numbers `b j` that the definition of an exponential structure
-provides for `π` and a minimal element below `π`. Both the minimal element and the numbers `b j` are
-chosen. In terms of the parts `b j` of the type, the elements below `π` form the product of the
-`Q (b j)` (`TauCeti.IsExponentialStructure.nonempty_orderIso_Iic`), and for every minimal `ρ ≤ π`
-the interval `[ρ, π]` is the product of the lattices of partitions of `Fin (b j)`
-(`TauCeti.IsExponentialStructure.nonempty_orderIso_Icc`). -/
+partition of `n` whose parts are numbers `b j` as in the definition of an exponential structure, for
+which the elements below `π` form the product of the `Q (b j)`
+(`TauCeti.IsExponentialStructure.nonempty_orderIso_Iic`). It is chosen among the partitions of `n`
+with this property. For every minimal `ρ ≤ π`, the interval `[ρ, π]` is then the product of the
+lattices of partitions of `Fin (b j)` (`TauCeti.IsExponentialStructure.nonempty_orderIso_Icc`). -/
 noncomputable def type (hQ : IsExponentialStructure Q) (π : Q n) : n.Partition :=
   (hQ.exists_partition π).choose
 
@@ -270,8 +254,7 @@ theorem nonempty_orderIso_Icc (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (
     {ι : Type*} [Fintype ι] {b : ι → ℕ} (hb : univ.val.map b = (hQ.type π).parts) :
     Nonempty (Set.Icc ρ π ≃o ((j : ι) → Finpartition (univ : Finset (Fin (b j))))) := by
   obtain ⟨f⟩ := hQ.nonempty_orderIso_Iic hb
-  exact nonempty_orderIso_Icc_of_orderIso_Iic (fun _ _ => hQ.nonempty_orderIso_Ici_of_isMin)
-    f hρ hρπ
+  exact f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun _ _ => hQ.nonempty_orderIso_Ici_of_isMin
 
 /-- The elements above `π` form the lattice of partitions of `Fin k`, where `k` is the number of
 parts of the type of `π`. -/
