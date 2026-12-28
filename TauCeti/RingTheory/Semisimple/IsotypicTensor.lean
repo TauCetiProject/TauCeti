@@ -101,6 +101,8 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
+* `TauCeti.mem_iSup_isotypicComponent_iff`: an element lies in a partial sum of isotypic components
+  if and only if its other coordinates are zero.
 * `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and multiplicity spaces of `N`
   that are finite-dimensional wherever `M` has nonzero multiplicity,
   `dim (M →ₗ[A] N) = ∑ⱼ dim (S j →ₗ[A] M) · dim (S j →ₗ[A] N)`.
@@ -494,6 +496,41 @@ theorem directSumIsotypicTensorEquiv_symm_apply_apply [IsSemisimpleModule A M]
     (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm (φ s) = DFinsupp.single j (s ⊗ₜ φ) := by
   rw [LinearEquiv.symm_apply_eq, directSumIsotypicTensorEquiv_apply, directSumIsotypicEval_single,
     isotypicEval_tmul]
+
+/-- An element of `M` lies in the sum of the isotypic components of the `S j` with `p j` if and only
+if its coordinates in the other summands of the isotypic decomposition are zero. -/
+theorem mem_iSup_isotypicComponent_iff [IsSemisimpleModule A M]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
+    (p : κ → Prop) {m : M} : m ∈ ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) ↔
+      ∀ j, ¬ p j → (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm m j = 0 := by
+  classical
+  let e := directSumIsotypicTensorEquiv k S hEnd hS hcover
+  refine ⟨fun hm j hj => ?_, fun h => ?_⟩
+  · suffices h : (⨆ i, ⨆ _ : p i, isotypicComponent A M (S i)) ≤
+        LinearMap.ker ((DFinsupp.lapply (R := A) j).comp e.symm.toLinearMap) from h hm
+    refine iSup₂_le fun i hi x hx => ?_
+    rw [← range_isotypicEval k] at hx
+    obtain ⟨y, rfl⟩ := hx
+    have he : e.symm (isotypicEval k y) = DFinsupp.single i y := by
+      rw [LinearEquiv.symm_apply_eq, directSumIsotypicTensorEquiv_apply,
+        directSumIsotypicEval_single]
+    have hji : j ≠ i := fun hij => hj (hij ▸ hi)
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
+      DFinsupp.lapply_apply, DFinsupp.single_eq_of_ne hji]
+  · have key (x : Π₀ j, S j ⊗[k] (S j →ₗ[A] M)) (hx : ∀ j, ¬ p j → x j = 0) :
+        directSumIsotypicEval k A S M x ∈ ⨆ j, ⨆ _ : p j, isotypicComponent A M (S j) := by
+      rw [← DFinsupp.sum_single (f := x), DFinsupp.sum, map_sum]
+      refine sum_mem fun i hi => ?_
+      have hp : p i := by_contra fun hp => DFinsupp.mem_support_iff.mp hi (hx i hp)
+      rw [directSumIsotypicEval_single]
+      refine Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hp ?_)
+      rw [← range_isotypicEval k]
+      exact LinearMap.mem_range_self _ _
+    have hm := key _ h
+    rwa [← directSumIsotypicTensorEquiv_apply k S hEnd hS hcover, LinearEquiv.apply_symm_apply]
+      at hm
 
 end DirectSumEquiv
 
