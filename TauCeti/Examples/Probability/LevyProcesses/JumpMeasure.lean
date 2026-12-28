@@ -19,8 +19,7 @@ The jumps of a Lévy process with Lévy measure `ν` form a Poisson random measu
 
 * For a Poisson process `K` of rate `r` all of whose paths are simple counting paths, the jump
   measure consists of the points `(τ, 1)` at the arrival times `τ` of `K`. It is a Poisson random
-  measure of intensity `r ds ⊗ δ₁`, so the arrival times form a Poisson random measure of intensity
-  `r ds` on the half-line.
+  measure of intensity `r ds ⊗ δ₁`.
 * The only triplet of the zero process is `(0, 0, 0)`, and its jump measure is `0`, the Poisson
   random measure of intensity `0`.
 
@@ -57,17 +56,6 @@ theorem isPoissonRandomMeasure_sum_dirac_arrival
     (by simpa using hK.hasLevyTriplet_map_eval 1)
   simpa only [funext fun ω ↦ levyJumpMeasure_of_isSimpleCountingPath (hpath ω),
     LevyTriplet.poisson_levyMeasure] using h
-
-/-- **The arrival times of a Poisson process** of rate `r` all of whose paths are simple counting
-paths form a Poisson random measure of intensity `r ds` on the half-line. -/
-example (hK : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (K t ω : ℝ)) P)
-    (hpath : ∀ ω, IsSimpleCountingPath (K · ω)) :
-    IsPoissonRandomMeasure P
-      (fun ω ↦ Measure.sum fun τ : {τ : ℝ≥0 // ¬ ContinuousAt (K · ω) τ} ↦
-        Measure.dirac (τ : ℝ≥0)) (r • nnvolume) := by
-  have h := (isPoissonRandomMeasure_sum_dirac_arrival hK hpath).map measurable_fst
-  simpa [Measure.map_sum measurable_fst.aemeasurable, Measure.map_dirac' measurable_fst,
-    Measure.map_fst_prod] using h
 
 /-! ### The zero process -/
 
