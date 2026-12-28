@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Bernstein
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
 public import TauCeti.RingTheory.Polynomial.Bernstein.Operator
+-- Proof-only: the nodes `ν / n` lie in `[0, 1]`.
+import TauCeti.Data.Nat.Cast.Order.Field
 
 /-!
 # Quantitative approximation by Bernstein polynomials
@@ -38,6 +40,7 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
 * `TauCeti.norm_bernsteinApproximation_sub_le`: Popoviciu's estimate.
 * `LipschitzWith.norm_bernsteinApproximation_sub_le`: `‖Bₙ f - f‖ ≤ K / (2√n)` for a
   `K`-Lipschitz `f`.
+* `bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul`: the Bernstein operators are monotone.
 * `bernsteinPolynomial.abs_eval_derivative_sum_smul_le`: on `[0, 1]` the derivative of a Bernstein
   sum of degree `n` is at most `n` times its largest coefficient difference.
 * `TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation`: on `[0, 1]` the Bernstein polynomial
@@ -168,6 +171,17 @@ theorem TauCeti.eval_bernsteinPoly_eq_bernsteinApproximation (n : ℕ) {f : ℝ 
       (fun ν ↦ f (ν / n) * (bernsteinPolynomial ℝ n ν).eval (x : ℝ)) (n + 1)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← h, bernstein_apply_eq_eval, mul_comm, bernstein.z]
+
+/-- **Monotonicity of the Bernstein operators**: if `f ≤ g` on `[0, 1]`, then the Bernstein
+polynomials `∑_{ν ≤ n} f (ν / n) • bₙ,ν` of `f` are at most those of `g` on `[0, 1]`. -/
+theorem bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul {f g : ℝ → ℝ}
+    (h : ∀ t ∈ Set.Icc (0 : ℝ) 1, f t ≤ g t) (n : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    (∑ ν ∈ Finset.range (n + 1), f (ν / n) • bernsteinPolynomial ℝ n ν).eval x ≤
+      (∑ ν ∈ Finset.range (n + 1), g (ν / n) • bernsteinPolynomial ℝ n ν).eval x := by
+  simp only [Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
+  exact Finset.sum_le_sum fun ν hν ↦ mul_le_mul_of_nonneg_right
+    (h _ (Nat.cast_div_mem_Icc (Finset.mem_range_succ_iff.1 hν)))
+    (bernsteinPolynomial.eval_nonneg n ν hx.1 hx.2)
 
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
