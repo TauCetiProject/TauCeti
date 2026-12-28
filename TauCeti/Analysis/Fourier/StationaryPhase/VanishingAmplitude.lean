@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.Hadamard.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Fourier.StationaryPhase.AwayFromCritical
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Oscillatory integrals with amplitudes vanishing at a nondegenerate critical point
@@ -55,32 +55,6 @@ open scoped ContDiff Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-! ### The oscillating factor -/
-
-private theorem hasFDerivAt_cexp_phase {φ : E → ℝ} (hφ : Differentiable ℝ φ) (lam : ℝ) (x : E) :
-    HasFDerivAt (fun y ↦ cexp (((lam * φ y : ℝ) : ℂ) * I))
-      (cexp (((lam * φ x : ℝ) : ℂ) * I) •
-        (I • (Complex.ofRealCLM.comp (lam • fderiv ℝ φ x)))) x := by
-  have h1 : HasFDerivAt (fun y ↦ lam * φ y) (lam • fderiv ℝ φ x) x :=
-    (hφ x).hasFDerivAt.const_mul lam
-  have h2 : HasFDerivAt (fun y ↦ ((lam * φ y : ℝ) : ℂ))
-      (Complex.ofRealCLM.comp (lam • fderiv ℝ φ x)) x :=
-    Complex.ofRealCLM.hasFDerivAt.comp x h1
-  exact (h2.mul_const I).cexp
-
-private theorem fderiv_cexp_phase_apply {φ : E → ℝ} (hφ : Differentiable ℝ φ) (lam : ℝ)
-    (x w : E) :
-    fderiv ℝ (fun y ↦ cexp (((lam * φ y : ℝ) : ℂ) * I)) x w =
-      I * lam * (cexp (((lam * φ x : ℝ) : ℂ) * I) * ((fderiv ℝ φ x w : ℝ) : ℂ)) := by
-  rw [(hasFDerivAt_cexp_phase hφ lam x).fderiv]
-  simp only [smul_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, smul_eq_mul,
-    Complex.ofReal_mul]
-  ring
-
-private theorem contDiff_cexp_phase {φ : E → ℝ} {n : ℕ∞ω} (hφ : ContDiff ℝ n φ) (lam : ℝ) :
-    ContDiff ℝ n (fun y ↦ cexp (((lam * φ y : ℝ) : ℂ) * I)) :=
-  ((Complex.ofRealCLM.contDiff.comp (contDiff_const.mul hφ)).mul contDiff_const).cexp
 
 /-! ### One integration by parts -/
 
@@ -201,17 +175,17 @@ private theorem reducedAmplitude_eq_zero {A : E → ℂ} {x₀ : E} {e : ι → 
 
 /-- If `∑ᵢ ∂_{eᵢ}φ wᵢ = χ (x - x₀)`, with `χ = 1` wherever `A ≠ 0`, and `A` vanishes at `x₀`, then
 `A = ∑ᵢ ∂_{eᵢ}φ · (H · wᵢ)`, where `H` is the Hadamard factor of `A`. -/
-private theorem sum_fderiv_mul_fieldFactor {φ : E → ℝ} {A : E → ℂ} (hA : ContDiff ℝ ∞ A) {x₀ : E}
+private theorem sum_fderiv_smul_fieldFactor {φ : E → ℝ} {A : E → ℂ} (hA : ContDiff ℝ ∞ A) {x₀ : E}
     (hA0 : A x₀ = 0) {e : ι → E} {w : ι → E → E} {χ : E → ℝ}
     (hw : ∀ x, ∑ i, fderiv ℝ φ x (e i) • w i x = χ x • (x - x₀))
     (hχ : ∀ x, A x ≠ 0 → χ x = 1) (x : E) :
-    ∑ i, ((fderiv ℝ φ x (e i) : ℝ) : ℂ) * fieldFactor A x₀ (w i) x = A x := by
+    ∑ i, fderiv ℝ φ x (e i) • fieldFactor A x₀ (w i) x = A x := by
   have hfac : hadamardFactor A x₀ x (x - x₀) = A x := by
     rw [← ContDiff.sub_eq_hadamardFactor_apply A (hA.of_le (mod_cast le_top)) x₀ x, hA0, sub_zero]
-  calc ∑ i, ((fderiv ℝ φ x (e i) : ℝ) : ℂ) * fieldFactor A x₀ (w i) x
+  calc ∑ i, fderiv ℝ φ x (e i) • fieldFactor A x₀ (w i) x
       = hadamardFactor A x₀ x (∑ i, fderiv ℝ φ x (e i) • w i x) := by
         rw [map_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, Complex.real_smul, fieldFactor]
+        exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, fieldFactor]
     _ = (χ x : ℂ) * A x := by rw [hw x, map_smul, Complex.real_smul, hfac]
     _ = A x := by
         by_cases hx : A x = 0
@@ -221,7 +195,7 @@ private theorem sum_fderiv_mul_fieldFactor {φ : E → ℝ} {A : E → ℂ} (hA 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
-/-- **One integration by parts.** Under the factorization of `sum_fderiv_mul_fieldFactor`, the
+/-- **One integration by parts.** Under the factorization of `sum_fderiv_smul_fieldFactor`, the
 amplitude `A` may be replaced by the reduced amplitude at the cost of a factor `i / λ`. -/
 private theorem integral_cexp_mul_reducedAmplitude {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ) {A : E → ℂ}
     (hA : ContDiff ℝ ∞ A) {x₀ : E} (hA0 : A x₀ = 0) {e : ι → E} {w : ι → E → E}
@@ -230,65 +204,17 @@ private theorem integral_cexp_mul_reducedAmplitude {φ : E → ℝ} (hφ : ContD
     (hχ : ∀ x, A x ≠ 0 → χ x = 1) (lam : ℝ) :
     I * lam * ∫ x, cexp (((lam * φ x : ℝ) : ℂ) * I) * A x ∂μ =
       -∫ x, cexp (((lam * φ x : ℝ) : ℂ) * I) * reducedAmplitude A x₀ e w x ∂μ := by
-  set osc : E → ℂ := fun x ↦ cexp (((lam * φ x : ℝ) : ℂ) * I)
-  have hφd : Differentiable ℝ φ := hφ.differentiable (by simp)
-  have ho : ContDiff ℝ ∞ osc := contDiff_cexp_phase hφ lam
-  have hb (i : ι) : ContDiff ℝ ∞ (fieldFactor A x₀ (w i)) := contDiff_fieldFactor hA x₀ (hwd i)
+  have hb (i : ι) : ContDiff ℝ 1 (fieldFactor A x₀ (w i)) :=
+    (contDiff_fieldFactor hA x₀ (hwd i)).of_le (mod_cast le_top)
   have hbc (i : ι) : HasCompactSupport (fieldFactor A x₀ (w i)) := by
     refine HasCompactSupport.intro (hwc i).isCompact fun x hx ↦ ?_
     rw [fieldFactor, image_eq_zero_of_notMem_tsupport hx, map_zero]
-  have hdb (i : ι) : Continuous fun x ↦ fderiv ℝ (fieldFactor A x₀ (w i)) x (e i) :=
-    (contDiff_fderiv_fieldFactor_apply hA x₀ (hwd i) (e i)).continuous
-  have hdo (i : ι) : Continuous fun x ↦ fderiv ℝ osc x (e i) :=
-    ((ho.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const).continuous
-  have hint₁ (i : ι) : Integrable (fun x ↦ fderiv ℝ osc x (e i) * fieldFactor A x₀ (w i) x) μ :=
-    ((hdo i).mul (hb i).continuous).integrable_of_hasCompactSupport (hbc i).mul_left
-  have hint₂ (i : ι) : Integrable
-      (fun x ↦ osc x * fderiv ℝ (fieldFactor A x₀ (w i)) x (e i)) μ :=
-    (ho.continuous.mul (hdb i)).integrable_of_hasCompactSupport
-      ((hbc i).fderiv_apply (𝕜 := ℝ) (e i)).mul_left
-  have hint₃ (i : ι) : Integrable (fun x ↦ osc x * fieldFactor A x₀ (w i) x) μ :=
-    (ho.continuous.mul (hb i).continuous).integrable_of_hasCompactSupport (hbc i).mul_left
-  have hIBP (i : ι) : ∫ x, osc x * fderiv ℝ (fieldFactor A x₀ (w i)) x (e i) ∂μ =
-      -∫ x, fderiv ℝ osc x (e i) * fieldFactor A x₀ (w i) x ∂μ :=
-    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (hint₁ i) (hint₂ i) (hint₃ i)
-      (fun x _ ↦ ho.differentiable (by simp) x) (fun x _ ↦ (hb i).differentiable (by simp) x)
-  -- The derivative of the oscillating factor recovers `A`.
-  have hpt (x : E) : I * lam * (osc x * A x) =
-      ∑ i, fderiv ℝ osc x (e i) * fieldFactor A x₀ (w i) x := by
-    rw [← sum_fderiv_mul_fieldFactor hA hA0 hw hχ x, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hd : fderiv ℝ osc x (e i) = I * lam * (osc x * ((fderiv ℝ φ x (e i) : ℝ) : ℂ)) :=
-      fderiv_cexp_phase_apply hφd lam x (e i)
-    rw [hd]
-    ring
-  calc I * lam * ∫ x, osc x * A x ∂μ
-      = ∫ x, ∑ i, fderiv ℝ osc x (e i) * fieldFactor A x₀ (w i) x ∂μ := by
-        rw [← integral_const_mul]
-        exact integral_congr_ae (ae_of_all _ hpt)
-    _ = ∑ i, ∫ x, fderiv ℝ osc x (e i) * fieldFactor A x₀ (w i) x ∂μ :=
-        integral_finsetSum _ fun i _ ↦ hint₁ i
-    _ = -∑ i, ∫ x, osc x * fderiv ℝ (fieldFactor A x₀ (w i)) x (e i) ∂μ := by
-        rw [← Finset.sum_neg_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [hIBP i, neg_neg]
-    _ = -∫ x, osc x * reducedAmplitude A x₀ e w x ∂μ := by
-        rw [← integral_finsetSum _ fun i _ ↦ hint₂ i]
-        simp only [reducedAmplitude, Finset.mul_sum]
+  have h := integral_cexp_smul_sum_fderiv (μ := μ) (hφ.of_le (mod_cast le_top)) e hb hbc lam
+  simp only [sum_fderiv_smul_fieldFactor hA hA0 hw hχ, smul_eq_mul] at h
+  simp only [ofReal_mul, reducedAmplitude]
+  rw [h, neg_neg, mul_comm I]
 
 /-! ### Dividing by the gradient near the critical point -/
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A linear functional is the combination of the coordinate functionals of a basis with its
-values on the basis as coefficients. -/
-private theorem sum_apply_smul_coord (ℓ : E →L[ℝ] ℝ) :
-    ∑ i, ℓ (finBasis ℝ E i) • ((finBasis ℝ E).coord i).toContinuousLinearMap = ℓ := by
-  ext x
-  have h := congrArg ℓ ((finBasis ℝ E).sum_repr x)
-  rw [map_sum] at h
-  refine Eq.trans ?_ h
-  simp only [_root_.sum_apply, smul_apply, LinearMap.coe_toContinuousLinearMap',
-    Basis.coord_apply, smul_eq_mul, map_smul]
-  exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
@@ -398,7 +324,8 @@ private theorem exists_fields_sum_fderiv_smul_eq {Φ : P → E → ℝ}
           = ψ x • (M (p, x)).inverse (∑ i, fderiv ℝ (Φ p) x (finBasis ℝ E i) • c i) := by
             rw [map_sum, Finset.smul_sum]
             exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul]; exact smul_comm _ _ _
-        _ = ψ x • (x - x₀) := by rw [sum_apply_smul_coord, hMinv]
+        _ = ψ x • (x - x₀) := by
+            rw [(finBasis ℝ E).sum_apply_smul_coord_toContinuousLinearMap, hMinv]
     · have hψx : ψ x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψr' h)
       simp only [v, hψx, zero_smul, smul_zero, Finset.sum_const_zero]
 

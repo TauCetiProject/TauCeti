@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -40,37 +40,6 @@ open scoped ContDiff unitInterval
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The derivatives of a dilate `z ↦ g (x + t • (z - x))` about `x` with ratio `t ∈ [0, 1]` are
-bounded by those of `g` at the image point. -/
-private theorem norm_iteratedFDeriv_comp_dilation_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {g : E → G} (hg : ContDiff ℝ ∞ g) (x y : E) (n : ℕ) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) :
-    ‖iteratedFDeriv ℝ n (fun z ↦ g (x + t • (z - x))) y‖ ≤
-      ‖iteratedFDeriv ℝ n g (x + t • (y - x))‖ := by
-  -- The dilate is a translate of `g` composed with the linear map `t • id`.
-  let L : E →L[ℝ] E := t • ContinuousLinearMap.id ℝ E
-  let h : E → G := fun w ↦ g (w + (x - t • x))
-  have hh : ContDiff ℝ ∞ h := hg.comp (contDiff_id.add contDiff_const)
-  have hL (z : E) : L z + (x - t • x) = x + t • (z - x) := by
-    simp only [L, smul_apply, ContinuousLinearMap.id_apply, smul_sub]
-    abel
-  have hfun : (fun z ↦ g (x + t • (z - x))) = h ∘ L := by
-    funext z
-    simp only [h, Function.comp_apply, hL]
-  have hLnorm : ‖L‖ ≤ 1 := by
-    refine (norm_smul_le t (ContinuousLinearMap.id ℝ E)).trans ?_
-    have ht1 : ‖t‖ ≤ 1 := by
-      rw [Real.norm_eq_abs, abs_of_nonneg ht.1]
-      exact ht.2
-    exact (mul_le_mul ht1 ContinuousLinearMap.norm_id_le (norm_nonneg _)
-      zero_le_one).trans_eq (one_mul 1)
-  rw [hfun]
-  refine (L.norm_iteratedFDeriv_comp_right_le (hh.of_le (mod_cast le_top) : ContDiff ℝ n h) y
-    le_rfl).trans ?_
-  rw [show iteratedFDeriv ℝ n h (L y) = iteratedFDeriv ℝ n g (L y + (x - t • x)) from
-    iteratedFDeriv_comp_add_right n (x - t • x) (L y), hL]
-  exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hLnorm)
-
 /-- **Derivative bounds for the Hadamard factor.** If the derivative of order `n + 1` of a smooth
 map `f` is bounded by `C` along the segment from `x` to `y`, then the derivative of order `n` of
 the Hadamard factor `hadamardFactor f x` is bounded by `C` at `y`. -/
@@ -100,10 +69,21 @@ theorem ContDiff.norm_iteratedFDeriv_hadamardFactor_le {f : E → F} (hf : ContD
     simp only [AffineMap.lineMap_apply_module', add_comm _ x, u]
   rw [hrepr, TauCeti.iteratedFDeriv_integral_of_continuous_jets (μ := (volume : Measure I))
     isOpen_univ (fun t ↦ (hu t).contDiffOn) hjets n (mem_univ y)]
+  -- Each `u t` is the derivative of `f` precomposed with the homothety of ratio `t` about `x`.
+  have hhom (t : I) (z : E) : AffineMap.homothety x (t : ℝ) z = x + (t : ℝ) • (z - x) := by
+    simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm x]
+  have huf (t : I) : u t = fderiv ℝ f ∘ AffineMap.homothety x (t : ℝ) := by
+    funext z
+    simp only [u, Function.comp_apply, hhom]
   have hbound (t : I) : ‖iteratedFDeriv ℝ n (u t) y‖ ≤ C := by
-    refine (norm_iteratedFDeriv_comp_dilation_le hd x y n t.property).trans ?_
-    rw [norm_iteratedFDeriv_fderiv]
-    exact hC t t.property
+    have h : iteratedFDeriv ℝ n (fderiv ℝ f ∘ AffineMap.homothety x (t : ℝ)) y =
+        (t : ℝ) ^ n • iteratedFDeriv ℝ n (fderiv ℝ f) (AffineMap.homothety x (t : ℝ) y) :=
+      congrFun (TauCeti.iteratedFDeriv_comp_homothety (contDiff_infty.1 hd n) x (t : ℝ)) y
+    have ht : ‖(t : ℝ) ^ n‖ ≤ 1 := by
+      rw [norm_pow, Real.norm_of_nonneg t.property.1]
+      exact pow_le_one₀ t.property.1 t.property.2
+    rw [huf t, h, norm_smul, norm_iteratedFDeriv_fderiv, hhom]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hC t t.property)
   refine (norm_integral_le_of_norm_le_const (ae_of_all _ hbound)).trans_eq ?_
   rw [probReal_univ, mul_one]
 
