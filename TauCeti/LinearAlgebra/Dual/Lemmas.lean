@@ -12,9 +12,10 @@ import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.LinearAlgebra.Dual.LinearIndependent
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
-import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -23,17 +24,18 @@ import TauCeti.RingTheory.Ideal.Operations
 A functional `f` with `f x = 1` splits a module into the line through `x` and the kernel of `f`.
 This file records the projection `id - f(·) • x` that this splitting defines, the factorization
 of `r • id` through `f` when `r` annihilates `ker f`, and the dimension count for the trace of
-`ker f` on a subspace on which `f` does not vanish. A basis `X` with `f (X j) ≠ 0` yields a basis
-of `ker f` by moving each other `X i` into `ker f` along `X j`.
+`ker f` on a subspace on which `f` does not vanish. A spanning family `X` with `f (X j) ≠ 0`
+yields a spanning family of `ker f` by moving each other `X i` into `ker f` along `X j` (and a
+basis of `ker f` when `X` is a basis).
 A codimension-one subspace, even in an infinite-dimensional ambient space, is the kernel
-of a nonzero functional. Since functionals separate points, a vector space whose endomorphism
-algebra is finite-dimensional is itself finite-dimensional. In a projective module over any
-semiring, functionals also detect membership in `I • M` for a two-sided ideal `I`.
-Over a field, a linearly independent family of vectors has a biorthogonal family of functionals,
-and on a finite-dimensional space a linearly independent family of functionals has a biorthogonal
-family of vectors. Finitely many linearly independent functionals take independent values on any
-vector space. Over any ring, a finite biorthogonal family of vectors `v` and linear forms `f`
-splits the module as the span of the `v j` plus the common kernel of the `f i`. Linearly
+of a nonzero functional. Since coordinate projections on a free module separate points, a free
+module whose endomorphism algebra is finitely generated is itself finitely generated. In a
+projective module over any semiring, functionals also detect membership in `I • M` for a
+two-sided ideal `I`. Over a division ring, a linearly independent family of vectors has a
+biorthogonal family of functionals; over a field, a finite linearly independent family of
+functionals on any vector space has a biorthogonal family of vectors and takes independent values.
+Over any semiring, a finite biorthogonal family of vectors `v` and linear forms `f` on an additive
+group splits the module as the span of the `v j` plus the common kernel of the `f i`. Linearly
 independent functionals, as many as the dimension, span the dual space
 and so separate points. Conversely, a separating family of functionals on a finite-dimensional
 space contains such a family, which gives coordinates on the space.
@@ -65,14 +67,14 @@ space contains such a family, which gives coordinates on the space.
   `ψ ↦ β (C.symm ψ)` for `C : P ≃ L^*` is `β p / C p w` times `w`, in the multiplied-out form
   `C p w • x = β p • w`.
 * `Module.Dual.linearIndependent_sub_div_smul` and `Module.Dual.span_sub_div_smul_eq_ker`: if
-  `X` is a basis and `f (X j) ≠ 0`, the vectors `X i - (f (X i) / f (X j)) • X j`, `i ≠ j`, form a
-  basis of `ker f`.
-* `Module.Dual.span_sup_inf_ker_ne_top`: if `ker φ₁ ≠ ker φ₂` both avoid `p`, then
-  `span K {p} ⊔ (ker φ₁ ⊓ ker φ₂) ≠ ⊤`.
+  `X` is a spanning family (or basis) and `f (X j) ≠ 0`, the vectors
+  `X i - (f (X i) / f (X j)) • X j`, `i ≠ j`, span (or form a basis of) `ker f`.
+* `Module.Dual.span_sup_inf_ker_ne_top`: if nonzero functionals `φ₁, φ₂` have `ker φ₁ ≠ ker φ₂`,
+  then `span K {p} ⊔ (ker φ₁ ⊓ ker φ₂) ≠ ⊤` for any vector `p`.
 * `TauCeti.exists_forall_pos_and_forall_notMem`: find a point preserving finitely many strict
   linear inequalities while avoiding finitely many proper submodules.
-* `Module.Dual.exists_mem_span_eqOn`: the span of a separating family contains a form agreeing
-  with any prescribed functional on a given finite-dimensional subspace.
+* `Module.Dual.exists_mem_span_eqOn`: the span of a family separating a finite-dimensional
+  subspace `P` contains a form agreeing with any prescribed functional on `P`.
 * `Module.Dual.span_range_comp_eq_top_of_injective`: pulling a spanning family of forms back along
   an injective linear map still spans the dual.
 * `Submodule.exists_dual_ker_eq_of_finrank_quotient_eq_one`: every codimension-one subspace
@@ -83,31 +85,34 @@ space contains such a family, which gives coordinates on the space.
   `v` and linear forms `f` splits the module as `span (range v) ⊕ ⋂ᵢ ker (f i)`.
 * `Module.forall_dual_apply_mem_iff`: in a projective module, `m ∈ I • M` for a two-sided ideal
   `I` exactly when every linear functional takes a value in `I` at `m`.
-* `Module.Finite.of_finite_end`: a vector space is finite-dimensional once its endomorphism
-  algebra is, and `Module.Finite.of_surjective_end`: in particular once a finite-dimensional space
+* `Module.Finite.of_finite_end`: a free module is finitely generated once its endomorphism
+  algebra is, and `Module.Finite.of_surjective_end`: in particular once a finitely generated module
   maps linearly onto its endomorphism algebra.
 * `Module.Dual.finite_of_iInf_ker_eq_bot`: over a ring with the strong rank condition, finitely
   many functionals on `R^κ` with no common zero but `0` force `κ` to be finite.
-* `LinearMap.finrank_range_flip`: a pairing `B : V₁ →ₗ[K] V₂ →ₗ[K] K` with `V₂` reflexive and
-  its transpose `B.flip` have the same rank.
-* `LinearIndependent.exists_dual_forall_apply_eq_ite`: a linearly independent family of vectors
-  has a biorthogonal family of functionals, `f i (v j) = if i = j then 1 else 0`.
-* `LinearIndependent.exists_forall_apply_eq_ite_of_dual`: on a finite-dimensional space, a linearly
-  independent family of functionals has a biorthogonal family of vectors.
+* `LinearMap.finrank_range_flip`: over an integral domain, a pairing `B : V₁ →ₗ[R] V₂ →ₗ[R] R`
+  and its transpose `B.flip` have the same `finrank`.
+* `LinearIndependent.exists_dual_forall_apply_eq_ite`: over a division ring, a linearly
+  independent family of vectors has a biorthogonal family of functionals,
+  `f i (v j) = if i = j then 1 else 0`.
+* `LinearIndependent.exists_forall_apply_eq_ite_of_dual`: a finite linearly independent family of
+  functionals on any vector space has a biorthogonal family of vectors.
 * `LinearIndependent.pi_surjective`: finitely many linearly independent functionals assemble into
   a surjective map `LinearMap.pi l`, on any vector space.
 * `LinearIndependent.eq_zero_of_forall_apply_eq_zero`: linearly independent functionals, as many
   as the dimension, have no common zero but `0`.
 * `LinearIndependent.exists_sum_smul_eq_proj`, `LinearIndependent.pi_bijective`,
   `LinearIndependent.det_pi_ne_zero`: `#ι` linearly independent forms on `Kⁱ` express every
-  coordinate projection and assemble into a bijective endomorphism of nonzero determinant.
+  coordinate projection and assemble into a bijective endomorphism, and over any nontrivial
+  commutative ring have nonzero determinant.
 * `Module.Dual.span_range_proj` and `LinearIndependent.exists_linearIndependent_sumElim_proj`: the
   coordinate forms span the dual of `Rⁱ`, so over a field a linearly independent family of forms
   extends by coordinate forms to a basis of the dual.
-* `LinearIndependent.exists_linearEquiv_pi_apply_eq`: finitely many linearly independent forms on a
+* `LinearIndependent.exists_linearEquiv_pi_apply_eq`: linearly independent forms on a
   finite-dimensional space are among the coordinates of a linear isomorphism with `Kⁿ`.
 * `Module.Dual.exists_ne_zero_apply_nonpos`: in a module of rank greater than one over a linearly
-  ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
+  ordered ring with the strong rank condition, any two linear functionals are both nonpositive at
+  some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
 * `Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker`: on a finite-dimensional space, a functional
@@ -139,23 +144,22 @@ theorem ker_id_sub_smulRight (f : Dual K V) {x : V} (hfx : f x = 1) :
 
 end Semiring
 
-section CommRing
-
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+section CommSemiring
 
 /-- If `f x = 1` and `r` annihilates the kernel of `f`, then multiplication by `r` factors through
 `f`: `r • y = (r • f) y • x`, since `y - f y • x` lies in the kernel of `f`. -/
-theorem smulRight_smul_eq_smul_id (f : Dual R V) {x : V} (hfx : f x = 1) {r : R}
+theorem smulRight_smul_eq_smul_id {R V : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
+    (f : Dual R V) {x : V} (hfx : f x = 1) {r : R}
     (hr : ∀ y ∈ LinearMap.ker f, r • y = 0) :
     LinearMap.smulRight (r • f) x = r • LinearMap.id := by
   ext y
-  have h := hr (y - f y • x) (by simp [hfx])
+  have hker : y - f y • x ∈ LinearMap.ker f := by
+    set z := f y • x
+    rw [LinearMap.mem_ker, sub_eq_add_neg, map_add, (show f y = f z by simp [z, hfx]),
+      ← map_add, add_neg_cancel, map_zero]
+  have h := hr (y - f y • x) hker
   rw [smul_sub, sub_eq_zero] at h
   simp [h, smul_smul]
-
-end CommRing
-
-section CommSemiring
 
 section Basis
 
@@ -190,26 +194,64 @@ theorem linearIndependent_proj :
   refine linearIndependent_iff'ₛ.mpr fun s l₁ l₂ h j hj ↦ ?_
   simpa [hj, Pi.single_apply] using LinearMap.congr_fun h (Pi.single j (1 : R))
 
-end Proj
-
-end CommSemiring
+/-- The coordinate forms span the dual of `R^ι`. -/
+theorem span_range_proj {R ι : Type*} [CommSemiring R] [Finite ι] :
+    Submodule.span R (Set.range fun j : ι ↦ (LinearMap.proj j : Dual R (ι → R))) = ⊤ := by
+  classical
+  have := Fintype.ofFinite ι
+  have h : (fun j : ι ↦ (LinearMap.proj j : Dual R (ι → R))) = (Pi.basisFun R ι).dualBasis := by
+    ext j x
+    simp
+  rw [h, Basis.span_eq]
 
 /-- Replacing a coordinate projection by a form that is nonzero on the corresponding standard
 basis vector gives a linearly independent family. -/
-theorem linearIndependent_update_proj {R ι : Type*} [CommRing R] [IsDomain R] [Finite ι]
-    [DecidableEq ι] (l : Dual R (ι → R)) (j : ι) (hl : l (Pi.single j 1) ≠ 0) :
+theorem linearIndependent_update_proj {R ι : Type*} [CommSemiring R] [IsCancelAdd R]
+    [IsRightCancelMulZero R] [DecidableEq ι] (l : Dual R (ι → R)) (j : ι)
+    (hl : l (Pi.single j 1) ≠ 0) :
     LinearIndependent R (Function.update LinearMap.proj j l) := by
-  have := Fintype.ofFinite ι
-  let e := Pi.basisFun R ι
-  have hproj : ⇑e.dualBasis = LinearMap.proj := by
-    ext i x
-    simp [e]
-  have hcoeff : e.dualBasis.repr l j ≠ 0 := by
-    simpa only [e, Basis.dualBasis_repr, Pi.basisFun_apply] using hl
-  rw [← hproj]
-  exact e.dualBasis.linearIndependent.update j l
-    ⟨1, one_mem _, e.dualBasis.repr l, mem_nonZeroDivisors_iff_ne_zero.mpr hcoeff,
-      by rw [one_smul, Basis.linearCombination_repr]⟩
+  refine linearIndependent_iff'ₛ.mpr fun s c₁ c₂ h k hk ↦ ?_
+  have hj_eq : j ∈ s → c₁ j = c₂ j := fun hj ↦ by
+    have hev := LinearMap.congr_fun h (Pi.single j (1 : R))
+    simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, smul_eq_mul] at hev
+    rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (fun h' ↦ (h' hj).elim),
+      Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (fun h' ↦ (h' hj).elim),
+      Function.update_self] at hev
+    exact mul_right_cancel₀ hl hev
+  rcases eq_or_ne k j with rfl | hkj
+  · exact hj_eq hk
+  · have hev := LinearMap.congr_fun h (Pi.single k (1 : R))
+    simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, smul_eq_mul] at hev
+    have hsum (c : ι → R) :
+        ∑ i ∈ s, c i * Function.update LinearMap.proj j l i (Pi.single k (1 : R)) =
+          c k + if j ∈ s then c j * l (Pi.single k 1) else 0 := by
+      rw [← Finset.add_sum_erase _ _ hk]
+      simp only [Function.update_of_ne hkj, LinearMap.proj_apply, Pi.single_eq_same, mul_one]
+      congr 1
+      by_cases hj : j ∈ s
+      · simp only [hj, ↓reduceIte]
+        rw [Finset.sum_eq_single j]
+        · simp
+        · intro i hi hij
+          have hik : i ≠ k := (Finset.mem_erase.mp hi).1
+          simp [Function.update_of_ne hij, hik]
+        · intro h'
+          exact (h' (Finset.mem_erase.mpr ⟨hkj.symm, hj⟩)).elim
+      · simp only [hj, ↓reduceIte]
+        rw [Finset.sum_eq_zero]
+        intro i hi
+        have hik : i ≠ k := (Finset.mem_erase.mp hi).1
+        have hij : i ≠ j := fun h' ↦ hj (h' ▸ Finset.mem_of_mem_erase hi)
+        simp [Function.update_of_ne hij, hik]
+    rw [hsum, hsum] at hev
+    split_ifs at hev with hj
+    · rw [hj_eq hj] at hev
+      exact add_right_cancel hev
+    · simpa using hev
+
+end Proj
+
+end CommSemiring
 
 section OrderedCommRing
 
@@ -275,26 +317,76 @@ theorem linearIndependent_sub_div_smul (f : Dual K V) {ι : Type*} {X : ι → V
   ext i
   simp [Function.update_of_ne i.property, sub_eq_add_neg]
 
-/-- If `X` is a family of `finrank K V` linearly independent vectors and `f (X j) ≠ 0`, the vectors
+/-- If `X` is a spanning family and `f (X j) ≠ 0`, the vectors
 `X i - (f (X i) / f (X j)) • X j`, `i ≠ j`, span the kernel of `f`. Together with
-`Module.Dual.linearIndependent_sub_div_smul`, they form a basis of `ker f`. -/
-theorem span_sub_div_smul_eq_ker (f : Dual K V) {ι : Type*} [Fintype ι]
-    {X : ι → V} (hX : LinearIndependent K X) (hcard : Fintype.card ι = finrank K V) {j : ι}
-    (hj : f (X j) ≠ 0) :
+`Module.Dual.linearIndependent_sub_div_smul`, when `X` is a basis they form a basis of `ker f`. -/
+theorem span_sub_div_smul_eq_ker (f : Dual K V) {ι : Type*} {X : ι → V}
+    (hspan : Submodule.span K (Set.range X) = ⊤) {j : ι} (hj : f (X j) ≠ 0) :
     Submodule.span K (Set.range fun i : {i // i ≠ j} ↦ X i - (f (X i) / f (X j)) • X j) =
       LinearMap.ker f := by
-  classical
-  -- the index `j` makes `ι` nonempty, so `hcard` forces `V` to be finite-dimensional
-  have : FiniteDimensional K V :=
-    Module.finite_of_finrank_pos (hcard ▸ Fintype.card_pos_iff.2 ⟨j⟩)
-  have hli := f.linearIndependent_sub_div_smul hX j
-  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
+  refine le_antisymm ?_ fun v hv ↦ ?_
   · rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     simp [hj]
-  · have hker := finrank_ker_add_one_of_ne_zero fun h : f = 0 ↦ hj (by simp [h])
-    rw [finrank_span_eq_card hli, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
-    exact Nat.sub_eq_of_eq_add hker.symm
+  · obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
+      (show v ∈ Submodule.span K (Set.range X) by rw [hspan]; exact Submodule.mem_top)
+    classical
+    let w : V :=
+      ∑ i ∈ c.support.erase j, c i • (X i - (f (X i) / f (X j)) • X j)
+    have hw_mem : w ∈
+        Submodule.span K (Set.range fun i : {i // i ≠ j} ↦ X i - (f (X i) / f (X j)) • X j) :=
+      Submodule.sum_mem _ fun i hi ↦
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, (Finset.mem_erase.mp hi).1⟩, rfl⟩)
+    have hfw : f w = 0 := by
+      simp [w, hj]
+    have hdiff : Finsupp.sum c (fun i a ↦ a • X i) - w =
+        (c j + ∑ i ∈ c.support.erase j, c i * (f (X i) / f (X j))) • X j := by
+      rw [Finsupp.sum]
+      have hsplit : ∑ i ∈ c.support, c i • X i =
+          c j • X j + ∑ i ∈ c.support.erase j, c i • X i := by
+        by_cases hjc : j ∈ c.support
+        · exact (Finset.add_sum_erase _ _ hjc).symm
+        · rw [Finsupp.notMem_support_iff.mp hjc, zero_smul, zero_add, Finset.erase_eq_of_notMem hjc]
+      rw [hsplit, add_sub_assoc, ← Finset.sum_sub_distrib]
+      simp_rw [smul_sub, sub_sub_cancel, ← mul_smul, ← Finset.sum_smul, add_smul]
+    have hcoeff : c j + ∑ i ∈ c.support.erase j, c i * (f (X i) / f (X j)) = 0 := by
+      have hf0 : f (Finsupp.sum c (fun i a ↦ a • X i) - w) = 0 := by
+        rw [map_sub, LinearMap.mem_ker.mp hv, hfw, sub_zero]
+      rw [hdiff, map_smul, smul_eq_mul, mul_eq_zero] at hf0
+      exact hf0.resolve_right hj
+    rw [hcoeff, zero_smul, sub_eq_zero] at hdiff
+    rwa [hdiff]
+
+/-- If two nonzero functionals have distinct kernels, then adding any line to the intersection
+of their kernels does not fill the whole space. -/
+theorem span_sup_inf_ker_ne_top {φ₁ φ₂ : Dual K V} {p : V}
+    (hφ₁ : φ₁ ≠ 0) (hφ₂ : φ₂ ≠ 0) (hne : LinearMap.ker φ₁ ≠ LinearMap.ker φ₂) :
+    Submodule.span K {p} ⊔ (LinearMap.ker φ₁ ⊓ LinearMap.ker φ₂) ≠ ⊤ := by
+  by_cases hp₁ : p ∈ LinearMap.ker φ₁
+  · intro htop
+    have hle : (⊤ : Submodule K V) ≤ LinearMap.ker φ₁ :=
+      htop ▸ sup_le ((Submodule.span_singleton_le_iff_mem _ _).mpr hp₁) inf_le_left
+    exact hφ₁ (LinearMap.ker_eq_top.mp (top_le_iff.mp hle))
+  by_cases hp₂ : p ∈ LinearMap.ker φ₂
+  · intro htop
+    have hle : (⊤ : Submodule K V) ≤ LinearMap.ker φ₂ :=
+      htop ▸ sup_le ((Submodule.span_singleton_le_iff_mem _ _).mpr hp₂) inf_le_right
+    exact hφ₂ (LinearMap.ker_eq_top.mp (top_le_iff.mp hle))
+  have h1 : φ₁ p ≠ 0 := LinearMap.mem_ker.not.mp hp₁
+  have h2 : φ₂ p ≠ 0 := LinearMap.mem_ker.not.mp hp₂
+  let ψ : Dual K V := φ₁.smulRight (φ₁ p)⁻¹ - φ₂.smulRight (φ₂ p)⁻¹
+  have hle : Submodule.span K {p} ⊔ (LinearMap.ker φ₁ ⊓ LinearMap.ker φ₂) ≤ LinearMap.ker ψ :=
+    sup_le (by rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; simp [ψ, h1, h2])
+      fun _ ⟨hv₁, hv₂⟩ => by simp [ψ, LinearMap.mem_ker.mp hv₁, LinearMap.mem_ker.mp hv₂]
+  have hψ0 : ψ ≠ 0 := fun h0 => hne <| Submodule.ext fun v => by
+    have hv : φ₁ v * (φ₁ p)⁻¹ = φ₂ v * (φ₂ p)⁻¹ := by
+      simpa [ψ, sub_eq_zero] using LinearMap.congr_fun h0 v
+    simp only [LinearMap.mem_ker]
+    constructor <;> intro h
+    · exact (mul_eq_zero.mp (by rw [← hv, h, zero_mul])).resolve_right (inv_ne_zero h2)
+    · exact (mul_eq_zero.mp (by rw [hv, h, zero_mul])).resolve_right (inv_ne_zero h1)
+  intro htop
+  exact hψ0 (LinearMap.ker_eq_top.mp (top_le_iff.mp (htop ▸ hle)))
 
 end DivisionRing
 
@@ -333,7 +425,7 @@ theorem apply_smul_eq_apply_smul_of_finrank_eq_one (hV : finrank K V = 1) (c ψ 
 /-- In a line `L`, let `x` be the vector with pairings `ψ x = β (C.symm ψ)`, for an isomorphism
 `C : P ≃ L^*` and a functional `β` on `P`. Then `C p w • x = β p • w` for all `p` and `w`. -/
 theorem smul_evalEquiv_symm_dualMap {L P : Type*} [AddCommGroup L] [Module K L]
-    [FiniteDimensional K L] [AddCommGroup P] [Module K P] (hL : finrank K L = 1)
+    [FiniteDimensional K L] [AddCommMonoid P] [Module K P] (hL : finrank K L = 1)
     (C : P ≃ₗ[K] Dual K L) (β : Dual K P) (p : P) (w : L) :
     C p w • (evalEquiv K L).symm (C.symm.dualMap β) = β p • w := by
   rw [← sub_eq_zero]
@@ -345,39 +437,15 @@ theorem smul_evalEquiv_symm_dualMap {L P : Type*} [AddCommGroup L] [Module K L]
   simp only [map_sub, map_smul, apply_evalEquiv_symm_apply, LinearEquiv.dualMap_apply, smul_eq_mul,
     h, mul_comm, sub_self]
 
-/-- If two hyperplanes `ker φ₁ ≠ ker φ₂` both avoid `p`, then
-`span K {p} ⊔ (ker φ₁ ⊓ ker φ₂) ≠ ⊤`. -/
-theorem span_sup_inf_ker_ne_top {φ₁ φ₂ : Dual K V} {p : V}
-    (hne : LinearMap.ker φ₁ ≠ LinearMap.ker φ₂)
-    (hp₁ : p ∉ LinearMap.ker φ₁) (hp₂ : p ∉ LinearMap.ker φ₂) :
-    Submodule.span K {p} ⊔ (LinearMap.ker φ₁ ⊓ LinearMap.ker φ₂) ≠ ⊤ := by
-  let ψ : Dual K V := (φ₂ p) • φ₁ - (φ₁ p) • φ₂
-  have hle : Submodule.span K {p} ⊔ (LinearMap.ker φ₁ ⊓ LinearMap.ker φ₂) ≤ LinearMap.ker ψ :=
-    sup_le (by rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; simp [ψ, mul_comm])
-      fun _ ⟨hv₁, hv₂⟩ => by simp [ψ, LinearMap.mem_ker.mp hv₁, LinearMap.mem_ker.mp hv₂]
-  have hψ0 : ψ ≠ 0 := fun h0 => hne <| Submodule.ext fun v => by
-    have hv := LinearMap.congr_fun h0 v
-    simp only [ψ, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply,
-      sub_eq_zero] at hv
-    have h1 : φ₁ p ≠ 0 := by simpa [LinearMap.mem_ker] using hp₁
-    have h2 : φ₂ p ≠ 0 := by simpa [LinearMap.mem_ker] using hp₂
-    simp only [LinearMap.mem_ker]
-    exact ⟨fun h => (mul_eq_zero.mp (by rw [← hv, h, mul_zero])).resolve_left h1,
-      fun h => (mul_eq_zero.mp (by rw [hv, h, mul_zero])).resolve_left h2⟩
-  intro htop
-  rw [htop, top_le_iff] at hle
-  exact hψ0 (LinearMap.ker_eq_top.mp hle)
-
-/-- If a set of functionals separates points, linear combinations of them realize
-any prescribed functional on a finite-dimensional subspace. -/
-theorem exists_mem_span_eqOn (f : Dual K V) {S : Set (Dual K V)}
-    (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
-    (P : Submodule K V) [FiniteDimensional K P] :
+/-- If a set of functionals separates points of a finite-dimensional subspace `P`, linear
+combinations of them realize any prescribed functional on `P`. -/
+theorem exists_mem_span_eqOn (f : Dual K V) (P : Submodule K V) [FiniteDimensional K P]
+    {S : Set (Dual K V)} (hS : ∀ v ∈ P, v ≠ 0 → ∃ g ∈ S, g v ≠ 0) :
     ∃ g ∈ Submodule.span K S, Set.EqOn g f P := by
   have htop : Submodule.span K (P.dualRestrict '' S) = ⊤ := by
     apply Submodule.span_eq_top_of_ne_zero
     intro v hv
-    obtain ⟨g, hg, hgv⟩ := hS v (fun h ↦ hv (Subtype.ext h))
+    obtain ⟨g, hg, hgv⟩ := hS v v.property (fun h ↦ hv (Subtype.ext h))
     exact ⟨_, ⟨g, hg, rfl⟩, hgv⟩
   rw [← Submodule.map_span] at htop
   have hf : P.dualRestrict f ∈ (Submodule.span K S).map P.dualRestrict := by
@@ -417,13 +485,11 @@ theorem pos_iff_of_ker_le_ker [LinearOrder K] [IsStrictOrderedRing K]
   rw [← mul_pos_iff_of_pos_left hg,
     ← mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
 
-end Field
-
 /-- Over a linearly ordered field, if `φ ≠ 0` and `0 ≤ max (φ y) (ψ y)` for every vector `y`,
 then `ψ = c • φ` for some scalar `c ≤ 0`. -/
-theorem exists_nonpos_smul_eq_of_max_nonneg {K V : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {φ ψ : Dual K V}
-    (hφ : φ ≠ 0) (h : ∀ y, 0 ≤ max (φ y) (ψ y)) : ∃ c ≤ (0 : K), ψ = c • φ := by
+theorem exists_nonpos_smul_eq_of_max_nonneg [LinearOrder K] [IsStrictOrderedRing K]
+    {φ ψ : Dual K V} (hφ : φ ≠ 0) (h : ∀ y, 0 ≤ max (φ y) (ψ y)) :
+    ∃ c ≤ (0 : K), ψ = c • φ := by
   obtain ⟨u, hu⟩ : ∃ u : V, φ u ≠ 0 := by
     by_contra! h0
     exact hφ (LinearMap.ext h0)
@@ -450,15 +516,7 @@ theorem exists_nonpos_smul_eq_of_max_nonneg {K V : Type*} [Field K] [LinearOrder
     simpa [← hc] using h0
   exact nonpos_of_mul_nonneg_left hψu₀ hu₀
 
-/-- The coordinate forms span the dual of `R^ι`. -/
-theorem span_range_proj {R ι : Type*} [CommSemiring R] [Finite ι] :
-    Submodule.span R (Set.range fun j : ι ↦ (LinearMap.proj j : Dual R (ι → R))) = ⊤ := by
-  classical
-  have := Fintype.ofFinite ι
-  have h : (fun j : ι ↦ (LinearMap.proj j : Dual R (ι → R))) = (Pi.basisFun R ι).dualBasis := by
-    ext j x
-    simp
-  rw [h, Basis.span_eq]
+end Field
 
 end Module.Dual
 
@@ -550,16 +608,23 @@ theorem exists_dual_apply_eq_one_of_ne_top {p : Submodule K V} (hp : p ≠ ⊤) 
 biorthogonal, `f i (v j) = if i = j then 1 else 0`, with `ι` finite, then `M` is the internal
 direct sum of the span of the `v j` and the common kernel of the `f i`. The projection onto the
 first summand is `m ↦ ∑ j, f j m • v j`. -/
-theorem isCompl_span_range_iInf_ker_of_apply_eq_ite {R M ι : Type*} [Ring R] [AddCommGroup M]
+theorem isCompl_span_range_iInf_ker_of_apply_eq_ite {R M ι : Type*} [Semiring R] [AddCommGroup M]
     [Module R M] [Finite ι] [DecidableEq ι] {v : ι → M} {f : ι → M →ₗ[R] R}
     (h : ∀ i j, f i (v j) = if i = j then 1 else 0) :
     IsCompl (span R (Set.range v)) (⨅ i, LinearMap.ker (f i)) := by
   have := Fintype.ofFinite ι
-  have hcomp : LinearMap.pi f ∘ₗ Fintype.linearCombination R v = LinearMap.id := by
-    refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (funext fun i ↦ ?_)
-    simp [Fintype.linearCombination_apply_single, h, Pi.single_apply]
-  have hc := (LinearMap.bijective_comp_iff.1 (by rw [hcomp]; exact Function.bijective_id)).2.1
-  rwa [Fintype.range_linearCombination, LinearMap.ker_pi] at hc
+  refine ⟨Submodule.disjoint_def.mpr fun m hm₁ hm₂ ↦ ?_,
+    Submodule.codisjoint_iff_exists_add_eq.mpr fun m ↦ ?_⟩
+  · obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun R).mp hm₁
+    have hc (i : ι) : c i = 0 := by
+      have hi := LinearMap.mem_ker.mp ((mem_iInf _).mp hm₂ i)
+      simpa [map_sum, map_smul, h] using hi
+    simp [hc]
+  · set s := ∑ j, f j m • v j
+    refine ⟨s, m - s, Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (subset_span ⟨j, rfl⟩),
+      (mem_iInf _).mpr fun i ↦ ?_, add_sub_cancel _ _⟩
+    rw [LinearMap.mem_ker, sub_eq_add_neg, map_add,
+      (show f i m = f i s by simp [s, map_sum, map_smul, h]), ← map_add, add_neg_cancel, map_zero]
 
 end Submodule
 
@@ -583,28 +648,28 @@ end Module
 
 namespace Module.Finite
 
-/-- A vector space whose endomorphism algebra is finite-dimensional is finite-dimensional: for
-`x ≠ 0`, evaluation at `x` maps `End_K S` onto `S`. -/
-theorem of_finite_end (K S : Type*) [Field K] [AddCommGroup S] [Module K S]
-    [Module.Finite K (Module.End K S)] : Module.Finite K S := by
+/-- A free module whose endomorphism algebra is finitely generated is finitely generated: for a
+basis element `b i`, evaluation at `b i` maps `End_R S` onto `S`. -/
+theorem of_finite_end (R S : Type*) [CommSemiring R] [AddCommMonoid S] [Module R S]
+    [Module.Free R S] [Module.Finite R (Module.End R S)] : Module.Finite R S := by
   rcases subsingleton_or_nontrivial S with _ | _
   · infer_instance
-  obtain ⟨x, hx⟩ := exists_ne (0 : S)
-  obtain ⟨φ, hφ⟩ : ∃ φ : Dual K S, φ x ≠ 0 := by
+  let b := Module.Free.chooseBasis R S
+  obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R S) := by
     by_contra! h
-    exact hx ((forall_dual_apply_eq_zero_iff K x).1 h)
-  exact Module.Finite.of_surjective (LinearMap.applyₗ x)
-    fun y ↦ ⟨(φ x)⁻¹ • φ.smulRight y, by simp [hφ]⟩
+    exact not_subsingleton S b.repr.toEquiv.subsingleton
+  exact Module.Finite.of_surjective (LinearMap.applyₗ (b i))
+    fun y ↦ ⟨(b.coord i).smulRight y, by simp⟩
 
-/-- A vector space is finite-dimensional if a finite-dimensional space maps linearly onto its
+/-- A free module is finitely generated if a finitely generated module maps linearly onto its
 endomorphism algebra; for instance, a module over a finite-dimensional algebra `A` on which
 `Algebra.lsmul : A → End_K S` is surjective. -/
-theorem of_surjective_end {K E S F : Type*} [Field K] [AddCommMonoid E] [Module K E]
-    [Module.Finite K E] [AddCommGroup S] [Module K S] [FunLike F E (Module.End K S)]
-    [LinearMapClass F K E (Module.End K S)] (f : F) (hf : Function.Surjective f) :
-    Module.Finite K S :=
-  have : Module.Finite K (Module.End K S) := .of_surjective (f : E →ₗ[K] Module.End K S) hf
-  .of_finite_end K S
+theorem of_surjective_end {R E S F : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E]
+    [Module.Finite R E] [AddCommMonoid S] [Module R S] [Module.Free R S]
+    [FunLike F E (Module.End R S)] [LinearMapClass F R E (Module.End R S)]
+    (f : F) (hf : Function.Surjective f) : Module.Finite R S :=
+  have : Module.Finite R (Module.End R S) := .of_surjective (f : E →ₗ[R] Module.End R S) hf
+  .of_finite_end R S
 
 end Module.Finite
 
@@ -616,21 +681,81 @@ theorem Module.Dual.finite_of_iInf_ker_eq_bot {R ι κ : Type*} [Ring R] [Strong
   exact ((Pi.linearIndependent_single_one κ R).map' (LinearMap.pi L)
     (by rw [LinearMap.ker_pi, h])).finite
 
+/-- In a module of rank greater than one over a linearly ordered ring with the strong rank
+condition, any two linear functionals admit a nonzero vector on which both are nonpositive. -/
+theorem Module.Dual.exists_ne_zero_apply_nonpos {K V : Type*} [Ring K] [StrongRankCondition K]
+    [LinearOrder K] [IsOrderedAddMonoid K] [AddCommGroup V] [Module K V]
+    (h : 1 < Module.rank K V) (f₁ f₂ : Dual K V) :
+    ∃ v : V, v ≠ 0 ∧ f₁ v ≤ 0 ∧ f₂ v ≤ 0 := by
+  have hnot_inj : ¬Function.Injective f₁ := fun hinj => by
+    have hrank := f₁.lift_rank_le_of_injective hinj
+    rw [Module.rank_self, Cardinal.lift_one, Cardinal.lift_le_one_iff] at hrank
+    exact h.not_ge hrank
+  obtain ⟨v₀, hv₀_mem, hv₀_ne⟩ := (Submodule.ne_bot_iff _).mp
+    (mt LinearMap.ker_eq_bot.mp hnot_inj)
+  have hv₀_f₁ : f₁ v₀ = 0 := LinearMap.mem_ker.mp hv₀_mem
+  rcases le_total (f₂ v₀) 0 with h2 | h2
+  · exact ⟨v₀, hv₀_ne, hv₀_f₁.le, h2⟩
+  · exact ⟨-v₀, neg_ne_zero.mpr hv₀_ne, by simp [hv₀_f₁], by simpa using h2⟩
+
 namespace LinearMap
 
-variable {K V₁ V₂ : Type*} [Field K] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂]
-  [Module K V₂] [Module.IsReflexive K V₂]
+variable {R V₁ V₂ : Type*} [CommRing R] [IsDomain R] [AddCommGroup V₁] [Module R V₁]
+  [AddCommGroup V₂] [Module R V₂]
 
-/-- **A pairing and its transpose have the same rank**: for `B : V₁ →ₗ[K] V₂ →ₗ[K] K` with `V₂`
-reflexive, the transposed pairing `B.flip : V₂ →ₗ[K] Module.Dual K V₁` is `B.dualMap` composed
-with the evaluation isomorphism of `V₂`, so its rank is that of `B`
-(`LinearMap.finrank_range_dualMap_eq_finrank_range`). -/
-theorem finrank_range_flip (B : V₁ →ₗ[K] V₂ →ₗ[K] K) :
-    Module.finrank K (range B.flip) = Module.finrank K (range B) := by
-  -- `B.flip` is definitionally `B.dualMap ∘ₗ evalEquiv`, as in Mathlib's
-  -- `LinearMap.dualAnnihilator_ker_eq_range_flip`
-  change Module.finrank K (range (B.dualMap ∘ₗ (Module.evalEquiv K V₂).toLinearMap)) = _
-  rw [range_comp_of_range_eq_top _ (LinearEquiv.range _), finrank_range_dualMap_eq_finrank_range]
+/-- Over an integral domain, if `range B` has rank at least `n : ℕ`, then so does `range B.flip`.
+-/
+theorem natCast_le_rank_range_flip (B : V₁ →ₗ[R] V₂ →ₗ[R] R) {n : ℕ}
+    (h : (n : Cardinal) ≤ Module.rank R (range B)) :
+    (n : Cardinal) ≤ Module.rank R (range B.flip) := by
+  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_rank h
+  have hφ : LinearIndependent R (fun i ↦ (f i : Module.Dual R V₂)) :=
+    hf.map_injOn (range B).subtype (Submodule.subtype_injective _).injOn
+  choose v hv using fun i ↦ (f i).property
+  obtain ⟨a, ha, w, hw⟩ := hφ.exists_forall_apply_eq_ite
+  have hg : LinearIndependent R (fun j : Fin n ↦ B.flip (w j)) := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc i
+    have hi : ∑ j : Fin n, c j * B (v i) (w j) = 0 := by
+      have := LinearMap.congr_fun hc (v i)
+      simpa only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply,
+        LinearMap.zero_apply, flip_apply, smul_eq_mul] using this
+    have hi' : c i * a = 0 := by
+      simpa only [hv, hw, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        using hi
+    exact (mul_eq_zero.mp hi').resolve_right ha
+  have hg' : LinearIndependent R
+      (fun j : Fin n ↦ (⟨B.flip (w j), mem_range_self _ _⟩ : range B.flip)) :=
+    hg.of_comp (range B.flip).subtype
+  simpa using hg'.cardinal_lift_le_rank
+
+/-- **A pairing and its transpose have the same rank**: for any bilinear pairing
+`B : V₁ →ₗ[R] V₂ →ₗ[R] R` over an integral domain, `range B.flip` and `range B` have the same
+`finrank`. -/
+theorem finrank_range_flip (B : V₁ →ₗ[R] V₂ →ₗ[R] R) :
+    Module.finrank R (range B.flip) = Module.finrank R (range B) := by
+  have hiff (n : ℕ) :
+      (n : Cardinal) ≤ Module.rank R (range B.flip) ↔ (n : Cardinal) ≤ Module.rank R (range B) :=
+    ⟨fun h ↦ by
+      have h' := B.flip.natCast_le_rank_range_flip h
+      rwa [LinearMap.flip_flip] at h',
+      B.natCast_le_rank_range_flip⟩
+  by_cases hlt : Module.rank R (range B) < Cardinal.aleph0
+  · have hlt' : Module.rank R (range B.flip) < Cardinal.aleph0 := by
+      by_contra! hge
+      exact hlt.not_ge <| Cardinal.aleph0_le.mpr fun n ↦
+        (hiff n).mp (Cardinal.natCast_lt_aleph0.le.trans hge)
+    obtain ⟨m, hm⟩ := Cardinal.lt_aleph0.mp hlt
+    obtain ⟨m', hm'⟩ := Cardinal.lt_aleph0.mp hlt'
+    have hnat : m' = m := le_antisymm
+      (by simpa [hm, hm'] using (hiff m').mp (by rw [hm']))
+      (by simpa [hm, hm'] using (hiff m).mpr (by rw [hm]))
+    simp [Module.finrank, hm, hm', hnat]
+  · have hge : Cardinal.aleph0 ≤ Module.rank R (range B) := not_lt.mp hlt
+    have hge' : Cardinal.aleph0 ≤ Module.rank R (range B.flip) :=
+      Cardinal.aleph0_le.mpr fun n ↦ (hiff n).mpr (Cardinal.natCast_lt_aleph0.le.trans hge)
+    rw [Module.finrank, Module.finrank, Cardinal.toNat_eq_zero.mpr (Or.inr hge'),
+      Cardinal.toNat_eq_zero.mpr (Or.inr hge)]
 
 end LinearMap
 
@@ -638,30 +763,15 @@ namespace LinearIndependent
 
 open Module
 
-section Biorthogonal
-
-variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [DecidableEq ι]
-
-/-- A linearly independent family of vectors has a **biorthogonal family of functionals**:
-`f i (v j)` is `1` for `i = j` and `0` otherwise. The functional `f i` extends the `i`-th
-coordinate on the span of the family. -/
-theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
+/-- Over a division ring, a linearly independent family of vectors has a **biorthogonal family of
+functionals**: `f i (v j)` is `1` for `i = j` and `0` otherwise. The functional `f i` extends the
+`i`-th coordinate on the span of the family. -/
+theorem exists_dual_forall_apply_eq_ite {K V ι : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [DecidableEq ι] {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
   choose f hf using fun i ↦
     hv.exists_linearMap_forall_apply_eq (fun j ↦ if i = j then (1 : K) else 0)
   exact ⟨f, hf⟩
-
-/-- On a finite-dimensional space, a linearly independent family of functionals has a
-**biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/
-theorem exists_forall_apply_eq_ite_of_dual [FiniteDimensional K V] {f : ι → Dual K V}
-    (hf : LinearIndependent K f) :
-    ∃ v : ι → V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
-  obtain ⟨g, hg⟩ := hf.exists_dual_forall_apply_eq_ite
-  refine ⟨fun j ↦ (evalEquiv K V).symm (g j), fun i j ↦ ?_⟩
-  rw [apply_evalEquiv_symm_apply, hg]
-  exact if_congr eq_comm rfl rfl
-
-end Biorthogonal
 
 /-- Finitely many linearly independent functionals assemble into a surjective map
 `LinearMap.pi l : V →ₗ[K] ι → K`: their values can be prescribed independently. No
@@ -677,6 +787,14 @@ theorem pi_surjective {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [
   rw [← LinearMap.range_eq_top, ← Submodule.span_eq (LinearMap.range (LinearMap.pi l)),
     LinearMap.coe_range, hpi]
   exact span_flip_eq_top_iff_linearIndependent.mpr hl'
+
+/-- A finite linearly independent family of functionals on any vector space has a **biorthogonal
+family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/
+theorem exists_forall_apply_eq_ite_of_dual {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [Finite ι] [DecidableEq ι] {f : ι → Dual K V} (hf : LinearIndependent K f) :
+    ∃ v : ι → V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
+  choose v hv using fun j ↦ hf.pi_surjective (Pi.single j 1)
+  exact ⟨v, fun i j ↦ by simpa [Pi.single_apply, eq_comm] using congr_fun (hv j) i⟩
 
 section Separation
 
@@ -726,16 +844,17 @@ theorem exists_linearIndependent_sumElim_proj {K ι τ : Type*} [Field K] [Finty
     rw [Subspace.dual_finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hcard
     rw [hcard, Set.toFinset_card]
 
-/-- **Linearly independent forms are coordinates.** Finitely many linearly independent linear
-forms `l` on a space `V` of finite dimension `n` are among the coordinates of a linear isomorphism
+/-- **Linearly independent forms are coordinates.** Linearly independent linear forms `l` on a
+space `V` of finite dimension `n` are among the coordinates of a linear isomorphism
 `A : V ≃ₗ[K] Fin n → K`: their indices are placed injectively by some `σ`, with `A v (σ i) = l i v`.
 -/
 theorem exists_linearEquiv_pi_apply_eq {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] [Finite ι] {l : ι → Module.Dual K V} (hl : LinearIndependent K l)
+    [FiniteDimensional K V] {l : ι → Module.Dual K V} (hl : LinearIndependent K l)
     {n : ℕ} (hn : Module.finrank K V = n) :
     ∃ (σ : ι → Fin n) (A : V ≃ₗ[K] (Fin n → K)), Function.Injective σ ∧
       ∀ i v, A v (σ i) = l i v := by
   classical
+  have : Finite ι := hl.finite
   have := Fintype.ofFinite ι
   -- Complete `l` to a basis of the dual by members of a basis of the dual.
   let b := (Module.finBasis K V).dualBasis
@@ -760,20 +879,35 @@ theorem exists_linearEquiv_pi_apply_eq {K V ι : Type*} [Field K] [AddCommGroup 
 `LinearMap.pi l`. -/
 theorem pi_bijective {K ι : Type*} [Field K] [Finite ι]
     {l : ι → Module.Dual K (ι → K)} (hl : LinearIndependent K l) :
-    Function.Bijective (LinearMap.pi l) := by
-  have := Fintype.ofFinite ι
-  have hinj : Function.Injective (LinearMap.pi l) :=
-    LinearMap.ker_eq_bot.mp <| eq_bot_iff.mpr fun x hx ↦
-      hl.eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦ congr_fun hx i
-  exact ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
+    Function.Bijective (LinearMap.pi l) :=
+  ⟨LinearMap.injective_iff_surjective.mpr hl.pi_surjective, hl.pi_surjective⟩
 
-/-- `#ι` linearly independent forms on `Kⁱ` have nonzero determinant
-`LinearMap.det (LinearMap.pi l)`. -/
-theorem det_pi_ne_zero {K ι : Type*} [Field K] [Finite ι]
-    {l : ι → Module.Dual K (ι → K)} (hl : LinearIndependent K l) :
-    LinearMap.det (LinearMap.pi l) ≠ 0 :=
-  (LinearMap.isUnit_iff_isUnit_det (LinearMap.pi l) |>.mp
-    (Module.End.isUnit_iff (LinearMap.pi l) |>.mpr hl.pi_bijective)).ne_zero
+/-- Linearly independent forms indexed by `ι` on `Rⁱ` over a nontrivial commutative ring have
+nonzero determinant `LinearMap.det (LinearMap.pi l)` (which is `1` when `ι` is infinite). -/
+theorem det_pi_ne_zero {R ι : Type*} [CommRing R] [Nontrivial R]
+    {l : ι → Module.Dual R (ι → R)} (hl : LinearIndependent R l) :
+    LinearMap.det (LinearMap.pi l) ≠ 0 := by
+  classical
+  cases finite_or_infinite ι
+  · have := Fintype.ofFinite ι
+    rw [← LinearMap.det_toMatrix']
+    have hrow : LinearIndependent R (LinearMap.toMatrix' (LinearMap.pi l)).row := by
+      have h := (Module.Dual.linearIndependent_iff_apply_basis (Pi.basisFun R ι)).mp hl
+      convert h using 1
+      ext i j
+      simp [Matrix.row, LinearMap.toMatrix'_apply]
+    exact nonZeroDivisors.ne_zero
+      (Matrix.nonsingular_iff_det_mem_nonZeroDivisors.mp
+        (Matrix.Nonsingular.of_linearIndependent_row hrow))
+  · have hno : ¬ ∃ s : Finset (ι → R), Nonempty (Basis s R (ι → R)) := by
+      rintro ⟨s, ⟨b⟩⟩
+      have : Module.Finite R (ι → R) := Module.Finite.of_basis b
+      have : Finite ι := (Pi.linearIndependent_single_one ι R).finite
+      exact not_finite ι
+    have hdet : LinearMap.det (LinearMap.pi l) = 1 := by
+      simp only [LinearMap.det_def, hno, ↓reduceDIte, one_apply]
+    rw [hdet]
+    exact one_ne_zero
 
 end LinearIndependent
 
@@ -804,7 +938,7 @@ family `L` of functionals separates that kernel, then finitely many members of `
 separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
 image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
 not be finite-dimensional, and no cardinality assumption is made on the index type. -/
-theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [Module K U]
+theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommMonoid U] [Module K U]
     (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
     (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
     ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
@@ -818,7 +952,8 @@ theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [
     exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
   obtain ⟨c, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
   refine ⟨Finset.image c Finset.univ, fun F G hP hL ↦ ?_⟩
-  have hmem : F - G ∈ W := by simp [hW, hP]
+  have hmem : F - G ∈ W := by
+    rw [hW, LinearMap.mem_ker, sub_eq_add_neg, map_add, hP, ← map_add, add_neg_cancel, map_zero]
   have hpi : LinearMap.pi (restrict ∘ c) ⟨F - G, hmem⟩ = 0 := by
     funext i
     simp only [LinearMap.pi_apply, Function.comp_apply, restrict, LinearMap.domRestrict_apply,
@@ -838,23 +973,6 @@ theorem exists_eq_sum_smul_of_iInf_ker_le_ker [FiniteDimensional K V] (L : ι �
     Submodule.mem_span_set'.1 (FiniteDimensional.mem_span_of_iInf_ker_le_ker h)
   choose p hp using fun j ↦ (g j).property
   exact ⟨n, p, c, by simp only [hp, hg]⟩
-
-/-- In a module of rank greater than one over a linearly ordered division ring, any two linear
-functionals admit a nonzero vector on which both are nonpositive. -/
-theorem exists_ne_zero_apply_nonpos {K V : Type*} [DivisionRing K] [LinearOrder K]
-    [IsOrderedAddMonoid K] [AddCommGroup V] [Module K V]
-    (h : 1 < Module.rank K V) (f₁ f₂ : Dual K V) :
-    ∃ v : V, v ≠ 0 ∧ f₁ v ≤ 0 ∧ f₂ v ≤ 0 := by
-  have hnot_inj : ¬Function.Injective f₁ := fun hinj => by
-    have hrank := f₁.lift_rank_le_of_injective hinj
-    rw [Module.rank_self, Cardinal.lift_one, Cardinal.lift_le_one_iff] at hrank
-    exact h.not_ge hrank
-  obtain ⟨v₀, hv₀_mem, hv₀_ne⟩ := (Submodule.ne_bot_iff _).mp
-    (mt LinearMap.ker_eq_bot.mp hnot_inj)
-  have hv₀_f₁ : f₁ v₀ = 0 := LinearMap.mem_ker.mp hv₀_mem
-  rcases le_total (f₂ v₀) 0 with h2 | h2
-  · exact ⟨v₀, hv₀_ne, hv₀_f₁.le, h2⟩
-  · exact ⟨-v₀, neg_ne_zero.mpr hv₀_ne, by simp [hv₀_f₁], by simpa using h2⟩
 
 end Module.Dual
 

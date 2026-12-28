@@ -237,7 +237,8 @@ theorem exists_isDistributionFrameOn_kerDistribution [FiniteDimensional ℝ E] {
     have hjy : (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ) (F j y) ≠ 0 := by
       rw [hf]
       exact hy.2
-    have h := Module.Dual.span_sub_div_smul_eq_ker _ hFy (Fintype.card_fin _) hjy
+    have h := Module.Dual.span_sub_div_smul_eq_ker _
+      (hFy.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)) hjy
     have h' := Module.Dual.linearIndependent_sub_div_smul
       (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ) hFy j
     simp only [hf, ← kerDistribution_def] at h h'
