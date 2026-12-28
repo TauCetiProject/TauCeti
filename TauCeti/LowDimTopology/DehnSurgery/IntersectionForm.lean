@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Orientation
 public import TauCeti.AlgebraicTopology.Singular.Torus.TopExterior
 public import TauCeti.LowDimTopology.DehnSurgery.Distance
 public import TauCeti.LowDimTopology.DehnSurgery.Homology
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.ExteriorPower.Orientation
 
 /-!
