@@ -18,16 +18,15 @@ exactly when the family is linearly independent and `B` is nondegenerate on its 
 but an indefinite form can be degenerate on a subspace, and the Gram determinant of a pair can be
 negative, as on the planes that contain a timelike direction of a Lorentzian form.
 
-For a pair, the Gram determinant is `B(u, u) B(v, v) - B(u, v) B(v, u)`. It is the denominator of
-the sectional curvature of a semi-Riemannian metric. A nondegenerate form has pairs of nonzero Gram
-determinant as soon as there are two linearly independent vectors.
+For a pair, the Gram determinant is `B(u, u) B(v, v) - B(u, v) B(v, u)`
+(`LinearMap.BilinForm.gramDet_pair`). It is the denominator of the sectional curvature of a
+semi-Riemannian metric. A nondegenerate form has pairs of nonzero Gram determinant as soon as there
+are two linearly independent vectors.
 
 ## Main results
 
 * `LinearMap.BilinForm.gramDet_ne_zero_iff`: the meaning of a nonzero Gram determinant.
-* `LinearMap.BilinForm.gramDet_eq_zero_iff_of_span_eq`: its vanishing depends only on the span.
-* `LinearMap.BilinForm.gramDet_pair` and `LinearMap.BilinForm.gramDet_pair_smul_add_smul`: the Gram
-  determinant of a pair, and its change under a change of the pair.
+* `LinearMap.BilinForm.gramDet_pair_ne_zero_iff`: the same for a pair and the plane it spans.
 * `LinearMap.BilinForm.exists_gramDet_pair_ne_zero`: existence of nondegenerate planes.
 
 ## References
@@ -44,20 +43,8 @@ namespace LinearMap.BilinForm
 
 section Family
 
-variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
-  {B : LinearMap.BilinForm R M}
-
-/-- Whether the Gram determinant of a family vanishes depends only on the span of the family. -/
-theorem gramDet_eq_zero_iff_of_span_eq {v w : ι → M}
-    (h : span R (Set.range v) = span R (Set.range w)) : B.gramDet v = 0 ↔ B.gramDet w = 0 := by
-  have key {v w : ι → M} (h : span R (Set.range v) = span R (Set.range w))
-      (hw : B.gramDet w = 0) : B.gramDet v = 0 := by
-    obtain ⟨c, hc⟩ := B.exists_gramDet_eq_sq_mul_of_mem_span (S := R) (v := w) (x := v)
-      fun i ↦ h ▸ subset_span (Set.mem_range_self i)
-    rw [hc, hw, mul_zero]
-  exact ⟨key h.symm, key h⟩
-
-variable [IsDomain R]
+variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Fintype ι]
+  [DecidableEq ι] {B : LinearMap.BilinForm R M}
 
 /-- The Gram determinant of a finite family is nonzero exactly when the family is linearly
 independent and the form is nondegenerate on its span. -/
@@ -77,37 +64,20 @@ end Family
 
 section Pair
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (B : LinearMap.BilinForm R M)
-
-/-- The Gram determinant of a pair is `B(u, u) B(v, v) - B(u, v) B(v, u)`. -/
-theorem gramDet_pair (u v : M) : B.gramDet ![u, v] = B u u * B v v - B u v * B v u := by
-  simp [gramDet_def, Matrix.det_fin_two]
-
-/-- For a symmetric form the Gram determinant of a pair is `B(u, u) B(v, v) - B(u, v) ^ 2`. -/
-theorem IsSymm.gramDet_pair {B : LinearMap.BilinForm R M} (hB : B.IsSymm) (u v : M) :
-    B.gramDet ![u, v] = B u u * B v v - B u v ^ 2 := by
-  rw [BilinForm.gramDet_pair, hB.eq v u, sq]
-
-/-- Replacing `(u, v)` by `(a u + b v, c u + d v)` multiplies the Gram determinant by
-`(a d - b c) ^ 2`. -/
-theorem gramDet_pair_smul_add_smul (a b c d : R) (u v : M) :
-    B.gramDet ![a • u + b • v, c • u + d • v] = (a * d - b * c) ^ 2 * B.gramDet ![u, v] := by
-  simp only [BilinForm.gramDet_pair, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-    smul_eq_mul]
-  ring
+variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M}
 
 /-- The Gram determinant of a pair is nonzero exactly when the pair is linearly independent and the
 form is nondegenerate on the plane which it spans. -/
-theorem gramDet_pair_ne_zero_iff [IsDomain R] {B : LinearMap.BilinForm R M} {u v : M} :
+theorem gramDet_pair_ne_zero_iff {u v : M} :
     B.gramDet ![u, v] ≠ 0 ↔
       LinearIndependent R ![u, v] ∧ (B.restrict (span R {u, v})).Nondegenerate := by
   rw [gramDet_ne_zero_iff, Matrix.range_cons_cons_empty]
 
 /-- A left-separating form, symmetric or not, has a pair of nonzero Gram determinant if there are
 two linearly independent vectors. -/
-theorem exists_gramDet_pair_ne_zero [IsDomain R] {B : LinearMap.BilinForm R M}
-    (hB : B.SeparatingLeft) {a b : M} (hab : LinearIndependent R ![a, b]) :
-    ∃ u v, B.gramDet ![u, v] ≠ 0 := by
+theorem exists_gramDet_pair_ne_zero (hB : B.SeparatingLeft) {a b : M}
+    (hab : LinearIndependent R ![a, b]) : ∃ u v, B.gramDet ![u, v] ≠ 0 := by
   by_contra! h
   simp only [BilinForm.gramDet_pair, sub_eq_zero] at h
   -- If `B(x + y, x + y) = B(x, x) = B(y, y) = 0`, then `B(x, y) = -B(y, x)`, so `B(x, y) = 0`.

@@ -61,10 +61,7 @@ theorem eq_zero_of_forall_gramDet_pair_ne_zero {X : Type*} [TopologicalSpace X] 
       Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_pow,
       LinearMap.add_apply, map_add, map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring
-  have hP0 : P ≠ 0 := fun h0 ↦ hab <| by
-    have h1 := hP 1
-    rwa [h0, Polynomial.eval_zero, one_smul, one_smul, add_sub_cancel, add_sub_cancel, eq_comm]
-      at h1
+  have hP0 : P ≠ 0 := fun h0 ↦ hab <| by simpa [h0] using (hP 1).symm
   have hd : Dense {t : ℝ | P.IsRoot t}ᶜ := (P.finite_setOfPred_isRoot hP0).countable.dense_compl ℝ
   have hsub : {t : ℝ | P.IsRoot t}ᶜ ⊆ {t : ℝ | f (u + t • (a - u)) (v + t • (b - v)) = 0} :=
     fun t ht ↦ h _ _ fun hz ↦ ht ((hP t).trans hz)
