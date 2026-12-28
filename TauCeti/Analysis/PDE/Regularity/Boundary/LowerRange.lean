@@ -389,7 +389,7 @@ where `B_{r₀}` is a ball of radius `r₀`. This is
 density condition the solutions tested against `C_c^∞(Ω)` are those tested against every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`
 (`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction [Nonempty ι] :
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -408,6 +408,9 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunctio
       eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
         (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
           eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -433,8 +436,7 @@ has exactly one weak solution `u ∈ W^{1,p}_0(Ω)` in the usual sense:
 `F ∈ L²(Ω)` it is the `H¹₀(Ω)` solution, read in `W^{1,p}_0(Ω)` by `TauCeti.W1p0.ofExponentLEL`.
 Uniqueness is a property of exponents near `2`: far below
 `2` it fails in general, by Serrin's pathological solutions. -/
-theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence
-    [Nonempty ι] :
+theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -449,6 +451,9 @@ theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_e
       ∃! u : W1p0 mu Omega p, ∀ φ : 𝓓(Omega, ℝ), ∫ x in Omega, matrixBilinearForm (a x)
           (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
         -∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence
     (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle {p _ _ Omega a lam Lam F r₀} hb h hK ha hF hdens hr₀ => ?_⟩

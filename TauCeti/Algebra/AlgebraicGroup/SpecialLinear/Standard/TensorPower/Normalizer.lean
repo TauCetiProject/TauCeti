@@ -78,8 +78,8 @@ private theorem exists_mem_semiInvariants_four_iff :
   refine ⟨(standardTensorPowBasis R 2 4).equivFun.symm
     (Pi.single ![0, 0, 1, 1] 1 + Pi.single ![1, 1, 0, 0] 1), fun {A} _ _ g ↦ ?_⟩
   rw [Module.Basis.equivFun_symm_mem_semiInvariants_iff]
-  have hdet := congrArg g (det_coefficientMatrix_basisFun R 2)
-  rw [Matrix.det_fin_two, map_one, map_sub, map_mul, map_mul] at hdet
+  have hdet := congrArg g (coefficientMatrix_mul_sub_mul_eq_one R)
+  rw [map_one, map_sub, map_mul, map_mul] at hdet
   have hx (i j : Fin 4 → Fin 2) :
       g.toLinearMap (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2)
         (standardTensorPowBasis R 2 4) i j) = ∏ s, g (x (i s) (j s)) := by

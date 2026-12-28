@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomogeneousChains
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SpectralSequence
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
@@ -73,6 +74,8 @@ The hyperhomology of `C_*(X)` is the abutment of a spectral sequence with first 
   `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
 * `TauCeti.configurationComplex.spectralSequence_page_two_d`: the first differential as an
   alternating sum of maps between the homology of stabilizers.
+* `TauCeti.groupHomology.chainsMap_configurationDifferential_homogeneousChain`: the map on
+  inhomogeneous chains induced by the differential of `C_*(X)`, on a homogeneous tuple.
 
 ## References
 
@@ -304,19 +307,13 @@ theorem spectralSequence_page_two_d {p : ℕ} [IsMultiplyPretransitive G X (p + 
       (spectralSequenceFirstPageXIso y f q).hom =
     ((-1 : ℤ) ^ q) • ∑ i : Fin (p + 1 + 1), (-1 : ℤ) ^ (i : ℕ) •
       groupHomology.map (φ i) (Rep.isIntertwiningMap_trivial k (φ i)).toRes q := by
-  have hd := (configurationComplex k G X).groupHyperhomologySpectralSequence_page_two_d p q
-  have hC : (groupHomology.functor k G q).map
-        (eqToHom (configurationComplex_X k G X (p + 1)).symm) ≫
-      groupHomology.map (MonoidHom.id G) ((configurationComplex k G X).d (p + 1) p) q ≫
-        (groupHomology.functor k G q).map (eqToHom (configurationComplex_X k G X p)) =
-      groupHomology.map (MonoidHom.id G) (configurationDifferential k G X (p + 1)) q := by
-    rw [← groupHomology.functor_map, ← groupHomology.functor_map, ← Functor.map_comp,
-      ← Functor.map_comp, configurationComplex_d]
-    simp
-  simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Iso.trans_hom, Functor.mapIso_inv,
-    Functor.mapIso_hom, eqToIso.inv, eqToIso.hom, Category.assoc]
-  rw [reassoc_of% hd, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Preadditive.comp_zsmul,
-    reassoc_of% hC, map_configurationDifferential, Preadditive.sum_comp, Preadditive.comp_sum]
+  have hd := (configurationComplex k G X).groupHyperhomologySpectralSequence_page_two_d_of_iso
+    (eqToIso (configurationComplex_X k G X (p + 1))) (eqToIso (configurationComplex_X k G X p))
+    (configurationDifferential k G X (p + 1)) (by simp [configurationComplex_d]) q
+  rw [spectralSequenceFirstPageXIso, spectralSequenceFirstPageXIso, ← Iso.trans_assoc,
+    ← Iso.trans_assoc, Iso.trans_inv, Iso.trans_hom, Category.assoc, reassoc_of% hd,
+    Preadditive.zsmul_comp, Preadditive.comp_zsmul, map_configurationDifferential,
+    Preadditive.sum_comp, Preadditive.comp_sum]
   simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
   exact congrArg _ (Finset.sum_congr rfl fun i _ ↦
     congrArg _ (inv_comp_map_configurationFace_comp_hom e f (hg i) (hφ i) q))
@@ -373,3 +370,22 @@ lemma groupHomologyMap_comp_groupHomologyToCoinvariants [Infinite X] [Infinite Y
 end Naturality
 
 end TauCeti.configurationComplex
+
+namespace TauCeti.groupHomology
+
+open _root_.groupHomology
+
+/-- The map on chains induced by the differential of the complex of ordered configurations sends
+`(g₀, …, gₙ) ⊗ [x]` to the alternating sum of the chains `(g₀, …, gₙ) ⊗ [∂ᵢ x]`. -/
+theorem chainsMap_configurationDifferential_homogeneousChain {k G X : Type u} [CommRing k]
+    [Group G] [MulAction G X] {m n : ℕ}
+    (g : Fin (n + 1) → G) (x : Fin (m + 1) ↪ X) (r : k) :
+    (chainsMap (MonoidHom.id G) (configurationDifferential k G X m)).f n
+        (homogeneousChain (Rep.ofMulAction k G _) g (MonoidAlgebra.single x r)) =
+      ∑ i : Fin (m + 1), (-1 : ℤ) ^ (i : ℕ) •
+        homogeneousChain (Rep.ofMulAction k G _) g
+          (MonoidAlgebra.single (configurationFace G X i x) r) := by
+  rw [chainsMap_f_homogeneousChain, configurationDifferential_single, map_sum]
+  simp only [map_zsmul, MonoidHom.coe_id, Function.id_comp]
+
+end TauCeti.groupHomology

@@ -91,11 +91,8 @@ theorem exists_forall_norm_apply_le_of_norm_inChartAt_le
       rintro _ ⟨z, hz, rfl⟩
       rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
       exact (extChartAt I (c i)).map_target (hLt hz)
-    obtain ⟨_, A, hA⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact ℝ hS hSe
-    refine ⟨A, fun y hy hyL u ↦ ?_⟩
-    have hyS : y ∈ (extChartAt I (c i)).symm '' L := ⟨_, hyL, (extChartAt I (c i)).left_inv hy⟩
-    have h := (hA y hyS (e.continuousLinearMapAt ℝ y u)).2
-    rwa [← e.symmL_apply (R := ℝ) (hSe hyS), e.symmL_continuousLinearMapAt (hSe hyS)] at h
+    obtain ⟨A, hA⟩ := e.exists_norm_continuousLinearMapAt_le_of_isCompact (𝕜 := ℝ) hS hSe
+    exact ⟨A, fun y hy hyL u ↦ hA y ⟨_, hyL, (extChartAt I (c i)).left_inv hy⟩ u⟩
   choose A hA using hA
   have := Fintype.ofFinite ι
   set A₀ : ℝ≥0 := Finset.univ.sup fun i ↦ (A i).toNNReal

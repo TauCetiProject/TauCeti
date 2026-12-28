@@ -83,7 +83,23 @@ theorem HasPolynomialCoefficients.comp (ha : HasPolynomialCoefficients ρ a d) (
   exact ⟨p.comp q, by rw [natDegree_comp]; exact Nat.mul_le_mul_right _ hp,
     fun _ ↦ by rw [eval_comp, he]⟩
 
+/-- Fixed left and right factors preserve the degree bound of the matrix coefficients. -/
+theorem HasPolynomialCoefficients.const_mul_mul_const (ha : HasPolynomialCoefficients ρ a d)
+    (g h : G) : HasPolynomialCoefficients ρ (fun t ↦ g * a t * h) d := by
+  apply hasPolynomialCoefficients_iff.mpr
+  intro z A
+  obtain ⟨p, hp, he⟩ := hasPolynomialCoefficients_iff.mp ha (ρ h z) (A ∘ₗ ρ g)
+  refine ⟨p, hp, fun t ↦ ?_⟩
+  simp only [he, LinearMap.comp_apply, map_mul, mul_apply_eq_comp]
+
 end Monoid
+
+/-- Conjugation by a fixed element preserves the degree bound of the matrix coefficients. -/
+theorem HasPolynomialCoefficients.conj {G V : Type*} [Group G] [AddCommGroup V] [Module ℝ V]
+    {ρ : Representation ℝ G V} {a : ℝ → G} {d : ℕ}
+    (ha : HasPolynomialCoefficients ρ a d) (g : G) :
+    HasPolynomialCoefficients ρ (fun t ↦ g * a t * g⁻¹) d :=
+  ha.const_mul_mul_const g g⁻¹
 
 variable {G V : Type*} [Group G] [AddCommGroup V] [Module ℝ V]
   {ρ : Representation ℝ G V} [TopologicalSpace G] [ContinuousMul G] [FiniteDimensional ℝ V]
