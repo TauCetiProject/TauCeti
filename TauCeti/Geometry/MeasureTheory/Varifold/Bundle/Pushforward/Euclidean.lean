@@ -433,10 +433,8 @@ theorem euclideanPushforward_restrict {s : Set F} (hs : MeasurableSet s) :
   rw [euclideanPushforward, restrictOpens_restrict _ hO, hpre,
     pushforward_restrict (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
       (continuousAt_inCoordinates_restrictDeriv hO hφ) hs',
-    euclideanPushforward, Measure.restrict_map he (measurable_fst hs')]
-  congr 2
-  ext p
-  simp only [mem_preimage, trivialHomeomorph_apply_fst]
+    euclideanPushforward, Measure.restrict_map he (measurable_fst hs'),
+    preimage_trivialHomeomorph_preimage_fst]
 
 /-- The push-forward of the part of `V` over an open subset of `O` is the push-forward of the
 restriction of `V` to the planes over that subset. -/
@@ -456,23 +454,20 @@ theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
     Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in proj ⁻¹' (O ∩ φ ⁻¹' s), ENNReal.ofReal (euclideanJacobian I φ p) ∂V := by
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
-  have hpre : trivialHomeomorph (⊤ : Opens F) F k ⁻¹' (Prod.fst ⁻¹' (Subtype.val ⁻¹' s)) =
-      proj ⁻¹' (Subtype.val ⁻¹' s) := by
-    ext p
-    simp only [mem_preimage, trivialHomeomorph_apply_fst]
+  -- The two preimages in `O` on the right-hand sides agree, since `toTop φ y` is `φ y` by definition.
   have hset : inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)) =
-      proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) := by
-    ext p
-    simp only [mem_preimage, proj_inclusion, coe_toTop]
+      proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) :=
+    preimage_inclusion_preimage_proj O (φ ⁻¹' s)
   -- The weight as an integral over the restricted bundle, from the formula for bundle maps.
   have hweight : Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)),
         ENNReal.ofReal (euclideanJacobian I φ (inclusion E (TangentSpace I : M → Type _) k O p))
           ∂restrictOpens O V := by
     rw [Euclidean.weight_apply hs, euclideanPushforward,
-      (trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.map_apply, hpre,
-      ← weight_apply hs', weight_pushforward_apply (A := restrictDeriv I φ O)
-        (continuous_toTop_comp_val hφ) (continuousAt_inCoordinates_restrictDeriv hO hφ) hs', hset]
+      (trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.map_apply,
+      preimage_trivialHomeomorph_preimage_fst, ← weight_apply hs',
+      weight_pushforward_apply (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
+        (continuousAt_inCoordinates_restrictDeriv hO hφ) hs', hset]
     simp only [jacobian_restrictDeriv]
   -- The inclusion of the restricted bundle carries this to an integral over the planes over `O`.
   have hrestrict : V.restrict (proj ⁻¹' (O ∩ φ ⁻¹' s)) =

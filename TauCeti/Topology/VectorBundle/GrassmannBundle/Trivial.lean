@@ -93,4 +93,12 @@ theorem image_proj_preimage_trivialHomeomorph (K : Set (B × Euclidean.grassmann
   · rintro ⟨q, hq, rfl⟩
     exact ⟨(trivialHomeomorph B F k).symm q, by simpa using hq, proj_trivialHomeomorph_symm q⟩
 
+/-- The pairs with base point in `t` correspond to the points of the Grassmann bundle of the trivial
+bundle over `t`. -/
+@[simp]
+theorem preimage_trivialHomeomorph_preimage_fst (t : Set B) :
+    trivialHomeomorph B F k ⁻¹' (Prod.fst ⁻¹' t) = proj ⁻¹' t := by
+  ext p
+  simp only [Set.mem_preimage, trivialHomeomorph_apply_fst]
+
 end TauCeti.grassmannBundle
