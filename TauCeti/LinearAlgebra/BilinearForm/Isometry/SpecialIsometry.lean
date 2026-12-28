@@ -34,7 +34,8 @@ compare, in characteristic different from two.
 ## Main results
 
 * `LinearMap.BilinForm.IsSymm.index_specialIsometryWithin`: the determinant-one subgroup has index
-  two in the isometry group of a nonzero symmetric form.
+  two in the isometry group of a nondegenerate symmetric form on a nonzero space, in characteristic
+  different from two.
 * `LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank`: in odd dimension the
   determinant-one subgroup and the centre generate the isometry group.
 * `LinearMap.BilinForm.conj_eq_inv_of_finrank_eq_two`: in dimension two, conjugation by an isometry
@@ -57,7 +58,9 @@ variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
   {B : LinearMap.BilinForm R M}
 
 /-- In odd rank, the determinant-one subgroup and the centre generate the isometry group of a
-left-separating form, because `-1` is central of determinant `-1`. -/
+left-separating form. If the module has a finite basis, this is because `-1` is central of
+determinant `-1`. Otherwise every determinant is `1` by convention, and the determinant-one subgroup
+is already the whole group. -/
 theorem _root_.LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank
     (hB : B.SeparatingLeft) (hodd : Odd (finrank R M)) :
     B.specialIsometryWithin ⊔ Subgroup.center B.isometryGroup = ⊤ := by

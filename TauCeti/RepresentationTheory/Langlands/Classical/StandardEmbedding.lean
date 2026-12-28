@@ -80,20 +80,20 @@ standard embedding sends `(g, w)` in the semidirect product to `g * s w`. It is 
 determinant-one isometries, but in general not on the whole semidirect product. -/
 noncomputable def standardEmbedding (s : W →* B.isometryGroup) :
     B.specialIsometryWithin ⋊[MulAut.conjNormal.comp s] W →* (M ≃ₗ[R] M) :=
-  B.isometryGroup.subtype.comp (SemidirectProduct.conjNormalLift B.specialIsometryWithin s)
+  B.isometryGroup.subtype.comp (B.specialIsometryWithin.conjNormalLift s)
 
 /-- The standard embedding is the homomorphism `(g, w) ↦ g * s w` to the isometry group followed by
 the inclusion in the general linear group. -/
 theorem standardEmbedding_def (s : W →* B.isometryGroup) :
     standardEmbedding s = B.isometryGroup.subtype.comp
-      (SemidirectProduct.conjNormalLift B.specialIsometryWithin s) :=
+      (B.specialIsometryWithin.conjNormalLift s) :=
   (rfl)
 
 /-- The value of the standard embedding at `(g, w)` is `g * s w`. -/
 theorem standardEmbedding_apply
     (x : B.specialIsometryWithin ⋊[MulAut.conjNormal.comp s] W) :
     standardEmbedding s x = (x.left : B.isometryGroup) * (s x.right : M ≃ₗ[R] M) := by
-  simp [standardEmbedding_def, SemidirectProduct.conjNormalLift_apply]
+  simp [standardEmbedding_def, Subgroup.conjNormalLift_apply]
 
 /-- On the determinant-one isometries the standard embedding is the inclusion. -/
 @[simp]
@@ -111,13 +111,13 @@ inclusion. -/
 @[simp]
 theorem standardEmbedding_comp_inl : (standardEmbedding s).comp SemidirectProduct.inl =
     B.isometryGroup.subtype.comp B.specialIsometryWithin.subtype := by
-  rw [standardEmbedding_def, comp_assoc, SemidirectProduct.conjNormalLift_comp_inl]
+  rw [standardEmbedding_def, comp_assoc, Subgroup.conjNormalLift_comp_inl]
 
 /-- The restriction of the standard embedding to `W` is `s`. -/
 @[simp]
 theorem standardEmbedding_comp_inr :
     (standardEmbedding s).comp SemidirectProduct.inr = B.isometryGroup.subtype.comp s := by
-  rw [standardEmbedding_def, comp_assoc, SemidirectProduct.conjNormalLift_comp_inr]
+  rw [standardEmbedding_def, comp_assoc, Subgroup.conjNormalLift_comp_inr]
 
 /-- **The image of the standard embedding.** A homomorphism `ρ` to the general linear group is the
 composite of the standard embedding with a homomorphism to the semidirect product with projection
@@ -132,7 +132,7 @@ theorem exists_standardEmbedding_comp_eq_iff {p : L →* W} {ρ : L →* (M ≃�
     have := mem_specialIsometryWithin_iff.mp (φ g).left.property
     simp [standardEmbedding_apply, this]
   · intro h
-    obtain ⟨φ, hφ, hφ'⟩ := (SemidirectProduct.exists_conjNormalLift_comp_eq_iff
+    obtain ⟨φ, hφ, hφ'⟩ := (Subgroup.exists_conjNormalLift_comp_eq_iff
       (N := B.specialIsometryWithin) (s := s) (p := p)
       (ρ := ρ.codRestrict B.isometryGroup fun g ↦ (h g).1)).mpr fun g ↦ by
         rw [mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul, map_inv,
@@ -160,8 +160,8 @@ standard embedding are conjugate in the general linear group if and only if thei
 theorem conjugacyClass_standardEmbedding_comp_eq_iff (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
     (hBε : ∀ x y, B y x = ε * B x y) :
     ((standardEmbedding s).comp φ).conjugacyClass = ((standardEmbedding s).comp ψ).conjugacyClass ↔
-      ((SemidirectProduct.conjNormalLift B.specialIsometryWithin s).comp φ).conjugacyClass =
-        ((SemidirectProduct.conjNormalLift B.specialIsometryWithin s).comp ψ).conjugacyClass := by
+      ((B.specialIsometryWithin.conjNormalLift s).comp φ).conjugacyClass =
+        ((B.specialIsometryWithin.conjNormalLift s).comp ψ).conjugacyClass := by
   rw [standardEmbedding_def, comp_assoc, comp_assoc,
     ← ConjugacyClass.postcomp_conjugacyClass B.isometryGroup.subtype,
     ← ConjugacyClass.postcomp_conjugacyClass B.isometryGroup.subtype]
@@ -181,7 +181,7 @@ theorem conjugacyClass_standardEmbedding_comp_eq_iff_exists_conj_inl (h2 : (2 : 
       ∃ n, φ = (MulAut.conj (SemidirectProduct.inl n)).toMonoidHom.comp ψ := by
   rw [conjugacyClass_standardEmbedding_comp_eq_iff h2 hnd hBε,
     conjugacyClass_eq_iff_of_sup_center_eq_top hsup]
-  exact exists_congr fun n ↦ (SemidirectProduct.eq_conj_inl_comp_iff hp n).symm
+  exact exists_congr fun n ↦ (Subgroup.eq_conj_inl_comp_iff hp n).symm
 
 end QuasiSplit
 

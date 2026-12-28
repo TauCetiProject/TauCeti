@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The determinant of an isometry
@@ -21,8 +21,9 @@ determinant `1`. The comparison of the two groups for a symmetric form is in
 
 * `LinearMap.SeparatingLeft.isometryDet_eq_one_or_eq_neg_one`: an isometry of a left-separating
   form has determinant `1` or `-1`.
-* `LinearMap.BilinForm.notMem_specialIsometryWithin_iff`: the isometries outside the
-  determinant-one subgroup are those of determinant `-1`.
+* `LinearMap.BilinForm.notMem_specialIsometryWithin_iff`: for a left-separating form over
+  an integral domain in which `2 ≠ 0`, the isometries outside the determinant-one subgroup are those
+  of determinant `-1`.
 * `LinearMap.BilinForm.IsAlt.specialIsometryWithin_eq_top`: an isometry of a nondegenerate
   alternating form has determinant `1`.
 -/
@@ -61,10 +62,8 @@ theorem _root_.LinearMap.SeparatingLeft.isometryDet_eq_one_or_eq_neg_one
 its determinant is `-1`, away from characteristic two. -/
 theorem notMem_specialIsometryWithin_iff (h2 : (2 : R) ≠ 0) (hB : B.SeparatingLeft)
     {g : B.isometryGroup} : g ∉ B.specialIsometryWithin ↔ B.isometryDet g = -1 := by
-  have h : (-1 : Rˣ) ≠ 1 := fun h ↦ h2 <| by
-    have := congrArg Units.val h
-    rw [Units.val_neg, Units.val_one] at this
-    linear_combination -this
+  have h : (-1 : Rˣ) ≠ 1 := fun h ↦
+    TauCeti.neg_one_ne_one_of_two_ne_zero h2 (by simpa using congrArg Units.val h)
   rcases hB.isometryDet_eq_one_or_eq_neg_one g with hg | hg <;>
     simp [mem_specialIsometryWithin_iff, ← isometryDet_apply, hg, h, h.symm]
 

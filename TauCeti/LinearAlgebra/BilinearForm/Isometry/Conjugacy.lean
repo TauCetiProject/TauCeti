@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.SpecialIsometry
 import TauCeti.GroupTheory.GroupAction.ConjugacyClassHom
 import TauCeti.LinearAlgebra.BilinearForm.Classification
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Intertwiner
-import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # Conjugacy classes of homomorphisms into isometry groups
@@ -79,46 +78,19 @@ theorem mem_range_postcomp_subtype_isometryGroup_iff_exists_congr {R M : Type*}
     refine c.induction_on fun ψ hc ↦ ?_
     rw [ConjugacyClass.postcomp_conjugacyClass, eq_comm, conjugacyClass_eq_iff] at hc
     obtain ⟨k, rfl⟩ := hc
-    refine ⟨k, fun g ↦ LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ ?_⟩
-    simpa using LinearMap.mem_isometryGroup_iff.mp (ψ g).property (k.symm x) (k.symm y)
+    exact ⟨k, fun g ↦ by
+      convert (B.isometryGroupCongr k (ψ g)).property
+      ext x
+      simp⟩
   · rintro ⟨k, hφ⟩
-    have hmem (g : L) : k⁻¹ * φ g * k ∈ B.isometryGroup :=
-      LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ by
-        simpa using LinearMap.mem_isometryGroup_iff.mp (hφ g) (k x) (k y)
-    refine ⟨(((MulAut.conj k⁻¹).toMonoidHom.comp φ).codRestrict _
-      fun g ↦ by simpa using hmem g).conjugacyClass, ?_⟩
+    refine ⟨((B.isometryGroupCongr k).symm.toMonoidHom.comp
+      (φ.codRestrict _ hφ)).conjugacyClass, ?_⟩
     rw [ConjugacyClass.postcomp_conjugacyClass, conjugacyClass_eq_iff]
     exact ⟨k⁻¹, by ext; simp⟩
 
 section Sign
 
 variable {ε : K}
-
-omit [IsAlgClosed K] in
-/-- Two nondegenerate forms on `V` that are symmetric or alternating with the same sign `ε` are
-equivalent, if `2 ≠ 0` and every scalar is a square. -/
-private theorem equivalent_of_apply_eq_mul {C : LinearMap.BilinForm K V} (h2 : (2 : K) ≠ 0)
-    (hsq : ∀ a : K, IsSquare a) (hB : B.Nondegenerate) (hC : C.Nondegenerate)
-    (hBε : ∀ x y, B y x = ε * B x y) (hCε : ∀ x y, C y x = ε * C x y) : B.Equivalent C := by
-  rcases subsingleton_or_nontrivial V with _ | _
-  · exact ⟨.refl K V, fun x y ↦ by simp [Subsingleton.elim x 0]⟩
-  obtain ⟨x, y, hy⟩ : ∃ x y, B x y ≠ 0 := by
-    by_contra! h
-    exact hB.ne_zero (LinearMap.ext₂ h)
-  have hε : ε * ε = 1 := mul_right_cancel₀ hy (by rw [mul_assoc, ← hBε, ← hBε, one_mul])
-  rcases mul_self_eq_one_iff.mp hε with rfl | rfl
-  · have hzero {D : LinearMap.BilinForm K V} (hD : ∀ x y, D y x = 1 * D x y) (h : D.IsAlt) :
-        D = 0 := by
-      ext x y
-      have := h.neg_eq x y
-      rw [hD x y] at this
-      simpa [h2] using (by linear_combination -this : (2 : K) * D x y = 0)
-    exact IsSymm.equivalent_of_finrank_eq hsq (isSymm_def.mpr fun x y ↦ by simp [hBε x y]) hB
-      (hzero hBε) (isSymm_def.mpr fun x y ↦ by simp [hCε x y]) hC (hzero hCε) rfl
-  · have halt {D : LinearMap.BilinForm K V} (hD : ∀ x y, D y x = -1 * D x y) : D.IsAlt :=
-      LinearMap.IsAlt.of_neg_eq_flip (fun a b h ↦ by simpa [nsmul_eq_mul, h2] using h)
-        fun x y ↦ by rw [hD x y, neg_one_mul]
-    exact (halt hBε).equivalent_of_finrank_eq (halt hCε) hB hC rfl
 
 /-- **The standard embedding of an isometry group is injective on conjugacy classes of
 homomorphisms.** Let `B` be nondegenerate with `B y x = ε * B x y`, so symmetric for `ε = 1` and
@@ -166,7 +138,7 @@ theorem mem_range_postcomp_subtype_isometryGroup_iff (h2 : (2 : K) ≠ 0)
   · rintro ⟨k, hk⟩
     exact ⟨_, hB.congr k, fun x y ↦ by simpa using hBε (k.symm x) (k.symm y), hk⟩
   · rintro ⟨C, hC, hCε, hφ⟩
-    obtain ⟨e⟩ := equivalent_of_apply_eq_mul h2 hsq hB hC hBε hCε
+    obtain ⟨e⟩ := equivalent_of_finrank_eq_of_apply_eq_mul h2 hsq hB hC rfl hBε hCε
     exact ⟨e.toLinearEquiv, by
       rwa [show LinearMap.BilinForm.congr e.toLinearEquiv B = C by ext; simp]⟩
 
