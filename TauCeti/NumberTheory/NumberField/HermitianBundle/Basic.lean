@@ -17,7 +17,6 @@ public import TauCeti.RingTheory.FractionalIdeal.BaseChange
 public import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
