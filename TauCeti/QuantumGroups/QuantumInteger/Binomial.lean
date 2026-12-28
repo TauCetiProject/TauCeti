@@ -173,8 +173,7 @@ theorem pow_mul_quantumBinomial_mem {S : Type*} [SetLike S K] [SubsemiringClass 
       -- The factor `q^(-(k + 1))` cancels against `q^m`.
       obtain ⟨r, hr⟩ : ∃ r, n - k = r + 1 := ⟨n - k - 1, by omega⟩
       rw [hr, Nat.mul_succ] at hm
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hm)
-      rw [pow_add, mul_assoc (q ^ m), ← mul_pow, mul_inv_cancel₀ hq, one_pow, mul_one]
+      rw [inv_pow, ← pow_sub₀ q hq (le_of_add_le_right hm)]
       exact ih (by rw [show n - (k + 1) = r by omega]; omega)
 
 /-- The defining Pascal rule with integer exponents. This form holds for all indices,

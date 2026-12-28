@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.TypeATwo.Monomial
 
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
@@ -108,9 +110,8 @@ noncomputable def halfDividedFormTypeATwoBasis (hij : D.cartan i j = -1) (hji : 
   have hv := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
   have hli := (linearIndependent_typeATwoMonomial_halfGenerator hij hji hv).restrict_scalars'
     ℤ[T;T⁻¹]
-  (Basis.span hli).map ((LinearEquiv.ofEq _ _
-    (span_range_typeATwoMonomial_halfGenerator_eq_halfDividedForm hij hji hI hv)).trans
-      (Subalgebra.toSubmoduleEquiv _))
+  (Basis.ofSpanEq hli (span_range_typeATwoMonomial_halfGenerator_eq_halfDividedForm
+    hij hji hI hv)).map (Subalgebra.toSubmoduleEquiv _)
 
 /-- The basis element at `(x, y, z)` is the product of divided powers `typeATwoMonomial` in
 `vᵢ`. -/
@@ -119,8 +120,7 @@ theorem coe_halfDividedFormTypeATwoBasis (hij : D.cartan i j = -1) (hji : D.cart
     (hI : ∀ k, k = i ∨ k = j) (p : ℕ × ℕ × ℕ) :
     (halfDividedFormTypeATwoBasis (K := K) hij hji hI p : Half _ _) =
       typeATwoMonomial vᵢ (θ i) (θ j) p := by
-  rw [halfDividedFormTypeATwoBasis, Basis.map_apply, LinearEquiv.trans_apply, Basis.span_apply]
-  -- Both equivalences are the identity on the underlying elements.
-  exact LinearEquiv.coe_ofEq_apply _ _
+  rw [halfDividedFormTypeATwoBasis, Basis.map_apply, Subalgebra.coe_toSubmoduleEquiv_apply,
+    Basis.coe_ofSpanEq]
 
 end TauCeti
