@@ -185,6 +185,12 @@ theorem toComplex_smul (g : G) (w : CharacterLine χ) :
     toComplex χ (g • w) = χ g • toComplex χ w := by
   rw [smul_def, map_smul, Circle.smul_def]
 
+variable {χ} in
+/-- The identification of the line of `χ` with `ℂ` preserves norms. -/
+@[simp]
+theorem norm_toComplex (w : CharacterLine χ) : ‖toComplex χ w‖ = ‖w‖ :=
+  (rfl)
+
 /-- The line of a character has complex dimension one. -/
 theorem finrank_eq_one : finrank ℂ (CharacterLine χ) = 1 :=
   finrank_self ℂ

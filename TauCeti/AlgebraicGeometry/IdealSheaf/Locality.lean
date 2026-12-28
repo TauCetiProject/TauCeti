@@ -31,7 +31,9 @@ an ideal sheaf lies in the kernel of a morphism exactly when its inverse image a
 (`AlgebraicGeometry.Scheme.IdealSheafData.le_ker_iff_comap_eq_bot`). For a commutative square
 `φ' ≫ g = p ≫ φ`, if `φ` factors through the closed subscheme `V(D)` then `φ'` factors through its
 inverse image along `g`
-(`AlgebraicGeometry.Scheme.IdealSheafData.comap_le_ker_of_le_ker`).
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_le_ker_of_le_ker`). In particular `g` maps the
+support of the kernel of `φ'` into that of `φ`
+(`AlgebraicGeometry.Scheme.Hom.apply_mem_support_ker`).
 
 -/
 
@@ -207,5 +209,14 @@ theorem IdealSheafData.comap_le_ker_of_le_ker {X' Y Y' : Scheme.{u}} {D : Y.Idea
     (hD : D ≤ φ.ker) : D.comap g ≤ φ'.ker := by
   rw [← le_map_iff_comap_le, map_ker, w]
   exact hD.trans (Hom.le_ker_comp _ _)
+
+/-- For a commutative square `φ' ≫ g = p ≫ φ`, the morphism `g` maps the support of the kernel of
+`φ'`, that is, the closure of the range of `φ'` when `φ'` is quasi-compact, into the support of the
+kernel of `φ`. -/
+theorem Hom.apply_mem_support_ker {X' Y Y' : Scheme.{u}} {g : Y' ⟶ Y} {p : X' ⟶ X}
+    {φ' : X' ⟶ Y'} {φ : X ⟶ Y} (w : φ' ≫ g = p ≫ φ) {y : Y'} (hy : y ∈ φ'.ker.support) :
+    g y ∈ φ.ker.support := by
+  have h := support_antitone (IdealSheafData.comap_le_ker_of_le_ker w le_rfl) hy
+  rwa [support_comap] at h
 
 end AlgebraicGeometry.Scheme

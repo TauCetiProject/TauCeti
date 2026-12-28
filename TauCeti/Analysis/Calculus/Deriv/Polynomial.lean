@@ -40,7 +40,9 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 * `TauCeti.derivWithin_eq_eval_derivative_of_eqOn`: a function agreeing with a polynomial on a
   set with unique derivatives has the polynomial derivative there, including at the endpoints of
   an interval.
-* `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
+* `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`; it holds
+  near every point where `Q` does not vanish (`Polynomial.eventually_hasDerivAt_eval_div_eval`), and
+  the derivative is continuous there (`Polynomial.continuousAt_eval_wronskian_div_eval_sq`).
 * `Polynomial.natDegree_le_of_hasDerivAt_coeff`, `Polynomial.hasDerivAt_eval_of_hasDerivAt_coeff`:
   a family of polynomials of bounded degree
   whose coefficients are differentiable in a parameter has differentiable values, with the
@@ -101,6 +103,19 @@ theorem hasDerivAt_eval_div_eval {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0
   rw [wronskian]
   simp only [eval_sub, eval_mul]
   ring
+
+/-- Near a point `a` where `Q a ≠ 0`, the function `P / Q` has derivative `W(Q, P) / Q²`. -/
+theorem eventually_hasDerivAt_eval_div_eval {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0) :
+    ∀ᶠ x in 𝓝 a, HasDerivAt (fun x ↦ P.eval x / Q.eval x)
+      ((wronskian Q P).eval x / Q.eval x ^ 2) x :=
+  (Q.differentiableAt.continuousAt.eventually_ne hQ).mono fun _ hx ↦ hasDerivAt_eval_div_eval hx
+
+/-- Where `Q a ≠ 0`, the derivative `W(Q, P) / Q²` of the rational function `P / Q` is continuous
+at `a`. -/
+theorem continuousAt_eval_wronskian_div_eval_sq {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0) :
+    ContinuousAt (fun x ↦ (wronskian Q P).eval x / Q.eval x ^ 2) a :=
+  (wronskian Q P).differentiableAt.continuousAt.div (Q.differentiableAt.continuousAt.pow 2)
+    (pow_ne_zero 2 hQ)
 
 /-- If the polynomials `p s` have degree at most `n` for `s` near `t`, and each coefficient
 `s ↦ (p s).coeff i` has derivative `p'.coeff i` at `t`, then `p'` has degree at most `n`. -/
