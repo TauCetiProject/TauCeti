@@ -20,6 +20,9 @@ In relative coordinates, with differential `(x,y) ↦ (dx, f x - dy)`, a square 
 Applying this to the product difference maps of strict module towers gives maps of their
 homotopy limits, including the contribution of the specified square homotopy.
 
+For strictly commuting squares, homotopies of the two vertical maps which are compatible with the
+horizontal maps induce a homotopy of fibre maps (`mapHomotopy`).
+
 The construction uses Joël Riou's `CochainComplex.mappingCone.mapOfHomotopy` and
 `mappingCone.descHomotopy`, rather than introducing another fibre complex.
 
@@ -131,6 +134,64 @@ lemma mapOfHomotopyHomotopy_hom (H H' : Homotopy (f₁ ≫ v) (u ≫ f₂))
       (p + -1) (p + -1 + 1) (q + -1) rfl (by omega),
     ← Cochain.comp_v t s (show 1 + -2 = -1 by omega)
       (p + -1) p (q + -1) (by omega) (by omega)]
+
+section MapHomotopy
+
+variable {u' : K₁ ⟶ K₂} {v' : L₁ ⟶ L₂} (comm : f₁ ≫ v = u ≫ f₂) (comm' : f₁ ≫ v' = u' ≫ f₂)
+  (hu : Homotopy u u') (hv : Homotopy v v')
+  (h : ∀ p q, f₁.f p ≫ hv.hom p q = hu.hom p q ≫ f₂.f q)
+
+/-- Homotopies `hu` and `hv` of the vertical maps of a commutative square which are compatible with
+its horizontal maps, `f₁ ≫ hv = hu ≫ f₂` in every pair of degrees, induce a homotopy of the maps of
+mapping fibres. In relative coordinates it is `(x, y) ↦ (hu x, -hv y)`. -/
+def mapHomotopy : Homotopy (map f₁ f₂ u v comm) (map f₁ f₂ u' v' comm') :=
+  (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).shift (-1)
+
+/-- The first projection of the homotopy of maps of mapping fibres is the homotopy `hu` of the maps
+between the sources. -/
+@[reassoc (attr := simp)]
+lemma mapHomotopy_hom_fst_f (p q : ℤ) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ (fst f₂).f q = (fst f₁).f p ≫ hu.hom p q := by
+  by_cases hpq : p + -1 = q
+  · subst hpq
+    have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+          (mappingCone.fst f₂).val.v (p + -1 + -1) (p + -1) (by lia) =
+        -((mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)) := by
+      apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
+    rw [fst_f, fst_f]
+    -- The homotopy of the shifted cones is by definition the negative of that of the cones.
+    change ((-1 : ℤ).negOnePow • (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom
+      (p + -1) (p + -1 + -1)) ≫ (mappingCone.fst f₂).val.v (p + -1 + -1) (p + -1) (by lia) =
+        (mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)
+    rw [Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul, one_smul, Preadditive.neg_comp, hc,
+      neg_neg]
+  · rw [Homotopy.zero _ p q (by simp; lia), hu.zero p q (by simp; lia), Limits.zero_comp,
+      Limits.comp_zero]
+
+/-- The second projection of the homotopy of maps of mapping fibres is minus the homotopy `hv` of
+the maps between the targets. -/
+@[reassoc (attr := simp)]
+lemma mapHomotopy_hom_snd_v (p q : ℤ) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ (snd f₂).v q (q + -1) rfl =
+      -((snd f₁).v p (p + -1) rfl ≫ hv.hom (p + -1) (q + -1)) := by
+  by_cases hpq : p + -1 = q
+  · subst hpq
+    have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+          (mappingCone.snd f₂).v (p + -1 + -1) (p + -1 + -1) (add_zero _) =
+        (mappingCone.snd f₁).v (p + -1) (p + -1) (add_zero _) ≫
+          hv.hom (p + -1) (p + -1 + -1) := by
+      apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
+    rw [snd_v, snd_v]
+    -- The homotopy of the shifted cones is by definition the negative of that of the cones.
+    change ((-1 : ℤ).negOnePow • (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom
+      (p + -1) (p + -1 + -1)) ≫
+        (mappingCone.snd f₂).v (p + -1 + -1) (p + -1 + -1) (add_zero _) =
+      -((mappingCone.snd f₁).v (p + -1) (p + -1) (add_zero _) ≫ hv.hom (p + -1) (p + -1 + -1))
+    rw [Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul, one_smul, Preadditive.neg_comp, hc]
+  · rw [Homotopy.zero _ p q (by simp; lia), hv.zero (p + -1) (q + -1) (by simp; lia),
+      Limits.zero_comp, Limits.comp_zero, neg_zero]
+
+end MapHomotopy
 
 section Modules
 

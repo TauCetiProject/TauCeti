@@ -41,6 +41,9 @@ contribution of the cubes `𝔸ⁿ_X` themselves in every degree.
 * `Chow.cubicalCycleComplex`: its normalized complex.
 * `Chow.cubicalCycleModulePullback`: the pullback along a flat morphism of pure relative dimension,
   with `Chow.cubicalCycleModulePullback_id` and `Chow.cubicalCycleModulePullback_comp`.
+  `Chow.cubicalCycleModulePullback_comp_eq_comp` is the version for a commutative square, and
+  `Chow.isIso_cubicalCycleModulePullback` says that the pullback along an isomorphism is an
+  isomorphism.
 * `Chow.cubicalCycleModuleMap`: the pushforward along a proper morphism, with
   `Chow.cubicalCycleModuleMap_id` and `Chow.cubicalCycleModuleMap_comp`.
 * `Chow.cubicalCycleModulePullback_comp_cubicalCycleModuleMap`: base change.
@@ -174,6 +177,40 @@ theorem cubicalCycleModulePullback_comp (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (
   subst hg
   exact CubicalModule.hom_ext fun _ ↦ LinearMap.ext fun α ↦
     Subtype.ext (coe_cubicalCyclesPullback_comp f g e e' d α)
+
+/-- Flat pullback turns commutative squares of flat morphisms into commutative squares of cubical
+abelian groups. -/
+theorem cubicalCycleModulePullback_comp_eq_comp {X' : Scheme.{u}} [X'.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X' ↘ Spec (.of k))] {f : Y ⟶ X} {g : X ⟶ Z} {f' : Y ⟶ X'} {g' : X' ⟶ Z}
+    [Flat f] [Flat g] [Flat f'] [Flat g'] [f.IsOver (Spec (.of k))] [g.IsOver (Spec (.of k))]
+    [f'.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))] (w : f ≫ g = f' ≫ g')
+    {e₁ e₂ e₁' e₂' : ℕ} [PureRelativeDimension e₁ f] [PureRelativeDimension e₂ g]
+    [PureRelativeDimension e₁' f'] [PureRelativeDimension e₂' g'] {i i' : ℤ} (hg : j + e₂ = i)
+    (hf : i + e₁ = j'') (hg' : j + e₂' = i') (hf' : i' + e₁' = j'') :
+    cubicalCycleModulePullback k g e₂ hg ≫ cubicalCycleModulePullback k f e₁ hf =
+      cubicalCycleModulePullback k g' e₂' hg' ≫ cubicalCycleModulePullback k f' e₁' hf' := by
+  subst hg hg'
+  have hN (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))]
+      (n : ℕ) : IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); S) :=
+    LocallyOfFiniteType.isLocallyNoetherian ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k))
+  have key (n : ℕ) (α : cubicalCycles Z j n) :
+      (cubicalCyclesPullback k f e₁ _ n (cubicalCyclesPullback k g e₂ j n α)).val =
+        (cubicalCyclesPullback k f' e₁' _ n (cubicalCyclesPullback k g' e₂' j n α)).val := by
+    simp only [coe_cubicalCyclesPullback]
+    simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, ← AffineSpace.map_comp, w]
+  exact CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ Subtype.ext (key n α)
+
+/-- Pullback of cubical cycles along an isomorphism is an isomorphism. -/
+instance isIso_cubicalCycleModulePullback (f : Y ⟶ X) [IsIso f] [f.IsOver (Spec (.of k))]
+    (h : j + (0 : ℕ) = j') : IsIso (cubicalCycleModulePullback k f 0 h) := by
+  obtain rfl : j = j' := by simpa using h
+  refine ⟨cubicalCycleModulePullback k (inv f) 0 h, ?_, ?_⟩
+  · refine (cubicalCycleModulePullback_comp_eq_comp (f := inv f) (g := f) (f' := 𝟙 X) (g' := 𝟙 X)
+      (by simp) h h h h).trans ?_
+    simp
+  · refine (cubicalCycleModulePullback_comp_eq_comp (f := f) (g := inv f) (f' := 𝟙 Y) (g' := 𝟙 Y)
+      (by simp) h h h h).trans ?_
+    simp
 
 end Pullback
 

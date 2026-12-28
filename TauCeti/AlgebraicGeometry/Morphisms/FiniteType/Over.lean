@@ -21,7 +21,10 @@ finite-type morphism over the base is locally of finite type over the base when 
 morphism to a scheme locally of finite type over the base gives its source such a structure
 (`AlgebraicGeometry.Scheme.Hom.induced_over`). For the structure on a fibre product `X ×_Y V`
 induced from `X`, the projection to `V` is a morphism over the base
-(`AlgebraicGeometry.Scheme.Hom.isOver_pullback_snd`).
+(`AlgebraicGeometry.Scheme.Hom.isOver_pullback_snd`). Open subschemes of a scheme locally of finite
+type over the base are so as well (`AlgebraicGeometry.Scheme.Opens.locallyOfFiniteType_over`), and
+the restrictions of a morphism over the base to open subschemes are morphisms over the base
+(`AlgebraicGeometry.Scheme.Hom.isOver_resLE`).
 -/
 
 public section
@@ -91,6 +94,18 @@ lemma Hom.isOver_pullback_snd {X Y V : Scheme.{u}} (S : Scheme.{u}) [X.Over S] [
     (Limits.pullback.snd f g).IsOver S :=
   ⟨by rw [← comp_over g S, ← Limits.pullback.condition_assoc, comp_over f S,
     comp_over (Limits.pullback.fst f g) S]⟩
+
+/-- An open subscheme of a scheme locally of finite type over `S` is locally of finite type over
+`S`. -/
+instance Opens.locallyOfFiniteType_over {X : Scheme.{u}} (S : Scheme.{u}) [X.Over S]
+    [LocallyOfFiniteType (X ↘ S)] (U : X.Opens) : LocallyOfFiniteType (U.toScheme ↘ S) :=
+  U.ι.locallyOfFiniteType_over_of_isOver S
+
+/-- The restriction of a morphism over `S` to open subschemes of the source and the target is a
+morphism over `S`. -/
+instance Hom.isOver_resLE {X Y : Scheme.{u}} (S : Scheme.{u}) [X.Over S] [Y.Over S] (f : X ⟶ Y)
+    [f.IsOver S] (U : Y.Opens) (V : X.Opens) (h : V ≤ f ⁻¹ᵁ U) : (f.resLE U V h).IsOver S :=
+  ⟨by rw [← comp_over U.ι S, resLE_comp_ι_assoc, comp_over f S, comp_over V.ι S]⟩
 
 /-- To prove a statement independent of a structure of `X` over `S`, one may give `X` the
 structure induced by a locally finite-type morphism `f : X ⟶ Y`. If `Y` is locally of finite type
