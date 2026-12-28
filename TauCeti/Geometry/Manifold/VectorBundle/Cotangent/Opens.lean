@@ -80,6 +80,20 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
   rw [openInclusion_snd_apply, Manifold.mfderiv_subtype_val]
   exact congrArg z.snd ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm_apply_apply v)
 
+/-- The cotangent inclusion is homogeneous on the fibres. -/
+theorem openInclusion_mk_smul (U : Opens M) (c : 𝕜) (z : CotangentBundle I U) :
+    openInclusion U (TotalSpace.mk z.proj (c • z.snd)) =
+      TotalSpace.mk (openInclusion U z).proj (c • (openInclusion U z).snd) := (rfl)
+
+/-- The cotangent inclusion sends exactly the zero covectors to zero covectors. -/
+@[simp]
+theorem openInclusion_snd_eq_zero_iff (U : Opens M) {z : CotangentBundle I U} :
+    (openInclusion U z).snd = 0 ↔ z.snd = 0 := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
+  · rw [← openInclusion_snd_apply_mfderiv, h]
+    rfl
+  · exact (openInclusion_snd_apply U z v).trans (by rw [h]; rfl)
+
 variable [IsManifold I 1 M]
 
 private theorem inCoordinates_open_eq (U : Opens M) (x y : U) (p : TangentSpace I y →L[𝕜] 𝕜) :
