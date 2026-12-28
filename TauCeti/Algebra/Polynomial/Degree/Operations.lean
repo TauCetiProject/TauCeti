@@ -43,9 +43,6 @@ that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, whi
 composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
-If a sum of squares indexed by `ι` in `R` vanishes only for the zero family, then
-`Polynomial.two_mul_natDegree_le_natDegree_sum_sq` bounds twice the degree of each polynomial
-by the degree of the sum of their squares.
 Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
 `X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
@@ -318,33 +315,6 @@ theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
   have h₃ := natDegree_add_le (a ^ 2) (b ^ 2)
   have h₄ := (hsq a).1
   have h₅ := (hsq b).1
-  omega
-
-variable {ι : Type*} [Fintype ι]
-
-/-- If `∑ i, x i ^ 2 = 0` in `R` implies every `x i = 0`, then the degree of a sum of
-polynomial squares bounds twice the degree of each polynomial.
-
-Adapted from B. Braams, `lean-POLY`, `POLY/Positivity/CasselsPfister.lean`,
-<https://github.com/bjbraams/lean-POLY>. -/
-theorem _root_.Polynomial.two_mul_natDegree_le_natDegree_sum_sq
-    (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (i : ι) :
-    2 * (g i).natDegree ≤ (∑ j, g j ^ 2).natDegree := by
-  -- Let `d` be the largest degree; the coefficient of degree `2 d` of the sum is `∑ j, cⱼ²`, where
-  -- `cⱼ` is the coefficient of degree `d` of `gⱼ`.
-  set d := Finset.univ.sup fun j ↦ (g j).natDegree with hd
-  have hle (j : ι) : (g j).natDegree ≤ d :=
-    Finset.le_sup (f := fun j ↦ (g j).natDegree) (Finset.mem_univ j)
-  refine (Nat.mul_le_mul_left 2 (hle i)).trans (not_lt.1 fun hlt ↦ ?_)
-  have hc : ∑ j, (g j).coeff d ^ 2 = 0 := by
-    simp only [← coeff_pow_of_natDegree_le (hle _), ← finsetSum_coeff]
-    exact coeff_eq_zero_of_natDegree_lt (by omega)
-  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup Finset.univ ⟨i, Finset.mem_univ i⟩
-    fun j ↦ (g j).natDegree
-  have h0 : (g j).leadingCoeff = 0 := by
-    rw [leadingCoeff, ← hj, ← hd]
-    exact congrFun (hR _ hc) j
-  rw [leadingCoeff_eq_zero.1 h0, natDegree_zero] at hj
   omega
 
 /-- A linear change `(p, q) ↦ (a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials

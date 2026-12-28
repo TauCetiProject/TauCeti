@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Eval.Degree
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.LinearAlgebra.QuadraticForm.CasselsPfister
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
@@ -92,7 +93,13 @@ theorem exists_X_sq_add_C_eq_sum_sq_iff (hF : (2 : F) ≠ 0) {a : F} :
     · -- `h₀ = c X + d`; evaluate at a point `e` with `e² = h₀(e)²`.
       left
       have hdeg : (h none).natDegree ≤ 1 := by
-        have hle := Polynomial.two_mul_natDegree_le_natDegree_sum_sq hani (g := h) none
+        have hQ : (QuadraticMap.weightedSumSquares F (fun _ : Option ι ↦ (1 : F))).Anisotropic := by
+          intro x hx
+          exact hani x (by simpa [QuadraticMap.weightedSumSquares_apply, sq] using hx)
+        have hd := QuadraticForm.natDegree_extendScalars_polynomial hQ h
+        simp only [QuadraticForm.extendScalars_weightedSumSquares,
+          QuadraticMap.weightedSumSquares_apply, Function.comp_apply, map_one, one_smul, ← sq] at hd
+        have hle := Finset.le_sup (f := fun i ↦ (h i).natDegree) (Finset.mem_univ none)
         have hb : (∑ i, h i ^ 2).natDegree ≤ 2 := by rw [← hh]; compute_degree!
         omega
       obtain ⟨e, he⟩ := exists_sq_eq_eval_sq_of_natDegree_le_one hF hdeg
@@ -103,26 +110,20 @@ theorem exists_X_sq_add_C_eq_sum_sq_iff (hF : (2 : F) ≠ 0) {a : F} :
     · right
       push Not at hani
       obtain ⟨x, hx, hx0⟩ := hani
-      obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
-      rw [Pi.zero_apply] at hj
-      let y := x ∘ Equiv.swap none j
-      have hy : ∑ i, y i ^ 2 = 0 := (Equiv.sum_comp (Equiv.swap none j) (fun i ↦ x i ^ 2)).trans hx
-      have h1 := one_add_mul_sum_sq_erase_eq_zero hy (j := none) (c := (x j)⁻¹)
-        (by simp [y, hj])
-      have hsum : ∑ i ∈ Finset.univ.erase none, y i ^ 2 = ∑ i, y (some i) ^ 2 := by
-        apply add_left_cancel (a := y none ^ 2)
-        rw [Finset.add_sum_erase _ (fun i ↦ y i ^ 2) (Finset.mem_univ none),
-          Fintype.sum_option]
-      refine ⟨fun i ↦ (x j)⁻¹ * y (some i), ?_⟩
-      simp only [mul_pow, ← Finset.mul_sum, ← hsum]
-      exact neg_eq_of_add_eq_zero_right h1
+      exact exists_neg_one_eq_sum_sq_of_sum_sq_eq_zero hx hx0
   · rintro (⟨w, rfl⟩ | ⟨w, hw⟩)
     · exact ⟨fun i ↦ Option.elim i X (fun j ↦ C (w j)), by simp [Fintype.sum_option]⟩
-    · refine TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero
-        (x := (fun i : Option ι ↦ Option.elim i 1 (fun j ↦ C (w j)))) (j := none) ?_ ?_ _
-      · simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, ← C_pow, ← map_sum, ← hw]
+    · let x : Option ι → F[X] := fun i ↦ Option.elim i 1 (fun j ↦ C (w j))
+      let Q := QuadraticMap.weightedSumSquares F[X] (fun _ : Option ι ↦ (1 : F[X]))
+      have hx : Q x = 0 := by
+        simp only [Q, QuadraticMap.weightedSumSquares_apply, one_smul, ← sq, x,
+          Fintype.sum_option, Option.elim_none, Option.elim_some, ← C_pow, ← map_sum, ← hw]
         rw [one_pow, ← C_1, ← C_add, add_neg_cancel, C_0]
-      · rw [Option.elim_none, mul_one, ← C_ofNat]
-        exact hF.isUnit.map C
+      have hxy : IsUnit (QuadraticMap.polar Q x (Pi.single none 1)) := by
+        have h2 : IsUnit (2 : F[X]) := by rw [← C_ofNat]; exact hF.isUnit.map C
+        simpa [Q, QuadraticMap.polar_weightedSumSquares, Pi.single_apply, x] using h2
+      obtain ⟨v, hv⟩ := (QuadraticMap.represents_iff Q _).mp
+        (Q.represents_of_apply_eq_zero_of_isUnit_polar hx hxy (X ^ 2 + C a))
+      exact ⟨v, by simpa [Q, QuadraticMap.weightedSumSquares_apply, sq] using hv.symm⟩
 
 end TauCeti

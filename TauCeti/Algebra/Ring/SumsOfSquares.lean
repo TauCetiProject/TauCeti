@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.SumsOfSquares
+public import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Sums of squares: finite families and quotients
@@ -24,9 +24,8 @@ Statements that inspect the individual squares, such as the restrictions on thei
 A sum of squares may be padded with zeros, so a sum of `m` squares is a sum of `n` squares for every
 `n ≥ m` (`TauCeti.exists_sum_sq_eq_sum_sq_of_card_le`).
 
-If `∑ i, xᵢ² = 0` and `2 * xⱼ` is a unit for some `j`, then every element of the commutative
-semiring is a sum of squares with the same index type
-(`TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero`).
+Over a field, a nonzero family of `m + 1` elements whose squares sum to zero gives a representation
+of `-1` by `m` squares (`TauCeti.exists_neg_one_eq_sum_sq_of_sum_sq_eq_zero`).
 
 In a semifield, `a / b` is a sum of squares exactly when `a * b` is one
 (`TauCeti.isSumSq_div_iff_isSumSq_mul`).
@@ -67,24 +66,25 @@ theorem one_add_mul_sum_sq_erase_eq_zero {R ι : Type*} [CommSemiring R] [Fintyp
   rw [← h1, ← mul_add, Finset.add_sum_erase Finset.univ (fun i ↦ x i ^ 2) (Finset.mem_univ j),
     hx, mul_zero]
 
-/-- If a sum of squares `∑ i, xᵢ²` vanishes in a commutative semiring and `2 * xⱼ` is a unit for
-some `j`, then every element of the semiring is a sum of squares indexed by the same finite type. -/
-theorem exists_eq_sum_sq_of_sum_sq_eq_zero {R ι : Type*} [CommSemiring R] [Fintype ι] {x : ι → R}
-    (hx : ∑ i, x i ^ 2 = 0) {j : ι} (hj : IsUnit (2 * x j)) (a : R) :
-    ∃ v : ι → R, a = ∑ i, v i ^ 2 := by
+/-- A nonzero family of `m + 1` elements of a field whose squares sum to zero gives a
+representation of `-1` as a sum of `m` squares. -/
+theorem exists_neg_one_eq_sum_sq_of_sum_sq_eq_zero {F ι : Type*} [Field F] [Fintype ι]
+    {x : Option ι → F} (hx : ∑ i, x i ^ 2 = 0) (hx0 : x ≠ 0) :
+    ∃ w : ι → F, -1 = ∑ i, w i ^ 2 := by
   classical
-  -- `-1 = m` with `m = (2c)² ∑_{i ≠ j} xᵢ²`, where `c` is the inverse of `2 xⱼ`
-  set c : R := ↑hj.unit⁻¹
-  have hc : 2 * x j * c = 1 := hj.mul_val_inv
-  set m : R := (2 * c) ^ 2 * ∑ i ∈ Finset.univ.erase j, x i ^ 2
-  have hm : 1 + m = 0 :=
-    one_add_mul_sum_sq_erase_eq_zero hx (j := j) (c := 2 * c) (by rwa [mul_right_comm])
-  refine ⟨fun i ↦ c * (a + m) * x i + (Pi.single j 1 : ι → R) i, ?_⟩
-  rw [Fintype.sum_add_pi_single_sq]
-  simp only [mul_pow, ← Finset.mul_sum, hx]
-  calc a = a + (1 + m) := by rw [hm, add_zero]
-    _ = 2 * x j * c * (a + m) + 1 := by rw [hc]; ring
-    _ = _ := by ring
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
+  rw [Pi.zero_apply] at hj
+  let y := x ∘ Equiv.swap none j
+  have hy : ∑ i, y i ^ 2 = 0 := (Equiv.sum_comp (Equiv.swap none j) (fun i ↦ x i ^ 2)).trans hx
+  have h1 := one_add_mul_sum_sq_erase_eq_zero hy (j := none) (c := (x j)⁻¹)
+    (by simp [y, hj])
+  have hsum : ∑ i ∈ Finset.univ.erase none, y i ^ 2 = ∑ i, y (some i) ^ 2 := by
+    apply add_left_cancel (a := y none ^ 2)
+    rw [Finset.add_sum_erase _ (fun i ↦ y i ^ 2) (Finset.mem_univ none),
+      Fintype.sum_option]
+  refine ⟨fun i ↦ (x j)⁻¹ * y (some i), ?_⟩
+  simp only [mul_pow, ← Finset.mul_sum, ← hsum]
+  exact neg_eq_of_add_eq_zero_right h1
 
 /-- In a semifield, a quotient `a / b` is a sum of squares exactly when the product `a * b` is one.
 For `b = 0` both are `0`. -/
