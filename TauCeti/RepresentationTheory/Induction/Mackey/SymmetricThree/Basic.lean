@@ -184,18 +184,23 @@ theorem nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three [NeZero (3 : k)] 
       rw [Representation.charTwist_apply, LinearMap.comp_smul, LinearMap.sub_comp,
         LinearMap.comp_sub]
       simp only [ε, coe_signLinearCharacter_apply, ← Module.End.mul_eq_comp, ← map_mul]
-      rcases parity g with ⟨hs, h, h'⟩ | ⟨hs, h, h'⟩ <;> rw [hs, h, h'] <;> simp⟩
+      rcases parity g with ⟨hs, h, h'⟩ | ⟨hs, h, h'⟩ <;> rw [hs, h, h']
+      · simp
+      · rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
+        exact (neg_one_smul k _).trans (neg_sub _ _)⟩
   have hD : D ≠ 0 := by
     intro h
     have he : ρ c - ρ c⁻¹ = 0 := congrArg (·.toLinearMap) h
+    have heq : ρ c = ρ c⁻¹ := sub_eq_zero.mp he
     -- On e₀ - e₁ the two rotations have different coefficients at 1.
-    have hv := congrArg Subtype.val (LinearMap.congr_fun (sub_eq_zero.mp he)
-      ⟨_, single_sub_single_mem_augmentationSubrepresentation (G := Equiv.Perm (Fin 3)) 0 1⟩)
+    let v : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
+      ⟨_, single_sub_single_mem_augmentationSubrepresentation 0 1⟩
+    have hv := congrArg Subtype.val (LinearMap.congr_fun heq v)
     have h₁ := congrArg (MonoidAlgebra.coeff · (1 : Fin 3)) hv
     simp only [ρ, coe_standardRepresentation_apply, Representation.coeff_ofMulAction,
       Equiv.Perm.smul_def, inv_inv] at h₁
     obtain ⟨h₀, h₂⟩ : c⁻¹ 1 = 0 ∧ c 1 = 2 := by unfold c; decide
-    simp [h₀, h₂] at h₁
+    simp [v, h₀, h₂] at h₁
   have : ρ.IsIrreducible := isIrreducible_standardRepresentation_fin_three (NeZero.ne (3 : k))
   obtain ⟨d⟩ := Representation.IsIrreducible.nonempty_equiv_of_ne_zero D hD
   have e := ofMulActionEquivProdAugmentation k (Equiv.Perm (Fin 3)) (Fin 3)
