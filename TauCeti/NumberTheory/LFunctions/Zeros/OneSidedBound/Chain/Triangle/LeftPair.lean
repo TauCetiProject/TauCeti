@@ -65,11 +65,7 @@ weight `2 j (3 ^ D.e') ^ 8` of `D.quotientPair` at every infinite place. -/
 theorem card_gridIndex_le_negWeight_quotientPair (W : WeilData (P.hostCMType (22 * D.e)))
     (z : Bool) {j : ℕ} (hj : 1 ≤ j) (hjm : j ≤ 2 * 2 ^ D.e) (τ : InfinitePlace E) :
     Fintype.card (D.GridIndex z 0 j) ≤ (D.quotientPair W hj hjm).negWeight τ := by
-  rw [negWeight_quotientPair]
-  have hcard : Fintype.card (D.GridIndex z 0 j) =
-      3 ^ D.e' + z.toNat + j * (5 * 3 ^ D.e' - z.toNat) := by
-    rw [← Nat.card_eq_fintype_card, ThetaLift.card_gridIndex,
-      D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow, zero_mul, zero_add]
+  rw [negWeight_quotientPair, D.card_gridIndex, zero_mul, zero_add]
   have h5 := D.five_mul_rank_le_halfGap
   have hpow : 1 ≤ 3 ^ D.e' := Nat.one_le_pow D.e' 3 (by norm_num)
   have hz : z.toNat ≤ 1 := Bool.toNat_le z

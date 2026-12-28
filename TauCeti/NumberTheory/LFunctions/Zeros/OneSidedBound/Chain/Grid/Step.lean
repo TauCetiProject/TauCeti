@@ -19,6 +19,7 @@ the two nodes correspond, and the characters of the step have the weights of the
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.card_gridIndex`: the rank of the node `(i, j)`.
 * `TauCeti.OneSidedBound.AdmissibleData.five_hundred_mul_card_gridIndex_add_pow_three_le`: the gap
   `500 (N + N') ^ 3` of two nodes with all indices at most `2 ^ D.e`, of rank `N`, `N'`, is at
   most twice the half-gap `(3 ^ D.e') ^ 8`.
@@ -67,6 +68,16 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-! ### Ranks of the nodes -/
 
+/-- The rank of the node `(i, j)` of the grid `z` of `D`: the stem has `3 ^ D.e' + z.toNat`
+elements, and the blocks of the two families have `5 * 3 ^ D.e' + z.toNat` and
+`5 * 3 ^ D.e' - z.toNat` elements. -/
+theorem card_gridIndex (z : Bool) (i j : ℕ) :
+    Fintype.card (D.GridIndex z i j) =
+      (3 ^ D.e' + z.toNat) +
+        (i * (5 * 3 ^ D.e' + z.toNat) + j * (5 * 3 ^ D.e' - z.toNat)) := by
+  rw [← Nat.card_eq_fintype_card, ThetaLift.card_gridIndex,
+    D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
+
 /-- The rank of a node of a grid of `D` with both indices at most `2 ^ D.e` is at most
 `14 (3 ^ D.e') ^ 2`. -/
 theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.e)
@@ -111,9 +122,7 @@ theorem five_hundred_mul_card_gridIndex_add_pow_three_le {z z' : Bool} {i j i' j
 
 /-- The nodes of the enlarged grid have even rank. -/
 theorem even_card_gridIndex_true (i j : ℕ) : Even (Fintype.card (D.GridIndex true i j)) := by
-  have h := ThetaLift.card_gridIndex true (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') i j
-  rw [Nat.card_eq_fintype_card] at h
-  rw [h, D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
+  rw [D.card_gridIndex]
   have h3 : Odd ((3 : ℕ) ^ D.e') := Odd.pow (by decide)
   have h5 : Odd (5 * (3 : ℕ) ^ D.e') := (by decide : Odd 5).mul h3
   simp only [Bool.toNat_true]
@@ -133,14 +142,11 @@ theorem occCount_gridSign_add_lt (z : Bool) (i n : ℕ) :
       ThetaLift.occCount_gridSign_neg_one_le (enlarged := z)
         (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (t := 5 * 3 ^ D.e') (i := 0) (j := n + 1)
         (3 ^ D.e' + 1 - 2 ^ D.e) o
-  have hcard : Fintype.card (D.GridIndex z 0 (n + 1)) =
-      3 ^ D.e' + z.toNat + (n + 1) * (5 * 3 ^ D.e' - z.toNat) := by
-    rw [← Nat.card_eq_fintype_card, ThetaLift.card_gridIndex,
-      D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow, zero_mul, zero_add]
+  rw [D.card_gridIndex, zero_mul, zero_add]
   have hpow : 1 ≤ 3 ^ D.e' := Nat.one_le_pow D.e' 3 (by norm_num)
   have hz : z.toNat ≤ 1 := Bool.toNat_le z
   have hblock : 3 ^ D.e' + z.toNat < 5 * 3 ^ D.e' - z.toNat := by omega
-  nlinarith [hle i, hle (i + 1), hcard]
+  nlinarith [hle i, hle (i + 1)]
 
 /-- The hypotheses of the block rule of a step of the grids (`TauCeti.ThetaLift.isBlockRule_*`)
 on the base rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`, the block length `t = 5 * 3 ^ D.e'`, the half-gap
