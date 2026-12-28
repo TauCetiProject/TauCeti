@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Density.ApproximateContinuity
 public import TauCeti.Topology.Baire.BaireOne
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.Analysis.Calculus.Deriv.BaireOne
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.BaireOne
 import TauCeti.MeasureTheory.Density.Measurability
 
@@ -49,8 +50,7 @@ theorem isBaireOne_of_approximatelyContinuousAt {f : ℝ → ℝ}
   have hg (x : ℝ) : ApproximatelyContinuousAt volume g x :=
     continuous_arctan.continuousAt.comp_approximatelyContinuousAt (hf x)
   have hbound (y : ℝ) : ‖g y‖ ≤ π / 2 := by
-    rw [norm_eq_abs, abs_le]
-    exact ⟨(neg_pi_div_two_lt_arctan _).le, (arctan_lt_pi_div_two _).le⟩
+    simpa only [g, Function.comp_apply, norm_eq_abs] using (abs_arctan_lt_pi_div_two (f y)).le
   -- By Denjoy's criterion `g` is almost everywhere strongly measurable.
   have hmeas : AEStronglyMeasurable g volume :=
     (aemeasurable_iff_ae_approximatelyContinuousAt.2 (ae_of_all _ hg)).aestronglyMeasurable
@@ -60,6 +60,6 @@ theorem isBaireOne_of_approximatelyContinuousAt {f : ℝ → ℝ}
       (Eventually.of_forall hbound) (hg x)
     exact (intervalIntegrable_const (c := π / 2)).mono_fun' hmeas.restrict (ae_of_all _ hbound)
   have h := Differentiable.isBaireOne_deriv fun x ↦ (hderiv x).differentiableAt
-  rwa [funext fun x ↦ (hderiv x).deriv] at h
+  rwa [deriv_eq hderiv] at h
 
 end TauCeti
