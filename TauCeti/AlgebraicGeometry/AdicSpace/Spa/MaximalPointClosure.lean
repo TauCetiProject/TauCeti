@@ -29,8 +29,8 @@ such a member.
   of `x` is the intersection of the closures of the rational subsets that contain it.
 * `TauCeti.ValuationSpectrum.sInter_spaRationalFamily_eq_closure_singleton`: the closure of `x` is
   the intersection of the rational subsets that contain it.
-* `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_subset_of_closure_singleton_subset`:
-  every open subset that contains the closure of `x` contains a rational subset that contains it.
+* `ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset`:
+  a rational neighbourhood of the closure of `x` can be chosen with closure in a given open set.
 
 ## References
 
@@ -122,12 +122,13 @@ theorem sInter_spaRationalFamily_eq_closure_singleton {x : spa Aplus}
   exact (Set.iInter₂_mono fun _ _ ↦ subset_closure).trans
     (biInter_closure_spaRationalFamily_eq_closure_singleton hx).subset
 
-/-- Over a Tate ring, every open subset that contains the closure of a point `x` of rank at most
-one contains a rational subset that contains the closure of `x`. -/
-theorem exists_mem_spaRationalFamily_subset_of_closure_singleton_subset {x : spa Aplus}
+/-- A rational neighbourhood of the closure of a point of rank at most one can be chosen
+with closure in the given open set. The compactness argument is adapted from
+`exists_mem_spaRationalFamily_subset_of_closure_singleton_subset`. -/
+theorem _root_.ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
     (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
     (hU : IsOpen U) (hxU : closure {x} ⊆ U) :
-    ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ N ⊆ U := by
+    ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ closure N ⊆ U := by
   have key (y : (Uᶜ : Set (spa Aplus))) :
       ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ (y : spa Aplus) ∉ closure N :=
     exists_mem_spaRationalFamily_notMem_closure hx
@@ -139,6 +140,6 @@ theorem exists_mem_spaRationalFamily_subset_of_closure_singleton_subset {x : spa
   refine ⟨⋂ y ∈ t, N y, biInter_mem_spaRationalFamily t fun y _ ↦ hN y,
     Set.subset_iInter₂ fun y _ ↦ hsub y, fun w hw ↦ by_contra fun hwU ↦ ?_⟩
   obtain ⟨y, hyt, hwy⟩ := Set.mem_iUnion₂.mp (ht hwU)
-  exact hwy (subset_closure (Set.mem_iInter₂.mp hw y hyt))
+  exact hwy (closure_mono (Set.iInter₂_subset y hyt) hw)
 
 end TauCeti.ValuationSpectrum

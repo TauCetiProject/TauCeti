@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 public import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MaximalPointClosure
-import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 
 /-!
 # The fibres of the maximal Hausdorff quotient of an adic spectrum
@@ -33,40 +32,6 @@ namespace TauCeti.ValuationSpectrum
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [Huber.IsTateRing A] {Aplus : Subring A}
 
-/-- A point of the adic spectrum of a Tate ring has exactly one generization of rank at most one. -/
-theorem existsUnique_specializes_isRankLeOne (x : spa Aplus) :
-    ∃! y : spa Aplus, y ⤳ x ∧ @ValuativeRel.IsRankLeOne A _ y.val.toValuativeRel := by
-  obtain ⟨y, hy, hs, hr⟩ := exists_specializes_isRankLeOne x
-  refine ⟨y, ⟨hy, hr⟩, fun z hz ↦ ?_⟩
-  have hzx := (subtype_specializes_iff _ _).mp hz.1
-  have hzs := IsContinuous.supp_eq_of_specializes
-    ((mem_spa_iff Aplus z.val).mp z.property).1 (isAnalyticPoint_of_isTateRing x.val) hzx
-  rcases specializes_or_specializes_of_supp_eq hzx ((subtype_specializes_iff _ _).mp hy)
-      hzs hs with h | h
-  · exact eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint
-      ((subtype_specializes_iff _ _).mpr h) (isAnalyticPoint_of_isTateRing y.val) hr
-  · exact (eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint
-      ((subtype_specializes_iff _ _).mpr h) (isAnalyticPoint_of_isTateRing z.val) hz.2).symm
-
-/-- A rational neighbourhood of the closure of a maximal point can be shrunk so that even
-its closure lies in the prescribed open set. -/
-theorem exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
-    (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
-    (hU : IsOpen U) (hsub : closure {x} ⊆ U) :
-    ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ closure N ⊆ U := by
-  have key (y : (Uᶜ : Set (spa Aplus))) :
-      ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ (y : spa Aplus) ∉ closure N :=
-    exists_mem_spaRationalFamily_notMem_closure hx
-      fun h ↦ y.property (hsub (specializes_iff_mem_closure.mp h))
-  choose N hN hxn hyn using key
-  obtain ⟨t, ht⟩ := hU.isClosed_compl.isCompact.elim_finite_subcover
-    (fun y ↦ (closure (N y))ᶜ) (fun _ ↦ isClosed_closure.isOpen_compl)
-    fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyn ⟨y, hy⟩⟩
-  refine ⟨⋂ y ∈ t, N y, biInter_mem_spaRationalFamily t fun y _ ↦ hN y,
-    Set.subset_iInter₂ fun y _ ↦ hxn y, fun w hw ↦ by_contra fun hwU ↦ ?_⟩
-  obtain ⟨y, hyt, hwy⟩ := Set.mem_iUnion₂.mp (ht hwU)
-  exact hwy (closure_mono (Set.iInter₂_subset y hyt) hw)
-
 /-- Two points of the adic spectrum of a Tate ring have the same image in the maximal
 Hausdorff quotient exactly when they specialize from a common point of rank at most one. -/
 theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
@@ -75,6 +40,7 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
   refine ⟨fun h ↦ ?_, fun ⟨z, hx, hy, _⟩ ↦
     (hx.map (T2Quotient.continuous_mk _)).eq.symm.trans (hy.map (T2Quotient.continuous_mk _)).eq⟩
   choose m hm hu using fun v : spa Aplus ↦ existsUnique_specializes_isRankLeOne v
+    (isAnalyticPoint_of_isTateRing v.val)
   let s := Setoid.ker m
   let q : spa Aplus → Quotient s := Quotient.mk'
   have heq (a b : spa Aplus) : q a = q b ↔ m a = m b :=
@@ -86,7 +52,7 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
     apply isOpen_coinduced.mpr
     apply isOpen_iff_forall_mem_open.mpr
     intro a ha
-    obtain ⟨N, hN, han, hnU⟩ := exists_mem_spaRationalFamily_closure_subset (hm a).2 hU
+    obtain ⟨N, hN, han, hnU⟩ := (hm a).2.exists_mem_spaRationalFamily_closure_subset hU
       fun b hb ↦ ha (Set.mem_singleton_iff.mpr ((hfibre a b).mpr
         (specializes_iff_mem_closure.mpr hb)))
     have ho := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hN
@@ -102,7 +68,7 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
         (isAnalyticPoint_of_isTateRing _) (hm b).2))
     obtain ⟨N, hN, han, hbn⟩ := exists_mem_spaRationalFamily_notMem_closure (hm a).2 hn
     have ho := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hN
-    obtain ⟨M, hM, ham, hmN⟩ := exists_mem_spaRationalFamily_closure_subset (hm a).2 ho han
+    obtain ⟨M, hM, ham, hmN⟩ := (hm a).2.exists_mem_spaRationalFamily_closure_subset ho han
     refine ⟨Set.kernImage q M, Set.kernImage q (closure M)ᶜ,
       hk ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hM),
       hk isClosed_closure.isOpen_compl, fun c hc ↦ ham (specializes_iff_mem_closure.mp
