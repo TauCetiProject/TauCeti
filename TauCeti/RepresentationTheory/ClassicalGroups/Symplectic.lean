@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.RepresentationTheory.InvariantForm
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.SymplecticGroup
 
@@ -52,7 +52,8 @@ Over a commutative ring, the standard character is the trace of the matrix index
 * `TauCeti.exists_eq_smul_stdSymplecticBilinForm` and
   `TauCeti.invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm`:
   over a commutative ring, every `Sp₂ₙ(k)`-invariant bilinear form is a multiple of the standard
-  one. Invariance under the symplectic transvections already forces this.
+  one. For the criterion using just the symplectic transvections, see
+  `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`.
 
 ## References
 
@@ -328,38 +329,23 @@ theorem char_stdSymplecticDualRep (g : Matrix.symplecticGroup (Fin n) k) :
 
 /-- **The invariant bilinear forms of the symplectic group.** Over a commutative ring, a bilinear
 form on `k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the
-standard symplectic form `ω`. Invariance under the transvections `z ↦ z + ω(v, z) v` suffices. -/
+standard symplectic form `ω`. For invariance under just the transvections `z ↦ z + ω(v, z) v`,
+see `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`. -/
 theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k)}
     (hB : Representation.IsInvariantForm (stdSymplecticRep k n) B) :
     ∃ c : k, B = c • stdSymplecticBilinForm k n := by
-  let ω := stdSymplecticBilinForm k n
-  have hω : ω.IsAlt := isAlt_stdSymplecticBilinForm k n
-  have hrow {v y : (Fin n ⊕ Fin n) → k} (hy : ω v y = 1) :
-      B v = -B y v • ω v := by
-    let τ := LinearMap.transvection (ω v) v
-    have hmem : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
-      (toMatrix'_mem_symplecticGroup_iff k n).mpr
-        (by simpa only [one_smul] using hω.isIsometry_transvection v 1)
-    have hτ : BilinForm.IsIsometry B τ := by
-      simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using
-        hB.isIsometry ⟨_, hmem⟩
-    -- The transvection sends `y - v` to `y`.
-    have hy' : ω v (y - v) = 1 := by rw [map_sub, hy, hω.self_eq_zero, sub_zero]
-    simpa only [LinearMap.transvection.apply, hy', one_smul, sub_add_cancel] using
-      hτ.smul_apply_eq_smul_of_transvection (y - v)
-  let b := Pi.basisFun k (Fin n ⊕ Fin n)
-  rcases isEmpty_or_nonempty (Fin n ⊕ Fin n) with h | ⟨⟨j⟩⟩
-  · exact ⟨0, b.ext fun i => isEmptyElim i⟩
-  -- One vector pairs to `1` with every basis vector, so all the rows have the same scalar.
-  obtain ⟨x, hdual⟩ := (stdSymplecticRepToDual k n).surjective b.sumCoords
-  have hx (i) : ω x (b i) = 1 := by
-    simpa only [stdSymplecticRepToDual_apply, b.sumCoords_self_apply] using
-      LinearMap.congr_fun hdual (b i)
-  have hc (i) : B x (b i) = -B (b j) x := by
-    rw [hrow (hx j), LinearMap.smul_apply, hx, smul_eq_mul, mul_one]
-  refine ⟨-B (b j) x, b.ext fun i => ?_⟩
-  have hi : ω (b i) (-x) = 1 := by rw [map_neg, hω.neg_eq, hx]
-  rw [hrow hi, LinearMap.map_neg₂, neg_neg, hc, LinearMap.smul_apply]
+  have hsurj : Function.Surjective (stdSymplecticBilinForm k n) := by
+    intro f
+    obtain ⟨x, rfl⟩ := (stdSymplecticRepToDual k n).surjective f
+    exact ⟨x, LinearMap.ext fun y => (stdSymplecticRepToDual_apply k n x y).symm⟩
+  have hω := isAlt_stdSymplecticBilinForm k n
+  refine (hω.forall_isIsometry_transvection_iff_of_surjective hsurj).mp fun v => ?_
+  let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
+  have hmem : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr
+      (by simpa only [one_smul] using hω.isIsometry_transvection v 1)
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using
+    hB.isIsometry ⟨_, hmem⟩
 
 /-- Over any commutative ring the standard symplectic form spans the `Sp₂ₙ(k)`-invariant bilinear
 forms on `k^(2n)`. For `n = 0` both submodules are zero. -/

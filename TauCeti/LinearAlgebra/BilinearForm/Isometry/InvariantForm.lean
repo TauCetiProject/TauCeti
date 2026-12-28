@@ -16,11 +16,10 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 For an alternating bilinear form `ω` and a vector `v`, the transvection `x ↦ x + ω v x • v`
 (Mathlib's `LinearMap.transvection (ω v) v`) preserves `ω`
-(`LinearMap.BilinForm.IsAlt.isIsometry_transvection`). When `ω` is left-separating over a field,
-these transvections already pin down `ω` up to a scalar: every bilinear form they preserve is a
-multiple of `ω` (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`).
-In particular, the invariant bilinear forms of a symplectic group on its standard representation
-are spanned by the symplectic form; this span is a line when the representation is nonzero.
+(`LinearMap.BilinForm.IsAlt.isIsometry_transvection`). Over a commutative ring, if `ω` maps a
+free module onto its dual, the bilinear forms preserved by all these transvections are exactly
+the multiples of `ω`. Over a field, the forward implication only requires that `ω` be
+left-separating, without alternation or a dimension bound.
 
 ## Main results
 
@@ -28,11 +27,14 @@ are spanned by the symplectic form; this span is a line when the representation 
   if `T = LinearMap.transvection f v` preserves `B`, then `f x • B v = -B (T x) v • f`.
 * `LinearMap.BilinForm.IsAlt.isIsometry_transvection`: the transvections
   `x ↦ x + (r * ω v x) • v` are isometries of an alternating form `ω`.
+* `LinearMap.BilinForm.IsAlt.forall_isIsometry_transvection_iff_of_surjective`: if `ω` maps a
+  free module onto its dual, invariance under the transvections with `r = 1` characterizes
+  scalar multiples of `ω`.
 * `LinearMap.BilinForm.exists_eq_smul_of_isIsometry_transvection`: conversely, over a field, a
   transvection `x ↦ x + f x • u` preserving a bilinear form `ω` with `ω u ≠ 0` has
   `f = r • ω u` for some scalar `r`.
-* `LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`: a bilinear form
-  preserved by all of them is a scalar multiple of `ω`, when `ω` is left-separating.
+* `LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`: over a field, a
+  bilinear form preserved by all of them is a scalar multiple of `ω` when `ω` is left-separating.
 
 ## References
 
@@ -68,6 +70,38 @@ theorem IsAlt.isIsometry_transvection {R M : Type*} [CommRing R] [AddCommGroup M
   simp only [LinearMap.transvection.apply, map_add, map_smul, LinearMap.add_apply,
     LinearMap.smul_apply, hω.self_eq_zero, smul_eq_mul, ← hxv]
   ring
+
+/-- Let `ω` be an alternating form on a free module over a commutative ring such that
+`v ↦ ω v` is onto the dual. The transvections `z ↦ z + ω v z • v` preserve a bilinear form `B`
+exactly when `B` is a scalar multiple of `ω`. -/
+theorem IsAlt.forall_isIsometry_transvection_iff_of_surjective {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [Module.Free R M] {ω B : LinearMap.BilinForm R M}
+    (hω : ω.IsAlt) (hsurj : Function.Surjective ω) :
+    (∀ v, IsIsometry B (LinearMap.transvection (ω v) v)) ↔ ∃ c : R, B = c • ω := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  constructor
+  · intro hB
+    have hrow {v y : M} (hy : ω v y = 1) : B v = -B y v • ω v := by
+      -- The transvection sends `y - v` to `y`.
+      have hy' : ω v (y - v) = 1 := by rw [map_sub, hy, hω.self_eq_zero, sub_zero]
+      simpa only [LinearMap.transvection.apply, hy', one_smul, sub_add_cancel] using
+        (hB v).smul_apply_eq_smul_of_transvection (y - v)
+    obtain ⟨⟨ι, b⟩⟩ := Module.Free.exists_basis R M
+    rcases isEmpty_or_nonempty ι with h | ⟨⟨j⟩⟩
+    · exact ⟨0, b.ext fun i => isEmptyElim i⟩
+    -- One vector pairs to `1` with every basis vector, so all the rows have the same scalar.
+    obtain ⟨x, hdual⟩ := hsurj b.sumCoords
+    have hx (i) : ω x (b i) = 1 := by rw [hdual, b.sumCoords_self_apply]
+    have hc (i) : B x (b i) = -B (b j) x := by
+      rw [hrow (hx j), LinearMap.smul_apply, hx, smul_eq_mul, mul_one]
+    refine ⟨-B (b j) x, b.ext fun i => ?_⟩
+    have hi : ω (b i) (-x) = 1 := by rw [map_neg, hω.neg_eq, hx]
+    rw [hrow hi, LinearMap.map_neg₂, neg_neg, hc, LinearMap.smul_apply]
+  · rintro ⟨c, rfl⟩ v
+    have hv : IsIsometry ω (LinearMap.transvection (ω v) v) := by
+      simpa only [one_smul] using hω.isIsometry_transvection v 1
+    refine isIsometry_iff.mpr fun x y => ?_
+    simp only [LinearMap.smul_apply, hv.apply x y]
 
 /-- **Isometric transvections are symplectic.** Over a field, if the transvection
 `x ↦ x + f x • u` preserves a bilinear form `ω` and `ω u ≠ 0`, then `f = r • ω u` for some
