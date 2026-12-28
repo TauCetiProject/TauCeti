@@ -436,6 +436,14 @@ theorem trivializationAt_apply_snd (i : M)
     VectorBundleCore.localTriv_apply, jetBundleCore_indexAt, jetBundleCore_indexAt,
     jetBundleCore_coordChange]
 
+/-- The preferred trivialization of `JᵣV` at the base point of an `r`-jet is the identity on its
+fibre. -/
+theorem trivializationAt_self_apply_snd
+    (p : TotalSpace (SymmetricJet 𝕜 E F r) (JetBundle I F V r)) :
+    (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) p.proj p).2 = p.snd :=
+  (trivializationAt_apply_snd p.proj p).trans
+    (coordChange_self_apply (FirstJetBundle.mem_baseSet_self (H := H) F V p.proj) p.snd)
+
 /-- The base set of the preferred trivialization of `JᵣV` at `i` is the first-jet chart domain at
 `i`. -/
 @[simp]

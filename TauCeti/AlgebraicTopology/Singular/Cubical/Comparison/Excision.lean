@@ -59,6 +59,8 @@ of `TauCeti.AlgebraicTopology.Singular.Excision`.
   prescribed boundary.
 * `TopPair.exists_sub_eq_boundary_add_map`: such chains are unique up to boundaries and cycles of
   the subspace.
+* `TopPair.d_eq_zero_of_map_eq_boundary`: a chain of the subspace whose image in the ambient space
+  is a boundary is a cycle.
 * `TopPair.IsCubicalRepresentative.cubicalHomologyδ_eq`: the connecting morphism sends the class
   of a relative cycle to the class of its boundary, read in the subspace.
 * `TopPair.cubicalHomologyδ_homologyπ_cubicalCycleOfCube`: the connecting morphism sends the class
@@ -287,6 +289,23 @@ theorem exists_boundary_eq_of_singularHomologyδ_eq (m : ℕ)
   exact ModuleCat.comp_apply _ _ _
 
 /-! ### The connecting morphism of a relative cube -/
+
+variable {k P} in
+/-- A chain `w` of the subspace whose image in the ambient space is the boundary of a chain `s` is a
+cycle. -/
+theorem d_eq_zero_of_map_eq_boundary {n : ℕ} {w : NormalizedCubicalChain P.snd k n}
+    {s : NormalizedCubicalChain P.fst k (n + 1)}
+    (h : NormalizedCubicalChain.map k P.map.hom n w =
+      NormalizedCubicalChain.boundary P.fst k n s) :
+    ((normalizedCubicalChainComplex k).obj P.snd).d n (n - 1) w = 0 := by
+  cases n with
+  | zero => rw [HomologicalComplex.shape _ _ _ (by simp)]; rfl
+  | succ m =>
+    refine (normalizedCubicalChainComplex_obj_d_apply P.snd m w).trans
+      (NormalizedCubicalChain.map_injective k _ P.isEmbedding_map.injective m ?_)
+    rw [NormalizedCubicalChain.map_boundary_apply, h]
+    exact (LinearMap.congr_fun (NormalizedCubicalChain.boundary_boundary k m) s).trans
+      (LinearMap.map_zero _).symm
 
 variable {k P} in
 /-- **The connecting morphism on a representative.** If a chain `s` of `X` represents a relative

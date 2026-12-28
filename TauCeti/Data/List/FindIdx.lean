@@ -20,7 +20,8 @@ occurrence of the entry at an index is not after this index (`List.idxOf_getElem
 entries of a list are pairwise related, then a member occurs before every other element that is not
 related to it (`List.Pairwise.idxOf_lt_idxOf`). If at most one entry of a list satisfies a
 predicate, then the first index whose entry satisfies it is the only one. For instance, in a list
-of pairwise disjoint rows, the first row containing an entry is the only one.
+of pairwise disjoint rows, the first row containing an entry is the only one
+(`List.mem_getD_iff_findIdx?_eq_some`).
 -/
 
 public section
@@ -117,5 +118,12 @@ theorem apply_getD_iff_findIdx?_eq_some {l : List α} {p : α → Bool} {d : α}
       pairwise_iff_getElem.mp h j i (Nat.lt_trans hj hi) hi hj hpj hp⟩
   · rintro ⟨hi, hp, -⟩
     rwa [getD_eq_getElem l d hi]
+
+/-- In a list of pairwise disjoint rows, the entry `a` lies in row `i` exactly when row `i` is the
+first row containing it. Rows beyond the last one are read as empty. -/
+theorem mem_getD_iff_findIdx?_eq_some {rows : List (List α)} (h : rows.Pairwise Disjoint) {a : α}
+    {i : ℕ} : a ∈ rows.getD i [] ↔ rows.findIdx? (fun row => a ∈ row) = some i := by
+  simpa using apply_getD_iff_findIdx?_eq_some (p := fun row => decide (a ∈ row)) (d := [])
+    (h.imp fun h => by simpa using @h a) (by simp) (i := i)
 
 end List
