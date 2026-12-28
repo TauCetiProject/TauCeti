@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Half
 
 /-!
@@ -49,16 +50,15 @@ variable (D) in
 /-- The semilinear map `ψ ⊗ ψ` of `U ⊗ U`, where `ψ` is Lusztig's bar involution of `U`, for
 `q ≠ 0` and an involution `σ` of the field with `σ q = q⁻¹`. -/
 noncomputable def tensorBar : U ⊗[K] U →ₛₗ[σ] U ⊗[K] U :=
-  let ψ : U →ₛₗ[σ] U :=
-    { toFun := lusztigBar D hq hσ hσ₂
-      map_add' := map_add _
-      map_smul' := lusztigBar_smul D hq hσ hσ₂ }
+  let ψ : U →ₛₗ[σ] U := (lusztigBar D hq hσ hσ₂).toRingHom.toSemilinearMapOfAlgebra
+    (lusztigBar_algebraMap D hq hσ hσ₂)
   TensorProduct.map ψ ψ
 
 /-- `(ψ ⊗ ψ) (x ⊗ y) = ψ x ⊗ ψ y`. -/
 @[simp]
 theorem tensorBar_tmul (x y : U) : tensorBar D hq hσ hσ₂ (x ⊗ₜ[K] y) =
-    lusztigBar D hq hσ hσ₂ x ⊗ₜ[K] lusztigBar D hq hσ hσ₂ y := (rfl)
+    lusztigBar D hq hσ hσ₂ x ⊗ₜ[K] lusztigBar D hq hσ hσ₂ y := by
+  simp [tensorBar]
 
 /-- `ψ ⊗ ψ` preserves `1`. -/
 @[simp]
