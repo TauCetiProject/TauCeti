@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -302,6 +303,18 @@ theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶
     B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
   rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
   exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+
+/-- Surjectivity on generic fibers makes the generic stalk of the cokernel trivial. -/
+theorem subsingleton_generic_stalk_cokernel {A B : FiniteLocallyFreeSheaf X} (φ : A ⟶ B)
+    (hφ : Function.Surjective ((genericFiber X).map φ).hom) :
+    Subsingleton ((cokernel φ.hom).presheaf.stalk (genericPoint X)) := by
+  apply φ.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ
+  intro v
+  obtain ⟨w, hw⟩ := hφ (B.genericStalkEquiv v)
+  obtain ⟨m, hm⟩ := A.genericStalkEquiv.surjective w
+  refine ⟨m, B.genericStalkEquiv.injective ?_⟩
+  rw [genericStalkEquiv_apply, stalkToGenericFiber_naturality, ← genericStalkEquiv_apply, hm]
+  exact hw
 
 /-- Every generic vector is represented by a section on some nonempty open. -/
 theorem exists_sectionsToGenericFiber (v : ((genericFiber X).obj E).obj) :
