@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Homogeneous bases of homogeneous subspaces
@@ -114,14 +115,11 @@ noncomputable def collectedBasisEquiv (hA : IsInternal A) :
     (∀ i, Module.Basis (α i) R (A i)) ≃
       {b : Module.Basis (Σ i, α i) R M // ∀ x, b x ∈ A x.1} where
   toFun v := ⟨hA.collectedBasis v, hA.collectedBasis_mem v⟩
-  invFun b i := .mk (v := fun j ↦ ⟨b.val ⟨i, j⟩, b.property ⟨i, j⟩⟩)
-    (.of_comp (A i).subtype (b.val.linearIndependent.comp _ sigma_mk_injective)) (by
-      let := hA.chooseDecomposition
-      rw [← Submodule.map_le_map_iff_of_injective (A i).injective_subtype, Submodule.map_span,
-        Submodule.map_subtype_top]
-      refine (b.val.eq_span_image_fiber_of_mem b.property i).le.trans (Submodule.span_mono ?_)
-      rintro _ ⟨⟨i, j⟩, rfl, rfl⟩
-      exact ⟨_, ⟨j, rfl⟩, rfl⟩)
+  invFun b i :=
+    let := hA.chooseDecomposition
+    ((b.val.spanImageFiber Sigma.fst i).map
+      (LinearEquiv.ofEq _ _ (b.val.eq_span_image_fiber_of_mem b.property i).symm)).reindex
+        (Equiv.sigmaSubtype i)
   left_inv v := by ext i j; simp
   right_inv b := by ext x; simp
 
