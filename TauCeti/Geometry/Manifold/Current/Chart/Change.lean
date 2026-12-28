@@ -66,26 +66,33 @@ theorem toChart_comp_monoCLM_eq_comp_pullbackCLM (T : Current I M k)
     toChart y T ∘L (TestFunction.monoCLM ℝ : 𝓓(Ω₂, A) →L[ℝ] _) =
       (toChart x T ∘L (TestFunction.monoCLM ℝ : 𝓓(Ω₁, A) →L[ℝ] _)) ∘L
         TestFunction.pullbackCLM (extChartAt I y ∘ (extChartAt I x).symm)
-          (contDiffOn_extChartAt_comp_symm h₁ h₂ h)
-          fun _ ↦ isCompact_inter_preimage_extChartAt_comp_symm h₁ h₂ h := by
+          ((contDiffOn_ext_coord_change y x).mono (subset_extChartAt_symm_trans_source
+            (le_extChartTargetOpens_iff.1 h₁) (le_extChartTargetOpens_iff.1 h₂) h))
+          fun _ ↦ isCompact_inter_preimage_extChartAt_comp_symm
+            (le_extChartTargetOpens_iff.1 h₁) (le_extChartTargetOpens_iff.1 h₂) h := by
   ext φ
   simp only [ContinuousLinearMap.comp_apply, toChart_apply]
   congr 1
   refine TestForm.formEquiv.injective (BundleTest.ext fun p ↦ ?_)
   by_cases hp : p ∈ (extChartAt I x).symm '' Ω₁
   · obtain ⟨z, hz, rfl⟩ := hp
-    have hs := subset_extChartAt_symm_trans_source h₁ h₂ h hz
+    have hs := subset_extChartAt_symm_trans_source (le_extChartTargetOpens_iff.1 h₁)
+      (le_extChartTargetOpens_iff.1 h₂) h hz
+    have hd := (contDiffAt_ext_coord_change (I := I) (n := ∞) y x hs).differentiableAt (by simp)
     have hzt := mem_extChartTargetOpens.1 (h₁ hz)
     rw [PartialEquiv.trans_source] at hs
     have hzx := (extChartAt I x).map_target hzt
-    have hd := (contDiffAt_ext_coord_change (I := I) (n := ∞) y x
-      (subset_extChartAt_symm_trans_source h₁ h₂ h hz)).differentiableAt (by simp)
     have hchain := mfderiv_eq_fderiv_comp_mfderiv_extChartAt (f := extChartAt I y) hzx
       (by rwa [(extChartAt I x).right_inv hzt])
     rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem y _ hs.2,
       TestForm.formEquiv_chartExtendCLM_apply_of_mem x _ hzx, hchain,
       (extChartAt I x).right_inv hzt, TestFunction.coe_monoCLM_of_le le_rfl h₁,
       TestFunction.coe_monoCLM_of_le le_rfl h₂, TestFunction.pullbackCLM_apply_of_mem _ hz]
+    -- Both sides are `φ` at the image of `z`, pulled back along the derivative of the chart at `x`
+    -- followed by that of the transition map: once in one step, once in two. These agree
+    -- definitionally, as do `(extChartAt I y ∘ (extChartAt I x).symm) z` and
+    -- `extChartAt I y ((extChartAt I x).symm z)`. The tangent spaces, which are `E` only by
+    -- unfolding, prevent rewriting with `ContinuousAlternatingMap.compContinuousLinearMap_apply`.
     rfl
   · rw [TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem x h₁ _ hp,
       TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem y h₂ _ (h ▸ hp)]
@@ -109,7 +116,7 @@ variable (Ω : Opens E)
 chart is the Euclidean current on `Ω` it corresponds to. -/
 theorem toChart_comp_monoCLM_eq_euclideanEquiv [Nonempty Ω] (T : Current 𝓘(ℝ, E) Ω k) (x : Ω) :
     toChart x T ∘L (TestFunction.monoCLM ℝ : 𝓓(Ω, A) →L[ℝ] _) = euclideanEquiv Ω k T := by
-  have hΩ : Ω ≤ extChartTargetOpens 𝓘(ℝ, E) x := (extChartTargetOpens_opens_model_space Ω x).ge
+  have hΩ : Ω ≤ extChartTargetOpens 𝓘(ℝ, E) x := (Ω.extChartTargetOpens_opens_model_space x).ge
   ext φ
   rw [ContinuousLinearMap.comp_apply, toChart_apply, euclideanEquiv_apply]
   congr 1

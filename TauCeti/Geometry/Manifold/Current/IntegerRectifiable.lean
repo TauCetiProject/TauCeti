@@ -98,25 +98,19 @@ private theorem exists_isIntegerRectifiable_comp_monoCLM {x y : M} {Ω : Opens E
     (hzΩ : (extChartAt I y).symm z ∈ (extChartAt I x).symm '' Ω) :
     ∃ W : Opens E, z ∈ W ∧ W ≤ extChartTargetOpens I y ∧ Distribution.IsIntegerRectifiable
       (Current.toChart y T ∘L (TestFunction.monoCLM ℝ : 𝓓(W, A) →L[ℝ] _)) := by
-  have hΩx : (Ω : Set E) ⊆ (extChartAt I x).target := fun w hw ↦ mem_extChartTargetOpens.1 (hΩ hw)
+  have hΩx : (Ω : Set E) ⊆ (extChartAt I x).target := le_extChartTargetOpens_iff.1 hΩ
   -- `O` is the common part of the manifold; `U` and `W` are its images in the two charts.
   let O : Set M := (extChartAt I x).symm '' Ω ∩ (extChartAt I y).source
   have hO : IsOpen O := by
     refine IsOpen.inter ?_ (isOpen_extChartAt_source y)
     rw [(extChartAt I x).symm_image_eq_source_inter_preimage hΩx]
-    exact (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x) Ω.isOpen
+    exact isOpen_extChartAt_preimage' x Ω.isOpen
   let c (p : M) : Opens E := ⟨(extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O,
     isOpen_extChartAt_target_inter_preimage hO p⟩
   have hc (p : M) : c p ≤ extChartTargetOpens I p := fun w hw ↦ mem_extChartTargetOpens.2 hw.1
   have himage (p : M) (hp : O ⊆ (extChartAt I p).source) : (extChartAt I p).symm '' c p = O := by
-    ext q
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      exact hw.2
-    · intro hq
-      have hq' := (extChartAt I p).left_inv (hp hq)
-      exact ⟨extChartAt I p q, ⟨(extChartAt I p).map_source (hp hq), by
-        rwa [mem_preimage, hq']⟩, hq'⟩
+    rw [Opens.coe_mk, image_inter_preimage, (extChartAt I p).symm_image_target_eq_source,
+      inter_eq_right.2 hp]
   have hOx : O ⊆ (extChartAt I x).source := by
     rintro _ ⟨⟨w, hw, rfl⟩, -⟩
     exact (extChartAt I x).map_target (hΩx hw)
@@ -243,12 +237,12 @@ current is integer-rectifiable exactly when the Euclidean current on `Ω` it cor
 theorem isIntegerRectifiable_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
     Distribution.IsIntegerRectifiable (euclideanEquiv Ω k T) ↔ IsIntegerRectifiable T := by
   refine ⟨fun h ↦ isIntegerRectifiable_iff_forall_exists.2 fun p ↦ ?_, fun h ↦ ?_⟩
-  · refine ⟨p, Ω, (extChartTargetOpens_opens_model_space Ω p).ge, ⟨p, p.property, ?_⟩, ?_⟩
+  · refine ⟨p, Ω, (Ω.extChartTargetOpens_opens_model_space p).ge, ⟨p, p.property, ?_⟩, ?_⟩
     · exact Ω.extChartAt_opens_model_space_symm_apply p p.property
     · rwa [toChart_comp_monoCLM_eq_euclideanEquiv]
   · obtain ⟨p⟩ := ‹Nonempty Ω›
     rw [← toChart_comp_monoCLM_eq_euclideanEquiv Ω T p]
-    exact (h p).comp_monoCLM (extChartTargetOpens_opens_model_space Ω p).ge
+    exact (h p).comp_monoCLM (Ω.extChartTargetOpens_opens_model_space p).ge
 
 end Euclidean
 

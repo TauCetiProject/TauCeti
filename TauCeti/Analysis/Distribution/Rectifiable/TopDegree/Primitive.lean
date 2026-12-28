@@ -15,9 +15,8 @@ import TauCeti.Analysis.Distribution.Rectifiable.SimplexPushforward
 
 A positive-dimensional affine cycle in a simplex has an integral simplicial cone. After a
 Lipschitz parametrization into a Euclidean space of one higher dimension, its cone has integer
-multiplicity by the signed fibre-count formula for top-dimensional simplices. Such a
-Lipschitz-parametrized affine cycle has a compactly supported integral primitive exactly when
-it is integer rectifiable.
+multiplicity, since Lipschitz images of integral affine chains are integer rectifiable. It is a
+compactly supported integral current whose boundary is the parametrized cycle.
 
 ## References
 
@@ -31,20 +30,21 @@ open scoped Distributions ENNReal NNReal Topology
 
 namespace TauCeti.AffineChain
 
-variable {k m n : ℕ}
+variable {k m : ℕ}
 
 local notation "D[" p "]" => EuclideanSpace ℝ (Fin p)
 local notation "B[" p "]" => StdSimplex ℝ (Fin (p + 1))
 local notation "C[" p ", " q "]" => (Fin (p + 1) → B[q]) →₀ ℤ
 local notation "Cur[" p ", " q "]" => 𝓓((⊤ : Opens D[q]), D[q] [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ
 
-/-- A Lipschitz image of an integral affine chain of top target dimension is integer rectifiable.
-The map only needs to be Lipschitz on the parameter simplex. -/
-theorem isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top
-    {Ω' : Opens D[n]}
-    (c : C[n, m]) {g : D[m] → D[n]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m)) :
-    IsIntegerRectifiable (lipschitzPushforward (coordinateCurrent n m c) g :
-      𝓓(Ω', D[n] [⋀^Fin n]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+/-- A Lipschitz image of an integral affine chain is integer rectifiable, in every dimension and
+codimension. The map only needs to be Lipschitz on the parameter simplex. -/
+theorem isIntegerRectifiable_lipschitzPushforward_coordinateCurrent
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [MeasurableSpace V] [BorelSpace V] {Ω' : Opens V}
+    (c : C[k, m]) {g : D[m] → V} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m)) :
+    IsIntegerRectifiable (lipschitzPushforward (coordinateCurrent k m c) g :
+      𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
   obtain ⟨f, hf, heq⟩ := hg.extend_finite_dimension
   rw [lipschitzPushforward_congr (heq.mono (dsupport_coordinateCurrent_subset c))]
   induction c using Finsupp.induction_linear with
@@ -82,7 +82,7 @@ theorem exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCur
       (isNormal_coordinateCurrent c') (isCompact_dsupport_coordinateCurrent c') (subset_univ _)
       hf.lipschitzOnWith univ_mem
   refine ⟨lipschitzPushforward P f,
-    isIntegerRectifiable_lipschitzPushforward_coordinateCurrent_top c' hf.lipschitzOnWith,
+    isIntegerRectifiable_lipschitzPushforward_coordinateCurrent c' hf.lipschitzOnWith,
     ((isCompact_dsupport_coordinateCurrent c').image hf.continuous).of_isClosed_subset
       isClosed_dsupport hsub, hsub.trans ?_, ?_⟩
   · rw [image_congr heq]
@@ -112,40 +112,36 @@ theorem cone_lipschitzPushforward_coordinateCurrent_spec
   exact heq.symm ▸ ⟨hQR, hQK, hQS, hQT⟩
 
 /-- The cone from any vertex of a Lipschitz image of a positive-dimensional affine cycle of
-codimension one is a compactly supported integral current if and only if the image current is
-integer rectifiable. -/
-theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinateCurrent_iff
+codimension one is a compactly supported integral current. -/
+theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinateCurrent
     (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
     {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
     (p : D[k + 2]) :
-    IsCompactlySupportedIntegralCurrent (Distribution.cone p T) ↔ IsIntegerRectifiable T := by
+    IsCompactlySupportedIntegralCurrent (Distribution.cone p T) := by
   obtain ⟨hQR, hQK, -, hQT⟩ :=
     cone_lipschitzPushforward_coordinateCurrent_spec c hc hg hT p
-  refine ⟨fun hQ ↦ hQT ▸ hQ.isLocallyIntegral.comp_extDerivCLM.isIntegerRectifiable, ?_⟩
-  intro hR
+  have hR : IsIntegerRectifiable T :=
+    hT ▸ isIntegerRectifiable_lipschitzPushforward_coordinateCurrent c hg
   exact (isLocallyIntegral_succ_iff.mpr ⟨hQR, hQT.symm ▸ hR⟩).isCompactlySupportedIntegralCurrent
     hQK (subset_univ _)
 
 /-- The restriction to an open set of a codimension-one Lipschitz-parametrized affine cycle of
-positive dimension has a locally integral primitive on that open set if and only if it is
-integer rectifiable there. -/
-theorem exists_isLocallyIntegral_primitive_lipschitzPushforward_coordinateCurrent_comp_monoCLM_iff
+positive dimension has a locally integral primitive on that open set. -/
+theorem exists_isLocallyIntegral_primitive_lipschitzPushforward_coordinateCurrent_comp_monoCLM
     {Ω : Opens D[k + 2]} (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
     {T : 𝓓(Ω, D[k + 2] [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hT : T = (lipschitzPushforward (coordinateCurrent (k + 1) m c) g :
       Cur[k + 1, k + 2]) ∘L monoCLM ℝ) :
-    (∃ Q : 𝓓(Ω, D[k + 2] [⋀^Fin (k + 2)]→L[ℝ] ℝ) →L[ℝ] ℝ,
-      IsLocallyIntegral Q ∧ Q ∘L extDerivCLM = T) ↔ IsIntegerRectifiable T := by
-  constructor
-  · rintro ⟨Q, hQ, rfl⟩
-    exact hQ.comp_extDerivCLM.isIntegerRectifiable
-  intro hR
+    ∃ Q : 𝓓(Ω, D[k + 2] [⋀^Fin (k + 2)]→L[ℝ] ℝ) →L[ℝ] ℝ,
+      IsLocallyIntegral Q ∧ Q ∘L extDerivCLM = T := by
   obtain ⟨Q, hQR, -, -, hQT⟩ :=
     exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
   have hd : (Q ∘L monoCLM ℝ) ∘L extDerivCLM = T := by
     rw [ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM, hQT, ← hT]
+  have hR : IsIntegerRectifiable T :=
+    hT ▸ (isIntegerRectifiable_lipschitzPushforward_coordinateCurrent c hg).comp_monoCLM le_top
   exact ⟨Q ∘L monoCLM ℝ, isLocallyIntegral_succ_iff.mpr ⟨hQR.comp_monoCLM le_top, hd.symm ▸ hR⟩, hd⟩
 
 end TauCeti.AffineChain

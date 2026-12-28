@@ -50,10 +50,9 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
 * `TauCeti.extChartAtDiffeomorph`: on a boundaryless model, the extended chart at a point as a
   native `C^n` diffeomorphism from `TauCeti.chartSourceOpens` onto `TauCeti.extChartTargetOpens`,
   the open target of the chart in the model vector space.
-* `TauCeti.contDiffOn_extChartAt_comp_symm`,
-  `TauCeti.isCompact_inter_preimage_extChartAt_comp_symm`: on a boundaryless model, the transition
-  map between two preferred charts is `C^n` and proper between open sets of the model vector space
-  corresponding to the same subset of the manifold.
+* `TauCeti.isCompact_inter_preimage_extChartAt_comp_symm`: the transition map between two preferred
+  charts is proper between sets of the model vector space corresponding to the same subset of the
+  manifold.
 * `TauCeti.isOpenEmbedding_extChartAt_symm`: on a boundaryless model, the inverse extended chart is
   an open embedding of `TauCeti.extChartTargetOpens` into the manifold.
 * `TauCeti.extChartAtRestrictDiffeomorph`: the extended chart at a point, restricted to the
@@ -464,10 +463,16 @@ theorem mem_extChartTargetOpens [I.Boundaryless] {x : M} {z : E} :
     z ∈ extChartTargetOpens I x ↔ z ∈ (extChartAt I x).target :=
   Iff.rfl
 
+/-- An open set lies in the target of the preferred chart at `x`, as an open set, exactly when it
+does as a set. -/
+theorem le_extChartTargetOpens_iff [I.Boundaryless] {x : M} {Ω : Opens E} :
+    Ω ≤ extChartTargetOpens I x ↔ (Ω : Set E) ⊆ (extChartAt I x).target := by
+  rw [← SetLike.coe_subset_coe, coe_extChartTargetOpens]
+
 /-- On an open subset of the model space the target of every preferred chart is the open subset. -/
-theorem extChartTargetOpens_opens_model_space (Ω : Opens E) (x : Ω) :
+theorem _root_.TopologicalSpace.Opens.extChartTargetOpens_opens_model_space (Ω : Opens E) (x : Ω) :
     extChartTargetOpens 𝓘(𝕜, E) x = Ω :=
-  Opens.ext ((coe_extChartTargetOpens x).trans (Opens.extChartAt_opens_target Ω x))
+  Opens.ext ((coe_extChartTargetOpens x).trans (Ω.extChartAt_opens_target x))
 
 variable (n) in
 /-- On a boundaryless model, the extended chart at `x` is a native `C^n` diffeomorphism from the
@@ -562,45 +567,32 @@ open scoped Topology
 
 section Transition
 
-variable [I.Boundaryless] {x y : M} {Ω₁ Ω₂ : Opens E}
+variable {x y : M} {s₁ s₂ : Set E}
 
-/-- If `Ω₁` and `Ω₂` correspond to the same subset of the manifold in the charts at `x` and `y`,
-then `Ω₁` lies in the domain of the transition map. -/
-theorem subset_extChartAt_symm_trans_source (h₁ : Ω₁ ≤ extChartTargetOpens I x)
-    (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
-    (Ω₁ : Set E) ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source := fun z hz ↦ by
+/-- If `s₁` and `s₂` correspond to the same subset of the manifold in the charts at `x` and `y`,
+then `s₁` lies in the domain of the transition map. -/
+theorem subset_extChartAt_symm_trans_source (h₁ : s₁ ⊆ (extChartAt I x).target)
+    (h₂ : s₂ ⊆ (extChartAt I y).target)
+    (h : (extChartAt I x).symm '' s₁ = (extChartAt I y).symm '' s₂) :
+    s₁ ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source := fun z hz ↦ by
   obtain ⟨w, hw, hwz⟩ := h.subset (mem_image_of_mem _ hz)
   rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-  exact ⟨mem_extChartTargetOpens.1 (h₁ hz),
-    mem_preimage.2 (hwz ▸ (extChartAt I y).map_target (mem_extChartTargetOpens.1 (h₂ hw)))⟩
+  exact ⟨h₁ hz, mem_preimage.2 (hwz ▸ (extChartAt I y).map_target (h₂ hw))⟩
 
-/-- The transition map between two preferred charts is `C^n` on every open set in its domain. -/
-theorem contDiffOn_extChartAt_comp_symm [IsManifold I n M]
-    (h₁ : Ω₁ ≤ extChartTargetOpens I x) (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
-    ContDiffOn 𝕜 n (extChartAt I y ∘ (extChartAt I x).symm) Ω₁ :=
-  (contDiffOn_ext_coord_change y x).mono (subset_extChartAt_symm_trans_source h₁ h₂ h)
-
-/-- The transition map is proper between open sets corresponding to the same subset of the
-manifold. -/
+/-- The transition map is proper between sets corresponding to the same subset of the manifold. -/
 theorem isCompact_inter_preimage_extChartAt_comp_symm
-    (h₁ : Ω₁ ≤ extChartTargetOpens I x) (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) {K : Set E} (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω₂) :
-    IsCompact ((Ω₁ : Set E) ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K) := by
+    (h₁ : s₁ ⊆ (extChartAt I x).target) (h₂ : s₂ ⊆ (extChartAt I y).target)
+    (h : (extChartAt I x).symm '' s₁ = (extChartAt I y).symm '' s₂) {K : Set E} (hK : IsCompact K)
+    (hKs : K ⊆ s₂) :
+    IsCompact (s₁ ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K) := by
   -- It is the image of `K` under the inverse transition map.
   have hsub := subset_extChartAt_symm_trans_source h₂ h₁ h.symm
-  replace h₁ (z : E) (hz : z ∈ Ω₁) : z ∈ (extChartAt I x).target :=
-    mem_extChartTargetOpens.1 (h₁ hz)
-  replace h₂ (z : E) (hz : z ∈ Ω₂) : z ∈ (extChartAt I y).target :=
-    mem_extChartTargetOpens.1 (h₂ hz)
-  suffices heq : (Ω₁ : Set E) ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K =
+  suffices heq : s₁ ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K =
       (extChartAt I x ∘ (extChartAt I y).symm) '' K by
     rw [heq]
     refine hK.image_of_continuousOn ((continuousOn_extChartAt x).comp
-      ((continuousOn_extChartAt_symm y).mono fun z hz ↦ h₂ z (hKΩ hz)) fun z hz ↦ ?_)
-    have := hsub (hKΩ hz)
+      ((continuousOn_extChartAt_symm y).mono fun z hz ↦ h₂ (hKs hz)) fun z hz ↦ ?_)
+    have := hsub (hKs hz)
     rw [PartialEquiv.trans_source] at this
     exact this.2
   ext z
@@ -609,12 +601,12 @@ theorem isCompact_inter_preimage_extChartAt_comp_symm
     obtain ⟨w, hw, hwz⟩ := h.subset (mem_image_of_mem _ hz)
     refine ⟨_, hzK, ?_⟩
     simp only [Function.comp_apply]
-    rw [← hwz, (extChartAt I y).right_inv (h₂ w hw), hwz, (extChartAt I x).right_inv (h₁ z hz)]
+    rw [← hwz, (extChartAt I y).right_inv (h₂ hw), hwz, (extChartAt I x).right_inv (h₁ hz)]
   · rintro ⟨w, hw, rfl⟩
-    obtain ⟨z, hz, hzw⟩ := h.superset (mem_image_of_mem _ (hKΩ hw))
-    simp only [Function.comp_apply, ← hzw, (extChartAt I x).right_inv (h₁ z hz)]
+    obtain ⟨z, hz, hzw⟩ := h.superset (mem_image_of_mem _ (hKs hw))
+    simp only [Function.comp_apply, ← hzw, (extChartAt I x).right_inv (h₁ hz)]
     refine ⟨hz, ?_⟩
-    rwa [mem_preimage, Function.comp_apply, hzw, (extChartAt I y).right_inv (h₂ w (hKΩ hw))]
+    rwa [mem_preimage, Function.comp_apply, hzw, (extChartAt I y).right_inv (h₂ (hKs hw))]
 
 end Transition
 

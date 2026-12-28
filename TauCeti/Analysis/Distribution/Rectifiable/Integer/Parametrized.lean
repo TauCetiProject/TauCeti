@@ -175,14 +175,9 @@ theorem IsIntegerRectifiable.of_hasSum_integral {T : 𝓓(Ω, V [⋀^Fin k]→L[
     (fun ω ↦ ?_) fun W _ _ ↦
       ne_top_of_le_ne_top hFfin (tsum_le_tsum fun q ↦ localMass_le_mass)
   -- The values of the pieces are summable, and add up to `T ω` one parameter set at a time.
-  have hsum : Summable fun q ↦ F q ω := by
-    refine Summable.of_norm ?_
-    have : ∑' q, ‖F q ω‖ₑ ≠ ∞ := by
-      refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hFfin
-        (eNorm_ne_top (x := ω.toBoundedContinuousFunction))) ?_
-      rw [← ENNReal.tsum_mul_right]
-      exact tsum_le_tsum fun q ↦ enorm_apply_le_mass_mul (F q) ω
-    simpa using ENNReal.summable_toReal this
+  have hsum : Summable fun q ↦ F q ω :=
+    let ⟨_, _, h⟩ := exists_hasSum_of_tsum_mass_ne_top F hFfin
+    (h ω).summable
   refine (hsum.hasSum.prod_fiberwise fun i ↦ ?_).unique (hT ω) ▸ hsum.hasSum
   have hfin' := ne_top_of_le_ne_top hfin (le_tsum (fun i ↦ ∫⁻ u in B i, w i u) i)
   refine (hasSum_setIntegral_of_iUnion_eq (hB i) (hm i) hfin' (hPm i) (hPd i) (hPU i)

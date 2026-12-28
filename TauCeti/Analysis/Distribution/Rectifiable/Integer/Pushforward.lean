@@ -116,29 +116,9 @@ theorem IsIntegerRectifiable.comp_pullbackCLM {T : 𝓓(Ω, V [⋀^Fin k]→L[�
   obtain ⟨C, hC⟩ := hUc.exists_bound_of_continuousOn
     ((hΦ.continuousOn_fderiv_of_isOpen Ω.isOpen (by simp)).mono hUΩ)
   refine ⟨N', singleton_subset_iff.1 hyN, hNΩ', ?_⟩
-  have heq : (T ∘L (pullbackCLM Φ hΦ hΦp : 𝓓(Ω', W [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ∘L
-      (monoCLM ℝ : 𝓓(N', W [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) =
-      (T ∘L (monoCLM ℝ : 𝓓(U', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ∘L
-        pullbackCLM Φ (hΦ.mono hUΩ') hp := by
-    ext ω
-    simp only [ContinuousLinearMap.comp_apply]
-    congr 1
-    ext x : 1
-    by_cases hx : x ∈ U'
-    · simp [hx, hUΩ' hx, hUΩ', hNΩ']
-    · -- Off `U` the point is not in `Ω` or is mapped outside `N`.
-      have h0 : (monoCLM ℝ ω : 𝓓(Ω', W [⋀^Fin k]→L[ℝ] ℝ)) (Φ x) = 0 ∨ x ∉ Ω := by
-        by_contra! h
-        refine hx (hCU ⟨h.2, subset_closure (ω.tsupport_subset (subset_tsupport _ ?_))⟩)
-        simpa [hNΩ'] using h.1
-      rcases h0 with h0 | h0
-      · by_cases hxΩ : x ∈ Ω
-        · rw [pullbackCLM_apply_of_mem _ hxΩ, h0]
-          ext v
-          simp [hx, hUΩ']
-        · simp [hx, hxΩ, hUΩ']
-      · simp [hx, h0, hUΩ']
-  rw [heq]
+  rw [ContinuousLinearMap.comp_assoc, pullbackCLM_comp_monoCLM hUΩ' hNΩ'
+    ((inter_subset_inter_right _ (preimage_mono subset_closure)).trans hCU) hp,
+    ← ContinuousLinearMap.comp_assoc]
   refine (hT.comp_monoCLM hUΩ').comp_pullbackCLM_of_mass_ne_top ?_ fun x hx ↦
     hC x (subset_closure hx)
   have hmass : mass (T ∘L (monoCLM ℝ : 𝓓(U', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = localMass T U :=

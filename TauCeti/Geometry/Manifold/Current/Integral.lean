@@ -362,8 +362,7 @@ theorem isCompactlySupportedIntegralCurrent_euclideanEquiv_iff (T : Current 𝓘
       rw [isVanishingOn_euclideanEquiv_iff, preimage_compl,
         preimage_image_eq _ Subtype.val_injective, preimage_dsupport_euclideanEquiv]
       exact BundleTest.isVanishingOn_compl_dsupport T
-    have hsub := (hvan.disjoint_dsupport hK.isClosed.isOpen_compl).subset_compl_left
-    rw [compl_compl] at hsub
+    have hsub := hvan.dsupport_subset hK.isClosed
     exact ⟨hK.of_isClosed_subset Distribution.isClosed_dsupport hsub,
       hsub.trans (Subtype.coe_image_subset _ _)⟩
 

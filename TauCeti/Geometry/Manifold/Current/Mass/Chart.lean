@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Measure
+import TauCeti.Analysis.Distribution.Mass.VariableComass
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 
 /-!
@@ -115,34 +116,29 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
       rw [chartComass_apply_test x φ (hU hz)]
       exact hn _
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- At a point of the chart target where the inverse trivialization of the tangent bundle is bounded
-by `C`, a Euclidean test is bounded by `C ^ k` times the norm of the test form it extends to. -/
-private theorem norm_apply_le_of_norm_symmL_le (p : M)
-    (φ : 𝓓(extChartTargetOpens I p, E [⋀^Fin k]→L[ℝ] ℝ)) {z : E}
-    (hz : z ∈ (extChartAt I p).target) {C : ℝ}
-    (hC : ‖((trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ ((extChartAt I p).symm z) :
-      E →L[ℝ] TangentSpace I ((extChartAt I p).symm z))‖ ≤ C) :
-    ‖φ z‖ ≤ C ^ k *
-      ‖TestForm.formEquiv (TestForm.chartExtendCLM p φ) ((extChartAt I p).symm z)‖ := by
+by `C`, the norm of a covector is at most `C ^ k` times its chart comass. -/
+private theorem norm_le_pow_mul_chartComass (p : M) {z : E} (hz : z ∈ (extChartAt I p).target)
+    {C : ℝ} (hC : ‖((trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ
+      ((extChartAt I p).symm z) : E →L[ℝ] TangentSpace I ((extChartAt I p).symm z))‖ ≤ C) (α : A) :
+    ‖α‖ ≤ C ^ k * chartComass (I := I) p z α := by
   have hq := (extChartAt I p).map_target hz
-  have hqc := hq
-  rw [extChartAt_source] at hqc
+  rw [extChartAt_source] at hq
   let q := (extChartAt I p).symm z
   let D : E →L[ℝ] TangentSpace I q :=
     (trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ q
-  -- The value of `φ` is the value of the test form composed with the inverse trivialization.
-  have hval : φ z = (TestForm.formEquiv (TestForm.chartExtendCLM p φ) q).compContinuousLinearMap
-      D := by
+  -- The derivative of the chart is the trivialization, which `D` inverts.
+  have hval : α = (α.compContinuousLinearMap
+      (mfderiv I 𝓘(ℝ, E) (extChartAt I p) q)).compContinuousLinearMap D := by
     ext v
-    rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem p φ hq]
-    have hz' : extChartAt I p q = z := (extChartAt I p).right_inv hz
-    refine (congrArg (fun w ↦ φ w v) hz').symm.trans (congrArg (φ (extChartAt I p q))
-      (funext fun i ↦ ?_))
-    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hqc]
+    refine congrArg α (funext fun i ↦ ?_)
+    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hq]
     exact (Trivialization.continuousLinearMapAt_symmL _
       (by rwa [TangentBundle.trivializationAt_baseSet]) (v i)).symm
-  rw [hval, mul_comm]
-  refine (ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ D).trans ?_
+  rw [chartComass_apply, mul_comm]
+  refine (congrArg norm hval).trans_le
+    ((ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ D).trans ?_)
   rw [Fintype.card_fin]
   gcongr
 
@@ -165,29 +161,18 @@ theorem hasLocallyFiniteMass_of_forall_toChart
   obtain ⟨W, hW, hpW', hWO, hWc⟩ := exists_open_between_and_isCompact_closure
     (isCompact_singleton (x := extChartAt I p p)) hWo (singleton_subset_iff.2 hpW)
   have hWt : W ⊆ (extChartAt I p).target := fun z hz ↦ (hWO (subset_closure hz)).1
-  refine ⟨(extChartAt I p).symm '' W, ?_, ⟨_, singleton_subset_iff.1 hpW', extChartAt_to_inv p⟩,
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ((Distribution.hasLocallyFiniteMass_iff_localMass_ne_top
-      (Current.toChart p T)).1 (hT p) _ hWc fun z hz ↦ mem_extChartTargetOpens.2 (hWO hz).1)
-      (ENNReal.ofReal_ne_top (r := C ^ k))) (localMass_le_iff.2 fun s hs hn ↦ ?_)⟩
+  refine ⟨(extChartAt I p).symm '' W, ?_, ⟨_, singleton_subset_iff.1 hpW', extChartAt_to_inv p⟩, ?_⟩
   · rw [(extChartAt I p).symm_image_eq_source_inter_preimage hWt]
-    exact (continuousOn_extChartAt p).isOpen_inter_preimage (isOpen_extChartAt_source p) hW
-  obtain ⟨φ, rfl⟩ := TestForm.exists_chartExtendCLM_eq p
-    (hs.trans (image_subset_iff.2 fun z hz ↦ (extChartAt I p).map_target (hWt hz)))
-  have hφW : tsupport φ ⊆ W := fun z hz ↦ by
-    rw [TestForm.tsupport_chartExtendCLM] at hs
-    obtain ⟨w, hw, hwz⟩ := hs (mem_image_of_mem _ hz)
-    rwa [← (extChartAt I p).symm.injOn (hWt hw)
-      (mem_extChartTargetOpens.1 (φ.tsupport_subset hz)) hwz]
-  rw [← toChart_apply]
-  refine Distribution.enorm_apply_le_localMass_mul_of_forall_enorm_le _
-    (hφW.trans subset_closure) fun z ↦ ?_
-  rw [← ofReal_norm]
-  refine ENNReal.ofReal_le_ofReal ?_
-  by_cases hz : z ∈ W
-  · exact (norm_apply_le_of_norm_symmL_le p φ (hWt hz) (hO (hWO (subset_closure hz)).2).le).trans
-      (mul_le_of_le_one_right (by positivity) (hn _))
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hφW h), norm_zero]
-    positivity
+    exact isOpen_extChartAt_preimage' p hW
+  have hfin : Distribution.localMass (Current.toChart p T) W ≠ ⊤ :=
+    ne_top_of_le_ne_top ((Distribution.hasLocallyFiniteMass_iff_localMass_ne_top _).1 (hT p) _ hWc
+      fun z hz ↦ mem_extChartTargetOpens.2 (hWO hz).1) (Distribution.localMass_mono subset_closure)
+  rw [← localMassWithComass_toChart p T fun z hz ↦ mem_extChartTargetOpens.2 (hWt hz)]
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := ⟨C ^ k, by positivity⟩))
+    hfin) ?_
+  rw [← Distribution.localMassWithComass_normSeminorm]
+  exact Distribution.localMassWithComass_le_mul (pow_pos hC0 k) _ fun z hz ↦
+    norm_le_pow_mul_chartComass p (hWt hz) (hO (hWO (subset_closure hz)).2).le
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
 
