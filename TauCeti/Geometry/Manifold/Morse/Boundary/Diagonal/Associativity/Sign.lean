@@ -365,6 +365,13 @@ theorem morseTreeSign_eq_one_or_eq_neg_one_of_bijective
       hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective h
 
+/-- **The sign of a tree is not `0`** wherever the comparison map is an isomorphism. -/
+theorem morseTreeSign_ne_zero_of_bijective
+    (h : Bijective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :
+    hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x ≠ 0 := by
+  rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (o₀ := o₀) (o₁ := o₁) (o₂ := o₂)
+    (o₃ := o₃) (hind := hind) h with h | h <;> simp [h]
+
 /-- Where the comparison map is not an isomorphism, the sign is `0`. -/
 theorem morseTreeSign_of_not_bijective
     (h : ¬Bijective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :

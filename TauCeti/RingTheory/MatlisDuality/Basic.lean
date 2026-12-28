@@ -596,13 +596,13 @@ theorem subsingleton_matlisDual_iff
     (equivLinearMap R E (MatlisDual R E N)).toEquiv.subsingleton
   exact (MatlisDual.injective_evalₗ hE).subsingleton
 
-/-- The Matlis dual of a module of finite length has finite length, if `E` is injective and each
-`Hom_R(R ⧸ 𝔪, E)` has length one: dualizing preserves length. -/
-theorem MatlisDual.isFiniteLength
-    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
-    (hN : IsFiniteLength R N) : IsFiniteLength R (MatlisDual R E N) := by
-  rw [← Module.length_ne_top_iff] at hN ⊢
-  rwa [(equivLinearMap R E N).length_eq, length_linearMap_of_forall_isMaximal hE]
+/-- The Matlis dual of a module has finite length exactly when the module has, if `E` is injective
+and each `Hom_R(R ⧸ 𝔪, E)` has length one: dualizing preserves length. -/
+theorem MatlisDual.isFiniteLength_iff
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    IsFiniteLength R (MatlisDual R E N) ↔ IsFiniteLength R N := by
+  rw [← Module.length_ne_top_iff, ← Module.length_ne_top_iff, (equivLinearMap R E N).length_eq,
+    length_linearMap_of_forall_isMaximal hE]
 
 /-- **Matlis biduality.** If `E` is injective and each `Hom_R(R ⧸ 𝔪, E)` has length one, then
 evaluation `N → D_R (D_R N)` is bijective for every `R`-module `N` of finite length. -/

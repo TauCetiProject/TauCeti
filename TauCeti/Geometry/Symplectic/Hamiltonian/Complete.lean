@@ -14,7 +14,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 Let `σ` be a nondegenerate two-form on a finite-dimensional boundaryless manifold `M`, with the
 conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. A first integral `g` of a `C²`
 Hamiltonian `f` is constant along the whole maximal integral curve of the Hamiltonian vector field
-`X_f` through each point.
+`X_f` through each point. In particular, if the component of a point in a common level of
+differentiable first integrals is compact, the Hamiltonian flow through that point exists for
+all time and stays in the component.
 
 Consequently, if a family `G : M → (ι → ℝ)` of first integrals of `f` has compact fibres, for
 instance if it is a proper map, every maximal integral curve of `X_f` stays in a compact fibre of
@@ -36,6 +38,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   outside the support of its Hamiltonian.
 * `IsFirstIntegral.apply_maximalIntegralCurve`: conservation of a first integral along a maximal
   integral curve of a Hamiltonian vector field.
+* `IsNondegenerate.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral`:
+  the Hamiltonian flow is defined for all time on a compact component of a common level of
+  differentiable first integrals and preserves the component.
 * `IsNondegenerate.isCompleteVectorField_hamiltonianVectorField_of_isCompact_preimage_singleton`,
   `IsNondegenerate.isCompleteVectorField_hamiltonianVectorField_of_isProperMap`: a Hamiltonian
   vector field with a family of first integrals whose fibres are compact, for instance a proper
@@ -103,6 +108,22 @@ namespace IsNondegenerate
 
 variable (hσ : σ.IsNondegenerate)
 include hσ
+
+/-- **A Hamiltonian flow is complete along a compact component of a level of first integrals.**
+Let the functions `F_i` be differentiable first integrals of the `C²` Hamiltonian `f`. If the
+component of `x` in its level of `F` is compact, then the flow of `f` from every point `y` of
+the component is defined for all time and stays in the component. -/
+theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isFirstIntegral
+    {ι : Type*} {F : M → ι → ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hF : ∀ i, MDifferentiable I 𝓘(ℝ) (F · i))
+    (hFf : ∀ i, σ.IsFirstIntegral f (F · i))
+    (hK : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x)) {y : M}
+    (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) (t : ℝ) :
+    (t, y) ∈ flowDomain (σ.hamiltonianVectorField f) ∧
+      flowOf (σ.hamiltonianVectorField f) t y ∈ connectedComponentIn (F ⁻¹' {F x}) x := by
+  have hv := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (by rwa [one_add_one_eq_two])
+  exact hv.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact hK hy
+    (fun _ hs ↦ funext fun i ↦ (hFf i).apply_maximalIntegralCurve hσ hf (hF i) hs) t
 
 /-- **A Hamiltonian vector field with first integrals with compact levels is complete.** If the
 functions `G_i = G (·) i` are differentiable first integrals of a `C²` Hamiltonian `f` and the

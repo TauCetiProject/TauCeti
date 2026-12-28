@@ -7,11 +7,13 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Nat
 public import TauCeti.Probability.Distributions.Poisson.ConvolutionPower
+public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Process
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The law of the total progeny of a Galton–Watson process
@@ -26,6 +28,10 @@ its law: for a Galton–Watson process with offspring law `ν` and every `k ≥ 
 the probability that `k` independent offspring numbers add up to `k - 1`. More generally, for the
 chain started from `j ≤ k` individuals, `k P_j(T = k) = j ν^{*k}{k - j}`. For Poisson offspring
 of mean `c` this is Borel's law `P(T = k) = e^{-ck} (ck)^{k-1} / k!`.
+
+The remaining mass sits at `⊤`: since `0` is absorbing, almost surely the total progeny is
+infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the extinction probability
+`q`, and every tail `P(T ≥ k)` is `1 - q` plus the probability that `k ≤ T < ⊤`.
 
 ## Main definitions
 
@@ -42,6 +48,9 @@ of mean `c` this is Borel's law `P(T = k) = e^{-ck} (ck)^{k-1} / k!`.
   total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure`: Borel's law
   for Poisson offspring.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_totalProgeny_eq_top`: `P(T = ⊤) = 1 - q`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_add`:
+  `P(T ≥ k) = 1 - q + P(k ≤ T < ⊤)`.
 
 ## Implementation notes
 
@@ -170,6 +179,24 @@ theorem markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt {j k : ℕ} (hkj : k 
   rw [hx0, Set.mem_ofPred.1 hx] at h
   exact absurd (Nat.cast_le.1 h) (not_le.2 hkj)
 
+/-- **Infinite total progeny is survival.** The total progeny of the chain started from `j`
+individuals is infinite with probability `1 - q ^ j`, where `q` is the extinction probability. -/
+theorem measureReal_markovChainLaw_dirac_gwKernel_totalProgeny_eq_top (j : ℕ) :
+    (markovChainLaw (dirac j) ν.gwKernel).real {x | totalProgeny x = ⊤} =
+      1 - ν.extinctionProb ^ j := by
+  -- `0` is absorbing, so almost surely the total progeny is infinite unless some generation is
+  -- empty.
+  have hae : {x : ℕ → ℕ | totalProgeny x = ⊤} =ᵐ[markovChainLaw (dirac j) ν.gwKernel]
+      {x | ∃ n, x n = 0}ᶜ := by
+    filter_upwards [Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero (dirac j)] with x hx
+    simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, totalProgeny_eq_top_iff]
+    refine ⟨fun hinf ⟨n, hn⟩ ↦ hinf ((Set.finite_lt_nat n).subset fun m hm ↦ ?_), fun h ↦ ?_⟩
+    · exact lt_of_not_ge fun hnm ↦ hm (hx n m hnm hn)
+    · have hsupp : Function.support x = Set.univ := Set.eq_univ_of_forall fun n hn ↦ h ⟨n, hn⟩
+      exact hsupp ▸ Set.infinite_univ
+  rw [measureReal_congr hae, probReal_compl_eq_one_sub (by measurability),
+    measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero]
+
 /-- **First-step decomposition of the total progeny.** For `j ≤ k`, the chain started from `j`
 individuals has total progeny `k` exactly when the chain from the next generation has total
 progeny `k - j`, so `P_j(T = k) = ∑ₘ ν^{*j}{m} P_m(T = k - j)`. -/
@@ -263,5 +290,28 @@ theorem IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure {c : ℝ≥0}
   have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
   push_cast
   field_simp
+
+/-- **Infinite total progeny is survival.** The total progeny of a Galton–Watson process with
+extinction probability `q` is infinite with probability `1 - q`. -/
+theorem IsGaltonWatson.measureReal_totalProgeny_eq_top (h : IsGaltonWatson ν Z μ) :
+    μ.real {ω | totalProgeny (fun n => Z n ω) = ⊤} = 1 - ν.extinctionProb := by
+  rw [measureReal_def, (isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _),
+    ← measureReal_def, measureReal_markovChainLaw_dirac_gwKernel_totalProgeny_eq_top, pow_one]
+
+/-- **Tails of the total progeny and survival.** The total progeny `T` of a Galton–Watson process
+with extinction probability `q` satisfies `P(T ≥ k) = 1 - q + P(k ≤ T < ⊤)`. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_add (h : IsGaltonWatson ν Z μ) (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω)} =
+      1 - ν.extinctionProb + μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω) ∧
+        totalProgeny (fun n => Z n ω) ≠ ⊤} := by
+  have := h.isProbabilityMeasure
+  have hT : NullMeasurableSet {ω | totalProgeny (fun n => Z n ω) = ⊤} μ :=
+    (isGaltonWatson_iff.1 h).aemeasurable.nullMeasurableSet_preimage
+      (measurableSet_totalProgeny_eq ⊤)
+  rw [← measureReal_inter_add_sdiff₀ (s := {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω)}) hT,
+    ← h.measureReal_totalProgeny_eq_top]
+  congr 2
+  ext ω
+  simp +contextual
 
 end MeasureTheory.Measure

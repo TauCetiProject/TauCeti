@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.LaplaceTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -407,7 +407,8 @@ theorem integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ 
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
   have hΓ : (Real.Gamma (1 + n / k) : ℂ) = Gamma (1 + n / k) := by
     rw [← Gamma_ofReal, ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
-  rw [hΓ, integral_const_mul, integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk (exp_re_pos hu),
+  rw [hΓ, integral_const_mul,
+    integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk (re_exp_pos_of_abs_im_lt hu),
     TauCeti.exp_cpow (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), mul_left_comm,
     ← exp_add]
   congr 2

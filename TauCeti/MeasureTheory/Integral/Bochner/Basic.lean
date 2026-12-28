@@ -200,6 +200,8 @@ measure cannot be integrable there.
 
 * `not_integrableOn_Ioi_of_eventually_le_norm` is the half-line form, and
   `not_integrable_of_eventually_le_atTop` is its real-valued Lebesgue-integrability consequence.
+* `eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_add_smul_rpow`: if `‖A + x • B‖ ^ p`, `p ≥ 0`, is
+  integrable on a right half-line, then `A = 0` and `B = 0`.
 * `not_memLp_of_tendsto_norm_atTop` and `not_memLp_of_tendsto_norm_atBot`: a function whose norm
   tends to infinity at one end of the line lies in no `Lᵖ` with `0 < p ≤ ∞`.
 
@@ -732,6 +734,28 @@ theorem not_integrableOn_Ioi_of_eventually_le_norm {E : Type*} [NormedAddCommGro
     simpa only [Real.norm_eq_abs, abs_of_pos hε] using ha x ((le_max_left a c).trans hx.le)
   rw [integrableOn_const_iff] at hconst
   simp [Real.volume_Ioi, hε.ne'] at hconst
+
+/-- **An affine function with an integrable power of its norm on a right half-line vanishes**: if
+`‖A + x • B‖ ^ p` is integrable on `(a, ∞)` for some `p ≥ 0`, then `A = 0` and `B = 0`. -/
+theorem eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_add_smul_rpow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {A B : E} {a p : ℝ} (hp : 0 ≤ p)
+    (hint : IntegrableOn (fun x : ℝ ↦ ‖A + x • B‖ ^ p) (Set.Ioi a)) : A = 0 ∧ B = 0 := by
+  -- otherwise the norm is eventually bounded below by a positive constant
+  by_contra hAB
+  obtain ⟨ε, hε, h⟩ : ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ x : ℝ in atTop, ε ≤ ‖A + x • B‖ := by
+    rcases eq_or_ne B 0 with rfl | hB
+    · exact ⟨‖A‖, norm_pos_iff.mpr fun hA ↦ hAB ⟨hA, rfl⟩, .of_forall fun x ↦ by simp⟩
+    · have ht : Tendsto (fun x : ℝ ↦ x * ‖B‖ - ‖A‖) atTop atTop :=
+        tendsto_atTop_add_const_right _ _ (tendsto_id.atTop_mul_const (norm_pos_iff.mpr hB))
+      refine ⟨1, one_pos, ?_⟩
+      filter_upwards [ht.eventually_ge_atTop 1, eventually_ge_atTop 0] with x hx hx0
+      have h := norm_sub_le (A + x • B) A
+      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hx0] at h
+      linarith
+  refine not_integrableOn_Ioi_of_eventually_le_norm (Real.rpow_pos_of_pos hε p) a ?_ hint
+  filter_upwards [h] with x hx
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact Real.rpow_le_rpow hε.le hx hp
 
 /-- A real function that is eventually at least a positive constant at `atTop` is not Lebesgue
 integrable. -/

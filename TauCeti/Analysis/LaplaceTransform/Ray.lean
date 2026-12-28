@@ -16,7 +16,6 @@ import TauCeti.Analysis.Contour.VerticalLineShift
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -628,7 +627,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have him := abs_lt.1 hζ
-  have hre : 0 < (cexp (ζ + θ * I)).re := Complex.exp_re_pos (by simpa using hζ)
+  have hre := re_exp_pos_of_abs_im_lt (x := ζ + θ * I) (by simpa using hζ)
   have hint :
       ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by

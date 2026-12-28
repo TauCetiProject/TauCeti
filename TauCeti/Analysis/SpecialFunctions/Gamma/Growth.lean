@@ -235,4 +235,42 @@ theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 �
   rw [h, mul_pow, hexp, mul_right_comm]
   gcongr
 
+/-- A lower bound on the decay rate of a Laplace integral converts its scaled Gamma
+moment into a Gevrey bound of order `1 / k`, with geometric growth in `N`. -/
+theorem exp_mul_rpow_mul_Gamma_one_add_natCast_div_le {k c X r : ℝ} (hk : 0 < k) (hc : 0 < c)
+    (hr : c * exp (-(k * X)) ≤ r) (N : ℕ) :
+    exp (-(k * X)) * ((1 / r) ^ (1 + N / k) * Gamma (1 + N / k)) ≤
+      2 * c⁻¹ * (c⁻¹ ^ k⁻¹ * (2 / k) ^ (1 / k)) ^ N * (N ! : ℝ) ^ (1 / k) *
+        exp (N * X) := by
+  set q := c * exp (-(k * X))
+  have hq : 0 < q := by positivity
+  have h₁ : (1 / r) ^ (1 + N / k) ≤ (1 / q) ^ (1 + N / k) :=
+    rpow_le_rpow (one_div_pos.2 (hq.trans_le hr)).le (one_div_le_one_div_of_le hq hr)
+      (by positivity)
+  -- `(1 / q) ^ (1 + N / k) = (1 / q) (c ^ (-1 / k) exp X)ᴺ`.
+  have h₂ : (1 / q) ^ (1 + N / k) = 1 / q * (c⁻¹ ^ k⁻¹ * exp X) ^ N := by
+    have hq' : 1 / q = c⁻¹ * exp (k * X) := by
+      rw [one_div, mul_inv, ← exp_neg, neg_neg]
+    -- `(1 / q) ^ (N / k) = ((1 / q) ^ (1 / k)) ^ N`
+    have h₃ : (1 / q) ^ ((N : ℝ) / k) = ((1 / q) ^ k⁻¹) ^ N := by
+      rw [← rpow_mul_natCast (by positivity), inv_mul_eq_div]
+    -- `(1 / q) ^ (1 / k) = c ^ (-1 / k) exp X`
+    have h₄ : (1 / q) ^ k⁻¹ = c⁻¹ ^ k⁻¹ * exp X := by
+      rw [hq', mul_rpow (by positivity) (by positivity), ← exp_mul, mul_comm k X,
+        mul_inv_cancel_right₀ hk.ne']
+    rw [rpow_add (by positivity), rpow_one, h₃, h₄]
+  have hΓ := Gamma_one_add_natCast_div_le hk.le N
+  calc exp (-(k * X)) *
+        ((1 / r) ^ (1 + N / k) * Gamma (1 + N / k))
+      ≤ exp (-(k * X)) *
+          ((1 / q) ^ (1 + N / k) * (2 * ((2 / k) ^ (1 / k)) ^ N * (N ! : ℝ) ^ (1 / k))) := by
+        gcongr
+    _ = 2 * (exp (-(k * X)) / q) *
+          (c⁻¹ ^ k⁻¹ * (2 / k) ^ (1 / k)) ^ N * (N ! : ℝ) ^ (1 / k) *
+          exp X ^ N := by
+        rw [h₂]
+        ring
+    _ = _ := by
+        rw [exp_natCast_mul, div_mul_cancel_right₀ (exp_pos _).ne', one_div]
+
 end Real

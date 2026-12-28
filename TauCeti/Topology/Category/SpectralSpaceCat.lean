@@ -22,6 +22,9 @@ Spectral maps, rather than all continuous maps, are the morphisms because these 
 that pull quasi-compact open sets back to quasi-compact open sets: this is what makes the lattice
 of quasi-compact open sets a contravariant functor, under which the category is dual to bounded
 distributive lattices (Stone duality for spectral spaces).
+
+A homeomorphism of spectral spaces and its inverse are spectral, so it is an isomorphism in this
+category (`TauCeti.SpectralSpaceCat.isoOfHomeo`).
 -/
 
 public section
@@ -128,6 +131,23 @@ theorem coe_id {X : SpectralSpaceCat.{u}} : (𝟙 X : X → X) = id :=
 theorem coe_comp {X Y Z : SpectralSpaceCat.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} :
     (f ≫ g : X → Z) = g ∘ f :=
   rfl
+
+/-- A homeomorphism of spectral spaces is an isomorphism in the category of spectral spaces. -/
+def isoOfHomeo {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) : X ≅ Y where
+  hom := ofHom ⟨e, e.isProperMap.isSpectralMap⟩
+  inv := ofHom ⟨e.symm, e.symm.isProperMap.isSpectralMap⟩
+  hom_inv_id := ConcreteCategory.hom_ext _ _ e.symm_apply_apply
+  inv_hom_id := ConcreteCategory.hom_ext _ _ e.apply_symm_apply
+
+@[simp]
+theorem isoOfHomeo_hom_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (x : X) :
+    (isoOfHomeo e).hom x = e x :=
+  (rfl)
+
+@[simp]
+theorem isoOfHomeo_inv_apply {X Y : SpectralSpaceCat.{u}} (e : X ≃ₜ Y) (y : Y) :
+    (isoOfHomeo e).inv y = e.symm y :=
+  (rfl)
 
 end SpectralSpaceCat
 

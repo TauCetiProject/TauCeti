@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.DSlope.Continuous
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.Deriv
 import TauCeti.Dynamics.Flow.MinimalSet
@@ -281,7 +281,7 @@ private theorem false_of_first_return {γ w V : ℝ → ℂ} (hγ : ∀ t, HasDe
     fun_prop
   have hwpos (t : ℝ) (h : |(V t).im| < π / 2) : 0 < (w t).re := by
     rw [← hVw]
-    exact Complex.exp_re_pos h
+    exact Complex.re_exp_pos_of_abs_im_lt h
   obtain ⟨ε₁, hε₁, H₁⟩ := exists_pos_forall_Icc_re_pos hw (hwpos _ h₁)
   obtain ⟨ε₂, hε₂, H₂⟩ := exists_pos_forall_Icc_re_pos hw (hwpos _ h₂)
   obtain ⟨ε, hε, hlt⟩ := exists_between (lt_min (lt_min hε₁ hε₂) (sub_pos.mpr ht))
@@ -420,7 +420,7 @@ private theorem false_of_minimal {X : Type*} [TopologicalSpace X] {φ : Flow ℝ
     exists_log_abs_im_lt (convex_convexHull ℝ _) hv hv0 hpS hpos
   have hwpos (t : ℝ) (hd : dist (j (φ t p)) (j p) < ρ) : 0 < (v (j (φ t p))).re := by
     rw [← hL _ (hconv t)]
-    exact Complex.exp_re_pos (hball _ (hconv t) hd)
+    exact Complex.re_exp_pos_of_abs_im_lt (hball _ (hconv t) hd)
   have hwc : Continuous fun t ↦ v (j (φ t p)) := hv.comp_continuous hγc hconv
   have hrec := Flow.mapClusterPt_of_minimal
     (fun t ↦ tendsto_atTop_add_const_left atTop t tendsto_id) hMc hM hp

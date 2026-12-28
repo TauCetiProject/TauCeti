@@ -11,7 +11,7 @@ import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Gevrey.BorelTransform
 import TauCeti.Analysis.LaplaceTransform.Truncated
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
@@ -106,7 +106,7 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
   set R := (2 * B)⁻¹ ^ k
   have hterm := integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi hk.le hu
   set w := cexp u
-  have hre : 0 < w.re := exp_re_pos hu
+  have hre : 0 < w.re := re_exp_pos_of_abs_im_lt hu
   set K : ℝ → ℂ := fun s ↦ w * cexp (-(w * s))
   have hRk : R ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
   have hG : ContinuousOn (fun s : ℝ ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) (Icc 0 R) :=
@@ -149,46 +149,6 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
   calc _ ≤ ‖w‖ * Real.exp (-(w.re * s)) * (2 * C * (2 * B * s ^ k⁻¹) ^ N) := by gcongr
     _ = _ := by rw [mul_pow]; ring
 
-/-- The final Gevrey estimate: if `c exp (-k X) ≤ r` with `c, k > 0`, then
-`2C (2B)ᴺ exp (-k X) (1 / r) ^ (1 + N / k) Γ(1 + N / k) ≤ 4C c⁻¹ Aᴺ (N!) ^ (1 / k) exp (N X)` with
-`A = 2B c ^ (-1 / k) (2 / k) ^ (1 / k)`. -/
-private theorem laplace_bound_le {k c C B X r : ℝ} (hk : 0 < k) (hc : 0 < c) (hC : 0 ≤ C)
-    (hB : 0 ≤ B) (hr : c * Real.exp (-(k * X)) ≤ r) (N : ℕ) :
-    2 * C * (2 * B) ^ N * Real.exp (-(k * X)) *
-        ((1 / r) ^ (1 + N / k) * Real.Gamma (1 + N / k)) ≤
-      4 * C * c⁻¹ * (2 * B * (c⁻¹ ^ k⁻¹ * (2 / k) ^ (1 / k))) ^ N * (N ! : ℝ) ^ (1 / k) *
-        Real.exp (N * X) := by
-  set q := c * Real.exp (-(k * X))
-  have hq : 0 < q := by positivity
-  have h₁ : (1 / r) ^ (1 + N / k) ≤ (1 / q) ^ (1 + N / k) :=
-    Real.rpow_le_rpow (one_div_pos.2 (hq.trans_le hr)).le (one_div_le_one_div_of_le hq hr)
-      (by positivity)
-  -- `(1 / q) ^ (1 + N / k) = (1 / q) (c ^ (-1 / k) exp X)ᴺ`.
-  have h₂ : (1 / q) ^ (1 + N / k) = 1 / q * (c⁻¹ ^ k⁻¹ * Real.exp X) ^ N := by
-    have hq' : 1 / q = c⁻¹ * Real.exp (k * X) := by
-      rw [one_div, mul_inv, ← Real.exp_neg, neg_neg]
-    -- `(1 / q) ^ (N / k) = ((1 / q) ^ (1 / k)) ^ N`
-    have h₃ : (1 / q) ^ ((N : ℝ) / k) = ((1 / q) ^ k⁻¹) ^ N := by
-      rw [← Real.rpow_mul_natCast (by positivity), inv_mul_eq_div]
-    -- `(1 / q) ^ (1 / k) = c ^ (-1 / k) exp X`
-    have h₄ : (1 / q) ^ k⁻¹ = c⁻¹ ^ k⁻¹ * Real.exp X := by
-      rw [hq', Real.mul_rpow (by positivity) (by positivity), ← Real.exp_mul, mul_comm k X,
-        mul_inv_cancel_right₀ hk.ne']
-    rw [Real.rpow_add (by positivity), Real.rpow_one, h₃, h₄]
-  have hΓ := Real.Gamma_one_add_natCast_div_le hk.le N
-  calc 2 * C * (2 * B) ^ N * Real.exp (-(k * X)) *
-        ((1 / r) ^ (1 + N / k) * Real.Gamma (1 + N / k))
-      ≤ 2 * C * (2 * B) ^ N * Real.exp (-(k * X)) *
-          ((1 / q) ^ (1 + N / k) * (2 * ((2 / k) ^ (1 / k)) ^ N * (N ! : ℝ) ^ (1 / k))) := by
-        gcongr
-    _ = 4 * C * (Real.exp (-(k * X)) / q) *
-          (2 * B * (c⁻¹ ^ k⁻¹ * (2 / k) ^ (1 / k))) ^ N * (N ! : ℝ) ^ (1 / k) *
-          Real.exp X ^ N := by
-        rw [h₂]
-        ring
-    _ = _ := by
-        rw [Real.exp_natCast_mul, div_mul_cancel_right₀ (Real.exp_pos _).ne', one_div]
-
 /-! ### The Borel–Ritt theorem -/
 
 /-- **The Gevrey Borel–Ritt theorem.** On a sector `logSector α β ρ` of opening `β - α ≤ π / k`,
@@ -230,6 +190,9 @@ theorem exists_isGevreyAsymp {k α β ρ : ℝ} [CompleteSpace E] (hopen : β - 
   rw [Finset.sum_congr rfl fun n _ ↦ cexp_natCast_mul_smul_eq_smul_borelTransform hk θ ζ a n]
   refine (norm_laplace_sub_sum_le hk hB₀ hc (hu_im ▸ hπ) N).trans ?_
   rw [Complex.norm_exp, hu_re]
-  exact laplace_bound_le hk hcc hC hB₀.le hre N
+  rw [mul_assoc (2 * C * (2 * B) ^ N)]
+  refine (mul_le_mul_of_nonneg_left
+    (Real.exp_mul_rpow_mul_Gamma_one_add_natCast_div_le hk hcc hre N) (by positivity)).trans_eq ?_
+  ring
 
 end TauCeti

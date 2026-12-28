@@ -43,6 +43,9 @@ a uniform positive distance from every point outside its range, and attains its 
 when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
 norm.
 
+Between pseudometric spaces, with compact domain, the continuous maps which have two points at
+distance at most `δ` with images at distance at least `η` form a closed set.
+
 ## Main results
 
 * `ContinuousMap.convex_uniformlyPositive`: the uniformly positive functions form a convex set.
@@ -56,8 +59,12 @@ norm.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
+* `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
+  compact space is the supremum of its values.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
+  at most `δ` whose images are at distance at least `η` form a closed set.
 * `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
   spaces, as a linear isometry equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)`.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
@@ -76,6 +83,21 @@ open Metric
 variable {X : Type*} [TopologicalSpace X]
 
 namespace ContinuousMap
+
+/-- For a compact pseudometric space `α`, the continuous maps `f` from `α` to a pseudometric space
+with two points at distance at most `δ` whose images are at distance at least `η` form a closed
+set. -/
+theorem isClosed_setOf_exists_dist_le_and_le_dist {α β : Type*} [PseudoMetricSpace α]
+    [CompactSpace α] [PseudoMetricSpace β] (δ η : ℝ) :
+    IsClosed {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} := by
+  have himage : {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} =
+      Prod.fst '' {p : C(α, β) × α × α | dist p.2.1 p.2.2 ≤ δ ∧
+        η ≤ dist (p.1 p.2.1) (p.1 p.2.2)} := by
+    ext f
+    simp
+  rw [himage]
+  exact isClosedMap_fst_of_compactSpace _ <|
+    .and (isClosed_le (by fun_prop) continuous_const) (isClosed_le continuous_const (by fun_prop))
 
 /-- Let `𝕜` be a linearly ordered semiring (`IsOrderedRing 𝕜`) with a topology in which addition
 and multiplication by a constant are continuous. The continuous functions into `𝕜` that are
@@ -137,6 +159,12 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
 norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
+
+/-- The norm of a nonnegative continuous function on a compact space is the supremum of its values.
+On the empty space both sides are `0`. -/
+theorem norm_eq_iSup_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : ∀ x, 0 ≤ f x) :
+    ‖f‖ = ⨆ x, f x := by
+  simp only [f.norm_eq_iSup_norm, Real.norm_of_nonneg (hf _)]
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]

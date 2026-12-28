@@ -10,7 +10,6 @@ import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Algebra.Order.BigOperators.Sum.AbsSumMulLt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 
 /-!
 # An exponent criterion for Schwarz--Christoffel univalence
@@ -67,7 +66,7 @@ theorem re_exp_mul_schwarzChristoffelIntegrand_pos_of_sum_abs_le_one
     ring
   -- Its real part is positive because the centered argument lies between -π/2 and π/2.
   rw [hrot]
-  exact Complex.exp_re_pos (by rwa [him])
+  exact Complex.re_exp_pos_of_abs_im_lt (by rwa [him])
 
 /-- **An exponent criterion for Schwarz--Christoffel univalence.** If the total absolute
 turning exponent is at most one, the primitive is injective on the upper half-plane, including
