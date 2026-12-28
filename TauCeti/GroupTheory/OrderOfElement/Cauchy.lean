@@ -60,7 +60,7 @@ theorem isUnit_natCard_of_isUnit_exponent {G k : Type*} [Monoid G] [Finite G] [S
   by_cases he : Monoid.exponent G = 0
   · exact h.natCast_of_dvd (by simp [he])
   have hG := Monoid.exponent_ne_zero.mp he
-  letI : Group G := groupOfIsUnit fun _ ↦ hG.isOfFinOrder.isUnit
+  let : Group G := groupOfIsUnit fun _ ↦ hG.isOfFinOrder.isUnit
   exact isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦
     h.natCast_of_dvd (Monoid.order_dvd_exponent g)
 
