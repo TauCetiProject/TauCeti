@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Exp.SeriesTail
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Fintype.Card.Embedding
@@ -450,14 +451,9 @@ namespace TauCeti
 /-- `exp (10 / 9) / 9 ≤ exp (-1)`, that is `exp (19 / 9) ≤ 9`. -/
 private theorem exp_ten_div_nine_div_nine_le : Real.exp (10 / 9) / 9 ≤ Real.exp (-1) := by
   have h19 : Real.exp (19 / 9) ≤ 9 := by
-    have h1 : Real.exp 1 < 2.72 := Real.exp_one_lt_d9.trans (by norm_num)
-    have h2 : Real.exp (19 / 9) ^ 9 = Real.exp 1 ^ 19 := by
-      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
-      norm_num
-    have h3 : Real.exp 1 ^ 19 < 9 ^ 9 :=
-      (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
-    exact ((pow_lt_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num)).1
-      (h2 ▸ h3)).le
+    rw [← Real.le_log_iff_exp_le (by norm_num), show (9 : ℝ) = 3 ^ (2 : ℝ) by norm_num,
+      Real.log_rpow (by norm_num)]
+    linarith [Real.log_three_gt_d9]
   have : Real.exp (10 / 9) = Real.exp (19 / 9) * Real.exp (-1) := by
     rw [← Real.exp_add]
     norm_num
@@ -469,24 +465,24 @@ and `0 ≤ L ≤ log D`, then `D L ^ n / n! ≤ (K ^ 10 / 2) (exp (10 / 9) / 9) 
 private theorem mul_pow_div_factorial_le {K D L : ℝ} {n : ℕ} (hn : 1 ≤ n)
     (hD1 : 1 ≤ D) (hD : D ≤ K * Real.exp (n / 9)) (hL0 : 0 ≤ L) (hL : L ≤ Real.log D) :
     D * (L ^ n / n.factorial) ≤ K ^ 10 / 2 * (Real.exp (10 / 9) / 9) ^ n := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hK0 : 0 < K :=
     pos_of_mul_pos_left (zero_lt_one.trans_le (hD1.trans hD)) (Real.exp_pos _).le
-  -- `L ≤ log K + n / 9 ≤ (n / 9) exp (9 log K / n)`.
-  have hL' : L ≤ n / 9 * Real.exp (9 * Real.log K / n) := by
-    have h1 : L ≤ Real.log K + n / 9 := by
-      refine hL.trans ((Real.log_le_log (by linarith) hD).trans_eq ?_)
-      simp only [Real.log_mul hK0.ne' (Real.exp_pos _).ne', Real.log_exp]
-    calc L ≤ Real.log K + n / 9 := h1
-      _ = n / 9 * (9 * Real.log K / n + 1) := by field_simp
-      _ ≤ n / 9 * Real.exp (9 * Real.log K / n) :=
-        mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (by positivity)
+  have hL' : L ≤ Real.log K + n / 9 := by
+    refine hL.trans ((Real.log_le_log (by linarith) hD).trans_eq ?_)
+    simp only [Real.log_mul hK0.ne' (Real.exp_pos _).ne', Real.log_exp]
+  -- `L ^ n ≤ (n / 9) ^ n (1 + 9 log K / n) ^ n ≤ (n / 9) ^ n exp (9 log K)`.
   have hLn : L ^ n ≤ (n / 9) ^ n * K ^ 9 := by
-    calc L ^ n ≤ (n / 9 * Real.exp (9 * Real.log K / n)) ^ n := by gcongr
+    calc L ^ n ≤ (n / 9 * (1 + 9 * Real.log K / n)) ^ n := by
+          refine pow_le_pow_left₀ hL0 (hL'.trans_eq ?_) n
+          field_simp
+          ring
+      _ ≤ (n / 9) ^ n * Real.exp (9 * Real.log K) := by
+          rw [mul_pow]
+          gcongr
+          exact Real.one_add_div_pow_le_exp (by linarith)
       _ = (n / 9) ^ n * K ^ 9 := by
-        rw [mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hn0.ne', ← Real.log_rpow hK0,
-          Real.exp_log (by positivity)]
-        norm_cast
+          rw [← Real.log_rpow hK0, Real.exp_log (by positivity)]
+          norm_cast
   -- `n! ≥ √(2 π n) (n / e) ^ n ≥ 2 (n / e) ^ n`.
   have hfac : 2 * (n / Real.exp 1) ^ n ≤ n.factorial := by
     refine le_trans ?_ (Stirling.le_factorial_stirling n)
@@ -515,7 +511,7 @@ open TauCeti
 /-- The dimension hypothesis for the primes of `P` from `w` on, when
 `(1 - 1 / β) ^ n log z ≤ log w` for `β = 9κ + 1` and every prime of `P` is below `z`: then
 `∏_{p ∣ P, w ≤ p} (1 - ν(p))⁻¹ ≤ K (log z / log w) ^ κ ≤ K exp (n / 9)`, as
-`κ log (1 - 1 / β)⁻¹ ≤ 1 / 9`. -/
+`(1 - 1 / β)⁻¹ = 1 + 1 / (9κ)`. -/
 private theorem prod_filter_inv_one_sub_nu_le (s : BoundingSieve) {κ K w z : ℝ} (n : ℕ)
     (hκ : 0 < κ) (hdim : HasProductSieveDimension {p | p ∈ s.prodPrimes.primeFactors} s.nu κ K)
     (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < z) (hw : 2 ≤ w) (hwz : w ≤ z)
@@ -528,15 +524,9 @@ private theorem prod_filter_inv_one_sub_nu_le (s : BoundingSieve) {κ K w z : �
     field_simp
     ring
   have hc0 : 0 < c := by rw [hc]; positivity
-  -- `κ log c⁻¹ ≤ κ (c⁻¹ - 1) = 1 / 9`.
-  have hκc : κ * Real.log c⁻¹ ≤ 1 / 9 := by
-    have hcinv : c⁻¹ - 1 = 1 / (9 * κ) := by
-      rw [hc, inv_div]
-      field_simp
-      ring
-    calc κ * Real.log c⁻¹ ≤ κ * (c⁻¹ - 1) :=
-          mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (inv_pos.2 hc0)) hκ.le
-      _ = 1 / 9 := by rw [hcinv]; field_simp
+  have hcinv : c⁻¹ = 1 + 1 / (9 * κ) := by
+    rw [hc, inv_div]
+    field_simp
   have hdim' := (hasProductSieveDimension_primeFactors_iff.1 hdim) w z hw hwz
   rw [filter_congr fun p hp ↦ and_iff_left (hP p hp)] at hdim'
   refine hdim'.trans (mul_le_mul_of_nonneg_left ?_ (zero_le_one.trans hdim.one_le))
@@ -547,13 +537,12 @@ private theorem prod_filter_inv_one_sub_nu_le (s : BoundingSieve) {κ K w z : �
       _ ≤ (c ^ n)⁻¹ * Real.log w := by gcongr
   calc (Real.log z / Real.log w) ^ κ ≤ (c⁻¹ ^ n) ^ κ :=
         rpow_le_rpow (div_nonneg hz.le (hcn.trans_le hlogw).le) hratio hκ.le
-    _ = Real.exp (n * (κ * Real.log c⁻¹)) := by
-        rw [rpow_def_of_pos (pow_pos (inv_pos.2 hc0) n), Real.log_pow]
-        ring_nf
-    _ ≤ Real.exp (n / 9) := by
-        gcongr
-        calc (n : ℝ) * (κ * Real.log c⁻¹) ≤ n * (1 / 9) := by gcongr
-          _ = n / 9 := by ring
+    _ = (1 + 1 / (9 * κ)) ^ (n * κ) := by
+        rw [hcinv, ← Real.rpow_natCast_mul (by positivity)]
+    _ ≤ Real.exp (max (n * κ) 0 * (1 / (9 * κ))) := Real.one_add_rpow_le_exp (by positivity) _
+    _ = Real.exp (n / 9) := by
+        rw [max_eq_left (by positivity)]
+        field_simp
 
 /-- If the sets `T` of `n` primes of `P` with property `F` consist of primes at least `w`, then
 their terms `ν(T) ∏_{p ∣ P, p < min T} (1 - ν(p))` add up to at most
