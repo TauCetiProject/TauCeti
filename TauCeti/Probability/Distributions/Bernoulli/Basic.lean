@@ -70,8 +70,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
-* `ProbabilityTheory.HasLaw.memLp_bernoulliMeasure`: a real-valued two-point random variable lies in
-  every `Lᵠ`;
+* `ProbabilityTheory.HasLaw.memLp_bernoulliMeasure`: a two-point random variable with values in
+  a normed group lies in every `Lᵠ`;
 * `ProbabilityTheory.HasLaw.integral_one_sub_sq_bernoulliMeasure`: a real-valued Bernoulli random
   variable `X` satisfies `E(1 - X)² = 1 - p`;
 * `ProbabilityTheory.HasLaw.integral_mul_comp_eq_of_bernoulliMeasure`: a natural-valued Bernoulli
@@ -580,10 +580,12 @@ theorem cgf_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
     cgf X P t = Real.log (1 - (p : ℝ) + (p : ℝ) * Real.exp t) := by
   rw [cgf, hX.mgf_bernoulliMeasure]
 
-/-- A real-valued two-point random variable lies in every `Lᵠ`. -/
-theorem memLp_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
+/-- A two-point random variable with values in a normed group lies in every `Lᵠ`. -/
+theorem memLp_bernoulliMeasure {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    [MeasurableSingletonClass E] {X : Ω → E} {a b : E} {p : unitInterval}
     (hX : HasLaw X Ber(a, b, p) P) (q : ℝ≥0∞) : MemLp X q P := by
-  refine hX.memLp_comp (f := id) (.of_bound aestronglyMeasurable_id (max ‖a‖ ‖b‖) ?_)
+  refine hX.memLp (.of_bound (integrable_bernoulliMeasure a b p id).aestronglyMeasurable
+    (max ‖a‖ ‖b‖) ?_)
   rw [bernoulliMeasure_def, ae_add_measure_iff]
   exact ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq]) _,
     Measure.ae_smul_measure (by simp [ae_dirac_eq]) _⟩

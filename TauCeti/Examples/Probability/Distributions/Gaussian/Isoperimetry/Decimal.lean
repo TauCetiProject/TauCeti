@@ -53,11 +53,9 @@ private theorem quantile_one_third_mem :
   refine quantile_mem_Ioo (by norm_num) ?_ ?_ <;> rw [cdf_gaussianReal_zero_one_neg]
   · have := le_cdf_gaussianReal_of_le_sum_range (r := 0.4307275) (c := 0.66666668) 5
       (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-      (by norm_num [sum_range_succ, Nat.factorial])
     linarith
   · have := cdf_gaussianReal_le_of_sum_range_le (r := 0.4307265) (c := 0.66666665) 5
       (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-      (by norm_num [sum_range_succ, Nat.factorial])
     linarith
 
 /-- `Φ⁻¹(1/3) = −0.430727`. -/
@@ -94,11 +92,9 @@ private theorem quantile_three_tenths_mem :
   refine quantile_mem_Ioo (by norm_num) ?_ ?_ <;> rw [cdf_gaussianReal_zero_one_neg]
   · have := le_cdf_gaussianReal_of_le_sum_range (r := 0.5244006) (c := 0.70000002) 5
       (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-      (by norm_num [sum_range_succ, Nat.factorial])
     linarith
   · have := cdf_gaussianReal_le_of_sum_range_le (r := 0.5244004) (c := 0.69999998) 5
       (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-      (by norm_num [sum_range_succ, Nat.factorial])
     linarith
 
 /-- `I'(0.3) = −Φ⁻¹(0.3) = 0.524401`, up to `10⁻⁶`. -/
@@ -159,10 +155,8 @@ example : |(1 - cdf (gaussianReal 0 1) √1.5) - 0.110336| < 5e-7 := by
   have hm := strictMono_cdf_gaussianReal 0 (v := 1) one_ne_zero
   have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 1.22474487) (c := 0.88966420) 5
     (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 1.22474488) (c := 0.88966440) 5
     (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have := hm hs₁
   have := hm hs₂
   rw [abs_sub_lt_iff]

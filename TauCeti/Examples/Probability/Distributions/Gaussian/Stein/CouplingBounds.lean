@@ -73,10 +73,8 @@ private theorem cdf_lt_one_sixteenth_lt_cdf :
       1 / 16 < cdf (gaussianReal 0 1) (-1.534115) := by
   have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 1.53413) (c := 0.937501) 8 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 1.534115) (c := 0.9374995) 8 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg]
   constructor <;> linarith
 
@@ -86,21 +84,10 @@ private theorem cdf_lt_five_sixteenths_lt_cdf :
       5 / 16 < cdf (gaussianReal 0 1) (-0.48877) := by
   have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 0.48879) (c := 0.687504) 5 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 0.48877) (c := 0.687498) 5 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg]
   constructor <;> linarith
-
-/-- The density as a multiple of the square of `e^{-x²/4}`, whose exponent is small enough for the
-polynomial bounds on the exponential function. -/
-private theorem gaussianPDFReal_eq_mul_exp_sq (x : ℝ) :
-    gaussianPDFReal 0 1 x = (√(2 * π))⁻¹ * rexp (-(x ^ 2 / 4)) ^ 2 := by
-  rw [gaussianPDFReal_zero_one, ← exp_natCast_mul]
-  congr 2
-  push_cast
-  ring
 
 /-- `0.122980 < φ(-1.53413)` and `φ(-1.534115) < 0.122986`. -/
 private theorem gaussianPDFReal_bounds :
@@ -110,7 +97,7 @@ private theorem gaussianPDFReal_bounds :
   have h2 := inv_sqrt_two_mul_pi_lt_d8
   have e1 := Real.exp_bound (x := -((-1.53413) ^ 2 / 4)) (by norm_num) (n := 8) (by norm_num)
   have e2 := Real.exp_bound (x := -((-1.534115) ^ 2 / 4)) (by norm_num) (n := 8) (by norm_num)
-  rw [gaussianPDFReal_eq_mul_exp_sq, gaussianPDFReal_eq_mul_exp_sq]
+  rw [gaussianPDFReal_zero_one_eq_mul_exp_sq, gaussianPDFReal_zero_one_eq_mul_exp_sq]
   rw [abs_le] at e1 e2
   generalize rexp (-((-1.53413) ^ 2 / 4)) = a at e1 ⊢
   generalize rexp (-((-1.534115) ^ 2 / 4)) = b at e2 ⊢

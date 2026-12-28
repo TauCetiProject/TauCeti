@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Sum
 import TauCeti.Probability.Distributions.Gaussian.Stein.SizeBias
 import TauCeti.Probability.Distributions.PoissonBinomial.SizeBias
 import TauCeti.Probability.Moments.Variance
@@ -176,7 +177,7 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
       hvar, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
   simp only [hinc, hV, (hB _).integral_one_sub_sq_bernoulliMeasure,
-    integral_sum_of_hasLaw_bernoulliMeasure hB, hsq] at key
+    integral_sum_of_hasLaw_bernoulliMeasure fun i _ => hB i, hsq] at key
   refine key.trans_eq (congrArg ENNReal.ofReal ?_)
   rw [pow_succ, hsq, div_mul_cancel_left₀ hσ.ne', one_div]
 

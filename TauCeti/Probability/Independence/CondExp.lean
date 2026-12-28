@@ -12,8 +12,11 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Prod
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.RandomIndex
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -185,24 +188,12 @@ theorem condExp_eval_uniformOn_univ_ae_eq_sum_div_card {Ω ι : Type*} [Measurab
       =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
   cases isEmpty_or_nonempty ι
   · exact .of_forall isEmptyElim
-  have hind : Indep (MeasurableSpace.comap (Prod.snd : Ω × ι → ι) inferInstance)
-      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance)
-      (P.prod (uniformOn (Set.univ : Set ι))) :=
-    (IndepFun_iff_Indep _ _ _).1 (indepFun_prod measurable_id measurable_id).symm
   -- given all the variables, only the index is averaged
   have hfst : (P.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
         MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance]
       =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
-    refine (condExp_eval_ae_eq_sum_of_indep measurable_fst.comap_le measurable_snd hind
-      (h := fun i z ↦ X i z.1)
-      (fun i ↦ ((hX i).comp (comap_measurable Prod.fst)).stronglyMeasurable)
-      fun i ↦ (hint i).comp_fst _).trans (.of_forall fun z ↦ ?_)
-    have hw (i : ι) : (P.prod (uniformOn (Set.univ : Set ι))).real (Prod.snd ⁻¹' {i}) =
-        (Fintype.card ι : ℝ)⁻¹ := by
-      rw [measurePreserving_snd.measureReal_preimage (measurableSet_singleton i).nullMeasurableSet]
-      simp [measureReal_def, uniformOn_univ]
-    simp only [hw, smul_eq_mul, ← Finset.mul_sum]
-    exact inv_mul_eq_div _ _
+    simpa only [integral_uniformOn_univ, smul_eq_mul, inv_mul_eq_div] using
+      condExp_comap_fst_prod_ae_eq_integral (integrable_eval_prod_uniformOn_univ hint)
   -- the average is already a function of the sum
   have hS : Measurable fun ω ↦ ∑ i, X i ω := Finset.measurable_fun_sum _ fun i _ ↦ hX i
   have hle : MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance ≤

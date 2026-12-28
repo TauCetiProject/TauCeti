@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Sum
 import TauCeti.Probability.Distributions.Bernoulli.Support
 import TauCeti.Probability.Distributions.Uniform.Finite.RandomIndex
 import TauCeti.Probability.Independence.CondExp
@@ -44,7 +45,6 @@ moment of `1 - B_I` is `1 - p` without any independence.
 
 * `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure`: the
   size-bias identity for a sum of independent Bernoulli variables.
-* `TauCeti.Probability.integral_sum_of_hasLaw_bernoulliMeasure`: the mean of the sum.
 * `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ`: the size-bias
   identity for a common success probability, with a uniform index on the product space.
 * `TauCeti.Probability.variance_condExp_one_sub_eval_prod_uniformOn_univ` and
@@ -66,17 +66,6 @@ namespace TauCeti.Probability
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι]
   {p : ι → unitInterval} {B : ι → Ω → ℝ}
 
-/-- A partial sum of Bernoulli variables almost surely takes one of the values `0, …, n`. -/
-private theorem ae_exists_sum_eq_natCast (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P)
-    (s : Finset ι) :
-    ∀ᵐ ω ∂P, ∃ k ∈ Finset.range (Fintype.card ι + 1), ∑ i ∈ s, B i ω = (k : ℝ) := by
-  classical
-  filter_upwards [ae_all_iff.2 fun i => (hB i).ae_eq_or_eq_of_bernoulliMeasure] with ω hω
-  refine ⟨(s.filter fun i => B i ω = 1).card,
-    Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.card_le_univ _)), ?_⟩
-  rw [Finset.card_filter, Nat.cast_sum]
-  exact Finset.sum_congr rfl fun i _ => by rcases hω i with h | h <;> simp [h]
-
 /-- **Size biasing a sum of independent Bernoulli variables.** If the `Bᵢ` are independent
 Bernoulli variables with success probabilities `pᵢ` and `S = ∑ᵢ Bᵢ`, then
 `E[S f(S)] = ∑ᵢ pᵢ E[f(S - Bᵢ + 1)]` for every function `f` with values in a real normed space:
@@ -96,19 +85,23 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_
       ((StronglyMeasurable.of_discrete (f := fun k : ℕ => f k)).comp_measurable
         Nat.measurable_floor)
     convert h using 1
-    · refine integral_congr_ae ((ae_exists_sum_eq_natCast hB Finset.univ).mono ?_)
+    · refine integral_congr_ae ((ae_exists_sum_eq_natCast_of_hasLaw_bernoulliMeasure
+        (s := Finset.univ) fun i _ => hB i).mono ?_)
       rintro ω ⟨k, -, hk⟩
       simp [hk]
     · refine Finset.sum_congr rfl fun i _ => congrArg _ (integral_congr_ae
-        ((ae_exists_sum_eq_natCast hB (Finset.univ.erase i)).mono ?_))
+        ((ae_exists_sum_eq_natCast_of_hasLaw_bernoulliMeasure
+          (s := Finset.univ.erase i) fun j _ => hB j).mono ?_))
       rintro ω ⟨k, -, hk⟩
       simp only [herase, hk, ← Nat.cast_add_one, Nat.floor_natCast]
   have hm (i : ι) : AEMeasurable (B i) P := (hB i).aemeasurable
   have hS : AEMeasurable (fun ω => ∑ i, B i ω) P := Finset.aemeasurable_fun_sum _ fun i _ => hm i
   have hbound : ∀ᵐ ω ∂P, ‖f (∑ i, B i ω)‖ ≤ ∑ k ∈ Finset.range (Fintype.card ι + 1), ‖f k‖ := by
-    filter_upwards [ae_exists_sum_eq_natCast hB Finset.univ] with ω ⟨k, hk, h⟩
+    filter_upwards [ae_exists_sum_eq_natCast_of_hasLaw_bernoulliMeasure
+      (s := Finset.univ) fun i _ => hB i] with ω ⟨k, hk, h⟩
     rw [h]
-    exact Finset.single_le_sum (f := fun k : ℕ => ‖f k‖) (fun _ _ => norm_nonneg _) hk
+    exact Finset.single_le_sum (f := fun k : ℕ => ‖f k‖) (fun _ _ => norm_nonneg _)
+      (Finset.mem_range_succ_iff.2 hk)
   have hint (i : ι) : Integrable (fun ω => B i ω • f (∑ j, B j ω)) P :=
     ((hB i).integrable_fun_comp (f := id) (integrable_bernoulliMeasure _ _ _ _)).smul_bdd _
       (hf.aestronglyMeasurable.comp_aemeasurable hS) hbound
@@ -127,33 +120,6 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_
   exact hind.integral_fun_comp_smul_comp (f := id) (g := fun x => f (x + 1)) (hm i)
     (hS.sub (hm i)) aestronglyMeasurable_id
     (hf.comp_measurable (measurable_id.add_const 1)).aestronglyMeasurable
-
-/-- The mean of a sum of Bernoulli variables is the sum of the success probabilities. The variables
-need not be independent. -/
-theorem integral_sum_of_hasLaw_bernoulliMeasure (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P) :
-    ∫ ω, ∑ i, B i ω ∂P = ∑ i, (p i : ℝ) := by
-  rw [integral_finsetSum _ fun i _ =>
-    memLp_one_iff_integrable.1 ((hB i).memLp_bernoulliMeasure 1)]
-  exact Finset.sum_congr rfl fun i _ => integral_of_hasLaw_bernoulliMeasure (hB i)
-
-omit [Fintype ι] in
-/-- Every function of a partial sum of Bernoulli variables is integrable, since the sum takes
-finitely many values. -/
-private theorem integrable_comp_sum [Finite ι] [IsFiniteMeasure P] {E : Type*}
-    [NormedAddCommGroup E] (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P) (s : Finset ι) (f : ℝ → E) :
-    Integrable (fun ω => f (∑ i ∈ s, B i ω)) P := by
-  have := Fintype.ofFinite ι
-  have hs : AEMeasurable (fun ω => ∑ i ∈ s, B i ω) P :=
-    Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
-  set S : Set ℝ := (fun k : ℕ => (k : ℝ)) '' Finset.range (Fintype.card ι + 1)
-  have hSfin : S.Finite := (Finset.finite_toSet _).image _
-  have hSae : ∀ᵐ x ∂P.map fun ω => ∑ i ∈ s, B i ω, x ∈ S :=
-    (ae_map_iff hs hSfin.measurableSet).2 <| (ae_exists_sum_eq_natCast hB s).mono
-      fun ω ⟨k, hk, h⟩ => ⟨k, hk, h.symm⟩
-  have hf : Integrable f (P.map fun ω => ∑ i ∈ s, B i ω) := by
-    rw [← Measure.restrict_eq_self_of_ae_mem hSae]
-    exact IntegrableOn.of_finite hSfin
-  exact hf.comp_aemeasurable hs
 
 section UniformIndex
 
@@ -177,9 +143,10 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_unifo
   have := hindep.isProbabilityMeasure
   have hint (i : ι) : Integrable (fun ω => f (∑ j, B j ω - B i ω + 1)) P := by
     simpa only [← Finset.sum_erase_add _ _ (Finset.mem_univ i), add_sub_cancel_right] using
-      integrable_comp_sum hB (Finset.univ.erase i) fun x => f (x + 1)
+      integrable_comp_sum_of_hasLaw_bernoulliMeasure (s := Finset.univ.erase i) (fun j _ => hB j)
+        fun x => f (x + 1)
   rw [integral_fun_fst (fun ω => (∑ i, B i ω) • f (∑ i, B i ω)),
-    integral_fun_fst (fun ω => ∑ i, B i ω), integral_sum_of_hasLaw_bernoulliMeasure hB,
+    integral_fun_fst (fun ω => ∑ i, B i ω), integral_sum_of_hasLaw_bernoulliMeasure fun i _ => hB i,
     hindep.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure hB f,
     integral_eval_prod_uniformOn_univ hint, ← Finset.smul_sum]
   simp only [probReal_univ, one_smul, smul_smul, Finset.sum_const, Finset.card_univ,

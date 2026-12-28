@@ -27,6 +27,8 @@ distribution function `Φ(r)`; at `1` and `2` they give `Φ` to about seven deci
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one_bounds` — two-sided polynomial bounds on
   `gaussianPDFReal 0 1 x` for `x² ≤ 2`.
+* `TauCeti.Probability.gaussianPDFReal_zero_one_eq_mul_exp_sq` — `φ(x)` in terms of the square of
+  `e^{-x²/4}`, for decimal bounds beyond `x² ≤ 2`.
 * `TauCeti.Probability.gaussianPDFReal_zero_one_zero_mem_Ioo`,
   `TauCeti.Probability.gaussianPDFReal_zero_one_one_mem_Ioo`,
   `TauCeti.Probability.gaussianPDFReal_zero_one_two_mem_Ioo` — `φ(0)`, `φ(1)` and `φ(2)` to eight
@@ -62,6 +64,16 @@ theorem gaussianPDFReal_zero_one_bounds {x : ℝ} (hx : x ^ 2 ≤ 2) :
   have h3 := exp_pos (-(x ^ 2 / 2))
   rw [gaussianPDFReal_zero_one]
   constructor <;> nlinarith
+
+/-- The density `φ(x)` as a multiple of the square of `e^{-x²/4}`. The exponent is half of the one
+in `φ(x)`, so bounds on the exponential function near `0`, such as `Real.exp_bound`, apply for
+`x² ≤ 4`. -/
+theorem gaussianPDFReal_zero_one_eq_mul_exp_sq (x : ℝ) :
+    gaussianPDFReal 0 1 x = (√(2 * π))⁻¹ * exp (-(x ^ 2 / 4)) ^ 2 := by
+  rw [gaussianPDFReal_zero_one, ← exp_natCast_mul]
+  congr 2
+  push_cast
+  ring
 
 /-- `φ(0) = (2π)^{-1/2} ≈ 0.39894228`, from the decimal bounds on `(2π)^{-1/2}`. -/
 theorem gaussianPDFReal_zero_one_zero_mem_Ioo :
@@ -100,7 +112,6 @@ theorem gaussianPDFReal_zero_one_two_mem_Ioo :
 /-- A lower bound on `Φ(r)`, for `0 ≤ r` with `r² ≤ 6`, from the first `2k` terms of the error
 function series and a decimal lower bound on `(2π)^{-1/2}`. -/
 theorem le_cdf_gaussianReal_of_le_sum_range {r c : ℝ} (k : ℕ) (hr : 0 ≤ r) (hr6 : r ^ 2 ≤ 6)
-    (hsum : 0 ≤ ∑ i ∈ range (2 * k), (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)))
     (hc : c ≤ 1 / 2 + r * 0.39894228 *
       ∑ i ∈ range (2 * k), (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1))) :
     c ≤ cdf (gaussianReal 0 1) r := by
@@ -108,21 +119,31 @@ theorem le_cdf_gaussianReal_of_le_sum_range {r c : ℝ} (k : ℕ) (hr : 0 ≤ r)
   have h1 := inv_sqrt_two_mul_pi_gt_d8
   rw [div_eq_mul_inv _ √(2 * π)] at hlo
   generalize (√(2 * π))⁻¹ = s at hlo h1
-  nlinarith [mul_le_mul_of_nonneg_left h1.le (mul_nonneg hr hsum)]
+  -- a negative partial sum gives a bound below `1 / 2 = Φ(0) ≤ Φ(r)`
+  have h0 : 1 / 2 ≤ cdf (gaussianReal 0 1) r :=
+    (cdf_gaussianReal_self 0 one_ne_zero).symm.trans_le (monotone_cdf _ hr)
+  rcases le_total 0 (r * ∑ i ∈ range (2 * k),
+    (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1))) with h | h <;> nlinarith
 
 /-- An upper bound on `Φ(r)`, for `0 ≤ r` with `r² ≤ 6`, from the first `2k + 1` terms of the error
 function series and a decimal upper bound on `(2π)^{-1/2}`. -/
 theorem cdf_gaussianReal_le_of_sum_range_le {r c : ℝ} (k : ℕ) (hr : 0 ≤ r) (hr6 : r ^ 2 ≤ 6)
-    (hsum : 0 ≤ ∑ i ∈ range (2 * k + 1),
-      (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)))
     (hc : 1 / 2 + r * 0.39894229 * ∑ i ∈ range (2 * k + 1),
       (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)) ≤ c) :
     cdf (gaussianReal 0 1) r ≤ c := by
   have hhi := cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one hr hr6 k
+  have h1 := inv_sqrt_two_mul_pi_gt_d8
   have h2 := inv_sqrt_two_mul_pi_lt_d8
   rw [div_eq_mul_inv _ √(2 * π)] at hhi
-  generalize (√(2 * π))⁻¹ = s at hhi h2
-  nlinarith [mul_le_mul_of_nonneg_left h2.le (mul_nonneg hr hsum)]
+  generalize (√(2 * π))⁻¹ = s at hhi h1 h2
+  -- the partial sum is nonnegative, since it bounds `Φ(r) - 1 / 2 ≥ 0` from above
+  have h0 : 1 / 2 ≤ cdf (gaussianReal 0 1) r :=
+    (cdf_gaussianReal_self 0 one_ne_zero).symm.trans_le (monotone_cdf _ hr)
+  have hs : 0 < s := h1.trans' (by norm_num)
+  have hsum : 0 ≤ r * ∑ i ∈ range (2 * k + 1),
+      (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)) :=
+    nonneg_of_mul_nonneg_left (by linarith) hs
+  nlinarith [mul_le_mul_of_nonneg_left h2.le hsum]
 
 /-- `Φ(1) ≈ 0.84134475`, from the error function series and the decimal bounds on
 `(2π)^{-1/2}`. -/
@@ -130,10 +151,8 @@ theorem cdf_gaussianReal_zero_one_one_mem_Ioo :
     cdf (gaussianReal 0 1) 1 ∈ Set.Ioo 0.84134474 0.84134476 := by
   have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 1) (c := 0.841344745) 6 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 1) (c := 0.841344755) 6 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   constructor <;> linarith
 
 /-- `Φ(2) ≈ 0.97724987`, from the error function series and the decimal bounds on
@@ -142,10 +161,8 @@ theorem cdf_gaussianReal_zero_one_two_mem_Ioo :
     cdf (gaussianReal 0 1) 2 ∈ Set.Ioo 0.97724986 0.97724989 := by
   have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 2) (c := 0.977249865) 8 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 2) (c := 0.977249885) 8 (by norm_num)
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
-    (by norm_num [sum_range_succ, Nat.factorial])
   constructor <;> linarith
 
 end TauCeti.Probability
