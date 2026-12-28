@@ -11,11 +11,9 @@ public import TauCeti.Probability.InfinitelyDivisible.Gamma
 public import TauCeti.Probability.LevyProcesses.FiniteVariation
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.BrownianMotion.LevyTriplet
+import TauCeti.Probability.Distributions.Cauchy.LevyTriplet
 import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
-import TauCeti.Probability.Distributions.Stable.Operations
-import TauCeti.Probability.Distributions.Stable.SmallJump.Basic
 import TauCeti.Probability.InfinitelyDivisible.Existence
-import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.Subordinator
 
@@ -30,9 +28,10 @@ if `σ² = 0` and `∫ min (1, |x|) dν < ∞`, on three processes.
   paths are nondecreasing, and the variation on `[0, t]` is the value at time `t`.
 * Brownian motion with drift, `t ↦ b t + σ B t`, has `ν = 0`, so only the condition `σ² = 0` can
   fail. For `σ ≠ 0` almost every path has unbounded variation on every interval.
-* A stable process of index `α` has paths of finite variation if and only if `α < 1`. For the Cauchy
-  process, `α = 1`, only the condition on `ν` fails: `σ² = 0`, `ν(dx) = dx / (π x²)` and
-  `∫ min (1, |x|) dν = ∞`. Almost every path has unbounded variation on every interval.
+* A stable process of index `α` and positive scale has paths of finite variation if and only if
+  `α < 1`. For the Cauchy process, `α = 1`, only the condition on `ν` fails: `σ² = 0`,
+  `ν(dx) = dx / (π x²)` and `∫ min (1, |x|) dν = ∞`. Almost every path has unbounded variation on
+  every interval.
 
 So neither condition of the criterion can be dropped.
 
@@ -115,25 +114,6 @@ example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Meas
 
 /-! ### Stable processes -/
 
-/-- The two conditions of the criterion for a stable law of index `α ∈ (0, 2]` and positive scale:
-they hold if and only if `α < 1`. For `α = 2` the law is normal and `σ² ≠ 0`; for `1 ≤ α < 2` the
-integral over the small jumps is infinite. -/
-theorem gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stable {α β m : ℝ} {s : ℝ≥0} (hs : s ≠ 0)
-    {T : LevyTriplet} (hT : HasLevyTriplet (stableMeasure α β s m) T) :
-    T.gaussVar = 0 ∧ ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure < ∞ ↔ α < 1 := by
-  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 hT.isProbabilityMeasure
-  rcases hα.2.eq_or_lt with rfl | hα2
-  · rw [stableMeasure_two hβ] at hT
-    simp [hT.unique (hasLevyTriplet_gaussianReal _ _), hs]
-  · have hσ : T.gaussVar = 0 := by
-      simp [hT.unique (hasLevyTriplet_stableMeasure ⟨hα.1, hα2⟩ hβ hs m),
-        LevyTriplet.mapAffine_gaussVar]
-    have hc : 0 < ENNReal.ofReal ((s : ℝ) ^ α) := by positivity
-    rw [and_iff_right hσ, hT.levyMeasure_of_stableMeasure, lintegral_smul_measure, smul_eq_mul,
-      ← lintegral_min_one_abs_stableLevyMeasure_lt_top_iff ⟨hα.1, hα2⟩ hβ]
-    exact ⟨fun h ↦ ENNReal.lt_top_of_mul_ne_top_right h.ne hc.ne',
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top⟩
-
 /-- **Stable processes.** Let `X` be a Lévy process such that `X 1` has a stable law of index `α`
 and positive scale. Almost every path has bounded variation on bounded intervals if and only if
 `α < 1`. -/
@@ -142,33 +122,15 @@ example (hX : IsLevyProcess X P) {α β m : ℝ} {s : ℝ≥0} (hs : s ≠ 0)
     (∀ᵐ ω ∂P, ∀ t : ℝ≥0, BoundedVariationOn (X · ω) (Icc 0 t)) ↔ α < 1 := by
   obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
   rw [hX.ae_boundedVariationOn_iff hT,
-    gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stable hs (h1 ▸ hT)]
+    HasLevyTriplet.gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stableMeasure (h1 ▸ hT) hs]
 
 /-- The standard Cauchy law has a triplet with `σ² = 0`, Lévy measure `ν(dx) = dx / (π x²)` and
 `∫ min (1, |x|) dν = ∞`. -/
-theorem exists_hasLevyTriplet_cauchyMeasure :
-    ∃ T : LevyTriplet, HasLevyTriplet (cauchyMeasure 0 1) T ∧ T.gaussVar = 0 ∧
-      T.levyMeasure = volume.withDensity (fun x ↦ ENNReal.ofReal (1 / (Real.pi * x ^ 2))) ∧
-      ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure = ∞ := by
-  have hT : HasLevyTriplet (stableMeasure 1 0 1 0)
-      ((stableLevyTriplet 1 0).mapAffine (NNReal.coe_ne_zero.2 one_ne_zero) 0) :=
-    hasLevyTriplet_stableMeasure ⟨one_pos, one_lt_two⟩ (by simp) one_ne_zero 0
-  have hσ : ((stableLevyTriplet 1 0).mapAffine (NNReal.coe_ne_zero.2 (one_ne_zero (α := ℝ≥0)))
-      0).gaussVar = 0 := by
-    simp [LevyTriplet.mapAffine_gaussVar]
-  refine ⟨_, stableMeasure_one_zero 1 0 ▸ hT, hσ, ?_, ?_⟩
-  · rw [hT.levyMeasure_of_stableMeasure, NNReal.coe_one, Real.one_rpow, ENNReal.ofReal_one,
-      one_smul, stableLevyMeasure_def]
-    congr 1 with x
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · rw [stableLevyDensity_of_ne_zero ⟨one_pos, one_lt_two⟩ (by simp) hx, one_add_one_eq_two,
-        Real.Gamma_two, mul_one, Real.sin_pi_div_two, Real.rpow_neg (abs_nonneg x), Real.rpow_two,
-        sq_abs]
-      simp [mul_comm]
-  · by_contra h
-    exact lt_irrefl (1 : ℝ) <| (gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stable one_ne_zero
-      hT).1 ⟨hσ, lt_top_iff_ne_top.2 h⟩
+example : ∃ T : LevyTriplet, HasLevyTriplet (cauchyMeasure 0 1) T ∧ T.gaussVar = 0 ∧
+    T.levyMeasure = volume.withDensity (fun x ↦ ENNReal.ofReal (1 / (Real.pi * x ^ 2))) ∧
+    ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure = ∞ := by
+  obtain ⟨T, hT, -, hσ, hν⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
+  exact ⟨T, hT, hσ, by simpa using hν, hT.lintegral_min_one_abs_of_cauchyMeasure one_ne_zero⟩
 
 /-- **The Cauchy process.** There is a Lévy process, the coordinate process under a law on the
 Skorokhod space, whose value at time `1` is standard Cauchy. Although `σ² = 0`, almost every path
@@ -177,8 +139,9 @@ cannot be dropped. -/
 example : ∃ Q : Measure (Cadlag ℝ), IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
     Q.map (fun x ↦ x 1) = cauchyMeasure 0 1 ∧
     ∀ᵐ x : Cadlag ℝ ∂Q, ∀ s t : ℝ≥0, s < t → ¬ BoundedVariationOn (fun u ↦ x u) (Icc s t) := by
-  obtain ⟨T, hT, -, -, hν⟩ := exists_hasLevyTriplet_cauchyMeasure
+  obtain ⟨T, hT, -⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := hT.isInfinitelyDivisible.existsUnique_levyLaw
-  exact ⟨Q, hQ, hQ1, hQ.ae_forall_not_boundedVariationOn (hQ1 ▸ hT) fun h ↦ h.2.ne hν⟩
+  exact ⟨Q, hQ, hQ1, hQ.ae_forall_not_boundedVariationOn (hQ1 ▸ hT) fun h ↦
+    h.2.ne (hT.lintegral_min_one_abs_of_cauchyMeasure one_ne_zero)⟩
 
 end TauCeti.Examples.FiniteVariation

@@ -195,13 +195,17 @@ theorem lintegral_min_one_abs_stableLevyMeasure_lt_top_iff (hα : α ∈ Ioo 0 2
       (by fun_prop) (ae_of_all _ fun x ↦ by
         rw [norm_of_nonneg (by positivity)]
         exact min_le_left _ _)
+  -- On the ball, `min 1 |x|` is the first absolute power.
+  have hball : EqOn (fun x : ℝ ↦ min 1 |x|) (fun x ↦ |x| ^ (1 : ℝ)) (Metric.ball 0 1) := by
+    intro x hx
+    have hx : |x| < 1 := by simpa using hx
+    simp [hx.le]
+  have hsplit : Integrable (fun x ↦ min 1 |x|) (stableLevyMeasure α β) ↔
+      IntegrableOn (fun x ↦ min 1 |x|) (Metric.ball 0 1) (stableLevyMeasure α β) :=
+    ⟨Integrable.integrableOn, fun h ↦ by simpa using h.union hfin⟩
   rw [lt_top_iff_ne_top, lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-    (ae_of_all _ fun x ↦ by positivity), ← integrableOn_univ,
-    ← union_compl_self (Metric.ball (0 : ℝ) 1), integrableOn_union, and_iff_left hfin,
-    ← integrableOn_id_stableLevyMeasure_iff hα hβ one_pos, IntegrableOn, IntegrableOn,
-    ← integrable_norm_iff (f := fun x : ℝ ↦ x) (by fun_prop)]
-  refine integrable_congr <| (ae_restrict_mem measurableSet_ball).mono fun x hx ↦ ?_
-  exact min_eq_right (by simpa using (mem_ball_zero_iff.1 hx).le)
+    (ae_of_all _ fun x ↦ by positivity), hsplit, integrableOn_congr_fun hball measurableSet_ball]
+  exact integrableOn_abs_rpow_stableLevyMeasure_iff hα hβ one_pos
 
 /-- The small jumps of a stable Lévy measure have a finite second moment on every ball.
 The assertion includes the zero measures at invalid parameters. -/
