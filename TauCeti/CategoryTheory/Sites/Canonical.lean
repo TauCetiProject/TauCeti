@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
@@ -19,6 +20,8 @@ the lifted morphisms `U.left ⟶ X` as its sections over `U`
 (`CategoryTheory.GrothendieckTopology.uliftYonedaOverObjEquiv`). A morphism of represented sheaves
 acts on these sections by composition with the morphism of `C` it comes from, and the global
 sections of the sheaf represented by `X` are the morphisms from a terminal object to `X`.
+A jointly monic pair of morphisms of `C` stays jointly monic between the represented sheaves
+(`CategoryTheory.GrothendieckTopology.jointlyMono₂_uliftYoneda_map`).
 
 The morphism of represented sheaves induced by a morphism `q` is locally surjective if and only if
 the singleton sieve of `q` is covering
@@ -53,6 +56,19 @@ lemma down_hom_app_up_eq_comp_preimage {X Y : C}
     (F.hom.app (op T) (ULift.up z)).down = z ≫ J.fullyFaithfulUliftYoneda.preimage F := by
   conv_lhs => rw [← J.fullyFaithfulUliftYoneda.map_preimage F]
   rfl
+
+variable (J) in
+/-- The morphisms of represented sheaves induced by a jointly monic pair are jointly monic. -/
+instance jointlyMono₂_uliftYoneda_map {R X Y : C} (p : R ⟶ X) (q : R ⟶ Y) [JointlyMono₂ p q] :
+    JointlyMono₂ (J.uliftYoneda.{w}.map p) (J.uliftYoneda.{w}.map q) where
+  right_cancellation F f g hp hq := by
+    ext T x
+    refine ULift.down_injective
+      (JointlyMono₂.right_cancellation (p₁ := p) (p₂ := q) _ _ ?_ ?_)
+    -- Sheaf composition evaluates pointwise. By definition, the underlying map of
+    -- `J.uliftYoneda.map p` sends `z` to `ULift.up (z.down ≫ p)`, and likewise for `q`.
+    · exact congrArg (fun k ↦ (k.hom.app T x).down) hp
+    · exact congrArg (fun k ↦ (k.hom.app T x).down) hq
 
 variable (J) in
 /-- The sheaf represented by `X` has a global section if and only if there is a morphism from a

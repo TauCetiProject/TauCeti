@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ComponentSize
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogarithmicComponents
@@ -48,7 +49,7 @@ has probability `O(n ^ (-δ))` for every `δ < ε I_c`.
   `SimpleGraph.isBigO_binomialRandom_real_maxComponentSize_div_log_lt`: polynomial bounds for the
   probabilities that the largest component has more, or fewer, than `a log n` vertices.
 * `SimpleGraph.tendsto_binomialRandom_real_lt_maxComponentSize_div_log`: for edge probabilities
-  `p_n` with `n p_n ≤ c < 1` eventually, and `a > 1 / I_c`, the probability that the largest
+  `p_n` with `(n - 1) p_n ≤ c < 1` eventually, and `a > 1 / I_c`, the probability that the largest
   component has more than `a log n` vertices tends to `0`.
 * `SimpleGraph.isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub`: the deviation of the
   size of the largest component, divided by `log n`, from `1 / I_c`.
@@ -92,11 +93,11 @@ theorem binomialRandom_real_lt_maxComponentSize_le {m : ℕ} (hm : Fintype.card 
     binomialRandom_real_lt_componentSize_le_exp_neg hm hl1 hmp v t
 
 /-- **Upper tail of the largest subcritical component on the logarithmic scale.** Let `0 < c ≤ 1`
-and `I_c = c - 1 - log c`, and let the edge probabilities `p n` satisfy `n * p n ≤ c` for large `n`.
-For every real `a`, the largest component of `G(n, p n)` has more than `a log n` vertices with
-probability `O(n ^ (1 - a I_c))`. -/
+and `I_c = c - 1 - log c`, and let the edge probabilities `p n` satisfy `(n - 1) * p n ≤ c` for
+large `n`. For every real `a`, the largest component of `G(n, p n)` has more than `a log n` vertices
+with probability `O(n ^ (1 - a I_c))`. -/
 theorem isBigO_binomialRandom_real_lt_maxComponentSize_div_log {c : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1)
-    (a : ℝ) {p : ℕ → I} (hp : ∀ᶠ n : ℕ in atTop, n * (p n : ℝ) ≤ c) :
+    (a : ℝ) {p : ℕ → I} (hp : ∀ᶠ n : ℕ in atTop, (n - 1 : ℕ) * (p n : ℝ) ≤ c) :
     (fun n : ℕ ↦ G(Fin n, p n).real {G | a < G.maxComponentSize / log n}) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (1 - a * (c - 1 - log c)) := by
   have hI : 0 ≤ c - 1 - log c := sub_nonneg.2 (log_le_sub_one_of_pos hc0)
@@ -113,8 +114,8 @@ theorem isBigO_binomialRandom_real_lt_maxComponentSize_div_log {c : ℝ} (hc0 : 
         refine measureReal_mono fun G hG ↦ ?_
         exact (Nat.floor_lt' ((maxComponentSize_pos_iff G).2 this).ne').2 ((lt_div_iff₀ hlog).1 hG)
     _ ≤ n * exp (-(⌊a * log n⌋₊ * r)) := by
-        simpa using binomialRandom_real_lt_maxComponentSize_le (V := Fin n) (m := n) (by simp)
-          hc1 hpn ⌊a * log n⌋₊
+        simpa using binomialRandom_real_lt_maxComponentSize_le (V := Fin n) (m := n - 1)
+          (by simp) hc1 hpn ⌊a * log n⌋₊
     _ ≤ n * exp (-((a * log n - 1) * r)) := by
         gcongr
         exact (Nat.sub_one_lt_floor _).le
@@ -125,12 +126,12 @@ theorem isBigO_binomialRandom_real_lt_maxComponentSize_div_log {c : ℝ} (hc0 : 
         ring_nf
 
 /-- **The largest subcritical component is at most logarithmic.** Let `0 < c < 1` and let the edge
-probabilities `p n` satisfy `n * p n ≤ c` for large `n`. For every `a > 1 / I_c`, where
+probabilities `p n` satisfy `(n - 1) * p n ≤ c` for large `n`. For every `a > 1 / I_c`, where
 `I_c = c - 1 - log c`, the probability that the largest component of `G(n, p n)` has more than
 `a log n` vertices tends to `0`. -/
 theorem tendsto_binomialRandom_real_lt_maxComponentSize_div_log {c a : ℝ} (hc0 : 0 < c)
     (hc1 : c < 1) (ha : 1 / (c - 1 - log c) < a) {p : ℕ → I}
-    (hp : ∀ᶠ n : ℕ in atTop, n * (p n : ℝ) ≤ c) :
+    (hp : ∀ᶠ n : ℕ in atTop, (n - 1 : ℕ) * (p n : ℝ) ≤ c) :
     Tendsto (fun n : ℕ ↦ G(Fin n, p n).real {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) := by
   have hI : 0 < c - 1 - log c := sub_pos.2 (log_lt_sub_one_of_pos hc0 hc1.ne)
   have hlim := (tendsto_rpow_neg_atTop (sub_pos.2 ((div_lt_iff₀ hI).1 ha))).comp
@@ -142,15 +143,22 @@ section Limit
 
 variable {a c δ : ℝ} {p : ℕ → I}
 
-/-- For `c < 1`, a strict inequality that holds at the rate `I_c = c - 1 - log c` still holds at the
-rate of some `d` with `c < d < 1`. -/
+/-- Let `0 < c < 1`. If `δ < x + y I_c`, where `I_c = c - 1 - log c`, then `δ < x + y I_d` for some
+`d` with `c < d < 1`. -/
 private lemma exists_lt_add_mul_rate (hc0 : 0 < c) (hc1 : c < 1) {x y : ℝ}
     (h : δ < x + y * (c - 1 - log c)) : ∃ d, c < d ∧ d < 1 ∧ δ < x + y * (d - 1 - log d) := by
   have hcont : ContinuousAt (fun d ↦ x + y * (d - 1 - log d)) c := by
     fun_prop (disch := exact hc0.ne')
-  obtain ⟨d, hd, hcd, hd1⟩ := (((hcont.eventually_const_lt h).filter_mono nhdsWithin_le_nhds).and
-    (Ioo_mem_nhdsGT hc1)).exists
-  exact ⟨d, hcd, hd1, hd⟩
+  exact ((eventually_lt_nhds hc1).and (hcont.eventually_const_lt h)).exists_gt
+
+/-- If `n * p n → c`, then the expected degree `(n - 1) * p n` is eventually at most `d`, for every
+`d > c`. -/
+private lemma eventually_natCast_sub_one_mul_le {d : ℝ}
+    (hp : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c)) (hcd : c < d) :
+    ∀ᶠ n : ℕ in atTop, (n - 1 : ℕ) * (p n : ℝ) ≤ d := by
+  filter_upwards [hp.eventually_le_const hcd] with n hn
+  refine (mul_le_mul_of_nonneg_right ?_ (p n).property.1).trans hn
+  exact_mod_cast Nat.sub_le n 1
 
 /-- **Lower tail of the largest subcritical component on the logarithmic scale.** Let
 `n * p n → c` with `0 < c < 1`, and let `I_c = c - 1 - log c`. For every real `a` and every
@@ -170,9 +178,8 @@ theorem isBigO_binomialRandom_real_maxComponentSize_div_log_lt (hc0 : 0 < c) (hc
   -- Choose `b > a I_c` with `2 b < 1 + a I_c - δ`, then `a' > a` with `a' I_c < b`, and `d > c`.
   obtain ⟨b, hab, hb⟩ := exists_between
     (show a * (c - 1 - log c) < (1 + a * (c - 1 - log c) - δ) / 2 by linarith)
-  obtain ⟨a', ha'b, haa'⟩ : ∃ a', a' * (c - 1 - log c) < b ∧ a < a' :=
-    ((((continuous_mul_const (c - 1 - log c)).continuousAt.eventually_lt_const hab).filter_mono
-      nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi _))).exists
+  obtain ⟨a', haa', ha'b⟩ :=
+    ((continuous_mul_const (c - 1 - log c)).continuousAt.eventually_lt_const hab).exists_gt
   obtain ⟨d, hcd, hd1, hd⟩ := exists_lt_add_mul_rate (x := 1 - 2 * b) (y := a) hc0 hc1
     (by linarith : δ < _)
   have key := isBigO_binomialRandom_real_setOf_forall_componentSize_lt (a := a) (b := b) (δ := δ)
@@ -183,9 +190,7 @@ theorem isBigO_binomialRandom_real_maxComponentSize_div_log_lt (hc0 : 0 < c) (hc
     rw [norm_of_nonneg measureReal_nonneg]
     refine measureReal_mono fun G hG w ↦ Nat.lt_ceil.2 (lt_of_le_of_lt ?_ ((div_lt_iff₀ hn).1 hG))
     exact_mod_cast G.componentSize_le_maxComponentSize w
-  · filter_upwards [hp.eventually_le_const hcd] with n hn
-    refine (mul_le_mul_of_nonneg_right ?_ (p n).property.1).trans hn
-    exact_mod_cast Nat.sub_le n 1
+  · exact eventually_natCast_sub_one_mul_le hp hcd
   · filter_upwards [eventually_rpow_neg_le_binomialRandom_real_le_componentSize hc0 hp ha'b,
       (hlog.const_mul_atTop (sub_pos.2 haa')).eventually_ge_atTop 1, hlog.eventually_ge_atTop 0,
       eventually_gt_atTop 0] with n hn h1 hn0 hpos
@@ -209,7 +214,7 @@ theorem isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub {ε : ℝ
   obtain ⟨d, hcd, hd1, hd⟩ := exists_lt_add_mul_rate (δ := δ) (x := -1)
     (y := 1 / (c - 1 - log c) + ε) hc0 hc1 (by linarith)
   have hupper := isBigO_binomialRandom_real_lt_maxComponentSize_div_log (hc0.trans hcd) hd1.le
-    (1 / (c - 1 - log c) + ε) (hp.eventually_le_const hcd)
+    (1 / (c - 1 - log c) + ε) (eventually_natCast_sub_one_mul_le hp hcd)
   have hpow := (TauCeti.isBigO_rpow_rpow_atTop_of_le
     (by linarith : 1 - (1 / (c - 1 - log c) + ε) * (d - 1 - log d) ≤ -δ)).comp_tendsto
     tendsto_natCast_atTop_atTop
@@ -221,20 +226,16 @@ theorem isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub {ε : ℝ
   · exact .inr (Set.mem_ofPred.2 (by linarith))
 
 /-- **The largest component of `G(n, c / n)` for `0 < c < 1`.** The size of the largest component
-divided by `log n` converges in probability to `1 / I_c`, where `I_c = c - 1 - log c`. Here `c / n`
-is clipped to `[0, 1]`. -/
+divided by `log n` converges in probability to `1 / I_c`, where `I_c = c - 1 - log c`. The edge
+probability is `TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to `[0, 1]`. -/
 theorem tendsto_maxComponentSize_div_log (hc0 : 0 < c) (hc1 : c < 1) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
+    Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb c n).real
       {G | ε < |G.maxComponentSize / log n - 1 / (c - 1 - log c)|}) atTop (𝓝 0) := by
   have hI : 0 < c - 1 - log c := sub_pos.2 (log_lt_sub_one_of_pos hc0 hc1.ne)
   obtain ⟨δ, hδ0, hδ⟩ := exists_between (mul_pos hε hI)
-  refine (isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub hc0 hc1
-    (tendsto_const_nhds.congr' ?_) hδ).trans_tendsto
+  exact (isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub hc0 hc1
+    (TauCeti.RandomGraph.tendsto_natCast_mul_edgeProb hc0.le) hδ).trans_tendsto
     ((tendsto_rpow_neg_atTop hδ0).comp tendsto_natCast_atTop_atTop)
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn1 : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn
-  rw [Set.projIcc_of_mem _ ⟨by positivity, div_le_one_of_le₀ (hc1.le.trans hn1) (by positivity)⟩,
-    mul_div_cancel₀ _ (by positivity)]
 
 end Limit
 

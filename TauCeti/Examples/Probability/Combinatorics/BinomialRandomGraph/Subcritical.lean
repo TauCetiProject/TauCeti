@@ -13,7 +13,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 * In `G(1000, 1/2000)` a component of more than `100` vertices has probability less than `10⁻⁵`.
 * The largest component of `G(n, c/n)`, with `c/n` clipped to `[0, 1]` and `0 < c < 1`, has more
-  than `a log n` vertices with probability tending to `0`, for every `a > 1 / (c - 1 - log c)`.
+  than `a log n` vertices with probability tending to `0`, for every `a > 1 / (c - 1 - log c)`. The
+  same holds for `G(n, c/(n-1))`, whose expected degree is `c`.
 * The largest component of `G(n, 1/(2n))` has between `5.17 log n` and `5.18 log n` vertices with
   probability tending to `1`, as `1 / (1/2 - 1 - log (1/2)) = 1 / (log 2 - 1/2) = 5.177...`.
 * The hypothesis `0 < c` is needed for the convergence in probability of the largest component,
@@ -48,14 +49,19 @@ example (p : I) (hp : (p : ℝ) = 1 / 2000) :
 
 -- The edge probabilities `c / n`.
 example {c a : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (ha : 1 / (c - 1 - log c) < a) :
-    Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
-      {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) := by
-  refine tendsto_binomialRandom_real_lt_maxComponentSize_div_log hc0 hc1 ha ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [Set.coe_projIcc, max_eq_right (le_min zero_le_one (by positivity))]
-  calc n * min 1 (c / n) ≤ n * (c / n) := by gcongr; exact min_le_right _ _
-    _ = c := mul_div_cancel₀ _ hn0.ne'
+    Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb c n).real
+      {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) :=
+  tendsto_binomialRandom_real_lt_maxComponentSize_div_log hc0 hc1 ha
+    (.of_forall fun n ↦ (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Nat.sub_le n 1))
+      (TauCeti.RandomGraph.edgeProb c n).property.1).trans
+        (TauCeti.RandomGraph.natCast_mul_edgeProb_le hc0.le n))
+
+-- Only the expected degree `(n - 1) p_n` matters, so `p_n = c / (n - 1)` has the same bound.
+example {c a : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (ha : 1 / (c - 1 - log c) < a) :
+    Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb c (n - 1)).real
+      {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) :=
+  tendsto_binomialRandom_real_lt_maxComponentSize_div_log hc0 hc1 ha
+    (.of_forall fun n ↦ TauCeti.RandomGraph.natCast_mul_edgeProb_le hc0.le (n - 1))
 
 /-- The rate `c - 1 - log c` at `c = 1/2`. -/
 theorem rate_half : (1 / 2 : ℝ) - 1 - log (1 / 2) = log 2 - 1 / 2 := by
@@ -63,7 +69,7 @@ theorem rate_half : (1 / 2 : ℝ) - 1 - log (1 / 2) = log 2 - 1 / 2 := by
   ring
 
 -- The largest component of `G(n, 1/(2n))`.
-example : Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (1 / 2 / n)).real
+example : Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb (1 / 2) n).real
     {G | 5.17 * log n ≤ G.maxComponentSize ∧ G.maxComponentSize ≤ 5.18 * log n}) atTop (𝓝 1) := by
   have h2 := log_two_gt_d9
   have h2' := log_two_lt_d9
@@ -87,7 +93,7 @@ example : Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (1 / 2 /
   constructor <;> linarith
 
 -- At `c = 0` a deviation from `1 / (c - 1 - log c) = -1` by more than `1/2` is certain.
-example : Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one ((0 : ℝ) / n)).real
+example : Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb 0 n).real
     {G | 1 / 2 < |G.maxComponentSize / log n - 1 / (0 - 1 - log 0)|}) atTop (𝓝 1) := by
   refine tendsto_const_nhds.congr fun n ↦ ?_
   have (G : SimpleGraph (Fin n)) :

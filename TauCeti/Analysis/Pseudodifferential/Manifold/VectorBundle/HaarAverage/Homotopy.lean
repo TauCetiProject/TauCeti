@@ -446,8 +446,8 @@ theorem exists_contDiffOn_equivariant_homotopy_of_continuous_homotopy
     rw [← mem_closedBall_iff_norm] at h₀ h₁ ⊢
     have h := convex_closedBall (H p x ξ v) _ h₀ h₁ (sub_nonneg.2 hτ.2) hτ.1 (sub_add_cancel 1 τ)
     rwa [hQp, sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ _ (hB j))
-      (Submodule.smul_mem _ _ (hB (j + 1))), sectionClassicalPrincipalSymbol_smul (hB j),
-      sectionClassicalPrincipalSymbol_smul (hB (j + 1)), LinearMap.add_apply, LinearMap.smul_apply,
+      (Submodule.smul_mem _ _ (hB (j + 1))), sectionClassicalPrincipalSymbol_smul,
+      sectionClassicalPrincipalSymbol_smul, LinearMap.add_apply, LinearMap.smul_apply,
       LinearMap.smul_apply, Complex.coe_smul, Complex.coe_smul]
   have hell (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) : IsSectionClassicalElliptic m (Q p) := by
     refine isSectionClassicalElliptic_of_norm_sub_lt (hHb p hp) fun x ξ hξ v hv ↦
