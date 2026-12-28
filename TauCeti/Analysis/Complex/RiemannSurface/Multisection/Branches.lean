@@ -272,7 +272,8 @@ theorem contMDiffAt_base (ht : t ∈ B.domain a) :
     (B.chart.open_target.mem_nhds (add_mem_target ht))).comp t
       (contDiff_const.add (contDiff_id.pow _)).contMDiff.contMDiffAt
 
-/-- Off its centre, a branch has a holomorphic local inverse. -/
+/-- Off its centre, the base coordinate of a branch has a holomorphic local left inverse, defined
+on the base. -/
 theorem exists_contMDiffAt_leftInverse_base (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
     ∃ ψ : M → ℂ, ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω ψ (B.base a t) ∧ ∀ᶠ t' in 𝓝 t, ψ (B.base a t') = t' := by
   have hd := isLocalDiffeomorphAt_pow (n := ω) le_top (B.sheets_pos a).ne' h0

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FiberMultiset
 public import TauCeti.Analysis.Complex.RiemannSurface.Multisection.Branches
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 import TauCeti.Geometry.Manifold.Instances.PunctureFilling
@@ -716,7 +717,7 @@ private theorem apply_eq_sum_fillingMap_of_notMem (hπ : Continuous π)
   rw [himg, Finset.sum_image hg.injOn]
   conv_lhs => rw [← Multiset.toFinset_sum_count_nsmul_eq (R y), ← Finset.sum_attach]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  simp only [g, h.localMultiplicity_incl hπ hR, h.fillingMap_incl hR, fillingMult, extend_incl,
+  simp only [g, h.localMultiplicity_incl hπ hR, h.fillingMap_incl hR, h.fillingMult_incl hR,
     Multiset.replicate_one, hR y e (Multiset.mem_toFinset.1 e.property)]
 
 /-- **The multisection is the pushforward of the fibres of the filled surface**, with
@@ -878,7 +879,7 @@ a compact Riemann surface, with branches at every point. Then `R` has a normaliz
 holomorphic function. In particular `u_c` inherits every local property of the branches which is
 stable under holomorphic reparametrization. -/
 theorem exists_multisectionNormalization {M : Type u} {E : Type v} [TopologicalSpace M]
-    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ω M] [CompactSpace M] [T2Space M] [TopologicalSpace E]
+    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [TopologicalSpace E]
     [T2Space E] {R : M → Multiset E} {π : E → M} (hπ : Continuous π)
     (hR : ∀ y, ∀ e ∈ R y, π e = y) (B : ∀ x, MultisectionBranches R x) :
     ∃ 𝒩 : MultisectionNormalization.{u, v, max u v} R,
@@ -886,10 +887,10 @@ theorem exists_multisectionNormalization {M : Type u} {E : Type v} [TopologicalS
       ∀ c (s : 𝒩.Surface c), ∃ x, ∃ (a : (B x).Branch) (ψ : 𝒩.Surface c → ℂ),
         ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω ψ s ∧ ψ s ∈ (B x).domain a ∧
           𝒩.map c =ᶠ[𝓝 s] (B x).disc a ∘ ψ := by
+  have : IsManifold 𝓘(ℂ) ω M := IsManifold.of_ne_zero ω one_ne_zero inferInstance
   obtain ⟨T, q, h⟩ := exists_isPunctureSet B
   let : ChartedSpace ℂ (PunctureFilling (h.endDisc hR)) := h.chartedSpaceFilling hπ hR
   have : IsManifold 𝓘(ℂ) ω (PunctureFilling (h.endDisc hR)) := h.isManifold_filling hπ hR
-  have : IsManifold 𝓘(ℂ) 1 M := .of_le (n := ω) le_top
   have : T2Space (PunctureFilling (h.endDisc hR)) := h.t2Space_filling hπ hR
   have : CompactSpace (PunctureFilling (h.endDisc hR)) := h.compactSpace_filling hπ hR
   have : LocallyConnectedSpace (PunctureFilling (h.endDisc hR)) :=

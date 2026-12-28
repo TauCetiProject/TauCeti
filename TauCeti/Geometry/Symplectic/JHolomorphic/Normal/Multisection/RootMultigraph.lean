@@ -320,7 +320,6 @@ theorem IsNormalMultisection.exists_normalization [CompactSpace M] [T2Space M]
   let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
   have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
       (M := TotalSpace ℂ V)
-  have : IsManifold 𝓘(ℂ) ω M := IsManifold.of_ne_zero ω one_ne_zero inferInstance
   choose B hB using fun x ↦ hR.exists_multisectionBranches h x
   obtain ⟨𝒩, hproj, hloc⟩ := exists_multisectionNormalization
     (FiberBundle.continuous_proj ℂ V) (fun x e he ↦ by
@@ -365,8 +364,11 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(�
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   {ν μ : Fin A.n → ℂ → ℂ} {m : ℕ} {R : ∀ x, Multiset (V x)}
 
-/-- **Confinement in negative degree.** On a line bundle of negative degree over a closed connected
-Riemann surface, the only normal multisection of degree `m` is `m` times the zero section. -/
+/-- **Confinement in negative degree.** Let `D` be a smooth real Cauchy–Riemann operator on a line
+bundle of negative degree over a closed connected Riemann surface. Suppose that `ν` and `μ` are the
+zeroth-order coefficients of `D` in the charts of `A`, so that `D v = ∂bar v + ν v + μ conj v`, and
+that the bundle charts of `A` form a normal model atlas for `ν` and `μ`. Then the only normal
+multisection of degree `m` for `ν` and `μ` is `m` times the zero section. -/
 theorem IsNormalMultisection.eq_replicate_zero_of_evalFundamentalClass_neg
     (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
     (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
