@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
-import TauCeti.CategoryTheory.Functor.KanExtension.Flat
+import TauCeti.CategoryTheory.Sites.Pullback.RepresentablyFlat
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!

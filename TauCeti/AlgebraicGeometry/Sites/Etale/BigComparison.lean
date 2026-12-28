@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
 public import TauCeti.CategoryTheory.Adjunction.WeakSerre
 public import TauCeti.CategoryTheory.Sites.CoverLifting
-public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
+public import TauCeti.CategoryTheory.Sites.Pullback.RepresentablyFlat
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.Sites.Point.Corepresentable
 
