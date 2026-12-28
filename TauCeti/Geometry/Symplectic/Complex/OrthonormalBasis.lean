@@ -748,7 +748,10 @@ theorem unitaryToAdaptedFourBasis_apply_basis (hK₂ : ∀ v, (K : V →L[ℝ] V
   rw [unitaryToAdaptedFourBasis, dite_eq_left ⟨hK₂, hr⟩]
   simp
 
-private theorem unitaryToAdaptedFourBasis_apply_eq_sum
+/-- When `K` is a complex structure and `c` lies outside the complex line of `β 0`, the value of
+`unitaryToAdaptedFourBasis` at `v` is the combination of the adapted vectors with the coordinates of
+`v` in `β`. -/
+theorem unitaryToAdaptedFourBasis_apply_eq_sum
     (hK₂ : ∀ v, (K : V →L[ℝ] V) ((K : V →L[ℝ] V) v) = -v)
     (hr : (K : V →L[ℝ] V).complexLineResidual (β 0) c ≠ 0) (v : V) :
     (β.unitaryToAdaptedFourBasis c K : V →L[ℝ] V) v =

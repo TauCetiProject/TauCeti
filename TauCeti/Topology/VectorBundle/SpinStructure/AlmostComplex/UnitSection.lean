@@ -340,7 +340,7 @@ private theorem continuous_toCanonicalSpinC :
         (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P ↦
       (⟨p.proj, toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p.snd⟩ :
         TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) := by
-    refine (isInducing_reductionLift_toFrame _).continuous_iff.2 ?_
+    refine (isInducing_unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF).continuous_iff.2 ?_
     refine (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).continuous_toFrame.congr
       fun p ↦ ?_
     -- Both sides are the frame underlying `p`: `toUnitaryFrame` only forgets the condition

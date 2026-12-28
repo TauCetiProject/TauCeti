@@ -50,6 +50,8 @@ complex structure this is `TauCeti.OrthonormalFrameBundle.unitaryFrameLift`.
 
 * `TauCeti.OrthonormalFrameBundle.isInducing_reductionLift_toFrame`: the total space of the
   reduction carries the topology induced from the orthonormal frame bundle.
+* `TauCeti.OrthonormalFrameBundle.coe_division_reductionLift`: the quotient of two frames of the
+  reduction is their quotient as orthonormal frames.
 
 ## References
 
@@ -282,6 +284,18 @@ theorem isInducing_reductionLift_toFrame :
         coe_reductionTotalSpaceEquiv_apply]
   rw [h]
   exact Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph H S).isInducing
+
+/-- The quotient in `H` of two frames of a reduction is their quotient as orthonormal frames. -/
+theorem coe_division_reductionLift [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
+    [Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = finrank ℝ F)] {x : X}
+    (p q : (reductionLift hS).P x) :
+    (PrincipalBundle.division H p q :
+        unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) =
+      PrincipalBundle.division
+        (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) p.val q.val :=
+  (PrincipalBundle.division_eq_iff.2
+    (congrArg Subtype.val (PrincipalBundle.smul_division (G := H) p q))).symm
 
 end Lift
 

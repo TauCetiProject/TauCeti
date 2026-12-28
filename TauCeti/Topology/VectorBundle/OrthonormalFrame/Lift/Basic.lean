@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 import TauCeti.Topology.FiberBundle.Principal.Pullback
+public import TauCeti.Topology.FiberBundle.Principal.SectionAtlas
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Isometry
 
 /-!
@@ -63,6 +64,8 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift`: a lift of the orthonormal frame bundle of a real vector bundle
   with fibre inner products along a homomorphism `ρ : G →* GL(ℝⁿ)`.
+* `TauCeti.OrthonormalFrameLift.withSectionAtlas`: a lift with the atlas of its principal bundle
+  replaced by that of a family of local sections.
 * `TauCeti.OrthonormalFrameLift.frameAt`: the orthonormal frame of `E x` at a point of `P`.
 * `TauCeti.OrthonormalFrameLift.Equiv`: equivalences of lifts, with `refl`, `symm`, `trans`.
 * `TauCeti.OrthonormalFrameLift.pullback`: the pullback of a lift along a continuous map.
@@ -153,6 +156,16 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
   {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
+
+/-- The lift `s` with the atlas of its principal bundle replaced by the trivializations determined
+by the local sections of `A`. The fibres, the topologies, the right action and the frame map are
+those of `s`. -/
+@[expose] noncomputable def withSectionAtlas [IsTopologicalGroup G]
+    (s : OrthonormalFrameLift F E n G ρ) (A : PrincipalBundle.SectionAtlas G s.P) :
+    OrthonormalFrameLift F E n G ρ where
+  __ := s
+  fiberBundle := A.fiberBundle
+  principal := A.principalBundle
 
 /-- The fibres of the principal bundle of a lift are nonempty: each is homeomorphic to `G`. -/
 instance nonempty_P (s : OrthonormalFrameLift F E n G ρ) (x : X) : Nonempty (s.P x) :=
