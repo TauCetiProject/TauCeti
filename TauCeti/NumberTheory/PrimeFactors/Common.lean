@@ -39,33 +39,6 @@ open scoped NumberField nonZeroDivisors
 
 namespace Polynomial
 
-/-- Multiplying a nonzero integer-valued polynomial by a nonzero integer adds precisely
-the prime factors of the multiplier to its set of prime divisors. -/
-theorem primeDivisors_zsmul {f : ℚ[X]} (hf : ∀ n : ℤ, ∃ m : ℤ, f.eval (n : ℚ) = m)
-    (hf0 : f ≠ 0) {b : ℤ} (hb : b ≠ 0) :
-    primeDivisors (b • f) = ↑b.natAbs.primeFactors ∪ primeDivisors f := by
-  ext p
-  have hev (n m : ℤ) (hm : f.eval (n : ℚ) = m) :
-      (b • f).eval (n : ℚ) = ((b * m : ℤ) : ℚ) := by
-    rw [eval_smul, hm, zsmul_eq_mul, Int.cast_mul]
-  simp only [Set.mem_union, Finset.mem_coe,
-    Nat.mem_primeFactors_of_ne_zero (Int.natAbs_ne_zero.mpr hb),
-    ← Int.natCast_dvd, mem_primeDivisors, ← and_or_left]
-  refine and_congr_right fun hp ↦ ⟨?_, ?_⟩
-  · rintro ⟨n, z, hz, hz0, hd⟩
-    obtain ⟨m, hm⟩ := hf n
-    have he : z = b * m := Int.cast_injective (hz.symm.trans (hev n m hm))
-    subst z
-    exact ((Nat.prime_iff_prime_int.mp hp).dvd_mul.mp hd).imp_right fun h ↦
-      ⟨n, m, hm, right_ne_zero_of_mul hz0, h⟩
-  · rintro (h | ⟨n, m, hm, hm0, hd⟩)
-    · obtain ⟨_, ⟨n, rfl⟩, hn⟩ := (Set.infinite_range_of_injective
-        (Int.cast_injective (α := ℚ))).exists_notMem_finite (finite_setOfPred_isRoot hf0)
-      obtain ⟨m, hm⟩ := hf n
-      have hm0 : m ≠ 0 := fun h0 ↦ hn (by simp [IsRoot.def, hm, h0])
-      exact ⟨n, b * m, hev n m hm, mul_ne_zero hb hm0, dvd_mul_of_dvd_left h _⟩
-    · exact ⟨n, b * m, hev n m hm, mul_ne_zero hb hm0, dvd_mul_of_dvd_right hd _⟩
-
 /-- If a nonzero integer-valued polynomial has a root in a field `K` over `ℚ`, only finitely
 many primes admitting a map `𝓞 K →+* ZMod p` fail to be prime divisors. -/
 theorem finite_setOf_notMem_primeDivisors_of_aeval_eq_zero {K : Type*} [Field K] [Algebra ℚ K]

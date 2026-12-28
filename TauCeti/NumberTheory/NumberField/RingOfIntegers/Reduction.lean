@@ -22,7 +22,6 @@ simultaneously to the same prime field.
 
 public section
 
-open IsDedekindDomain
 open scoped NumberField
 
 /-- For every number field `K`, infinitely many rational primes `p` admit a reduction map
@@ -37,5 +36,5 @@ theorem TauCeti.infinite_setOf_nonempty_ringHom_zmod (K : Type*) [Field K] [Numb
     obtain ⟨e⟩ := Ideal.nonempty_ringEquiv_zmod_of_absNorm_eq (v := v.asIdeal) rfl
     exact ⟨hp, ⟨e.symm.toRingHom.comp (Ideal.Quotient.mk _)⟩⟩
   · intro p _
-    exact ((Ring.HasFiniteQuotients.finite_absNorm_eq (S := 𝓞 K) p).preimage
-      HeightOneSpectrum.asIdeal_injective.injOn).inter_of_right _
+    exact (Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le (S := 𝓞 K) p).subset
+      fun _ h ↦ le_of_eq h.2

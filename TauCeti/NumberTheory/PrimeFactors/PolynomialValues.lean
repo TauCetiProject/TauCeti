@@ -34,6 +34,8 @@ these are exactly the primes modulo which it has a root (`Polynomial.mem_primeDi
   integer, have none.
 * `Polynomial.primeDivisors_neg`, `Polynomial.primeDivisors_pow`: negation and nonzero powers do
   not change the prime divisors.
+* `Polynomial.primeDivisors_zsmul` shows that scaling a nonzero integer-valued polynomial by a
+  nonzero integer adds exactly the prime factors of the multiplier.
 * `Polynomial.primeDivisors_map_subset_of_dvd`, `Polynomial.primeDivisors_map_mul`: for nonzero
   integer polynomials, the prime divisors are monotone under divisibility, and those of a product
   are those of the factors.
@@ -90,6 +92,33 @@ theorem primeDivisors_pow (f : ℚ[X]) {k : ℕ} (hk : k ≠ 0) :
   have hmz : m ^ k = z := by rw [← hm] at hz; exact_mod_cast hz
   refine ⟨n, m, hm.symm, fun h0 ↦ hz0 (by rw [← hmz, h0, zero_pow hk]), ?_⟩
   exact (Nat.prime_iff_prime_int.1 hp).dvd_of_dvd_pow (hmz ▸ hpz)
+
+/-- Multiplying a nonzero integer-valued polynomial by a nonzero integer adds precisely
+the prime factors of the multiplier to its set of prime divisors. -/
+theorem primeDivisors_zsmul {f : ℚ[X]} (hf : ∀ n : ℤ, ∃ m : ℤ, f.eval (n : ℚ) = m)
+    (hf0 : f ≠ 0) {b : ℤ} (hb : b ≠ 0) :
+    primeDivisors (b • f) = ↑b.natAbs.primeFactors ∪ primeDivisors f := by
+  ext p
+  have hev (n m : ℤ) (hm : f.eval (n : ℚ) = m) :
+      (b • f).eval (n : ℚ) = ((b * m : ℤ) : ℚ) := by
+    rw [eval_smul, hm, zsmul_eq_mul, Int.cast_mul]
+  simp only [Set.mem_union, Finset.mem_coe,
+    Nat.mem_primeFactors_of_ne_zero (Int.natAbs_ne_zero.mpr hb),
+    ← Int.natCast_dvd, mem_primeDivisors, ← and_or_left]
+  refine and_congr_right fun hp ↦ ⟨?_, ?_⟩
+  · rintro ⟨n, z, hz, hz0, hd⟩
+    obtain ⟨m, hm⟩ := hf n
+    have he : z = b * m := Int.cast_injective (hz.symm.trans (hev n m hm))
+    subst z
+    exact ((Nat.prime_iff_prime_int.mp hp).dvd_mul.mp hd).imp_right fun h ↦
+      ⟨n, m, hm, right_ne_zero_of_mul hz0, h⟩
+  · rintro (h | ⟨n, m, hm, hm0, hd⟩)
+    · obtain ⟨_, ⟨n, rfl⟩, hn⟩ := (Set.infinite_range_of_injective
+        (Int.cast_injective (α := ℚ))).exists_notMem_finite (finite_setOfPred_isRoot hf0)
+      obtain ⟨m, hm⟩ := hf n
+      have hm0 : m ≠ 0 := fun h0 ↦ hn (by simp [IsRoot.def, hm, h0])
+      exact ⟨n, b * m, hev n m hm, mul_ne_zero hb hm0, dvd_mul_of_dvd_left h _⟩
+    · exact ⟨n, b * m, hev n m hm, mul_ne_zero hb hm0, dvd_mul_of_dvd_right hd _⟩
 
 /-- For `f ∈ ℤ[X]`, a prime `p` is a prime divisor of `f` exactly when `p ∣ f(n)` for some
 `n ∈ ℤ` with `f(n) ≠ 0`. -/
