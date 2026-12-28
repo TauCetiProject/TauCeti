@@ -64,8 +64,8 @@ connection `∇'`. Since `∇'` depends on the solution, these have to be proved
 
 ## Main results
 
-* `TauCeti.SeibergWitten.exists_forall_gradient_bound_of_diracOperator_eq_zero`: the gradient bound,
-  with constants independent of the solution.
+* The gradient bound, with constants independent of the solution:
+`TauCeti.SeibergWitten.exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_zero`.
 
 ## References
 
@@ -154,7 +154,7 @@ private theorem exists_forall_norm_hom_le
   intro cov'
   have hΔ := roughLaplacian_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ
   refine ⟨fun x ↦ ?_, fun x u w ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [hom_addOneForm_smulRightOneForm_eq cov θ J (hP.mdifferentiable (by simp)) hPJ]
+  · rw [hom_addOneForm_smulRightOneForm cov θ J (hP.mdifferentiable (by simp)) hPJ]
     linarith [h₁ x]
   · rw [← secondCovariantDerivative_eq_hom_apply _ _ hP,
       secondCovariantDerivative_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ,
@@ -166,7 +166,7 @@ private theorem exists_forall_norm_hom_le
     linarith
   · rw [hΔ]
     linarith [h₃ x]
-  · rw [hΔ, hom_addOneForm_smulRightOneForm_eq cov θ J (hD₃.mdifferentiable (by simp))
+  · rw [hΔ, hom_addOneForm_smulRightOneForm cov θ J (hD₃.mdifferentiable (by simp))
       (roughLaplacian_hom_comp_comm cov (∇ᵀ) hP hJs hJp hPJ)]
     linarith [h₄ x]
 
@@ -431,7 +431,7 @@ private theorem exists_forall_abs_mextDerivₗ_le [IsRiemannianManifold I M] {Λ
     (fun x ↦ apply_apply_eq_neg_of_isometry (κ x).toLinearIsometry (hκJ x))
     oM (by linarith) (fun y u w ↦ add_hodgeStar_apply_eq_add_sub_smul (hF y u w)) x
     (Z := (Λ + 1) * r) (by positivity)
-    fun u w ↦ abs_sub_smul_apply_le hΩω hΩ₂ hr₁ hΛ (hη x u w)
+    fun u w ↦ abs_sub_smul_apply_le (hΩω x) (hΩ₂ x) hr₁ (hη x u w)
   have hA := h r hr θ η χ hχ hχ₀ hD hF hη hdη x
   have hw : max (1 - ‖P x (χ x)‖ ^ 2) 0 ≤ 1 :=
     max_le (sub_le_self _ (sq_nonneg _)) zero_le_one
@@ -454,10 +454,11 @@ omit [MeasurableSpace M] [BorelSpace M] hPJ hΩ hΩ₂ in
 /-- **The gradient bound at one solution.** Taubes's gradient bound for a solution with parameter
 `r ≥ 1`, from bounds on the reference connection, on the projection `P` for `∇' = ∇ + θ ⊗ J`, on
 the curvature `dθ`, and the coarse bounds on `χ`. The constant is that of
-`gradient_bound_of_roughLaplacian_add_eq_zero` for one `b` which dominates all the bounds. -/
-private theorem gradient_bound_of_bounds {b C p r C_V C₁ L K Λ : ℝ} (hr : 1 ≤ r) (hΛ : 0 ≤ Λ)
-    (hC_V₀ : 0 ≤ C_V) (hC₁₀ : 0 ≤ C₁) (hp : 0 ≤ p) (hpb : p ≤ b) (hLb : L ≤ b)
-    (hVb : C_V + K ≤ b) (hϱb : 8 * (C₁ + Λ / 2 + (C_V + Λ / 2) * (1 + 3 * p)) ≤ b)
+`innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero` for one `b` which dominates
+all the bounds. -/
+private theorem innerCovariantDerivative_add_mul_le_of_bounds {b C p r C_V C₁ L K Λ : ℝ}
+    (hr : 1 ≤ r) (hΛ : 0 ≤ Λ) (hC_V₀ : 0 ≤ C_V) (hC₁₀ : 0 ≤ C₁) (hp : 0 ≤ p) (hpb : p ≤ b)
+    (hLb : L ≤ b) (hVb : C_V + K ≤ b) (hϱb : 8 * (C₁ + Λ / 2 + (C_V + Λ / 2) * (1 + 3 * p)) ≤ b)
     (hDb : 4 * C₁ + 4 * Λ + 3 * (1 + 3 * p) ≤ b)
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖)
@@ -516,13 +517,13 @@ private theorem gradient_bound_of_bounds {b C p r C_V C₁ L K Λ : ℝ} (hr : 1
     (fun x ↦ apply_apply_self_eq_neg_inner_smul_of_isometry hQ (τ := (τ x).toLinearIsometry)
       (κ := (κ x).toLinearIsometry) (hκc x)) hJskew
     (fun x ↦ apply_apply_comm_of_isometry (κ := (κ x).toLinearIsometry) (hκc x) (hκJ x))
-    hJs hJp hχ θ hD oM (by linarith) fun y u w ↦ add_hodgeStar_apply_eq_add_sub_smul (hF y u w)
+    hJs hJp hχ θ hD oM fun y u w ↦ add_hodgeStar_apply_eq_add_sub_smul (hF y u w)
   have hd (y : M) := norm_add_apply_le_projected (hPP y) (hPadj y) (hp'.1 y)
     ((hφ y).mdifferentiableAt (by simp)) ((hβ y).mdifferentiableAt (by simp))
   have hb : 0 ≤ b := hp.trans hpb
   have hle {t : ℝ} {y : M} (h : t ^ 2 ≤ ‖χ y‖ ^ 2) : t ≤ 3 / 2 :=
     (abs_le_of_sq_le_sq' (by linarith [hχ₂ y]) (by norm_num)).2
-  refine gradient_bound_of_roughLaplacian_add_eq_zero
+  refine innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero
     (hcov.addOneForm_smulRightOneForm θ hJskew) hP hPP hPadj hφ hβ hϱ (fun y ↦ hPP y _)
     (fun y ↦ by rw [map_sub, hPP, sub_self]) (fun y ↦ ?_) hr (fun y ↦ (hp'.1 y).trans hpb)
     (fun y u w ↦ (hp'.2.1 y u w).trans (by gcongr)) (fun y ↦ (hp'.2.2.1 y).trans hpb)
@@ -539,11 +540,11 @@ private theorem gradient_bound_of_bounds {b C p r C_V C₁ L K Λ : ℝ} (hr : 1
       rw [add_assoc]; exact le_add_of_nonneg_left (by positivity))
   · refine (norm_curvatureTensor_addOneForm_smulRightOneForm_le hJs (hJp y) (hJn y) θ hr hC_V₀
       (hC_V y u v s) (hK y u v)).trans (by gcongr)
-  · refine (divergence_le_mul (p := p) oM hp hr hC₁₀ hΛ
-      (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hle (y := y) ?_) (hle (y := y) ?_)
-      (by rw [hsum]; exact hle le_rfl) (hC₁ y) (hd y u)
-      (abs_codifferential_sub_smul_le oM hδ r (hη₁ y) u)
-      (by simpa only [hsum, hJn] using hdiv y (stdOrthonormalBasis ℝ _) u s)).trans (by gcongr)
+  · refine (divergence_le_mul (p := p) oM hp hr hC₁₀ hΛ (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) (hle (y := y) ?_) (hle (y := y) ?_) (by rw [hsum]; exact hle le_rfl)
+      (hC₁ y) (hd y u) (abs_codifferential_sub_smul_le oM hδ r (hη₁ y) u)
+      (by simpa only [hsum, hJn, abs_of_pos (one_pos.trans_le hr)] using
+        hdiv y (stdOrthonormalBasis ℝ _) u s)).trans (by gcongr)
     · exact (le_add_of_nonneg_right (sq_nonneg _)).trans_eq (hpyth y)
     · exact (le_add_of_nonneg_left (sq_nonneg _)).trans_eq (hpyth y)
 
@@ -564,7 +565,7 @@ where `D'` is the Dirac operator of `∇' = ∇ + θ ⊗ J`, satisfy
 
 in the Hilbert–Schmidt norms, where `∇ᴾ` is the connection which `∇'` induces on the image and the
 kernel of `P`. The constants do not depend on `r`, `θ`, `η` and `χ`. -/
-theorem exists_forall_gradient_bound_of_diracOperator_eq_zero
+theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_zero
     [IsRiemannianManifold I M] {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
       ∀ (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (χ : Π y : M, V y),
@@ -618,9 +619,10 @@ theorem exists_forall_gradient_bound_of_diracOperator_eq_zero
     hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₃
     (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl hr₀ hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by linarith [hs x, (div_le_one hr₀).2 hrA]
-  exact gradient_bound_of_bounds o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP
-    hδ hΩω hkl hPκ (b := b) (C := A') (p := p) (L := L) (K := K) hr1 hΛ hC_V₀ hC₁₀ hp
-    (by linarith) (by linarith) (by linarith) (show q ≤ b by linarith) (show q' ≤ b by linarith)
+  exact innerCovariantDerivative_add_mul_le_of_bounds o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo hκc
+    hκJ hP hPadj hPP hδ hΩω hkl hPκ (b := b) (C := A') (p := p) (L := L) (K := K) hr1 hΛ hC_V₀ hC₁₀
+    hp (by linarith) (by linarith) (by linarith) (show q ≤ b by linarith)
+    (show q' ≤ b by linarith)
     (fun x ↦ hC_V x (Set.mem_univ x)) (fun x ↦ hC₁ x (Set.mem_univ x))
     (fun x u v w ↦ (hC_T x (Set.mem_univ x) u v w).trans (by gcongr)) (hp' θ) hχ hχ₀ hD
     hF hη hη₁ (hK r hr₁ hr1 θ η χ hχ hχ₀ hD hF hη hdη hχ₂) hχ₂

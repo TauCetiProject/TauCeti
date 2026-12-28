@@ -48,7 +48,7 @@ orthonormal basis `(eᵢ)`, `∑ᵢ (∇'_{eᵢ} R')(a, eᵢ) s` is
 
 (`TauCeti.SeibergWitten.sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`), and
 the divergence of the twisted curvature is bounded by that of `∇`, by `d*ζ` and by
-`(r / 2) |J χ| |∇'_a χ|`
+`(|r| / 2) |J χ| |∇'_a χ|`
 (`TauCeti.SeibergWitten.norm_sum_derivCurvatureTensor_addOneForm_smulRightOneForm_le`). Where
 `|χ|` is bounded, as under Taubes's normalization `|χ|² ≤ 1 + O(1 / r)`, and the divergence of `R`
 and `d*ζ` are `O(r)`, this is a bound of the shape `O(r (|∇' χ| + 1))` on the divergence of the
@@ -103,12 +103,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
   (hJp : ∀ x, cov.hom cov J x = 0) (hχ : CMDiff ∞ (T% χ)) (θ : SmoothForm I M ℝ 1)
   (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0)
-  (o : Manifold.Orientation I M (Fin (2 + 2))) {ζ : SmoothForm I M ℝ 2} {r : ℝ} (hr : 0 < r)
+  (o : Manifold.Orientation I M (Fin (2 + 2))) {ζ : SmoothForm I M ℝ 2} {r : ℝ}
   (hF : ∀ x (u w : TangentSpace I x),
     (mextDerivₗ I 1 θ + SmoothForm.hodgeStar o rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
       r / 4 * cliffordTwoForm c J χ x u w + ζ.val x ![u, w])
   (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
-include hcov hcomp hcd hskew hcl hJskew hJc hJp hχ hD hr hF
+include hcov hcomp hcd hskew hcl hJskew hJc hJp hχ hD hF
 
 /-- **The divergence of the curvature at a solution of the large-parameter equations.** Let `∇` be
 a smooth metric connection on a bundle of Clifford modules over an oriented Riemannian
@@ -135,9 +135,9 @@ theorem sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul
         addOneForm_smulRightOneForm_clifford_apply θ (hJc y)
           ((isCliffordCompatibleAt_iff _ _ _).1 (hcomp y) hY ht v)) hcd hskew hcl hJskew hJc hJs
       (fun y ↦ by
-        rw [hom_addOneForm_smulRightOneForm cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl,
+        rw [hom_addOneForm_smulRightOneForm_apply cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl,
           hJp y])
-      hχ hD o (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 1) θ) hr hF x a]
+      hχ hD o (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 1) θ) hF x a]
 
 /-- **The bound on the divergence of the curvature at a solution of the large-parameter
 equations.** Under the hypotheses of
@@ -145,7 +145,7 @@ equations.** Under the hypotheses of
 divergence of the curvature of the twisted spin connection `∇'` is bounded by that of `∇`, by `d*ζ`
 and by the first derivative of `χ`: `‖∑ᵢ (∇'_{bᵢ} R')(a, bᵢ) s‖` is at most
 
-`‖∑ᵢ (∇_{bᵢ} R)(a, bᵢ) s‖ + (|(d*ζ)(a)| + (r / 2) ‖J χ‖ ‖∇'_a χ‖) ‖J s‖`. -/
+`‖∑ᵢ (∇_{bᵢ} R)(a, bᵢ) s‖ + (|(d*ζ)(a)| + (|r| / 2) ‖J χ‖ ‖∇'_a χ‖) ‖J s‖`. -/
 theorem norm_sum_derivCurvatureTensor_addOneForm_smulRightOneForm_le
     (a : TangentSpace I x) (s : V x) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
@@ -154,16 +154,16 @@ theorem norm_sum_derivCurvatureTensor_addOneForm_smulRightOneForm_le
         (leviCivitaConnection I M) x (b i) a (b i) s‖ ≤
       ‖∑ i, cov.derivCurvatureTensor (leviCivitaConnection I M) x (b i) a (b i) s‖ +
         (|(SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) ζ).val x ![a]| +
-          r / 2 * ‖J x (χ x)‖ * ‖cov.addOneForm (smulRightOneForm θ J) χ x a‖) * ‖J x s‖ := by
+          |r| / 2 * ‖J x (χ x)‖ * ‖cov.addOneForm (smulRightOneForm θ J) χ x a‖) * ‖J x s‖ := by
   rw [sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul hcov hcomp hcd hskew hcl
-    hJskew hJc hJs hJp hχ θ hD o hr hF x b a s]
+    hJskew hJc hJs hJp hχ θ hD o hF x b a s]
   refine (norm_add_le _ _).trans ?_
   gcongr
   rw [norm_smul, Real.norm_eq_abs]
   gcongr
   refine (abs_sub _ _).trans ?_
   gcongr
-  rw [abs_mul, abs_of_pos (half_pos hr), mul_assoc]
+  rw [abs_mul, abs_div, abs_two, mul_assoc]
   gcongr
   exact abs_real_inner_le_norm _ _
 

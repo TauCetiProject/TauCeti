@@ -158,6 +158,33 @@ theorem add_hodgeStar_apply_eq_add_sub_smul
     smul_apply, smul_eq_mul]
   ring
 
+omit [FiniteDimensional ℝ E] in
+/-- The terms `ζ = η - (r / 4) ω₀` of the curvature equation without `χ` are of size `r`, if `η` is
+bounded by `Λ` and `ω₀` is represented by two-vectors of norm `√2`. -/
+theorem abs_sub_smul_apply_le {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U} {ω₀ : SmoothForm I M ℝ 2}
+    {Ω : ⋀[ℝ]^2 U}
+    (hΩω : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = ω₀.val x ![u, w])
+    (hΩ₂ : ‖Ω‖ ^ 2 = 2) {Λ r : ℝ} (hr : 1 ≤ r) {η : SmoothForm I M ℝ 2}
+    {u w : TangentSpace I x} (hη : |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
+    |(η - (r / 4) • ω₀).val x ![u, w]| ≤ (Λ + 1) * r * ‖u‖ * ‖w‖ := by
+  have hω : |ω₀.val x ![u, w]| ≤ 2 * (‖u‖ * ‖w‖) := by
+    have hΩ₃ : ‖Ω‖ ≤ 2 := by nlinarith [norm_nonneg Ω]
+    have h := exteriorPower.norm_ιMulti_two_le (τ u) (τ w)
+    rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
+    rw [← hΩω]
+    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul hΩ₃ h (norm_nonneg _) zero_le_two)
+  have hsub : (η - (r / 4) • ω₀).val x ![u, w] = η.val x ![u, w] - r / 4 * ω₀.val x ![u, w] := by
+    simp
+  have h₁ := abs_sub (η.val x ![u, w]) (r / 4 * ω₀.val x ![u, w])
+  rw [abs_mul, abs_of_pos (by linarith : 0 < r / 4)] at h₁
+  have h₂ : r / 4 * |ω₀.val x ![u, w]| ≤ r / 4 * (2 * (‖u‖ * ‖w‖)) := by gcongr
+  have h₃ : Λ * (‖u‖ * ‖w‖) ≤ Λ * r * (‖u‖ * ‖w‖) := by
+    have h₀ : 0 ≤ Λ * (‖u‖ * ‖w‖) := by linarith [abs_nonneg (η.val x ![u, w])]
+    nlinarith
+  have h₄ : 0 ≤ r / 2 * (‖u‖ * ‖w‖) := by positivity
+  rw [hsub]
+  linarith
+
 end Pointwise
 
 section Closed
@@ -289,32 +316,6 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
       hΩ hΩ₂ oM hδ hΩω hC hr⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
-  [BorelSpace M] hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩ hPκ in
-/-- The terms `ζ = η - (r / 4) ω₀` of the curvature equation without `χ` are of size `r`, if `η` is
-bounded by `Λ` and `ω₀` is represented by two-vectors of norm `√2`. -/
-theorem abs_sub_smul_apply_le {Λ r : ℝ} (hr : 1 ≤ r) (hΛ : 0 ≤ Λ) {η : SmoothForm I M ℝ 2}
-    {x : M} {u w : TangentSpace I x} (hη : |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
-    |(η - (r / 4) • ω₀).val x ![u, w]| ≤ (Λ + 1) * r * ‖u‖ * ‖w‖ := by
-  have hω : |ω₀.val x ![u, w]| ≤ 2 * (‖u‖ * ‖w‖) := by
-    have hΩ₃ : ‖Ω x‖ ≤ 2 := by nlinarith [hΩ₂ x, norm_nonneg (Ω x)]
-    have h := exteriorPower.norm_ιMulti_two_le (τ x u) (τ x w)
-    rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
-    rw [← hΩω]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul hΩ₃ h (norm_nonneg _) zero_le_two)
-  have hsub : (η - (r / 4) • ω₀).val x ![u, w] = η.val x ![u, w] - r / 4 * ω₀.val x ![u, w] := by
-    simp
-  have h₁ := abs_sub (η.val x ![u, w]) (r / 4 * ω₀.val x ![u, w])
-  rw [abs_mul, abs_of_pos (by linarith : 0 < r / 4)] at h₁
-  have h₂ : r / 4 * |ω₀.val x ![u, w]| ≤ r / 4 * (2 * (‖u‖ * ‖w‖)) := by gcongr
-  have h₃ : Λ * (‖u‖ * ‖w‖) ≤ Λ * r * (‖u‖ * ‖w‖) := by
-    gcongr
-    exact le_mul_of_one_le_right hΛ hr
-  have h₄ : 0 ≤ r / 2 * (‖u‖ * ‖w‖) := by positivity
-  rw [hsub]
-  linarith
-
 /-- **Taubes's coarse bound on the anti-self-dual curvature, for solutions.** Let `M` be a closed
 oriented Riemannian four-manifold with a coclosed self-dual two-form `ω₀` of norm `√2`, such as the
 symplectic form for a compatible metric. Let `V` be a bundle of Clifford modules over `M` with a
@@ -387,7 +388,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     (fun x ↦ (hW x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
       (norm_nonneg _))) hint
   · simpa only [cliffordTwoForm_apply] using add_hodgeStar_apply_eq_add_sub_smul (hF x u w)
-  · refine (abs_sub_smul_apply_le hΩω hΩ₂ hr₁ hΛ (hη x u w)).trans ?_
+  · refine (abs_sub_smul_apply_le (hΩω x) (hΩ₂ x) hr₁ (hη x u w)).trans ?_
     gcongr ?_ * _ * _ * _
     exact le_add_of_nonneg_right hL
   · -- `ω₀` is coclosed, so `d d* ζ = d d* η`.

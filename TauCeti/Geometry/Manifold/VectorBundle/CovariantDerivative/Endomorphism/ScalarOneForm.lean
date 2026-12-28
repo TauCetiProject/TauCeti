@@ -18,7 +18,8 @@ and `θ` a real one-form, and let `∇' = ∇ + θ ⊗ J` be the twisted connect
 (`CovariantDerivative.smulRightOneForm`). On the endomorphisms of `V`, the induced connections
 (`CovariantDerivative.hom`) differ by the commutator with `θ ⊗ J`:
 `(∇'_v A) u = (∇_v A) u + θ(v) (J A u - A J u)`. So they agree on every endomorphism field that
-commutes with `J` (`CovariantDerivative.hom_addOneForm_smulRightOneForm`).
+commutes with `J` (`CovariantDerivative.hom_addOneForm_smulRightOneForm_apply`,
+`CovariantDerivative.hom_addOneForm_smulRightOneForm`).
 
 If `J` is moreover parallel for `∇`, the covariant derivatives of an endomorphism field commuting
 with `J` again commute with `J` (`CovariantDerivative.hom_apply_comp_comm`), so the second
@@ -37,8 +38,8 @@ pointwise estimates for the large-parameter Seiberg–Witten equations independe
 
 ## Main results
 
-* `CovariantDerivative.hom_addOneForm_smulRightOneForm`: `∇' A = ∇ A` at a point where `A`
-  commutes with `J`, and `CovariantDerivative.hom_addOneForm_smulRightOneForm_eq` if `A` commutes
+* `CovariantDerivative.hom_addOneForm_smulRightOneForm_apply`: `∇' A = ∇ A` at a point where `A`
+  commutes with `J`, and `CovariantDerivative.hom_addOneForm_smulRightOneForm` if `A` commutes
   with `J` everywhere.
 * `CovariantDerivative.hom_apply_comp_comm`: if `J` is parallel and `A` commutes with `J`, so does
   `∇_v A`.
@@ -74,8 +75,8 @@ variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
 /-- **Twisting by `θ ⊗ J` does not change the derivative of an endomorphism commuting with `J`.**
 If `A` is differentiable at `x` and `A x` commutes with `J x`, then the connections induced on the
 endomorphisms by `∇ + θ ⊗ J` and by `∇` agree on `A` at `x`. -/
-theorem hom_addOneForm_smulRightOneForm (θ : SmoothForm I M ℝ 1) (J : Π x : M, V x →L[ℝ] V x)
-    {A : Π x : M, V x →L[ℝ] V x} {x : M}
+theorem hom_addOneForm_smulRightOneForm_apply (θ : SmoothForm I M ℝ 1)
+    (J : Π x : M, V x →L[ℝ] V x) {A : Π x : M, V x →L[ℝ] V x} {x : M}
     (hA : MDiffAt
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (A y)) x)
     (hAJ : (A x).comp (J x) = (J x).comp (A x)) :
@@ -90,13 +91,13 @@ theorem hom_addOneForm_smulRightOneForm (θ : SmoothForm I M ℝ 1) (J : Π x : 
 
 /-- If the differentiable field `A` of endomorphisms commutes with `J` everywhere, then the
 connections induced on the endomorphisms by `∇ + θ ⊗ J` and by `∇` agree on `A`. -/
-theorem hom_addOneForm_smulRightOneForm_eq (θ : SmoothForm I M ℝ 1) (J : Π x : M, V x →L[ℝ] V x)
+theorem hom_addOneForm_smulRightOneForm (θ : SmoothForm I M ℝ 1) (J : Π x : M, V x →L[ℝ] V x)
     {A : Π x : M, V x →L[ℝ] V x}
     (hA : MDiff (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (A x)))
     (hAJ : ∀ x, (A x).comp (J x) = (J x).comp (A x)) :
     (cov.addOneForm (smulRightOneForm θ J)).hom (cov.addOneForm (smulRightOneForm θ J)) A =
       cov.hom cov A :=
-  funext fun x ↦ hom_addOneForm_smulRightOneForm cov θ J (hA x) (hAJ x)
+  funext fun x ↦ hom_addOneForm_smulRightOneForm_apply cov θ J (hA x) (hAJ x)
 
 /-- **The derivatives of an endomorphism commuting with a parallel `J` commute with `J`.** If `J`
 is parallel at `x` for `∇` and the endomorphism field `A`, differentiable at `x`, commutes with
@@ -164,7 +165,7 @@ theorem secondCovariantDerivative_hom_addOneForm_smulRightOneForm (θ : SmoothFo
     (hB x).mdifferentiableAt (by simp)
   -- The first derivatives of `A` agree everywhere.
   have h₁ : cov'.hom cov' A = cov.hom cov A :=
-    hom_addOneForm_smulRightOneForm_eq cov θ J (hdiff hA) hAJ
+    hom_addOneForm_smulRightOneForm cov θ J (hdiff hA) hAJ
   have hA' : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) (∞ + 1)
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (A x)) := by
     simpa using hA
@@ -173,7 +174,7 @@ theorem secondCovariantDerivative_hom_addOneForm_smulRightOneForm (θ : SmoothFo
   rw [secondCovariantDerivative_apply _ covT hA x hY u, h₁]
   -- The second derivatives differentiate `∇_Y A`, which again commutes with `J`.
   congr 1
-  exact (DFunLike.congr_fun (hom_addOneForm_smulRightOneForm cov θ J
+  exact (DFunLike.congr_fun (hom_addOneForm_smulRightOneForm_apply cov θ J
     (hdiff ((cov.hom cov).contMDiff_apply hY hA') x)
     (hom_apply_comp_comm cov (hdiff hA x) (hdiff hJ x) (hJp x) hAJ (Y x))) u).symm
 

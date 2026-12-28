@@ -291,7 +291,7 @@ private theorem norm_covariantDerivative_coefficient_le
   have hJle (s : V x) : ‖J x s‖ ≤ ‖s‖ := by simpa using (J x).le_of_opNorm_le hJn s
   refine ⟨by simpa [A₁, A₂, hBη] using hA.clm_bundle_apply hχ, ?_⟩
   rw [hfun, covariantDerivative_clm_apply cov' cov' hA hχ v,
-    hom_addOneForm_smulRightOneForm cov θ J hA hAJ,
+    hom_addOneForm_smulRightOneForm_apply cov θ J hA hAJ,
     (cov.hom cov).isCovariantDerivativeOnUniv.add h₁ h₂, add_apply, add_apply, h₁',
     hom_smul_apply_of_parallel hJp hJd hBd hY hZ hYp hZp]
   have hdR' := hdR v (Y x) (Z x) (χ x)
