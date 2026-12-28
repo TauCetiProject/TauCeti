@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
-import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Vectors of the self-dual two-form bundle as two-vectors and as two-forms
@@ -38,8 +36,6 @@ self-dual two-forms, such as orthogonality to the image of a differential operat
 * `TauCeti.SpinCStructure.selfDualTwoVector_selfDualPartForm`,
   `TauCeti.SpinCStructure.selfDualTwoVector_quadraticTwoFormSelfDualPolar`: the two-vectors of the
   self-dual part of a two-form and of the polarization of `q`.
-* `TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm`: the two-form of a smooth
-  section of `Λ²_s` is smooth.
 * `TauCeti.SpinCStructure.exists_smoothForm_eq_selfDualTwoVector`: a smooth section of `Λ⁺_s` is a
   smooth two-form.
 
@@ -177,38 +173,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   [ContMDiffFiberBundle ∞ SpinC s.P I IC]
   (hs : ContMDiff (I.prod IC) (I.prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
-
-include hs in
-/-- **The form of a smooth section of `Λ²_s` is smooth.** If `α` is a smooth section of the
-two-form bundle `Λ²_s` of a smooth `Spinᶜ` structure, then the alternating forms `α_x` on the
-tangent spaces form a smooth section of `Λ² T*M`. This is the converse of
-`contMDiff_twoFormBundleEquivAlternatingForm_symm`. -/
-theorem contMDiff_twoFormBundleEquivAlternatingForm [T2Space M]
-    {α : ∀ x, s.twoFormBundle hQ b x}
-    (hα : ContMDiff I (I.prod 𝓘(ℝ, TwoFormModel hQ b)) ∞
-      (fun x ↦ TotalSpace.mk' (TwoFormModel hQ b) x (α x))) :
-    ContMDiff I (I.prod 𝓘(ℝ, EM [⋀^Fin 2]→L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (EM [⋀^Fin 2]→L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) x
-        (s.twoFormBundleEquivAlternatingForm hQ b x (α x))) := by
-  have : ContMDiffSMul IC 𝓘(ℝ, TwoFormModel hQ b) ∞ SpinC (TwoFormModel hQ b) :=
-    ContinuousSMul.contMDiffSMul _
-  have : ContMDiffVectorBundle ∞ (TwoFormModel hQ b) (s.twoFormBundle hQ b) I :=
-    AssociatedBundle.contMDiffVectorBundle IC
-  let Φ (x : M) : (TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) ≃L[ℝ] s.twoFormBundle hQ b x :=
-    (s.twoFormBundleEquivAlternatingForm hQ b x).symm.toContinuousLinearEquiv
-  have hΦ : ContMDiff I (I.prod 𝓘(ℝ, (EM [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] TwoFormModel hQ b)) ∞
-      (fun x ↦ TotalSpace.mk' ((EM [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] TwoFormModel hQ b)
-        (E := fun x : M ↦ (TangentSpace I x [⋀^Fin 2]→L[ℝ] Trivial M ℝ x) →L[ℝ]
-          s.twoFormBundle hQ b x) x (Φ x).toContinuousLinearMap) := by
-    rw [Manifold.contMDiff_hom_iff]
-    intro η hη
-    refine (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
-      (SmoothBundleForm.ofContMDiffSection (I := I) (F := ℝ) (V := Trivial M ℝ)
-        ⟨η, hη⟩)).congr fun x ↦ ?_
-    simp only [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.coeFn_mk, Φ,
-      ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
-  exact hΦ.clm_bundle_equiv_symm.clm_bundle_apply hα
 
 include hs in
 /-- **Sections of `Λ⁺_s` are smooth self-dual two-forms.** For a smooth section `w` of the self-dual

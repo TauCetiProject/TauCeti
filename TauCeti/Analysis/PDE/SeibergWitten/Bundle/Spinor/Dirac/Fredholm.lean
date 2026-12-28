@@ -217,10 +217,13 @@ connections on `TX` and two connections on the determinant circle bundle, the tw
 theorem index_sobolevDiracL_eq (ht : t + 1 = r) :
     (sobolevDiracL hs ht.le cov' hcov' hA'' hε P₂ P₄).index =
       (sobolevDiracL hs ht.le cov hcov hA' hε P₂ P₄).index := by
-  have h := ContinuousLinearMap.index_add_of_isCompactOperator
-    (isFredholm_sobolevDiracL hs hε P₂ P₄ cov hcov hA' ht)
-    (isCompactOperator_sobolevDiracL_sub hs hε P₂ P₄ cov hcov hA' cov' hcov' hA'' ht.le)
-  rwa [add_sub_cancel] at h
+  have h : t + ((1 : ℕ) : ℝ) = r := by exact_mod_cast ht
+  rw [sobolevDiracL_def hs ht.le cov hcov hA' hε P₂ P₄ h.le,
+    sobolevDiracL_def hs ht.le cov' hcov' hA'' hε P₂ P₄ h.le]
+  exact (s.isSectionElliptic_halfSpinorDiracSection hs cov hε hcov hA'
+    ).index_sobolevDifferentialOperatorCLM_eq_of_sub_mem P₂ P₄ _
+    (s.halfSpinorDiracSection_sub_mem_differentialOperators_zero hs cov hε hcov hA' cov' hcov' hA'')
+    one_pos h
 
 end Change
 

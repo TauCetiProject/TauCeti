@@ -297,17 +297,11 @@ theorem index_sobolev_gaugeFixedLinearizationSection_eq
     (P.sobolevDifferentialOperatorCLM P'
       (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ') hk.le).index =
     (P.sobolevDifferentialOperatorCLM P'
-      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index := by
-  -- Changing the spinor is a compact perturbation, since it changes the operator in order zero.
-  have h := ContinuousLinearMap.index_add_of_isCompactOperator
-    ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
-      ).isFredholm_sobolevDifferentialOperatorCLM P P' hk)
-    (P.isCompactOperator_sobolevDifferentialOperatorCLM_sub P'
-      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
-      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ')
-      (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA' ψ ψ')
-      hk.le hk.le (by push_cast at hk ⊢; linarith))
-  rwa [add_sub_cancel] at h
+      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index :=
+  -- Changing the spinor changes the operator in order zero.
+  (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).index_sobolevDifferentialOperatorCLM_eq_of_sub_mem P P' _
+    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA' ψ ψ') one_pos hk
 
 /-- **The gauge-fixed linearization has index zero** when `W⁺` has a nowhere-vanishing smooth
 section `u`: the index of `H^(t + 1) → H^t` is then zero at every connection `A` and every smooth

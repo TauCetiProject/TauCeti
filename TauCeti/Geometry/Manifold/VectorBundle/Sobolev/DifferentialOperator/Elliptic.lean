@@ -90,6 +90,8 @@ points of conjugation in complex ones, are studied in
   on Sobolev spaces.
 * `TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`: elliptic operators are
   Fredholm on Sobolev spaces.
+* `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_of_sub_mem`: lower-order
+  perturbations do not change their index.
 * `TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM`: their index is
   `dim ker D - dim ker D'`.
 * `TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`,
@@ -379,6 +381,22 @@ theorem isFredholm_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D,
     Submodule.map_mkQ_eq_top]
   exact codisjoint_iff.1
     (codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h hK.codisjoint)
+
+/-- **Lower-order perturbations do not change the index.** If `D` is elliptic of order at most `m`
+and `D'` differs from `D` by an operator of order `k < m`, then `D'` and `D` have the same index as
+operators `H^(t + m)(V) → H^t(W)`, since they differ by a compact operator. -/
+theorem index_sobolevDifferentialOperatorCLM_eq_of_sub_mem (hDe : IsSectionElliptic ⟨D, hD⟩)
+    {D' : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) {k : ℕ}
+    (hsub : D' - D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hk : k < m) (h : t + m = s) :
+    (A.sobolevDifferentialOperatorCLM B hD' h.le).index =
+      (A.sobolevDifferentialOperatorCLM B hD h.le).index := by
+  have hindex := ContinuousLinearMap.index_add_of_isCompactOperator
+    (hDe.isFredholm_sobolevDifferentialOperatorCLM A B h)
+    (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD hD' hsub h.le h.le
+      (by rw [← h]; gcongr))
+  rwa [add_sub_cancel] at hindex
 
 end Fredholm
 
