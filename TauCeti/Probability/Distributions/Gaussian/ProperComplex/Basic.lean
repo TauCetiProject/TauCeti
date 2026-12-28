@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import TauCeti.Analysis.Matrix.Realify
+import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -82,49 +83,16 @@ theorem complexGaussianRealCovariance_zero :
 index type may be infinite. -/
 @[simp]
 theorem posSemidef_complexGaussianRealCovariance_iff (C : Matrix ι ι ℂ) :
-    (complexGaussianRealCovariance C).PosSemidef ↔ C.PosSemidef := by
-  classical
-  wlog hι : Finite ι generalizing ι
-  · -- Compare the finite principal blocks of `C` with the blocks of its real covariance.
-    rw [Matrix.posSemidef_iff_submatrix_finset (M := C),
-      Matrix.posSemidef_iff_submatrix_of_forall_finset
-        (fun s : Finset ι ↦ Sum.map ((↑) : s → ι) ((↑) : s → ι))
-        fun s ↦ ⟨s.toLeft ∪ s.toRight, by rintro (i | i) hi <;> simp_all⟩]
-    refine forall_congr' fun s ↦ ?_
-    rw [← this _ inferInstance]
-    congr! 1
-    ext (i | i) (j | j) <;> simp
-  constructor
-  · intro h
-    apply Matrix.posSemidef_realify_iff.mp
-    simpa [complexGaussianRealCovariance, smul_smul] using h.smul (by norm_num : (0 : ℝ) ≤ 2)
-  · intro h
-    exact (Matrix.posSemidef_realify_iff.mpr h).smul (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+    (complexGaussianRealCovariance C).PosSemidef ↔ C.PosSemidef :=
+  (Matrix.posSemidef_smul_iff_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)).trans
+    Matrix.posSemidef_realify_iff
 
 /-- Real and complex covariance matrices are positive definite simultaneously. The index type may be
 infinite. -/
 @[simp]
 theorem posDef_complexGaussianRealCovariance_iff (C : Matrix ι ι ℂ) :
-    (complexGaussianRealCovariance C).PosDef ↔ C.PosDef := by
-  classical
-  wlog hι : Finite ι generalizing ι
-  · -- Compare the finite principal blocks of `C` with the blocks of its real covariance.
-    rw [Matrix.posDef_iff_submatrix_finset (M := C),
-      Matrix.posDef_iff_submatrix_of_forall_finset
-        (fun s : Finset ι ↦ Sum.map ((↑) : s → ι) ((↑) : s → ι))
-        (fun s ↦ Sum.map_injective.2 ⟨Subtype.coe_injective, Subtype.coe_injective⟩)
-        fun s ↦ ⟨s.toLeft ∪ s.toRight, by rintro (i | i) hi <;> simp_all⟩]
-    refine forall_congr' fun s ↦ ?_
-    rw [← this _ inferInstance]
-    congr! 1
-    ext (i | i) (j | j) <;> simp
-  constructor
-  · intro h
-    apply Matrix.posDef_realify_iff.mp
-    simpa [complexGaussianRealCovariance, smul_smul] using
-      h.smul (by norm_num : (0 : ℝ) < 2)
-  · intro h
-    exact (Matrix.posDef_realify_iff.mpr h).smul (by norm_num : (0 : ℝ) < 2⁻¹)
+    (complexGaussianRealCovariance C).PosDef ↔ C.PosDef :=
+  (Matrix.posDef_smul_iff_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)).trans Matrix.posDef_realify_iff
 
 /-- The real covariance depends continuously on the complex matrix entries. -/
 @[fun_prop]
