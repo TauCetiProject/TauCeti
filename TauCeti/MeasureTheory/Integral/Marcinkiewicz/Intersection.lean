@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.Lp.Truncation
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
@@ -533,47 +533,14 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
   have hpt : p ≠ ∞ := fun h =>
     have h' := (eq_top_iff_of_inv_eq hθ hp).1 h
     hpp (h'.1.trans h'.2.symm)
-  set C : ℝ≥0 := marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ
-  let D := memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁
-  have hD (f : D) : MemLp f.val p μ :=
+  have hincl (f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁) : MemLp f.val p μ :=
     (Lp.memLp f.val).of_inv_eq (memLpSubmodule.memLp f) (Ioo_subset_Icc_self hθ) hp
-  have hT (f : D) : eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ :=
-    T.eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le hp₀ hp₁ hpq₀ hpq₁ hpp hqq hθ hp hq
-      h₀ h₁ f
-  have hTq (f : D) : MemLp (T f) q ν :=
-    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
-      ((hT f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (hD f).eLpNorm_lt_top))
-  -- The inclusion of the intersection in `Lᵖ`, and `T` as a map into `L^q`.
-  let e : D →ₗ[𝕜] Lp E p μ :=
-    { toFun f := ⟨f.val.val, Lp.mem_Lp_iff_memLp.2 (hD f)⟩
-      map_add' _ _ := Subtype.ext rfl
-      map_smul' _ _ := Subtype.ext rfl }
-  let c : D →ₗ[𝕜] Lp F q ν :=
-    { toFun f := ⟨T f, Lp.mem_Lp_iff_memLp.2 (hTq f)⟩
-      map_add' f g := Subtype.ext (map_add T f g)
-      map_smul' a f := Subtype.ext (map_smul T a f) }
-  -- `e f` and `c f` have the same underlying functions as `f` and `T f`: the coercion of
-  -- `⟨u, _⟩ : Lp` is that of `u`, by definition.
-  have hecoe (f : D) : (e f : α → E) = f.val := rfl
-  have hccoe (f : D) : (c f : β → F) = T f := rfl
-  have hnorm (f : D) : ‖c f‖ ≤ C * ‖e f‖ := by
-    rw [Lp.norm_def, Lp.norm_def, hecoe, hccoe, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (hD f).eLpNorm_ne_top) (hT f)
-  have hdense : DenseRange e := by
-    -- A simple function in `Lᵖ` lies in every Lebesgue space.
-    refine (Lp.simpleFunc.denseRange hpt).mono ?_
-    rintro _ ⟨g, rfl⟩
-    have hg (r : ℝ≥0∞) : MemLp (g : Lp E p μ) r μ := Lp.simpleFunc.memLp_of_ne_top hpt r g
-    refine ⟨⟨(hg p₀).toLp _, mem_memLpSubmodule.2 ((hg p₁).ae_eq (hg p₀).coeFn_toLp.symm)⟩, ?_⟩
-    exact Lp.ext (by rw [hecoe]; exact (hg p₀).coeFn_toLp)
-  have he {f : D} {g : Lp E p μ} (hg : g =ᵐ[μ] f.val) : g = e f := Lp.ext (by rwa [hecoe])
-  refine ⟨c.extendOfNorm e, ?_, fun f g hg => ?_, fun S' hS' => ?_⟩
-  · exact_mod_cast LinearMap.opNorm_extendOfNorm_le hdense C.coe_nonneg hnorm
-  · rw [he hg, LinearMap.extendOfNorm_eq hdense ⟨C, hnorm⟩]
-    exact .of_eq (hccoe f)
-  · exact (LinearMap.extendOfNorm_unique hdense C hnorm S'
-      (LinearMap.ext fun f => Lp.ext <| by
-        rw [LinearMap.comp_apply, hccoe]
-        exact hS' f (e f) (.of_eq (hecoe f)))).symm
+  have hT := T.eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le hp₀ hp₁ hpq₀ hpq₁ hpp hqq
+    hθ hp hq h₀ h₁
+  have hd := Lp.dense_setOf_memLp_and_memLp (E := E) (μ := μ) (p₀ := p₀) (p₁ := p₁) (.inl hpt)
+  exact ⟨T.memLpSubmoduleExtension _ hincl hT,
+    mod_cast T.opNorm_memLpSubmoduleExtension_le _ hincl hT,
+    fun _ _ hg ↦ T.coeFn_memLpSubmoduleExtension_of_ae_eq _ hincl hT hd hg,
+    fun _ hS' ↦ T.eq_memLpSubmoduleExtension _ hincl hT hd fun f g ↦ hS' g f⟩
 
 end LinearMap
