@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Skyscraper
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Skyscraper sheaves of modules
@@ -16,6 +16,9 @@ module over the stalk `R_x`. The skyscraper presheaf of modules
 `TauCeti.PresheafOfModules.skyscraper` at `x` with value `T` is a sheaf; this file packages it as a
 sheaf of modules `TauCeti.SheafOfModules.skyscraper R x T`, right adjoint to the stalk at `x`:
 morphisms `M ⟶ x_* T` of sheaves of modules correspond to `R_x`-linear maps `M_x → T`.
+
+The adjunction `CategoryTheory.Sheaf.stalkSkyscraperAdjunction` makes the stalk functor
+left adjoint to `CategoryTheory.Sheaf.skyscraperFunctor`.
 
 ## Main declarations
 
@@ -140,3 +143,99 @@ end SheafOfModules
 end
 
 end TauCeti
+
+open TauCeti.SheafOfModules
+
+noncomputable section
+
+variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}) (x : X)
+
+namespace CategoryTheory.Sheaf
+
+/-- The skyscraper functor at `x` sends an `R_x`-module to the corresponding skyscraper sheaf. -/
+-- Expose the object and map to compute their sections over opens.
+@[expose] def skyscraperFunctor :
+    ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) ⥤
+    _root_.SheafOfModules.{u} (ringCatSheaf R) :=
+  Adjunction.rightAdjointOfEquiv
+    (F := SheafOfModules.stalkFunctor R x) (G_obj := fun T ↦ skyscraper R x T)
+    (fun M T ↦ ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M))
+    (fun _ M T β g ↦ skyscraperHomEquiv_naturality_left x T M β g.hom)
+
+/-- The object of the skyscraper functor at a module is the skyscraper with that value. -/
+@[simp] lemma skyscraperFunctor_obj
+    (T : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)) :
+    (skyscraperFunctor R x).obj T = skyscraper R x T := (rfl)
+
+/-- On an open containing `x`, the induced map applies the module morphism to the value at `x`. -/
+@[simp] lemma skyscraperFunctor_map_val_app_apply
+    {T V : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)}
+    (f : T ⟶ V)
+    (U : (Opens X)ᵒᵖ) (s : (skyscraper R x T).val.obj U) (p : PLift (x ∈ U.unop)) :
+    dsimp% only [skyscraperFunctor_obj, sheafCompose_obj_obj, Functor.comp_obj,
+      CommRingCat.forgetToRingCat_obj, skyscraper_val]
+    (((skyscraperFunctor R x).map f).val.app U s p = f (s p)) :=
+  (skyscraperHomEquiv_apply_val_app_apply x V (skyscraper R x T)
+    (f.hom.comp ((skyscraperHomEquiv x T (skyscraper R x T)).symm (𝟙 _))) U s p).trans
+    (congrArg f (skyscraperHomEquiv_symm_apply_germ x T (skyscraper R x T)
+      (𝟙 _) U.unop p.down s))
+
+/-- Taking the stalk at `x` is left adjoint to the skyscraper functor at `x`. -/
+def stalkSkyscraperAdjunction :
+    _root_.SheafOfModules.stalkFunctor R x ⊣ skyscraperFunctor R x :=
+  Adjunction.adjunctionOfEquivRight
+    (F := SheafOfModules.stalkFunctor R x) (G_obj := fun T ↦ skyscraper R x T)
+    (fun M T ↦ ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M))
+    (fun _ M T β g ↦ skyscraperHomEquiv_naturality_left x T M β g.hom)
+
+/-- The adjunction sends a stalk morphism to the skyscraper morphism of its linear map. -/
+@[simp] lemma stalkSkyscraperAdjunction_homEquiv_apply
+    (M : _root_.SheafOfModules.{u} (ringCatSheaf R))
+    (T : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x))
+    (g : (_root_.SheafOfModules.stalkFunctor R x).obj M ⟶ T) :
+    (stalkSkyscraperAdjunction R x).homEquiv M T g = skyscraperHomEquiv x T M g.hom := by
+  have h : (stalkSkyscraperAdjunction R x).homEquiv M T =
+      ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M) :=
+    congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) M T
+  exact Equiv.congr_fun h g
+
+/-- The inverse adjunction map takes a skyscraper morphism to its linear map on stalks. -/
+@[simp] lemma stalkSkyscraperAdjunction_homEquiv_symm_apply_hom
+    (M : _root_.SheafOfModules.{u} (ringCatSheaf R))
+    (T : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x))
+    (α : M ⟶ skyscraper R x T) :
+    (((stalkSkyscraperAdjunction R x).homEquiv M T).symm α).hom =
+      (skyscraperHomEquiv x T M).symm α := by
+  have h : (stalkSkyscraperAdjunction R x).homEquiv M T =
+      ModuleCat.homEquiv.trans (skyscraperHomEquiv x T M) :=
+    congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) M T
+  exact congrArg ModuleCat.Hom.hom (Equiv.congr_fun (congrArg Equiv.symm h) α)
+
+/-- The stalk functor is a left adjoint and hence preserves all small colimits. -/
+instance isLeftAdjoint_stalkFunctor : (_root_.SheafOfModules.stalkFunctor R x).IsLeftAdjoint :=
+  (stalkSkyscraperAdjunction R x).isLeftAdjoint
+
+/-- The skyscraper functor is a right adjoint and hence preserves all small limits. -/
+instance isRightAdjoint_skyscraperFunctor : (skyscraperFunctor R x).IsRightAdjoint :=
+  (stalkSkyscraperAdjunction R x).isRightAdjoint
+
+end CategoryTheory.Sheaf
+
+namespace SheafOfModules
+
+variable {R x}
+
+/-- Postcomposition with a module morphism corresponds to postcomposition with its skyscraper. -/
+lemma skyscraperHomEquiv_naturality_right
+    {T V : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)}
+    (M : _root_.SheafOfModules.{u} (ringCatSheaf R))
+    (g : (_root_.SheafOfModules.stalkFunctor R x).obj M ⟶ T) (f : T ⟶ V) :
+    skyscraperHomEquiv x V M (g ≫ f).hom =
+      skyscraperHomEquiv x T M g.hom ≫ (R.skyscraperFunctor x).map f := by
+  have h := (R.stalkSkyscraperAdjunction x).homEquiv_naturality_right g f
+  simp only [CategoryTheory.Sheaf.stalkSkyscraperAdjunction_homEquiv_apply] at h
+  exact h
+
+end SheafOfModules
+
+end

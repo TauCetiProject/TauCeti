@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Factorization of scheme morphisms after flat base change
@@ -22,6 +24,12 @@ are epimorphisms.
 The base change of a surjective, flat, quasi-compact morphism is an effective epimorphism
 (`AlgebraicGeometry.Scheme.effectiveEpi_of_isPullback_of_flat`), by Mathlib's fpqc
 effective-epimorphism instance in `Mathlib.AlgebraicGeometry.Sites.Fpqc`.
+
+Let `P` and `Q` be the base changes of schemes `X` and `Y` over `M` along a surjective, flat,
+quasi-compact morphism `U ⟶ M`. An isomorphism `P ≅ Q` over `U` whose composite to `Y` factors
+through `X` comes from a unique isomorphism `X ≅ Y` over `M`
+(`AlgebraicGeometry.Scheme.existsUnique_iso_comp_eq_and_comp_eq_comp`). For morphisms, the same
+step holds in any category (`CategoryTheory.CommSq.existsUnique_comp_eq_and_comp_eq_comp`).
 
 Whether every morphism of a given kind out of the source of `q : X ⟶ Y` factors uniquely through `q`
 can also be tested on a basis of opens of `Y`
@@ -45,6 +53,27 @@ theorem effectiveEpi_of_isPullback_of_flat {U M X P : Scheme.{u}} {q : U ⟶ M} 
   have : Surjective π := MorphismProperty.of_isPullback hP.flip ‹_›
   have : QuasiCompact π := MorphismProperty.of_isPullback hP.flip ‹_›
   infer_instance
+
+/-- Let `P` and `Q` be the base changes of schemes `X` and `Y` over `M` along a surjective, flat,
+quasi-compact morphism `q : U ⟶ M`, and let `e : P ≅ Q` be an isomorphism over `U` whose composite
+with `Q ⟶ Y` factors through `P ⟶ X`. Then `e` is the base change of a unique isomorphism `X ≅ Y`
+over `M`. -/
+theorem existsUnique_iso_comp_eq_and_comp_eq_comp {U M X Y P Q : Scheme.{u}} {q : U ⟶ M}
+    [Flat q] [Surjective q] [QuasiCompact q] {f : X ⟶ M} {π : P ⟶ X} {s : P ⟶ U} {fY : Y ⟶ M}
+    {πY : Q ⟶ Y} {sY : Q ⟶ U} (hP : IsPullback π s f q) (hQ : IsPullback πY sY fY q) (e : P ≅ Q)
+    (hes : e.hom ≫ sY = s) (h : ∃ φ₀ : X ⟶ Y, π ≫ φ₀ = e.hom ≫ πY) :
+    ∃! e₀ : X ≅ Y, e₀.hom ≫ fY = f ∧ π ≫ e₀.hom = e.hom ≫ πY := by
+  have := effectiveEpi_of_isPullback_of_flat hP
+  obtain ⟨φ, ⟨rfl, hφ⟩, huniq⟩ :=
+    CommSq.existsUnique_comp_eq_and_comp_eq_comp hP.w hQ.w hes h
+  subst hes
+  -- `e` is the base change of `φ` along `πY`, and isomorphisms descend along `πY`.
+  have hπY : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u}) πY :=
+    ⟨⟨MorphismProperty.of_isPullback hQ.flip ‹_›, MorphismProperty.of_isPullback hQ.flip ‹_›⟩,
+      MorphismProperty.of_isPullback hQ.flip ‹_›⟩
+  have : IsIso φ := MorphismProperty.of_isPullback_of_descendsAlong
+    (P := .isomorphisms Scheme) (.of_right hP.flip hφ.symm hQ.flip) hπY (.infer_property e.hom)
+  exact ⟨asIso φ, ⟨rfl, hφ⟩, fun e₁ he₁ ↦ Iso.ext (huniq _ he₁)⟩
 
 end AlgebraicGeometry.Scheme
 

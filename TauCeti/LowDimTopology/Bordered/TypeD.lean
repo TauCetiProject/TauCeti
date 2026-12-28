@@ -68,7 +68,8 @@ on matrices entrywise.
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
   idempotents is cut out of the one over the ground ring. Between such generators its iterates are
-  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`), so a restriction
+  of a bounded structure is bounded (`TauCeti.TypeDStructure.IsBounded.restrict`).
 * **Relabelling.** The generators can be relabelled along an equivalence
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism

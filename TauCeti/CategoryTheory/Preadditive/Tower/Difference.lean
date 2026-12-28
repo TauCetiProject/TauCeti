@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.CategoryTheory.Functor.ProZero
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
@@ -34,7 +35,6 @@ products is needed for this.
 ## Main declarations
 
 * `CategoryTheory.Functor.towerDifference`: the product–difference map `1 - s` of a tower.
-* `CategoryTheory.Limits.hasProduct_comp`: a local instance for products of composite families.
 * `CategoryTheory.Functor.towerDifference_naturality`: it is natural in morphisms of towers.
 * `CategoryTheory.Functor.exists_comp_towerDifference_eq`: if every morphism from `T` to a term
   lifts along the transitions from the index `k` on, the equation `x ≫ F.towerDifference = y` has a
@@ -73,16 +73,6 @@ namespace CategoryTheory
 open Limits Opposite
 
 universe v u
-
-namespace Limits
-
-/-- A product of the images of a family under a functor is a product for the composite
-family. Activate this instance locally when typeclass search does not unfold composition. -/
-theorem hasProduct_comp {I J B E : Type*} [Category* J] [Category* B] [Category* E]
-    (K : J ⥤ B) (G : B ⥤ E) (f : I → J) [h : HasProduct fun n ↦ G.obj (K.obj (f n))] :
-    HasProduct (fun n ↦ (K ⋙ G).obj (f n)) := h
-
-end Limits
 
 namespace Functor
 
