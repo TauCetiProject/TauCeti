@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.DividedPower
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.DividedPower.Basic
 
 import TauCeti.Algebra.HopfAlgebra.Form.LaurentPolynomial
 
