@@ -10,6 +10,8 @@ public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.AEStronglyAdapted
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
@@ -61,6 +63,10 @@ order whose intervals `Ici T` are closed.
   processes with values in a normed group are unique up to indistinguishability.
 * `TauCeti.TendstoUcp.stronglyAdapted`: for a complete filtration and values in a second-countable
   seminormed group, a limit in ucp of strongly adapted processes is strongly adapted.
+* `TauCeti.TendstoUcp.aestronglyAdapted`: for a directed time index with countably generated `atTop`
+  and values in a complete space, a limit in ucp of processes which are indistinguishable from
+  strongly adapted processes is indistinguishable from a strongly adapted process. The filtration
+  need not be complete.
 * `TauCeti.exists_subseq_ae_uniformCauchySeqOn`: for a directed time index with countably generated
   `atTop`, a sequence which is Cauchy in ucp has a subsequence which is almost surely uniformly
   Cauchy on every interval `Iic T`.
@@ -356,6 +362,20 @@ protected theorem TendstoUcp.indist [NormedAddCommGroup G] {Y : ℕ → ι → �
   filter_upwards [hφ_lim, hψ_lim] with ω h₁ h₂ t
   exact tendsto_nhds_unique (((h₁ t).tendsto_at self_mem_Iic).comp hψ.tendsto_atTop)
     ((h₂ t).tendsto_at self_mem_Iic)
+
+/-- If the time index is directed and its `atTop` filter is countably generated, a limit uniformly
+on compacts in probability of a.e. strongly adapted processes with values in a complete space is
+a.e. strongly adapted. The filtration need not be complete, nor the space separable. -/
+theorem TendstoUcp.aestronglyAdapted [NormedAddCommGroup G] [CompleteSpace G]
+    {𝓕 : Filtration ι mΩ} {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} (h : TendstoUcp P Y Z)
+    (hY : ∀ n, AEStronglyAdapted (Y n) 𝓕 P) : AEStronglyAdapted Z 𝓕 P := by
+  obtain ⟨φ, -, hφ⟩ := h.exists_subseq_ae_tendstoUniformlyOn
+  refine aestronglyAdapted_def.2 ⟨fun t ω ↦ limUnder atTop fun k ↦ (hY (φ k)).mk _ t ω,
+    fun t ↦ @StronglyMeasurable.limUnder _ _ _ (𝓕 t) _ _ _ _ _ _ _ fun k ↦
+      (hY (φ k)).stronglyAdapted_mk t, ?_⟩
+  filter_upwards [hφ, ae_all_iff.2 fun n ↦ (hY n).indist_mk] with ω hω hYω t
+  simp only [← hYω _ t]
+  exact ((hω t).tendsto_at self_mem_Iic).limUnder_eq.symm
 
 end Subsequence
 
