@@ -87,7 +87,8 @@ private theorem flat_affineProjection (U : InvariantAffineOpens σ) {V : S.Opens
     ⟨V, hV⟩ ⟨U, U.property.1⟩ e
   have : Module.Flat (FixedPoints.subring Γ(X, U.val) G) Γ(X, U.val) :=
     Algebra.IsInvariant.flat_of_smooth Γ(S, V) G fun p ↦
-      (Algebra.rankAtStalk_kaehlerDifferential_of_locally h p).le
+      (Algebra.rankAtStalk_kaehlerDifferential_of_locally_isStandardSmoothOfRelativeDimension
+        h p).le
   rw [AffineInvariantQuotient.projection_def]
   exact Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 this)
 

@@ -87,6 +87,8 @@ theorem Module.exists_smul_mem_span_range_of_rankAtStalk_le {R M : Type*} [CommR
   let S := p.asIdeal.primeCompl
   let l := LocalizedModule.mkLinearMap S M
   have : Module.Free (Localization S) (LocalizedModule S M) := Module.free_of_flat_of_isLocalRing
+  -- `Module.rankAtStalk M p` is by definition the rank of the localization of `M` at `p`.
+  have hn : Module.finrank (Localization S) (LocalizedModule S M) ≤ n := h
   -- Clear the denominators of a basis at `p`, and pad it with zeros to length `n`.
   let b := Module.finBasis (Localization S) (LocalizedModule S M)
   choose f hf using fun i ↦ IsLocalizedModule.mk'_surjective S l (b i)
@@ -95,8 +97,9 @@ theorem Module.exists_smul_mem_span_range_of_rankAtStalk_le {R M : Type*} [CommR
   have hv : Submodule.span (Localization S) (Set.range (l ∘ v)) = ⊤ := by
     rw [eq_top_iff, ← b.span_eq, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    have hvi : l (v (Fin.castLE h i)) = algebraMap R (Localization S) (f i).2 • b i := by
-      rw [show v (Fin.castLE h i) = (f i).1 from dite_eq_left i.isLt, algebraMap_smul, ← hf]
+    have hvf : v (Fin.castLE hn i) = (f i).1 := by simp [v]
+    have hvi : l (v (Fin.castLE hn i)) = algebraMap R (Localization S) (f i).2 • b i := by
+      rw [hvf, algebraMap_smul, ← hf]
       exact (IsLocalizedModule.mk'_cancel' l (f i).1 (f i).2).symm
     rw [SetLike.mem_coe, ← Submodule.smul_mem_iff_of_isUnit _
       (IsLocalization.map_units (Localization S) (f i).2), ← hvi]

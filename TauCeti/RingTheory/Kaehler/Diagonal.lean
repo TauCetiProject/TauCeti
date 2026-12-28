@@ -96,10 +96,12 @@ theorem KaehlerDifferential.map_ideal_eq_span_range {R S : Type*} [CommRing R] [
     rw [map_smul]
     exact algebraMap_smul (S ⊗[R] S) c _
   have h : (s ⊗ₜ[R] (1 : S)) * x - ∑ i, (b i ⊗ₜ[R] (1 : S)) * t i ∈ ideal R S ^ 2 := by
-    simpa using (Ideal.toCotangent_eq (ideal R S) (x := (s ⊗ₜ[R] (1 : S)) • ⟨x, hx⟩)
-      (y := ∑ i, (b i ⊗ₜ[R] (1 : S)) • t i)).1 <| (hsmul _ _).trans <| hb.symm.trans <| by
-        refine Eq.trans ?_ (map_sum (fromIdeal R S) _ _).symm
-        simp only [hsmul, Function.comp_apply]
+    have hcot : fromIdeal R S ((s ⊗ₜ[R] (1 : S)) • ⟨x, hx⟩) =
+        fromIdeal R S (∑ i, (b i ⊗ₜ[R] (1 : S)) • t i) := by
+      simp only [map_sum, hsmul, ← hb, Function.comp_apply]
+    -- `fromIdeal` is by definition the projection of the ideal to its cotangent space.
+    have h := (Ideal.toCotangent_eq (ideal R S)).1 hcot
+    simpa only [Submodule.coe_smul, Submodule.coe_sum, smul_eq_mul] using h
   have h := mem_map_of_mem f h
   rw [Ideal.map_pow, sq, map_sub, map_mul, map_sum] at h
   rw [mem_comap, ← (hq s hs).unit.inv_mul_cancel_left (f x), IsUnit.unit_spec]
@@ -139,9 +141,9 @@ theorem KaehlerDifferential.exists_maximalIdeal_eq_sup_span {R S : Type*} [CommR
   have hJE : J ≤ maximalIdeal E := by
     rw [hJ, ← span_range_eq_ideal, map_span, span_le]
     rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
-    rw [SetLike.mem_coe, RingHom.coe_coe, hf, IsScalarTower.algebraMap_apply K P E, ← map_sub, hE,
-      map_sub, hδ, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_self]
-    exact zero_mem _
+    rw [SetLike.mem_coe, RingHom.coe_coe, hf, IsScalarTower.algebraMap_apply K P E, ← map_sub, hE]
+    -- The images of `b` in `P` through `S` and through `K` have the same image under `δ`.
+    simp [hδ]
   -- Modulo `J`, the map `P → E` factors through `δ`: this holds on `K` and on `S`.
   have hP (x : P) : algebraMap P E x - algebraMap K E (δ x) ∈ J := by
     have : (Ideal.Quotient.mkₐ R J).comp (IsScalarTower.toAlgHom R P E) =
