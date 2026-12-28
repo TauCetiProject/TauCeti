@@ -19,9 +19,6 @@ common denominator in `M`. Multiplying all the numerators and the denominator of
 by that common denominator does not change the subset, because the multiplier is a unit. Thus
 every rational subset of `Spa(S, S⁺)` is cut out by elements coming from `A`.
 
-For `T/s`, a pair of definition with ring contained in `A⁺` and the denominator power
-condition give a rational subset of `Spa(A, A⁺)`.
-
 This is the algebraic denominator-clearing part of Wedhorn Proposition 8.2(2), that a rational
 subset of a rational subset is rational in the original adic spectrum. Combined with the
 homeomorphism
@@ -37,6 +34,10 @@ its preimage in `Spa(S, S⁺)`, so the presentation in `A` is one of a rational 
 member of the rational family `spaRationalFamily`. To obtain Proposition 8.2(2) in full, one must
 still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
 
+Separately, suppose the ring of definition of a pair of definition lies in `A⁺` and the
+denominator power condition holds for `T/s`. Then `R(T/s)` belongs to the rational family
+of `Spa(A, A⁺)` without assuming that `T` spans an open ideal.
+
 ## Main results
 
 * `TauCeti.ValuationSpectrum.exists_map_span_eq_and_comap_preimage_basicOpenFinset_eq`: a rational
@@ -47,9 +48,10 @@ still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
   member of the rational family of `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaLocalizationHomeomorph_preimage_eq`:
   the same statement through the localization homeomorphism.
-
-* `val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`:
-  the denominator power criterion for membership in the rational family.
+* Under the two hypotheses above,
+  `TauCeti.Huber.PairOfDefinition.
+  val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`
+  gives membership in the rational family.
 
 ## References
 
