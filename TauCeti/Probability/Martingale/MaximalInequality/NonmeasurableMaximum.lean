@@ -101,8 +101,12 @@ private def pastFiltration : Filtration ℤ (inferInstance : MeasurableSpace Pat
   mono' _ _ hij := Probability.blockSigma_mono (Ici_subset_Ici.2 (by omega))
   le' _ := Probability.blockSigma_le _ fun k _ ↦ measurable_pi_apply k
 
-/-- The heights `1 + 2⁻ᵏ`, which increase towards the root slowly enough to absorb the event that a
-uniform letter at depth `k` takes a prescribed value (`height_succ_le`). -/
+private theorem pastFiltration_apply (j : ℤ) :
+    pastFiltration j = Probability.blockSigma (fun k (ω : Path) ↦ ω k) (Ici (-j).toNat) := rfl
+
+/-- The heights `1 + 2⁻ᵏ`, which are bounded by `2` but increase towards the root fast enough to
+compensate for the event that a uniform letter at depth `k` takes a prescribed value
+(`height_succ_le`). -/
 private noncomputable def height (k : ℕ) : ℝ := 1 + (1 / 2) ^ k
 
 private theorem one_le_height (k : ℕ) : 1 ≤ height k := by
@@ -165,10 +169,20 @@ private theorem norm_level_le (k z : ℕ) : ‖level k z‖ ≤ 2 :=
 private noncomputable def branch (j : ℤ) (ω : Path) : BoundedFn ℕ :=
   level (-j).toNat (ω (-j).toNat)
 
+private theorem branch_apply (j : ℤ) (ω : Path) (n : ℕ) :
+    branch j ω n = entry (-j).toNat (Denumerable.ofNat (List ℕ) n) (ω (-j).toNat) := by
+  rw [branch, level_apply]
+
+private theorem norm_branch_le (j : ℤ) (ω : Path) : ‖branch j ω‖ ≤ 2 := by
+  rw [branch]
+  exact norm_level_le _ _
+
 private theorem stronglyMeasurable_branch (j : ℤ) :
     StronglyMeasurable[pastFiltration j] (branch j) := by
-  have h : Measurable[pastFiltration j] fun ω : Path ↦ ω (-j).toNat :=
-    Probability.measurable_blockSigma_of_mem (Z := fun k (ω : Path) ↦ ω k) (mem_Ici.2 le_rfl)
+  have h : Measurable[pastFiltration j] fun ω : Path ↦ ω (-j).toNat := by
+    rw [pastFiltration_apply]
+    exact Probability.measurable_blockSigma_of_mem (Z := fun k (ω : Path) ↦ ω k) (mem_Ici.2 le_rfl)
+  unfold branch
   exact (StronglyMeasurable.of_discrete
     (f := fun z : Fin (2 ^ ((-j).toNat + 2)) ↦ level (-j).toNat z)).comp_measurable h
 
@@ -207,8 +221,7 @@ private theorem indep_pastFiltration {i j : ℤ} (hij : (-j).toNat < (-i).toNat)
   have h := Probability.indep_blockSigma_of_disjoint
     (Probability.iIndepFun_eval_infinitePi fun k : ℕ ↦ uniformOn (univ : Set (Fin (2 ^ (k + 2)))))
     measurable_pi_apply (S := Ici (-i).toNat) (T := {(-j).toNat}) (by simpa using hij)
-  rw [Probability.blockSigma_def _ {(-j).toNat}, iSup_singleton] at h
-  exact h
+  rwa [Probability.blockSigma_def _ {(-j).toNat}, iSup_singleton, ← pastFiltration_apply] at h
 
 /-- Every coordinate is a submartingale. The value at a later time `j` is independent of the past,
 and unless all the earlier values vanish its mean is at least `height ((-j).toNat + 1)`, which
@@ -221,14 +234,15 @@ private theorem submartingale_branch (n : ℕ) :
   have hint (j : ℤ) : Integrable (fun ω ↦ branch j ω n) pathMeasure :=
     .of_bound ((hsm j).mono (pastFiltration.le j)).aestronglyMeasurable 2
       (.of_forall fun ω ↦
-        (lp.norm_apply_le_norm ENNReal.top_ne_zero _ n).trans (norm_level_le _ _))
+        (lp.norm_apply_le_norm ENNReal.top_ne_zero _ n).trans (norm_branch_le _ _))
   refine submartingale_of_setIntegral_le hsm hint fun i j hij s hs ↦ ?_
   rcases eq_or_lt_of_le (show (-j).toNat ≤ (-i).toNat by omega) with hk | hk
   · have h : branch i = branch j := by unfold branch; rw [hk]
     rw [h]
+  simp only [branch_apply] at hint ⊢
   set w := Denumerable.ofNat (List ℕ) n
   by_cases hw : (-i).toNat < w.length
-  · calc ∫ ω in s, branch i ω n ∂pathMeasure
+  · calc ∫ ω in s, entry (-i).toNat w (ω (-i).toNat) ∂pathMeasure
         ≤ ∫ _ in s, height (-i).toNat ∂pathMeasure :=
           setIntegral_mono (hint i).integrableOn (integrable_const _).integrableOn
             fun ω ↦ entry_le _ _ _
@@ -237,13 +251,13 @@ private theorem submartingale_branch (n : ℕ) :
           gcongr
           exact (height_antitone (Nat.succ_le_of_lt hk)).trans
             (height_succ_le_integral_entry (hk.trans hw))
-      _ = ∫ ω in s, branch j ω n ∂pathMeasure :=
+      _ = ∫ ω in s, entry (-j).toNat w (ω (-j).toNat) ∂pathMeasure :=
           ((indep_pastFiltration hk).setIntegral_eq_mul (pastFiltration.le i)
             (f := fun z : Fin (2 ^ ((-j).toNat + 2)) ↦ entry (-j).toNat w z)
             (measurable_pi_apply _).aemeasurable hs
             StronglyMeasurable.of_discrete.aestronglyMeasurable).symm
-  · have h0 (ω : Path) : branch i ω n = 0 := by
-      simp [branch, level_apply, entry, List.getElem?_eq_none (not_lt.1 hw), w]
+  · have h0 (ω : Path) : entry (-i).toNat w (ω (-i).toNat) = 0 := by
+      simp [entry, List.getElem?_eq_none (not_lt.1 hw)]
     simp only [h0, integral_zero]
     exact integral_nonneg fun ω ↦ entry_nonneg _ _ _
 
@@ -257,16 +271,15 @@ private theorem one_le_dist_iSupAbs_branch {n : ℤ} {ω ω' : Path}
   have hkn : (-n).toNat ≤ k := not_lt.1 fun hlt ↦ hk (hagree k hlt)
   have hj : -(k : ℤ) ∈ Iic n := by rw [mem_Iic]; omega
   -- The coordinate of the word formed by the first `k + 1` letters of `ω`.
-  obtain ⟨t, ht⟩ := (Denumerable.eqv (List ℕ)).symm.surjective
-    ((List.range (k + 1)).map fun i ↦ (ω i : ℕ))
-  replace ht : Denumerable.ofNat (List ℕ) t = (List.range (k + 1)).map fun i ↦ (ω i : ℕ) := ht
+  obtain ⟨t, ht⟩ : ∃ t, Denumerable.ofNat (List ℕ) t =
+      (List.range (k + 1)).map fun i ↦ (ω i : ℕ) := ⟨_, Denumerable.ofNat_encode _⟩
   set G := iSupAbs fun j : Iic n ↦ branch j ω
   set G' := iSupAbs fun j : Iic n ↦ branch j ω'
   -- No letter of `ω` differs from this word, so the maximum at `ω` vanishes there.
   have hle : G t ≤ 0 := by
     refine iSupAbs_apply_le le_rfl fun j ↦ ?_
     suffices branch j ω t = 0 by simp [this]
-    rw [branch, level_apply, ht, entry, ite_eq_right]
+    rw [branch_apply, ht, entry, ite_eq_right]
     rintro ⟨y, hy, hne⟩
     simp only [List.getElem?_map, Option.mem_def, Option.map_eq_some_iff] at hy
     obtain ⟨a, ha, rfl⟩ := hy
@@ -275,11 +288,11 @@ private theorem one_le_dist_iSupAbs_branch {n : ℤ} {ω ω' : Path}
   -- The letter of `ω'` at depth `k` does, and it is seen at time `-k ≤ n`.
   have hge : 1 ≤ G' t := by
     refine le_trans ?_ (abs_apply_le_iSupAbs_apply (x := fun j : Iic n ↦ branch j ω')
-      ⟨2, by rintro _ ⟨j, rfl⟩; exact norm_level_le _ _⟩ ⟨_, hj⟩ t)
+      ⟨2, by rintro _ ⟨j, rfl⟩; exact norm_branch_le _ _⟩ ⟨_, hj⟩ t)
     refine le_trans ?_ (le_abs_self _)
     have hval : branch (-(k : ℤ)) ω' t =
         entry k ((List.range (k + 1)).map fun i ↦ (ω i : ℕ)) (ω' k) := by
-      rw [branch, level_apply, ht, neg_neg, Int.toNat_natCast]
+      rw [branch_apply, ht, neg_neg, Int.toNat_natCast]
     have hword : ((List.range (k + 1)).map fun i ↦ (ω i : ℕ))[k]? = some (ω k : ℕ) := by
       rw [List.getElem?_map, List.getElem?_range k.lt_succ_self, Option.map_some]
     rw [hval, entry, ite_eq_left ⟨ω k, hword, fun h ↦ hk (Fin.ext h)⟩]
@@ -310,10 +323,12 @@ theorem exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic :
       ∀ n : ℤ, ¬AEStronglyMeasurable (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) μ := by
   refine ⟨Path, inferInstance, pathMeasure, pastFiltration, branch, inferInstance,
     stronglyMeasurable_branch, fun j ↦ ?_, submartingale_branch,
-    fun _ _ _ ↦ entry_nonneg _ _ _, fun _ _ ↦ norm_level_le _ _, fun n hmeas ↦ ?_⟩
+    fun j ω t ↦ ?_, norm_branch_le, fun n hmeas ↦ ?_⟩
   · refine (finite_range fun z : Fin (2 ^ ((-j).toNat + 2)) ↦ level (-j).toNat z).subset ?_
     rintro _ ⟨ω, rfl⟩
-    exact ⟨ω (-j).toNat, rfl⟩
+    exact ⟨ω (-j).toNat, by rw [branch]⟩
+  · rw [branch_apply]
+    exact entry_nonneg _ _ _
   · set s : Set Path := (Finset.range (-n).toNat : Set ℕ).pi fun _ ↦ {0}
     have hs : pathMeasure s ≠ 0 := by
       rw [pathMeasure, Measure.infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _,

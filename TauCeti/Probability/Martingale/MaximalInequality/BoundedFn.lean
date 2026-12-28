@@ -84,13 +84,9 @@ running maximum of the norms. -/
 private theorem eLpNorm_iSupAbs_Iic_eq (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ =
-      eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) p μ := by
-  rw [← eLpNorm_eNorm _ (aestronglyMeasurable_iSupAbs_of_totallyBounded
-    (fun j : Iic n ↦ hf j j.property) htb)]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [htb] with ω hω
-  rw [eNorm_iSupAbs (bddAbove_range_norm_of_totallyBounded hω)]
-  exact (iSup_subtype' (p := (· ∈ Iic n)) (f := fun j _ ↦ ‖f j ω‖ₑ)).symm
+      eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) p μ :=
+  (eLpNorm_iSupAbs_eq_of_totallyBounded (fun j : Iic n ↦ hf j j.property) htb p).trans
+    (by simp only [iSup_subtype, mem_Iic])
 
 /-- **Reduction to countably many coordinates.** If the levels up to time `n` are almost
 everywhere strongly measurable and almost every path has a totally bounded past, then for some

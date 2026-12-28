@@ -51,24 +51,6 @@ variable {ι Ω E : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {f : ι → Ω → E} {S : Set ι} {n : ι} {p : ℝ≥0∞}
 
-/-- **Weak maximal inequality for approximation by conditional expectations.** For `1 ≤ r < ∞`,
-the `Lʳ` error of approximating `f n` by an integrable `g` controls the measure of the event that
-the conditional expectations of `g` miss `f` by more than `ε` at some time `j ≤ n`. -/
-private theorem rpow_mul_measure_le_eLpNorm_sub_rpow [Countable ι] (hf : MartingaleOnCover f ℱ μ)
-    {g : Ω → E} (hg : Integrable g μ) {r : ℝ} (hr : 1 ≤ r) (ε : ℝ) :
-    ENNReal.ofReal ε ^ r *
-        μ {ω | ENNReal.ofReal ε < ⨆ j ≤ n, ‖f j ω - μ[g | ℱ j] ω‖ₑ} ≤
-      eLpNorm (f n - g) (ENNReal.ofReal r) μ ^ r := by
-  have hd := hf.sub (martingale_condExp g ℱ μ).martingaleOnCover
-  have hr0 : 0 < r := zero_lt_one.trans_le hr
-  have hweak := rpow_mul_measure_le_eLorentzNorm_top_rpow (μ := μ)
-    (f := fun ω ↦ ⨆ j ≤ n, ‖(f - fun j ↦ μ[g | ℱ j]) j ω‖ₑ) hr0 ε
-  simp only [eNorm_eq_self, Pi.sub_apply] at hweak
-  refine hweak.trans (ENNReal.rpow_le_rpow ?_ hr0.le)
-  exact (hd.eLorentzNorm_biSup_eNorm_le_eLpNorm hr).trans <|
-    ((hf.isRelativeCondExp le_rfl).sub hg.isRelativeCondExp_condExp
-      (hf.sigmaIntegrable le_rfl) hg.sigmaIntegrable).eLpNorm_le (ENNReal.one_le_ofReal.2 hr)
-
 /-- Almost every path has, up to time `n`, a finite `ε`-net. -/
 private theorem ae_exists_finite_cover [Countable ι] (hf : MartingaleOnCover f ℱ μ) (hp : 1 ≤ p)
     (hp_top : p ≠ ∞) (hn : MemLp (f n) p μ) {ε : ℝ} (hε : 0 < ε) :
