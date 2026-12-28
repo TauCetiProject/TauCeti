@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Sobolev.Wkp.Kernel
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Polynomial classes in `W^{k,p}(Ω)` and the quotient by them
@@ -120,17 +121,13 @@ theorem mem_polynomialClasses_one_iff [Subsingleton ι] (i : ι) {k : ℕ} {u : 
   constructor
   · rintro ⟨q, hq, hu⟩
     obtain ⟨g, rfl⟩ := mem_polynomialsDegLE_one_iff.mp hq
-    let e := (EuclideanSpace.equiv ι ℝ).symm.toLinearEquiv.toLinearMap.comp
-      (LinearMap.pi fun _ : ι => LinearMap.id)
-    let f := g.linear.comp e
-    refine ⟨f 1, g 0, hu.trans (Filter.Eventually.of_forall fun x => ?_)⟩
-    have hx : e (x i) = x := by
-      ext j
-      rw [Subsingleton.elim j i]
-      rfl
-    have hlin : f 1 * x i = g.linear x :=
-      (Dual.apply_one_mul_eq f (x i)).trans (congrArg g.linear hx)
-    simpa only [Pi.add_apply, hlin] using congrFun g.decomp x
+    let : Unique ι := uniqueOfSubsingleton i
+    let e := PiLp.equivOfUnique 2 ℝ (fun _ : ι => ℝ)
+    let F := g.comp e.symm.toLinearEquiv.toLinearMap.toAffineMap
+    refine ⟨F 1 - F 0, F 0, hu.trans (Filter.Eventually.of_forall fun x => ?_)⟩
+    calc
+      g x = F (x i) := congrArg g (e.symm_apply_apply x).symm
+      _ = (F 1 - F 0) * x i + F 0 := by rw [F.apply_eq_add_mul_sub (x i), add_comm, mul_comm]
   · rintro ⟨a, b, hu⟩
     refine ⟨_, ?_, hu⟩
     exact add_mem ((polynomialsDegLE ι 1).smul_mem a
