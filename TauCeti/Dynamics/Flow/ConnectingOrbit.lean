@@ -44,8 +44,7 @@ connecting paths (`Flow.connectingPath_map`), for instance the projections of a 
 its factors, and the path traced by a fixed point is constant (`Flow.connectingPath_eq_refl`).
 The range of the path is the orbit of `y` together with `p` and `q`
 (`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
-(`Flow.isClosed_insert_insert_orbit`): the closure of a connecting orbit adds at most its two
-limits.
+(`Flow.isClosed_insert_insert_orbit`), and it is the closure of the orbit (`Flow.closure_orbit`).
 -/
 
 public section
@@ -245,11 +244,19 @@ theorem range_connectingPath (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet
 
 /-- **A connecting orbit closed up by its limits is closed.** If the trajectory of `y` converges
 to `p` in backward time and to `q` in forward time, then the orbit of `y` together with `p` and `q`
-is closed, being the range of the path `Flow.connectingPath` it traces. So the closure of the orbit
-of `y` adds at most `p` and `q`. -/
+is closed, being the range of the path `Flow.connectingPath` it traces. -/
 theorem isClosed_insert_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
     (hq : y ∈ stableSet φ q) : IsClosed (insert p (insert q (orbit φ y))) :=
   range_connectingPath hp hq ▸ (isCompact_range (connectingPath hp hq).continuous).isClosed
+
+/-- **The closure of a connecting orbit** consists of the orbit and its two limits. -/
+theorem closure_orbit [T2Space α] (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) :
+    closure (orbit φ y) = insert p (insert q (orbit φ y)) := by
+  refine (closure_minimal ((subset_insert _ _).trans (subset_insert _ _))
+    (isClosed_insert_insert_orbit hp hq)).antisymm
+      (insert_subset ?_ (insert_subset ?_ subset_closure))
+  · exact mem_closure_of_tendsto (mem_unstableSet.1 hp) (.of_forall fun t ↦ mem_orbit φ y t)
+  · exact mem_closure_of_tendsto (mem_stableSet.1 hq) (.of_forall fun t ↦ mem_orbit φ y t)
 
 end ConnectingPath
 
