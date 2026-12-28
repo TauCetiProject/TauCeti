@@ -357,7 +357,7 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv :
         refinedComplexFunctor.intHomotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) := by
   rw [refinedCubicalCycleSupportHomotopyEquiv_inv, refinedCubicalCycleSupportHomotopyEquiv_inv]
   -- As for the pullback, the components of the morphism of arrows are these pushforwards by
-  -- definition (`cubicalCycleRestrictionArrowMap_left` and `cubicalCycleRestrictionArrowMap_right`).
+  -- definition (`cubicalCycleRestrictionArrowMap_left`, `cubicalCycleRestrictionArrowMap_right`).
   exact CubicalModule.Connection.refinedFiberRetraction_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U))
