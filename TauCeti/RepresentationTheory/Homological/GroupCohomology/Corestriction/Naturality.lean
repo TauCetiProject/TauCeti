@@ -68,6 +68,7 @@ theorem map_comp_corestriction_comp_map (hSP : ∀ x, x ∈ SP ↔ α x ∈ S)
   have hβ : α.comp SP.subtype = S.subtype.comp β := MonoidHom.ext fun _ ↦ rfl
   let χS : res β (res S.subtype A) ⟶ res SP.subtype B :=
     (Rep.isIntertwiningMap_res_res A hβ).toRes ≫ (resFunctor SP.subtype).map χ
+  -- The linear map of `χS` is the composite of the identity and that of `χ`.
   have hχS : χS.hom.toLinearMap = χ.hom.toLinearMap :=
     LinearMap.ext fun x ↦ congrArg χ.hom <| LinearMap.congr_fun
       (Representation.IsIntertwiningMap.toRes_hom_toLinearMap
@@ -76,6 +77,7 @@ theorem map_comp_corestriction_comp_map (hSP : ∀ x, x ∈ SP ↔ α x ∈ S)
     (fun _ ↦ rfl) (fun x ↦ (hSP x).2) hsurj χ χS hχS n, ← Category.assoc, ← Category.assoc,
     ← map_comp, ← map_comp]
   refine congrArg (· ≫ _) (map_congr (MonoidHom.ext fun x ↦ hfg x (β x) rfl) ?_ n)
+  -- The linear maps of the two composites are `χ ∘ ψ` and `ψP ∘ χ'`.
   refine LinearMap.ext fun x ↦ Eq.trans ?_ (LinearMap.congr_fun hψ x).symm
   exact LinearMap.congr_fun hχS (ψ.hom x)
 

@@ -188,7 +188,7 @@ section Formula
 
 /-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
 by `s⁻¹`: `s⁻¹ y s ∈ H`. -/
-private theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
+theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
     (y : (mackeySubgroup s H K).subgroupOf K) :
     s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
   (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2

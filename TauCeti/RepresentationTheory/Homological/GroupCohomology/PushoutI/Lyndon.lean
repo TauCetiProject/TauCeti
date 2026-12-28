@@ -175,8 +175,8 @@ theorem _root_.Rep.amalgamRes_naturality {M' : Rep.{u} k G} (f : M ⟶ M') (z : 
     (map (MonoidHom.id _) ((resFunctor (j false)).map f) n (M.amalgamRes n j z).1,
       map (MonoidHom.id _) ((resFunctor (j true)).map f) n (M.amalgamRes n j z).2) =
       M'.amalgamRes n j (map (MonoidHom.id G) f n z) :=
-  Prod.ext congr(($((resNatTrans k (j false) n).naturality f)).hom z).symm
-    congr(($((resNatTrans k (j true) n).naturality f)).hom z).symm
+  (Rep.amalgamRes_map (M := M) (M' := M') n (f := MonoidHom.id G) (fK := fun b ↦ MonoidHom.id (K b))
+    (fun _ ↦ rfl) f (fun b ↦ (resFunctor (j b)).map f) (fun _ ↦ rfl) z).symm
 
 /-- `Rep.amalgamDiff` is natural in the representation. -/
 theorem _root_.Rep.amalgamDiff_naturality (hj : (j false).comp (φ false) = (j true).comp (φ true))
@@ -185,17 +185,10 @@ theorem _root_.Rep.amalgamDiff_naturality (hj : (j false).comp (φ false) = (j t
     map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n
         (M.amalgamDiff n hj z) =
       M'.amalgamDiff n hj (map (MonoidHom.id _) ((resFunctor (j false)).map f) n z.1,
-        map (MonoidHom.id _) ((resFunctor (j true)).map f) n z.2) := by
-  have h₀ := (resNatTrans k (φ false) n).naturality ((resFunctor (j false)).map f)
-  have h₁ : map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n ≫
-        map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n =
-      map (MonoidHom.id _) ((resFunctor (j true)).map f) n ≫
-        map (φ true) (Rep.isIntertwiningMap_res_res M' hj).toRes n := by
-    rw [← map_comp, ← map_comp]
-    exact map_congr rfl (congrArg (fun ψ ↦ ψ.hom.toLinearMap)
-      (Rep.isIntertwiningMap_res_res_toRes_naturality hj f)) n
-  rw [M.amalgamDiff_apply, M'.amalgamDiff_apply, map_sub]
-  exact congrArg₂ (· - ·) congr(($h₀).hom z.1).symm congr(($h₁).hom z.2)
+        map (MonoidHom.id _) ((resFunctor (j true)).map f) n z.2) :=
+  Rep.amalgamDiff_map (M := M) (M' := M') n (fK := fun b ↦ MonoidHom.id (K b))
+    (fH := MonoidHom.id H) hj hj (fun _ ↦ rfl) (fun b ↦ (resFunctor (j b)).map f)
+    ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) (fun _ ↦ rfl) z
 
 /-- In degree zero, the restriction to the two factors is injective: the Lyndon sequence starts with
 the inclusion of the invariants of `G` in those of the factors. -/
@@ -384,16 +377,6 @@ private theorem edgeMap_baseDiff
     (amalgamEndpoint_edgeRep hjc false) z PUnit.unit)).trans ((map_sub R.hom _ _).trans ?_)
   exact congrArg₂ (· - ·) congr(($hf).hom (z ⟨false⟩)) congr(($ht).hom (z ⟨true⟩))
 
-private theorem edgeMap_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
-    (z : ∀ i, groupCohomology (res (stabilizer G (edgeRep c i)).subtype M) n) :
-    map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n
-        (edgeMap M n hjc z) =
-      edgeMap M' n hjc fun i ↦
-        map (MonoidHom.id _) ((resFunctor (stabilizer G (edgeRep c i)).subtype).map f) n (z i) :=
-  congr(($((resNatTrans k (toStab ((j false).comp (φ false))
-    (stabilizer_edgeRep hjc PUnit.unit)) n).naturality
-      ((resFunctor (stabilizer G (edgeRep c PUnit.unit)).subtype).map f))).hom (z PUnit.unit)).symm
-
 /-- `edgeMap` as an equivalence: the base edge is the only one in the family. -/
 private def edgeEquiv (hc : Function.Injective c) :
     (∀ i, groupCohomology (res (stabilizer G (edgeRep c i)).subtype M) n) ≃ₗ[k]
@@ -416,6 +399,7 @@ def _root_.Rep.amalgamEvalBase :
   (resFunctor (toStab ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit))).map
     (stabilizerEvalHom (edgeRep c PUnit.unit) M)
 
+@[simp]
 theorem _root_.Rep.amalgamEvalBase_hom_apply (ℓ : MonoidAlgebra k (G ⧸ c.range) →ₗ[k] M) :
     (M.amalgamEvalBase hjc).hom ℓ = ℓ (MonoidAlgebra.single ((1 : G) : G ⧸ c.range) 1) :=
   stabilizerEvalHom_hom_apply (edgeRep c PUnit.unit) M ℓ
@@ -467,6 +451,7 @@ private theorem map_comp_map_amalgamEvalBase {M' : Rep.{u} k G'} {fH : H' →* H
       (congrArg ψ.hom (M.amalgamEvalBase_hom_ihomPrecomp hjc hjc' a ha ℓ)).trans
         (LinearMap.congr_fun hψH _).symm
   rw [← map_comp, ← map_comp]
+  -- The linear map of a composite of morphisms, one of them restricted, is the composite.
   exact map_congr hf (LinearMap.ext hℓ) n
 
 end Pullback
@@ -536,18 +521,6 @@ theorem _root_.Rep.amalgamδ_map_eq_treeδ (θ : H →* stabilizer G ((1 : G) : 
       (Rep.isIntertwiningMap_res_res M hθ)).symm n)).hom z)
   exact congrArg (M.treeδ n _ _) ((LinearEquiv.symm_apply_eq _).2 hz.symm)
 
-/-- The connecting map `Rep.amalgamδ` is natural in the representation. -/
-theorem _root_.Rep.amalgamδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
-    (z : groupCohomology (res (φ false) (res (j false) M)) n) :
-    map (MonoidHom.id G) f (n + 1) (M.amalgamδ n hφ h z) =
-      M'.amalgamδ n hφ h
-        (map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n z) := by
-  obtain ⟨z, rfl⟩ :=
-    (edgeEquiv M n hjc (PushoutI.base_injective_of_injective_lift hφ h.injective)).surjective z
-  refine (congrArg _ (congrArg _ (LinearEquiv.symm_apply_apply _ z))).trans ?_
-  refine (M.treeδ_naturality n _ _ f z).trans (congrArg (M'.treeδ n _ _) ?_)
-  exact (LinearEquiv.eq_symm_apply _).2 (edgeMap_naturality M n hjc f z).symm
-
 /-- The connecting map of an amalgam, on the evaluation at the base edge of a class `w` of `G` with
 coefficients in the cochains on the edges, is the connecting map of the coefficient sequence
 `0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0` of the graph of the amalgam. Every class on `H` is
@@ -594,9 +567,8 @@ theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)
   let a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range := c.range.quotientMapₑ f <| by
     rintro _ ⟨x, rfl⟩
     exact ⟨fH x, DFunLike.congr_fun hcf x⟩
-  have hab (b : Bool) (e : G' ⧸ c'.range) :
-      amalgamEndpoint hjc b (a e) = amalgamVertexMap f hjf (amalgamEndpoint hjc' b e) := by
-    induction e using QuotientGroup.induction_on with | H g => simp [a]
+  have ha (g : G') : a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range) := Subgroup.quotientMapₑ_mk f _ g
+  have hab := amalgamEndpoint_apply_edge hjc hjc' hjf ha
   let Φ := graphCoefficientSequenceRes f a (amalgamVertexMap f hjf) (hab true) (hab false) M ≫
     graphCoefficientSequenceMap k _ _ ψ
   have hτ₁ : Φ.τ₁ = ψ := (congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₁ ..)
@@ -604,7 +576,7 @@ theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)
   have hτ₃ : Φ.τ₃ = f.ihomPrecomp a.toRepRes M ≫
       (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ :=
     congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₃ ..) (graphCoefficientSequenceMap_τ₃ ..)
-  have hev := map_comp_map_amalgamEvalBase M n hjc hjc' a hcf (by simp [a]) ψ ψH hψH
+  have hev := map_comp_map_amalgamEvalBase M n hjc hjc' a hcf (by simpa using ha 1) ψ ψH hψH
   have hδ := δ_naturality f
     (graphCoefficientSequence_shortExact k
       (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)
@@ -617,6 +589,16 @@ theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)
   exact congr(($hδ).hom w)
 
 end Functoriality
+
+/-- The connecting map `Rep.amalgamδ` is natural in the representation. -/
+theorem _root_.Rep.amalgamδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : groupCohomology (res (φ false) (res (j false) M)) n) :
+    map (MonoidHom.id G) f (n + 1) (M.amalgamδ n hφ h z) =
+      M'.amalgamδ n hφ h
+        (map (MonoidHom.id H) ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) n z) :=
+  Rep.amalgamδ_map (M := M) (M' := M') n hφ h hφ h (f := MonoidHom.id G)
+    (fK := fun b ↦ MonoidHom.id (K b)) (fH := MonoidHom.id H) (fun _ ↦ rfl) rfl f
+    ((resFunctor (φ false)).map ((resFunctor (j false)).map f)) rfl z
 
 /-- **The Lyndon sequence is exact at the factors.** A pair of classes on the two factors comes from
 `Hⁿ(G, M)` exactly when its two restrictions to `H` agree. -/

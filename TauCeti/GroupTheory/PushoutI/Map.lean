@@ -43,7 +43,8 @@ injective: under these hypotheses they are.
   homomorphisms to keep every nonidentity element.
 * `Monoid.PushoutI.map_injective`: the injectivity criterion.
 * `Monoid.PushoutI.lift_bijective_of_surjective_quotient`: a subgroup `L'` of an amalgam `L` over
-  `H` is the amalgam of its intersections with the factors, if `H` meets every coset of `L'`.
+  `H`, with injective structure maps, is the amalgam of its intersections with the factors, if `H`
+  meets every coset of `L'`.
 
 ## References
 
@@ -176,14 +177,14 @@ theorem map_injective {f : ∀ i, G i →* G' i} {k : H →* H'}
       (fun _ hh => Filter.eventually_pure.2 ((map_ne_one_iff k hk).2 hh))
       (fun i g hg => Filter.eventually_pure.2 (mt (hf i g) hg)) hne) hx
 
-/-- **Restriction of an amalgam to a subgroup.** Let homomorphisms `j i : K i →* L` and
-`c : H →* L` present a group `L` as an amalgamated product, that is, let `PushoutI.lift j c` be
-bijective, and let `f : L' →* L` be injective. Suppose that `K' i` and `H'` are the preimages of the
+/-- **Restriction of an amalgam to a subgroup.** Let `φ i : H →* K i` be injective, let
+homomorphisms `j i : K i →* L` and `c : H →* L` present a group `L` as the amalgamated product of the
+`K i` over `H`, that is, let `PushoutI.lift j c` be bijective, and let `f : L' →* L` be injective. Suppose that `K' i` and `H'` are the preimages of the
 range of `f` in `K i` and in `H`, through homomorphisms `fK i` and `fH`. If the image of `H` meets
 every left coset of the range of `f`, then `L'` is the amalgamated product of the `K' i` over `H'`.
 
-In terms of the tree of the amalgam, the hypothesis on the cosets says that `L'` is still
-transitive on the edges, so that one edge remains a fundamental domain. -/
+The hypothesis on the cosets says that `L'` acts transitively on `L ⧸ H`. For two factors these are
+the edges of the tree of the amalgam, so one edge remains a fundamental domain for `L'`. -/
 theorem lift_bijective_of_surjective_quotient {L L' : Type*} [Group L] [Group L'] {K K' : ι → Type*}
     [∀ i, Group (K i)] [∀ i, Group (K' i)] {φ : ∀ i, H →* K i} {φ' : ∀ i, H' →* K' i}
     {j : ∀ i, K i →* L} {c : H →* L} {hjc : ∀ i, (j i).comp (φ i) = c}

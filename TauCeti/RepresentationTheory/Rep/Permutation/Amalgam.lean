@@ -31,7 +31,8 @@ invariant under the two factors (`Monoid.PushoutI.exists_sub_eq_of_injective_lif
 ## Main definitions
 
 * `TauCeti.amalgamEndpoint`: the two endpoint maps of the graph of an amalgam.
-* `TauCeti.amalgamVertexMap`: the map of vertices induced by a morphism of amalgams.
+* `TauCeti.amalgamVertexMap`: the map of vertices induced by a morphism of amalgams. With the map
+  of edges it is a morphism of graphs (`TauCeti.amalgamEndpoint_apply_edge`).
 
 ## Main results
 
@@ -89,6 +90,17 @@ theorem amalgamVertexMap_mk {G' : Type*} [Group G'] {K' : Bool → Type*} [∀ b
     (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) (b : Bool) (g : G') :
     amalgamVertexMap f hjf ⟨b, (g : G' ⧸ (j' b).range)⟩ = ⟨b, (f g : G ⧸ (j b).range)⟩ :=
   congrArg (Sigma.mk b) (Subgroup.quotientMapₑ_mk f _ g)
+
+/-- A morphism of amalgams induces a morphism of graphs: the map `a` of edges with
+`a (g H') = f g H` and the map `TauCeti.amalgamVertexMap` of vertices commute with the endpoint
+maps. -/
+theorem amalgamEndpoint_apply_edge {G' H' : Type*} [Group G'] [Group H'] {K' : Bool → Type*}
+    [∀ b, Group (K' b)] {φ' : ∀ b, H' →* K' b} {j' : ∀ b, K' b →* G'} {c' : H' →* G'}
+    (hjc' : ∀ b, (j' b).comp (φ' b) = c') {f : G' →* G} {fK : ∀ b, K' b →* K b}
+    (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) {a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range}
+    (ha : ∀ g : G', a (g : G' ⧸ c'.range) = (f g : G ⧸ c.range)) (b : Bool) (e : G' ⧸ c'.range) :
+    amalgamEndpoint hjc b (a e) = amalgamVertexMap f hjf (amalgamEndpoint hjc' b e) := by
+  induction e using QuotientGroup.induction_on with | H g => simp [ha]
 
 end Endpoint
 

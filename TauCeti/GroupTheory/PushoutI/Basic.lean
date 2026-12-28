@@ -54,6 +54,8 @@ its amalgam with that dihedral group along `g = rⁿ`. For `n = 2`, `r² = ⁅r,
 * `Monoid.PushoutI.injective_of_injective_lift` and
   `Monoid.PushoutI.base_injective_of_injective_lift`: if the maps `φ i` are injective, an injective
   homomorphism of the pushout is injective on every factor and on the amalgamating group.
+* `Monoid.PushoutI.range_inf_range_of_injective_lift`: if moreover the target is a group, the images
+  of two distinct factors meet in the image of the amalgamating group.
 * `Monoid.PushoutI.exists_sub_eq_of_injective_lift`: a function on a group containing an amalgam of
   two groups that is invariant under right translation by the amalgamating group is the difference
   of functions invariant under the two factors.
@@ -138,6 +140,22 @@ theorem base_injective_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)
     (h : Function.Injective (lift f k hf)) : Function.Injective k := by
   have hk : ⇑k = lift f k hf ∘ base φ := funext fun x ↦ (lift_base f k hf x).symm
   exact hk ▸ h.comp (base_injective hφ)
+
+/-- If the maps `φ i : C →* G i` are injective and homomorphisms `f i : G i →* K` induce an injective
+homomorphism of the pushout into a group `K`, then the images of two distinct factors meet exactly in
+the image of the amalgamating group. This is `Monoid.PushoutI.inf_of_range_eq_base_range` for the
+groups that the `f i` present as an amalgam. -/
+theorem range_inf_range_of_injective_lift (hφ : ∀ i, Function.Injective (φ i)) {K : Type*} [Group K]
+    {f : ∀ i, G i →* K} {k : C →* K} {hf : ∀ i, (f i).comp (φ i) = k}
+    (h : Function.Injective (lift f k hf)) {i j : ι} (hij : i ≠ j) :
+    (f i).range ⊓ (f j).range = k.range := by
+  have hof (i : ι) : (f i).range = (of i).range.map (lift f k hf) := by
+    rw [← MonoidHom.range_comp]
+    exact congrArg _ (MonoidHom.ext fun x ↦ (lift_of f k hf x).symm)
+  have hbase : k.range = (base φ).range.map (lift f k hf) := by
+    rw [← MonoidHom.range_comp]
+    exact congrArg _ (MonoidHom.ext fun x ↦ (lift_base f k hf x).symm)
+  rw [hof, hof, hbase, ← inf_of_range_eq_base_range hφ hij, Subgroup.map_inf _ _ _ h]
 
 /-- Let homomorphisms `j b : K b →* G`, for `b : Bool`, agree on `H` and induce an injective
 homomorphism of the amalgamated product of `K false` and `K true` over `H` into `G`. A function on

@@ -70,28 +70,25 @@ variable {k G H : Type u} {K : Bool → Type u} [CommRing k] [Group G] [Group H]
   {φS : ∀ b, SH →* SK b} {jS : ∀ b, SK b →* S} {cS : SH →* S}
   {hjcS : ∀ b, (jS b).comp (φS b) = cS}
 
-/-- If `H` meets every coset of `S`, then the inclusion of `S` induces a bijection from the edges
-`S ⧸ SH` of the graph of the amalgam `S` to the edges `G ⧸ H` of that of `G`. -/
-private theorem exists_bijective_edgeMap (hcS : S.subtype.comp cS = c.comp SH.subtype)
-    (hSH : S.comap c ≤ SH) (hsurj : Function.Surjective fun x : H ↦ (c x : G ⧸ S)) :
-    ∃ a : (S ⧸ cS.range) →ₑ[S.subtype] G ⧸ c.range, Function.Bijective a ∧
-      ∀ g : S, a (g : S ⧸ cS.range) = ((g : G) : G ⧸ c.range) := by
-  have hrange : cS.range = c.range.comap S.subtype := by
-    ext x
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact ⟨y, (DFunLike.congr_fun hcS y).symm⟩
-    · rintro ⟨y, hy⟩
-      have hy' : c y ∈ S := hy ▸ x.property
-      exact ⟨⟨y, hSH hy'⟩,
-        S.subtype_injective ((DFunLike.congr_fun hcS ⟨y, hSH hy'⟩).trans hy)⟩
-  refine ⟨c.range.quotientMapₑ S.subtype hrange.le,
-    ⟨Subgroup.quotientMapₑ_injective hrange, fun q ↦ ?_⟩, Subgroup.quotientMapₑ_mk _ _⟩
+/-- If `SH` contains the preimage of `S` in `H`, then its image in `S` is the intersection of `S` with
+the image of `H`. -/
+private theorem range_eq_comap_range (hcS : S.subtype.comp cS = c.comp SH.subtype)
+    (hSH : S.comap c ≤ SH) : cS.range = c.range.comap S.subtype := by
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨y, (DFunLike.congr_fun hcS y).symm⟩
+  · rintro ⟨y, hy⟩
+    have hy' : c y ∈ S := hy ▸ x.property
+    exact ⟨⟨y, hSH hy'⟩, S.subtype_injective ((DFunLike.congr_fun hcS ⟨y, hSH hy'⟩).trans hy)⟩
+
+/-- If `H` meets every coset of `S`, then `S` meets every coset of `H`. -/
+private theorem surjective_subtype_quotient_range
+    (hsurj : Function.Surjective fun x : H ↦ (c x : G ⧸ S)) :
+    Function.Surjective fun g : S ↦ (S.subtype g : G ⧸ c.range) := fun q ↦ by
   induction q using QuotientGroup.induction_on with | H g => ?_
   obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ S)
-  refine ⟨((⟨g * c x, ?_⟩ : S) : S ⧸ cS.range), ?_⟩
-  · simpa using inv_mem (QuotientGroup.eq.1 hx)
-  · exact (Subgroup.quotientMapₑ_mk ..).trans (QuotientGroup.eq.2 (by simp))
+  exact ⟨⟨g * c x, by simpa using inv_mem (QuotientGroup.eq.1 hx)⟩, QuotientGroup.eq.2 (by simp)⟩
 
 /-- Pullback of cochains along a bijection of the edges that is equivariant for `S ≤ G` induces a
 bijection on the cohomology of `S`. -/
@@ -132,12 +129,7 @@ private theorem amalgamδ_map_ihomPrecomp (M : Rep.{u} k G) (n : ℕ)
         (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)) n (n + 1) rfl w := by
   have hjf (b : Bool) : (j b).comp (SK b).subtype = S.subtype.comp (jS b) :=
     MonoidHom.ext fun x ↦ (hjS b x).symm
-  have hab (b : Bool) (e : S ⧸ cS.range) :
-      amalgamEndpoint hjc b (a e) = amalgamVertexMap S.subtype hjf (amalgamEndpoint hjcS b e) := by
-    induction e using QuotientGroup.induction_on with | H g =>
-      exact (congrArg (amalgamEndpoint hjc b) (ha g)).trans <| (amalgamEndpoint_mk hjc b _).trans <|
-        ((congrArg _ (amalgamEndpoint_mk hjcS b g)).trans
-          (amalgamVertexMap_mk S.subtype hjf b g)).symm
+  have hab := amalgamEndpoint_apply_edge hjc hjcS hjf ha
   let Φ := graphCoefficientSequenceRes S.subtype a (amalgamVertexMap S.subtype hjf) (hab true)
     (hab false) M
   have hΦ := _root_.groupCohomology.δ_naturality ((Rep.shortExact_res S.subtype).2
@@ -170,7 +162,13 @@ private theorem amalgamδ_corestriction (hφ : ∀ b, Function.Injective (φ b))
     corestriction S M (n + 1) ((res S.subtype M).amalgamδ n hφS' hS y) =
       M.amalgamδ n hφ h (corestriction SH (res (φ false) (res (j false) M)) n
         (map (MonoidHom.id SH) ι n y)) := by
-  obtain ⟨a, ha, ha'⟩ := exists_bijective_edgeMap hcS hSH hsurj
+  -- The bijection from the edges `S ⧸ SH` of the graph of the amalgam `S` to those of `G`.
+  have hrange := range_eq_comap_range hcS hSH
+  let a := c.range.quotientMapₑ S.subtype hrange.le
+  have ha : Function.Bijective a := ⟨Subgroup.quotientMapₑ_injective hrange,
+    Subgroup.quotientMapₑ_surjective _ (surjective_subtype_quotient_range hsurj)⟩
+  have ha' (g : S) : a (g : S ⧸ cS.range) = ((g : G) : G ⧸ c.range) :=
+    Subgroup.quotientMapₑ_mk S.subtype _ g
   obtain ⟨u, rfl⟩ := (res S.subtype M).map_amalgamEvalBase_surjective (hjc := hjcS) n
     (PushoutI.base_injective_of_injective_lift hφS' hS.injective) y
   obtain ⟨w, rfl⟩ := (map_ihomPrecomp_bijective M n ha).surjective u
@@ -179,6 +177,7 @@ private theorem amalgamδ_corestriction (hφ : ∀ b, Function.Injective (φ b))
       res SH.subtype (res (φ false) (res (j false) M)) :=
     (resFunctor ((jS false).comp (φS false))).map (S.subtype.ihomPrecomp a.toRepRes M) ≫
       (res S.subtype M).amalgamEvalBase hjcS ≫ ι
+  -- `ε` is a composite of morphisms, one of them restricted, and its linear map is the composite.
   have hε : ε.hom.toLinearMap = (M.amalgamEvalBase hjc).hom.toLinearMap := by
     refine LinearMap.ext fun ℓ ↦ (LinearMap.congr_fun hι _).trans ?_
     exact M.amalgamEvalBase_hom_ihomPrecomp hjc hjcS a (ha' 1) ℓ
@@ -198,6 +197,7 @@ private theorem amalgamδ_corestriction (hφ : ∀ b, Function.Injective (φ b))
       map ((jS false).comp (φS false)) ((res S.subtype M).amalgamEvalBase hjcS) n ≫
         map (MonoidHom.id SH) ι n := by
     rw [← map_comp, ← map_comp]
+    -- Both sides have the composite of the three linear maps in the definition of `ε`.
     exact map_congr rfl rfl n
   exact congr(($h₁).hom w)
 
@@ -330,6 +330,8 @@ theorem _root_.Rep.amalgamδ_corestriction_map (hφ : ∀ b, Function.Injective 
     (LinearMap.ext fun x ↦ (LinearMap.congr_fun hι' (ψH.hom x)).trans (LinearMap.congr_fun hψH x)) z
   have hι₀ : ι.hom.toLinearMap = LinearMap.id :=
     Representation.IsIntertwiningMap.toRes_hom_toLinearMap _
+  -- The linear maps of `ψH ≫ ι'` and `(ψH ≫ ι') ≫ ι` are the composites with those of `ι'` and `ι`,
+  -- which are the identity.
   have hc : map fH (ψH ≫ ι') n ≫ map (MonoidHom.id SH) ι n = map fH ψH n := by
     rw [← map_comp]
     exact map_congr rfl (LinearMap.ext fun x ↦ (LinearMap.congr_fun hι₀ (ι'.hom (ψH.hom x))).trans
