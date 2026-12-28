@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Tangent spaces along the zero section
@@ -24,7 +25,10 @@ neighbourhood theorem.
 The horizontal computation generalizes Mathlib's
 `TangentBundle.tangentMap_tangentBundle_pure`, by Sébastien Gouëzel and Floris van Doorn,
 from tangent bundles to vector bundles. The vertical computation uses the scalar-curve case
-`Bundle.TotalSpace.hasMFDerivAt_smul_curve` of the total-space curve criterion.
+`Bundle.TotalSpace.hasMFDerivAt_smul_curve` of the total-space curve criterion. For a bundle
+with normed fibres, the vertical vector given by `v` is the image of `v` under the differential of
+the inclusion of the fibre
+(`TauCeti.Bundle.zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk`).
 
 For a map of total spaces which preserves the zero section and is linear, `v ↦ L v`, on the fibre
 over `b`, such as the map of a family of linear maps over the identity of the base, the two
@@ -100,6 +104,30 @@ theorem zeroSectionTangentEquiv_symm_inr (b : B) (v : V b) :
     Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _
       (mem_baseSet_trivializationAt F V b)]
   exact (one_smul 𝕜 _).symm
+
+section NormedFiber
+
+variable {N : B → Type*} [∀ b, NormedAddCommGroup (N b)] [∀ b, NormedSpace 𝕜 (N b)]
+  [TopologicalSpace (TotalSpace F N)] [FiberBundle F N] [VectorBundle 𝕜 F N]
+
+/-- The vertical tangent vector at the zero vector over `b` given by a fibre vector `v` is the image
+of `v` under the differential of the inclusion of the fibre over `b`. -/
+theorem zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk (b : B) (v : N b) :
+    (zeroSectionTangentEquiv (I := I) b).symm (0, v) =
+      mfderiv 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b) v := by
+  have hmk : MDifferentiableAt 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b) :=
+    (Manifold.contMDiff_totalSpaceMk (n := 1) (F := F) b).mdifferentiable one_ne_zero _
+  have hline : HasMFDerivAt 𝓘(𝕜) 𝓘(𝕜, N b) (fun t : 𝕜 ↦ t • v) 0
+      (ContinuousLinearMap.toSpanSingleton 𝕜 v) :=
+    (ContinuousLinearMap.toSpanSingleton 𝕜 v).hasFDerivAt.hasMFDerivAt
+  -- the scalar line `t ↦ t • v` in the fibre has velocity `v` at `0`
+  refine (zeroSectionTangentEquiv_symm_inr b v).trans
+    ((mfderiv_comp_apply_of_eq (0 : 𝕜) hmk hline.mdifferentiableAt (zero_smul 𝕜 v)
+      (1 : 𝕜)).trans ?_)
+  rw [hline.mfderiv]
+  exact congrArg (mfderiv 𝓘(𝕜, N b) (I.prod 𝓘(𝕜, F)) (TotalSpace.mk b) (0 : N b)) (one_smul 𝕜 v)
+
+end NormedFiber
 
 /-- In preferred tangent coordinates, the differential of the zero section is the first
 summand inclusion. -/
