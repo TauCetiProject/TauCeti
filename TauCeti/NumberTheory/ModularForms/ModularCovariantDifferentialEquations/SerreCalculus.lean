@@ -235,14 +235,13 @@ theorem coeffCovariantOn_univ_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ 
     L.CoeffCovariantOn Set.univ t γ ↔ L.CoeffCovariant t γ :=
   forall_congr' fun _ ↦ Set.eqOn_univ _ _
 
-/-- A coefficient-covariant Serre operator intertwines slash actions on an invariant open
-regular domain, without requiring its coefficients or input to be globally holomorphic. -/
+/-- A coefficient-covariant Serre operator intertwines slash actions where its coefficient
+covariance domain meets the inverse image of its input's open holomorphy domain. -/
 theorem apply_slash_eqOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
-    {U : Set ℍ} (hU : IsOpen U) (γ : SL(2, ℤ))
-    (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
-    (hL : L.CoeffCovariantOn U t γ) (y : ℍ → ℂ) (hy : MDiff[U] y) :
+    {U V : Set ℍ} (hU : IsOpen U) (γ : SL(2, ℤ))
+    (hL : L.CoeffCovariantOn V t γ) (y : ℍ → ℂ) (hy : MDiff[U] y) :
     Set.EqOn ((fun z ↦ L.apply k y z) ∣[k + 2 * t] γ)
-      (fun z ↦ L.apply k (y ∣[k] γ) z) U := by
+      (fun z ↦ L.apply k (y ∣[k] γ) z) (V ∩ (fun z : ℍ ↦ γ • z) ⁻¹' U) := by
   have happ : (fun z ↦ L.apply k y z) = ∑ j, L.coeff j * serreIter k j y := apply_eq_sum L k _
   have happ' : (fun z ↦ L.apply k (y ∣[k] γ) z) =
       ∑ j, L.coeff j * serreIter k j (y ∣[k] γ) := apply_eq_sum L k _
@@ -255,7 +254,7 @@ theorem apply_slash_eqOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
       2 * (t - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2]
   simp only [Pi.mul_apply]
-  rw [hL j hz, serreIter_slash_eqOn k hU hy γ hγU j hz]
+  rw [hL j hz.1, serreIter_slash_eqOn k hU hy γ j hz.2]
 
 /-- A coefficient-covariant Serre operator intertwines the slash actions on its input and
 output weights. -/
@@ -265,8 +264,9 @@ theorem apply_slash {r : ℕ} (L : SerreOperator r) (k t : ℤ)
     (fun z ↦ L.apply k y z) ∣[k + 2 * t] γ =
       fun z ↦ L.apply k (y ∣[k] γ) z := by
   rw [← Set.eqOn_univ]
-  exact apply_slash_eqOn L k t isOpen_univ γ (Set.mapsTo_univ _ Set.univ)
-    ((coeffCovariantOn_univ_iff L t γ).mpr hL) y (mdifferentiableOn_univ.mpr hy)
+  simpa only [Set.preimage_univ, Set.univ_inter] using
+    apply_slash_eqOn L k t isOpen_univ γ
+      ((coeffCovariantOn_univ_iff L t γ).mpr hL) y (mdifferentiableOn_univ.mpr hy)
 
 end SerreOperator
 

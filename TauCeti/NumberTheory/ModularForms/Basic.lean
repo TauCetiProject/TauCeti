@@ -392,14 +392,13 @@ theorem _root_.MDifferentiableAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {�
 
 /-- Holomorphy of a slash at a point gives holomorphy of the original function at the
 transformed point, by applying the inverse slash. -/
-theorem TauCeti.mdifferentiableAt_smul_of_slash {k : ℤ} {F : ℍ → ℂ} {γ : SL(2, ℤ)} {z : ℍ}
-    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (F ∣[k] γ) z) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) F (γ • z) := by
-  have hinv : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ((F ∣[k] γ) ∣[k] γ⁻¹) (γ • z) := by
-    rw [ModularForm.SL_slash]
+theorem TauCeti.mdifferentiableAt_smul_of_slash {k : ℤ} {F : ℍ → ℂ}
+    {g : GL (Fin 2) ℝ} {z : ℍ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (F ∣[k] g) z) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) F (g • z) := by
+  have hinv : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ((F ∣[k] g) ∣[k] g⁻¹) (g • z) := by
     apply MDifferentiableAt.slash
-    rwa [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
-      Matrix.SpecialLinearGroup.mapGL_smul, inv_smul_smul]
+    simpa only [inv_smul_smul] using hF
   simpa only [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one] using hinv
 
 /-- **The slash read through `ofComplex`**: near each point of `ℍ`, `(f ∣[k] g) ∘ ofComplex` is the
@@ -793,10 +792,10 @@ end TauCeti.ModularForm
 namespace TauCeti.ModularForm
 
 /-- Pointwise sums preserve local scalar covariance of a common weight. -/
-theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
-    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
-    (hG : Set.EqOn (G ∣[u] γ) G U) :
-    Set.EqOn ((F + G) ∣[u] γ) (F + G) U := by
+theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {g : GL (Fin 2) ℝ}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] g) F U)
+    (hG : Set.EqOn (G ∣[u] g) G U) :
+    Set.EqOn ((F + G) ∣[u] g) (F + G) U := by
   intro z hz
   rw [SlashAction.add_slash]
   simp only [Pi.add_apply]

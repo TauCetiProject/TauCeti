@@ -185,15 +185,9 @@ theorem firstOrderFactor_coeff_zero_slash_eqOn_of_character (k : ℤ) {g : ℍ �
   rw [hcoeff, SlashAction.neg_slash,
     show (2 : ℤ) = (k + 2) - k by ring, ModularForm.div_slash_SL2]
   intro z hz
-  have hsg : MDiffAt (g ∣[k] γ) z :=
-    ((hg.mdifferentiableAt (hU.mem_nhds hz)).const_smul χ).congr_of_eventuallyEq
-      (hchar.eventuallyEq_of_mem (hU.mem_nhds hz))
-  have hs : (serreIter k 1 g ∣[k + 2] γ) z = serreIter k 1 (g ∣[k] γ) z := by
-    simpa only [serreIter_one] using
-      (serreDerivative_slash_equivariant_at (k := k) (mdifferentiableAt_smul_of_slash hsg))
-  have heq := serreIter_eqOn_of_eqOn k hU hchar 1 hz
+  have hs := serreIter_one_slash_eqOn_of_character k hU hg χ hchar hz
   simp only [Pi.neg_apply, Pi.div_apply]
-  rw [hs, heq, hchar hz, serreIter_smul]
+  rw [hs, hchar hz]
   simp only [Pi.smul_apply, smul_eq_mul]
   congr 1
   exact mul_div_mul_left _ _ hχ
@@ -212,29 +206,12 @@ theorem firstOrderFactor_coeff_zero_slash_of_character (k : ℤ) (g : ℍ → �
     simp only [serreIter_zero_fun, Pi.zero_apply, zero_div, neg_zero]
     exact SlashAction.zero_slash _ _
 
-/-- A character-defined monic Darboux factor is coefficient-covariant of order one: weight two
-for the constant coefficient and weight zero for the leading coefficient. -/
-theorem coeffCovariant_firstOrderFactor_of_character (k : ℤ) (g : ℍ → ℂ)
-    (hg : MDiff g) (γ : SL(2, ℤ)) (χ : ℂ)
-    (hchar : g ∣[k] γ = χ • g) :
-    (firstOrderFactor k g).CoeffCovariant 1 γ := by
-  rw [coeffCovariant_iff]
-  intro l
-  refine Fin.lastCases ?_ (fun j ↦ ?_) l
-  · simpa only [firstOrderFactor_coeff_last, Fin.val_last, Nat.cast_one,
-      sub_self, mul_zero] using ModularForm.is_invariant_one γ
-  · have hj : j.castSucc = (0 : Fin 2) := by
-      apply Fin.ext
-      simp only [Fin.val_castSucc, Fin.val_zero]
-      omega
-    simpa only [hj, Fin.val_zero, Nat.cast_zero, sub_zero, mul_one] using
-      firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hchar
-
-/-- A character-defined Darboux factor is coefficient-covariant on an open domain. -/
-theorem coeffCovariantOn_firstOrderFactor_of_character (k : ℤ) {g : ℍ → ℂ}
-    {U : Set ℍ} (hU : IsOpen U) (hg : MDiff[U] g) (γ : SL(2, ℤ))
-    (χ : ℂ) (hχ : χ ≠ 0)
-    (hchar : Set.EqOn (g ∣[k] γ) (χ • g) U) :
+/-- Weight-two covariance of the constant coefficient gives covariance of the monic
+first-order Darboux factor on any subset. -/
+private theorem coeffCovariantOn_firstOrderFactor_of_coeff_zero (k : ℤ) (g : ℍ → ℂ)
+    {U : Set ℍ} (γ : SL(2, ℤ))
+    (hzero : Set.EqOn ((firstOrderFactor k g).coeff 0 ∣[(2 : ℤ)] γ)
+      ((firstOrderFactor k g).coeff 0) U) :
     (firstOrderFactor k g).CoeffCovariantOn U 1 γ := by
   rw [coeffCovariantOn_iff]
   intro l
@@ -243,8 +220,27 @@ theorem coeffCovariantOn_firstOrderFactor_of_character (k : ℤ) {g : ℍ → �
     simpa only [firstOrderFactor_coeff_last, Fin.val_last, Nat.cast_one,
       sub_self, mul_zero] using congrFun (ModularForm.is_invariant_one γ) z
   · have hj : j.castSucc = (0 : Fin 2) := Fin.ext (by simp)
-    simpa only [hj, Fin.val_zero, Nat.cast_zero, sub_zero, mul_one] using
-      firstOrderFactor_coeff_zero_slash_eqOn_of_character k hU hg γ χ hχ hchar
+    simpa only [hj, Fin.val_zero, Nat.cast_zero, sub_zero, mul_one] using hzero
+
+/-- A character-defined monic Darboux factor is coefficient-covariant of order one: weight two
+for the constant coefficient and weight zero for the leading coefficient. -/
+theorem coeffCovariant_firstOrderFactor_of_character (k : ℤ) (g : ℍ → ℂ)
+    (hg : MDiff g) (γ : SL(2, ℤ)) (χ : ℂ)
+    (hchar : g ∣[k] γ = χ • g) :
+    (firstOrderFactor k g).CoeffCovariant 1 γ := by
+  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (coeffCovariantOn_firstOrderFactor_of_coeff_zero k g γ
+      ((Set.eqOn_univ _ _).mpr
+        (firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hchar)))
+
+/-- A character-defined Darboux factor is coefficient-covariant on an open domain. -/
+theorem coeffCovariantOn_firstOrderFactor_of_character (k : ℤ) {g : ℍ → ℂ}
+    {U : Set ℍ} (hU : IsOpen U) (hg : MDiff[U] g) (γ : SL(2, ℤ))
+    (χ : ℂ) (hχ : χ ≠ 0)
+    (hchar : Set.EqOn (g ∣[k] γ) (χ • g) U) :
+    (firstOrderFactor k g).CoeffCovariantOn U 1 γ := by
+  exact coeffCovariantOn_firstOrderFactor_of_coeff_zero k g γ
+    (firstOrderFactor_coeff_zero_slash_eqOn_of_character k hU hg γ χ hχ hchar)
 
 /-- The coefficients of the Darboux factor of `g` are holomorphic on an open set `U` where `g`
 is holomorphic and nonvanishing. -/
@@ -456,7 +452,10 @@ theorem coeffCovariantOn_serreLeftCompose {r : ℕ} (L : SerreOperator r)
       rw [show 2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) + 2 = 2 * ((r : ℤ) - (j : ℤ)) by
         rw [hsub]; ring] at hsecond
       rw [hw]
-      exact add_slash_eqOn_of_slash_eqOn hfirst hsecond hz
+      simpa only [ModularForm.SL_slash] using
+        (add_slash_eqOn_of_slash_eqOn (g := (γ : GL (Fin 2) ℝ))
+          (by simpa only [ModularForm.SL_slash] using hfirst)
+          (by simpa only [ModularForm.SL_slash] using hsecond) hz)
 
 /-- Pure left Serre composition preserves the standard coefficient weights while increasing
 the operator order by one. -/

@@ -86,43 +86,12 @@ theorem serreDerivative_slash_equivariant_at {k : ℤ} {F : ℍ → ℂ}
         (k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ *
           (γ 1 0 / denom γ z) * (F ∣[k] γ) z := by
     simpa [ModularForm.SL_slash] using hD
-  have hE2 := EisensteinSeries.E2_slash_action γ
-  simp only [serreDerivative_apply, ModularForm.SL_slash_apply]
-  have hE2z := congrFun hE2 z
-  simp only [ModularForm.SL_slash_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hE2z
-  have hz := denom_ne_zero γ z
-  have hEterm :
-      (k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z) *
-          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
-        (k : ℂ) * 12⁻¹ *
-          (EisensteinSeries.E2 z -
-            1 / (2 * riemannZeta 2) * EisensteinSeries.D2 γ z) *
-          (F (γ • z) * denom γ z ^ (-k)) := by
-    calc
-      _ = (k : ℂ) * 12⁻¹ *
-          (EisensteinSeries.E2 (γ • z) * denom γ z ^ (-2 : ℤ)) *
-          (F (γ • z) * denom γ z ^ (-k)) := by ring
-      _ = _ := by rw [hE2z]
-  simp only [ModularForm.SL_slash_apply] at hD'
-  have hDterm :
-      normalizedDerivOfComplex F (γ • z) *
-          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
-        normalizedDerivOfComplex (F ∣[k] γ) z +
-          (k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ *
-            (γ 1 0 / denom γ z) * (F (γ • z) * denom γ z ^ (-k)) := by
-    rw [← zpow_add₀ hz, show -k + -2 = -(k + 2) by ring]
-    rw [hD']
-    ring
-  rw [show -(k + 2) = -k + -2 by ring, zpow_add₀ hz]
-  rw [show (normalizedDerivOfComplex F (γ • z) -
-      (k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z)) *
-        (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
-      normalizedDerivOfComplex F (γ • z) *
-          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) -
-        ((k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z) *
-          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ))) by ring,
-    hDterm, hEterm]
-  simp [EisensteinSeries.D2, riemannZeta_two]
+  simp only [serreDerivative_eq, ← smul_eq_mul ((k : ℂ) * 12⁻¹), ← Pi.sub_def,
+    ← Pi.mul_def, ← Pi.smul_def]
+  rw [SlashAction.sub_slash, add_comm k 2, ModularForm.mul_slash_SL2,
+    ModularForm.SL_smul_slash]
+  simp [hD', EisensteinSeries.E2_slash_action, EisensteinSeries.D2,
+    riemannZeta_two, add_comm k 2]
   field
 
 /-- The normalized derivative only depends on the germ of a function at the evaluation point. -/
@@ -262,12 +231,12 @@ theorem normalizedDerivOfComplex_serreIter_one (k : ℤ) (y : ℍ → ℂ)
   dsimp only [c]
   ring
 
-/-- Changing-weight Serre iteration is slash-equivariant on an invariant open domain. -/
+/-- Changing-weight Serre iteration is slash-equivariant on the inverse image of its
+open holomorphy domain. -/
 theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
-    (hU : IsOpen U) (hF : MDiff[U] F) (γ : SL(2, ℤ))
-    (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U) :
+    (hU : IsOpen U) (hF : MDiff[U] F) (γ : SL(2, ℤ)) :
     ∀ j : ℕ, Set.EqOn (serreIter k j F ∣[k + 2 * (j : ℤ)] γ)
-      (serreIter k j (F ∣[k] γ)) U := by
+      (serreIter k j (F ∣[k] γ)) ((fun z : ℍ ↦ γ • z) ⁻¹' U) := by
   intro j
   induction j with
   | zero =>
@@ -282,10 +251,30 @@ theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
       have hlocal := serreDerivative_slash_equivariant_at
         (k := k + 2 * (j : ℤ)) (γ := γ) (z := z)
         ((mdifferentiableOn_serreIter k hU hF j).mdifferentiableAt
-          (hU.mem_nhds (hγU hz)))
+          (hU.mem_nhds hz))
       simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
         hlocal.trans (serreDerivative_eq_of_eventuallyEq _
-          (Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw))
+          (Filter.eventuallyEq_of_mem
+            ((hU.preimage (continuous_const_smul γ)).mem_nhds hz) fun w hw ↦ ih hw))
+
+/-- One changing-weight Serre derivative preserves a local scalar character law,
+raising the weight by two, including when the character is zero. -/
+theorem serreIter_one_slash_eqOn_of_character (w : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hF : MDiff[U] F) {γ : SL(2, ℤ)} (χ : ℂ)
+    (h : Set.EqOn (F ∣[w] γ) (χ • F) U) :
+    Set.EqOn (serreIter w 1 F ∣[w + 2] γ) (χ • serreIter w 1 F) U := by
+  intro z hz
+  have hslash : MDiffAt (F ∣[w] γ) z :=
+    ((hF.mdifferentiableAt (hU.mem_nhds hz)).const_smul χ).congr_of_eventuallyEq
+      (h.eventuallyEq_of_mem (hU.mem_nhds hz))
+  have htrans : MDiffAt F (γ • z) := by
+    simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      Matrix.SpecialLinearGroup.mapGL_smul] using
+      (mdifferentiableAt_smul_of_slash (g := (γ : GL (Fin 2) ℝ))
+        (by simpa only [ModularForm.SL_slash] using hslash))
+  have hs : (serreIter w 1 F ∣[w + 2] γ) z = serreIter w 1 (F ∣[w] γ) z := by
+    simpa only [serreIter_one] using serreDerivative_slash_equivariant_at (k := w) htrans
+  rw [hs, serreIter_eqOn_of_eqOn w hU h 1 hz, serreIter_smul]
 
 /-- One changing-weight Serre derivative preserves a slash equality on an open set,
 raising the weight by two. -/
@@ -293,12 +282,8 @@ theorem serreIter_one_slash_eqOn_of_slash_eqOn (w : ℤ) {F : ℍ → ℂ} {U : 
     (hU : IsOpen U) (hF : MDiff[U] F) {γ : SL(2, ℤ)}
     (h : Set.EqOn (F ∣[w] γ) F U) :
     Set.EqOn (serreIter w 1 F ∣[w + 2] γ) (serreIter w 1 F) U := by
-  intro z hz
-  have heq := h.eventuallyEq_of_mem (hU.mem_nhds hz)
-  have hslash := (hF.mdifferentiableAt (hU.mem_nhds hz)).congr_of_eventuallyEq heq
-  simpa only [serreIter_one] using
-    (serreDerivative_slash_equivariant_at (k := w) (mdifferentiableAt_smul_of_slash hslash)).trans
-      (serreDerivative_eq_of_eventuallyEq w heq)
+  simpa only [one_smul] using
+    serreIter_one_slash_eqOn_of_character w hU hF 1 (by simpa only [one_smul] using h)
 
 /-- The graded Leibniz rule for the first changing-weight iterate, localized at one point. -/
 theorem serreIter_one_mul_at (ka kb : ℤ) {F G : ℍ → ℂ} {z : ℍ}
