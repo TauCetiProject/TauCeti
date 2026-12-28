@@ -117,17 +117,7 @@ theorem exchangeableRelationalLawEquivInfinite_law_eq_map_extensionMeasure
   have := isProbabilityMeasure_extensionMeasure ha h0
   -- The marginals of `R` are invariant under permutations, so the weights are symmetric.
   have hsymm (n : ℕ) (p : Setoid (Fin n)) (σ : Equiv.Perm (Fin n)) : a n (comap σ p) = a n p := by
-    have hσ : Function.Injective (restrict (L := Language.order) σ) :=
-      Function.LeftInverse.injective (g := restrict ⇑σ⁻¹) fun c => by
-        rw [← restrict_comp, ← Equiv.Perm.coe_mul, mul_inv_cancel, Equiv.Perm.coe_one, restrict_id]
-    have hmeas : MeasurableSet {(comap σ p).toRelationalConfiguration} := by
-      rw [← Set.image_singleton]
-      exact measurableEmbedding_toRelationalConfiguration.measurableSet_image.2
-        (measurableSet_singleton _)
-    have h := congrArg (· {(comap σ p).toRelationalConfiguration}) (R.consistent σ.toEmbedding)
-    rw [Measure.map_apply (measurable_restrict _) hmeas, hR, toRelationalConfiguration_comap,
-      ← Set.image_singleton, Equiv.coe_toEmbedding, hσ.preimage_image, hR] at h
-    exact h.symm
+    rw [← hR, toRelationalConfiguration_comap, R.law_singleton_restrict, hR]
   have hμ := (isPartitionExchangeable_extensionMeasure_iff ha (by simp [h0])).2 hsymm
   -- A marginal of `R` and that of the coded extension agree on codes, which carry the latter.
   have hlaw : R = hμ.toRelationalLaw := by

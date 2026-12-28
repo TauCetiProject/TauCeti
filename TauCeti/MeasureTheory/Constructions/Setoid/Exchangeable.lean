@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 public import TauCeti.MeasureTheory.Constructions.Setoid.Extension
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Data.Fin.ValComp
 
 /-!
 # Exchangeable measures on partitions
@@ -28,7 +29,7 @@ initial segments, and each of the following is equivalent to it.
   as restricting to the first `k` labels (`isPartitionExchangeable_iff_forall_map_comap_val`).
 * The measure is invariant under every permutation of `ℕ`, finitely supported or not
   (`isPartitionExchangeable_iff_forall_perm`). It is then invariant under restriction along every
-  injection `ℕ → ℕ` (`IsPartitionExchangeable.map_comap_of_injective`).
+  injection `ℕ → ℕ` (`IsPartitionExchangeable.map_comap_eq_self`).
 
 So the measure with prescribed consistent cylinder masses `Setoid.extensionMeasure` is exchangeable
 exactly when the prescribed masses are symmetric
@@ -125,13 +126,10 @@ private theorem map_comap_eq_self_of_forall_map_comap_val [IsFiniteMeasure μ]
   refine Setoid.measure_ext_of_finCylinders fun s hs => ?_
   obtain ⟨k, p, rfl⟩ := Setoid.mem_finCylinders.1 hs
   -- The first `k` labels are sent by `f` into some longer initial segment.
-  obtain ⟨n, hn⟩ := Finset.exists_nat_subset_range (Finset.univ.image fun i : Fin k => f i)
-  let g : Fin k ↪ Fin n :=
-    ⟨fun i => ⟨f i, Finset.mem_range.1 (hn (Finset.mem_image_of_mem _ (Finset.mem_univ i)))⟩,
-      fun i j hij => Fin.ext (hf (Fin.mk.inj_iff.1 hij))⟩
-  have hg : f ∘ (Fin.val : Fin k → ℕ) = Fin.val ∘ g := rfl
+  obtain ⟨n, g, hg⟩ :=
+    (hf.comp (Fin.val_injective (n := k))).exists_embedding_val_comp_eq
   rw [← Setoid.map_comap_val_singleton, ← Setoid.map_comap_val_singleton,
-    Setoid.map_comap_map_comap, hg, ← Setoid.map_comap_map_comap, h g]
+    Setoid.map_comap_map_comap, ← hg, ← Setoid.map_comap_map_comap, h g]
 
 /-- **Exchangeability through injections.** A finite measure on partitions of `ℕ` is exchangeable
 exactly when, for every injection `f : Fin k ↪ Fin n`, restricting the partition of the first `n`
@@ -147,7 +145,7 @@ theorem isPartitionExchangeable_iff_forall_map_comap_val [IsFiniteMeasure μ] :
 
 /-- A finite exchangeable measure on partitions of `ℕ` is invariant under restriction along every
 injection `ℕ → ℕ`. -/
-theorem IsPartitionExchangeable.map_comap_of_injective [IsFiniteMeasure μ]
+theorem IsPartitionExchangeable.map_comap_eq_self [IsFiniteMeasure μ]
     (hμ : μ.IsPartitionExchangeable) {f : ℕ → ℕ} (hf : Function.Injective f) :
     μ.map (Setoid.comap f) = μ :=
   map_comap_eq_self_of_forall_map_comap_val
@@ -157,7 +155,7 @@ theorem IsPartitionExchangeable.map_comap_of_injective [IsFiniteMeasure μ]
 permutation of `ℕ`, finitely supported or not. -/
 theorem isPartitionExchangeable_iff_forall_perm [IsFiniteMeasure μ] :
     μ.IsPartitionExchangeable ↔ ∀ σ : Equiv.Perm ℕ, μ.map (Setoid.comap σ) = μ :=
-  ⟨fun hμ σ => hμ.map_comap_of_injective σ.injective, fun h σ _ => h σ⟩
+  ⟨fun hμ σ => hμ.map_comap_eq_self σ.injective, fun h σ _ => h σ⟩
 
 /-- **Exchangeability is tested on the finite restrictions.** A finite measure on partitions of `ℕ`
 is exchangeable exactly when, for every `n`, the mass of the cylinder of a partition of `Fin n` is
