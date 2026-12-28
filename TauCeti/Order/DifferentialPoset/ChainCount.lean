@@ -31,10 +31,10 @@ since `U` and `D` are adjoint.
 
 ## Main results
 
-* `TauCeti.IsDifferential.downOp_chainCount_succ`: the sum of `e` over the upper covers of an
+* `TauCeti.IsDifferential.downOp_botChainCount_succ`: the sum of `e` over the upper covers of an
   element `t` of rank `n` is `r (n + 1) e(t)`.
-* `TauCeti.IsDifferential.finsum_chainCount_sq`: the sum of the squares of the chain counts.
-* `TauCeti.IsDifferential.finsum_chainCount`: the sum of the chain counts.
+* `TauCeti.IsDifferential.finsum_botChainCount_sq`: the sum of the squares of the chain counts.
+* `TauCeti.IsDifferential.finsum_botChainCount`: the sum of the chain counts.
 
 ## References
 
@@ -57,36 +57,41 @@ variable {P : Type*} [PartialOrder P] [OrderBot P] {r : ℕ}
 /-- The down operator lowers the chain counts: in an `r`-differential poset, the sum over the upper
 covers `u` of `t` of the numbers of saturated chains of length `n + 1` from `⊥` to `u` is
 `r (n + 1)` times the number of saturated chains of length `n` from `⊥` to `t`. -/
-theorem downOp_chainCount_succ (hP : IsDifferential P r) (n : ℕ) :
-    downOp (chainCount (n + 1) : P → ℕ) = (r * (n + 1)) • chainCount n := by
+theorem downOp_botChainCount_succ (hP : IsDifferential P r) (n : ℕ) :
+    downOp (botChainCount (n + 1) : P → ℕ) = (r * (n + 1)) • botChainCount n := by
   classical
   induction n with
-  | zero => simp [chainCount_succ hP.finite_lowerCovers, chainCount_zero, hP.downOp_upOp]
+  | zero => simp [botChainCount_succ hP.finite_lowerCovers, botChainCount_zero, hP.downOp_upOp]
   | succ n ih =>
-    rw [chainCount_succ hP.finite_lowerCovers (n + 1), hP.downOp_upOp, ih,
-      upOp_smul hP.finite_lowerCovers, ← chainCount_succ hP.finite_lowerCovers, ← add_smul,
-      ← mul_add_one]
+    calc downOp (botChainCount (n + 1 + 1) : P → ℕ)
+        = upOp (downOp (botChainCount (n + 1))) + r • botChainCount (n + 1) := by
+          rw [botChainCount_succ hP.finite_lowerCovers (n + 1), hP.downOp_upOp]
+      _ = (r * (n + 1)) • upOp (botChainCount n) + r • botChainCount (n + 1) := by
+          rw [ih, upOp_smul hP.finite_lowerCovers]
+      _ = (r * (n + 1) + r) • botChainCount (n + 1) := by
+          rw [← botChainCount_succ hP.finite_lowerCovers n, add_smul]
+      _ = (r * (n + 1 + 1)) • botChainCount (n + 1) := by rw [mul_add_one r (n + 1)]
 
 /-- **The sum of the squares of the chain counts** (Stanley): in an `r`-differential poset, the sum
 over the elements `t` of rank `n` of the square of the number of saturated chains from `⊥` to `t`
 is `rⁿ n!`. -/
-theorem finsum_chainCount_sq (hP : IsDifferential P r) (n : ℕ) :
-    ∑ᶠ t : P, chainCount n t ^ 2 = r ^ n * n ! := by
+theorem finsum_botChainCount_sq (hP : IsDifferential P r) (n : ℕ) :
+    ∑ᶠ t : P, botChainCount n t ^ 2 = r ^ n * n ! := by
   classical
   induction n with
   | zero =>
-    rw [finsum_eq_single _ ⊥ fun t ht ↦ by simp [chainCount_eq_zero, ht]]
+    rw [finsum_eq_single _ ⊥ fun t ht ↦ by simp [botChainCount_eq_zero, ht]]
     simp
   | succ n ih =>
-    calc ∑ᶠ t : P, chainCount (n + 1) t ^ 2
-        = ∑ᶠ t : P, upOp (chainCount n) t • chainCount (n + 1) t := by
-          simp_rw [chainCount_succ hP.finite_lowerCovers, smul_eq_mul, sq]
-      _ = ∑ᶠ t : P, chainCount n t • downOp (chainCount (n + 1)) t :=
-          finsum_upOp_smul (hP.hasFiniteSupport_chainCount n)
+    calc ∑ᶠ t : P, botChainCount (n + 1) t ^ 2
+        = ∑ᶠ t : P, upOp (botChainCount n) t • botChainCount (n + 1) t := by
+          simp_rw [botChainCount_succ hP.finite_lowerCovers, smul_eq_mul, sq]
+      _ = ∑ᶠ t : P, botChainCount n t • downOp (botChainCount (n + 1)) t :=
+          finsum_upOp_smul (hP.hasFiniteSupport_botChainCount n)
             (fun s _ ↦ hP.finite_upperCovers s) _
-      _ = ∑ᶠ t : P, r * (n + 1) * chainCount n t ^ 2 := by
+      _ = ∑ᶠ t : P, r * (n + 1) * botChainCount n t ^ 2 := by
           refine finsum_congr fun t ↦ ?_
-          rw [hP.downOp_chainCount_succ, Pi.smul_apply, smul_eq_mul, smul_eq_mul, sq,
+          rw [hP.downOp_botChainCount_succ, Pi.smul_apply, smul_eq_mul, smul_eq_mul, sq,
             mul_left_comm]
       _ = r ^ (n + 1) * (n + 1)! := by
           rw [← mul_finsum, ih, Nat.factorial_succ]
@@ -96,36 +101,39 @@ theorem finsum_chainCount_sq (hP : IsDifferential P r) (n : ℕ) :
 over the elements `t` of rank `n` of the number of saturated chains from `⊥` to `t` is
 `∑_{j ≤ n / 2} C(n, 2j) (2j - 1)‼ rⁿ⁻ʲ`. For `r = 1` this is the number of involutions of `n`
 letters. -/
-theorem finsum_chainCount (hP : IsDifferential P r) (n : ℕ) :
-    ∑ᶠ t : P, chainCount n t =
+theorem finsum_botChainCount (hP : IsDifferential P r) (n : ℕ) :
+    ∑ᶠ t : P, botChainCount n t =
       ∑ j ∈ range (n / 2 + 1), n.choose (2 * j) * (2 * j - 1)‼ * r ^ (n - j) := by
   classical
-  have h0 : ∑ᶠ t : P, chainCount 0 t = 1 := by
-    rw [finsum_eq_single _ ⊥ fun t ht ↦ by simp [chainCount_eq_zero, ht], chainCount_zero_bot]
+  have h0 : ∑ᶠ t : P, botChainCount 0 t = 1 := by
+    rw [finsum_eq_single _ ⊥ fun t ht ↦ by simp [botChainCount_eq_zero, ht], botChainCount_zero_bot]
   -- every element has `r` more upper covers than lower covers
   have hone (t : P) : downOp (1 : P → ℕ) t = upOp (1 : P → ℕ) t + r := by
     simp only [downOp_apply, upOp_apply, Pi.one_apply, finsum_one, hP.ncard_upperCovers]
-  have hsucc (n : ℕ) : ∑ᶠ t : P, chainCount (n + 1) t =
-      ∑ᶠ t : P, downOp (chainCount n) t + r * ∑ᶠ t : P, chainCount n t := by
-    have hfin := hP.hasFiniteSupport_chainCount n
-    calc ∑ᶠ t : P, chainCount (n + 1) t
-        = ∑ᶠ t : P, upOp (chainCount n) t • (1 : P → ℕ) t := by
-          simp [chainCount_succ hP.finite_lowerCovers]
-      _ = ∑ᶠ t : P, chainCount n t • downOp (1 : P → ℕ) t :=
+  have hsucc (n : ℕ) : ∑ᶠ t : P, botChainCount (n + 1) t =
+      ∑ᶠ t : P, downOp (botChainCount n) t + r * ∑ᶠ t : P, botChainCount n t := by
+    have hfin := hP.hasFiniteSupport_botChainCount n
+    calc ∑ᶠ t : P, botChainCount (n + 1) t
+        = ∑ᶠ t : P, upOp (botChainCount n) t • (1 : P → ℕ) t := by
+          simp [botChainCount_succ hP.finite_lowerCovers]
+      _ = ∑ᶠ t : P, botChainCount n t • downOp (1 : P → ℕ) t :=
           finsum_upOp_smul hfin (fun s _ ↦ hP.finite_upperCovers s) _
-      _ = ∑ᶠ t : P, (chainCount n t • upOp (1 : P → ℕ) t + r * chainCount n t) :=
+      _ = ∑ᶠ t : P, (botChainCount n t • upOp (1 : P → ℕ) t + r * botChainCount n t) :=
           finsum_congr fun t ↦ by rw [hone, smul_add, smul_eq_mul _ r, mul_comm _ r]
-      _ = ∑ᶠ t : P, chainCount n t • upOp (1 : P → ℕ) t + ∑ᶠ t : P, r * chainCount n t :=
+      _ = ∑ᶠ t : P, botChainCount n t • upOp (1 : P → ℕ) t + ∑ᶠ t : P, r * botChainCount n t :=
           finsum_add_distrib (hfin.subset fun t ht ↦ left_ne_zero_of_smul ht)
             (hfin.subset fun t ht ↦ right_ne_zero_of_mul ht)
-      _ = ∑ᶠ t : P, downOp (chainCount n) t + r * ∑ᶠ t : P, chainCount n t := by
+      _ = ∑ᶠ t : P, downOp (botChainCount n) t + r * ∑ᶠ t : P, botChainCount n t := by
           rw [← finsum_downOp_smul hfin fun s _ ↦ hP.finite_lowerCovers s, mul_finsum]
           simp
+  have h1 : ∑ᶠ t : P, botChainCount 1 t = r * ∑ᶠ t : P, botChainCount 0 t := by
+    rw [hsucc 0, botChainCount_zero, downOp_single_bot]
+    simp only [Pi.zero_apply, finsum_zero, zero_add]
   have h := eq_sum_choose_mul_doubleFactorial_smul_iterate (AddMonoidHom.mulLeft r) r
-    (fun n ↦ ∑ᶠ t : P, chainCount n t) (by simp [hsucc, chainCount_zero])
+    (fun n ↦ ∑ᶠ t : P, botChainCount n t) h1
     (fun n ↦ by
-      simp only [hsucc (n + 1), hP.downOp_chainCount_succ, Pi.smul_apply, AddMonoidHom.coe_mulLeft,
-        smul_finsum' _ (hP.hasFiniteSupport_chainCount n)]
+      simp only [hsucc (n + 1), hP.downOp_botChainCount_succ, Pi.smul_apply,
+        AddMonoidHom.coe_mulLeft, smul_finsum' _ (hP.hasFiniteSupport_botChainCount n)]
       exact add_comm _ _) n
   refine h.trans (sum_congr rfl fun j hj ↦ ?_)
   rw [mem_range] at hj

@@ -19,14 +19,15 @@ from `⊥` by a saturated chain `⊥ = t₀ ⋖ t₁ ⋖ ⋯ ⋖ tₙ`, and the 
 the diagrams with `n` cells, and `e(μ)` is the number of standard Young tableaux of shape `μ`.
 
 The chain counts of rank `n + 1` are obtained from those of rank `n` by the up operator
-(`TauCeti.chainCount_succ`), which is how they enter the enumerative theory of differential posets.
+(`TauCeti.botChainCount_succ`), which is how they enter the enumerative theory of differential
+posets.
 
 ## Main definitions
 
 * `TauCeti.IsBotChain c`: the sequence `c` is a saturated chain starting at `⊥`.
 * `TauCeti.rankLevel P n`: the elements of `P` at the end of a saturated chain of length `n`
   from `⊥`.
-* `TauCeti.chainCount n t`: the number of saturated chains of length `n` from `⊥` to `t`.
+* `TauCeti.botChainCount n t`: the number of saturated chains of length `n` from `⊥` to `t`.
 
 ## Main results
 
@@ -36,7 +37,7 @@ The chain counts of rank `n + 1` are obtained from those of rank `n` by the up o
   `TauCeti.IsDifferential.existsUnique_mem_rankLevel`: in a differential poset the rank levels are
   finite, and every element lies in exactly one of them.
 * `TauCeti.IsDifferential.mem_rankLevel_succ_iff_of_covBy`: a cover raises the rank level by one.
-* `TauCeti.chainCount_succ`: `chainCount (n + 1) = upOp (chainCount n)`.
+* `TauCeti.botChainCount_succ`: `botChainCount (n + 1) = upOp (botChainCount n)`.
 
 ## References
 
@@ -77,14 +78,14 @@ theorem mem_rankLevel :
 variable (n t) in
 /-- The number of saturated chains of length `n` from `⊥` to `t`. It is `0` unless `t` lies in the
 rank level `n`. -/
-noncomputable def chainCount : ℕ :=
+noncomputable def botChainCount : ℕ :=
   {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.ncard
 
 variable (n t) in
-/-- `chainCount n t` is the cardinality of the set of saturated chains of length `n` from `⊥`
+/-- `botChainCount n t` is the cardinality of the set of saturated chains of length `n` from `⊥`
 to `t`. -/
-theorem chainCount_def :
-    chainCount n t = {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.ncard := (rfl)
+theorem botChainCount_def :
+    botChainCount n t = {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.ncard := (rfl)
 
 /-- The saturated chains from `⊥` to `t` are the sequences along the covering relation with these
 ends. -/
@@ -97,16 +98,22 @@ private theorem setOf_isBotChain (n : ℕ) (t : P) :
 /-- The rank level `0` consists of the least element. -/
 @[simp]
 theorem mem_rankLevel_zero : t ∈ rankLevel P 0 ↔ t = ⊥ := by
-  refine ⟨fun ⟨c, hc, h⟩ ↦ h ▸ hc.1, fun h ↦ ⟨fun _ ↦ ⊥, ⟨rfl, fun i ↦ i.elim0⟩, h.symm⟩⟩
+  simp only [mem_rankLevel, isBotChain_iff]
+  exact ⟨fun ⟨c, hc, h⟩ ↦ h ▸ hc.1, fun h ↦ ⟨fun _ ↦ ⊥, ⟨rfl, fun i ↦ i.elim0⟩, h.symm⟩⟩
 
 /-- The rank level `n + 1` consists of the elements covering an element of the rank level `n`. -/
 theorem mem_rankLevel_succ : t ∈ rankLevel P (n + 1) ↔ ∃ s ∈ rankLevel P n, s ⋖ t := by
   have key (m : ℕ) (s : P) : s ∈ rankLevel P m ↔ {c : Fin (m + 1) → P | c 0 ∈ ({⊥} : Set P) ∧
       c (Fin.last m) = s ∧ ∀ i : Fin m, c i.castSucc ⋖ c i.succ}.Nonempty := by
     simp only [mem_singleton_iff, ← setOf_isBotChain]
-    exact mem_rankLevel
+    rw [mem_rankLevel, Set.Nonempty]
+    simp only [mem_ofPred_eq]
   rw [key, setOf_forall_rel_succ, nonempty_biUnion]
-  simp only [image_nonempty, ← key, mem_ofPred_eq, and_comm]
+  constructor
+  · rintro ⟨s, hst, hs⟩
+    exact ⟨s, (key n s).2 (image_nonempty.1 hs), hst⟩
+  · rintro ⟨s, hs, hst⟩
+    exact ⟨s, hst, ((key n s).1 hs).image _⟩
 
 /-- If every element has finitely many upper covers, then the rank levels are finite. -/
 theorem finite_rankLevel (h : ∀ t : P, {u | t ⋖ u}.Finite) (n : ℕ) : (rankLevel P n).Finite := by
@@ -119,36 +126,39 @@ theorem finite_rankLevel (h : ∀ t : P, {u | t ⋖ u}.Finite) (n : ℕ) : (rank
 
 /-- There are no saturated chains of length `n` from `⊥` to an element outside the rank level
 `n`. -/
-theorem chainCount_eq_zero (ht : t ∉ rankLevel P n) : chainCount n t = 0 :=
-  (congrArg ncard (eq_empty_of_forall_notMem fun c hc ↦ ht ⟨c, hc⟩)).trans (ncard_empty _)
+theorem botChainCount_eq_zero (ht : t ∉ rankLevel P n) : botChainCount n t = 0 := by
+  have hempty : {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t} = ∅ :=
+    eq_empty_of_forall_notMem fun c hc ↦ ht (mem_rankLevel.2 ⟨c, hc⟩)
+  rw [botChainCount_def, hempty, ncard_empty]
 
 /-- If every element has finitely many lower covers, then `t` lies in the rank level `n` exactly
 when there is a positive number of saturated chains of length `n` from `⊥` to `t`. -/
-theorem chainCount_pos_iff (h : ∀ t : P, {s | s ⋖ t}.Finite) :
-    0 < chainCount n t ↔ t ∈ rankLevel P n := by
-  refine ⟨fun hpos ↦ by_contra fun ht ↦ hpos.ne' (chainCount_eq_zero ht), fun ht ↦ ?_⟩
+theorem botChainCount_pos_iff (h : ∀ t : P, {s | s ⋖ t}.Finite) :
+    0 < botChainCount n t ↔ t ∈ rankLevel P n := by
+  refine ⟨fun hpos ↦ by_contra fun ht ↦ hpos.ne' (botChainCount_eq_zero ht), fun ht ↦ ?_⟩
   have hfin : {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.Finite :=
-    (finite_setOf_forall_rel h n t).subset fun _ ⟨hc, hct⟩ ↦ ⟨hct, hc.2⟩
-  exact (ncard_pos hfin).2 ht
+    (finite_setOf_forall_rel h n t).subset fun _ ⟨hc, hct⟩ ↦ ⟨hct, (isBotChain_iff.1 hc).2⟩
+  obtain ⟨c, hc⟩ := mem_rankLevel.1 ht
+  exact (ncard_pos hfin).2 ⟨c, hc⟩
 
 /-- The chain counts of length `0` form the basis vector at the least element. -/
-theorem chainCount_zero [DecidableEq P] : chainCount 0 = (Pi.single ⊥ 1 : P → ℕ) := by
+theorem botChainCount_zero [DecidableEq P] : botChainCount 0 = (Pi.single ⊥ 1 : P → ℕ) := by
   funext t
-  rw [chainCount_def, setOf_isBotChain, ncard_setOf_forall_rel_zero]
+  rw [botChainCount_def, setOf_isBotChain, ncard_setOf_forall_rel_zero]
 
 /-- The only saturated chain of length `0` from `⊥` to `⊥` is the constant one. -/
 @[simp]
-theorem chainCount_zero_bot : chainCount 0 (⊥ : P) = 1 := by
+theorem botChainCount_zero_bot : botChainCount 0 (⊥ : P) = 1 := by
   classical
-  rw [chainCount_zero, Pi.single_eq_same]
+  rw [botChainCount_zero, Pi.single_eq_same]
 
 /-- The up operator extends saturated chains by one step: the number of saturated chains of length
 `n + 1` from `⊥` to `t` is the sum of the numbers of saturated chains of length `n` from `⊥` to the
 elements covered by `t`. -/
-theorem chainCount_succ (h : ∀ t : P, {s | s ⋖ t}.Finite) (n : ℕ) :
-    chainCount (n + 1) = upOp (chainCount n : P → ℕ) := by
+theorem botChainCount_succ (h : ∀ t : P, {s | s ⋖ t}.Finite) (n : ℕ) :
+    botChainCount (n + 1) = upOp (botChainCount n : P → ℕ) := by
   funext t
-  simp only [upOp_apply, chainCount_def, setOf_isBotChain]
+  simp only [upOp_apply, botChainCount_def, setOf_isBotChain]
   exact ncard_setOf_forall_rel_succ h n ⊥ t
 
 end Preorder
@@ -206,9 +216,9 @@ theorem mem_rankLevel_succ_iff_of_covBy (hP : IsDifferential P r) {s : P} (h : s
   rwa [Nat.succ_injective this]
 
 /-- In a differential poset, finitely many elements have a nonzero chain count of length `n`. -/
-theorem hasFiniteSupport_chainCount (hP : IsDifferential P r) (n : ℕ) :
-    HasFiniteSupport (chainCount n : P → ℕ) :=
-  (hP.finite_rankLevel n).subset fun _ ht ↦ by_contra fun h ↦ ht (chainCount_eq_zero h)
+theorem hasFiniteSupport_botChainCount (hP : IsDifferential P r) (n : ℕ) :
+    HasFiniteSupport (botChainCount n : P → ℕ) :=
+  (hP.finite_rankLevel n).subset fun _ ht ↦ by_contra fun h ↦ ht (botChainCount_eq_zero h)
 
 end IsDifferential
 

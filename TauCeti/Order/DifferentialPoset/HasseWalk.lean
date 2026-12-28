@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Order.DifferentialPoset.RankLevel
 
+import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.HermiteRecurrence
 
 /-!
@@ -129,16 +130,20 @@ to `u` is `r (ℓ + 1)` times the number of Hasse walks of length `ℓ` from `�
 theorem downOp_hasseWalkCount_bot_succ (hP : IsDifferential P r) (ℓ : ℕ) :
     downOp (hasseWalkCount (ℓ + 1) (⊥ : P)) = (r * (ℓ + 1)) • hasseWalkCount ℓ (⊥ : P) := by
   classical
+  have hsucc := hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers (s := (⊥ : P))
   induction ℓ with
-  | zero =>
-    simp [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, hasseWalkCount_zero,
-      hP.downOp_upOp]
+  | zero => simp [hsucc, hasseWalkCount_zero, hP.downOp_upOp]
   | succ ℓ ih =>
-    rw [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers (ℓ + 1),
-      downOp_add hP.finite_upperCovers, hP.downOp_upOp, ih, upOp_smul hP.finite_lowerCovers,
-      downOp_smul hP.finite_upperCovers, add_right_comm, ← smul_add,
-      ← hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, ← add_smul,
-      ← mul_add_one]
+    calc downOp (hasseWalkCount (ℓ + 1 + 1) ⊥)
+        = upOp (downOp (hasseWalkCount (ℓ + 1) ⊥)) + r • hasseWalkCount (ℓ + 1) ⊥ +
+            downOp (downOp (hasseWalkCount (ℓ + 1) ⊥)) := by
+          rw [hsucc (ℓ + 1), downOp_add hP.finite_upperCovers, hP.downOp_upOp]
+      _ = (r * (ℓ + 1)) • (upOp (hasseWalkCount ℓ ⊥) + downOp (hasseWalkCount ℓ ⊥)) +
+            r • hasseWalkCount (ℓ + 1) ⊥ := by
+          rw [ih, upOp_smul hP.finite_lowerCovers, downOp_smul hP.finite_upperCovers, smul_add]
+          abel
+      _ = (r * (ℓ + 1) + r) • hasseWalkCount (ℓ + 1) ⊥ := by rw [← hsucc ℓ, add_smul]
+      _ = (r * (ℓ + 1 + 1)) • hasseWalkCount (ℓ + 1) ⊥ := by rw [mul_add_one r (ℓ + 1)]
 
 /-- In an `r`-differential poset, the number of Hasse walks of length `ℓ` from `⊥` to `t` is
 `∑_{j ≤ ℓ / 2} C(ℓ, 2j) (2j - 1)‼ rʲ e`, where `e` is the number of saturated chains of length
@@ -146,16 +151,16 @@ theorem downOp_hasseWalkCount_bot_succ (hP : IsDifferential P r) (ℓ : ℕ) :
 of `t`. -/
 theorem hasseWalkCount_bot_eq_sum (hP : IsDifferential P r) (ℓ : ℕ) (t : P) :
     hasseWalkCount ℓ ⊥ t = ∑ j ∈ range (ℓ / 2 + 1),
-      ℓ.choose (2 * j) * (2 * j - 1)‼ * r ^ j * chainCount (ℓ - 2 * j) t := by
+      ℓ.choose (2 * j) * (2 * j - 1)‼ * r ^ j * botChainCount (ℓ - 2 * j) t := by
   classical
   let φ : (P → ℕ) →+ (P → ℕ) := ⟨⟨upOp, upOp_zero⟩, upOp_add hP.finite_lowerCovers⟩
   have hφ_apply (f : P → ℕ) : φ f = upOp f := rfl
-  have hφ (n : ℕ) : φ^[n] (hasseWalkCount 0 ⊥) = chainCount n := by
+  have hφ (n : ℕ) : φ^[n] (hasseWalkCount 0 ⊥) = botChainCount n := by
     induction n with
-    | zero => rw [Function.iterate_zero_apply, hasseWalkCount_zero, chainCount_zero]
+    | zero => rw [Function.iterate_zero_apply, hasseWalkCount_zero, botChainCount_zero]
     | succ n ih =>
       rw [Function.iterate_succ_apply', ih, hφ_apply,
-        chainCount_succ hP.finite_lowerCovers]
+        botChainCount_succ hP.finite_lowerCovers]
   have h := eq_sum_choose_mul_doubleFactorial_smul_iterate φ r (hasseWalkCount · (⊥ : P))
     (by
       rw [hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers, hasseWalkCount_zero,
@@ -170,12 +175,12 @@ poset, the number of Hasse walks of length `n + 2 j` from `⊥` to an element `t
 `C(n + 2j, n) (2j - 1)‼ rʲ` times the number of saturated chains from `⊥` to `t`. -/
 theorem hasseWalkCount_bot (hP : IsDifferential P r) (ht : t ∈ rankLevel P n) (j : ℕ) :
     hasseWalkCount (n + 2 * j) ⊥ t =
-      (n + 2 * j).choose n * (2 * j - 1)‼ * r ^ j * chainCount n t := by
+      (n + 2 * j).choose n * (2 * j - 1)‼ * r ^ j * botChainCount n t := by
   rw [hP.hasseWalkCount_bot_eq_sum, sum_eq_single_of_mem j (mem_range.2 (by omega)),
     Nat.add_sub_cancel, Nat.choose_symm_add]
   intro i hi hij
   rw [mem_range] at hi
-  rw [chainCount_eq_zero fun h ↦ hij ?_, mul_zero]
+  rw [botChainCount_eq_zero fun h ↦ hij ?_, mul_zero]
   have := (hP.existsUnique_mem_rankLevel t).unique h ht
   omega
 
