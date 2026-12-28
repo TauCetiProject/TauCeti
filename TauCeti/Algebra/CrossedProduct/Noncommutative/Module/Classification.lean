@@ -16,9 +16,10 @@ import TauCeti.RingTheory.Semisimple.SimpleArtinian
 /-!
 # Semilinear actions with the same factors are determined by their dimension
 
-Let `c` be a crossed system of a group `G` on a field extension `L / k`, such that distinct elements
-of `G` act on `L` by distinct automorphisms. The crossed product of `c` is a simple ring, so its
-modules are determined by their rank over `L` when `G` is finite.
+Let `k` be a commutative semiring and `L` a field with a `k`-algebra structure. Let `c` be a
+crossed system of a finite group `G` acting faithfully on `L` by `k`-algebra automorphisms.
+The crossed product is a simple ring finite over `L`, so its modules are determined by their
+rank over `L`.
 Two families of semilinear operators with the same factors and the same rank over `L` are
 conjugate by an `L`-linear isomorphism under these assumptions. For trivial factors this is
 Hilbert's Theorem 90 for general linear groups.
@@ -45,13 +46,14 @@ open Module
 universe u v w
 
 variable {k : Type*} {L : Type u} {G : Type*} {M : Type v} {N : Type w}
-  [Field k] [Field L] [_root_.Algebra k L] [Group G]
+  [CommSemiring k] [Field L] [_root_.Algebra k L] [Group G]
   {c : CrossedSystem k L G}
   [AddCommGroup M] [Module k M] [Module L M] [IsScalarTower k L M]
   [AddCommGroup N] [Module k N] [Module L N] [IsScalarTower k L N]
 
-/-- For a finite group acting faithfully on a field extension, semilinear actions of the
-same crossed system on spaces of equal rank over the extension are isomorphic. -/
+/-- For a finite group acting faithfully on a coefficient field by automorphisms over a
+commutative semiring, semilinear actions of the same crossed system on spaces of equal rank
+over the field are isomorphic. -/
 theorem exists_linearEquiv_of_lift_rank_eq [Finite G]
     (hc : Function.Injective c.action) (s : SemilinearAction c M) (t : SemilinearAction c N)
     (h : Cardinal.lift.{w} (Module.rank L M) = Cardinal.lift.{v} (Module.rank L N)) :
