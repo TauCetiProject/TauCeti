@@ -51,9 +51,9 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     (hk : k + 1 = Nat.card (M.IndecomposableClasses h)) :
     Nonempty (M.right ≃+* (rightDual^[k] M).left) := by
   have hf := Nat.finite_of_card_ne_zero (hk.symm.trans_ne (Nat.succ_ne_zero _))
-  have hX := indecomposable_sourceObj (M.tensorFunctor h)
+  have hX := indecomposable_regularAtSource (M.tensorFunctor h)
   have hi := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hX
-    (dimensionVector_sourceObj (M.tensorFunctor h))
+    (dimensionVector_regularAtSource (M.tensorFunctor h))
   obtain ⟨e⟩ := nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
     h hf hX k (Nat.succ.inj (hk.trans hi.symm))
   exact ⟨RingEquiv.unop ((sourceEnd (M.tensorFunctor h)).trans e)⟩
