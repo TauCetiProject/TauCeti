@@ -12,8 +12,6 @@ import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Symplectic.Floer.Perturbation.Basic
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal
-import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The universal conformal Floer section over a Banach space of Hamiltonian perturbations
@@ -40,8 +38,9 @@ class of the Floer operator `ρ^(-1/2) F(w)` of the reference map
   functions on the projection of `C`. So no derivative is lost, and the universal section is as
   smooth as `S` (`TauCeti.SymplecticForm.contDiff_universalFloerConformalSection`).
 * **Zeros.** At a fixed `δK` the universal section is, up to a constant, the conformal Floer section
-  of the perturbed data `(J, K_s + δK, K_t)`, and its zeros are the solutions of their Floer
-  equation (`TauCeti.SymplecticForm.universalFloerConformalSection_eq_add_floerConformalSection`,
+  of the perturbed data `(J, K_s + δK, K_t)`, and its zeros are the increments whose jets satisfy
+  their Floer equation almost everywhere, in jet form
+  (`TauCeti.SymplecticForm.universalFloerConformalSection_eq_add_floerConformalSection`,
   `TauCeti.SymplecticForm.universalFloerConformalSection_eq_zero_iff`).
 
 The counterpart with finitely many parameters is
@@ -59,8 +58,8 @@ The counterpart with finitely many parameters is
   `TauCeti.SymplecticForm.contDiff_universalFloerConformalSection`: smoothness.
 * `TauCeti.SymplecticForm.fderiv_universalFloerConformalSection_apply_inr`: the derivative in the
   perturbation is the Hamiltonian variation along `w + ξ`.
-* `TauCeti.SymplecticForm.universalFloerConformalSection_eq_zero_iff`: the zeros are the solutions
-  of the perturbed Floer equations.
+* `TauCeti.SymplecticForm.universalFloerConformalSection_eq_zero_iff`: the zeros are the jets that
+  satisfy the perturbed Floer equations almost everywhere.
 
 ## References
 
@@ -83,19 +82,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞}
 
 /-! ### Hamiltonian variations along a map as a linear map -/
-
-omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup V] in
-/-- The function `ρ^(-1/2)`, cut off to a compact subset of `U`, lies in every `Lᵖ` of the area
-measure. -/
-private theorem memLp_indicator_inv_sqrt (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
-    (hKU : K ⊆ U) (q : ℝ≥0∞) :
-    MemLp (K.indicator fun z ↦ (√(ρ z))⁻¹) q (areaMeasure U ρ) := by
-  have hc : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) K :=
-    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
-      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').mono hKU
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc
-  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
-    (hρ.areaMeasure_lt_top hK hKU).ne hc hM
 
 variable {C : Compacts ((ℝ × ℝ) × V)} {u : ℝ × ℝ → V}
 
@@ -181,68 +167,6 @@ theorem conformalHamiltonianVariationsOn_interior_subset_range (ω : SymplecticF
 
 /-! ### Smooth dependence on the map -/
 
-omit [FiniteDimensional ℝ V] [Fact (1 ≤ p)] in
-/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
-subset `K` of `U` is bounded by the sup norm times the cut-off weight `ρ^(-1/2)`. -/
-private theorem norm_inv_sqrt_smul_extendZero_le {K : Set (ℝ × ℝ)} [CompactSpace K] (f : C(K, V))
-    (z : ℝ × ℝ) :
-    ‖(√(ρ z))⁻¹ • f.extendZero z‖ ≤ ‖f‖ * ‖K.indicator (fun z ↦ (√(ρ z))⁻¹) z‖ := by
-  by_cases hz : z ∈ K
-  · rw [indicator_of_mem hz, norm_smul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (f.norm_extendZero_le z) (norm_nonneg _)
-  · rw [f.extendZero_of_notMem hz, smul_zero, norm_zero]
-    positivity
-
-omit [FiniteDimensional ℝ V] [Fact (1 ≤ p)] in
-/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
-subset of `U` lies in `Lᵖ` of the area measure. -/
-private theorem memLp_inv_sqrt_smul_extendZero (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)}
-    [CompactSpace K] (hKU : K ⊆ U) (f : C(K, V)) :
-    MemLp (fun z ↦ (√(ρ z))⁻¹ • f.extendZero z) p (areaMeasure U ρ) :=
-  have hK : IsCompact K := isCompact_iff_compactSpace.2 ‹_›
-  (memLp_indicator_inv_sqrt hρ hK hKU p).of_le_mul
-    ((Real.continuous_sqrt.measurable.comp_aemeasurable
-      hρ.aemeasurable).inv.aestronglyMeasurable.smul
-      (f.memLp_top_extendZero hK.measurableSet.nullMeasurableSet).aestronglyMeasurable)
-    (.of_forall (norm_inv_sqrt_smul_extendZero_le f))
-
-/-- Extension by zero followed by multiplication by `ρ^(-1/2)`, from the continuous functions on a
-compact subset `K` of `U` to `Lᵖ(U, ρ ds dt; V)`. -/
-private def smulExtendZeroL (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} [CompactSpace K] (hKU : K ⊆ U) :
-    C(K, V) →L[ℝ] Lp V p (areaMeasure U ρ) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ (memLp_inv_sqrt_smul_extendZero hρ hKU f).toLp _
-      map_add' := fun f g ↦ by
-        rw [← MemLp.toLp_add]
-        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
-          simp only [Pi.add_apply, ContinuousMap.extendZero_add, smul_add])
-      map_smul' := fun c f ↦ by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
-          simp only [Pi.smul_apply, ContinuousMap.extendZero_smul, smul_comm c]) }
-    ‖(memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).toLp _‖ fun f ↦ by
-      rw [mul_comm]
-      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-      filter_upwards [(memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp,
-        (memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).coeFn_toLp]
-        with z h₁ h₂
-      rw [LinearMap.coe_mk, AddHom.coe_mk, h₁, h₂]
-      exact norm_inv_sqrt_smul_extendZero_le f z
-
-omit [FiniteDimensional ℝ V] in
-private theorem coeFn_smulExtendZeroL (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} [CompactSpace K]
-    (hKU : K ⊆ U) (f : C(K, V)) :
-    smulExtendZeroL (p := p) hρ hKU f =ᵐ[areaMeasure U ρ]
-      fun z ↦ (√(ρ z))⁻¹ • f.extendZero z :=
-  (memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp
-
-/-- Restriction of bounded continuous functions to a compact set, as a continuous linear map. -/
-private def restrictCompactL (K : Set (ℝ × ℝ)) [CompactSpace K] : (ℝ × ℝ →ᵇ V) →L[ℝ] C(K, V) :=
-  ((ContinuousMap.compCLM ℝ V (⟨Subtype.val, continuous_subtypeVal⟩ : C(K, ℝ × ℝ))).toLinearMap ∘ₗ
-    BoundedContinuousFunction.toContinuousMapLinearMap (ℝ × ℝ) V ℝ).mkContinuous 1 fun f ↦ by
-      rw [one_mul]
-      exact (ContinuousMap.norm_le _ (norm_nonneg f)).2 fun t ↦ f.norm_coe_le_norm t
-
 /-- **Hamiltonian variations depend smoothly on the map and the Hamiltonian together.** Let `w` be
 continuous on `U` and let `e` assign bounded continuous maps linearly and continuously to the
 elements of a normed space `X`, as the Sobolev embedding does on `W^{1,p}_0(U, V)`. Then the class
@@ -274,19 +198,22 @@ theorem contDiff_conformalHamiltonianVariationL_add {X : Type*} [NormedAddCommGr
     ⟨fun t ↦ (t, w t), continuous_subtypeVal.prodMk (hw.mono hKU).domRestrict⟩
   let G : X →L[ℝ] C(K, (ℝ × ℝ) × V) :=
     ((ContinuousLinearMap.inr ℝ (ℝ × ℝ) V).compLeftContinuous ℝ K).comp
-      ((restrictCompactL K).comp e)
+      (((ContinuousMap.linearIsometryBoundedOfCompact K V ℝ).symm.toContinuousLinearEquiv :
+        (K →ᵇ V) →L[ℝ] C(K, V)).comp
+        ((BoundedContinuousFunction.compContinuousCLM V ℝ
+          ⟨Subtype.val, continuous_subtypeVal⟩).comp e))
   have hG (x : X) (t : K) : (g₀ + G x) t = ((t : ℝ × ℝ), w t + e x t) := by
-    simp [g₀, G, restrictCompactL]
-  have hE := (smulExtendZeroL (V := V) (p := p) hρ hKU).contDiff.comp
+    simp [g₀, G]
+  have hE := (invSqrtSmulExtendZeroL (V := V) p hρ hKU).contDiff.comp
     (hN.comp (contDiff_snd.prodMk ((contDiff_const (c := g₀)).add (G.contDiff.comp contDiff_fst))))
   -- The class of the variation is minus the weighted extension by zero of the superposition.
   convert hE.neg using 1
   refine funext fun r ↦ Lp.ext ?_
   filter_upwards [ω.coeFn_conformalHamiltonianVariationL (p := p) hρ hCU
     (hw.add (e r.1).continuous.continuousOn) (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2),
-    Lp.coeFn_neg (smulExtendZeroL (V := V) (p := p) hρ hKU
+    Lp.coeFn_neg (invSqrtSmulExtendZeroL (V := V) p hρ hKU
       (ContinuousMap.mkD (fun t ↦ f (r.2, (g₀ + G r.1) t)) 0)),
-    coeFn_smulExtendZeroL (p := p) hρ hKU
+    coeFn_invSqrtSmulExtendZeroL (p := p) hρ hKU
       (ContinuousMap.mkD (fun t ↦ f (r.2, (g₀ + G r.1) t)) 0)] with z h₁ h₂ h₃
   refine h₁.trans (Eq.trans ?_ h₂.symm)
   rw [Pi.neg_apply, h₃]
@@ -294,7 +221,7 @@ theorem contDiff_conformalHamiltonianVariationL_add {X : Type*} [NormedAddCommGr
     hf.continuous.comp (continuous_const.prodMk (g₀ + G r.1).continuous)
   by_cases hz : z ∈ K
   · rw [ContinuousMap.extendZero_of_mem _ hz, ContinuousMap.mkD_apply_of_continuous hc, hG]
-    rfl
+    simp only [f, Pi.add_apply]
   · rw [ContinuousMap.extendZero_of_notMem _ hz, ω.hamiltonianVectorField_eq_zero_of_notMem _
       fun hC ↦ hz ⟨_, hC, rfl⟩]
 
@@ -311,8 +238,8 @@ Hamiltonians supported in the compact set `C ⊆ U × V`, around a reference map
 At an increment `x = (ξ, ξ_s, ξ_t)` and a perturbation `δK` it is
 `c + S(x) - ρ^(-1/2) X_{δK}(w + ξ)`, with `S` the conformal Floer section of `(J, K_s, K_t)` around
 `w` and `ξ` read through `e x`. When `c` is the class of the Floer operator `ρ^(-1/2) F(w)` of the
-reference map, its zeros are the pairs of a perturbation `δK` and a solution `w + ξ` of the Floer
-equation of `(J, K_s + δK, K_t)`
+reference map, its zeros are the pairs `(x, δK)` at which the jet `(w + ξ, ξ_s, ξ_t)` satisfies the
+Floer equation of `(J, K_s + δK, K_t)` almost everywhere, in jet form
 (`TauCeti.SymplecticForm.universalFloerConformalSection_eq_zero_iff`). -/
 def universalFloerConformalSection (ω : SymplecticForm V) (hρ : IsWeight U ρ)
     (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ) (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
