@@ -91,7 +91,7 @@ section Inertia
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {H : _root_.CommHopfAlgCat.{0} ℂ} [Algebra.FiniteType ℂ H]
-  {Q : Type*} [Group Q] [TopologicalSpace Q] [DiscreteTopology Q]
+  {Q : Type*} [Group Q] [TopologicalSpace Q]
   {ρ : Q →* Aut H} [Finite ρ.range] {η : WeilGroup F →ₜ* Q}
 
 /-- **Complex Langlands parameters of a nonarchimedean local field are admissible.** The finiteness
