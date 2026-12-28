@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -130,9 +131,8 @@ theorem IsNondegenerate.exists_mem_nhds_forall_mul_norm_mvfderiv_sq_le (hω : ω
   rw [ω.associatedBilinFormInChartAt_extChartAt J z hx.1.1,
     ← IsNondegenerate.symplecticFormAt_apply hω] at hlow
   -- Since `‖d e v‖ ≤ B ‖a‖`, the constant `c₀ / (2 (B² + 1))` works.
-  have hq : c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 ≤ c₀ / 2 := by
-    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [sq_nonneg B]
+  have hq : c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 ≤ c₀ / 2 :=
+    (mul_comm _ _).trans_le (mul_le_half_of_le_div (sq_nonneg B) hc₀.le le_rfl)
   calc c₀ / (2 * (B ^ 2 + 1)) * ‖mvfderiv I e x v‖ ^ 2
       ≤ c₀ / (2 * (B ^ 2 + 1)) * B ^ 2 * ‖a‖ ^ 2 := by
         rw [mul_assoc, ← mul_pow]; gcongr; exact hx.1.2.2 v

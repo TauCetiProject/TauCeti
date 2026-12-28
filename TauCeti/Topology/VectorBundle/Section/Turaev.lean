@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Section.Homotopy
 import TauCeti.Topology.VectorBundle.Section.Piecewise
 
@@ -22,14 +23,19 @@ The relation is stated for a single ball, so it is not evidently transitive. The
 `TauCeti.VectorFieldClass` of classes is the quotient by the equivalence relation it generates: two
 sections have the same class exactly when a finite chain of homologous sections joins them
 (`TauCeti.VectorFieldClass.mk_eq_mk_iff`). Functions of sections which agree on homologous sections
-descend to classes by `TauCeti.VectorFieldClass.lift`.
+descend to classes by `TauCeti.VectorFieldClass.lift`. In a real vector bundle the relation is
+preserved by `V ↦ -V`, so classes can be reversed, `-[V] = [-V]`
+(`TauCeti.VectorFieldClass.neg_mk`).
 
 If two sections agree outside the open interiors of finitely many embedded closed three-balls with
 disjoint images, changing one into the other a ball at a time is a chain of homologous sections, so
 they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a
 section with zeros in such balls determines a class as soon as its zeros can be removed inside the
 balls, and this class does not depend on how they are removed
-(`TauCeti.VectorFieldClass.ofModification_eq_mk`).
+(`TauCeti.VectorFieldClass.ofModification_eq_mk`). Similarly, over a normal space, two sections
+homotopic through sections without zeros outside a closed set covered by the open interiors of such
+balls, of which there is at least one, have the same class
+(`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`).
 
 ## Main definitions
 
@@ -46,9 +52,14 @@ balls, and this class does not depend on how they are removed
 
 * `TauCeti.VectorFieldClass.mk_eq_mk_iff`: equality of classes is the equivalence relation generated
   by `TauCeti.HomologousOffBall`.
+* `TauCeti.HomologousOffBall.neg`, `TauCeti.VectorFieldClass.neg_mk`: reversal of vector fields
+  respects the relation and acts on classes.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
   the open interiors of finitely many embedded closed three-balls with disjoint images have the same
   class.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`:
+  sections homotopic outside a closed set covered by the open interiors of finitely many embedded
+  closed three-balls with disjoint images have the same class.
 * `TauCeti.VectorFieldClass.ofModification_spec`: the class of a modification inside any set is
   represented by a modification.
 * `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside the open
@@ -215,6 +226,27 @@ theorem mk_eq_mk_of_forall_notMem_iUnion_ball [T2Space X] {ι : Type*} [Finite �
   have := Fintype.ofFinite ι
   exact key Finset.univ W hW hW₀ fun x hx ↦ h x (by simpa [U] using hx)
 
+/-- **Sections homotopic outside a closed set inside disjoint balls have the same class.** Let `φ i`
+be finitely many embeddings, at least one, of the closed unit ball of `ℝ³` in a normal Hausdorff
+space, with disjoint images, each sending the open unit ball to an open set. Two continuous nowhere
+vanishing sections which are homotopic through sections without zeros outside a closed set `P`
+covered by the images of the open balls have the same class. -/
+theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball [T2Space X] [NormalSpace X]
+    {ι : Type*} [Finite ι] [Nonempty ι] {φ : ι → closedBall (0 : ℝ³) 1 → X}
+    (hφ : ∀ i, IsEmbedding (φ i)) (hU : ∀ i, IsOpen (φ i '' {x | ‖(x : ℝ³)‖ < 1}))
+    (hd : Pairwise (Disjoint on fun i ↦ range (φ i))) {P : Set X} (hP : IsClosed P)
+    (hPφ : P ⊆ ⋃ i, φ i '' {x | ‖(x : ℝ³)‖ < 1})
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
+    (h : NonvanishingHomotopicOn F Pᶜ V W) : mk hV hV₀ = mk hW hW₀ := by
+  -- `V` is homotopic over all of `X` to a section `V'` which agrees with `W` outside the balls.
+  obtain ⟨V', hVV', hV'W⟩ := h.exists_nonvanishingHomotopicOn_univ_eqOn hP
+    (isOpen_iUnion hU).isClosed_compl (disjoint_compl_right.mono_left hPφ) hV fun x _ ↦ hV₀ x
+  exact (mk_eq_mk hV hV₀ (continuousOn_univ.1 hVV'.continuousOn_right)
+    (fun x ↦ hVV'.ne_zero_right (mem_univ x))
+      (hVV'.homologousOffBall (hφ (Classical.arbitrary ι)) (hU _))).trans
+    (mk_eq_mk_of_forall_notMem_iUnion_ball hφ hU hd _ _ hW hW₀ hV'W)
+
 /-- **The class of the nowhere vanishing modifications of a section.** Let `V` be a section,
 possibly with zeros, which agrees outside `A` with some continuous nowhere vanishing section. This
 is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `A` is the
@@ -255,5 +287,41 @@ theorem ofModification_eq_mk [T2Space X] {ι : Type*} [Finite ι]
 end VectorFieldClass
 
 end Class
+
+/-! ### Reversing vector fields -/
+
+section Neg
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {V W : ∀ x, E x}
+
+/-- The negatives of homologous sections are homologous. -/
+theorem HomologousOffBall.neg (h : HomologousOffBall F V W) :
+    HomologousOffBall F (fun x ↦ -V x) fun x ↦ -W x := by
+  obtain ⟨φ, hφ, hU, h⟩ := h
+  exact ⟨φ, hφ, hU, h.neg⟩
+
+namespace VectorFieldClass
+
+/-- **Reversal of classes of vector fields**: the class of `V` goes to the class of `-V`. -/
+instance : InvolutiveNeg (VectorFieldClass F E) where
+  neg c := c.lift
+    (fun _ hV hV₀ ↦ mk (hV.neg_totalSpace ℝ) fun x ↦ neg_ne_zero.2 (hV₀ x))
+    fun _ _ _ _ _ _ h ↦ mk_eq_mk _ _ _ _ h.neg
+  neg_neg c := by
+    induction c using VectorFieldClass.ind with
+    | mk V hV hV₀ => simp only [lift_mk, neg_neg]
+
+/-- The reverse of the class of `V` is the class of `-V`. -/
+@[simp]
+theorem neg_mk (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0) :
+    -mk hV hV₀ = mk (hV.neg_totalSpace ℝ) fun x ↦ neg_ne_zero.2 (hV₀ x) :=
+  (rfl)
+
+end VectorFieldClass
+
+end Neg
 
 end TauCeti

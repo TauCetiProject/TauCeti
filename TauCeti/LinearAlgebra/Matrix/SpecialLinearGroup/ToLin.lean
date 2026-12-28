@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 
 /-!
 # The action of the special linear group on vectors
 
 Mathlib's `Matrix.SpecialLinearGroup.toLin'` lets `SL_n(R)` act on `n → R` by linear automorphisms.
-This file records how that action changes under a ring homomorphism `R → S`, and that on `R²`
+Mathlib's `Matrix.SpecialLinearGroup.toLin'_equiv` identifies `SL_n(R)` with the special linear
+group of the module `n → R`, and this file records that it is the same action by multiplication of
+vectors. It also records how the action changes under a ring homomorphism `R → S`, and that on `R²`
 the endomorphism `Matrix.SpecialLinearGroup.conjDiagonal d` of `SL₂(R)` becomes conjugation by the
 linear automorphism `diag(1, d)`.
 
@@ -23,6 +26,7 @@ linear automorphism `diag(1, d)`.
 
 * `Matrix.SpecialLinearGroup.toLin'_map_comp`: base change of matrices is compatible with the
   action on vectors.
+* `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
 
@@ -39,6 +43,13 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     toLin' (map f g) (f ∘ v) = f ∘ (g • v) := by
   rw [toLin'_apply]
   exact funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+
+/-- The isomorphism from `SL(n, R)` to the special linear group of `n → R` sends `A` to the map
+`v ↦ A *ᵥ v`. -/
+@[simp]
+theorem toLin'_equiv_apply {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (A : SpecialLinearGroup n R) (v : n → R) : toLin'_equiv A v = A.val *ᵥ v :=
+  toLin'_apply A v
 
 end Matrix.SpecialLinearGroup
 

@@ -213,7 +213,8 @@ grading of the row vectors, in which `f` has degree `k` when every `f y` lies in
 pieces `Mg s` with `ψ_S(s) = k + ψ(gr y)`. -/
 theorem isIntGraded_typeABoxModule {V : Type*} [MulAction GA V] {π : S → U → V}
     (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
+    (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
     (hπA : ∀ (g : GA) s u, π s (op g • u) = g⁻¹ • π s u)
     (hπl : ∀ s u, π s (lB • u) = lA⁻¹ • π s u) (φA : GA →* Multiplicative ℤ) (ψS : S → ℤ)
     (ψ : U → ℤ) {ψV : V → ℤ} (hlA : φA lA = Multiplicative.ofAdd 1)
@@ -234,7 +235,7 @@ balanced product `S ×_{G_B} U` grading `M ⊠ P`
 by the lifted grading of `A` and the twisted total grading of the row vectors. -/
 theorem isIntGraded_typeABoxModule_balancedProduct [SMulCommClass GB GAᵐᵒᵖ U]
     (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
+    (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
     (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
     (hlA : φA lA = Multiplicative.ofAdd 1)
     (hψS : ∀ (h : GB) (s : S), ψS (h • s) = ψS s - (φB h).toAdd)
@@ -269,7 +270,7 @@ row vectors and with the operations of `M ⊠ P`
 (`TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_grading_piece`,
 `TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule_m`). -/
 noncomputable def typeABoxToAInfinityRightModule (hP : P.IsGraded Ag Bg gr lB)
-    (hMm : Mm.IsGraded Bg Mg lB) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMm : Mm.IsGraded Bg Mg lB) (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hl : ∀ u : U, op lA • u = lB • u) (φA : GA →* Multiplicative ℤ)
     (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
     (hlA : φA lA = Multiplicative.ofAdd 1)
@@ -292,7 +293,7 @@ noncomputable def typeABoxToAInfinityRightModule (hP : P.IsGraded Ag Bg gr lB)
         hψA).of_le h𝒜)
 
 variable (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-  (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
+  (hM : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op lA • u = lB • u)
   (φA : GA →* Multiplicative ℤ) (φB : GB →* Multiplicative ℤ) (ψS : S → ℤ) (ψ : U → ℤ)
   (hlA : φA lA = Multiplicative.ofAdd 1)
   (hψS : ∀ (h : GB) (s : S), ψS (h • s) = ψS s - (φB h).toAdd)

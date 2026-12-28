@@ -15,11 +15,13 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Base change of a section of a scheme morphism
 
 A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
+The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -110,6 +112,41 @@ theorem isPullback_baseChangeMap (φ : T' ⟶ T) :
   rw [baseChangeMap_def]
   exact Over.isPullback_pullback_map_left f φ
 
+/-- Base change in stages: the base change of `T ×_S X` along `φ : T' ⟶ T` is `T' ×_S X`. -/
+def pullbackFstBaseChangeIso (φ : T' ⟶ T) :
+    pullback φ.left (pullback.fst T.hom f) ≅ pullback T'.hom f :=
+  (IsPullback.of_hasPullback φ.left (pullback.fst T.hom f)).isoIsPullback _ _
+    (isPullback_baseChangeMap f φ).flip
+
+/-- Under `pullbackFstBaseChangeIso`, the map `φ × id_X` is the projection to `T ×_S X`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_hom_comp_baseChangeMap (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).hom ≫ baseChangeMap f φ =
+      pullback.snd φ.left (pullback.fst T.hom f) :=
+  IsPullback.isoIsPullback_hom_snd _ _ _ _
+
+/-- `pullbackFstBaseChangeIso` is compatible with the projections to `T'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_hom_fst (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).hom ≫ pullback.fst T'.hom f =
+      pullback.fst φ.left (pullback.fst T.hom f) :=
+  IsPullback.isoIsPullback_hom_fst _ _ _ _
+
+/-- Under the inverse of `pullbackFstBaseChangeIso`, the projection to `T ×_S X` is the map
+`φ × id_X`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_inv_snd (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).inv ≫ pullback.snd φ.left (pullback.fst T.hom f) =
+      baseChangeMap f φ :=
+  IsPullback.isoIsPullback_inv_snd _ _ _ _
+
+/-- The inverse of `pullbackFstBaseChangeIso` is compatible with the projections to `T'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_inv_fst (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).inv ≫ pullback.fst φ.left (pullback.fst T.hom f) =
+      pullback.fst T'.hom f :=
+  IsPullback.isoIsPullback_inv_fst _ _ _ _
+
 open MonoidalCategory in
 /-- For `X = R.left`, the morphism `φ × id_X` is the right whiskering of `φ` with `R` in
 `Over S`. -/
@@ -183,13 +220,9 @@ lemma graphSection_comp_baseChangeMap {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶
 /-- The graph of a `T`-point `x` and the graph of its base change `φ ≫ x` along `φ : T' ⟶ T` form
 a pullback square with `φ × id_X`. -/
 lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk f) :
-    IsPullback (graphSection (φ ≫ x)) φ.left (baseChangeMap f φ) (graphSection x) := by
-  -- The square formed by `T' ×_S X ⟶ T ×_S X` and the two projections is a pullback square;
-  -- pasting with it gives a square whose horizontal composites are identities.
-  refine IsPullback.of_right ?_ (graphSection_comp_baseChangeMap φ x)
-    (isPullback_baseChangeMap f φ).flip
-  rw [graphSection_fst, graphSection_fst]
-  exact IsPullback.id_horiz φ.left
+    IsPullback (graphSection (φ ≫ x)) φ.left (baseChangeMap f φ) (graphSection x) :=
+  (isPullback_baseChangeMap f φ).of_sections (graphSection_fst x)
+    (graphSection_fst (φ ≫ x)) (graphSection_comp_baseChangeMap φ x)
 
 /-- If the graphs of two `T`-points `x` and `y` are disjoint, so are those of their base changes
 `x' = φ ≫ x` and `y' = φ ≫ y` along a morphism `φ : T' ⟶ T`. -/
@@ -310,9 +343,8 @@ along a morphism `T' ⟶ T` of schemes over `S`. -/
 lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
     IsPullback (baseChangeSection f x₀ hx₀ T') φ.left (baseChangeMap f φ)
       (baseChangeSection f x₀ hx₀ T) :=
-  IsPullback.of_right
-    (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
-    (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ) (isPullback_baseChangeMap f φ).flip
+  (isPullback_baseChangeMap f φ).of_sections (baseChangeSection_fst f x₀ hx₀ T)
+    (baseChangeSection_fst f x₀ hx₀ T') (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ)
 
 /-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
 over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/

@@ -14,11 +14,12 @@ import TauCeti.Topology.Order.OrderEmbedding
 # Homeomorphisms of the strip deviating the verticals
 
 A homeomorphism `F` of the strip `ℝ × Y`, where `Y` is a linear order with a least element,
-*deviates the verticals to the right* when it preserves the bottom line `y = ⊥` and maps every
-vertical to an arc along which the first coordinate increases, while `F⁻¹` maps every vertical to an
-arc along which it decreases (`TauCeti.DeviatesRight`). This is the topological twist condition of
-A. Fathi's proof of Birkhoff's theorem on invariant regions, for a strip which need not have an
-upper boundary line.
+*deviates the verticals to the right* when it preserves the bottom line `y = ⊥` and the first
+coordinate increases along the image under `F` of every vertical `{x} × Y`, while it decreases along
+the image of every vertical under `F⁻¹` (`TauCeti.DeviatesRight`). When `Y` is an interval these
+images are arcs; for a general `Y` a vertical need not be connected. This is the topological twist
+condition of A. Fathi's proof of Birkhoff's theorem on invariant regions, for a strip which need not
+have an upper boundary line.
 
 The definition and the results about a given `F` with `TauCeti.DeviatesRight F` are for every linear
 order `Y` with a least element. The two criteria, `TauCeti.deviatesRight_of_strictMono` and
@@ -66,9 +67,9 @@ structure DeviatesRight (F : ℝ × Y ≃ₜ ℝ × Y) : Prop where
   snd_apply_bot (x : ℝ) : (F (x, ⊥)).2 = ⊥
   /-- `F⁻¹` maps the bottom line into itself. -/
   snd_symm_apply_bot (x : ℝ) : (F.symm (x, ⊥)).2 = ⊥
-  /-- `F` maps verticals to arcs going to the right. -/
+  /-- The first coordinate increases along the image under `F` of every vertical. -/
   strictMono_fst_apply (x : ℝ) : StrictMono fun y ↦ (F (x, y)).1
-  /-- `F⁻¹` maps verticals to arcs going to the left. -/
+  /-- The first coordinate decreases along the image under `F⁻¹` of every vertical. -/
   strictAnti_fst_symm_apply (x : ℝ) : StrictAnti fun y ↦ (F.symm (x, y)).1
 
 /-- If `F` deviates the verticals to the right, so does the conjugate of `F⁻¹` by the reflection
@@ -94,8 +95,10 @@ theorem DeviatesRight.snd_lt_snd (hF : DeviatesRight F) {p q : ℝ × Y} (hpq : 
 variable [OrderTopology Y] {j : Y ↪o ℝ} {ℓ : ℝ}
 
 omit [OrderTopology Y] in
-/-- The preimage of a point of the vertical at `x` above the bottom line is on the left of the
-preimage of the point of the bottom line. -/
+/-- Let `F` commute with a nonzero deck translation and map the bottom line into itself, and let the
+first coordinate increase along the image under `F` of every vertical. Then the preimage of a point
+of the vertical at `x` above the bottom line is on the left of the preimage of the point of the
+bottom line. -/
 private theorem fst_symm_apply_lt_of_strictMono (hℓ : ℓ ≠ 0)
     (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
     (hbot : ∀ x, (F (x, ⊥)).2 = ⊥) (hmono : ∀ x, StrictMono fun y ↦ (F (x, y)).1) (x : ℝ) {y : Y}

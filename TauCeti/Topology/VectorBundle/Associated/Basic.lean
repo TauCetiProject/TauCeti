@@ -263,21 +263,6 @@ theorem mkContinuousLinearEquiv_symm_apply_eq_inv_smul [CompleteSpace 𝕜] [Fin
   rw [ContinuousLinearEquiv.symm_apply_eq, mkContinuousLinearEquiv_apply, mk_eq_symmL (𝕜 := 𝕜) hb,
     smul_inv_smul, Trivialization.symmL_apply _ hb', Trivialization.symm_apply_apply_mk _ hb']
 
-/-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
-preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
-the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
-trivialization of `P` at `b'`. -/
-theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
-    (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F b) :
-    mk G ((trivializationAt G P b').symm b 1)
-      (trivializationAt F (AssociatedBundle G P F) b' ⟨b, v⟩).2 = v := by
-  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b').baseSet := by
-    rwa [baseSet_trivializationAt]
-  -- Both sides have the same coordinate in the associated chart at `b'`.
-  refine ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' _).symm.trans
-    (Eq.trans ?_ ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' v))
-  rw [trivializationAt_mk_symm_one_snd hb]
-
 /-- **Sections as classes in the preferred section.** Near a point `b` of the base set of the
 preferred chart at `b'`, every section `σ` of the associated bundle is the class of its coordinate
 in the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
