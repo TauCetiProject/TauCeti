@@ -45,13 +45,12 @@ cyclotomic numbers of `K` into the real cyclotomic numbers of `K⁺`.
 
 More generally, let `k` be a totally real field and `K = k(μₙ)`. For every primitive `n`-th root
 of unity `ζ`, the maximal real subfield of `K` is `k(ζ + ζ⁻¹)`, and for `n > 2` the field `K` is a
-CM field, quadratic over `k(ζ + ζ⁻¹)`. The image of `k` and `ζ + ζ⁻¹` are real under every complex
-embedding, so `k(ζ + ζ⁻¹) ⊆ K⁺`. Since `ζ` is a root of `X² - (ζ + ζ⁻¹) X + 1` and generates `K`,
-the degree of `K` over `k(ζ + ζ⁻¹)` is at most `2`, with equality for `n > 2` because `ζ` is not
-real unless `ζ = ±1`. For `n > 2` the field `K` is also totally complex, so Mathlib's
-`NumberField.CMExtension.eq_maximalRealSubfield` identifies `k(ζ + ζ⁻¹)` with `K⁺`, and
-`NumberField.IsCMField.ofCMExtension` shows that `K` is CM. For `n ≤ 2`, `ζ = ±1` and
-`k(ζ + ζ⁻¹) = K`.
+CM field, quadratic over `k(ζ + ζ⁻¹)`. The first statement is the case `P = Xⁿ - 1`, `a = 1` of
+`NumberField.maximalRealSubfield_eq_toSubfield_adjoin_add_div`, which describes the maximal real
+subfield of `k(α)` as `k(α + a / α)` when the complex conjugate of `α` is `a / α`. Since `ζ` is a
+root of `X² - (ζ + ζ⁻¹) X + 1` and generates `K`, the degree of `K` over `k(ζ + ζ⁻¹)` is at most
+`2`, with equality for `n > 2` because `ζ` is not real unless `ζ = ±1`. For `n > 2` the field `K`
+is also totally complex, so `NumberField.IsCMField.ofCMExtension` shows that `K` is CM.
 Consequently every root of unity of order `m > 2` in `K` generates `K` over `k(ζ + ζ⁻¹)`; in
 particular, so do the `ℓ`-th roots of unity for an odd prime `ℓ` dividing `n`.
 
@@ -351,16 +350,7 @@ open Module
 variable {n : ℕ} {k K : Type*} [Field k] [Field K] [Algebra k K]
   [_root_.IsCyclotomicExtension {n} k K] {ζ : K}
 
-/-- If `k(ζ + ζ⁻¹)` contains the generator `ζ` of `K = k(μₙ)`, it is all of `K`. -/
-private theorem adjoin_add_inv_eq_top_of_mem [NeZero n] (hζ : IsPrimitiveRoot ζ n)
-    (h : ζ ∈ k⟮ζ + ζ⁻¹⟯) : k⟮ζ + ζ⁻¹⟯ = ⊤ := by
-  rw [eq_top_iff, ← adjoin_eq_top_of_algebra _ _
-    (_root_.IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ), adjoin_simple_le_iff]
-  exact h
-
-variable [NumberField K]
-
-variable [IsTotallyReal k]
+variable [NumberField K] [IsTotallyReal k]
 
 /-- **`k(ζₙ)` is quadratic over `k(ζ + ζ⁻¹)`** for `n > 2`, over a totally real base `k`. -/
 theorem finrank_adjoin_add_inv_eq_two (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) :
@@ -372,34 +362,18 @@ theorem finrank_adjoin_add_inv_eq_two (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) 
     (toSubfield_adjoin_add_inv_le_maximalRealSubfield (NeZero.ne n) hζ.pow_eq_one
       ((mem_toSubfield _ _).2 h))
 
-/-- For `n > 2`, `K = k(ζₙ)` is a CM extension of `k(ζ + ζ⁻¹)`: `K` is totally complex, and
-`k(ζ + ζ⁻¹)` is a totally real subfield over which `K` is quadratic. -/
-private theorem isCMExtension_adjoin_add_inv (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n) :
-    IsTotallyComplex K ∧ IsTotallyReal k⟮ζ + ζ⁻¹⟯.toSubfield ∧
-      Algebra.IsQuadraticExtension k⟮ζ + ζ⁻¹⟯.toSubfield K :=
-  ⟨hζ.isTotallyComplex hn,
-    isTotallyReal_iff_le_maximalRealSubfield.2
-      (toSubfield_adjoin_add_inv_le_maximalRealSubfield (by omega) hζ.pow_eq_one),
-    ⟨finrank_adjoin_add_inv_eq_two hn hζ⟩⟩
-
 /-- **The maximal real subfield of `k(ζₙ)` is `k(ζ + ζ⁻¹)`** over a totally real base `k`, for
-every primitive `n`-th root of unity `ζ`. -/
+every primitive `n`-th root of unity `ζ`. This is the case `P = X ^ n - 1`, `a = 1` of
+`NumberField.maximalRealSubfield_eq_toSubfield_adjoin_add_div`. -/
 theorem toSubfield_adjoin_add_inv_eq_maximalRealSubfield [NeZero n] (hζ : IsPrimitiveRoot ζ n) :
     k⟮ζ + ζ⁻¹⟯.toSubfield = maximalRealSubfield K := by
-  by_cases hn : 2 < n
-  · obtain ⟨_, _, _⟩ := isCMExtension_adjoin_add_inv (k := k) hn hζ
-    exact CMExtension.eq_maximalRealSubfield K _
-  -- For `n ≤ 2`, `ζ = ±1` lies in `k(ζ + ζ⁻¹)`, which is therefore all of `K`.
-  refine le_antisymm
-    (toSubfield_adjoin_add_inv_le_maximalRealSubfield (NeZero.ne n) hζ.pow_eq_one) ?_
-  rw [adjoin_add_inv_eq_top_of_mem hζ ?_, top_toSubfield]
-  · exact le_top
-  have := NeZero.pos n
-  interval_cases n
-  · rw [one_right_iff.1 hζ]
-    exact one_mem _
-  · rw [hζ.eq_neg_one_of_two_right]
-    exact neg_mem (one_mem _)
+  have : CharZero k := (algebraMap k K).charZero
+  have : Algebra.IsIntegral ℚ k := Algebra.IsIntegral.tower_bot (T := K)
+  have h := maximalRealSubfield_eq_toSubfield_adjoin_add_div (E := k)
+    (Polynomial.X_pow_sub_C_ne_zero (NeZero.pos n) 1) (α := ζ) (by simp [hζ.pow_eq_one])
+    (_root_.IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)
+    fun σ _ ↦ TauCeti.star_mul_self_eq_of_mem_roots_map_X_pow_sub_one σ
+  simpa only [map_one, one_div] using h.symm
 
 /-- The subfield generated over `ℚ` by the sum of a primitive root of unity of order
 `m > 2` and its inverse has degree `φ(m)/2`, even in a larger ambient field. -/
@@ -429,7 +403,12 @@ theorem _root_.IsCyclotomicExtension.isCMField (hn : 2 < n) : IsCMField K := by
   have : NeZero n := ⟨by omega⟩
   obtain ⟨ζ, hζ⟩ : ∃ ζ : K, IsPrimitiveRoot ζ n :=
     ⟨_, _root_.IsCyclotomicExtension.zeta_spec n k K⟩
-  obtain ⟨_, _, _⟩ := isCMExtension_adjoin_add_inv (k := k) hn hζ
+  -- `K` is a totally complex quadratic extension of the totally real field `k(ζ + ζ⁻¹)`.
+  have : IsTotallyComplex K := hζ.isTotallyComplex hn
+  have : IsTotallyReal k⟮ζ + ζ⁻¹⟯.toSubfield := isTotallyReal_iff_le_maximalRealSubfield.2
+    (toSubfield_adjoin_add_inv_le_maximalRealSubfield (NeZero.ne n) hζ.pow_eq_one)
+  have : Algebra.IsQuadraticExtension k⟮ζ + ζ⁻¹⟯.toSubfield K :=
+    ⟨finrank_adjoin_add_inv_eq_two hn hζ⟩
   exact IsCMField.ofCMExtension k⟮ζ + ζ⁻¹⟯.toSubfield K
 
 /-- **`k(ζ + ζ⁻¹)(η) = k(ζₙ)` for every root of unity `η` of order `m > 2`** in `k(ζₙ)`, over a
@@ -442,12 +421,11 @@ theorem adjoin_adjoin_add_inv_eq_top [NeZero n] (hζ : IsPrimitiveRoot ζ n) {m 
   have hη : η ∉ k⟮ζ + ζ⁻¹⟯ := fun h ↦
     hη.notMem_maximalRealSubfield hm (hle ((mem_toSubfield _ _).2 h))
   -- Hence `k(ζ + ζ⁻¹) ≠ K`, so `ζ ∉ k(ζ + ζ⁻¹)` and `K` is quadratic over `k(ζ + ζ⁻¹)`.
-  have hζ' : ζ ∉ k⟮ζ + ζ⁻¹⟯ := fun h ↦ hη <| by
-    rw [adjoin_add_inv_eq_top_of_mem hζ h]
-    exact mem_top
+  have hgen : k⟮ζ⟯ = ⊤ := adjoin_eq_top_of_algebra _ _
+    (_root_.IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)
+  have hζ' : ζ ∉ k⟮ζ + ζ⁻¹⟯ := fun h ↦ hη (adjoin_simple_le_iff.2 h (hgen ▸ mem_top))
   have := isSimpleOrder_of_finrank_prime k⟮ζ + ζ⁻¹⟯ K
-    ((TauCeti.IntermediateField.finrank_adjoin_add_inv_eq_two_iff (adjoin_eq_top_of_algebra _ _
-      (_root_.IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ))).2 hζ' ▸ Nat.prime_two)
+    ((TauCeti.IntermediateField.finrank_adjoin_add_inv_eq_two_iff hgen).2 hζ' ▸ Nat.prime_two)
   refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦
     hη (IntermediateField.mem_bot_iff_mem.1 ?_)
   rw [← hbot]

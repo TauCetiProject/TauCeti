@@ -104,6 +104,14 @@ noncomputable def multiplicativeGroupPoints :
 
 variable {A B T}
 
+/-- The unit attached to a point `f` of `Res_{B/A} 𝔾ₘ` is the unit attached to the point of `𝔾ₘ`
+over `B ⊗[A] T` that `f` classifies. -/
+theorem multiplicativeGroupPoints_eq_pointsMulEquiv
+    (f : WithConv (WeilRestriction A B B[T;T⁻¹] →ₐ[A] T)) :
+    multiplicativeGroupPoints A B T f =
+      MultiplicativeGroup.pointsMulEquiv (pointsMulEquiv A B B[T;T⁻¹] T f) :=
+  (rfl)
+
 /-- The unit attached to a point of `Res_{B/A} 𝔾ₘ` is the value at the coordinate `T` of the
 point of `𝔾ₘ` over `B ⊗[A] T` that it classifies. -/
 @[simp]

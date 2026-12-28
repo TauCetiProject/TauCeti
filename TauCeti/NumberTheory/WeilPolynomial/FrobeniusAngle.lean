@@ -319,8 +319,7 @@ theorem IsWeilPolynomial.exists_arg_div_pi_eq_ratCast_iff {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
     (∃ r : ℚ, arg z / Real.pi = r) ↔ ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (q : ℂ) ^ m := by
   have h (m : ℕ) : (‖z‖ : ℂ) ^ (2 * m) = (q : ℂ) ^ m := by
-    rw [pow_mul, hP.norm_eq_of_mem_aroots hz, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg q),
-      ofReal_natCast]
+    rw [pow_mul, ← conj_mul', ← star_def, hP.star_mul_self_of_mem_aroots hz]
   simp only [Complex.exists_arg_div_pi_eq_ratCast_iff, h]
 
 /-- A Weil `q`-polynomial has angle rank zero exactly when there is one positive `m` with

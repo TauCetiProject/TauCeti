@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Data.Finsupp.Factorial
+import TauCeti.Data.Multiset.Count.Factorial
 import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -159,14 +160,7 @@ theorem list_prod_apply_mul_prod_map_sub_mem (D : ι → Derivation R A A) {J : 
     rw [hsplit, hcoe]
     by_cases him : i ∈ m
     · have hm := Multiset.cons_erase him
-      -- `m_i (m - i)! = m!`, from the exponent-vector form `Finsupp.prod_factorial_add_single`
-      have hfac : m.count i * ∏ j ∈ (m.erase i).toFinset, ((m.erase i).count j).factorial =
-          ∏ j ∈ m.toFinset, (m.count j).factorial := by
-        have h := Finsupp.prod_factorial_add_single (R := ℕ) (Multiset.toFinsupp (m.erase i)) i
-        rw [← Multiset.toFinsupp_singleton, ← Multiset.toFinsupp_add, add_comm,
-          Multiset.singleton_add, hm] at h
-        simpa [Finsupp.prod, Multiset.count_erase_self, Multiset.one_le_count_iff_mem.mpr him]
-          using h.symm
+      have hfac := (m.prod_factorial_count_eq_count_mul_erase him).symm
       have hcard : l.length ≤ Multiset.card (m.erase i) := by
         have := Multiset.card_erase_add_one him
         omega
