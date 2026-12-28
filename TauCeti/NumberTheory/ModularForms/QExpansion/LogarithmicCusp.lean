@@ -90,17 +90,6 @@ theorem logarithmicCuspGauge_eq_exp_smul_sum_mulVec (w : ℝ) (A N : Matrix ι �
   rw [matrix_exp_smul_eq_exp_smul_sum_of_pow_eq_zero
     (-(2 * Real.pi * Complex.I * (z : ℂ) / w)) r A N ell hA hN]
 
-private theorem mdifferentiableAt_logarithmicCuspGauge_scalar (w : ℝ) (z : ℍ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-      (fun z : ℍ ↦ -(2 * Real.pi * Complex.I * (z : ℂ) / w)) z := by
-  have h : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-      (-((((fun _ : ℍ ↦ (2 : ℂ)) * fun _ ↦ (Real.pi : ℂ)) *
-        fun _ ↦ Complex.I) * (fun z : ℍ ↦ (z : ℂ)) * fun _ ↦ ((w : ℂ)⁻¹))) z :=
-    (((mdifferentiableAt_const.mul mdifferentiableAt_const).mul
-      mdifferentiableAt_const).mul (mdifferentiable_coe z)).mul mdifferentiableAt_const |>.neg
-  refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  simp only [Pi.neg_apply, Pi.mul_apply, div_eq_mul_inv]
-
 /-- If each coordinate of `F` is holomorphic near `i∞`, then so is each coordinate of the gauge,
 for any matrix `A`. -/
 theorem eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt
@@ -112,7 +101,9 @@ theorem eventually_mdifferentiableAt_logarithmicCuspGauge_of_mdifferentiableAt
   have hFall := Filter.eventually_all.2 hFhol
   intro i
   filter_upwards [hFall] with z hz
-  have hc := mdifferentiableAt_logarithmicCuspGauge_scalar w z
+  have hc := (show DifferentiableAt ℂ
+    (fun u : ℂ ↦ -(2 * Real.pi * Complex.I * u / w)) z by
+      fun_prop).mdifferentiableAt.comp z z.mdifferentiable_coe
   have hentry (a : ι) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
       (fun y : ℍ ↦ NormedSpace.exp ((-(2 * Real.pi * Complex.I * (y : ℂ) / w)) • A) i a) z :=
     ((Matrix.hasDerivAt_exp_smul_apply A i a _).differentiableAt.mdifferentiableAt).comp z hc
