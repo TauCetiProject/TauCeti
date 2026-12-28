@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.DifferentialForm.Nijenhuis
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 
 /-!
 # The operators `∂` and `∂bar` on an almost complex manifold
@@ -56,6 +58,8 @@ smooth forms.
 * `TauCeti.SmoothAlmostComplexStructure.del_apply_apply`,
   `TauCeti.SmoothAlmostComplexStructure.delBar_apply_apply`: on functions,
   `∂f(v) = (df(v) - i df(J v)) / 2` and `∂bar f(v) = (df(v) + i df(J v)) / 2`.
+* `TauCeti.SmoothAlmostComplexStructure.delBar_ofFunction_ofReal_val_apply`: for a real function
+  `f`, the form `∂bar f` at `x` is the `(0,1)`-part of the covector `df_x`.
 * `TauCeti.SmoothAlmostComplexStructure.delBar_apply_eq_zero_iff`,
   `TauCeti.SmoothAlmostComplexStructure.del_apply_eq_zero_iff`: `∂bar f` (respectively `∂f`)
   vanishes at a point exactly when `df ∘ J = i df` (respectively `-i df`).
@@ -434,6 +438,23 @@ theorem delBar_apply_apply (f : SmoothForm I M F 0) (x : M) (v : TangentSpace I 
       Complex.I • mvfderiv I (fun y ↦ f.val y 0) x (J x v)) := by
   rw [delBar_apply_apply_eq_dbarFunction, dbarFunction_apply, ← Complex.coe_smul,
     Complex.ofReal_inv, Complex.ofReal_ofNat]
+
+/-- At a point `x`, `∂bar` of a real-valued smooth function `f` is the `(0,1)`-part of the covector
+`df_x`. -/
+theorem delBar_ofFunction_ofReal_val_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
+    (J.delBar (SmoothForm.ofFunction (ContMDiffMap.ofReal f))).val x =
+      (J.toEndomorphism x).typeProjection 0 1
+        (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℂ (0 : Fin 1)
+          (Complex.ofRealCLM ∘L mvfderiv I f x)) := by
+  ext v
+  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext (Fin.forall_fin_one.2 rfl)⟩
+  rw [ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_apply, delBar_apply_apply,
+    SmoothForm.ofFunction_apply_zero, smul_eq_mul, smul_eq_mul]
+  have h : ⇑(ContMDiffMap.ofReal f) = Complex.ofRealCLM ∘ f :=
+    funext (ContMDiffMap.ofReal_apply _)
+  have hf := (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt (x := x)
+  rw [h, Complex.ofRealCLM.mvfderiv_comp_apply hf, Complex.ofRealCLM.mvfderiv_comp_apply hf,
+    Complex.ofRealCLM_apply, Complex.ofRealCLM_apply]
 
 /-- `∂bar f` vanishes at a point exactly when `∂bar` of the function `y ↦ f y` does. -/
 theorem delBar_apply_eq_zero_iff_dbarFunction_eq_zero (f : SmoothForm I M F 0) (x : M) :

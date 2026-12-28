@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 /-!
 # K-systems
 
-An invertible map `e` is a K-system for a measure `μ` when some sub-σ-algebra `K` is
-mapped into itself by pulling back along `e`, generates the whole σ-algebra modulo `μ`-null sets
-after pulling back along the backward iterates of `e`, and has a tail
-`⨅ n, K.comap (e^[n])` that is trivial modulo `μ`-null sets.
+An invertible map `e` satisfies `TauCeti.IsKSystem e μ` when some sub-σ-algebra `K` is mapped into
+itself by pulling back along `e`, generates the whole σ-algebra modulo `μ`-null sets after pulling
+back along the backward iterates of `e`, and has a tail `⨅ n, K.comap (e^[n])` that is trivial
+modulo `μ`-null sets. The usual notion of a K-system, or K-automorphism, asks moreover that `μ` be a
+probability measure and that `e` and its inverse be measurable and preserve `μ`. This is not part of
+the predicate, and results that need it assume it separately.
 
 * `TauCeti.IsKSigmaAlgebra e μ K`: the three conditions on `K`.
 * `TauCeti.IsKSystem e μ`: some sub-σ-algebra satisfies them.
@@ -37,7 +39,7 @@ namespace TauCeti
 
 variable {X : Type*} {mX : MeasurableSpace X}
 
-/-- A sub-σ-algebra `K` witnesses that the invertible map `e` is a K-system for `μ`: pulling
+/-- A sub-σ-algebra `K` witnesses `TauCeti.IsKSystem e μ` for the invertible map `e`: pulling
 back along `e` maps `K` into itself, the pullbacks of `K` along the backward iterates of `e`
 generate every measurable set modulo `μ`-null sets, and every set of the tail
 `⨅ n, K.comap (e^[n])` is null or conull. -/
@@ -54,8 +56,12 @@ structure IsKSigmaAlgebra (e : X ≃ X) (μ : Measure X) (K : MeasurableSpace X)
     μ s = 0 ∨ μ sᶜ = 0
 
 /-- An invertible map is a **K-system** for `μ` when some sub-σ-algebra is mapped
-into itself by `e`, generates modulo null sets along the backward iterates, and has a trivial
-tail. -/
+into itself by pulling back along `e`, generates modulo null sets along the backward iterates, and
+has a trivial tail.
+
+The predicate does not include that `e` and its inverse are measurable and preserve `μ`, nor that
+`μ` is a probability measure, which the usual definition of a K-automorphism asks. Results that need
+this assume it separately. -/
 def IsKSystem (e : X ≃ X) (μ : Measure X) : Prop :=
   ∃ K : MeasurableSpace X, IsKSigmaAlgebra e μ K
 

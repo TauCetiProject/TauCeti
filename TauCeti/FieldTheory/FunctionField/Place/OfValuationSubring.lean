@@ -38,9 +38,14 @@ unit. That is exactly Mathlib's `HasUnitMulPowIrreducibleFactorization`.
 * `TauCeti.isDiscreteValuationRing_of_isFunctionField`: a proper valuation subring of an algebraic
   function field containing the constants is a discrete valuation ring (Stichtenoth,
   Theorem 1.1.6).
+* `TauCeti.Place.ofIsDiscreteValuationRing`, with
+  `TauCeti.Place.existsUnique_integers_eq_of_isDiscreteValuationRing`: the unique place whose
+  valuation ring is a given discrete valuation subring containing the constants, for an arbitrary
+  field extension `F / k`.
 * `TauCeti.Place.ofValuationSubring`, with `TauCeti.Place.valuation_ofValuationSubring` and
-  `TauCeti.Place.integers_ofValuationSubring`: the place attached to such a valuation subring,
-  its valuation, and the fact that its valuation ring is the subring one started from.
+  `TauCeti.Place.integers_ofValuationSubring`: the place attached to a proper valuation
+  subring of an algebraic function field containing the constants, its valuation, and the fact that
+  its valuation ring is the subring one started from.
 * `TauCeti.Place.existsUnique_integers_eq`: the place is the unique one with that valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.isTrivialOn_or_existsUnique_integers_comap_eq`:
   every place of an extension field is trivial on `F` or contracts to the valuation ring of a
@@ -282,32 +287,49 @@ theorem valuationSubring_valuation_maximalIdeal (A : ValuationSubring F)
   ext z
   simp [Subring.mem_map, ValuationSubring.algebraMap_apply]
 
+/-- The place of `F / k` attached to a discrete valuation subring `A` of `F` containing the
+constants, for an arbitrary field extension `F / k`: its valuation is the adic valuation of the
+maximal ideal of `A`. -/
+def ofIsDiscreteValuationRing (A : ValuationSubring F) [IsDiscreteValuationRing A]
+    (hk : ∀ c : k, algebraMap k F c ∈ A) : Place k F where
+  valuation := (IsDiscreteValuationRing.maximalIdeal A).valuation F
+  valuation_surjective := IsDedekindDomain.HeightOneSpectrum.valuation_surjective F _
+  isTrivialOn := .of_le_one _ fun c ↦ by
+    rw [← Valuation.mem_valuationSubring_iff, valuationSubring_valuation_maximalIdeal A]
+    exact hk c
+
+/-- The valuation of `TauCeti.Place.ofIsDiscreteValuationRing` is the adic valuation of the maximal
+ideal of the subring. -/
+theorem valuation_ofIsDiscreteValuationRing [IsDiscreteValuationRing A]
+    (hk : ∀ c : k, algebraMap k F c ∈ A) :
+    (ofIsDiscreteValuationRing A hk).valuation =
+      (IsDiscreteValuationRing.maximalIdeal A).valuation F := by
+  -- Tactic `rfl`, not the term: the body of `ofIsDiscreteValuationRing` is not `@[expose]`d, so the
+  -- projection is only reducible here, inside the module that defines it.
+  rfl
+
+/-- The valuation ring of `TauCeti.Place.ofIsDiscreteValuationRing` is the subring one started
+from. -/
+@[simp]
+theorem integers_ofIsDiscreteValuationRing [IsDiscreteValuationRing A]
+    (hk : ∀ c : k, algebraMap k F c ∈ A) : (ofIsDiscreteValuationRing A hk).integers = A := by
+  rw [integers_def, valuation_ofIsDiscreteValuationRing, valuationSubring_valuation_maximalIdeal A]
+
+/-- A discrete valuation subring of an extension field `F` of `k` containing the constants is the
+valuation ring of exactly one place. -/
+theorem existsUnique_integers_eq_of_isDiscreteValuationRing [IsDiscreteValuationRing A]
+    (hk : ∀ c : k, algebraMap k F c ∈ A) : ∃! P : Place k F, P.integers = A :=
+  ⟨ofIsDiscreteValuationRing A hk, integers_ofIsDiscreteValuationRing hk, fun _ h ↦
+    integers_injective (h.trans (integers_ofIsDiscreteValuationRing hk).symm)⟩
+
 /-- **Stichtenoth, Theorem 1.1.13.** The place of `F / k` attached to a proper valuation subring
-of `F` containing the constants: its valuation is the adic valuation of the maximal ideal of the
-subring, which is a discrete valuation ring by
-`TauCeti.isDiscreteValuationRing_of_isFunctionField`. -/
+of an algebraic function field `F` containing the constants: the subring is a discrete valuation
+ring by `TauCeti.isDiscreteValuationRing_of_isFunctionField`, and the place is
+`TauCeti.Place.ofIsDiscreteValuationRing`. -/
 def ofValuationSubring (hF : IsFunctionField k F) (hk : ∀ c : k, algebraMap k F c ∈ A)
     (hA : A ≠ ⊤) : Place k F :=
   haveI := isDiscreteValuationRing_of_isFunctionField hF hk hA
-  { valuation := (IsDiscreteValuationRing.maximalIdeal A).valuation F
-    valuation_surjective := IsDedekindDomain.HeightOneSpectrum.valuation_surjective F _
-    isTrivialOn := by
-      have hmem : ∀ z : F,
-          (IsDiscreteValuationRing.maximalIdeal A).valuation F z ≤ 1 ↔ z ∈ A := fun z ↦ by
-        rw [← Valuation.mem_valuationSubring_iff, valuationSubring_valuation_maximalIdeal A]
-      exact ⟨fun c hc ↦ by
-        have hprod : (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c) *
-            (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c⁻¹) = 1 := by
-          rw [← map_mul, ← map_mul]
-          simp [hc]
-        refine le_antisymm ((hmem _).2 (hk c)) (not_lt.1 fun hlt ↦ hprod.not_lt ?_)
-        calc (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c) *
-              (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c⁻¹)
-            ≤ (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c) * 1 := by
-              gcongr
-              exact (hmem _).2 (hk c⁻¹)
-          _ = (IsDiscreteValuationRing.maximalIdeal A).valuation F (algebraMap k F c) := mul_one _
-          _ < 1 := hlt⟩ }
+  ofIsDiscreteValuationRing A hk
 
 /-- The valuation of `TauCeti.Place.ofValuationSubring` is the adic valuation of the maximal
 ideal of the subring. -/
@@ -315,28 +337,24 @@ theorem valuation_ofValuationSubring (hF : IsFunctionField k F)
     (hk : ∀ c : k, algebraMap k F c ∈ A) (hA : A ≠ ⊤) :
     (ofValuationSubring hF hk hA).valuation =
       let _ := isDiscreteValuationRing_of_isFunctionField hF hk hA
-      (IsDiscreteValuationRing.maximalIdeal A).valuation F := by
-  let _ := isDiscreteValuationRing_of_isFunctionField hF hk hA
-  -- Tactic `rfl`, not the term: the body of `ofValuationSubring` is not `@[expose]`d, so the
-  -- projection is only reducible here, inside the module that defines it.
-  rfl
+      (IsDiscreteValuationRing.maximalIdeal A).valuation F :=
+  haveI := isDiscreteValuationRing_of_isFunctionField hF hk hA
+  valuation_ofIsDiscreteValuationRing hk
 
 /-- The valuation ring of `TauCeti.Place.ofValuationSubring` is the subring one started from. -/
 @[simp]
 theorem integers_ofValuationSubring (hF : IsFunctionField k F)
     (hk : ∀ c : k, algebraMap k F c ∈ A) (hA : A ≠ ⊤) :
-    (ofValuationSubring hF hk hA).integers = A := by
-  have := isDiscreteValuationRing_of_isFunctionField hF hk hA
-  refine ValuationSubring.ext _ _ fun z ↦ ?_
-  rw [mem_integers_iff, valuation_ofValuationSubring, ← Valuation.mem_valuationSubring_iff,
-    valuationSubring_valuation_maximalIdeal A]
+    (ofValuationSubring hF hk hA).integers = A :=
+  haveI := isDiscreteValuationRing_of_isFunctionField hF hk hA
+  integers_ofIsDiscreteValuationRing hk
 
 /-- **Stichtenoth, Theorem 1.1.13.** A proper valuation subring of an algebraic function field
 containing the constants is the valuation ring of exactly one place. -/
 theorem existsUnique_integers_eq (hF : IsFunctionField k F) (hk : ∀ c : k, algebraMap k F c ∈ A)
     (hA : A ≠ ⊤) : ∃! P : Place k F, P.integers = A :=
-  ⟨ofValuationSubring hF hk hA, integers_ofValuationSubring hF hk hA, fun _ h ↦
-    integers_injective (h.trans (integers_ofValuationSubring hF hk hA).symm)⟩
+  haveI := isDiscreteValuationRing_of_isFunctionField hF hk hA
+  existsUnique_integers_eq_of_isDiscreteValuationRing hk
 
 /-- **Dichotomy for places over an algebraic function field.** Let `F' / K` lie over a function
 field `F / k`. Every place `Q'` of `F' / K` is either trivial on `F` or contracts to the valuation

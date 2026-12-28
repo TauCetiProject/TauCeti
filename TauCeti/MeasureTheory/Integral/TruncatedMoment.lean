@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import TauCeti.Data.Real.Truncation
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -34,6 +35,8 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 
 ## Main results
 
+* `MeasureTheory.Measure.integral_sq_truncate`: the truncated second moment is the second moment of
+  the truncation `Real.truncate x`.
 * `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: for `μ`
   finite on compacts, the truncated second moment is nondecreasing and increases to the second
   moment `∫⁻ y² dμ`.
@@ -146,6 +149,13 @@ variable {μ : Measure ℝ}
 theorem truncSecondMoment_def (μ : Measure ℝ) (x : ℝ) :
     truncSecondMoment μ x = ∫ y in Icc (-x) x, y ^ 2 ∂μ :=
   (rfl)
+
+/-- The second moment of the truncation `y 1{|y| ≤ x}` is the truncated second moment at `x`. -/
+theorem _root_.MeasureTheory.Measure.integral_sq_truncate (μ : Measure ℝ) (x : ℝ) :
+    ∫ y, Real.truncate x y ^ 2 ∂μ = truncSecondMoment μ x := by
+  rw [truncSecondMoment_def, ← integral_indicator measurableSet_Icc]
+  congr 1 with y
+  by_cases hy : y ∈ Icc (-x) x <;> simp [Real.truncate_def, hy]
 
 /-- The truncated second moment vanishes at negative levels, where the window is empty. -/
 @[simp]

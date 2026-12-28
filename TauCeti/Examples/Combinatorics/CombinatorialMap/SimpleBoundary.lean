@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.ContourMap
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
+import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
 * The path of two edges has one face, of degree `4`, which visits the middle vertex twice: its
   boundary is not simple.
 * A loop around an edge with a free end is a triangulation of the `1`-gon with one inner vertex.
-* The triangle has no inner vertex, three edges and one face besides the hole.
+* The triangle has no inner vertex, three edges and one face besides the hole. The submap on the two
+  edges at a vertex is the path of two edges: the first return of the rotation to their darts
+  exchanges the two darts at this vertex and fixes the other two darts.
 * Two disjoint triangles, one of whose four faces is the hole, satisfy the definition with `m = 3`
   and three inner vertices, but have `6` edges and not `2 m + 3 p - 3 = 12`: the count of edges
   needs planarity.
@@ -101,6 +104,36 @@ example : (triangle.boundaryVertices (triangle.faceOf 0))ᶜ.ncard = 0 ∧ trian
   have hF := isSimpleBoundaryTriangulation_triangle.faceCount_add_one isPlanar_triangle
   rw [Nat.card_fin] at hE
   omega
+
+-- The vertex of the dart `0` has the darts `0` and `5`, and its two neighbours have the darts `1`,
+-- `2` and `3`, `4`. In the submap on the darts of the edges `{0, 1}` and `{4, 5}`, the rotation
+-- exchanges `0` and `5` and fixes `1` and `4`.
+example (h : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ)
+    (d : ({2, 3}ᶜ : Set (Fin 6))) :
+    ((triangle.toLocallyFiniteMap.submap {2, 3}ᶜ h).σ d : Fin 6) = swap 0 5 (d : Fin 6) := by
+  have hσ : triangle.σ = swap 0 5 * swap 1 2 * swap 3 4 := by
+    rw [triangle, ofFacePerm_σ]
+    decide
+  rw [LocallyFiniteMap.coe_submap_σ_apply, toCombinatorialMap_toLocallyFiniteMap, hσ]
+  have hinj := (swap 0 5 * swap 1 2 * swap 3 4 : Perm (Fin 6)).injective
+  have hd : (d : Fin 6) = 0 ∨ (d : Fin 6) = 5 ∨ (d : Fin 6) = 1 ∨ (d : Fin 6) = 4 := by
+    have := d.property
+    generalize (d : Fin 6) = x at this
+    revert x
+    decide
+  rcases hd with h | h | h | h <;> rw [h]
+  · exact (inducedMap_of_apply_mem (by decide)).trans (by decide)
+  · exact (inducedMap_of_apply_mem (by decide)).trans (by decide)
+  -- The rotation sends `1` to `2` and `4` to `3`, which are dropped, and then comes back.
+  · exact (hinj.inducedMap_compl_pair_of_apply_eq (by decide) (by decide)).trans (by decide)
+  · rw [Set.pair_comm]
+    exact (hinj.inducedMap_compl_pair_of_apply_eq (by decide) (by decide)).trans (by decide)
+
+-- The darts of these two edges are closed under the edge involution, as the submap requires.
+example : Set.MapsTo triangle.toLocallyFiniteMap.α {2, 3}ᶜ {2, 3}ᶜ := by
+  rw [toCombinatorialMap_toLocallyFiniteMap, triangle, ofFacePerm_α]
+  unfold Set.MapsTo
+  decide
 
 /-! ### Two disjoint triangles -/
 

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Cast
 public import Mathlib.Order.Interval.Set.Defs
 
 /-!
-# Order properties of integer casts
+# Order properties of natural and integer casts
 
 In an ordered additive group with one and `0 ≤ 1`, the integer cast is monotone
 (`Int.cast_mono`) and additive, so it bundles as an order-preserving additive monoid
@@ -20,6 +20,9 @@ along a map `K →+o L` read integer data in `R`, for example in `ℚ` or `ℝ`.
 In a strict ordered ring, translation by a multiple of `n` never moves a point from one interval
 `(a, a + 1)` to another with `a < n`: for naturals `a, b < n` and an integer `m`, `x ∈ (a, a + 1)`
 and `x + n m ∈ (b, b + 1)` force `a = b` (`Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo`).
+
+For `k ≥ 1` and `x ≥ 0`, the cast of the truncated difference `n + 1 - k`, multiplied by `x`, is
+within `k x` of `n x` (`Nat.abs_cast_add_one_sub_mul_sub_le`).
 -/
 
 public section
@@ -61,3 +64,16 @@ theorem Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo {n a b : ℕ} (ha : a < n) (hb : b 
   omega
 
 end StrictOrderedRing
+
+/-- For `k ≥ 1` and `x ≥ 0`, replacing `n x` by `(n + 1 - k) x`, with truncated subtraction, changes
+the distance to `c` by at most `k x`. -/
+theorem Nat.abs_cast_add_one_sub_mul_sub_le {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n k : ℕ} (hk : 1 ≤ k) {x : R} (hx : 0 ≤ x) (c : R) :
+    |((n + 1 - k : ℕ) : R) * x - c| ≤ |n * x - c| + k * x := by
+  have h1 : ((n + 1 - k : ℕ) : R) ≤ n := by exact_mod_cast (by omega : n + 1 - k ≤ n)
+  have h2 : (n : R) - (n + 1 - k : ℕ) ≤ k :=
+    sub_le_iff_le_add'.2 (by exact_mod_cast (by omega : n ≤ n + 1 - k + k))
+  refine (abs_sub_le _ (n * x) _).trans ?_
+  rw [add_comm, abs_sub_comm _ (n * x), ← sub_mul,
+    abs_of_nonneg (mul_nonneg (sub_nonneg.2 h1) hx)]
+  gcongr

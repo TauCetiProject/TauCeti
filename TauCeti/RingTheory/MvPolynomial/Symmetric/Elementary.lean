@@ -54,7 +54,8 @@ product in elementary symmetric polynomials.
   permuting the variables fixes the multiset of all variables, and setting the last of `d + 1`
   variables to zero turns it into that of the first `d` variables and a zero.
 * `Multiset.esymm_map`: elementary symmetric functions commute with ring homomorphisms.
-* `Multiset.esymm_map_mul`: multiplying a multiset by `a` multiplies `eₙ` by `aⁿ`.
+* `Multiset.esymm_map_mul`: multiplying a multiset by `a` multiplies `eₙ` by `aⁿ`, and
+  `Multiset.esymm_replicate`: those of `n` copies of `a` are `(n choose j) aʲ`.
 * `Multiset.map_esymm_map_prod_powersetCard`, `Multiset.esymm_map_prod_powersetCard_cons_zero`:
   `eₙ` of the products of the `m`-element submultisets of `s` commutes with ring homomorphisms
   and does not change when a zero is adjoined to `s`.
@@ -127,7 +128,6 @@ theorem Multiset.esymm_cons_zero {R : Type*} [CommSemiring R] (s : Multiset R) (
 
 /-- The positive-degree elementary symmetric functions of `n` zeros vanish:
 `e_{j+1}(0, …, 0) = 0`. -/
-@[simp]
 theorem Multiset.esymm_replicate_zero {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (0 : R)).esymm (j + 1) = 0 := by
   induction n with
@@ -157,7 +157,6 @@ theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [Decidab
 
 /-- The elementary symmetric functions of `n` ones are the binomial coefficients:
 `eⱼ(1, …, 1) = (n choose j)`. -/
-@[simp]
 theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (1 : R)).esymm j = n.choose j := by
   classical
@@ -203,6 +202,14 @@ function by `aⁿ`: `e_n(a s) = aⁿ e_n(s)`. -/
 theorem Multiset.esymm_map_mul {R : Type*} [CommSemiring R] (a : R) (s : Multiset R) (n : ℕ) :
     (s.map (a * ·)).esymm n = a ^ n * s.esymm n := by
   simpa only [smul_eq_mul] using (Multiset.pow_smul_esymm a n s).symm
+
+/-- The elementary symmetric functions of `n` copies of `a` are binomial multiples of powers of
+`a`: `eⱼ(a, …, a) = (n choose j) aʲ`. -/
+@[simp]
+theorem Multiset.esymm_replicate {R : Type*} [CommSemiring R] (n j : ℕ) (a : R) :
+    (Multiset.replicate n a).esymm j = n.choose j * a ^ j := by
+  rw [← mul_one a, ← Multiset.map_replicate (a * ·), Multiset.esymm_map_mul,
+    Multiset.esymm_replicate_one, mul_one, mul_comm]
 
 /-- The `n`th elementary symmetric function of the products of the `m`-element submultisets of `s`
 commutes with ring homomorphisms. -/

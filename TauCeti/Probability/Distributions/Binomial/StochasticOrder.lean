@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
 public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.Data.Nat.Choose.Ratio
+import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
+import TauCeti.Probability.Distributions.Poisson.ConvolutionPower
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.Probability.StochasticOrder.Convolution
 
 /-!
 # Stochastic comparison of binomial laws
@@ -32,6 +36,11 @@ resulting joint comparison allows both parameters to vary.
 `TauCeti.likelihoodRatioLE_map_cast_binomial` gives the stronger likelihood ratio comparison
 when both parameters increase.
 
+A binomial law is also compared with a Poisson law: `Bin(n, p)` is below the Poisson law of mean
+`n r` as soon as `e^(-r) ≤ 1 - p`
+(`TauCeti.Probability.stochasticLE_binomial_poissonMeasure`), by comparing each trial with an
+independent Poisson variable of mean `r`.
+
 ## References
 
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Chapter 1.
@@ -44,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped unitInterval
+open scoped NNReal unitInterval
 
 namespace TauCeti.Probability
 
@@ -109,6 +118,33 @@ including the zero-trial and deterministic-probability boundaries. -/
 theorem stochasticLE_binomial {n m : ℕ} {p q : I} (hnm : n ≤ m) (hpq : p ≤ q) :
     StochasticLE Bin(n, p) Bin(m, q) :=
   (stochasticLE_binomial_of_le_trials hnm p).trans (stochasticLE_binomial_of_le_prob m hpq)
+
+/-- **Domination of a binomial law by a Poisson law.** If `e^(-r) ≤ 1 - p`, that is, if a Poisson
+variable of mean `r` is positive with probability at least `p`, then `Bin(n, p)` is below the
+Poisson law of mean `n r` in the usual stochastic order. -/
+theorem stochasticLE_binomial_poissonMeasure (n : ℕ) {p : I} {r : ℝ≥0}
+    (h : Real.exp (-r) ≤ 1 - p) : StochasticLE Bin(n, p) (poissonMeasure (n * r)) := by
+  -- It is enough to treat one trial.
+  suffices h1 : StochasticLE (bernoulliMeasure (1 : ℕ) 0 p) (poissonMeasure r) by
+    simpa only [bernoulliMeasure_convolutionPower, poissonMeasure_convolutionPower] using
+      h1.convolutionPower n
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  by_cases h0 : 0 ∈ s
+  · obtain rfl : s = univ := eq_univ_of_forall fun k ↦ hu (Nat.zero_le k) h0
+    simp
+  by_cases h1 : 1 ∈ s
+  · -- The set `s` consists of the positive integers.
+    obtain rfl : s = {0}ᶜ := by
+      ext k
+      simp only [mem_compl_iff, mem_singleton_iff]
+      exact ⟨fun hk hk0 ↦ h0 (hk0 ▸ hk), fun hk ↦ hu (Nat.one_le_iff_ne_zero.2 hk) h1⟩
+    rw [← ofReal_measureReal, ← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [bernoulliMeasure_real_apply_of_mem_of_notMem p hs h1 h0,
+      probReal_compl_eq_one_sub (by simp), poissonMeasure_real_singleton_zero]
+    linarith
+  · rw [bernoulliMeasure_apply_of_notMem_of_notMem p hs h1 h0]
+    exact zero_le
 
 /-- Increasing both binomial parameters decreases the cdf, including the zero-trial and
 deterministic-probability boundaries. -/
