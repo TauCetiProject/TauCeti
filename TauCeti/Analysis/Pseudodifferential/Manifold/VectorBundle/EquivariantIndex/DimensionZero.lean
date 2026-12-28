@@ -29,9 +29,9 @@ cancels in `[ker P] - [coker P]`.
 The equivariant index is therefore multiplicative for external products over manifolds `M₁` and
 `M₂` of dimension `0`, with no condition on the operator over the product. Let `P : Γ(E₀) → Γ(E₁)`
 be a `G`-equivariant operator over `M₁` and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one over `M₂`,
-for compact groups `G` and `H` whose representations on the `L²` sections of all bundles involved
-are strongly continuous, as they are for smooth actions of Lie groups. Every `G × H`-equivariant
-operator `R` from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over `M₁ × M₂` has
+for compact groups `G` and `H` whose representations on the `L²` sections of `E₀`, `E₁`, `F₀` and
+`F₁` are strongly continuous, as they are for smooth actions of Lie groups. Every
+`G × H`-equivariant operator `R` from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over `M₁ × M₂` has
 `ind_{G × H} R = ind_G P ⊠ ind_H Q`. Indeed the even-to-odd block
 `[[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]`, for the formal adjoints `P'` and `Q'`, acts between the
 same two representations as `R` and has equivariant index `ind_G P ⊠ ind_H Q`
@@ -295,15 +295,17 @@ private theorem of_sub_of_eq_contRepRingExternalTensor [Finite M₁] [Finite M�
     (hψe : ∀ x, ∑ i, (ee i).cutoffPullback (hee i) (ψe i) 1 x = 1)
     (hρψe : ∀ i, ∀ z ∈ tsupport (ψe i), ρe i ((ee i).symm z) = 1)
     (hρe : ∀ i, tsupport (ρe i) ⊆ (te i).baseSet)
-    (be : Module.Basis κe ℂ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁))
-    (hc : ∀ f, Continuous fun g ↦ ((Φ₀.externalTensor Ψ₀).hermitianSum
-      (Φ₁.externalTensor Ψ₁)).lpSectionRepresentation
-        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f)
-    (hc' : ∀ f, Continuous fun g ↦ ((Φ₁.externalTensor Ψ₀).hermitianSum
-      (Φ₀.externalTensor Ψ₁)).lpSectionRepresentation
-        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f) :
-    SplitK0.of (ContFDRep.ofContRepresentation _ (continuous_clm_apply.2 hc)) -
-        SplitK0.of (ContFDRep.ofContRepresentation _ (continuous_clm_apply.2 hc')) =
+    (be : Module.Basis κe ℂ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)) :
+    SplitK0.of (ContFDRep.ofContRepresentation _ (continuous_clm_apply.2
+        ((Φ₀.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+          (IndependentProd.measurePreserving_smul hμG hνH) (Φ₁.externalTensor Ψ₁)
+          (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₀ hcF₀)
+          (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₁ hcF₁)))) -
+        SplitK0.of (ContFDRep.ofContRepresentation _ (continuous_clm_apply.2
+          ((Φ₁.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+            (IndependentProd.measurePreserving_smul hμG hνH) (Φ₀.externalTensor Ψ₁)
+            (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₁ hcF₀)
+            (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₀ hcF₁)))) =
       contRepRingExternalTensor ℂ G H
         (sectionChartSobolevEquivariantIndex hμ he₀ ψ₀ t₀ ρ₀ hρ₀ b₀ hψ₀ hρψ₀ he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ hψ₁
           hρψ₁ zero_le_one Φ₀ Φ₁ hμG hP hPe hΦ₀ hPG hcE₀ hcE₁)
@@ -311,6 +313,14 @@ private theorem of_sub_of_eq_contRepRingExternalTensor [Finite M₁] [Finite M�
           ρ₁' hρ₁' b₁' hψ₁' hρψ₁' zero_le_one Ψ₀ Ψ₁ hνH hQ hQe hΨ₀ hQH hcF₀ hcF₁) := by
   borelize (G × H)
   have : Fintype κe := FiniteDimensional.fintypeBasisIndex be
+  have hc := (Φ₀.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+      (IndependentProd.measurePreserving_smul hμG hνH) (Φ₁.externalTensor Ψ₁)
+      (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₀ hcF₀)
+      (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₁ hcF₁)
+  have hc' := (Φ₁.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+      (IndependentProd.measurePreserving_smul hμG hνH) (Φ₀.externalTensor Ψ₁)
+      (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₁ hcF₀)
+      (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₀ hcF₁)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
   let _ := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
@@ -361,9 +371,9 @@ namespace IsSectionClassicalElliptic
 and `H` act on compact manifolds `M₁` and `M₂` of dimension `0`, preserving finite measures `μ` and
 `ν` with positive densities, and by fibrewise linear isometries on Hermitian bundles `E₀`, `E₁` over
 `M₁` and `F₀`, `F₁` over `M₂`. Assume that the representations of `G` on `L²(E₀, μ)` and
-`L²(E₁, μ)`, of `H` on `L²(F₀, ν)` and `L²(F₁, ν)`, and of `G × H` on the `L²` sections of
-`E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` and `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` are strongly continuous. Let `P : Γ(E₀) → Γ(E₁)` be a
-`G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant operator, of any orders `≥ 0`. Then every
+`L²(E₁, μ)`, and of `H` on `L²(F₀, ν)` and `L²(F₁, ν)`, are strongly continuous. Let
+`P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant operator, of
+any orders `≥ 0`. Then every
 `G × H`-equivariant operator
 
 `R : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
@@ -378,12 +388,6 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
     (hcE₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμG 2 g f)
     (hcF₀ : ∀ f, Continuous fun h ↦ Ψ₀.lpSectionRepresentation hνH 2 h f)
     (hcF₁ : ∀ f, Continuous fun h ↦ Ψ₁.lpSectionRepresentation hνH 2 h f)
-    (hc : ∀ f, Continuous fun g ↦ ((Φ₀.externalTensor Ψ₀).hermitianSum
-      (Φ₁.externalTensor Ψ₁)).lpSectionRepresentation
-        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f)
-    (hc' : ∀ f, Continuous fun g ↦ ((Φ₁.externalTensor Ψ₀).hermitianSum
-      (Φ₀.externalTensor Ψ₁)).lpSectionRepresentation
-        (IndependentProd.measurePreserving_smul hμG hνH) 2 g f)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m₁)
     (hPe : IsSectionClassicalElliptic m₁ P)
     (hΦ₀ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯),
@@ -419,7 +423,15 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
     sectionChartSobolevEquivariantIndex (hμ.prod hν) hee ψe te ρe hρe be hψe hρψe hed ψd td ρd hρd
         bd hψd hρψd hm ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁))
         ((Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁))
-        (IndependentProd.measurePreserving_smul hμG hνH) hR hRe hΦΨ hRG hc hc' =
+        (IndependentProd.measurePreserving_smul hμG hνH) hR hRe hΦΨ hRG
+        ((Φ₀.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+          (IndependentProd.measurePreserving_smul hμG hνH) (Φ₁.externalTensor Ψ₁)
+          (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₀ hcF₀)
+          (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₁ hcF₁))
+        ((Φ₁.externalTensor Ψ₀).continuous_lpSectionRepresentation_hermitianSum_apply
+          (IndependentProd.measurePreserving_smul hμG hνH) (Φ₀.externalTensor Ψ₁)
+          (Φ₁.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₀ hcE₁ hcF₀)
+          (Φ₀.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Ψ₁ hcE₀ hcF₁)) =
       contRepRingExternalTensor ℂ G H
         (sectionChartSobolevEquivariantIndex hμ he₀ ψ₀ t₀ ρ₀ hρ₀ b₀ hψ₀ hρψ₀ he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ hψ₁
           hρψ₁ hm₁ Φ₀ Φ₁ hμG hP hPe hΦ₀ hPG hcE₀ hcE₁)
@@ -446,7 +458,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_
     exact isSectionClassicalElliptic_iff.2 isSectionClassicalEllipticAt_of_subsingleton
   exact (sectionChartSobolevEquivariantIndex_eq_sub_of_finiteDimensional ..).trans <|
     (of_sub_of_eq_contRepRingExternalTensor hcE₀ hcE₁ hcF₀ hcF₁ hP₁ hP₁e hΦ₀ hPG hQ₁ hQ₁e hΨ₀ hQH
-      hψe hρψe hρe be hc hc').trans <| congrArg₂ (fun a b ↦ contRepRingExternalTensor ℂ G H a b)
+      hψe hρψe hρe be).trans <| congrArg₂ (fun a b ↦ contRepRingExternalTensor ℂ G H a b)
         (sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn := hn₁) ..)
         (sectionChartSobolevEquivariantIndex_eq_of_dim_eq_zero (hn := hn₂) ..)
 
