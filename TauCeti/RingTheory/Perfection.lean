@@ -232,6 +232,15 @@ instance isReduced [CharP O p] [IsReduced O] : IsReduced (ModP O p) :=
     (RingEquiv.ofBijective _ (mk_bijective (CharP.cast_eq_zero O p))).symm
     (RingEquiv.injective _)
 
+/-- Modulo `p`, the `p`-th power of `∑ bᵢ (e - 1)ⁱ` with natural `bᵢ` is `∑ bᵢ (e ^ p - 1)ⁱ`. -/
+theorem mk_sum_sub_one_pow_pow (p : ℕ) [Fact p.Prime] [Fact ¬IsUnit (p : O)] (e : O)
+    (d : ℕ) (b : ℕ → ℕ) :
+    (Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i) : ModP O p) ^ p
+      = Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e ^ p - 1) ^ i) := by
+  rw [← frobenius_def]
+  simp only [map_sum, map_mul, map_pow, map_natCast, map_sub, map_one]
+  simp only [frobenius_def]
+
 end ModP
 
 namespace PreTilt
