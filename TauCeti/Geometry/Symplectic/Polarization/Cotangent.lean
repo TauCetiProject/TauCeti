@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Polarization.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback
 import TauCeti.Geometry.Manifold.Distribution.Kernel
 import TauCeti.Geometry.Manifold.Distribution.Submersion
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Vertical
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
@@ -44,6 +46,12 @@ polarized sections are exactly the functions constant on the fibres:
 
 So the quantum states of the vertical polarization of `T*M`, before any half-density correction,
 are the functions on the configuration space `M`. Nothing depends on the value of `ℏ`.
+
+The same holds with coefficients in the pullback `π *ᵖ W` of any real vector bundle `W` on `M` with
+the pullback of a connection: for `n ≠ 0`, the polarized `Cⁿ` sections of `π *ᵖ W` are exactly the
+pullbacks of `Cⁿ` sections of `W`, whatever the connection on `W`
+(`TauCeti.CotangentBundle.isPolarizedSection_pullback_iff_exists_contMDiff`). The half-density
+bundle of `M` is the case used in `TauCeti.Geometry.Symplectic.Polarization.HalfDensity`.
 
 ## References
 
@@ -167,6 +175,41 @@ theorem isPolarizedSection_iff_exists_contMDiff_comp_proj (ℏ : ℝ)
   · exact hs.comp ((Bundle.contMDiff_zeroSection (n := ∞) _ _).of_le (by exact_mod_cast le_top))
   · rintro ⟨φ, -, rfl⟩
     exact (isPolarizedSection_iff_exists_comp_proj ℏ hs').2 ⟨φ, rfl⟩
+
+section Coefficients
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {W : M → Type*} [TopologicalSpace (TotalSpace F W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle F W] [VectorBundle ℝ F W]
+  [ContMDiffVectorBundle 1 F W I]
+
+/-- **Polarized sections of a bundle pulled back from the base.** Let `W` be a vector bundle on `M`
+with a connection `∇`, and let `n ≠ 0`. A `Cⁿ` section `σ` of the pullback `π *ᵖ W` to `T*M` is
+polarized for the pullback connection `π^*∇` along the vertical polarization exactly when it is the
+pullback of a `Cⁿ` section of `W`. In particular the condition does not depend on `∇`. -/
+theorem isPolarizedSection_pullback_iff_exists_contMDiff (cov : CovariantDerivative I F W)
+    {n : ℕ∞ω} (hn : n ≠ 0) {σ : ∀ z : CotangentBundle I M, W z.proj}
+    (hσ : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F)) n
+      (fun z : CotangentBundle I M ↦ TotalSpace.mk' F z.proj (σ z))) :
+    (cov.pullback (J := I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+        (⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
+          C(CotangentBundle I M, M))).IsPolarizedSection
+        (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+          (TotalSpace.proj : CotangentBundle I M → M) z).ker) σ ↔
+      ∃ s : ∀ x, W x, ContMDiff I (I.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+        σ = fun z : CotangentBundle I M ↦ s z.proj := by
+  -- For a smooth distribution the condition is pointwise, and `π^*∇` differentiates along `π`.
+  refine (CovariantDerivative.isPolarizedSection_iff_forall_mem
+    isRealPolarization_ker_mfderiv_proj.isContMDiffDistribution).trans
+      (Iff.trans (forall_congr' fun z ↦ forall₂_congr fun v _ ↦ ?_)
+        (cov.forall_alongMap_proj_eq_zero_iff_exists_contMDiff hn hσ))
+  -- The fibre `(π *ᵖ W) z` is `W z.proj` by definition of the pullback.
+  exact Iff.of_eq (congrArg (fun L : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z →L[ℝ] W z.proj ↦
+    L v = 0) (cov.pullback_apply (J := I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ : C(CotangentBundle I M, M)) σ z))
+
+end Coefficients
 
 end Polarization
 
