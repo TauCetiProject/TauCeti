@@ -12,7 +12,10 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.CategoryTheory.MorphismProperty.Limits
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
@@ -51,7 +54,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits DerivedCategory
+open CategoryTheory Limits DerivedCategory MorphismProperty
 
 universe w' w v u
 
@@ -77,20 +80,9 @@ instance : PreservesColimitsOfShape (Discrete J) (Q : CochainComplex C ℤ ⥤ D
   have := (TauCeti.kInjectiveReplacementAdjunction C).leftAdjoint_preservesColimits
   preservesColimitsOfShape_of_natIso (quotientCompQhIso C)
 
-/-- The coproduct of the objects `F j` placed in degree `n` is the coproduct of the `F j`, placed in
-degree `n`. -/
-private lemma isIso_sigmaDesc_singleFunctor_map_ι (F : Discrete J ⥤ C) (n : ℤ) :
-    IsIso (Sigma.desc fun j ↦ (singleFunctor C n).map (colimit.ι F ⟨j⟩)) := by
-  have : PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
-    preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
-  let c : Cocone (F ⋙ singleFunctor C n) :=
-    ⟨_, Discrete.natTrans fun j ↦ Sigma.ι (fun j ↦ (singleFunctor C n).obj (F.obj ⟨j⟩)) j.as⟩
-  let h := isColimitOfPreserves (singleFunctor C n) (colimit.isColimit F)
-  refine ⟨h.desc c, Sigma.hom_ext _ _ fun j ↦ ?_, h.hom_ext fun ⟨j⟩ ↦ ?_⟩
-  · rw [Sigma.ι_comp_desc_assoc, Category.comp_id]
-    exact h.fac c ⟨j⟩
-  · rw [h.fac_assoc]
-    exact (Sigma.ι_comp_desc _ _).trans (Category.comp_id _).symm
+/-- Placing objects in degree `n` preserves coproducts. -/
+instance (n : ℤ) : PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
+  preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
 
 omit [HasDerivedCategory.{w} C] in
 variable (C J) in
@@ -100,38 +92,37 @@ theorem _root_.TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete
   have := HasDerivedCategory.standard C
   suffices (colim (J := Discrete J) (C := C)).PreservesMonomorphisms from
     hasExactColimitsOfShape_of_preservesMono C (Discrete J)
-  refine ⟨fun {F G} f _ ↦ ?_⟩
-  let S (j : J) : ShortComplex C := ShortComplex.mk (f.app ⟨j⟩) _ (cokernel.condition _)
-  have hS (j : J) : (S j).ShortExact :=
-    { exact := ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
-      mono_f := (NatTrans.mono_iff_mono_app f).1 ‹_› ⟨j⟩
-      epi_g := inferInstanceAs (Epi (cokernel.π _)) }
-  -- The third object of the coproduct of the triangles is `∐ Zⱼ` placed in degree zero.
-  let T := Pretriangulated.coproductTriangle fun j ↦ (hS j).singleTriangle
-  have hT : T ∈ distTriang _ :=
-    Pretriangulated.coproductTriangle_distinguished fun j ↦ (hS j).singleTriangle_distinguished
-  have hZ : IsZero ((homologyFunctor C (-1)).obj T.obj₃) :=
-    (isZero_homologyFunctor_obj_singleFunctor_obj _ (by decide)).of_iso
-      ((homologyFunctor C (-1)).mapIso (@asIso _ _ _ _ _
-        (isIso_sigmaDesc_singleFunctor_map_ι (Discrete.functor fun j ↦ (S j).X₃) 0)))
-  have : Mono ((homologyFunctor C 0).map
-      (Limits.Sigma.map fun j ↦ (singleFunctor C 0).map (f.app ⟨j⟩))) :=
-    (HomologySequence.mono_homologyMap_mor₁_iff T hT (-1) 0).2 (hZ.eq_of_src _ _)
-  -- Its first morphism is `colim.map f` placed in degree zero.
-  have := isIso_sigmaDesc_singleFunctor_map_ι F 0
-  have := isIso_sigmaDesc_singleFunctor_map_ι G 0
-  have h : (Limits.Sigma.map fun j ↦ (singleFunctor C 0).map (f.app ⟨j⟩)) ≫
-      Sigma.desc (fun j ↦ (singleFunctor C 0).map (colimit.ι G ⟨j⟩)) =
-      Sigma.desc (fun j ↦ (singleFunctor C 0).map (colimit.ι F ⟨j⟩)) ≫
-        (singleFunctor C 0).map (colim.map f) :=
-    Sigma.hom_ext _ _ fun j ↦ by simp [← Functor.map_comp]
-  have : Mono ((singleFunctor C 0 ⋙ homologyFunctor C 0).map (colim.map f)) := by
-    rw [Functor.comp_map, ← (IsIso.inv_comp_eq _).2 h, Functor.map_comp, Functor.map_comp]
+  have : (monomorphisms C).IsStableUnderCoproductsOfShape J := by
+    refine MorphismProperty.IsStableUnderCoproductsOfShape.mk (monomorphisms C) J ?_
+    intro X Y _ _ f hf
+    let S (j : J) : ShortComplex C := ShortComplex.mk (f j) _ (cokernel.condition _)
+    have hS (j : J) : (S j).ShortExact :=
+      { exact := ShortComplex.exact_cokernel _
+        mono_f := hf j
+        epi_g := inferInstanceAs (Epi (cokernel.π _)) }
+    -- The third object of the coproduct of the triangles is `∐ Zⱼ` placed in degree zero.
+    let T := Pretriangulated.coproductTriangle fun j ↦ (hS j).singleTriangle
+    have hT : T ∈ distTriang _ :=
+      Pretriangulated.coproductTriangle_distinguished fun j ↦ (hS j).singleTriangle_distinguished
+    have hZ : IsZero ((homologyFunctor C (-1)).obj T.obj₃) :=
+      (isZero_homologyFunctor_obj_singleFunctor_obj _ (by decide)).of_iso
+        ((homologyFunctor C (-1)).mapIso
+          (asIso (sigmaComparison (singleFunctor C 0) fun j ↦ (S j).X₃)))
+    have : Mono ((homologyFunctor C 0).map
+        (Limits.Sigma.map fun j ↦ (singleFunctor C 0).map (f j))) :=
+      (HomologySequence.mono_homologyMap_mor₁_iff T hT (-1) 0).2 (hZ.eq_of_src _ _)
+    -- Its first morphism is the coproduct map placed in degree zero.
+    have h := TauCeti.sigmaComparison_map_sigmaMap (singleFunctor C 0) f
+    have : Mono ((singleFunctor C 0 ⋙ homologyFunctor C 0).map (Limits.Sigma.map f)) := by
+      rw [Functor.comp_map, ← (IsIso.inv_comp_eq _).2 h.symm, Functor.map_comp, Functor.map_comp]
+      infer_instance
+    have h' := NatIso.naturality_1 (singleFunctorCompHomologyFunctorIso C 0) (Limits.Sigma.map f)
+    rw [Functor.id_map] at h'
+    rw [← h']
     infer_instance
-  have h' := NatIso.naturality_1 (singleFunctorCompHomologyFunctorIso C 0) (colim.map f)
-  rw [Functor.id_map] at h'
-  rw [← h']
-  infer_instance
+  refine ⟨fun {F G} f _ ↦ ?_⟩
+  exact MorphismProperty.colimMap (W := monomorphisms C) f fun j ↦
+    (NatTrans.mono_iff_mono_app f).1 ‹_› j
 
 /-- The homology functors of the derived category preserve coproducts. -/
 instance (n : ℤ) :

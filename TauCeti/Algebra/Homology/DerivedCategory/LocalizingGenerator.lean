@@ -35,7 +35,7 @@ identity on homology, and
 
 * `TauCeti.DerivedCategory.localizingClosure_map_singleFunctor_eq_top`: the statement above.
 * `CategoryTheory.ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top`: the case
-  of a small separating class `P`.
+  of an essentially small separating class `P`.
 
 ## References
 
@@ -147,16 +147,24 @@ end TauCeti.DerivedCategory
 namespace CategoryTheory.ObjectProperty.IsSeparating
 
 /-- Let `A` be an abelian category with small coproducts and K-injective resolutions, and let `P` be
-a small separating class of objects. Then the localizing closure of the objects of `P` in degree
-zero is the whole unbounded derived category. -/
-theorem localizingClosure_map_singleFunctor_eq_top [ObjectProperty.Small.{w} P]
+an essentially small separating class of objects. The localizing closure of these objects in
+degree zero is the whole unbounded derived category. -/
+theorem localizingClosure_map_singleFunctor_eq_top [ObjectProperty.EssentiallySmall.{w} P]
     (hP : P.IsSeparating) : (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
   have : LocallySmall.{w} A := locallySmall_of_faithful (singleFunctor A 0)
+  obtain ⟨Q, hsmall, hQP, hPQ⟩ := ObjectProperty.EssentiallySmall.exists_small_le.{w} P
+  have hQ : Q.IsSeparating := by
+    intro X Y f g h
+    apply hP f g
+    intro Z hZ k
+    obtain ⟨W, hW, ⟨e⟩⟩ := hPQ Z hZ
+    rw [← cancel_epi e.inv, ← Category.assoc, ← Category.assoc]
+    exact h W hW (e.inv ≫ k)
   refine TauCeti.DerivedCategory.localizingClosure_map_singleFunctor_eq_top fun X ↦ ?_
-  have := hasCoproductsOfShape_of_small.{w} A (CostructuredArrow P.ι X)
-  let e := equivShrink.{w} (CostructuredArrow P.ι X)
-  exact ⟨_, fun j ↦ P.coproductFromFamily X (e.symm j), Sigma.desc fun j ↦ (e.symm j).hom,
-    fun j ↦ (e.symm j).left.property,
-    (Sigma.epi_desc_reindex_iff e.symm _).2 (hP.epi_coproductFrom X)⟩
+  have := hasCoproductsOfShape_of_small.{w} A (CostructuredArrow Q.ι X)
+  let e := equivShrink.{w} (CostructuredArrow Q.ι X)
+  exact ⟨_, fun j ↦ Q.coproductFromFamily X (e.symm j), Sigma.desc fun j ↦ (e.symm j).hom,
+    fun j ↦ hQP _ (e.symm j).left.property,
+    (Sigma.epi_desc_reindex_iff e.symm _).2 (hQ.epi_coproductFrom X)⟩
 
 end CategoryTheory.ObjectProperty.IsSeparating

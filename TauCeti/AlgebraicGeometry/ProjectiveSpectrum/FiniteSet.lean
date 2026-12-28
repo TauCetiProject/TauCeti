@@ -61,6 +61,9 @@ group orbits in projective and quasi-projective quotients.
 * `AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt`:
   a Noetherian scheme of dimension below `n` mapping to `Proj` is covered by the preimages of `n`
   positive-degree homogeneous basic opens.
+* `AlgebraicGeometry.Scheme.Hom.exists_mem_fiberSubsetOpen_iSup_preimage_basicOpen`: for a
+  universally closed morphism, `n` such basic opens contain a Noetherian fibre of dimension below
+  `n`, hence all fibres over an open neighbourhood of its point.
 * `AlgebraicGeometry.Scheme.Hom.exists_finite_homogeneous_cover_of_finite_fibers`: finitely many
   pullbacks of same-degree homogeneous basic opens whose fibre-containment loci cover the base.
 
@@ -327,6 +330,26 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_to
       obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (Set.mem_univ z))
       exact TopologicalSpace.Opens.mem_iSup.mpr ⟨j.succ, by
         simpa only [Fin.cons_succ, Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply] using hj⟩
+
+/-- Let `p : X ⟶ S` be universally closed and `f : X ⟶ Proj 𝒜` any morphism. If the fibre of `p`
+over `s` is a Noetherian scheme of dimension below `n`, there are `n` homogeneous elements of
+positive degree such that the fibre over `s` lies in the union `U` of the preimages of their basic
+opens: `s` lies in the open `p.fiberSubsetOpen U` of points all of whose fibre lies in `U`, so `U`
+contains the preimage of an open neighbourhood of `s`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_mem_fiberSubsetOpen_iSup_preimage_basicOpen
+    {X S : Scheme} (p : X ⟶ S) [UniversallyClosed p] (f : X ⟶ Proj 𝒜) (s : S)
+    [TopologicalSpace.NoetherianSpace (p.fiber s)] {n : ℕ}
+    (hdim : topologicalKrullDim (p.fiber s) < n) :
+    ∃ a : Fin n → A, (∀ j, ∃ m > 0, a j ∈ 𝒜 m) ∧
+      s ∈ p.fiberSubsetOpen (⨆ j, f ⁻¹ᵁ Proj.basicOpen 𝒜 (a j)) := by
+  -- Cover the fibre itself, then transport the cover along the inclusion of the fibre.
+  obtain ⟨a, ha, hcov⟩ :=
+    (p.fiberι s ≫ f).exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt hdim
+  refine ⟨a, ha, (p.mem_fiberSubsetOpen _ s).mpr fun x hx ↦ ?_⟩
+  obtain ⟨y, rfl⟩ : x ∈ Set.range (p.fiberι s) := (p.range_fiberι s).symm ▸ hx
+  obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcov.ge (Set.mem_univ y))
+  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨j, by
+    simpa only [Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply] using hj⟩
 
 universe u v
 

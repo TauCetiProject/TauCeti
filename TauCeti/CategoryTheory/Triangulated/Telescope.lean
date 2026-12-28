@@ -7,17 +7,25 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Telescope
+public import Mathlib.CategoryTheory.Triangulated.Functor
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+
 import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
 import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
 /-!
-# Sequences with a trivial homotopy colimit
+# Sequential homotopy colimits
+
+For a triangulated functor preserving the coproduct of the stages,
+`CategoryTheory.Functor.exists_telescopeIso` compares a chosen sequential homotopy
+colimit with one for the image sequence. Only the coproduct of that image sequence
+is required in the target. The isomorphism respects all stage maps.
 
 Let `D₀ ⟶ D₁ ⟶ ⋯` be a sequence in a triangulated category with countable coproducts. Its homotopy
 colimit is the cone of the telescope map `∐ Dₙ ⟶ ∐ Dₙ`, so it is zero exactly when the telescope map
 is an isomorphism. Let `P` be a triangulated subcategory closed under countable coproducts that
-contains the cone of every step `Dₙ ⟶ Dₙ₊₁`. If the telescope map is an isomorphism, then `P`
+contains the cone of every step `Dₙ ⟶ Dₙ₊₁`. If the telescope map has a cone in `P`, then `P`
 contains `D₀`. This is the last step in proofs that a class of objects generates a triangulated
 category: one maps an object to a sequence that dies in the colimit.
 
@@ -27,11 +35,46 @@ category: one maps an object to a sequence that dies in the colimit.
 
 ## References
 
-* A. Neeman, *Triangulated categories*, Section 1.6, for homotopy colimits and the constant
-  sequence.
+* J. Lurie, *Higher Algebra*, Proposition 1.4.4.1 and its proof, p. 154.
+* Mathlib, `CategoryTheory.Pretriangulated.isoTriangleOfIso₁₂`.
+* A. Neeman, *Triangulated categories*, Section 1.6, for the constant sequence.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+open Limits Pretriangulated
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  (F : C ⥤ D) (X : ℕ ⥤ C) [HasCoproduct X.obj] [hX : HasCoproduct (X ⋙ F).obj]
+  [HasZeroObject C] [HasZeroObject D] [HasShift C ℤ] [HasShift D ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
+  [Pretriangulated C] [Pretriangulated D] [F.CommShift ℤ] [F.IsTriangulated]
+  [PreservesColimit (Discrete.functor X.obj) F]
+
+/-- The image of a sequential homotopy colimit is isomorphic to any chosen
+homotopy colimit of the image sequence, compatibly with all stage maps. -/
+theorem exists_telescopeIso {H : C} {p : ∐ X.obj ⟶ H} {δ : H ⟶ (∐ X.obj)⟦(1 : ℤ)⟧}
+    {K : D} {q : ∐ (X ⋙ F).obj ⟶ K} {ε : K ⟶ (∐ (X ⋙ F).obj)⟦(1 : ℤ)⟧}
+    (h : Triangle.mk X.telescopeMap p δ ∈ distTriang C)
+    (k : Triangle.mk (X ⋙ F).telescopeMap q ε ∈ distTriang D) :
+    ∃ e : K ≅ F.obj H, ∀ n, Sigma.ι (X ⋙ F).obj n ≫ q ≫ e.hom =
+      F.map (Sigma.ι X.obj n ≫ p) := by
+  let _ : HasCoproduct (fun n ↦ F.obj (X.obj n)) := hX
+  have hF := F.map_distinguished _ h
+  let c := asIso (sigmaComparison F X.obj)
+  let t := isoTriangleOfIso₁₂ _ _ k hF c c (telescopeMap_sigmaComparison F X)
+  refine ⟨Triangle.π₃.mapIso t, fun n ↦ ?_⟩
+  have hc : q ≫ t.hom.hom₃ = sigmaComparison F X.obj ≫ F.map p := by
+    simpa only [t, c, isoTriangleOfIso₁₂_hom_hom₂, asIso_hom, mapTriangle_obj,
+      Triangle.mk] using t.hom.comm₂
+  dsimp only [mapIso_hom, Triangle.π₃_map]
+  rw [hc]
+  dsimp only [Functor.comp]
+  simp
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.ObjectProperty
 

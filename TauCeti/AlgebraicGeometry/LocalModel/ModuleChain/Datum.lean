@@ -43,6 +43,9 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
 
 * `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` acts on `V` through
   `B`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
+* `TauCeti.ELDatum.Lattice.exists_pow_smul_le_of_mem_maximalIdeal`: over a discrete valuation ring
+  `O`, multiplication by a power of an element of the maximal ideal maps a given lattice into any
+  other one.
 
 ## References
 
@@ -94,6 +97,18 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
 /-- The units of `B` which normalize the order `O_B` of an EL datum. -/
 abbrev normalizer : Subgroup Bˣ :=
   (Subalgebra.toSubmodule D.order).conjStabilizer
+
+/-- A nonzero element of `O` is a unit of `B` which normalizes `O_B`. -/
+theorem exists_normalizer_eq_algebraMap [FaithfulSMul O K] {c : O} (hc : c ≠ 0) :
+    ∃ b : D.normalizer, ((b : Bˣ) : B) = algebraMap O B c := by
+  let b : Bˣ := Units.map (algebraMap K B).toMonoidHom
+    (Units.mk0 (algebraMap O K c)
+      ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective O K)).2 hc))
+  have hb : (b : B) = algebraMap O B c := (IsScalarTower.algebraMap_apply O K B c).symm
+  have hcomm (y : B) : Commute (b : B) y := hb ▸ Algebra.commutes c y
+  refine ⟨⟨b, Submodule.mem_conjStabilizer_iff.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩⟩, hb⟩
+  · simpa [(hcomm y).eq] using hy
+  · simpa [mul_assoc, ← (hcomm y).eq] using hy
 
 /-- The lattices of an EL datum, as a type. -/
 @[ext]
@@ -179,6 +194,34 @@ given lattice of the datum. -/
 theorem mem_order_iff [IsScalarTower K B V] [FaithfulSMul B V]
     (Λ : D.Lattice) {b : B} : b ∈ D.order ↔ ∀ v ∈ Λ.toSubmodule, b • v ∈ Λ.toSubmodule :=
   D.isMaximalOrder.mem_iff_forall_smul_mem Λ.toSubmodule fun _ ha _ hv ↦ Λ.smul_mem ha hv
+
+/-- An element of `O_B` which normalizes `O_B` maps every lattice into itself. -/
+theorem smul_le_self {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :
+    b • Λ ≤ Λ :=
+  smul_le_iff.2 fun _ hv ↦ Λ.smul_mem hb hv
+
+/-- An inclusion into `b Λ` is an inclusion of the translate by `b⁻¹` into `Λ`. -/
+theorem le_smul_iff {b : D.normalizer} {Λ Λ' : D.Lattice} : Λ' ≤ b • Λ ↔ b⁻¹ • Λ' ≤ Λ := by
+  rw [← smul_le_smul_iff b (Λ := b⁻¹ • Λ'), smul_inv_smul]
+
+/-- Multiplication by a unit normalizing `O_B` preserves immediate predecessors. -/
+@[simp]
+theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ⋖ b • Λ' ↔ Λ ⋖ Λ' :=
+  -- `e Λ` is `b • Λ` by definition of `MulAction.toPerm`
+  let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
+  apply_covBy_apply_iff e
+
+/-- If `b` is the image of an element of the maximal ideal of a discrete valuation ring `O`, the
+lattices `b ^ n Λ` become arbitrarily small. -/
+theorem exists_pow_smul_le_of_mem_maximalIdeal [IsDomain O] [IsDiscreteValuationRing O]
+    [IsFractionRing O K] {c : O} (hc : c ∈ IsLocalRing.maximalIdeal O) {b : D.normalizer}
+    (hb : ((b : Bˣ) : B) = algebraMap O B c) (Λ Λ' : D.Lattice) : ∃ n : ℕ, b ^ n • Λ ≤ Λ' := by
+  obtain ⟨n, hn⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K Λ'.toSubmodule
+    (Submodule.IsLattice.fg K Λ.toSubmodule)
+  refine ⟨n, smul_le_iff.2 fun v hv ↦ ?_⟩
+  have h : (((b ^ n : D.normalizer) : Bˣ) : B) = algebraMap O B (c ^ n) := by simp [hb]
+  rw [h, algebraMap_smul]
+  exact hn (Submodule.smul_mem_smul (Ideal.pow_mem_pow hc n) hv)
 
 end Lattice
 

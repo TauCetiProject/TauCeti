@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.CategoryTheory.GradedObject.MonObj
+import TauCeti.CategoryTheory.Monoidal.Cofan
 
 /-!
 # The total object of a graded object is lax monoidal
@@ -104,20 +105,16 @@ variable [∀ A : C, PreservesColimitsOfShape (Discrete I) (tensorLeft A)]
 of it given on each summand `Xᵢ ⊗ Yⱼ` by `φ i j`. -/
 def totalTensorDesc {X Y : GradedObject I C} {A : C} (φ : ∀ i j, X i ⊗ Y j ⟶ A) :
     (total I C).obj X ⊗ (total I C).obj Y ⟶ A :=
-  Cofan.IsColimit.desc (isColimitOfHasCoproductOfPreservesColimit
-      (tensorRight ((total I C).obj Y)) X) fun i ↦
-    Cofan.IsColimit.desc (isColimitOfHasCoproductOfPreservesColimit (tensorLeft (X i)) Y)
-      fun j ↦ φ i j
+  Cofan.IsColimit.desc (Cofan.isColimitTensor (coproductIsCoproduct X) (coproductIsCoproduct Y))
+    fun p ↦ φ p.1 p.2
 
 /-- On the summand `Xᵢ ⊗ Yⱼ`, `totalTensorDesc φ` is `φ i j`. -/
 @[reassoc (attr := simp)]
 lemma ιTotal_tensorHom_ιTotal_totalTensorDesc {X Y : GradedObject I C} {A : C}
     (φ : ∀ i j, X i ⊗ Y j ⟶ A) (i j : I) :
-    (ιTotal X i ⊗ₘ ιTotal Y j) ≫ totalTensorDesc φ = φ i j := by
-  rw [tensorHom_def', Category.assoc]
-  exact (congrArg (X i ◁ ιTotal Y j ≫ ·) (Cofan.IsColimit.fac
-      (isColimitOfHasCoproductOfPreservesColimit (tensorRight ((total I C).obj Y)) X) _ i)).trans
-    (Cofan.IsColimit.fac (isColimitOfHasCoproductOfPreservesColimit (tensorLeft (X i)) Y) _ j)
+    (ιTotal X i ⊗ₘ ιTotal Y j) ≫ totalTensorDesc φ = φ i j :=
+  Cofan.IsColimit.fac (Cofan.isColimitTensor (coproductIsCoproduct X) (coproductIsCoproduct Y))
+    (fun p ↦ φ p.1 p.2) (i, j)
 
 /-- Morphisms out of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` agree as soon as they agree on every summand
 `Xᵢ ⊗ Yⱼ`. -/
@@ -125,8 +122,7 @@ lemma total_tensor_hom_ext {X Y : GradedObject I C} {A : C}
     {f g : (total I C).obj X ⊗ (total I C).obj Y ⟶ A}
     (h : ∀ i j, (ιTotal X i ⊗ₘ ιTotal Y j) ≫ f = (ιTotal X i ⊗ₘ ιTotal Y j) ≫ g) :
     f = g :=
-  whiskerRight_total_hom_ext fun i ↦ whiskerLeft_total_hom_ext fun j ↦ by
-    simpa only [tensorHom_def', Category.assoc] using h i j
+  Cofan.tensor_hom_ext (coproductIsCoproduct X) (coproductIsCoproduct Y) h
 
 /-- Morphisms out of `((∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)) ⊗ (∐ₖ Zₖ)` agree as soon as they agree on every
 summand `(Xᵢ ⊗ Yⱼ) ⊗ Zₖ`. -/
@@ -134,17 +130,8 @@ lemma total_tensor_tensor_hom_ext {X Y Z : GradedObject I C} {A : C}
     {f g : ((total I C).obj X ⊗ (total I C).obj Y) ⊗ (total I C).obj Z ⟶ A}
     (h : ∀ i j k, ((ιTotal X i ⊗ₘ ιTotal Y j) ⊗ₘ ιTotal Z k) ≫ f =
       ((ιTotal X i ⊗ₘ ιTotal Y j) ⊗ₘ ιTotal Z k) ≫ g) :
-    f = g := by
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorLeft _) Z) _ _ fun k ↦ ?_
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorRight ((total I C).obj Y) ⋙ tensorRight (Z k)) X) _ _ fun i ↦ ?_
-  refine Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit
-    (tensorLeft (X i) ⋙ tensorRight (Z k)) Y) _ _ fun j ↦ ?_
-  have hijk := h i j k
-  rw [tensorHom_def, tensorHom_def', comp_whiskerRight] at hijk
-  simp only [Category.assoc] at hijk
-  exact hijk
+    f = g :=
+  Cofan.tensor₃_hom_ext (coproductIsCoproduct X) (coproductIsCoproduct Y) (coproductIsCoproduct Z) h
 
 end Ext
 

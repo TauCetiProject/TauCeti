@@ -18,13 +18,16 @@ import TauCeti.Order.Chain
 In an order graded by `ℕ`, a flag has exactly one element of each grade between the grades of two of
 its elements. In particular a flag of a closed interval `[a, b]` with `a ≤ b` has exactly one
 element of each grade between those of `a` and `b`, so the flags of `[a, b]` can be counted by the
-element of a given grade that they contain.
+element of a given grade that they contain. If the order has an infinite ascending chain, then a
+flag containing it gives such a chain in which the grade increases by one at each step.
 
 ## Main results
 
 * `Flag.exists_mem_grade_eq`, `Flag.injOn_grade`: a flag has an element of each intermediate grade,
   and distinct elements of a flag have distinct grades.
 * `Flag.existsUnique_mem_Icc_grade_eq`: the form for flags of a closed interval.
+* `OrderEmbedding.exists_grade_eq_add`: an order with an infinite ascending chain has one whose
+  grades are `m, m + 1, m + 2, …`, for every `m` from the grade of the first element on.
 * `LE.le.natCard_flag_Icc_eq_sum`: the number of flags of `[a, b]` is the sum, over the elements `u`
   of a given intermediate grade, of the number of flags of `[a, u]` times that of `[u, b]`.
 
@@ -82,6 +85,19 @@ theorem existsUnique_mem_Icc_grade_eq {a b : α} (F : Flag (Icc a b)) (hab : a �
   exact ⟨u, ⟨hu, huk⟩, fun v hv ↦ F.injOn_grade hv.1 hu (hv.2.trans huk.symm)⟩
 
 end Flag
+
+/-- If an order graded by `ℕ` contains an infinite ascending chain `f 0 < f 1 < ⋯`, then for every
+`m ≥ grade ℕ (f 0)` it contains one whose elements have grades `m, m + 1, m + 2, …`. -/
+theorem OrderEmbedding.exists_grade_eq_add [GradeOrder ℕ α] (f : ℕ ↪o α) {m : ℕ}
+    (hm : grade ℕ (f 0) ≤ m) : ∃ e : ℕ ↪o α, ∀ n, grade ℕ (e n) = m + n := by
+  -- A flag containing the chain has an element of every grade from that of `f 0` on.
+  obtain ⟨F, hF⟩ := f.monotone.isChain_range.exists_subset_flag
+  have hex (n : ℕ) : ∃ c ∈ F, grade ℕ c = m + n :=
+    F.exists_mem_grade_eq (hF (mem_range_self 0)) (hF (mem_range_self (m + n)))
+      (hm.trans (Nat.le_add_right m n)) (grade_strictMono.comp f.strictMono).le_apply
+  choose e heF he using hex
+  exact ⟨.ofMapLEIff e fun i j ↦ (F.chain_le.le_iff_le_of_strictMonoOn
+    ((grade_strictMono (𝕆 := ℕ)).strictMonoOn _) (heF i) (heF j)).trans (by simp [he]), he⟩
 
 /-- For `a ≤ b` in a locally finite order graded by `ℕ` and `k` between the grades of `a` and `b`,
 the number of flags of `[a, b]` is the sum, over the elements `u` of `[a, b]` of grade `k`, of the

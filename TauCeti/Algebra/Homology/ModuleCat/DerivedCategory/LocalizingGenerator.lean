@@ -40,8 +40,15 @@ theorem localizingClosure_singleton_ring_eq_top :
     (ObjectProperty.singleton
       ((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))).localizingClosure = ⊤ := by
   refine top_unique ?_
-  rw [← ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top
-    (ModuleCat.isSeparator.{u} R)]
+  let M := ModuleCat.of.{u} R (Shrink.{u} R)
+  have hsep : IsSeparator M := ModuleCat.isSeparator R
+  have : ObjectProperty.Small.{u} (ObjectProperty.singleton M) := by
+    -- The singleton is the image of the constant family indexed by Unit.
+    change ObjectProperty.Small.{u} (ObjectProperty.ofObj fun _ : Unit ↦ M)
+    infer_instance
+  have : ObjectProperty.EssentiallySmall.{u} (ObjectProperty.singleton M) := by
+    infer_instance
+  rw [← ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top hsep]
   refine ObjectProperty.localizingClosure_le ?_
   rw [ObjectProperty.map_le_iff, ObjectProperty.singleton_le_iff]
   exact ObjectProperty.prop_of_iso _ (Shrink.linearEquiv.{u} R R).symm.toModuleIso
