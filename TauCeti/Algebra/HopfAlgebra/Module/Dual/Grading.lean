@@ -49,18 +49,16 @@ variable {R H M ι : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 `p ≠ -n`. -/
 theorem mem_map_dual_piece_iff {n : ι} {φ : Dual R H M} :
     φ ∈ ((G.dual hG).map (dualEquiv R H M).symm).piece n ↔
-      ∀ p, ∀ m ∈ G.piece p, p ≠ -n → dualEquiv R H M φ m = 0 := by
-  rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.dual_piece,
-    InternalGrading.mem_dualPiece_iff]
+      ∀ p, ∀ m ∈ G.piece p, p ≠ -n → dualEquiv R H M φ m = 0 :=
+  G.mem_dual_map_symm_piece_iff hG (dualEquiv R H M)
 
 /-- Over a field, the piece of degree `n` of the dual grading has the dimension of `M_(-n)`. -/
 theorem finrank_map_dual_piece {K V : Type*} [Field K] [HopfAlgebra K H] [AddCommGroup V]
     [Module K V] [Module H V] [IsScalarTower K H V] (G : InternalGrading K V ι)
     (hG : {p | G.dualPiece p ≠ ⊥}.Finite) (n : ι) :
     Module.finrank K (((G.dual hG).map (dualEquiv K H V).symm).piece n) =
-      Module.finrank K (G.piece (-n)) := by
-  rw [InternalGrading.map_piece, InternalGrading.dual_piece, ← G.finrank_dualPiece]
-  exact LinearEquiv.finrank_map_eq (dualEquiv K H V).symm _
+      Module.finrank K (G.piece (-n)) :=
+  G.finrank_dual_map_symm_piece hG (dualEquiv K H V) n
 
 /-- If the antipode of `a` acts by the scalar `c` on `M_(-n)` and maps every other piece `M_p` into
 itself, then `a` acts by `c` on the piece of degree `n` of the dual grading. -/
@@ -96,9 +94,8 @@ theorem mem_map_leftDual_piece_iff
     {hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)} {n : ι}
     {φ : LeftDual R H M hS} :
     φ ∈ ((G.dual hG).map (leftDualEquiv R H M hS).symm).piece n ↔
-      ∀ p, ∀ m ∈ G.piece p, p ≠ -n → leftDualEquiv R H M hS φ m = 0 := by
-  rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.dual_piece,
-    InternalGrading.mem_dualPiece_iff]
+      ∀ p, ∀ m ∈ G.piece p, p ≠ -n → leftDualEquiv R H M hS φ m = 0 :=
+  G.mem_dual_map_symm_piece_iff hG (leftDualEquiv R H M hS)
 
 /-- Over a field, the piece of degree `n` of the dual grading of `LeftDual K H V hS` has the
 dimension of `V_(-n)`. -/
@@ -107,8 +104,7 @@ theorem finrank_map_leftDual_piece {K V : Type*} [Field K] [HopfAlgebra K H] [Ad
     (hS : Function.Bijective (HopfAlgebra.antipode K : H →ₗ[K] H)) (G : InternalGrading K V ι)
     (hG : {p | G.dualPiece p ≠ ⊥}.Finite) (n : ι) :
     Module.finrank K (((G.dual hG).map (leftDualEquiv K H V hS).symm).piece n) =
-      Module.finrank K (G.piece (-n)) := by
-  rw [InternalGrading.map_piece, InternalGrading.dual_piece, ← G.finrank_dualPiece]
-  exact LinearEquiv.finrank_map_eq (leftDualEquiv K H V hS).symm _
+      Module.finrank K (G.piece (-n)) :=
+  G.finrank_dual_map_symm_piece hG (leftDualEquiv K H V hS) n
 
 end TauCeti.BialgebraModule
