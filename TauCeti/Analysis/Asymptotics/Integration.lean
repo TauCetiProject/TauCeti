@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Geometric
 
 /-!
 # Integration of asymptotic relations
@@ -346,65 +347,43 @@ theorem IsEquivalent.intervalIntegral_inv {f : ℝ → ℂ} {a : ℝ}
   rw [intervalIntegral.integral_sub (hfb x hx) (hgb x hx), hgI x hx, ← hadj]
   ring
 
-/-- Compare an interval integral with the integral of `M/t` on an interval
-starting at or above one. The estimate also holds for a nonintegrable integrand. -/
-theorem abs_integral_le_mul_log {a x M : ℝ} {f : ℝ → ℝ}
-    (ha : 1 ≤ a) (hax : a ≤ x) (hf : ∀ t ∈ Icc a x, |f t| ≤ M / t) :
-    |∫ t in a..x, f t| ≤ M * Real.log x := by
-  have ha₀ := zero_lt_one.trans_le ha
-  have hM : 0 ≤ M := by
-    simpa using (le_div_iff₀ ha₀).mp ((abs_nonneg _).trans (hf a ⟨le_rfl, hax⟩))
-  have ht : 0 ∉ uIcc a x := by
-    rw [uIcc_of_le hax]
-    exact fun h ↦ ha₀.not_ge h.1
-  rw [← Real.norm_eq_abs]
-  refine (intervalIntegral.norm_integral_le_of_norm_le hax (g := fun t ↦ M * t⁻¹)
-    (ae_of_all _ fun t h ↦ ?_) ((intervalIntegrable_inv_iff.mpr (.inr ht)).const_mul M)).trans ?_
-  · rw [Real.norm_eq_abs, ← div_eq_mul_inv]
-    exact hf t ⟨h.1.le, h.2⟩
-  · rw [intervalIntegral.integral_const_mul, integral_inv ht,
-      Real.log_div (ha₀.trans_le hax).ne' ha₀.ne']
-    exact mul_le_mul_of_nonneg_left (sub_le_self _ (Real.log_nonneg ha)) hM
-
 /-- A boundary term and an integral with an eventually nondecreasing positive weight
 cost at most one logarithm. Integrability need not be assumed since the interval integral
 of a nonintegrable function is zero. -/
-theorem isBigO_of_boundary_add_integral {F B H w : ℝ → ℝ} {c C b : ℝ}
+theorem isBigO_of_boundary_add_integral {F B H : ℝ → E} {w : ℝ → ℝ} {c : E} {C b : ℝ}
     (hw : ∀ᶠ t in atTop, ∀ x ≥ t, w t ≤ w x)
     (hw₁ : ∀ᶠ t in atTop, 0 < w t)
     (hF : ∀ᶠ x in atTop, F x = B x + (∫ t in b..x, H t) + c)
-    (hb : ∀ᶠ x in atTop, |B x| ≤ C * w x * Real.log x)
-    (hh : ∀ᶠ t in atTop, |H t| ≤ C * w t / t) :
+    (hb : ∀ᶠ x in atTop, ‖B x‖ ≤ C * w x * Real.log x)
+    (hh : ∀ᶠ t in atTop, ‖H t‖ ≤ C * w t / t) :
     F =O[atTop] (fun x ↦ w x * Real.log x) := by
   obtain ⟨a, ha⟩ := eventually_atTop.mp
     ((hh.and hw).and (hw₁.and (hb.and ((eventually_gt_atTop 1).and (eventually_ge_atTop b)))))
   obtain ⟨⟨-, ha'⟩, hwa, hba, ha₁, hba'⟩ := ha a le_rfl
   have hC : 0 ≤ C := by
     rw [mul_assoc] at hba
-    exact nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hba) (mul_pos hwa (Real.log_pos ha₁))
-  let D := |∫ t in b..a, H t| + |c|
+    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hba) (mul_pos hwa (Real.log_pos ha₁))
+  let D := ‖∫ t in b..a, H t‖ + ‖c‖
   refine IsBigO.of_bound (2 * C + D) ?_
   filter_upwards [eventually_ge_atTop a, hF,
     (Real.tendsto_log_atTop.const_mul_atTop hwa).eventually_ge_atTop 1] with x hx he hl
   have hwx : 1 ≤ w x * Real.log x :=
     hl.trans (mul_le_mul_of_nonneg_right (ha' x hx) (Real.log_nonneg (ha₁.le.trans hx)))
-  have hi : |∫ t in a..x, H t| ≤ C * w x * Real.log x := by
-    refine abs_integral_le_mul_log ha₁.le hx fun t ht ↦ ?_
+  have hi : ‖∫ t in a..x, H t‖ ≤ C * w x * Real.log x := by
+    refine TauCeti.intervalIntegral.norm_integral_le_mul_log ha₁.le hx fun t ht ↦ ?_
     obtain ⟨htH, htw⟩ := (ha t ht.1).1
     exact htH.trans (div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_left (htw x ht.2) hC) (by linarith [ht.1]))
-  have htop : |∫ t in b..x, H t| ≤ |∫ t in b..a, H t| + C * w x * Real.log x := by
+  have htop : ‖∫ t in b..x, H t‖ ≤ ‖∫ t in b..a, H t‖ + C * w x * Real.log x := by
     by_cases hint : IntervalIntegrable H volume b x
-    · have haint : IntervalIntegrable H volume b a := hint.mono_set (by
-        rw [uIcc_of_le hba', uIcc_of_le (hba'.trans hx)]
-        exact Icc_subset_Icc_right hx)
-      rw [← intervalIntegral.integral_add_adjacent_intervals haint (haint.symm.trans hint)]
-      exact (abs_add_le _ _).trans (add_le_add_right hi _)
-    · rw [intervalIntegral.integral_undef hint, abs_zero]
-      exact add_nonneg (abs_nonneg _) ((abs_nonneg _).trans hi)
+    · obtain ⟨hba, hax⟩ := (IntervalIntegrable.trans_iff (mem_uIcc_of_le hba' hx)).mp hint
+      rw [← intervalIntegral.integral_add_adjacent_intervals hba hax]
+      exact (norm_add_le _ _).trans (add_le_add_right hi _)
+    · rw [intervalIntegral.integral_undef hint, norm_zero]
+      exact add_nonneg (norm_nonneg _) ((norm_nonneg _).trans hi)
   have hD := le_mul_of_one_le_right (show 0 ≤ D by unfold D; positivity) hwx
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (zero_le_one.trans hwx), he]
-  refine (abs_add_le _ _).trans ((add_le_add_left (abs_add_le _ _) _).trans ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (zero_le_one.trans hwx), he]
+  refine (norm_add_le _ _).trans ((add_le_add_left (norm_add_le _ _) _).trans ?_)
   dsimp only [D] at *
   linarith [(ha x hx).2.2.1]
 
