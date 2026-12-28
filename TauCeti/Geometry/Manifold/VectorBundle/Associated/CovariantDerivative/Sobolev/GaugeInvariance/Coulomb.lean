@@ -30,6 +30,11 @@ transformation can be moved from one of the two connections to the other.
   symmetric.
 * `TauCeti.AssociatedBundle.sobolevFormalAdjointAddCLM_sobolevGaugeExp_sub_eq_zero_iff`: relative
   Coulomb gauge is gauge invariant.
+* `TauCeti.AssociatedBundle.sobolevCovariantDerivativeAddCLM_lie`: the Leibniz rule for a
+  connection of class `H^s` and the bracket of `ad P`.
+* `sobolevMetricPairing_sobolevBilinOfFinrankLtTwoMulL_oneFormAction_left`, in the namespace
+  `TauCeti.AssociatedBundle`: the bracket with a section of `ad P` is skew-adjoint for the `L²`
+  pairing of Sobolev one-forms.
 
 ## Implementation notes
 
@@ -255,17 +260,27 @@ private theorem leibniz_ofContMDiffSection (hs : finrank ℝ (CoordinateSpace n)
   exact congrArg _ (smoothCovariantDerivative_lie hΘ γ φ ψ)
 
 /-- **The Leibniz rule for a connection of class `H^s`** and the bracket of `H^(s + 1)` sections of
-`ad P`: `∇_c ⁅ξ, w⁆ = [∇_c ξ, w] - [∇_c w, ξ]`. -/
-private theorem connectionL_add_bracketL_lie (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    (hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1)) (c : B.sobolevSpace s)
-    (ξ w : A.sobolevSpace (s + 1)) :
-    (connectionL A B hΘ s + bracketL A B hs c)
-        (A.sobolevBilinOfFinrankLtTwoMulL A A (AdjointBundle.lieSection IG G P I₀) hs' ξ w) =
-      bracketL A B hs ((connectionL A B hΘ s + bracketL A B hs c) ξ) w -
-        bracketL A B hs ((connectionL A B hΘ s + bracketL A B hs c) w) ξ :=
-  leibniz_of_denseRange (A.denseRange_ofContMDiffSection (s + 1))
+`ad P`: `∇_c ⁅ξ, w⁆ = [∇_c ξ, w] - [∇_c w, ξ]`, for `dim M < 2 s`. Here `[α, w]` is the bracket of a
+one-form with a section, by `TauCeti.AssociatedBundle.oneFormAction`. -/
+theorem sobolevCovariantDerivativeAddCLM_lie (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (c : B.sobolevSpace s) (ξ w : A.sobolevSpace (s + 1)) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (covariantDerivative (F := AdjointModule IG G) Θ).sobolevCovariantDerivativeAddCLM A B B
+        (oneFormAction I₀ IG P (AdjointModule IG G)) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl c
+        (A.sobolevBilinOfFinrankLtTwoMulL A A (AdjointBundle.lieSection IG G P I₀)
+          (by linarith) ξ w) =
+      B.sobolevBilinOfFinrankLtTwoMulL A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs
+          ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevCovariantDerivativeAddCLM A B B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) (le_refl (s + 1)) hs (lt_add_one s).le
+            le_rfl c ξ) (A.inclusion (lt_add_one s).le w) -
+        B.sobolevBilinOfFinrankLtTwoMulL A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs
+          ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevCovariantDerivativeAddCLM A B B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) (le_refl (s + 1)) hs (lt_add_one s).le
+            le_rfl c w) (A.inclusion (lt_add_one s).le ξ) := by
+  rw [sobolevCovariantDerivativeAddCLM_eq A B hΘ hs, ← bracketL_apply, ← bracketL_apply]
+  exact leibniz_of_denseRange (A.denseRange_ofContMDiffSection (s + 1))
     (B.denseRange_ofContMDiffSection s)
-    (leibniz_ofContMDiffSection A B hΘ hs hs') c ξ w
+    (leibniz_ofContMDiffSection A B hΘ hs (by linarith)) c ξ w
 
 /-- The flow equation for `t ↦ exp(t ξ) · b`. -/
 private theorem hasDerivAt_sobolevGaugeExp (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
@@ -303,36 +318,43 @@ private def pairingL [MeasurableSpace M] [BorelSpace M] (h : 0 ≤ s + s) :
   B.sobolevMetricPairing B
     (hilbertSchmidtRiemannianMetric I₀ M ∞ (AdjointModule IG G) (AdjointBundle IG G P)) h
 
-private theorem skew_ofContMDiffSection [MeasurableSpace M] [BorelSpace M]
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : 0 ≤ s + s)
-    (α β : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] AdjointModule IG G,
-      fun x : M ↦ TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x⟯)
-    (y : Cₛ^∞⟮I₀; AdjointModule IG G, AdjointBundle IG G P⟯) :
-    pairingL B h (bracketL A B hs (B.ofContMDiffSection s α) (A.ofContMDiffSection (s + 1) y))
-        (B.ofContMDiffSection s β) =
-      -pairingL B h (B.ofContMDiffSection s α)
-        (bracketL A B hs (B.ofContMDiffSection s β) (A.ofContMDiffSection (s + 1) y)) := by
-  simp only [bracketL_ofContMDiffSection, pairingL,
+/-- **The bracket with a section of `ad P` is skew-adjoint** for the `L²` pairing of one-forms of
+class `H^s`, `dim M < 2 s`: `⟨[α, y], β⟩ = -⟨α, [β, y]⟩`, for the fibre metric induced by an
+`Ad`-invariant inner product on the Lie algebra. -/
+theorem sobolevMetricPairing_sobolevBilinOfFinrankLtTwoMulL_oneFormAction_left [MeasurableSpace M]
+    [BorelSpace M] (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : 0 ≤ s + s)
+    (α β : B.sobolevSpace s) (y : A.sobolevSpace s) :
+    B.sobolevMetricPairing B
+        (hilbertSchmidtRiemannianMetric I₀ M ∞ (AdjointModule IG G) (AdjointBundle IG G P)) h
+        (B.sobolevBilinOfFinrankLtTwoMulL A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs α y)
+        β =
+      -B.sobolevMetricPairing B
+        (hilbertSchmidtRiemannianMetric I₀ M ∞ (AdjointModule IG G) (AdjointBundle IG G P)) h α
+        (B.sobolevBilinOfFinrankLtTwoMulL A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs β
+          y) := by
+  let K := B.sobolevBilinOfFinrankLtTwoMulL A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs
+  let p := B.sobolevMetricPairing B
+    (hilbertSchmidtRiemannianMetric I₀ M ∞ (AdjointModule IG G) (AdjointBundle IG G P)) h
+  refine apply_apply_eq_apply_apply_of_denseRange K.flip.continuous K.flip.continuous (βZ := p)
+    (βY := -p) (A.denseRange_ofContMDiffSection s) (B.denseRange_ofContMDiffSection s)
+    (B.denseRange_ofContMDiffSection s) (fun y α β ↦ ?_) y α β
+  simp only [K, p, ContinuousLinearMap.flip_apply, neg_apply,
+    SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection,
     SquareChartPartition.sobolevMetricPairing_ofContMDiffSection, ← integral_neg,
     ContMDiffSection.clmApply_apply, hilbertSchmidtRiemannianMetric_inner_oneFormAction_left]
 
-/-- The bracket with a section of `ad P` is skew-adjoint for the `L²` pairing. -/
 private theorem pairingL_bracketL [MeasurableSpace M] [BorelSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : 0 ≤ s + s) (α β : B.sobolevSpace s)
     (y : A.sobolevSpace (s + 1)) :
     pairingL B h (bracketL A B hs α y) β = -pairingL B h α (bracketL A B hs β y) :=
-  apply_apply_eq_apply_apply_of_denseRange (bracketL A B hs).flip.continuous
-    (bracketL A B hs).flip.continuous (βZ := pairingL B h) (βY := -pairingL B h)
-    (A.denseRange_ofContMDiffSection (s + 1)) (B.denseRange_ofContMDiffSection s)
-    (B.denseRange_ofContMDiffSection s) (fun y α β ↦ skew_ofContMDiffSection A B hs h α β y) y α β
+  sobolevMetricPairing_sobolevBilinOfFinrankLtTwoMulL_oneFormAction_left A B hs h α β _
 
 variable [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
   {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
   (hΘ : IsConnectionForm Θ)
 
-/-- **The Coulomb condition in weak form**: `∇_c* β = 0` if and only if `β` is orthogonal to the
-range of `∇_c`. -/
-private theorem sobolevFormalAdjointAddCLM_eq_zero_iff [MeasurableSpace M] [BorelSpace M]
+/-- The Coulomb condition in weak form, `⟨β, ∇_c ·⟩ = 0`, as an equation of functionals. -/
+private theorem sobolevFormalAdjointAddCLM_eq_zero_iff_comp [MeasurableSpace M] [BorelSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : 0 ≤ s + s) (c β : B.sobolevSpace s) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointAddCLM A B B
@@ -340,18 +362,10 @@ private theorem sobolevFormalAdjointAddCLM_eq_zero_iff [MeasurableSpace M] [Bore
         (sub_one_lt s).le c β = 0 ↔
       pairingL B h β ∘L (connectionL A B hΘ s + bracketL A B hs c) = 0 := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have h₁ : 0 ≤ s - 1 + (s + 1) := by linarith
-  have key (u : A.sobolevSpace (s + 1)) :=
-    (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
-      hΘ).sobolevMetricPairing_sobolevFormalAdjointAddCLM A B B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) hs c (le_refl (s + 1)) (lt_add_one s).le le_rfl
-        (sub_add_cancel s 1).le le_rfl (sub_one_lt s).le h₁ h β u
-  rw [sobolevCovariantDerivativeAddCLM_eq A B hΘ hs] at key
-  refine ⟨fun h₀ ↦ ContinuousLinearMap.ext fun u ↦ ?_, fun h₀ ↦ ?_⟩
-  · refine (key u).symm.trans ?_
-    rw [h₀, map_zero, zero_apply]
-  · exact A.eq_zero_of_forall_sobolevMetricPairing_eq_zero A _ h₁ fun ψ ↦
-      (key _).trans congr($h₀ (A.ofContMDiffSection (s + 1) ψ))
+  rw [(isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
+    hΘ).sobolevFormalAdjointAddCLM_eq_zero_iff A B B _ hs c (le_refl (s + 1)) (lt_add_one s).le
+      le_rfl _ _ _ (by linarith) h, sobolevCovariantDerivativeAddCLM_eq A B hΘ hs]
+  exact ⟨fun h₀ ↦ ContinuousLinearMap.ext h₀, fun h₀ u ↦ congr($h₀ u)⟩
 
 private theorem nonneg_add_self (hs : finrank ℝ (CoordinateSpace n) < 2 * s) : 0 ≤ s + s := by
   have : (0 : ℝ) ≤ finrank ℝ (CoordinateSpace n) := Nat.cast_nonneg _
@@ -375,8 +389,8 @@ theorem sobolevFormalAdjointAddCLM_sub_eq_zero_comm (hs : finrank ℝ (Coordinat
   have h := nonneg_add_self hs
   have hp (α β : B.sobolevSpace s) : pairingL B h α β = pairingL B h β α :=
     B.sobolevMetricPairing_comm B _ h α β
-  rw [sobolevFormalAdjointAddCLM_eq_zero_iff A B hΘ hs h,
-    sobolevFormalAdjointAddCLM_eq_zero_iff A B hΘ hs h]
+  rw [sobolevFormalAdjointAddCLM_eq_zero_iff_comp A B hΘ hs h,
+    sobolevFormalAdjointAddCLM_eq_zero_iff_comp A B hΘ hs h]
   exact ⟨comp_add_eq_zero_of_skew hp (pairingL_bracketL A B hs h),
     comp_add_eq_zero_of_skew hp (pairingL_bracketL A B hs h)⟩
 
@@ -398,10 +412,11 @@ private theorem pairingL_sobolevGaugeExp_sub [MeasurableSpace M] [BorelSpace M]
     (oneFormAction I₀ IG P (AdjointModule IG G)) hs with he
   have he₀ (b : B.sobolevSpace s) : e ((0 : ℝ) • ξ) b = b := by
     rw [zero_smul, he, CovariantDerivative.sobolevGaugeExp_zero]
-  have hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1) := by linarith
   have key := comp_add_eq_zero_of_hasDerivAt (a := fun t : ℝ ↦ e (t • ξ) a)
     (c := fun t : ℝ ↦ e (t • ξ) c) (t₀ := 0) (pairingL_bracketL A B hs h)
-    (fun c w ↦ connectionL_add_bracketL_lie A B hΘ hs hs' c ξ w)
+    (fun c w ↦ by
+      rw [← sobolevCovariantDerivativeAddCLM_eq A B hΘ hs]
+      exact sobolevCovariantDerivativeAddCLM_lie A B hΘ hs c ξ w)
     (hasDerivAt_sobolevGaugeExp A B hΘ hs ξ a) (hasDerivAt_sobolevGaugeExp A B hΘ hs ξ c)
     (by rw [he₀, he₀, h₀]) 1
   rwa [one_smul] at key
@@ -430,8 +445,8 @@ theorem sobolevFormalAdjointAddCLM_sobolevGaugeExp_sub_eq_zero_iff
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
   have h := nonneg_add_self hs
-  rw [sobolevFormalAdjointAddCLM_eq_zero_iff A B hΘ hs h,
-    sobolevFormalAdjointAddCLM_eq_zero_iff A B hΘ hs h]
+  rw [sobolevFormalAdjointAddCLM_eq_zero_iff_comp A B hΘ hs h,
+    sobolevFormalAdjointAddCLM_eq_zero_iff_comp A B hΘ hs h]
   refine ⟨fun h₀ ↦ ?_, pairingL_sobolevGaugeExp_sub A B hΘ hs h ξ⟩
   have key := pairingL_sobolevGaugeExp_sub A B hΘ hs h (-ξ) h₀
   rwa [CovariantDerivative.sobolevGaugeExp_neg_sobolevGaugeExp,

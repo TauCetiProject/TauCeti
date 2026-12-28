@@ -30,8 +30,9 @@ connections with the one defined with smooth connections.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.exists_sobolevGaugeExp_eq_ofContMDiffSection`: a connection of class
-  `H^s` with smooth central curvature is gauge equivalent to a smooth one.
+* `exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq`, in the namespace
+  `TauCeti.AssociatedBundle`: a connection of class `H^s` with smooth central curvature is gauge
+  equivalent to a smooth one.
 * `exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: a weakly flat connection is gauge equivalent to a smooth flat one.
 * `TauCeti.AssociatedBundle.closure_ofContMDiffSection_gaugeCurvature_eq`: the connections of class
@@ -53,9 +54,9 @@ connection `c`. Its curvature is that of `a` by gauge invariance, and the regula
 applies.
 
 The gauge equivalence and density theorems
-(`TauCeti.AssociatedBundle.exists_sobolevGaugeExp_eq_ofContMDiffSection`, its weakly flat case and
-`TauCeti.AssociatedBundle.closure_ofContMDiffSection_gaugeCurvature_eq`) do not involve a metric on
-`M`. Their proofs choose one.
+(`exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq`, its weakly flat case and
+`closure_ofContMDiffSection_gaugeCurvature_eq`, in the namespace `TauCeti.AssociatedBundle`) do not
+involve a metric on `M`. Their proofs choose one.
 
 ## References
 
@@ -221,7 +222,7 @@ algebra of `G`, let `Θ` be a smooth connection form on `P` and `dim M < 2 s`. L
 connection of class `H^s` whose curvature is a smooth tensorial two-form `ζ` with central values.
 Then arbitrarily small `ξ ∈ H^(s + 1)(ad P)` transform `Θ + a` into a smooth connection form
 `Θ + η`, of curvature `ζ`. -/
-theorem exists_sobolevGaugeExp_eq_ofContMDiffSection
+theorem exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
     {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2}
     (hζ : ∀ x v z,
@@ -266,9 +267,9 @@ theorem exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero
           (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a =
         B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∧
       gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = 0 := by
-  refine exists_sobolevGaugeExp_eq_ofContMDiffSection hβ hΘ A B C hs ht (ζ := 0)
-    (fun x v z ↦ by rw [ZeroMemClass.coe_zero, val_zero_apply, map_zero, zero_apply]) (ha.trans ?_)
-    hU
+  refine exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq hβ hΘ A B C hs ht
+    (ζ := 0) (fun x v z ↦ by rw [ZeroMemClass.coe_zero, val_zero_apply, map_zero, zero_apply])
+    (ha.trans ?_) hU
   rw [LinearEquiv.map_zero, zero_toContMDiffSection, LinearMap.map_zero]
 
 /-- **Density of smooth connections among those with central curvature.** For a smooth tensorial
@@ -297,9 +298,10 @@ theorem closure_ofContMDiffSection_gaugeCurvature_eq
         Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a :=
       (CovariantDerivative.contDiff_sobolevGaugeExp (n := 0) _ A B _ hs).continuous.comp
         (Continuous.prodMk_left a)
-    obtain ⟨ξ, hξ, η, hη, hF⟩ := exists_sobolevGaugeExp_eq_ofContMDiffSection hβ hΘ A B C hs ht hζ
-      ha (hcont.continuousAt.preimage_mem_nhds
-        (by rwa [CovariantDerivative.sobolevGaugeExp_zero]))
+    obtain ⟨ξ, hξ, η, hη, hF⟩ :=
+      exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq hβ hΘ A B C hs ht hζ ha
+        (hcont.continuousAt.preimage_mem_nhds
+          (by rwa [CovariantDerivative.sobolevGaugeExp_zero]))
     exact ⟨_, hξ, η, hF, hη.symm⟩
 
 end TauCeti.AssociatedBundle

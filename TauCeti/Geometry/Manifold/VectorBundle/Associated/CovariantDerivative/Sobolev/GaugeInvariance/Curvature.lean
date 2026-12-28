@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.GaugeExponential
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
+import TauCeti.Analysis.Normed.Operator.Bilinear.DenseRange
 import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.Section
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
@@ -36,6 +37,9 @@ central values, as satisfied by the projectively flat connections.
   central curvature `ζ` if and only if `Θ + a` does.
 * `TauCeti.AssociatedBundle.sobolevCurvature_sobolevGaugeExp_eq_zero_iff`: `Θ + exp(ξ) · a` is
   weakly flat if and only if `Θ + a` is.
+* `sobolevMetricPairing_sobolevExteriorCovDerivCLM_sobolevCovariantDerivativeAddCLM`, in the
+  namespace `TauCeti.AssociatedBundle`: the infinitesimal covariance `d_a (∇_a ξ) = [F_a, ξ]` of the
+  curvature, in weak form.
 
 ## Implementation notes
 
@@ -98,9 +102,9 @@ private theorem two_smul_deriv_eq (a v : Y) :
   simp only [map_add, map_sub, add_apply, sub_apply]
   module
 
-/-- The infinitesimal gauge covariance of the curvature extends from dense sets. This and
-the next density statement are stated for abstract operators, for which the continuity of both
-sides is found quickly, unlike for the operators on Sobolev spaces. -/
+/-- The infinitesimal gauge covariance of the curvature extends from dense sets. It is stated for
+abstract operators, for which the continuity of both sides is found quickly, unlike for the
+operators on Sobolev spaces. -/
 private theorem covariance_of_denseRange {N : Y → X →L[ℝ] Y} (hN : Continuous N)
     {R : X →L[ℝ] W →L[ℝ] W} {σ τ υ : Type*} {iX : σ → X} {iY : τ → Y} {iW : υ → W}
     (hiX : DenseRange iX) (hiY : DenseRange iY) (hiW : DenseRange iW)
@@ -132,12 +136,6 @@ private theorem curvature_sub_eq_zero_of_hasDerivAt {a a' : ℝ → Y}
   change p (d (a' t) + (q (a' t) (a t) + q (a t) (a' t))) w =
     -p (Ω + d (a t) + q (a t) (a t) - ζ) (R w)
   rw [← add_assoc, hR, map_sub, sub_apply, hζ, sub_zero]
-
-private theorem apply_apply_eq_zero_of_denseRange {p₀ : W →L[ℝ] ℝ} {R : X →L[ℝ] W →L[ℝ] W}
-    {σ υ : Type*} {iX : σ → X} {iW : υ → W} (hiX : DenseRange iX) (hiW : DenseRange iW)
-    (h : ∀ φ ψ, p₀ (R (iX φ) (iW ψ)) = 0) (ξ : X) (w : W) : p₀ (R ξ w) = 0 :=
-  congrFun ((hiX.prodMap hiW).equalizer (g := fun z : X × W ↦ p₀ (R z.1 z.2)) (h := fun _ ↦ 0)
-    (by fun_prop) (by fun_prop) (funext fun z ↦ h z.1 z.2)) (ξ, w)
 
 end Abstract
 
@@ -387,8 +385,7 @@ private theorem pairing_curvature_velocity_oneFormL (hs : finrank ℝ (Coordinat
     sobolevCurvature_oneFormL, adCovariantExtDeriv_adCovariantDeriv]
   exact pairing_adBracket hβ A C g hs' h _ ξ ψ
 
-/-- The infinitesimal gauge covariance `d_a (∇_a ξ) = [F_a, ξ]` of the curvature of connections of
-class `H^s`, in the weak form. -/
+/-- The infinitesimal covariance of the curvature, for the abbreviated operators. -/
 private theorem pairing_curvature_velocity (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1)) (ht : t + 1 ≤ s) (ht' : t ≤ s)
     (h : 0 ≤ t + (s + 1)) (a : B.sobolevSpace s) (ξ : A.sobolevSpace (s + 1))
@@ -405,6 +402,32 @@ private theorem pairing_curvature_velocity (hs : finrank ℝ (CoordinateSpace n)
       (B.denseRange_ofContMDiffSection s)) (C.denseRange_ofContMDiffSection (s + 1))
     (fun η ξ ψ ↦ pairing_curvature_velocity_oneFormL hβ hΘ A B C g hs hs' ht ht' h η ξ ψ) a ξ w
 
+/-- **The infinitesimal gauge covariance of the curvature of a connection of class `H^s`**,
+`d_a (∇_a ξ) = [F_a, ξ]` for `ξ ∈ H^(s + 1)(ad P)`, `a ∈ H^s` and `dim M < 2 s`, in weak form. Here
+`d_a α = d_Θ α + ½ [α ∧ a] + ½ [a ∧ α]` is the derivative of the curvature at `a`. The bracket of
+`F_a`, of class `H^t`, with `ξ` is expressed by the metric adjoint of `w ↦ [ξ, w]`, acting on the
+test section `w ∈ H^(s + 1)`, for any smooth fibre metric `g` on the `ad P`-valued two-forms. -/
+theorem sobolevMetricPairing_sobolevExteriorCovDerivCLM_sobolevCovariantDerivativeAddCLM
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) (h : 0 ≤ t + (s + 1))
+    (a : B.sobolevSpace s) (ξ : A.sobolevSpace (s + 1)) (w : C.sobolevSpace (s + 1)) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    letI α := (covariantDerivative (F := AdjointModule IG G) Θ).sobolevCovariantDerivativeAddCLM
+      A B B (oneFormAction I₀ IG P (AdjointModule IG G)) (le_refl (s + 1)) hs (lt_add_one s).le
+      le_rfl a ξ
+    letI q := B.sobolevBilinOfFinrankLtTwoMulL B C
+      (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P I₀)) hs
+    C.sobolevMetricPairing C g h
+        ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevExteriorCovDerivCLM B C ht α +
+          C.inclusion (by linarith) (q α a) + C.inclusion (by linarith) (q a α)) w =
+      -C.sobolevMetricPairing C g h (sobolevCurvature hβ hΘ B C hs ht a)
+        (A.sobolevBilinOfFinrankLtTwoMulL C C
+          (g.adjointSection g (mapCoeffSection 2 (AdjointBundle.lieSection IG G P I₀)))
+          (by linarith) ξ w) := by
+  have ht' : t ≤ s := by linarith
+  have hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1) := by linarith
+  rw [sobolevCurvature_eq hβ hΘ B C hs ht ht']
+  exact pairing_curvature_velocity hβ hΘ A B C g hs hs' ht ht' h a ξ w
+
 include hβ in
 omit [IG.Boundaryless] in
 private theorem pairing_bracketAdj_eq_zero (hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1))
@@ -415,6 +438,8 @@ private theorem pairing_bracketAdj_eq_zero (hs' : finrank ℝ (CoordinateSpace n
     (w : C.sobolevSpace (s + 1)) :
     C.sobolevMetricPairing C g h (twoFormL C t ζ) (bracketAdj A C g hs' ξ w) = 0 := by
   refine apply_apply_eq_zero_of_denseRange
+    (f := (ContinuousLinearMap.compL ℝ _ _ ℝ (C.sobolevMetricPairing C g h (twoFormL C t ζ))) ∘L
+      bracketAdj A C g hs')
     ((adTensorialZeroFormsEquivSection.surjective.denseRange_comp_iff _).2
       (A.denseRange_ofContMDiffSection (s + 1))) (C.denseRange_ofContMDiffSection (s + 1))
     (fun ξ ψ ↦ ?_) ξ w
