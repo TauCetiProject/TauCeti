@@ -29,7 +29,10 @@ pure inner twists of `G` and of any of its pure inner forms are the same. No Gal
 * `TauCeti.PureInnerTwist.symm`: the inverse of a pure inner twist.
 * `TauCeti.PureInnerTwist.transFunctor`: composition with `P` on objects and morphisms.
 * `TauCeti.PureInnerTwist.transSymmTransIso`: cancellation of `P` and its inverse.
+* `TauCeti.PureInnerTwist.transSymmTransNatIso`: natural cancellation of the two functors.
 * `TauCeti.PureInnerTwist.transEquivalence`: composition with `P` as an equivalence of groupoids.
+* `TauCeti.PureInnerTwist.transEquivalenceInverseIso`: composition with `P.symm` gives the inverse
+  up to natural isomorphism.
 
 The laws `trans_assoc`, `trivial_trans`, `trans_trivial`, `trans_symm`, `symm_trans` and
 `symm_symm` describe composition, the trivial twist and inversion.
@@ -337,24 +340,41 @@ theorem transSymmTransIso_inv_iso (R : PureInnerTwist H L) :
 instance : (transFunctor P).EssSurj where
   mem_essImage R := ⟨P.symm.trans R, ⟨P.transSymmTransIso R⟩⟩
 
+/-- Composition first with `P.symm` and then with `P` is naturally isomorphic to the identity. -/
+noncomputable def transSymmTransNatIso :
+    P.symm.transFunctor ⋙ P.transFunctor ≅ 𝟭 (PureInnerTwist H L) := by
+  let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
+  refine NatIso.ofComponents (F := G ⋙ P.transFunctor) P.transSymmTransIso ?_
+  intro X Y f
+  rw [Functor.id_map]
+  apply hom_ext
+  have h : Hom.point ((G ⋙ P.transFunctor).map f) = Hom.point f := by
+    -- The inverse map of `P.symm.iso` is the forward map of `P.iso`.
+    exact mapOver_inv_mapOver_hom P.iso (Hom.point f)
+  rw [comp_point, comp_point]
+  calc
+    _ = 1 * Hom.point f := congrArg₂ (· * ·) (P.transSymmTransIso_hom_point Y) h
+    _ = Hom.point f * 1 := by rw [one_mul, mul_one]
+    _ = _ := congrArg (Hom.point f * ·) (P.transSymmTransIso_hom_point X).symm
+
+/-- The cancellation isomorphism at a twist is `transSymmTransIso`. -/
+@[simp]
+theorem transSymmTransNatIso_hom_app (R : PureInnerTwist H L) :
+    P.transSymmTransNatIso.hom.app R = (P.transSymmTransIso R).hom :=
+  (rfl)
+
+/-- The inverse cancellation at a twist is the inverse of `transSymmTransIso`. -/
+@[simp]
+theorem transSymmTransNatIso_inv_app (R : PureInnerTwist H L) :
+    P.transSymmTransNatIso.inv.app R = (P.transSymmTransIso R).inv :=
+  (rfl)
+
 /-- Every morphism of composite twists comes from a morphism of the second twists. -/
 instance : (transFunctor P).Full := by
   let F := P.transFunctor
   -- Fix the source as `H` so both ends of the composite use the same category instance.
   let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
-  have e : G ⋙ F ≅ 𝟭 (PureInnerTwist H L) := by
-    refine NatIso.ofComponents P.transSymmTransIso ?_
-    intro X Y f
-    rw [Functor.id_map]
-    apply hom_ext
-    have h : Hom.point ((G ⋙ F).map f) = Hom.point f := by
-      -- The inverse map of `P.symm.iso` is the forward map of `P.iso`.
-      exact mapOver_inv_mapOver_hom P.iso (Hom.point f)
-    rw [comp_point, comp_point]
-    calc
-      _ = 1 * Hom.point f := congrArg₂ (· * ·) (P.transSymmTransIso_hom_point Y) h
-      _ = Hom.point f * 1 := by rw [one_mul, mul_one]
-      _ = _ := congrArg (Hom.point f * ·) (P.transSymmTransIso_hom_point X).symm
+  have e : G ⋙ F ≅ 𝟭 (PureInnerTwist H L) := P.transSymmTransNatIso
   have : (G ⋙ F).Full := Functor.Full.of_iso e.symm
   have : G.EssSurj := inferInstanceAs (P.symm.transFunctor).EssSurj
   apply F.full_of_comp_essSurj G
@@ -374,5 +394,12 @@ noncomputable def transEquivalence : PureInnerTwist P.form L ≌ PureInnerTwist 
 @[simp]
 theorem transEquivalence_functor : P.transEquivalence.functor = P.transFunctor :=
   (rfl)
+
+/-- Composition with the inverse twist is naturally isomorphic to the inverse functor of
+`transEquivalence`. -/
+noncomputable def transEquivalenceInverseIso :
+    P.symm.transFunctor ≅ P.transEquivalence.inverse :=
+  Iso.isoCompInverse (H := P.transEquivalence) P.transSymmTransNatIso ≪≫
+    Functor.leftUnitor P.transEquivalence.inverse
 
 end TauCeti.PureInnerTwist
