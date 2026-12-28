@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.LocalRing
+public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Jacobson.Associated
 
 /-!
-# Elements of a local domain of dimension at most one
+# Elements of a local ring of dimension at most one
 
 A nonzero element `x` of the maximal ideal of a local domain of dimension at most one generates an
 ideal whose radical is the maximal ideal. In dimension one this is the other half of Mathlib's
 characterisation `ringKrullDim_eq_one_iff_of_isLocalRing_isDomain`, which gives only that the
 radical contains the maximal ideal.
+
+More generally, every regular element generates an ideal whose radical contains the
+maximal ideal. Thus a power of any element of the maximal ideal clears any denominator
+in the total ring of fractions.
 
 ## Main results
 
@@ -28,24 +34,45 @@ namespace TauCeti
 
 open _root_.IsLocalRing
 
-universe u
+open scoped nonZeroDivisors
 
-variable {A : Type u} [CommRing A] [IsLocalRing A] [IsDomain A]
+variable {A : Type*} [CommRing A] [IsLocalRing A]
+
+/-- In a local ring of dimension at most one, the radical of a principal ideal generated
+by a regular element contains the maximal ideal. -/
+theorem maximalIdeal_le_radical_span_singleton_of_ringKrullDim_le_one
+    (hd : ringKrullDim A ≤ 1) {d : A} (hd' : d ∈ A⁰) :
+    maximalIdeal A ≤ (Ideal.span {d}).radical := by
+  rw [Ideal.radical_eq_sInf]
+  refine le_sInf fun q ⟨hle, hq⟩ ↦ ?_
+  rcases Ring.krullDimLE_one_iff.mp (Ring.krullDimLE_iff.mpr hd) q hq with hmin | hmax
+  · exact (notMem_nonZeroDivisors_of_mem_mem_minimalPrimes
+      (hle (Ideal.mem_span_singleton_self _)) hmin hd').elim
+  · exact (eq_maximalIdeal hmax).ge
+
+/-- In a local ring of dimension at most one, a power of any element of the maximal
+ideal clears the denominator of any element of the total ring of fractions. -/
+theorem exists_pow_smul_isInteger {K : Type*} [CommRing K] [Algebra A K] [IsFractionRing A K]
+    (hd : ringKrullDim A ≤ 1) {t : A} (ht : t ∈ maximalIdeal A) (x : K) :
+    ∃ n : ℕ, IsLocalization.IsInteger A (t ^ n • x) := by
+  obtain ⟨d, hdx⟩ := IsLocalization.exists_integer_multiple A⁰ x
+  obtain ⟨n, hn⟩ := maximalIdeal_le_radical_span_singleton_of_ringKrullDim_le_one hd d.property ht
+  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hn
+  refine ⟨n, ?_⟩
+  rw [← ha, mul_smul]
+  exact IsLocalization.isInteger_smul hdx
+
+variable [IsDomain A]
 
 /-- A nonzero element `x` of the maximal ideal of a local domain of dimension at most one
 generates an ideal whose radical is the maximal ideal. -/
 theorem radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one
     (hdim : ringKrullDim A ≤ 1) {x : A} (hxm : x ∈ maximalIdeal A) (hx : x ≠ 0) :
     (Ideal.span {x}).radical = maximalIdeal A := by
-  have : Ring.KrullDimLE 1 A := Ring.krullDimLE_iff.mpr hdim
-  refine le_antisymm ?_ ?_
-  · exact (IsLocalRing.maximalIdeal.isMaximal A).isPrime.radical_le_iff.2
-      ((Ideal.span_singleton_le_iff_mem _).2 hxm)
-  · -- Every prime containing `x` is nonzero, hence maximal in dimension at most one.
-    rw [Ideal.radical_eq_sInf]
-    refine le_sInf fun J ⟨hJ, hJp⟩ ↦ ?_
-    have hJ0 : J ≠ ⊥ := fun h ↦ hx (by simpa [h] using hJ (Ideal.mem_span_singleton_self x))
-    exact (IsLocalRing.eq_maximalIdeal (hJp.isMaximal_of_ne_bot hJ0)).ge
+  refine le_antisymm ?_ (maximalIdeal_le_radical_span_singleton_of_ringKrullDim_le_one
+    hdim (mem_nonZeroDivisors_iff_ne_zero.mpr hx))
+  exact (IsLocalRing.maximalIdeal.isMaximal A).isPrime.radical_le_iff.2
+    ((Ideal.span_singleton_le_iff_mem _).2 hxm)
 
 end TauCeti
 
