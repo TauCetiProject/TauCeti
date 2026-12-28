@@ -259,7 +259,7 @@ theorem range_orbitPoint : Set.range orbitPoint = Metric.sphere 0 1 := by
     simp
   obtain ⟨A, hA, hAx⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq (by simp) hdot
   obtain ⟨g, hg⟩ := toSO3_surjective ⟨A, hA⟩
-  exact ⟨g, by rw [orbitPoint, hg]; exact congrArg (WithLp.toLp 2) hAx⟩
+  exact ⟨g, by rw [orbitPoint, hg, Subtype.coe_mk, hAx, WithLp.toLp_ofLp]⟩
 
 /-! ### Columns and rows of `D^l` -/
 
@@ -268,12 +268,6 @@ private theorem sqrt_four_pi_div_mul_sqrt (l : ℕ) :
     (Real.sqrt (4 * π / (2 * l + 1)) : ℂ) * Real.sqrt ((2 * l + 1) / (4 * π)) = 1 := by
   rw [← ofReal_mul, ← Real.sqrt_mul (by positivity), div_mul_div_comm, mul_comm (4 * π),
     div_self (by positivity), Real.sqrt_one, ofReal_one]
-
-/-- The magnetic quantum number of spin `l` and index `i` is `i - l`. -/
-private theorem magneticWeight_two_mul (l i : ℕ) : (magneticWeight (2 * l) i : ℂ) = i - l := by
-  rw [magneticWeight_def]
-  push_cast
-  ring
 
 /-- The polar form `TauCeti.sphericalHarmonic_spherePoint`, solved for `e^{imϕ} d^l_{m0}(θ)`. -/
 private theorem neg_one_pow_mul_sqrt_mul_sphericalHarmonic_spherePoint (l i : ℕ) (θ ϕ : ℝ) :
@@ -303,7 +297,8 @@ theorem matrixElement_euler_row (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : ℝ)
   have hs : ((-1 : ℂ) ^ (i + l : ℕ)) * (-1) ^ (i + l : ℕ) = 1 := by rw [← mul_pow]; norm_num
   rw [matrixElement_euler, magneticWeight_two_mul, magneticWeight_two_mul, wignerSmallD_swap,
     add_comm l (i : ℕ)]
-  simp only [sub_self, zero_mul, mul_zero, exp_zero, one_mul]
+  simp only [ofReal_sub, ofReal_natCast, sub_self, ofReal_zero, zero_mul, mul_zero, exp_zero,
+    one_mul]
   push_cast
   linear_combination -(-1) ^ (i + l : ℕ) * h +
     Real.sqrt (4 * π / (2 * l + 1)) * sphericalHarmonic l i (spherePoint β γ) * hs
@@ -330,9 +325,10 @@ theorem sphericalHarmonic_orbitPoint (l : ℕ) (i : Fin (2 * l + 1)) (g : SU2) :
     congr 1
     push_cast
     ring
-  rw [orbitPoint_euler, sphericalHarmonic_spherePoint, matrixElement_euler, magneticWeight_two_mul,
-    magneticWeight_two_mul, he]
-  simp only [map_mul, hc, conj_ofReal, sub_self, zero_mul, mul_zero, exp_zero, mul_one]
+  rw [orbitPoint_euler, sphericalHarmonic_spherePoint, he, matrixElement_euler,
+    magneticWeight_two_mul, magneticWeight_two_mul]
+  simp only [ofReal_sub, ofReal_natCast, map_mul, hc, conj_ofReal, sub_self, ofReal_zero, zero_mul,
+    mul_zero, exp_zero, mul_one]
   linear_combination (Real.sqrt ((2 * l + 1) / (4 * π)) * exp (I * ((i - l) * (-α : ℝ))) *
     wignerSmallD (2 * l) i l β) * hs
 

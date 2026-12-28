@@ -80,6 +80,13 @@ noncomputable def magneticWeight (i : ℕ) : ℝ := i - d / 2
 
 theorem magneticWeight_def (i : ℕ) : magneticWeight d i = i - d / 2 := (rfl)
 
+/-- At integral spin `l`, that is `d = 2l`, the magnetic quantum number of the index `i` is
+`i - l`. -/
+theorem magneticWeight_two_mul (l i : ℕ) : magneticWeight (2 * l) i = i - l := by
+  rw [magneticWeight_def]
+  push_cast
+  ring
+
 /-- The magnetic quantum number of the reversed index: `d - j` has the opposite one of `j`. -/
 theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
     magneticWeight d (d - j) = -magneticWeight d j := by

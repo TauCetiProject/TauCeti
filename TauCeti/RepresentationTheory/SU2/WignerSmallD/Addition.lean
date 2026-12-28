@@ -70,7 +70,7 @@ private theorem re_exp_mul_wignerSmallD_mul (l μ : ℕ) (β₁ β₂ α : ℝ) 
       (-1) ^ (μ + l) * Real.cos (((μ : ℝ) - l) * α) * wignerSmallD (2 * l) μ l β₁ *
         wignerSmallD (2 * l) μ l β₂ := by
   have hx : I * (magneticWeight (2 * l) μ * α) = ((((μ : ℝ) - l) * α : ℝ) : ℂ) * I := by
-    rw [magneticWeight_def]
+    rw [magneticWeight_two_mul]
     push_cast
     ring
   rw [hx, mul_assoc, ← ofReal_mul, re_mul_ofReal, exp_ofReal_mul_I_re,
@@ -89,9 +89,7 @@ theorem legendre_addition (l : ℕ) (β₁ β₂ α : ℝ) :
   -- Euler angles of the product `eulerMiddle β₁ * euler α β₂ 0`.
   obtain ⟨α', β, γ', -, -, -, h⟩ := exists_euler_eq (eulerMiddle β₁ * euler α β₂ 0)
   have h0 : magneticWeight (2 * l) l = 0 := by
-    rw [magneticWeight_def]
-    push_cast
-    ring
+    rw [magneticWeight_two_mul, sub_self]
   have hadd := congrArg re
     (wignerSmallD_addition (2 * l) ⟨l, by omega⟩ ⟨l, by omega⟩ h.symm)
   simp only [h0, ofReal_zero, zero_mul, add_zero, mul_zero, exp_zero, one_mul, ofReal_re] at hadd
