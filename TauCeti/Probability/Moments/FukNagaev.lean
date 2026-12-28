@@ -117,9 +117,7 @@ private theorem measureReal_sum_ge_le_fukNagaev_of_pos {X : ι → Ω → ℝ≥
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hs : NullMeasurableSet {ω | (X i ω : ℝ) ≤ y} P := (hX i).nullMeasurable hS
-    have hgX : ∀ ω, g (X i ω) =
-        {ω | (X i ω : ℝ) ≤ y}.indicator (fun ω ↦ ((X i ω : ℝ) / y) ^ t) ω := fun _ ↦ rfl
-    simp_rw [hgX]
+    simp_rw [g, ← indicator_comp_right (X i), Function.comp_def, S, preimage_ofPred_eq]
     rw [integral_indicator₀ hs, ← integral_div]
     exact setIntegral_congr_fun₀ hs fun ω _ ↦ Real.div_rpow (X i ω).coe_nonneg hy.le t
   have hpois := TauCeti.Probability.hasPoissonUpperMGF_iff.1 <|
@@ -193,8 +191,10 @@ theorem measureReal_sum_range_ge_le_fukNagaev {X : ℕ → Ω → ℝ≥0} (hind
     have hs : ∀ j, NullMeasurableSet {ω | (X j ω : ℝ) ≤ y} P := fun j ↦
       (hid j).aemeasurable_fst.nullMeasurable
         (measurableSet_le measurable_coe_nnreal_real measurable_const)
-    rw [← integral_indicator₀ (hs i), ← integral_indicator₀ (hs 0)]
-    exact ((hid i).comp hg).integral_eq
+    have h := ((hid i).comp hg).integral_eq
+    simp_rw [Function.comp_def, ← indicator_comp_right (X i), ← indicator_comp_right (X 0),
+      Function.comp_def, preimage_ofPred_eq] at h
+    rwa [← integral_indicator₀ (hs i), ← integral_indicator₀ (hs 0)]
   have h := measureReal_sum_ge_le_fukNagaev hindep (fun i ↦ (hid i).aemeasurable_fst)
     (Finset.range n) (y := y) hx ht
   simpa [hmom] using h
