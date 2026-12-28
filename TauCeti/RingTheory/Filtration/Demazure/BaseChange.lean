@@ -260,7 +260,7 @@ theorem congr_cancelBaseChange_map {I' : Ideal A'} [Algebra A' B] [IsScalarTower
   ext1 i
   simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
   exact congrArg _ (Set.image_congr fun z _ ↦
-    AlgebraTensorModule.cancelBaseChange_rTensor ψ.toLinearMap z)
+    AlgebraTensorModule.cancelBaseChange_rTensor B C ψ.toLinearMap z)
 
 end Map
 

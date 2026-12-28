@@ -84,9 +84,7 @@ theorem autCongr_cancelBaseChange_symm_apply_rTensor {K : Type*} [CommSemiring K
           ((AlgebraTensorModule.cancelBaseChange R K A A M).symm z) := by
     obtain ⟨y, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).surjective z
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
-    -- `cancelBaseChange_rTensor` is about the `K`-linear equivalences, which by definition have the
-    -- same underlying functions as the `A`-linear and `B`-linear ones here.
-    exact (AlgebraTensorModule.cancelBaseChange_rTensor φ.toLinearMap y).symm
+    exact (AlgebraTensorModule.cancelBaseChange_rTensor A B φ.toLinearMap y).symm
   obtain ⟨x, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).symm.surjective y
   rw [← he, autCongr_apply_apply, autCongr_apply_apply, symm_apply_apply, symm_apply_apply, h, he]
 

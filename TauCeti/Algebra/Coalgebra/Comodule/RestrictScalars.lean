@@ -166,7 +166,7 @@ noncomputable def Hom.restrictScalars (f : Hom A (A ⊗[R] C) M N) :
   simp only [LinearMap.comp_apply, restrictScalars_coact, restrictScalarsCoact_apply,
     LinearMap.restrictScalars_apply, Hom.coe_toLinearMap]
   rw [← f.map_coact_apply]
-  exact (cancelBaseChange_rTensor f.toLinearMap _).symm
+  exact (cancelBaseChange_rTensor A A f.toLinearMap _).symm
 
 /-- Restriction of a comodule morphism restricts its underlying linear map. -/
 @[simp]
@@ -192,7 +192,7 @@ noncomputable def Hom.ofRestrictScalars (f : M →ₗ[A] N)
   map_coact := LinearMap.ext fun m ↦ (cancelBaseChange R A A N C).injective <| by
     have h := hf m
     rw [restrictScalarsCoact_apply, restrictScalarsCoact_apply] at h
-    exact (cancelBaseChange_rTensor f _).trans h.symm
+    exact (cancelBaseChange_rTensor A A f _).trans h.symm
 
 /-- The linear map underlying `Hom.ofRestrictScalars f hf` is `f`. -/
 @[simp]

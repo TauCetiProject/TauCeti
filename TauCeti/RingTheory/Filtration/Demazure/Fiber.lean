@@ -111,7 +111,7 @@ theorem ofFiber_map {C : Type w} [CommRing C] [Algebra A C] [Algebra A' C] [IsSc
       AlgebraTensorModule.cancelBaseChange A A' C C M (φ.toLinearMap.rTensor (A' ⊗[A] M) w) =
         (φ.restrictScalars A).toLinearMap.rTensor M
           (AlgebraTensorModule.cancelBaseChange A A' B B M w) :=
-    AlgebraTensorModule.cancelBaseChange_rTensor φ.toLinearMap w
+    AlgebraTensorModule.cancelBaseChange_rTensor B C φ.toLinearMap w
   exact congrArg _ (Set.image_congr fun z _ ↦
     (congrArg _ (LinearMap.rTensor_baseChange φ z x.comapMkQ.subtype).symm).trans (hcancel _))
 

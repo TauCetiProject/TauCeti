@@ -73,7 +73,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   and commutative along the scalar extensions of the associator, the unitors and the symmetry.
   Mathlib's `Functor.Monoidal` instance on `ModuleCat.extendScalars` contains these identities in
   bundled form; here they are elementwise, for an arbitrary `R`-algebra `A`. The symmetry is also
-  stated for `distribBaseChange` itself on pure tensors `b ⊗ z`, as
+  stated for `distribBaseChange` itself, as
   `TensorProduct.AlgebraTensorModule.comm_distribBaseChange` in
   `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip`: the same

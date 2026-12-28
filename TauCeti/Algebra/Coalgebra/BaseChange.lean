@@ -211,8 +211,10 @@ theorem of_baseChange [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
   have he_comm :
       e (1 ⊗ₜ[k] TensorProduct.comm k H H (Coalgebra.comul (R := k) x)) =
         TensorProduct.comm K (K ⊗[k] H) (K ⊗[k] H)
-          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) :=
-    (TensorProduct.AlgebraTensorModule.comm_distribBaseChange 1 _).symm
+          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) := by
+    simpa [e] using
+      (TensorProduct.AlgebraTensorModule.comm_distribBaseChange (R := k) (B := K) (P := H) (Q := H)
+        (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)).symm
   simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_comul,
     Coalgebra.comm_comul]
     using he_comm

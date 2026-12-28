@@ -615,14 +615,7 @@ private theorem rTensor_injective_of_eq_map_of_isReduced {k : Type*} [Field k] [
   -- Tensoring `g` over `W(k)` with `Q` is tensoring `g'` over `W(K)` with `W(K) ⊗ Q`.
   obtain rfl : g = g'.restrictScalars (WittVector p k) :=
     LinearMap.ext fun x ↦ (hg x).trans (hgf x).symm
-  let e := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
-    (WittVector p S) Q
-  let e' := AlgebraTensorModule.cancelBaseChange (WittVector p k) (WittVector p K) (WittVector p K)
-    (WittVector p T) Q
-  have h : ⇑((g'.restrictScalars (WittVector p k)).rTensor Q) =
-      e' ∘ g'.rTensor (WittVector p K ⊗[WittVector p k] Q) ∘ e.symm := funext fun z ↦ by
-    simpa [e, e'] using (AlgebraTensorModule.cancelBaseChange_rTensor (P := Q) g' (e.symm z)).symm
-  exact h ▸ e'.injective.comp (hg'.comp e.symm.injective)
+  exact (LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars Q g').mp hg'
 
 omit [IsReduced T] in
 attribute [local instance] mapAlgebra in
