@@ -31,8 +31,8 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
   restriction of its pullback along the identity of `u_* G`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict_one`: restriction preserves the trivial class.
-* `CategoryTheory.Sheaf.NonabelianH1.restrict_restrict_over_map`: on slices, restriction along `a`
-  and then along `b` is restriction along `b ≫ a`.
+* `CategoryTheory.Sheaf.NonabelianH1.restrict_overMap_restrict_overMap`: on slices, restriction
+  along `a` and then along `b` is restriction along `b ≫ a`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
   bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
 
@@ -96,7 +96,7 @@ lemma restrict_one : restrict J u (1 : NonabelianH1 G) = 1 := by
 
 /-- Restricting a class on the slice over `U` along `a : V ⟶ U` and then along `b : W ⟶ V` is
 restricting it along `b ≫ a`. -/
-lemma restrict_restrict_over_map (G : Sheaf J GrpCat.{w}) {U V W : C} (a : V ⟶ U) (b : W ⟶ V)
+lemma restrict_overMap_restrict_overMap (G : Sheaf J GrpCat.{w}) {U V W : C} (a : V ⟶ U) (b : W ⟶ V)
     (x : NonabelianH1 (G.over U)) :
     restrict (J.over W) (Over.map b) (G := G.over V) (restrict (J.over V) (Over.map a) x) =
       restrict (J.over W) (Over.map (b ≫ a)) x := by

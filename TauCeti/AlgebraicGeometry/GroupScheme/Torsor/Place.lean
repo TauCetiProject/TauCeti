@@ -223,7 +223,7 @@ theorem restrict_mem_locallyTrivialClasses [Finite k] [IsAffineHom G.X.hom] [Smo
     Scheme.fppfTopology_le_fpqcTopology E.property P
   -- The scheme morphism underlying `completionOverHom _ P ≫ a` is by definition the composite
   -- `Spec F̂_P ⟶ Spec F ⟶ X` in `hs` (`Over.comp_left`, `completionOverHom_left`).
-  exact (Sheaf.NonabelianH1.restrict_restrict_over_map (Scheme.fppfTopology.over S)
+  exact (Sheaf.NonabelianH1.restrict_overMap_restrict_overMap (Scheme.fppfTopology.over S)
     ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G) a (completionOverHom _ P) _).trans
       ((torsorPseudofunctor.restrict_torsorClass_eq_one_iff_exists_lift G
         (completionOverHom _ P ≫ a) E).2 ⟨s, hs⟩)
