@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Diagonalizable
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 
 /-!
 # The defect of a `σ`-conjugacy class in `GL_n`
@@ -76,7 +77,7 @@ include hπ in
 group `G` over `E`, and let `b ∈ G(Breve E)`. Then the split rank of `J_b` is at most the number of
 blocks in the isocrystal `Breve E ⊗[E] V` attached to `b`. -/
 theorem splitRank_sigmaCentralizer_le_card [CommRing H] [HopfAlgebra E H]
-    {b : WithConv (H →ₐ[E] Breve E)} {V : Type u} [AddCommGroup V] [Module E V] [Comodule E H V]
+    {b : WithConv (H →ₐ[E] Breve E)} {V : Type u} [AddCommMonoid V] [Module E V] [Comodule E H V]
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) {S : Multiset ℚ}
     (hS : LinearMap.HasBlockSlopes (L := Breve E) (V := Breve E ⊗[E] V)
       (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b)
@@ -132,15 +133,6 @@ private theorem card_le_splitRank_sigmaCentralizer {ϖ : Breve E}
   rw [finrank_additive_multiplicative_finsupp, Multiset.card_coe] at hrank
   exact hrank.trans_eq (splitRank_sigmaCentralizer_eq_of_mk_eq_mk hbb').symm
 
-/-- A family of Newton slopes of `b ∈ GL_n(Breve E)` has `n` members. -/
-private theorem finite_and_natCard_eq_of_hasNewtonSlopes {ϖ : Breve E} {ι : Type*} {s : ι → ℚ}
-    (hs : ((GeneralLinear.pointToGeneralLinear n b :
-      Matrix (Fin n) (Fin n) (Breve E)).mulVecSemilinear
-        (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes ϖ s) :
-    Finite ι ∧ Nat.card ι = n := by
-  obtain ⟨e, -⟩ := LinearMap.hasNewtonSlopes_iff.1 hs
-  exact ⟨Module.Finite.finite_basis e, by rw [← finrank_eq_nat_card_basis e, finrank_fin_fun]⟩
-
 include hπ
 
 /-- **The split rank of `J_b` for `GL_n`** is the number of blocks in the isocrystal of `b`. -/
@@ -179,8 +171,8 @@ theorem defect_mk_generalLinear_eq_sum {ι : Type*} [Fintype ι] {s : ι → ℚ
     Matrix.mulVecSemilinear_injective (frobenius E : Breve E →+* Breve E).injective
       (Matrix.mulVec_injective_of_isUnit (GeneralLinear.pointToGeneralLinear n b).isUnit)
   obtain ⟨S, hS⟩ := (existsUnique_hasBlockSlopes hπ hinj).exists
-  have hn : Fintype.card ι = n := by
-    rw [← Nat.card_eq_fintype_card, (finite_and_natCard_eq_of_hasNewtonSlopes hs).2]
+  obtain ⟨e⟩ := (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.2 hs).nonempty_equiv
+  have hn : Fintype.card ι = n := by rw [Fintype.card_congr e, Fintype.card_fin]
   rw [defect_mk_generalLinear hπ hS, Finset.sum_sub_distrib,
     hS.sum_inv_den_eq_card (frobenius_valuation_eq (E := E)) hπ.algebraMap_breve_ne_zero
       hπ.valuation_algebraMap_breve_lt_one.ne (AlgEquiv.commutes _ _) hs]
@@ -206,25 +198,25 @@ theorem defect_mk_generalLinear_eq_zero_iff {ι : Type*} {s : ι → ℚ}
         (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π) s) :
     defect (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) = 0 ↔
       ∀ i, (s i).den = 1 := by
-  have := (finite_and_natCard_eq_of_hasNewtonSlopes hs).1
-  have := Fintype.ofFinite ι
+  obtain ⟨e⟩ := (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.2 hs).nonempty_equiv
+  let _ := Fintype.ofEquiv (Fin n) e.symm
   rw [← Int.cast_eq_zero (α := ℚ), defect_mk_generalLinear_eq_sum hπ hs,
     Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sub_nonneg.2 (Nat.cast_inv_le_one _)]
   simp only [Finset.mem_univ, true_imp_iff, sub_eq_zero, eq_comm (a := (1 : ℚ)), inv_eq_one,
     Nat.cast_eq_one]
 
-/-- If the isocrystal of `b ∈ GL_n(Breve E)` is simple, that is, if all Newton slopes of `b` have
-the denominator `n`, then the defect is `n - 1`. For instance, it is `1` for the
-slopes `(1/2, 1/2)`. -/
+/-- For `n ≠ 0`, if the isocrystal of `b ∈ GL_n(Breve E)` is simple, that is, if all Newton slopes
+of `b` have the denominator `n`, then the defect is `n - 1`. For instance, it is `1` for the slopes
+`(1/2, 1/2)`. -/
 theorem defect_mk_generalLinear_of_den_eq {ι : Type*} {s : ι → ℚ} (hn : n ≠ 0)
     (hs : ((GeneralLinear.pointToGeneralLinear n b :
       Matrix (Fin n) (Fin n) (Breve E)).mulVecSemilinear
         (frobenius E : Breve E →+* Breve E)).HasNewtonSlopes (algebraMap E (Breve E) π) s)
     (hden : ∀ i, (s i).den = n) :
     defect (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) = n - 1 := by
-  obtain ⟨_, hcard⟩ := finite_and_natCard_eq_of_hasNewtonSlopes hs
-  have := Fintype.ofFinite ι
-  rw [Nat.card_eq_fintype_card] at hcard
+  obtain ⟨e⟩ := (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.2 hs).nonempty_equiv
+  let _ := Fintype.ofEquiv (Fin n) e.symm
+  have hcard : Fintype.card ι = n := by rw [Fintype.card_congr e, Fintype.card_fin]
   rw [← Int.cast_inj (α := ℚ), defect_mk_generalLinear_eq_sum hπ hs]
   simp [hden, hn, hcard]
 

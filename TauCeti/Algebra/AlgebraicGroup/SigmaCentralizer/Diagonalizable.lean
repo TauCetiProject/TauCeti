@@ -127,7 +127,7 @@ theorem semilinearEndOfPoint_mem_weightSpace_monoidAlgebraBaseChange {X : Type*}
 /-- **The rank of a closed diagonalizable subgroup `D(X)` of the `σ`-centralizer** is at most the
 number of weights of `D(X)_L → (J_b)_L → G_L` in `L ⊗[K] V`, for every faithful representation `V`
 of `G`. -/
-theorem finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange {V : Type u} [AddCommGroup V]
+theorem finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange {V : Type u} [AddCommMonoid V]
     [Module K V] [Comodule K H V] (hV : Comodule.IsFaithful (k := K) (H := H) (V := V))
     {X : Type*} [CommGroup X] {φ : twistedCentralizer hσ b →ₐc[K] MonoidAlgebra K X}
     (hφ : Function.Surjective φ) :

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+public import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 
@@ -33,6 +34,9 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul`: under this
   isomorphism, the morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms
   induced by `φ` and `ψ`.
+* `TauCeti.MonoidAlgebra.mapDomainBialgHom_coprod_surjective`: if `D(X)` is a closed diagonalizable
+  subgroup of a product `G × G'` whose projections to the factors factor through `D(M)` and `D(N)`,
+  then `D(X) → D(M × N)` is a closed immersion.
 
 ## References
 
@@ -90,6 +94,33 @@ theorem mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul {P : Type*} [Com
   rw [h, tensorEquiv_tmul, map_mul]
   simp only [mapDomainRingHom_apply, ← coe_mapDomainBialgHom, mapDomainBialgHom_mapDomainBialgHom,
     MonoidHom.coprod_comp_inl, MonoidHom.coprod_comp_inr]
+
+/-- **Closed diagonalizable subgroups of a product.** Let `D(X)` be a closed diagonalizable subgroup
+of `G × G'`, and suppose that its projections to `G` and `G'` factor through the morphisms
+`D(X) → D(M)` and `D(X) → D(N)` induced by `φ : M → X` and `ψ : N → X`. Then `D(X) → D(M × N)` is a
+closed immersion. If `R` is nontrivial, it follows that `φ.coprod ψ : M × N → X` is surjective
+(`TauCeti.MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective`). -/
+theorem mapDomainBialgHom_coprod_surjective {R A B M N X : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Bialgebra R B] [Monoid M] [Monoid N] [CommMonoid X]
+    {f : A ⊗[R] B →ₐc[R] MonoidAlgebra R X} (hf : Function.Surjective f) {φ : M →* X} {ψ : N →* X}
+    {g : A →ₐc[R] MonoidAlgebra R M} {g' : B →ₐc[R] MonoidAlgebra R N}
+    (hg : (mapDomainBialgHom R φ).comp g = f.comp Bialgebra.TensorProduct.includeLeft)
+    (hg' : (mapDomainBialgHom R ψ).comp g' = f.comp Bialgebra.TensorProduct.includeRight) :
+    Function.Surjective (mapDomainBialgHom R (φ.coprod ψ)) := fun p ↦ by
+  obtain ⟨t, rfl⟩ := hf p
+  refine ⟨(prodTensorBialgEquiv R).symm (_root_.Bialgebra.TensorProduct.map g g' t), ?_⟩
+  induction t with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | tmul a b =>
+    have ha := DFunLike.congr_fun hg a
+    have hb := DFunLike.congr_fun hg' b
+    have hab : f (a ⊗ₜ[R] b) = f (Bialgebra.TensorProduct.includeLeft (R := R) (H₂ := B) a) *
+        f (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := A) b) := by
+      rw [← map_mul f]
+      simp
+    rw [BialgHom.comp_apply, BialgHom.comp_apply] at ha hb
+    rw [hab, ← ha, ← hb, _root_.Bialgebra.TensorProduct.map_tmul,
+      mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul]
 
 end MonoidAlgebra
 

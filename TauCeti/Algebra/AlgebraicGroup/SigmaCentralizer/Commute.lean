@@ -145,9 +145,8 @@ theorem baseChange_twistedCentralizerHomOfCommute (z : L ⊗[K] H) :
         l • Algebra.TensorProduct.comm K _ L (Algebra.TensorProduct.map
           (twistedCentralizerHomOfCommute hσ f hf : twistedCentralizer hσ b →ₐ[K] T)
             (.id K L) w) := by
-    rw [map_smul, Algebra.TensorProduct.comm_comp_map_apply]
-    -- `Algebra.TensorProduct.map (.id K L) ψ` is `ψ.toLinearMap.baseChange L` by definition.
-    rfl
+    rw [map_smul, Algebra.TensorProduct.comm_comp_map_apply,
+      AlgHom.coe_tensorProduct_map_id]
   induction z with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul l h' =>
@@ -161,6 +160,7 @@ theorem twistedCentralizerHomOfCommute_surjective (hsurj : Function.Surjective f
     (twistedCentralizerHomOfCommute hσ f hf : twistedCentralizer hσ b →ₐ[K] T).toLinearMap).1
       fun z ↦ ?_
   obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective L (g := (f : H →ₐ[K] T).toLinearMap) hsurj z
+  rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor]
   exact ⟨_, baseChange_twistedCentralizerHomOfCommute hσ f hf y⟩
 
 end TauCeti.CommHopfAlgCat

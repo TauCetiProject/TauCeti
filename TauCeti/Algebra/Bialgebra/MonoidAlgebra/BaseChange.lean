@@ -181,9 +181,10 @@ variable {f} in
 diagonalizable subgroup of an affine group stays closed after base change. -/
 theorem monoidAlgebraBaseChange_surjective (hf : Function.Surjective f) :
     Function.Surjective (f.monoidAlgebraBaseChange K) := by
-  rw [monoidAlgebraBaseChange_def]
+  rw [monoidAlgebraBaseChange_def, coe_comp, coe_tensorProduct_map_id,
+    LinearMap.baseChange_eq_lTensor]
   exact (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).surjective.comp
-    (LinearMap.lTensor_surjective K (g := (f : C →ₐ[k] MonoidAlgebra k G).toLinearMap) hf)
+    (LinearMap.lTensor_surjective K hf)
 
 variable {K}
 

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
@@ -43,6 +42,7 @@ For every affine group:
 * `BialgEquiv.splitRank_congr`: isomorphic affine groups have the same split rank.
 * `TauCeti.Comodule.IsFaithful.splitRank_le`: the split rank is at most the rank of a faithful
   representation.
+* `TauCeti.splitRank_eq_zero_of_subsingleton`: over the zero ring every split rank is `0`.
 
 For affine groups of finite type, over a nontrivial commutative ring:
 
@@ -100,7 +100,8 @@ end Semiring
 
 /-- Over the zero ring every split torus is a closed subgroup of every affine group, so the ranks
 are unbounded and the split rank is `0` by convention. -/
-private theorem splitRank_eq_zero_of_subsingleton (R H : Type*) [CommSemiring R] [Subsingleton R]
+@[simp]
+theorem splitRank_eq_zero_of_subsingleton (R H : Type*) [CommSemiring R] [Subsingleton R]
     [Semiring H] [Bialgebra R H] : splitRank R H = 0 := by
   rw [splitRank_def]
   refine Nat.sSup_of_not_bddAbove fun ⟨N, hN⟩ ↦ (Nat.lt_succ_self N).not_ge (hN ?_)
@@ -209,7 +210,7 @@ theorem splitRank_tensorProduct {k H K : Type u} [Field k] [CommRing H] [HopfAlg
       Bialgebra.TensorProduct.includeLeft).exists_surjective_mapDomainBialgHom_comp_eq
     obtain ⟨N, g', hg', hgf'⟩ := (f.comp
       Bialgebra.TensorProduct.includeRight).exists_surjective_mapDomainBialgHom_comp_eq
-    have hsurj := DiagonalizableGroup.mapDomainBialgHom_coprod_surjective hf hgf hgf'
+    have hsurj := MonoidAlgebra.mapDomainBialgHom_coprod_surjective hf hgf hgf'
     have hfin := MonoidAlgebra.finite_additive_of_surjective
       (f := (g : H →ₐ[k] MonoidAlgebra k M)) hg
     have hfin' := MonoidAlgebra.finite_additive_of_surjective
@@ -224,9 +225,12 @@ theorem splitRank_tensorProduct {k H K : Type u} [Field k] [CommRing H] [HopfAlg
     obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
     let e := MonoidAlgebra.prodTensorBialgEquiv k (G := Multiplicative (Fin (splitRank k H) →₀ ℤ))
       (H := Multiplicative (Fin (splitRank k K) →₀ ℤ))
+    have hfg : Function.Surjective (_root_.Bialgebra.TensorProduct.map f g) := by
+      rw [← BialgHom.coe_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom]
+      exact Algebra.TensorProduct.map_surjective _ _ hf hg
     have := finrank_le_splitRank
       (f := e.symm.toBialgHom.comp (_root_.Bialgebra.TensorProduct.map f g))
-      (e.symm.surjective.comp (TensorProduct.map_surjective hf hg))
+      (e.symm.surjective.comp hfg)
     rw [AddEquiv.prodAdditive _ _ |>.toIntLinearEquiv.finrank_eq, finrank_prod] at this
     simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using this
 
