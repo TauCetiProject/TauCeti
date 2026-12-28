@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.Primitive
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!
 # Laurent germs with one logarithmic term and their alternating local index
@@ -340,20 +341,8 @@ theorem eq_smul_logLaurentIndex_of_isAlt {β : LinearMap.BilinForm R (R⸨X⸩ �
     (h : ∀ (f : R⸨X⸩) (G : R⸨X⸩ × R),
       β (f, 0) G = c * (f * logLaurentDerivative R G).coeff (-1)) :
     β = c • logLaurentIndex R := by
-  -- Every germ is a Laurent series plus a multiple of `L = (0, 1)`.
-  have hdecomp (F : R⸨X⸩ × R) : F = (F.1, 0) + F.2 • ((0 : R⸨X⸩), (1 : R)) := by
-    ext <;> simp
-  -- Alternation and the residue rule compute `β(L, G)`; the term `β(L, L)` vanishes.
-  have hlog (G : R⸨X⸩ × R) : β (0, 1) G = -(c * G.1.coeff 0) := by
-    rw [← hβ.neg_eq, hdecomp G, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      hβ.self_eq_zero, h, logLaurentDerivative_zero_mk, coeff_neg_one_mul_single_neg_one]
-    simp
-  refine LinearMap.ext₂ fun F G ↦ ?_
-  conv_lhs => rw [hdecomp F]
-  rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h, hlog]
-  simp only [LinearMap.smul_apply, logLaurentIndex_apply, logLaurentDerivative_apply, mul_add,
-    coeff_add, coeff_neg_one_mul_single_neg_one, LaurentSeries.residuePairing_apply, smul_eq_mul]
-  ring
+  refine hβ.prod_ext (logLaurentIndex_isAlt.smul c) fun f G ↦ ?_
+  simp only [LinearMap.smul_apply, smul_eq_mul, logLaurentIndex_mk_zero_left, h]
 
 /-- **Uniqueness of the local index.** An alternating bilinear form on germs with one
 logarithmic term satisfying the Laurent-first residue rule `β(f, G) = Res(f dG)` is the local

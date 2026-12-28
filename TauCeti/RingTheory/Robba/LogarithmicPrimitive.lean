@@ -36,6 +36,11 @@ coefficients. For a change of coordinate `φ` on Laurent series, the logarithm i
 chain rule. For `t ↦ c t` one can take `Λ = L + δ` with `δ` any constant, to be thought of as a
 logarithm of `c`.
 
+The degree-one embedding `TauCeti.LaurentOn.logToPolynomial` and its coefficient,
+injectivity, differential and coefficient-extension lemmas follow the formal model
+`TauCeti.logLaurentToPolynomial` and its companion lemmas in
+`TauCeti.RingTheory.LaurentSeries.LogarithmicPolynomial`.
+
 ## Main definitions
 
 * `TauCeti.LaurentOn.derivativeAdjoinLog`: the derivation of `(LaurentOn R I)[X]` extending
@@ -144,6 +149,8 @@ theorem derivativeAdjoinLog_eval₂ {φ : LaurentOn R I →+* LaurentOn S J}
 
 /-! ### The constants and the primitives of an analytic differential -/
 
+section TorsionFree
+
 variable [IsAddTorsionFree R]
 
 /-- **The residue obstruction.** If `b' = 0` and `f' + b t⁻¹ = 0`, then `b = 0`: the series `b` is a
@@ -195,6 +202,161 @@ theorem derivativeAdjoinLog_eq_C_iff {F : (LaurentOn R I)[X]} {w : LaurentOn R I
   · rintro ⟨f, hf, rfl⟩
     rw [map_add, Derivation.map_smul, derivativeAdjoinLog_C, derivativeAdjoinLog_X, hf,
       smul_C, ← C_add, sub_add_cancel]
+
+end TorsionFree
+
+/-! ### Primitives with one logarithmic term -/
+
+variable (R I) in
+/-- The inclusion `(f, a) ↦ f + a L` into the polynomial ring in the logarithm. -/
+noncomputable def logToPolynomial : LaurentOn R I × R →ₗ[R] Polynomial (LaurentOn R I) :=
+  Polynomial.CAlgHom.toLinearMap.coprod (LinearMap.toSpanSingleton R _ X)
+
+theorem logToPolynomial_apply (F : LaurentOn R I × R) :
+    logToPolynomial R I F = C F.1 + F.2 • X := (rfl)
+
+@[simp]
+theorem coeff_zero_logToPolynomial (F : LaurentOn R I × R) :
+    (logToPolynomial R I F).coeff 0 = F.1 := by
+  simp [logToPolynomial_apply]
+
+@[simp]
+theorem coeff_one_logToPolynomial (F : LaurentOn R I × R) :
+    (logToPolynomial R I F).coeff 1 = algebraMap R _ F.2 := by
+  simp [logToPolynomial_apply, Algebra.smul_def]
+
+@[simp]
+theorem logToPolynomial_mk_zero (f : LaurentOn R I) :
+    logToPolynomial R I (f, 0) = C f := by simp [logToPolynomial_apply]
+
+@[simp]
+theorem logToPolynomial_zero_one : logToPolynomial R I (0, 1) = X := by
+  simp [logToPolynomial_apply]
+
+/-- The two coefficients of a primitive are uniquely determined. -/
+theorem logToPolynomial_injective : Function.Injective (logToPolynomial R I) := by
+  intro F G h
+  refine Prod.ext ?_ ?_
+  · simpa using congrArg (fun p : Polynomial (LaurentOn R I) ↦ p.coeff 0) h
+  · simpa using congrArg (fun p : Polynomial (LaurentOn R I) ↦ (p.coeff 1 : ℤ → R) 0) h
+
+variable (R I) in
+/-- The analytic coefficient of `d(f + a L) = (f' + a t⁻¹) dt`. -/
+noncomputable def logDerivative : LaurentOn R I × R →ₗ[R] LaurentOn R I :=
+  (derivative R I).toLinearMap.coprod (LinearMap.toSpanSingleton R _ (monomial (-1) 1))
+
+theorem logDerivative_apply (F : LaurentOn R I × R) :
+    logDerivative R I F = derivative R I F.1 + F.2 • monomial (-1) 1 := (rfl)
+
+@[simp]
+theorem logDerivative_mk_zero (f : LaurentOn R I) :
+    logDerivative R I (f, 0) = derivative R I f := by simp [logDerivative_apply]
+
+@[simp]
+theorem logDerivative_zero_mk (a : R) :
+    logDerivative R I (0, a) = monomial (-1) a := by simp [logDerivative_apply]
+
+/-- The logarithmic coefficient is the residue of the differential. -/
+@[simp]
+theorem residue_logDerivative (F : LaurentOn R I × R) :
+    residue R I (logDerivative R I F) = F.2 := by simp [logDerivative_apply]
+
+/-- Differentiating the polynomial representing a pair gives its analytic differential. -/
+@[simp]
+theorem derivativeAdjoinLog_logToPolynomial (F : LaurentOn R I × R) :
+    derivativeAdjoinLog R I (logToPolynomial R I F) = C (logDerivative R I F) := by
+  simp [logToPolynomial_apply, logDerivative_apply, Polynomial.smul_C]
+
+/-- Without additive torsion the image consists precisely of the polynomials
+whose differential contains no logarithm. -/
+theorem mem_range_logToPolynomial_iff [IsAddTorsionFree R] {p : Polynomial (LaurentOn R I)} :
+    p ∈ LinearMap.range (logToPolynomial R I) ↔ derivativeAdjoinLog R I p ∈ Set.range C := by
+  constructor
+  · rintro ⟨F, rfl⟩
+    exact ⟨_, (derivativeAdjoinLog_logToPolynomial F).symm⟩
+  · rintro ⟨w, hw⟩
+    obtain ⟨f, -, hf⟩ := derivativeAdjoinLog_eq_C_iff.mp hw.symm
+    exact ⟨(f, residue R I w), by rw [logToPolynomial_apply, hf]⟩
+
+/-- Over coefficients without additive torsion the kernel consists of scalar constants. -/
+theorem logDerivative_eq_zero_iff [IsAddTorsionFree R] {F : LaurentOn R I × R} :
+    logDerivative R I F = 0 ↔ ∃ c : R, F = (algebraMap R _ c, 0) := by
+  constructor
+  · intro h
+    have hp : derivativeAdjoinLog R I (logToPolynomial R I F) = 0 := by simp [h]
+    obtain ⟨c, hc⟩ := derivativeAdjoinLog_eq_zero_iff.mp hp
+    exact ⟨c, logToPolynomial_injective (by rw [hc, logToPolynomial_mk_zero,
+      Polynomial.algebraMap_apply])⟩
+  · rintro ⟨c, rfl⟩
+    simp
+
+@[simp]
+theorem logToPolynomial_restrict (h : J ⊆ I) (f : LaurentOn R I) (a : R) :
+    logToPolynomial R J (restrict h f, a) =
+      (logToPolynomial R I (f, a)).map (restrict h).toRingHom := by
+  simp [logToPolynomial_apply, Algebra.smul_def, Polynomial.algebraMap_apply]
+
+@[simp]
+theorem logDerivative_restrict (h : J ⊆ I) (f : LaurentOn R I) (a : R) :
+    logDerivative R J (restrict h f, a) = restrict h (logDerivative R I (f, a)) := by
+  simp [logDerivative_apply, restrict_derivative]
+
+variable {σ : R →+* S} (hσ : Isometry σ)
+
+@[simp]
+theorem logToPolynomial_map (f : LaurentOn R I) (a : R) :
+    logToPolynomial S I (map σ hσ f, σ a) = (logToPolynomial R I (f, a)).map (map σ hσ) := by
+  simp [logToPolynomial_apply, Algebra.smul_def, Polynomial.algebraMap_apply]
+
+@[simp]
+theorem logDerivative_map (f : LaurentOn R I) (a : R) :
+    logDerivative S I (map σ hσ f, σ a) = map σ hσ (logDerivative R I (f, a)) := by
+  simp [logDerivative_apply, map_derivative]
+
+/-! ### Transport with a chosen logarithm -/
+
+/-- Substitution on primitives, sending the analytic part through `φ` and the
+logarithm to `Λ`. The two coordinates are the analytic and logarithmic parts. -/
+noncomputable def logPullback (φ : LaurentOn R I →ₐ[R] LaurentOn R J) (Λ : LaurentOn R J × R) :
+    LaurentOn R I × R →ₗ[R] LaurentOn R J × R :=
+  ((LinearMap.inl R _ _).comp φ.toLinearMap).coprod (LinearMap.toSpanSingleton R _ Λ)
+
+variable (φ : LaurentOn R I →ₐ[R] LaurentOn R J) (Λ : LaurentOn R J × R)
+
+theorem logPullback_apply (F : LaurentOn R I × R) :
+    logPullback φ Λ F = (φ F.1, 0) + F.2 • Λ := (rfl)
+
+@[simp]
+theorem logPullback_mk_zero (f : LaurentOn R I) : logPullback φ Λ (f, 0) = (φ f, 0) := by
+  simp [logPullback_apply]
+
+@[simp]
+theorem logPullback_zero_one : logPullback φ Λ (0, 1) = Λ := by
+  simp [logPullback_apply]
+
+/-- Pullback of pairs agrees with polynomial substitution on the logarithmic ring. -/
+theorem logToPolynomial_logPullback (F : LaurentOn R I × R) :
+    logToPolynomial R J (logPullback φ Λ F) =
+      (logToPolynomial R I F).eval₂ (C.comp φ.toRingHom) (logToPolynomial R J Λ) := by
+  rw [logPullback_apply, logToPolynomial_apply F]
+  simp [Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.eval₂_mul]
+
+variable {φ Λ} {D : LaurentOn R J}
+
+/-- The chain rule for primitives when `φ` satisfies the chain rule with Jacobian
+`D` and the chosen logarithm has differential `φ(t⁻¹) D dt`. -/
+theorem logDerivative_logPullback
+    (hφ : ∀ f, derivative R J (φ f) = φ (derivative R I f) * D)
+    (hΛ : logDerivative R J Λ = φ (monomial (-1) 1) * D) (F : LaurentOn R I × R) :
+    logDerivative R J (logPullback φ Λ F) = φ (logDerivative R I F) * D := by
+  apply Polynomial.C_injective
+  rw [← derivativeAdjoinLog_logToPolynomial, logToPolynomial_logPullback]
+  have hchain := Derivation.apply_eval₂_eq_mul (D := derivative R I) (v := C (monomial (-1) 1))
+    (E := derivativeAdjoinLog R J) (ψ := C.comp φ.toRingHom) (J := C D)
+    (x := logToPolynomial R J Λ) (fun f ↦ by simp [hφ f]) (by simp [hΛ])
+    (logToPolynomial R I F)
+  rw [← derivativeAdjoinLog_eq_implicitDeriv, derivativeAdjoinLog_logToPolynomial] at hchain
+  simpa using hchain
 
 end Ring
 
@@ -256,6 +418,13 @@ theorem existsUnique_derivativeAdjoinLog_eq (hI : IsOpen I) (F : (LaurentOn K I)
   · rintro G' ⟨hG', rfl⟩
     obtain ⟨a, rfl⟩ := derivativeAdjoinLog_eq_derivativeAdjoinLog_iff.1 hG'
     simp [Polynomial.algebraMap_apply]
+
+/-- Over a characteristic-zero field, every analytic differential on an open set of
+radii `I` admits a primitive with one logarithmic term. -/
+theorem logDerivative_surjective (hI : IsOpen I) : Function.Surjective (logDerivative K I) := by
+  intro w
+  obtain ⟨f, hf⟩ := exists_eq_residue_smul_add_derivative hI w
+  exact ⟨(f, residue K I w), by rw [logDerivative_apply, add_comm]; exact hf.symm⟩
 
 end Field
 
