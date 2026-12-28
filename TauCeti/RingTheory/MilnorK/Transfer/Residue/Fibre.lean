@@ -51,6 +51,8 @@ There are two cases.
   the formula for a finite Galois extension in which `v` splits completely.
 * `Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the formula for a normal
   extension of prime degree.
+* `Valuation.degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime`: the same formula
+  for a class whose residues vanish at all the extensions but one.
 
 ## References
 
@@ -221,6 +223,36 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
     have : Fact (Nat.card Gal(E/F)).Prime := ⟨by rwa [IsGalois.card_aut_eq_finrank]⟩
     refine (Subgroup.eq_bot_or_eq_top_of_prime_card _).resolve_right fun htop ↦ hne ?_
     rw [← hσ, (ValuationSubring.mem_decompositionGroup_iff ..).1 (htop ▸ Subgroup.mem_top σ)]
+
+omit [Fintype ι] in
+/-- **The residue formula with a single contribution.** Let `E / F` be normal of prime degree, and
+let `w i` be the normalized extensions of `v` to `E`, each occurring once. If the residues of
+`x ∈ K_{n+1}ᴹ(E)` at the `w i` with `i ≠ j` vanish, then `∂_v(N_{E/F} x) = N_{l_j/k}(∂_{w_j} x)`. -/
+theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Finite ι]
+    [Normal F E]
+    [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)]
+    (hp : (finrank F E).Prime) (j : ι) {l' : List (ResidueField (w j).valuationSubring)}
+    (h' : IntermediateField.adjoin (ResidueField v.valuationSubring) {b | b ∈ l'} = ⊤)
+    {n : ℕ} (x : degree E (n + 1))
+    (hx : ∀ i, i ≠ j → (w i).degreeMilnorResidue (s i) (hs i) n x = 0) :
+    v.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
+      towerTransfer h' n ((w j).degreeMilnorResidue (s j) (hs j) n x) := by
+  classical
+  let := Fintype.ofFinite ι
+  -- Generating lists of all the residue fields, with the transfer along `l'` at `j`.
+  have hex (i : ι) : ∃ (m : List (ResidueField (w i).valuationSubring))
+      (hm : IntermediateField.adjoin (ResidueField v.valuationSubring) {b | b ∈ m} = ⊤),
+      i = j → towerTransfer hm n ((w i).degreeMilnorResidue (s i) (hs i) n x) =
+        towerTransfer h' n ((w j).degreeMilnorResidue (s j) (hs j) n x) := by
+    by_cases hi : i = j
+    · subst hi
+      exact ⟨l', h', fun _ ↦ rfl⟩
+    · obtain ⟨m, hm⟩ := IntermediateField.fg_top (ResidueField v.valuationSubring)
+        (ResidueField (w i).valuationSubring)
+      exact ⟨m.toList, by simpa using hm, fun h ↦ absurd h hi⟩
+  choose m hm hmj using hex
+  rw [degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime v w hw t ht s hs h hm hp x,
+    Finset.sum_eq_single j (fun i _ hi ↦ by rw [hx i hi, map_zero]) (by simp), hmj j rfl]
 
 end Fibre
 

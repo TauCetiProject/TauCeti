@@ -31,6 +31,8 @@ places over `P` are the extensions of its valuation ring to `F'`
 ## Main results
 
 * `TauCeti.Place.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the residue formula.
+* `TauCeti.Place.degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime`: the same
+  formula for a class whose residues vanish at all the places over `P` but one.
 
 ## References
 
@@ -83,5 +85,33 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F F']
         existsUnique_restrict_eq_and_integers_eq (k' := k') P
           (hA.trans P.integers_def.symm))
     t ht s hs h h' hp x
+
+/-- **The residue formula at a place of a function field, with a single contribution.** If the
+residues of `x ∈ K_{n+1}ᴹ(F')` vanish at all the places over `P` other than `P'`, then
+`∂_P(N_{F'/F} x) = N_{F'_{P'}/F_P}(∂_{P'} x)`. -/
+theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Normal F F']
+    (hF : IsFunctionField k F) (hp : (finrank F F').Prime) (P : Place k F)
+    (t : Fˣ) (ht : P.valuation.ord (t : F) = 1)
+    (s : {P' : Place k' F' // P'.restrict k F = P} → F'ˣ)
+    (hs : ∀ P', P'.val.valuation.ord (s P' : F') = 1)
+    {l : List F'} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
+    (P' : {P' : Place k' F' // P'.restrict k F = P})
+    {l' : List (IsLocalRing.ResidueField P'.val.valuation.valuationSubring)}
+    (h' : IntermediateField.adjoin (IsLocalRing.ResidueField P.valuation.valuationSubring)
+      {b | b ∈ l'} = ⊤) {n : ℕ} (x : MilnorK.degree F' (n + 1))
+    (hx : ∀ Q, Q ≠ P' → Q.val.valuation.degreeMilnorResidue (s Q) (hs Q) n x = 0) :
+    P.valuation.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
+      towerTransfer h' n (P'.val.valuation.degreeMilnorResidue (s P') (hs P') n x) := by
+  have : Module.Finite P.valuation.valuationSubring
+      (integralClosure P.valuation.valuationSubring F') :=
+    P.integers_def ▸ moduleFinite_integralClosure_of_isFunctionField F' P hF
+  have : Finite {P' : Place k' F' // P'.restrict k F = P} := finite_setOf_restrict_eq k F P
+  exact Valuation.degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime P.valuation
+    (fun P' : {P' : Place k' F' // P'.restrict k F = P} ↦ P'.val.valuation)
+    (fun A hA ↦ by
+      simpa only [integers_def] using
+        existsUnique_restrict_eq_and_integers_eq (k' := k') P
+          (hA.trans P.integers_def.symm))
+    t ht s hs h hp P' h' x hx
 
 end TauCeti.Place
