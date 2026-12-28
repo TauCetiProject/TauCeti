@@ -41,7 +41,7 @@ theorem aroots_charpoly_arrowCongr (F : V ≃ₗ[R] V) (G : W ≃ₗ[R] W)
       (F.toLinearMap.charpoly.aroots Ω ×ˢ G.toLinearMap.charpoly.aroots Ω).map
         fun p ↦ p.2 / p.1 := by
   have := (algebraMap R Ω).domain_nontrivial
-  have hinv : F.symm.toLinearMap * F.toLinearMap = 1 := by ext; simp
+  have hinv : F.symm.toLinearMap * F.toLinearMap = 1 := F.symm_comp
   have hs : (F.symm.toLinearMap.dualMap.charpoly.map (algebraMap R Ω)).Splits := by
     rw [LinearMap.charpoly_dualMap, splits_iff_card_roots, ← aroots_def,
       LinearMap.aroots_charpoly_of_mul_eq_one hinv, Multiset.card_map, hF.card_aroots_charpoly,
