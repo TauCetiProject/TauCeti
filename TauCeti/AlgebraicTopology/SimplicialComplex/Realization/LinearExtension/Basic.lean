@@ -44,6 +44,8 @@ such as the canonical homeomorphism of a subdivision.
 
 ## Main results
 
+* `AbstractSimplicialComplex.linearExtension_eq_fintype_linearCombination`: on a finite vertex
+  type the extension is the restriction of a linear map of the coordinate space.
 * `AbstractSimplicialComplex.linearExtension_vertex`: the extension takes the value `p v` at the
   vertex `v`.
 * `AbstractSimplicialComplex.injOn_linearCombination_space`,
@@ -119,6 +121,16 @@ vertex data. -/
 theorem linearExtension_apply (p : ι → E) (x : Realization K) :
     K.linearExtension p x = Finsupp.linearCombination ℝ p x.val :=
   (rfl)
+
+/-- On a finite vertex type, the linear extension is the restriction of the linear map
+`y ↦ ∑ v, y v • p v` of the coordinate space `ι → ℝ`. -/
+theorem linearExtension_eq_fintype_linearCombination [Fintype ι] (p : ι → E)
+    (x : Realization K) :
+    K.linearExtension p x = Fintype.linearCombination ℝ p (x.val : ι → ℝ) := by
+  rw [linearExtension_apply, ← Finsupp.linearCombination_eq_fintype_linearCombination_apply]
+  congr 1
+  ext
+  simp
 
 /-- The linear extension takes the value `p v` at the vertex `v`. -/
 @[simp]
