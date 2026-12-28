@@ -81,8 +81,8 @@ theorem ker_eq_topologicalClosure_map_ker_comp [IsTopologicalRing Rhat] (g : Rha
     ker g = ((ker (g.comp (algebraMap R Rhat))).map (algebraMap R Rhat)).topologicalClosure := by
   have hset := g.coe_ker_eq_closure_image_ker_comp fg sep h hs
   apply le_antisymm
-  · rw [← SetLike.coe_subset_coe, hset, Submodule.topologicalClosure_coe]
-    exact closure_mono (by rintro _ ⟨y, hy, rfl⟩; exact Ideal.mem_map_of_mem _ hy)
+  · rw [← SetLike.coe_subset_coe, hset]
+    exact Submodule.closure_subset_topologicalClosure_span (R := Rhat) _
   · apply Submodule.topologicalClosure_minimal _ _ (hset ▸ isClosed_closure)
     rw [Ideal.map_le_iff_le_comap, comap_ker]
 

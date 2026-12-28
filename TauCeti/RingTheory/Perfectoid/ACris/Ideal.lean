@@ -153,16 +153,6 @@ theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (fontaineTh
         (algebraMap (periodPDEnvelopeOfIdeal p (kerθ R)) (D R))).topologicalClosure :=
   Completion.ker_augment p (fontaineTheta R p) hp hs rfl
 
-/-- The values on Witt vectors determine the crystalline augmentation. -/
-theorem theta_unique (hp : IsRegular (p : R)) (g : D R →+* R)
-    (hg : ∀ a, g (algebraMap (W R) (D R) a) = fontaineTheta R p a) : g = theta p hp :=
-  Completion.augment_unique p (fontaineTheta R p) le_rfl hp g hg
-
-/-- Surjectivity of Fontaine's map passes to its extension to the completed envelope. -/
-theorem theta_surjective (hp : IsRegular (p : R))
-    (hs : Function.Surjective (fontaineTheta R p)) : Function.Surjective (theta p hp) :=
-  Completion.augment_surjective p (fontaineTheta R p) le_rfl hp hs
-
 /-- The augmentation agrees with the principal crystalline map in every presentation. -/
 @[simp]
 theorem theta_presentation (hξ : kerθ R = Ideal.span {ξ}) (hp : IsRegular (p : R))

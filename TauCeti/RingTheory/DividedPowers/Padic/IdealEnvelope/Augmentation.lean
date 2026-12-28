@@ -46,8 +46,7 @@ def augment : Dhat →+* T :=
   letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
   ((RingHom.id T).augmentPeriodPDEnvelopeCompletion (ξ := 0) rfl hp).comp
     ((presentation p (Ideal.span_singleton_zero (α := T)).symm).toRingHom.comp
-      (map p f (J := ⊥) (fun _ hx ↦
-        Ideal.mem_comap.mpr (Ideal.mem_bot.mpr (RingHom.mem_ker.mp (hf hx))))))
+      (map p f (I := I) (J := ⊥) (by rwa [← RingHom.ker_eq_comap_bot])))
 
 /-- The completed augmentation restricts to `f` on the base ring `A`. -/
 @[simp]
@@ -92,19 +91,22 @@ theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
   have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
   simpa using add_mem ha hm
 
+private theorem augment_comp_algebraMap_surjective (hs : Function.Surjective f) :
+    Function.Surjective ((augment p f hf hp).comp (algebraMap D Dhat)) := by
+  intro t
+  obtain ⟨a, rfl⟩ := hs t
+  exact ⟨algebraMap A D a, by
+    rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap]⟩
+
 /-- For a surjection with kernel `I`, the completed augmentation kernel is the
 p-adic closure of the extended ideal of positive divided powers. -/
 theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     RingHom.ker (augment p f hker.ge hp) =
       ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure := by
-  have hsurj : Function.Surjective ((augment p f hker.ge hp).comp (algebraMap D Dhat)) := by
-    intro t
-    obtain ⟨a, rfl⟩ := hs t
-    exact ⟨algebraMap A D a, by
-      rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap]⟩
   rw [(augment p f hker.ge hp).ker_eq_topologicalClosure_map_ker_comp
     (Submodule.fg_span_singleton (p : D)) (by rw [Ideal.map_span_natCast]; infer_instance)
-    (by rw [Ideal.map_span_natCast]; exact isAdic p I) hsurj,
+    (by rw [Ideal.map_span_natCast]; exact isAdic p I)
+    (augment_comp_algebraMap_surjective p f hker.ge hp hs),
     ker_augment_comp_algebraMap p f hp hker]
 
 /-- The augmentation is determined by its values on the base ring. -/
@@ -115,10 +117,9 @@ theorem augment_unique (g : Dhat →+* T) (hg : ∀ a, g (algebraMap A Dhat a) =
 
 /-- A surjective base map induces a surjective augmentation. -/
 theorem augment_surjective (hs : Function.Surjective f) :
-    Function.Surjective (augment p f hf hp) := by
-  intro t
-  obtain ⟨a, rfl⟩ := hs t
-  exact ⟨algebraMap A Dhat a, augment_algebraMap p f hf hp a⟩
+    Function.Surjective (augment p f hf hp) :=
+  Function.Surjective.of_comp (g := algebraMap D Dhat)
+    (augment_comp_algebraMap_surjective p f hf hp hs)
 
 /-- For a surjection with kernel `I`, the completed envelope modulo the closure of the
 extended augmentation ideal is canonically isomorphic to the target. -/
