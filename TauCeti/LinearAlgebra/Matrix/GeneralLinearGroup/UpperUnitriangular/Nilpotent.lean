@@ -86,8 +86,8 @@ theorem vanishesBelow_one_sub_one
     subst j
     simp [Matrix.sub_apply, apply_diag]
 
-/-- The subgroup `U^r` of upper-unitriangular matrices whose entries below the `r`-th
-superdiagonal vanish. Thus `U^1 = U_n`, and `U^n = 1` for `n × n` matrices. It is the preimage of
+/-- The subgroup `U^r` of upper-unitriangular matrices `g` such that `g - 1` vanishes below the
+`r`-th superdiagonal. Thus `U^1 = U_n`, and `U^n = 1` for `n × n` matrices. It is the preimage of
 the subgroup `TauCeti.weightShiftSubgroup` for the weight `-i` of the index `i` and the shifts
 `Set.Ici r`. -/
 def superdiagonalSubgroup (r : ℕ) : Subgroup (upperUnitriangularGroup (Fin n) R) :=
