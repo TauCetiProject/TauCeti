@@ -42,9 +42,10 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
-* `IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub`: a `p ^ ν`-th cyclotomic
-  extension of `F` has degree `[E : F] * p ^ (ν - a)`, where `E = F(μ_{p ^ k})` and `p ^ a` is the
-  maximal order of its `p`-power roots of unity; here `ν - a` is read as `0` for `ν ≤ a`.
+* `IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub`: for `ν ≥ k ≥ 1`, and `k ≥ 2` if
+  `p = 2`, a `p ^ ν`-th cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`, where
+  `E = F(μ_{p ^ k})` and `p ^ a` is the maximal order of its `p`-power roots of unity; here `ν - a`
+  is read as `0` for `ν ≤ a`.
 * `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
   fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
