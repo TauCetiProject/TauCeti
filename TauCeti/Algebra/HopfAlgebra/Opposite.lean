@@ -229,11 +229,12 @@ theorem antipodeComp_apply (i : E →ₗc[R] H) (x : Coop E) :
     i.antipodeComp x = HopfAlgebra.antipode R (i x.val) :=
   congrArg (fun e ↦ HopfAlgebra.antipode R (i e)) (Coop.linearEquiv_apply x)
 
-/-- For a commutative Hopf algebra, `i.antipodeComp` is injective if `i` is. -/
-theorem antipodeComp_injective {H : Type*} [CommSemiring H] [HopfAlgebra R H] {i : E →ₗc[R] H}
-    (hi : Function.Injective i) : Function.Injective i.antipodeComp := fun x y h ↦ by
+/-- If the antipode of `H` is injective, for example if `H` is commutative, then `i.antipodeComp` is
+injective if `i` is. -/
+theorem antipodeComp_injective {i : E →ₗc[R] H}
+    (hS : Function.Injective (HopfAlgebra.antipode R : H →ₗ[R] H)) (hi : Function.Injective i) :
+    Function.Injective i.antipodeComp := fun x y h ↦ by
   rw [antipodeComp_apply, antipodeComp_apply] at h
-  exact Coop.val_injective (hi ((TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).injective
-    (by simpa using h)))
+  exact Coop.val_injective (hi (hS h))
 
 end CoalgHom

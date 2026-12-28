@@ -75,7 +75,7 @@ theorem exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule
     exact ⟨Coop.mk p, (CoalgHom.antipodeComp_apply _ _).trans <|
       (congrArg _ hp).trans (HopfAlgebra.antipode_antipode f)⟩
   obtain ⟨K, ε, hε, hK⟩ := FGComoduleCat.exists_isLeftResolution_biproduct_dualCorestrict _
-    (CoalgHom.antipodeComp_injective
+    (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
       (coalgHomDesc_twistedPolynomialCoalgHom_injective R n N (-k))) V hV fun v ↦
         TensorProduct.range_map_mono le_rfl (P.range_subtype.trans_le hPle) (hVP v)
   exact ⟨N, k, K, ε, hε, hK⟩

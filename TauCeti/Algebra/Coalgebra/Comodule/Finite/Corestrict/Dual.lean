@@ -107,15 +107,6 @@ variable {R : Type u} [CommRing R] {H : Type w} [Semiring H] [HopfAlgebra R H]
   [∀ j, Module R (E j)] [∀ j, Coalgebra R (E j)] [∀ j, Module.Finite R (E j)]
   [∀ j, Module.Projective R (E j)]
 
-/-- The transport between the duals of a module with two equal comodule structures is the identity
-on functionals. -/
-private theorem eqToHom_dual_apply {R : Type u} [CommSemiring R] {H : Type w} [Semiring H]
-    [HopfAlgebra R H] {M : Type v} [AddCommMonoid M] [Module R M] [Module.Finite R M]
-    [Module.Projective R M] {c c' : Comodule R H M} (h : c = c') (φ : Module.Dual R M) :
-    eqToHom (congrArg (fun c : Comodule R H M ↦ dual R H (@of R _ H _ _ _ M _ _ c _)) h) φ = φ := by
-  subst h
-  exact ConcreteCategory.id_apply _
-
 /-- For coalgebra maps `i j : E j → H`, the dual of the product of the `E j`, regarded as an
 `H`-comodule, is the direct sum of the duals of the `E j`. -/
 noncomputable def dualCorestrictPiIso (i : ∀ j, E j →ₗc[R] H) :
@@ -135,6 +126,9 @@ theorem dualCorestrictPiIso_hom_π (i : ∀ j, E j →ₗc[R] H) (j : J) :
   refine ConcreteCategory.hom_ext _ _ fun φ ↦ ?_
   rw [dualCorestrictPiIso, Iso.trans_hom, Category.assoc, dualPiIso_hom_π, eqToIso.hom,
     ConcreteCategory.comp_apply, eqToHom_dual_apply (Comodule.corestrict_piCoalgHomDesc i)]
+  -- The comodule structures `Comodule.pi` and `Corestrict (Pi.coalgHomDesc i)` on `∀ j, E j` have
+  -- the same underlying module, hence the same module of functionals. So both sides can be compared
+  -- with `φ ∘ₗ single j`, each computed with its own structure.
   trans φ ∘ₗ LinearMap.single R E j
   · let := Comodule.pi (R := R) (C := H) E this
     rw [ofHom_apply, Comodule.Hom.dualMap_apply, Comodule.piSingle_toLinearMap]
@@ -152,6 +146,8 @@ theorem ι_dualCorestrictPiIso_inv (i : ∀ j, E j →ₗc[R] H) (j : J) :
   refine ConcreteCategory.hom_ext _ _ fun φ ↦ ?_
   rw [dualCorestrictPiIso, Iso.trans_inv, ι_dualPiIso_inv_assoc, eqToIso.inv,
     ConcreteCategory.comp_apply]
+  -- As in `dualCorestrictPiIso_hom_π`, both sides are compared with the functional `φ ∘ₗ proj j`,
+  -- each computed with its own comodule structure on the module `∀ j, E j`.
   trans φ ∘ₗ LinearMap.proj j
   · let := Comodule.pi (R := R) (C := H) E this
     rw [eqToHom_dual_apply (Comodule.corestrict_piCoalgHomDesc i).symm, ofHom_apply,

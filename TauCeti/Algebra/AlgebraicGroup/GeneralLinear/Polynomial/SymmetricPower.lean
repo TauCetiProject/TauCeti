@@ -95,11 +95,10 @@ noncomputable def polynomialEquivSymmetricPower (d : ℕ) :
     fun _ ↦ standardComodule R n
   (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toLinearEquiv.ofSubmodules _ _ <| by
     ext x
-    rw [Submodule.mem_map_equiv, Subcoalgebra.mem_toSubmodule,
+    rw [Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv, Subcoalgebra.mem_toSubmodule,
       Comodule.symmetricPowerSubcomodule_toSubmodule,
-      ← MatrixMonoid.polynomialEquivSymmetricAlgebra_mem_homogeneousSubmodule_iff]
-    exact iff_of_eq (congrArg (· ∈ _)
-      ((MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).apply_symm_apply x))
+      ← MatrixMonoid.polynomialEquivSymmetricAlgebra_mem_homogeneousSubmodule_iff,
+      AlgEquiv.apply_symm_apply]
 
 /-- The identification in degree `d` is the restriction of the one on all polynomials. -/
 @[simp]

@@ -68,12 +68,23 @@ theorem freeCoopEquiv_toConv_smul_apply (ψ : Module.Dual R (Coop E))
     freeCoopEquiv R E (WithConv.toConv ψ • x) e =
       ψ (Coop.mk (matrixCoefficient (R := R) (C := E) (freeCoopEquiv R E x) e)) := by
   obtain ⟨φ, rfl⟩ := (freeCoopEquiv R E).symm.surjective x
-  rw [LinearEquiv.apply_symm_apply, freeCoopEquiv_symm_apply, TensorProduct.smul_tmul',
-    freeCoopEquiv_tmul_apply, one_mul, smul_eq_mul, LinearMap.convMul_eq_comp_tensorComponent,
-    LinearMap.comp_apply, LinearMap.comp_apply, Coop.comul_mk, LinearMap.tensorComponent_map,
-    WithConv.ofConv_toConv, WithConv.ofConv_toConv, LinearMap.comp_assoc, LinearEquiv.comp_symm,
-    LinearMap.comp_id, ← instSelf_coact, tensorComponent_comm_coact, LinearEquiv.coe_toLinearMap,
-    Coop.linearEquiv_symm_apply]
+  let l := (Coop.linearEquiv R E).toLinearMap
+  calc
+    _ = (WithConv.toConv ψ * WithConv.toConv (φ ∘ₗ l)).ofConv (Coop.mk e) := by
+      rw [freeCoopEquiv_symm_apply, TensorProduct.smul_tmul', freeCoopEquiv_tmul_apply, one_mul,
+        smul_eq_mul]
+    -- The convolution product contracts the second factor of the comultiplication of `Coop E`,
+    -- which is the first factor of the comultiplication of `E`.
+    _ = ψ (LinearMap.tensorComponent (φ ∘ₗ l) (Coalgebra.comul (R := R) (Coop.mk e))) := by
+      simp only [LinearMap.convMul_eq_comp_tensorComponent, LinearMap.comp_apply]
+    _ = ψ (Coop.mk (LinearMap.tensorComponent φ
+          (TensorProduct.comm R E E (Coalgebra.comul (R := R) e)))) := by
+      have hl : (φ ∘ₗ l) ∘ₗ (Coop.linearEquiv R E).symm.toLinearMap = φ := by
+        simp only [l, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+      rw [Coop.comul_mk, LinearMap.tensorComponent_map, hl, LinearEquiv.coe_toLinearMap,
+        Coop.linearEquiv_symm_apply]
+    _ = _ := by
+      rw [← instSelf_coact, tensorComponent_comm_coact, LinearEquiv.apply_symm_apply]
 
 variable [Module.Finite R E] [Module.Projective R E]
 

@@ -48,10 +48,11 @@ variable {R : Type u} [CommRing R] {H : Type w} [Semiring H] [HopfAlgebra R H]
 
 /-- **Left resolutions by duals of subcoalgebras.** Let `H` be a flat Hopf algebra with antipode
 `S`, and let `i j : E j → H` be a finite family of maps from finite projective coalgebras, with
-induced map `i` from their product to `H`, such that `S ∘ i` is injective. If `H` is commutative, it
-suffices that `i` is injective (`CoalgHom.antipodeComp_injective`). Let `V` be a finite projective
-`H`-comodule whose coaction takes values in `V ⊗ S(i(∏ E j))`. Then `V` has a left resolution, in
-general infinite, whose terms are finite direct sums of duals of the comodules `E j`. -/
+induced map `i` from their product to `H`, such that `S ∘ i` is injective. If `S` is injective, for
+example if `H` is commutative, it suffices that `i` is injective
+(`CoalgHom.antipodeComp_injective`). Let `V` be a finite projective `H`-comodule whose coaction
+takes values in `V ⊗ S(i(∏ E j))`. Then `V` has a left resolution, in general infinite, whose terms
+are finite direct sums of duals of the comodules `E j`. -/
 theorem exists_isLeftResolution_biproduct_dualCorestrict [Module.Flat R H] {J : Type} [Fintype J]
     [DecidableEq J] {E : J → Type v} [∀ j, AddCommMonoid (E j)] [∀ j, Module R (E j)]
     [∀ j, Coalgebra R (E j)] [∀ j, Module.Finite R (E j)] [∀ j, Module.Projective R (E j)]
