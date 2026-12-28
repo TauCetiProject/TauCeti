@@ -354,6 +354,20 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyad
   apply hb
   simpa [Prod.ext_iff] using hij
 
+/-- Real-sign UMD gives the two optimal bounds used in the line estimates, for the
+Hilbert multiplier and for complex martingale transforms at the same exponent. -/
+theorem fourierMultiplierBound_hilbert_and_cubeBound_of_beta_ne_top
+    (hp : 1 ≤ p) (ht : p ≠ ∞) (hX : UMD.beta ℝ X p ≠ ∞) :
+    FourierMultiplierBound p (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
+      (fourierMultiplierNorm p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)).toNNReal ∧
+    UMD.CubeBound ℂ X p (UMD.beta ℂ X p).toNNReal := by
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have hB := UMD.cubeBound_beta_toNNReal ((UMD.beta_complex_ne_top_iff_real hp).mpr hX)
+  have hr := hB.randomBound hp ht
+  have h := fourierMultiplierBound_hilbert_two_mul_of_randomBound (hr false) (hr true) ht
+  exact ⟨fourierMultiplierBound_norm_toNNReal (h.norm_le.trans_lt ENNReal.coe_lt_top).ne, hB⟩
+
 /-- **Sharp Littlewood–Paley inequality on the line.** For a UMD space and `1 < p < ∞`,
 a finite sum of inverse transforms of data supported in distinct signed dyadic bands and
 its Steinhaus randomization control each other with constant `18 h β`. The hypothesis
@@ -369,14 +383,10 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
     let S := eLpNorm (fun x ↦ ∑ i, 𝓕⁻ (a i) x) (.ofReal p) volume
     let R := eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume
     S ≤ K * R ∧ R ≤ K * S := by
-  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp1⟩
-  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
-  have hB := UMD.cubeBound_beta_toNNReal hβ
-  have hr := hB.randomBound hp1 ENNReal.ofReal_ne_top
-  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
-    (hr false) (hr true) ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
-  have h := fourierMultiplierBound_norm_toNNReal hH.ne
+  obtain ⟨h, hB⟩ := fourierMultiplierBound_hilbert_and_cubeBound_of_beta_ne_top
+    (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
+  have hH := h.norm_le.trans_lt ENNReal.coe_lt_top
+  have hβ := hB.beta_le.trans_lt ENNReal.coe_lt_top
   have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
   have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
   have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
@@ -388,7 +398,7 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
     (B := fun i ↦ dyadicLineBand (b i))
     (pairwise_disjoint_dyadicLineBand.comp_of_injective hb) hs, he] at hu
   simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat,
-    ENNReal.coe_toNNReal hH.ne, ENNReal.coe_toNNReal hβ] at hu hl
+    ENNReal.coe_toNNReal hH.ne, ENNReal.coe_toNNReal hβ.ne] at hu hl
   exact ⟨hl, hu⟩
 
 end TauCeti
