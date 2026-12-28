@@ -189,10 +189,8 @@ private theorem smul_mem_map_of_antipode_antipode {e : M →ₗ[k] M'}
     {N : Submodule k M} {m : M} (hm : u • m ∈ N) : u • e m ∈ N.map e := by
   have h := he u m
   rw [hu, ← algebraMap_smul k (T n : ℤ[T;T⁻¹]) u, smul_assoc] at h
-  have h' : u • e m = algebraMap ℤ[T;T⁻¹] k (T (-n)) • e (u • m) := by
-    rw [h, smul_smul, ← map_mul, ← T_add, neg_add_cancel, T_zero, map_one, one_smul]
-  rw [h']
-  exact (N.map e).smul_mem _ (Submodule.mem_map_of_mem hm)
+  rw [← (N.map e).smul_mem_iff_of_isUnit ((isUnit_T n).map (algebraMap ℤ[T;T⁻¹] k)), ← h]
+  exact Submodule.mem_map_of_mem hm
 
 omit [DecidableEq X] in
 /-- The weight laws pass to the images under a `k`-linear map `e` with `e (u • m) = S²(u) • e m` for
@@ -241,10 +239,7 @@ theorem SatisfiesWeightLaws.leftDual {G : InternalGrading k M X}
       (((G.dual hG).map (dualEquiv k 𝒰 M).symm).piece μ).map
         ((dualEquiv k 𝒰 M).trans (leftDualEquiv k 𝒰 M hS).symm).toLinearMap := by
     funext μ
-    ext φ
-    rw [Submodule.mem_map_equiv, InternalGrading.mem_dual_map_symm_piece_iff,
-      InternalGrading.mem_dual_map_symm_piece_iff]
-    simp
+    rw [← InternalGrading.map_piece, InternalGrading.map_trans, LinearEquiv.symm_trans_cancel_left]
   rw [hw]
   refine (h.dual hG).map_of_antipode_antipode _ fun u φ => LeftDual.ext fun m => ?_
   simp
