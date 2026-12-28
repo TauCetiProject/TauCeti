@@ -29,7 +29,10 @@ The pointwise inner product of two square-integrable functions with values in an
 space is integrable. Mathlib states this for elements of `L²` (`MeasureTheory.L2.integrable_inner`);
 this file gives the form for functions satisfying `MemLp f 2 μ`, which is how second-moment
 hypotheses on random vectors are usually stated, together with the special case of a quadratic
-form `⟪B (f x), f x⟫` of a matrix `B` on a Euclidean-valued function. Likewise the weighted
+form `⟪B (f x), f x⟫` of a matrix `B` on a Euclidean-valued function. A measurable function with
+values in a finite-dimensional space is square integrable if the second moment of its component
+along every vector `v` is `‖v‖²`
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq`). Likewise the weighted
 squared norm `V² ‖g‖²` of a square-integrable `g` against an essentially bounded weight `V` is
 integrable (`MeasureTheory.MemLp.integrable_sq_mul_norm_sq`), and the squared norm `‖u‖²` of an
 element `u` of `L²` is integrable (`MeasureTheory.Lp.integrable_sq_norm`). The `L²` seminorm of
@@ -121,6 +124,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- **Isotropic functions are square integrable.** Let `f` be a.e. strongly measurable with values
+in a finite-dimensional inner product space. If `∫ ‖⟪v, f⟫‖² = ‖v‖²` for every vector `v`, then
+`f` is square integrable. -/
+theorem AEStronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq [FiniteDimensional 𝕜 E]
+    {f : α → E} (hf : AEStronglyMeasurable f μ)
+    (h : ∀ v : E, ∫ x, ‖⟪v, f x⟫_𝕜‖ ^ 2 ∂μ = ‖v‖ ^ 2) : MemLp f 2 μ := by
+  let b := stdOrthonormalBasis 𝕜 E
+  rw [memLp_two_iff_integrable_sq_norm hf]
+  simp_rw [← b.sum_sq_norm_inner_right]
+  refine integrable_finsetSum _ fun i _ ↦ Integrable.of_integral_ne_zero ?_
+  simp [h]
 
 /-- The integral of the square of a sum of real square-integrable functions expands into
 its two square integrals and twice their product integral. -/

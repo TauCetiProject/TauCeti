@@ -41,6 +41,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `df(X)`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at
   unit speed.
+* `TauCeti.IsAdaptedPseudoGradient.joinedIn_flow`: a point is joined to its forward orbit within
+  its sublevel.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
@@ -214,6 +216,16 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- A point is joined to the points of its forward orbit within its sublevel. -/
+theorem joinedIn_flow (x : M) {t : ℝ} (ht : 0 ≤ t) :
+    JoinedIn {y | f y ≤ f x} x (hX.flow t x) := by
+  refine JoinedIn.ofLine (f := fun s ↦ hX.flow (s * t) x) ?_ ?_ ?_ ?_
+  · exact (hX.flow.continuous (continuous_id.mul continuous_const) continuous_const).continuousOn
+  · simp
+  · simp
+  · rintro _ ⟨s, hs, rfl⟩
+    simpa using hX.antitone_flow x (mul_nonneg hs.1 ht)
 
 /-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
 open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the

@@ -10,9 +10,8 @@ public import Mathlib.Data.Nat.Totient
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
-import Mathlib.Data.Vector.Basic
+public import TauCeti.Data.ZMod.List
 import TauCeti.Data.List.Rotate.ZMod
-import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.Perm.OrbitCount.Colouring
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
@@ -64,30 +63,20 @@ variable {α : Type*} {n : ℕ}
 
 variable [NeZero n]
 
-/-- The functions on `ZMod n` are the lists of length `n`, through their values in residue
-order. -/
-private def funEquivList (α : Type*) (n : ℕ) [NeZero n] :
-    (ZMod n → α) ≃ {l : List α // l.length = n} :=
-  (Equiv.arrowCongr (ZMod.finEquiv n).toEquiv.symm (.refl α)).trans (Equiv.vectorEquivFin α n).symm
-
-private theorem coe_funEquivList (F : ZMod n → α) :
-    (funEquivList α n F).val = List.ofFn fun i : Fin n ↦ F (i : ℕ) := by
-  simp only [← ZMod.finEquiv_apply]
-  exact List.Vector.toList_ofFn _
-
 /-- The lists of values of two functions are rotations of each other exactly when the functions are
 in one orbit of the translation action. -/
 private theorem orbitRel_iff_isRotated (F F' : ZMod n → α) :
     AddAction.orbitRel (ZMod n)ᵈᵃᵃ (ZMod n → α) F F' ↔
-      (funEquivList α n F).val ~r (funEquivList α n F').val := by
-  rw [List.isRotated_comm, coe_funEquivList, coe_funEquivList, List.isRotated_ofFn_natCast_iff]
+      (zmodFunEquivList α n F).val ~r (zmodFunEquivList α n F').val := by
+  rw [List.isRotated_comm, coe_zmodFunEquivList, coe_zmodFunEquivList,
+    List.isRotated_ofFn_natCast_iff]
   exact DomAddAct.mk.symm.exists_congr_left.trans Iff.rfl
 
 /-- The orbit quotient of functions on `ZMod n` under translation is the space of cycles of
 length `n`. -/
 def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
     AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α) ≃ {c : Cycle α // c.length = n} :=
-  (Quotient.congr (funEquivList α n) orbitRel_iff_isRotated).trans
+  (Quotient.congr (zmodFunEquivList α n) orbitRel_iff_isRotated).trans
     (Equiv.subtypeQuotientEquivQuotientSubtype (s₁ := List.IsRotated.setoid α)
       (s₂ := (List.IsRotated.setoid α).comap Subtype.val) (fun l : List α ↦ l.length = n)
       (fun c : Cycle α ↦ c.length = n) (fun _ ↦ Iff.rfl) fun _ _ ↦ Iff.rfl).symm
@@ -96,7 +85,7 @@ def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
 @[simp] theorem coe_orbitRelQuotientEquivCycle_mk (F : ZMod n → α) :
     (orbitRelQuotientEquivCycle α n (Quotient.mk _ F)).val =
       (List.ofFn (fun i : Fin n ↦ F (i : ℕ)) : Cycle α) :=
-  congrArg ((↑) : List α → Cycle α) (coe_funEquivList F)
+  congrArg ((↑) : List α → Cycle α) (coe_zmodFunEquivList F)
 
 /-- The cycle of a list `l` of length `n` corresponds to the class of the function on `ZMod n` whose
 value at `x` is the entry of `l` at the least nonnegative representative of `x`. -/

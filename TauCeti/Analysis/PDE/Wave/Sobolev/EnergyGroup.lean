@@ -49,6 +49,7 @@ also in `L²` the displacement of `S(t) (f, g)` is the free wave `cos(tD) f + D�
   `TauCeti.HomogeneousH1.fst_sub_I_smul_invSqrtNegLaplacian_snd_wavePropagator`,
   `TauCeti.HomogeneousH1.fst_add_I_smul_invSqrtNegLaplacian_snd_wavePropagator`: the
   diagonalization of `S(t)` by the half-wave groups `exp(±itD)`, on `L²` and on `\dot H^1`.
+* `TauCeti.HomogeneousH1.eq_of_halfWave_profiles_eq`: the two profiles determine the wave data.
 * `TauCeti.HomogeneousH1.wavePropagator_add_apply`, `TauCeti.HomogeneousH1.wavePropagator_zero`:
   the group law.
 * `TauCeti.HomogeneousH1.norm_wavePropagator_apply`,
@@ -199,6 +200,19 @@ theorem fst_add_I_smul_invSqrtNegLaplacian_snd_wavePropagator (t : ℝ)
       halfWavePropagator (-t) (x.fst + I • invSqrtNegLaplacian x.snd) := by
   apply invSqrtNegLaplacian.symm.injective
   simpa using invSqrtNegLaplacian_symm_fst_add_I_smul_snd_wavePropagator t x
+
+/-- Both half-wave profiles together determine arbitrary complex wave data. -/
+theorem eq_of_halfWave_profiles_eq
+    {x y : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))}
+    (hp : x.fst + I • invSqrtNegLaplacian x.snd = y.fst + I • invSqrtNegLaplacian y.snd)
+    (hm : x.fst - I • invSqrtNegLaplacian x.snd = y.fst - I • invSqrtNegLaplacian y.snd) :
+    x = y := by
+  have hf : x.fst = y.fst := by
+    apply smul_right_injective _ (two_ne_zero' ℂ)
+    simpa only [two_smul, add_add_sub_cancel] using congrArg₂ (· + ·) hp hm
+  rw [hf, add_right_inj] at hp
+  exact WithLp.ofLp_injective 2 (Prod.ext hf
+    (invSqrtNegLaplacian.injective (smul_right_injective _ I_ne_zero hp)))
 
 /-- Wave data are determined by `D f` and `g`. -/
 private theorem ext_of_invSqrtNegLaplacian_symm
