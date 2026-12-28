@@ -44,7 +44,8 @@ the convex sets `W ∩ ball q r`, so it is preconnected as well
 The theorems are stated for a proper chamber map on a connected, possibly noncompact, manifold.
 For compact `M` the chamber map is proper since it is continuous
 (`TauCeti.IsRootPlaneDecomposition.continuous_chamberMap`, with `Continuous.isProperMap`). That the
-image is a polytope when `M` is compact is not proved here.
+image is then a polytope is proved in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Polytope`.
 
 ## Main results
 
@@ -127,10 +128,8 @@ theorem convex_setOf_mem_closedChamber_apply_mem_range (h : σ.IsEquivariantMome
     (hσ : σ.IsSymplectic) (hproper : IsProperMap fun y ↦
       ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) :
     Convex ℝ {q : t | q ∈ closedChamber α X ∧ B (q : GroupLieAlgebra I G) ∈ range μ} := by
-  convert hD.convex_range_chamberMap hT hB hsep hF ht hX h hσ hproper using 1
-  rw [range_comp' Subtype.val, hD.range_chamberMap hT hB hsep hF ht hX h.apply_smul]
-  ext q
-  simp [and_comm]
+  rw [← hD.range_coe_chamberMap hT hB hsep hF ht hX h.apply_smul]
+  exact hD.convex_range_chamberMap hT hB hsep hF ht hX h hσ hproper
 
 include hD hT hB hsep hF ht hX in
 /-- **The fibres of the chamber map are preconnected.** Let a compact connected Lie group `G` act

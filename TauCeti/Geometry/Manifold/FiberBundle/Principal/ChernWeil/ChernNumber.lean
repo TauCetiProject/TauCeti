@@ -94,17 +94,11 @@ theorem closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P χ))
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P ψ)) : ℤ) := by
   -- The forms `c_χ(A) / 2π` represent the first Chern classes.
-  have h2π : (2 * π : ℝ) ≠ 0 := by positivity
   let c (χ : G →ₜ* Circle) : closedForms I M 2 := ⟨hA.curvaturePairing hβ
     (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
     hA.isClosed_curvaturePairing.mem_closedForms⟩
-  have hc (χ : G →ₜ* Circle) (z : ((singularChains ℤ).obj (TopCat.of M)).homology 2) :
-      closedFormHomologyPeriod ((2 * π)⁻¹ • c χ) z =
-        (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
-          (characterFirstChernClass P χ))).hom z : ℤ) := by
-    rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul,
-      closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ z,
-      inv_mul_cancel_left₀ h2π]
+  have hc := closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
+    (P := P) hβ hA
   rw [← closedFormHomologyPeriod_wedge_eq_singularCupPairing _ _ _ _ (hc χ) (hc ψ) z]
   have hw : (⟨SmoothForm.wedge (c χ).val (c ψ).val,
       SmoothForm.wedge_mem_closedForms (c χ).property (c ψ).property⟩ : closedForms I M 4) =

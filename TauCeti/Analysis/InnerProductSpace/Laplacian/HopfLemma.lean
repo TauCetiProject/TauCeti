@@ -62,6 +62,9 @@ one-sided derivative up to sign, so the same linear bound forces this limit to b
 * `TauCeti.exists_pos_mul_le_sub_of_laplacian_nonpos_of_gt_ball` and
   `TauCeti.neg_of_tendsto_fderiv_of_laplacian_nonpos_of_gt_ball`: the corresponding
   minimum forms for superharmonic functions.
+* `TauCeti.pos_of_tendsto_fderiv_of_harmonicOnNhd_of_lt_ball` and
+  `TauCeti.neg_of_tendsto_fderiv_of_harmonicOnNhd_of_gt_ball`: the normal-derivative
+  forms for harmonic functions at a strict boundary maximum or minimum.
 * `TauCeti.fderiv_pos_of_harmonicOnNhd_of_lt_ball`: the harmonic case of the lemma.
 * `TauCeti.fderiv_neg_of_harmonicOnNhd_of_gt_ball`: the harmonic minimum form.
 
@@ -344,6 +347,28 @@ theorem fderiv_neg_of_laplacian_nonpos_of_gt_ball {u : E → ℝ} {y : E} {R : �
     (fun x hx ↦ neg_lt_neg (hgt x hx))
   rw [fderiv_neg] at h
   exact neg_pos.mp h
+
+/-- At a strict boundary maximum of a harmonic function continuous at the boundary point
+relative to the ball, any limit of the outward derivatives along the inward ray is positive. -/
+theorem pos_of_tendsto_fderiv_of_harmonicOnNhd_of_lt_ball {u : E → ℝ} {y e : E} {R d : ℝ}
+    (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (hharm : HarmonicOnNhd u (ball y R))
+    (hmax : ∀ x ∈ ball y R, u x < u (y + R • e))
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d)) :
+    0 < d :=
+  pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball hR he hcont
+    (fun x hx ↦ (hharm x hx).1) (fun x hx ↦ (hharm x hx).2.self_of_nhds.ge) hmax hd
+
+/-- At a strict boundary minimum of a harmonic function continuous at the boundary point
+relative to the ball, any limit of the outward derivatives along the inward ray is negative. -/
+theorem neg_of_tendsto_fderiv_of_harmonicOnNhd_of_gt_ball {u : E → ℝ} {y e : E} {R d : ℝ}
+    (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (hharm : HarmonicOnNhd u (ball y R))
+    (hmin : ∀ x ∈ ball y R, u (y + R • e) < u x)
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d)) :
+    d < 0 :=
+  neg_of_tendsto_fderiv_of_laplacian_nonpos_of_gt_ball hR he hcont
+    (fun x hx ↦ (hharm x hx).1) (fun x hx ↦ (hharm x hx).2.self_of_nhds.le) hmin hd
 
 /-- **Hopf's boundary-point lemma for harmonic functions.** A harmonic function on the ball whose
 value at the boundary point `x₀ = y + R • e` strictly exceeds all values inside the ball has

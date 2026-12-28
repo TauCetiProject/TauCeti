@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Cardinality
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
+public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Module
 
 import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology.Basic
+import TauCeti.RingTheory.Length.Card.Basic
 
 /-!
 # Annihilators under local Tate duality
@@ -42,7 +45,9 @@ nonarchimedean local field in which `n` is invertible, of any characteristic.
 
 * `TauCeti.ClassFieldTheory.natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom_mul`: the order of
   `H¹(G_K, M)` through the invariants of `M` and `M'`; for `n` prime to `p` it is
-  `#H⁰(G_K, M) · #H⁰(G_K, M')` (`natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom`).
+  `#H⁰(G_K, M) · #H⁰(G_K, M')` (`natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom`), and over a
+  local ring `O` acting `G_K`-linearly on `M` this becomes the length equality
+  `length_H1_eq_length_H0_add_length_H0_internalHom`.
 * `TauCeti.ClassFieldTheory.natCard_ker_compl₂_dualityMap1_mul_natCard`: for every subgroup
   `Y ≤ H¹(G_K, M')`, `#Y^⊥ · #Y = #H¹(G_K, M)`, where `Y^⊥ ≤ H¹(G_K, M)` is its annihilator under
   `dualityMap1`; `natCard_ker_compl₂_dualityMap1_mul_natCard_eq_mul` combines it with the
@@ -205,5 +210,24 @@ theorem natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom [FinitePadicExtensio
   have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
   rw [natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero p hpn M hM,
     natCard_H2_eq_natCard_H0_internalHom (NeZero.ne (n : K)).isUnit M hM]
+
+/-- **The length of `H¹` with coefficients prime to `p`.** Over a finite extension `K` of `ℚ_p`,
+for a finite discrete `G_K`-module `M` over a commutative local ring `O` (with `O`-linear
+`G_K`-action) killed by `n` with `p ∤ n`,
+`length_O H¹(G_K, M) = length_O H⁰(G_K, M) + length_O H⁰(G_K, Hom(M, μₙ))`, where the dual
+invariants carry the domain `O`-module structure `InternalHom.fixedPointsDomainModule`. -/
+theorem length_H1_eq_length_H0_add_length_H0_internalHom [FinitePadicExtension K p]
+    (O : Type*) [CommRing O] [IsLocalRing O] [Module O M]
+    [SMulCommClass (AbsoluteGaloisGroup K) O M] [ContinuousConstSMul O M]
+    (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) :
+    letI := InternalHom.fixedPointsDomainModule O (AbsoluteGaloisGroup K) M (N := KummerCoeff K n)
+    Module.length O (H1 (AbsoluteGaloisGroup K) M) =
+      Module.length O (H0 (AbsoluteGaloisGroup K) M) +
+        Module.length O (H0 (AbsoluteGaloisGroup K)
+          (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) := by
+  let := InternalHom.fixedPointsDomainModule O (AbsoluteGaloisGroup K) M (N := KummerCoeff K n)
+  have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
+  exact length_eq_add_of_natCard_eq_mul
+    (natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom p M hpn hM)
 
 end TauCeti.ClassFieldTheory

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
-import TauCeti.Algebra.CrossedProduct.Cyclic
+import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.SymbolAlgebra.CrossedProduct
 import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs

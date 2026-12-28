@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Basic
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Coefficients
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.Coset.RightCosetFamily
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
@@ -67,6 +68,9 @@ commutes with `U_q` for `q ∣ N`. This is the commutativity of the Hecke operat
   `Γ₀(N) diag(1, p) Γ₀(N)`, and it equals `U_p` when `p ∣ N`.
 * `TauCeti.ModularSymbol.slashSumSymb`, `TauCeti.ModularSymbol.heckeTSymb`,
   `TauCeti.ModularSymbol.heckeUSymb`: these operators as endomorphisms of the modular symbols.
+* `TauCeti.ModularSymbol.vkSigma0Rep R N w`: the coefficient action of `Σ₀(N)` on the
+  polynomial module `V_w(R)`, which extends the representation `vkRep R Γ w` of every
+  `Γ ≤ SL(2, ℤ)` (`TauCeti.ModularSymbol.isSlashExtension_vkSigma0Rep`).
 
 ## Main results
 
@@ -597,5 +601,35 @@ theorem commute_heckeUSymb (hact : IsSlashExtension act ρ) (q q' : ℕ) [Fact q
   LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeU_heckeU_comm]
 
 end Commutation
+
+/-! ### The coefficient action of `Σ₀(N)` on `V_w(R)` -/
+
+section Coefficients
+
+variable (R : Type*) [CommRing R] (N w : ℕ)
+
+/-- **The right action of `Σ₀(N)` on `V_w(R)`**: the action `P ↦ P ∣ δ` of integral matrices
+(`TauCeti.ModularSymbol.vkSlashRep`), `(P ∣ δ)(X, Y) = P((X, Y) · adj δ)`, restricted to the
+monoid `Σ₀(N)` and recorded as a representation of `Σ₀(N)ᵐᵒᵖ`. It is the coefficient action of
+the Hecke operators on `V_w(R)`-valued modular symbols. -/
+noncomputable def vkSigma0Rep :
+    Representation R (Sigma0 N)ᵐᵒᵖ (MvPolynomial.homogeneousSubmodule (Fin 2) R w) :=
+  (vkSlashRep R w).comp (MonoidHom.op (Sigma0 N).subtype)
+
+variable {R N w}
+
+/-- `δ ∈ Σ₀(N)` acts on `V_w(R)` as the integral matrix `δ`. -/
+@[simp]
+theorem vkSigma0Rep_op (δ : Sigma0 N) :
+    vkSigma0Rep R N w (op δ) = vkSlashRep R w (op (δ : Matrix (Fin 2) (Fin 2) ℤ)) :=
+  (rfl)
+
+/-- **The action of `Σ₀(N)` on `V_w(R)` extends the representation of every `Γ ≤ SL(2, ℤ)`**:
+on `γ ∈ Γ ∩ Γ₀(N)` it is `P ↦ ρ(γ⁻¹) P` for `ρ = vkRep R Γ w`. -/
+theorem isSlashExtension_vkSigma0Rep (Γ : Subgroup SL(2, ℤ)) :
+    IsSlashExtension (vkSigma0Rep R N w) (vkRep R Γ w) :=
+  ⟨fun γ hγ ↦ by rw [vkSigma0Rep_op, vkRep_apply, inv_inv, coe_gamma0ToSigma0]⟩
+
+end Coefficients
 
 end TauCeti.ModularSymbol

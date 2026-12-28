@@ -279,7 +279,7 @@ lemma relativePicardFiberDegree_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') {Ω 
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
   rw [relativePicardPresheaf_map_mk, relativePicardFiberDegree_mk_eq_fiberDegree,
     relativePicardFiberDegree_mk_eq_fiberDegree, fiberDegree, fiberDegree,
-    LineBundleClass.pullback_comp, fiberToBaseChange_comp_pullback_map,
+    LineBundleClass.pullback_comp, ← baseChangeMap_def, fiberToBaseChange_comp_baseChangeMap,
     ← LineBundleClass.pullback_comp]
   exact LineBundleClass.apply_pullback_congrHom_hom _ (baseChangeEulerDegree f) _
 

@@ -18,7 +18,10 @@ semiring and `S` a domain that contains `k`. A pairing `B : A × G → Sˣ`, a h
 variables, and a character `r : A → Sˣ` give for each `g : G` a character `a ↦ r(a) B(a, g)` of `A`
 (`MonoidHom.pairingChar`), and so an evaluation `k[A] → S`. By Dedekind's independence of characters
 these evaluations detect whether an element of `k[A]` is zero, if `B` separates the elements of its
-support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`).
+support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`). More generally, two
+elements of a monoid algebra are equal if they have the same evaluations through a pairing that
+separates the elements of their supports (`MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`, with the
+additive form `AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`).
 
 If `A` is a group, and `B` and `r` are trivial on a normal subgroup `T`, the evaluations factor
 through `k[A ⧸ T]`. They then detect whether the image of an element there is zero, if `B` separates
@@ -45,6 +48,38 @@ theorem pairingChar_apply (B : M →* G →* Rˣ) (r : M →* Rˣ) (g : G) (a : 
 
 end MonoidHom
 
+/-- **A separating pairing determines the elements of a monoid algebra.** Let `A` be a domain that
+is a faithful algebra over a commutative semiring `R`, let `P : G →* X →* A` be a pairing, and let
+`r : G →* A` have no zero value. If `P` separates the elements of the supports of `a = ∑ a_g g` and
+`b = ∑ b_g g` in `R[G]`, and `∑ a_g r(g) P(g, x) = ∑ b_g r(g) P(g, x)` for every `x` in `X`, then
+`a = b`. -/
+theorem MonoidAlgebra.eq_of_forall_lift_mul_flip_eq {R A G X : Type*} [CommSemiring R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G] [MulOneClass X] {P : G →* X →* A}
+    {r : G →* A} (hr : ∀ g, r g ≠ 0) {a b : MonoidAlgebra R G}
+    (hP : Set.InjOn P (a.coeff.support ∪ b.coeff.support))
+    (h : ∀ x, MonoidAlgebra.lift R A G (r * P.flip x) a =
+      MonoidAlgebra.lift R A G (r * P.flip x) b) : a = b := by
+  classical
+  have hli : LinearIndependent A fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ (P g : X → A) :=
+    (linearIndependent_monoidHom X A).comp (fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ P g)
+      fun g g' hg ↦ Subtype.ext (hP (by rw [← Finset.coe_union]; exact g.property)
+        (by rw [← Finset.coe_union]; exact g'.property) hg)
+  refine MonoidAlgebra.ext (Finsupp.ext fun g ↦ ?_)
+  by_cases hg : g ∈ a.coeff.support ∪ b.coeff.support
+  · have h0 := Fintype.linearIndependent_iff.1 hli
+      (fun g ↦ (algebraMap R A (a.coeff g) - algebraMap R A (b.coeff g)) * r g)
+      (funext fun x ↦ ?_) ⟨g, hg⟩
+    · exact FaithfulSMul.algebraMap_injective R A
+        (sub_eq_zero.1 ((mul_eq_zero_iff_right (hr g)).1 h0))
+    · have hx := h x
+      rw [MonoidAlgebra.lift_apply', MonoidAlgebra.lift_apply',
+        Finsupp.sum_of_support_subset _ Finset.subset_union_left _ (by simp),
+        Finsupp.sum_of_support_subset _ Finset.subset_union_right _ (by simp), ← sub_eq_zero,
+        ← Finset.sum_sub_distrib, ← Finset.sum_coe_sort] at hx
+      simpa [sub_mul, mul_assoc] using hx
+  · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hg
+    rw [hg.1, hg.2]
+
 namespace AddMonoidAlgebra
 
 section Monoid
@@ -52,27 +87,40 @@ section Monoid
 variable {A G k S : Type*} [AddMonoid A] [MulOneClass G] [CommSemiring k] [CommRing S] [IsDomain S]
   [Algebra k S] [FaithfulSMul k S] {B : Multiplicative A →* G →* Sˣ} {r : Multiplicative A →* Sˣ}
 
+/-- **A separating pairing determines the elements of an additive monoid algebra**: let `P` be a
+pairing that separates the elements of the supports of `f` and `f'`, and let `r` have no zero value.
+If `f` and `f'` have the same value under every character `a ↦ r(a) P(a, g)`, then `f = f'`. This is
+the additive form of `MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`. -/
+theorem eq_of_forall_lift_mul_flip_eq {P : Multiplicative A →* G →* S}
+    {r : Multiplicative A →* S} (hr : ∀ a, r a ≠ 0) {f f' : AddMonoidAlgebra k A}
+    (hP : Set.InjOn (fun a ↦ P (ofAdd a)) (f.coeff.support ∪ f'.coeff.support))
+    (h : ∀ g, lift k S A (r * P.flip g) f = lift k S A (r * P.flip g) f') : f = f' := by
+  have hlift (χ : Multiplicative A →* S) (f : AddMonoidAlgebra k A) :
+      MonoidAlgebra.lift k S _ χ (toMultiplicative k A f) = lift k S A χ f := by
+    simp [MonoidAlgebra.lift_apply', lift_apply', Finsupp.sum_mapDomain_index, add_mul]
+  have hsupp {f : AddMonoidAlgebra k A} {a : Multiplicative A}
+      (ha : a ∈ (toMultiplicative k A f).coeff.support) : a.toAdd ∈ f.coeff.support := by
+    obtain ⟨a, rfl⟩ := ofAdd.surjective a
+    simpa [Finsupp.mapDomain_apply_of_injective ofAdd.injective] using ha
+  refine (toMultiplicative k A).injective
+    (MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := P) hr (fun a ha a' ha' haa' ↦ ?_)
+      fun g ↦ by rw [hlift, hlift, h g])
+  exact toAdd.injective (hP (ha.imp hsupp hsupp) (ha'.imp hsupp hsupp) haa')
+
 /-- **The evaluations through a pairing detect zero**: if `k` embeds in the domain `S`, `B`
 separates the elements of the support of `f`, and `f` vanishes under every character
 `a ↦ r(a) B(a, g)`, then `f = 0`. -/
 theorem eq_zero_of_forall_lift_pairingChar_eq_zero {f : AddMonoidAlgebra k A}
     (hB : Set.InjOn (fun a ↦ B (ofAdd a)) f.coeff.support)
     (h : ∀ g, lift k S A (B.pairingChar r g) f = 0) : f = 0 := by
-  have hinj : Function.Injective fun a : f.coeff.support ↦
-      (Units.coeHom S).comp (B (ofAdd (a : A))) := fun a b hab ↦
-    Subtype.ext <| hB a.property b.property <| MonoidHom.ext fun g ↦
-      Units.ext (DFunLike.congr_fun hab g)
-  have hli := (linearIndependent_monoidHom G S).comp _ hinj
-  rw [Fintype.linearIndependent_iff] at hli
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun a ↦ ?_)
-  by_contra ha
-  have h0 := hli (fun a ↦ algebraMap k S (f.coeff a) * r (ofAdd (a : A))) (funext fun g ↦ ?_)
-    ⟨a, Finsupp.mem_support_iff.mpr ha⟩
-  · exact ha ((FaithfulSMul.algebraMap_eq_zero_iff k S).mp
-      ((mul_eq_zero_iff_right (r (ofAdd a)).ne_zero).mp h0))
-  · have hg := h g
-    rw [lift_apply', Finsupp.sum, ← Finset.sum_coe_sort] at hg
-    simpa [mul_assoc] using hg
+  let P : Multiplicative A →* G →* S := (MonoidHom.compHom (Units.coeHom S)).comp B
+  have hP : Set.InjOn (fun a ↦ P (ofAdd a)) f.coeff.support := fun a ha a' ha' haa' ↦
+    hB ha ha' (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun haa' g))
+  have hchar (g : G) : (Units.coeHom S).comp r * P.flip g = B.pairingChar r g :=
+    MonoidHom.ext fun a ↦ by simp [P]
+  refine eq_of_forall_lift_mul_flip_eq (P := P) (r := (Units.coeHom S).comp r)
+    (fun a ↦ (r a).ne_zero) (by simpa using hP) fun g ↦ ?_
+  rw [hchar, h g, map_zero]
 
 end Monoid
 

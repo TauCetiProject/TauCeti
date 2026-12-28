@@ -43,7 +43,7 @@ infinity makes that constant `0`. A maximum attained only at a boundary point `x
 Hopf's boundary-point lemma: a `C²` domain has a ball inside `Ω` and a ball outside `closure Ω`
 touching the boundary at `x` (`Set.IsC2Domain.exists_ball_subset`), and on such a ball the limit of
 the derivatives along the normal is positive
-(`TauCeti.pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball`), contradicting the
+(`TauCeti.pos_of_tendsto_fderiv_of_harmonicOnNhd_of_lt_ball`), contradicting the
 Neumann condition. Applying this to `u` and `-u` gives the exterior result.
 
 ## Main results
@@ -70,23 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Ω : Set (WithLp 2 (ℝ × E))} {u : WithLp 2 (ℝ × E) → ℝ}
 
 namespace Set.IsC2Domain
-
-/-- A function harmonic on `U`, continuous at `x₀` relative to `U` and strictly below `u x₀` in
-`U` cannot have vanishing inward derivative along `e` at `x₀` if the ball of radius `R` about
-`x₀ - R • e` lies in `U`. -/
-private theorem not_tendsto_fderiv_of_ball_subset {U : Set (WithLp 2 (ℝ × E))}
-    {x₀ e : WithLp 2 (ℝ × E)} {R : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
-    (hball : ball (x₀ - R • e) R ⊆ U) (hu : HarmonicOnNhd u U) (hcont : ContinuousWithinAt u U x₀)
-    (hlt : ∀ x ∈ U, u x < u x₀) :
-    ¬Tendsto (fun t : ℝ ↦ fderiv ℝ u (x₀ - t • e) e) (𝓝[>] 0) (𝓝 0) := by
-  intro hd
-  have hx₀ : x₀ - R • e + R • e = x₀ := sub_add_cancel _ _
-  refine lt_irrefl (0 : ℝ) (pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball hR he
-    (by simpa only [hx₀] using hcont.mono hball) (fun x hx ↦ (hu x (hball hx)).1)
-    (fun x hx ↦ ((hu x (hball hx)).2.self_of_nhds).ge) (fun x hx ↦ ?_) ?_)
-  · rw [hx₀]
-    exact hlt x (hball hx)
-  · simpa only [hx₀] using hd
 
 /-- **Uniqueness for the interior Neumann problem.** Let `Ω ⊆ ℝ × E` be a bounded connected `C²`
 domain with outer unit normal `ν`, `E` finite-dimensional. Let `u` be harmonic in `Ω` and
@@ -117,9 +100,13 @@ theorem exists_eqOn_const_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domai
       rw [hΩ.isOpen.frontier_eq]
       exact ⟨ha, fun h ↦ hint a h rfl⟩
     obtain ⟨R, hR, hin, -⟩ := hΩ.exists_ball_subset haf
-    exact (not_tendsto_fderiv_of_ball_subset hR (hΩ.norm_outerUnitNormal haf) hin hu
-      ((hcont a ha).mono subset_closure)
-      (fun x hx ↦ (hmax (subset_closure hx)).lt_of_ne (hint x hx)) (hN a haf)).elim
+    exfalso
+    refine lt_irrefl (0 : ℝ) (pos_of_tendsto_fderiv_of_harmonicOnNhd_of_lt_ball hR
+      (hΩ.norm_outerUnitNormal haf) ?_ (hu.mono hin) (fun x hx ↦ ?_) ?_)
+    · simpa only [sub_add_cancel] using (hcont a ha).mono (hin.trans subset_closure)
+    · rw [sub_add_cancel]
+      exact (hmax (subset_closure (hin hx))).lt_of_ne (hint x (hin hx))
+    · simpa only [sub_add_cancel] using hN a haf
 
 /-- The one-sided step of the exterior Neumann problem: under its hypotheses `u ≤ 0` on `Ωᶜ`. -/
 private theorem le_zero_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domain)
@@ -158,10 +145,14 @@ private theorem le_zero_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domain)
       rw [hΩ.isOpen.frontier_eq]
       exact ⟨not_not.1 fun h ↦ hint a h rfl, ha⟩
     obtain ⟨R, hR, -, hout⟩ := hΩ.exists_ball_subset haf
-    refine not_tendsto_fderiv_of_ball_subset (e := -Ω.outerUnitNormal a) hR
-      (by rw [norm_neg, hΩ.norm_outerUnitNormal haf]) (by rwa [smul_neg, sub_neg_eq_add])
-      hu ((hcont a ha).mono hDΩ) (fun x hx ↦ (hmax (hDΩ hx)).lt_of_ne (hint x hx)) ?_
-    simpa only [smul_neg, sub_neg_eq_add, map_neg, neg_zero] using (hN a haf).neg
+    refine lt_irrefl (0 : ℝ) (pos_of_tendsto_fderiv_of_harmonicOnNhd_of_lt_ball
+      (e := -Ω.outerUnitNormal a) hR (by rw [norm_neg, hΩ.norm_outerUnitNormal haf])
+      ?_ (hu.mono hout) (fun x hx ↦ ?_) ?_)
+    · simpa only [smul_neg, add_neg_cancel_right] using (hcont a ha).mono (hout.trans hDΩ)
+    · rw [smul_neg, add_neg_cancel_right]
+      exact (hmax (hDΩ (hout hx))).lt_of_ne (hint x (hout hx))
+    · simpa only [smul_neg, add_neg_cancel_right, sub_neg_eq_add, map_neg, neg_zero]
+        using (hN a haf).neg
 
 /-- **Uniqueness for the exterior Neumann problem.** Let `Ω ⊆ ℝ × E` be a `C²` domain with outer
 unit normal `ν`, `E` finite-dimensional, whose exterior `(closure Ω)ᶜ` is connected and unbounded;

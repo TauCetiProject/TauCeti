@@ -30,9 +30,11 @@ infinitely many `ε`-exits from accumulating below any finite horizon
 that is at least a given horizon (`IsCadlag.exists_le_oscillationExit_and_forall_lt`). An exit may
 be caused by a left limit alone, but if the exit after `u` is at most `T`, then for every `c < ε`
 some value of the path in `(u, T]` is more than `c` away from the value at `u`
-(`IsCadlag.exists_lt_dist_of_oscillationExitAfter_le_coe`). In a second-countable order topology
-with a conditionally complete linear order with bottom, each horizon `T` admits a single countable
-subset characterizing `{oscillationExitAfter ≤ ↑T}` via an extended-distance supremum
+(`IsCadlag.exists_lt_dist_of_oscillationExitAfter_le_coe`), and the value at an exit after `u` is at
+distance at least `ε / 2` from some earlier value since `u`
+(`IsCadlag.exists_half_le_dist_of_oscillationExitAfter_eq_coe`). In a second-countable order
+topology with a conditionally complete linear order with bottom, each horizon `T` admits a single
+countable subset characterizing `{oscillationExitAfter ≤ ↑T}` via an extended-distance supremum
 (`TauCeti.exists_countable_subset_Iic_oscillationExitAfter_le_coe_iff`).
 
 Freezing `f` at each exit time `τ_n` on `[τ_n, τ_{n+1})` defines the deterministic step
@@ -344,6 +346,29 @@ theorem exists_lt_dist_of_oscillationExitAfter_le_coe {f : X → E} (hf : IsCadl
     obtain ⟨s, hs, hus⟩ := (((hf.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds).eventually
       (lt_mem_nhds (hc.trans_le hleft)) |>.and (Ioo_mem_nhdsLT hut)).exists
     exact ⟨s, ⟨hus.1, hus.2.le.trans htT⟩, hs⟩
+
+/-- If a càdlàg path has a finite `ε`-oscillation exit time `t` after a time `u` (`ε > 0`), then its
+value at `t` is at distance at least `ε / 2` from some value in `[u, t)`. The bound `ε` itself can
+fail: the exit may be caused by the left limit at `t`, with the value at `t` halfway between this
+limit and the value at `u`. -/
+theorem exists_half_le_dist_of_oscillationExitAfter_eq_coe {f : X → E} (hf : IsCadlag f) {ε : ℝ}
+    (hε : 0 < ε) {u t : X} (h : TauCeti.oscillationExitAfter f ε u = t) :
+    ∃ s ∈ Ico u t, ε / 2 ≤ dist (f s) (f t) := by
+  obtain ⟨hut, hdev⟩ := hf.lt_and_le_dist_of_oscillationExitAfter_eq_coe hε h
+  simp only [WithTop.untopA, WithTop.untopD_coe] at hdev
+  rw [WithTop.coe_lt_coe] at hut
+  by_contra! hlt
+  have hu := hlt u ⟨le_rfl, hut⟩
+  have hleft : dist (f.leftLim t) (f t) ≤ ε / 2 := by
+    rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+    · rw [leftLim_eq_of_eq_bot _ hbot, dist_self]
+      positivity
+    · refine le_of_tendsto ((hf.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds) ?_
+      filter_upwards [Ioo_mem_nhdsLT hut] with s hs
+      exact (hlt s ⟨hs.1.le, hs.2⟩).le
+  rcases hdev with hval | hval
+  · linarith [dist_comm (f u) (f t)]
+  · linarith [dist_triangle_right (f.leftLim t) (f u) (f t)]
 
 end OneStep
 

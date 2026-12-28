@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
@@ -58,6 +59,8 @@ transport of that quotient along an equivalence is in
   its components at the field factors are.
 * `AdjoinRoot.exists_forall_mk_eq_primeFactors`: residues at the prime factors of a polynomial
   come from one polynomial.
+* `AdjoinRoot.ncard_degree_lt_forall_mk_mem`: the polynomials of degree less than `deg f` with
+  prescribed sets of classes at the field factors are counted by the product of the set sizes.
 
 ## Motivation
 
@@ -159,6 +162,31 @@ theorem isLocalRing_pow_multiplicity [DecidableEq K] {p : K[X]} (hp : p ∈ prim
   isLocalRing_pow (irreducible_of_mem_primeFactors hp)
     ((multiplicity_ne_zero (finiteMultiplicity_of_mem_primeFactors hp)).mpr
       (dvd_of_mem_primeFactors hp))
+
+/-- **Counting residues by their components.** For `f` squarefree and a set `s p` of classes in
+each field factor `K[X] ⧸ (p)`, the polynomials `a` of degree less than `deg f` whose class modulo
+every monic irreducible factor `p` lies in `s p` are as many as the product of the sizes of the
+`s p`. Here an infinite set has `ncard` zero. -/
+theorem ncard_degree_lt_forall_mk_mem [Fintype f.Factors] (hsq : Squarefree f)
+    (s : ∀ p : f.Factors, Set (AdjoinRoot (p : K[X]))) :
+    {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p}.ncard =
+      ∏ p, (s p).ncard := by
+  have hf := hsq.ne_zero
+  -- Reduction modulo `f`, followed by the Chinese remainder map, is a bijection from the
+  -- polynomials of degree `< deg f` onto the product of the field factors.
+  have hbij : Set.BijOn (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a)
+      {a | a.degree < f.natDegree} Set.univ := by
+    rw [← degree_eq_natDegree hf]
+    exact ((equivPiFactors hf hsq).bijective.bijOn_univ.comp
+      (bijOn_mk_degree_lt (leadingCoeff_ne_zero.mpr hf).isUnit)).congr
+      fun a _ ↦ funext (equivPiFactors_mk hf hsq a)
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p} =
+      {a : K[X] | a.degree < f.natDegree} ∩
+        (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a) ⁻¹' Set.univ.pi s := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi]
+  rw [hset, (hbij.subset_right (Set.subset_univ _)).ncard_eq]
+  simp only [Set.ncard_def, Set.encard_pi_eq_prod_encard, ENat.toNat_prod]
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :

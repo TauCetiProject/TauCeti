@@ -24,8 +24,8 @@ In any semiring, multiplication by a positive integer `n` is injective if and on
 multiplication by each prime factor of `n` is
 (`TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors`). So torsion-freeness at finitely many
 primes gives torsion-freeness at every integer built from them. In particular, if a natural number
-`p` is regular and every natural number coprime to `p` is a unit, then every nonzero natural number
-is regular (`IsSMulRegular.natCast_of_coprime_isUnit`).
+`p` acts regularly on a module and every natural number coprime to `p` is a unit, then every nonzero
+natural number acts regularly (`IsSMulRegular.natCast_of_coprime_isUnit`).
 
 On a module over a semiring `R`, multiplication by the image `(n : R)` of a natural number is
 multiplication by `n`, so the two are injective together (`TauCeti.isSMulRegular_natCast_iff`).
@@ -81,13 +81,14 @@ end TauCeti
 
 namespace IsSMulRegular
 
-/-- If `p : ℕ` is regular in a semiring `S` and every natural number coprime to `p` is a unit in
-`S`, then every nonzero natural number `k` is regular in `S` (in particular, every factorial `n !`
-is regular in `S`). -/
+/-- If `p : ℕ` acts regularly on an `S`-module `M` and every natural number coprime to `p` is a unit
+in `S`, then every nonzero natural number `k` acts regularly on `M` (in particular, every factorial
+`n !` is regular in `S`, taking `M = S`). -/
 theorem natCast_of_coprime_isUnit
-    {S : Type*} [Semiring S] {p : ℕ} (hp : IsSMulRegular S (p : S))
+    {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M] {p : ℕ}
+    (hp : IsSMulRegular M (p : S))
     (hcop : ∀ m : ℕ, Nat.Coprime p m → IsUnit (m : S)) {k : ℕ} (hk : k ≠ 0) :
-    IsSMulRegular S (k : S) := by
+    IsSMulRegular M (k : S) := by
   rw [TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk]
   intro q hq
   by_cases hqp : q ∣ p
@@ -96,6 +97,6 @@ theorem natCast_of_coprime_isUnit
     exact hp.of_mul
   · have hcop' : Nat.Coprime p q :=
       ((Nat.prime_of_mem_primeFactors hq).coprime_iff_not_dvd.mpr hqp).symm
-    exact (hcop q hcop').isSMulRegular (M := S)
+    exact (hcop q hcop').isSMulRegular (M := M)
 
 end IsSMulRegular

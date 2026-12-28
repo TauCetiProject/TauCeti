@@ -89,6 +89,9 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.card_symmDiff_add_two_mul_card_inter` and `Finset.even_card_symmDiff_iff` compare the
   cardinality of a symmetric difference with the cardinalities of its two arguments: exactly, and
   modulo two.
+* `Finset.symmDiff_singleton`: the symmetric difference with `{a}` removes or inserts `a`. By
+  `Finset.apply_symmDiff_singleton_eq_add_or_sub`, a function that changes by `± c` when `a` is
+  inserted also does so when `a` is flipped in this way.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
   `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
@@ -365,6 +368,26 @@ theorem even_card_symmDiff_iff {α : Type*} [DecidableEq α] (s t : Finset α) :
   have h := card_symmDiff_add_two_mul_card_inter s t
   simp only [Nat.even_iff]
   omega
+
+/-- The symmetric difference with a singleton removes its element if it is present and inserts it
+otherwise. -/
+theorem symmDiff_singleton {α : Type*} [DecidableEq α] (s : Finset α) (a : α) :
+    s ∆ {a} = if a ∈ s then s.erase a else insert a s := by
+  ext x
+  by_cases ha : a ∈ s <;> simp [mem_symmDiff, ha] <;> aesop
+
+/-- If inserting `a` into a finite set changes the function `f` by `c` or `-c`, then so does
+flipping `a`, that is, inserting or removing it. -/
+theorem apply_symmDiff_singleton_eq_add_or_sub {α G : Type*} [DecidableEq α] [AddGroup G]
+    {f : Finset α → G} {a : α} {c : G}
+    (hf : ∀ s, a ∉ s → f (insert a s) = f s + c ∨ f (insert a s) = f s - c) (s : Finset α) :
+    f (s ∆ {a}) = f s + c ∨ f (s ∆ {a}) = f s - c := by
+  rw [symmDiff_singleton]
+  split_ifs with ha
+  · have h := hf _ (notMem_erase a s)
+    rw [insert_erase ha] at h
+    exact h.symm.imp (fun h ↦ sub_eq_iff_eq_add.mp h.symm) fun h ↦ eq_sub_of_add_eq h.symm
+  · exact hf s ha
 
 /-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
 theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :

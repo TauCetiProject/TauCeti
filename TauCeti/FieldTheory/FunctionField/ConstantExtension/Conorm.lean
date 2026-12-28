@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Fibre
 public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
+import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 
 /-!
 # Divisor degrees under algebraic extension of constants
@@ -16,7 +17,7 @@ extension preserves divisor degrees, even when the extension is infinite. Each p
 unramified and the degrees of its finitely many extensions sum to its degree. Additivity
 then gives the identity for every divisor. Together with preservation of Riemann–Roch
 dimensions, this identifies canonical classes and detects principal divisors after extending
-constants.
+constants. In particular the conorm of a place of degree one is the single place above it.
 
 ## References
 
@@ -64,5 +65,22 @@ theorem Divisor.degree_conorm_of_constantCompositum_eq_top (hF : IsFunctionField
   | single P n =>
     rw [WeilDivisor.single_eq_zsmul_ofPoint, map_zsmul, Divisor.degree_zsmul,
       Divisor.degree_zsmul, Divisor.degree_ofPoint, hpoint]
+
+/-- **A place of degree one stays a single place under a separable algebraic extension of
+constants**: if the place `P` below `P'` has degree one, then `Con P = P'`. -/
+theorem Divisor.conorm_ofPoint_restrict_of_degree_eq_one (hF : IsFunctionField k F)
+    (h : constantCompositum F k' F' = ⊤) {P' : Place k' F'} (hP : (P'.restrict k F).degree = 1) :
+    Divisor.conorm k' F' (WeilDivisor.ofPoint (P'.restrict k F)) = WeilDivisor.ofPoint P' := by
+  have hex := (P'.restrict k F).isIntegrallyClosedIn_of_degree_eq_one hP
+  have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top h
+  -- The conorm is an effective divisor of degree one containing `P'`.
+  have hle := Divisor.ofPoint_le_conorm_ofPoint_restrict (k := k) (F := F) k' F' P'
+  have hdeg :
+      Divisor.degree (Divisor.conorm k' F' (WeilDivisor.ofPoint (P'.restrict k F))) = 1 := by
+    rw [Divisor.degree_conorm_of_constantCompositum_eq_top hF hex h, Divisor.degree_ofPoint, hP,
+      Nat.cast_one]
+  refine (Divisor.eq_of_le_of_degree_eq hF' hle (le_antisymm (Divisor.degree_le_of_le hle) ?_)).symm
+  rw [hdeg, Divisor.degree_ofPoint]
+  exact_mod_cast P'.one_le_degree_of_isFunctionField hF'
 
 end TauCeti

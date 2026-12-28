@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
@@ -47,6 +49,8 @@ the identity in `Matrix.unitaryGroupOf J`, the Banach-algebra logarithm `NormedS
 * `TauCeti.expU_add_smul`: `t ↦ expU (t • Y)` is a one-parameter subgroup.
 * `TauCeti.hasDerivAt_const_mul_expU_smul_const`: the derivative of the curve
   `s ↦ g * expU (s • Y)`.
+* `TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt`: the logarithmic derivative of a curve in
+  `Matrix.unitaryGroupOf J` lies in `𝔲(J)`.
 * `TauCeti.log_mem_unitaryLieAlgebraOf`: `NormedSpace.log g ∈ 𝔲(J)` when `‖g - 1‖ < 1 / 2`.
 * `TauCeti.expU_logU` and `TauCeti.logU_expU`: `logU` and `expU` are mutually inverse near `1`
   and `0`.
@@ -63,6 +67,7 @@ of `grh-lean` (<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2
 Anthropic, PBC), generalized from the sign-matrix group `U (signMatrix ε)` to
 `Matrix.unitaryGroupOf J` for an arbitrary Gram matrix `J` and expressed via Mathlib's
 `NormedSpace.log`.
+The lemma `TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt` is new.
 -/
 
 public section
@@ -175,6 +180,42 @@ theorem hasDerivAt_const_mul_expU_smul_const (Y : unitaryLieAlgebraOf J)
     (hasDerivAt_exp_smul_const (Y : Matrix n n ℂ) t).const_mul _
   refine (key.congr_of_eventuallyEq (.of_forall fun s ↦ by simp)).congr_deriv ?_
   simp [Matrix.mul_assoc]
+
+/-- If a curve `γ` in `U(J)` has matrix derivative `(γ t) * X` at `t`, then `X` lies in
+the unitary Lie algebra `𝔲(J)`: differentiating `γ(s)ᴴ * J * γ(s) = J` at `t` gives
+`Xᴴ * J + J * X = 0`. -/
+theorem mem_unitaryLieAlgebraOf_of_hasDerivAt {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ}
+    {X : Matrix n n ℂ}
+    (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
+    X ∈ unitaryLieAlgebraOf J := by
+  have hmem : ∀ s : ℝ, (γ s).val.valᴴ * J * (γ s).val.val = J := fun s ↦
+    Matrix.mem_unitaryGroupOf_iff.1 (γ s).property
+  have hstar : HasDerivAt (fun s : ℝ ↦ (γ s).val.valᴴ) ((γ t).val.val * X)ᴴ t := by
+    refine hasDerivAt_pi.mpr fun i ↦ hasDerivAt_pi.mpr fun j ↦ ?_
+    have hγij : HasDerivAt (fun s : ℝ ↦ (γ s).val.val j i) (((γ t).val.val * X) j i) t :=
+      (hasDerivAt_pi.mp ((hasDerivAt_pi.mp hγ) j)) i
+    simpa only [Matrix.conjTranspose_apply] using hγij.star
+  have hprod : HasDerivAt (fun s : ℝ ↦ (γ s).val.valᴴ * J * (γ s).val.val)
+      (((γ t).val.val * X)ᴴ * J * (γ t).val.val
+        + (γ t).val.valᴴ * J * ((γ t).val.val * X)) t :=
+    (hstar.mul_const J).mul hγ
+  have hzero := hprod.unique ((hasDerivAt_const t J).congr_of_eventuallyEq
+    (.of_forall hmem))
+  rw [mem_unitaryLieAlgebraOf_iff]
+  have e1 : (γ t).val.valᴴ * J * (γ t).val.val = J := hmem t
+  have e2 : ((γ t).val.val * X)ᴴ * J * (γ t).val.val = Xᴴ * J := by
+    rw [conjTranspose_mul]
+    calc Xᴴ * (γ t).val.valᴴ * J * (γ t).val.val
+        = Xᴴ * ((γ t).val.valᴴ * J * (γ t).val.val) := by
+          simp only [Matrix.mul_assoc]
+      _ = Xᴴ * J := by rw [e1]
+  have e3 : (γ t).val.valᴴ * J * ((γ t).val.val * X) = J * X := by
+    calc (γ t).val.valᴴ * J * ((γ t).val.val * X)
+        = ((γ t).val.valᴴ * J * (γ t).val.val) * X := by
+          simp only [Matrix.mul_assoc]
+      _ = J * X := by rw [e1]
+  rw [e2, e3] at hzero
+  exact eq_neg_of_add_eq_zero_left hzero
 
 end TauCeti
 
