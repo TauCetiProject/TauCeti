@@ -232,18 +232,14 @@ theorem norm_teichmullerMonomial_zpow_powMulEquiv (i : ℤ) (a : A) :
 
 /-- For `f(a) < 1` the norm of `Θ(a)` is at least the norm of each term. -/
 theorem norm_teichmullerMonomial_le_norm_teichmullerSeries (ha : f a < 1) (i : ℤ) :
-    ‖t i ((ψ ^ (-i)) a)‖ ≤ ‖Θ a‖ := by
-  refine ge_of_tendsto (hpow.summable_teichmullerSeries hπ hc hr hs ha).hasSum.norm ?_
-  filter_upwards [eventually_ge_atTop {i}] with S hS
-  exact norm_teichmullerMonomial_le_norm_sum (fun i ↦ (ψ ^ (-i)) a)
-    (hS (Finset.mem_singleton_self i))
+    ‖t i ((ψ ^ (-i)) a)‖ ≤ ‖Θ a‖ :=
+  norm_teichmullerMonomial_le_norm_tsum (hpow.summable_teichmullerSeries hπ hc hr hs ha) i
 
 /-- **The norm of `Θ(a)`** is the supremum of the norms of its terms. For `f(a) ≥ 1` the terms are
 unbounded, and both sides are zero by convention. -/
 theorem norm_teichmullerSeries_eq_iSup (a : A) : ‖Θ a‖ = ⨆ i : ℤ, ‖t i ((ψ ^ (-i)) a)‖ := by
   rcases lt_or_ge (f a) 1 with ha | ha
-  · exact (IsUltrametricDist.norm_tsum_le _).antisymm <|
-      ciSup_le (norm_teichmullerMonomial_le_norm_teichmullerSeries ha)
+  · exact norm_tsum_teichmullerMonomial (hpow.summable_teichmullerSeries hπ hc hr hs ha)
   rw [teichmullerSeries_eq_zero_of_one_le ha, norm_zero, Real.iSup_of_not_bddAbove]
   rintro ⟨K, hK⟩
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt K ((one_lt_inv₀ hc.1).2 hc.2)

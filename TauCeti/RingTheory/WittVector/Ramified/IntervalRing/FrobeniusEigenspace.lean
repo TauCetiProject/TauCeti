@@ -34,6 +34,8 @@ For `a = π` the eigenspace is determined in
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_mem_frobeniusEigenspace`,
   `TauCeti.RamifiedWittVector.intervalRingMap_mem_frobeniusEigenspace`: restriction and maps of
   coefficient algebras preserve eigenvectors.
+* `TauCeti.RamifiedWittVector.mul_mem_frobeniusEigenspace`: products of eigenvectors are
+  eigenvectors for the product of the eigenvalues.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
   attains its norm on the inner boundary circle.
 * `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors extend
@@ -98,6 +100,21 @@ theorem mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]} :
   rw [frobeniusEigenspace, LinearMap.mem_eqLocus]
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, AlgHom.toLinearMap_apply,
     AlgHom.restrictScalars_apply, Algebra.smul_def]
+
+/-- The function `1` is an eigenvector of the Frobenius for the eigenvalue `1`. -/
+@[simp]
+theorem one_mem_frobeniusEigenspace_one : 1 ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 := by
+  simp [mem_frobeniusEigenspace]
+
+/-- The product of eigenvectors of the Frobenius for the eigenvalues `a` and `a'` is an eigenvector
+for the eigenvalue `a a'`. -/
+theorem mul_mem_frobeniusEigenspace {a a' : O} {b b' : B[hr, q*(hr.trans_le hrs)]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
+    (hb' : b' ∈ frobeniusEigenspace hpow hπ hc hr hrs a') :
+    b * b' ∈ frobeniusEigenspace hpow hπ hc hr hrs (a * a') := by
+  rw [mem_frobeniusEigenspace]
+  simp only [map_mul, mem_frobeniusEigenspace.1 hb, mem_frobeniusEigenspace.1 hb']
+  exact mul_mul_mul_comm ..
 
 /-- Restriction to a smaller annulus maps eigenvectors of the Frobenius to eigenvectors. -/
 theorem intervalRingRestrict_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]}

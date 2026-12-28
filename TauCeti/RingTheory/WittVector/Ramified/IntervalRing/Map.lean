@@ -364,6 +364,27 @@ theorem intervalRingRestrict_intervalRingUniformizer_zpow (n : ℤ) :
   map_intervalRingUniformizer_zpow hpow hπ hc hr hs
     ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
 
+/-- Restriction to a subinterval preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `intervalRingRestrict_intervalRingUniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_zpow_inv (n : ℤ) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _ ^ n)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
+
+/-- Restriction to a subinterval preserves the inverse of `π`. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingUniformizer_inv :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂
+        (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow hπ hc _ _)⁻¹ : (IntervalRing hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  map_intervalRingUniformizer_inv hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O)
+
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
 theorem intervalRingRestrict_self (h : r ≤ s) :

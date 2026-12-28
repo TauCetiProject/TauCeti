@@ -38,10 +38,12 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
   monomials with different exponents of `π` is at least the norm of each term;
-  `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms.
+  `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
+  `TauCeti.RamifiedWittVector.norm_tsum_teichmullerMonomial`: the norm of a convergent series of
+  monomials is the supremum of the norms of its terms.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
   map of `A` is surjective, the finite sums of monomials are dense.
-* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_sub_le`,
+* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le`,
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_add_sub_sub_le_of_forall`: the two estimates
   for the defect of additivity.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_le_of_norm_sum_le`: if two finite sums
@@ -123,7 +125,7 @@ theorem teichmullerMonomial_one_right (i : ℤ) : t i 1 = ((u ^ i : Bˣ) : B) :=
   rw [teichmullerMonomial_def, h, map_one, mul_one]
 
 /-- The product of two monomials is `πⁱ [a] * πʲ [b] = πⁱ⁺ʲ [a b]`. -/
-theorem teichmullerMonomial_mul (i j : ℤ) (a b : A) :
+theorem teichmullerMonomial_mul_teichmullerMonomial (i j : ℤ) (a b : A) :
     t i a * t j b = t (i + j) (a * b) := by
   have h : τ (a * b) = τ a * τ b := Subtype.ext (by simp)
   rw [teichmullerMonomial_def, teichmullerMonomial_def, teichmullerMonomial_def, h, map_mul,
@@ -134,7 +136,9 @@ theorem teichmullerMonomial_mul (i j : ℤ) (a b : A) :
 theorem teichmullerMonomial_pow (i : ℤ) (a : A) (n : ℕ) : t i a ^ n = t (n * i) (a ^ n) := by
   induction n with
   | zero => simp
-  | succ n ih => rw [pow_succ, ih, teichmullerMonomial_mul, pow_succ, Nat.cast_succ, add_one_mul]
+  | succ n ih =>
+    rw [pow_succ, ih, teichmullerMonomial_mul_teichmullerMonomial, pow_succ, Nat.cast_succ,
+      add_one_mul]
 
 /-- Multiplication by `π` raises the exponent of `π` in a monomial by one. -/
 theorem algebraMap_self_mul_teichmullerMonomial (i : ℤ) (a : A) :
@@ -199,7 +203,7 @@ theorem intervalRingMap_teichmullerMonomial {A' : Type*} [CommRing A'] [Algebra 
   rw [teichmullerMonomial_def, map_mul, intervalRingMap_algebraMap, boundedMap_boundedTeichmuller,
     map_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
-/-! ### Finite sums of monomials -/
+/-! ### Sums of monomials -/
 
 /-- After multiplication by a power of `π`, a finite sum of monomials is a bounded vector. -/
 private theorem algebraMap_self_pow_mul_sum_teichmullerMonomial (d : ℤ → A) (N n : ℕ) :
@@ -256,6 +260,18 @@ theorem norm_sum_teichmullerMonomial {S : Finset ℤ} (hS : S.Nonempty) (d : ℤ
     ‖∑ i ∈ S, t i (d i)‖ = S.sup' hS fun i ↦ ‖t i (d i)‖ :=
   (hS.norm_sum_le_sup'_norm _).antisymm
     (Finset.sup'_le _ _ fun _ hi ↦ norm_teichmullerMonomial_le_norm_sum d hi)
+
+/-- The norm of a convergent series of monomials is at least the norm of each term. -/
+theorem norm_teichmullerMonomial_le_norm_tsum {d : ℤ → A} (h : Summable fun i ↦ t i (d i)) (i : ℤ) :
+    ‖t i (d i)‖ ≤ ‖∑' j, t j (d j)‖ := by
+  refine ge_of_tendsto h.hasSum.norm ?_
+  filter_upwards [Filter.eventually_ge_atTop {i}] with S hS
+  exact norm_teichmullerMonomial_le_norm_sum d (hS (Finset.mem_singleton_self i))
+
+/-- **The norm of a convergent series of monomials** is the supremum of the norms of its terms. -/
+theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t i (d i)) :
+    ‖∑' i, t i (d i)‖ = ⨆ i, ‖t i (d i)‖ :=
+  (IsUltrametricDist.norm_tsum_le _).antisymm (ciSup_le (norm_teichmullerMonomial_le_norm_tsum h))
 
 /-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
 surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
@@ -318,8 +334,9 @@ theorem norm_teichmullerMonomial_sub_le (i : ℤ) (a b : A) :
   exact max_le_max (key hr) (key hs)
 
 /-- **A bound for the defect of additivity of `a ↦ πⁱ [a]`** in terms of its coordinates. If `b` is
-much smaller than `a`, this is stronger than `norm_teichmullerMonomial_sub_sub_le`: all terms
-contain a positive power of `f(b)`. -/
+much smaller than `a`, this is stronger than
+`norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le`: all terms contain a positive power of
+`f(b)`. -/
 theorem norm_teichmullerMonomial_add_sub_sub_le_of_forall (i : ℤ) (a b : A) {C : ℝ}
     (h : ∀ k : ℕ, k ≠ 0 → ∀ ρ ∈ ({r, s} : Set ℝ), c ^ (i + k) * (f b ^ (ρ / (q : ℝ) ^ k) *
       max (f a) (f b) ^ (ρ * (1 - 1 / (q : ℝ) ^ k))) ≤ C) :
@@ -349,7 +366,7 @@ theorem norm_teichmullerMonomial_add_sub_sub_le_of_forall (i : ℤ) (a b : A) {C
 
 /-- **Teichmüller monomials are additive up to the factor `c`**: the norm of
 `πⁱ [a] - πⁱ [b] - πⁱ [a - b]` is at most `c` times the larger of `‖πⁱ [a]‖` and `‖πⁱ [b]‖`. -/
-theorem norm_teichmullerMonomial_sub_sub_le (i : ℤ) (a b : A) :
+theorem norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le (i : ℤ) (a b : A) :
     ‖t i a - t i b - t i (a - b)‖ ≤ c * max ‖t i a‖ ‖t i b‖ := by
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.2 Nat.card_pos
   have hf : IsNonarchimedean f :=
@@ -399,7 +416,7 @@ theorem norm_teichmullerMonomial_sub_le_of_norm_sum_le {S : Finset ℤ} {d e : �
     (IsUltrametricDist.norm_le_of_norm_sub_le hde ?_)
   rw [norm_sub_rev, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hc.1.le hK) fun i hi ↦
-    (norm_teichmullerMonomial_sub_sub_le ..).trans
+    (norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le ..).trans
       (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hc.1.le)
   · exact (norm_teichmullerMonomial_le_norm_sum d hi).trans hd
   · exact (norm_teichmullerMonomial_le_norm_sum e hi).trans he

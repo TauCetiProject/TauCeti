@@ -336,7 +336,7 @@ private theorem exists_norm_sub_teichmullerSeries_le {b : B[hr, q*hr]}
       exact (norm_teichmullerMonomial_sub_le ..).trans
         (max_le h1 ((hx n).trans (mul_le_of_le_one_left hb0.le hγ1)))
     exact IsUltrametricDist.norm_le_of_norm_sub_le (hx n)
-      ((norm_teichmullerMonomial_sub_sub_le ..).trans
+      ((norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le ..).trans
         (mul_le_mul hcγ (max_le h1 h2) (le_max_of_le_left (norm_nonneg _)) (by positivity)))
   · rw [sub_sub_sub_cancel_right]
     refine le_trans ?_ (hS.trans (mul_le_mul_of_nonneg_right hcγ hb0.le))
