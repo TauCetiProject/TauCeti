@@ -14,7 +14,9 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 
 `HasFDerivAt.smul_of_tvs` gives the product rule for a scalar function times a function into a
 normed space when the domain is a topological vector space, not necessarily normable, and
-`HasFDerivAt.mul_of_tvs` the one for functions into a commutative normed algebra.
+`HasFDerivAt.mul_of_tvs` the one for functions into a commutative normed algebra. A scalar factor
+which is differentiable and nonzero at a point preserves and reflects differentiability there
+(`DifferentiableAt.fun_smul_iff_of_tvs`).
 
 If a family `f` of elements of a normed algebra has locally constant square `f y * f y = c`, then
 differentiating the square shows that every derivative of `f` anticommutes with `f`:
@@ -53,6 +55,20 @@ theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedFiel
   refine ((isBoundedBilinearMap_smul.hasFDerivAt (𝕜 := 𝕜) (c x, f x)).comp x hp).congr_fderiv ?_
   ext v
   simp [IsBoundedBilinearMap.deriv_apply]
+
+/-- Multiplying by a scalar function which is differentiable and nonzero at `x` preserves and
+reflects differentiability at `x`, also on a topological vector space. -/
+theorem DifferentiableAt.fun_smul_iff_of_tvs {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {a : E → 𝕜} {f : E → F} {x : E}
+    (ha : DifferentiableAt 𝕜 a x) (h₀ : a x ≠ 0) :
+    DifferentiableAt 𝕜 (fun y ↦ a y • f y) x ↔ DifferentiableAt 𝕜 f x := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ (ha.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt⟩
+  have hinv : DifferentiableAt 𝕜 (fun y ↦ (a y)⁻¹) x :=
+    DifferentiableAt.comp x (g := Inv.inv) (differentiableAt_inv h₀) ha
+  refine (hinv.hasFDerivAt.smul_of_tvs h.hasFDerivAt).differentiableAt.congr_of_eventuallyEq ?_
+  filter_upwards [ha.continuousAt.eventually_ne h₀] with y hy
+  exact (inv_smul_smul₀ hy _).symm
 
 /-- The product rule for functions on a topological vector space, without a norm on the domain. -/
 theorem HasFDerivAt.mul_of_tvs {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
