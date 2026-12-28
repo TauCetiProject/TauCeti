@@ -194,12 +194,7 @@ section Transport
 at the first position of the top becomes the colour at the last position of the bottom. -/
 theorem e_mul_resolutionCrossingWord (i : Fin (n + 1) → I) :
     e i * resolutionCrossingWord P n = resolutionCrossingWord P n * e (i ∘ finRotate (n + 1)) := by
-  have hs : (fun r : Fin (n + 1 - 1) ↦
-      Equiv.swap (⟨r, by omega⟩ : Fin (n + 1)) ⟨r + 1, by omega⟩) = transposition :=
-    funext fun r ↦ by
-      rw [transposition_eq_swap]
-      exact congrArg₂ Equiv.swap (Fin.ext (by simp)) (Fin.ext (by simp))
-  rw [resolutionCrossingWord, e_mul_psi_prod, hs, ← permCoxeterSystem_wordProd,
+  rw [resolutionCrossingWord, e_mul_psi_prod, prod_map_adjacent_swap,
     permCoxeterSystem_wordProd_finRange]
 
 private theorem e_mul_tailWord (r : ℕ) (i : Fin (n + 1) → I) :

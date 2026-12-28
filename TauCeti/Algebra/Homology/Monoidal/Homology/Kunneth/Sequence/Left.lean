@@ -64,6 +64,8 @@ its kernel is `Tor'₁(Hₚ(K), H_q(L))` (`CategoryTheory.ShortComplex.ShortExac
   when `Z_p(K)` and `K_p / Z_p(K)` are flat.
 * `HomologicalComplex.isIso_homologyKunneth_of_flat_homology_left`: the Künneth map is an
   isomorphism in every degree when `K_p / Z_p(K)` and `H_p(K)` are flat, with no hypothesis on `L`.
+* `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`: for complexes indexed by `ℕ` it is
+  enough that `K_p` and `H_p(K)` are flat.
 * `HomologicalComplex.homologyToTorLeft`: the map
   `Hₘ₊₁(K ⊗ L) ⟶ ⨁_{p + q = m} Tor'₁(Hₚ(K), H_q(L))`, induced by the projection of `K` onto
   `K / Z(K)`.
@@ -786,3 +788,19 @@ end Projective
 end KunnethLeft
 
 end HomologicalComplex
+
+namespace ChainComplex
+
+variable {R : Type u} [CommRing R] (K L : ChainComplex (ModuleCat.{u} R) ℕ)
+
+/-- **The Künneth theorem when the first factor is flat with flat homology.** If `K` is a complex
+of flat modules indexed by `ℕ` whose homology modules are flat, then for every complex `L` the
+Künneth map `⨁_{p + q = n} Hₚ(K) ⊗ H_q(L) ⟶ Hₙ(K ⊗ L)` is an isomorphism in every degree `n`. -/
+theorem isIso_homologyKunneth_of_flat_homology_left [∀ p, Module.Flat R (K.X p)]
+    [∀ p, Module.Flat R (K.homology p)] (n : ℕ) :
+    IsIso (HomologicalComplex.homologyKunneth K L n) := by
+  have (p : ℕ) : Module.Flat R (cokernel (K.iCycles p) : ModuleCat.{u} R) :=
+    K.flat_cokernel_iCycles_of_flat_homology p (fun _ _ ↦ inferInstance) fun _ _ ↦ inferInstance
+  exact HomologicalComplex.isIso_homologyKunneth_of_flat_homology_left K L n
+
+end ChainComplex

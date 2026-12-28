@@ -17,7 +17,8 @@ metric as a subtype. The type `TauCeti.HyperbolicBall 𝕜 q` is a copy of the b
 `TauCeti.ballDist`, for which the action of `PU(1, q)` is isometric. So the general theory of
 isometric actions, for instance `TauCeti.translationLength`, applies to it.
 
-The two metrics define the same topology (`TauCeti.HyperbolicBall.homeomorphBall`).
+The two metrics define the same topology (`TauCeti.HyperbolicBall.homeomorphBall`), and closed balls
+of the invariant metric are compact, so the invariant metric is complete.
 
 ## Main definitions
 
@@ -160,6 +161,25 @@ theorem homeomorphBall_apply (x : HyperbolicBall 𝕜 q) : homeomorphBall x = x.
 theorem homeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     homeomorphBall.symm w = ⟨w⟩ :=
   (rfl)
+
+/-- **The ball with its invariant metric is a proper space**: a closed ball about the origin is a
+Euclidean closed ball of radius less than `1` (`TauCeti.setOf_ballDist_zero_le`), so it is compact.
+In particular the invariant metric is complete. -/
+instance : ProperSpace (HyperbolicBall 𝕜 q) := by
+  refine .of_seq_closedBall (x := ⟨0, mem_ball_self one_pos⟩) tendsto_natCast_atTop_atTop
+    (.of_forall fun n ↦ ?_)
+  have hemb : IsEmbedding fun x : HyperbolicBall 𝕜 q ↦ (x.toBall : EuclideanSpace 𝕜 q) :=
+    .comp .subtypeVal homeomorphBall.isEmbedding
+  have himage : (fun x : HyperbolicBall 𝕜 q ↦ (x.toBall : EuclideanSpace 𝕜 q)) ''
+      closedBall ⟨0, mem_ball_self one_pos⟩ n = closedBall 0 (tanh (n / √2)) := by
+    rw [← setOf_ballDist_zero_le]
+    ext w
+    simp only [Set.mem_image, mem_closedBall', dist_def, Set.mem_ofPred_eq]
+    exact ⟨fun ⟨x, hx, hw⟩ ↦ hw ▸ ⟨x.norm_toBall_lt_one, hx⟩,
+      fun ⟨hw, h⟩ ↦ ⟨⟨w, mem_ball_zero_iff.2 hw⟩, h, rfl⟩⟩
+  have := FiniteDimensional.proper_rclike 𝕜 (EuclideanSpace 𝕜 q)
+  rw [hemb.isCompact_iff, himage]
+  exact isCompact_closedBall _ _
 
 end HyperbolicBall
 

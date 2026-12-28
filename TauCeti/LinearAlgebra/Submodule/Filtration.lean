@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
 
 /-!
 # Detecting membership in submodule filtrations
@@ -70,21 +71,10 @@ theorem LinearMap.surjOn_of_graded_of_exists_limit
     (hF : ∀ x : ℕ → M, (∀ n, x (n + 1) - x n ∈ F n) → ∃ L, ∀ n, L - x n ∈ F n)
     (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (hf : ∀ n, F n ≤ (G n).comap f)
     (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
-    Set.SurjOn f (F 0) (G 0) := by
-  intro y hy
-  -- Correct `y` one filtration step at a time: `x n` satisfies `y - f (x n) ∈ G n`.
-  let x : (n : ℕ) → {x : M // y - f x ∈ G n} := fun n ↦ Nat.rec ⟨0, by simpa using hy⟩
-    (fun n xn ↦ ⟨xn.val + (h n _ xn.property).choose, by
-      rw [map_add, ← sub_sub]
-      exact (h n _ xn.property).choose_spec.2⟩) n
-  have hx (n : ℕ) : (x (n + 1)).val - (x n).val = (h n _ (x n).property).choose
-      := add_sub_cancel_left _ _
-  obtain ⟨L, hL⟩ := hF (fun n ↦ (x n).val) fun n ↦ by
-    rw [hx]
-    exact (h n _ (x n).property).choose_spec.1
-  refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
-  rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
-  exact sub_mem (x n).property (hf n (hL n))
+    Set.SurjOn f (F 0) (G 0) :=
+  f.toAddMonoidHom.surjOn_of_forall_exists_neg_add_mem (F := fun n ↦ (F n : Set M))
+    (G := fun n ↦ (G n).toAddSubgroup) (fun n _ hx ↦ hf n hx)
+    (by simpa [neg_add_eq_sub] using h) (by simpa [neg_add_eq_sub] using hF) hG
 
 namespace Module.End
 

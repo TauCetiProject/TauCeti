@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.GroupTheory.GroupExtension.Defs
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.NormNum.IsSquare
 
@@ -196,3 +197,28 @@ theorem toPGL_surjective_fin_two_iff [Finite F] :
   omega
 
 end Matrix.ProjectiveSpecialLinearGroup
+
+namespace Matrix.ProjGenLinGroup
+
+open ProjectiveSpecialLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Nonempty n]
+
+/-- The determinant exact sequence with kernel PSL and quotient the units modulo nth powers. -/
+def detExtension : GroupExtension (ProjectiveSpecialLinearGroup n R) PGL(n, R)
+    (Rˣ ⧸ (powMonoidHom (α := Rˣ) (Fintype.card n)).range) where
+  inl := toPGL
+  rightHom := detClass
+  inl_injective := toPGL_injective
+  range_inl_eq_ker_rightHom := range_toPGL.trans ker_detClass.symm
+  rightHom_surjective := detClass_surjective
+
+/-- The kernel inclusion of the determinant extension is the natural map from PSL. -/
+@[simp]
+theorem detExtension_inl : (detExtension (n := n) (R := R)).inl = toPGL := by rfl
+
+/-- The quotient map of the determinant extension is the determinant class. -/
+@[simp]
+theorem detExtension_rightHom : (detExtension (n := n) (R := R)).rightHom = detClass := by rfl
+
+end Matrix.ProjGenLinGroup
