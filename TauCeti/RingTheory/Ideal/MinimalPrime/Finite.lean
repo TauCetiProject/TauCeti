@@ -36,6 +36,9 @@ by prime elements.
   containing `g` contains `P`.
 * `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced semiring with finitely
   many minimal primes, each minimal prime `P` is killed by a single element outside `P`.
+* `Ideal.exists_mem_nonZeroDivisors_forall_mul_mem_of_forall_mem_sup`: in a reduced ring with
+  finitely many minimal primes, one nonzerodivisor carries into `J` every element lying in `J`
+  modulo each minimal prime, for all ideals `J`.
 * `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced semiring with finitely many
   minimal primes, a prime ideal is minimal if and only if it consists of zero divisors.
 * `Ideal.IsRadical.exists_ne_zero_eq_span_singleton`: finitely many minimal primes generated
@@ -82,6 +85,31 @@ theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommS
     · exact Ideal.mul_mem_right x Q hsQ
     · exact Ideal.mul_mem_left Q s (hs Q hQ.1.1 bot_le hsQ hx)
   rwa [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced] at this
+
+/-- In a reduced ring with finitely many minimal primes there is a nonzerodivisor `c`, independent
+of the ideal `J`, that multiplies into `J` every element lying in `J` modulo each minimal prime. -/
+theorem exists_mem_nonZeroDivisors_forall_mul_mem_of_forall_mem_sup {A : Type*} [CommRing A]
+    [IsReduced A] (hfin : (minimalPrimes A).Finite) :
+    ∃ c ∈ nonZeroDivisors A, ∀ (J : Ideal A) (x : A),
+      (∀ P ∈ minimalPrimes A, x ∈ J ⊔ P) → c * x ∈ J := by
+  classical
+  -- `s P ∉ P` kills `P`, so it lies in every other minimal prime; take `c = ∑ P, s P`
+  choose! s hsP hs using fun P hP ↦
+    exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes (P := P) hfin hP
+  refine ⟨∑ P ∈ hfin.toFinset, s P, ?_, fun J x hx ↦ ?_⟩
+  · rw [TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes]
+    intro P hP hmem
+    rw [← Finset.add_sum_erase _ _ (hfin.mem_toFinset.mpr hP)] at hmem
+    refine hsP P hP ((P.add_mem_iff_left (P.sum_mem fun Q hQ ↦ ?_)).mp hmem)
+    rw [Finset.mem_erase, Set.Finite.mem_toFinset] at hQ
+    obtain ⟨x, hxQ, hxP⟩ := Set.not_subset.mp fun h : Q ≤ P ↦ hQ.1 (h.antisymm (hP.2 hQ.2.1 h))
+    exact (hP.isPrime.mem_or_mem (hs Q hQ.2 x hxQ ▸ P.zero_mem)).resolve_right hxP
+  · rw [Finset.sum_mul]
+    refine J.sum_mem fun P hP ↦ ?_
+    rw [Set.Finite.mem_toFinset] at hP
+    obtain ⟨a, ha, p, hp, rfl⟩ := Submodule.mem_sup.mp (hx P hP)
+    rw [mul_add, hs P hP p hp, add_zero]
+    exact J.mul_mem_left _ ha
 
 /-- In a reduced semiring with finitely many minimal primes, a prime ideal is minimal if and only if
 it consists of zero divisors. -/
