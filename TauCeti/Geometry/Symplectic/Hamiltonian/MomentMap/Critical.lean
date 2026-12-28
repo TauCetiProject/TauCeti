@@ -206,8 +206,8 @@ attribute [local instance] TauCeti.lieGroupOne
 
 /-- **Critical points of a moment map component and closed one-parameter subgroups.** For a
 moment map of a smooth group action and a point `x` where `σ` is nondegenerate, `x` is a critical
-point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. This requires
-only `minSmoothness ℝ 3` for the acting group. -/
+point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. For a Banach
+Lie group, group operations of class `minSmoothness ℝ 3` suffice. -/
 theorem mem_criticalPoints_iff_closedOneParameterSubgroup_le
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (ξ : GroupLieAlgebra I G) :

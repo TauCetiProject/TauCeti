@@ -105,8 +105,8 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 point fixed by a subgroup `K` of `G`, with orbit map differentiable at the identity and each element
 of `K` acting differentiably at `x`. If every `exp (t ξ)` normalizes `K`, then `ξ_M(x)` is fixed by
 the differentials at `x` of the elements of `K`: each `k ∈ K` fixes every point `exp (t ξ) • x` of
-the orbit curve of `ξ` through `x`, since `exp (-t ξ) k exp (t ξ) ∈ K`. The group only needs
-`minSmoothness ℝ 3` and a boundaryless manifold structure. -/
+the orbit curve of `ξ` through `x`, since `exp (-t ξ) k exp (t ξ) ∈ K`. For a boundaryless
+Banach Lie group, group operations of class `minSmoothness ℝ 3` suffice. -/
 theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer
     [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
     (K : Subgroup G) {x : M}
