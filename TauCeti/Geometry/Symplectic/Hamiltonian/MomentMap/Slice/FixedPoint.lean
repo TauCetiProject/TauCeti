@@ -162,7 +162,7 @@ theorem exists_quadraticModelChart
       mfderiv I' 𝓘(ℝ, E') chart x (fundamentalVectorField I' (ξ : GroupLieAlgebra I G) x) =
         isotropyLinearization I' p ξ (chart x) :=
     mfderiv_fundamentalVectorField_eq_isotropyLinearization (chart.mdifferentiableAt (by simp) hx)
-      (fun g ↦ (hequiv g x hx).2) ξ
+      (fun g _ ↦ (hequiv g x hx).2) ξ
   refine ⟨chart, hpc, hcp, hsrc, hequiv, hform, fun x hx ↦ hgen hx, fun x hx ξ ↦ ?_⟩
   -- `μ^ξ` and `μ_V^ξ ∘ chart` differ by a constant on the source, and `μ_V^ξ` vanishes at
   -- `chart p = 0`.
