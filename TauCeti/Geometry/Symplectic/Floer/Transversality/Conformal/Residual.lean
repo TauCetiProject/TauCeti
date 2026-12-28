@@ -64,7 +64,9 @@ In the namespace `TauCeti.SymplecticForm`:
   perturbations every solution of index at most `n` is regular.
 * `mem_residual_setOf_forall_bijective_floerConformalW1pOperator`: for residually many
   perturbations every solution of index at most `0` is nondegenerate.
-* `exists_mem_nhds_zero_forall_bijective_floerConformalW1pOperator`: arbitrarily `C^∞`-small
+* `frequently_nhds_zero_forall_surjective_floerConformalW1pOperator`: arbitrarily `C^∞`-small
+  perturbations make the solutions of bounded index of countably many classes regular.
+* `frequently_nhds_zero_forall_bijective_floerConformalW1pOperator`: arbitrarily `C^∞`-small
   perturbations make the solutions of index at most `0` of countably many classes nondegenerate.
 
 ## References
@@ -583,15 +585,30 @@ theorem mem_residual_setOf_forall_bijective_floerConformalW1pOperator
   rw [ContinuousLinearMap.index_of_surjective _ hs]
   exact Int.natCast_nonneg _
 
-/-- **One small perturbation for countably many classes of rigid solutions.** Let the data satisfy
-the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
+omit [FiniteDimensional ℝ V] in
+/-- A property of the smooth Hamiltonians supported in `C` which holds on a residual subset of the
+separable Banach carrier holds for Hamiltonians arbitrarily close to `0` in the `C^∞` topology, as
+residual subsets are dense. -/
+private theorem frequently_nhds_zero_of_mem_residual {P : 𝓓_{C}((ℝ × ℝ) × V, ℝ) → Prop}
+    (hP : {q | P (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q)} ∈
+      residual (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C)) :
+    ∃ᶠ h in 𝓝 0, P h :=
+  frequently_iff.2 fun hN ↦ by
+    obtain ⟨q, hq, hqN⟩ := (dense_of_mem_residual hP).inter_nhds_nonempty
+      ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C).continuous.continuousAt.preimage_mem_nhds
+        (x := 0) (by rwa [map_zero]))
+    exact ⟨_, hqN, hq⟩
+
+/-- **One small perturbation for countably many classes of solutions.** Let the data satisfy the
+hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
 `TauCeti.SymplecticForm`, for each of countably many reference maps `wᵢ`, such as one for each
-choice of asymptotic orbits and each homotopy class. Then every neighbourhood of `0` in the space of
-smooth Hamiltonians supported in the compact set `C ⊆ U × V`, for the `C^∞` topology, contains an
-`h` such that for every `i` every solution `u` of the Floer equation of `(J, K_s + h, K_t)` with
-`u - wᵢ` in `W^{1,p}_0(U, V)`, whose graph meets the interior of `C` and whose linearized operator
-`D_u` is Fredholm of index at most `0`, is nondegenerate: `D_u` is bijective. -/
-theorem exists_mem_nhds_zero_forall_bijective_floerConformalW1pOperator
+choice of asymptotic orbits and each homotopy class, with the conformal Floer section of `wᵢ` of
+class `C^(nᵢ+1)`. Then every neighbourhood of `0` in the space of smooth Hamiltonians supported in
+the compact set `C ⊆ U × V`, for the `C^∞` topology, contains an `h` such that for every `i` every
+solution `u` of the Floer equation of `(J, K_s + h, K_t)` with `u - wᵢ` in `W^{1,p}_0(U, V)`, whose
+graph meets the interior of `C` and whose linearized operator `D_u` is Fredholm of index at most
+`nᵢ`, is regular: `D_u` is onto. -/
+theorem frequently_nhds_zero_forall_surjective_floerConformalW1pOperator
     [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p)
     (hpt : p ≠ ∞) (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
@@ -610,20 +627,54 @@ theorem exists_mem_nhds_zero_forall_bijective_floerConformalW1pOperator
     (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     (hwF : ∀ i, MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt (w i) z) p (areaMeasure U ρ))
-    {N : Set 𝓓_{C}((ℝ × ℝ) × V, ℝ)} (hN : N ∈ 𝓝 0) :
-    ∃ h ∈ N, ∀ (i : ι) (u : ℝ × ℝ → V),
+    {n : ι → ℕ}
+    (hS : ∀ i, ContDiff ℝ (n i + 1)
+      (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt (w i))) :
+    ∃ᶠ h in 𝓝 (0 : 𝓓_{C}((ℝ × ℝ) × V, ℝ)), ∀ (i : ι) (u : ℝ × ℝ → V),
+      ω.IsConformalFloerSolution U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt (w i) u →
+        (∃ z ∈ U, (z, u z) ∈ interior (C : Set ((ℝ × ℝ) × V))) →
+        (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u).IsFredholm →
+        (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u).index ≤ n i →
+        Surjective (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u) :=
+  frequently_nhds_zero_of_mem_residual <| (eventually_countable_forall (l := residual _)).2 fun i ↦
+    mem_residual_setOf_forall_surjective_floerConformalW1pOperator hρ hUc hp hpt hCU hJ₂ hJJ hKs₃
+      hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt (hwF i) (hS i)
+
+/-- **One small perturbation for countably many classes of rigid solutions.** Let the data satisfy
+the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
+`TauCeti.SymplecticForm`, for each of countably many reference maps `wᵢ`. Then every neighbourhood
+of `0` in the space of smooth Hamiltonians supported in the compact set `C ⊆ U × V`, for the `C^∞`
+topology, contains an `h` such that for every `i` every solution `u` of the Floer equation of
+`(J, K_s + h, K_t)` with `u - wᵢ` in `W^{1,p}_0(U, V)`, whose graph meets the interior of `C` and
+whose linearized operator `D_u` is Fredholm of index at most `0`, is nondegenerate: `D_u` is
+bijective. -/
+theorem frequently_nhds_zero_forall_bijective_floerConformalW1pOperator
+    [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p)
+    (hpt : p ≠ ∞) (hCU : (C : Set ((ℝ × ℝ) × V)) ⊆ U ×ˢ univ)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ₂ : ContDiffOn ℝ 2 (uncurry J) (U ×ˢ univ))
+    (hJJ : ∀ z ∈ U, ∀ y, J z y ∘L J z y = -ContinuousLinearMap.id ℝ V)
+    (hKs₃ : ContDiffOn ℝ 3 (uncurry Ks) (U ×ˢ univ))
+    (hKt₃ : ContDiffOn ℝ 3 (uncurry Kt) (U ×ˢ univ))
+    {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → V} (hw : ∀ i, ∀ z ∈ U, DifferentiableAt ℝ (w i) z)
+    {B : ι → ℝ} {M : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ i z, ‖(√(ρ z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ B i) (hJC : ∀ z y, ‖J z y‖ ≤ M)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'u : UniformEquicontinuous J')
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
+    (hKs : ∀ z, Differentiable ℝ (Ks z))
+    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
+    (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
+    (hwF : ∀ i, MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt (w i) z) p (areaMeasure U ρ)) :
+    ∃ᶠ h in 𝓝 (0 : 𝓓_{C}((ℝ × ℝ) × V, ℝ)), ∀ (i : ι) (u : ℝ × ℝ → V),
       ω.IsConformalFloerSolution U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt (w i) u →
         (∃ z ∈ U, (z, u z) ∈ interior (C : Set ((ℝ × ℝ) × V))) →
         (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u).IsFredholm →
         (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u).index ≤ 0 →
-        Bijective (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u) := by
-  have hres := (eventually_countable_forall (l := residual _)).2 fun i ↦
-    mem_residual_setOf_forall_bijective_floerConformalW1pOperator (C := C) hρ hUc hp hpt hCU hJ₂ hJJ
-      hKs₃ hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt (hwF i)
-  -- A residual subset of the carrier is dense, so it meets the preimage of `N`.
-  obtain ⟨q, hq, hqN⟩ := (dense_of_mem_residual hres).inter_nhds_nonempty
-    ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C).continuous.continuousAt.preimage_mem_nhds
-      (x := 0) (by rwa [map_zero]))
-  exact ⟨_, hqN, hq⟩
+        Bijective (ω.floerConformalW1pOperator U ρ p J (fun z y ↦ Ks z y + h (z, y)) Kt u) :=
+  frequently_nhds_zero_of_mem_residual <| (eventually_countable_forall (l := residual _)).2 fun i ↦
+    mem_residual_setOf_forall_bijective_floerConformalW1pOperator hρ hUc hp hpt hCU hJ₂ hJJ hKs₃
+      hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt (hwF i)
 
 end TauCeti.SymplecticForm
