@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 import TauCeti.Order.Grade
 import TauCeti.Order.Grade.Boolean
 
@@ -33,9 +34,9 @@ For example, for the face poset of the boundary of the octahedron with `⊥` and
 `2 W_2 - 3 W_3 = 0`.
 
 The Dehn–Sommerville equations are proved here without the zeta polynomial, which gives them for any
-interval `[a, b]` of a graded poset and with coefficients in any ring: each `(x - 1)^ρ(t)` is
-expanded as a sum over the boolean interval `[a, t]`, and Möbius inversion on `[a, b]` is applied.
-This only uses the values `μ(t, b)` for `a ≤ t < b`.
+interval `[a, b]` of a graded poset and with coefficients in any ring: each
+`(x - 1)^(ρ(t) - ρ(a))` is expanded as a sum over the boolean interval `[a, t]`, and Möbius
+inversion on `[a, b)` is applied. This only uses the values `μ(t, b)` for `a ≤ t < b`.
 
 ## Main results
 
@@ -111,31 +112,23 @@ theorem sum_Ico_sub_one_pow_grade_sub {R : Type*} [Ring R] {a b : P}
       Nonempty (Set.Icc a t ≃o Finset (Fin (grade ℕ t - grade ℕ a)))) (x : R) :
     ∑ t ∈ Ico a b, (x - 1) ^ (grade ℕ t - grade ℕ a) =
       ∑ t ∈ Ico a b, (-1) ^ (grade ℕ b - 1 - grade ℕ t) * x ^ (grade ℕ t - grade ℕ a) := by
-  by_cases hab : a ≤ b
-  swap
-  · simp [Ico_eq_empty fun h => hab h.le]
-  -- Möbius inversion on `[a, b]` for the function `s ↦ (-1)^(grade s) * x^(grade s - grade a)`.
-  have h := sum_Icc_neg_one_pow_grade_smul_sum_Icc (R := R) hab
-    (fun t hat htb => htb.eq_or_lt.elim (by rintro rfl; simp) (hμ t hat))
-    fun s => (-1 : R) ^ grade ℕ s * x ^ (grade ℕ s - grade ℕ a)
-  simp only [smul_eq_mul] at h
-  -- For `t < b` the inner sum is a binomial expansion.
-  have hexp : ∀ t ∈ Ico a b, (-1 : R) ^ grade ℕ t *
-      ∑ s ∈ Icc a t, (-1) ^ grade ℕ s * x ^ (grade ℕ s - grade ℕ a) =
-        (x - 1) ^ (grade ℕ t - grade ℕ a) := fun t ht => by
-    obtain ⟨e⟩ := hbool t (mem_Ico.1 ht).1 (mem_Ico.1 ht).2
-    rw [sub_eq_add_neg, ← e.sum_Icc_pow_mul_pow_eq_add_pow (.neg_one_right x), mul_sum]
-    refine sum_congr rfl fun s hs => ?_
-    rw [← neg_one_pow_add_eq_sub (grade_mono (mem_Icc.1 hs).2), ← mul_assoc, ← pow_add, add_comm,
-      ((Commute.neg_one_right x).pow_pow _ _).eq]
-  rw [← sum_Ico_add_eq_sum_Icc hab, sum_congr rfl hexp, ← sum_Ico_add_eq_sum_Icc hab, mul_add,
-    ← add_assoc, add_eq_right] at h
-  rw [eq_neg_of_add_eq_zero_left h, mul_sum, ← sum_neg_distrib]
+  -- Möbius inversion on `[a, b)`, applied to the summand on the right-hand side.
+  refine .trans ?_ (neg_neg _)
+  rw [← sum_Ico_mu_smul_sum_Icc (R := R), ← sum_neg_distrib]
   refine sum_congr rfl fun t ht => ?_
-  have htb := grade_strictMono (𝕆 := ℕ) (mem_Ico.1 ht).2
-  rw [← mul_assoc, ← pow_add, add_comm, neg_one_pow_add_eq_sub htb.le, ← neg_mul,
-    show grade ℕ b - grade ℕ t = grade ℕ b - 1 - grade ℕ t + 1 by omega, pow_succ, mul_neg_one,
-    neg_neg]
+  obtain ⟨hat, htb⟩ := mem_Ico.1 ht
+  obtain ⟨e⟩ := hbool t hat htb
+  have hgtb := grade_strictMono (𝕆 := ℕ) htb
+  -- The inner sum is a binomial expansion.
+  rw [hμ t hat htb, smul_eq_mul, sub_eq_add_neg,
+    ← e.sum_Icc_pow_mul_pow_eq_add_pow (.neg_one_right x), mul_sum, ← sum_neg_distrib]
+  refine sum_congr rfl fun s hs => ?_
+  have hgst := grade_mono (𝕆 := ℕ) (mem_Icc.1 hs).2
+  have hsign : (-1 : R) ^ (grade ℕ t - grade ℕ s) =
+      (-1) ^ (grade ℕ b - grade ℕ t + (grade ℕ b - 1 - grade ℕ s) + 1) :=
+    neg_one_pow_congr (by grind)
+  rw [((Commute.neg_one_right x).pow_pow _ _).eq, hsign, pow_succ, mul_neg_one, neg_mul, pow_add,
+    mul_assoc]
 
 end Interval
 
