@@ -66,6 +66,10 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
+* `ProbabilityTheory.HasLaw.memLp_bernoulliMeasure`: a real-valued two-point random variable lies in
+  every `Lᵠ`;
+* `ProbabilityTheory.HasLaw.integral_one_sub_sq_bernoulliMeasure`: a real-valued Bernoulli random
+  variable `X` satisfies `E(1 - X)² = 1 - p`;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
@@ -533,5 +537,22 @@ theorem cgf_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
     (hX : HasLaw X Ber((1 : ℝ), 0, p) P) (t : ℝ) :
     cgf X P t = Real.log (1 - (p : ℝ) + (p : ℝ) * Real.exp t) := by
   rw [cgf, hX.mgf_bernoulliMeasure]
+
+/-- A real-valued two-point random variable lies in every `Lᵠ`. -/
+theorem memLp_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber(a, b, p) P) (q : ℝ≥0∞) : MemLp X q P := by
+  refine hX.memLp_comp (f := id) (.of_bound aestronglyMeasurable_id (max ‖a‖ ‖b‖) ?_)
+  rw [bernoulliMeasure_def, ae_add_measure_iff]
+  exact ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq]) _,
+    Measure.ae_smul_measure (by simp [ae_dirac_eq]) _⟩
+
+/-- A real-valued Bernoulli random variable `X` with success probability `p` satisfies
+`E(1 - X)² = 1 - p`, since `1 - X` is the indicator of failure. -/
+theorem integral_one_sub_sq_bernoulliMeasure {X : Ω → ℝ} {p : unitInterval}
+    (hX : HasLaw X Ber((1 : ℝ), 0, p) P) : ∫ ω, (1 - X ω) ^ 2 ∂P = (1 - p : ℝ) := by
+  have h := hX.integral_comp (f := fun x ↦ (1 - x) ^ 2)
+    (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
+  rw [integral_bernoulliMeasure] at h
+  simpa using h
 
 end ProbabilityTheory.HasLaw

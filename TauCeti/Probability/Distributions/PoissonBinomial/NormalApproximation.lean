@@ -154,25 +154,15 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
   have := (hB i₀).isProbabilityMeasure
   have hs := Real.sqrt_pos.2 hσ
   have hsq := Real.sq_sqrt hσ.le
-  have hL (i : ι) : MemLp (B i) 2 P :=
-    (hB i).memLp_comp (f := id) ((memLp_two_iff_integrable_sq (by fun_prop)).2
-      (integrable_bernoulliMeasure _ _ _ _))
+  have hL (i : ι) : MemLp (B i) 2 P := (hB i).memLp_bernoulliMeasure 2
   have hS : AEMeasurable (fun ω => ∑ i, B i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
-  have hmean : ∫ ω, ∑ i, B i ω ∂P = ∑ i, (p i : ℝ) := by
-    rw [integral_finsetSum _ fun i _ => (hL i).integrable one_le_two]
-    exact Finset.sum_congr rfl fun i _ => integral_of_hasLaw_bernoulliMeasure (hB i)
   have hvar (c : ι → ℝ) :
       variance (fun ω => ∑ i, c i * B i ω) P = ∑ i, c i ^ 2 * (p i * (1 - p i)) := by
     simpa only [variance_of_hasLaw_bernoulliMeasure (hB _)] using
       variance_weighted_coordinate_sum c (fun i _ => hL i) fun i _ j _ hij => hindep.indepFun hij
   -- replacing `Bᵢ` by `1` moves the sum by `1 - Bᵢ`
   have hinc (i : ι) (ω : Ω) : ∑ j, B j ω - B i ω + 1 - ∑ j, B j ω = 1 - B i ω := by ring
-  have hsqi (i : ι) : ∫ ω, (1 - B i ω) ^ 2 ∂P = (1 - p i : ℝ) := by
-    have h := (hB i).integral_comp (f := fun x => (1 - x) ^ 2)
-      (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-    rw [integral_bernoulliMeasure] at h
-    simpa using h
   have key := wassersteinEDist_le_of_sum_sizeBias (a := fun i => (p i : ℝ))
     (Xs := fun i ω => ∑ j, B j ω - B i ω + 1) hS (fun i => unitInterval.nonneg _)
     (fun i => by simpa only [hinc] using! (memLp_const (1 : ℝ)).sub (hL i)) hs
@@ -185,7 +175,8 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
         (hL i).aestronglyMeasurable.const_mul _),
       hvar, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
-  simp only [hinc, hV, hsqi, hmean, hsq] at key
+  simp only [hinc, hV, (hB _).integral_one_sub_sq_bernoulliMeasure,
+    integral_sum_of_hasLaw_bernoulliMeasure hB, hsq] at key
   refine key.trans_eq (congrArg ENNReal.ofReal ?_)
   rw [pow_succ, hsq, div_mul_cancel_left₀ hσ.ne', one_div]
 

@@ -11,6 +11,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional
 import TauCeti.Probability.Distributions.Binomial.Basic
@@ -26,10 +27,13 @@ import TauCeti.Probability.Distributions.PoissonBinomial.SizeBias
 # Checks for the bounds from exchangeable pairs and size-bias couplings
 
 Two bounds on the `1`-Wasserstein distance `W₁` to the standard normal law are compared with exact
-distances, and the need for one hypothesis of each is shown. They are
-`TauCeti.Probability.wassersteinEDist_le_of_steinPair`, for an exchangeable pair `(W, W′)` with
-`E[W′ | W] = (1 - a) W`, and `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`, for a variable
-`X` coupled with a variable `Xˢ` that has its size-biased law.
+distances. They are `TauCeti.Probability.wassersteinEDist_le_of_steinPair`, for an exchangeable pair
+`(W, W′)` with `E[W′ | W] = (1 - a) W`, and `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`,
+for a variable `X` coupled with a variable `Xˢ` that has its size-biased law. Two counterexamples
+show that hypotheses are needed: the integrability of `W` in the first bound, and the condition
+`X ≥ 0` in the size-bias bound of the reference, whose factor is the signed mean of `X`. The second
+counterexample does not concern `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`, whose factor
+is the absolute value of the mean.
 
 * **One random sign.** The distance is `0.5354`. The bound from the pair that replaces the sign by
   an independent copy is `4/3`.
@@ -67,32 +71,26 @@ namespace TauCeti.Examples.SteinCouplingBounds
 private theorem cdf_lt_one_sixteenth_lt_cdf :
     cdf (gaussianReal 0 1) (-1.53413) < 1 / 16 ∧
       1 / 16 < cdf (gaussianReal 0 1) (-1.534115) := by
-  have hlo := mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half (r := 1.53413) (by norm_num)
-    (by norm_num) 8
-  have hhi := cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one (r := 1.534115)
-    (by norm_num) (by norm_num) 8
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 1.53413) (c := 0.937501) 8 (by norm_num)
+    (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+    (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 1.534115) (c := 0.9374995) 8 (by norm_num)
+    (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+    (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg]
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo hhi
-  generalize (√(2 * π))⁻¹ = s at hlo hhi h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi h1 h2 ⊢
   constructor <;> linarith
 
 /-- `Φ(-0.48879) < 5/16 < Φ(-0.48877)`. -/
 private theorem cdf_lt_five_sixteenths_lt_cdf :
     cdf (gaussianReal 0 1) (-0.48879) < 5 / 16 ∧
       5 / 16 < cdf (gaussianReal 0 1) (-0.48877) := by
-  have hlo := mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half (r := 0.48879) (by norm_num)
-    (by norm_num) 8
-  have hhi := cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one (r := 0.48877)
-    (by norm_num) (by norm_num) 8
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 0.48879) (c := 0.687504) 5 (by norm_num)
+    (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+    (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 0.48877) (c := 0.687498) 5 (by norm_num)
+    (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+    (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg]
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo hhi
-  generalize (√(2 * π))⁻¹ = s at hlo hhi h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi h1 h2 ⊢
   constructor <;> linarith
 
 /-- The density as a multiple of the square of `e^{-x²/4}`, whose exponent is small enough for the
@@ -127,23 +125,21 @@ private theorem gaussianPDFReal_bounds :
   · calc s * b ^ 2 ≤ 0.39894229 * 0.555229 ^ 2 := by gcongr
       _ < 0.122986 := by norm_num
 
-/-- At the point `q = -1.53412…` with `Φ(q) = 1/16` the density is `0.12298…`. -/
-private theorem gaussianPDFReal_mem_of_cdf_eq_one_sixteenth {q : ℝ}
-    (hq : cdf (gaussianReal 0 1) q = 1 / 16) :
+/-- On `[-1.53413, -1.534115]`, which contains the point where `Φ` is `1/16`, the density is
+`0.12298…`. -/
+private theorem gaussianPDFReal_mem_Ioo_of_mem_Icc_one_sixteenth {q : ℝ}
+    (hq : q ∈ Set.Icc (-1.53413) (-1.534115)) :
     gaussianPDFReal 0 1 q ∈ Set.Ioo 0.122980 0.122986 := by
-  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
-  have h1 := hmono.lt_iff_lt.1 (hq ▸ cdf_lt_one_sixteenth_lt_cdf.1)
-  have h2 := hmono.lt_iff_lt.1 (hq ▸ cdf_lt_one_sixteenth_lt_cdf.2)
+  obtain ⟨h1, h2⟩ := hq
   exact ⟨gaussianPDFReal_bounds.1.trans_le (gaussianPDFReal_le_of_sq_le (by nlinarith)),
     (gaussianPDFReal_le_of_sq_le (by nlinarith)).trans_lt gaussianPDFReal_bounds.2⟩
 
-/-- At the point `q = -0.48877…` with `Φ(q) = 5/16` the density is `0.35402…`. -/
-private theorem gaussianPDFReal_mem_of_cdf_eq_five_sixteenths {q : ℝ}
-    (hq : cdf (gaussianReal 0 1) q = 5 / 16) :
+/-- On `[-0.48879, -0.48877]`, which contains the point where `Φ` is `5/16`, the density is
+`0.35402…`. -/
+private theorem gaussianPDFReal_mem_Ioo_of_mem_Icc_five_sixteenths {q : ℝ}
+    (hq : q ∈ Set.Icc (-0.48879) (-0.48877)) :
     gaussianPDFReal 0 1 q ∈ Set.Ioo 0.354020 0.354026 := by
-  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
-  have h1 := hmono.lt_iff_lt.1 (hq ▸ cdf_lt_five_sixteenths_lt_cdf.1)
-  have h2 := hmono.lt_iff_lt.1 (hq ▸ cdf_lt_five_sixteenths_lt_cdf.2)
+  obtain ⟨h1, h2⟩ := hq
   have b1 := (gaussianPDFReal_zero_one_bounds (x := -0.48879) (by norm_num)).1
   have b2 := (gaussianPDFReal_zero_one_bounds (x := -0.48877) (by norm_num)).2
   norm_num [sum_range_succ, Nat.factorial] at b1 b2
@@ -154,13 +150,6 @@ private theorem gaussianPDFReal_mem_of_cdf_eq_five_sixteenths {q : ℝ}
   norm_num at c1 c2 ⊢
   constructor <;> linarith
 
-/-- `φ(0) = (2π)^{-1/2} = 0.39894228…`. -/
-private theorem gaussianPDFReal_zero_mem :
-    gaussianPDFReal 0 1 0 ∈ Set.Ioo 0.39894228 0.39894229 := by
-  have h : gaussianPDFReal 0 1 0 = (√(2 * π))⁻¹ := by simp
-  rw [h]
-  exact ⟨inv_sqrt_two_mul_pi_gt_d8, inv_sqrt_two_mul_pi_lt_d8⟩
-
 /-! ### Exact distances -/
 
 /-- **One random sign.** The `1`-Wasserstein distance from the law of a random sign to the standard
@@ -169,7 +158,7 @@ theorem abs_toReal_wassersteinEDist_rademacherMeasure_sub_lt :
     |(wassersteinEDist 1 rademacherMeasure (gaussianReal 0 1)).toReal - 0.5354| < 5e-5 := by
   obtain ⟨h1, h1'⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
   obtain ⟨h2, h2'⟩ := gaussianPDFReal_zero_one_one_mem_Ioo
-  obtain ⟨h3, h3'⟩ := gaussianPDFReal_zero_mem
+  obtain ⟨h3, h3'⟩ := gaussianPDFReal_zero_one_zero_mem_Ioo
   rw [wassersteinEDist_rademacherMeasure_gaussianReal_zero_one, ENNReal.toReal_ofReal (by linarith),
     abs_sub_lt_iff]
   constructor <;> linarith
@@ -209,26 +198,6 @@ private theorem cdf_coinLaw_eq {x : ℝ} {n : ℕ} (h : ∀ k : ℕ, (k : ℝ) -
   rw [binomial_half_real_singleton]
   norm_num
 
-/-- The area between a constant level `Φ(q)` and `Φ` over `[a, b)`, when the distribution function
-`F` takes the value `Φ(q)` there. -/
-private theorem integral_Ico_abs_sub {F : ℝ → ℝ} {a q b : ℝ} (haq : a ≤ q) (hqb : q ≤ b)
-    (hF : ∀ x ∈ Set.Ico a b, F x = cdf (gaussianReal 0 1) q) :
-    IntegrableOn (fun x ↦ F x - cdf (gaussianReal 0 1) x) (Set.Ico a b) ∧
-      ∫ x in Set.Ico a b, ‖F x - cdf (gaussianReal 0 1) x‖ =
-        (a * cdf (gaussianReal 0 1) a + gaussianPDFReal 0 1 a) +
-          (b * cdf (gaussianReal 0 1) b + gaussianPDFReal 0 1 b) -
-          2 * gaussianPDFReal 0 1 q - (a + b) * cdf (gaussianReal 0 1) q := by
-  constructor
-  · refine IntegrableOn.congr_fun (f := fun x ↦ cdf (gaussianReal 0 1) q -
-      cdf (gaussianReal 0 1) x) ?_ (fun x hx ↦ by simp only [hF x hx]) measurableSet_Ico
-    exact (integrableOn_const (by simp)).sub
-      ((integrableOn_Iic_cdf_gaussianReal b).mono_set fun x hx ↦ hx.2.le)
-  · rw [← intervalIntegral_abs_cdf_gaussianReal_sub_cdf haq hqb,
-      intervalIntegral.integral_of_le (haq.trans hqb), integral_Ioc_eq_integral_Ioo,
-      ← integral_Ico_eq_integral_Ioo]
-    refine setIntegral_congr_fun measurableSet_Ico fun x hx ↦ ?_
-    simp only [hF x hx, Real.norm_eq_abs, abs_sub_comm]
-
 /-- The distance from the centred number of heads in four fair tosses to the standard normal law,
 in terms of the points `q` and `r` where `Φ` takes the values `1/16` and `5/16`. -/
 private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1) q = 1 / 16)
@@ -264,8 +233,8 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
     rw [← integral_Iic_cdf_gaussianReal, integral_Iic_eq_integral_Iio]
     refine setIntegral_congr_fun measurableSet_Iio fun x hx ↦ ?_
     simp [h0 x hx, abs_of_nonneg (cdf_nonneg (gaussianReal 0 1) x)]
-  obtain ⟨i1, v1⟩ := integral_Ico_abs_sub hq₁ hq₂ h1
-  obtain ⟨i2, v2⟩ := integral_Ico_abs_sub hr₁ hr₂ h2
+  have i1 := integrableOn_Ico_sub_cdf_gaussianReal h1
+  have i2 := integrableOn_Ico_sub_cdf_gaussianReal h2
   have hU : Set.Iio (0 : ℝ) = (Set.Iio (-2) ∪ Set.Ico (-2) (-1)) ∪ Set.Ico (-1) 0 := by
     rw [Set.Iio_union_Ico_eq_Iio (by norm_num), Set.Iio_union_Ico_eq_Iio (by norm_num)]
   have hd1 : Disjoint (Set.Iio (-2 : ℝ)) (Set.Ico (-2) (-1)) :=
@@ -276,7 +245,10 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
   rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic, ← restrict_Iio_eq_restrict_Iic, hU,
     ← ofReal_integral_norm_eq_lintegral_eNorm ((i0.union i1).union i2),
     setIntegral_union hd2 measurableSet_Ico (i0.union i1).norm i2.norm,
-    setIntegral_union hd1 measurableSet_Ico i0.norm i1.norm, v0, v1, v2, hq, hr,
+    setIntegral_union hd1 measurableSet_Ico i0.norm i1.norm, v0]
+  simp only [Real.norm_eq_abs]
+  rw [setIntegral_Ico_abs_sub_cdf_gaussianReal hq₁ hq₂ h1,
+    setIntegral_Ico_abs_sub_cdf_gaussianReal hr₁ hr₂ h2, hq, hr,
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
   congr 1
   simp only [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
@@ -298,9 +270,9 @@ theorem abs_toReal_wassersteinEDist_binomial_four_half_sub_lt :
   obtain ⟨h2, h2'⟩ := cdf_gaussianReal_zero_one_two_mem_Ioo
   obtain ⟨h3, h3'⟩ := gaussianPDFReal_zero_one_one_mem_Ioo
   obtain ⟨h4, h4'⟩ := gaussianPDFReal_zero_one_two_mem_Ioo
-  obtain ⟨h5, h5'⟩ := gaussianPDFReal_zero_mem
-  obtain ⟨h6, h6'⟩ := gaussianPDFReal_mem_of_cdf_eq_one_sixteenth hΦq
-  obtain ⟨h7, h7'⟩ := gaussianPDFReal_mem_of_cdf_eq_five_sixteenths hΦr
+  obtain ⟨h5, h5'⟩ := gaussianPDFReal_zero_one_zero_mem_Ioo
+  obtain ⟨h6, h6'⟩ := gaussianPDFReal_mem_Ioo_of_mem_Icc_one_sixteenth hq
+  obtain ⟨h7, h7'⟩ := gaussianPDFReal_mem_Ioo_of_mem_Icc_five_sixteenths hr
   rw [← coinLaw, wassersteinEDist_coinLaw hΦq hΦr (by linarith [hq.1]) (by linarith [hq.2])
     (by linarith [hr.1]) (by linarith [hr.2]), ENNReal.toReal_ofReal (by linarith), abs_sub_lt_iff]
   constructor <;> linarith
@@ -313,8 +285,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 and `W′ = W`, the condition `E[W′ | W] = (1 - a) W` holds with `a = 1`, because the conditional
 expectation of a non-integrable function is `0` by convention. The right side of the bound for
 exchangeable pairs is then `√(2/π)`, while the distance is infinite. -/
-theorem steinPair_of_not_integrable [IsProbabilityMeasure P] {W : Ω → ℝ} (hW : Measurable W)
-    (hint : ¬ Integrable W P) :
+theorem condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable [IsProbabilityMeasure P]
+    {W : Ω → ℝ} (hW : Measurable W) (hint : ¬ Integrable W P) :
     P[W | MeasurableSpace.comap W inferInstance] =ᵐ[P] (fun ω ↦ (1 - 1) * W ω) ∧
       √(2 / π) * ∫ ω, |1 - P[fun ω ↦ (W ω - W ω) ^ 2 | MeasurableSpace.comap W inferInstance] ω /
           (2 * 1)| ∂P + (∫ ω, |W ω - W ω| ^ 3 ∂P) / (3 * 1) = √(2 / π) ∧
@@ -327,9 +299,9 @@ theorem steinPair_of_not_integrable [IsProbabilityMeasure P] {W : Ω → ℝ} (h
     exact hint ((wassersteinEDist_one_map_gaussianReal_ne_top_iff hW.aemeasurable 0 1).1 h)
 
 /-- The standard Cauchy law has no first moment, so it satisfies the hypotheses of
-`steinPair_of_not_integrable`. -/
+`condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable`. -/
 example : wassersteinEDist 1 ((cauchyMeasure 0 1).map id) (gaussianReal 0 1) = ⊤ :=
-  (steinPair_of_not_integrable measurable_id
+  (condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable measurable_id
     (not_integrable_id_cauchyMeasure 0 one_ne_zero)).2.2
 
 /-- The number of heads in four independent fair tosses has the law `Bin(4, 1/2)` on `ℝ`. -/
@@ -359,12 +331,6 @@ private lemma not_wassersteinEDist_le_of_nonpos {X : Ω → ℝ}
   rw [h] at h'
   norm_num at h'
 
-/-- A real function and its negative generate the same σ-algebra. -/
-private lemma comap_fun_neg {α : Type*} (f : α → ℝ) :
-    MeasurableSpace.comap (fun x ↦ -f x) inferInstance = MeasurableSpace.comap f inferInstance := by
-  rw [show (fun x ↦ -f x) = Neg.neg ∘ f from rfl, ← MeasurableSpace.comap_comp]
-  exact congrArg _ (MeasurableEquiv.neg ℝ).measurableEmbedding.comap_eq
-
 /-- **The sign condition is needed for size-bias couplings with a signed mean.** Let `S` be the
 number of heads in four fair coin tosses, let `I` be a uniform index independent of the tosses, and
 let `X = -S` and `Xˢ = -(S - B_I + 1)`. The pair satisfies the size-bias identity with mean
@@ -380,8 +346,7 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
         √(Var[Q[fun z ↦ Xs z - X z | MeasurableSpace.comap X inferInstance]; Q]) +
       Q[X] / 1 ^ 3 * ∫ z, (Xs z - X z) ^ 2 ∂Q
     Q[X] = -2 ∧ Var[X; Q] = 1 ^ 2 ∧
-      (∀ f : ℝ → ℝ, Measurable f → (∃ C, ∀ x, |f x| ≤ C) →
-        ∫ z, X z * f (X z) ∂Q = Q[X] * ∫ z, f (Xs z) ∂Q) ∧
+      (∀ f : ℝ → ℝ, ∫ z, X z * f (X z) ∂Q = Q[X] * ∫ z, f (Xs z) ∂Q) ∧
       rhs = -(√(2 / π) / 2 + 1) ∧
       ¬ wassersteinEDist 1 (Q.map fun z ↦ (X z - Q[X]) / 1) (gaussianReal 0 1) ≤
         ENNReal.ofReal rhs := by
@@ -408,8 +373,11 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
     ring
   have hV : Var[Q[fun z ↦ Xs z - X z | MeasurableSpace.comap X inferInstance]; Q] =
       (1 / 4) ^ 2 := by
-    rw [hdiff, comap_fun_neg, variance_congr (condExp_neg _ _), variance_neg,
-      hindep'.variance_condExp_one_sub_eval_uniformOn_univ hBm' hB']
+    have hcomap : MeasurableSpace.comap X inferInstance =
+        MeasurableSpace.comap (fun z : Ω × Fin 4 ↦ ∑ i, (B i z.1 : ℝ)) inferInstance :=
+      (MeasurableEquiv.neg ℝ).measurableEmbedding.comap_comp _
+    rw [hdiff, hcomap, variance_congr (condExp_neg _ _), variance_neg,
+      variance_condExp_one_sub_eval_prod_uniformOn_univ (fun _ _ h ↦ hindep'.indepFun h) hBm' hB']
     norm_num
   have hM : ∫ z, (Xs z - X z) ^ 2 ∂Q = 1 / 2 := by
     simp only [congrFun hdiff, Pi.neg_apply, neg_sq]
@@ -419,10 +387,10 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
     simp only [rhs, hmean, hV, hM]
     rw [Real.sqrt_sq (by norm_num)]
     ring
-  refine ⟨hmean, hvar, fun f hf ⟨C, hC⟩ ↦ ?_, hrhs, ?_⟩
-  · have h := hindep'.integral_sum_mul_comp_sum_prod_uniformOn_univ hB'
-      (f := fun x ↦ f (-x)) (by fun_prop) fun x ↦ hC (-x)
+  refine ⟨hmean, hvar, fun f ↦ ?_, hrhs, ?_⟩
+  · have h := hindep'.integral_sum_smul_comp_sum_prod_uniformOn_univ hB' fun x ↦ f (-x)
     rw [hmean]
+    simp only [smul_eq_mul] at h
     rw [hsum] at h
     simp only [X, Xs, neg_mul, integral_neg]
     rw [h]

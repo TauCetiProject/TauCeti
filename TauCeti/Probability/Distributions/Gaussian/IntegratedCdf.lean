@@ -14,9 +14,14 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 Let `Φ` and `φ` be the distribution function and the density of the standard Gaussian law. The
 function `x Φ(x) + φ(x)` is the primitive of `Φ` that vanishes at `-∞`. This gives the integral of
 `Φ` over a half-line `(-∞, a]`, and the area between `Φ` and a constant level `Φ(q)` over an
-interval that contains `q`. The `1`-Wasserstein distance from the standard Gaussian law to a law
-with finitely many atoms is a sum of areas of these two kinds, since it is the area between the two
-distribution functions (`TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub`).
+interval that contains `q`.
+
+These areas enter the `1`-Wasserstein distance from the standard Gaussian law to a law with finite
+support, which is the area between the two distribution functions
+(`TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub`). The distribution function of the
+finitely supported law is constant between consecutive atoms. On an interval where `Φ` crosses that constant
+level, the area is that of the second kind, with `q` the crossing point. On an interval without a
+crossing, the difference has a fixed sign, and the area comes from the integral of `Φ`.
 
 ## Main results
 
@@ -25,6 +30,9 @@ distribution functions (`TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub
 * `TauCeti.Probability.intervalIntegral_cdf_gaussianReal`: the integral of `Φ` over `a..b`.
 * `TauCeti.Probability.intervalIntegral_abs_cdf_gaussianReal_sub_cdf`: the integral of
   `|Φ - Φ(q)|` over `a..b` for `a ≤ q ≤ b`.
+* `TauCeti.Probability.integrableOn_Ico_sub_cdf_gaussianReal` and
+  `TauCeti.Probability.setIntegral_Ico_abs_sub_cdf_gaussianReal`: the integrability of `F - Φ`, and
+  the integral of `|F - Φ|`, over an interval `[a, b)` where `F` is constant.
 -/
 
 public section
@@ -117,5 +125,30 @@ theorem intervalIntegral_abs_cdf_gaussianReal_sub_cdf {a q b : ℝ} (haq : a ≤
     intervalIntegral_cdf_gaussianReal, intervalIntegral_cdf_gaussianReal]
   simp only [intervalIntegral.integral_const, smul_eq_mul]
   ring
+
+/-- The difference between a function `F` that is constant on `[a, b)` and the standard Gaussian
+distribution function is integrable on `[a, b)`. -/
+theorem integrableOn_Ico_sub_cdf_gaussianReal {F : ℝ → ℝ} {a b c : ℝ}
+    (hF : ∀ x ∈ Ico a b, F x = c) :
+    IntegrableOn (fun x ↦ F x - cdf (gaussianReal 0 1) x) (Ico a b) := by
+  refine IntegrableOn.congr_fun (f := fun x ↦ c - cdf (gaussianReal 0 1) x) ?_
+    (fun x hx ↦ by simp only [hF x hx]) measurableSet_Ico
+  exact (integrableOn_const (by simp)).sub
+    ((integrableOn_Iic_cdf_gaussianReal b).mono_set fun x hx ↦ hx.2.le)
+
+/-- **The area between a constant piece of a function and the standard Gaussian distribution
+function.** If `F` takes the value `Φ(q)` on `[a, b)`, where `a ≤ q ≤ b`, then the integral of
+`|F - Φ|` over `[a, b)` is `Ψ(a) + Ψ(b) - 2 φ(q) - (a + b) Φ(q)` with `Ψ(x) = x Φ(x) + φ(x)`. -/
+theorem setIntegral_Ico_abs_sub_cdf_gaussianReal {F : ℝ → ℝ} {a q b : ℝ} (haq : a ≤ q)
+    (hqb : q ≤ b) (hF : ∀ x ∈ Ico a b, F x = cdf (gaussianReal 0 1) q) :
+    ∫ x in Ico a b, |F x - cdf (gaussianReal 0 1) x| =
+      (a * cdf (gaussianReal 0 1) a + gaussianPDFReal 0 1 a) +
+        (b * cdf (gaussianReal 0 1) b + gaussianPDFReal 0 1 b) -
+        2 * gaussianPDFReal 0 1 q - (a + b) * cdf (gaussianReal 0 1) q := by
+  rw [← intervalIntegral_abs_cdf_gaussianReal_sub_cdf haq hqb,
+    intervalIntegral.integral_of_le (haq.trans hqb), integral_Ioc_eq_integral_Ioo,
+    ← integral_Ico_eq_integral_Ioo]
+  refine setIntegral_congr_fun measurableSet_Ico fun x hx ↦ ?_
+  simp only [hF x hx, abs_sub_comm]
 
 end TauCeti.Probability

@@ -13,8 +13,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Support
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.RandomIndex
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Moments.Variance
 
@@ -29,24 +28,28 @@ space,
 
 No measurability of `f` is needed, since almost surely only its values at `0, …, n` matter.
 
-So the size-biased law of `S`, the law with density proportional to the count, is realized by
-choosing an index `i` with probability `pᵢ / ∑ⱼ pⱼ`, independently of the variables, and replacing
-`Bᵢ` by `1`. This is the coupling behind the normal approximation
+So when the mean `∑ⱼ pⱼ` is positive, the size-biased law of `S`, the law with density proportional
+to the count, is realized by choosing an index `i` with probability `pᵢ / ∑ⱼ pⱼ`, independently of
+the variables, and replacing `Bᵢ` by `1`. This is the coupling behind the normal approximation
 `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_le_sqrt_add`.
 
-For `n` variables with the same success probability `p` the index `I` is uniform. The increment of
-the coupling is `1 - B_I`. Its conditional mean given `S` is `1 - S / n`, with variance
-`p (1 - p) / n`, and its second moment is `1 - p`.
+For `n` variables with the same success probability `p` the identity reads
+`E[S f(S)] = E S · E[f(S - B_I + 1)]`, with a uniform index `I` independent of the variables. It
+holds for all `n` and `p`; when `n p > 0`, dividing by the mean `n p` gives the size-biased law of
+`S`, and `1 - B_I` is the increment of the coupling. Whatever the mean, the conditional mean of
+`1 - B_I` given `S` has variance `p (1 - p) / n` for pairwise independent variables, and the second
+moment of `1 - B_I` is `1 - p` without any independence.
 
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure`: the
   size-bias identity for a sum of independent Bernoulli variables.
-* `ProbabilityTheory.iIndepFun.integral_sum_mul_comp_sum_prod_uniformOn_univ`: the size-bias
+* `TauCeti.Probability.integral_sum_of_hasLaw_bernoulliMeasure`: the mean of the sum.
+* `ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ`: the size-bias
   identity for a common success probability, with a uniform index on the product space.
-* `ProbabilityTheory.iIndepFun.variance_condExp_one_sub_eval_uniformOn_univ` and
+* `TauCeti.Probability.variance_condExp_one_sub_eval_prod_uniformOn_univ` and
   `TauCeti.Probability.integral_one_sub_eval_sq_prod_uniformOn_univ`: the variance of the
-  conditional mean of the increment, and its second moment.
+  conditional mean of `1 - B_I` given `S`, and the second moment of `1 - B_I`.
 
 ## References
 
@@ -125,79 +128,88 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_
     (hS.sub (hm i)) aestronglyMeasurable_id
     (hf.comp_measurable (measurable_id.add_const 1)).aestronglyMeasurable
 
+/-- The mean of a sum of Bernoulli variables is the sum of the success probabilities. The variables
+need not be independent. -/
+theorem integral_sum_of_hasLaw_bernoulliMeasure (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P) :
+    ∫ ω, ∑ i, B i ω ∂P = ∑ i, (p i : ℝ) := by
+  rw [integral_finsetSum _ fun i _ =>
+    memLp_one_iff_integrable.1 ((hB i).memLp_bernoulliMeasure 1)]
+  exact Finset.sum_congr rfl fun i _ => integral_of_hasLaw_bernoulliMeasure (hB i)
+
+omit [Fintype ι] in
+/-- Every function of a partial sum of Bernoulli variables is integrable, since the sum takes
+finitely many values. -/
+private theorem integrable_comp_sum [Finite ι] [IsFiniteMeasure P] {E : Type*}
+    [NormedAddCommGroup E] (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P) (s : Finset ι) (f : ℝ → E) :
+    Integrable (fun ω => f (∑ i ∈ s, B i ω)) P := by
+  have := Fintype.ofFinite ι
+  have hs : AEMeasurable (fun ω => ∑ i ∈ s, B i ω) P :=
+    Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
+  set S : Set ℝ := (fun k : ℕ => (k : ℝ)) '' Finset.range (Fintype.card ι + 1)
+  have hSfin : S.Finite := (Finset.finite_toSet _).image _
+  have hSae : ∀ᵐ x ∂P.map fun ω => ∑ i ∈ s, B i ω, x ∈ S :=
+    (ae_map_iff hs hSfin.measurableSet).2 <| (ae_exists_sum_eq_natCast hB s).mono
+      fun ω ⟨k, hk, h⟩ => ⟨k, hk, h.symm⟩
+  have hf : Integrable f (P.map fun ω => ∑ i ∈ s, B i ω) := by
+    rw [← Measure.restrict_eq_self_of_ae_mem hSae]
+    exact IntegrableOn.of_finite hSfin
+  exact hf.comp_aemeasurable hs
+
 section UniformIndex
 
 variable [MeasurableSpace ι] [MeasurableSingletonClass ι] {p : unitInterval}
 
-/-- The mean of `h I` for an independent uniform index `I` is the average of the means of the
-`h i`. -/
-private theorem integral_eval_prod_uniformOn_univ [IsProbabilityMeasure P] {h : ι → Ω → ℝ}
-    (hint : ∀ i, Integrable (h i) P) :
-    ∫ z, h z.2 z.1 ∂P.prod (uniformOn (Set.univ : Set ι)) =
-      (∑ i, ∫ ω, h i ω ∂P) / Fintype.card ι := by
-  have hg : Integrable (fun z : Ω × ι => h z.2 z.1) (P.prod (uniformOn Set.univ)) :=
-    memLp_one_iff_integrable.1 (memLp_eval_of_finite (h := fun i z => h i z.1)
-      measurable_snd.aemeasurable fun i => memLp_one_iff_integrable.2 ((hint i).comp_fst _))
-  rw [integral_prod_symm _ hg, integral_uniformOn_univ, smul_eq_mul, inv_mul_eq_div]
-
-/-- **The size-bias coupling with a uniform index.** Let `S = ∑ᵢ Bᵢ` be a sum of independent
-Bernoulli variables with the same success probability, and let `I` be a uniform index independent
-of them. Then `S - B_I + 1` has the size-biased law of `S`: `E[S f(S)] = E S · E[f(S - B_I + 1)]`
-for every bounded measurable `f`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_mul_comp_sum_prod_uniformOn_univ
-    (hindep : iIndepFun B P) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) {f : ℝ → ℝ}
-    (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) :
-    ∫ z, (∑ i, B i z.1) * f (∑ i, B i z.1) ∂P.prod (uniformOn (Set.univ : Set ι)) =
-      (∫ z, ∑ i, B i z.1 ∂P.prod (uniformOn (Set.univ : Set ι))) *
+/-- **Size biasing with a uniform index.** Let `S = ∑ᵢ Bᵢ` be a sum of independent Bernoulli
+variables with the same success probability, and let `I` be a uniform index independent of them.
+Then `E[S f(S)] = E S · E[f(S - B_I + 1)]` for every function `f` with values in a real normed
+space. If the success probability is positive and there is at least one variable, then `E S > 0`,
+and the identity says that `S - B_I + 1` has the size-biased law of `S`. If `E S = 0`, both sides
+vanish and `S` has no size-biased law. -/
+theorem _root_.ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_prod_uniformOn_univ
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hindep : iIndepFun B P)
+    (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) (f : ℝ → E) :
+    ∫ z, (∑ i, B i z.1) • f (∑ i, B i z.1) ∂P.prod (uniformOn (Set.univ : Set ι)) =
+      (∫ z, ∑ i, B i z.1 ∂P.prod (uniformOn (Set.univ : Set ι))) •
         ∫ z, f (∑ j, B j z.1 - B z.2 z.1 + 1) ∂P.prod (uniformOn (Set.univ : Set ι)) := by
+  classical
   cases isEmpty_or_nonempty ι
   · simp [Measure.eq_zero_of_isEmpty]
   have := hindep.isProbabilityMeasure
-  have hS : AEMeasurable (fun ω => ∑ i, B i ω) P :=
-    Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable
-  have hfst (g : Ω → ℝ) :
-      ∫ z, g z.1 ∂P.prod (uniformOn (Set.univ : Set ι)) = ∫ ω, g ω ∂P := by
-    simp [integral_fun_fst]
-  have hmean : ∫ ω, ∑ i, B i ω ∂P = Fintype.card ι * p := by
-    have hint (i : ι) : Integrable (B i) P :=
-      (hB i).integrable_fun_comp (f := id) (integrable_bernoulliMeasure _ _ _ _)
-    rw [integral_finsetSum _ fun i _ => hint i]
-    simp [integral_of_hasLaw_bernoulliMeasure (hB _)]
-  have hint (i : ι) : Integrable (fun ω => f (∑ j, B j ω - B i ω + 1)) P :=
-    .of_bound (hf.comp_aemeasurable
-      ((hS.sub (hB i).aemeasurable).add_const 1)).aestronglyMeasurable C (.of_forall fun _ => hC _)
-  have h := hindep.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure hB f
-  simp only [smul_eq_mul, ← Finset.mul_sum] at h
-  rw [hfst fun ω => (∑ i, B i ω) * f (∑ i, B i ω), hfst fun ω => ∑ i, B i ω, hmean, h,
-    integral_eval_prod_uniformOn_univ hint]
+  have hint (i : ι) : Integrable (fun ω => f (∑ j, B j ω - B i ω + 1)) P := by
+    simpa only [← Finset.sum_erase_add _ _ (Finset.mem_univ i), add_sub_cancel_right] using
+      integrable_comp_sum hB (Finset.univ.erase i) fun x => f (x + 1)
+  rw [integral_fun_fst (fun ω => (∑ i, B i ω) • f (∑ i, B i ω)),
+    integral_fun_fst (fun ω => ∑ i, B i ω), integral_sum_of_hasLaw_bernoulliMeasure hB,
+    hindep.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure hB f,
+    integral_eval_prod_uniformOn_univ hint, ← Finset.smul_sum]
+  simp only [probReal_univ, one_smul, smul_smul, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
+  congr 1
   field_simp
 
-/-- Let `S = ∑ᵢ Bᵢ` be a sum of `n` independent Bernoulli variables with success probability `p`,
-and let `I` be a uniform index independent of them. The increment `1 - B_I` of the size-bias
-coupling has conditional mean `1 - S / n` given `S`, and the variance of this conditional mean is
-`p (1 - p) / n`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.variance_condExp_one_sub_eval_uniformOn_univ
-    (hindep : iIndepFun B P) (hBm : ∀ i, Measurable (B i)) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
+/-- Let `S = ∑ᵢ Bᵢ` be a sum of `n` pairwise independent Bernoulli variables with success
+probability `p`, and let `I` be a uniform index independent of them. Given `S`, the variable
+`1 - B_I` has conditional mean `1 - S / n`, and the variance of this conditional mean is
+`p (1 - p) / n`. If the `Bᵢ` are mutually independent and `n p > 0`, then `1 - B_I` is the increment
+of the size-bias coupling of `S`. -/
+theorem variance_condExp_one_sub_eval_prod_uniformOn_univ
+    (hindep : Pairwise fun i j => IndepFun (B i) (B j) P) (hBm : ∀ i, Measurable (B i))
+    (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
     Var[(P.prod (uniformOn (Set.univ : Set ι)))[fun z => 1 - B z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance];
         P.prod (uniformOn (Set.univ : Set ι))] = p * (1 - p) / Fintype.card ι := by
   cases isEmpty_or_nonempty ι
   · simp [Measure.eq_zero_of_isEmpty]
-  have := hindep.isProbabilityMeasure
-  have hL (i : ι) : MemLp (B i) 2 P :=
-    (hB i).memLp_comp (f := id) ((memLp_two_iff_integrable_sq (by fun_prop)).2
-      (integrable_bernoulliMeasure _ _ _ _))
+  have := (hB (Classical.arbitrary ι)).isProbabilityMeasure
+  have hL (i : ι) : MemLp (B i) 2 P := (hB i).memLp_bernoulliMeasure 2
   have hint (i : ι) : Integrable (B i) P := (hL i).integrable one_le_two
-  have hBI : Integrable (fun z : Ω × ι => B z.2 z.1) (P.prod (uniformOn Set.univ)) :=
-    memLp_one_iff_integrable.1 (memLp_eval_of_finite (h := fun i z => B i z.1)
-      measurable_snd.aemeasurable fun i => memLp_one_iff_integrable.2 ((hint i).comp_fst _))
   have hle : MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance ≤
       (inferInstance : MeasurableSpace (Ω × ι)) :=
     ((Finset.measurable_fun_sum _ fun i _ => hBm i).comp measurable_fst).comap_le
   have hcond : (P.prod (uniformOn (Set.univ : Set ι)))[fun z => 1 - B z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance]
       =ᵐ[P.prod (uniformOn Set.univ)] fun z => 1 - ∑ i, (Fintype.card ι : ℝ)⁻¹ * B i z.1 := by
-    refine (condExp_sub (integrable_const 1) hBI _).trans ?_
+    refine (condExp_sub (integrable_const 1) (integrable_eval_prod_uniformOn_univ hint) _).trans ?_
     filter_upwards [condExp_eval_uniformOn_univ_ae_eq_sum_div_card hBm hint] with z hz
     rw [Pi.sub_apply, hz, condExp_const hle, ← Finset.mul_sum, inv_mul_eq_div]
   rw [variance_congr hcond, variance_const_sub
@@ -206,29 +218,26 @@ theorem _root_.ProbabilityTheory.iIndepFun.variance_condExp_one_sub_eval_uniform
     measurePreserving_fst.variance_fun_comp
       (f := fun ω => ∑ i, (Fintype.card ι : ℝ)⁻¹ * B i ω)
       (Finset.aemeasurable_fun_sum _ fun i _ => (hB i).aemeasurable.const_mul _),
-    variance_weighted_coordinate_sum _ (fun i _ => hL i) fun i _ j _ hij => hindep.indepFun hij]
+    variance_weighted_coordinate_sum _ (fun i _ => hL i) fun i _ j _ hij => hindep hij]
   simp only [variance_of_hasLaw_bernoulliMeasure (hB _), Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul]
   field_simp
 
 omit [Fintype ι] in
-/-- The increment `1 - B_I` of the size-bias coupling of a sum of Bernoulli variables with success
-probability `p`, for an independent uniform index `I`, has second moment `1 - p`. The variables
-`Bᵢ` need not be independent of each other. -/
+/-- Let the `Bᵢ` be finitely many Bernoulli variables with success probability `p`, not necessarily
+independent, and let `I` be a uniform index independent of them. Then `E(1 - B_I)² = 1 - p`. If the
+`Bᵢ` are independent and `p > 0`, then `1 - B_I` is the increment of the size-bias coupling of their
+sum. -/
 theorem integral_one_sub_eval_sq_prod_uniformOn_univ [Finite ι] [Nonempty ι]
-    [IsProbabilityMeasure P]
     (hB : ∀ i, HasLaw (B i) Ber(1, 0, p) P) :
     ∫ z, (1 - B z.2 z.1) ^ 2 ∂P.prod (uniformOn (Set.univ : Set ι)) = (1 - p : ℝ) := by
   have := Fintype.ofFinite ι
-  have hsq (i : ι) : ∫ ω, (1 - B i ω) ^ 2 ∂P = (1 - p : ℝ) := by
-    have h := (hB i).integral_comp (f := fun x => (1 - x) ^ 2)
-      (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-    rw [integral_bernoulliMeasure] at h
-    simpa using h
+  have := (hB (Classical.arbitrary ι)).isProbabilityMeasure
   rw [integral_eval_prod_uniformOn_univ (h := fun i ω => (1 - B i ω) ^ 2) fun i =>
-    (hB i).integrable_fun_comp (f := fun x => (1 - x) ^ 2) (integrable_bernoulliMeasure _ _ _ _)]
-  simp only [hsq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  exact mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+    ((memLp_const 1).sub ((hB i).memLp_bernoulliMeasure 2)).integrable_sq]
+  simp only [(hB _).integral_one_sub_sq_bernoulliMeasure, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, smul_eq_mul]
+  field_simp
 
 end UniformIndex
 
