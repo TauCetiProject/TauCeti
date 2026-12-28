@@ -15,12 +15,12 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Type
 Let `k` be a field and `q ∈ kˣ` arbitrary. For a weight `λ` let `L(λ)` be the quotient of the Weyl
 module `Δ(λ)` over the specialized integral form `U_k` by its Jacobson radical. For `λ` dominant
 the radical is the largest proper submodule of `Δ(λ)`, so `L(λ)` is the unique simple quotient of
-`Δ(λ)`. It is the only simple type-1 module with a highest-weight vector of weight `λ`, and
-for `λ` dominant `L(λ) ≅ L(μ)` only if `λ = μ`.
+`Δ(λ)`. For `λ` dominant, it is the only simple type-1 module with a highest-weight vector of weight
+`λ`, and `L(λ) ≅ L(μ)` only if `λ = μ`. For the other `λ` both `Δ(λ)` and `L(λ)` are zero.
 
-If `L(λ)` is finite-dimensional, for instance if `Δ(λ)` is, it is a simple object of the category
-`Rep_q(G)` of finite-dimensional type-1 modules, whose simple objects are the simple `U_k`-modules
-in it.
+For `λ` dominant, if `L(λ)` is finite-dimensional, for instance if `Δ(λ)` is, it is a simple object
+of the category `Rep_q(G)` of finite-dimensional type-1 modules, whose simple objects are the simple
+`U_k`-modules in it (`TypeOneModuleCat.simple_iff_isSimpleModule`).
 
 It is not proved here that the highest weight of a finite-dimensional simple type-1 module is
 dominant, so that every such module is some `L(λ)`. The description of `L(λ)` as the image of a map
@@ -36,18 +36,24 @@ from `Δ(λ)` to the dual Weyl module is not proved here either.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isSimpleModule_simpleModule`: `L(λ)` is simple for `λ`
   dominant.
-* `TauCeti.QuantizedEnvelopingAlgebra.eq_jacobson_weylModule_of_isCoatom`: every maximal submodule
-  of `Δ(λ)` is the radical, so `Δ(λ)` has no simple quotient other than `L(λ)`.
+* `IsCoatom.eq_jacobson_weylModule`: every maximal submodule of `Δ(λ)` is the radical.
+* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_linearEquiv_simpleModule_of_surjective`: `L(λ)`
+  is the only simple quotient of `Δ(λ)`. Every surjection from `Δ(λ)` to a simple module is the
+  quotient map to `L(λ)`, up to exactly one isomorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.existsUnique_linearEquiv_simpleModule`:
-  a simple type-1 module with a highest-weight vector `m` of weight `λ` is isomorphic to `L(λ)`, by
-  exactly one isomorphism that maps `m` to the image of `1 ⊗ v_λ`.
+  a simple type-1 module with a highest-weight vector `m` of dominant weight `λ` is isomorphic to
+  `L(λ)`, by exactly one isomorphism that maps `m` to the image of `1 ⊗ v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.nonempty_simpleModule_linearEquiv_iff`: `L(λ) ≅ L(μ)` if and
   only if `λ = μ`, for `λ` dominant.
-* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simple_iff_isSimpleModule`: the simple
-  objects of `Rep_q(G)` are the simple `U_k`-modules in it.
+* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simple_simpleObject`: a finite-dimensional
+  `L(λ)`, for `λ` dominant, is a simple object of `Rep_q(G)`.
 
 ## References
 
+* H. H. Andersen, P. Polo, K. Wen, *Representations of quantum algebras*, Invent. Math. 104 (1991),
+  1--59: §1.20 and Proposition 1.22 for the Weyl modules, Corollary 6.2 and Proposition 6.3 for the
+  simple modules and their highest weights, and the proof of Corollary 7.4 for `L(λ)` as the
+  quotient of `H^N(w₀ · λ)` by its unique maximal submodule.
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
 -/
 
@@ -75,10 +81,33 @@ variable (D k lam) in
 noncomputable def simpleModuleHighestVector : simpleModule D k lam :=
   Submodule.Quotient.mk (weylModuleHighestVector D k lam)
 
-theorem simpleModuleHighestVector_def :
-    simpleModuleHighestVector D k lam =
-      Submodule.Quotient.mk (weylModuleHighestVector D k lam) :=
+/-- The quotient map `Δ(λ) → L(λ)` maps the generator to the generator. -/
+@[simp]
+theorem mk_weylModuleHighestVector :
+    (Submodule.Quotient.mk (weylModuleHighestVector D k lam) : simpleModule D k lam) =
+      simpleModuleHighestVector D k lam :=
   (rfl)
+
+/-- **The image of `1 ⊗ v_λ` generates `L(λ)`** as a `U_k`-module. -/
+@[simp]
+theorem span_simpleModuleHighestVector :
+    Submodule.span (IntegralFormBaseChange D k) {simpleModuleHighestVector D k lam} = ⊤ := by
+  rw [← mk_weylModuleHighestVector, ← Submodule.mkQ_apply, ← Set.image_singleton,
+    ← Submodule.map_span, span_weylModuleHighestVector, Submodule.map_top, Submodule.range_mkQ]
+
+/-- `Eᵢ^(r)` kills the generator of `L(λ)` for `r > 0`. -/
+@[simp]
+theorem specializedDividedE_succ_smul_simpleModuleHighestVector_eq_zero (i : ι) (r : ℕ) :
+    specializedDividedE D k i (r + 1) • simpleModuleHighestVector D k lam = 0 := by
+  rw [← mk_weylModuleHighestVector, ← Submodule.Quotient.mk_smul,
+    specializedDividedE_succ_smul_weylModuleHighestVector_eq_zero, Submodule.Quotient.mk_zero]
+
+/-- A `U_k`-linear map out of `L(λ)` is determined by the image of the generator. -/
+@[ext high]
+theorem simpleModule_hom_ext {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D k) M]
+    {f g : simpleModule D k lam →ₗ[IntegralFormBaseChange D k] M}
+    (h : f (simpleModuleHighestVector D k lam) = g (simpleModuleHighestVector D k lam)) : f = g :=
+  LinearMap.ext_on span_simpleModuleHighestVector (Set.eqOn_singleton.mpr h)
 
 /-- `L(λ) = 0` for `λ` not dominant. -/
 theorem subsingleton_simpleModule_of_not_isDominant (hlam : ¬ D.IsDominant lam) :
@@ -108,15 +137,21 @@ theorem simpleModuleGrading_piece (mu : X) : (simpleModuleGrading D k lam).piece
       ((Module.jacobson (IntegralFormBaseChange D k) (weylModule D k lam)).mkQ.restrictScalars k) :=
   InternalGrading.quotient_piece _ _ _ mu
 
+/-- The generator of `L(λ)` has weight `λ`. -/
+@[simp]
+theorem simpleModuleHighestVector_mem_simpleModuleGrading_piece :
+    simpleModuleHighestVector D k lam ∈ (simpleModuleGrading D k lam).piece lam := by
+  rw [simpleModuleGrading_piece]
+  exact Submodule.mem_map_of_mem weylModuleHighestVector_mem_weylModuleGrading_piece
+
 /-- `L(λ)` is type-1. -/
 theorem satisfiesWeightLaws_simpleModule :
     SatisfiesWeightLaws D (simpleModule D k lam) (simpleModuleGrading D k lam).piece :=
   satisfiesWeightLaws_weylModule.quotient _ _
 
 omit [DecidableEq X] in
-/-- **Every maximal submodule of `Δ(λ)` is the Jacobson radical.** So `Δ(λ)` has no simple quotient
-other than `L(λ)`. -/
-theorem eq_jacobson_weylModule_of_isCoatom
+/-- **Every maximal submodule of `Δ(λ)` is the Jacobson radical.** -/
+theorem _root_.IsCoatom.eq_jacobson_weylModule
     {N : Submodule (IntegralFormBaseChange D k) (weylModule D k lam)} (hN : IsCoatom N) :
     N = Module.jacobson (IntegralFormBaseChange D k) (weylModule D k lam) := by
   classical
@@ -126,6 +161,33 @@ theorem eq_jacobson_weylModule_of_isCoatom
     exact hN.1 (Subsingleton.elim _ _)
   exact (isHighestWeightVector_weylModuleHighestVector k hlam).eq_jacobson_of_isCoatom
     satisfiesWeightLaws_weylModule span_weylModuleHighestVector hN
+
+omit [DecidableEq X] in
+/-- The kernel of a surjection from `Δ(λ)` to a simple module is the Jacobson radical. -/
+theorem ker_eq_jacobson_weylModule_of_surjective {S : Type*} [AddCommGroup S]
+    [Module (IntegralFormBaseChange D k) S] [IsSimpleModule (IntegralFormBaseChange D k) S]
+    {f : weylModule D k lam →ₗ[IntegralFormBaseChange D k] S} (hf : Function.Surjective f) :
+    LinearMap.ker f = Module.jacobson (IntegralFormBaseChange D k) (weylModule D k lam) :=
+  (f.isCoatom_ker_of_surjective hf).eq_jacobson_weylModule
+
+omit [DecidableEq X] in
+/-- **`L(λ)` is the only simple quotient of `Δ(λ)`**: for a surjection `f` from `Δ(λ)` to a simple
+module `S` there is exactly one isomorphism `S ≅ L(λ)` whose composite with `f` is the quotient
+map. -/
+theorem existsUnique_linearEquiv_simpleModule_of_surjective {S : Type*} [AddCommGroup S]
+    [Module (IntegralFormBaseChange D k) S] [IsSimpleModule (IntegralFormBaseChange D k) S]
+    {f : weylModule D k lam →ₗ[IntegralFormBaseChange D k] S} (hf : Function.Surjective f) :
+    ∃! e : S ≃ₗ[IntegralFormBaseChange D k] simpleModule D k lam,
+      e.toLinearMap ∘ₗ f =
+        (Module.jacobson (IntegralFormBaseChange D k) (weylModule D k lam)).mkQ := by
+  let e := (f.quotKerEquivOfSurjective hf).symm.trans
+    (Submodule.quotEquivOfEq _ _ (ker_eq_jacobson_weylModule_of_surjective hf))
+  have he : e.toLinearMap ∘ₗ f =
+      (Module.jacobson (IntegralFormBaseChange D k) (weylModule D k lam)).mkQ := by
+    ext
+    simp [e]
+  exact ⟨e, he, fun e' he' => LinearEquiv.toLinearMap_injective <|
+    (LinearMap.cancel_right hf).mp (he'.trans he.symm)⟩
 
 omit [DecidableEq X] in
 variable (k) in
@@ -143,6 +205,18 @@ theorem isHighestWeightVector_simpleModuleHighestVector (hlam : D.IsDominant lam
       (simpleModuleHighestVector D k lam) :=
   (isHighestWeightVector_weylModuleHighestVector k hlam).quotient_mk_jacobson
     satisfiesWeightLaws_weylModule span_weylModuleHighestVector
+
+omit [DecidableEq X] in
+/-- The generator of `L(λ)` is not zero, for `λ` dominant. -/
+theorem simpleModuleHighestVector_ne_zero (hlam : D.IsDominant lam) :
+    simpleModuleHighestVector D k lam ≠ 0 := by
+  classical
+  exact (isHighestWeightVector_simpleModuleHighestVector k hlam).ne_zero
+
+omit [DecidableEq X] in
+/-- `L(λ) ≠ 0` for `λ` dominant. -/
+theorem nontrivial_simpleModule (hlam : D.IsDominant lam) : Nontrivial (simpleModule D k lam) :=
+  ⟨_, 0, simpleModuleHighestVector_ne_zero hlam⟩
 
 /-- **A simple type-1 module `M` with a highest-weight vector `m` of dominant weight `λ` is
 isomorphic to `L(λ)`**: exactly one isomorphism maps `m` to the image of `1 ⊗ v_λ`. The module need
@@ -188,48 +262,6 @@ variable {ι : Type v} {X Y : Type w} [AddCommGroup X] [AddCommGroup Y] [Decidab
   [DecidableEq X] {D : CartanDatum ι X Y} {k : Type u} [Field k] [Algebra ℤ[T;T⁻¹] k]
 
 namespace TypeOneModuleCat
-
-/-- **An object of `Rep_q(G)` is simple exactly when it is a simple `U_k`-module.** -/
-theorem simple_iff_isSimpleModule (M : TypeOneModuleCat D k) :
-    Simple M ↔ IsSimpleModule (IntegralFormBaseChange D k) M.obj := by
-  refine ⟨fun hM => ?_, fun hM => ⟨fun {L} f hf => ⟨fun hiso h0 => ?_, fun hne => ?_⟩⟩⟩
-  · have hnt : Nontrivial M.obj := by
-      by_contra hs
-      rw [not_nontrivial_iff_subsingleton] at hs
-      refine Simple.not_isZero M ((Limits.IsZero.iff_id_eq_zero M).mpr ?_)
-      ext x
-      exact Subsingleton.elim _ _
-    refine { exists_pair_ne := exists_pair_ne _, eq_bot_or_eq_top := fun N => ?_ }
-    have : Module.Finite k N :=
-      Module.Finite.of_injective (N.subtype.restrictScalars k) Subtype.val_injective
-    let L : TypeOneModuleCat D k := ⟨FiniteHopfModuleCat.of N,
-      (M.satisfiesWeightLaws_grading.submodule N
-        (M.satisfiesWeightLaws_grading.isHomogeneous_submodule N)).isTypeOne⟩
-    let i : L ⟶ M := ObjectProperty.homMk (ObjectProperty.homMk (ModuleCat.ofHom N.subtype))
-    have hi : Mono i := (mono_iff_injective i).mpr Subtype.val_injective
-    by_cases h0 : i = 0
-    · refine .inl ((Submodule.eq_bot_iff N).mpr fun x hx => ?_)
-      exact congrArg (fun f : L ⟶ M => f.hom.hom.hom ⟨x, hx⟩) h0
-    · have := isIso_of_mono_of_ne_zero h0
-      have hs := (epi_iff_surjective i).mp inferInstance
-      refine .inr (eq_top_iff.mpr fun x _ => ?_)
-      obtain ⟨y, rfl⟩ := hs x
-      exact y.property
-  · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D k) M.obj
-    obtain ⟨x, hx⟩ := exists_ne (0 : M.obj)
-    obtain ⟨y, hy⟩ := (epi_iff_surjective f).mp inferInstance x
-    rw [h0] at hy
-    exact hx hy.symm
-  · have : Epi f := (epi_iff_surjective f).mpr <| LinearMap.surjective_of_ne_zero fun h0 =>
-      hne (by ext x; exact LinearMap.congr_fun h0 x)
-    exact isIso_of_mono_of_epi f
-
-/-- Two objects of `Rep_q(G)` are isomorphic exactly when they are isomorphic as `U_k`-modules. -/
-theorem nonempty_iso_iff (M N : TypeOneModuleCat D k) :
-    Nonempty (M ≅ N) ↔ Nonempty (M.obj ≃ₗ[IntegralFormBaseChange D k] N.obj) :=
-  ⟨fun ⟨e⟩ => ⟨FiniteHopfModuleCat.isoToLinearEquiv
-      ((FiniteHopfModuleCat.isTypeOne D k).ι.mapIso e)⟩,
-    fun ⟨e⟩ => ⟨(FiniteHopfModuleCat.isTypeOne D k).isoMk e.toFiniteHopfModuleCatIso⟩⟩
 
 variable (D k) in
 /-- **The object `L(λ)` of `Rep_q(G)`**, when `L(λ)` is finite-dimensional, for instance when
