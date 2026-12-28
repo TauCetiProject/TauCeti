@@ -39,8 +39,6 @@ which is stable under `F` contains a rational point: the torsor of such a coset 
   connected affine group over a finite field.
 * `TauCeti.FiniteField.exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem`: a
   Frobenius-stable coset of a geometrically connected closed subgroup has a rational point.
-* `TauCeti.FiniteField.exists_inv_mul_mem_of_pointsMulEquiv`: the same result, for a group whose
-  points are described by a group isomorphic to them.
 
 ## References
 
@@ -231,24 +229,6 @@ theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : Hop
   rw [← range_mapValue_ofId] at hfix
   obtain ⟨g₀, hg₀⟩ := hfix
   exact ⟨g₀, by rw [hg₀, inv_mul_cancel_left]; exact inv_mem (hj s)⟩
-
-/-- The rational points of a Frobenius-stable coset of a connected closed subgroup, for a
-description `e`, `e₀` of the points of the group over `K` and over `k`: if `F` and `i` are the
-Frobenius and the inclusion of the rational points in this description, and `S` is the subgroup of
-the points of the closed subgroup, then every `g` with `g⁻¹ F(g) ∈ S` satisfies `g S = i(g₀) S` for
-a rational point `g₀`. -/
-theorem exists_inv_mul_mem_of_pointsMulEquiv (I : HopfIdeal k H)
-    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
-    {M₀ M : Type*} [Group M₀] [Group M]
-    (e₀ : WithConv (H →ₐ[k] k) ≃* M₀) (e : WithConv (H →ₐ[k] K) ≃* M) {F : M → M} {i : M₀ → M}
-    (hF : ∀ q, e (AlgHom.mapValue (_root_.FiniteField.frobeniusAlgHom k K) q) = F (e q))
-    (hi : ∀ q, e (AlgHom.mapValue (Algebra.ofId k K) q) = i (e₀ q)) {S : Subgroup M}
-    (hS : ∀ q, q ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) ↔ e q ∈ S) {g : M}
-    (hg : g⁻¹ * F g ∈ S) : ∃ g₀, g⁻¹ * i g₀ ∈ S := by
-  obtain ⟨q, rfl⟩ := e.surjective g
-  obtain ⟨q₀, hq₀⟩ := exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem I hI
-    (g := q) ((hS _).mpr (by rwa [map_mul, map_inv, frobeniusPoints_eq_mapValue, pow_one, hF]))
-  exact ⟨e₀ q₀, by rw [← hi, ← map_inv, ← map_mul]; exact (hS _).mp hq₀⟩
 
 end Cosets
 

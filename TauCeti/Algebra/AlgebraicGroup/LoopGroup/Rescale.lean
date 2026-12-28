@@ -70,8 +70,7 @@ variable {k H R}
 @[simp]
 theorem ofConv_positiveLoopRescale_apply (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) (h : H) :
     (positiveLoopRescale k H R c g).ofConv h = rescale c (g.ofConv h) := by
-  rw [positiveLoopRescale, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    AlgHom.restrictScalars_apply, ← coe_rescaleAlgHom, RingHom.coe_coe]
+  simp [positiveLoopRescale, AlgHom.mapValue_apply, ← coe_rescaleAlgHom]
 
 /-- Rescaling by `1` is the identity. -/
 @[simp]
@@ -108,9 +107,7 @@ theorem positiveLoopRescale_constantPositiveLoop (c : R) (g : WithConv (H →ₐ
 theorem positiveLoopEvalZero_positiveLoopRescale (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopEvalZero k H R (positiveLoopRescale k H R c g) = positiveLoopEvalZero k H R g := by
   ext h
-  rw [ofConv_positiveLoopEvalZero_apply, ofConv_positiveLoopEvalZero_apply,
-    ofConv_positiveLoopRescale_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero,
-    one_mul, coeff_zero_eq_constantCoeff_apply]
+  simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff]
 
 /-- **Naturality of rescaling in `R`.** A map `φ : R →ₐ[k] S` takes `g(c t)` to the rescaling by
 `φ c` of the image of `g`. -/
@@ -180,15 +177,10 @@ private theorem mapValue_aeval_comp_eq_positiveLoopRescale {B : Type u} [CommRin
         (AlgHom.mapValue (PowerSeries.mapAlgHom Polynomial.CAlgHom) u)) (c : B) :
     AlgHom.mapValue (PowerSeries.mapAlgHom
       (((Polynomial.aeval c).restrictScalars k).comp a)) u = positiveLoopRescale k H B c u := by
-  have h : ((Polynomial.aeval c).restrictScalars k).comp (Polynomial.CAlgHom (R := k) (A := B)) =
-      AlgHom.id k B := by
-    ext b
-    simp
-  rw [PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply, ha,
-    ← positiveLoopRescale_naturality, ← MonoidHom.comp_apply (AlgHom.mapValue _),
-    ← AlgHom.mapValue_comp, ← PowerSeries.mapAlgHom_comp, h, PowerSeries.mapAlgHom_id,
-    AlgHom.mapValue_id]
-  simp
+  ext h n
+  simpa [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply, Polynomial.aeval_def,
+    mul_comm (c ^ n)] using
+    congr(Polynomial.eval c (coeff n (($ha).ofConv h)))
 
 /-- **Connectedness of rescaling-stable subgroups of `L⁺G`.** Let `S` be a closed subgroup of the
 positive loop group, cut out by the Hopf ideal `I`, which is stable under the rescalings
@@ -211,34 +203,37 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_of_positiveLoopRescal
     geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient (.of k _) I) := by
   let B := subgroupAlgebra I
   let C := CommHopfAlgCat.quotient (.of k H) J
-  let u : WithConv (H →ₐ[k] B⟦X⟧) := universalLoop I
   -- Algebra maps out of the coordinate ring `B` of `S` are the elements of `S`.
   have hmem {R : Type u} [CommRing R] [Algebra k R] {g} :
-      g ∈ S R ↔ ∃ r : B →ₐ[k] R, AlgHom.mapValue (PowerSeries.mapAlgHom r) u = g := by
+      g ∈ S R ↔
+        ∃ r : B →ₐ[k] R, AlgHom.mapValue (PowerSeries.mapAlgHom r) (universalLoop I) = g := by
     obtain ⟨q, rfl⟩ := (positiveLoopPointsMulEquiv k H R).surjective g
     exact (hS R q).symm.trans mem_iff_exists_mapValue_universalLoop_eq
-  -- The contraction `u(X t)` over `B[X]`.
+  -- The contraction `u(X t)` over `B[X]`, for the universal loop `u`.
   obtain ⟨a, ha⟩ := hmem.mp (hrescale (Polynomial B) .X _
     (hmem.mpr ⟨Polynomial.CAlgHom, rfl⟩))
   -- Its value at `X = 0` is the constant loop of `u(0)`, which factors through `C`.
-  have h0 : positiveLoopEvalZero k H B u ∈
+  have h0 : positiveLoopEvalZero k H B (universalLoop I) ∈
       CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (.of k B) := by
     rw [← hconst, ← MonoidHom.comp_apply, ← positiveLoopRescale_zero]
-    exact hrescale B 0 u (hmem.mpr ⟨.id k B, by
+    exact hrescale B 0 _ (hmem.mpr ⟨.id k B, by
       rw [PowerSeries.mapAlgHom_id, AlgHom.mapValue_id, MonoidHom.id_apply]⟩)
   obtain ⟨θ, hθ⟩ := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
     (.of k H) J _ _).mp h0
   obtain ⟨π, hπ⟩ := hmem.mp ((hconst C _).mpr
     (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup (.of k H) J))
+  have hθπ : AlgHom.mapValue (PowerSeries.mapAlgHom θ)
+      (AlgHom.mapValue (PowerSeries.mapAlgHom π) (universalLoop I)) =
+        constantPositiveLoop k H B (positiveLoopEvalZero k H B (universalLoop I)) := by
+    rw [hπ, ← constantPositiveLoop_naturality, hθ]
   have h₁ : ((Polynomial.aeval (1 : B)).restrictScalars k).comp a = AlgHom.id k B :=
     algHom_ext_universalLoop <| by
       rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_one,
         PowerSeries.mapAlgHom_id, AlgHom.mapValue_id]
   have h₀ : ((Polynomial.aeval (0 : B)).restrictScalars k).comp a = θ.comp π :=
     algHom_ext_universalLoop <| by
-      rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_zero,
-        MonoidHom.comp_apply, ← hθ, constantPositiveLoop_naturality, ← hπ,
-        PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply]
+      rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_zero]
+      simp only [PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply, hθπ]
   have : ConnectedSpace (PrimeSpectrum B) :=
     connectedSpace_primeSpectrum_of_polynomial_contraction a.toRingHom π.toRingHom θ.toRingHom
       (fun b ↦ by simpa [Polynomial.aeval_def] using congr($h₁ b))

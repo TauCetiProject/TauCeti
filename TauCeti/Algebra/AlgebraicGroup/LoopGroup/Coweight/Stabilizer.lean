@@ -76,10 +76,12 @@ theorem ofConv_positiveLoopConjInv_loopPoint_conjugationCoeff (g : WithConv (H �
     (positiveLoopConjInv (loopPoint k l) R g).ofConv (conjugationCoeff l n h) =
       HahnSeries.ofPowerSeries ℤ R (g.ofConv (conjugationCoeff l n h)) *
         HahnSeries.single (-n) 1 := by
-  rw [positiveLoopConjInv_loopPoint, conjugationCoeff_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, conjugate_ofConv_coeff_conjugationAlgHom, AlgHom.restrictScalars_apply,
-    map_mul, laurentEval_T, inv_zpow', LaurentSeries.val_unitX_zpow]
-  simp [AlgHom.mapValue_apply]
+  -- Specialize the formula for the universal conjugate of `g` at `T = t⁻¹`.
+  have hconj := congrArg (laurentEval (R := R⸨X⸩) (LaurentSeries.unitX : R⸨X⸩ˣ)⁻¹)
+    (conjugate_ofConv_coeff_conjugationAlgHom l
+      (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g) h n)
+  simpa [-conjugate_apply, positiveLoopConjInv_loopPoint, conjugationCoeff_apply,
+    AlgHom.mapValue_apply, ← zpow_neg, LaurentSeries.val_unitX_zpow] using hconj
 
 /-- **The stabilizer of `t^λ`.** A positive loop `g` lies in `L⁺G(R) ∩ t^λ L⁺G(R) t^(-λ)` exactly
 when `t ^ n` divides its values on the functions of weight `n` for the conjugation action of `λ`,

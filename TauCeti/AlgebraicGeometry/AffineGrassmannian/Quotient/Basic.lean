@@ -313,7 +313,7 @@ theorem loopGrassmannian_map_extend {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f 
 
 /-- Extension of points from the base ring to itself is the identity. -/
 @[simp]
-theorem loopGrassmannianExtend_self (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
+theorem loopGrassmannianExtend_baseRing (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
     loopGrassmannianExtend (op (op (.of k k))) z = z := by
   rw [loopGrassmannianExtend_eq_map (𝟙 _), op_id, op_id, CategoryTheory.Functor.map_id,
     ConcreteCategory.id_apply]

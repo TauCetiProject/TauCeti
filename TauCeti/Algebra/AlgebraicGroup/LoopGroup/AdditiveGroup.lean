@@ -53,8 +53,7 @@ theorem ofConv_apply_arcCoeff {R : Type*} [CommRing R] [Algebra k R]
     (x : WithConv (positiveLoopHopfAlgebra k (SymmetricAlgebra k k) →ₐ[k] R)) (n : ℕ) :
     x.ofConv (arcCoeff k n) =
       PowerSeries.coeff n ((positiveLoopPointsMulEquiv k _ R x).ofConv (ι k k 1)) := by
-  rw [← mapValue_universalPositiveLoop, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, PowerSeries.mapAlgHom_apply, PowerSeries.coeff_map, AlgHom.coe_toRingHom,
+  simp [← mapValue_universalPositiveLoop, AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply,
     arcCoeff]
 
 variable (k)
