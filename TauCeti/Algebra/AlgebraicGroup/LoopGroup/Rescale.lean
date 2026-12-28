@@ -11,31 +11,32 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
-import TauCeti.Algebra.Polynomial.Idempotent
+import TauCeti.RingTheory.Idempotents.Connected.Polynomial
 
 /-!
-# Rotation of positive loops
+# Rescaling positive loops
 
 Let `G = Spec H` be an affine group over a commutative ring `k`, and `L⁺G` its positive loop group,
 `L⁺G(R) = G(R⟦t⟧)`. A scalar `c ∈ R` acts on `L⁺G(R)` by `g(t) ↦ g(c t)`. For units `c` this is the
 loop rotation. The formula also makes sense for `c = 0`, where it takes `g` to the constant loop
-`g(0)`, so the rotations form an action of the multiplicative monoid `𝔸¹` on `L⁺G` which contracts
-it to `G`.
+`g(0)`, so these rescalings form an action of the multiplicative monoid `𝔸¹` on `L⁺G` which
+contracts it to `G`.
 
-Over a field this contraction shows that a closed subgroup of `L⁺G` which is stable under all these
-rotations is connected as soon as its subgroup of constant loops is. The subgroup need not be of
+Over a field this contraction shows that a closed subgroup of `L⁺G` which is stable under all
+rescalings is connected as soon as its subgroup of constant loops is. The subgroup need not be of
 finite type, and no smoothness is used.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.positiveLoopRotation k H R c`: the endomorphism `g(t) ↦ g(c t)` of `L⁺G(R)`.
+* `TauCeti.HopfAlgebra.positiveLoopRescale k H R c`: the endomorphism `g(t) ↦ g(c t)` of `L⁺G(R)`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.positiveLoopRotation_zero`: rotation by `0` is the retraction onto the
+* `TauCeti.HopfAlgebra.positiveLoopRescale_zero`: rescaling by `0` is the retraction onto the
   constant loops.
-* `TauCeti.HopfAlgebra.geometricallyConnected_quotient_positiveLoopHopfAlgebra`: a closed subgroup
-  of `L⁺G` stable under rotation is geometrically connected if its constant loops are connected.
+* `geometricallyConnectedCommHopfAlgProperty_quotient_of_positiveLoopRescale_mem`:
+  a closed subgroup of `L⁺G` stable under rescaling is geometrically connected if its constant loops
+  are connected.
 
 ## References
 
@@ -51,76 +52,76 @@ namespace TauCeti.HopfAlgebra
 
 universe u v
 
-section Rotation
+section Rescale
 
 variable (k : Type*) [CommRing k] (H : Type*) [CommRing H] [_root_.HopfAlgebra k H]
   (R : Type*) [CommRing R] [Algebra k R]
 
-/-- **Rotation of positive loops.** For `c : R`, the endomorphism `g(t) ↦ g(c t)` of
-`L⁺G(R) = G(R⟦t⟧)`. The scalar `c` need not be a unit: for `c = 0` it is the retraction of `L⁺G(R)`
-onto the constant loops (`positiveLoopRotation_zero`). -/
-noncomputable def positiveLoopRotation (c : R) :
+/-- **Rescaling positive loops.** For `c : R`, the endomorphism `g(t) ↦ g(c t)` of
+`L⁺G(R) = G(R⟦t⟧)`. For a unit `c` it is the rotation of loops by `c`. For `c = 0` it is
+the retraction of `L⁺G(R)` onto the constant loops (`positiveLoopRescale_zero`). -/
+noncomputable def positiveLoopRescale (c : R) :
     WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⟦X⟧) :=
   AlgHom.mapValue ((rescaleAlgHom c).restrictScalars k)
 
 variable {k H R}
 
-/-- The values of the rotated loop `g(c t)` are the rescaled values of `g`. -/
+/-- The values of the loop `g(c t)` are the rescaled values of `g`. -/
 @[simp]
-theorem ofConv_positiveLoopRotation_apply (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) (h : H) :
-    (positiveLoopRotation k H R c g).ofConv h = rescale c (g.ofConv h) := by
-  rw [positiveLoopRotation, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+theorem ofConv_positiveLoopRescale_apply (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) (h : H) :
+    (positiveLoopRescale k H R c g).ofConv h = rescale c (g.ofConv h) := by
+  rw [positiveLoopRescale, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
     AlgHom.restrictScalars_apply, ← coe_rescaleAlgHom, RingHom.coe_coe]
 
-/-- Rotation by `1` is the identity. -/
+/-- Rescaling by `1` is the identity. -/
 @[simp]
-theorem positiveLoopRotation_one :
-    positiveLoopRotation k H R 1 = MonoidHom.id (WithConv (H →ₐ[k] R⟦X⟧)) := by
+theorem positiveLoopRescale_one :
+    positiveLoopRescale k H R 1 = MonoidHom.id (WithConv (H →ₐ[k] R⟦X⟧)) := by
   ext g h
   simp
 
-/-- Rotation by `0` takes a loop to the constant loop of its value at `t = 0`. -/
-theorem positiveLoopRotation_zero :
-    positiveLoopRotation k H R 0 =
+/-- Rescaling by `0` takes a loop to the constant loop of its value at `t = 0`. -/
+theorem positiveLoopRescale_zero :
+    positiveLoopRescale k H R 0 =
       (constantPositiveLoop k H R).comp (positiveLoopEvalZero k H R) := by
   ext g h
   simp
 
-/-- Rotation is multiplicative in the scalar. -/
-theorem positiveLoopRotation_mul (c d : R) :
-    positiveLoopRotation k H R (c * d) =
-      (positiveLoopRotation k H R c).comp (positiveLoopRotation k H R d) := by
+/-- Rescaling is multiplicative in the scalar. -/
+theorem positiveLoopRescale_mul (c d : R) :
+    positiveLoopRescale k H R (c * d) =
+      (positiveLoopRescale k H R c).comp (positiveLoopRescale k H R d) := by
   ext g h : 4
   simp [rescale_rescale, mul_comm]
 
-/-- Constant loops are invariant under rotation. -/
+/-- Constant loops are invariant under rescaling. -/
 @[simp]
-theorem positiveLoopRotation_constantPositiveLoop (c : R) (g : WithConv (H →ₐ[k] R)) :
-    positiveLoopRotation k H R c (constantPositiveLoop k H R g) =
+theorem positiveLoopRescale_constantPositiveLoop (c : R) (g : WithConv (H →ₐ[k] R)) :
+    positiveLoopRescale k H R c (constantPositiveLoop k H R g) =
       constantPositiveLoop k H R g := by
   ext h n
-  rw [ofConv_positiveLoopRotation_apply, ofConv_constantPositiveLoop_apply, coeff_rescale, coeff_C]
+  rw [ofConv_positiveLoopRescale_apply, ofConv_constantPositiveLoop_apply, coeff_rescale, coeff_C]
   split_ifs with hn <;> simp [hn]
 
-/-- Rotation does not change the value of a loop at `t = 0`. -/
+/-- Rescaling does not change the value of a loop at `t = 0`. -/
 @[simp]
-theorem positiveLoopEvalZero_positiveLoopRotation (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopEvalZero k H R (positiveLoopRotation k H R c g) = positiveLoopEvalZero k H R g := by
+theorem positiveLoopEvalZero_positiveLoopRescale (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
+    positiveLoopEvalZero k H R (positiveLoopRescale k H R c g) = positiveLoopEvalZero k H R g := by
   ext h
   rw [ofConv_positiveLoopEvalZero_apply, ofConv_positiveLoopEvalZero_apply,
-    ofConv_positiveLoopRotation_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero,
+    ofConv_positiveLoopRescale_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero,
     one_mul, coeff_zero_eq_constantCoeff_apply]
 
-/-- **Naturality of rotation in `R`.** A map `φ : R →ₐ[k] S` takes `g(c t)` to the rotation of the
-image of `g` by `φ c`. -/
-theorem positiveLoopRotation_naturality {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+/-- **Naturality of rescaling in `R`.** A map `φ : R →ₐ[k] S` takes `g(c t)` to the rescaling by
+`φ c` of the image of `g`. -/
+theorem positiveLoopRescale_naturality {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
     (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopRotation k H S (φ c) (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
-      AlgHom.mapValue (PowerSeries.mapAlgHom φ) (positiveLoopRotation k H R c g) := by
+    positiveLoopRescale k H S (φ c) (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
+      AlgHom.mapValue (PowerSeries.mapAlgHom φ) (positiveLoopRescale k H R c g) := by
   ext h
   simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
 
-end Rotation
+end Rescale
 
 section Connected
 
@@ -132,10 +133,17 @@ variable (I : HopfIdeal k (CommHopfAlgCat.of k (positiveLoopHopfAlgebra k H)))
 private noncomputable abbrev subgroupAlgebra : CommHopfAlgCat.{u} k :=
   CommHopfAlgCat.quotient (.of k (positiveLoopHopfAlgebra k H)) I
 
-/-- The universal positive loop in the closed subgroup of `L⁺G` cut out by `I`. -/
+/-- The image of the universal positive loop over the coordinate ring of the closed subgroup of
+`L⁺G` cut out by `I`. -/
 private noncomputable def universalLoop : WithConv (H →ₐ[k] (subgroupAlgebra I)⟦X⟧) :=
-  positiveLoopPointsMulEquiv k H _
-    (CommHopfAlgCat.universalPoint (.of k (positiveLoopHopfAlgebra k H)) I)
+  AlgHom.mapValue (PowerSeries.mapAlgHom
+    (CommHopfAlgCat.universalPoint (.of k (positiveLoopHopfAlgebra k H)) I).ofConv)
+      (universalPositiveLoop k H)
+
+/-- The universal loop of the subgroup cut out by `I` is attached to its universal point. -/
+private theorem universalLoop_eq : universalLoop I = positiveLoopPointsMulEquiv k H _
+    (CommHopfAlgCat.universalPoint (.of k (positiveLoopHopfAlgebra k H)) I) :=
+  mapValue_universalPositiveLoop _
 
 variable {I} {R : Type u} [CommRing R] [Algebra k R]
 
@@ -148,14 +156,14 @@ private theorem mem_iff_exists_mapValue_universalLoop_eq {q : points
           positiveLoopPointsMulEquiv k H R q := by
   refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
     _ I (.of k R) q).trans (exists_congr fun r ↦ ?_)
-  rw [universalLoop, ← positiveLoopPointsMulEquiv_naturality]
+  rw [universalLoop_eq, ← positiveLoopPointsMulEquiv_naturality]
   exact (positiveLoopPointsMulEquiv k H R).injective.eq_iff.symm
 
 /-- An algebra map out of the coordinate ring is determined by the image of the universal loop. -/
 private theorem algHom_ext_universalLoop {r s : subgroupAlgebra I →ₐ[k] R}
     (h : AlgHom.mapValue (PowerSeries.mapAlgHom r) (universalLoop I) =
       AlgHom.mapValue (PowerSeries.mapAlgHom s) (universalLoop I)) : r = s := by
-  rw [universalLoop, ← positiveLoopPointsMulEquiv_naturality,
+  rw [universalLoop_eq, ← positiveLoopPointsMulEquiv_naturality,
     ← positiveLoopPointsMulEquiv_naturality] at h
   have h' := (positiveLoopPointsMulEquiv k H R).injective h
   refine AlgHom.ext fun b ↦ ?_
@@ -163,31 +171,31 @@ private theorem algHom_ext_universalLoop {r s : subgroupAlgebra I →ₐ[k] R}
   simp only [AlgHom.mapValue_apply, CommHopfAlgCat.ofConv_universalPoint] at h'
   exact congr(($h').ofConv b)
 
-/-- If `a` is given by the rotation `u(X t)` of a loop `u` over `B[X]`, then its value at `X = c`
+/-- If `a` is given by the rescaling `u(X t)` of a loop `u` over `B[X]`, then its value at `X = c`
 is given by `u(c t)`. -/
-private theorem mapValue_aeval_comp_eq_positiveLoopRotation {B : Type u} [CommRing B] [Algebra k B]
+private theorem mapValue_aeval_comp_eq_positiveLoopRescale {B : Type u} [CommRing B] [Algebra k B]
     {u : WithConv (H →ₐ[k] B⟦X⟧)} {a : B →ₐ[k] Polynomial B}
     (ha : AlgHom.mapValue (PowerSeries.mapAlgHom a) u =
-      positiveLoopRotation k H (Polynomial B) .X
+      positiveLoopRescale k H (Polynomial B) .X
         (AlgHom.mapValue (PowerSeries.mapAlgHom Polynomial.CAlgHom) u)) (c : B) :
     AlgHom.mapValue (PowerSeries.mapAlgHom
-      (((Polynomial.aeval c).restrictScalars k).comp a)) u = positiveLoopRotation k H B c u := by
+      (((Polynomial.aeval c).restrictScalars k).comp a)) u = positiveLoopRescale k H B c u := by
   have h : ((Polynomial.aeval c).restrictScalars k).comp (Polynomial.CAlgHom (R := k) (A := B)) =
       AlgHom.id k B := by
     ext b
     simp
   rw [PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply, ha,
-    ← positiveLoopRotation_naturality, ← MonoidHom.comp_apply (AlgHom.mapValue _),
+    ← positiveLoopRescale_naturality, ← MonoidHom.comp_apply (AlgHom.mapValue _),
     ← AlgHom.mapValue_comp, ← PowerSeries.mapAlgHom_comp, h, PowerSeries.mapAlgHom_id,
     AlgHom.mapValue_id]
   simp
 
-/-- **Connectedness of rotation-stable subgroups of `L⁺G`.** Let `S` be a closed subgroup of the
-positive loop group, cut out by the Hopf ideal `I`, which is stable under the rotations
+/-- **Connectedness of rescaling-stable subgroups of `L⁺G`.** Let `S` be a closed subgroup of the
+positive loop group, cut out by the Hopf ideal `I`, which is stable under the rescalings
 `g(t) ↦ g(c t)` for all scalars `c`, including `0`. If the constant loops in `S` form a closed
 subgroup of `G`, cut out by `J`, with connected spectrum, then `S` is geometrically connected: the
-rotations contract it to its constant loops. -/
-theorem geometricallyConnected_quotient_positiveLoopHopfAlgebra
+rescalings contract it to its constant loops. -/
+theorem geometricallyConnectedCommHopfAlgProperty_quotient_of_positiveLoopRescale_mem
     (I : HopfIdeal k (CommHopfAlgCat.of k (positiveLoopHopfAlgebra k H))) (J : HopfIdeal k H)
     [ConnectedSpace (PrimeSpectrum (H ⧸ J.toIdeal))]
     (S : ∀ (R : Type u) [CommRing R] [Algebra k R], Subgroup (WithConv (H →ₐ[k] R⟦X⟧)))
@@ -195,8 +203,8 @@ theorem geometricallyConnected_quotient_positiveLoopHopfAlgebra
       (g : (points (H := CommHopfAlgCat.of k (positiveLoopHopfAlgebra k H))) (.of k R)),
       g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k (positiveLoopHopfAlgebra k H)) I (.of k R) ↔
         positiveLoopPointsMulEquiv k H R g ∈ S R)
-    (hrot : ∀ (R : Type u) [CommRing R] [Algebra k R] (c : R), ∀ g ∈ S R,
-      positiveLoopRotation k H R c g ∈ S R)
+    (hrescale : ∀ (R : Type u) [CommRing R] [Algebra k R] (c : R), ∀ g ∈ S R,
+      positiveLoopRescale k H R c g ∈ S R)
     (hconst : ∀ (R : Type u) [CommRing R] [Algebra k R] (g : WithConv (H →ₐ[k] R)),
       constantPositiveLoop k H R g ∈ S R ↔
         g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (.of k R)) :
@@ -210,24 +218,25 @@ theorem geometricallyConnected_quotient_positiveLoopHopfAlgebra
     obtain ⟨q, rfl⟩ := (positiveLoopPointsMulEquiv k H R).surjective g
     exact (hS R q).symm.trans mem_iff_exists_mapValue_universalLoop_eq
   -- The contraction `u(X t)` over `B[X]`.
-  obtain ⟨a, ha⟩ := hmem.mp (hrot (Polynomial B) .X _
+  obtain ⟨a, ha⟩ := hmem.mp (hrescale (Polynomial B) .X _
     (hmem.mpr ⟨Polynomial.CAlgHom, rfl⟩))
   -- Its value at `X = 0` is the constant loop of `u(0)`, which factors through `C`.
   have h0 : positiveLoopEvalZero k H B u ∈
       CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (.of k B) := by
-    rw [← hconst, ← MonoidHom.comp_apply, ← positiveLoopRotation_zero]
-    exact hrot B 0 u (hmem.mpr ⟨.id k B, by rw [PowerSeries.mapAlgHom_id, AlgHom.mapValue_id]; rfl⟩)
+    rw [← hconst, ← MonoidHom.comp_apply, ← positiveLoopRescale_zero]
+    exact hrescale B 0 u (hmem.mpr ⟨.id k B, by
+      rw [PowerSeries.mapAlgHom_id, AlgHom.mapValue_id, MonoidHom.id_apply]⟩)
   obtain ⟨θ, hθ⟩ := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
     (.of k H) J _ _).mp h0
   obtain ⟨π, hπ⟩ := hmem.mp ((hconst C _).mpr
     (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup (.of k H) J))
   have h₁ : ((Polynomial.aeval (1 : B)).restrictScalars k).comp a = AlgHom.id k B :=
     algHom_ext_universalLoop <| by
-      rw [mapValue_aeval_comp_eq_positiveLoopRotation ha, positiveLoopRotation_one,
+      rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_one,
         PowerSeries.mapAlgHom_id, AlgHom.mapValue_id]
   have h₀ : ((Polynomial.aeval (0 : B)).restrictScalars k).comp a = θ.comp π :=
     algHom_ext_universalLoop <| by
-      rw [mapValue_aeval_comp_eq_positiveLoopRotation ha, positiveLoopRotation_zero,
+      rw [mapValue_aeval_comp_eq_positiveLoopRescale ha, positiveLoopRescale_zero,
         MonoidHom.comp_apply, ← hθ, constantPositiveLoop_naturality, ← hπ,
         PowerSeries.mapAlgHom_comp, AlgHom.mapValue_comp, MonoidHom.comp_apply]
   have : ConnectedSpace (PrimeSpectrum B) :=

@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.CofilteredSystem
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.TwistedStabilizer
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
+import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 
 /-!
@@ -36,7 +37,7 @@ which is stable under `F` contains a rational point: the torsor of such a coset 
 
 * `TauCeti.FiniteField.exists_inv_mul_frobeniusPoints_eq`: Lang's theorem for a geometrically
   connected affine group over a finite field.
-* `TauCeti.FiniteField.exists_mapValue_ofId_mul_of_inv_mul_frobeniusPoints_mem`: a
+* `TauCeti.FiniteField.exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem`: a
   Frobenius-stable coset of a geometrically connected closed subgroup has a rational point.
 * `TauCeti.FiniteField.exists_inv_mul_mem_of_pointsMulEquiv`: the same result, for a group whose
   points are described by a group isomorphic to them.
@@ -60,24 +61,6 @@ universe u
 variable {k : Type u} [Field k] [Fintype k]
 
 section FiniteType
-
-/-- The Frobenius on points corresponds to the absolute Frobenius of `Spec K` under the
-identification of the points of `H` with morphisms of schemes. -/
-private theorem mapMulEquiv_frobeniusPoints {p a : ℕ} [Fact p.Prime] [CharP k p]
-    (ha : Nat.card k = p ^ a) (H : CommHopfAlgCat.{u} k) (K : Type u) [Field K] [Algebra k K]
-    (x : WithConv (H →ₐ[k] K)) :
-    Spec.mapMulEquiv (frobeniusPoints k 1 x) =
-      qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x := by
-  have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv]
-  congr 1
-  apply Over.OverMorphism.ext
-  rw [qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated]
-  refine Eq.trans ?_ (Spec_map_iterateFrobenius K a)
-  refine (OverClass.asOverHom_left _ _).trans ?_
-  congr 2
-  ext z
-  simp [iterateFrobenius_def, ← ha]
 
 /-- Lang's theorem for groups of finite type, in terms of points of the coordinate ring. -/
 private theorem exists_inv_mul_frobeniusPoints_eq_of_finiteType (H : CommHopfAlgCat.{u} k)
@@ -166,24 +149,6 @@ private def langSystem (y : WithConv (H →ₐ[k] K)) :
   obj A := {x : A.unop.val →ₐ[k] K // IsLangSolution y A.unop.property.left x}
   map {A B} f := ↾fun x ↦ ⟨_, x.property.comp_inclusion B.unop.property.left (leOfHom f.unop)⟩
 
-omit [Fintype k] in
-/-- Every finite subset of `H` lies in a finitely generated Hopf subalgebra. -/
-private theorem exists_subset_langIndex {s : Set H} (hs : s.Finite) :
-    ∃ A : {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG}, s ⊆ A.val :=
-  let ⟨A, hA, hfg, hs⟩ := CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H hs
-  ⟨⟨A, hA, hfg⟩, hs⟩
-
-omit [Fintype k] in
-/-- The finitely generated Hopf subalgebras of `H` are directed. -/
-private theorem isDirectedOrder_langIndex :
-    IsDirectedOrder {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG} := by
-  refine ⟨fun A B ↦ ?_⟩
-  obtain ⟨s, hs⟩ := A.property.right
-  obtain ⟨t, ht⟩ := B.property.right
-  obtain ⟨C, hC⟩ := exists_subset_langIndex (s.finite_toSet.union t.finite_toSet)
-  exact ⟨C, hs.symm.trans_le (Algebra.adjoin_le (Set.subset_union_left.trans hC)),
-    ht.symm.trans_le (Algebra.adjoin_le (Set.subset_union_right.trans hC))⟩
-
 /-- **Lang's theorem for affine groups.** Let `G = Spec H` be a geometrically connected affine
 group over a finite field `k`, not necessarily of finite type, and let `K` be a separably closed
 extension of `k`. Then every `y ∈ G(K)` is of the form `x⁻¹ F(x)`, where `F` is the Frobenius of
@@ -192,8 +157,9 @@ theorem exists_inv_mul_frobeniusPoints_eq [IsSepClosed K]
     (hH : geometricallyConnectedCommHopfAlgProperty k H) (y : WithConv (H →ₐ[k] K)) :
     ∃ x : WithConv (H →ₐ[k] K), x⁻¹ * frobeniusPoints k 1 x = y := by
   let J := {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG}
-  have : IsDirectedOrder J := isDirectedOrder_langIndex
-  have : Nonempty J := (exists_subset_langIndex Set.finite_empty).nonempty
+  have : Nonempty J :=
+    let ⟨A, hA, hfg, _⟩ := CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H Set.finite_empty
+    ⟨⟨A, hA, hfg⟩⟩
   have (A : Jᵒᵖ) : Nonempty ((langSystem y).obj A) :=
     nonempty_isLangSolution hH y A.unop.property.left A.unop.property.right
   have (A : Jᵒᵖ) : Finite ((langSystem y).obj A) :=
@@ -204,8 +170,9 @@ theorem exists_inv_mul_frobeniusPoints_eq [IsSepClosed K]
       (s (.op A)).val = (s (.op B)).val.comp (Subalgebra.inclusion h) :=
     congrArg Subtype.val (hs (homOfLE (show A ≤ B from h)).op).symm
   have htop : ⊤ ≤ ⨆ A : J, A.val := fun h _ ↦
-    let ⟨A, hA⟩ := exists_subset_langIndex (Set.finite_singleton h)
-    le_iSup (fun A : J ↦ A.val) A (hA rfl)
+    let ⟨A, hA, hfg, hh⟩ :=
+      CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H (Set.finite_singleton h)
+    le_iSup (fun A : J ↦ A.val) ⟨A, hA, hfg⟩ (hh rfl)
   let x : H →ₐ[k] K := (Subalgebra.iSupLift (fun A : J ↦ A.val)
     (directed_of_isDirected_le fun _ _ ↦ id) (fun A ↦ (s (.op A)).val) hcompat ⊤ htop).comp
     Subalgebra.topEquiv.symm.toAlgHom
@@ -215,17 +182,18 @@ theorem exists_inv_mul_frobeniusPoints_eq [IsSepClosed K]
       fun _ _ ↦ id) (hf := hcompat) (hT := htop) (i := A) ⟨a.val, Algebra.mem_top⟩ a.property
   -- The Lang equation can be checked on each finitely generated Hopf subalgebra.
   refine ⟨toConv x, WithConv.ext (AlgHom.ext fun h ↦ ?_)⟩
-  obtain ⟨A, hA⟩ := exists_subset_langIndex (Set.finite_singleton h)
-  let := A.property.left.hopfAlgebra
-  have hs := (s (.op A)).property
-  rw [← hx A] at hs
-  have hs' : BialgHom.mapDomain A.property.left.valBialgHom
+  obtain ⟨A, hA, hfg, hh⟩ :=
+    CommHopfAlgCat.exists_isHopfSubalgebra_fg_subset H (Set.finite_singleton h)
+  let := hA.hopfAlgebra
+  have hs := (s (.op ⟨A, hA, hfg⟩)).property
+  rw [← hx ⟨A, hA, hfg⟩] at hs
+  have hs' : BialgHom.mapDomain hA.valBialgHom
       ((toConv x)⁻¹ * frobeniusPoints k 1 (toConv x)) =
-        BialgHom.mapDomain A.property.left.valBialgHom y := by
+        BialgHom.mapDomain hA.valBialgHom y := by
     rw [map_mul, map_inv, mapDomain_frobeniusPoints_apply, BialgHom.mapDomain_apply]
     exact hs
   simp only [BialgHom.mapDomain_apply] at hs'
-  exact congr(($hs').ofConv ⟨h, hA rfl⟩)
+  exact congr(($hs').ofConv ⟨h, hh rfl⟩)
 
 end System
 
@@ -238,7 +206,7 @@ variable {H : CommHopfAlgCat.{u} k} {K : Type u} [Field K] [IsSepClosed K] [Alge
 let `K` be a separably closed extension of `k` and `F` the Frobenius. If the coset `g S(K)` of
 `g ∈ G(K)` is stable under `F`, that is, `g⁻¹ F(g) ∈ S(K)`, then it contains a `k`-rational point
 of `G`. -/
-theorem exists_mapValue_ofId_mul_of_inv_mul_frobeniusPoints_mem (I : HopfIdeal k H)
+theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : HopfIdeal k H)
     (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
     {g : WithConv (H →ₐ[k] K)}
     (hg : g⁻¹ * frobeniusPoints k 1 g ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K)) :
@@ -278,7 +246,7 @@ theorem exists_inv_mul_mem_of_pointsMulEquiv (I : HopfIdeal k H)
     (hS : ∀ q, q ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) ↔ e q ∈ S) {g : M}
     (hg : g⁻¹ * F g ∈ S) : ∃ g₀, g⁻¹ * i g₀ ∈ S := by
   obtain ⟨q, rfl⟩ := e.surjective g
-  obtain ⟨q₀, hq₀⟩ := exists_mapValue_ofId_mul_of_inv_mul_frobeniusPoints_mem I hI
+  obtain ⟨q₀, hq₀⟩ := exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem I hI
     (g := q) ((hS _).mpr (by rwa [map_mul, map_inv, frobeniusPoints_eq_mapValue, pow_one, hF]))
   exact ⟨e₀ q₀, by rw [← hi, ← map_inv, ← map_mul]; exact (hS _).mp hq₀⟩
 

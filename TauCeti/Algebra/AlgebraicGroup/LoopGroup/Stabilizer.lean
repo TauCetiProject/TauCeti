@@ -24,7 +24,7 @@ Hopf ideal of the coordinate ring of `L⁺G`.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.positiveLoopConj x R`: the homomorphism `g ↦ x⁻¹ g x` from `L⁺G(R)` to
+* `TauCeti.HopfAlgebra.positiveLoopConjInv x R`: the homomorphism `g ↦ x⁻¹ g x` from `L⁺G(R)` to
   `LG(R)`.
 * `TauCeti.HopfAlgebra.positiveLoopStabilizer x R`: the subgroup `L⁺G(R) ∩ x L⁺G(R) x⁻¹` of
   `L⁺G(R)`.
@@ -59,29 +59,29 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
 
 section Subgroup
 
-/-- **Conjugation of positive loops by a loop.** For `x ∈ LG(k)`, the homomorphism
+/-- **Conjugation of positive loops by the inverse of a loop.** For `x ∈ LG(k)`, the homomorphism
 `L⁺G(R) → LG(R)` taking `g` to `x⁻¹ g x`. -/
-noncomputable def positiveLoopConj (x : WithConv (H →ₐ[k] k⸨X⸩)) (R : Type w) [CommRing R]
+noncomputable def positiveLoopConjInv (x : WithConv (H →ₐ[k] k⸨X⸩)) (R : Type w) [CommRing R]
     [Algebra k R] : WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩) :=
   (MulAut.conj (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x)⁻¹).toMonoidHom.comp
     (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k))
 
 variable {x : WithConv (H →ₐ[k] k⸨X⸩)} {R : Type w} [CommRing R] [Algebra k R]
 
-/-- The homomorphism `positiveLoopConj x R` is `g ↦ x⁻¹ g x`. -/
-theorem positiveLoopConj_apply (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopConj x R g =
+/-- The homomorphism `positiveLoopConjInv x R` is `g ↦ x⁻¹ g x`. -/
+theorem positiveLoopConjInv_apply (g : WithConv (H →ₐ[k] R⟦X⟧)) :
+    positiveLoopConjInv x R g =
       (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x)⁻¹ *
         AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g *
           AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x := by
-  simp [positiveLoopConj]
+  simp [positiveLoopConjInv]
 
-/-- **Naturality of conjugation by a loop.** The coefficientwise image of `x⁻¹ g x` under
+/-- **Naturality of `positiveLoopConjInv`.** The coefficientwise image of `x⁻¹ g x` under
 `φ : R →ₐ[k] S` is the conjugate of the image of `g`. -/
-theorem positiveLoopConj_naturality {S : Type w'} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+theorem positiveLoopConjInv_naturality {S : Type w'} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
     (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopConj x S (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
-      AlgHom.mapValue (HahnSeries.mapAlgHom φ) (positiveLoopConj x R g) := by
+    positiveLoopConjInv x S (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
+      AlgHom.mapValue (HahnSeries.mapAlgHom φ) (positiveLoopConjInv x R g) := by
   have hx : AlgHom.mapValue (HahnSeries.mapAlgHom φ)
       (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x) =
         AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k S)) x := by
@@ -93,7 +93,7 @@ theorem positiveLoopConj_naturality {S : Type w'} [CommRing S] [Algebra k S] (φ
           (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) := by
     rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
       AlgHom.mapValue_comp, MonoidHom.comp_apply]
-  rw [positiveLoopConj_apply, positiveLoopConj_apply, map_mul, map_mul, map_inv, hx, hg]
+  rw [positiveLoopConjInv_apply, positiveLoopConjInv_apply, map_mul, map_mul, map_inv, hx, hg]
 
 variable (x R) in
 /-- **The stabilizer of a loop in `L⁺G`.** For `x ∈ LG(k)`, the subgroup `L⁺G(R) ∩ x L⁺G(R) x⁻¹` of
@@ -101,12 +101,12 @@ the positive loops `g` over `R` such that `x⁻¹ g x` is a positive loop. It is
 coset of `x` for the action of `L⁺G(R)` on `LG(R) / L⁺G(R)` by left translation. -/
 noncomputable def positiveLoopStabilizer : Subgroup (WithConv (H →ₐ[k] R⟦X⟧)) :=
   (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
-    WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range.comap (positiveLoopConj x R)
+    WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range.comap (positiveLoopConjInv x R)
 
 /-- A positive loop `g` lies in the stabilizer of `x` exactly when `x⁻¹ g x` is a positive
 loop. -/
 theorem mem_positiveLoopStabilizer {g : WithConv (H →ₐ[k] R⟦X⟧)} :
-    g ∈ positiveLoopStabilizer x R ↔ positiveLoopConj x R g ∈
+    g ∈ positiveLoopStabilizer x R ↔ positiveLoopConjInv x R g ∈
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
         WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range :=
   Iff.rfl
@@ -115,9 +115,9 @@ theorem mem_positiveLoopStabilizer {g : WithConv (H →ₐ[k] R⟦X⟧)} :
 polar part. -/
 theorem mem_positiveLoopStabilizer_iff {g : WithConv (H →ₐ[k] R⟦X⟧)} :
     g ∈ positiveLoopStabilizer x R ↔
-      ∀ h, ∀ n < 0, ((positiveLoopConj x R g).ofConv h).coeff n = 0 :=
+      ∀ h, ∀ n < 0, ((positiveLoopConjInv x R g).ofConv h).coeff n = 0 :=
   mem_positiveLoopStabilizer.trans <|
-    (iff_of_eq (congrArg (positiveLoopConj x R g ∈ MonoidHom.range ·)
+    (iff_of_eq (congrArg (positiveLoopConjInv x R g ∈ MonoidHom.range ·)
       (positiveLoopToLoop_app_hom k H (.of k R)))).symm.trans mem_range_positiveLoopToLoop_app_iff
 
 /-- The stabilizer of `x` is a subfunctor of `L⁺G`: the image of a positive loop in the stabilizer
@@ -127,7 +127,7 @@ theorem mapValue_mem_positiveLoopStabilizer {S : Type w'} [CommRing S] [Algebra 
     AlgHom.mapValue (PowerSeries.mapAlgHom φ) g ∈ positiveLoopStabilizer x S := by
   rw [mem_positiveLoopStabilizer_iff] at hg ⊢
   intro h n hn
-  rw [positiveLoopConj_naturality]
+  rw [positiveLoopConjInv_naturality]
   simp [AlgHom.mapValue_apply, hg h n hn]
 
 /-- The stabilizer of the trivial loop is all of `L⁺G`. -/
@@ -135,7 +135,7 @@ theorem mapValue_mem_positiveLoopStabilizer {S : Type w'} [CommRing S] [Algebra 
 theorem positiveLoopStabilizer_one :
     positiveLoopStabilizer (1 : WithConv (H →ₐ[k] k⸨X⸩)) R = ⊤ :=
   eq_top_iff.2 fun g _ ↦ mem_positiveLoopStabilizer.2 ⟨g, by
-    rw [positiveLoopConj_apply, map_one, inv_one, one_mul, mul_one]⟩
+    rw [positiveLoopConjInv_apply, map_one, inv_one, one_mul, mul_one]⟩
 
 end Subgroup
 
@@ -143,32 +143,20 @@ section Representability
 
 variable (x : WithConv (H →ₐ[k] k⸨X⸩))
 
-/-- The universal positive loop, with coefficients in the coordinate ring of `L⁺G`. -/
-private noncomputable def universalPositiveLoop :
-    WithConv (H →ₐ[k] (positiveLoopHopfAlgebra k H)⟦X⟧) :=
-  positiveLoopPointsMulEquiv k H _ (toConv (AlgHom.id k _))
-
-private theorem mapValue_universalPositiveLoop {R : Type w} [CommRing R] [Algebra k R]
-    (g : WithConv (positiveLoopHopfAlgebra k H →ₐ[k] R)) :
-    AlgHom.mapValue (PowerSeries.mapAlgHom g.ofConv) (universalPositiveLoop (k := k) (H := H)) =
-      positiveLoopPointsMulEquiv k H R g := by
-  rw [universalPositiveLoop, ← positiveLoopPointsMulEquiv_naturality, AlgHom.mapValue_apply]
-  simp
-
 /-- The polar coefficients of `x⁻¹ u x`, for the universal positive loop `u`, generate the ideal of
 the stabilizer of `x`. -/
 private noncomputable def polarCoefficientIdeal : Ideal (positiveLoopHopfAlgebra k H) :=
   Ideal.span {a | ∃ h : H, ∃ n < 0,
-    ((positiveLoopConj x _ universalPositiveLoop).ofConv h).coeff n = a}
+    ((positiveLoopConjInv x _ (universalPositiveLoop k H)).ofConv h).coeff n = a}
 
 private theorem mem_positiveLoopStabilizer_iff_polarCoefficientIdeal_le {R : Type w} [CommRing R]
     [Algebra k R] (g : WithConv (positiveLoopHopfAlgebra k H →ₐ[k] R)) :
     positiveLoopPointsMulEquiv k H R g ∈ positiveLoopStabilizer x R ↔
       polarCoefficientIdeal x ≤ RingHom.ker (g.ofConv : positiveLoopHopfAlgebra k H →+* R) := by
   have key (h : H) (n : ℤ) :
-      ((positiveLoopConj x R (positiveLoopPointsMulEquiv k H R g)).ofConv h).coeff n =
-        g.ofConv (((positiveLoopConj x _ universalPositiveLoop).ofConv h).coeff n) := by
-    rw [← mapValue_universalPositiveLoop, positiveLoopConj_naturality]
+      ((positiveLoopConjInv x R (positiveLoopPointsMulEquiv k H R g)).ofConv h).coeff n =
+        g.ofConv (((positiveLoopConjInv x _ (universalPositiveLoop k H)).ofConv h).coeff n) := by
+    rw [← mapValue_universalPositiveLoop, positiveLoopConjInv_naturality]
     simp [AlgHom.mapValue_apply]
   rw [mem_positiveLoopStabilizer_iff, polarCoefficientIdeal, Ideal.span_le]
   simp only [key]

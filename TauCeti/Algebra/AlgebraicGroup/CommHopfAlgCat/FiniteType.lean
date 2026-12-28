@@ -17,7 +17,9 @@ injective morphism from a finite-type commutative Hopf algebra. A finite-dimensi
 subcomodule containing the subset gives a representation; the image of its coordinate
 morphism supplies the finite-type algebra.
 
-Equivalently, every finite subset lies in a finitely generated Hopf subalgebra, and a morphism
+Equivalently, every finite subset lies in a finitely generated Hopf subalgebra. So the finitely
+generated Hopf subalgebras are directed (`CommHopfAlgCat.isDirectedOrder_isHopfSubalgebra_fg`), and
+a morphism
 of commutative Hopf algebras is approximated by morphisms between finitely generated Hopf
 subalgebras of its source and target.
 
@@ -84,6 +86,17 @@ theorem exists_isHopfSubalgebra_fg_subset (H : _root_.CommHopfAlgCat.{u} k) {s :
   refine ⟨_, Subalgebra.IsHopfSubalgebra.range i.hom, ?_, hsi⟩
   rw [← Algebra.map_top]
   exact hL.out.map _
+
+/-- The finitely generated Hopf subalgebras of a commutative Hopf algebra over a field are directed
+under inclusion. -/
+instance isDirectedOrder_isHopfSubalgebra_fg (H : _root_.CommHopfAlgCat.{u} k) :
+    IsDirectedOrder {A : Subalgebra k H // A.IsHopfSubalgebra ∧ A.FG} := by
+  refine ⟨fun ⟨A, _, s, hs⟩ ⟨B, _, t, ht⟩ ↦ ?_⟩
+  obtain ⟨C, hC, hfg, hst⟩ :=
+    exists_isHopfSubalgebra_fg_subset H (s.finite_toSet.union t.finite_toSet)
+  rw [Set.union_subset_iff] at hst
+  exact ⟨⟨C, hC, hfg⟩, hs.symm.trans_le (Algebra.adjoin_le hst.1),
+    ht.symm.trans_le (Algebra.adjoin_le hst.2)⟩
 
 /-- Finitely generated Hopf subalgebras approximate a morphism of commutative Hopf algebras:
 finite subsets `s` of the source and `t` of the target lie in finitely generated Hopf

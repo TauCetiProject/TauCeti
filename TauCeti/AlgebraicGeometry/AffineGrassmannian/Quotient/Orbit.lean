@@ -32,20 +32,20 @@ not a positive loop.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.positiveLoopPerm`: the action of `L⁺G(R)` on `Gr_G(R)`.
-* `TauCeti.HopfAlgebra.loopGrassmannianClass x`: the point over `k` of `Gr_G` defined by
-  `x ∈ LG(k)`.
-* `TauCeti.HopfAlgebra.loopGrassmannianExtend A z`: the image over `A` of a point `z` over `k`.
 * `TauCeti.HopfAlgebra.positiveLoopOrbit x`: the orbit of `x` under `L⁺G`.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.positiveLoopPerm_extend_class_eq_iff`: the stabilizer of the point defined by
   `x` is `positiveLoopStabilizer x`.
-* `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_iff`: the rational points of the orbit of `x` lift to
-  positive loops, if the stabilizer of `x` is geometrically connected.
-* `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_loopPoint_iff`: the rational points of the orbit of
-  `t^λ` lift to positive loops, for a smooth connected group.
+* `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_iff`: the points of the orbit of `x` are those which
+  become of the form `g x` over each of finitely many algebras with faithfully flat product.
+* `TauCeti.HopfAlgebra.isSheaf_positiveLoopOrbit`: the orbit is an fpqc sheaf.
+* `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_self_iff_of_geometricallyConnected`: the rational
+  points of the orbit of `x` lift to positive loops, if the stabilizer of `x` is geometrically
+  connected.
+* `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_loopPoint_self_iff`: the rational points of the orbit
+  of `t^λ` lift to positive loops, for a smooth connected group.
 
 ## References
 
@@ -57,7 +57,7 @@ not a positive loop.
 
 public section
 
-open CategoryTheory Opposite WithConv
+open CategoryTheory Opposite WithConv TauCeti.Cocharacter
 open scoped LaurentPolynomial LaurentSeries PowerSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
@@ -73,105 +73,6 @@ section Points
 
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
 
-variable (k H) in
-/-- **The action of positive loops on the loop Grassmannian.** The action of `L⁺G(R)` on `Gr_G(R)`,
-the restriction of the action of `LG(R)` by left translation, as a homomorphism to the
-permutations of `Gr_G(R)`. -/
-def positiveLoopPerm (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
-    WithConv (H →ₐ[k] A.unop.unop⟦X⟧) →* Equiv.Perm ((loopGrassmannian k H).obj.obj A) :=
-  (MulAction.toPermHom ((loopGroup k H).obj A.unop.unop) _).comp
-    ((positiveLoopToLoop k H).app A.unop.unop).hom
-
-/-- A positive loop acts through the loop it defines. -/
-theorem positiveLoopPerm_apply {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
-    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (z : (loopGrassmannian k H).obj.obj A) :
-    positiveLoopPerm k H A g z = (positiveLoopToLoop k H).app A.unop.unop g • z :=
-  (rfl)
-
-/-- The action of positive loops is natural in the coefficient algebra. -/
-theorem loopGrassmannian_map_positiveLoopPerm {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
-    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (z : (loopGrassmannian k H).obj.obj A) :
-    (loopGrassmannian k H).obj.map f (positiveLoopPerm k H A g z) =
-      positiveLoopPerm k H B (AlgHom.mapValue (PowerSeries.mapAlgHom f.unop.unop.hom) g)
-        ((loopGrassmannian k H).obj.map f z) :=
-  (congrArg _ (positiveLoopPerm_apply g z)).trans <|
-    (loopGrassmannian_map_smul k H f _ z).trans <|
-      (congrArg (· • (loopGrassmannian k H).obj.map f z)
-        (NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop g).symm).trans
-          (positiveLoopPerm_apply _ _).symm
-
-/-- The image in `Gr_G(R)` of a point of the loop Grassmannian over the base ring `k`. -/
-def loopGrassmannianExtend (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) : (loopGrassmannian k H).obj.obj A :=
-  (loopGrassmannian k H).obj.map (CommAlgCat.ofHom (Algebra.ofId k A.unop.unop)).op.op z
-
-/-- Extension of points from the base ring is natural in the coefficient algebra. -/
-@[simp]
-theorem loopGrassmannian_map_extend {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
-    (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
-    (loopGrassmannian k H).obj.map f (loopGrassmannianExtend A z) =
-      loopGrassmannianExtend B z := by
-  rw [loopGrassmannianExtend, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
-    loopGrassmannianExtend]
-  congr 3
-  exact Quiver.Hom.unop_inj (Quiver.Hom.unop_inj (CommAlgCat.hom_ext (Subsingleton.elim _ _)))
-
-/-- Extension of points from the base ring to itself is the identity. -/
-@[simp]
-theorem loopGrassmannianExtend_self (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
-    loopGrassmannianExtend (op (op (.of k k))) z = z := by
-  have h : CommAlgCat.ofHom (Algebra.ofId k k) = 𝟙 (CommAlgCat.of k k) :=
-    CommAlgCat.hom_ext (Subsingleton.elim _ _)
-  exact (congrArg (fun a : CommAlgCat.of k k ⟶ .of k k ↦
-    (loopGrassmannian k H).obj.map a.op.op z) h).trans
-      (ConcreteCategory.congr_hom ((loopGrassmannian k H).obj.map_id _) z)
-
-/-- Extension of points from the base ring is equivariant for positive loops. -/
-theorem loopGrassmannianExtend_positiveLoopPerm (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    (g : WithConv (H →ₐ[k] k⟦X⟧)) (z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))) :
-    loopGrassmannianExtend A (positiveLoopPerm k H (op (op (.of k k))) g z) =
-      positiveLoopPerm k H A
-        (AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) g)
-        (loopGrassmannianExtend A z) :=
-  loopGrassmannian_map_positiveLoopPerm (A := op (op (.of k k)))
-    (CommAlgCat.ofHom (Algebra.ofId k A.unop.unop)).op.op g z
-
-/-- **Points of the loop Grassmannian over `k` are determined by their image over a faithfully flat
-algebra.** -/
-theorem loopGrassmannianExtend_injective (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    [Module.FaithfullyFlat k A.unop.unop] :
-    Function.Injective (loopGrassmannianExtend (H := H) A) := by
-  have hsep := ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated
-    _ (CommAlgCat.generate_singleton_op_mem_fpqcTopology
-      (CommAlgCat.ofHom (Algebra.ofId k A.unop.unop))
-        (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance))
-  intro z z' h
-  refine hsep.ext fun B f hf ↦ ?_
-  obtain ⟨C, a, b, hb, rfl⟩ := hf
-  obtain ⟨⟩ := hb
-  rw [op_comp, Functor.map_comp]
-  exact congrArg ((loopGrassmannian k H).obj.map a.op) h
-
-/-- The point of the loop Grassmannian over the base ring `k` given by a loop `x ∈ LG(k)`, the class
-of `x`. -/
-def loopGrassmannianClass (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    (loopGrassmannian k H).obj.obj (op (op (.of k k))) :=
-  (loopGrassmannianProjection k H).app (op (op (.of k k))) (ULift.up x)
-
-/-- The class of a loop is its image under the projection `LG ⟶ Gr_G`. -/
-theorem loopGrassmannianClass_def (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    loopGrassmannianClass x =
-      (loopGrassmannianProjection k H).app (op (op (.of k k))) (ULift.up x) :=
-  (rfl)
-
-/-- The extension of the class of a loop `x` is the class of the image of `x`. -/
-theorem loopGrassmannianExtend_class (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    loopGrassmannianExtend A (loopGrassmannianClass x) = (loopGrassmannianProjection k H).app A
-      (ULift.up (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x)) :=
-  loopGrassmannian_map_projection_app k H
-    (CommAlgCat.ofHom (Algebra.ofId k A.unop.unop)).op.op x
-
 /-- **The stabilizer of a point of the loop Grassmannian.** Two positive loops `g`, `g'` over `R`
 take the class of `x ∈ LG(k)` to the same point exactly when `g⁻¹ g'` lies in
 `positiveLoopStabilizer x R`. -/
@@ -185,14 +86,9 @@ theorem positiveLoopPerm_extend_class_eq_iff (x : WithConv (H →ₐ[k] k⸨X⸩
   let y := AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x
   have h (g) : positiveLoopPerm k H A g (loopGrassmannianExtend A (loopGrassmannianClass x)) =
       (loopGrassmannianProjection k H).app A (ULift.up (i g * y)) := by
-    rw [loopGrassmannianExtend_class]
-    refine (positiveLoopPerm_apply g _).trans
-      ((smul_loopGrassmannianProjection_app k H A _ _).trans ?_)
-    exact congrArg (fun l : WithConv (H →ₐ[k] A.unop.unop⸨X⸩) ↦
-      (loopGrassmannianProjection k H).app A (ULift.up (l * y)))
-      (positiveLoopToLoop_app_apply k H A.unop.unop g)
-  have hy : (i g * y)⁻¹ * (i g' * y) = positiveLoopConj x A.unop.unop (g⁻¹ * g') := by
-    rw [positiveLoopConj_apply]
+    rw [loopGrassmannianExtend_class, positiveLoopPerm_projection_app]
+  have hy : (i g * y)⁻¹ * (i g' * y) = positiveLoopConjInv x A.unop.unop (g⁻¹ * g') := by
+    rw [positiveLoopConjInv_apply]
     simp only [map_mul, map_inv, mul_inv_rev, mul_assoc, i, y]
   rw [h, h, mem_positiveLoopStabilizer_iff, ← hy]
   exact (loopGrassmannianProjection_app_eq_iff k H A _ _).trans mem_range_positiveLoopToLoop_app_iff
@@ -208,6 +104,28 @@ def positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩)) : Subfunctor (loopGr
         rintro _ ⟨g, rfl⟩
         exact ⟨_, ((loopGrassmannian_map_positiveLoopPerm f g _).trans
           (congrArg _ (loopGrassmannian_map_extend f _))).symm⟩ }
+
+/-- **Membership in the orbit.** A point `z` of `Gr_G(A)` lies in the orbit of `x` exactly when
+there are finitely many `A`-algebras `B i`, with faithfully flat product, over each of which `z` is
+of the form `g x` for a positive loop `g`. -/
+theorem mem_positiveLoopOrbit_iff {x : WithConv (H →ₐ[k] k⸨X⸩)} {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+    {z : (loopGrassmannian k H).obj.obj A} :
+    z ∈ (positiveLoopOrbit x).obj A ↔
+      ∃ (n : ℕ) (B : Fin n → CommAlgCat.{u} k) (f : ∀ i, A.unop.unop ⟶ B i),
+        (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat ∧
+          ∀ i, ∃ g : WithConv (H →ₐ[k] (B i)⟦X⟧), (loopGrassmannian k H).obj.map (f i).op.op z =
+            positiveLoopPerm k H (op (op (B i))) g
+              (loopGrassmannianExtend (op (op (B i))) (loopGrassmannianClass x)) := by
+  -- By definition `z` is in the orbit if the maps along which it becomes of this form are a
+  -- covering sieve.
+  simp only [eq_comm (a := (loopGrassmannian k H).obj.map _ z)]
+  exact CommAlgCat.mem_fpqcTopology_iff
+
+/-- The orbit of `x` is a sheaf for the fpqc topology. -/
+theorem isSheaf_positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    Presieve.IsSheaf (CommAlgCat.fpqcTopology k) (positiveLoopOrbit x).toFunctor :=
+  Subfunctor.sheafify_isSheaf _
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)
 
 /-- The points `g x`, for a positive loop `g`, lie in the orbit of `x`. -/
 theorem positiveLoopPerm_extend_class_mem_positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩))
@@ -238,17 +156,13 @@ theorem exists_extend_eq_positiveLoopPerm_of_mem_positiveLoopOrbit {x : WithConv
       (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)),
       loopGrassmannianExtend A z =
         positiveLoopPerm k H A g (loopGrassmannianExtend A (loopGrassmannianClass x)) := by
-  obtain ⟨n, B, f, hff, hmem⟩ := CommAlgCat.mem_fpqcTopology_iff.mp hz
+  obtain ⟨n, B, f, hff, hmem⟩ := mem_positiveLoopOrbit_iff.mp hz
   -- One of the finitely many covering algebras is nonzero, since `k` is.
   obtain ⟨i, hi⟩ : ∃ i, Nontrivial (B i) := by
     by_contra! h
     exact not_subsingleton k hff.injective.subsingleton
   obtain ⟨g, hg⟩ := hmem i
-  refine ⟨op (op (B i)), hi, g, ?_⟩
-  have hf : CommAlgCat.ofHom (Algebra.ofId k (B i)) = f i :=
-    CommAlgCat.hom_ext (Subsingleton.elim _ _)
-  exact (congrArg (fun a : CommAlgCat.of k k ⟶ B i ↦ (loopGrassmannian k H).obj.map a.op.op z)
-    hf).trans hg.symm
+  exact ⟨op (op (B i)), hi, g, (loopGrassmannianExtend_eq_map (f i) z).trans hg⟩
 
 /-- A relation `z = g x` over a `k`-algebra `A` between points `z` and `x` of the loop Grassmannian
 over `k` persists over every `A`-algebra. -/
@@ -277,7 +191,8 @@ private theorem inv_mul_mapValue_mem_positiveLoopStabilizer {x : WithConv (H →
 `x ∈ LG(k)` with geometrically connected stabilizer, a coset of the stabilizer over a separably
 closed extension `K` of `k` which is stable under the Frobenius of `K` contains the image of a
 positive loop over `k`. -/
-theorem exists_mapValue_ofId_mem_positiveLoopStabilizer [Fintype k] {x : WithConv (H →ₐ[k] k⸨X⸩)}
+theorem exists_inv_mul_mapValue_ofId_mem_positiveLoopStabilizer [Fintype k]
+    {x : WithConv (H →ₐ[k] k⸨X⸩)}
     (hx : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal x)))
     {K : Type u} [Field K] [IsSepClosed K] [Algebra k K] {g : WithConv (H →ₐ[k] K⟦X⟧)}
@@ -305,17 +220,18 @@ private theorem exists_positiveLoopPerm_eq_of_isSepClosed [Finite k]
       z = positiveLoopPerm k H (op (op (.of k k))) g₀ (loopGrassmannianClass x) := by
   let := Fintype.ofFinite k
   -- The Frobenius `F` of `K` fixes `z` and the class of `x`, so `g⁻¹ F(g)` stabilizes the latter.
-  have hF : g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom
-      (_root_.FiniteField.frobeniusAlgHom k K)) g ∈ positiveLoopStabilizer x K :=
-    inv_mul_mapValue_mem_positiveLoopStabilizer
-      (CommAlgCat.ofHom (_root_.FiniteField.frobeniusAlgHom k K)).op.op hg
-  obtain ⟨g₀, hg₀⟩ := exists_mapValue_ofId_mem_positiveLoopStabilizer hx hF
+  have hF := inv_mul_mapValue_mem_positiveLoopStabilizer
+    (CommAlgCat.ofHom (_root_.FiniteField.frobeniusAlgHom k K)).op.op hg
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom] at hF
+  obtain ⟨g₀, hg₀⟩ := exists_inv_mul_mapValue_ofId_mem_positiveLoopStabilizer hx hF
   refine ⟨g₀, loopGrassmannianExtend_injective (op (op (.of k K))) ?_⟩
   rw [loopGrassmannianExtend_positiveLoopPerm, hg]
   exact (positiveLoopPerm_extend_class_eq_iff x (op (op (.of k K))) _ _).mpr hg₀
 
-/-- **Rational points of an orbit lift to positive loops**, for a loop with geometrically connected
-stabilizer. -/
+/-- **Descent of a relation `z = g x` to a finite field.** Let `x ∈ LG(k)` be a loop over a finite
+field `k` whose stabilizer in `L⁺G` is geometrically connected, and `z` a point of `Gr_G` over `k`.
+If the image of `z` over some nonzero `k`-algebra `A` is `g x` for some `g ∈ L⁺G(A)`, then
+`z = g₀ x` for some `g₀ ∈ L⁺G(k) = G(k⟦t⟧)`. -/
 theorem exists_positiveLoopPerm_eq_of_extend_eq [Finite k] {x : WithConv (H →ₐ[k] k⸨X⸩)}
     (hx : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal x)))
@@ -337,7 +253,8 @@ theorem exists_positiveLoopPerm_eq_of_extend_eq [Finite k] {x : WithConv (H →�
 /-- **Rational points of an orbit lift to positive loops.** Let `x ∈ LG(k)` be a loop over a finite
 field `k` whose stabilizer in `L⁺G` is geometrically connected. Then the points over `k` of the
 orbit `L⁺G · x` are the points `g x` for `g ∈ L⁺G(k) = G(k⟦t⟧)`. -/
-theorem mem_positiveLoopOrbit_iff [Finite k] {x : WithConv (H →ₐ[k] k⸨X⸩)}
+theorem mem_positiveLoopOrbit_self_iff_of_geometricallyConnected [Finite k]
+    {x : WithConv (H →ₐ[k] k⸨X⸩)}
     (hx : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal x)))
     {z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))} :
@@ -354,15 +271,15 @@ theorem mem_positiveLoopOrbit_iff [Finite k] {x : WithConv (H →ₐ[k] k⸨X⸩
 /-- **Rational points of the orbit of a coweight lift to positive loops.** Let `G = Spec H` be a
 smooth connected affine group over a finite field `k`, and let `l` be a cocharacter of `G` over `k`.
 Then the points over `k` of the orbit `L⁺G · t^l` are the points `g t^l` for `g ∈ G(k⟦t⟧)`. -/
-theorem mem_positiveLoopOrbit_loopPoint_iff [Finite k] [Algebra.Smooth k H]
+theorem mem_positiveLoopOrbit_loopPoint_self_iff [Finite k] [Algebra.Smooth k H]
     [ConnectedSpace (PrimeSpectrum H)] (l : H →ₐc[k] k[T;T⁻¹])
     {z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))} :
     z ∈ (positiveLoopOrbit (Cocharacter.loopPoint k l)).obj (op (op (.of k k))) ↔
       ∃ g : WithConv (H →ₐ[k] k⟦X⟧),
         z = positiveLoopPerm k H (op (op (.of k k))) g
           (loopGrassmannianClass (Cocharacter.loopPoint k l)) :=
-  mem_positiveLoopOrbit_iff
-    (Cocharacter.geometricallyConnected_quotient_positiveLoopStabilizerHopfIdeal_loopPoint l)
+  mem_positiveLoopOrbit_self_iff_of_geometricallyConnected <|
+    geometricallyConnectedCommHopfAlgProperty_quotient_positiveLoopStabilizerHopfIdeal_loopPoint l
 
 end Rational
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Rotation
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Rescale
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 
@@ -22,7 +22,7 @@ connected if `G` is smooth and connected over a field.
 The functions on `G` are graded by the weights of `λ` acting by conjugation, and conjugation by
 `t^(-λ)` multiplies the value of a positive loop at a function of weight `n` by `t^(-n)`. So `g` is
 in the stabilizer exactly when `t^n` divides its values on functions of weight `n`, for `n ≥ 0`.
-This condition is stable under the rotations `g(t) ↦ g(c t)`, for every scalar `c` including `0`,
+This condition is stable under the rescalings `g(t) ↦ g(c t)`, for every scalar `c` including `0`,
 which contract the stabilizer to its subgroup of constant loops. The constant loops in the
 stabilizer are the dynamic parabolic of the opposite cocharacter, which is connected.
 
@@ -32,7 +32,7 @@ stabilizer are the dynamic parabolic of the opposite cocharacter, which is conne
   by divisibility.
 * `TauCeti.Cocharacter.constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff`: the constant
   loops in the stabilizer are the points of a dynamic parabolic.
-* `TauCeti.Cocharacter.geometricallyConnected_quotient_positiveLoopStabilizerHopfIdeal_loopPoint`:
+* `geometricallyConnectedCommHopfAlgProperty_quotient_positiveLoopStabilizerHopfIdeal_loopPoint`:
   the stabilizer is geometrically connected.
 
 ## References
@@ -60,37 +60,37 @@ section CommRing
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   {R : Type w} [CommRing R] [Algebra k R] (l : H →ₐc[k] k[T;T⁻¹])
 
-/-- Conjugating a positive loop by `t^λ` is specializing the universal conjugate
-`λ(T) g λ(T)⁻¹` at `T = t⁻¹`. -/
-theorem positiveLoopConj_loopPoint (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopConj (loopPoint k l) R g =
+/-- The conjugate `t^(-λ) g t^λ` of a positive loop `g` is the specialization of the universal
+conjugate `λ(T) g λ(T)⁻¹` at `T = t⁻¹`. -/
+theorem positiveLoopConjInv_loopPoint (g : WithConv (H →ₐ[k] R⟦X⟧)) :
+    positiveLoopConjInv (loopPoint k l) R g =
       AlgHom.mapValue ((laurentEval (R := R⸨X⸩) LaurentSeries.unitX⁻¹).restrictScalars k)
         (conjugate R⸨X⸩ l (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)) := by
-  rw [positiveLoopConj_apply, mapValue_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
+  rw [positiveLoopConjInv_apply, mapValue_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
     loopPoint_def, map_inv, inv_inv]
 
 /-- On a function `h` of weight `n` for the conjugation action of `λ`, the value of `t^(-λ) g t^λ`
 is `t ^ (-n) g(h)`. -/
-theorem ofConv_positiveLoopConj_loopPoint_conjugationCoeff (g : WithConv (H →ₐ[k] R⟦X⟧)) (n : ℤ)
-    (h : H) :
-    (positiveLoopConj (loopPoint k l) R g).ofConv (conjugationCoeff l n h) =
+theorem ofConv_positiveLoopConjInv_loopPoint_conjugationCoeff (g : WithConv (H →ₐ[k] R⟦X⟧))
+    (n : ℤ) (h : H) :
+    (positiveLoopConjInv (loopPoint k l) R g).ofConv (conjugationCoeff l n h) =
       HahnSeries.ofPowerSeries ℤ R (g.ofConv (conjugationCoeff l n h)) *
         HahnSeries.single (-n) 1 := by
-  rw [positiveLoopConj_loopPoint, conjugationCoeff_apply, AlgHom.mapValue_apply, ofConv_toConv,
+  rw [positiveLoopConjInv_loopPoint, conjugationCoeff_apply, AlgHom.mapValue_apply, ofConv_toConv,
     AlgHom.comp_apply, conjugate_ofConv_coeff_conjugationAlgHom, AlgHom.restrictScalars_apply,
     map_mul, laurentEval_T, inv_zpow', LaurentSeries.val_unitX_zpow]
   simp [AlgHom.mapValue_apply]
 
 /-- **The stabilizer of `t^λ`.** A positive loop `g` lies in `L⁺G(R) ∩ t^λ L⁺G(R) t^(-λ)` exactly
 when `t ^ n` divides its values on the functions of weight `n` for the conjugation action of `λ`,
-for all `n`. For `n = 0` there is no condition. -/
+for all `n ≥ 0`. The functions of weight `n ≤ 0` impose no condition. -/
 theorem mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R⟦X⟧)} :
     g ∈ positiveLoopStabilizer (loopPoint k l) R ↔
       ∀ (n : ℕ) (h : H), X ^ n ∣ g.ofConv (conjugationCoeff l n h) := by
   have key (n : ℤ) (h : H) (m : ℤ) :
-      ((positiveLoopConj (loopPoint k l) R g).ofConv (conjugationCoeff l n h)).coeff m =
+      ((positiveLoopConjInv (loopPoint k l) R g).ofConv (conjugationCoeff l n h)).coeff m =
         (HahnSeries.ofPowerSeries ℤ R (g.ofConv (conjugationCoeff l n h))).coeff (m + n) := by
-    rw [ofConv_positiveLoopConj_loopPoint_conjugationCoeff]
+    rw [ofConv_positiveLoopConjInv_loopPoint_conjugationCoeff]
     simpa using HahnSeries.coeff_mul_single_add (r := (1 : R))
       (x := HahnSeries.ofPowerSeries ℤ R (g.ofConv (conjugationCoeff l n h))) (a := m + n) (b := -n)
   rw [mem_positiveLoopStabilizer_iff]
@@ -103,8 +103,8 @@ theorem mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R⟦
   · intro hg h m hm
     -- `h` is the sum of its components of the various weights.
     have hsum : h = (conjugationAlgHom l h).coeff.sum fun n _ ↦ conjugationCoeff l n h := by
-      simpa only [conjugationCoeff_apply] using (sum_coeff_conjugationAlgHom l h).symm.trans
-        (Finsupp.sum_congr fun _ _ ↦ rfl)
+      exact (sum_coeff_conjugationAlgHom l h).symm.trans
+        (Finsupp.sum_congr fun n _ ↦ (conjugationCoeff_apply l n h).symm)
     rw [hsum, Finsupp.sum, map_sum, HahnSeries.coeff_sum]
     refine Finset.sum_eq_zero fun n _ ↦ ?_
     rw [key, PowerSeries.coeff_coe]
@@ -113,16 +113,16 @@ theorem mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R⟦
     obtain ⟨n, rfl⟩ : ∃ n' : ℕ, n = n' := ⟨n.toNat, by omega⟩
     exact X_pow_dvd_iff.mp (hg n h) _ (by omega)
 
-/-- The stabilizer of `t^λ` in `L⁺G` is stable under the rotations `g(t) ↦ g(c t)`. -/
-theorem positiveLoopRotation_mem_positiveLoopStabilizer_loopPoint (c : R)
+/-- The stabilizer of `t^λ` in `L⁺G` is stable under the rescalings `g(t) ↦ g(c t)`. -/
+theorem positiveLoopRescale_mem_positiveLoopStabilizer_loopPoint (c : R)
     {g : WithConv (H →ₐ[k] R⟦X⟧)} (hg : g ∈ positiveLoopStabilizer (loopPoint k l) R) :
-    positiveLoopRotation k H R c g ∈ positiveLoopStabilizer (loopPoint k l) R := by
+    positiveLoopRescale k H R c g ∈ positiveLoopStabilizer (loopPoint k l) R := by
   rw [mem_positiveLoopStabilizer_loopPoint_iff] at hg ⊢
   intro n h
   have := hg n h
   rw [X_pow_dvd_iff] at this ⊢
   intro m hm
-  rw [ofConv_positiveLoopRotation_apply, coeff_rescale, this m hm, mul_zero]
+  rw [ofConv_positiveLoopRescale_apply, coeff_rescale, this m hm, mul_zero]
 
 /-- The constant loops in the stabilizer of `t^λ` are the points of the dynamic parabolic of the
 opposite cocharacter `-λ`. -/
@@ -153,7 +153,7 @@ variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
 
 /-- **The stabilizer of `t^λ` in `L⁺G` is geometrically connected**, for a smooth connected affine
 group `G = Spec H` over a field `k` and a cocharacter `λ` of `G`. -/
-theorem geometricallyConnected_quotient_positiveLoopStabilizerHopfIdeal_loopPoint
+theorem geometricallyConnectedCommHopfAlgProperty_quotient_positiveLoopStabilizerHopfIdeal_loopPoint
     [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] (l : H →ₐc[k] k[T;T⁻¹]) :
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal (loopPoint k l))) := by
@@ -161,11 +161,11 @@ theorem geometricallyConnected_quotient_positiveLoopStabilizerHopfIdeal_loopPoin
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) :=
     (BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
       l.oppositeCocharacter).connectedSpace
-  refine geometricallyConnected_quotient_positiveLoopHopfAlgebra _
+  refine geometricallyConnectedCommHopfAlgProperty_quotient_of_positiveLoopRescale_mem _
     (parabolicDefiningHopfIdeal l.oppositeCocharacter)
     (fun R _ _ ↦ positiveLoopStabilizer (loopPoint k l) R) (fun R _ _ g ↦
       mem_quotientPointsSubgroup_positiveLoopStabilizerHopfIdeal_iff _ g)
-    (fun R _ _ c g hg ↦ positiveLoopRotation_mem_positiveLoopStabilizer_loopPoint l c hg)
+    (fun R _ _ c g hg ↦ positiveLoopRescale_mem_positiveLoopStabilizer_loopPoint l c hg)
     fun R _ _ g ↦ ?_
   rw [constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal]
