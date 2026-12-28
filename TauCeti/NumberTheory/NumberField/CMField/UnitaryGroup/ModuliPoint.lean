@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMType.SolutionLattice
 
 /-!
 # Signed frames, moduli points and their isomorphisms at a level
@@ -267,19 +268,6 @@ structure IsLevelIso (z : GL n E) (a b : ModuliPoint Φ φ₀ n ι) : Prop where
 
 variable {K a b c}
 
-omit [IsCMField E] in
-/-- If `x'⁻¹ z x ∈ GL_n(Ô)`, then `z` carries the image of `Eⁿ ∩ x Ôⁿ` into that of
-`Eⁿ ∩ x' Ôⁿ`. -/
-private theorem matrixAction_mem_map_frameLattice {x x' : GL n 𝔸ᶠ[E]} {z : GL n E}
-    (hz : x'⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x ∈
-      (integralGL E n).range)
-    {P : Φ → n → ℂ} (hP : P ∈ x.frameLattice.toAddSubgroup.map Φ.vecEmbedding) :
-    Φ.matrixAction z P ∈ x'.frameLattice.toAddSubgroup.map Φ.vecEmbedding := by
-  obtain ⟨y, hy, rfl⟩ := hP
-  refine ⟨(z : Matrix n n E) *ᵥ y, GeneralLinearGroup.mulVec_mem_frameLattice (fun i j ↦ ?_) hy,
-    (Φ.matrixAction_vecEmbedding _ _).symm⟩
-  simpa using (mem_range_integralGL_iff.1 hz).1 i j
-
 /-- Every moduli point is isomorphic to itself at every level, through `z = 1`. -/
 theorem IsLevelIso.refl (K : Subgroup (GL n 𝔸ᶠ[E])) (a : ModuliPoint Φ φ₀ n ι) :
     IsLevelIso K 1 a a where
@@ -300,7 +288,9 @@ theorem IsLevelIso.symm (hK : K ≤ (integralGL E n).range) {z : GL n E} (h : Is
         -Φ.matrixAction ↑z⁻¹ (Φ.matrixAction z (a.markedPoint i) - b.markedPoint i) := by
       rw [map_sub, Matrix.coe_units_inv, CMType.matrixAction_inv_matrixAction, neg_sub]
     rw [e]
-    exact neg_mem (matrixAction_mem_map_frameLattice (hK hk) (h.sub_mem i))
+    exact neg_mem (CMType.matrixAction_mem_map_frameLattice
+      (fun j k ↦ by simpa [-map_inv, -Matrix.coe_units_inv] using
+        (mem_range_integralGL_iff.1 (hK hk)).1 j k) (h.sub_mem i))
 
 /-- At a level `K ⊆ GL_n(Ô)`, isomorphisms `a ≅_K b` and `b ≅_K c` compose to an isomorphism
 `a ≅_K c`. -/
@@ -315,8 +305,9 @@ theorem IsLevelIso.trans (hK : K ≤ (integralGL E n).range) {z z' : GL n E}
           (Φ.matrixAction z' (b.markedPoint i) - c.markedPoint i) := by
       rw [Units.val_mul, CMType.matrixAction_mul_apply, map_sub, sub_add_sub_cancel]
     rw [e]
-    exact add_mem (matrixAction_mem_map_frameLattice (hK h'.mem_level) (h.sub_mem i))
-      (h'.sub_mem i)
+    exact add_mem (CMType.matrixAction_mem_map_frameLattice
+      (fun j k ↦ by simpa using (mem_range_integralGL_iff.1 (hK h'.mem_level)).1 j k)
+        (h.sub_mem i)) (h'.sub_mem i)
 
 /-- **Isomorphism at a level is an equivalence relation** on moduli points, for a level
 `K ⊆ GL_n(Ô)`. -/
