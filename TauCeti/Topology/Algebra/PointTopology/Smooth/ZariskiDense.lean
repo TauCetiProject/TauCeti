@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Smooth.Locus
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.RingTheory.Unramified.LocalStructure
 import Mathlib.Topology.Algebra.Module.PerfectSpace
-import TauCeti.RingTheory.Localization.AlgHom
 import TauCeti.RingTheory.QuasiFinite.Basic
 import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Basic
@@ -64,14 +63,9 @@ theorem eq_zero_of_eventually_apply_eq_zero {x : A →ₐ[k] K}
   have hk := FaithfulSMul.algebraMap_injective k K
   have : IsDomain k := hk.isDomain
   -- `x` extends to a localization `A[1/g]` with étale coordinates, which contains `A`
-  obtain ⟨g, hg, n, _, _, _⟩ := Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := k)
-    (p := RingHom.ker (x : A →+* K))
-  have hg0 : g ≠ 0 := fun h ↦ hg (h ▸ zero_mem _)
+  obtain ⟨g, n, _, _, _, y, hg, rfl, hy⟩ := x.exists_isStandardEtale_nhds_le_map
+  have hg0 : g ≠ 0 := fun h ↦ hg ((congrArg _ h).trans (map_zero _))
   have : IsDomain (Localization.Away g) := Localization.Away.isDomain hg0
-  obtain ⟨y, rfl⟩ : x ∈ Set.range fun y : Localization.Away g →ₐ[k] K ↦
-      y.comp (IsScalarTower.toAlgHom k A (Localization.Away g)) := by
-    rw [IsLocalization.Away.range_comp_toAlgHom g]
-    exact isUnit_iff_ne_zero.2 hg
   refine IsLocalization.injective (Localization.Away g)
     (powers_le_nonZeroDivisors_of_noZeroDivisors hg0) ?_
   rw [map_zero]
@@ -80,16 +74,15 @@ theorem eq_zero_of_eventually_apply_eq_zero {x : A →ₐ[k] K}
   obtain ⟨p, hp, hdvd⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := MvPolynomial (Fin n) k)
     (algebraMap A (Localization.Away g) f)).exists_ne_zero_dvd (mem_nonZeroDivisors_of_ne_zero hf0)
   -- the coordinates of the points near `y` fill a neighbourhood in `Kⁿ`, on which `p` vanishes
-  let φ := IsScalarTower.toAlgHom k (MvPolynomial (Fin n) k) (Localization.Away g)
-  let e := mvPolynomialHomeomorph k K (Fin n)
-  have hpv : ∀ᶠ v in 𝓝 (e (y.comp φ)), MvPolynomial.eval v (p.map (algebraMap k K)) = 0 := by
-    refine (e.isOpenMap.comp (φ.isOpenMap_comap_of_smooth
-      (RingHom.smooth_algebraMap.2 inferInstance))).nhds_le y (eventually_map.2 ?_)
+  have hpv : ∀ᶠ v in 𝓝 fun i ↦ y (algebraMap (MvPolynomial (Fin n) k) _ (.X i)),
+      MvPolynomial.eval v (p.map (algebraMap k K)) = 0 := by
+    refine hy (eventually_map.2 ?_)
     filter_upwards [((continuous_comap _).tendsto y).eventually hf] with z hz
     have hzf : z (algebraMap A (Localization.Away g) f) = 0 := by simpa using hz
-    rw [Function.comp_apply, MvPolynomial.eval_map, ← MvPolynomial.aeval_def,
-      ← mvPolynomialHomeomorph_symm_apply, e.symm_apply_apply]
-    simpa [φ, hzf] using map_dvd z hdvd
+    have hzp := DFunLike.congr_fun (MvPolynomial.aeval_unique
+      (z.comp (IsScalarTower.toAlgHom k (MvPolynomial (Fin n) k) (Localization.Away g)))) p
+    rw [MvPolynomial.eval_map, ← MvPolynomial.aeval_def]
+    exact hzp.symm.trans (by simpa [hzf] using map_dvd z hdvd)
   exact hp (MvPolynomial.map_injective _ hk
     ((MvPolynomial.eq_C_of_eventually_eval_eq hpv).trans (by simp)))
 

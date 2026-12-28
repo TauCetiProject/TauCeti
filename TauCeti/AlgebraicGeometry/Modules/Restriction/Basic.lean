@@ -54,8 +54,7 @@ morphism is killed by the unit exactly when its restriction vanishes
 (`AlgebraicGeometry.Scheme.Modules.comp_restrictAdjunction_unit_app_eq_zero_iff`). Restriction
 along an isomorphism of schemes reflects isomorphisms, a morphism that is an isomorphism over an
 open is one over every smaller open and, along an open immersion, exactly when it is one over the
-image, a submodule containing one that is everything over an open is everything over it, and
-restriction to the slice site over an open preserves epimorphisms.
+image, and a submodule containing one that is everything over an open is everything over it.
 
 The adjunction is Mathlib's `SheafOfModules.PullbackConstruction.adjunction`; the underlying
 presheaf right adjoint is supplied by `TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom`.

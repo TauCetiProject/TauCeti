@@ -442,6 +442,20 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
       Nat.cast_succ, ← add_assoc]
     ring
 
+/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
+is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
+theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
+    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
+  apply inv_injective
+  rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
+
+/-- The downward Gamma recurrence `Γ(c) = (c - n)ₙ Γ(c - n)` holds whenever `(c - n)ₙ ≠ 0`,
+including at the poles of `Γ(c)`. -/
+theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ}
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) :
+    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
+  rw [Gamma_eq_Gamma_add_div_ascPochhammer n (c - n), sub_add_cancel, mul_div_cancel₀ _ hc]
+
 /-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
 theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
     (ascPochhammer ℂ k).eval (-s) / Gamma (s + 1) = (-1) ^ k / Gamma (s - k + 1) := by

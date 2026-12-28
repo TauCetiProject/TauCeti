@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.Codiscrete
+import TauCeti.Topology.UniformSpace.UniformConvergence.Congr
 
 /-!
 # Removal of finite-energy punctures of a Floer cylinder in a closed manifold
@@ -36,11 +37,13 @@ have no accumulation point. So the punctures are removed by
 extension has period one in `t` because it is continuous and the translates of `Z` have a dense
 complement.
 
-For the levels the data are cylindrical, a Hamiltonian perturbation `H_t dt` and structures `J_t`
-of period one, and the statement for them is
+For the levels the data are cylindrical, a Hamiltonian perturbation `H_t dt` and structures `J_t` of
+period one, and the statement for them is
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical`. The
 finite set `Z` lies in a band `|s| ≤ a`, so the extension agrees with `v` on whole circles far out
-on both ends of the cylinder, and has the same limits there.
+on both ends of the cylinder, and has the same limits there. When `v` is the limit of a sequence of
+maps off the translates of `Z`, the extension is again their limit there
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiff_level_of_finite_energy_cylindrical`).
 
 ## References
 
@@ -179,5 +182,57 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical
     exact hwv (ha (s, t) hs)
   · filter_upwards [tendsto_abs_atTop_atTop.eventually_gt_atTop a] with s hs t
     exact hwv (ha (s, t) hs)
+
+/-- **Levels extend over their bubbling points.** Let `ω`, `H` and `J` be as in
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical`. Let
+`v` be a Floer cylinder off the translates `Z + (0, k)` of a finite set `Z`, of finite energy over
+the strip, which is the locally uniform limit there of maps `u i`, measured through a map `e` into a
+uniform space, and whose loops converge at both ends, pointwise in `M` and uniformly after `e`. Then
+there is a `C^n` solution `w` on the whole plane, of period one in `t`, which is still the limit of
+the `u i` off the translates of `Z` and has the same limits at both ends. Its energy over the strip
+is that of `v`, and its energy over every disc is that of `v` over the punctured disc, so the masses
+at the points of `Z` are unchanged. -/
+theorem IsNondegenerate.exists_contMDiff_level_of_finite_energy_cylindrical
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {n : ℕ∞} (hn : 3 ≤ n)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H)) (hHp : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
+    (hper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hfl : ∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v)
+      (univ ×ˢ Ico 0 1))
+    {ι F : Type*} [UniformSpace F] {e : M → F} {l : Filter ι} {u : ι → ℝ × ℝ → M}
+    (hconv : TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ v) l
+      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}) {γs γe : ℝ → M}
+    (hbot : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γs) atBot)
+    (hbot' : ∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (γs t)))
+    (htop : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γe) atTop)
+    (htop' : ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (γe t))) :
+    ∃ w : ℝ × ℝ → M, ContMDiff 𝓘(ℝ, ℝ × ℝ) I n w ∧ (∀ s t, w (s, t + 1) = w (s, t)) ∧
+      TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ w) l
+        {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (w y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) w y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) w) (univ ×ˢ Ico 0 1) ∧
+      ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) w y =
+        ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y ∧
+      (∀ z r, ∫ y in ball z r \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y =
+        ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) w y) ∧
+      TendstoUniformly (fun s t ↦ e (w (s, t))) (e ∘ γs) atBot ∧
+      (∀ t, Tendsto (fun s ↦ w (s, t)) atBot (𝓝 (γs t))) ∧
+      TendstoUniformly (fun s t ↦ e (w (s, t))) (e ∘ γe) atTop ∧
+      ∀ t, Tendsto (fun s ↦ w (s, t)) atTop (𝓝 (γe t)) := by
+  obtain ⟨w, hwv, hwC, hwper, hwfl, hwint, hwE, hwball, hwbot, hwtop⟩ :=
+    hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical hn hH hHp hJ hJt hv hper hfl hint
+  obtain ⟨hbotw, hbotw'⟩ := hbot.comp_and_tendsto_congr hbot' hwbot
+  obtain ⟨htopw, htopw'⟩ := htop.comp_and_tendsto_congr htop' hwtop
+  exact ⟨w, hwC, hwper, hconv.congr_right fun y hy ↦ congrArg e (hwv hy).symm, hwfl, hwint, hwE,
+    hwball, hbotw, hbotw', htopw, htopw'⟩
 
 end TauCeti.SmoothTwoForm

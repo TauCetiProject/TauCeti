@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Analysis.Normed.MulAction
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -34,6 +34,12 @@ In particular, `e * h → h` extends to `e * x → x` for every `x ∈ closure (
 (`TauCeti.tendsto_mul_right_of_mem_closure_range_mul_left` and
 `TauCeti.tendsto_mul_left_of_mem_closure_range_mul_right`); for a strictly positive element `h`
 of a C⋆-algebra these closures are the whole algebra.
+
+A positive norm lower bound makes left multiplication antilipschitz
+(`TauCeti.antilipschitzWith_mul_left_of_bound`). On a complete normed ring this gives a closed
+embedding (`TauCeti.isClosedEmbedding_mul_left_of_bound`). The corresponding right multiplication
+results are `TauCeti.antilipschitzWith_mul_right_of_bound` and
+`TauCeti.isClosedEmbedding_mul_right_of_bound`.
 -/
 
 public section
@@ -125,5 +131,33 @@ theorem tendsto_commutator_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : 
   tendsto_of_mem_closure_of_lipschitzWith
     (eventually_lipschitzWith_commutator_left hnorm)
     continuousWithinAt_const hcomm ha
+
+/-- A positive lower bound for left multiplication gives the reciprocal distance bound. -/
+theorem antilipschitzWith_mul_left_of_bound {ξ : A} {c : ℝ} (hc : 0 < c)
+    (h : ∀ a, c * ‖a‖ ≤ ‖ξ * a‖) :
+    AntilipschitzWith ⟨c⁻¹, inv_nonneg.mpr hc.le⟩ (ξ * ·) :=
+  AddMonoidHomClass.antilipschitz_of_bound (AddMonoidHom.mulLeft ξ)
+    fun a ↦ (le_inv_mul_iff₀ hc).mpr (h a)
+
+/-- A positive norm lower bound makes left multiplication a closed embedding. -/
+theorem isClosedEmbedding_mul_left_of_bound {R : Type*} [NonUnitalNormedRing R] [CompleteSpace R]
+    {ξ : R} {c : ℝ} (hc : 0 < c) (h : ∀ a, c * ‖a‖ ≤ ‖ξ * a‖) :
+    IsClosedEmbedding (ξ * ·) :=
+  (antilipschitzWith_mul_left_of_bound hc h).isClosedEmbedding
+    (lipschitzWith_mul_left ξ).uniformContinuous
+
+/-- A positive lower bound for right multiplication gives the reciprocal distance bound. -/
+theorem antilipschitzWith_mul_right_of_bound {ξ : A} {c : ℝ} (hc : 0 < c)
+    (h : ∀ a, c * ‖a‖ ≤ ‖a * ξ‖) :
+    AntilipschitzWith ⟨c⁻¹, inv_nonneg.mpr hc.le⟩ (· * ξ) :=
+  AddMonoidHomClass.antilipschitz_of_bound (AddMonoidHom.mulRight ξ)
+    fun a ↦ (le_inv_mul_iff₀ hc).mpr (h a)
+
+/-- A positive norm lower bound makes right multiplication a closed embedding. -/
+theorem isClosedEmbedding_mul_right_of_bound {R : Type*} [NonUnitalNormedRing R] [CompleteSpace R]
+    {ξ : R} {c : ℝ} (hc : 0 < c) (h : ∀ a, c * ‖a‖ ≤ ‖a * ξ‖) :
+    IsClosedEmbedding (· * ξ) :=
+  (antilipschitzWith_mul_right_of_bound hc h).isClosedEmbedding
+    (lipschitzWith_mul_right ξ).uniformContinuous
 
 end TauCeti

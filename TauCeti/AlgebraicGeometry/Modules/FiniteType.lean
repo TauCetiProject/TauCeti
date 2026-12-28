@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
-import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Quotients, images, and tensor products of modules of finite type

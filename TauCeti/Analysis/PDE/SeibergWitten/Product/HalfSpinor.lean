@@ -10,29 +10,35 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction.Volume
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.Riemannian.L2Form.Interior
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Energy.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Determinant
 
 /-!
-# Unperturbed Seiberg–Witten solutions along a parallel unit vector field
+# Seiberg–Witten solutions along a parallel unit vector field
 
 Let `X` be an oriented Riemannian four-manifold with a parallel unit vector field `T`, `s` a smooth
 `Spinᶜ` structure on `TX` with half-spinor bundles `W⁺` and `W⁻`, and `A` a connection form on the
 determinant circle bundle of `s`, with curvature `F_A = i F`. The Levi-Civita connection and `A`
 give the `Spinᶜ` connection `∇_A` on `W⁺` and the Dirac operator `D_A⁺ : Γ(W⁺) → Γ(W⁻)`. This file
-proves that a compactly supported smooth solution `(A, ψ)` of the unperturbed Seiberg–Witten
-equations
+proves that a compactly supported smooth solution `(A, ψ)` of the Seiberg–Witten equations with
+perturbation `η`,
 
-`D_A⁺ ψ = 0`, `F⁺ = q(ψ)`
+`D_A⁺ ψ = 0`, `F⁺ = q(ψ) + η`,
 
 satisfies
 
-`2 ∫ ‖∇_{A, T} ψ‖² dV + ∫ |ι_T F|² dV + (1 / 2) ∫_X F ∧ F = 0`
+`2 ∫ ‖∇_{A, T} ψ‖² dV + ∫ |ι_T F|² dV + (1 / 2) ∫_X F ∧ F = 2 ∫_X ⟨T♭ ∧ ι_T F, η⟩ vol`
 
-(`TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`). So if
-`∫_X F ∧ F ≥ 0`, then `ι_T F = 0` and `∫_X F ∧ F = 0`
-(`TauCeti.SpinCStructure.`
-`interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero`).
+(`TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul`). Suppose that
+`∫_X F ∧ F ≥ 0`.
+
+* If `η = 0`, then `ι_T F = 0` and `∫_X F ∧ F = 0`.
+* If `η` is compactly supported, then `∫ |ι_T F|² ≤ 4 ∫ |η|²`, so
+  `(∫_X F ∧ α)² ≤ 16 ∫ |η|² * ∫ |α⁺|²` for every compactly supported two-form `α` with `ι_T α = 0`.
+  When `∫_X F ∧ α` is a nonzero topological constant, this excludes solutions for small `η`.
 
 **The proof.** On the spinor bundle of a `Spinᶜ` structure a parallel field has
 `R(T, v) ψ = (F(T, v) / 2) i ψ`, since the Riemannian part of the curvature vanishes along `T`
@@ -41,8 +47,9 @@ One integration by parts for the chiral Dirac operators turns `D_A⁺ ψ = 0` in
 
 `2 ∫ ‖∇_{A, T} ψ‖² dV = -∫ Re⟪ψ, c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) ψ⟫ dV`,
 
-and the curvature equation turns the right side into `-2 ∫ ∑ᵢ F(T, eᵢ) ⟨T♭ ∧ eᵢ♭, F⁺⟩ dV`, which is
-`-∫ |ι_T F|² dV - (1 / 2) ∫_X F ∧ F`.
+and the curvature equation turns the right side into `-2 ∫ ∑ᵢ F(T, eᵢ) ⟨T♭ ∧ eᵢ♭, F⁺ - η⟩ dV`,
+which is `-∫ |ι_T F|² dV - (1 / 2) ∫_X F ∧ F + 2 ∫_X ⟨T♭ ∧ ι_T F, η⟩ vol`. The estimates follow by
+Cauchy–Schwarz.
 
 The self-dual part `F⁺` is taken for any orientation `oX` of `X`. The bundle `W⁺` and the quadratic
 form `q` depend on an orientation `o` of the four-dimensional model space `V` of the Clifford
@@ -55,11 +62,18 @@ orientations to agree.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`: the integral
-  identity of a solution.
+* `TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul`: the integral
+  identity of a solution, and
+  `TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_zero`, the case
+  `η = 0`.
 * `TauCeti.SpinCStructure.`
   `interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero`: if
-  `∫_X F ∧ F ≥ 0`, the curvature of a solution has no component along `T`, and `∫_X F ∧ F = 0`.
+  `η = 0` and `∫_X F ∧ F ≥ 0`, the curvature of a solution has no component along `T`, and
+  `∫_X F ∧ F = 0`.
+* `TauCeti.SpinCStructure.integralTopForm_inner_interior_le_of_halfSpinorDiracOperator_eq_zero`: the
+  bound for the component of the curvature along `T` by the perturbation.
+* `TauCeti.SpinCStructure.sq_integralTopForm_wedge_le_of_halfSpinorDiracOperator_eq_zero`: the lower
+  bound for the perturbation.
 
 ## References
 
@@ -154,7 +168,7 @@ private theorem two_mul_integral_norm_covariantDerivative_sq_eq (hA' : IsConnect
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
     (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
   have hcomp := s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b)
-    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC hA'
+    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC
   rw [spinorCovariantDerivative_def] at hcomp
   rw [hcomp.two_mul_integral_norm_covariantDerivative_sq_eq_neg_integral_curvatureTensor_of_prod
     (c₁ := s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm) (c₂ := s.cliffordMulL o hQ b ρ hρ rfl)
@@ -173,6 +187,64 @@ private theorem two_mul_integral_norm_covariantDerivative_sq_eq (hA' : IsConnect
   rw [s.curvatureTensor_halfSpinorBundle_eq_circleCurvature_smul_of_cov_eq_zero hs hA' isOpen_univ
       (Set.mem_univ x) hT.contMDiffOn (fun y _ ↦ hTpar y), _root_.map_smul, _root_.map_smul,
     real_inner_smul_right, hre, cliffordMulL_apply_apply, cliffordMulL_apply_apply]
+
+/-- **The integral identity of a Seiberg–Witten solution along a parallel unit field.** Let `X`
+be an oriented Riemannian four-manifold without boundary, `T` a parallel unit vector field, `s` a
+smooth `Spinᶜ` structure on `TX` and `A'` a connection form on its determinant circle bundle with
+compactly supported curvature `F_{A'} = i F`. If a compactly supported smooth positive half-spinor
+`ψ` and a two-form `η` satisfy `D_A⁺ ψ = 0` and `F⁺ = q(ψ) + η`, then
+
+`2 ∫ ‖∇_{A, T} ψ‖² dV + (∫ |ι_T F|² dV + (∫_X F ∧ F) / 2) = 2 ∫_X ⟨T♭ ∧ ι_T F, η⟩ vol`.
+
+The perturbation enters the right side only, and without derivatives. -/
+theorem two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul (hA' : IsConnectionForm A')
+    {T : Π x : B, TangentSpace IB x} (hT : CMDiff ∞ (T% T))
+    (hTpar : ∀ x, leviCivitaConnection IB B T x = 0) (hT1 : ∀ x, ‖T x‖ = 1)
+    (oX : Manifold.Orientation IB B (Fin (2 + 2)))
+    (hFc : hA'.circleCurvature ∈ compactlySupportedForms IB B 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)))
+    (hψc : IsCompact (closure {x | ψ x ≠ 0}))
+    (hD : ∀ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B) rfl
+      (isMetricCompatible_leviCivitaConnection IB) ψ x = 0)
+    {η : SmoothForm IB B ℝ 2}
+    (hF : ∀ x, (SmoothForm.selfDualPart oX hA'.circleCurvature).val x =
+      alternatingFormEquiv (TangentSpace IB x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) +
+        η.val x) :
+    2 * ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B +
+      (∫ x, alternatingFormInner (TangentSpace IB x) 1
+          (RoughForm.interior T hA'.circleCurvature.val x)
+          (RoughForm.interior T hA'.circleCurvature.val x) ∂riemannianVolume IB B +
+        integralTopForm oX (RoughForm.wedge hA'.circleCurvature.val hA'.circleCurvature.val) / 2) =
+      2 * integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 2
+        ((RoughForm.wedge (fun x ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB x) ℝ 0
+          (innerSL ℝ (T x))) (RoughForm.interior T hA'.circleCurvature.val)) x) (η.val x) •
+            riemannianVolumeForm oX x) := by
+  let e (x : B) : OrthonormalBasis (Fin (finrank ℝ EB)) ℝ (TangentSpace IB x) :=
+    stdOrthonormalBasis ℝ (TangentSpace IB x)
+  -- `ℓ(v) = ⟨T♭ ∧ v♭, q(ψ)⟩ = Re⟪ψ, c(T) c(v) (i ψ)⟫ / 4`.
+  let ℓ (x : B) : TangentSpace IB x →ₗ[ℝ] ℝ := (4 : ℝ)⁻¹ • (Complex.reLm ∘ₗ
+    ((innerSL ℂ (ψ x)).restrictScalars ℝ).toLinearMap ∘ₗ
+      (s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x (T x)).toLinearMap ∘ₗ
+        ((s.cliffordMulL o hQ b ρ hρ rfl x).flip (Complex.I • ψ x)).toLinearMap)
+  have hℓ (x : B) (v : TangentSpace IB x) : ℓ x v =
+      (⟪ψ x, s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x (T x)
+        (s.cliffordMul o hQ b ρ hρ rfl x v (Complex.I • ψ x))⟫_ℂ).re / 4 := by
+    simp [ℓ, div_eq_inv_mul]
+  have hsub := SmoothForm.two_mul_integral_sum_apply_mul_eq_sub oX hT1 hT hFc η (ℓ := ℓ)
+    (fun x v _ ↦ by
+      have hx : (SmoothForm.selfDualPart oX hA'.circleCurvature - η).val x =
+          alternatingFormEquiv (TangentSpace IB x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) :=
+        sub_eq_iff_eq_add.2 (hF x)
+      rw [hℓ, s.re_inner_cliffordMul_cliffordMul_I_smul, hx]
+      ring) e
+  rw [← sub_eq_zero, add_sub_assoc, ← hsub,
+    s.two_mul_integral_norm_covariantDerivative_sq_eq hs hA' hT hTpar hψ hψc hD e,
+    ← integral_const_mul, neg_add_eq_zero]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [hℓ, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **The integral identity of an unperturbed Seiberg–Witten solution along a parallel unit
 field.** Let `X` be an oriented Riemannian four-manifold without boundary, `T` a parallel unit
@@ -200,25 +272,9 @@ theorem two_mul_integral_norm_covariantDerivative_sq_add_eq_zero (hA' : IsConnec
           (RoughForm.interior T hA'.circleCurvature.val x) ∂riemannianVolume IB B +
         integralTopForm oX (RoughForm.wedge hA'.circleCurvature.val hA'.circleCurvature.val) / 2) =
       0 := by
-  let e (x : B) : OrthonormalBasis (Fin (finrank ℝ EB)) ℝ (TangentSpace IB x) :=
-    stdOrthonormalBasis ℝ (TangentSpace IB x)
-  -- `ℓ(v) = ⟨T♭ ∧ v♭, q(ψ)⟩ = Re⟪ψ, c(T) c(v) (i ψ)⟫ / 4`.
-  let ℓ (x : B) : TangentSpace IB x →ₗ[ℝ] ℝ := (4 : ℝ)⁻¹ • (Complex.reLm ∘ₗ
-    ((innerSL ℂ (ψ x)).restrictScalars ℝ).toLinearMap ∘ₗ
-      (s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x (T x)).toLinearMap ∘ₗ
-        ((s.cliffordMulL o hQ b ρ hρ rfl x).flip (Complex.I • ψ x)).toLinearMap)
-  have hℓ (x : B) (v : TangentSpace IB x) : ℓ x v =
-      (⟪ψ x, s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x (T x)
-        (s.cliffordMul o hQ b ρ hρ rfl x v (Complex.I • ψ x))⟫_ℂ).re / 4 := by
-    simp [ℓ, div_eq_inv_mul]
-  rw [← SmoothForm.two_mul_integral_sum_apply_mul_eq oX hT1 hT hFc (ℓ := ℓ) (fun x v _ ↦ by
-      rw [hℓ, s.re_inner_cliffordMul_cliffordMul_I_smul, hF]
-      ring) e,
-    s.two_mul_integral_norm_covariantDerivative_sq_eq hs hA' hT hTpar hψ hψc hD e,
-    ← integral_const_mul, neg_add_eq_zero]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [hℓ, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have h := s.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul hs hA' hT hTpar hT1 oX
+    hFc hψ hψc hD (η := 0) (fun x ↦ (hF x).trans (add_zero _).symm)
+  simpa [← Pi.zero_def] using h
 
 /-- **The curvature of an unperturbed Seiberg–Witten solution has no component along a parallel unit
 field.** Let `(A', ψ)` be a solution as in
@@ -249,6 +305,97 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOpe
     hT hFc ?_ hnonneg
   have hn : 0 ≤ ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B :=
     integral_nonneg fun _ ↦ sq_nonneg _
+  linarith
+
+/-- **The curvature of a Seiberg–Witten solution along a parallel unit field is bounded by the
+perturbation.** Let `(A', ψ)` be a solution for the perturbation `η` as in
+`TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul`, with
+`F_{A'} = i F` and `η` compactly supported. If `∫_X F ∧ F ≥ 0`, then
+`∫_X |ι_T F|² vol ≤ 4 ∫_X |η|² vol`. -/
+theorem integralTopForm_inner_interior_le_of_halfSpinorDiracOperator_eq_zero
+    (hA' : IsConnectionForm A')
+    {T : Π x : B, TangentSpace IB x} (hT : CMDiff ∞ (T% T))
+    (hTpar : ∀ x, leviCivitaConnection IB B T x = 0) (hT1 : ∀ x, ‖T x‖ = 1)
+    (oX : Manifold.Orientation IB B (Fin (2 + 2)))
+    (hFc : hA'.circleCurvature ∈ compactlySupportedForms IB B 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)))
+    (hψc : IsCompact (closure {x | ψ x ≠ 0}))
+    (hD : ∀ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B) rfl
+      (isMetricCompatible_leviCivitaConnection IB) ψ x = 0)
+    {η : SmoothForm IB B ℝ 2} (hη : η ∈ compactlySupportedForms IB B 2)
+    (hF : ∀ x, (SmoothForm.selfDualPart oX hA'.circleCurvature).val x =
+      alternatingFormEquiv (TangentSpace IB x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) +
+        η.val x)
+    (hnonneg : 0 ≤ integralTopForm oX
+      (RoughForm.wedge hA'.circleCurvature.val hA'.circleCurvature.val)) :
+    integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 1
+        (RoughForm.interior T hA'.circleCurvature.val x)
+        (RoughForm.interior T hA'.circleCurvature.val x) • riemannianVolumeForm oX x) ≤
+      4 * integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 2
+        (η.val x) (η.val x) • riemannianVolumeForm oX x) := by
+  have h := s.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul hs hA' hT hTpar hT1 oX
+    hFc hψ hψc hD hF
+  have hCS := SmoothForm.sq_integralTopForm_inner_wedge_interior_le oX hT1 hT (fun _ ↦ rfl) hFc hη
+  have hn : 0 ≤ ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B :=
+    integral_nonneg fun _ ↦ sq_nonneg _
+  rw [SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm oX hT hFc] at h
+  -- With `E = ∫ |ι_T F|²`, `N = ∫ |η|²` and `S = ∫ ⟨T♭ ∧ ι_T F, η⟩`: `E ≤ 2 S` and `S² ≤ E N`.
+  have hE := RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg oX
+    (RoughForm.interior T hA'.circleCurvature.val)
+  have hN := RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg oX η.val
+  set E := integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 1
+    (RoughForm.interior T hA'.circleCurvature.val x)
+    (RoughForm.interior T hA'.circleCurvature.val x) • riemannianVolumeForm oX x)
+  rcases hE.eq_or_lt with h0 | hE0
+  · rw [← h0]
+    positivity
+  · refine le_of_mul_le_mul_left ?_ hE0
+    nlinarith
+
+/-- **A lower bound for the perturbation of a Seiberg–Witten solution.** Let `(A', ψ)` be a solution
+for the perturbation `η` as in
+`TauCeti.SpinCStructure.two_mul_integral_norm_covariantDerivative_sq_add_eq_two_mul`, with
+`F_{A'} = i F`, `η` compactly supported and `∫_X F ∧ F ≥ 0`. Then
+
+`(∫_X F ∧ α)² ≤ 16 ∫_X |η|² vol * ∫_X |α⁺|² vol`
+
+for every compactly supported two-form `α` with `ι_T α = 0`. If `X` and `α` are closed, the left
+side is determined by the first Chern class of the determinant line and the de Rham class of `α`. So
+if it is not zero, the equations have no solution for small `η`. -/
+theorem sq_integralTopForm_wedge_le_of_halfSpinorDiracOperator_eq_zero
+    (hA' : IsConnectionForm A')
+    {T : Π x : B, TangentSpace IB x} (hT : CMDiff ∞ (T% T))
+    (hTpar : ∀ x, leviCivitaConnection IB B T x = 0) (hT1 : ∀ x, ‖T x‖ = 1)
+    (oX : Manifold.Orientation IB B (Fin (2 + 2)))
+    (hFc : hA'.circleCurvature ∈ compactlySupportedForms IB B 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)))
+    (hψc : IsCompact (closure {x | ψ x ≠ 0}))
+    (hD : ∀ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B) rfl
+      (isMetricCompatible_leviCivitaConnection IB) ψ x = 0)
+    {η : SmoothForm IB B ℝ 2} (hη : η ∈ compactlySupportedForms IB B 2)
+    (hF : ∀ x, (SmoothForm.selfDualPart oX hA'.circleCurvature).val x =
+      alternatingFormEquiv (TangentSpace IB x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (ψ x)) +
+        η.val x)
+    (hnonneg : 0 ≤ integralTopForm oX
+      (RoughForm.wedge hA'.circleCurvature.val hA'.circleCurvature.val))
+    {α : SmoothForm IB B ℝ 2} (hα : α ∈ compactlySupportedForms IB B 2)
+    (hαT : RoughForm.interior T α.val = 0) :
+    integralTopForm oX (RoughForm.wedge hA'.circleCurvature.val α.val) ^ 2 ≤
+      16 * integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 2
+        (η.val x) (η.val x) • riemannianVolumeForm oX x) *
+      integralTopForm oX (fun x ↦ alternatingFormInner (TangentSpace IB x) 2
+        ((SmoothForm.selfDualPart oX α).val x) ((SmoothForm.selfDualPart oX α).val x) •
+          riemannianVolumeForm oX x) := by
+  have hE := s.integralTopForm_inner_interior_le_of_halfSpinorDiracOperator_eq_zero hs hA' hT hTpar
+    hT1 oX hFc hψ hψc hD hη hF hnonneg
+  have hA := RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg oX
+    (SmoothForm.selfDualPart oX α).val
+  refine (SmoothForm.sq_integralTopForm_wedge_le_of_interior_eq_zero oX hT1 hT hFc hα hαT).trans
+    (mul_le_mul_of_nonneg_right ?_ hA)
   linarith
 
 end TauCeti.SpinCStructure

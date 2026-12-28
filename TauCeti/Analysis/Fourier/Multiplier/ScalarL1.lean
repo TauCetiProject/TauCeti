@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
-public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.MeasureTheory.Function.L1Space.TensorExtension
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Scalar Fourier multipliers on Bochner L¹
@@ -94,9 +94,7 @@ theorem FourierMultiplierBound.bochner_one
     (h : FourierMultiplierBound 1 (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C) :
     FourierMultiplierBound 1 (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C := by
   have hsym := h.isFourierSymbol.smul_id (Y := X)
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension ENNReal.one_ne_top
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := h.exists_continuousLinearMap ENNReal.one_ne_top
   refine ⟨hsym, fun {a} ha hap ↦ ?_⟩
   have hma := hsym.integrable_apply ha
   have heq := T.lpOneTensorExtension_fourierInv (by simpa using hT) ha hap (by simpa using hma)
