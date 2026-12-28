@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.ReversedEnd
-public import TauCeti.Analysis.ODE.DysonSeries
 public import TauCeti.Analysis.ODE.TrajectoryOperator.HalfLine
+import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.InnerProductSpace.PointSpectrum.Kernel
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.ODE.CenterEquation.Index
 import TauCeti.Analysis.ODE.CenterEquation.TailEstimateDirection
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The linearized operator at a degenerate end at `-∞`
@@ -179,16 +180,14 @@ theorem reflectWeightedLp_mem_range_linearizedCLM_reflect_iff (hB : ContDiff ℝ
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) {y : w.weightedLp q} :
     w.reflectWeightedLp q y ∈ (w.reflect.linearizedCLM q hB').range ↔
       y ∈ (w.linearizedCLM q hB).range := by
-  have h := linearizedCLM_reflectWeightedSobolev (q := q) hB hB' hBB' hρ hP hBK hPB
-  constructor
-  · rintro ⟨x, hx⟩
-    refine ⟨-(w.reflectWeightedSobolev q).symm x, (w.reflectWeightedLp q).injective ?_⟩
-    have hx' := h ((w.reflectWeightedSobolev q).symm x)
-    rw [LinearIsometryEquiv.apply_symm_apply] at hx'
-    rw [ContinuousLinearMap.coe_coe, map_neg, map_neg, ← hx', ← hx, ContinuousLinearMap.coe_coe]
-  · rintro ⟨x, rfl⟩
-    exact ⟨w.reflectWeightedSobolev q (-x), by
-      rw [ContinuousLinearMap.coe_coe, h, map_neg, map_neg, neg_neg, ContinuousLinearMap.coe_coe]⟩
+  rw [← (w.reflectWeightedSobolev q).toLinearEquiv.map_range_of_intertwine
+    ((w.reflectWeightedLp q).trans (LinearIsometryEquiv.neg ℝ)).toLinearEquiv
+    (w.linearizedCLM q hB : w.weightedSobolev q →ₗ[ℝ] w.weightedLp q) _ fun x ↦ by
+      simp only [LinearIsometryEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe,
+        linearizedCLM_reflectWeightedSobolev hB hB' hBB' hρ hP hBK hPB,
+        LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.coe_neg],
+    Submodule.mem_map_equiv]
+  simp [LinearIsometryEquiv.coe_neg]
 
 /-- Evaluation at `s` on the kernel of the reflected linearized operator has the same image as
 evaluation at `-s` on the kernel of the linearized operator. The hypotheses are those of
@@ -216,13 +215,13 @@ theorem finrank_ker_linearizedCLM_reflect (hB : ContDiff ℝ ∞ B) (hB' : ContD
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) :
     Module.finrank ℝ (w.reflect.linearizedCLM q hB').ker =
       Module.finrank ℝ (w.linearizedCLM q hB).ker := by
-  have h : (w.linearizedCLM q hB).ker = (w.reflect.linearizedCLM q hB').ker.comap
-      ((w.reflectWeightedSobolev q).toLinearEquiv : w.weightedSobolev q →ₗ[ℝ] _) := by
-    ext x
-    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
-      reflectWeightedSobolev_mem_ker_linearizedCLM_reflect_iff hB hB' hBB' hρ hP hBK hPB]
-  rw [h]
-  exact ((w.reflectWeightedSobolev q).toLinearEquiv.ofSubmodule' _).finrank_eq.symm
+  refine (LinearMap.kerEquivOfComp (w.reflectWeightedSobolev q).toLinearEquiv
+    ((w.reflectWeightedLp q).trans (LinearIsometryEquiv.neg ℝ)).toLinearEquiv
+    (LinearMap.ext fun x ↦ ?_)).finrank_eq.symm
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.coe_neg, ContinuousLinearMap.coe_coe,
+    linearizedCLM_reflectWeightedSobolev hB hB' hBB' hρ hP hBK hPB]
 
 end Reflect
 
@@ -232,12 +231,6 @@ section OfVelocityAtBot
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {v : ℝ → E} {c a K : ℝ}
   {e : E} {B : ℝ → E →L[ℝ] E} {B₀ B₁ : E →L[ℝ] E}
-
-/-- The equation `v' + B v = 0` in the reversed coordinate: `s ↦ v (-s)` solves it for the family
-`s ↦ -B (-s)`. -/
-private theorem neg_comp_neg_apply (hBv : ∀ s, B s (v s) = -deriv v s) (s : ℝ) :
-    (-B (-s)) (v (-s)) = -deriv (fun s ↦ v (-s)) s := by
-  rw [neg_apply, hBv, deriv_comp_neg]
 
 /-- The bounds of `TauCeti.DegenerateEndWeight.exists_bound_ofVelocity_of_apply_eq_neg_deriv` for
 the reversed velocity and the family `s ↦ -B (-s)`. -/
@@ -252,8 +245,8 @@ private theorem exists_bound_ofVelocity_comp_neg_of_apply_eq_neg_deriv
       ∀ s, w.weight s * ‖w.proj s ∘L (-B (-s))‖ ≤ K' * √(w.weight s) := by
   obtain ⟨hfold₁, hfold₁'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
   exact exists_bound_ofVelocity_of_apply_eq_neg_deriv hv hne hc
-    (fun s ↦ (norm_neg _).trans_le (hBK (-s))) (fun s ↦ (hB (-s)).neg) (neg_comp_neg_apply hBv)
-    hfold₁ hfold₁'
+    (fun s ↦ (norm_neg _).trans_le (hBK (-s))) (fun s ↦ (hB (-s)).neg)
+    (fun s ↦ apply_eq_neg_deriv_comp_neg (hBv (-s))) hfold₁ hfold₁'
 
 /-- **The bounds for the linearized operator along a degenerate end at `-∞`.** Let the velocity
 `v = u_s` of a trajectory be smooth and never vanish, with the fold estimates `s⁻² = O(‖v s‖)` and
@@ -321,7 +314,7 @@ private theorem reversed_ends (hv : ContDiff ℝ ∞ fun s ↦ v (-s)) (hne : �
     Tendsto (fun s ↦ -B (-s)) atBot (𝓝 (-B₁)) ∧ Function.Injective (-B₁) := by
   obtain ⟨K, hBK⟩ := hB.exists_forall_norm_le_of_tendsto hbot htop
   refine ⟨exists_bound_ofVelocity_comp_neg_of_apply_eq_neg_deriv hv hne hc hBK hBsymm hBv hfold.2
-      hfold', fun s ↦ (hBsymm (-s)).neg, neg_comp_neg_apply hBv,
+      hfold', fun s ↦ (hBsymm (-s)).neg, fun s ↦ apply_eq_neg_deriv_comp_neg (hBv (-s)),
     by simpa [Function.comp_def] using hfold.comp_tendsto tendsto_neg_atTop_atBot,
     (isBigO_deriv_comp_neg_of_fold_atBot hfold.2 hfold').2, he.comp tendsto_neg_atTop_atBot,
     (hbot.comp tendsto_neg_atTop_atBot).neg, fun x hx ↦ hker (by simpa using hx),
@@ -487,8 +480,8 @@ theorem index_linearizedCLM_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
   have hk : Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 := by
     rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
-    exact finrank_ker_eq_one_of_fold (.of_forall fun s ↦ hne (-s))
-      (.of_forall fun s ↦ by rw [hBv', neg_neg]) hfold₁.2 hfold₁' hbot' he' hker'
+    exact finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv', neg_neg]) hfold₁.2 hfold₁'
+      hbot' he' hker'
   have h₀ := hB₀.finrank_pointSpectralSubspace_Iio_zero_add_finrank_ker_add_Ioi_zero
   have h₁ := hB₁.finrank_pointSpectralSubspace_Iio_zero_add_finrank_pointSpectralSubspace_Ioi_zero
     (LinearMap.ker_eq_bot.2 hinj)

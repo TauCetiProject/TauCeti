@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import TauCeti.Analysis.Distribution.TestFunction.Transport.Lp
 public import TauCeti.Analysis.ODE.CenterEquation.SobolevSection
-public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Function.Lp.PointReflection
 
@@ -31,7 +30,8 @@ two degenerate ends are treated in `TauCeti.Analysis.ODE.CenterEquation.BothEnds
   conjugate the derivative `∂_s : W_u → L_u` to minus the derivative of the reflected weight
   data (`TauCeti.DegenerateEndWeight.derivCLM_reflectWeightedSobolev`). The section of a reflected
   element `x` of `W_u` is `s ↦ x(-s)`
-  (`TauCeti.DegenerateEndWeight.evalCLM_reflectWeightedSobolev`). Reflecting twice gives
+  (`TauCeti.DegenerateEndWeight.evalCLM_reflectWeightedSobolev`,
+  `TauCeti.DegenerateEndWeight.evalCLM_reflectWeightedSobolev_symm`). Reflecting twice gives
   back the weight data (`TauCeti.DegenerateEndWeight.reflect_reflect`), and the inverse
   isometries are again the reflection on test functions
   (`TauCeti.DegenerateEndWeight.reflectWeightedSobolev_symm_toWeightedSobolev`,
@@ -303,6 +303,14 @@ theorem evalCLM_reflectWeightedSobolev (s : ℝ) (x : w.weightedSobolev q) :
     ((w.reflect.evalCLM q s).continuous.comp (w.reflectWeightedSobolev q).continuous)
     (w.evalCLM q (-s)).continuous (funext fun ξ ↦ ?_)) x
   simp
+
+/-- **Sections in the reversed coordinate, inversely.** The section of the inverse reflection of an
+element `x` of the reflected `W_u` is `s ↦ x(-s)`. -/
+@[simp]
+theorem evalCLM_reflectWeightedSobolev_symm (s : ℝ) (x : w.reflect.weightedSobolev q) :
+    w.evalCLM q s ((w.reflectWeightedSobolev q).symm x) = w.reflect.evalCLM q (-s) x := by
+  conv_rhs => rw [← (w.reflectWeightedSobolev q).apply_symm_apply x]
+  rw [evalCLM_reflectWeightedSobolev, neg_neg]
 
 end DegenerateEndWeight
 

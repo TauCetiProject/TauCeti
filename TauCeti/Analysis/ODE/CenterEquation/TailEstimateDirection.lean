@@ -657,16 +657,17 @@ theorem finrank_ker_eq_one_of_tendsto_inv_norm_smul {F : Type*} [NormedAddCommGr
 
 /-- **The kernel of the limit at a fold end is a line.** This is
 `TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul` for a velocity with the fold estimates
-`s⁻² = O(‖v s‖)` and `v' = O(s⁻³)`, which make the relative velocity tend to `0`. -/
+`s⁻² = O(‖v s‖)` and `v' = O(s⁻³)`, which make the velocity eventually nonzero and the relative
+velocity tend to `0`. -/
 theorem finrank_ker_eq_one_of_fold {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
-    (hne : ∀ᶠ s in atTop, v s ≠ 0) (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
+    (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
     (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
     (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
     (hker : B₀.ker ≤ ℝ ∙ e) :
     Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 :=
-  finrank_ker_eq_one_of_tendsto_inv_norm_smul hne hvB
+  finrank_ker_eq_one_of_tendsto_inv_norm_smul (eventually_ne_zero_of_inv_sq_isBigO hfold) hvB
     ((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he hker
 
 /-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the

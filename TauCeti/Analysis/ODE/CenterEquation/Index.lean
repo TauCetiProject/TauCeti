@@ -356,9 +356,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 fold end at `+∞`, both limits of `B` are symmetric, the kernel of the limit `B₀` at the fold end
 is a line, and the velocity is a solution square integrable on `(0, ∞)` that does not decay
 exponentially. -/
-private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
-    (hB : ContDiff ℝ ∞ B) (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
-    (hBv : ∀ s, B s (v s) = -deriv v s)
+private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hB : ContDiff ℝ ∞ B)
+    (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric) (hBv : ∀ s, B s (v s) = -deriv v s)
     (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
     (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
@@ -371,8 +370,8 @@ private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 
     hB.continuous (hv.differentiable (by simp)) hBv hfold
   exact ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
-    finrank_ker_eq_one_of_fold (.of_forall hne) (.of_forall fun s ↦ by rw [hBv, neg_neg])
-      hfold.2 hfold' htop he hker,
+    finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv, neg_neg]) hfold.2 hfold' htop he
+      hker,
     hv0, hexp⟩
 
 /-- **The solutions met by `W_u` at its two ends.** Along a trajectory with a nondegenerate end at
@@ -406,7 +405,7 @@ private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s 
       ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
   intro w
   obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
-    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
+    ends_ofVelocity hv hB hBsymm hBv hfold hfold' he htop hker hbot
   have hvd : Differentiable ℝ v := hv.differentiable (by simp)
   obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
   have hlyap := ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁ hinj
@@ -546,7 +545,7 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
   obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
   obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
-    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
+    ends_ofVelocity hv hB hBsymm hBv hfold hfold' he htop hker hbot
   -- the dimension of the unstable space at the nondegenerate end
   obtain ⟨M, -, hM⟩ := LinearMap.exists_antilipschitzWith _ (LinearMap.ker_eq_bot.2 hinj)
   obtain ⟨α, hα, hα'⟩ := antilipschitzWith_iff_exists_mul_le_norm.1 ⟨M, hM⟩
