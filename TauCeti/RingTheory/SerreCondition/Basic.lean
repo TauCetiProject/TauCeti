@@ -288,7 +288,7 @@ theorem isReduced_iff_satisfiesSerreR_zero_and_satisfiesSerreS_one {R : Type u} 
   rw [Module.satisfiesSerreS_one_iff, hann]
   constructor
   · intro _
-    exact ⟨IsReduced.satisfiesSerreR_zero, Module.associatedPrimes_eq_minimalPrimes_of_isReduced R⟩
+    exact ⟨IsReduced.satisfiesSerreR_zero, TauCeti.associatedPrimes_eq_minimalPrimes_of_isReduced R⟩
   · -- An associated prime `P ⊇ ann x` is minimal by `(S_1)`, so `R_P` is regular by `(R_0)` and
     -- the nilpotent `x` dies in `R_P`: some `s ∉ P` kills `x`, contradicting `ann x ⊆ P`.
     rintro ⟨hR, hS⟩

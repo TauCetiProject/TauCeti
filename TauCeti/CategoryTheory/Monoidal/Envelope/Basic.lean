@@ -28,6 +28,9 @@ not have all biproducts, thus becomes an isomorphism with a biproduct in the env
 * `CategoryTheory.Idempotents.Karoubi.fullyFaithfulToEnvelope`: this functor is fully faithful.
 * The instances `(toEnvelope C).Full`, `(toEnvelope C).Faithful` and
   `PreservesBinaryBiproducts (toEnvelope C)`.
+* `CategoryTheory.ObjectProperty.prop_of_toEnvelope`: a property of objects of the envelope
+  that is stable under finite products and retracts holds for every object if it holds for the
+  objects of `C`.
 -/
 
 public section
@@ -61,3 +64,23 @@ instance preservesBinaryBiproducts_toEnvelope : PreservesBinaryBiproducts (toEnv
   preservesBinaryBiproducts_of_preservesBiproducts _
 
 end CategoryTheory.Idempotents.Karoubi
+
+namespace CategoryTheory.ObjectProperty
+
+open Idempotents Idempotents.Karoubi Limits
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- **Induction on the objects of the envelope**: a property of objects that is stable under finite
+products and retracts and holds for the images of the objects of `C` holds for every object. -/
+theorem prop_of_toEnvelope (P : ObjectProperty (Karoubi (Mat_ C))) [P.IsStableUnderRetracts]
+    [P.IsClosedUnderFiniteProducts] (h : ∀ X : C, P ((toEnvelope C).obj ((toKaroubi C).obj X)))
+    (Y : Karoubi (Mat_ C)) : P Y := by
+  obtain ⟨ι, _, Z, p, q, hpq⟩ := exists_sum_comp_eq_id_toKaroubi_embedding Y
+  refine P.prop_of_retract ⟨biproduct.lift p, biproduct.desc q, by rw [biproduct.lift_desc, hpq]⟩
+    (P.prop_of_isLimit_fan (biproduct.isLimit _) fun i ↦ ?_)
+  exact P.prop_of_iso
+    (((functorExtension₂CompWhiskeringLeftToKaroubiIso C (Mat_ C)).app (Mat_.embedding C)).app
+      (Z i)) (h (Z i))
+
+end CategoryTheory.ObjectProperty

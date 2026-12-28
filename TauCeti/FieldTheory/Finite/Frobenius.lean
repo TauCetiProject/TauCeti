@@ -49,6 +49,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 ## Main results
 
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
+* `TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard`: the `q`-power map is a ring
+  homomorphism.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
 * `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
@@ -112,6 +114,14 @@ B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
 public section
 
 namespace TauCeti.FiniteField
+
+/-- **Raising to the order of a finite base field is a ring homomorphism** on every commutative
+`K`-algebra. This is `FiniteField.frobeniusAlgHom`, stated for `Nat.card K` and without a
+`Fintype K` instance. -/
+theorem exists_ringHom_forall_apply_eq_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A]
+    [Algebra K A] : ∃ σ : A →+* A, ∀ x, σ x = x ^ Nat.card K := by
+  let _ := Fintype.ofFinite K
+  exact ⟨(_root_.FiniteField.frobeniusAlgHom K A).toRingHom, fun x ↦ by simp⟩
 
 /-- **Raising to the order of a finite base field is additive**: in a `K`-algebra,
 `(x - y) ^ q = x ^ q - y ^ q` for `q` the number of elements of `K`. -/

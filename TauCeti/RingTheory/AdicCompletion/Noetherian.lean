@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Topology.Algebra.Monoid.Defs
@@ -15,8 +14,6 @@ public import TauCeti.RingTheory.Ideal.Extended
 
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
-import Mathlib.RingTheory.Filtration
-import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -159,7 +156,7 @@ comaximal with `I`, that is, if `V(I)` meets every irreducible component of the 
 theorem isHausdorff_iff_forall_minimalPrimes_sup_ne_top [IsReduced R] (I : Ideal R) :
     IsHausdorff I R ↔ ∀ P ∈ minimalPrimes R, I ⊔ P ≠ ⊤ := by
   rw [isHausdorff_iff_forall_associatedPrimes_sup_ne_top,
-    Module.associatedPrimes_eq_minimalPrimes_of_isReduced R]
+    TauCeti.associatedPrimes_eq_minimalPrimes_of_isReduced R]
 
 end IsHausdorff
 

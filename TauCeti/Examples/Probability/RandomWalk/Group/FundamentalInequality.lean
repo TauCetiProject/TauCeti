@@ -28,7 +28,7 @@ evaluates it at the two extremes of growth.
   (`TauCeti.Examples.RandomWalk.avezEntropy_eq_zero_of_integrable_abs`), even when the walk drifts
   and has positive speed. The step law
   `TauCeti.Examples.RandomWalk.invMulLogSqStep` shows that the moment condition matters.
-* On the free group of rank `k ≥ 2`, `v = log (2k - 1)` and the simple random walk has speed
+* On the free group of rank `k`, `v = log (2k - 1)` and the simple random walk has speed
   `(k - 1) / k`, so `h ≤ ((k - 1) / k) log (2k - 1)`
   (`TauCeti.Examples.RandomWalk.avezEntropy_freeWalkStep_le`).
 
@@ -88,9 +88,9 @@ theorem avezEntropy_eq_zero_of_integrable_abs (μ : Measure (Multiplicative ℤ)
   simp [wordLength_intGenerators, Nat.cast_natAbs]
 
 /-- **The fundamental inequality for the simple random walk on a free group.** On the free group of
-rank `k = |α| ≥ 2` the speed is `(k - 1) / k` and the growth exponent is `log (2k - 1)`, so
-`h ≤ ((k - 1) / k) log (2k - 1)`. -/
-theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α] [Nontrivial α]
+rank `k = |α|` the speed is `(k - 1) / k` and the growth exponent is `log (2k - 1)`, so
+`h ≤ ((k - 1) / k) log (2k - 1)`. The bound is `0` for `k ≤ 1`. -/
+theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α]
     [MeasurableSpace (FreeGroup α)] [MeasurableSingletonClass (FreeGroup α)] :
     (freeWalkStep α).avezEntropy ≤
       ENNReal.ofReal ((Fintype.card α - 1) / Fintype.card α *
