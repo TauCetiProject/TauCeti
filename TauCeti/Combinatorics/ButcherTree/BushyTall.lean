@@ -60,88 +60,6 @@ namespace TauCeti
 
 namespace ButcherTree
 
-/-- The bushy tree `[•, …, •]`: a root with `q` children, all of them leaves. It has `q + 1`
-vertices. -/
-noncomputable def bushy (q : ℕ) : ButcherTree := node (Multiset.replicate q (node 0))
-
-/-- Unfolds `TauCeti.ButcherTree.bushy`. -/
-theorem bushy_def (q : ℕ) : bushy q = node (Multiset.replicate q (node 0)) := (rfl)
-
-/-- The tall tree `[[⋯[•]⋯]]`: the path with `k` edges, rooted at one end. It has `k + 1`
-vertices. -/
-noncomputable def tall : ℕ → ButcherTree
-  | 0 => node 0
-  | k + 1 => node {tall k}
-
-/-- The tall tree without edges is the single vertex. -/
-@[simp]
-theorem tall_zero : tall 0 = node 0 := by
-  rw [tall]
-
-/-- The tall tree with `k + 1` edges is a root with the one child `tall k`. -/
-theorem tall_succ (k : ℕ) : tall (k + 1) = node {tall k} := by
-  rw [tall]
-
-/-- The bushy tree without leaves below the root is the single vertex. -/
-@[simp]
-theorem bushy_zero : bushy 0 = node 0 := by
-  rw [bushy_def, Multiset.replicate_zero]
-
-/-- The bushy tree with one leaf below the root is the tall tree with one edge. -/
-theorem bushy_one : bushy 1 = tall 1 := by
-  rw [bushy_def, Multiset.replicate_one, tall_succ, tall_zero]
-
-/-- The bushy tree with `q` leaves below the root has `q + 1` vertices. -/
-@[simp]
-theorem order_bushy (q : ℕ) : (bushy q).order = q + 1 := by
-  simp [bushy_def, add_comm]
-
-/-- The bushy tree with `q ≠ 0` leaves below the root has `q` leaves. -/
-@[simp]
-theorem leafCount_bushy {q : ℕ} (hq : q ≠ 0) : (bushy q).leafCount = q := by
-  rw [bushy_def, leafCount_node_of_ne_zero fun h ↦ hq (by simpa using congrArg Multiset.card h)]
-  simp
-
-/-- The density of the bushy tree with `q` leaves below the root is `q + 1`. -/
-@[simp]
-theorem density_bushy (q : ℕ) : (bushy q).density = q + 1 := by
-  rw [bushy_def, density_node, ← bushy_def, order_bushy]
-  simp
-
-/-- The tall tree with `k` edges has `k + 1` vertices. -/
-@[simp]
-theorem order_tall (k : ℕ) : (tall k).order = k + 1 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [tall_succ, order_node, Multiset.map_singleton, Multiset.sum_singleton, ih, add_comm]
-
-/-- The density of the tall tree with `k` edges is `(k + 1)!`. -/
-@[simp]
-theorem density_tall (k : ℕ) : (tall k).density = (k + 1).factorial := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [tall_succ, density_node, ← tall_succ, order_tall, Multiset.map_singleton,
-      Multiset.prod_singleton, ih, ← Nat.factorial_succ]
-
-/-- The only rooted tree of order two is the tall tree `[•]`. -/
-theorem order_eq_two_iff {t : ButcherTree} : t.order = 2 ↔ t = tall 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, order_tall]⟩
-  rw [← node_children t, order_node] at h
-  have hsum : (t.children.map order).sum = 1 := by omega
-  -- The orders of the children are at least `1` and add up to `1`: there is one child.
-  have hcard : (t.children.map order).card • 1 ≤ (t.children.map order).sum :=
-    Multiset.card_nsmul_le_sum fun x hx ↦ by
-      obtain ⟨u, -, rfl⟩ := Multiset.mem_map.1 hx
-      exact one_le_order u
-  rw [Multiset.card_map] at hcard
-  have hne : t.children ≠ 0 := fun h0 ↦ by simp [h0] at hsum
-  obtain ⟨u, hu⟩ := Multiset.card_eq_one.1
-    (le_antisymm (by simpa [hsum] using hcard) (Multiset.card_pos.2 hne))
-  rw [hu, Multiset.map_singleton, Multiset.sum_singleton, order_eq_one_iff] at hsum
-  rw [← node_children t, hu, hsum, tall_succ, tall_zero]
-
 /-! ### The unary root -/
 
 /-- The rooted tree `[t]` obtained from `t` by adding a new root whose single child is the root of
@@ -185,12 +103,6 @@ theorem unary_injective : Function.Injective unary := fun t u h ↦ by
   | zero => rfl
   | succ k ih => rw [Function.iterate_succ_apply', leafCount_unary, ih]
 
-/-- Adding `k` unary roots over the single vertex gives the tall tree with `k` edges. -/
-theorem iterate_unary_node_zero (k : ℕ) : unary^[k] (node 0) = tall k := by
-  induction k with
-  | zero => rw [Function.iterate_zero_apply, tall_zero]
-  | succ k ih => rw [Function.iterate_succ_apply', ih, unary_def, tall_succ]
-
 /-- A tree is the unary root over `u` exactly when `u` is its single child. -/
 theorem eq_unary_iff {t u : ButcherTree} : t = unary u ↔ t.children = {u} := by
   refine ⟨fun h ↦ by rw [h, children_unary], fun h ↦ ?_⟩
@@ -201,6 +113,97 @@ theorem mem_range_unary_iff {t : ButcherTree} :
     t ∈ Set.range unary ↔ Multiset.card t.children = 1 := by
   rw [Multiset.card_eq_one]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, eq_unary_iff.1 hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, (eq_unary_iff.2 hu).symm⟩⟩
+
+/-! ### Bushy and tall trees -/
+
+/-- The bushy tree `[•, …, •]`: a root with `q` children, all of them leaves. It has `q + 1`
+vertices. -/
+noncomputable def bushy (q : ℕ) : ButcherTree := node (Multiset.replicate q (node 0))
+
+/-- Unfolds `TauCeti.ButcherTree.bushy`. -/
+theorem bushy_def (q : ℕ) : bushy q = node (Multiset.replicate q (node 0)) := (rfl)
+
+/-- The tall tree `[[⋯[•]⋯]]`: the path with `k` edges, rooted at one end. It has `k + 1`
+vertices. -/
+noncomputable def tall : ℕ → ButcherTree
+  | 0 => node 0
+  | k + 1 => node {tall k}
+
+/-- The tall tree without edges is the single vertex. -/
+@[simp]
+theorem tall_zero : tall 0 = node 0 := by
+  rw [tall]
+
+/-- The tall tree with `k + 1` edges is the unary root over `tall k`. -/
+theorem tall_succ (k : ℕ) : tall (k + 1) = unary (tall k) := by
+  rw [tall, unary_def]
+
+/-- The bushy tree without leaves below the root is the single vertex. -/
+@[simp]
+theorem bushy_zero : bushy 0 = node 0 := by
+  rw [bushy_def, Multiset.replicate_zero]
+
+/-- The bushy tree with one leaf below the root is the tall tree with one edge. -/
+theorem bushy_one : bushy 1 = tall 1 := by
+  rw [bushy_def, Multiset.replicate_one, tall_succ, tall_zero, unary_def]
+
+/-- The bushy tree with `q` leaves below the root has `q + 1` vertices. -/
+@[simp]
+theorem order_bushy (q : ℕ) : (bushy q).order = q + 1 := by
+  simp [bushy_def, add_comm]
+
+/-- The bushy tree with `q ≠ 0` leaves below the root has `q` leaves. -/
+@[simp]
+theorem leafCount_bushy {q : ℕ} (hq : q ≠ 0) : (bushy q).leafCount = q := by
+  rw [bushy_def, leafCount_node_of_ne_zero fun h ↦ hq (by simpa using congrArg Multiset.card h)]
+  simp
+
+/-- The density of the bushy tree with `q` leaves below the root is `q + 1`. -/
+@[simp]
+theorem density_bushy (q : ℕ) : (bushy q).density = q + 1 := by
+  rw [bushy_def, density_node, ← bushy_def, order_bushy]
+  simp
+
+/-- The tall tree with `k` edges has `k + 1` vertices. -/
+@[simp]
+theorem order_tall (k : ℕ) : (tall k).order = k + 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [tall_succ, order_unary, ih]
+
+/-- The density of the tall tree with `k` edges is `(k + 1)!`. -/
+@[simp]
+theorem density_tall (k : ℕ) : (tall k).density = (k + 1).factorial := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [tall_succ, unary_def, density_node, ← unary_def, ← tall_succ, order_tall,
+      Multiset.map_singleton, Multiset.prod_singleton, ih, ← Nat.factorial_succ]
+
+/-- The only rooted tree of order two is the tall tree `[•]`. -/
+theorem order_eq_two_iff {t : ButcherTree} : t.order = 2 ↔ t = tall 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, order_tall]⟩
+  rw [← node_children t, order_node] at h
+  have hsum : (t.children.map order).sum = 1 := by omega
+  -- The orders of the children are at least `1` and add up to `1`: there is one child.
+  have hcard : (t.children.map order).card • 1 ≤ (t.children.map order).sum :=
+    Multiset.card_nsmul_le_sum fun x hx ↦ by
+      obtain ⟨u, -, rfl⟩ := Multiset.mem_map.1 hx
+      exact one_le_order u
+  rw [Multiset.card_map] at hcard
+  have hne : t.children ≠ 0 := fun h0 ↦ by simp [h0] at hsum
+  obtain ⟨u, hu⟩ := Multiset.card_eq_one.1
+    (le_antisymm (by simpa [hsum] using hcard) (Multiset.card_pos.2 hne))
+  rw [hu, Multiset.map_singleton, Multiset.sum_singleton, order_eq_one_iff] at hsum
+  rw [← node_children t, hu, hsum, tall_succ, tall_zero, unary_def]
+
+/-- Adding `k` unary roots over the single vertex gives the tall tree with `k` edges. -/
+@[simp]
+theorem iterate_unary_node_zero (k : ℕ) : unary^[k] (node 0) = tall k := by
+  induction k with
+  | zero => rw [Function.iterate_zero_apply, tall_zero]
+  | succ k ih => rw [Function.iterate_succ_apply', ih, tall_succ]
 
 end ButcherTree
 

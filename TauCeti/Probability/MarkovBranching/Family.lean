@@ -253,7 +253,8 @@ private theorem isFamily_law (h : Valid b A q) : IsFamily b A q (law q) where
 /-! ### Existence and uniqueness -/
 
 /-- **Existence of Markov branching families.** Every valid splitting rule has a Markov branching
-family, also in the leaf convention, where the initial stem of unary vertices is unbounded. -/
+family, also in the leaf convention, where the split `(n)` makes the branching equation at size `n`
+refer to `T n` itself, so the stem of unary vertices can be arbitrarily long. -/
 theorem Valid.exists_family (h : Valid b A q) : ∃ T, IsFamily b A q T :=
   ⟨law q, isFamily_law h⟩
 
@@ -315,7 +316,7 @@ theorem IsFamily.apply_one_tall (h : IsFamily b A q T) (k : ℕ) :
     rw [Multiset.toList_zero, graftLaw_nil]
   have hinj : Function.Injective tall := fun i j hij ↦ by simpa using congrArg order hij
   rw [h.eq_sum_map_iterate_unary h.one_mem, hrest, sum_map_iterate_unary_apply,
-    tsum_eq_single k fun j hj ↦ by simp [iterate_unary_node_zero, hinj.ne hj]]
-  simp [iterate_unary_node_zero]
+    tsum_eq_single k fun j hj ↦ by simp [hinj.ne hj]]
+  simp
 
 end TauCeti.ButcherTree
