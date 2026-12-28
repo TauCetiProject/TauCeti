@@ -79,6 +79,10 @@ instance : FunLike (SobolevPathSpace J hp x y) ℝ N where
 theorem ext {β β' : SobolevPathSpace J hp x y} (h : ∀ s, β s = β' s) : β = β' :=
   DFunLike.ext _ _ h
 
+@[simp]
+theorem coe_mk (f : ℝ → N) (h) : ⇑(⟨f, h⟩ : SobolevPathSpace J hp x y) = f :=
+  rfl
+
 /-- Every element of the path space is given by a Sobolev path in a tube. -/
 theorem exists_isPathTube (β : SobolevPathSpace J hp x y) :
     ∃ (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (ξ : SobolevPath p E),
