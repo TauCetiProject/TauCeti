@@ -82,8 +82,11 @@ open LaurentCoordinateAlgebra _root_.LieAlgebra _root_.LieAlgebra.IsKilling
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional.
+attribute [local instance] finite_of_isKilling
+
 variable {ι μ ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-  [FiniteDimensional K 𝔤] [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
+  [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base} (c : Basis ι K 𝔤) (a : Basis μ K H)
   {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm)
   (hκb : Function.Bijective κ) {e f : 𝔤}
@@ -101,6 +104,13 @@ depend on it. -/
 def miuraHom : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra μ K :=
   (hamiltonianMap c a (killingCartanProjection H) (κ f)).comp (extendSlice c hκb t p)
 
+/-- The Miura homomorphism restricts the invariant extension of `u` to the connections
+`d + (f + A) dt` with `A ∈ H((t))`. This is not a simp lemma, because the values of the Miura
+homomorphism are better expressed by `TauCeti.CurrentAlgebra.evalConnection_miuraHom`. -/
+theorem miuraHom_apply (u : LaurentCoordinateAlgebra ν K) :
+    miuraHom c a hκb t p u =
+      hamiltonianMap c a (killingCartanProjection H) (κ f) (extendSlice c hκb t p u) := (rfl)
+
 /-- The Miura homomorphism is continuous. -/
 theorem continuous_miuraHom : Continuous (miuraHom c a hκb t p) :=
   (continuous_hamiltonianMap ..).comp (continuous_extendSlice c hκb t p)
@@ -108,17 +118,6 @@ theorem continuous_miuraHom : Continuous (miuraHom c a hκb t p) :=
 /-! ### Values of the Miura homomorphism -/
 
 section Values
-
-variable (b) in
-/-- The Cartan subalgebra has nonnegative weight. -/
-private theorem baseChange_incl_mem_layer_zero {B : Type*} [CommRing B] [Algebra K B]
-    (A : B ⊗[K] H) :
-    H.incl.toLinearMap.baseChange B A ∈ ((LieFiltration.ofEigenspaceAd K
-      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange B := by
-  rw [ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
-  induction A using TensorProduct.inductionOn with
-  | add A A' h h' => rw [map_add]; exact add_mem h h'
-  | tmul s x => exact Submodule.tmul_mem_baseChange_of_mem _ (le_borelSubalgebra H b x.property)
 
 variable {S : Type*} [CommRing S] [Algebra K S]
 
@@ -130,10 +129,11 @@ theorem evalConnection_miuraHom (A : S⸨X⸩ ⊗[K] H) (u : LaurentCoordinateAl
     evalConnection a (κ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) A (miuraHom c a hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
         (1 ⊗ₜ f + H.incl.toLinearMap.baseChange S⸨X⸩ A)) (exists_isPoleBound _) u := by
-  rw [miuraHom, AlgHom.comp_apply, evalConnection_hamiltonianMap c a (u := H.incl.toLinearMap)
+  rw [miuraHom_apply, evalConnection_hamiltonianMap c a (u := H.incl.toLinearMap)
       fun y x ↦ (hκ.apply_killingCartanProjection y x).symm,
-    evalConnection_extendSlice hκb t p
-      (by rw [add_sub_cancel_left]; exact baseChange_incl_mem_layer_zero b A)]
+    evalConnection_extendSlice hκb t p (by
+      rw [add_sub_cancel_left]
+      exact baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero b A)]
 
 include hκ in
 /-- **The Miura homomorphism is the pullback along the Miura transformation**: if `q` is the tuple
@@ -168,34 +168,20 @@ end Values
 
 section Poisson
 
-include t in
-/-- An invariant form pairs the element `f` of a principal `sl₂` triple and the negative nilradical
-to zero, because `f` is a sum of root vectors for the negatives of simple roots. -/
-private theorem apply_f_eq_zero_of_mem_negativeNilradical (hκ : κ.lieInvariant 𝔤) {x : 𝔤}
-    (hx : x ∈ negativeNilradical H b) : κ f x = 0 := by
-  have hf : f ∈ (rootSpaceSpan H {γ : H.root | b.height γ = -1}).toSubmodule := by
-    rw [← b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan (by decide),
-      Module.End.mem_eigenspace_iff, ad_apply, t.lie_h_f_nsmul]
-    norm_num [two_smul]
-  refine hκ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hf
-    ((mem_negativeNilradical H b x).1 hx) fun α hα hneg ↦ ?_
-  have h := one_le_height_of_mem_posRoots (rootSystem H) b (neg_mem_posRoots_of_mem_negRoots b hneg)
-  rw [neg_neg, show b.height α = -1 from hα] at h
-  omega
-
-include t in
-/-- **Restriction of invariant functions to `f + H` is Poisson.** On the functions on the level set
-`d + (f + 𝔟((t))) dt` which are invariant under `𝔫((t))`, restriction to the connections
-`d + (f + A) dt` with `A ∈ H((t))` is a Poisson homomorphism to the functions on the connections for
-`H`. -/
-theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer :
+/-- **Restriction of invariant functions to `f + H` is Poisson.** Let `f` be an eigenvector of
+`ad (2ρ^∨)` with eigenvalue `-2`, for example the element `f` of a principal `sl₂` triple. On the
+functions on the level set `d + (f + 𝔟((t))) dt` which are invariant under `𝔫((t))`, restriction to
+the connections `d + (f + A) dt` with `A ∈ H((t))` is a Poisson homomorphism to the functions on the
+connections for `H`. -/
+theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer
+    (hf : f ∈ (ad K 𝔤 ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).eigenspace (-2)) :
     PoissonBracket.IsPoissonHom
       ((affinePoisson c hκ hκs).normalizerBracket
         (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
       (affinePoisson a (hκ.compl₁₂ H.incl) (hκs.compl₁₂ H.incl.toLinearMap))
       ((hamiltonianMap c a (killingCartanProjection H) (κ f)).comp (Subalgebra.val _)) := by
-  have hab : ∀ x ∈ H.toSubmodule, ∀ y ∈ H.toSubmodule, ⁅x, y⁆ = 0 := fun x hx y hy ↦
-    congrArg Subtype.val (trivial_lie_zero H H ⟨x, hx⟩ ⟨y, hy⟩)
+  have hab : ∀ x ∈ H.toSubmodule, ∀ y ∈ H.toSubmodule, ⁅x, y⁆ = 0 :=
+    fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem (H := H) hx hy
   have hH : ∀ x ∈ H.toSubmodule, ∀ y ∈ negativeNilradical H b, ⁅x, y⁆ ∈ negativeNilradical H b :=
     fun x hx y hy ↦ by
       rw [mem_negativeNilradical] at hy ⊢
@@ -206,12 +192,13 @@ theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer 
     rw [codisjoint_iff, LieSubalgebra.toSubmodule_supOfLieMem, ← sup_assoc, sup_comm,
       sup_comm (positiveNilradical H b).toSubmodule, ← borelSubalgebra_toSubmodule,
       negativeNilradical_sup_borelSubalgebra_eq_top]
-  refine isPoissonHom_hamiltonianMap_comp_val_normalizer (𝔭 := 𝔭) c a f hκ hκs _ _ hcod
-    (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs t.f_mem_ofEigenspaceAd_layer_neg_two)
+  refine isPoissonHom_hamiltonianMap_comp_val_normalizer (𝔭 := 𝔭.toSubmodule) c a f hκ hκs _ _ hcod
+    (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs
+      (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ le_rfl (by simpa using hf)))
     (fun x hx ↦ killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx)
     (fun x hx y hy ↦ ?_) (fun x hx y hy ↦ ?_)
-    fun x hx y hy ↦ apply_f_eq_zero_of_mem_negativeNilradical t hκ
-      (LieSubalgebra.lie_mem_of_mem_supOfLieMem hab hH hx hy)
+    fun x hx y hy ↦ hκ.apply_eq_zero_of_mem_eigenspace_twoWeylVector_flip b (k := -1) (by decide)
+      (by simpa using hf) (LieSubalgebra.lie_mem_of_mem_supOfLieMem hab hH hx hy)
   · rw [killingCartanProjection_eq_zero_of_mem_negativeNilradical b
       (LieSubalgebra.lie_mem_of_mem_supOfLieMem hab hH hx hy)]
     exact (trivial_lie_zero H H _ _).symm
@@ -224,12 +211,11 @@ theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer 
       rw [map_add, hκ.apply_eq_zero_of_mem_rootSpaceSpan_of_mem_cartan hm hyH, zero_add]
       exact hκ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hm hn fun _ hα ↦
         Set.disjoint_left.1 (disjoint_posRoots_negRoots _ b) (neg_mem_posRoots_of_mem_negRoots b hα)
-    have hx' : (killingCartanProjection H x : 𝔤) = x :=
-      congrArg Subtype.val (killingCartanProjection_coe H ⟨x, hxH⟩)
-    rw [LinearMap.compl₁₂_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
-      hκ.apply_killingCartanProjection, map_add,
-      killingCartanProjection_eq_zero_of_mem_negativeNilradical b hm, add_zero, hx', map_add,
-      LinearMap.add_apply, hmy, add_zero]
+    lift x to H using hxH
+    have hproj : killingCartanProjection H (x + m) = x := by
+      simp [killingCartanProjection_eq_zero_of_mem_negativeNilradical b hm]
+    rw [hproj]
+    simp [hκ.apply_killingCartanProjection, hmy]
 
 /-- **The Miura homomorphism in terms of invariant functions**: for a function `g` on the level set
 which is invariant under `𝔫((t))`, it sends the restriction of `g` to the slice `f + ker (ad e)` to
@@ -260,8 +246,9 @@ theorem isPoissonHom_miuraHom :
   have h₂ := extendSlice_mem_normalizer c hκ hκs hκb t p u₂
   rw [drinfeldSokolovOperPoisson_apply, miuraHom_restrictSlice c a hκ hκs hκb t p
     (PoissonBracket.apply_mem_normalizer _ h₁ h₂)]
-  simpa [miuraHom] using (isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer
-    c a hκ hκs t).map_apply ⟨_, h₁⟩ ⟨_, h₂⟩
+  simpa [miuraHom_apply] using
+    (isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer c a hκ hκs
+      (by simp [t.lie_lie_smul_f K])).map_apply ⟨_, h₁⟩ ⟨_, h₂⟩
 
 end Poisson
 

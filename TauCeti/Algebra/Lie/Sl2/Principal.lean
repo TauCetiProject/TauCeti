@@ -101,6 +101,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
   roots of height `k`; its dimension is the number of these roots
   (`RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_eigenspace_twoWeylVector_flip`: every
+  invariant form pairs the negative principal degrees and the negative nilradical to zero.
 * `TauCeti.isSl2Triple_sum_of_root_apply_eq_two` and
   `TauCeti.exists_mem_negativeNilradical_isSl2Triple_sum`: the principal `sl₂` triple of the
   standard Levi subalgebra of any nonempty set of simple roots, built from its root vectors.
@@ -249,6 +251,20 @@ theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_root
       fun _ _ ↦ add_mem
     have hγ : b.height (γ : H.root) = k := γ.property
     simpa only [hγ] using mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hz
+
+/-- **The negative principal degrees are orthogonal to the negative nilradical.** An invariant form
+pairs the eigenspace of `ad (2ρ^∨)` at `2k`, for `k < 0`, and the negative nilradical to zero. For
+`k = -1` this applies to the nilnegative element of a principal triple. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_eigenspace_twoWeylVector_flip
+    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) {k : ℤ} (hk : k < 0) {x y : L}
+    (hx : x ∈ (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace
+      ((2 * k : ℤ) : K)) (hy : y ∈ negativeNilradical H b) : Φ x y = 0 := by
+  rw [b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan hk.ne] at hx
+  refine hΦ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hx
+    ((mem_negativeNilradical H b y).1 hy) fun α hα hneg ↦ ?_
+  have h := one_le_height_of_mem_posRoots (rootSystem H) b (neg_mem_posRoots_of_mem_negRoots b hneg)
+  rw [neg_neg, show b.height α = k from hα] at h
+  omega
 
 /-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at
 `2k` has dimension the number of roots of height `k`. -/

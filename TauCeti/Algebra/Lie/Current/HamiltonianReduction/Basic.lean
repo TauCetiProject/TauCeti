@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
 public import TauCeti.RingTheory.Poisson.Reduction
 import TauCeti.Algebra.Lie.Dual
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -114,12 +115,9 @@ theorem constraint_apply (x : currentAlgebra k L) :
 `x₋₁` is the coefficient of `t⁻¹` in `x`. -/
 theorem constraint_one_tmul (f : L) (x : currentAlgebra k L) :
     constraint b κ (1 ⊗ₜ f) x = hamiltonian b x - algebraMap k _ (κ f (coeff k L (-1) x)) := by
-  rw [constraint_apply]
-  congr 2
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul s x => simp [residueProductPairing_apply_eq_coeff_baseChange,
-      LinearMap.BilinForm.baseChange_tmul, mul_comm]
+  have h := coeff_baseChange_one_tmul k L κ.flip x f (-1)
+  simp only [LinearMap.BilinForm.baseChange_flip, LinearMap.BilinForm.flip_apply] at h
+  rw [constraint_apply, residueProductPairing_apply_eq_coeff_baseChange, h]
 
 /-- The value of the constraint function `Φ_x` at the connection `d + A dt`. -/
 @[simp]
