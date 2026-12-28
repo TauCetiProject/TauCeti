@@ -62,14 +62,17 @@ variable (A : C) (e : P ⋙ tensorLeft (R.obj A) ⋙ L ⟶ tensorLeft (L.obj (R.
 def twistedPullbackTraceAt (X : C) : L.obj (R.obj A ⊗ P.obj X) ⟶ A ⊗ X :=
   e.app X ≫ (a.counit.app A ▷ X)
 
+/-- The trace is the projection comparison followed by the counit on the first factor. -/
+lemma twistedPullbackTraceAt_def (X : C) :
+    a.twistedPullbackTraceAt P A e X = e.app X ≫ (a.counit.app A ▷ X) :=
+  (rfl)
+
 /-- The adjoint trace with arbitrary first tensor factor. -/
 def twistedPullbackAt : P ⋙ tensorLeft (R.obj A) ⟶ tensorLeft A ⋙ R where
   app X := a.homEquiv _ _ (a.twistedPullbackTraceAt P A e X)
   naturality {X Y} f := by
     apply a.homEquiv_naturality_left_square
-    unfold twistedPullbackTraceAt
-    rw [Functor.comp_map, reassoc_of% (e.naturality f)]
-    simp only [tensorLeft, curriedTensor_obj_map, whisker_exchange, Category.assoc, Functor.id_obj]
+    exact (e ≫ (curriedTensor C).map (a.counit.app A)).naturality f
 
 /-- Each component is obtained by the adjunction hom equivalence. -/
 lemma twistedPullbackAt_app (X : C) :
@@ -97,12 +100,8 @@ lemma twistedPullbackTrace_def (X : C) :
   (rfl)
 
 /-- The adjoint of the trace composite is natural in the coefficient object. -/
-def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R where
-  app X := (a.twistedPullbackAt P (𝟙_ C) e).app X ≫ R.map (λ_ X).hom
-  naturality {X Y} f := by
-    rw [Functor.comp_map, reassoc_of% ((a.twistedPullbackAt P (𝟙_ C) e).naturality f)]
-    rw [Category.assoc, ← R.map_comp, ← R.map_comp]
-    simp only [tensorLeft, curriedTensor_obj_map, leftUnitor_naturality]
+def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R  :=
+  a.twistedPullbackAt P (𝟙_ C) e ≫ Functor.whiskerRight (leftUnitorNatIso C).hom R
 
 /-- Each component is the adjoint of the trace composite. -/
 lemma twistedPullback_app (X : C) :
