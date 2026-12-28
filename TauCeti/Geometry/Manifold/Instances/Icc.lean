@@ -304,6 +304,18 @@ section Eventually
 
 open Filter Topology
 
+/-- The collared smooth transition map is `0` on a neighborhood of `0`. -/
+theorem collaredSmoothTransitionMap_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredSmoothTransitionMap hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 1 / 4))).mono fun _ ↦ collaredSmoothTransitionUnit_eq_zero_of_le
+
+/-- The collared smooth transition map is `1` on a neighborhood of `1`. -/
+theorem collaredSmoothTransitionMap_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredSmoothTransitionMap hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (3 / 4 : ℝ) < 1))).mono fun _ ↦ collaredSmoothTransitionUnit_eq_one_of_ge
+
 /-- The first half time map is `0` on a neighborhood of `0`. -/
 theorem collaredFirstHalf_eventually_eq_zero (hn : n ≤ ∞) :
     ∀ᶠ t in 𝓝 (0 : unitInterval), collaredFirstHalf hn t = 0 :=

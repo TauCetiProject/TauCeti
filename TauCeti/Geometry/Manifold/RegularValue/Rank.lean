@@ -37,6 +37,8 @@ derivative (for differentiable `f` and `h`; `TauCeti.mfderivRank_comp_of_injecti
 `TauCeti.mfderivRank_comp_of_surjective`). Composition on either side with a diffeomorphism
 preserves it without any differentiability assumption on `f`
 (`Diffeomorph.mfderivRank_diffeomorph_comp` and `Diffeomorph.mfderivRank_comp_diffeomorph`).
+Composition on the right with an arbitrary differentiable map does not raise the rank
+(`TauCeti.mfderivRank_comp_le_left`).
 
 For a `C¹` map into a manifold modelled on a finite-dimensional space, the rank is lower
 semicontinuous: it can only go up near a point
@@ -153,6 +155,13 @@ theorem not_isRegularPoint_iff_mfderivRank_lt [FiniteDimensional 𝕜 E'] :
   rw [isRegularPoint_iff_mfderivRank_eq, ← ne_eq]
   exact ⟨fun h ↦ mfderivRank_le_finrank_target.lt_of_ne h, ne_of_lt⟩
 
+/-- Maps which agree near a point have the same rank there. -/
+theorem _root_.Filter.EventuallyEq.mfderivRank_eq {g : M → N} (h : f =ᶠ[𝓝 x] g) :
+    mfderivRank I J f x = mfderivRank I J g x := by
+  rw [mfderivRank_def, mfderivRank_def, h.mfderiv_eq, ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.range_comp]
+  exact LinearEquiv.finrank_map_eq (tangentSpaceCast J (g x) (f x)).toLinearEquiv _
+
 /-! ### Invariance under changes of coordinates -/
 
 section Comp
@@ -182,6 +191,20 @@ theorem mfderivRank_comp_of_surjective {h : P → M} {p : P} (hf : MDifferentiab
     Function.comp_apply]
   simpa using LinearMap.finrank_range_comp_comp LinearMap.id (mfderiv I J f (h p)).toLinearMap _
     injective_id hsurj
+
+/-- **Composition on the right does not raise the rank.** The rank of `g ∘ f` at `x` is at most that
+of `g` at `f x`. The image of the derivative of `g` only needs to be finite-dimensional, as it is
+when the source or the target of `g` is. -/
+theorem mfderivRank_comp_le_left {g : N → P} (hg : MDifferentiableAt J K g (f x))
+    (hf : MDifferentiableAt I J f x)
+    [FiniteDimensional 𝕜 (LinearMap.range (mfderiv J K g (f x)).toLinearMap)] :
+    mfderivRank I K (g ∘ f) x ≤ mfderivRank J K g (f x) := by
+  have key (A : TangentSpace J (f x) →ₗ[𝕜] TangentSpace K (g (f x)))
+      (B : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x)) [FiniteDimensional 𝕜 (LinearMap.range A)] :
+      finrank 𝕜 (LinearMap.range (A ∘ₗ B)) ≤ finrank 𝕜 (LinearMap.range A) :=
+    Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
+  rw [mfderivRank_def, mfderivRank_def, mfderiv_comp x hg hf, ContinuousLinearMap.toLinearMap_comp]
+  exact key _ _
 
 /-- **Diffeomorphisms of the target preserve the rank.** For a diffeomorphism `h`, the maps
 `h ∘ f` and `f` have the same rank at every point. No differentiability of `f` is assumed. -/
