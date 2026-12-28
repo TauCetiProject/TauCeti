@@ -95,15 +95,8 @@ theorem isPolyaUrn_of_iIndepFun (ha : ∀ c, 0 < a c) {U : ℕ → Ω → β}
   let 𝓖 := drawFiltration U hU
   have hg' (n : ℕ) : Measurable fun q : (Fin n → ι) × β => g n q.1 q.2 :=
     measurable_from_prod_countable_right fun w => hg n w
-  -- Each draw is a function of the inputs up to its own time.
-  have hXm (i : ℕ) : Measurable[𝓖 (i + 1)] (X i) := by
-    induction i using Nat.strong_induction_on with
-    | _ i ih =>
-      have hP : Measurable[𝓖 (i + 1)] fun ω (j : Fin i) => X j ω :=
-        @Measurable.of_eval _ _ _ (𝓖 (i + 1)) _ _ fun j =>
-          (ih j j.isLt).mono (𝓖.mono (by omega)) le_rfl
-      rw [show X i = fun ω => g i (fun j : Fin i => X j ω) (U i ω) from funext (hX i)]
-      exact (hg' i).comp (hP.prodMk (measurable_drawFiltration hU (Nat.lt_succ_self i)))
+  have hXm (i : ℕ) : Measurable[𝓖 (i + 1)] (X i) :=
+    measurable_drawFiltration_of_forall_eq hU hg' hX i
   refine isPolyaUrn_of_condExp_indicator ha 𝓖 hXm fun n c => ?_
   -- Freeze the earlier draws, which are known at time `n`, and integrate out the input `U n`.
   have hP : Measurable[𝓖 n] fun ω (j : Fin n) => X j ω :=
@@ -146,6 +139,7 @@ def urnPredictive (ha : ∀ c, 0 < a c) {n : ℕ} (w : Fin n → ι) : StdSimple
       univ_nonempty).ne'
 
 /-- The weight of the colour `c` in the predictive vector of the urn after the word `w`. -/
+@[simp]
 theorem coe_urnPredictive_weights (ha : ∀ c, 0 < a c) {n : ℕ} (w : Fin n → ι) (c : ι) :
     ((urnPredictive ha w).weights c : ℝ) = (a c + (#{i | w i = c} : ℕ)) / (∑ d, a d + (n : ℝ)) := by
   have hcoe (d : ι) : ((a d).toNNReal : ℝ) = a d := Real.coe_toNNReal _ (ha d).le
@@ -176,6 +170,17 @@ theorem uniformUrnDraws_eq (ha : ∀ c, 0 < a c) (e : ι ↪ ℕ) (n : ℕ) (u :
         (categoricalMeasure (urnPredictive ha fun i : Fin n => uniformUrnDraws ha e i u)) e
         (u n) := by
   rw [uniformUrnDraws]
+
+/-- The draw at time `n` depends only on the levels `u 0, …, u n`. -/
+theorem uniformUrnDraws_congr (ha : ∀ c, 0 < a c) (e : ι ↪ ℕ) {n : ℕ}
+    {u v : ℕ → Set.Ico (0 : ℝ) 1} (h : ∀ i ≤ n, u i = v i) :
+    uniformUrnDraws ha e n u = uniformUrnDraws ha e n v := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    have hw : (fun i : Fin n => uniformUrnDraws ha e i u) = fun i : Fin n =>
+        uniformUrnDraws ha e i v :=
+      funext fun i => ih i i.isLt fun j hj => h j (hj.trans i.isLt.le)
+    rw [uniformUrnDraws_eq, uniformUrnDraws_eq, hw, h n le_rfl]
 
 variable [MeasurableSingletonClass ι]
 

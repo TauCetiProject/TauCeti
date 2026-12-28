@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Quantile
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Cumulative-weight sampling on countable spaces
@@ -44,9 +45,7 @@ namespace MeasureTheory.Measure
 probability measure. -/
 instance isProbabilityMeasure_comap_subtypeVal_Ico :
     IsProbabilityMeasure ((volume : Measure ℝ).comap (Subtype.val : Ico (0 : ℝ) 1 → ℝ)) :=
-  ⟨by rw [← volume_set_subtypeVal_def, ← preimage_univ (f := Subtype.val),
-    volume_preimage_coe measurableSet_Ico.nullMeasurableSet MeasurableSet.univ, univ_inter,
-    Real.volume_Ico, sub_zero, ENNReal.ofReal_one]⟩
+  isProbabilityMeasure_comap_subtype measurableSet_Ico volume (Real.volume_Ico.trans (by simp))
 
 variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 
