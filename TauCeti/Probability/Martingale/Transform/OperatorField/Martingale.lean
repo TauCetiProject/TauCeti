@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Martingale.Transform.OperatorField.OrderedLimits
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
+import TauCeti.Probability.Martingale.OnCover.OperatorField
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+
+/-!
+# Martingale property of predictable operator transforms
+
+A predictable transform on a finite window, including its initial value, is a martingale
+on a cover. Before the window the filtration is held at the starting level so that the
+transformed initial value is already known. This places both paths on the same filtration
+for differential subordination. For two-sided paths, the same martingale property holds
+up to modification when later levels are σ-integrable at earlier times. Measurability
+and bounds are tested on individual vectors.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, §§3.5 and 4.5.
+-/
+
+public section
+
+open MeasureTheory Finset Filter
+open scoped NNReal
+
+namespace TauCeti
+
+variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedSpace 𝕜 Y]
+  [LinearMap.CompatibleSMul E Y ℝ 𝕜] [CompleteSpace E] [CompleteSpace Y]
+  {ℱ : Filtration ℤ m} {f : ℤ → Ω → E} {a b : ℤ}
+  {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y}
+
+/-- Stop the transform at time `b` and start the filtration at time `a`. The initial
+operator need only have measurable orbits at `a`. The difference operators need predictable
+orbits with a common essential bound only in `(a, b]`. -/
+theorem MartingaleOnCover.martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le a))]
+    (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
+    (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {L : ℝ≥0} (hL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
+    MartingaleOnCover (fun j ↦ martingaleTransform z v a f (min j b))
+      (ℱ.comp (monotone_const.max monotone_id : Monotone fun j ↦ max a j)) μ := by
+  let τ : ℤ → ℤ := fun j ↦ max a j
+  have hτ : Monotone τ := monotone_const.max monotone_id
+  let w (j : ℤ) (ω : Ω) : E →L[ℝ] Y :=
+    if j ≤ b then (v j ω).restrictScalars ℝ else 0
+  have hw (j : ℤ) (hj : a < j) (x : E) :
+      StronglyMeasurable[ℱ.comp hτ (j - 1)] fun ω ↦ w j ω x := by
+    by_cases hjb : j ≤ b
+    · simpa only [w, ite_eq_left hjb, ContinuousLinearMap.coe_restrictScalars'] using
+        (hv j (mem_Ioc.mpr ⟨hj, hjb⟩) x).mono (show ℱ (j - 1) ≤ ℱ.comp hτ (j - 1) by
+          rw [Filtration.comp_apply]
+          exact ℱ.mono (le_max_right _ _))
+    · simp [w, hjb, stronglyMeasurable_const]
+  have hwL (j : ℤ) (hj : a < j) (x : E) :
+      ∀ᵐ ω ∂μ, ‖w j ω x‖ ≤ L * ‖x‖ := by
+    by_cases hjb : j ≤ b
+    · simpa only [w, ite_eq_left hjb, ContinuousLinearMap.coe_restrictScalars'] using
+        hL j (mem_Ioc.mpr ⟨hj, hjb⟩) x
+    · simp [w, hjb, mul_nonneg L.coe_nonneg (norm_nonneg x)]
+  have hsum := ((hf.comp hτ).sum_Ioc_clm_apply_sub a hw hwL).min_const b
+  have hza := (hf.stronglyAdapted a).clm_apply_of_forall hz
+  have hle (i : ℤ) : ℱ a ≤ ℱ.comp hτ i := by
+    rw [Filtration.comp_apply]
+    exact ℱ.mono (le_max_left _ _)
+  have hstart := martingaleOnCover_const_fun (ℱ := ℱ.comp hτ)
+    (fun i ↦ hza.mono (hle i)) fun i ↦
+      (hza.aestronglyMeasurable.sigmaIntegrable (ℱ.le a) (μ := μ)).mono_measurableSpace (hle i)
+  convert hstart.add hsum using 1
+  ext j ω
+  simp only [Pi.add_apply, martingaleTransform_apply]
+  congr 1
+  refine sum_congr rfl fun k hk ↦ ?_
+  simp only [mem_Ioc, le_min_iff] at hk
+  simp [w, hk.2.2, τ, max_eq_right hk.1.le, max_eq_right (by omega : a ≤ k - 1)]
+
+variable {g : ℤ → Ω → Y} {t : Ω → Y}
+
+omit [CompleteSpace E] [LinearMap.CompatibleSMul E Y ℝ 𝕜] [NormedSpace ℝ E]
+    [NormedSpace ℝ Y] in
+/-- Each level of a transformed path has an adapted version when the input is strongly
+adapted and coefficient evaluations are measurable by the time they are used. -/
+theorem IsTransformPath.aestronglyMeasurable_filtration (h : IsTransformPath μ z v f g t)
+    (hf : StronglyAdapted ℱ f) (hz : ∀ i x, StronglyMeasurable[ℱ i] fun ω ↦ z ω x)
+    (hv : ∀ i x, StronglyMeasurable[ℱ i] fun ω ↦ v i ω x) (j : ℤ) :
+    AEStronglyMeasurable[ℱ j] (g j) μ := by
+  let G (a : ℤ) := martingaleTransform z v (min a j) f j
+  have hm (a : ℤ) : StronglyMeasurable[ℱ j] (G a) :=
+    stronglyMeasurable_martingaleTransform (fun k _ ↦ hf k) (min_le_right a j)
+      (hz _) (fun k _ ↦ hv k)
+  refine ⟨fun ω ↦ limUnder atBot (G · ω), ?_, ?_⟩
+  · let := ℱ j
+    exact StronglyMeasurable.limUnder hm
+  · filter_upwards [h.ae_tendsto_martingaleTransform j] with ω hω
+    exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
+      simp only [G, min_eq_left ha])).limUnder_eq.symm
+
+/-- A predictable transformed path has a version that is a martingale on a cover if
+later levels are σ-integrable at earlier times. No uniform operator bound is needed. -/
+theorem IsTransformPath.exists_martingaleOnCover
+    (h : IsTransformPath μ z v f g t) (hf : MartingaleOnCover f ℱ μ)
+    (hz : ∀ i x, StronglyMeasurable[ℱ i] fun ω ↦ z ω x)
+    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hg : ∀ i j, i ≤ j → SigmaIntegrable (ℱ i) (g j) μ) :
+    ∃ G : ℤ → Ω → Y, MartingaleOnCover G ℱ μ ∧ ∀ j, g j =ᵐ[μ] G j := by
+  have hm := h.aestronglyMeasurable_filtration hf.stronglyAdapted hz
+    (fun j x ↦ (hv j x).mono (ℱ.mono (by omega)))
+  let G (j : ℤ) := (hm j).mk (g j)
+  have he (j : ℤ) : g j =ᵐ[μ] G j := (hm j).ae_eq_mk
+  refine ⟨G, MartingaleOnCover.of_succ_sub (fun j ↦ (hm j).stronglyMeasurable_mk)
+    (fun i j hij ↦ (hg i j hij).congr (he j)) ?_, he⟩
+  intro i
+  rw [Order.succ_eq_add_one]
+  have hi : i ≤ i + 1 := by omega
+  have hv' (x : E) :
+      StronglyMeasurable[ℱ i] fun ω ↦ (v (i + 1) ω).restrictScalars ℝ x :=
+    (hv (i + 1) x).mono (ℱ.mono (by omega))
+  have hc := (hf.isRelativeCondExp_sub hi).clm_apply_of_forall
+    ((hf.sigmaIntegrable hi).sub (hf.sigmaIntegrable le_rfl)) hv'
+  simp only [Pi.zero_apply, map_zero, ContinuousLinearMap.coe_restrictScalars'] at hc
+  refine hc.congr_left ?_
+  refine EventuallyEq.trans ?_ ((he (i + 1)).sub (he i))
+  simpa only [add_sub_cancel_right, Pi.sub_apply] using (h.ae_sub_eq_clm_apply (i + 1)).symm
+
+end TauCeti

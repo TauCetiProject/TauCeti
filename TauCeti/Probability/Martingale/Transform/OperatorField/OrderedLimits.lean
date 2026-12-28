@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Topology.Algebra.Group.Telescoping
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
@@ -39,6 +40,77 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [Norme
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E}
   {c : Ω → E} {g : ℤ → Ω → Y} {t : Ω → Y}
+
+/-- Starting the finite transform at the current input level, instead of at its backward
+limit, gives the same limiting path as the lower cutoff tends to minus infinity. -/
+theorem IsTransformPath.ae_tendsto_martingaleTransform (h : IsTransformPath μ z v f g t)
+    (j : ℤ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun a ↦ martingaleTransform z v a f j ω) atBot (𝓝 (g j ω)) := by
+  filter_upwards [h.ae_tendsto] with ω ⟨c, hc, hg, _⟩
+  have hs := (hg j).sub_const (z ω c)
+  simp only [add_sub_cancel_left] at hs
+  simpa only [martingaleTransform_apply, Function.comp_apply, add_sub_cancel] using
+    (((z ω).continuous.tendsto c).comp hc).add hs
+
+/-- The change of a transformed path across a finite interval is precisely the sum of
+the transformed jumps in that interval. -/
+theorem IsTransformPath.ae_sub_eq_sum_Ioc (h : IsTransformPath μ z v f g t)
+    {i j : ℤ} (hij : i ≤ j) :
+    (g j - g i) =ᵐ[μ] fun ω ↦ ∑ k ∈ Ioc i j, v k ω (f k ω - f (k - 1) ω) := by
+  filter_upwards [h.ae_tendsto] with ω ⟨c, _, hg, _⟩
+  rw [Pi.sub_apply, sub_eq_iff_eq_add']
+  refine tendsto_nhds_unique (hg j) (((hg i).add_const _).congr' ?_)
+  filter_upwards [eventually_le_atBot i] with a ha
+  rw [add_assoc, sum_Ioc_add_sum_Ioc _ ha hij]
+
+/-- Each jump of a transformed path is the corresponding operator applied to the
+input jump. -/
+theorem IsTransformPath.ae_sub_eq_clm_apply (h : IsTransformPath μ z v f g t) (j : ℤ) :
+    (g j - g (j - 1)) =ᵐ[μ] fun ω ↦ v j ω (f j ω - f (j - 1) ω) := by
+  have hj : Ioc (j - 1) j = {j} := by
+    ext k
+    simp only [mem_Ioc, mem_singleton]
+    omega
+  simpa only [hj, sum_singleton] using h.ae_sub_eq_sum_Ioc (show j - 1 ≤ j by omega)
+
+/-- At minus infinity the transformed path converges to the tail coefficient applied to
+the backward limit of the input. -/
+theorem IsTransformPath.ae_tendsto_atBot (h : IsTransformPath μ z v f g t)
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) :
+    ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (z ω (c ω))) := by
+  filter_upwards [h.ae_tendsto, hc, ae_all_iff.2 fun i ↦
+    eventually_imp_distrib_left.2 (fun hi : i ≤ 0 ↦ h.ae_sub_eq_sum_Ioc hi)]
+    with ω ⟨c', hc', hg, _⟩ hcω he
+  rw [tendsto_nhds_unique hc' hcω] at hg
+  have hs := (hg 0).sub_const (z ω (c ω))
+  simp only [add_sub_cancel_left] at hs
+  have ht := hs.const_sub (g 0 ω)
+  rw [sub_sub_cancel] at ht
+  refine ht.congr' ?_
+  filter_upwards [eventually_le_atBot (0 : ℤ)] with i hi
+  rw [← he i hi, Pi.sub_apply, sub_sub_cancel]
+
+/-- Operator contractions give differential subordination, including at the backward
+limit. Bounds almost everywhere on each fixed vector suffice for both inequalities.
+The input and output need not be martingales for this pathwise conclusion. -/
+theorem IsTransformPath.differential_subordination (h : IsTransformPath μ z v f g t)
+    (hf : ∀ j, AEStronglyMeasurable (f j) μ)
+    (hz : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ ‖x‖) (hv : ∀ j x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ ‖x‖)
+    {d : Ω → Y} (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω)))
+    (hd : ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (d ω))) :
+    (∀ᵐ ω ∂μ, ‖d ω‖ ≤ ‖c ω‖) ∧
+      ∀ j, ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖ := by
+  constructor
+  · have hm := aestronglyMeasurable_of_tendsto_ae atBot hf hc
+    have h₀ := hm.ae_norm_clm_apply_le_of_forall (A := z) (c := fun _ ↦ 1) (by simpa using hz)
+    filter_upwards [hd, h.ae_tendsto_atBot hc, h₀] with ω hdω hgω hω
+    simpa only [tendsto_nhds_unique hdω hgω, one_mul] using hω
+  · intro j
+    have hj := ((hf j).sub (hf (j - 1))).ae_norm_clm_apply_le_of_forall
+      (A := v j) (c := fun _ ↦ 1) (by simpa using hv j)
+    filter_upwards [h.ae_sub_eq_clm_apply j, hj] with ω he hω
+    simp only [Pi.sub_apply] at he hω
+    simpa only [he, one_mul] using hω
 
 /-- A transformed path gives the ordered two-ended limit of the defining series,
 including the transformed backward value. The endpoints tend independently. -/
