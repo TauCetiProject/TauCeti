@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
+import TauCeti.CategoryTheory.Subobject.FullSubcategory
 
 /-!
 # The category of finite-dimensional type-1 modules is abelian
@@ -31,6 +32,8 @@ of type-1 modules are therefore computed in the category of finite-dimensional `
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.mono_iff_injective`,
   `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.epi_iff_surjective`: in `Rep_q(G)`, the
   monomorphisms are the injective maps and the epimorphisms are the surjective maps.
+* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simple_iff_isSimpleModule`: the simple
+  objects of `Rep_q(G)` are the simple `U_k`-modules in it.
 -/
 
 public section
@@ -72,6 +75,11 @@ theorem mono_iff_injective (f : M ⟶ N) : Mono f ↔ Function.Injective f.hom.h
 theorem epi_iff_surjective (f : M ⟶ N) : Epi f ↔ Function.Surjective f.hom.hom.hom :=
   ((FiniteHopfModuleCat.isTypeOne D k).ι.epi_map_iff_epi f).symm.trans
     (FiniteHopfModuleCat.epi_iff_surjective _)
+
+/-- **An object of `Rep_q(G)` is simple exactly when it is a simple `U_k`-module.** -/
+theorem simple_iff_isSimpleModule (M : TypeOneModuleCat D k) :
+    Simple M ↔ IsSimpleModule (IntegralFormBaseChange D k) M.obj :=
+  (ObjectProperty.simple_obj_iff M).symm.trans (FiniteHopfModuleCat.simple_iff_isSimpleModule _)
 
 end TypeOneModuleCat
 
