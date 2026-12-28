@@ -18,8 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.Gershgorin
 Over a field, a Jacobi (tridiagonal) matrix `J_{n+1}` whose entries `a₀, …, a_{n-1}` above the
 diagonal do not vanish has eigenspaces of dimension at most one. Each eigenvector is determined
 by its first coordinate, since the rows `0, …, n - 1` of `J_{n+1} v = μ v` express each
-coordinate `v_{i+1}` through `v_i` and `v_{i-1}`. If the matrix is Hermitian, it has `n + 1`
-distinct real eigenvalues.
+coordinate `v_{i+1}` through `v_i` and `v_{i-1}`. Over `ℝ` or `ℂ`, if the matrix is Hermitian,
+it has `n + 1` distinct real eigenvalues.
 
 Applied to the symmetric Jacobi matrix with off-diagonal entries `√β_k`, this gives the classical
 fact that the monic polynomials of a three-term recurrence
