@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The `L²` pairing of spherical harmonics
@@ -24,6 +25,8 @@ functions into `L²(σ)`.
 ## Main results
 
 * `TauCeti.sphereForm_apply`: the integral formula for `B`.
+* `TauCeti.sphereForm_isSymm`, `TauCeti.sphereForm_self_nonneg`: `B` is symmetric and positive
+  semidefinite, and for nonempty `ι` positive definite (`TauCeti.sphereForm_self_pos_iff`).
 * `TauCeti.sphereForm_self_eq_zero_iff`, `TauCeti.sphereForm_nondegenerate`: for nonempty `ι`,
   `B` is anisotropic, hence nondegenerate: a harmonic homogeneous polynomial vanishing on the
   sphere is zero, and the uniform law charges every open set.
@@ -70,6 +73,20 @@ theorem sphereForm_apply (p q : harmonicSubmodule ι ℝ d) :
   rw [sphereForm_eq_inner, ContinuousMap.inner_toLp]
   simp only [harmonicSphereRestriction_coe, conj_trivial, mul_comm]
 
+/-- The pairing `∫ p q dσ` is symmetric. -/
+theorem sphereForm_comm (p q : harmonicSubmodule ι ℝ d) :
+    sphereForm ι d p q = sphereForm ι d q p := by
+  rw [sphereForm_eq_inner, sphereForm_eq_inner, real_inner_comm]
+
+/-- The pairing `∫ p q dσ` is a symmetric bilinear form. -/
+theorem sphereForm_isSymm : (sphereForm ι d).IsSymm :=
+  ⟨sphereForm_comm⟩
+
+/-- The pairing `∫ p q dσ` is positive semidefinite: `0 ≤ ∫ p² dσ`. -/
+theorem sphereForm_self_nonneg (p : harmonicSubmodule ι ℝ d) : 0 ≤ sphereForm ι d p p := by
+  rw [sphereForm_eq_inner]
+  exact real_inner_self_nonneg
+
 /-- The pairing `∫ p q dσ` is anisotropic on `H_d`: `∫ p² dσ = 0` only for `p = 0`. -/
 theorem sphereForm_self_eq_zero_iff [Nonempty ι] {p : harmonicSubmodule ι ℝ d} :
     sphereForm ι d p p = 0 ↔ p = 0 := by
@@ -78,10 +95,15 @@ theorem sphereForm_self_eq_zero_iff [Nonempty ι] {p : harmonicSubmodule ι ℝ 
   exact ((ContinuousMap.toLp_injective _).comp
     (harmonicSphereRestriction_injective (R := ℝ) d)).eq_iff' (by simp)
 
+/-- The pairing `∫ p q dσ` is positive definite on `H_d`: `0 < ∫ p² dσ` exactly for `p ≠ 0`. -/
+theorem sphereForm_self_pos_iff [Nonempty ι] {p : harmonicSubmodule ι ℝ d} :
+    0 < sphereForm ι d p p ↔ p ≠ 0 := by
+  rw [(sphereForm_self_nonneg p).lt_iff_ne', Ne, Ne, sphereForm_self_eq_zero_iff]
+
 /-- The pairing `∫ p q dσ` is nondegenerate on `H_d`. -/
 theorem sphereForm_nondegenerate [Nonempty ι] : (sphereForm ι d).Nondegenerate :=
-  ⟨fun p hp ↦ sphereForm_self_eq_zero_iff.1 (hp p),
-    fun p hp ↦ sphereForm_self_eq_zero_iff.1 (hp p)⟩
+  (sphereForm ι d).nondegenerate_of_anisotropic
+    ((sphereForm ι d).anisotropic_toQuadraticMap_iff.2 fun _ ↦ sphereForm_self_eq_zero_iff.1)
 
 /-- The pairing `∫ p q dσ` is invariant under the orthogonal group acting on `H_d` by
 `MvPolynomial.harmonicRep`: `B(g • p, g • q) = B(p, q)`. -/

@@ -105,8 +105,8 @@ private theorem exists_eq_mul_sphereForm (hn : 3 ≤ n) (hη : ‖η‖ = 1)
         Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_transpose]
     have hg' : ((g⁻¹ : Matrix.orthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ).transpose =
         ((k⁻¹ : Matrix.specialOrthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) := by
-      rw [inv_inv]
-      exact (Matrix.conjTranspose_eq_transpose_of_trivial _).symm
+      rw [inv_inv, ← Matrix.star_eq_inv, Matrix.specialUnitaryGroup.coe_star,
+        Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
     have hzero : harmonicRep (Fin n) ℝ l g q - q = 0 :=
       hB.1 _ fun v ↦ by
         have h : sphereForm (Fin n) l (harmonicRep (Fin n) ℝ l g q) v =
@@ -142,22 +142,19 @@ theorem apply_eq_eval_smul_apply_zonalHarmonic {F : Type*} [AddCommGroup F] [Mod
           φ (linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q) = φ q) :
       φ p = MvPolynomial.eval (fun i ↦ η i) p * φ (zonalHarmonic n l η) := by
     obtain ⟨c, hc⟩ := exists_eq_mul_sphereForm hn hη φ hφ
-    let ev : MvPolynomial (Fin n) ℝ →ₗ[ℝ] ℝ :=
-      { toFun := MvPolynomial.eval fun i ↦ η i
-        map_add' := map_add _
-        map_smul' := fun c q ↦ by simp [MvPolynomial.smul_eval] }
+    let ev : MvPolynomial (Fin n) ℝ →ₗ[ℝ] ℝ := (aeval fun i ↦ η i).toLinearMap
     have hev : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
         ∀ q ∈ harmonicSubmodule (Fin n) ℝ l,
           ev (linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q) = ev q := by
       intro k hk q _
-      simp only [ev, LinearMap.coe_mk, AddHom.coe_mk]
+      simp only [ev, AlgHom.toLinearMap_apply, aeval_eq_eval]
       rw [← eval_smul_eq_eval_linearSubst, (MulAction.mem_stabilizer_iff.1 hk : k • η = η)]
     obtain ⟨c₁, hc₁⟩ := exists_eq_mul_sphereForm hn hη ev hev
     have h1 := hc ⟨p, hp⟩
     have h2 := hc ⟨_, hZ⟩
     have h3 := hc₁ ⟨p, hp⟩
     have h4 := hc₁ ⟨_, hZ⟩
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk] at h3 h4
+    simp only [ev, AlgHom.toLinearMap_apply, aeval_eq_eval] at h3 h4
     rw [eval_zonalHarmonic_self (by omega) l hη] at h4
     rw [h1, h2, h3]
     linear_combination (c * sphereForm (Fin n) l ⟨_, hZ⟩ ⟨p, hp⟩) * h4
