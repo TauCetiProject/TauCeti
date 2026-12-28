@@ -14,7 +14,9 @@ Let `F` be a pseudofunctor from a category `J` to `Cat`. A morphism `φ : F a X 
 for `a : i ⟶ k` and `b : j ⟶ k`, has a transport along `c : k ⟶ l`. It is the image of `φ`
 under `F c`, conjugated by the coherence isomorphisms `F (a ≫ c) X ≅ F c (F a X)`. This file
 defines the transport and proves that it respects identities and composition, in the arrow `c` and
-in the morphism `φ`.
+in the morphism `φ`. For a strict diagram of categories `K : J ⥤ Cat`, the transport along
+`K.toPseudofunctor'` of an identity of objects is an identity of objects
+(`CategoryTheory.Functor.toPseudofunctor'_pushHom_eqToHom`).
 
 This is the covariant form of `CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.pullHom`.
 
@@ -106,5 +108,28 @@ lemma pushHom_map {X' : F.obj (.mk i)} (f : X ⟶ X') {a : i ⟶ k} (c : k ⟶ l
   F.compIso_naturality_2 a c ac hac f
 
 end Pseudofunctor
+
+namespace Functor
+
+variable (K : J ⥤ Cat.{v', u'})
+
+/-- The transport of an identity of objects along a strict diagram of categories is an identity of
+objects. -/
+@[simp]
+theorem toPseudofunctor'_pushHom_eqToHom {i j k l : J} {X : K.toPseudofunctor'.obj (.mk i)}
+    {Y : K.toPseudofunctor'.obj (.mk j)} {a : i ⟶ k} {b : j ⟶ k}
+    (h : (K.toPseudofunctor'.map a.toLoc).toFunctor.obj X =
+      (K.toPseudofunctor'.map b.toLoc).toFunctor.obj Y)
+    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac) (hbc : b ≫ c = bc) :
+    pushHom (eqToHom h) c ac bc hac hbc =
+      eqToHom (by
+        subst hac hbc
+        exact (congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a c)).trans
+          ((congrArg (K.map c).toFunctor.obj h).trans
+            (congrArg (fun F ↦ F.toFunctor.obj Y) (K.map_comp b c)).symm)) := by
+  rw [pushHom_eq, toPseudofunctor'_compIso_hom, toPseudofunctor'_compIso_inv, eqToHom_map,
+    eqToHom_trans, eqToHom_trans]
+
+end Functor
 
 end CategoryTheory
