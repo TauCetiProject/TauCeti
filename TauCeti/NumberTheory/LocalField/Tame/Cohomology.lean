@@ -51,9 +51,9 @@ through the tame quotient `toTameQuotient K`. Consequently:
 * `TauCeti.TameCohomology.smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgroup`
   : when `I_K` acts trivially on `M`, `σ • c τ = Nat.card 𝓀[K] • c τ` for any arithmetic Frobenius
   lift `σ` and `τ ∈ I_K`.
-* `TauCeti.TameCohomology.apply_absoluteGaloisGroupRestrictEquiv_mul_eq` and
-  `TauCeti.TameCohomology.eq_zero_of_apply_absoluteGaloisGroupRestrictEquiv_eq_zero`: the Iwasawa
-  relation and detection at `σ` and `τ` for cocycles of `Gal(Kˢ/K)`.
+* `apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift` and
+  `eq_zero_of_isArithFrobeniusLift_of_apply_absoluteGaloisGroupRestrictEquiv_tameGenerator_eq_zero`:
+  the Iwasawa relation and detection at `σ` and `τ` for cocycles of `Gal(Kˢ/K)`.
 * `TauCeti.TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero`: for a discrete
   `p`-torsion-free module of `Gal(Kˢ/K)` with trivial `P_K`-action, a class of `H¹` is unramified
   exactly when its value at a tame generator `τ` vanishes in the coinvariants `M ⧸ (τ - 1) M`.
@@ -230,7 +230,7 @@ without `p`-torsion (`p = ringChar 𝓀[K]`) on which wild inertia acts triviall
 1-cocycle `c` takes the same value at `σ τ` and at `τ ^ q σ`, for every arithmetic Frobenius lift
 `σ` and every `τ ∈ I_K`, where `q = Nat.card 𝓀[K]`. The group elements are read in `Gal(Kˢ/K)`
 through `TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
-theorem apply_absoluteGaloisGroupRestrictEquiv_mul_eq
+theorem apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
     (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : N, absoluteGaloisGroupRestrictEquiv K g • m = m)
     (hM : ∀ m : N, ringChar 𝓀[K] • m = 0 → m = 0) (c : Z1 (AbsoluteGaloisGroup K) N)
     {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ)
@@ -252,7 +252,8 @@ omit [ContinuousSMul (AbsoluteGaloisGroup K) N] in
 trivially. A continuous 1-cocycle vanishing at an arithmetic Frobenius lift `σ` and at a tame
 generator `τ` is zero. The group elements are read in `Gal(Kˢ/K)` through
 `TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
-theorem eq_zero_of_apply_absoluteGaloisGroupRestrictEquiv_eq_zero
+theorem
+    eq_zero_of_isArithFrobeniusLift_of_apply_absoluteGaloisGroupRestrictEquiv_tameGenerator_eq_zero
     (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : N, absoluteGaloisGroupRestrictEquiv K g • m = m)
     (hM : ∀ m : N, ringChar 𝓀[K] • m = 0 → m = 0) (c : Z1 (AbsoluteGaloisGroup K) N)
     {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ) (τ : inertiaSubgroup K)

@@ -36,6 +36,8 @@ unity, or when some arithmetic Frobenius lift acts by a scalar, for instance tri
   `MonoidHom.IsProtectedAt.commute_apply_iff_of_isArithFrobeniusLift` and
   `MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff`: the inertia
   invariants, the action of Frobenius on them, and the invariants of `ad⁰ ρ`, when `ρ(τ) = U`.
+* `MonoidHom.IsProtectedAt.eq_zero_of_ringChar_nsmul_eq_zero`: `M ≅ ad⁰ ρ` has no residue
+  characteristic torsion.
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`:
   `L_v = H¹_ur(K, ad⁰ ρ)`.
 * `MonoidHom.IsProtectedAt.natCard_H0_eq` and `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq`:
@@ -154,6 +156,19 @@ variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGrou
   (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
     ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
 
+omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
+  [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+  [Fact p.Prime] h hc h2 in
+/-- Multiplication by the residue characteristic is injective on `M ≅ ad⁰ ρ`, since it is a
+nonzero scalar of `k`. -/
+theorem eq_zero_of_ringChar_nsmul_eq_zero
+    (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)) (m : M) (hm : ringChar 𝓀[K] • m = 0) :
+    m = 0 := by
+  have hpℓ : ¬ p ∣ ringChar 𝓀[K] := fun hd ↦ CharP.char_ne_one k p (hp.eq_one_of_dvd hd)
+  rw [← e.map_eq_zero_iff] at hm ⊢
+  rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
+  exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
+
 include hψ
 
 include hτ in
@@ -167,16 +182,10 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     (c : ContCohomology.H1 (AbsoluteGaloisGroup K) M) ∈ unramifiedH1 K M ↔
       ((firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
-          Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 := by
-  have hpℓ : ¬ p ∣ ringChar 𝓀[K] := (Fact.out : p.Prime).coprime_iff_not_dvd.1 hp
-  -- Multiplication by the residue characteristic is injective on `ad⁰ ρ`, since it is a nonzero
-  -- scalar of `k`.
-  have hM (m : M) (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
-    rw [← ψ.map_eq_zero_iff] at hm ⊢
-    rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
-    exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
-  exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
-    (h.wildInertiaSubgroup_le_ker hc hp) hM (Ne.isUnit h2) hτ
+          Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 :=
+  TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
+    (h.wildInertiaSubgroup_le_ker hc hp) (eq_zero_of_ringChar_nsmul_eq_zero hp ψ)
+    (Ne.isUnit h2) hτ
     (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
 
