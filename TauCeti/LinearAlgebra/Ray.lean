@@ -27,6 +27,9 @@ formalization, revision `24f32e4d600878bfaac6bc2f2f9324175571c321`, as used in
 
 Tensor products of vectors on the same rays lie on the same ray (`SameRay.tmul`).
 Two vectors on different rays are both nonzero (`TauCeti.ne_zero_and_ne_zero_of_not_sameRay`).
+If a point `(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes, then
+`v` and `-w` lie on the same ray (`TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero`): this is
+how a zero of a straight-line homotopy is excluded.
 
 Negating a ray twice gives it back (`Module.Ray.neg_neg`), in a form that `rw` and `simp` find on
 orientations. Scaling a ray by a unit commutes with negating it (`Module.Ray.units_smul_neg`),
@@ -207,6 +210,21 @@ theorem Module.Ray.ite_neg_one_pow_smul_eq_self [IsDomain R] [IsTorsionFree R M]
     (x : Module.Ray R M) (n : ℕ) :
     (if (-1 : Rˣ) ^ n • x = x then (1 : ℤ) else -1) = (-1) ^ n := by
   simpa using ite_neg_one_pow_smul_eq x n 0
+
+/-- A vector `v` and the negative of a vector `w` lie on the same ray if the point
+`(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes. -/
+theorem TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero {v w : M} {t : R}
+    (ht : t ∈ Set.Icc 0 1) (h : (1 - t) • v + t • w = 0) : SameRay R v (-w) := by
+  have h' : (1 - t) • v = t • -w := by rw [smul_neg, ← sub_eq_zero, sub_neg_eq_add, h]
+  rcases ht.1.eq_or_lt with rfl | ht₀
+  · -- For `t = 0` the hypothesis says `v = 0`.
+    simp only [sub_zero, one_smul, zero_smul] at h'
+    exact h' ▸ .zero_left _
+  rcases (sub_nonneg.2 ht.2).eq_or_lt with ht₁ | ht₁
+  · -- For `t = 1` the hypothesis says `-w = 0`.
+    rw [← ht₁, zero_smul, ← sub_eq_zero.1 ht₁.symm, one_smul] at h'
+    exact h' ▸ .zero_right _
+  · exact .inr (.inr ⟨1 - t, t, ht₁, ht₀, h'⟩)
 
 end Neg
 

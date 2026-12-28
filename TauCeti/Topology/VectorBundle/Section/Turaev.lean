@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.VectorBundle.Section.Homotopy
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.LinearAlgebra.Ray
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Section.Piecewise
 import TauCeti.Topology.VectorBundle.ZeroSection
 

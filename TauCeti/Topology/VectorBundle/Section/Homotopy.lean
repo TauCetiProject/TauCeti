@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
+import TauCeti.LinearAlgebra.Ray
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Homotopies of sections without zeros
@@ -39,9 +39,6 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
-* `Continuous.one_sub_smul_add_smul_totalSpace`: fibrewise affine combinations of two continuous
-  maps into the total space over the same base map, with continuous coefficients `1 - c` and `c`,
-  are continuous.
 -/
 
 public section
@@ -176,40 +173,11 @@ theorem pullback (h : NonvanishingHomotopicOn F A V W) {Y : Type*} [TopologicalS
 
 end NonvanishingHomotopicOn
 
-section StraightLine
-
-variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
-  [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommMonoid (E x)] [∀ x, Module ℝ (E x)]
-  [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
-
-variable (F) in
-/-- **Affine combinations of sections are continuous.** Let `s` and `t` be continuous maps into a
-real vector bundle over a common base map `b`, and `c` a continuous real function. Then the
-fibrewise affine combination `(1 - c y) • s y + c y • t y` depends continuously on `y`. It lies in
-the segment from `s y` to `t y` when `c y ∈ [0, 1]`, which is not assumed. -/
-theorem _root_.Continuous.one_sub_smul_add_smul_totalSpace {Y : Type*} [TopologicalSpace Y]
-    {b : Y → X} {s t : ∀ y, E (b y)} {c : Y → ℝ}
-    (hs : Continuous fun y ↦ TotalSpace.mk' F (b y) (s y))
-    (ht : Continuous fun y ↦ TotalSpace.mk' F (b y) (t y)) (hc : Continuous c) :
-    Continuous fun y ↦ TotalSpace.mk' F (b y) ((1 - c y) • s y + c y • t y) :=
-  Continuous.add_totalSpace ℝ (Continuous.smul_totalSpace (continuous_const.sub hc) hs)
-    (Continuous.smul_totalSpace hc ht)
-
-end StraightLine
-
 section Segment
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
-
-/-- A vector `v` and the negative of a vector `w` lie on the same ray if a point of the segment
-from `v` to `w` vanishes. -/
-theorem sameRay_neg_of_one_sub_smul_add_smul_eq_zero {M : Type*} [AddCommGroup M] [Module ℝ M]
-    {v w : M} {t : ℝ} (ht : t ∈ I) (h : (1 - t) • v + t • w = 0) : SameRay ℝ v (-w) := by
-  refine sameRay_neg_swap.1 ?_
-  simpa using sameRay_of_mem_segment (x := (0 : M)) (y := v) (z := w)
-    (by rw [segment_eq_image]; exact ⟨t, ht, h⟩)
 
 /-- **Nowhere opposite sections are homotopic through sections without zeros.** The hypothesis says
 that at no point of `A` do `V` and `-W` point in the same direction; in particular neither section
