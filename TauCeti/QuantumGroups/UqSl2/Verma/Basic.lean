@@ -178,6 +178,17 @@ theorem vec_mem_weightSpace (j : ℕ) :
     vec q μ j ∈ weightSpace q (VermaModule q μ) ((q⁻¹ ^ 2) ^ j * μ) :=
   mem_weightSpace_iff.mpr (k_smul_vec j)
 
+/-- The Verma quotient of highest weight zero vanishes because its highest vector does. -/
+theorem zero_weight_eq_zero (x : VermaModule q 0) : x = 0 := by
+  have hv : vec q 0 0 = 0 := by
+    have h := vec_mem_weightSpace (q := q) (μ := 0) 0
+    simpa [weightSpace_zero] using h
+  obtain ⟨a, rfl⟩ := mk_surjective x
+  rw [mk_eq_smul_vec_zero, hv, smul_zero]
+
+instance (q : ℂ) : Subsingleton (VermaModule q 0) :=
+  ⟨fun x y ↦ (zero_weight_eq_zero x).trans (zero_weight_eq_zero y).symm⟩
+
 /-- The action of `E`: `E v_(j + 1) = [j + 1]_q (q^(-j) μ - q^j μ⁻¹) / (q - q⁻¹) v_j`. -/
 @[simp]
 theorem e_smul_vec_succ (j : ℕ) :
@@ -265,6 +276,27 @@ theorem hom_ext {φ ψ : VermaModule q μ →ₗ[UqSl2 q] V}
   refine LinearMap.ext fun x => ?_
   obtain ⟨a, rfl⟩ := mk_surjective x
   rw [mk_eq_smul_vec_zero, map_smul, map_smul, h]
+
+/-- A module map sends the highest vector of a Verma module to the source weight space. -/
+theorem _root_.LinearMap.verma_vec_zero_mem_weightSpace
+    (φ : VermaModule q μ →ₗ[UqSl2 q] V) :
+    φ (vec q μ 0) ∈ weightSpace q V μ := by
+  rw [mem_weightSpace_iff, ← map_smul, k_smul_vec_zero, LinearMap.map_smul_of_tower]
+
+omit [Module ℂ V] [IsScalarTower ℂ (UqSl2 q) V] in
+/-- The image of a Verma highest vector under a module map is killed by `E`. -/
+theorem _root_.LinearMap.e_smul_verma_vec_zero
+    (φ : VermaModule q μ →ₗ[UqSl2 q] V) :
+    e q • φ (vec q μ 0) = 0 := by
+  rw [← map_smul, e_smul_vec_zero, map_zero]
+
+omit [Module ℂ V] [IsScalarTower ℂ (UqSl2 q) V] in
+/-- A nonzero module map out of a Verma module has a nonzero highest-vector image. -/
+theorem _root_.LinearMap.verma_vec_zero_ne_zero
+    (φ : VermaModule q μ →ₗ[UqSl2 q] V) (hφ : φ ≠ 0) :
+    φ (vec q μ 0) ≠ 0 := by
+  intro h
+  exact hφ (hom_ext (by simpa using h))
 
 end Lift
 

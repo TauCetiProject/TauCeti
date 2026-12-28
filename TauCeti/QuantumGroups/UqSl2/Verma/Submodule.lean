@@ -206,6 +206,31 @@ theorem isSimpleModule_iff (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0) :
 
 section Signed
 
+/-- Applying the inverse-square power `n + 1` to a signed power `q ^ n` gives the
+signed inverse power `n + 2`. -/
+theorem _root_.Complex.inv_sq_pow_succ_mul_signed_pow (q : ℂ) (ε : ℤˣ) (n : ℕ) :
+    (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) = ε * (q⁻¹) ^ (n + 2) := by
+  by_cases hq : q = 0
+  · subst q
+    simp
+  · have hn : 2 * (n + 1) = (n + 2) + n := by omega
+    calc
+      (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) =
+          ε * ((q⁻¹) ^ (2 * (n + 1)) * q ^ n) := by rw [pow_mul]; ring
+      _ = ε * ((q⁻¹) ^ (n + 2) * ((q⁻¹) ^ n * q ^ n)) := by rw [hn, pow_add]; ring
+      _ = ε * (q⁻¹) ^ (n + 2) := by rw [← mul_pow, inv_mul_cancel₀ hq, one_pow, mul_one]
+
+/-- The equal-weight and negative linked-weight cases are disjoint at a generic parameter. -/
+theorem signed_linked_weights_ne (hq : IsGenericQuantumParameter q) (ε : ℤˣ) (n : ℕ) :
+    ε * (q⁻¹) ^ (n + 2) ≠ ε * q ^ n := by
+  rw [← Complex.inv_sq_pow_succ_mul_signed_pow]
+  have hμ : (ε * q ^ n : ℂ) ≠ 0 := by simp [hq.ne_zero]
+  intro h
+  have h' : (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) =
+      (q⁻¹ ^ 2) ^ 0 * (ε * q ^ n) := by simpa using h
+  have := ((hq.inv.pow two_pos).pow_mul_injective hμ) h'
+  omega
+
 variable {m : ℕ} {ε : ℤˣ}
 
 /-- The vector `v_(m + 1)` of `M(ε q^m)` is killed by `E`. -/
