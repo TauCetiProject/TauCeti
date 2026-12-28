@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalSet.Basic
 import TauCeti.Analysis.Normed.Affine.Bounded
+import TauCeti.LinearAlgebra.AffineSpace.Transverse
 
 /-!
 # Cylindrical affine subspaces
@@ -41,12 +41,10 @@ theorem isCylindricalAtInfinity_dilation_affineSubspace_iff {c : ℝ}
     by_contra hxK
     have hy := (hflow x hxK 1 zero_le_one).mpr hx
     rw [flowOf_dilation, mul_one] at hy
-    have he : Real.exp c - 1 ≠ 0 := sub_ne_zero.mpr (by simpa using hn.1)
-    have hd : (Real.exp c - 1) • x ∈ A.direction := by
-      simpa [sub_smul] using A.vsub_mem_direction hy hx
-    have hx' := (A.direction.smul_mem_iff he).mp hd
-    apply hn.2
-    simpa using (A.vadd_mem_iff_mem_direction (-x) hx).mpr (A.direction.neg_mem hx')
+    have hline := A.subsingleton_preimage_of_notMem
+      (LinearMap.toSpanSingleton ℝ E x).toAffineMap (t₀ := 0) (by simpa using hn.2)
+    have he : Real.exp c = 1 := hline hy (by simpa using hx)
+    exact hn.1 (by simpa using he)
   · rintro (rfl | h)
     · exact IsCylindricalAtInfinity.of_forall fun x t _ ↦ by simp
     · lift A to Submodule ℝ E using h
@@ -61,14 +59,12 @@ theorem isCylindricalAtInfinity_dilation_setOf_snd_eq_iff [Nontrivial E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {c : ℝ} (hc : c ≠ 0) (b : F) :
     IsCylindricalAtInfinity (I := 𝓘(ℝ, E × F)) (fun x : E × F ↦ c • x)
       {x | x.2 = b} ↔ b = 0 := by
-  let A := AffineSubspace.mk' ((0 : E), b) (LinearMap.ker (LinearMap.snd ℝ E F))
-  have hA (x : E × F) : x ∈ A ↔ x.2 = b := by
-    simp [A, AffineSubspace.mem_mk', sub_eq_zero]
+  let A : AffineSubspace ℝ (E × F) := ({b} : AffineSubspace ℝ F).comap AffineMap.snd
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   have hn : (A : Set (E × F)).Nontrivial :=
-    ⟨(x, b), (hA _).mpr rfl, (0, b), (hA _).mpr rfl, by simp [hx]⟩
-  rw [show {x : E × F | x.2 = b} = A from Set.ext fun x ↦ (hA x).symm,
-    isCylindricalAtInfinity_dilation_affineSubspace_iff hn, hA]
-  simp [hc, eq_comm]
+    ⟨(x, b), rfl, (0, b), rfl, by simp [hx]⟩
+  change IsCylindricalAtInfinity (I := 𝓘(ℝ, E × F)) (fun x : E × F ↦ c • x) A ↔ b = 0
+  rw [isCylindricalAtInfinity_dilation_affineSubspace_iff hn, or_iff_right hc]
+  exact eq_comm
 
 end TauCeti
