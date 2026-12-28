@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
+public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.OperatorNorm
-import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Calculus.ContDiff.SmoothClamp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 
@@ -31,10 +29,9 @@ This file proves that it is onto from `W^{1,2}` to `L²`, so that `u` is regular
 is the line spanned by `u'`, the tangent of the translations of the strip. No perturbation of the
 standard complex structure is needed.
 
-The second derivative of `u` is bounded by a multiple of `m` on a smaller strip, by Cauchy's
-estimate, and composing with a smooth map of the line to a neighbourhood of `[0, 1]` extends `u'`
-from the closed strip to the plane with the same bounds. The results are then those of
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon.Basic`.
+The derivative `u'` is a holomorphic corner frame of `ℂ` with one member, whose rates are `θ₁` at
+`-∞` and `-θ₂` at `∞`, and the results are those of
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic`.
 
 For `θ ∈ (0, π)` the function `u(z) = tanh (θ z / 2)` parametrizes the lens with corners `-1` and
 `1`, bounded by the segment between them and by the circular arc through `i tan (θ / 2)`, which
@@ -44,6 +41,7 @@ meets the segment at the angle `θ`. It satisfies the hypotheses with `θ₁ = �
 
 In the namespace `TauCeti.StripSobolev`:
 
+* `isHolomorphicCornerFrame_deriv`: the derivative of a holomorphic bigon is a corner frame.
 * `surjective_movingCauchyRiemann_deriv`: the linearization at a holomorphic bigon is onto.
 * `finrank_ker_movingCauchyRiemann_deriv`: its kernel has dimension one.
 * `exists_ker_movingCauchyRiemann_deriv_eq_span`: its kernel is spanned by `u'`.
@@ -67,46 +65,10 @@ open scoped ENNReal Topology
 
 namespace TauCeti.StripSobolev
 
-/-- The derivative of `(s, t) ↦ s + ψ(t) i`, in terms of the derivative `a` of `ψ`. -/
-private def planeParamDeriv (a : ℝ) : ℝ × ℝ →L[ℝ] ℂ :=
-  Complex.ofRealCLM.comp (ContinuousLinearMap.fst ℝ ℝ ℝ) +
-    (a • ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight Complex.I
-
-/-- `planeParamDeriv a` sends `(x, y)` to `x + a y i`. -/
-private theorem planeParamDeriv_apply (a : ℝ) (v : ℝ × ℝ) :
-    planeParamDeriv a v = v.1 + a * v.2 * Complex.I := by
-  simp [planeParamDeriv]
-
-/-- The derivative of `(s, t) ↦ s + ψ(t) i`. -/
-private theorem hasFDerivAt_planeParam {ψ : ℝ → ℝ} (hψ : Differentiable ℝ ψ) (z : ℝ × ℝ) :
-    HasFDerivAt (fun z : ℝ × ℝ ↦ (z.1 + ψ z.2 * Complex.I : ℂ)) (planeParamDeriv (deriv ψ z.2))
-      z := by
-  have h := (Complex.ofRealCLM.hasFDerivAt.comp z (hasFDerivAt_fst (𝕜 := ℝ))).add
-    (((hψ z.2).hasDerivAt.comp_hasFDerivAt z hasFDerivAt_snd).smul_const Complex.I)
-  simp only [Complex.real_smul] at h
-  exact h
-
-/-- The norm of the derivative of `(s, t) ↦ s + ψ(t) i` is at most `1 + |ψ'(t)|`. -/
-private theorem norm_planeParamDeriv_le {a B : ℝ} (ha : ‖a‖ ≤ B) :
-    ‖planeParamDeriv a‖ ≤ 1 + B := by
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    rw [Complex.ofRealCLM_norm, one_mul]
-    exact ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ
-  · rw [ContinuousLinearMap.norm_smulRight_apply, Complex.norm_I, mul_one, norm_smul]
-    exact (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ)).trans ha
-
-/-- Points at distance `r` have comparable corner weights. -/
-private theorem exp_min_le {θ₁ θ₂ : ℝ} (hθ₁ : θ₁ ∈ Ioo 0 π) (hθ₂ : θ₂ ∈ Ioo 0 π) {a b r : ℝ}
-    (hab : |a - b| ≤ r) :
-    rexp (min (θ₁ * a) (-(θ₂ * a))) ≤ rexp (π * r) * rexp (min (θ₁ * b) (-(θ₂ * b))) := by
-  rw [← exp_add, exp_le_exp, ← min_add_add_left]
-  have hr := (abs_nonneg _).trans hab
-  have h (θ x : ℝ) (hθ : θ ∈ Ioo 0 π) (hx : x ≤ r) : θ * x ≤ π * r :=
-    (mul_le_mul_of_nonneg_left hx hθ.1.le).trans (by gcongr; exact hθ.2.le)
-  refine min_le_min ?_ ?_
-  · linarith [h θ₁ (a - b) hθ₁ (abs_le.1 hab).2]
-  · linarith [h θ₂ (b - a) hθ₂ (by linarith [(abs_le.1 hab).1])]
+/-- The span of a family with one member is a line. -/
+private theorem span_range_unit (f : ℝ → ℂ) :
+    (fun s ↦ Submodule.span ℝ (range fun _ : Unit ↦ f s)) = fun s ↦ ℝ ∙ f s := by
+  simp only [range_const]
 
 section Holomorphic
 
@@ -117,97 +79,19 @@ variable {u : ℂ → ℂ} {ε θ₁ θ₂ c C : ℝ} (hε : 0 < ε) (hθ₁ : �
   (hup : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
     ‖deriv u z‖ ≤ C * rexp (min (θ₁ * z.re) (-(θ₂ * z.re))))
 
-include hε hθ₁ hθ₂ hu hup in
-/-- **Cauchy's estimate.** The bound on `u'` on a strip bounds `u''` on a smaller strip. -/
-private theorem norm_deriv_deriv_le {z : ℂ} (hz : z.im ∈ Icc (-(ε / 2)) (1 + ε / 2)) :
-    ‖deriv (deriv u) z‖ ≤
-      C * rexp (π * (ε / 4)) / (ε / 4) * rexp (min (θ₁ * z.re) (-(θ₂ * z.re))) := by
-  have hopen : IsOpen (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) := isOpen_Ioo.preimage Complex.continuous_im
-  have hball : Metric.closedBall z (ε / 4) ⊆ Complex.im ⁻¹' Ioo (-ε) (1 + ε) := fun ζ hζ ↦ by
-    have h := (Complex.abs_im_le_norm (ζ - z)).trans (mem_closedBall_iff_norm.1 hζ)
-    rw [Complex.sub_im, abs_le] at h
-    constructor <;> linarith [hz.1, hz.2, h.1, h.2]
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans
-    (hup z (hball (Metric.mem_closedBall_self (by positivity))))) (exp_pos _)
-  refine (Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
-    (DifferentiableOn.diffContOnCl_ball (hu.deriv hopen) hball) fun ζ hζ ↦ ?_).trans_eq
-    (div_mul_eq_mul_div _ _ _).symm
-  refine (hup ζ (hball (Metric.sphere_subset_closedBall hζ))).trans ?_
-  rw [mul_assoc]
-  gcongr
-  refine exp_min_le hθ₁ hθ₂ ?_
-  rw [← Complex.sub_re]
-  exact (Complex.abs_re_le_norm _).trans (mem_sphere_iff_norm.1 hζ).le
-
-include hε hθ₁ hθ₂ hu hlow hup in
-/-- The derivative `u'` on the closed strip is the restriction of a `C²` function on the plane
-with the same bounds, and a first derivative with the same bound. -/
-private theorem exists_contDiff_eq_deriv :
-    ∃ (h : ℝ × ℝ → ℂ) (C' : ℝ), ContDiff ℝ 2 h ∧
-      (∀ s, ∀ t ∈ Icc (0 : ℝ) 1, h (s, t) = deriv u (s + t * Complex.I)) ∧
-      (∀ᵐ z ∂stripMeasure, fderiv ℝ h z (1, 0) + Complex.I * fderiv ℝ h z (0, 1) = 0) ∧
-      (∀ z, c * rexp (min (θ₁ * z.1) (-(θ₂ * z.1))) ≤ ‖h z‖) ∧
-      (∀ z, ‖h z‖ ≤ C' * rexp (min (θ₁ * z.1) (-(θ₂ * z.1)))) ∧
-      ∀ z, ‖fderiv ℝ h z‖ ≤ C' * rexp (min (θ₁ * z.1) (-(θ₂ * z.1))) := by
-  obtain ⟨ψ, hψ', hψid, hψI, B, hB⟩ :=
-    exists_contDiff_eventuallyEq_id_and_mem_Icc zero_le_one (half_pos hε)
-  rw [zero_sub] at hψI
-  have hψ : ContDiff ℝ 2 ψ := hψ'.of_le (by norm_cast)
-  have hψ1 (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ψ t = t ∧ deriv ψ t = 1 :=
-    ⟨(hψid t ht).eq_of_nhds, by rw [(hψid t ht).deriv_eq, deriv_id]⟩
-  have hopen : IsOpen (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) := isOpen_Ioo.preimage Complex.continuous_im
-  set P : ℝ × ℝ → ℂ := fun z ↦ z.1 + ψ z.2 * Complex.I
-  have hPim (z : ℝ × ℝ) : (P z).im = ψ z.2 := by simp [P]
-  have hPre (z : ℝ × ℝ) : (P z).re = z.1 := by simp [P]
-  have hPmem (z : ℝ × ℝ) : P z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε) := by
-    rw [mem_preimage, hPim]
-    constructor <;> linarith [(hψI z.2).1, (hψI z.2).2]
-  have hP (z : ℝ × ℝ) : HasFDerivAt P (planeParamDeriv (deriv ψ z.2)) z :=
-    hasFDerivAt_planeParam (hψ.differentiable two_ne_zero) z
-  have hu' := hu.deriv hopen
-  have hD (z : ℝ × ℝ) := (hu'.differentiableAt (hopen.mem_nhds (hPmem z))).hasDerivAt
-    |>.hasFDerivAt.restrictScalars ℝ |>.comp z (hP z)
-  set M := C * rexp (π * (ε / 4)) / (ε / 4)
-  have hM₀ : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans
-    (hup _ (hPmem 0))) (exp_pos _)
-  refine ⟨deriv u ∘ P, max C (M * (1 + B)), ?_, fun s t ht ↦ ?_, ?_, fun z ↦ ?_,
-    fun z ↦ ?_, fun z ↦ ?_⟩
-  · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    have hPc : ContDiff ℝ 2 P := (Complex.ofRealCLM.contDiff.comp contDiff_fst).add
-      ((Complex.ofRealCLM.contDiff.comp (hψ.comp contDiff_snd)).mul contDiff_const)
-    exact (((hu'.contDiffOn hopen).contDiffAt (hopen.mem_nhds (hPmem z))).restrict_scalars ℝ).comp z
-      hPc.contDiffAt
-  · simp only [comp_apply, P, (hψ1 t ht).1]
-  · filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-    rw [(hD z).fderiv]
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, planeParamDeriv_apply,
-      (hψ1 z.2 hz.2).2, Complex.ofReal_one, Complex.ofReal_zero]
-    linear_combination deriv (deriv u) (P z) * Complex.I_mul_I
-  · simpa only [comp_apply, hPre] using hlow _ (hPmem z)
-  · refine (hup _ (hPmem z)).trans ?_
-    rw [hPre]
-    gcongr
-    exact le_max_left _ _
-  · rw [(hD z).fderiv]
-    have hL := norm_planeParamDeriv_le (hB z.2)
-    have hd := norm_deriv_deriv_le hε hθ₁ hθ₂ hu hup (z := P z) (hPim z ▸ hψI z.2)
-    rw [hPre] at hd
-    have _hB₀ : 0 ≤ 1 + B := (norm_nonneg _).trans hL
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton]
-    calc _ ≤ M * rexp (min (θ₁ * z.1) (-(θ₂ * z.1))) * (1 + B) := by gcongr
-      _ = M * (1 + B) * rexp (min (θ₁ * z.1) (-(θ₂ * z.1))) := by ring
-      _ ≤ _ := by gcongr; exact le_max_right _ _
-
-/-- The boundary lines of an extension of `u'` are those of `u'`. -/
-private theorem span_boundary_eq {u : ℂ → ℂ} {h : ℝ × ℝ → ℂ}
-    (hhu : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, h (s, t) = deriv u (s + t * Complex.I)) :
-    ((fun s : ℝ ↦ ℝ ∙ h (s, 0)) = fun s : ℝ ↦ ℝ ∙ deriv u s) ∧
-      (fun s : ℝ ↦ ℝ ∙ h (s, 1)) = fun s : ℝ ↦ ℝ ∙ deriv u (s + Complex.I) := by
-  constructor <;> funext s
-  · simp [hhu s 0]
-  · simp [hhu s 1]
+include hε hu hc hlow hup in
+/-- **The frame of a holomorphic bigon.** Let `ε > 0` and `-θ₂ ≤ θ₁`, as for positive angles. The
+derivative of a holomorphic function `u` on the strip `-ε < Im z < 1 + ε`, with `|u'|` comparable
+there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, is a holomorphic corner frame of `ℂ` with one member,
+whose rates are `θ₁` at `-∞` and `-θ₂` at `∞`. -/
+theorem isHolomorphicCornerFrame_deriv (hθ : -θ₂ ≤ θ₁) :
+    IsHolomorphicCornerFrame (fun _ : Unit ↦ deriv u) (fun _ ↦ θ₁) (fun _ ↦ -θ₂) ε := by
+  have hexp (s : ℝ) : cornerExponent θ₁ (-θ₂) s = min (θ₁ * s) (-(θ₂ * s)) := by
+    rw [cornerExponent_eq_min hθ, neg_mul]
+  refine ⟨hε, fun _ ↦ hu.deriv (isOpen_Ioo.preimage Complex.continuous_im), by simp, c, hc, C,
+    fun z hz ↦ ⟨fun x _ ↦ ?_, fun _ ↦ hexp z.re ▸ hup z hz⟩⟩
+  rw [Fintype.sum_unique, norm_smul, mul_comm, hexp]
+  exact mul_le_mul_of_nonneg_left (hlow z hz) (norm_nonneg _)
 
 include hε hθ₁ hθ₂ hu hc hlow hup
 
@@ -219,12 +103,12 @@ sections of `0 ≤ Im z ≤ 1` with boundary values tangent to the curves `s ↦
 theorem surjective_movingCauchyRiemann_deriv :
     Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ)
       (fun s ↦ ℝ ∙ deriv u s) fun s ↦ ℝ ∙ deriv u (s + Complex.I)) := by
-  obtain ⟨h, C', hh, hhu, hCR, hl, hC', hd⟩ :=
-    exists_contDiff_eq_deriv hε hθ₁ hθ₂ hu hlow hup
-  obtain ⟨h₀, h₁⟩ := span_boundary_eq hhu
-  have key := surjective_movingCauchyRiemann_span hθ₁ hθ₂ hh hCR hc hl hC' hd
-  rw [h₀, h₁] at key
-  exact key
+  have key :=
+    (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
+      (by linarith [hθ₁.1, hθ₂.1])).surjective_movingCauchyRiemann
+      (fun _ ↦ hθ₁) fun _ ↦ .inl ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩
+  rwa [span_range_unit fun s : ℝ ↦ deriv u s,
+    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
 
 /-- **The linearization at a holomorphic bigon has a one-dimensional kernel**, under the hypotheses
 of `TauCeti.StripSobolev.surjective_movingCauchyRiemann_deriv`. -/
@@ -232,12 +116,13 @@ theorem finrank_ker_movingCauchyRiemann_deriv :
     finrank ℝ (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ)
       (fun s ↦ ℝ ∙ deriv u s)
       fun s ↦ ℝ ∙ deriv u (s + Complex.I)).ker = 1 := by
-  obtain ⟨h, C', hh, hhu, hCR, hl, hC', hd⟩ :=
-    exists_contDiff_eq_deriv hε hθ₁ hθ₂ hu hlow hup
-  obtain ⟨h₀, h₁⟩ := span_boundary_eq hhu
-  have key := finrank_ker_movingCauchyRiemann_span hθ₁ hθ₂ hh hCR hc hl hC' hd
-  rw [h₀, h₁] at key
-  exact key
+  have key :=
+    (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
+      (by linarith [hθ₁.1, hθ₂.1])).finrank_ker_movingCauchyRiemann
+      (fun _ ↦ hθ₁) fun _ ↦ .inl ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩
+  rw [span_range_unit fun s : ℝ ↦ deriv u s,
+    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
+  simpa [hθ₂.1] using key
 
 /-- **The kernel of the linearization at a holomorphic bigon is spanned by `u'`**, the tangent of
 the translations of the strip, under the hypotheses of
@@ -248,15 +133,11 @@ theorem exists_ker_movingCauchyRiemann_deriv_eq_span :
       (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ) _ _).ker = ℝ ∙ x ∧
       (fun z ↦ ((x : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).1) =ᵐ[stripMeasure]
         fun z ↦ deriv u (z.1 + z.2 * Complex.I) := by
-  obtain ⟨h, C', hh, hhu, hCR, hl, hC', hd⟩ :=
-    exists_contDiff_eq_deriv hε hθ₁ hθ₂ hu hlow hup
-  obtain ⟨h₀, h₁⟩ := span_boundary_eq hhu
-  have key := exists_ker_movingCauchyRiemann_span_eq_span hθ₁ hθ₂ hh hCR hc hl hC' hd
-  rw [h₀, h₁] at key
-  obtain ⟨x, hx, hxh⟩ := key
-  refine ⟨x, hx, hxh.trans ?_⟩
-  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-  exact hhu z.1 z.2 hz.2
+  have key := (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
+      (by linarith [hθ₁.1, hθ₂.1])).exists_ker_movingCauchyRiemann_eq_span (j := ()) (fun _ ↦ hθ₁)
+      ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩ fun i hi ↦ absurd (Subsingleton.elim i ()) hi
+  rwa [span_range_unit fun s : ℝ ↦ deriv u s,
+    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
 
 end Holomorphic
 
