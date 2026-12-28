@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Diffeomorphism.Congr
+public import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Cotangent bundles of open submanifolds
@@ -85,6 +86,15 @@ theorem openInclusion_mk_smul (U : Opens M) (c : 𝕜) (z : CotangentBundle I U)
     openInclusion U (TotalSpace.mk z.proj (c • z.snd)) =
       TotalSpace.mk (openInclusion U z).proj (c • (openInclusion U z).snd) := (rfl)
 
+/-- If `Γ` is a cone, so is the set of the covectors of `U` whose image in `T*M` lies in `Γ`. -/
+theorem smul_mem_preimage_openInclusion [LT 𝕜] (U : Opens M) {Γ : Set (CotangentBundle I M)}
+    (hcone : ∀ p ∈ Γ, ∀ t : 𝕜, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) :
+    ∀ p ∈ openInclusion U ⁻¹' Γ, ∀ t : 𝕜, 0 < t →
+      TotalSpace.mk p.proj (t • p.snd) ∈ openInclusion U ⁻¹' Γ :=
+  fun p hp t ht ↦ by
+    rw [Set.mem_preimage, openInclusion_mk_smul]
+    exact hcone _ hp t ht
+
 /-- The cotangent inclusion sends exactly the zero covectors to zero covectors. -/
 @[simp]
 theorem openInclusion_snd_eq_zero_iff (U : Opens M) {z : CotangentBundle I U} :
@@ -135,6 +145,17 @@ theorem contMDiff_openInclusion (U : Opens M) :
     ContMDiff (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) ∞
       (openInclusion (I := I) U) :=
   fun z ↦ (contMDiffAt_openInclusion_iff U id z).mpr contMDiffAt_id
+
+/-- If `Γ` is closed in the complement of the zero section of `T*M`, then the set of the covectors
+of `U` whose image in `T*M` lies in `Γ` is closed in the complement of the zero section of `T*U`. -/
+theorem isOpen_zeroSectionCompl_diff_preimage_openInclusion (U : Opens M)
+    {Γ : Set (CotangentBundle I M)}
+    (hΓ : IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) \ Γ)) :
+    IsOpen (zeroSectionCompl (E →L[𝕜] 𝕜) (fun x : U ↦ TangentSpace I x →L[𝕜] 𝕜) \
+      openInclusion U ⁻¹' Γ) := by
+  convert hΓ.preimage (contMDiff_openInclusion (I := I) U).continuous using 1
+  ext z
+  simp [mem_zeroSectionCompl]
 
 /-- The open subset of `T*M` lying over `U`. -/
 def overOpen (U : Opens M) : Opens (CotangentBundle I M) :=

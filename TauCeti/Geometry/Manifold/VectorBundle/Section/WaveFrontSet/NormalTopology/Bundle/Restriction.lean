@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExtendByZero.WaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Pushforward
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -87,119 +86,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
 namespace TauCeti
-
-/-! ### The preferred charts of an open subset -/
-
-section Chart
-
-variable {U : Opens M} (α : U)
-
-omit [T2Space M] in
-/-- A point of `U` lies in the domain of the preferred chart of `U` at `α` exactly when it lies in
-the domain of the preferred chart of `M` at `α`. -/
-theorem mem_scalarDensityChart_opens_source_iff {x : U} :
-    x ∈ (scalarDensityChart I α).source ↔ (x : M) ∈ (scalarDensityChart I (α : M)).source := by
-  simpa [baseSetChart_source, baseSet_trivializationAt_dualDensity] using
-    U.mem_extChartAt_source_iff (I := I) α x
-
-omit [T2Space M] in
-/-- The preferred chart of `U` at `α` is the restriction to `U` of the preferred chart of `M`. -/
-theorem scalarDensityChart_opens_apply (x : U) :
-    scalarDensityChart I α x = scalarDensityChart I (α : M) x := by
-  rw [coe_baseSetChart, coe_baseSetChart, U.extChartAt_apply]
-
-omit [T2Space M] in
-/-- On the target of the preferred chart of `U` at `α`, its inverse is that of the preferred chart
-of `M`. -/
-theorem coe_scalarDensityChart_opens_symm_apply {z : E}
-    (hz : z ∈ (scalarDensityChart I α).target) :
-    ((scalarDensityChart I α).symm z : M) = (scalarDensityChart I (α : M)).symm z := by
-  rw [baseSetChart_target] at hz
-  rw [coe_baseSetChart_symm, coe_baseSetChart_symm, U.coe_extChartAt_symm_apply α hz.1]
-
-omit [T2Space M] in
-/-- The target of the preferred chart of `U` at `α` lies in that of the preferred chart of `M`. -/
-theorem scalarDensityChart_opens_target_subset :
-    (scalarDensityChart I α).target ⊆ (scalarDensityChart I (α : M)).target := fun z hz ↦ by
-  rw [← (scalarDensityChart I α).right_inv hz, scalarDensityChart_opens_apply]
-  exact (scalarDensityChart I (α : M)).map_source
-    ((mem_scalarDensityChart_opens_source_iff α).1 ((scalarDensityChart I α).map_target hz))
-
-end Chart
-
-/-! ### The covectors of an open subset lying in a cone -/
-
-namespace CotangentBundle
-
-variable {Γ : Set (CotangentBundle I M)} (U : Opens M)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- If `Γ` is closed in the complement of the zero section of `T*M`, then the set of the covectors
-of `U` lying in `Γ` is closed in the complement of the zero section of `T*U`. -/
-theorem isOpen_zeroSectionCompl_diff_preimage_openInclusion
-    (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ)) :
-    IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : U ↦ TangentSpace I x →L[ℝ] ℝ) \
-      openInclusion U ⁻¹' Γ) := by
-  convert hΓ.preimage (contMDiff_openInclusion (I := I) U).continuous using 1
-  ext z
-  simp [mem_zeroSectionCompl]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
-/-- If `Γ` is a cone, so is the set of the covectors of `U` lying in `Γ`. -/
-theorem smul_mem_preimage_openInclusion
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) :
-    ∀ p ∈ openInclusion U ⁻¹' Γ, ∀ t : ℝ, 0 < t →
-      TotalSpace.mk p.proj (t • p.snd) ∈ openInclusion U ⁻¹' Γ :=
-  fun p hp t ht ↦ by
-    rw [mem_preimage, openInclusion_mk_smul]
-    exact hcone _ hp t ht
-
-end CotangentBundle
-
-namespace BundleDistribution
-
-omit [T2Space M] in
-/-- A covector of `U` is read in the preferred chart of `M` at `α` as it is read in that of `U`. -/
-theorem readCovector_openInclusion {U : Opens M} (α : U) {p : CotangentBundle I U}
-    (hp : p.proj ∈ (scalarDensityChart I α).source) :
-    readCovector I (α : M) (CotangentBundle.openInclusion U p).proj
-      (CotangentBundle.openInclusion U p).snd = readCovector I α p.proj p.snd := by
-  have hz := (scalarDensityChart I α).map_source hp
-  have hev : Subtype.val ∘ (scalarDensityChart I α).symm =ᶠ[𝓝 (scalarDensityChart I α p.proj)]
-      (scalarDensityChart I (α : M)).symm :=
-    eventuallyEq_of_mem ((scalarDensityChart I α).open_target.mem_nhds hz)
-      fun w hw ↦ coe_scalarDensityChart_opens_symm_apply α hw
-  refine (readCovector_def _ _ _).trans (Eq.trans ?_ (readCovector_def _ _ _).symm)
-  refine congrArg (InnerProductSpace.toDual ℝ E).symm (ContinuousLinearMap.ext fun v ↦ ?_)
-  have h1 := (Manifold.mfderiv_subtype_val_comp_apply (J := 𝓘(ℝ, E)) (I := I)
-    (f := (scalarDensityChart I α).symm) (x := scalarDensityChart I α p.proj) v).symm
-  rw [hev.mfderiv_eq] at h1
-  rw [CotangentBundle.proj_openInclusion, ← scalarDensityChart_opens_apply]
-  exact (CotangentBundle.openInclusion_snd_apply U p _).trans
-    (congrArg p.snd ((Manifold.tangentSpaceOpenEquiv_symm_apply _ _).trans h1.symm))
-
-omit [T2Space M] in
-/-- Over a part `B` of the target of the preferred chart of `U` at `α`, the covectors of `Γ` read in
-the chart of `M` are the readings in the chart of `U` of the covectors of `U` lying in `Γ`. -/
-theorem chartCone_inter_subset_chartCone_preimage_openInclusion {U : Opens M} (α : U)
-    (Γ : Set (CotangentBundle I M)) {B : Set E} (hB : B ⊆ (scalarDensityChart I α).target) :
-    chartCone I Γ (α : M) ∩ B ×ˢ univ ⊆
-      chartCone I (CotangentBundle.openInclusion U ⁻¹' Γ) α ∩ B ×ˢ univ := by
-  rintro q ⟨hq, hqB⟩
-  refine ⟨?_, hqB⟩
-  obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  have hpU := coe_scalarDensityChart_opens_symm_apply α (hB hqB.1)
-  rw [(scalarDensityChart I (α : M)).left_inv hps] at hpU
-  obtain ⟨z, rfl⟩ : p ∈ range (CotangentBundle.openInclusion (I := I) U) := by
-    rw [CotangentBundle.range_openInclusion]
-    exact (CotangentBundle.mem_overOpen U p).2 (by rw [← hpU]; exact Subtype.property _)
-  rw [CotangentBundle.proj_openInclusion] at hps
-  have hz := (mem_scalarDensityChart_opens_source_iff α).2 hps
-  exact mem_chartCone_iff.2 ⟨z, hp, hz,
-    Prod.ext ((scalarDensityChart_opens_apply α _).trans
-      (by rw [CotangentBundle.proj_openInclusion])) (readCovector_openInclusion α hz).symm⟩
-
-end BundleDistribution
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
@@ -345,30 +231,6 @@ variable (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ Tangen
   (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
   (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
 
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] [IsManifold I ∞ M] [LindelofSpace M] in
-/-- The covectors of `U` lying in `Γ`, pushed forward along the inclusion of `U`, lie in `Γ`. -/
-private theorem covectorPushforward_subtypeVal_subset (U : Opens M) (C : Set U) :
-    ContMDiffMap.covectorPushforward (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, M⟯) C
-      (CotangentBundle.openInclusion U ⁻¹' Γ) ⊆ Γ := by
-  rintro ⟨y, η⟩ hp
-  obtain ⟨x, -, rfl, h⟩ := ContMDiffMap.mem_covectorPushforward.1 hp
-  replace h : TotalSpace.mk x (η ∘L mfderiv I I (Subtype.val : U → M) x) ∈
-      CotangentBundle.openInclusion U ⁻¹' Γ ∨
-        (η ≠ 0 ∧ η ∘L mfderiv I I (Subtype.val : U → M) x = 0) := h
-  rw [Manifold.mfderiv_subtype_val] at h
-  rcases h with h | ⟨h0, h⟩
-  · have hη : CotangentBundle.openInclusion U (TotalSpace.mk x
-        (η ∘L (Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap)) =
-          TotalSpace.mk (x : M) η :=
-      CotangentBundle.ext (CotangentBundle.proj_openInclusion U _) fun v ↦
-        (CotangentBundle.openInclusion_snd_apply U _ v).trans
-          (congrArg η ((Manifold.tangentSpaceOpenEquiv (I := I) x).apply_symm_apply v))
-    rw [mem_preimage, hη] at h
-    exact h
-  · refine absurd (ContinuousLinearMap.ext fun v ↦ ?_) h0
-    obtain ⟨w, rfl⟩ := (Manifold.tangentSpaceOpenEquiv (I := I) x).surjective v
-    exact DFunLike.congr_fun h w
-
 include hΓ hcone hΓ0 in
 /-- For a compactly supported smooth function `χ` on `U`, there is a continuous linear map from the
 functionals on the tests of `V|_U` with wave front set in `Γ ∩ T*U` to `𝓓'_Γ`, namely `T ↦ χ T`
@@ -386,7 +248,8 @@ private theorem exists_extendCLM {U : Opens M} [LindelofSpace U] (χ : C^∞⟮I
     (CotangentBundle.isOpen_zeroSectionCompl_diff_preimage_openInclusion U hΓ)
     (CotangentBundle.smul_mem_preimage_openInclusion U hcone)
     (fun p hp ↦ mt (CotangentBundle.openInclusion_snd_eq_zero_iff U).2 (hΓ0 _ hp)) χ hχ j
-  refine ⟨inclusionCLM (covectorPushforward_subtypeVal_subset U _) ∘L L, fun u r hr ↦ ?_⟩
+  refine ⟨inclusionCLM (ContMDiffMap.covectorPushforward_subtypeVal_subset U _) ∘L L,
+    fun u r hr ↦ ?_⟩
   have h1 : (L (restrictCLM 𝕜 U u)).toFunctional r =
       (restrictCLM 𝕜 U u).toFunctional (Pullback.cutoffCompCLM χ hχ j r) :=
     (DFunLike.congr_fun (toFunctional_cutoffPushforwardCLM _ _ _ χ hχ j _) r).trans
