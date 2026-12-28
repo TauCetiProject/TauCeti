@@ -204,6 +204,15 @@ theorem rational_smul_mk (U : Subgroup (FiniteAdelicPoints R K H)) (γ : WithCon
       ((finiteDiagonal R K H γ * x : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) :=
   (rfl)
 
+/-- For `k ∈ U`, the coset of `γ x k` is the translate by the rational point `γ` of the coset
+`x U`. -/
+theorem mk_rational_smul_mul_of_mem {U : Subgroup (FiniteAdelicPoints R K H)}
+    (γ : WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H) {k : FiniteAdelicPoints R K H}
+    (hk : k ∈ U) :
+    ((γ • x * k : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) =
+      γ • (x : FiniteAdelicPoints R K H ⧸ U) := by
+  rw [QuotientGroup.mk_mul_of_mem _ hk, rational_smul_mk, rational_smul_def]
+
 /-- For `U' ≤ U`, the projection `G(𝔸_{K,f}) ⧸ U' → G(𝔸_{K,f}) ⧸ U` of level quotients is
 equivariant for the rational points. -/
 theorem quotientMapOfLE_rational_smul {U U' : Subgroup (FiniteAdelicPoints R K H)} (h : U' ≤ U)

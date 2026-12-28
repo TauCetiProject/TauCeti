@@ -11,7 +11,14 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.ConnectedComponents
 
 /-!
-# The stabilizer of a connected component under a right action
+# The stabilizer of a connected component
+
+Let a group `G` act by continuous maps on a topological space `X`. It permutes the connected
+components of `X`, and an element of `G` stabilizes a component as soon as it carries one of its
+points into it (`ConnectedComponents.mem_stabilizer_of_mk_eq`). If the action is jointly continuous,
+the identity component of `G` stabilizes every component
+(`ConnectedComponents.connectedComponent_one_subset_stabilizer`). The rest of the file is about
+right actions.
 
 Let a group `G` act on the right on a topological space `X`, as a left action of `Gᵐᵒᵖ`,
 `x ↦ x · g = op g • x`, by continuous maps. Each right translation then permutes the connected
@@ -40,6 +47,10 @@ component of `x₀`. For instance, a principal bundle with structure group `O(n)
 
 ## Main results
 
+* `ConnectedComponents.mem_stabilizer_of_mk_eq`: if `x` and `g • x` both lie in the component `c`,
+  then `g` stabilizes `c`.
+* `ConnectedComponents.connectedComponent_one_subset_stabilizer`: for a jointly continuous action,
+  the identity component of `G` stabilizes every component.
 * `TauCeti.smul_mem_connectedComponent_iff`: a continuous map `x ↦ c • x` carries the component
   of `x₀` into itself as soon as it carries one of its points into it.
 * `TauCeti.mem_componentStabilizer_of_mem_connectedComponent`: if `w` and `w · g` both lie in the
@@ -53,6 +64,27 @@ component of `x₀`. For instance, a principal bundle with structure group `O(n)
 public section
 
 open MulOpposite Set
+
+namespace ConnectedComponents
+
+variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
+
+/-- An element of `G` carrying a point of the component `c` into `c` stabilizes `c`. -/
+theorem mem_stabilizer_of_mk_eq [ContinuousConstSMul G X] {c : ConnectedComponents X} {g : G}
+    {x : X} (hx : mk x = c) (hgx : mk (g • x) = c) : g ∈ MulAction.stabilizer G c := by
+  rw [MulAction.mem_stabilizer_iff, ← hx, smul_mk, hgx, hx]
+
+/-- For a jointly continuous action, the connected component of `1` in `G` stabilizes every
+connected component of the space. -/
+theorem connectedComponent_one_subset_stabilizer [TopologicalSpace G] [ContinuousSMul G X]
+    (c : ConnectedComponents X) : connectedComponent (1 : G) ⊆ MulAction.stabilizer G c :=
+  fun g hg ↦ by
+    obtain ⟨x, rfl⟩ := surjective_coe c
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_mk, coe_eq_coe']
+    simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
+      |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
+
+end ConnectedComponents
 
 namespace TauCeti
 
@@ -104,7 +136,8 @@ both lie in the connected component of `x₀`, then `g` lies in the component st
 theorem mem_componentStabilizer_of_mem_connectedComponent {x₀ w : X}
     (hw : w ∈ connectedComponent x₀) {g : G} (hg : op g • w ∈ connectedComponent x₀) :
     g ∈ componentStabilizer G x₀ :=
-  mem_componentStabilizer_iff.2 ((smul_mem_connectedComponent_iff hw (op g)).1 hg)
+  Subgroup.mem_unop.2 <| ConnectedComponents.mem_stabilizer_of_mk_eq
+    (ConnectedComponents.coe_eq_coe'.2 hw) (ConnectedComponents.coe_eq_coe'.2 hg)
 
 /-- **Over a preconnected space the component stabilizer is the whole group.** -/
 @[simp]
@@ -134,9 +167,8 @@ action: the orbit map `g ↦ x₀ · g` is continuous, so it carries the connect
 component of `x₀ · 1 = x₀`. -/
 theorem connectedComponent_one_subset_componentStabilizer [TopologicalSpace G]
     [ContinuousSMul Gᵐᵒᵖ X] (x₀ : X) :
-    connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun g hg ↦
-  mem_componentStabilizer_iff.2 <| by
-    simpa using (continuous_op.smul continuous_const).image_connectedComponent_subset
-      (f := fun g : G ↦ op g • x₀) 1 (mem_image_of_mem _ hg)
+    connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun _ hg ↦
+  Subgroup.mem_unop.2 <| ConnectedComponents.connectedComponent_one_subset_stabilizer _ <|
+    continuous_op.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
 
 end TauCeti

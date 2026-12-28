@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Minimal
 public import TauCeti.Topology.Algebra.ConstMulAction
+public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.ConnectedComponents
@@ -83,10 +84,10 @@ with open components, the components of `X` are the orbits of the identity compo
   open embedding if the components of `X` are open.
 * `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the space of component orbits
   is totally disconnected, the image of `c / G_c → X / G` is a component of `X / G`.
-* `ConnectedComponents.connectedComponentOfOne_le_stabilizer`: for a jointly continuous action of a
-  topological group, the identity component of the group stabilizes every component.
 * `ConnectedComponents.isOpen_stabilizer`: for a jointly continuous action of a group with open
-  components, the stabilizers of the components of the space are open.
+  components, the stabilizers of the components of the space are open. For every jointly continuous
+  action they contain the identity component of the group
+  (`ConnectedComponents.connectedComponent_one_subset_stabilizer`).
 * `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
   orbits of the identity component, if that is open.
 
@@ -653,18 +654,12 @@ theorem smul_mem_toSubMulAction {H H' : Subgroup G} {c d : ConnectedComponents X
   rw [mem_toSubMulAction] at hx ⊢
   rw [← smul_mk, hx, hd]
 
-/-- An element of `G` carrying a point of the component `c` into `c` stabilizes `c`. -/
-theorem mem_stabilizer_of_smul_mem_toSubMulAction {c : ConnectedComponents X} {g : G} {x : X}
-    (hx : x ∈ c.toSubMulAction G) (hgx : g • x ∈ c.toSubMulAction G) : g ∈ stabilizer G c := by
-  rw [mem_toSubMulAction] at hx hgx
-  rw [mem_stabilizer_iff, ← hx, smul_mk, hgx, hx]
-
 /-- The map from the orbit space of a component `c` by its stabilizer to the orbit space of `X` is
 injective. -/
 theorem orbitRelQuotientMap_toSubMulAction_injective (c : ConnectedComponents X) :
     Function.Injective (c.toSubMulAction G).orbitRelQuotientMap :=
-  (c.toSubMulAction G).orbitRelQuotientMap_injective fun _ _ ↦
-    mem_stabilizer_of_smul_mem_toSubMulAction
+  (c.toSubMulAction G).orbitRelQuotientMap_injective fun _ _ hx hgx ↦
+    mem_stabilizer_of_mk_eq (mem_toSubMulAction.1 hx) (mem_toSubMulAction.1 hgx)
 
 /-- If the components of `X` are open, the orbit space of a component `c` by its stabilizer is an
 open subspace of the orbit space of `X`. -/
@@ -672,8 +667,8 @@ theorem isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
     [DiscreteTopology (ConnectedComponents X)] (c : ConnectedComponents X) :
     IsOpenEmbedding (c.toSubMulAction G).orbitRelQuotientMap :=
   (c.toSubMulAction G).isOpenEmbedding_orbitRelQuotientMap
-    (coe_toSubMulAction (G := G) c ▸ (isOpen_discrete {c}).preimage continuous_coe) fun _ _ ↦
-      mem_stabilizer_of_smul_mem_toSubMulAction
+    (coe_toSubMulAction (G := G) c ▸ (isOpen_discrete {c}).preimage continuous_coe)
+    fun _ _ hx hgx ↦ mem_stabilizer_of_mk_eq (mem_toSubMulAction.1 hx) (mem_toSubMulAction.1 hgx)
 
 variable [TotallyDisconnectedSpace (orbitRel.Quotient G (ConnectedComponents X))]
 
@@ -712,16 +707,6 @@ section ContinuousSMul
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
   [ContinuousSMul G X]
-
-/-- For a continuous action of a topological group, the identity component of the group stabilizes
-every connected component of the space. -/
-theorem connectedComponentOfOne_le_stabilizer [IsTopologicalGroup G] (c : ConnectedComponents X) :
-    Subgroup.connectedComponentOfOne G ≤ stabilizer G c := fun g hg ↦ by
-  obtain ⟨x, rfl⟩ := surjective_coe c
-  rw [Subgroup.mem_connectedComponentOfOne_iff] at hg
-  rw [mem_stabilizer_iff, smul_mk, coe_eq_coe']
-  simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
-    |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
 
 /-- For a continuous action of a group whose connected components are open, the stabilizer of a
 connected component of the space is open. -/

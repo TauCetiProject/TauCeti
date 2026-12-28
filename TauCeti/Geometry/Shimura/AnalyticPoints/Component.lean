@@ -183,12 +183,6 @@ section ChangeOfRepresentatives
 
 variable {c d : ConnectedComponents D.Point} {a b k : D.FiniteAdelicPoints} {q : D.RationalPoints}
 
-/-- The coset of `q a k` is the translate by `q` of the coset of `a`. -/
-private theorem coe_eq_smul_coe (hk : k ∈ K) (hb : b = q • a * k) :
-    (b : D.FiniteAdelicPoints ⧸ K) = q • (a : D.FiniteAdelicPoints ⧸ K) := by
-  rw [hb, QuotientGroup.mk_mul_of_mem _ hk, AdelicPoints.rational_smul_mk,
-    AdelicPoints.rational_smul_def]
-
 /-- **Change of representatives.** If `d = q c` and `b = q a k` with `q ∈ G(ℚ)` and `k ∈ K`,
 translation by `q` is a homeomorphism `Γ\c ≃ Γ'\d`, `[x] ↦ [q x]`, where `Γ` and `Γ'` are the
 stabilizers of `c` and `d` in `G(ℚ) ∩ a K a⁻¹` and `G(ℚ) ∩ b K b⁻¹`. -/
@@ -198,7 +192,8 @@ def componentHomeomorph (q : D.RationalPoints) (hk : k ∈ K) (hd : d = q • c)
       orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic b K) d)
         (d.toSubMulAction (AdelicPoints.levelArithmetic b K)) :=
   (orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk a K).symm c).trans <|
-    (BalancedProduct.componentHomeomorph q hd (coe_eq_smul_coe hk hb)).trans <|
+    (BalancedProduct.componentHomeomorph q hd
+      (hb ▸ AdelicPoints.mk_rational_smul_mul_of_mem q a hk)).trans <|
       orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk b K) d
 
 /-- The change of representatives sends the orbit of `x` to that of `q x`. -/
