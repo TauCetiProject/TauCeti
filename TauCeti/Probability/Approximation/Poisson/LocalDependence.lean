@@ -239,22 +239,10 @@ theorem integral_abs_condExp_sub_eq_of_aestronglyMeasurable {ξ : Measure (ι �
     (hi : AEStronglyMeasurable[m] (fun x : ι → Bool ↦ ((x i).toNat : ℝ)) ξ) :
     ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | m] x - ξ.real {x | x i = true}| ∂ξ =
       2 * ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}) := by
-  have h₀ : 0 ≤ ξ.real {x | x i = true} := measureReal_nonneg
-  have h₁ : ξ.real {x | x i = true} ≤ 1 := measureReal_le_one
-  have hint : Integrable (fun x : ι → Bool ↦ ((x i).toNat : ℝ)) ξ :=
-    .of_bound (hi.mono hm) 1 (.of_forall fun x ↦ by cases x i <;> simp)
-  have habs : ∀ᵐ x ∂ξ, |ξ[fun x ↦ ((x i).toNat : ℝ) | m] x - ξ.real {x | x i = true}| =
-      ξ.real {x | x i = true} + (1 - 2 * ξ.real {x | x i = true}) * (x i).toNat := by
-    filter_upwards [condExp_of_aestronglyMeasurable' hm hi hint] with x hx
-    rw [hx]
-    cases x i
-    · simp [abs_of_nonneg h₀]
-    · rw [Bool.toNat_true, Nat.cast_one, abs_of_nonneg (by linarith)]
-      ring
-  rw [integral_congr_ae habs, integral_add (integrable_const _) (hint.const_mul _),
-    integral_const_mul, (measurable_pi_apply i).aemeasurable.integral_toNat, integral_const,
-    probReal_univ, one_smul]
-  ring
+  have h : AEMeasurable (fun x : ι → Bool ↦ x i) ξ := (measurable_pi_apply i).aemeasurable
+  rw [integral_congr_ae ((condExp_of_aestronglyMeasurable' hm hi h.integrable_toNat).mono
+    fun x hx ↦ congrArg (fun t ↦ |t - ξ.real {x | x i = true}|) hx),
+    h.integral_abs_toNat_sub_measureReal, mul_assoc]
 
 omit [Fintype ι] in
 /-- If the `i`-th indicator is almost surely equal to an indicator outside `N`, the mean distance

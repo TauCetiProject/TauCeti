@@ -244,16 +244,12 @@ theorem condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl {Ω E : Type*}
       have hnull (n : ℕ) : μ (spanningSets (μ.trim hm) n) = 0 := by
         have hn := measurableSet_spanningSets (μ.trim hm) n
         refine (htriv _ hn).resolve_right fun h ↦ hfin ⟨?_⟩
-        have hs : μ (spanningSets (μ.trim hm) n) = μ Set.univ :=
-          measure_congr (eventuallyEqSet_univ.2 (mem_ae_iff.2 h))
-        rw [← hs, ← trim_measurableSet_eq hm hn]
+        rw [← measure_of_measure_compl_eq_zero h, ← trim_measurableSet_eq hm hn]
         exact measure_spanningSets_lt_top _ n
       rw [← iUnion_spanningSets (μ.trim hm), measure_iUnion_null hnull]
       exact ENNReal.zero_lt_top
-    have htop : μ Set.univ = ∞ := by
-      by_contra h
-      exact hμ ⟨lt_top_iff_ne_top.2 h⟩
-    rw [condExp_of_not_sigmaFinite hm hσ, average_eq, measureReal_def, htop]
+    rw [condExp_of_not_sigmaFinite hm hσ, average_eq, measureReal_def,
+      not_isFiniteMeasure_iff.1 hμ]
     simp [Filter.EventuallyEq]
 
 /-- Conditioning on a `μ`-trivial σ-algebra is integrating: if every `m'`-measurable set has
