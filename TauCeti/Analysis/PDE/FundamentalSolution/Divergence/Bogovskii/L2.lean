@@ -136,16 +136,20 @@ private def bogovskiiCoeff {d : ℕ} (g : ℝ → ℝ) (Φ : 𝓢(CoordinateSpac
     (p : CoordinateSpace d × CoordinateSpace d) : ℂ →L[ℂ] ℂ :=
   (∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t p) • ContinuousLinearMap.id ℂ ℂ
 
+private theorem integral_Icc_phaseKernel_eq_subtype {d : ℕ} (g : ℝ → ℝ)
+    (Φ : 𝓢(CoordinateSpace d, ℂ)) (p : CoordinateSpace d × CoordinateSpace d) :
+    ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t p =
+      ∫ t : Icc (0 : ℝ) 1, g t.val • phaseKernel Φ t.val p
+        ∂(Measure.comap Subtype.val volume) := by
+  rw [setIntegral_congr_fun measurableSet_Icc fun _ _ ↦ (Complex.real_smul ..).symm]
+  exact (integral_subtype_comap measurableSet_Icc (fun t ↦ g t • phaseKernel Φ t p)).symm
+
 private theorem contDiff_integral_phaseKernel {d : ℕ} {g : ℝ → ℝ} (hg : Continuous g)
     (Φ : 𝓢(CoordinateSpace d, ℂ)) :
     ContDiff ℝ ∞ fun p : CoordinateSpace d × CoordinateSpace d ↦
       ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t p := by
   let ν : Measure (Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
-  have heq : (fun p ↦ ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t p) =
-      fun p ↦ ∫ t : Icc (0 : ℝ) 1, g t.val • phaseKernel Φ t.val p ∂ν := funext fun p ↦ by
-    rw [setIntegral_congr_fun measurableSet_Icc fun _ _ ↦ (Complex.real_smul ..).symm]
-    exact (integral_subtype_comap measurableSet_Icc (fun t ↦ g t • phaseKernel Φ t p)).symm
-  rw [heq]
+  simp_rw [integral_Icc_phaseKernel_eq_subtype g Φ]
   exact contDiffOn_univ.1 <| contDiffOn_integral_smul_of_contDiffOn (μ := ν)
     ((hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _))
@@ -156,10 +160,6 @@ private theorem coordinateDeriv_singleton_integral_phaseKernel {d : ℕ} {g : �
     coordinateDeriv [j] (fun z ↦ ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t (z, ξ)) y =
       ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel (mulCoordI j Φ) t (y, ξ) := by
   let ν : Measure (Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
-  have heq : (fun z ↦ ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * phaseKernel Φ t (z, ξ)) =
-      fun z ↦ ∫ t : Icc (0 : ℝ) 1, g t.val • phaseKernel Φ t.val (z, ξ) ∂ν := funext fun z ↦ by
-    rw [setIntegral_congr_fun measurableSet_Icc fun _ _ ↦ (Complex.real_smul ..).symm]
-    exact (integral_subtype_comap measurableSet_Icc (fun t ↦ g t • phaseKernel Φ t (z, ξ))).symm
   have hF : ContDiff ℝ 1 fun q : CoordinateSpace d × ℝ ↦ phaseKernel Φ q.2 (q.1, ξ) :=
     ((contDiff_phaseKernel Φ).comp
       ((contDiff_fst.prodMk contDiff_const).prodMk contDiff_snd)).of_le (by simp)
@@ -177,7 +177,9 @@ private theorem coordinateDeriv_singleton_integral_phaseKernel {d : ℕ} {g : �
       g t.val • fderiv ℝ (fun z ↦ phaseKernel Φ t.val (z, ξ)) y) ν :=
     ((hg.comp continuous_subtypeVal).smul hcf)
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [coordinateDeriv_singleton, heq, hd.fderiv, ContinuousLinearMap.integral_apply hint]
+  rw [coordinateDeriv_singleton]
+  simp_rw [integral_Icc_phaseKernel_eq_subtype g Φ]
+  rw [hd.fderiv, ContinuousLinearMap.integral_apply hint]
   have hsmul_app (t : Icc (0 : ℝ) 1) :
       (g t.val • fderiv ℝ (fun z ↦ phaseKernel Φ t.val (z, ξ)) y) (EuclideanSpace.single j 1) =
         g t.val • fderiv ℝ (fun z ↦ phaseKernel Φ t.val (z, ξ)) y (EuclideanSpace.single j 1) :=
@@ -261,8 +263,7 @@ private theorem exists_norm_mixedDeriv_bogovskiiCoeff_le {d : ℕ} {g : ℝ → 
 
 private theorem integral_fourier_phase_mul_eq {d : ℕ}
     (h u : 𝓢(CoordinateSpace d, ℂ)) (x : CoordinateSpace d) (t : ℝ) :
-    ∫ ζ, (𝐞 ⟪ζ, x⟫_ℝ : ℂ) * ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) *
-        (∫ y, (𝐞 (-⟪y, t • ζ⟫_ℝ) : ℂ) * h y) * 𝓕 u ζ) =
+    ∫ ζ, (𝐞 ⟪ζ, x⟫_ℝ : ℂ) * ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * 𝓕 h (t • ζ) * 𝓕 u ζ) =
       ∫ y, h y * u (x + t • (x - y)) := by
   let L : CoordinateSpace d →ₗ[ℝ] CoordinateSpace d →ₗ[ℝ] ℝ := t • innerₗ (CoordinateSpace d)
   let g : CoordinateSpace d → ℂ :=
@@ -277,16 +278,16 @@ private theorem integral_fourier_phase_mul_eq {d : ℕ}
     (ν := (volume : Measure (CoordinateSpace d))) (L := L)
     Real.continuous_fourierChar hL_cont h.integrable hg_int
   have hlhs : ∀ ζ : CoordinateSpace d,
-      (𝐞 ⟪ζ, x⟫_ℝ : ℂ) * ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) *
-          (∫ y, (𝐞 (-⟪y, t • ζ⟫_ℝ) : ℂ) * h y) * 𝓕 u ζ) =
+      (𝐞 ⟪ζ, x⟫_ℝ : ℂ) * ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * 𝓕 h (t • ζ) * 𝓕 u ζ) =
         VectorFourier.fourierIntegral Real.fourierChar volume L (h : CoordinateSpace d → ℂ) ζ •
           g ζ := fun ζ ↦ by
     have hphase : (𝐞 ⟪ζ, x⟫_ℝ : ℂ) * (𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) = (𝐞 ⟪ζ, x + t • x⟫_ℝ : ℂ) := by
       rw [inner_add_right, real_inner_smul_right, AddChar.map_add_eq_mul, Circle.coe_mul]
     have hfi : VectorFourier.fourierIntegral Real.fourierChar volume L
-        (h : CoordinateSpace d → ℂ) ζ = ∫ y, (𝐞 (-⟪y, t • ζ⟫_ℝ) : ℂ) * h y := by
+        (h : CoordinateSpace d → ℂ) ζ = 𝓕 h (t • ζ) := by
+      rw [SchwartzMap.fourier_coe, Real.fourier_eq]
       simp only [VectorFourier.fourierIntegral, L, LinearMap.smul_apply, innerₗ_apply_apply,
-        smul_eq_mul, real_inner_smul_right, Circle.smul_def]
+        smul_eq_mul, real_inner_smul_right]
     rw [hfi]
     simp only [g, Circle.smul_def, smul_eq_mul]
     rw [← hphase]
@@ -312,7 +313,7 @@ private theorem integrable_fourier_phase_prod {d : ℕ} {g : ℝ → ℝ} (hg : 
     (h u : 𝓢(CoordinateSpace d, ℂ)) (x : CoordinateSpace d) :
     Integrable (fun p : CoordinateSpace d × ℝ ↦ (g p.2 : ℂ) *
         ((𝐞 ⟪p.1, x⟫_ℝ : ℂ) * ((𝐞 (p.2 * ⟪p.1, x⟫_ℝ) : ℂ) *
-          (∫ y, (𝐞 (-⟪y, p.2 • p.1⟫_ℝ) : ℂ) * h y) * 𝓕 u p.1)))
+          𝓕 h (p.2 • p.1) * 𝓕 u p.1)))
       (volume.prod (volume.restrict (Icc (0 : ℝ) 1))) := by
   have hg_int : Integrable (fun t : ℝ ↦ (g t : ℂ)) (volume.restrict (Icc (0 : ℝ) 1)) :=
     (Complex.continuous_ofReal.comp hg).continuousOn.integrableOn_compact isCompact_Icc
@@ -332,46 +333,41 @@ private theorem integrable_fourier_phase_prod {d : ℕ} {g : ℝ → ℝ} (hg : 
       (by fun_prop)).fourierChar_smul
     (φ := fun p : CoordinateSpace d × ℝ ↦ ⟪p.1, x⟫_ℝ) (by fun_prop)
   refine hph.congr (.of_forall fun p ↦ ?_)
-  have hfeq : ∫ y, (𝐞 (-⟪y, p.2 • p.1⟫_ℝ) : ℂ) * h y =
-      (𝓕 h : 𝓢(CoordinateSpace d, ℂ)) (p.2 • p.1) := by
-    rw [SchwartzMap.fourier_coe, Real.fourier_eq]
-    exact integral_congr_ae (.of_forall fun y ↦ by simp only [Circle.smul_def, smul_eq_mul])
   dsimp only
-  simp only [Circle.smul_def, smul_eq_mul, hfeq]
+  simp only [Circle.smul_def, smul_eq_mul]
   ring
+
+private abbrev bogovskiiQuantize {d : ℕ} (g : ℝ → ℝ) (h u : 𝓢(CoordinateSpace d, ℂ)) :
+    CoordinateSpace d → ℂ :=
+  quantizeSchwartzValue (bogovskiiCoeff g ((𝓕 h).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u
 
 private theorem quantizeSchwartzValue_bogovskiiCoeff {d : ℕ}
     (g : ℝ → ℝ) (hg : Continuous g) (h u : 𝓢(CoordinateSpace d, ℂ)) (x : CoordinateSpace d) :
-    let Φ : 𝓢(CoordinateSpace d, ℂ) := (𝓕 h).dilate (c := (2 * π : ℝ)⁻¹) (by positivity)
-    quantizeSchwartzValue (bogovskiiCoeff g Φ) u x =
+    bogovskiiQuantize g h u x =
       ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * ∫ y, h y * u (x + t • (x - y)) := by
-  intro Φ
+  let Φ : 𝓢(CoordinateSpace d, ℂ) := (𝓕 h).dilate (c := (2 * π : ℝ)⁻¹) (by positivity)
   have hpi : (2 * π : ℝ) ≠ 0 := by positivity
   have hfeq : ∀ (t : ℝ) (ζ : CoordinateSpace d),
-      phaseKernel Φ t (x, (2 * π) • ζ) =
-        (𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * ∫ y, (𝐞 (-⟪y, t • ζ⟫_ℝ) : ℂ) * h y := fun t ζ ↦ by
+      phaseKernel Φ t (x, (2 * π) • ζ) = (𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * 𝓕 h (t • ζ) := fun t ζ ↦ by
     have hphase : Complex.exp (Complex.I * (t * ⟪x, (2 * π) • ζ⟫_ℝ)) = (𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) := by
       rw [Real.fourierChar_apply, real_inner_smul_right, real_inner_comm x ζ]
       congr 1; push_cast; ring
     have harg : (2 * π)⁻¹ • (t • ((2 * π) • ζ)) = t • ζ := by
       rw [smul_smul, smul_smul]; congr 1; field_simp [hpi]
     rw [phaseKernel, hphase]
-    congr 1
-    simp only [Φ, SchwartzMap.dilate_apply, harg, SchwartzMap.fourier_coe, Real.fourier_eq]
-    exact integral_congr_ae (.of_forall fun y ↦ by simp only [Circle.smul_def, smul_eq_mul])
-  rw [quantizeSchwartzValue_def]
+    simp only [Φ, SchwartzMap.dilate_apply, harg]
+  rw [bogovskiiQuantize, quantizeSchwartzValue_def]
   have hpull : ∀ ζ : CoordinateSpace d,
       𝐞 ⟪ζ, x⟫_ℝ • bogovskiiCoeff g Φ (x, (2 * π) • ζ) (𝓕 u ζ) =
       ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) *
-        ((𝐞 ⟪ζ, x⟫_ℝ : ℂ) *
-          ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * (∫ y, (𝐞 (-⟪y, t • ζ⟫_ℝ) : ℂ) * h y) * 𝓕 u ζ)) :=
+        ((𝐞 ⟪ζ, x⟫_ℝ : ℂ) * ((𝐞 (t * ⟪ζ, x⟫_ℝ) : ℂ) * 𝓕 h (t • ζ) * 𝓕 u ζ)) :=
     fun ζ ↦ by
       simp only [Circle.smul_def, smul_eq_mul, bogovskiiCoeff, smul_apply,
         ContinuousLinearMap.id_apply]
       rw [← integral_mul_const, ← integral_const_mul]
       exact setIntegral_congr_fun measurableSet_Icc fun t _ ↦ by rw [hfeq t ζ]; ring
-  simp_rw [hpull]
-  rw [integral_integral_swap (integrable_fourier_phase_prod hg h u x)]
+  rw [integral_congr_ae (.of_forall hpull),
+    integral_integral_swap (integrable_fourier_phase_prod hg h u x)]
   exact setIntegral_congr_fun measurableSet_Icc fun t _ ↦ by
     rw [integral_const_mul, integral_fourier_phase_mul_eq]
 
@@ -381,27 +377,27 @@ private theorem bogovskiiKernel_integral_eq_prod_subtype {d : ℕ} {g : ℝ → 
     (h u : 𝓢(CoordinateSpace d, ℂ)) (hhc : HasCompactSupport h) (x : CoordinateSpace d) :
     ∫ t in Icc (0 : ℝ) 1, (g t : ℂ) * ∫ y, h y * u (x + t • (x - y)) =
       ∫ p : Icc (0 : ℝ) 1 × tsupport h,
-        (g p.1.val * 1) • (h p.2.val * u (x + p.1.val • (x - p.2.val)))
+        g p.1.val • (h p.2.val * u (x + p.1.val • (x - p.2.val)))
         ∂((Measure.comap Subtype.val volume).prod (Measure.comap Subtype.val volume)) := by
   let ν₁ : Measure (Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
   let ν₂ : Measure (tsupport h) := Measure.comap Subtype.val volume
   have : CompactSpace (tsupport h) := isCompact_iff_compactSpace.mp hhc.isCompact
   have hc : Continuous fun p : Icc (0 : ℝ) 1 × tsupport h ↦
-      (g p.1.val * (1 : ℝ)) • (h p.2.val * u (x + p.1.val • (x - p.2.val))) :=
-    ((hg.comp (continuous_subtypeVal.comp continuous_fst)).mul continuous_const).smul
+      g p.1.val • (h p.2.val * u (x + p.1.val • (x - p.2.val))) :=
+    (hg.comp (continuous_subtypeVal.comp continuous_fst)).smul
       ((h.continuous.comp (continuous_subtypeVal.comp continuous_snd)).mul
         (u.continuous.comp (continuous_const.add
           ((continuous_subtypeVal.comp continuous_fst).smul
             (continuous_const.sub (continuous_subtypeVal.comp continuous_snd))))))
   rw [integral_prod _ (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))]
   trans ∫ t : Icc (0 : ℝ) 1,
-      (fun r : ℝ ↦ ∫ y : tsupport h, (g r * 1) • (h y.val * u (x + r • (x - y.val))) ∂ν₂) t.val ∂ν₁
+      (fun r : ℝ ↦ ∫ y : tsupport h, g r • (h y.val * u (x + r • (x - y.val))) ∂ν₂) t.val ∂ν₁
   · symm
     rw [integral_subtype_comap (μ := volume) measurableSet_Icc
-      (fun r : ℝ ↦ ∫ y : tsupport h, (g r * 1) • (h y.val * u (x + r • (x - y.val))) ∂ν₂)]
+      (fun r : ℝ ↦ ∫ y : tsupport h, g r • (h y.val * u (x + r • (x - y.val))) ∂ν₂)]
     refine setIntegral_congr_fun measurableSet_Icc fun t _ ↦ ?_
     rw [integral_subtype_comap (μ := volume) (isClosed_tsupport h).measurableSet
-      (fun y ↦ (g t * 1) • (h y * u (x + t • (x - y)))), ← integral_const_mul,
+      (fun y ↦ g t • (h y * u (x + t • (x - y)))), ← integral_const_mul,
       ← integral_indicator (isClosed_tsupport h).measurableSet]
     exact integral_congr_ae (.of_forall fun y ↦ by
       by_cases hy : y ∈ tsupport h <;>
@@ -423,35 +419,37 @@ private theorem contDiff_bogovskiiKernel_integral {d : ℕ} {g : ℝ → ℝ} (h
         ((contDiff_fst.comp contDiff_snd).smul
           (contDiff_fst.sub (contDiff_snd.comp contDiff_snd)))))
   exact contDiffOn_univ.1 <| contDiffOn_integral_smul_of_contDiffOn (μ := ν₁.prod ν₂)
-    (g := fun p : Icc (0 : ℝ) 1 × tsupport h ↦ g p.1.val * 1)
+    (g := fun p : Icc (0 : ℝ) 1 × tsupport h ↦ g p.1.val)
     (ι := fun p : Icc (0 : ℝ) 1 × tsupport h ↦ (p.1.val, p.2.val))
     (Continuous.integrable_of_hasCompactSupport
-      ((hg.comp (continuous_subtypeVal.comp continuous_fst)).mul continuous_const)
+      (hg.comp (continuous_subtypeVal.comp continuous_fst))
       (HasCompactSupport.of_compactSpace _))
     ((continuous_subtypeVal.comp continuous_fst).prodMk
       (continuous_subtypeVal.comp continuous_snd))
     isOpen_univ hF.contDiffOn fun _ _ _ ↦ trivial
 
+private theorem contDiff_bogovskiiQuantize {d : ℕ} {g : ℝ → ℝ} (hg : Continuous g)
+    (h u : 𝓢(CoordinateSpace d, ℂ)) (hhc : HasCompactSupport h) :
+    ContDiff ℝ ∞ (bogovskiiQuantize g h u) := by
+  rw [funext (quantizeSchwartzValue_bogovskiiCoeff g hg h u)]
+  exact contDiff_bogovskiiKernel_integral hg h u hhc
+
 private theorem eLpNorm_fderiv_smul_quantize_bogovskiiCoeff_le {d : ℕ}
     {ψ : CoordinateSpace d → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     {g : ℝ → ℝ} (hg : Continuous g) (h : 𝓢(CoordinateSpace d, ℂ)) (hhc : HasCompactSupport h) :
-    let Φ : 𝓢(CoordinateSpace d, ℂ) := (𝓕 h).dilate (c := (2 * π : ℝ)⁻¹) (by positivity)
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : 𝓢(CoordinateSpace d, ℂ)) (k : Fin d),
-      eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ ψ y • quantizeSchwartzValue (bogovskiiCoeff g Φ) u y) x
+      eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ ψ y • bogovskiiQuantize g h u y) x
           (EuclideanSpace.single k 1)) 2 volume ≤
         ENNReal.ofReal C * eLpNorm u 2 volume := by
-  intro Φ
+  let Φ : 𝓢(CoordinateSpace d, ℂ) := (𝓕 h).dilate (c := (2 * π : ℝ)⁻¹) (by positivity)
   choose D _ hD using fun α : List (Fin d) ↦ exists_norm_mixedDeriv_bogovskiiCoeff_le hg Φ α
   obtain ⟨C₀, hC₀, hFS⟩ :=
     exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
       (V := ℂ) (W := ℂ) hψ hψc (-1) 0 D
   refine ⟨2 * π * C₀, by positivity, fun u k ↦ ?_⟩
-  have hsmooth_q : ContDiff ℝ ∞ (quantizeSchwartzValue (bogovskiiCoeff g Φ) u) := by
-    rw [funext (quantizeSchwartzValue_bogovskiiCoeff g hg h u)]
-    exact contDiff_bogovskiiKernel_integral hg h u hhc
-  let v : 𝓢(CoordinateSpace d, ℂ) := (hψc.smul_right).toSchwartzMap (hψ.smul hsmooth_q)
-  have hveq : (v : CoordinateSpace d → ℂ) =
-      fun y ↦ ψ y • quantizeSchwartzValue (bogovskiiCoeff g Φ) u y :=
+  let v : 𝓢(CoordinateSpace d, ℂ) :=
+    (hψc.smul_right).toSchwartzMap (hψ.smul (contDiff_bogovskiiQuantize hg h u hhc))
+  have hveq : (v : CoordinateSpace d → ℂ) = fun y ↦ ψ y • bogovskiiQuantize g h u y :=
     funext fun y ↦ HasCompactSupport.toSchwartzMap_toFun _ _ y
   have hbd := hFS (bogovskiiCoeff g Φ) 1
     ((contDiff_integral_phaseKernel hg Φ).smul contDiff_const) zero_le_one
@@ -469,13 +467,13 @@ private theorem eLpNorm_fderiv_smul_quantize_bogovskiiCoeff_le {d : ℕ}
         v.eLpNorm_lineDerivOp_le_eLpNorm_one_add_norm_sq_rpow_smul_fourier _
     _ = ENNReal.ofReal (2 * π) *
           eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((1 : ℝ) / 2) : ℝ) : ℂ) • 𝓕 v ξ) 2 volume := by
-        simp [EuclideanSpace.single, PiLp.norm_single]
+        simp only [(EuclideanSpace.orthonormal_single (𝕜 := ℝ)).1 k, mul_one, Complex.coe_smul]
     _ ≤ ENNReal.ofReal (2 * π) * (ENNReal.ofReal (C₀ * 1) * eLpNorm u 2 volume) :=
         mul_le_mul_right (by
           rw [← u.integrable.eLpNorm_fourier_two_eq (u.memLp 2 two_ne_zero),
             ← SchwartzMap.fourier_coe]
           have hfv (ξ : CoordinateSpace d) : (𝓕 v : 𝓢(CoordinateSpace d, ℂ)) ξ =
-              𝓕 (fun x ↦ ψ x • quantizeSchwartzValue (bogovskiiCoeff g Φ) u x) ξ := by
+              𝓕 (fun x ↦ ψ x • bogovskiiQuantize g h u x) ξ := by
             rw [← hveq, ← SchwartzMap.fourier_coe]
           simp_rw [hfv]
           simpa only [h', zero_div, Real.rpow_zero, Complex.ofReal_one, one_smul] using hbd) _
@@ -515,34 +513,35 @@ private theorem integral_bogovskiiNearField_coord_shift {d : ℕ}
     ← intervalIntegral.integral_of_le (by norm_num : (1 : ℝ) ≤ 2), ← hshift,
     intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
 
-private theorem hasCompactSupport_toSchwartzMap {d : ℕ} {f : CoordinateSpace d → ℂ}
-    (hfc : HasCompactSupport f) (hf : ContDiff ℝ ∞ f) :
-    HasCompactSupport (hfc.toSchwartzMap hf) := by
-  have heq : (hfc.toSchwartzMap hf : CoordinateSpace d → ℂ) = f :=
-    funext (HasCompactSupport.toSchwartzMap_toFun hfc hf)
-  rw [heq]
-  exact hfc
+private def ofRealSchwartz {d : ℕ} {f : CoordinateSpace d → ℝ}
+    (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) : 𝓢(CoordinateSpace d, ℂ) :=
+  (hfc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
+
+private theorem ofRealSchwartz_apply {d : ℕ} {f : CoordinateSpace d → ℝ}
+    (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (x : CoordinateSpace d) :
+    ofRealSchwartz hf hfc x = (f x : ℂ) :=
+  HasCompactSupport.toSchwartzMap_toFun _ _ x
+
+private theorem hasCompactSupport_ofRealSchwartz {d : ℕ} {f : CoordinateSpace d → ℝ}
+    (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (ofRealSchwartz hf hfc) := by
+  rw [show (ofRealSchwartz hf hfc : CoordinateSpace d → ℂ) = fun x ↦ (f x : ℂ) from
+    funext (ofRealSchwartz_apply hf hfc)]
+  exact hfc.comp_left Complex.ofReal_zero
 
 private theorem bogovskiiNearField_coord_eq_sub_quantize {d : ℕ}
     {w f : CoordinateSpace d → ℝ} (hw : ContDiff ℝ ∞ w) (hwc : HasCompactSupport w)
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) (j : Fin d) (x : CoordinateSpace d) :
     let g : ℝ → ℝ := fun t ↦ (1 + t) ^ (d - 1)
-    let w₀ : 𝓢(CoordinateSpace d, ℂ) :=
-      (hwc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hw)
-    let w₁ : 𝓢(CoordinateSpace d, ℂ) :=
-      (hwc.mul_right.comp_left Complex.ofReal_zero).toSchwartzMap
-        (Complex.ofRealCLM.contDiff.comp (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff))
-    let u : 𝓢(CoordinateSpace d, ℂ) :=
-      (hfc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
+    let w₀ := ofRealSchwartz hw hwc
+    let w₁ := ofRealSchwartz (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) hwc.mul_right
+    let u := ofRealSchwartz hf hfc
     ((Measure.bogovskiiNearField volume w f x) j : ℂ) =
-      (x j : ℝ) • quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u x -
-      quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u x := by
+      (x j : ℝ) • bogovskiiQuantize g w₀ u x - bogovskiiQuantize g w₁ u x := by
   intro g w₀ w₁ u
   have hg : Continuous g := by fun_prop
-  have hw₀c : HasCompactSupport w₀ := hasCompactSupport_toSchwartzMap _ _
-  have hw₁c : HasCompactSupport w₁ := hasCompactSupport_toSchwartzMap _ _
+  have hw₀c : HasCompactSupport w₀ := hasCompactSupport_ofRealSchwartz hw hwc
+  have hw₁c : HasCompactSupport w₁ := hasCompactSupport_ofRealSchwartz _ _
   rw [quantizeSchwartzValue_bogovskiiCoeff g hg w₀ u x,
     quantizeSchwartzValue_bogovskiiCoeff g hg w₁ u x,
     integral_bogovskiiNearField_coord_shift hw hwc hf j x]
@@ -575,12 +574,8 @@ private theorem bogovskiiNearField_coord_eq_sub_quantize {d : ℕ}
   rw [hscalar, ← hint]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   have harg : y + (t + 1) • (x - y) = x + t • (x - y) := by module
-  have hw₀ (z : CoordinateSpace d) : w₀ z = (w z : ℂ) := HasCompactSupport.toSchwartzMap_toFun ..
-  have hw₁ (z : CoordinateSpace d) : w₁ z = ((w z * z j : ℝ) : ℂ) := by
-    simp [w₁, EuclideanSpace.proj]
-  have hu (z : CoordinateSpace d) : u z = (f z : ℂ) := HasCompactSupport.toSchwartzMap_toFun ..
-  simp only [harg, PiLp.sub_apply, hw₀, hw₁, hu, g,
-    Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_pow,
+  simp only [harg, PiLp.sub_apply, w₀, w₁, u, ofRealSchwartz_apply,
+    PiLp.proj_apply, g, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_pow,
     Complex.ofReal_add, Complex.ofReal_one]
   ring
 
@@ -590,45 +585,27 @@ private theorem fderiv_bogovskiiNearField_coord_eq_sub {d : ℕ}
     {R : ℝ} (b : ContDiffBump (0 : CoordinateSpace d)) (hb : b.rIn = R + 1)
     (j k : Fin d) {x : CoordinateSpace d} (hx : x ∈ closedBall 0 R) :
     let g : ℝ → ℝ := fun t ↦ (1 + t) ^ (d - 1)
-    let w₀ : 𝓢(CoordinateSpace d, ℂ) :=
-      (hwc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hw)
-    let w₁ : 𝓢(CoordinateSpace d, ℂ) :=
-      (hwc.mul_right.comp_left Complex.ofReal_zero).toSchwartzMap
-        (Complex.ofRealCLM.contDiff.comp (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff))
-    let u : 𝓢(CoordinateSpace d, ℂ) :=
-      (hfc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
-    fderiv ℝ (fun y ↦ (b y * y j) • quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y) x
-        (EuclideanSpace.single k 1) -
-      fderiv ℝ (fun y ↦ b y • quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y) x
-        (EuclideanSpace.single k 1) =
+    let w₀ := ofRealSchwartz hw hwc
+    let w₁ := ofRealSchwartz (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) hwc.mul_right
+    let u := ofRealSchwartz hf hfc
+    fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize g w₀ u y) x (EuclideanSpace.single k 1) -
+      fderiv ℝ (fun y ↦ b y • bogovskiiQuantize g w₁ u y) x (EuclideanSpace.single k 1) =
       ((fderiv ℝ (Measure.bogovskiiNearField volume w f) x (EuclideanSpace.single k 1)) j : ℂ) := by
   intro g w₀ w₁ u
   have hg : Continuous g := by fun_prop
-  have hsq₀ : ContDiff ℝ ∞ (quantizeSchwartzValue
-      (bogovskiiCoeff g ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u) := by
-    rw [funext (quantizeSchwartzValue_bogovskiiCoeff g hg w₀ u)]
-    exact contDiff_bogovskiiKernel_integral hg w₀ u (hasCompactSupport_toSchwartzMap _ _)
-  have hsq₁ : ContDiff ℝ ∞ (quantizeSchwartzValue
-      (bogovskiiCoeff g ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u) := by
-    rw [funext (quantizeSchwartzValue_bogovskiiCoeff g hg w₁ u)]
-    exact contDiff_bogovskiiKernel_integral hg w₁ u (hasCompactSupport_toSchwartzMap _ _)
+  have hsq₀ := contDiff_bogovskiiQuantize hg w₀ u (hasCompactSupport_ofRealSchwartz hw hwc)
+  have hsq₁ := contDiff_bogovskiiQuantize hg w₁ u (hasCompactSupport_ofRealSchwartz _ _)
   have hsub := fderiv_fun_sub
-    (f := fun y ↦ (b y * y j) • quantizeSchwartzValue
-      (bogovskiiCoeff g ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y)
-    (g := fun y ↦ b y • quantizeSchwartzValue
-      (bogovskiiCoeff g ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y)
+    (f := fun y ↦ (b y * y j) • bogovskiiQuantize g w₀ u y)
+    (g := fun y ↦ b y • bogovskiiQuantize g w₁ u y)
     (((b.contDiff.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff).smul hsq₀).differentiable
       (by simp) x)
     ((b.contDiff.smul hsq₁).differentiable (by simp) x)
   have hsub_app := congrArg (fun L ↦ L (EuclideanSpace.single k 1)) hsub
   rw [_root_.sub_apply] at hsub_app
   rw [← hsub_app]
-  have hev : (fun y ↦ (b y * y j) • quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y -
-        b y • quantizeSchwartzValue
-        (bogovskiiCoeff g ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y) =ᶠ[𝓝 x]
+  have hev : (fun y ↦ (b y * y j) • bogovskiiQuantize g w₀ u y -
+        b y • bogovskiiQuantize g w₁ u y) =ᶠ[𝓝 x]
       fun y ↦ ((Measure.bogovskiiNearField volume w f y) j : ℂ) := by
     filter_upwards [isOpen_ball.mem_nhds (closedBall_subset_ball (ε₂ := b.rIn) (by linarith) hx)]
       with y hy
@@ -652,22 +629,16 @@ private theorem eLpNorm_fderiv_bogovskiiNearField_right_coord_le {d : ℕ}
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     {R C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
     (b : ContDiffBump (0 : CoordinateSpace d)) (hb : b.rIn = R + 1) (j k : Fin d)
-    (hb₁ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) • quantizeSchwartzValue
-        (bogovskiiCoeff (fun t ↦ (1 + t) ^ (d - 1))
-          ((𝓕 ((hwc.comp_left Complex.ofReal_zero).toSchwartzMap
-              (Complex.ofRealCLM.contDiff.comp hw))).dilate
-            (c := (2 * π : ℝ)⁻¹) (by positivity)))
-        ((hfc.comp_left Complex.ofReal_zero).toSchwartzMap
-          (Complex.ofRealCLM.contDiff.comp hf)) y) x (EuclideanSpace.single k 1)) 2 volume ≤
+    (hb₁ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) •
+        bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
+          (ofRealSchwartz hw hwc) (ofRealSchwartz hf hfc) y) x
+        (EuclideanSpace.single k 1)) 2 volume ≤
       ENNReal.ofReal C₁ * eLpNorm f 2 volume)
-    (hb₂ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ b y • quantizeSchwartzValue
-        (bogovskiiCoeff (fun t ↦ (1 + t) ^ (d - 1))
-          ((𝓕 ((hwc.mul_right.comp_left Complex.ofReal_zero).toSchwartzMap
-              (Complex.ofRealCLM.contDiff.comp
-                (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff)))).dilate
-            (c := (2 * π : ℝ)⁻¹) (by positivity)))
-        ((hfc.comp_left Complex.ofReal_zero).toSchwartzMap
-          (Complex.ofRealCLM.contDiff.comp hf)) y) x (EuclideanSpace.single k 1)) 2 volume ≤
+    (hb₂ : eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ b y •
+        bogovskiiQuantize (fun t ↦ (1 + t) ^ (d - 1))
+          (ofRealSchwartz (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) hwc.mul_right)
+          (ofRealSchwartz hf hfc) y) x
+        (EuclideanSpace.single k 1)) 2 volume ≤
       ENNReal.ofReal C₂ * eLpNorm f 2 volume) :
     eLpNorm (fun x ↦ (fderiv ℝ (Measure.bogovskiiNearField volume w f) x
         (EuclideanSpace.single k 1)) j) 2 (volume.restrict (closedBall 0 R)) ≤
@@ -677,22 +648,15 @@ private theorem eLpNorm_fderiv_bogovskiiNearField_right_coord_le {d : ℕ}
       (volume.restrict (closedBall 0 R)) :=
     ((measurable_fderiv ℝ _).stronglyMeasurable.aestronglyMeasurable.apply_continuousLinearMap
       (EuclideanSpace.single k 1)).eval_piLp j
-  let w₀ : 𝓢(CoordinateSpace d, ℂ) :=
-    (hwc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hw)
-  let w₁ : 𝓢(CoordinateSpace d, ℂ) :=
-    (hwc.mul_right.comp_left Complex.ofReal_zero).toSchwartzMap
-      (Complex.ofRealCLM.contDiff.comp (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff))
-  let u : 𝓢(CoordinateSpace d, ℂ) :=
-    (hfc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
+  let g : ℝ → ℝ := fun t ↦ (1 + t) ^ (d - 1)
+  let w₀ := ofRealSchwartz hw hwc
+  let w₁ := ofRealSchwartz (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) hwc.mul_right
+  let u := ofRealSchwartz hf hfc
   refine ((eLpNorm_mono_ae
-    (g := fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) • quantizeSchwartzValue
-        (bogovskiiCoeff (fun t ↦ (1 + t) ^ (d - 1))
-          ((𝓕 w₀).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y) x
+    (g := fun x ↦ fderiv ℝ (fun y ↦ (b y * y j) • bogovskiiQuantize g w₀ u y) x
         (EuclideanSpace.single k 1) -
-      fderiv ℝ (fun y ↦ b y • quantizeSchwartzValue
-        (bogovskiiCoeff (fun t ↦ (1 + t) ^ (d - 1))
-          ((𝓕 w₁).dilate (c := (2 * π : ℝ)⁻¹) (by positivity))) u y) x
-        (EuclideanSpace.single k 1)) hm_jk ?_).trans
+      fderiv ℝ (fun y ↦ b y • bogovskiiQuantize g w₁ u y) x (EuclideanSpace.single k 1))
+    hm_jk ?_).trans
     (eLpNorm_mono_measure _ Measure.restrict_le_self)).trans ?_
   · filter_upwards [ae_restrict_mem measurableSet_closedBall] with x hx
     rw [← Complex.norm_real,
@@ -711,33 +675,29 @@ private theorem eLpNorm_fderiv_bogovskiiNearField_right_le {d : ℕ}
   let b : ContDiffBump (0 : CoordinateSpace d) := ⟨R + 1, R + 2, by linarith, by linarith⟩
   let g : ℝ → ℝ := fun t ↦ (1 + t) ^ (d - 1)
   have hg : Continuous g := by fun_prop
-  have hproj (j : Fin d) := (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff (n := ∞)
-  let w₀ : 𝓢(CoordinateSpace d, ℂ) := (hwc.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hw)
+  let w₀ := ofRealSchwartz hw hwc
   let w₁ : Fin d → 𝓢(CoordinateSpace d, ℂ) := fun j ↦
-    (hwc.mul_right.comp_left Complex.ofReal_zero).toSchwartzMap
-      (Complex.ofRealCLM.contDiff.comp (hw.mul (hproj j)))
+    ofRealSchwartz (hw.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) hwc.mul_right
   choose C₁ hC₁ hb₁ using fun j : Fin d ↦ eLpNorm_fderiv_smul_quantize_bogovskiiCoeff_le
-    (b.contDiff.mul (hproj j)) b.hasCompactSupport.mul_right hg w₀
-    (hasCompactSupport_toSchwartzMap _ _)
+    (b.contDiff.mul (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff) b.hasCompactSupport.mul_right hg w₀
+    (hasCompactSupport_ofRealSchwartz hw hwc)
   choose C₂ hC₂ hb₂ using fun j : Fin d ↦ eLpNorm_fderiv_smul_quantize_bogovskiiCoeff_le
-    b.contDiff b.hasCompactSupport hg (w₁ j) (hasCompactSupport_toSchwartzMap _ _)
+    b.contDiff b.hasCompactSupport hg (w₁ j) (hasCompactSupport_ofRealSchwartz _ _)
   refine ⟨∑ _k : Fin d, ∑ j : Fin d, (C₁ j + C₂ j),
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun j _ ↦ add_nonneg (hC₁ j) (hC₂ j),
     fun f hf hfs ↦ ?_⟩
   have hfc : HasCompactSupport f :=
     (isCompact_closedBall 0 R).of_isClosed_subset (isClosed_tsupport f) hfs
-  let u : 𝓢(CoordinateSpace d, ℂ) := (hfc.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hf)
+  let u := ofRealSchwartz hf hfc
   have huf : eLpNorm u 2 volume = eLpNorm f 2 volume := eLpNorm_congr_norm_ae
     u.continuous.aestronglyMeasurable hf.continuous.aestronglyMeasurable (.of_forall fun x ↦ by
-      rw [show u x = (f x : ℂ) from HasCompactSupport.toSchwartzMap_toFun _ _ x, Complex.norm_real])
+      rw [ofRealSchwartz_apply, Complex.norm_real])
   let e := EuclideanSpace.basisFun (Fin d) ℝ
   have hcoef (k j : Fin d) : ‖(e.toBasis.coord k).toContinuousLinearMap‖ₑ * ‖e.toBasis j‖ₑ ≤ 1 := by
-    simp only [e, ← ofReal_norm, OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
-      EuclideanSpace.single, PiLp.norm_single, norm_one, ENNReal.ofReal_one, mul_one]
+    simp only [← ofReal_norm, OrthonormalBasis.coe_toBasis, e.orthonormal.1 j,
+      ENNReal.ofReal_one, mul_one]
     exact ENNReal.ofReal_le_one.2 (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-      simpa [EuclideanSpace.basisFun_repr, one_mul] using PiLp.norm_apply_le v k)
+      simpa [e, EuclideanSpace.basisFun_repr, one_mul] using PiLp.norm_apply_le v k)
   refine (e.toBasis.eLpNorm_le_sum_sum_enorm_mul_eLpNorm_coord_apply e.toBasis
     (measurable_fderiv ℝ _).stronglyMeasurable.aestronglyMeasurable).trans ?_
   rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Finset.sum_nonneg fun j _ ↦

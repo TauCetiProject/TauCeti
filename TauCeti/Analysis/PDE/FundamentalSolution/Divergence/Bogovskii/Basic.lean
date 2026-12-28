@@ -240,6 +240,12 @@ private def segmentKernel (a b : E → ℝ) (x : E) (p : E × ℝ) : E :=
   (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)
 
 omit [MeasurableSpace E] in
+private theorem segmentKernel_def (a b : E → ℝ) (x : E) (p : E × ℝ) :
+    segmentKernel a b x p =
+      (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1) :=
+  rfl
+
+omit [MeasurableSpace E] in
 private theorem segmentKernel_eq_zero {a : E → ℝ} (b : E → ℝ) (x : E) {y : E}
     (hy : y ∉ tsupport a) (s : ℝ) : segmentKernel a b x (y, s) = 0 := by
   simp [segmentKernel, image_eq_zero_of_notMem_tsupport hy]
@@ -260,6 +266,13 @@ private theorem continuous_uncurry_segmentKernel {a b : E → ℝ} (ha : Continu
 private def segmentKernelDeriv (a b : E → ℝ) (x : E) (p : E × ℝ) : E →L[ℝ] E :=
   (a p.1 * p.2 ^ (finrank ℝ E - 1)) • (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
     (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))
+
+omit [MeasurableSpace E] in
+private theorem segmentKernelDeriv_def (a b : E → ℝ) (x : E) (p : E × ℝ) :
+    segmentKernelDeriv a b x p =
+      (a p.1 * p.2 ^ (finrank ℝ E - 1)) • (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
+        (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1)) :=
+  rfl
 
 omit [MeasurableSpace E] in
 private theorem hasFDerivAt_segmentKernel (a : E → ℝ) {b : E → ℝ} (hb : Differentiable ℝ b)
@@ -303,10 +316,7 @@ theorem integrable_fderiv_bogovskiiNearField_integrand (μ : Measure E) [BorelSp
           (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1)))
       (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
   rcases hac.eq_zero_or_finiteDimensional ℝ ha with rfl | _
-  · rw [show (fun p : E × ℝ ↦ ((0 : E → ℝ) p.1 * p.2 ^ (finrank ℝ E - 1)) •
-        (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
-          (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))) = 0 from
-      funext fun _ ↦ by simp]
+  · simp only [Pi.zero_apply, zero_mul, zero_smul]
     exact integrable_zero (E × ℝ) (E →L[ℝ] E) _
   refine integrable_prod_restrict_of_continuous ?_ hac isCompact_Icc fun y s _ hy ↦ by
     simp [image_eq_zero_of_notMem_tsupport hy]
@@ -404,11 +414,12 @@ theorem hasFDerivAt_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFinite
   simp only [(hasFDerivAt_segmentKernel a (hb.differentiable one_ne_zero) x _).fderiv] at h
   rw [setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc fun y s _ hy ↦ by
     simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]] at h
+  have h' := h.congr_of_eventuallyEq (.of_forall fun y ↦
+    (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
+      fun z s _ hz ↦ segmentKernel_eq_zero b y hz s).symm)
+  simp_rw [segmentKernel_def, segmentKernelDeriv_def] at h'
   rw [funext (μ.bogovskiiNearField_def a b)]
-  simpa only [segmentKernelDeriv, segmentKernel] using
-    h.congr_of_eventuallyEq (.of_forall fun y ↦
-      (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
-        fun z s _ hz ↦ segmentKernel_eq_zero b y hz s).symm)
+  exact h'
 
 /-! ### Reversing the segments
 
@@ -547,7 +558,9 @@ omit [MeasurableSpace E] in
 private theorem hasDerivAt_trace_segmentKernelDeriv [FiniteDimensional ℝ E] (a : E → ℝ)
     {b : E → ℝ} (hb : Differentiable ℝ b) (x y : E) (s : ℝ) :
     HasDerivAt (fun s : ℝ ↦ a y * (s ^ finrank ℝ E * b (y + s • (x - y))))
-      (traceCLM ℝ E (segmentKernelDeriv a b x (y, s))) s := by
+      (traceCLM ℝ E ((a y * s ^ (finrank ℝ E - 1)) •
+        (b (y + s • (x - y)) • ContinuousLinearMap.id ℝ E +
+          (s • fderiv ℝ b (y + s • (x - y))).smulRight (x - y)))) s := by
   have h₁ : HasDerivAt (fun s : ℝ ↦ y + s • (x - y)) (x - y) s := by
     simpa using ((hasDerivAt_id s).smul_const (x - y)).const_add y
   refine (((hasDerivAt_pow (finrank ℝ E) s).fun_mul
@@ -555,7 +568,7 @@ private theorem hasDerivAt_trace_segmentKernelDeriv [FiniteDimensional ℝ E] (a
   have ht : LinearMap.trace ℝ E ((((s • fderiv ℝ b (y + s • (x - y))).smulRight (x - y) :
       E →L[ℝ] E)) : E →ₗ[ℝ] E) = s * fderiv ℝ b (y + s • (x - y)) (x - y) := by
     simp
-  simp only [segmentKernelDeriv, map_smul, map_add, traceCLM_apply, ht, smul_eq_mul,
+  simp only [map_smul, map_add, traceCLM_apply, ht, smul_eq_mul,
     ContinuousLinearMap.coe_id, LinearMap.trace_id, Function.comp_apply]
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim (x - y) 0, finrank_zero_of_subsingleton]
@@ -583,16 +596,9 @@ theorem trace_fderiv_bogovskiiNearField (μ : Measure E) [BorelSpace E] [IsFinit
     ← integral_mul_const, ← integral_sub (hi₁.const_mul _) (hi₂.mul_const _)]
   refine integral_congr_ae ?_
   filter_upwards [((traceCLM ℝ E).integrable_comp hint).prod_right_ae] with y hy
-  have hderiv : ∀ s ∈ uIcc (1 : ℝ) 2,
-      HasDerivAt (fun s : ℝ ↦ a y * (s ^ finrank ℝ E * b (y + s • (x - y))))
-        (traceCLM ℝ E ((a y * s ^ (finrank ℝ E - 1)) •
-          (b (y + s • (x - y)) • ContinuousLinearMap.id ℝ E +
-            (s • fderiv ℝ b (y + s • (x - y))).smulRight (x - y)))) s :=
-    fun s _ ↦ by
-      simpa only [segmentKernelDeriv] using
-        hasDerivAt_trace_segmentKernelDeriv a (hb.differentiable one_ne_zero) x y s
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le one_le_two,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
+    intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun s _ ↦ hasDerivAt_trace_segmentKernelDeriv a (hb.differentiable one_ne_zero) x y s)
       ((intervalIntegrable_iff_integrableOn_Icc_of_le one_le_two).2 hy)]
   simp only [one_pow, one_smul, add_sub_cancel, one_mul]
   ring

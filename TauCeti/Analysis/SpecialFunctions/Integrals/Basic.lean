@@ -1192,9 +1192,10 @@ theorem integral_one_div_add_mul_sq {a c d r : ℝ} (h : (0 : ℝ) ∉ uIcc (a +
       integral_comp_add_left (fun u : ℝ ↦ 1 / u ^ 2) a, smul_eq_mul]
     simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
     rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
+    simp only [Nat.cast_ofNat, Int.cast_neg, Int.cast_ofNat,
+      show (-2 : ℤ) + 1 = -1 by decide, show (-2 : ℝ) + 1 = -1 by norm_num, zpow_neg_one]
     have hc' : a + r * c ≠ 0 := by rwa [mul_comm]
     have hd' : a + r * d ≠ 0 := by rwa [mul_comm]
-    norm_num
     field_simp [hc, hd, hc', hd', hr]
     ring
 
