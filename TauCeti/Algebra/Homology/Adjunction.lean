@@ -260,6 +260,15 @@ lemma fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply
   -- isoOfComponents defines this component by the displayed fromSingleEquiv.
   rfl
 
+private lemma fromSingleEquiv_postcomp
+    {X : C} {K L : CochainComplex C ℤ} (g : K ⟶ L) {p q n : ℤ} (h : p + n = q)
+    (z : Cochain ((singleFunctor C p).obj X) K n) :
+    Cochain.fromSingleEquiv h (z.comp (.ofHom g) (add_zero n)) =
+      Cochain.fromSingleEquiv h z ≫ g.f q := by
+  obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective z q h
+  rw [← Cochain.fromSingleMk_postcomp f h g]
+  simp only [Cochain.fromSingleEquiv_fromSingleMk]
+
 /-- The comparison commutes with postcomposition by a morphism of complexes. -/
 lemma fromSingleZeroIsoPreadditiveCoyoneda_hom_f_naturality
     (X : C) (K L : CochainComplex C ℤ) (g : K ⟶ L) (n : ℤ)
@@ -272,9 +281,7 @@ lemma fromSingleZeroIsoPreadditiveCoyoneda_hom_f_naturality
   -- The degreewise map of isoOfComponents is the fromSingleEquiv in its definition.
   change Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n =
     Cochain.fromSingleEquiv (zero_add n) (z.comp (.ofHom g) (add_zero n))
-  have h := Cochain.fromSingleMk_postcomp
-    (Cochain.fromSingleEquiv (zero_add n) z) (zero_add n) g
-  simpa using (congrArg (Cochain.fromSingleEquiv (zero_add n)) h)
+  exact (fromSingleEquiv_postcomp g (zero_add n) z).symm
 
 /-- The inverse comparison forms a cochain supported on the degree-zero source term. -/
 @[simp]
@@ -365,10 +372,6 @@ lemma homComplexULiftIntIso_hom_f_naturality (adj : L ⊣ R)
     (R.map (g.f n)).hom (((homComplexULiftIntIso.{v, w, d} adj K).hom.f n).hom z).down =
       (((homComplexULiftIntIso.{v, w, d} adj K').hom.f n).hom
         (z.comp (.ofHom g) (add_zero n))).down := by
-  have hSingle : Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n =
-      Cochain.fromSingleEquiv (zero_add n) (z.comp (.ofHom g) (add_zero n)) :=
-    CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_hom_f_naturality
-      (L.obj (AddCommGrpCat.of (ULift.{w} ℤ))) K K' g n z
   have h₁ := homComplexULiftIntIso_hom_f_apply.{v, w, d} adj K n z
   have h₂ := homComplexULiftIntIso_hom_f_apply.{v, w, d} adj K' n
     (z.comp (.ofHom g) (add_zero n))
@@ -385,7 +388,7 @@ lemma homComplexULiftIntIso_hom_f_naturality (adj : L ⊣ R)
                 (Cochain.fromSingleEquiv (zero_add n) z) (g.f n))).symm
     _ = (adj.homEquiv _ _
         (Cochain.fromSingleEquiv (zero_add n) (z.comp (.ofHom g) (add_zero n)))) (ULift.up 1) := by
-          rw [hSingle]
+          rw [fromSingleEquiv_postcomp g (zero_add n) z]
     _ = _ := by
       exact (congrArg ULift.down h₂).symm
 
