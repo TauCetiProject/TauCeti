@@ -20,9 +20,6 @@ dichotomy between the free and the torsion summands of a cyclic decomposition.
 Over a unique factorization domain a module is torsion-free as soon as every prime element acts
 injectively on it (`Module.isTorsionFree_of_forall_prime_isSMulRegular`), since every nonzero scalar
 is a unit times a product of primes.
-
-A module that is both torsion and torsion-free is trivial
-(`Module.IsTorsion.subsingleton_of_isTorsionFree`); this holds over every ring.
 -/
 
 public section
@@ -47,8 +44,8 @@ end Ideal
 every prime element acts injectively is torsion-free: every nonzero scalar is a unit times a product
 of primes. For additive monoids, with the prime numbers, see
 `TauCeti.hasUniqueDiv_of_forall_prime`. -/
-theorem Module.isTorsionFree_of_forall_prime_isSMulRegular {R M : Type*} [CommRing R]
-    [UniqueFactorizationMonoid R] [AddCommGroup M] [Module R M]
+theorem Module.isTorsionFree_of_forall_prime_isSMulRegular {R M : Type*} [CommSemiring R]
+    [UniqueFactorizationMonoid R] [AddCommMonoid M] [Module R M]
     (h : ∀ p : R, Prime p → IsSMulRegular M p) : Module.IsTorsionFree R M where
   isSMulRegular r hr := by
     induction r using UniqueFactorizationMonoid.induction_on_prime with
@@ -59,12 +56,3 @@ theorem Module.isTorsionFree_of_forall_prime_isSMulRegular {R M : Type*} [CommRi
       exact Function.injective_of_subsingleton _
     | h₂ x hx => exact hx.isSMulRegular M
     | h₃ a p _ hp ih => exact (h p hp).mul (ih (isRegular_mul_iff.1 hr).2)
-
-/-- A module over a ring that is both torsion and torsion-free is trivial. -/
-theorem Module.IsTorsion.subsingleton_of_isTorsionFree {R M : Type*} [Ring R]
-    [AddCommMonoid M] [Module R M] [Module.IsTorsionFree R M] (h : Module.IsTorsion R M) :
-    Subsingleton M := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨a, ha⟩ := @h x
-  rwa [Submonoid.smul_def, (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right]
-    at ha

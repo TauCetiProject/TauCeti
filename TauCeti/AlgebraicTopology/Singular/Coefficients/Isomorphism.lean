@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Exact.Ladder
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
 import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
@@ -111,13 +112,15 @@ theorem CategoryTheory.Functor.isIso_singularHomologyMap_obj {C : Type u} [Categ
   have (Z : TopCat.{w}) (m : ℕ) :
       Projective ((((singularChainComplexFunctor C).obj M).obj Z).X m) :=
     SSet.projective_chainComplex_X_of_projective (TopCat.toSSet.obj Z) M m
-  -- `Hₘ(f; M)` is by definition the map induced on homology by the chain map `φ`
-  have : QuasiIso φ := ⟨fun m ↦ (quasiIsoAt_iff_isIso_homologyMap φ m).2 (h m)⟩
+  have : QuasiIso φ := ⟨fun m ↦ (quasiIsoAt_iff_isIso_homologyMap φ m).2 <| by
+    rw [← TauCeti.singularHomologyFunctor_obj_map_eq_homologyMap]
+    exact h m⟩
   have h₁ : QuasiIso ((F.mapHomologicalComplex (.down ℕ)).map φ) := by
     simpa using (F.mapHomotopyEquiv (HomotopyEquiv.ofQuasiIsoOfProjective φ)).quasiIso_hom
   have h₂ : QuasiIso (((singularChainComplexFunctor D).obj (F.obj M)).map f) := by
     rw [← NatIso.naturality_1 (F.singularChainComplexFunctorObjCompMapIso M) f, Functor.comp_map]
     infer_instance
+  rw [TauCeti.singularHomologyFunctor_obj_map_eq_homologyMap]
   exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 (h₂.quasiIsoAt n)
 
 /-- If a continuous map induces isomorphisms on singular homology with coefficients in a commutative
@@ -258,10 +261,12 @@ theorem surjective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : 
           (IsRegular.of_ne_zero hp.ne_zero).left.isSMulRegular
           ((ConcreteCategory.isIso_iff_bijective _).1 h₁).2
           ((ConcreteCategory.isIso_iff_bijective _).1 h₀).1 hy
-  -- and it is torsion because `Hₙ(f; K)` is onto; `Hₙ(f; R)` is by definition the map induced on
-  -- homology by the map of singular chains
-  have htors : Module.IsTorsion R (_ ⧸ LinearMap.range φ) :=
-    ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).2
+  -- and it is torsion because `Hₙ(f; K)` is onto
+  rw [singularHomologyFunctor_obj_map_eq_homologyMap] at hK
+  have htors : Module.IsTorsion R (_ ⧸ LinearMap.range φ) := by
+    unfold φ
+    rw [singularHomologyFunctor_obj_map_eq_homologyMap]
+    exact ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).2
   exact LinearMap.range_eq_top.1 <|
     Submodule.Quotient.subsingleton_iff.1 htors.subsingleton_of_isTorsionFree
 
@@ -287,10 +292,12 @@ theorem injective_singularHomologyMap_of_isFractionRing_of_quotient_prime (n : �
           ((ConcreteCategory.isIso_iff_bijective _).1
             ((isIso_singularHomologyMap_quotSMulTop_iff p f (n + 1)).2 (h p hp))).1 hs
           (by simpa using congrArg Subtype.val hx) (LinearMap.mem_ker.1 x.property)
-  -- and it is torsion because `Hₙ(f; K)` is injective; `Hₙ(f; R)` is by definition the map induced
-  -- on homology by the map of singular chains
-  have htors : Module.IsTorsion R (LinearMap.ker φ) :=
-    ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).1
+  -- and it is torsion because `Hₙ(f; K)` is injective
+  rw [singularHomologyFunctor_obj_map_eq_homologyMap] at hK
+  have htors : Module.IsTorsion R (LinearMap.ker φ) := by
+    unfold φ
+    rw [singularHomologyFunctor_obj_map_eq_homologyMap]
+    exact ((isIso_singularHomologyMap_localization_iff (nonZeroDivisors R) K f n).1 hK).1
   exact LinearMap.ker_eq_bot.1 <|
     Submodule.subsingleton_iff_eq_bot.1 htors.subsingleton_of_isTorsionFree
 
@@ -353,9 +360,11 @@ private theorem isIso_singularHomologyMap_fractionRing_of_charZero (Q : Type u) 
   -- `Frac k ⊗ Q` is a nonzero algebra over `Frac k` and an algebra over `Q`
   have : Nontrivial (FractionRing k ⊗[k] Q) :=
     (Algebra.TensorProduct.includeLeft_injective (S := k) hQ).nontrivial
+  have h' := RingHom.isIso_singularHomologyMap
+    (Algebra.TensorProduct.includeRight : Q →ₐ[k] FractionRing k ⊗[k] Q).toRingHom h n
+  rw [singularHomologyFunctor_obj_map_eq_homologyMap] at h' ⊢
   exact (isIso_singularHomologyMap_iff_of_faithfullyFlat (FractionRing k)
-    (FractionRing k ⊗[k] Q) f n).1 <| RingHom.isIso_singularHomologyMap
-      (Algebra.TensorProduct.includeRight : Q →ₐ[k] FractionRing k ⊗[k] Q).toRingHom h n
+    (FractionRing k ⊗[k] Q) f n).1 h'
 
 /-- Over the residue field of `k ≅ ℤ` at a prime element `p`, a continuous map induces an
 isomorphism on homology as soon as it does so over some commutative ring whose characteristic is the
@@ -375,6 +384,7 @@ private theorem isIso_singularHomologyMap_quotient_of_charP {p : k} (hp : Prime 
   have hφ : φ p = 0 := (CharP.intCast_eq_zero_iff F (e p).natAbs (e p)).2 (Int.natAbs_dvd.2 dvd_rfl)
   let : Algebra (k ⧸ Ideal.span {p}) F :=
     (Ideal.Quotient.lift _ φ ((Ideal.span_singleton_le_iff_mem (RingHom.ker φ)).2 hφ)).toAlgebra
+  rw [singularHomologyFunctor_obj_map_eq_homologyMap] at h ⊢
   exact (isIso_singularHomologyMap_iff_of_faithfullyFlat _ F f n).1 h
 
 /-- **Homology with field coefficients detects integral homology isomorphisms.** Let `Q` be a
