@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Matrix.Block
@@ -20,7 +20,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 For functions `f₀, …, f_{n-1} : 𝕜 → 𝕜` over a nontrivially normed field, the Wronskian at `x` is
 the determinant `det (f_i^{(j)}(x))_{i, j < n}` whose row `i` lists the derivatives of `f_i` of
 orders `0, …, n - 1`. This file develops the identities of the Wronskian that hold over any such
-field and only need finitely many derivatives at a point:
+field. It also constructs the monic equation via Cramer’s rule and proves analyticity and
+meromorphicity results for its coefficients. The pointwise identities include:
 
 * multiplying every member of the family by the same function `g` multiplies the Wronskian by
   `g ^ n`;
@@ -70,8 +71,10 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.analyticAt_wronskianMatrix`, `TauCeti.analyticAt_derivWronskian`,
   `TauCeti.analyticAt_wronskianCramerNumerator`, and
   `TauCeti.analyticAt_wronskianMonicCoefficient`: the matrix, determinant, numerator, and quotient
-  are analytic over any complete nontrivially normed field under their stated nonvanishing
-  hypothesis.
+  are analytic at a point where the family is analytic over a complete field. For the quotient
+  this also requires a nonzero Wronskian at the point.
+* `TauCeti.meromorphicAt_wronskianMonicCoefficient`: the quotient is meromorphic wherever the
+  family is analytic.
 
 ## References
 
@@ -144,7 +147,7 @@ theorem iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
   rw [← det_wronskianMatrix] at hx
   let W := wronskianMatrix f x
   let b : Fin n → 𝕜 := fun r ↦ -iteratedDeriv n (f r) x
-  have hcramer := Matrix.sum_mul_updateCol_det_div_det W b hx i
+  have hcramer := Matrix.sum_mul_det_updateCol_div_det W b hx i
   have hsum : ∑ j, wronskianMonicCoefficient f j x * iteratedDeriv (j : ℕ) (f i) x = b i := by
     rw [← hcramer]
     apply Finset.sum_congr rfl
@@ -198,22 +201,30 @@ theorem analyticAt_derivWronskian (hf : ∀ i, AnalyticAt 𝕜 (f i) x) :
 /-- Every Cramer numerator of a pointwise analytic family is analytic. -/
 theorem analyticAt_wronskianCramerNumerator (hf : ∀ i, AnalyticAt 𝕜 (f i) x) (j : Fin n) :
     AnalyticAt 𝕜 (wronskianCramerNumerator f j) x := by
+  rw [show wronskianCramerNumerator f j = _ from funext (wronskianCramerNumerator_apply f j)]
   refine AnalyticAt.matrix_det fun i k ↦ ?_
   by_cases hkj : k = j
   · subst k
     simp only [Matrix.updateCol_self]
     have hd : AnalyticAt 𝕜 (iteratedDeriv n (f i)) x := by
       simpa only [iteratedDeriv_eq_iterate] using (hf i).iterated_deriv n
-    exact ((analyticAt_const (v := (0 : 𝕜))).sub hd).congr
-      (Filter.Eventually.of_forall fun _ ↦ by simp)
-  · simpa only [wronskianCramerNumerator_apply, Matrix.updateCol_ne hkj] using
+    exact hd.fun_neg
+  · simpa only [Matrix.updateCol_ne hkj] using
       analyticAt_wronskianMatrix hf i k
 
 /-- A Cramer coefficient is analytic wherever the input family is analytic and its Wronskian
 does not vanish. -/
 theorem analyticAt_wronskianMonicCoefficient (hf : ∀ i, AnalyticAt 𝕜 (f i) x)
-    (j : Fin n) (hx : derivWronskian f x ≠ 0) : AnalyticAt 𝕜 (wronskianMonicCoefficient f j) x :=
-  (analyticAt_wronskianCramerNumerator hf j).div (analyticAt_derivWronskian hf) hx
+    (j : Fin n) (hx : derivWronskian f x ≠ 0) : AnalyticAt 𝕜 (wronskianMonicCoefficient f j) x := by
+  rw [show wronskianMonicCoefficient f j = _ from funext (wronskianMonicCoefficient_apply f j)]
+  exact (analyticAt_wronskianCramerNumerator hf j).div (analyticAt_derivWronskian hf) hx
+
+/-- Every Cramer coefficient is meromorphic wherever the input family is analytic. -/
+theorem meromorphicAt_wronskianMonicCoefficient (hf : ∀ i, AnalyticAt 𝕜 (f i) x)
+    (j : Fin n) : MeromorphicAt (wronskianMonicCoefficient f j) x := by
+  rw [show wronskianMonicCoefficient f j = _ from funext (wronskianMonicCoefficient_apply f j)]
+  exact (analyticAt_wronskianCramerNumerator hf j).meromorphicAt.div
+    (analyticAt_derivWronskian hf).meromorphicAt
 
 end Analytic
 

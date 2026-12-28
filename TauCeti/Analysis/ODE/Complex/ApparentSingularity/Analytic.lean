@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.ODE.Complex.ApparentSingularity.Basic
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.ODE.Complex.Wronskian
+public import TauCeti.Analysis.ODE.Wronskian.Removability
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Order.BigOperators.Sum.RangeCard
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # Solution space and removability at an apparent singularity
@@ -51,15 +53,6 @@ theorem eventually_iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
   exact fun i ↦
     TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero B.basis z hz i
 
-/-- A constant linear combination of a pointwise analytic finite family is analytic. -/
-theorem analyticOnNhd_sum_smul {s : ℕ} {f : Fin s → ℂ → ℂ} {U : Set ℂ}
-    (hf : ∀ i, AnalyticOnNhd ℂ (f i) U) (c : Fin s → ℂ) :
-    AnalyticOnNhd ℂ ((∑ i, c i • f i)) U := by
-  intro z hz
-  apply Finset.analyticAt_sum
-  intro i _
-  exact (hf i z hz).const_smul (c := c i)
-
 private theorem sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne_zero
     {s : ℕ} (f : Fin s → ℂ → ℂ)
     (center : ℂ) (r : ℝ) (V : Set ℂ)
@@ -76,13 +69,13 @@ private theorem sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne
   by_cases hr : 0 < r
   swap
   · have hempty : Metric.ball center r = ∅ := Metric.ball_eq_empty.mpr (le_of_not_gt hr)
-    refine ⟨?_, fun y _ _ ↦ ⟨0, ?_, analyticOnNhd_sum_smul hf 0⟩⟩
+    refine ⟨?_, fun y _ _ ↦ ⟨0, ?_, Finset.univ.analyticOnNhd_sum fun i _ ↦ (hf i).const_smul⟩⟩
     · simp [hempty]
     · simp [hempty, Set.EqOn]
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · refine ⟨fun c z _ ↦ by simp, fun y _ hyeq ↦
       ⟨0, fun z hz ↦ by simpa using hyeq z hz,
-        analyticOnNhd_sum_smul hf 0⟩⟩
+        Finset.univ.analyticOnNhd_sum fun i _ ↦ (hf i).const_smul⟩⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hs.ne'
   have hconn : IsConnected (Metric.ball center r \ {center}) :=
     TauCeti.isConnected_ball_sdiff_singleton
@@ -113,7 +106,7 @@ private theorem sum_smul_satisfies_and_exists_eqOn_sum_smul_of_derivWronskian_ne
   obtain ⟨z₁, hz₁⟩ := hconn.nonempty
   obtain ⟨c, hc, -⟩ := TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero
     hconn.isPreconnected hB hz₁ (hdet z₁ hz₁) ((hsol y).2 ⟨hy, hyeq⟩)
-  exact ⟨c, hc, analyticOnNhd_sum_smul hf c⟩
+  exact ⟨c, hc, Finset.univ.analyticOnNhd_sum fun i _ ↦ (hf i).const_smul⟩
 
 /-- Every constant combination of an analytic family satisfies its Wronskian equation on a
 punctured ball where the Wronskian is nonzero. -/
@@ -179,17 +172,18 @@ theorem AdaptedBasis.exists_ball_forall_exists_eqOn_sum_smul_of_iteratedDeriv_ad
 /-- The holomorphic extension of the regular-singularly normalized `j`th coefficient. -/
 noncomputable def regularizedMonicCoefficient {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) (z : ℂ) : ℂ :=
-  regularizedCramerNumerator B j z / (regularizedWronskianMatrix B z).det
+  B.regularizedCramerNumerator j z / (regularizedWronskianMatrix B z).det
 
 theorem regularizedMonicCoefficient_apply {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) (z : ℂ) :
     regularizedMonicCoefficient B j z =
-      regularizedCramerNumerator B j z / (regularizedWronskianMatrix B z).det :=
+      B.regularizedCramerNumerator j z / (regularizedWronskianMatrix B z).det :=
   by rw [regularizedMonicCoefficient]
 
 theorem analyticAt_regularizedMonicCoefficient {s : ℕ} (B : AdaptedBasis s)
     (j : Fin s) : AnalyticAt ℂ (regularizedMonicCoefficient B j) B.center := by
-  apply (analyticAt_regularizedCramerNumerator B j).div
+  rw [show regularizedMonicCoefficient B j = _ from funext (regularizedMonicCoefficient_apply B j)]
+  apply (B.analyticAt_regularizedCramerNumerator j).div
     (analyticAt_det_regularizedWronskianMatrix B)
   exact det_regularizedWronskianMatrix_center_ne_zero B
 
@@ -202,8 +196,9 @@ private theorem regularizedMonicCoefficient_center_equation {s : ℕ} (B : Adapt
   let R := regularizedWronskianMatrix B B.center
   let b : Fin s → ℂ := fun r ↦ -regularizedDerivative B r s B.center
   have hdet : R.det ≠ 0 := det_regularizedWronskianMatrix_center_ne_zero B
-  simpa only [R, b, regularizedMonicCoefficient_apply, regularizedCramerNumerator_apply] using
-    Matrix.sum_mul_updateCol_det_div_det R b hdet i
+  simpa only [R, b, regularizedMonicCoefficient_apply,
+    AdaptedBasis.regularizedCramerNumerator_apply] using
+    Matrix.sum_mul_det_updateCol_div_det R b hdet i
 
 /-- The centre coefficients annihilate the falling-factorial jet at every adapted order. -/
 private theorem regularizedMonicCoefficient_center_root_equation {s : ℕ} (B : AdaptedBasis s)
@@ -257,9 +252,10 @@ private theorem eval_order_coefficientIndicialPolynomial_eq_zero {s : ℕ} (B : 
     descPochhammer_eval_eq_descFactorial]
   exact regularizedMonicCoefficient_center_root_equation B i
 
-private theorem coefficientIndicialPolynomial_monic {s : ℕ} (B : AdaptedBasis s) :
-    (coefficientIndicialPolynomial B).Monic := by
-  apply (monic_descPochhammer (R := ℂ) s).add_of_left
+private theorem degree_coefficientIndicialPolynomial_lowerSum_lt {s : ℕ}
+    (B : AdaptedBasis s) :
+    (∑ j, Polynomial.C (regularizedMonicCoefficient B j B.center) *
+      descPochhammer ℂ (j : ℕ)).degree < (descPochhammer ℂ s).degree := by
   rw [TauCeti.descPochhammer_degree]
   refine (Polynomial.degree_sum_le _ _).trans_lt ?_
   refine (Finset.sup_lt_iff (WithBot.bot_lt_coe s)).2 ?_
@@ -280,6 +276,12 @@ private theorem coefficientIndicialPolynomial_monic {s : ℕ} (B : AdaptedBasis 
     _ < (s : WithBot ℕ) := by
       exact WithBot.coe_lt_coe.2 j.isLt
 
+private theorem coefficientIndicialPolynomial_monic {s : ℕ} (B : AdaptedBasis s) :
+    (coefficientIndicialPolynomial B).Monic := by
+  rw [coefficientIndicialPolynomial_def]
+  exact (monic_descPochhammer (R := ℂ) s).add_of_left
+    (degree_coefficientIndicialPolynomial_lowerSum_lt B)
+
 /-- The Cramer coefficient extensions recover exactly the product over the adapted orders. -/
 theorem coefficientIndicialPolynomial_eq_indicialPolynomial {s : ℕ} (B : AdaptedBasis s) :
     coefficientIndicialPolynomial B = indicialPolynomial B.order := by
@@ -287,29 +289,16 @@ theorem coefficientIndicialPolynomial_eq_indicialPolynomial {s : ℕ} (B : Adapt
     intro i j hij
     apply B.order_strictMono.injective
     exact Nat.cast_injective hij
-  have hproductMonic : (indicialPolynomial B.order).Monic := by
-    simpa only [indicialPolynomial_def] using
-      (Lagrange.nodal_monic (s := Finset.univ)
-        (v := fun i : Fin s ↦ (B.order i : ℂ)))
-  have hdvd : indicialPolynomial B.order ∣ coefficientIndicialPolynomial B := by
-    rw [indicialPolynomial_def, Lagrange.nodal_eq]
-    apply Fintype.prod_dvd_of_coprime (Polynomial.pairwise_coprime_X_sub_C hinjective)
-    intro i
-    rw [Polynomial.dvd_iff_isRoot]
-    exact eval_order_coefficientIndicialPolynomial_eq_zero B i
-  apply Polynomial.eq_of_monic_of_dvd_of_natDegree_le hproductMonic
-    (coefficientIndicialPolynomial_monic B) hdvd
-  rw [indicialPolynomial_def, Lagrange.natDegree_nodal]
-  simp only [Finset.card_univ, Fintype.card_fin]
-  rw [coefficientIndicialPolynomial]
-  refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ ?_)
-  · rw [descPochhammer_natDegree]
-  · apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j _
-    refine Polynomial.natDegree_mul_le.trans ?_
-    rw [descPochhammer_natDegree]
-    simp only [Polynomial.natDegree_C, zero_add]
-    exact j.isLt.le
+  have hdegree :
+      (coefficientIndicialPolynomial B).natDegree = (Finset.univ : Finset (Fin s)).card := by
+    rw [coefficientIndicialPolynomial_def,
+      Polynomial.natDegree_add_eq_left_of_degree_lt
+        (degree_coefficientIndicialPolynomial_lowerSum_lt B),
+      descPochhammer_natDegree, Finset.card_univ, Fintype.card_fin]
+  rw [indicialPolynomial_def, Lagrange.nodal_eq]
+  exact Polynomial.eq_prod_X_sub_C_of_monic_of_isRoot
+    (coefficientIndicialPolynomial_monic B) hdegree hinjective.injOn
+    (fun i _ ↦ eval_order_coefficientIndicialPolynomial_eq_zero B i)
 
 /-- On the punctured neighbourhood, the extension is the regular-singular normalization of the
 actual Cramer coefficient. -/
@@ -322,8 +311,8 @@ theorem eventually_pow_mul_wronskianMonicCoefficient_eq_regularizedMonicCoeffici
     (analyticAt_det_regularizedWronskianMatrix B).continuousAt.eventually_ne
       (det_regularizedWronskianMatrix_center_ne_zero B)
   filter_upwards [
-    (eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator
-      B j).filter_mono nhdsWithin_le_nhds,
+    (B.eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramerNumerator
+      j).filter_mono nhdsWithin_le_nhds,
     (eventually_pow_mul_derivWronskian_eq_pow_mul_det B).filter_mono nhdsWithin_le_nhds,
     eventually_derivWronskian_ne_zero B,
     hR.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hc hw hW hRz hz
@@ -333,22 +322,21 @@ theorem eventually_pow_mul_wronskianMonicCoefficient_eq_regularizedMonicCoeffici
   let d := s - (j : ℕ)
   have hc' : (z - B.center) ^ T *
       ((z - B.center) ^ d * wronskianCramerNumerator B.basis j z) =
-        (z - B.center) ^ S * regularizedCramerNumerator B j z := by
-    rw [cramerColumnOrder_eq] at hc
+        (z - B.center) ^ S * B.regularizedCramerNumerator j z := by
     simpa only [T, S, d, pow_add, mul_assoc] using hc
   have hcrossScaled :
       (z - B.center) ^ (T + S) *
           (((z - B.center) ^ d * wronskianCramerNumerator B.basis j z) *
             (regularizedWronskianMatrix B z).det) =
         (z - B.center) ^ (T + S) *
-          (regularizedCramerNumerator B j z * derivWronskian B.basis z) := by
+          (B.regularizedCramerNumerator j z * derivWronskian B.basis z) := by
     calc
       _ = ((z - B.center) ^ T *
             ((z - B.center) ^ d * wronskianCramerNumerator B.basis j z)) *
           ((z - B.center) ^ S * (regularizedWronskianMatrix B z).det) := by
             rw [pow_add]
             ring
-      _ = ((z - B.center) ^ S * regularizedCramerNumerator B j z) *
+      _ = ((z - B.center) ^ S * B.regularizedCramerNumerator j z) *
           ((z - B.center) ^ T * derivWronskian B.basis z) := by
             rw [hc', hw]
       _ = _ := by
@@ -357,20 +345,11 @@ theorem eventually_pow_mul_wronskianMonicCoefficient_eq_regularizedMonicCoeffici
   have hcross :
       ((z - B.center) ^ d * wronskianCramerNumerator B.basis j z) *
           (regularizedWronskianMatrix B z).det =
-        regularizedCramerNumerator B j z * derivWronskian B.basis z :=
+        B.regularizedCramerNumerator j z * derivWronskian B.basis z :=
     mul_left_cancel₀ (pow_ne_zero _ ht) hcrossScaled
   rw [wronskianMonicCoefficient_apply, regularizedMonicCoefficient_apply]
   field_simp [hW, hRz]
   simpa only [d] using hcross.trans (mul_comm _ _)
-
-/-- Every Cramer coefficient is meromorphic at the apparent singularity. -/
-theorem meromorphicAt_wronskianMonicCoefficient {s : ℕ} (B : AdaptedBasis s) (j : Fin s) :
-    MeromorphicAt (wronskianMonicCoefficient B.basis j) B.center := by
-  have h := (analyticAt_wronskianCramerNumerator B j).meromorphicAt.div
-    B.analyticAt_derivWronskian.meromorphicAt
-  apply h.congr
-  exact Filter.Eventually.of_forall fun z ↦ by
-    simpa only [Pi.div_apply] using (wronskianMonicCoefficient_apply B.basis j z).symm
 
 /-- A coefficient with nonnegative meromorphic order has zero regular-singular residue.
 Only the punctured germ is used, so its assigned value at the centre is irrelevant. -/
@@ -379,7 +358,7 @@ theorem regularizedMonicCoefficient_center_eq_zero_of_meromorphicOrderAt_nonneg 
     (h : 0 ≤ meromorphicOrderAt (wronskianMonicCoefficient B.basis j) B.center) :
     regularizedMonicCoefficient B j B.center = 0 := by
   obtain ⟨c, hc⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg
-    (meromorphicAt_wronskianMonicCoefficient B j) h
+    (TauCeti.meromorphicAt_wronskianMonicCoefficient B.analyticAt_center j) h
   have hpos : 0 < s - (j : ℕ) := Nat.sub_pos_of_lt j.isLt
   have hpower : Filter.Tendsto (fun z : ℂ ↦ (z - B.center) ^ (s - (j : ℕ)))
       (nhdsWithin B.center {B.center}ᶜ) (nhds 0) := by
@@ -446,7 +425,7 @@ theorem AdaptedBasis.derivWronskian_center_ne_zero_iff {s : ℕ} (B : AdaptedBas
     simpa only [horder i] using B.iteratedDeriv_order_ne_zero i
 
 /-- Pointwise analyticity of all ordinary coefficients is equivalent to consecutive orders. -/
-theorem all_wronskianMonicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis s) :
+theorem AdaptedBasis.forall_analyticAt_wronskianMonicCoefficient_iff {s : ℕ} (B : AdaptedBasis s) :
     (∀ j, AnalyticAt ℂ (wronskianMonicCoefficient B.basis j) B.center) ↔
       ∀ i, B.order i = i := by
   constructor
@@ -458,10 +437,7 @@ theorem all_wronskianMonicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis
   · intro horder j
     have hdet : derivWronskian B.basis B.center ≠ 0 :=
       B.derivWronskian_center_ne_zero_iff.mpr horder
-    apply ((analyticAt_wronskianCramerNumerator B j).div
-      B.analyticAt_derivWronskian hdet).congr
-    exact Filter.Eventually.of_forall fun z ↦ by
-      simpa only [Pi.div_apply] using (wronskianMonicCoefficient_apply B.basis j z).symm
+    exact TauCeti.analyticAt_wronskianMonicCoefficient B.analyticAt_center j hdet
 
 /-- All coefficient germs have nonnegative order exactly for consecutive adapted orders. -/
 theorem forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff
@@ -474,16 +450,17 @@ theorem forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff
       fun j ↦ regularizedMonicCoefficient_center_eq_zero_of_meromorphicOrderAt_nonneg B j (hall j)
     exact orders_eq_indices_of_extension_center_zero B hzero
   · intro horder j
-    exact ((all_wronskianMonicCoefficient_analyticAt_iff B).mpr horder j).meromorphicOrderAt_nonneg
+    exact (B.forall_analyticAt_wronskianMonicCoefficient_iff.mpr horder j).meromorphicOrderAt_nonneg
 
 /-- Removability means an analytic extension of each coefficient's punctured germ. -/
-theorem all_wronskianMonicCoefficient_removable_iff {s : ℕ} (B : AdaptedBasis s) :
+theorem AdaptedBasis.forall_wronskianMonicCoefficient_removable_iff {s : ℕ} (B : AdaptedBasis s) :
     (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
       wronskianMonicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
       ∀ i, B.order i = i := by
   rw [← forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff B]
-  exact forall_congr' fun j ↦
-    (meromorphicAt_wronskianMonicCoefficient B j).meromorphicOrderAt_nonneg_iff.symm
+  exact forall_congr' fun j ↦ by
+    have h := TauCeti.meromorphicAt_wronskianMonicCoefficient B.analyticAt_center j
+    exact h.meromorphicOrderAt_nonneg_iff.symm
 
 /-- A nonconsecutive adapted order sequence produces an actual nonremovable meromorphic pole. -/
 theorem exists_meromorphicOrderAt_wronskianMonicCoefficient_neg {s : ℕ}
@@ -496,77 +473,16 @@ theorem exists_meromorphicOrderAt_wronskianMonicCoefficient_neg {s : ℕ}
     exact hi ((forall_meromorphicOrderAt_wronskianMonicCoefficient_nonneg_iff B).mp hall i)
   push Not at h
   obtain ⟨j, hj⟩ := h
-  exact ⟨j, meromorphicAt_wronskianMonicCoefficient B j, hj⟩
-
-/-- Analytic extensions of all Cramer coefficients prevent a Wronskian zero. -/
-private theorem derivWronskian_ne_zero_of_forall_wronskianMonicCoefficient_removable {n : ℕ}
-    (f : Fin (n + 1) → ℂ → ℂ) (center : ℂ)
-    (hf : ∀ i, AnalyticAt ℂ (f i) center)
-    (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, derivWronskian f z ≠ 0)
-    (hall : ∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g center ∧
-      wronskianMonicCoefficient f j =ᶠ[nhdsWithin center {center}ᶜ] g) :
-    derivWronskian f center ≠ 0 := by
-  intro hzero
-  obtain ⟨g, hg, hag⟩ := hall (Fin.last n)
-  have hf_eventually : ∀ᶠ z in nhds center, ∀ i, AnalyticAt ℂ (f i) z :=
-    Filter.eventually_all.2 fun i ↦ (hf i).eventually_analyticAt
-  have hquot : wronskianMonicCoefficient f (Fin.last n) =ᶠ[nhdsWithin center {center}ᶜ]
-      -logDeriv (derivWronskian f) := by
-    filter_upwards [hpunct, hf_eventually.filter_mono nhdsWithin_le_nhds] with z hWz hfz
-    have heq := fun i ↦
-      TauCeti.iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero f z hWz i
-    have hderiv := TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero
-      (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
-      (fun i k _ ↦ by simpa only [iteratedDeriv_eq_iterate] using
-        ((hfz i).iterated_deriv k).differentiableAt) heq
-    simp only [Pi.neg_apply, logDeriv, Pi.div_apply]
-    rw [hderiv.deriv]
-    field_simp
-  have hcoefficient_nonneg :
-      0 ≤ meromorphicOrderAt (wronskianMonicCoefficient f (Fin.last n)) center := by
-    rw [meromorphicOrderAt_congr hag]
-    exact hg.meromorphicOrderAt_nonneg
-  have hW_analytic : AnalyticAt ℂ (derivWronskian f) center :=
-    TauCeti.analyticAt_derivWronskian hf
-  have hfinite := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
-    hW_analytic.meromorphicAt).2 hpunct
-  have hnonzero : meromorphicOrderAt (derivWronskian f) center ≠ 0 := by
-    rw [hW_analytic.meromorphicOrderAt_eq]
-    simpa using hW_analytic.analyticOrderAt_ne_zero.mpr hzero
-  have hquot_formula : meromorphicOrderAt (-logDeriv (derivWronskian f)) center = -1 := by
-    rw [← meromorphicOrderAt_neg]
-    exact meromorphicOrderAt_logDeriv_eq_neg_one hnonzero hfinite
-  rw [(meromorphicOrderAt_congr hquot).trans hquot_formula] at hcoefficient_nonneg
-  exact (not_le_of_gt (WithTop.coe_lt_coe.mpr (neg_one_lt_zero : (-1 : ℤ) < 0)))
-    hcoefficient_nonneg
-
-/-- For an arbitrary analytic family whose Wronskian is nonzero on a punctured neighbourhood,
-all Cramer coefficients extend analytically exactly when the Wronskian does not vanish at the
-centre. -/
-theorem forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
-    (f : Fin s → ℂ → ℂ) (center : ℂ) (hf : ∀ i, AnalyticAt ℂ (f i) center)
-    (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, derivWronskian f z ≠ 0) :
-    (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g center ∧
-      wronskianMonicCoefficient f j =ᶠ[nhdsWithin center {center}ᶜ] g) ↔
-      derivWronskian f center ≠ 0 := by
-  constructor
-  · intro hall
-    rcases s with _ | n
-    · simp
-    · exact derivWronskian_ne_zero_of_forall_wronskianMonicCoefficient_removable
-        f center hf hpunct hall
-  · intro hW j
-    refine ⟨wronskianMonicCoefficient f j,
-      TauCeti.analyticAt_wronskianMonicCoefficient hf j hW, Filter.EventuallyEq.rfl⟩
+  exact ⟨j, TauCeti.meromorphicAt_wronskianMonicCoefficient B.analyticAt_center j, hj⟩
 
 /-- Removability is equivalently nonvanishing of the ordinary Wronskian at the centre, that is,
 invertibility of the initial-jet evaluation map there. -/
-theorem all_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
+theorem AdaptedBasis.forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
     (B : AdaptedBasis s) :
     (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
       wronskianMonicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
       derivWronskian B.basis B.center ≠ 0 :=
-  forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero B.basis B.center
+  TauCeti.forall_wronskianMonicCoefficient_removable_iff_derivWronskian_ne_zero B.basis B.center
     B.analyticAt_center (eventually_derivWronskian_ne_zero B)
 
 /-- The exact Wronskian order is the adapted-order sum minus the universal derivative shift. -/
