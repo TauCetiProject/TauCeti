@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Bockstein
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.GroupHomology
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.ChangeOfGroups
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.RepresentationTheory.Rep.CoinvariantsTensor
 
 /-!

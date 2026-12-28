@@ -80,9 +80,8 @@ private theorem isPullback_isRelativelyAmple_pullback {i j : I} (t : j ⟶ i) {X
       g' ≫ pullback.fst p (F.map t) = g ∧
       (LineBundleClass.pullback (pullback.fst p (F.map t)) b).IsRelativelyAmple
         (pullback.snd p (F.map t)) := by
-  have H' : IsPullback g f p (c.π.app j ≫ F.map t) := by rwa [c.w]
-  exact ⟨_, H'.of_right' (.of_hasPullback p (F.map t)), IsPullback.lift_fst _ _ _ _,
-    hb.of_isPullback (.of_hasPullback p (F.map t))⟩
+  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd t H
+  exact ⟨g', H', hg', hb.of_isPullback (.of_hasPullback p (F.map t))⟩
 
 variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
 

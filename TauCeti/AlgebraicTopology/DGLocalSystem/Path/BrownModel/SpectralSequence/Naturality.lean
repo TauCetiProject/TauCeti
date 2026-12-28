@@ -125,8 +125,8 @@ end BrownModel
 
 section Brown
 
-variable {E E'' B : Type} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
-  [T2Space B] {b : B} {C : Set B} [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
+  [T2Space B] {b : B} {C : Set B} [CWComplex C] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 
 /-- **Brown's theorem on spectral sequences for a Serre fibration is natural in maps over `B`.**
@@ -215,7 +215,7 @@ along `η`. -/
 @[reassoc]
 theorem cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
     {p : C(E, B)} {p'' : C(E'', B)} (h : C(E, E'')) (hh : p''.comp h = p)
-    {L K : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of B)} (η : L ⟶ K) (i j : ℤ) (n : ℕ)
+    {L K : LocalCoefficientSystem.{u, u, u} R (TopCat.of B)} (η : L ⟶ K) (i j : ℤ) (n : ℕ)
     (hn : (n : ℤ) = j + 1)
     (e : (L.monodromyRepresentation b).Equiv
       ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b)

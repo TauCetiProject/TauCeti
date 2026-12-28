@@ -22,6 +22,8 @@ On a compact base modelled on a locally compact space, the positive-definite con
 `toSymmetricSection` is an open embedding
 (`Bundle.ContMDiffRiemannianMetric.isOpenEmbedding_toSymmetricSection_frameTopology`).
 
+A family of metrics which is jointly `C^n` in a parameter and the base point is continuous in the
+parameter (`Bundle.ContMDiffRiemannianMetric.continuous_frameTopology_of_contMDiff`).
 Convex interpolation is jointly continuous in the two metrics and the interval parameter.
 This concerns positive definiteness, not positivity of scalar curvature. All results allow
 models with corners and require no choice of background metric; compactness of the base is
@@ -102,6 +104,23 @@ theorem tendsto_frameTopology_iff {P : Type*} {l : Filter P}
   let _ := frameTopology IB n e U hU
   exact (isEmbedding_toSymmetricSection_frameTopology (IB := IB) (n := n)
     e U hU).isInducing.tendsto_nhds_iff
+
+/-- **Jointly `C^n` families of metrics are continuous.** A family `g p` of `C^n` metrics, indexed
+by a `C^n` manifold `P`, such that `(p, x) ↦ (g p).inner x` is `C^n` on `P × B`, depends
+continuously on `p` for the compact derivative topology of any frame system. -/
+theorem continuous_frameTopology_of_contMDiff
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
+    [IsManifold I' n P] {g : P → ContMDiffRiemannianMetric IB n F V}
+    (hg : ContMDiff (I'.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      fun z : P × B ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) z.2 ((g z.1).inner z.2)) :
+    let _ := frameTopology IB n e U hU
+    Continuous g :=
+  (continuous_frameTopology_iff e U hU).2 <|
+    ContMDiffSection.continuous_frameTopology_of_contMDiff e U hU <|
+      TauCeti.Manifold.contMDiff_symmetricBilinearMaps_iff.2 <| by
+        simpa only [coe_toSymmetricSection_apply] using hg
 
 variable [FiniteDimensional ℝ F]
 

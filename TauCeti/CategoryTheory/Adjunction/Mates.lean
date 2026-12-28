@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
+import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!
 # Mates and conjugates
@@ -50,9 +51,28 @@ are equivalences. Mating it once more along `G` and `H` makes it a conjugate, by
 image functors across equivalences of sites gives an isomorphism of the corresponding inverse
 image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`.
 
+`CategoryTheory.Adjunction.isIso_mateEquiv_app_iff_mem_essImage` treats the mate `R₁ ⋙ G ⟶ H ⋙ R₂`
+of a two-square `G ⋙ L₂ ⟶ L₁ ⋙ H` with invertible components, when `G` is full and `H` is fully
+faithful:
+its component at `d` is invertible exactly when `R₂.obj (H.obj d)` lies in the essential image of
+`G`. The reason is `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: composition with
+this component is a bijection from `X ⟶ R₁.obj d` to `G.obj X ⟶ R₂.obj (H.obj d)` as soon as the
+two-square is invertible at `X`, also when `G` is not full.
+
 ## Main declarations
 
+* `CategoryTheory.Adjunction.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_vcomp` for two vertically adjacent squares
+  of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_hcomp` for two adjacent squares of left adjoints;
+
 * `CategoryTheory.mateEquiv_adjunction_id`;
+* `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: for a fully faithful `H` and a
+  two-square invertible at `X`, the map `g ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d` is bijective
+  on morphisms `X ⟶ R₁.obj d`;
+* `CategoryTheory.Adjunction.isIso_mateEquiv_app_iff_mem_essImage`: for a full `G`, a fully
+  faithful `H` and a two-square with invertible components, when a component of the mate is
+  invertible;
 * `CategoryTheory.Adjunction.homEquiv_conjugateEquiv`;
 * `CategoryTheory.Adjunction.whiskerLeft_eq_whiskerRight_iff_mateEquiv`;
 * `CategoryTheory.Adjunction.mateEquiv_eq_iff_unit_compat` and
@@ -67,6 +87,11 @@ image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`
 * `CategoryTheory.Adjunction.isIso_mateEquiv_symm_of_isEquivalence`: the inverse mate of an
   invertible two-square of right adjoints is invertible when the horizontal functors are
   equivalences.
+## References
+
+P. Scholze, *Étale cohomology of diamonds* (2026), Proposition 23.16(i), for the application
+to exceptional base change. See Mathlib's iterated_mateEquiv_conjugateEquiv for the
+identification with conjugation.
 -/
 
 public section
@@ -243,6 +268,70 @@ end Adjunction
 
 end MateCoherence
 
+namespace Adjunction
+
+section IteratedMate
+
+open TwoSquare
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃} {D : Type u₄}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C] [Category.{v₄} D]
+  {L₁ : A ⥤ B} {R₁ : B ⥤ A} {L₂ : C ⥤ D} {R₂ : D ⥤ C}
+  {F₁ : A ⥤ C} {U₁ : C ⥤ A} {F₂ : B ⥤ D} {U₂ : D ⥤ B}
+  (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : F₁ ⊣ U₁) (adj₄ : F₂ ⊣ U₂)
+
+/-- For four adjunctions, taking mates first along the horizontal and then along the
+vertical adjunctions sends an invertible square to an invertible square. -/
+theorem isIso_iterated_mateEquiv (α : TwoSquare F₁ L₁ L₂ F₂) [IsIso α] :
+    IsIso (mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α)) := by
+  rw [iterated_mateEquiv_conjugateEquiv]
+  infer_instance
+
+variable {E : Type*} {K : Type*} [Category* E] [Category* K]
+  {L₃ : B ⥤ E} {R₃ : E ⥤ B} {L₄ : D ⥤ K} {R₄ : K ⥤ D}
+  {F₃ : E ⥤ K} {U₃ : K ⥤ E}
+  (adj₅ : L₃ ⊣ R₃) (adj₆ : L₄ ⊣ R₄) (adj₇ : F₃ ⊣ U₃)
+
+/-- For adjacent squares of left adjoints with a common vertical adjunction,
+the iterated mate of their horizontal pasting is the horizontal pasting of their
+iterated mates in reverse order. -/
+theorem iterated_mateEquiv_hcomp (α : TwoSquare F₁ L₁ L₂ F₂)
+    (β : TwoSquare F₂ L₃ L₄ F₃) :
+    mateEquiv adj₇ adj₃ (mateEquiv (adj₁.comp adj₅) (adj₂.comp adj₆) (α ≫ᵥ β)) =
+      mateEquiv adj₇ adj₄ (mateEquiv adj₅ adj₆ β) ≫ᵥ
+        mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α) := by
+  rw [mateEquiv_hcomp adj₁ adj₂ adj₅ adj₆, mateEquiv_vcomp adj₇ adj₄ adj₃]
+
+end IteratedMate
+
+section IteratedMateVertical
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃} {D : Type u₄}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C] [Category.{v₄} D]
+  {L₁ : A ⥤ B} {R₁ : B ⥤ A} {L₂ : C ⥤ D} {R₂ : D ⥤ C}
+  {F₁ : A ⥤ C} {U₁ : C ⥤ A} {F₂ : B ⥤ D} {U₂ : D ⥤ B}
+  (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) (adj₃ : F₁ ⊣ U₁) (adj₄ : F₂ ⊣ U₂)
+  {E : Type*} {K : Type*} [Category* E] [Category* K]
+  {L₃ : E ⥤ K} {R₃ : K ⥤ E} {F₃ : C ⥤ E} {U₃ : E ⥤ C}
+  {F₄ : D ⥤ K} {U₄ : K ⥤ D}
+  (adj₅ : L₃ ⊣ R₃) (adj₆ : F₃ ⊣ U₃) (adj₇ : F₄ ⊣ U₄)
+
+open TwoSquare
+
+/-- For two squares of left adjoints with a common horizontal adjunction,
+the iterated mate of their vertical pasting is the vertical pasting of their
+iterated mates in reverse order. -/
+theorem iterated_mateEquiv_vcomp (α : TwoSquare F₁ L₁ L₂ F₂)
+    (β : TwoSquare F₃ L₂ L₃ F₄) :
+    mateEquiv (adj₄.comp adj₇) (adj₃.comp adj₆) (mateEquiv adj₁ adj₅ (α ≫ₕ β)) =
+      mateEquiv adj₇ adj₆ (mateEquiv adj₂ adj₅ β) ≫ₕ
+        mateEquiv adj₄ adj₃ (mateEquiv adj₁ adj₂ α) := by
+  rw [mateEquiv_vcomp adj₁ adj₂ adj₅, mateEquiv_hcomp adj₄ adj₃ adj₇ adj₆]
+
+end IteratedMateVertical
+
+end Adjunction
+
 section Equivalence
 
 namespace Adjunction
@@ -279,6 +368,45 @@ instance isIso_mateEquiv_symm_of_isEquivalence (adj₁ : L₁ ⊣ R₁) (adj₂ 
     infer_instance
   rw [← (mateEquiv adjH adjG).symm_apply_apply α, iterated_mateEquiv_conjugateEquiv_symm]
   infer_instance
+
+section EssImage
+
+variable {C₁ D₁ C₂ D₂ : Type*} [Category* C₁] [Category* D₁] [Category* C₂] [Category* D₂]
+  {L₁ : C₁ ⥤ D₁} {R₁ : D₁ ⥤ C₁} {L₂ : C₂ ⥤ D₂} {R₂ : D₂ ⥤ C₂} (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
+  {G : C₁ ⥤ C₂} {H : D₁ ⥤ D₂} [H.Full] [H.Faithful] (α : TwoSquare G L₁ L₂ H)
+
+/-- Let `α : G ⋙ L₂ ⟶ L₁ ⋙ H` be invertible at `X`, with `H` fully faithful. Composition with the
+component at `d` of the mate `R₁ ⋙ G ⟶ H ⋙ R₂` is a bijection from the morphisms `X ⟶ R₁.obj d` to
+the morphisms `G.obj X ⟶ R₂.obj (H.obj d)`. -/
+theorem map_comp_mateEquiv_app_bijective (X : C₁) [IsIso (α.app X)] (d : D₁) :
+    Function.Bijective fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d := by
+  -- The map is a composite of the two hom-set bijections, `H.map` and composition with `α.app X`.
+  have h : (fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d) =
+      adj₂.homEquiv (G.obj X) (H.obj d) ∘
+        ((asIso (α.app X)).homCongr (Iso.refl (H.obj d))).symm ∘
+        H.map ∘ (adj₁.homEquiv X d).symm := by
+    funext g
+    apply (adj₂.homEquiv _ _).symm.injective
+    have hn : L₂.map (G.map g) ≫ α.app _ = α.app X ≫ H.map (L₁.map g) := α.naturality g
+    simp [homEquiv_counit, reassoc_of% hn]
+  rw [h]
+  exact (Equiv.bijective _).comp ((Equiv.bijective _).comp
+    ((Functor.FullyFaithful.ofFullyFaithful H).map_bijective _ _ |>.comp (Equiv.bijective _)))
+
+/-- Let `α : G ⋙ L₂ ⟶ L₁ ⋙ H` have invertible components, with `G` full and `H` fully faithful. The
+component at `d` of the mate `R₁ ⋙ G ⟶ H ⋙ R₂` is invertible if and only if `R₂.obj (H.obj d)`
+lies in the essential image of `G`. -/
+theorem isIso_mateEquiv_app_iff_mem_essImage [G.Full] [∀ X, IsIso (α.app X)] (d : D₁) :
+    IsIso ((mateEquiv adj₁ adj₂ α).app d) ↔ G.essImage (R₂.obj (H.obj d)) := by
+  refine ⟨fun _ ↦ ⟨R₁.obj d, ⟨asIso ((mateEquiv adj₁ adj₂ α).app d)⟩⟩, fun h ↦ ?_⟩
+  -- Both objects lie in the essential image of `G`, so it suffices to test on objects `G.obj X`.
+  refine (G.essImage.isColocal_iff_isIso _ (G.obj_mem_essImage _) h).1 ?_
+  rw [← G.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
+  rintro _ ⟨X, rfl⟩
+  have key := map_comp_mateEquiv_app_bijective adj₁ adj₂ α X d
+  exact ⟨Function.Injective.of_comp_right key.1 G.map_surjective, Function.Surjective.of_comp key.2⟩
+
+end EssImage
 
 end Adjunction
 

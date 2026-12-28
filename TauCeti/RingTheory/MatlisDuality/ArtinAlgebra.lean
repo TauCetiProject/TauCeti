@@ -159,7 +159,8 @@ theorem moduleProjective_op_matlisDual_of_injective [Module.Injective R E]
     [IsScalarTower R A N] [Module.Finite A N] [Module.Injective A N] :
     Module.Projective Aᵐᵒᵖ (MatlisDual R E N) :=
   have hN := isFiniteLength_of_finite_trans R A N
-  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp (MatlisDual.isFiniteLength hE hN)).1
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp
+    ((MatlisDual.isFiniteLength_iff hE).mpr hN)).1
   have : Module.Finite Aᵐᵒᵖ (MatlisDual R E N) := Module.Finite.of_restrictScalars_finite R _ _
   have : Module.Injective Aᵐᵒᵖᵐᵒᵖ N :=
     Module.Injective.of_ringEquiv (RingEquiv.opOp A) (opOpSemilinearEquiv (A := A))

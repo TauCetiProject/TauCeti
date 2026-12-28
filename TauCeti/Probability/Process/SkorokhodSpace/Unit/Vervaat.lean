@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Unit.StepPath
 public import TauCeti.Topology.ContinuousMap.Vervaat
 
 import TauCeti.Data.List.Rotate
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Extrema
 import TauCeti.Probability.Process.SkorokhodSpace.Unit.Measurable
@@ -37,9 +38,19 @@ and the path (`TauCeti.Cadlag.continuousAt_shift₂`).
 
 On the step path of a finite sequence, the transform acts by rotating the increments of the sequence
 at its first minimum (`TauCeti.CadlagUnit.vervaat_unitStepPath`,
-`TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`). On a continuous path `h` with `h 0 = h 1`, it
-is the transform `ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Vervaat`
-(`TauCeti.CadlagUnit.vervaat_ofContinuous`).
+`TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`). On a continuous path `h`, it is the transform
+`ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Vervaat` exactly when `h 0 = h 1`
+(`TauCeti.CadlagUnit.vervaat_ofContinuous_eq_iff`). For every continuous path `h`,
+`ContinuousMap.vervaat h` is the transform of the drift-corrected path
+`t ↦ h t - t (h 1 - h 0)`
+(`TauCeti.CadlagUnit.vervaat_ofContinuous_driftCorrected`). A continuous path is a continuity point
+if it attains its minimum at a single time (`TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`).
+
+Let random càdlàg paths converge in law to `Z`. Their first minimum times converge in law to that of
+`Z` if almost every path of `Z` reaches its infimum at a single time, and their Vervaat transforms
+converge in law to that of `Z` if the transform is continuous at almost every path of `Z`. In the
+second case, if the paths are step paths of random walks, then the step paths of the walks with
+increments rotated at the first minimum converge in law to the Vervaat transform of `Z`.
 
 ## Main declarations
 
@@ -54,10 +65,19 @@ is the transform `ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Ve
   `TauCeti.CadlagUnit.vervaat_apply_of_one_le_add`.
 * `TauCeti.CadlagUnit.measurable_vervaat`, `TauCeti.CadlagUnit.continuousAt_vervaat`: its
   measurability and its continuity points.
-* `TauCeti.CadlagUnit.vervaat_ofContinuous`: the transform of a continuous path.
+* `TauCeti.CadlagUnit.vervaat_ofContinuous`, `TauCeti.CadlagUnit.vervaat_ofContinuous_eq_iff`,
+  `TauCeti.CadlagUnit.vervaat_ofContinuous_driftCorrected`: comparison with the transform of
+  continuous paths.
+* `TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`: continuity of the transform at the
+  continuous paths with a single minimum time.
 * `TauCeti.CadlagUnit.natCast_mul_vervaatTime_unitStepPath`,
   `TauCeti.CadlagUnit.vervaat_unitStepPath`, `TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`: the
   first minimum time and the transform of a step path.
+* `MeasureTheory.TendstoInDistribution.cadlagUnit_vervaatTime`,
+  `MeasureTheory.TendstoInDistribution.cadlagUnit_vervaat`: convergence in law of first minimum
+  times and of Vervaat transforms.
+* `MeasureTheory.TendstoInDistribution.unitStepPath_sum_take_rotate`: convergence in law of the step
+  paths of rotated random walks.
 
 ## References
 
@@ -68,13 +88,14 @@ is the transform `ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Ve
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`: an earlier formalization on `[0,T]`, with
   `BGW.Skorokhod.vervaatTime`, `BGW.Skorokhod.vervaatD`, `BGW.Skorokhod.continuousAt_vervaatD`,
-  `BGW.Skorokhod.measurable_vervaatD` and `BGW.Skorokhod.vervaatD_stepPath` (statement reference
-  only).
+  `BGW.Skorokhod.measurable_vervaatD`, `BGW.Skorokhod.vervaatD_stepPath`,
+  `BGW.Skorokhod.vervaatTime_ofContinuous` and, for loops, `BGW.Skorokhod.vervaatD_ofContinuous`
+  (statement reference only).
 -/
 
 public section
 
-open Filter Function Set Topology
+open Filter Function MeasureTheory Set Topology
 open scoped NNReal unitInterval
 
 namespace TauCeti.CadlagUnit
@@ -315,18 +336,23 @@ section Continuous
 
 variable {g : C(I, ℝ)}
 
+/-- A continuous path reaches its infimum, in the sense of `vervaatTime`, exactly at the times at
+which it attains its minimum. -/
+theorem min_leftLim_ofContinuous_eq_iInf_iff {t : I} :
+    min (leftLim (ofContinuous g) t) (ofContinuous g t) = ⨅ s, ofContinuous g s ↔
+      ∀ s, g t ≤ g s := by
+  rw [← (iInf_le_min_leftLim _ t).ge_iff_eq', coe_ofContinuous,
+    g.continuous.continuousWithinAt.leftLim_eq, min_self, ← g.apply_firstArgmin_eq_iInf]
+  exact ⟨fun h s ↦ h.trans (g.apply_firstArgmin_le s), fun h ↦ h _⟩
+
 /-- For a continuous path, the first minimum time is `ContinuousMap.firstArgmin`. -/
-@[simp] theorem vervaatTime_ofContinuous : vervaatTime (ofContinuous g) = g.firstArgmin := by
-  have hmin (t : I) : min (leftLim (ofContinuous g) t) (ofContinuous g t) = g t := by
-    rw [coe_ofContinuous, g.continuous.continuousWithinAt.leftLim_eq, min_self]
-  refine le_antisymm (vervaatTime_le ?_) (firstArgmin_le fun t ↦ ?_)
-  · rw [hmin, g.apply_firstArgmin_eq_iInf, coe_ofContinuous]
-  · rw [← hmin (vervaatTime _), min_leftLim_vervaatTime, ← coe_ofContinuous g]
-    exact iInf_le_apply _ t
+@[simp] theorem vervaatTime_ofContinuous : vervaatTime (ofContinuous g) = g.firstArgmin :=
+  le_antisymm (vervaatTime_le (min_leftLim_ofContinuous_eq_iInf_iff.2 g.apply_firstArgmin_le))
+    (firstArgmin_le (min_leftLim_ofContinuous_eq_iInf_iff.1 (min_leftLim_vervaatTime _)))
 
 /-- For a continuous path `g` with `g 0 = g 1`, the transform is `ContinuousMap.vervaat g`. In
 general `ContinuousMap.vervaat g` first removes the linear drift of `g`, which `vervaat` does
-not. -/
+not: see `vervaat_ofContinuous_driftCorrected` and `vervaat_ofContinuous_eq_iff`. -/
 theorem vervaat_ofContinuous (hg : g 0 = g 1) :
     vervaat (ofContinuous g) = ofContinuous g.vervaat := by
   have hinf : ⨅ s, ofContinuous g s = g g.firstArgmin := by
@@ -341,6 +367,32 @@ theorem vervaat_ofContinuous (hg : g 0 = g 1) :
   · rw [vervaat_apply_of_one_le_add (by simpa using h),
       ContinuousMap.cyclicShift_apply_of_one_le_add _ h, hinf]
     simp [hg]
+
+/-- **The Vervaat transforms on `C([0,1])` and on `D([0,1]; ℝ)` agree**, once the linear drift is
+removed: for every continuous path `g`, the transform `ContinuousMap.vervaat g` is the transform of
+the drift-corrected path of `g` as a càdlàg path. -/
+@[simp] theorem vervaat_ofContinuous_driftCorrected :
+    vervaat (ofContinuous g.driftCorrected) = ofContinuous g.vervaat := by
+  rw [vervaat_ofContinuous (g.driftCorrected_apply_one_eq_apply_zero).symm,
+    ContinuousMap.vervaat_driftCorrected]
+
+/-- For a continuous path `g`, the transform is `ContinuousMap.vervaat g` if and only if
+`g 0 = g 1`: at time `1` the two paths take the values `g 1 - g 0` and `0`. -/
+@[simp] theorem vervaat_ofContinuous_eq_iff :
+    vervaat (ofContinuous g) = ofContinuous g.vervaat ↔ g 0 = g 1 := by
+  refine ⟨fun h ↦ ?_, vervaat_ofContinuous⟩
+  have h1 := DFunLike.congr_fun h 1
+  simp only [vervaat_apply_one, vervaatTime_ofContinuous, coe_ofContinuous,
+    g.apply_firstArgmin_eq_iInf, ContinuousMap.vervaat_apply_one] at h1
+  linarith
+
+/-- The Vervaat transform is J1 continuous at every continuous path that attains its minimum at a
+single time of `[0, 1]`. -/
+theorem continuousAt_vervaat_ofContinuous (hg : {s : I | ∀ t, g s ≤ g t}.Subsingleton) :
+    ContinuousAt vervaat (ofContinuous g) := by
+  have hc : Continuous (ofContinuous g) := by simpa using g.continuous
+  exact continuousAt_vervaat (fun _ ht ↦ hg (min_leftLim_ofContinuous_eq_iInf_iff.1 ht)
+    g.apply_firstArgmin_le) hc.continuousAt fun _ ↦ hc.continuousAt
 
 end Continuous
 
@@ -443,3 +495,60 @@ theorem vervaat_unitStepPath_sum_take {x : List ℝ} {B : ℝ} (hB : 0 ≤ B)
 end StepPath
 
 end TauCeti.CadlagUnit
+
+/-! ### Convergence in distribution -/
+
+namespace MeasureTheory.TendstoInDistribution
+
+open TauCeti TauCeti.CadlagUnit
+
+variable {ι Ω' : Type*} {Ω : ι → Type*} {_ : ∀ i, MeasurableSpace (Ω i)}
+  {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {_ : MeasurableSpace Ω'}
+  {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι} {Z : Ω' → CadlagUnit ℝ}
+
+/-- **Convergence in law of the first minimum times.** If random càdlàg paths converge in law to
+`Z` for the J1 topology, and almost every path of `Z` reaches its infimum, as a value or as a left
+limit, at a single time, then the first times at which the paths reach their infimum converge in law
+to that of `Z`. -/
+theorem cadlagUnit_vervaatTime {X : ∀ i, Ω i → CadlagUnit ℝ}
+    (h : TendstoInDistribution X l Z μ μ')
+    (hZ : ∀ᵐ ω ∂μ', {t | min (leftLim (Z ω) t) (Z ω t) = ⨅ s, Z ω s}.Subsingleton) :
+    TendstoInDistribution (fun i ω ↦ vervaatTime (X i ω)) l (fun ω ↦ vervaatTime (Z ω)) μ μ' := by
+  refine h.comp_of_ae_continuousAt (fun _ ↦ measurable_vervaatTime.aemeasurable) ?_
+  rw [ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
+  exact hZ.mono fun ω hω ↦
+    continuousAt_vervaatTime fun _ ht ↦ hω ht (min_leftLim_vervaatTime (Z ω))
+
+/-- **Convergence in law of Vervaat transforms.** If random càdlàg paths converge in law to `Z` for
+the J1 topology, and the Vervaat transform is continuous at almost every path of `Z`, then the
+Vervaat transforms of the paths converge in law to that of `Z`. Sufficient conditions on the paths
+of `Z` are given by `TauCeti.CadlagUnit.continuousAt_vervaat`. -/
+theorem cadlagUnit_vervaat {X : ∀ i, Ω i → CadlagUnit ℝ} (h : TendstoInDistribution X l Z μ μ')
+    (hZ : ∀ᵐ ω ∂μ', ContinuousAt vervaat (Z ω)) :
+    TendstoInDistribution (fun i ω ↦ vervaat (X i ω)) l (fun ω ↦ vervaat (Z ω)) μ μ' :=
+  h.comp_of_ae_continuousAt (fun _ ↦ measurable_vervaat.aemeasurable)
+    ((ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)).2 hZ)
+
+/-- **Rotating a random walk at its first minimum, in the limit.** Let `x i` be random lists of
+increments with partial sums `S 0, S 1, …`, and let `S (k i)` be almost surely the first minimum of
+these sums. Let `B i ≥ 0` be scales. If the step paths `t ↦ S ⌊n t⌋ / B i`, with `n` the length of
+`x i`, converge in law to `Z`, and the Vervaat transform is continuous at almost every path of `Z`,
+then the step paths of the lists `x i` rotated by `k i`, with the same scales, converge in law to
+the Vervaat transform of `Z`. The lengths may be random and need not tend to infinity, and `x i` and
+`k i` need not be measurable. -/
+theorem unitStepPath_sum_take_rotate {x : ∀ i, Ω i → List ℝ} {k : ∀ i, Ω i → ℕ} {B : ι → ℝ}
+    (h : TendstoInDistribution
+      (fun i ω ↦ unitStepPath (x i ω).length fun j ↦ ((x i ω).take j).sum / B i) l Z μ μ')
+    (hB : ∀ i, 0 ≤ B i)
+    (hlt : ∀ i, ∀ᵐ ω ∂μ i, ∀ j < k i ω, ((x i ω).take (k i ω)).sum < ((x i ω).take j).sum)
+    (hle : ∀ i, ∀ᵐ ω ∂μ i, ∀ j, k i ω ≤ j → j ≤ (x i ω).length →
+      ((x i ω).take (k i ω)).sum ≤ ((x i ω).take j).sum)
+    (hZ : ∀ᵐ ω ∂μ', ContinuousAt vervaat (Z ω)) :
+    TendstoInDistribution
+      (fun i ω ↦ unitStepPath (x i ω).length fun j ↦ (((x i ω).rotate (k i ω)).take j).sum / B i)
+      l (fun ω ↦ vervaat (Z ω)) μ μ' := by
+  refine (h.cadlagUnit_vervaat hZ).congr (fun i ↦ ?_) .rfl
+  filter_upwards [hlt i, hle i] with ω hωlt hωle
+  exact vervaat_unitStepPath_sum_take (hB i) hωlt hωle
+
+end MeasureTheory.TendstoInDistribution

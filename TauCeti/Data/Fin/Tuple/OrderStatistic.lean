@@ -18,8 +18,9 @@ multiplicity. Positions are counted from `0`, so position `0` holds the minimum 
 entries of the sorted tuple `x ∘ Tuple.sort x`.
 
 The order statistics are characterized by counting: `orderStatistic k x ≤ t` exactly
-when more than `k` entries of `x` are at most `t`. They commute with monotone maps and are
-measurable whenever the binary minimum and maximum operations are measurable.
+when more than `k` entries of `x` are at most `t`. They commute with monotone maps, are reversed
+by antitone maps, and are measurable whenever the binary minimum and maximum operations are
+measurable.
 
 ## Main definitions
 
@@ -29,6 +30,8 @@ measurable whenever the binary minimum and maximum operations are measurable.
 
 * `TauCeti.orderStatistic_comp_of_monotoneOn`, `TauCeti.orderStatistic_comp_of_monotone` — order
   statistics commute with maps that are monotone on the entries of the tuple;
+* `TauCeti.orderStatistic_comp_of_antitoneOn`, `TauCeti.orderStatistic_comp_of_antitone` — maps
+  antitone on the entries reverse the order statistics;
 * `TauCeti.orderStatistic_le_iff`, `TauCeti.orderStatistic_lt_iff` — the counting
   characterizations;
 * `TauCeti.orderStatistic_zero`, `TauCeti.orderStatistic_last` — the extreme order statistics
@@ -73,6 +76,23 @@ theorem orderStatistic_comp_of_monotone {β : Type*} [LinearOrder β] (f : α �
     (hf : Monotone f) (k : Fin n) (x : Fin n → α) :
     orderStatistic k (f ∘ x) = f (orderStatistic k x) :=
   orderStatistic_comp_of_monotoneOn f (hf.monotoneOn (s := Set.univ))
+    (fun _ ↦ Set.mem_univ _) k
+
+/-- A map antitone on a set containing all entries of a tuple reverses its order statistics. -/
+theorem orderStatistic_comp_of_antitoneOn {β : Type*} [LinearOrder β] {s : Set α}
+    {x : Fin n → α} (f : α → β) (hf : AntitoneOn f s) (hx : ∀ i, x i ∈ s) (k : Fin n) :
+    orderStatistic k (f ∘ x) = f (orderStatistic k.rev x) := by
+  rw [orderStatistic_def, orderStatistic_def]
+  have hmono : Monotone ((f ∘ x) ∘ (Fin.revPerm.trans (Tuple.sort x))) := fun i j hij ↦
+    hf (hx _) (hx _) (Tuple.monotone_sort x (Fin.rev_le_rev.2 hij))
+  exact congrFun (Tuple.unique_monotone (Tuple.monotone_sort (f ∘ x)) hmono) k
+
+/-- Applying an antitone map to every entry reverses the order statistics: the `k`-th smallest
+entry of `f ∘ x` is the image of the `k`-th largest entry of `x`. -/
+theorem orderStatistic_comp_of_antitone {β : Type*} [LinearOrder β] (f : α → β)
+    (hf : Antitone f) (k : Fin n) (x : Fin n → α) :
+    orderStatistic k (f ∘ x) = f (orderStatistic k.rev x) :=
+  orderStatistic_comp_of_antitoneOn f (hf.antitoneOn (s := Set.univ))
     (fun _ ↦ Set.mem_univ _) k
 
 /-- The order statistics of a tuple do not depend on the order in which its entries are

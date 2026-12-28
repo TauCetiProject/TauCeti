@@ -196,7 +196,8 @@ theorem frobeniusTopHom_comp_quotientTopHom :
 theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) ≤
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   rintro _ ⟨v, hv, rfl⟩
@@ -209,7 +210,8 @@ theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
 theorem functor_obj_map_frobeniusTopHom (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) =
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   refine le_antisymm (functor_obj_map_frobeniusTopHom_le hI V) ?_
@@ -236,7 +238,8 @@ the pair `(𝕎 R, 𝕎 R)`, where `φ` acts on points by `v ↦ v ∘ φ`. -/
 abbrev presentationLimitPresheafFrobeniusIso :=
   presentationLimitPresheafIsoPushforward (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
@@ -251,7 +254,8 @@ No sheaf condition on `Spa(𝕎 R, 𝕎 R)` is needed. -/
 abbrev presentationLimitPreAdicSpaceFrobeniusIso :=
   presentationLimitPreAdicSpaceComapIso (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)

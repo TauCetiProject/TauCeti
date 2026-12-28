@@ -22,6 +22,17 @@ concatenation when each of them is followed by an entry `a` that none of them co
 
 A list with entries `a` and `b` only that starts with `a` and contains `b` later has an `a` followed
 immediately by a `b` (`List.exists_cons_eq_append_cons_cons_of_mem`).
+
+If every nonempty list has a splitting `u ++ m :: v` with a property `P u m v`, then a statement
+about all lists can be proved by induction along these splittings
+(`List.induction_on_append_cons`).
+
+## References
+
+* `List.induction_on_append_cons` generalises `nodup_induction` in
+  `EnumerativeCombinatorics/Permutation/IncreasingTree.lean` of AxiomMath/EnumerativeCombinatorics
+  by Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, which splits a list
+  of distinct natural numbers at its least entry.
 -/
 
 public section
@@ -98,5 +109,21 @@ theorem exists_cons_eq_append_cons_cons_of_mem {a b : α} {l : List α}
     (hl x (mem_append_left _ hx)).resolve_right fun h ↦ hu (h ▸ hx)
   refine ⟨u, v, ?_⟩
   rw [h, ← cons_append, ← replicate_succ, replicate_succ', append_assoc, singleton_append]
+
+/-- Induction on lists by splitting: if every nonempty list can be written as `u ++ m :: v` with
+`P u m v`, then to prove a statement for every list, prove it for the empty list, and for
+`u ++ m :: v` with `P u m v` from the statements for `u` and `v`. -/
+@[elab_as_elim]
+theorem induction_on_append_cons {P : List α → α → List α → Prop}
+    (split : ∀ l : List α, l ≠ [] → ∃ u m v, l = u ++ m :: v ∧ P u m v) {motive : List α → Prop}
+    (l : List α) (nil : motive [])
+    (append_cons : ∀ u m v, P u m v → motive u → motive v → motive (u ++ m :: v)) : motive l := by
+  induction hn : l.length using Nat.strongRecOn generalizing l with
+  | _ n ih =>
+    rcases eq_or_ne l [] with rfl | hl
+    · exact nil
+    obtain ⟨u, m, v, rfl, h⟩ := split l hl
+    simp only [length_append, length_cons] at hn
+    exact append_cons u m v h (ih _ (by omega) u rfl) (ih _ (by omega) v rfl)
 
 end List

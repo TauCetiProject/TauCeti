@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.Restriction
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Multiplication of bundle tests and their functionals by smooth functions
@@ -45,7 +47,11 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
   `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint`: a local operator cut
   off by functions with disjoint supports is zero.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
-  smooth function, and `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`.
+  smooth function, `TauCeti.BundleTest.smulLeftDualCLM_postcomp`: it commutes with composing `T`
+  with a continuous linear map, `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`,
+  and
+  `TauCeti.BundleTest.exists_smulLeftDualCLM_eq_sub`: a functional cut off near a point differs
+  from itself by a functional supported away from that point.
 * `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
   `Bundle.Trivialization.smulLeftCLM_chartTestCLM_congr`: multiplication of chart extensions of
   test functions.
@@ -135,6 +141,15 @@ theorem smulLeftCLM_add (f g : C^∞⟮I, M; ℝ⟯) :
     smulLeftCLM (f + g) = (smulLeftCLM f + smulLeftCLM g : BundleTest I F V →L[ℝ] _) := by
   ext s x
   simp [add_smul]
+
+/-- Multiplying tests by a smooth real function commutes with the scalars of a normed field
+extension `𝕜` of `ℝ` acting on the bundle. -/
+@[simp]
+theorem smulLeftCLM_smul_of_normedAlgebra {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] [∀ x, Module 𝕜 (V x)]
+    [∀ x, IsScalarTower ℝ 𝕜 (V x)] [VectorBundle 𝕜 F V] (ρ : C^∞⟮I, M; ℝ⟯) (a : 𝕜)
+    (s : BundleTest I F V) : smulLeftCLM ρ (a • s) = a • smulLeftCLM ρ s :=
+  BundleTest.ext fun x ↦ by simp [smul_comm (ρ x) a]
 
 /-- A bundle test is the sum of its products with finitely many functions whose sum is one on its
 support. -/
@@ -246,12 +261,42 @@ theorem smulLeftDualCLM_sum {ι : Type*} (s : Finset ι) (f : ι → C^∞⟮I, 
   map_sum (AddMonoidHom.mk' (fun g : C^∞⟮I, M; ℝ⟯ ↦
     (smulLeftDualCLM g : (BundleTest I F V →L_c[ℝ] W) →L[ℝ] _)) smulLeftDualCLM_add) f s
 
+/-- Multiplying a functional by a smooth function commutes with composing it with a continuous
+linear map. -/
+theorem smulLeftDualCLM_postcomp {W' : Type*} [AddCommGroup W'] [Module ℝ W'] [TopologicalSpace W']
+    [IsTopologicalAddGroup W'] [ContinuousConstSMul ℝ W'] (f : C^∞⟮I, M; ℝ⟯) (L : W →L[ℝ] W')
+    (T : BundleTest I F V →L_c[ℝ] W) :
+    smulLeftDualCLM f (L.postcompCompactConvergenceCLM _ T) =
+      L.postcompCompactConvergenceCLM _ (smulLeftDualCLM f T) := by
+  ext s
+  simp only [smulLeftDualCLM_apply, postcompCompactConvergenceCLM_apply_apply]
+
 /-- A smooth multiple of a point mass is a point mass: `f δ_x ℓ = f(x) δ_x ℓ`. -/
 @[simp]
 theorem smulLeftDualCLM_delta (f : C^∞⟮I, M; ℝ⟯) (x : M) (ℓ : V x →L[ℝ] W) :
     smulLeftDualCLM f (delta x ℓ) = f x • delta (I := I) (F := F) x ℓ := by
   ext s
   simp
+
+/-- **Cutting off a functional near a point.** For an open set `O ∋ x` of a Hausdorff manifold
+modelled on a finite-dimensional space, there is a smooth function `ρ` with compact support in `O`
+and equal to `1` near `x`: then `ρ T` and `T` differ by `(1 - ρ) T`, and `x` lies outside the
+support of `1 - ρ`. -/
+theorem exists_smulLeftDualCLM_eq_sub [FiniteDimensional ℝ E] [T2Space M] {O : Set M}
+    (hO : IsOpen O) {x : M} (hx : x ∈ O) (T : BundleTest I F V →L_c[ℝ] W) :
+    ∃ ρ : C^∞⟮I, M; ℝ⟯, IsCompact (tsupport ρ) ∧ tsupport ρ ⊆ O ∧
+      ρ x ≠ 0 ∧ x ∉ tsupport ⇑(1 - ρ) ∧ smulLeftDualCLM ρ T = T - smulLeftDualCLM (1 - ρ) T := by
+  obtain ⟨ρ, hρ, hρ1, hρc, hρs, -⟩ :=
+    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset I hO
+      (singleton_subset_iff.2 hx)
+  rw [nhdsSet_singleton] at hρ1
+  let ρ' : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
+  refine ⟨ρ', hρc.isCompact, hρs, by simp [ρ', hρ1.self_of_nhds],
+    notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ ?_), ?_⟩
+  · rw [ContMDiffMap.coe_sub]
+    simp [ρ', hy]
+  · rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
+      smulLeftDualCLM_one]
 
 end Dual
 

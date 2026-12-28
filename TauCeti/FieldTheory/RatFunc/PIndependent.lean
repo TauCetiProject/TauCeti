@@ -44,7 +44,7 @@ theorem pow_ne_C_X {n : ℕ} (hn : 1 < n) (a : RatFunc (RatFunc k)) :
   have hC : RatFunc.C (b ^ n) = RatFunc.C (RatFunc.X : RatFunc k) := by
     rw [← RatFunc.algebraMap_eq_C, map_pow, hb]
     exact h
-  exact ratFunc_pow_ne_X hn b (RatFunc.C_injective hC)
+  exact RatFunc.pow_ne_X hn b (RatFunc.C_injective hC)
 
 /-- In characteristic `p` the variable is not a sum `a ^ p + c * b ^ p`
 with `c` constant. -/
