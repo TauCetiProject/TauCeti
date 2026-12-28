@@ -334,15 +334,22 @@ image under `T` of the vector with these coordinates. -/
     inChartCoordinates z x (ContinuousLinearMap.id 𝕜 (A.Fiber x)) = ContinuousLinearMap.id 𝕜 _ := by
   rw [inChartCoordinates_def, ContinuousLinearMap.id_comp, chartCLM_comp_chartSymmCLM hx]
 
+/-- Over the chart domain of the target, reading the values of the expression of an operator in
+charts back into the fibre recovers the operator on the vectors with the given coordinates. -/
+theorem chartSymmCLM_comp_inChartCoordinates {z x : X} (hx : x ∈ D.chartBaseSet z)
+    (T : A.Fiber x →L[𝕜] D.Fiber x) :
+    (D.chartSymmCLM z x).comp (inChartCoordinates z x T) = T.comp (A.chartSymmCLM z x) := by
+  rw [inChartCoordinates_def, ← ContinuousLinearMap.comp_assoc, chartSymmCLM_comp_chartCLM hx,
+    ContinuousLinearMap.id_comp]
+
 /-- Over the chart domain of the middle bundle, the expression of a composite in charts is the
 composite of the expressions. -/
 theorem inChartCoordinates_comp {z x : X} (hx : x ∈ D.chartBaseSet z)
     (S : D.Fiber x →L[𝕜] C.Fiber x) (T : A.Fiber x →L[𝕜] D.Fiber x) :
     inChartCoordinates z x (S.comp T) =
       (inChartCoordinates z x S).comp (inChartCoordinates z x T) := by
-  simp only [inChartCoordinates_def, ContinuousLinearMap.comp_assoc]
-  rw [← ContinuousLinearMap.comp_assoc (D.chartSymmCLM z x), chartSymmCLM_comp_chartCLM hx,
-    ContinuousLinearMap.id_comp]
+  rw [inChartCoordinates_def z x S, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
+    chartSymmCLM_comp_inChartCoordinates hx, inChartCoordinates_def, ContinuousLinearMap.comp_assoc]
 
 /-- Over the chart domain, the expression of an operator in charts maps the coordinates of a
 vector to those of its image. -/
@@ -351,6 +358,15 @@ theorem inChartCoordinates_comp_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z)
     (inChartCoordinates z x T).comp (A.chartCLM z x) = (D.chartCLM z x).comp T := by
   rw [inChartCoordinates_def, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
     chartSymmCLM_comp_chartCLM hx, ContinuousLinearMap.comp_id]
+
+/-- Over the chart domain, the expression of an operator in charts is the only operator between the
+coordinate spaces that maps the coordinates of each vector to those of its image. -/
+theorem inChartCoordinates_eq_iff {z x : X} (hx : x ∈ A.chartBaseSet z)
+    {T : A.Fiber x →L[𝕜] D.Fiber x} {S : (Fin (A.rank z) → 𝕜) →L[𝕜] (Fin (D.rank z) → 𝕜)} :
+    inChartCoordinates z x T = S ↔ (D.chartCLM z x).comp T = S.comp (A.chartCLM z x) := by
+  refine ⟨fun h ↦ h ▸ (inChartCoordinates_comp_chartCLM hx T).symm, fun h ↦ ?_⟩
+  rw [inChartCoordinates_def, ← ContinuousLinearMap.comp_assoc, h, ContinuousLinearMap.comp_assoc,
+    chartCLM_comp_chartSymmCLM hx, ContinuousLinearMap.comp_id]
 
 /-- Over the chart domains, an operator between the fibres is bijective exactly when its
 expression in charts is. -/
@@ -412,11 +428,8 @@ theorem isOpen_setOf_bijective_fiberMap (f : A ⟶ D) :
   have h : ∀ᶠ x in 𝓝 z, Function.Bijective (T x) ↔ Function.Bijective (f.fiberMap x) := by
     filter_upwards [hev, (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z),
       (D.isOpen_chartBaseSet z).mem_nhds (D.mem_chartBaseSet_self z)] with x hx hA hD
-    have hTx : inChartCoordinates z x (f.fiberCLM x) = T x := by
-      rw [inChartCoordinates_def, ← ContinuousLinearMap.comp_assoc, hx,
-        ContinuousLinearMap.comp_assoc, chartCLM_comp_chartSymmCLM hA, ContinuousLinearMap.comp_id]
-    rw [← hTx, bijective_inChartCoordinates_iff hA hD, ← f.coe_fiberCLM,
-      ContinuousLinearMap.coe_coe]
+    rw [← (inChartCoordinates_eq_iff hA).2 hx, bijective_inChartCoordinates_iff hA hD,
+      ← f.coe_fiberCLM, ContinuousLinearMap.coe_coe]
   filter_upwards [h, hT.eventually_isInvertible_pi_clm (h.self_of_nhds.2 hz)] with x hx hTx
   exact hx.1 hTx.bijective
 
