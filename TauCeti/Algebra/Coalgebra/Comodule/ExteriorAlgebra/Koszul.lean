@@ -64,16 +64,13 @@ private theorem tensorCombine_wedge [Algebra R H] (n : ℕ) (p : A ⊗[R] H) (q 
     tensorCombine (p ⊗ₜ (TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R V n)).rTensor H
         (tensorCombine (q ⊗ₜ r))) =
       (wedgeRight R V A n).rTensor H (tensorCombine (q ⊗ₜ tensorCombine (p ⊗ₜ r))) := by
-  induction p using TensorProduct.inductionOn with
-  | add p p' hp hp' => simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hp, hp']
-  | tmul a h =>
-    induction q using TensorProduct.inductionOn with
-    | add q q' hq hq' =>
-      simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hq, hq']
-    | tmul v h' =>
-      induction r using TensorProduct.inductionOn with
-      | add r r' hr hr' => simp only [TensorProduct.tmul_add, map_add, hr, hr']
-      | tmul x h'' => simp [wedgeRight, mul_left_comm]
+  have h : tensorCombine ∘ₗ ((TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R V n)).rTensor H ∘ₗ
+        tensorCombine).lTensor (A ⊗[R] H) =
+      (wedgeRight R V A n).rTensor H ∘ₗ tensorCombine ∘ₗ tensorCombine.lTensor (V ⊗[R] H) ∘ₗ
+        (TensorProduct.leftComm R (A ⊗[R] H) (V ⊗[R] H) (⋀[R]^n V ⊗[R] H)).toLinearMap := by
+    ext
+    simp [wedgeRight, mul_left_comm]
+  exact LinearMap.congr_fun h (p ⊗ₜ (q ⊗ₜ r))
 
 /-- Exterior multiplication on the second factor of `A ⊗ ⋀ⁿ V` is equivariant. -/
 private theorem coact_wedgeRight (n : ℕ) (v : V) (y : A ⊗[R] ⋀[R]^n V) :
@@ -115,22 +112,17 @@ private theorem rTensor_coact_of_recurrence (hA : IsRightComoduleAlgebra ρ) (�
       E.rTensor H ((wedgeRight R V A n).rTensor H (tensorCombine (q ⊗ₜ tensorCombine (p ⊗ₜ r)))) =
         tensorCombine ((p * ℓ.toLinearMap.rTensor H q) ⊗ₜ r) -
           F.rTensor H (tensorCombine (q ⊗ₜ tensorCombine (p ⊗ₜ r))) := by
-    induction p using TensorProduct.inductionOn with
-    | add p p' hp hp' =>
-      simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, add_mul, hp, hp']
-      abel
-    | tmul a h =>
-      induction q using TensorProduct.inductionOn with
-      | add q q' hq hq' =>
-        simp only [TensorProduct.add_tmul, map_add, mul_add, hq, hq']
-        abel
-      | tmul v h' =>
-        induction r using TensorProduct.inductionOn with
-        | add r r' hr hr' =>
-          simp only [TensorProduct.tmul_add, map_add, hr, hr']
-          abel
-        | tmul x h'' =>
-          simp [wedgeRight, hE, TensorProduct.sub_tmul, mul_left_comm h', mul_assoc]
+    have h : (E ∘ₗ wedgeRight R V A n + F).rTensor H ∘ₗ tensorCombine ∘ₗ
+          tensorCombine.lTensor (V ⊗[R] H) ∘ₗ
+            (TensorProduct.leftComm R (A ⊗[R] H) (V ⊗[R] H) (⋀[R]^n V ⊗[R] H)).toLinearMap =
+        tensorCombine ∘ₗ (LinearMap.mul' R (A ⊗[R] H) ∘ₗ
+            (ℓ.toLinearMap.rTensor H).lTensor (A ⊗[R] H)).rTensor (⋀[R]^n V ⊗[R] H) ∘ₗ
+              (TensorProduct.assoc R _ _ _).symm.toLinearMap := by
+      ext
+      simp [wedgeRight, hE, TensorProduct.sub_tmul, mul_left_comm, mul_assoc]
+    rw [eq_sub_iff_add_eq, ← LinearMap.rTensor_comp_apply, ← LinearMap.add_apply,
+      ← LinearMap.rTensor_add]
+    exact LinearMap.congr_fun h (p ⊗ₜ (q ⊗ₜ r))
   induction z using TensorProduct.inductionOn_tmul_ιMulti with
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul a w =>

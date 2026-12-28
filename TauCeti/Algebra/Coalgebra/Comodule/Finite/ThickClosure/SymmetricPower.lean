@@ -15,10 +15,11 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 
 Let `H` be a commutative bialgebra over a commutative ring `R`, for example the coordinate ring
 of an affine group scheme, and let `V` be an `H`-comodule which is finite projective over `R`. A
-thick class of comodules which is closed under tensor products and contains the exterior powers
-`⋀ᵏ V` also contains the symmetric powers `Symᵐ V`. So the single comodule `U = ⨁ₖ ⋀ᵏ V`, a finite
-sum, generates all the symmetric powers of `V` by tensor powers, finite sums, retracts, extensions,
-kernels and cokernels. The same `U` works after every change of the coefficient ring `R`.
+linearly split thick class of comodules which is closed under tensor products and contains the
+exterior powers `⋀ᵏ V` also contains the symmetric powers `Symᵐ V`. So the single comodule
+`U = ⨁ₖ ⋀ᵏ V`, a finite sum, generates all the symmetric powers of `V` by tensor powers, finite
+sums, retracts, extensions, kernels and cokernels. The same `U` works after every change of the
+coefficient ring `R`.
 
 Integers need not be invertible in `R`, and direct summands of tensor powers are not enough. In
 characteristic `2`, the representation `Sym² V` of `SL₂`, for the standard representation `V`, is
@@ -31,8 +32,8 @@ the Koszul complex of `Sym V`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.IsThick.symmetricPower`: a thick monoidal class which contains the
-  exterior powers of `V` contains its symmetric powers.
+* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower`: a thick monoidal class which
+  contains the exterior powers of `V` contains its symmetric powers.
 * `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower`: the symmetric powers lie in the
   thick tensor hull of the sum of the exterior powers.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_baseChange_symmetricPower`: one finite
@@ -64,10 +65,10 @@ attribute [local instance] Comodule.exteriorPower Comodule.symmetricPower
   Comodule.tensor
 
 /-- **Symmetric powers from exterior powers.** Let `V` be a finite projective comodule over a
-commutative bialgebra. A thick class of comodules which is closed under tensor products and contains
-the exterior powers of `V` contains the symmetric powers of `V`. -/
-theorem _root_.CategoryTheory.ObjectProperty.IsThick.symmetricPower
-    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsThick) [P.IsMonoidal]
+commutative bialgebra. A linearly split thick class of comodules which is closed under tensor
+products and contains the exterior powers of `V` contains the symmetric powers of `V`. -/
+theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
+    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsLinearlySplitThick) [P.IsMonoidal]
     (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
     P (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let S (m : ℕ) : FGComoduleCat.{u, v, u} R H := of (SymmetricAlgebra.homogeneousSubmodule R V m)
@@ -99,7 +100,7 @@ theorem tensorThickHull_biproduct_exteriorPower {n : ℕ}
     tensorThickHull (⨁ fun k : Fin (n + 1) ↦ of (R := R) (C := H) (⋀[R]^(k : ℕ) V))
       (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let E (k : Fin (n + 1)) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^(k : ℕ) V)
-  have hP := ObjectProperty.isThick_thickClosure (.ofObj (tensorPow (⨁ E)))
+  have hP := isLinearlySplitThick_tensorThickHull (⨁ E)
   refine hP.symmetricPower (fun k ↦ ?_) m
   rcases lt_or_ge n k with hk | hk
   · have : Subsingleton (of (R := R) (C := H) (⋀[R]^k V)) := hn k hk
