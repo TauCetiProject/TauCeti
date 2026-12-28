@@ -42,7 +42,8 @@ pairing is bijective on it in all complementary degrees:
 
 * `TauCeti.bijective_poincarePairing`: **Poincaré duality**, `H^k_dR(M) ≃ (H^l_c(M))^*`.
 * `TauCeti.Manifold.Orientation.deRhamCohomologyEquivDual`: on a compact manifold Poincaré duality
-  is a linear equivalence `H^k_dR(M) ≃ (H^l_dR(M))^*`.
+  is a linear equivalence `H^k_dR(M) ≃ (H^l_dR(M))^*`, given on classes of closed forms by
+  `∫_M φ ∧ ψ` (`TauCeti.Manifold.Orientation.deRhamCohomologyEquivDual_mk_mk`).
 * `TauCeti.Manifold.Orientation.finiteDimensional_deRhamCohomology`: the de Rham cohomology of a
   compact oriented manifold of dimension `k + l` is finite-dimensional in degree `k`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology`: on such a
@@ -154,6 +155,7 @@ def Manifold.Orientation.deRhamCohomologyEquivDual (o : Manifold.Orientation I M
 
 /-- The Poincaré duality equivalence of a compact manifold evaluates the Poincaré pairing: its value
 at `x` on the image of a compactly supported class `y` is the pairing of `x` with `y`. -/
+@[simp]
 theorem Manifold.Orientation.deRhamCohomologyEquivDual_apply_toDeRhamCohomology
     (o : Manifold.Orientation I M (Fin (k + l))) (x : deRhamCohomology I M k)
     (y : compactlySupportedDeRhamCohomology I M l) :
@@ -161,6 +163,18 @@ theorem Manifold.Orientation.deRhamCohomologyEquivDual_apply_toDeRhamCohomology
       poincarePairing I M o x y := by
   rw [deRhamCohomologyEquivDual, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
     LinearEquiv.ofBijective_symm_apply_apply, LinearEquiv.ofBijective_apply]
+
+/-- On the classes of two closed forms, the Poincaré duality equivalence of a compact manifold is
+`∫_M φ ∧ ψ`. -/
+@[simp]
+theorem Manifold.Orientation.deRhamCohomologyEquivDual_mk_mk
+    (o : Manifold.Orientation I M (Fin (k + l))) (φ : closedForms I M k) (ψ : closedForms I M l) :
+    o.deRhamCohomologyEquivDual (deRhamCohomology.mk I k φ) (deRhamCohomology.mk I l ψ) =
+      integralTopForm o (RoughForm.wedge (φ.val : RoughForm I M ℝ k) ψ.val.val) := by
+  have hψ : ψ.val ∈ compactlySupportedClosedForms I M l :=
+    (mem_compactlySupportedClosedForms I).2 ⟨by simp [compactlySupportedForms_eq_top], ψ.property⟩
+  rw [← poincarePairing_mk o φ ⟨ψ.val, hψ⟩, ← deRhamCohomologyEquivDual_apply_toDeRhamCohomology,
+    compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk]
 
 /-- **The de Rham cohomology of a compact oriented manifold is finite-dimensional**, for a
 boundaryless manifold of dimension `k + l` in degree `k`. By Poincaré duality in the degrees `k` and

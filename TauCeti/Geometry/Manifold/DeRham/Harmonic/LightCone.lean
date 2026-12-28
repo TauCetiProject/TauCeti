@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
-import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
@@ -34,20 +33,18 @@ a perturbation of the Seiberg–Witten equations, `∫_M ⟨φ - η, γ⟩ vol` 
 distinguishes the two chambers.
 
 **The proof.** By Cauchy–Schwarz `η` does not change the sign as long as
-`∫ |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`. For the first case, `Q` is negative semidefinite on the
-orthogonal complement of `[γ]`, which gives `Q(γ, γ) |Q(φ, θ)| ≤ 2 |Q(φ, γ)| Q(γ, θ)`
-(`LinearMap.BilinForm.apply_mul_abs_apply_le`), while
-`Q(γ, θ)² ≤ ∫ |θ⁺|² vol * Q(γ, γ)`. The second case is the Hodge index inequality
-`Q(φ, φ) Q(γ, γ) ≤ Q(φ, γ)²`.
+`∫ |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`
+(`TauCeti.deRhamCohomology.sign_integralTopForm_inner_sub_eq_sign_intersectionForm`). For the first
+case, `Q` is negative semidefinite on the orthogonal complement of `[γ]`, which gives
+`Q(γ, γ) |Q(φ, θ)| ≤ 2 |Q(φ, γ)| Q(γ, θ)` (`LinearMap.BilinForm.apply_mul_abs_apply_le`), while
+`Q(γ, θ)² ≤ ∫ |θ⁺|² vol * Q(γ, γ)`
+(`TauCeti.deRhamCohomology.sq_intersectionForm_mk_le_of_mem_selfDualForms`). The second case is the
+Hodge index inequality `Q(φ, φ) Q(γ, γ) ≤ Q(φ, γ)²`.
 
 ## Main results
 
 All are in the namespace `TauCeti.deRhamCohomology`.
 
-* `integralTopForm_inner_sub_eq_intersectionForm_sub`: the formula for `∫_M ⟨φ - η, γ⟩ vol`.
-* `sign_integralTopForm_inner_sub_eq_sign_intersectionForm`: `η` does not change the sign if
-  `∫ |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`. No assumption on `b⁺` is needed.
-* `sq_intersectionForm_mk_le_of_mem_selfDualForms`: `Q([θ], [γ])² ≤ ∫ |θ⁺|² vol * Q([γ], [γ])`.
 * `sign_integralTopForm_inner_sub_eq_of_four_mul_lt`,
   `sign_integralTopForm_inner_sub_eq_of_lt`: the two cases above, for `b⁺ ≤ 1`.
 
@@ -72,62 +69,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
   {o : Manifold.Orientation I M (Fin (k + k))} {φ θ γ : closedForms I M k} {η : SmoothForm I M ℝ k}
-
-/-- `∫_M ⟨φ - η, γ⟩ vol = Q([φ], [γ]) - ∫_M ⟨η, γ⟩ vol` for a closed form `φ`, a closed self-dual
-form `γ` and any smooth form `η`, where `Q` is the intersection form. -/
-theorem integralTopForm_inner_sub_eq_intersectionForm_sub
-    (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k ((φ.val - η).val x)
-        (γ.val.val x) • riemannianVolumeForm o x) =
-      intersectionForm o (mk I k φ) (mk I k γ) -
-        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x)
-          (γ.val.val x) • riemannianVolumeForm o x) := by
-  have hγc : γ.val ∈ compactlySupportedClosedForms I M k :=
-    (mem_compactlySupportedClosedForms _).2
-      ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
-  rw [← neg_sub η, ← neg_one_smul ℝ (η - φ.val), SmoothForm.integralTopForm_inner_smul_left,
-    SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o φ.property hγc hγ,
-    ← intersectionForm_toDeRhamCohomology,
-    compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk]
-  ring
-
-/-- **Small perturbations preserve the sign of the pairing with a self-dual form.** Let `φ` be a
-closed form and `γ` a closed self-dual form. If `∫_M |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`, then
-`∫_M ⟨φ - η, γ⟩ vol` has the sign of `Q([φ], [γ])`. -/
-theorem sign_integralTopForm_inner_sub_eq_sign_intersectionForm
-    (hγ : γ.val ∈ SmoothForm.selfDualForms o)
-    (hη : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x) (η.val x) •
-        riemannianVolumeForm o x) * intersectionForm o (mk I k γ) (mk I k γ) <
-      intersectionForm o (mk I k φ) (mk I k γ) ^ 2) :
-    SignType.sign (integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((φ.val - η).val x) (γ.val.val x) • riemannianVolumeForm o x)) =
-      SignType.sign (intersectionForm o (mk I k φ) (mk I k γ)) := by
-  rw [integralTopForm_inner_sub_eq_intersectionForm_sub hγ]
-  rw [intersectionForm_mk_self_of_mem_selfDualForms o hγ] at hη
-  have hcs := SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le o (α := η)
-    (β := γ.val) (by simp [compactlySupportedForms_eq_top])
-    (by simp [compactlySupportedForms_eq_top])
-  have habs := abs_lt.1 (sq_lt_sq.1 (hcs.trans_lt hη))
-  rcases lt_trichotomy (intersectionForm o (mk I k φ) (mk I k γ)) 0 with h | h | h
-  · rw [abs_of_neg h] at habs
-    rw [sign_neg h, sign_neg (by linarith)]
-  · rw [h, abs_zero] at habs
-    linarith
-  · rw [abs_of_pos h] at habs
-    rw [sign_pos h, sign_pos (by linarith)]
-
-/-- **Cauchy–Schwarz for a closed form and a closed self-dual form**: the square of `Q([θ], [γ])` is
-at most `∫_M |θ⁺|² vol * Q([γ], [γ])`, where `θ⁺` is the self-dual part of `θ`. -/
-theorem sq_intersectionForm_mk_le_of_mem_selfDualForms (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
-    intersectionForm o (mk I k θ) (mk I k γ) ^ 2 ≤
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-          ((SmoothForm.selfDualPart o θ.val).val x) ((SmoothForm.selfDualPart o θ.val).val x) •
-            riemannianVolumeForm o x) *
-        intersectionForm o (mk I k γ) (mk I k γ) := by
-  rw [intersectionForm_mk_eq_integralTopForm_inner_selfDualPart o θ hγ,
-    intersectionForm_mk_self_of_mem_selfDualForms o hγ]
-  exact SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le o
-    (by simp [compactlySupportedForms_eq_top]) (by simp [compactlySupportedForms_eq_top])
 
 /-- A closed self-dual form `γ` with `Q([γ], [θ]) ≠ 0` has `Q([γ], [γ]) > 0`. -/
 private theorem intersectionForm_self_pos (hγ : γ.val ∈ SmoothForm.selfDualForms o)

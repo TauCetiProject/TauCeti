@@ -15,7 +15,6 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
-import TauCeti.Geometry.Manifold.DeRham.Harmonic.LightCone
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
