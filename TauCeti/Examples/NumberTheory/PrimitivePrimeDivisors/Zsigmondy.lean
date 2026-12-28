@@ -25,11 +25,12 @@ small cases. A primitive prime divisor of `a ^ n - b ^ n` is a prime dividing it
   `(2, 1, 5)` and `(3, 2, 3)` and fails at `(2, 1, 3)`, which is how `(2, 1, 6)` escapes. At `n = 2`
   the value `Φ_2(a, b) = a + b` can be a power of two, as `Φ_2(3, 1) = 4` shows.
 * **Existence.** The primitive prime divisors of `3 ^ 3 - 1`, `2 ^ 5 - 1`, `3 ^ 6 - 2 ^ 6`,
-  `4 ^ 2 - 1` and `3 ^ 2 - 2 ^ 2` are exactly `13`, `31`, `7`, `5` and `5`. Each is found from the
-  multiplicative order of `a / b` modulo it, and each other prime factor divides an earlier term.
+  `4 ^ 2 - 1` and `3 ^ 2 - 2 ^ 2` are exactly `13`, `31`, `7`, `5` and `5`. The first four are
+  checked from the multiplicative order of `a / b` modulo them, and the last directly. Every other
+  prime factor divides an earlier term.
 * **The exceptions.** `3 ^ 2 - 1 = 8`, `7 ^ 2 - 1 = 48`, `5 ^ 2 - 3 ^ 2 = 16` and
-  `2 ^ 6 - 1 = 63` have no primitive prime divisor, and the characterization agrees with the
-  direct factorizations.
+  `2 ^ 6 - 1 = 63` have no primitive prime divisor by the characterization, and the direct
+  factorizations of `48` and `63` agree with it.
 * **Exponents one and two.** `3 - 2 = 1` has no primitive prime divisor and `5 - 2 = 3` has one;
   `5 ^ 2 - 3 ^ 2` has none because `5 + 3 = 8`, and `5 ^ 2 - 2 ^ 2 = 21` has the primitive prime
   divisor `7`, the odd prime factor of `5 + 2`.
@@ -114,8 +115,8 @@ example : homogeneousCyclotomic 6 (3 : ℤ) 2 = 7 ∧ homogeneousCyclotomic 6 (3
   simp only [homogeneousCyclotomic_six]
   norm_num
 
-/-- At `n = 6` with bases other than `(2, 1)`, the prime factor `3` of `6` is less than
-`Φ_6(a, b)`. -/
+/-- At `n = 6` with the bases `(3, 2)`, `(3, 1)` and `(4, 3)`, the prime factor `3` of `6` is less
+than `Φ_6(a, b)`. -/
 example : (3 : ℤ) < homogeneousCyclotomic 6 (3 : ℤ) 2 ∧
     (3 : ℤ) < homogeneousCyclotomic 6 (3 : ℤ) 1 ∧
     (3 : ℤ) < homogeneousCyclotomic 6 (4 : ℤ) 3 := by
@@ -169,13 +170,19 @@ example (p : ℕ) : (p.Prime ∧ p ∣ 3 ^ 3 - 1 ^ 3 ∧ ∀ k, 0 < k → k < 3 
     rw [orderOf_eq_iff (by norm_num)]
     decide
 
-/-- `31 = 2 ^ 5 - 1` is prime and primitive: the order of `2` modulo `31` is `5`. -/
-example : (31 : ℕ).Prime ∧ 31 ∣ 2 ^ 5 - 1 ^ 5 ∧ ∀ k, 0 < k → k < 5 → ¬31 ∣ 2 ^ k - 1 ^ k := by
-  refine ⟨by norm_num, (by norm_num : Nat.Prime 31).primitive_divisor_of_orderOf_eq
-    (by norm_num) ?_⟩
-  simp only [Nat.cast_ofNat, Nat.cast_one, ZMod.inv_one, mul_one]
-  rw [orderOf_eq_iff (by norm_num)]
-  decide
+/-- `31` is the only primitive prime divisor of `2 ^ 5 - 1 = 31`: the order of `2` modulo `31` is
+`5`. -/
+example (p : ℕ) : (p.Prime ∧ p ∣ 2 ^ 5 - 1 ^ 5 ∧ ∀ k, 0 < k → k < 5 → ¬p ∣ 2 ^ k - 1 ^ k) ↔
+    p = 31 := by
+  constructor
+  · rintro ⟨hp, hdvd, -⟩
+    exact (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).1 hdvd
+  · rintro rfl
+    refine ⟨by norm_num, (by norm_num : Nat.Prime 31).primitive_divisor_of_orderOf_eq
+      (by norm_num) ?_⟩
+    simp only [Nat.cast_ofNat, Nat.cast_one, ZMod.inv_one, mul_one]
+    rw [orderOf_eq_iff (by norm_num)]
+    decide
 
 /-- `7` is the only primitive prime divisor of `3 ^ 6 - 2 ^ 6 = 665 = 5 * 7 * 19`: modulo `7`,
 `3 / 2 = 5` has order `6`, while `5 ∣ 3 ^ 2 - 2 ^ 2` and `19 ∣ 3 ^ 3 - 2 ^ 3`. -/
@@ -224,8 +231,8 @@ example (p : ℕ) : (p.Prime ∧ p ∣ 3 ^ 2 - 2 ^ 2 ∧ ∀ k, 0 < k → k < 2 
     interval_cases k
     decide
 
-/-- The Bang–Zsigmondy theorem applies to `(3, 1, 3)`, `(2, 1, 5)`, `(3, 2, 6)`, `(4, 1, 2)` and
-`(3, 2, 2)`: none of them is exceptional. -/
+/-- The Bang–Zsigmondy theorem applies to `(3, 2, 6)` and `(4, 1, 2)`: neither of them is
+exceptional. -/
 example : (∃ p : ℕ, p.Prime ∧ p ∣ 3 ^ 6 - 2 ^ 6 ∧ ∀ k, 0 < k → k < 6 → ¬p ∣ 3 ^ k - 2 ^ k) ∧
     (∃ p : ℕ, p.Prime ∧ p ∣ 4 ^ 2 - 1 ^ 2 ∧ ∀ k, 0 < k → k < 2 → ¬p ∣ 4 ^ k - 1 ^ k) := by
   refine ⟨exists_prime_dvd_pow_sub_pow (by norm_num) (by norm_num) (by norm_num) (by norm_num)

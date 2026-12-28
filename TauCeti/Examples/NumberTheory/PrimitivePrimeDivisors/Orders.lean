@@ -26,8 +26,8 @@ cases.
   `3 ^ 3 + 2 ^ 3 = 35` and no `3 ^ k - 2 ^ k` with `0 < k < 6`, while the other prime factor `5`
   divides `3 ^ 2 - 2 ^ 2`. The exceptions `(2, 1, 3)` and `(3, 1, 1)` have no such prime, and
   `3 ∣ 2 ^ 3 + 1` although `2` has order `2`, not `6`, modulo `3`.
-* **The criteria for `q ^ k ± 1`.** In `ℂ`, `i` has order `4`, and `i ^ k = -1` exactly when `k` is
-  an odd multiple of `2`; in `ℤ`, `(-1) ^ k = -1` exactly for odd `k`. In `ZMod 8`, `3` has order
+* **The criteria for `q ^ k ± 1`.** In `ℂ`, the criterion gives `i ^ k = -1` for `k = 2, 6` and not
+  for `k = 4`; in `ℤ`, `(-1) ^ k = -1` exactly for odd `k`. In `ZMod 8`, `3` has order
   `2` but `3 ≠ -1`, so the criterion needs a domain. Modulo `5`, `2 ^ k + 1` is divisible by `5`
   for `k = 2, 6` and not for `k = 4`; modulo `7`, `2 ^ k - 1` is divisible by `7` exactly when
   `3 ∣ k` and `2 ^ k + 1` never is; and modulo `3` the residue of `3` has order `0`, so
@@ -81,8 +81,8 @@ example : orderOf (3 : ZMod 13) = 3 ∧ orderOf (3 : ZMod 5) = 4 := by
 example : orderOf (2 : ZMod 3) = 2 ∧ orderOf (2 : ZMod 7) = 3 ∧ orderOf (2 : ZMod 5) = 4 := by
   refine ⟨?_, ?_, ?_⟩ <;> rw [orderOf_eq_iff (by norm_num)] <;> decide
 
-/-- For every `n ≥ 3` some prime has `3` of order `n`, and for every `n ≥ 2` other than `6` some
-prime has `2` of order `n`; `n = 5` is a case of each. -/
+/-- The base-one existence theorems at `n = 5`: some prime has `3` of order `5`, and some prime has
+`2` of order `5`. -/
 example : (∃ p : ℕ, p.Prime ∧ orderOf ((3 : ℕ) : ZMod p) = 5) ∧
     ∃ p : ℕ, p.Prime ∧ orderOf (2 : ZMod p) = 5 :=
   ⟨exists_prime_orderOf_eq le_rfl (by norm_num), exists_prime_orderOf_two_eq (by norm_num)
@@ -133,8 +133,8 @@ example : 3 ∣ 2 ^ 3 + 1 ∧ orderOf (2 : ZMod 3) = 2 ∧ 3 ∣ 2 ^ 2 - 1 := by
 
 /-! ### The criteria for `q ^ k ± 1` -/
 
-/-- In `ℂ`, `i` has order `4`, and `i ^ k = -1` exactly when `2 ∣ k` and `4 ∤ k`:
-`i ^ 2 = i ^ 6 = -1`, while `i ^ 4 = 1`. -/
+/-- The criterion for `u ^ k = -1` at `u = i` in `ℂ`, checked at `k = 2, 4, 6`:
+`i ^ 2 = i ^ 6 = -1`, while `i ^ 4 ≠ -1`. -/
 example : Complex.I ^ 2 = -1 ∧ Complex.I ^ 4 ≠ -1 ∧ Complex.I ^ 6 = -1 := by
   have h : orderOf Complex.I = 2 * 2 := Complex.isPrimitiveRoot_I.eq_orderOf.symm
   have hc := pow_eq_neg_one_iff_of_orderOf_eq_two_mul h two_ne_zero
@@ -152,8 +152,8 @@ example : orderOf (3 : ZMod 8) = 2 * 1 ∧ ¬((3 : ZMod 8) ^ 1 = -1 ↔ 1 ∣ 1 
   rw [orderOf_eq_iff (by norm_num)]
   decide
 
-/-- Modulo `5`, where `2` has order `4`, `5 ∣ 2 ^ k + 1` exactly for `k ≡ 2 (mod 4)`: it holds at
-`k = 2, 6` (`5` and `65`) and fails at `k = 4` (`17`). -/
+/-- The criterion for `5 ∣ 2 ^ k + 1`, checked at `k = 2, 4, 6`: `5` divides `2 ^ 2 + 1 = 5` and
+`2 ^ 6 + 1 = 65`, but not `2 ^ 4 + 1 = 17`. -/
 example : 5 ∣ 2 ^ 2 + 1 ∧ 5 ∣ 2 ^ 6 + 1 ∧ ¬5 ∣ 2 ^ 4 + 1 := by
   have h : orderOf ((2 : ℕ) : ZMod 5) = 2 * 2 := by
     rw [Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
