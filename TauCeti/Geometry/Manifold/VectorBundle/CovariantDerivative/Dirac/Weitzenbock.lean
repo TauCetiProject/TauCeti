@@ -117,6 +117,8 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_of_frame`: the
   Weitzenböck formula in such a frame, for any connection on the tangent bundle whose torsion
   vanishes at the point.
+* `CovariantDerivative.norm_inv_two_smul_sum_sum_curvatureTensor_le`: the curvature term is
+  bounded by `(n² / 2) C |s|` when `|c(v) s| ≤ |v| |s|` and the curvature is bounded by `C`.
 
 ## Proof
 
@@ -621,3 +623,43 @@ theorem laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero
   ring
 
 end CovariantDerivative.IsMetricCompatible
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+
+/-- **A bound for the curvature term of the Weitzenböck formula.** If Clifford multiplication
+satisfies `|c(v) s| ≤ |v| |s|` at `x` and the curvature of `∇` satisfies
+`|R(u, w) s| ≤ C |u| |w| |s|` there, then for an orthonormal basis `(eᵢ)` of `T_x M` with `n`
+elements, `|(1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) s| ≤ (n² / 2) C |s|`. -/
+theorem norm_inv_two_smul_sum_sum_curvatureTensor_le
+    {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x} {x : M}
+    (hc : ∀ (v : TangentSpace I x) (s : V x), ‖c x v s‖ ≤ ‖v‖ * ‖s‖) {C : ℝ}
+    (hC : ∀ (u w : TangentSpace I x) (s : V x),
+      ‖cov.curvatureTensor x u w s‖ ≤ C * ‖u‖ * ‖w‖ * ‖s‖)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (s : V x) :
+    ‖(2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s))‖ ≤
+      Fintype.card ι ^ 2 / 2 * C * ‖s‖ := by
+  have h (i j : ι) : ‖c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s))‖ ≤ C * ‖s‖ := by
+    have hR := hC (b i) (b j) s
+    have hci := hc (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s))
+    have hcj := hc (b j) (cov.curvatureTensor x (b i) (b j) s)
+    simp only [b.orthonormal.1, one_mul, mul_one] at hR hci hcj
+    linarith
+  rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
+  have hsum := norm_sum_le_of_le Finset.univ fun i _ ↦
+    norm_sum_le_of_le Finset.univ fun j _ ↦ h i j
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  calc (2 : ℝ)⁻¹ * ‖∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s))‖ ≤
+        2⁻¹ * (Fintype.card ι * (Fintype.card ι * (C * ‖s‖))) := by gcongr
+    _ = Fintype.card ι ^ 2 / 2 * C * ‖s‖ := by ring
+
+end CovariantDerivative

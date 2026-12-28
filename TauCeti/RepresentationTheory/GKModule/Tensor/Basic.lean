@@ -63,11 +63,14 @@ variable {M N}
 def Hom.tensor (q : M.Hom M') (r : N.Hom N') : (M.tensor N).Hom (M'.tensor N') where
   toLieModuleHom := TensorProduct.LieModule.map q.toLieModuleHom r.toLieModuleHom
   map_ρ a x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul v w =>
-      rw [tensor_ρ_apply_tmul, TensorProduct.LieModule.map_tmul, q.map_ρ, r.map_ρ,
-        TensorProduct.LieModule.map_tmul, tensor_ρ_apply_tmul]
-    | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+    have he : (q.toIntertwiningMap.tensor r.toIntertwiningMap).toLinearMap =
+        TensorProduct.map q.toLieModuleHom.toLinearMap r.toLieModuleHom.toLinearMap := by
+      rw [Representation.IntertwiningMap.toLinearMap_tensor]
+      congr 1 <;> ext y <;> simp only [Representation.IntertwiningMap.coe_toLinearMap,
+        Hom.coe_toIntertwiningMap, LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom]
+    rw [tensor_ρ, tensor_ρ, ← LieModuleHom.coe_toLinearMap, TensorProduct.LieModule.toLinearMap_map,
+      ← he, Representation.IntertwiningMap.coe_toLinearMap,
+      Representation.IntertwiningMap.isIntertwining]
 
 @[simp]
 theorem Hom.tensor_tmul (q : M.Hom M') (r : N.Hom N') (v : V) (w : W) :

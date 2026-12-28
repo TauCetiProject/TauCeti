@@ -137,19 +137,18 @@ theorem isIso_iff_degree_eq_one (hf : IsIsogeny f) :
 theorem degree_eq_deg {K : Type u} [Field K] {A B : AbelianScheme (Spec (.of K))} {f : A ⟶ B}
     (hf : IsIsogeny f) (s : Spec (.of K)) :
     GroupScheme.degree (toGrpFunctor.map f) s =
-      AbelianVariety.deg (toAbelianVarietyFunctor.map f) := by
-  have hf' := (isIsogeny_toAbelianVarietyFunctor_map_iff f).mpr hf
-  have h : AbelianVariety.Hom.toSchemeHom (toAbelianVarietyFunctor.map f) = (toOverHom f).left :=
-    congrArg Over.Hom.left (toOverHom_toAbelianVarietyFunctor_map f)
+      AbelianVariety.deg (toAbelianVarietyHom f) := by
+  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).mpr hf
   have hs : B.toOver.hom (B.zeroSection s) = s := by
     rw [← Scheme.Hom.comp_apply, zeroSection_comp_toOver_hom]
     rfl
   rw [AbelianVariety.deg_eq_finrank hf' (B.zeroSection s)]
   conv_lhs => rw [← hs]
   rw [← hf.finrank_left_eq_degree]
-  -- `h` identifies the two underlying scheme morphisms, whose sources and targets agree only up
-  -- to unfolding the field adapter, so it is applied under `congrArg` rather than by `rw`.
-  exact congrArg (fun g ↦ Scheme.Hom.finrank g (B.zeroSection s)) h.symm
+  -- The two underlying scheme morphisms have sources and targets that agree only up to unfolding
+  -- the field adapter, so their equality is applied under `congrArg` rather than by `rw`.
+  exact congrArg (fun g ↦ Scheme.Hom.finrank g (B.zeroSection s))
+    (toSchemeHom_toAbelianVarietyHom f).symm
 
 /-- **The degree is computed on fibres.** The degree at `s` of an isogeny of abelian schemes over
 `S` is the degree of the isogeny of abelian varieties over the residue field `κ(s)` that it
@@ -157,7 +156,7 @@ induces on the fibres over `s`. -/
 theorem degree_eq_deg_baseChange_fromSpecResidueField (hf : IsIsogeny f) (s : S) :
     GroupScheme.degree (toGrpFunctor.map f) s =
       AbelianVariety.deg
-        (toAbelianVarietyFunctor.map ((baseChangeFunctor (S.fromSpecResidueField s)).map f)) := by
+        (toAbelianVarietyHom ((baseChangeFunctor (S.fromSpecResidueField s)).map f)) := by
   let t : Spec (S.residueField s) := IsLocalRing.closedPoint _
   calc GroupScheme.degree (toGrpFunctor.map f) s
       = GroupScheme.degree (toGrpFunctor.map f) (S.fromSpecResidueField s t) := by

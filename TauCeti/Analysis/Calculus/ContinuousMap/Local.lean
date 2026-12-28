@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
 # Local superposition on continuous maps
@@ -134,10 +135,8 @@ private theorem contDiffAt_of_eventually_apply_eq_nat (n : ℕ) {f : E → F} {s
       hf.fderiv_of_isOpen hs (by simp)
     let D : C(K, E) → C(K, E →L[𝕜] F) :=
       fun h ↦ mkD (fun t ↦ fderiv 𝕜 f (h t)) 0
-    have hD : ∀ᶠ h in 𝓝 g, ∀ t, D h t = fderiv 𝕜 f (h t) := by
-      filter_upwards [eventually_mapsTo isCompact_univ hs (fun t _ ↦ hg t)] with h hh t
-      exact mkD_apply_of_continuous
-        (hdf.continuousOn.comp_continuous h.continuous (fun t ↦ hh (mem_univ t)))
+    have hD : ∀ᶠ h in 𝓝 g, ∀ t, D h t = fderiv 𝕜 f (h t) :=
+      eventually_mkD_comp_apply hs hdf.continuousOn hg 0
     rw [Nat.cast_add, Nat.cast_one, contDiffAt_succ_iff_hasFDerivAt]
     have hA : ContDiff 𝕜 n
         (applyContinuousLinearMap (𝕜 := 𝕜) (K := K) (E := E) (F := F) :
@@ -184,11 +183,9 @@ theorem contDiffAt_of_eventually_apply_eq (n : ℕ∞) {f : E → F} {s : Set E}
 theorem contDiffAt_mkD_comp (n : ℕ∞) {f : E → F} {s : Set E} (hs : IsOpen s)
     (hf : ContDiffOn 𝕜 (n : ℕ∞ω) f s) {g : C(K, E)} (hg : ∀ t, g t ∈ s)
     (default : C(K, F)) :
-    ContDiffAt 𝕜 (n : ℕ∞ω) (fun h : C(K, E) ↦ mkD (fun t ↦ f (h t)) default) g := by
-  apply contDiffAt_of_eventually_apply_eq n hs hf hg
-  filter_upwards [eventually_mapsTo isCompact_univ hs (fun t _ ↦ hg t)] with h hh t
-  exact mkD_apply_of_continuous
-    (hf.continuousOn.comp_continuous h.continuous (fun t ↦ hh (mem_univ t)))
+    ContDiffAt 𝕜 (n : ℕ∞ω) (fun h : C(K, E) ↦ mkD (fun t ↦ f (h t)) default) g :=
+  contDiffAt_of_eventually_apply_eq n hs hf hg
+    (eventually_mkD_comp_apply hs hf.continuousOn hg default)
 
 /-- Pointwise postcomposition by a `C¹` map is Fréchet differentiable. Its derivative applies
 the derivative of the original map pointwise along the input function. -/

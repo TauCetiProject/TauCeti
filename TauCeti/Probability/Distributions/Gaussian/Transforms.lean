@@ -74,7 +74,9 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   `TauCeti.Probability.map_sum_mul_pi_gaussianReal` writes it as the standard real Gaussian law
   scaled by the Euclidean norm of the coefficients.
 * `TauCeti.Probability.integrable_exp_mul_sum_mul_gaussianReal` says that such a linear
-  combination has finite exponential moments of every order, even without independence.
+  combination has finite exponential moments of every order, even without independence, and
+  `TauCeti.Probability.memLp_exp_sum_mul_gaussianReal` that its exponential lies in `Lᵖ` for every
+  finite `p`.
 * `TauCeti.Probability.integral_exp_int_mul_sin_gaussianReal` shows that the sine at frequency
   `2π` is orthogonal to every integer-exponent exponential under the standard Gaussian law.
 * `TauCeti.Probability.integral_cos_gaussianReal` computes the cosine transform of a real Gaussian
@@ -256,6 +258,26 @@ theorem integrable_exp_mul_sum_mul_gaussianReal {Ω γ : Type*} {mΩ : Measurabl
     (fun _ _ ↦ hcard) (by simp [hcard.ne']) fun i hi ↦ ?_
   simpa only [mul_assoc] using
     (hLaw i hi).hasGaussianLaw.integrable_exp_mul_gaussianReal (s.card * r * y i)
+
+/-- The exponential of a linear combination `∑ i ∈ s, y i * X i` of real Gaussian variables `X i`
+lies in `Lᵖ` for every finite `p`. The variables need not be independent or jointly Gaussian, and
+only those indexed by `s` need be Gaussian. As in `integrable_exp_mul_sum_mul_gaussianReal`, the
+measure need be finite only for the empty sum. -/
+theorem memLp_exp_sum_mul_gaussianReal {Ω γ : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {X : γ → Ω → ℝ} {μ : γ → ℝ} {v : γ → ℝ≥0}
+    (s : Finset γ) (hfinite : s = ∅ → IsFiniteMeasure P)
+    (hLaw : ∀ i ∈ s, HasLaw (X i) (gaussianReal (μ i) (v i)) P) (y : γ → ℝ) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ Real.exp (∑ i ∈ s, y i * X i ω)) p P := by
+  have : IsFiniteMeasure P := by
+    rcases s.eq_empty_or_nonempty with hs | ⟨i, hi⟩
+    · exact hfinite hs
+    · have := (hLaw i hi).isProbabilityMeasure
+      infer_instance
+  have hq : 0 < p.toReal + 1 := by positivity
+  refine ((memLp_exp_iff_integrable_exp_mul hq).2
+    (integrable_exp_mul_sum_mul_gaussianReal s hfinite hLaw y _)).mono_exponent ?_
+  exact (ENNReal.le_ofReal_iff_toReal_le hp hq.le).2 (by linarith)
 
 /-- The moment-generating function of a linear form `g ↦ y ⬝ᵥ g` under a finite product of
 real Gaussian laws `gaussianReal (μ l) (v l)`, that is, for a vector of independent Gaussian

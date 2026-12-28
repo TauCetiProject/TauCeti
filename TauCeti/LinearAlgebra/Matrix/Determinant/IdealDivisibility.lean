@@ -343,7 +343,7 @@ theorem dvd_det_of_forall_row_mem_span {M : Matrix n m R} {N : Matrix m m R} {x 
     (h_minor : ∀ f : m → n, x ∣ (M.submatrix f id).det)
     (h_row : ∀ i : m, N.row i ∈ Submodule.span R (Set.range M.row)) : x ∣ N.det := by
   rw [← Ideal.mem_span_singleton]
-  have h := TauCeti.det_mem_of_mem_span (I := Ideal.span {x})
+  have h := TauCeti.det_mem_of_mem_span (P := Ideal.span {x})
     (fun j : m ↦ LinearMap.proj (R := R) j) h_row fun w hw ↦ by
       choose f hf using hw
       have hM : (Matrix.of fun i j ↦ w i j) = M.submatrix f id := by

@@ -32,11 +32,13 @@ the points is used.
   surjective.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_pow_points`: they are divisible by every
   nonzero natural number `n`, in every characteristic.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.one_val_closedPoint`: over a field, the unit of the
+  group of points is supported at the zero point.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonObj
 
 universe u
 
@@ -71,5 +73,18 @@ theorem surjective_pow_points {K : Type u} [Field K] [IsAlgClosed K]
     Function.Surjective fun x : Points (R := K) A.toOver.hom ↦ x ^ n := by
   have := surjective_mulBy_left (A := A) (n := n) (.inl (Int.natCast_ne_zero.mpr hn))
   simpa using A.surjective_zpow_points (n : ℤ)
+
+/-- The unit of the group of points of an abelian scheme over `Spec K` is supported at the zero
+point of its abelian variety. -/
+theorem one_val_closedPoint {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K))) :
+    (1 : Points (R := K) A.toOver.hom).val (IsLocalRing.closedPoint K) =
+      A.toAbelianVariety.zeroPoint := by
+  have h : (1 : Points (R := K) A.toOver.hom).val = A.toAbelianVariety.zeroSection := by
+    rw [one_val, Spec.algebraMap_self]
+    -- `zeroSection` is `η[A.toOver].left` once the adapter `toAbelianVariety` is unfolded, which
+    -- `rw` does not do.
+    exact Category.id_comp _
+  exact (congrArg (fun s : Spec (.of K) ⟶ A.toOver.left ↦ s (IsLocalRing.closedPoint K)) h).trans
+    A.toAbelianVariety.zeroPoint_def.symm
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
