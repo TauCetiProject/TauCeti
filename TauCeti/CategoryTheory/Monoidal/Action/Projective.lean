@@ -37,9 +37,9 @@ projective and injective results of an exact module category.
   sends monomorphisms and epimorphisms to split ones
   (`TauCeti.IsExactModule.isSplitMono_actionHomRight`,
   `TauCeti.IsExactModule.isSplitEpi_actionHomRight`).
-* More generally, `P ⊙ₗ m` is injective when `P` and `Pᘁ` have right duals and `Pᘁ` is
-  projective (`TauCeti.IsExactModule.injective_actionObj_of_projective_rightDual`). The proof
-  uses the canonical splitting theorem and the adjunction injectivity API.
+* In an abelian exact module category, `P ⊙ₗ m` is injective when `P` and `Pᘁ` have right duals
+  and `Pᘁ` is projective (`TauCeti.IsExactModule.injective_actionObj_of_projective_rightDual`):
+  `P ⊙ₗ -` is right adjoint to `Pᘁ ⊙ₗ -`, which sends monomorphisms to split monomorphisms.
 * Consequently `I ⊙ₗ m` is injective whenever `I` is injective
   (`TauCeti.IsExactModule.injective_actionObj`): the functor `I ⊙ₗ -` is right adjoint to
   `Iᘁ ⊙ₗ -`, and `Iᘁ` is projective, so `Iᘁ ⊙ₗ -` sends each monomorphism to a split
@@ -96,13 +96,15 @@ since it kills the regular representation and not the trivial one.
   functors sending monomorphisms and epimorphisms to split ones;
 * `TauCeti.IsExactModule.projectivePresentation`: an opaque projective presentation from any
   presentation of the tensor unit, with public object and morphism projection simp lemmas;
-* `TauCeti.IsExactModule.injective_actionObj_of_projective_rightDual`: the weak-dual
-  injectivity theorem;
+* `TauCeti.IsExactModule.injective_actionObj_of_projective_rightDual`: `P ⊙ₗ m` is injective
+  when `P` and `Pᘁ` have right duals and `Pᘁ` is projective, with `M` abelian;
 * `TauCeti.IsExactModule.injective_actionObj`: over a rigid monoidal category, `I ⊙ₗ m` is
   injective for every injective object `I`;
 * `TauCeti.IsExactModule.exists_epi_actionObj` and `TauCeti.IsExactModule.exists_mono_actionObj`:
   every object is a quotient of a projective action object and a subobject of an injective action
   object;
+* `TauCeti.IsExactModule.exists_mono_projective_actionObj`: every object whose action functor
+  preserves monomorphisms embeds in a projective action object, without assuming `M` abelian;
 * `TauCeti.IsExactModule.enoughProjectives` and `TauCeti.IsExactModule.enoughInjectives`;
 * `TauCeti.IsExactModule.injective_of_projective`, `TauCeti.IsExactModule.projective_of_injective`
   and `TauCeti.IsExactModule.projective_iff_injective`;
@@ -295,18 +297,25 @@ theorem exists_epi_actionObj [EnoughProjectives C] (m : M)
   exact ⟨π.p, f, inferInstance, projective_actionObj _ _, inferInstance⟩
 
 /-- In an exact module category over a rigid monoidal category with enough projectives, every
+object whose action functor preserves monomorphisms embeds in a projective action object.
+No abelian structure on the module category is required. -/
+theorem exists_mono_projective_actionObj [RigidCategory C] [EnoughProjectives C] (m : M)
+    [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
+    ∃ (Q : C) (f : m ⟶ Q ⊙ₗ m), Projective Q ∧ Projective (Q ⊙ₗ m) ∧ Mono f := by
+  obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
+  have : Mono (i ⊵ₗ m) := (MonoidalLeftAction.actionRight C m).map_mono i
+  exact ⟨Q, (λₗ m).inv ≫ i ⊵ₗ m, inferInstance, projective_actionObj Q m, inferInstance⟩
+
+/-- In an exact module category over a rigid monoidal category with enough projectives, every
 object `m` whose action functor preserves monomorphisms is a subobject of `I ⊙ₗ m` for an injective
 object `I` of `C`, and `I ⊙ₗ m` is both projective and injective. -/
 theorem exists_mono_actionObj [RigidCategory C] [EnoughProjectives C] [Abelian M] (m : M)
     [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     ∃ (I : C) (f : m ⟶ I ⊙ₗ m), Injective I ∧ Projective (I ⊙ₗ m) ∧ Injective (I ⊙ₗ m) ∧
       Mono f := by
-  have hι : Mono (Injective.ι (𝟙_ C) ⊵ₗ m) :=
-    (MonoidalLeftAction.actionRight C m).map_mono (Injective.ι (𝟙_ C))
-  have : Projective (Injective.under (𝟙_ C)) :=
-    RigidCategory.projective_of_injective (Injective.under (𝟙_ C))
-  exact ⟨_, (λₗ m).inv ≫ (Injective.ι (𝟙_ C) ⊵ₗ m), inferInstance, projective_actionObj _ _,
-    injective_actionObj _ _, mono_comp _ _⟩
+  obtain ⟨I, f, _, hP, hmono⟩ := exists_mono_projective_actionObj (C := C) m
+  have : Injective I := RigidCategory.injective_of_projective I
+  exact ⟨I, f, inferInstance, hP, injective_actionObj I m, hmono⟩
 
 variable (C M)
 
@@ -343,12 +352,8 @@ injective object whose action functor preserves monomorphisms is projective. -/
 theorem projective_of_injective [RigidCategory C] [EnoughProjectives C] (m : M)
     [Injective m] [(MonoidalLeftAction.actionRight C m).PreservesMonomorphisms] :
     Projective m := by
-  obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
-  -- The map of `actionRight C m` is left action on morphisms by definition.
-  have : Mono (i ⊵ₗ m) := (MonoidalLeftAction.actionRight C m).map_mono i
-  have : Projective (Q ⊙ₗ m) := projective_actionObj Q m
-  exact Retract.projective ⟨(λₗ m).inv ≫ i ⊵ₗ m,
-    Injective.factorThru (𝟙 m) ((λₗ m).inv ≫ i ⊵ₗ m), Injective.comp_factorThru _ _⟩
+  obtain ⟨Q, f, _, _, _⟩ := exists_mono_projective_actionObj (C := C) m
+  exact Retract.projective ⟨f, Injective.factorThru (𝟙 m) f, Injective.comp_factorThru _ _⟩
 
 /-- In an exact module category over a rigid monoidal category with enough projectives, an object
 `m` whose action functor `actionRight C m` preserves epimorphisms and monomorphisms is projective
