@@ -94,6 +94,7 @@ private theorem infinite_setOf_span_eq_mul_asIdeal_zero {K : Type} [Field K] [Nu
   rintro v ⟨hv, hclass⟩
   obtain ⟨c, hc, hca, hpos⟩ := exists_span_eq_of_idealClass_eq ha'
     (I := ⟨J, mem hJ0 hJ⟩ * ⟨v.asIdeal, hv⟩) (by rw [map_mul, hclass, mul_inv_cancel_left])
+  rw [Submonoid.coe_mul] at hc
   refine ⟨c, hca, isTotallyPositive_iff.mpr fun w hw ↦ ?_, hc⟩
   simpa using hpos ⟨w, hw⟩ (by simp [𝔪])
 
@@ -125,7 +126,7 @@ private theorem infinite_setOf_span_eq_mul_asIdeal_of_ringEquiv {F K : Type*} [F
   refine ⟨E c, ?_, ?_, ?_⟩
   · simpa using Ideal.mem_map_of_mem (E : 𝓞 F →+* 𝓞 K) hca
   · have hE : ((E a * E c : 𝓞 K) : K) = (e : F →+* K) ((a * c : 𝓞 F) : F) := by
-      rw [← map_mul]
+      rw [← map_mul, RingHom.coe_coe]
       exact RingOfIntegers.mapRingEquiv_apply e _
     exact hE ▸ hpos.map (e : F →+* K)
   · rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, ← Ideal.map_mul, ← hc, Ideal.map_span,

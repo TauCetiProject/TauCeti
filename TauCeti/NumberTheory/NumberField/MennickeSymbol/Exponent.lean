@@ -18,6 +18,7 @@ import TauCeti.RingTheory.DedekindDomain.Localization.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.RingTheory.Localization.Defs
+import TauCeti.RingTheory.MennickeSymbol.Order
 import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
@@ -256,6 +257,7 @@ theorem pow_torsionOrder_mem_commutator {n : ℕ} (hn : 3 ≤ n)
   have h := specialIdealAlgebraicK1_pow_torsionOrder_eq_one M
     (specialIdealAlgebraicK1.mkSL n I ⟨g, hg⟩)
   rw [← map_pow] at h
-  exact (specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_commutator hn).mp h
+  simpa only [Subgroup.coe_pow] using
+    (specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_commutator hn).mp h
 
 end NumberField
