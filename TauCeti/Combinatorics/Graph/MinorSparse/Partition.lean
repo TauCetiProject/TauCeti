@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.SpecialFunctions.Exp.OneSubDivPow
+import TauCeti.Analysis.SpecificLimits.OneSubDivPow
 
 /-!
 # The partition theorem for minor-sparse multigraphs
@@ -41,7 +41,9 @@ pieces of bounded size by deleting at most `ε n + O(1)` edges.
 
 * `Graph.exists_isMergingSequence`: merging sequences of every length exist.
 * `Graph.IsMergingSequence.mul_ncard_labelCut_le`: the decay of the number of cut edges.
-* `Graph.exists_connected_partition`: the partition theorem.
+* `Graph.exists_isConnectedLabeling_ncard_labelPart_le`: the partition theorem for labellings of
+  the vertices by vertices.
+* `Graph.exists_connected_partition`: the partition theorem, for labellings by natural numbers.
 
 ## References
 
@@ -86,8 +88,8 @@ theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)]
     refine Finset.sum_le_sum fun x _ ↦ ?_
     rw [labelLoad_id, one_mul]
     exact Nat.add_le_add_right (hΔ x x.property) 1
-  rw [h, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
-    smul_eq_mul] at hle
+  have hcard : ∑ _x : V(G), (Δ + 1) = V(G).ncard * (Δ + 1) := by
+    simp
   linarith
 
 namespace IsMergingSequence
@@ -175,8 +177,13 @@ theorem mul_ncard_labelCut_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSeque
 
 end IsMergingSequence
 
-/-- The partition theorem for labellings of the vertices by vertices. -/
-private theorem exists_connected_partition_labeling [Finite V(G)] [Finite E(G)] (c a : ℕ)
+/-- **The partition theorem for labellings.** Let `c`, `a` and `Δ` be natural numbers and
+`K = (4 c + 1) ^ R * (a Δ + 1)`, where `R = 8 c b` for the least `b` with `a Δ ≤ 2 ^ b`. Every
+finite multigraph with `n` vertices and all degrees at most `Δ`, counting non-loop edges with
+multiplicity, has a connected labelling of its vertices by vertices whose parts have at most `K`
+vertices, and such that `a` times the number of cut edges is at most `n + K k / 2` for every real
+`k ≥ 0` for which the multigraph is `(c, k)`-minor-sparse. The labelling does not depend on `k`. -/
+theorem exists_isConnectedLabeling_ncard_labelPart_le [Finite V(G)] [Finite E(G)] (c a : ℕ)
     (hΔ : ∀ x ∈ V(G), G.nonloopIncidenceCount x ≤ Δ) :
     ∃ p : V(G) → V(G), G.IsConnectedLabeling p ∧
       (∀ i, (labelPart p i).ncard ≤ (4 * c + 1) ^ (8 * c * Nat.clog 2 (a * Δ)) * (a * Δ + 1)) ∧
@@ -228,7 +235,7 @@ theorem exists_connected_partition [Finite V(G)] [Finite E(G)] (c a : ℕ)
         (a : ℝ) * {e | ∃ x y, G.IsLink e x y ∧ p x ≠ p y}.ncard ≤ V(G).ncard + K * k / 2 := by
   classical
   intro K
-  obtain ⟨p, hp, hK, hcut⟩ := exists_connected_partition_labeling (G := G) c a hΔ
+  obtain ⟨p, hp, hK, hcut⟩ := exists_isConnectedLabeling_ncard_labelPart_le (G := G) c a hΔ
   -- Number the labels.
   set g : V(G) ≃ Fin (Nat.card V(G)) := Finite.equivFin V(G)
   set q : V → ℕ := fun x ↦ if hx : x ∈ V(G) then g (p ⟨x, hx⟩) else 0

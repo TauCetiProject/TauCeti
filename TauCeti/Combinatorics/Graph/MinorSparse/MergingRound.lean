@@ -90,7 +90,7 @@ a centre has load less than `C * Q` times the number of edges joining its part t
 most the load of each. -/
 structure IsMergingRound (G : Graph V E) (C Q : ℕ) (p : V(G) → ι) (f : ι → ι) : Prop where
   /-- Every label is sent to a centre. -/
-  map_map : ∀ i, f (f i) = f i
+  idempotent : ∀ i, f (f i) = f i
   /-- A label which is not a centre is heavily joined to its centre. -/
   labelLoad_lt : ∀ i, f i ≠ i → G.labelLoad Q p i <
     C * Q * (G.edgesBetween (labelPart p i) (labelPart p (f i))).ncard
@@ -128,7 +128,7 @@ theorem map_eq_self_of_notMem_range (hf : G.IsMergingRound C Q p f) (hi : i ∉ 
 labelling. -/
 theorem isConnectedLabeling_comp (hf : G.IsMergingRound C Q p f)
     (hp : G.IsConnectedLabeling p) : G.IsConnectedLabeling (f ∘ p) :=
-  hp.comp hf.map_map fun _ _ hi ↦ hf.edgesBetween_nonempty hi
+  hp.comp hf.idempotent fun _ _ hi ↦ hf.edgesBetween_nonempty hi
 
 end IsMergingRound
 
@@ -144,16 +144,15 @@ theorem sum_labelLoad [Finite V(G)] [Finite E(G)] [Fintype ι] (Q : ℕ) (p : V(
   have hedges : ∑ i, (G.edgeCut (labelPart p i)).ncard = 2 * (G.labelCut p).ncard := by
     simp_rw [ncard_edgeCut_labelPart_eq_card_filter, ncard_labelCut_eq_card_filter,
       ← filter_filter, card_filter _ (filter _ univ)]
-    rw [sum_comm, mul_comm, ← smul_eq_mul, ← sum_const]
-    refine sum_congr rfl fun e he ↦ ?_
+    rw [sum_comm, mul_comm 2]
+    refine sum_const_nat fun e he ↦ ?_
     rw [← card_filter, ← Sym2.card_toFinset_of_not_isDiag _ (mem_filter.mp he).2]
     congr 1
     ext i
     simp
   have hverts : ∑ i, (labelPart p i).ncard = V(G).ncard := by
-    simp_rw [ncard_labelPart_eq_card_filter, ← card_eq_sum_card_fiberwise (s := univ) (t := univ)
-      (f := p) fun _ _ ↦ mem_coe.mpr (mem_univ _)]
-    rw [card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+    simp_rw [ncard_labelPart_eq_card_filter]
+    exact (card_eq_sum_card_fiberwise (by simp)).symm.trans V(G).fintypeCard_eq_ncard
   simp_rw [labelLoad, sum_add_distrib, ← mul_sum, hedges, hverts]
   ring
 
@@ -228,7 +227,7 @@ theorem labelLoad_comp_le_mul [Finite E(G)] [Finite ι]
   refine (labelLoad_comp_le Q p f i).trans ?_
   by_cases hi : f i = i
   · exact (hf.sum_labelLoad_le hi).trans (by gcongr; exact hM i)
-  · rw [filter_eq_empty_iff.mpr fun j _ (hj : f j = i) ↦ hi (hj ▸ hf.map_map j)]
+  · rw [filter_eq_empty_iff.mpr fun j _ (hj : f j = i) ↦ hi (hj ▸ hf.idempotent j)]
     simp
 
 /-- The edges joining a label that is not a centre to its centre are no longer cut after the
@@ -251,11 +250,11 @@ theorem ncard_labelCut_comp_add_sum_le [Finite E(G)] [Fintype ι] [DecidableEq �
   · refine disjoint_left.mpr fun e he he' ↦ ?_
     simp only [mem_biUnion, mem_filter, mem_univ, true_and] at he he'
     obtain ⟨i, -, he'⟩ := he'
-    simp [he', hf.map_map i] at he
+    simp [he', hf.idempotent i] at he
   · intro i hi j hj hne
     refine disjoint_left.mpr fun e he he' ↦ hne ?_
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, mem_filter] at hi hj he he'
-    have := hf.map_map
+    have := hf.idempotent
     grind [Sym2.eq_iff]
 
 end IsMergingRound
