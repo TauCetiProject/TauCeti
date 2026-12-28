@@ -53,6 +53,8 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
   `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
   `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
+* `Representation.commute_uOperator`: an endomorphism commuting with the action commutes with
+  every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
@@ -100,6 +102,14 @@ noncomputable def uOperator (t : G) : V →ₗ[A] V :=
 theorem uOperator_apply (t : G) (v : V) :
     ρ.uOperator C hC t v = smoothAverage (ρ.comp C.subtype) hC (ρ t v) :=
   (rfl)
+
+variable {ρ C hC} in
+/-- An endomorphism commuting with the action commutes with the operators `U_t`. -/
+theorem commute_uOperator {f : Module.End A V} (hf : ∀ g, Commute f (ρ g)) (t : G) :
+    Commute f (ρ.uOperator C hC t) := by
+  have h : ρ.uOperator C hC t = smoothAverage (ρ.comp C.subtype) hC * ρ t :=
+    LinearMap.ext fun v ↦ by rw [uOperator_apply, mul_apply_eq_comp]
+  exact h ▸ (commute_smoothAverage (ρ.comp C.subtype) hC fun c ↦ hf c).mul_right (hf t)
 
 /-- The operator `U_t` takes values in the invariants `V^C`. -/
 theorem uOperator_apply_mem_invariants (t : G) (v : V) :

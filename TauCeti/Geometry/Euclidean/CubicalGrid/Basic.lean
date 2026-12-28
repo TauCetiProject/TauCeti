@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Topology.Instances.ZMultiples
 
 /-!
 # The skeleta of a cubical grid
@@ -16,7 +18,8 @@ The cubical grid of side `ε` in `ℝⁿ` has the cubes `∏ᵢ [ε zᵢ, ε (z�
 
 ## Main declarations
 
-* `TauCeti.gridSkeleton ε j`: the `j`-skeleton, with `TauCeti.gridSkeleton_mono`.
+* `TauCeti.gridSkeleton ε j`: the `j`-skeleton, with `TauCeti.gridSkeleton_mono`
+  and `TauCeti.isClosed_gridSkeleton`.
 * `TauCeti.gridCoords ε y`: the coordinates of `y` in `εℤ`, with
   `TauCeti.mem_gridSkeleton_iff_le_card_gridCoords`.
 
@@ -74,5 +77,17 @@ theorem gridSkeleton_mono (ε : ℝ) :
     Monotone (gridSkeleton ε : ℕ → Set (EuclideanSpace ℝ (Fin n))) := by
   rintro j j' h y ⟨S, hS, hy⟩
   exact ⟨S, by omega, hy⟩
+
+/-- The skeleta of a grid are closed. -/
+theorem isClosed_gridSkeleton (ε : ℝ) (j : ℕ) :
+    IsClosed (gridSkeleton ε j : Set (EuclideanSpace ℝ (Fin n))) := by
+  have h : (gridSkeleton ε j : Set (EuclideanSpace ℝ (Fin n))) =
+      ⋃ S ∈ {S : Finset (Fin n) | n ≤ j + S.card},
+        ⋂ i ∈ S, {y | y i ∈ (AddSubgroup.zmultiples ε : Set ℝ)} := by
+    ext y
+    simp
+  rw [h]
+  refine (Set.toFinite _).isClosed_biUnion fun S _ ↦ isClosed_biInter fun i _ ↦ ?_
+  exact AddSubgroup.isClosed_of_discreteTopology.preimage (PiLp.continuous_apply 2 _ i)
 
 end TauCeti

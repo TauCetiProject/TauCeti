@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
+public import TauCeti.Topology.MetricSpace.Isometry.Path
 public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.LambdaTree.MetricSpace
 import TauCeti.Topology.Path.Basic
-import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Real trees, segments, most recent common ancestors and the four-point condition
@@ -41,6 +41,11 @@ four-point condition satisfied by real trees.
   `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
   `[0, d(a, b)] → T` from `a` to `b`.
 * `Real.treeSegment_eq_uIcc`: the segments of `ℝ` are the closed intervals.
+* `Isometry.preimage_treeSegment`: an isometry pulls back the segment between the images of two
+  points to the segment between these points. In particular, the segments of a set of real numbers
+  are its closed intervals (`Real.treeSegment_subtype_eq_uIcc`).
+* `TauCeti.dist_eq_gromovProduct_of_mem_treeSegment`: in every metric space, a point common to
+  `[[x, y]]`, `[[x, z]]` and `[[y, z]]` is at distance `(y | z)_x` from `x`.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
@@ -55,13 +60,16 @@ four-point condition satisfied by real trees.
 * `TauCeti.RealTree.isPartialOrder_isAncestor`: the ancestral relation is a partial order in every
   metric space.
 * `TauCeti.IsRealTree.existsUnique_treeSegment_inter`: the most recent common ancestor, the unique
-  `c` with `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`, and
-  `TauCeti.IsRealTree.dist_eq_of_treeSegment_inter_eq`, the formula
-  `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`.
+  `c` with `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`. It lies on `[[a, b]]`
+  (`TauCeti.IsRealTree.mem_treeSegment_of_treeSegment_inter_eq`), and
+  `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`
+  (`TauCeti.IsRealTree.dist_eq_of_treeSegment_inter_eq`).
 * `TauCeti.fourPointCondition_iff_gromovProduct`: the four-point condition says
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
 * `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
   embedded spaces.
+* `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: under the four-point condition, a
+  point of `[[a, b]]` is at most as far from any point `y` as the farther of `a` and `b` is.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -186,11 +194,26 @@ theorem treeSegment_self (a : T) : treeSegment a a = {a} := by
   · rintro rfl
     simp
 
+/-- An isometry pulls back the segment between the images of two points to the segment between these
+points. -/
+theorem _root_.Isometry.preimage_treeSegment {X : Type*} [MetricSpace X] {f : X → T}
+    (hf : Isometry f) (a b : X) : f ⁻¹' treeSegment (f a) (f b) = treeSegment a b := by
+  ext x
+  simp only [mem_preimage, mem_treeSegment, hf.dist_eq]
+
 /-- The segments of the real line are the closed intervals. -/
 @[simp]
 theorem _root_.Real.treeSegment_eq_uIcc (a b : ℝ) : treeSegment a b = uIcc a b := by
   ext x
   rw [mem_treeSegment, dist_add_dist_eq_iff, ← mem_segment_iff_wbtw, segment_eq_uIcc]
+
+/-- The segments of a set of real numbers, with the restricted distance and order, are its closed
+intervals. -/
+@[simp]
+theorem _root_.Real.treeSegment_subtype_eq_uIcc {S : Set ℝ} (a b : S) :
+    treeSegment a b = uIcc a b := by
+  rw [← isometry_subtypeVal.preimage_treeSegment, Real.treeSegment_eq_uIcc]
+  exact (OrderEmbedding.subtype (· ∈ S)).preimage_uIcc a b
 
 /-- A point of `[[a, b]]` lies at distance at most `d(a, b)` from `a`. -/
 theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
@@ -260,6 +283,15 @@ theorem treeSegment_inter_treeSegment_eq_singleton {ρ a b c : T}
   rw [mem_treeSegment] at hρ hxa hca
   rw [mem_singleton_iff, ← dist_le_zero]
   linarith [dist_triangle ρ x a, dist_comm x c]
+
+/-- In every metric space, a point `c` common to the segments `[[x, y]]`, `[[x, z]]` and `[[y, z]]`
+is at distance `(y | z)_x` from `x`, where `(y | z)_x` is the Gromov product. -/
+theorem dist_eq_gromovProduct_of_mem_treeSegment {x y z c : T} (hxy : c ∈ treeSegment x y)
+    (hxz : c ∈ treeSegment x z) (hyz : c ∈ treeSegment y z) :
+    dist x c = gromovProduct x y z := by
+  rw [mem_treeSegment] at hxy hxz hyz
+  rw [gromovProduct_eq]
+  linarith [dist_comm y c]
 
 namespace RealTree
 
@@ -349,6 +381,14 @@ private theorem mem_treeSegment_of_dist_lt {a x y c : T} (hc : c ∈ treeSegment
   rcases le_max_iff.1 h4 with h' | h'
   · linarith [dist_nonneg (x := c) (y := y), dist_comm x y, dist_comm a c]
   · linarith [dist_triangle a c y, dist_comm a c, dist_comm a y]
+
+/-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
+as the farther of `a` and `b` is. -/
+theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) (y : T) :
+    dist x y ≤ max (dist a y) (dist b y) := by
+  have h4 := h.dist_add_dist_le_max x y a b
+  rw [mem_treeSegment] at hx
+  grind [dist_comm, dist_nonneg]
 
 /-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
 `[[a, b]]`. In particular this holds in a real tree
@@ -527,44 +567,13 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 
 /-! ### Injective paths -/
 
-/-- The segment from `a` to `b` as a path, parametrized proportionally to arclength:
-`t ↦ γ(t d(a, b))`. -/
-private noncomputable def segPath (a b : T) : Path a b where
-  toFun t := hT.geod a b ((t : ℝ) * dist a b)
-  continuous_toFun := (hT.continuous_geod a b).comp (by fun_prop)
-  source' := by simp [hT.geod_zero]
-  target' := by simp [hT.geod_dist]
-
-private theorem segPath_apply (a b : T) (t : unitInterval) :
-    hT.segPath a b t = hT.geod a b ((t : ℝ) * dist a b) :=
-  rfl
-
-private theorem injective_segPath {a b : T} (hab : a ≠ b) :
-    Function.Injective (hT.segPath a b) := by
-  intro t t' h
-  have := hT.dist_geod (unitInterval.coe_mul_mem_Icc t (dist_nonneg (x := a) (y := b)))
-    (unitInterval.coe_mul_mem_Icc t' dist_nonneg)
-  rw [← segPath_apply, ← segPath_apply, h, dist_self] at this
-  exact Subtype.ext
-    (mul_right_cancel₀ (dist_pos.2 hab).ne' (sub_eq_zero.1 (abs_eq_zero.1 this.symm)))
-
-private theorem range_segPath (a b : T) : range (hT.segPath a b) = treeSegment a b := by
-  refine Subset.antisymm ?_ fun x hx => ?_
-  · rintro _ ⟨t, rfl⟩
-    exact hT.geod_mem_treeSegment (unitInterval.coe_mul_mem_Icc t dist_nonneg)
-  · rcases eq_or_ne a b with rfl | hab
-    · rw [treeSegment_self, mem_singleton_iff] at hx
-      exact ⟨0, by simp [hx]⟩
-    have hd : 0 < dist a b := dist_pos.2 hab
-    refine ⟨⟨dist a x / dist a b, div_nonneg dist_nonneg hd.le,
-      (div_le_one hd).2 (dist_le_of_mem_treeSegment hx)⟩, ?_⟩
-    rw [segPath_apply, div_mul_cancel₀ _ hd.ne', hT.geod_dist_of_mem hx]
-
 /-- In a real tree, two distinct points are joined by an injective path whose range is
 `treeSegment a b`. -/
 theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
-    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b :=
-  ⟨hT.segPath a b, hT.injective_segPath hab, hT.range_segPath a b⟩
+    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b := by
+  obtain ⟨hf, hf0, hf1⟩ := hT.iso_spec a b
+  exact ⟨hf.toPath hf0 hf1, (hf.injective_toPath_iff hf0 hf1).2 hab,
+    (hf.range_toPath hf0 hf1).trans (hT.range_iso a b)⟩
 
 /-- In a real tree, every injective path from `a` to `b` has range `treeSegment a b`. -/
 theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
@@ -644,21 +653,24 @@ theorem existsUnique_treeSegment_inter (ρ a b : T) :
     rw [hT.geod_dist_of_mem hx.1, hT.geod_dist_of_mem hx.2]
   exact ⟨_, heq, fun _ hc' => treeSegment_injective ρ (hc'.symm.trans heq)⟩
 
+/-- In a real tree, if `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`, then `c` lies on `[[a, b]]`. -/
+theorem mem_treeSegment_of_treeSegment_inter_eq {ρ a b c : T}
+    (h : treeSegment ρ a ∩ treeSegment ρ b = treeSegment ρ c) : c ∈ treeSegment a b := by
+  -- `[[a, c]]` and `[[c, b]]` meet only at `c`, so their union is `[[a, b]]`
+  rw [← hT.treeSegment_union_eq_of_inter_eq_singleton
+    (treeSegment_inter_treeSegment_eq_singleton h)]
+  exact Or.inl (right_mem_treeSegment a c)
+
 /-- **The distance formula.** In a real tree, if `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`, then
 `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`. -/
 theorem dist_eq_of_treeSegment_inter_eq {ρ a b c : T}
     (h : treeSegment ρ a ∩ treeSegment ρ b = treeSegment ρ c) :
     dist a b = dist ρ a + dist ρ b - 2 * dist ρ c := by
   have hc : c ∈ treeSegment ρ a ∩ treeSegment ρ b := h ▸ right_mem_treeSegment ρ c
-  -- `[[a, c]]` and `[[c, b]]` meet only at `c`, so `c` lies on `[[a, b]]`
-  have hmid : c ∈ treeSegment a b := by
-    rw [← hT.treeSegment_union_eq_of_inter_eq_singleton
-      (treeSegment_inter_treeSegment_eq_singleton h)]
-    exact Or.inl (right_mem_treeSegment a c)
-  have hca := hc.1
-  have hcb := hc.2
-  rw [mem_treeSegment] at hca hcb hmid
-  linarith [dist_comm a c]
+  have hd := dist_eq_gromovProduct_of_mem_treeSegment hc.1 hc.2
+    (hT.mem_treeSegment_of_treeSegment_inter_eq h)
+  rw [gromovProduct_eq] at hd
+  linarith only [hd]
 
 /-- **Real trees satisfy the four-point condition.** -/
 theorem fourPointCondition : FourPointCondition T where

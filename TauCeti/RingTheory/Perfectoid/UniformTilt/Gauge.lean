@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
-public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Gauge
+public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Map
 
 /-!
 # The spectral gauge under the sharp map
@@ -101,6 +101,16 @@ theorem tiltRoots_root_zero (ϖ : PseudoUniformizerRoots p B) :
 end PseudoUniformizerRoots
 
 namespace uniformTilt
+
+/-- Tilting a homomorphism carries a compatible sequence to its coordinatewise image. -/
+@[simp]
+theorem map_toTilt {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C]
+    [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C] [IsUniform C]
+    [Fact (IsTopologicallyNilpotent (p : C))]
+    (f : B →+* C) (hf : Continuous f) (ϖ : PseudoUniformizerRoots p B) :
+    map f hf ϖ.toTilt = (ϖ.map f hf).toTilt := by
+  ext n
+  simp
 
 section FractionalPowers
 

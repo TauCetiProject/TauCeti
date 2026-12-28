@@ -146,6 +146,12 @@ theorem positiveReturnTime_ne_top_iff {T : X → X} {A : Set X} {x : X} :
     positiveReturnTime T A x ≠ ⊤ ↔ ∃ n, 0 < n ∧ T^[n] x ∈ A := by
   simp [positiveReturnTime_eq_top_iff]
 
+/-- A periodic point in `A` has a finite return time to `A`. -/
+theorem positiveReturnTime_ne_top_of_mem_periodicPts {T : X → X} {A : Set X} {x : X}
+    (hx : x ∈ Function.periodicPts T) (hxA : x ∈ A) : positiveReturnTime T A x ≠ ⊤ := by
+  obtain ⟨n, hn, hper⟩ := Function.mem_periodicPts.1 hx
+  exact positiveReturnTime_ne_top_iff.2 ⟨n, hn, hper.eq.symm ▸ hxA⟩
+
 /-- At a finite return time, the orbit is in `A`. -/
 theorem iterate_toNat_positiveReturnTime_mem {T : X → X} {A : Set X} {x : X}
     (h : positiveReturnTime T A x ≠ ⊤) : T^[(positiveReturnTime T A x).toNat] x ∈ A := by
