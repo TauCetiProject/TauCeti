@@ -39,39 +39,40 @@ variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
 
 variable (k) in
 /-- The bar chain `1 ⊗ x ⊗ 1` of degree one. -/
-noncomputable abbrev inner (x : R) : hochschildBarChains k R 1 :=
+noncomputable abbrev degreeOneChain (x : R) : hochschildBarChains k R 1 :=
   (.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![x]
 
-private theorem sub_smul_barChain {n : ℕ} (a b : R ⊗[k] Rᵐᵒᵖ) (c : hochschildBarChains k R n) :
-    (a - b) • c = a • c - b • c :=
-  sub_smul a b c
+/-- An element `e` of the enveloping algebra acts on the bar chain `1 ⊗ v ⊗ 1` by placing the
+factors of `e` outside `v`. -/
+theorem smul_of_one_tmul {n : ℕ} (e : R ⊗[k] Rᵐᵒᵖ) (v : ⨂[k]^n R) :
+    e • ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] v) = .of e ⊗ₜ[k] v := by
+  rw [TensorProduct.smul_tmul', ← InnerBimodule.of_mul, op_one, ← Algebra.TensorProduct.one_def,
+    mul_one]
 
-example (x : R) : hochschildBarBoundary k R 0 (inner k x) =
+example (x : R) : hochschildBarBoundary k R 0 (degreeOneChain k x) =
     (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) •
       ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![]) := by
-  have h (e : R ⊗[k] Rᵐᵒᵖ) : e • (.of (1 ⊗ₜ 1) : InnerBimodule k R) = .of e := by
-    rw [← InnerBimodule.of_mul, ← Algebra.TensorProduct.one_def, mul_one]
-  rw [inner, hochschildBarBoundary_tmul_tprod, sub_smul_barChain,
-    Subsingleton.elim (Fin.tail ![x]) ![], Subsingleton.elim (Fin.init ![x]) ![]]
-  simp [sub_eq_add_neg, TensorProduct.smul_tmul', h]
+  rw [degreeOneChain, hochschildBarBoundary_tmul_tprod,
+    sub_smul _ _ ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![]), smul_of_one_tmul,
+    smul_of_one_tmul, Subsingleton.elim (Fin.tail ![x]) ![], Subsingleton.elim (Fin.init ![x]) ![]]
+  simp [sub_eq_add_neg]
 
 /-- The differential of `1 ⊗ x ⊗ y ⊗ 1`. -/
 theorem hochschildBarBoundary_one_tmul (x y : R) :
     hochschildBarBoundary k R 1 ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![x, y]) =
-      (x ⊗ₜ[k] 1 : R ⊗[k] Rᵐᵒᵖ) • inner k y - inner k (x * y) +
-        (1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • inner k x := by
-  rw [hochschildBarBoundary_apply, hochschildBoundary_one_tmul_tprod, TensorProduct.smul_tmul',
-    TensorProduct.smul_tmul', ← op_one, InnerBimodule.tmul_smul_of_tmul,
-    InnerBimodule.tmul_smul_of_tmul, InnerBimodule.op_smul_of_tmul, InnerBimodule.smul_of_tmul]
-  simp [inner]
+      (x ⊗ₜ[k] 1 : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k y - degreeOneChain k (x * y) +
+        (1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k x := by
+  rw [hochschildBarBoundary_apply, hochschildBoundary_one_tmul_tprod, smul_of_one_tmul,
+    smul_of_one_tmul, InnerBimodule.op_smul_of_tmul, InnerBimodule.smul_of_tmul]
+  simp [degreeOneChain]
 
 example (x y : R) : hochschildBarBoundary k R 1
       ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![x, y] -
         (.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![y, x]) =
-    (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • inner k y -
-      (y ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • inner k x := by
+    (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k y -
+      (y ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k x := by
   rw [map_sub, hochschildBarBoundary_one_tmul, hochschildBarBoundary_one_tmul, mul_comm y x,
-    sub_smul_barChain, sub_smul_barChain]
+    sub_smul _ _ (degreeOneChain k y), sub_smul _ _ (degreeOneChain k x)]
   abel
 
 /-- **The signs are needed.** Without them, the comparison fails to commute with the differentials
@@ -79,12 +80,12 @@ by twice a chain. -/
 theorem hochschildBarBoundary_unsigned (x y : R) :
     hochschildBarBoundary k R 1 ((.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![x, y] +
         (.of (1 ⊗ₜ op 1) : InnerBimodule k R) ⊗ₜ[k] tprod k ![y, x]) -
-      ((x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • inner k y -
-        (y ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • inner k x) =
-    (2 : ℤ) • ((y ⊗ₜ[k] 1 : R ⊗[k] Rᵐᵒᵖ) • inner k x + (1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • inner k y -
-      inner k (x * y)) := by
+      ((x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k y -
+        (y ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op y : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k x) =
+    (2 : ℤ) • ((y ⊗ₜ[k] 1 : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k x +
+      (1 ⊗ₜ[k] op x : R ⊗[k] Rᵐᵒᵖ) • degreeOneChain k y - degreeOneChain k (x * y)) := by
   rw [map_add, hochschildBarBoundary_one_tmul, hochschildBarBoundary_one_tmul, mul_comm y x,
-    sub_smul_barChain, sub_smul_barChain]
+    sub_smul _ _ (degreeOneChain k y), sub_smul _ _ (degreeOneChain k x)]
   abel
 
 end Commutative
@@ -112,8 +113,7 @@ example (h₂ : (2 : k) ≠ 0) :
       ((InnerBimodule.linearEquiv k P₂).restrictScalars k).toLinearMap)
     (ev 1 ∘ₗ (PiTensorProduct.subsingletonEquiv (0 : Fin 1)).toLinearMap)
   have hF := congrArg F h
-  rw [TensorProduct.smul_tmul', TensorProduct.smul_tmul', ← op_one,
-    InnerBimodule.tmul_smul_of_tmul, InnerBimodule.tmul_smul_of_tmul] at hF
+  rw [smul_of_one_tmul, smul_of_one_tmul] at hF
   simp only [F, ev, map_zsmul, map_sub, map_add, LinearMap.comp_apply, TensorProduct.map_tmul,
     LinearMap.mul'_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
     InnerBimodule.linearEquiv_apply, AlgHom.toLinearMap_apply,

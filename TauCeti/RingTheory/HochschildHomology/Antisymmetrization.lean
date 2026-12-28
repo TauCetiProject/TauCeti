@@ -112,9 +112,7 @@ theorem hochschildChainsMap_antisymmetrizedHochschildChain {B N : Type u} [Ring 
     hochschildChainsMap φ f n (antisymmetrizedHochschildChain k A M n m a) =
       antisymmetrizedHochschildChain k B N n (f m) (φ ∘ a) := by
   rw [← hochschildChainsSemilinearMap_id_eq_hochschildChainsMap φ f φ.comp_algebraMap,
-    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain]
-  -- The underlying function of `φ` as a ring homomorphism is `φ`.
-  rfl
+    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain, AlgHom.coe_toRingHom]
 
 /-- Antisymmetrized chains are linear in the coefficient, for the action of the algebra on chains
 through the coefficients. -/
