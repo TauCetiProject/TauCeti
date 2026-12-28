@@ -7,14 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connector
+public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.FamilyVariation
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Connector
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Topology.FiberBundle.Separation
@@ -44,9 +42,11 @@ between bundles over `M`, and they depend smoothly on `w`. They are therefore ad
 coefficients of superposition operators on Sobolev spaces of sections, which is how first order
 operators on maps `M → N` are read in the chart `Φ`.
 
+The derivative `L_w` along the fibre is `TauCeti.Manifold.fiberwiseDeriv`, which needs no
+connection.
+
 ## Main definitions
 
-* `TauCeti.Manifold.fiberwiseDeriv`: the derivative `L_w` along the fibre.
 * `CovariantDerivative.fiberwiseChartConnector`: the composite `K_w ∘ (dΦ_w)⁻¹`
   (`CovariantDerivative.fiberwiseChartConnector_def`).
 * `CovariantDerivative.fiberwiseChartHorizontal`, `CovariantDerivative.fiberwiseChartVertical`: its
@@ -54,7 +54,6 @@ operators on maps `M → N` are read in the chart `Φ`.
 
 ## Main results
 
-* `TauCeti.Manifold.fst_mfderiv_apply_of_proj_eq`: `dΦ_w` keeps the component along `M`.
 * `CovariantDerivative.fiberwiseChartConnector_mfderiv`: `K_w ∘ (dΦ_w)⁻¹` sends `dΦ_w ζ` to `K_w ζ`.
 * `CovariantDerivative.apply_eq_fiberwiseChartHorizontal_add_fiberwiseChartVertical_comp_mfderiv`:
   the formula `∇ s = H_s + P_s ∘ df`.
@@ -65,9 +64,8 @@ operators on maps `M → N` are read in the chart `Φ`.
   the connection.
 * `CovariantDerivative.contMDiffAt_fiberwiseChartConnector_apply`: `K_w ∘ (dΦ_w)⁻¹` sends smooth
   vector fields along `Φ` to smooth fields.
-* `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`,
-  `CovariantDerivative.contMDiffAt_fiberwiseChartVertical_apply`: `L_w` and `P_w` send smooth fields
-  to smooth fields.
+* `CovariantDerivative.contMDiffAt_fiberwiseChartVertical_apply`: `P_w` sends smooth fields to
+  smooth fields.
 * `CovariantDerivative.contMDiffOn_fiberwiseChartHorizontal`,
   `CovariantDerivative.contMDiffOn_fiberwiseChartVertical_comp_comp_fiberwiseDeriv`: `H_w` and
   `P_w ∘ B ∘ L_w` are smooth in `w`.
@@ -87,49 +85,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-
-namespace TauCeti.Manifold
-
-variable (I I')
-
-/-- The derivative at `w` of the second component of `Φ : V → M × N` along the fibre through `w`,
-as a linear map from that fibre to the tangent space of `N`. -/
-def fiberwiseDeriv (Φ : TotalSpace F V → M × N) (w : TotalSpace F V) :
-    V w.proj →L[ℝ] TangentSpace I' (Φ w).2 :=
-  (ContinuousLinearMap.snd ℝ E E') ∘L
-    (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w : E × F →L[ℝ] E × E') ∘L
-      (ContinuousLinearMap.inr ℝ E F) ∘L
-        (trivializationAt F V w.proj).continuousLinearMapAt ℝ w.proj
-
-variable {I I'}
-
-/-- The fibre derivative of `Φ` in the direction `b` is the second component of the image under `dΦ`
-of the velocity of the line `r ↦ w + r • b` in the fibre. -/
-theorem fiberwiseDeriv_apply (Φ : TotalSpace F V → M × N) (w : TotalSpace F V) (b : V w.proj) :
-    fiberwiseDeriv I I' Φ w b =
-      (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w
-        (mfderiv 𝓘(ℝ) (I.prod 𝓘(ℝ, F))
-          (fun r : ℝ ↦ TotalSpace.mk' F w.proj (w.snd + r • b)) 0 (1 : ℝ)) : E × E').2 := by
-  rw [mfderiv_totalSpaceMk_add_smul_apply_one]
-  -- Tangent spaces of products are the model products `E × F` and `E × E'` by definition, so both
-  -- sides are the second component of `dΦ_w (0, b)`, for `b` read in the trivialization.
-  rfl
-
-omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- A map `Φ` from the total space to `M × N` which is differentiable at `w` and covers the identity
-of `M` near `w` keeps the components of tangent vectors along `M`: `(dΦ_w ζ).1 = ζ.1`. -/
-theorem fst_mfderiv_apply_of_proj_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
-    (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w)
-    (hproj : ∀ᶠ z in 𝓝 w, (Φ z).1 = z.proj) (ζ : TangentSpace (I.prod 𝓘(ℝ, F)) w) :
-    (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w ζ : E × E').1 = (ζ : E × F).1 := by
-  have h := TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp (Φ := Prod.fst) (Ψ := Φ)
-    (κ := TotalSpace.proj) hproj mdifferentiableAt_fst hΦ ζ
-  rw [mfderiv_fst, Bundle.mfderiv_proj_apply] at h
-  -- `ContinuousLinearMap.fst` on the tangent space of `M × N` is the first component in the model
-  -- product `E × E'`, which is that tangent space by definition.
-  exact h
-
-end TauCeti.Manifold
 
 namespace CovariantDerivative
 
@@ -287,6 +242,7 @@ theorem fiberwiseDeriv_fiberwiseChartVertical (hn : n ≠ 0)
     exact Prod.ext h₁.symm rfl
   -- `fiberwiseDeriv` applies `dΦ_w` to the pair in `hv`, a vector of `E × F`, which is the tangent
   -- space of the total space at `w` by definition.
+  rw [fiberwiseDeriv_apply, mfderiv_totalSpaceMk_add_smul_apply_one]
   exact (congrArg (fun z : E × F ↦ (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w z : E × E').2)
     hv).trans (congrArg Prod.snd hζ)
 
@@ -371,59 +327,6 @@ theorem contMDiffOn_fiberwiseChartHorizontal (hproj : ∀ z ∈ Φ.source, (Φ z
     (a := s) (b := fun _ ↦ 0) (hs w₀)
     ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I' : N → Type _) _).comp w₀
       (contMDiffAt_snd.comp w₀ hΦ))
-
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-  [T2Space M] [ContMDiffVectorBundle ∞ F V I] [IsManifold I' ∞ N] in
-/-- The fibre derivative as the velocity at `0` of the curve `r ↦ (Φ (w + r • b)).2`. -/
-private theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
-    (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w) (b : V w.proj) :
-    (⟨(Φ w).2, fiberwiseDeriv I I' Φ w b⟩ : TangentBundle I' N) =
-      ⟨(Φ (TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b))).2,
-        mfderiv 𝓘(ℝ) I' (fun r : ℝ ↦ (Φ (TotalSpace.mk' F w.proj (w.snd + r • b))).2) 0
-          (1 : ℝ)⟩ := by
-  have h0 : TotalSpace.mk' F w.proj (w.snd + (0 : ℝ) • b) = w := by simp
-  have hd := mfderiv_comp_apply_of_eq (x := (0 : ℝ)) (g := fun z ↦ (Φ z).2)
-    (mdifferentiableAt_snd.comp w hΦ) (hasMFDerivAt_totalSpaceMk_add_smul (IB := I) (F := F)
-      w.proj w.snd b).mdifferentiableAt h0 (1 : ℝ)
-  refine Bundle.TotalSpace.ext (congrArg (fun z ↦ (Φ z).2) h0.symm) (heq_of_eq ?_)
-  -- The tangent spaces of `N` at the two base points are both `E'` by definition.
-  exact (fiberwiseDeriv_apply Φ w b).trans ((hΦ.mfderiv_snd_apply _).symm.trans hd.symm)
-
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [FiniteDimensional ℝ E] [T2Space M] in
-/-- The fibre derivative of a map `Φ : V → M × N` which is smooth at `w₀` sends a field
-`b w ∈ V_{π w}` which is smooth in `w` to a smooth vector field along `(Φ ·).2`. -/
-theorem _root_.TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply {Φ : TotalSpace F V → M × N}
-    {w₀ : TotalSpace F V} (hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod I') ∞ Φ w₀)
-    {b : Π w : TotalSpace F V, V w.proj}
-    (hb : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
-      (fun w ↦ TotalSpace.mk' F w.proj (b w)) w₀) :
-    ContMDiffAt (I.prod 𝓘(ℝ, F)) I'.tangent ∞ (fun w : TotalSpace F V ↦
-      (⟨(Φ w).2, fiberwiseDeriv I I' Φ w (b w)⟩ : TangentBundle I' N)) w₀ := by
-  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
-  have : IsManifold (I.prod 𝓘(ℝ, F)) 1 (TotalSpace F V) :=
-    Bundle.TotalSpace.isManifold (IB := I) F V
-  -- The translates `w + r • b w`, jointly smooth in `r` and `w`.
-  have hc : ContMDiffAt (𝓘(ℝ).prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) ∞
-      (fun q : ℝ × TotalSpace F V ↦ TotalSpace.mk' F q.2.proj (q.2.snd + q.1 • b q.2))
-      (0, w₀) := by
-    have hid : ContMDiffAt (𝓘(ℝ).prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) ∞
-        (fun q : ℝ × TotalSpace F V ↦ TotalSpace.mk' F (E := V) q.2.proj q.2.snd) (0, w₀) :=
-      contMDiffAt_snd
-    exact hid.add_sectionAlong
-      (contMDiffAt_fst.smul_totalSpace (hb.comp ((0 : ℝ), w₀) contMDiffAt_snd))
-  -- The fibre derivative is the variation field at `0` of their images under `(Φ ·).2`.
-  let f (r : ℝ) (w : TotalSpace F V) : N := (Φ (TotalSpace.mk' F w.proj (w.snd + r • b w))).2
-  have hf : ContMDiffAt (𝓘(ℝ).prod (I.prod 𝓘(ℝ, F))) I' ∞ (Function.uncurry f) (0, w₀) :=
-    contMDiffAt_snd.comp ((0 : ℝ), w₀) (ContMDiffAt.comp_of_eq hΦ hc (by simp))
-  -- `Φ` is differentiable near `w₀`, where the variation field is the fibre derivative.
-  have : IsManifold (I.prod I') 1 (M × N) := .of_le (n := ∞) (by simp)
-  have hΦ₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hΦ.of_le (by simp))
-  refine (TauCeti.contMDiffAt_familyVariationField (m := ∞) hf (by simp)).congr_of_eventuallyEq ?_
-  filter_upwards [hΦ₁] with w hw
-  rw [TauCeti.familyVariationField_apply, curveVelocity_apply]
-  exact mk_fiberwiseDeriv_eq (hw.mdifferentiableAt (by simp)) (b w)
 
 /-- The vertical part of a smooth connection in a smooth fibrewise chart sends a smooth vector field
 along `(Φ ·).2` to a field `P_w (b w) ∈ V_{π w}` which is smooth in `w`. -/
