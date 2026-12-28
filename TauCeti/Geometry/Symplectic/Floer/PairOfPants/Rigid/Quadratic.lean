@@ -38,6 +38,8 @@ the one above when it is read on `S`. No bound on `J` or `K` outside `B` is need
 
 ## Main results
 
+* `TauCeti.SymplecticForm.exists_pos_forall_notMem_truncation_norm_floerLinearization_le`: the
+  quadratic estimate on the ends, uniform over the solutions for all data with these ends.
 * `TauCeti.SymplecticForm.exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le`: the
   quadratic estimate.
 
@@ -114,26 +116,31 @@ private theorem floerLinearization_comp_positiveEndChart_eq_sub {r : Puncture}
       (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
       (by simp only [hKz]) (by simp only [hKz]), hJζ] at hD
 
-/-- **The quadratic estimate on an end.** Beyond the heights `T₀` and `2` of the end `r`, and for
-the angular coordinate in `[0, 1]`, the error of the linearized operator at a solution `v` with
-bounded derivative in the cylindrical metric is quadratic, uniformly along the end and over all
-solutions `w`, whatever their energy and actions. This is
+/-- **The quadratic estimate on an end.** Let `(K_c, J_c)` be data indexed by a set of `c`, with the
+same end `r`: beyond `T₀` every `K_c` is equal to `H_r(t) dt` there, and the structures `J_c(z, x)`
+read in the positive end chart `φ'_r` are `J_r(t, x)`. Beyond the heights `T₀` and `2` of the end
+`r`, and for the angular coordinate in `[0, 1]`, the error of the linearized operator at a solution
+`v` for `(K_{c₀}, J_{c₀})` with bounded derivative in the cylindrical metric is quadratic, uniformly
+along the end and over all solutions `w` for all the data `(K_c, J_c)`, whatever their energy and
+actions. This is
 `TauCeti.SymplecticForm.exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero`
 for the end chart. -/
-private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r : Puncture}
+private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {Q : Type*}
+    {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V} {r : Puncture}
     {Je : ℝ → V → AlmostComplexStructure V}
-    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hKH : ∀ c w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K c w x = H r (r.endCoord w).im x • r.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ContDiff ℝ 3 (uncurry (H r))) (hB : IsCompact B)
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2)
+    (hJeq : ∀ c, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (positiveEndChart r ζ) = Je ζ.2)
     (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a) {C : ℝ}
+    {E : ℝ} {a : Puncture → ℝ} {c₀ : Q} {v : ℝ × ℝ → V}
+    (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E a) {C : ℝ}
     (hC : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z‖ ≤ C) :
-    ∃ δ > 0, ∃ A ≥ 0, ∀ E' b, ∀ w ∈ ω.floerPairsOfPants K J H B E' b, ∀ ζ : ℝ × ℝ,
-      max T₀ 2 ≤ ζ.1 → ζ.2 ∈ Icc 0 1 → ‖(w - v) (positiveEndChart r ζ)‖ ≤ δ →
-        ‖ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v (w - v)
+    ∃ δ > 0, ∃ A ≥ 0, ∀ c E' b, ∀ w ∈ ω.floerPairsOfPants (K c) (J c) H B E' b,
+      ∀ ζ : ℝ × ℝ, max T₀ 2 ≤ ζ.1 → ζ.2 ∈ Icc 0 1 → ‖(w - v) (positiveEndChart r ζ)‖ ≤ δ →
+        ‖ω.floerLinearization (fun z y ↦ (J c₀ z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v (w - v)
           (positiveEndChart r ζ)‖ ≤ A * ‖(w - v) (positiveEndChart r ζ)‖ *
             ‖jet cylindricalWeight (w - v) (positiveEndChart r ζ)‖ := by
   have hHt (t : ℝ) : ContDiff ℝ 2 (H r t) :=
@@ -141,26 +148,80 @@ private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r
   obtain ⟨δ, hδ, A, hA, h⟩ :=
     ω.exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero hB hJe
       (contDiff_uncurry_positiveEndHamiltonian hHs) C (5 * Real.pi)
-  refine ⟨δ, hδ, A, hA, fun E' b w hw ζ hζ hζt hξ ↦ ?_⟩
+  refine ⟨δ, hδ, A, hA, fun c E' b w hw ζ hζ hζt hξ ↦ ?_⟩
   have hζ₂ : 0 < ζ.1 := two_pos.trans_le ((le_max_right _ _).trans hζ)
   have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ₂
-  have hd {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants K J H B E a) :
+  have hd {c} {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants (K c) (J c) H B E a) :
       DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    ((contDiffOn_one_of_mem_floerPairsOfPants hf).contDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero
+    differentiableAt_of_mem_floerPairsOfPants hf hz
   -- Read in the end chart, the maps solve the Floer equation of the end datum.
-  have hF {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants K J H B E a) :=
+  have hF {c} {f : ℝ × ℝ → V} {E a} (hf : f ∈ ω.floerPairsOfPants (K c) (J c) H B E a) :=
     (ω.floerOperator_eq_zero_iff (fun ζ ↦ Je ζ.2) _ _ _ ζ).2
-      (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants hKH (hH r)
-        (fun t ↦ (hHt t).differentiable (by norm_num)) hJeq hf ((le_max_left _ _).trans hζ) hζ₂)
+      (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH c)
+        (hH r) (fun t ↦ (hHt t).differentiable (by norm_num)) (hJeq c) hf
+          ((le_max_left _ _).trans hζ) hζ₂)
   have h1 := one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ
   have h2 := positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi r hζ₂.le
   have h := fun D ↦ h (positiveEndBandChart r) (ρ := cylindricalWeight) (v := v) (w := w) (D := D)
     hζt h1 h2
   rw [positiveEndBandChart_chart] at h
   exact h _ (hd hv) (hd hw) (mapsTo_of_mem_floerPairsOfPants hv hz) (hC _ hz) hξ (hF hv) (hF hw)
-    (floerLinearization_comp_positiveEndChart_eq_sub hKH hH hHt hJeq hζ (hd hv)
-      ((hd hw).sub (hd hv)) (isComplexLinearMap_of_mem_floerPairsOfPants hv hz))
+    (floerLinearization_comp_positiveEndChart_eq_sub (hKH c₀) hH hHt (hJeq c₀) hζ
+      (hd hv) ((hd hw).sub (hd hv)) (isComplexLinearMap_of_mem_floerPairsOfPants hv hz))
+
+/-- **The quadratic estimate on the ends.** Let `(K_c, J_c)` be data indexed by a set of `c`, with
+the same ends: beyond `T₀` every `K_c` is equal to `H_q(t) dt` on each end `q`, for `1`-periodic
+Hamiltonians `H_q`, and the structures `J_c(z, x)` read in the positive end chart `φ'_r` of every
+end are `J_r(t, x)`. Let `v` be a Floer pair of pants for `(K_{c₀}, J_{c₀})` in the compact set `B`
+whose derivative is bounded by `C` in the cylindrical metric, with the perturbation `C³` and `J`
+of class `C²` at `c₀`.
+
+Then there are `δ > 0` and `A` such that for every `c`, every Floer pair of pants `w` for
+`(K_c, J_c)` in `B`, of any energy and with any actions at the ends, and every `z ∈ S` off the
+compact core of heights at most `max T₀ 2`, one has
+`‖D_v ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` if `‖ξ(z)‖ ≤ δ`, where `ξ = w - v`. -/
+theorem exists_pos_forall_notMem_truncation_norm_floerLinearization_le {Q : Type*}
+    {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ c q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K c w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJeq : ∀ c r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (positiveEndChart r ζ) = Je r ζ.2) {c₀ : Q}
+    (hKs : ContDiffOn ℝ 3 (uncurry fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ 3 (uncurry fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J c₀ p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V}
+    (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E a) {C : ℝ}
+    (hC : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z‖ ≤ C) :
+    ∃ δ > 0, ∃ A, ∀ c E' b, ∀ w ∈ ω.floerPairsOfPants (K c) (J c) H B E' b,
+      ∀ z ∈ thricePuncturedSphereReal,
+        z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2) → ‖(w - v) z‖ ≤ δ →
+          ‖ω.floerLinearization (fun z y ↦ (J c₀ z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v (w - v) z‖ ≤
+              A * ‖(w - v) z‖ * ‖jet cylindricalWeight (w - v) z‖ := by
+  choose δ hδ A _ h using fun r ↦ exists_pos_forall_positiveEndChart_norm_floerLinearization_le
+    (c₀ := c₀) (fun c ↦ hKH c r) hH
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH c₀ r) (hH r) hKs hKt) hB
+    (fun c ↦ hJeq c r)
+    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ (hJeq c₀ r)) hv hC
+  obtain ⟨A₁, hA₁⟩ := (finite_range A).bddAbove
+  have : Nonempty Puncture := ⟨inf⟩
+  obtain ⟨r₀, hr₀⟩ := Finite.exists_min δ
+  refine ⟨δ r₀, hδ r₀, A₁, fun c E' b w hw z hz hzT hξ ↦ ?_⟩
+  -- Off the core, `z` is read in an end chart.
+  obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+  have hzζ : positiveEndChart r (endBandCoord r z) = z :=
+    positiveEndChart_endBandCoord r (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
+  have hend := h r c E' b w hw (endBandCoord r z) (by rw [endBandCoord_apply]; exact hr.le)
+    (Ico_subset_Icc_self (endBandCoord_mem r z).2)
+  rw [hzζ] at hend
+  refine (hend (hξ.trans (hr₀ r))).trans ?_
+  gcongr
+  exact hA₁ ⟨r, rfl⟩
 
 /-- **The quadratic estimate for Floer pairs of pants.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on each end `q`, for `1`-periodic Hamiltonians `H_q`, let the perturbation be `C³` and `J(z, x)` be
@@ -199,27 +260,17 @@ theorem exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le
   obtain ⟨δ₀, hδ₀, A₀, -, h₀⟩ := exists_pos_forall_mem_norm_floerLinearization_le_mul_norm_jet
     isWeight_cylindricalWeight (isCompact_preimage_truncation (max T₀ 2)) hcore hJ hKs hKt
     (contDiffOn_one_of_mem_floerPairsOfPants hv) fun z hz ↦ hF hv z (hcore hz)
-  choose δ hδ A _ h using fun r ↦ exists_pos_forall_positiveEndChart_norm_floerLinearization_le
-    (hKH r) hH (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) hKs hKt) hB
-    (hJeq r) (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ (hJeq r)) hv hC
-  obtain ⟨A₁, hA₁⟩ := (finite_range A).bddAbove
-  have : Nonempty Puncture := ⟨inf⟩
-  obtain ⟨r₀, hr₀⟩ := Finite.exists_min δ
-  refine ⟨min δ₀ (δ r₀), lt_min hδ₀ (hδ r₀), max A₀ A₁, fun E' b w hw z hz hξ ↦ ?_⟩
+  obtain ⟨δ₁, hδ₁, A₁, h₁⟩ := exists_pos_forall_notMem_truncation_norm_floerLinearization_le
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (c₀ := ()) (fun _ ↦ hKH) hH hB (fun _ ↦ hJeq) hKs hKt
+    hJ hv hC
+  refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, max A₀ A₁, fun E' b w hw z hz hξ ↦ ?_⟩
   by_cases hzT : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)
   · refine (h₀ w (contDiffOn_one_of_mem_floerPairsOfPants hw) (fun z hz ↦ hF hw z (hcore hz)) z
       hzT (hξ.trans (min_le_left _ _))).trans ?_
     gcongr
     exact le_max_left _ _
-  -- Off the core, `z` is read in an end chart.
-  obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
-  have hzζ : positiveEndChart r (endBandCoord r z) = z :=
-    positiveEndChart_endBandCoord r (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
-  have hend := h r E' b w hw (endBandCoord r z) (by rw [endBandCoord_apply]; exact hr.le)
-    (Ico_subset_Icc_self (endBandCoord_mem r z).2)
-  rw [hzζ] at hend
-  refine (hend (hξ.trans ((min_le_right _ _).trans (hr₀ r)))).trans ?_
-  gcongr
-  exact (hA₁ ⟨r, rfl⟩).trans (le_max_right _ _)
+  · refine (h₁ () E' b w hw z hz hzT (hξ.trans (min_le_right _ _))).trans ?_
+    gcongr
+    exact le_max_right _ _
 
 end TauCeti.SymplecticForm

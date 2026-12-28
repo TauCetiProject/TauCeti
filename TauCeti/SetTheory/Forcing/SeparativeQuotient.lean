@@ -33,17 +33,17 @@ the quotient map is an order isomorphism.
 
 Filters of conditions correspond to filters of the quotient, but only up to explicit dense tests.
 A filter `G` of `P` generates the filter of classes lying above the class of a member of `G`. To
-recover `G` from it, `G` has to meet, for every condition `q`, the *single test* of the conditions
-that strengthen `q` or are incompatible with `q`: if `p < q` are the only conditions, both have
-the same class, and the filter `{q}` generates the filter containing the class of `p`. In the other
-direction, the conditions whose class lies in a filter `H` of the quotient form a filter as soon as
-`H` contains, for all conditions `p` and `q`, the class of a member of the *pair test* of `p` and
-`q`, the conditions that strengthen both or are incompatible with one of them. This test is needed:
-if the only conditions are two incomparable conditions `p` and `q` and two incompatible conditions
-`r₀` and `r₁` below both, then `p` and `q` have the same class, and the filter of the quotient
-consisting of this class alone has the preimage `{p, q}`, which is not directed. Both kinds of
-tests are dense, so filters meeting every dense set of `P` correspond exactly to filters meeting
-every dense set of the quotient.
+recover `G` from it, it suffices that `G` meets, for every condition `q`, the *single test* of the
+conditions that strengthen `q` or are incompatible with `q`. Some such hypothesis is needed: if
+`p < q` are the only conditions, both have the same class, and the filter `{q}` generates the filter
+containing the class of `p`. In the other direction, the conditions whose class lies in a filter `H`
+of the quotient form a filter as soon as `H` contains, for all conditions `p` and `q`, the class of
+a member of the *pair test* of `p` and `q`, the conditions that strengthen both or are incompatible
+with one of them. Some such hypothesis is needed here as well: if the only conditions are two
+incomparable conditions `p` and `q` and two incompatible conditions `r₀` and `r₁` below both, then
+`p` and `q` have the same class, and the filter of the quotient consisting of this class alone has
+the preimage `{p, q}`, which is not directed. Both kinds of tests are dense, so filters meeting
+every dense set of `P` correspond exactly to filters meeting every dense set of the quotient.
 
 ## Main declarations
 
@@ -402,8 +402,8 @@ isomorphism from the filters of conditions meeting, for every condition `q`, the
 conditions that strengthen `q` or are incompatible with `q`, onto the filters of the separative
 quotient containing, for all conditions `p` and `q`, the class of a member of their pair test. The
 inverse is `TauCeti.Forcing.SeparativeQuotient.preimageFilter`. Every filter meeting every dense
-set of conditions belongs to the domain, and both kinds of tests are needed for the correspondence
-to be invertible. -/
+set of conditions belongs to the domain. Without a hypothesis of this kind on either side the
+correspondence is not invertible in general. -/
 def generatedFilterOrderIso :
     {G : PFilter P // ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q} ≃o
       {F : PFilter (SeparativeQuotient P) // ∀ p q, ∃ r, mk r ∈ F ∧

@@ -73,6 +73,8 @@ inequality of arithmetic and geometric means.
 ## Main statements
 
 * `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow`: the weighted geometric mean is superadditive.
+* `Real.rpow_mul_rpow_add_le`: its case of two weights, Hölder's inequality for two terms
+  `a₁ ^ α b₁ ^ β + a₂ ^ α b₂ ^ β ≤ (a₁ + a₂) ^ α (b₁ + b₂) ^ β`, `α + β = 1`.
 * `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
   `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
@@ -179,6 +181,16 @@ theorem prod_rpow_add_prod_rpow_le_prod_add_rpow {ι : Type*} (s : Finset ι) {w
     _ ≤ ∑ i ∈ s, w i := Finset.sum_le_sum fun i hi =>
         mul_le_of_le_one_right (hw i hi) (div_self_le_one _)
     _ = 1 := hw'
+
+/-- **Hölder's inequality for two terms.** For nonnegative `a₁, a₂, b₁, b₂` and nonnegative
+exponents with `α + β = 1`, `a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β`.
+This is `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow` for two weights. -/
+theorem rpow_mul_rpow_add_le {a₁ a₂ b₁ b₂ α β : ℝ} (ha₁ : 0 ≤ a₁) (ha₂ : 0 ≤ a₂)
+    (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαβ : α + β = 1) :
+    a₁ ^ α * b₁ ^ β + a₂ ^ α * b₂ ^ β ≤ (a₁ + a₂) ^ α * (b₁ + b₂) ^ β := by
+  simpa using prod_rpow_add_prod_rpow_le_prod_add_rpow Finset.univ (w := ![α, β])
+    (a := ![a₁, b₁]) (b := ![a₂, b₂]) (by simp [Fin.forall_fin_two, hα, hβ]) (by simpa using hαβ)
+    (by simp [Fin.forall_fin_two, ha₁, hb₁]) (by simp [Fin.forall_fin_two, ha₂, hb₂])
 
 /-- The geometric mean `(∏ i, μ i) ^ (1 / n)`, `n = card ι ≥ 1`, is positively homogeneous:
 `(∏ i, t * μ i) ^ (1 / n) = t * (∏ i, μ i) ^ (1 / n)` for `t ≥ 0` and `μ ≥ 0`. -/

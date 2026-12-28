@@ -17,12 +17,17 @@ Let `k : ℕ → ℕ` satisfy `k n / n → a`. If `a ≤ 1`, the truncated diffe
 for a proportion `k i / m i → a < 1` of natural numbers `m i` that are eventually nonzero, along any
 filter.
 
+Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x i → c` with
+`x i ≥ 0`, then `(m i - k i) * x i` is eventually at most `d`, for every `d > c`.
+
 ## Main results
 
 * `Filter.Tendsto.eventually_lt_of_natCast_div`: if `k i / m i → a` with `a < 1`, and `m i ≠ 0`
   eventually, then eventually `k i < m i`.
 * `Filter.Tendsto.natCast_sub_div`: `(n - k n) / n → 1 - a`, if `a ≤ 1`.
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
+* `Filter.Tendsto.eventually_natCast_sub_mul_le`: if `m i * x i → c < d` and `x i ≥ 0` eventually,
+  then eventually `(m i - k i) * x i ≤ d`.
 -/
 
 public section
@@ -39,6 +44,17 @@ theorem eventually_lt_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearO
     (hm : ∀ᶠ i in l, m i ≠ 0) : ∀ᶠ i in l, k i < m i := by
   filter_upwards [hk.eventually_lt_const ha, hm] with i hi hi0
   rwa [div_lt_one (Nat.cast_pos.2 (Nat.pos_of_ne_zero hi0)), Nat.cast_lt] at hi
+
+/-- If `m i * x i → c` with `c < d`, for natural numbers `m i` and `x i ≥ 0` eventually, then
+eventually `(m i - k i) * x i ≤ d`, where `m i - k i` is the truncated difference of natural
+numbers. -/
+theorem eventually_natCast_sub_mul_le {ι 𝕜 : Type*} [Semiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIciTopology 𝕜] {l : Filter ι}
+    {m : ι → ℕ} {x : ι → 𝕜} {c d : 𝕜} (h : Tendsto (fun i ↦ (m i : 𝕜) * x i) l (𝓝 c))
+    (hcd : c < d) (hx : ∀ᶠ i in l, 0 ≤ x i) (k : ι → ℕ) :
+    ∀ᶠ i in l, ((m i - k i : ℕ) : 𝕜) * x i ≤ d := by
+  filter_upwards [h.eventually_le_const hcd, hx] with i hi hxi
+  exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Nat.sub_le _ _)) hxi).trans hi
 
 variable {k : ℕ → ℕ} {a : ℝ}
 
