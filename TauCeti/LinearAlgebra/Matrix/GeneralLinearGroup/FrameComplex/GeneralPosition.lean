@@ -26,8 +26,8 @@ vector prepending to each of them (`TauCeti.HasGeneralPositionVector`), this com
 every degree (`TauCeti.generalPositionSystem_chainComplex_exactAt`). This is the case over a
 commutative ring with finitely many maximal ideals and infinite residue fields, for instance an
 infinite field, and over every ring if `n ≤ 1`. The terms in degrees `n + 1` and `n + 2` then give
-generators and, if the ring is nontrivial, relations for the homology of the complex of frames in
-degree `n`.
+generators and, if the ring satisfies the rank condition (`RankCondition`), for instance if it is
+commutative and nontrivial, relations for the homology of the complex of frames in degree `n`.
 
 Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 

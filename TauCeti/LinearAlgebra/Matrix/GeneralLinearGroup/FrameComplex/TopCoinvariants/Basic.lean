@@ -13,18 +13,20 @@ import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 /-!
 # The coinvariants of the top homology of the complex of frames
 
-Let `R` be a commutative ring. If `R` is nontrivial, the augmented complex of unimodular frames of
-`Rⁿ`, with `GL_n(R)` acting, ends in degree `n`, and if `R` is semilocal, the complex is exact in
-degrees `< n` (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`). This file studies the homology in
-degree `n`, the top homology `TauCeti.topFrameHomology k R n`, and its coinvariants
+If a ring `R` satisfies the rank condition (`RankCondition`), for instance if it is commutative and
+nontrivial, the augmented complex of unimodular frames of `Rⁿ`, with `GL_n(R)` acting, ends in
+degree `n`, and if `R` is semilocal, the complex is exact in degrees `< n`
+(`TauCeti.frameSystem_chainComplex_exactAt_of_lt`). This file studies the homology in degree `n`,
+the top homology `TauCeti.topFrameHomology k R n`, and its coinvariants
 `TauCeti.topFrameCoinvariants k R n`, for which Suslin writes `Sₙ(R)` when `k = ℤ`. When `k` and
 `R` lie in the same universe, Mathlib's `groupHomology.H0Iso` identifies the coinvariants with the
-zeroth homology `H₀(GL_n(R), -)`. These two objects and their generation by tuples in general
-position (`TauCeti.topFrameBoundary_surjective`) are stated over an arbitrary ring.
+zeroth homology `H₀(GL_n(R), -)`. These two objects and the generation of the top homology by tuples
+in general position (`TauCeti.topFrameBoundary_surjective`) are stated over an arbitrary ring, and
+the description of the top homology by cycles over rings satisfying the rank condition.
 
-The faces of an `(n + 1)`-tuple in general position are frames, and their alternating sum is a cycle
-of the complex of frames. The class `⟨a₁, …, aₙ⟩`, `TauCeti.topFrameClass k a`, is that of the
-cycle of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. The classes satisfy Suslin's exchange relation
+From here on let `R` be commutative. The faces of an `(n + 1)`-tuple in general position are frames,
+and their alternating sum is a cycle of the complex of frames. The class `⟨a₁, …, aₙ⟩`,
+`TauCeti.topFrameClass k a`, is that of the cycle of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. The classes satisfy Suslin's exchange relation
 
 `⟨l₁ a₁, …, lₙ aₙ⟩ - ⟨a₁, …, aₙ⟩ = ∑ᵢ (-1) ^ (n + i) ⟨a₁ (l₁ - lᵢ), …, aₙ (lₙ - lᵢ), lᵢ⟩`,
 
@@ -40,8 +42,8 @@ right exact.
 
 * `TauCeti.topFrameHomology k R n`: the degree-`n` homology of the complex of frames of `Rⁿ`, as a
   representation of `GL_n(R)`.
-* `TauCeti.topFrameHomologyι k R n`: the inclusion of the top homology in the chains, for nontrivial
-  `R`.
+* `TauCeti.topFrameHomologyι k R n`: the inclusion of the top homology in the chains, for `R`
+  satisfying the rank condition.
 * `TauCeti.topFrameBoundary k R n`: the map sending an `(n + 1)`-tuple in general position to the
   class of the alternating sum of its faces.
 * `TauCeti.topFrameCoinvariants k R n`: the coinvariants of the top homology.
@@ -56,15 +58,16 @@ right exact.
 ## Main results
 
 * `TauCeti.topFrameClass_mul_sub_topFrameClass`: the exchange relation, over every commutative ring.
-* `TauCeti.homologyπ_comp_topFrameHomologyι`: for nontrivial `R`, `TauCeti.topFrameHomologyι` sends
-  the class of a cycle to the cycle.
-* `TauCeti.topFrameHomologyι_topFrameBoundary_single`: for nontrivial `R`, the class of a tuple in
-  general position is that of the alternating sum of its faces.
-* `TauCeti.exact_topFrameHomologyι_d`: for nontrivial `R` and `n ≠ 0`, the top homology is the group
-  of cycles; for `n = 0` it consists of all chains (`TauCeti.isIso_topFrameHomologyι_zero`).
+* `TauCeti.homologyπ_comp_topFrameHomologyι`: `TauCeti.topFrameHomologyι` sends the class of a cycle
+  to the cycle.
+* `TauCeti.topFrameHomologyι_topFrameBoundary_single`: for `R` satisfying the rank condition, the
+  class of a tuple in general position is that of the alternating sum of its faces.
+* `TauCeti.exact_topFrameHomologyι_d`: for `R` satisfying the rank condition and `n ≠ 0`, the top
+  homology is the group of cycles; for `n = 0` it consists of all chains
+  (`TauCeti.isIso_topFrameHomologyι_zero`).
 * `TauCeti.topFrameBoundary_surjective`, `TauCeti.exact_d_topFrameBoundary`: the presentation of the
   top homology by tuples in general position, if these have common extensions and, for the
-  relations, `R` is nontrivial.
+  relations, `R` satisfies the rank condition.
 * `TauCeti.span_range_topFrameClass`: if tuples in general position have common extensions, the
   classes `⟨a⟩` generate the coinvariants, so that linear maps
   (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
@@ -148,19 +151,20 @@ end Homology
 
 section Cycles
 
-variable (k : Type w) [Ring k] (R : Type u) [CommRing R] (n : ℕ)
+variable (k : Type w) [Ring k] (R : Type u) [Ring R] [RankCondition R] (n : ℕ)
 
-/-- Over a nontrivial commutative ring there are no frames of `Rⁿ` with `n + 1` columns, so the top
-homology of the complex of frames consists of cycles. -/
-private instance isIso_homologyπ [Nontrivial R] :
+/-- Over a ring satisfying the rank condition there are no frames of `Rⁿ` with `n + 1` columns, so
+the top homology of the complex of frames consists of cycles. -/
+private instance isIso_homologyπ :
     IsIso (((frameSystem R (Fin n)).chainComplex k).homologyπ n) :=
   HomologicalComplex.isIso_homologyπ _ (n + 1) n (by simp)
     ((isZero_frameSystem_chainComplex_X_of_card_lt k (by simp)).eq_of_src _ _)
 
-/-- For a nontrivial ring `R`, the inclusion of the top homology, a group of cycles, in the chains
-on the `n`-tuples of vectors of `Rⁿ` in general position, which are the frames with `n` columns
+/-- For a ring `R` satisfying the rank condition, for instance a nontrivial commutative ring, the
+inclusion of the top homology, a group of cycles, in the chains on the `n`-tuples of vectors of `Rⁿ`
+in general position, which are the frames with `n` columns
 (`TauCeti.generalPositionSystem_carrier_eq_frameSystem_carrier_of_le`). -/
-def topFrameHomologyι [Nontrivial R] : topFrameHomology k R n ⟶
+def topFrameHomologyι : topFrameHomology k R n ⟶
     Rep.ofMulAction k (GL (Fin n) R) ((generalPositionSystem R (Fin n)).carrier n) :=
   inv (((frameSystem R (Fin n)).chainComplex k).homologyπ n) ≫
     HomologicalComplex.cyclesMap (ColumnSystem.chainComplexInclusion k
@@ -171,7 +175,7 @@ def topFrameHomologyι [Nontrivial R] : topFrameHomology k R n ⟶
 /-- The map `TauCeti.topFrameHomologyι` sends the class of a cycle of the complex of frames to this
 cycle, its frames regarded as tuples in general position. -/
 @[reassoc (attr := simp)]
-theorem homologyπ_comp_topFrameHomologyι [Nontrivial R] :
+theorem homologyπ_comp_topFrameHomologyι :
     ((frameSystem R (Fin n)).chainComplex k).homologyπ n ≫ topFrameHomologyι k R n =
       ((frameSystem R (Fin n)).chainComplex k).iCycles n ≫
         ((frameSystem R (Fin n)).chainComplexXIso k n).hom ≫
@@ -179,19 +183,19 @@ theorem homologyπ_comp_topFrameHomologyι [Nontrivial R] :
             (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n := by
   simp [topFrameHomologyι]
 
-instance mono_topFrameHomologyι [Nontrivial R] : Mono (topFrameHomologyι k R n) := by
+instance mono_topFrameHomologyι : Mono (topFrameHomologyι k R n) := by
   rw [topFrameHomologyι]
   infer_instance
 
 /-- For `n = 0` every chain is a cycle, so the top homology consists of all chains. -/
-instance isIso_topFrameHomologyι_zero [Nontrivial R] : IsIso (topFrameHomologyι k R 0) := by
+instance isIso_topFrameHomologyι_zero : IsIso (topFrameHomologyι k R 0) := by
   rw [topFrameHomologyι]
   infer_instance
 
 /-- The top homology consists of cycles; see `TauCeti.exact_topFrameHomologyι_d` for the
 converse. -/
 @[reassoc (attr := simp)]
-theorem topFrameHomologyι_comp_d [Nontrivial R] :
+theorem topFrameHomologyι_comp_d :
     topFrameHomologyι k R (n + 1) ≫ (generalPositionSystem R (Fin (n + 1))).d k n = 0 := by
   have h := ((generalPositionSystem R (Fin (n + 1))).chainComplex k).iCycles_d (n + 1) n
   rw [ColumnSystem.chainComplex_d, ← Category.assoc, ← Category.assoc,
@@ -201,7 +205,7 @@ theorem topFrameHomologyι_comp_d [Nontrivial R] :
 
 /-- The image of the top homology of the complex of frames of `Rⁿ⁺¹` in the chains is the group of
 all cycles. -/
-theorem exact_topFrameHomologyι_d [Nontrivial R] : Function.Exact
+theorem exact_topFrameHomologyι_d : Function.Exact
     (topFrameHomologyι k R (n + 1)).hom ((generalPositionSystem R (Fin (n + 1))).d k n).hom := by
   let D := generalPositionSystem R (Fin (n + 1))
   let K := D.chainComplex k
@@ -224,7 +228,7 @@ theorem exact_topFrameHomologyι_d [Nontrivial R] : Function.Exact
 
 /-- The cycle attached to an `(n + 1)`-tuple in general position is its boundary. -/
 @[reassoc (attr := simp)]
-theorem topFrameBoundary_comp_topFrameHomologyι [Nontrivial R] :
+theorem topFrameBoundary_comp_topFrameHomologyι :
     topFrameBoundary k R n ≫ topFrameHomologyι k R n =
       (generalPositionSystem R (Fin n)).d k n := by
   simp only [topFrameBoundary, topFrameHomologyι, Category.assoc, IsIso.hom_inv_id_assoc,
@@ -235,7 +239,7 @@ variable {R n} in
 /-- The class attached to an `(n + 1)`-tuple `A` in general position is that of the alternating sum
 of its faces. -/
 @[simp]
-theorem topFrameHomologyι_topFrameBoundary_single [Nontrivial R]
+theorem topFrameHomologyι_topFrameBoundary_single
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
     (dsimp% only ((topFrameHomologyι k R n).hom
       ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)))) =
@@ -244,11 +248,11 @@ theorem topFrameHomologyι_topFrameBoundary_single [Nontrivial R]
   rw [← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp,
     topFrameBoundary_comp_topFrameHomologyι, ColumnSystem.d_hom_single]
 
-/-- If `R` is nontrivial and tuples in general position have common extensions
+/-- If `R` satisfies the rank condition and tuples in general position have common extensions
 (`TauCeti.HasGeneralPositionVector`), the relations between the classes of the
 `(n + 1)`-tuples in general position in the top homology of the complex of frames are generated by
 the boundaries of the `(n + 2)`-tuples. -/
-theorem exact_d_topFrameBoundary [Nontrivial R] [HasGeneralPositionVector R (Fin n)] :
+theorem exact_d_topFrameBoundary [HasGeneralPositionVector R (Fin n)] :
     Function.Exact ((generalPositionSystem R (Fin n)).d k (n + 1)).hom
       (topFrameBoundary k R n).hom := by
   let D := generalPositionSystem R (Fin n)
