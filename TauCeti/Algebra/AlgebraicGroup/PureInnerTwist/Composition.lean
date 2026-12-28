@@ -30,7 +30,8 @@ pure inner twists of `G` and of any of its pure inner forms are the same. No Gal
 * `TauCeti.PureInnerTwist.transSymmTransNatIso`: natural cancellation of the two functors.
 * `TauCeti.PureInnerTwist.transEquivalence`: composition with `P` as an equivalence of groupoids.
 * `TauCeti.PureInnerTwist.transEquivalenceInverseIso`: composition with `P.symm` gives the inverse
-  up to natural isomorphism.
+  up to natural isomorphism. The lemmas `transEquivalenceInverseIso_hom_app_point` and
+  `transEquivalenceInverseIso_inv_app_point` give its component points in terms of the counit.
 
 The laws `trans_assoc`, `trivial_trans`, `trans_trivial`, `trans_symm`, `symm_trans` and
 `symm_symm` describe composition, the trivial twist and inversion.
@@ -351,5 +352,46 @@ noncomputable def transEquivalenceInverseIso :
     P.symm.transFunctor ≅ P.transEquivalence.inverse :=
   Iso.isoCompInverse (H := P.transEquivalence) P.transSymmTransNatIso ≪≫
     Functor.leftUnitor P.transEquivalence.inverse
+
+/-- Mapping the comparison component and composing with the counit gives the point of
+`transSymmTransIso`, namely one. -/
+-- Use `comp_point` for simp and the two component formulas below for the resulting factors.
+theorem transEquivalenceInverseIso_hom_app_comp_counit_point (R : PureInnerTwist H L) :
+    Hom.point (P.transEquivalence.functor.map (P.transEquivalenceInverseIso.hom.app R) ≫
+      P.transEquivalence.counitIso.hom.app R) = 1 := by
+  let E := P.transEquivalence
+  let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
+  let i : G ⋙ E.functor ≅ 𝟭 (PureInnerTwist H L) := P.transSymmTransNatIso
+  have h : E.functor.map ((Iso.isoCompInverse (H := E) i ≪≫
+      Functor.leftUnitor E.inverse).hom.app R) ≫ E.counit.app R = i.hom.app R := by
+    simp
+  calc
+    _ = Hom.point (P.transSymmTransNatIso.hom.app R) := by
+      rw [transEquivalenceInverseIso]
+      exact congrArg Hom.point h
+    _ = Hom.point (P.transSymmTransIso R).hom :=
+      congrArg Hom.point (P.transSymmTransNatIso_hom_app R)
+    _ = 1 := P.transSymmTransIso_hom_point R
+
+/-- The comparison has point `ψ(g)⁻¹`, where `g` is the point of the counit at `R`. -/
+@[simp]
+theorem transEquivalenceInverseIso_hom_app_point (R : PureInnerTwist H L) :
+    Hom.point (P.transEquivalenceInverseIso.hom.app R) =
+      (mapOver P.iso.hom (Hom.point (P.transEquivalence.counitIso.hom.app R)))⁻¹ := by
+  have h := P.transEquivalenceInverseIso_hom_app_comp_counit_point R
+  have hmap : Hom.point (P.transEquivalence.functor.map (P.transEquivalenceInverseIso.hom.app R)) =
+      mapOver P.iso.inv (Hom.point (P.transEquivalenceInverseIso.hom.app R)) := by
+    rw [transEquivalence_functor, transFunctor_map_point]
+  rw [comp_point, hmap] at h
+  simpa only [mapOver_hom_mapOver_inv, map_inv] using
+    congrArg (mapOver P.iso.hom) (eq_inv_of_mul_eq_one_right h)
+
+/-- The inverse comparison has point `ψ(g)`, where `g` is the point of the counit at `R`. -/
+@[simp]
+theorem transEquivalenceInverseIso_inv_app_point (R : PureInnerTwist H L) :
+    Hom.point (P.transEquivalenceInverseIso.inv.app R) =
+      mapOver P.iso.hom (Hom.point (P.transEquivalence.counitIso.hom.app R)) := by
+  rw [IsIso.eq_inv_of_hom_inv_id (P.transEquivalenceInverseIso.hom_inv_id_app R), inv_point,
+    transEquivalenceInverseIso_hom_app_point, inv_inv]
 
 end TauCeti.PureInnerTwist
