@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.BaseChange
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints.RationalPoint
 
 /-!
@@ -40,7 +39,7 @@ consists of the classes whose point is defined over `F`
 
 public section
 
-open AlgebraicGeometry TauCeti.AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -65,20 +64,6 @@ theorem pullback_projModelHomOfAlgHom_eq_self_iff (σ : K →ₐ[F] K)
 
 end Invariant
 
-/-- **Classes pulled back from the base are invariant.** For a curve `W` over a ring `F` and
-`σ : K →ₐ[F] L`, pullback along the morphism `E_L ⟶ E_K` over `Spec σ` sends the pullback to `E_K`
-of a class on `E` to its pullback to `E_L`. For `K = L` this says that the pullback of a class to
-`E_K` is fixed by every `σ`. -/
-@[simp]
-theorem pullback_projModelHomOfAlgHom_pullback_projModelBaseChange {F K L : Type u} [CommRing F]
-    [Field K] [Field L] [Algebra F K] [Algebra F L] (W : WeierstrassCurve F) (σ : K →ₐ[F] L)
-    (a : LineBundleClass W.projModel) :
-    LineBundleClass.pullback (W.projModelHomOfAlgHom σ)
-        (LineBundleClass.pullback (W.projModelBaseChange (algebraMap F K)) a) =
-      LineBundleClass.pullback (W.projModelBaseChange (algebraMap F L)) a :=
-  (LineBundleClass.pullback_comp _ _ a).trans
-    (congrArg (LineBundleClass.pullback · a) (W.projModelHomOfAlgHom_projModelBaseChange σ))
-
 open scoped Classical in
 /-- **The Galois-invariant classes on an elliptic curve are those of rational points.** Let `W` be
 an elliptic curve over `F` and `K / F` a Galois extension, possibly infinite. A line-bundle class on
@@ -102,9 +87,12 @@ theorem mem_range_pullback_projModelBaseChange_iff_fixed {F K : Type u} [Field F
       ∀ σ : Gal(K/F), LineBundleClass.pullback (W.projModelHomOfAlgHom σ.toAlgHom) c = c := by
   have := W.isProper_projModelOver
   have := W.geometricallyIntegral_projModelOver
-  exact mem_range_pullback_iff_of_isPullback_of_section W.projModelOver K W.projModelZero
-    W.projModelZero_projModelOver (W.isPullback_projModelBaseChange (algebraMap F K))
+  -- `W⁄K` is by definition the curve `W.map (algebraMap F K)` on which base change is defined.
+  have H : IsPullback (W.projModelBaseChange (algebraMap F K)) (W⁄K).projModelOver W.projModelOver
+      (Spec.algebraMap F K) := W.isPullback_projModelBaseChange (algebraMap F K)
+  exact mem_range_pullback_iff_of_isPullback_of_section (Y' := (W⁄K).projModel) W.projModelOver K
+    W.projModelZero W.projModelZero_projModelOver H
     (fun σ ↦ W.projModelHomOfAlgHom_projModelBaseChange σ.toAlgHom)
-    (fun σ ↦ W.projModelHomOfAlgHom_projModelOver σ.toAlgHom)
+    (fun σ ↦ by rw [projModelHomOfAlgHom_projModelOver, AlgEquiv.toAlgHom_toRingHom])
 
 end WeierstrassCurve

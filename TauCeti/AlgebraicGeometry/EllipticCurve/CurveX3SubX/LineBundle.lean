@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.BaseChange
 public import Mathlib.LinearAlgebra.Complex.Module
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.GaloisDescent
 
 /-!
 # The line bundle of the point `(0, 0)` on `y² = x³ - x`

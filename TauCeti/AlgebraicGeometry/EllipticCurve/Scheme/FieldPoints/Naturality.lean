@@ -112,7 +112,7 @@ variable [DecidableEq K] [DecidableEq L]
 curve over a ring `F` and `σ : K →ₐ[F] L` a homomorphism of fields over `F`. The section of `σ P`,
 followed by the morphism of projective models `projModel (W⁄L) ⟶ projModel (W⁄K)` over `Spec σ`, is
 the section of `P` extended along `Spec σ`. For `K = L` this describes the Galois action. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem projModelPointsEquiv_symm_map_projModelHomOfAlgHom {F : Type*} [CommRing F] [Algebra F K]
     [Algebra F L] (W : WeierstrassCurve F) [(W⁄K).IsElliptic] [(W⁄L).IsElliptic] (σ : K →ₐ[F] L)
     (P : (W⁄K).toAffine.Point) :

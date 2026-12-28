@@ -171,6 +171,21 @@ end BaseChange
 
 section AlgHom
 
+/-- **Classes pulled back from the base are invariant.** For a curve `W` over a ring `F` and a
+homomorphism `σ : R →ₐ[F] R'` of commutative `F`-algebras, pullback along the morphism
+`E_{R'} ⟶ E_R` over `Spec σ` sends the pullback to `E_R` of a class on `E` to its pullback to
+`E_{R'}`. For `R = R'` this says that the pullback of a class to `E_R` is fixed by every `σ`. -/
+@[simp]
+theorem pullback_projModelHomOfAlgHom_pullback_projModelBaseChange {F R R' : Type u} [CommRing F]
+    [CommRing R] [CommRing R'] [Algebra F R] [Algebra F R'] (W : WeierstrassCurve F)
+    (σ : R →ₐ[F] R') (a : LineBundleClass W.projModel) :
+    LineBundleClass.pullback (W.projModelHomOfAlgHom σ)
+        (LineBundleClass.pullback (W.projModelBaseChange (algebraMap F R)) a) =
+      LineBundleClass.pullback (W.projModelBaseChange (algebraMap F R')) a :=
+  -- `W⁄R` is by definition the curve `W.map (algebraMap F R)` on which base change is defined.
+  (LineBundleClass.pullback_comp _ _ a).trans
+    (congrArg (LineBundleClass.pullback · a) (W.projModelHomOfAlgHom_projModelBaseChange σ))
+
 variable {F : Type*} [CommRing F] {K L : Type u} [Field K] [Field L] [Algebra F K] [Algebra F L]
   (W : WeierstrassCurve F) [(W⁄K).IsElliptic] [(W⁄L).IsElliptic] (σ : K →ₐ[F] L)
 

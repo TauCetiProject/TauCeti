@@ -78,8 +78,10 @@ def lineBundleClassMulEquivGaloisInvariantsOfSection :
 theorem coe_lineBundleClassMulEquivGaloisInvariantsOfSection_apply (a : LineBundleClass Y) :
     (lineBundleClassMulEquivGaloisInvariantsOfSection p K s hs a :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
-      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a :=
-  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p _ a
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a := by
+  rw [lineBundleClassMulEquivGaloisInvariantsOfSection, MulEquiv.trans_apply,
+    AddEquiv.toMultiplicativeRight_apply_apply, AddEquiv.ofBijective_apply]
+  exact coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p _ a
 
 /-- The class on `Y` corresponding to a Galois-invariant class `c` on `Y_K` pulls back to `c`. -/
 @[simp]
