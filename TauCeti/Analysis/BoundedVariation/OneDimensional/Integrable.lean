@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.BoundedVariation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Translation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.AtInfinity
