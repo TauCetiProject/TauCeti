@@ -629,6 +629,7 @@ theorem complexAntilinearPartL_add_eq_zero_iff {L B : ℂ →L[ℝ] F}
     -- Both sides are real linear, so it suffices to compare them on the basis `1, i` of `ℂ`.
     refine coe_injective (Complex.basisOneI.ext fun j ↦ ?_)
     fin_cases j <;> simp [-complexAntilinearPartL_apply_apply, h1, hI, hB]
+
 /-- The complex-antilinear part of a complex-linear map vanishes. -/
 @[simp]
 theorem complexAntilinearPartL_restrictScalars (f : E →L[ℂ] F) :

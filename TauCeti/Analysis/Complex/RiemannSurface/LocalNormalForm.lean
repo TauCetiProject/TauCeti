@@ -139,6 +139,7 @@ theorem exists_chart_symm_eq_add_pow_localMultiplicity
   have hr := e.right_inv (hρe hζ)
   refine ⟨(heW hs).2, ?_, fun h ↦ (heW hs).1 fun hx ↦ h (by rw [← hr, hx, he0])⟩
   rw [← sub_eq_iff_eq_add', (hpow _ hs).2, hr]
+
 /-- A complex-valued function holomorphic and nonconstant near `x`, after subtracting its value
 at `x`, is a power in a centred holomorphic chart with source in any prescribed neighbourhood. -/
 theorem exists_chart_sub_eq_pow_localMultiplicity {g : X → ℂ}

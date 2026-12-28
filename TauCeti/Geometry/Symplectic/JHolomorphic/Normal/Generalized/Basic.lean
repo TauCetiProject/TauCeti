@@ -71,7 +71,6 @@ Cauchy–Riemann operator `D_u^N [ξ] = [D_u ξ]` of a curve with critical point
   complex vector bundle.
 * `TauCeti.two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two`: its complex rank is
   `m - 1`.
-* `TauCeti.exists_fact_finrank_generalizedNormal_eq_two_mul`: it has a complex model fibre `ℂ^k`.
 * `TauCeti.generalizedNormalProjection_surjective`,
   `TauCeti.contMDiff_generalizedNormalProjection`: the projection `u^*(TN, J) → (N_u, J_N)` is
   surjective in every fibre and smooth.
@@ -338,16 +337,6 @@ theorem two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two (x : S) 
   have hc : ((generalizedNormalComplexStructure hJu hne).almostComplexStructureAt x
       ).complexFinrank = finrank ℂ ((generalizedNormalComplexStructure hJu hne).Fiber x) := rfl
   omega
-
-include hJu hne in
-/-- The generalized normal bundle has a complex model fibre `ℂ^k`: its real rank `dim N - 2` is
-`2k` for some `k`. The statement is a `Fact`, the form in which a complex model fibre is supplied to
-`TauCeti.contMDiffVectorBundle_generalizedNormalComplexStructure`. -/
-theorem exists_fact_finrank_generalizedNormal_eq_two_mul :
-    ∃ k, Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ (Fin k → ℂ)) := by
-  obtain ⟨k, hk⟩ : ∃ k, 2 * k + 2 = finrank ℝ E :=
-    ⟨_, two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two hJu hne hne.choose⟩
-  exact ⟨k, ⟨by rw [finrank_fin_fun, finrank_fin_fun]; omega⟩⟩
 
 /-! ### The projection `u*TN → N_u` -/
 
