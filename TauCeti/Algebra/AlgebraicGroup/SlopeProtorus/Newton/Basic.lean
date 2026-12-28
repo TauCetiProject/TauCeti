@@ -409,13 +409,9 @@ theorem newtonHom_one
     newtonHom hπ hσπ h =
       (Bialgebra.unitBialgHom L (CoordinateRing L)).comp
         (Bialgebra.counitBialgHom L (L ⊗[E] H)) := by
-  refine (newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top hπ hσπ h).2
-    (Submodule.eq_top_iff'.2 fun x ↦ ?_)
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => exact add_mem hx hy
-  | tmul a x =>
-    rw [TensorProduct.tmul_eq_smul_one_tmul]
-    exact Submodule.smul_mem _ a (LinearMap.mem_slopeSpace_zero_of_apply_eq (by simp))
+  rw [newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top, eq_top_iff,
+    ← Submodule.baseChange_top, Submodule.baseChange_le_iff_le_comap]
+  exact fun x _ ↦ LinearMap.mem_slopeSpace_zero_of_apply_eq (by simp)
 
 /-- **The Newton morphism on characters**: if `x` is a character of `G`, that is, a group-like
 element of `H`, whose value at `b` is `π ^ m` up to a `σ`-conjugation, `σ(u) x(b) u⁻¹ = π ^ m` with
