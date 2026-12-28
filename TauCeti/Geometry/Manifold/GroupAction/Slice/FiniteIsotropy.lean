@@ -104,12 +104,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Proper
 
-variable [TopologicalSpace G] [ChartedSpace H G] [LieGroup I ∞ G] [FiniteDimensional ℝ E]
+variable [TopologicalSpace G] [ChartedSpace H G] [FiniteDimensional ℝ E]
   [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
 
 section Finite
 
-variable [CompleteSpace E']
+variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E']
 
 variable (I) in
 /-- **Locally free points of proper actions have finite stabilizers.** If the isotropy algebra
@@ -118,7 +118,7 @@ proper, so it is finite. -/
 theorem _root_.ProperSMul.finite_stabilizer_of_isotropy_eq_bot {x : M}
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
     (stabilizer G x : Set G).Finite := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   exact (ProperSMul.isCompact_stabilizer x).finite (SetLike.isDiscrete_iff_discreteTopology.2
     (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hx))
 
@@ -134,7 +134,7 @@ theorem _root_.ProperSMul.finite_ker_of_isotropy_eq_bot {G' : Type*} [Monoid G']
 
 end Finite
 
-variable [FiniteDimensional ℝ E'] [I'.Boundaryless]
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
 
 variable (I) in
 /-- **Slices with finite isotropy at locally free points.** Let `G` act properly, and let the

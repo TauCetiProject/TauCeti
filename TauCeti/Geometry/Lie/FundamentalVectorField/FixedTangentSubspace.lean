@@ -20,18 +20,18 @@ import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 /-!
 # Fundamental vector fields in fixed tangent subspaces
 
-Let a Lie group `G` act smoothly on a manifold `M`, and let `x` be fixed by a subgroup `S` of `G`.
+Consider a `C¹` action of a `C¹` Lie group `G` on `M`, with `x` fixed by a subgroup `S` of `G`.
 The differentials at `x` of the elements `k` of `S` carry the fundamental vector field `ξ_M(x)` to
 `(Ad_k ξ)_M(x)` (`TauCeti.mfderiv_smul_fundamentalVectorField`). So when `ξ` is fixed by the
 adjoint action of `S` (for instance when `G` is commutative, where the adjoint action is trivial),
 `ξ_M(x)` is fixed by all these differentials: it lies in the fixed tangent subspace of `S` at `x`.
-The same holds when every `exp (t ξ)` merely normalizes `S`, since `k ∈ S` then fixes every point
-`exp (t ξ) • x` of the orbit curve of `ξ` through `x`.
+When `G` admits the exponential, the same holds if every `exp (t ξ)` normalizes `S`, since each
+`k ∈ S` then fixes every point `exp (t ξ) • x` of the orbit curve of `ξ` through `x`.
 
-For a *compact* subgroup `K` fixing `x` there is a converse. The adjoint representation of `K` is
-semisimple, and `ξ ↦ ξ_M(x)` intertwines it with the action of `K` on `T_x M` by differentials, so
-every fixed vector of its image is the image of a fixed vector. Hence, for every subspace `𝔞` of
-the Lie algebra invariant under the adjoint action of `K`,
+For a smooth action and a *compact* subgroup `K` fixing `x` there is a converse. The adjoint
+representation of `K` is semisimple, and `ξ ↦ ξ_M(x)` intertwines it with the action of `K` on
+`T_x M` by differentials. Hence every fixed vector of its image is the image of a fixed vector.
+For every subspace `𝔞` of the Lie algebra invariant under the adjoint action of `K`,
 
 `𝔞 · x ∩ (T_x M)^K = (𝔞 ∩ 𝔤^K) · x`,
 
@@ -80,8 +80,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] in
-/-- **Fundamental vector fields at fixed points of a subgroup.** For a smooth action of a Lie group
+variable [LieGroup I 1 G] [ContMDiffSMul I I' 1 G M] in
+/-- **Fundamental vector fields at fixed points.** For a `C¹` action of a `C¹` Lie group
 `G`, a point `x` fixed by a subgroup `S` and an element `ξ` of the Lie algebra fixed by the adjoint
 action of `S`, the fundamental vector field `ξ_M` takes at `x` a value fixed by the differentials
 at `x` of the elements of `S`. -/
@@ -89,7 +89,6 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace (S : Subgroup G) {x : M}
     (hx : x ∈ MulAction.fixedPoints S M) {ξ : GroupLieAlgebra I G}
     (hξ : ∀ k ∈ S, Lie.adjointContinuousLinearMap (I := I) k ξ = ξ) :
     fundamentalVectorField I' ξ x ∈ fixedTangentSubspace I' S x := by
-  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
   refine (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hx).2 fun k ↦ ?_
   have hkx : (k : G) • x = x := hx k
   have := mfderiv_smul_fundamentalVectorField (I := I) (I' := I') (k : G) ξ x

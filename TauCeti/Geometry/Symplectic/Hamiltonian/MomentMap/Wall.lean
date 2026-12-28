@@ -56,13 +56,13 @@ Consequences for the moment map read in the continuous dual `𝔤*`:
   point (`TauCeti.SmoothTwoForm.IsMomentMap.eventually_isotropy_le`), so the set of critical
   values is compact
   (`TauCeti.SmoothTwoForm.IsMomentMap.isCompact_image_setOf_isotropy_ne`);
-* for an effective action on a connected manifold, each wall lies in a proper affine subspace of
+* for an effective action, each wall lies in a proper affine subspace of
   `𝔤*`, so the critical values form a null set for every additive Haar measure on `𝔤*`
   (`TauCeti.SmoothTwoForm.IsMomentMap.addHaar_image_setOf_isotropy_ne_bot`), and the regular
   values are dense in `𝔤*`
   (`TauCeti.SmoothTwoForm.IsMomentMap.dense_compl_image_setOf_isotropy_ne_bot`); when `σ` is
   symplectic they form a dense open subset;
-* the Duistermaat–Heckman measure gives the critical values measure zero
+* for a connected manifold the Duistermaat–Heckman measure gives the critical values measure zero
   (`TauCeti.SmoothTwoForm.IsMomentMap.duistermaatHeckmanMeasure_image_setOf_isotropy_ne_bot`).
 
 ## Main results
@@ -196,30 +196,10 @@ theorem image_setOf_isotropy_ne_subset_biUnion_convexHull
 
 section Effective
 
-variable [PreconnectedSpace M] [FaithfulSMul G M]
-
-omit [IsMulCommutative G] [CompactSpace G] [CompactSpace M] [PreconnectedSpace G]
-  [I'.Boundaryless] [T2Space M] in
-/-- For an effective action on a connected manifold, a wall carried by a linear equivalence
-`e : 𝔤* ≃ V`, such as the identification of `𝔤*` with the continuous dual, lies in a proper affine
-subspace: its preimage spans an affine subspace strictly smaller than the affine span `𝔤*` of
-`μ(M)`. -/
-private theorem affineSpan_image_linearEquiv_ne_top
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
-    {V : Type*} [AddCommGroup V] [Module ℝ V] (e : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] V)
-    {s : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hs : affineSpan ℝ s < affineSpan ℝ (range μ)) :
-    affineSpan ℝ (e '' s) ≠ ⊤ := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  intro htop
-  rcases isEmpty_or_nonempty M with hM | hM
-  · rw [range_eq_empty, AffineSubspace.span_empty] at hs
-    exact not_lt_bot hs
-  -- `e` is a linear equivalence, so `s` would span all of `𝔤^*`, which is the span of `μ(M)`.
-  rw [← LinearEquiv.coe_toAffineEquiv, ← AffineEquiv.span_eq_top_iff] at htop
-  exact hs.ne (htop.trans (h.affineSpan_range_eq_top_of_faithfulSMul hσ).symm)
+variable [FaithfulSMul G M]
 
 /-- **The critical values of an effective torus moment map are null.** Let a compact connected
-commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless
+commutative Lie group `G` act smoothly and effectively on a compact boundaryless
 manifold, preserving a nondegenerate two-form `σ`, with moment map `μ`. Then the values of `μ`,
 read in the continuous dual `𝔤*`, at the points with nontrivial isotropy algebra form a null set
 for every additive Haar measure on `𝔤*`. -/
@@ -241,7 +221,9 @@ theorem addHaar_image_setOf_isotropy_ne_bot [MeasurableSpace (StrongDual ℝ E)]
     (h.finite_image_fixedPoints.finite_subsets.subset fun (s : Set _) (hs : s ∈ S) ↦ hs.1).countable
   refine measure_mono_null (t := ⋃ s ∈ S, (affineSpan ℝ (e '' s) : Set (StrongDual ℝ E))) ?_
     ((measure_biUnion_null_iff hS).2 fun s hs ↦ Measure.addHaar_affineSubspace ν _
-      (affineSpan_image_linearEquiv_ne_top h hσ e hs.2))
+      (fun htop ↦ by
+        rw [← LinearEquiv.coe_toAffineEquiv, ← AffineEquiv.span_eq_top_iff] at htop
+        exact hs.2.ne_top htop))
   rintro _ ⟨x, hx, rfl⟩
   -- For an effective action `𝔨 = 0`, so `x` is a critical point.
   have hx' : ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ≠
@@ -257,7 +239,7 @@ theorem addHaar_image_setOf_isotropy_ne_bot [MeasurableSpace (StrongDual ℝ E)]
   exact mem_image_of_mem _ hxs
 
 /-- **The regular values of an effective torus moment map are dense.** Let a compact connected
-commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless
+commutative Lie group `G` act smoothly and effectively on a compact boundaryless
 manifold, preserving a nondegenerate two-form `σ`, with moment map `μ`. Then the complement of the
 set of values of `μ`, read in the continuous dual `𝔤*`, at the points with nontrivial isotropy
 algebra is dense in `𝔤*`. -/
@@ -272,6 +254,7 @@ theorem dense_compl_image_setOf_isotropy_ne_bot
   exact interior_eq_empty_iff_dense_compl.1 (Measure.interior_eq_empty_of_null
     (h.addHaar_image_setOf_isotropy_ne_bot hσ hσG Measure.addHaar))
 
+variable [PreconnectedSpace M] in
 /-- **The Duistermaat–Heckman measure of the critical values is zero.** Let a compact connected
 commutative Lie group `G` act smoothly and effectively on a compact connected boundaryless
 manifold `M` of dimension `2 n`, preserving a nondegenerate two-form `σ`, with moment map `μ`.

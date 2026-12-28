@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
-import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Effective
@@ -77,8 +77,9 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
 * `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
   trivial isotropy algebra.
 * `TauCeti.Lie.injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer`: the
-  orbit differential at the identity is injective for a totally disconnected stabilizer. For
-  finite-dimensional targets this yields the finrank bound `dim G ≤ dim M`
+  orbit differential at the identity is injective for a totally disconnected stabilizer. The
+  pointwise form only requires differentiability of the orbit at the identity and of every
+  translation at the given point. For finite-dimensional targets this yields `dim G ≤ dim M`
   (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
   `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`).
 
@@ -142,21 +143,38 @@ end Continuous
 
 variable [ChartedSpace H' M]
 
-/-- For a `C¹` action on a `C¹` manifold, the orbit differential at the identity is injective
-when the stabilizer is totally disconnected. Indeed, if the orbit velocity vanishes, the entire
-exponential line lies in the stabilizer and must be constant. -/
-theorem injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
-    [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [IsManifold I' 1 M]
-    [ContMDiffSMul I I' 1 G M] (x : M)
+section OrbitDifferential
+
+variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [IsManifold I' 1 M]
+
+/-- If the stabilizer of `x` is totally disconnected, the orbit differential at the identity is
+injective. It suffices that the orbit map be differentiable at the identity and each translation
+at `x`. A vector in the kernel generates an exponential line in the stabilizer, hence vanishes. -/
+theorem
+    _root_.MDifferentiableAt.injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
+    {x : M} (horbit : MDifferentiableAt I I' (fun g : G ↦ g • x) 1)
+    (hsmul : ∀ g : G, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
     [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
     Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) := by
   have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by simp)
   rw [injective_iff_map_eq_zero]
   intro ξ hξ
-  have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
-    (by rw [fundamentalVectorField_apply]; exact hξ)
-  exact eq_zero_of_forall_mulInvariantExp_smul_mem (s := MulAction.stabilizer G x) hfix
+  rw [← fundamentalVectorField_apply] at hξ
+  exact eq_zero_of_forall_mulInvariantExp_smul_mem (s := MulAction.stabilizer G x)
+    ((horbit.mulInvariantExp_smul_smul_eq_iff (ξ := ξ) fun _ ↦ hsmul _).2 hξ)
+
+/-- For a `C¹` action on a `C¹` manifold, the orbit differential at the identity is injective
+when the stabilizer is totally disconnected. -/
+theorem injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
+    [ContMDiffSMul I I' 1 G M] (x : M)
+    [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
+    Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) :=
+  MDifferentiableAt.injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero x 1)
+    fun g ↦ (ContMDiffSMul.contMDiff_const_smul (I := I) (n := 1) g).mdifferentiableAt one_ne_zero
+
+end OrbitDifferential
 
 section SmoothAction
 
@@ -230,17 +248,15 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot {x : M} :
   have h := eventually_ne_of_mfderiv_injective ((injective_mfderiv_smul_const_iff x 1).2 hx)
   exact h.mono fun g hg hmem ↦ hg ((MulAction.mem_stabilizer_iff.1 hmem).trans (one_smul G x).symm)
 
-variable [LieGroup I ∞ G]
-
-variable [CompleteSpace E] in
+attribute [local instance] lieGroupOne contMDiffSMulOneOfInfty in
+variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [CompleteSpace E'] in
 /-- A smooth action of a connected one-dimensional Lie group on a Banach manifold has trivial
 isotropy algebra away from its fixed points. A nonzero isotropy algebra is the entire Lie algebra,
-so every exponential fixes the point, and exponentials generate the group. -/
+so the orbit map has zero differential everywhere and is constant. -/
 theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace G]
-    [CompleteSpace E'] (hE : Module.finrank ℝ E = 1) (x : M) :
+    (hE : Module.finrank ℝ E = 1) (x : M) :
     x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have hdim : Module.finrank ℝ (GroupLieAlgebra I G) = 1 := by
     rw [finrank_tangentSpace]
     exact hE
@@ -251,14 +267,19 @@ theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace 
   · exact Or.inr ((LieSubalgebra.toSubmodule_eq_bot _).1 h)
   left
   have htop := (LieSubalgebra.toSubmodule_eq_top _).1 h
-  have hle : (⊤ : Subgroup G) ≤ MulAction.stabilizer G x := by
-    rw [← closure_range_lieExp_eq_top (I := I), Subgroup.closure_le]
-    rintro _ ⟨X, rfl⟩
-    rw [lieExp_eq_mulInvariantExp]
-    exact mulInvariantExp_mem_stabilizer (I' := I') ⟨_, by rw [htop]; exact LieSubalgebra.mem_top _⟩
-  exact fun g ↦ hle (Subgroup.mem_top g)
+  have horbit : MDifferentiable I I' (fun g : G ↦ g • x) :=
+    (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiable one_ne_zero
+  intro g
+  refine (horbit.apply_eq_of_mfderiv_eq_zero (fun k ↦ ?_) g 1).trans (one_smul G x)
+  ext v
+  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq v
+  have hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x := by
+    rw [htop]
+    exact LieSubalgebra.mem_top _
+  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ
+  rw [mfderiv_smul_mulInvariantVectorField, hξ, map_zero, zero_apply]
 
-variable [FiniteDimensional ℝ E] [T2Space G]
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [T2Space G]
 
 /-- **The Lie algebra of the stabilizer is the isotropy algebra.** Under the identification of
 left-invariant derivations with `𝔤` by evaluation at the identity, the Lie algebra

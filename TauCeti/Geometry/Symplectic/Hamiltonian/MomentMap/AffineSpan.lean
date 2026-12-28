@@ -34,7 +34,8 @@ when every `exp (t ξ)` acts trivially on `M`. For finite-dimensional `G`, this 
 the Lie algebra of `K = ⋂ₓ G_x`, and the affine span of `μ(M)` has dimension `dim G - dim K`
 (`IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
 `TauCeti.SmoothTwoForm`). If the action is effective (`FaithfulSMul G M`), then `𝔨 = 0`, so
-**the image of the moment map has full affine dimension `dim G`**: its affine span is all of `𝔤*`
+**the image of the moment map has full affine dimension `dim G`**, even for disconnected `M`.
+For nonempty `M` its affine span is all of `𝔤*`
 (`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`). These affine span
 statements require neither closedness of `σ` nor equivariance of `μ`, and `M` need not be compact.
 
@@ -133,20 +134,26 @@ theorem vectorSpan_range_le [PreconnectedSpace M] (h : σ.IsMomentMap a μ) :
   rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap] at hZ
   simp only [vsub_eq_sub, LinearMap.sub_apply, h.apply_eq_apply_of_eq_zero hZ x y, sub_self]
 
+/-- Every vector annihilating the differences of moment values acts trivially when the form is
+nondegenerate. This direction requires no connectedness assumption. -/
+theorem dualCoannihilator_vectorSpan_range_le (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) :
+    (vectorSpan ℝ (range μ)).dualCoannihilator ≤ LinearMap.ker a.toLinearMap := by
+  intro Z hZ
+  rw [Submodule.mem_dualCoannihilator] at hZ
+  rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap]
+  refine h.eq_zero_of_forall_apply_eq hσ fun x y ↦ ?_
+  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← vsub_eq_sub]
+  exact hZ _ (vsub_mem_vectorSpan ℝ (mem_range_self x) (mem_range_self y))
+
 /-- **The annihilator of the affine support.** For a nondegenerate form on a preconnected
 manifold, the vectors `Z ∈ 𝔤` annihilating the direction of the affine span of the image of a
 moment map are exactly the elements of the kernel `𝔨 = {Z | Z_M = 0}` of the infinitesimal
 action. -/
 theorem dualCoannihilator_vectorSpan_range [PreconnectedSpace M] (h : σ.IsMomentMap a μ)
     (hσ : σ.IsNondegenerate) :
-    (vectorSpan ℝ (range μ)).dualCoannihilator = LinearMap.ker a.toLinearMap := by
-  refine le_antisymm (fun Z hZ ↦ ?_)
+    (vectorSpan ℝ (range μ)).dualCoannihilator = LinearMap.ker a.toLinearMap :=
+  le_antisymm (h.dualCoannihilator_vectorSpan_range_le hσ)
     (Submodule.le_dualAnnihilator_iff_le_dualCoannihilator.1 h.vectorSpan_range_le)
-  rw [Submodule.mem_dualCoannihilator] at hZ
-  rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap]
-  refine h.eq_zero_of_forall_apply_eq hσ fun x y ↦ ?_
-  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← vsub_eq_sub]
-  exact hZ _ (vsub_mem_vectorSpan ℝ (mem_range_self x) (mem_range_self y))
 
 variable [FiniteDimensional ℝ 𝔤]
 
@@ -203,15 +210,19 @@ section Group
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
-  [MulAction G M] [ContMDiffSMul I I' ∞ G M] [PreconnectedSpace M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
+
+section Preconnected
+
+variable [T2Space G] [PreconnectedSpace M]
 
 attribute [local instance] TauCeti.lieGroupOne in
 variable [LieGroup I (minSmoothness ℝ 3) G] in
@@ -271,29 +282,28 @@ theorem finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker
       rw [hker, Submodule.map_comap_eq_of_surjective e.toLinearEquiv.surjective])).finrank_eq
   rw [hfin, h.finrank_vectorSpan_range_add_finrank_ker hσ]
 
-variable [FaithfulSMul G M]
+end Preconnected
 
-omit [T2Space G] in
-/-- **Effective actions have moment images of full affine dimension.** For a moment map of an
-effective smooth action of a Lie group `G` on a preconnected manifold with a nondegenerate form,
-the affine span of the image of the moment map has dimension `dim G`. -/
+variable [LieGroup I (minSmoothness ℝ 3) G] [FiniteDimensional ℝ E] [FaithfulSMul G M]
+
+/-- For a smooth effective action and a nondegenerate form, the image of the moment map has
+full affine dimension `dim G`, even on a disconnected manifold. -/
 theorem finrank_vectorSpan_range_of_faithfulSMul
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate) :
     Module.finrank ℝ (vectorSpan ℝ (range μ)) = Module.finrank ℝ (GroupLieAlgebra I G) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  rw [← h.finrank_vectorSpan_range_add_finrank_ker hσ,
-    InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, finrank_bot, add_zero]
+  have hzero := eq_bot_iff.2 ((h.dualCoannihilator_vectorSpan_range_le hσ).trans_eq
+    InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot)
+  rw [← Subspace.finrank_add_finrank_dualCoannihilator_eq (vectorSpan ℝ (range μ)), hzero,
+    finrank_bot, add_zero]
 
-omit [T2Space G] in
-/-- **Effective actions have moment images of full affine dimension.** For a moment map of an
-effective smooth action of a Lie group `G` on a nonempty preconnected manifold with a
-nondegenerate form, the image of the moment map affinely spans `𝔤*`. -/
+/-- For a smooth effective action on a nonempty manifold with a nondegenerate form, the image
+of the moment map affinely spans `𝔤*`. -/
 theorem affineSpan_range_eq_top_of_faithfulSMul [Nonempty M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate) :
     affineSpan ℝ (range μ) = ⊤ := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  rw [h.affineSpan_range_eq_top_iff hσ]
-  exact InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot
+  rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ _ _ (range_nonempty μ)]
+  apply Submodule.eq_top_of_finrank_eq
+  rw [h.finrank_vectorSpan_range_of_faithfulSMul hσ, Subspace.dual_finrank_eq]
 
 end Group
 
