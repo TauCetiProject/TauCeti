@@ -44,8 +44,9 @@ limit of visible laws.
 *Induction on the edges.* The law of total probability writes a law on `r + 1` edges as a mixture
 of its conditional laws on the last edge and off it, the latter living on the other `r` edges.
 
-Finally, on a finite space, relative entropy to `q` tends to `0` along measures whose point
-masses converge to those of `q` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`).
+Finally, on a finite space, the relative entropy `klDiv q p` of `q` with respect to `p` tends to `0`
+along measures `p` whose point masses converge to those of `q`
+(`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`).
 
 ## Main results
 

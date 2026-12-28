@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
@@ -49,9 +50,15 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   `TauCeti.CombinatorialMap.IsQuadrangulation.edgeCount_eq`,
   `TauCeti.CombinatorialMap.IsPlanar.vertexCount_eq_of_isQuadrangulation`: a planar quadrangulation
   with `n` faces is bipartite and has `2 n` edges and `n + 2` vertices.
+* `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_four`,
+  `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_ne_self`: the face permutation of a
+  quadrangulation has period `4` on every dart.
 * `TauCeti.CombinatorialMap.isBipartite_mirror_iff`,
   `TauCeti.CombinatorialMap.isQuadrangulation_mirror_iff`: the mirror image of a map is bipartite,
   or a quadrangulation, if and only if the map is.
+* `TauCeti.CombinatorialMap.isBipartite_transport_iff`,
+  `TauCeti.CombinatorialMap.isQuadrangulation_transport_iff`: transport along a bijection of the
+  darts preserves being bipartite, or a quadrangulation.
 
 ## References
 
@@ -149,14 +156,20 @@ theorem IsBipartite.vertexOf_α_ne (hM : M.IsBipartite) (d : D) :
 theorem IsBipartite.isBipartite_graph (hM : M.IsBipartite) : M.graph.IsBipartite :=
   (M.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph.1 hM).2
 
+/-- If a colouring of the darts is constant around each vertex and changes along every edge, then
+the face permutation changes the colour. -/
+theorem color_facePerm (M : CombinatorialMap D) {c : D → Bool}
+    (hσ : ∀ d, c (M.σ d) = c d) (hα : ∀ d, c (M.α d) ≠ c d) (d : D) :
+    c (M.facePerm d) = !c d := by
+  rw [facePerm_apply, hσ, Bool.eq_not]
+  exact hα d
+
 /-- **The faces of a bipartite map have even degree.** The map need not be planar or finite; an
 infinite face has degree `0`. -/
 theorem IsBipartite.even_faceDegree (hM : M.IsBipartite) (d : D) : Even (M.faceDegree d) := by
   -- The colour changes at every step of the boundary walk of a face.
   obtain ⟨c, hσ, hα⟩ := hM
-  have hc : Semiconj c M.facePerm Bool.not := fun d ↦ by
-    rw [facePerm_apply, hσ, Bool.eq_not]
-    exact hα d
+  have hc : Semiconj c M.facePerm Bool.not := color_facePerm M hσ hα
   rw [even_iff_two_dvd, faceDegree_def, ← Bool.minimalPeriod_not (c d)]
   exact hc.minimalPeriod_dvd d
 
@@ -182,6 +195,19 @@ theorem isBipartite_mirror_iff : M.mirror.IsBipartite ↔ M.IsBipartite := by
   -- A colouring is constant along `σ⁻¹` iff it is constant along `σ`.
   exact M.σ.symm.forall_congr fun d ↦ by simp [eq_comm]
 
+variable (M) in
+/-- The transport of a map along a bijection of the darts is bipartite iff the map is. -/
+@[simp]
+theorem isBipartite_transport_iff {D' : Type*} (e : D ≃ D') :
+    (M.transport e).IsBipartite ↔ M.IsBipartite := by
+  rw [isBipartite_iff_exists_dart_coloring, isBipartite_iff_exists_dart_coloring]
+  refine ⟨fun ⟨c, hσ, hα⟩ ↦ ⟨c ∘ e, fun d ↦ ?_, fun d ↦ ?_⟩,
+    fun ⟨c, hσ, hα⟩ ↦ ⟨c ∘ e.symm, fun d ↦ ?_, fun d ↦ ?_⟩⟩
+  · simpa [transport_σ, Equiv.permCongr_apply] using hσ (e d)
+  · simpa [transport_α, Equiv.permCongr_apply] using hα (e d)
+  · simpa [transport_σ, Equiv.permCongr_apply] using hσ (e.symm d)
+  · simpa [transport_α, Equiv.permCongr_apply] using hα (e.symm d)
+
 /-! ### Quadrangulations -/
 
 variable (M) in
@@ -196,12 +222,38 @@ theorem isQuadrangulation_iff : M.IsQuadrangulation ↔ ∀ d, M.faceDegree d = 
 theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
     M.faceDegree d = 4 := hM d
 
+/-- The face permutation of a quadrangulation returns to its starting dart after four steps. -/
+theorem IsQuadrangulation.facePerm_iterate_four (hM : M.IsQuadrangulation) (d : D) :
+    M.facePerm^[4] d = d := by
+  have hdeg : minimalPeriod M.facePerm d = 4 := by
+    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
+  have h := isPeriodicPt_minimalPeriod M.facePerm d
+  rw [hdeg] at h
+  exact h
+
+/-- The first three iterates of the face permutation of a quadrangulation differ from the
+starting dart. -/
+theorem IsQuadrangulation.facePerm_iterate_ne_self (hM : M.IsQuadrangulation) (d : D) {k : ℕ}
+    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d := by
+  have hdeg : minimalPeriod M.facePerm d = 4 := by
+    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
+  exact fun h ↦ Function.not_isPeriodicPt_of_pos_of_lt_minimalPeriod
+    (f := (M.facePerm : D → D)) hk1.ne' (by omega) h
+
 variable (M) in
 /-- The mirror image of a map is a quadrangulation iff the map is. -/
 @[simp]
 theorem isQuadrangulation_mirror_iff : M.mirror.IsQuadrangulation ↔ M.IsQuadrangulation := by
   simp only [isQuadrangulation_iff, faceDegree_mirror]
   exact M.α.forall_congr_right (q := fun d ↦ M.faceDegree d = 4)
+
+variable (M) in
+/-- The transport of a map along a bijection of the darts is a quadrangulation iff the map is. -/
+@[simp]
+theorem isQuadrangulation_transport_iff {D' : Type*} (e : D ≃ D') :
+    (M.transport e).IsQuadrangulation ↔ M.IsQuadrangulation := by
+  simp only [isQuadrangulation_iff, faceDegree_transport]
+  exact Iff.symm (Equiv.forall_congr_left e)
 
 /-- A quadrangulation has twice as many edges as faces. If there are infinitely many darts, then
 both counts are `0`. -/

@@ -56,7 +56,7 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] (f : X → PadicCompleti
 
 /-- The discrete reductions separate points of the completion. -/
 scoped instance : T2Space (PadicCompletion p A) :=
-  t2Space_adicModuleTopology
+  (Ideal.span {(p : ℤ)}).t2Space_adicModuleTopology
 
 variable [Fact p.Prime]
 

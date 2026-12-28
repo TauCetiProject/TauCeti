@@ -485,6 +485,13 @@ theorem isometry_toUnitIntervalMap : Isometry (toUnitIntervalMap (A := A)) :=
       (toUnitIntervalMap_apply_one f) = f :=
   toUnitIntervalMap_injective (toUnitIntervalMap_ofUnitIntervalMap _ _ _)
 
+/-- The path in `C(unitInterval, A)` of an element of the suspension is that of its image in the
+cone. -/
+@[simp]
+theorem _root_.TauCeti.CStarCone.toUnitIntervalMap_toCone (f : CStarSuspension A) :
+    CStarCone.toUnitIntervalMap (toCone f) = toUnitIntervalMap f :=
+  (rfl)
+
 /-- The range of `toUnitIntervalMap` is the set of loops vanishing at `0` and `1`. -/
 theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :
     g ∈ range (toUnitIntervalMap (A := A)) ↔ g 0 = 0 ∧ g 1 = 0 :=

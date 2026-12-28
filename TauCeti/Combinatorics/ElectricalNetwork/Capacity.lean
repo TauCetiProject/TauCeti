@@ -34,6 +34,12 @@ potential is the only potential attaining it. Shrinking the admissible set shows
 grows with `A` and with `B`, and raising the conductances raises every energy and hence every
 capacity.
 
+Capacities from a single vertex `y` also bound the equilibrium potential at `y`: the walk from `y`
+starts afresh at each return to `y`, so it enters `A` before `B` with probability at most
+`cap({y}, A) / cap({y}, B)`. The proof given here compares potentials instead of paths: by the
+maximum principle, `P_·(τ_A < τ_B) ≤ P_·(τ_A < τ_y) + P_y(τ_A < τ_B) * (1 - P_·(τ_B < τ_y))` on the
+component of `y`, and the weighted average over the first step from `y` is the bound.
+
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.capacity`: the capacity `cap(A, B)`.
@@ -62,6 +68,15 @@ capacity.
 * `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
   `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` for the Green function
   `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem outside `B`.
+* `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div`: **the renewal bound**
+  `P_y(τ_A < τ_B) ≤ cap({y}, A) / cap({y}, B)` for a vertex `y` that can reach `B`, and
+  `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le`, its product form for every vertex;
+  `TauCeti.ElectricalNetwork.hitBefore_mul_capacity_le_of_subset` allows the capacity to any finite
+  subset of `A ∪ B` in place of `cap({y}, B)`.
+* `TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le` and
+  `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_of_capacity_le`: `P_y(τ_A < τ_B)` is at most `δ`
+  when `cap({y}, A) ≤ δ * cap({y}, B)`, and at least `1 - δ` when
+  `cap({y}, B) ≤ δ * cap({y}, A)`.
 
 ## References
 
@@ -108,6 +123,16 @@ theorem capacity_nonneg (A B : Finset V) : 0 ≤ N.capacity A B :=
 theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
+
+/-- The capacity from a set is at most the total weight of its vertices. -/
+theorem capacity_le_sum_weight (A B : Finset V) : N.capacity A B ≤ ∑ x ∈ A, N.weight x :=
+  sum_le_sum fun x _ => mul_le_of_le_one_right (N.weight_nonneg x) (escapeProb_le_one _ _ x)
+
+/-- The capacity from a set to a set containing it is the total weight of its vertices. -/
+@[simp]
+theorem capacity_eq_sum_weight_of_subset (hAB : A ⊆ B) :
+    N.capacity A B = ∑ x ∈ A, N.weight x :=
+  sum_congr rfl fun x hx => by rw [escapeProb_eq_one_of_mem (mem_coe.2 (hAB hx)), mul_one]
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
@@ -157,9 +182,8 @@ theorem dirichletGreen_apply_self [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.gr
     one_div]
 
 /-- The capacity from the empty set vanishes. -/
-@[simp]
 theorem capacity_empty_left (B : Finset V) : N.capacity ∅ B = 0 := by
-  simp [capacity_def]
+  simp
 
 /-- The capacity to the empty set vanishes: the walk never enters it. -/
 @[simp]
@@ -281,6 +305,113 @@ theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.No
   let ⟨a, ha⟩ := hA
   let ⟨b, hb⟩ := hB
   capacity_pos_of_reachable hAB ha hb (hN a b)
+
+/-! ### The renewal bound -/
+
+/-- On the component of `y ∉ A ∪ B`, for every `C ⊆ A ∪ B`,
+`P_v(τ_A < τ_B) + P_y(τ_A < τ_B) * P_v(τ_C < τ_y) ≤ P_v(τ_A < τ_y) + P_y(τ_A < τ_B)`: the
+difference of the two sides is harmonic off `A ∪ B ∪ {y}`, and the inequality holds there. -/
+private theorem hitBefore_add_mul_hitBefore_le {A B C : Set V} {y v : V} (hC : C ⊆ A ∪ B)
+    (hyA : y ∉ A) (hyB : y ∉ B) (hv : N.graph.Reachable y v) :
+    N.hitBefore A B v + N.hitBefore A B y * N.hitBefore C {y} v ≤
+      N.hitBefore A {y} v + N.hitBefore A B y := by
+  obtain ⟨b, hb, -, hvb⟩ := N.exists_mem_le_of_harmonicAt (B := A ∪ B ∪ {y})
+    (f := N.hitBefore A B - N.hitBefore A {y} + N.hitBefore A B y • N.hitBefore C {y}) v
+    ⟨y, Or.inr rfl, hv.symm⟩ fun w _ hw => by
+      have hwC : w ∉ C := fun h => hw (Or.inl (hC h))
+      simp only [Set.mem_union, not_or] at hw
+      exact ((harmonicAt_hitBefore hw.1.1 hw.1.2).sub (harmonicAt_hitBefore hw.1.1 hw.2)).add
+        ((harmonicAt_hitBefore hwC hw.2).const_smul _)
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hvb
+  suffices N.hitBefore A B b - N.hitBefore A {y} b + N.hitBefore A B y * N.hitBefore C {y} b ≤
+      N.hitBefore A B y by linarith
+  by_cases hby : b ∈ ({y} : Set V)
+  · obtain rfl := Set.mem_singleton_iff.1 hby
+    simp
+  have hmul := mul_le_of_le_one_right (N.hitBefore_nonneg A B y) (N.hitBefore_le_one C {y} b)
+  by_cases hbB : b ∈ B
+  · rw [hitBefore_eq_zero_of_mem hbB]
+    linarith [N.hitBefore_nonneg A {y} b]
+  · rw [hitBefore_eq_one_of_mem_of_notMem ((hb.resolve_right hby).resolve_right hbB) hby]
+    linarith [N.hitBefore_le_one A B b]
+
+/-- **The renewal bound**, in product form, with the capacity to any finite set `C ⊆ A ∪ B`:
+`P_y(τ_A < τ_B) * cap({y}, C) ≤ cap({y}, A)`. No connectivity is assumed, `y` may be any vertex,
+and `A` may meet `B`. -/
+theorem hitBefore_mul_capacity_le_of_subset {A C : Finset V} {B : Set V}
+    (hC : (C : Set V) ⊆ A ∪ B) (y : V) :
+    N.hitBefore A B y * N.capacity {y} C ≤ N.capacity {y} A := by
+  by_cases hyB : y ∈ B
+  · simpa [hitBefore_eq_zero_of_mem hyB] using capacity_nonneg _ _
+  by_cases hyA : y ∈ (A : Set V)
+  · rw [capacity_eq_sum_weight_of_subset (singleton_subset_iff.2 (mem_coe.1 hyA))]
+    exact (mul_le_of_le_one_left (capacity_nonneg _ _) (hitBefore_le_one _ _ y)).trans
+      (capacity_le_sum_weight {y} C)
+  have hyC : y ∉ (C : Set V) := fun h => (hC h).elim hyA hyB
+  -- Average the comparison of potentials over the first step from `y`.
+  have hsum := sum_le_sum fun v (_ : v ∈ univ) =>
+    show N.cond y v * (N.hitBefore A B v + N.hitBefore A B y * N.hitBefore C {y} v) ≤
+        N.cond y v * (N.hitBefore A {y} v + N.hitBefore A B y) by
+      rcases (N.nonneg y v).eq_or_lt with hc | hc
+      · simp [← hc]
+      · exact mul_le_mul_of_nonneg_left
+          (hitBefore_add_mul_hitBefore_le hC hyA hyB (N.reachable_of_cond_pos hc)) hc.le
+  simp_rw [mul_add, sum_add_distrib, mul_left_comm (N.cond y _), ← mul_sum, ← sum_mul,
+    ← N.weight_eq_sum] at hsum
+  rw [N.harmonicAt_iff.1 (harmonicAt_hitBefore hyA hyB), ← weight_mul_escapeProb hyA,
+    ← weight_mul_escapeProb hyC] at hsum
+  rw [capacity_singleton_left, capacity_singleton_left]
+  linarith
+
+/-- **The renewal bound**, in product form: `P_y(τ_A < τ_B) * cap({y}, B) ≤ cap({y}, A)`. No
+connectivity is assumed, `y` may be any vertex, and `A` may meet `B`. -/
+theorem hitBefore_mul_capacity_le (A B : Finset V) (y : V) :
+    N.hitBefore A B y * N.capacity {y} B ≤ N.capacity {y} A :=
+  hitBefore_mul_capacity_le_of_subset Set.subset_union_right y
+
+/-- **The renewal bound** (Bovier–Eckhoff–Gayrard–Klein, Corollary 2.3 and (2.14)). If `y` can
+reach `B`, as on a connected network with `B` nonempty, then
+`P_y(τ_A < τ_B) ≤ cap({y}, A) / cap({y}, B)`. -/
+theorem hitBefore_le_capacity_div (A : Finset V) {y : V}
+    (hy : ∃ b ∈ B, N.graph.Reachable y b) :
+    N.hitBefore A B y ≤ N.capacity {y} A / N.capacity {y} B := by
+  by_cases hyB : y ∈ B
+  · rw [hitBefore_eq_zero_of_mem (mem_coe.2 hyB)]
+    exact div_nonneg (capacity_nonneg _ _) (capacity_nonneg _ _)
+  · obtain ⟨b, hb, hyb⟩ := hy
+    rw [le_div_iff₀ (capacity_pos_of_reachable (disjoint_singleton_left.2 hyB)
+      (mem_singleton_self y) hb hyb)]
+    exact hitBefore_mul_capacity_le A B y
+
+/-- If `y` can reach `B` and `cap({y}, A) ≤ δ * cap({y}, B)`, the walk from `y ∉ B` enters `A`
+before `B` with probability at most `δ`. -/
+theorem hitBefore_le_of_capacity_le {y : V} {δ : ℝ} (hyB : y ∉ B)
+    (hy : ∃ b ∈ B, N.graph.Reachable y b)
+    (h : N.capacity {y} A ≤ δ * N.capacity {y} B) : N.hitBefore A B y ≤ δ := by
+  refine (hitBefore_le_capacity_div A hy).trans ?_
+  obtain ⟨b, hb, hyb⟩ := hy
+  exact (div_le_iff₀ (capacity_pos_of_reachable (disjoint_singleton_left.2 hyB)
+    (mem_singleton_self y) hb hyb)).2 h
+
+/-- If `y` can reach `B` and `cap({y}, B) ≤ δ * cap({y}, A)`, the walk from `y ∉ B` enters `A`
+before `B` with probability at least `1 - δ`. The set `A` may meet `B`. -/
+theorem one_sub_le_hitBefore_of_capacity_le {y : V} {δ : ℝ} (hyB : y ∉ B)
+    (hy : ∃ b ∈ B, N.graph.Reachable y b)
+    (h : N.capacity {y} B ≤ δ * N.capacity {y} A) : 1 - δ ≤ N.hitBefore A B y := by
+  obtain ⟨b, hb, hyb⟩ := hy
+  -- The capacity to `B` is positive, so the capacity to `A` does not vanish either.
+  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 hyB) (mem_singleton_self y)
+    hb hyb
+  have hcapA : 0 < N.capacity {y} A :=
+    (capacity_nonneg _ _).lt_of_ne' fun h0 => by simp [h0] at h; exact h.not_gt hcap
+  have hle : N.hitBefore B (A \ B) y ≤ δ :=
+    le_of_mul_le_mul_right ((hitBefore_mul_capacity_le_of_subset
+      (Set.union_sdiff_self.symm ▸ Set.subset_union_right) y).trans h) hcapA
+  -- Entering `A \ B` before `B` is in particular entering `A` before `B`.
+  have hmono : N.hitBefore (A \ B) B y ≤ N.hitBefore A B y :=
+    hitBefore_mono_left Set.sdiff_subset B y
+  linarith [hitBefore_add_hitBefore (N := N) (A := (A \ B : Set V)) (B := (B : Set V)) (x := y)
+    Set.disjoint_sdiff_left ⟨b, Or.inr hb, hyb⟩]
 
 /-! ### Dirichlet's principle for sets -/
 

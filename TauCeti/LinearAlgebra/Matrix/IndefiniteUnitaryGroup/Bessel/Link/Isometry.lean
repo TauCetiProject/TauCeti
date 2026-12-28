@@ -35,7 +35,9 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
   `Υ_γ (y₀ + λ z⁺) = y₀' + λ' z⁺` exactly for the pairs of the link
   (`TauCeti.existsUnique_besselLinkIsometry`, `TauCeti.besselLinkIsometry`,
   `TauCeti.mem_splitLink_iff_besselLinkIsometry`). Exchanging `λ` and `λ'` turns the
-  indefinite middle form into the form of `X₀ ⊥ E z⁺`.
+  indefinite middle form into the form of `X₀ ⊥ E z⁺`. If `γ w = y` and neither has
+  `e*`-coordinates, then `Υ_γ (y₀ + w_z z⁺) = w₀ + y_z z⁺`
+  (`TauCeti.besselLinkIsometry_apply_of_mulVec_eq`).
 * **The link is Lagrangian** for the doubled form `(p, q) ↦ T(p₁, q₁) - T(p₂, q₂)` of the middle
   block: it is isotropic (`TauCeti.toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink`), since on `A^⊥`
   the split form is the form of `T` on the classes, and for invertible `T` it is its own orthogonal
@@ -59,7 +61,8 @@ isometry is carried back to functions on `κ ⊕ Unit` by `LinearMap.isometryGro
   `New.Filling.mem_link_iff_linkIsometry`, `New.Filling.linkIsometry_eq_of_link_eq`,
   `New.Filling.linkIsometry_inv_mul_mul_of_mem_besselU`,
   `New.Filling.form_linkSource_eq_form_linkTarget`,
-  `New.Filling.eq_zero_of_linkSource_or_linkTarget_eq_zero` and `New.mem_link_iff_orthogonal` in
+  `New.Filling.eq_zero_of_linkSource_or_linkTarget_eq_zero`, `New.mem_link_iff_orthogonal` and
+  `New.Filling.linkIsometry_frameImage_mulVec` in
   `src/New/Spanning/Unfolding/Link.lean` of leanprover-community/riemann-hypothesis at
   `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
   Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There the
@@ -279,6 +282,30 @@ theorem besselLinkTarget_besselLinkPair (a b : κ ⊕ Unit → R) :
 theorem besselLinkPair_besselLinkSource_besselLinkTarget (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
     besselLinkPair R κ (besselLinkSource R κ p) (besselLinkTarget R κ p) = p := by
   ext ((j | u) | (j | u)) <;> simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inl_inl (a b : κ ⊕ Unit → R) (j : κ) :
+    besselLinkPair R κ a b (.inl (.inl j)) = a (.inl j) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inl_inr (a b : κ ⊕ Unit → R) (u : Unit) :
+    besselLinkPair R κ a b (.inl (.inr u)) = b (.inr u) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inr_inl (a b : κ ⊕ Unit → R) (j : κ) :
+    besselLinkPair R κ a b (.inr (.inl j)) = b (.inl j) := by
+  simp [besselLinkPair]
+
+omit [CommRing R] in
+@[simp]
+theorem besselLinkPair_apply_inr_inr (a b : κ ⊕ Unit → R) (u : Unit) :
+    besselLinkPair R κ a b (.inr (.inr u)) = a (.inr u) := by
+  simp [besselLinkPair]
 
 @[simp]
 theorem besselLinkPair_zero : besselLinkPair R κ 0 0 = 0 := by
@@ -519,6 +546,43 @@ theorem mem_splitLink_iff_besselLinkIsometry
       (besselLinkIsometry N γ).val (besselLinkSource K κ p) = besselLinkTarget K κ p := by
   rw [besselLinkIsometry, dite_eq_left hpos]
   exact (existsUnique_besselLinkIsometry hpos γ.property).exists.choose_spec p
+
+/-- **The link isometry on a pair of vectors.** Let the form of `X₀ ⊥ E z⁺` be anisotropic. If
+`γ w = y` and neither `y` nor `w` has `e*`-coordinates, then `Υ_γ` sends `y₀ + w_z z⁺` to
+`w₀ + y_z z⁺`, where `y₀`, `w₀` are the parts in `X₀` and `y_z`, `w_z` the `z`-coordinates. -/
+theorem besselLinkIsometry_apply_of_mulVec_eq
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
+    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))} {y w : BesselIndex ϱ κ → K}
+    (hwy : ((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ w = y)
+    (hy : ∀ a : Fin ϱ, y (.inr (.inr a)) = 0) (hw : ∀ a : Fin ϱ, w (.inr (.inr a)) = 0) :
+    (besselLinkIsometry N γ).val
+        (Sum.elim (fun i ↦ y (.inr (.inl (.inl i)))) fun _ ↦ w (BesselIndex.z ϱ κ)) =
+      Sum.elim (fun i ↦ w (.inr (.inl (.inl i)))) fun _ ↦ y (BesselIndex.z ϱ κ) := by
+  -- The pair of the middle blocks of `y` and `w` lies in the link.
+  set p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K :=
+    Sum.elim (fun i ↦ y (.inr (.inl i))) (fun i ↦ w (.inr (.inl i)))
+  have hp : p ∈ splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) := by
+    refine mem_splitLink_iff.2 ⟨fun a ↦ w (.inl a), ?_⟩
+    have hw' : Sum.elim (fun a ↦ w (.inl a)) (Sum.elim (p ∘ Sum.inr) 0) = w := by
+      funext k
+      rcases k with a | i | a
+      exacts [rfl, rfl, (hw a).symm]
+    rw [hw', hwy]
+    funext k
+    rcases k with i | a
+    exacts [rfl, hy a]
+  have h := (mem_splitLink_iff_besselLinkIsometry hpos γ).1 hp
+  have hs : besselLinkSource K κ p =
+      Sum.elim (fun i ↦ y (.inr (.inl (.inl i)))) fun _ ↦ w (BesselIndex.z ϱ κ) := by
+    funext k
+    rcases k with i | ⟨⟩
+    exacts [besselLinkSource_apply_inl p i, besselLinkSource_apply_inr p ()]
+  have ht : besselLinkTarget K κ p =
+      Sum.elim (fun i ↦ w (.inr (.inl (.inl i)))) fun _ ↦ y (BesselIndex.z ϱ κ) := by
+    funext k
+    rcases k with i | ⟨⟩
+    exacts [besselLinkTarget_apply_inl p i, besselLinkTarget_apply_inr p ()]
+  rwa [hs, ht] at h
 
 /-- If the form of `X₀ ⊥ E z⁺` is not anisotropic, `Υ_γ` is the identity by convention. -/
 theorem besselLinkIsometry_of_not_anisotropic

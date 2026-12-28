@@ -12,15 +12,16 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 /-!
 # Extending diffeotopies by the identity
 
-A diffeotopy of `N` which fixes every point outside a compact set at all times extends along a
-smooth open embedding `χ : N → M` into a Hausdorff manifold: the extension moves `χ z` as the
-original motion moves `z`, and fixes every point outside the image of the compact set
-(`TauCeti.Diffeotopy.exists_extend_of_isCompact`). For the inclusion of an open subset this
+A diffeotopy of `N` which at all times fixes every point outside a set `K` extends along a smooth
+open embedding `χ : N → M` as soon as the image of `K` is closed in `M`: the extension moves `χ z`
+as the original motion moves `z`, and fixes every point outside the image of `K`
+(`TauCeti.Diffeotopy.exists_extend_of_isClosed`). This applies to every compact set `K` when `M` is
+Hausdorff (`TauCeti.Diffeotopy.exists_extend_of_isCompact`). For the inclusion of an open subset it
 transplants a motion built inside the open subset to the ambient manifold, keeping all of its
 moving points inside the subset.
 
 The total level-preserving diffeomorphism of `I × N` is extended along `Prod.map id χ` by
-`IsLocalDiffeomorph.exists_diffeomorph_extend_of_isCompact`; the extension preserves the time
+`IsLocalDiffeomorph.exists_diffeomorph_extend`; the extension preserves the time
 coordinate and starts at the identity because it either agrees with the original motion or is
 the identity.
 
@@ -46,11 +47,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H N] {n : ℕ∞ω}
 
-/-- A diffeotopy of `N` fixing every point outside a compact set `K` at all times extends along a
-smooth open embedding `χ : N → M` into a Hausdorff manifold. The extension moves `χ z` as the
-original motion moves `z`, and fixes every point outside `χ '' K` at all times. -/
-theorem exists_extend_of_isCompact [T2Space M] {χ : N → M} (hχ : IsLocalDiffeomorph J J' n χ)
-    (hχo : IsOpenEmbedding χ) (Λ : Diffeotopy J n N) {K : Set N} (hK : IsCompact K)
+/-- A diffeotopy of `N` fixing every point outside a set `K` at all times extends along a smooth
+open embedding `χ : N → M` if `χ '' K` is closed in `M`. The extension moves `χ z` as the original
+motion moves `z`, and fixes every point outside `χ '' K` at all times. -/
+theorem exists_extend_of_isClosed {χ : N → M} (hχ : IsLocalDiffeomorph J J' n χ)
+    (hχo : IsOpenEmbedding χ) (Λ : Diffeotopy J n N) {K : Set N} (hK : IsClosed (χ '' K))
     (hΛ : ∀ t, ∀ z ∉ K, Λ (t, z) = z) :
     ∃ Φ : Diffeotopy J' n M, (∀ t z, Φ (t, χ z) = χ (Λ (t, z))) ∧
       ∀ t, ∀ y ∉ χ '' K, Φ (t, y) = y := by
@@ -58,9 +59,10 @@ theorem exists_extend_of_isCompact [T2Space M] {χ : N → M} (hχ : IsLocalDiff
   have hχ' : IsLocalDiffeomorph ((𝓡∂ 1).prod J) ((𝓡∂ 1).prod J') n χ' :=
     (Diffeomorph.refl (𝓡∂ 1) I n).isLocalDiffeomorph.prodMap hχ
   have hχ'o : IsOpenEmbedding χ' := IsOpenEmbedding.id.prodMap hχo
-  obtain ⟨Ψ, hΨχ, hΨK⟩ := hχ'.exists_diffeomorph_extend_of_isCompact hχ'o Λ.toDiffeomorph
-    (isCompact_univ.prod hK) fun z hz ↦ by
-      rw [toDiffeomorph_apply, hΛ z.1 z.2 fun h ↦ hz ⟨mem_univ _, h⟩]
+  have himage : χ' '' (univ ×ˢ K) = univ ×ˢ (χ '' K) := by rw [prodMap_image_prod, image_id]
+  obtain ⟨Ψ, hΨχ, hΨK⟩ := hχ'.exists_diffeomorph_extend hχ'o Λ.toDiffeomorph
+    (himage ▸ isClosed_univ.prod hK) (image_subset_range χ' _) fun z hz ↦ by
+      rw [toDiffeomorph_apply, hΛ z.1 z.2 fun h ↦ hz ⟨z, ⟨mem_univ _, h⟩, rfl⟩]
   -- Off the image of `univ ×ˢ K` the extension is the identity; on it, it is the motion.
   have hΨ (p : I × M) : Ψ p = p ∨ ∃ z : I × N, p = χ' z ∧ Ψ p = χ' (Λ.toDiffeomorph z) := by
     by_cases hp : p ∈ χ' '' (univ ×ˢ K)
@@ -80,5 +82,15 @@ theorem exists_extend_of_isCompact [T2Space M] {χ : N → M} (hχ : IsLocalDiff
     exact congrArg Prod.snd (hΨχ (t, z))
   · rw [coe_apply]
     exact congrArg Prod.snd (hΨK (t, y) fun ⟨z, hz, h⟩ ↦ hy ⟨z.2, hz.2, congrArg Prod.snd h⟩)
+
+/-- A diffeotopy of `N` fixing every point outside a compact set `K` at all times extends along a
+smooth open embedding `χ : N → M` into a Hausdorff manifold. The extension moves `χ z` as the
+original motion moves `z`, and fixes every point outside `χ '' K` at all times. -/
+theorem exists_extend_of_isCompact [T2Space M] {χ : N → M} (hχ : IsLocalDiffeomorph J J' n χ)
+    (hχo : IsOpenEmbedding χ) (Λ : Diffeotopy J n N) {K : Set N} (hK : IsCompact K)
+    (hΛ : ∀ t, ∀ z ∉ K, Λ (t, z) = z) :
+    ∃ Φ : Diffeotopy J' n M, (∀ t z, Φ (t, χ z) = χ (Λ (t, z))) ∧
+      ∀ t, ∀ y ∉ χ '' K, Φ (t, y) = y :=
+  Λ.exists_extend_of_isClosed hχ hχo (hK.image hχo.continuous).isClosed hΛ
 
 end TauCeti.Diffeotopy

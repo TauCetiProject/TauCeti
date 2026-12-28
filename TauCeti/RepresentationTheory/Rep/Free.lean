@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RepresentationTheory.Rep.Iso
+public import TauCeti.RepresentationTheory.AsModule.Free
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -95,22 +96,23 @@ indexed by `α` of the `k[G]`-module of `V` (whose underlying module is `V.ρ.as
 vector at `a` corresponds under `e` to the generator `single a (single 1 1)`. -/
 noncomputable def asModuleBasisOfIsoFree (e : V ≅ free k G α) :
     Module.Basis α (MonoidAlgebra k G) (toModuleMonoidAlgebra.obj V) :=
-  (Representation.freeAsModuleBasis k G α).map
-    (toModuleMonoidAlgebra.mapIso e).toLinearEquiv.symm
+  (Representation.equivOfIso e).symm.asModuleBasis
 
 /-- The basis vector of `Rep.asModuleBasisOfIsoFree e` at `a` is the vector of `V` that `e` sends
 to the generator `single a (single 1 1)`. -/
 @[simp]
 theorem asModuleEquiv_asModuleBasisOfIsoFree (e : V ≅ free k G α) (a : α) :
     V.ρ.asModuleEquiv (asModuleBasisOfIsoFree e a) = e.inv.hom (single a (.single 1 1)) :=
-  (rfl)
+  -- `(equivOfIso e).symm` is `e.inv.hom` on vectors, by definition.
+  (Representation.equivOfIso e).symm.asModuleEquiv_asModuleBasis a
 
 /-- The coordinates of a vector in the basis `Rep.asModuleBasisOfIsoFree e` are its image under `e`
 in `α →₀ k[G]`. -/
 @[simp]
 theorem asModuleBasisOfIsoFree_repr (e : V ≅ free k G α) (x : toModuleMonoidAlgebra.obj V) :
     (asModuleBasisOfIsoFree e).repr x = e.hom.hom (V.ρ.asModuleEquiv x) :=
-  (rfl)
+  -- `equivOfIso e` is `e.hom.hom` on vectors, by definition.
+  (Representation.equivOfIso e).symm.asModuleBasis_repr_apply x
 
 /-- **The coordinates of the image of a basis vector.** For isomorphisms of `V` and `W` with free
 representations, the `k[G]`-linear map attached to a morphism `f : V ⟶ W` sends the basis vector
@@ -122,8 +124,10 @@ theorem asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map (eV : V ≅ free k
     (eW : W ≅ free k G β) (f : V ⟶ W) (a : α) :
     (asModuleBasisOfIsoFree eW).repr
         ((toModuleMonoidAlgebra.map f).hom (asModuleBasisOfIsoFree eV a)) =
-      eW.hom.hom (f.hom (eV.inv.hom (single a (.single 1 1)))) :=
-  (rfl)
+      eW.hom.hom (f.hom (eV.inv.hom (single a (.single 1 1)))) := by
+  rw [asModuleBasisOfIsoFree_repr, ← asModuleEquiv_asModuleBasisOfIsoFree]
+  -- `toModuleMonoidAlgebra.map f` is `f` on vectors, by definition.
+  rfl
 
 end Basis
 

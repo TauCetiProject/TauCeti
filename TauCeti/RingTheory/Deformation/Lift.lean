@@ -15,12 +15,14 @@ public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 import TauCeti.RingTheory.Pullback
 
 /-!
@@ -63,6 +65,10 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 ## Main results
 
+* `TauCeti.Deformation.ArtinLocalAlg.isNilpotent_coe_sub_one_of_mem_strictKernel`: the elements of
+  the strict kernel are unipotent, and
+  `TauCeti.Deformation.ArtinLocalAlg.eq_one_of_pow_eq_one_of_mem_strictKernel`: none but the
+  identity has order dividing an integer nonzero in `k`.
 * `TauCeti.Deformation.ArtinLocalAlg.isOfFinOrder_map_augmentation_iff`: in positive
   characteristic, a matrix over `A` has finite order exactly when its reduction does.
 * `TauCeti.Deformation.Lift.isLocallyConstant_residual`: a residual representation with a lift is
@@ -141,6 +147,30 @@ theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left
   rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
   simp
 
+/-- The strict kernel consists of unipotent matrices: `a - 1` has entries in the nilpotent maximal
+ideal of `A`. -/
+theorem isNilpotent_coe_sub_one_of_mem_strictKernel {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left}
+    (ha : a ∈ A.strictKernel n) : IsNilpotent ((a : Matrix n n A.obj.left) - 1) := by
+  refine isNilpotent_of_forall_apply_mem
+    ((isArtinianRing_iff_isNilpotent_maximalIdeal A.obj.left).mp inferInstance) fun i j ↦ ?_
+  rw [mem_strictKernel_iff_apply] at ha
+  rw [← augmentation_eq_zero_iff, Matrix.sub_apply, map_sub, ha, Matrix.one_apply,
+    Matrix.one_apply]
+  split_ifs <;> simp
+
+/-- **The strict kernel has no torsion of order invertible in `k`**: if `r` is nonzero in `k`, a
+matrix over an object `A` of `C_Λ` reducing to the identity with `a ^ r = 1` is the identity. -/
+theorem eq_one_of_pow_eq_one_of_mem_strictKernel {A : ArtinLocalAlg Λ k} {r : ℕ}
+    (hr : (r : k) ≠ 0) {a : GL n A.obj.left} (ha : a ∈ A.strictKernel n) (h : a ^ r = 1) :
+    a = 1 := by
+  have hrA : IsUnit (r : A.obj.left) := by
+    rwa [isUnit_iff_augmentation_ne_zero, map_natCast]
+  -- Both `a` and `1` are unipotent `r`-th roots of `1`, and such a root is unique.
+  refine Units.ext ((hrA.natCast_of_algebra.existsUnique_isNilpotent_sub_one_and_pow_eq
+    (u := (1 : Matrix n n A.obj.left)) (by simp)).unique
+      ⟨isNilpotent_coe_sub_one_of_mem_strictKernel ha, ?_⟩ (by simp))
+  rw [← Units.val_pow_eq_pow_val, h, Units.val_one]
+
 /-- If `k` has positive characteristic, an invertible matrix over an object `A` of `C_Λ` has finite
 order exactly when its reduction to `k` does. -/
 theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm₀ : m ≠ 0)
@@ -149,15 +179,8 @@ theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm
       IsOfFinOrder a := by
   refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.isOfFinOrder _ h⟩
   obtain ⟨r, hr, ha⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-  have hI : IsNilpotent (IsLocalRing.maximalIdeal A.obj.left) :=
-    (isArtinianRing_iff_isNilpotent_maximalIdeal _).mp inferInstance
-  -- The matrix `a ^ r` reduces to one, so `a ^ r - 1` has entries in the maximal ideal.
-  have hX : IsNilpotent (((a ^ r : GL n A.obj.left) : Matrix n n A.obj.left) - 1) := by
-    refine isNilpotent_of_forall_apply_mem hI fun i j ↦ ?_
-    rw [← map_pow, ← mem_strictKernel_iff, mem_strictKernel_iff_apply] at ha
-    rw [← augmentation_eq_zero_iff, Matrix.sub_apply, map_sub, ha, Matrix.one_apply,
-      Matrix.one_apply]
-    split_ifs <;> simp
+  have hX := isNilpotent_coe_sub_one_of_mem_strictKernel (a := a ^ r)
+    (by rwa [mem_strictKernel_iff, map_pow])
   have hmA : IsNilpotent (m : A.obj.left) :=
     Ring.KrullDimLE.isNilpotent_iff_mem_maximalIdeal.mpr
       (by rw [← augmentation_eq_zero_iff, map_natCast, hm])

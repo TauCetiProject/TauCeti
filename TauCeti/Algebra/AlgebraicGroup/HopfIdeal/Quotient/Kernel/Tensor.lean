@@ -256,23 +256,14 @@ theorem kernelPairTensorEquiv_tmul (f : H ⟶ K) (x y : K) :
           (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal)
           (Coalgebra.comul (R := R) y) := by
   let := f.hom.toAlgHom.toAlgebra
-  have hm : Algebra.TensorProduct.lift
-      (Algebra.TensorProduct.includeLeft :
-        K →ₐ[R] K ⊗[R] (K ⧸ (kernelHopfIdeal f).toIdeal))
-      (Algebra.TensorProduct.includeRight.comp
-        (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal)) (fun _ _ ↦ Commute.all _ _) =
-      Algebra.TensorProduct.map (AlgHom.id R K)
-        (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal) := by
-    ext <;> simp
+  have h := AlgHom.convMul_toConv_comp_apply
+    (Algebra.TensorProduct.includeLeft : K →ₐ[R] K ⊗[R] (K ⧸ (kernelHopfIdeal f).toIdeal))
+    Algebra.TensorProduct.includeRight (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal) y
+  rw [Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply,
+    AlgHom.lTensor_toLinearMap_apply] at h
   simp only [kernelPairTensorEquiv, AlgEquiv.ofAlgHom_apply,
     kernelPairForward_tmul, kernelPairRight_apply]
-  congr 1
-  rw [← hm]
-  exact AlgHom.convMul_apply
-    (toConv (Algebra.TensorProduct.includeLeft :
-      K →ₐ[R] K ⊗[R] (K ⧸ (kernelHopfIdeal f).toIdeal)))
-    (toConv (Algebra.TensorProduct.includeRight.comp
-      (Ideal.Quotient.mkₐ R (kernelHopfIdeal f).toIdeal))) y
+  exact congrArg _ h
 
 /-- On a quotient representative, the inverse kernel-pair equivalence uses the antipode
 in the first leg of comultiplication and then balances the tensor product over `H`. -/

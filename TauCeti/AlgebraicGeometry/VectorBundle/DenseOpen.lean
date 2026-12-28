@@ -100,6 +100,14 @@ instance pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (
     have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
     simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh
 
+/-- Restriction to the complement of an effective Cartier divisor is faithful. -/
+theorem pullback_ι_faithful_of_isEffectiveCartier {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) : (pullback (Scheme.Opens.ι I.support.compl)).Faithful := by
+  have : IsAffineHom (Scheme.Opens.ι I.support.compl) :=
+    I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
+  have := hI.isSchemeTheoreticallyDominant_support_compl_ι
+  infer_instance
+
 /-- Restriction from any open containing the complement of an effective Cartier divisor
 to that complement is faithful. -/
 theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}

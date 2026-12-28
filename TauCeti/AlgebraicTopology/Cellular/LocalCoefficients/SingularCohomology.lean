@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.SkeletalLimit
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.HomotopyInvariance
 
 /-!
 # Cellular cohomology with values in a local system is singular cohomology
@@ -61,6 +62,8 @@ comparison with the whole complex is made through compact supports instead.
   `Hᵏ(C, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)`.
 * `TauCeti.directCellularSingularCohomologyIso`: the cohomology of the cellular cochain complex
   with values in `L` is `Hⁿ(C, X⁻¹; L)`.
+* `TauCeti.complexBasePairUnivDirectCohomologyIso`: when `X` itself is a CW complex with empty base,
+  `Hⁿ(X, X⁻¹; L) ≅ Hⁿ(X; L)`.
 
 ## Main results
 
@@ -85,7 +88,7 @@ noncomputable section
 
 open CategoryTheory Limits Topology Topology.RelCWComplex
 
-universe u
+universe u v w
 
 namespace TauCeti
 
@@ -253,5 +256,48 @@ lemma directCellularSingularCohomologyIso_hom_comp_directCohomologyComplexBasePa
         directCohomologyComplexBasePairRestrict C L (n + 1) n =
       (directCellularCohomologyIso C L n).hom := by
   simp [directCellularSingularCohomologyIso]
+
+end TauCeti
+
+/-! ### Absolute CW complexes -/
+
+namespace TauCeti
+
+open LocalCoefficientSystem
+
+variable {R : Type v} [Ring R] {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X}
+  [RelCWComplex (Set.univ : Set X) D] [IsEmpty D]
+  (L : LocalCoefficientSystem.{v, u, max u w} R (TopCat.of X)) (n : ℕ)
+
+/-- **The cohomology of a CW complex relative to its empty base is its cohomology.** Let the space
+`X` be a CW complex with empty base and `L` a local system on `X`. The cohomology of the pair
+`(univ, X⁻¹)` of the complex `univ ⊆ X` and its base, with values in the restriction of `L` to
+`univ`, is `Hⁿ(X; L)`: the map from relative to absolute cohomology, followed by the inverse of the
+restriction along the homeomorphism `univ ⟶ X`. -/
+def complexBasePairUnivDirectCohomologyIso :
+    (complexBasePair (Set.univ : Set X)).directCohomology
+        ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n ≅
+      L.cohomology n :=
+  haveI : IsIso (cohomologyPullback
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C((Set.univ : Set X), X))) L n) :=
+    (Homeomorph.Set.univ X).toHomotopyEquiv.isIso_cohomologyPullback L n
+  asIso ((complexBasePair (Set.univ : Set X)).directCohomologyπ
+      ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n) ≪≫
+    (asIso (cohomologyPullback
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C((Set.univ : Set X), X))) L n)).symm
+
+/-- `TauCeti.complexBasePairUnivDirectCohomologyIso`, followed by the restriction along
+`univ ⟶ X`, is the map from relative to absolute cohomology. -/
+@[reassoc (attr := simp)]
+lemma complexBasePairUnivDirectCohomologyIso_hom_comp_cohomologyPullback :
+    (complexBasePairUnivDirectCohomologyIso L n).hom ≫
+        cohomologyPullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) L n =
+      (complexBasePair (Set.univ : Set X)).directCohomologyπ
+        ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n := by
+  rw [complexBasePairUnivDirectCohomologyIso, Iso.trans_hom, Category.assoc, asIso_hom,
+    Iso.symm_hom]
+  -- The ambient space of the pair `complexBasePair univ` is `TopCat.of univ` only up to unfolding,
+  -- so the restriction is cancelled against its inverse by a term rather than by rewriting.
+  exact (congrArg (_ ≫ ·) (Iso.inv_hom_id _)).trans (Category.comp_id _)
 
 end TauCeti

@@ -96,6 +96,8 @@ their `L¹` distance.
   exponential `exp (t x I)` are integrable on a set of finite measure.
 * `MeasureTheory.setIntegral_eq_setIntegral_sdiff_iUnion_add_sum`: an integral over `T` splits along
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
+* `MeasureTheory.setIntegral_Ioc_add_setIntegral_Ioc`: the integrals over the adjacent intervals
+  `(a, b]` and `(b, c]` add up to the integral over `(a, c]`, against any measure.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -126,6 +128,29 @@ public section
 
 open MeasureTheory Function Set
 open scoped ENNReal
+
+/-- An integrable nonnegative function majorizing one on a set bounds its real measure. -/
+theorem MeasureTheory.Integrable.measureReal_le_integral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∀ᵐ x ∂μ, 0 ≤ f x) (h1 : ∀ x ∈ s, 1 ≤ f x) : μ.real s ≤ ∫ x, f x ∂μ :=
+  ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae h0) (hf.measure_le_integral h0 h1)
+
+/-- An almost-everywhere upper bound by an indicator bounds the integral by the real
+measure of the set. Only the set must have finite measure, and it need not be measurable. -/
+theorem MeasureTheory.integral_le_measureReal {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hs : μ s ≠ ∞)
+    (h : ∀ᵐ x ∂μ, f x ≤ s.indicator (1 : α → ℝ) x) : ∫ x, f x ∂μ ≤ μ.real s := by
+  let g (x : α) := min (f x) (s.indicator (1 : α → ℝ) x)
+  have heq : f =ᵐ[μ] g := h.mono fun _ hx ↦ (min_eq_left hx).symm
+  rw [integral_congr_ae heq]
+  apply (ENNReal.ofReal_le_iff_le_toReal hs).1
+  apply integral_le_measure
+  · intro x hx
+    simpa only [g, indicator_of_mem hx, Pi.one_apply] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
+  · intro x hx
+    simpa only [g, indicator_of_notMem hx] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
 
 namespace TauCeti
 
@@ -569,6 +594,17 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- The integrals over the adjacent intervals `(a, b]` and `(b, c]` add up to the integral over
+`(a, c]`. The measure may charge points. -/
+theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {a b c : α} (hab : a ≤ b) (hbc : b ≤ c)
+    (hf : IntegrableOn f (Ioc a c) μ) :
+    (∫ x in Ioc a b, f x ∂μ) + ∫ x in Ioc b c, f x ∂μ = ∫ x in Ioc a c, f x ∂μ := by
+  rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+    (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
+    Ioc_union_Ioc_eq_Ioc hab hbc]
 
 /-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
 `μ(s) • c` from its integral over `s`. -/

@@ -70,6 +70,33 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
   [MeasurableSpace S] [MeasurableSpace R] {μ : Measure S} {ν : Measure R}
 
+/-- Restricting an operator that intertwines the real inclusions to a Gaussian subspace
+is the Gaussian complexification of its real restriction. -/
+theorem comp_gaussianLp_subtypeL_eq_gaussianComplexify [SFinite μ] [SFinite ν]
+    (T : Lp (GaussianComplexification p X) p μ →L[ℂ]
+      Lp (GaussianComplexification p Y) p ν)
+    (A : Lp X p μ →L[ℝ] Lp Y p ν)
+    (h : ∀ f, T ((gaussianReal (p := p)).compLpₗᵢ p μ f) =
+      (gaussianReal (p := p)).compLpₗᵢ p ν (A f))
+    (M : Submodule ℝ (Lp X p μ)) :
+    T.comp M.gaussianLp.subtypeL = (A.comp M.subtypeL).gaussianComplexify := by
+  apply ((A.comp M.subtypeL).eq_gaussianComplexify_iff _).2
+  intro f
+  simpa only [comp_apply, Submodule.coe_gaussianLpOfRealLI, Submodule.subtypeL_apply] using
+    h f.val
+
+/-- Intertwining the real inclusions preserves the operator norm on every Gaussian subspace
+and its corresponding real subspace. -/
+theorem norm_comp_gaussianLp_subtypeL_of_ofRealLI_compLpₗᵢ_comm [SFinite μ] [SFinite ν]
+    (T : Lp (GaussianComplexification p X) p μ →L[ℂ]
+      Lp (GaussianComplexification p Y) p ν)
+    (A : Lp X p μ →L[ℝ] Lp Y p ν)
+    (h : ∀ f, T ((gaussianReal (p := p)).compLpₗᵢ p μ f) =
+      (gaussianReal (p := p)).compLpₗᵢ p ν (A f))
+    (M : Submodule ℝ (Lp X p μ)) :
+    ‖T.comp M.gaussianLp.subtypeL‖ = ‖A.comp M.subtypeL‖ := by
+  rw [T.comp_gaussianLp_subtypeL_eq_gaussianComplexify A h M, norm_gaussianComplexify]
+
 /-- An operator on Gaussian-valued Bochner spaces has the same norm as any real operator
 with which it intertwines the real inclusions. -/
 theorem norm_eq_of_ofRealLI_compLpₗᵢ_comm [SFinite μ] [SFinite ν]
@@ -79,19 +106,13 @@ theorem norm_eq_of_ofRealLI_compLpₗᵢ_comm [SFinite μ] [SFinite ν]
     (h : ∀ f, T ((gaussianReal (p := p)).compLpₗᵢ p μ f) =
       (gaussianReal (p := p)).compLpₗᵢ p ν (A f)) : ‖T‖ = ‖A‖ := by
   let M : Submodule ℝ (Lp X p μ) := ⊤
-  let B := A.comp M.subtypeL
-  have heq : T.comp M.gaussianLp.subtypeL = B.gaussianComplexify := by
-    apply (B.eq_gaussianComplexify_iff _).2
-    intro f
-    simpa only [comp_apply, Submodule.coe_gaussianLpOfRealLI, B, Submodule.subtypeL_apply] using
-      h f.val
   apply le_antisymm
   · refine T.opNorm_le_bound (norm_nonneg A) fun f ↦ ?_
     have hf : f ∈ M.gaussianLp := by simp [M]
-    have hb := B.gaussianComplexify.le_opNorm ⟨f, hf⟩
-    rw [B.norm_gaussianComplexify] at hb
-    rw [← heq, comp_apply, Submodule.subtypeL_apply] at hb
-    have hB : ‖B‖ ≤ ‖A‖ := (A.opNorm_comp_le M.subtypeL).trans
+    have hb := (T.comp M.gaussianLp.subtypeL).le_opNorm ⟨f, hf⟩
+    rw [T.norm_comp_gaussianLp_subtypeL_of_ofRealLI_compLpₗᵢ_comm A h M,
+      comp_apply, Submodule.subtypeL_apply] at hb
+    have hB : ‖A.comp M.subtypeL‖ ≤ ‖A‖ := (A.opNorm_comp_le M.subtypeL).trans
       (mul_le_of_le_one_right (norm_nonneg A) M.norm_subtypeL_le)
     exact hb.trans (mul_le_mul_of_nonneg_right hB (norm_nonneg f))
   · refine A.opNorm_le_bound (norm_nonneg T) fun f ↦ ?_

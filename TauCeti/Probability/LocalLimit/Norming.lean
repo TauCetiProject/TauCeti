@@ -34,7 +34,9 @@ condition, namely `a n → ∞` and an integrable bound `G` for the characterist
 at span one, with `a n = √n` and a Gaussian `G`, is
 `TauCeti.Probability.localLimit_lattice_of_memLp`; the case
 of normal attraction to a stable law, with `a n = n ^ (1 / α)`, is
-`ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure`.
+`ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure`. If
+`a n > 0` for large `n` and `ν` is not a point mass, then both conditions hold, and the theorem
+without them is `ProbabilityTheory.iIndepFun.localLimit_stable_lattice`.
 
 ## Proof
 

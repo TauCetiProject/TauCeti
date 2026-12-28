@@ -51,6 +51,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   and `TauCeti.BundleTest.dsupport_delta`.
 * `TauCeti.BundleTest.isCompact_dsupport_smulLeftDualCLM`: the product `ρ T` has compact support
   when `ρ` has.
+* `TauCeti.BundleTest.notMem_dsupport_sub_smulLeftDualCLM`: `ρ T` agrees with `T` near every point
+  near which `ρ` is one.
 * `TauCeti.BundleTest.exists_eventually_eq_one_smulLeftDualCLM_eq_zero`: a smooth cutoff equal to
   one near a compact set off the support of a functional kills the functional.
 
@@ -314,6 +316,16 @@ theorem dsupport_smulLeftDualCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (T : BundleT
   have h : ⇑(smulLeftDualCLM ρ T) = T ∘ smulLeftCLM ρ := funext (smulLeftDualCLM_apply ρ T)
   rw [h, inter_comm]
   exact dsupport_comp_smulLeftCLM_subset T ρ
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- A functional `T` agrees with its product `ρ T` near every point near which `ρ` is `1`. -/
+theorem notMem_dsupport_sub_smulLeftDualCLM {ρ : C^∞⟮I, M; ℝ⟯} {x : M}
+    (hρ : ∀ᶠ y in 𝓝 x, ρ y = 1) (T : BundleTest I F V →L_c[ℝ] W) :
+    x ∉ dsupport ⇑(T - smulLeftDualCLM ρ T) := by
+  obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 hρ
+  refine notMem_dsupport_iff.2 ⟨U, hUo, hxU, isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩
+  rw [_root_.sub_apply, smulLeftDualCLM_apply,
+    smulLeftCLM_eq_self_of_forall_ne_zero fun y hy ↦ hU y (hφ (subset_closure hy)), sub_self]
 
 /-- **A cutoff killing a functional.** For a compact set `L` off the support of `T`, there is a
 smooth function `ρ` equal to one near `L` whose product `ρ T` with `T` vanishes. -/

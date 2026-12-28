@@ -9,7 +9,7 @@ public import TauCeti.Topology.FiberBundle.Principal.Prod
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
 import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Residue fields at closed points are finite over global functions
@@ -36,7 +39,11 @@ points of height zero.
   type, with no hypothesis on its target, the extension `κ(f x) ⟶ κ(x)` at a closed point is
   finite;
 * `AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`: hence the residue degree
-  `[κ(x) : κ(f x)]` at a closed point is finite and nonzero.
+  `[κ(x) : κ(f x)]` at a closed point is finite and nonzero;
+* `AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed`: for a
+  morphism `s : Spec V ⟶ Y` from a local ring whose centre is closed and `π : Y ⟶ X` locally of
+  finite type, an element of `κ(V)` transcendental over the residue field of the centre of
+  `s ≫ π` is transcendental over that of the centre of `s`.
 
 The input is Mathlib's `isFinite_iff_locallyOfFiniteType_of_jacobsonSpace`, applied to
 `Spec κ(x) ⟶ X ⟶ Y` for the global functions and to `Spec κ(x) ⟶ Spec κ(f x)` for the residue
@@ -45,7 +52,7 @@ field extension, as in Mathlib's `AlgebraicGeometry.residueFieldIsoBase`.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Polynomial
 
 namespace TauCeti
 
@@ -100,6 +107,44 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
     {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x}) :
     f.residueDegree x ≠ 0 :=
   (f.residueDegree_ne_zero_iff x).mpr (f.finite_residueFieldMap_of_isClosed hx)
+
+open IsLocalRing in
+/-- Let `π : Y ⟶ X` be locally of finite type and let the centre `z` of `s' : Spec V ⟶ Y` be a
+closed point. If the residue of `u` is transcendental over `κ(π z)` for the local homomorphism
+defined by `s' ≫ π`, it is transcendental over `κ(z)`, which is finite over `κ(π z)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed
+    {V : CommRingCat.{u}} [IsLocalRing V] {X Y : Scheme.{u}} (π : Y ⟶ X) [LocallyOfFiniteType π]
+    (s' : Spec V ⟶ Y) (hz : IsClosed {s' (closedPoint V)}) {u : V}
+    (hu : ∀ p : (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))[X],
+      p.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom)
+        (IsLocalRing.residue V u) = 0 → p = 0) :
+    ∀ q : (ResidueField (Y.presheaf.stalk (s' (closedPoint V))))[X],
+      q.eval₂ (ResidueField.map (Scheme.stalkClosedPointTo s').hom)
+        (IsLocalRing.residue V u) = 0 → q = 0 := by
+  let F := ResidueField.map (π.stalkMap (s' (closedPoint V))).hom
+  let G := ResidueField.map (Scheme.stalkClosedPointTo s').hom
+  let := F.toAlgebra
+  let := G.toAlgebra
+  let := (G.comp F).toAlgebra
+  have : IsScalarTower (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
+      (ResidueField (Y.presheaf.stalk (s' (closedPoint V)))) (ResidueField V) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Module.Finite (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
+      (ResidueField (Y.presheaf.stalk (s' (closedPoint V)))) :=
+    π.finite_residueFieldMap_of_isClosed hz
+  -- `G ∘ F` is the residue map of `s' ≫ π`.
+  have hGF : G.comp F = ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom := by
+    refine RingHom.ext fun w ↦ ?_
+    obtain ⟨w, rfl⟩ := IsLocalRing.residue_surjective w
+    simp only [F, G, RingHom.comp_apply, ResidueField.map_residue]
+    exact congrArg (IsLocalRing.residue V) (Scheme.stalkClosedPointTo_comp_apply s' π w).symm
+  have ht : Transcendental (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
+      (IsLocalRing.residue V u) :=
+    transcendental_iff.mpr fun p hp ↦ hu p (by
+      rwa [aeval_def, RingHom.algebraMap_toAlgebra, hGF] at hp)
+  have := (Algebra.IsAlgebraic.transcendental_iff _
+    (ResidueField (Y.presheaf.stalk (s' (closedPoint V))))).mp ht
+  exact fun q hq ↦ transcendental_iff.mp this q (by rwa [aeval_def])
 
 end AlgebraicGeometry
 

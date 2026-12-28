@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Preadditive
+public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # Colimits of homological complexes
@@ -21,7 +27,19 @@ complexes.
 
 It also records that, in an abelian category whose colimits of shape `J` are exact, the homology
 functors of homological complexes preserve colimits of shape `J`
-(`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`).
+(`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`). Consequently, if all transition
+maps out of some index `i₀` of a filtered diagram are quasi-isomorphisms and the homology functors
+preserve its colimit, then the leg at `i₀` of a colimit cocone is a quasi-isomorphism
+(`HomologicalComplex.quasiIso_ι_of_isColimit`); for a sequence it suffices that the successive
+transition maps from `i₀` on are quasi-isomorphisms
+(`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`).
+
+For complexes in a concrete category whose forgetful functor preserves filtered colimits, the
+elements of a filtered colimit are described as usual: each comes from some term of the diagram
+(`HomologicalComplex.isColimit_exists_rep`), and two elements of a term agree in the colimit iff
+they agree in a later term (`HomologicalComplex.isColimit_ι_eq_iff`). A filtered colimit of
+complexes of abelian groups that are `p`-torsion-free in some degree is therefore `p`-torsion-free
+in that degree (`HomologicalComplex.isSMulRegular_of_isColimit`).
 -/
 
 public section
@@ -48,5 +66,84 @@ instance preservesColimitsOfShape_homologyFunctor {A : Type*} [Category* A] [Abe
     {J : Type*} [Category* J] [HasColimitsOfShape J A] [HasExactColimitsOfShape J A] (i : ι) :
     PreservesColimitsOfShape J (homologyFunctor A c i) :=
   preservesColimitsOfShape_of_natIso (homologyFunctorIso A c i).symm
+
+section QuasiIso
+
+variable {A : Type*} [Category* A] [HasZeroMorphisms A] [CategoryWithHomology A] {c}
+
+/-- For `J` filtered, the leg at `i₀` of a colimit cocone on a diagram `G` of homological complexes
+is a quasi-isomorphism if all the transition maps out of `i₀` are quasi-isomorphisms and the
+homology functors preserve the colimit of `G`, for instance in an abelian category whose colimits
+of shape `J` exist and are exact (`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`). -/
+lemma quasiIso_ι_of_isColimit {J : Type*} [Category* J] [IsFiltered J]
+    {G : J ⥤ HomologicalComplex A c} [∀ i, PreservesColimit G (homologyFunctor A c i)]
+    {s : Cocone G} (hs : IsColimit s) {i₀ : J} (hG : ∀ ⦃j : J⦄ (f : i₀ ⟶ j), QuasiIso (G.map f)) :
+    QuasiIso (s.ι.app i₀) := by
+  rw [quasiIso_iff]
+  intro i
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  have h : (G ⋙ homologyFunctor A c i).IsEventuallyConstantFrom i₀ := fun j f ↦ by
+    have := hG f
+    exact (quasiIsoAt_iff_isIso_homologyMap (G.map f) i).1 inferInstance
+  exact h.isIso_ι_of_isColimit (isColimitOfPreserves (homologyFunctor A c i) hs)
+
+/-- The leg at `m` of a colimit cocone on a sequence `G` of homological complexes is a
+quasi-isomorphism if every transition map `G k ⟶ G (k + 1)` with `m ≤ k` is a quasi-isomorphism and
+the homology functors preserve the colimit of `G`. -/
+lemma quasiIso_ι_of_isColimit_of_quasiIso_map_succ {G : ℕ ⥤ HomologicalComplex A c}
+    [∀ i, PreservesColimit G (homologyFunctor A c i)] {s : Cocone G} (hs : IsColimit s) {m : ℕ}
+    (hG : ∀ k, m ≤ k → QuasiIso (G.map (homOfLE (Nat.le_succ k)))) :
+    QuasiIso (s.ι.app m) := by
+  refine quasiIso_ι_of_isColimit hs fun j f ↦ (quasiIso_iff _).2 fun i ↦ ?_
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  -- In each degree the homology of the sequence is eventually constant from `m`.
+  exact Functor.isEventuallyConstantFrom_of_isIso_map_succ (F := G ⋙ homologyFunctor A c i)
+    (fun k hk ↦ (quasiIsoAt_iff_isIso_homologyMap _ i).1 ((quasiIso_iff _).1 (hG k hk) i)) f
+
+end QuasiIso
+
+section Elements
+
+variable {c} {J : Type*} [Category* J]
+
+section Concrete
+
+variable {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+  [ConcreteCategory C FC] [HasColimitsOfShape J C]
+  [PreservesColimitsOfShape J (CategoryTheory.forget C)]
+  {G : J ⥤ HomologicalComplex C c} {s : Cocone G} (hs : IsColimit s)
+
+include hs
+
+/-- If the forgetful functor of a concrete category preserves colimits of shape `J`, for instance
+the one from abelian groups for small filtered `J`, then every element of a colimit of complexes of
+shape `J` comes from a term of the diagram. -/
+lemma isColimit_exists_rep {i : ι} (x : ToType (s.pt.X i)) :
+    ∃ (j : J) (y : ToType ((G.obj j).X i)), (s.ι.app j).f i y = x :=
+  Concrete.isColimit_exists_rep _ (isColimitOfPreserves (eval C c i) hs) x
+
+/-- Two elements of a term of a filtered diagram of complexes agree in the colimit iff they agree
+in a later term. -/
+lemma isColimit_ι_eq_iff [IsFiltered J] {j : J} {i : ι} (x y : ToType ((G.obj j).X i)) :
+    (s.ι.app j).f i x = (s.ι.app j).f i y ↔
+      ∃ (k : J) (f : j ⟶ k), (G.map f).f i x = (G.map f).f i y :=
+  (isColimitOfPreserves (eval C c i) hs).eq_iff' x y
+
+end Concrete
+
+/-- A filtered colimit of complexes of abelian groups that are `p`-torsion-free in degree `i` is
+`p`-torsion-free in degree `i`. -/
+lemma isSMulRegular_of_isColimit [IsFiltered J] [HasColimitsOfShape J AddCommGrpCat.{w}]
+    [PreservesColimitsOfShape J (CategoryTheory.forget AddCommGrpCat.{w})]
+    {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} {s : Cocone G} (hs : IsColimit s) {p : ℕ}
+    {i : ι} (hG : ∀ j, IsSMulRegular ((G.obj j).X i) p) : IsSMulRegular (s.pt.X i) p := by
+  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
+  obtain ⟨j, x, rfl⟩ := isColimit_exists_rep hs x
+  rw [← map_nsmul, ← map_zero ((s.ι.app j).f i).hom, isColimit_ι_eq_iff hs] at hx
+  obtain ⟨k, f, hf⟩ := hx
+  rw [← map_zero ((s.ι.app j).f i).hom, isColimit_ι_eq_iff hs]
+  exact ⟨k, f, hG k (by simpa using hf)⟩
+
+end Elements
 
 end HomologicalComplex

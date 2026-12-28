@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Module.Basic
@@ -22,6 +23,7 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -43,8 +45,9 @@ For a fixed positive lower index, `n.choose k` itself tends to infinity with `n`
 
 When the lower index is a sufficiently small fraction of the upper index, any fixed
 exponential rate bounds the binomial coefficient times a fixed base to the lower index. Every
-tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`, and for `k ≤ p`
-the logarithm of `p.choose k` is at most `k log (e p / k)`. Combined with
+tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`. Each `n.choose k`
+is at most `(e n / k) ^ k`, and for `k ≤ p` the logarithm of `p.choose k` is at most
+`k log (e p / k)`. Combined with
 Stirling's lower bound for `k!`, the binomial coefficients of `(Y + a) ^ (k l) / k! ^ l` are at most
 `(e a / k) ^ (k l)` when `k ≤ a`.
 
@@ -66,6 +69,8 @@ coefficients in the binomial basis.
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
+  variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
   binomial coefficients tends to `1` when their upper indices are asymptotic to the index.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
@@ -76,6 +81,7 @@ coefficients in the binomial basis.
   is at most `exp n`.
 * `Nat.abs_choose_mul_one_sub_div_pow_le` — `|n.choose k * (1 - k/n) ^ m|` is at most
   `(n exp (-m/n)) ^ k / k!`.
+* `Nat.choose_le_exp_one_mul_div_pow` — the bound `n.choose k ≤ (e n / k) ^ k`.
 * `TauCeti.log_choose_le_mul_log` — the bound `log (p.choose k) ≤ k log (e p / k)` for `k ≤ p`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
@@ -118,6 +124,24 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
 
+/-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
+to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
+theorem _root_.Finsupp.tendsto_card_degree_lt_div_pow (σ : Type*) [Fintype σ] :
+    Tendsto (fun n : ℕ ↦ (Nat.card {e : σ →₀ ℕ // e.degree < n} : ℝ) / (n : ℝ) ^ Fintype.card σ)
+      atTop (𝓝 (1 / (Fintype.card σ).factorial)) := by
+  have h : Tendsto (fun n : ℕ ↦ ((n - 1 + Fintype.card σ : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have := (tendsto_const_div_atTop_nhds_zero_nat ((Fintype.card σ : ℝ) - 1)).const_add 1
+    rw [add_zero] at this
+    refine this.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    push_cast [Nat.cast_sub hn]
+    field_simp
+    ring
+  have := tendsto_choose_div_pow_of_tendsto_div h tendsto_inv_atTop_nhds_zero_nat (Fintype.card σ)
+  rw [one_pow] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  simp only [← Finsupp.card_degree_le_eq_choose, Nat.le_sub_one_iff_lt hn]
 
 /-- The square root of the ratio of fixed-order binomial coefficients tends to `1` when
 both upper indices are asymptotic to the natural index. -/
@@ -253,17 +277,23 @@ theorem _root_.Nat.abs_choose_mul_one_sub_div_pow_le (n m k : ℕ) :
   · rw [Nat.choose_eq_zero_of_lt hk, Nat.cast_zero, zero_mul, abs_zero]
     exact hbound
 
+/-- `n.choose k ≤ (e n / k) ^ k` for all `n` and `k`. For `k ≤ n` this is one term of
+`Real.sum_choose_le_exp_pow`, which bounds the sum of the `n.choose i` with `i ≤ k`. -/
+theorem _root_.Nat.choose_le_exp_one_mul_div_pow (n k : ℕ) :
+    (n.choose k : ℝ) ≤ (Real.exp 1 * n / k) ^ k := by
+  rcases le_or_gt k n with hk | hk
+  · refine ((Finset.single_le_sum (f := fun i ↦ (n.choose i : ℝ)) (fun _ _ ↦ by positivity)
+      (Finset.self_mem_range_succ k)).trans (Real.sum_choose_le_exp_pow hk)).trans_eq ?_
+    ring
+  · rw [Nat.choose_eq_zero_of_lt hk, Nat.cast_zero]
+    positivity
+
 /-- For `k ≤ p`, `log (p.choose k) ≤ k log (e p / k)`: the logarithm of
-`Real.sum_choose_le_exp_pow`, which bounds even the sum of the `p.choose i` with `i ≤ k`. For
-`k = 0` both sides vanish. -/
+`Nat.choose_le_exp_one_mul_div_pow`. For `k = 0` both sides vanish. -/
 theorem log_choose_le_mul_log {p k : ℕ} (hk : k ≤ p) :
     Real.log (p.choose k) ≤ k * Real.log (Real.exp 1 * p / k) := by
-  have hC : (0 : ℝ) < p.choose k := by exact_mod_cast Nat.choose_pos hk
   rw [← Real.log_pow]
-  refine Real.log_le_log hC (((Finset.single_le_sum (f := fun i ↦ (p.choose i : ℝ))
-    (fun _ _ ↦ by positivity) (Finset.self_mem_range_succ k)).trans
-    (Real.sum_choose_le_exp_pow hk)).trans_eq ?_)
-  ring
+  exact Real.log_le_log (by exact_mod_cast Nat.choose_pos hk) (p.choose_le_exp_one_mul_div_pow k)
 
 /-- For `k ≤ a`, every coefficient `(k l choose m) a ^ (k l - m) / k! ^ l` of
 `(Y + a) ^ (k l) / k! ^ l` is at most `(e a / k) ^ (k l)`. This combines

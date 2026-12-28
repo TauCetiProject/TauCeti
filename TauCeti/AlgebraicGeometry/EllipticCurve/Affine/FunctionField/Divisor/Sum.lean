@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Class
+import TauCeti.AlgebraicGeometry.WeilDivisor.Content
+import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
 # The sum of a degree-zero divisor as a point
@@ -35,6 +37,8 @@ produce its functions.
   when its sum is `O`.**
 * `WeierstrassCurve.Affine.exists_principal_eq_sum_zsmul_iff`: a divisor `∑ nᵢ ((Pᵢ) - (O))` on
   rational points is principal exactly when `∑ nᵢ Pᵢ = O`.
+* `WeierstrassCurve.Affine.exists_zsmul_eq_sum_zsmul_of_dvd`: if the divisor of a function is
+  congruent to `∑ mᵢ ((Pᵢ) - (O))` modulo `n`, then `∑ mᵢ Pᵢ` is divisible by `n`.
 * `WeierstrassCurve.Affine.exists_principal_eq_ofPoint_add_sub`: the divisor
   `(P + Q) - (P) - ((Q) - (O))` is principal; a function with this divisor is the reciprocal of
   Miller's addition function for `P` and `Q`.
@@ -151,6 +155,49 @@ theorem exists_principal_eq_sum_zsmul_iff {ι : Type*} (s : Finset ι) (n : ι �
   simp only [map_sum, map_zsmul, divisorSum_ofPoint_sub_ofPoint, ← Point.zero_def, sub_zero,
     AddSubmonoidClass.coe_finsetSum, AddSubgroup.coe_zsmul] at h
   exact h.symm
+
+/-- **Congruences between divisors give divisibility in `W(F)`**: if every coefficient of the
+divisor of a function `z` is congruent modulo `n` to the coefficient of `∑ mᵢ ((Pᵢ) - (O))`, then
+`∑ mᵢ Pᵢ` is `n` times a point of `W(F)`. -/
+theorem exists_zsmul_eq_sum_zsmul_of_dvd {ι : Type*} (s : Finset ι) (m : ι → ℤ) (P : ι → W.Point)
+    {n : ℤ} {z : W.FunctionFieldˣ}
+    (h : ∀ Q : Place F W.FunctionField, n ∣ Q.ord (z : W.FunctionField) -
+      (∑ i ∈ s, m i • (WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (P i)).val -
+        WeilDivisor.ofPoint (Place.infinity W))).coeff Q) :
+    ∃ R : W.Point, n • R = ∑ i ∈ s, m i • P i := by
+  rw [← coe_pointEquivDegreeOnePlace_zero] at h
+  set G : (Divisor.degree (k := F) (F := W.FunctionField)).ker :=
+    ∑ i ∈ s, m i • ⟨_, W.ofPoint_sub_ofPoint_mem_ker_degree (P i) .zero⟩ with hG
+  have hGsum : W.divisorSum G = ∑ i ∈ s, m i • P i := by
+    simp only [hG, map_sum, map_zsmul, divisorSum_ofPoint_sub_ofPoint, ← Point.zero_def, sub_zero]
+  have hGcoe : (G : Divisor F W.FunctionField) = ∑ i ∈ s, m i •
+      (WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (P i)).val -
+        WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace .zero).val) := by
+    simp only [hG, AddSubmonoidClass.coe_finsetSum, AddSubgroup.coe_zsmul]
+  rw [← hGcoe] at h
+  rw [← hGsum]
+  -- `n` divides the content of `G - div z`, so `G - div z = n • E` for a divisor `E`
+  obtain ⟨E, hE⟩ : ∃ E : Divisor F W.FunctionField,
+      n • E = G - Divisor.principal W.isFunctionField z := by
+    obtain ⟨k, hk⟩ : n ∣ WeilDivisor.content
+        (G - Divisor.principal W.isFunctionField z : Divisor F W.FunctionField) :=
+      WeilDivisor.dvd_content_iff.2 fun Q ↦ by
+        rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_sub, Divisor.coeff_principal,
+          dvd_sub_comm]
+        exact h Q
+    exact ⟨k • WeilDivisor.primPart _, by rw [smul_smul, ← hk, WeilDivisor.content_smul_primPart]⟩
+  have hdeg : n * Divisor.degree E = 0 := by
+    rw [← smul_eq_mul, ← map_zsmul, hE, map_sub, AddMonoidHom.mem_ker.1 G.property,
+      Divisor.degree_principal, sub_zero]
+  have hz : W.divisorSum ⟨Divisor.principal W.isFunctionField z,
+      AddMonoidHom.mem_ker.2 (Divisor.degree_principal _ z)⟩ = 0 :=
+    W.divisorSum_eq_zero_iff.2 ⟨z, rfl⟩
+  rcases mul_eq_zero.1 hdeg with rfl | hdeg
+  · refine ⟨0, (smul_zero _).trans (hz.symm.trans (congrArg _ (Subtype.ext ?_)))⟩
+    exact (sub_eq_zero.1 (by rw [← hE, zero_smul])).symm
+  · refine ⟨W.divisorSum ⟨E, AddMonoidHom.mem_ker.2 hdeg⟩, ?_⟩
+    rw [← map_zsmul, ← sub_zero (W.divisorSum G), ← hz, ← map_sub]
+    exact congrArg _ (Subtype.ext (by rw [AddSubgroup.coe_zsmul, hE, AddSubgroup.coe_sub]))
 
 /-- **`(P + Q) - (P) - ((Q) - (O))` is the divisor of a function**, its sum being
 `(P + Q) - P - Q = O` (Silverman III.3.5). Such a function is the reciprocal `v / ℓ` of Miller's

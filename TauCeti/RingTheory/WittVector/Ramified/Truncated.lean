@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Ramified.Basic
 
 /-!
@@ -42,10 +43,14 @@ Mathlib's `p`-typical `TruncatedWittVector`.
 
 * `TauCeti.RamifiedWittVector.mem_ker_truncate`: the kernel of `truncate n` consists of the
   vectors whose first `n` coordinates vanish.
+* `TauCeti.RamifiedWittVector.forall_coeff_sub_mem_iff`: the first `n` coordinates of `x - y` lie
+  in an ideal `J` exactly when those of `x` and `y` are congruent modulo `J`.
 * `TauCeti.RamifiedWittVector.truncate_map` and `TauCeti.TruncatedRamifiedWittVector.truncate_map`:
   truncation and restriction commute with coefficient maps.
 * `TauCeti.RamifiedWittVector.ext_truncate`: a vector is determined by its truncations.
 * `TauCeti.RamifiedWittVector.lift_unique`: uniqueness in the universal property.
+* `TauCeti.RamifiedWittVector.isRingTowerLimit_truncate`: `W_O(A)` is the limit of the tower
+  `⋯ → W_{O,2}(A) → W_{O,1}(A)` of rings, in the sense of `TauCeti.IsRingTowerLimit`.
 
 ## References
 
@@ -451,6 +456,21 @@ namespace RamifiedWittVector
 
 open TruncatedRamifiedWittVector hiding truncate coeff_truncate truncate_surjective
 
+/-- The ramified Witt vector whose `k`-th coordinate is the last coordinate of `x k`. -/
+private def ofCompatible (x : ∀ k, TW (k + 1) A) : W A :=
+  ⟨fun k ↦ (x k).coeff (Fin.last k)⟩
+
+/-- If `y : W_{O,n}(A)` restricts to `x k` for every `k + 1 ≤ n`, then it is the truncation of
+`ofCompatible x`. -/
+private theorem truncate_ofCompatible (x : ∀ k, TW (k + 1) A) (y : TW n A)
+    (hy : ∀ k (hk : k + 1 ≤ n), TruncatedRamifiedWittVector.truncate hk y = x k) :
+    truncate n (ofCompatible x) = y := by
+  ext i
+  rw [coeff_truncate, ofCompatible, coeff_mk, ← hy i i.isLt,
+    TruncatedRamifiedWittVector.coeff_truncate]
+  -- The indices `Fin.castLE _ (Fin.last i)` and `i` agree, both having value `i`.
+  exact congrArg _ (Fin.ext rfl)
+
 section Lift
 
 variable {S : Type*} [Semiring S] [Algebra O S]
@@ -460,15 +480,11 @@ variable {S : Type*} [Semiring S] [Algebra O S]
 
 /-- The ramified Witt vector whose `k`-th coordinate is the last coordinate of `f (k + 1) s`. -/
 private def liftFun (s : S) : W A :=
-  ⟨fun k ↦ (f (k + 1) s).coeff (Fin.last k)⟩
+  ofCompatible fun k ↦ f (k + 1) s
 
 include hf in
-private theorem truncate_liftFun (s : S) : truncate n (liftFun f s) = f n s := by
-  ext i
-  rw [coeff_truncate, liftFun, coeff_mk, ← hf (i + 1) n i.isLt, AlgHom.comp_apply,
-    TruncatedRamifiedWittVector.coeff_truncate]
-  -- The indices `Fin.castLE _ (Fin.last i)` and `i` agree, both having value `i`.
-  exact congrArg _ (Fin.ext rfl)
+private theorem truncate_liftFun (s : S) : truncate n (liftFun f s) = f n s :=
+  truncate_ofCompatible _ _ fun k hk ↦ by rw [← hf (k + 1) n hk, AlgHom.comp_apply]
 
 /-- Compatible algebra maps into all truncations lift to the ramified Witt vectors: `W_O(A)` is
 the inverse limit of the truncations. -/
@@ -497,6 +513,48 @@ theorem lift_unique (g : S →ₐ[O] W A) (hg : ∀ k, (truncate k).comp g = f k
   AlgHom.ext fun s ↦ ext_truncate fun k ↦ by rw [truncate_lift, ← hg k, AlgHom.comp_apply]
 
 end Lift
+
+/-- `W_O(A)` is the limit of the tower `⋯ → W_{O,3}(A) → W_{O,2}(A) → W_{O,1}(A)` of its
+truncations of positive length. The tower starts at length `1`, the first length at which the
+truncation `W_O(A) → W_{O,1}(A) ≃ A` can reflect units. -/
+theorem isRingTowerLimit_truncate :
+    IsRingTowerLimit
+      (fun n ↦ (TruncatedRamifiedWittVector.truncate (π := π) (A := A) (Nat.le_succ (n + 1)) :
+        TW (n + 2) A →+* TW (n + 1) A))
+      (fun n ↦ (truncate (π := π) (A := A) (n + 1) : W A →+* TW (n + 1) A)) where
+  comp_eq n := RingHom.ext (TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate _)
+  existsUnique x hx := by
+    -- The family is compatible under all restrictions, not only the consecutive ones.
+    have hres {i k : ℕ} (hik : i ≤ k) :
+        TruncatedRamifiedWittVector.truncate (Nat.succ_le_succ hik) (x k) = x i := by
+      induction k, hik using Nat.le_induction with
+      | base => ext; simp
+      | succ k hik ih =>
+        rw [← ih, ← hx k, RingHom.coe_coe, TruncatedRamifiedWittVector.truncate_truncate]
+    have hy (n : ℕ) : truncate (n + 1) (ofCompatible x) = x n :=
+      truncate_ofCompatible x (x n) fun k hk ↦ hres (Nat.le_of_succ_le_succ hk)
+    refine ⟨_, hy, fun y hy' ↦ ext_truncate fun k ↦ ?_⟩
+    rw [← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k),
+      ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k)
+        (ofCompatible x)]
+    exact congrArg _ ((hy' k).trans (hy k).symm)
+
+/-- The first `n` coordinates of `x - y` lie in `J` if and only if those of `x` and `y` agree
+modulo `J`. -/
+@[simp]
+theorem forall_coeff_sub_mem_iff (x y : W A) (J : Ideal A) (n : ℕ) :
+    (∀ i < n, (x - y).coeff i ∈ J) ↔ ∀ i < n, x.coeff i - y.coeff i ∈ J := by
+  let f : A →ₐ[O] A ⧸ J := Ideal.Quotient.mkₐ O J
+  have hf (a : A) : f a = 0 ↔ a ∈ J := Ideal.Quotient.eq_zero_iff_mem
+  have h₁ : truncate n (map f (x - y)) = 0 ↔ ∀ i < n, f ((x - y).coeff i) = 0 := by
+    simp only [TruncatedRamifiedWittVector.ext_iff, funext_iff, coeff_truncate,
+      TruncatedRamifiedWittVector.zero_coeff, coeff_map, Fin.forall_iff]
+  have h₂ : truncate n (map f x) = truncate n (map f y) ↔
+      ∀ i < n, f (x.coeff i) = f (y.coeff i) := by
+    simp only [TruncatedRamifiedWittVector.ext_iff, funext_iff, coeff_truncate, coeff_map,
+      Fin.forall_iff]
+  simp only [← hf, map_sub f (x.coeff _), sub_eq_zero]
+  rw [← h₁, ← h₂, map_sub, map_sub, sub_eq_zero]
 
 end RamifiedWittVector
 

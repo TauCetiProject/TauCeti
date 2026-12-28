@@ -50,7 +50,11 @@ over `ℂ`, also `ℓ = 0`.
 * `TauCeti.Baker.eq_zero_of_isAlgebraic_sum_mul`: Waldschmidt's Theorem 4.5.
 * `TauCeti.Baker.transcendental_sum_mul_of_linearIndependent`: for `ℚ`-linearly independent
   `λ₁, …, λₙ ∈ 𝓛` and algebraic `β₁, …, βₙ`, not all zero, `β₁λ₁ + ⋯ + βₙλₙ` is transcendental.
-* `TauCeti.Baker.linearIndependent_cons_one_of_linearIndependent_rat`: **Baker's theorem**, the
+* `TauCeti.Baker.eq_zero_of_add_sum_mul_eq_zero`: **Baker's theorem**: for `ℚ`-linearly independent
+  `λ₁, …, λₙ ∈ 𝓛`, a relation `β₀ + β₁λ₁ + ⋯ + βₙλₙ = 0` with algebraic coefficients is trivial;
+  `TauCeti.Baker.eq_zero_of_add_sum_mul_eq_zero_of_linearIndepOn` is the same for a family indexed
+  by a finite set.
+* `TauCeti.Baker.linearIndependent_cons_one_of_linearIndependent_rat`: Baker's theorem as the
   linear independence of `1, λ₁, …, λₙ` over the algebraic numbers `integralClosure ℚ ℂ`.
 
 ## References
@@ -58,6 +62,8 @@ over `ℂ`, also `ℓ = 0`.
 * M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, Grundlehren der
   mathematischen Wissenschaften 326, Springer, 2000, Theorem 1.6, p. 3, and §4.2,
   Theorem 4.5, pp. 119–122.
+* A. Baker, *Transcendental Number Theory*, Cambridge University Press, 1975, Chapter 2,
+  Theorem 2.1.
 * D. Bertrand and D. Masser, *Linear forms in elliptic integrals*, Invent. Math. 58 (1980),
   283–288.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 4, §4.3, Theorem 4.19.
@@ -179,9 +185,36 @@ theorem transcendental_sum_mul_of_linearIndependent {ι : Type*} [Fintype ι] {l
   ext i
   simp [hab, hc]
 
-/-- **Baker's theorem** (Waldschmidt, Theorem 1.6). If `λ₁, …, λₙ ∈ 𝓛` are linearly independent
-over `ℚ`, then `1, λ₁, …, λₙ` are linearly independent over the algebraic numbers
-`integralClosure ℚ ℂ`. -/
+/-- **Baker's theorem** (Waldschmidt, Theorem 1.6; Baker, Theorem 2.1). If `λ₁, …, λₙ ∈ 𝓛` are
+linearly independent over `ℚ` and `β₀ + β₁λ₁ + ⋯ + βₙλₙ = 0` with algebraic `β₀, β₁, …, βₙ`, then
+`β₀` and every `βᵢ` vanish. The independence over `ℚ` is needed: `2 log 2 - log 4 = 0`. -/
+theorem eq_zero_of_add_sum_mul_eq_zero {ι : Type*} [Fintype ι] {l : ι → ℂ}
+    (hl : ∀ i, l i ∈ algebraicLogs) (hind : LinearIndependent ℚ l) {β₀ : ℂ} {β : ι → ℂ}
+    (hβ₀ : IsAlgebraic ℚ β₀) (hβ : ∀ i, IsAlgebraic ℚ (β i)) (h : β₀ + ∑ i, β i * l i = 0) :
+    β₀ = 0 ∧ ∀ i, β i = 0 := by
+  have hβ0 : β = 0 := by
+    by_contra hne
+    refine transcendental_sum_mul_of_linearIndependent hl hind hβ hne ?_
+    rw [eq_neg_of_add_eq_zero_right h]
+    exact hβ₀.neg
+  subst hβ0
+  simpa using h
+
+/-- **Baker's theorem** for a family indexed by a finite set: if `λᵢ ∈ 𝓛` for `i ∈ s` are
+linearly independent over `ℚ` and `β₀ + ∑_{i ∈ s} βᵢλᵢ = 0` with algebraic `β₀` and `βᵢ`, then `β₀`
+and every `βᵢ` with `i ∈ s` vanish. -/
+theorem eq_zero_of_add_sum_mul_eq_zero_of_linearIndepOn {ι : Type*} {s : Finset ι} {l : ι → ℂ}
+    (hl : ∀ i ∈ s, l i ∈ algebraicLogs) (hind : LinearIndepOn ℚ l (s : Set ι)) {β₀ : ℂ}
+    {β : ι → ℂ} (hβ₀ : IsAlgebraic ℚ β₀) (hβ : ∀ i ∈ s, IsAlgebraic ℚ (β i))
+    (h : β₀ + ∑ i ∈ s, β i * l i = 0) : β₀ = 0 ∧ ∀ i ∈ s, β i = 0 := by
+  obtain ⟨h₀, hs⟩ := eq_zero_of_add_sum_mul_eq_zero (l := fun i : s ↦ l i)
+    (β := fun i : s ↦ β i) (fun i ↦ hl i i.property) hind hβ₀ (fun i ↦ hβ i i.property)
+    (by rwa [Finset.sum_coe_sort s fun i ↦ β i * l i])
+  exact ⟨h₀, fun i hi ↦ hs ⟨i, hi⟩⟩
+
+/-- **Baker's theorem** (Waldschmidt, Theorem 1.6), as linear independence. If
+`λ₁, …, λₙ ∈ 𝓛` are linearly independent over `ℚ`, then `1, λ₁, …, λₙ` are linearly independent
+over the algebraic numbers `integralClosure ℚ ℂ`. -/
 theorem linearIndependent_cons_one_of_linearIndependent_rat {n : ℕ} (l : Fin n → ℂ)
     (hl : ∀ i, l i ∈ algebraicLogs) (hind : LinearIndependent ℚ l) :
     LinearIndependent (integralClosure ℚ ℂ) (Fin.cons (1 : ℂ) l : Fin (n + 1) → ℂ) := by
@@ -189,15 +222,8 @@ theorem linearIndependent_cons_one_of_linearIndependent_rat {n : ℕ} (l : Fin n
   intro g hg
   simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Subalgebra.smul_def,
     smul_eq_mul, mul_one] at hg
-  have hsucc : (fun i : Fin n ↦ (g i.succ : ℂ)) = 0 := by
-    by_contra hne
-    refine transcendental_sum_mul_of_linearIndependent hl hind
-      (fun i ↦ (g i.succ).property.isAlgebraic) hne ?_
-    rw [eq_neg_of_add_eq_zero_right hg]
-    exact (g 0).property.isAlgebraic.neg
-  have h0 : (g 0 : ℂ) = 0 := by
-    rw [← hg, left_eq_add]
-    exact Finset.sum_eq_zero fun i _ ↦ by rw [congrFun hsucc i, Pi.zero_apply, zero_mul]
-  exact Fin.cases (Subtype.ext h0) fun i ↦ Subtype.ext (congrFun hsucc i)
+  obtain ⟨h0, hsucc⟩ := eq_zero_of_add_sum_mul_eq_zero hl hind (g 0).property.isAlgebraic
+    (fun i ↦ (g i.succ).property.isAlgebraic) hg
+  exact Fin.cases (Subtype.ext h0) fun i ↦ Subtype.ext (hsucc i)
 
 end TauCeti.Baker

@@ -119,6 +119,12 @@ def cohomologyMap (f : AInfinityBimoduleHom MM NN) : MM.Cohomology →ₗ[R] NN.
   LinearMap.homologyMap f.linearPart MM.differential_comp_self_eq_zero
     NN.differential_comp_self_eq_zero f.linearPart_comp_differential
 
+/-- The cohomology map is the map induced on homology by the linear part. -/
+theorem cohomologyMap_eq_homologyMap (f : AInfinityBimoduleHom MM NN) :
+    f.cohomologyMap = LinearMap.homologyMap f.linearPart MM.differential_comp_self_eq_zero
+      NN.differential_comp_self_eq_zero f.linearPart_comp_differential :=
+  (rfl)
+
 /-- On cycle representatives, the cohomology map applies the linear part. -/
 @[simp]
 theorem cohomologyMap_mk (f : AInfinityBimoduleHom MM NN) (x : LinearMap.ker MM.differential) :

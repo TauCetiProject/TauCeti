@@ -46,6 +46,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.algebraMap_mem_iff_dvd_of_liesOver`: `algebraMap R S m ∈ Q ↔ a ∣ m`.
 * `Ideal.natCast_mem_iff_dvd_of_liesOver`: natural-number membership in an ideal over `(p)` in `ℤ`
   is divisibility by `p` in `ℕ`.
+* `Ideal.two_notMem_of_liesOver`: an ideal over `(p)` for an odd prime `p` does not contain `2`.
 * `Ideal.charP_quotient_of_liesOver`: the residue ring has the same characteristic as the
   quotient by its contraction.
 * `Ideal.finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p`, so is `R ⧸ p`.
@@ -68,6 +69,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.exists_mem_adjoin_sub_mem`: `A[x]` meets every residue class modulo `Q` when the residue
   of `x` generates the residue extension.
 * `Ideal.le_map_comap_adjoin`: `Q = (g(x)) + p C` is extended from `Q ∩ A[x]`.
+* `Ideal.under_self`: the contraction of an ideal to its own ring is the ideal.
 * `Ideal.comap_inclusion_under`: pulling back `I.under B` along `Subalgebra.inclusion hAB` gives
   `I.under A`.
 -/
@@ -77,6 +79,11 @@ public section
 open Ideal
 
 namespace Ideal
+
+/-- The contraction of an ideal of `B` to `B` itself is the ideal. -/
+@[simp]
+theorem under_self {B : Type*} [CommSemiring B] (I : Ideal B) : I.under B = I := by
+  rw [under_def, Algebra.algebraMap_self, comap_id]
 
 /-- Pulling back the contraction `I.under B` to a smaller subalgebra `A ≤ B` recovers
 `I.under A`. -/
@@ -98,6 +105,12 @@ by `p`. -/
 theorem natCast_mem_iff_dvd_of_liesOver {S : Type*} [Ring S] {p m : ℕ}
     (Q : Ideal S) [Q.LiesOver (span {(p : ℤ)})] : (m : S) ∈ Q ↔ p ∣ m := by
   rw [← Int.natCast_dvd_natCast, ← algebraMap_mem_iff_dvd_of_liesOver Q, map_natCast]
+
+/-- An ideal lying over `(p)` in `ℤ`, for an odd prime `p`, does not contain `2`. -/
+theorem two_notMem_of_liesOver {S : Type*} [Ring S] {p : ℕ} (Q : Ideal S)
+    [Q.LiesOver (span {(p : ℤ)})] (hp : p.Prime) (hp2 : p ≠ 2) : (2 : S) ∉ Q := fun h ↦
+  hp2 <| (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp <|
+    (natCast_mem_iff_dvd_of_liesOver Q).mp (by exact_mod_cast h)
 
 /-- The characteristic of the quotient by an ideal transfers to any quotient lying over it. -/
 theorem charP_quotient_of_liesOver {A R : Type*} [CommRing A] [Ring R] [Algebra A R]

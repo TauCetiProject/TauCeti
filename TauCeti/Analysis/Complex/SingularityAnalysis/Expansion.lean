@@ -1,189 +1,108 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Codex
 -/
 module
 
-public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-public import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
-public import TauCeti.Analysis.Complex.SingularityAnalysis.StandardScaleCoeff
-import TauCeti.Algebra.BigOperators.NatAntidiagonal
-import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.Asymptotics.Sum.Telescoping
-import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.RingTheory.PowerSeries.Trunc
+public import TauCeti.Analysis.Complex.SingularityAnalysis.LogFactor
+public import TauCeti.Analysis.Complex.SingularityAnalysis.Transfer
 
 /-!
-# The full expansion of the coefficients of a complex power
+# Transfer of a singular expansion at one dominant singularity
 
-The coefficients of `(1 - z) ^ (-α)` admit an expansion in descending powers of `n` with
-leading factor `n ^ (α - 1) / Γ(α)` (Flajolet and Sedgewick, *Analytic Combinatorics*,
-Theorem VI.1, p. 381, and DLMF 5.11.13). We compare the recurrence of the normalized
-coefficients with that of the truncations of the series `E(α, w) = ∑ k, eₖ(α) w ^ k`
-at `w = 1/n`, where `eₖ(α) = standardScaleCoeff α k`.
+Suppose a generating function has a finite expansion in powers and logarithms at a point
+`ζ ≠ 0` on its circle of convergence. Each term `standardFn α β (z / ζ) • c` contributes
+`(ζ⁻¹ ^ n * standardCoeff α β n) • c` to the coefficient of degree `n`. Theorems
+`TauCeti.coeff_sub_isBigO_of_singularExpansion` and
+`TauCeti.coeff_sub_isLittleO_of_singularExpansion` bound the error after subtracting these
+contributions. No ordering of the terms or non-cancellation hypothesis is needed.
 
-The key formal identity is
-`(1 + w) ^ α E(α, w / (1 + w)) = E(α + 1, w) = (1 + α w) E(α, w)`.
-It holds for natural numbers by induction, then for all parameters by polynomiality.
+The standard functions are all holomorphic on a common Δ-domain. After shrinking the domain
+and rescaling to move the singularity to `1`, we can therefore apply the transfer theorem to
+the remainder itself.
 
-Dividing the normalized coefficient by the truncation through degree `N` gives a sequence
-with limit `1 / Γ(α)` and increments of order `O(n^(-N-1))`. Telescoping gives the remainder
-`O(n^(-N))` before restoring the factor `n ^ (α - 1)`. This uses
-`Complex.tendsto_ringChoose_add_sub_one_div_cpow` for the limit and
-`TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub` for the rate.
+## References
 
-The result is available as `Complex.hasAsymptoticExpansion_ringChoose_add_sub_one` and with
-a real error bound as `Complex.isBigO_ringChoose_add_sub_one_sub_sum`.
+* P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
+  Theorem VI.4, p. 393 and the discussion of little-o errors on p. 398.
 -/
 
 public section
 
-open Asymptotics Complex Filter Finset
-open scoped Topology
+open Asymptotics Filter Metric Set
+open scoped Real Topology
 
 namespace TauCeti
 
-/-! ### The recurrence of the truncated expansion -/
+variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {φ R A B : ℝ} {ζ : ℂ} {f : ℂ → E} {a : ℕ → E}
+  (s : Finset ι) (c : ι → E) (α β : ι → ℂ)
 
-private noncomputable def scaleSum (α : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
-  (PowerSeries.trunc N (PowerSeries.mk (standardScaleCoeff α))).eval z
+/-- The rescaled remainder is holomorphic on a smaller Δ-domain, with the expected
+coefficients on the unit disc. -/
+private theorem exists_deltaDomain_singularExpansion_remainder (hR : 1 < R) (hζ : ζ ≠ 0)
+    (hf : DifferentiableOn ℂ f (deltaDomainAt ζ φ R))
+    (ha : ∀ z ∈ ball (0 : ℂ) ‖ζ‖, HasSum (fun n ↦ z ^ n • a n) (f z)) :
+    ∃ r > 1, Tendsto (ζ * ·) (𝓝[deltaDomain (max φ 0) r] 1) (𝓝[deltaDomainAt ζ φ R] ζ) ∧
+      DifferentiableOn ℂ (fun w ↦ f (ζ * w) - ∑ k ∈ s, standardFn (α k) (β k) w • c k)
+        (deltaDomain (max φ 0) r) ∧
+      ∀ w ∈ ball (0 : ℂ) 1, HasSum
+        (fun n ↦ w ^ n • (ζ ^ n • a n - ∑ k ∈ s, standardCoeff (α k) (β k) n • c k))
+        (f (ζ * w) - ∑ k ∈ s, standardFn (α k) (β k) w • c k) := by
+  obtain ⟨S, hS, hd⟩ := exists_one_lt_differentiableOn_standardFn_deltaDomain
+  have hm : MapsTo (ζ * ·) (deltaDomain (max φ 0) (min R S)) (deltaDomainAt ζ φ R) :=
+    fun _ hw ↦ (mul_mem_deltaDomainAt_iff hζ).2
+      (deltaDomain_subset_deltaDomain (le_max_left _ _) (min_le_left _ _) hw)
+  refine ⟨min R S, lt_min hR hS, ?_, ?_, fun w hw ↦ ?_⟩
+  · simpa only [mul_one] using
+      ((continuous_const_mul ζ).continuousWithinAt (x := 1)).tendsto_nhdsWithin hm
+  · exact (hf.comp (by fun_prop) hm).sub (DifferentiableOn.fun_sum fun k _ ↦
+      ((hd (α k) (β k) (le_max_right φ 0)).mono
+        (deltaDomain_subset_deltaDomain le_rfl (min_le_right R S))).smul_const (c k))
+  · have hw' := mem_ball_zero_iff.1 hw
+    have hzw : ζ * w ∈ ball (0 : ℂ) ‖ζ‖ := by
+      rw [mem_ball_zero_iff, norm_mul]
+      exact mul_lt_of_lt_one_right (norm_pos_iff.2 hζ) hw'
+    have hs := hasSum_sum (s := s) fun k _ ↦
+      (hasSum_standardFn (α k) (β k) hw').smul_const (c k)
+    simpa only [smul_sub, Finset.smul_sum, smul_smul, mul_pow, mul_comm (w ^ _)] using
+      (ha _ hzw).sub hs
 
-private theorem eventually_one_add_ne_zero : ∀ᶠ z : ℂ in 𝓝 0, 1 + z ≠ 0 :=
-  (by fun_prop : ContinuousAt (fun z : ℂ ↦ 1 + z) 0).eventually_ne (by simp)
+/-- **Singularity analysis at one dominant singularity** (Flajolet–Sedgewick, Theorem VI.4).
+A finite expansion in standard functions at `ζ` with error
+`O(|1 - z/ζ|^(-A) log^B(1/|1 - z/ζ|))` gives the corresponding coefficient expansion
+with error `O(|ζ|^(-n) n^(A-1) log^B n)`. -/
+theorem coeff_sub_isBigO_of_singularExpansion (hφ : φ < π / 2) (hR : 1 < R) (hζ : ζ ≠ 0)
+    (hf : DifferentiableOn ℂ f (deltaDomainAt ζ φ R))
+    (ha : ∀ z ∈ ball (0 : ℂ) ‖ζ‖, HasSum (fun n ↦ z ^ n • a n) (f z))
+    (hexp : (fun z ↦ f z - ∑ k ∈ s, standardFn (α k) (β k) (z / ζ) • c k)
+      =O[𝓝[deltaDomainAt ζ φ R] ζ] fun z ↦ ‖1 - z / ζ‖ ^ (-A) * Real.log ‖1 - z / ζ‖⁻¹ ^ B) :
+    (fun n ↦ a n - ζ⁻¹ ^ n • ∑ k ∈ s, standardCoeff (α k) (β k) n • c k)
+      =O[atTop] fun n ↦ ‖ζ‖⁻¹ ^ n * (n : ℝ) ^ (A - 1) * Real.log n ^ B := by
+  obtain ⟨r, hr, ht, hd, hs⟩ :=
+    exists_deltaDomain_singularExpansion_remainder s c α β hR hζ hf ha
+  have h := coeff_isBigO_of_isBigO (α := A) (β := B) (max_lt hφ Real.pi_div_two_pos) hr hd hs
+    (by simpa only [Function.comp_def, mul_div_cancel_left₀ _ hζ] using hexp.comp_tendsto ht)
+  simpa only [smul_sub, inv_pow, inv_smul_smul₀ (pow_ne_zero _ hζ), norm_inv, norm_pow,
+    smul_eq_mul, mul_assoc] using (isBigO_refl (fun n : ℕ ↦ ζ⁻¹ ^ n) atTop).norm_right.smul h
 
--- Collect the Taylor terms of total degree below N by antidiagonals.
-private theorem scaleSum_eq_sum_ringChoose (α : ℂ) (N : ℕ) (z : ℂ) :
-    scaleSum (α + 1) N z = ∑ k ∈ range N, standardScaleCoeff α k * z ^ k *
-      ∑ j ∈ range (N - k), Ring.choose (α - k) j * z ^ j := by
-  let g (k j : ℕ) := standardScaleCoeff α k * z ^ k * (Ring.choose (α - k) j * z ^ j)
-  simp only [scaleSum, PowerSeries.eval_trunc, PowerSeries.coeff_mk, mul_sum]
-  rw [← Nat.sum_range_sum_antidiagonal g]
-  refine sum_congr rfl fun m _ ↦ ?_
-  rw [← sum_standardScaleCoeff_mul_ringChoose, sum_mul]
-  refine sum_congr rfl fun p hp ↦ ?_
-  dsimp only [g]
-  rw [← mem_antidiagonal.mp hp, pow_add]
-  ring
-
-private theorem isBigO_scaleSum_shift (α : ℂ) (N : ℕ) :
-    (fun z : ℂ ↦ (1 + z) ^ α * scaleSum α N (z / (1 + z)) - scaleSum (α + 1) N z)
-      =O[𝓝 0] fun z ↦ z ^ N := by
-  have h (k : ℕ) (hk : k ∈ range N) :
-      (fun z : ℂ ↦ standardScaleCoeff α k * z ^ k * ((1 + z) ^ (α - k) -
-        ∑ j ∈ range (N - k), Ring.choose (α - k) j * z ^ j)) =O[𝓝 0] fun z ↦ z ^ N := by
-    refine (((isBigO_refl (fun z : ℂ ↦ z ^ k) (𝓝 0)).const_mul_left
-      (standardScaleCoeff α k)).mul (isBigO_one_add_cpow_sub_sum (α - k) (N - k))).congr_right
-        fun z ↦ ?_
-    rw [← pow_add, Nat.add_sub_of_le (mem_range.mp hk).le]
-  refine (IsBigO.fun_sum h).congr' ?_ .rfl
-  filter_upwards [eventually_one_add_ne_zero] with z hz
-  rw [scaleSum_eq_sum_ringChoose]
-  simp only [scaleSum, PowerSeries.eval_trunc, PowerSeries.coeff_mk]
-  rw [mul_sum, ← sum_sub_distrib]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [cpow_sub _ _ hz, cpow_natCast, div_pow]
-  ring
-
-private theorem isBigO_scaleSum_residual (α : ℂ) (N : ℕ) :
-    (fun z : ℂ ↦ (1 + z) ^ (-α) * (1 + α * z) * scaleSum α (N + 1) z -
-      scaleSum α (N + 1) (z / (1 + z))) =O[𝓝 0] fun z ↦ z ^ (N + 1) := by
-  have hb : (fun z : ℂ ↦ (1 + z) ^ (-α)) =O[𝓝 0] fun _ ↦ (1 : ℂ) := by
-    simpa using isBigO_one_add_cpow_sub_sum (-α) 0
-  have h : (fun z : ℂ ↦ (1 + α * z) * scaleSum α (N + 1) z - scaleSum (α + 1) (N + 1) z)
-      =O[𝓝 0] fun z ↦ z ^ (N + 1) := by
-    have ht : Tendsto (fun z : ℂ ↦ z) (𝓝 0) (𝓝 0) := tendsto_id
-    have hmul := PowerSeries.isBigO_mul_sub_eval_trunc_mul ht
-      (Polynomial.isBigO_eval_sub_eval_trunc_coe ht (N + 1) (1 + Polynomial.C α * Polynomial.X))
-      (Q := PowerSeries.mk (standardScaleCoeff α)) (G := scaleSum α (N + 1))
-      (by simp only [scaleSum, sub_self]; exact isBigO_zero _ _)
-    simpa [scaleSum, mk_standardScaleCoeff_add_one] using hmul
-  refine (hb.mul (h.sub (isBigO_scaleSum_shift α (N + 1)))).congr' ?_
-    (Eventually.of_forall fun z ↦ one_mul _)
-  filter_upwards [eventually_one_add_ne_zero] with z hz
-  have hp : (1 + z) ^ α ≠ 0 := cpow_ne_zero_iff.mpr (.inl hz)
-  rw [cpow_neg]
-  field_simp
-  ring
-
-/-! ### Comparison with the normalized coefficients -/
-
--- Write the comparison as a quotient. Only the truncation, whose limit is 1, appears
--- in the denominator, so this also works when the reciprocal gamma function vanishes.
-private theorem isBigO_ringChoose_add_sub_one_div_cpow_sub_scaleSum (α : ℂ) (N : ℕ) :
-    (fun n : ℕ ↦ Ring.choose (α + n - 1) n / (n : ℂ) ^ (α - 1) -
-      (Gamma α)⁻¹ * scaleSum α (N + 1) (n : ℂ)⁻¹) =O[atTop] fun n ↦ ((n : ℝ) ^ N)⁻¹ := by
-  let v (n : ℕ) := Ring.choose (α + n - 1) n / (n : ℂ) ^ (α - 1)
-  let S (n : ℕ) := scaleSum α (N + 1) (n : ℂ)⁻¹
-  have hv : Tendsto v atTop (𝓝 (Gamma α)⁻¹) := tendsto_ringChoose_add_sub_one_div_cpow α
-  have hi : Tendsto (fun n : ℕ ↦ (n : ℂ)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have hS : Tendsto S atTop (𝓝 1) := by
-    have h : Continuous (scaleSum α (N + 1)) := by unfold scaleSum; fun_prop
-    simpa [S, Function.comp_def, scaleSum, PowerSeries.eval_trunc, sum_range_succ'] using
-      (h.tendsto 0).comp hi
-  have hS' : Tendsto (fun n ↦ S (n + 1)) atTop (𝓝 1) := hS.comp (tendsto_add_atTop_nat 1)
-  have hq : Tendsto (fun n ↦ v n / S n) atTop (𝓝 (Gamma α)⁻¹) := by
-    simpa only [Pi.div_def, div_one] using hv.div hS one_ne_zero
-  have hstep : (fun n ↦ v (n + 1) / S (n + 1) - v n / S n) =O[atTop]
-      fun n ↦ ((n : ℝ) ^ (N + 1))⁻¹ := by
-    have hb := (hq.div hS' one_ne_zero).isBigO_one ℂ
-    refine ((hb.mul ((isBigO_scaleSum_residual α N).comp_tendsto hi)).congr' ?_ .rfl).trans_le
-      fun n ↦ by simp
-    filter_upwards [eventually_ne_atTop 0, hS.eventually_ne one_ne_zero,
-      hS'.eventually_ne one_ne_zero] with n hn hs hs'
-    have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-    have he : (n : ℂ)⁻¹ / (1 + (n : ℂ)⁻¹) = ((n + 1 : ℕ) : ℂ)⁻¹ := by
-      rw [Nat.cast_succ, inv_div_left, add_mul, one_mul, inv_mul_cancel₀ hn']
-    have hr : v (n + 1) = v n * ((1 + (n : ℂ)⁻¹) ^ (-α) * (1 + α * (n : ℂ)⁻¹)) :=
-      α.ringChoose_add_sub_one_div_cpow_succ hn
-    simp only [Function.comp_apply, Pi.div_apply, he, hr]
-    rw [div_sub_div _ _ hs' hs, div_div, div_mul_eq_mul_div, mul_comm (S n)]
-    simp only [S]
-    ring
-  have hrate := isBigO_sub_of_tendsto_of_isBigO_succ_sub hq hstep
-  refine (hrate.mul (hS.isBigO_one ℝ)).congr' ?_ (Eventually.of_forall fun n ↦ mul_one _)
-  filter_upwards [hS.eventually_ne one_ne_zero] with n hn
-  rw [sub_mul, div_mul_cancel₀ _ hn]
-
-/-- **The full expansion of the coefficients of a complex power** in the scale
-`n ^ (α - 1) n⁻ᵏ`. The coefficient of index `k` is `eₖ(α) / Γ(α)`, where the polynomials
-`eₖ` are given by `standardScaleCoeff`. -/
-theorem _root_.Complex.hasAsymptoticExpansion_ringChoose_add_sub_one (α : ℂ) :
-    HasAsymptoticExpansion atTop (fun k (n : ℕ) ↦ (n : ℂ) ^ (α - 1) * (n : ℂ)⁻¹ ^ k)
-      (fun k ↦ (Gamma α)⁻¹ * standardScaleCoeff α k) (fun n ↦ Ring.choose (α + n - 1) n) := by
-  have h : HasAsymptoticExpansion atTop (fun k (n : ℕ) ↦ (n : ℂ)⁻¹ ^ k)
-      (fun k ↦ (Gamma α)⁻¹ * standardScaleCoeff α k)
-      (fun n ↦ Ring.choose (α + n - 1) n / (n : ℂ) ^ (α - 1)) := by
-    refine .of_isBigO fun N ↦ ?_
-    -- Dropping the last term costs precisely the order of the error.
-    have hN := (isBigO_ringChoose_add_sub_one_div_cpow_sub_scaleSum α N).trans_le
-      (k := fun n : ℕ ↦ (n : ℂ)⁻¹ ^ N) (fun n ↦ by simp)
-    refine (hN.add (isBigO_const_mul_self ((Gamma α)⁻¹ * standardScaleCoeff α N)
-      (fun n : ℕ ↦ (n : ℂ)⁻¹ ^ N) atTop)).congr_left fun n ↦ ?_
-    simp only [scaleSum, PowerSeries.eval_trunc, PowerSeries.coeff_mk]
-    rw [sum_range_succ, mul_add, ← mul_assoc]
-    rw [sub_add_eq_sub_sub, sub_add_cancel, mul_sum]
-    exact congrArg _ (sum_congr rfl fun k _ ↦ by rw [smul_eq_mul]; ring)
-  refine (h.smul_left (fun n ↦ (n : ℂ) ^ (α - 1))).congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  have hp : (n : ℂ) ^ (α - 1) ≠ 0 := cpow_ne_zero_iff.mpr (.inl (by exact_mod_cast hn))
-  rw [smul_eq_mul, mul_div_cancel₀ _ hp]
-
-/-- After `N` terms the remainder for `[zⁿ](1 - z)^(-α)` is `O(n ^ (Re α - 1 - N))`
-(Flajolet and Sedgewick, Theorem VI.1). This includes nonpositive integral `α`, where
-the expansion is zero and the coefficients eventually vanish. -/
-theorem _root_.Complex.isBigO_ringChoose_add_sub_one_sub_sum (α : ℂ) (N : ℕ) :
-    (fun n : ℕ ↦ Ring.choose (α + n - 1) n -
-        (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ *
-          ∑ k ∈ range N, standardScaleCoeff α k / (n : ℂ) ^ k)
-      =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1 - N) := by
-  refine ((α.hasAsymptoticExpansion_ringChoose_add_sub_one.isBigO N).trans
-    (IsBigO.of_bound 1 ?_)).congr_left fun n ↦ ?_
-  · filter_upwards [eventually_ne_atTop 0] with n hn
-    simpa [Real.norm_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ (α.re - 1 - N))] using
-      (norm_pow_mul_cpow_mul_inv_pow 1 (α - 1) N hn).le
-  · rw [mul_sum]
-    exact congrArg _ (sum_congr rfl fun k _ ↦ by rw [smul_eq_mul, inv_pow, div_eq_mul_inv]; ring)
+/-- **Singularity analysis with a little-o remainder** at one dominant singularity.
+An error `o(|1 - z/ζ|^(-A) log^B(1/|1 - z/ζ|))` in the singular expansion gives an error
+`o(|ζ|^(-n) n^(A-1) log^B n)` in the coefficient expansion. -/
+theorem coeff_sub_isLittleO_of_singularExpansion (hφ : φ < π / 2) (hR : 1 < R) (hζ : ζ ≠ 0)
+    (hf : DifferentiableOn ℂ f (deltaDomainAt ζ φ R))
+    (ha : ∀ z ∈ ball (0 : ℂ) ‖ζ‖, HasSum (fun n ↦ z ^ n • a n) (f z))
+    (hexp : (fun z ↦ f z - ∑ k ∈ s, standardFn (α k) (β k) (z / ζ) • c k)
+      =o[𝓝[deltaDomainAt ζ φ R] ζ] fun z ↦ ‖1 - z / ζ‖ ^ (-A) * Real.log ‖1 - z / ζ‖⁻¹ ^ B) :
+    (fun n ↦ a n - ζ⁻¹ ^ n • ∑ k ∈ s, standardCoeff (α k) (β k) n • c k)
+      =o[atTop] fun n ↦ ‖ζ‖⁻¹ ^ n * (n : ℝ) ^ (A - 1) * Real.log n ^ B := by
+  obtain ⟨r, hr, ht, hd, hs⟩ :=
+    exists_deltaDomain_singularExpansion_remainder s c α β hR hζ hf ha
+  have h := coeff_isLittleO_of_isLittleO (α := A) (β := B) (max_lt hφ Real.pi_div_two_pos) hr hd hs
+    (by simpa only [Function.comp_def, mul_div_cancel_left₀ _ hζ] using hexp.comp_tendsto ht)
+  simpa only [smul_sub, inv_pow, inv_smul_smul₀ (pow_ne_zero _ hζ), norm_inv, norm_pow,
+    smul_eq_mul, mul_assoc] using
+    (isBigO_refl (fun n : ℕ ↦ ζ⁻¹ ^ n) atTop).norm_right.smul_isLittleO h
 
 end TauCeti

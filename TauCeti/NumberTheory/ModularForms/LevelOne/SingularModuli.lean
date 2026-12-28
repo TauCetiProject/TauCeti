@@ -509,9 +509,8 @@ theorem isIntegral_j_of_quadratic {τ : ℍ} {a b c : ℤ} (ha : a ≠ 0)
       Matrix.cons_val_fin_one, Matrix.cons_val_one, Int.zsmul_eq_mul]
     ring
   have hfix : toGLReal (NeZero.ne ((N.toNat : ℕ) : ℤ)) M • τ = τ := by
-    have hdet : 0 < (toGLReal (NeZero.ne ((N.toNat : ℕ) : ℤ)) M).det.val := by
-      rw [det_toGLReal]
-      exact_mod_cast hpos.trans_eq hN.symm
+    have hdet : 0 < (toGLReal (NeZero.ne ((N.toNat : ℕ) : ℤ)) M).det.val :=
+      det_toGLReal_pos (hpos.trans_eq hN.symm) M
     have hden : (a : ℂ) * τ + x ≠ 0 := by
       intro h0
       have := congrArg Complex.im h0

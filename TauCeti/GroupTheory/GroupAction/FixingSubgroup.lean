@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Prod
 public import Mathlib.Algebra.Group.Subgroup.Map
+public import Mathlib.GroupTheory.GroupAction.Embedding
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import Mathlib.Algebra.Group.Subgroup.Actions
 
@@ -17,7 +18,8 @@ This file records small generic additions to Mathlib's `fixingSubgroup` API, tog
 additive `fixingAddSubgroup` counterparts: for a faithful action the subgroup fixing the whole
 space pointwise is trivial, and dually a nontrivial subgroup has a fixed-point set different from
 the whole space. The stabilizer of a pair under the diagonal action is the subgroup fixing both of
-its coordinates. The subgroup of a subgroup `H` fixing a set pointwise is the pullback of the
+its coordinates, and more generally the stabilizer of a tuple of distinct points is the subgroup
+fixing its range. The subgroup of a subgroup `H` fixing a set pointwise is the pullback of the
 subgroup of `G` fixing it.
 -/
 
@@ -65,3 +67,15 @@ theorem fixingSubgroup_subgroupOf {G α : Type*} [Group G] [MulAction G α] (H :
   simp [Subgroup.ext_iff, Subgroup.mem_subgroupOf, mem_fixingSubgroup_iff, Subgroup.smul_def]
 
 end TauCeti
+
+namespace MulAction
+
+/-- An element fixes a tuple of distinct points exactly when it fixes each of its points. -/
+@[to_additive /-- An element fixes a tuple of distinct points exactly when it fixes each of its
+points. -/]
+theorem stabilizer_embedding_eq_fixingSubgroup_range {G α ι : Type*} [Group G] [MulAction G α]
+    (x : ι ↪ α) : stabilizer G x = fixingSubgroup G (Set.range x) := by
+  ext g
+  simp [mem_fixingSubgroup_iff, DFunLike.ext_iff, smul_apply]
+
+end MulAction

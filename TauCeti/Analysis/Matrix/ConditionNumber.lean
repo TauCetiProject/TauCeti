@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # The spectral condition number of a matrix
@@ -30,6 +31,9 @@ both sides are `0` as well.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
 * `Matrix.l2_opNorm_inv_le_inv_of_forall_mul_norm_le`: a matrix with `c ‖v‖ ≤ ‖A v‖` for all
   `v`, `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`.
+
+* `Matrix.l2_opNorm_aeval_le_conditionNumber_mul`: `‖p(A)‖ ≤ κ(V) M` if `A = V diag(d) V⁻¹` and
+  `|p(d i)| ≤ M` for every `i`.
 
 ## References
 
@@ -93,5 +97,28 @@ theorem l2_opNorm_inv_le_inv_of_forall_mul_norm_le (A : Matrix n n 𝕜) {c : �
   · rw [A.toEuclideanLin.minimalStretch_of_subsingleton, _root_.inv_zero]
     exact inv_nonneg.2 hc.le
   · exact inv_anti₀ hc ((A.toEuclideanLin.le_minimalStretch_iff).2 h)
+
+open Polynomial
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
+
+/-- If `A = V diag(d) V⁻¹` with `V` invertible and `|p(d i)| ≤ M` for every `i`, then the spectral
+norm of `p(A)` is at most `κ(V) M`. -/
+theorem l2_opNorm_aeval_le_conditionNumber_mul {V : Matrix ι ι 𝕜} (hV : IsUnit V) {d : ι → 𝕜}
+    (hA : A = V * diagonal d * V⁻¹) {p : 𝕜[X]} {M : ℝ} (hM : ∀ i, ‖p.eval (d i)‖ ≤ M) :
+    ‖aeval A p‖ ≤ TauCeti.conditionNumber V * M := by
+  have hp : aeval A p = V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹ := by
+    rw [hA]
+    simpa only [coe_units_inv, IsUnit.unit_spec] using Matrix.aeval_conj_diagonal (c := d) hV.unit p
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [TauCeti.conditionNumber_def, norm_of_subsingleton]
+  have hdiag : ‖(diagonal fun i ↦ p.eval (d i) : Matrix ι ι 𝕜)‖ ≤ M := by
+    rw [l2_opNorm_diagonal]
+    exact (pi_norm_le_iff_of_nonempty _).2 hM
+  rw [hp, TauCeti.conditionNumber_def, ← nonsing_inv_eq_ringInverse]
+  calc ‖V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹‖
+      ≤ ‖V‖ * ‖(diagonal fun i ↦ p.eval (d i) : Matrix ι ι 𝕜)‖ * ‖V⁻¹‖ := norm_mul₃_le
+    _ ≤ ‖V‖ * M * ‖V⁻¹‖ := by gcongr
+    _ = ‖V‖ * ‖V⁻¹‖ * M := mul_right_comm _ _ _
 
 end Matrix

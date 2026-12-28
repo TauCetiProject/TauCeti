@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Localization.AsSubring
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Defs
 
@@ -53,7 +54,7 @@ of `u`.
 * `TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic`: the elementwise criterion for a field
   to be integrally closed in a nontrivial commutative algebra.
 * `IsIntegrallyClosedIn.transcendental_of_notMem_span_one`: if a field is integrally closed in a
-  nontrivial algebra, every element outside the line spanned by `1` is transcendental.
+  commutative algebra, every element outside the line spanned by `1` is transcendental.
 * `TauCeti.isIntegrallyClosedIn_of_isAlgClosed`: an algebraically closed field is integrally
   closed in every domain algebra.
 * `IsIntegrallyClosedIn.pow_dvd_pow_iff`: for `a ∈ R` invertible in `A` and `n ≠ 0`,
@@ -86,6 +87,10 @@ of `u`.
   integral over `T` lies in `R₀` and is sent into `S`.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
   every element some positive power of which it contains.
+* `Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn`: it also contains every `a` with
+  `a ^ n - a` in it for some `n > 1`.
+* `IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero` gives a divisibility criterion for
+  integral closedness using nonzerodivisor denominators.
 * `IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero`: in an integrally closed domain, if `a / b`
   is a root of a monic polynomial `p`, in the form `(p.scaleRoots b)(a) = 0`, then `b ∣ a`.
 * `TauCeti.exists_eq_mul_of_pow_eq_mul_pow`: in an integrally closed domain, an `e`-th root `b`
@@ -200,11 +205,12 @@ theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : R
       (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
     exact ⟨v, Units.ext (by simpa using hv)⟩
 
-/-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
-transcendental over `k`. -/
+/-- If a field `K` is integrally closed in a commutative algebra `B`, an element of `B` outside the
+line `K ∙ 1` is transcendental over `K`. -/
 theorem transcendental_of_notMem_span_one {K B : Type*} [Field K] [CommRing B] [Algebra K B]
-    [Nontrivial B] (hex : IsIntegrallyClosedIn K B) {u : B}
-    (hu : u ∉ Submodule.span K {(1 : B)}) : Transcendental K u := fun halg ↦ by
+    (hex : IsIntegrallyClosedIn K B) {u : B} (hu : u ∉ Submodule.span K {(1 : B)}) :
+    Transcendental K u := fun halg ↦ by
+  have : Nontrivial B := ⟨u, 0, fun h ↦ hu (h ▸ zero_mem _)⟩
   obtain ⟨c, hc⟩ := TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic.mp hex u halg
   exact hu (hc ▸ Submodule.mem_span_singleton.mpr ⟨c, by simp [Algebra.smul_def]⟩)
 
@@ -317,6 +323,16 @@ theorem mem_of_pow_mem_of_isIntegrallyClosedIn {S : Subring A} [IsIntegrallyClos
   obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow hn hpow
   exact hy ▸ y.property
 
+/-- A subring `S` integrally closed in `A` contains every element `a` with `a ^ n - a ∈ S` for
+some `n > 1`, as `a` is then a root of the monic polynomial `X ^ n - X - (a ^ n - a)`. For
+instance the integers of a valuation contain the roots of the Artin–Schreier equations
+`z ^ p - z = c` with `c` an integer. -/
+theorem mem_of_pow_sub_mem_of_isIntegrallyClosedIn {S : Subring A} [IsIntegrallyClosedIn S A]
+    {a : A} {n : ℕ} (hn : 1 < n) (ha : a ^ n - a ∈ S) : a ∈ S :=
+  Subring.isIntegrallyClosedIn_iff.mp inferInstance
+    ⟨Polynomial.X ^ n - Polynomial.X - Polynomial.C ⟨a ^ n - a, ha⟩,
+      Polynomial.monic_X_pow_sub_X_sub_C _ hn, by simp [Algebra.algebraMap_ofSubsemiring_apply]⟩
+
 /-- **A subring integrally closed in a perfect ring is perfect**: the `p`-th root in `A` of an
 element of `S` has a power in `S`, so it lies in `S`. -/
 instance perfectRing_of_isIntegrallyClosedIn (S : Subring A) [IsIntegrallyClosedIn S A] (p : ℕ)
@@ -404,6 +420,23 @@ theorem Function.LeftInverse.isIntegrallyClosed {R A : Type*} [CommRing R] [Comm
     (h : Function.LeftInverse π i) : IsIntegrallyClosed R :=
   h.isIntegrallyClosed_of_nonZeroDivisors_le
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective i h.injective)
+
+open Polynomial in
+/-- A commutative ring is integrally closed if, for each monic polynomial and each
+nonzerodivisor denominator, the cleared equation forces divisibility of the numerator. -/
+theorem IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero {R : Type*} [CommRing R]
+    (hd : ∀ {p : R[X]}, p.Monic → ∀ {a b : R}, b ∈ nonZeroDivisors R →
+      (p.scaleRoots b).eval a = 0 → b ∣ a) : IsIntegrallyClosed R := by
+  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} ⟨p, hp, hz⟩ ↦ ?_
+  obtain ⟨⟨a, b⟩, hzb⟩ := IsLocalization.surj (nonZeroDivisors R) z
+  dsimp only at hzb
+  have h : (p.scaleRoots b.val).eval a = 0 := by
+    apply IsFractionRing.injective R (FractionRing R)
+    rw [← eval₂_at_apply, map_zero, ← hzb, mul_comm]
+    exact scaleRoots_eval₂_eq_zero _ hz
+  obtain ⟨c, hc⟩ := hd hp b.property h
+  refine ⟨c, (IsLocalization.map_units (FractionRing R) b).mul_right_cancel ?_⟩
+  rw [hzb, ← map_mul, mul_comm, ← hc]
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
 

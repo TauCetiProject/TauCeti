@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.MvPolynomial.EulerOperator
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.Data.Fin.Basic
@@ -55,8 +56,12 @@ parts, as soon as `a + b α ≠ 0` for all natural numbers `a` and `b` with `b >
 * `TauCeti.Jack.alternant_mul_sekiguchi`: Sekiguchi's formula for `a_δ · S(u) f`, for symmetric `f`.
 * `TauCeti.Jack.alternant_mul_sekiguchi_monomial`:
   `a_δ · S(u) (r xᵃ) = r ∏ᵢ (u + δᵢ + α aᵢ) a_{a + δ}`.
+* `TauCeti.Jack.alternant_mul_sekiguchi_sum_monomial`: the alternant form of `S(u)`, that is
+  `a_δ · S(u) f` for a symmetric `f` written as a sum of monomials, where here `a_δ` is the
+  alternant of the increasing exponents `(0, 1, …, N - 1)`.
 * `TauCeti.Jack.sekiguchi_isSymmetric`, `TauCeti.Jack.sekiguchi_isHomogeneous`: `S(u)` has symmetric
   values and maps homogeneous polynomials of degree `n` to homogeneous polynomials of degree `n`.
+  `TauCeti.Jack.sekiguchi_mem_symmetricHomogeneousSubmodule` combines the two.
 * `RingHom.map_sekiguchi`: `S(u)` commutes with a change of the coefficient ring.
 * `TauCeti.Jack.exists_sum_smul_msymm_eq_sekiguchi_msymm`: the triangularity of `S(u)`, with its
   diagonal coefficients.
@@ -123,6 +128,36 @@ theorem alternant_mul_sekiguchi_monomial (α u r : R) (a : Fin N →₀ ℕ) :
     monomial_mul_monomial, one_mul, hexp, antisymmetrization_monomial,
     Finsupp.coe_equivFunOnFinite_symm, smul_eq_C_mul]
 
+/-- **The alternant form of Sekiguchi's operator**: for a symmetric polynomial
+`f = ∑_{i ∈ s} cᵢ x^{dᵢ}`,
+`a_δ · S(u) f = ∑_{i ∈ s} cᵢ ∏ⱼ (u + j + α dᵢⱼ) a_{δ + dᵢ}`, where `a_δ` is the Vandermonde
+alternant of the increasing exponents `δ = (0, 1, …, N - 1)`. The monomials need not be distinct. -/
+theorem alternant_mul_sekiguchi_sum_monomial (α u : R) {ι : Type*} (s : Finset ι)
+    (d : ι → Fin N →₀ ℕ) (c : ι → R) (hf : (∑ i ∈ s, monomial (d i) (c i)).IsSymmetric) :
+    alternant (Fin N) R (fun j ↦ j) * sekiguchi α u (∑ i ∈ s, monomial (d i) (c i)) =
+      ∑ i ∈ s, (c i * ∏ j : Fin N, (u + (j : ℕ) + α * d i j)) •
+        alternant (Fin N) R fun j ↦ j + d i j := by
+  -- Reverse the variables, to pass from the decreasing exponents of `S(u)` to the increasing ones.
+  have hterm (i : ι) : alternant (Fin N) R (fun j ↦ (Fin.rev j).val) *
+      sekiguchi α u (rename Fin.revPerm (monomial (d i) (c i))) =
+        Equiv.Perm.sign (Fin.revPerm (n := N)) • (c i * ∏ j : Fin N, (u + (j : ℕ) + α * d i j)) •
+          alternant (Fin N) R fun j ↦ j + d i j := by
+    have hd (j : Fin N) : (d i).mapDomain Fin.revPerm j = d i (Fin.rev j) := by
+      rw [Finsupp.mapDomain_equiv_apply, Fin.revPerm_symm, Fin.revPerm_apply]
+    have ha : (fun j ↦ d i (Fin.rev j) + (Fin.rev j).val) =
+        (fun j : Fin N ↦ j + d i j) ∘ Fin.revPerm := funext fun j ↦ add_comm _ _
+    have hp : ∏ j : Fin N, (u + ((Fin.rev j).val : R) + α * d i (Fin.rev j)) =
+        ∏ j : Fin N, (u + (j : ℕ) + α * d i j) :=
+      Equiv.prod_comp Fin.revPerm fun j : Fin N ↦ u + ((j : ℕ) : R) + α * d i j
+    rw [rename_monomial, alternant_mul_sekiguchi_monomial]
+    simp only [hd]
+    rw [ha, alternant_comp_perm, hp, mul_comm, smul_comm]
+  have h := congrArg (alternant (Fin N) R (fun j ↦ (Fin.rev j).val) * sekiguchi α u ·)
+    (hf Fin.revPerm)
+  simp only [map_sum, mul_sum, hterm, ← smul_sum] at h
+  rw [← mul_sum, ← map_sum, alternant_rev_fin_val_eq_sign_smul, smul_mul_assoc] at h
+  exact (MulAction.injective (Equiv.Perm.sign (Fin.revPerm (n := N))) h).symm
+
 /-- Sekiguchi's operator multiplies constants by `∏ᵢ (u + N - 1 - i)`. -/
 @[simp]
 theorem sekiguchi_C (α u r : R) :
@@ -158,6 +193,13 @@ theorem sekiguchi_isHomogeneous (α u : R) {f : MvPolynomial (Fin N) R} (hf : f.
     simpa only [IsHomogeneous, Pi.one_def, Fin.val_rev, smul_eq_mul, mul_one] using
       isWeightedHomogeneous_staircase R (1 : ℕ) N
   exact hstair.mul (hf.shiftedEulerProd _ _ _)
+
+/-- Sekiguchi's operator sends a homogeneous polynomial of degree `n` to a symmetric polynomial that
+is homogeneous of degree `n`. -/
+theorem sekiguchi_mem_symmetricHomogeneousSubmodule (α u : R) {f : MvPolynomial (Fin N) R}
+    (hf : f.IsHomogeneous n) : sekiguchi α u f ∈ symmetricHomogeneousSubmodule (Fin N) R n :=
+  mem_symmetricHomogeneousSubmodule.2
+    ⟨sekiguchi_isSymmetric α u f, sekiguchi_isHomogeneous α u hf⟩
 
 /-- **Sekiguchi's operators are triangular on the monomial symmetric polynomials.** In `N`
 variables, `S(u) m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ` dominates

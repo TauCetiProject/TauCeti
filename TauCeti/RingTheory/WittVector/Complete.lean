@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -107,11 +109,7 @@ variable [CharP R p]
 theorem pow_dvd_coeff_of_mem_span_p_teichmuller_pow {ϖ : R} {x : 𝕎 R} {m n : ℕ}
     (hx : x ∈ span {(p : 𝕎 R), teichmuller p ϖ} ^ (m + n)) {i : ℕ} (hi : i < m) :
     ϖ ^ n ∣ x.coeff i := by
-  have hle : span {(p : 𝕎 R), teichmuller p ϖ} ^ (m + n) ≤
-      span {(p : 𝕎 R) ^ m, teichmuller p ϖ ^ n} := by
-    rw [span_insert, span_insert, ← span_singleton_pow, ← span_singleton_pow]
-    exact sup_pow_add_le_pow_sup_pow
-  obtain ⟨u, v, rfl⟩ := mem_span_pair.1 (hle hx)
+  obtain ⟨u, v, rfl⟩ := mem_span_pair.1 (span_pair_pow_add_le_span_pow_pair _ _ m n hx)
   -- Every coordinate of `v * [ϖ] ^ n = v * [ϖ ^ n]` is divisible by `ϖ ^ n`: reduce modulo
   -- `ϖ ^ n`, where `[ϖ ^ n]` becomes `[0] = 0`.
   have hv : (v * teichmuller p ϖ ^ n).coeff i ∈ span {ϖ ^ n} := by
@@ -261,39 +259,16 @@ theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically precomplete, then `𝕎 R` is
 precomplete for the `(p, [ϖ])`-adic filtration. -/
 instance isPrecomplete_span_p_teichmuller (ϖ : R) [IsPrecomplete (span {ϖ}) R] :
-    IsPrecomplete (span {(p : 𝕎 R), teichmuller p ϖ}) (𝕎 R) where
-  prec' f hf := by
-    -- Adapt Jiang's coordinatewise diagonal construction for the `p`-adic case.
-    simp only [smul_eq_mul, mul_top, SModEq.sub_mem] at hf ⊢
-    -- The coordinates of `f (k + k)` and `f (l + l)` below `k` agree modulo `ϖ ^ k`.
-    have key {k l : ℕ} (hkl : k ≤ l) {i : ℕ} (hi : i < k) :
-        ϖ ^ k ∣ (f (k + k)).coeff i - (f (l + l)).coeff i :=
-      mem_span_singleton.1 <| (forall_coeff_sub_mem_iff _ _ (span {ϖ ^ k}) k).1
-        (fun _ hj ↦ mem_span_singleton.2 <|
-          pow_dvd_coeff_of_mem_span_p_teichmuller_pow (hf (by omega)) hj) i hi
-    -- Hence the `i`-th coordinate of `f (2 * (k + i + 1))` is `ϖ`-adically Cauchy in `k`.
-    choose L hL using fun i ↦ IsPrecomplete.prec ‹IsPrecomplete (span {ϖ}) R›
-      (f := fun k ↦ (f (k + i + 1 + (k + i + 1))).coeff i) fun {k l} hkl ↦ by
-        simp only [smul_eq_mul, mul_top, SModEq.sub_mem, span_singleton_pow, mem_span_singleton]
-        exact (pow_dvd_pow ϖ (by omega)).trans (key (by omega) (by omega))
-    simp only [smul_eq_mul, mul_top, SModEq.sub_mem, span_singleton_pow,
-      mem_span_singleton] at hL
-    -- The limit is computed coordinatewise from the `ϖ`-adic limits `L i` in `R`.
-    refine ⟨mk p L, fun n ↦ ?_⟩
-    -- Compare `f n` with `f N` for `N` large, and `f N` with the limit coordinatewise.
-    set M := n * p ^ n
-    set N := M + n + (M + n)
-    rw [← sub_add_sub_cancel _ (f N)]
-    refine add_mem (hf (by omega)) (mem_span_p_teichmuller_pow_of_pow_dvd_coeff fun i hi ↦ ?_)
-    have hM : (n - i) * p ^ i ≤ M :=
-      Nat.mul_le_mul (Nat.sub_le n i) (Nat.pow_le_pow_right hp.out.pos hi.le)
-    refine (pow_dvd_pow ϖ hM).trans (mem_span_singleton.1 <|
-      (forall_coeff_sub_mem_iff (f N) (mk p L) (span {ϖ ^ M}) n).2 (fun j hj ↦ ?_) i hi)
-    rw [mem_span_singleton, coeff_mk,
-      ← sub_add_sub_cancel _ ((f (M + j + 1 + (M + j + 1))).coeff j)]
-    refine dvd_add ?_ (hL j M)
-    rw [dvd_sub_comm]
-    exact (pow_dvd_pow ϖ (by omega)).trans (key (by omega) (by omega))
+    IsPrecomplete (span {(p : 𝕎 R), teichmuller p ϖ}) (𝕎 R) :=
+  .of_coeff_mem_pow (span {ϖ}) WittVector.coeff (WittVector.mk p) (fun _ _ ↦ rfl)
+    (fun x y m n ↦ forall_coeff_sub_mem_iff x y (span {ϖ} ^ m) n)
+    (fun _ _ _ hx _ hi ↦ by
+      simpa only [span_singleton_pow, mem_span_singleton] using
+        pow_dvd_coeff_of_mem_span_p_teichmuller_pow hx hi)
+    fun n ↦ ⟨n * p ^ n, fun _ hx ↦ mem_span_p_teichmuller_pow_of_pow_dvd_coeff fun i hi ↦
+      (pow_dvd_pow ϖ (Nat.mul_le_mul (Nat.sub_le n i)
+        (Nat.pow_le_pow_right hp.out.pos hi.le))).trans
+        (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
 
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically complete, then `𝕎 R` is
 `(p, [ϖ])`-adically complete. -/

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
 public import TauCeti.RepresentationTheory.RepresentationRing.Induction
+import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.RepresentationRing.Exact
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Green ring maps onto the group-algebra Grothendieck ring
@@ -22,7 +24,8 @@ comparison bijective. No algebraic-closure or characteristic-zero assumption is 
 
 The construction composes `ExactK0.fromSplitRingHom` with `fdRepK0RingEquiv`. Under the Maschke
 hypothesis, `repRingEquivExactK0` identifies split and exact representation classes, so Green-ring
-computations can be transported to `G₀(k[G])`.
+computations can be transported to `G₀(k[G])`. In particular the Green ring is then a finitely
+generated abelian group (`instModuleFiniteIntRepRing`).
 
 ## References
 
@@ -36,7 +39,7 @@ open scoped MonoidAlgebra
 
 namespace TauCeti
 
-universe u
+universe u v
 
 section Monoid
 
@@ -124,5 +127,23 @@ theorem repRingToGroupAlgebraK0_bijective [NeZero (Nat.card G : k)] :
   exact RingEquiv.bijective _
 
 end Group
+
+section Finiteness
+
+variable (k : Type u) (G : Type v) [Field k] [Group G] [NeZero (Nat.card G : k)]
+
+/-- The representation ring of a finite group whose order is invertible in `k` is a finitely
+generated abelian group. -/
+instance instModuleFiniteIntRepRing : Module.Finite ℤ (repRing k G) := by
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : k))
+  -- The comparison with `G₀(k[G])` needs `G` in the universe of `k`.
+  let e : G ≃* Shrink.{u} G := Shrink.mulEquiv.symm
+  have : NeZero (Nat.card (Shrink.{u} G) : k) := by rwa [← Nat.card_congr e.toEquiv]
+  have : Finite (Shrink.{u} G) := .of_equiv _ e.toEquiv
+  let f := (repRingResEquiv (k := k) e).symm.trans
+    (RingEquiv.ofBijective _ (repRingToGroupAlgebraK0_bijective (k := k) (G := Shrink.{u} G)))
+  exact .equiv f.toAddEquiv.toIntLinearEquiv.symm
+
+end Finiteness
 
 end TauCeti
