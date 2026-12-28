@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.Prod
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.RingTheory.Artinian.Module
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # A finite positive-index coefficient cutoff
@@ -25,8 +26,9 @@ finitely many coefficient coordinates when the component type is finite.
 at a specified injective cutoff when the principal target is finite-dimensional and the component
 type is finite.
 
-The cutoff uses stabilization of the descending submodules of the kernel obtained by
-requiring successively more coefficients to vanish.
+The cutoff is the specialization of the finite-subfamily theorem
+`Module.Dual.exists_finset_forall_eq_of_separating_ker` to a family indexed by a component and a
+positive natural number.
 -/
 
 public section
@@ -94,23 +96,12 @@ theorem exists_positive_coefficient_cutoff
     ∃ L : ℕ, ∀ F G : V, P F = P G →
       (∀ (j : ι) (n : ℕ), 0 < n → n ≤ L → C j n F = C j n G) →
       F = G := by
-  let W := LinearMap.ker P
-  let K (L : ℕ) : Submodule 𝕜 W :=
-    ⨅ (j : ι) (n : ℕ) (_ : 0 < n) (_ : n ≤ L), LinearMap.ker ((C j n).domRestrict W)
-  have hmem (L : ℕ) (x : W) :
-      x ∈ K L ↔ ∀ j n, 0 < n → n ≤ L → C j n x.val = 0 := by
-    simp [K, Submodule.mem_iInf]
-  have hanti : Antitone K :=
-    fun a b hab x hx ↦ (hmem a x).mpr fun j n hn hna ↦ (hmem b x).mp hx j n hn (hna.trans hab)
-  obtain ⟨L, hL⟩ := IsArtinian.monotone_stabilizes
-    (R := 𝕜) (M := W) ⟨fun n ↦ OrderDual.toDual (K n), hanti⟩
-  refine ⟨L, fun F G hP hC ↦ sub_eq_zero.mp ?_⟩
-  let x : W := ⟨F - G, (LinearMap.sub_mem_ker_iff_eq P).mpr hP⟩
-  have hx : x ∈ K L := (hmem L x).mpr fun j n hn hnL ↦ by
-    simp [x, map_sub, hC j n hn hnL]
-  refine hsep x x.property fun j n hn ↦ ?_
-  have heq : K L = K (max L n) := hL (max L n) (le_max_left _ _)
-  exact (hmem (max L n) x).mp (heq ▸ hx) j n hn (le_max_right _ _)
+  classical
+  obtain ⟨s, hs⟩ := Module.Dual.exists_finset_forall_eq_of_separating_ker P
+    (fun i : ι × {n : ℕ // 0 < n} ↦ C i.fst i.snd.val)
+    (fun F hP hC ↦ hsep F hP fun j n hn ↦ hC (j, ⟨n, hn⟩))
+  refine ⟨s.sup fun i ↦ i.snd.val, fun F G hP hC ↦ hs F G hP fun i hi ↦ ?_⟩
+  exact hC i.fst i.snd.val i.snd.property (Finset.le_sup (f := fun j ↦ j.snd.val) hi)
 
 /-- If the kernel of `P` is finite-dimensional and the positive-index coefficients separate it,
 then the augmented key is injective at some cutoff. When the component type is finite, the key
