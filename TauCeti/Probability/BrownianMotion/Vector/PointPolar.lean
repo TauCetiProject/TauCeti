@@ -364,10 +364,7 @@ theorem IsBrownian.ae_forall_pos_add_ne (hW : IsBrownian W P) (hd : 2 ≤ finran
   have key (s : ℝ≥0) (hs : 0 < s) : ∀ᵐ ω ∂P, ∀ t ≤ 1, x + W (s + t) ω ≠ a := by
     have hV := hW.shift s
     have hac : P.map (W s) ≪ volume := by
-      rw [(hW.hasLaw_eval s).map_eq]
-      simpa using (quasiMeasurePreserving_add_smul_stdGaussian (0 : E)
-        (Real.sqrt_ne_zero'.2 (NNReal.coe_pos.2 hs))).absolutelyContinuous.trans
-          stdGaussian_absolutelyContinuous_volume
+      simpa using hW.map_const_add_absolutelyContinuous_volume hs 0
     have hind : IndepFun (W s)
         (fun ω n ↦ W (s + denseSeq (Iic (1 : ℝ≥0)) n) ω - W s ω) P :=
       (hW.indepFun_shift s).symm.comp (φ := fun y : Iic s → E ↦ y ⟨s, le_rfl⟩)
