@@ -42,9 +42,14 @@ theorem IsStandardGaussianLaw.eLpNorm_id_le_sqrt_sub_one (hν : IsStandardGaussi
   have := hν.isProbabilityMeasure
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI
   · let e := RCLike.realLinearIsometryEquiv hI
-    have hlaw : HasLaw e (gaussianReal 0 1) ν :=
-      ⟨e.continuous.aemeasurable, isStandardGaussianLaw_iff_eq_gaussianReal.mp
-        (hν.map_ringEquiv (RCLike.realRingEquiv hI) (by simp))⟩
+    have hlaw : HasLaw e (gaussianReal 0 1) ν := by
+      refine ⟨e.continuous.aemeasurable, ?_⟩
+      have heq : (e : 𝕜 → ℝ) = RCLike.realRingEquiv hI := by
+        funext z
+        simp [e]
+      rw [heq]
+      exact isStandardGaussianLaw_iff_eq_gaussianReal.mp
+        (hν.map_ringEquiv (RCLike.realRingEquiv hI) (by simp))
     have he (r : ℝ≥0∞) : eLpNorm e r ν = eLpNorm id r ν := e.eLpNorm_comp id r ν
     have h := iIndepFun.of_subsingleton.eLpNorm_sum_smul_gaussianReal_le_sqrt_mul
       (g := fun _ : Unit ↦ e) (fun _ ↦ hlaw) one_lt_two hp (fun _ ↦ (1 : ℝ))

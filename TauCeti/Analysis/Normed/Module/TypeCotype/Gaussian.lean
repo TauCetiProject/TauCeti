@@ -51,7 +51,8 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace �
 /-- The Gaussian moment of order `9q / 2` is at most `5 / 2 √q`. This turns the logarithm in the
 comparison for general symmetric laws into `log (80 √q C)`. -/
 private theorem eLpNorm_id_le_five_halves_mul_sqrt (hg : IsStandardGaussianLaw g) (hq : 1 ≤ q) :
-    eLpNorm id (.ofReal (9 * q / 2)) g ≤ ENNReal.ofReal (5 / 2 * √q) := by
+    eLpNorm id (.ofReal (9 * q / 2)) g ≤ (Real.toNNReal (5 / 2 * √q) : ℝ≥0∞) := by
+  rw [ENNReal.ofNNReal_toNNReal]
   refine (hg.eLpNorm_id_le_sqrt_sub_one (by linarith)).trans (ENNReal.ofReal_le_ofReal ?_)
   rw [Real.sqrt_le_iff]
   exact ⟨by positivity, by rw [mul_pow, sq_sqrt (by linarith)]; linarith⟩
@@ -61,7 +62,7 @@ private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGau
     1 ≤ log (80 * √q * C) := by
   have := hg.isProbabilityMeasure
   have hM := eLpNorm_id_le_five_halves_mul_sqrt hg hq
-  have hm : eLpNorm id (.ofReal q) g ≤ ENNReal.ofReal (5 / 2 * √q) :=
+  have hm : eLpNorm id (.ofReal q) g ≤ (Real.toNNReal (5 / 2 * √q) : ℝ≥0∞) :=
     (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans hM
   have h := one_le_log_of_cot_le (ENNReal.ofReal_pos.mpr (by linarith)).ne' hm hC
   rwa [Real.coe_toNNReal _ (by positivity),
