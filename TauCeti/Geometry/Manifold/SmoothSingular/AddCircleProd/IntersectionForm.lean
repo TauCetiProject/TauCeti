@@ -111,7 +111,7 @@ private theorem sigPos_eq_and_sigNeg_eq (hq : Even (q + 1))
   have hW : Q.IsTotallyIsotropic (LinearMap.range f) := by
     refine QuadraticMap.isTotallyIsotropic_iff.2 ?_
     rintro _ ⟨x, rfl⟩
-    exact intersectionForm_map_map_of_finrank_lt _ _ (by omega) x x
+    exact intersectionForm_map_map_eq_zero_of_finrank_lt _ _ (by omega) x x
   have hf : finrank ℝ (LinearMap.range f) = finrank ℝ (deRhamCohomology I Y (q + 1)) :=
     LinearMap.finrank_range_of_inj (map_injective_of_rightInverse contMDiff_snd
       (contMDiff_const (c := (0 : AddCircle p)).prodMk contMDiff_id) (fun _ ↦ rfl) (q + 1))

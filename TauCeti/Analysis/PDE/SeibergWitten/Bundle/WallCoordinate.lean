@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
+import TauCeti.Geometry.Manifold.DeRham.Harmonic.LightCone
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
@@ -154,11 +155,9 @@ theorem integralTopForm_inner_circleCurvature_sub_eq (hE : finrank ℝ EB = 3 + 
     {γ : closedForms IB B 2} (hγ : γ.val ∈ SmoothForm.selfDualForms o) (η : SmoothForm IB B ℝ 2) :
     ⟪hA.circleCurvature - η, γ.val⟫_[o] =
       -(2 * π * (areaHom γ PD[hE, o](s.firstChernClass) + (2 * π)⁻¹ * ⟪η, γ.val⟫_[o])) := by
-  have hc : γ.val ∈ compactlySupportedClosedForms IB B 2 :=
-    (mem_compactlySupportedClosedForms _).2 ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
-  rw [← neg_sub, ← neg_one_smul ℝ (η - _), SmoothForm.integralTopForm_inner_smul_left,
-    SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o
-      hA.isClosed_circleCurvature.mem_closedForms hc hγ η, poincarePairing_mk,
+  rw [deRhamCohomology.integralTopForm_inner_sub_eq_intersectionForm_sub
+      (φ := ⟨_, hA.isClosed_circleCurvature.mem_closedForms⟩) hγ,
+    deRhamCohomology.intersectionForm_mk,
     s.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o hA γ, mul_add,
     mul_inv_cancel_left₀ (by positivity)]
   ring

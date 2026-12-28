@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.IntersectionForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -357,7 +358,7 @@ harmonic `p`-forms, whatever the metric. -/
 theorem sigPos_intersectionForm (hk : Even (k + 1)) :
     sigPos (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_selfDualClasses o]
   refine QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk) (posDef_restrict_selfDualClasses o)
@@ -373,7 +374,7 @@ anti-self-dual harmonic `p`-forms. -/
 theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
     sigNeg (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_antiSelfDualClasses o]
   refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm
@@ -390,7 +391,7 @@ theorem eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg (hk : Even (k + 1))
     {c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1)}
     (hc : ∀ a ∈ selfDualClasses o, intersectionForm o c a = 0)
     (hcc : 0 ≤ intersectionForm o c c) : c = 0 := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hsymm := isSymm_intersectionForm o hk
   -- `H⁺` is a maximal positive-definite subspace for the nondegenerate form `Q`.

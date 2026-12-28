@@ -194,14 +194,14 @@ theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
 
 omit [ConnectedSpace Y] [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)] in
 /-- The square of a two-form pulled back from the three-manifold `Y` has integral zero. -/
-private theorem integralTopForm_wedge_self_mpullback_snd_addCircle_prod
+private theorem integralTopForm_wedge_self_mpullback_snd_eq_zero_addCircle_prod
     (o : Manifold.Orientation I Y (Fin 3)) (ζ : closedForms I Y 2) :
     integralTopForm ((AddCircle.orientation p).prod o) (RoughForm.wedge (k := 2) (l := 2)
       (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val
       (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val) = 0 := by
   rw [← deRhamCohomology.intersectionForm_mk (k := 2), ← deRhamCohomology.map_mk]
   have hE : finrank ℝ E = 3 := o.card_eq.symm.trans (Fintype.card_fin 3)
-  exact deRhamCohomology.intersectionForm_map_map_of_finrank_lt _ _ (by omega) _ _
+  exact deRhamCohomology.intersectionForm_map_map_eq_zero_of_finrank_lt _ _ (by omega) _ _
 
 /-- The factor `-4π` between `⟨e ⌣ pr₂^* v, [X]⟩` and `∫_X F ∧ pr₂^* ζ` reverses the sign. -/
 private theorem sign_neg_four_pi_mul (c : ℤ) :
@@ -276,7 +276,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod
     (θ := closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ) (γ := γ) (η := η) even_two
     ((deRhamCohomology.sigPos_intersectionForm_addCircle_prod (q := 1) even_two o _).trans hY).le
   simp only [deRhamCohomology.intersectionForm_mk] at h
-  refine h hF (integralTopForm_wedge_self_mpullback_snd_addCircle_prod o ζ).ge hγ hγζ ?_
+  refine h hF (integralTopForm_wedge_self_mpullback_snd_eq_zero_addCircle_prod o ζ).ge hγ hγζ ?_
   rw [hFζ]
   linarith
 
@@ -331,7 +331,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod_of_lt
     (θ := closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ) (γ := γ) (η := η) even_two
     ((deRhamCohomology.sigPos_intersectionForm_addCircle_prod (q := 1) even_two o _).trans hY).le
   simp only [deRhamCohomology.intersectionForm_mk] at h
-  exact h (integralTopForm_wedge_self_mpullback_snd_addCircle_prod o ζ).ge hγ hγζ
+  exact h (integralTopForm_wedge_self_mpullback_snd_eq_zero_addCircle_prod o ζ).ge hγ hγζ
     (hη.trans_eq hF.symm)
 
 /-- **The chamber of the zero perturbation.** Let `Y` be a closed connected oriented three-manifold
