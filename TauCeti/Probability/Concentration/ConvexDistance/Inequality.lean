@@ -199,16 +199,6 @@ private theorem lintegral_interp_le {X : Type*} [MeasurableSpace X] {Q : Measure
   exact ENNReal.lintegral_mul_norm_pow_le hF.aemeasurable hG.aemeasurable θ.coe_nonneg
     (NNReal.coe_nonneg _) (by rw [← NNReal.coe_add, add_tsub_cancel_of_le hθ, NNReal.coe_one])
 
-/-- The numerical step that closes the induction. -/
-private theorem mul_two_sub_le_one {m : ℝ≥0∞} (hm : m ≤ 1) : m * (2 - m) ≤ 1 := by
-  lift m to ℝ≥0 using (hm.trans_lt ENNReal.one_lt_top).ne
-  have hm' : m ≤ 1 := by exact_mod_cast hm
-  have h : m * (2 - m) ≤ 1 := by
-    rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub (hm'.trans one_le_two)]
-    push_cast
-    nlinarith [sq_nonneg ((m : ℝ) - 1)]
-  exact_mod_cast h
-
 /-! ### Splitting off a coordinate -/
 
 section Split
@@ -275,7 +265,7 @@ private theorem measure_mul_lintegral_interp_le {A : Set (∀ i, α i)} (hA : Me
   calc
     _ ≤ Measure.pi P A * ((2 - ∫⁻ w, u w ∂P 0) * (Q B)⁻¹) := by gcongr
     _ = (∫⁻ w, u w ∂P 0) * (2 - ∫⁻ w, u w ∂P 0) := by rw [hm]; ring
-    _ ≤ 1 := mul_two_sub_le_one hm₁
+    _ ≤ 1 := ENNReal.mul_two_sub_le_one _
 
 end Split
 

@@ -425,11 +425,8 @@ private theorem measureReal_mul_integral_expSqInfDist_le_succ {n : ℕ}
         simp
   calc
     _ ≤ m * ((2 - m / p) / p) := mul_le_mul_of_nonneg_left hi hmpos.le
-    _ ≤ 1 := by
-      have : 0 ≤ (1 - m / p) ^ 2 := sq_nonneg _
-      calc
-        _ = (m / p) * (2 - m / p) := by ring
-        _ ≤ 1 := by nlinarith only [this]
+    _ = (m / p) * (2 - m / p) := by ring
+    _ ≤ 1 := Real.mul_two_sub_le_one _
 
 private theorem measureReal_mul_integral_expSqInfDist_le_box (n : ℕ)
     (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]

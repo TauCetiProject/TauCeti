@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Analysis.MeanInequalities
 
 /-!
@@ -15,7 +16,8 @@ For every `u ∈ [0, 1]` there is an exponent `θ ∈ [0, 1]` with
 `exp ((1 - θ) ^ 2 / 4) * u ^ (-θ) ≤ 2 - u`. This inequality optimizes the interpolation between a
 section and a projection of a set in the inductive proofs of Talagrand's concentration inequalities
 for product measures. There `u` is the ratio of the probabilities of the section and the projection,
-and `u * (2 - u) ≤ 1` closes the induction.
+and `u * (2 - u) ≤ 1` closes the induction. The latter bound holds for every real `u`, and for every
+`u` in `ℝ≥0∞` with truncated subtraction.
 
 The exponent used here is `θ = max 0 (2 * u - 1)`. It is a continuous function of `u`, so it may be
 chosen measurably when `u` depends on a further variable.
@@ -24,6 +26,7 @@ chosen measurably when `u` depends on a further variable.
 
 * `Real.exp_mul_rpow_neg_max_le`: the inequality for `θ = max 0 (2 * u - 1)`.
 * `Real.exists_exp_mul_rpow_le`: the inequality for some `θ ∈ [0, 1]`.
+* `Real.mul_two_sub_le_one`, `ENNReal.mul_two_sub_le_one`: the bound `x * (2 - x) ≤ 1`.
 
 ## References
 
@@ -77,4 +80,26 @@ theorem exists_exp_mul_rpow_le {u : ℝ} (hu₀ : 0 ≤ u) (hu₁ : u ≤ 1) :
   ⟨max 0 (2 * u - 1), ⟨le_max_left _ _, max_le zero_le_one (by linarith)⟩,
     exp_mul_rpow_neg_max_le hu₀ hu₁⟩
 
+/-- For every real `x`, `x * (2 - x) ≤ 1`, with equality at `x = 1`. -/
+theorem mul_two_sub_le_one (x : ℝ) : x * (2 - x) ≤ 1 := by
+  linarith [sq_nonneg (x - 1), show x * (2 - x) = 1 - (x - 1) ^ 2 by ring]
+
 end Real
+
+namespace ENNReal
+
+open scoped ENNReal NNReal
+
+/-- For every `x` in `ℝ≥0∞`, `x * (2 - x) ≤ 1`, with equality at `x = 1`. The subtraction is
+truncated, so the product vanishes for `2 ≤ x`. -/
+theorem mul_two_sub_le_one (x : ℝ≥0∞) : x * (2 - x) ≤ 1 := by
+  obtain h | h := le_total 2 x
+  · simp [tsub_eq_zero_of_le h]
+  lift x to ℝ≥0 using (h.trans_lt ofNat_lt_top).ne
+  have hx : x ≤ 2 := by exact_mod_cast h
+  have key : x * (2 - x) ≤ 1 := by
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub hx]
+    exact Real.mul_two_sub_le_one x
+  exact_mod_cast key
+
+end ENNReal
