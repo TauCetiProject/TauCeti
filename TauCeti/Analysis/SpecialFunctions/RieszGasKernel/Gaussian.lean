@@ -23,6 +23,11 @@ For positive exponents the Gamma integral suffices. At zero we subtract a
 reference Gaussian to obtain the logarithm. For `-2 < s < 0` we subtract
 one to make the integrand integrable at small scales. Both corrections vanish
 against mean-zero tests, giving the same paired formula in all three cases.
+
+The test may take values in a real normed space, including the complex numbers. For joint
+integrability it suffices that the kernel-weighted test is integrable, with the test vanishing
+at any atom at the pole for nonnegative exponents. No separate measurability of the test is
+required. In an incomplete target space both Bochner integrals in the pairing are zero.
 -/
 
 public section
@@ -95,17 +100,12 @@ private theorem density_neg {s : ℝ} (hs : s < 0) (r : ℝ) :
   rw [density_of_neg hs, rpow_one, show s / 2 - 1 = -(-s / 2 + 1) by ring]
   ring
 
-/-- Absolute integrability in scale. Only nonnegative exponents require nonzero radius. -/
+/-- Absolute integrability in scale. For `-2 < s`, only nonnegative exponents require
+a nonzero radius. -/
 theorem integrableOn_density {s r : ℝ} (hs : -2 < s) (hr : 0 ≤ s → r ≠ 0) :
     IntegrableOn (density s r) (Ioi 0) := by
   rcases lt_trichotomy s 0 with h | rfl | h
-  · rcases eq_or_ne r 0 with rfl | hr0
-    · have hz : density s 0 = 0 := by
-        funext t
-        simp [density_of_neg h]
-      rw [hz]
-      exact integrableOn_zero
-    rw [density_neg h]
+  · rw [density_neg h]
     exact (integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow
       (by positivity) (by linarith) (by linarith)).neg
   · have hr0 := hr le_rfl
@@ -117,25 +117,25 @@ theorem integrableOn_density {s r : ℝ} (hs : -2 < s) (hr : 0 ≤ s → r ≠ 0
 
 variable {E : Type*} [NormedAddGroup E]
 
-/-- Mellin representation of all three kernels with the same positive normalization. -/
+/-- For `-2 < s`, all three kernels have the same Mellin normalization.
+At the origin this identity applies only when `s < 0`. -/
 theorem integral_density {s : ℝ} (hs : -2 < s) {x : E} (hx : 0 ≤ s → x ≠ 0) :
     ∫ t in Ioi (0 : ℝ), density s ‖x‖ t = mass s * (gasKernel s x).toReal := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · have h : s < 0 := lt_of_not_ge fun hs ↦ hx hs rfl
-    simp [density_of_neg h, gasKernel_of_neg h, Real.zero_rpow (neg_ne_zero.mpr h.ne)]
-  have hr := norm_pos_iff.mpr hx0
   rw [mass_def]
   rcases lt_trichotomy s 0 with h | rfl | h
   · rw [density_neg h, integral_neg, integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow
       (by positivity) (by linarith) (by linarith)]
     rw [gasKernel_of_neg h, EReal.toReal_coe, mul_rpow pi_pos.le (by positivity),
-      Real.sq_rpow_div_two hr.le (-s), show 1 - -s / 2 / 1 = s / 2 + 1 by ring, neg_div]
+      Real.sq_rpow_div_two (norm_nonneg x) (-s),
+      show 1 - -s / 2 / 1 = s / 2 + 1 by ring, neg_div]
     field_simp
-  · rw [funext (density_zero ‖x‖), integral_Ioi_inv_mul_exp_neg_mul_sub (by positivity) pi_pos,
+  · have hx0 := hx le_rfl
+    rw [funext (density_zero ‖x‖), integral_Ioi_inv_mul_exp_neg_mul_sub (by positivity) pi_pos,
       gasKernel_zero_apply_of_ne_zero hx0, EReal.toReal_coe, log_div pi_pos.ne' (by positivity),
       log_mul pi_pos.ne' (by positivity), log_pow]
     norm_num
-  · rw [funext (density_of_pos h ‖x‖), integral_rpow_mul_exp_neg_pi_mul_Ioi h hr.le,
+  · have hx0 := hx h.le
+    rw [funext (density_of_pos h ‖x‖), integral_rpow_mul_exp_neg_pi_mul_Ioi h (norm_nonneg x),
       gasKernel_of_ne_zero h.ne' hx0, EReal.toReal_coe,
       Gamma_add_one (show s / 2 ≠ 0 by positivity)]
     field_simp
@@ -163,54 +163,98 @@ theorem abs_integral_density {s r : ℝ} (hs : -2 < s) (hr : 0 ≤ s → r ≠ 0
     rw [density_of_pos h, Pi.zero_apply]
     positivity
 
-variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {f : E → ℝ} {s : ℝ}
+-- At an admissible zero of the kernel, the compensation cancels the Gaussian at every scale.
+private theorem density_eq_zero_of_gasKernel_toReal_eq_zero {s : ℝ} {x : E} (hx : 0 ≤ s → x ≠ 0)
+    (h : (gasKernel s x).toReal = 0) (t : ℝ) : density s ‖x‖ t = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · have hn : s < 0 := lt_of_not_ge fun hs ↦ hx hs rfl
+    simp [density_of_neg hn]
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [gasKernel_zero_apply_of_ne_zero hx0, EReal.toReal_coe, neg_eq_zero] at h
+    simp [eq_one_of_pos_of_log_eq_zero (norm_pos_iff.mpr hx0) h]
+  · rw [gasKernel_of_ne_zero hs hx0, EReal.toReal_coe] at h
+    exact (div_ne_zero (rpow_pos_of_pos (norm_pos_iff.mpr hx0) _).ne' hs h).elim
 
-/-- The compensated density times a measurable test is integrable over space and positive
-scales if the kernel times the test is integrable. For nonnegative exponents the spatial
-measure must give no mass to the pole. -/
-theorem integrable_density_mul (hs : -2 < s) (hμ : 0 ≤ s → ∀ᵐ x ∂μ, x ≠ 0)
-    (hf : AEStronglyMeasurable f μ)
-    (hg : Integrable (fun x ↦ (gasKernel s x).toReal * f x) μ) :
-    Integrable (Function.uncurry fun x t ↦ density s ‖x‖ t * f x)
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {s : ℝ}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
+
+-- Divide the weighted test by the signed scale integral, which is measurable by construction.
+-- Where the integral vanishes, the density times the test vanishes as well.
+private theorem aestronglyMeasurable_density_smul (hs : -2 < s)
+    (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
+    (hg : AEStronglyMeasurable (fun x ↦ (gasKernel s x).toReal • f x) μ) :
+    AEStronglyMeasurable (Function.uncurry fun x t ↦ density s ‖x‖ t • f x)
       (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-  have hmeas : Measurable (Function.uncurry fun (x : E) t ↦ density s ‖x‖ t) := by
+  have hd : Measurable (Function.uncurry fun (x : E) t ↦ density s ‖x‖ t) := by
     unfold density offset
     split_ifs <;> fun_prop
-  refine (integrable_prod_iff ?_).mpr ?_
-  · exact hmeas.aestronglyMeasurable.mul hf.comp_fst
-  constructor
+  have hk : Measurable (fun x : E ↦ ∫ t in Ioi (0 : ℝ), density s ‖x‖ t) :=
+    hd.stronglyMeasurable.integral_prod_right'.measurable
+  have hf := hk.inv.aestronglyMeasurable.smul (hg.fun_const_smul (mass s))
+  refine (hd.aestronglyMeasurable.smul hf.comp_fst).congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+    (eventually_imp_distrib_left.mpr hμ)] with ⟨x, t⟩ hp
+  simp only [Pi.smul_apply', Pi.inv_apply, Function.uncurry_apply_pair]
+  by_cases hz : f x = 0
+  · simp [hz]
+  have hx : 0 ≤ s → x ≠ 0 := fun h ↦ hp h hz
+  by_cases h : (gasKernel s x).toReal = 0
+  · simp [density_eq_zero_of_gasKernel_toReal_eq_zero hx h]
+  rw [integral_density hs hx, smul_smul (mass s),
+    inv_smul_smul₀ (mul_ne_zero (mass_pos hs).ne' h)]
+
+/-- For `-2 < s`, integrability of the kernel-weighted test implies joint integrability
+of the compensated density acting on the test. For nonnegative exponents, the test must
+vanish at the pole if the measure charges it. -/
+theorem integrable_density_smul (hs : -2 < s) (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
+    (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ) :
+    Integrable (Function.uncurry fun x t ↦ density s ‖x‖ t • f x)
+      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
+  refine (integrable_prod_iff
+    (aestronglyMeasurable_density_smul hs hμ hg.aestronglyMeasurable)).mpr ⟨?_, ?_⟩
   · filter_upwards [eventually_imp_distrib_left.mpr hμ] with x hx
-    exact (integrableOn_density hs (fun h ↦ norm_ne_zero_iff.mpr (hx h))).mul_const (f x)
+    by_cases hz : f x = 0
+    · simp [hz]
+    exact (integrableOn_density hs (fun h ↦ norm_ne_zero_iff.mpr (hx h hz))).smul_const (f x)
   · refine (hg.norm.const_mul (mass s)).congr ?_
     filter_upwards [eventually_imp_distrib_left.mpr hμ] with x hx
-    simp only [Function.uncurry_apply_pair, norm_mul, Real.norm_eq_abs]
-    rw [integral_mul_const, ← abs_integral_density hs (fun h ↦ norm_ne_zero_iff.mpr (hx h)),
-      integral_density hs hx, abs_mul, abs_of_pos (mass_pos hs), mul_assoc]
+    by_cases hz : f x = 0
+    · simp [hz]
+    have hn : 0 ≤ s → x ≠ 0 := fun h ↦ hx h hz
+    simp only [Function.uncurry_apply_pair, norm_smul, Real.norm_eq_abs]
+    rw [integral_mul_const, ← abs_integral_density hs (fun h ↦ norm_ne_zero_iff.mpr (hn h)),
+      integral_density hs hn, abs_mul, abs_of_pos (mass_pos hs), mul_assoc]
 
-/-- The kernel pairing multiplied by `mass s` is a weighted integral of Gaussian pairings.
-Only nonpositive exponents need an integrable test of mean zero. For negative exponents
-the spatial measure may have an atom at the origin. -/
-theorem integral_mul_of_mean_zero [SFinite μ] (hs : -2 < s) (hμ : 0 ≤ s → ∀ᵐ x ∂μ, x ≠ 0)
-    (hf : AEStronglyMeasurable f μ) (hg : Integrable (fun x ↦ (gasKernel s x).toReal * f x) μ)
-    (hi : s ≤ 0 → Integrable f μ)
-    (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
-    mass s * ∫ x, (gasKernel s x).toReal * f x ∂μ =
-      ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) * ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) * f x ∂μ := by
+/-- For `-2 < s`, the kernel pairing multiplied by `mass s` is a weighted integral of Gaussian
+pairings. Only nonpositive exponents need an integrable test of mean zero. For nonnegative
+exponents, the test must vanish at the pole if the spatial measure charges it. -/
+theorem integral_smul_of_mean_zero [SFinite μ] (hs : -2 < s)
+    (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
+    (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
+    (hi : s ≤ 0 → Integrable f μ) (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
+    mass s • ∫ x, (gasKernel s x).toReal • f x ∂μ =
+      ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) • ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ := by
+  by_cases hF : CompleteSpace F
+  case neg => simp [integral_of_not_completeSpace hF]
   calc
-    _ = ∫ x, (∫ t in Ioi (0 : ℝ), density s ‖x‖ t * f x) ∂μ := by
-      rw [← integral_const_mul]
+    _ = ∫ x, (∫ t in Ioi (0 : ℝ), density s ‖x‖ t • f x) ∂μ := by
+      rw [← integral_smul]
       refine integral_congr_ae ?_
       filter_upwards [eventually_imp_distrib_left.mpr hμ] with x hx
-      rw [integral_mul_const, integral_density hs hx, mul_assoc]
-    _ = ∫ t in Ioi (0 : ℝ), ∫ x, density s ‖x‖ t * f x ∂μ :=
-      integral_integral_swap (integrable_density_mul hs hμ hf hg)
+      by_cases hz : f x = 0
+      · simp [hz]
+      rw [integral_smul_const, integral_density hs (fun h ↦ hx h hz), smul_smul]
+    _ = ∫ t in Ioi (0 : ℝ), ∫ x, density s ‖x‖ t • f x ∂μ :=
+      integral_integral_swap (integrable_density_smul hs hμ hg)
     _ = _ := by
       refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-      simp_rw [density_apply, mul_assoc (t ^ (s / 2 - 1)) _ (f _)]
-      rw [integral_const_mul]
+      simp_rw [density_apply, mul_smul]
+      rw [integral_smul]
       rcases lt_or_ge 0 s with h | h
       · simp only [offset_of_pos h, sub_zero]
-      · rw [integral_sub_const_mul_of_integral_eq_zero (hi h) (h0 h)
-          (fun x ↦ exp (-(π * ‖x‖ ^ 2 * t))) (offset s t)]
+      · simp_rw [sub_smul]
+        rw [integral_sub_eq_left_of_integral_eq_zero _ (g := fun x ↦ offset s t • f x)
+          ((hi h).smul (offset s t))
+          (by simp only [integral_smul, h0 h, smul_zero])]
 
 end TauCeti.GasScale
