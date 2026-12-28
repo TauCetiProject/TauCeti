@@ -159,7 +159,8 @@ variable [TopologicalSpace X] [BorelSpace X]
   {T : X → X}
 
 /-- For a measurable map of a topological space with its Borel σ-algebra, the integral of a bounded
-continuous function against an orbit average is the average of its integrals along the orbit. -/
+continuous function against an orbit average of a probability measure is the average of its
+integrals along the orbit. -/
 theorem integral_measureOrbitAverage_bounded (hT : Measurable T) (μ : ProbabilityMeasure X)
     (g : X →ᵇ ℝ) (n : ℕ) :
     ∫ x, g x ∂(measureOrbitAverage T μ n) =
@@ -175,8 +176,8 @@ theorem integral_measureOrbitAverage_bounded (hT : Measurable T) (μ : Probabili
     exact BoundedContinuousFunction.integrable _ g
 
 /-- For a continuous map of a topological space with its Borel σ-algebra, applying the time-one map
-to an orbit average changes a bounded continuous integral by at most the two endpoint contributions
-divided by the horizon. -/
+to an orbit average of a probability measure changes a bounded continuous integral by at most the
+two endpoint contributions divided by the horizon. -/
 theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
     (hT : Continuous T) (μ : ProbabilityMeasure X) (g : X →ᵇ ℝ) (n : ℕ) :
     ‖(∫ x, g (T x) ∂(measureOrbitAverage T μ n)) -
@@ -205,8 +206,8 @@ theorem norm_integral_comp_sub_integral_measureOrbitAverage_le
     (by positivity)
 
 /-- For a continuous map of a topological space with its Borel σ-algebra and `HasOuterApproxClosed`,
-such as a metrizable space, a weak cluster point of long orbit averages is invariant, even if the
-input laws vary. -/
+such as a metrizable space, a weak cluster point of long orbit averages of probability measures is
+invariant, even if the input laws vary. -/
 theorem mem_invariantProbabilities_of_mapClusterPt_measureOrbitAverage [HasOuterApproxClosed X]
     (hT : Continuous T) {F : Filter ℕ} (hF : F ≤ atTop) {μ : ℕ → ProbabilityMeasure X}
     {ν : ProbabilityMeasure X}
@@ -232,7 +233,8 @@ section Compact
 variable [TopologicalSpace X] [CompactSpace X] [BorelSpace X] {T : X → X}
 
 /-- On a compact space with its Borel σ-algebra, integration of a continuous function against an
-orbit average of a measurable map is the ordinary average of integrals along its orbit. -/
+orbit average of a probability measure under a measurable map is the ordinary average of integrals
+along its orbit. -/
 theorem integral_measureOrbitAverage (hT : Measurable T) (μ : ProbabilityMeasure X)
     (g : C(X, ℝ)) (n : ℕ) :
     ∫ x, g x ∂(measureOrbitAverage T μ n) =
