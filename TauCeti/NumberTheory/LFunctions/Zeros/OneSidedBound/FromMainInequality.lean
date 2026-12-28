@@ -25,14 +25,11 @@ The decomposition specializes `Parameters.totalRemainder_eq_primeRemainder` with
 of `New.Data.totalRemainder_eq` in `New/Reduction/PrimeSums.lean` of [lsernau/grh-lean][prime-sums]
 (revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
-The scalar dictionary below gives names to the two scalar combinations of the main
-inequality: the error scale `f * a`, where `f` is the number of cyclotomic place labels
-and `a = x * b`, and the total remainder weighted by the chain length `2 ^ e`. These
-correspond to quantities of `New.Data` in
-`New/Reduction/{PrimeSums,Data/AdmissibleData}.lean` of [lsernau/grh-lean][prime-sums]
-(Apache 2.0, Copyright 2026 Anthropic, PBC): the unit of loss
-`errorUnit = errorScale * (log b) ^ 3 = f * a * (log b) ^ 3` is ShortProof's `New.Data.errorUnit`,
-and `weightedTotalRemainder` is `m * rem` with `m = 2 ^ e`, where `rem` is the total remainder.
+The main inequality compares two scalars: the error scale `f * a` of
+`AdmissibleData.errorScale`, and the total remainder weighted by the chain length `2 ^ e`, named
+here. `weightedTotalRemainder` is `m * rem` with `m = 2 ^ e`, where `rem` is the total remainder
+of `New/Reduction/PrimeSums.lean` in [lsernau/grh-lean][prime-sums]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 This deduction corresponds to `New.Data.primeRemainder_le`,
 `New.eventually_primeRemainder_natCast_le` and `New.eventually_primeRemainder_le_rpow` in
@@ -75,67 +72,6 @@ theorem AdmissibleData.totalRemainder_eq_primeRemainder {P : Parameters} {vacuum
   exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
     (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
 
-/-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
-labels and `a = x * b`. The unit of loss per dimension is
-`errorScale * (log b) ^ 3`. -/
-noncomputable def AdmissibleData.errorScale {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : ℝ :=
-  (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b)
-
-/-- The definition of the error scale. -/
-theorem AdmissibleData.errorScale_def {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) :
-    D.errorScale = (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) :=
-  (rfl)
-
-/-- The place count `f` of the error scale is the totient of the cyclotomic level:
-`errorScale = φ(q₁ (22e)) * (x * b)`. -/
-theorem AdmissibleData.errorScale_eq_totient_mul {P : Parameters} {vacuumBound : ℝ≥0}
-    {x : ℕ} (D : AdmissibleData P vacuumBound x) :
-    D.errorScale = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) := by
-  rw [errorScale_def, ZMod.card_units_eq_totient]
-
-/-- The error scale `f * a` is positive: the place count, the length `x` and the weight
-`b` are all positive. -/
-theorem AdmissibleData.errorScale_pos {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : 0 < D.errorScale := by
-  rw [errorScale_def]
-  have hc : (0 : ℝ) < Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by exact_mod_cast Fintype.card_pos
-  exact mul_pos hc (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-
-/-- The unit of loss `u_E = f * a * (log b) ^ 3` of the data, with `f` the number of
-cyclotomic place labels and `a = x * b`. It is the error scale times `(log b) ^ 3`, and
-bounds the loss paid per source dimension in the covolume comparison. -/
-noncomputable def AdmissibleData.errorUnit {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : ℝ :=
-  D.errorScale * log D.b ^ 3
-
-/-- The error unit is the error scale times `(log b) ^ 3`. -/
-theorem AdmissibleData.errorUnit_def {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) :
-    D.errorUnit = D.errorScale * log D.b ^ 3 :=
-  (rfl)
-
-/-- The error unit as `f * a * (log b) ^ 3`, with `f` the totient of the cyclotomic level
-and `a = x * b`. -/
-theorem AdmissibleData.errorUnit_eq_totient_mul {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) :
-    D.errorUnit =
-      ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 := by
-  rw [errorUnit_def, errorScale_eq_totient_mul]
-
-/-- The error unit is positive: the error scale is positive and `log b ≥ 64 > 0`. -/
-theorem AdmissibleData.errorUnit_pos {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : 0 < D.errorUnit := by
-  rw [errorUnit_def]
-  have hlog : (0 : ℝ) < log D.b := lt_of_lt_of_le (by norm_num) D.sixty_four_le_log_b
-  exact mul_pos D.errorScale_pos (pow_pos hlog 3)
-
-/-- The error unit is nonnegative. -/
-theorem AdmissibleData.errorUnit_nonneg {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : 0 ≤ D.errorUnit :=
-  D.errorUnit_pos.le
-
 /-- The total remainder weighted by the chain length `2 ^ e`, the left side of
 `AdmissibleData.MainInequality`. -/
 noncomputable def AdmissibleData.weightedTotalRemainder {P : Parameters}
@@ -166,8 +102,8 @@ theorem AdmissibleData.weightedTotalRemainder_eq_primeRemainder {P : Parameters}
 the error scale times `(log b) ^ 5`. -/
 theorem AdmissibleData.mainInequality_iff {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) :
-    D.MainInequality ↔ D.weightedTotalRemainder ≤ D.errorScale * log D.b ^ 5 :=
-  Iff.rfl
+    D.MainInequality ↔ D.weightedTotalRemainder ≤ D.errorScale * log D.b ^ 5 := by
+  rw [weightedTotalRemainder_def, errorScale_def]
 
 /-- The aggregate inequality for admissible data bounds the signed prime remainder at its
 initial cutoff. The count of sparse places pays for the contribution of the modulus-one

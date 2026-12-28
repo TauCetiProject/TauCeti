@@ -158,9 +158,8 @@ theorem three_mul_archimedeanHeightUnit_add_le :
     rw [denominatorBudget_def, errorUnit_def, errorScale_def]
     field_simp
   have hδ : 0 ≤ D.denominatorBudget := by
-    rw [denominatorBudget_def, errorUnit_def, errorScale_def]
-    have := D.sixty_four_le_log_b
-    positivity
+    rw [denominatorBudget_def]
+    exact div_nonneg D.errorUnit_nonneg (by positivity)
   have hRK : ((3 ^ D.e' : ℕ) : ℝ) + 2 * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ≤
       4 * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) := by
     rw [hK]
