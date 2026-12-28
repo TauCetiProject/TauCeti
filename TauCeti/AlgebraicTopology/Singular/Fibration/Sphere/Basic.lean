@@ -219,23 +219,25 @@ end Filtration
 section Inclusion
 
 variable {E : _root_.TopCat.{u}}
-  (p : E ⟶ _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)) (R : Type u) [Ring R]
+  (p : E ⟶ _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1))
+  {C : Type*} [Category* C] [Preadditive C] [HasCoproducts.{u} C] [CategoryWithHomology C]
+  (M : C)
 
 /-- The inclusion in `E` of every stage of the filtration of `E` by the preimages of the skeleta of
-`Sⁿ` is injective on `Hₘ` when the inclusion of the fibre over the pole is: each stage is empty,
-that fibre, or `E`. -/
+`Sⁿ` induces a monomorphism on `Hₘ(−; M)` if the inclusion of the fibre over the pole does.
+Each stage is empty, that fibre, or `E`. -/
 lemma mono_singularHomologyFunctor_map_preimageSkeleton_sphere (m : ℕ)
-    (hmono : Mono (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
-      (ModuleCat.of R R)).map (p.fiberι (spherePolePoint h)))) (q : ℤ) :
+    (hmono : Mono (((AlgebraicTopology.singularHomologyFunctor C m).obj M).map
+      (p.fiberι (spherePolePoint h)))) (q : ℤ) :
     letI := sphereRelCWComplex h
-    Mono (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
-      (ModuleCat.of R R)).map (_root_.TopCat.ofHom (ContinuousMap.subtypeVal
+    Mono (((AlgebraicTopology.singularHomologyFunctor C m).obj M).map
+      (_root_.TopCat.ofHom (ContinuousMap.subtypeVal
         (preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p q)))) := by
   let _ := sphereRelCWComplex h
   let X := preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p q
   rcases lt_or_ge q 0 with hq | hq
   · have : IsEmpty X := isEmpty_coe_sort.2 (preimageSkeleton_sphereRelCWComplex_of_neg h p hq)
-    exact (isZero_singularHomology_of_isEmpty (ModuleCat.of R R) (_root_.TopCat.of X) m).mono _
+    exact (isZero_singularHomology_of_isEmpty M (_root_.TopCat.of X) m).mono _
   rcases lt_or_ge q n with hqn | hqn
   · rw [preimageSkeleton_sphereRelCWComplex_of_lt h p hq hqn]
     rw [show _root_.TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' {spherePolePoint h})) =

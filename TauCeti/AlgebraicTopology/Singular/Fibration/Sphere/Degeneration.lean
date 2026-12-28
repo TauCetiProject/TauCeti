@@ -71,7 +71,8 @@ theorem sphereSerreSpectralSequence_page_d_eq_zero_of_mono (r : ℤ) (hr : 2 ≤
       (monotone_preimageSkeleton (C := univ) p (Int.le_add_one le_rfl : q ≤ q + 1))
   have : Mono (H.map P.map ≫ H.map i) := by
     rw [← H.map_comp, hfac]
-    exact mono_singularHomologyFunctor_map_preimageSkeleton_sphere h p R k (hmono k hk) q
+    exact mono_singularHomologyFunctor_map_preimageSkeleton_sphere h p (ModuleCat.of R R) k
+      (hmono k hk) q
   rw [← singularHomologyFunctor_obj_map]
   exact mono_of_mono (H.map P.map) (H.map i)
 
