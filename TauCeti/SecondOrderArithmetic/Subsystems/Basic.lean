@@ -567,11 +567,14 @@ theorem satisfies_deltaCAInstance_of_satisfies_caInstance {n s : ℕ}
     M ⊨ deltaCAInstance φ ψ :=
   (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ _ => (M.satisfies_caInstance φ).mp h ρ σ
 
+/-- `Σ⁰ₖ` comprehension implies `Δ⁰ₖ` comprehension, for every `k`. -/
+theorem models_delta0kCA_of_models_sigma0kCA {k : ℕ} (h : M ⊨ sigma0kCA k) : M ⊨ delta0kCA k :=
+  models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
+    satisfies_deltaCAInstance_of_satisfies_caInstance ψ (models_sigma0kCA_iff.mp h n s φ hφ)
+
 /-- Arithmetical comprehension implies `Δ⁰ₖ` comprehension, for every `k`. -/
 theorem models_delta0kCA_of_models_arithCA (k : ℕ) (h : M ⊨ arithCA) : M ⊨ delta0kCA k :=
-  models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
-    satisfies_deltaCAInstance_of_satisfies_caInstance ψ
-      (models_arithCA_iff.mp h n s φ hφ.isSetQF)
+  models_delta0kCA_of_models_sigma0kCA (h.mono (sigma0kCA_subset_arithCA k))
 
 /-- The comprehension instance of a formula `φ₀` implies the separation instance of `φ₀` and
 any `φ₁`: the set defined by `φ₀` separates. -/
