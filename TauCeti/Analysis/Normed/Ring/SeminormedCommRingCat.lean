@@ -86,6 +86,14 @@ abbrev mkHom (f : A →+* B) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) : A ⟶ B :=
   ConcreteCategory.ofHom ⟨f, hf⟩
 
 @[simp]
+lemma hom_apply (f : A ⟶ B) (a : A) : f a = f.hom a := rfl
+
+-- Simplify before ConcreteCategory.hom_ofHom exposes the subtype constructor.
+@[simp↓]
+lemma mkHom_apply (f : A →+* B) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) (a : A) :
+    mkHom f hf a = f a := rfl
+
+@[simp]
 lemma hom_mkHom (f : A →+* B) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) : (mkHom f hf).hom = f := rfl
 
 @[simp]
@@ -115,6 +123,9 @@ end SeminormedCommRingCat₁
 abbrev BanachCommRingCat₁ := SeminormedCommRingCat₁.isBanach.FullSubcategory
 
 namespace BanachCommRingCat₁
+@[simp]
+lemma hom_apply {X Y : BanachCommRingCat₁} (f : X ⟶ Y) (a : X.obj) :
+    f a = f.hom.hom a := rfl
 
 /-- Separation promotes the specified seminorm to a norm without changing the uniformity. -/
 instance (B : BanachCommRingCat₁) : NormedCommRing B.obj :=
