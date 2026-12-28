@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Derivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -33,11 +33,10 @@ over a basis and its `g`-dual basis. The right side becomes `dS(u) - (div Ric)(u
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
 * `IsMetricCompatible.apply_derivCurvatureTensor_eq_neg`: `(∇_d R)(u, v)` is skew-adjoint.
 * `IsMetricCompatible.mvfderiv_scalarCurvature`: `dS = tr_g (∇Ric)`.
-* `IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor`: the contracted Bianchi
-  identity `2 div Ric = dS`.
+* `IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature`:
+  the contracted Bianchi identity `2 div Ric = dS`.
 * `IsMetricCompatible.divergenceBilinearTensor_einsteinTensor`: `div G = 0`.
 
 ## References
@@ -61,14 +60,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-
-variable (g cov) in
-/-- The scalar curvature of a smooth connection with respect to a `C^k` nondegenerate metric is
-`C^n` for every `n ≤ k` that is at most `∞`. -/
-theorem contMDiff_scalarCurvature {n : ℕ∞ω} (hn : n ≤ k) (hn' : n ≤ ∞) :
-    ContMDiff I 𝓘(ℝ) n (g.scalarCurvature cov) := by
-  simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
-    g.contMDiff_traceOf hn (cov.contMDiff_ricciTensor.of_le hn')
 
 /-- For a connection compatible with a nondegenerate metric, the covariant derivative of the
 curvature is skew-adjoint in its last argument: `g((∇_d R)(u, v)s, t) = -g(s, (∇_d R)(u, v)t)`. The
@@ -121,7 +112,7 @@ theorem IsMetricCompatible.mvfderiv_scalarCurvature (hcov : g.IsMetricCompatible
 
 /-- **The contracted Bianchi identity** `2 div Ric = dS`, for a torsion-free connection compatible
 with a nondegenerate metric of any signature. -/
-theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor
+theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature
     (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) (x : M) :
     (2 : ℝ) • g.divergenceBilinearTensor cov
         (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x =
@@ -188,7 +179,8 @@ theorem IsMetricCompatible.divergenceBilinearTensor_einsteinTensor
     (fun σ τ hσ hτ ↦ by
       simpa only [LinearMap.toContinuousBilinearMap_apply] using
         cov.mdifferentiableAt_ricciTensor_apply hσ hτ), _root_.mvfderiv_const_smul,
-    ← hcov.two_smul_divergenceBilinearTensor_ricciTensor hk ht, smul_smul]
+    ← hcov.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature hk ht,
+    smul_smul]
   norm_num
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

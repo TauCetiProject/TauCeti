@@ -35,7 +35,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   its values in a basis and the dual basis, and in an orthogonal basis.
 * `divergenceBilinearTensor_const_smul`: compatibility with constant scaling.
 * `divergenceBilinearTensor_eq_of_apply_eq_inner`: agreement with the Riemannian divergence.
-* `contMDiff_traceOf`: the trace of a `C^n` field of bilinear forms is `C^n`.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
 * `IsMetricCompatible.divergenceBilinearTensor_sub_smul`: `div (b - f g) = div b - df`.
 
@@ -151,20 +150,7 @@ theorem divergenceBilinearTensor_eq_of_apply_eq_inner
 
 /-! ### Traces of bilinear tensors -/
 
-variable {b}
-
-/-- The trace with respect to a `C^k` nondegenerate metric of a `C^n` field of bilinear forms is
-`C^n` for `n ≤ k`. -/
-theorem contMDiff_traceOf {n : ℕ∞ω} (hn : n ≤ k)
-    (hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y))) :
-    ContMDiff I 𝓘(ℝ) n
-      (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) := by
-  simp only [← ContinuousLinearMap.traceCLM_inverse_comp_eq_traceOf, traceCLM_apply]
-  exact ((g.isStrong.contMDiff_inverse.of_le hn).clm_bundle_comp hb).trace_clm_bundle
-
-variable {g cov}
+variable {g cov b}
 
 /-- **The trace commutes with covariant differentiation.** For a connection compatible with a
 nondegenerate metric `g` and a differentiable field `b` of bilinear forms, `d (tr_g b)` is the trace

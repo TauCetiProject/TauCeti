@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Algebra.Module.BilinearForm.Trace
 
@@ -28,6 +29,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `scalarCurvature_eq_of_apply_eq_inner`: if `g` is the inner product of a Riemannian bundle, this
   is the metric trace `CovariantDerivative.scalarCurvature` of the Ricci tensor of the same
   connection, which need not be the Levi-Civita connection.
+* `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_toNondegenerateMetric`: for a Riemannian metric
   and a smooth Levi-Civita connection of it, this is the scalar curvature of the metric.
 * `IsVacuumEinstein`: the vacuum Einstein equations `G + Λ g = 0`, and
@@ -100,6 +102,13 @@ theorem scalarCurvature_eq_of_apply_eq_inner [RiemannianBundle (fun x : M ↦ Ta
   rw [scalarCurvature_def, cov.scalarCurvature_apply]
   exact (g x).toBilinForm.traceOf_eq_metricTrace _
     (fun v w ↦ by rw [ContinuousLinearMap.toBilinForm_apply, hg]) _
+
+/-- The scalar curvature of a smooth connection with respect to a `C^k` nondegenerate metric is
+`C^n` for every `n ≤ k` that is at most `∞`. -/
+theorem contMDiff_scalarCurvature {n : ℕ∞ω} (hn : n ≤ k) (hn' : n ≤ ∞) :
+    ContMDiff I 𝓘(ℝ) n (g.scalarCurvature cov) := by
+  simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
+    g.contMDiff_traceOf hn (cov.contMDiff_ricciTensor.of_le hn')
 
 /-- The **Einstein tensor** `G = Ric - (S / 2) g` of a smooth connection on the tangent bundle with
 respect to a nondegenerate metric `g` of any signature. -/
