@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.Interval
@@ -37,6 +41,8 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 * `TauCeti.locallyIntegrable_tailFn`: the tail of a finite measure is locally integrable.
 * `TauCeti.laplaceTransform_eq_sub_mul_integral_tailFn`: the Laplace transform in terms of the
   tail.
+* `TauCeti.setIntegral_rpow_le_mul_integral_tailFn`: the layer-cake bound
+  `∫_{u ≤ y} u ^ t dμ ≤ t ∫₀^y z ^ (t - 1) μ((z, ∞)) dz` for a truncated moment of order `t > 0`.
 
 ## References
 
@@ -165,5 +171,61 @@ theorem laplaceTransform_eq_sub_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFi
       (integrableOn_massFunction_mul_exp_neg_mul ht (integrable_exp_neg_mul μ ht.le)),
     integral_const_mul, hint, mul_sub, mul_left_comm, mul_inv_cancel₀ ht.ne', mul_one,
     sub_sub_cancel]
+
+/-- For `t > 0`, `z ↦ z ^ (t - 1) μ((z, ∞))` is integrable on every `(0, x]`. -/
+theorem integrableOn_rpow_mul_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ}
+    (ht : 0 < t) (x : ℝ) : IntegrableOn (fun z ↦ z ^ (t - 1) * tailFn μ z) (Ioc 0 x) :=
+  (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < t - 1)).1.mul_bdd
+    (measurable_tailFn μ).aestronglyMeasurable (ae_of_all _ fun z ↦ by
+      rw [Real.norm_of_nonneg (tailFn_nonneg μ z)]
+      exact tailFn_le_measureReal_univ μ z)
+
+/-- **The layer-cake bound for a truncated moment.** For a finite measure `μ` on `ℝ≥0`, `t > 0` and
+`y ≥ 0`, `∫_{u ≤ y} u ^ t dμ ≤ t ∫_0^y z ^ (t - 1) μ((z, ∞)) dz`. -/
+theorem setIntegral_rpow_le_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ]
+    {t y : ℝ} (ht : 0 < t) (hy : 0 ≤ y) :
+    ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂μ ≤
+      t * ∫ z in 0..y, z ^ (t - 1) * tailFn μ z := by
+  set S : Set ℝ≥0 := {u | (u : ℝ) ≤ y}
+  have hS : MeasurableSet S := measurableSet_le measurable_coe_nnreal_real measurable_const
+  set f : ℝ≥0 → ℝ := S.indicator fun u ↦ (u : ℝ) ^ t
+  have hf_nn : ∀ u, 0 ≤ f u :=
+    fun u ↦ indicator_nonneg (fun u _ ↦ Real.rpow_nonneg u.coe_nonneg t) u
+  have hf_int : Integrable f μ := by
+    refine Integrable.of_bound
+      ((measurable_coe_nnreal_real.pow_const t).indicator hS).aestronglyMeasurable (y ^ t)
+      (ae_of_all _ fun u ↦ ?_)
+    by_cases hu : u ∈ S
+    · simp only [f, indicator_of_mem hu]
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg u.coe_nonneg t)]
+      exact Real.rpow_le_rpow u.coe_nonneg hu ht.le
+    · simp only [f, indicator_of_notMem hu, norm_zero]; positivity
+  -- `{z ^ t < f u}` only contains points `u` with `z < u ≤ y`.
+  have hsub : ∀ z, 0 < z → {u | z ^ t < f u} ⊆ {u : ℝ≥0 | z < u ∧ (u : ℝ) ≤ y} := by
+    intro z hz u (hu : z ^ t < f u)
+    by_cases huS : u ∈ S
+    · simp only [f, indicator_of_mem huS] at hu
+      exact ⟨(Real.rpow_lt_rpow_iff hz.le u.coe_nonneg ht).1 hu, huS⟩
+    · simp only [f, indicator_of_notMem huS] at hu
+      exact absurd hu (not_lt.2 (Real.rpow_nonneg hz.le t))
+  have hset : Ioi (0 : ℝ) ∩ Ioc 0 y = Ioc 0 y := inter_eq_right.2 Ioc_subset_Ioi_self
+  rw [← integral_indicator hS, hf_int.integral_eq_integral_meas_lt (ae_of_all _ hf_nn),
+    ← integral_comp_rpow_Ioi (fun s ↦ μ.real {u | s < f u}) ht.ne',
+    intervalIntegral.integral_of_le hy, ← integral_const_mul, ← hset,
+    ← setIntegral_indicator measurableSet_Ioc]
+  refine integral_mono_of_nonneg
+    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun z (hz : 0 < z) ↦
+      smul_nonneg (mul_nonneg (abs_nonneg t) (Real.rpow_nonneg hz.le _)) measureReal_nonneg))
+    (IntegrableOn.integrable_indicator ((integrableOn_rpow_mul_tailFn μ ht y).const_mul t)
+      measurableSet_Ioc).integrableOn
+    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun z (hz : 0 < z) ↦ ?_))
+  simp only [smul_eq_mul, abs_of_pos ht]
+  by_cases hzy : z ≤ y
+  · rw [indicator_of_mem (show z ∈ Ioc 0 y from ⟨hz, hzy⟩), ← mul_assoc, tailFn_def]
+    exact mul_le_mul_of_nonneg_left
+      (measureReal_mono (s₂ := {u : ℝ≥0 | z < u}) fun u hu ↦ (hsub z hz hu).1) (by positivity)
+  · have hempty : {u | z ^ t < f u} = ∅ :=
+      eq_empty_of_subset_empty fun u hu ↦ hzy ((hsub z hz hu).1.le.trans (hsub z hz hu).2)
+    rw [indicator_of_notMem (fun h : z ∈ Ioc 0 y ↦ hzy h.2), hempty, measureReal_empty, mul_zero]
 
 end TauCeti

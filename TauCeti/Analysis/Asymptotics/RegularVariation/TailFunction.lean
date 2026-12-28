@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 
@@ -29,6 +30,12 @@ laws.
   with `α < 1`.
 * `TauCeti.tendsto_laplaceTransform_div_pow`: if moreover `n F((a n, ∞)) → 1`, then
   `F̂(l / a n) ^ n → exp (-Γ(1 - α) l ^ α)` for `l > 0`.
+* `TauCeti.exists_tailFn_mul_le_mul_tailFn`: a regularly varying tail at `c x` is at most a
+  constant multiple of the tail at `x`, for every `c > 0` and every `x`.
+* `TauCeti.exists_setIntegral_rpow_le_mul_tailFn`: for a regularly varying tail of index `-α`
+  and `t > α`, the truncated moments are dominated by the tail,
+  `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for all `y > 0` (by the layer-cake formula and
+  Karamata's theorem).
 
 ## References
 
@@ -92,5 +99,97 @@ theorem tendsto_laplaceTransform_div_pow (F : Measure ℝ≥0) [IsProbabilityMea
     field_simp
     ring
   simpa using Real.tendsto_one_add_pow_exp_of_tendsto hexp
+
+/-- **Tails at proportional thresholds are comparable.** If the tail of a finite measure `F` on
+`ℝ≥0` is regularly varying, then for every `c > 0` there is `K` with
+`F((c x, ∞)) ≤ K F((x, ∞))` for every real `x`. -/
+theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F] {ρ : ℝ}
+    (hF : IsRegularlyVarying ρ (tailFn F)) {c : ℝ} (hc : 0 < c) :
+    ∃ K, ∀ x, tailFn F (c * x) ≤ K * tailFn F x := by
+  have hanti := antitone_tailFn F
+  have hpos := hF.pos_of_antitone hanti
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1
+    ((hF.tendsto_div c hc).eventually_lt_const (lt_add_one (c ^ ρ)))
+  refine ⟨max (c ^ ρ + 1) (F.real univ / tailFn F x₀), fun x ↦ ?_⟩
+  rcases le_or_gt x₀ x with hx₀x | hxx₀
+  · have h := (hx₀ x hx₀x).le
+    rw [div_le_iff₀ (hpos x), mul_comm x c] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hpos x).le)
+  · calc tailFn F (c * x) ≤ F.real univ := tailFn_le_measureReal_univ F _
+      _ = F.real univ / tailFn F x₀ * tailFn F x₀ := (div_mul_cancel₀ _ (hpos x₀).ne').symm
+      _ ≤ _ := by
+          gcongr
+          all_goals first | exact le_max_right _ _ | exact hanti hxx₀.le | exact (hpos _).le
+
+/-! ### Truncated moments -/
+
+/-- Karamata's theorem for `z ↦ z ^ (t - 1) F((z, ∞))`, regularly varying with index
+`t - 1 - α > -1`: eventually `∫_0^y z ^ (t - 1) F((z, ∞)) dz ≤ 2 / (t - α) · y ^ t F((y, ∞))`. -/
+private theorem eventually_integral_rpow_mul_tailFn_le (F : Measure ℝ≥0) [IsFiniteMeasure F]
+    {α t : ℝ} (hF : IsRegularlyVarying (-α) (tailFn F)) (hαt : α < t) (ht : 0 < t) :
+    ∀ᶠ y in atTop, ∫ z in 0..y, z ^ (t - 1) * tailFn F z ≤ 2 / (t - α) * y ^ t * tailFn F y := by
+  have hpos := hF.pos_of_antitone (antitone_tailFn F)
+  set U : ℝ → ℝ := fun z ↦ z ^ (t - 1) * tailFn F z
+  have hK := ((isRegularlyVarying_rpow (t - 1)).mul hF).tendsto_mul_div_integral (c := 0)
+    ((measurable_id.pow_const _).mul (measurable_tailFn F)) (integrableOn_rpow_mul_tailFn F ht)
+    (by linarith)
+  filter_upwards [hK.eventually (lt_mem_nhds (by linarith : (t - α) / 2 < t - 1 + -α + 1)),
+    eventually_gt_atTop 0] with y (hlt : (t - α) / 2 < y * U y / ∫ z in 0..y, U z) hy
+  have hUy : 0 < y * U y := mul_pos hy (mul_pos (Real.rpow_pos_of_pos hy _) (hpos y))
+  have hI : 0 < ∫ z in 0..y, U z := by
+    by_contra hI
+    exact (div_nonpos_of_nonneg_of_nonpos hUy.le (not_lt.1 hI)).not_gt
+      ((by linarith : (0 : ℝ) < (t - α) / 2).trans hlt)
+  have hyU : y * U y = y ^ t * tailFn F y := by
+    simp only [U, Real.rpow_sub_one hy.ne']
+    field_simp
+  rw [lt_div_iff₀ hI, hyU] at hlt
+  rw [mul_assoc, div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
+  linarith
+
+/-- **Truncated moments of a regularly varying tail.** If the tail of a finite measure `F` on
+`ℝ≥0` is regularly varying with index `-α` and `α < t`, the truncated moment of order `t` is
+dominated by the tail: there is `K` with `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for every
+`y > 0`. -/
+theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F] {α t : ℝ}
+    (hF : IsRegularlyVarying (-α) (tailFn F)) (hαt : α < t) :
+    ∃ K, ∀ y > 0, ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F ≤ K * y ^ t * tailFn F y := by
+  have hanti := antitone_tailFn F
+  have hpos := hF.pos_of_antitone hanti
+  have hα : 0 ≤ α := by
+    simpa using hF.inv.nonneg_of_monotoneOn (x₀ := 0)
+      fun a _ b _ hab ↦ inv_anti₀ (hpos b) (hanti hab)
+  have ht : 0 < t := hα.trans_lt hαt
+  obtain ⟨y₀, hy₀⟩ := eventually_atTop.1 (eventually_integral_rpow_mul_tailFn_le F hF hαt ht)
+  refine ⟨max (2 * t / (t - α)) (F.real univ / tailFn F y₀), fun y hy ↦ ?_⟩
+  rcases le_or_gt y₀ y with hy₀y | hyy₀
+  · -- Large `y`: the layer-cake bound and Karamata's theorem.
+    calc ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F
+        ≤ t * ∫ z in 0..y, z ^ (t - 1) * tailFn F z :=
+          setIntegral_rpow_le_mul_integral_tailFn F ht hy.le
+      _ ≤ t * (2 / (t - α) * y ^ t * tailFn F y) := mul_le_mul_of_nonneg_left (hy₀ y hy₀y) ht.le
+      _ = 2 * t / (t - α) * y ^ t * tailFn F y := by ring
+      _ ≤ _ := by
+          gcongr
+          · exact (hpos _).le
+          · exact le_max_left _ _
+  · -- Small `y`: `u ^ t ≤ y ^ t` on `{u ≤ y}`, and the tail at `y` is at least the tail at `y₀`.
+    have hS : MeasurableSet {u : ℝ≥0 | (u : ℝ) ≤ y} :=
+      measurableSet_le measurable_coe_nnreal_real measurable_const
+    calc ∫ u in {u : ℝ≥0 | (u : ℝ) ≤ y}, (u : ℝ) ^ t ∂F
+        ≤ ∫ _ in {u : ℝ≥0 | (u : ℝ) ≤ y}, y ^ t ∂F :=
+          integral_mono_of_nonneg (ae_of_all _ fun u ↦ Real.rpow_nonneg u.coe_nonneg t)
+            (integrable_const _) ((ae_restrict_iff' hS).2 (ae_of_all _ fun u hu ↦
+              Real.rpow_le_rpow u.coe_nonneg hu ht.le))
+      _ ≤ F.real univ * y ^ t := by
+          rw [setIntegral_const, smul_eq_mul]
+          exact mul_le_mul_of_nonneg_right (measureReal_mono (subset_univ _)) (by positivity)
+      _ = F.real univ / tailFn F y₀ * y ^ t * tailFn F y₀ := by
+          field_simp [(hpos y₀).ne']
+      _ ≤ _ := by
+          gcongr
+          · exact (hpos _).le
+          · exact le_max_right _ _
+          · exact hanti hyy₀.le
 
 end TauCeti
