@@ -17,7 +17,9 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 The box product of two complete graphs is the rook graph on a rectangular board.
 Identifying a square with the edge joining its row to its column realizes this graph
 as a line graph. In particular, to exhibit a finite graph as the line graph of a bipartite
-graph it suffices to embed it as an induced subgraph of such a board.
+graph it suffices to embed it as an induced subgraph of such a board. A board with a single row is
+the complete graph on its columns, so the line graph of a star `K_{1,n}` is the complete graph
+`Kₙ`.
 
 This realizes the nine-vertex even prism as a line graph of a bipartite graph and
 identifies the line graph of `K₃,₃` with its complement. These are two exceptional
@@ -61,6 +63,26 @@ public theorem coe_boxProdCompleteGraphIsoLineGraph_apply (x : α × β) :
 public theorem boxProdCompleteGraphIsoLineGraph_symm_apply_mk (a : α) (b : β) :
     (boxProdCompleteGraphIsoLineGraph α β).symm ⟨s(.inl a, .inr b), by simp⟩ = (a, b) := by
   simp [RelIso.symm_apply_eq, Subtype.ext_iff]
+
+/-- **The line graph of a star is complete.** When `α` has a single vertex `a`, the complete
+bipartite graph on `α ⊕ β` is the star `K_{1,|β|}`, and its line graph is the complete graph on the
+leaves `β`: every two edges `s(a, b)` and `s(a, b')` meet at the centre `a`. -/
+public noncomputable def completeGraphIsoLineGraphOfUnique [Unique α] :
+    completeGraph β ≃g (completeBipartiteGraph α β).lineGraph :=
+  -- With a single row, two squares of the board are adjacent exactly when their columns differ.
+  (⟨(Equiv.uniqueProd β α).symm, by simp [boxProd_adj]⟩ :
+    completeGraph β ≃g completeGraph α □ completeGraph β).trans
+    (boxProdCompleteGraphIsoLineGraph α β)
+
+@[simp]
+public theorem coe_completeGraphIsoLineGraphOfUnique_apply [Unique α] (b : β) :
+    (completeGraphIsoLineGraphOfUnique α β b : Sym2 (α ⊕ β)) = s(.inl default, .inr b) :=
+  (rfl)
+
+@[simp]
+public theorem completeGraphIsoLineGraphOfUnique_symm_apply_mk [Unique α] (a : α) (b : β) :
+    (completeGraphIsoLineGraphOfUnique α β).symm ⟨s(.inl a, .inr b), by simp⟩ = b := by
+  simp [RelIso.symm_apply_eq, Subtype.ext_iff, Unique.eq_default a]
 
 /-- The line graph of `K₃,₃` is self-complementary. -/
 public theorem nonempty_iso_compl_lineGraph_completeBipartiteGraph_fin_three :

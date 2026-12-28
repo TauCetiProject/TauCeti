@@ -12,11 +12,11 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Probability.CentralLimitTheorem.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Classification
-import TauCeti.Probability.Distributions.Stable.NormalAttraction
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
@@ -89,7 +89,7 @@ density.
   theorem as `n → ∞`, uniformly over all numbers of trees.
 * `ProbabilityTheory.iIndepFun.exists_eventually_mul_bgwForestLaw_sum_vertexCount_le_mul_exp`: the
   exponential decay in the number of trees.
-* `ProbabilityTheory.iIndepFun.exists_eventually_le_mul_bgwLaw_real_lt_vertexCount`:
+* `ProbabilityTheory.iIndepFun.exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount`:
   `P(|T| > n)` is at least of order `1 / a n`.
 * `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_atTop_of_isLittleO`: the case of an
   expansion of the generating function with `α > 1` and `c ≠ 0`, with the scale `r ^ α`.
@@ -548,15 +548,12 @@ private theorem eventually_forall_abs_sub_le_of_tendsto {F : ℕ → ℕ → ℝ
     obtain ⟨s, -, hs⟩ := isCompact_Icc.exists_tendsto_of_eventually_mem hmem
     exact ⟨s, hs⟩
   -- Along `U`, either `n` tends to infinity or it is constant.
-  rcases (U.map Prod.snd).le_cofinite_or_eq_pure with hn | ⟨k, hk⟩
-  · replace hn : Tendsto Prod.snd (U : Filter (ℕ × ℕ)) atTop := hn.trans_eq Nat.cofinite_eq_atTop
+  rcases U.tendsto_cofinite_or_exists_eventually_eq Prod.snd with hn | ⟨k, hk⟩
+  · rw [Nat.cofinite_eq_atTop] at hn
     rcases hs with ⟨s, hs⟩ | hs
     · simpa using (hfin U s hr hn hmod hs).sub ((hH.tendsto s).comp hs)
     · simpa using (hinf U hr hn hs).sub (hHtop.comp hs)
   -- If `n` is constant, both terms vanish or tend to `0`.
-  replace hk : ∀ᶠ q in (U : Filter (ℕ × ℕ)), q.2 = k := by
-    have : {k} ∈ U.map Prod.snd := by simp [hk]
-    exact this
   have hF : ∀ᶠ q in (U : Filter (ℕ × ℕ)), F q.1 q.2 = 0 := by
     filter_upwards [hk, hr.eventually_gt_atTop k] with q h1 h2 using hF0 _ _ (h1.trans_lt h2)
   have hHlim : Tendsto (fun q : ℕ × ℕ ↦ H (A q.1 / q.2)) U (𝓝 0) := by
@@ -644,7 +641,7 @@ an offspring law, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n
 `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to a law that is not a point mass, then
 there is `c > 0` such that `a n P(|T| > n) ≥ c` for large `n`, where `|T|` is the number of
 vertices, possibly infinite, of the BGW tree. -/
-theorem exists_eventually_le_mul_bgwLaw_real_lt_vertexCount (hindep : iIndepFun ξ P)
+theorem exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount (hindep : iIndepFun ξ P)
     (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) (hμ : ¬ IsDegenerate μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
       atTop id (fun _ ↦ P) μ) :
@@ -659,7 +656,7 @@ theorem exists_eventually_le_mul_bgwLaw_real_lt_vertexCount (hindep : iIndepFun 
     have hlim := hindep.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha hμ hconv
       (y := 0) (by simp)
     rw [neg_zero] at hlim
-    exact Measure.exists_eventually_le_mul_bgwLaw_real_lt_vertexCount hreg hd (half_pos hL)
+    exact Measure.exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount hreg hd (half_pos hL)
       (hlim.eventually_const_le (half_lt_self hL))
   · -- The sum of `1 / a n` converges, so the tree is infinite with positive probability.
     obtain ⟨C, hU⟩ := hindep.exists_eventually_forall_mul_bgwForestLaw_le hlaw ha hμ hconv
@@ -685,7 +682,7 @@ theorem exists_eventually_mul_bgwForestLaw_sum_vertexCount_le_mul_exp
   obtain ⟨α, -, -, hreg⟩ := hindep.exists_isRegularlyVarying_natCast_norming hlaw ha hμ hconv
   obtain ⟨C, hU⟩ := hindep.exists_eventually_forall_mul_bgwForestLaw_le hlaw ha hμ hconv
   obtain ⟨c, hc, hT⟩ :=
-    hindep.exists_eventually_le_mul_bgwLaw_real_lt_vertexCount hlaw ha hμ hconv
+    hindep.exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount hlaw ha hμ hconv
   exact exists_eventually_forall_mul_bgwForestLaw_le_mul_exp hreg hc hU hT
 
 /-- **The local limit theorem for the size of a forest, uniformly over all numbers of trees.** Let
@@ -774,31 +771,15 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_atTop_of_isLittleO (hα : 1 < α
           (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
         (n / (r : ℝ) ^ α) ^ (-(1 + α⁻¹)) *
           stableDensity α c (-(n / (r : ℝ) ^ α) ^ (-α⁻¹))| ≤ ε := by
-  obtain ⟨hα2, hc0⟩ := le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα hc hν
+  have hc0 := (le_two_and_pos_of_isLittleO_integral_pow_sub_cpow hα hc hν).2
   have hα0 : 0 < α := one_pos.trans hα
   have := isProbabilityMeasure_of_isLittleO_integral_pow_sub_cpow hα0.ne' hν
-  set s := Real.toNNReal (c ^ α⁻¹) * stableScale α
-  set m := c ^ α⁻¹ * stableLocation α
-  have hstable : IsStableLawWithIndex α (stableMeasure α 1 s m) :=
-    isStableLawWithIndex_stableMeasure ⟨hα0, hα2⟩ (by simp)
-      (mul_pos (Real.toNNReal_pos.2 (by positivity)) (stableScale_pos ⟨hα, hα2⟩)) m
-  have := hstable.isProbabilityMeasure
-  -- The limit law has location `0` in the parametrization in which sums need no centering.
-  have hcent (n : ℕ) : stableCentering α 1 s m n = 0 := by
-    have hS1 : stableS1Location α 1 s m = 0 := by
-      simpa using stableS1Location_rpow_inv_mul_stableScale hc0.le α 0
-    rw [stableCentering_of_ne_one hα.ne', hS1, mul_zero]
-  have hdens (y : ℝ) : (stableMeasure α 1 s m).charFunDensity y = stableDensity α c y := by
-    simpa [stablePDFReal_def] using stablePDFReal_rpow_inv_mul_stableScale hc0.le α 0 y
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hstep := hiid.comp (f := fun k : ℕ ↦ (k - 1 : ℝ)) .of_discrete
-  have hconv := hstep.iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
-    (α := α) (β := 1) (s := s) (m := m) (fun i ↦ hstep.identDistrib i 0) <| by
-      rw [hstep.map_eq 0]
-      simpa using isLittleO_sub_charFun_stableMeasure_stableScale ⟨hα, hα2⟩ hc0.le 0
-        (by simpa using hν.charFun_map_natCast_sub_one_sub_cpow)
-  simp only [Function.comp_apply, hcent, sub_zero, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, mul_one] at hconv
+  obtain ⟨_, hstable, hconv⟩ := exists_tendstoInDistribution_of_isLittleO_integral_pow_sub_cpow
+    hα hc hν hiid.iIndepFun hiid.hasLaw
+  have hdens (y : ℝ) : (stableMeasure α 1 (Real.toNNReal (c ^ α⁻¹) * stableScale α)
+      (c ^ α⁻¹ * stableLocation α)).charFunDensity y = stableDensity α c y := by
+    simpa [stablePDFReal_def] using stablePDFReal_rpow_inv_mul_stableScale hc0.le α 0 y
   simpa only [hdens] using hiid.iIndepFun.localLimit_bgwForestLaw_sum_vertexCount_atTop hiid.hasLaw
     (a := fun n ↦ (n : ℝ) ^ α⁻¹) ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) hstable
     hconv (A := fun r ↦ (r : ℝ) ^ α) <| by

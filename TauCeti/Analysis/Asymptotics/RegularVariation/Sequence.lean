@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -353,12 +354,9 @@ theorem IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div
   replace hn := hn.mono_left hU
   replace hs := hs.mono_left hU
   -- Along `U`, either `r` tends to infinity or it is constant.
-  rcases (U.map r).le_cofinite_or_eq_pure with hr | ⟨k, hk⟩
-  · exact h.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop hρ hA
-      (hr.trans_eq Nat.cofinite_eq_atTop) hn hs
-  replace hk : ∀ᶠ i in (U : Filter ι), r i = k := by
-    have : {k} ∈ U.map r := by simp [hk]
-    exact this
+  rcases U.tendsto_cofinite_or_exists_eventually_eq r with hr | ⟨k, hk⟩
+  · rw [Nat.cofinite_eq_atTop] at hr
+    exact h.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop hρ hA hr hn hs
   have hlim : Tendsto (fun i ↦ A k / (n i : ℝ)) U (𝓝 0) :=
     (tendsto_natCast_atTop_atTop.comp hn).const_div_atTop (A k)
   obtain rfl : s = 0 := tendsto_nhds_unique hs (hlim.congr' (hk.mono fun i hi ↦ by simp [hi]))

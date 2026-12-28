@@ -311,6 +311,14 @@ theorem boundaries_single (h : 0 < n) : (single n h).boundaries = {0, Fin.last n
     · exact ⟨0, by rw [sizeUpTo_zero, hj]⟩
     · exact ⟨1, by rw [sizeUpTo_ofLength_le _ _ (by rw [single_length]), hj]⟩
 
+/-- The two compositions of `2` are `(2)` and `(1, 1)`. -/
+theorem univ_composition_two :
+    (Finset.univ : Finset (Composition 2)) = {single 2 two_pos, ones 2} := by
+  refine (Finset.eq_of_subset_of_card_le (Finset.subset_univ _) ?_).symm
+  rw [Finset.card_univ, composition_card,
+    Finset.card_pair fun h => by simpa using congrArg Composition.length h]
+  decide
+
 /-- Two adjacent positions `i` and `k = i + 1` lie in different blocks of a composition exactly
 when `k` is a boundary, that is, when `k` starts a block. -/
 theorem index_lt_index_iff_castSucc_mem_boundaries (c : Composition n) {i k : Fin n}

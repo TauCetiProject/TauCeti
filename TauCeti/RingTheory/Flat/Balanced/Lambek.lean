@@ -204,26 +204,19 @@ theorem rTensor_injective_iff_comp_surjective (i : M →ₗ[Aᵐᵒᵖ] M') :
     Function.Injective (rTensor ℤ N i) ↔
       Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
   -- Lift the modules to the universe `max u v₁ v₂ v₃`, in which `A` is small, and transport both
-  -- sides of the small case back along `ULift.moduleEquiv` and `BalancedTensorProduct.ulift`.
+  -- sides of the small case back along `ULift.moduleEquiv`.
   have := small_max.{max v₁ v₂ v₃} A
   let eM : ULift.{max u v₁ v₂ v₃} M ≃ₗ[Aᵐᵒᵖ] M := ULift.moduleEquiv
   let eM' : ULift.{max u v₁ v₂ v₃} M' ≃ₗ[Aᵐᵒᵖ] M' := ULift.moduleEquiv
   let eN : ULift.{max u v₁ v₂ v₃} N ≃ₗ[A] N := ULift.moduleEquiv
   let iL := eM'.symm.toLinearMap ∘ₗ i ∘ₗ eM.toLinearMap
-  let cM := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M) (N := N)).trans ULift.moduleEquiv
-  let cM' := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M') (N := N)).trans ULift.moduleEquiv
-  have hc : cM'.toLinearMap ∘ₗ rTensor ℤ (ULift.{max u v₁ v₂ v₃} N) iL =
-      rTensor ℤ N i ∘ₗ cM.toLinearMap :=
-    hom_ext fun m n ↦ by simp [cM, cM', iL, eM, eM']
   -- Characters of `ULift N` are characters of `N`, via `opDual eN` and its inverse.
   let d : CharacterModule N ≃ₗ[Aᵐᵒᵖ] CharacterModule (ULift.{max u v₁ v₂ v₃} N) :=
     .ofLinearMap (opDual eN.toLinearMap) (opDual eN.symm.toLinearMap)
       (by rw [← opDual_comp, eN.symm_comp, opDual_id])
       (by rw [← opDual_comp, eN.comp_symm, opDual_id])
-  refine ((EquivLike.injective_comp cM _).symm.trans ?_).trans
+  refine (rTensor_ulift_injective_iff.{max u v₁ v₂ v₃} i).symm.trans
     ((rTensor_injective_iff_comp_surjective_of_small (ULift.{max u v₁ v₂ v₃} N) iL).trans ?_)
-  · rw [← EquivLike.comp_injective _ cM']
-    exact (congrArg (fun f : _ →ₗ[ℤ] _ ↦ Function.Injective f) hc).symm.to_iff
   -- Transport surjectivity along `g ↦ d ∘ g ∘ eM` on maps out of `M` and of `M'`.
   have hE : (· ∘ₗ iL) ∘ LinearEquiv.arrowCongrAddEquiv eM'.symm d =
       LinearEquiv.arrowCongrAddEquiv eM.symm d ∘ (· ∘ₗ i) :=

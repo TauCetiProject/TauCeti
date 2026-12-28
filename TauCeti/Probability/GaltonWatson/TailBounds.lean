@@ -51,11 +51,13 @@ still gives one for `P(|T| > n)`, for large `n`, when the bound is regularly var
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
   `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le`: the lower and upper
   bounds for `P(|T| ≥ n)`.
-* `MeasureTheory.Measure.exists_eventually_le_mul_bgwLaw_real_lt_vertexCount`: for a general
+* `MeasureTheory.Measure.exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount`: for a general
   offspring law, a lower bound of order `1 / a n` for `P(|T| > n)`, if `P(|T| = n)` is at least of
   order `1 / (n a n)` along a residue class and `a` is regularly varying.
 * `MeasureTheory.Measure.bgwForestLaw_real_setOf_sum_vertexCount_lt_le_pow`:
   `P(|F_r| < n) ≤ (1 - P(|T| ≥ n)) ^ r`.
+* `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le`: for critical `ν`
+  of finite variance other than `δ₁`, `√A P(|T| ≥ A n) ≤ C P(|T| ≥ n)` for `n ≥ 1`.
 * `MeasureTheory.Measure.exists_sum_range_bgwLaw_setOf_le_vertexCount_le`: for mean at least `1` and
   finite variance, the mean of `min |T| n` is at most `C n P(|T| ≥ n)`.
 * `MeasureTheory.Measure.exists_natCast_mul_bgwForestLaw_sum_vertexCount_le`: exactly `n` vertices
@@ -281,7 +283,7 @@ omit [IsProbabilityMeasure ν] in
 /-- **A lower bound for the tail of the size from its point probabilities.** Let `a` be regularly
 varying, and suppose that `n * a n * P(|T| = n) ≥ L > 0` for the large `n` in one residue class
 modulo `d ≠ 0`. Then `a n * P(|T| > n)` is bounded below by a positive constant for large `n`. -/
-theorem exists_eventually_le_mul_bgwLaw_real_lt_vertexCount {a : ℕ → ℝ} {ρ : ℝ}
+theorem exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount {a : ℕ → ℝ} {ρ : ℝ}
     (ha : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {m d : ℕ} (hd : d ≠ 0) {L : ℝ} (hL : 0 < L)
     (h : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]},
       L ≤ n * a n * (bgwLaw ν).real {T | T.vertexCount = n}) :
@@ -314,7 +316,7 @@ private theorem exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount
       bgwLaw ν {T | T.vertexCount = n} := by
     simpa using bgwForestLaw_one_preimage ν {T | T.vertexCount = n}
   simp only [measureReal_def, hone, Nat.cast_one, one_mul] at hlim
-  obtain ⟨c, hc, hlow⟩ := exists_eventually_le_mul_bgwLaw_real_lt_vertexCount (ν := ν)
+  obtain ⟨c, hc, hlow⟩ := exists_eventually_le_mul_bgwLaw_real_setOf_lt_vertexCount (ν := ν)
     (a := fun n ↦ √(n : ℝ)) hreg hd.ne' (half_pos hL) (hlim.eventually_const_le (half_lt_self hL))
   exact ⟨c, hc, hlow.mono fun n hn ↦ hn.trans <|
     mul_le_mul_of_nonneg_left (measureReal_mono fun T hT ↦ hT.out.le) (by positivity)⟩
@@ -423,6 +425,34 @@ theorem exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le (hmean : ν.offsprin
       ≤ 2 * √((n + 1 : ℕ) : ℝ) * (C * (√((n + 1 : ℕ) : ℝ))⁻¹) :=
         mul_le_mul hroot h measureReal_nonneg (by positivity)
     _ = 2 * C := by field_simp
+
+omit [IsProbabilityMeasure ν] in
+/-- For a critical offspring law of finite variance other than `δ₁`, there is a constant `C` such
+that `√A P(|T| ≥ A n) ≤ C P(|T| ≥ n)` for all `A` and all `n ≥ 1`. So, for `A ≥ 1`, a tree
+conditioned to have at least `n` vertices has at least `A n` vertices with probability at most
+`C / √A`. -/
+theorem exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le (hcrit : ν.offspringMean = 1)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) :
+    ∃ C : ℝ, ∀ A n : ℕ, n ≠ 0 →
+      √(A : ℝ) * (bgwLaw ν).real {T | ((A * n : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
+        C * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · exact ⟨0, fun A n _ ↦ by simp [bgwLaw_of_not_isProbabilityMeasure hP]⟩
+  obtain ⟨c, hc0, hc⟩ := exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount hcrit.ge hν
+  obtain ⟨C, hC⟩ := exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le hcrit.le h1
+  have hC0 : 0 ≤ C := by simpa using hC 0
+  refine ⟨C / c, fun A n hn ↦ ?_⟩
+  have hn' : 0 < √(n : ℝ) := by positivity
+  refine le_of_mul_le_mul_right ?_ hn'
+  calc _ = √((A * n : ℕ) : ℝ) * (bgwLaw ν).real {T | ((A * n : ℕ) : ℕ∞) ≤ T.vertexCount} := by
+        rw [Nat.cast_mul (α := ℝ), Real.sqrt_mul A.cast_nonneg]
+        ring
+    _ ≤ C / c * c := by simpa [hc0.ne'] using hC (A * n)
+    _ ≤ C / c * (√(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) := by
+        gcongr
+        exact hc n hn
+    _ = _ := by ring
 
 omit [IsProbabilityMeasure ν] in
 /-- **The truncated mean size against the tail of the size.** For an offspring law of mean at least

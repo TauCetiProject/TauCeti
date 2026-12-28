@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -141,32 +141,14 @@ theorem fourier_indicator_Icc_pair {E : Type*} [NormedAddCommGroup E] [NormedSpa
 theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
     𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w =
       (β - α) * (cexp (-(π * (α + β) * w : ℝ) * I) * Real.sinc (π * (β - α) * w)) := by
-  obtain ⟨a, ha, rfl⟩ : ∃ a, 0 ≤ a ∧ β = α + a := ⟨β - α, by linarith, by ring⟩
-  have hexp : cexp (-(π * (α + (α + a)) * w : ℝ) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (-(π * a * w : ℝ) * I) := by
-    rw [← Complex.exp_add]
-    congr 1
+  have hexp (x : ℝ) : cexp (↑(-2 * π * x * w) * I) = cexp ((-2 * π * w : ℝ) * x * I) := by
     push_cast
-    ring
-  rw [add_sub_cancel_left, hexp, fourier_indicator_Icc_eq_intervalIntegral hαβ]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one]
-  rcases ha.eq_or_lt with rfl | ha
-  · simp
-  -- Substitute `x = α + a s`, `s ∈ [0, 1]`, and integrate the exponential.
-  have hsplit (s : ℝ) : cexp (↑(-2 * π * (α + a * s) * w) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (2 * (-(π * a * w) : ℝ) * I * s) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  have hsub := intervalIntegral.integral_comp_add_mul
-    (fun x : ℝ ↦ cexp (↑(-2 * π * x * w) * I)) ha.ne' α (a := 0) (b := 1)
-  simp only [mul_zero, add_zero, mul_one, hsplit, intervalIntegral.integral_const_mul,
-    Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc, Real.sinc_neg] at hsub
-  rw [eq_inv_smul_iff₀ ha.ne', Complex.real_smul] at hsub
-  rw [← hsub]
-  push_cast
-  ring
+    ring_nf
+  simp only [fourier_indicator_Icc_eq_intervalIntegral hαβ, Pi.one_apply, smul_eq_mul, mul_one,
+    hexp, Real.integral_exp_mul_mul_I_eq_exp_mul_sinc]
+  rw [show -2 * π * w * (α + β) / 2 = -(π * (α + β) * w) by ring,
+    show -2 * π * w * (β - α) / 2 = -(π * (β - α) * w) by ring, Real.sinc_neg, ofReal_neg,
+    mul_assoc]
 
 /-- The modulus of the Fourier transform of the indicator of `[α, β]` is the interval
 length times `|sinc (π (β - α) w)|`. -/

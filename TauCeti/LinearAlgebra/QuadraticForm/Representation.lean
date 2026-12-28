@@ -56,8 +56,9 @@ orthogonal to the whole family,
 `QuadraticMap.exists_hyperbolic_partners` gives mutually orthogonal isotropic partners.
 
 An injective isometry identifies its source with the restriction of the target to its image.
-In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
-upgrades representation to equivalence via `LinearEquiv.ofInjectiveOfFinrankEq`. Over a field
+Representation can only go up in rank (`QuadraticMap.IsRepresentedBy.finrank_le`). In equal finite
+dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq` upgrades
+representation to equivalence via `LinearEquiv.ofInjectiveOfFinrankEq`. Over a field
 in which `2` is invertible a finite-dimensional regular form splits off along any
 isometry as an orthogonal summand, with regular complement when the ambient form is regular.
 Representation is compatible with orthogonal sums, a zero orthogonal summand of the ambient form
@@ -105,6 +106,15 @@ theorem IsRepresentedBy.equivalent_of_finrank_eq
   refine ⟨IsometryEquiv.mk (LinearEquiv.ofInjectiveOfFinrankEq f hf hdim) fun x ↦ ?_⟩
   simpa only [LinearMap.toFun_eq_coe, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofInjectiveOfFinrankEq] using hmap x
+
+/-- If a quadratic map is represented by a map on a finite module, over a ring with the strong rank
+condition (for instance a field), then the rank of its module is at most that of the other one. -/
+theorem IsRepresentedBy.finrank_le {M' : Type*} [AddCommMonoid M'] [Module R M']
+    [StrongRankCondition R] [Module.Finite R M'] {Q : QuadraticMap R M N}
+    {Q' : QuadraticMap R M' N} (h : Q.IsRepresentedBy Q') :
+    Module.finrank R M ≤ Module.finrank R M' :=
+  let ⟨f, hf⟩ := h
+  LinearMap.finrank_le_finrank_of_injective (f := f.toLinearMap) hf
 
 /-- The restriction of a quadratic map to a submodule is represented by the ambient map. -/
 theorem restrict_isRepresentedBy (Q : QuadraticMap R M N)

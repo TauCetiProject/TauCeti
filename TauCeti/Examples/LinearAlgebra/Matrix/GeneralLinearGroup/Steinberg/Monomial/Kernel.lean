@@ -72,7 +72,7 @@ example {R : Type*} [CommRing R] [Subsingleton R] {n : ℕ} (hn : 3 ≤ n) :
 `H_3(ℤ)`. -/
 example : Function.Surjective (monomialSubgroupPerm (Fin 3) ℤ) ∧
     (monomialSubgroupPerm (Fin 3) ℤ).ker =
-      (diagonalSubgroup (Fin 3) ℤ).subgroupOf (monomialSubgroup (Fin 3) ℤ) :=
+      (diagonalSubgroup (Fin 3) (⊤ : Subgroup ℤˣ)).subgroupOf (monomialSubgroup (Fin 3) ℤ) :=
   ⟨monomialSubgroupPerm_surjective, ker_monomialSubgroupPerm (by simp)⟩
 
 /-- The inverse of `W_3(ℤ) / H_3(ℤ) ≃ S_3` sends the product `(0 1) (1 2)` of adjacent
@@ -84,7 +84,7 @@ example [Fact (3 ≤ Fintype.card (Fin 3))] :
       mul_mem (w_mem_monomialSubgroup _ 1) (w_mem_monomialSubgroup _ 1)⟩ :
         monomialSubgroup (Fin 3) ℤ) :
       monomialSubgroup (Fin 3) ℤ ⧸
-        (diagonalSubgroup (Fin 3) ℤ).subgroupOf (monomialSubgroup (Fin 3) ℤ)) := by
+        (diagonalSubgroup (Fin 3) (⊤ : Subgroup ℤˣ)).subgroupOf (monomialSubgroup (Fin 3) ℤ)) := by
   rw [map_mul, monomialSubgroupQuotientMulEquivPerm_symm_swap,
     monomialSubgroupQuotientMulEquivPerm_symm_swap, ← QuotientGroup.mk_mul, MulMemClass.mk_mul_mk]
 

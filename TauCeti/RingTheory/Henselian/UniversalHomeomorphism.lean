@@ -30,8 +30,9 @@ idempotents, both for `C` and for `C ⧸ IC`, and an idempotent lifting over `R`
 
 ## References
 
-* [Stacks Project, Lemma 15.11.8](https://stacks.math.columbia.edu/tag/09XK), henselian pairs and
-  integral maps inducing homeomorphisms on spectra.
+* [Stacks Project, Lemma 15.11.8](https://stacks.math.columbia.edu/tag/09XK), henselian pairs pass
+  up integral ring maps. This is one direction of the equivalence; it does not involve
+  homeomorphisms.
 * [Stacks Project, Lemma 15.11.6](https://stacks.math.columbia.edu/tag/09XI), characterisation of
   henselian pairs by idempotents of finite algebras.
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, proof of Lemma 7.2.3(3).
@@ -50,8 +51,9 @@ namespace Ideal
 variable {B R : Type u} [CommRing B] [CommRing R] [Algebra B R]
 
 /-- **Henselian pairs are invariant under universal homeomorphisms.** If `Spec R → Spec B` is a
-universal homeomorphism, then `(R, IR)` is a henselian pair if and only if `(B, I)` is. -/
-@[stacks 09XK]
+universal homeomorphism, then `(R, IR)` is a henselian pair if and only if `(B, I)` is. The
+implication from `(B, I)` to `(R, IR)` holds for every integral ring map
+(`Ideal.henselianRing_map_of_isIntegral`). -/
 theorem henselianRing_map_iff_of_isUniversalHomeomorphism
     [IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap B R)))] (I : Ideal B) :
     HenselianRing R (I.map (algebraMap B R)) ↔ HenselianRing B I := by
