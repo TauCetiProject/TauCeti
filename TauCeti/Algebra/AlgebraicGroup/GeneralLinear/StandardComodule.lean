@@ -113,8 +113,9 @@ theorem standardComodule_coact :
         (map_counit_genericMatrix R n))
 
 /-- The direct sum of copies of the standard comodule indexed by a finite type `ι`, as a comodule
-structure on `ι → Fin n → R`. -/
-@[instance_reducible]
+structure on `ι → Fin n → R`. It is `Comodule.pi` by definition, and the body is exposed so that the
+inclusions, the projections and the other lemmas on `Comodule.pi` apply to it. -/
+@[expose, instance_reducible]
 noncomputable def piStandardComodule (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Comodule R (coordinateHopfAlgebra R n) (ι → Fin n → R) :=
   Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : ι ↦ Fin n → R) fun _ ↦

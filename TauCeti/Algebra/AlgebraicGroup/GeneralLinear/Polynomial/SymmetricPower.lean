@@ -70,7 +70,7 @@ theorem polynomialEquivSymmetricAlgebra_coact :
         (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toAlgHom from
     LinearMap.ext fun p ↦ AlgHom.congr_fun h p
   refine MatrixMonoid.coordinateBialgebra_algHom_ext R (Fin n) fun i j ↦ ?_
-  simp [piStandardComodule_coact_single]
+  simp [piStandardComodule_coact_single, -Comodule.pi_coact]
 
 /-- Homogeneous polynomials of degree `d` in the matrix entries are the `d`-th symmetric power of
 `n` copies of the standard comodule. -/
