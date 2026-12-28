@@ -115,14 +115,10 @@ include hF
 
 /-- A flexible price vanishes at the unit tensor. -/
 theorem apply_one (S : Finset X) : F S 1 = 0 := by
-  have h11 : (1 * 1 : CoordTensor K S) = 1 :=
-    CoordTensor.ext (funext fun _ => by simp) fun x => by simp [coeff_mul]
-  have hne : F S 1 ≠ ⊥ := by
-    rw [Ne, hF.eq_bot_iff, funext_iff, not_forall]
-    exact ⟨fun _ => ⟨0, by simp⟩, by simp⟩
+  have hne : F S 1 ≠ ⊥ := (hF.eq_bot_iff S 1).not.2 coeff_one_ne_zero
   obtain ⟨r, hr⟩ := WithBot.ne_bot_iff_exists.mp hne
   have := hF.map_mul S 1 1
-  rw [h11, ← hr, ← WithBot.coe_add, WithBot.coe_inj] at this
+  rw [mul_one, ← hr, ← WithBot.coe_add, WithBot.coe_inj] at this
   rw [← hr, WithBot.coe_eq_zero]
   linarith
 
