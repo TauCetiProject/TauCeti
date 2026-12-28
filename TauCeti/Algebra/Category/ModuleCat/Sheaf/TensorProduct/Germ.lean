@@ -28,6 +28,8 @@ germ of their tensor product.
   braided monoidal functor.
 * `SheafOfModules.stalkFunctor_ε_germ`, `SheafOfModules.stalkFunctor_μ_germ`: its structure
   morphisms on germs.
+* `SheafOfModules.stalkFunctor_tensor_hom_ext`: morphisms out of `M_x ⊗ N_x` are determined by their
+  values on the tensor products of two germs.
 -/
 
 public section
@@ -50,11 +52,16 @@ instance laxBraidedOpenSectionsFunctor (U : Opens X) : (openSectionsFunctor R U)
   letI F : SheafOfModules.{u} (ringCatSheaf R) ⥤ PresheafOfModulesOfCommRing.{u} R.obj :=
     forget (ringCatSheaf R)
   letI : F.LaxBraided := forgetLaxBraided R
+  -- `openSectionsFunctor R U` is Mathlib's `SheafOfModules.evaluation`, defined as `forget` followed
+  -- by the evaluation of presheaves of modules. The presheaf of rings of `ringCatSheaf R` is by
+  -- definition `R.obj ⋙ forget₂ _ _`, so these are presheaves of modules over the presheaf `R.obj` of
+  -- commutative rings, whose evaluation is braided.
   inferInstanceAs (F ⋙ TauCeti.PresheafOfModulesOfCommRing.evaluation (op U)).LaxBraided
 
 variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The unit morphism of the sections functor is the identity of `R(U)`. -/
+@[simp]
 theorem openSectionsFunctor_ε (r : R.obj.obj (op U)) : ε (openSectionsFunctor R U) r = r :=
   congr(($(forget_ε R)).app (op U) r)
 
@@ -64,8 +71,32 @@ theorem openSectionsFunctor_μ_tmul (m : (openSectionsFunctor R U).obj M)
     (n : (openSectionsFunctor R U).obj N) :
     μ (openSectionsFunctor R U) M N (m ⊗ₜ n) =
       (μ (forget (ringCatSheaf R)) M N).app (op U) (m ⊗ₜ[R.obj.obj (op U)] n) :=
-  -- the evaluation of presheaves of modules has the identity as tensor comparison
+  -- `openSectionsFunctor R U` is by definition `forget` followed by the evaluation of presheaves of
+  -- modules, whose tensor comparison is the identity
   rfl
+
+/-- Two morphisms out of `M_x ⊗ N_x` are equal if they agree on the tensor products of the germs of
+two sections over the same open. -/
+theorem stalkFunctor_tensor_hom_ext
+    {T : ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)}
+    {f g : (stalkFunctor R x).obj M ⊗ (stalkFunctor R x).obj N ⟶ T}
+    (h : ∀ (U : Opens X) (hx : x ∈ U) (m : (openSectionsFunctor R U).obj M)
+      (n : (openSectionsFunctor R U).obj N),
+        f (M.germ hx m ⊗ₜ N.germ hx n) = g (M.germ hx m ⊗ₜ N.germ hx n)) : f = g :=
+  ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ by
+    obtain ⟨U, hx, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
+    exact h U hx m n
+
+/-- An element of `R_x` and one of `M_x` are germs of sections over a common neighbourhood
+of `x`. -/
+private theorem exists_ring_germ_eq_and_germ_eq
+    (r : TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x) (m : (stalkFunctor R x).obj M) :
+    ∃ (U : Opens X) (hx : x ∈ U) (s : R.obj.obj (op U)) (m' : (openSectionsFunctor R U).obj M),
+      TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx s = r ∧ M.germ hx m' = m := by
+  obtain ⟨V, hV, m, rfl⟩ := M.exists_germ_eq m
+  obtain ⟨U, hUV, hx, r, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq (C := CommRingCat.{u}) R.obj r hV
+  exact ⟨U, hx, r, M.res hUV m, rfl, M.germ_res hUV hx m⟩
 
 variable (R x M N) in
 /-- The isomorphism `M_x ⊗ N_x ≅ (M ⊗ N)_x`. -/
@@ -100,7 +131,7 @@ private theorem stalkFunctorμIso_hom_associativity (M N P : SheafOfModules.{u} 
         (stalkFunctorμIso R x M (N ⊗ P)).hom :=
   ModuleCat.MonoidalCategory.tensor_ext₃' fun m n p ↦ by
     obtain ⟨V, hV, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
-    obtain ⟨U, hUV, hx, p, rfl⟩ := exists_mem_germ_eq hV p
+    obtain ⟨U, hUV, hx, p, rfl⟩ := SheafOfModules.exists_le_germ_eq p hV
     rw [← M.germ_res hUV hx, ← N.germ_res hUV hx]
     have h := congr($(associativity (openSectionsFunctor R U) M N P)
       ((M.res hUV m ⊗ₜ N.res hUV n) ⊗ₜ p))
@@ -120,15 +151,13 @@ variable (R x) in
   Functor.CoreMonoidal.toMonoidal
   { εIso := stalkFunctorεIso R x
     μIso := stalkFunctorμIso R x
-    μIso_hom_natural_left := fun {M M'} f N ↦ ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ by
-      obtain ⟨U, hx, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
+    μIso_hom_natural_left := fun f N ↦ stalkFunctor_tensor_hom_ext fun U hx m n ↦ by
       have h := congr($(μ_natural_left (openSectionsFunctor R U) f N) (m ⊗ₜ n))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
         ModuleCat.MonoidalCategory.whiskerRight_apply,
         stalkFunctor_map_germ, stalkFunctorμIso_hom_germ] at h ⊢
       rw [h]
-    μIso_hom_natural_right := fun {N N'} M f ↦ ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ by
-      obtain ⟨U, hx, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
+    μIso_hom_natural_right := fun M f ↦ stalkFunctor_tensor_hom_ext fun U hx m n ↦ by
       have h := congr($(μ_natural_right (openSectionsFunctor R U) M f) (m ⊗ₜ n))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
         ModuleCat.MonoidalCategory.whiskerLeft_apply,
@@ -136,22 +165,16 @@ variable (R x) in
       rw [h]
     associativity := stalkFunctorμIso_hom_associativity
     left_unitality := fun M ↦ ModuleCat.MonoidalCategory.tensor_ext fun r m ↦ by
-      obtain ⟨V, hV, m, rfl⟩ := M.exists_germ_eq m
-      obtain ⟨U, hUV, hx, r, rfl⟩ :=
-        TopCat.Presheaf.exists_le_germ_eq (C := CommRingCat.{u}) R.obj r hV
-      rw [← M.germ_res hUV hx]
-      have h := congr($(left_unitality (openSectionsFunctor R U) M) (r ⊗ₜ M.res hUV m))
+      obtain ⟨U, hx, r, m, rfl, rfl⟩ := exists_ring_germ_eq_and_germ_eq r m
+      have h := congr($(left_unitality (openSectionsFunctor R U) M) (r ⊗ₜ m))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
         ModuleCat.MonoidalCategory.whiskerRight_apply,
         ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
         stalkFunctor_map_germ, stalkFunctorμIso_hom_germ, stalkFunctorεIso_hom_germ] at h ⊢
       rw [← h, LinearMap.map_smulₛₗ]
     right_unitality := fun M ↦ ModuleCat.MonoidalCategory.tensor_ext fun m r ↦ by
-      obtain ⟨V, hV, m, rfl⟩ := M.exists_germ_eq m
-      obtain ⟨U, hUV, hx, r, rfl⟩ :=
-        TopCat.Presheaf.exists_le_germ_eq (C := CommRingCat.{u}) R.obj r hV
-      rw [← M.germ_res hUV hx]
-      have h := congr($(right_unitality (openSectionsFunctor R U) M) (M.res hUV m ⊗ₜ r))
+      obtain ⟨U, hx, r, m, rfl, rfl⟩ := exists_ring_germ_eq_and_germ_eq r m
+      have h := congr($(right_unitality (openSectionsFunctor R U) M) (m ⊗ₜ r))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
         ModuleCat.MonoidalCategory.whiskerLeft_apply,
         ModuleCat.MonoidalCategory.rightUnitor_hom_apply,
@@ -160,6 +183,7 @@ variable (R x) in
 
 /-- The unit isomorphism of the stalk functor sends the germ of a section `r` of `R` to the germ of
 `r`, as a section of the unit sheaf of modules. -/
+@[simp]
 theorem stalkFunctor_ε_germ (hx : x ∈ U) (r : R.obj.obj (op U)) :
     ε (stalkFunctor R x) (TopCat.Presheaf.germ (C := CommRingCat.{u}) R.obj U x hx r) =
       (𝟙_ (SheafOfModules.{u} (ringCatSheaf R))).germ hx (ε (openSectionsFunctor R U) r) :=
@@ -177,8 +201,7 @@ theorem stalkFunctor_μ_germ (hx : x ∈ U) (m : (openSectionsFunctor R U).obj M
 variable (R x) in
 /-- Taking stalks at a point is compatible with the symmetry of the tensor product. -/
 instance braidedStalkFunctor : (stalkFunctor R x).Braided where
-  braided M N := ModuleCat.MonoidalCategory.tensor_ext fun m n ↦ by
-    obtain ⟨U, hx, m, n, rfl, rfl⟩ := exists_germ_eq_and_germ_eq m n
+  braided M N := stalkFunctor_tensor_hom_ext fun U hx m n ↦ by
     have h := congr($(Functor.LaxBraided.braided (F := openSectionsFunctor R U) M N) (m ⊗ₜ n))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
       ModuleCat.MonoidalCategory.braiding_hom_apply,

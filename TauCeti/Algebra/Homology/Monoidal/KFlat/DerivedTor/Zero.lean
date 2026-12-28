@@ -125,7 +125,7 @@ private lemma homologyMap_comp_homologyDerivedTensorSingleIso_hom {X' Y Y' : C}
 
 /-- The isomorphism `homologyDerivedTensorSingleIso` is natural in `Y`. -/
 @[reassoc]
-lemma homologyDerivedTensorSingleIso_hom_naturality {Y Y' : C} (g : Y ⟶ Y') (m : ℤ) :
+lemma homologyDerivedTensorSingleIso_hom_naturality_right {Y Y' : C} (g : Y ⟶ Y') (m : ℤ) :
     (homologyFunctor C m).map (((derivedTensor C).obj
         ((DerivedCategory.singleFunctor C 0).obj X)).map
           ((DerivedCategory.singleFunctor C 0).map g)) ≫

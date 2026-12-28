@@ -61,8 +61,6 @@ private def derivedExtendScalarsSingleIsoResolution (P : ProjectiveResolution M)
     (derivedExtendScalars.{u, w, w'} f).obj ((DerivedCategory.singleFunctor _ 0).obj M) ≅
       DerivedCategory.Q.obj ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex
         (.down ℕ)).obj P.complex).extend ComplexShape.embeddingDownNat) :=
-  have : P.cochainComplex.IsKFlat :=
-    CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat P.cochainComplex 0 fun _ ↦ inferInstance
   (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M ≪≫
       (asIso (DerivedCategory.Q.map P.π')).symm) ≪≫
     derivedExtendScalarsKFlatIso f P.cochainComplex ≪≫

@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Cover
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Skyscraper
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTor
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Map
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.CategoryTheory.Monoidal.Limits
 
 /-!
 # Tor sheaves of modules
@@ -36,8 +35,10 @@ larger than the projective dimensions of all stalks of `F`, or of all stalks of 
 
 * `SheafOfModules.isIso_mapDerivedTensorComparison_stalkFunctor`: the canonical comparison
   `M_x ⊗ᴸ N_x ⟶ (M ⊗ᴸ N)_x` is an isomorphism.
-* `SheafOfModules.stalkDerivedTorIso`: the isomorphism `Tor_n(F_x, G_x) ≅ Tor_n(F, G)_x`, natural in
+* `SheafOfModules.stalkDerivedTorIso`: the isomorphism `H⁻ⁿ(F_x ⊗ᴸ G_x) ≅ Tor_n(F, G)_x`, natural in
   `F` and `G`.
+* `SheafOfModules.stalkTorIso`: the isomorphism `Tor_n^{R_x}(F_x, G_x) ≅ Tor_n(F, G)_x`, natural in
+  `F` and `G`, with Mathlib's `Tor` of `R_x`-modules.
 * `SheafOfModules.isZero_derivedTor_iff_forall_isZero_Tor_stalkFunctor`: the criterion for
   vanishing.
 * `SheafOfModules.isZero_derivedTor_of_forall_hasProjectiveDimensionLE_left`,
@@ -89,15 +90,6 @@ open TauCeti TauCeti.SheafOfModules
 
 variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}) (x : X)
 
-variable {R} in
-/-- The free cover of a sheaf of modules is flat, as a coproduct of free sheaves of modules on
-representable sheaves. -/
-instance preservesFiniteLimits_tensorLeft_freeYonedaCover
-    (M : SheafOfModules.{u} (ringCatSheaf R)) :
-    PreservesFiniteLimits (MonoidalCategory.tensorLeft M.freeYonedaCover) :=
-  (coproductIsCoproduct _).preservesFiniteLimits_tensorLeft fun s ↦
-    preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj s.as.1
-
 variable [HasDerivedCategory.{w} (SheafOfModules.{u} (ringCatSheaf R))]
 
 section Derived
@@ -114,8 +106,8 @@ instance isIso_mapDerivedTensorComparison_stalkFunctor :
     ⟨_, CochainComplex.kFlatResolution.π _ freeYonedaCoverπ K, inferInstance,
       (stalkFunctor R x).isKFlat_map_kFlatResolution _ _ K, fun _ _ ↦ inferInstance⟩
 
-/-- **The stalks of the Tor sheaves**: the isomorphism `Tor_n(F_x, G_x) ≅ Tor_n(F, G)_x`, natural in
-the sheaves of modules `F` and `G`. -/
+/-- The isomorphism `H⁻ⁿ(F_x ⊗ᴸ G_x) ≅ Tor_n(F, G)_x`, natural in the sheaves of modules `F` and `G`.
+For Mathlib's `Tor` of modules, see `stalkTorIso`. -/
 def stalkDerivedTorIso (n : ℕ) :
     (((Functor.whiskeringLeft₂ _).obj (stalkFunctor R x)).obj (stalkFunctor R x)).obj
         (derivedTor _ n) ≅
@@ -123,7 +115,7 @@ def stalkDerivedTorIso (n : ℕ) :
   (stalkFunctor R x).mapDerivedTorIso (asIso ((stalkFunctor R x).mapDerivedTensorComparison
     (stalkFunctor R x).mapCochainTensorCurriedIso.hom)) n
 
-/-- The isomorphism `Tor_n(F_x, G_x) ≅ Tor_n(F, G)_x` is the one of an exact functor, for the
+/-- The isomorphism `H⁻ⁿ(F_x ⊗ᴸ G_x) ≅ Tor_n(F, G)_x` is the one of an exact functor, for the
 canonical comparison of derived tensor products. Its components are given by
 `CategoryTheory.Functor.mapDerivedTorIso_hom_app_app`. -/
 lemma stalkDerivedTorIso_def (n : ℕ) :
@@ -134,8 +126,8 @@ lemma stalkDerivedTorIso_def (n : ℕ) :
 
 end Derived
 
-/-- **The stalks of the Tor sheaves**, in terms of Mathlib's `Tor` of modules: the isomorphism
-`Tor_n^{R_x}(F_x, G_x) ≅ Tor_n(F, G)_x`, natural in the sheaves of modules `F` and `G`. -/
+/-- **The stalks of the Tor sheaves**: the isomorphism `Tor_n^{R_x}(F_x, G_x) ≅ Tor_n(F, G)_x`, with
+Mathlib's `Tor` of `R_x`-modules, natural in the sheaves of modules `F` and `G`. -/
 def stalkTorIso (n : ℕ) :
     (((Functor.whiskeringLeft₂ _).obj (stalkFunctor R x)).obj (stalkFunctor R x)).obj
         (Tor (ModuleCat.{u} (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)) n) ≅

@@ -32,7 +32,7 @@ underlying presheaf of abelian groups.
 ## Main results
 
 * `SheafOfModules.exists_germ_eq`: every element of a stalk is a germ, on arbitrarily small
-  neighbourhoods (`SheafOfModules.exists_mem_germ_eq`).
+  neighbourhoods (`SheafOfModules.exists_le_germ_eq`).
 * `SheafOfModules.preservesHomology_stalkFunctor`: taking stalks is exact. It also preserves all
   colimits (`SheafOfModules.preservesColimitsOfSize_stalkFunctor`).
 * `SheafOfModules.stalkFunctor_map_germ`, `SheafOfModules.openSectionsFunctor_map_res`: they are
@@ -135,7 +135,7 @@ theorem exists_germ_eq (t : (stalkFunctor R x).obj F) :
 variable {F} in
 /-- Every element of the stalk at `x` is the germ of a section over a neighbourhood of `x` contained
 in a given one. -/
-theorem exists_mem_germ_eq (hV : x ∈ V) (t : (stalkFunctor R x).obj F) :
+protected theorem exists_le_germ_eq (t : (stalkFunctor R x).obj F) (hV : x ∈ V) :
     ∃ U ≤ V, ∃ (hx : x ∈ U) (s : (openSectionsFunctor R U).obj F), F.germ hx s = t := by
   simp only [germ_apply]
   exact TopCat.Presheaf.exists_le_germ_eq F.val.presheaf t hV
@@ -224,7 +224,7 @@ theorem exists_germ_eq_and_germ_eq (t : (stalkFunctor R x).obj F) (t' : (stalkFu
     ∃ (U : Opens X) (hx : x ∈ U) (s : (openSectionsFunctor R U).obj F)
       (s' : (openSectionsFunctor R U).obj G), F.germ hx s = t ∧ G.germ hx s' = t' := by
   obtain ⟨V, hV, s, rfl⟩ := exists_germ_eq t
-  obtain ⟨U, hUV, hx, s', rfl⟩ := exists_mem_germ_eq hV t'
+  obtain ⟨U, hUV, hx, s', rfl⟩ := SheafOfModules.exists_le_germ_eq t' hV
   exact ⟨U, hx, F.res hUV s, s', F.germ_res hUV hx s, rfl⟩
 
 variable {F} in

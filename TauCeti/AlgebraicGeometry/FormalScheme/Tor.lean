@@ -251,7 +251,8 @@ theorem isZero_derivedTor_of_dim_le (hd : X.dim ≤ d) (F G : X.Modules) (hn : d
 above degree `d`. -/
 theorem Coh.isZero_tor_of_dim_le [X.sheaf.IsCoherentRing] (hd : X.dim ≤ d) (F G : X.Coh)
     (hn : d < n) : IsZero (((tor X n).obj F).obj G) :=
-  IsZero.of_full_of_faithful_of_isZero (Coh.ι X) _ (isZero_derivedTor_of_dim_le hd F.obj G.obj hn)
+  IsZero.of_full_of_faithful_of_isZero (Coh.ι X) _
+    ((isZero_derivedTor_of_dim_le hd F.obj G.obj hn).of_iso (((torCompιIso n).app F).app G))
 
 end Regular
 

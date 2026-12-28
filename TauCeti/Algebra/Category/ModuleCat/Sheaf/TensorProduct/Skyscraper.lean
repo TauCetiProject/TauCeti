@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Germ
-import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 
 /-!
@@ -23,7 +22,7 @@ sheaves of modules `N` gives one about `T ⊗ -` on stalks. No finiteness is ass
 
 In particular flatness is a condition on stalks: tensoring with a sheaf of modules `F` is exact if
 and only if every stalk `F_x` is a flat `R_x`-module
-(`TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj`).
+(`SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj`).
 
 ## Main declarations
 
@@ -36,8 +35,8 @@ and only if every stalk `F_x` is a flat `R_x`-module
 * `TauCeti.SheafOfModules.stalkMapCommRing_whiskerRight_tensorSkyscraperStalkEquiv_symm_tmul`: its
   naturality in `T`;
 * `TauCeti.SheafOfModules.flat_stalkFunctor_obj`: the stalks of a flat sheaf of modules are flat;
-* `TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj`: a
-  sheaf of modules is flat exactly when all its stalks are.
+* `SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj`: a sheaf of
+  modules is flat exactly when all its stalks are.
 
 ## References
 
@@ -134,20 +133,6 @@ theorem stalkMapCommRing_whiskerRight_tensorSkyscraperStalkEquiv_symm_tmul
   rw [LinearEquiv.eq_symm_apply, skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv]
   exact congrArg f ((skyscraperStalkEquiv R x T).apply_symm_apply t)
 
-variable {T} in
-/-- An injective linear map `f : T → T'` induces a monomorphism `x_* T ⟶ x_* T'`. -/
-private lemma mono_skyscraperHomEquiv_comp_skyscraperStalkEquiv
-    {T' : Type u} [AddCommGroup T'] [Module ↑(TopCat.Presheaf.stalk R.obj x) T']
-    {f : T →ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T'} (hf : Function.Injective f) :
-    Mono (skyscraperHomEquiv x T' (skyscraper R x T)
-      (f ∘ₗ (skyscraperStalkEquiv R x T).toLinearMap)) := by
-  refine (_root_.SheafOfModules.forget (ringCatSheaf R)).mono_of_mono_map
-    (PresheafOfModules.mono_of_injective fun {U} m m' h ↦ funext fun p ↦ hf ?_)
-  have key (m : (skyscraper R x T).val.obj U) := (skyscraperHomEquiv_apply_val_app_apply x T' _
-    (f ∘ₗ (skyscraperStalkEquiv R x T).toLinearMap) U m p).trans
-      (congrArg f (skyscraperStalkEquiv_germ x T U.unop p.down m))
-  exact (key m).symm.trans ((congrFun h p).trans (key m'))
-
 variable (R)
 
 /-- The stalks of a flat sheaf of modules are flat. -/
@@ -177,7 +162,7 @@ instance flat_stalkFunctor_obj (F : SheafOfModules.{u} (ringCatSheaf R))
 variable {R} in
 /-- **Flatness is a condition on stalks.** Tensoring with a sheaf of modules `F` is exact if and
 only if the stalk `F_x` is a flat `R_x`-module for every point `x`. -/
-theorem preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj
+theorem _root_.SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj
     (F : SheafOfModules.{u} (ringCatSheaf R)) :
     PreservesFiniteLimits (tensorLeft F) ↔
       ∀ x, Module.Flat (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)

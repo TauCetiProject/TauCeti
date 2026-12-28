@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import Mathlib.CategoryTheory.Abelian.Projective.Extend
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
+import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.Algebra.Homology.Embedding.MapExtend
 
 /-!
@@ -124,7 +125,7 @@ lemma derivedTorIso_hom_naturality_right {Y Y' : C} (g : Y ⟶ Y') (n : ℕ) :
         ((NatTrans.mapHomologicalComplex ((MonoidalCategory.tensoringRight C).map g) _).app
           P.complex) n :=
   ((CommSq.mk
-    (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality P.π' g _)).vert_comp
+    (P.cochainComplex.homologyDerivedTensorSingleIso_hom_naturality_right P.π' g _)).vert_comp
       ⟨P.homologyMapCochainComplexIso_hom_natTrans ((MonoidalCategory.tensoringRight C).map g) n⟩).w
 
 variable {P P'} in
@@ -145,19 +146,13 @@ namespace TauCeti
 variable [HasProjectiveResolutions C]
   [∀ (X : C) (P : ProjectiveResolution X), P.cochainComplex.IsKFlat]
 
-/-- The lift of a morphism to projective resolutions, as a morphism of resolutions. -/
-private def liftHom {X X' : C} (f : X ⟶ X') (P : ProjectiveResolution X)
-    (P' : ProjectiveResolution X') : ProjectiveResolution.Hom P P' f where
-  hom := ProjectiveResolution.lift f P P'
-  hom_f_zero_comp_π_f_zero := by simp
-
 private lemma derivedTorIso_hom_comp_isoLeftDerivedObj_inv_naturality {X X' : C} (f : X ⟶ X')
     (P : ProjectiveResolution X) (P' : ProjectiveResolution X') (Y : C) (n : ℕ) :
     ((derivedTor C n).map f).app Y ≫ (P'.derivedTorIso Y n).hom ≫
         (P'.isoLeftDerivedObj (MonoidalCategory.tensorRight Y) n).inv =
       ((P.derivedTorIso Y n).hom ≫ (P.isoLeftDerivedObj (MonoidalCategory.tensorRight Y) n).inv) ≫
         ((MonoidalCategory.tensorRight Y).leftDerived n).map f :=
-  let φ := liftHom f P P'
+  let φ := ProjectiveResolution.liftHom f P P'
   ((CommSq.mk (ProjectiveResolution.derivedTorIso_hom_naturality_left φ Y n)).vert_comp
     ⟨(ProjectiveResolution.isoLeftDerivedObj_inv_naturality f _ _ φ.hom
       (by simp [φ]) (MonoidalCategory.tensorRight Y) n).symm⟩).w
