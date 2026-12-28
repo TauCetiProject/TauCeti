@@ -8,9 +8,11 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Trivializations of the levels of a moment map
@@ -19,14 +21,19 @@ Let a group `G` act on a manifold `M`, let `μ : M → 𝔤*` be a map, read in 
 `b` of `𝔤`, and let `U` be an open set of values. A *level trivialization* over `U` is a
 `G`-equivariant smooth embedding `Θ : P × U → M` onto `μ⁻¹(U)` which carries `P × {u}` onto the
 level of `μ` at `u`. It identifies `P` equivariantly with every level over `U`, so `P / G` with the
-reduced spaces `μ⁻¹(c) / G` for `c` with coordinates in `U`. This file sets up these
-trivializations; the comparison of the cohomology of the reduced spaces which they induce is in
+reduced spaces `μ⁻¹(c) / G` for `c` with coordinates in `U`. The action need not be free: `Θ`
+preserves stabilizers, and it descends to a homeomorphism from `(P / G) × U` onto the part of
+`M / G` over `U`, so the coarse spaces of the reduced orbifolds form a trivial family over `U`.
+This file sets up these trivializations; the comparison of the cohomology of the reduced spaces
+which they induce is in
 `TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Trivialization`.
 
 ## Main definitions
 
 * `TauCeti.IsLevelTrivialization`: the predicate that `Θ : P × U → M` trivializes the levels of `μ`
   over `U`.
+* `TauCeti.IsLevelTrivialization.orbitSpaceMap`: the map `(P / G) × U → M / G` induced by a level
+  trivialization.
 
 ## Main results
 
@@ -36,6 +43,8 @@ trivializations; the comparison of the cohomology of the reduced spaces which th
   `P` equivariantly with every level over `U`.
 * `TauCeti.IsLevelTrivialization.exists_contMDiff_comparison`: two level trivializations over `U`
   differ by a smooth family of equivariant maps of their fibres, one for each level.
+* `TauCeti.IsLevelTrivialization.isOpenEmbedding_orbitSpaceMap`: the induced map on orbit spaces is
+  an open embedding.
 -/
 
 public section
@@ -116,6 +125,70 @@ theorem exists_contMDiff_comparison (hΘ : IsLevelTrivialization J I' μ b U Θ)
     Θ' (e (g • p, u)) = Θ' (g • (e (p, u)).1, (e (p, u)).2)))
   rw [he, hΘ.map_smul, hΘ'.map_smul, ← he]
 
+/-! ### Stabilizers and orbit spaces -/
+
+/-- A level trivialization preserves stabilizers. -/
+theorem stabilizer_apply (hΘ : IsLevelTrivialization J I' μ b U Θ) (p : P) (u : U) :
+    MulAction.stabilizer G (Θ (p, u)) = MulAction.stabilizer G p :=
+  MulAction.stabilizer_eq_of_injective (fun p ↦ Θ (p, u))
+    (hΘ.isSmoothEmbedding.isEmbedding.injective.comp (Prod.mk_left_injective u))
+    fun g ↦ hΘ.map_smul g p u
+
+/-- The map `(P / G) × U → M / G`, `([p], u) ↦ [Θ (p, u)]`, induced by a level trivialization. For
+fixed `u` it is the identification of `P / G` with the reduced space at `u`. -/
+def orbitSpaceMap (hΘ : IsLevelTrivialization J I' μ b U Θ)
+    (z : MulAction.orbitRel.Quotient G P × U) : MulAction.orbitRel.Quotient G M :=
+  MulActionHom.orbitRelQuotientMap (σ := @id G) ⟨fun p ↦ Θ (p, z.2), fun g p ↦ hΘ.map_smul g p z.2⟩
+    z.1
+
+/-- The induced map sends `([p], u)` to `[Θ (p, u)]`. -/
+@[simp]
+theorem orbitSpaceMap_mk (hΘ : IsLevelTrivialization J I' μ b U Θ) (p : P) (u : U) :
+    hΘ.orbitSpaceMap (Quotient.mk (MulAction.orbitRel G P) p, u) =
+      Quotient.mk (MulAction.orbitRel G M) (Θ (p, u)) :=
+  MulActionHom.orbitRelQuotientMap_mk _ p
+
+/-- The induced map on orbit spaces is onto the orbits over `U`. -/
+theorem range_orbitSpaceMap (hΘ : IsLevelTrivialization J I' μ b U Θ) :
+    range hΘ.orbitSpaceMap =
+      Quotient.mk (MulAction.orbitRel G M) '' {x | (fun i ↦ μ x (b i)) ∈ U} := by
+  rw [← hΘ.range_eq, ← range_comp, ← (Quotient.mk_surjective.prodMap surjective_id).range_comp]
+  exact congrArg range (funext fun z ↦ hΘ.orbitSpaceMap_mk z.1 z.2)
+
+/-- **The reduced spaces over `U` form a trivial family.** If `μ` is continuous, the map
+`(P / G) × U → M / G` induced by a level trivialization is an open embedding. With
+`TauCeti.IsLevelTrivialization.range_orbitSpaceMap`, it is a homeomorphism from `(P / G) × U` onto
+the space of orbits over `U`. The action need not be free, or even locally free. -/
+theorem isOpenEmbedding_orbitSpaceMap [ContinuousConstSMul G M]
+    (hΘ : IsLevelTrivialization J I' μ b U Θ) (hμ : Continuous fun x i ↦ μ x (b i)) :
+    Topology.IsOpenEmbedding hΘ.orbitSpaceMap := by
+  have hΘe := hΘ.isSmoothEmbedding.isEmbedding
+  have hΘo : Topology.IsOpenEmbedding Θ := ⟨hΘe, hΘ.range_eq ▸ U.isOpen.preimage hμ⟩
+  obtain _ | ⟨⟨u₀⟩⟩ := isEmpty_or_nonempty U
+  · exact .of_isEmpty _
+  -- The action on `P` is by homeomorphisms, as `P` embeds equivariantly into `M`.
+  have : ContinuousConstSMul G P :=
+    (hΘe.comp (isEmbedding_prodMkLeft u₀)).isInducing.continuousConstSMul id
+      fun {g p} ↦ hΘ.map_smul g p u₀
+  -- `π` is the projection `P × U → (P / G) × U`, and `[Θ] ∘ π` is `Θ` followed by `M → M / G`.
+  have hπ : IsOpenQuotientMap
+      (Prod.map (Quotient.mk (MulAction.orbitRel G P)) id : P × U → _ × U) :=
+    MulAction.isOpenQuotientMap_quotientMk.prodMap .id
+  have hcomp : hΘ.orbitSpaceMap ∘ Prod.map (Quotient.mk (MulAction.orbitRel G P)) id =
+      Quotient.mk (MulAction.orbitRel G M) ∘ Θ := funext fun z ↦ hΘ.orbitSpaceMap_mk z.1 z.2
+  refine .of_continuous_injective_isOpenMap ?_ ?_ ?_
+  · exact hπ.isQuotientMap.continuous_iff.2
+      (hcomp ▸ continuous_quotient_mk'.comp hΘe.continuous)
+  · rintro ⟨q, u⟩ ⟨q', v⟩ h
+    obtain ⟨p, rfl⟩ := Quotient.mk_surjective q
+    obtain ⟨p', rfl⟩ := Quotient.mk_surjective q'
+    rw [orbitSpaceMap_mk, orbitSpaceMap_mk] at h
+    obtain ⟨g, hg⟩ : ∃ g : G, g • Θ (p', v) = Θ (p, u) := Quotient.exact h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hΘe.injective ((hΘ.map_smul g p' v).trans hg))
+    exact congrArg (·, v) (Quotient.sound ⟨g, rfl⟩)
+  · exact IsOpenMap.of_comp hπ.continuous hπ.surjective
+      (hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := G) (T := M)).comp hΘo.isOpenMap)
+
 variable [IsManifold I' ∞ P] [J.Boundaryless] [I'.Boundaryless] [FiniteDimensional ℝ F]
   [IsManifold J ∞ M]
 
@@ -138,6 +211,20 @@ theorem of_diffeomorph {W : Opens M} (hW : ∀ x, x ∈ W ↔ (fun i ↦ μ x (b
 theorem isSmoothEmbedding_slice (hΘ : IsLevelTrivialization J I' μ b U Θ) (u : U) :
     Manifold.IsSmoothEmbedding I' J ∞ fun p ↦ Θ (p, u) :=
   hΘ.isSmoothEmbedding.comp (isSmoothEmbedding_prodMkLeft u) (by simp)
+
+/-- Reparametrizing the fibre by a `G`-equivariant diffeomorphism `e : P₁ ≃ P` turns a level
+trivialization with fibre `P` into one with fibre `P₁`. The manifold `P₁` may be modelled on a
+different space from `P`. -/
+theorem comp_diffeomorph [FiniteDimensional ℝ E'] [I₁.Boundaryless] [IsManifold I₁ ∞ P₁]
+    (hΘ : IsLevelTrivialization J I' μ b U Θ) (e : P₁ ≃ₘ⟮I₁, I'⟯ P)
+    (he : ∀ (g : G) p, e (g • p) = g • e p) :
+    IsLevelTrivialization J I₁ μ b U fun z : P₁ × U ↦ Θ (e z.1, z.2) where
+  isSmoothEmbedding := hΘ.isSmoothEmbedding.comp
+    ((e.prodCongr (Diffeomorph.refl 𝓘(ℝ, ι → ℝ) U ∞)).isSmoothEmbedding_comp (by simp)
+      Manifold.IsSmoothEmbedding.id) (by simp)
+  range_eq := ((e.surjective.prodMap surjective_id).range_comp Θ).trans hΘ.range_eq
+  apply_basis p u i := hΘ.apply_basis (e p) u i
+  map_smul g p u := by rw [he, hΘ.map_smul]
 
 /-- **A level trivialization identifies `P` with every level over `U`.** If the level `μ⁻¹(c)` is
 the image of an equivariant smooth embedding `i₁ : P₁ → M` and `c` has coordinates `u ∈ U`, there is
