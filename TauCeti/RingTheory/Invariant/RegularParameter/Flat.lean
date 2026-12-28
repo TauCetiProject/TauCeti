@@ -172,7 +172,7 @@ private theorem flat_of_isPushout [Module.Finite C B] [Algebra.FiniteType R C]
     simp [𝔮, ← IsScalarTower.algebraMap_apply]
   let E := Localization.AtPrime 𝔮
   have : (maximalIdeal K).LiesOver q := IsLocalization.AtPrime.liesOver_maximalIdeal K q _
-  obtain ⟨t, ht⟩ := KaehlerDifferential.exists_maximalIdeal_eq_sup_span q h δ hδ E
+  obtain ⟨t, ht⟩ := KaehlerDifferential.exists_maximalIdeal_eq_map_sup_span q h δ hδ E
   rw [Set.range_unique, IsScalarTower.algebraMap_eq K C₁ E, ← map_map] at ht
   have : Module.Flat C₁ E := flat_of_maximalIdeal_eq G 𝔮 E ht hres
   -- `B₁` is flat over `B`, and `𝔮` lies over `q`, so flatness descends to the local ring `K`.

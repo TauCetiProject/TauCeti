@@ -41,8 +41,10 @@ over `R`, and its closed fibre is singular.
   flat.
 * `TauCeti.InvariantQuotient.smoothOfRelativeDimension_one_desc`: the quotient is smooth of relative
   dimension one over the base.
-* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_one_of_isCategoricalQuotient`: the same for
-  any categorical quotient of a smooth affine relative curve by a finite group.
+* `TauCeti.InvariantQuotient.smoothOfRelativeDimension_one_of_isCategoricalQuotient`: the same for
+  any categorical quotient over the base, if invariant affine opens cover the curve.
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_one_of_isCategoricalQuotient`: the case of a
+  smooth affine relative curve.
 
 ## References
 
@@ -128,6 +130,43 @@ theorem smoothOfRelativeDimension_one_desc : SmoothOfRelativeDimension 1 (desc �
   have := LocallyOfFinitePresentation.of_comp_isFinite_flat_surjective p h
   exact .of_comp_locallyQuasiFinite_flat_surjective p h
 
+/-- The underlying morphism of schemes of the action of `h` on an object over `S`. -/
+private lemma asIso_hom_mapAut_forget_comp {S : Scheme.{u}} {Y : Over S} {H : Type v} [Group H]
+    (ρ : H →* Aut Y) (h : H) :
+    (((Over.forget S).mapAut Y).comp ρ h).asIso.hom = (ρ h).asIso.hom.left := by
+  rw [MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom, Over.forget_map]
+
+/-- **Smoothness of categorical quotients of curves.** Let `S` be a locally Noetherian scheme with
+regular local rings, `Y` a smooth relative curve over `S`, and `H` a finite group acting on `Y` by
+automorphisms over `S`, such that invariant affine opens cover `Y`. Then every categorical quotient
+of `Y` by `H` in the category of schemes over `S` is a smooth relative curve over `S`. The order of
+`H` need not be invertible on `S`. -/
+theorem smoothOfRelativeDimension_one_of_isCategoricalQuotient {S Y Q : Scheme.{u}}
+    [IsLocallyNoetherian S] [∀ s : S, IsRegularLocalRing (S.presheaf.stalk s)]
+    (f : Y ⟶ S) [SmoothOfRelativeDimension 1 f] (g : Q ⟶ S) {H : Type v} [Group H] [Finite H]
+    (ρ : H →* Aut (Over.mk f))
+    (hσ : HasInvariantAffineCover (((Over.forget S).mapAut (Over.mk f)).comp ρ))
+    (q : Over.mk f ⟶ Over.mk g) (hq : CategoryTheory.IsCategoricalQuotient ρ q) :
+    SmoothOfRelativeDimension 1 g := by
+  have hf (h : H) : (((Over.forget S).mapAut (Over.mk f)).comp ρ h).asIso.hom ≫ f = f := by
+    rw [asIso_hom_mapAut_forget_comp]
+    exact Over.w (ρ h).asIso.hom
+  have := smoothOfRelativeDimension_one_desc f hf
+  -- The glued quotient is also a categorical quotient over `S`, hence isomorphic to `Q` over `S`.
+  let π : Over.mk f ⟶ Over.mk (desc _ f hf) :=
+    Over.homMk (projection _ hσ) (projection_desc hσ f hf)
+  have hπ : CategoryTheory.IsCategoricalQuotient ρ π := by
+    refine .of_map (Over.forget S) (fun h ↦ Over.OverMorphism.ext ?_)
+      (isCategoricalQuotient_projection hσ)
+    rw [Over.comp_left, show π.left = projection _ hσ from Over.homMk_left _ _,
+      ← asIso_hom_mapAut_forget_comp]
+    exact asIso_hom_projection hσ h
+  let e : Over.mk g ≅ Over.mk (desc _ f hf) :=
+    hq.nonempty_isColimit.some.coconePointUniqueUpToIso hπ.nonempty_isColimit.some
+  have he : e.hom.left ≫ desc _ f hf = g := Over.w e.hom
+  rw [← he]
+  exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension 1) _ _).2 this
+
 end InvariantQuotient
 
 namespace AlgebraicGeometry
@@ -143,22 +182,11 @@ theorem smoothOfRelativeDimension_one_of_isCategoricalQuotient {S Y Q : Scheme.{
     [IsLocallyNoetherian S] [∀ s : S, IsRegularLocalRing (S.presheaf.stalk s)]
     (f : Y ⟶ S) [IsAffineHom f] [SmoothOfRelativeDimension 1 f] (g : Q ⟶ S)
     {H : Type v} [Group H] [Finite H] (ρ : H →* Aut (Over.mk f)) (q : Over.mk f ⟶ Over.mk g)
-    (hq : CategoryTheory.IsCategoricalQuotient ρ q) : SmoothOfRelativeDimension 1 g := by
-  have hf (h : H) : (((Over.forget S).mapAut (Over.mk f)).comp ρ h).asIso.hom ≫ f = f :=
-    Over.w (ρ h).asIso.hom
-  have hσ := hasInvariantAffineCover_of_isAffineHom f hf
-  have := smoothOfRelativeDimension_one_desc f hf
-  -- The glued quotient is also a categorical quotient over `S`, hence isomorphic to `Q` over `S`.
-  let π : Over.mk f ⟶ Over.mk (desc _ f hf) :=
-    Over.homMk (projection _ hσ) (projection_desc hσ f hf)
-  have hπ : CategoryTheory.IsCategoricalQuotient ρ π :=
-    .of_map (Over.forget S) (fun h ↦ Over.OverMorphism.ext (asIso_hom_projection hσ h))
-      (isCategoricalQuotient_projection hσ)
-  let e : Over.mk g ≅ Over.mk (desc _ f hf) :=
-    hq.nonempty_isColimit.some.coconePointUniqueUpToIso hπ.nonempty_isColimit.some
-  have he : e.hom.left ≫ desc _ f hf = g := Over.w e.hom
-  rw [← he]
-  exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension 1) _ _).2 this
+    (hq : CategoryTheory.IsCategoricalQuotient ρ q) : SmoothOfRelativeDimension 1 g :=
+  InvariantQuotient.smoothOfRelativeDimension_one_of_isCategoricalQuotient f g ρ
+    (hasInvariantAffineCover_of_isAffineHom f fun h ↦ by
+      rw [asIso_hom_mapAut_forget_comp]
+      exact Over.w (ρ h).asIso.hom) q hq
 
 end AlgebraicGeometry
 
