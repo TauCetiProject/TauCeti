@@ -39,9 +39,6 @@ subject only to the hypothesis `A₀ ≤ A⁺` that the homeomorphism already ca
 
 ## Main results
 
-* `val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`:
-  the denominator power condition gives a presentation with open numerator ideal.
-
 * `TauCeti.ValuationSpectrum.locOpensComap_spaBasicOpen`: the pullback of the basic open
   `R(T'/s')` is `R(ρ(T')/ρ(s'))`; the pullback of `R(T/s)` itself is the whole spectrum
   (`TauCeti.ValuationSpectrum.locOpensComap_spaBasicOpen_self`), that is, `R(ρ(T)/ρ(s))` is all
@@ -68,40 +65,6 @@ subject only to the hypothesis `A₀ ≤ A⁺` that the homeomorphism already ca
 -/
 
 public section
-
-namespace TauCeti.Huber.PairOfDefinition
-
-open TauCeti.ValuationSpectrum
-
-open scoped Classical in
-/-- The denominator power condition supplies enough dominated numerators to span an open ideal.
-The extension of each valuation to the algebraic localization bounds the additional fractions. -/
-theorem val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower
-    {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-    (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
-    (T : Finset A) (s : A) (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away s L]
-    (hden : P.HasDenominatorPower T s L) :
-    Subtype.val ⁻¹' rationalSubset Aplus T s ∈ spaRationalFamily Aplus := by
-  have _ : IsHuberRing A := ⟨⟨P⟩⟩
-  obtain ⟨N, hN⟩ := (P.hasDenominatorPower_iff T s L).mp hden
-  obtain ⟨F, hF, hopen⟩ := Huber.exists_finset_subset_isOpen_span
-    ((P.isOpen_idealImage N).mem_nhds (P.idealImage N).zero_mem)
-  refine mem_spaRationalFamily_iff.mpr ⟨T ∪ F, s, ?_, ?_⟩
-  · exact Ideal.isOpen_of_isOpen_subideal
-      (Ideal.span_mono fun x hx ↦ Finset.mem_union_right T hx) hopen
-  rw [rationalSubset_union_of_forall_vle]
-  intro t ht v hv
-  obtain ⟨b, hb, rfl⟩ := (P.mem_idealImage N).mp (hF ht)
-  have hs := valuation_ne_zero_of_mem_rationalSubset hv
-  have hA₀ : ∀ a ∈ P.ringOfDefinition, v.valuation a ≤ 1 := fun a ha ↦
-    valuation_le_one_of_mem_spa (rationalSubset_subset_spa Aplus T s hv) (hP ha)
-  have hT : ∀ a ∈ T, v.valuation a ≤ v.valuation s := fun a ha ↦
-    (valuation_le_iff v a s).mpr (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 a ha)
-  have hle := P.extendToLocalization_le_one_of_mem_locSubring L T s hs hA₀ hT (hN b hb)
-  rwa [Valuation.extendToLocalization_divBy, mul_inv_le_iff₀ (pos_of_ne_zero hs), one_mul,
-    valuation_le_iff] at hle
-
-end TauCeti.Huber.PairOfDefinition
 
 namespace TauCeti.ValuationSpectrum
 

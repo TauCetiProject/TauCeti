@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Huber.Completion.Category
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.RingTheory.Huber.RingOfDefinition
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedRationalSubset
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.RationalSubset
 
 /-!
 # Rational localisations in the category of complete Huber pairs
