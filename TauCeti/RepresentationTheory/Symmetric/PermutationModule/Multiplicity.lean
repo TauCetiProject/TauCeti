@@ -38,6 +38,8 @@ particular, they supply the unitriangular part of the multiplicity statement in 
 * `TauCeti.spechtMultiplicity_eq_zero_of_not_dominates`: the multiplicity vanishes outside the
   dominance cone.
 * `TauCeti.dominates_of_spechtMultiplicity_ne_zero`: a nonzero multiplicity forces dominance.
+* `TauCeti.spechtSelfMultiplicityEquiv_symm_apply`: the inverse reads off the coefficient of
+  `{t}` in the image of `e_t` for any tableau `t`.
 * `TauCeti.spechtMultiplicity_self`: the diagonal multiplicity is one.
 
 ## References
@@ -110,31 +112,29 @@ private theorem intertwiningMap_eq_zero_of_coeff_eq_zero (h2 : IsLeftRegular (2 
       (T : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup (shapePartition lam)) :
       (f e).coeff (q⁻¹ • T) = ((Equiv.Perm.sign q : ℤ) : R) * (f e).coeff T := by
     have he : (spechtSubrepresentation (R := R) lam).toRepresentation q e =
-        ((Equiv.Perm.sign q : ℤ) : R) • e :=
-      Subtype.ext <| (polytabloid_relabel (R := R) q t).symm.trans
-        (polytabloid_relabel_of_mem_colSubgroup hq)
+        ((Equiv.Perm.sign q : ℤ) : R) • e := by
+      apply Subtype.ext
+      simp only [Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul, e]
+      rw [← polytabloid_relabel, polytabloid_relabel_of_mem_colSubgroup hq]
     rw [← Representation.coeff_ofMulAction, ← f.isIntertwining, he, map_smul,
       MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   have he : f e = 0 := by
     ext T
-    change (f e).coeff T = 0
+    rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     obtain ⟨s, rfl⟩ := tabloid_surjective T
     by_cases h : RowMeetsColumnTwice s t
     · obtain ⟨x, y, hxy, hr, hc⟩ := (rowMeetsColumnTwice_def _ _).mp h
       apply h2.isSMulRegular.eq_zero_of_eq_neg
       simpa [Equiv.Perm.sign_swap hxy, smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hr)]
         using hcoeff _ (swap_mem_colSubgroup hc) (tabloid s)
-    · obtain ⟨σ, rfl⟩ := exists_relabel_eq t s
-      rw [rowMeetsColumnTwice_relabel_left_iff] at h
-      obtain ⟨p, hp, q, hq, hpq⟩ := Set.mem_mul.mp (mem_mul_of_not_rowMeetsColumnTwice h)
-      have hσ : σ = q⁻¹ * p⁻¹ := by rw [← mul_inv_rev, hpq, inv_inv]
-      rw [tabloid_relabel, hσ, mul_smul,
-        smul_tabloid_eq_self_iff.mpr (inv_mem (SetLike.mem_coe.mp hp)), hcoeff q hq, hf, mul_zero]
+    · obtain ⟨q, hq, hs⟩ := exists_mem_colSubgroup_tabloid_eq_inv_smul h
+      rw [hs, hcoeff q hq, hf, mul_zero]
   apply Representation.IntertwiningMap.ext
+  rw [Representation.IntertwiningMap.zero_toLinearMap]
   refine (Submodule.linearMap_eq_zero_iff_of_span_eq_top f.toLinearMap
     (spechtSubrepresentation_span_orbit_polytabloid_eq_top t)).2 ?_
   rintro ⟨_, ⟨σ, rfl⟩⟩
-  exact (f.isIntertwining _ _ σ e).trans (by rw [he, map_zero])
+  rw [Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining, he, map_zero]
 
 /-- **Every diagonal intertwiner is a unique scalar multiple of the inclusion** `S^lam ↪ M^lam`
 when multiplication by `2` is injective in `R`. The scalar is the coefficient of `{t}` in the
@@ -163,6 +163,17 @@ theorem spechtSelfMultiplicityEquiv_apply (lam : YoungDiagram) (h2 : IsLeftRegul
     (κ : R) :
     spechtSelfMultiplicityEquiv lam h2 κ = κ • (spechtSubrepresentation (R := R) lam).subtype :=
   (rfl)
+
+/-- The inverse diagonal equivalence recovers the scalar from the coefficient of `{t}` in
+`f e_t`. Any tableau `t` works; it is not determined by the left-hand side. -/
+theorem spechtSelfMultiplicityEquiv_symm_apply (h2 : IsLeftRegular (2 : R)) (t : YoungTableau lam)
+    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) (shapePartition lam)).ρ) :
+    (spechtSelfMultiplicityEquiv lam h2).symm f =
+      (f ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩).coeff (tabloid t) := by
+  obtain ⟨κ, rfl⟩ := (spechtSelfMultiplicityEquiv lam h2).surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  simp
 
 end CommRing
 

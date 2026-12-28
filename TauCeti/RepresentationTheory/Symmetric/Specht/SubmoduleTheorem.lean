@@ -42,7 +42,8 @@ exchanged.
 * Otherwise the row-column factorization of
   `TauCeti.RepresentationTheory.Symmetric.Factorization` writes `σ⁻¹ = p q` with `p` in the row
   group and `q` in the column group of `t`.  The row group is the stabilizer of `{t}`, so
-  `{s} = q⁻¹ · {t}`, and `b_t` absorbs `q⁻¹` through its sign: `b_t · {s} = sign q • e_t`.
+  `{s} = q⁻¹ · {t}` (`TauCeti.YoungTableau.exists_mem_colSubgroup_tabloid_eq_inv_smul`),
+  and `b_t` absorbs `q⁻¹` through its sign: `b_t · {s} = sign q • e_t`.
 
 By linearity `b_t` sends every vector `v` of `M^μ` to a multiple of `e_t`.  Since `b_t` is
 self-adjoint for the tabloid form
@@ -97,11 +98,25 @@ open scoped BigOperators
 
 namespace YoungTableau
 
+/-! ### James's lemma: the column antisymmetrizer of a tabloid -/
+
+/-- If no row of `s` meets a column of `t` twice, then `{s}` lies in the column-group orbit
+of `{t}`. The inverse occurs because the row-column factorization applies to the permutation
+relabelling `s` to `t`. -/
+theorem exists_mem_colSubgroup_tabloid_eq_inv_smul {μ : YoungDiagram} {s t : YoungTableau μ}
+    (h : ¬ RowMeetsColumnTwice s t) :
+    ∃ q ∈ colSubgroup t, tabloid s = q⁻¹ • tabloid t := by
+  obtain ⟨σ, rfl⟩ := exists_relabel_eq t s
+  rw [rowMeetsColumnTwice_relabel_left_iff] at h
+  obtain ⟨p, hp, q, hq, hpq⟩ := Set.mem_mul.mp (mem_mul_of_not_rowMeetsColumnTwice h)
+  have hσ : σ = q⁻¹ * p⁻¹ := by rw [← mul_inv_rev, hpq, inv_inv]
+  refine ⟨q, SetLike.mem_coe.mp hq, ?_⟩
+  rw [tabloid_relabel, hσ, mul_smul,
+    smul_tabloid_eq_self_iff.mpr (inv_mem (SetLike.mem_coe.mp hp))]
+
 variable {R : Type*} [CommRing R] {μ : YoungDiagram}
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
-
-/-! ### James's lemma: the column antisymmetrizer of a tabloid -/
 
 /-- When no row of `s` meets a column of `t` twice, the column antisymmetrizer of `t` sends the
 tabloid of `s` to a signed multiple of the polytabloid `e_t`, the sign being that of some
@@ -112,23 +127,16 @@ private theorem exists_asAlgebraHom_columnAntisymmetrizer_single_eq_sign_smul
       (permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
           (columnAntisymmetrizer (R := R) t) (MonoidAlgebra.single (tabloid s) 1) =
         ((Equiv.Perm.sign q : ℤ) : R) • polytabloid (R := R) t := by
-  -- Writing `s = relabel σ t`, the permutation `σ⁻¹` factors as a row permutation times a
-  -- column permutation; the row part fixes `{t}`, and `b_t` absorbs the column part `q⁻¹` by
-  -- its sign.
-  obtain ⟨σ, rfl⟩ := exists_relabel_eq t s
-  rw [rowMeetsColumnTwice_relabel_left_iff] at h
-  obtain ⟨p, hp, q, hq, hpq⟩ := Set.mem_mul.mp (mem_mul_of_not_rowMeetsColumnTwice h)
-  have hσ : σ = q⁻¹ * p⁻¹ := by rw [← mul_inv_rev, hpq, inv_inv]
+  obtain ⟨q, hq, hs⟩ := exists_mem_colSubgroup_tabloid_eq_inv_smul h
   refine ⟨q, ?_⟩
-  have htab : MonoidAlgebra.single (tabloid (relabel σ t)) (1 : R) =
+  have htab : MonoidAlgebra.single (tabloid s) (1 : R) =
       (permutationModule (R := R) (shapePartition μ)).ρ q⁻¹
         (MonoidAlgebra.single (tabloid t) 1) := by
-    rw [Representation.ofMulAction_single, tabloid_relabel, hσ, mul_smul,
-      smul_tabloid_eq_self_iff.mpr (inv_mem (SetLike.mem_coe.mp hp))]
+    rw [Representation.ofMulAction_single, hs]
   rw [htab, ← Representation.asAlgebraHom_single_one
       (permutationModule (R := R) (shapePartition μ)).ρ,
     ← mul_apply_eq_comp, ← map_mul,
-    mul_columnAntisymmetrizer_right t ⟨q⁻¹, inv_mem (SetLike.mem_coe.mp hq)⟩,
+    mul_columnAntisymmetrizer_right t ⟨q⁻¹, inv_mem hq⟩,
     Equiv.Perm.sign_inv, map_smul, LinearMap.smul_apply, ← polytabloid_def]
 
 /-- **James's Lemma 4.6.**  Over any commutative ring, the column antisymmetrizer of `t` sends a
