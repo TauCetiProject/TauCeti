@@ -10,6 +10,9 @@ public import TauCeti.Topology.Spectral.Taut
 /-!
 # Gluing two-point spaces along a generic point
 
+If every point of a compact set has a finite neighborhood, the set is finite.
+A space in which every point has such a neighborhood is quasi-separated.
+
 Suppose every pair `{η, x}` is open, including the singleton obtained when `x = η`.
 A compact subset lies in finitely many of these two-point charts, so it is finite.
 Thus the space is quasi-separated. If the space is infinite and `η` is generic,
@@ -19,22 +22,37 @@ the compact open singleton `{η}` has noncompact closure, so the space is not ta
 public section
 
 open Set
+open scoped Topology
 
-variable {X : Type*} [TopologicalSpace X] {η : X}
+variable {X : Type*} [TopologicalSpace X]
+
+/-- A compact set is finite if every point in it has a finite neighborhood. -/
+theorem IsCompact.finite_of_finite_nhds {s : Set X} (hs : IsCompact s)
+    (h : ∀ x ∈ s, ∃ U ∈ 𝓝 x, U.Finite) : s.Finite := by
+  choose U hU hfin using h
+  obtain ⟨t, ht⟩ := hs.elim_nhds_subcover' U hU
+  exact (t.finite_toSet.biUnion (t := fun x : s ↦ U x x.property)
+    fun x _ ↦ hfin x x.property).subset ht
+
+/-- A space in which every point has a finite neighborhood is quasi-separated. -/
+theorem TauCeti.quasiSeparatedSpace_of_finite_nhds (h : ∀ x : X, ∃ U ∈ 𝓝 x, U.Finite) :
+    QuasiSeparatedSpace X where
+  inter_isCompact _ V _ hU _ _ :=
+    ((hU.finite_of_finite_nhds fun x _ ↦ h x).inter_of_left V).isCompact
+
+variable {η : X}
 
 /-- A compact set is finite if every point in it lies in an open pair with a fixed point. -/
 theorem IsCompact.finite_of_isOpen_pair {s : Set X} (hs : IsCompact s)
     (ho : ∀ x ∈ s, IsOpen ({η, x} : Set X)) : s.Finite := by
-  obtain ⟨t, -, ht⟩ := hs.elim_nhds_subcover (fun x ↦ {η, x})
-    (fun x hx ↦ (ho x hx).mem_nhds (mem_insert_of_mem _ rfl))
-  exact (t.finite_toSet.biUnion (t := fun x ↦ ({η, x} : Set X))
-    fun x _ ↦ (finite_singleton x).insert η).subset ht
+  exact hs.finite_of_finite_nhds fun x hx ↦
+    ⟨{η, x}, (ho x hx).mem_nhds (mem_insert_of_mem _ rfl), (finite_singleton x).insert η⟩
 
 /-- A space covered by open pairs with one common point is quasi-separated. -/
 theorem TauCeti.quasiSeparatedSpace_of_isOpen_pair (ho : ∀ x : X, IsOpen ({η, x} : Set X)) :
-    QuasiSeparatedSpace X where
-  inter_isCompact _ V _ hU _ _ :=
-    ((hU.finite_of_isOpen_pair fun x _ ↦ ho x).inter_of_left V).isCompact
+    QuasiSeparatedSpace X :=
+  TauCeti.quasiSeparatedSpace_of_finite_nhds fun x ↦
+    ⟨{η, x}, (ho x).mem_nhds (mem_insert_of_mem _ rfl), (finite_singleton x).insert η⟩
 
 /-- In an infinite space with open two-point charts around a common generic point,
 the closure of the open singleton at that point obstructs tautness. -/
