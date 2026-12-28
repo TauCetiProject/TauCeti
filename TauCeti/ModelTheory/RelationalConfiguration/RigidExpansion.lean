@@ -16,7 +16,7 @@ below the first uncountable ordinal. Yet a single order type can already support
 isomorphism classes. On any infinite carrier, with one additional unary symbol, the codes assigning
 a prescribed well-order to the binary symbol contain a continuous Cantor family of pairwise
 non-isomorphic codes
-(`TauCeti.RelationalConfiguration.hasCantorAntichainOn_setOf_codeRel_eq`).
+(`FirstOrder.Language.Relations.hasCantorAntichainOn_setOf_codeRel_eq`).
 
 The construction varies the predicate on a countably infinite sequence of distinct elements.
 Rigidity of the fixed well-order prevents a relabelling from identifying distinct choices.
@@ -26,7 +26,9 @@ public section
 
 open FirstOrder FirstOrder.Language
 
-namespace TauCeti.RelationalConfiguration
+open TauCeti.RelationalConfiguration
+
+namespace FirstOrder.Language.Relations
 
 variable {L : Language} [L.IsRelational] {V : Type*} [Infinite V]
 
@@ -40,7 +42,7 @@ theorem hasCantorAntichainOn_setOf_codeRel_eq (lt : L.Relations 2) (P : L.Relati
   have ha : Function.Injective a := (atom_unary_injective P).comp i.injective
   let S := relStructure lt r (i 0)
   let c := @ofStructure L V S
-  let f := fun b : ℕ → Bool => mk (Function.extend a b c.eval)
+  let f := fun b : ℕ → Bool => TauCeti.RelationalConfiguration.mk (Function.extend a b c.eval)
   have read (b : ℕ → Bool) (n : ℕ) : (f b).eval (a n) = b n :=
     (eval_mk _ _).trans (ha.extend_apply b c.eval n)
   have unchanged {t : Atom L V} (ht : ¬ ∃ n, a n = t) (b : ℕ → Bool) :
@@ -73,10 +75,10 @@ theorem hasCantorAntichainOn_setOf_codeRel_eq (lt : L.Relations 2) (P : L.Relati
 of coded well-orders to contain a Cantor antichain for isomorphism. -/
 theorem hasCantorAntichainOn_wellOrderClass (lt : L.Relations 2) (P : L.Relations 1) :
     (isoSetoid L V).HasCantorAntichainOn (wellOrderClass lt) := by
-  apply (hasCantorAntichainOn_setOf_codeRel_eq lt P (WellOrderingRel (α := V))).mono
+  apply (lt.hasCantorAntichainOn_setOf_codeRel_eq P (WellOrderingRel (α := V))).mono
   intro c hc
   rw [Set.mem_ofPred_eq] at hc
   rw [mem_wellOrderClass, hc]
   infer_instance
 
-end TauCeti.RelationalConfiguration
+end FirstOrder.Language.Relations
