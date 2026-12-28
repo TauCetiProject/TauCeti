@@ -41,6 +41,9 @@ computes the holonomy of the orientation local system along trajectories from lo
   character of the image of a path under a map homotopic to the identity.
 * `TauCeti.VectorBundleOrientation.transportSign_eq_one`: between the orientations given by an
   orientation of the bundle, all transport signs are `1`.
+* `TauCeti.VectorBundleOrientation.transportSign_eq_ite`,
+  `TauCeti.VectorBundleOrientation.traceSign_eq_ite`: on an oriented bundle the transport and trace
+  signs compare an orientation with that of the bundle.
 
 ## References
 
@@ -96,6 +99,12 @@ theorem transportSign_eq_one_iff {γ : Path b₀ b₁} {o₀ : Orientation ℝ (
 theorem transportSign_orientationTransport (γ : Path b₀ b₁) (o₀ : Orientation ℝ (E b₀) ι) :
     transportSign E hι γ o₀ (orientationTransport E hι γ o₀) = 1 :=
   (transportSign_eq_one_iff hι).2 rfl
+
+/-- The transport sign of a constant path compares the two orientations of the fibre. -/
+@[simp]
+theorem transportSign_refl (b : B) (o o' : Orientation ℝ (E b) ι) [Decidable (o = o')] :
+    transportSign E hι (Path.refl b) o o' = if o = o' then 1 else -1 := by
+  simp only [transportSign_def, orientationTransport_refl, Equiv.refl_apply]
 
 /-- Homotopic paths have the same transport signs. -/
 theorem transportSign_eq_of_homotopic {γ γ' : Path b₀ b₁} (h : γ.Homotopic γ')
@@ -162,6 +171,20 @@ theorem _root_.TauCeti.VectorBundleOrientation.transportSign_eq_one
     (fun b ↦ o b) ((o.continuous_mk_cover hι).comp continuous_subtypeVal) γ
     (fun _ ↦ Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _))
 
+/-- **The transport sign on an oriented bundle** of an orientation `o` of the fibre at the start of
+a path, for the orientation of the bundle at its end, compares `o` with the orientation of the
+bundle at the start. -/
+theorem _root_.TauCeti.VectorBundleOrientation.transportSign_eq_ite
+    (oB : VectorBundleOrientation F E ι) (γ : Path b₀ b₁) (o : Orientation ℝ (E b₀) ι)
+    [Decidable (o = oB b₀)] :
+    transportSign E hι γ o (oB b₁) = if o = oB b₀ then 1 else -1 := by
+  split_ifs with h
+  · exact h ▸ oB.transportSign_eq_one hι γ
+  · refine (Int.units_eq_one_or _).resolve_left fun h' ↦
+      h ((orientationTransport E hι γ).injective ?_)
+    rw [(transportSign_eq_one_iff hι).1 h',
+      (transportSign_eq_one_iff hι).1 (oB.transportSign_eq_one hι γ)]
+
 end Basic
 
 section Character
@@ -216,6 +239,16 @@ theorem traceSign_neg_right {θ : C(B, B)} (K : (ContinuousMap.id B).Homotopy θ
     (hp : θ p = b) (op : Orientation ℝ (E p) ι) (o : Orientation ℝ (E b) ι) :
     traceSign E hι K hp op (-o) = -traceSign E hι K hp op o :=
   transportSign_neg_right hι _ op o
+
+omit [FiniteDimensional ℝ F] in
+/-- **The trace sign on an oriented bundle** of an orientation `op` of the fibre over `p`, for the
+orientation of the bundle at the base point, compares `op` with the orientation of the bundle at
+`p`. -/
+theorem _root_.TauCeti.VectorBundleOrientation.traceSign_eq_ite
+    (oB : VectorBundleOrientation F E ι) {θ : C(B, B)} (K : (ContinuousMap.id B).Homotopy θ)
+    {p b : B} (hp : θ p = b) (op : Orientation ℝ (E p) ι) [Decidable (op = oB p)] :
+    traceSign E hι K hp op (oB b) = if op = oB p then 1 else -1 :=
+  oB.transportSign_eq_ite hι _ op
 
 /-- **The orientation character of the image of a path, from transport signs.** Let `K` be a
 homotopy from the identity of `B` to `θ`, and `γ` a path from `p` to `q`, where `θ` sends `p` and

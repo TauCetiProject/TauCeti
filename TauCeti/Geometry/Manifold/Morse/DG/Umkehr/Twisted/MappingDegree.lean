@@ -59,7 +59,7 @@ their product with the orientation sign of `φ` at `x`
 of `T'` followed by those of `Γ` add up to `ε₀(p)`, since `ε₁` cancels. So the condition for
 `φ_* φ_!` to be multiplication by `deg(Φ)` is that the counts `n(p, r)` of the configurations of
 `T`, weighted by their holonomy in the orientation local system of `M'`, satisfy
-`∑ p, n(p, r) ε₀(p) = deg(Φ) ε₁(r)` (`sum_morseHolonomyCount_orientation_mul_eq_degree`, in
+`∑ p, n(p, r) ε₀(p) = deg(Φ) ε₁(r)` (`sum_morseHolonomyCount_orientation_mul_eq_degree_mul`, in
 `TauCeti.Geometry.Manifold.Morse.DG.Cochain.OrientationHolonomy`): the holonomy turns the sign of
 `d_x φ` for the unstable orientations into the local sign of `Φ`, and these add up to the degree
 over the fibre `φ⁻¹{r}`.
@@ -279,7 +279,7 @@ theorem sum_morseHolonomyCount_mul_augment_mul_augment_chain_eq_degree_mul [Conn
   have hz' : manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) = finrank ℝ E' :=
     (hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg z).property
       (zero_add _)).mp hz
-  rw [hΓ z hz', ← h.sum_morseHolonomyCount_orientation_mul_eq_degree h₀ h₁ hf₀ hc₀ hc₁ hdense₀
+  rw [hΓ z hz', ← h.sum_morseHolonomyCount_orientation_mul_eq_degree_mul h₀ h₁ hf₀ hc₀ hc₁ hdense₀
     hdense₁ hθ₀ hθφ hθ g hg H T hd Φ K 𝔬₀ 𝔬₁ o₁ hdim hz' (fun p hp ↦ hT p hp _ hz')
     (s := fun p ↦ ∑ w, NormalizedCubicalChain.augment _ R
       (T'.chain ((Set.equivOfEq criticalPoints_neg).symm p) w 0) *
@@ -302,7 +302,7 @@ by the orientation local system of `M'` be a Brown model through `Γ`, and let t
 `sum_morseHolonomyCount_mul_augment_mul_augment_chain_eq_degree_mul`. Then for every DG local system
 `𝓕` the composite `φ_* φ_!` is chain homotopic to `deg(Φ) · Id`. -/
 theorem
-  nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_degree_smul
+nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_degree_smul_id
     [ConnectedSpace M'] (𝓕 : DGLocalSystem.{w} M' y₀ R) :
     Nonempty (Homotopy
       (hX₀.dgMorseComplexOrientationTrueUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
@@ -330,8 +330,7 @@ theorem
 include h h' hT hT' hΓ P Γ hε in
 /-- **`φ_* φ_! = deg(Φ) · Id` on DG Morse homology**, for a map `φ : M → M'` between closed
 manifolds of the same dimension, not assumed orientable, with `M'` connected and `Φ` an
-orientation-true lift of `φ`. The hypotheses are those of
-`nonempty_homotopy_dgMorseComplexOrientationTrueUmkehrHom_comp_dgMorseComplexDirectHom_degree_smul`:
+orientation-true lift of `φ`. The hypotheses are those of the chain homotopy statement above:
 transversality in both directions, the Brown model of `-f₁`, and the signs of `T`, `T'` and `Γ` at
 the extrema. -/
 theorem

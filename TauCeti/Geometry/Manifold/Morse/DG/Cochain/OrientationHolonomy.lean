@@ -46,7 +46,7 @@ of this sign with the comparison of `Φ` and the unstable orientations is the lo
 holonomy is `n(p, r) = ε₀(p) ε₁(r) ∑ₓ sign_Φ(x)` over the points `x` of `W^u(p) ∩ φ⁻¹{r}`
 (`morseHolonomyCount_orientation_eq`), and when `M'` is connected
 `∑ₚ n(p, r) ε₀(p) = deg(Φ) ε₁(r)`, for the degree of the orientation-true lift `Φ`
-(`sum_morseHolonomyCount_orientation_mul_eq_degree`).
+(`sum_morseHolonomyCount_orientation_mul_eq_degree_mul`).
 
 ## Main definitions
 
@@ -65,7 +65,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   configuration into a maximum.
 * `IsMorseSmaleMap.morseHolonomyCount_orientation_eq`: the count with holonomy as a sum of
   local signs of `Φ`.
-* `IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree`: the sum over the critical
+* `IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree_mul`: the sum over the critical
   points of `f₀` is the degree of `Φ`.
 
 ## References
@@ -127,27 +127,6 @@ theorem twistedFundamentalSign_def {r : criticalPoints 𝓘(ℝ, E') f₁}
         (Fintype.card_fin _) K (hθ r) (hX₁.unstableOrientation 𝔬₁ hr) o₁ :=
   (rfl)
 
-omit [CompactSpace M'] [T2Space M'] in
-/-- Over an oriented manifold the trace sign of an orientation `o` of a tangent space, for the
-orientation of the manifold at the base point, compares `o` with the orientation of the manifold. -/
-private theorem traceSign_orientationAt
-    (oM' : Manifold.Orientation 𝓘(ℝ, E') M' (Fin (finrank ℝ E')))
-    {x : M'} (hx : θ x = y₀) (o : Orientation ℝ (TangentSpace 𝓘(ℝ, E') x) (Fin (finrank ℝ E')))
-    [Decidable (o = oM'.orientationAt x)] :
-    (VectorBundleOrientationCover.traceSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
-      (Fintype.card_fin _) K hx o (oM'.orientationAt y₀) : ℤ) =
-        if o = oM'.orientationAt x then 1 else -1 := by
-  have h := oM'.toVectorBundleOrientation.transportSign_eq_one (Fintype.card_fin _)
-    ((K.evalAt x).cast (ContinuousMap.id_apply x).symm hx.symm)
-  simp only [Manifold.Orientation.toVectorBundleOrientation_apply] at h
-  have key (o o' : Orientation ℝ E' (Fin (finrank ℝ E'))) : o = o' ∨ o = -o' :=
-    o.eq_or_eq_neg o' (Nat.card_fin _)
-  rw [VectorBundleOrientationCover.traceSign_def]
-  split_ifs with ho
-  · rw [ho, h, Units.val_one]
-  · have ho' : o = -(oM'.orientationAt x) := (key o (oM'.orientationAt x)).resolve_left ho
-    rw [ho', VectorBundleOrientationCover.transportSign_neg_left, h, Units.val_neg, Units.val_one]
-
 /-- **Over an oriented manifold the twisted fundamental sign is the fundamental sign**, when the
 orientation at the base point is that of the manifold. -/
 theorem twistedFundamentalSign_orientationAt
@@ -156,7 +135,10 @@ theorem twistedFundamentalSign_orientationAt
     (hX₁.twistedFundamentalSign 𝔬₁ K hθ (oM'.orientationAt y₀) hr : ℤ) =
       hX₁.fundamentalSign 𝔬₁ oM' r := by
   classical
-  rw [twistedFundamentalSign_def, traceSign_orientationAt, fundamentalSign_of_morseIndex_eq hr]
+  rw [twistedFundamentalSign_def, ← Manifold.Orientation.toVectorBundleOrientation_apply oM' y₀,
+    VectorBundleOrientation.traceSign_eq_ite, Manifold.Orientation.toVectorBundleOrientation_apply,
+    fundamentalSign_of_morseIndex_eq hr]
+  split_ifs <;> rfl
 
 end TwistedSign
 
@@ -223,8 +205,11 @@ theorem pullbackFundamentalSign_orientationAt
     oM'.toVectorBundleOrientation.orientationCharacter_eq_one (Fintype.card_fin _),
     map_one, inv_one, one_mul]
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Int.coe_castRingHom]
-  rw [traceSign_orientationAt K oM', fundamentalSign_of_morseIndex_eq hp, ← hΦ]
-  exact congrArg _ (if_congr (Φ.mapOrientation_injective p).eq_iff rfl rfl)
+  rw [← Manifold.Orientation.toVectorBundleOrientation_apply oM' y₀,
+    VectorBundleOrientation.traceSign_eq_ite, Manifold.Orientation.toVectorBundleOrientation_apply,
+    fundamentalSign_of_morseIndex_eq hp, ← hΦ]
+  simp only [(Φ.mapOrientation_injective p).eq_iff]
+  split_ifs <;> simp
 
 end PullbackSign
 
@@ -245,33 +230,6 @@ private theorem transportSign_cast {S : Set M'}
         (Fintype.card_fin _) γ o₀ (o b₁ hb₁) := by
   subst h
   rfl
-
-omit [CompactSpace M] [T2Space M] [T2Space M'] in
-/-- **The local sign of an orientation-true lift through arbitrary orientations.** For orientations
-`o` of `T_x M` and `o'` of `T_{φ x} M'`, the sign of the derivative of `φ` at `x` for `o` and `o'`
-times the sign comparing `Φ o` with `o'` is the local sign of `Φ` at `x`. -/
-private theorem transportSign_refl_mul_linearMapSign {φ : C(M, M')}
-    (Φ : Manifold.OrientationTrueLift 𝓘(ℝ, E) 𝓘(ℝ, E') φ) (hdim : finrank ℝ E = finrank ℝ E')
-    {x : M}
-    (o : Orientation ℝ (TangentSpace 𝓘(ℝ, E) x) (Fin (finrank ℝ E)))
-    (o' : Orientation ℝ (TangentSpace 𝓘(ℝ, E') (φ x)) (Fin (finrank ℝ E'))) :
-    (VectorBundleOrientationCover.transportSign (TangentSpace 𝓘(ℝ, E') : M' → Type _)
-        (Fintype.card_fin _) (Path.refl (φ x)) (Φ.mapOrientation x o) o' : ℤ) *
-      Orientation.linearMapSign (o.reindex ℝ _ (finCongr hdim)) o'
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ x).toLinearMap = Φ.sign hdim x := by
-  rw [Φ.sign_eq_linearMapSign hdim o]
-  generalize hs : VectorBundleOrientationCover.transportSign
-    (TangentSpace 𝓘(ℝ, E') : M' → Type _) (Fintype.card_fin _) (Path.refl (φ x))
-    (Φ.mapOrientation x o) o' = s
-  rcases Int.units_eq_one_or s with rfl | rfl
-  · rw [VectorBundleOrientationCover.transportSign_eq_one_iff,
-      VectorBundleOrientationCover.orientationTransport_refl, Equiv.refl_apply] at hs
-    rw [hs, Units.val_one, one_mul]
-  · rw [VectorBundleOrientationCover.transportSign_eq_neg_one_iff,
-      VectorBundleOrientationCover.orientationTransport_refl, Equiv.refl_apply] at hs
-    rw [hs, Units.val_neg, Units.val_one, neg_one_mul]
-    exact (Orientation.linearMapSign_neg_right (W := TangentSpace 𝓘(ℝ, E') (φ x))
-      (Fintype.card_fin _)).symm
 
 variable [CompactSpace M'] {ι : Type*} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
   {φ : C(M, M')} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -425,15 +383,16 @@ theorem IsMorseSmaleMap.morseHolonomyCount_orientation_eq {p : criticalPoints �
   have hφx : φ u.val.1.val.1 ∈ hX₁.flow.unstableSet r := by
     rw [hu]
     exact hX₁.mem_unstableSet_self r.property
+  classical
   rw [hT u hx hφx, orientation_ρ_morseContinuationEvaluation h₀ h₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ hd
     Φ K 𝔬₀ 𝔬₁ o₁ hp hr u hx hu hφx,
     ← map_inv (Units.map (Int.castRingHom R).toMonoidHom), Int.units_inv_eq_self,
-    ← transportSign_refl_mul_linearMapSign Φ hdim
+    VectorBundleOrientationCover.transportSign_refl, Φ.sign_eq_ite_mul_linearMapSign hdim
       (unstableOrientationAt 𝔬₀ hf₀ hp hx) (unstableOrientationAt 𝔬₁ hf₁ hr hφx),
     ← unstableCellSign_def]
   simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe,
     Int.coe_castRingHom, Int.cast_mul]
-  ring
+  split_ifs <;> simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg] <;> ring
 
 /-- **The sum over a fibre, counted with holonomy, is the degree of the orientation-true lift.** Let
 `M'` be connected, let `r` be a critical point of top index of `f₁`, and let the `0`-chains of `T`
@@ -443,7 +402,7 @@ the pulled back fundamental sign at those of top index. Then `∑ p, n(p, r) s(p
 `Φ` times the twisted fundamental sign of `r`, where `n(p, r)` is the count with holonomy in the
 orientation local system of `M'`: no configuration into `r` leaves a critical point of smaller
 index, and the configurations into `r` are the points of the fibre `φ⁻¹{r}`. -/
-theorem IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree [ConnectedSpace M']
+theorem IsMorseSmaleMap.sum_morseHolonomyCount_orientation_mul_eq_degree_mul [ConnectedSpace M']
     {r : criticalPoints 𝓘(ℝ, E') f₁} (hr : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = finrank ℝ E')
     (hT : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E)
       (u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r)

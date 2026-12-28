@@ -152,22 +152,6 @@ theorem orientationTransport_unstableOrientationAt {a b : M} (γ : Path a b)
 
 /-! ### The sign of a map between the unstable cells of two maxima -/
 
-/-- The sign of a linear map for two orientations, from its sign for two others: each of the two
-changes of orientation contributes the sign comparing the orientations. -/
-private theorem linearMapSign_eq_ite_mul_ite_mul {V W ι : Type*} [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W] [Fintype ι]
-    (hW : Fintype.card ι = finrank ℝ W) (hV : Fintype.card ι = finrank ℝ V)
-    (o₁ o : Orientation ℝ V ι) (o₂ o' : Orientation ℝ W ι) (L : V →ₗ[ℝ] W) [Decidable (o₁ = o)]
-    [Decidable (o₂ = o')] :
-    Orientation.linearMapSign o₁ o₂ L =
-      (if o₁ = o then 1 else -1) * (if o₂ = o' then 1 else -1) *
-        Orientation.linearMapSign o o' L := by
-  classical
-  rcases o₁.eq_or_eq_neg o (Nat.card_eq_fintype_card.trans hV) with rfl | rfl <;>
-    rcases o₂.eq_or_eq_neg o' (Nat.card_eq_fintype_card.trans hW) with rfl | rfl <;>
-    simp [Orientation.linearMapSign_neg_left hW, Orientation.linearMapSign_neg_right hW,
-      (Module.Ray.ne_neg_self _).symm]
-
 section CellSign
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -211,7 +195,7 @@ theorem unstableCellSign_eq_fundamentalSign_mul
     fundamentalSign_of_morseIndex_eq hr, ← unstableOrientationAt_eq_orientationAt_iff 𝔬 hf hp oM hx,
     ← unstableOrientationAt_eq_orientationAt_iff 𝔬' hf' hr oM' hφx]
   classical
-  refine (linearMapSign_eq_ite_mul_ite_mul (V := E) (W := E') (Fintype.card_fin _)
+  refine (Orientation.linearMapSign_eq_ite_mul_ite_mul (V := E) (W := E') (Fintype.card_fin _)
     ((Fintype.card_fin _).trans hdim.symm) _
     ((oM.orientationAt x).reindex ℝ _ (finCongr hdim)) _ (oM'.orientationAt (φ x)) _).trans ?_
   congr 2

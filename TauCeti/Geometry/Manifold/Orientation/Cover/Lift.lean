@@ -20,8 +20,9 @@ of orientation double covers commuting with the deck involutions. Such a lift `�
 continuously in `x`, a bijection between the orientations of `T_x M` and those of `T_{φ x} N`. It
 is `TauCeti.Manifold.OrientationTrueLift I J φ`. Neither manifold needs to be orientable, and `φ`
 need not be differentiable: if `φ` is a local diffeomorphism its derivative gives a lift, and if `M`
-and `N` are oriented then every continuous map has the lift matching the two orientations, but in
-general the lift is a choice, which can be reversed on each component of `M`.
+and `N` are oriented then every continuous map has the lift matching the two orientations
+(`TauCeti.Manifold.OrientationTrueLift.ofOrientation`), but in general the lift is a choice, which
+can be reversed on each component of `M`.
 
 The lift sends an orientation `o` of `T_x M` to the orientation `Φ.mapOrientation x o` of
 `T_{φ x} N`, and this commutes with the transport of orientations along paths
@@ -41,6 +42,8 @@ and `N`, it is the orientation sign of `φ`
 * `TauCeti.Manifold.OrientationTrueLift I J φ`: the lifts of `φ` to the orientation double covers
   which commute with the deck involutions.
 * `TauCeti.Manifold.OrientationTrueLift.id`: the identity lift of the identity map.
+* `TauCeti.Manifold.OrientationTrueLift.ofOrientation`: the lift matching orientations of `M` and
+  `N`.
 * `TauCeti.Manifold.OrientationTrueLift.mapOrientation`: the map on orientations of tangent spaces.
 * `TauCeti.Manifold.OrientationTrueLift.sign`: the local sign of a lift at a point of `M`.
 
@@ -50,8 +53,11 @@ and `N`, it is the orientation sign of `φ`
   with the transport of orientations.
 * `TauCeti.Manifold.OrientationTrueLift.orientationSign_eq_sign`: the sign is read at either point
   of the fibre of the cover.
-* `TauCeti.Manifold.OrientationTrueLift.sign_eq_linearMapSign`: the sign compares the lift with the
-  derivative.
+* `TauCeti.Manifold.OrientationTrueLift.sign_eq_linearMapSign`,
+  `TauCeti.Manifold.OrientationTrueLift.sign_eq_ite_mul_linearMapSign`: the sign compares the lift
+  with the derivative.
+* `TauCeti.Manifold.OrientationTrueLift.sign_ofOrientation`: the sign of the lift matching
+  orientations is the orientation sign.
 * `TauCeti.Manifold.OrientationTrueLift.isRegularValue`: regular values of `φ` lift to regular
   values of `Φ`.
 
@@ -300,6 +306,47 @@ theorem orientationTransport_map_mapOrientation {x y : M} (γ : Path x y)
     VectorBundleOrientationCover.fiberEquiv_symm_apply]
   exact Subtype.ext (h.trans (Φ.apply_mk y o'))
 
+section OfOrientation
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+
+/-- The **orientation-true lift matching two orientations**: for orientations `o` of `M` and `o'` of
+`N`, the lift of `φ` which sends the orientation of `M` at every point `x` to the orientation of `N`
+at `φ x`, and the opposite orientation to the opposite one. It reads `φ` in the trivializations of
+the two orientation double covers given by `o` and `o'`. -/
+def ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) (φ : C(M, N)) : OrientationTrueLift I J φ where
+  toFun p := o'.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)
+    (Prod.map φ id ((o.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)).symm p))
+  continuous_toFun := (Homeomorph.continuous _).comp
+    ((φ.continuous.prodMap continuous_id).comp (Homeomorph.continuous _))
+  proj_apply' p := by simp
+  map_deck' p := by
+    obtain ⟨q, rfl⟩ :=
+      (o.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)).surjective p
+    simp only [VectorBundleOrientation.deck_coverHomeomorph, Homeomorph.symm_apply_apply,
+      Prod.map_fst, Prod.map_snd, Prod.map_apply, id_eq]
+
+/-- The lift matching orientations `o` and `o'` reads `φ` in the trivializations of the orientation
+double covers given by `o` and `o'`. -/
+theorem ofOrientation_apply (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) (φ : C(M, N)) (p : OrientationCover I M) :
+    ofOrientation o o' φ p = o'.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)
+      (Prod.map φ id ((o.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)).symm p)) :=
+  (rfl)
+
+/-- The lift matching orientations `o` of `M` and `o'` of `N` sends the orientation of `M` at `x` to
+the orientation of `N` at `φ x`. -/
+@[simp]
+theorem mapOrientation_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) (φ : C(M, N)) (x : M) :
+    (ofOrientation o o' φ).mapOrientation x (o.orientationAt x) = o'.orientationAt (φ x) := by
+  rw [mapOrientation_eq_iff, ofOrientation_apply, ← toVectorBundleOrientation_apply o x,
+    VectorBundleOrientation.coverHomeomorph_symm_apply_mk, Prod.map_apply, id_eq,
+    VectorBundleOrientation.coverHomeomorph_apply_zero, toVectorBundleOrientation_apply]
+
+end OfOrientation
+
 section Sign
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
@@ -394,6 +441,25 @@ theorem sign_eq_linearMapSign {x : M}
       (Φ.mapOrientation x o) (mfderiv I J φ x).toLinearMap :=
   (Φ.orientationSign_eq_sign hdim ⟨x, o⟩).symm.trans (Φ.orientationSign_mk hdim x o)
 
+/-- **The sign through arbitrary orientations.** For orientations `o` of `T_x M` and `o'` of
+`T_{φ x} N`, the local sign of `Φ` at `x` is the sign of the derivative of `φ` at `x` for `o` and
+`o'`, times `1` if `Φ` carries `o` to `o'` and `-1` otherwise. -/
+theorem sign_eq_ite_mul_linearMapSign {x : M}
+    (o : _root_.Orientation ℝ (TangentSpace I x) (Fin (finrank ℝ E)))
+    (o' : _root_.Orientation ℝ (TangentSpace J (φ x)) (Fin (finrank ℝ E')))
+    [Decidable (Φ.mapOrientation x o = o')] :
+    Φ.sign hdim x = (if Φ.mapOrientation x o = o' then 1 else -1) *
+      _root_.Orientation.linearMapSign (o.reindex ℝ _ (finCongr hdim)) o'
+        (mfderiv I J φ x).toLinearMap := by
+  classical
+  rw [Φ.sign_eq_linearMapSign hdim o]
+  -- The tangent spaces are read as the model spaces `E` and `E'`, so the result is used as a term.
+  refine (_root_.Orientation.linearMapSign_eq_ite_mul_ite_mul (V := E) (W := E')
+    (Fintype.card_fin _) ((Fintype.card_fin _).trans hdim.symm) _
+    (o.reindex ℝ (TangentSpace I x) (finCongr hdim)) _ o' _).trans ?_
+  congr 1
+  exact (congrArg (· * _) (ite_eq_left rfl)).trans ((one_mul _).trans (if_congr Iff.rfl rfl rfl))
+
 /-- Reversing an orientation-true lift negates its local signs. -/
 @[simp]
 theorem sign_neg (x : M) : (-Φ).sign hdim x = -Φ.sign hdim x := by
@@ -421,6 +487,13 @@ theorem sign_eq_orientationSign (o : Orientation I M (Fin (finrank ℝ E)))
     Φ.sign hdim x = orientationSign (o.reindex (finCongr hdim)) o' φ x := by
   rw [Φ.sign_eq_linearMapSign hdim (o.orientationAt x), h, orientationSign_eq_linearMapSign,
     orientationAt_reindex]
+
+/-- The local sign of the lift matching orientations `o` of `M` and `o'` of `N` is the orientation
+sign of `φ`. -/
+theorem sign_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) (x : M) :
+    (ofOrientation o o' φ).sign hdim x = orientationSign (o.reindex (finCongr hdim)) o' φ x :=
+  (ofOrientation o o' φ).sign_eq_orientationSign hdim o o' (mapOrientation_ofOrientation o o' φ x)
 
 end Sign
 

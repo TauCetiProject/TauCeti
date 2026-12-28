@@ -26,7 +26,9 @@ with the bijection of orientations given by `Φ`
 (`TauCeti.Manifold.OrientationTrueLift.degree_eq_finsum_sign`). In particular the sum is the same
 for all regular values. If `M` and `N` are oriented and `Φ` matches the two orientations, it is the
 usual mapping degree of `φ` as soon as `φ` has a regular value
-(`TauCeti.Manifold.OrientationTrueLift.degree_eq_continuousDegree`).
+(`TauCeti.Manifold.OrientationTrueLift.degree_eq_continuousDegree`); every continuous map between
+oriented manifolds has such a lift
+(`TauCeti.Manifold.OrientationTrueLift.degree_ofOrientation`).
 
 The orientation double cover of `N` may be disconnected, so that the signed count of a map into it
 could depend on the component of the regular value. For `Φ` it does not: the deck involutions
@@ -45,6 +47,9 @@ any given point of the cover.
 * `TauCeti.Manifold.OrientationTrueLift.degree_eq_of_homotopic`: homotopy invariance.
 * `TauCeti.Manifold.OrientationTrueLift.degree_eq_finsum_sign`: the degree of `Φ` is the sum of its
   local signs over the fibre of `φ` over a regular value.
+* `TauCeti.Manifold.OrientationTrueLift.degree_eq_continuousDegree`,
+  `TauCeti.Manifold.OrientationTrueLift.degree_ofOrientation`: between oriented manifolds the degree
+  of a lift matching the orientations is the mapping degree.
 
 ## References
 
@@ -139,6 +144,22 @@ private theorem degreeAtRegularValue_deck_comp_comp_deck
 
 variable [I.Boundaryless] [ConnectedSpace N]
 
+omit [I.Boundaryless] in
+include hdim in
+/-- An orientation-true lift is homotopic to a map of orientation double covers with a regular
+value. -/
+private theorem exists_homotopic_isRegularValue :
+    ∃ g : C(OrientationCover I M, OrientationCover J N), ∃ z,
+      Φ.toContinuousMap.Homotopic g ∧ IsRegularValue I J g z := by
+  obtain ⟨g, hg, hΦg, -⟩ := exists_contMDiff_homotopic_and_continuousDegree_eq_degree
+    (OrientationCover.canonicalOrientation.reindex (finCongr hdim))
+    OrientationCover.canonicalOrientation Φ.toContinuousMap
+  have : Nonempty (OrientationCover J N) :=
+    (VectorBundleOrientationCover.surjective_proj (F := E')
+      (E := (TangentSpace J : N → Type _)) (Fintype.card_fin _)).nonempty
+  obtain ⟨z, hz⟩ := (dense_isRegularValue hdim (hg.mdifferentiable (by simp))).nonempty
+  exact ⟨g, z, hΦg, hz⟩
+
 /-- **The degree of an orientation-true lift is a signed count of preimages.** Let `g` be a map of
 orientation double covers homotopic to `Φ`, not necessarily commuting with the deck involutions.
 Over every regular value `z` of `g`, in any component of the cover of `N`, the signed count of the
@@ -177,13 +198,7 @@ are homotopic as maps of orientation double covers have the same degree. -/
 theorem degree_eq_of_homotopic {ψ : C(M, N)} (Φ : OrientationTrueLift I J φ)
     (Ψ : OrientationTrueLift I J ψ) (h : Φ.toContinuousMap.Homotopic Ψ.toContinuousMap) :
     Φ.degree hdim = Ψ.degree hdim := by
-  obtain ⟨g, hg, hΨg, -⟩ := exists_contMDiff_homotopic_and_continuousDegree_eq_degree
-    (OrientationCover.canonicalOrientation.reindex (finCongr hdim))
-    OrientationCover.canonicalOrientation Ψ.toContinuousMap
-  have : Nonempty (OrientationCover J N) :=
-    (VectorBundleOrientationCover.surjective_proj (F := E')
-      (E := (TangentSpace J : N → Type _)) (Fintype.card_fin _)).nonempty
-  obtain ⟨z, hz⟩ := (dense_isRegularValue hdim (hg.mdifferentiable (by simp))).nonempty
+  obtain ⟨g, z, hΨg, hz⟩ := Ψ.exists_homotopic_isRegularValue hdim
   rw [Φ.degree_eq_degreeAtRegularValue hdim (h.trans hΨg) hz,
     Ψ.degree_eq_degreeAtRegularValue hdim hΨg hz]
 
@@ -202,13 +217,7 @@ theorem degree_eq_finsum_sign {y : N} (hy : IsRegularValue I J φ y) :
 /-- Reversing an orientation-true lift negates its degree. -/
 @[simp]
 theorem degree_neg : (-Φ).degree hdim = -Φ.degree hdim := by
-  obtain ⟨g, hg, hΦg, -⟩ := exists_contMDiff_homotopic_and_continuousDegree_eq_degree
-    (OrientationCover.canonicalOrientation.reindex (finCongr hdim))
-    OrientationCover.canonicalOrientation Φ.toContinuousMap
-  have : Nonempty (OrientationCover J N) :=
-    (VectorBundleOrientationCover.surjective_proj (F := E')
-      (E := (TangentSpace J : N → Type _)) (Fintype.card_fin _)).nonempty
-  obtain ⟨z, hz⟩ := (dense_isRegularValue hdim (hg.mdifferentiable (by simp))).nonempty
+  obtain ⟨g, z, hΦg, hz⟩ := Φ.exists_homotopic_isRegularValue hdim
   obtain ⟨hreg, hcount⟩ := degreeAtRegularValue_deck_comp hdim hz
   let δ : C(OrientationCover J N, OrientationCover J N) := deck.toContinuousMap
   have hneg : (-Φ).toContinuousMap.Homotopic (δ.comp g) :=
@@ -227,6 +236,14 @@ theorem degree_eq_continuousDegree (o : Orientation I M (Fin (finrank ℝ E)))
   rw [Φ.degree_eq_finsum_sign hdim hy,
     continuousDegree_eq_degreeAtRegularValue_of_isRegularValue _ _ hy, degreeAtRegularValue_def]
   exact finsum_mem_congr rfl fun x _ ↦ Φ.sign_eq_orientationSign hdim o o' (h x)
+
+/-- **The degree of the lift matching two orientations** `o` of `M` and `o'` of `N` is the mapping
+degree of `φ` for these orientations, as soon as `φ` has a regular value. -/
+theorem degree_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) {y : N} (hy : IsRegularValue I J φ y) :
+    (ofOrientation o o' φ).degree hdim = continuousDegree (o.reindex (finCongr hdim)) o' φ :=
+  (ofOrientation o o' φ).degree_eq_continuousDegree hdim o o' (mapOrientation_ofOrientation o o' φ)
+    hy
 
 /-- The identity lift of the identity of a connected compact manifold has degree `1`, whether or not
 the manifold is orientable. -/
