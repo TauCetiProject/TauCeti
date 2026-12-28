@@ -30,7 +30,8 @@ such a member.
 * `TauCeti.ValuationSpectrum.sInter_spaRationalFamily_eq_closure_singleton`: the closure of `x` is
   the intersection of the rational subsets that contain it.
 * `ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset`:
-  a rational neighbourhood of the closure of `x` can be chosen with closure in a given open set.
+  for any open `U` containing `closure {x}`, there is a rational neighbourhood `N` of
+  `closure {x}` with `closure N ⊆ U`.
 
 ## References
 
@@ -122,13 +123,14 @@ theorem sInter_spaRationalFamily_eq_closure_singleton {x : spa Aplus}
   exact (Set.iInter₂_mono fun _ _ ↦ subset_closure).trans
     (biInter_closure_spaRationalFamily_eq_closure_singleton hx).subset
 
-/-- A rational neighbourhood of the closure of a point of rank at most one can be chosen
-with closure in the given open set. A finite subcover of the complement gives finitely many
-rational neighbourhoods whose intersection has the required closure. -/
+/-- For a point `x` of rank at most one and an open `U` containing `closure {x}`, there is
+a rational neighbourhood `N` of `closure {x}` with `closure N ⊆ U`. -/
 theorem _root_.ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
     (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
     (hU : IsOpen U) (hxU : closure {x} ⊆ U) :
     ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ closure N ⊆ U := by
+  -- A finite subcover of the complement gives rational neighbourhoods whose intersection
+  -- has the required closure.
   have key (y : (Uᶜ : Set (spa Aplus))) :
       ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ (y : spa Aplus) ∉ closure N :=
     exists_mem_spaRationalFamily_notMem_closure hx
