@@ -40,7 +40,7 @@ end of the first side to the beginning of the second has a strict signed height,
 and the second side's sine contribution has the same weak sign. The heights are
 measured after rotating the first side to the real axis. -/
 theorem disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (i j : Fin n)
     (hi₀ : -1 < ∑ l with a l = a i.castSucc, e l)
     (hi₁ : -1 < ∑ l with a l = a i.succ, e l)
@@ -68,11 +68,11 @@ theorem disjoint_schwarzChristoffelPolygon_bounded_edgeSet_of_chord_sine
   have hline : (c * (V i.succ - V i.castSucc)).im = 0 := by
     simpa only [θi, c, sub_self, Real.sin_zero, mul_zero] using
       im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
-        a e z₀ ha.monotone θi i hi₀ hi₁
+        a e z₀ ha θi i hi₀ hi₁
   have hstep : (c * (V j.succ - V j.castSucc)).im =
       ‖V j.succ - V j.castSucc‖ * Real.sin (θj - θi) :=
     im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
-      a e z₀ ha.monotone θi j hj₀ hj₁
+      a e z₀ ha θi j hj₀ hj₁
   have hfirst : (c * (V j.castSucc - V i.castSucc)).im =
       (c * (V j.castSucc - V i.succ)).im := by
     have h : V j.castSucc - V i.castSucc =

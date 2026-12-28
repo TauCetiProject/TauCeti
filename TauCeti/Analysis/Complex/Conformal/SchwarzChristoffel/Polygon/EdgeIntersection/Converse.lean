@@ -206,6 +206,6 @@ theorem schwarzChristoffelCompactifiedBoundary_injective_iff_edge_intersections
           hinfty hinj i (hfinite _) (hfinite _) (hfinite _) z hzi hzright⟩
   · rintro ⟨hbounded, hleft, hright⟩
     exact schwarzChristoffelCompactifiedBoundary_injective_of_edge_intersections
-      a e z₀ ha hfinite hsum hbounded hleft hright
+      a e z₀ ha.monotone hfinite hsum hbounded hleft hright
 
 end TauCeti
