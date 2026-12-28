@@ -492,9 +492,9 @@ lemma equivariantActionOfHom_mapComp_inv_as_app_toNatTrans_app
 
 end ActionOfHom
 
-/-- The action of the endomorphism monoid `End p` on the prescribed categorical action
-`actions p` by equivariant transport: the case of the identity of `End p` in
-`N.equivariantActionOfHom`, that is, the restriction of `N.equivariantTransport` along the inclusion `SingleObj (End p) ⥤ Γ`. It
+/-- The action of the endomorphism monoid `End p` on the prescribed categorical action `actions p`
+by equivariant transport: the case of the identity of `End p` in `N.equivariantActionOfHom`, that
+is, the restriction of `N.equivariantTransport` along the inclusion `SingleObj (End p) ⥤ Γ`. It
 sends `g` to the strong transformation `N.transportStrongTrans g`, so `End p` acts on `C p` by
 functors commuting coherently with the action of `H`. For a lift `L`, its component functors are
 those of `L.endAction p`. -/
@@ -520,7 +520,9 @@ lemma equivariantEndAction_mapId_hom_as_app_toNatTrans_app (p : Γ)
     (X : fiber actions p) :
     (((N.equivariantEndAction p).mapId b).hom.as.app a).toNatTrans.app X =
       (N.transportId p).hom.app X :=
-  Category.id_comp _
+  -- By definition this is the case of the identity of `End p`, where the `eqToHom` is an identity.
+  (N.equivariantActionOfHom_mapId_hom_as_app_toNatTrans_app (MonoidHom.id (End p)) b a X).trans
+    (Category.id_comp _)
 
 @[simp]
 lemma equivariantEndAction_mapId_inv_as_app_toNatTrans_app (p : Γ)
@@ -528,7 +530,9 @@ lemma equivariantEndAction_mapId_inv_as_app_toNatTrans_app (p : Γ)
     (X : fiber actions p) :
     (((N.equivariantEndAction p).mapId b).inv.as.app a).toNatTrans.app X =
       (N.transportId p).inv.app X :=
-  Category.comp_id _
+  -- By definition this is the case of the identity of `End p`, where the `eqToHom` is an identity.
+  (N.equivariantActionOfHom_mapId_inv_as_app_toNatTrans_app (MonoidHom.id (End p)) b a X).trans
+    (Category.comp_id _)
 
 @[simp]
 lemma equivariantEndAction_mapComp_hom_as_app_toNatTrans_app (p : Γ)
@@ -536,7 +540,8 @@ lemma equivariantEndAction_mapComp_hom_as_app_toNatTrans_app (p : Γ)
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     (((N.equivariantEndAction p).mapComp g h).hom.as.app a).toNatTrans.app X =
       (N.transportComp g.as.asHom h.as.asHom (g.as ≫ h.as).asHom rfl).inv.app X :=
-  Category.id_comp _
+  -- By definition this is the case of the identity of `End p`.
+  N.equivariantActionOfHom_mapComp_hom_as_app_toNatTrans_app (MonoidHom.id (End p)) g h a X
 
 @[simp]
 lemma equivariantEndAction_mapComp_inv_as_app_toNatTrans_app (p : Γ)
@@ -544,7 +549,8 @@ lemma equivariantEndAction_mapComp_inv_as_app_toNatTrans_app (p : Γ)
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     (((N.equivariantEndAction p).mapComp g h).inv.as.app a).toNatTrans.app X =
       (N.transportComp g.as.asHom h.as.asHom (g.as ≫ h.as).asHom rfl).hom.app X :=
-  Category.comp_id _
+  -- By definition this is the case of the identity of `End p`.
+  N.equivariantActionOfHom_mapComp_inv_as_app_toNatTrans_app (MonoidHom.id (End p)) g h a X
 
 end NormalizedTransport
 

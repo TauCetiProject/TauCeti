@@ -345,8 +345,8 @@ lemma pullback_transport (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') :
   rw [transport_eq_val_transport, transport_eq_val_transport, pullback_val]
   exact L.val.pullback_transport ψ g
 
-/-- The oplax lineators of the transport functors of the pullback along `ψ` are those of `L` along the
-image of `ψ`. -/
+/-- The oplax lineators of the transport functors of the pullback along `ψ` are those of `L` along
+the image of `ψ`. -/
 lemma pullback_transport_δₗ (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') (h : H)
     (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
     letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
@@ -356,8 +356,8 @@ lemma pullback_transport_δₗ (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') (h : 
   -- The transport functors of a lift are by definition those of its underlying lift.
   exact congr($(L.val.pullback_transportCommIso ψ g h).hom.app M)
 
-/-- The lax lineators of the transport functors of the pullback along `ψ` are those of `L` along the
-image of `ψ`. -/
+/-- The lax lineators of the transport functors of the pullback along `ψ` are those of `L` along
+the image of `ψ`. -/
 lemma pullback_transport_μₗ (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') (h : H)
     (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
     letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)

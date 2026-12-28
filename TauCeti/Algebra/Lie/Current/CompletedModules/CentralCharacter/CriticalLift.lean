@@ -148,7 +148,8 @@ include hc
 conjecture holds: opers with isomorphic connections have equivalent critical fibers, by a `K`-linear
 equivalence that is equivariant for `SL₂(K⸨t⸩)`. -/
 theorem exists_equivalence {q q' : K⸨X⸩}
-    (hq : ∃ g, (relativeLaurentSeriesDerivation K K).pointGauge g (operTangent K q) = operTangent K q') :
+    (hq : ∃ g, (relativeLaurentSeriesDerivation K K).pointGauge g (operTangent K q) =
+      operTangent K q') :
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q'
     ∃ E : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory ≌
