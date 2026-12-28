@@ -13,10 +13,10 @@ import TauCeti.Analysis.Convex.Between
 /-!
 # Segments in attractors of midpoint systems
 
-The midpoint system on two points has their closed segment as attractor. In a larger
-midpoint system every pair of generators therefore spans a segment inside the attractor.
-This also holds for their images under any common word, giving the straight edges of
-the approximating graphs of a Sierpiński simplex.
+The two midpoint maps based at the endpoints of a closed segment have that segment as
+their attractor (`isAttractor_affineSegment`). This identifies the one-dimensional
+Sierpiński simplex for distinct endpoints and also covers coincident endpoints.
+The proof uses `image_affineSegment_wordMap_midpointIFS` for one-letter words.
 -/
 
 public section
@@ -56,17 +56,5 @@ theorem isAttractor_affineSegment (a : Bool → P) :
     rw [union_eq_iUnion]
     refine iUnion_congr fun b ↦ ?_
     cases b <;> simp [midpoint_comm (R := ℝ) (a false) (a true)]
-
-/-- Every cell of a midpoint attractor contains the segments between its generating points. -/
-theorem IFS.IsAttractor.affineSegment_subset_wordMap_image {a : ι → P} {K : Set P}
-    (hK : (midpointIFS a).IsAttractor K) (w : List ι) (i j : ι) :
-    affineSegment ℝ ((midpointIFS a).wordMap w (a i)) ((midpointIFS a).wordMap w (a j)) ⊆
-      (midpointIFS a).wordMap w '' K := by
-  rw [← image_affineSegment_wordMap_midpointIFS]
-  apply image_mono
-  let b : Bool → ι := fun t ↦ cond t i j
-  apply (isAttractor_affineSegment (a ∘ b)).subset_of_isClosed hK.isCompact.isClosed hK.nonempty
-  intro t
-  simpa only [midpointIFS_apply, Function.comp_apply] using hK.mapsTo (b t)
 
 end TauCeti

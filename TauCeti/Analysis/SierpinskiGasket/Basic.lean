@@ -102,9 +102,6 @@ theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (co
 def sierpinskiIFS : IFS (Fin 3) Plane :=
   midpointIFS corner
 
-/-- Identify the gasket system with the midpoint system to use its general attractor laws. -/
-theorem sierpinskiIFS_eq_midpointIFS : sierpinskiIFS = midpointIFS corner := (rfl)
-
 /-- The maps of the Sierpiński system are the cell maps. -/
 @[simp]
 theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
