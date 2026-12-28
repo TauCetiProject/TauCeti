@@ -11,9 +11,8 @@ public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
 /-!
 # Prime-to-`p` closures of a field
@@ -56,8 +55,8 @@ subextension of a prime-to-`p` closure has degree prime to `p` over `F`.
   and some finite extension is nontrivial, then `p` is prime.
 * `TauCeti.exists_normal_finrank_eq_of_forall_finrank_eq_pow`: if every finite extension of `F` has
   `p`-power degree, every nontrivial one contains a normal extension of `F` of degree `p`.
-* `TauCeti.exists_finrank_eq_pow_of_finiteDimensional`: this condition on `F` passes to the finite
-  extensions of `F`.
+* `TauCeti.exists_finrank_eq_pow_of_forall_finrank_eq_pow`: this condition on `F` passes to the
+  finite extensions of `F`.
 
 ## References
 
@@ -301,41 +300,6 @@ universe u
 
 variable {F : Type*} {E : Type u} [Field F] [Field E] [Algebra F E] {p : ℕ}
 
-/-- A nontrivial finite purely inseparable extension `E / F` contains an extension of `F` of degree
-the exponential characteristic `q`: for `x ∈ E ∖ F` some power `z = x ^ (q ^ n)` is not in `F` while
-`z ^ q ∈ F`, so `F⟮z⟯ / F` has degree `q`. -/
-private theorem exists_prime_finrank_of_isPurelyInseparable [FiniteDimensional F E]
-    [IsPurelyInseparable F E] (h : finrank F E ≠ 1) :
-    ∃ M : IntermediateField F E, (finrank F M).Prime := by
-  obtain ⟨q, _⟩ : ∃ q, ExpChar F q := ⟨ringExpChar F, inferInstance⟩
-  obtain ⟨m, hm⟩ := IsPurelyInseparable.finrank_eq_pow F E q
-  have hq : q.Prime := (expChar_is_prime_or_one F q).resolve_right fun hq ↦
-    h (by rw [hm, hq, one_pow])
-  obtain ⟨x, hx⟩ : ∃ x : E, x ∉ (⊥ : IntermediateField F E) := by
-    by_contra! hx
-    exact h (IntermediateField.finrank_top'.symm.trans
-      (IntermediateField.finrank_eq_one_iff.2 (eq_bot_iff.2 fun x _ ↦ hx x)))
-  classical
-  have hex : ∃ n, x ^ q ^ n ∈ (⊥ : IntermediateField F E) := by
-    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem F q x
-    exact ⟨n, mem_bot.2 ⟨y, hy⟩⟩
-  obtain ⟨n, hn⟩ : ∃ n, Nat.find hex = n + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 ↦
-    hx (by simpa [h0] using Nat.find_spec hex)
-  let z := x ^ q ^ n
-  have hz : z ∉ (⊥ : IntermediateField F E) := Nat.find_min hex (by omega)
-  have hzq : z ^ q ∈ (⊥ : IntermediateField F E) := by
-    simpa [z, ← pow_mul, ← pow_succ, hn] using Nat.find_spec hex
-  obtain ⟨j, hj⟩ := IsPurelyInseparable.finrank_eq_pow F F⟮z⟯ q
-  have hj0 : j ≠ 0 := by
-    rintro rfl
-    exact hz (adjoin_simple_eq_bot_iff.1
-      (IntermediateField.finrank_eq_one_iff.1 (by simpa using hj)))
-  have hle : finrank F F⟮z⟯ ≤ q := by
-    obtain ⟨c, hc⟩ := mem_bot.1 hzq
-    exact TauCeti.IntermediateField.finrank_le_of_adjoin_simple_eq_top_of_pow_mem
-      (adjoin_adjoinSimple_gen_eq_top z) hq.ne_zero ⟨c, Subtype.ext (by simpa using hc)⟩
-  exact ⟨F⟮z⟯, le_antisymm hle (hj ▸ Nat.le_self_pow hj0 q) ▸ hq⟩
-
 /-- If every finite extension of `F` has degree a power of `p` and `F` has a finite extension
 `E ≠ F`, then `p` is prime. -/
 theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
@@ -350,7 +314,9 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
     simpa [hM.eq_one_of_pow] using hM
   by_cases hs : separableClosure F E = ⊥
   · have : IsPurelyInseparable F E := separableClosure.eq_bot_iff.1 hs
-    exact ⟨E, _, _, inferInstance, exists_prime_finrank_of_isPurelyInseparable h⟩
+    obtain ⟨M, hM, -⟩ :=
+      TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar F E (ringExpChar F) h
+    exact ⟨E, _, _, inferInstance, M, hM⟩
   -- The Galois group `G` of the normal closure of the separable part is not trivial. For a prime
   -- divisor `q` of its order, the index of a Sylow `q`-subgroup is a power of `p` prime to `q`,
   -- hence `1`, so `G` is a `q`-group and has a subgroup of index `q`.
@@ -423,7 +389,8 @@ theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E
   have hp := prime_of_forall_finrank_eq_pow hF h
   by_cases hs : separableClosure F E = ⊥
   · have : IsPurelyInseparable F E := separableClosure.eq_bot_iff.1 hs
-    obtain ⟨M, hM⟩ := exists_prime_finrank_of_isPurelyInseparable h
+    obtain ⟨M, hM, -⟩ :=
+      TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar F E (ringExpChar F) h
     obtain ⟨k, hk⟩ := hF M
     rw [hk] at hM
     exact ⟨M, inferInstance, by rw [hk, hM.eq_one_of_pow, pow_one]⟩
@@ -433,7 +400,7 @@ theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E
       (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩
 
 /-- The condition that every finite extension has `p`-power degree passes to finite extensions. -/
-theorem exists_finrank_eq_pow_of_finiteDimensional [FiniteDimensional F E]
+theorem exists_finrank_eq_pow_of_forall_finrank_eq_pow [FiniteDimensional F E]
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (K : Type u) [Field K] [Algebra E K] [FiniteDimensional E K] : ∃ k, finrank E K = p ^ k := by
   let := ((algebraMap E K).comp (algebraMap F E)).toAlgebra

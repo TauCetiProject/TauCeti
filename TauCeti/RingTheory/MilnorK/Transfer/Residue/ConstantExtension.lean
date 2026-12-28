@@ -160,13 +160,14 @@ private theorem degreeMap_degreeMilnorResidue_towerTransfer_eq {P : Place F (Rat
       Q₀.val.valuation.degreeMilnorResidue s₀ hs₀ n y := Subtype.ext (by
     rw [Valuation.coe_degreeMilnorResidue_apply, Valuation.coe_degreeMilnorResidue_apply,
       Valuation.milnorResidue_eq_milnorResidue _ s₀ hs₀])
-  have hll : (l'.map ε'.symm).map (ε' : _ →+* K') = l' := by simp [Function.comp_def]
   rw [degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime (k := F) (k' := E)
       (.ratFunc F) (by rwa [finrank_ratFunc_eq_finrank hX]) P t ht s hs h Q₀ hl y
       (fun Q hQ ↦ hy Q.val Q.property (fun h ↦ hQ (Subtype.ext h)) _ (hs Q)),
     degreeMap_towerTransfer_of_comp_algebraMap_eq hε hl h₀
       (Algebra.finrank_eq_of_equiv_equiv ε ε' hε.symm).symm, hs']
-  congr!
+  -- The two lists are equal.
+  have hll : (l'.map ε'.symm).map (ε' : _ →+* K') = l' := by simp [Function.comp_def]
+  simp only [hll]
 
 /-- **The residue of a transfer at a finite place, with a single contribution.** Let `E / F` be
 normal of prime degree, `π` irreducible over `F` and `π'` an irreducible factor of `π` over `E`, and
@@ -218,13 +219,11 @@ theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
     apply Subtype.ext
     rw [← hx, ratFuncResidue_eq_map_milnorResidue _
       (ord_valuation_adicOfIrreducible_polyUnit_self hπ'), map_map, coe_degreeMap,
-      Valuation.coe_degreeMilnorResidue_apply]
-    -- Both sides are induced by the composite `e' ∘ (κ(Q₀) ≃ E[t]/(π'))`.
-    rfl
+      Valuation.coe_degreeMilnorResidue_apply, RingEquiv.toRingHom_trans,
+      RingEquiv.toRingHom_eq_coe]
   rw [ratFuncResidue_eq_map_milnorResidue _ (ord_valuation_adicOfIrreducible_polyUnit_self hπ),
-    map_map, ← hx', ← key, coe_degreeMap, Valuation.coe_degreeMilnorResidue_apply]
-  -- Both sides are induced by the composite `e ∘ (κ(P) ≃ F[t]/(π))`.
-  rfl
+    map_map, ← hx', ← key, coe_degreeMap, Valuation.coe_degreeMilnorResidue_apply,
+    RingEquiv.toRingHom_trans, RingEquiv.toRingHom_eq_coe]
 
 /-- **The residue of a transfer at a finite place without contributions.** Let `E / F` be normal of
 prime degree and `q` irreducible over `F`. If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at all

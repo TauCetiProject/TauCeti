@@ -354,9 +354,9 @@ theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
         rw [towerTransfer_cons_of_mem_bot ha h hl, ihl hl]
       · exact towerTransfer_cons_eq_towerTransfer_towerTransfer F₁ hp
           (fun h h' _ x ↦ ih _ (hlt _ (by rwa [ne_eq, finrank_adjoin_simple_eq_one_iff]))
-            (exists_finrank_eq_pow_of_finiteDimensional hF) h h' x rfl)
+            (exists_finrank_eq_pow_of_forall_finrank_eq_pow hF) h h' x rfl)
           (fun h h' _ x ↦ ih _ (hlt _ hp.ne_one)
-            (exists_finrank_eq_pow_of_finiteDimensional hF) h h' x rfl) hs' ht' h x
+            (exists_finrank_eq_pow_of_forall_finrank_eq_pow hF) h h' x rfl) hs' ht' h x
 
 /-- **Independence of the generating list over a prime-to-`p` closure.** Let `M` be a prime-to-`p`
 closure of a field `k` in an algebraic closure `Ω`. Then for every finite extension `E / M` the

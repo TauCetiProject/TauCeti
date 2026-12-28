@@ -167,6 +167,31 @@ private theorem finrank_dvd_of_adjoin_image_eq_top_of_isGalois {K K₁ L E : Typ
   rw [show (σ.restrictScalars K).restrictNormal K₁ = 1 from hσ] at h
   exact h.symm
 
+/-- The case of a purely inseparable extension `K₁ / K`: then `E / L` is purely inseparable, and
+both degrees are powers of the exponential characteristic. -/
+private theorem finrank_dvd_of_adjoin_image_eq_top_of_isPurelyInseparable {K K₁ L E : Type*}
+    [Field K] [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E]
+    [Algebra K₁ E] [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E]
+    [FiniteDimensional K K₁] [IsPurelyInseparable K K₁] {s : Set K₁}
+    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Module.finrank L E ∣ Module.finrank K K₁ := by
+  have := finiteDimensional_of_adjoin_image_eq_top K hgen
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  have := expChar_of_injective_algebraMap (algebraMap K L).injective q
+  have : IsPurelyInseparable L E := by
+    rw [isPurelyInseparable_iff_perfectClosure_eq_top, eq_top_iff, ← hgen, adjoin_le_iff]
+    rintro _ ⟨x, -, rfl⟩
+    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q x
+    exact (mem_perfectClosure_iff_pow_mem q).2 ⟨n, algebraMap K L y, by
+      rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K K₁ E, hy, map_pow]⟩
+  obtain ⟨m, hm⟩ := IsPurelyInseparable.finrank_eq_pow L E q
+  obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow K K₁ q
+  have hle := finrank_le_of_adjoin_image_eq_top (K := K) hgen
+  rw [hm, hk] at hle ⊢
+  obtain rfl | hq := (expChar_is_prime_or_one K q).symm
+  · simp
+  · exact pow_dvd_pow q ((Nat.pow_le_pow_iff_right hq.one_lt).1 hle)
+
 /-- **Degrees of normal extensions divide under base change.** If `K₁ / K` is normal and `E` is
 generated over `L` by the image of a set `s ⊆ K₁`, then `[E : L]` divides `[K₁ : K]`. If `K₁ / K` is
 infinite this holds because `Module.finrank K K₁ = 0`. For `K₁ / K` not normal it fails: if `K₁` and
@@ -190,27 +215,12 @@ theorem finrank_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field
   have : IsScalarTower P L' E := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K P L' := .of_algebraMap_eq fun x ↦
     Subtype.ext (IsScalarTower.algebraMap_apply K P E x)
-  -- `L' / L` and `P / K` are purely inseparable, so their degrees are powers of the same number.
   have h₁ : Module.finrank L L' ∣ Module.finrank K P := by
-    have hgen' : adjoin L (algebraMap P L' '' Set.univ) = ⊤ := by
-      apply map_injective L'.val
-      rw [adjoin_map, ← AlgHom.fieldRange_eq_map, fieldRange_val, ← Set.image_comp]
-      rfl -- `algebraMap P E` is `L'.val` after `algebraMap P L'`, by definition of the latter
-    obtain ⟨q, _⟩ : ∃ q, ExpChar K q := ⟨ringExpChar K, inferInstance⟩
-    have := expChar_of_injective_algebraMap (algebraMap K L).injective q
-    have : IsPurelyInseparable L L' := by
-      rw [isPurelyInseparable_adjoin_iff_pow_mem L E q]
-      rintro _ ⟨x, -, rfl⟩
-      obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q x
-      exact ⟨n, algebraMap K L y, by rw [← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply K P E, hy, map_pow]⟩
-    obtain ⟨m, hm⟩ := IsPurelyInseparable.finrank_eq_pow L L' q
-    obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow K P q
-    have hle := finrank_le_of_adjoin_image_eq_top (K := K) hgen'
-    rw [hm, hk] at hle ⊢
-    obtain rfl | hq := (expChar_is_prime_or_one K q).symm
-    · simp
-    · exact pow_dvd_pow q ((Nat.pow_le_pow_iff_right hq.one_lt).1 hle)
+    refine finrank_dvd_of_adjoin_image_eq_top_of_isPurelyInseparable (s := Set.univ)
+      (map_injective L'.val ?_)
+    simp only [adjoin_map, ← AlgHom.fieldRange_eq_map, fieldRange_val, Set.image_image, coe_val,
+      ← algebraMap_apply, ← IsScalarTower.algebraMap_apply P L' E]
+    rfl -- this is the definition of `L'`
   have h₂ : Module.finrank L' E ∣ Module.finrank P K₁ := by
     have : IsGalois P K₁ := IsGalois.of_fixed_field K₁ (⊤ : Subgroup Gal(K₁/K))
     refine finrank_dvd_of_adjoin_image_eq_top_of_isGalois (s := s)
