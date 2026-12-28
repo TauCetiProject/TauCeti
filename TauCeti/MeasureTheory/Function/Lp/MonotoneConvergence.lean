@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.LpOrder
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+
+/-!
+# Increasing approximations in real `Lᵖ`
+
+An increasing sequence converging almost everywhere to an upper bound need not converge in
+`Lᵖ` on an infinite measure space. Its minimum with any `Lᵖ` function below that bound does
+converge in `Lᵖ`, for finite `p`. This allows comparison of different exhaustions without
+requiring the limiting constant to belong to `Lᵖ`.
+
+Conversely, an increasing sequence converging in `Lᵖ` converges almost everywhere along the
+whole sequence, rather than only along a subsequence.
+-/
+
+public section
+
+open Filter MeasureTheory
+open scoped ENNReal Topology
+
+namespace MeasureTheory.Lp
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Truncating an increasing approximation to `b` by an `Lᵖ` function below `b` converges in
+`Lᵖ`, for finite `p`, even when `b` itself is not in `Lᵖ`. -/
+theorem tendsto_inf_of_ae_monotone_tendsto (hp : p ≠ ∞) (u : Lp ℝ p μ)
+    (v : ℕ → Lp ℝ p μ) {b : α → ℝ}
+    (hv : ∀ᵐ x ∂μ, Monotone (fun n ↦ v n x) ∧
+      Tendsto (fun n ↦ v n x) atTop (𝓝 (b x)))
+    (hu : ∀ᵐ x ∂μ, u x ≤ b x) :
+    Tendsto (fun n ↦ u ⊓ v n) atTop (𝓝 u) := by
+  rw [tendsto_Lp_iff_tendsto_eLpNorm']
+  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ min (u x) (v n x)) atTop (𝓝 (u x)) := by
+    filter_upwards [hv, hu] with x hx hux
+    simpa only [min_eq_left hux] using (tendsto_const_nhds (x := u x)).min hx.2
+  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto hp
+    (.of_forall fun n ↦ (Lp.aestronglyMeasurable u).inf (Lp.aestronglyMeasurable (v n)))
+    ((Lp.memLp u).sub (Lp.memLp (v 0))) (C := 1) (.of_forall fun n ↦ ?_) hlim).congr
+      fun n ↦ (eLpNorm_congr_ae ((coeFn_inf u (v n)).sub .rfl)).symm
+  filter_upwards [hv] with x hx
+  simp only [ENNReal.coe_one, one_mul, ← ofReal_norm, Real.norm_eq_abs, Pi.sub_apply,
+    Pi.inf_apply]
+  apply ENNReal.ofReal_le_ofReal
+  have h0 := hx.1 (Nat.zero_le n)
+  rw [abs_sub_comm (min (u x) (v n x))]
+  rw [abs_of_nonneg (sub_nonneg.2 (min_le_left _ _))]
+  have := le_abs_self (u x - v 0 x)
+  grind
+
+/-- An increasing sequence converging almost everywhere to an `Lᵖ` function converges in
+`Lᵖ`, for finite `p`. -/
+theorem tendsto_of_ae_monotone_tendsto (hp : p ≠ ∞) {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
+    (hu : ∀ᵐ x ∂μ, Monotone (fun n ↦ u n x) ∧
+      Tendsto (fun n ↦ u n x) atTop (𝓝 (f x))) : Tendsto u atTop (𝓝 f) := by
+  have hle : ∀ n, u n ≤ f := fun n ↦ (coeFn_le _ _).1
+    (hu.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)
+  simpa only [inf_eq_right.2 (hle _)] using
+    tendsto_inf_of_ae_monotone_tendsto hp f u hu (.of_forall fun _ ↦ le_rfl)
+
+/-- For an almost everywhere increasing sequence, convergence in `Lᵖ` implies almost
+everywhere convergence of the entire sequence. -/
+theorem ae_tendsto_of_ae_monotone_of_tendsto {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
+    (hu : ∀ᵐ x ∂μ, Monotone (fun n ↦ u n x)) (h : Tendsto u atTop (𝓝 f)) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ u n x) atTop (𝓝 (f x)) := by
+  obtain ⟨s, hs, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp h).exists_seq_tendsto_ae
+  filter_upwards [hu, hlim] with x hx hlimx
+  exact (tendsto_iff_tendsto_subseq_of_monotone hx hs.tendsto_atTop).2 hlimx
+
+/-- **Independence of an exhaustion.** If a continuous monotone map on real `Lᵖ`, for finite `p`,
+sends a sequence bounded above by `1` to a sequence converging almost everywhere to `1`, it does
+the same for any increasing exhaustion whose images are bounded above by `1`.
+No integrability of `1` is needed. -/
+theorem ae_tendsto_one_of_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp ℝ p μ}
+    (hPc : Continuous P) (hPm : Monotone P) {u v : ℕ → Lp ℝ p μ}
+    (hu : ∀ n, ∀ᵐ x ∂μ, u n x ≤ 1)
+    (hv : ∀ᵐ x ∂μ, Monotone (fun n ↦ v n x) ∧
+      Tendsto (fun n ↦ v n x) atTop (𝓝 1))
+    (hPv : ∀ n, ∀ᵐ x ∂μ, P (v n) x ≤ 1)
+    (hPu : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (u n) x) atTop (𝓝 1)) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 1) := by
+  have hvm : Monotone v := fun i j hij ↦ (coeFn_le _ _).1
+    (hv.mono fun x hx ↦ hx.1 hij)
+  have hmono : ∀ᵐ x ∂μ, Monotone (fun n ↦ P (v n) x) := by
+    simp only [Monotone, ae_all_iff]
+    exact fun i j hij ↦ (coeFn_le _ _).2 (hPm (hvm hij))
+  let g : α → ℝ := fun x ↦ ⨆ n, P (v n) x
+  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 (g x)) := by
+    filter_upwards [hmono, ae_all_iff.2 hPv] with x hx hxb
+    exact tendsto_atTop_ciSup hx ⟨1, Set.forall_mem_range.2 hxb⟩
+  have hle : ∀ k, ∀ᵐ x ∂μ, P (u k) x ≤ g x := by
+    intro k
+    have ht := hPc.tendsto (u k) |>.comp
+      (tendsto_inf_of_ae_monotone_tendsto hp (u k) v hv (hu k))
+    obtain ⟨s, hs, hsub⟩ := (tendstoInMeasure_of_tendsto_Lp ht).exists_seq_tendsto_ae
+    have hcomp : ∀ n, P (u k ⊓ v n) ≤ᵐ[μ] P (v n) :=
+      fun n ↦ (coeFn_le _ _).2 (hPm inf_le_right)
+    filter_upwards [hsub, hlim, ae_all_iff.2 hcomp] with x hx hxg hxc
+    exact le_of_tendsto_of_tendsto hx (hxg.comp hs.tendsto_atTop)
+      (.of_forall fun n ↦ hxc (s n))
+  filter_upwards [hlim, hPu, ae_all_iff.2 hle, ae_all_iff.2 hPv] with x hx hxu hxle hxb
+  have hg1 : g x = 1 := le_antisymm (le_of_tendsto' hx hxb) (le_of_tendsto' hxu hxle)
+  rwa [hg1] at hx
+
+end MeasureTheory.Lp
