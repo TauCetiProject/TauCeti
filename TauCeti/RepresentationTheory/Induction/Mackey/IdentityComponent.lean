@@ -102,15 +102,16 @@ theorem indHomMackeyLinearEquiv_indMap_apply (A B : Rep.{u} k H) (f : A ⟶ B)
     (indHomMackeyLinearEquiv A B (indMap H.subtype f) D).hom a =
       B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a) := by
   classical
+  -- `simp` stops at the inverse adjunction on the subgroup indexed by `D.out`.
+  rw [indHomMackeyLinearEquiv_apply, resCoindHomEquiv_symm_hom_apply]
+  rw [hom_comp, IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply]
+  rw [hom_comp, IntertwiningMap.comp_apply, indResHomEquiv_hom_apply, indMap_hom_mk]
   have hdecomp := mackeyDecomposition_hom_hom_apply_mk B D (⟨D.out, hs⟩ : H) 1
     (f.hom a)
   simp only [Subgroup.coe_one, mul_inv_cancel, one_mul] at hdecomp
   calc
     _ = indToCoindAux (res (mackeyToH D.out H H) B) 1
         (B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a)) 1 := by
-      simp only [indHomMackeyLinearEquiv_apply, resCoindHomEquiv_symm_hom_apply, hom_comp,
-        IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply, indResHomEquiv_hom_apply,
-        indMap_hom_mk]
       rw [hdecomp, DirectSum.lof_apply, indCoindIso_hom_hom_apply]
       exact congrFun (indToCoind_mk 1 _) 1
     _ = _ := indToCoindAux_self 1 _
