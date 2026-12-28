@@ -256,7 +256,7 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
     simpa only [v, c, gaugeIntegrand_def] using
       integral_gaugeVelocity_mulVec B
         (fun x : ℝ ↦ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)))
-        (by simpa only [gaugeIntegrand_def] using hgI)
+        (by simpa only [funext (gaugeIntegrand_def B F y)] using hgI)
   have hzero : (∫ x in (0 : ℝ)..w, v x + r x) = 0 := by
     -- Split the defining equation into its kernel-velocity and sampled-derivative summands.
     simpa only [gaugeHorizontalDerivative_def, v, r] using
@@ -325,7 +325,7 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
     simpa only [a, c, g, gaugeIntegrand_def] using
       integral_gaugeAcceleration_mulVec B
         (fun x : ℝ ↦ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)))
-        (by simpa only [g, gaugeIntegrand_def] using hgI)
+        (by simpa only [g, funext (gaugeIntegrand_def B F y)] using hgI)
   have hqIntegral : (∫ x in (0 : ℝ)..w, q x) =
       -(c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x)) := by
     rw [integral_gaugeVelocity_mulVec B _ (hd.intervalIntegrable 0 w), hdIntegral]
