@@ -293,13 +293,14 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerTrajectory (hω : ω.I
   obtain ⟨-, -, ⟨c, hc, hJc⟩, -⟩ :=
     hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt
       (hH.of_le (by norm_num)) (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJper he₁ hemb.injective hnd
-  obtain ⟨_, _, _, _, _, _, hlevels⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer hH₄
+  obtain ⟨_, hδ, _, _, _, _, hlevels⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer hH₄
     hHper hJ₃ hJper he₁ hemb.injective (fun p ↦ injective_mvfderiv_iff.2 (hde p)) hc hJc hnd
   obtain ⟨ε, hε, hmasses⟩ := exists_pos_forall_exists_strictMono_forall_masses hω hH₄ hHper hJ₃
     hJper hJt (exists_smoothAlmostComplexStructure_apply_eq hJ) he₁ hemb.injective
   refine ⟨ε, hε, fun x₀ x₁ u A hu hA ↦ ?_⟩
   have hsm (k : ℕ) := (hu k).contMDiff hω hH hJ
-  obtain ⟨φ, hφ, m, σ, hσ, -, -, γ, Z, v, hγ₀, hγ₁, hγ, hv⟩ := hlevels hsm
+  obtain ⟨φ, hφ, m, σ, hσ, -, -, γ, Z, v, hγ₀, hγ₁, hγ, hv⟩ :=
+    hlevels hδ le_rfl le_rfl hsm
     (fun k ↦ (hu k).apply_add_one) (fun k ↦ (hu k).isComplexLinearMap)
     (fun k ↦ (hu k).integrableOn) hA (contractiblePeriodicSolutions_subset x₀.property)
     (contractiblePeriodicSolutions_subset x₁.property)

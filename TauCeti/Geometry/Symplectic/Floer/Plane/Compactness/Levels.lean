@@ -263,6 +263,7 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
   obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
     hJper he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ :=
@@ -379,6 +380,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realCha
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
       hJper hJ₀ he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hv, hstart⟩ :=
