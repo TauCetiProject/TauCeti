@@ -33,6 +33,8 @@ permutations of products and powers of automorphisms is recorded.
 
 * `RootPairing.Equiv.autCongr`: conjugation by an equivalence, as a group isomorphism
   `P.Aut ≃* Q.Aut`.
+* `RootPairing.equivMap`: the canonical equivalence `P.Equiv (P.map e f g)` to a pushforward along
+  `e : ι ≃ ι₂`, `f : M ≃ₗ[R] M₂` and `g : N ≃ₗ[R] N₂`.
 * `RootPairing.mapDual` and `RootPairing.equivMapDual`: pushforward of `P` along `e : ι ≃ ι₂` and
   `f : M ≃ₗ[R] M₂` onto `M₂` paired with `Module.Dual R M₂` by evaluation, and the canonical
   equivalence `P.Equiv (P.mapDual e f)`.
@@ -44,9 +46,11 @@ permutations of products and powers of automorphisms is recorded.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
-* `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
-  coweight-space equivalences of a composite.
-* `RootPairing.Equiv.weightEquiv_autCongr_apply`,
+* `RootPairing.Equiv.weightEquiv_comp`, `RootPairing.Equiv.coweightEquiv_comp`,
+  `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
+  coweight-space equivalences of a composite and of an inverse.
+* `RootPairing.Equiv.weightEquiv_autCongr`, `RootPairing.Equiv.coweightEquiv_autCongr`,
+  `RootPairing.Equiv.weightEquiv_autCongr_apply`,
   `RootPairing.Equiv.coweightEquiv_autCongr_apply` and
   `RootPairing.Equiv.indexEquiv_autCongr_apply`: the weight-space map, the coweight-space map and
   the index permutation of a conjugated automorphism are the conjugates of the originals.
@@ -56,11 +60,16 @@ permutations of products and powers of automorphisms is recorded.
   transports the actions on weight vectors and on root indices.
 * `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
   conjugation in the automorphism group.
-* `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
-  functorial.
-* `RootPairing.Equiv.indexEquiv_pow`, `RootPairing.Equiv.weightMap_pow` and
-  `RootPairing.Equiv.coweightMap_pow`: the index permutation, the weight map and the coweight map of
-  a power of an automorphism are the powers of those of the automorphism.
+* `RootPairing.Equiv.autCongr_id`, `RootPairing.Equiv.autCongr_symm` and
+  `RootPairing.Equiv.autCongr_comp`: conjugation is functorial and respects inversion.
+* `RootPairing.Hom.indexEquiv_pow`, `RootPairing.Hom.weightMap_pow`,
+  `RootPairing.Hom.coweightMap_pow`, `RootPairing.Equiv.indexEquiv_pow`,
+  `RootPairing.Equiv.indexEquiv_zpow`, `RootPairing.Equiv.weightEquiv_pow`,
+  `RootPairing.Equiv.weightEquiv_zpow`, `RootPairing.Equiv.coweightEquiv_pow`,
+  `RootPairing.Equiv.coweightEquiv_zpow`, `RootPairing.Equiv.weightMap_pow` and
+  `RootPairing.Equiv.coweightMap_pow`: the index permutation, weight map and coweight map of a
+  power of an endomorphism or automorphism are the powers of those of the endomorphism or
+  automorphism.
 * `RootPairing.Hom.weightMap_comp_of_indexEquiv`,
   `RootPairing.Hom.indexEquiv_apply_of_weightMap_comp`,
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_indexEquiv`, and
@@ -69,9 +78,11 @@ permutations of products and powers of automorphisms is recorded.
 * `RootPairing.Equiv.indexEquiv_comm_of_commute` and
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_commute`: an automorphism commuting with `σ`
   intertwines `σ` with itself on root indices and on weights.
-* `RootPairing.Equiv.weightMap_mk'_apply` and `RootPairing.Equiv.indexEquiv_mk'`: the
-  equivalence built by `RootPairing.Equiv.mk'` from a root-preserving linear equivalence has that
-  linear equivalence as its weight-space map and the given bijection as its index map.
+* `RootPairing.Equiv.weightMap_mk'`, `RootPairing.Equiv.weightEquiv_mk'`,
+  `RootPairing.Equiv.coweightMap_mk'`, `RootPairing.Equiv.coweightEquiv_mk'` and
+  `RootPairing.Equiv.indexEquiv_mk'`: the equivalence built by `RootPairing.Equiv.mk'` from a
+  root-preserving linear equivalence has that linear equivalence as its weight-space map, its
+  transposed dual as its coweight-space map, and the given bijection as its index map.
 
 ## References
 
@@ -101,18 +112,12 @@ theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
 
-/-- Inverting an equivalence of root pairings twice gives it back. -/
-@[simp]
-theorem symm_symm (e : P.Equiv Q) :
-    RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
-  ext x <;> simp [LinearEquiv.symm_apply_eq]
-
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/
 @[simp]
 theorem weightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
     weightEquiv (RootPairing.Equiv.comp f e) = e.weightEquiv ≪≫ₗ f.weightEquiv :=
-  LinearEquiv.ext fun _ ↦ rfl
+  LinearEquiv.ext fun _ ↦ by simp
 
 /-- The coweight-space equivalence of a composite is the composite of the coweight-space
 equivalences, in the reverse order. -/
@@ -120,7 +125,26 @@ equivalences, in the reverse order. -/
 theorem coweightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
     RootPairing.Equiv.coweightEquiv (RootPairing.Equiv.comp f e) =
       f.coweightEquiv ≪≫ₗ e.coweightEquiv :=
-  LinearEquiv.ext fun _ ↦ rfl
+  LinearEquiv.ext fun _ ↦ by simp
+
+/-- The weight-space equivalence of an inverse is the inverse of the weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+/-- The coweight-space equivalence of an inverse is the inverse of the coweight-space
+equivalence. -/
+@[simp]
+theorem coweightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+/-- Inverting an equivalence of root pairings twice gives it back. -/
+@[simp]
+theorem symm_symm (e : P.Equiv Q) :
+    RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
+  ext x <;> simp
 
 /-- The inverse of a composite of equivalences is the composite of the inverses, in the reverse
 order. -/
@@ -149,6 +173,7 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
   right_inv h := by ext x <;> simp
   map_mul' g₁ g₂ := by ext x <;> simp
 
+/-- Applying `e.autCongr` to `g` yields the composite `e ∘ g ∘ e⁻¹`. -/
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
@@ -162,18 +187,41 @@ automorphism group. -/
 theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
   rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp, inv_eq_symm]
 
+/-- Applying the inverse of `e.autCongr` to `h` yields `e⁻¹ ∘ h ∘ e`. -/
 theorem autCongr_symm_apply (e : P.Equiv Q) (h : Aut Q) :
     e.autCongr.symm h = .comp (.symm P Q e) (.comp h e) :=
   (rfl)
+
+/-- The inverse of conjugation by `e` is conjugation by `e⁻¹`. -/
+@[simp]
+theorem autCongr_symm (e : P.Equiv Q) :
+    e.autCongr.symm = (RootPairing.Equiv.symm P Q e).autCongr :=
+  MulEquiv.ext fun h ↦ by simp [autCongr_symm_apply, autCongr_apply]
+
+/-- The weight-space equivalence of a conjugated automorphism is the conjugate of its
+weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_autCongr (e : P.Equiv Q) (g : Aut P) :
+    weightEquiv (e.autCongr g) = e.weightEquiv.symm ≪≫ₗ g.weightEquiv ≪≫ₗ e.weightEquiv := by
+  simp [autCongr_apply]
 
 /-- The weight-space map of a conjugated automorphism is the conjugated weight-space map.
 
 Not a `simp` lemma: `RootPairing.Equiv.weightEquiv_apply` rewrites the left-hand side to the
 underlying `weightMap`, so the statement is not in `simp`-normal form. The intended interface is
-`RootPairing.Equiv.autCongr_smul`, which is stated for the weight-space action. -/
+`RootPairing.Equiv.weightEquiv_autCongr` or `RootPairing.Equiv.autCongr_smul`. -/
 theorem weightEquiv_autCongr_apply (e : P.Equiv Q) (g : Aut P) (x : M₂) :
-    weightEquiv (e.autCongr g) x = e.weightEquiv (g.weightEquiv (e.weightEquiv.symm x)) :=
-  (rfl)
+    weightEquiv (e.autCongr g) x = e.weightEquiv (g.weightEquiv (e.weightEquiv.symm x)) := by
+  rw [weightEquiv_autCongr, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+
+/-- The coweight-space equivalence of a conjugated automorphism is the conjugate of its
+coweight-space equivalence, in the reverse order since `coweightEquiv` is contravariant. -/
+@[simp]
+theorem coweightEquiv_autCongr (e : P.Equiv Q) (g : Aut P) :
+    RootPairing.Equiv.coweightEquiv (e.autCongr g) =
+      e.coweightEquiv ≪≫ₗ g.coweightEquiv ≪≫ₗ e.coweightEquiv.symm := by
+  rw [autCongr_apply, coweightEquiv_comp, coweightEquiv_comp, coweightEquiv_symm,
+    ← LinearEquiv.trans_assoc]
 
 /-- The coweight-space map of a conjugated automorphism is the conjugated coweight-space map. Note
 that `RootPairing.Equiv.coweightEquiv` is contravariant, so the conjugation runs the other way
@@ -185,14 +233,14 @@ Not a `simp` lemma, for the same reason as
 the left-hand side to the underlying `coweightMap`. -/
 theorem coweightEquiv_autCongr_apply (e : P.Equiv Q) (g : Aut P) (y : N₂) :
     RootPairing.Equiv.coweightEquiv (e.autCongr g) y =
-      e.coweightEquiv.symm (g.coweightEquiv (e.coweightEquiv y)) :=
-  (rfl)
+      e.coweightEquiv.symm (g.coweightEquiv (e.coweightEquiv y)) := by
+  rw [coweightEquiv_autCongr, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
 
 /-- The index permutation of a conjugated automorphism is the conjugated index permutation. -/
 @[simp]
 theorem indexEquiv_autCongr_apply (e : P.Equiv Q) (g : Aut P) (i : ι₂) :
-    (e.autCongr g).indexEquiv i = e.indexEquiv (g.indexEquiv (e.indexEquiv.symm i)) :=
-  (rfl)
+    (e.autCongr g).indexEquiv i = e.indexEquiv (g.indexEquiv (e.indexEquiv.symm i)) := by
+  simp [autCongr_apply]
 
 /-- Conjugation transports the action on weight vectors along `e.weightEquiv`.
 
@@ -200,6 +248,7 @@ Not a `simp` lemma: `RootPairing.Equiv.weightEquiv_apply` rewrites `e.weightEqui
 left-hand side to `(↑e).weightMap x`, so the statement is not in `simp`-normal form. -/
 theorem autCongr_smul (e : P.Equiv Q) (g : Aut P) (x : M) :
     e.autCongr g • e.weightEquiv x = e.weightEquiv (g • x) := by
+  -- Mathlib defines `DistribMulAction P.Aut M` by `w • v := weightHom P w v = w.weightEquiv v`.
   have h : e.autCongr g • e.weightEquiv x = weightEquiv (e.autCongr g) (e.weightEquiv x) := (rfl)
   have h' : g • x = g.weightEquiv x := (rfl)
   rw [h, h', RootPairing.Equiv.weightEquiv_autCongr_apply, LinearEquiv.symm_apply_apply]
@@ -218,10 +267,10 @@ theorem autCongr_id :
   MulEquiv.ext fun g ↦ by
     -- `RootPairing.Equiv.symm P P` and `RootPairing.Equiv.id P` are the inversion and the unit of
     -- the group `RootPairing.Equiv P P`, so the inverse of the identity is `inv_one`.
-    have h : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P := inv_one
+    have h : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P :=
+      inv_one
     rw [RootPairing.Equiv.autCongr_apply, h,
-      RootPairing.Equiv.id_comp, RootPairing.Equiv.comp_id]
-    rfl
+      RootPairing.Equiv.id_comp, RootPairing.Equiv.comp_id, MulEquiv.refl_apply]
 
 /-- Conjugation by a composite is the composite of the conjugations. -/
 @[simp]
@@ -235,38 +284,40 @@ end Conjugation
 
 section Intertwine
 
-/-- When the roots of `P` span, a homomorphism intertwining `σ` and `τ` on root indices intertwines
-their weight-space endomorphisms on all of `M`. -/
-theorem _root_.RootPairing.Hom.weightMap_comp_of_indexEquiv [P.IsRootSystem] (f : P.Hom Q)
-    {σ : Aut P} {τ : Aut Q}
+/-- When the roots of `P` span, a homomorphism intertwining endomorphisms `σ` and `τ` on root
+indices intertwines their weight-space endomorphisms on all of `M`. -/
+theorem _root_.RootPairing.Hom.weightMap_comp_of_indexEquiv
+    (hspan : Submodule.span R (Set.range P.root) = ⊤) (f : P.Hom Q)
+    {σ : End P} {τ : End Q}
     (h : ∀ j, f.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (f.indexEquiv j)) :
     f.weightMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ f.weightMap := by
-  refine LinearMap.ext_on_range (IsRootSystem.span_root_eq_top (P := P)) fun j ↦ ?_
-  simp only [LinearMap.comp_apply, Hom.root_weightMap_apply P P j σ.toHom,
-    Hom.root_weightMap_apply P Q _ f, Hom.root_weightMap_apply Q Q _ τ.toHom, h j]
+  refine LinearMap.ext_on_range hspan fun j ↦ ?_
+  simp only [LinearMap.comp_apply, Hom.root_weightMap_apply P P j σ,
+    Hom.root_weightMap_apply P Q _ f, Hom.root_weightMap_apply Q Q _ τ, h j]
 
 /-- A homomorphism intertwining the weight-space endomorphisms of `σ` and `τ` intertwines their
 index permutations. No spanning assumption is needed. -/
-theorem _root_.RootPairing.Hom.indexEquiv_apply_of_weightMap_comp (f : P.Hom Q) {σ : Aut P}
-    {τ : Aut Q} (hw : f.weightMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ f.weightMap) (j : ι) :
+theorem _root_.RootPairing.Hom.indexEquiv_apply_of_weightMap_comp (f : P.Hom Q) {σ : End P}
+    {τ : End Q} (hw : f.weightMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ f.weightMap) (j : ι) :
     f.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (f.indexEquiv j) := by
   apply Q.root.injective
-  simpa only [LinearMap.comp_apply, Hom.root_weightMap_apply P P j σ.toHom,
-    Hom.root_weightMap_apply P Q _ f, Hom.root_weightMap_apply Q Q _ τ.toHom] using
+  simpa only [LinearMap.comp_apply, Hom.root_weightMap_apply P P j σ,
+    Hom.root_weightMap_apply P Q _ f, Hom.root_weightMap_apply Q Q _ τ] using
     LinearMap.congr_fun hw (P.root j)
 
-/-- When the roots of `P` span, an equivalence intertwining `σ` and `τ` on root indices intertwines
-their weight-space endomorphisms along `e.weightEquiv`. -/
-theorem weightEquiv_comp_weightMap_of_indexEquiv [P.IsRootSystem] (e : P.Equiv Q)
-    {σ : Aut P} {τ : Aut Q}
+/-- When the roots of `P` span, an equivalence intertwining endomorphisms `σ` and `τ` on root
+indices intertwines their weight-space endomorphisms along `e.weightEquiv`. -/
+theorem weightEquiv_comp_weightMap_of_indexEquiv
+    (hspan : Submodule.span R (Set.range P.root) = ⊤) (e : P.Equiv Q)
+    {σ : End P} {τ : End Q}
     (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j)) :
     e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap :=
   (LinearMap.ext e.weightEquiv_apply : e.weightEquiv.toLinearMap = e.toHom.weightMap) ▸
-    e.toHom.weightMap_comp_of_indexEquiv h
+    e.toHom.weightMap_comp_of_indexEquiv hspan h
 
 /-- An equivalence intertwining the weight-space endomorphisms of `σ` and `τ` along `e.weightEquiv`
 intertwines their index permutations. No spanning assumption is needed. -/
-theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : Aut P} {τ : Aut Q}
+theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : End P} {τ : End Q}
     (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap)
     (j : ι) : e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j) :=
   e.toHom.indexEquiv_apply_of_weightMap_comp
@@ -274,8 +325,8 @@ theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : Aut
 
 /-- An automorphism commuting with `σ` commutes with it on root indices. -/
 theorem indexEquiv_comm_of_commute {g σ : Aut P} (h : Commute g σ) (j : ι) :
-    g.indexEquiv (σ.indexEquiv j) = σ.indexEquiv (g.indexEquiv j) :=
-  congrArg (fun k : Aut P ↦ k.indexEquiv j) h.eq
+    g.indexEquiv (σ.indexEquiv j) = σ.indexEquiv (g.indexEquiv j) := by
+  simpa [mul_eq_comp] using congrArg (fun k : Aut P ↦ k.indexEquiv j) h.eq
 
 /-- An automorphism commuting with `σ` intertwines the weight-space endomorphism of `σ` with
 itself. -/
@@ -288,40 +339,102 @@ end Intertwine
 
 section Pow
 
+/-- The index permutation of a power of an endomorphism is the power of its index permutation. -/
+@[simp]
+theorem _root_.RootPairing.Hom.indexEquiv_pow (σ : End P) (n : ℕ) :
+    (σ ^ n).indexEquiv = σ.indexEquiv ^ n :=
+  map_pow (Hom.indexHom P) σ n
+
+/-- The weight map of a power of an endomorphism is the power of its weight map. -/
+@[simp]
+theorem _root_.RootPairing.Hom.weightMap_pow (σ : End P) (n : ℕ) :
+    (σ ^ n).weightMap = σ.weightMap ^ n :=
+  map_pow (Hom.weightHom P) σ n
+
+/-- The coweight map of a power of an endomorphism is the power of its coweight map. -/
+@[simp]
+theorem _root_.RootPairing.Hom.coweightMap_pow (σ : End P) (n : ℕ) :
+    (σ ^ n).coweightMap = σ.coweightMap ^ n := by
+  simpa [Hom.coweightHom, MulOpposite.op_pow] using
+    congrArg MulOpposite.unop (map_pow (Hom.coweightHom P) σ n)
+
+/-- Taking the underlying endomorphism commutes with natural powers.
+
+Not a `simp` lemma: it would rewrite the left-hand sides of `RootPairing.Equiv.weightMap_pow` and
+`RootPairing.Equiv.coweightMap_pow`. -/
+theorem toHom_pow (σ : Aut P) (n : ℕ) : (σ ^ n).toHom = σ.toHom ^ n :=
+  map_pow ((Units.coeHom (End P)).comp (toEndUnit P).toMonoidHom) σ n
+
 /-- The index permutation of a power of an automorphism is the power of its index permutation. -/
 @[simp]
 theorem indexEquiv_pow (σ : Aut P) (n : ℕ) : (σ ^ n).indexEquiv = σ.indexEquiv ^ n := by
   rw [← indexHom_apply, map_pow, indexHom_apply]
 
+/-- The index permutation of an integer power of an automorphism is the integer power of its index
+permutation. -/
+@[simp]
+theorem indexEquiv_zpow (σ : Aut P) (n : ℤ) : (σ ^ n).indexEquiv = σ.indexEquiv ^ n := by
+  rw [← indexHom_apply, map_zpow, indexHom_apply]
+
+/-- The weight-space equivalence of a power of an automorphism is the power of its weight-space
+equivalence. -/
+@[simp]
+theorem weightEquiv_pow (σ : Aut P) (n : ℕ) : (σ ^ n).weightEquiv = σ.weightEquiv ^ n := by
+  rw [← weightHom_apply, map_pow, weightHom_apply]
+
+/-- The weight-space equivalence of an integer power of an automorphism is the integer power of
+its weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_zpow (σ : Aut P) (n : ℤ) : (σ ^ n).weightEquiv = σ.weightEquiv ^ n := by
+  rw [← weightHom_apply, map_zpow, weightHom_apply]
+
+/-- The coweight-space equivalence of a power of an automorphism is the power of its
+coweight-space equivalence. -/
+@[simp]
+theorem coweightEquiv_pow (σ : Aut P) (n : ℕ) : (σ ^ n).coweightEquiv = σ.coweightEquiv ^ n := by
+  rw [← coweightHom_op, map_pow, MulOpposite.unop_pow, coweightHom_op]
+
+/-- The coweight-space equivalence of an integer power of an automorphism is the integer power of
+its coweight-space equivalence. -/
+@[simp]
+theorem coweightEquiv_zpow (σ : Aut P) (n : ℤ) : (σ ^ n).coweightEquiv = σ.coweightEquiv ^ n := by
+  rw [← coweightHom_op, map_zpow, MulOpposite.unop_zpow, coweightHom_op]
+
 /-- The weight map of a product of automorphisms is the composite of their weight maps.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
+theorem weightMap_mul (σ τ : Aut P) :
+    (σ * τ).toHom.weightMap = σ.toHom.weightMap ∘ₗ τ.toHom.weightMap := by
+  ext x
+  simp only [mul_eq_comp, toHom_comp, Hom.comp_weightMap_apply, LinearMap.comp_apply]
+
+/-- The weight map of a product of automorphisms applied to a weight vector is the iterated
+application of their weight maps.
 
 Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
 theorem weightMap_mul_apply (σ τ : Aut P) (x : M) :
     (σ * τ).toHom.weightMap x = σ.toHom.weightMap (τ.toHom.weightMap x) := by
-  simp only [mul_eq_comp, toHom_comp, Hom.comp_weightMap_apply]
+  rw [weightMap_mul, LinearMap.comp_apply]
 
 /-- The weight map of a power of an automorphism is the power of its weight map. -/
 @[simp]
 theorem weightMap_pow (σ : Aut P) (n : ℕ) : (σ ^ n).toHom.weightMap = σ.toHom.weightMap ^ n := by
-  induction n with
-  | zero => simp only [pow_zero, toHom_one, Hom.weightMap_one, Module.End.one_eq_id]
-  | succ n ih => ext x; rw [pow_succ, weightMap_mul_apply, ih, pow_succ, mul_apply_eq_comp]
+  rw [toHom_pow, Hom.weightMap_pow]
 
 /-- The coweight map of a product of automorphisms is the composite of their coweight maps in the
 opposite order.
 
 Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
 theorem coweightMap_mul (σ τ : Aut P) :
-    (σ * τ).toHom.coweightMap = τ.toHom.coweightMap ∘ₗ σ.toHom.coweightMap :=
-  Hom.coweightMap_mul P σ.toHom τ.toHom
+    (σ * τ).toHom.coweightMap = τ.toHom.coweightMap ∘ₗ σ.toHom.coweightMap := by
+  ext x
+  simp only [mul_eq_comp, toHom_comp, Hom.comp_coweightMap_apply, LinearMap.comp_apply]
 
 /-- The coweight map of a power of an automorphism is the power of its coweight map. -/
 @[simp]
 theorem coweightMap_pow (σ : Aut P) (n : ℕ) :
     (σ ^ n).toHom.coweightMap = σ.toHom.coweightMap ^ n := by
-  induction n with
-  | zero => simp only [pow_zero, toHom_one, Hom.coweightMap_one, Module.End.one_eq_id]
-  | succ n ih => rw [pow_succ, coweightMap_mul, ih, pow_succ', Module.End.mul_eq_comp]
+  rw [toHom_pow, Hom.coweightMap_pow]
 
 end Pow
 
@@ -330,23 +443,82 @@ section Mk'
 variable [IsDomain R] [CharZero R] [Finite ι₂] [P.IsRootSystem] [Q.IsRootSystem]
   (f : M ≃ₗ[R] M₂) (e : ι ≃ ι₂) (hf : ∀ i, f (P.root i) = Q.root (e i))
 
-/-- The equivalence built by `RootPairing.Equiv.mk'` acts on weights by the given linear
+/-- The weight map built by `RootPairing.Equiv.mk'` is the given linear equivalence. -/
+@[simp]
+theorem weightMap_mk' : (mk' P Q f e hf).weightMap = f.toLinearMap :=
+  (rfl)
+
+/-- The weight-space equivalence built by `RootPairing.Equiv.mk'` is the given linear
 equivalence. -/
 @[simp]
-theorem weightMap_mk'_apply (x : M) : (mk' P Q f e hf).weightMap x = f x :=
-  rfl
+theorem weightEquiv_mk' : (mk' P Q f e hf).weightEquiv = f :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+/-- The coweight map built by `RootPairing.Equiv.mk'` is the transposed dual of the given linear
+equivalence. -/
+@[simp]
+theorem coweightMap_mk' : (mk' P Q f e hf).coweightMap =
+    (Q.flip.toPerfPair.trans (f.dualMap.trans P.flip.toPerfPair.symm)).toLinearMap :=
+  (rfl)
+
+/-- The coweight-space equivalence built by `RootPairing.Equiv.mk'` is the transposed dual of the
+given linear equivalence. -/
+@[simp]
+theorem coweightEquiv_mk' : (mk' P Q f e hf).coweightEquiv =
+    Q.flip.toPerfPair.trans (f.dualMap.trans P.flip.toPerfPair.symm) :=
+  LinearEquiv.ext fun _ ↦ by simp
 
 /-- The equivalence built by `RootPairing.Equiv.mk'` acts on root indices by the given
 bijection. -/
 @[simp]
 theorem indexEquiv_mk' : (mk' P Q f e hf).indexEquiv = e :=
-  rfl
+  (rfl)
 
 end Mk'
 
 end RootPairing.Equiv
 
 namespace RootPairing
+
+section Map
+
+variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂) (g : N ≃ₗ[R] N₂)
+
+/-- The canonical equivalence of root pairings from `P` to its pushforward `P.map e f g`. -/
+noncomputable def equivMap : P.Equiv (P.map e f g) where
+  weightMap := f.toLinearMap
+  coweightMap := g.symm.toLinearMap
+  indexEquiv := e
+  weight_coweight_transpose := by ext y x; simp [RootPairing.map]
+  root_weightMap := by ext i; simp [RootPairing.map]
+  coroot_coweightMap := by ext i; simp [RootPairing.map]
+  bijective_weightMap := f.bijective
+  bijective_coweightMap := g.symm.bijective
+
+@[simp]
+theorem equivMap_weightMap : (P.equivMap e f g).weightMap = f.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem equivMap_weightEquiv : (P.equivMap e f g).weightEquiv = f :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem equivMap_coweightMap : (P.equivMap e f g).coweightMap = g.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem equivMap_coweightEquiv : (P.equivMap e f g).coweightEquiv = g.symm :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem equivMap_indexEquiv : (P.equivMap e f g).indexEquiv = e :=
+  (rfl)
+
+end Map
+
 section MapDual
 
 variable {ι ι₂ R M N M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
@@ -361,36 +533,52 @@ noncomputable def mapDual : RootPairing ι₂ R M₂ (Module.Dual R M₂) :=
 instance [P.IsRootSystem] : (P.mapDual e f).IsRootSystem :=
   inferInstanceAs (P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)).IsRootSystem
 
-@[simp] theorem mapDual_toLinearMap : (P.mapDual e f).toLinearMap = Module.Dual.eval R M₂ := by
+@[simp]
+theorem mapDual_toLinearMap : (P.mapDual e f).toLinearMap = Module.Dual.eval R M₂ := by
   ext x φ; simp [mapDual, RootPairing.map]
+
 theorem mapDual_toLinearMap_apply (x : M₂) (φ : Module.Dual R M₂) :
     (P.mapDual e f).toLinearMap x φ = φ x := by simp
-@[simp] theorem mapDual_root_apply (i : ι₂) :
-    (P.mapDual e f).root i = f (P.root (e.symm i)) := by rfl
-@[simp] theorem mapDual_coroot (i : ι₂) :
+
+@[simp]
+theorem mapDual_root_apply (i : ι₂) :
+    (P.mapDual e f).root i = f (P.root (e.symm i)) :=
+  (rfl)
+
+@[simp]
+theorem mapDual_coroot (i : ι₂) :
     (P.mapDual e f).coroot i = (P.coroot' (e.symm i)).comp f.symm.toLinearMap := by
   ext x; simp [mapDual, RootPairing.map, coroot']
+
 theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
     (P.mapDual e f).coroot i x = P.coroot' (e.symm i) (f.symm x) := by simp
 
 /-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
-noncomputable def equivMapDual : P.Equiv (P.mapDual e f) where
-  weightMap := f.toLinearMap
-  coweightMap := (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap
-  indexEquiv := e
-  weight_coweight_transpose := by ext φ x; simp
-  root_weightMap := by ext i; simp
-  coroot_coweightMap := by
-    ext i; exact P.flip.toPerfPair.injective (LinearMap.ext fun y ↦ by simp [coroot'])
-  bijective_weightMap := f.bijective
-  bijective_coweightMap := (P.flip.toPerfPair.trans f.symm.dualMap).symm.bijective
+noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=
+  P.equivMap e f (P.flip.toPerfPair.trans f.symm.dualMap)
 
-@[simp] theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap := by rfl
-@[simp] theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
-  LinearEquiv.ext fun _ ↦ rfl
-@[simp] theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
-    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap := by rfl
-@[simp] theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e := by rfl
+@[simp]
+theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap :=
+  P.equivMap_weightMap e f _
+
+@[simp]
+theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
+  P.equivMap_weightEquiv e f _
+
+@[simp]
+theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
+    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap :=
+  P.equivMap_coweightMap e f _
+
+@[simp]
+theorem equivMapDual_coweightEquiv : (P.equivMapDual e f).coweightEquiv =
+    (P.flip.toPerfPair.trans f.symm.dualMap).symm :=
+  P.equivMap_coweightEquiv e f _
+
+@[simp]
+theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e :=
+  P.equivMap_indexEquiv e f _
 
 end MapDual
+
 end RootPairing
