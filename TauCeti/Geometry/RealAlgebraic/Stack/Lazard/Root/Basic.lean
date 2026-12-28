@@ -208,6 +208,11 @@ theorem rootOrderEmb_def (k : ι) :
 theorem range_rootOrderEmb (k : ι) : Set.range (D.rootOrderEmb k) = D.rootIndices k :=
   D.splitDelineation.range_rootOrderEmb k
 
+/-- Every enumerated root position of the `k`-th member belongs to `D.rootIndices k`. -/
+theorem rootOrderEmb_mem_rootIndices (k : ι) (b : Fin #(D.rootIndices k)) :
+    D.rootOrderEmb k b ∈ D.rootIndices k :=
+  D.splitDelineation.rootOrderEmb_mem_rootIndices k b
+
 /-- The `k`-th member has positive multiplicity at each of its enumerated root positions. -/
 @[simp]
 theorem multiplicity_rootOrderEmb_pos (k : ι) (b : Fin #(D.rootIndices k)) :
@@ -378,31 +383,24 @@ theorem image_cylinder_sectorSet_last_eq_setOf_lt {k : ι} {a : Fin #(D.rootIndi
 
 /-! ### The cell of a point -/
 
-/-- The points with given root data for the Lazard fibres are those with the same root data for
-their split parts. -/
-private theorem rootDataSet_lazardFiber_eq (w : S × ℝ) :
-    rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w =
-      rootDataSet (fun k (x : S) ↦
-        (((F k).lazardFiber x.val).roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod) w := by
-  ext z
-  simp only [mem_rootDataSet, Polynomial.roots_multiset_prod_X_sub_C]
-
 /-- The root data set of a point of section `i` is section `i`. -/
 theorem rootDataSet_eq_sectionSet {i : Fin D.count} {w : S × ℝ} (hw : w ∈ sectionSet D.root i) :
-    rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectionSet D.root i :=
-  (rootDataSet_lazardFiber_eq w).trans (D.splitDelineation.rootDataSet_eq_sectionSet hw)
+    rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectionSet D.root i := by
+  rw [← rootDataSet_multiset_prod_X_sub_C]
+  exact D.splitDelineation.rootDataSet_eq_sectionSet hw
 
 /-- The root data set of a point of sector `j` is sector `j`. -/
 theorem rootDataSet_eq_sectorSet {j : Fin (D.count + 1)} {w : S × ℝ}
     (hw : w ∈ sectorSet D.root j) :
-    rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectorSet D.root j :=
-  (rootDataSet_lazardFiber_eq w).trans (D.splitDelineation.rootDataSet_eq_sectorSet hw)
+    rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectorSet D.root j := by
+  rw [← rootDataSet_multiset_prod_X_sub_C]
+  exact D.splitDelineation.rootDataSet_eq_sectorSet hw
 
 /-- The root data set of every point is a section or a sector of the stack. -/
 theorem exists_rootDataSet_eq (w : S × ℝ) :
     (∃ i, rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectionSet D.root i) ∨
       ∃ j, rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = sectorSet D.root j := by
-  rw [rootDataSet_lazardFiber_eq]
+  rw [← rootDataSet_multiset_prod_X_sub_C]
   exact D.splitDelineation.exists_rootDataSet_eq w
 
 /-- The root data set of a point, placed in `ℝ^(n + 1)` by `TauCeti.cylinder`, is a cell of the
@@ -410,7 +408,7 @@ stack. -/
 theorem image_cylinder_rootDataSet_mem_stackCells (w : S × ℝ) :
     cylinder S '' rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w ∈
       stackCells S D.root := by
-  rw [rootDataSet_lazardFiber_eq]
+  rw [← rootDataSet_multiset_prod_X_sub_C]
   exact D.splitDelineation.image_cylinder_rootDataSet_mem_stackCells w
 
 /-- **The section of a point.** If `w.2` is a root of the Lazard fibre of `F k` over `w.1` with
@@ -425,7 +423,7 @@ theorem rootDataSet_eq_setOf_snd_eq {k : ι} {w : S × ℝ} {a : ℕ}
         z.2 = ((F k).lazardFiber z.1.val).roots.toFinset.orderEmbOfFin
           (D.card_roots_toFinset k z.1) ⟨a, h⟩} := by
   have h := D.splitDelineation.rootDataSet_eq_setOf_snd_eq (k := k) (w := w) (a := a)
-  simp only [Polynomial.roots_multiset_prod_X_sub_C, ← rootDataSet_lazardFiber_eq] at h
+  simp only [Polynomial.roots_multiset_prod_X_sub_C, rootDataSet_multiset_prod_X_sub_C] at h
   exact h ht ha
 
 /-- **The bounded sector of a point.** Suppose `w.2` is not a root of the Lazard fibre of any member
@@ -451,7 +449,7 @@ theorem rootDataSet_eq_setOf_lt_lt {k₁ k₂ : ι} {w : S × ℝ} {t₁ t₂ : 
           (D.card_roots_toFinset k₂ z.1) ⟨a₂, h₂⟩} := by
   have h := D.splitDelineation.rootDataSet_eq_setOf_lt_lt (k₁ := k₁) (k₂ := k₂) (w := w)
     (t₁ := t₁) (t₂ := t₂) (a₁ := a₁) (a₂ := a₂)
-  simp only [Polynomial.roots_multiset_prod_X_sub_C, ← rootDataSet_lazardFiber_eq] at h
+  simp only [Polynomial.roots_multiset_prod_X_sub_C, rootDataSet_multiset_prod_X_sub_C] at h
   exact h hnot hlo ht₁ ha₁ hhi ht₂ ha₂
 
 /-- **The bottom sector of a point.** If all roots over `w.1` of the Lazard fibres of the members
@@ -470,7 +468,7 @@ theorem rootDataSet_eq_setOf_snd_lt {k₂ : ι} {w : S × ℝ} {t₂ : ℝ} {a�
           (D.card_roots_toFinset k₂ z.1) ⟨a₂, h₂⟩} := by
   have h := D.splitDelineation.rootDataSet_eq_setOf_snd_lt (k₂ := k₂) (w := w) (t₂ := t₂)
     (a₂ := a₂)
-  simp only [Polynomial.roots_multiset_prod_X_sub_C, ← rootDataSet_lazardFiber_eq] at h
+  simp only [Polynomial.roots_multiset_prod_X_sub_C, rootDataSet_multiset_prod_X_sub_C] at h
   exact h hlo hhi ht₂ ha₂
 
 /-- **The top sector of a point.** If all roots over `w.1` of the Lazard fibres of the members lie
@@ -489,7 +487,7 @@ theorem rootDataSet_eq_setOf_lt_snd {k₁ : ι} {w : S × ℝ} {t₁ : ℝ} {a�
           (D.card_roots_toFinset k₁ z.1) ⟨a₁, h₁⟩ < z.2} := by
   have h := D.splitDelineation.rootDataSet_eq_setOf_lt_snd (k₁ := k₁) (w := w) (t₁ := t₁)
     (a₁ := a₁)
-  simp only [Polynomial.roots_multiset_prod_X_sub_C, ← rootDataSet_lazardFiber_eq] at h
+  simp only [Polynomial.roots_multiset_prod_X_sub_C, rootDataSet_multiset_prod_X_sub_C] at h
   exact h hhi hlo ht₁ ha₁
 
 include D in
@@ -499,7 +497,7 @@ of `S × ℝ`. -/
 theorem rootDataSet_eq_univ {w : S × ℝ}
     (h : ∀ k, ((F k).lazardFiber w.1.val).roots.toFinset = ∅) :
     rootDataSet (fun k (x : S) ↦ (F k).lazardFiber x.val) w = Set.univ := by
-  rw [rootDataSet_lazardFiber_eq]
+  rw [← rootDataSet_multiset_prod_X_sub_C]
   exact D.splitDelineation.rootDataSet_eq_univ fun k ↦ by
     rw [Polynomial.roots_multiset_prod_X_sub_C, h k]
 
