@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 
 /-!
 # The coadjoint nilpotent cone
@@ -338,13 +339,13 @@ theorem coadjointNilpotentConeIdeal_le_ker_lift_iff_of_isCocomm {A : Type*} [Com
     have hp₀ : SymmetricAlgebra.algebraMapInv p = 0 := RingHom.mem_ker.mp hp
     rw [RingHom.mem_ker, RingHom.coe_coe, h0, AlgHom.comp_apply, hp₀, map_zero]
 
-variable (k : Type u) [Field k] in
+variable (R) in
 /-- **The coadjoint nilpotent cone of the trivial group is a point.** For the trivial group
-`Spec k`, the ideal of the coadjoint nilpotent cone is the augmentation ideal. -/
+`Spec R`, the ideal of the coadjoint nilpotent cone is the augmentation ideal. -/
 theorem coadjointNilpotentConeIdeal_self_eq_ker_algebraMapInv :
-    coadjointNilpotentConeIdeal k k = RingHom.ker ((SymmetricAlgebra.algebraMapInv :
-      SymmetricAlgebra k (Module.Dual k (Bialgebra.CotangentSpace k k)) →ₐ[k] k) : _ →+* k) :=
-  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm k k
+    coadjointNilpotentConeIdeal R R = RingHom.ker ((SymmetricAlgebra.algebraMapInv :
+      SymmetricAlgebra R (Module.Dual R (Bialgebra.CotangentSpace R R)) →ₐ[R] R) : _ →+* R) :=
+  coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm R R
 
 end Cocomm
 
