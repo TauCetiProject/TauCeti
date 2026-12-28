@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -19,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.EventuallyEq
 import TauCeti.Probability.Independence.Filtration
 
 /-!
@@ -43,8 +45,10 @@ For a function `f` square integrable on `(0,T]`, the integral is centered Gaussi
 variance `∫₀ᵀ f²` (`hasLaw_wienerIntegral_toLp`), so `E[exp (q ∫₀ᵀ f dB)] = exp (q² ∫₀ᵀ f² / 2)`
 (`integral_exp_mul_wienerIntegral_toLp`), and the increment of the integrals of `f`
 from horizon `s` to horizon `T` has variance `∫ₛᵀ f²`. A Wiener integral is almost everywhere
-measurable for every sigma-algebra making the Brownian values up to the horizon measurable.
-Such an increment is almost everywhere measurable for the Brownian increments after `s`;
+measurable for every sigma-algebra making the Brownian values up to the horizon measurable; it is
+almost everywhere equal to a measurable function of the path up to the horizon
+(`exists_measurable_wienerIntegral_ae_eq`). The increment of the integrals from `s` to `T` is
+almost everywhere measurable for the Brownian increments after `s`;
 hence, for a Brownian motion relative to a filtration, it is independent of the past at `s`
 (`TauCeti.Probability.IsFilteredPreBrownianReal.indep_wienerIntegral_sub`). These are the
 facts needed to treat `t ↦ ∫₀ᵗ f dB` as a process with independent Gaussian increments.
@@ -384,6 +388,22 @@ theorem aestronglyMeasurable_wienerIntegral (hB : IsPreBrownianReal B P)
   simp only [LinearIsometry.coe_toContinuousLinearMap, wienerIntegral_indicatorConstLp_Iic,
     one_smul]
   exact (hBm _ (min_le_right t T)).congr (hB.coeFn_toL2 _).symm
+
+/-- A deterministic Wiener integral on `(0, T]` is almost everywhere equal to a measurable function
+of the path of `B` on `[0, T]`. The random path itself need not be almost everywhere measurable. -/
+theorem exists_measurable_wienerIntegral_ae_eq (hB : IsPreBrownianReal B P) {T : ℝ≥0}
+    (f : Lp ℝ 2 (timeMeasure T)) :
+    ∃ g : (Iic T → ℝ) → ℝ, Measurable g ∧
+      hB.wienerIntegral T f =ᵐ[P] fun ω ↦ g fun t : Iic T ↦ B t ω := by
+  -- Choose a measurable version of each value; the path `X` of these versions is measurable.
+  let X (ω : Ω) (t : Iic T) : ℝ := (hB.aemeasurable t).mk (B t) ω
+  have hX : Measurable X := measurable_pi_iff.2 fun t ↦ (hB.aemeasurable t).measurable_mk
+  have hBX (t : Iic T) : B t =ᵐ[P] fun ω ↦ X ω t := (hB.aemeasurable t).ae_eq_mk
+  obtain ⟨g', hg', hfg⟩ := hB.aestronglyMeasurable_wienerIntegral hX.comap_le
+    (fun t ht ↦ ⟨_, ((measurable_pi_apply (⟨t, ht⟩ : Iic T)).comp
+      (comap_measurable X)).stronglyMeasurable, hBX ⟨t, ht⟩⟩) f
+  obtain ⟨g, hg, rfl⟩ := hg'.measurable.exists_eq_measurable_comp
+  exact ⟨g, hg, hfg.trans (hg.comp_eventuallyEq_of_forall fun t ↦ (hBX t).symm)⟩
 
 /-- **Future measurability of Wiener increments.** Let `s ≤ T`, and let `g` agree with `f`
 on `(0,s]`. Then the Wiener integral of `f` on `(0,T]` minus that of `g` on `(0,s]` is almost

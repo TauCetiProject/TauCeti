@@ -81,14 +81,9 @@ private theorem toUnitsContinuous_apply
 /-- The inclusion into the discrete group of units is a topological embedding. -/
 private theorem toUnitsEmbedding :
     IsEmbedding (toUnitsContinuous (k := k) (L := L) (n := n)) :=
-  ⟨isInducing_iff_nhds.mpr fun x ↦ by
-    rw [nhds_discrete, nhds_discrete, Filter.comap_pure]
-    rw [← Filter.principal_singleton]
-    congr 1
-    ext y
-    -- Membership in the two singleton sets is equality before and after applying `toUnits`.
-    exact (show y = x ↔ toUnits y = toUnits x from toUnits_injective.eq_iff.symm),
-    toUnits_injective⟩
+  (IsClosedEmbedding.of_continuous_injective_isClosedMap
+    (f := toUnitsContinuous (k := k) (L := L) (n := n))
+    continuous_of_discreteTopology toUnits_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
 
 /-- Equivariance in the form required by the connecting cocycle. -/
 private theorem toUnitsCompatible (σ : L ≃ₐ[k] L)
