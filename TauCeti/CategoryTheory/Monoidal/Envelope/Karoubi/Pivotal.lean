@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Rigid
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
-import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
+import TauCeti.CategoryTheory.Idempotents.Karoubi
+import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Extension
 
 /-!
@@ -40,35 +40,6 @@ universe v u
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-section RightRigid
-
-variable [RightRigidCategory C] (X : C)
-
-/-- The comparison of duals for the embedding of `C` in its idempotent completion is the identity on
-underlying objects. -/
-@[simp]
-theorem mapRightDualIso_toKaroubi_hom_f : ((toKaroubi C).mapRightDualIso X).hom.f = 𝟙 Xᘁ := by
-  refine rightHom_ext (X := X) (Y := Xᘁ) ?_
-  have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso_hom_whiskerRight_evaluation X)
-  simpa using h
-
-/-- The inverse comparison of duals for the embedding of `C` in its idempotent completion is the
-identity on underlying objects. -/
-@[simp]
-theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.f = 𝟙 Xᘁ := by
-  have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso X).hom_inv_id
-  rw [comp_f, mapRightDualIso_toKaroubi_hom_f] at h
-  exact (Category.id_comp _).symm.trans h
-
-/-- The comparison of double duals for the embedding of `C` in its idempotent completion is the
-identity on underlying objects. -/
-@[simp]
-theorem mapDoubleRightDualIso_toKaroubi_hom_f :
-    ((toKaroubi C).mapDoubleRightDualIso X).hom.f = 𝟙 Xᘁᘁ := by
-  simp [Functor.mapDoubleRightDualIso_hom]
-
-end RightRigid
-
 section Pivotal
 
 variable [RigidCategory C] [PivotalCategory C]
@@ -78,14 +49,11 @@ variable [RigidCategory C] [PivotalCategory C]
 private noncomputable def doubleDualIso (P : Karoubi C) :
     P ≅ ((Pᘁ : Karoubi C)ᘁ : Karoubi C) where
   hom := ⟨P.p ≫ (pivotalIsoApp P.X).hom, by
-    rw [rightDual_p, rightDual_p]
-    exact show P.p ≫ (P.p ≫ (pivotalIsoApp P.X).hom) ≫ (P.p)ᘁᘁ = _ by
-      rw [Category.assoc, ← pivotalIsoApp_hom_naturality, P.idem_assoc, P.idem_assoc]⟩
+    dsimp only [rightDual_X, rightDual_p]
+    rw [Category.assoc, ← pivotalIsoApp_hom_naturality, P.idem_assoc, P.idem_assoc]⟩
   inv := ⟨(pivotalIsoApp P.X).inv ≫ P.p, by
-    rw [rightDual_p, rightDual_p]
-    exact show (P.p)ᘁᘁ ≫ ((pivotalIsoApp P.X).inv ≫ P.p) ≫ P.p = _ by
-      rw [Category.assoc, P.idem, TauCeti.rightAdjointMate_rightAdjointMate, Category.assoc,
-        Category.assoc, Iso.hom_inv_id_assoc, P.idem]⟩
+    dsimp only [rightDual_X, rightDual_p]
+    rw [Category.assoc, P.idem, pivotalIsoApp_inv_naturality_assoc, P.idem]⟩
   hom_inv_id := by
     ext
     simp
@@ -93,12 +61,16 @@ private noncomputable def doubleDualIso (P : Karoubi C) :
     ext
     simp [TauCeti.rightAdjointMate_rightAdjointMate]
 
+private theorem doubleDualIso_hom_f (P : Karoubi C) :
+    (doubleDualIso P).hom.f = P.p ≫ (pivotalIsoApp P.X).hom := rfl
+
 private theorem doubleDualIso_naturality {P Q : Karoubi C} (f : P ⟶ Q) :
     f ≫ (doubleDualIso Q).hom = (doubleDualIso P).hom ≫ fᘁᘁ := by
   ext
-  rw [comp_f, comp_f, rightAdjointMate_f, rightAdjointMate_f]
-  exact show f.f ≫ Q.p ≫ (pivotalIsoApp Q.X).hom = (P.p ≫ (pivotalIsoApp P.X).hom) ≫ (f.f)ᘁᘁ by
-    rw [comp_p_assoc, Category.assoc, ← pivotalIsoApp_hom_naturality, p_comp_assoc]
+  rw [comp_f, comp_f, rightAdjointMate_f, rightAdjointMate_f, doubleDualIso_hom_f,
+    doubleDualIso_hom_f]
+  dsimp only [rightDual_X]
+  rw [comp_p_assoc, Category.assoc, ← pivotalIsoApp_hom_naturality, p_comp_assoc]
 
 /-- The pivotal isomorphisms of the formal direct factors, as a natural isomorphism. -/
 private noncomputable def doubleDualNatIso :
@@ -110,15 +82,16 @@ private theorem doubleDualIso_toKaroubi_obj (X : C) :
     (doubleDualIso ((toKaroubi C).obj X)).hom =
       (toKaroubi C).map (pivotalIsoApp X).hom ≫ ((toKaroubi C).mapDoubleRightDualIso X).hom := by
   ext
-  rw [comp_f, mapDoubleRightDualIso_toKaroubi_hom_f]
-  exact (Category.id_comp _).trans (Category.comp_id _).symm
+  rw [comp_f, mapDoubleRightDualIso_toKaroubi_hom_f, doubleDualIso_hom_f]
+  dsimp only [toKaroubi_obj_X, toKaroubi_obj_p, toKaroubi_map_f]
+  rw [Category.id_comp, Category.comp_id]
 
 /-- **The idempotent completion of a pivotal category is pivotal.** The pivotal isomorphism of
 `(X, p)` is `p ≫ φ_X`, see `Karoubi.pivotalIsoApp_hom_f`. -/
 @[no_expose]
 noncomputable instance instPivotalCategory : PivotalCategory (Karoubi C) where
   pivotalIso := doubleDualNatIso
-  pivotalIso_isMonoidal := (isMonoidal_whiskerLeft_toKaroubi_iff _).1 <|
+  pivotalIso_isMonoidal := (NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 <|
     (toKaroubi C).isMonoidal_whiskerLeft_of_app_obj _ doubleDualIso_toKaroubi_obj
 
 /-- The pivotal isomorphism of `(X, p)` is `p ≫ φ_X`. -/
@@ -138,19 +111,12 @@ instance isPivotal_toKaroubi : (toKaroubi C).IsPivotal :=
   Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.2 fun X ↦
     hom_ext _ _ (by simp)
 
-omit [MonoidalCategory C] [RigidCategory C] [PivotalCategory C] in
-/-- The endomorphism `f` of `(X, p)`, read as an endomorphism of `X`. -/
-private theorem toKaroubi_map_f_eq {P : Karoubi C} (f : P ⟶ P) :
-    (toKaroubi C).map f.f = P.decompId_p ≫ f ≫ P.decompId_i := by
-  ext
-  simp
-
 /-- The left trace of an endomorphism of `(X, p)` is the left trace of the underlying
 endomorphism of `X`. -/
 @[simp]
 theorem leftTrace_f {P : Karoubi C} (f : P ⟶ P) : (leftTrace f).f = leftTrace f.f := by
   have h : leftTrace ((toKaroubi C).map f.f) = leftTrace f := by
-    rw [toKaroubi_map_f_eq, leftTrace_comm, Category.assoc, ← decompId, Category.comp_id]
+    rw [toKaroubi_map_hom_f, leftTrace_comm, Category.assoc, ← decompId, Category.comp_id]
   rw [← h, (toKaroubi C).leftTrace_map]
   simp
 
@@ -159,7 +125,7 @@ endomorphism of `X`. -/
 @[simp]
 theorem rightTrace_f {P : Karoubi C} (f : P ⟶ P) : (rightTrace f).f = rightTrace f.f := by
   have h : rightTrace ((toKaroubi C).map f.f) = rightTrace f := by
-    rw [toKaroubi_map_f_eq, rightTrace_comm, Category.assoc, ← decompId, Category.comp_id]
+    rw [toKaroubi_map_hom_f, rightTrace_comm, Category.assoc, ← decompId, Category.comp_id]
   rw [← h, (toKaroubi C).rightTrace_map]
   simp
 

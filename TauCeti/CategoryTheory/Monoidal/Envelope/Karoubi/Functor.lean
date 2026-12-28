@@ -43,7 +43,7 @@ Temperley-Lieb type, from their values on the original category.
   composites are monoidal.
 * `CategoryTheory.Functor.isMonoidal_toKaroubiCompFunctorExtensionIso_hom`: the restriction of the
   extension is isomorphic to `F` as a lax monoidal functor.
-* `CategoryTheory.Idempotents.isMonoidal_whiskerLeft_toKaroubi_iff`: a natural transformation on
+* `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff`: a natural transformation on
   `Karoubi C` is monoidal exactly when its restriction to `C` is.
 * `CategoryTheory.Idempotents.existsUnique_isMonoidal_iso_functorExtension`: the uniqueness of the
   extension.
@@ -265,7 +265,7 @@ variable {F G : Karoubi C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal]
 /-- A natural transformation between lax monoidal functors on `Karoubi C` is monoidal exactly when
 its restriction to `C` is monoidal. -/
 @[simp]
-theorem isMonoidal_whiskerLeft_toKaroubi_iff (τ : F ⟶ G) :
+theorem _root_.CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff (τ : F ⟶ G) :
     NatTrans.IsMonoidal (whiskerLeft (toKaroubi C) τ) ↔ NatTrans.IsMonoidal τ := by
   refine ⟨fun _ ↦ ⟨?_, fun P Q ↦ ?_⟩, fun _ ↦ inferInstance⟩
   · have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft (toKaroubi C) τ)
@@ -299,7 +299,7 @@ theorem existsUnique_isMonoidal_whiskerLeft_toKaroubi_eq
     ∃! τ : F ⟶ G, NatTrans.IsMonoidal τ ∧ whiskerLeft (toKaroubi C) τ = σ := by
   let hf := whiskeringLeftObjToKaroubiFullyFaithful (C := C) (D := D)
   have e : whiskerLeft (toKaroubi C) (hf.preimage σ) = σ := hf.map_preimage σ
-  exact ⟨hf.preimage σ, ⟨(isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), e⟩,
+  exact ⟨hf.preimage σ, ⟨(NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), e⟩,
     fun τ h ↦ hf.map_injective (h.2.trans e.symm)⟩
 
 /-- A monoidal isomorphism between the restrictions to `C` lifts to a unique isomorphism of
@@ -309,7 +309,8 @@ theorem existsUnique_isMonoidal_isoWhiskerLeft_toKaroubi_eq
     ∃! τ : F ≅ G, NatTrans.IsMonoidal τ.hom ∧ isoWhiskerLeft (toKaroubi C) τ = σ := by
   let hf := whiskeringLeftObjToKaroubiFullyFaithful (C := C) (D := D)
   have e : whiskerLeft (toKaroubi C) (hf.preimageIso σ).hom = σ.hom := hf.map_preimage σ.hom
-  exact ⟨hf.preimageIso σ, ⟨(isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), Iso.ext e⟩,
+  exact ⟨hf.preimageIso σ,
+    ⟨(NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), Iso.ext e⟩,
     fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2).trans e.symm))⟩
 
 end Transformations

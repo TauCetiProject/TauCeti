@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
-import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Pivotal structures that extend along a functor
@@ -15,8 +14,14 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 Let `F : C ⥤ D` be a strong monoidal functor from a pivotal category to a right rigid category. Let
 `τ` be a transformation from the identity of `D` to the double right dual. If `τ` agrees with the
 image of the pivotal structure of `C` at the objects `F.obj X`, up to the comparison
-`F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, then the restriction of `τ` to `C` is monoidal. When `D` is a completion
-of `C`, this implies that `τ` itself is monoidal, so that it is a pivotal structure on `D`.
+`F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`, then the restriction of `τ` to `C` is monoidal.
+
+This is a step in the construction of the pivotal structures of `Karoubi C` and `Mat_ C`. For the
+embeddings `F = toKaroubi C` and `F = Mat_.embedding C` there are separate criteria,
+`CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff` and
+`CategoryTheory.NatTrans.isMonoidal_whiskerLeft_embedding_iff`, by which a transformation is
+monoidal if its restriction is. They are applied to the natural isomorphisms constructed in
+`Envelope/Karoubi/Pivotal.lean` and `Envelope/Mat/Pivotal.lean`.
 
 ## Main results
 

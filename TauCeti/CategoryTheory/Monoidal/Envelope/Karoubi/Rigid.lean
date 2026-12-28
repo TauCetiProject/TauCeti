@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duals in the idempotent completion
@@ -40,6 +40,9 @@ self-dual object that is its own mate cuts out a self-dual summand.
 * `CategoryTheory.Idempotents.Karoubi.rightAdjointMate_f` and
   `CategoryTheory.Idempotents.Karoubi.leftAdjointMate_f`: adjoint mates in `Karoubi C` are
   computed on underlying morphisms.
+* `CategoryTheory.Idempotents.Karoubi.mapRightDualIso_toKaroubi_hom_f` and
+  `CategoryTheory.Idempotents.Karoubi.mapDoubleRightDualIso_toKaroubi_hom_f`: the comparisons of
+  duals and of double duals for the embedding of `C` are identities on underlying objects.
 
 ## References
 
@@ -226,5 +229,36 @@ theorem leftAdjointMate_f {P Q : Karoubi C} [HasLeftDual P.X] [HasLeftDual Q.X]
     _ = f.f ▷ (ᘁQ.X : C) ≫ Q.X ◁ (ᘁQ.p) ≫ ε_ (ᘁQ.X : C) Q.X := h
     _ = _ := by
       rw [leftAdjointMate_comp_evaluation, ← comp_whiskerRight_assoc, comp_p]
+
+/-! ### The comparison of duals for the embedding -/
+
+section RightRigid
+
+variable [RightRigidCategory C] (X : C)
+
+/-- The comparison of duals for the embedding of `C` in its idempotent completion is the identity on
+underlying objects. -/
+@[simp]
+theorem mapRightDualIso_toKaroubi_hom_f : ((toKaroubi C).mapRightDualIso X).hom.f = 𝟙 Xᘁ := by
+  refine rightHom_ext (X := X) (Y := Xᘁ) ?_
+  have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso_hom_whiskerRight_evaluation X)
+  simpa using h
+
+/-- The inverse comparison of duals for the embedding of `C` in its idempotent completion is the
+identity on underlying objects. -/
+@[simp]
+theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.f = 𝟙 Xᘁ := by
+  have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso X).hom_inv_id
+  rw [comp_f, mapRightDualIso_toKaroubi_hom_f] at h
+  exact (Category.id_comp _).symm.trans h
+
+/-- The comparison of double duals for the embedding of `C` in its idempotent completion is the
+identity on underlying objects. -/
+@[simp]
+theorem mapDoubleRightDualIso_toKaroubi_hom_f :
+    ((toKaroubi C).mapDoubleRightDualIso X).hom.f = 𝟙 Xᘁᘁ := by
+  simp [Functor.mapDoubleRightDualIso_hom]
+
+end RightRigid
 
 end CategoryTheory.Idempotents.Karoubi

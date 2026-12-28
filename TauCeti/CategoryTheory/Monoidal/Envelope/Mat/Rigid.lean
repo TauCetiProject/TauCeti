@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duals in the matrix category
@@ -46,6 +46,9 @@ envelope `Karoubi (Mat_ C)` of a rigid monoidal preadditive category rigid.
   category is rigid, and likewise for right and left rigidity.
 * `CategoryTheory.Mat_.rightAdjointMate_apply` and `CategoryTheory.Mat_.leftAdjointMate_apply`:
   adjoint mates in `Mat_ C` are computed entrywise, with the indices transposed.
+* `CategoryTheory.Mat_.mapRightDualIso_embedding_hom_apply` and
+  `CategoryTheory.Mat_.mapDoubleRightDualIso_embedding_hom_apply`: the comparisons of duals and of
+  double duals for the embedding of `C` are identity matrices.
 
 ## References
 
@@ -363,5 +366,59 @@ theorem leftAdjointMate_apply {M N : Mat_ C} [∀ i, HasLeftDual (M.X i)]
     · subst ha
       simp [show i ≠ b by rintro rfl; exact h rfl]
     · simp [ha]
+
+/-! ### The comparison of duals for the embedding -/
+
+section RightRigid
+
+variable [RightRigidCategory C] (X : C)
+
+/-- The comparison of duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁ).ι)
+    (j : (((embedding C).obj X)ᘁ).ι) : ((embedding C).mapRightDualIso X).hom i j = 𝟙 Xᘁ := by
+  have h : ((embedding C).mapRightDualIso X).hom = 𝟙 ((embedding C).obj Xᘁ) := by
+    refine rightHom_ext (X := (embedding C).obj X) (Y := ((embedding C).obj X)ᘁ) ?_
+    refine ((embedding C).mapRightDualIso_hom_whiskerRight_evaluation X).trans ?_
+    refine Eq.trans ?_ (congrArg (· ≫ _) (id_whiskerRight _ _).symm)
+    refine Eq.trans ?_ (Category.id_comp _).symm
+    refine Eq.trans ?_ (evaluation_rightDual_embedding_obj X).symm
+    ext ⟨⟨⟩, ⟨⟩⟩ ⟨⟩
+    rw [embedding_μ, embedding_η, embeddingUnitIso_inv, comp_apply, Fintype.sum_unique,
+      embeddingTensorIso_hom_apply]
+    refine (Category.id_comp _).trans ?_
+    exact congrFun (congrFun (Category.comp_id ((embedding C).map (ε_ X Xᘁ))) _) _
+  rcases i with ⟨⟩
+  rcases j with ⟨⟩
+  rw [h]
+  exact id_apply_self ((embedding C).obj Xᘁ) PUnit.unit
+
+/-- The inverse comparison of duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapRightDualIso_embedding_inv_apply (j : (((embedding C).obj X)ᘁ).ι)
+    (i : ((embedding C).obj Xᘁ).ι) : ((embedding C).mapRightDualIso X).inv j i = 𝟙 Xᘁ := by
+  have h := congrFun (congrFun ((embedding C).mapRightDualIso X).hom_inv_id i) i
+  rw [comp_apply, Fintype.sum_eq_single j fun k hk ↦ (hk rfl).elim,
+    mapRightDualIso_embedding_hom_apply] at h
+  exact (Category.id_comp _).symm.trans (h.trans (id_apply_self _ _))
+
+/-- The comparison of double duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapDoubleRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁᘁ).ι)
+    (j : ((((embedding C).obj X)ᘁ)ᘁ).ι) :
+    ((embedding C).mapDoubleRightDualIso X).hom i j = 𝟙 Xᘁᘁ := by
+  rw [Functor.mapDoubleRightDualIso_hom, comp_apply]
+  refine (Fintype.sum_eq_single PUnit.unit fun k hk ↦ (hk rfl).elim).trans ?_
+  have h : (((embedding C).mapRightDualIso X).invᘁ) PUnit.unit j = 𝟙 Xᘁᘁ :=
+    (rightAdjointMate_apply _ _ _).trans
+      ((congrArg (fun g : Xᘁ ⟶ Xᘁ ↦ gᘁ) (mapRightDualIso_embedding_inv_apply X _ _)).trans
+        rightAdjointMate_id)
+  exact (congrArg₂ (· ≫ ·) (mapRightDualIso_embedding_hom_apply Xᘁ i PUnit.unit) h).trans
+    (Category.id_comp _)
+
+end RightRigid
 
 end CategoryTheory.Mat_

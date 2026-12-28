@@ -40,6 +40,8 @@ sums and images of idempotents.
 * `CategoryTheory.Mat_.embeddingMonoidal`: the strong monoidal structure on `Mat_.embedding C`,
   with unit `Mat_.embeddingUnitIso` and tensorator `Mat_.embeddingTensorIso`, all of whose entries
   are identities.
+* `CategoryTheory.Mat_.map_tensor_map_hom_ext`: for an additive functor `F` on `Mat_ C`, morphisms
+  from `F.obj M ⊗ F.obj N` are determined on the terms of `M` and `N`.
 -/
 
 -- The data are exposed so that the projection lemmas below are `rfl` lemmas, usable by `dsimp`
@@ -414,6 +416,16 @@ theorem embedding_δ (X Y : C) :
     Functor.OplaxMonoidal.δ (embedding C) X Y = (embeddingTensorIso X Y).inv :=
   (rfl)
 
+/-- An endomorphism of the unit of `C` is the entry of its image in the endomorphisms of the unit of
+`Mat_ C`, under the unit comparisons of the embedding. -/
+theorem embedding_ε_comp_map_comp_η_apply (a : 𝟙_ C ⟶ 𝟙_ C) (u v : (𝟙_ (Mat_ C)).ι) :
+    (Functor.LaxMonoidal.ε (embedding C) ≫ (embedding C).map a ≫
+      Functor.OplaxMonoidal.η (embedding C)) u v = a := by
+  rw [embedding_ε, embedding_η, embeddingUnitIso_inv]
+  -- The unit of `Mat_ C` is the one-term family on `𝟙_ C`, by definition.
+  exact congrFun (congrFun
+    ((Category.id_comp _).trans (Category.comp_id ((embedding C).map a))) u) v
+
 /-- Left unit compatibility of the strong monoidal one-term embedding. -/
 theorem embedding_leftUnitality (X : C) :
     (λ_ ((embedding C).obj X)).hom =
@@ -437,6 +449,40 @@ theorem embedding_rightUnitality (X : C) :
     exact CategoryTheory.MonoidalCategory.whiskerLeft_id _ _
   erw [hε, Category.id_comp] at h
   exact h
+
+section TensorExt
+
+open Limits
+
+omit [MonoidalCategory C] [MonoidalPreadditive C]
+
+variable {D : Type*} [Category* D] [Preadditive D] [MonoidalCategory D] [MonoidalPreadditive D]
+
+/-- **Extensionality for tensor products of images of matrix objects**: for an additive functor `F`
+from `Mat_ C` to a monoidal preadditive category, morphisms from `F.obj M ⊗ F.obj N` are determined
+by their composites with the tensor products of the images of the inclusions of the terms of `M`
+and `N`. -/
+theorem map_tensor_map_hom_ext (F : Mat_ C ⥤ D) [F.Additive] {M N : Mat_ C} {Z : D}
+    {f g : F.obj M ⊗ F.obj N ⟶ Z}
+    (h : ∀ i j, (F.map (biproduct.ι (fun i ↦ (embedding C).obj (M.X i)) i ≫
+        M.isoBiproductEmbedding.inv) ⊗ₘ F.map (biproduct.ι (fun j ↦ (embedding C).obj (N.X j)) j ≫
+          N.isoBiproductEmbedding.inv)) ≫ f =
+      (F.map (biproduct.ι (fun i ↦ (embedding C).obj (M.X i)) i ≫
+        M.isoBiproductEmbedding.inv) ⊗ₘ F.map (biproduct.ι (fun j ↦ (embedding C).obj (N.X j)) j ≫
+          N.isoBiproductEmbedding.inv)) ≫ g) : f = g := by
+  apply (cancel_epi (M.objIsoBiproductEmbedding (F ⋙ tensorRight (F.obj N))).inv).1
+  refine biproduct.hom_ext' _ _ fun i ↦ ?_
+  simp only [ι_objIsoBiproductEmbedding_inv_assoc]
+  apply (cancel_epi (N.objIsoBiproductEmbedding
+    (F ⋙ tensorLeft (F.obj ((embedding C).obj (M.X i))))).inv).1
+  refine biproduct.hom_ext' _ _ fun j ↦ ?_
+  simp only [ι_objIsoBiproductEmbedding_inv_assoc]
+  have hij := h i j
+  simp only [tensorHom_def'_assoc] at hij
+  simpa only [Functor.comp_map, curriedTensor_obj_map, curriedTensor_map_app, Functor.flip_obj_map]
+    using hij
+
+end TensorExt
 
 end CategoryTheory.Mat_
 
