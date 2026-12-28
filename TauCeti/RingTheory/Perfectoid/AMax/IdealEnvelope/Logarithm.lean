@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.Logarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 
@@ -59,23 +60,6 @@ section General
 variable {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {I : Ideal A}
 
 local notation "Â" => periodMaxEnvelopeOfIdeal.Completion p I
-
-/-- The image of `γ_n(x) = x ^ n / n!` in the completion of `A[I/p]` is `(p ^ n / n!) (x / p) ^ n`,
-where `p ^ n / n!` is a `p`-adic integer. -/
-private theorem completionToMax_dpow (x : I) (n : ℕ) :
-    completionToMax p I ((Completion.dividedPowers p I).dpow n (algebraMap A _ (x : A))) =
-      algebraMap ℤ_[p] Â ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) * divP p I x ^ n := by
-  have h : toMax p I (inclusion p I x (periodPDEnvelope.dp p A x n)) =
-      algebraMap ℤ_[p] _ ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) *
-        periodMaxEnvelopeOfIdeal.divP p I x ^ n := by
-    apply Subtype.ext
-    rw [coe_toMax, coe_inclusion, periodPDEnvelope.coe_dp, inverse_factorial_mul_pow_eq,
-      IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I),
-      IsScalarTower.algebraMap_apply ℤ_[p] A (Localization.Away (p : A)), Subalgebra.coe_mul,
-      Subalgebra.coe_pow, Subalgebra.coe_algebraMap, periodMaxEnvelopeOfIdeal.coe_divP]
-  rw [Completion.dividedPowers_dpow_algebraMap, completionToMax_algebraMap, h, map_mul, map_pow,
-    periodMaxEnvelopeOfIdeal.Completion.algebraMap_divP,
-    ← IsScalarTower.algebraMap_apply ℤ_[p] (periodMaxEnvelopeOfIdeal p I) Â]
 
 /-- For `x ∈ I`, the image of `log (1 + x)` in the completion of `A[I/p]` is `x (1 + (x / p) w)` for
 some `w`. -/

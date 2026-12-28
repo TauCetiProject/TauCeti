@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.MuPrincipal
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
 
 /-!
 # The cyclotomic period in `A_max`
@@ -65,27 +66,12 @@ theorem associated_toAMax_logTeichmuller_mu {x : Additive (tateSubgroup R p)}
   rw [ACris.logTeichmuller_eq_logOneAdd, toAMax_def]
   exact periodPDEnvelopeOfIdeal.associated_completionToMax_logOneAdd_mu hξ _
 
-/-- Two ring homomorphisms from the completed divided-power envelope of `I` to the completion of
-`A[I/p]` are equal if they agree on `A`. -/
-private theorem ringHom_ext_completionToMax {A : Type*} [CommRing A] [Algebra ℤ_[p] A] (I : Ideal A)
-    {f g : periodPDEnvelopeOfIdeal.Completion p I →+* periodMaxEnvelopeOfIdeal.Completion p I}
-    (h : ∀ a, f (algebraMap A _ a) = g (algebraMap A _ a)) : f = g :=
-  periodPDEnvelopeOfIdeal.Completion.ringHom_ext p
-    (periodMaxEnvelopeOfIdeal.Completion.isSMulRegular_natCast p I) h
-
 /-- The Frobenius of `A_max` multiplies the image of the integral Tate logarithm by `p`. -/
 @[simp]
 theorem frobenius_toAMax_tateLogarithm (x : TateModule p (Additive Rˣ)) :
     AMax.frobenius p R (toAMax p R (ACris.tateLogarithm p R x)) =
       p * toAMax p R (ACris.tateLogarithm p R x) := by
-  have h : (AMax.frobenius p R : AMax p R →+* AMax p R).comp (toAMax p R : ACris p R →+* AMax p R) =
-      (toAMax p R : ACris p R →+* AMax p R).comp (ACris.frobenius p R : ACris p R →+* ACris p R) :=
-    ringHom_ext_completionToMax p (RingHom.ker (fontaineTheta R p)) fun w ↦ by
-      simp only [RingHom.comp_apply, RingHom.coe_coe, AlgHom.commutes, AMax.frobenius_algebraMap,
-        ACris.frobenius_algebraMap]
-  have hx := RingHom.congr_fun h (ACris.tateLogarithm p R x)
-  simpa only [RingHom.comp_apply, RingHom.coe_coe, ACris.frobenius_tateLogarithm, map_mul,
-    map_natCast] using hx
+  rw [frobenius_toAMax, ACris.frobenius_tateLogarithm, map_mul, map_natCast]
 
 section PrimitiveRootSystem
 
