@@ -48,9 +48,10 @@ If a symmetric matrix over an ordered ring has nonpositive off-diagonal entries 
 sums `d` on a block `O`, the Laplacian identity
 `∑_{i, i' ∈ O} A i i' (sᵢ - sᵢ')² = 2 (d ∑ sᵢ² - ∑_{i, i' ∈ O} sᵢ A i i' sᵢ')` bounds the quadratic
 form on `O` below by `d ∑ sᵢ²`.
+
 For a symmetric matrix `M` over a commutative ring and vectors `a`, `ψ`, the form of `M` at the
 entrywise product `a ψ` differs from `(a a ψ)ᵀ M ψ` by half of `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y`,
-the identity of Duval and Reiner; when `M ψ = θ ψ`, the first form is `θ` times the squared norm of
+the identity of Duval and Reiner; when `M ψ = θ ψ`, `(a a ψ)ᵀ M ψ` is `θ` times the squared norm of
 `a ψ`, and the signs of the terms control the form of `M` on vectors `a ψ`.
 
 A symmetric matrix whose entries are divisible by `c` is `c • F` for a symmetric `F`; if its
