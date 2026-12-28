@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 public import TauCeti.Geometry.Manifold.Morse.Gluing.EntranceGraph
 import TauCeti.Data.Set.Function
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -192,7 +193,7 @@ private theorem tendsto_morseUnstableRecords_morseLatourCellComp_base
     rw [concatUnstableRecords_of_lt _ _ _ hzi]
     obtain ⟨hfa, t, ht⟩ := hap ⟨i, hzi, i.property⟩
     refine hX.tendsto_upperLevelPoint_of_tendsto_flow hy₁ hzi i.property i.property
-      (t := t - T₁) ?_ hfa he heT (hfe.eventually (gt_mem_nhds hzi))
+      (t := t - T₁) ?_ hfa (.of_forall he) heT (hfe.eventually (gt_mem_nhds hzi))
     rw [← ht, ← Flow.map_add, sub_add_cancel]
 
 variable (hX) in
@@ -291,7 +292,7 @@ private theorem IsMorseSmale.eventually_nhds_morseLatourCellComp_base [Countable
       hX.upperLevelPoint (f (hX.flow T₁ p₁))
         ((ρ : M × (c ⁻¹' Iio (f x) → M)).2 ⟨j, j.property.2⟩) ∈ V := by
   set w := hX.morseLatourCellComp hc x z (a, hX.morseLatourCellBase c z) with hwdef
-  have hxz' : (x : M) ≠ z := ne_of_apply_ne f (j.property.1.trans j.property.2).ne'
+  have hxz' : (x : M) ≠ z := Set.ne_of_mem_Ioo_apply j.property
   have hfy₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxz'
     (hX.flow.isInvariant_unstableSet_inter_stableSet x z T₁ hp₁)
   obtain ⟨haj, t₀, ht₀⟩ := hap j

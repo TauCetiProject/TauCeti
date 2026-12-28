@@ -56,6 +56,10 @@ statement of Sjamaar–Lerman, Section 2, which is not formalised here.
 
 ## Main results
 
+* `TauCeti.SymplecticForm.isClosed_normalZeroLevel`: the zero level of the normal representation is
+  closed.
+* `TauCeti.SymplecticForm.mem_orbitPreimageSubMulAction_zero_of_mem_invariants`: the fixed vectors
+  lie on the zero level `μ⁻¹(0)`.
 * `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProd_mk_add`,
   `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProd_symm_mk`: the homeomorphism on orbits,
   `[u + w] ↔ (u, [w])`.
@@ -127,6 +131,27 @@ momentum map is homogeneous of degree two. -/
 theorem smul_mem_normalZeroLevel (t : ℝ) {v : V} (hv : v ∈ normalZeroLevel I hω) :
     t • v ∈ normalZeroLevel I hω :=
   ⟨by rw [linearActionMomentMap_real_smul, hv.1, smul_zero], Submodule.smul_mem _ t hv.2⟩
+
+variable (I) in
+/-- The zero level of the normal representation is closed in `V`: it is the intersection of the
+zero level of the quadratic moment map with the subspace `(V^K)^ω`. -/
+theorem isClosed_normalZeroLevel : IsClosed (normalZeroLevel I hω : Set V) := by
+  have h : (normalZeroLevel I hω : Set V) = {v | linearActionMomentMap I K ω v = 0} ∩
+      (ω.orthogonal (Representation.ofDistribMulAction ℝ K V).invariants : Set V) := by
+    ext v
+    exact mem_normalZeroLevel hω
+  rw [h]
+  exact (isClosed_setOf_linearActionMomentMap_eq_zero I K ω).inter
+    (Submodule.isClosed_of_finiteDimensional _)
+
+variable (I) in
+/-- A vector fixed by `K` lies on the zero level `μ⁻¹(0)` of the quadratic moment map. -/
+theorem mem_orbitPreimageSubMulAction_zero_of_mem_invariants {u : V}
+    (hu : u ∈ (Representation.ofDistribMulAction ℝ K V).invariants) :
+    u ∈ (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0 :=
+  (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2
+    (linearActionMomentMap_eq_zero_of_mem_fixedPoints ω
+      fun k ↦ (Representation.mem_invariants _ u).1 hu k)
 
 /-! ### The splitting of the reduced space -/
 

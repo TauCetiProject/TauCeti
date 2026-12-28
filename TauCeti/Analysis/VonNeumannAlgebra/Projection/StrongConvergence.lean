@@ -30,12 +30,17 @@ increase strongly to their supremum.
 * `VonNeumannAlgebra.Projection.tendsto_iSup_of_monotone`,
   `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_iSup_of_monotone`: strong
   operator convergence of monotone families of projections to their supremum.
+* `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_finset_sup_sSup`: the joins of
+  the finite subsets of a set of projections converge strongly to its join.
 * `VonNeumannAlgebra.Projection.tendsto_iInf_of_antitone`,
   `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_iInf_of_antitone`: strong
   operator convergence of antitone families of projections to their infimum.
 * `VonNeumannAlgebra.exists_partialIsometry_tendsto_of_extends`: a directed family of partial
   isometries in `M`, each extending the earlier ones, converges strongly to a partial isometry of
   `M` extending all of them.
+* `VonNeumannAlgebra.exists_partialIsometry_tendsto_sum_of_pairwise`: partial isometries in `M`
+  with mutually orthogonal initial and mutually orthogonal final projections have finite sums
+  converging strongly to a partial isometry of `M`.
 
 ## References
 
@@ -75,6 +80,21 @@ theorem tendsto_toPointwiseConvergenceCLM_iSup_of_monotone {ι : Type*} [Preorde
       (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
         ((⨆ i, p i : M.Projection) : H →L[ℂ] H))) :=
   PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 (tendsto_iSup_of_monotone hp)
+
+/-- **Finite joins converge strongly to the join.** The joins of the finite subsets of a set `S` of
+projections in `M` converge in `H →Lₚₜ[ℂ] H` along `atTop` to `sSup S`. -/
+theorem tendsto_toPointwiseConvergenceCLM_finset_sup_sSup (S : Set M.Projection) :
+    Tendsto (fun t : Finset S =>
+        ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
+          ((t.sup Subtype.val : M.Projection) : H →L[ℂ] H))
+      atTop
+      (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
+        ((sSup S : M.Projection) : H →L[ℂ] H))) := by
+  have hsup : ⨆ t : Finset S, t.sup Subtype.val = sSup S := by
+    rw [sSup_eq_iSup', iSup_eq_iSup_finset fun p : S => (p : M.Projection)]
+    simp only [Finset.sup_eq_iSup]
+  simpa only [hsup] using tendsto_toPointwiseConvergenceCLM_iSup_of_monotone
+    (p := fun t : Finset S => t.sup Subtype.val) fun _ _ hst => Finset.sup_mono hst
 
 /-- **Antitone strong convergence of projections.** An antitone family of projections in `M`
 converges strongly (pointwise on `H`) along `atTop` to its lattice infimum. -/
@@ -178,5 +198,58 @@ theorem exists_partialIsometry_tendsto_of_extends {ι : Type*} [Preorder ι] [Is
     simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] at this
     rw [this, Pinf.star_coe, Pinf.mul_self]
   exact ⟨w, hwM, hstar ▸ Pinf.isStarProjection, hwP, hw⟩
+
+/-- **Strong sums of orthogonal partial isometries.** Partial isometries `v i ∈ M` with initial
+projections `p i` and final projections `q i`, where the `p i` have mutually orthogonal ranges and
+so do the `q i`, have finite sums converging strongly to a partial isometry `w ∈ M` with
+`w * p i = v i` for every `i`, vanishing off `⨆ i, p i` and taking values in `⨆ i, q i`. -/
+theorem exists_partialIsometry_tendsto_sum_of_pairwise {ι : Type*} {p q : ι → M.Projection}
+    (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0)
+    (hq : Pairwise fun i j ↦ (q i : H →L[ℂ] H) * q j = 0) {v : ι → H →L[ℂ] H}
+    (hvM : ∀ i, v i ∈ M) (hvp : ∀ i, star (v i) * v i = p i) (hvq : ∀ i, v i * star (v i) = q i) :
+    ∃ w ∈ M, IsStarPartialIsometry w ∧ (∀ i, w * p i = v i) ∧
+      w * (⨆ i, p i : M.Projection) = w ∧ ((⨆ i, q i : M.Projection) : H →L[ℂ] H) * w = w ∧
+      ∀ ξ, Tendsto (fun s : Finset ι ↦ (∑ i ∈ s, v i) ξ) atTop (𝓝 (w ξ)) := by
+  have hv (i : ι) : IsStarPartialIsometry (v i) :=
+    .of_star_mul_self_eq (p i).isStarProjection (hvp i)
+  have hvpi (i : ι) : v i * p i = v i := by rw [← hvp i, (hv i).mul_star_mul_self_assoc]
+  have hqvi (i : ι) : (q i : H →L[ℂ] H) * v i = v i := by rw [← hvq i, (hv i).mul_star_mul_self]
+  -- Distinct `v i` have orthogonal initial and final projections.
+  have hortho : Pairwise fun i j ↦ IsStarOrtho (v i) (v j) := fun i j hij ↦ by
+    refine ⟨?_, ?_⟩
+    · rw [← hvpi i, ← hvpi j, star_mul, (p j).star_coe, mul_assoc, ← mul_assoc (p i : H →L[ℂ] H),
+        hp hij, zero_mul, mul_zero]
+    · rw [← hqvi i, ← hqvi j, star_mul, (q j).star_coe, mul_assoc, ← mul_assoc (q j : H →L[ℂ] H),
+        hq hij.symm, zero_mul, mul_zero]
+  -- The finite partial sums are partial isometries with initial projection `∑ i ∈ s, p i`, each
+  -- extending the earlier ones.
+  have hVV (s : Finset ι) :
+      star (∑ i ∈ s, v i) * ∑ i ∈ s, v i = ∑ i ∈ s, (p i : H →L[ℂ] H) := by
+    simp only [(hortho.set_pairwise _).star_sum_mul_sum_of_isStarOrtho, hvp]
+  have hP (s : Finset ι) : IsStarProjection (∑ i ∈ s, (p i : H →L[ℂ] H)) :=
+    IsStarProjection.sum (fun i _ ↦ (p i).isStarProjection) fun i _ j _ hij ↦
+      ((p i).isStarProjection.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+        (p j).isStarProjection.isSelfAdjoint).2 (hp hij)
+  have hext ⦃s t : Finset ι⦄ (hst : s ≤ t) :
+      (∑ i ∈ t, v i) * (star (∑ i ∈ s, v i) * ∑ i ∈ s, v i) = ∑ i ∈ s, v i := by
+    simp only [hVV, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [Finset.sum_eq_single_of_mem i (hst hi) fun j _ hji ↦ ?_, hvpi]
+    rw [← hvpi j, mul_assoc, hp hji, mul_zero]
+  obtain ⟨w, hwM, hw, hwV, hlim⟩ := exists_partialIsometry_tendsto_of_extends (ι := Finset ι)
+    (fun s ↦ sum_mem fun i _ ↦ hvM i) (fun s ↦ hVV s ▸ hP s) hext
+  -- `w` vanishes off `⨆ i, p i` and takes values in `⨆ i, q i`, since each partial sum does.
+  have hwP := ContinuousLinearMap.mul_eq_left_of_tendsto hlim
+    (b := ((⨆ i, p i : M.Projection) : H →L[ℂ] H)) fun s ↦ by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [← hvpi i, mul_assoc, Projection.le_iff_mul_eq_left.1 (le_iSup p i)]
+  have hQw := ContinuousLinearMap.mul_eq_right_of_tendsto hlim
+    (a := ((⨆ i, q i : M.Projection) : H →L[ℂ] H)) fun s ↦ by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [← hqvi i, ← mul_assoc, Projection.le_iff_mul_eq_right.1 (le_iSup q i)]
+  exact ⟨w, hwM, isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 hw,
+    fun i ↦ by simpa only [Finset.sum_singleton, hvp] using hwV {i}, hwP, hQw, hlim⟩
 
 end VonNeumannAlgebra

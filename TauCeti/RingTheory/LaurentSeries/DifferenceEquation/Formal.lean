@@ -65,7 +65,7 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
     simpa only [sub_add_cancel] using hT (a - 1) x hx
   have hdiff : ⇑(T.toAddMonoidHom - AddMonoidHom.id (ι → K⸨X⸩)) = ⇑(T - 1) := by
     funext x
-    simp only [AddMonoidHom.sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+    simp only [sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
       LinearMap.sub_apply, one_apply_eq_self]
   rw [← hdiff]
   exact T.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
@@ -109,7 +109,7 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
       hunit.map e.conjRingEquiv.symm
   have hdiff : ⇑(U - 1) = ⇑(F - AddMonoidHom.id V) := by
     funext x
-    simp only [LinearMap.sub_apply, one_apply_eq_self, hU, AddMonoidHom.sub_apply,
+    simp only [LinearMap.sub_apply, one_apply_eq_self, hU, sub_apply,
       AddMonoidHom.id_apply]
   rw [← hdiff]
   exact (Module.End.isUnit_iff _).mp hunit'

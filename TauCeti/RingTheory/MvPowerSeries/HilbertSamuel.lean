@@ -76,7 +76,7 @@ open MonomialOrder
 `ℓ` is the number of exponents of degree at most `ℓ` outside the graded lexicographic diagram of
 initial exponents of `I`. -/
 theorem localQuotientHilbertSamuel_eq_ncard_diff_initialDiagram {σ K : Type*} [Field K]
-    [Finite σ] [LinearOrder σ] [WellFoundedGT σ] (I : Ideal (MvPowerSeries σ K)) (ℓ : ℕ) :
+    [Finite σ] [LinearOrder σ] (I : Ideal (MvPowerSeries σ K)) (ℓ : ℕ) :
     I.localQuotientHilbertSamuel ℓ =
       ({α : σ →₀ ℕ | α.degree ≤ ℓ} \ degLex.initialDiagram I).ncard := by
   have hD : (degLex.initialDiagram (I ⊔ IsLocalRing.maximalIdeal _ ^ (ℓ + 1)))ᶜ =

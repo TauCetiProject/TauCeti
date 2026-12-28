@@ -226,13 +226,6 @@ theorem πAppIso_hom (x : T ⟶ X) :
   (rfl)
 
 omit [CartesianMonoidalCategory C] [HasPullbacks C] in
-private lemma objEquiv_symm' (x : T ⟶ X) :
-    Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)
-      ((Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op T)).symm x) =
-        x :=
-  rfl
-
-omit [CartesianMonoidalCategory C] [HasPullbacks C] in
 private lemma objEquiv_map_symm' (x : T ⟶ X) (f : V ⟶ T) :
     Pseudofunctor.ofPresheaf.objEquiv.{max (v + 1) u} (P := yoneda.obj X) (op V)
       (((Pseudofunctor.ofPresheaf.{max (v + 1) u} (yoneda.obj X)).map f.op.toLoc).toFunctor.obj
@@ -319,7 +312,7 @@ theorem π_naturality_hom_app_comp_map_πAppIso_hom (x : T ⟶ X) (f : V ⟶ T) 
   simp only [π, Pseudofunctor.yonedaPullbackObj_naturality,
     Pseudofunctor.yonedaPullbackNaturality_hom_toNatTrans_app,
     stackification_mapComp'_hom_toNatTrans_app, πAppIso_hom, pointPullbackIso_hom]
-  dsimp only [objEquiv_symm', objEquiv_map_symm', op_toLoc_as_unop]
+  dsimp only [objEquiv_map_symm', op_toLoc_as_unop]
   -- The objects of the descent categories appear both as fibres of `[X/G]` and as `Obj`, whose
   -- categories agree only up to unfolding, so these rewrites are by `erw`.
   erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.id_comp, Functor.map_comp,

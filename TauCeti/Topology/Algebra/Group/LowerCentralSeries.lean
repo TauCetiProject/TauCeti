@@ -478,8 +478,7 @@ theorem commutator_mem_pLowerCentralSeries_succ {k : ℕ} {x : G}
 theorem map_mk'_pLowerCentralSeries_le_center (k : ℕ) :
     (pLowerCentralSeries p G k).map (QuotientGroup.mk' (pLowerCentralSeries p G (k + 1))) ≤
       center (G ⧸ pLowerCentralSeries p G (k + 1)) := by
-  rw [← commutator_top_right_eq_bot_iff_le_center,
-    ← map_top_of_surjective _ (QuotientGroup.mk'_surjective _), ← commutator_le_iff_map_mk'_eq_bot]
+  rw [map_mk'_le_center_iff, commutator_comm]
   exact commutator_pLowerCentralSeries_top_le k
 
 /-- The first term of the lower `p`-series is the topological closure of `Gᵖ [G, G]`. -/
@@ -693,7 +692,7 @@ theorem top_pLowerCentralSeries_multiplicative_zmod_pow_eq_bot (n : ℕ) :
     (⊤ : Subgroup (Multiplicative (ZMod (p ^ n)))).pLowerCentralSeries p n = ⊥ := by
   rw [Subgroup.top_pLowerCentralSeries_eq_range_powMonoidHom, MonoidHom.range_eq_bot_iff]
   refine MonoidHom.ext fun x ↦ ?_
-  rw [powMonoidHom_apply, MonoidHom.one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
+  rw [powMonoidHom_apply, one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
     ZMod.natCast_self, zero_mul, ofAdd_zero]
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [DiscreteTopology H]

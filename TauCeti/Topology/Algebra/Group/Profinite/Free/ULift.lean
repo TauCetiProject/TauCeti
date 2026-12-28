@@ -79,9 +79,7 @@ private theorem uliftDown_injective :
   have : DiscreteTopology (Shrink.{u} Q) := ⟨rfl⟩
   have : Finite (Shrink.{u} Q) := Finite.of_equiv Q (equivShrink Q : Q ≃ Shrink.{u} Q)
   -- The quotient map and its factorization through `freeProP p X`.
-  let π : freeProP p (ULift.{v} X) →ₜ* Q :=
-    { toMonoidHom := QuotientGroup.mk' U.toSubgroup
-      continuous_toFun := QuotientGroup.continuous_mk }
+  let π : freeProP p (ULift.{v} X) →ₜ* Q := QuotientTopGroup.mk U.toSubgroup
   let θ : freeProP p X →ₜ* Shrink.{u} Q :=
     lift (hQ.of_equiv e.symm).isProP fun x ↦ e.symm (π (of (ULift.up x)))
   let eC : Shrink.{u} Q →ₜ* Q :=

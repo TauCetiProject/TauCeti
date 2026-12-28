@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.TwoSidedIdeal.Full
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -16,7 +17,9 @@ In a ring, the two-sided ideal spanned by a set `s` is the additive subgroup gen
 products `a * x * b` with `x ∈ s` (Mathlib's `TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure`).
 So an additive subgroup contains `TwoSidedIdeal.span s` exactly when it contains every such product.
 This is how fullness of an idempotent `e`, `TwoSidedIdeal.span {e} = ⊤`, is used: to show that `1`
-lies in an additive subgroup it suffices to show that every `a * e * b` does.
+lies in an additive subgroup it suffices to show that every `a * e * b` does. In particular the
+two-sided ideal spanned by a single element `x` consists of the finite sums `∑ i, a i * x * b i`,
+so `e` is full exactly when `1 = ∑ i, a i * e * b i` for some `a i, b i`.
 
 A surjective ring homomorphism with kernel contained in the Jacobson radical reflects
 generation of the whole ring as a two-sided ideal. In particular, fullness of an element
@@ -27,6 +30,8 @@ quotient itself, where idempotents are easier to select.
 
 * `TauCeti.TwoSidedIdeal.coe_span_subset_addSubgroup_iff`: an additive subgroup contains the
   two-sided ideal spanned by `s` if and only if it contains every product `a * x * b` with `x ∈ s`.
+* `TauCeti.TwoSidedIdeal.mem_span_singleton_iff_exists_sum`: the two-sided ideal spanned by `x`
+  consists of the finite sums `∑ i, a i * x * b i`.
 * `RingHom.twoSidedIdeal_span_image_eq_top_iff`: generation as a two-sided ideal is detected
   by a surjective map whose kernel lies in the Jacobson radical.
 -/
@@ -50,6 +55,25 @@ theorem coe_span_subset_addSubgroup_iff {s : Set R} {H : AddSubgroup R} :
     refine (AddSubgroup.closure_le H).2 ?_ hz
     rintro _ ⟨_, ⟨a, -, x, hx, rfl⟩, b, -, rfl⟩
     exact h a x hx b
+
+/-- An element lies in the two-sided ideal spanned by `x` if and only if it is a finite sum
+`∑ i, a i * x * b i`. -/
+theorem mem_span_singleton_iff_exists_sum {x y : R} :
+    y ∈ _root_.TwoSidedIdeal.span {x} ↔ ∃ (n : ℕ) (a b : Fin n → R), ∑ i, a i * x * b i = y := by
+  let H : AddSubgroup R :=
+    { carrier := {z | ∃ (n : ℕ) (a b : Fin n → R), ∑ i, a i * x * b i = z}
+      zero_mem' := ⟨0, Fin.elim0, Fin.elim0, by simp⟩
+      add_mem' := by
+        rintro _ _ ⟨n, a, b, rfl⟩ ⟨m, c, d, rfl⟩
+        exact ⟨n + m, Fin.append a c, Fin.append b d, by simp [Fin.sum_univ_add]⟩
+      neg_mem' := by
+        rintro _ ⟨n, a, b, rfl⟩
+        exact ⟨n, -a, b, by simp⟩ }
+  refine ⟨fun hy ↦ (coe_span_subset_addSubgroup_iff (H := H)).2 ?_ hy, ?_⟩
+  · exact fun a z hz b ↦ ⟨1, fun _ ↦ a, fun _ ↦ b, by simp [Set.mem_singleton_iff.1 hz]⟩
+  · rintro ⟨n, a, b, rfl⟩
+    exact sum_mem fun i _ ↦ _root_.TwoSidedIdeal.mul_mem_right _ _ _
+      (_root_.TwoSidedIdeal.mul_mem_left _ _ _ (_root_.TwoSidedIdeal.subset_span rfl))
 
 end TwoSidedIdeal
 

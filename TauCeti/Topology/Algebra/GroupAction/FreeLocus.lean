@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The free locus of a properly discontinuous group action
@@ -22,6 +24,12 @@ points with nontrivial stabilizer, where the full orbit projection need not be a
 The free locus is locally compact and the action on it is free and properly discontinuous, so
 the generic constructions for free properly discontinuous quotients apply to it by instance
 search.
+
+The complement of the free locus is the union of the sets of fixed points of the elements `g ≠ 1`
+(`TauCeti.compl_freeLocus_eq_iUnion_fixedBy`), and this union is locally finite
+(`TauCeti.locallyFinite_fixedBy`). So the free locus is dense if the group is countable, the space
+is a Hausdorff Baire space and these sets have empty interior
+(`TauCeti.dense_freeLocus_of_interior_fixedBy_eq_empty`).
 -/
 
 public section
@@ -43,6 +51,28 @@ def freeLocus : SubMulAction G X where
 @[simp]
 theorem mem_freeLocus {x : X} : x ∈ freeLocus G X ↔ MulAction.stabilizer G x = ⊥ :=
   Iff.rfl
+
+/-- The points outside the free locus are the fixed points of the elements different from `1`. -/
+theorem compl_freeLocus_eq_iUnion_fixedBy :
+    (freeLocus G X : Set X)ᶜ = ⋃ g : {g : G // g ≠ 1}, MulAction.fixedBy X (g : G) := by
+  ext x
+  rw [Set.mem_compl_iff, SetLike.mem_coe, mem_freeLocus, Subgroup.eq_bot_iff_forall]
+  simp only [MulAction.mem_stabilizer_iff, Set.mem_iUnion, MulAction.mem_fixedBy, Subtype.exists]
+  push Not
+  exact exists_congr fun g ↦ ⟨fun ⟨h, h1⟩ ↦ ⟨h1, h⟩, fun ⟨h1, h⟩ ↦ ⟨h, h1⟩⟩
+
+/-- An injective equivariant map carries the free locus onto the part of the free locus in its
+range. -/
+theorem image_freeLocus_of_injective {Y : Type*} [MulAction G Y] {f : X → Y}
+    (hf : Function.Injective f) (hfG : ∀ (g : G) (x : X), f (g • x) = g • f x) :
+    f '' freeLocus G X = Set.range f ∩ freeLocus G Y := by
+  ext y
+  refine ⟨?_, ?_⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨Set.mem_range_self x,
+      (MulAction.stabilizer_eq_of_injective f hf (hfG · x)).trans hx⟩
+  · rintro ⟨⟨x, rfl⟩, hx⟩
+    exact ⟨x, (MulAction.stabilizer_eq_of_injective f hf (hfG · x)).symm.trans hx, rfl⟩
 
 /-- A nonidentity element of a group moves every point in the free locus. -/
 theorem smul_ne_of_ne_one {x : X} (hx : x ∈ freeLocus G X) {g : G} (hg : g ≠ 1) :
@@ -72,11 +102,6 @@ instance freeLocus.instContinuousConstSMul [TopologicalSpace X] [ContinuousConst
     ContinuousConstSMul G (freeLocus G X) :=
   Topology.IsInducing.subtypeVal.continuousConstSMul id rfl
 
-/-- A properly discontinuous action remains properly discontinuous on its free locus. -/
-instance freeLocus.instProperlyDiscontinuousSMul [TopologicalSpace X]
-    [ProperlyDiscontinuousSMul G X] : ProperlyDiscontinuousSMul G (freeLocus G X) :=
-  SubMulAction.properlyDiscontinuousSMul (freeLocus G X)
-
 /-- The orbit space of the free locus of a continuous action on a second countable space is
 second countable. -/
 instance freeLocus.instSecondCountableTopologyQuotient [TopologicalSpace X]
@@ -85,6 +110,25 @@ instance freeLocus.instSecondCountableTopologyQuotient [TopologicalSpace X]
   have : SecondCountableTopology (freeLocus G X) :=
     inferInstanceAs (SecondCountableTopology (freeLocus G X : Set X))
   ContinuousConstSMul.secondCountableTopology
+
+/-- **Density of the free locus**: if a countable group acts by continuous maps on a Hausdorff Baire
+space and the fixed points of every element `g ≠ 1` have empty interior, then the points with
+trivial stabilizer are dense. -/
+theorem dense_freeLocus_of_interior_fixedBy_eq_empty [Countable G] [TopologicalSpace X] [T2Space X]
+    [BaireSpace X] [ContinuousConstSMul G X]
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅) :
+    Dense (freeLocus G X : Set X) := by
+  rw [← compl_compl (freeLocus G X : Set X), compl_freeLocus_eq_iUnion_fixedBy, Set.compl_iUnion]
+  exact dense_iInter_of_isOpen (fun g ↦ (isClosed_fixedBy (g : G)).isOpen_compl)
+    fun g ↦ interior_eq_empty_iff_dense_compl.1 (h g g.property)
+
+/-- The sets of fixed points of the elements of a group acting properly discontinuously on a weakly
+locally compact space form a locally finite family. -/
+theorem locallyFinite_fixedBy [TopologicalSpace X] [WeaklyLocallyCompactSpace X]
+    [ProperlyDiscontinuousSMul G X] : LocallyFinite fun g : G ↦ MulAction.fixedBy X g := fun x ↦
+  let ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  ⟨K, hKx, (properlyDiscontinuousSMul_iff.1 ‹_› hK hK).subset
+    fun _ ⟨y, hgy, hy⟩ ↦ ⟨y, ⟨y, hy, hgy⟩, hy⟩⟩
 
 section Topology
 

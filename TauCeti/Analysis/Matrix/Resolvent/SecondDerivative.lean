@@ -41,7 +41,7 @@ resolvent traces do not depend on the pseudo-variance.
 
 Along an affine family `y ↦ A + Λ y` whose value at `x` is Hermitian, the second derivative of the
 resolvent trace at `x` is bounded by `2 N ‖Λ‖² |Im z|⁻³`, by the ring-inverse bound
-`TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le` and `|tr M| ≤ N ‖M‖`. For a Hermitian family
+`TauCeti.norm_iteratedFDeriv_ringInverse_add_le` and `|tr M| ≤ N ‖M‖`. For a Hermitian family
 this bound is uniform in `x`, which is the bounded-second-derivative hypothesis of Gaussian
 interpolation (`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`).
 
@@ -243,7 +243,8 @@ theorem norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le {𝕜 E : Type*} [
         L.norm_iteratedFDeriv_comp_left hd le_rfl
     _ ≤ Fintype.card n * (2 * ‖Λ‖ ^ 2 * |RCLike.im z|⁻¹ ^ 3) := by
         gcongr
-        exact (TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le _ Λ hu).trans (by gcongr)
+        exact (TauCeti.norm_iteratedFDeriv_ringInverse_add_le 2 _ Λ hu).trans
+          (by rw [Nat.factorial_two, Nat.cast_two]; gcongr)
     _ = _ := by ring
 
 end IsHermitian

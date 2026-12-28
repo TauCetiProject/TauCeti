@@ -25,6 +25,8 @@ module instead of rebuilding the same restricted-scalars basis in each construct
 * `TauCeti.mem_coordinateLattice_iff`: membership means that every coordinate is integral.
 * `TauCeti.basisFun_mem_coordinateLattice` and `TauCeti.coordinateLatticeBasis`: the standard
   coordinate vectors and basis over `ℤ`.
+* `Matrix.intCast_mulVec_coordinateLatticeBasis_eq_sum`: an integral matrix sends a
+  coordinate-lattice basis vector to the combination of basis vectors given by its column.
 * `TauCeti.apply_coordinateLatticeBasis_eq_sum_of_forall_apply_eq_mulVec`: an endomorphism
   represented by an integer matrix has that matrix in the coordinate-lattice basis.
 -/
@@ -79,6 +81,18 @@ noncomputable def coordinateLatticeBasis :
   unfold coordinateLatticeBasis coordinateLattice
   rw [Module.Basis.restrictScalars_apply]
 
+/-- An integral matrix acts on a coordinate-lattice basis vector by its corresponding column. -/
+theorem _root_.Matrix.intCast_mulVec_coordinateLatticeBasis_eq_sum {m n : Type*} [Fintype m]
+    [Fintype n] (M : Matrix m n ℤ) (s : n) :
+    M.map (Int.castRingHom ℚ) *ᵥ
+        ((coordinateLatticeBasis n s : coordinateLattice n) : n → ℚ) =
+      ∑ r, M r s • ((coordinateLatticeBasis m r : coordinateLattice m) : m → ℚ) := by
+  classical
+  rw [coe_coordinateLatticeBasis, Pi.basisFun_apply, Matrix.mulVec_single_one]
+  simpa only [coe_coordinateLatticeBasis, Pi.basisFun_repr, Matrix.col_apply, Matrix.map_apply,
+    Int.coe_castRingHom, Int.cast_smul_eq_zsmul] using
+    ((Pi.basisFun ℚ m).sum_repr ((M.map (Int.castRingHom ℚ)).col s)).symm
+
 /-- An endomorphism represented by an integral matrix has that matrix as its coordinate-lattice
 basis expansion. -/
 theorem apply_coordinateLatticeBasis_eq_sum_of_forall_apply_eq_mulVec [Fintype ι]
@@ -87,16 +101,9 @@ theorem apply_coordinateLatticeBasis_eq_sum_of_forall_apply_eq_mulVec [Fintype �
     f ((coordinateLatticeBasis ι s : coordinateLattice ι) : ι → ℚ) =
       ∑ r, X r s •
         ((coordinateLatticeBasis ι r : coordinateLattice ι) : ι → ℚ) := by
-  classical
-  rw [hf, coe_coordinateLatticeBasis, Pi.basisFun_apply, Matrix.mulVec_single_one]
-  ext a
-  simp only [Matrix.col_apply, Matrix.map_apply, Finset.sum_apply, Pi.smul_apply,
-    coe_coordinateLatticeBasis, Pi.basisFun_apply, Pi.single_apply]
-  rw [Finset.sum_eq_single a]
-  · simp
-  · intro b _ hba
-    simp [Ne.symm hba]
-  · simp
+  rw [hf]
+  -- `X.map (Int.castRingHom ℚ)` is `X.map Int.cast` by definition of `Int.castRingHom`
+  exact Matrix.intCast_mulVec_coordinateLatticeBasis_eq_sum X s
 
 /-- Extending a coordinate-lattice basis coefficient to `ℚ` recovers the corresponding rational
 coordinate. -/

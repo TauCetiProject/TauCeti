@@ -15,7 +15,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 `TauCeti.oscillatorEvolution` is the evolution of the Hamiltonian `(q² + p²) / 2` on the
 standard symplectic plane. It is smooth jointly in time and initial point, satisfies the flow
-law, is inverted by reversing time, and preserves the standard symplectic form. Its velocity
+law, is inverted by reversing time, and preserves the standard symplectic form.
+It conserves twice the energy, `q² + p²` (`TauCeti.energy_oscillatorEvolution`). Its velocity
 is `(p, -q)`, the Hamiltonian vector field of the oscillator energy. As a family of linear maps
 it is `R(t) = cos t · 1 + sin t · A` (`TauCeti.oscillatorEvolution_eq_cos_smul_add_sin_smul`)
 and solves the variational equation `R' = A R` for its generator `A = [[0, 1], [-1, 0]]`
@@ -53,6 +54,13 @@ theorem oscillatorEvolution_apply (t : ℝ) (x : ℝ × ℝ) :
 @[simp]
 theorem oscillatorEvolution_zero (x : ℝ × ℝ) : oscillatorEvolution 0 x = x := by
   simp [oscillatorEvolution_apply]
+
+/-- The unit harmonic oscillator preserves the sum of squares of position and momentum. -/
+theorem energy_oscillatorEvolution (t : ℝ) (p : ℝ × ℝ) :
+    (oscillatorEvolution t p).1 ^ 2 + (oscillatorEvolution t p).2 ^ 2 = p.1 ^ 2 + p.2 ^ 2 := by
+  rw [oscillatorEvolution_apply]
+  dsimp only
+  linear_combination (p.1 ^ 2 + p.2 ^ 2) * Real.sin_sq_add_cos_sq t
 
 /-- Evolution for a quarter period is the quarter turn `(q, p) ↦ (p, -q)`. -/
 @[simp]
@@ -160,7 +168,7 @@ theorem oscillatorHamiltonian_eq_zero_iff {m ν : ℝ} (hm : m ≠ 0) (hν : ν 
       rw [oscillatorHamiltonian_apply]
       field_simp
     rw [h, hx, mul_zero]
-  obtain ⟨hp, hq⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 hsum
+  obtain ⟨hp, hq⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 hsum
   simp only [pow_eq_zero_iff two_ne_zero, mul_eq_zero, hm, hν, false_or] at hp hq
   exact Prod.ext hq hp
 

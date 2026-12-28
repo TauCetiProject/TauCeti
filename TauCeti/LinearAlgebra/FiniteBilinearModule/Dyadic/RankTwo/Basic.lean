@@ -110,7 +110,7 @@ theorem isNondegenerate_dyadicU : (dyadicU k).IsNondegenerate := by
   -- elements of `(ℤ/2^k)²` and transported by definitional unfolding at the end.
   have key : ∀ x : ZMod (2 ^ k) × ZMod (2 ^ k),
       (dyadicU k).toFiniteBilinearModule.pairing x = 0 → x = 0 := fun x hx ↦ by
-    -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+    -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
     have h₁ : (dyadicU k).toFiniteBilinearModule.pairing x (1, 0) = 0 := DFunLike.congr_fun hx _
     have h₂ : (dyadicU k).toFiniteBilinearModule.pairing x (0, 1) = 0 := DFunLike.congr_fun hx _
     rw [dyadicU_pairing, ZMod.toRatAddCircle_eq_zero] at h₁ h₂
@@ -206,7 +206,7 @@ theorem isNondegenerate_dyadicV : (dyadicV k).IsNondegenerate := by
   -- elements of `(ℤ/2^k)²` and transported by definitional unfolding at the end.
   have key : ∀ x : ZMod (2 ^ k) × ZMod (2 ^ k),
       (dyadicV k).toFiniteBilinearModule.pairing x = 0 → x = 0 := fun x hx ↦ by
-    -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+    -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
     have h₁ : (dyadicV k).toFiniteBilinearModule.pairing x (1, 0) = 0 := DFunLike.congr_fun hx _
     have h₂ : (dyadicV k).toFiniteBilinearModule.pairing x (0, 1) = 0 := DFunLike.congr_fun hx _
     rw [dyadicV_pairing, ZMod.toRatAddCircle_eq_zero] at h₁ h₂

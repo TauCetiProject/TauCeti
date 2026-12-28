@@ -80,7 +80,9 @@ theorem exists_compactExhaustion_isConnected_scalarRegularSublevel
   have hCi (n : ℕ) : interior (C n) = C n ∩ {x | f x < a (k n)} :=
     calc
       interior (C n) = interior {x | g n x ≤ 0} := congrArg interior (hgle n).symm
-      _ = {x | g n x < 0} := (hgreg n).interior_setOfPred_le (g n).contMDiff.continuous
+      _ = {x | g n x < 0} := (hgreg n).interior_setOfPred_le
+        (isOpen_lt (g n).contMDiff.continuous continuous_const)
+        fun _ _ ↦ BoundarylessManifold.isInteriorPoint
       _ = _ := hglt n
   have hpCi (n : ℕ) : p ∈ interior (C n) := by
     rw [hCi]
@@ -96,7 +98,10 @@ theorem exists_compactExhaustion_isConnected_scalarRegularSublevel
   have hpre : IsPreconnected (interior (C n)) := by
     rw [← hgle n]
     exact (hgreg n).isPreconnected_interior_setOfPred_le
-      ((g n).contMDiff.of_le (by simp)) ((hgle n).symm ▸ (hC n).isPreconnected)
+      (isOpen_lt (g n).contMDiff.continuous continuous_const)
+      (fun _ _ ↦ ((g n).contMDiff.of_le (by simp)).contMDiffAt)
+      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+      ((hgle n).symm ▸ (hC n).isPreconnected)
   exact ⟨hgreg n, (hgle n).symm, hpCi n, hC n, ⟨⟨p, hpCi n⟩, hpre⟩⟩
 
 end TauCeti

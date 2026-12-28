@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 
 /-!
 # Pushing the horizontal field forward along diffeomorphisms of a rectangle

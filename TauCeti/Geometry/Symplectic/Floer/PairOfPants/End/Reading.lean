@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 
@@ -35,9 +34,6 @@ readings and for the structures `t ↦ J(±t)` of the positive end of `q`.
   (`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`).
 * `TauCeti.Floer.tendstoLocallyUniformlyOn_comp_positiveEndChart_add_of_eventuallyEq`: for heights
   `ρₖ → ∞`, readings and such smoothings have the same locally uniform limits.
-* `TauCeti.Floer.eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le`: if maps on
-  `S` converge in `C¹` locally uniformly, then their readings in the positive end chart of an end
-  converge in `C¹` uniformly on every compact window `[T₀, T] × [0, 1]` with `T₀ > 0`.
 * `IsNondegenerate.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le`, in the
   namespace `TauCeti.SmoothTwoForm`: the structures `t ↦ J(±t)` of the end `q`, for `C³`
   structures `J` of period one tamed by a nondegenerate two-form on a closed manifold, read `C³`
@@ -100,31 +96,6 @@ theorem tendstoLocallyUniformlyOn_comp_positiveEndChart_add_of_eventuallyEq
       (lt_mem_nhds (sub_one_lt y.1))))] with ⟨n, z⟩ ⟨hn, hz⟩
   simp only [comp_apply] at hn hz ⊢
   exact congrArg e ((hev (φ n) z (by linarith)).eq_of_nhds)
-
-section Normed
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- **`C¹` convergence read in an end chart.** If `w_k → u` in `C¹` locally uniformly on `S`, then
-read in the positive end chart of an end, `w_k ∘ φ'_r → u ∘ φ'_r` in `C¹` uniformly on every window
-`[T₀, T] × [0, 1]`, `T₀ > 0`. -/
-theorem eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le (r : Puncture) {ι : Type*}
-    {l : Filter ι} {w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) thricePuncturedSphereReal)
-    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
-    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
-      thricePuncturedSphereReal)
-    {T₀ : ℝ} (hT₀ : 0 < T₀) (T : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in l, ∀ ζ ∈ Icc T₀ T ×ˢ Icc (0 : ℝ) 1,
-      ‖(w k ∘ positiveEndChart r) ζ - (u ∘ positiveEndChart r) ζ‖ +
-        ‖fderiv ℝ (w k ∘ positiveEndChart r) ζ - fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ ε :=
-  eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le isOpen_thricePuncturedSphereReal
-    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero)
-    (contDiff_positiveEndChart r 1) hwu hdwu (isCompact_Icc.prod isCompact_Icc)
-    (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ.1.1)) hε
-
-end Normed
 
 end Floer
 

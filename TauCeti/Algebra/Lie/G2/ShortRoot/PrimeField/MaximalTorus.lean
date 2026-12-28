@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.ClosedGenerators
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.TorusCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 

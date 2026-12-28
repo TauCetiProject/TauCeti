@@ -75,6 +75,8 @@ differential of `HF̂` is a finite count.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
+* `TauCeti.HeegaardRegionSystem.finite_basepoint`: when distinct basepoints lie in distinct regions,
+  there are finitely many of them.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -342,6 +344,12 @@ theorem finite_region : Finite Region := by
     · exact ⟨(p, 2), h⟩
     · exact ⟨(p, 3), h⟩
     · exact (hP h).elim
+
+include H in
+/-- There are finitely many basepoints when distinct basepoints lie in distinct regions. -/
+theorem finite_basepoint (h : Function.Injective H.basepoint) : Finite Basepoint :=
+  have := H.finite_region
+  .of_injective H.basepoint h
 
 section WithBasepoints
 
@@ -710,6 +718,18 @@ def WeaklyAdmissible : Prop :=
 theorem weaklyAdmissible_iff :
     H.WeaklyAdmissible ↔ ∀ P ∈ H.periodicDomains, 0 ≤ P → P = 0 :=
   H.periodicDomains.forall_exists_pos_and_neg_iff_forall_nonneg_eq_zero
+
+/-- A diagram with no nonzero periodic domain is weakly admissible. -/
+theorem weaklyAdmissible_of_periodicDomains_eq_bot (h : H.periodicDomains = ⊥) :
+    H.WeaklyAdmissible := by
+  rw [weaklyAdmissible_iff, h]
+  exact fun P hP _ ↦ hP
+
+/-- A diagram with a nonzero periodic domain with no negative coefficient is not weakly
+admissible. -/
+theorem not_weaklyAdmissible_of_mem_periodicDomains {P : Region → ℤ}
+    (hP : P ∈ H.periodicDomains) (h0 : 0 ≤ P) (hne : P ≠ 0) : ¬H.WeaklyAdmissible :=
+  fun h ↦ hne (H.weaklyAdmissible_iff.mp h P hP h0)
 
 end Domain
 

@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.Sobolev.Map.ChartChange
 
 /-!
 # Independence of the atlas for Sobolev maps between manifolds
@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 A map `f : M → N` is in `W^{1,p}_loc(M, N)` (`TauCeti.IsSobolevMap I J p f`) when it is continuous
 and its representatives in the preferred charts are in the Euclidean class `TauCeti.MemW1pLoc p`.
 For boundaryless `C¹` manifolds `M` and `N`, with `M` modelled on a finite-dimensional space and
-`N` on a Banach space, this file shows that the preferred charts play no special role: the
+`N` on a normed space, this file shows that the preferred charts play no special role: the
 representative `e'.extend J ∘ f ∘ (e.extend I).symm` of a member, in any chart `e` of the `C¹`
 maximal atlas of `M` and any chart `e'` of the `C¹` maximal atlas of `N`, is in the Euclidean class
 on the open part of the target of `e.extend I` that `f` maps into the source of `e'`.
@@ -30,16 +30,19 @@ on the open part of the target of `e.extend I` that `f` maps into the source of 
   from two families of charts of the maximal atlases whose sources cover `M` and `N`.
 
 Changing the chart of `N` composes a continuous representative with a `C¹` transition map, which
-preserves the Euclidean class with no bound on its derivative
-(`TauCeti.MemW1pLoc.contDiffOn_comp`). Changing the chart of `M` precomposes with a `C¹` transition
-map with invertible derivative (`TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`). Both steps are made
-on the overlaps of the charts and glued by the locality of the Euclidean class
+preserves the Euclidean class with no bound on its derivative (`TauCeti.memW1pLoc_extend_comp`
+along `id : N → N`, from `TauCeti.MemW1pLoc.contDiffOn_comp`). Changing the chart of `M`
+precomposes with a `C¹` transition map with invertible derivative
+(`TauCeti.MemW1pLoc.comp_contDiffOn_diffeo`). Both steps are made on the overlaps of the charts
+and glued by the locality of the Euclidean class
 (`TauCeti.memW1pLoc_iff_locally`), as for functions on a manifold
 (`TauCeti.memW1pLocM_iff_forall_mem_maximalAtlas`).
 
 Both manifolds are assumed boundaryless. The target transition maps are then `C¹` on open sets,
 as the chain rule requires, and since `f` is continuous the sets on which the representatives are
-read are open.
+read are open. Completeness of the model of `N` is assumed only for the locality in charts
+(`TauCeti.memW1pLoc_extend_comp_extend_symm_of_forall_exists`), where there may be no point to
+test. In the other results a representative in the Euclidean class supplies it.
 
 ## References
 
@@ -58,9 +61,8 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Mea
   [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
-  [TopologicalSpace N] [ChartedSpace H' N]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N] [ChartedSpace H' N]
   {f : M → N} {p : ℝ≥0∞} {e₁ e₂ : OpenPartialHomeomorph M H}
   {e₁' e₂' : OpenPartialHomeomorph N H'}
 
@@ -81,25 +83,23 @@ theorem memW1pLoc_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Continuous f
         e₂.isOpen_extend_target_inter_preimage
           (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))⟩
       (e₂'.extend J ∘ f ∘ (e₂.extend I).symm) := by
+  have := h.completeSpace
   have hΩ₁ := e₁.isOpen_extend_target_inter_preimage (I := I)
     ((e₁'.open_source.inter e₂'.open_source).preimage hf)
   have hΩ₂ := e₂.isOpen_extend_target_inter_preimage (I := I)
     (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))
   -- Change the chart of `N`, on the part of the target of `e₁.extend I` that `f` maps into the
-  -- sources of both `e₁'` and `e₂'`. This part is open, so it lies in the domain of `h`.
+  -- sources of both `e₁'` and `e₂'`, by the postcomposition in charts along `id : N → N`. This
+  -- part is open, so it lies in the domain of `h`.
   have h₁ : MemW1pLoc p ⟨_, hΩ₁⟩ (e₂'.extend J ∘ f ∘ (e₁.extend I).symm) := by
     have hle : (e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' (e₁'.source ∩ e₂'.source)) ⊆
         interior ((e₁.extend I).target ∩ (e₁.extend I).symm ⁻¹' (f ⁻¹' e₁'.source)) :=
       interior_maximal (fun y hy ↦ ⟨hy.1, hy.2.1⟩) hΩ₁
-    refine ((h.mono (Ω' := ⟨_, hΩ₁⟩) hle).contDiffOn_comp
+    exact memW1pLoc_extend_comp he₁' he₂' contMDiffOn_id isOpen_univ
+      (h.mono (Ω' := ⟨_, hΩ₁⟩) hle)
       ((ContinuousOn.extend_comp_extend_symm (s := univ) hf.continuousOn e₁ e₁').mono
         fun y hy ↦ ⟨hy.1, mem_univ _, hy.2.1⟩)
-      (e₁'.isOpen_extend_target_inter_preimage e₂'.open_source)
-      (J.contDiffOn_extend_comp_extend_symm he₁' he₂') fun y hy ↦ ?_).congr fun y hy ↦ ?_
-    · refine ⟨(e₁'.extend J).map_source (by rw [e₁'.extend_source]; exact hy.2.1), ?_⟩
-      rw [mem_preimage, Function.comp_apply, Function.comp_apply, e₁'.extend_left_inv hy.2.1]
-      exact hy.2.2
-    · simp only [Function.comp_apply, e₁'.extend_left_inv hy.2.1]
+      fun y hy ↦ ⟨hy.2.1, mem_univ _, hy.2.2⟩
   -- Change the chart of `M`, along the transition map `e₁.extend I ∘ (e₂.extend I).symm`, whose
   -- derivative is invertible on the open set `hΩ₂`.
   have hsub : (e₂.extend I).target ∩
@@ -108,18 +108,15 @@ theorem memW1pLoc_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Continuous f
   refine (h₁.comp_contDiffOn_diffeo (Ω' := ⟨_, hΩ₂⟩)
     ((I.contDiffOn_extend_comp_extend_symm he₂ he₁).mono hsub)
     (fun y hy ↦ I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he₂ he₁
-      (interior_maximal hsub hΩ₂ hy)) fun y hy ↦ ?_).congr fun y hy ↦ ?_
-  · refine ⟨(e₁.extend I).map_source (by rw [e₁.extend_source]; exact hy.2.1), ?_⟩
-    rw [mem_preimage, Function.comp_apply, e₁.extend_left_inv hy.2.1]
-    exact hy.2.2
-  · simp only [Function.comp_apply, e₁.extend_left_inv hy.2.1]
+      (interior_maximal hsub hΩ₂ hy)) (e₁.mapsTo_extend_comp fun _ hy ↦ hy.2)).congr fun y hy ↦ ?_
+  simp only [Function.comp_apply, e₁.extend_left_inv hy.2.1]
 
 /-- **Locality in charts.** Let `f` be continuous, and `e₂`, `e₂'` charts of the `C¹` maximal
 atlases of `M` and `N`. If every point of the source of `e₂` that `f` maps into the source of `e₂'`
 lies in the source of a chart `e₁` of the maximal atlas of `M`, with its image in the source of a
 chart `e₁'` of the maximal atlas of `N`, such that the representative of `f` in `e₁` and `e₁'` is in
 the Euclidean class `W^{1,p}_loc`, then so is the representative of `f` in `e₂` and `e₂'`. -/
-theorem memW1pLoc_extend_comp_extend_symm_of_forall_exists (hf : Continuous f)
+theorem memW1pLoc_extend_comp_extend_symm_of_forall_exists [CompleteSpace E'] (hf : Continuous f)
     (he₂ : e₂ ∈ IsManifold.maximalAtlas I 1 M) (he₂' : e₂' ∈ IsManifold.maximalAtlas J 1 N)
     (h : ∀ x ∈ e₂.source ∩ f ⁻¹' e₂'.source,
       ∃ e₁ ∈ IsManifold.maximalAtlas I 1 M, ∃ e₁' ∈ IsManifold.maximalAtlas J 1 N,
@@ -159,12 +156,15 @@ theorem isSobolevMap_iff_forall_mem_maximalAtlas :
         ((chartAt H' (f x)).extend J ∘ f ∘ ((chartAt H x).extend I).symm) := by
     rw [show chartDomain I J f x = ⟨_, isOpen_interior⟩ from Opens.ext coe_chartDomain]
     simp only [writtenInExtChartAt, extChartAt, OpenPartialHomeomorph.extend_source]
-  refine isSobolevMap_iff.trans <| and_congr_right fun hc ↦ ⟨fun hf e he e' he' ↦
-    memW1pLoc_extend_comp_extend_symm_of_forall_exists hc he he' fun x _ ↦
-      ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, chartAt H' (f x),
-        IsManifold.chart_mem_maximalAtlas (f x), mem_chart_source H x, mem_chart_source H' (f x),
-        (hchart x).1 (hf x)⟩, fun h x ↦ (hchart x).2 <|
-          h _ (IsManifold.chart_mem_maximalAtlas x) _ (IsManifold.chart_mem_maximalAtlas (f x))⟩
+  refine isSobolevMap_iff.trans <| and_congr_right fun hc ↦ ⟨fun hf e he e' he' ↦ ?_,
+    fun h x ↦ (hchart x).2 <|
+      h _ (IsManifold.chart_mem_maximalAtlas x) _ (IsManifold.chart_mem_maximalAtlas (f x))⟩
+  -- The chart `e` gives a point of `M`, where the representative of `f` supplies completeness.
+  have := (hf (e.symm (I.symm 0))).completeSpace
+  exact memW1pLoc_extend_comp_extend_symm_of_forall_exists hc he he' fun x _ ↦
+    ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, chartAt H' (f x),
+      IsManifold.chart_mem_maximalAtlas (f x), mem_chart_source H x, mem_chart_source H' (f x),
+      (hchart x).1 (hf x)⟩
 
 /-- The representative of a member of `W^{1,p}_loc(M, N)` in any charts `e` and `e'` of the `C¹`
 maximal atlases of `M` and `N` is in the Euclidean class `W^{1,p}_loc` on the interior of the part
@@ -190,10 +190,14 @@ theorem isSobolevMap_iff_of_iUnion_source_eq_univ {ι κ : Sort*}
           ((e i).extend I).symm ⁻¹' (f ⁻¹' (e' j).source)), isOpen_interior⟩
         ((e' j).extend J ∘ f ∘ ((e i).extend I).symm) := by
   refine isSobolevMap_iff_forall_mem_maximalAtlas.trans <| and_congr_right fun hc ↦
-    ⟨fun h i j ↦ h _ (he i) _ (he' j), fun h e₂ he₂ e₂' he₂' ↦
-      memW1pLoc_extend_comp_extend_symm_of_forall_exists hc he₂ he₂' fun x _ ↦ ?_⟩
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ x)
-  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover' ▸ mem_univ (f x))
+    ⟨fun h i j ↦ h _ (he i) _ (he' j), fun h e₂ he₂ e₂' he₂' ↦ ?_⟩
+  -- The chart `e₂` gives a point of `M`, and a pair of charts around it supplies completeness.
+  obtain ⟨i₀, -⟩ := iUnion_eq_univ_iff.1 hcover (e₂.symm (I.symm 0))
+  obtain ⟨j₀, -⟩ := iUnion_eq_univ_iff.1 hcover' (f (e₂.symm (I.symm 0)))
+  have := (h i₀ j₀).completeSpace
+  refine memW1pLoc_extend_comp_extend_symm_of_forall_exists hc he₂ he₂' fun x _ ↦ ?_
+  obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.1 hcover x
+  obtain ⟨j, hj⟩ := iUnion_eq_univ_iff.1 hcover' (f x)
   exact ⟨e i, he i, e' j, he' j, hi, hj, h i j⟩
 
 end TauCeti

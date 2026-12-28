@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.Topology.Algebra.Monoid.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfGL
 
@@ -30,8 +31,8 @@ twist by `η`. At each `g` the trace is multiplied by `η g` and the determinant
 by an invertible matrix and passage to the associated linear representation all commute with
 twisting, and the projectivization is unchanged. If `η` and `ρ` both have finite image then so
 does the twist, with at most `|im η| * |im ρ|` elements; when the character has finite image, the
-twist has finite image exactly when `ρ` does. Entrywise continuity is preserved when the character
-is continuous.
+twist has finite image exactly when `ρ` does. Over a field, the twist has an invariant line exactly
+when `ρ` does. Entrywise continuity is preserved when the character is continuous.
 
 ## Main definitions
 
@@ -50,6 +51,8 @@ is continuous.
   `|im η| * |im ρ|` elements.
 * `MonoidHom.finite_range_scalarTwist_iff`: for a character with finite image, the twist has
   finite image exactly when the representation does.
+* `MonoidHom.hasInvariantLine_scalarTwist_iff`: over a field, twisting does not change whether
+  there is an invariant line.
 
 ## References
 
@@ -239,6 +242,28 @@ theorem ncard_range_scalarTwist_le {η : G →* Rˣ} (hη : (Set.range η).Finit
     exact Nat.zero_le _
 
 end Monoid
+
+section Field
+
+variable [Monoid G] {K : Type*} [Field K]
+
+/-- **Twisting does not change invariant lines.** Over a field, the twist `η.scalarTwist ρ` has an
+invariant line exactly when `ρ` does: each `η g • ρ g` has the same invariant subspaces as
+`ρ g`. -/
+@[simp]
+theorem hasInvariantLine_scalarTwist_iff (η : G →* Kˣ) {ρ : G →* GL n K} :
+    (η.scalarTwist ρ).HasInvariantLine ↔ ρ.HasInvariantLine := by
+  -- A common eigenvector of the `ρ g` is one of the `η g • ρ g`; twisting by `η⁻¹` reverses this.
+  have key (η : G →* Kˣ) (ρ : G →* GL n K) (h : ρ.HasInvariantLine) :
+      (η.scalarTwist ρ).HasInvariantLine := by
+    obtain ⟨v, hv, hρ⟩ := hasInvariantLine_iff_exists_mulVec_eq_smul.1 h
+    refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨v, hv, fun g ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hρ g
+    exact ⟨η g * c, by rw [coe_scalarTwist_apply, smul_mulVec, hc, smul_smul]⟩
+  refine ⟨fun h ↦ ?_, key η ρ⟩
+  simpa only [inv_scalarTwist_scalarTwist] using key η⁻¹ _ h
+
+end Field
 
 section Group
 

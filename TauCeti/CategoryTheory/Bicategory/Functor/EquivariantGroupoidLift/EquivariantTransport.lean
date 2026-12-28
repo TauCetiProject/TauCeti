@@ -254,7 +254,8 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       rw [Category.id_comp]
       exact LocallyDiscrete.mapComp_associativity_eqToHom (obj := fun p ↦ fiber actions p)
         N.transport (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-        N.transportComp_inv_associativity f g h _ _ _ _ rfl rfl rfl rfl X)
+        f g h _ _ _ _ rfl rfl rfl rfl X
+        (N.transportComp_inv_associativity f g h _ _ _ rfl rfl rfl X))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -266,7 +267,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_left_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_left_unitality f _ rfl X))
+          f _ rfl X (N.transportComp_inv_left_unitality f X)))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -278,7 +279,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_right_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_right_unitality f _ rfl X))
+          f _ rfl X (N.transportComp_inv_right_unitality f X)))
 
 @[simp]
 lemma equivariantTransport_obj (b : LocallyDiscrete Γ) :
@@ -355,6 +356,13 @@ lemma equivariantTransportEquivalence_counit {p q : Γ} (g : p ≅ q) :
     N.equivariantTransport_mapComp' g.inv g.hom (𝟙 q) g.inv_hom_id]
   -- Projecting the underlying object of a locally discrete object is definitional.
   rfl
+
+/-- Transport along an isomorphism of `Γ` is an equivalence of categories, so that
+`N.transportStrongTrans g` is an equivariant equivalence. -/
+instance isEquivalence_transportStrongTrans_app {p q : Γ} (g : p ⟶ q) [IsIso g]
+    (a : LocallyDiscrete (SingleObj H)) :
+    ((N.transportStrongTrans g).app a).toFunctor.IsEquivalence :=
+  (N.equivariantTransportEquivalence (asIso g)).isEquivalence_hom_app a
 
 -- Evaluate the two isomorphism formulas at `a` and `X`. Composition of modifications
 -- is pointwise, and `(actions p).obj a` is definitionally the prescribed fiber at `p`

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.RingHom.Flat
@@ -26,13 +27,15 @@ nonzero scalar becomes a nonzerodivisor.
 * `Module.Flat.algebraMap_mem_nonZeroDivisors` and `RingHom.Flat.map_mem_nonZeroDivisors`: the
   structure map of a flat `R`-algebra (or any flat ring homomorphism) sends nonzerodivisors to
   nonzerodivisors; in particular, `RingHom.Flat.mem_nonZeroDivisors_of_aeval` shows that `w : S` is
-  a nonzerodivisor whenever evaluation `R[X] →+* S` at `w` is flat.
+  a nonzerodivisor whenever evaluation `R[X] →+* S` at `w` is flat, and
+  `RingHom.Flat.mem_nonZeroDivisors_of_mvPolynomial_aeval` is the version in several variables.
 * `Module.Flat.flat_iff_algebraMap_mem_nonZeroDivisors_of_isBezout`: over a Bezout domain, an
   algebra is flat exactly when the structure map sends nonzero elements to nonzerodivisors.
 * `Module.Flat.of_algebraMap_injective_of_isBezout`: a domain is flat over a Bezout domain mapping
   injectively into it.
 * `Module.Flat.not_quotient_of_mem_nonZeroDivisors`: the quotient `R ⧸ I` by a proper ideal `I`
   containing a nonzerodivisor is not flat over `R`.
+* `TauCeti.not_flat_int_zmod`: `ZMod n` is not flat over `ℤ` for `n > 1`.
 -/
 
 public section
@@ -81,6 +84,14 @@ theorem not_quotient_of_mem_nonZeroDivisors {I : Ideal R} (hI : I ≠ ⊤) {r : 
 
 end Module.Flat
 
+/-- `ZMod n` is not flat over `ℤ` for `n > 1`: the nonzerodivisor `n` of `ℤ` maps to zero in the
+nonzero ring `ZMod n`. -/
+theorem TauCeti.not_flat_int_zmod {n : ℕ} (hn : 1 < n) : ¬ Module.Flat ℤ (ZMod n) := fun _ ↦ by
+  have : Fact (1 < n) := ⟨hn⟩
+  have h := Module.Flat.algebraMap_mem_nonZeroDivisors (A := ZMod n)
+    (mem_nonZeroDivisors_of_ne_zero (by omega : (n : ℤ) ≠ 0))
+  exact zero_notMem_nonZeroDivisors (by simpa using h)
+
 /-- A flat ring homomorphism sends nonzerodivisors to nonzerodivisors. -/
 theorem RingHom.Flat.map_mem_nonZeroDivisors {R S : Type*} [CommRing R] [CommRing S]
     {f : R →+* S} (hf : f.Flat) {r : R} (hr : r ∈ nonZeroDivisors R) :
@@ -94,3 +105,11 @@ theorem RingHom.Flat.mem_nonZeroDivisors_of_aeval {R S : Type*} [CommRing R] [Co
     [Algebra R S] {w : S} (hw : (Polynomial.aeval (R := R) w).toRingHom.Flat) :
     w ∈ nonZeroDivisors S :=
   Polynomial.aeval_X (R := R) w ▸ hw.map_mem_nonZeroDivisors Polynomial.X_mem_nonZeroDivisors
+
+/-- If evaluation at a family `x` of elements of `S` defines a flat ring homomorphism
+`R[X_i] →+* S`, then every `x i` is a nonzerodivisor in `S`. -/
+theorem RingHom.Flat.mem_nonZeroDivisors_of_mvPolynomial_aeval {R S ι : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] {x : ι → S}
+    (hx : (MvPolynomial.aeval (R := R) x).toRingHom.Flat) (i : ι) : x i ∈ nonZeroDivisors S :=
+  MvPolynomial.aeval_X (R := R) x i ▸
+    hx.map_mem_nonZeroDivisors (isRegular_iff_mem_nonZeroDivisors.1 MvPolynomial.isRegular_X)

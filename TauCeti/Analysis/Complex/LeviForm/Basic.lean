@@ -56,6 +56,8 @@ function.
 ## Main definitions
 
 * `TauCeti.leviForm f x`: the Levi form of `f : V → ℝ` at `x`.
+* `ContinuousLinearMap.imLeviFormL V`: the imaginary part of the Levi form of a continuous real
+  bilinear form `B`, as a continuous linear map of `B`.
 * `TauCeti.imLeviFormCLM f x`: the imaginary part of the Levi form of `f` at `x`, as a continuous
   real bilinear form.
 
@@ -170,42 +172,69 @@ theorem _root_.ContinuousAt.leviForm_apply (h : ContinuousAt (fderiv ℝ (fderiv
     (continuous_ofReal.continuousAt.comp hre).add
       ((continuous_ofReal.continuousAt.comp him).mul_const I)
 
+variable (V) in
+/-- The imaginary part of the Levi form of a continuous real bilinear form `B`, as a continuous
+linear map of `B`: it sends `B` to `(v, w) ↦ (B (I • v) w - B v (I • w)) / 4`. -/
+noncomputable def _root_.ContinuousLinearMap.imLeviFormL :
+    (V →L[ℝ] V →L[ℝ] ℝ) →L[ℝ] V →L[ℝ] V →L[ℝ] ℝ where
+  toFun B := (4 : ℝ)⁻¹ • (B.comp (ContinuousLinearMap.lsmul ℝ ℂ I) -
+    (B.flip.comp (ContinuousLinearMap.lsmul ℝ ℂ I)).flip)
+  map_add' B C := by
+    ext v w
+    simp
+    ring
+  map_smul' r B := by
+    ext v w
+    simp
+    ring
+  cont := by
+    have hflip := (ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).continuous
+    exact ((continuous_id.clm_comp continuous_const).sub
+      (hflip.comp (hflip.clm_comp continuous_const))).const_smul (4 : ℝ)⁻¹
+
+/-- The imaginary part of the Levi form of `B` in terms of composition with `I • ·` in each of the
+two arguments. -/
+theorem _root_.ContinuousLinearMap.imLeviFormL_def (B : V →L[ℝ] V →L[ℝ] ℝ) :
+    ContinuousLinearMap.imLeviFormL V B =
+      (4 : ℝ)⁻¹ • (B.comp (ContinuousLinearMap.lsmul ℝ ℂ I) -
+        (B.flip.comp (ContinuousLinearMap.lsmul ℝ ℂ I)).flip) :=
+  (rfl)
+
+/-- The bilinear form `ContinuousLinearMap.imLeviFormL V B` is the imaginary part of the Levi form
+of `B`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.imLeviFormL_apply (B : V →L[ℝ] V →L[ℝ] ℝ) (v w : V) :
+    ContinuousLinearMap.imLeviFormL V B v w = (B.toBilinForm.leviForm v w).im := by
+  rw [ContinuousLinearMap.imLeviFormL_def]
+  simp [div_eq_inv_mul]
+
 /-- The imaginary part `(v, w) ↦ Im L_f(x)(v, w)` of the Levi form of `f : V → ℝ` at `x`, as a
 continuous real bilinear form: `(D²f(I • v, w) - D²f(v, I • w)) / 4`. -/
 noncomputable def imLeviFormCLM (f : V → ℝ) (x : V) : V →L[ℝ] V →L[ℝ] ℝ :=
-  (4 : ℝ)⁻¹ • ((fderiv ℝ (fderiv ℝ f) x).comp (ContinuousLinearMap.lsmul ℝ ℂ I) -
-    ((fderiv ℝ (fderiv ℝ f) x).flip.comp (ContinuousLinearMap.lsmul ℝ ℂ I)).flip)
+  ContinuousLinearMap.imLeviFormL V (fderiv ℝ (fderiv ℝ f) x)
+
+/-- `TauCeti.imLeviFormCLM f x` is `ContinuousLinearMap.imLeviFormL` of the second derivative. -/
+theorem imLeviFormCLM_def (f : V → ℝ) (x : V) :
+    imLeviFormCLM f x = ContinuousLinearMap.imLeviFormL V (fderiv ℝ (fderiv ℝ f) x) :=
+  (rfl)
 
 /-- The bilinear form `TauCeti.imLeviFormCLM f x` is the imaginary part of the Levi form. -/
 @[simp]
 theorem imLeviFormCLM_apply (f : V → ℝ) (x v w : V) :
     imLeviFormCLM f x v w = (leviForm f x v w).im := by
-  rw [im_leviForm_apply]
-  simp [imLeviFormCLM]
-  ring
+  rw [imLeviFormCLM_def, ContinuousLinearMap.imLeviFormL_apply, leviForm_def]
 
 /-- On an open set where `f` is `C²`, the imaginary part of its Levi form depends continuously on
 the point. -/
 theorem continuousOn_imLeviFormCLM {s : Set V} (hs : IsOpen s) (hf : ContDiffOn ℝ 2 f s) :
-    ContinuousOn (imLeviFormCLM f) s := by
-  have hD : ContinuousOn (fun x ↦ fderiv ℝ (fderiv ℝ f) x) s :=
-    (hf.fderiv_of_isOpen hs (by norm_num)).continuousOn_fderiv_of_isOpen hs le_rfl
-  have hflip := (ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).continuous
-  have hJ : ContinuousOn (fun _ : V ↦ (ContinuousLinearMap.lsmul ℝ ℂ I : V →L[ℝ] V)) s :=
-    continuousOn_const
-  have h1 : ContinuousOn (fun x ↦ (fderiv ℝ (fderiv ℝ f) x).comp
-      (ContinuousLinearMap.lsmul ℝ ℂ I : V →L[ℝ] V)) s :=
-    hD.clm_comp hJ
-  have h2 : ContinuousOn (fun x ↦ ((fderiv ℝ (fderiv ℝ f) x).flip.comp
-      (ContinuousLinearMap.lsmul ℝ ℂ I : V →L[ℝ] V)).flip) s :=
-    hflip.comp_continuousOn ((hflip.comp_continuousOn hD).clm_comp hJ)
-  exact (h1.sub h2).const_smul (4 : ℝ)⁻¹
+    ContinuousOn (imLeviFormCLM f) s :=
+  (ContinuousLinearMap.imLeviFormL V).continuous.comp_continuousOn
+    ((hf.fderiv_of_isOpen hs (by norm_num)).continuousOn_fderiv_of_isOpen hs le_rfl)
 
 /-- The imaginary part of the Levi form of a constant function vanishes. -/
 @[simp]
 theorem imLeviFormCLM_const (c : ℝ) (x : V) : imLeviFormCLM (fun _ : V ↦ c) x = 0 := by
-  ext v w
-  simp [imLeviFormCLM]
+  simp [imLeviFormCLM_def]
 
 /-- **The diagonal of the Levi form.** For a `C²` function, `leviForm f x v v` is the real number
 `(Hess f(v, v) + Hess f(I • v, I • v)) / 4`. -/
@@ -515,7 +544,7 @@ theorem _root_.IsCompact.exists_pos_forall_sub_mul_sq_norm_le_re_leviForm
 the continuous real bilinear forms whose Levi form is positive definite form an open set. -/
 theorem isOpen_setOf_forall_re_leviForm_toBilinForm_pos [FiniteDimensional ℂ V] :
     IsOpen {B : V →L[ℝ] V →L[ℝ] ℝ | ∀ v, v ≠ 0 → 0 < (B.toBilinForm.leviForm v v).re} := by
-  refine (Metric.isOpen_iff (α := V →L[ℝ] V →L[ℝ] ℝ)).2 fun B₀ hB₀ ↦ ?_
+  refine (Metric.isOpen_iff (X := V →L[ℝ] V →L[ℝ] ℝ)).2 fun B₀ hB₀ ↦ ?_
   obtain ⟨c, hc, hle⟩ := isCompact_singleton.exists_pos_mul_sq_norm_le_re_leviForm
     continuousOn_id fun B hB ↦ by rw [mem_singleton_iff.1 hB]; exact hB₀
   refine ⟨2 * c, by positivity, fun B hB v hv ↦ ?_⟩

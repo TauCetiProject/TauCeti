@@ -32,6 +32,8 @@ monodromy is nonzero. The dual of `Sp(2)` is its twist by `ω⁻¹`.
 
 ## Main results
 
+* `TauCeti.WeilDeligneParameter.exists_sq_eq_omega`: if `q` is a square in `E`, then `ω` has a
+  square root.
 * `TauCeti.WeilDeligneParameter.special_r_single`, `TauCeti.WeilDeligneParameter.special_N_single`,
   `TauCeti.WeilDeligneParameter.special_N_single_of_add_one_eq`: the action of `r(w)` and `N` on
   the standard basis.
@@ -74,7 +76,25 @@ theorem coe_omega_apply (hq : (q : E) ≠ 0) (w : W) :
 omit [TopologicalSpace W] in
 theorem coe_omega_inv_apply (hq : (q : E) ≠ 0) (w : W) :
     ((omega deg hq)⁻¹ w : E) = (q : E) ^ (-(deg w).toAdd) := by
-  rw [MonoidHom.inv_apply, Units.val_inv_eq_inv_val, coe_omega_apply, zpow_neg]
+  rw [inv_apply, Units.val_inv_eq_inv_val, coe_omega_apply, zpow_neg]
+
+omit [TopologicalSpace W] in
+/-- A character is a square root of `ω` exactly when the squares of its values are the
+`q ^ deg w`. -/
+theorem sq_eq_omega_iff (hq : (q : E) ≠ 0) {χ : W →* Eˣ} :
+    χ ^ 2 = omega deg hq ↔ ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd := by
+  simp [MonoidHom.ext_iff, Units.ext_iff]
+
+variable (deg) in
+omit [TopologicalSpace W] in
+/-- If `q` is a square in `E`, for instance if `E` is algebraically closed, then the character `ω`
+has a square root. -/
+theorem exists_sq_eq_omega (hq : (q : E) ≠ 0) (hs : IsSquare (q : E)) :
+    ∃ χ : W →* Eˣ, χ ^ 2 = omega deg hq := by
+  obtain ⟨s, hs⟩ := hs
+  have hs0 : s ≠ 0 := by rintro rfl; exact hq (by simpa using hs)
+  refine ⟨(zpowersHom Eˣ (Units.mk0 s hs0)).comp deg, (sq_eq_omega_iff hq).2 fun w ↦ ?_⟩
+  simp [hs, Units.val_zpow_eq_zpow_val, mul_zpow, sq]
 
 /-- For a continuous degree map, the character `ω` has open kernel. -/
 theorem isOpen_ker_omega (hdeg : Continuous deg) (hq : (q : E) ≠ 0) :

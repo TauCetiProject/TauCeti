@@ -394,9 +394,9 @@ theorem weightMomentMap_eq_zero_iff_of_pos {α : ι → StrongDual ℝ 𝔱} {ξ
       (hξ j).ne'
   ext j
   · exact pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 (hx j)).1
+      ((add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 (hx j)).1
   · exact pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 (hx j)).2
+      ((add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 (hx j)).2
 
 /-- **Fixed points lie over the apex.** For linearly independent weights, a point of `ℂ^ι` is
 fixed by the whole action of `𝔱` exactly when its moment image is the apex `0` of the moment

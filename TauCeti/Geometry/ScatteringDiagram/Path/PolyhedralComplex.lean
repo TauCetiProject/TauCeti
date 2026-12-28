@@ -8,14 +8,16 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Common
+import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
 # Admissible paths through a finite polyhedral complex
 
-Any two points off the walls of a finite polyhedral complex are joined by an admissible
-polygonal path for its wall family. Two complexes with off-wall endpoints at the same ambient
-points have admissible paths with a common vertex list, which is how path products of two
-complexes on different wall families are compared.
+The walls of a finite polyhedral complex leave a nonempty complement, and any two points off
+them are joined by an admissible polygonal path for its wall family. Two complexes with off-wall
+endpoints at the same ambient points have admissible paths with a common vertex list, which is
+how path products of two complexes on different wall families are compared.
 -/
 
 public section
@@ -24,6 +26,16 @@ namespace TauCeti.FinitePolyhedralComplex
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i}
+
+/-- Some point lies off every wall of a finite polyhedral complex. -/
+theorem nonempty_wallComplement (C : FinitePolyhedralComplex h) :
+    Nonempty (WallComplement (fun P : C.walls => (P : Set V))) := by
+  have := h.finiteDimensional
+  obtain ⟨y, -, hy⟩ := AffineSubspace.exists_mem_open_genericLocus
+    (fun P : C.walls => affineSpan ℝ (P : Set V))
+    (fun P => (affineSpan ℝ (P : Set V)).ne_top_of_finrank_direction_add_one_eq
+      (mem_cellsOfCodimension.mp P.property).2) isOpen_univ Set.univ_nonempty
+  exact ⟨⟨y, fun P hP => hy P (subset_affineSpan ℝ _ hP)⟩⟩
 
 /-- Any two points off the walls of a finite polyhedral complex admit an admissible path. -/
 theorem nonempty_admissiblePLPath (C : FinitePolyhedralComplex h)

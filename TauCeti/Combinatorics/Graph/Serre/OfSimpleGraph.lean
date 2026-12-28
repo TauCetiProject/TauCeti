@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.End
+public import TauCeti.Combinatorics.Graph.Serre.Aut
 public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.List.Chain
 
 /-!
@@ -35,6 +38,11 @@ each dart, which is acyclic by the height criterion for simple graphs.
 * `SimpleGraph.Walk.serrePathEquiv`: walks of `G` are the paths of `G.toSerreGraph`.
 * `SimpleGraph.Walk.isReduced_toSerrePath_iff`: the Serre path of a walk is reduced exactly when
   the walk does not backtrack.
+* `SimpleGraph.Walk.isReduced_toSerrePath_map_iff`,
+  `SimpleGraph.Walk.isReduced_toSerrePath_induce_iff`: mapping along an injective homomorphism or
+  restricting to an induced subgraph preserves and reflects reducedness of the Serre path.
+* `SimpleGraph.support_serrePathToWalk_reduce_sublist`: the support of the reduced walk is a
+  sublist of the original walk's support.
 * `SimpleGraph.Walk.isCyclicallyReduced_toSerrePath_iff`: the Serre path of a closed walk is
   cyclically reduced exactly when the walk is a non-backtracking cycle.
 * `SimpleGraph.IsAcyclic.isReduced_toSerrePath_iff`: in an acyclic graph, the Serre path of a walk
@@ -43,6 +51,7 @@ each dart, which is acyclic by the height criterion for simple graphs.
   `G.toSerreGraph` is (pre)connected exactly when `G` is.
 * `SimpleGraph.isAcyclic_toSerreGraph_iff`, `SimpleGraph.isTree_toSerreGraph_iff`:
   `G.toSerreGraph` is acyclic, respectively a tree, exactly when `G` is.
+* `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
 
@@ -158,6 +167,27 @@ theorem IsTrail.isReduced_toSerrePath {u v : V} {p : G.Walk u v} (hp : p.IsTrail
     Path.IsReduced G.toSerreGraph p.toSerrePath :=
   (isReduced_toSerrePath_iff p).mpr hp.isChain_ne_symm_darts
 
+/-- Mapping a walk along an injective graph homomorphism preserves and reflects reducedness of its
+Serre path. -/
+theorem isReduced_toSerrePath_map_iff {W : Type*} {H : SimpleGraph W} {f : G →g H}
+    (hf : Function.Injective f) {u v : V} (p : G.Walk u v) :
+    Path.IsReduced H.toSerreGraph (p.map f).toSerrePath ↔
+      Path.IsReduced G.toSerreGraph p.toSerrePath := by
+  rw [isReduced_toSerrePath_iff, isReduced_toSerrePath_iff, Walk.darts_map, List.isChain_map]
+  refine ⟨fun h => h.imp fun d d' hne heq => hne (by rw [heq, Hom.mapDart_symm]),
+    fun h => h.imp fun d d' hne heq => hne (f.mapDart_injective hf (by rwa [Hom.mapDart_symm]))⟩
+
+/-- Restricting a walk to an induced subgraph preserves and reflects reducedness of its Serre
+path. -/
+@[simp] theorem isReduced_toSerrePath_induce_iff {s : Set V} {u v : V} (p : G.Walk u v)
+    (hp : ∀ w ∈ p.support, w ∈ s) :
+    Path.IsReduced (G.induce s).toSerreGraph (p.induce s hp).toSerrePath ↔
+      Path.IsReduced G.toSerreGraph p.toSerrePath := by
+  have h := isReduced_toSerrePath_map_iff (G := G.induce s) (H := G)
+    (f := (Embedding.induce s).toHom) Subtype.val_injective (p.induce s hp)
+  rw [Walk.map_induce] at h
+  exact h.symm
+
 end Walk
 
 /-- In an acyclic simple graph, the Serre path of a walk is reduced exactly when the walk is a
@@ -228,6 +258,16 @@ def Walk.serrePathEquiv (u v : V) : G.Walk u v ≃ G.toSerreGraph.Path u v where
     (G.serrePathToWalk p).length = p.length := by
   rw [← Walk.length_toSerrePath, toSerrePath_serrePathToWalk]
 
+/-- The vertices visited by the free reduction of a walk form a sublist of the walk's support. -/
+theorem support_serrePathToWalk_reduce_sublist {u v : V} (p : G.Walk u v) :
+    (G.serrePathToWalk (Path.reduce G.toSerreGraph p.toSerrePath)).support.Sublist p.support := by
+  have hdarts :
+      (G.serrePathToWalk (Path.reduce G.toSerreGraph p.toSerrePath)).darts.Sublist p.darts := by
+    rw [G.darts_serrePathToWalk, ← Walk.darts_toSerrePath]
+    exact Path.darts_reduce_sublist G.toSerreGraph p.toSerrePath
+  rw [← Walk.cons_map_snd_darts, ← Walk.cons_map_snd_darts]
+  exact List.Sublist.cons_cons u (hdarts.map (·.snd))
+
 /-- The Serre graph of a simple graph is preconnected exactly when the simple graph is. -/
 theorem preconnected_toSerreGraph_iff : G.toSerreGraph.Preconnected ↔ G.Preconnected := by
   rw [preconnected_iff]
@@ -255,6 +295,27 @@ theorem isAcyclic_toSerreGraph_iff : G.toSerreGraph.IsAcyclic ↔ G.IsAcyclic :=
 theorem isTree_toSerreGraph_iff : G.toSerreGraph.IsTree ↔ G.IsTree := by
   rw [SerreGraph.isTree_iff, connected_toSerreGraph_iff, isAcyclic_toSerreGraph_iff,
     SimpleGraph.isTree_iff]
+
+/-- The automorphisms of a simple graph act on its Serre graph, through the vertices and the
+darts. -/
+def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
+  toFun φ :=
+    { equivV := φ.toEquiv
+      equivE :=
+        { toFun := φ.toHom.mapDart
+          invFun := φ.symm.toHom.mapDart
+          left_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp))
+          right_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp)) }
+      map_src := fun _ => rfl
+      map_rev := fun _ => rfl }
+  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+  map_mul' _ _ := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+
+@[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
+    (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)
+
+@[simp] theorem toSerreGraphAut_equivE_apply (φ : G ≃g G) (e : G.Dart) :
+    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e := (rfl)
 
 end SimpleGraph
 

@@ -222,4 +222,13 @@ theorem isCompactOperator_toLp [I.Boundaryless] [T2Space M] (hcov : cov.IsMetric
     (Finset.sum_nonneg fun k _ ↦ norm_nonneg _) two_ne_zero).1 ((hsq w).trans ?_)
   exact Finset.sum_sq_le_sq_sum_of_nonneg fun k _ ↦ norm_nonneg _
 
+/-- The Sobolev space of a metric connection is separable: its value map is compact, injective
+and has dense range in the pivot Hilbert space. -/
+theorem _root_.CovariantDerivative.IsMetricCompatible.separableSpace_sobolevH1
+    [I.Boundaryless] [T2Space M] (hcov : cov.IsMetricCompatible) :
+    TopologicalSpace.SeparableSpace cov.SobolevH1 := by
+  let := (denseRange_toLp (cov := cov)).isSeparable_iff.mp
+    (isCompactOperator_toLp hcov).isSeparable_range
+  exact (toLp cov).separableSpace_of_injective (toLp_injective hcov)
+
 end CovariantDerivative.SobolevH1

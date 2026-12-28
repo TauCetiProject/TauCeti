@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
+public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.ContinuousValue
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a PSS plane and their Sobolev embedding
@@ -43,14 +45,15 @@ vanishes to first order, so for `p ≥ 2` and `T ≥ 1` the `W^{1,p}` jet coeffi
 with that cutoff is at most the `W^{1,2}` one
 (`TauCeti.Floer.PSSPlane.norm_areaTransferCoeff_endCutoff_le`). With the end cutoff at the height
 `1` this gives the **far-end transfer on `W^{1,p}`**
-(`TauCeti.Floer.PSSPlane.farEndTransferW1p`), for `2 ≤ p < ∞`.
+(`TauCeti.Floer.PSSPlane.farEndTransferW1p`), for `2 ≤ p < ∞`. For `p > 2` the far-end transfer of a
+section has the values of the section beyond the height `2`
+(`TauCeti.Floer.PSSPlane.continuousValue_farEndTransferW1p_realChart`).
 
 Conversely, `Lᵖ` norms of orthonormal jets on the end are read in the end lift
 (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). Beyond the height `0` the
 weighted conformal scale lies between `1` and `2π`, so beyond a height `T ≥ 0` the
 `Lᵖ(ℂ, ρ ds dt)` norm of the orthonormal jet of a map `f` is at most `2π (2π + 2)` times the `Lᵖ`
-norm on the strip of the jet of `f ∘ φ` beyond `T`, for `1 ≤ p < ∞`
-(`TauCeti.Floer.PSSPlane.eLpNorm_indicator_orthonormalJet_le`).
+norm on the strip of the jet of `f ∘ φ` beyond `T`, for `1 ≤ p < ∞`.
 Off the disc `|w| ≤ e^{2π T}` a point lies beyond the height `T` of the end
 (`TauCeti.Floer.PSSPlane.lt_fst_endLiftCoord_of_exp_lt_norm`), so for `1 ≤ p` the
 `Lᵖ(ℂ, ρ ds dt)` norm of a function is at most the sum of its norms on that disc and beyond the
@@ -65,7 +68,7 @@ height `T` (`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`
 
 public section
 
-open Metric Set MeasureTheory
+open Filter Metric Set MeasureTheory Topology
 open scoped ENNReal
 
 namespace TauCeti.Floer.PSSPlane
@@ -166,6 +169,29 @@ theorem coe_farEndTransferW1p (hp : 2 ≤ p) (hpt : p ≠ ∞) (x : CylinderSobo
         (x : Lp (V × V × V) p StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
 
+/-- **The value of a far-end transfer.** For `2 < p < ∞`, beyond the height `2` of the end the
+continuous representative of the far-end transfer of `x ∈ W^{1,p}(ℝ × S¹, V)`, read in the end lift,
+is that of `x`. -/
+theorem continuousValue_farEndTransferW1p_realChart [CompleteSpace V] (hp : 2 < p) (hpt : p ≠ ∞)
+    (x : CylinderSobolev.W1p V p) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight
+        (farEndTransferW1p hp.le hpt x) (TauCeti.Complex.realChart positive.cylindricalEndLift ζ) =
+      CylinderSobolev.continuousValue p x ζ := by
+  have hψ (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+      (z : ℝ × ℝ) (hz : z ≠ endLiftBandChart.center) :
+      ContDiffAt ℝ 2 (ξ ∘ endLiftBandChart.bandCoord) z :=
+    endLiftBandChart_bandCoord ▸
+      contDiffAt_comp_endBandCoord hξ hξp (by rwa [endLiftBandChart_center] at hz)
+  have hx : farEndTransferW1p hp.le hpt x = endLiftBandChart.transferW1p
+      isWeight_cylindricalWeight hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+        (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x :=
+    Subtype.ext (by rw [coe_farEndTransferW1p, ConformalBandChart.coe_transferW1p])
+  have h := endLiftBandChart.continuousValue_transferW1p_chart hasBoundedGeometry_cylindricalWeight
+    hp hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+    (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x ζ
+  rw [hx, ← endLiftBandChart_chart, h, endLiftBandChart_chart,
+    endCutoff_realChart_positive_eq_one (by linarith), one_smul]
+
 end FarEndTransferW1p
 
 /-! ### Orthonormal jets read in the end lift -/
@@ -179,31 +205,6 @@ open scoped Real
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- **`Lᵖ` norms on the end, from the strip.** Beyond the height `T ≥ 0` of the end lift `φ` of
-the positive plane, the `Lᵖ(ℂ, ρ ds dt)` norm of the orthonormal jet of `f` is at most
-`2π (2π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ` beyond the same height, for
-`1 ≤ p < ∞`: there the weighted conformal scale `r √ρ` of the end lift lies between `1` and
-`2π`. -/
-theorem eLpNorm_indicator_orthonormalJet_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {T : ℝ}
-    (hT : 0 ≤ T) {f : ℝ × ℝ → V}
-    (hfm : AEStronglyMeasurable (orthonormalJet cylindricalWeight f)
-      (areaMeasure univ cylindricalWeight))
-    (hf : ∀ ζ : ℝ × ℝ, T < ζ.1 →
-      DifferentiableAt ℝ f (realChart positive.cylindricalEndLift ζ)) :
-    eLpNorm ({z | T < (endLiftCoord z).1}.indicator (orthonormalJet cylindricalWeight f)) p
-        (areaMeasure univ cylindricalWeight) ≤
-      ENNReal.ofReal (2 * π * (2 * π + 2)) *
-        eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator
-          (jet (f ∘ realChart positive.cylindricalEndLift))) p stripMeasure := by
-  rw [← endLiftBandChart_chart] at hf ⊢
-  exact endLiftBandChart.eLpNorm_indicator_orthonormalJet_le isWeight_cylindricalWeight hp
-    (measurableSet_lt measurable_const measurable_endLiftCoord.fst)
-    (fun ζ ↦ by
-      rw [Set.mem_ofPred_eq, endLiftBandChart_chart, endLiftCoord_apply,
-        re_endCoord_realChart_cylindricalEndLift])
-    (fun ζ hζ ↦ ⟨one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hT.trans hζ.le),
-      endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi ζ⟩) hfm hf
-
 /-- **The disc and the end cover the plane**: for `1 ≤ p`, the `Lᵖ(ℂ, ρ ds dt)` norm of a function
 `F` is at most the sum of its norms on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of the
 end. -/
@@ -216,19 +217,40 @@ theorem eLpNorm_le_indicator_disc_add_indicator_end {E : Type*} [NormedAddCommGr
           (areaMeasure univ cylindricalWeight) := by
   set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}
   set D := {z : ℝ × ℝ | T < (endLiftCoord z).1}
-  have hKm : MeasurableSet K :=
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.measurableSet
-  have hDm : MeasurableSet D := measurableSet_lt measurable_const measurable_endLiftCoord.fst
+  have hm (b : Bool) : NullMeasurableSet (cond b K D) (areaMeasure univ cylindricalWeight) := by
+    cases b
+    · exact (measurableSet_lt measurable_const measurable_endLiftCoord.fst).nullMeasurableSet
+    · exact (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.nullMeasurableSet
   -- Every point of the plane lies on the disc or beyond the height `T` of the end.
-  have hcover : univ ⊆ ⋃ b : Bool, cond b K D := fun z _ ↦ by
-    by_cases hzK : z ∈ K
-    · exact mem_iUnion.2 ⟨true, hzK⟩
-    · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet,
-    eLpNorm_indicator_eq_eLpNorm_restrict hDm.nullMeasurableSet]
-  simpa only [Measure.restrict_univ, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
-    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := areaMeasure univ cylindricalWeight) F
-      Fact.out hcover
+  have hcover : ∀ᵐ z ∂areaMeasure univ cylindricalWeight, z ∈ ⋃ b : Bool, cond b K D :=
+    .of_forall fun z ↦ by
+      by_cases hzK : z ∈ K
+      · exact mem_iUnion.2 ⟨true, hzK⟩
+      · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
+  simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+/-- **Convergence in `Lᵖ` of the plane, from the disc and the end.** For `1 ≤ p`, if the
+`Lᵖ(ℂ, ρ ds dt)` norms of functions `F_k` on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of
+the end tend to zero, then the `F_k` eventually lie in `Lᵖ(ℂ, ρ ds dt)`, and their norms tend to
+zero. -/
+theorem eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator {ι E : Type*}
+    [NormedAddCommGroup E] {l : Filter ι} {F : ι → ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hdisc : Tendsto (fun k ↦ eLpNorm
+      ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}.indicator (F k)) p
+        (areaMeasure univ cylindricalWeight)) l (𝓝 0))
+    (hend : Tendsto (fun k ↦ eLpNorm ({z : ℝ × ℝ | T < (endLiftCoord z).1}.indicator (F k)) p
+      (areaMeasure univ cylindricalWeight)) l (𝓝 0)) :
+    (∀ᶠ k in l, MemLp (F k) p (areaMeasure univ cylindricalWeight)) ∧
+      Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have htend : Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure univ cylindricalWeight)) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (by simpa using hdisc.add hend) (.of_forall fun _ ↦ bot_le)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_disc_add_indicator_end (F k) T)
+  refine ⟨?_, htend⟩
+  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
+  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
 
 end EndLift
 

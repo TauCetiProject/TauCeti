@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
+public import Mathlib.RingTheory.Length
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+import Mathlib.RingTheory.LocalRing.Quotient
 import TauCeti.Algebra.Module.LinearMap.FiniteLength
 
 /-!
@@ -16,12 +19,15 @@ import TauCeti.Algebra.Module.LinearMap.FiniteLength
 A finitely generated module over a left Artinian ring has finite length, which is one implication of
 Mathlib's `IsArtinianRing.tfae`. The ring need not be commutative. The same holds over the base of
 any finite extension, in particular for a finitely generated module over an Artin algebra. Over an
-Artin algebra this applies to the dual `Hom_A(P, A)` of a finitely generated module. A finitely
+Artin algebra the endomorphism module of a simple module has positive finite length,
+and the dual `Hom_A(P, A)` of a finitely generated module has finite length. A finitely
 generated module over a commutative ring `A` killed by an ideal `I` with `A ⧸ I` Artinian, such as
 a finitely generated `ϖ^n`-torsion module over a discrete valuation ring with uniformiser `ϖ`, has
 finite length over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely, for
 a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Module.annihilator A N` is
-an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`).
+an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`); over a local ring it is
+therefore killed by a power of the maximal ideal
+(`IsFiniteLength.exists_maximalIdeal_pow_le_annihilator`).
 -/
 
 public section
@@ -42,6 +48,14 @@ theorem isFiniteLength_of_finite_trans (R : Type u) [Ring R] [IsArtinianRing R] 
     [Module B M] [IsScalarTower R B M] [Module.Finite B M] : IsFiniteLength R M :=
   have : Module.Finite R M := Module.Finite.trans B M
   isFiniteLength_of_finite R M
+
+/-- A simple module over an Artin algebra has positive finite endomorphism weight. -/
+theorem length_end_toNat_pos_of_isSimpleModule (R : Type*) [CommRing R] [IsArtinianRing R]
+    {A : Type*} [Ring A] [Algebra R A] [Module.Finite R A]
+    {S : Type*} [AddCommGroup S] [Module R S] [Module A S] [IsScalarTower R A S]
+    [IsSimpleModule A S] : 0 < (Module.length R (Module.End A S)).toNat := by
+  have := IsSimpleModule.nontrivial A S
+  exact length_end_toNat_pos R A S (isFiniteLength_of_finite_trans R A S)
 
 /-- Over an Artin `R`-algebra `A`, the dual `Hom_A(P, A)` of a finitely generated `A`-module has
 finite length over `R`. -/
@@ -87,3 +101,15 @@ theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommG
   exact isArtinian_of_tower A (M := A ⧸ Module.annihilator A N) this
 
 end TauCeti
+
+namespace IsFiniteLength
+
+/-- A finite-length module over a local ring is killed by a power of the maximal ideal: the
+quotient of the ring by its annihilator is Artinian, so its maximal ideal is nilpotent. -/
+theorem exists_maximalIdeal_pow_le_annihilator {A N : Type*} [CommRing A] [IsLocalRing A]
+    [AddCommGroup N] [Module A N] (hfl : IsFiniteLength A N) :
+    ∃ n : ℕ, IsLocalRing.maximalIdeal A ^ n ≤ Module.annihilator A N := by
+  have := TauCeti.isArtinianRing_quotient_annihilator hfl
+  exact IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient _
+
+end IsFiniteLength

@@ -124,7 +124,7 @@ theorem homClass_one :
     homClass H (1 : H →* Multiplicative (ZMod 2)) continuous_const = 0 := by
   have h0 : evensHomCocycle (1 : H →* Multiplicative (ZMod 2)) continuous_const = 0 := by
     ext h
-    simp only [coe_evensHomCocycle, MonoidHom.one_apply, toAdd_one, map_zero,
+    simp only [coe_evensHomCocycle, one_apply, toAdd_one, map_zero,
       ZeroMemClass.coe_zero, Pi.zero_apply]
   rw [homClass_def, h0, QuotientAddGroup.mk_zero, map_zero, map_zero]
 
@@ -136,7 +136,7 @@ theorem homClass_mul (α β : H →* Multiplicative (ZMod 2)) (hα : Continuous 
   have hadd : evensHomCocycle (α * β) (hα.mul hβ) =
       evensHomCocycle α hα + evensHomCocycle β hβ := by
     ext h
-    simp only [coe_evensHomCocycle, MonoidHom.mul_apply, toAdd_mul, map_add,
+    simp only [coe_evensHomCocycle, mul_apply, toAdd_mul, map_add,
       AddMemClass.coe_add, Pi.add_apply]
   rw [homClass_def, homClass_def, homClass_def, hadd, QuotientAddGroup.mk_add, map_add, map_add]
 

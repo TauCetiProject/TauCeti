@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Independence.Randomization
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Randomization of field-symmetric summands
@@ -70,12 +71,28 @@ theorem SymmetricLaw.map_prod_smul [MeasurableSpace 𝕜] [MeasurableSMul₂ �
     (hμ.mono fun a ha ↦ by simpa using (hν a ha).map_eq)
   simpa [Function.comp_def] using (measurePreserving_snd.comp hp).map_eq
 
+/-- For a symmetric law `ν`, multiplying the coordinates by scalars of modulus one preserves the
+product law of independent coefficients with law `ν`. -/
+theorem SymmetricLaw.measurePreserving_smul_pi [Fintype ι] {ν : Measure 𝕜} [SigmaFinite ν]
+    (hν : SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
+    MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
+      (Measure.pi fun _ : ι ↦ ν) :=
+  measurePreserving_pi _ _ (f := fun i z ↦ a i • z) fun i ↦
+    ⟨measurable_const_smul (a i), by
+      simpa using (hν (a i) (ha i)).map_eq⟩
+
 /-- Field symmetry depends only on the law: a random vector identically distributed with a
 field-symmetric one is field-symmetric. -/
 theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} [MeasurableSpace Ω']
     {P' : Measure Ω'} {Z : Ω → E} {Z' : Ω' → E} (h : IdentDistrib Z Z' P P')
     (h' : SymmetricLaw 𝕜 Z' P') : SymmetricLaw 𝕜 Z P := fun a ha ↦
   ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
+
+/-- A field-symmetric law, such as a unit law or a standard Gaussian law on the scalars, is
+invariant under negation. -/
+theorem SymmetricLaw.isNegInvariant {ν : Measure E} (hν : SymmetricLaw 𝕜 (id : E → E) ν) :
+    ν.IsNegInvariant :=
+  ⟨by simpa [Measure.neg_def, neg_one_smul] using (hν (-1 : 𝕜) (by simp)).map_eq⟩
 
 /-- Real field symmetry is precisely measurability up to null sets and invariance of the
 law under negation. This also applies to complex vectors with their real scalar action. -/
@@ -84,9 +101,9 @@ law under negation. This also applies to complex vectors with their real scalar 
     SymmetricLaw ℝ Z P ↔ AEMeasurable Z P ∧ (P.map Z).IsNegInvariant := by
   constructor
   · intro h
-    refine ⟨h.aemeasurable, ⟨?_⟩⟩
-    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable]
-    simpa only [Function.comp_def, neg_one_smul] using (h (-1) (by simp)).map_eq
+    have hneg : IdentDistrib (fun ω ↦ -Z ω) Z P P := by
+      simpa only [neg_one_smul] using h (-1) (by simp)
+    exact ⟨h.aemeasurable, hneg.isNegInvariant_map⟩
   · rintro ⟨hZ, hneg⟩ a ha
     rcases eq_or_eq_neg_of_abs_eq (Real.norm_eq_abs a ▸ ha) with rfl | rfl
     · simpa only [one_smul] using IdentDistrib.refl hZ

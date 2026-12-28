@@ -122,8 +122,7 @@ theorem exists_algEquiv_apply_eq (hL : IsNarrowGenusField d L y)
   have heval : Polynomial.aeval (e y) (minpoly ℚ z) = 0 := by
     rw [← hmin]
     exact minpoly.aeval ℚ (e y)
-  obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root
-    (Algebra.IsAlgebraic.isAlgebraic z) heval
+  obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root heval
   exact ⟨e.trans σ, by simpa only [AlgEquiv.trans_apply] using hσ⟩
 
 /-- Any two narrow genus fields for the same radicand are isomorphic as `ℚ`-algebras. -/

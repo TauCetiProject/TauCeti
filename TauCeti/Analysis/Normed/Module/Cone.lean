@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.Module.Conic
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -124,13 +125,6 @@ eventually lies in the cone. This is how lower bounds on wave front sets are pro
   `Ω × (E \ {0})`, the directions of `Γ` at `x₀ ∈ Ω` with `0` form a closed set, a closed cone of
   directions avoiding `Γ` at `x₀` avoids it over a neighbourhood of `x₀`, and the directions far
   from those of `Γ` at `x₀` form such a cone.
-* `IsClosed.zero_mem_of_smul_mem`: a nonempty closed set closed under multiplication by positive
-  reals contains `0`.
-* `TauCeti.forall_smul_mem_neg`, `TauCeti.forall_smul_mem_compl`, `TauCeti.forall_smul_mem_add`,
-  `TauCeti.forall_smul_mem_insert_zero`: the negative and the complement of a set closed under
-  multiplication by positive reals, the sum of two such sets, and such a set with `0` adjoined, are
-  closed under multiplication by positive reals; so is `{0}`
-  (`TauCeti.forall_smul_mem_singleton_zero`).
 * `TauCeti.exists_nhds_cone_le_norm_of_continuous_of_homogeneous`: a continuous function
   `f (y, η)`, positively homogeneous of degree `N` in `η` and nonzero at `(x, ξ)`, is bounded
   below by `c₀ ‖η‖ ^ N` for `y` near `x` and `η` in an open cone around `ξ`.
@@ -458,20 +452,6 @@ theorem eq_zero_of_forall_smul_add_eq {F : Type*} [NormedAddCommGroup F] {g : E 
   exact (le_div_iff₀' (by positivity)).2 hbound
 
 end IsOpen
-
-namespace IsClosed
-
-/-- A closed set closed under multiplication by positive reals contains `0` as soon as it is
-nonempty. -/
-theorem zero_mem_of_smul_mem {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [ContinuousSMul ℝ E] {V : Set E} (hV : IsClosed V)
-    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) {ξ : E} (hξ : ξ ∈ V) : (0 : E) ∈ V := by
-  have h : Filter.Tendsto (fun n : ℕ ↦ (1 / ((n : ℝ) + 1)) • ξ) Filter.atTop (nhds 0) := by
-    have h0 := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const ξ
-    rwa [zero_smul] at h0
-  exact hV.mem_of_tendsto h (Filter.Eventually.of_forall fun n ↦ hVcone _ (by positivity) ξ hξ)
-
-end IsClosed
 
 namespace TauCeti
 
@@ -831,6 +811,27 @@ theorem exists_finset_compl_singleton_subset_biUnion [NormedSpace ℝ E] [Proper
   simpa [compl_eq_univ_sdiff] using exists_finset_diff_singleton_subset_biUnion isClosed_univ
     (fun _ _ _ _ ↦ mem_univ _) hΓ (fun ξ _ ↦ hξΓ ξ) hcone
 
+/-- **Finite cone covering of the unit sphere.** In any proper normed space `E` (such as `ℂⁿ`),
+for every `η > 0` there is a finite set `W` of unit vectors such that every nonzero vector
+`ζ ∈ E` lies in the `η`-cone `{ζ : ‖‖ζ‖⁻¹ • ζ - w‖ ≤ η}` around some `w ∈ W`. -/
+theorem exists_finset_sphere_cone_cover [NormedSpace ℝ E] [ProperSpace E] {η : ℝ} (hη : 0 < η) :
+    ∃ W : Finset E, (∀ w ∈ W, ‖w‖ = 1) ∧
+      ∀ ζ : E, ζ ≠ 0 → ∃ w ∈ W, ‖‖ζ‖⁻¹ • ζ - w‖ ≤ η := by
+  have hcov : sphere (0 : E) 1 ⊆ ⋃ w ∈ sphere (0 : E) 1, ball w η :=
+    fun w hw => mem_iUnion₂.2 ⟨w, hw, mem_ball_self hη⟩
+  obtain ⟨W, hWsph, hWfin, hWcov⟩ :=
+    (isCompact_sphere (0 : E) 1).elim_finite_subcover_image (fun w _ => isOpen_ball) hcov
+  refine ⟨hWfin.toFinset, fun w hw => ?_, fun ζ hζ => ?_⟩
+  · have hw' : w ∈ sphere (0 : E) 1 := hWsph (hWfin.mem_toFinset.1 hw)
+    simpa [mem_sphere_zero_iff_norm] using hw'
+  · have hunit : ‖ζ‖⁻¹ • ζ ∈ sphere (0 : E) 1 := by
+      rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
+        inv_mul_cancel₀ (norm_ne_zero_iff.2 hζ)]
+    obtain ⟨w, hwW, hwb⟩ := mem_iUnion₂.1 (hWcov hunit)
+    refine ⟨w, hWfin.mem_toFinset.2 hwW, ?_⟩
+    rw [mem_ball, dist_eq_norm] at hwb
+    exact hwb.le
+
 /-- **A uniform bound from a finite cover.** If finitely many sets `Γ ξ` cover the nonzero
 elements of `V` and `f` is bounded by `C ξ` on each `Γ ξ`, then `f` is bounded on all of `V` by a
 nonnegative constant. Combined with `TauCeti.exists_finset_diff_singleton_subset_biUnion`, this
@@ -865,46 +866,6 @@ theorem exists_finset_subset_biUnion_interior_and_isOpen_cone {X F : Type*}
       mem_iUnion.2 ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.2 (hU ⟨x, hx⟩)⟩
   exact ⟨t, ht, isOpen_biInter_finset fun x _ ↦ hΓ x, mem_iInter₂.2 fun x _ ↦ hξΓ x,
     fun c hc η hη ↦ mem_iInter₂.2 fun x hx ↦ hcone x c hc η (mem_iInter₂.1 hη x hx)⟩
-
-open Pointwise in
-/-- The negative `-Γ` of a set closed under multiplication by positive reals is again closed under
-multiplication by positive reals. -/
-theorem forall_smul_mem_neg [Module ℝ E] {Γ : Set E}
-    (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) :
-    ∀ t : ℝ, 0 < t → ∀ η ∈ -Γ, t • η ∈ -Γ := fun t ht η hη ↦ by
-  rw [Set.mem_neg, ← smul_neg]
-  exact hcone t ht _ (Set.mem_neg.1 hη)
-
-/-- The complement of a set closed under multiplication by positive reals is again closed under
-multiplication by positive reals. -/
-theorem forall_smul_mem_compl [Module ℝ E] {Γ : Set E}
-    (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) :
-    ∀ t : ℝ, 0 < t → ∀ η ∈ Γᶜ, t • η ∈ Γᶜ := fun t ht η hη htη ↦
-  hη (by simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using hcone t⁻¹ (inv_pos.2 ht) _ htη)
-
-open Pointwise in
-/-- The sum `Γ₁ + Γ₂` of two sets closed under multiplication by positive reals is again closed
-under multiplication by positive reals. -/
-theorem forall_smul_mem_add [Module ℝ E] {Γ₁ Γ₂ : Set E}
-    (hc₁ : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ₁, t • η ∈ Γ₁) (hc₂ : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ₂, t • η ∈ Γ₂) :
-    ∀ t : ℝ, 0 < t → ∀ η ∈ Γ₁ + Γ₂, t • η ∈ Γ₁ + Γ₂ := by
-  rintro t ht _ ⟨a, ha, b, hb, rfl⟩
-  exact ⟨t • a, hc₁ t ht a ha, t • b, hc₂ t ht b hb, (smul_add t a b).symm⟩
-
-/-- Adjoining `0` to a set closed under multiplication by positive reals keeps it closed under
-multiplication by positive reals. -/
-theorem forall_smul_mem_insert_zero [Module ℝ E] {Γ : Set E}
-    (hc : ∀ t : ℝ, 0 < t → ∀ ξ ∈ Γ, t • ξ ∈ Γ) :
-    ∀ t : ℝ, 0 < t → ∀ ξ ∈ insert 0 Γ, t • ξ ∈ insert 0 Γ := by
-  rintro t ht ξ (rfl | hξ)
-  · simp
-  · exact Set.mem_insert_of_mem _ (hc t ht ξ hξ)
-
-/-- The set `{0}` is closed under multiplication by positive reals. -/
-theorem forall_smul_mem_singleton_zero [Module ℝ E] :
-    ∀ t : ℝ, 0 < t → ∀ ξ ∈ ({0} : Set E), t • ξ ∈ ({0} : Set E) := by
-  rintro t - ξ rfl
-  simp
 
 section NormedSpace
 
@@ -1016,7 +977,7 @@ theorem exists_mem_nhds_cone_disjoint_prod_infDist_lt [ProperSpace E] {Ω : Set 
       Disjoint (U ×ˢ A) Γ ∧ ∀ a ∉ A, infDist a (insert 0 {ξ | (x₀, ξ) ∈ Γ}) < θ * ‖a‖ := by
   set Z : Set E := insert 0 {ξ | (x₀, ξ) ∈ Γ}
   have hZc : ∀ t : ℝ, 0 < t → ∀ z ∈ Z, t • z ∈ Z :=
-    TauCeti.forall_smul_mem_insert_zero fun t ht _ hξ ↦ hcone _ hξ t ht
+    TauCeti.isConic_iff.1 (.insert_zero <| TauCeti.isConic_iff.2 fun t ht _ hξ ↦ hcone _ hξ t ht)
   set A : Set E := {a | θ * ‖a‖ ≤ infDist a Z}
   have hA : IsClosed A :=
     isClosed_le (continuous_const.mul continuous_norm) (continuous_infDist_pt Z)

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Combinatorics.Quiver.Vertices
+
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.PathProduct
 
@@ -48,11 +50,8 @@ def reconstruct (g : d.completedBCHGroup ℒ) : CompletedDiagram s d ℒ where
   complex k := d.arrangementComplex h k
   level k := d.reconstructFinite s ℒ (projection k g)
   compatible k x y x' y' p q hpq := by
-    have hx : x.val = x'.val := by
-      simpa using congrArg List.head? hpq
-    have hy : y.val = y'.val := by
-      simpa [List.getLast?_eq_some_getLast p.vertices_ne_nil,
-        List.getLast?_eq_some_getLast q.vertices_ne_nil] using congrArg List.getLast? hpq
+    have hx := Quiver.Path.map_start_eq_of_map_vertices_eq hpq
+    have hy := Quiver.Path.map_end_eq_of_map_vertices_eq hpq
     rw [KSComplex.pathProduct_truncate,
       d.truncationMap_pathProduct_reconstructFinite s ℒ (Nat.le_succ k)
         (projection (k + 1) g) hx hy q p,
@@ -107,7 +106,7 @@ theorem transport_reconstruct (g : d.completedBCHGroup ℒ) :
     simpa only [CompletedDiagram.degreePoint_val, KSSpace.normal_apply] using
       s.normal_degreePoint_pos d hn hne
   · intro n hn hne
-    simpa only [CompletedDiagram.negDegreePoint_val, map_neg, AddMonoidHom.neg_apply, neg_lt_zero,
+    simpa only [CompletedDiagram.negDegreePoint_val, map_neg, neg_apply, neg_lt_zero,
       KSSpace.normal_apply] using s.normal_degreePoint_pos d hn hne
 
 private theorem label_eq_of_cast_eq {k : ℕ} {C₁ C₂ : FinitePolyhedralComplex h} (hC : C₁ = C₂)

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Derivatives of power-logarithm products
+# Derivatives of products with a power
 
 Away from zero, differentiating the product of a real or complex power with the real natural
 logarithm yields `(r * log x + 1) * x ^ (r - 1)`. Because both `Real.hasDerivAt_log` and
@@ -21,12 +23,28 @@ These identities arise directly as antiderivatives when integrating by parts aga
 weights, for instance in Abel summation of Dirichlet-series derivatives and in evaluating
 improper integrals of `t ^ a * log t`.
 
+Likewise, away from zero, the product `x ^ s * exp (b * x ^ 2)` of a real or complex power with a
+Gaussian exponential has derivative `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`.
+
+We also differentiate a complex power `(a - x) ^ s` along the real line, for complex `a`, and the
+product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jacobi type.
+
 ## Main results
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
+* `Real.hasDerivAt_rpow_mul_exp_mul_sq`, `Complex.hasDerivAt_ofReal_cpow_mul_cexp_mul_sq`:
+  derivative of `y ↦ y ^ s * exp (b * y ^ 2)` in the real variable `y` at `x ≠ 0`, for real,
+  respectively complex, `s` and `b`.
+* `Complex.hasDerivAt_const_sub_ofReal_cpow_const`: derivative of `x ↦ (a - x) ^ s` in the real
+  variable `x`, for `a s : ℂ`, at every real `t ≠ a`, also where `a - t` is on the branch cut;
+  `Complex.continuousAt_const_sub_ofReal_cpow_const`: its continuity there.
+* `Complex.hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow`: derivative of
+  `x ↦ x ^ γ (b - x) ^ δ (c - x) ^ ε` at a real `t ∉ {0, b, c}`.
+* `Complex.continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow`: for `Re γ > 0`,
+  `Re δ > 0` and `c ∉ [0, 1]`, `x ↦ x ^ γ (1 - x) ^ δ (c - x) ^ ε` is continuous on `[0, 1]`.
 -/
 
 public section
@@ -43,6 +61,18 @@ theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :
   have hinv : x ^ r * x⁻¹ = x ^ (r - 1) := by
     rw [Real.rpow_sub_one hx, div_eq_mul_inv]
   rw [hinv]
+  ring
+
+/-- For real `s` and `b` and nonzero `x : ℝ`, the derivative of `y ↦ y ^ s * exp (b * y ^ 2)` at
+`x` is `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_rpow_mul_exp_mul_sq (s b : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ y ^ s * exp (b * y ^ 2))
+      ((s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)) x := by
+  refine ((Real.hasDerivAt_rpow_const (Or.inl hx)).mul
+    ((hasDerivAt_pow 2 x).const_mul b).exp).congr_deriv ?_
+  rw [Real.rpow_sub_one hx]
+  field_simp
+  push_cast
   ring
 
 end Real
@@ -66,5 +96,74 @@ theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
         ← sub_eq_add_neg]
     rw [hinv]
     ring
+
+/-- For complex `s` and `b` and nonzero `x : ℝ`, the derivative of
+`y ↦ (y : ℂ) ^ s * exp (b * y ^ 2)` at `x` is
+`(s + 2 * b * x ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_ofReal_cpow_mul_cexp_mul_sq (s b : ℂ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s * exp (b * (y : ℂ) ^ 2))
+      ((s + 2 * b * (x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * (x : ℂ) ^ 2)) x := by
+  have hpow : HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simpa using hasDerivAt_const x (1 : ℂ)
+    · exact hasDerivAt_ofReal_cpow_const hx hs
+  have hexp := (hasDerivAt_cexp_mul_sub_sq b 0 (x : ℂ)).comp_ofReal
+  simp only [sub_zero] at hexp
+  refine (hpow.mul hexp).congr_deriv ?_
+  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr hx) s]
+  ring
+
+/-- For a complex `a` and a real `t ≠ a`, the function `x ↦ (a - x) ^ s` of the real variable `x`
+has derivative `-s (a - t) ^ (s - 1)` at `t`. This includes the case that `a - t` is a negative
+real number, on the branch cut of the power. -/
+theorem hasDerivAt_const_sub_ofReal_cpow_const {a : ℂ} {t : ℝ} (h : a ≠ t) (s : ℂ) :
+    HasDerivAt (fun x : ℝ ↦ (a - x) ^ s) (-(s * (a - t) ^ (s - 1))) t := by
+  by_cases hs : a - t ∈ slitPlane
+  · simpa using ((hasDerivAt_id (t : ℂ)).const_sub a |>.cpow_const (c := s) hs).comp_ofReal
+  -- Otherwise `a` is real and `a < t`.
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simpa using hasDerivAt_const t (1 : ℂ)
+  have him : a.im = 0 := by
+    by_contra him
+    exact hs (mem_slitPlane_iff.mpr (.inr (by simpa using him)))
+  obtain ⟨b, rfl⟩ : ∃ b : ℝ, a = b := ⟨a.re, Complex.ext (by simp) (by simpa using him)⟩
+  have hbt : b - t ≠ 0 := sub_ne_zero.mpr fun hbt ↦ h (congrArg _ hbt)
+  simpa [Function.comp_def] using
+    (hasDerivAt_ofReal_cpow_const hbt hs0).scomp t ((hasDerivAt_id t).const_sub b)
+
+/-- For a complex `a` and a real `t ≠ a`, the function `x ↦ (a - x) ^ s` of the real variable `x`
+is continuous at `t`, also where `a - t` is on the branch cut of the power. -/
+theorem continuousAt_const_sub_ofReal_cpow_const {a : ℂ} {t : ℝ} (h : a ≠ t) (s : ℂ) :
+    ContinuousAt (fun x : ℝ ↦ (a - x) ^ s) t :=
+  (hasDerivAt_const_sub_ofReal_cpow_const h s).continuousAt
+
+/-- The derivative of the weight `x ↦ x ^ γ (b - x) ^ δ (c - x) ^ ε` of the real variable `x`, for
+complex `b`, `c`, `γ`, `δ`, `ε`, at a real `t` different from `0`, `b` and `c`, is
+`t ^ (γ - 1) (b - t) ^ (δ - 1) (c - t) ^ (ε - 1) (γ (t - b) (t - c) + δ t (t - c) + ε t (t - b))`.
+-/
+theorem hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow {b c : ℂ} {t : ℝ}
+    (h0 : t ≠ 0) (hb : b ≠ t) (hc : c ≠ t) (γ δ ε : ℂ) :
+    HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ * (b - x) ^ δ * (c - x) ^ ε)
+      ((t : ℂ) ^ (γ - 1) * (b - t) ^ (δ - 1) * (c - t) ^ (ε - 1) *
+        (γ * (t - b) * (t - c) + δ * t * (t - c) + ε * t * (t - b))) t := by
+  have hγ : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ) (γ * (t : ℂ) ^ (γ - 1)) t := by
+    rcases eq_or_ne γ 0 with rfl | hγ
+    · simpa using hasDerivAt_const t (1 : ℂ)
+    · exact hasDerivAt_ofReal_cpow_const h0 hγ
+  refine ((hγ.fun_mul (hasDerivAt_const_sub_ofReal_cpow_const hb δ)).fun_mul
+    (hasDerivAt_const_sub_ofReal_cpow_const hc ε)).congr_deriv ?_
+  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr h0) γ,
+    ← mul_cpow_sub_one (sub_ne_zero.mpr hb) δ, ← mul_cpow_sub_one (sub_ne_zero.mpr hc) ε]
+  ring
+
+/-- For `Re γ > 0`, `Re δ > 0` and a complex `c` off `[0, 1]`, the weight
+`x ↦ x ^ γ (1 - x) ^ δ (c - x) ^ ε` of the real variable `x` is continuous on `[0, 1]`. -/
+theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow {γ δ c : ℂ}
+    (hγ : 0 < γ.re) (hδ : 0 < δ.re) (hc : ∀ t ∈ Set.Icc (0 : ℝ) 1, c ≠ t) (ε : ℂ) :
+    ContinuousOn (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (c - x) ^ ε) (Set.Icc 0 1) := by
+  refine ((continuous_ofReal_cpow_const hγ).mul ?_).continuousOn.mul fun t ht ↦
+    (continuousAt_const_sub_ofReal_cpow_const (hc t ht) ε).continuousWithinAt
+  simpa [Function.comp_def] using
+    (continuous_ofReal_cpow_const hδ).comp (continuous_sub_left (1 : ℝ))
 
 end Complex

@@ -164,7 +164,7 @@ theorem piEquiv_symm_apply (y : ∀ i, ProjectionKZero (R i)) :
   rw [piEquiv_apply, map_sum, Finset.sum_eq_single j (fun i _ hij ↦ ?_) (by simp), map_map,
     NonUnitalStarRingHom.eval_comp_single_self, map_id, AddMonoidHom.id_apply]
   rw [map_map, NonUnitalStarRingHom.eval_comp_single_of_ne R hij.symm,
-    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, AddMonoidHom.zero_apply]
+    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, zero_apply]
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.

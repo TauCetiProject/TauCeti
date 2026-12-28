@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.List.Zip
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.List.GetD
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Occurrence and transition counts of a finite word
@@ -48,6 +49,8 @@ transition counts of a path are the sufficient statistic: see
   pairs.
 * `TauCeti.transitionCount_getD`: the transition counts of a list, read as a `Fin`-indexed word,
   count its consecutive pairs.
+* `List.count_eq_card_filter_range`, `List.count_consecutivePairs_eq_card_filter_range`: the
+  occurrences of a letter in a list, and of a pair among its consecutive pairs, counted by position.
 * `TauCeti.prod_consecutivePairs_getD`: a product of transition weights along a list, read as a
   `Fin`-indexed word, is the product over its consecutive pairs.
 * `TauCeti.prod_transitionCount`: a product of transition weights along a word depends on the word
@@ -154,6 +157,28 @@ theorem transitionCount_getD [DecidableEq α] (d a b : α) :
       List.consecutivePairs_cons_cons, List.count_cons]
     simp only [Fin.val_zero, Fin.val_one, List.getD_cons_zero, List.getD_cons_succ, beq_iff_eq,
       Prod.mk.injEq]
+
+/-- The number of occurrences of `a` in a list is the number of positions with entry `a`. -/
+theorem _root_.List.count_eq_card_filter_range [DecidableEq α] (l : List α) (a : α) :
+    l.count a = #{k ∈ range l.length | l[k]? = some a} := by
+  rw [← Fin.card_filter_univ_eq_card_filter_range]
+  conv_lhs => rw [← List.ofFn_getElem (xs := l), List.count_ofFn]
+  simp
+
+/-- The number of occurrences of `(a, b)` among the consecutive pairs of a list is the number of
+positions `k` with entry `a` for which the entry at `k + 1` is `b`. -/
+theorem _root_.List.count_consecutivePairs_eq_card_filter_range [DecidableEq α] (l : List α)
+    (a b : α) :
+    l.consecutivePairs.count (a, b) =
+      #{k ∈ range l.length | l[k]? = some a ∧ l[k + 1]? = some b} := by
+  rw [List.count_eq_card_filter_range]
+  congr 1 with k
+  simp only [mem_filter, mem_range, List.getElem?_zip_eq_some, List.getElem?_tail]
+  refine and_congr_left fun h => ?_
+  have := (List.getElem?_eq_some_iff.mp h.1).1
+  have := (List.getElem?_eq_some_iff.mp h.2).1
+  simp only [List.length_zip, List.length_tail]
+  omega
 
 /-- **A product of transition weights along a word is a product over its consecutive pairs.**
 Reading a list of length `n + 1` as a word indexed by `Fin (n + 1)`, the product of a weight over

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Height.NumberField
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
 public import TauCeti.RingTheory.TensorProduct.Reduced
-import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
 # Generalized global fields
@@ -39,8 +38,9 @@ so a complex place is recorded once with multiplicity two. The extra fields are:
   regular exactly when it is separable.
 
 The members of the family are chosen data satisfying the product formula; the class does not
-determine their scale. For a number field, `ofNumberField` normalizes the finite places by the
-absolute norm of their prime.
+determine their scale. It does determine the multiplicities, so a generalized global field structure
+is determined by its members (`Height.GeneralizedGlobalField.ext`). For a number field,
+`ofNumberField` normalizes the finite places by the absolute norm of their prime.
 
 `Height.GeneralizedGlobalField.ofNumberField` is the instance for a number field, extending
 Mathlib's `NumberField.instAdmissibleAbsValues`: infinite places with their multiplicities, a
@@ -60,6 +60,16 @@ noncomputable section
 namespace Height
 
 open AdmissibleAbsValues
+
+/-- An admissible family of absolute values is determined by its members, the archimedean ones with
+their multiplicities. -/
+@[ext]
+theorem AdmissibleAbsValues.ext {K : Type*} [Field K] {A B : AdmissibleAbsValues K}
+    (harch : A.archAbsVal = B.archAbsVal) (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) :
+    A = B := by
+  cases A
+  cases B
+  congr
 
 open Classical in
 /-- A generalized global field: a field with an admissible family of absolute values
@@ -94,6 +104,56 @@ class GeneralizedGlobalField (K : Type*) [Field K] extends AdmissibleAbsValues K
 
 namespace GeneralizedGlobalField
 
+section
+
+variable {K : Type*} [Field K]
+
+section Members
+
+variable [GeneralizedGlobalField K] {v : AbsoluteValue K ℝ}
+
+/-- The archimedean absolute values of a generalized global field are nontrivial. -/
+theorem isNontrivial_of_mem_archAbsVal (hv : v ∈ archAbsVal) : v.IsNontrivial :=
+  .of_not_isNonarchimedean (not_isNonarchimedean_of_mem_archAbsVal hv)
+
+/-- The nonarchimedean absolute values of a generalized global field are nontrivial. -/
+theorem isNontrivial_of_mem_nonarchAbsVal (hv : v ∈ nonarchAbsVal) : v.IsNontrivial := by
+  obtain ⟨π, h0, h1, -⟩ := exists_uniformizer hv
+  exact ⟨π, v.pos_iff.mp h0, h1.ne⟩
+
+/-- An archimedean absolute value of a generalized global field occurs in the family with the
+multiplicity of its infinite place. -/
+theorem count_archAbsVal_eq_mult [DecidableEq (AbsoluteValue K ℝ)] (hv : v ∈ archAbsVal) :
+    archAbsVal.count v = (v.infinitePlace (not_isNonarchimedean_of_mem_archAbsVal hv)).mult := by
+  classical
+  rw [AbsoluteValue.mult_infinitePlace_eq_ite]
+  convert count_archAbsVal hv
+
+end Members
+
+/-- Two generalized global field structures with the same archimedean members have them with the
+same multiplicities, since these are prescribed. -/
+theorem archAbsVal_eq_of_forall_mem_iff {A B : GeneralizedGlobalField K}
+    (h : ∀ v, v ∈ A.archAbsVal ↔ v ∈ B.archAbsVal) : A.archAbsVal = B.archAbsVal := by
+  classical
+  refine Multiset.ext.mpr fun v ↦ ?_
+  by_cases hv : v ∈ A.archAbsVal
+  · rw [A.count_archAbsVal hv, B.count_archAbsVal ((h v).mp hv)]
+  · rw [Multiset.count_eq_zero_of_notMem hv, Multiset.count_eq_zero_of_notMem ((h v).not.mp hv)]
+
+/-- **A generalized global field structure is determined by its members**: the multiplicities of
+the archimedean absolute values are prescribed. -/
+@[ext]
+theorem ext {A B : GeneralizedGlobalField K}
+    (harch : ∀ v, v ∈ A.archAbsVal ↔ v ∈ B.archAbsVal)
+    (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) : A = B := by
+  have h := AdmissibleAbsValues.ext (archAbsVal_eq_of_forall_mem_iff harch) hnonarch
+  cases A
+  cases B
+  congr
+
+end
+
 variable (K : Type*) [Field K] [NumberField K]
 
 open NumberField in
@@ -112,11 +172,9 @@ instance ofNumberField : GeneralizedGlobalField K where
     classical
     obtain ⟨w, rfl⟩ := (isInfinitePlace_iff v).1 (mem_multisetInfinitePlace.1 hv)
     simp only [archAbsVal]
-    rw [count_multisetInfinitePlace_eq_mult, InfinitePlace.mult]
-    rcases w.isReal_or_isComplex with h | h
-    · simp [h, h.not_nonempty_ringEquiv_complex]
-    · simp [InfinitePlace.not_isReal_iff_isComplex.2 h,
-        (⟨InfinitePlace.Completion.ringEquivComplexOfIsComplex h⟩ : Nonempty (_ ≃+* ℂ))]
+    rw [count_multisetInfinitePlace_eq_mult,
+      ← AbsoluteValue.mult_infinitePlace_eq_ite w.not_isNonarchimedean,
+      AbsoluteValue.infinitePlace_val]
   eq_of_mem_nonarchAbsVal_of_isEquiv {v w} hv hw h := by
     obtain ⟨v, rfl⟩ := (isFinitePlace_iff _).1 hv
     obtain ⟨w, rfl⟩ := (isFinitePlace_iff _).1 hw
@@ -126,7 +184,7 @@ instance ofNumberField : GeneralizedGlobalField K where
   exists_uniformizer {v} hv := by
     obtain ⟨v, rfl⟩ := (isFinitePlace_iff _).1 hv
     have hN : (1 : ℝ) < v.maximalIdeal.asIdeal.absNorm := mod_cast
-      HeightOneSpectrum.one_lt_absNorm v.maximalIdeal
+      Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top
     obtain ⟨π, hπ, hvπ⟩ := v.exists_ne_zero_apply_eq_absNorm_zpow (-1)
     refine ⟨π, v.pos_iff.2 hπ, ?_, fun x hx ↦ ⟨-WithZero.log (v.maximalIdeal.valuation K x), ?_⟩⟩
     · rw [FinitePlace.coe_apply] at hvπ

@@ -40,9 +40,10 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
--- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
--- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
--- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: the lower bound for the
+-- averages over small balls,
+-- `IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball`, is used only inside the
+-- proof of `TauCeti.ae_enorm_le_maximalFunction`.
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 -- `TauCeti.MeasureTheory.Integral.Dilation` and `Mathlib.Analysis.Normed.Affine.AddTorsor` are
 -- imported privately: the homothety scaling of the lower Lebesgue integral,
@@ -251,6 +252,18 @@ theorem setLIntegral_ball_le_measure_mul_maximalFunction (hμ : μ (ball x r) �
   rw [← measure_mul_setLAverage _ hμ]
   gcongr
   exact setLAverage_le_maximalFunction μ f x hr
+
+/-- For `0 ≤ s`, on a ball of finite measure,
+`(∫⁻ y in ball x r, ‖f y‖ₑ ^ s ∂μ) ^ s⁻¹ ≤
+  μ (ball x r) ^ s⁻¹ * maximalFunction μ (fun y => ‖f y‖ₑ ^ s) x ^ s⁻¹`. -/
+theorem setLIntegral_rpow_rpow_inv_ball_le_measure_mul_maximalFunction {s : ℝ} (hs : 0 ≤ s)
+    (hμ : μ (ball x r) ≠ ∞) :
+    (∫⁻ y in ball x r, ‖f y‖ₑ ^ s ∂μ) ^ s⁻¹ ≤
+      μ (ball x r) ^ s⁻¹ * maximalFunction μ (fun y => ‖f y‖ₑ ^ s) x ^ s⁻¹ := by
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hs)]
+  gcongr
+  simpa only [eNorm_eq_self] using
+    setLIntegral_ball_le_measure_mul_maximalFunction (f := fun y => ‖f y‖ₑ ^ s) (x := x) hμ
 
 /-- A function whose maximal function is finite at `x` is integrable on every ball of finite
 measure centred at `x`. -/
@@ -736,7 +749,7 @@ theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
       (T := fun g => maximalFunction μ g) (A := 4 ^ finrank ℝ E) (b := 1)
       (c := 2⁻¹) (d := 2⁻¹) hf
       (measurable_maximalFunction μ fun x => ‖f x‖ₑ).aemeasurable hp
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num)
       (fun g h hg _hh => .of_forall fun y => maximalFunction_add_le
         (by simpa only [eNorm_eq_self] using hg) y)
       (fun g _hg s => by
@@ -744,6 +757,22 @@ theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
       (fun (g : E → ℝ≥0∞) (_hg : AEMeasurable g μ) =>
         .of_forall fun y : E => by simpa only [ENNReal.ofReal_one, one_mul] using
           maximalFunction_le_eLpNormEssSup μ g y)
+
+/-- **The maximal inequality for `M_q f = (M (‖f‖ₑ ^ q)) ^ q⁻¹` between lintegrals.** For
+`0 < q < r`,
+`(∫⁻ x, (M_q f x) ^ r ∂μ) ^ r⁻¹ ≤
+  maximalFunctionConst (finrank ℝ E) (r / q) ^ r⁻¹ * (∫⁻ x, ‖f x‖ₑ ^ r ∂μ) ^ r⁻¹`. -/
+theorem lintegral_maximalFunction_rpow_rpow_inv_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {q r : ℝ} (hq : 0 < q) (hqr : q < r) :
+    (∫⁻ x, (maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ q⁻¹) ^ r ∂μ) ^ r⁻¹ ≤
+      maximalFunctionConst (finrank ℝ E) (r / q) ^ r⁻¹ * (∫⁻ x, ‖f x‖ₑ ^ r ∂μ) ^ r⁻¹ := by
+  have hr : 0 < r := hq.trans hqr
+  have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
+    ((one_lt_div hq).2 hqr)
+  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
+  simp only [← ENNReal.rpow_mul, inv_mul_eq_div]
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
+  exact ENNReal.rpow_le_rpow hM (inv_nonneg.2 hr.le)
 
 /-- **The maximal inequality for `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)`.** For `0 < q < p < ∞`, the
 strong type `(p / q, p / q)` bound applied to `‖f‖ₑ ^ q` bounds `M_q` on `Lᵖ`:
@@ -764,20 +793,10 @@ theorem eLpNorm_maximalFunction_rpow_rpow_inv_le [TopologicalSpace F] (μ : Meas
     by_cases hfm : AEStronglyMeasurable f μ
     · exact (eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hfm).ge
     · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
-  have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
-    ((one_lt_div hq).2 hqp)
-  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
     ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable]
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_eq_div]
-  calc (∫⁻ x, maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ (p.toReal / q) ∂μ) ^ (1 / p.toReal)
-      ≤ (maximalFunctionConst (finrank ℝ E) (p.toReal / q) * ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^
-          (1 / p.toReal) :=
-        ENNReal.rpow_le_rpow hM (by positivity)
-    _ = maximalFunctionConst (finrank ℝ E) (p.toReal / q) ^ (1 / p.toReal) *
-          (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
-    _ ≤ _ := by gcongr
+  simp only [eNorm_eq_self, one_div] at hfle ⊢
+  exact (lintegral_maximalFunction_rpow_rpow_inv_le μ hf hq hqp).trans (by gcongr)
 
 /-- **The Hardy–Littlewood maximal inequality**, the strong-type `(p, p)` bound for `1 < p < ∞`,
 in terms of representative-level `Lᵖ` seminorms.
@@ -1023,27 +1042,16 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
 
 /-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
-Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
-centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
-needed. -/
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the small balls
+centred at `x` exceed every `t < ‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of
+`f` is needed. -/
 theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
     ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
-  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
-  -- bounded by `k`, so their integrals are finite near every point.
-  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
-    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
-    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
-      Measure.isLocallyFiniteMeasure_of_le
-        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
-      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
-    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
-    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
-      (setLAverage_le_maximalFunction μ f x hr)
-  filter_upwards [ae_all_iff.2 htrunc] with x hx
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
-  exact (lt_min hlt hk).not_ge (hx k)
+  filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ hf]
+    with x hx
+  refine le_of_forall_lt fun t ht => ?_
+  obtain ⟨r, hr, hr0⟩ := ((hx t ht).and self_mem_nhdsWithin).exists
+  exact hr.trans_le (setLAverage_le_maximalFunction μ f x hr0)
 
 section Weighted
 
@@ -1168,7 +1176,7 @@ theorem lintegral_rpow_maximalFunction_mul_le (μ : Measure E) [μ.IsAddHaarMeas
     (μ := μ.withDensity (maximalFunction μ w)) (ν := μ.withDensity w)
     (T := fun g => maximalFunction μ g) (A := 5 ^ finrank ℝ E) (b := 1) (c := 2⁻¹) (d := 2⁻¹)
     (v := fun x => ‖f x‖ₑ) (hf.mono_ac hac') (measurable_maximalFunction μ _).aemeasurable hp
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num)
     (fun g h hg _hh => .of_forall fun y => maximalFunction_add_le
       (by simpa only [eNorm_eq_self] using hg.mono_ac hac) y)
     (fun g hg s => by

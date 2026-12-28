@@ -277,6 +277,50 @@ theorem IsLeftInvariantIntegral.isRightInvariantIntegral (hl : h.IsLeftInvariant
 
 end Hopf
 
+section Contraction
+
+variable [CommSemiring R] [Semiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
+
+open HopfAlgebra in
+/-- For a left invariant integral on a Hopf algebra, contraction of the coproduct
+against `φ (· * S h)` is given by the antipode on the first factor of the coproduct of `h`. -/
+theorem IsLeftInvariantIntegral.tensorComponent_comul_mulRight_antipode
+    (hφ : φ.IsLeftInvariantIntegral) (x : H) {h : H} {ι : Type*}
+    (r : Coalgebra.Repr R h ι) :
+    LinearMap.tensorComponent (φ ∘ₗ LinearMap.mulRight R (antipode R h)) (comul x) =
+      ∑ i ∈ r.index, φ (x * antipode R (r.left i)) • r.right i := by
+  classical
+  let S : H →ₗ[R] H := antipode R
+  let a := ℛ R x
+  let F : H →ₗ[R] H := ∑ i ∈ a.index,
+    (φ ∘ₗ LinearMap.mulLeft R (a.right i) ∘ₗ S).smulRight (a.left i)
+  let G := Algebra.linearMap R H ∘ₗ φ ∘ₗ LinearMap.mulLeft R x ∘ₗ S
+  have hFx (y : H) : F y = ∑ i ∈ a.index, φ (a.right i * S y) • a.left i := by
+    simp [F]
+  have hGx (y : H) : G y = φ (x * S y) • (1 : H) := by
+    simp [G, Algebra.algebraMap_eq_smul_one]
+  -- Apply left invariance to x * S y, whose second coproduct has reversed factors.
+  have hFG : toConv F * toConv S = toConv G := by
+    apply WithConv.ofConv_injective
+    ext y
+    have e := hφ.sum_sum_mul a (ℛ R y).antipode
+    rw [(ℛ R y).convMul_apply, hGx]
+    simp_rw [hFx, Finset.sum_mul, smul_mul_assoc]
+    rw [Finset.sum_comm]
+    simpa [S, Algebra.algebraMap_eq_smul_one] using e
+  have hF : toConv F = toConv G * toConv LinearMap.id := by
+    rw [← hFG, mul_assoc, LinearMap.antipode_mul_id, mul_one]
+  have e := congrArg (fun u : WithConv (H →ₗ[R] H) ↦ u.ofConv h) hF
+  rw [← a.eq]
+  have hconv : (toConv G * toConv LinearMap.id).ofConv h =
+      ∑ i ∈ r.index, φ (x * S (r.left i)) • r.right i := by
+    rw [r.convMul_apply]
+    simp [hGx]
+  rw [hconv] at e
+  simpa [hFx, S] using e
+
+end Contraction
+
 section Field
 
 variable {k : Type*} [Field k] [Ring H] [HopfAlgebra k H] {h : H →ₗ[k] k}

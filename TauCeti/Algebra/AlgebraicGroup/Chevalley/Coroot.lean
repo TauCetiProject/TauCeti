@@ -130,7 +130,7 @@ theorem corootPoints_reflectionPerm_self (s : Aˣ) :
     D.corootPoints ((t.simplyConnectedRootDatum ht).reflectionPerm α α) A s =
       (D.corootPoints α A s)⁻¹ := by
   simp only [corootPoints_eq_torusPoints, corootParameter_reflectionPerm_self,
-    MonoidHom.inv_apply, map_inv]
+    inv_apply, map_inv]
 
 /-- Coroot values commute with arbitrary changes of the value ring. -/
 @[simp↓]

@@ -36,10 +36,11 @@ The perimeter measure `|D1_s|` lives on the frontier of `s`
 value `a` on the frontier of a null-measurable set `s` in `Ω`, then `P_μ(s; Ω) = a P(s; Ω)`
 (`TauCeti.weightedPerimeter_eq_ofReal_mul_perimeter`), and if `e^{−W} ≤ a` there, then
 `P_μ(s; Ω) ≤ a P(s; Ω)` (`TauCeti.weightedPerimeter_le_ofReal_mul_perimeter`), in every
-dimension; so a set of finite perimeter with bounded frontier has finite weighted perimeter. The
-Gaussian density is constant on spheres about the origin, which gives the Gaussian perimeter of a
-ball in every dimension `n`: `P_γ(B(0, r)) = (2π)^{−n/2} e^{−r²/2} n ω_n r^{n−1}` with `ω_n` the
-volume of the unit ball (`TauCeti.gaussianPerimeter_ball`).
+dimension; so a set of finite perimeter with bounded frontier has finite weighted perimeter
+(`TauCeti.weightedPerimeter_lt_top_of_isBounded_frontier_inter`). The Gaussian density is constant
+on spheres about the origin, which gives the Gaussian perimeter of a ball in every dimension `n`:
+`P_γ(B(0, r)) = (2π)^{−n/2} e^{−r²/2} n ω_n r^{n−1}` with `ω_n` the volume of the unit ball
+(`TauCeti.gaussianPerimeter_ball`).
 
 ## References
 
@@ -159,8 +160,7 @@ theorem weightedPerimeter_eq_ofReal_mul_perimeter (hW : ContDiff ℝ 1 W)
 
 /-- **A density bounded on the frontier.** For a `C¹` weight `W` and a set `s` null-measurable in
 `Ω`, if `e^{−W} ≤ a` on `∂s ∩ Ω`, then `P_μ(s; Ω) ≤ a P(s; Ω)`: the perimeter measure of `s` lives
-on its frontier. In particular a set of finite perimeter with bounded frontier has finite weighted
-perimeter, in every dimension. -/
+on its frontier. -/
 theorem weightedPerimeter_le_ofReal_mul_perimeter (hW : ContDiff ℝ 1 W)
     (hs : NullMeasurableSet s (volume.restrict Ω)) {a : ℝ}
     (ha : ∀ x ∈ frontier s ∩ Ω, Real.exp (-W x) ≤ a) :
@@ -172,6 +172,17 @@ theorem weightedPerimeter_le_ofReal_mul_perimeter (hW : ContDiff ℝ 1 W)
   refine lintegral_mono_ae ?_
   filter_upwards [hfr] with x hx
   exact ENNReal.ofReal_le_ofReal (ha x ⟨hx, x.property⟩)
+
+/-- **Finite weighted perimeter from finite perimeter.** For a `C¹` weight `W`, a set `s`
+null-measurable in `Ω`, with finite perimeter in `Ω` and `∂s ∩ Ω` bounded, has finite weighted
+perimeter in `Ω`, in every dimension: `e^{−W}` is bounded on `∂s ∩ Ω`. -/
+theorem weightedPerimeter_lt_top_of_isBounded_frontier_inter (hW : ContDiff ℝ 1 W)
+    (hs : NullMeasurableSet s (volume.restrict Ω)) (hb : Bornology.IsBounded (frontier s ∩ Ω))
+    (hP : perimeter volume Ω s < ∞) : weightedPerimeter W Ω s < ∞ := by
+  obtain ⟨M, hM⟩ := (hb.isCompact_closure.image hW.continuous.neg.rexp).bddAbove
+  exact (weightedPerimeter_le_ofReal_mul_perimeter hW hs fun x hx ↦
+    hM (mem_image_of_mem _ (subset_closure hx))).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hP)
 
 /-- **The Gaussian perimeter of a ball.** For `r > 0`, the ball of radius `r` about the origin has
 Gaussian perimeter `(2π)^{−n/2} e^{−r²/2} n ω_n r^{n−1}`, where `ω_n` is the volume of the unit

@@ -9,14 +9,18 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # Nonzero sections and degree on integral curves
 
 On a proper integral curve a line bundle with a nonzero global section has nonnegative
 Euler-characteristic degree. Its degree is zero exactly when its class is trivial. The
-curve may be singular and the ground field need not be algebraically closed. Only the
-finite-dimensionality of `H⁰(𝒪_X)` and `H¹(𝒪_X)` is needed as cohomological input.
+curve may be singular and the ground field need not be algebraically closed.
+Properness and the dimension bound give finite-dimensionality of the structure sheaf
+cohomology, so no cohomological hypothesis is required. In nonpositive degree each
+section vanishes everywhere or nowhere.
 
 The zero divisor of a section gives these conclusions by its finite length. This is the
 section-theoretic input to positivity of ample line bundles on proper curves.
@@ -34,10 +38,9 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 universe u
 
+section
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 0)]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (trivial X).obj 1)]
   (L : InvertibleSheaf X)
 
 /-- A nonzero section on a proper integral curve gives an effective Cartier ideal of inverse
@@ -49,6 +52,8 @@ theorem exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero
       LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ ∧
         L.eulerDegree k = (I.subschemeι ≫ X ↘ Spec (.of k)).finrank default := by
   obtain ⟨I, hI, hclass⟩ := L.exists_isEffectiveCartier_of_ne_zero s hs
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   have := hI.isFinite_subschemeι_comp (f := X ↘ Spec (.of k))
   have hdegree := hI.eulerDegree_inv_mk_toInvertibleSheaf k I default
   rw [hclass, inv_inv, LineBundleClass.eulerDegree_mk] at hdegree
@@ -66,6 +71,8 @@ bundle of lower degree is zero. -/
 theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf X}
     (h : B.eulerDegree k < A.eulerDegree k) : Subsingleton (A.obj ⟶ B.obj) := by
   let T := tensorProduct B A.dual
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   have hT : T.eulerDegree k < 0 := by
     simpa only [T, eulerDegree_tensorProduct, eulerDegree_dual, ← sub_eq_add_neg] using
       sub_neg.mpr h
@@ -87,14 +94,27 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
       have hnot := (Scheme.Hom.finrank_eq_zero_iff_notMem_range
         (I.subschemeι ≫ X ↘ Spec (.of k)) default).mp (Int.natCast_eq_zero.mp hdegree.symm)
       exact ⟨fun x ↦ hnot ⟨x, Subsingleton.elim _ _⟩⟩
-    have htop : I = ⊤ := by
-      rw [← I.ker_subschemeι, Scheme.Hom.ker_eq_top_iff_isEmpty]
-      exact hempty
+    have htop := I.isEmpty_subscheme_iff_eq_top.mp hempty
     have hclassOne : LineBundleClass.mk hI.toInvertibleSheaf = 1 := by
       subst I
       exact LineBundleClass.mk_toInvertibleSheaf_top
     exact inv_eq_one.mp (hclass.symm.trans hclassOne)
   · intro hclass
     rw [← LineBundleClass.eulerDegree_mk, hclass, LineBundleClass.eulerDegree_one]
+
+/-- On a proper integral curve a section of a line bundle of nonpositive degree
+vanishes everywhere or nowhere. -/
+theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
+    (hd : L.eulerDegree k ≤ 0) (s : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s = ⊥ ∨ L.obj.nonvanishingLocus s = ⊤ := by
+  by_cases hs : s = 0
+  · rw [hs, Scheme.Modules.nonvanishingLocus_zero]
+    exact Or.inl rfl
+  have he := hd.antisymm (L.eulerDegree_nonneg_of_ne_zero k s hs)
+  exact nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
+    (isField_of_universallyClosed k (X ↘ Spec (.of k)))
+    ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp he) s
+
+end
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

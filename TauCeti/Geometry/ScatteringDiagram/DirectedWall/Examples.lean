@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import TauCeti.Algebra.PositiveDegrees.Basis
+public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.HalfSpace
+public import TauCeti.Geometry.Toric.Algebraic.IntegralAffine.PlaneSwap
 
 /-!
-# Incoming walls with affine supports
+# Examples of directed walls with affine supports
 
 A directed wall with supported ray `w` is incoming when the geometric degree direction `i(ρ w)` is
 a recession direction of its support. Two examples show what this definition does and does not
@@ -33,6 +35,10 @@ standard basis), arbitrary wall spaces, and labels anywhere in the relevant wall
   (`TauCeti.DirectedWall.Examples.pointWall_support`,
   `TauCeti.DirectedWall.Examples.incoming_pointWall`).
 
+The coordinate swap takes the wall supported on `{x = 0}` with normal `e₁*` to the wall on
+`{y = 0}` with normal `e₂*`, preserving its ray and label
+(`TauCeti.DirectedWall.Examples.ofAffineHyperplane_fst_image_planeSwapEquiv`).
+
 The walls are `TauCeti.DirectedWall.ofAffineHyperplane` and its half-space cuts
 `TauCeti.DirectedWall.cutHalfSpace`. The directed walls and their incomingness follow T. Mandel,
 *Scattering diagrams, theta functions, and refined tropical curve counts*,
@@ -43,7 +49,8 @@ for cluster algebras*, [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2).
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/Examples.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0, original copyright 2026 Mei contributors,
-original author Claude).
+original author Claude). The coordinate-swap example is adapted from
+`Mei/Geometry/ScatteringDiagram/DirectedWall/AffineTransport.lean` at the same commit.
 -/
 
 public section
@@ -223,5 +230,31 @@ theorem incoming_pointWall : (pointWall g c).Incoming :=
   (pointWall g c).incoming_of_int
 
 end ZeroDirection
+
+section PlaneSwap
+
+variable {Γ : Type*} [AddCommGroup Γ] [DecidableEq Γ]
+  {ρ : Γ →+ ℤ × ℤ} {ℳ : Γ → Submodule R L} {d : PositiveDegrees Γ}
+  [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ] {H : DirectedWallSpaces ρ ℳ}
+local notation "h₂" => isIntegralLattice_castAddHom.prod isIntegralLattice_castAddHom
+
+/-- The determinant `-1` swap carries `{x = 0}` with normal `e₁*` to `{y = 0}` with normal `e₂*`,
+preserving its ray and label without inversion. -/
+theorem ofAffineHyperplane_fst_image_planeSwapEquiv (w : SupportedRay d)
+    (hw : AddMonoidHom.fst ℤ ℤ (ρ w.generator) = 0)
+    (g : (H.restrictScalars ℚ).wallGroup d w (AddMonoidHom.fst ℤ ℤ)) :
+    let W := (DirectedWall.ofAffineHyperplane h₂ H (AddMonoidHom.fst ℤ ℤ)
+      (by intro hz; exact one_ne_zero (DFunLike.congr_fun hz (1, 0) : (1 : ℤ) = 0)) 0 w hw g).image
+      planeSwapEquiv (DirectedWallSpaces.CoordinateChange.ofTangentEquiv d H AddEquiv.prodComm)
+      (by simp)
+    W.normal = AddMonoidHom.snd ℤ ℤ ∧ W.support = {x | x.2 = 0} ∧ W.ray = w ∧ W.label = g := by
+  refine ⟨by ext x; simp, ?_, by apply SupportedRay.ext; simp, by simp⟩
+  ext x
+  simp only [DirectedWall.image_support, DirectedWall.ofAffineHyperplane_support,
+    (h₂).realCharacter_fst, LinearMap.fst_apply,
+    Set.mem_image, Set.mem_ofPred_eq, planeSwapEquiv_apply]
+  exact ⟨by rintro ⟨u, hu, rfl⟩; exact hu, fun hx => ⟨x.swap, hx, Prod.swap_swap x⟩⟩
+
+end PlaneSwap
 
 end TauCeti.DirectedWall.Examples

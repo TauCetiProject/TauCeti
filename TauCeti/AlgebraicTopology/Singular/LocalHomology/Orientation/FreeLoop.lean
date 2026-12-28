@@ -113,6 +113,6 @@ end MooreFreeLoopSpace
 theorem HomologicalOrientation.orientationSign_eq_one (o : HomologicalOrientation M E d)
     (γ : MooreFreeLoopSpace M) : MooreFreeLoopSpace.orientationSign hd γ = 1 := by
   rw [MooreFreeLoopSpace.orientationSign_def, o.orientationCharacter_eq_one hd,
-    MonoidHom.one_apply]
+    one_apply]
 
 end TauCeti

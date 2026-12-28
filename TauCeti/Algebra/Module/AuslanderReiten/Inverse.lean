@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.AuslanderReiten.DualPresentation
 public import TauCeti.Algebra.Module.AuslanderReiten.Indecomposable
+import TauCeti.Logic.Small.Opposite
 
 /-!
 # Indecomposability and projectivity of right transposes
@@ -73,7 +74,7 @@ indecomposable exactly when the source is not projective. -/
 @[simp]
 theorem isIndecomposableModule_rightTranspose_iff (Q : FiniteProjectivePresentation N)
     (hQ : IsMinimalProjectivePresentation Q.p Q.π)
-    [Small.{v} Aᵐᵒᵖ] (hN : IsFiniteLength Aᵐᵒᵖ N)
+    [Small.{v} A] (hN : IsFiniteLength Aᵐᵒᵖ N)
     (hiN : IsIndecomposableModule Aᵐᵒᵖ N) :
     IsIndecomposableModule A Q.rightTranspose ↔ ¬ Module.Projective Aᵐᵒᵖ N := by
   have he : IsIndecomposableModule A Q.rightTranspose ↔

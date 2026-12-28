@@ -3,9 +3,11 @@ Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights rese
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov, jcguu95
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Weak modules of formal vertex algebras
@@ -104,3 +106,31 @@ theorem adjointWeakModule_field (A : FormalVertexAxioms R V) [HasUniqueDiv V] :
     A.adjointWeakModule.field = A.field := (rfl)
 
 end TauCeti.FormalVertexAxioms
+
+namespace VertexOperator
+
+variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup M] [Module R M]
+
+/-- The state-product side of the Jacobi sum is finitely supported by lower truncation
+of a single native field and linearity of the state–field map. -/
+theorem hasFiniteSupport_jacobi_lhs (Y : VertexOperator R V) (F : V →ₗ[R] VertexOperator R M)
+    (b : V) (x : M) (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
+      Ring.choose m i • ((F ((Y[[n + i]]) b))[[m + r - i]]) x) := by
+  obtain ⟨K, hK⟩ := Y.exists_forall_ncoeff_add_apply_eq_zero b n
+  exact TauCeti.hasFiniteSupport_of_forall_eq_zero K fun i hi ↦ by simp [hK i hi]
+
+omit [AddCommGroup V] [Module R V] in
+/-- The composition side of the Jacobi sum is finitely supported by lower truncation alone. -/
+theorem hasFiniteSupport_jacobi_rhs (F : V → VertexOperator R M)
+    (a b : V) (x : M) (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
+      ((-1 : ℤ) ^ i * Ring.choose n i) •
+        (((F a)[[m + n - i]]) (((F b)[[r + i]]) x) -
+          (n.negOnePow : ℤ) • ((F b)[[n + r - i]]) (((F a)[[m + i]]) x))) := by
+  obtain ⟨K, hK⟩ := (F b).exists_forall_ncoeff_add_apply_eq_zero x r
+  obtain ⟨L, hL⟩ := (F a).exists_forall_ncoeff_add_apply_eq_zero x m
+  apply TauCeti.hasFiniteSupport_of_forall_eq_zero (max K L)
+  intro i hi
+  simp [hK i (le_trans (le_max_left _ _) hi), hL i (le_trans (le_max_right _ _) hi)]
+
+end VertexOperator

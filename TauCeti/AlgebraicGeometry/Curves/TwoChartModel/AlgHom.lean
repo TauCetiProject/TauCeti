@@ -9,6 +9,10 @@ public import TauCeti.AlgebraicGeometry.Birational.AlgHom
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Map
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 
+-- Proof-only: a morphism over `k` of schemes locally of finite type over `k` is locally of finite
+-- type.
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+
 /-!
 # Morphisms of two-chart models are embeddings of function fields
 
@@ -42,7 +46,8 @@ regular projective curves.
 
 ## Main results
 
-* the instances `(homOfAlgHom …).IsOver (Spec k)` and `IsDominant (homOfAlgHom …)`.
+* the instances `(homOfAlgHom …).IsOver (Spec k)`, `IsDominant (homOfAlgHom …)` and
+  `LocallyOfFiniteType (homOfAlgHom …)`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.functionFieldEquiv_functionFieldMap_homOfAlgHom`: the
   pullback of rational functions along `homOfAlgHom φ` is `φ`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.eq_homOfAlgHom_iff`: a dominant morphism is
@@ -99,6 +104,11 @@ instance : (homOfAlgHom hF hF' hx hx' hxt hx't φ).IsOver (Spec (.of k)) := by
 instance : IsDominant (homOfAlgHom hF hF' hx hx' hxt hx't φ) := by
   rw [homOfAlgHom]
   infer_instance
+
+/-- `homOfAlgHom φ` is locally of finite type, the two-chart models being locally of finite type
+over `k`. -/
+instance : LocallyOfFiniteType (homOfAlgHom hF hF' hx hx' hxt hx't φ) :=
+  Scheme.Hom.locallyOfFiniteType_of_isOver (Spec (.of k)) _
 
 /-- The pullback of rational functions along `homOfAlgHom φ` is the map of function fields given by
 `φ`. -/

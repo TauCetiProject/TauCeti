@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Unitary
 public import TauCeti.RingTheory.CentralIdempotent
 import TauCeti.Algebra.MonoidAlgebra.Center
@@ -17,7 +18,11 @@ import TauCeti.RepresentationTheory.Intertwining.Semilinear
 Central idempotents of the real or complex group algebra act by orthogonal projections in
 unitary representations. The same symmetry holds for a pairing transported through a
 semilinear intertwiner: the coefficient map preserves central idempotents even when it
-does not preserve complex conjugation.
+does not preserve complex conjugation. A central idempotent of the group algebra is also
+self-adjoint for any invariant sesquilinear form
+(`Representation.IsInvariantSesqForm.apply_asAlgebraHom_left_of_mem_centralIdempotents`), since its
+coefficients satisfy `e(g⁻¹) = conj (e(g))`
+(`Representation.coeff_inv_eq_star_of_mem_centralIdempotents`).
 
 The transported pairing is the group-algebra part of `New.DescentPair.innerAt_groupAlgAction`
 in `grh/src/New/OneLift/TestedForms.lean` of [lsernau/grh-lean][short-proof].
@@ -32,18 +37,31 @@ open scoped InnerProductSpace
 
 namespace Representation
 
+/-- The coefficients of a central idempotent `e` of `𝕜[G]` satisfy `e(g⁻¹) = conj (e(g))`, since
+`e` is self-adjoint. -/
+theorem coeff_inv_eq_star_of_mem_centralIdempotents {𝕜 G : Type*} [RCLike 𝕜] [Group G]
+    {e : MonoidAlgebra 𝕜 G} (he : e ∈ centralIdempotents (MonoidAlgebra 𝕜 G)) (g : G) :
+    e.coeff g⁻¹ = star (e.coeff g) :=
+  MonoidAlgebra.coeff_inv_of_isSelfAdjoint (star_eq_self_of_mem_centralIdempotents he) g
+
 /-- In a unitary representation, a central idempotent acts by a symmetric idempotent operator.
 No finiteness assumption on the group or the representation is needed. -/
 theorem isSymmetricProjection_asAlgebraHom_of_mem_centralIdempotents
     {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [SeminormedAddCommGroup V] [InnerProductSpace 𝕜 V]
     (ρ : Representation 𝕜 G V) (hρ : ∀ g v w, ⟪ρ g v, ρ g w⟫_𝕜 = ⟪v, w⟫_𝕜)
     {e : MonoidAlgebra 𝕜 G} (he : e ∈ centralIdempotents (MonoidAlgebra 𝕜 G)) :
-    (ρ.asAlgebraHom e).IsSymmetricProjection := by
-  refine ρ.isSymmetricProjection_asAlgebraHom hρ (fun g ↦ ?_)
+    (ρ.asAlgebraHom e).IsSymmetricProjection :=
+  ρ.isSymmetricProjection_asAlgebraHom hρ (coeff_inv_eq_star_of_mem_centralIdempotents he)
     (isIdempotentElem_of_mem_centralIdempotents he)
-  have h := congrArg (fun a : MonoidAlgebra 𝕜 G ↦ a.coeff g⁻¹)
-    (star_eq_self_of_mem_centralIdempotents he)
-  simpa only [MonoidAlgebra.coeff_star, inv_inv] using h.symm
+
+/-- **A central idempotent of the group algebra is self-adjoint for an invariant sesquilinear
+form**: `H (ρ(e) x) y = H x (ρ(e) y)`. -/
+theorem IsInvariantSesqForm.apply_asAlgebraHom_left_of_mem_centralIdempotents
+    {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [AddCommMonoid V] [Module 𝕜 V]
+    {ρ : Representation 𝕜 G V} {H : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜} (hH : IsInvariantSesqForm ρ H)
+    {e : MonoidAlgebra 𝕜 G} (he : e ∈ centralIdempotents (MonoidAlgebra 𝕜 G)) (x y : V) :
+    H (ρ.asAlgebraHom e x) y = H x (ρ.asAlgebraHom e y) :=
+  hH.apply_asAlgebraHom_left (coeff_inv_eq_star_of_mem_centralIdempotents he) x y
 
 /-- A central idempotent is symmetric for the pairing pulled back along a semilinear
 intertwiner into a unitary representation. If the scalar map is an isomorphism, applying its

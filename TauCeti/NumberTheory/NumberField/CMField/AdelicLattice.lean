@@ -47,6 +47,11 @@ of `M` is `B u` with `[det u] = [L : M]`
   at least `1` if `B^*B` is integral for every `B` with columns in the lattice.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_eq_mul_relIndex`: the
   discriminant of a sublattice of finite index.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_le_of_le`: an `Ô`-submodule
+  containing a lattice of rank `r` has at most its discriminant.
+* `NumberField.IsCMField.latticeDiscriminant_le_of_col_mem`: an
+  `Ô`-submodule that contains the columns of `x a`, with `x` over `E`, has discriminant at most
+  `[det a] · ∏_w w(det(x^*x))`.
 
 ## Attribution
 
@@ -63,6 +68,14 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
   `New.Filling.IsLatticeOfRank.discriminant_pos`;
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_eq_mul_relIndex` from (the
   second half of) `New.Filling.IsLatticeOfRank.of_le_and_discriminant_eq_mul_index`.
+
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_le_of_le` and
+`NumberField.IsCMField.latticeDiscriminant_le_of_col_mem` are adapted from
+`New.Filling.sublatticeDiscriminant_mul_index_sq_le` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
+2026 Anthropic, PBC, descended from grh-lean), where the larger lattice is a saturated lattice and
+the bound is stated for `(d · [L : N])²`.
 
 `NumberField.IsCMField.latticeDiscriminant_span_col_eq_genIndex_mul_prod` is adapted from a step
 of `New.Filling.siegel_lemma` in `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
@@ -308,4 +321,37 @@ theorem latticeDiscriminant_eq_mul_relIndex
   push_cast
   rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity), mul_comm]
 
+/-- **Discriminants of nested lattices.** If a lattice `M` of rank `r` lies in an `Ô`-submodule
+`N`, then `d_r(N) ≤ d_r(M)`. (If `N` is not a lattice of rank `r`, then `d_r(N) = 0`.) -/
+theorem latticeDiscriminant_le_of_le
+    {M N : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hM : IsLatticeOfRank r M)
+    (hMN : M ≤ N) : latticeDiscriminant r N ≤ latticeDiscriminant r M := by
+  by_cases hN : IsLatticeOfRank r N
+  · have h_index := hN.relIndex_ne_zero hM hMN
+    rw [hN.latticeDiscriminant_eq_mul_relIndex hMN h_index]
+    exact le_mul_of_one_le_right (latticeDiscriminant_nonneg N)
+      (mod_cast Nat.one_le_iff_ne_zero.2 h_index)
+  · rw [latticeDiscriminant_of_not_isLatticeOfRank hN]
+    exact latticeDiscriminant_nonneg M
+
 end NumberField.FiniteAdeleRing.IsLatticeOfRank
+
+namespace NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ : Type*} [Fintype κ] {r : ℕ}
+
+/-- **Discriminants of lattices through the columns of a rational basis.** Let `N` be an
+`Ô`-submodule of `𝔸_f^κ` that contains the columns of `x a`, for a `κ × r` matrix `x` over `E`
+with independent columns and `a ∈ GL_r(𝔸_f)`. Then `d_r(N) ≤ [det a] · ∏_w w(det(x^*x))`. -/
+theorem latticeDiscriminant_le_of_col_mem
+    {N : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} {x : Matrix κ (Fin r) E}
+    (hx : LinearIndependent E x.col) (a : GL (Fin r) 𝔸ᶠ[E])
+    (hN : ∀ j, (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col j ∈ N) :
+    latticeDiscriminant r N ≤
+      genIndex E (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]).det *
+        ∏ w : InfinitePlace E, w (xᴴ * x).det :=
+  ((isLatticeOfRank_span_col hx a).latticeDiscriminant_le_of_le
+    (Submodule.span_le.2 (Set.range_subset_iff.2 hN))).trans_eq
+      (latticeDiscriminant_span_col_eq_genIndex_mul_prod hx a)
+
+end NumberField.IsCMField

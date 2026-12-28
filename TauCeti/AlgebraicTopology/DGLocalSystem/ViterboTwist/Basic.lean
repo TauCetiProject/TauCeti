@@ -151,7 +151,7 @@ and on the orientation part. -/
 theorem viterboTwist_ρ_apply (γ : MooreFreeLoopSpace M)
     (Λ : MooreLoopSpace (MooreFreeLoopSpace M) γ) :
     (viterboTwist R hd c γ).ρ Λ = (torusSign R c γ).ρ Λ * (viterboOrientationTwist R hd γ).ρ Λ := by
-  rw [viterboTwist_def, mul_ρ, MonoidHom.mul_apply]
+  rw [viterboTwist_def, mul_ρ, mul_apply]
 
 /-! ### The two kinds of components -/
 

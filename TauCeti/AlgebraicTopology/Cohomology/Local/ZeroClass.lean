@@ -110,9 +110,10 @@ namespace ContinuousMap
 
 variable {B : Type} [TopologicalSpace B]
 
-/-- A function nonzero off `Z` maps the complement of `Z` into `ℂ ∖ {0}`. -/
-theorem mapsTo_compl_compl_zero (g : C(B, ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) :
-    MapsTo g Zᶜ ({0}ᶜ : Set ℂ) :=
+/-- A function nonzero off `Z` maps the complement of `Z` into the nonzero values. -/
+theorem mapsTo_compl_compl_zero {V : Type*} [TopologicalSpace V] [Zero V] (g : C(B, V))
+    {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) :
+    MapsTo g Zᶜ ({0}ᶜ : Set V) :=
   fun b hb ↦ hZ b hb
 
 /-- **The zero class of a complex function.** For a continuous `g : B → ℂ` nonzero off `Z`, the

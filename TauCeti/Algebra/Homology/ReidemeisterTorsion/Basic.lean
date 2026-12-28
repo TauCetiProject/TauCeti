@@ -38,7 +38,8 @@ the alternating product
 
 so that the bracket in degree `i` carries the exponent `(-1) ^ (i + 1)`. With this convention a
 complex concentrated in degrees `1` and `0` has torsion the inverse of the determinant of its
-differential (`HomologicalComplex.reidemeisterTorsion_eq_det_zpow`); for instance multiplication
+differential (`HomologicalComplex.reidemeisterTorsion_eq_inv_det`, proved with the square-minor
+formula in `TauCeti.Algebra.Homology.ReidemeisterTorsion.SquareMinor`); for instance multiplication
 by `a ≠ 0` on `F`, from degree `1` to degree `0`, has torsion `a⁻¹`. The torsion of a complex
 that is not acyclic is defined to be `0` (`HomologicalComplex.reidemeisterTorsion`), and so is
 that of an unbounded complex, for which the alternating product is not defined.
@@ -125,8 +126,6 @@ homomorphisms between them.
   is the alternating product of the brackets for any boundary bases and lifts.
 * `HomologicalComplex.reidemeisterTorsion_eq_zero_iff`: the torsion of a bounded complex vanishes
   if and only if the complex is not acyclic.
-* `HomologicalComplex.reidemeisterTorsion_eq_det_zpow`: the torsion of an acyclic complex
-  concentrated in two consecutive degrees.
 * `HomologicalComplex.reidemeisterTorsion_eq_one`: a complex with empty bases, such as the zero
   complex, has torsion `1`.
 * `HomologicalComplex.reidemeisterTorsion_eq_mul_finprod_det`: the change of the torsion under a
@@ -748,88 +747,11 @@ theorem reidemeisterTorsion_unitsSMul (w : ∀ i, Fin (n i) → Fˣ) :
 
 end BasisChange
 
-section TwoDegrees
-
-variable {C c} {j : ℤ} (h : C.Acyclic) (hn : ∀ i, i ≠ j + 1 → i ≠ j + 1 + 1 → n i = 0)
-
+variable {C c} in
 include c in
 private theorem eq_zero_of_eq_zero {i : ℤ} (hi : n i = 0) (x : C.X i) : x = 0 := by
   have : IsEmpty (Fin (n i)) := by rw [hi]; infer_instance
   exact (c i).repr.injective (Subsingleton.elim _ _)
-
-include c h hn in
-/-- For an acyclic complex concentrated in degrees `j + 1` and `j + 2`, the differential
-`Cⱼ₊₂ → Cⱼ₊₁` is injective. -/
-private theorem injective_d_of_concentrated :
-    Function.Injective (C.d (j + 1 + 1) (j + 1)).hom := by
-  rw [← LinearMap.ker_eq_bot, ← LinearMap.ker_rangeRestrict,
-    (exact_subtype_rangeRestrict (i := j + 1 + 1 + 1) (k := j + 1) (by simp) (by simp)
-      (h (j + 1 + 1))).linearMap_ker_eq, Submodule.range_subtype, eq_bot_iff]
-  rintro _ ⟨x, rfl⟩
-  rw [eq_zero_of_eq_zero (c := c) (hn (j + 1 + 1 + 1) (by omega) (by omega)) x, map_zero]
-  exact zero_mem _
-
-variable (c) in
-include c h hn in
-/-- An acyclic complex concentrated in degrees `j + 1` and `j + 2` has bases of the same size in
-both degrees, as its differential `Cⱼ₊₂ → Cⱼ₊₁` is then an isomorphism. -/
-theorem card_eq_card_of_concentrated : n (j + 1) = n (j + 1 + 1) := by
-  have hsurj : Function.Surjective (C.d (j + 1 + 1) (j + 1)).hom := fun y ↦ by
-    obtain ⟨⟨_, x, rfl⟩, hx⟩ := ((exact_subtype_rangeRestrict (i := j + 1 + 1) (k := j)
-      (by simp) (by simp) (h (j + 1))) y).1
-        (Subtype.ext (eq_zero_of_eq_zero (c := c) (hn j (by omega) (by omega)) _))
-    exact ⟨x, hx⟩
-  exact (card_eq_card_of_bijective_d (c (j + 1 + 1)) (c (j + 1))
-    ⟨injective_d_of_concentrated (c := c) h hn, hsurj⟩).symm
-
-include hn h in
-/-- The torsion of an acyclic complex concentrated in two consecutive degrees `j + 1` and `j + 2`
-is `det (d) ^ ((-1) ^ j)`, where `det (d)` is the determinant of the differential
-`Cⱼ₊₂ → Cⱼ₊₁` in the bases `c (j + 2)` and `c (j + 1)`. For `j = -1` this is the normalization
-of the torsion: a complex concentrated in degrees `1` and `0` has torsion `det (d)⁻¹`, so that
-multiplication by `a ≠ 0` on `F`, from degree `1` to degree `0`, has torsion `a⁻¹`. -/
-theorem reidemeisterTorsion_eq_det_zpow :
-    C.reidemeisterTorsion c = ((c (j + 1)).det fun k ↦
-      (C.d (j + 1 + 1) (j + 1)).hom (c (j + 1 + 1)
-        (Fin.cast (card_eq_card_of_concentrated c h hn) k))) ^ (j.negOnePow : ℤ) := by
-  classical
-  -- The images of the basis `c (j + 2)` form a basis of the boundaries `Bⱼ₊₁ = Cⱼ₊₁`, with the
-  -- basis `c (j + 2)` itself as lifts; elsewhere the boundaries vanish.
-  let β := (c (j + 1 + 1)).map
-    (LinearEquiv.ofInjective _ (injective_d_of_concentrated (c := c) h hn))
-  have hr : n (j + 1 + 1) = finrank F (LinearMap.range (C.d (j + 1 + 1) (j + 1)).hom) := by
-    rw [finrank_eq_card_basis β, Fintype.card_fin]
-  let b := Function.update (fun j ↦ chosenBoundaryBasis C c (j + 1) j) (j + 1)
-    (β.reindex (finCongr hr))
-  let s := Function.update (fun j ↦ chosenBoundaryLift C c (j + 1) j) (j + 1)
-    (c (j + 1 + 1) ∘ Fin.cast hr.symm)
-  have hs (i : ℤ) (k) : (C.d (i + 1) i).hom (s i k) = b i k := by
-    by_cases hi : i = j + 1
-    · subst hi
-      simp [s, b, β]
-    · simp only [s, b, Function.update_of_ne hi]
-      exact chosenBoundaryLift_spec C c (i + 1) i k
-  have hfin : {i | n i ≠ 0}.Finite :=
-    (Set.toFinite {j + 1, j + 1 + 1}).subset fun i hi ↦ by
-      by_contra hi'
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hi'
-      exact hi (hn i hi'.1 hi'.2)
-  rw [reidemeisterTorsion_eq_finprod hfin h b s hs,
-    finprod_eq_prod_of_mulSupport_subset (s := {j, j + 1}), Finset.prod_pair (by omega),
-    torsionBracket_eq_det_left c _ _ (h (j + 1)) (b (j + 1)) (b j) (s j) (hs j)
-      ((card_eq_card_of_concentrated c h hn).trans hr),
-    torsionBracket_eq_det_right c _ _ (h (j + 1 + 1)) (b (j + 1 + 1)) (b (j + 1)) (s (j + 1))
-      (hs (j + 1)) hr]
-  · simp [s, b, β, Function.comp_def, Basis.det_self]
-  · intro i hi
-    by_contra hi'
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff,
-      not_or] at hi'
-    refine hi ?_
-    beta_reduce
-    rw [torsionBracket_eq_one c _ _ _ _ _ _ _ (hn _ (by omega) (by omega)), one_zpow]
-
-end TwoDegrees
 
 variable {C c} in
 /-- A complex all of whose bases are empty, such as the zero complex, has torsion `1`. -/

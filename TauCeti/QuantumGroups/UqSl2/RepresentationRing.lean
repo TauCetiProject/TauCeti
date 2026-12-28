@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.EssentiallySmall
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 public import TauCeti.QuantumGroups.UqSl2.Character
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
@@ -88,6 +88,25 @@ namespace TauCeti.UqSl2
 open BialgebraModule
 
 variable (q : ℂ) [Fact (q ≠ 0)]
+
+/-- The monoidal structure on finite-dimensional `UqSl2 q`-modules, as a direct instance.
+
+The generic instance `TauCeti.FiniteHopfModuleCat.instMonoidalCategory` is stated for the
+algebra structure `Bialgebra.toAlgebra`, while this category is formed with the algebra structure
+of `UqSl2 q` itself. Found through the generic instance, it needs a nested search for
+`Bialgebra ℂ (UqSl2 q)` inside a unification problem. `simp` and `rw` run that search while
+already solving a pending instance, so it exceeds the default `maxSynthPendingDepth` and fails.
+Then the ring lemmas of the representation ring that carry instance arguments not fixed by the
+goal, such as `neg_mul_neg` and `neg_mul`, do not fire on `repRing q`. -/
+noncomputable instance instMonoidalCategoryFiniteHopfModuleCat :
+    MonoidalCategory (FiniteHopfModuleCat ℂ (UqSl2 q)) :=
+  FiniteHopfModuleCat.instMonoidalCategory ℂ (UqSl2 q)
+
+/-- The tensor product of finite-dimensional `UqSl2 q`-modules is additive in each variable, as a
+direct instance for `instMonoidalCategoryFiniteHopfModuleCat`, for the same reason. -/
+instance instMonoidalPreadditiveFiniteHopfModuleCat :
+    MonoidalPreadditive (FiniteHopfModuleCat ℂ (UqSl2 q)) :=
+  inferInstanceAs (MonoidalPreadditive (FiniteHopfModuleCat ℂ (UqSl2 q)))
 
 /-- **The representation ring** of `U_q(sl₂)`: the split Grothendieck ring of the
 finite-dimensional `UqSl2 q`-modules, with addition induced by the direct sum and multiplication
@@ -214,7 +233,7 @@ private theorem multiplicityHom_of_ladderModule (hq : IsGenericQuantumParameter 
     (ε δ : ℤˣ) :
     multiplicityHom hq m ε (SplitK0.of (.of (LadderModule q n δ))) =
       if m = n ∧ ε = δ then 1 else 0 := by
-  simp only [multiplicityHom, AddMonoidHom.comp_apply, AddMonoidHom.sub_apply,
+  simp only [multiplicityHom, AddMonoidHom.comp_apply, sub_apply,
     FunLike.evalAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     AddEquiv.toAddMonoidHom_eq_coe, MonoidAlgebra.coeffAddEquiv_apply, repRingCharacter_of_of]
   exact formalCharacter_ladderModule_coeff_sub hq n m δ ε

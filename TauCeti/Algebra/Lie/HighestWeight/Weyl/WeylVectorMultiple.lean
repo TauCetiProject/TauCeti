@@ -104,7 +104,7 @@ theorem finrank_eq_pow_card_posRootsFinset {k : ℕ}
   have h := congrArg ε (formalCharacter_eq_single_nsmul_weylVector_mul_prod hv hgen)
   rw [hε, sum_formalCharacter_coeff_eq_finrank] at h
   simp only [map_mul, map_prod, map_sum, ε, AddMonoidAlgebra.lift_single, one_smul,
-    MonoidHom.one_apply, sum_const, card_range, nsmul_eq_mul, mul_one, prod_const, one_mul] at h
+    one_apply, sum_const, card_range, nsmul_eq_mul, mul_one, prod_const, one_mul] at h
   exact_mod_cast h
 
 end HighestWeightModule

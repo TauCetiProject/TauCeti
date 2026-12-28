@@ -121,7 +121,7 @@ theorem homFrobeniusSubOne_injective_of_ne (hμν : μ ≠ ν) :
   intro f g h
   apply (LinearMap.toMatrix b c).injective
   rcases lt_or_gt_of_ne hμν with hlt | hgt
-  · apply blockDiffOp_injective q hlt A B
+  · apply blockDiffOp_injective q hlt A.val B
     rw [← systemMatrix_mul_toMatrix_homFrobeniusSubOne hσ hN hM,
       ← systemMatrix_mul_toMatrix_homFrobeniusSubOne hσ hN hM, h]
   · apply Matrix.vec_inj.mp

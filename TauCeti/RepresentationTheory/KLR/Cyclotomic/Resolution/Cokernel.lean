@@ -71,6 +71,20 @@ theorem inductionPolynomialModule_C_smul (z : (CyclotomicQuiverHeckeAlgebra P n 
   rw [inductionPolynomialModule_smul]
   simp [inductionPolynomialAction]
 
+/-- Restricting the induction polynomial action to constants gives the initial-block right
+module action. -/
+theorem inductionPolynomialModule_isScalarTower :
+    letI := initialBlockModule P Λ n (n + 1) (by omega)
+    letI := inductionPolynomialModule P Λ n
+    IsScalarTower (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
+      (Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+      (CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) := by
+  let _ := initialBlockModule P Λ n (n + 1) (by omega)
+  let _ := inductionPolynomialModule P Λ n
+  refine ⟨fun z p x => ?_⟩
+  rw [smul_eq_C_mul, mul_smul, inductionPolynomialModule_C_smul,
+    initialBlockModule_smul]
+
 /-- The polynomial variable acts by the last dot on the right. -/
 @[simp]
 theorem inductionPolynomialModule_X_smul

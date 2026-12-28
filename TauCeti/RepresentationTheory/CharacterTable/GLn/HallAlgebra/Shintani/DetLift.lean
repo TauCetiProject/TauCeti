@@ -59,7 +59,7 @@ noncomputable def detCharExtend {χ' : MulChar k' ℂ}
     GalSemidirect k k' n →* ℂˣ :=
   SemidirectProduct.lift (χ'.toUnitHom.comp Matrix.GeneralLinearGroup.det) 1 fun σ ↦
     MonoidHom.ext fun g ↦ Units.ext <| by
-      simp only [MonoidHom.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
+      simp only [_root_.one_apply, map_one, MulEquiv.coe_toMonoidHom, MulAut.one_apply,
         MonoidHom.comp_apply, MulChar.coe_toUnitHom, val_det_glMapMulAut, AlgEquiv.smul_def]
       exact hinv σ g.det
 

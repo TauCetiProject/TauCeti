@@ -27,6 +27,25 @@ public section
 
 open Set TauCeti TauCeti.OrientedCell
 
+namespace TauCeti.WallComplement.AdmissibleSegment
+
+variable {N V ι : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {h : Toric.IsIntegralLattice i} {W : ι → Set V} {x y : WallComplement W}
+
+/-- An admissible segment is transverse to an oriented cell supported on one of its walls. -/
+theorem isTransverse_of_carrier_eq (e : AdmissibleSegment x y) (τ : OrientedCell h 1)
+    {j : ι} (hτ : τ.carrier = W j) : τ.IsTransverse ![x.val, y.val] := by
+  rw [τ.isTransverse_pair_iff, τ.isWeaklyTransverse_pair_iff, hτ]
+  refine ⟨⟨?_, ?_⟩, x.notMem j, y.notMem j⟩
+  · rw [segment_eq_image_lineMap]
+    apply disjoint_left.mpr
+    rintro p ⟨t, ht, rfl⟩ hp
+    exact e.regular t ht (mem_singularSupport.mpr (Or.inl ⟨j, hp⟩))
+  · rw [segment_eq_image_lineMap, Set.image_inter_nonempty_iff]
+    exact e.transverse j
+
+end TauCeti.WallComplement.AdmissibleSegment
+
 namespace TauCeti.WallComplement
 
 variable {N V R E ι : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]

@@ -284,8 +284,8 @@ coefficient morphism is the compatible pair at the identity, by
 `TauCeti.ofDiscreteModulePair_id`. -/
 theorem explicitH0Iso_coeffMap (N : Type u) [AddCommGroup N] [TopologicalSpace N]
     [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (x : H0 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m => map_smul f g m) 0
+    (continuousCohomologyFunctor _ _ 0).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m => map_smul f g m)
         ((explicitH0IsoContinuousCohomology G M).hom x) =
       (explicitH0IsoContinuousCohomology G N).hom (explicitCoeff0 G M f x) := by
   -- At the identity homomorphism the compatible pair is the coefficient morphism itself; the
@@ -294,7 +294,7 @@ theorem explicitH0Iso_coeffMap (N : Type u) [AddCommGroup N] [TopologicalSpace N
       f.toAddMonoidHom.toIntLinearMap (fun g m => map_smul f g m) =
       ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m => map_smul f g m :=
     ofDiscreteModulePair_id _ _
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, explicitCoeff0_eq_explicitMap0, ← hpair]
+  rw [continuousCohomologyFunctor_map, explicitCoeff0_eq_explicitMap0, ← hpair]
   exact explicitH0Iso_map G M G N (ContinuousMonoidHom.id G) f.toAddMonoidHom
     (fun g m => map_smul f g m) x
 
@@ -318,8 +318,9 @@ theorem exists_coeffMap_ker_nsmul_eq (M : Type u) [AddCommGroup M] [TopologicalS
     {x : continuousCohomology 0 (ofDiscreteModule ℤ G M)} (hx : k • x = 0) :
     letI := (nsmulAddMonoidHom k : M →+ M).ker.restrictDistribMulAction hK
     ∃ z : continuousCohomology 0 (ofDiscreteModule ℤ G (nsmulAddMonoidHom k : M →+ M).ker),
-      coeffMap (ofDiscreteModuleMap (nsmulAddMonoidHom k : M →+ M).ker.subtype.toIntLinearMap
-        ((nsmulAddMonoidHom k : M →+ M).ker.restrictDistribMulAction_coe_smul hK)) 0 z = x := by
+      (continuousCohomologyFunctor _ _ 0).map
+        (ofDiscreteModuleMap (nsmulAddMonoidHom k : M →+ M).ker.subtype.toIntLinearMap
+        ((nsmulAddMonoidHom k : M →+ M).ker.restrictDistribMulAction_coe_smul hK)) z = x := by
   set K := (nsmulAddMonoidHom k : M →+ M).ker
   let := K.restrictDistribMulAction hK
   set e := explicitH0IsoContinuousCohomology G M
@@ -343,8 +344,8 @@ is injective on `H⁰`, which is the invariants (`TauCeti.ContCohomology.explici
 theorem coeffMap_zero_injective {M N : Type u} [AddCommGroup M] [TopologicalSpace M]
     [DiscreteTopology M] [DistribMulAction G M] [AddCommGroup N] [TopologicalSpace N]
     [DiscreteTopology N] [DistribMulAction G N] (f : M →+[G] N) (hf : Function.Injective f) :
-    Function.Injective (coeffMap
-      (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 0) := by
+    Function.Injective ((continuousCohomologyFunctor _ _ 0).map
+      (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)) := by
   intro x y hxy
   set e := explicitH0IsoContinuousCohomology G M
   rw [← e.inv_hom_id_apply x, ← e.inv_hom_id_apply y, explicitH0Iso_coeffMap G M N f,

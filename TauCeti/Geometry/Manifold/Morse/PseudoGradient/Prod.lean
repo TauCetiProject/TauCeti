@@ -51,6 +51,11 @@ along `modelWithCornersSelf_prod`.
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_prod` and
   `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod`: its stable and unstable manifolds are the
   products of the stable and unstable manifolds of the factors.
+* `TauCeti.IsAdaptedPseudoGradient.flow_prod_neg_apply`,
+  `TauCeti.IsAdaptedPseudoGradient.stableSet_prod_neg` and
+  `TauCeti.IsAdaptedPseudoGradient.unstableSet_prod_neg`: the same for the product field
+  `(X, -Y)`, adapted to `f ∘ Prod.fst + (-g) ∘ Prod.snd`
+  (`TauCeti.comp_fst_add_comp_snd_neg_apply`), whose flow runs `Y` backwards.
 
 ## References
 
@@ -174,6 +179,28 @@ manifolds.** -/
 theorem unstableSet_prod (a : M × N) :
     (hX.prod hY).flow.unstableSet a = hX.flow.unstableSet a.1 ×ˢ hY.flow.unstableSet a.2 := by
   rw [hX.flow_prod hY, Flow.unstableSet_prod]
+
+/-! ### The product field `(X, -Y)` -/
+
+variable (hg : IsMorse 𝓘(ℝ, E') g)
+
+/-- The unstable manifolds of the product field `(X, -Y)` are the products
+`W^u_X × W^s_Y`. -/
+theorem unstableSet_prod_neg (c : M × N) :
+    (hX.prod (hY.neg hg)).flow.unstableSet c =
+      hX.flow.unstableSet c.1 ×ˢ hY.flow.stableSet c.2 := by
+  rw [hX.unstableSet_prod (hY.neg hg), ← hY.stableSet_eq_unstableSet_neg hg]
+
+/-- The stable manifolds of the product field `(X, -Y)` are the products `W^s_X × W^u_Y`. -/
+theorem stableSet_prod_neg (c : M × N) :
+    (hX.prod (hY.neg hg)).flow.stableSet c =
+      hX.flow.stableSet c.1 ×ˢ hY.flow.unstableSet c.2 := by
+  rw [hX.stableSet_prod (hY.neg hg), ← hY.unstableSet_eq_stableSet_neg hg]
+
+/-- The flow of the product field `(X, -Y)` runs `X` forwards and `Y` backwards. -/
+theorem flow_prod_neg_apply (t : ℝ) (c : M × N) :
+    (hX.prod (hY.neg hg)).flow t c = (hX.flow t c.1, hY.flow (-t) c.2) := by
+  rw [hX.flow_prod_apply (hY.neg hg), hY.neg_flow hg, Flow.reverse_apply]
 
 end Flow
 

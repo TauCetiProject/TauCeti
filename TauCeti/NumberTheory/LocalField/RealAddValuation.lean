@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.Valuation.ToAdditive
 import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.FractionalIdeal
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
 /-!
@@ -147,21 +146,6 @@ theorem mem_integer_iff_normalizedRealAddVal_valuation_nonneg {x : K} :
     x ∈ 𝒪[K] ↔ 0 ≤ (valuation K).normalizedRealAddVal x :=
   (Valuation.mem_integer_iff (valuation K) x).trans
     (valuation K).normalizedRealAddVal_nonneg_iff.symm
-
-/-- Membership in the fractional power `𝓂[K] ^ n` is the lower bound `n ≤ v_K(x)`, with
-the integer-normalized additive valuation and `v_K(0) = ⊤`. -/
-theorem mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal_valuation {x : K} {n : ℤ} :
-    x ∈ (𝓂[K] : FractionalIdeal (nonZeroDivisors 𝒪[K]) K) ^ n ↔
-      ((n : ℝ) : WithTop ℝ) ≤ (valuation K).normalizedRealAddVal x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [FractionalIdeal.zero_mem]
-  lift x to Kˣ using isUnit_iff_ne_zero.mpr hx
-  obtain ⟨u, hu⟩ := normalizedValuation_surjective (K := K) (Multiplicative.ofAdd n)
-  have hn : (normalizedValuation K u).toAdd = n := congrArg Multiplicative.toAdd hu
-  rw [← hn, ← Units.spanSingleton_eq_maximalIdeal_zpow, ← FractionalIdeal.spanSingleton_le_iff_mem,
-    spanSingleton_le_spanSingleton_iff_valuation_le,
-    ← toAdd_normalizedValuation_le_iff_valuation_le, normalizedRealAddVal_valuation_coe_unit]
-  norm_cast
 
 /-- An element of `𝒪[K]` lies in `𝓂[K]` if and only if its `(valuation K).normalizedRealAddVal` is
 at least `1`. -/

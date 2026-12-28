@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Basic
-import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Congr
 
 /-!
 # Composition and smooth ambient isotopy
@@ -27,7 +26,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothAmbientIsotopic
 
-universe uE uF uH uK uM uN uE' uH' uK' uP
+universe uE uF uH uK uM uN uE' uH' uK' uP uF'
 
 variable {E : Type uE} {F : Type uF} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -50,15 +49,16 @@ theorem precomp_iff_of_surjective {E' : Type uE'} {H' : Type uH'} {P : Type uP}
   exact DFunLike.congr_fun hΦ y
 
 /-- A common postcomposition by a diffeomorphism transports the witnessing diffeotopy by
-conjugation. The two targets may have different model spaces over the same real vector space. -/
-theorem postcomp {K' : Type uK'} {P : Type uP} [TopologicalSpace K']
-    {J' : ModelWithCorners ℝ F K'} [TopologicalSpace P] [ChartedSpace K' P]
+conjugation. The two targets may have different real model vector spaces. -/
+theorem postcomp {F' : Type uF'} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {K' : Type uK'} {P : Type uP} [TopologicalSpace K']
+    {J' : ModelWithCorners ℝ F' K'} [TopologicalSpace P] [ChartedSpace K' P]
     (h : SmoothAmbientIsotopic f g) (e : N ≃ₘ^n⟮J, J'⟯ P) :
     SmoothAmbientIsotopic (e.toContMDiffMap.comp f) (e.toContMDiffMap.comp g) := by
   obtain ⟨Φ, hΦ⟩ := smoothAmbientIsotopic_def.mp h
-  refine of_diffeotopy (e.diffeotopyCongr Φ) (ContMDiffMap.ext fun x ↦ ?_)
-  simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.final_diffeotopyCongr,
-    Diffeomorph.diffCongr_apply_apply, Diffeomorph.symm_apply_apply]
-  exact congrArg e (DFunLike.congr_fun hΦ x)
+  refine of_diffeotopy (Φ.transDiffeomorph e) (ContMDiffMap.ext fun x ↦ ?_)
+  simpa only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeotopy.final_apply,
+    Diffeotopy.transDiffeomorph_apply, e.symm_apply_apply] using
+    congrArg e (DFunLike.congr_fun hΦ x)
 
 end TauCeti.SmoothAmbientIsotopic

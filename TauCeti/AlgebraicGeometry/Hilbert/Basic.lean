@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # The Hilbert functor of points
@@ -76,8 +77,7 @@ theorem IsFiniteLocallyFreeOfDegree.locallyOfFinitePresentation
 /-- A closed family has degree zero exactly when its defining ideal sheaf is the unit ideal. -/
 theorem isFiniteLocallyFreeOfDegree_zero_iff {I : X.IdealSheafData} {f : X ⟶ S} :
     I.IsFiniteLocallyFreeOfDegree f 0 ↔ I = ⊤ := by
-  have hEmpty : I = ⊤ ↔ IsEmpty I.subscheme := by
-    rw [← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
+  have hEmpty := I.isEmpty_subscheme_iff_eq_top.symm
   constructor
   · intro h
     have := h.isFinite

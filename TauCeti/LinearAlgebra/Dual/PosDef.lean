@@ -23,7 +23,10 @@ differential of the inclusion of a Lie subgroup.
 * A positive definite `K` is injective (`LinearMap.injective_of_posDef`). A right inverse `K` of a
   symmetric positive definite form `B` on `V`, `B (K ν) = ν`, is a two-sided inverse and is itself
   symmetric and positive definite
-  (`LinearMap.BilinForm.leftInverse_and_symm_and_posDef_of_rightInverse`).
+  (`LinearMap.BilinForm.leftInverse_and_symm_and_posDef_of_rightInverse`). Conversely, in finite
+  dimension a left inverse `B` of a symmetric positive definite `K`, `B (K ν) = ν`, is a two-sided
+  inverse and is a symmetric positive definite form
+  (`LinearMap.rightInverse_and_symm_and_posDef_of_leftInverse`).
 * A covector `ν` with `K ν` in the image of `Φ` is determined by its restriction `ν ∘ Φ`
   (`LinearMap.injOn_comp_setOf_apply_mem_range`): for two such covectors, `d = ν - ν'` has
   `K d = Φ w`, so `d (K d) = (d ∘ Φ) w`, which vanishes when the restrictions agree.
@@ -98,6 +101,21 @@ section Field
 
 variable {𝕜 V W : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup W] [Module 𝕜 W] (K : Dual 𝕜 V →ₗ[𝕜] V) {Φ : W →ₗ[𝕜] V}
+
+/-- **The inverse of a symmetric positive definite map `V* → V`.** Let `K : V* → V` be symmetric
+and positive definite, in finite dimension, and let `B` be a form on `V` with `B (K ν) = ν`. Then
+`B` is also a right inverse, `K (B a) = a`, and `B` is symmetric and positive definite. -/
+theorem rightInverse_and_symm_and_posDef_of_leftInverse [FiniteDimensional 𝕜 V]
+    {B : LinearMap.BilinForm 𝕜 V} (hK : ∀ ν ν' : Dual 𝕜 V, ν (K ν') = ν' (K ν))
+    (hKpos : ∀ ν : Dual 𝕜 V, ν ≠ 0 → 0 < ν (K ν)) (hKB : ∀ ν, B (K ν) = ν) :
+    (∀ a, K (B a) = a) ∧ LinearMap.BilinForm.IsSymm B ∧ ∀ a, a ≠ 0 → 0 < B a a := by
+  have hBK (a : V) : K (B a) = a := by
+    obtain ⟨ν, rfl⟩ := (injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq).1 (K.injective_of_posDef hKpos) a
+    rw [hKB]
+  refine ⟨hBK, LinearMap.BilinForm.isSymm_def.2 fun a b ↦ ?_, fun a ha ↦ ?_⟩
+  · rw [← hBK a, ← hBK b, hKB, hKB, hK]
+  · simpa only [hBK] using hKpos (B a) fun h ↦ ha (by rw [← hBK a, h, map_zero])
 
 /-- **Restricting a positive definite map `V* → V` along an injective map.** Let `K : V* → V` be
 symmetric and positive definite and `Φ : W → V` injective, in finite dimension. Then some

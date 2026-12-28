@@ -62,6 +62,9 @@ cochain `(1, 1)` harmonic.
 * `Graph.harmonic_exact_decomposition`: every cochain is uniquely harmonic plus exact.
 * `Graph.nondegenerate_restrict_harmonicCochains`: the pairing is nondegenerate on harmonic
   cochains.
+* `Graph.comp_equiv_mem_harmonicCochains_iff`, `Graph.edgePairing_comp_equiv`: relabelling
+  vertices and edges compatibly with the endpoint maps, together with the lengths, preserves
+  harmonicity and the edge pairing.
 
 ## References
 
@@ -440,5 +443,33 @@ theorem nondegenerate_restrict_harmonicCochains {k : Type*} [Field k] [CharZero 
     (edgePairing_isRefl length),
     orthogonal_harmonicCochains tail head length fun e ↦ Rat.cast_ne_zero.2 (hpos e).ne']
   exact isCompl_harmonic_exact k tail head length hpos
+
+/-! ### Relabelling vertices and edges -/
+
+section Relabel
+
+variable {V' E' : Type*} {G' : Graph V' E'} (eV : G.vertexSet ≃ G'.vertexSet)
+  (eE : G.edgeSet ≃ G'.edgeSet) {tail head : G.edgeSet → G.vertexSet}
+  {tail' head' : G'.edgeSet → G'.vertexSet}
+
+/-- A pulled-back cochain is harmonic for the pulled-back lengths exactly when the original
+cochain is harmonic, for relabellings of vertices and edges compatible with the endpoint maps. -/
+theorem comp_equiv_mem_harmonicCochains_iff (K : Type*) [DivisionRing K] [Fintype G.edgeSet]
+    [Fintype G'.edgeSet] (htail : ∀ e, tail' (eE e) = eV (tail e))
+    (hhead : ∀ e, head' (eE e) = eV (head e)) (length : G'.edgeSet → ℚ) {c : G'.edgeSet → K} :
+    c ∘ eE ∈ harmonicCochains K tail head (length ∘ eE) ↔
+      c ∈ harmonicCochains K tail' head' length := by
+  rw [mem_harmonicCochains_iff, mem_harmonicCochains_iff,
+    edgeDivergence_comp_equiv eV eE K htail hhead]
+  exact eV.surjective.injective_comp_right.eq_iff' rfl
+
+/-- Relabelling the edges of the cochains and of the lengths preserves the edge pairing. -/
+theorem edgePairing_comp_equiv {k : Type*} [Field k] [Fintype G.edgeSet] [Fintype G'.edgeSet]
+    (length : G'.edgeSet → ℚ) (c d : G'.edgeSet → k) :
+    edgePairing (length ∘ eE) (c ∘ eE) (d ∘ eE) = edgePairing length c d := by
+  simp only [edgePairing_apply, Function.comp_apply]
+  exact eE.sum_comp fun e ↦ c e * d e / (length e : k)
+
+end Relabel
 
 end Graph

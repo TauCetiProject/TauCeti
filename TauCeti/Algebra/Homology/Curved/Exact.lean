@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Curved.Biproduct
 public import TauCeti.Algebra.Homology.Curved.Limits
 public import TauCeti.CategoryTheory.Exact.Functor
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # The componentwise exact structure on curved duplexes
@@ -118,8 +119,7 @@ private theorem curvedDuplexConflationClass_isInflation_iff {X Y : CurvedDuplex 
         HasColimit (parallelPair f 0 ⋙ G) := by
       obtain ⟨M, p, zero, hS⟩ := hG
       have : HasCokernel (G.map f) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).gIsCokernel⟩⟩⟩
-      exact hasColimit_of_iso (F := parallelPair (G.map f) 0) (diagramIsoParallelPair _ ≪≫
-        parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp))
+      exact hasColimit_of_iso (G.mapParallelPairZeroIso f)
     have := hcok (eval₀ C w) hf₀
     have := hcok (eval₁ C w) hf₁
     have hπ : IsColimit (CokernelCofork.ofπ (cokernel.π f) (cokernel.condition f)) :=
@@ -153,10 +153,7 @@ private theorem curvedDuplexConflationClass_isDeflation_iff {X Y : CurvedDuplex 
         HasLimit (parallelPair f 0 ⋙ G) := by
       obtain ⟨M, i, zero, hS⟩ := hG
       have : HasKernel (G.map f) := ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).fIsKernel⟩⟩⟩
-      exact hasLimit_of_iso (F := parallelPair (G.map f) 0)
-        ((diagramIsoParallelPair _ ≪≫
-          parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp) :
-          parallelPair f 0 ⋙ G ≅ parallelPair (G.map f) 0)).symm
+      exact hasLimit_of_iso (G.mapParallelPairZeroIso f).symm
     have := hker (eval₀ C w) hf₀
     have := hker (eval₁ C w) hf₁
     have hι : IsLimit (KernelFork.ofι (kernel.ι f) (kernel.condition f)) := kernelIsKernel f

@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Probability.Determinantal.GeneratingFunction
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Analytic.MultiIndex.Coeff
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.Probability.GeneratingFunction.Multivariate
+import TauCeti.Probability.ProbabilityMassFunction.HasSum
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -524,18 +523,13 @@ theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
       simp
     simp only [one_pow, Finset.prod_const_one, mul_one, hk0, fredholmDet_zero] at h1
     simpa using RCLike.hasSum_re 𝕜 h1
-  let p : PMF (Fin m → ℕ) := ⟨fun a ↦ ENNReal.ofReal (RCLike.re (countLawCoeff K ν B a)), by
-    rw [CompleteLattice.summable.hasSum_iff, ← ENNReal.ofReal_tsum_of_nonneg hnn hone.summable,
-      hone.tsum_eq, ENNReal.ofReal_one]⟩
-  have hp (a : Fin m → ℕ) : p.toMeasure.real {a} = RCLike.re (countLawCoeff K ν B a) := by
-    rw [measureReal_def, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
-    exact ENNReal.toReal_ofReal (hnn a)
+  obtain ⟨P, hprob, hP⟩ := exists_isProbabilityMeasure_measureReal_singleton_eq hnn hone
   -- The windows of the joint count laws `Qᵢ` are pairwise disjoint.
   obtain ⟨i₀, hi₀⟩ := hQ.exists
-  refine ⟨p.toMeasure, ⟨hi₀.pairwise_disjoint, inferInstance, fun z hz ↦ ?_⟩,
-    fun a ↦ by simpa only [hp] using hre a⟩
-  have h1 := hasSum_measureReal_singleton_mul_prod_pow p.toMeasure hz
-  simp only [hp, hcoe] at h1
+  refine ⟨P, ⟨hi₀.pairwise_disjoint, inferInstance, fun z hz ↦ ?_⟩,
+    fun a ↦ by simpa only [hP] using hre a⟩
+  have h1 := hasSum_measureReal_singleton_mul_prod_pow P hz
+  simp only [hP, hcoe] at h1
   exact h1.unique (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z)
 
 /-- **The convergence criterion under uniform convergence.** Let `μ` restricted to
@@ -583,15 +577,15 @@ theorem isJointCountLaw_map [SigmaFinite μ] (h : IsDeterminantal P N K μ)
   exact h.integral_prod_pow_count_eq_fredholmDet hK hB hBc hd hfin z
 
 /-- **Convergence of the count probabilities of determinantal point processes.** Let `Nᵢ` be
-determinantal point processes with almost everywhere positive semidefinite kernels `Kᵢ` with
-respect to a σ-finite `μ`, and let the windows `B j` be pairwise disjoint, measurable and
-bounded, with `μ` restricted to their union `W` finite and carried by `s`. If the kernels `Kᵢ`
-converge to a measurable `K` uniformly on `s × s`, and `K` is bounded on `s × s`, then `K` has a
-joint count law `Q` on the windows, and the probability that `Nᵢ(B j) = a j` for every `j` tends
-to `Q {a}` for every count vector `a`. -/
+determinantal point processes, on probability spaces that may depend on `i`, with almost
+everywhere positive semidefinite kernels `Kᵢ` with respect to a σ-finite `μ`, and let the windows
+`B j` be pairwise disjoint, measurable and bounded, with `μ` restricted to their union `W` finite
+and carried by `s`. If the kernels `Kᵢ` converge to a measurable `K` uniformly on `s × s`, and `K`
+is bounded on `s × s`, then `K` has a joint count law `Q` on the windows, and the probability that
+`Nᵢ(B j) = a j` for every `j` tends to `Q {a}` for every count vector `a`. -/
 theorem exists_isJointCountLaw_tendsto_measureReal {ι : Type*} {l : Filter ι} [l.NeBot]
-    [l.IsCountablyGenerated] [SigmaFinite μ] {Pᵢ : ι → Measure Ω}
-    {Nᵢ : ι → Ω → PointMeasure S} {Kᵢ : ι → S → S → 𝕜}
+    [l.IsCountablyGenerated] [SigmaFinite μ] {Ωᵢ : ι → Type*} [∀ i, MeasurableSpace (Ωᵢ i)]
+    {Pᵢ : ∀ i, Measure (Ωᵢ i)} {Nᵢ : ∀ i, Ωᵢ i → PointMeasure S} {Kᵢ : ι → S → S → 𝕜}
     (h : ∀ i, IsDeterminantal (Pᵢ i) (Nᵢ i) (Kᵢ i) μ) (hpsd : ∀ i, IsAEPSDKernel (Kᵢ i) μ)
     (hB : ∀ j, MeasurableSet (B j)) (hBc : ∀ j, IsCompact (closure (B j)))
     (hd : Pairwise (Disjoint on B)) [IsFiniteMeasure (μ.restrict (⋃ j, B j))]

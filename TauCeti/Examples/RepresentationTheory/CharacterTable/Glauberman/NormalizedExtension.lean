@@ -57,7 +57,7 @@ example (φ : Multiplicative (ZMod 2) →* MulAut Unit)
     simp
   have := Representation.semidirectProduct_extension_det_eq_one_unique hscalar hcop
     (ρ₁ := ρ') (ρ₂ := 1)
-    (fun g ↦ by rw [Subsingleton.elim g 1, map_one, map_one, MonoidHom.one_apply])
+    (fun g ↦ by rw [Subsingleton.elim g 1, map_one, map_one, one_apply])
     (fun _ ↦ by simp) hd (fun _ ↦ by simp)
   simp [this]
 

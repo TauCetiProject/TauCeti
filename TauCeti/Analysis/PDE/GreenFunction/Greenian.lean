@@ -78,6 +78,7 @@ it is `⊤` on the diagonal (`TauCeti.greenFunction_ball_self`).
   of a ball is the ball's Green kernel off the diagonal.
 * `TauCeti.greenFunction_ball_eq`, `TauCeti.greenFunction_ball_self`: for `n ≠ 0, 2` the Green
   function of a ball is `Φ(x - y)` minus the corrector on the whole ball, and `⊤` on its diagonal.
+* `TauCeti.greenFunction_ball_comm`: for `n ≠ 2` the Green function of a ball is symmetric.
 
 ## References
 
@@ -146,7 +147,11 @@ theorem greatestHarmonicMinorant_le {s : EuclideanSpace ℝ (Fin n) → EReal}
   iSup₂_le fun h hh ↦ H h hh.1 hh.2
 
 /-- The Green function `G_Ω(x, y) = Φ(x - y) - h_x(y)` of `Ω`, with `h_x` the greatest harmonic
-minorant of `Φ(· - x)` on `Ω`, truncated below at `0`. -/
+minorant of `Φ(· - x)` on `Ω`, truncated below at `0`.
+
+In dimension one its value at the pole `y = x` only reflects the convention `Φ(0) = ⊤`: the
+classical Green function of an interval is finite and continuous on the diagonal, and is
+`TauCeti.rescaledBallGreenKernel 1 c R`. -/
 def greenFunction (Ω : Set (EuclideanSpace ℝ (Fin n))) (x y : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
   (fundamentalSolution n (x - y) -
     greatestHarmonicMinorant (fun z => fundamentalSolution n (z - x)) Ω y).toENNReal
@@ -349,11 +354,24 @@ theorem greenFunction_ball_eq (hn : n ≠ 2) (hn0 : n ≠ 0) {c x y : EuclideanS
   rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy]
 
 /-- Outside dimensions zero and two, the Green function of a ball is `⊤` on the diagonal of the
-ball. -/
+ball. In dimension one this only reflects the convention `Φ(0) = ⊤`: the classical Green function of
+an interval is finite and continuous on the diagonal, and is
+`TauCeti.rescaledBallGreenKernel 1 c R`. -/
+@[simp]
 theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
     {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by
   rw [greenFunction_ball_eq hn hn0 hx hx, sub_self, fundamentalSolution_zero, EReal.top_sub_coe,
     EReal.toENNReal_top]
+
+/-- **The Green function of a ball is symmetric**: outside dimension two,
+`G_{B(c,R)}(x, y) = G_{B(c,R)}(y, x)` for `x` and `y` in the ball. -/
+theorem greenFunction_ball_comm (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greenFunction (ball c R) x y = greenFunction (ball c R) y x := by
+  rcases eq_or_ne x y with rfl | hxy
+  · rfl
+  rw [greenFunction_ball hn hx hy hxy, greenFunction_ball hn hy hx hxy.symm,
+    rescaledBallGreenKernel_comm]
 
 /-- **The Green function of the unit ball**: outside dimension two, `G_{B(0,1)}(x, y)` is the Green
 kernel `ballGreenKernel n x y` of the unit ball, for distinct `x` and `y` in the ball. -/

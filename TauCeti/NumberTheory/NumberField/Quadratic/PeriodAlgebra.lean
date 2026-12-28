@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
-import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 
 /-!
@@ -71,7 +71,7 @@ theorem exists_ringOfIntegers_algEquiv_of_odd_dvd_discr {K : Type*} [Field K] [N
   obtain ⟨e⟩ := exists_ringOfIntegers_periodAlgEquiv hK
   have hcop : IsCoprime m 4 := by
     simpa [show (2 : ℤ) ^ 2 = 4 by norm_num] using hm.isCoprime_two.pow_right (n := 2)
-  rcases discr_emod_four_eq_zero_or_one K with h0 | h1
+  rcases NumberField.discr_emod_four_eq_zero_or_one K with h0 | h1
   · obtain ⟨e₂⟩ := (QuadraticAlgebra.nonempty_algEquiv_int_iff_discr_eq
       (a := discr K / 4) (b := 0) (Or.inl h0)).mpr (by rw [QuadraticAlgebra.discr_def]; omega)
     refine ⟨discr K / 4, 0, ⟨e.trans e₂.symm⟩, ?_, ?_, dvd_zero m⟩

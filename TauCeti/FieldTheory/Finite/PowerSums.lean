@@ -27,6 +27,8 @@ for Jacobi and Gauss sums.
 
 * `TauCeti.FiniteField.sum_pow_of_lt`: `∑ x, x ^ m = if m = q - 1 then -1 else 0` for
   `m < 2 (q - 1)`.
+* `TauCeti.FiniteField.sum_algebraMap_add_inv_pow_of_le_card` computes the reciprocal power
+  sums on a translate of the field, as used in Carlitz's power-sum identity.
 * `TauCeti.FiniteField.sum_eval_of_natDegree_lt`: `∑ x, g(x) = -g.coeff (q - 1)` for a polynomial
   `g` of degree below `2 (q - 1)`.
 * `TauCeti.FiniteField.injective_iff_sum_pow`: a map `a : F → F` is injective exactly when
@@ -64,6 +66,54 @@ theorem sum_pow_of_lt {m : ℕ} (hm' : m < 2 * (Fintype.card F - 1)) :
     · rfl
     · nlinarith
   rw [hk, hk1, mul_one]
+
+/-- Translating a finite field inside an algebra preserves its power sums through exponent
+`q - 1`. The sum vanishes below that exponent and is `-1` at the endpoint. -/
+theorem sum_algebraMap_add_pow_of_lt_card {A : Type*} [CommRing A] [Algebra F A]
+    (x : A) {n : ℕ} (hn : n < Fintype.card F) :
+    ∑ c : F, (algebraMap F A c + x) ^ n = if n = Fintype.card F - 1 then -1 else 0 := by
+  have hq := Fintype.one_lt_card (α := F)
+  have h (t : ℕ) (ht : t < n) : ∑ c : F, algebraMap F A c ^ t = 0 := by
+    simp_rw [← map_pow, ← map_sum,
+      _root_.FiniteField.sum_pow_lt_card_sub_one F t (by omega), map_zero]
+  simpa only [sub_neg_eq_add, ← map_pow, ← map_sum, sum_pow_of_lt (F := F) (m := n) (by omega),
+    apply_ite (algebraMap F A), map_neg, map_one, map_zero] using
+    sum_sub_pow_eq_sum_pow_of_sum_pow_eq_zero univ h (-x)
+
+/-- Reciprocal power sums on a translate of the finite field avoiding zero.
+For `1 ≤ k ≤ q`, the sum of the inverse `k`-th powers is `(x - x ^ q)⁻ᵏ`. -/
+theorem sum_algebraMap_add_inv_pow_of_le_card {K : Type*} [Field K] [Algebra F K]
+    {x : K} (hx : x - x ^ Fintype.card F ≠ 0) {k : ℕ} (hk : 0 < k)
+    (hle : k ≤ Fintype.card F) :
+    ∑ c : F, (algebraMap F K c + x)⁻¹ ^ k = (x - x ^ Fintype.card F)⁻¹ ^ k := by
+  have hshift (c : F) :
+      algebraMap F K c + x - (algebraMap F K c + x) ^ Fintype.card F =
+        x - x ^ Fintype.card F := by
+    have h := map_add (_root_.FiniteField.frobeniusAlgHom F K) (algebraMap F K c) x
+    simp only [AlgHom.commutes, _root_.FiniteField.coe_frobeniusAlgHom] at h
+    rw [h, add_sub_add_left_eq_sub]
+  -- Multiplication by the common difference lowers the inverse exponent by one.
+  induction k with
+  | zero => omega
+  | succ n ih =>
+    have hterm (c : F) :
+        (x - x ^ Fintype.card F) * (algebraMap F K c + x)⁻¹ ^ (n + 1) =
+          (algebraMap F K c + x)⁻¹ ^ n -
+            (algebraMap F K c + x) ^ (Fintype.card F - (n + 1)) := by
+      have hne : algebraMap F K c + x ≠ 0 := by
+        intro he
+        apply hx
+        rw [← hshift c, he, zero_pow Fintype.card_pos.ne', sub_zero]
+      rw [← hshift c, sub_mul, pow_sub₀ _ hne hle, ← inv_pow, pow_succ', ← mul_assoc,
+        mul_inv_cancel₀ hne, one_mul]
+    apply mul_left_cancel₀ hx
+    rw [mul_sum]
+    simp_rw [hterm]
+    rw [sum_sub_distrib, sum_algebraMap_add_pow_of_lt_card x (by omega), pow_succ',
+      ← mul_assoc, mul_inv_cancel₀ hx, one_mul]
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp [← map_natCast (algebraMap F K), Nat.cast_card_eq_zero F]
+    · rw [ite_eq_right (by omega), sub_zero, ih hn (by omega)]
 
 /-- The sum of the values of a polynomial `g` of degree below `2 (q - 1)` over a finite field with
 `q` elements is `-g.coeff (q - 1)`: of the power sums `∑ x, x ^ m` with `m < 2 (q - 1)`, only the

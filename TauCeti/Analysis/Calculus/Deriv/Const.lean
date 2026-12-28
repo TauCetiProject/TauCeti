@@ -54,6 +54,13 @@ theorem deriv_eq_zero_of_forall_le_eq {μ : ℝ → E} {b r : ℝ} {c : E}
   ((hasDerivWithinAt_const r (Ici b) c).congr (fun t ht ↦ hhigh t ht)
     (hhigh r hr)).deriv_eq_zero (uniqueDiffOn_Ici b r hr)
 
+/-- A function `ℝ → E` that is constant on `(-∞, b)` has vanishing derivative at every point of
+`(-∞, b)`, with no regularity assumption. -/
+theorem deriv_eq_zero_of_forall_lt_eq {μ : ℝ → E} {b r : ℝ} {c : E}
+    (hlow : ∀ t < b, μ t = c) (hr : r < b) : deriv μ r = 0 := by
+  have h : μ =ᶠ[𝓝 r] fun _ ↦ c := Filter.eventually_of_mem (Iio_mem_nhds hr) hlow
+  rw [h.deriv_eq, deriv_const]
+
 /-- A function `ℝ → E` that is constant on `(-∞, a]` and on `[b, ∞)` has vanishing derivative
 outside `(a, b)`. This is a statement about Lean's total `deriv`, which is zero wherever the
 function is not differentiable; it does not assert that the function is differentiable at the

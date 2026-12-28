@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.KleeneBrouwerKey
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 
 /-!
@@ -95,35 +96,24 @@ theorem kbLT_cons_cons_iff {a b : ℕ} {x y : List ℕ} :
     · exact Or.inl ⟨List.cons_prefix_cons.2 ⟨rfl, h⟩, fun h' => hne (List.cons.inj h').2⟩
     · exact Or.inr ⟨a :: p, c, d, _, _, hcd, rfl, rfl⟩
 
-/-- The sort key of a sequence for the Kleene–Brouwer order: its entries followed by `⊤`. -/
-private def kbKey (x : List ℕ) : List (WithTop ℕ) :=
-  x.map WithTop.some ++ [⊤]
-
-private theorem kbKey_injective : Function.Injective kbKey := fun _ _ h =>
-  List.map_injective_iff.2 WithTop.coe_injective (List.append_inj_left' h rfl)
-
-/-- The Kleene–Brouwer order is the lexicographic order of the sort keys. -/
-private theorem kbLT_iff_kbKey_lt {x y : List ℕ} : KBLT x y ↔ kbKey x < kbKey y := by
+/-- The Kleene–Brouwer order is the lexicographic order of the sort keys `List.kbKey`. -/
+private theorem kbLT_iff_kbKey_lt {x y : List ℕ} : KBLT x y ↔ x.kbKey < y.kbKey := by
   induction x generalizing y with
   | nil =>
-    simp only [not_kbLT_nil_left, false_iff, kbKey, List.map_nil, List.nil_append]
-    obtain _ | ⟨b, y⟩ := y
-    · exact lt_irrefl _
-    · simp [List.cons_lt_cons_iff]
+    simp only [not_kbLT_nil_left, false_iff, not_lt]
+    exact List.kbKey_le_kbKey_nil y
   | cons a x ih =>
     obtain _ | ⟨b, y⟩ := y
-    · simp [kbKey, List.cons_lt_cons_iff]
-    · rw [kbLT_cons_cons_iff, ih]
-      simp only [kbKey, List.map_cons, List.cons_append]
-      rw [List.cons_lt_cons_iff, WithTop.coe_lt_coe, WithTop.coe_inj]
+    · rw [kbLT_nil_right_iff, List.kbKey_lt_kbKey_nil_iff]
+    · rw [kbLT_cons_cons_iff, ih, List.kbKey_cons_lt_kbKey_cons_iff]
 
 /-- The Kleene–Brouwer order is a strict total order. -/
 instance isStrictTotalOrder_kbLT : IsStrictTotalOrder (List ℕ) KBLT := by
-  have h : KBLT = InvImage (· < ·) kbKey := by
+  have h : KBLT = InvImage (· < ·) List.kbKey := by
     ext x y
     exact kbLT_iff_kbKey_lt
   rw [h]
-  exact InvImage.isStrictTotalOrder kbKey_injective
+  exact InvImage.isStrictTotalOrder List.kbKey_injective
 
 /-- `LeftmostPrefix S p`: some element of `S` extends `p`, and no element of `S` branches off to
 the left of `p`. -/

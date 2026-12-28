@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Multiplicity
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 
 import Mathlib.RingTheory.Ideal.Nonunits
+import Mathlib.RingTheory.KrullDimension.Zero
 
 /-!
 # Rings of finite Krull dimension
@@ -76,6 +77,21 @@ theorem FiniteRingKrullDim.of_ringKrullDim_eq_natCast {R : Type*} [CommSemiring 
     (h : ringKrullDim R = n) : FiniteRingKrullDim R :=
   finiteRingKrullDim_iff_ne_bot_and_top.mpr
     (h ▸ ⟨WithBot.natCast_ne_bot _, WithBot.coe_inj.not.mpr (ENat.natCast_ne_top _)⟩)
+
+/-- A reduced local ring of finite Krull dimension with nonzero maximal ideal has positive
+Krull dimension. -/
+theorem IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot
+    {R : Type*} [CommRing R] [IsLocalRing R] [IsReduced R] [FiniteRingKrullDim R]
+    (h : IsLocalRing.maximalIdeal R ≠ ⊥) :
+    ∃ m : ℕ, ringKrullDim R = ((m + 1 : ℕ) : WithBot ℕ∞) := by
+  have hd : ringKrullDim R = (LTSeries.longestOf (PrimeSpectrum R)).length :=
+    Order.krullDim_eq_length_of_finiteDimensionalOrder
+  generalize (LTSeries.longestOf (PrimeSpectrum R)).length = n at hd
+  cases n with
+  | zero =>
+    have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr (by simp [hd])
+    exact (h (IsLocalRing.isField_iff_maximalIdeal_eq.mp Ring.KrullDimLE.isField_of_isReduced)).elim
+  | succ m => exact ⟨m, hd⟩
 
 /-- A surjective ring homomorphism from a domain of finite Krull dimension is injective if and
 only if its target has at least the same dimension. -/

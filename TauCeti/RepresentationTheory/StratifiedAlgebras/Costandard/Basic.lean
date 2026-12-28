@@ -143,6 +143,20 @@ theorem costandardHomEquiv_symm_apply (g : M ⟶ E i) :
       costandardLift E i g (fun j hj f ↦ hM j hj (g ≫ f)) := by
   rw [costandardHomEquiv, Module.cotraceHomEquiv_symm_apply, costandardLift]
 
+/-- Every map from the ambient module to an excluded label kills the costandard. -/
+theorem costandardι_comp_eq_zero {k : I} (hk : ¬k ≤ i) (f : E i ⟶ E k) :
+    costandardι E i ≫ f = 0 :=
+  (Module.range_le_cotraceFamily_iff_comp_eq_zero
+    (fun j : {j // ¬j ≤ i} ↦ E j) (E i) _ (costandardι E i)).mp
+    (by simp only [costandardι_hom, Submodule.range_subtype, le_refl]) ⟨k, hk⟩ f
+
+/-- An ambient map carries the costandard into the costandard at a higher label. -/
+theorem costandardι_comp_comp_eq_zero
+    {I : Type w} [Preorder I] {E : I → ModuleCat.{v} R} {i j k : I} (hij : i ≤ j) (hk : ¬k ≤ j)
+    (g : E i ⟶ E j) (f : E j ⟶ E k) : (costandardι E i ≫ g) ≫ f = 0 := by
+  rw [Category.assoc]
+  exact costandardι_comp_eq_zero E i (fun hki ↦ hk (hki.trans hij)) _
+
 /-- A map into the ambient module factors through the costandard precisely when all
 its composites to the excluded family vanish. -/
 theorem existsUnique_comp_costandardι_iff (g : M ⟶ E i) :
@@ -150,6 +164,28 @@ theorem existsUnique_comp_costandardι_iff (g : M ⟶ E i) :
       ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0 := by
   rw [← cotraceι_eq_costandardι, ← Module.range_le_cotraceFamily_iff_existsUnique,
     Module.range_le_cotraceFamily_iff_comp_eq_zero, Subtype.forall]
+
+/-- A monomorphism with costandard image identifies its source with the costandard. -/
+noncomputable def costandardIsoOfRangeEq {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
+    (h : LinearMap.range u.hom =
+      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
+    N ≅ costandard E i :=
+  ((LinearEquiv.ofInjective u.hom ((ModuleCat.mono_iff_injective u).mp inferInstance)).trans
+    (LinearEquiv.ofEq _ _ h)).toModuleIso
+
+/-- The recognition isomorphism recovers the original embedding. -/
+@[reassoc (attr := simp)]
+theorem costandardIsoOfRangeEq_hom_ι {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
+    (h : LinearMap.range u.hom =
+      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
+    (costandardIsoOfRangeEq E i u h).hom ≫ costandardι E i = u := by
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_comp, costandardι_hom, costandardIsoOfRangeEq,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
 
 variable {E} {E' : I → ModuleCat.{v} R}
 

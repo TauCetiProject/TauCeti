@@ -20,13 +20,24 @@ and their images both converge along a nontrivial filter. On first-countable spa
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
 containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`, so on first-countable spaces every
+whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
+the graph that has a pair over every vector of a core is the whole graph,
+`LinearPMap.HasCore.graph_eq_of_isClosed`. On first-countable spaces every
 vector of the domain is approached from the core together with its image,
 `LinearPMap.HasCore.exists_seq_tendsto`. For a closed partial map
 this characterises cores: a submodule of its domain is a core exactly when the closure of
 the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
 its own closure, `LinearPMap.IsClosed.closure_eq`.
+
+For a closed endomorphism `A`, the limit `y` of domain vectors `x i` with `A (x i) - z • x i → 0`
+lies in the domain and satisfies `A y = z • y`, `LinearPMap.IsClosed.apply_eq_smul_of_tendsto`.
+
+A core of a densely defined partial map is dense, `LinearPMap.HasCore.dense`, and a submodule of
+the domain of a closed partial map containing a core is a core, `LinearPMap.HasCore.mono`.
+Conversely, a dense submodule is a core of an everywhere-defined continuous linear map,
+`LinearPMap.hasCore_toPMap_top_of_dense`, in particular of the zero map,
+`LinearPMap.hasCore_zero_of_dense`.
 
 ## Provenance
 
@@ -74,6 +85,17 @@ theorem isClosed_iff_forall_tendsto [FirstCountableTopology E] [FirstCountableTo
     (by simpa only [hu₂] using hp.snd_nhds)
   exact A.mem_graph_iff.mpr ⟨⟨p.1, hp₁⟩, rfl, hp₂⟩
 
+/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x i` of its domain
+converge to `y` with `A (x i) - z • x i → 0`, then `y` lies in the domain and `A y = z • y`. -/
+theorem IsClosed.apply_eq_smul_of_tendsto [ContinuousAdd E] [ContinuousConstSMul R E]
+    {A : E →ₗ.[R] E} (hA : A.IsClosed) {z : R} {ι : Type*} {l : Filter ι} [NeBot l]
+    {x : ι → A.domain} {y : E} (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) :
+    ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
+  have hAx : Tendsto (fun i ↦ A (x i)) l (𝓝 (z • y)) := by
+    simpa using hlim.add (hx.const_smul z)
+  exact hA.mem_domain_of_tendsto (fun i ↦ (x i).property) hx hAx
+
 variable [ContinuousAdd E] [ContinuousAdd F]
 variable [TopologicalSpace R] [ContinuousSMul R E] [ContinuousSMul R F]
 
@@ -98,6 +120,17 @@ theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E
   · rw [← hT.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
     exact closure_minimal h hs
   · rwa [closure_def' hT]
+
+/-- A closed submodule `G` of the graph of `A` is the whole graph once it contains, over every
+vector of a core `S`, some pair: the graph of `A` restricted to `S` then lies in `G`. -/
+theorem HasCore.graph_eq_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S)
+    {G : Submodule R (E × F)} (hG : _root_.IsClosed (G : Set (E × F))) (hGA : G ≤ A.graph)
+    (hSG : S ≤ G.map (LinearMap.fst R E F)) : A.graph = G := by
+  refine le_antisymm (fun p hp ↦ hS.graph_subset_of_isClosed hG (fun p hp ↦ ?_) hp) hGA
+  obtain ⟨q, hq, hqp⟩ := hSG (mem_domain_of_mem_graph hp).1
+  convert hq
+  exact Prod.ext hqp.symm
+    (A.mem_graph_snd_inj' (le_graph_of_le domRestrict_le hp) (hGA hq) hqp.symm)
 
 /-- **Approximation from a core.** On first-countable spaces, every vector `x` of the domain of
 `A` is the limit of vectors `z n` of a core `S` with `A (z n) → A x`. -/
@@ -124,5 +157,46 @@ theorem IsClosed.hasCore_iff_graph_subset_closure {A : E →ₗ.[R] F} (hA : A.I
   rw [← hT.graph_closure_eq_closure_graph]
   refine le_antisymm (Submodule.topologicalClosure_minimal _ (le_graph_of_le domRestrict_le) hA) ?_
   rwa [← SetLike.coe_subset_coe, Submodule.topologicalClosure_coe]
+
+/-- A core of a densely defined partial map is dense: its closure contains the domain, since the
+graph of the restriction to the core is dense in the graph. -/
+theorem HasCore.dense {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S)
+    (hA : Dense (A.domain : Set E)) : Dense (S : Set E) := by
+  refine dense_closure.1 (hA.mono fun x hx ↦ hS.graph_subset_of_isClosed
+    (isClosed_closure.preimage continuous_fst) ?_ (A.mem_graph ⟨x, hx⟩))
+  intro p hp
+  obtain ⟨y, rfl⟩ := (mem_graph_iff' _).1 hp
+  exact subset_closure (Submodule.mem_inf.1 y.property).1
+
+/-- A submodule of the domain of a closed partial map that contains a core is a core. -/
+theorem HasCore.mono {A : E →ₗ.[R] F} {S T : Submodule R E} (hS : A.HasCore S)
+    (hA : A.IsClosed) (hST : S ≤ T) (hT : T ≤ A.domain) : A.HasCore T :=
+  (hA.hasCore_iff_graph_subset_closure hT).2 <| hS.graph_subset_of_isClosed isClosed_closure <|
+    subset_closure.trans' <| le_graph_of_le ⟨inf_le_inf_right _ hST, fun x y h ↦
+      (domRestrict_apply (y := ⟨(x : E), (Submodule.mem_inf.1 x.property).2⟩) rfl).trans
+        (domRestrict_apply (x := y) (y := ⟨(x : E), (Submodule.mem_inf.1 x.property).2⟩)
+          h.symm).symm⟩
+
+/-- A dense submodule is a core of an everywhere-defined continuous linear map. -/
+theorem hasCore_toPMap_top_of_dense [T2Space F] (f : E →L[R] F) {S : Submodule R E}
+    (hS : Dense (S : Set E)) : ((f : E →ₗ[R] F).toPMap ⊤).HasCore S := by
+  have hcl : ((f : E →ₗ[R] F).toPMap ⊤).IsClosed := by
+    have h : (((f : E →ₗ[R] F).toPMap ⊤).graph : Set (E × F)) = {p | f p.1 = p.2} := by
+      ext p
+      simp [mem_graph_iff, LinearMap.toPMap_apply]
+    rw [LinearPMap.IsClosed, h]
+    exact isClosed_eq (f.continuous.comp continuous_fst) continuous_snd
+  refine (hcl.hasCore_iff_graph_subset_closure le_top).2 fun q hq ↦ ?_
+  obtain ⟨x, rfl⟩ := (mem_graph_iff' _).1 hq
+  refine map_mem_closure (f := fun s : E ↦ (s, f s)) (continuous_id.prodMk f.continuous)
+    (hS (x : E)) fun s hs ↦ (mem_graph_iff _).2
+      ⟨⟨s, Submodule.mem_inf.2 ⟨hs, Submodule.mem_top⟩⟩, rfl, ?_⟩
+  exact (domRestrict_apply (y := ⟨s, Submodule.mem_top⟩) rfl).trans (LinearMap.toPMap_apply _ _ _)
+
+/-- A dense submodule is a core of the everywhere-defined zero map. -/
+theorem hasCore_zero_of_dense [T2Space F] {S : Submodule R E} (hS : Dense (S : Set E)) :
+    (0 : E →ₗ.[R] F).HasCore S := by
+  convert hasCore_toPMap_top_of_dense (0 : E →L[R] F) hS
+  exact ext rfl fun x _ _ ↦ by simp [LinearMap.toPMap_apply]
 
 end LinearPMap

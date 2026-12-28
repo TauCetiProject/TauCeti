@@ -40,6 +40,8 @@ and the later sets, and these pieces are disjoint.
   disjoint `C` and the disjointness of its three pieces.
 * `TauCeti.sUnion_sep_subset_eq_inter`: for a family of sets each contained in or disjoint from `s`,
   the union of those contained in `s` is `s ∩ ⋃₀ 𝒞`.
+* `TauCeti.preimage_iUnion_eq_of_ne`: a map missing every `Z j` with `j ≠ i` has the same preimage
+  of `⋃ j, Z j` as of `Z i`.
 -/
 
 public section
@@ -111,6 +113,16 @@ theorem sUnion_sep_subset_eq_inter {α : Type*} {s : Set α} {𝒞 : Set (Set α
   simp only [mem_sUnion, mem_sep_iff, mem_inter_iff]
   refine ⟨fun ⟨t, ⟨ht𝒞, hts⟩, hxt⟩ ↦ ⟨hts hxt, ⟨t, ht𝒞, hxt⟩⟩, fun ⟨hxs, t, ht𝒞, hxt⟩ ↦ ?_⟩
   exact ⟨t, ⟨ht𝒞, (h t ht𝒞).resolve_right fun hd ↦ disjoint_left.1 hd hxt hxs⟩, hxt⟩
+
+/-- A map missing every `Z j` with `j ≠ i` has the same preimage of `⋃ j, Z j` as of `Z i`. -/
+theorem preimage_iUnion_eq_of_ne {α β ι : Type*} {Z : ι → Set β} (g : α → β) {i : ι}
+    (hg : ∀ j ≠ i, ∀ a, g a ∉ Z j) : g ⁻¹' ⋃ j, Z j = g ⁻¹' Z i := by
+  ext a
+  simp only [mem_preimage, mem_iUnion]
+  refine ⟨fun ⟨j, hj⟩ ↦ ?_, fun h ↦ ⟨i, h⟩⟩
+  obtain rfl | hji := eq_or_ne j i
+  · exact hj
+  · exact (hg j hji a hj).elim
 
 /-- Removing an indexed family of sets from `s` only requires the members that meet `s`. -/
 theorem sdiff_iUnion_subtype_inter_nonempty {α ι : Type*} (s : Set α) (t : ι → Set α) :

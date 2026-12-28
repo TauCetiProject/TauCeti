@@ -71,8 +71,8 @@ variable {R : Type*} [Ring R] [TopologicalSpace R] {G : Type*} [Group G] [Topolo
 `f` is an endomorphism of `X` acting as `z`, then the coefficient map of `f` is the identity of
 `Hⁿ(G, X)` in every degree. -/
 theorem coeffMap_eq_id_of_commute (hz : ∀ g, Commute z g) (f : X ⟶ X)
-    (hf : ∀ v, f.hom v = X.ρ z v) (n : ℕ) : coeffMap f n = 𝟙 _ :=
-  (coeffMap_def f n).trans <| map_eq_id_of_inner z (ContinuousMonoidHom.id G)
+    (hf : ∀ v, f.hom v = X.ρ z v) (n : ℕ) : (continuousCohomologyFunctor _ _ n).map f = 𝟙 _ :=
+  (continuousCohomologyFunctor_map f n).trans <| map_eq_id_of_inner z (ContinuousMonoidHom.id G)
     (fun x => by simp [mul_assoc, ← (hz x).eq])
     f hf n
 
@@ -81,19 +81,16 @@ and `X.ρ z - 1` is an automorphism `e` of `X`, then `Hⁿ(G, X) = 0` for every 
 theorem subsingleton_continuousCohomology_of_commute (hz : ∀ g, Commute z g) (e : X ⟶ X)
     [IsIso e] (he : ∀ v, e.hom v = X.ρ z v - v) (n : ℕ) :
     Subsingleton (continuousCohomology n X) := by
-  have h0 : coeffMap e n = 0 := by
+  have h0 : (continuousCohomologyFunctor _ _ n).map e = 0 := by
     have h := coeffMap_eq_id_of_commute hz (e + 𝟙 X)
       (fun v => by rw [TopRep.hom_add, add_apply, he]; exact sub_add_cancel _ _) n
-    have hadd : coeffMap (e + 𝟙 X) n = coeffMap e n + 𝟙 _ := by
-      rw [← coeffMap_id X n]
-      simp only [← continuousCohomologyFunctor_map]
-      exact Functor.map_add _
+    have hadd : (continuousCohomologyFunctor R G n).map (e + 𝟙 X) =
+        (continuousCohomologyFunctor R G n).map e + 𝟙 _ := by
+      rw [Functor.map_add, CategoryTheory.Functor.map_id]
     rw [hadd] at h
     exact add_eq_right.mp h
-  have : IsIso (coeffMap e n) := by
-    rw [← continuousCohomologyFunctor_map]
-    exact Functor.map_isIso _ e
-  exact ⟨fun x y => (ConcreteCategory.bijective_of_isIso (coeffMap e n)).1 (by simp [h0])⟩
+  exact ⟨fun x y => (ConcreteCategory.bijective_of_isIso
+    ((continuousCohomologyFunctor R G n).map e)).1 (by rw [h0]; simp)⟩
 
 end Ring
 

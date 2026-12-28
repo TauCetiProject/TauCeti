@@ -333,7 +333,7 @@ include hF in
 theorem pathBiequivalence_unitEquiv_naturality :
     HEq ((hF.generatorPseudofunctor.toPseudofunctor.postcomposition
           R₁.GeneratorBicategory).mapEquivalence R₁.pathBiequivalence.unitEquiv)
-      ((hF.generatorPseudofunctor.toPseudofunctor.precomposition
+      ((hF.generatorPseudofunctor.toPseudofunctor.precomp
         R₂.GeneratorBicategory).mapEquivalence R₂.pathBiequivalence.unitEquiv) :=
   hF.toDoubleFunctor.pathBiequivalence_unitEquiv_naturality
 
@@ -344,7 +344,7 @@ include hF in
 theorem pathBiequivalence_counitEquiv_naturality :
     HEq ((F.toStrictPseudofunctor.toPseudofunctor.postcomposition
           D₁.HorizontalBicategory).mapEquivalence R₁.pathBiequivalence.counitEquiv)
-      ((F.toStrictPseudofunctor.toPseudofunctor.precomposition
+      ((F.toStrictPseudofunctor.toPseudofunctor.precomp
         D₂.HorizontalBicategory).mapEquivalence R₂.pathBiequivalence.counitEquiv) := by
   have h := hF.toDoubleFunctor.pathBiequivalence_counitEquiv_naturality
   rw [_root_.TauCeti.ImplicitTwoFunctor.toDoubleFunctor_mapHorizontalBicategory] at h
@@ -512,7 +512,7 @@ theorem whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
 theorem pathBiequivalence_unitEquiv_naturality (F : RepresentedImplicitTwoFunctor R₁ R₂) :
     HEq ((F.generatorPseudofunctor.toPseudofunctor.postcomposition
           R₁.GeneratorBicategory).mapEquivalence R₁.pathBiequivalence.unitEquiv)
-      ((F.generatorPseudofunctor.toPseudofunctor.precomposition
+      ((F.generatorPseudofunctor.toPseudofunctor.precomp
         R₂.GeneratorBicategory).mapEquivalence R₂.pathBiequivalence.unitEquiv) :=
   F.preserves.pathBiequivalence_unitEquiv_naturality
 
@@ -522,7 +522,7 @@ theorem pathBiequivalence_unitEquiv_naturality (F : RepresentedImplicitTwoFuncto
 theorem pathBiequivalence_counitEquiv_naturality (F : RepresentedImplicitTwoFunctor R₁ R₂) :
     HEq ((F.toStrictPseudofunctor.toPseudofunctor.postcomposition
           D₁.HorizontalBicategory).mapEquivalence R₁.pathBiequivalence.counitEquiv)
-      ((F.toStrictPseudofunctor.toPseudofunctor.precomposition
+      ((F.toStrictPseudofunctor.toPseudofunctor.precomp
         D₂.HorizontalBicategory).mapEquivalence R₂.pathBiequivalence.counitEquiv) :=
   F.preserves.pathBiequivalence_counitEquiv_naturality
 

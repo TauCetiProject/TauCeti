@@ -20,6 +20,11 @@ This realizes the conditional symmetry used in decoupling independent increments
 Together with `TauCeti.CondIdentDistrib.comp_prodMk`, it permits applying the same
 past-dependent measurable substitution to both increments before comparing their sums.
 
+Equality of conditional laws also survives adjoining an independent factor to the sample space,
+even when that factor is revealed in the conditioning
+(`TauCeti.CondIdentDistrib.comp_fst_prod`). Independent auxiliary randomness may therefore
+enlarge a filtration without changing the conditional laws of the original variables.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -93,3 +98,31 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
   exact heval
 
 end ProbabilityTheory.IdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {S T α : Type*} {m mS : MeasurableSpace S} [mT : MeasurableSpace T] [MeasurableSpace α]
+  {ρ : Measure S} {ν : Measure T} {X Y : S → α}
+
+/-- **Adjoining an independent factor.** If `X` and `Y` have the same conditional law given `m`
+under a finite measure `ρ`, then on the product with a finite measure `ν` they keep the same
+conditional law given `m` on the first factor together with the whole second factor. -/
+theorem comp_fst_prod [IsFiniteMeasure ρ] [IsFiniteMeasure ν] (h : CondIdentDistrib m X Y ρ)
+    (hm : m ≤ mS) :
+    CondIdentDistrib (m.comap Prod.fst ⊔ mT.comap Prod.snd) (X ∘ Prod.fst) (Y ∘ Prod.fst)
+      (ρ.prod ν) := by
+  have hjoint : CondIdentDistrib (m.comap Prod.fst) (Prod.map X id) (Prod.map Y id)
+      (ρ.prod ν) := by
+    rw [TauCeti.condIdentDistrib_iff]
+    rintro s ⟨t, ht, rfl⟩
+    have ht' := TauCeti.condIdentDistrib_iff.1 h t ht
+    rw [← Set.prod_univ, ← Measure.restrict_prod_eq_prod_univ]
+    refine ⟨ht'.aemeasurable_fst.prodMap aemeasurable_id,
+      ht'.aemeasurable_snd.prodMap aemeasurable_id, ?_⟩
+    rw [← Measure.map_prod_map_of_aemeasurable _ _ ht'.aemeasurable_fst aemeasurable_id,
+      ← Measure.map_prod_map_of_aemeasurable _ _ ht'.aemeasurable_snd aemeasurable_id,
+      ht'.map_eq]
+  simp only [Prod.map_def, id_eq] at hjoint
+  exact hjoint.sup_comap ((MeasurableSpace.comap_mono hm).trans measurable_fst.comap_le)
+
+end TauCeti.CondIdentDistrib

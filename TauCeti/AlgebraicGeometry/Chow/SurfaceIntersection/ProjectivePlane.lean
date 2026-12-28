@@ -6,9 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
+public import TauCeti.AlgebraicGeometry.LineBundle.Degree
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Picard
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
+import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
@@ -54,6 +61,8 @@ The canonical class `K = 𝒪(-3)` has self-intersection 9.
 * `TauCeti.AlgebraicGeometry.Chow.numProjectivePlaneEquiv`: `Num ℙ² ≃ ℤ` through the degree, under
   which the intersection pairing is multiplication
   (`TauCeti.AlgebraicGeometry.Chow.Num.intersectionNumber_projectivePlane`).
+* `TauCeti.SymmetricAlgebra.eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane`: the
+  restriction of `𝒪(m)` to a plane curve of degree `d` has degree `md`.
 
 ## References
 
@@ -203,3 +212,35 @@ theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projecti
     classIntersectionNumber_canonicalBundle_self_projectivePlane hV]; norm_num
 
 end TauCeti.AlgebraicGeometry.Chow
+
+namespace TauCeti.SymmetricAlgebra
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Chow
+
+variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+
+local notation "𝒮" => homogeneousSubmodule k V
+
+/-- **The degree of `𝒪(m)` on a plane curve.** Let `C = V(I)` be an effective Cartier divisor on
+the projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, whose ideal sheaf has
+the class of `𝒪(-d)`. Then the restriction of `𝒪(m)` to `C` has degree `md`. The curve may be
+singular, reducible or nonreduced. -/
+theorem eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane (hV : Module.finrank k V = 3)
+    {I : (Proj 𝒮).IdealSheafData} (hI : I.IsEffectiveCartier) {d : ℤ}
+    (hd : LineBundleClass.mk hI.toInvertibleSheaf =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-d)) (m : ℤ) :
+    LineBundleClass.eulerDegree k (LineBundleClass.pullback I.subschemeι
+      (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)) = m * d := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  have : I.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
+  have hdim : topologicalKrullDim I.subscheme ≤ 1 :=
+    hI.topologicalKrullDim_subscheme_le (d := 1)
+      (by exact_mod_cast topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV)
+  have h := classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k I hI hdim
+    (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)
+  rw [hd, ← zpow_neg, ← zpow_neg, classIntersectionNumber_zpow_twistingSheaf_one hV,
+    LineBundleClass.intersectionNumber_def] at h
+  linarith
+
+end TauCeti.SymmetricAlgebra

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.LiesOver
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.IndexTwo
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Restricting an induced alternating-group character
@@ -19,12 +20,13 @@ the representation induced from a linear character `χ` has character `χ + χ�
 alternating group and vanishes on odd permutations. The character calculation uses the two
 cosets directly, so it holds over every field, including fields of positive characteristic.
 
-In characteristic zero, characters determine representations and the restriction is
-isomorphic to `χ ⊕ χ⁻¹`. Inducing either character gives the same representation. For a
-nontrivial linear character of `A₄`, this identifies the two constituents of the restriction
-of the two-dimensional irreducible of `S₄`. Over an algebraically closed field of
-characteristic zero, Frobenius reciprocity then shows that this is the unique irreducible
-of `S₄` lying over either constituent.
+Since an odd permutation inverts `χ`, the index-two result with conjugate character `χ⁻¹`
+`TauCeti.nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two` identifies the
+restriction with `χ ⊕ χ⁻¹` over every field. In characteristic zero, inducing either character
+gives the same representation. For a nontrivial linear character of `A₄`, this identifies the
+two constituents of the restriction of the two-dimensional irreducible of `S₄`. Over an
+algebraically closed field of characteristic zero, Frobenius reciprocity then shows that this is
+the unique irreducible of `S₄` lying over either constituent.
 
 ## References
 
@@ -54,8 +56,7 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup
   classical
   obtain ⟨i, j, hij⟩ := exists_pair_ne α
   let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := by
-    simp [s, Equiv.Perm.mem_alternatingGroup, hij]
+  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
   have hsinv : s⁻¹ ∉ alternatingGroup α := by simpa using hs
   have hnormal : (alternatingGroup α).Normal := inferInstance
   have hconj : s⁻¹ * (g : Equiv.Perm α) * s ∈ alternatingGroup α := by
@@ -81,19 +82,21 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup_inv
     simp [add_comm]
   · simp [character_indFDRep_eq_zero_of_notMem _ hg]
 
-variable [CharZero k]
-
 /-- Restriction to the alternating group of the representation induced from `χ` is the
-direct sum of the two linear characters `χ` and `χ⁻¹`. -/
+direct sum of `χ` and `χ⁻¹`, over every field. -/
 theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
     (χ : alternatingGroup α →* kˣ) :
     Nonempty ((alternatingGroup α).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
       FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ⁻¹) := by
-  apply FDRep.nonempty_iso_of_character_eq
-  funext g
-  rw [FDRep.character_actionRes, FDRep.char_biprod]
-  simp only [Pi.add_apply, FDRep.char_ofLinearCharacter, MonoidHom.inv_apply]
-  exact character_indFDRep_ofLinearCharacter_alternatingGroup χ g
+  obtain ⟨i, j, hij⟩ := exists_pair_ne α
+  have hs := Equiv.Perm.swap_notMem_alternatingGroup i j hij
+  refine nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two
+    (φ := χ⁻¹) alternatingGroup.index_eq_two hs fun x y hy ↦ ?_
+  rw [show y = MulAut.conjNormal (Equiv.swap i j) x from
+    Subtype.ext (hy.trans (MulAut.conjNormal_apply _ x).symm)]
+  exact χ.map_conjNormal_alternatingGroup_eq_inv hs x
+
+variable [CharZero k]
 
 /-- In characteristic zero, either of the inverse alternating-group linear characters
 induces to the same symmetric-group representation. -/

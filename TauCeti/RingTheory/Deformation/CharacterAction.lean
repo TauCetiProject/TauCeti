@@ -207,7 +207,7 @@ theorem charTwist_pullbackCharacter_eq (q : G →* Q)
   have hχ : (Units.map (A.augmentation : A.obj.left →* k)).comp
       (pullbackCharacter A q χ) = 1 :=
     MonoidHom.ext fun g ↦ by
-      simpa only [MonoidHom.comp_apply, pullbackCharacter_apply, MonoidHom.one_apply]
+      simpa only [MonoidHom.comp_apply, pullbackCharacter_apply, one_apply]
         using ArtinLocalAlg.mem_principalUnitGroup_maximalIdeal_iff.mp (χ (q g)).property
   rw [hχ, MonoidHom.charTwist_one]
 
@@ -364,7 +364,7 @@ theorem FramedStrictClass.twistAction_apply_eq_self_iff {Q : Type*} [Monoid Q]
     exact MonoidHom.ext fun z ↦ by
       obtain ⟨g, rfl⟩ := hs z
       apply Subtype.ext
-      simpa only [pullbackCharacter_apply, MonoidHom.one_apply, Subgroup.coe_one]
+      simpa only [pullbackCharacter_apply, one_apply, Subgroup.coe_one]
         using DFunLike.congr_fun hχ g
   · rintro rfl
     rw [map_one, Equiv.Perm.one_apply]

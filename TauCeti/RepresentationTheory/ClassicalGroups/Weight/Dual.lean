@@ -79,7 +79,7 @@ theorem apply_eq_zero_of_mem_weightSpace_dual
     have h := apply_inv_of_mem_weightSpace_dual hf t w
     rw [← map_inv GeneralLinearGroup.diagonal, apply_of_mem_weightSpace hw, map_smul,
         smul_eq_mul] at h
-    rw [weightChar_neg, MonoidHom.inv_apply, ← map_inv]
+    rw [weightChar_neg, inv_apply, ← map_inv]
     exact (mul_right_cancel₀ hfw h).symm
   exact hll' (by rw [hchar hl, neg_add_cancel])
 
@@ -131,7 +131,7 @@ theorem extendWeightSpaceDual_mem (l : Fin n → ℤ) (φ : Dual k (weightSpace 
     ((isCompl_weightSpace_iSup_ne hchar hρ (-l)).sup_eq_top ▸ Submodule.mem_top (x := w))
   have ha' : ρ (GeneralLinearGroup.diagonal t)⁻¹ a = ((weightChar k l t : kˣ) : k) • a := by
     rw [← map_inv GeneralLinearGroup.diagonal, apply_of_mem_weightSpace ha, weightChar_neg,
-        MonoidHom.inv_apply,
+        inv_apply,
       map_inv, inv_inv]
   have hb' : ρ (GeneralLinearGroup.diagonal t)⁻¹ b ∈ ⨆ (l' : Fin n → ℤ) (_ : l' ≠ -l),
       weightSpace ρ l' := by

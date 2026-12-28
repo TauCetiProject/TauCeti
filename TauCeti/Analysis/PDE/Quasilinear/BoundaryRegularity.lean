@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryDat
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
@@ -162,7 +162,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
     (fun x hx => abs_le.1 (hM _ (mem_image_of_mem _ hx)))
     (fun s hs => (hKx s hs).of_le hD hα'α) hL
   obtain ⟨C, -, H⟩ := exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule hβ hβ1 hβα'
-    hq hβq hΩ (forall_frontier_chart_of_le hα'α (min_le_right _ _) hchart)
+    (two_pos.trans_le hq).ne' hβq hΩ (forall_frontier_chart_of_le hα'α (min_le_right _ _) hchart)
     lam Lam
     (Kx * D ^ ((α : ℝ) - α') + L * (Kv * D ^ ((γ : ℝ) - α')) : ℝ≥0)
   obtain ⟨Mg, hMg⟩ := (hDgK.isBounded_image hΩ.closure).exists_norm_le
@@ -237,7 +237,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   by_cases hqn : (n : ℝ≥0∞) + 1 < q
   swap
   · exact ⟨1, one_pos, fun hβ _ _ _ hβq =>
-      absurd (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+      absurd (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
         (zero_lt_two.trans_le hq).ne' hβq) hqn⟩
   have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
     isLipschitzDomain_of_contDiffAt fun x hx => by

@@ -35,7 +35,7 @@ private theorem exists_pos_forall_natCast_one_add_mul_mem
     ∃ m : ℕ, 0 < m ∧ ∀ k : ℕ, ((1 + k * m : ℕ) : v.adicCompletion K) ∈ U := by
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hU
   let q := Ideal.absNorm v.asIdeal
-  have hq : 0 < q := zero_lt_one.trans (one_lt_absNorm v)
+  have hq : 0 < q := zero_lt_one.trans (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top)
   have hmem : (q : R) ∈ v.asIdeal := Ideal.absNorm_mem _
   have hqnorm : ‖(q : v.adicCompletion K)‖ < 1 := by
     simpa only [map_natCast] using (FinitePlace.norm_lt_one_iff_mem K v _).mpr hmem

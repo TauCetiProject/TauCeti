@@ -105,6 +105,26 @@ theorem IsFiltered.polynomialCrossing_mem_weightFiltration_of_ne (hP : P.IsFilte
   · simpa [Function.comp_def] using
       MvPolynomial.rename_mem_weightFiltration hf (Equiv.swap a b)
 
+/-- The prescribed component of an ordered factor at exchanged strand variables is the
+factor for the homogeneous parameters, without any filteredness assumption. -/
+theorem crossingFactor_rename_homogeneousPart (P : Parameters A k) (c : σ → I) (a b : σ) :
+    weightedHomogeneousComponent
+        (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t))
+        (if c a < c b then 2 * A.symmetrizer (c a) * edgeDegree A (c a) (c b) else 0)
+        (rename ![b, a] (P.crossingFactor (c a) (c b))) =
+      rename ![b, a] (P.homogeneousPart.crossingFactor (c a) (c b)) := by
+  simp only [rename_eq_aeval]
+  rw [weightedHomogeneousComponent_aeval
+    (w := ![2 * A.symmetrizer (c a), 2 * A.symmetrizer (c b)])
+    (by
+      intro t
+      fin_cases t
+      · simpa using isWeightedHomogeneous_X k
+          (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) b
+      · simpa using isWeightedHomogeneous_X k
+          (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) a),
+    ← crossingFactor_homogeneousPart]
+
 /-- On the top polynomial components a filtered distinct-colour crossing is the crossing
 for the homogeneous parameters. The input may contain arbitrary lower-weight terms. -/
 theorem IsFiltered.weightedHomogeneousComponent_polynomialCrossing_of_ne
@@ -125,21 +145,12 @@ theorem IsFiltered.weightedHomogeneousComponent_polynomialCrossing_of_ne
       MvPolynomial.rename_mem_weightFiltration hf (Equiv.swap a b)
   rw [MvPolynomial.weightedHomogeneousComponent_mul_of_mem_weightFiltration
     (crossingFactor_rename_mem_weightFiltration hP c a b) hf']
+  rw [crossingFactor_rename_homogeneousPart]
   simp only [rename_eq_aeval]
-  rw [weightedHomogeneousComponent_aeval
-    (w := ![2 * A.symmetrizer (c a), 2 * A.symmetrizer (c b)])
+  rw [weightedHomogeneousComponent_aeval (w := fun t ↦ 2 * A.symmetrizer (c t))
     (by
       intro t
-      fin_cases t
-      · simpa using isWeightedHomogeneous_X k
-          (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) b
-      · simpa using isWeightedHomogeneous_X k
-          (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) a),
-    weightedHomogeneousComponent_aeval (w := fun t ↦ 2 * A.symmetrizer (c t))
-      (by
-        intro t
-        simpa using isWeightedHomogeneous_X k
-          (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) (Equiv.swap a b t)),
-    ← crossingFactor_homogeneousPart]
+      simpa using isWeightedHomogeneous_X k
+        (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) (Equiv.swap a b t))]
 
 end TauCeti.KLR.Parameters

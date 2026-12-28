@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Fin.Tuple.Basic
@@ -20,6 +21,12 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 
 ## Main results
 
+* `Matrix.mulVec_fromCols_mulVec_of_mul_eq_zero`: after a map killing the first block of
+  columns, only the second block contributes to the matrix-vector product.
+
+* `Matrix.mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff` characterizes a block
+  equation between normalized frames with rectangular second blocks.
+
 * `Matrix.reindex_fromRows_mulVec`: stacking the rows of `A₁` above those of `A₂` stacks the
   products `A₁ v` and `A₂ v`.
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
@@ -28,10 +35,20 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 * `Matrix.reindex_fromBlocks_zero_zero_mulVec_append`: a block diagonal matrix acts blockwise on
   a concatenated vector.
 
+`Matrix.snocCol Y v` appends the single column `v` to the columns of `Y`, indexed by `Fin (n + 1)`.
+
+* `Matrix.reindex_fromCols_replicateCol`: it is `Matrix.fromCols` with a matrix of one column.
+* `Matrix.mul_snocCol`: left multiplication acts on each column.
+
 A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given by `Matrix.fromRows`
 and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
+
+If a matrix `T` acts on the columns `V` and on dual rows `Ψ` by the same matrix `W`, it is block
+diagonal in the coordinates given by a complement of `V`.
+
+* `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
 
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
 variants).
@@ -42,6 +59,13 @@ public section
 namespace Matrix
 
 variable {R : Type*}
+
+/-- When `B` kills the first block of columns, only the second block contributes. -/
+theorem mulVec_fromCols_mulVec_of_mul_eq_zero [Semiring R] {m n p q : Type*}
+    [Fintype m] [Fintype n] [Fintype q] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n q R}
+    (h : B * A = 0) (v : m ⊕ q → R) :
+    B *ᵥ (fromCols A C *ᵥ v) = (B * C) *ᵥ (v ∘ Sum.inr) := by
+  rw [fromCols_mulVec, mulVec_add, mulVec_mulVec, h, zero_mulVec, zero_add, mulVec_mulVec]
 
 /-- Stacking the rows of `A₁` above those of `A₂`, indexed by `Fin (m₁ + m₂)`, stacks the products
 of `A₁` and `A₂` with a vector. -/
@@ -85,6 +109,19 @@ theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R]
   rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
   simp only [Function.comp_def, Fin.append_left, Fin.append_right]
 
+/-- If `T` acts on the columns `V` and on the dual rows `Ψ` by the matrix `W`, then in the
+coordinates given by the columns `V`, `U` and the rows `Ψ`, `Φ` it is block diagonal. -/
+theorem fromRows_mul_mul_fromCols_eq_fromBlocks [Semiring R] {n l κ κ' : Type*} [Fintype n]
+    [Fintype l] [DecidableEq l] {T : Matrix n n R} {V : Matrix n l R} {U : Matrix n κ R}
+    {Ψ : Matrix l n R} {Φ : Matrix κ' n R} {W : Matrix l l R} (hΨV : Ψ * V = 1) (hΨU : Ψ * U = 0)
+    (hΦV : Φ * V = 0) (hTV : T * V = V * W) (hΨT : Ψ * T = W * Ψ) :
+    fromRows Ψ Φ * T * fromCols V U = fromBlocks W 0 0 (Φ * T * U) := by
+  have h1 : Ψ * T * U = 0 := by rw [hΨT, Matrix.mul_assoc, hΨU, Matrix.mul_zero]
+  have h2 : Φ * T * V = 0 := by
+    rw [Matrix.mul_assoc, hTV, ← Matrix.mul_assoc, hΦV, Matrix.zero_mul]
+  rw [fromRows_mul, fromRows_mul_fromCols, h1, h2, Matrix.mul_assoc Ψ, hTV, ← Matrix.mul_assoc,
+    hΨV, Matrix.one_mul]
+
 /-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
 of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
 theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
@@ -95,6 +132,38 @@ theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
         (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l' m' n').symm =
       fromBlocks K (fromCols F₁ Fₗ) (fromRows G₁ Gₗ) (fromBlocks N Fₘ Gₘ H) := by
   ext (_ | _ | _) (_ | _ | _) <;> simp
+
+section SnocCol
+
+variable {l m : Type*} {n : ℕ}
+
+/-- The matrix with the columns of `Y` followed by the column `v`. -/
+def snocCol (Y : Matrix m (Fin n) R) (v : m → R) : Matrix m (Fin (n + 1)) R :=
+  of fun i ↦ Fin.snoc (Y i) (v i)
+
+/-- The first columns of `Matrix.snocCol Y v` are those of `Y`. -/
+@[simp] theorem snocCol_apply_castSucc (Y : Matrix m (Fin n) R) (v : m → R) (i : m) (j : Fin n) :
+    snocCol Y v i j.castSucc = Y i j := by
+  simp [snocCol]
+
+/-- The last column of `Matrix.snocCol Y v` is `v`. -/
+@[simp] theorem snocCol_apply_last (Y : Matrix m (Fin n) R) (v : m → R) (i : m) :
+    snocCol Y v i (Fin.last n) = v i := by
+  simp [snocCol]
+
+/-- Appending a column is placing a matrix with a single column after the others. -/
+theorem reindex_fromCols_replicateCol (Y : Matrix m (Fin n) R) (v : m → R) :
+    reindex (Equiv.refl m) finSumFinEquiv (fromCols Y (replicateCol (Fin 1) v)) = snocCol Y v := by
+  ext i j
+  induction j using Fin.lastCases <;> simp
+
+/-- Left multiplication acts on each column of `Matrix.snocCol Y v`. -/
+@[simp] theorem mul_snocCol [Fintype m] [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
+    (Y : Matrix m (Fin n) R) (v : m → R) : A * snocCol Y v = snocCol (A * Y) (A *ᵥ v) := by
+  ext i j
+  induction j using Fin.lastCases <;> simp [Matrix.mul_apply, mulVec, dotProduct]
+
+end SnocCol
 
 section Blocks
 
@@ -121,5 +190,17 @@ theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
   ext; rfl
 
 end Blocks
+
+/-- For normalized periods `(1 | τ)` and `(1 | σ)`, the first block determines the
+analytic matrix, and the second tests whether the integral blocks are compatible.
+Taking the off-diagonal blocks to be `-b` and `-c` gives the convention of Masser and
+Zannier, *Abelian varieties isogenous to no Jacobian*, §4, equation (21) and Lemma 4.1. -/
+theorem mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff
+    [Semiring R] {ι ι' κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
+    [DecidableEq ι] [DecidableEq κ] (τ : Matrix ι ι' R) (σ : Matrix κ κ' R)
+    (A a : Matrix κ ι R) (b : Matrix κ ι' R) (c : Matrix κ' ι R) (d : Matrix κ' ι' R) :
+    A * fromCols 1 τ = fromCols 1 σ * fromBlocks a b c d ↔
+      A = a + σ * c ∧ A * τ = b + σ * d := by
+  simp [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff]
 
 end Matrix

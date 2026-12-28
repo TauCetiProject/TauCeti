@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
 import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
@@ -25,17 +25,18 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 import TauCeti.FieldTheory.FunctionField.Consequences.SeparablePlace
+import TauCeti.FieldTheory.FunctionField.Divisor.ConstantField
 
 /-!
 # Curves of genus zero and the projective line
 
 Let `X` be a regular proper curve over a field `k`, that is, a curve over `k` whose local rings at
-its codimension-one points are discrete valuation rings, and suppose that `k` is integrally closed
-in the function field `k(X)`. If `X` has genus zero, `dim_k H¹(X, 𝒪_X) = 0`, and carries a divisor
-of degree one, for instance the prime divisor of a `k`-rational point, then **`X` is the projective
-line**: there is an isomorphism `X ≅ ℙ¹_k` over `k`. For a `k`-rational point the hypothesis on `k`
-is automatic: a rational point forces `k` to be integrally closed in `k(X)`
-(`AlgebraicGeometry.Scheme.isIntegrallyClosedIn_functionField_of_section`).
+its codimension-one points are discrete valuation rings. If `X` has genus zero,
+`dim_k H¹(X, 𝒪_X) = 0`, and carries a divisor of degree one, for instance the prime divisor of a
+`k`-rational point, then **`X` is the projective line**: there is an isomorphism `X ≅ ℙ¹_k` over
+`k`. No hypothesis on the constants is needed: a divisor of degree one forces `k` to be integrally
+closed in the function field `k(X)`
+(`TauCeti.isIntegrallyClosedIn_of_exists_divisor_degree_eq_one`).
 
 This is the geometric form of Stichtenoth's Proposition 1.6.3. The genus of `X` is the genus of
 `k(X)` (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.genus_eq_genus_functionField`), and a divisor
@@ -70,8 +71,7 @@ integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one`:
   such a curve is isomorphic to `ℙ¹_k` over `k`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_section`: a regular
-  proper curve of genus zero with a `k`-rational point is isomorphic to `ℙ¹_k`, with no hypothesis
-  on the constants.
+  proper curve of genus zero with a `k`-rational point is isomorphic to `ℙ¹_k`.
 * `AlgebraicGeometry.Scheme.finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine`:
   over an algebraically closed field, a curve has genus zero if and only if it is isomorphic to
   `ℙ¹_k` over `k`.
@@ -113,11 +113,11 @@ variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCu
 /-! ### Curves of genus zero -/
 
 /-- **A curve of genus zero with a divisor of degree one has rational function field.** Let `X` be
-a regular proper curve over `k`, with `k` integrally closed in `k(X)`. If `dim_k H¹(X, 𝒪_X) = 0`
-and some divisor on `X` has degree one, then `k(X)` is `k`-isomorphic to the rational function
-field `k(t)`. -/
+a regular proper curve over `k`. If `dim_k H¹(X, 𝒪_X) = 0` and some divisor on `X` has degree one,
+then `k(X)` is `k`-isomorphic to the rational function field `k(t)`. No hypothesis on the constants
+is needed: a divisor of degree one forces `k` to be integrally closed in `k(X)`
+(`TauCeti.isIntegrallyClosedIn_of_exists_divisor_degree_eq_one`). -/
 theorem nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one
-    (hk : IsIntegrallyClosedIn k X.functionField)
     (hg : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
     {D : SchemeWeilDivisor X} (hD : SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k)) D = 1) :
     Nonempty (X.functionField ≃ₐ[k] RatFunc k) := by
@@ -128,35 +128,35 @@ theorem nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one
   have hex := IsCurveOver.valuativeCriterion_existence k X
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hX
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
+  have hdegree : ∃ E : Divisor k X.functionField, Divisor.degree E = 1 :=
+    ⟨SchemeWeilDivisor.equivFunctionFieldDivisor hex hdim D, by
+      rw [SchemeWeilDivisor.degree_equivFunctionFieldDivisor, hD]⟩
+  have hk := isIntegrallyClosedIn_of_exists_divisor_degree_eq_one hdegree
   have hgF : TauCeti.genus k X.functionField = 0 := by
     rw [← SchemeWeilDivisor.genus_eq_genus_functionField hex hdim hF hk, genus_def, hg]
   exact TauCeti.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one hF hgF
-    ⟨SchemeWeilDivisor.equivFunctionFieldDivisor hex hdim D, by
-      rw [SchemeWeilDivisor.degree_equivFunctionFieldDivisor, hD]⟩
+    hdegree
 
 /-- **A curve of genus zero with a divisor of degree one is the projective line.** Let `X` be a
-regular proper curve over `k`, with `k` integrally closed in `k(X)`. If `dim_k H¹(X, 𝒪_X) = 0` and
-some divisor on `X` has degree one, for instance the prime divisor of a `k`-rational point, then
-`X` is isomorphic to `ℙ¹_k` over `k`. -/
+regular proper curve over `k`. If `dim_k H¹(X, 𝒪_X) = 0` and some divisor on `X` has degree one,
+for instance the prime divisor of a `k`-rational point, then `X` is isomorphic to `ℙ¹_k` over
+`k`. -/
 theorem exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one
-    (hk : IsIntegrallyClosedIn k X.functionField)
     (hg : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
     {D : SchemeWeilDivisor X} (hD : SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k)) D = 1) :
     ∃ e : X ≅ projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
-  obtain ⟨e⟩ := X.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one hk hg hD
+  obtain ⟨e⟩ := X.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one hg hD
   exact ⟨X.isoProjectiveLine e.symm, inferInstance⟩
 
 /-- **A curve of genus zero with a rational point is the projective line.** Let `X` be a regular
 proper curve over `k`. If `dim_k H¹(X, 𝒪_X) = 0` and `X` has a `k`-rational point, then `X` is
-isomorphic to `ℙ¹_k` over `k`. No hypothesis on the constants is needed: the rational point forces
-`k` to be integrally closed in `k(X)` (`Scheme.isIntegrallyClosedIn_functionField_of_section`). -/
+isomorphic to `ℙ¹_k` over `k`. -/
 theorem exists_iso_projectiveLine_of_genus_eq_zero_of_section
     (hg : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
     {s : Spec (.of k) ⟶ X} (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
     ∃ e : X ≅ projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
   let x₀ : CodimensionOnePoint X := ⟨_, IsCurveOver.coheight_section_eq_one k hs⟩
-  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one
-    (X.isIntegrallyClosedIn_functionField_of_section hs (x := x₀) rfl) hg
+  exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one hg
     (relativeDegree_ofPoint_of_section hs (x₀ := x₀) rfl)
 
 end AlgebraicGeometry.Scheme

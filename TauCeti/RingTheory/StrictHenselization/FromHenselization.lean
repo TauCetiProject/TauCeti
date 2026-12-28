@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.StrictHenselization.Local
 public import TauCeti.RingTheory.Henselization.Local
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # From ordinary to strict henselization
@@ -34,38 +35,59 @@ public section
 
 open CategoryTheory IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (R Ω : Type u) [CommRing R] [IsLocalRing R] [CommRing Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [IsLocalRing R] [CommRing Ω]
   [HenselianLocalRing Ω] [Algebra R Ω] [IsLocalHom (algebraMap R Ω)]
 
 /-- The universal map to the pointing ring makes an ordinary neighbourhood into a pointed one. -/
 private noncomputable abbrev pointedNeighbourhood
     (B : Henselization.Neighbourhood.{u, u} (maximalIdeal R)) : Neighbourhood R Ω :=
-  let point : B.obj →ₐ[R] Ω :=
-    (Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
-      (Henselization.stage (maximalIdeal R) B)
-  ⟨Over.mk (CommAlgCat.ofHom (ULift.algEquiv.symm.toAlgHom.comp point)),
-    (isPointedNeighbourhood_iff R Ω _).mpr
-      ((Henselization.isNeighbourhood_iff _ _).mp B.property).1⟩
+  letI : Algebra.Etale R B.obj := ((Henselization.isNeighbourhood_iff _ _).mp B.property).1
+  Neighbourhood.mk' (ULift.{v} B.obj)
+    (((Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
+      (Henselization.stage (maximalIdeal R) B)).comp ULift.algEquiv.toAlgHom)
+
+private noncomputable def pointedNeighbourhoodEquiv
+    (B : Henselization.Neighbourhood.{u, u} (maximalIdeal R)) :
+    (pointedNeighbourhood R Ω B).obj.left ≃ₐ[R] B.obj :=
+  ULift.algEquiv.{u, u, v}
+
+private theorem pointedNeighbourhood_point
+    (B : Henselization.Neighbourhood.{u, u} (maximalIdeal R)) :
+    (pointedNeighbourhood R Ω B).point =
+      ((Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
+        (Henselization.stage (maximalIdeal R) B)).comp
+        (pointedNeighbourhoodEquiv R Ω B).toAlgHom :=
+  letI : Algebra.Etale R B.obj := ((Henselization.isNeighbourhood_iff _ _).mp B.property).1
+  Neighbourhood.point_mk' _ _
 
 /-- Morphisms of ordinary neighbourhoods respect the points induced by the universal map. -/
 private noncomputable def pointedNeighbourhoodHom
     {B C : Henselization.Neighbourhood.{u, u} (maximalIdeal R)} (f : B ⟶ C) :
     pointedNeighbourhood R Ω B ⟶ pointedNeighbourhood R Ω C :=
-  ObjectProperty.homMk (Over.homMk f.hom (by
-    apply CommAlgCat.hom_ext
-    simp only [pointedNeighbourhood, Over.mk_left, Over.mk_hom, CommAlgCat.hom_comp,
-      CommAlgCat.hom_ofHom, AlgHom.comp_assoc, Henselization.stage_naturality]))
+  Neighbourhood.homMk'
+    ((pointedNeighbourhoodEquiv R Ω C).symm.toAlgHom.comp
+      (f.hom.hom.comp (pointedNeighbourhoodEquiv R Ω B).toAlgHom)) (by
+      rw [pointedNeighbourhood_point, pointedNeighbourhood_point]
+      ext x
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
+        Henselization.stage_hom_apply])
 
 /-- The maps from ordinary neighbourhoods into the pointed colimit form a compatible family. -/
 private theorem pointedStage_comp
     {B C : Henselization.Neighbourhood.{u, u} (maximalIdeal R)} (f : B ⟶ C) :
-    (stage R Ω (pointedNeighbourhood R Ω C)).comp f.hom.hom =
-      stage R Ω (pointedNeighbourhood R Ω B) :=
-  stage_naturality R Ω (pointedNeighbourhoodHom R Ω f)
+    ((stage R Ω (pointedNeighbourhood R Ω C)).comp
+        (pointedNeighbourhoodEquiv R Ω C).symm.toAlgHom).comp f.hom.hom =
+      (stage R Ω (pointedNeighbourhood R Ω B)).comp
+        (pointedNeighbourhoodEquiv R Ω B).symm.toAlgHom := by
+  ext b
+  have h := stage_hom_apply R Ω (pointedNeighbourhoodHom R Ω f)
+    ((pointedNeighbourhoodEquiv R Ω B).symm b)
+  rw [pointedNeighbourhoodHom, Neighbourhood.homMk'_hom_left_hom] at h
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply] using h
 
 /-- The canonical comparison from the ordinary henselization to the colimit of pointed étale
 neighbourhoods. For `Ω` a separable closure of the residue field, this is the map from ordinary
@@ -74,7 +96,9 @@ to strict henselization. It is local and is the unique `R`-algebra map between t
 noncomputable def fromHenselization :
     Henselization.algebra (maximalIdeal R) →ₐ[R] algebra R Ω :=
   Henselization.descOfCompatible (maximalIdeal R)
-    (fun B ↦ stage R Ω (pointedNeighbourhood R Ω B)) (pointedStage_comp R Ω)
+    (fun B ↦ (stage R Ω (pointedNeighbourhood R Ω B)).comp
+      (pointedNeighbourhoodEquiv R Ω B).symm.toAlgHom)
+    (pointedStage_comp R Ω)
 
 /-- The comparison respects the universal map from ordinary henselization to the pointing ring. -/
 @[simp]

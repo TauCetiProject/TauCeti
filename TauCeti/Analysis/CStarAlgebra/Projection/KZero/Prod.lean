@@ -185,7 +185,7 @@ private theorem projectionKZero_map_add_map :
     ProjectionKZero.map starMapFst + ProjectionKZero.map starMapSnd =
       AddMonoidHom.id _ + ProjectionKZero.map (scalarPart (A := A) (B := B)) :=
   Algebra.GrothendieckAddGroup.addHom_ext fun v ↦ by
-    simp only [AddMonoidHom.add_apply, AddMonoidHom.id_apply, ProjectionKZero.map_of, ← map_add,
+    simp only [add_apply, AddMonoidHom.id_apply, ProjectionKZero.map_of, ← map_add,
       projectionMonoid_map_add_map]
 
 /-- **Additivity of the corner maps.** The maps `K₀(A × B) → K₀(A × B)` induced by the corner
@@ -198,10 +198,10 @@ theorem map_inl_comp_fst_add_map_inr_comp_snd :
   have h := DFunLike.congr_fun (projectionKZero_map_add_map (A := A) (B := B))
     (x : ProjectionKZero (Unitization ℂ (A × B)))
   have h₀ : ProjectionKZero.map (scalarPart (A := A) (B := B)) x = 0 := by
-    simpa only [coe_map, AddMonoidHom.zero_apply, ZeroMemClass.coe_zero] using congrArg Subtype.val
+    simpa only [coe_map, zero_apply, ZeroMemClass.coe_zero] using congrArg Subtype.val
       (DFunLike.congr_fun (map_zero (R := ℂ) (A := A × B) (B := A × B)) x)
-  rw [AddMonoidHom.add_apply, AddMonoidHom.add_apply, h₀, add_zero, AddMonoidHom.id_apply] at h
-  rw [AddMonoidHom.add_apply, AddSubgroup.coe_add, coe_map, coe_map, AddMonoidHom.id_apply]
+  rw [add_apply, add_apply, h₀, add_zero, AddMonoidHom.id_apply] at h
+  rw [add_apply, AddSubgroup.coe_add, coe_map, coe_map, AddMonoidHom.id_apply]
   exact h
 
 /-- **`K₀` of a direct sum.** The projections of `A × B` induce an isomorphism

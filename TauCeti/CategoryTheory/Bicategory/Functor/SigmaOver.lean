@@ -167,12 +167,13 @@ variable (F) in
 @[reassoc]
 lemma pullComp_hom_comp_map_pullComp_hom {X₀ X₁ X₂ X₃ : Over S} (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂)
     (h : X₂ ⟶ X₃) (fg : X₀ ⟶ X₂) (gh : X₁ ⟶ X₃) (fgh : X₀ ⟶ X₃) (hfg : f ≫ g = fg)
-    (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : F.obj (.mk (op X₃))) :
-    (pullComp F f gh fgh hfgh' x).hom ≫ (pull F f).map (pullComp F g h gh hgh x).hom =
+    (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (x : F.obj (.mk (op X₃))) :
+    (pullComp F f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh) x).hom ≫
+        (pull F f).map (pullComp F g h gh hgh x).hom =
       (pullComp F fg h fgh hfgh x).hom ≫ (pullComp F f g fg hfg _).hom :=
   F.compIso_hom_comp_map_compIso_hom h.op g.op f.op gh.op fg.op fgh.op
-    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh'])
-    (by rw [← op_comp, hfgh]) x
+    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg])
+    (by rw [← op_comp, Category.comp_eq_of_comp_eq hfg hgh hfgh]) x
 
 variable (F) in
 /-- Associativity of `pullComp`, rebracketing towards `f ≫ g`. -/
@@ -183,7 +184,7 @@ lemma pullComp_hom_comp_map_pullComp_hom' {X₀ X₁ X₂ X₃ : Over S} (f : X�
     (pullComp F f gh fgh hfgh' x).hom ≫ (pull F f).map (pullComp F g h gh hgh x).hom =
       (pullComp F (f ≫ g) h fgh (by rw [Category.assoc, hgh, hfgh']) x).hom ≫
         (pullComp F f g (f ≫ g) rfl _).hom :=
-  pullComp_hom_comp_map_pullComp_hom F f g h _ gh fgh rfl hgh _ hfgh' x
+  pullComp_hom_comp_map_pullComp_hom F f g h _ gh fgh rfl hgh _ x
 
 variable (F) in
 /-- Associativity of `pullComp`, rebracketing towards `g ≫ h`. -/
@@ -194,7 +195,7 @@ lemma pullComp_hom_comp_pullComp_hom {X₀ X₁ X₂ X₃ : Over S} (f : X₀ �
     (pullComp F fg h fgh hfgh x).hom ≫ (pullComp F f g fg hfg _).hom =
       (pullComp F f (g ≫ h) fgh (by rw [← Category.assoc, hfg, hfgh]) x).hom ≫
         (pull F f).map (pullComp F g h (g ≫ h) rfl x).hom :=
-  (pullComp_hom_comp_map_pullComp_hom F f g h fg _ fgh hfg rfl hfgh _ x).symm
+  (pullComp_hom_comp_map_pullComp_hom F f g h fg _ fgh hfg rfl hfgh x).symm
 
 variable (F) in
 @[reassoc]
@@ -205,7 +206,7 @@ lemma pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv {X₀ X₁ X₂ X₃ 
         (pullComp F f g fg hfg _).inv =
       (pullComp F fg h fgh (by rw [← hfg, Category.assoc, hgh, hfgh']) x).hom := by
   rw [pullComp_hom_comp_map_pullComp_hom_assoc F f g h fg gh fgh hfg hgh
-    (by rw [← hfg, Category.assoc, hgh, hfgh']) hfgh' x, Iso.hom_inv_id, Category.comp_id]
+    (by rw [← hfg, Category.assoc, hgh, hfgh']) x, Iso.hom_inv_id, Category.comp_id]
 
 variable (F) in
 @[reassoc]
@@ -215,8 +216,8 @@ lemma pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv {X₀ X₁ X₂ X₃ 
     (pullComp F fg h fgh hfgh x).hom ≫ (pullComp F f g fg hfg _).hom ≫
         (pull F f).map (pullComp F g h gh hgh x).inv =
       (pullComp F f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh]) x).hom := by
-  rw [← pullComp_hom_comp_map_pullComp_hom_assoc F f g h fg gh fgh hfg hgh hfgh
-    (by rw [← hgh, ← Category.assoc, hfg, hfgh]) x, Iso.hom_inv_id_map, Category.comp_id]
+  rw [← pullComp_hom_comp_map_pullComp_hom_assoc F f g h fg gh fgh hfg hgh hfgh x,
+    Iso.hom_inv_id_map, Category.comp_id]
 
 variable (F) in
 /-- Cancelling a factorization `φ ≫ φ' = e` through which a composite of comparisons is routed:
@@ -237,12 +238,13 @@ variable (F) in
 @[reassoc]
 lemma map_pullComp_inv_comp_pullComp_inv {X₀ X₁ X₂ X₃ : Over S} (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂)
     (h : X₂ ⟶ X₃) (fg : X₀ ⟶ X₂) (gh : X₁ ⟶ X₃) (fgh : X₀ ⟶ X₃) (hfg : f ≫ g = fg)
-    (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : F.obj (.mk (op X₃))) :
-    (pull F f).map (pullComp F g h gh hgh x).inv ≫ (pullComp F f gh fgh hfgh' x).inv =
+    (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (x : F.obj (.mk (op X₃))) :
+    (pull F f).map (pullComp F g h gh hgh x).inv ≫
+        (pullComp F f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh) x).inv =
       (pullComp F f g fg hfg _).inv ≫ (pullComp F fg h fgh hfgh x).inv :=
   F.map_compIso_inv_comp_compIso_inv h.op g.op f.op gh.op fg.op fgh.op
-    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg]) (by rw [← op_comp, hfgh'])
-    (by rw [← op_comp, hfgh]) x
+    (by rw [← op_comp, hgh]) (by rw [← op_comp, hfg])
+    (by rw [← op_comp, Category.comp_eq_of_comp_eq hfg hgh hfgh]) x
 
 @[simp]
 lemma pullComp_vert_rfl_left {T : C} {a : T ⟶ S} {Y : Over S} (φ : Over.mk a ⟶ Y)
@@ -286,7 +288,7 @@ instance (T : C) : Category (Obj F T) where
     dsimp
     simp only [Category.assoc, Functor.map_comp, pullComp_inv_naturality_assoc,
       map_pullComp_inv_comp_pullComp_inv F (vert rfl) (vert rfl) (vert rfl) (vert rfl) (vert rfl)
-        (vert rfl) (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp)]
+        (vert rfl) (by ext; simp) (by ext; simp) (by ext; simp)]
 
 variable {T : C}
 
@@ -782,11 +784,11 @@ private lemma ιNatIso_mapComp_aux {T₀ T₁ T₂ : C} {a : T₀ ⟶ S} {b : T�
   -- `ψ.left` and the lift of `φ.left`.
   refine (pullComp_hom_comp_map_pullComp_hom_assoc F (vert (base_eq_left_comp (ψ ≫ φ)))
       (vert h₁ ≫ lift ψ.left (φ.left ≫ a)) (lift φ.left a) (vert h₂ ≫ lift ψ.left (φ.left ≫ a))
-      (lift (ψ ≫ φ).left a) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp)
+      (lift (ψ ≫ φ).left a) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp)
       x _).trans ?_
   have e₂ := pullComp_hom_comp_map_pullComp_hom F (vert (base_eq_left_comp (ψ ≫ φ)))
       (vert h₁) (lift ψ.left (φ.left ≫ a)) (vert h₂) (vert h₁ ≫ lift ψ.left (φ.left ≫ a))
-      (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) rfl (by ext; simp) (by ext; simp)
+      (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) rfl (by ext; simp)
       ((pull F (lift φ.left a)).obj x)
   refine (congrArg (fun t ↦ (pullComp F (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (lift φ.left a)
     (ψ ≫ φ) (by ext; simp) x).hom ≫ t) ((reassoc_of% e₂) _)).trans ?_
@@ -803,13 +805,13 @@ private lemma ιNatIso_mapComp_aux {T₀ T₁ T₂ : C} {a : T₀ ⟶ S} {b : T�
     (Over.homMk ψ.left (by simp [base_eq_left_comp φ]) :
       Over.mk (ψ.left ≫ b) ⟶ Over.mk (φ.left ≫ a))
     (lift φ.left a) (vert h₂ ≫ lift ψ.left (φ.left ≫ a))
-    (lift ψ.left b ≫ φ) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp) x
+    (lift ψ.left b ≫ φ) (ψ ≫ φ) (by ext; simp) (by ext; simp) (by ext; simp) x
   have e₄ := pullComp_hom_comp_map_pullComp_hom F (vert (base_eq_left_comp ψ)) (vert h₃)
     (lift ψ.left (φ.left ≫ a)) (vert h₂)
     (Over.homMk ψ.left (by simp [base_eq_left_comp φ]) :
       Over.mk (ψ.left ≫ b) ⟶ Over.mk (φ.left ≫ a))
     (vert h₂ ≫ lift ψ.left (φ.left ≫ a)) (by ext; simp) (by ext; simp) (by ext; simp)
-    (by ext; simp) ((pull F (lift φ.left a)).obj x)
+    ((pull F (lift φ.left a)).obj x)
   rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
   -- `key` and `e₄` match their subterms of the goal only up to unfolding the implicit objects
   -- of the compositions (fibres of `F` over the sources of `Over.homMk ψ.left _` and of the

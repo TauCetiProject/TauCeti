@@ -27,6 +27,10 @@ while the Dickson invariant still separates the two components of the orthogonal
 ## Main results
 
 * `TauCeti.det_eq_one_sub_two_mul_splitEvenDickson`: `det g = 1 - 2 d(g)`.
+* `TauCeti.splitEvenDicksonKernel_le_specialOrthogonalGroup_subgroupOf` and
+  `TauCeti.splitEvenDicksonKernel_eq_specialOrthogonalGroup_subgroupOf`: the kernel of the Dickson
+  invariant lies in the special orthogonal group `TauCeti.QuadraticMap.specialOrthogonalGroup` of
+  determinant-one orthogonal automorphisms, with equality when multiplication by `2` is injective.
 
 ## Implementation notes
 
@@ -376,5 +380,35 @@ theorem det_eq_one_sub_two_mul_splitEvenDickson [NeZero n]
     simp [QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv]
   rw [hσ, ← map_list_prod, str_equivOfIsometry, hprod, str_vacuum, mul_one, mul_one] at h
   exact h.symm
+
+/-- An orthogonal automorphism of `q` has determinant `1` exactly when `2 d(g) = 0`, since
+`det g = 1 - 2 d(g)`. -/
+private theorem mem_specialOrthogonalGroup_subgroupOf_iff [NeZero n]
+    {g : QuadraticMap.orthogonalGroup q} :
+    g ∈ (QuadraticMap.specialOrthogonalGroup q).subgroupOf (QuadraticMap.orthogonalGroup q) ↔
+      2 * splitEvenDickson g = 0 := by
+  simp [Subgroup.mem_subgroupOf, QuadraticMap.mem_specialOrthogonalGroup_iff, ← Units.val_eq_one,
+    det_eq_one_sub_two_mul_splitEvenDickson]
+
+/-- **The kernel of the Dickson invariant lies in the special orthogonal group**
+`TauCeti.QuadraticMap.specialOrthogonalGroup`: an orthogonal automorphism with Dickson invariant
+`0` has determinant `1`, since `det g = 1 - 2 d(g)`. -/
+theorem splitEvenDicksonKernel_le_specialOrthogonalGroup_subgroupOf [NeZero n] :
+    splitEvenDicksonKernel R n ≤
+      (QuadraticMap.specialOrthogonalGroup q).subgroupOf (QuadraticMap.orthogonalGroup q) :=
+  fun g hg ↦ mem_specialOrthogonalGroup_subgroupOf_iff.mpr <| by
+    rw [mem_splitEvenDicksonKernel.mp hg, mul_zero]
+
+/-- **When multiplication by `2` is injective, the kernel of the Dickson invariant is the special
+orthogonal group** `TauCeti.QuadraticMap.specialOrthogonalGroup`: an orthogonal automorphism has
+Dickson invariant `0` exactly when its determinant is `1`. Without the hypothesis this fails: over
+`𝔽₂` the swap of a hyperbolic pair has determinant `1` and Dickson invariant `1`. -/
+theorem splitEvenDicksonKernel_eq_specialOrthogonalGroup_subgroupOf [NeZero n]
+    (h2 : IsSMulRegular R (2 : R)) :
+    splitEvenDicksonKernel R n =
+      (QuadraticMap.specialOrthogonalGroup q).subgroupOf (QuadraticMap.orthogonalGroup q) :=
+  le_antisymm splitEvenDicksonKernel_le_specialOrthogonalGroup_subgroupOf fun g hg ↦
+    mem_splitEvenDicksonKernel.mpr <| h2 <| by
+      simpa using mem_specialOrthogonalGroup_subgroupOf_iff.mp hg
 
 end TauCeti

@@ -373,6 +373,25 @@ theorem grpObjPointsMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
     grpObjPointsMulEquiv H X g = toConv g.unop.hom := by
   exact HopfAlgebra.pointsHomEquiv_apply H g.unop
 
+/-- The identity point corresponds to the convolution unit. -/
+@[simp]
+theorem grpObj_one_unop_hom
+    (K : _root_.CommHopfAlgCat.{u} R) (X : (CommAlgCat.{u} R)ᵒᵖ) :
+    (1 : X ⟶ CommHopfAlgCat.grpObj K).unop.hom = (1 : WithConv (K →ₐ[R] X.unop)).ofConv :=
+  toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X 1).symm.trans
+    (map_one (CommHopfAlgCat.grpObjPointsMulEquiv K X)))
+
+/-- Multiplication of points corresponds to convolution. -/
+@[simp]
+theorem grpObj_mul_unop_hom {K : _root_.CommHopfAlgCat.{u} R} {X : (CommAlgCat.{u} R)ᵒᵖ}
+    (f g : X ⟶ CommHopfAlgCat.grpObj K) :
+    (f * g).unop.hom = (toConv f.unop.hom * toConv g.unop.hom).ofConv := by
+  have h := map_mul (CommHopfAlgCat.grpObjPointsMulEquiv K X) f g
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply K X f,
+    CommHopfAlgCat.grpObjPointsMulEquiv_apply K X g] at h
+  exact toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X (f * g)).symm.trans h)
+
+
 /-- Unopping categorical conjugation on the represented group object gives the coordinate
 conjugation algebra map. -/
 theorem grpObj_conj_unop_hom (H : _root_.CommHopfAlgCat.{u} R) :

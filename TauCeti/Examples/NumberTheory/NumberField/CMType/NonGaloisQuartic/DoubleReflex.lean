@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.NonGaloisQuartic.Basic
 public import TauCeti.FieldTheory.GaloisGroups.Label
+public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Primitive
 import TauCeti.FieldTheory.GaloisGroups.NormalClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Quadratic
@@ -22,7 +23,10 @@ The type on `ℚ(a)` selects the generator images `a` and `b`. On its reflex fie
 an automorphism of `ℂ`, its restriction belongs to the second type exactly when the
 restriction of `σ⁻¹` belongs to the first. Their compositum `ℚ(a,b)` is the normal closure,
 with Galois group the dihedral group of order eight. The second type trace sends `a + b` to
-`2a`, and its values generate precisely the original embedded field.
+`2a`, and its values generate precisely the original embedded field. The second type is the
+reflex type `TauCeti.CMType.reflexType` of the first for the inclusion `ℚ(a) ⊆ ℂ`. Since the first
+type is primitive, the general double reflex criterion also recovers `ℚ(a)` as the reflex field of
+the reflex type of the first type (`reflexField_reflexType_Φ`).
 
 ## References
 
@@ -169,6 +173,16 @@ theorem comp_mem_Φstar_iff (σ : ℂ ≃+* ℂ) :
   simpa only [mul_eq_zero, sub_eq_zero, OfNat.ofNat_ne_zero, false_or] using
     (congrArg (· = 0) h).to_iff
 
+/-- The type `Φstar` is the reflex type `TauCeti.CMType.reflexType` of `Φ` for the inclusion
+`E ⊆ ℂ`, read on `Estar`, which is the reflex field of `Φ`. -/
+theorem comp_inclusion_mem_reflexType_iff {ψ : Estar →+* ℂ} :
+    ψ.comp (inclusion reflexField_Φ.le) ∈ Φ.reflexType (E.val : E →+* ℂ) ↔ ψ ∈ Φstar := by
+  obtain ⟨σ, hσ⟩ := Estar.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
+  have h (x : Φ.reflexField) : σ x = ψ.comp (inclusion reflexField_Φ.le) x :=
+    hσ (inclusion reflexField_Φ.le x)
+  have e : (σ : ℂ →+* ℂ).comp (Estar.val : Estar →+* ℂ) = ψ := RingHom.ext hσ
+  rw [CMType.mem_reflexType_iff h, ← e, comp_mem_Φstar_iff]
+
 /-- In any common overfield, the restrictions of the inverse cosets for `Φ` are exactly
 the embeddings in `Φstar`. In particular this applies inside the finite Galois closure. -/
 theorem comp_inclusion_mem_Φstar_iff {L : IntermediateField ℚ ℂ} (hE : E ≤ L)
@@ -239,5 +253,12 @@ theorem reflexField_Φstar : Φstar.reflexField = E := by
     have h := div_mem hm (by norm_num : (2 : ℂ) ∈ Φstar.reflexField)
     convert h using 1
     ring
+
+/-- The general criterion `TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`
+recovers `ℚ(a)` as the reflex field of the reflex type of `Φ` for the inclusion `ℚ(a) ⊆ ℂ`,
+because `Φ` is primitive. -/
+theorem reflexField_reflexType_Φ : (Φ.reflexType (E.val : E →+* ℂ)).reflexField = E := by
+  rw [(Φ.isPrimitive_iff_reflexField_reflexType_eq_fieldRange _).mp isPrimitive_Φ,
+    AlgHom.toRingHom_toRatAlgHom, fieldRange_val]
 
 end TauCeti.NonGaloisQuarticCMType

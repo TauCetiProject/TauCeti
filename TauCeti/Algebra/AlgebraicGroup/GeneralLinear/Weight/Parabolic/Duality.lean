@@ -48,6 +48,10 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   carries `P_w` onto `P_{w'}` for weights compared in reverse order.
 * `comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight`: `θ` carries `P_J`
   onto `P_{J*}`.
+* `comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_weightParabolic`:
+  `g ↦ t θ(g) t⁻¹` also carries `P_w` onto `P_{w'}`, for a matrix `t` in `P_{w'}`.
+* `comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_standardWeight`:
+  `g ↦ t θ(g) t⁻¹` carries `P_J` onto `P_{J*}`, for an upper-triangular matrix `t`.
 * `fppfHomogeneousQuotientWeightRevIso`: the isomorphism `GLₙ₊₁/P_w ≅ GLₙ₊₁/P_{w'}`, in
   particular `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`.
 * `nonempty_iso_of_forall_lt_iff_rev`: schemes representing `GLₙ₊₁/P_w` and `GLₙ₊₁/P_{w'}`
@@ -155,6 +159,41 @@ theorem comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight
       weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) :=
   comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R
     (standardWeight_map_revPerm_lt_iff J)
+
+/-- Let the weights `w` and `w'` satisfy the condition of
+`comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal`, and let
+`t` be a matrix in the weight parabolic of `w'`. The inverse image of the weight parabolic of `w`
+under the coordinate automorphism of `g ↦ t w₀ (g⁻¹)ᵀ w₀⁻¹ t⁻¹` is the weight parabolic of `w'`. -/
+theorem comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_weightParabolic
+    {w w' : Fin (n + 1) → ℤ} (hw : ∀ i j, w' i < w' j ↔ w j.rev < w i.rev)
+    {t : GL (Fin (n + 1)) R} (ht : t ∈ weightParabolicPoints R w' R) :
+    (weightParabolicDefiningHopfIdeal R w).comapOfSurjective
+        (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso
+          (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso R n).hom).2 =
+      weightParabolicDefiningHopfIdeal R w' := by
+  -- Conjugation by `t` fixes the weight parabolic of `w'`, since `t` is a point of it.
+  have ht' := HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _
+    ((pointsMulEquiv_mem_weightParabolicPoints_iff R w' ((pointsMulEquiv (n + 1)).symm t)).mp
+      (by rwa [MulEquiv.apply_symm_apply]))
+  refine HopfIdeal.ext fun x ↦ ?_
+  rw [← ht', ← comapOfSurjective_conjCoordinateIso_eq_conjugate,
+    ← comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R hw]
+  simp [HopfIdeal.mem_comapOfSurjective]
+
+/-- Let `t` be an upper-triangular matrix. The inverse image of the standard block parabolic `P_J`
+under the coordinate automorphism of `g ↦ t w₀ (g⁻¹)ᵀ w₀⁻¹ t⁻¹` is the standard block parabolic of
+the reversed label `J* = {n - 1 - j | j ∈ J}`. -/
+theorem comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_standardWeight
+    (J : Finset (Fin n)) {t : GL (Fin (n + 1)) R} (ht : t ∈ upperTriangularGroup (Fin (n + 1)) R) :
+    (weightParabolicDefiningHopfIdeal R (standardWeight J)).comapOfSurjective
+        (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso R n).hom.hom
+        (ConcreteCategory.bijective_of_isIso
+          (conjCoordinateIso t ≪≫ reverseInverseTransposeCoordinateIso R n).hom).2 =
+      weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) :=
+  comapOfSurjective_conjCoordinateIso_reverseInverseTransposeCoordinateIso_weightParabolic
+    (standardWeight_map_revPerm_lt_iff J)
+    (upperTriangularGroup_le_weightParabolicPoints (standardWeight_antitone _) ht)
 
 variable (R) in
 /-- **Duality of weight parabolic quotients.** For weights `w` and `w'` with `w'` comparing at

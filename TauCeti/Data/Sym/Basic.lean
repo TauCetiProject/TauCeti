@@ -10,6 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finsupp.Multiset
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Sym.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
@@ -18,7 +19,7 @@ import Mathlib.Data.List.FinRange
 import Mathlib.Data.Multiset.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Basic lemmas for symmetric powers
@@ -41,6 +42,7 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   postcomposition with `Sym.map`, and concatenation of ordered tuples with `Sym.append`.
 * `Sym.ofFn_eq_ofFn_iff`: two ordered tuples have the same underlying unordered tuple exactly when
   one is a reindexing of the other by a permutation.
+* `Sym.finite_setOf_ofFn_eq`: an unordered tuple has finitely many orderings.
 * `Sym.rel_coe_ofFn_iff`: an unordered tuple is matched to `ofFn f` by a relation, in the sense of
   `Multiset.Rel`, exactly when it is `ofFn g` for an ordered tuple `g` related to `f` entrywise.
 * `Sym.count_coe_ofFn`: the multiplicity of a value in an unordered tuple is the number of entries
@@ -55,8 +57,15 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   infinite type.
 * `Sym.exists_eq_cons_of_coe_le`: an unordered `(n + 1)`-tuple containing an `n`-tuple `s` is
   `w ::ₛ s` for some point `w`.
+* `Sym.mem_oneEquiv` and `Sym.cons_eq_append_oneEquiv`: the one-point tuple `Sym.oneEquiv x`
+  has the single point `x`, and adjoining a point is appending its one-point tuple.
+* `Sym.exists_eq_append_of_coe_le`: an unordered `(n + k)`-tuple containing an `n`-tuple `s` is
+  `s.append r` for some `k`-tuple `r`.
+* `Sym.nodup_of_forall_mem_iff` and `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose
+  points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
-  entries are `0`, so there are `d + 1` of them.
+  entries are `0`, so there are `d + 1` of them. By `TauCeti.symFinTwoEquiv_map_rev`, exchanging
+  the two letters reverses this number.
 -/
 
 public section
@@ -138,6 +147,15 @@ theorem ofFn_cons (a : α) (f : Fin n → α) : ofFn (Fin.cons a f) = a ::ₛ of
 theorem ofFn_eq_oneEquiv (f : Fin 1 → α) : ofFn f = Sym.oneEquiv (f 0) :=
   Sym.coe_injective <| by simp [List.ofFn_succ]
 
+/-- The only point of the one-point tuple `Sym.oneEquiv x` is `x`. -/
+theorem mem_oneEquiv {a x : α} : a ∈ Sym.oneEquiv x ↔ a = x := by
+  simp [Sym.oneEquiv_apply]
+
+/-- Adjoining a point `a` to `s` is appending the one-point tuple `Sym.oneEquiv a`. -/
+theorem cons_eq_append_oneEquiv (a : α) (s : Sym α n) : a ::ₛ s = s.append (Sym.oneEquiv a) :=
+  Sym.coe_injective (by rw [Sym.coe_cons, Sym.coe_append, Sym.oneEquiv_apply, Sym.coe_mk,
+    Multiset.add_comm, Multiset.singleton_add])
+
 /-- Applying a function to every entry of an ordered tuple applies it to every point of the
 unordered one. -/
 @[simp]
@@ -192,6 +210,12 @@ theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
+
+/-- An unordered tuple has finitely many orderings, also when the type of entries is infinite. -/
+theorem finite_setOf_ofFn_eq (s : Sym α n) : {f : Fin n → α | ofFn f = s}.Finite := by
+  rw [← Set.finite_coe_iff, Set.coe_ofPred]
+  simpa only [Fin.univ_val_map, ← coe_ofFn, coe_inj] using
+    Multiset.finite_subtype_map_univ_eq (X := Fin n) (s : Multiset α)
 
 /-! ### Matchings -/
 
@@ -299,6 +323,33 @@ theorem exists_eq_cons_of_coe_le {s : Sym α n} {t : Sym α (n + 1)}
   refine ⟨w, Sym.coe_injective ?_⟩
   rw [Sym.coe_cons, ← add_tsub_cancel_of_le h, hw, ← Multiset.singleton_add, add_comm]
 
+/-- An unordered `(n + k)`-tuple `t` containing an `n`-tuple `s`, with multiplicity, is obtained
+from `s` by appending a `k`-tuple. -/
+theorem exists_eq_append_of_coe_le {k : ℕ} {s : Sym α n} {t : Sym α (n + k)}
+    (h : (s : Multiset α) ≤ t) : ∃ r : Sym α k, t = s.append r := by
+  classical
+  have hcard : Multiset.card ((t : Multiset α) - (s : Multiset α)) = k := by
+    rw [Multiset.card_sub h, Sym.card_coe, Sym.card_coe, Nat.add_sub_cancel_left]
+  refine ⟨Sym.mk _ hcard, Sym.coe_injective ?_⟩
+  rw [Sym.coe_append, Sym.coe_mk, add_tsub_cancel_of_le h]
+
+/-! ### Unordered tuples listing a set of points -/
+
+/-- An unordered `n`-tuple whose points are those of a set of `n` points lists each of them once. -/
+theorem nodup_of_forall_mem_iff {s : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s ↔ a ∈ t)
+    (ht : t.ncard = n) : (s : Multiset α).Nodup := by
+  classical
+  rw [← Multiset.toFinset_card_eq_card_iff_nodup, Sym.card_coe, ← Set.ncard_coe_finset]
+  refine (congrArg Set.ncard ?_).trans ht
+  ext a
+  simp [hs]
+
+/-- Two unordered `n`-tuples whose points are those of the same set of `n` points are equal. -/
+theorem eq_of_forall_mem_iff {s s' : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s ↔ a ∈ t)
+    (hs' : ∀ a, a ∈ s' ↔ a ∈ t) (ht : t.ncard = n) : s = s' :=
+  Sym.coe_injective <| (Multiset.Nodup.ext (nodup_of_forall_mem_iff hs ht)
+    (nodup_of_forall_mem_iff hs' ht)).2 fun a => by rw [Sym.mem_coe, Sym.mem_coe, hs, hs']
+
 section LinearOrder
 
 variable [LinearOrder α]
@@ -367,5 +418,21 @@ theorem coe_symFinTwoEquiv_symm_apply (d : ℕ) (i : Fin (d + 1)) :
     (((symFinTwoEquiv d).symm i : Sym (Fin 2) d) : Multiset (Fin 2))
       = Multiset.replicate (i : ℕ) 0 + Multiset.replicate (d - (i : ℕ)) 1 := by
   simp [symFinTwoEquiv, Fin.sum_univ_two, Multiset.nsmul_singleton]
+
+/-- Exchanging the letters `0` and `1` of an unordered `d`-tuple with `i` entries `0` gives the one
+with `d - i` entries `0`. -/
+@[simp]
+theorem map_rev_symFinTwoEquiv_symm (d : ℕ) (i : Fin (d + 1)) :
+    ((symFinTwoEquiv d).symm i).map Fin.rev = (symFinTwoEquiv d).symm i.rev := by
+  apply Subtype.ext
+  have h := Nat.sub_sub_self (Nat.lt_succ_iff.1 i.isLt)
+  simp [Multiset.map_replicate, h, add_comm]
+
+/-- Exchanging the letters `0` and `1` of an unordered `d`-tuple reverses the number of its entries
+equal to `0`. -/
+@[simp]
+theorem symFinTwoEquiv_map_rev (d : ℕ) (s : Sym (Fin 2) d) :
+    symFinTwoEquiv d (s.map Fin.rev) = (symFinTwoEquiv d s).rev := by
+  rw [← Equiv.eq_symm_apply, ← map_rev_symFinTwoEquiv_symm, Equiv.symm_apply_apply]
 
 end TauCeti

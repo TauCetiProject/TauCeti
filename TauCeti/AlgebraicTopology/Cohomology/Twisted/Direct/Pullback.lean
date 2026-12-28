@@ -27,6 +27,9 @@ cochain restricting to zero on `A` pulls back to zero along every map with range
 restricts to zero on `A` exactly when its restriction to `B` does so on the trace of `A` in `B`
 (`TauCeti.LocalCoefficientSystem.cochainComplexPullback_f_eq_zero_iff_of_subset`).
 
+Pullback commutes with restricting scalars to `ℤ`
+(`TauCeti.LocalCoefficientSystem.forgetCochains_map_cochainComplexPullback`).
+
 These are cochains valued in `L` itself, not in its dual. In particular, pullback to a covering
 space can be followed by a trivialization of the pulled-back system to compare local cochains
 on the base with cochains on the cover.
@@ -334,5 +337,26 @@ theorem cochainComplexPullback_f_eq_zero_iff_of_subset (h : A ⊆ B) {n : ℕ}
         (by rintro _ ⟨x, rfl⟩; exact x.property) hc, map_zero]
 
 end Subset
+
+section RestrictScalars
+
+/-- Forgetting the `R`-module structure, pullback of cochains with values in `L` is pullback of
+cochains with values in `L` regarded as a local system of abelian groups. -/
+lemma forgetCochains_map_cochainComplexPullback :
+    (forgetCochains R).map (cochainComplexPullback f L) =
+      (forgetCochainsIso L).hom ≫ cochainComplexPullback f (restrictScalarsInt L) ≫
+        cochainComplexCoefficientMap (pullbackRestrictScalarsIntIso f.hom L).hom ≫
+          (forgetCochainsIso ((pullback f.hom).obj L)).inv := by
+  rw [← Category.assoc, ← Category.assoc, Iso.eq_comp_inv]
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    cochainComplexCoefficientMap_eval]
+  rw [cochainComplexEval_forgetCochainsIso_hom_f, pullbackRestrictScalarsIntIso_hom_app_apply]
+  exact (cochainComplexPullback_eval f L n c σ).trans
+    ((cochainComplexEval_forgetCochainsIso_hom_f L n c _).symm.trans
+      (cochainComplexPullback_eval f (restrictScalarsInt L) n _ σ).symm)
+
+end RestrictScalars
 
 end TauCeti.LocalCoefficientSystem

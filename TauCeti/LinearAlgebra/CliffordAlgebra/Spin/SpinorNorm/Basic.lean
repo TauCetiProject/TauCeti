@@ -145,7 +145,7 @@ theorem orthogonalSpinorNorm_eq_one_of_isSquare_apply
     (hsq : ∀ v [Invertible (Q v)], IsSquare (Q v)) :
     orthogonalSpinorNorm Q hQ = 1 := by
   refine QuadraticMap.orthogonalGroup_hom_ext Q hQ fun v _ ↦ ?_
-  rw [orthogonalSpinorNorm_reflectionOrthogonal, MonoidHom.one_apply]
+  rw [orthogonalSpinorNorm_reflectionOrthogonal, one_apply]
   have hsquareUnit : IsSquare (unitOfInvertible (Q v)) := by
     apply Units.isSquare_coe_iff.mp
     simpa only [val_unitOfInvertible] using hsq v

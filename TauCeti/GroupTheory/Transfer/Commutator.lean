@@ -312,4 +312,4 @@ theorem MonoidHom.transfer_commutator_eq_one {G : Type} [Group G] [Group.FG (com
     simp
   ext g
   rw [hϕ, MonoidHom.transfer_comp, MonoidHom.comp_apply,
-    TauCeti.CommutatorTransfer.transfer_of_eq_one, map_one, MonoidHom.one_apply]
+    TauCeti.CommutatorTransfer.transfer_of_eq_one, map_one, one_apply]

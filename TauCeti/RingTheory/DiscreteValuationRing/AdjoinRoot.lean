@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DiscreteValuationRing.Etale
+public import TauCeti.RingTheory.DiscreteValuationRing.Flat
+public import TauCeti.RingTheory.LocalRing.Etale
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Flat
 

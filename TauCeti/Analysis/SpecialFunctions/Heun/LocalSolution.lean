@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
@@ -39,6 +41,10 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
   analytic there.
 * `TauCeti.isHeunSolutionOn_heunLocal`: for `γ ∉ {0, -1, -2, …}` the sum solves Heun's equation
   on that disc minus `0`; `TauCeti.heunLocal_isHeunSolutionOn` collects these facts.
+* `AnalyticAt.heunOperator`, `AnalyticOnNhd.heunOperator`: Heun's operator `TauCeti.heunOperator`
+  applied to an analytic function is analytic.
+* `TauCeti.IsHeunSolutionOn.of_analyticOnNhd`: a function analytic on a preconnected open set that
+  solves Heun's equation on a nonempty open subset solves it on the whole set off `0`, `1`, `a`.
 * `TauCeti.eventuallyEq_mul_heunLocal`, `TauCeti.heunLocal_unique`: for `a ≠ 0` and
   `γ ∉ {0, -1, -2, …}`, a solution on a punctured neighbourhood of `0` that is analytic at `0` is
   `w(0) Hl` near `0`.
@@ -196,69 +202,49 @@ theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ
 
 /-! ### Convergence -/
 
-/-- `(u n + v)/Rₙ → 0`: for `a ≠ 0`, `Rₙ = a(n + 1)(n + γ)` grows like `n²`, and for `a = 0`
-every term is `x / 0 = 0`. -/
-private theorem tendsto_div_heunR (u v : ℂ) :
-    Tendsto (fun n : ℕ ↦ (u * n + v) / heunR a γ n) atTop (𝓝 0) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [heunR]
-  have hw : Tendsto (fun n : ℕ ↦ ((n : ℂ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have h := ((tendsto_const_nhds (x := u)).add ((tendsto_const_nhds (x := v)).mul hw)).mul hw
-    |>.div (((tendsto_const_nhds (x := a)).mul ((tendsto_const_nhds (x := (1 : ℂ))).add hw)).mul
-      ((tendsto_const_nhds (x := (1 : ℂ))).add ((tendsto_const_nhds (x := γ)).mul hw)))
-      (by simp [ha])
-  simp only [mul_zero, add_zero, zero_div] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  simp only [Pi.div_apply, heunR]
-  field_simp
+/-- `Pⱼ / Rⱼ → 1/a` as `j → ∞`; for `a = 0` both sides are `0`. -/
+theorem tendsto_heunP_div_heunR (a α β γ : ℂ) :
+    Tendsto (fun j : ℕ => heunP α β j / heunR a γ j) atTop (𝓝 a⁻¹) := by
+  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds (α - 1) 1 1 (one_ne_zero (α := ℂ))
+  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds (β - 1) γ 1 (one_ne_zero (α := ℂ))
+  have h := (h₁.mul h₂).const_mul a⁻¹
+  simp only [div_one, mul_one] at h
+  refine h.congr fun j => ?_
+  rw [heunP_def, heunR_def, div_mul_div_comm, ← div_eq_inv_mul, div_div]
+  congr 1 <;> ring
 
-/-- For `a ≠ 0`, `Rₙ₊₁ ≠ 0` for all large `n`. -/
-private theorem eventually_heunR_ne_zero (ha : a ≠ 0) :
-    ∀ᶠ n : ℕ in atTop, heunR a γ (n + 1) ≠ 0 := by
-  obtain ⟨N, hN⟩ := exists_nat_gt ‖γ‖
-  filter_upwards [eventually_ge_atTop N] with n hn
-  refine heunR_ne_zero ha fun h ↦ ?_
-  have : ‖γ‖ = (n + 1 : ℝ) := by rw [h, norm_neg, Complex.norm_natCast]; push_cast; ring
-  have : (N : ℝ) ≤ n := by exact_mod_cast hn
-  linarith
+/-- `(Qⱼ + q) / Rⱼ → 1 + 1/a` as `j → ∞`, for `a ≠ 0`. -/
+theorem tendsto_heunQ_add_div_heunR (ha : a ≠ 0) (q α β γ δ : ℂ) :
+    Tendsto (fun j : ℕ => (heunQ a α β γ δ j + q) / heunR a γ j) atTop (𝓝 (1 + a⁻¹)) := by
+  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds 0 1 1 (one_ne_zero (α := ℂ))
+  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds
+    ((γ - 1) * (1 + a) + a * δ + heunEps α β γ δ) γ (1 + a) (one_ne_zero (α := ℂ))
+  have h₃ := tendsto_add_mul_div_add_mul_atTop_nhds q 1 0 (one_ne_zero (α := ℂ))
+  have h₄ := tendsto_add_mul_div_add_mul_atTop_nhds 1 γ 0 (one_ne_zero (α := ℂ))
+  have h := ((h₁.mul h₂).add (h₃.mul h₄)).const_mul a⁻¹
+  have he : a⁻¹ * (1 / 1 * ((1 + a) / 1) + 0 / 1 * (0 / 1)) = 1 + a⁻¹ := by
+    field_simp
+    ring
+  rw [he] at h
+  refine h.congr fun j => ?_
+  rw [heunQ_def, heunR_def, div_mul_div_comm, div_mul_div_comm, ← add_div, ← div_eq_inv_mul,
+    div_div]
+  congr 1 <;> ring
 
 /-- In the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 `Aₙ + Bₙ → 1` for `a ≠ 0`. -/
 private theorem tendsto_heun_ratio_sum (a q α β γ δ : ℂ) (ha : a ≠ 0) :
     Tendsto (fun n : ℕ ↦ (heunQ a α β γ δ (n + 1) + q) / heunR a γ (n + 1) +
       -heunP α β (n + 1) / heunR a γ (n + 1) - 1) atTop (𝓝 0) := by
-  -- The quadratic terms cancel in `Qⱼ + q - Pⱼ - Rⱼ`, leaving `u * j + v`, where
-  -- `u = aδ - 2a - δ + 2` and `v = -aγ - αβ + α + β + q - 1`.
-  have h := (tendsto_div_heunR (a := a) (γ := γ) (a * δ - 2 * a - δ + 2)
-    (-a * γ - α * β + α + β + q - 1)).comp (tendsto_add_atTop_nat 1)
-  refine h.congr' ?_
-  filter_upwards [eventually_heunR_ne_zero (γ := γ) ha] with n hn
-  simp only [Function.comp_apply]
-  rw [eq_comm, ← add_div, div_sub_one hn]
-  unfold heunR heunQ heunP heunEps
-  push_cast
-  ring_nf
+  have h := ((tendsto_heunQ_add_div_heunR ha q α β γ δ).add
+    (tendsto_heunP_div_heunR a α β γ).neg).sub_const 1
+  simpa [Function.comp_def, neg_div] using h.comp (tendsto_add_atTop_nat 1)
 
 /-- In the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`, `Bₙ → -1/a`. -/
 private theorem tendsto_neg_heunP_div_heunR_add_inv (a α β γ : ℂ) :
     Tendsto (fun n : ℕ ↦ -heunP α β (n + 1) / heunR a γ (n + 1) + 1 / a) atTop (𝓝 0) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [heunR]
-  -- Dividing `-Pⱼ + Rⱼ / a` by `Rⱼ` gives `-Pⱼ / Rⱼ + 1 / a`.
-  -- Its numerator is `u * j + v`, where `u = -α - β + γ + 3` and
-  -- `v = -αβ + α + β + γ - 1`; the displayed coefficients use `a / a = 1`.
-  have h := (tendsto_div_heunR (a := a) (γ := γ) ((-a * α - a * β + a * γ + 3 * a) / a)
-    ((-a * α * β + a * α + a * β + a * γ - a) / a)).comp (tendsto_add_atTop_nat 1)
-  refine h.congr' ?_
-  filter_upwards [eventually_heunR_ne_zero (γ := γ) ha] with n hn
-  simp only [Function.comp_apply]
-  rw [eq_comm, div_add_div _ _ hn ha]
-  unfold heunR heunP at *
-  field_simp
-  push_cast
-  ring
+  have h := (tendsto_heunP_div_heunR a α β γ).neg.add_const a⁻¹
+  simpa [Function.comp_def, neg_div] using h.comp (tendsto_add_atTop_nat 1)
 
 /-- The majorant step for the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 in which, for `a ≠ 0`, `Aₙ + Bₙ → 1` and `Bₙ → -1/a`: for every `r > 1 / min 1 ‖a‖` there is
@@ -525,5 +511,39 @@ theorem heunLocal_unique (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n) {w : ℂ 
     (hw1 : w 0 = 1) :
     w =ᶠ[𝓝 0] heunLocal a q α β γ δ := by
   simpa [hw1] using eventuallyEq_mul_heunLocal ha hγ (ball_mem_nhds 0 hr) hw hw0
+
+/-- Heun's operator `D` applied to a function analytic at `z` is analytic at `z`. -/
+theorem _root_.AnalyticAt.heunOperator {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) :
+    AnalyticAt ℂ (TauCeti.heunOperator a α β γ δ f) z := by
+  have h1 := hf.deriv
+  have _ := h1.deriv
+  rw [show TauCeti.heunOperator a α β γ δ f = _ from funext (heunOperator_apply a α β γ δ f)]
+  fun_prop
+
+/-- Heun's operator `D` applied to a function analytic on a neighbourhood of `s` is analytic on a
+neighbourhood of `s`. -/
+theorem _root_.AnalyticOnNhd.heunOperator {f : ℂ → ℂ} {s : Set ℂ} (hf : AnalyticOnNhd ℂ f s) :
+    AnalyticOnNhd ℂ (TauCeti.heunOperator a α β γ δ f) s :=
+  fun z hz ↦ (hf z hz).heunOperator
+
+open Set in
+/-- A function that is analytic on a preconnected open set `U` and solves Heun's equation on a
+nonempty open subset `V ⊆ U` solves it on `U` without the singular points `0`, `1` and `a`. -/
+theorem IsHeunSolutionOn.of_analyticOnNhd {w : ℂ → ℂ} {U V : Set ℂ}
+    (h : IsHeunSolutionOn a q α β γ δ w V) (hU : IsPreconnected U) (hw : AnalyticOnNhd ℂ w U)
+    (hV : IsOpen V) (hVU : V ⊆ U) (hne : V.Nonempty) :
+    IsHeunSolutionOn a q α β γ δ w (U \ {0, 1, a}) := by
+  -- The equation, cleared of denominators, is the vanishing of a function analytic on `U`.
+  set E : ℂ → ℂ := fun z ↦ heunOperator a α β γ δ w z - q * w z
+  have hE : AnalyticOnNhd ℂ E U := hw.heunOperator.sub (analyticOnNhd_const.mul hw)
+  have hfin : ({0, 1, a} : Set ℂ).Finite := toFinite _
+  obtain ⟨z₀, hz₀V, hz₀⟩ := (hfin.countable.dense_compl ℂ).inter_open_nonempty V hV hne
+  have h₀ : E =ᶠ[𝓝 z₀] 0 := by
+    filter_upwards [(hV.sdiff hfin.isClosed).mem_nhds ⟨hz₀V, hz₀⟩] with z hz
+    exact sub_eq_zero.mpr
+      (((isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mp (h.mono sdiff_subset)).2 z hz)
+  have hE0 := hE.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU (hVU hz₀V) h₀
+  exact (isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mpr
+    ⟨hw.differentiableOn.mono sdiff_subset, fun z hz ↦ sub_eq_zero.mp (hE0 hz.1)⟩
 
 end TauCeti

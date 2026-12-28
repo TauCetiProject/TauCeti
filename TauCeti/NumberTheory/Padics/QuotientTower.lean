@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.Topology.Algebra.Group.Profinite.QuotientTower
+import Mathlib.NumberTheory.Padics.ProperSpace
 
 /-!
 # The congruence towers of `ℤ_pˣ` and `ℤ_p`
@@ -23,6 +24,9 @@ towers of finite quotients (`TauCeti.FiniteQuotientTower`).
   transition maps the reductions `ZMod.castHom`.
 
 Both towers include `p = 2` and the trivial level `n = 0`.
+
+Every locally constant function on `ℤ_p` factors through one of the truncations
+(`IsLocallyConstant.exists_comp_toZModPow_eq`).
 
 ## References
 
@@ -126,3 +130,19 @@ theorem mem_ker_padicTower {n : ℕ} {x : Multiplicative ℤ_[p]} :
 end FiniteQuotientTower
 
 end TauCeti
+
+namespace IsLocallyConstant
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*}
+
+/-- **Descent of locally constant functions on `ℤ_p`.** Every locally constant function on `ℤ_p`,
+with values in any type, factors through truncation modulo `p ^ n` for some `n`. -/
+theorem exists_comp_toZModPow_eq {f : ℤ_[p] → A} (hf : IsLocallyConstant f) :
+    ∃ n, ∃ g : ZMod (p ^ n) → A, g ∘ PadicInt.toZModPow n = f := by
+  obtain ⟨n, g, hg⟩ := (TauCeti.FiniteQuotientTower.padicTower p).exists_comp_q_eq
+    (hf.comp_continuous continuous_toAdd)
+  refine ⟨n, g ∘ Multiplicative.ofAdd, funext fun x ↦ ?_⟩
+  simpa only [Function.comp_apply, TauCeti.FiniteQuotientTower.padicTower_q_ofAdd,
+    toAdd_ofAdd] using congrFun hg (Multiplicative.ofAdd x)
+
+end IsLocallyConstant

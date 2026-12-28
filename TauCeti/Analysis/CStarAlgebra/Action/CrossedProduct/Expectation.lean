@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Fourier
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!
@@ -54,10 +55,10 @@ theorem inner_fourierCoeff_one_star_mul_self (x : regularAlgebra α ρ Measure.c
         (indicatorConstLp 2 (measurableSet_singleton s) (by simp) v)‖ ^ 2 : ℂ) := by
   have h := inner_single_fourierCoeff α ρ hρ (star x * x) s s v v
   simp only [mul_inv_cancel] at h
-  rw [← h]
-  simp only [MulMemClass.coe_mul, StarMemClass.coe_star,
-    ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K,
+  rw [← h, ← NonUnitalStarSubalgebraClass.coe_subtype,
+    TauCeti.inner_star_mul_right
+      (NonUnitalStarSubalgebraClass.subtype (regularAlgebra α ρ Measure.count)) _ _ x x,
+    inner_self_eq_norm_sq_to_K, NonUnitalStarSubalgebraClass.coe_subtype,
     RCLike.ofReal_eq_complex_ofReal]
 
 /-- The identity coefficient detects vanishing of `x* x`. This is faithfulness in the

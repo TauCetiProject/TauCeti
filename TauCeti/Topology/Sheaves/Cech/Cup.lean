@@ -14,7 +14,8 @@ public import TauCeti.Topology.Sheaves.LocallyConstant.Algebra
 
 Let `f : X ⟶ Y` be a continuous map, `P` a presheaf of `R`-algebras on `Y`, `Q` a presheaf of
 `R`-algebras on `X` and `α : P ⟶ f_* Q` a morphism of presheaves of algebras. For a family `U` of
-opens of `Y`, the pullback map of Čech complexes `TopCat.Hom.cechComplexPullback f U α` sends the
+opens of `Y`, the pullback map of Čech complexes `Functor.cechComplexPullbackAlong (Opens.map f)
+U` sends the
 Čech complex of the presheaf of modules underlying `P` for `U` to that of `Q` for the inverse-image
 family `f⁻¹(U)`. This file proves that it preserves the cup product of Čech cochains
 (`TauCeti.CategoryTheory.cechCup`) and the unit cochain:
@@ -27,7 +28,7 @@ both steps are multiplicative (`TauCeti.CategoryTheory.cechComplexFunctor_map_ce
 `TauCeti.CategoryTheory.cechComplexCompIso_inv_cechCup`).
 
 These identities pass to cohomology. On the Čech cohomology of a fixed cover they hold for the
-classes (`TopCat.Hom.homologyMap_cechComplexPullback_cechCupHomology`). The Čech cohomology
+classes (`TopCat.Hom.homologyMap_cechComplexPullbackAlong_cechCupHomology`). The Čech cohomology
 `TauCeti.Topology.cechCohomology` of a topological space is the colimit over point-neighborhood
 covers, and its cup product is `TauCeti.CategoryTheory.cechCohomologyCup` for that system; the map
 from the cohomology of any small open cover is multiplicative and unital
@@ -50,8 +51,11 @@ topological space `X` (`TauCeti.Topology.cechCohomologyCup_locallyConstantAlgCat
 
 ## Main results
 
-* `TopCat.Hom.cechComplexPullback_cechCup`: pullback preserves cup products of Čech cochains.
-* `TopCat.Hom.cechComplexPullback_cechOne`: pullback preserves the unit cochain.
+* `TopCat.Hom.cechComplexPullbackAlong_cechCup`: pullback preserves cup products of Čech cochains.
+* `TopCat.Hom.cechComplexPullbackAlong_cechOne`: pullback preserves the unit cochain.
+* `TopCat.Hom.cechFace_cechComplexPullbackAlong_comp_cechComplexMap`: the restrictions of a
+  pulled-back and refined cochain with constant coefficients are those of the cochain, composed
+  with `f`.
 * `TopCat.Hom.cechCohomologyPullback_cechCohomologyCup`,
   `TopCat.Hom.cechCohomologyPullback_cechCohomologyOne`: pullback on Čech cohomology preserves cup
   products and the unit class.
@@ -84,17 +88,21 @@ variable {X Y : TopCat.{u}} (f : X ⟶ Y) {ι : Type u} (U : ι → Opens Y) {R 
 /-- **Pullback preserves cup products.** For a continuous map `f : X ⟶ Y` and a morphism
 `α : P ⟶ f_* Q` of presheaves of algebras, the pullback of Čech cochains from `U` to the
 inverse-image family satisfies `f^* (a ⌣ b) = f^* a ⌣ f^* b`. -/
-theorem cechComplexPullback_cechCup {p q n : ℕ} (h : p + q = n) (a : (cechAlgebraComplex U P).X p)
+theorem cechComplexPullbackAlong_cechCup {p q n : ℕ} (h : p + q = n)
+    (a : (cechAlgebraComplex U P).X p)
     (b : (cechAlgebraComplex U P).X q) :
-    ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+      (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f n).hom
         (cechCup p q n h a b) =
       cechCup p q n h
-        ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f p |>.hom a)
-        ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f q |>.hom b) := by
-  simp only [cechComplexPullback_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+  simp only [Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply]
   rw [cechComplexFunctor_map_cechCup, cechComplexCompIso_inv_cechCup]
 
@@ -102,12 +110,13 @@ theorem cechComplexPullback_cechCup {p q n : ℕ} (h : p + q = n) (a : (cechAlge
 `α : P ⟶ f_* Q` of presheaves of algebras, the pullback of Čech cochains sends the unit cochain
 to the unit cochain. -/
 @[simp]
-theorem cechComplexPullback_cechOne :
-    ((cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+theorem cechComplexPullbackAlong_cechOne :
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+      (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f 0).hom
         (cechOne U P) =
       cechOne (fun i ↦ (Opens.map f).obj (U i)) Q := by
-  simp only [cechComplexPullback_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+  simp only [Functor.cechComplexPullbackAlong_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply]
   rw [cechComplexFunctor_map_cechOne]
   -- `f_* Q` is `(Opens.map f).op ⋙ Q` by definition
@@ -118,50 +127,97 @@ theorem cechComplexPullback_cechOne :
 example {R : Type u} [CommRing R] {p q n : ℕ} (h : p + q = n)
     (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X p)
     (b : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X q) :
-    ((cechComplexPullback
-        (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+    ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+      forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
         (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
           (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f n).hom (cechCup p q n h a b) =
       cechCup p q n h
-        ((cechComplexPullback
-          (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
             (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f p |>.hom a)
-        ((cechComplexPullback
-          (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U (locallyConstantAlgCatPresheaf X R ⋙
+          forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
             (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).f q |>.hom b) :=
-  cechComplexPullback_cechCup f U _ h a b
+  cechComplexPullbackAlong_cechCup f U _ h a b
+
+/-- **Restrictions of pulled-back cochains with constant coefficients.** Let `f : X ⟶ Y` be
+continuous, `U` a family of opens of `Y`, and `φ` a refinement of the inverse-image family
+`f⁻¹ U` by a family `W` of opens of `X`. Pull a Čech cochain `a` with coefficients in the locally
+constant functions back along `f` and refine it along `φ`. Its restriction along `σ` at a tuple
+`k` is the factor of `a` at the tuple `φ.f ∘ k ∘ σ`, composed with any continuous map `g` that
+agrees with `f` on the intersection of the `W (k j)`. -/
+theorem cechFace_cechComplexPullbackAlong_comp_cechComplexMap (R : Type u) [CommRing R]
+    {ν : Type u} {U : ι → Opens Y} {W : ν → Opens X}
+    (φ : FormalCoproduct.mk ν W ⟶ FormalCoproduct.mk ι fun i ↦ (Opens.map f).obj (U i))
+    {m l : ℕ} (k : Fin (l + 1) → ν) (σ : Fin (m + 1) → Fin (l + 1))
+    (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).X m)
+    (g : C(↥(∏ᶜ fun j ↦ W (k j) : Opens X), ↥(∏ᶜ fun j ↦ U (φ.f (k (σ j))) : Opens Y)))
+    (hg : ∀ z, (g z : Y) = f z) :
+    cechFace k σ (((Functor.cechComplexPullbackAlong (Opens.map f) U
+      (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+      (isIso_piComparison_opens_map f U) (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+        (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) ≫ cechComplexMap _ φ).f m).hom a) =
+      (cechComponent (fun j ↦ φ.f (k (σ j))) a).comap g := by
+  -- the factor at `k ∘ σ` of the pulled-back and refined cochain, by the factor equation
+  have e := ConcreteCategory.congr_hom (cechComplexPullbackAlong_comp_cechComplexMap_f_π f U
+    (P := locallyConstantAlgCatPresheaf Y R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Q := locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+    (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+      (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) φ m (k ∘ σ)) a
+  rw [cechFace_apply, cechComponent_apply, cechComponent_apply]
+  refine LocallyConstant.ext fun z ↦ ?_
+  -- evaluate the restriction along `σ`, then the three maps of the factor equation, at `z`
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply _ _) z).trans ?_
+  refine (LocallyConstant.congr_fun e _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (Limits.Pi.map fun j ↦ φ.φ (k (σ j))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun (locallyConstantAlgCatPresheaf_map_apply (R := R)
+    (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (k (σ j))))).op _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine (LocallyConstant.congr_fun
+    (Hom.locallyConstantAlgCatComap_app_apply (f := f) (R := R) _ _) _).trans ?_
+  refine (LocallyConstant.coe_comap_apply _ _ _).trans ?_
+  refine Eq.trans ?_ (LocallyConstant.coe_comap_apply _ _ _).symm
+  -- both points of the intersection of the `U (φ.f (k (σ j)))` lie over `f z`
+  refine congrArg (LocallyConstant.toFun _) (Subtype.ext ?_)
+  exact (hg z).symm
 
 /-- **Pullback preserves cup products on the cohomology of a cover.** For a continuous map
 `f : X ⟶ Y` and a morphism `α : P ⟶ f_* Q` of presheaves of algebras, the map on Čech cohomology
 induced by the pullback of Čech cochains from `U` to the inverse-image family preserves the cup
 product. -/
 @[simp]
-theorem homologyMap_cechComplexPullback_cechCupHomology {p q n : ℕ} (h : p + q = n)
+theorem homologyMap_cechComplexPullbackAlong_cechCupHomology {p q n : ℕ} (h : p + q = n)
     (a : (cechAlgebraComplex U P).homology p) (b : (cechAlgebraComplex U P).homology q) :
     (HomologicalComplex.homologyMap
-        (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) n).hom
         (cechCupHomology U P p q n h a b) =
       cechCupHomology (fun i ↦ (Opens.map f).obj (U i)) Q p q n h
         ((HomologicalComplex.homologyMap
-          (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+          (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+            (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
             (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) p).hom a)
         ((HomologicalComplex.homologyMap
-          (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+          (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+            (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
             (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) q).hom b) :=
-  homologyMap_cechCupHomology _ (fun _ _ _ h a b ↦ cechComplexPullback_cechCup f U α h a b) h a b
+  homologyMap_cechCupHomology _ (fun _ _ _ h ↦ cechComplexPullbackAlong_cechCup f U α h) h a b
 
 /-- Pullback preserves the unit class of the cohomology of a cover. -/
 @[simp]
-theorem homologyMap_cechComplexPullback_cechOneHomology :
+theorem homologyMap_cechComplexPullbackAlong_cechOneHomology :
     (HomologicalComplex.homologyMap
-        (cechComplexPullback (Q := Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) f U
+        (Functor.cechComplexPullbackAlong (Opens.map f) U (Q ⋙ forget₂ (AlgCat.{u} R)
+          (ModuleCat.{u} R)) (fun _ _ ↦ inferInstance)
           (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) 0).hom
         (cechOneHomology U P) =
       cechOneHomology (fun i ↦ (Opens.map f).obj (U i)) Q :=
-  homologyMap_cechOneHomology _ (cechComplexPullback_cechOne f U α)
+  homologyMap_cechOneHomology _ (cechComplexPullbackAlong_cechOne f U α)
 
 end TopCat.Hom
 
@@ -252,7 +308,7 @@ theorem cechCohomologyPullback_cechCohomologyCup {p q n : ℕ} (h : p + q = n)
     cechCohomologyCup_ι, cechCohomologyPullback_cechCohomologyι_app_apply,
     cechCohomologyPullback_cechCohomologyι_app_apply,
     cechCohomologyPullback_cechCohomologyι_app_apply,
-    homologyMap_cechComplexPullback_cechCupHomology]
+    homologyMap_cechComplexPullbackAlong_cechCupHomology]
   exact TauCeti.Topology.toCechCohomology_app_cechCupHomology _ _ h _ _
 
 /-- **Pullback on Čech cohomology preserves the unit class.** -/
@@ -264,7 +320,7 @@ theorem cechCohomologyPullback_cechCohomologyOne :
       cechCohomologyOne PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) Q := by
   rw [← cechCohomologyι_app_cechOneHomology _ _ P default,
     cechCohomologyPullback_cechCohomologyι_app_apply,
-    homologyMap_cechComplexPullback_cechOneHomology]
+    homologyMap_cechComplexPullbackAlong_cechOneHomology]
   exact TauCeti.Topology.toCechCohomology_app_cechOneHomology _ _
 
 end TopCat.Hom

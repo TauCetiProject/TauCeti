@@ -59,7 +59,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_associatedBilinForm_apply` and
   `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`; unit scalars preserve it
   (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
-  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
+  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`). Complex-linear
+  isometries preserve it (`LinearIsometryEquiv.isSymplectomorphism_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
   `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces;
   `TauCeti.isLagrangian_imInnerSymplecticForm_span_iff` tests the span of a frame of as many
@@ -69,8 +70,12 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   standard symplectic form and complex structure of `ℝⁿ × ℝⁿ` to those of `ℂⁿ`; with
   `TauCeti.real_inner_complexEuclideanEquivRealProd_symm`, it carries the standard compatible
   triple.
+* `TauCeti.isSymplectomorphism_sumEquivProd_symm`: joining the coordinates of `ℂ^ι` and `ℂ^κ` into
+  those of `ℂ^{ι ⊕ κ}` carries the direct sum of the forms `Im ⟪·, ·⟫_ℂ` to `Im ⟪·, ·⟫_ℂ`.
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff_map`: Lagrangian subspaces of `ℂⁿ` in real
   coordinates.
+* `TauCeti.imInnerSymplecticForm_piLpCongrRight_conjLIE`: complex conjugation of `ℂⁿ` negates
+  `Im ⟪·, ·⟫_ℂ`.
 
 ## References
 
@@ -147,6 +152,15 @@ theorem imInnerSymplecticForm_circle_smul (g : Circle) (u w : E) :
     imInnerSymplecticForm E (g • u) (g • w) = imInnerSymplecticForm E u w := by
   -- `⟪g u, g w⟫ = conj g g ⟪u, w⟫ = |g|² ⟪u, w⟫`.
   simp [Circle.smul_def, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.mul_conj]
+
+/-- **Complex-linear isometries are symplectic.** A complex-linear isometric isomorphism of complex
+inner product spaces preserves the inner product, so it is a linear symplectomorphism of the forms
+`Im ⟪·, ·⟫_ℂ`. -/
+theorem _root_.LinearIsometryEquiv.isSymplectomorphism_imInnerSymplecticForm {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] (e : E ≃ₗᵢ[ℂ] F) :
+    SymplecticForm.IsSymplectomorphism (imInnerSymplecticForm E) (imInnerSymplecticForm F)
+      (e.toLinearEquiv.restrictScalars ℝ) :=
+  SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ by simp
 
 /-- The symplectic complement of a real subspace `W` for `Im ⟪·, ·⟫_ℂ` is the real orthogonal
 complement of `i W`. -/
@@ -251,6 +265,31 @@ theorem imInnerSymplecticForm_euclideanSpace_apply (v w : EuclideanSpace ℂ ι)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Complex.mul_im]
   ring
+
+/-- **Complex conjugation of `ℂⁿ` is anti-symplectic.** The coordinatewise conjugation
+`z ↦ conj z` conjugates the inner product, so it negates the symplectic form `Im ⟪·, ·⟫_ℂ`. -/
+theorem imInnerSymplecticForm_piLpCongrRight_conjLIE (v w : EuclideanSpace ℂ ι) :
+    imInnerSymplecticForm (EuclideanSpace ℂ ι)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) v)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) w) =
+      -imInnerSymplecticForm (EuclideanSpace ℂ ι) v w := by
+  simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Complex.mul_im]
+  ring
+
+/-- **Joining the coordinates of `ℂ^ι` and `ℂ^κ`.** The inverse of the identification
+`EuclideanSpace.sumEquivProd` of `ℂ^{ι ⊕ κ}` with `ℂ^ι × ℂ^κ` carries the direct sum of the forms
+`Im ⟪·, ·⟫_ℂ` of the two factors to `Im ⟪·, ·⟫_ℂ`. -/
+theorem isSymplectomorphism_sumEquivProd_symm {κ : Type*} [Fintype κ] :
+    SymplecticForm.IsSymplectomorphism
+      ((imInnerSymplecticForm (EuclideanSpace ℂ ι)).prod
+        (imInnerSymplecticForm (EuclideanSpace ℂ κ)))
+      (imInnerSymplecticForm (EuclideanSpace ℂ (ι ⊕ κ)))
+      (EuclideanSpace.sumEquivProd.symm.toLinearEquiv.restrictScalars ℝ) := by
+  refine SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ ?_
+  simp [imInnerSymplecticForm_apply, PiLp.inner_apply, Fintype.sum_sum_type, Complex.im_sum]
 
 /-- **Lagrangian subspaces of `ℂⁿ` in real coordinates.** A real subspace of `ℂⁿ` is Lagrangian for
 `Im ⟪·, ·⟫_ℂ` exactly when the subspace of `ℝⁿ × ℝⁿ` formed by the real and imaginary parts of its

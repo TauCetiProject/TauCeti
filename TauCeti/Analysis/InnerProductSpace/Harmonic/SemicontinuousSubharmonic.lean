@@ -110,6 +110,8 @@ constant.
   component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
 * `TauCeti.ESubharmonicOn.isSuperharmonicOn_sub`: under the same condition, `f - u` is
   superharmonic for every harmonic function `f`.
+* `TauCeti.ESubharmonicOn.eqOn_sub_of_ae_eq`: if `u = f - p` almost everywhere on an open set,
+  with `f` harmonic and `p` superharmonic, then `u = f - p` everywhere there.
 * `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
   strong and weak maximum principles.
 * `TauCeti.ESubharmonicOn.erealIntegral_toSphere_le_erealIntegral_toSphere` and
@@ -574,6 +576,45 @@ theorem ESubharmonicOn.isSuperharmonicOn_sub {f : E → ℝ} (hu : ESubharmonicO
     IsSuperharmonicOn (fun x ↦ (f x : EReal) - u x) U :=
   (hf.isSuperharmonicOn.add (hu.isSuperharmonicOn_neg hfin) hU).congr fun _ _ ↦
     (sub_eq_add_neg _ _).symm
+
+/-- **Harmonic minus superharmonic, almost everywhere and everywhere.** Let `u` be subharmonic on
+an open set `U`, `f` harmonic near every point of `U` and `p` superharmonic on `U`. If
+`u = f - p` almost everywhere on `U`, then `u = f - p` at every point of `U`, including the points
+where `u = ⊥` and `p = ⊤`. Both `f - u` and `p` are superharmonic, and superharmonic functions
+equal almost everywhere are equal (`TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`). This is how a
+Riesz decomposition of `u` proved almost everywhere holds at every point. -/
+theorem ESubharmonicOn.eqOn_sub_of_ae_eq {f : E → ℝ} {p : E → EReal} (hu : ESubharmonicOn u U)
+    (hU : IsOpen U) (hf : HarmonicOnNhd f U) (hp : IsSuperharmonicOn p U)
+    (hae : ∀ᵐ x, x ∈ U → u x = f x - p x) : EqOn u (fun x ↦ (f x : EReal) - p x) U := by
+  -- For `a` real and `b ≠ ⊤`, `a - (a - b) = b`, also when `b = ⊥`.
+  have hsub (a : ℝ) {b : EReal} (hb : b ≠ ⊤) : (a : EReal) - ((a : EReal) - b) = b := by
+    induction b using EReal.rec with
+    | bot => simp
+    | coe t => norm_cast; ring
+    | top => exact absurd rfl hb
+  -- Almost everywhere on `U`, `p` is finite.
+  have hae' : ∀ᵐ x ∂volume.restrict U, x ∈ U ∧ u x = f x - p x ∧ p x ≠ ⊤ :=
+    (ae_restrict_mem hU.measurableSet).and
+      (((ae_restrict_iff' hU.measurableSet).2 hae).and (hp.ae_ne_top hU))
+  -- So `u` is finite somewhere on each connected component of `U`, an open nonempty set.
+  have hfin (x : E) (hx : x ∈ U) : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥ := by
+    have hC : IsOpen (connectedComponentIn U x) := hU.connectedComponentIn
+    have : (ae (volume.restrict (connectedComponentIn U x))).NeBot :=
+      ae_restrict_neBot.2 (hC.measure_ne_zero volume ⟨x, mem_connectedComponentIn hx⟩)
+    obtain ⟨y, hy, -, hyu, hyp⟩ := ((ae_restrict_mem hC.measurableSet).and
+      (ae_restrict_of_ae_restrict_of_subset (connectedComponentIn_subset U x) hae')).exists
+    refine ⟨y, hy, ?_⟩
+    rw [hyu]
+    generalize p y = b at hyp
+    induction b using EReal.rec with
+    | bot => simp
+    | coe t => exact_mod_cast EReal.coe_ne_bot (f y - t)
+    | top => exact absurd rfl hyp
+  have heq := (hu.isSuperharmonicOn_sub hf hU hfin).eqOn_of_ae_eq hp hU
+    (hae'.mono fun x ⟨_, hxu, hxp⟩ ↦ by dsimp only; rw [hxu]; exact hsub _ hxp)
+  intro x hx
+  dsimp only
+  rw [← heq hx, hsub _ (hu.ne_top x hx)]
 
 /-- **Strong maximum principle.** A subharmonic function attaining its maximum on a preconnected
 open set is constant there. -/

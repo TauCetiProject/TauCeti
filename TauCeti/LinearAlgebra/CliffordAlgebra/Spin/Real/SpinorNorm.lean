@@ -107,7 +107,7 @@ theorem spinorNorm_eq_one_of_posDef (Q : QuadraticForm ℝ V) (hQ : Q.PosDef) :
     spinorNorm Q hQ.anisotropic.nondegenerate = 1 := by
   refine MonoidHom.ext fun g ↦ ?_
   rw [spinorNorm_apply, orthogonalSpinorNorm_eq_one_of_posDef Q hQ]
-  simp only [MonoidHom.one_apply]
+  simp only [one_apply]
 
 /-- For a negative definite real quadratic form the spinor norm on `O(Q)` is the square class of
 the determinant, which is trivial on the isometries of determinant one. -/
@@ -134,7 +134,7 @@ theorem spinorNorm_eq_one_of_negDef (Q : QuadraticForm ℝ V) (hneg : (-Q).PosDe
   rw [spinorNorm_apply, orthogonalSpinorNorm_eq_orthogonalDetSquareClass_of_negDef Q hneg,
     QuadraticMap.orthogonalDetSquareClass_apply, coe_specialOrthogonalToOrthogonal,
     QuadraticMap.det_coe_specialOrthogonalGroup, map_one]
-  simp only [MonoidHom.one_apply]
+  simp only [one_apply]
 
 /-- The Spin action of a finite-dimensional negative-definite real quadratic space is onto its
 special orthogonal group. -/

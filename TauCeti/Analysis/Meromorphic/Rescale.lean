@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Pullback
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.LaurentSeries.Valuation.Basic
 public import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -17,6 +20,8 @@ public import TauCeti.Topology.ContinuousOn.PuncturedNhds
 Pullback by `z ↦ q z` acts on the field of meromorphic germs for each unit `q`.
 Laurent expansion intertwines this action with formal rescaling, including on germs
 with a pole. Thus the fixed germs for a unit of infinite order are precisely the scalars.
+The powers of `q` define a `Multiplicative ℤ` action on germs via `rescaleAction`.
+The order of a germ defines a real additive valuation `orderValuation` invariant under this action.
 
 For the complex coefficient fields see Ramis, Sauloy and Zhang,
 *Local analytic classification of q-difference equations*, §2.1.1.
@@ -96,11 +101,50 @@ theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
     taylorSeries_mul analyticAt_const hhq, taylorSeries_comp_mul_left hc]
   simp [-single_zero_mul_eq_smul, ← mul_assoc, single_mul_single]
 
+/-- Entrywise Laurent expansion at zero intertwines analytic and formal rescaling of matrices. -/
+theorem map_laurentSeries_map_rescale {m n : Type*}
+    (q : 𝕜ˣ) (M : Matrix m n (meromorphicGerms 𝕜 0)) :
+    (M.map (rescale q)).map (laurentSeries 0) =
+      (M.map (laurentSeries 0)).map (LaurentSeries.rescale q) :=
+  Matrix.map_comm M (laurentSeries_rescale q)
+
 /-- Rescaling preserves the meromorphic order, including for the zero germ. -/
 @[simp]
 theorem order_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) : order (rescale q φ) = order φ := by
   rw [← orderTop_laurentSeries, laurentSeries_rescale, LaurentSeries.orderTop_rescale,
     orderTop_laurentSeries]
+
+section
+
+variable (q : 𝕜ˣ) (b : ℤ)
+
+/-- Dilation of germs restricted to a fixed order bound. -/
+def rescaleOrderGE : Module.End 𝕜 (orderGE (0 : 𝕜) b) :=
+  (rescale q).toLinearMap.restrict fun x hx ↦ by
+    simpa only [AlgEquiv.toLinearMap_apply, mem_orderGE, order_rescale] using hx
+
+@[simp]
+theorem rescaleOrderGE_apply (x : orderGE (0 : 𝕜) b) :
+    (rescaleOrderGE q b x).val = rescale q x.val := by rfl
+
+@[simp]
+theorem rescaleOrderGE_one : rescaleOrderGE (1 : 𝕜ˣ) b = 1 := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [rescaleOrderGE_apply, map_one]
+  rfl
+
+theorem rescaleOrderGE_mul (r : 𝕜ˣ) :
+    rescaleOrderGE (q * r) b = rescaleOrderGE q b * rescaleOrderGE r b := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [mul_apply_eq_comp, rescaleOrderGE_apply, rescaleOrderGE_apply,
+    rescaleOrderGE_apply, map_mul]
+  rfl
+
+end
 
 /-- An infinite-order rescaling fixes exactly the constant meromorphic germs at zero. -/
 theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
@@ -114,5 +158,82 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
       rwa [AlgHom.commutes, _root_.LaurentSeries.algebraMap_apply])⟩
   · rintro ⟨c, rfl⟩
     exact (rescale q).commutes c
+
+/-- Rescaling preserves the principal part precisely when it fixes each exponent
+in the negative support. -/
+theorem order_rescale_sub_nonneg_iff (q : 𝕜ˣ) (F : meromorphicGerms 𝕜 0) :
+    0 ≤ order (rescale q F - F) ↔
+      ∀ n : ℤ, n < 0 → (laurentSeries 0 F).coeff n ≠ 0 → q ^ n = 1 := by
+  rw [← orderTop_laurentSeries, map_sub, laurentSeries_rescale, HahnSeries.le_orderTop_iff_forall]
+  refine forall_congr' fun n ↦ ?_
+  rw [HahnSeries.coeff_sub, LaurentSeries.coeff_rescale, ← sub_one_mul,
+    mul_eq_zero, sub_eq_zero, Units.val_eq_one]
+  simp only [WithTop.coe_lt_zero, Ne, imp_iff_or_not, not_not, or_comm]
+
+/-- At infinite order the additive difference detects every pole. -/
+theorem order_rescale_sub_nonneg_iff_of_not_isOfFinOrder {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
+    (F : meromorphicGerms 𝕜 0) : 0 ≤ order (rescale q F - F) ↔ 0 ≤ order F := by
+  rw [order_rescale_sub_nonneg_iff, ← orderTop_laurentSeries, HahnSeries.le_orderTop_iff_forall]
+  simp only [WithTop.coe_lt_zero]
+  exact ⟨fun h n hn ↦ by
+    by_contra hne
+    exact hq (isOfFinOrder_iff_zpow_eq_one.mpr ⟨n, hn.ne, h n hn hne⟩),
+    fun h n hn hne ↦ (hne (h n hn)).elim⟩
+
+/-- A rescaling eigenvector has zero Laurent coefficients outside its eigencharacter. -/
+theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜} {k : ℤ}
+    (h : rescale p g = u • g) (hne : ↑(p ^ k) ≠ u) :
+    (laurentSeries (0 : 𝕜) g).coeff k = 0 := by
+  apply LaurentSeries.coeff_eq_zero_of_rescale_eq_smul (p := p) (u := u)
+  · rw [← laurentSeries_rescale, h]
+    ext n
+    rw [coeff_laurentSeries_smul, HahnSeries.coeff_smul, smul_eq_mul]
+  · exact hne
+
+local notation "K" => meromorphicGerms 𝕜 0
+
+/-- Dilation of germs by powers of a unit. The generator acts definitionally by
+`rescale q`, so a module for that endomorphism needs no change of scalars. -/
+@[expose, instance_reducible]
+def rescaleAction (q : 𝕜ˣ) : MulSemiringAction (Multiplicative ℤ) K :=
+  let χ := (zpowersHom 𝕜ˣ q).copy
+    (fun a ↦ if a = Multiplicative.ofAdd 1 then q else q ^ a.toAdd) (by
+      funext a
+      by_cases ha : a = Multiplicative.ofAdd 1 <;> simp [ha])
+  MulSemiringAction.compHom K (rescale.comp χ)
+
+@[simp] theorem rescaleAction_smul (q : 𝕜ˣ) (a : Multiplicative ℤ) (f : K) :
+    letI := rescaleAction q
+    a • f = rescale (q ^ a.toAdd) f := by
+  let _ := rescaleAction q
+  -- Unfold compHom and the copied power map, whose value at the generator is
+  -- definitionally q. This exposes the conditional hidden by the local action.
+  change rescale (if a = Multiplicative.ofAdd 1 then q else q ^ a.toAdd) f = _
+  by_cases ha : a = Multiplicative.ofAdd 1 <;> simp [ha]
+
+/-- Order of a germ, viewed as a real additive valuation invariant under dilation. -/
+def orderValuation (q : 𝕜ˣ) :
+    letI := rescaleAction q
+    ShiftInvariantValuation K := by
+  letI := rescaleAction q
+  refine ⟨(LaurentSeries.realAddVal 𝕜).comap (laurentSeries 0).toRingHom, ?_⟩
+  intro a z
+  rw [rescaleAction_smul, AddValuation.comap_apply, AddValuation.comap_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [LaurentSeries.realAddVal_apply, LaurentSeries.realAddVal_apply,
+    orderTop_laurentSeries, orderTop_laurentSeries, order_rescale]
+
+@[simp] theorem orderValuation_apply (q : 𝕜ˣ) (z : K) :
+    (orderValuation q).val z = (order z).map (fun k : ℤ ↦ (k : ℝ)) := by
+  simp only [orderValuation, AddValuation.comap_apply, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom]
+  rw [LaurentSeries.realAddVal_apply, orderTop_laurentSeries]
+
+/-- The nonnegative part of the shift-invariant valuation consists of germs of
+nonnegative order, including the zero germ. -/
+theorem orderValuation_nonneg_iff (q : 𝕜ˣ) (z : K) :
+    0 ≤ (orderValuation q).val z ↔ 0 ≤ order z := by
+  rw [orderValuation_apply]
+  cases order z <;> simp
 
 end TauCeti.meromorphicGerms

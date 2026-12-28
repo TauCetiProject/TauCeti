@@ -7,10 +7,14 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
+public import TauCeti.Algebra.Homology.DG.Algebra.Connected
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Adjoin
 
 /-!
-# DG augmentations of free graded-commutative algebras
+# Connectedness and DG augmentations of free graded-commutative algebras
+
+With positive-degree generators, the only degree-zero cochains are scalars, so the DG algebra
+is cohomologically connected (Morgan, *The algebraic topology of smooth algebraic varieties*, §5).
 
 The existing algebra augmentation becomes a DG augmentation whenever the free graded algebra
 has a differential. Positive generator degrees identify its augmentation ideal with the positive
@@ -20,6 +24,20 @@ part; positivity is not needed to construct the augmentation itself.
 public section
 
 namespace TauCeti.IsFreeGradedCommutative
+
+section Connectedness
+
+variable {R A ι : Type*} [CommRing R] [Ring A] [Algebra R A] [LinearOrder ι]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {x : ι → A} {deg : ι → ℕ}
+
+/-- A DG algebra free graded-commutative on generators of strictly positive degrees is
+cohomologically connected. No triangularity condition on the differential is needed. -/
+theorem isCohomologicallyConnected (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hdeg : ∀ i, 0 < deg i) (h : IsDGAlgebra 𝒜 d) : h.IsCohomologicallyConnected :=
+  h.isCohomologicallyConnected_of_bijective_algebraMap
+    ((hx.eq_bot_of_neg (by decide)).trans_le bot_le) (hx.bijective_algebraMap_zero_of_pos hdeg)
+
+end Connectedness
 
 variable {K A ι : Type*} [CommRing K] [Invertible (2 : K)] [Ring A] [Algebra K A]
   [LinearOrder ι] {𝒜 : ℤ → Submodule K A} [GradedAlgebra 𝒜]

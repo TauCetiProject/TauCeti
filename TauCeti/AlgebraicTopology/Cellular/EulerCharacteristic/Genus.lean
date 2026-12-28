@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.RealProjective
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Torus
@@ -51,6 +52,9 @@ connected homologically oriented surface has `χ(M) = 2 - 2 · genus M`
 * `TauCeti.RiemannSurface.two_mul_genus_eq_sub_emod`: for `χ ≤ 2`, the identity with its
   parity correction, `2g = 2 - χ - χ % 2`.
 * `ContinuousMap.HomotopyEquiv.genus_eq`: the genus is a homotopy invariant.
+* `ContinuousMap.HomotopyEquiv.genus_eq_zero`: a space homotopy equivalent to the `2`-sphere has
+  genus `0`.
+* `TauCeti.RiemannSurface.genus_sphere`: the unit sphere of `ℝ³` has genus `0`.
 * `TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`: on a closed connected homologically
   oriented surface, `genus` agrees with `TauCeti.surfaceGenus`, half the first Betti number.
 * `TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`: on such a
@@ -179,6 +183,20 @@ theorem genus_onePoint_complex : genus (OnePoint ℂ) = 0 :=
   genus_eq_of_eulerChar_eq (by rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num)
 
 end Checks
+
+/-- **A space homotopy equivalent to the `2`-sphere has genus `0`**, as the Riemann sphere
+`OnePoint ℂ` does. -/
+theorem _root_.ContinuousMap.HomotopyEquiv.genus_eq_zero {X : Type} [TopologicalSpace X]
+    [FiniteCWType X]
+    (e : ContinuousMap.HomotopyEquiv X (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) :
+    genus X = 0 := by
+  rw [(e.trans (onePointEquivSphereOfFinrankEq (V := ℂ) (by simp)).symm.toHomotopyEquiv).genus_eq,
+    genus_onePoint_complex]
+
+/-- **The unit sphere of Euclidean three-space has genus `0`.** -/
+@[simp]
+theorem genus_sphere : genus (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) = 0 :=
+  (ContinuousMap.HomotopyEquiv.refl _).genus_eq_zero
 
 end RiemannSurface
 

@@ -74,6 +74,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
 * `InitialSeg.gramSchmidt_comp` — restricting a family to an initial segment
   restricts its Gram–Schmidt residuals.
+* `InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span` — the nonzero normalized Gram-Schmidt
+  vectors, which are orthonormal, span the same subspace as the input family.
 * `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
   commutes with `gramSchmidt`.
 -/
@@ -117,6 +119,32 @@ theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u :
   simp only [inner_add_right, inner_sum, inner_smul_right] at he
   rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
   exact he.symm
+
+open InnerProductSpace in
+/-- Two linearly independent vectors admit an orthonormal normalization by a shear of the
+second vector and nonzero scalings of both vectors. -/
+theorem _root_.LinearIndependent.exists_orthonormal_normalization
+    {u v : E} (h : LinearIndependent 𝕜 ![u, v]) :
+    ∃ a b c : 𝕜, a ≠ 0 ∧ b ≠ 0 ∧ Orthonormal 𝕜 ![a • u, b • (v + c • u)] := by
+  let f : Fin 2 → E := ![u, v]
+  have h0 : gramSchmidt 𝕜 f 0 = u := gramSchmidt_bot 𝕜 f
+  have hi : Finset.Iio (1 : Fin 2) = {0} := by decide
+  let c : 𝕜 := -(inner 𝕜 u v / (‖u‖ : 𝕜) ^ 2)
+  have h1 : gramSchmidt 𝕜 f 1 = v + c • u := by
+    rw [gramSchmidt_def, hi, Finset.sum_singleton, h0, Submodule.starProjection_singleton]
+    simp [f, c, sub_eq_add_neg, neg_smul]
+  refine ⟨((‖u‖⁻¹ : ℝ) : 𝕜), ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜), c,
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (h.ne_zero 0))),
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (gramSchmidt_ne_zero 1 h))), ?_⟩
+  convert gramSchmidtNormed_orthonormal h using 1
+  funext i
+  fin_cases i
+  · -- Evaluate the first entry of the pair at the unchanged Gram–Schmidt direction.
+    change ((‖u‖⁻¹ : ℝ) : 𝕜) • u = gramSchmidtNormed 𝕜 f 0
+    rw [gramSchmidtNormed, h0, RCLike.ofReal_inv]
+  · -- Evaluate the second entry of the pair at the sheared Gram–Schmidt direction.
+    change ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜) • (v + c • u) = gramSchmidtNormed 𝕜 f 1
+    rw [gramSchmidtNormed, ← h1, RCLike.ofReal_inv]
 
 end TauCeti
 
@@ -475,32 +503,32 @@ section Projection
 open InnerProductSpace Set
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [LinearOrder ι] [LocallyFiniteOrderBot ι] [Fintype ι]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι]
+
+variable (𝕜) in
+/-- The nonzero normalized Gram–Schmidt vectors span the same subspace as the original family. -/
+theorem InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span (v : ι → E) :
+    Submodule.span 𝕜
+      (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i) =
+      Submodule.span 𝕜 (range v) := by
+  rw [← image_eq_range (gramSchmidtNormed 𝕜 v), ← span_gramSchmidt 𝕜 v,
+    ← span_gramSchmidtNormed_range,
+    ← Submodule.span_sdiff_singleton_zero (s := range (gramSchmidtNormed 𝕜 v)),
+    ← image_compl_preimage]
+  simp only [Set.preimage, mem_singleton_iff, compl_ofPred, ne_eq]
 
 /-- Projection onto the span of a finite family is the sum of the rank-one operators
 associated to its normalized Gram–Schmidt vectors, including the zero vectors. -/
-theorem InnerProductSpace.starProjection_eq_sum_rankOne_gramSchmidtNormed (v : ι → E)
+theorem InnerProductSpace.starProjection_eq_sum_rankOne_gramSchmidtNormed [Fintype ι] (v : ι → E)
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
     (hU : Submodule.span 𝕜 (range v) = U) :
     U.starProjection =
       ∑ i, rankOne 𝕜 (gramSchmidtNormed 𝕜 v i) (gramSchmidtNormed 𝕜 v i) := by
   classical
   subst hU
-  have hspan : Submodule.span 𝕜
-      (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i) =
-      Submodule.span 𝕜 (range v) := by
-    rw [← span_gramSchmidt 𝕜 v, ← span_gramSchmidtNormed_range (𝕜 := 𝕜) v]
-    apply le_antisymm
-    · exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact mem_range_self _)
-    · refine Submodule.span_le.mpr ?_
-      rintro _ ⟨i, rfl⟩
-      by_cases hi : gramSchmidtNormed 𝕜 v i = 0
-      · simpa only [SetLike.mem_coe, hi] using (Submodule.zero_mem
-          (Submodule.span 𝕜
-            (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i)))
-      · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
   ext x
-  rw [(gramSchmidtNormed_orthonormal' (𝕜 := 𝕜) v).starProjection_apply_eq_sum hspan]
+  rw [(gramSchmidtNormed_orthonormal' (𝕜 := 𝕜) v).starProjection_apply_eq_sum
+    (span_gramSchmidtNormed_ne_zero_eq_span 𝕜 v)]
   simp only [_root_.sum_apply, rankOne_apply]
   simp only [Set.mem_ofPred_eq]
   rw [← Finset.sum_subtype (Finset.univ.filter fun i ↦ gramSchmidtNormed 𝕜 v i ≠ 0)

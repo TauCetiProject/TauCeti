@@ -32,9 +32,11 @@ In particular the transform of Kudla's normalized zeta distribution `z₀(1 - s,
 `S′(ω ω_s)`, the space containing `z₀(s, ω)`
 (`dualMap_fourierCompactlySupported_normalizedZetaFunctional_mem_eigendistributions` below).
 Where `S′(ω ω_s)` is a line (local uniqueness), this makes `z₀(1 - s, ω⁻¹) ∘ 𝓕` a multiple
-`ε(s, ω, ψ) z₀(s, ω)` of `z₀(s, ω)`, which is Kudla's definition of the local epsilon factor. The
-transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an `ω₁`-eigendistribution, and Fourier
-inversion at `0` gives `∫ 𝓕 f dμ_ψ = f(0)`.
+`ε(s, ω, ψ⁻¹) z₀(s, ω)` of `z₀(s, ω)`. Here `ε(s, ω, ψ)` is Kudla's local epsilon factor
+(`TauCeti.TateZeta.epsilonFactor`), defined with Tate's positive kernel `ψ(x y)`, that is with
+the transform above for `ψ⁻¹`; as `𝓕` has the kernel `ψ(-(x y))`, its constant is
+`ε(s, ω, ψ⁻¹)`. The transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an
+`ω₁`-eigendistribution, and Fourier inversion at `0` gives `∫ 𝓕 f dμ_ψ = f(0)`.
 
 ## Main results
 
@@ -91,7 +93,7 @@ theorem dualMap_fourierCompactlySupported_mem_eigendistributions_iff {ω : Kˣ �
       T ∈ eigendistributions ω := by
   simp only [mem_eigendistributions_iff]
   simp only [dualMap_fourierCompactlySupported_compactlySupportedRep]
-  simp only [LinearEquiv.dualMap_apply, MonoidHom.mul_apply, MonoidHom.inv_apply,
+  simp only [LinearEquiv.dualMap_apply, mul_apply, _root_.inv_apply,
     MonoidHom.coe_ofClass, Units.val_mul, Units.val_inv_eq_inv_val]
   refine ⟨fun hT a g ↦ ?_, fun hT a h ↦ ?_⟩
   · -- Write `g = 𝓕 h` and use the eigenproperty of `T̂` at `a⁻¹`.
@@ -158,7 +160,7 @@ theorem dualMap_fourierCompactlySupported_normalizedZetaFunctional_mem_eigendist
   rw [hω₁] at h
   convert h using 2
   ext x
-  simp only [MonoidHom.coe_ofClass, MonoidHom.mul_apply, MonoidHom.inv_apply, mul_apply,
+  simp only [MonoidHom.coe_ofClass, mul_apply, _root_.inv_apply, mul_apply,
     _root_.inv_apply, Units.val_mul, Units.val_inv_eq_inv_val, mul_inv, inv_inv]
   rw [mul_assoc, inv_mul_cancel_left₀ (Units.ne_zero _)]
 

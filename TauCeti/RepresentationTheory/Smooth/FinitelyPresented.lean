@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Torsion
 
 /-!
@@ -50,6 +51,15 @@ torsion and so is every compact induction of a torsion module
   `Representation.IsFinitelyPresented.finite_asModule`,
   `Representation.IsFinitelyPresented.isTorsion`: a finitely presented representation is smooth,
   finitely generated over `A[G]`, and, over a domain that is not a field, torsion.
+* `Representation.IsFinitelyPresented.exists_isTorsionBySet`: a finitely presented
+  representation is killed by an ideal `I` with `A ⧸ I` Artinian.
+* `Representation.exists_smoothRep_compactInduction_surjective_of_isFiniteLength`: if `G` has a
+  compact open subgroup, a smooth representation of finite type whose finitely generated
+  submodules have finite length is a quotient of a compact induction of finite length.
+* `Representation.IsFinitelyPresented.exists_surjective_finite_asModule_ker`,
+  `Representation.isFinitelyPresented_iff_exists_surjective_finite_asModule_ker`: a
+  representation is finitely presented exactly when it is a quotient of one compact induction of
+  finite length by a subrepresentation of finite type.
 
 ## References
 
@@ -159,6 +169,91 @@ theorem isTorsion [IsDomain A] (hA : ¬IsField A) (h : IsFinitelyPresented ρ) :
   exact (isTorsion_compactInduction U.isOpen W.obj.ρ
     (Module.isTorsion_of_isArtinian hA)).of_surjective (f := g.toLinearMap) hg
 
+/-- **A finitely presented representation is killed by an ideal of finite colength**: by the
+annihilator of the coefficients of a compact induction of finite length mapping onto it. -/
+theorem exists_isTorsionBySet (h : IsFinitelyPresented ρ) :
+    ∃ I : Ideal A, IsArtinianRing (A ⧸ I) ∧ Module.IsTorsionBySet A V I := by
+  obtain ⟨U, W, -, hW, g, hg⟩ := h.exists_surjective
+  have hI := isTorsionBySet_compactInduction W.obj.ρ
+    (Module.isTorsionBySet_annihilator (R := A) (M := W.obj.V))
+  refine ⟨_, TauCeti.isArtinianRing_quotient_annihilator hW, fun v a ↦ ?_⟩
+  obtain ⟨w, rfl⟩ := hg v
+  rw [← map_smul, hI, map_zero]
+
 end IsFinitelyPresented
+
+section Presentation
+
+variable {V : Type*} [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+
+/-- A finitely presented representation is a quotient of one compact induction of finite length
+by a subrepresentation of finite type: the image of the first compact induction of a
+presentation. -/
+theorem IsFinitelyPresented.exists_surjective_finite_asModule_ker
+    (h : IsFinitelyPresented ρ) :
+    ∃ (U : OpenSubgroup G) (W : TauCeti.SmoothRep.{u} A (U : Subgroup G)),
+      IsCompact (U : Set G) ∧ IsFiniteLength A W.obj.V ∧
+        ∃ p : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation ρ,
+          Function.Surjective p ∧ Module.Finite A[G] p.ker.toRepresentation.asModule := by
+  obtain ⟨U₁, U, W₁, W, hU₁, hU, hW₁, hW, f, p, hfp, hp⟩ := h
+  have := (isFinitelyPresented_compactInduction hU₁ W₁.obj.ρ hW₁).finite_asModule
+  exact ⟨U, W, hU, hW, p, hp, IntertwiningMap.finite_asModule_ker_of_exact
+    (V := W₁.obj.ρ.compactInduction.toSubmodule) (W := W.obj.ρ.compactInduction.toSubmodule)
+    (ρ := W₁.obj.ρ.compactInduction.toRepresentation) hfp⟩
+
+/-- If `G` has a compact open subgroup, a smooth representation of finite type whose finitely
+generated submodules have finite length is a quotient of compact induction from a compact open
+subgroup of a smooth representation of finite length whose module lies in the universe of the
+coefficients, as the definition of `Representation.IsFinitelyPresented` requires. -/
+theorem exists_smoothRep_compactInduction_surjective_of_isFiniteLength [IsSmooth ρ]
+    [Module.Finite A[G] ρ.asModule] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (hfl : ∀ S : Submodule A V, S.FG → IsFiniteLength A S) :
+    ∃ (U : OpenSubgroup G) (W : TauCeti.SmoothRep.{u} A (U : Subgroup G)),
+      IsCompact (U : Set G) ∧ IsFiniteLength A W.obj.V ∧
+        ∃ g : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation ρ,
+          Function.Surjective g := by
+  obtain ⟨U, S, hU, hS, f, hf⟩ := exists_compactInduction_surjective_isFiniteLength (ρ := ρ) hG hfl
+  have : IsNoetherian A S := (isFiniteLength_iff_isNoetherian_isArtinian.1 hS).1
+  have : Small.{u} S := Module.Finite.small A S
+  let e := Shrink.linearEquiv A S
+  exact ⟨U, TauCeti.SmoothRep.of (trivial A (U : Subgroup G) (Shrink.{u} S)), hU,
+    e.symm.isFiniteLength hS,
+    f.comp (compactInductionMap (Equiv.trivialCongr _ e).toIntertwiningMap),
+    hf.comp fun v ↦ ⟨compactInductionMap (Equiv.trivialCongr _ e.symm).toIntertwiningMap v,
+      Subtype.ext (Subtype.ext (funext fun x ↦ by simp))⟩⟩
+
+/-- **Finite presentation through one compact induction.** A representation is finitely
+presented exactly when it is a quotient of one compact induction from a compact open subgroup of
+a smooth representation of finite length, by a subrepresentation of finite type. -/
+theorem isFinitelyPresented_iff_exists_surjective_finite_asModule_ker :
+    IsFinitelyPresented ρ ↔ ∃ (U : OpenSubgroup G) (W : TauCeti.SmoothRep.{u} A (U : Subgroup G)),
+      IsCompact (U : Set G) ∧ IsFiniteLength A W.obj.V ∧
+        ∃ p : IntertwiningMap W.obj.ρ.compactInduction.toRepresentation ρ,
+          Function.Surjective p ∧ Module.Finite A[G] p.ker.toRepresentation.asModule := by
+  refine ⟨IsFinitelyPresented.exists_surjective_finite_asModule_ker, ?_⟩
+  -- The kernel is a smooth representation of finite type killed by the annihilator of `W`, hence
+  -- a quotient of a compact induction of finite length.
+  rintro ⟨U, W, hU, hW, p, hp, hpk⟩
+  -- Instance search does not find this additive group structure on its own.
+  let : AddCommGroup p.ker.toSubmodule :=
+    Submodule.addCommGroup (M := W.obj.ρ.compactInduction.toSubmodule) p.ker.toSubmodule
+  have := TauCeti.isArtinianRing_quotient_annihilator hW
+  have hI := isTorsionBySet_compactInduction W.obj.ρ
+    (Module.isTorsionBySet_annihilator (R := A) (M := W.obj.V))
+  have hfl (S : Submodule A p.ker.toSubmodule) (hS : S.FG) : IsFiniteLength A S :=
+    have : Module.Finite A S := Module.Finite.iff_fg.2 hS
+    TauCeti.isFiniteLength_of_isTorsionBySet (I := Module.annihilator A W.obj.V)
+      fun x a ↦ Subtype.ext (Subtype.ext (hI (x := x.val.val) (a := a)))
+  obtain ⟨U₁, W₁, hU₁, hW₁, g, hg⟩ :=
+    exists_smoothRep_compactInduction_surjective_of_isFiniteLength (V := p.ker.toSubmodule)
+      (ρ := p.ker.toRepresentation) ⟨U, hU⟩ hfl
+  refine ⟨U₁, U, W₁, W, hU₁, hU, hW₁, hW, p.ker.subtype.comp g, p, fun y ↦ ⟨fun hy ↦ ?_, ?_⟩, hp⟩
+  · obtain ⟨z, hz⟩ := hg ⟨y, hy⟩
+    exact ⟨z, by rw [IntertwiningMap.comp_apply, hz, Subrepresentation.coe_subtype]⟩
+  · rintro ⟨z, rfl⟩
+    rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+    exact (g z).property
+
+end Presentation
 
 end Representation

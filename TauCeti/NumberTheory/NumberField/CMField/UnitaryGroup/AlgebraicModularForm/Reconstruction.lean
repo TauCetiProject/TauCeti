@@ -192,7 +192,7 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
   refine ⟨⟨⟨φ, hcov⟩, ?_⟩, rfl⟩
   rw [V.algebraicModularFormsOfLevel_one_of_isOpen π.toRepresentation K.isOpen',
     mem_weightSpace_coind_comp_subtype_iff]
-  exact fun k g ↦ by simpa only [MonoidHom.one_apply, one_smul] using congrFun (hφK k) g
+  exact fun k g ↦ by simpa only [one_apply, one_smul] using congrFun (hφK k) g
 
 /-- At compact infinity, let `π` be a strongly continuous, irreducible unitary representation and
 `v` a unit vector, with integrals against the Haar probability measure.

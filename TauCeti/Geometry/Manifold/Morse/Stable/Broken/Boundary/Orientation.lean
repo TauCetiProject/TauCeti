@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.IndexTwo
 
 /-!
 # The boundary orientation of the index-two trajectory spaces
@@ -123,6 +124,7 @@ private lemma morseBrokenTrajectorySpaceComp_apply_eq_levelPoint {q : criticalPo
     Equiv.apply_symm_apply]
   simp only [domRestrict_apply]
 
+include hind in
 /-- **The boundary orientation of an index-two trajectory space is given by the signs of the
 broken trajectories.** Under the Morse–Smale condition, let `p` and `r` be critical points with
 `ind p = ind r + 2`, and `L(p, r)` the space of broken trajectories from `p` to `r`, recorded on
@@ -146,7 +148,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
             (IsOpen.isOpenEmbedding_subtypeVal
               (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense p r) hind) rfl z).val =
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense p r) rfl z).val =
           hX.brokenTrajectorySign 𝔬 p r
               (q, (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq u : M),
                 (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr v : M)) •
@@ -155,7 +157,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
   have hι := (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isOpen_compl
     |>.isOpenEmbedding_subtypeVal
-  have hcol := h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense p r) hind
+  have hcol := h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense p r
   rcases le_or_gt (f p) (f r) with hrp | hrp
   · -- Without a trajectory from `p` to `r`, there is nothing to orient.
     have : IsEmpty ↥(hX.morseBrokenTrajectorySpaceBoundary c p r)ᶜ :=

@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Mathlib.RingTheory.Localization.Algebra
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
-# Elementary nonvanishing in the rational function field
+# Elementary facts about the rational function field
 
 This file records, for an integral domain `K`, that `X - a` and the radicands
 `c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero elements of `K(X)`, independently of the place
 theory of `K(X)`, and that a linear polynomial `c X + d` in `K(X)` vanishes exactly when both
-coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`.
+coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`, and shows that
+`K(X)` is the fraction field of `R[X]` when `K` is the fraction field of `R`.
 
 ## Main results
 
@@ -23,6 +26,7 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
   `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.X_pow_sub_X_ne_zero`: `X ^ n - X` is nonzero in `K(X)` for `1 < n`.
 * `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
   `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
@@ -35,6 +39,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
   `1 - X/u` is nonzero for every `u : K`.
 * `TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg`: `X ^ j - X ^ (-j)` is a unit of `K(X)` for
   `j > 0`.
+* `TauCeti.isFractionRing_polynomial_ratFunc`: if `K` is a fraction field of `R`, then `K(X)` is a
+  fraction field of `R[X]`.
 -/
 
 public section
@@ -74,6 +80,11 @@ end
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
+
+/-- For `1 < n`, the rational function `X ^ n - X` is nonzero. -/
+theorem X_pow_sub_X_ne_zero {n : ℕ} (hn : 1 < n) : (X ^ n - X : RatFunc K) ≠ 0 := by
+  simpa only [map_sub, map_pow, algebraMap_X] using
+    algebraMap_ne_zero (Polynomial.X_pow_sub_X_ne_zero (R := K) hn)
 
 /-- `X + n` is a nonzero element of `K(X)` for every natural number `n`. -/
 theorem X_add_natCast_ne_zero (n : ℕ) : X + (n : RatFunc K) ≠ 0 := by
@@ -148,3 +159,20 @@ theorem isUnit_X_zpow_sub_X_zpow_neg {j : ℕ} (hj : 0 < j) :
   omega
 
 end TauCeti.RatFunc
+
+namespace TauCeti
+
+open scoped Polynomial
+
+attribute [local instance] Polynomial.algebra in
+/-- If `K` is a fraction field of `R`, then `K(X)` is a fraction field of `R[X]`. -/
+theorem isFractionRing_polynomial_ratFunc (R K : Type*) [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] : IsFractionRing R[X] (RatFunc K) := by
+  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
+  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing
+    ((nonZeroDivisors R).map Polynomial.C) K[X] _
+    (map_le_nonZeroDivisors_of_injective Polynomial.C Polynomial.C_injective le_rfl)
+
+end TauCeti

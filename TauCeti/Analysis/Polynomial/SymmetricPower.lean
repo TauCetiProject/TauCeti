@@ -334,6 +334,12 @@ theorem coeffHomeomorph_symm_apply (f : Fin n → K) :
 
 variable {K n}
 
+/-- The inverse of the elementary symmetric chart is continuous: the roots of a monic polynomial
+depend continuously on its coefficients. -/
+@[continuity, fun_prop]
+theorem continuous_coeffEquiv_symm : Continuous (coeffEquiv K n).symm :=
+  (coeffHomeomorph K n).symm.continuous.congr (coeffHomeomorph_symm_apply K n)
+
 /-- The unordered tuple with prescribed elementary symmetric functions depends continuously on
 them: the roots of a monic polynomial depend continuously on its coefficients. -/
 @[continuity, fun_prop]

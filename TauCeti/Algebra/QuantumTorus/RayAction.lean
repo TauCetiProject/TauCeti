@@ -8,13 +8,13 @@ module
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Algebra.QuantumTorus.Completion
+public import TauCeti.RingTheory.FilteredAlgebra.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.QuantumDilog
 
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -28,7 +28,7 @@ The full torus has no infinite sums, so this file makes it precise in two ways:
 * for every `p : L`, the product `rayTrunc G * z^p * rayTrunc G⁻¹` of truncated factors vanishes
   off the points `p + j • n`, `j ≤ 2 k`, and, when the natural multiples of `n` are pairwise
   distinct, has the predicted coefficients at `p + j • n` for `j ≤ k`;
-* for `n ≠ 0` in a positive monoid, `TauCeti.QuantumTorus.evalCompletion` evaluates power series
+* for `n ≠ 0` in a positive monoid, `TauCeti.AlgFiltration.evalCompletion` evaluates power series
   at `z^n` in the completed positive subalgebra, the domain of the actual action, where the
   identity holds exactly for positive `p`; over `ℚ`-algebras, conjugation by `G(z^n)` is the
   completed BCH action of `TauCeti.QuantumTorus.rayBCHElement` at `log G`.
@@ -296,130 +296,59 @@ section CompletionEval
 variable {R S L : Type*} [CommRing R] [CommRing S] [AddCommGroup L]
   (d : PositiveDegrees L) (u : Rˣ) (β : LinearMap.BilinForm ℤ L)
 
-private theorem mk_positiveMonomial_pow_eq_zero {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
-    (k : ℕ) :
-    Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
-        (positiveMonomial d.monoid u β n hn) ^ (k + 1) = 0 :=
-  by simpa only [val_positiveLieMonomial] using
-    (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
-      (val_mem_positiveFiltration_ideal_one (positiveLieMonomial d u β n hn hn0)) (k + 1)
-
--- Evaluation at the nilpotent class of `z^n` in the order-`k` quotient.
-private noncomputable def evalQuotient {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (k : ℕ) :
-    PowerSeries R →ₐ[R]
-      (positiveSubalgebra d.monoid u β ⧸ (positiveFiltration d u β).ideal (k + 1)) :=
-  PowerSeries.aevalOfPowEqZero _ (mk_positiveMonomial_pow_eq_zero d u β hn hn0 k)
-
-private theorem factor_evalQuotient {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) {k l : ℕ}
-    (hkl : k ≤ l) :
-    (Ideal.Quotient.factorₐ R ((positiveFiltration d u β).antitone
-        (Nat.add_le_add_right hkl 1))).comp (evalQuotient d u β hn hn0 l) =
-      evalQuotient d u β hn hn0 k := by
-  refine AlgHom.ext fun G ↦ ?_
-  rw [AlgHom.comp_apply, evalQuotient, PowerSeries.map_aevalOfPowEqZero]
-  simp only [Ideal.Quotient.factorₐ_apply_mk]
-  rw [PowerSeries.aevalOfPowEqZero_congr _ (mk_positiveMonomial_pow_eq_zero d u β hn hn0 k)]
-  rfl
-
-/-- Evaluate a power series continuously at `z^n` in the completed positive subalgebra. At each
-finite order it is evaluation at the nilpotent class of `z^n`. -/
-noncomputable def evalCompletion (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    PowerSeries R →ₐ[R] (positiveFiltration d u β).completion :=
-  (positiveFiltration d u β).liftₐ (evalQuotient d u β hn hn0)
-    (fun hkl ↦ factor_evalQuotient d u β hn hn0 hkl)
-
-private theorem projection_evalCompletion_eq_evalQuotient (n : L) (hn : n ∈ d.monoid)
-    (hn0 : n ≠ 0) (k : ℕ) (G : PowerSeries R) :
-    (positiveFiltration d u β).projection k (evalCompletion d u β n hn hn0 G) =
-      evalQuotient d u β hn hn0 k G :=
-  (positiveFiltration d u β).projection_liftₐ _ _ k G
-
 /-- For an alternating form, the order-`k` projection of `G(z^n)` is the class of the positive ray
 truncation of `G` through power `k`, modulo the order-`(k + 1)` ideal. -/
-@[simp]
 theorem projection_evalCompletion (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
     (k : ℕ) (G : PowerSeries R) :
-    (positiveFiltration d u β).projection k (evalCompletion d u β n hn hn0 G) =
+    (positiveFiltration d u β).projection k ((positiveFiltration d u β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G) =
       Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
         (positiveRayTrunc d.monoid u β n hn k G) := by
-  rw [projection_evalCompletion_eq_evalQuotient, evalQuotient, PowerSeries.aevalOfPowEqZero_apply,
-    positiveRayTrunc_eq_aeval _ _ hβ, ← Ideal.Quotient.mkₐ_eq_mk R,
-    ← Polynomial.aeval_algHom_apply]
+  rw [AlgFiltration.projection_evalCompletion_toCompletion, positiveRayTrunc_eq_aeval _ _ hβ]
 
-/-- `evalCompletion` sends the variable `X` to the completed positive monomial `z^n`. -/
-@[simp]
-theorem evalCompletion_X (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    evalCompletion d u β n hn hn0 PowerSeries.X =
-      (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β n hn) := by
-  refine (positiveFiltration d u β).completion_ext fun k ↦ ?_
-  rw [projection_evalCompletion_eq_evalQuotient, evalQuotient, PowerSeries.aevalOfPowEqZero_X,
-    AlgFiltration.projection_toCompletion]
-
-/-- An `R`-algebra homomorphism from power series to the completed positive subalgebra is
-`evalCompletion` as soon as it sends `X` to the completed positive monomial `z^n`. -/
-theorem eq_evalCompletion_of_apply_X {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
-    {f : PowerSeries R →ₐ[R] (positiveFiltration d u β).completion}
-    (hf : f PowerSeries.X =
-      (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β n hn)) :
-    f = evalCompletion d u β n hn hn0 := by
-  refine AlgHom.ext fun G ↦ (positiveFiltration d u β).completion_ext fun k ↦ ?_
-  have hX : ((positiveFiltration d u β).projectionₐ (R := R) k).comp f PowerSeries.X =
-      Ideal.Quotient.mk _ (positiveMonomial d.monoid u β n hn) := by
-    simp [hf, AlgFiltration.projection_toCompletion]
-  rw [projection_evalCompletion_eq_evalQuotient, evalQuotient,
-    ← AlgFiltration.projectionₐ_apply (R := R), ← AlgHom.comp_apply,
-    PowerSeries.eq_aevalOfPowEqZero (((positiveFiltration d u β).projectionₐ k).comp f)
-      (hX ▸ mk_positiveMonomial_pow_eq_zero d u β hn hn0 k)]
-  simp only [hX]
-
-/-- For `G ∈ 1 + T R⟦T⟧`, `G(z^n) * G(z^n)⁻¹ = 1` in the completed positive subalgebra. -/
-theorem evalCompletion_mul_evalCompletion_invOfUnit (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
-    {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
-    evalCompletion d u β n hn hn0 G * evalCompletion d u β n hn hn0 (G.invOfUnit 1) = 1 := by
-  rw [← map_mul, PowerSeries.mul_invOfUnit G 1 hG, map_one]
-
-/-- For `G ∈ 1 + T R⟦T⟧`, `G(z^n)⁻¹ * G(z^n) = 1` in the completed positive subalgebra. -/
-theorem evalCompletion_invOfUnit_mul_evalCompletion (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
-    {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
-    evalCompletion d u β n hn hn0 (G.invOfUnit 1) * evalCompletion d u β n hn hn0 G = 1 := by
-  rw [← map_mul, PowerSeries.invOfUnit_mul G 1 hG, map_one]
-
-/-- Coefficient ring homomorphisms intertwine `evalCompletion`. -/
+/-- Coefficient ring homomorphisms intertwine evaluation at `z^n`. -/
 theorem mapCompletionRingHom_evalCompletion (φ : R →+* S)
     {u' : Sˣ} (hφ : φ (u : R) = u') (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
     (G : PowerSeries R) :
-    mapCompletionRingHom (d := d) β φ hφ (evalCompletion d u β n hn hn0 G) =
-      evalCompletion d u' β n hn hn0 (G.map φ) := by
+    mapCompletionRingHom (d := d) β φ hφ ((positiveFiltration d u β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G) =
+      (positiveFiltration d u' β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u' β hn hn0) (G.map φ) := by
   refine (positiveFiltration d u' β).completion_ext fun k ↦ ?_
-  -- Both sides evaluate the truncation of `G` at the class of `z^n`, with scalars mapped by `φ`.
-  rw [projection_mapCompletionRingHom, projection_evalCompletion_eq_evalQuotient,
-    projection_evalCompletion_eq_evalQuotient, evalQuotient, evalQuotient,
-    PowerSeries.aevalOfPowEqZero_apply, PowerSeries.aevalOfPowEqZero_apply, Polynomial.aeval_def,
-    Polynomial.aeval_def, Polynomial.hom_eval₂, PowerSeries.trunc_map, Polynomial.eval₂_map,
-    Ideal.quotientMap_mk, mapPositiveRingHom_positiveMonomial]
-  congr 1
-  ext r
-  simp [mapPositiveRingHom_algebraMap]
+  -- Both sides evaluate the truncation of `G` at `z^n`, with scalars mapped by `φ`.
+  rw [projection_mapCompletionRingHom, AlgFiltration.projection_evalCompletion_toCompletion,
+    AlgFiltration.projection_evalCompletion_toCompletion, Ideal.quotientMap_mk,
+    PowerSeries.trunc_map, Polynomial.map_aeval_eq_aeval_map (φ := φ)
+      (ψ := mapPositiveRingHom (P := d.monoid) β φ hφ)
+      (RingHom.ext fun r ↦ (mapPositiveRingHom_algebraMap β φ hφ r).symm),
+    mapPositiveRingHom_positiveMonomial]
 
 /-- For a positive monomial `z^p`, `G(z^n) * z^p * G.invOfUnit 1 (z^n)` equals `z^p` times
 `quantumRayMultiplier u (β n p) G` evaluated at `z^n` in the completed positive subalgebra. When
 `G` has constant coefficient one, the left side is the conjugate of `z^p` by `G(z^n)`. -/
 theorem evalCompletion_mul_toCompletion_mul_evalCompletion_invOfUnit (hβ : β.IsAlt)
     (n p : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (hp : p ∈ d.monoid) (G : PowerSeries R) :
-    evalCompletion d u β n hn hn0 G *
+    (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G *
         (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) *
-        evalCompletion d u β n hn hn0 (G.invOfUnit 1) =
+        (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) (G.invOfUnit 1) =
       (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) *
-        evalCompletion d u β n hn hn0 (quantumRayMultiplier u (β n p) G) := by
-  have hcomm : evalCompletion d u β n hn hn0 G *
+        (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0)
+          (quantumRayMultiplier u (β n p) G) := by
+  have hcomm : (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G *
         (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) =
       (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) *
-        evalCompletion d u β n hn hn0
+        (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0)
           (PowerSeries.rescale ((u ^ (2 * β n p) : Rˣ) : R) G) := by
     refine (positiveFiltration d u β).completion_ext fun k ↦ ?_
     rw [((positiveFiltration d u β).projection k).map_mul,
-      ((positiveFiltration d u β).projection k).map_mul, projection_evalCompletion d u β hβ,
-      projection_evalCompletion d u β hβ, AlgFiltration.projection_toCompletion,
+      ((positiveFiltration d u β).projection k).map_mul,
+      projection_evalCompletion d u β hβ n hn hn0, projection_evalCompletion d u β hβ n hn hn0,
+      AlgFiltration.projection_toCompletion,
       ← (Ideal.Quotient.mk _).map_mul, ← (Ideal.Quotient.mk _).map_mul]
     congr 1
     refine Subtype.ext ?_
@@ -522,27 +451,17 @@ theorem projection_rayBCHElement [DecidableEq L] (n : L) (hn : n ∈ d.monoid) (
 private theorem projection_evalCompletion_eq_exp_rayLieTrunc (hβ : β.IsAlt)
     {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (k : ℕ) {G : PowerSeries R}
     (hG : PowerSeries.constantCoeff G = 1) :
-    (positiveFiltration d u β).projection k (evalCompletion d u β n hn hn0 G) =
+    (positiveFiltration d u β).projection k ((positiveFiltration d u β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G) =
       IsNilpotent.exp (Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
         (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G)).val) := by
   have hlog : PowerSeries.constantCoeff (PowerSeries.logOf G) = 0 :=
     PowerSeries.constantCoeff_logOf hG
-  have hy_pow := (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
-    (val_mem_positiveFiltration_ideal_one (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G)))
-    (k + 1)
-  have hval : evalQuotient d u β hn hn0 k (PowerSeries.logOf G) =
-      Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
-        (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G)).val := by
-    rw [← projection_evalCompletion_eq_evalQuotient, projection_evalCompletion d u β hβ,
-      val_rayLieTrunc d u β hn hn0 k hlog]
-  rw [evalQuotient] at hval
   conv_lhs => rw [← PowerSeries.subst_exp_logOf hG]
-  rw [projection_evalCompletion_eq_evalQuotient, evalQuotient, PowerSeries.aevalOfPowEqZero_subst _
-    hlog, hval, IsNilpotent.exp_eq_sum hy_pow,
-    Polynomial.aeval_eq_sum_range' (PowerSeries.natDegree_trunc_lt _ k)]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [PowerSeries.coeff_trunc, ite_eq_left_iff.mpr fun h ↦ (h (Finset.mem_range.mp hj)).elim,
-    PowerSeries.coeff_exp, one_div, algebraMap_smul]
+  rw [AlgFiltration.evalCompletion_subst_exp _ _ hlog, AlgFiltration.projection_completedExp]
+  -- Reduce the coercion of the anonymous subtype element produced by `projection_completedExp`.
+  dsimp only
+  rw [projection_evalCompletion d u β hβ n hn hn0, val_rayLieTrunc d u β hn hn0 k hlog]
 
 /-- On the completed positive subalgebra over a `ℚ`-algebra, for an alternating form and `G` with
 constant coefficient one, the completed BCH action of
@@ -552,7 +471,10 @@ theorem completedConjugationAction_rayBCHElement_eq [DecidableEq L] (hβ : β.Is
     (hG : PowerSeries.constantCoeff G = 1) (a : (positiveFiltration d u β).completion) :
     completedConjugationAction d u β
         (rayBCHElement d u β n hn hn0 (PowerSeries.logOf G)) a =
-      evalCompletion d u β n hn hn0 G * a * evalCompletion d u β n hn hn0 (G.invOfUnit 1) := by
+      (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G * a *
+        (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) (G.invOfUnit 1) := by
   refine (positiveFiltration d u β).completion_ext fun k ↦ ?_
   have hproj_g : CompletedGroup.projection k
         (rayBCHElement d u β n hn hn0 (PowerSeries.logOf G)) =
@@ -565,11 +487,13 @@ theorem completedConjugationAction_rayBCHElement_eq [DecidableEq L] (hβ : β.Is
     ((positiveFiltration d u β).projection k).map_mul,
     projection_evalCompletion_eq_exp_rayLieTrunc d u β hβ hn hn0 k hG]
   -- `exp (-y)` and `G(z^n)⁻¹` are both inverses of `exp y = G(z^n)` at order `k`.
-  have hmul : (positiveFiltration d u β).projection k (evalCompletion d u β n hn hn0 G) *
-      (positiveFiltration d u β).projection k
-        (evalCompletion d u β n hn hn0 (G.invOfUnit 1)) = 1 := by
+  have hmul : (positiveFiltration d u β).projection k ((positiveFiltration d u β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) G) *
+      (positiveFiltration d u β).projection k ((positiveFiltration d u β).evalCompletion
+        (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0) (G.invOfUnit 1)) =
+        1 := by
     rw [← ((positiveFiltration d u β).projection k).map_mul,
-      evalCompletion_mul_evalCompletion_invOfUnit d u β n hn hn0 hG, map_one]
+      map_mul_eq_one _ (PowerSeries.mul_invOfUnit G 1 hG), map_one]
   rw [projection_evalCompletion_eq_exp_rayLieTrunc d u β hβ hn hn0 k hG] at hmul
   rw [← left_inv_eq_right_inv (IsNilpotent.exp_neg_mul_exp_self ⟨k + 1,
     (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
@@ -585,7 +509,9 @@ theorem completedConjugationAction_rayBCHElement_monomial [DecidableEq L] (hβ :
         (rayBCHElement d u β n hn hn0 (PowerSeries.logOf G))
         ((positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp)) =
       (positiveFiltration d u β).toCompletion (positiveMonomial d.monoid u β p hp) *
-        evalCompletion d u β n hn hn0 (quantumRayMultiplier u (β n p) G) := by
+        (positiveFiltration d u β).evalCompletion
+          (toCompletion_positiveMonomial_mem_completionIdeal_one d u β hn hn0)
+          (quantumRayMultiplier u (β n p) G) := by
   rw [completedConjugationAction_rayBCHElement_eq d u β hβ hn hn0 hG]
   exact evalCompletion_mul_toCompletion_mul_evalCompletion_invOfUnit d u β hβ n p hn hn0 hp G
 

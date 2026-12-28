@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 public import TauCeti.RingTheory.TensorProduct.Complex
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.RingTheory.NormTrace.Prod
 
 /-!
@@ -52,7 +54,10 @@ is defined.
 * `TauCeti.DeligneTorus.weight_eq_mu_mul_conj`: over `ℂ`, `w(r) = μ(r⁻¹) · μ'(r⁻¹)`, where `μ'` is
   the complex conjugate of `μ`.
 * `TauCeti.DeligneTorus.characterGroup_injective`: distinct pairs `(p, q)` give distinct
-  characters of `S(ℂ)`.
+  characters of `S(ℂ)`. By `TauCeti.DeligneTorus.characterGroup_comp_mapValue_injective` their
+  restrictions to `S(ℝ)` are already distinct.
+* `TauCeti.DeligneTorus.characterGroup_eighthRootPoint`: the characters at the real point
+  `e^{πi/4}`.
 * `TauCeti.DeligneTorus.characterGroup_conj`: conjugation exchanges the characters `(p, q)` and
   `(q, p)`.
 * `TauCeti.DeligneTorus.characterGroup_mu`, `TauCeti.DeligneTorus.characterGroup_weight`,
@@ -224,7 +229,7 @@ noncomputable def characterGroup : Multiplicative (ℤ × ℤ) →* (WithConv (S
         exact mul_mul_mul_comm _ _ _ _ }
   map_one' := MonoidHom.ext fun f ↦ by simp
   map_mul' pq pq' := MonoidHom.ext fun f ↦ by
-    simp only [MonoidHom.mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
+    simp only [mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
       Prod.snd_add, zpow_add]
     exact mul_mul_mul_comm _ _ _ _
 
@@ -240,12 +245,12 @@ theorem characterGroup_apply (p q : ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
 theorem characterGroup_add_apply (a b : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (a + b)) f =
       characterGroup R (.ofAdd a) f * characterGroup R (.ofAdd b) f := by
-  rw [ofAdd_add, map_mul, MonoidHom.mul_apply]
+  rw [ofAdd_add, map_mul, mul_apply]
 
 /-- The character of the negative of a pair is the inverse of the character. -/
 theorem characterGroup_neg_apply (a : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (-a)) f = (characterGroup R (.ofAdd a) f)⁻¹ := by
-  rw [ofAdd_neg, map_inv, MonoidHom.inv_apply]
+  rw [ofAdd_neg, map_inv, inv_apply]
 
 /-- The character `(p, q)` takes the value `z ^ p` on `μ(z)`; in particular `(1, 0)` takes the
 value `z` and `(0, 1)` the value `1`. -/
@@ -319,22 +324,40 @@ theorem characterGroup_norm (f : WithConv (S →ₐ[ℝ] ℝ)) :
   rw [characterGroup_apply, complexSplitting_real, coe_norm_real]
   simp [Complex.mul_conj]
 
+/-- The character `(p, q)` takes the value `e^{πi/4} ^ (p - q)` at the real point `e^{πi/4}`. -/
+theorem characterGroup_eighthRootPoint (p q : ℤ) :
+    (characterGroup ℂ (.ofAdd (p, q)) (AlgHom.mapValue (Algebra.ofId ℝ ℂ) eighthRootPoint) : ℂ) =
+      Complex.exp (Real.pi / 4 * Complex.I) ^ (p - q) := by
+  have hz : Complex.exp (Real.pi / 4 * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
+    mem_sphere_zero_iff_norm.2 (by exact_mod_cast Complex.norm_exp_ofReal_mul_I (Real.pi / 4))
+  rw [characterGroup_apply, complexSplitting_real, ← Complex.zpow_mul_conj_zpow_of_mem_sphere hz,
+    map_zpow₀, starRingEnd_apply]
+  simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.coe_star,
+    coe_realPointsMulEquiv_eighthRootPoint]
+
+/-- **Distinct pairs give distinct characters of `S(ℝ) = ℂˣ`**: `(p, q) ↦ (z ↦ z ^ p * conj z ^ q)`
+is injective. -/
+theorem characterGroup_comp_mapValue_injective :
+    Function.Injective fun pq ↦
+      (characterGroup ℂ pq).comp (AlgHom.mapValue (Algebra.ofId ℝ ℂ) (H := S)) := by
+  intro a b h
+  obtain ⟨⟨p, q⟩, rfl⟩ := Multiplicative.ofAdd.surjective a
+  obtain ⟨⟨p', q'⟩, rfl⟩ := Multiplicative.ofAdd.surjective b
+  have hchar : complexUnitsCharacter ((p + q : ℤ) : ℂ) (p - q) =
+      complexUnitsCharacter ((p' + q' : ℤ) : ℂ) (p' - q') :=
+    ContinuousMonoidHom.ext fun u ↦ Units.ext <| by
+      simpa only [MonoidHom.comp_apply, characterGroup_apply, complexSplitting_real,
+        MulEquiv.apply_symm_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.coe_star,
+        coe_complexUnitsCharacter_intCast, starRingEnd_apply] using
+        congrArg Units.val (DFunLike.congr_fun h (realPointsMulEquiv.symm u))
+  obtain ⟨hsum, hdiff⟩ := complexUnitsCharacter_inj.1 hchar
+  have hsum : p + q = p' + q' := by exact_mod_cast hsum
+  exact congrArg _ (Prod.ext (by dsimp; omega) (by dsimp; omega))
+
 /-- **Distinct pairs give distinct characters of `S(ℂ)`**: `(p, q) ↦ ((z₁, z₂) ↦ z₁ ^ p * z₂ ^ q)`
-is injective, so the characters `characterGroup ℂ` form a copy of `ℤ²`. -/
-theorem characterGroup_injective : Function.Injective (characterGroup ℂ) := by
-  rw [injective_iff_map_eq_one]
-  intro pq h
-  -- evaluate at the points `(2, 1)` and `(1, 2)` of `S(ℂ) ≃ ℂˣ × ℂˣ`
-  have key (n : ℤ) (hn : Units.mk0 (2 : ℂ) two_ne_zero ^ n = 1) : n = 0 := by
-    have := congrArg (fun u : ℂˣ ↦ ‖(u : ℂ)‖) hn
-    simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, norm_zpow, Complex.norm_two,
-      Units.val_one, norm_one] at this
-    exact (zpow_eq_one_iff_right₀ zero_le_two (by norm_num)).mp this
-  have h₁ := DFunLike.congr_fun h ((complexSplitting ℂ).symm (Units.mk0 2 two_ne_zero, 1))
-  have h₂ := DFunLike.congr_fun h ((complexSplitting ℂ).symm (1, Units.mk0 2 two_ne_zero))
-  obtain ⟨⟨p, q⟩, rfl⟩ : ∃ pq' : ℤ × ℤ, Multiplicative.ofAdd pq' = pq := ⟨pq.toAdd, rfl⟩
-  simp only [characterGroup_apply, MulEquiv.apply_symm_apply, one_zpow, mul_one, one_mul,
-    MonoidHom.one_apply] at h₁ h₂
-  simp [key p h₁, key q h₂]
+is injective, so the characters `characterGroup ℂ` form a copy of `ℤ²`. They are already distinct
+on real points, by `characterGroup_comp_mapValue_injective`. -/
+theorem characterGroup_injective : Function.Injective (characterGroup ℂ) := fun _ _ h ↦
+  characterGroup_comp_mapValue_injective <| by simp only [h]
 
 end TauCeti.DeligneTorus

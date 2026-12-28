@@ -207,15 +207,10 @@ theorem map_pathHmul_comp_conjLoopTransHom (p : Path x y) {ℓ₁ ℓ₂ m₁ m�
 section Transfer
 
 /-! Each construction above only depends on the points of the paths it is built from, so it
-commutes with composing all of them with one map `f`. Mathlib has no evaluation lemma for
-`Path.extend` outside `[0, 1]`: the transfer through it unfolds the definition, which evaluates
-the given path at one point. -/
+commutes with composing all of them with one map `f`. The transfer through `Path.extend` is
+`Path.extend_apply_of_apply`. -/
 
 variable {Z : Type*} [TopologicalSpace Z] (f : Z → X)
-
-private theorem extend_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
-    (h : ∀ t, γ t = f (δ t)) (u : ℝ) : γ.extend u = f (δ.extend u) :=
-  h _
 
 private theorem reparam_eval_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b}
     {δ : Path a' b'} (h : ∀ t, γ t = f (δ t)) {φ : I → I} (hφ : Continuous φ) (hφ₀ : φ 0 = 0)

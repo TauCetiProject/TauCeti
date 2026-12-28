@@ -88,6 +88,20 @@ lemma rationalDifferential_apply (U : X.Opens) [Nonempty U]
         (Scheme.genericPoint_mem U) s) :=
   (rfl)
 
+/-- The section-ring action on rational differentials is induced by the generic germ. -/
+@[simp]
+lemma smul_eq_germToFunctionField_smul (U : X.Opens) [Nonempty U] (a : Γ(X, U))
+    (ω : Ω[X.functionField⁄R]) : a • ω = X.germToFunctionField U a • ω := (rfl)
+
+/-- Multiplying a differential section by a function multiplies its rational value by the
+function's generic germ. -/
+-- Match the underlying section module of the universal derivation before generic simp rules.
+@[simp↓]
+lemma rationalDifferential_smul (U : X.Opens) [Nonempty U] (a : Γ(X, U))
+    (s : (X.relativeDifferentials R).val.obj (.op U)) :
+    rationalDifferential R U (a • s) = X.germToFunctionField U a • rationalDifferential R U s :=
+  (rationalDifferential R U).map_smul a s
+
 /-- The rational value of `d a` is the differential of the rational function represented by `a`.
 -/
 @[simp]
@@ -245,17 +259,12 @@ theorem mem_range_rationalDifferential_iff_codimensionOne (U : X.Opens) [Nonempt
       ∀ y : CodimensionOnePoint X, (y : X) ∈ U →
         η ∈ Set.range (rationalDifferentialStalk R (y : X)) := by
   rw [mem_range_rationalDifferential_iff]
-  constructor
-  · exact fun h y hy ↦ h y hy
-  · intro h y hy
-    rcases eq_or_lt_of_le (hU y hy) with hdim | hdim
-    · exact h ⟨y, hdim⟩ hy
-    · have hyη : y = genericPoint X :=
-        Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp (Order.lt_one_iff.mp hdim))
-      subst y
-      refine ⟨(relativeDifferentialsGenericStalkEquiv R).symm η, ?_⟩
-      rw [rationalDifferentialStalk_apply, TopCat.Presheaf.stalkSpecializes_refl]
-      exact (relativeDifferentialsGenericStalkEquiv R).apply_symm_apply η
+  refine CodimensionOnePoint.forall_mem_iff_of_coheight_le_one hU _ fun y _ hy ↦ ?_
+  have hyη : y = genericPoint X := Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp hy)
+  subst y
+  refine ⟨(relativeDifferentialsGenericStalkEquiv R).symm η, ?_⟩
+  rw [rationalDifferentialStalk_apply, TopCat.Presheaf.stalkSpecializes_refl]
+  exact (relativeDifferentialsGenericStalkEquiv R).apply_symm_apply η
 
 end Invertible
 

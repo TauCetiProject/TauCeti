@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
@@ -174,36 +174,37 @@ theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCarti
     Scheme.Modules.Hom.imageIdealSheaf_comp_iso, Scheme.IdealSheafData.sheafιUnit_def,
     Scheme.IdealSheafData.imageIdealSheaf_sheafι]
 
-variable [IsIntegral X]
+/-- If the zero ideal sheaf of a section of `L` is the effective Cartier ideal `I`, then `I` has
+class `L⁻¹`. No integrality is needed. -/
+theorem mk_toInvertibleSheaf_of_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
+    {s : Γ(L.obj, ⊤)} (h : L.zeroIdealSheaf s = I) :
+    LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
+  rw [← L.imageIdealSheaf_sectionFunctional] at h
+  subst h
+  have := hI.isInvertible_sheaf
+  -- The dual of `L` surjects onto its image ideal, and an epimorphism of line bundles is an
+  -- isomorphism.
+  have : IsIso (L.sectionFunctional s).toImageIdealSheaf :=
+    Scheme.Modules.Hom.isIso_of_epi_of_isInvertible _
+  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso hI.toInvertibleSheaf_obj ≪≫ (asIso (L.sectionFunctional s).toImageIdealSheaf).symm⟩
 
-/-- On an integral scheme, evaluation at a nonzero section `s` embeds the dual line bundle in the
-structure sheaf, with image the zero ideal sheaf of `s`. -/
-private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
-    ∃ φ : (dual L).obj ⟶ 𝟙_ X.Modules, Mono φ ∧ φ.imageIdealSheaf = L.zeroIdealSheaf s := by
-  have := L.mono_evaluationEquiv hs
-  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  exact ⟨e.hom ≫ L.evaluationEquiv s, mono_comp _ _,
-    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e).trans (L.zeroIdealSheaf_def s).symm⟩
+variable [IsIntegral X]
 
 /-- On an integral scheme, the zero scheme of a nonzero section of a line bundle is an effective
 Cartier divisor. -/
 theorem isEffectiveCartier_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     (L.zeroIdealSheaf s).IsEffectiveCartier := by
-  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
-  exact h ▸ (dual L).isEffectiveCartier_imageIdealSheaf φ
+  have := L.mono_sectionFunctional hs
+  simpa only [L.imageIdealSheaf_sectionFunctional] using
+    L.dual.isEffectiveCartier_imageIdealSheaf (L.sectionFunctional s)
 
 /-- On an integral scheme, the ideal sheaf of the zero divisor `Z(s)` of a nonzero section `s` of
 `L` has the class of `L⁻¹`: that is, `𝒪_X(Z(s)) ≅ L`. -/
 theorem mk_toInvertibleSheaf_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     LineBundleClass.mk (L.isEffectiveCartier_zeroIdealSheaf hs).toInvertibleSheaf =
-      (LineBundleClass.mk L)⁻¹ := by
-  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
-  -- The class of an effective Cartier divisor depends only on its ideal sheaf.
-  have key : ∀ (J : X.IdealSheafData) (hJ : J.IsEffectiveCartier), φ.imageIdealSheaf = J →
-      LineBundleClass.mk hJ.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
-    rintro _ _ rfl
-    rw [mk_toInvertibleSheaf_imageIdealSheaf, LineBundleClass.inv_mk]
-  exact key _ _ h
+      (LineBundleClass.mk L)⁻¹ :=
+  L.mk_toInvertibleSheaf_of_zeroIdealSheaf_eq _ rfl
 
 /-- A nonzero section of a line bundle on an integral scheme gives an effective Cartier
 ideal whose associated line-bundle class is the inverse of the original class. -/

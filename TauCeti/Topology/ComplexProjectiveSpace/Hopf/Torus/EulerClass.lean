@@ -235,8 +235,9 @@ theorem complexEulerClass_torusModel_characterLine_prod_characterLine [Fintype �
         (∑ i, b i • TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
           (hopfLineFirstChernClass n)) := by
-  rw [complexEulerClass_torusModel_characterLine_prod_zpow_prod a (r' := 0)
-    (CharacterLine.finrank_eq_one _) h, complexEulerClass_torusModel_characterLine_prod_zpow]
+  exact (complexEulerClass_torusModel_characterLine_prod_zpow_prod a (r' := 0)
+    (CharacterLine.finrank_eq_one _) h).trans
+    (congrArg _ (complexEulerClass_torusModel_characterLine_prod_zpow b _))
 
 /-- **The equivariant Euler class of a diagonal representation is the product of its weights.** On
 the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, the representation `ℂ_{a⁰} × ⋯ × ℂ_{aʳ}` of the

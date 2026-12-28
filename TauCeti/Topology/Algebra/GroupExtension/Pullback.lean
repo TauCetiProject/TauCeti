@@ -74,4 +74,20 @@ theorem existsUnique_continuous_splitting_of_lift (ℓ : G →ₜ* E)
   apply DFunLike.ext _ _ fun g ↦ F.injective (Subtype.ext ?_)
   simp only [F, coe_continuousMulEquivPullback_apply, u.rightHom_splitting, hu, hsf, hcoords]
 
+variable {S}
+
+include hT hφ in
+/-- In a compact-to-Hausdorff pullback comparison, a restricted splitting is continuous
+exactly when the original splitting is continuous along the base map. -/
+theorem Splitting.continuous_restrictOfPullback_iff (s : S.Splitting) :
+    Continuous (s.restrictOfPullback q T φ e hinl hπ) ↔ Continuous (s ∘ q) := by
+  constructor
+  · intro h
+    simpa [Function.comp_def] using hφ.comp h
+  · intro h
+    let ℓ : G →ₜ* E := ⟨s.toMonoidHom.comp q, h⟩
+    obtain ⟨t, ⟨ht, htφ⟩, -⟩ := S.existsUnique_continuous_splitting_of_lift q T φ e hinl hπ hT hφ
+      ℓ (by ext g; exact s.rightHom_splitting (q g))
+    rwa [(s.restrictOfPullback_eq_iff q T φ e hinl hπ t).mpr htφ]
+
 end GroupExtension

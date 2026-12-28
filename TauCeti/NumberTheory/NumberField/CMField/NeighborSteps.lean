@@ -467,7 +467,7 @@ theorem stepWeight_le {M : ℕ} (hM : 2 * Nat.card ι < M) {ϖ : w.adicCompletio
     (hϖ : Valued.v ϖ = exp (-1)) {y : 𝓞 E} (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) :
     w.stepWeight ι M ϖ ≤ 1 / ((Ideal.absNorm w.asIdeal : ℝ) - 1) := by
   rw [stepWeight_def, ncard_neighborSteps, Nat.cast_mul]
-  refine mul_mul_rpow_le_one_div (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm w)
+  refine mul_mul_rpow_le_one_div (by exact_mod_cast Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
     ?_ (Nat.cast_nonneg _) ?_ hM
   · rw [← w.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := E)]
     exact Projectivization.cast_card_pi_mul_le_pow _ ι
@@ -482,7 +482,7 @@ theorem stepWeight_le_of_conjPlace_ne (h : conjPlace w ≠ w) {M : ℕ} (hM : 2 
       1 / (((Ideal.absNorm w.asIdeal : ℝ) - 1) * √(Ideal.absNorm w.asIdeal : ℝ)) := by
   rw [stepWeight_def, ncard_neighborSteps, Nat.cast_mul]
   refine mul_mul_rpow_le_one_div_mul_sqrt
-    (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm w)
+    (by exact_mod_cast Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
     ?_ (Nat.cast_nonneg _) ?_ hM
   · rw [← w.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := E)]
     exact Projectivization.cast_card_pi_mul_le_pow _ ι
@@ -557,7 +557,7 @@ private theorem stepWeight_le_two_mul {M : ℕ} (hM : 2 * Nat.card ι < M)
   set q : ℝ := (Ideal.absNorm u.asIdeal : ℝ) with hq_def
   have hq : 2 ≤ q := by
     rw [hq_def]
-    exact_mod_cast Nat.succ_le_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm u)
+    exact_mod_cast Nat.succ_le_of_lt (Ideal.one_lt_absNorm u.ne_bot u.isPrime.ne_top)
   have hind : 0 ≤ (TauCeti.higherDegreePrimes E).indicator
       (fun u : HeightOneSpectrum (𝓞 E) ↦ (Ideal.absNorm u.asIdeal : ℝ) ^ (-(1 : ℝ))) u :=
     Set.indicator_nonneg (fun _ _ ↦ by positivity) u

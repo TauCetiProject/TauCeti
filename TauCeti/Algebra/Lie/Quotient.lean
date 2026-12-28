@@ -21,9 +21,12 @@ surjective homomorphism, the induced map from the quotient by its kernel is an i
 is the first isomorphism theorem.
 
 These declarations live in the root `LieIdeal` and `LieHom` namespaces, extending Mathlib's API
-and supporting receiver notation on the ideal and the homomorphism. For quotients of Lie modules,
-`LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of the quotient map with the
-quotient map of submodules.
+and supporting receiver notation on the ideal and the homomorphism. For a Lie submodule `P` with a
+complementary submodule `N`, `LieSubmodule.quotientEquivOfIsCompl` states Mathlib's
+`Submodule.quotientEquivOfIsCompl` on the Lie module quotient `M ⧸ P`. For
+quotients of Lie modules, `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of
+the quotient map with the quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'`
+computes the preimage of the image of a Lie submodule.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -39,6 +42,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   `I ≤ J`.
 * `LieIdeal.quotientEquivOfIsCompl`: the isomorphism `L ⧸ I ≃ₗ⁅R⁆ S` for a Lie subalgebra `S`
   complementary to `I`.
+* `LieSubmodule.quotientEquivOfIsCompl`: the linear equivalence `M ⧸ P ≃ₗ[R] N` for a Lie
+  submodule `P` and a complementary submodule `N`.
 * `LieHom.quotKerEquivOfSurjective`: the first isomorphism theorem, identifying the quotient of
   `L` by the kernel of a surjective homomorphism with its target.
 * `LieModuleHom.quotKerEquivOfSurjective`: the same for a surjective homomorphism of Lie modules.
@@ -59,6 +64,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
 * `LieIdeal.ker_liftQ_mkQ`: for ideals `J ≤ I`, the kernel of `L ⧸ J → L ⧸ I` is the image of `I`.
 * `LieIdeal.factor_refl`, `LieIdeal.factor_comp` and `LieIdeal.factor_surjective`: the transitions
   between nested quotients are the identity at equal ideals, compose, and are surjective.
+* `LieIdeal.comap_incl_le_comap_inclusion`: for `I ≤ I'` and `J ≤ J'`, the inclusion `I → I'`
+  carries `J ∩ I` into `J' ∩ I'`, so it induces `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
 * `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
@@ -277,6 +284,46 @@ end IsCompl
 
 end LieIdeal
 
+namespace LieSubmodule
+
+variable {R K M : Type*} [CommRing R] [LieRing K] [AddCommGroup M] [Module R M]
+  [LieRingModule K M] (P : LieSubmodule R K M) (N : Submodule R M) (h : IsCompl P.toSubmodule N)
+
+/-- A submodule `N` complementary to a Lie submodule `P` is linearly equivalent to the quotient
+Lie module `M ⧸ P`, the class of `x : N` corresponding to `x`. This is Mathlib's
+`Submodule.quotientEquivOfIsCompl`, stated on the Lie module quotient `M ⧸ P`. For a Lie
+subalgebra `H` of `L`, it applies to the `H`-module quotient `L ⧸ H.toLieSubmodule`. Unlike for
+`LieIdeal.quotientEquivOfIsCompl`, the complement `N` carries no Lie structure. -/
+noncomputable def quotientEquivOfIsCompl : (M ⧸ P) ≃ₗ[R] N :=
+  Submodule.quotientEquivOfIsCompl P.toSubmodule N h
+
+/-- The inverse of `LieSubmodule.quotientEquivOfIsCompl` sends `x : N` to its class. -/
+@[simp]
+theorem quotientEquivOfIsCompl_symm_apply (x : N) :
+    (P.quotientEquivOfIsCompl N h).symm x = LieSubmodule.Quotient.mk (x : M) :=
+  (rfl)
+
+/-- `LieSubmodule.quotientEquivOfIsCompl` sends the class of `x : M` to the projection of `x`
+onto `N` along `P`. -/
+@[simp]
+theorem quotientEquivOfIsCompl_apply_mk (x : M) :
+    P.quotientEquivOfIsCompl N h (LieSubmodule.Quotient.mk x) =
+      N.projectionOnto P.toSubmodule h.symm x :=
+  (rfl)
+
+/-- `LieSubmodule.quotientEquivOfIsCompl` sends the class of `x : N` to `x`. -/
+theorem quotientEquivOfIsCompl_apply_mk_coe (x : N) :
+    P.quotientEquivOfIsCompl N h (LieSubmodule.Quotient.mk (x : M)) = x :=
+  Submodule.quotientEquivOfIsCompl_apply_mk_right h x
+
+/-- The class of the image of `z : M ⧸ P` under `LieSubmodule.quotientEquivOfIsCompl` is `z`. -/
+@[simp]
+theorem mk_quotientEquivOfIsCompl_apply (z : M ⧸ P) :
+    LieSubmodule.Quotient.mk (P.quotientEquivOfIsCompl N h z : M) = z :=
+  (P.quotientEquivOfIsCompl N h).symm_apply_apply z
+
+end LieSubmodule
+
 namespace LieHom
 
 variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
@@ -479,6 +526,15 @@ theorem mapQ_id_eq_factor (h : I ≤ J) :
   intro x
   exact (I.mapQ_apply J LieHom.id h x).trans (factor_apply h x).symm
 
+variable {I J} in
+/-- For ideals `I ≤ I'` and `J ≤ J'`, the inclusion of `I` into `I'` carries `J ∩ I` into `J' ∩ I'`.
+So it induces a homomorphism `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`, by `LieIdeal.mapQ`. -/
+theorem comap_incl_le_comap_inclusion {I' J' : LieIdeal R L} (hI : I ≤ I') (hJ : J ≤ J') :
+    J.comap I.incl ≤ (J'.comap I'.incl).comap (inclusion hI) := fun x hx => by
+  rw [mem_comap, incl_apply] at hx
+  rw [mem_comap, mem_comap, incl_apply, coe_inclusion]
+  exact hJ hx
+
 /-- An ideal has central image in the quotient by `I` exactly when all its
 brackets with the ambient algebra belong to `I`. -/
 theorem map_mkQ_le_center_iff :
@@ -521,5 +577,14 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup
 /-- The linear map underlying the quotient map of a Lie module is the quotient map of
 submodules. -/
 theorem coe_mk' : (mk' N : M →ₗ[R] M ⧸ N) = N.toSubmodule.mkQ := (rfl)
+
+/-- The preimage in `M` of the image of a Lie submodule `N'` in `M ⧸ N` is `N ⊔ N'`; in
+particular, a Lie submodule containing `N` is the preimage of its image. -/
+@[simp]
+theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N) = N ⊔ N' :=
+  LieSubmodule.toSubmodule_injective <| by
+    rw [LieSubmodule.toSubmodule_comap, LieSubmodule.toSubmodule_map, coe_mk',
+      LieSubmodule.sup_toSubmodule]
+    exact Submodule.comap_map_mkQ N.toSubmodule N'.toSubmodule
 
 end LieSubmodule.Quotient

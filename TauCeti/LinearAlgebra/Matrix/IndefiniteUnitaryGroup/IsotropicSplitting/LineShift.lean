@@ -54,6 +54,16 @@ noncomputable def lineShift {u : Matrix n₀ Unit R} (hu : uᴴ * A₀ * u = 0) 
     (a : Matrix Unit p R) :
     D.lineShift hj hu (Multiplicative.ofAdd a) = D.unipotent hj (u * a) 0 := (rfl)
 
+/-- The line shifts along an isotropic core column `u` fix the column `ι u`. -/
+theorem lineShift_mul_ι_mul {u : Matrix n₀ Unit R} (hu : uᴴ * A₀ * u = 0) (a : Matrix Unit p R) :
+    ((D.lineShift hj hu (Multiplicative.ofAdd a) : GL n R) : Matrix n n R) * (D.ι * u) =
+      D.ι * u := by
+  have h : (u * a)ᴴ * A₀ * u = 0 := by
+    rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc uᴴ, hu,
+      Matrix.mul_zero]
+  rw [lineShift_apply, ← Matrix.mul_assoc, unipotent_mul_ι, Matrix.add_mul, Matrix.mul_assoc D.k, h,
+    Matrix.mul_zero, add_zero]
+
 /-- Exchanging the shifts by rows `a` on `u` and `b` on `v`, in the order `v, u` to `u, v`,
 introduces the shear by `M - Mᴴ` for `M = -(bᴴ * a)`. The columns are normalized by
 `uᴴ * A₀ * v = 1`, so no scale factor accompanies the row pairing. -/

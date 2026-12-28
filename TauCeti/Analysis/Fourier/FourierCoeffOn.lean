@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -24,7 +25,11 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, writes the coefficients with
+the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, and their vanishing on a
+function that is not interval-integrable
+(`TauCeti.fourierCoeffOn_eq_zero_of_not_intervalIntegrable`), recovers the coefficients of the
+lift of an absolutely convergent Fourier series (`TauCeti.fourierCoeffOn_tsum_fourier_smul`),
+writes the coefficients with
 the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
@@ -97,6 +102,28 @@ theorem fourierCoeffOn_sub (hab : a < b) {f g : ℝ → E} (hf : IntervalIntegra
   simp only [AddCircle.fourierCoeffOn_eq_integral, smul_sub]
   rw [intervalIntegral.integral_sub (hf.fourier_smul (b - a) (-n))
     (hg.fourier_smul (b - a) (-n)), smul_sub]
+
+/-- The Fourier coefficients on `[a, b]` of a function that is not interval-integrable there all
+vanish. -/
+theorem fourierCoeffOn_eq_zero_of_not_intervalIntegrable (hab : a < b) {f : ℝ → E}
+    (hf : ¬IntervalIntegrable f volume a b) : AddCircle.fourierCoeffOn hab f = 0 := by
+  ext n
+  rw [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral.integral_undef, smul_zero,
+    Pi.zero_apply]
+  refine fun h ↦ hf ((h.fourier_smul (b - a) n).congr fun t _ ↦ ?_)
+  rw [smul_smul, ← AddCircle.fourier_add, add_neg_cancel, AddCircle.fourier_zero, one_smul]
+
+/-- The Fourier coefficients on `[a, b]` of the lift of an absolutely convergent Fourier series
+`∑ₙ cₙ eₙ` on the circle of length `b - a` are the `cₙ`. -/
+theorem fourierCoeffOn_tsum_fourier_smul [CompleteSpace E] (hab : a < b) {c : ℤ → E}
+    (hc : Summable (‖c ·‖)) :
+    AddCircle.fourierCoeffOn hab
+      (fun t : ℝ ↦ ∑' n, AddCircle.fourier n (t : AddCircle (b - a)) • c n) = c := by
+  have : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
+  ext n
+  rw [← congrFun (AddCircle.fourierCoeff_tsum_fourier_smul (T := b - a) hc) n,
+    AddCircle.fourierCoeffOn_eq_integral, AddCircle.fourierCoeff_eq_intervalIntegral _ _ a,
+    add_sub_cancel]
 
 /-- The Fourier coefficient on `[a, b]` with the exponential written out:
 `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`. -/
@@ -236,14 +263,12 @@ theorem hasSum_fourier_smul_fourierCoeffOn [CompleteSpace E] (hab : a < b) {f : 
   have : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
   set c := AddCircle.fourierCoeffOn hab f
   set G : AddCircle (b - a) → E := fun y ↦ ∑' n, AddCircle.fourier n y • c n
-  have hG : AddCircle.fourierCoeff G = c := AddCircle.fourierCoeff_tsum_fourier_smul hs
   have hbound (n : ℤ) (y : AddCircle (b - a)) : ‖AddCircle.fourier n y • c n‖ ≤ ‖c n‖ := by
     simp [norm_smul]
   have hGc : Continuous G := continuous_tsum
     (fun n ↦ (AddCircle.fourier n).continuous.smul continuous_const) hs hbound
-  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hab (fun t : ℝ ↦ G t) n = c n := by
-    rw [← hG, AddCircle.fourierCoeffOn_eq_integral,
-      AddCircle.fourierCoeff_eq_intervalIntegral _ _ a, add_sub_cancel]
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hab (fun t : ℝ ↦ G t) n = c n :=
+    congrFun (fourierCoeffOn_tsum_fourier_smul hab hs) n
   have heq : EqOn f (fun t : ℝ ↦ G t) (Icc a b) :=
     eqOn_Icc_of_fourierCoeffOn_eq hab (by rwa [uIcc_of_le hab.le])
       (hGc.comp (AddCircle.continuous_mk' _)).continuousOn fun n ↦ (hcoeff n).symm
@@ -457,6 +482,40 @@ open AddCircle Complex Metric
 open scoped Real
 
 local instance fourierCoeffOnTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+/-- The Fourier coefficients of `θ ↦ g (cos θ)` on a full period are cosine integrals
+over the half period `[0, π]`. -/
+theorem _root_.IntervalIntegrable.fourierCoeffOn_comp_cos {g : ℝ → E}
+    (hg : IntervalIntegrable (fun θ ↦ g (Real.cos θ)) volume 0 π) (n : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ g (Real.cos θ)) n =
+      π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
+  let G (θ : ℝ) := AddCircle.fourier (-n) (θ : AddCircle (2 * π)) • g (Real.cos θ)
+  have hG : IntervalIntegrable G volume 0 π := hg.fourier_smul _ _
+  have hπ : 2 * π - π = π := by ring
+  have hreflect : IntervalIntegrable G volume π (2 * π) := by
+    have h := (hg.comp_sub_left (2 * π)).symm
+    simp only [Real.cos_two_pi_sub, sub_zero, hπ] at h
+    exact h.fourier_smul _ _
+  have hsub : ∫ θ in π..2 * π, G θ = ∫ θ in (0 : ℝ)..π, G (2 * π - θ) := by
+    rw [intervalIntegral.integral_comp_sub_left, sub_zero, hπ]
+  have hpair (θ : ℝ) : G θ + G (2 * π - θ) =
+      (2 : ℝ) • (Real.cos (n * θ) • g (Real.cos θ)) := by
+    simp only [G, Real.cos_two_pi_sub, AddCircle.coe_sub, coe_period, zero_sub]
+    have hneg : AddCircle.fourier (-n) (-(θ : AddCircle (2 * π))) =
+        AddCircle.fourier n (θ : AddCircle (2 * π)) := by
+      simp only [AddCircle.fourier_apply, neg_smul, smul_neg, neg_neg]
+    rw [hneg, ← add_smul, add_comm, fourier_add_fourier_neg_two_pi, smul_smul, ← Complex.coe_smul]
+    simp
+  have hi : IntervalIntegrable (fun θ ↦ G (2 * π - θ)) volume 0 π := by
+    simpa only [sub_self, hπ] using
+      (hreflect.comp_sub_left (2 * π)).symm
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
+    ← intervalIntegral.integral_add_adjacent_intervals hG hreflect, hsub,
+    ← intervalIntegral.integral_add hG hi]
+  simp only [hpair, intervalIntegral.integral_smul]
+  rw [smul_smul]
+  congr 1
+  field_simp
 
 /-- The Fourier coefficients of `φ` restricted to the unit circle, as a function on
 `AddCircle (2 * π)`, are those of `θ ↦ φ(e^{iθ})` on `[0, 2π]`. -/

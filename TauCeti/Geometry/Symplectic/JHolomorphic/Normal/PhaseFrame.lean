@@ -83,6 +83,8 @@ of the frame.
 ## Main results
 
 * `TauCeti.mul_mem_cauchyRiemannKernel_iff`: the coefficients of `D` in a new frame.
+* `TauCeti.inv_mul_comp_affine_mem_contDiffCauchyRiemannKernel`: the `C¹` solutions after an
+  affine change of variable and a change of frame.
 * `TauCeti.map_frameMulEquiv_signTwisted_inf_cauchyRiemannKernel`: multiplication by a twisted
   frame identifies the twisted kernels.
 * `TauCeti.linearPhase_mem_signTwisted`, `TauCeti.linearPhase_neg_two_smul_periodic`,
@@ -160,6 +162,25 @@ theorem mul_mem_cauchyRiemannKernel_iff (he : Differentiable ℝ e) (he₀ : ∀
   · field_simp at h
     linear_combination h
 
+/-- **Affine change of variable and change of frame.** If `v` is a `C¹` solution of
+`∂bar v + ν v + μ conj v = 0` and `g` is a nowhere vanishing `C¹` function, then `g⁻¹ v (b + a z)`
+is a `C¹` solution of the equation with the coefficients `conj a ν (b + a z) + ∂bar g / g` and
+`conj a μ (b + a z) conj g / g`. -/
+theorem inv_mul_comp_affine_mem_contDiffCauchyRiemannKernel {ν' μ' g v : ℂ → ℂ} {a b : ℂ}
+    (hg : ContDiff ℝ 1 g) (hg₀ : ∀ z, g z ≠ 0)
+    (hν' : ∀ z, ν' z = conj a * ν (b + a * z) + conjWirtingerDeriv g z 1 / g z)
+    (hμ' : ∀ z, μ' z = conj a * μ (b + a * z) * conj (g z) / g z)
+    (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
+    (g⁻¹ * fun z ↦ v (b + a * z)) ∈ contDiffCauchyRiemannKernel ν' μ' := by
+  obtain ⟨hu, huc⟩ := mem_contDiffCauchyRiemannKernel.1
+    (comp_affine_mem_contDiffCauchyRiemannKernel (a := a) (b := b) hv)
+  have hgu : g * (g⁻¹ * fun z ↦ v (b + a * z)) = fun z ↦ v (b + a * z) :=
+    funext fun z ↦ mul_inv_cancel_left₀ (hg₀ z) _
+  refine mem_contDiffCauchyRiemannKernel.2 ⟨?_, (hg.inv hg₀).mul huc⟩
+  rw [funext hν', funext hμ', ← mul_mem_cauchyRiemannKernel_iff (hg.differentiable one_ne_zero) hg₀,
+    hgu]
+  exact hu
+
 variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ χ' : G →+ ZMod 2}
 
 /-- **Multiplication by a twisted frame identifies twisted kernels.** If `e` is real
@@ -183,7 +204,7 @@ theorem map_frameMulEquiv_signTwisted_inf_cauchyRiemannKernel (he : Differentiab
   · have h' := mul_mem_signTwisted (inv_mem_signTwisted heχ) h
     have hχ : χ + (χ + χ') = χ' := by
       ext g
-      simp only [AddMonoidHom.add_apply, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+      simp only [add_apply, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
     rwa [hχ] at h'
 
 /-- **The change of frame on twisted kernels.** For a real-differentiable, nowhere vanishing `e`
@@ -338,7 +359,7 @@ theorem cexp_add_apply_eq_neg_one_uzpow {c' : ℂ →L[ℝ] ℝ} {χ' : G →+ Z
     (hc' : ∀ g, cexp (2 * π * I * c' (j g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ)) (g : G) :
     cexp (2 * π * I * (c + c') (j g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
   simp only [add_apply, ofReal_add, mul_add, Complex.exp_add, hc, hc',
-    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
+    add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
 
 /-- **A twisted kernel in the phase frame.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every `g`,
 multiplication by the phase `e_c` is a linear equivalence from the kernel on maps periodic along

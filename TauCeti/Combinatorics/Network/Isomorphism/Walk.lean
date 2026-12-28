@@ -30,16 +30,6 @@ universe u u' v v' w w'
 variable {K : Type w} [LE K] {V : Type u} {W : Type u'}
   {N : Network K V} {N' : Network K W}
 
-/-- Transporting a walk commutes with changing its endpoints along equalities. -/
-@[simp]
-theorem mapPath_cast (e : N ≃ₙ N') {x y x' y' : V} (p : ArrowWalk N.Hom x y)
-    (hx : x = x') (hy : y = y') :
-    e.mapPath (@Quiver.Path.cast V ⟨N.Hom⟩ _ _ _ _ hx hy p) =
-      @Quiver.Path.cast W ⟨N'.Hom⟩ _ _ _ _ (congrArg e.vertexEquiv hx)
-        (congrArg e.vertexEquiv hy) (e.mapPath p) := by
-  subst x' y'
-  rfl
-
 /-- Walk transport is an equivalence for each pair of endpoints. -/
 def pathEquiv (e : N ≃ₙ N') (x y : V) :
     ArrowWalk N.Hom x y ≃ ArrowWalk N'.Hom (e.vertexEquiv x) (e.vertexEquiv y) where

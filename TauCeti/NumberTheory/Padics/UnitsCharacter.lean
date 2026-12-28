@@ -132,11 +132,8 @@ identity on `ℤ_pˣ`. -/
 theorem padicUnitPart_apply_of_eq {x : ℚ_[p]ˣ} {k : ℤ} {u : ℤ_[p]ˣ}
     (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : padicUnitPart p x = u := by
   have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have hv : (x : ℚ_[p]).valuation = k := by
-    rw [hx, Padic.valuation_p_zpow_mul k (by simp), PadicInt.valuation_coe,
-      PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
   refine Units.ext <| PadicInt.ext ?_
-  rw [coe_padicUnitPart_apply, hv, hx, zpow_neg]
+  rw [coe_padicUnitPart_apply, Padic.valuation_eq_of_eq_zpow_mul hx, hx, zpow_neg]
   field_simp
 
 /-- `x|x|` sends `p` to `1`. -/
@@ -165,6 +162,14 @@ theorem valuation_coe_padicIntUnitsInclusion_mul (u : ℤ_[p]ˣ) (x : ℚ_[p]ˣ)
 theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [TopologicalSpace G]
     (a : G) (u : ℤ_[p]ˣ) : unramifiedCharacter ℚ_[p] a (padicIntUnitsInclusion p u) = 1 := by
   simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
+
+/-- The unramified character of a diagonal torus over `ℚ_p` is trivial on the diagonal matrices with
+entries in `ℤ_pˣ`. -/
+theorem unramifiedTorusCharacter_unitsMap {ι G : Type*} [Fintype ι] [CommGroup G]
+    (a : ι → G) (u : ι → ℤ_[p]ˣ) :
+    unramifiedTorusCharacter ℚ_[p] a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 :=
+  unramifiedTorusCharacter_apply_of_valuation_eq_one a fun j ↦
+    Padic.valuation_eq_one_of_coe_eq (Units.coe_map _ (u j))
 
 /-- **Homomorphisms out of `ℚ_pˣ`.** A homomorphism from `ℚ_pˣ` to a monoid is determined by its
 value at `p` and its restriction to `ℤ_pˣ`. -/

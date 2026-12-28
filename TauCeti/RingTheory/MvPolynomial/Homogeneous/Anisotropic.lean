@@ -29,6 +29,7 @@ survives this process indefinitely.
 ## Main declarations
 
 * `MvPolynomial.Anisotropic`: there is no nontrivial zero.
+* `AlgEquiv.anisotropic_map_algebraMap_iff`: anisotropy over isomorphic algebras agrees.
 * `MvPolynomial.IsHomogeneous.anisotropic_map_algebraMap_iff`: a form is anisotropic exactly when it
   is anisotropic over the total ring of fractions.
 * `MvPolynomial.IsHomogeneous.anisotropic_of_forall_dvd`: over a domain with well-founded
@@ -81,6 +82,19 @@ theorem _root_.Equiv.anisotropic_rename_iff (e : σ ≃ τ) {f : MvPolynomial σ
     exact _root_.funext fun i ↦ by simpa using congrFun this (e i)
   · rw [eval_rename] at hx
     exact _root_.funext fun i ↦ by simpa using congrFun (h _ hx) (e.symm i)
+
+/-- Anisotropy over an `R`-algebra depends only on the algebra up to isomorphism. -/
+theorem _root_.AlgEquiv.anisotropic_map_algebraMap_iff {A B : Type*} [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (e : A ≃ₐ[R] B) {f : MvPolynomial σ R} :
+    (map (algebraMap R B) f).Anisotropic ↔ (map (algebraMap R A) f).Anisotropic := by
+  have h₁ : map (e : A →+* B) (map (algebraMap R A) f) = map (algebraMap R B) f := by
+    rw [map_map]
+    exact congrArg (map · f) (RingHom.ext e.commutes)
+  have h₂ : map (e.symm : B →+* A) (map (algebraMap R B) f) = map (algebraMap R A) f := by
+    rw [map_map]
+    exact congrArg (map · f) (RingHom.ext e.symm.commutes)
+  exact ⟨fun h ↦ .of_map (φ := (e : A →+* B)) e.injective (by rwa [h₁]),
+    fun h ↦ .of_map (φ := (e.symm : B →+* A)) e.symm.injective (by rwa [h₂])⟩
 
 end CommSemiring
 

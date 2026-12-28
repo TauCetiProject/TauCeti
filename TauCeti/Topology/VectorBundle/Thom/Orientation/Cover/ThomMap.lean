@@ -241,7 +241,7 @@ theorem singularChainComplexMap_coverThomPairMap_comp_thomPairTwistedChainMap
             (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles (finrank ℝ F) φ)
           (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles _ _ φ) ≫
         HomologicalComplex.extendMap (coverSignChainMap F E ι hι k)
-          (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) := by
+          (ComplexShape.embeddingDownAdd (finrank ℝ F)) := by
   have := (isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift.toContinuousConstSMul
   have := (isQuotientCoveringMap_coverThomPairMap_snd F E ι hι).ulift.toContinuousConstSMul
   have := (isQuotientCoveringMap_proj (F := F) (E := E) hι).ulift.toContinuousConstSMul

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Scott.Height
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.ModelTheory.BackAndForth.PureSet
 
 /-!
@@ -18,9 +18,9 @@ equality pattern are carried to one another by a permutation. The least internal
 ordinal and every tuple's orbit rank are therefore zero, for finite, infinite, and
 empty sets alike. Their internal Scott rank is one.
 
-The permutation comes from `TauCeti.exists_perm_apply_eq_of_eq_iff` with a constant fiber map:
-tuples with the same equality pattern, possibly with repeated entries, are related by a
-permutation of the whole set.
+This follows via `TauCeti.selfStabilizesCompletely_zero_of_forall_perm` in
+`TauCeti.ModelTheory.Scott.Stabilization`, because every permutation vacuously preserves the
+(empty) relations of the empty language.
 
 The external Scott height, by contrast, sees the size of the set, because the partners of
 external stabilization range over pure sets of every countable size. A pure set `M` stabilizes
@@ -54,28 +54,14 @@ variable (M : Type w) [Language.empty.Structure M]
 
 /-- Every pure set stabilizes internally at zero, regardless of its cardinality. -/
 theorem selfStabilizesCompletely_empty :
-    SelfStabilizesCompletely (L := Language.empty) M (0 : Ordinal.{o}) := by
-  rw [selfStabilizesCompletely_def]
-  intro n a b
-  refine ⟨fun hab => ?_, fun hab => hab.mono le_self_add⟩
-  have hat := BFEquiv.zero.mp hab
-  obtain ⟨e, -, heab⟩ :=
-    exists_perm_apply_eq_of_eq_iff (fun _ : M => ()) (fun i j => hat.eq_iff i j) fun _ => rfl
-  have hext (x : M) : SameAtomicType (L := Language.empty) (snoc a x) (snoc b (e x)) := by
-    have hmap : e ∘ snoc a x = snoc b (e x) := by
-      simpa only [(funext heab : e ∘ a = b)] using (Fin.comp_snoc e a x)
-    rw [← hmap]
-    apply (sameAtomicType_iff _ _).mpr
-    exact ⟨fun i j => e.injective.eq_iff.symm, fun r => isEmptyElim r⟩
-  apply (BFEquiv.add_one 0 a b).mpr
-  refine ⟨hab, fun x => ⟨e x, BFEquiv.zero.mpr (hext x)⟩, fun y => ?_⟩
-  exact ⟨e.symm y, BFEquiv.zero.mpr (by simpa using hext (e.symm y))⟩
+    SelfStabilizesCompletely (L := Language.empty) M (0 : Ordinal.{o}) :=
+  selfStabilizesCompletely_zero_of_forall_perm M fun _ _ R _ => isEmptyElim R
 
 /-- The least internal stabilization ordinal of a pure set is zero. -/
 @[simp]
 theorem selfStabilizationOrdinal_empty :
     selfStabilizationOrdinal (L := Language.empty) M = 0 :=
-  le_antisymm (selfStabilizationOrdinal_le M (selfStabilizesCompletely_empty M)) bot_le
+  selfStabilizationOrdinal_eq_zero_of_forall_perm M fun _ _ R _ => isEmptyElim R
 
 /-- Every finite tuple in a pure set has orbit rank zero. -/
 @[simp]

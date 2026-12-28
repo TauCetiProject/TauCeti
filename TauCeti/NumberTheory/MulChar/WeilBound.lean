@@ -11,8 +11,10 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.NumberTheory.MulChar.LSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
@@ -51,6 +53,10 @@ in a given finite set.
 * `MulChar.norm_sum_apply_norm_aeval_le`: the lifted sum over a finite extension `E` is at most
   `(deg(rad f) - 1) √#E` in norm.
 * `MulChar.norm_sum_apply_eval_le`: Weil's bound `‖∑_x χ(f(x))‖ ≤ (m - 1) √q`.
+* `MulChar.norm_sum_prod_apply_sub_le`: for nontrivial `χ` and nonempty `T`, the norm of
+  `∑_x ∏_{a ∈ T} χ(x - a)` is at most `(#T - 1) √q`.
+* `MulChar.norm_sum_prod_apply_sub_le_of_pow_card_eq_one`: if moreover `χ ^ #T = 1`, the norm is at
+  most `(#T - 2) √q + 1`.
 
 ## Implementation notes
 
@@ -290,5 +296,96 @@ theorem norm_sum_apply_eval_le [Fintype F] (χ : MulChar F ℂ) {f : F[X]}
   have h := norm_sum_apply_norm_aeval_le χ hn F
   rw [card_roots_toFinset_map_eq_natDegree_radical f F (AlgebraicClosure F) (IsAlgClosed.splits _)]
   simpa [Algebra.norm_self] using h
+
+/-- **Weil's bound for products of shifted characters.** Over a finite field of size `q`,
+a nontrivial multiplicative character `χ` and a nonempty set `T` of distinct shifts give
+`‖∑_x ∏_{a ∈ T} χ(x - a)‖ ≤ (#T - 1) √q`. -/
+theorem norm_sum_prod_apply_sub_le [Fintype F] (χ : MulChar F ℂ) (hχ : χ ≠ 1)
+    {T : Finset F} (hT : T.Nonempty) :
+    ‖∑ x : F, ∏ a ∈ T, χ (x - a)‖ ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
+  classical
+  have hord : 1 < orderOf χ :=
+    lt_of_le_of_ne (orderOf_pos χ) (Ne.symm (mt orderOf_eq_one_iff.1 hχ))
+  let f : F[X] := ∏ a ∈ T, (X - C a)
+  have hdeg : f.natDegree = #T := natDegree_finsetProd_X_sub_C_eq_card T id
+  have hsq : Squarefree f :=
+    (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
+  have hweil := χ.norm_sum_apply_eval_le (f := f) fun ⟨c, h, hEq⟩ ↦
+    hsq.ne_C_mul_pow (by rw [hdeg]; exact hT.card_pos) c h hord hEq
+  have hsum : ∑ x : F, χ (f.eval x) = ∑ x : F, ∏ a ∈ T, χ (x - a) :=
+    sum_congr rfl fun x _ ↦ by simp [f, eval_prod, map_prod]
+  rw [hsum] at hweil
+  refine hweil.trans (mul_le_mul_of_nonneg_right (sub_le_sub_right ?_ 1) (Real.sqrt_nonneg _))
+  exact_mod_cast (Multiset.toFinset_card_le _).trans
+    ((card_roots' _).trans (natDegree_map_le.trans hdeg.le))
+
+omit [Finite F] in
+/-- For `a ∈ T` and `χ ^ #T = 1`, the substitution `x = a + 1/u` turns `∑_x ∏_{b ∈ T} χ(x - b)`
+into `∑_u ∏_{b ∈ T, b ≠ a} χ(1 + (a - b) u) - 1`, the last term being the one at `u = 0`. -/
+private theorem sum_prod_apply_sub_eq_sum_prod_erase_sub_one [Fintype F] [DecidableEq F]
+    (χ : MulChar F ℂ) {T : Finset F} (hχT : χ ^ #T = 1) {a : F} (ha : a ∈ T) :
+    ∑ x : F, ∏ b ∈ T, χ (x - b) = ∑ u : F, ∏ b ∈ T.erase a, χ (1 + (a - b) * u) - 1 := by
+  rw [← sum_erase (s := univ) (a := a) (prod_eq_zero ha (by simp)),
+    ← add_sum_erase _ _ (mem_univ 0)]
+  simp only [mul_zero, add_zero, map_one, prod_const_one, add_sub_cancel_left]
+  refine sum_nbij' (fun x ↦ (x - a)⁻¹) (fun u ↦ u⁻¹ + a) ?_ ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa [sub_eq_zero] using hx
+  · intro u hu
+    simpa using hu
+  · intro x _
+    simp
+  · intro u _
+    simp
+  · intro x hx
+    have hx' : x - a ≠ 0 := sub_ne_zero.mpr (mem_erase.mp hx).1
+    -- every factor is `χ (x - a)` times its transform, and `χ (x - a) ^ #T = 1`
+    have hfac (b : F) : χ (x - b) = χ (x - a) * χ (1 + (a - b) * (x - a)⁻¹) := by
+      rw [← map_mul]
+      congr 1
+      field_simp
+      ring
+    rw [← mul_prod_erase T _ ha, prod_congr rfl fun b _ ↦ hfac b, prod_mul_distrib, prod_const,
+      ← mul_assoc, ← pow_succ', card_erase_add_one ha, ← map_pow,
+      apply_pow_eq_one_of_pow_eq_one hχT hx'.isUnit, one_mul]
+
+omit [Finite F] in
+/-- **Weil's bound for products of shifted characters, unramified at infinity.** Over a finite field
+of size `q`, let `χ` be a nontrivial multiplicative character and `T` a nonempty set of distinct
+shifts with `χ ^ #T = 1`, for instance `χ` quadratic and `#T` even. Then
+`‖∑_x ∏_{a ∈ T} χ(x - a)‖ ≤ (#T - 2) √q + 1`, which improves the bound `(#T - 1) √q` of
+`MulChar.norm_sum_prod_apply_sub_le`. -/
+theorem norm_sum_prod_apply_sub_le_of_pow_card_eq_one [Fintype F] (χ : MulChar F ℂ) (hχ : χ ≠ 1)
+    {T : Finset F} (hT : T.Nonempty) (hχT : χ ^ #T = 1) :
+    ‖∑ x : F, ∏ a ∈ T, χ (x - a)‖ ≤ ((#T : ℝ) - 2) * √(Nat.card F) + 1 := by
+  classical
+  obtain ⟨a, ha⟩ := hT
+  have hcard := card_erase_add_one ha
+  have hT' : (T.erase a).Nonempty := by
+    rw [← ne_empty_iff_nonempty]
+    intro h
+    rw [h, card_empty] at hcard
+    exact hχ (by simpa [← hcard] using hχT)
+  have hinj : Set.InjOn (fun b ↦ (b - a)⁻¹) (T.erase a) := fun b _ c _ h ↦ by simpa using h
+  -- the transformed product is a constant times a product over the `#T - 1` shifts `1 / (b - a)`
+  have hprod (u : F) : ∏ b ∈ T.erase a, χ (1 + (a - b) * u) =
+      χ (∏ b ∈ T.erase a, (a - b)) * ∏ t ∈ (T.erase a).image fun b ↦ (b - a)⁻¹, χ (u - t) := by
+    rw [prod_image hinj, map_prod, ← prod_mul_distrib]
+    refine prod_congr rfl fun b hb ↦ ?_
+    have hb' : b - a ≠ 0 := sub_ne_zero.mpr (mem_erase.mp hb).1
+    rw [← map_mul]
+    congr 1
+    field_simp
+    ring
+  have hweil := χ.norm_sum_prod_apply_sub_le hχ (hT'.image fun b ↦ (b - a)⁻¹)
+  rw [card_image_of_injOn hinj] at hweil
+  rw [sum_prod_apply_sub_eq_sum_prod_erase_sub_one χ hχT ha]
+  simp_rw [hprod, ← mul_sum]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_mul, norm_one, ← hcard]
+  refine add_le_add ?_ le_rfl
+  refine (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_apply_le_one _)).trans (hweil.trans_eq ?_)
+  push_cast
+  ring
 
 end MulChar

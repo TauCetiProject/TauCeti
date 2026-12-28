@@ -331,7 +331,7 @@ private theorem coeff_inr_eq_zero_of_sum_smul_degreeOneFamily_eq_zero
           · left
             simp [y, hki, hkj]
       rcases hzero with h | h
-      · rw [h, gradedMkZero_one, map_zero, AddMonoidHom.zero_apply]
+      · rw [h, gradedMkZero_one, map_zero, zero_apply]
       · rw [h, gradedMkZero_one, map_zero]
 
 /-- **Linear independence**: the `p`-power classes `π x'_i` and the brackets `[x'_i, x'_j]` for

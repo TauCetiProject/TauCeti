@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 
 /-!
@@ -37,7 +38,7 @@ computation of the low-degree Tate cohomology of `k[X]`.
 
 Over a commutative ring `k`, the invariants of `k[X]` under a group `I` acting on a set `X` are
 free on the finite orbits, with the orbit sums as basis: an invariant vector has coefficients
-constant along orbits, so it vanishes on the infinite ones. When `X` is finite this basis is
+constant along orbits, so it vanishes on the infinite ones. When every orbit is finite this basis is
 indexed by the orbit space `MulAction.orbitRel.Quotient I X`. If `I`
 is a normal subgroup of a group `D` acting on `X`, then `D ⧸ I` permutes the `I`-orbits, and the
 orbit sums identify the permutation representation of `D ⧸ I` on the free module on the `I`-orbits
@@ -68,6 +69,10 @@ Galois group.
   representation are right multiplications.
 * `Rep.leftRegularHom_hom_apply`: the morphism `Rep.leftRegularHom A x` out of the left regular
   representation sends `a : k[G]` to `a • x`.
+* `Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`: the morphism
+  `Rep.leftRegularHom A x` sends `1` to `x`.
+* `Rep.leftRegularHom_comp`: the composite of `Rep.leftRegularHom A x` with a morphism `f : A ⟶ B`
+  is `Rep.leftRegularHom B (f.hom x)`.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction`: the orbit sums of `k[X]` are invariant
   under the permutation representation.
 * `TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction_smul`: for commuting actions of `G` and `H`,
@@ -91,8 +96,8 @@ Galois group.
 * `TauCeti.coeff_invariantFiniteOrbitSumBasis`, `TauCeti.invariantFiniteOrbitSumBasis_mk_eq_sum`:
   the basis vector at a finite orbit is the indicator of the orbit, the sum of the basis vectors at
   its points.
-* `TauCeti.invariantOrbitSumBasis`: for finite `X`, the orbit-sum basis indexed by the orbit
-  space.
+* `TauCeti.invariantOrbitSumBasis`: when every orbit is finite, the orbit-sum basis indexed by the
+  orbit space.
 * `TauCeti.coeff_invariantOrbitSumBasis`, `TauCeti.invariantOrbitSumBasis_mk_eq_sum`: the basis
   vector at an orbit is the indicator of the orbit, the sum of the basis vectors at its points.
 * `TauCeti.ofMulAction_invariantOrbitSumBasis_mk`: an element normalizing `I` sends the sum over
@@ -208,6 +213,30 @@ section LeftRegular
 
 open scoped _root_.MonoidAlgebra
 
+section Ring
+
+open CategoryTheory
+
+universe u v
+
+variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
+
+/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
+theorem _root_.Rep.leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
+    (Rep.leftRegularHom A x).hom (.single 1 1) = x := by
+  rw [Rep.leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
+
+/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
+with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
+rule would rewrite the left side of `Rep.augmentationι_comp_augmentation_assoc`. -/
+@[reassoc]
+theorem _root_.Rep.leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
+    Rep.leftRegularHom A x ≫ f = Rep.leftRegularHom B (f.hom x) := by
+  ext g
+  simp [Rep.hom_comm_apply]
+
+end Ring
+
 variable {k G : Type*} [CommRing k] [Monoid G]
 
 /-- The endomorphism of the left regular representation `k[G]` corresponding to `x`
@@ -233,6 +262,11 @@ theorem _root_.Rep.leftRegularHom_hom_apply {A : Rep k G} (x : A) (a : k[G]) :
   | single g r =>
     rw [asAlgebraHom_single, LinearMap.smul_apply]
     exact Rep.leftRegularHom_hom_single g x r
+
+/-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
+theorem _root_.Rep.leftRegularHomEquiv_leftRegularHom {A : Rep k G} (x : A) :
+    Rep.leftRegularHomEquiv A (Rep.leftRegularHom A x) = x :=
+  (Rep.leftRegularHomEquiv A).apply_symm_apply x
 
 end LeftRegular
 
@@ -459,15 +493,16 @@ theorem invariantFiniteOrbitSumBasis_mk_eq_sum (x : X) (hx : (orbit I x).Finite)
   simp [coeff_invariantFiniteOrbitSumBasis, Set.indicator_apply, coeff_sum,
     sum_apply, coeff_single, Finsupp.single_apply]
 
-variable (k I X) [Finite X]
+variable (k I X) [∀ x : X, Finite (orbit I x)]
 
-/-- **The orbit-sum basis.** For a group `I` acting on a finite set `X`, the invariants of the
-permutation representation `k[X]` are free on the orbit space: the basis vector at an orbit `ω`
-is the orbit sum `∑ x ∈ ω, x` (`TauCeti.invariantOrbitSumBasis_mk_eq_sum`). This is
-`TauCeti.invariantFiniteOrbitSumBasis`, every orbit being finite. -/
+/-- **The orbit-sum basis.** For a group `I` acting on a set `X` with every orbit finite, the
+invariants of the permutation representation `k[X]` are free on the orbit space: the basis vector
+at an orbit `ω` is the orbit sum `∑ x ∈ ω, x` (`TauCeti.invariantOrbitSumBasis_mk_eq_sum`). This
+is `TauCeti.invariantFiniteOrbitSumBasis`, every orbit being finite. -/
 noncomputable def invariantOrbitSumBasis :
     Module.Basis (orbitRel.Quotient I X) k (ofMulAction k I X).invariants :=
-  (invariantFiniteOrbitSumBasis k I X).reindex (Equiv.subtypeUnivEquiv fun _ ↦ Set.toFinite _)
+  (invariantFiniteOrbitSumBasis k I X).reindex
+    (Equiv.subtypeUnivEquiv fun ω ↦ Quotient.inductionOn ω fun x ↦ Set.toFinite (orbit I x))
 
 variable {k I X}
 
@@ -486,7 +521,8 @@ theorem coeff_invariantOrbitSumBasis (ω : orbitRel.Quotient I X) (x : X) :
 
 /-- The vector with coordinates `c` in the orbit-sum basis has coefficient `c ⟦x⟧` at `x`. -/
 @[simp]
-theorem coeff_invariantOrbitSumBasis_equivFun_symm (c : orbitRel.Quotient I X → k) (x : X) :
+theorem coeff_invariantOrbitSumBasis_equivFun_symm [Finite (orbitRel.Quotient I X)]
+    (c : orbitRel.Quotient I X → k) (x : X) :
     (((invariantOrbitSumBasis k I X).equivFun.symm c : _) : k[X]).coeff x = c ⟦x⟧ := by
   rw [← invariantOrbitSumBasis_repr_mk, ← Module.Basis.equivFun_apply,
     LinearEquiv.apply_symm_apply]
@@ -504,8 +540,8 @@ end OrbitSumBasis
 
 section Equivariance
 
-variable (k : Type*) {D X : Type*} [CommRing k] [Group D] [MulAction D X] [Finite X]
-  (I : Subgroup D)
+variable (k : Type*) {D X : Type*} [CommRing k] [Group D] [MulAction D X]
+  (I : Subgroup D) [∀ x : X, Finite (orbit I x)]
 
 variable {I} in
 /-- **Orbit sums are equivariant.** An element `d` normalizing `I` sends the sum over the

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Perron.Barrier
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Classical
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The Dirichlet problem for Poisson's equation
@@ -97,7 +97,8 @@ theorem exists_contDiffOn_continuousOn_closure_laplacian_eq {α : ℝ≥0} (hα 
     obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hfb
     have : IsFiniteMeasure (volume.restrict (B : Set E)) :=
       isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-    exact memLp_indicator_of_continuousOn_of_norm_le hΩ.measurableSet (measure_ne_top _ _) hfc.neg
+    exact memLp_indicator_of_continuousOn_of_norm_le hΩ.measurableSet.nullMeasurableSet
+      (measure_ne_top _ _) hfc.neg
       (fun x hx => by simpa using hM _ (mem_image_of_mem f hx))
   -- The weak solution of `-Δw = h` in `H¹₀(B)`.
   obtain ⟨u, hu'⟩ := exists_energyFormH1_eq_integral_of_subset_ball (z := 0) (R := R) subset_rfl
@@ -110,7 +111,7 @@ theorem exists_contDiffOn_continuousOn_closure_laplacian_eq {α : ℝ≥0} (hα 
   obtain ⟨β₀, hβ₀, -, hDG⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
     (ι := Fin (n + 1)) (mu := volume) (lam := 1) (Lam := 1)
   obtain ⟨β, hβ, hββ₀, hβr⟩ := exists_pos_lt_and_lt_two_sub_div hβ₀ (Nat.cast_nonneg _) hrn
-  obtain ⟨C, -, hDG⟩ := hDG hr hrn hβ hββ₀ hβr.le
+  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hβ hββ₀ hβr.le
   have hwc : ContinuousOn (preciseRepresentative volume (W1p.value (u : W1p volume B 2)))
       (closure Ω) :=
     (hDG (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const (hLp _) hu' one_pos

@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Addition
 public import TauCeti.AlgebraicGeometry.Limits.FiberPower
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
+public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.EffectiveEpi.Over
 import Mathlib.Algebra.BigOperators.Fin
@@ -26,6 +28,11 @@ is surjective over the base.
 The cover is invariant under coordinate permutations, whose graphs give sections of a
 projection from its kernel pair. It is an effective epimorphism over the base, so maps out
 of the divisor scheme agree if they agree after precomposition with the cover.
+
+Over an algebraically closed field, `exists_le_graphDivisor_of_succ_degree` finds a graph
+divisor contained in any positive-degree divisor. The factorization
+`exists_prod_graphDivisor_eq` expresses a degree-`d` divisor as a product of `d` graph
+divisors, giving a tuple of points that lifts it through the ordered cover.
 
 ## References
 
@@ -94,6 +101,59 @@ theorem homEquiv_lift_comp_orderedDivisorCover_val (n : ℕ) {T : Over S}
     rw [tensorPow.lift_zero, homEquiv_toUnit_comp_orderedDivisorCover_zero_val, Fin.prod_univ_zero]
   | succ n ih =>
     rw [homEquiv_lift_comp_orderedDivisorCover_succ_val, ih, Fin.prod_univ_castSucc]
+
+/-- An effective Cartier divisor of positive degree over an algebraically closed field
+contains a graph divisor. -/
+theorem exists_le_graphDivisor_of_succ_degree {K : Type u} [Field K] [IsAlgClosed K]
+    (g : Spec (.of K) ⟶ S) {d : ℕ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.obj (op (Over.mk g))) :
+    ∃ x : Over.mk g ⟶ Over.mk f,
+      D.val.val ≤ ((graphDivisor f).app (op (Over.mk g)) x).val := by
+  let π := D.val.val.subschemeι ≫ pullback.fst g f
+  have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.val.property
+  have : IsFinite π := hD.isFinite
+  have : Flat π := hD.flat
+  have hrank : π.finrank = fun _ ↦ d + 1 :=
+    (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp D.property
+  have : Surjective π := (Scheme.Hom.one_le_finrank_iff_surjective π).mp fun s ↦ by
+    rw [Pi.one_apply, congrFun hrank s]
+    exact Nat.succ_pos d
+  have : Nonempty D.val.val.subscheme := (Scheme.Hom.surjective π).nonempty
+  obtain ⟨p, hp, -⟩ := isClosed_univ.isLocallyClosed.exists_rationalPoint_mem π
+    Set.univ_nonempty
+  obtain ⟨x, hgraph⟩ := exists_graphSection_eq_of_comp_fst_eq_id (T := Over.mk g) (f := f)
+    (p ≫ D.val.val.subschemeι) (by
+      -- Expose the first projection over the field to use the rational-point equation.
+      change (p ≫ D.val.val.subschemeι) ≫ pullback.fst g f = 𝟙 _
+      simpa only [Category.assoc, π] using hp)
+  refine ⟨x, ?_⟩
+  rw [graphDivisor_app_apply_val, hgraph]
+  exact (Scheme.IdealSheafData.ker_subschemeι D.val.val).ge.trans
+    (Scheme.Hom.le_ker_comp p D.val.val.subschemeι)
+
+/-- An effective Cartier divisor of degree `d` over an algebraically closed field is a
+product of `d` graph divisors, with repetitions allowed. -/
+theorem exists_prod_graphDivisor_eq {K : Type u} [Field K] [IsAlgClosed K]
+    (g : Spec (.of K) ⟶ S) {d : ℕ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op (Over.mk g))) :
+    ∃ x : Fin d → (Over.mk g ⟶ Over.mk f),
+      ∏ i, (graphDivisor f).app (op (Over.mk g)) (x i) = D.val := by
+  induction d with
+  | zero =>
+    refine ⟨Fin.elim0, ?_⟩
+    rw [Fin.prod_univ_zero]
+    exact (Subtype.ext
+      ((mem_relativeEffectiveCartierDegreeSubfunctor_zero_obj_iff f).mp D.property)).symm
+  | succ d ih =>
+    obtain ⟨y, hy⟩ := exists_le_graphDivisor_of_succ_degree f g D
+    let E := (graphDivisorDegreeOne f).app (op (Over.mk g)) y
+    have hE : E.val = (graphDivisor f).app (op (Over.mk g)) y :=
+      graphDivisorDegreeOne_app_apply_val f y
+    have hle : D.val.val ≤ E.val.val := hE.symm ▸ hy
+    obtain ⟨x, hx⟩ := ih (relativeEffectiveCartierDegreeResidual f D E hle)
+    refine ⟨Fin.snoc x y, ?_⟩
+    rw [Fin.prod_univ_castSucc, Fin.snoc_last, ← hE]
+    simp only [Fin.snoc_castSucc, hx, relativeEffectiveCartierDegreeResidual_mul]
 
 variable {n : ℕ} in
 /-- Permuting a tuple leaves the product of its graph ideals unchanged. -/

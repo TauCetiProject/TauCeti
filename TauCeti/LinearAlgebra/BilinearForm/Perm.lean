@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
-import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Permutation-invariant bilinear forms on the coordinate-sum-zero subspace
@@ -64,25 +64,12 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
       B u v = ∑ i, ∑ j, u i * v j * B (f i) (f j) := by
     conv_lhs => rw [hu u hu', hu v hv']
     simpa only [smul_eq_mul, mul_assoc] using LinearMap.apply_sum_smul_sum_smul B univ univ u f v f
-  by_cases hne : ∃ i₀ j₀ : ι, i₀ ≠ j₀
-  · -- The matrix of `B` in the vectors `f i` has one value on and one value off the diagonal.
-    obtain ⟨i₀, j₀, h₀⟩ := hne
-    have hdiag (i : ι) : B (f i) (f i) = B (f i₀) (f i₀) := by
-      have := hg (Equiv.swap i₀ i) i₀ i₀
-      rwa [Equiv.swap_apply_left] at this
-    have hoff (i j : ι) (hij : i ≠ j) : B (f i) (f j) = B (f i₀) (f j₀) := by
-      obtain ⟨σ, hσi, hσj⟩ := MulAction.is_two_pretransitive_iff.1
-        (Equiv.Perm.isMultiplyPretransitive ι 2) h₀ hij
-      rw [Equiv.Perm.smul_def] at hσi hσj
-      subst hσi hσj
-      exact hg σ i₀ j₀
-    exact ⟨B (f i₀) (f i₀) - B (f i₀) (f j₀), fun u hu' v hv' ↦ by
-      rw [hexp u v hu' hv', sum_sum_mul_mul_eq_sub_mul_sum
-        ((mem_singleParityCheckCode K ι).1 hv') hdiag hoff]⟩
-  · -- With at most one coordinate, a vector of coordinate sum `0` is `0`.
-    refine ⟨0, fun u hu' v _ ↦ ?_⟩
-    have : Subsingleton ι := ⟨fun i j ↦ by_contra fun h ↦ hne ⟨i, j, h⟩⟩
-    have hu0 : u = 0 := eq_zero_of_mem_singleParityCheckCode hu'
-    simp [hu0]
+  -- The matrix of `B` in the vectors `f i` has one value on and one value off the diagonal.
+  obtain ⟨a, b, hab⟩ := Matrix.forall_commute_permMatrix_iff.mp fun σ ↦
+    (Matrix.commute_permMatrix_iff (M := Matrix.of fun i j ↦ B (f i) (f j))).mpr (hg σ)
+  refine ⟨a - b, fun u hu' v hv' ↦ ?_⟩
+  rw [hexp u v hu' hv', Finset.univ.sum_sum_mul_mul_eq_sum_mul_sub
+    ((mem_singleParityCheckCode K ι).1 hv') (fun i _ ↦ by simpa using Matrix.ext_iff.mpr hab i i)
+    (fun i _ j _ hij ↦ by simpa [hij] using Matrix.ext_iff.mpr hab i j), mul_comm]
 
 end LinearMap.BilinForm

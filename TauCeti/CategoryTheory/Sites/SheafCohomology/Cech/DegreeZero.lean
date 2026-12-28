@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
-
-import Mathlib.Algebra.Homology.ShortComplex.Ab
 
 /-!
 # Degree zero Čech cohomology for a covering of a site
@@ -99,11 +96,9 @@ global section at the terminal object. -/
 theorem exists_global_of_cech_zero [HasProducts.{w} AddCommGrpCat.{w'}]
     (F : Sheaf J AddCommGrpCat.{w'}) (x : ((cechComplexFunctor U).obj F.obj).X 0)
     (hx : ((cechComplexFunctor U).obj F.obj).d 0 1 x = 0) :
-    ∃ s : F.obj.obj (op T), cechAugmentation₀ U hT F.obj s = x := by
-  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
-    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
-  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT F.obj)
-  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
+    ∃ s : F.obj.obj (op T), cechAugmentation₀ U hT F.obj s = x :=
+  exists_cechAugmentation₀_eq_of_d_eq_zero U hT F.obj
+    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F) x hx
 
 variable [HasSheafify J AddCommGrpCat.{w'}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{w'})]
   [HasProducts.{w} AddCommGrpCat.{w'}]
@@ -130,6 +125,35 @@ theorem homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom (F : Sheaf J A
   have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F
   simp only [homologyZeroCechIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, IsIso.hom_inv_id_assoc]
 
+/-- A map of augmented Čech complexes and a compatible map on global sections induce a
+commuting square for the degree-zero cohomology identifications. -/
+@[reassoc]
+theorem homologyMap_comp_homologyZeroCechIso_hom_of_augmentation
+    {D : Type*} [Category* D] [HasFiniteProducts D] {K : GrothendieckTopology D}
+    [HasSheafify K AddCommGrpCat.{w'}] [HasExt.{w'} (Sheaf K AddCommGrpCat.{w'})]
+    {κ : Type w} (V : κ → D) {T' : D} (hT' : IsTerminal T') (hV : K.CoversTop V)
+    {P : Sheaf J AddCommGrpCat.{w'}} {Q : Sheaf K AddCommGrpCat.{w'}}
+    (m : (cechComplexFunctor U).obj P.obj ⟶ (cechComplexFunctor V).obj Q.obj)
+    (g : P.obj.obj (op T) ⟶ Q.obj.obj (op T'))
+    (k : AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{w'} P 0) ⟶
+      AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{w'} Q 0))
+    (haug : cechAugmentation U hT P.obj ≫ m =
+      (CochainComplex.single₀ AddCommGrpCat.{w'}).map g ≫ cechAugmentation V hT' Q.obj)
+    (h₀ : ∀ x, (_root_.CategoryTheory.Sheaf.H.equiv₀ Q hT').symm (g x) =
+      k ((_root_.CategoryTheory.Sheaf.H.equiv₀ P hT).symm x)) :
+    HomologicalComplex.homologyMap m 0 ≫ (homologyZeroCechIso V hT' hV Q).hom =
+      (homologyZeroCechIso U hT hU P).hom ≫ k := by
+  have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU P
+  rw [← cancel_epi (HomologicalComplex.homologyMap (cechAugmentation U hT P.obj) 0),
+    ← HomologicalComplex.homologyMap_comp_assoc, haug,
+    HomologicalComplex.homologyMap_comp_assoc,
+    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom,
+    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom_assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality_assoc]
+  congr 1
+  ext x
+  exact h₀ x
+
 /-- The identification of degree `0` Čech cohomology with degree `0` sheaf cohomology is natural
 in the sheaf. -/
 @[reassoc (attr := simp)]
@@ -138,15 +162,8 @@ theorem homologyMap_comp_homologyZeroCechIso_hom {P Q : Sheaf J AddCommGrpCat.{w
         (homologyZeroCechIso U hT hU Q).hom =
       (homologyZeroCechIso U hT hU P).hom ≫
         AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map g 0) := by
-  have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU P
-  rw [← cancel_epi (HomologicalComplex.homologyMap (cechAugmentation U hT P.obj) 0),
-    ← HomologicalComplex.homologyMap_comp_assoc, cechAugmentation_naturality,
-    HomologicalComplex.homologyMap_comp_assoc,
-    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom,
-    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom_assoc,
-    HomologicalComplex.singleObjHomologySelfIso_hom_naturality_assoc]
-  congr 1
-  ext x
+  refine homologyMap_comp_homologyZeroCechIso_hom_of_augmentation U hT hU U hT hU
+    _ (g.hom.app (op T)) _ (cechAugmentation_naturality U hT P.obj g.hom) fun x ↦ ?_
   exact (_root_.CategoryTheory.Sheaf.H.equiv₀_symm_naturality hT g x).symm
 
 /-- Refinement maps commute with the identification of degree `0` Čech cohomology with the global

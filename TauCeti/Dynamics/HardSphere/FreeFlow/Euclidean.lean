@@ -34,7 +34,7 @@ theorem lipschitzWith_freeVectorField {W : Type*} [PseudoMetricSpace W] [Zero W]
     LipschitzWith 1 (freeVectorField : W × W → W × W) := by
   unfold freeVectorField
   simpa only [max_eq_left zero_le_one] using
-    (LipschitzWith.prod_snd (α := W) (β := W)).prodMk
+    (LipschitzWith.prod_snd (X := W) (Y := W)).prodMk
       (LipschitzWith.const (0 : W) : LipschitzWith 0 (fun _ : W × W ↦ (0 : W)))
 
 /-- In Euclidean space each position advances by its time-scaled velocity. -/

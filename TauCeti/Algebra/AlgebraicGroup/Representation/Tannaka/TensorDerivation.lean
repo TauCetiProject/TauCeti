@@ -31,9 +31,10 @@ the additive group of tensor derivations with the kernel of the reduction
 `Aut^⊗(ω_{B[ε]}) → Aut^⊗(ω_B)` along `B[ε] → B` (`TauCeti.Tannaka.tensorDerivationsMulEquivKer`).
 The comparison is the componentwise one of `Module.End.firstOrder`: naturality and the tensor
 condition for `1 + ε D` are naturality and the Leibniz rule for `D`. When the points of `Spec H`
-are recovered as tensor automorphisms of scalar extension, as over a field by
-`TauCeti.Tannaka.fgPointTensorIsoEquiv`, this kernel is the kernel of reduction on points, the
-tangent space at the identity; the tensor derivations then describe it from the fiber functor.
+are recovered as tensor automorphisms of scalar extension, as for a flat Hopf algebra over a
+noetherian ring by `TauCeti.Tannaka.fgPointTensorIsoEquiv`, this kernel is the kernel of
+reduction on points, the tangent space at the identity; the tensor derivations then describe it
+from the fiber functor.
 
 ## Main declarations
 

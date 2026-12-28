@@ -50,7 +50,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  [FiniteDimensional ℝ F] [J.Boundaryless]
+  [FiniteDimensional ℝ F]
   [RiemannianBundle (fun y : N => TangentSpace J y)] [IsManifold J ∞ N]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N => TangentSpace J y)]
 
@@ -98,7 +98,7 @@ theorem exists_orthonormalBasis_injective_tangentMap [CompactSpace M] :
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
   let := Fintype.ofFinite (ConnectedComponents M)
   let e := (Fintype.equivFin (ConnectedComponents M)).symm
-  choose r hr using ConnectedComponents.surjective_coe (α := M)
+  choose r hr using ConnectedComponents.surjective_coe (X := M)
   let p := r ∘ e
   have hp (c) : ConnectedComponents.mk (p c) = e c := hr (e c)
   let b (c) := (stdOrthonormalBasis ℝ (TangentSpace I (p c))).reindex

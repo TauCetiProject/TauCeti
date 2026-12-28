@@ -173,7 +173,7 @@ in every degree `n` the coefficient maps of the inclusions exhibit `Hⁿ(G, X)` 
 the `Hⁿ(G, F i)`. -/
 noncomputable def isColimitContinuousCohomologySubrepresentationCocone (n : ℕ) :
     IsColimit ((smoothDiscreteι R G ⋙
-      ContinuousCohomology.continuousCohomologyFunctor R G n).mapCocone
+      continuousCohomologyFunctor R G n).mapCocone
         (subrepresentationCocone X F)) :=
   have : Nonempty ι := ⟨(hF 0).choose⟩
   isColimitMapCoconeOfIsColimitForget (isColimitForgetSubrepresentationCocone X F hF) n
@@ -183,7 +183,8 @@ representation `X` and a directed family `F` of subrepresentations covering `X`,
 `Hⁿ(G, X)` is the image of a class of `Hⁿ(G, F i)` for some `i`. -/
 theorem exists_coeffMap_subrepresentationCocone_eq {n : ℕ} (x : continuousCohomology n X.obj) :
     ∃ (i : ι) (y : continuousCohomology n ((subrepresentationDiagram X F).obj i).obj),
-      (coeffMap ((subrepresentationCocone X F).ι.app i).hom n).hom y = x :=
+      ((continuousCohomologyFunctor _ _ n).map
+        ((subrepresentationCocone X F).ι.app i).hom).hom y = x :=
   have : Nonempty ι := ⟨(hF 0).choose⟩
   exists_coeffMap_eq_of_isColimit (isColimitForgetSubrepresentationCocone X F hF) x
 
@@ -192,8 +193,10 @@ discrete representation `X` and a directed family `F` of subrepresentations cove
 of `Hⁿ(G, F i)` that vanishes in `Hⁿ(G, X)` already vanishes in `Hⁿ(G, F j)` for some `j ≥ i`. -/
 theorem exists_coeffMap_subrepresentationDiagram_map_eq_zero {n : ℕ} {i : ι}
     (y : continuousCohomology n ((subrepresentationDiagram X F).obj i).obj)
-    (hy : (coeffMap ((subrepresentationCocone X F).ι.app i).hom n).hom y = 0) :
-    ∃ (j : ι) (f : i ⟶ j), (coeffMap ((subrepresentationDiagram X F).map f).hom n).hom y = 0 :=
+    (hy : ((continuousCohomologyFunctor _ _ n).map
+      ((subrepresentationCocone X F).ι.app i).hom).hom y = 0) :
+    ∃ (j : ι) (f : i ⟶ j), ((continuousCohomologyFunctor _ _ n).map
+      ((subrepresentationDiagram X F).map f).hom).hom y = 0 :=
   exists_coeffMap_eq_zero_of_isColimit (isColimitForgetSubrepresentationCocone X F hF) y hy
 
 end Cohomology
@@ -234,7 +237,7 @@ noncomputable def isColimitContinuousCohomologyPowTorsionBy [IsTopologicalGroup 
     [CompactSpace G] (X : SmoothDiscreteTopRep.{v, u, u} R G) (a : R)
     (hX : ∀ x : X.obj.V, ∃ k : ℕ, a ^ k • x = 0) (n : ℕ) :
     IsColimit ((smoothDiscreteι R G ⋙
-      ContinuousCohomology.continuousCohomologyFunctor R G n).mapCocone
+      continuousCohomologyFunctor R G n).mapCocone
         (subrepresentationCocone X (powTorsionBy X a))) :=
   isColimitContinuousCohomologySubrepresentationCocone X (powTorsionBy X a)
     (fun x ↦ (hX x).imp fun _ ↦ mem_powTorsionBy.2) n

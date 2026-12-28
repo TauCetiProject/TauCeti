@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
 # The eigenmatrices of an association scheme
@@ -36,6 +37,9 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
+* `TauCeti.inner_adjMat_eq_vecMul_eigenmatrix` and
+  `TauCeti.exists_posSemidef_inner_adjMat_eq_vecMul`: spectral coordinates for class sums
+  and positive semidefinite realizations of nonnegative spectral weights.
 
 ## References
 
@@ -128,6 +132,31 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
     (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
+
+/-- The absolute value of each eigenvalue `P_ij` is at most the valency of `A_j`. -/
+theorem abs_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : |eigenmatrix rel E i j| ≤ valency rel j := by
+  obtain ⟨y, _, hyy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hE.trace_ne_zero i)
+  have hz : (fun x ↦ E i x y) ≠ 0 := by
+    intro hz
+    exact hyy (congrFun hz y)
+  have hAz : adjMat rel j *ᵥ (fun x ↦ E i x y) =
+      eigenmatrix rel E i j • (fun x ↦ E i x y) := by
+    funext x
+    simpa only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.smul_apply, Pi.smul_apply]
+      using congrArg (fun M : Matrix X X ℝ ↦ M x y)
+        (adjMat_mul_eq_eigenmatrix_smul h hE j i)
+  rw [← Real.norm_eq_abs]
+  refine Matrix.norm_le_of_norm_le_of_mulVec_le_smul (adjMat rel j)
+    (B := adjMat rel j) (v := 1) ?_ (fun _ ↦ zero_lt_one) ?_ hz hAz
+  · intro x y
+    rw [Real.norm_of_nonneg]
+    rw [adjMat_apply]
+    exact ite_nonneg zero_le_one le_rfl
+  · intro x
+    rw [Matrix.mulVec, dotProduct_one, h.sum_adjMat_apply_eq_valency]
+    simp
 
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
@@ -290,6 +319,27 @@ theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X →
       rw [hjk]
       by_cases hjk' : j = k <;> simp [hjk', mul_comm]
 
+/-- The dual orthogonality relations `∑_l v_l Q_li Q_lj = |X| m_i δ_ij`, where `m_i = tr E_i`. -/
+theorem sum_valency_mul_dualEigenmatrix_apply_mul_dualEigenmatrix_apply
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
+    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      if i = j then (Fintype.card X : ℝ) * (E i).trace else 0 := by
+  have hPQ := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M i j)
+    (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE)
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hPQ
+  simp_rw [← trace_mul_eigenmatrix_apply h hE i, mul_assoc, ← Finset.mul_sum, hPQ]
+  split_ifs <;> ring
+
+/-- The row sums of the second eigenmatrix: `∑_j Q_lj = |X| δ_l0`, the entrywise form of
+`∑_j E_j = I`. -/
+theorem sum_dualEigenmatrix_apply {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (l : Fin (d + 1)) :
+    ∑ j, dualEigenmatrix rel E l j = if l = 0 then (Fintype.card X : ℝ) else 0 := by
+  have hQP := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M l 0)
+    (dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE)
+  simpa [Matrix.mul_apply, Matrix.one_apply, eigenmatrix_apply_zero_right h hE] using hQP
+
 /-- The eigenmatrices satisfy the inverse identities `P Q = Q P = |X| I` and the weighted
 orthogonality formula `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, where `m_i = tr E_i`. -/
 theorem eigenmatrix_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
@@ -367,5 +417,34 @@ theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (
   · intro i _ hne
     simp [hne.symm]
   · simp
+
+/-- Class sums in the adjacency basis are the spectral weights times the first
+eigenmatrix. The weight of an eigenspace is the trace against its projector. -/
+theorem inner_adjMat_eq_vecMul_eigenmatrix {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (B : Matrix X X ℝ) :
+    (fun i ↦ ⟪adjMat rel i, B⟫) = (fun j ↦ (E j * B).trace) ᵥ* eigenmatrix rel E := by
+  funext i
+  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE i).1, sum_inner, vecMul_apply_eq_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [real_inner_smul_left, frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h, mul_comm]
+
+/-- Every nonnegative combination of rows of the first eigenmatrix is realized as
+the class sums of a positive semidefinite matrix in the Bose–Mesner algebra. -/
+theorem exists_posSemidef_inner_adjMat_eq_vecMul {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) {b : Fin (d + 1) → ℝ} (hb : ∀ j, 0 ≤ b j) :
+    ∃ B ∈ bmAlgebra rel, B.PosSemidef ∧
+      (fun i ↦ ⟪adjMat rel i, B⟫) = b ᵥ* eigenmatrix rel E := by
+  refine ⟨∑ j, (b j / (E j).trace) • E j, ?_, ?_, ?_⟩
+  · exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hE.mem_bmAlgebra j)
+  · exact posSemidef_sum _ fun j _ ↦
+      (hE.posSemidef h j).smul (div_nonneg (hb j) (hE.posSemidef h j).trace_nonneg)
+  · rw [inner_adjMat_eq_vecMul_eigenmatrix h hE]
+    congr 1
+    funext j
+    simp [Finset.mul_sum, hE.complete.toOrthogonalIdempotents.mul_eq,
+      trace_smul, hE.trace_ne_zero]
 
 end TauCeti

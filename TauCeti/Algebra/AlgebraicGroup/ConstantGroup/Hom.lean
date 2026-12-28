@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Algebra.Pi
-import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # Homomorphisms from a constant monoid
@@ -102,13 +103,11 @@ theorem mapDomain_comp_bijective
     refine Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective hp.injective hp fun a b ↦ ?_
     have h₁ := DFunLike.congr_fun (congrArg WithConv.ofConv (map_mul p a b)) (g₀ x)
     have h₂ := DFunLike.congr_fun (congrArg WithConv.ofConv (map_mul φ a b)) x
-    rw [WithConv.ofConv_toConv, AlgHom.convMul_apply] at h₁ h₂
-    have hlift : (Algebra.TensorProduct.lift (p a).ofConv (p b).ofConv (fun _ _ ↦ .all _ _)).comp
-        (Algebra.TensorProduct.map g₀ g₀) =
-          Algebra.TensorProduct.lift (φ a).ofConv (φ b).ofConv (fun _ _ ↦ .all _ _) := by
-      ext <;> simp [hg₀]
+    have hφ (a : A) : φ a = WithConv.toConv ((p a).ofConv.comp g₀) :=
+      WithConv.ofConv_injective <| AlgHom.ext fun x ↦ (hg₀ a x).symm
+    rw [WithConv.ofConv_toConv, AlgHom.convMul_apply] at h₁
+    rw [hφ a, hφ b, AlgHom.toConv_comp_convMul_toConv_comp_apply] at h₂
     rw [← h₁, hg₀, h₂]
-    exact DFunLike.congr_fun hlift _
   refine ⟨BialgHom.ofAlgHom g₀ hcounit hcomul, MonoidHom.ext fun a ↦ ?_⟩
   apply WithConv.ofConv_injective
   ext x
@@ -144,10 +143,7 @@ constant monoid `A_R` is the constant monoid `A_T`. -/
 theorem pi_pointsBaseChange_toPoints_bijective (T : Type*) [CommSemiring T] [Algebra R T] :
     Function.Bijective
       (AlgHom.pi fun a ↦ ((AlgHom.pointsBaseChange T).comp (toPoints R A) a).ofConv) := by
-  classical
-  have := Fintype.ofFinite A
-  convert ((LinearEquiv.lTensor T (functionLinearEquiv R A)).trans
-    (TensorProduct.piScalarRight R R T A)).bijective using 1
+  convert (tensorCoordinateRingAlgEquiv R T T A).bijective using 1
   ext x a
   induction x using TensorProduct.inductionOn with
   | tmul t f => simp [AlgHom.pointsBaseChange_apply_tmul, Algebra.smul_def, mul_comm]

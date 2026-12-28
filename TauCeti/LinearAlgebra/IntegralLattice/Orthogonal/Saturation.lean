@@ -50,6 +50,14 @@ universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
+/-- The orthogonal complement of any integral submodule embeds primitively. -/
+theorem isPrimitiveEmbedding_restrictMap_orthogonal (L : IntegralLattice V)
+    (S : Submodule ℤ L) :
+    IsPrimitiveEmbedding (L.restrict (L.integralForm.orthogonal S)) L
+      (L.restrictMap (L.integralForm.orthogonal S)) :=
+  isPrimitiveEmbedding_restrictMap L _ (isClosed_saturation_nonZeroDivisors_iff.mpr
+    inferInstance)
+
 /-- The rational image of `S^⊥` equals the orthogonal complement of the rational image of `S`. -/
 theorem range_restrictMap_orthogonal (L : IntegralLattice V) (S : Submodule ℤ L) :
     LinearMap.range (L.restrictMap (L.integralForm.orthogonal S)) =
@@ -95,14 +103,11 @@ theorem disjoint_orthogonal_of_restrict_isNondegenerate (L : IntegralLattice V)
     Disjoint S (L.integralForm.orthogonal S) := by
   apply LinearMap.BilinForm.restrict_separatingRight_iff_disjoint_orthogonal.mp
   intro x hx
-  have hnd := (nondegenerate_integralForm_iff (L.restrict S)).mpr
-    (L.restrict S).form_nondegenerate
-  apply (L.restrictCarrierEquiv S).map_eq_zero_iff.mp
-  apply hnd.2
-  intro y
-  obtain ⟨z, rfl⟩ := (L.restrictCarrierEquiv S).surjective y
-  rw [integralForm_restrictCarrierEquiv]
-  exact hx z
+  apply L.integralForm_restrict_injective S
+  rw [map_zero]
+  ext y
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply]
+  exact (L.isSymm_integralForm.eq x y).trans (hx y)
 
 /-- In a nondegenerate lattice, the double orthogonal `S^⊥⊥` is the saturation of `S`: a vector
 `w ∈ L` lies in `S^⊥⊥` if and only if some nonzero integer multiple of `w` lies in `S`. -/
@@ -139,5 +144,16 @@ theorem orthogonal_orthogonal_eq_saturation (L : IntegralLattice V) [L.IsNondege
   ext w
   simp only [mem_orthogonal_orthogonal_iff, Submodule.mem_saturation_iff,
     mem_nonZeroDivisors_iff_ne_zero]
+
+/-- The ranks of a submodule and its orthogonal complement add up to the ambient rank. -/
+theorem finrank_orthogonal_add (L : IntegralLattice V) [L.IsNondegenerate] (S : Submodule ℤ L) :
+    Module.finrank ℤ (L.integralForm.orthogonal S) + Module.finrank ℤ S =
+      Module.finrank ℤ L := by
+  have := L.finiteDimensional
+  have h := L.form.finrank_orthogonal L.form_nondegenerate (LinearMap.range (L.restrictMap S))
+  rw [← L.range_restrictMap_orthogonal S, finrank_range_restrictMap, finrank_range_restrictMap,
+    ← L.finrank_carrier] at h
+  have := S.finrank_le
+  omega
 
 end TauCeti.IntegralLattice

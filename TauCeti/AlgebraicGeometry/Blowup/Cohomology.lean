@@ -360,7 +360,7 @@ theorem bijective_appTop_affineBlowup (hI : I.FG)
     (Scheme.Hom.preimage_top _).symm
   -- Pullback of functions to the base-changed blowup localizes the section module.
   let σ (P : PrimeSpectrum R) : Γ(Bl, ⊤) →ₗ[R] Γ(Z P, ⊤) :=
-    sectionsBaseChange (H P) (htop P).le
+    sectionsBaseChange (H P).toCommSq (htop P).le
   have (P : PrimeSpectrum R) : IsScalarTower R (A P) Γ(Z P, ⊤) :=
     IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   have hlocal (P : PrimeSpectrum R) : IsLocalizedModule P.asIdeal.primeCompl (σ P) :=
@@ -389,11 +389,10 @@ theorem bijective_appTop_affineBlowup (hI : I.FG)
     apply LinearMap.ext
     intro r
     rw [LinearMap.comp_apply, LinearMap.comp_apply]
-    refine (sectionsBaseChange_apply (H q) (htop q).le _).trans ?_
+    refine (sectionsBaseChange_apply (H q).toCommSq (htop q).le _).trans ?_
     simp only [Algebra.linearMap_apply, LinearMap.restrictScalars_apply,
       RingHom.algebraMap_toAlgebra]
-    exact ConcreteCategory.congr_hom
-      (baseRingToStructurePresheaf_app_comp_appLE_of_isPullback (H q) (htop q).le) r
+    exact Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply (H q).w (htop q).le r
   rw [heq]
   exact (bijective_algebraMap_top_proj_reesAlgebra_iff _).mpr
     (bijective_appTop_local_blowup _ (h q))

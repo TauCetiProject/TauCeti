@@ -42,6 +42,8 @@ the ratio of partition functions and by the logarithmic potential of the smaller
 * `betaGasMeasure_const_mul_sq_div_two`: the rescaled Gaussian gas is a dilated Gaussian gas.
 * `betaGasPartitionFunction_const_mul_sq_div_two`: its partition function is an explicit multiple
   of the Gaussian one.
+* `betaGasPartitionFunction_sq_div_two_div_pos`: the ratio of its partition function to that of
+  the `(n + 1)`-particle Gaussian gas is positive.
 * `betaGasMeasure_sq_div_two_setOf_exists_mem_le_lintegral`: the bound for the Gaussian gas, with
   the expectation taken under the `n`-particle Gaussian gas.
 
@@ -318,6 +320,16 @@ theorem betaGasPartitionFunction_const_mul_sq_div_two_pos (n : ℕ) (hβ : 0 < �
   rw [betaGasPartitionFunction_const_mul_sq_div_two]
   exact mul_pos (by positivity)
     (betaGasPartitionFunction_pos_of_integrable n β _ (integrable_betaGasWeight_quadratic n hβ))
+
+/-- For `β > 0` the ratio `Z'ₙ / Z_{n+1}` of the partition function of the rescaled `n`-particle
+Gaussian gas, with potential `((n + 1) / n) s² / 2`, to that of the `(n + 1)`-particle Gaussian gas
+is positive. -/
+theorem betaGasPartitionFunction_sq_div_two_div_pos (n : ℕ) (hβ : 0 < β) :
+    0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+      betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) :=
+  div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
+    (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
+      (integrable_betaGasWeight_quadratic (n + 1) hβ))
 
 /-- **The joint law of one particle and the others for the Gaussian beta gas.** For the quadratic
 potential `s² / 2` and `β > 0`, the first particle of the `(n + 1)`-particle gas lies in `A` while

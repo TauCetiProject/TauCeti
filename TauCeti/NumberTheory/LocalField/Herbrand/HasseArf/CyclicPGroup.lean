@@ -138,7 +138,7 @@ private theorem smul_div_mem_map_normUnits
   -- `y ↦ σ y / y` is a homomorphism of the commutative group `Fˣ`.
   let c : Fˣ →* Fˣ := MulDistribMulAction.toMonoidHom Fˣ σ / MonoidHom.id Fˣ
   have hc (x : Fˣ) : c x = σ • x / x := by
-    rw [MonoidHom.div_apply, MulDistribMulAction.toMonoidHom_apply, MonoidHom.id_apply]
+    rw [div_apply, MulDistribMulAction.toMonoidHom_apply, MonoidHom.id_apply]
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer (K := L)
   have htot : IsTotallyRamified F L := (lowerRamificationGroup_zero_eq_top_iff F L).1 <|
     top_le_iff.1 (lowerRamificationGroup_natCast_eq_top_of_upperJump F L hℓ ht ▸

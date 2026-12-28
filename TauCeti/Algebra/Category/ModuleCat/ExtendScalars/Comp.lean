@@ -22,11 +22,12 @@ Extension of scalars along a ring morphism `f₁₃` that is only propositionall
 `ModuleCat.extendScalarsComp'`, the counterpart of Mathlib's `ModuleCat.restrictScalarsComp'`.
 Like `ModuleCat.extendScalarsComp`, it sends `1 ⊗ m` to `1 ⊗ (1 ⊗ m)`
 (`ModuleCat.extendScalarsComp'_hom_app_one_tmul`, `ModuleCat.extendScalarsComp'_inv_app_one_tmul`).
-Its associativity and unit coherences are those of Mathlib's `ModuleCat.extendScalars_assoc` and
-`ModuleCat.extendScalars_comp_id`. For `K`-algebras, conjugating the base change of a module
-endomorphism by these isomorphisms is functorial in the morphism of algebras
-(`ModuleCat.extendScalarsComp'_conj_id`, `ModuleCat.extendScalarsComp'_conj_comp`) and natural in
-the module (`ModuleCat.extendScalarsComp'_conj_naturality`).
+Its associativity and unit coherences are those of Mathlib's `ModuleCat.extendScalars_assoc`,
+`ModuleCat.extendScalars_comp_id` and `ModuleCat.extendScalars_id_comp`. For `K`-algebras,
+conjugating the base change of a module endomorphism by these isomorphisms is functorial in the
+morphism of algebras (`ModuleCat.extendScalarsComp'_conj_id`,
+`ModuleCat.extendScalarsComp'_conj_comp`) and natural in the module
+(`ModuleCat.extendScalarsComp'_conj_naturality`).
 
 For a functor `ω : C ⥤ ModuleCat K` and a commutative `K`-algebra `R`, the scalar extension
 `CategoryTheory.Functor.scalarExtension ω R` is `ω` followed by extension of scalars `R ⊗[K] -`.
@@ -38,10 +39,11 @@ comparison isomorphisms of scalar extensions (`CategoryTheory.Functor.scalarExte
 ## Main declarations
 
 * `ModuleCat.extendScalarsComp'`: extension of scalars along a ring morphism equal to a composite.
-* `ModuleCat.extendScalarsComp'_assoc` and `ModuleCat.extendScalarsComp'_hom_comp_id`: its
-  coherences, and `ModuleCat.extendScalarsComp'_assoc_inv_app` and
-  `ModuleCat.extendScalarsComp'_comp_id_inv_app`: the same coherences for the inverses, in
-  component form along ring morphisms only propositionally equal to the composites.
+* `ModuleCat.extendScalarsComp'_assoc`, `ModuleCat.extendScalarsComp'_hom_comp_id` and
+  `ModuleCat.extendScalarsComp'_hom_id_comp`: its coherences, and
+  `ModuleCat.extendScalarsComp'_assoc_inv_app` and `ModuleCat.extendScalarsComp'_comp_id_inv_app`:
+  the associativity and right unit coherences for the inverses, in component form along ring
+  morphisms only propositionally equal to the composites.
 * `CategoryTheory.Functor.scalarExtension`: the scalar extension of a module-valued functor.
 -/
 
@@ -64,6 +66,22 @@ theorem conjugateEquiv_extendScalarsComp_hom :
       (extendRestrictScalarsAdj (f₂₃.comp f₁₂)) (extendScalarsComp.{u} f₁₂ f₂₃).hom =
         (restrictScalarsComp f₁₂ f₂₃).inv := by
   rw [extendScalarsComp, ← conjugateIsoEquiv_apply_hom, Equiv.apply_symm_apply, Iso.symm_hom]
+
+/-- Compare two composites of scalar-extension maps on tensors with coefficient one. -/
+theorem extendScalarsComp_hom_ext
+    {M : ModuleCat.{u} R₁} {N : ModuleCat.{u} R₂} {P Q : ModuleCat.{u} R₃}
+    (a : (ModuleCat.extendScalars f₁₂).obj M ⟶ N)
+    (b : (ModuleCat.extendScalars f₂₃).obj N ⟶ P)
+    (c : (ModuleCat.extendScalars (f₂₃.comp f₁₂)).obj M ⟶ Q) (d : Q ⟶ P)
+    (h : ∀ x : M, b ((1 : R₃) ⊗ₜ[R₂,f₂₃] a ((1 : R₂) ⊗ₜ[R₁,f₁₂] x)) =
+      d (c ((1 : R₃) ⊗ₜ[R₁,f₂₃.comp f₁₂] x))) :
+    (ModuleCat.extendScalarsComp f₁₂ f₂₃).hom.app M ≫ (ModuleCat.extendScalars f₂₃).map a ≫ b =
+      c ≫ d := by
+  refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
+  have h1 := congrArg (fun z ↦ b ((ModuleCat.extendScalars f₂₃).map a z))
+    (ModuleCat.extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M x)
+  have h2 := congrArg b (ModuleCat.ExtendScalars.map_tmul f₂₃ a 1 ((1 : R₂) ⊗ₜ[R₁,f₁₂] x))
+  exact h1.trans (h2.trans (h x))
 
 /-- Extension of scalars along a ring morphism `f₁₃` equal to a composite `f₂₃.comp f₁₂` is the
 composite of the two extensions of scalars. -/
@@ -152,15 +170,28 @@ theorem extendScalarsId'_rfl : extendScalarsId' (rfl : RingHom.id R₂ = RingHom
     extendScalarsId R₂ := by
   simp [extendScalarsId']
 
-/-- Extension of scalars along a morphism followed by a ring endomorphism equal to the identity
-is extension of scalars along the morphism. -/
+/-- Right unit coherence: `extendScalarsComp'` for `f₁₂` followed by an endomorphism equal to the
+identity, composed with the whiskered `extendScalarsId'` and the right unitor, is the identity. -/
 theorem extendScalarsComp'_hom_comp_id (h₁₂ : f₁₂ = f₂₂.comp f₁₂) :
     (extendScalarsComp' f₁₂ f₂₂ f₁₂ h₁₂).hom ≫
       Functor.whiskerLeft _ (extendScalarsId' hf₂₂).hom ≫ (Functor.rightUnitor _).hom = 𝟙 _ := by
   subst hf₂₂
-  rw [extendScalarsId', Iso.trans_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp]
-  exact extendScalars_comp_id f₁₂
+  rw [extendScalarsId'_rfl]
+  -- `(RingHom.id R₂).comp f₁₂` is `f₁₂` by definition, so `extendScalarsComp'_rfl` applies.
+  exact (congrArg (·.hom ≫ _) (extendScalarsComp'_rfl f₁₂ (RingHom.id R₂))).trans
+    (extendScalars_comp_id f₁₂)
 
+/-- Left unit coherence: `extendScalarsComp'` for an endomorphism equal to the identity followed by
+`f₁₂`, composed with the whiskered `extendScalarsId'` and the left unitor, is the identity. -/
+theorem extendScalarsComp'_hom_id_comp {f₁₁ : R₁ →+* R₁} (hf₁₁ : f₁₁ = RingHom.id R₁)
+    (h₁₂ : f₁₂ = f₁₂.comp f₁₁) :
+    (extendScalarsComp' f₁₁ f₁₂ f₁₂ h₁₂).hom ≫
+      Functor.whiskerRight (extendScalarsId' hf₁₁).hom _ ≫ (Functor.leftUnitor _).hom = 𝟙 _ := by
+  subst hf₁₁
+  rw [extendScalarsId'_rfl]
+  -- `f₁₂.comp (RingHom.id R₁)` is `f₁₂` by definition, so `extendScalarsComp'_rfl` applies.
+  exact (congrArg (·.hom ≫ _) (extendScalarsComp'_rfl (RingHom.id R₁) f₁₂)).trans
+    (extendScalars_id_comp f₁₂)
 
 /-! ### Conjugation by the composition isomorphisms of extension of scalars -/
 

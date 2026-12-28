@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative.Basic
 
 /-!
 # Functoriality and coherence for relative difference connections
@@ -19,8 +18,10 @@ compatible in the following ways.
 * `enlargeEquivOfComplEq` turns two ideal sheaves with the same open complement into an
   equivalence of categories. This applies in particular to thickening a pole divisor,
   since positive powers of an ideal sheaf have the same support.
+* `changeCommonDivisor` compares regular horizontal maps computed with two different
+  common effective Cartier pole divisors, even when their supports are incomparable.
 * `enlargePullbackIso` commutes divisor enlargement with equivariant pullback.
-* `pullbackCongr` and `pullbackId` give the congruence and identity comparisons for equivariant
+* `pullbackCongr`, `pullbackId` and `pullbackComp` compare congruent, identity and composite
   pullback.
 
 ## References
@@ -74,87 +75,6 @@ private lemma hom_comm_of_iso_hom_eq {X : Scheme.{u}} {σ : X ⟶ X} {I : X.Idea
   apply pullback_hom_comm_of_eq (e := eqToIso hs)
   simpa only [eqToIso.hom, eqToIso.inv, eqToHom_map] using h
 
-private lemma enlargeIso_hom_hom {X : Scheme.{u}} {σ : X ⟶ X} {I' I : X.IdealSheafData}
-    (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
-    (enlargeIso σ h E).hom.hom =
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι I'.support.compl) E.sheaf) ≫
-        eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj E.sheaf.obj)
-          (X.homOfLE_ι h).symm) ≫
-        (Scheme.Modules.pullbackComp (X.homOfLE h) (Scheme.Opens.ι I.support.compl)).inv.app
-          E.sheaf.obj ≫
-        (Scheme.Modules.pullback (X.homOfLE h)).map
-          (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-              (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫
-            E.iso.hom.hom ≫
-            eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-              (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))) ≫
-        (Scheme.Modules.pullbackComp (X.homOfLE h) (Scheme.Opens.ι I.support.compl)).hom.app
-          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj ≫
-        eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) (X.homOfLE_ι h)) ≫
-        eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι I'.support.compl)
-          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)).symm := by
-  simp only [enlargeIso_hom, ObjectProperty.FullSubcategory.comp_hom,
-    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Iso.trans_inv, Iso.symm_inv,
-    FiniteLocallyFreeSheaf.pullback_map_hom, FiniteLocallyFreeSheaf.pullbackComp_app_hom_hom,
-    FiniteLocallyFreeSheaf.pullbackComp_inv_app_hom, eqToIso.hom, eqToIso.inv, eqToHom_app,
-    ObjectProperty.eqToHom_hom, Category.assoc, eqToHom_trans_assoc]
-  rw [show (Scheme.Modules.pullback (X.homOfLE h)).map
-      (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-          (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
-        eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-          (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))) =
-      eqToHom (congrArg (Scheme.Modules.pullback (X.homOfLE h)).obj
-          (FiniteLocallyFreeSheaf.pullback_obj_obj
-            (Scheme.Opens.ι I.support.compl) E.sheaf).symm) ≫
-        (Scheme.Modules.pullback (X.homOfLE h)).map E.iso.hom.hom ≫
-        eqToHom (congrArg (Scheme.Modules.pullback (X.homOfLE h)).obj
-          (FiniteLocallyFreeSheaf.pullback_obj_obj
-            (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))) by
-    simp only [Functor.map_comp, eqToHom_map]]
-  simp only [Category.assoc, eqToHom_trans]
-
-private lemma pullbackIso_hom_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
-    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    let hU := h.resLE I.support.compl (I.comap h).support.compl (I.compl_support_comap h).le
-    (pullbackIso h hcomm I E).hom.hom =
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι (I.comap h).support.compl)
-          ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)) ≫
-        (Scheme.Modules.pullback (Scheme.Opens.ι (I.comap h).support.compl)).map
-          (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf)) ≫
-        (Scheme.Modules.pullbackCompIsoOfCommSq
-          ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).inv.app E.sheaf.obj ≫
-        (Scheme.Modules.pullback hU).map
-          (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-              (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫
-            E.iso.hom.hom ≫
-            eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-              (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))) ≫
-        (Scheme.Modules.pullbackCompIsoOfCommSq
-          ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).hom.app
-          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj ≫
-        (Scheme.Modules.pullback (Scheme.Opens.ι (I.comap h).support.compl)).map
-          ((Scheme.Modules.pullback h).map
-              (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf)) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf.obj ≫
-            (Scheme.Modules.pullback σ').map
-              (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf).symm) ≫
-            eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ'
-              ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)).symm) ≫
-        eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι (I.comap h).support.compl)
-          ((FiniteLocallyFreeSheaf.pullback σ').obj
-            ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf))).symm := by
-  intro hU
-  simp only [pullbackIso_hom, ObjectProperty.FullSubcategory.comp_hom,
-    Iso.symm_hom, Iso.symm_inv, FiniteLocallyFreeSheaf.pullback_map_hom,
-    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_hom,
-    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_inv_app_hom,
-    Category.assoc, eqToHom_trans_assoc, Functor.map_comp, eqToHom_map]
-  simp only [eqToHom_trans]
-  -- Only proof arguments of the remaining sheaf transports differ.
-  rfl
-
 section Comparison
 
 variable {X Y : Scheme.{u}} {σ : X ⟶ X} {τ : Y ⟶ Y} {I : X.IdealSheafData}
@@ -188,19 +108,19 @@ section Enlargement
 
 variable {X : Scheme.{u}} (σ : X ⟶ X)
 
-@[simp] lemma enlargeIso_hom_eq_self (I : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    (enlargeIso σ (le_refl I.support.compl) E).hom = E.iso.hom := by
-  apply ObjectProperty.hom_ext
-  rw [enlargeIso_hom_hom]
-  rw [← cancel_epi (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) E.sheaf).symm),
-    ← cancel_mono (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)))]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  exact Scheme.Modules.pullbackComp_conjugate_id
-    (Scheme.Opens.ι I.support.compl) (X.homOfLE (le_refl I.support.compl))
-      (Scheme.homOfLE_rfl X I.support.compl) (X.homOfLE_ι (le_refl I.support.compl)) _
+/-- Enlargement across equal pole complements transports the original connection map. -/
+lemma enlargeIso_hom_eq_of_eq {I J : X.IdealSheafData}
+    (h : I.support.compl = J.support.compl) (E : RelativeDifferenceConnection σ J) :
+    (enlargeIso σ h.le E).hom =
+      (eqToHom (congrArg (fun U : X.Opens ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).obj
+          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) h.symm)) E.iso.hom := by
+  -- Unfold before generalizing because the type of `enlargeIso σ h.le E` still depends on `I`.
+  rw [enlargeIso_hom_eq_restrictOpenHom]
+  generalize I.support.compl = U at h ⊢
+  subst U
+  simp
 
 /-- Enlarging along the identity inclusion of pole complements is naturally isomorphic to the
 identity functor. -/
@@ -208,8 +128,8 @@ def enlargeId (I : X.IdealSheafData) :
     enlarge σ (le_refl I.support.compl) ≅ 𝟭 (RelativeDifferenceConnection σ I) :=
   isoOfSheafEq (fun E ↦ enlarge_obj_sheaf σ (le_refl I.support.compl) E)
     (fun E ↦ by
-        have hs := enlargeIso_hom_eq_self σ I E
-        rw [enlarge_obj_iso, hs]
+        rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom,
+          FiniteLocallyFreeSheaf.restrictOpenHom_rfl]
         exact eq_conj_eqToHom _)
     (fun _ _ f ↦ by
       simp only [enlarge_map_hom, Functor.id_map]
@@ -227,26 +147,6 @@ def enlargeId (I : X.IdealSheafData) :
       eqToHom (enlarge_obj_sheaf σ (le_refl I.support.compl) E).symm := by
   simp only [enlargeId, isoOfSheafEq_inv]
 
-@[simp] lemma enlargeIso_hom_comp {I'' I' I : X.IdealSheafData}
-    (h₁ : I'.support.compl ≤ I.support.compl) (h₂ : I''.support.compl ≤ I'.support.compl)
-    (E : RelativeDifferenceConnection σ I) :
-    (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom = (enlargeIso σ (h₂.trans h₁) E).hom := by
-  apply ObjectProperty.hom_ext
-  have hj := X.homOfLE_homOfLE h₂ h₁
-  dsimp only [enlarge]
-  rw [enlargeIso_hom_hom h₂ (mk E.sheaf (enlargeIso σ h₁ E)), enlargeIso_hom_hom (h₂.trans h₁) E]
-  simp only [mk_iso]
-  rw [enlargeIso_hom_hom h₁ E]
-  rw [← cancel_epi (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I''.support.compl) E.sheaf).symm),
-    ← cancel_mono (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I''.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)))]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  exact Scheme.Modules.pullbackComp_conjugate_comp
-    (Scheme.Opens.ι I.support.compl) (Scheme.Opens.ι I'.support.compl)
-      (Scheme.Opens.ι I''.support.compl) (X.homOfLE h₁) (X.homOfLE h₂) (X.homOfLE (h₂.trans h₁))
-      (X.homOfLE_ι h₁) (X.homOfLE_ι h₂) hj (X.homOfLE_ι (h₂.trans h₁)) _
-
 /-- Composing two divisor enlargements is naturally isomorphic to enlarging directly along the
 composite inclusion. -/
 def enlargeComp {I'' I' I : X.IdealSheafData}
@@ -254,7 +154,10 @@ def enlargeComp {I'' I' I : X.IdealSheafData}
     enlarge σ h₁ ⋙ enlarge σ h₂ ≅ enlarge σ (h₂.trans h₁) :=
   isoOfSheafEq (fun E ↦ by simp only [Functor.comp_obj, enlarge_obj_sheaf])
     (fun E ↦ by
-        have hc := enlargeIso_hom_comp σ h₁ h₂ E
+        have hc : (enlargeIso σ h₂ ((enlarge σ h₁).obj E)).hom =
+            (enlargeIso σ (h₂.trans h₁) E).hom := by
+          simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom]
+          exact FiniteLocallyFreeSheaf.restrictOpenHom_trans h₁ h₂ E.iso.hom
         dsimp only [Functor.comp_obj]
         rw [enlarge_obj_iso, enlarge_obj_iso, hc]
         exact eq_conj_eqToHom _)
@@ -337,83 +240,138 @@ def enlargeEquivOfComplEq {I J : X.IdealSheafData} (h : I.support.compl = J.supp
     ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
     enlargeId_inv_app_hom_hom, enlargeComp_inv_app_hom_hom, eqToHom_trans]
 
+section CommonDivisor
+
+open Scheme.IdealSheafData (compl_support_mul compl_support_mul_le_left compl_support_mul_le_right)
+
+variable {σ} {I J K L : X.IdealSheafData}
+    (i : K.support.compl ≤ I.support.compl) (j : K.support.compl ≤ J.support.compl)
+    (k : L.support.compl ≤ K.support.compl)
+    (E : RelativeDifferenceConnection σ I) (F : RelativeDifferenceConnection σ J)
+
+/-- Enlarge a horizontal map between two presentations at a common pole divisor. The two
+composition comparisons identify the source and target with their direct enlargements. -/
+def enlargeHom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F :=
+  Iso.homCongr ((enlargeComp σ i k).app E) ((enlargeComp σ j k).app F) ((enlarge σ k).map f)
+
+@[simp] lemma enlargeHom_hom_hom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (enlargeHom i j k E F f).hom.hom = f.hom.hom := by
+  simp only [enlargeHom, Iso.homCongr_apply, Iso.app_inv, Iso.app_hom,
+    ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+    enlargeComp_inv_app_hom_hom, enlargeComp_hom_app_hom_hom, enlarge_map_hom]
+  -- Enlargement retains the same sheaves, so both transports are identities.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- A further enlargement gives the same maps whenever it is full. For an effective
+Cartier divisor this follows from `enlarge_full`. -/
+def enlargeHomEquiv [(enlarge σ k).Full] :
+    ((enlarge σ i).obj E ⟶ (enlarge σ j).obj F) ≃
+      ((enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F) :=
+  (Functor.FullyFaithful.ofFullyFaithful (enlarge σ k)).homEquiv.trans
+    (Iso.homCongr ((enlargeComp σ i k).app E) ((enlargeComp σ j k).app F))
+
+@[simp] lemma enlargeHomEquiv_apply [(enlarge σ k).Full]
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    enlargeHomEquiv i j k E F f = enlargeHom i j k E F f := (rfl)
+
+@[simp] lemma enlargeHomEquiv_symm_hom_hom [(enlarge σ k).Full]
+    (f : (enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F) :
+    ((enlargeHomEquiv i j k E F).symm f).hom.hom = f.hom.hom := by
+  obtain ⟨g, rfl⟩ := (enlargeHomEquiv i j k E F).surjective f
+  rw [Equiv.symm_apply_apply, enlargeHomEquiv_apply, enlargeHom_hom_hom]
+
+variable (i' : L.support.compl ≤ I.support.compl) (j' : L.support.compl ≤ J.support.compl)
+    (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier)
+
+/-- The comparison of regular horizontal maps is independent of the common effective
+Cartier divisor. The two pole complements need not be comparable. Both comparisons
+factor through the intersection of the original complements. -/
+def changeCommonDivisor (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier) :
+    ((enlarge σ i).obj E ⟶ (enlarge σ j).obj F) ≃
+      ((enlarge σ i').obj E ⟶ (enlarge σ j').obj F) :=
+  let a := compl_support_mul_le_left I J
+  let b := compl_support_mul_le_right I J
+  let u := (le_inf i j).trans (compl_support_mul I J).ge
+  let v := (le_inf i' j').trans (compl_support_mul I J).ge
+  have := enlarge_full σ u hK
+  have := enlarge_full σ v hL
+  (enlargeHomEquiv a b u E F).symm.trans (enlargeHomEquiv a b v E F)
+
+@[simp] lemma changeCommonDivisor_hom_hom
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
+    (changeCommonDivisor i j E F i' j' hK hL f).hom.hom = f.hom.hom := by
+  simp only [changeCommonDivisor, Equiv.trans_apply, enlargeHomEquiv_apply, enlargeHom_hom_hom,
+    enlargeHomEquiv_symm_hom_hom]
+  -- Both enlargements retain the same source and target sheaves.
+  rfl
+
+@[simp] lemma changeCommonDivisor_symm :
+    (changeCommonDivisor i j E F i' j' hK hL).symm =
+      changeCommonDivisor i' j' E F i j hL hK := (rfl)
+
+@[simp] lemma changeCommonDivisor_self :
+    changeCommonDivisor i j E F i j hK hK = Equiv.refl _ := by
+  exact Equiv.ext fun f ↦ hom_ext (changeCommonDivisor_hom_hom i j E F i j hK hK f)
+
+@[simp] lemma changeCommonDivisor_trans {M : X.IdealSheafData}
+    (i'' : M.support.compl ≤ I.support.compl) (j'' : M.support.compl ≤ J.support.compl)
+    (hM : M.IsEffectiveCartier) :
+    (changeCommonDivisor i j E F i' j' hK hL).trans
+      (changeCommonDivisor i' j' E F i'' j'' hL hM) =
+        changeCommonDivisor i j E F i'' j'' hK hM := by
+  apply Equiv.ext
+  intro f
+  apply hom_ext
+  simp only [Equiv.trans_apply, changeCommonDivisor_hom_hom]
+  -- The underlying maps are unchanged by each enlargement.
+  rfl
+
+@[simp] lemma changeCommonDivisor_id :
+    changeCommonDivisor i i E E i' i' hK hL (𝟙 _) = 𝟙 _ := by
+  apply hom_ext
+  rw [changeCommonDivisor_hom_hom]
+  -- Both inserter identities project to the identity on the unchanged sheaf E.sheaf.
+  rfl
+
+lemma changeCommonDivisor_comp {N : X.IdealSheafData}
+    (n : K.support.compl ≤ N.support.compl) (n' : L.support.compl ≤ N.support.compl)
+    (G : RelativeDifferenceConnection σ N)
+    (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F)
+    (g : (enlarge σ j).obj F ⟶ (enlarge σ n).obj G) :
+    changeCommonDivisor i n E G i' n' hK hL (f ≫ g) =
+      changeCommonDivisor i j E F i' j' hK hL f ≫
+        changeCommonDivisor j n F G j' n' hK hL g := by
+  apply hom_ext
+  simp only [changeCommonDivisor_hom_hom, ObjectProperty.FullSubcategory.comp_hom,
+    Inserter.comp_hom]
+  -- Composition is that of the original sheaf morphisms.
+  rfl
+
+/-- Transport a regular horizontal isomorphism to a different common pole divisor. -/
+def changeCommonDivisorIso (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F)
+    (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier) :
+    (enlarge σ i').obj E ≅ (enlarge σ j').obj F where
+  hom := changeCommonDivisor i j E F i' j' hK hL e.hom
+  inv := changeCommonDivisor j i F E j' i' hK hL e.inv
+  hom_inv_id := by
+    rw [← changeCommonDivisor_comp, e.hom_inv_id, changeCommonDivisor_id]
+  inv_hom_id := by
+    rw [← changeCommonDivisor_comp, e.inv_hom_id, changeCommonDivisor_id]
+
+@[simp] lemma changeCommonDivisorIso_hom (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F) :
+    (changeCommonDivisorIso i j E F i' j' e hK hL).hom =
+      changeCommonDivisor i j E F i' j' hK hL e.hom := (rfl)
+
+@[simp] lemma changeCommonDivisorIso_inv (e : (enlarge σ i).obj E ≅ (enlarge σ j).obj F) :
+    (changeCommonDivisorIso i j E F i' j' e hK hL).inv =
+      changeCommonDivisor j i F E j' i' hK hL e.inv := (rfl)
+
+end CommonDivisor
+
 end Enlargement
 
 section PullbackCoherence
-
-private lemma enlarge_pullbackIso_hom_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
-    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {I : X.IdealSheafData} {J : X'.IdealSheafData}
-    (hle : J.support.compl ≤ (I.comap h).support.compl) (E : RelativeDifferenceConnection σ I) :
-    let hU := Scheme.Hom.resLE h I.support.compl (I.comap h).support.compl
-      (I.compl_support_comap h).le
-    (enlargeIso σ' hle ((pullback h hcomm I).obj E)).hom.hom =
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι J.support.compl)
-          ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)) ≫
-        (Scheme.Modules.pullback (Scheme.Opens.ι J.support.compl)).map
-          (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf)) ≫
-        eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-            ((Scheme.Modules.pullback h).obj E.sheaf.obj)) (X'.homOfLE_ι hle).symm) ≫
-        (Scheme.Modules.pullbackComp (X'.homOfLE hle)
-            (Scheme.Opens.ι (I.comap h).support.compl)).inv.app
-          ((Scheme.Modules.pullback h).obj E.sheaf.obj) ≫
-        (Scheme.Modules.pullback (X'.homOfLE hle)).map
-          ((Scheme.Modules.pullbackCompIsoOfCommSq
-              ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).inv.app E.sheaf.obj ≫
-            (Scheme.Modules.pullback hU).map
-              (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-                  (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫
-                E.iso.hom.hom ≫
-                eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-                  (Scheme.Opens.ι I.support.compl)
-                  ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq
-              ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).hom.app
-              ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) ≫
-        (Scheme.Modules.pullbackComp (X'.homOfLE hle)
-            (Scheme.Opens.ι (I.comap h).support.compl)).hom.app
-          ((Scheme.Modules.pullback h).obj
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) ≫
-        eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-            ((Scheme.Modules.pullback h).obj
-              ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj)) (X'.homOfLE_ι hle)) ≫
-        (Scheme.Modules.pullback (Scheme.Opens.ι J.support.compl)).map
-          ((Scheme.Modules.pullback h).map
-              (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf)) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf.obj ≫
-            (Scheme.Modules.pullback σ').map
-              (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf).symm) ≫
-            eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ'
-              ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)).symm) ≫
-        eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Scheme.Opens.ι J.support.compl)
-          ((FiniteLocallyFreeSheaf.pullback σ').obj
-            ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf))).symm := by
-  intro hU
-  dsimp only [pullback]
-  rw [enlargeIso_hom_hom hle (mk _ (pullbackIso h hcomm I E)), mk_iso,
-    pullbackIso_hom_hom h hcomm I E]
-  have hnat_l := (Scheme.Modules.pullbackComp (X'.homOfLE hle)
-    (Scheme.Opens.ι (I.comap h).support.compl)).inv.naturality
-    (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf))
-  have hnat_r := (Scheme.Modules.pullbackComp (X'.homOfLE hle)
-    (Scheme.Opens.ι (I.comap h).support.compl)).hom.naturality
-    ((Scheme.Modules.pullback h).map (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf)) ≫
-      (Scheme.Modules.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf.obj ≫
-      (Scheme.Modules.pullback σ').map
-        (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h E.sheaf).symm) ≫
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ'
-        ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)).symm)
-  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat_l hnat_r
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  simp only [Functor.map_comp, Category.assoc] at hnat_r ⊢
-  rw [← reassoc_of% hnat_l]
-  simp only [eqToHom_map, eqToHom_trans_assoc] at hnat_r ⊢
-  rw [reassoc_of% hnat_r]
-  simp only [eqToHom_trans_assoc]
-  rw [Functor.congr_hom (congrArg Scheme.Modules.pullback (X'.homOfLE_ι hle))
-    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app E.sheaf.obj)]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  -- Only proof arguments of the remaining sheaf transports differ.
-  rfl
 
 private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {I' I : X.IdealSheafData}
@@ -422,28 +380,13 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
     (E : RelativeDifferenceConnection σ I) :
     (pullbackIso h hcomm I' ((enlarge σ hle).obj E)).hom =
       (enlargeIso σ' hle' ((pullback h hcomm I).obj E)).hom := by
-  apply ObjectProperty.hom_ext
-  dsimp only [enlarge]
-  rw [pullbackIso_hom_hom h hcomm I' (mk E.sheaf (enlargeIso σ hle E)), mk_iso,
-    enlargeIso_hom_hom hle E, enlarge_pullbackIso_hom_hom h hcomm hle' E]
-  let hU := Scheme.Hom.resLE h I.support.compl (I.comap h).support.compl
-    (I.compl_support_comap h).le
-  let hU' := Scheme.Hom.resLE h I'.support.compl (I'.comap h).support.compl
-    (I'.compl_support_comap h).le
-  let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-      (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
-    eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-      (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
-  have hsq : X'.homOfLE hle' ≫ hU = hU' ≫ X.homOfLE hle := by
-    dsimp only [hU, hU']
-    rw [Scheme.Hom.map_resLE, Scheme.Hom.resLE_map]
-  have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_paste h
-    (X.homOfLE_ι hle) (X'.homOfLE_ι hle') ⟨hsq⟩
-      ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩
-      ⟨Scheme.Hom.resLE_comp_ι h (I'.compl_support_comap h).le⟩ φ
-  dsimp only [hU, hU', φ] at hcore
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  rw [reassoc_of% hcore]
+  simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
+  dsimp only [enlarge, pullback, mk_sheaf]
+  simp only [
+    FiniteLocallyFreeSheaf.restrictOpenHom_comp, FiniteLocallyFreeSheaf.restrictOpenHom_map,
+    Scheme.Hom.restrictOpenHom_pullbackOpenHom,
+    Scheme.Hom.pullbackOpenHom_restrictOpenHom]
 
 /-- Divisor enlargement commutes up to canonical natural isomorphism with equivariant pullback. -/
 def enlargePullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
@@ -521,35 +464,17 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
           ((FiniteLocallyFreeSheaf.pullback σ).map
             ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)) := by
-  apply ObjectProperty.hom_ext
-  have hle : I.support.compl ≤ (I.comap (𝟙 X)).support.compl := by
-    rw [Scheme.IdealSheafData.comap_id]
-  let j := X.homOfLE hle
-  let idU := Scheme.Hom.resLE (𝟙 X) I.support.compl (I.comap (𝟙 X)).support.compl
-    (I.compl_support_comap (𝟙 X)).le
-  let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-      (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
-    eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-      (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
-  have hj : j ≫ idU = 𝟙 (I.support.compl : Scheme.{u}) := by
-    dsimp only [j, idU]
-    -- resLE_id expects the original open, while idU uses its preimage under 𝟙 X.
-    erw [Scheme.Hom.resLE_id, Scheme.homOfLE_homOfLE, Scheme.homOfLE_rfl]
-  have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_section (X.homOfLE_ι hle) hj
-      ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) (I.compl_support_comap (𝟙 X)).le⟩ φ
-  dsimp only [j, idU, φ] at hcore
-  have hcancel := NatIso.naturality_1 (Scheme.Modules.pullbackId X)
-    (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf))
-  dsimp only [Functor.id_map] at hcancel
-  rw [enlarge_pullbackIso_hom_hom (𝟙 X) hcomm hle E, reassoc_of% hcore,
-    Scheme.Modules.pullbackCompIsoOfCommSq_id_inv_app σ hcomm E.sheaf.obj]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
-    FiniteLocallyFreeSheaf.pullbackId_app_hom_hom, FiniteLocallyFreeSheaf.pullbackId_inv_app_hom,
-    Category.assoc]
-  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc, reassoc_of% hcancel]
-  simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  -- Only proof arguments of the remaining sheaf transports differ.
-  rfl
+  simp only [enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
+  dsimp only [pullback, mk_sheaf]
+  simp only [
+    FiniteLocallyFreeSheaf.restrictOpenHom_comp,
+    Scheme.Hom.restrictOpenHom_pullbackOpenHom,
+    FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm, Functor.map_comp,
+    Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.id_obj,
+    CategoryTheory.Functor.map_id,
+    Category.id_comp]
 
 /-- Pulling back along the identity endomorphism of `X` is naturally isomorphic to the identity
 functor on relative difference connections. -/
@@ -603,6 +528,59 @@ def pullbackId {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
   exact isoMk_inv_hom_hom _ _
 
 end PullbackCoherence
+
+section Composition
+
+open FiniteLocallyFreeSheaf
+open Scheme.Hom
+open Scheme.Opens (ι)
+
+variable {X X' X'' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} {σ'' : X'' ⟶ X''}
+  (p : X' ⟶ X) (q : X'' ⟶ X') (hp : p ≫ σ = σ' ≫ p) (hq : q ≫ σ' = σ'' ≫ q)
+  (I : X.IdealSheafData)
+
+private lemma pullbackComp_horizontal (E : RelativeDifferenceConnection σ I) :
+    let A := (RelativeDifferenceConnection.pullback q hq _).obj
+      ((RelativeDifferenceConnection.pullback p hp I).obj E)
+    let B := (RelativeDifferenceConnection.pullback (q ≫ p)
+      ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm I).obj E
+    let U := FiniteLocallyFreeSheaf.pullback (ι (I.comap (q ≫ p)).support.compl)
+    let f := (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.sheaf
+    ((enlarge (I := (I.comap p).comap q) (I' := I.comap (q ≫ p)) σ''
+        (by rw [Scheme.IdealSheafData.comap_comp])).obj A).iso.hom ≫
+        U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.iso.hom := by
+  dsimp only
+  simp only [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom, pullback_obj_iso,
+    pullbackIso_hom_eq_pullbackOpenHom]
+  dsimp only [RelativeDifferenceConnection.enlarge, RelativeDifferenceConnection.pullback, mk_sheaf]
+  exact p.restrictOpenHom_pullbackOpenHom_equivariant_comp
+    (CommSq.mk hp.symm) (CommSq.mk hq.symm) _ _ _ E.iso.hom
+
+/-- Two equivariant pullbacks identify naturally with pullback along the composite. -/
+def pullbackComp :
+    RelativeDifferenceConnection.pullback p hp I ⋙
+      RelativeDifferenceConnection.pullback q hq _ ⋙
+        enlarge σ'' (by rw [Scheme.IdealSheafData.comap_comp]) ≅
+    RelativeDifferenceConnection.pullback (q ≫ p)
+      ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm I :=
+  NatIso.ofComponents (fun E ↦ isoMk ((FiniteLocallyFreeSheaf.pullbackComp q p).app E.sheaf)
+    (pullbackComp_horizontal p q hp hq I E)) fun f ↦
+      comp_isoMk_hom _ _ _ _ _ _
+        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.naturality f.hom.hom)
+
+@[simp] lemma pullbackComp_hom_app_hom_hom (E : RelativeDifferenceConnection σ I) :
+    ((RelativeDifferenceConnection.pullbackComp p q hp hq I).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.sheaf := by
+  dsimp only [pullbackComp, NatIso.ofComponents_hom_app]
+  exact isoMk_hom_hom_hom _ _
+
+@[simp] lemma pullbackComp_inv_app_hom_hom (E : RelativeDifferenceConnection σ I) :
+    ((RelativeDifferenceConnection.pullbackComp p q hp hq I).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackComp q p).inv.app E.sheaf := by
+  dsimp only [pullbackComp, NatIso.ofComponents_inv_app]
+  exact isoMk_inv_hom_hom _ _
+
+end Composition
 
 end
 

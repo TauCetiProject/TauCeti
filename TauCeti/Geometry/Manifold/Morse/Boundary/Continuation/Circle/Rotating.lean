@@ -43,6 +43,16 @@ hypotheses of `TauCeti.IsAdaptedPseudoGradient.signedContinuationCoeff_circleCos
 the coefficients: the coefficient of `q` in the image of `p` is the product of the signs of `p` and
 `q` when `q = p + c`, and `0` otherwise.
 
+**Transversality.** The same estimate shows that the continuation is transverse for all large rates
+(`IsAdaptedPseudoGradient.eventually_isTransverseContinuation_circleRotatingContinuationField`).
+On the circle the only continuation trajectories that can fail to be transverse run from a minimum
+of `f_{r₀}` to a maximum of `f_{r₁}`
+(`TauCeti.isTransverseContinuation_iff_of_finrank_eq_one`), and there are none: the transition
+diffeomorphism carries each minimum `p` to `p + c + e` with `|e| < π / 2`, while the maxima of
+`f_{r₁}` lie at distance `π / 2` from its minimum `p + c`
+(`TauCeti.circleCosTwoMin_add_coe_ne_circleCosTwoMax`). So the coefficients above are those of
+transverse continuations, to which the chain-map theorem for continuation maps applies.
+
 **The examples.** Orient the unstable lines of both maxima by `+∂_θ` and both minima negatively,
 as for the integral Morse differential `I - S` of
 `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_circleCosTwo_eq_ite`. Then each critical
@@ -73,6 +83,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `eventually_signedContinuationMap_circleRotatingContinuationField_single_min`:
   the integral continuation map sends each critical point `p` to `p + c`, weighted by the product
   of their signs.
+* `eventually_isTransverseContinuation_circleRotatingContinuationField`: for all large rates, the
+  continuation along the rotating field is transverse;
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi`,
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi_div_three` and
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_two_mul_pi_div_three`:
+  in particular along the half-turn, the third-turn and the concatenation of two third-turns.
 * `eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi`,
   `eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi`: the half-turn exchanges the
   tracked labels.
@@ -349,6 +365,54 @@ theorem eventually_signedContinuationMap_circleRotatingContinuationField_single_
       Int.cast_zero]
 
 end Coeff
+
+/-! ### Transversality -/
+
+section Transverse
+
+variable (ht₀ : t₀ ∈ Ioo 0 1) (ht₁ : t₁ ∈ Ioo 0 1) (hr₀ : ∀ t ≤ t₀, r t = r₀)
+  (hr₁ : ∀ t ≥ t₁, r t = r₁) (hδ : 0 < δ)
+include hr ht₀ ht₁ hr₀ hr₁ hδ
+
+/-- **Rotating continuation fields of small residual rotation are transverse.** Let `X` be a
+pseudo-gradient adapted to `δ cos (2 θ)` with `δ > 0`, let `r` be a smooth path of angles, `r₀` for
+`t ≤ t₀` and `r₁` for `t ≥ t₁`, with `t₀, t₁ ∈ (0, 1)`, and let `n` be an integer with
+`|c| < π / 2`, where `c = r₁ - r₀ - n π`. For all large rates `C` the continuation along the
+rotating continuation field, from the rotation of `X` by `r₀` to its rotation by `r₁`, is
+transverse. Indeed the transition diffeomorphisms from beyond the window carry each minimum `p` of
+`f_{r₀}` to `p + c + e` with `|e| < π / 2`, within `π / 2` of the minimum `p + c` of `f_{r₁}`, so
+never to a maximum of `f_{r₁}`; on the circle the trajectories from a minimum of `f_{r₀}` to a
+maximum of `f_{r₁}` are the only ones that can fail to be transverse. This applies to the half-turn
+`r₀ + π ρ` (`n = 1`, `c = 0`), to the third-turn `r₀ + (π / 3) ρ` (`n = 0`, `c = π / 3`) and to the
+concatenation of two third-turns (`n = 1`, `c = -π / 3`). -/
+theorem eventually_isTransverseContinuation_circleRotatingContinuationField (n : ℤ)
+    (hn : |r₁ - r₀ - n * π| < π / 2) :
+    ∀ᶠ C in atTop, IsTransverseContinuation C (circleRotatingContinuationField X r C)
+      (hX.circleRotatedField_circleCosTwo r₀) (hX.circleRotatedField_circleCosTwo r₁) := by
+  -- Make the window drift smaller than `π / 2 - |c|`.
+  have hε : |r₁ - r₀ - n * π| + (π / 2 - |r₁ - r₀ - n * π|) ≤ π / 2 := by linarith
+  filter_upwards [eventually_gt_atTop 0,
+    eventually_dist_timeDependentFlowOf_circleRotatingContinuationField_lt hX.contMDiff hr t₀ t₁
+      (sub_pos.2 hn)] with C hC hdrift
+  rw [isTransverseContinuation_iff_of_finrank_eq_one
+    (contMDiff_circleRotatingContinuationField hX.contMDiff hr C) (isMorse_circleCosTwo hδ.ne' r₀)
+    (finrank_self ℝ)]
+  filter_upwards [eventually_le_atBot ((intervalBaseTimeCoordinate t₀ - 1) / C)] with a ha
+  filter_upwards [eventually_ge_atTop ((intervalBaseTimeCoordinate t₁ + 1) / C)] with b hb
+  intro x hx₀ hi₀ hx₁ hi₁
+  -- The point `x` is a minimum `q_i(r₀)`, carried within `π / 2` of the minimum `q_i(r₀) + c`.
+  obtain ⟨i, rfl⟩ := exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r₀
+    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx₀) hi₀
+  obtain ⟨e, he, hΦ⟩ := exists_continuationTransition_circleCosTwoMin_eq hX hr ht₀ ht₁ hr₀ hr₁ hδ
+    hC hε ha hb (fun θ ↦ (hdrift θ).1) i
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq_add r₀ r₁ n i
+  rw [coe_continuationTransition, AddCircle.coe_add, ← add_assoc, ← hk] at hΦ
+  -- Its image is a critical point of index `1` of `f_{r₁}`, a maximum, which is too far away.
+  obtain ⟨j, hj⟩ := exists_eq_circleCosTwoMax_of_manifoldMorseIndex_eq_one hδ r₁
+    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx₁) hi₁
+  exact circleCosTwoMin_add_coe_ne_circleCosTwoMax r₁ k j he (hΦ.symm.trans hj)
+
+end Transverse
 
 /-! ### The rotation paths -/
 
@@ -627,6 +691,46 @@ theorem eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_two_mul_
     with C hC a ha b hb
   rw [hC a ha b hb, h𝔬₀, h𝔬₁]
   norm_num
+
+/-- **The half-turn is transverse for all large rates.** For the path `r = r₀ + π ρ`, from
+`f_{r₀}` to the same function `f_{r₀ + π}`, the continuation along the rotating continuation field
+is transverse for all large rates `C`. Along the half-turn `π ρ` it fails to be transverse for some
+rate (`exists_not_isTransverseContinuation_circleRotatingContinuationField`), although every
+slice is Morse–Smale: transversality is a condition on the whole field, not on its slices. -/
+theorem eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi :
+    ∀ᶠ C in atTop, IsTransverseContinuation C
+      (circleRotatingContinuationField X (fun t ↦ r₀ + π * ρ t) C)
+      (hX.circleRotatedField_circleCosTwo r₀) (hX.circleRotatedField_circleCosTwo (r₀ + π)) :=
+  eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
+    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 1 (by simp [Real.pi_pos])
+
+/-- **A third of a turn is transverse for all large rates.** For the path `r = r₀ + (π / 3) ρ`,
+from `f_{r₀}` to `f_{r₀ + π / 3}`, the continuation along the rotating continuation field is
+transverse for all large rates `C`. -/
+theorem eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi_div_three :
+    ∀ᶠ C in atTop, IsTransverseContinuation C
+      (circleRotatingContinuationField X (fun t ↦ r₀ + π / 3 * ρ t) C)
+      (hX.circleRotatedField_circleCosTwo r₀)
+      (hX.circleRotatedField_circleCosTwo (r₀ + π / 3)) :=
+  eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
+    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 0 (abs_pi_div_three_sub_lt r₀)
+
+/-- **The concatenation of two third-turns is transverse for all large rates.** For the
+concatenation `r = r₀ + (π / 3) ρ (2 t) + (π / 3) ρ (2 t - 1)` of the third-turns
+`r₀ + (π / 3) ρ` and `r₀ + π / 3 + (π / 3) ρ`, from `f_{r₀}` to `f_{r₀ + 2 π / 3}`, the
+continuation along the rotating continuation field is transverse for all large rates `C`. -/
+theorem
+    eventually_isTransverseContinuation_circleRotatingContinuationField_add_two_mul_pi_div_three :
+    ∀ᶠ C in atTop, IsTransverseContinuation C
+      (circleRotatingContinuationField X
+        (fun t ↦ r₀ + π / 3 * ρ (2 * t) + π / 3 * ρ (2 * t - 1)) C)
+      (hX.circleRotatedField_circleCosTwo r₀)
+      (hX.circleRotatedField_circleCosTwo (r₀ + 2 * π / 3)) :=
+  eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
+    (t₀ := 1 / 6) (t₁ := 5 / 6) (by norm_num) (by norm_num) (fun t ht ↦ concat_eq_of_le h0 ht)
+    (fun t ht ↦ concat_eq_of_ge h1 ht) hδ 1 (abs_two_mul_pi_div_three_sub_lt r₀)
 
 end Examples
 

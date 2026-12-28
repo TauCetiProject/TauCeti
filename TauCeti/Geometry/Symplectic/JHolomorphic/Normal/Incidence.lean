@@ -40,6 +40,10 @@ lifts normal sections with the metric on `X`. None of these choices matters:
 * relabelling the points does not change the sign
   (`TauCeti.SmoothEmbedding.normalIncidenceSign_comp_equiv`).
 
+Nor does the parametrization of the curve matter
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_eq`, proved in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.Reparametrization`).
+
 So the incidence sign is an invariant of the embedding, the almost complex structure and the
 points. When the Nijenhuis tensor of `J` vanishes along the curve, for instance on a complex
 surface, the normal operator is complex linear, and a nonzero incidence sign is `1`
@@ -57,6 +61,9 @@ negatively.
   operator for every exponent and finite bundle atlas.
 * `TauCeti.SmoothEmbedding.normalIncidenceSign_congr_riemannianBundle`: the sign does not depend
   on the metric.
+* `TauCeti.SmoothEmbedding.`
+  `eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero`: at points of
+  nonzero incidence sign, a `C¹` solution of `D_N ν = 0` vanishing at the points is zero.
 * `TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero`: where `N_J` vanishes along the
   curve, a nonzero sign is `1`.
 * `TauCeti.SmoothEmbedding.normalIncidenceSign_comp_equiv`: the sign does not depend on the
@@ -162,6 +169,30 @@ theorem normalIncidenceSign_eq (hf : IsPseudoholomorphic (ofComplexManifold ℂ 
     (hc := SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num)),
     IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent (hp' := hp) (hp'_top := hp_top)
       (hc' := hc)]
+
+/-- **Normal solutions vanishing at the points of a curve with nonzero incidence sign.** If the
+incidence sign of `f` through the points `x i` is nonzero, a `C¹` section `ν` of the complex normal
+bundle with `D_N ν = 0` that vanishes at all the points is zero: an infinitesimal deformation of
+`f` through pseudoholomorphic curves that keeps passing through the points `f (x i)` is trivial. -/
+theorem eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
+    (h : f.normalIncidenceSign P G J hn hdim hJ hf x ≠ 0)
+    {ν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      Π y, (JN).Fiber y}
+    (hν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1 fun y ↦ TotalSpace.mk' G y (ν y))
+    (hν0 : f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ ν = 0)
+    (hx : ∀ i, ν (x i) = 0) : ν = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  have := hNs
+  have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+  rw [normalIncidenceSign] at h
+  exact IsRealCauchyRiemannOperator.eq_zero_of_incidenceSign_ne_zero _ _ _ _ _ _ h hν hν0 hx
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in

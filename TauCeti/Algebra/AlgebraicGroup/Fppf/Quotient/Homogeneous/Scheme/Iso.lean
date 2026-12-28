@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Orbit
 
 /-!
 # Equivariant isomorphisms of homogeneous quotient schemes
@@ -90,5 +90,41 @@ theorem exists_iso_isModHom_iff_exists_conjugate_eq :
     exact ⟨asIso f, isModHom_representedQuotientRightMul eI eJ g hg.le⟩
 
 end AlgClosed
+
+section Homogeneous
+
+attribute [local instance] ModObj.regular
+
+variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
+  [Algebra.FiniteType k H] {X Y : Over (Spec (CommRingCat.of k))}
+  [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
+  [LocallyOfFiniteType X.hom] [IsReduced X.left]
+  (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
+  (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
+    ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y)
+  {J : TauCeti.HopfIdeal k H}
+  (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
+
+include htrans in
+/-- A reduced homogeneous scheme is equivariantly isomorphic to a represented quotient
+`G/J` exactly when its scheme-theoretic stabilizer is conjugate to `J`. The target carries
+its quotient action. This combines orbit recognition with the quotient conjugacy criterion. -/
+theorem exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal :
+    (let := representedQuotientModObj H J eJ
+      ∃ e : X ≅ Y, IsModHom ((Spec (CommRingCat.of H)).asOver
+        (Spec (CommRingCat.of k))) e.hom) ↔
+      ∃ g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k),
+        J.conjugate g = SchemeAction.stabilizerHopfIdeal H x := by
+  let eX := SchemeAction.fppfHomogeneousQuotientStabilizerIso H x htrans
+  have : IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)))
+      (representedQuotientProjection H _ eX) := by
+    rw [SchemeAction.representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
+    exact isModHom_orbitMap _ rfl x
+  let := representedQuotientModObj H J eJ
+  have := isModHom_representedQuotientProjection H J eJ
+  exact exists_iso_isModHom_iff_exists_conjugate_eq eX eJ
+
+end Homogeneous
 
 end CommHopfAlgCat

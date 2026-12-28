@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Category.Pointed.Fin
+import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.Monoidal.Braided.ListTensor
 
 /-!
@@ -42,6 +43,8 @@ family of maps of the members.
 
 * `TauCeti.CategoryOfOperators.isStronglyCocartesian_toPushforward`: the lift `X ⟶ f_! X` is
   strongly coCartesian.
+* `TauCeti.CategoryOfOperators.toPushforward_naturality`: the transport of a map of families along
+  a map of `Fin_*` is given by the ordered tensor products over its fibers.
 * `TauCeti.CategoryOfOperators.isStronglyCocartesian_of_isIso_app`: a morphism all of whose
   components are isomorphisms is strongly coCartesian.
 * `TauCeti.CategoryOfOperators.fiberEquivalence`: the fiber of `C^⊗` over `⟨n⟩` is equivalent to
@@ -394,6 +397,27 @@ lemma ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
       (listTensorPermIso Y (.of_eq (FinPointed.fiber_id j))).hom ≫ (ρ_ (Y j)).hom ≫ φ j := by
   simp [ι]
 
+/-- Postcomposing with a map of families postcomposes the components with its members. -/
+@[simp]
+lemma comp_ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (f : X ⟶ (ι C n).obj Y)
+    (φ : Y ⟶ Y') (j : Fin n.len) :
+    (f ≫ (ι C n).map φ).app j =
+      (listTensorPermIso X.obj
+        (.of_eq (congrArg (FinPointed.Hom.fiber · j) (Category.comp_id f.base)))).hom ≫
+        f.app j ≫ φ j :=
+  comp_ofFamily_app f φ j
+
+/-- Precomposing with a map of families tensors its members over each fiber before applying the
+component of the second morphism. -/
+@[simp]
+lemma ι_map_comp_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
+    (f : (ι C n).obj Y' ⟶ Z) (j : Fin Z.base.len) :
+    ((ι C n).map φ ≫ f).app j =
+      (listTensorPermIso Y
+        (.of_eq (congrArg (FinPointed.Hom.fiber · j) (Category.id_comp f.base)))).hom ≫
+        listTensorMap φ (f.base.fiber j) ≫ f.app j :=
+  ofFamily_comp_app (X := (ι C n).obj Y) φ f j
+
 /-- The families over `⟨n⟩` lie over `⟨n⟩`. -/
 lemma ι_comp_toFinPointed (n : FinPointed.{w}) :
     ι C n ⋙ toFinPointed C = (Functor.const _).obj n :=
@@ -403,9 +427,22 @@ lemma ι_comp_toFinPointed (n : FinPointed.{w}) :
 morphism over the identity given by its components. -/
 lemma toPushforward_comp_ι_map (f : X ⟶ Y) :
     X.toPushforward f.base ≫ (ι C Y.base).map (X := (X.pushforward f.base).obj) f.app = f :=
-  -- The map `(ι C n).map φ` is `Hom.ofFamily _ φ`.
   hom_ext (Category.comp_id f.base) fun j ↦
-    (comp_ofFamily_app (X.toPushforward f.base) f.app j).trans (by simp)
+    (comp_ι_map_app (X.toPushforward f.base) f.app j).trans (by simp)
+
+/-- The coCartesian lifts of a map `f` of `Fin_*` are natural in the family: the transport of a map
+of families `φ` along `f` has as member at `j` the ordered tensor product of the members of `φ` over
+the fiber of `f` over `j`. -/
+@[reassoc]
+lemma toPushforward_naturality {n m : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
+    (f : n ⟶ m) :
+    (ι C n).map φ ≫ ((ι C n).obj Y').toPushforward f =
+      ((ι C n).obj Y).toPushforward f ≫
+        (ι C m).map (X := fun j ↦ listTensor Y (f.fiber j))
+          (Y := fun j ↦ listTensor Y' (f.fiber j)) fun j ↦ listTensorMap φ (f.fiber j) := by
+  refine hom_ext (by simp) fun j ↦ ?_
+  rw [ι_map_comp_app, comp_ι_map_app]
+  simp
 
 /-- **Morphisms with invertible components are strongly coCartesian.** A morphism of `C^⊗` all of
 whose components are isomorphisms is the coCartesian lift `X ⟶ f_! X` of its underlying map
@@ -465,10 +502,32 @@ lemma exists_ι_map_eq {n : FinPointed.{w}} {Y Y' : Fin n.len → C}
   rw [ι_map_app]
   simp [listTensorPermIso_hom_listTensorPermIso_hom_assoc]
 
+/-- To prove a property of the morphisms of `C^⊗` over the identity of `⟨n⟩`, it is enough to prove
+it for the maps of families over `⟨n⟩`. -/
+@[elab_as_elim]
+lemma isHomLift_id_induction {n : FinPointed.{w}}
+    {motive : ∀ ⦃X Y : CategoryOfOperators.{w} C⦄ (g : X ⟶ Y),
+      (toFinPointed C).IsHomLift (𝟙 n) g → Prop}
+    (ι_map : ∀ ⦃Y Y' : Fin n.len → C⦄ (φ : Y ⟶ Y'),
+      motive ((ι C n).map φ) (isHomLift_iff.2 (ι_map_base φ)))
+    {X Y : CategoryOfOperators.{w} C} {g : X ⟶ Y} (hg : (toFinPointed C).IsHomLift (𝟙 n) g) :
+    motive g hg := by
+  obtain ⟨b, X⟩ := X
+  obtain ⟨b', Y⟩ := Y
+  obtain rfl : b = n := IsHomLift.domain_eq (toFinPointed C) (𝟙 n) g
+  obtain rfl : b' = b := IsHomLift.codomain_eq (toFinPointed C) (𝟙 b) g
+  obtain ⟨φ, rfl⟩ := exists_ι_map_eq g (isHomLift_iff.1 hg)
+  exact ι_map φ
+
 instance (n : FinPointed.{w}) : (toFiber C n).Full where
   map_surjective {Y Y'} χ := by
     obtain ⟨φ, hφ⟩ := exists_ι_map_eq χ.val (isHomLift_iff.1 χ.property)
     exact ⟨φ, Functor.Fiber.hom_ext hφ⟩
+
+/-- A map of families is invertible in `C^n` when it is invertible in `C^⊗`. -/
+instance (n : FinPointed.{w}) : (ι C n).ReflectsIsomorphisms := by
+  rw [← toFiber_comp_fiberInclusion n]
+  infer_instance
 
 instance (n : FinPointed.{w}) : (toFiber C n).EssSurj where
   mem_essImage := by
@@ -570,8 +629,7 @@ lemma toSingleton_naturality (b : FinPointed.{w}) (i : Fin b.len)
       toSingleton C b i X ≫ (ι C (FinPointed.mk 1)).map
         ((singletonCoordinate C b i).map f) := by
   refine hom_ext (by simp) fun j ↦ ?_
-  dsimp only [ι]
-  rw [ofFamily_comp_app, comp_ofFamily_app]
+  rw [ι_map_comp_app, comp_ι_map_app]
   dsimp only [toSingleton, singletonCoordinate, Functor.pi', CategoryTheory.Pi.eval]
   simp only [listTensorPermIso_self, Iso.refl_hom, Category.id_comp, Category.assoc]
   rw [listTensorPermIso_hom_naturality_assoc]

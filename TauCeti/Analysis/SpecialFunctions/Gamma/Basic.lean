@@ -63,6 +63,7 @@ These bounds control the growth of hypergeometric coefficients.
   integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
+* `Complex.differentiable_const_cpow_mul_inv_Gamma` — `s ↦ a ^ s Γ(s)⁻¹` is entire.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
   positive parameters.
 * `Real.exists_abs_inv_Gamma_le` — `(Real.Gamma s)⁻¹` is bounded on `[a, ∞)`.
@@ -122,9 +123,6 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.inv_Gamma_add_natCast_le` — `(Γ(s + k))⁻¹ ≤ (Γ s)⁻¹ / k!` for `1 ≤ s`, the real
   specialization giving factorial decay of the reciprocal Gamma function along natural-number
   shifts on `[1, ∞)`.
-* `Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`,
-  `Real.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast` — `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`
-  for all `s` and `n`, including at the nonpositive integer poles of `Γ`.
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
@@ -406,6 +404,20 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
   simp only [neg_re, natCast_re] at heq
   linarith [n.cast_nonneg (α := ℝ)]
 
+/-- The function `s ↦ a ^ s Γ(s)⁻¹` is entire, since `1 / Γ` is. For `a = 0` it vanishes
+identically: `0 ^ s = 0` for `s ≠ 0`, and `Γ(0)⁻¹ = 0`. -/
+theorem differentiable_const_cpow_mul_inv_Gamma (a : ℂ) :
+    Differentiable ℂ fun s : ℂ ↦ a ^ s * (Gamma s)⁻¹ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have h0 : (fun s : ℂ ↦ (0 : ℂ) ^ s * (Gamma s)⁻¹) = 0 := by
+      funext s
+      rcases eq_or_ne s 0 with rfl | hs
+      · simp [Gamma_zero]
+      · simp [zero_cpow hs]
+    rw [h0]
+    exact differentiable_const 0
+  · exact (differentiable_id.const_cpow (Or.inl ha)).mul differentiable_one_div_Gamma
+
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) := by
@@ -444,6 +456,31 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
+
+/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
+is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
+theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
+    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
+  apply inv_injective
+  rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
+
+/-- The downward Gamma recurrence `Γ(c) = (c - n)ₙ Γ(c - n)` holds whenever `(c - n)ₙ ≠ 0`,
+including at the poles of `Γ(c)`. -/
+theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ}
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) :
+    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
+  rw [Gamma_eq_Gamma_add_div_ascPochhammer n (c - n), sub_add_cancel, mul_div_cancel₀ _ hc]
+
+/-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
+theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
+    (ascPochhammer ℂ k).eval (-s) / Gamma (s + 1) = (-1) ^ k / Gamma (s - k + 1) := by
+  have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s - k + 1) k
+  have hp := TauCeti.ascPochhammer_eval_neg_sub_add_one (-s) k
+  rw [neg_neg] at hp
+  have hs : s - k + 1 + k = s + 1 := by ring
+  rw [hp, hs] at h
+  rw [div_eq_mul_inv, div_eq_mul_inv, h]
+  rcases neg_one_pow_eq_or (R := ℂ) k with hk | hk <;> rw [hk] <;> ring
 
 /-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
@@ -561,17 +598,6 @@ theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
       ≤ B * ((A + 1) ^ N * (2 ^ N) ^ n) :=
         hkey.trans (mul_le_mul (hB (x - n) ⟨by linarith, by linarith⟩) hpoly (by positivity) hB₀)
     _ = B * (A + 1) ^ N * (2 ^ N) ^ n := by ring
-
-/-- For every complex `s` and natural `n`, `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`, where
-`(s)_n = (ascPochhammer ℂ n).eval s`. Unlike `Complex.Gamma_add_nat_div_Gamma_eq`, this holds at
-the nonpositive integer poles of `Γ` as well, where Mathlib sets `Γ(-k) = 0`. -/
-theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) (n : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℂ n).eval s * (Gamma (s + n))⁻¹ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
-      Nat.cast_succ, ← add_assoc, mul_assoc]
 
 open scoped Real in
 /-- The reflection formula at `c - k`: when `sin (π * c) ≠ 0`,
@@ -740,15 +766,6 @@ theorem inv_Gamma_add_natCast_le {s : ℝ} (hs : 1 ≤ s) (k : ℕ) :
   have h := Complex.norm_inv_Gamma_add_natCast_le (s := s) (by simpa using hs) k
   have hcast : (s : ℂ) + k = ((s + k : ℝ) : ℂ) := by push_cast; ring
   rwa [hcast, hnorm (s + k) (by positivity), hnorm s (by positivity)] at h
-
-/-- For every real `s` and natural `n`, `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`, including at the
-nonpositive integer poles of `Γ`. -/
-theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℝ) (n : ℕ) :
-    (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
-  have h := Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) n
-  have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hcast, ← Complex.ascPochhammer_eval_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
-  exact_mod_cast h
 
 end Real
 

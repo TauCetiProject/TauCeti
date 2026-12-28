@@ -49,12 +49,13 @@ theorem IsVertexConnected.exists_isCycle_mem_support [Finite V] (hG : G.IsVertex
   intro hpqeq
   exact (by decide : (0 : Fin 2) ≠ 1) (hPinj hpqeq)
 
-/-- On a finite vertex type with at least three vertices, two-vertex-connectivity is equivalent to
-every pair of distinct vertices lying on a common cycle. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_support [Finite V]
+/-- When `Nat.card V` is at least three, so that `V` is finite, two-vertex-connectivity is
+equivalent to every pair of distinct vertices lying on a common cycle. -/
+theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_support
     (hcard : 3 ≤ Nat.card V) :
     G.IsVertexConnected 2 ↔
       ∀ u v, u ≠ v → ∃ c : G.Walk u u, c.IsCycle ∧ v ∈ c.support := by
+  have : Finite V := Nat.finite_of_card_ne_zero (by omega)
   constructor
   · exact fun hG u v huv ↦ hG.exists_isCycle_mem_support huv
   · intro hcyc
@@ -143,13 +144,14 @@ theorem IsVertexConnected.exists_isCycle_mem_edges [Finite V]
     exact ⟨c.rotate v hvc, hc.rotate hvc, by simpa using (c.rotate_edges v hvc).mem_iff.2 hec⟩
   · exact hG.exists_isCycle_mem_edges_of_notMem he hv
 
-/-- In a connected finite graph with at least three vertices, two-vertex-connectivity is
-equivalent to every vertex and every edge lying on a common cycle. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_edges [Finite V]
+/-- In a connected graph with `Nat.card V` at least three, so that `V` is finite,
+two-vertex-connectivity is equivalent to every vertex and every edge lying on a common cycle. -/
+theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_edges
     (hconn : G.Connected) (hcard : 3 ≤ Nat.card V) :
     G.IsVertexConnected 2 ↔
       ∀ (v : V) {e : Sym2 V}, e ∈ G.edgeSet →
         ∃ c : G.Walk v v, c.IsCycle ∧ e ∈ c.edges := by
+  have : Finite V := Nat.finite_of_card_ne_zero (by omega)
   constructor
   · exact fun hG v _ he ↦ hG.exists_isCycle_mem_edges v he
   · intro hcyc
@@ -177,18 +179,12 @@ theorem IsVertexConnected.exists_isCycle_mem_edges_mem_edges [Finite V]
   have hcard (e : Sym2 V) (he : e ∈ G.edgeSet) : #e.toFinset = 2 :=
     Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet he)
   obtain ⟨x, y, P, hx, hy, hP, -, hdisj⟩ :=
-    (forall_exists_walk_iff_exists_paths (G := G) e.toFinset f.toFinset 2).1 fun X hX ↦ by
-      obtain ⟨a, ha, haX⟩ := exists_mem_notMem_of_card_lt_card (hX.trans_eq (hcard e he).symm)
-      obtain ⟨b, hb, hbX⟩ := exists_mem_notMem_of_card_lt_card (hX.trans_eq (hcard f hf).symm)
-      obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable a b)
-        (s := ↑X) (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hX)
-        (by simpa using haX) (by simpa using hbX)
-      exact ⟨a, ha, b, hb, p, fun w hw ↦ by simpa using hp w hw⟩
+    hG.exists_disjoint_paths (hcard e he).ge (hcard f hf).ge
   have hdisj01 := hdisj (by decide : (0 : Fin 2) ≠ 1)
-  have hx01 : x 0 ≠ x 1 := fun h ↦
-    hdisj01 (P 0).start_mem_support (by rw [h]; exact (P 1).start_mem_support)
-  have hy01 : y 0 ≠ y 1 := fun h ↦
-    hdisj01 (P 0).end_mem_support (by rw [h]; exact (P 1).end_mem_support)
+  have hx01 : x 0 ≠ x 1 :=
+    List.disjoint_iff_ne.mp hdisj01 _ (P 0).start_mem_support _ (P 1).start_mem_support
+  have hy01 : y 0 ≠ y 1 :=
+    List.disjoint_iff_ne.mp hdisj01 _ (P 0).end_mem_support _ (P 1).end_mem_support
   have hxe : e = s(x 0, x 1) :=
     (Sym2.mem_and_mem_iff hx01).1 ⟨by simpa using hx 0, by simpa using hx 1⟩
   have hyf : f = s(y 1, y 0) :=
@@ -203,13 +199,14 @@ theorem IsVertexConnected.exists_isCycle_mem_edges_mem_edges [Finite V]
     exact ⟨_, (hP 1).isCycle_cons_append_cons_reverse (hP 0) hdisj01.symm hadjx.symm
       hadjy.symm hef, by simp, by simp⟩
 
-/-- In a connected finite graph with at least three vertices, two-vertex-connectivity is
-equivalent to every pair of distinct edges lying on a common cycle. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_edges_mem_edges [Finite V]
+/-- In a connected graph with `Nat.card V` at least three, so that `V` is finite,
+two-vertex-connectivity is equivalent to every pair of distinct edges lying on a common cycle. -/
+theorem isVertexConnected_two_iff_forall_exists_isCycle_mem_edges_mem_edges
     (hconn : G.Connected) (hcard : 3 ≤ Nat.card V) :
     G.IsVertexConnected 2 ↔
       ∀ ⦃e f : Sym2 V⦄, e ∈ G.edgeSet → f ∈ G.edgeSet → e ≠ f →
         ∃ (v : V) (c : G.Walk v v), c.IsCycle ∧ e ∈ c.edges ∧ f ∈ c.edges := by
+  have : Finite V := Nat.finite_of_card_ne_zero (by omega)
   constructor
   · intro hG e f he hf _
     induction e using Sym2.ind with

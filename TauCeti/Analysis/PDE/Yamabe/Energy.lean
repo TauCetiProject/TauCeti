@@ -228,7 +228,7 @@ theorem integral_energy_rescale
   have hu : ContMDiff I 𝓘(ℝ) 2 u :=
     (hf.of_rpow_const (div_ne_zero four_ne_zero hn') hu_pos).of_le (by simp)
   rw [integral_energy_withMetric _ hv hvc, integral_energy_withMetric g (hu.mul hv) hvc.mul_left]
-  exact integral_mul_conformalLaplacian_rescale g hn hu_pos hv
+  exact integral_mul_conformalLaplacian_rescale g hn hu_pos hv v
 
 end Rescale
 

@@ -138,7 +138,7 @@ theorem prod_changeLevel_localFactor [NeZero N] (χ : DirichletCharacter R N) :
   have h (ψ : DirichletCharacter R N) (v : (ZMod N)ˣ) :
       ψ v = (MulChar.mulEquivToUnitHom ψ v : R) := by simp
   conv_rhs => rw [← prod_unitsEquivProd_symm_primePow (NeZero.ne N) u, Units.coe_prod, map_prod]
-  rw [h, map_prod, MonoidHom.finsetProd_apply, Units.coe_prod]
+  rw [h, map_prod, prod_apply, Units.coe_prod]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   rw [← h, changeLevel_apply_unitsMap, localFactor_apply_unit]
 

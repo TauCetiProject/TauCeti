@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.CoaugmentedBar
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Insertion
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 
 /-!
 # Twisting an `A∞` algebra by a Maurer--Cartan element
@@ -37,7 +38,9 @@ map `b ∘ Insᵥ` satisfies `b̂ ∘ Insₜ = ∑_{u + v = t} Insᵤ ∘ Eᵥ`,
 (`TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`).  The twisted bar differential is
 `∑ᵥ Eᵥ` up to the curvature term inserting the Maurer--Cartan sum, which vanishes, so the twisted
 Taylor map after the twisted bar differential is `∑ₜ b ∘ b̂ ∘ Insₜ`, which vanishes because `b̂`
-squares to zero.
+squares to zero
+(`TauCeti.TensorWords.IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero`, shared with
+the curved deformation).
 
 For a DG algebra the twist is the familiar one: the twisted differential is
 `d^α x = d x - α x + (-1)^|x| x α`, that is `d - [α, -]`, and the product is unchanged.
@@ -213,66 +216,35 @@ theorem IsInsertionBound.sum_insertionTaylor_one {α : A} {T : ℕ}
   simp only [insertionTaylor_succ_apply_one, hsum, insertionTaylor_zero, LinearMap.comp_apply,
     reducedProjection_one, map_zero, add_zero]
 
-/-- The insertion coderivations, the coderivations whose Taylor maps are the Taylor map of `𝒜`
-after inserting `v` copies of `α`, vanish beyond an insertion bound. -/
-private theorem IsInsertionBound.gradedCoderiv_insertionTaylor_eq_zero {α : A} {T : ℕ}
-    (hT : 𝒜.IsInsertionBound α T) {v : ℕ} (hv : T ≤ v) :
-    gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α v) 1 = 0 := by
-  rw [hT v hv, gradedCoderiv_zero_left]
-
 /-- **The twisted Taylor map satisfies the bar equation**: for a Maurer--Cartan element `α` with an
 insertion bound, the twisted Taylor map vanishes after its own graded Taylor expansion. -/
 theorem twistTaylor_comp_gradedCoderiv_twistTaylor {α : A} (hα : 𝒜.IsMaurerCartan α) {T : ℕ}
     (hT : 𝒜.IsInsertionBound α T) :
     𝒜.twistTaylor α T ∘ₗ
         ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1) (𝒜.twistTaylor α T) 1 = 0 := by
-  -- The insertion coderivations: their Taylor maps insert `v` copies of `α`.
-  set E : ℕ → TensorWords R A →ₗ[R] TensorWords R A :=
-    fun v ↦ gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α v) 1 with hEdef
   have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
     (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
       (by rw [InternalGrading.shift_piece, zero_add]; exact hα.mem_piece_one) 1
-  -- The bar differential passes through the insertions.
-  have key := 𝒜.isGradedCoderivation_coaugmentedBarDifferential.comp_insertions ha
-    (fun v ↦ isGradedCoderivation_gradedCoderiv _ (𝒜.insertionTaylor α v) 1) fun v w ↦
-      (letter_reducedProjection_gradedCoderiv _ (𝒜.insertionTaylor α v) 1 w).trans
-        (𝒜.letter_reducedProjection_coaugmentedBarDifferential _).symm
-  -- The twisted bar differential is the sum of the insertion coderivations.
-  have hcod (z : ReducedTensorWords R A) :
-      reducedInclusion R A (ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1)
-          (𝒜.twistTaylor α T) 1 z) =
-        ∑ v ∈ Finset.range T, E v (reducedInclusion R A z) := by
-    -- The summed Taylor map has no constant coefficient, by the Maurer--Cartan equation.
-    have hc : (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) 1 = 0 := by
-      rw [LinearMap.sum_apply, hT.sum_insertionTaylor_one hα]
-    rw [hEdef, ← LinearMap.sum_apply, ← gradedCoderiv_sum, gradedCoderiv_of_map_one_eq_zero _ hc,
-      extendReduced_reducedInclusion]
-    congr 3
-    exact LinearMap.ext fun w ↦ by simp [twistTaylor_apply]
+  -- On all tensor words, the summed insertion Taylor maps vanish after their own coderivation,
+  -- because the bar differential passes through the insertions of `α`.
+  have h : (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) ∘ₗ
+      gradedCoderiv (𝒜.grading.shift 1) (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) 1 = 0 :=
+    𝒜.isGradedCoderivation_coaugmentedBarDifferential.sum_insertions_comp_gradedCoderiv_eq_zero
+      (F := 𝒜.taylor ∘ₗ reducedProjection R A) ha
+      𝒜.letter_reducedProjection_coaugmentedBarDifferential
+      (LinearMap.ext 𝒜.taylor_reducedProjection_coaugmentedBarDifferential) hT
+  -- By the Maurer--Cartan equation the summed Taylor map has no constant coefficient, so its
+  -- coderivation is the extension of the twisted bar differential.
+  have hc : (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) 1 = 0 := by
+    rw [LinearMap.sum_apply, hT.sum_insertionTaylor_one hα]
   refine LinearMap.ext fun z ↦ ?_
-  rw [LinearMap.comp_apply, twistTaylor_apply, hcod, LinearMap.zero_apply]
-  set x := reducedInclusion R A z
-  set g : ℕ → ℕ → A := fun u v ↦ 𝒜.insertionTaylor α u (E v x) with hg
-  have hgu (u v : ℕ) (hu : T ≤ u) : g u v = 0 := by rw [hg]; simp [hT u hu]
-  have hgv (u v : ℕ) (hv : T ≤ v) : g u v = 0 := by
-    rw [hg]; simp [hEdef, hT.gradedCoderiv_insertionTaylor_eq_zero hv]
-  -- Reorganise the double sum by the total number of inserted letters.
-  have hsum : ∑ u ∈ Finset.range T, 𝒜.insertionTaylor α u (∑ v ∈ Finset.range T, E v x) =
-      ∑ k ∈ Finset.range (2 * T), ∑ p ∈ Finset.antidiagonal k, g p.1 p.2 := by
-    rw [Finset.Nat.sum_range_sum_antidiagonal]
-    simp only [map_sum]
-    rw [← Finset.eventually_constant_sum (fun u hu ↦ Finset.sum_eq_zero fun v _ ↦ hgu u v hu)
-      (show T ≤ 2 * T by omega)]
-    refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases hu : T ≤ u
-    · rw [Finset.sum_eq_zero fun v _ ↦ hgu u v hu, Finset.sum_eq_zero fun v _ ↦ hgu u v hu]
-    · exact (Finset.eventually_constant_sum (fun v hv ↦ hgv u v hv) (by omega)).symm
-  rw [hsum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  have hk := LinearMap.congr_fun (key k) x
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply] at hk
-  simp only [hg, insertionTaylor_apply, ← map_sum]
-  rw [hEdef, ← hk, taylor_reducedProjection_coaugmentedBarDifferential]
+  have hz := LinearMap.congr_fun h (reducedInclusion R A z)
+  rw [LinearMap.comp_apply, gradedCoderiv_of_map_one_eq_zero _ hc,
+    extendReduced_reducedInclusion] at hz
+  have hs : 𝒜.twistTaylor α T = (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) ∘ₗ
+      reducedInclusion R A :=
+    (LinearMap.finsetSum_comp _ _ _).symm
+  rwa [LinearMap.comp_apply, LinearMap.zero_apply, hs]
 
 /-! ### The twisted algebra -/
 

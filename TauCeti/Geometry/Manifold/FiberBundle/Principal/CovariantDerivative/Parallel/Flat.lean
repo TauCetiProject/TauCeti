@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
 space over `b`. Its holonomy representation `ρ : π₁(B, b) →* G`
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on homotopy classes of
-continuous loops, through the covering of the base by the total space with the leaf topology of
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`) is defined on based homotopy
+classes of continuous loops, through the covering by the total space with the leaf topology of
 `A`. Composed with the adjoint representation it makes `𝔤` a representation `𝔤_(Ad ρ)` of the
 fundamental group. This file proves that evaluation at `x₀` identifies the parallel sections of the
 adjoint bundle, the space `H⁰_A(B; ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`, with the
@@ -114,13 +114,12 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 /-- **A parallel section is locally constant on the leaves of a flat connection**: for a flat
 connection form `A` and a zero-form `ξ` with `d_A ξ = 0`, the map `ξ` is locally constant on the
 total space with the leaf topology of `A`. -/
-theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hd : gaugeCovariantDeriv β A ξ = 0) :
     IsLocallyConstant fun x : WithHorizontalLeafTopology A ↦ ξ.val x.toTotalSpace 0 := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
   have hξ : MDifferentiable (IB.prod IG) 𝓘(ℝ, EG) fun y ↦ ξ.val y 0 :=
     ξ.contMDiff_apply_zero.mdifferentiable (by simp)
   -- `ξ ∘ s` has zero derivative on `U`, so it is constant near `b`.
@@ -178,13 +177,11 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
   -- Along the lift, `ξ` is constant.
   have hconst : η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 1).toTotalSpace 0 =
       η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 0).toTotalSpace 0 :=
-    ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hβ hA hF
+    ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hA hF
       hd).comp_continuous (ContinuousMap.continuous _)).apply_eq_of_preconnectedSpace 1 0
   rw [hΓ₁, hp.isCoveringMap.liftPath_zero, hη.apply_op_smul_zero] at hconst
   conv_lhs => rw [← hconst]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
-
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
 
 include hβ in
 /-- **The holonomy invariants of a flat connection are the invariants of `𝔤_(Ad ρ)`.** Over a
@@ -198,6 +195,7 @@ theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectio
     holonomyInvariants A x₀ =
       Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   ext v
   refine ⟨fun hv ↦ ?_, fun hv ↦ mem_holonomyInvariants.2 fun h hh ↦ ?_⟩
   · -- `v` is the value of a parallel section, which is invariant under the holonomy

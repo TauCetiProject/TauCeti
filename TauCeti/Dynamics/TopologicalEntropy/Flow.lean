@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Dynamics.Flow.Basic
-import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.TopologicalEntropy.Inverse
@@ -34,13 +34,15 @@ time `0` is the identity, of entropy `0`.
 ## Main results
 
 * `Flow.flowBowenEntourage`: continuous-orbit closeness through a closed time window.
+* `Flow.flowBowenEntourage_mono` and `Flow.flowBowenEntourage_zero`: monotonicity in the relation
+  and in the time, and the value at time `0`.
+* `Flow.mem_ball_flowBowenEntourage_dist_lt`: the Bowen balls of a flow on a metric space.
 * `Flow.mem_flowBowenEntourage_add`: closeness on two consecutive time blocks concatenates.
 * `Flow.flowBowenEntourage_comp_subset` and `Flow.flowBowenEntourage_inv`: compatibility with
   composition and inversion of relations.
 * `Flow.flowBowenEntourage_subset_dynEntourage` and
-  `Flow.dynEntourage_subset_flowBowenEntourage`: comparison with the time-one dynamical entourage.
-* `TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: uniform equicontinuity of the
-  time-`u` maps for `u` in a compact set of times.
+  `Flow.dynEntourage_subset_flowBowenEntourage`: comparison over the window `[0, n * r]` with `n`
+  steps of the time-`r` map.
 * `TauCeti.dynEntourage_flow_subset`: the comparison of dynamical entourages of `ϕ s` and `ϕ t`.
 * `TauCeti.coverEntropy_flow_le`, `TauCeti.coverEntropyInf_flow_le`: for `0 < s` and `0 < t`, the
   entropy of `ϕ t` on any set is at most `t / s` times that of `ϕ s`.
@@ -82,21 +84,15 @@ theorem dynEntourage_flow_subset (ϕ : Flow ℝ X) {s t : ℝ} (ht : 0 < t) {U V
   intro j hj
   have hjt : (j : ℝ) * t < N * s :=
     (mul_lt_mul_of_pos_right (by exact_mod_cast hj) ht).trans_le hmN
-  have hs : 0 < s :=
-    pos_of_mul_pos_right ((by positivity : (0 : ℝ) ≤ j * t).trans_lt hjt) N.cast_nonneg
-  have hjt₀ : 0 ≤ (j : ℝ) * t / s := by positivity
-  set k := ⌊(j : ℝ) * t / s⌋₊
-  have hkN : k < N := (Nat.floor_lt hjt₀).2 ((div_lt_iff₀ hs).2 hjt)
-  have hks : (k : ℝ) * s ≤ j * t := (le_div_iff₀ hs).1 (Nat.floor_le hjt₀)
-  have hks' : (j : ℝ) * t < (k + 1) * s := (div_lt_iff₀ hs).1 (Nat.lt_floor_add_one _)
-  have hu : (j : ℝ) * t - k * s ∈ Icc 0 s := ⟨by linarith, by linarith⟩
-  have key : ∀ z, (ϕ t)^[j] z = ϕ (j * t - k * s) ((ϕ s)^[k] z) := by
-    intro z
-    rw [← ϕ.map_nsmul, ← ϕ.map_nsmul, nsmul_eq_mul, nsmul_eq_mul, ← ϕ.map_add]
-    congr 1
-    ring
-  rw [key, key]
-  exact hV _ _ (hxy k hkN) _ hu
+  have hjt₀ : (0 : ℝ) ≤ j * t := by positivity
+  have hs : 0 < s := pos_of_mul_pos_right (hjt₀.trans_lt hjt) N.cast_nonneg
+  obtain ⟨k, -, u, hu, hku, key⟩ :=
+    ϕ.exists_apply_eq_apply_iterate hs (N := 0) (t := j * t) (by simpa using hjt₀)
+  rw [nsmul_eq_mul] at hku
+  have hkN : k < N := by
+    exact_mod_cast lt_of_mul_lt_mul_right (by linarith [hu.1] : (k : ℝ) * s < N * s) hs.le
+  rw [← ϕ.map_nsmul, nsmul_eq_mul, key, key]
+  exact hV _ _ (hxy k hkN) _ (Ico_subset_Icc_self hu)
 
 /-- Minimal covers for `ϕ t` at `m` steps are no larger than those for `ϕ s` at `N` steps, under
 the hypotheses of `dynEntourage_flow_subset`. -/
@@ -153,31 +149,12 @@ section Compact
 
 variable [UniformSpace X] [CompactSpace X] (ϕ : Flow ℝ X)
 
-/-- On a compact uniform space, the time-`u` maps of a real flow for `u` in a compact set `K` of
-times are uniformly equicontinuous: every entourage `U` has an entourage `V` whose pairs stay in
-`U` under all of them. -/
-theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {K : Set ℝ} (hK : IsCompact K)
-    {U : SetRel X X} (hU : U ∈ 𝓤 X) :
-    ∃ V ∈ 𝓤 X, ∀ x y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
-  -- `(u, x) ↦ ϕ u x` is uniformly continuous on the compact set `K ×ˢ univ`.
-  have hc := (hK.prod isCompact_univ).uniformContinuousOn_of_continuous ϕ.cont'.continuousOn
-  -- Unfolding `UniformContinuousOn`: the pairs of points of `K ×ˢ univ` with `U`-close images
-  -- contain the trace on `K ×ˢ univ` of an entourage of `ℝ × X`, and that entourage contains the
-  -- (coordinate-reordered) product of an entourage `A` of `ℝ` and an entourage `B` of `X`.
-  have h := hc hU
-  rw [mem_map, mem_inf_principal, uniformity_prod_eq_prod, mem_map, mem_prod_iff] at h
-  obtain ⟨A, hA, B, hB, hAB⟩ := h
-  -- For `(x, y) ∈ B` and `u ∈ K`, the pair `((u, x), (u, y))` lies in that product,
-  -- because `(u, u) ∈ A`.
-  refine ⟨B, hB, fun x y hxy u hu ↦ ?_⟩
-  exact hAB (mk_mem_prod (refl_mem_uniformity hA) hxy) ⟨⟨hu, mem_univ x⟩, ⟨hu, mem_univ y⟩⟩
-
 /-- For a continuous flow on a compact uniform space and `0 < s`, `0 < t`, the topological entropy
 of `ϕ t` on any set is at most `t / s` times that of `ϕ s`. -/
 theorem coverEntropy_flow_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (F : Set X) :
     coverEntropy (ϕ t) F ≤ ((t / s : ℝ) : EReal) * coverEntropy (ϕ s) F := by
   refine iSup₂_le fun U hU ↦ ?_
-  obtain ⟨V, hV, hVU⟩ := exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
+  obtain ⟨V, hV, hVU⟩ := ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc : IsCompact (Icc 0 s)) hU
   exact (coverEntropyEntourage_flow_le ϕ hs ht hVU F).trans <|
     mul_le_mul_of_nonneg_left (coverEntropyEntourage_le_coverEntropy _ F hV)
@@ -188,7 +165,7 @@ topological entropy of `ϕ t` on any set is at most `t / s` times that of `ϕ s`
 theorem coverEntropyInf_flow_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (F : Set X) :
     coverEntropyInf (ϕ t) F ≤ ((t / s : ℝ) : EReal) * coverEntropyInf (ϕ s) F := by
   refine iSup₂_le fun U hU ↦ ?_
-  obtain ⟨V, hV, hVU⟩ := exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
+  obtain ⟨V, hV, hVU⟩ := ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc : IsCompact (Icc 0 s)) hU
   exact (coverEntropyInfEntourage_flow_le ϕ hs ht hVU F).trans <|
     mul_le_mul_of_nonneg_left (coverEntropyInfEntourage_le_coverEntropyInf _ F hV)
@@ -271,6 +248,19 @@ theorem mem_flowBowenEntourage_iff (ϕ : Flow ℝ X) {U : SetRel X X} {t : ℝ} 
     (x, y) ∈ flowBowenEntourage ϕ U t ↔ ∀ s ∈ Icc 0 t, (ϕ s x, ϕ s y) ∈ U :=
   Iff.rfl
 
+/-- Flow Bowen entourages grow with the relation and shrink as the time grows. -/
+@[gcongr]
+theorem flowBowenEntourage_mono (ϕ : Flow ℝ X) {U V : SetRel X X} {t t' : ℝ} (hUV : U ⊆ V)
+    (ht : t' ≤ t) : flowBowenEntourage ϕ U t ⊆ flowBowenEntourage ϕ V t' :=
+  fun _ hp s hs ↦ hUV (hp s ⟨hs.1, hs.2.trans ht⟩)
+
+/-- At time `0` the flow Bowen entourage of a relation is the relation itself. -/
+@[simp]
+theorem flowBowenEntourage_zero (ϕ : Flow ℝ X) (U : SetRel X X) :
+    flowBowenEntourage ϕ U 0 = U := by
+  ext ⟨x, y⟩
+  simp
+
 /-- Bowen closeness on two consecutive time blocks concatenates: closeness through `[0, a]`,
 followed by closeness of the time-`a` images through `[0, b]`, gives closeness through
 `[0, a + b]`. -/
@@ -298,40 +288,34 @@ theorem flowBowenEntourage_inv (ϕ : Flow ℝ X) (U : SetRel X X) (t : ℝ) :
   ext ⟨x, y⟩
   simp [SetRel.mem_inv]
 
-/-- Continuous-orbit Bowen balls are contained in the corresponding time-one dynamical balls. -/
-theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (n : ℕ) :
-    flowBowenEntourage ϕ U n ⊆ dynEntourage (ϕ 1) U n := by
+/-- Closeness through the window `[0, n * r]` gives closeness along `n` steps of the time-`r`
+map. -/
+theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) {r : ℝ}
+    (hr : 0 ≤ r) (n : ℕ) :
+    flowBowenEntourage ϕ U (n * r) ⊆ dynEntourage (ϕ r) U n := by
   rintro ⟨x, y⟩ hxy
   rw [mem_dynEntourage]
   intro j hj
-  rw [← ϕ.map_nsmul, nsmul_one]
-  exact (ϕ.mem_flowBowenEntourage_iff.1 hxy) j ⟨Nat.cast_nonneg _, Nat.cast_le.2 hj.le⟩
+  rw [← ϕ.map_nsmul, nsmul_eq_mul]
+  exact ϕ.mem_flowBowenEntourage_iff.1 hxy _ ⟨by positivity, by gcongr⟩
 
-/-- Control over one unit of time extends the time-one dynamical entourage to all intervening
-times, at every integer horizon. -/
-theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X}
-    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
-    dynEntourage (ϕ 1) V n ⊆ flowBowenEntourage ϕ U n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+/-- If `V`-close points stay `U`-close through the time window `[0, r]`, then points `V`-close
+along `n ≥ 1` steps of the time-`r` map are `U`-close through the window `[0, n * r]`. For `n = 0`
+this fails, since the hypothesis on the pair of points is then empty. -/
+theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X} {r : ℝ}
+    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc 0 r, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
+    dynEntourage (ϕ r) V n ⊆ flowBowenEntourage ϕ U (n * r) := by
   rintro ⟨x, y⟩ hxy
   rw [mem_dynEntourage] at hxy
-  rw [mem_flowBowenEntourage_iff]
-  intro t ht
-  let k := min ⌊t⌋₊ m
-  have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
-  have hkt : (k : ℝ) ≤ t :=
-    (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le ht.1)
-  have htk : t ≤ (k : ℝ) + 1 := by
-    dsimp only [k]
-    rcases le_total ⌊t⌋₊ m with h | h
-    · rw [min_eq_left h]
-      exact (Nat.lt_floor_add_one t).le
-    · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
-      exact ht.2
-  have hu : t - k ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hkt, sub_le_iff_le_add'.2 htk⟩
-  have heq (z : X) : ϕ (t - k) ((ϕ 1)^[k] z) = ϕ t z := by
-    rw [← ϕ.map_nsmul, nsmul_one, ← ϕ.map_add, sub_add_cancel]
-  simpa only [heq] using hV _ _ (hxy k hk) _ hu
+  induction n, hn using Nat.le_induction with
+  | base =>
+    simpa using hV x y (by simpa using hxy 0 one_pos)
+  | succ n _ ih =>
+    rw [Nat.cast_add_one, add_one_mul]
+    refine ϕ.mem_flowBowenEntourage_add (ih fun k hk ↦ hxy k (hk.trans n.lt_succ_self)) ?_
+    have h := hxy n n.lt_succ_self
+    rw [← ϕ.map_nsmul, nsmul_eq_mul] at h
+    exact ϕ.mem_flowBowenEntourage_iff.2 (hV _ _ h)
 
 /-- Closeness through the window `[0,t]` for the time change by `c > 0` is closeness through the
 window `[0,c * t]` for the original flow. -/
@@ -344,5 +328,29 @@ theorem flowBowenEntourage_timeChange (ϕ : Flow ℝ X) (U : SetRel X X) {c : �
   have hs' : c * (s / c) = s := mul_div_cancel₀ s hc.ne'
   rw [← hs']
   exact h _ ⟨div_nonneg hs.1 hc.le, (div_le_iff₀' hc).2 hs.2⟩
+
+section Metric
+
+variable {X : Type*} [PseudoMetricSpace X] {ϕ : Flow ℝ X} {x y : X} {ε ε' t t' : ℝ}
+
+/-- Membership in the Bowen ball of a flow: the orbits stay `ε`-close up to time `t`. -/
+theorem mem_ball_flowBowenEntourage_dist_lt :
+    y ∈ SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x ↔
+      ∀ s ∈ Icc 0 t, dist (ϕ s y) (ϕ s x) < ε := by
+  simp
+
+/-- Bowen balls of a flow shrink as the time grows and grow with the scale. -/
+theorem ball_flowBowenEntourage_dist_lt_subset (hε : ε ≤ ε') (ht : t' ≤ t) :
+    SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x ⊆
+      SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε'} t') x :=
+  SetRel.ball_mono (flowBowenEntourage_mono ϕ (fun _ hp ↦ lt_of_lt_of_le hp hε) ht) x
+
+/-- At time `0` the Bowen ball of a flow is the metric ball. -/
+theorem ball_flowBowenEntourage_dist_lt_zero :
+    SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} 0) x = Metric.ball x ε := by
+  ext y
+  simp
+
+end Metric
 
 end Flow

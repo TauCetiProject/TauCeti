@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
 public import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Local orientations of oriented vector spaces
@@ -85,6 +86,9 @@ on the identification used.
   orientation it selects to the local orientation selected by the transported orientation.
 * `OpenPartialHomeomorph.preimage_sub_zero_subset`: the centred chart `x ↦ φ x - φ z` on the
   source of `φ` vanishes only at `z`, so it is a map of pairs into `(F, F ∖ {0})`.
+* `OpenPartialHomeomorph.localHomologyMap_chart_sub_localOrientationOfOrientedChart`: the centred
+  chart `x ↦ φ x - φ z` of an oriented chart `φ` carries the local orientation it selects to the
+  local orientation of the model selected by the same orientation.
 * `OpenPartialHomeomorph.localHomologyMap_of_eqOn_continuousLinearEquiv_comp`,
   `OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv`,
   `OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg`: if the centred chart
@@ -92,6 +96,8 @@ on the identification used.
   by `ω`, then any chart with the same source agreeing with `φ` followed by `L` there, such as
   `φ.transHomeomorph L`, carries `o` to the one selected by `ω.map L`, and `φ` carries `-o` to the
   one selected by `-ω`.
+* `OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation`: a centred chart carries
+  every local orientation to the local orientation selected by some orientation of the model.
 
 ## References
 
@@ -618,6 +624,40 @@ theorem _root_.OpenPartialHomeomorph.preimage_sub_zero_subset (φ : OpenPartialH
 
 end ChartCentring
 
+section OrientedChartCentring
+
+variable {M X : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup X]
+  [InnerProductSpace ℝ X] {n : ℕ}
+
+/-- **An oriented chart, centred at a point, reads the local orientation it selects as the local
+orientation of its model.** Let `φ` be a chart of `M` with values in a real inner product space `X`
+and `ν` an orientation of `X`. The centred chart `x ↦ φ x - φ z` on the source of `φ` carries the
+local orientation of `M` at `z` selected by `ν` in `φ`, read in the source through excision, to the
+local orientation of `X` at the origin selected by `ν`. This is
+`OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOrientedChart` for the identity of
+`X`. -/
+theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_sub_localOrientationOfOrientedChart
+    (φ : OpenPartialHomeomorph M X) {z : M} (hz : z ∈ φ.source)
+    (ν : Orientation ℝ X (Fin (n + 1))) (hX : finrank ℝ X = n + 1) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, X)) (S := {⟨z, hz⟩}) (T := {0})
+        (φ.preimage_sub_zero_subset hz) (n + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm
+          (φ.localOrientationOfOrientedChart hz ν hX)).val =
+      (ν.localOrientation hX).val := by
+  have hσ : ((ContinuousMap.ofClass (ContinuousLinearEquiv.refl ℝ X : X →L[ℝ] X)).comp
+      ((⟨fun y ↦ y - φ z, by fun_prop⟩ : C(X, X)).comp φ.sourceRestrict)) =
+      (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+        C(φ.source, X)) :=
+    ContinuousMap.ext fun x ↦ congrArg (· - φ z) (φ.sourceRestrict_apply x)
+  have h := φ.localHomologyMap_chart_localOrientationOfOrientedChart hz
+    (ContinuousLinearEquiv.refl ℝ X) ν hX hX (hσ ▸ φ.preimage_sub_zero_subset hz)
+  simpa only [hσ, ContinuousLinearEquiv.toLinearEquiv_refl, Orientation.map_refl,
+    Equiv.refl_apply] using h
+
+end OrientedChartCentring
+
 section ChartTransport
 
 variable {M F G : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup F]
@@ -729,6 +769,42 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm
       Equiv.apply_symm_apply]
   rw [h, LocalOrientation.coe_neg, map_neg, hφ, Orientation.localOrientation_neg,
     LocalOrientation.coe_neg]
+
+/-- **A centred chart carries local orientations to oriented ones.** Let `φ` be a chart of `M` with
+values in a real vector space `F` of dimension `n + 1`, and `o` a local orientation of `M` at a
+point `z` of its source. The centred chart `x ↦ φ x - φ z` on the source of `φ`, an open embedding
+into `F`, carries `o`, read in the source through excision, to the local orientation of `F` at the
+origin selected by some orientation `ω` of `F`. -/
+theorem _root_.OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation
+    (φ : OpenPartialHomeomorph M F) {z : M} (hz : z ∈ φ.source)
+    (o : LocalOrientation M z (n + 1)) (hF : finrank ℝ F = n + 1) :
+    ∃ ω : Orientation ℝ F (Fin (n + 1)),
+      localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+          (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+            C(φ.source, F)) (S := {⟨z, hz⟩}) (T := {0})
+          (φ.preimage_sub_zero_subset hz) (n + 1)
+          ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+            (n + 1)).symm o).val =
+        (ω.localOrientation hF).val := by
+  set g : C(φ.source, F) :=
+    ⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩
+  -- The centred chart is an open embedding of the source of `φ` whose image contains `0`.
+  have hg : Topology.IsOpenEmbedding g :=
+    (Homeomorph.subRight (φ z)).isOpenEmbedding.comp φ.isOpenEmbedding_restrict
+  have hpre : g ⁻¹' {0} = {⟨z, hz⟩} :=
+    Set.Subset.antisymm (φ.preimage_sub_zero_subset hz)
+      (Set.singleton_subset_iff.2 (sub_self (φ z)))
+  have hrange : ({0} : Set F) ⊆ Set.range g :=
+    Set.singleton_subset_iff.2 ⟨⟨z, hz⟩, sub_self (φ z)⟩
+  have := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) g hg hpre isClosed_singleton
+    hrange (n + 1)
+  -- So it carries a local orientation to a local orientation, which an orientation selects.
+  obtain ⟨ω, hω⟩ := Orientation.localOrientation_surjective hF
+    (⟨_, ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+      (n + 1)).symm o).property.map
+      (asIso (localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) g hpre.subset (n + 1)))⟩ :
+      LocalOrientation F (0 : F) (n + 1))
+  exact ⟨ω, (congrArg Subtype.val hω).symm⟩
 
 end ChartTransport
 

@@ -85,8 +85,8 @@ theorem isSemialgebraic_setOf_eval_sumElim_star_eq_zero (q : MvPolynomial (κ �
 `TauCeti.complexToRealPi`, is semialgebraic on a semialgebraic domain `s` when its graph over `s`
 is cut out by finitely many polynomial equations in the input and output coordinates and their
 conjugates: for `z ∈ s`, `g z = w` exactly when every `R k` vanishes at `(z, w)`. -/
-theorem isSemialgebraicOn_complexToRealPi_of_forall_eq_iff {σ τ ι : Type*} [Fintype σ]
-    [Fintype τ] [Finite ι] {g : (σ → ℂ) → (τ → ℂ)} {s : Set (σ → ℂ)}
+theorem isSemialgebraicOn_complexToRealPi_of_forall_eq_iff {σ τ ι : Type*} [Finite ι]
+    {g : (σ → ℂ) → (τ → ℂ)} {s : Set (σ → ℂ)}
     (hs : IsSemialgebraic ((complexToRealPi σ).symm ⁻¹' s))
     (R : ι → MvPolynomial ((σ ⊕ τ) ⊕ (σ ⊕ τ)) ℂ)
     (hR : ∀ z ∈ s, ∀ w, g z = w ↔

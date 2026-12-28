@@ -32,10 +32,14 @@ quasi-isomorphism modulo `a` is a quasi-isomorphism modulo every positive power 
   out of `K` killing `a K`.
 * `HomologicalComplex.quotSMulTopMap`: the chain map `K / a K ⟶ L / a L` induced by a chain map
   `K ⟶ L`.
+* `HomologicalComplex.quotSMulTopFunctor`: reduction modulo `a` as a functor.
 * `HomologicalComplex.quotSMulTopShortComplex`: the sequence `K / n₁ K ⟶ K / n₁ n₂ K ⟶ K / n₂ K`.
 
 ## Main results
 
+* `HomologicalComplex.isColimitMapCoconeQuotSMulTopFunctor`: reduction modulo `a` sends a
+  colimit cocone of complexes of abelian groups to a colimit cocone, so `quotSMulTopFunctor`
+  preserves colimits (`HomologicalComplex.preservesColimitsOfSize_quotSMulTopFunctor`).
 * `HomologicalComplex.quotSMulTopShortComplex_shortExact`: it is short exact when the terms of
   `K` have no `n₂`-torsion.
 * `HomologicalComplex.quasiIso_quotSMulTopMap_pow_succ`: a quasi-isomorphism modulo `a` between
@@ -46,7 +50,7 @@ public section
 
 open CategoryTheory
 
-universe u
+universe w' w'' u
 
 namespace HomologicalComplex
 
@@ -189,7 +193,68 @@ lemma quotSMulTopMap_comp (φ : K ⟶ L) (ψ : L ⟶ M) :
     quotSMulTopMap a (φ ≫ ψ) = quotSMulTopMap a φ ≫ quotSMulTopMap a ψ :=
   quotSMulTop_hom_ext (by simp)
 
+variable (c a) in
+/-- Reduction modulo `a`, `K ↦ K / a K`, as an endofunctor of homological complexes of abelian
+groups. -/
+@[expose, simps]
+noncomputable def quotSMulTopFunctor :
+    HomologicalComplex AddCommGrpCat.{u} c ⥤ HomologicalComplex AddCommGrpCat.{u} c where
+  obj K := K.quotSMulTop a
+  map φ := quotSMulTopMap a φ
+
 end Map
+
+section Colimits
+
+open Limits
+
+variable (a) {J : Type*} [Category* J]
+
+/-- Reduction modulo `a` commutes with colimits of complexes of abelian groups: it sends a colimit
+cocone to a colimit cocone. -/
+noncomputable def isColimitMapCoconeQuotSMulTopFunctor
+    {G : J ⥤ HomologicalComplex AddCommGrpCat.{u} c} {s : Cocone G} (hs : IsColimit s) :
+    IsColimit ((quotSMulTopFunctor c a).mapCocone s) :=
+  -- A cocone `t` on the reduced diagram gives, by precomposing with the projections, a cocone
+  -- `t' t` on the original diagram; the induced map out of the colimit kills `a`, so it factors
+  -- through the reduction of the colimit.
+  -- The legs of `t` have source `(G ⋙ quotSMulTopFunctor c a).obj j`, which is `(G.obj j) / a` only
+  -- by unfolding `quotSMulTopFunctor`; as this is not reducible, `rw` and `simp` cannot apply the
+  -- `quotSMulTop` lemmas to composites with these legs. The equations are therefore chained in
+  -- term mode, where `(G ⋙ quotSMulTopFunctor c a).map f` is `quotSMulTopMap a (G.map f)` and the
+  -- constant functor sends `f` to the identity by definition.
+  let t' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : Cocone G :=
+    { pt := t.pt
+      ι := { app j := (G.obj j).toQuotSMulTop a ≫ t.ι.app j
+             naturality j k f :=
+               (toQuotSMulTop_comp_quotSMulTopMap_assoc (G.map f) (t.ι.app k)).symm.trans
+                 (congr((G.obj j).toQuotSMulTop a ≫ $(t.w f)).trans (Category.comp_id _).symm) } }
+  have ht' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : a • hs.desc (t' t) = 0 :=
+    hs.hom_ext fun j ↦ by
+      have h : a • (G.obj j).toQuotSMulTop a = 0 := by
+        ext i x
+        simp
+      rw [Preadditive.comp_nsmul, hs.fac, comp_zero]
+      exact (Preadditive.nsmul_comp _ (t.ι.app j) a).symm.trans
+        (congr($h ≫ t.ι.app j).trans zero_comp)
+  { desc t := quotSMulTopDesc (hs.desc (t' t)) fun i x ↦ by
+      simpa using congr((($(ht' t)).f i).hom x)
+    fac t j := quotSMulTop_hom_ext <|
+      (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) _).trans <| by
+        rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
+    uniq t m hm := quotSMulTop_hom_ext <| hs.hom_ext fun j ↦ by
+      rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
+      exact (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) m).symm.trans
+        congr((G.obj j).toQuotSMulTop a ≫ $(hm j)) }
+
+/-- Reduction modulo `a` preserves colimits of complexes of abelian groups. -/
+instance preservesColimitsOfSize_quotSMulTopFunctor :
+    PreservesColimitsOfSize.{w', w''}
+      (quotSMulTopFunctor c a : HomologicalComplex AddCommGrpCat.{u} c ⥤ _) where
+  preservesColimitsOfShape :=
+    { preservesColimit := { preserves hs := ⟨isColimitMapCoconeQuotSMulTopFunctor a hs⟩ } }
+
+end Colimits
 
 section ShortExact
 
@@ -198,7 +263,7 @@ variable (K) {n₁ n₂ m : ℕ} (h : n₁ * n₂ = m)
 /-- Multiplication by `n₂`, as a chain map `K / n₁ K ⟶ K / m K` for `m = n₁ n₂`. -/
 noncomputable def quotSMulTopSMul : K.quotSMulTop n₁ ⟶ K.quotSMulTop m :=
   quotSMulTopDesc (n₂ • K.toQuotSMulTop m) fun i x ↦ by
-    simp only [nsmul_f_apply, AddCommGrpCat.hom_nsmul, AddMonoidHom.nsmul_apply, map_nsmul]
+    simp only [nsmul_f_apply, AddCommGrpCat.hom_nsmul, smul_apply, map_nsmul]
     rw [smul_smul, h, smul_toQuotSMulTop_f_apply]
 
 @[simp]

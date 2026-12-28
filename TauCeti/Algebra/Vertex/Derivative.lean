@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.VertexOperator
@@ -29,6 +30,13 @@ Differentiation preserves mutual locality, increasing a locality bound by one. M
 iterated derivatives in the two variables increase the bound by the sum of their orders.
 These are the formal-calculus identities used for translation-covariant fields and reconstruction
 of vertex algebras.
+
+Conjugation of a field by a linear equivalence commutes with formal differentiation ∂.
+
+## Main results
+
+* `LinearEquiv.conjVertexOperator_derivative`: conjugating ∂A gives the derivative of the
+  conjugated field.
 
 ## References
 
@@ -197,5 +205,21 @@ theorem iterate_derivative (h : A.IsLocalOfOrder B N) (k l : ℕ) :
   exact ((h.iterate_derivative_left k).symm.iterate_derivative_left l).symm
 
 end IsLocalOfOrder
-
 end VertexOperator
+
+namespace LinearEquiv
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- Field transport commutes with formal differentiation. -/
+@[simp] theorem conjVertexOperator_derivative (e : V ≃ₗ[R] W) (A : VertexOperator R V) :
+    conjVertexOperator e (derivative A) = derivative (conjVertexOperator e A) := by
+  apply ext_ncoeff
+  intro n
+  simp only [ncoeff_conjVertexOperator, ncoeff_derivative, map_zsmul]
+
+end LinearEquiv

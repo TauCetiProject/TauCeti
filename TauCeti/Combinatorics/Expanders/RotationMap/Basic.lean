@@ -29,6 +29,8 @@ preserves coordinate sums (`TauCeti.sum_normAdj_mulVec`), so it maps vectors of 
 zero to such vectors (`TauCeti.sum_normAdj_mulVec_eq_zero`, which needs no port).
 The identity `Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix` expresses the normalized matrix’s
 action on vertex functions using Mathlib’s `Equiv.Perm.permMatrix` on vertex-port pairs.
+`TauCeti.relabelPorts` renames the ports along an equivalence. It preserves involutivity
+and the adjacency counts (`TauCeti.relabelPorts_involutive_iff`, `TauCeti.adjCount_relabelPorts`).
 Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
 natural-number matrix whose rows sum to the number of ports is `adjCount R` for
 some involutive `R`.
@@ -171,6 +173,38 @@ theorem normAdj_eq_of_adjCount_eq [Finite V] {P' : Type*} [Fintype P'] {R : V ×
   have hcard : Fintype.card P = Fintype.card P' := by
     rw [← sum_adjCount R v, ← sum_adjCount R' v, h]
   rw [normAdj_apply, normAdj_apply, h, hcard]
+
+/-- Relabel the ports of a rotation map `R : V × P → V × P` along an equivalence `e : P ≃ P'`:
+the conjugate of `R` by `Equiv.prodCongr (Equiv.refl V) e`. -/
+def relabelPorts {P' : Type*} (e : P ≃ P') (R : V × P → V × P) : V × P' → V × P' :=
+  (Equiv.prodCongr (Equiv.refl V) e).conj R
+
+omit [DecidableEq V] [Fintype P] in
+/-- Applying `relabelPorts e R` translates the port back along `e.symm`, applies `R`, and
+translates the arrival port forward along `e`. -/
+@[simp] theorem relabelPorts_apply {P' : Type*} (e : P ≃ P') (R : V × P → V × P)
+    (x : V × P') :
+    relabelPorts e R x = ((R (x.1, e.symm x.2)).1, e (R (x.1, e.symm x.2)).2) := (rfl)
+
+omit [DecidableEq V] [Fintype P] in
+/-- A port-relabeled rotation map is involutive if and only if the original rotation map is
+involutive. -/
+@[simp] theorem relabelPorts_involutive_iff {P' : Type*} (e : P ≃ P') (R : V × P → V × P) :
+    Function.Involutive (relabelPorts e R) ↔ Function.Involutive R := by
+  have hid : (Equiv.prodCongr (Equiv.refl V) e).conj id = id := by
+    funext x
+    simp only [Equiv.conj_apply, id_eq, Equiv.apply_symm_apply]
+  simp only [relabelPorts, Function.involutive_iff_iter_2_eq_id,
+    Function.iterate_succ _ 1, Function.iterate_one]
+  rw [← Equiv.conj_comp, ← hid, (Equiv.prodCongr (Equiv.refl V) e).conj.injective.eq_iff]
+
+/-- Relabeling ports preserves the adjacency count matrix. -/
+@[simp] theorem adjCount_relabelPorts {P' : Type*} [Fintype P']
+    (e : P ≃ P') (R : V × P → V × P) :
+    adjCount (relabelPorts e R) = adjCount R := by
+  ext v w
+  simp only [adjCount_apply, relabelPorts_apply]
+  exact Finset.card_equiv e.symm fun p' ↦ by simp
 
 /-- The normalized adjacency matrix of an involution `R` is symmetric. -/
 theorem isSymm_normAdj {R : V × P → V × P} (hR : Function.Involutive R) : (normAdj R).IsSymm := by

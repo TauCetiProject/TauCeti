@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.Regularity.Boundary.Oscillation
 # The global Hölder estimate for the Dirichlet problem with zero boundary values
 
 Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, `n ≥ 1`, with constants
-`0 < λ ≤ Λ`, let `f ∈ Lʳ(Ω)` with `r > 1` and `r > n/2`, and let `u ∈ H¹₀(Ω)` be the weak solution
+`0 < λ ≤ Λ`, let `f ∈ Lʳ(Ω)` with `r ≥ 1` and `r > n/2`, and let `u ∈ H¹₀(Ω)` be the weak solution
 of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, `u = 0` on `∂Ω`,
@@ -88,7 +88,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition.**
 Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`,
 depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive Haar measure `mu`, with
-the following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
+the following property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
 is `C > 0`, depending only on these quantities, such that the following holds. Let `Ω` be open
 with finite measure, let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let
@@ -103,7 +103,7 @@ No regularity of `∂Ω` beyond the exterior density condition, and no regularit
 coefficients beyond measurability, is assumed. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
     [Nonempty ι] {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -189,7 +189,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 /-- **The global Hölder estimate for the Dirichlet problem on a bounded Lipschitz domain.** Let
 `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
 only on these quantities, such that the following holds. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. Then the precise
@@ -201,7 +201,7 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},
@@ -244,7 +244,7 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and
 fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
 only on these quantities, such that the following holds. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak
 solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`. Then the precise representative of the extension of `u` by zero is
@@ -256,7 +256,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_le_mul [Nonempty ι
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},

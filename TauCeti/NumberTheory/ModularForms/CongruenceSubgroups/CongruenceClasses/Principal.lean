@@ -100,7 +100,7 @@ theorem congruenceClasses_Gamma_eq_bot {R : Type*} [Semiring R] [Module R A] {N 
     simp [hlift]
   refine AddMonoidHom.ext fun g ↦ h12 ?_
   dsimp only
-  rw [AddMonoidHom.zero_apply, smul_zero, ← ofMul_toMul g, hχ, ← toAdd_pow,
+  rw [zero_apply, smul_zero, ← ofMul_toMul g, hχ, ← toAdd_pow,
     TauCeti.ModularGroup.apply_pow_twelve_eq_one, toAdd_one]
 
 open groupCohomology in

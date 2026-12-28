@@ -103,6 +103,9 @@ section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimi
   `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_of_eq_empty`: section zero-charge
   limits eventually vanish nowhere off a set containing the support with compact complement, and
   everywhere on a compact space if the support is empty.
+* `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le`:
+  eventual vacuum off a set `N` containing a set `U ⊇ Z` with compact complement, together with
+  the limit zero charges on finitely many discs meeting `N` only inside a subdisc.
 * `TauCeti.IsSectionZeroChargeLimit.exists_isZeroChargeLimit`: along a map from a contractible
   space, a section zero-charge limit is a zero-charge limit of functions.
 * `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero`,
@@ -137,8 +140,10 @@ variable {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι} {α : ι → C(Y, �
 /-- **Zeros localize near `Z`.** Suppose that on every compact set missing `Z` the functions `α k`
 eventually have no zero. Let `σ : X → Y` be continuous, `A ⊆ X` compact and `N ⊆ X` open,
 containing every point of `A` that `σ` sends into `Z`. Then eventually every zero of `α k ∘ σ` in
-`A` lies in `N`. -/
-theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
+`A` lies in `N`. The functions `α k` need not be continuous, and may be sections of a family of
+types `F y`. -/
+theorem eventually_forall_mem_of_apply_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y} {X : Type*} [TopologicalSpace X]
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(X, Y)} {A N : Set X} (hA : IsCompact A) (hN : IsOpen N)
     (hAN : ∀ x ∈ A, σ x ∈ Z → x ∈ N) :
@@ -155,8 +160,10 @@ theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
 functions `α k` eventually have no zero, and let `N ⊆ 𝔻` be an open set of points of norm less than
 `ρ` containing every point that `σ` sends into `Z`. Then eventually every zero of
 `α k ∘ σ ∘ D_ρ` lies in `N`, where `D_ρ` is the radial retraction onto the closed disc of
-radius `ρ`. -/
-theorem eventually_forall_mem_of_apply_discRetraction_eq_zero
+radius `ρ`. The functions `α k` need not be continuous, and may be sections of a family of types
+`F y`. -/
+theorem eventually_forall_mem_of_apply_discRetraction_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y}
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(𝔻, Y)} {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) {N : Set 𝔻} (hN : IsOpen N)
     (hNρ : ∀ z ∈ N, ‖(z : ℂ)‖ < ρ) (hσN : ∀ z, σ z ∈ Z → z ∈ N) :
@@ -456,11 +463,8 @@ theorem limitZeroCharge_const [l.NeBot] {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
   refine (isZeroChargeLimit_const l f).limitZeroCharge_eq_of_eventually (hρ₀.trans hρ₀ρ.le) hρ₁
     hρ₀ρ
     (fun z hz ↦ hσρ₀ z hz) (Eventually.of_forall fun _ ↦ ?_)
-  -- `σ ∘ D_ρ` agrees with `σ` on the disc of radius `ρ₀`, which contains the zeros of both.
-  refine ContinuousMap.zeroCharge_congr (isOpen_setOf_norm_lt ρ₀) (fun z hz ↦ ?_)
-    (fun z hz ↦ ?_) fun z hz ↦ hσρ₀ z hz
-  · rw [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le (hz.le.trans hρ₀ρ.le)]
-  · exact (discRetraction_apply_eq_and_norm_lt (hσρ₀ _ hz) hρ₀ρ.le).2
+  exact ContinuousMap.zeroCharge_comp_discRetraction _ hρ₁ fun z hz ↦
+    (hσρ₀ z hz).trans_le hρ₀ρ.le
 
 /-! ### The positive cohomology assignment of a zero-charge limit -/
 
@@ -662,6 +666,33 @@ theorem limitSectionZeroCharge_eq_of_eventually [l.NeBot] {σ : C(𝔻, Y)} {ρ�
   obtain ⟨k, hk, hk'⟩ :=
     (hn.and (h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge hρ hρ₁ hρ₀ hσ)).exists
   rw [← hk', hk]
+
+/-- **Vacuum and charges together.** Let `Z ⊆ U ⊆ N`, where `Z` is the support and `U` has compact
+complement, and let `σ i` be finitely many discs meeting `Z` only in their open subdiscs of radius
+`r i < 1` and meeting `N` only in their closed subdiscs of that radius. Eventually along `l`, the
+map `s k` vanishes nowhere off `N`, and its zero charges on the `σ i` are the limit zero charges:
+its zeros on `σ i` lie in the subdisc of radius `r i`, where the cut-off of the limit does not move
+them. -/
+theorem eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le {κ : Type*} [Finite κ]
+    {U N : Set Y} (hU : IsCompact Uᶜ) (hZU : Z ⊆ U) (hUN : U ⊆ N)
+    (σ : κ → C(𝔻, Y)) {r : κ → ℝ} (hr₁ : ∀ i, r i < 1)
+    (hσZ : ∀ i z, σ i z ∈ Z → ‖(z : ℂ)‖ < r i) (hσN : ∀ i z, σ i z ∈ N → ‖(z : ℂ)‖ ≤ r i) :
+    ∀ᶠ k in l, (∀ y ∉ N, (s k y).snd ≠ 0) ∧
+      ∀ i, (s k).sectionZeroCharge (σ i) = limitSectionZeroCharge l s Z (σ i) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  -- The charges of `σ i` cut off at radius `(max (r i) 0 + 1) / 2` converge.
+  have hr (i : κ) : r i ≤ max (r i) 0 ∧ 0 ≤ max (r i) 0 ∧ max (r i) 0 < 1 :=
+    ⟨le_max_left _ _, le_max_right _ _, max_lt (hr₁ i) one_pos⟩
+  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge (σ := σ i)
+    (ρ₀ := max (r i) 0) (ρ := (max (r i) 0 + 1) / 2) (by linarith [hr i])
+    (by linarith [hr i]) (by linarith [hr i]) fun z hz ↦ (hσZ i z hz).trans_le (hr i).1
+  filter_upwards [h.eventually_forall_ne_zero hU hZU, eventually_all.2 hcut] with k hk hk'
+  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
+  -- The zeros of `s k` on `σ i` lie in `N`, so in the subdisc of radius `r i`.
+  refine ((s k).sectionZeroCharge_comp_discRetraction _ _ fun z hz ↦ ?_).symm
+  have hz' : σ i z ∈ N := by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
+  linarith [hσN i z hz', hr i]
 
 /-- **Vacuum off a second set.** If the maps `s k` eventually vanish nowhere on every compact set
 missing `Z'`, the limit zero charge of a disc `σ` missing `Z'`, with compact preimage `σ⁻¹(Z)`,

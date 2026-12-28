@@ -29,7 +29,10 @@ of the defining isomorphism `tensorProductIso`.
 * `SheafOfModules.tensorStalkEquivMonoidal`: the equivalence for the monoidal tensor `M ⊗ N`;
 * `SheafOfModules.tensorStalkEquivMonoidal_germ`: its value on germs of pure tensors;
 * `SheafOfModules.tensorStalkEquivMonoidal_symm_tmul_germ`: its inverse on tensors of germs;
-* `SheafOfModules.tensorStalkEquiv_naturality`: compatibility with morphisms in both factors;
+* `SheafOfModules.stalkMapCommRing_tensorHom_tensorStalkEquivMonoidal_symm_tmul`:
+  naturality of `tensorStalkEquivMonoidal` in both factors, on pure tensors;
+* `SheafOfModules.tensorStalkEquiv_naturality`: naturality of `tensorStalkEquiv`, for the tensor
+  product `tensorProduct R M N`, in both factors;
 * `SheafOfModules.tensorStalkEquiv_symm_tmul_germ`: its inverse on tensors of germs;
 * `SheafOfModules.tensorStalkComparison_apply`: its description as the composite above;
 * `SheafOfModules.tensorStalkComparison_germ_unit_tmul`: its value on the germ of a sheafified
@@ -281,6 +284,42 @@ theorem tensorStalkEquivMonoidal_symm_tmul_germ (U : Opens X) (hx : x ∈ U)
           (op U) (m ⊗ₜ[R.obj.obj (op U)] n))) := by
   apply (tensorStalkEquivMonoidal R M N x).symm_apply_eq.mpr
   exact (tensorStalkEquivMonoidal_germ R M N x U hx m n).symm
+
+/-- The monoidal tensor stalk equivalence is natural in both factors: on tensors of stalks, the
+stalk map of `f ⊗ₘ g` applies the stalk map of `f` to the first factor and that of `g` to the
+second. -/
+theorem stalkMapCommRing_tensorHom_tensorStalkEquivMonoidal_symm_tmul
+    {M' N' : SheafOfModules.{u} (ringCatSheaf R)} (f : M ⟶ M') (g : N ⟶ N')
+    (m : ↑(TopCat.Presheaf.stalk M.val.presheaf x))
+    (n : ↑(TopCat.Presheaf.stalk N.val.presheaf x)) :
+    PresheafOfModules.stalkMapCommRing (S := R.obj) x (f ⊗ₘ g).val
+        ((tensorStalkEquivMonoidal R M N x).symm (m ⊗ₜ n)) =
+      (tensorStalkEquivMonoidal R M' N' x).symm
+        (PresheafOfModules.stalkMapCommRing (S := R.obj) x f.val m ⊗ₜ
+          PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val n) := by
+  obtain ⟨V, hV, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf m
+  obtain ⟨U, hUV, hx, n, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq N.val.presheaf n hV
+  rw [← TopCat.Presheaf.germ_res_apply M.val.presheaf (homOfLE hUV) x hx m]
+  generalize M.val.presheaf.map (homOfLE hUV).op m = m
+  -- Over each open, the map `f.val ⊗ₘ g.val` is a tensor product of linear maps.
+  have hfg : (f.val ⊗ₘ g.val).app (op U) (m ⊗ₜ[R.obj.obj (op U)] n) =
+      f.val.app (op U) m ⊗ₜ[R.obj.obj (op U)] g.val.app (op U) n :=
+    congr($(PresheafOfModulesOfCommRing.tensorHom_app (R := R.obj) f.val g.val (op U))
+      (m ⊗ₜ[R.obj.obj (op U)] n)).trans
+        (ModuleCat.MonoidalCategory.tensorHom_tmul (R := R.obj.obj (op U)) _ _ m n)
+  -- The tensor comparison `μ` of the inclusion into presheaves is natural.
+  have hμ := congr(($(Functor.LaxMonoidal.μ_natural
+    (_root_.SheafOfModules.forget (ringCatSheaf R)) f g)).app (op U) (m ⊗ₜ[R.obj.obj (op U)] n))
+  have hf := PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x f.val U hx m
+  have hg := PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x g.val U hx n
+  refine (congrArg _ (tensorStalkEquivMonoidal_symm_tmul_germ R M N x U hx m n)).trans ?_
+  refine (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x _ U hx _).trans ?_
+  refine .trans ?_ (congrArg₂ (fun a b ↦ (tensorStalkEquivMonoidal R M' N' x).symm (a ⊗ₜ b))
+    hf hg).symm
+  refine .trans ?_ (tensorStalkEquivMonoidal_symm_tmul_germ R M' N' x U hx _ _).symm
+  exact congrArg (TopCat.Presheaf.germ (M' ⊗ N').val.presheaf U x hx)
+    (hμ.symm.trans (congrArg ((Functor.LaxMonoidal.μ
+      (_root_.SheafOfModules.forget (ringCatSheaf R)) M' N').app (op U)) hfg))
 
 end SheafOfModules
 

@@ -42,6 +42,14 @@ the definition because it does not depend on a chart at `b`.
   (`TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap`), and localization at the fibre
   commutes with it and with the map `Hₖ(E; p*L) → Hₖ(E'; p'*L)` of spaces over `B`
   (`TauCeti.LocalCoefficientSystem.homologyMap_overTwistedChainComplexMap_comp_fiberLocalization`).
+  So if the image of `α ∈ Hₖ(E; p*L)` lives over the fundamental class, so does `α`
+  (`LivesOverFundamentalClass.of_homologyMap_overTwistedChainComplexMap`), and the converse holds
+  when `σ` has a left inverse over `B` up to a homotopy through maps over `B`
+  (`livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff_of_homotopicWith`), both
+  in the namespace `TauCeti.LocalCoefficientSystem`. In particular it holds for a fibre homotopy
+  equivalence (`livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff` in the
+  namespace `TauCeti.FiberHomotopyEquiv`): transport in a system pulled back from `B` along a
+  homotopy through maps over `B` is trivial.
 * **Change of coefficients.** Localization commutes with morphisms of local systems
   (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp_fiberLocalization`). If the
   image of `α` under a morphism lives over the fundamental class, so does `α`
@@ -419,6 +427,62 @@ theorem LivesOverFundamentalClass.of_twistedHomologyMap_proj {B : TopCat.{v}} (p
 
 end LivesOver
 
+section OverLivesOver
+
+variable {B : TopCat.{v}} {p : E ⟶ B} {p' : E' ⟶ B}
+  (L : LocalCoefficientSystem.{u, v, max v w} R B) {σ : E ⟶ E'}
+
+/-- **Classes living over the fundamental class pull back along maps over the base, with
+pulled-back coefficients.** For a map `σ : E ⟶ E'` with `σ ≫ p' = p` and a local system `L` on
+`B`, if the image of `α ∈ Hₖ(E; p*L)` in `Hₖ(E'; p'*L)` lives over the fundamental class at `b`
+for `p'`, then `α` lives over the fundamental class at `b` for `p`. -/
+theorem LivesOverFundamentalClass.of_homologyMap_overTwistedChainComplexMap (hσ : σ ≫ p' = p)
+    {b : B} {k : ℕ} {α : ((pullback p.hom).obj L).twistedHomology k}
+    (hα : ((pullback p'.hom).obj L).LivesOverFundamentalClass p' b
+      ((HomologicalComplex.homologyMap (overTwistedChainComplexMap L σ hσ) k).hom α)) :
+    ((pullback p.hom).obj L).LivesOverFundamentalClass p b α := by
+  intro h'
+  apply hα
+  rw [← ModuleCat.comp_apply,
+    homologyMap_overTwistedChainComplexMap_comp_fiberLocalization L hσ b k, ModuleCat.comp_apply,
+    h', map_zero]
+
+/-- **Maps over the base with a left inverse up to fibrewise homotopy preserve and reflect classes
+living over the fundamental class, with pulled-back coefficients.** Let `σ : E ⟶ E'` and
+`τ : E' ⟶ E` be maps over `B`, with `σ ≫ p' = p` and `τ ≫ p = p'`, such that `τ ∘ σ` is homotopic
+to the identity of `E` through maps over `B`, and let `L` be a local system on `B`. Then the image
+of `α ∈ Hₖ(E; p*L)` in `Hₖ(E'; p'*L)` lives over the fundamental class at `b` for `p'` exactly when
+`α` lives over the fundamental class at `b` for `p`. -/
+theorem livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff_of_homotopicWith
+    (hσ : σ ≫ p' = p) (τ : E' ⟶ E) (hτ : τ ≫ p = p')
+    (hστ : (τ.hom.comp σ.hom).HomotopicWith (ContinuousMap.id E) fun f ↦ p.hom.comp f = p.hom)
+    (b : B) {k : ℕ} (α : ((pullback p.hom).obj L).twistedHomology k) :
+    ((pullback p'.hom).obj L).LivesOverFundamentalClass p' b
+        ((HomologicalComplex.homologyMap (overTwistedChainComplexMap L σ hσ) k).hom α) ↔
+      ((pullback p.hom).obj L).LivesOverFundamentalClass p b α := by
+  refine ⟨LivesOverFundamentalClass.of_homologyMap_overTwistedChainComplexMap L hσ, fun hα ↦ ?_⟩
+  obtain ⟨H⟩ := hστ
+  -- `τ` lies over `B` on the nose, so the homotopy from `τ ≫ p` to `p'` is constant.
+  let G : TopCat.Homotopy (τ ≫ p) p' :=
+    (ContinuousMap.Homotopy.refl (τ ≫ p).hom).cast rfl (congrArg TopCat.Hom.hom hτ)
+  -- The fibrewise homotopy from `τ ∘ σ` to the identity and `G` both trace constant paths in `B`,
+  -- so transport along them in `L` agrees, and `τ_* ∘ σ_*` is the identity of `Hₖ(E; p*L)`.
+  have hp (x : E) : p (τ (σ x)) = p x := by
+    rw [← ConcreteCategory.comp_apply, hτ, ← ConcreteCategory.comp_apply, hσ]
+  have key := homologyMap_overTwistedChainComplexMap_eq_comp L σ hσ (𝟙 E) (Category.id_comp p) τ G
+    H.toHomotopy (fun x ↦ by
+      congr 2
+      ext t
+      exact (apply_homotopyWith H t x).trans (hp x).symm) k
+  rw [overTwistedChainComplexMap_id, HomologicalComplex.homologyMap_id] at key
+  have hα' := congrArg (fun φ ↦ φ.hom α) key
+  simp only [ModuleCat.id_apply, ModuleCat.hom_comp, LinearMap.comp_apply] at hα'
+  rw [hα'] at hα
+  exact (LivesOverFundamentalClass.of_twistedHomologyMap τ (congrArg (fun g : E' ⟶ B ↦ ⇑g) hτ)
+    hα).of_twistedHomologyCoefficientMap _
+
+end OverLivesOver
+
 section Constant
 
 variable {E : TopCat.{v}} {M : Type v}
@@ -444,3 +508,28 @@ theorem livesOverFundamentalClass_constantFunctor_iff (N : ModuleCat.{v} R) (p :
 end Constant
 
 end TauCeti.LocalCoefficientSystem
+
+namespace TauCeti.FiberHomotopyEquiv
+
+open LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {E E' B : TopCat.{v}} {p : E ⟶ B} {p' : E' ⟶ B}
+
+/-- **A fibre homotopy equivalence preserves and reflects classes living over the fundamental
+class, with pulled-back coefficients.** For a fibre homotopy equivalence `Φ` from `p : E ⟶ B` to
+`p' : E' ⟶ B` and a local system `L` on `B`, the image under `Φ` of a class `α ∈ Hₖ(E; p*L)` in
+`Hₖ(E'; p'*L)` lives over the fundamental class at `b` for `p'` exactly when `α` lives over the
+fundamental class at `b` for `p`. With `L` the orientation local system of a base which need not
+be orientable, this compares a fibration with its Moore-path replacement. -/
+theorem livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff
+    (Φ : FiberHomotopyEquiv p.hom p'.hom) (L : LocalCoefficientSystem.{u, v, max v w} R B)
+    (b : B) {k : ℕ} (α : ((LocalCoefficientSystem.pullback p.hom).obj L).twistedHomology k) :
+    ((LocalCoefficientSystem.pullback p'.hom).obj L).LivesOverFundamentalClass p' b
+        ((HomologicalComplex.homologyMap (overTwistedChainComplexMap L (TopCat.ofHom Φ.toFun)
+          (TopCat.hom_ext Φ.comp_toFun)) k).hom α) ↔
+      ((LocalCoefficientSystem.pullback p.hom).obj L).LivesOverFundamentalClass p b α :=
+  livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff_of_homotopicWith L
+    (σ := TopCat.ofHom Φ.toFun) (TopCat.hom_ext Φ.comp_toFun) (TopCat.ofHom Φ.invFun)
+    (TopCat.hom_ext Φ.comp_invFun) Φ.left_inv b α
+
+end TauCeti.FiberHomotopyEquiv

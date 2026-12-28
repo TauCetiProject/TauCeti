@@ -100,64 +100,20 @@ theorem IsCGIterate.residual_mem_krylov (hx : IsCGIterate A b x₀ k x) :
   rw [h]
   exact sub_mem (self_mem_krylov k.succ_pos) (mulVec_mem_krylov_succ hx.1)
 
-/-- If `x'` satisfies the Galerkin condition on a subspace `K`, then for every `y ∈ x' + K` the
-squared energy norm of the error splits as `‖y − A⁻¹ b‖_A² = ‖x' − A⁻¹ b‖_A² + ‖y − x'‖_A²`. -/
-private theorem energyNorm_sub_inv_mulVec_sq (hA : A.PosDef) {K : Submodule 𝕜 (ι → 𝕜)}
-    {x' : ι → 𝕜} (hx' : ∀ v ∈ K, star v ⬝ᵥ (b - A *ᵥ x') = 0) (hy : y - x' ∈ K) :
-    energyNorm A (y - A⁻¹ *ᵥ b) ^ 2 =
-      energyNorm A (x' - A⁻¹ *ᵥ b) ^ 2 + energyNorm A (y - x') ^ 2 := by
-  have hcross : star (x' - A⁻¹ *ᵥ b) ⬝ᵥ (A *ᵥ (y - x')) = 0 := by
-    rw [← hA.isHermitian.star_dotProduct_mulVec_comm (y - x'),
-      mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b,
-      dotProduct_neg, hx' _ hy, neg_zero, star_zero]
-  have h := hA.posSemidef.energyNorm_add_sq (x' - A⁻¹ *ᵥ b) (y - x')
-  rwa [sub_add_sub_cancel', hcross, map_zero, mul_zero, add_zero] at h
-
-/-- A point of `x₀ + K_k(A, b − A x₀)` whose residual is orthogonal to `K_k(A, b − A x₀)` is a
-conjugate gradient iterate. -/
-private theorem isCGIterate_of_forall_star_dotProduct_eq_zero (hA : A.PosDef)
-    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k)
-    (horth : ∀ v ∈ krylov A (b - A *ᵥ x₀) k, star v ⬝ᵥ (b - A *ᵥ x) = 0) :
-    IsCGIterate A b x₀ k x := by
-  refine ⟨hx, fun y hy ↦ ?_⟩
-  have h := energyNorm_sub_inv_mulVec_sq hA horth (y := y) (by
-    simpa using sub_mem hy hx)
-  exact pow_le_pow_iff_left₀ (energyNorm_nonneg _ _) (energyNorm_nonneg _ _) two_ne_zero |>.1 <|
-    h ▸ le_add_of_nonneg_right (sq_nonneg _)
-
-/-- For positive definite `A` there is a point of `x₀ + K_k(A, b − A x₀)` whose residual is
-orthogonal to `K_k(A, b − A x₀)`. -/
-private theorem exists_forall_star_dotProduct_eq_zero (hA : A.PosDef) (b x₀ : ι → 𝕜) (k : ℕ) :
-    ∃ x, x - x₀ ∈ krylov A (b - A *ᵥ x₀) k ∧
-      ∀ v ∈ krylov A (b - A *ᵥ x₀) k, star v ⬝ᵥ (b - A *ᵥ x) = 0 := by
-  obtain ⟨p, hp, hpo⟩ :=
-    hA.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero (krylov A (b - A *ᵥ x₀) k)
-      (x₀ - A⁻¹ *ᵥ b)
-  refine ⟨x₀ - p, by simpa using hp, fun v hv ↦ ?_⟩
-  have h := hpo v hv
-  rwa [sub_right_comm, mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b, dotProduct_neg,
-    neg_eq_zero] at h
-
-/-- A conjugate gradient iterate equals every point of `x₀ + K_k(A, b − A x₀)` whose residual
-is orthogonal to `K_k(A, b − A x₀)`. -/
-private theorem IsCGIterate.eq_of_forall_star_dotProduct_eq_zero (hA : A.PosDef)
-    (hx : IsCGIterate A b x₀ k x) {x' : ι → 𝕜} (hx' : x' - x₀ ∈ krylov A (b - A *ᵥ x₀) k)
-    (horth : ∀ v ∈ krylov A (b - A *ᵥ x₀) k, star v ⬝ᵥ (b - A *ᵥ x') = 0) : x = x' := by
-  have h := energyNorm_sub_inv_mulVec_sq hA horth (y := x) (by
-    simpa using sub_mem hx.1 hx')
-  have hle := pow_le_pow_left₀ (energyNorm_nonneg _ _) (hx.energyNorm_le hx') 2
-  have hzero : energyNorm A (x - x') = 0 := by nlinarith [energyNorm_nonneg A (x - x')]
-  exact sub_eq_zero.1 (hA.energyNorm_eq_zero_iff.1 hzero)
-
 /-- **The Galerkin characterisation.** For positive definite `A`, a point `x` is the `k`-th
 conjugate gradient iterate if and only if it lies in `x₀ + K_k(A, b − A x₀)` and its residual
 `b − A x` is orthogonal to `K_k(A, b − A x₀)`. -/
 theorem isCGIterate_iff (hA : A.PosDef) :
     IsCGIterate A b x₀ k x ↔ x - x₀ ∈ krylov A (b - A *ᵥ x₀) k ∧
       ∀ v ∈ krylov A (b - A *ᵥ x₀) k, star v ⬝ᵥ (b - A *ᵥ x) = 0 := by
-  refine ⟨fun hx ↦ ⟨hx.1, ?_⟩, fun h ↦ isCGIterate_of_forall_star_dotProduct_eq_zero hA h.1 h.2⟩
-  obtain ⟨x', hx', horth⟩ := exists_forall_star_dotProduct_eq_zero hA b x₀ k
-  exact hx.eq_of_forall_star_dotProduct_eq_zero hA hx' horth ▸ horth
+  rw [isCGIterate_def]
+  refine and_congr_right fun hx ↦ (hA.posSemidef.forall_energyNorm_sub_le_iff hx).trans ?_
+  simp only [mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b, dotProduct_neg, neg_eq_zero]
+
+/-- For the identity matrix, the first conjugate gradient iterate is the solution `b`. -/
+theorem isCGIterate_one_one (b x₀ : ι → 𝕜) : IsCGIterate 1 b x₀ 1 b := by
+  rw [isCGIterate_iff PosDef.one, one_mulVec, one_mulVec, sub_self]
+  exact ⟨self_mem_krylov one_pos, fun v _ ↦ dotProduct_zero _⟩
 
 /-- For positive definite `A`, the residual `b − A x` of the `k`-th conjugate gradient iterate is
 orthogonal to `K_k(A, b − A x₀)`. -/
@@ -168,10 +124,8 @@ theorem IsCGIterate.star_dotProduct_residual_eq_zero (hA : A.PosDef)
 
 /-- For positive definite `A`, the `k`-th conjugate gradient iterate exists and is unique. -/
 theorem existsUnique_isCGIterate (hA : A.PosDef) (b x₀ : ι → 𝕜) (k : ℕ) :
-    ∃! x, IsCGIterate A b x₀ k x := by
-  obtain ⟨x', hx', horth⟩ := exists_forall_star_dotProduct_eq_zero hA b x₀ k
-  exact ⟨x', isCGIterate_of_forall_star_dotProduct_eq_zero hA hx' horth,
-    fun _ hx ↦ hx.eq_of_forall_star_dotProduct_eq_zero hA hx' horth⟩
+    ∃! x, IsCGIterate A b x₀ k x :=
+  hA.existsUnique_forall_energyNorm_sub_le (krylov A (b - A *ᵥ x₀) k) x₀ (A⁻¹ *ᵥ b)
 
 /-- For positive definite `A`, two `k`-th conjugate gradient iterates are equal. -/
 theorem IsCGIterate.unique (hA : A.PosDef) (hx : IsCGIterate A b x₀ k x)

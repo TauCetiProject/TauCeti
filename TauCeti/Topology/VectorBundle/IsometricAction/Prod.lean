@@ -28,6 +28,11 @@ symbols acts, so that operators between these sums can be averaged over `G × H`
 
 * `TauCeti.IsometricBundleAction.prod`: the componentwise action on a Whitney sum.
 
+## Main results
+
+* `TauCeti.IsometricBundleAction.prodMap_apply_eq_prod_apply`: componentwise fibre maps that move
+  sections as `Φ₁` and `Φ₂` do move sections of `E₁ ×ᵇ E₂` as `Φ₁.prod Φ₂` does.
+
 ## References
 
 * G. Segal, *Equivariant K-theory*, Publ. Math. IHÉS 34 (1968), §1 (sums of `G`-vector bundles).
@@ -73,6 +78,16 @@ def prod : IsometricBundleAction 𝕜 (F₁ × F₂) (E₁ ×ᵇ E₂) G where
 theorem prod_apply (g : G) (y : M) (v : E₁ (g⁻¹ • y) × E₂ (g⁻¹ • y)) :
     Φ₁.prod Φ₂ g y v = (Φ₁ g y v.1, Φ₂ g y v.2) :=
   LinearIsometry.prodMap_apply _ _ v
+
+/-- Componentwise maps `A₁ ⊕ A₂ : E₁ y × E₂ y → E₁ x × E₂ x` whose components move sections as
+`Φ₁` and `Φ₂` move them by `g` move sections of `E₁ ×ᵇ E₂` as `Φ₁.prod Φ₂` does. The point `y` need
+only be propositionally equal to `g⁻¹ • x`, as when the fibre maps are read from a moved point. -/
+theorem prodMap_apply_eq_prod_apply {g : G} {x y : M} {A₁ : E₁ y →L[𝕜] E₁ x}
+    {A₂ : E₂ y →L[𝕜] E₂ x} (hA₁ : ∀ s : ∀ z, E₁ z, A₁ (s y) = Φ₁ g x (s (g⁻¹ • x)))
+    (hA₂ : ∀ s : ∀ z, E₂ z, A₂ (s y) = Φ₂ g x (s (g⁻¹ • x))) (t : ∀ z, (E₁ ×ᵇ E₂) z) :
+    A₁.prodMap A₂ (t y) = Φ₁.prod Φ₂ g x (t (g⁻¹ • x)) := by
+  rw [prod_apply]
+  exact Prod.ext (hA₁ fun z ↦ (t z).1) (hA₂ fun z ↦ (t z).2)
 
 end IsometricBundleAction
 

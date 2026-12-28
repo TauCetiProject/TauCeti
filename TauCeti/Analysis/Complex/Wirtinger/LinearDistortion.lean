@@ -63,6 +63,8 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
   (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det_iff`), and for any real-linear map `A` of the
   plane `|conjCoeff A| ≤ k |complexCoeff A|` is the same inequality
   (`ContinuousLinearMap.norm_sq_le_mul_det_iff_norm_conjCoeff_le`).
+* For a nonzero map, `q_I(A) = 1` exactly when its conjugate-linear coefficient vanishes
+  (`Orientation.innerDistortion_eq_one_iff_conjCoeff_eq_zero`).
 
 A real-linear map `L : ℂ →ₗ[ℝ] ℂ` is `L z = a z + b conj z`, with `a = LinearMap.complexCoeff L`
 and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
@@ -70,7 +72,9 @@ and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
 determinant exactly when `|b| < |a|` (`TauCeti.det_wirtingerPartsCLM_pos_iff`). So if `det L > 0`
 then `|b| < |a|` (`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), `a ≠ 0`, and the Beltrami
 coefficient `μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc
-`Metric.ball (0 : ℂ) 1`. Then `L` is `z ↦ a (z + μ conj z)`
+`Metric.ball (0 : ℂ) 1`. The ratio of the greatest and least stretches of `L` is
+`(1 + ‖μ‖) / (1 - ‖μ‖)` (`LinearMap.norm_div_minimalStretch_eq_of_det_pos`).
+The map `L` is `z ↦ a (z + μ conj z)`
 (`LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and the Beltrami coefficient
 of `z ↦ a (z + μ conj z)` is `μ` (`LinearMap.beltramiCoeff_mul_mul_wirtingerPartsCLM_one`).
 Conversely, for `a ≠ 0` and `‖μ‖ < 1` the map `z ↦ a (z + μ conj z)` has positive determinant
@@ -341,6 +345,21 @@ theorem outerDistortion_wirtingerPartsCLM_le_iff (o : Orientation ℝ ℂ (Fin 2
     · have : k * ‖a‖ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hk₀.le ha
       nlinarith [mul_neg_of_neg_of_pos hk₀ (show 0 < ‖a‖ by linarith)]
 
+/-- For a nonzero real-linear map of `ℂ`, the inner distortion with respect to the same
+orientation on source and target is `1` exactly when its conjugate-linear coefficient
+vanishes. -/
+theorem innerDistortion_eq_one_iff_conjCoeff_eq_zero (o : Orientation ℝ ℂ (Fin 2))
+    {A : ℂ →ₗ[ℝ] ℂ} (hA : A ≠ 0) : o.innerDistortion o A = 1 ↔ A.conjCoeff = 0 := by
+  calc
+    o.innerDistortion o A = 1 ↔ o.outerDistortion o A = 1 :=
+      o.innerDistortion_eq_one_iff_outerDistortion_eq_one o
+    _ ↔ o.outerDistortion o A ≤ 1 := by
+      rw [o.outerDistortion_eq_one_iff o, o.outerDistortion_le_one_iff o, or_iff_right hA]
+    _ ↔ A.conjCoeff = 0 := by
+      simpa only [← A.eq_wirtingerPartsCLM, add_zero, sub_zero, div_one, ENNReal.ofReal_one,
+        zero_mul, norm_le_zero_iff] using
+        o.outerDistortion_wirtingerPartsCLM_le_iff (k := 0) zero_lt_one A.complexCoeff A.conjCoeff
+
 end Orientation
 
 namespace TauCeti
@@ -473,6 +492,19 @@ def beltramiCoeff (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) : Metric.ball (0 : 
 theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
     (L.beltramiCoeff hL : ℂ) = L.conjCoeff / L.complexCoeff :=
   (rfl)
+
+/-- The ratio of the maximum to the minimum stretch of a real-linear map of `ℂ` of positive
+determinant is `(1 + ‖μ‖) / (1 - ‖μ‖)` for its Beltrami coefficient `μ`. -/
+theorem norm_div_minimalStretch_eq_of_det_pos (A : ℂ →ₗ[ℝ] ℂ) (hA : 0 < A.det) :
+    ‖A.toContinuousLinearMap‖ / A.minimalStretch =
+      (1 + ‖(A.beltramiCoeff hA : ℂ)‖) / (1 - ‖(A.beltramiCoeff hA : ℂ)‖) := by
+  have ha := norm_ne_zero_iff.mpr (complexCoeff_ne_zero hA)
+  conv_lhs =>
+    rw [A.eq_wirtingerPartsCLM, toContinuousLinearMap_coe, norm_wirtingerPartsCLM,
+      minimalStretch_wirtingerPartsCLM, abs_of_pos (sub_pos.mpr
+        (norm_conjCoeff_lt_norm_complexCoeff hA))]
+  rw [beltramiCoeff_def, norm_div, ← div_self ha, ← add_div, ← sub_div,
+    div_div_div_cancel_right₀ ha]
 
 /-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
 followed by multiplication by its complex coefficient. -/

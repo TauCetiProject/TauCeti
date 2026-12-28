@@ -132,7 +132,7 @@ theorem isCharacterMap_frobenius :
   rw [isCharacterMap_iff]
   intro s
   rw [frobenius_weightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
 
 /-- The zeroth Frobenius iterate is the identity on the type-`C_(n+1)` point group. -/
 @[simp]

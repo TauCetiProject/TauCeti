@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Sphere
 public import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 public import TauCeti.Geometry.Manifold.LocallyFlat.Finite
+public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
 public import TauCeti.Geometry.Manifold.LocallyFlat.Sphere
 import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
@@ -21,8 +22,9 @@ Every locally flat embedding `Sⁿ → Sⁿ⁺¹` has a global bicollar, in ever
 generally so does every injective locally bicollared map from the unit sphere of a real normed
 space `E` into the unit sphere of a real normed space `F` of dimension `dim E + 1`. For source
 spheres of positive dimension (`dim E ≥ 2`), Jordan–Brouwer separation supplies the disconnected
-complement needed by the bicollaring theorem for separating spheres. When `dim E ≤ 1`, the source
-sphere is empty or a pair of points, so finite bicollaring applies directly.
+complement needed by Brown's bicollaring theorem for separating maps
+(`TauCeti.IsLocallyBicollared.isBicollared_of_not_isPreconnected_compl_range`). When `dim E ≤ 1`,
+the source sphere is empty or a pair of points, so finite bicollaring applies directly.
 
 In addition, a local bicollar of `TopCat.sphere n` into a real normed space `E` or into the unit
 sphere `S(F)` of a real normed space `F` already forces `E` (resp. `F`) to be finite-dimensional

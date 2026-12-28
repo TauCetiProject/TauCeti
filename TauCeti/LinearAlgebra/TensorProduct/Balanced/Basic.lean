@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Opposite
+public import Mathlib.Algebra.Module.ULift
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
@@ -460,6 +461,50 @@ theorem rTensor_injective [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     fun _ _ ↦ rfl).injective
 
 end Map
+
+section ULift
+
+universe w
+
+/-- Lifting the universes of both factors lifts the universe of the balanced tensor product:
+`ULift M ⊗_A ULift N ≃ ULift (M ⊗_A N)`, sending `m ⊗ n` to `up (down m ⊗ down n)`. -/
+def ulift :
+    BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N) ≃ₗ[k]
+      ULift.{w} (BalancedTensorProduct k A M N) :=
+  (congr ULift.moduleEquiv ULift.moduleEquiv (fun _ _ ↦ rfl) fun _ _ ↦ rfl).trans
+    ULift.moduleEquiv.symm
+
+/-- `ulift` moves `ULift.up` out of a pure tensor. -/
+@[simp]
+theorem ulift_tmul (m : ULift.{w} M) (n : ULift.{w} N) :
+    ulift (tmul k A m n) = ULift.up (tmul k A m.down n.down) := (rfl)
+
+/-- The inverse of `ulift` moves `ULift.up` into both factors of a pure tensor. -/
+@[simp]
+theorem ulift_symm_up_tmul (m : M) (n : N) :
+    ulift.{w}.symm (ULift.up (tmul k A m n)) = tmul k A (ULift.up.{w} m) (ULift.up.{w} n) :=
+  (rfl)
+
+/-- Injectivity after tensoring does not depend on the universes: for a right `A`-linear map
+`f : M → M'`, the map `ULift f ⊗ ULift N` is injective if and only if `f ⊗ N` is. -/
+theorem rTensor_ulift_injective_iff {M' : Type*} [AddCommGroup M'] [Module k M'] [Module Aᵐᵒᵖ M']
+    [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    [LinearMap.CompatibleSMul (ULift.{w} M) (ULift.{w} M') k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') :
+    Function.Injective (rTensor k (ULift.{w} N)
+        ((ULift.moduleEquiv : ULift.{w} M' ≃ₗ[Aᵐᵒᵖ] M').symm.toLinearMap ∘ₗ f ∘ₗ
+          (ULift.moduleEquiv : ULift.{w} M ≃ₗ[Aᵐᵒᵖ] M).toLinearMap)) ↔
+      Function.Injective (rTensor k N f) := by
+  let c := (ulift.{w} (k := k) (A := A) (M := M) (N := N)).trans ULift.moduleEquiv
+  let c' := (ulift.{w} (k := k) (A := A) (M := M') (N := N)).trans ULift.moduleEquiv
+  rw [← EquivLike.comp_injective _ c', ← EquivLike.injective_comp c (rTensor k N f)]
+  have hc : c'.toLinearMap ∘ₗ rTensor k (ULift.{w} N)
+      ((ULift.moduleEquiv : ULift.{w} M' ≃ₗ[Aᵐᵒᵖ] M').symm.toLinearMap ∘ₗ f ∘ₗ
+        (ULift.moduleEquiv : ULift.{w} M ≃ₗ[Aᵐᵒᵖ] M).toLinearMap) =
+      rTensor k N f ∘ₗ c.toLinearMap :=
+    hom_ext fun m n ↦ by simp [c, c']
+  exact (congrArg (fun g : _ →ₗ[k] _ ↦ Function.Injective g) hc).to_iff
+
+end ULift
 
 end BalancedTensorProduct
 

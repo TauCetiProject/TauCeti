@@ -129,3 +129,20 @@ theorem fixedFunctorObjCofreeIso_inv_apply (N : Type (max v w)) [AddCommGroup N]
   Comodule.cofreeFixedEquiv_symm_apply z
 
 end TauCeti.ComoduleCat
+
+namespace LinearMap
+
+open TauCeti TauCeti.Comodule
+
+open scoped TensorProduct
+
+variable {R H P N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+variable [AddCommMonoid P] [Module R P] [Comodule R H P] [AddCommMonoid N] [Module R N]
+
+/-- On a fixed vector the cofree lift tensors the image with the unit. -/
+theorem cofreeLift_apply_of_mem_fixedSubcomodule (g : P →ₗ[R] N) {m : P}
+    (hm : m ∈ fixedSubcomodule R H P) :
+    Hom.cofreeLift (C := H) g m = g m ⊗ₜ[R] (1 : H) := by
+  rw [Hom.cofreeLift_apply, Comodule.mem_fixedSubcomodule.mp hm, LinearMap.rTensor_tmul]
+
+end LinearMap

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
-public import TauCeti.AlgebraicTopology.Cohomology.Cup.ModTwo
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.SquareModTwo
 
 /-!
 # The mod `2` cup square of real projective space
@@ -14,8 +14,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.ModTwo
 For `N ≥ 2` the integral homology `H₁(RPᴺ; ℤ)` is `ℤ/2`
 (`TauCeti.RealProjectiveSpace.singularHomologyIntLinearEquivOfOdd`), so every class of it is
 killed by `2` (`TauCeti.RealProjectiveSpace.two_nsmul_singularHomology_one_eq_zero`). By
-`TopCat.eq_zero_of_singularCup_self_eq_zero`, a class `w ∈ H¹(RPᴺ; 𝔽₂)` with `w ⌣ w = 0`
-therefore vanishes: the nonzero class of `H¹(RPᴺ; 𝔽₂)` has nonzero square
+`TopCat.singularCup_self_eq_zero_iff_of_two_smul_eq_zero`, a class `w ∈ H¹(RPᴺ; 𝔽₂)` with
+`w ⌣ w = 0` therefore vanishes: the nonzero class of `H¹(RPᴺ; 𝔽₂)` has nonzero square
 (`TauCeti.RealProjectiveSpace.singularCup_self_ne_zero`). This is the first step of the
 computation `H*(RPᴺ; 𝔽₂) = 𝔽₂[w] / (w ^ (N + 1))` of Hatcher, Theorem 3.12, and it separates the
 mod `2` cup product from the zero pairing: odd-degree classes can have nonzero squares in
@@ -53,6 +53,7 @@ theorem singularCup_self_ne_zero (hN : N ≠ 1)
     (TopCat.of (RealProjectiveSpace N)).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom 1 1 2 rfl w w ≠
       0 :=
   fun h ↦ hw
-    (TopCat.eq_zero_of_singularCup_self_eq_zero _ (two_nsmul_singularHomology_one_eq_zero hN) h)
+    ((TopCat.singularCup_self_eq_zero_iff_of_two_smul_eq_zero _ fun c ↦ by
+      rw [two_zsmul, ← two_nsmul]; exact two_nsmul_singularHomology_one_eq_zero hN c).1 h)
 
 end TauCeti.RealProjectiveSpace

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Modular
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.SemidirectProduct
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
@@ -68,7 +69,7 @@ at `z / N`).
   `(E_i, 1 / 5)` by its marked point is marked by `-i / 5`, and `u ↦ i u` carries it to
   `(E_{i / 5}, 1 / 5)`, where `i / 5 = w₅ i`.
 * **`⟨4⟩ ≠ ⟨2⟩` at `N = 7`** (`unitTwo_inv`, `val_unitFour_inv_mul_unitTwo_ne`,
-  `gamma1QuotientFricke_unitTwo_smul`, `twoI_mem_fdo`, `unitFour_smul_ne_unitTwo_smul`). The
+  `gamma1QuotientFricke_unitTwo_smul`, `unitFour_smul_ne_unitTwo_smul`). The
   Fricke involution carries `⟨2⟩` to `⟨2⁻¹⟩ = ⟨4⟩`, and `⟨4⟩` differs from `⟨2⟩` on `Γ₁(7) \ ℍ`,
   at the class of `2 i`, since `4⁻¹ · 2 = 4 ≢ ±1` modulo `7`, that is, `4 ≢ ±2`.
 * **The cusp `0`**, in the examples at the end. `(E_{S z}, 1 / N)` is isomorphic to the Tate
@@ -262,31 +263,21 @@ theorem gamma1QuotientFricke_unitTwo_smul (q : MulAction.orbitRel.Quotient (Gamm
     gamma1QuotientFricke 7 (unitTwo • q) = unitFour • gamma1QuotientFricke 7 q := by
   rw [gamma1QuotientFricke_smul, unitTwo_inv]
 
-/-- The point `2 i` of the upper half-plane. -/
-def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
-
-/-- `2 i` lies in the open fundamental domain, so only `±1` in `SL(2, ℤ)` fix it. -/
-theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
-  refine ⟨?_, ?_⟩ <;> norm_num [twoI, Complex.normSq_apply, UpperHalfPlane.re]
-
 /-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`.
-If the diamonds agreed there, `⟨4⁻¹ · 2⟩` would fix the class. By
-`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff`, a lift in `Γ₀(7)` with lower-right entry
-`4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
-`4 ≢ ±1` modulo `7` (`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
+If the diamonds agreed there, `⟨4⁻¹ · 2⟩` would fix the class of `2 i`, so `4⁻¹ · 2` would be `±1`
+(`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo`). But `4⁻¹ · 2 ≡ 4` modulo `7`
+(`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
 theorem unitFour_smul_ne_unitTwo_smul :
     unitFour • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) ≠ unitTwo • ⟦twoI⟧ := by
   intro h
-  obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_self_iff 7
-    (unitFour⁻¹ * unitTwo) twoI).mp (by rw [mul_smul, ← h, inv_smul_smul])
-  have hval : (((γ : SL(2, ℤ)) 1 1 : ℤ) : ZMod 7) =
-      ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) := by
-    rw [← Gamma0Map_apply, ← MonoidHom.coe_toHomUnits, hγ]
-  rcases ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo twoI_mem_fdo
-    (hfix.symm ▸ twoI_mem_fdo) with h1 | h1 <;>
-    simp only [h1, Matrix.SpecialLinearGroup.coe_one, Matrix.SpecialLinearGroup.coe_neg,
-      Matrix.neg_apply, Matrix.one_apply_eq, Int.cast_neg, Int.cast_one] at hval
-  exacts [val_unitFour_inv_mul_unitTwo_ne.1 hval.symm, val_unitFour_inv_mul_unitTwo_ne.2 hval.symm]
+  have h' : (unitFour⁻¹ * unitTwo) • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) =
+      ⟦twoI⟧ := by
+    rw [mul_smul, ← h, inv_smul_smul]
+  rcases (units_smul_gamma1Quotient_mk_eq_self_iff_of_mem_fdo 7 ModularGroup.twoI_mem_fdo _).mp
+      h' with h1 | h1 <;>
+    have := congrArg Units.val h1
+  exacts [val_unitFour_inv_mul_unitTwo_ne.1 this,
+    val_unitFour_inv_mul_unitTwo_ne.2 (by simpa using this)]
 
 /-! ### The cusp `0`: the point `z / N` and the parameter `q^{1/N}` -/
 

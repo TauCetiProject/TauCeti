@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Transforms
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Real projections of proper complex Gaussian laws
@@ -17,6 +18,7 @@ Gaussian is a scalar Gaussian. Its mean is `Re (qᴴ m)` and its variance is
 `Re (qᴴ C q) / 2`. This identifies its moment- and cumulant-generating functions and
 characteristic function, including singular covariance and zero-variance directions.
 Every real exponential moment exists, even at the invalid-covariance Dirac fallback.
+For the standard scalar law, `E |Re (w z)| = ‖w‖ / √π`.
 
 The scalar law is obtained from `map_inner_multivariateGaussian` in split real
 coordinates, using `Matrix.dotProduct_realify_mulVec` for the variance.
@@ -123,6 +125,17 @@ theorem map_re_mul_properComplexGaussianScalar (w : ℂ) :
   rw [properComplexGaussianScalar_def, Measure.map_map (by fun_prop) (by fun_prop)]
   simpa [Function.comp_def, dotProduct, Complex.mul_conj, Complex.normSq_eq_norm_sq,
     ← Complex.ofReal_pow] using h
+
+/-- The mean absolute real projection `E |Re (w * z)|` of a standard scalar proper complex
+Gaussian is `‖w‖ / √π`. -/
+theorem _root_.Complex.integral_abs_re_mul_properComplexGaussianScalar (w : ℂ) :
+    ∫ z, |(w * z).re| ∂properComplexGaussianScalar = ‖w‖ / √Real.pi := by
+  have h := integral_map (μ := properComplexGaussianScalar) (φ := fun z : ℂ ↦ (w * z).re)
+    (f := fun t : ℝ ↦ |t|) (by fun_prop) (by fun_prop)
+  rw [map_re_mul_properComplexGaussianScalar, integral_abs_gaussianReal,
+    Real.coe_toNNReal _ (by positivity)] at h
+  rw [← h, show 2 * (‖w‖ ^ 2 / 2) / Real.pi = ‖w‖ ^ 2 / Real.pi by ring,
+    Real.sqrt_div' _ Real.pi_pos.le, Real.sqrt_sq (norm_nonneg w)]
 
 end TauCeti.Probability
 

@@ -11,6 +11,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Constant field extensions of the rational function field
@@ -36,10 +40,16 @@ single place.
 * `TauCeti.constantCompositum_eq_top_of_X_mem`: a compositum `F · k'` inside `k'(X)` containing
   `X` is all of `k'(X)`.
 * `TauCeti.constantCompositum_ratFunc_eq_top`: `k'(X)` is the compositum of `k(X)` and `k'`.
+* `TauCeti.normal_ratFunc`: `k'(X) / k(X)` is normal if `k' / k` is.
+* `TauCeti.finrank_ratFunc_eq_finrank`: `[k'(X) : k(X)] = [k' : k]`.
+* `TauCeti.constantCompositum_eq_top_of_algebraMap_X_mem`: a compositum inside an extension `E`
+  of `k'(X)` containing `X` and a generator of `E / k'(X)` is all of `E`.
 * `TauCeti.constantCompositum_adjoin_simple_ratFunc_eq_top`: if `z` generates `E` over `k'(X)`,
   then `E` is the compositum of `k(X)(z)` and `k'`.
 * `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: a place of `k'(X)` lies over the place at
   infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
+* `TauCeti.Place.integers_infty_eq_of_comap_eq`: the valuation ring at infinity of `k'(X)` is the
+  only valuation ring of `k'(X)` over that of `k(X)`, for `k' / k` algebraic.
 * `TauCeti.Place.restrict_adicOfIrreducible_eq_iff`: the finite place of `q'` lies over the
   finite place of `q` exactly when `q'` divides `q` in `k'[X]`.
 * `TauCeti.Place.restrict_eq_adicOfIrreducible_iff`: the places over the finite place of `q` are
@@ -91,13 +101,56 @@ theorem constantCompositum_ratFunc_eq_top [Algebra (RatFunc k) (RatFunc k')]
     constantCompositum (RatFunc k) k' (RatFunc k') = ⊤ :=
   constantCompositum_eq_top_of_X_mem (hX ▸ IntermediateField.algebraMap_mem _ RatFunc.X)
 
+/-- **`k'(X) / k(X)` is normal if `k' / k` is normal**, for any `k(X)`-algebra structure on `k'(X)`
+that is compatible with `k → k'` and sends `X` to `X`. -/
+theorem normal_ratFunc [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')]
+    [IsScalarTower k (RatFunc k) (RatFunc k')] [Normal k k']
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Normal (RatFunc k) (RatFunc k') :=
+  IntermediateField.normal_of_adjoin_image_eq_top (K := k) (K₁ := k') (s := Set.univ) (by
+    rw [Set.image_univ, ← constantCompositum_def, constantCompositum_ratFunc_eq_top hX])
+
 section AdjoinSimple
 
 open _root_.IntermediateField
 
-variable {E : Type*} [Field E] [Algebra (RatFunc k) (RatFunc k')] [Algebra (RatFunc k') E]
-  [Algebra (RatFunc k) E] [IsScalarTower (RatFunc k) (RatFunc k') E] [Algebra k' E]
+variable {E : Type*} [Field E] [Algebra (RatFunc k') E] [Algebra k' E]
   [IsScalarTower k' (RatFunc k') E]
+
+/-- **A compositum containing `X` and a generator is everything.** If the compositum `F · k'`
+inside an extension `E` of `k'(X)` contains the image of `X` and an element `z` generating `E` over
+`k'(X)`, then `F · k' = E`. -/
+theorem constantCompositum_eq_top_of_algebraMap_X_mem {F : Type*} [Field F] [Algebra F E]
+    (hX : algebraMap (RatFunc k') E RatFunc.X ∈ constantCompositum F k' E) {z : E}
+    (hz : z ∈ constantCompositum F k' E) (hgen : (RatFunc k')⟮z⟯ = ⊤) :
+    constantCompositum F k' E = ⊤ := by
+  set L := constantCompositum F k' E
+  -- The rational functions over `k'` whose images lie in `L` form an intermediate field of
+  -- `k'(X) / k'`. It contains `X`, so it is all of `k'(X)`.
+  let M := (L.toSubfield.comap (algebraMap (RatFunc k') E)).toIntermediateField (K := k')
+    fun c ↦ by
+      rw [Subfield.mem_comap, ← IsScalarTower.algebraMap_apply]
+      exact algebraMap_mem_constantCompositum _ k' E c
+  have hXM : (RatFunc.X : RatFunc k') ∈ M.toSubfield := by
+    rw [Subfield.toIntermediateField_toSubfield, Subfield.mem_comap, mem_toSubfield]
+    exact hX
+  have hM : M = ⊤ :=
+    eq_top_iff.mpr <| _root_.RatFunc.adjoin_X.symm.le.trans (adjoin_simple_le_iff.mpr hXM)
+  have hkt (f : RatFunc k') : algebraMap (RatFunc k') E f ∈ L.toSubfield := by
+    have hf : f ∈ M.toSubfield := (mem_toSubfield M f).mpr (hM ▸ mem_top)
+    rwa [Subfield.toIntermediateField_toSubfield, Subfield.mem_comap] at hf
+  -- So `L` is an intermediate field of `E / k'(X)`, and it contains the generator `z`.
+  let N := L.toSubfield.toIntermediateField hkt
+  have hzN : z ∈ N.toSubfield := by
+    rw [Subfield.toIntermediateField_toSubfield, mem_toSubfield]
+    exact hz
+  have hN : N = ⊤ := eq_top_iff.mpr <| hgen.symm.le.trans (adjoin_simple_le_iff.mpr hzN)
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have hx : x ∈ N.toSubfield := (mem_toSubfield N x).mpr (hN ▸ mem_top)
+  rwa [Subfield.toIntermediateField_toSubfield, mem_toSubfield] at hx
+
+variable [Algebra (RatFunc k) (RatFunc k')] [Algebra (RatFunc k) E]
+  [IsScalarTower (RatFunc k) (RatFunc k') E]
 
 /-- **A simple extension descended to `k(X)` is a model.** If `z` generates `E` over `k'(X)`, then
 the compositum of `k(X)(z)` with the constants `k'` is all of `E`, for any `k(X)`-algebra
@@ -107,32 +160,12 @@ theorem constantCompositum_adjoin_simple_ratFunc_eq_top
     (hgen : (RatFunc k')⟮z⟯ = ⊤) :
     constantCompositum (RatFunc k)⟮z⟯ k' E = ⊤ := by
   set L := constantCompositum (RatFunc k)⟮z⟯ k' E
-  have hsub : ∀ x ∈ (RatFunc k)⟮z⟯, (x : E) ∈ L.toSubfield := fun x hx ↦ by
+  have hsub : ∀ x ∈ (RatFunc k)⟮z⟯, (x : E) ∈ L := fun x hx ↦ by
     simpa using L.algebraMap_mem ⟨x, hx⟩
-  -- The rational functions over `k'` whose images lie in `L` form an intermediate field of
-  -- `k'(X) / k'`. It contains `X`, so it is all of `k'(X)`.
-  let M := (L.toSubfield.comap (algebraMap (RatFunc k') E)).toIntermediateField (K := k')
-    fun c ↦ by
-      rw [Subfield.mem_comap, ← IsScalarTower.algebraMap_apply]
-      exact algebraMap_mem_constantCompositum _ k' E c
-  have hXM : (RatFunc.X : RatFunc k') ∈ M.toSubfield := by
-    rw [Subfield.toIntermediateField_toSubfield, Subfield.mem_comap, ← hX,
-      ← IsScalarTower.algebraMap_apply]
-    exact hsub _ (IntermediateField.algebraMap_mem _ _)
-  have hM : M = ⊤ :=
-    eq_top_iff.mpr <| _root_.RatFunc.adjoin_X.symm.le.trans (adjoin_simple_le_iff.mpr hXM)
-  have hkt (f : RatFunc k') : algebraMap (RatFunc k') E f ∈ L.toSubfield := by
-    have hf : f ∈ M.toSubfield := (mem_toSubfield M f).mpr (hM ▸ mem_top)
-    rwa [Subfield.toIntermediateField_toSubfield, Subfield.mem_comap] at hf
-  -- So `L` is an intermediate field of `E / k'(X)`, and it contains the generator `z`.
-  let N := L.toSubfield.toIntermediateField hkt
-  have hzN : z ∈ N.toSubfield := by
-    rw [Subfield.toIntermediateField_toSubfield]
-    exact hsub _ (mem_adjoin_simple_self _ z)
-  have hN : N = ⊤ := eq_top_iff.mpr <| hgen.symm.le.trans (adjoin_simple_le_iff.mpr hzN)
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hx : x ∈ N.toSubfield := (mem_toSubfield N x).mpr (hN ▸ mem_top)
-  rwa [Subfield.toIntermediateField_toSubfield, mem_toSubfield] at hx
+  refine constantCompositum_eq_top_of_algebraMap_X_mem ?_
+    (hsub _ (mem_adjoin_simple_self _ z)) hgen
+  rw [← hX, ← IsScalarTower.algebraMap_apply]
+  exact hsub _ (IntermediateField.algebraMap_mem _ _)
 
 end AdjoinSimple
 
@@ -154,6 +187,26 @@ theorem restrict_ratFunc_eq_infty_iff
     (constantCompositum_ratFunc_eq_top hX)
   rw [← X_notMem_integers_iff_eq_infty, ← X_notMem_integers_iff_eq_infty,
     mem_integers_restrict_iff, hX]
+
+omit [FiniteDimensional k k'] in
+/-- **The valuation ring at infinity of `k'(X)` is the only one over that of `k(X)`**, for an
+algebraic extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with
+`k → k'` and sends `X` to `X`. -/
+theorem integers_infty_eq_of_comap_eq [Algebra.IsAlgebraic k k']
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X)
+    {A : ValuationSubring (RatFunc k')}
+    (hA : A.comap (algebraMap (RatFunc k) (RatFunc k')) = (infty k).integers) :
+    (infty k').integers = A := by
+  have hk (c : k') : algebraMap k' (RatFunc k') c ∈ A :=
+    A.mem_of_isAlgebraic (k := k) (fun c ↦ by
+      rw [IsScalarTower.algebraMap_apply k (RatFunc k), ← ValuationSubring.mem_comap, hA]
+      exact (infty k).algebraMap_mem_integers c) (Algebra.IsAlgebraic.isAlgebraic c).algebraMap
+  have hXA : RatFunc.X ∉ A := by
+    rw [← hX, ← ValuationSubring.mem_comap, hA]
+    exact X_notMem_integers_iff_eq_infty.2 rfl
+  have : A.valuation.IsTrivialOn k' := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  rw [← valuationSubring_eq_integers_infty_of_one_lt_valuation_X (w := A.valuation)
+    (not_le.1 fun h ↦ hXA ((A.valuation_le_one_iff _).1 h)), A.valuationSubring_valuation]
 
 end Place
 
@@ -295,6 +348,25 @@ theorem relativeDegree_adicOfIrreducible_X_sub_C_algebraMap
     (adicOfIrreducible (irreducible_X_sub_C (algebraMap k k' c)))
   rwa [restrict_adicOfIrreducible_X_sub_C_algebraMap hX, degree_adicOfIrreducible_X_sub_C,
     degree_adicOfIrreducible_X_sub_C, mul_one, mul_one, eq_comm] at h
+
+omit [Algebra.IsIntegral (RatFunc k) (RatFunc k')] in
+/-- **The degree of a constant extension of `k(X)`**: `[k'(X) : k(X)] = [k' : k]` for every
+extension `k' / k`, with `finrank = 0` if it is infinite, and any `k(X)`-algebra structure on
+`k'(X)` that is compatible with `k → k'` and sends `X` to `X`. For the structure
+`RatFunc.liftAlgebra` and an algebraic `k' / k` this is Mathlib's
+`RatFunc.finrank_ratFunc_ratFunc`. -/
+theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Module.finrank (RatFunc k) (RatFunc k') = Module.finrank k k' := by
+  by_cases hfin : FiniteDimensional (RatFunc k) (RatFunc k')
+  · -- The relative degree at the place of `X` is `[k' : k]`.
+    have hf := relativeDegree_adicOfIrreducible_X_sub_C_algebraMap hX 0
+    have : FiniteDimensional k k' := .of_finrank_pos (hf ▸ one_le_relativeDegree ..)
+    exact le_antisymm (finrank_le_finrank_of_constantCompositum_eq_top
+      (constantCompositum_ratFunc_eq_top hX)) (hf ▸ relativeDegree_le_finrank k (RatFunc k) _)
+  · rw [Module.finrank_of_not_finite hfin, Module.finrank_of_not_finite fun _ ↦ hfin <|
+      finiteDimensional_of_constantCompositum_eq_top (k := k)
+        (constantCompositum_ratFunc_eq_top hX)]
 
 /-- **A rational finite place of `k(X)` is unramified in `k'(X)` exactly when `k' / k` is
 separable**, when `k(X)` is embedded in `k'(X)` by `X ↦ X`. For `c ∈ k`, the only place above the

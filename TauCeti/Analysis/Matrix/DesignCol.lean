@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Matrix
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The columns of a matrix as Euclidean vectors
@@ -26,6 +29,8 @@ its inner products, and the span of the columns indexed by a finite set.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `OrthonormalBasis.designCol_toBasis_toMatrix`: the columns of the matrix of a family in an
+  orthonormal basis are the coordinate vectors of the family.
 * `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
@@ -33,6 +38,12 @@ its inner products, and the span of the columns indexed by a finite set.
   `β` vanishing outside `s`.
 * `Matrix.columnSpan_le_iff`: the universal property of the column span.
 * `Matrix.finrank_columnSpan_le`: `dim (columnSpan X s) ≤ |s|`.
+* `Matrix.range_toEuclideanLin_submatrix`: the column span of `s` is the range of `X_s`, the
+  restriction of `X` to the columns in `s`.
+* `Matrix.isUnit_det_submatrix_conjTranspose_mul_self`: the Gram matrix `X_sᴴX_s` is invertible
+  when `X_s` is injective.
+* `Matrix.starProjection_columnSpan_apply`: the orthogonal projection onto the column span of `s`
+  is `X_s (X_sᴴX_s)⁻¹X_sᴴ` when `X_sᴴX_s` is invertible.
 -/
 
 public section
@@ -59,6 +70,15 @@ theorem designCol_apply (X : Matrix m ι 𝕜) (j : ι) (i : m) : X.designCol j 
   rw [designCol_def, WithLp.ofLp_toLp, col_apply]
 
 variable [Fintype m]
+
+/-- The `j`-th column of the matrix of a family in an orthonormal basis is the coordinate vector of
+the `j`-th member of the family. -/
+@[simp]
+theorem _root_.OrthonormalBasis.designCol_toBasis_toMatrix {E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (b : OrthonormalBasis m 𝕜 E) (v : ι → E)
+    (j : ι) : (b.toBasis.toMatrix v).designCol j = b.repr (v j) := by
+  ext i
+  rw [designCol_apply, Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply]
 
 /-- The squared norm of a column is the sum of the squares of its entries. -/
 theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^ 2 = ∑ i, X i j ^ 2 := by
@@ -92,7 +112,7 @@ omit [Fintype m] in
 theorem toEuclideanLin_apply_single [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
     toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
   ext i
-  simp [mulVec_single]
+  simp
 
 /-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
 `Az = 0`. -/
@@ -174,5 +194,53 @@ theorem toEuclideanLin_mem_columnSpan [Fintype ι] [DecidableEq ι] (X : Matrix 
     (β : EuclideanSpace 𝕜 ι) {s : Finset ι} (hs : ∀ j ∉ s, β j = 0) :
     toEuclideanLin X β ∈ X.columnSpan s :=
   mem_columnSpan_iff.2 ⟨β, hs, rfl⟩
+
+/-! ### The design restricted to a set of columns -/
+
+/-- The range of the restriction of `X` to the columns in `s` is the column span of `s`. -/
+theorem range_toEuclideanLin_submatrix [DecidableEq ι] (X : Matrix m ι 𝕜) (s : Finset ι) :
+    LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : s → ι))) = X.columnSpan s := by
+  have h (k : s) : toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (PiLp.basisFun 2 𝕜 s k) =
+      X.designCol k := by
+    rw [PiLp.basisFun_apply, toEuclideanLin_apply_single]
+    ext i
+    simp
+  rw [LinearMap.range_eq_map, ← (PiLp.basisFun 2 𝕜 s).span_eq, Submodule.map_span, ← Set.range_comp,
+    columnSpan_def, Set.image_eq_range]
+  exact congrArg (fun g : s → EuclideanSpace 𝕜 m ↦ Submodule.span 𝕜 (Set.range g)) (funext h)
+
+variable [Fintype m] [DecidableEq ι]
+
+open scoped ComplexOrder in
+/-- If the restriction of `X` to the columns in `s` is injective, then the Gram matrix of these
+columns, a principal submatrix of `XᴴX`, is invertible. -/
+theorem isUnit_det_submatrix_conjTranspose_mul_self {X : Matrix m ι 𝕜} {s : Finset ι}
+    (h : Function.Injective (X.submatrix id (Subtype.val : s → ι)).mulVec) :
+    IsUnit ((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι)).det := by
+  rw [submatrix_mul _ _ _ _ _ Function.bijective_id, ← conjTranspose_submatrix,
+    ← isUnit_iff_isUnit_det]
+  exact (PosDef.conjTranspose_mul_self _ h).isUnit
+
+/-- **The projection onto a column span.** If the Gram matrix `G` of the columns of `X` in `s`, a
+principal submatrix of `XᴴX`, is invertible, then the orthogonal projection of `v` onto the span
+of these columns is `X_s G⁻¹ X_sᴴ v`. -/
+theorem starProjection_columnSpan_apply {X : Matrix m ι 𝕜} {s : Finset ι}
+    (hG : IsUnit ((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι)).det)
+    (v : EuclideanSpace 𝕜 m) :
+    (X.columnSpan s).starProjection v =
+      toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (WithLp.toLp 2
+        (((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι))⁻¹ *ᵥ
+          fun k : s ↦ (Xᴴ *ᵥ v.ofLp) k)) := by
+  classical
+  set XS := X.submatrix id (Subtype.val : s → ι) with hXS
+  set G := (Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) with hG_def
+  have hGXS : XSᴴ * XS = G := by
+    rw [hXS, hG_def, conjTranspose_submatrix, submatrix_mul _ _ _ _ _ Function.bijective_id]
+  -- `X_sᴴ v` is the restriction of `Xᴴ v` to the coordinates in `s`
+  have hv : XSᴴ *ᵥ v.ofLp = fun k : s ↦ (Xᴴ *ᵥ v.ofLp) k := by
+    rw [hXS, conjTranspose_submatrix]
+    exact submatrix_id_mulVec Xᴴ Subtype.val v.ofLp
+  rw [← range_toEuclideanLin_submatrix, starProjection_range_toEuclideanLin_apply XS (hGXS ▸ hG),
+    hGXS, hv]
 
 end Matrix

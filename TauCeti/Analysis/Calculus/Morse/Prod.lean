@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
+import TauCeti.Topology.Order.Sublevel
 
 /-!
 # Nondegenerate critical points of separated sums
@@ -46,6 +47,8 @@ pair of gradients. The results above transfer to it through
   second variable alone has the Hessian and the Morse index of the function, with no regularity
   assumption.
 * `TauCeti.separatedSum`: the separated sum on the `L²` product.
+* `TauCeti.isCompact_sublevel_separatedSum`: if `f` and `g` on Hausdorff spaces have compact
+  sublevels, so has `separatedSum f g`.
 * `TauCeti.gradient_separatedSum` and `TauCeti.lipschitzWith_gradient_separatedSum`: its gradient is
   the pair of gradients, and is Lipschitz when both gradients are.
 * `TauCeti.hessianOperator_separatedSum_apply`: its Hessian operator acts on each factor by the
@@ -191,6 +194,40 @@ theorem separatedSum_apply (z : WithLp 2 (E × F)) : separatedSum f g z = f z.fs
   (rfl)
 
 end Defs
+
+section Sublevel
+
+variable {E F : Type*} [TopologicalSpace E] [T2Space E] [TopologicalSpace F] [T2Space F]
+  {f : E → ℝ} {g : F → ℝ}
+
+/-- **A separated sum of functions with compact sublevels has compact sublevels.** -/
+theorem isCompact_sublevel_separatedSum (hcf : ∀ c, IsCompact {x | f x ≤ c})
+    (hcg : ∀ c, IsCompact {y | g y ≤ c}) (c : ℝ) :
+    IsCompact {z : WithLp 2 (E × F) | separatedSum f g z ≤ c} := by
+  -- Compact sublevels are closed, so `f` and `g` are lower semicontinuous, hence bounded below.
+  have hfc : LowerSemicontinuous f := lowerSemicontinuous_iff_isClosed_preimage.2
+    fun c ↦ (hcf c).isClosed
+  have hgc : LowerSemicontinuous g := lowerSemicontinuous_iff_isClosed_preimage.2
+    fun c ↦ (hcg c).isClosed
+  obtain ⟨mf, -, hxf⟩ := (hcf 0).exists_lt_forall_lt_of_sublevel (hfc.lowerSemicontinuousOn _)
+  obtain ⟨mg, -, hxg⟩ := (hcg 0).exists_lt_forall_lt_of_sublevel (hgc.lowerSemicontinuousOn _)
+  let e := WithLp.homeomorphProd 2 E F
+  have hsum : separatedSum f g = (f ∘ Prod.fst + g ∘ Prod.snd) ∘ e :=
+    funext fun z ↦ separatedSum_apply z
+  have hcont : LowerSemicontinuous (separatedSum f g) := by
+    rw [hsum]
+    exact ((hfc.comp continuous_fst).add (hgc.comp continuous_snd)).comp e.continuous
+  refine (((hcf (c - mg)).prod (hcg (c - mf))).image e.symm.continuous).of_isClosed_subset
+    (hcont.isClosed_preimage c) fun z hz ↦ ?_
+  rw [mem_ofPred_eq, separatedSum_apply] at hz
+  refine ⟨(z.fst, z.snd), mk_mem_prod ?_ ?_, ?_⟩
+  · rw [mem_ofPred_eq]
+    linarith [hxg z.snd]
+  · rw [mem_ofPred_eq]
+    linarith [hxf z.fst]
+  · exact e.symm_apply_apply z
+
+end Sublevel
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {f : E → ℝ} {g : F → ℝ}

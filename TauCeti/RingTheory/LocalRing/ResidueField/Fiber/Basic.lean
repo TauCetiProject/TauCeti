@@ -27,6 +27,9 @@ of `R \ p` is the localization of `B` at `q`
 
 ## Main results
 
+* `Ideal.one_tmul_eq_zero_iff_exists_mul_mem_map`: `1 ⊗ y` vanishes in the fibre ring
+  `κ(p) ⊗[R] B` exactly when some `t ∉ p` multiplies `y` into `p B`;
+  `Ideal.tmul_one_eq_zero_iff_exists_mul_mem_map` is the same criterion in `B ⊗[R] κ(p)`.
 * `Ideal.Fiber.algEquivAux₂_algebraMap_one_tmul`: `Ideal.Fiber.algEquivAux₂` sends `1 ⊗ b` to the
   class of `b`.
 * `Ideal.Fiber.map_map_quotient_mk_eq_map_fiber`: the same identification carries the ideal
@@ -39,6 +42,8 @@ of `R \ p` is the localization of `B` at `q`
   `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientLocalizationAtPrime_one_tmul`).
 * `Ideal.Fiber.algEquivQuotientMap`: for a maximal ideal `p`, the fibre ring `κ(p) ⊗[R] B` is
   `B ⧸ p B`, sending `1 ⊗ b` to the class of `b` (`Ideal.Fiber.algEquivQuotientMap_one_tmul`).
+* `Ideal.exists_isPrime_comap_includeRight_eq`: every prime over `p` is the contraction of a prime
+  of the fibre ring.
 * `Ideal.primesOverResidueFieldFiberEquiv`: corresponding primes of the source and fibre have
   isomorphic residue fields over `κ(p)`. The equivalence sends the value of `b` to the value of
   `1 ⊗ b` (`Ideal.primesOverResidueFieldFiberEquiv_apply_algebraMap`).
@@ -162,6 +167,13 @@ theorem comap_includeRight_primesOverOrderIsoFiber_apply (q : p.primesOver B) :
       (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q.val := by
   rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
 
+/-- Every prime `q` of `B` over `p` is the contraction of a prime of the fibre `κ(p) ⊗[R] B`. -/
+theorem exists_isPrime_comap_includeRight_eq (q : Ideal B) [q.IsPrime] [q.LiesOver p] :
+    ∃ Q : Ideal (p.Fiber B), Q.IsPrime ∧
+      Q.comap (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q :=
+  ⟨_, (PrimeSpectrum.primesOverOrderIsoFiber R B p (Ideal.primesOver.mk p q)).isPrime,
+    p.comap_includeRight_primesOverOrderIsoFiber_apply (Ideal.primesOver.mk p q)⟩
+
 private noncomputable def primesOverResidueFieldHom (q : p.primesOver B) :
     letI := Localization.AtPrime.algebraOfLiesOver p q.val
     letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
@@ -274,5 +286,36 @@ theorem Fiber.algEquivQuotientLocalizationAtPrime_one_tmul
   -- `1 ⊗ b` is the image of `b` under the `B`-algebra structure `rightAlgebra`.
   letI : Algebra B (p.Fiber B) := Algebra.TensorProduct.rightAlgebra
   (Fiber.algEquivQuotientLocalizationAtPrime p hq).commutes b
+
+end Ideal
+
+namespace Ideal
+
+open scoped TensorProduct in
+/-- An element `y` of `B` vanishes in the fibre ring `κ(p) ⊗[R] B` exactly when some `t` outside
+`p` multiplies it into `p B`. -/
+theorem one_tmul_eq_zero_iff_exists_mul_mem_map (p : Ideal R) [p.IsPrime] {y : B} :
+    (1 : p.ResidueField) ⊗ₜ[R] y = 0 ↔
+      ∃ t ∉ p, algebraMap R B t * y ∈ p.map (algebraMap R B) := by
+  let : Algebra B (p.Fiber B) := Algebra.TensorProduct.rightAlgebra
+  have h := (Ideal.Fiber.algEquivAux₁ (S := B) p).commutes y
+  rw [Algebra.TensorProduct.right_algebraMap_apply] at h
+  rw [← map_eq_zero_iff (Ideal.Fiber.algEquivAux₁ (S := B) p)
+      (Ideal.Fiber.algEquivAux₁ (S := B) p).injective, h,
+    IsScalarTower.algebraMap_apply B (Localization (Algebra.algebraMapSubmonoid B p.primeCompl)),
+    Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem,
+    IsLocalization.algebraMap_mem_map_algebraMap_iff (Algebra.algebraMapSubmonoid B p.primeCompl)]
+  exact ⟨fun ⟨_, ⟨t, ht, rfl⟩, hm⟩ ↦ ⟨t, ht, hm⟩, fun ⟨t, ht, hm⟩ ↦ ⟨_, ⟨t, ht, rfl⟩, hm⟩⟩
+
+open scoped TensorProduct in
+/-- An element `y` of `B` vanishes in `B ⊗[R] κ(p)` exactly when some `t` outside `p` multiplies
+it into `p B`. -/
+theorem tmul_one_eq_zero_iff_exists_mul_mem_map (p : Ideal R) [p.IsPrime] {y : B} :
+    y ⊗ₜ[R] (1 : p.ResidueField) = 0 ↔
+      ∃ t ∉ p, algebraMap R B t * y ∈ p.map (algebraMap R B) := by
+  rw [← one_tmul_eq_zero_iff_exists_mul_mem_map,
+    ← map_eq_zero_iff (Algebra.TensorProduct.comm R B p.ResidueField)
+      (Algebra.TensorProduct.comm R B p.ResidueField).injective,
+    Algebra.TensorProduct.comm_tmul]
 
 end Ideal

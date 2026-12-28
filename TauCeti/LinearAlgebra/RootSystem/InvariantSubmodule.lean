@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
-public import Mathlib.LinearAlgebra.RootSystem.Defs
+public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 
@@ -26,6 +26,10 @@ Over a field in which `2 ≠ 0`, a submodule invariant under the reflections in 
 whose coroots span, and containing none of these roots, is trivial: it lies in the kernel of every
 coroot of the family, and these coroots separate points.
 
+For an irreducible root pairing over a commutative ring in which `2 ≠ 0`, the span of a nonempty
+reflection invariant set of roots is everything, so no root is orthogonal to all roots of such a
+set.
+
 ## Main results
 
 * `RootPairing.root_mem_of_isUnit_pairing`: membership of a root in a reflection-invariant
@@ -33,9 +37,15 @@ coroot of the family, and these coroots separate points.
 * `RootPairing.eq_bot_of_forall_root_not_mem_of_span_coroot_eq_top`: a submodule invariant under
   the reflections in a family of roots whose coroots span, and containing none of these roots, is
   trivial.
+* `RootPairing.exists_apply_eq_and_pairing_ne_zero`: for a reflection invariant function `f` on the
+  roots of an irreducible root pairing, every root is non-orthogonal to a root on which `f` has a
+  prescribed value. `RootPairing.exists_apply_eq_and_pairingIn_ne_zero` is the form with the
+  integer pairings of a crystallographic root pairing.
 -/
 
 public section
+
+open Submodule
 
 namespace RootPairing
 
@@ -53,6 +63,34 @@ theorem root_mem_of_isUnit_pairing {q : Submodule R M} {u v : ι}
   have h : P.root u - P.reflection v (P.root u) ∈ q :=
     q.sub_mem hu ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mp hinvv _ hu)
   rwa [reflection_apply_root, sub_sub_cancel, q.smul_mem_iff_of_isUnit hpair] at h
+
+/-- **For a reflection invariant function `f` on the roots of an irreducible root pairing, every
+root is non-orthogonal to a root on which `f` has a prescribed value.** For the root lengths of an
+invariant form this is `RootPairing.exists_form_eq_form_and_form_ne_zero`. -/
+theorem exists_apply_eq_and_pairing_ne_zero [NeZero (2 : R)] [P.IsIrreducible] {X : Type*}
+    {f : ι → X} (hf : ∀ i j, f (P.reflectionPerm i j) = f j) (i j : ι) :
+    ∃ k, f k = f j ∧ P.pairing k i ≠ 0 := by
+  by_contra! h
+  have htop : span R (P.root '' {k | f k = f j}) = ⊤ := by
+    refine IsIrreducible.eq_top_of_invtSubmodule_reflection (P := P) _ (fun l ↦ ?_) fun hbot ↦ ?_
+    · rw [Module.End.mem_invtSubmodule, span_le]
+      rintro _ ⟨k, hk, rfl⟩
+      exact subset_span ⟨P.reflectionPerm l k, (hf l k).trans hk, P.root_reflectionPerm l k⟩
+    · exact P.ne_zero j ((Submodule.eq_bot_iff _).mp hbot _ (subset_span ⟨j, rfl, rfl⟩))
+  have hle : span R (P.root '' {k | f k = f j}) ≤ LinearMap.ker (P.coroot' i) := by
+    rw [span_le]
+    rintro _ ⟨k, hk, rfl⟩
+    simpa using h k hk
+  have h2 : (2 : R) = 0 := by simpa using hle (htop ▸ mem_top : P.root i ∈ _)
+  exact two_ne_zero h2
+
+/-- `RootPairing.exists_apply_eq_and_pairing_ne_zero` for the integer pairings of a crystallographic
+root pairing. -/
+theorem exists_apply_eq_and_pairingIn_ne_zero [CharZero R] [P.IsCrystallographic]
+    [P.IsIrreducible] {X : Type*} {f : ι → X} (hf : ∀ i j, f (P.reflectionPerm i j) = f j)
+    (i j : ι) : ∃ k, f k = f j ∧ P.pairingIn ℤ k i ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairing_ne_zero hf i j
+  exact ⟨k, hk, fun h0 ↦ h (by rw [← P.algebraMap_pairingIn ℤ, h0, map_zero])⟩
 
 section Field
 

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Embedding.UpAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -42,6 +42,7 @@ an induction on the degree compares the homology sequences of these short exact 
 ## Main definitions and results
 
 * `HomologicalComplex₂.hasTotal_up_nat`: first-quadrant bicomplexes have total complexes.
+* `HomologicalComplex₂.ιTotal_total_d_up`: the differential of the total complex on a summand.
 * `HomologicalComplex₂.totalCoaugmentation`: the cochain map to the total complex induced by a
   coaugmentation of the column `0`.
 * `HomologicalComplex₂.totalCoaugmentation_total_map`: naturality of the coaugmentation under maps
@@ -89,6 +90,19 @@ variable (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ
   [K.HasTotal (ComplexShape.up ℕ)] {E : CochainComplex C ℕ} (η : E ⟶ K.X 0)
   (hη : η ≫ K.d 0 1 = 0)
 
+/-- The differential of the total complex on the summand of bidegree `(s, t)` is
+`d_h + (-1)ˢ d_v`. -/
+@[reassoc]
+lemma ιTotal_total_d_up (s t n : ℕ) (h : s + t = n) :
+    K.ιTotal (ComplexShape.up ℕ) s t n h ≫ (K.total (ComplexShape.up ℕ)).d n (n + 1) =
+      (K.d s (s + 1)).f t ≫ K.ιTotal (ComplexShape.up ℕ) (s + 1) t (n + 1) (by simp; omega) +
+        (-1 : ℤ) ^ s • ((K.X s).d t (t + 1) ≫
+          K.ιTotal (ComplexShape.up ℕ) s (t + 1) (n + 1) (by simp; omega)) := by
+  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
+    d₁_eq K _ (ComplexShape.up_mk s (s + 1) rfl) t (n + 1) (by simp; omega),
+    d₂_eq K _ s (ComplexShape.up_mk t (t + 1) rfl) (n + 1) (by simp; omega)]
+  simp [Units.smul_def]
+
 /-- The cochain map from a cochain complex `E` to the total complex of a first-quadrant bicomplex
 `K` induced by a coaugmentation `η : E ⟶ K.X 0` of the column `0` killed by the horizontal
 differential: it is `η` followed by the inclusion of the summands `(K.X 0).X q`. -/
@@ -96,9 +110,7 @@ def totalCoaugmentation : E ⟶ K.total (ComplexShape.up ℕ) where
   f n := η.f n ≫ K.ιTotal (ComplexShape.up ℕ) 0 n n (zero_add n)
   comm' := by
     rintro n _ rfl
-    rw [Category.assoc, total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-      d₁_eq K _ (ComplexShape.up_mk 0 1 rfl) n (n + 1) (by simp [add_comm]),
-      d₂_eq K _ 0 (ComplexShape.up_mk n (n + 1) rfl) (n + 1) (by simp)]
+    rw [Category.assoc, K.ιTotal_total_d_up 0 n n (zero_add n)]
     -- The horizontal term vanishes as `η ≫ K.d 0 1 = 0`, and the vertical term has sign `1`.
     have h₁ : η.f n ≫ (K.d 0 1).f n = 0 := by
       rw [← HomologicalComplex.comp_f, hη, HomologicalComplex.zero_f]
@@ -282,7 +294,7 @@ def rowsSuccUpι :
   comm' := by
     rintro n _ rfl
     rcases n with _ | n
-    · exact (isZero_extend_X _ _ 0 fun i ↦ by simp).eq_of_src _ _
+    · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
     · dsimp only
       rw [extend_d_eq _ _ (embeddingUpAdd_f 1 n) (embeddingUpAdd_f 1 (n + 1))]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, rowsSuccUpιX_comm]
@@ -383,7 +395,7 @@ variable [HasZeroObject C]
 @[reassoc (attr := simp)]
 lemma rowsSuccUpι_rowZeroUpπ : rowsSuccUpι K ≫ rowZeroUpπ K = 0 := by
   ext (_ | n)
-  · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+  · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
   · rw [← cancel_epi (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso
       (embeddingUpAdd 1) (embeddingUpAdd_f 1 n)).inv]
     refine total.hom_ext _ fun p q h ↦ ?_
@@ -408,7 +420,7 @@ private def rowsSuccUpShortComplexXSplitting (n : ℕ) :
   | 0 =>
     { r := 0
       s := K.ιTotal (ComplexShape.up ℕ) 0 0 0 rfl
-      f_r := (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+      f_r := (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
       s_g := by simp
       id := by
         refine total.hom_ext _ fun p q h ↦ ?_
@@ -477,7 +489,7 @@ private def rowsSuccUpShortComplexMap :
   comm₁₂ := by
     refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
     rcases n with _ | n
-    · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+    · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
     · simp only [HomologicalComplex.comp_f, rowsSuccUpι,
         extendMap_f _ (embeddingUpAdd 1) (embeddingUpAdd_f 1 n), Category.assoc,
         Iso.inv_hom_id_assoc, rowsSuccUpιX_naturality]

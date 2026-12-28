@@ -135,7 +135,7 @@ theorem frattiniQuotientHomEquiv_apply {H : Type*} [Group H]
     [TopologicalSpace H] [DiscreteTopology H] (hH : Nat.card H = p)
     (g : (G ⧸ proPFrattini p G) →ₜ* H) :
     frattiniQuotientHomEquiv hH g =
-      g.comp (Subgroup.quotientMkContinuousMonoidHom (proPFrattini p G)) := by
+      g.comp (QuotientTopGroup.mk (proPFrattini p G)) := by
   dsimp [frattiniQuotientHomEquiv]
   exact _root_.Subgroup.quotientContinuousMonoidHomEquiv_apply_coe _ _
 
@@ -155,7 +155,7 @@ pro-`p` Frattini quotient. -/
 theorem existsUnique_frattiniQuotient_lift {H : Type*} [Group H]
     [TopologicalSpace H] [DiscreteTopology H] (hH : Nat.card H = p) (f : G →ₜ* H) :
     ∃! g : (G ⧸ proPFrattini p G) →ₜ* H,
-      g.comp (Subgroup.quotientMkContinuousMonoidHom (proPFrattini p G)) = f := by
+      g.comp (QuotientTopGroup.mk (proPFrattini p G)) = f := by
   simpa only [frattiniQuotientHomEquiv_apply] using
     (frattiniQuotientHomEquiv hH).bijective.existsUnique f
 
@@ -194,12 +194,12 @@ kills the pro-`p` Frattini subgroup, hence `N`, and so descends to the quotient.
 theorem continuousZModDualMap_quotientMk_bijective {N : Subgroup G} [N.Normal]
     (hN : N ≤ proPFrattini p G) :
     Function.Bijective
-      ((Subgroup.quotientMkContinuousMonoidHom N).continuousZModDualMap (n := p)) := by
+      ((QuotientTopGroup.mk N).continuousZModDualMap (n := p)) := by
   refine ⟨fun χ ψ h ↦ Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_), fun χ ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     have := congrArg (fun x : continuousZModDual p G ↦ Additive.toMul x g) h
     simpa only [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply] using this
+      QuotientTopGroup.mk_apply] using this
   · refine ⟨Additive.ofMul (ContinuousMonoidHom.quotientLift (Additive.toMul χ) N
       (hN.trans (proPFrattini_le_ker (by simp) (Additive.toMul χ)))), ?_⟩
     apply Additive.toMul.injective

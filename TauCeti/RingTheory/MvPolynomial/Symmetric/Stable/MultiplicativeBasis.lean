@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basis
 
 /-!
 # The multiplicative bases and the forgotten basis of the symmetric functions
@@ -70,7 +71,8 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableForgotten R μ`: the forgotten symmetric function `f_μ = ω(m_μ)`.
 * `TauCeti.SymmetricFunction.esymmPartBasis R`, `TauCeti.SymmetricFunction.hsymmPartBasis R`: the
   bases `(e_μ)` and `(h_μ)` of `Λ_R`, indexed by `Σ n : ℕ, n.Partition`.
-* `TauCeti.SymmetricFunction.psumPartBasis R`: over a `ℚ`-algebra, the basis `(p_μ)` of `Λ_R`.
+* `TauCeti.stablePsumPartBasis R n`, `TauCeti.SymmetricFunction.psumPartBasis R`: over a
+  `ℚ`-algebra, the bases `(p_μ)` of the symmetric functions of degree `n` and of `Λ_R`.
 * `TauCeti.stableForgottenBasis R n`, `TauCeti.SymmetricFunction.forgottenBasis R`: the forgotten
   bases of the symmetric functions of degree `n` and of `Λ_R`.
 
@@ -270,7 +272,8 @@ theorem prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n)
     ∏ i, of _ (a i) (stableHsymm R (a i)) =
       (of _ n (stableHsymmPart R (weightPartition a ha)) : SymmetricFunction R) := by
   rw [of_stableHsymmPart, prod_map_weightPartition_parts
-    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne])]
+    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne]) _ _
+    (Finset.subset_univ _)]
 
 /-- **The monomials in the elementary symmetric functions are the elementary products**: the
 monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to
@@ -644,27 +647,6 @@ theorem stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur (μ : n.Partition) 
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart_eq_sum_kostkaNumber_smul_schurPoly]
 
-/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
-`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
-`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
-theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (μ : n.Partition) :
-    stableEsymmPart R μ =
-      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
-  -- Over `ℤ`, apply `ω` to `h_μ = ∑_λ K_{λμ} s_λ` and reindex the sum by conjugation.
-  have hℤ : stableEsymmPart ℤ μ =
-      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : ℤ) • stableSchur ℤ ν := by
-    rw [← stableOmega_stableHsymmPart, stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur,
-      map_sum]
-    exact Fintype.sum_bijective _ (Function.Involutive.bijective
-      _root_.Nat.Partition.conjugate_conjugate) _ _ fun ν => by
-        simp [_root_.Nat.Partition.conjugate_conjugate]
-  -- The coefficients are natural numbers, so the identity descends to `ℕ`, where it is
-  -- transported to `R` by the change of coefficients.
-  have hℕ : stableEsymmPart ℕ μ =
-      ∑ ν : n.Partition, kostkaNumber ν.conjugate μ • stableSchur ℕ ν :=
-    stableSymmetricMap_injective (Nat.castRingHom ℤ) Nat.cast_injective (by simpa using hℤ)
-  simpa using congrArg (stableSymmetricMap (Nat.castRingHom R) n) hℕ
-
 end Kostka
 
 section KostkaCommRing
@@ -683,13 +665,49 @@ theorem stableSchurBasis_repr_stableHsymmPart (μ ν : n.Partition) :
 @[simp]
 theorem stableSchurBasis_repr_stableEsymmPart (μ ν : n.Partition) :
     (stableSchurBasis R n).repr (stableEsymmPart R μ) ν = kostkaNumber ν.conjugate μ := by
-  simp [stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur, Finsupp.single_apply]
+  rw [← stableOmega_stableHsymmPart, stableSchurBasis_repr_stableOmega,
+    stableSchurBasis_repr_stableHsymmPart]
 
 end KostkaCommRing
+
+/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
+`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
+`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
+theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (R : Type*) [CommSemiring R]
+    {n : ℕ} (μ : n.Partition) :
+    stableEsymmPart R μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
+  simpa using stableSymmetricMap_eq_sum_smul_stableSchur_of_repr (f := Nat.castRingHom ℤ)
+    Nat.cast_injective (Nat.castRingHom R) (x := stableEsymmPart ℕ μ)
+    (c := fun ν => kostkaNumber ν.conjugate μ) fun ν => by simp
 
 section Rat
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+variable (n) in
+/-- **The power-sum basis of the symmetric functions of degree `n` over a `ℚ`-algebra**: the
+power-sum products `p_μ`, for all partitions `μ` of `n`, are an `R`-basis. The basis vectors are
+read off by `TauCeti.stablePsumPartBasis_apply`. -/
+noncomputable def stablePsumPartBasis :
+    Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
+  (psumPartBasis (Fin n) R (by simp)).map (stableSymmetricProjEquiv R le_rfl).symm
+
+variable {R} in
+/-- **The vectors of the power-sum basis in degree `n` are the power-sum products.** -/
+@[simp]
+theorem stablePsumPartBasis_apply (μ : n.Partition) :
+    stablePsumPartBasis R n μ = stablePsumPart R μ := by
+  refine (stableSymmetricProjEquiv R le_rfl).injective (Subtype.ext ?_)
+  simp [stablePsumPartBasis]
+
+variable {R} in
+/-- **The power-sum coordinates of a power-sum product**: `p_μ` is the basis vector of index
+`μ`. -/
+@[simp]
+theorem stablePsumPartBasis_repr_stablePsumPart (μ : n.Partition) :
+    (stablePsumPartBasis R n).repr (stablePsumPart R μ) = Finsupp.single μ 1 := by
+  rw [← stablePsumPartBasis_apply, Module.Basis.repr_self]
 
 namespace SymmetricFunction
 

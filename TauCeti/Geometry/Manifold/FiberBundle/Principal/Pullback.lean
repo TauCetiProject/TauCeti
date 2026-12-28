@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Classification
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Coherence
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 public import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.FiberBundle.Pullback.Atlas
 
 /-!
 # Pullbacks of smooth principal-bundle isomorphisms
@@ -20,6 +22,13 @@ to an open subset by pulling back along the smooth inclusion `Subtype.val`.
 The projection and lift equations characterize the pulled-back diffeomorphism. The construction
 preserves identity, composition and inverse of isomorphisms and commutes with the canonical
 comparisons for identity and composite base maps.
+
+The class of the transition cocycle of the pullback bundle in nonabelian Čech `H¹` is the pullback
+of the class of the transition cocycle of the original bundle, restricted to any refinement of the
+inverse-image cover (`TauCeti.NonabelianCechH1.mk_coordChange_pullback`): the transition functions
+of pulled-back trivializations are those of the original ones composed with the map
+(`Bundle.Trivialization.coordChange_pullback`), and the class does not depend on the chosen
+trivializations.
 
 Mathlib's pullback charts use a nonemptiness instance for each fibre of the original bundle.
 These instances are derived locally from the nonempty structure group, so the public construction
@@ -300,3 +309,53 @@ theorem pullbackDiffeomorphOfEquivariant_comp (g : C^n⟮IB'', B''; IB', B'⟯) 
   rfl
 
 end TauCeti.PrincipalBundle
+
+/-! ### Transition cocycles of pullbacks -/
+
+namespace TauCeti.NonabelianCechH1
+
+variable {n : ℕ∞ω} {𝕜 B B' G ι κ : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace 𝕜 EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners 𝕜 EB' HB'}
+  [TopologicalSpace B'] [ChartedSpace HB' B']
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG n G]
+  {P : B → Type*}
+  [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
+  [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [ContMDiffFiberBundle n G P IB IG]
+
+/-- **The transition class of a pulled-back principal bundle is the pulled-back class.** Let `e i`
+be trivializations of the atlas of a `C^n` principal bundle `P` over the members `U i` of a cover
+of `B`, and `f : B' → B` a `C^n` map. Let `e' k` be trivializations of the atlas of the pullback
+`f *ᵖ P` over the members `V k` of a cover of `B'` refining the inverse-image cover `f⁻¹(U i)`
+along `V k ⊆ f⁻¹(U (τ k))`. Then the class of the transition cocycle of `e'` in the nonabelian
+Čech `H¹` of `V` is obtained from the class of the transition cocycle of `e` by pulling back along
+`f` and refining along `τ`. The fibre bundle structure of `f *ᵖ P`, which the atlas refers to,
+uses the nonemptiness of the fibres of `P`, derived from the structure group
+(`TauCeti.nonempty_fiber_of_nonempty`). -/
+theorem mk_coordChange_pullback (f : C^n⟮IB', B'; IB, B⟯) {U : ι → Set B}
+    (e : ι → Trivialization G (π G P)) [∀ i, MemTrivializationAtlas (e i)]
+    (he : ∀ i, U i ⊆ (e i).baseSet) {V : κ → Set B'}
+    (e' : κ → Trivialization G (π G ((f : B' → B) *ᵖ P)))
+    (he' : ∀ k, V k ⊆ (e' k).baseSet) (τ : κ → ι) (hτ : ∀ k, V k ⊆ f ⁻¹' U (τ k)) :
+    letI (b : B) := nonempty_fiber_of_nonempty G P b
+    ∀ [∀ k, MemTrivializationAtlas (e' k)],
+    mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
+        (isContMDiffGroupCocycle_coordChange IB' IG n e' he') =
+      refine τ hτ (comap f.contMDiff (mk (fun i j b ↦ (e i).coordChange (e j) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n e he))) := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  intro _
+  rw [comap_mk, refine_mk]
+  -- Compare with the pullbacks of the trivializations `e (τ k)`, whose transition functions are
+  -- those of `e` composed with `f`.
+  refine (mk_coordChange_eq_mk_coordChange e' he' (fun k ↦ (e (τ k)).pullback f)
+    (fun k ↦ (hτ k).trans (Set.preimage_mono (he (τ k))))).trans
+      (mk_eq_mk_iff.2 (.of_eqOn fun k l x hx ↦ ?_))
+  exact (e (τ k)).coordChange_pullback (e (τ l)) f (he (τ k) (hτ k hx.1)) 1
+
+end TauCeti.NonabelianCechH1

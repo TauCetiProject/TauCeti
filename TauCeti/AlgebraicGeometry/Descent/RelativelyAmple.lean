@@ -46,14 +46,7 @@ theorem IsRelativelyAmple.isAmple_of_isPullback_of_surjective_of_flat [IsAffine 
     (H : IsPullback g f' f p) : a.IsAmple := by
   have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
   -- A finite affine refinement of the cover reduces to faithfully flat ring descent.
-  have : IsZariskiLocalAtSource (@Etale.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  obtain ⟨T, q, hsurj, hetale, haffine⟩ := S'.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
-  have : Surjective q := hsurj
-  have : Etale q := hetale
-  have : IsAffine T := haffine
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
   let r := pullback.fst f' q
   let t := pullback.snd f' q
   have hT := (isRelativelyAmple_iff_isAmple _ _).mp
@@ -84,10 +77,8 @@ theorem IsRelativelyAmple.of_isPullback_of_surjective_of_flat
     have : IsAffine U := hU
     have : Surjective (p ∣_ U) := MorphismProperty.of_isPullback
       (isPullback_morphismRestrict p U).flip inferInstance
-    have hle : f' ⁻¹ᵁ (p ⁻¹ᵁ U) ≤ g ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-      rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, H.w]
-    have H' := Scheme.Hom.isPullback_resLE H le_rfl le_rfl (inf_eq_right.mpr hle).symm
-    simp only [Scheme.Hom.resLE_eq_morphismRestrict] at H'
+    have H' := H.restrictTarget (le_refl (p ⁻¹ᵁ U))
+    rw [Scheme.Hom.resLE_eq_morphismRestrict] at H'
     have h' := h.morphismRestrict (p ⁻¹ᵁ U)
     apply IsRelativelyAmple.isAmple_of_isPullback_of_surjective_of_flat (H := H')
     simpa only [pullback_comp, Scheme.Hom.resLE_comp_ι] using h'

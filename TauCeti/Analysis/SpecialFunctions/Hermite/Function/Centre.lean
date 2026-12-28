@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 public import Mathlib.Analysis.Real.Pi.Wallis
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.ODE.PerturbedOscillator
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 import TauCeti.Order.Filter.AtTopBot.Parity
 
 /-!
@@ -23,14 +21,9 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   `√(2(n + 1)) ψ_{n+1}(0) = -√(2n) ψ_{n-1}(0)`. Comparing with Wallis' product gives the exact
   identity `π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ = Real.Wallis.W k` is the `k`th partial Wallis
   product; since `Wₖ → π / 2`, `√(2(n+1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`.
-* **Comparison with trigonometric functions.** Rescaled by `s ≠ 0`, `t ↦ ψₖ(t / s)` solves
-  `u'' = -(1 + ε) u` with `ε(t) = (2k + 1) / s² - 1 - t² / s⁴`
-  (`TauCeti.hasDerivAt_deriv_hermiteFunction_div`). The comparison with the harmonic
-  oscillator (`TauCeti.abs_sub_cos_sin_le_of_hasDerivAt`) bounds the distance of `ψₖ(t / s)` from
-  `ψₖ(0) cos t + (√(2k) / s) ψ_{k-1}(0) sin t`, and of its derivative from the derivative of that
-  function, uniformly for `|t| ≤ T`. For `s² = 2n` and `k = n` or `k = n - 1` the coefficient `ε`
-  is `O(1/n)` on `[-T, T]`: this is the bulk (Plancherel–Rotach) asymptotics at the centre, the
-  input of the sine-kernel limit of the GUE.
+
+These values fix the amplitude of the Hermite functions throughout the bulk
+(`TauCeti.tendsto_hermiteAmplitude`), the input of the sine-kernel limit of the GUE.
 
 ## Main results
 
@@ -38,8 +31,6 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   `TauCeti.sqrt_mul_hermiteFunction_succ_apply_zero`: values at the origin.
 * `TauCeti.pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
 * `TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`: the normalization limit.
-* `TauCeti.abs_hermiteFunction_div_sub_le`, `TauCeti.abs_deriv_hermiteFunction_div_sub_le`:
-  the comparison bounds near the centre.
 
 ## References
 
@@ -50,7 +41,7 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
 
 public section
 
-open Real Filter Topology Set
+open Real Filter Topology
 
 namespace TauCeti
 
@@ -163,51 +154,5 @@ theorem tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq :
     |>.congr fun n ↦ ?_
   simp only [Function.comp_apply]
   rw [sqrt_mul' _ (by positivity), sqrt_sq (by positivity), Nat.cast_add_one]
-
-/-! ### Comparison with trigonometric functions near the centre -/
-
-variable {k : ℕ} {s T t : ℝ}
-
-/-- The coefficient `ε` of the rescaled Hermite equation is at most
-`|(2k + 1) / s² - 1| + T² / s⁴` on `[-T, T]`. -/
-private theorem abs_coeff_le (ht : t ∈ Icc (-T) T) :
-    |(2 * k + 1) / s ^ 2 - 1 - t ^ 2 / s ^ 4| ≤ |(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4 := by
-  have ht2 : t ^ 2 ≤ T ^ 2 := sq_le_sq' ht.1 ht.2
-  calc |(2 * k + 1) / s ^ 2 - 1 - t ^ 2 / s ^ 4| ≤ |(2 * k + 1) / s ^ 2 - 1| + |t ^ 2 / s ^ 4| :=
-        abs_sub _ _
-    _ ≤ |(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4 := by
-        rw [abs_of_nonneg (a := t ^ 2 / s ^ 4) (by positivity)]
-        gcongr
-
-/-- **Hermite functions near the centre.** For `|t| ≤ T`, the rescaled Hermite
-function `ψₖ(t / s)` differs from `ψₖ(0) cos t + (√(2k) / s) ψ_{k-1}(0) sin t` by at most
-`δ (|ψₖ(0)| + |√(2k) / s · ψ_{k-1}(0)|) exp ((1 + δ) |t|)`, where
-`δ = |(2k + 1) / s² - 1| + T² / s⁴`. -/
-theorem abs_hermiteFunction_div_sub_le (ht : t ∈ Icc (-T) T) :
-    |hermiteFunction k (t / s) - (hermiteFunction k 0 * cos t +
-        √(2 * k) * hermiteFunction (k - 1) 0 / s * sin t)| ≤
-      (|(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4) *
-        (|hermiteFunction k 0| + |√(2 * k) * hermiteFunction (k - 1) 0 / s|) *
-          exp ((1 + (|(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4)) * |t|) := by
-  have h := abs_sub_cos_sin_le_of_hasDerivAt
-    (fun t _ ↦ hasDerivAt_hermiteFunction_div k s t)
-    (fun t _ ↦ hasDerivAt_deriv_hermiteFunction_div k s t) (fun _ ht ↦ abs_coeff_le ht) ht
-  simpa only [zero_div, deriv_hermiteFunction_apply_zero] using h
-
-/-- **Derivatives of Hermite functions near the centre.** For `|t| ≤ T`, the
-derivative `ψₖ'(t / s) / s` of `t ↦ ψₖ(t / s)` differs from
-`(√(2k) / s) ψ_{k-1}(0) cos t - ψₖ(0) sin t` by at most
-`δ (|ψₖ(0)| + |√(2k) / s · ψ_{k-1}(0)|) exp ((1 + δ) |t|)`, where
-`δ = |(2k + 1) / s² - 1| + T² / s⁴`. -/
-theorem abs_deriv_hermiteFunction_div_sub_le (ht : t ∈ Icc (-T) T) :
-    |deriv (hermiteFunction k) (t / s) / s - (√(2 * k) * hermiteFunction (k - 1) 0 / s * cos t -
-        hermiteFunction k 0 * sin t)| ≤
-      (|(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4) *
-        (|hermiteFunction k 0| + |√(2 * k) * hermiteFunction (k - 1) 0 / s|) *
-          exp ((1 + (|(2 * k + 1) / s ^ 2 - 1| + T ^ 2 / s ^ 4)) * |t|) := by
-  have h := abs_deriv_sub_cos_sin_le_of_hasDerivAt
-    (fun t _ ↦ hasDerivAt_hermiteFunction_div k s t)
-    (fun t _ ↦ hasDerivAt_deriv_hermiteFunction_div k s t) (fun _ ht ↦ abs_coeff_le ht) ht
-  simpa only [zero_div, deriv_hermiteFunction_apply_zero] using h
 
 end TauCeti
