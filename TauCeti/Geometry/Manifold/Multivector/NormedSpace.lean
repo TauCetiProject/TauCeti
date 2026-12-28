@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Multivector.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
@@ -50,6 +49,7 @@ def ofContDiff (P : V → (V →L[ℝ] ℝ) [⋀^Fin k]→L[ℝ] ℝ) (hP : Cont
     exact congrArg (P z) (funext fun i ↦ h (α i))
 
 /-- The value of `ofContDiff P` at `z` is `P z`, the tangent space at `z` being `V`. -/
+@[simp]
 theorem ofContDiff_apply (P : V → (V →L[ℝ] ℝ) [⋀^Fin k]→L[ℝ] ℝ) (hP : ContDiff ℝ ∞ P) (z : V)
     (α : Fin k → V →L[ℝ] ℝ) : ofContDiff P hP z α = P z α :=
   (rfl)

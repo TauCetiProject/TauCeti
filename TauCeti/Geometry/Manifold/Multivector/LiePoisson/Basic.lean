@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import TauCeti.Geometry.Manifold.Multivector.Poisson.Map
 public import TauCeti.Geometry.Manifold.Multivector.Schouten
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Multivector.NormedSpace
-import TauCeti.Geometry.Manifold.Multivector.Poisson
+import TauCeti.Geometry.Manifold.Multivector.Poisson.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -33,25 +34,27 @@ the coadjoint module `TauCeti.Lie.CoadjointModule`; or as `ℝⁿ`, by a basis o
 A covector of `V` is an element of `𝔤` (`TauCeti.LiePoisson.covectorEquiv`). For the derivative of a
 function `f` at `v` this is the functional derivative `δf/δv`, and the bracket is
 `{f, g}(v) = e v ⁅δf/δv, δg/δv⁆` (`TauCeti.MultivectorField.liePoisson_poissonBracket_apply`).
+Covectors and linear functions only use the duality of `V` with a vector space, so they are defined
+for a linear equivalence `V ≃ W*` with any real vector space `W`.
 
 ## Main definitions
 
-* `TauCeti.LiePoisson.covectorEquiv`: the covectors of `V ≃ 𝔤*` are the elements of `𝔤`.
-* `TauCeti.LiePoisson.coordinate`: the linear function `ℓ_ξ` on `V ≃ 𝔤*` of an element `ξ` of `𝔤`.
+* `TauCeti.LiePoisson.covectorEquiv`: the covectors of `V ≃ W*` are the elements of `W`.
+* `TauCeti.LiePoisson.coordinate`: the linear function `ℓ_ξ` on `V ≃ W*` of an element `ξ` of `W`.
 * `TauCeti.MultivectorField.liePoisson`: the positive Lie–Poisson bivector field.
 
 ## Main results
 
 * `TauCeti.MultivectorField.liePoisson_poissonBracket_coordinate`: `{ℓ_ξ, ℓ_η} = ℓ_⁅ξ, η⁆`, and
   `TauCeti.MultivectorField.eq_liePoisson_iff`: these brackets determine the bivector field.
-* `TauCeti.MultivectorField.isPoisson_liePoisson`: the Lie–Poisson bivector field is Poisson, and
-  so is its negative (`TauCeti.MultivectorField.isPoisson_neg_liePoisson`).
+* `TauCeti.MultivectorField.isPoisson_liePoisson`: the Lie–Poisson bivector field is Poisson. So is
+  the negative Lie–Poisson structure `-liePoisson e`, by `TauCeti.MultivectorField.IsPoisson.neg`.
 * `TauCeti.MultivectorField.apply_sharp_liePoisson_coordinate`: `π♯dℓ_ξ` at `v` is the functional
   `η ↦ e v ⁅ξ, η⁆`, the Kirillov form of `e v` applied to `ξ`.
-* `TauCeti.MultivectorField.liePoisson_poissonBracket_comp`: the dual of a Lie algebra homomorphism
-  preserves Lie–Poisson brackets.
-* `TauCeti.MultivectorField.liePoisson_poissonBracket_comp_neg`: the negation `v ↦ -v` carries the
-  positive Lie–Poisson structure to the negative one, `-liePoisson e`.
+* `TauCeti.MultivectorField.isPoissonMap_liePoisson`: the dual of a Lie algebra homomorphism is a
+  Poisson map of Lie–Poisson structures.
+* `TauCeti.MultivectorField.isPoissonMap_neg_liePoisson`: the negation `v ↦ -v` is a Poisson map
+  from the positive Lie–Poisson structure to the negative one, `-liePoisson e`.
 
 ## References
 
@@ -60,6 +63,15 @@ function `f` at `v` this is the functional derivative `δf/δv`, and the bracket
 * J. E. Marsden, T. S. Ratiu, *Introduction to Mechanics and Symmetry*, 2nd ed., Texts in Applied
   Mathematics 17, Springer, 1999, Section 10.1 (the Lie–Poisson bracket and functional
   derivatives).
+
+Two other files of this library treat the same bracket, and this file follows them:
+
+* `TauCeti.RingTheory.Poisson.LiePoisson` constructs it on polynomial functions, over any
+  commutative ring and with a 2-cocycle. The name `liePoisson` and the characterisation
+  `eq_liePoisson_iff` by the brackets of linear functions follow that file.
+* `TauCeti.Geometry.Symplectic.Coadjoint.LiePoisson` compares it pointwise with the symplectic form
+  of a coadjoint orbit. The positive sign convention `{ℓ_ξ, ℓ_η} = ℓ_⁅ξ, η⁆` and the description of
+  the sharp map by the Kirillov form `Module.Dual.kirillovForm` follow that file.
 -/
 
 public section
@@ -71,58 +83,86 @@ open scoped ContDiff
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (e : V ≃ₗ[ℝ] Dual ℝ 𝔤)
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 namespace LiePoisson
 
-section Covector
+variable {W : Type*} [AddCommGroup W] [Module ℝ W] (e : V ≃ₗ[ℝ] Dual ℝ W)
 
-variable [FiniteDimensional ℝ V]
+/-- The covectors of `V ≃ W*` are the elements of `W`: the covector `α` corresponds to the element
+`X` with `α v = e v X` for all `v`. For `α` the derivative of a function `f` at `v`, `X` is the
+functional derivative `δf/δv` of `f` there. -/
+def covectorEquiv : (V →L[ℝ] ℝ) ≃ₗ[ℝ] W :=
+  have : Module.Finite ℝ (Dual ℝ W) := .equiv e
+  have : Module.Finite ℝ W := (finite_dual_iff ℝ).1 this
+  LinearMap.toContinuousLinearMap.symm ≪≫ₗ e.flip.symm
 
-/-- The covectors of `V ≃ 𝔤*` are the elements of the Lie algebra `𝔤`: the covector `α` corresponds
-to the element `X` with `α v = e v X` for all `v`. For `α` the derivative of a function `f` at a
-point, `X` is the functional derivative `δf/δν` of `f` there. -/
-def covectorEquiv : (V →L[ℝ] ℝ) ≃ₗ[ℝ] 𝔤 :=
-  have : Module.Finite ℝ (Dual ℝ 𝔤) := .equiv e
-  have : Module.Finite ℝ 𝔤 := (finite_dual_iff ℝ).1 this
-  LinearMap.toContinuousLinearMap.symm ≪≫ₗ e.symm.dualMap ≪≫ₗ (evalEquiv ℝ 𝔤).symm
-
-/-- The element of `𝔤` of a covector `α` pairs with `v` to `α v`. -/
+/-- The element of `W` of a covector `α` pairs with `v` to `α v`. -/
 @[simp]
 theorem apply_covectorEquiv (v : V) (α : V →L[ℝ] ℝ) : e v (covectorEquiv e α) = α v := by
-  simp [covectorEquiv]
+  have : Module.Finite ℝ (Dual ℝ W) := .equiv e
+  have : Module.Finite ℝ W := (finite_dual_iff ℝ).1 this
+  rw [covectorEquiv, ← LinearEquiv.flip_apply]
+  simp
 
-/-- The covector of `ξ ∈ 𝔤` is the linear function `v ↦ e v ξ`. -/
+/-- The covector of `ξ ∈ W` is the linear function `v ↦ e v ξ`. -/
 @[simp]
-theorem covectorEquiv_symm_apply (ξ : 𝔤) (v : V) : (covectorEquiv e).symm ξ v = e v ξ := by
+theorem covectorEquiv_symm_apply (ξ : W) (v : V) : (covectorEquiv e).symm ξ v = e v ξ := by
   rw [← apply_covectorEquiv e, LinearEquiv.apply_symm_apply]
 
-/-- The linear function `ℓ_ξ(v) = e v ξ` on `V ≃ 𝔤*` of an element `ξ` of the Lie algebra. -/
-def coordinate : 𝔤 →ₗ[ℝ] C^∞⟮𝓘(ℝ, V), V; ℝ⟯ where
+/-- If `A : V' → V` is the dual `W'* → W*` of a linear map `φ : W → W'`, then precomposing covectors
+with `A` applies `φ` to the elements of `W`. -/
+theorem covectorEquiv_comp {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] {W' : Type*} [AddCommGroup W'] [Module ℝ W']
+    (e' : V' ≃ₗ[ℝ] Dual ℝ W') (φ : W →ₗ[ℝ] W') (A : V' →L[ℝ] V)
+    (hA : ∀ v ξ, e (A v) ξ = e' v (φ ξ)) (α : V →L[ℝ] ℝ) :
+    covectorEquiv e' (α ∘L A) = φ (covectorEquiv e α) := by
+  rw [← LinearEquiv.eq_symm_apply]
+  ext v
+  simp [← hA]
+
+/-- The identification of the tangent space of `V` at `v` with `V` does not change the element of `W`
+of a covector. -/
+@[simp]
+theorem covectorEquiv_comp_fromTangentSpace (v : V) (α : V →L[ℝ] ℝ) :
+    covectorEquiv e (α ∘L (NormedSpace.fromTangentSpace (𝕜 := ℝ) v :
+      TangentSpace 𝓘(ℝ, V) v →L[ℝ] V) :) = covectorEquiv e α :=
+  congrArg (covectorEquiv e) <| ContinuousLinearMap.ext fun w ↦
+    congrArg α (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) v w)
+
+/-- The linear function `ℓ_ξ(v) = e v ξ` on `V ≃ W*` of an element `ξ` of `W`. -/
+def coordinate : W →ₗ[ℝ] C^∞⟮𝓘(ℝ, V), V; ℝ⟯ where
   toFun ξ := .ofContDiff ((covectorEquiv e).symm ξ) ((covectorEquiv e).symm ξ).contDiff
   map_add' ξ η := by ext v; simp
   map_smul' c ξ := by ext v; simp
 
+/-- The function `ℓ_ξ` is the covector of `ξ`. -/
+theorem coe_coordinate (ξ : W) : ⇑(coordinate e ξ) = (covectorEquiv e).symm ξ :=
+  ContMDiffMap.coe_ofContDiff _ _
+
 /-- The function `ℓ_ξ` takes the value `e v ξ` at `v`. -/
 @[simp]
-theorem coordinate_apply (ξ : 𝔤) (v : V) : coordinate e ξ v = e v ξ := by
-  simp [coordinate]
+theorem coordinate_apply (ξ : W) (v : V) : coordinate e ξ v = e v ξ := by
+  rw [coe_coordinate, covectorEquiv_symm_apply]
 
-/-- Every linear function on `V ≃ 𝔤*` is the function `ℓ_ξ` of an element `ξ` of `𝔤`. -/
+/-- Every linear function on `V ≃ W*` is the function `ℓ_ξ` of an element `ξ` of `W`. -/
 theorem ofContDiff_eq_coordinate (α : V →L[ℝ] ℝ) :
     .ofContDiff α α.contDiff = coordinate e (covectorEquiv e α) := by
   ext v
   simp
 
-/-- The functional derivative of the linear function `ℓ_ξ` is `ξ`. -/
+/-- The derivative of the linear function `ℓ_ξ` is the covector of `ξ`: its functional derivative
+is `ξ`. -/
 @[simp]
-theorem covectorEquiv_fderiv_coordinate (ξ : 𝔤) (v : V) :
-    covectorEquiv e (fderiv ℝ (coordinate e ξ) v) = ξ := by
-  rw [coordinate, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffMap.coe_ofContDiff,
-    ContinuousLinearMap.fderiv, LinearEquiv.apply_symm_apply]
+theorem fderiv_coordinate (ξ : W) (v : V) :
+    fderiv ℝ (coordinate e ξ) v = (covectorEquiv e).symm ξ := by
+  rw [coe_coordinate, ContinuousLinearMap.fderiv]
 
-end Covector
+/-- The differential of the linear function `ℓ_ξ`, on the manifold `V`, is the covector of `ξ`. -/
+theorem mvfderiv_coordinate (ξ : W) (v : V) :
+    mvfderiv 𝓘(ℝ, V) (coordinate e ξ) v = (covectorEquiv e).symm ξ :=
+  ContinuousLinearMap.ext fun w ↦
+    (mvfderiv_eq_fderiv_apply _ v w).trans (DFunLike.congr_fun (fderiv_coordinate e ξ v) w)
 
 end LiePoisson
 
@@ -130,7 +170,7 @@ namespace MultivectorField
 
 open LiePoisson
 
-variable [FiniteDimensional ℝ V]
+variable {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (e : V ≃ₗ[ℝ] Dual ℝ 𝔤)
 
 /-- The value of the Lie–Poisson structure at `v`: the Kirillov form of `e v`, on covectors read as
 elements of `𝔤`. -/
@@ -155,11 +195,12 @@ def liePoisson : MultivectorField 𝓘(ℝ, V) V 2 :=
       simp only [liePoissonAux_apply, ← covectorEquiv_symm_apply]
       exact ((covectorEquiv e).symm _).contDiff.contMDiff.contMDiffAt
 
-/-- The Lie–Poisson structure at `v` takes the covectors `α`, `β` to `e v ⁅α, β⁆`, where they are
-read as elements of `𝔤`. -/
-theorem liePoisson_apply (v : V) (α β : V →L[ℝ] ℝ) :
-    liePoisson e v ![α, β] = e v ⁅covectorEquiv e α, covectorEquiv e β⁆ :=
-  (ofContDiff_apply _ _ v ![α, β]).trans (liePoissonAux_apply e v ![α, β])
+/-- The Lie–Poisson structure at `v` takes the covectors `α 0` and `α 1` to `e v ⁅α 0, α 1⁆`, where
+they are read as elements of `𝔤`. -/
+@[simp]
+theorem liePoisson_apply (v : V) (α : Fin 2 → TangentSpace 𝓘(ℝ, V) v →L[ℝ] ℝ) :
+    liePoisson e v α = e v ⁅covectorEquiv e (α 0), covectorEquiv e (α 1)⁆ :=
+  (ofContDiff_apply _ _ v α).trans (liePoissonAux_apply e v α)
 
 /-- **The Lie–Poisson bracket.** At `v` the bracket of `f` and `g` is `e v ⁅δf/δv, δg/δv⁆`, where
 the functional derivatives `δf/δv` and `δg/δv` are the derivatives of `f` and `g` at `v`, read as
@@ -167,8 +208,7 @@ elements of `𝔤`. -/
 theorem liePoisson_poissonBracket_apply (f g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (v : V) :
     (liePoisson e).poissonBracket f g v =
       e v ⁅covectorEquiv e (fderiv ℝ f v), covectorEquiv e (fderiv ℝ g v)⁆ := by
-  rw [poissonBracket_apply, mvfderiv_eq_fderiv, mvfderiv_eq_fderiv]
-  exact liePoisson_apply e v _ _
+  simp
 
 /-- **The brackets of linear functions** for the positive Lie–Poisson structure:
 `{ℓ_ξ, ℓ_η} = ℓ_⁅ξ, η⁆`. -/
@@ -176,8 +216,7 @@ theorem liePoisson_poissonBracket_apply (f g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) 
 theorem liePoisson_poissonBracket_coordinate (ξ η : 𝔤) :
     (liePoisson e).poissonBracket (coordinate e ξ) (coordinate e η) = coordinate e ⁅ξ, η⁆ := by
   ext v
-  rw [liePoisson_poissonBracket_apply, covectorEquiv_fderiv_coordinate,
-    covectorEquiv_fderiv_coordinate, coordinate_apply]
+  simp
 
 /-- **The Lie–Poisson structure is Poisson**, by the Jacobi identity of the Lie algebra. -/
 theorem isPoisson_liePoisson : (liePoisson e).IsPoisson := by
@@ -185,21 +224,6 @@ theorem isPoisson_liePoisson : (liePoisson e).IsPoisson := by
   intro ℓ₁ ℓ₂ ℓ₃
   simp only [ofContDiff_eq_coordinate e, liePoisson_poissonBracket_coordinate, ← map_add,
     lie_jacobi, map_zero]
-
-/-- The negative Lie–Poisson structure `-liePoisson e`, whose bracket is `{ℓ_ξ, ℓ_η} = -ℓ_⁅ξ, η⁆`,
-is Poisson. -/
-theorem isPoisson_neg_liePoisson : (-liePoisson e).IsPoisson := by
-  rw [isPoisson_iff_schoutenBracket_self_eq_zero, neg_schoutenBracket, schoutenBracket_neg]
-  exact (neg_neg _).trans
-    ((isPoisson_iff_schoutenBracket_self_eq_zero _).1 (isPoisson_liePoisson e))
-
-/-- The differential of the linear function `ℓ_ξ` is the covector of `ξ`. -/
-private theorem mvfderiv_coordinate (ξ : 𝔤) (v : V) :
-    mvfderiv 𝓘(ℝ, V) (coordinate e ξ) v = (covectorEquiv e).symm ξ := by
-  have h : fderiv ℝ (coordinate e ξ) v = (covectorEquiv e).symm ξ := by
-    rw [LinearEquiv.eq_symm_apply, covectorEquiv_fderiv_coordinate]
-  exact ContinuousLinearMap.ext fun w ↦
-    (mvfderiv_eq_fderiv_apply _ v w).trans (DFunLike.congr_fun h w)
 
 /-- **The Lie–Poisson structure is determined by the brackets of linear functions**: it is the only
 bivector field on `V ≃ 𝔤*` with `{ℓ_ξ, ℓ_η} = ℓ_⁅ξ, η⁆`. -/
@@ -227,57 +251,39 @@ theorem apply_sharp_liePoisson_coordinate (ξ : 𝔤) (v : V) :
     mvfderiv_coordinate]
   exact (covectorEquiv_symm_apply e η _).symm
 
-section Naturality
-
-variable {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V'] [FiniteDimensional ℝ V']
-  {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra ℝ 𝔤'] (e' : V' ≃ₗ[ℝ] Dual ℝ 𝔤')
-
 /-- **The dual of a Lie algebra homomorphism is a Poisson map.** If the smooth map `F : V' → V` is
-the dual `𝔤'* → 𝔤*` of a Lie algebra homomorphism `φ : 𝔤 → 𝔤'`, then pulling functions back along
-`F` preserves the Lie–Poisson brackets. -/
-theorem liePoisson_poissonBracket_comp (φ : 𝔤 →ₗ⁅ℝ⁆ 𝔤')
-    (F : C^∞⟮𝓘(ℝ, V'), V'; 𝓘(ℝ, V), V⟯) (hF : ∀ v ξ, e (F v) ξ = e' v (φ ξ))
-    (f g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) :
-    (liePoisson e').poissonBracket (f.comp F) (g.comp F) =
-      ((liePoisson e).poissonBracket f g).comp F := by
+the dual `𝔤'* → 𝔤*` of a Lie algebra homomorphism `φ : 𝔤 → 𝔤'`, then `F` is a Poisson map for the
+positive Lie–Poisson structures. -/
+theorem isPoissonMap_liePoisson {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] {𝔤' : Type*} [LieRing 𝔤'] [LieAlgebra ℝ 𝔤']
+    (e' : V' ≃ₗ[ℝ] Dual ℝ 𝔤') (φ : 𝔤 →ₗ⁅ℝ⁆ 𝔤') (F : C^∞⟮𝓘(ℝ, V'), V'; 𝓘(ℝ, V), V⟯)
+    (hF : ∀ v ξ, e (F v) ξ = e' v (φ ξ)) :
+    IsPoissonMap F (liePoisson e') (liePoisson e) := by
   -- `F` is the linear map dual to `φ`.
   let A : V' →L[ℝ] V := LinearMap.toContinuousLinearMap
     (e.symm.toLinearMap ∘ₗ (φ : 𝔤 →ₗ[ℝ] 𝔤').dualMap ∘ₗ e'.toLinearMap)
-  have hA : ⇑F = A := funext fun v ↦ e.injective <| by ext ξ; simp [A, hF]
-  have key (u : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (v : V') :
-      covectorEquiv e' (fderiv ℝ (u.comp F) v) = φ (covectorEquiv e (fderiv ℝ u (F v))) := by
-    refine (covectorEquiv e').symm.injective ?_
-    ext w
-    rw [LinearEquiv.symm_apply_apply, covectorEquiv_symm_apply, ← hF, apply_covectorEquiv,
-      ContMDiffMap.coe_comp, hA,
-      fderiv_comp v (u.contMDiff.contDiff.differentiable (by simp) _) A.differentiableAt,
-      A.fderiv, ContinuousLinearMap.comp_apply]
-  ext v
-  rw [ContMDiffMap.comp_apply, liePoisson_poissonBracket_apply, liePoisson_poissonBracket_apply,
-    key, key, ← LieHom.map_lie, hF]
-
-end Naturality
+  have hA (v : V') (ξ : 𝔤) : e (A v) ξ = e' v (φ ξ) := by simp [A]
+  have hFA : ⇑F = A := funext fun v ↦ e.injective <| by ext ξ; rw [hF, hA]
+  refine (isRelated_iff_of_coe_eq hFA).2 fun v α ↦ ?_
+  have h (β : TangentSpace 𝓘(ℝ, V) (A v) →L[ℝ] ℝ) :
+      covectorEquiv e' (β ∘L mfderiv 𝓘(ℝ, V') 𝓘(ℝ, V) A v :) = φ (covectorEquiv e β) := by
+    rw [ContinuousLinearMap.mfderiv_eq]
+    exact covectorEquiv_comp e e' φ A hA β
+  simp only [liePoisson_apply, h, hA, LieHom.map_lie]
 
 /-- **Negation is a Poisson isomorphism from the positive to the negative Lie–Poisson structure**:
-pulling functions back along the diffeomorphism `v ↦ -v` takes the bracket of `-liePoisson e` to the
-bracket of `liePoisson e`. -/
-theorem liePoisson_poissonBracket_comp_neg (f g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) :
-    (liePoisson e).poissonBracket
-        (f.comp (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V).toDiffeomorph.toContMDiffMap)
-        (g.comp (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V).toDiffeomorph.toContMDiffMap) =
-      ((-liePoisson e).poissonBracket f g).comp
-        (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V).toDiffeomorph.toContMDiffMap := by
-  set N : C^∞⟮𝓘(ℝ, V), V; 𝓘(ℝ, V), V⟯ :=
-    (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V).toDiffeomorph.toContMDiffMap
-  -- The underlying function of `N` is `v ↦ -v` by definition.
-  have hN (v : V) : N v = -v := rfl
-  have h (u : C^∞⟮𝓘(ℝ, V), V; ℝ⟯) (v : V) : fderiv ℝ (u.comp N) v = -fderiv ℝ u (-v) := by
-    rw [← fderiv_comp_neg, show ⇑(u.comp N) = fun w ↦ u (-w) from
-      funext fun w ↦ by rw [ContMDiffMap.comp_apply, hN]]
-  ext v
-  rw [ContMDiffMap.comp_apply, hN, neg_poissonBracket, ContMDiffMap.coe_neg, Pi.neg_apply,
-    liePoisson_poissonBracket_apply, liePoisson_poissonBracket_apply, h, h, map_neg, map_neg,
-    neg_lie, lie_neg, neg_neg, map_neg, LinearMap.neg_apply, neg_neg]
+the diffeomorphism `v ↦ -v` is a Poisson map from `liePoisson e` to `-liePoisson e`. -/
+theorem isPoissonMap_neg_liePoisson :
+    IsPoissonMap (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V).toDiffeomorph.toContMDiffMap
+      (liePoisson e) (-liePoisson e) := by
+  let A : V →L[ℝ] V := (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V)
+  have hA (v : V) : A v = -v := by simp [A]
+  refine (isRelated_iff_of_coe_eq (f := A) (by ext v; simp [A])).2 fun v α ↦ ?_
+  have h (β : TangentSpace 𝓘(ℝ, V) (A v) →L[ℝ] ℝ) :
+      covectorEquiv e (β ∘L mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) A v :) = -covectorEquiv e β := by
+    rw [ContinuousLinearMap.mfderiv_eq]
+    exact covectorEquiv_comp e e (-LinearMap.id) A (fun v ξ ↦ by simp [hA]) β
+  simp [h, hA]
 
 end MultivectorField
 
