@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 
 /-!
@@ -32,8 +31,8 @@ kernels, which are again finite projective over `R`. The resolutions can be infi
 representation has to be semisimple.
 
 For `H` the trivial group, `O(G/H)^∨` is the dual of the regular representation of a finite group
-scheme `G`. Left resolutions by finite direct sums of this dual are a case of the resolutions by
-duals of subcoalgebras in `TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual`.
+scheme `G`. Left resolutions by finite direct sums of this dual are constructed in
+`TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual`.
 
 ## Main definitions
 
@@ -49,8 +48,6 @@ duals of subcoalgebras in `TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolut
   to `H` which pass from `W` to `W ⊗ O(G/H)^∨`.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_of_corestrict`: left resolutions of representations
   of `G` whose terms satisfy a condition on their restriction to `H`.
-* `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dual_self`: left resolutions by sums of
-  the dual regular comodule.
 
 ## References
 
@@ -196,35 +193,6 @@ theorem inducedTrivialDualCounitBialgHomIso_hom_apply
     (φ : Module.Dual R (inducedTrivial (Bialgebra.counitBialgHom R C))) :
     (inducedTrivialDualCounitBialgHomIso R C).hom φ = φ ∘ₗ (selfToInducedTrivial R C).toLinearMap :=
   (rfl)
-
-omit [Module.Flat R C] in
-/-- **Left resolutions by the regular representation.** Let `C` be a commutative Hopf algebra which
-is finite projective over `R`, for example the functions on a finite group `Q`. Then each finite
-projective comodule `V` over `C` has a left resolution whose terms are finite direct sums of copies
-of the dual of the regular comodule. If `C` is the ring of functions on `Q`, this is the regular
-representation `R[Q]`. The order of `Q` need not be invertible in `R`, and the resolution may be
-infinite. -/
-theorem exists_isLeftResolution_biproduct_dual_self (V : FGComoduleCat.{u, u, u} R C)
-    (hV : isProjective R C V) :
-    ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} R C) ℕ) (ε : K.X 0 ⟶ V),
-      IsLeftResolution ε ∧ ∀ n, ∃ (ι : Type) (_ : Finite ι),
-        Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ of (R := R) (C := C) (Module.Dual R C)) := by
-  -- The dual regular comodule is the dual of `C`, regarded as a comodule along the identity of `C`.
-  -- By `CoalgHom.corestrictFreeOneIso` this is the free comodule of rank one over `Coop C`,
-  -- regarded as a comodule along the antipode.
-  let i := CoalgHom.id R C
-  have hi : Corestrict (M := C) i = instSelf R C :=
-    Comodule.ext ((corestrict_coact i).trans corestrictCoact_id)
-  -- By definition, `dual R C (of C)` is `of (Module.Dual R C)`.
-  let j : (corestrict i.antipodeComp).obj (freeOne R (Coop C)) ≅ dual R C (of C) :=
-    hi ▸ i.corestrictFreeOneIso
-  have hsurj : Function.Surjective i.antipodeComp.toLinearMap := fun c ↦
-    ⟨Coop.mk (HopfAlgebra.antipode R c), by simp [i]⟩
-  obtain ⟨K, ε, hε, hK⟩ := i.antipodeComp.exists_isLeftResolution_biproduct_corestrict_freeOne
-    (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
-      Function.injective_id) V hV fun v ↦ LinearMap.lTensor_surjective V hsurj _
-  exact ⟨K, ε, hε, fun n ↦ (hK n).imp fun _ ↦ Exists.imp fun _ ⟨e⟩ ↦
-    ⟨e ≪≫ biproduct.mapIso fun _ ↦ j⟩⟩
 
 end Regular
 

@@ -74,7 +74,7 @@ noncomputable def corestrictFreeOneIso (i : E →ₗc[R] H) :
       _ = i.antipodeComp (Coop.mk
             (Comodule.matrixCoefficient (C := E) (Comodule.freeCoopEquiv R E x) e)) := by
         rw [TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp]
-        exact Comodule.dualTensorHom_map_freeCoopEquiv_coact i.antipodeComp.toLinearMap x e
+        exact Comodule.dualTensorHom_map_freeCoopEquiv_coact_apply i.antipodeComp.toLinearMap x e
       _ = HopfAlgebra.antipode R
             (Comodule.matrixCoefficient (C := H) (Comodule.freeCoopEquiv R E x) e) := by
         rw [antipodeComp_apply, Coop.val_mk, ← i.matrixCoefficient_corestrict]

@@ -28,6 +28,8 @@ direct sums of the `(E j)^∨`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dualCorestrict`: the resolutions.
+* `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_dual_self`: if `H` is commutative, and
+  finite and projective over `R`, left resolutions by sums of the dual regular comodule.
 
 ## References
 
@@ -70,5 +72,35 @@ theorem exists_isLeftResolution_biproduct_dualCorestrict [Module.Flat R H] {J : 
   exact ⟨Σ _ : ι, J, inferInstance, fun x ↦ x.2, ⟨e ≪≫ biproduct.mapIso (fun _ ↦
     CoalgHom.corestrictFreeOneIso _ ≪≫ dualCorestrictPiIso i) ≪≫
       biproductBiproductIso _ fun _ j ↦ (i j).dualCorestrict⟩⟩
+
+attribute [local instance] Comodule.dual in
+/-- **Left resolutions by the regular representation.** Let `C` be a commutative Hopf algebra which
+is finite projective over `R`, for example the functions on a finite group `Q`. Then each finite
+projective comodule `V` over `C` has a left resolution whose terms are finite direct sums of copies
+of the dual of the regular comodule. If `C` is the ring of functions on `Q`, this is the regular
+representation `R[Q]`. The order of `Q` need not be invertible in `R`, and the resolution may be
+infinite. -/
+theorem exists_isLeftResolution_biproduct_dual_self {C : Type w} [CommRing C] [HopfAlgebra R C]
+    [Module.Finite R C] [Module.Projective R C] (V : FGComoduleCat.{u, w, max u w} R C)
+    (hV : isProjective R C V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, w, max u w} R C) ℕ) (ε : K.X 0 ⟶ V),
+      IsLeftResolution ε ∧ ∀ n, ∃ (ι : Type) (_ : Finite ι),
+        Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ of (R := R) (C := C) (Module.Dual R C)) := by
+  -- The dual regular comodule is the dual of `C`, regarded as a comodule along the identity of `C`.
+  -- By `CoalgHom.corestrictFreeOneIso` this is the free comodule of rank one over `Coop C`,
+  -- regarded as a comodule along the antipode.
+  let i := CoalgHom.id R C
+  have hi : Comodule.Corestrict (M := C) i = Comodule.instSelf R C :=
+    Comodule.ext ((Comodule.corestrict_coact i).trans Comodule.corestrictCoact_id)
+  -- By definition, `dual R C (of C)` is `of (Module.Dual R C)`.
+  let j : (corestrict i.antipodeComp).obj (freeOne R (Coop C)) ≅ dual R C (of C) :=
+    hi ▸ i.corestrictFreeOneIso
+  have hsurj : Function.Surjective i.antipodeComp.toLinearMap := fun c ↦
+    ⟨Coop.mk (HopfAlgebra.antipode R c), by simp [i]⟩
+  obtain ⟨K, ε, hε, hK⟩ := i.antipodeComp.exists_isLeftResolution_biproduct_corestrict_freeOne
+    (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
+      Function.injective_id) V hV fun v ↦ LinearMap.lTensor_surjective V hsurj _
+  exact ⟨K, ε, hε, fun n ↦ (hK n).imp fun _ ↦ Exists.imp fun _ ⟨e⟩ ↦
+    ⟨e ≪≫ biproduct.mapIso fun _ ↦ j⟩⟩
 
 end TauCeti.FGComoduleCat
