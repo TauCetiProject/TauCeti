@@ -37,6 +37,9 @@ applies induction either in `G ⧸ Q`, when `Q` is normal, or in the normalizer 
   subgroup of coprime order and index are conjugate.
 * `Subgroup.IsComplement'.exists_mem_conj_smul_eq_of_isSolvable_quotient`: complements of a normal
   subgroup of coprime order and index with solvable quotient are conjugate.
+* `Subgroup.IsLocalComplement.exists_mem_conj_smul_eq_of_coprime`: two local complements of a
+  normal subgroup `N` in the same subgroup, of order coprime to `|N|`, are conjugate if they or `N`
+  are solvable.
 
 ## References
 
@@ -243,5 +246,30 @@ theorem IsComplement'.exists_mem_conj_smul_eq_of_isSolvable_quotient [N.Normal]
       hH.symm.QuotientMulEquiv.surjective
   exists_mem_conj_smul_eq_of_finite hcop hH hK fun _ =>
     exists_conj_smul_eq_of_isSolvable_right_of_finite hcop hH hK
+
+/-- **Conjugacy of coprime local complements.** Two local complements `H` and `K` of a normal
+subgroup `N` in the same subgroup `L` are conjugate by an element of `N`, if the orders of `N` and
+`H` are coprime and `N` or `H` is solvable. The index of `N` in the whole group plays no role. -/
+theorem IsLocalComplement.exists_mem_conj_smul_eq_of_coprime [N.Normal] {L : Subgroup G}
+    (hcop : Nat.Coprime (Nat.card N) (Nat.card H))
+    (hsolv : Group.IsSolvable N ∨ Group.IsSolvable H) (hH : N.IsLocalComplement H L)
+    (hK : N.IsLocalComplement K L) : ∃ n ∈ N, MulAut.conj n • H = K := by
+  have hH' := hH.isComplement'_subgroupOf
+  have hK' := hK.isComplement'_subgroupOf
+  have hcop' : Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index := by
+    rwa [hH'.symm.index_eq_card, Nat.card_congr (subgroupOfEquivOfLe hH.left_le).toEquiv,
+      Nat.card_congr (subgroupOfEquivOfLe hH.right_le).toEquiv]
+  have hsolv' {M : Subgroup G} (hM : M ≤ L) (_ : Group.IsSolvable M) :
+      Group.IsSolvable (M.subgroupOf L) :=
+    Group.isSolvable_of_isSolvable_injective (f := (subgroupOfEquivOfLe hM).toMonoidHom)
+      (subgroupOfEquivOfLe hM).injective
+  obtain ⟨n, hn, hconj⟩ : ∃ n ∈ N.subgroupOf L, MulAut.conj n • H.subgroupOf L = K.subgroupOf L :=
+    exists_mem_conj_smul_eq_of_finite hcop' hH' hK' fun _ => by
+      rcases hsolv with h | h
+      · have := hsolv' hH.left_le h
+        exact exists_conj_smul_eq_of_isSolvable_of_finite hcop' hH' hK'
+      · have := hsolv' hH.right_le h
+        exact exists_conj_smul_eq_of_isSolvable_right_of_finite hcop' hH' hK'
+  exact ⟨n, hn, conj_smul_eq_of_conj_smul_subgroupOf_eq hH.right_le hK.right_le n hconj⟩
 
 end Subgroup
