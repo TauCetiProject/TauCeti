@@ -66,7 +66,7 @@ private theorem exists_diffeotopy_mpullback_eq_of_stripDensity_pos
   have hF₀ (x : ℝ) : (F (x, 0)).2 = 0 := by simpa using snd_apply_mk_coe_of_lift hFS hFf h₀ x
   -- The lift has positive Jacobian determinant, so it commutes with the deck translation.
   obtain rfl : d = 1 := by
-    have hd0 : (0 : ℝ) < d := pos_of_apply_add_of_det_fderivWithin_pos hFd hFS hF₀
+    have hd0 : (0 : ℝ) < d := pos_of_apply_add_of_det_fderivWithin_pos hFS hF₀
       (fun p hp ↦ pos_of_mul_pos_right ((hdet p hp).symm ▸ hpos p hp) (hpos _ (hFS hp)).le)
       fun x ↦ hd _ (by simp)
     have : 0 < d := by exact_mod_cast hd0

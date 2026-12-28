@@ -70,7 +70,8 @@ theorem exists_isotopy_strip_det_fderiv_eq_one {k : ℝ → ℝ × ℝ → ℝ �
   obtain ⟨ψ, hψ, -, hψid, hψdeck, hψt⟩ := exists_det_fderiv_comp_eq_one_of_bijOn (r := ⊤) le_top
     (h := k) (by simpa [uncurry_def] using hk) (fun t p ↦ by simpa using (hS t).add_int p 1)
     (fun t _ ↦ (hS t).bijOn)
-    fun t _ p hp ↦ det_fderiv_pos_of_isStripDiffeomorph_of_eq_id (hk.of_le (by simp)) hS h0 t hp
+    fun t _ p hp ↦ (hS t).det_fderiv_pos
+      ((hk.comp ((contDiff_const (c := t)).prodMk contDiff_id)).of_le (by simp)) hp
   -- The correction is only controlled for `t ∈ [0, 1]`; reparametrize by `smoothTransition`.
   have hτ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
     ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
