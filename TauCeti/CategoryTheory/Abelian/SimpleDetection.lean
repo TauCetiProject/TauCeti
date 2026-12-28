@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Projective.Opposite
+import TauCeti.CategoryTheory.Simple.Opposite
 
 /-!
 # Detecting simple subquotients by covers and envelopes
@@ -40,12 +42,9 @@ from `P` to `M` gives a nonzero map from `M` to every injective object containin
 theorem IsEssentialEpi.exists_ne_zero_of_mono [Injective J] (hπ : IsEssentialEpi π)
     (u : S ⟶ J) [Mono u] (h : ∃ f : P ⟶ M, f ≠ 0) : ∃ g : M ⟶ J, g ≠ 0 := by
   obtain ⟨f, hf⟩ := h
-  have hn : factorThruImage f ≠ 0 := fun e ↦ hf (by rw [← image.fac f, e, zero_comp])
-  obtain ⟨b, -, hb⟩ := hπ.exists_comp_eq_of_epi _ hn
-  have := hb.epi
-  obtain ⟨g, hg⟩ := Injective.factors (b ≫ u) (image.ι f)
-  exact ⟨g, fun e ↦ Simple.not_isZero S
-    (IsZero.of_epi_eq_zero b (zero_of_comp_mono u (by rw [← hg, e, comp_zero])))⟩
+  obtain ⟨g, hg⟩ := (isEssentialMono_op_iff.mpr hπ).exists_ne_zero_of_epi u.op
+    (g := f.op) (fun e ↦ hf (Quiver.Hom.op_inj (e.trans (op_zero _ _).symm)))
+  exact ⟨g.unop, fun e ↦ hg (Quiver.Hom.unop_inj (e.trans (unop_zero _ _).symm))⟩
 
 /-- A projective cover and an injective envelope of the same simple detect the same
 objects by nonvanishing of Hom. -/

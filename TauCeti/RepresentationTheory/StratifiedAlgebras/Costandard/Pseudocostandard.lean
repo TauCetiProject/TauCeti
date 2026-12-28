@@ -15,6 +15,9 @@ The pseudocostandard excludes strictly higher labels. The costandard also exclud
 incomparable labels and therefore includes into the pseudocostandard.
 Where this inclusion is an isomorphism, any refinement preserving strict comparisons
 leaves the costandard unchanged inside its ambient module.
+
+The definitions dualize `pseudostandardQuotient` and `pseudostandardComparison`
+from `Standard.Pseudostandard`.
 -/
 
 public section
@@ -36,12 +39,8 @@ abbrev pseudocostandard : ModuleCat.{v} R :=
   @costandard R _ I (LE.ofLT I) E i
 
 /-- Inclusion of the pseudocostandard into the ambient module. -/
-def pseudocostandardι : pseudocostandard E i ⟶ E i :=
+abbrev pseudocostandardι : pseudocostandard E i ⟶ E i :=
   @costandardι R _ I (LE.ofLT I) E i
-
-instance : Mono (pseudocostandardι E i) := by
-  let := LE.ofLT I
-  exact inferInstanceAs (Mono (costandardι E i))
 
 /-- The underlying inclusion is the subtype map for the cotrace. -/
 @[simp↓]
@@ -59,18 +58,6 @@ theorem range_pseudocostandardι :
   ext x
   simp only [Module.mem_cotraceFamily_iff, Subtype.forall, not_not]
 
-/-- The inclusion kills every map to a strictly higher label. -/
-@[reassoc]
-theorem pseudocostandardι_comp_eq_zero {k : I} (hik : i < k) (f : E i ⟶ E k) :
-    pseudocostandardι E i ≫ f = 0 :=
-  @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i k (fun h ↦ LE.ofLT_le_iff.mp h hik) f
-
-/-- The pseudocostandard admits no nonzero map to an injective ambient module
-at a strictly higher label. -/
-theorem pseudocostandard_hom_eq_zero {j : I} (hij : i < j) [Injective (E j)]
-    (f : pseudocostandard E i ⟶ E j) : f = 0 :=
-  @costandard_hom_eq_zero R _ I (LE.ofLT I) E i j (fun h ↦ LE.ofLT_le_iff.mp h hij) _ f
-
 /-- Maps into the ambient module land in the pseudocostandard precisely when their
 composites into all strictly higher ambient modules vanish. -/
 theorem existsUnique_comp_pseudocostandardι_iff {M : ModuleCat.{v} R} (g : M ⟶ E i) :
@@ -78,32 +65,6 @@ theorem existsUnique_comp_pseudocostandardι_iff {M : ModuleCat.{v} R} (g : M �
       ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0 := by
   simpa only [pseudocostandardι, LE.ofLT_le_iff, not_not] using
     @existsUnique_comp_costandardι_iff R _ I (LE.ofLT I) E i M g
-
-/-- Factor a map that vanishes against all strictly higher labels. -/
-def pseudocostandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
-    (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) : M ⟶ pseudocostandard E i :=
-  @costandardLift R _ I (LE.ofLT I) E i M g fun j hj ↦
-    hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h))
-
-/-- On linear maps the lift restricts the codomain to the cotrace. -/
-@[simp↓]
-theorem pseudocostandardLift_hom {M : ModuleCat.{v} R} (g : M ⟶ E i)
-    (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) :
-    (pseudocostandardLift E i g hg).hom =
-      g.hom.codRestrict (Module.cotraceFamily R (fun j : {j // ¬¬ i < j} ↦ ↥(E j)) (E i))
-        (fun x ↦ ((Module.range_le_cotraceFamily_iff_comp_eq_zero
-          (fun j : {j // ¬¬ i < j} ↦ E j) (E i) M g).2 fun j ↦ hg j (not_not.mp j.property))
-            (LinearMap.mem_range_self g.hom x)) :=
-  @costandardLift_hom R _ I (LE.ofLT I) E i M g
-    (fun j hj ↦ hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h)))
-
-/-- Postcomposing the lift with the pseudocostandard inclusion recovers the original map. -/
-@[reassoc (attr := simp)]
-theorem pseudocostandardLift_ι {M : ModuleCat.{v} R} (g : M ⟶ E i)
-    (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) :
-    pseudocostandardLift E i g hg ≫ pseudocostandardι E i = g :=
-  @costandardLift_ι R _ I (LE.ofLT I) E i M g
-    (fun j hj ↦ hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h)))
 
 variable {E} {D : LabelledCovers.{u, v} R I}
 
@@ -163,29 +124,26 @@ theorem isIso_pseudocostandardComparison_iff :
     exact ⟨inv (pseudocostandardComparison E i), by
       rw [← pseudocostandardComparison_ι, IsIso.inv_hom_id_assoc]⟩
   · rintro ⟨g, hg⟩
-    refine ⟨g, ?_, ?_⟩
-    · rw [← cancel_mono (costandardι E i), Category.assoc, hg,
-        pseudocostandardComparison_ι, Category.id_comp]
-    · rw [← cancel_mono (pseudocostandardι E i), Category.assoc,
-        pseudocostandardComparison_ι, hg, Category.id_comp]
+    by_contra hn
+    exact (Subobject.mk_lt_mk_of_comm _ (pseudocostandardComparison_ι E i) hn).not_ge
+      (Subobject.mk_le_mk_of_comm g hg)
 
-/-- If the comparison at `i` is invertible, a refinement preserving strict comparisons
-identifies the costandards at `i` inside the same ambient module. -/
+/-- If the comparison at `i` is invertible, any relation whose lower set at `i` contains
+the original one and excludes all strictly higher labels gives the same costandard. -/
 theorem exists_costandard_iso_of_isIso_pseudocostandardComparison
-    [IsIso (pseudocostandardComparison E i)] (s : Preorder I)
-    (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) :
-    ∃ e : @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i,
-      e.hom ≫ @costandardι R _ I s.toLE E i = @costandardι R _ I r.toLE E i := by
-  let := r
+    [IsIso (pseudocostandardComparison E i)] (s : I → I → Prop)
+    (hle : ∀ j, j ≤ i → s j i) (hlt : ∀ j, i < j → ¬ s j i) :
+    ∃ e : costandard E i ≅ @costandard R _ I ⟨s⟩ E i,
+      e.hom ≫ @costandardι R _ I ⟨s⟩ E i = costandardι E i := by
   obtain ⟨a, ha, -⟩ :=
-    (@existsUnique_comp_costandardι_iff R _ I s.toLE E i _ (costandardι E i)).mpr
-      (fun j hj f ↦ costandardι_comp_eq_zero E i (fun h ↦ hj (hle j i h)) f)
+    (@existsUnique_comp_costandardι_iff R _ I ⟨s⟩ E i _ (costandardι E i)).mpr
+      (fun j hj f ↦ costandardι_comp_eq_zero E i (fun h ↦ hj (hle j h)) f)
   obtain ⟨b, hb, -⟩ :=
-    (existsUnique_comp_pseudocostandardι_iff E i (@costandardι R _ I s.toLE E i)).mpr
-      (fun j hij f ↦ @costandardι_comp_eq_zero R _ I s.toLE E i j
-        ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 f)
+    (existsUnique_comp_pseudocostandardι_iff E i (@costandardι R _ I ⟨s⟩ E i)).mpr
+      (fun j hij f ↦ @costandardι_comp_eq_zero R _ I ⟨s⟩ E i j
+        (hlt j hij) f)
   -- The refined costandard lies between the original costandard and its pseudocostandard.
-  have he : Subobject.mk (costandardι E i) = Subobject.mk (@costandardι R _ I s.toLE E i) := by
+  have he : Subobject.mk (costandardι E i) = Subobject.mk (@costandardι R _ I ⟨s⟩ E i) := by
     refine le_antisymm (Subobject.mk_le_mk_of_comm a ha) ?_
     rw [Subobject.mk_eq_mk_of_comm _ _ (asIso (pseudocostandardComparison E i))
       (pseudocostandardComparison_ι E i)]
