@@ -24,7 +24,9 @@ morphisms `M ⟶ x_* T` of sheaves of modules correspond to `R_x`-linear maps `M
   (`TauCeti.SheafOfModules.skyscraperHomEquiv_naturality_left`);
 * `TauCeti.SheafOfModules.skyscraperStalkEquiv`: the stalk of `x_* T` at `x` is `T`,
   computed on germs by `TauCeti.SheafOfModules.skyscraperStalkEquiv_germ`, with inverse computed by
-  `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`.
+  `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`;
+* `TauCeti.SheafOfModules.skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv`: the morphism
+  `M ⟶ x_* T` attached to `g : M_x → T` is `g` on stalks at `x`.
 -/
 
 public section
@@ -134,6 +136,19 @@ lemma skyscraperStalkEquiv_symm_apply (U : Opens X) (hx : x ∈ U) (t : T) :
     (skyscraperStalkEquiv R x T).symm t =
       TopCat.Presheaf.germ (skyscraper R x T).val.presheaf U x hx (fun _ ↦ t) :=
   PresheafOfModules.skyscraperStalkEquiv_symm_apply (S := R.obj) x T U hx t
+
+/-- On stalks at `x`, the morphism `M ⟶ x_* T` attached to `g : M_x → T` is `g`. -/
+lemma skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv
+    (g : ↑(TopCat.Presheaf.stalk M.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)] T)
+    (t : ↑(TopCat.Presheaf.stalk M.val.presheaf x)) :
+    skyscraperStalkEquiv R x T
+      (PresheafOfModules.stalkMapCommRing (S := R.obj) x (skyscraperHomEquiv x T M g).val t) =
+        g t := by
+  obtain ⟨U, hx, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf t
+  exact (congrArg (skyscraperStalkEquiv R x T)
+    (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x _ U hx m)).trans
+      ((skyscraperStalkEquiv_germ x T U hx _).trans
+        (skyscraperHomEquiv_apply_val_app_apply x T M g (op U) m ⟨hx⟩))
 
 end SheafOfModules
 
