@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
-public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Multilinear.Polynomial
 import Mathlib.LinearAlgebra.SpecialLinearGroup
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
@@ -28,8 +29,8 @@ insufficient). This file records that law in three vocabularies: for
 an `AlternatingMap` indexed by a basis' index type, for an alternating bilinear form on a rank-two
 module, and for the standard-basis determinant form under matrix multiplication. It also
 identifies evaluation of the row determinant form on a family of linear functionals with the
-determinant of their evaluation matrix. Ideal membership of these determinants extends from
-a set of rows to its linear span.
+determinant of their evaluation matrix. Membership of these determinants in a submodule extends
+from a set of rows to its linear span.
 
 Mathlib's `Module.Basis.det_comp` is the case `ω = b.det` of the first statement. The step taken
 here is that every top-degree alternating form is a multiple of `b.det`
@@ -37,10 +38,13 @@ here is that every top-degree alternating form is a multiple of `b.det`
 makes the converse available for a form supplied by something other than a basis, such as a
 pairing.
 
-The file also records one identity for the determinant of a matrix with one row replaced,
-alongside Mathlib's `Matrix.det_updateRow_add` and `Matrix.det_updateRow_smul`: Jacobi's formula
-in row form, that rescaling one row entry by entry along a fixed vector of factors and summing the
-results over the rows multiplies the determinant by the total of the factors.
+The file also records identities for the determinants of a matrix with one row replaced, alongside
+Mathlib's `Matrix.det_updateRow_add` and `Matrix.det_updateRow_smul`. Jacobi's formula in trace form
+says that replacing one row `M i` by `N *ᵥ M i` and summing the results over the rows multiplies the
+determinant by the trace of `N`. For diagonal `N` this is the row form: each row is rescaled entry
+by entry along a fixed vector of factors, and the determinant is multiplied by their total. If
+`e * e = 0`, then `det (P + e Q)` is `det P` plus `e` times the sum of the determinants of `P` with
+one row replaced by the row of `Q`.
 
 It also records facts used to compute ideals of maximal minors: the determinant in a product
 basis of a block-diagonal family, and of a family that becomes block diagonal after a permutation,
@@ -74,9 +78,11 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   linear functionals gives the determinant of their evaluation matrix.
 * `Matrix.detRowAlternating_compLinearMap_pi_apply`: the same evaluation in multilinear-map
   vocabulary after precomposition with the family of functionals.
-* `TauCeti.det_mem_of_mem_span`: ideal membership of evaluation determinants extends from
+* `TauCeti.det_mem_of_mem_span`: membership of evaluation determinants in a submodule extends from
   a set of rows to its linear span.
-* `Matrix.sum_det_updateRow_mul_row`: Jacobi's formula for a determinant, in row form.
+* `Matrix.det_add_smul_of_mul_self_eq_zero`: the determinant of `P + e Q` for `e * e = 0`.
+* `Matrix.sum_det_updateRow_mulVec`, `Matrix.sum_det_updateRow_mul_row`: Jacobi's formula for a
+  determinant, in trace form and in row form.
 * `Matrix.det_mul_column_intCast`: scaling every row `i` of an integer matrix by `d i`
   multiplies the determinant by `∏ i, d i`, over any commutative ring.
 * `LinearMap.det_one_add_comp_comm`, `LinearMap.det_one_sub_comp_comm`: the Weinstein–Aronszajn
@@ -631,21 +637,25 @@ end Matrix
 
 namespace TauCeti
 
-/-- If an ideal contains all evaluation determinants whose rows lie in a set, it also contains
-those whose rows lie in the linear span of that set. The row and functional families may be
-indexed by any finite type. -/
-theorem det_mem_of_mem_span {ι R F : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-    [AddCommGroup F] [Module R F] {s : Set F} {I : Ideal R} (f : ι → Dual R F) {v : ι → F}
-    (hv : ∀ i, v i ∈ Submodule.span R s)
-    (h : ∀ w : ι → F, (∀ i, w i ∈ s) → (Matrix.of fun i j ↦ f j (w i)).det ∈ I) :
-    (Matrix.of fun i j ↦ f j (v i)).det ∈ I := by
-  rw [← Matrix.detRowAlternating_compLinearMap_pi_apply]
-  refine Submodule.span_le.2 ?_ <|
-    MultilinearMap.map_mem_span_image_pi
-      (Matrix.detRowAlternating.compLinearMap (LinearMap.pi f)).toMultilinearMap (fun _ ↦ s) hv
+/-- If a submodule contains all evaluation determinants whose rows lie in a set, it also contains
+those whose rows lie in the linear span of that set. Here the span and the submodule are taken over
+a semiring `S` which may be smaller than the ring `R` of the determinants; for `S = R` the submodule
+is an ideal. The row and functional families may be indexed by any finite type. -/
+theorem det_mem_of_mem_span {ι S R F : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring S]
+    [CommRing R] [Algebra S R] [AddCommMonoid F] [Module S F] {s : Set F} {P : Submodule S R}
+    (f : ι → F →ₗ[S] R) {v : ι → F} (hv : ∀ i, v i ∈ Submodule.span S s)
+    (h : ∀ w : ι → F, (∀ i, w i ∈ s) → (Matrix.of fun i j ↦ f j (w i)).det ∈ P) :
+    (Matrix.of fun i j ↦ f j (v i)).det ∈ P := by
+  let φ := (Matrix.detRowAlternating (R := R) (n := ι).toMultilinearMap.restrictScalars S)
+    |>.compLinearMap fun _ ↦ LinearMap.pi f
+  have hφ (w : ι → F) : φ w = (Matrix.of fun i j ↦ f j (w i)).det := by
+    rw [MultilinearMap.compLinearMap_apply, MultilinearMap.coe_restrictScalars,
+      AlternatingMap.coe_multilinearMap, Matrix.detRowAlternating_apply]
+    congr 1
+  rw [← hφ]
+  refine Submodule.span_le.2 ?_ (φ.map_mem_span_image_pi (fun _ ↦ s) hv)
   rintro _ ⟨w, hw, rfl⟩
-  rw [Matrix.detRowAlternating_compLinearMap_pi_apply]
-  exact h w fun i ↦ hw i trivial
+  exact (hφ w).symm ▸ h w fun i ↦ hw i trivial
 
 end TauCeti
 
@@ -661,29 +671,38 @@ theorem detRowAlternating_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [C
   simpa only [Pi.basisFun_det, Function.comp_def, mulVecLin_apply, Matrix.det_mulVecLin] using
     (Pi.basisFun R ι).det_comp M.mulVecLin v
 
+/-- **Jacobi's formula for a determinant, in trace form.** Replace one row `M i` of `M` by
+`N *ᵥ M i`, and sum the resulting determinants over the rows: the answer is the determinant of `M`
+multiplied by the trace of `N`. -/
+theorem sum_det_updateRow_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (M N : Matrix ι ι R) : ∑ i, (M.updateRow i (N *ᵥ M i)).det = N.trace * M.det := by
+  have h (i : ι) : N *ᵥ M i = (M * Nᵀ) i := by
+    ext1 j
+    simp [mulVec, dotProduct, Matrix.mul_apply, mul_comm]
+  simp only [h, sum_det_updateRow_eq_trace_adjugate_mul, ← Matrix.mul_assoc, adjugate_mul,
+    smul_mul, Matrix.one_mul, trace_smul, trace_transpose, smul_eq_mul, mul_comm]
+
 /-- **Jacobi's formula for a determinant, in row form.**  Rescale one row of a matrix entry by
 entry along a fixed vector of factors, and sum the resulting determinants over the rows: the
 answer is the determinant multiplied by the total of the factors. -/
 theorem sum_det_updateRow_mul_row {ι : Type*} [DecidableEq ι] [Fintype ι] {R : Type*} [CommRing R]
     (A : Matrix ι ι R) (d : ι → R) :
     (∑ k, (A.updateRow k fun j => d j * A k j).det) = (∑ j, d j) * A.det := by
-  have key (k : ι) : (A.updateRow k fun j => d j * A k j).det
-      = ∑ σ : Equiv.Perm ι, ((Equiv.Perm.sign σ : ℤ) : R) * (d (σ⁻¹ k) * ∏ i, A (σ i) i) := by
-    rw [det_apply']
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    have hterm (i : ι) : (A.updateRow k fun j => d j * A k j) (σ i) i
-        = (if i = σ⁻¹ k then d i else 1) * A (σ i) i := by
-      rcases eq_or_ne i (σ⁻¹ k) with rfl | h
-      · simp [updateRow_apply]
-      · have hk : σ i ≠ k := fun hc => h (by rw [← hc]; simp)
-        rw [updateRow_apply, ite_eq_right hk, ite_eq_right h, one_mul]
-    rw [Finset.prod_congr rfl fun i _ => hterm i, Finset.prod_mul_distrib,
-      Finset.prod_ite_eq' Finset.univ (σ⁻¹ k) d]
-    simp
-  rw [Finset.sum_congr rfl fun k _ => key k, Finset.sum_comm, det_apply', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [← Finset.mul_sum, ← Finset.sum_mul, Equiv.sum_comp (σ⁻¹ : Equiv.Perm ι) d]
-  ring
+  simpa only [trace_diagonal, funext (mulVec_diagonal d _)] using
+    sum_det_updateRow_mulVec A (diagonal d)
+
+/-- **First-order expansion of the determinant.** If `e * e = 0`, then `det (P + e Q)` is `det P`
+plus `e` times the sum over the rows of the determinants of `P` with that row replaced by the row of
+`Q`. -/
+theorem det_add_smul_of_mul_self_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    {e : R} (he : e * e = 0) (P Q : Matrix ι ι R) :
+    (P + e • Q).det = P.det + e * ∑ i, (P.updateRow i (Q i)).det := by
+  have h := detRowAlternating.toMultilinearMap.map_add_smul_of_mul_self_eq_zero he P Q
+  rw [detRowAlternating.toMultilinearMap.linearDeriv_apply P Q, smul_eq_mul] at h
+  simp only [AlternatingMap.coe_multilinearMap, detRowAlternating_apply] at h
+  -- Here `P` and `Q` are used as families of rows. Mathlib defines `Matrix.of` as the identity and
+  -- `updateRow` as `Function.update` on the rows.
+  exact h
 
 /-- **The determinant of a scaled integer matrix.** Scaling every row `i` of an integer
 matrix `M` by `d i`, with the entries cast into a commutative ring `R`, multiplies the

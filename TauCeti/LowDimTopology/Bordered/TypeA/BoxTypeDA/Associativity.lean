@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Restrict
+import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 
 /-!
 # Associativity of the box tensor products over the idempotents
 
-Let `M` be a strictly unital `A∞` right module over `(B, dB)` whose operations vanish from some
-arity on, `P = ^B P_A` a strictly unital type `DA` bimodule with generators `Y`, compatible with
-right idempotents `idemA : Y → T`, and `N` a type `D` structure over `A` with generators `X`, over a
-ring of characteristic two, with one of `N` and `P` bounded. The box tensor products of bordered
-Floer theory are taken over the rings of idempotents. This file proves that they are associative:
+Let `M` be a strictly unital `A∞` right module over `(B, dB)`, `P = ^B P_A` a strictly unital type
+`DA` bimodule with generators `Y`, compatible with right idempotents `idemA : Y → T`, and `N` a type
+`D` structure over `A` with generators `X`, over a ring of characteristic two. Suppose that each of
+the three box tensor products of two of them is finite: `P` is left bounded or the operations of `M`
+vanish from some arity on; `N` is bounded or those of `M` do; and `N` is bounded or those of `P`
+do. This covers every `M`, with no bound on its operations, when `P` is left bounded and `N` is
+bounded. The box tensor products of bordered Floer theory are taken over the rings of idempotents.
+This file proves that they are associative:
 
 `(M ⊠_I P) ⊠_I N ≅ M ⊠_I (P ⊠_I N)`,
 
@@ -77,7 +81,7 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R
   {idemA : Y → T} {X : Type*} [Fintype X] [DecidableEq X] {N : TypeDStructure dA ιA X}
   {M : Type*} [AddCommGroup M] [Module R M] {Mm : UngradedAInfinityRightModule dB M}
   (hMm : Mm.IsStrictlyUnital ιB) (hιB : ∀ s, dB (ιB s) = 0)
-  (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hPu : P.IsStrictlyUnital ιA idemA)
+  (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hPu : P.IsStrictlyUnital ιA idemA)
 
 omit [DecidableEq X] in
 include hPu in
@@ -86,13 +90,13 @@ product of `M ⊠_I P` with `N` over the idempotents exactly when its components
 the generators `y ⊗ x` with `idemA y ≠ idem x`, the elementary tensors that vanish over the
 idempotents. -/
 theorem mem_typeABoxTensor_typeABoxTensorModule_iff {φ : X → P.typeABoxTensor Mm} :
-    φ ∈ N.typeABoxTensor (P.typeABoxTensorModule hMm hιB (Or.inr hM)) ↔
+    φ ∈ N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hMP) ↔
       ∀ x y, idemA y ≠ N.idem x → (φ x : Y → M) y = 0 := by
   rw [TypeDStructure.mem_typeABoxTensor_iff]
   refine forall_congr' fun x => ?_
   rw [Subtype.ext_iff, funext_iff]
   refine forall_congr' fun y => ?_
-  rw [coe_typeABoxTensorModule_act_one_idem_apply hMm hιB (Or.inr hM) hPu]
+  rw [coe_typeABoxTensorModule_act_one_idem_apply hMm hιB hMP hPu]
   by_cases hy : idemA y = N.idem x <;> simp [hy, eq_comm]
 
 variable (hP : P.IsRightIdemCompatible ιA idemA) (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
@@ -103,10 +107,11 @@ include hPu in
 idempotents: a row vector `φ` of the left side, with components `φ x y` vanishing unless
 `idemA y = idem x` (`TauCeti.TypeDAStructure.mem_typeABoxTensor_typeABoxTensorModule_iff`), is
 sent to its restriction `y ⊗ x ↦ φ x y` to the generators of `P ⊠_I N`; the inverse extends by
-zero. It intertwines the box tensor differentials
+zero. When moreover `N` is bounded or the operations of `M` vanish from some arity on, and the
+idempotents of `A` are cycles, it intertwines the box tensor differentials
 (`TauCeti.TypeDAStructure.typeABoxTensorAssoc_typeABoxTensorDifferential`). -/
 noncomputable def typeABoxTensorAssoc :
-    N.typeABoxTensor (P.typeABoxTensorModule hMm hιB (Or.inr hM)) ≃ₗ[R]
+    N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hMP) ≃ₗ[R]
       (P.boxTensorTypeD N hP hιA hdB h).typeABoxTensor Mm where
   toFun φ := ⟨fun p => ((φ : X → P.typeABoxTensor Mm) p.val.2 : Y → M) p.val.1,
     TypeDStructure.mem_typeABoxTensor_iff.2 fun p => by
@@ -121,9 +126,9 @@ noncomputable def typeABoxTensorAssoc :
         split_ifs with hy
         · simpa using TypeDStructure.mem_typeABoxTensor_iff.1 ψ.property ⟨(y, x), hy⟩
         · exact map_zero _⟩,
-    (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hM hPu).2 fun _ _ hy => dite_eq_right hy⟩
+    (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hMP hPu).2 fun _ _ hy => dite_eq_right hy⟩
   left_inv φ := by
-    have hφ := (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hM hPu).1 φ.property
+    have hφ := (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hMP hPu).1 φ.property
     refine Subtype.ext (funext fun x => Subtype.ext (funext fun y => ?_))
     dsimp only
     split_ifs with hy
@@ -134,8 +139,8 @@ noncomputable def typeABoxTensorAssoc :
 /-- `(M ⊠_I P) ⊠_I N ≃ M ⊠_I (P ⊠_I N)` restricts a row vector to the generators of `P ⊠_I N`. -/
 @[simp]
 theorem coe_typeABoxTensorAssoc_apply
-    (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB (Or.inr hM))) :
-    (typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h φ :
+    (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hMP)) :
+    (typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h φ :
         {p : Y × X // idemA p.1 = N.idem p.2} → M) =
       fun p => ((φ : X → P.typeABoxTensor Mm) p.val.2 : Y → M) p.val.1 :=
   (rfl)
@@ -144,7 +149,7 @@ theorem coe_typeABoxTensorAssoc_apply
 @[simp]
 theorem coe_typeABoxTensorAssoc_symm_apply_apply
     (ψ : (P.boxTensorTypeD N hP hιA hdB h).typeABoxTensor Mm) (x : X) (y : Y) :
-    (((typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h).symm ψ : X → P.typeABoxTensor Mm) x :
+    (((typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h).symm ψ : X → P.typeABoxTensor Mm) x :
         Y → M) y =
       if hy : idemA y = N.idem x then (ψ : {p : Y × X // idemA p.1 = N.idem p.2} → M) ⟨(y, x), hy⟩
       else 0 :=
@@ -153,11 +158,14 @@ theorem coe_typeABoxTensorAssoc_symm_apply_apply
 omit [DecidableEq T] in
 include h in
 /-- The operations of the matrix modules of `M ⊠ P` and of `M ⊠_I P` along the coefficient matrix
-of `N` vanish from some arity on, when one of `N` and `P` is bounded. -/
-private theorem exists_matrixAct_typeABoxModule_coeff_eq_zero :
-    ∃ K, ∀ n, K ≤ n → ((P.typeABoxModule Mm (Or.inr hM)).matrixAct X n fun _ => N.coeff) = 0 ∧
-      ((P.typeABoxTensorModule hMm hιB (Or.inr hM)).matrixAct X n fun _ => N.coeff) = 0 := by
-  rcases h with hN | hPb
+of `N` vanish from some arity on, when `N` is bounded or those of both `M` and `P` do. -/
+private theorem exists_matrixAct_typeABoxModule_coeff_eq_zero
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    ∃ K, ∀ n, K ≤ n → ((P.typeABoxModule Mm hMP).matrixAct X n fun _ => N.coeff) = 0 ∧
+      ((P.typeABoxTensorModule hMm hιB hMP).matrixAct X n fun _ => N.coeff) = 0 := by
+  have h' : N.IsBounded ∨ (∃ K, ∀ k, K ≤ k → Mm.act k = 0) ∧ ∃ K, ∀ k, K ≤ k → P.coeff k = 0 :=
+    or_and_left.mpr ⟨hMN, h⟩
+  rcases h' with hN | ⟨hM, hPb⟩
   · obtain ⟨K, hK⟩ := hN.exists_matrixAct_eq_zero
     exact ⟨K, fun n hn => ⟨hK _ n hn, hK _ n hn⟩⟩
   · obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hPb
@@ -168,25 +176,41 @@ private theorem exists_matrixAct_typeABoxModule_coeff_eq_zero :
         by rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ X (hK₂ n (by omega)),
           _root_.zero_apply]⟩⟩
 
+omit [DecidableEq T] in
+include hMP in
+/-- The operations of the matrix module of `M` along the coefficient matrix of `P ⊠ N` vanish from
+some arity on, when those of `M` do or `P` is left bounded and `N` is bounded. -/
+private theorem exists_matrixAct_boxTypeD_coeff_eq_zero
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    ∃ K, ∀ n, K ≤ n → (Mm.matrixAct (Y × X) n fun _ => (P.boxTypeD N hdB h).coeff) = 0 := by
+  have h' : (P.IsLeftBounded ∧ N.IsBounded) ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0 :=
+    and_or_right.mpr ⟨hMP, hMN⟩
+  rcases h' with ⟨hPl, hN⟩ | ⟨K, hK⟩
+  · exact (hPl.isBounded_boxTypeD hN hdB).exists_matrixAct_eq_zero.imp fun _ hK => hK Mm
+  · exact ⟨K, fun n hn => by rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn),
+      _root_.zero_apply]⟩
+
 /-- **Associativity of the box tensor products over the idempotents**,
 `(M ⊠_I P) ⊠_I N ≅ M ⊠_I (P ⊠_I N)`: the identification
 `TauCeti.TypeDAStructure.typeABoxTensorAssoc` intertwines the box tensor differential of the
 strictly unital module `M ⊠_I P` with `N` and the box tensor differential of `M` with the type `D`
-structure `P ⊠_I N`, when the idempotents of `A` and `B` are cycles. -/
-theorem typeABoxTensorAssoc_typeABoxTensorDifferential (hιA' : ∀ t, dA (ιA t) = 0)
-    (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB (Or.inr hM))) :
-    typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h
+structure `P ⊠_I N`, when the idempotents of `A` and `B` are cycles. It holds for every `M` when `P`
+is left bounded and `N` is bounded. -/
+theorem typeABoxTensorAssoc_typeABoxTensorDifferential
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hιA' : ∀ t, dA (ιA t) = 0)
+    (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hMP)) :
+    typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h
         (N.typeABoxTensorDifferential
-          (isStrictlyUnital_typeABoxTensorModule hMm hιB (Or.inr hM) hPu) hιA'
+          (isStrictlyUnital_typeABoxTensorModule hMm hιB hMP hPu) hιA'
           φ) =
       (P.boxTensorTypeD N hP hιA hdB h).typeABoxTensorDifferential hMm hιB
-        (typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h φ) := by
-  have hφ := (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hM hPu).1 φ.property
-  obtain ⟨K, hK⟩ := exists_matrixAct_typeABoxModule_coeff_eq_zero hMm hιB hM h
+        (typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h φ) := by
+  have hφ := (mem_typeABoxTensor_typeABoxTensorModule_iff hMm hιB hMP hPu).1 φ.property
+  obtain ⟨K, hK⟩ := exists_matrixAct_typeABoxModule_coeff_eq_zero hMm hιB hMP h hMN
   refine Subtype.ext (funext fun ⟨⟨y, z⟩, hp⟩ => ?_)
   -- On the left, pass from `M ⊠_I P` to `M ⊠ P`, then use associativity on all row vectors.
-  have hc := N.typeABoxDifferential_comp_apply (P.typeABoxTensorModule hMm hιB (Or.inr hM))
-    (P.typeABoxModule Mm (Or.inr hM)) (P.typeABoxTensor Mm).subtype
+  have hc := N.typeABoxDifferential_comp_apply (P.typeABoxTensorModule hMm hιB hMP)
+    (P.typeABoxModule Mm hMP) (P.typeABoxTensor Mm).subtype
     (fun n a m => by
       simp only [Submodule.subtype_apply, coe_typeABoxTensorModule_act_apply, typeABoxModule_act])
     (fun n hn => (hK n hn).2) (fun n hn => (hK n hn).1) φ z
@@ -194,24 +218,26 @@ theorem typeABoxTensorAssoc_typeABoxTensorDifferential (hιA' : ∀ t, dA (ιA t
   rw [coe_typeABoxTensorAssoc_apply, TypeDStructure.coe_typeABoxTensorDifferential_apply,
     TypeDStructure.coe_typeABoxTensorDifferential_apply, coe_typeABoxTensorAssoc_apply]
   dsimp only
-  rw [← hc, P.typeABoxDifferential_typeABoxModule N Mm hdB hM h, boxTensorTypeD_eq_restrict]
+  rw [← hc, P.typeABoxDifferential_typeABoxModule N Mm hdB hMP hMN h, boxTensorTypeD_eq_restrict]
   -- On the right, `P ⊠_I N` is the restriction of `P ⊠ N` to the matching generators, and the row
   -- vector vanishes off them.
-  obtain ⟨K', hK'⟩ := hM
-  exact (TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero _ Mm _ hK'
+  obtain ⟨K', hK'⟩ := exists_matrixAct_boxTypeD_coeff_eq_zero hMP hdB h hMN
+  exact (TypeDStructure.typeABoxDifferential_restrict_apply _ Mm _ hK'
     (φ := fun q => ((φ : X → P.typeABoxTensor Mm) q.2 : Y → M) q.1)
     (fun q hq => hφ q.2 q.1 hq) ⟨(y, z), hp⟩).symm
 
 /-- The inverse identification `M ⊠_I (P ⊠_I N) ≃ (M ⊠_I P) ⊠_I N` intertwines the box tensor
 differentials. -/
-theorem typeABoxTensorAssoc_symm_typeABoxTensorDifferential (hιA' : ∀ t, dA (ιA t) = 0)
+theorem typeABoxTensorAssoc_symm_typeABoxTensorDifferential
+    (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hιA' : ∀ t, dA (ιA t) = 0)
     (ψ : (P.boxTensorTypeD N hP hιA hdB h).typeABoxTensor Mm) :
-    (typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h).symm
+    (typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h).symm
         ((P.boxTensorTypeD N hP hιA hdB h).typeABoxTensorDifferential hMm hιB ψ) =
       N.typeABoxTensorDifferential
-        (isStrictlyUnital_typeABoxTensorModule hMm hιB (Or.inr hM) hPu) hιA'
-        ((typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h).symm ψ) := by
-  rw [LinearEquiv.symm_apply_eq, typeABoxTensorAssoc_typeABoxTensorDifferential,
+        (isStrictlyUnital_typeABoxTensorModule hMm hιB hMP hPu) hιA'
+        ((typeABoxTensorAssoc hMm hιB hMP hPu hP hιA hdB h).symm ψ) := by
+  rw [LinearEquiv.symm_apply_eq,
+    typeABoxTensorAssoc_typeABoxTensorDifferential hMm hιB hMP hPu hP hιA hdB h hMN,
     LinearEquiv.apply_symm_apply]
 
 end TypeDAStructure

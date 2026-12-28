@@ -19,10 +19,12 @@ module also characterizes it by vanishing of the exterior derivatives of the cha
 `TauCeti.SmoothForm.IsClosed.extDeriv_inChartAt_eq_zero`).
 Finite sums of closed forms are closed (`TauCeti.SmoothForm.isClosed_sum`).
 It also restates closedness through the bundled derivative `mextDerivₗ` and shows that
-exterior derivatives are closed, as is a form differing from a closed form by an exterior
-derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form equal to a constant
-multiple of a differential (`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_smul_mfderiv`,
-with the coordinate form `TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_mul_mfderiv_apply`).
+exterior derivatives and their images under coefficient maps are closed
+(`TauCeti.SmoothForm.mextDerivₗ_mapCoeff_mextDerivₗ`), as is a form differing from a closed form
+by an exterior derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form
+equal to a constant multiple of a differential
+(`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_smul_mfderiv`, with the coordinate form
+`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_mul_mfderiv_apply`).
 Two forms with the same exterior derivative at a point differ by a form whose exterior derivative
 vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
@@ -191,6 +193,13 @@ theorem isClosed_iff_mextDerivₗ_eq_zero (form : SmoothForm I M F k) :
 theorem isClosed_mextDerivₗ (form : SmoothForm I M F k) :
     (mextDerivₗ I k form).IsClosed := by
   rw [isClosed_def, mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv]
+
+/-- The image of an exterior derivative under a coefficient map is closed: `d(L ∘ dφ) = 0`. -/
+theorem mextDerivₗ_mapCoeff_mextDerivₗ {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
+    mextDerivₗ I (k + 1) (mapCoeff L (mextDerivₗ I k φ)) = 0 := by
+  rw [mextDerivₗ_mapCoeff, ← LinearMap.comp_apply (mextDerivₗ I (k + 1)),
+    mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply, map_zero]
 
 /-- Two forms with the same exterior derivative at `x`, such as two local primitives of one form,
 differ by a form whose exterior derivative vanishes at `x`. -/

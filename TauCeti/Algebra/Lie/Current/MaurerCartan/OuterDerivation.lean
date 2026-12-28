@@ -120,8 +120,8 @@ theorem exists_isInnerCorrection_of_mkQ_eq {M : Type*} [Monoid M] (f : M →* Γ
       obtain ⟨D₂, hD₂, b₂, hb₂⟩ := hβ
       exact ⟨D₁ + D₂, by rw [map_add, hD₁, hD₂, map_add], b₁ + b₂, by simpa using hb₁.add hb₂⟩
   -- Another representative of the outer class differs by an inner derivation.
-  obtain ⟨u, rfl⟩ := ContinuousOuterDerivation.mkQ_eq_mkQ_iff.1 (hD'.trans hD.symm)
-  exact ⟨_, by simpa using hb.add_innerDerivation u⟩
+  obtain ⟨u, hu⟩ := hb.exists_of_mkQ_eq (hD'.trans hD.symm)
+  exact ⟨_, hu⟩
 
 /-- **For a perfect group the inner correction is unique.** Let the perfect group `M` fix the center
 of `Û` pointwise. Then every continuous derivation of `Û` in the class `θ ξ` of a differential `ξ`

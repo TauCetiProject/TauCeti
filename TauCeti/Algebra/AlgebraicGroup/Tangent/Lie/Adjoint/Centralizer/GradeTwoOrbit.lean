@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.ClosureOrder
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Eigenspace
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
+import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Corestrict
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
@@ -65,6 +66,8 @@ subalgebra, equal weighted Dynkin diagrams force the neutral elements to coincid
 * `IsSl2Triple.range_projectiveOrbitMap_adjoint_eq` and `IsSl2Triple.vectorOrbit_mk_eq`: two `sl₂`
   triples sharing `h` have nilpositive elements in the same rational adjoint `G`-orbit and with the
   same topological adjoint `G`-orbit image in `P(𝔤 × k)`, including nonclosed points.
+* `IsSl2Triple.isGreatest_image_mk_eigenspace_two`: the adjoint `G`-orbit of `e` is the greatest
+  orbit that meets `𝔤(2)`.
 * `IsSl2Triple.exists_mem_quotientPointsSubgroup_identityComponent_of_weightedDynkinDiagram_eq`
   and `IsSl2Triple.range_projectiveOrbitMap_adjoint_eq_of_weightedDynkinDiagram_eq`: triples whose
   neutral elements are dominant in the same Weyl chamber and have equal weighted Dynkin diagrams
@@ -298,6 +301,22 @@ theorem vectorOrbit_mk_eq (t : IsSl2Triple h e f) (t' : IsSl2Triple h e' f') :
   obtain ⟨g, -, -, rfl, -⟩ :=
     t.exists_mem_quotientPointsSubgroup_centralizerHopfIdeal_basePointsRepresentation_eq t'
   exact (Comodule.VectorOrbit.mk_basePointsRepresentation g e).symm
+
+/-- **The generic orbit of the grade-two space.** The adjoint `G`-orbit of `e` is the greatest orbit
+that meets `𝔤(2) = ker (ad h - 2)`: its closure contains `𝔤(2)`. -/
+theorem isGreatest_image_mk_eigenspace_two (t : IsSl2Triple h e f) :
+    IsGreatest (Comodule.VectorOrbit.mk '' ((LieAlgebra.ad k
+        (Module.Dual k (Bialgebra.CotangentSpace k H)) h).eigenspace 2 : Set _))
+      (Comodule.VectorOrbit.mk e : Comodule.VectorOrbit k H _) := by
+  let := Comodule.Corestrict (M := Module.Dual k (Bialgebra.CotangentSpace k H))
+    (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal H h).toIdeal).toCoalgHom
+  have key := BialgHom.isGreatest_image_vectorOrbit_mk_of_isTop _ _ t.e_mem_eigenspace_two
+    (Comodule.VectorOrbit.isTop_mk_of_closure_range_projectiveOrbitMap_eq_univ
+      t.closure_range_projectiveOrbitMap_eigenspace_two_eq_univ)
+  convert key using 2
+  ext y
+  rw [SetLike.mem_coe, SetLike.mem_coe, Comodule.Hom.mem_eigenspace_iff, centralizerAdHom_apply,
+    Module.End.mem_eigenspace_iff, LieAlgebra.ad_apply]
 
 end Subgroup
 
