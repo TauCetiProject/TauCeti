@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.StableTransversality
-public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.NegGradientFlow
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SectionTopology
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
-import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ExponentialDichotomy
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartSectionTopology
@@ -49,8 +44,6 @@ because the local stable and unstable manifolds depend `C¹` on the vector field
 
 ## Main declarations
 
-* `Bundle.ContMDiffRiemannianMetric.negGradientFlow`: the negative gradient flow of a function on a
-  compact manifold, for a given metric.
 * `Bundle.ContMDiffRiemannianMetric.isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top`:
   transversality along orbits confined near two critical points is open in the metric.
 * `isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow` and
@@ -78,69 +71,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [T2Space M]
   {f : M → ℝ}
 
-section Flow
-
-variable [IsManifold I 2 M] {m n : ℕ∞ω}
-  (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (hn : 1 ≤ n)
-  (hf : ContMDiff I 𝓘(ℝ) 2 f)
-
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-include hn hf in
-private theorem contMDiff_neg_mgradient_one :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-    ContMDiff I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)) := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le hn
-  exact TauCeti.Manifold.contMDiff_neg_mgradient_one hf
-
-/-- The flow of the negative gradient of a `C²` function `f`, for a Riemannian metric `g` of class
-at least `C¹` on a compact manifold. -/
-noncomputable def negGradientFlow : Flow ℝ M :=
-  letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  globalFlow (-mgradient I f) (g.contMDiff_neg_mgradient_one hn hf)
-    (isCompleteVectorField_of_compactSpace (g.contMDiff_neg_mgradient_one hn hf))
-
-/-- The negative gradient flow of a metric is the global flow of its negative gradient field. -/
-theorem negGradientFlow_eq_globalFlow :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-    ∀ (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)))
-      (hc : IsCompleteVectorField (-mgradient I f)),
-      g.negGradientFlow hn hf = globalFlow (-mgradient I f) hv hc :=
-  fun _ _ ↦ (rfl)
-
-/-- Lowering the regularity of a metric does not change its negative gradient flow. -/
-@[simp]
-theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
-    (g.ofLE hmn).negGradientFlow hm hf = g.negGradientFlow (hm.trans hmn) hf := by
-  ext t x
-  rw [negGradientFlow, negGradientFlow, globalFlow_apply, globalFlow_apply]
-  exact congrArg (fun r : RiemannianMetric (fun x : M ↦ TangentSpace I x) ↦
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨r⟩
-    maximalIntegralCurve (-mgradient I f) x t) (g.toRiemannianMetric_ofLE hmn)
-
-/-- The rest points of the negative gradient flow of `f` are the critical points of `f`. -/
-theorem forall_negGradientFlow_eq_self_iff (x : M) :
-    (∀ t, g.negGradientFlow hn hf t x = x) ↔ x ∈ criticalPoints I f := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  rw [mem_criticalPoints, ← mgradient_eq_zero_iff, ← neg_eq_zero]
-  exact forall_globalFlow_eq_self_iff _ _ x
-
-/-- The function `f` decreases strictly along the nonconstant orbits of its negative gradient
-flow. -/
-theorem apply_negGradientFlow_lt {t : ℝ} {x : M} (ht : 0 < t)
-    (hx : g.negGradientFlow hn hf t x ≠ x) : f (g.negGradientFlow hn hf t x) < f x := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  exact ContMDiff.apply_globalFlow_lt_of_smul_neg_mgradient _ _
-    (fun _ _ ↦ ⟨1, zero_le_one, (one_smul ℝ _).symm⟩) ht hx
-
-/-- The time maps of the negative gradient flow of a `C¹` metric are `C¹`. -/
-theorem contMDiff_negGradientFlow_apply (t : ℝ) : ContMDiff I I 1 (g.negGradientFlow hn hf t) := by
-  have : IsManifold I ((1 : ℕ∞) : ℕ∞ω) M := inferInstanceAs (IsManifold I 1 M)
-  exact contMDiff_globalFlow_apply _ (n := 1) le_rfl (g.contMDiff_neg_mgradient_one hn hf) t
-
-end Flow
-
 /-- The condition that the unstable set of `p` and the stable set of `q` are transverse at the
 orbits confined to `A` up to time `a` and to `B` from time `b` on, for the negative gradient flow,
 is open along `C¹` families of metrics. -/
@@ -167,6 +97,12 @@ private theorem isOpen_setOf_forall_span_family [IsManifold I 2 M]
       contMDiff_mgradient_family (f := -f) hg (hf.neg.of_le (by norm_num))
   have hc (s : ℝ) : IsCompleteVectorField (V s) :=
     isCompleteVectorField_of_compactSpace ((g s).contMDiff_neg_mgradient_one le_rfl hf)
+  have hφ (s : ℝ) : (g s).negGradientFlow le_rfl hf =
+      globalFlow (V s) (hV.apply_param s) (hc s) := (g s).negGradientFlow_eq_globalFlow le_rfl hf _ _
+  have hfix (s : ℝ) (y : M) :
+      (∀ t, globalFlow (V s) (hV.apply_param s) (hc s) t y = y) ↔ y ∈ criticalPoints I f := by
+    rw [← hφ]
+    exact (g s).forall_negGradientFlow_eq_self_iff le_rfl hf y
   have hzero {x : M} (hx : IsManifoldNondegenerateCriticalPoint I f x) (s : ℝ) : V s x = 0 := by
     let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g s).toRiemannianMetric⟩
     exact neg_eq_zero.2 <| mgradient_eq_zero_iff.2
@@ -178,29 +114,18 @@ private theorem isOpen_setOf_forall_span_family [IsManifold I 2 M]
     have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
     exact hx.re_ne_zero_of_aeval_charpoly_neg_mgradient (mdifferentiableAt_mgradient (hf x)) hz
+  simp only [hφ]
   refine isOpen_iff_mem_nhds.2 fun s₀ hs₀ ↦ ?_
   exact eventually_forall_span_unstableSet_sup_span_stableSet_eq_top hV hc
     (.of_forall (hzero hp)) (.of_forall (hzero hq)) (hre hp s₀) (hre hq s₀) hf.continuous
-    (fun _ _ ht hy ↦ (g s₀).apply_negGradientFlow_lt le_rfl hf ht hy) hA hB
-    (fun y hy h ↦ hAp ⟨((g s₀).forall_negGradientFlow_eq_self_iff le_rfl hf y).1 h, hy⟩)
-    (fun y hy h ↦ hBq ⟨((g s₀).forall_negGradientFlow_eq_self_iff le_rfl hf y).1 h, hy⟩) hs₀
+    (fun y t ht ↦ by
+      rw [← hφ]
+      exact (g s₀).apply_negGradientFlow_lt le_rfl hf ht) hA hB
+    (fun y hy h ↦ hAp ⟨(hfix s₀ y).1 h, hy⟩) (fun y hy h ↦ hBq ⟨(hfix s₀ y).1 h, hy⟩) hs₀
 
 section Topology
 
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- If the critical points of `f` are nondegenerate, each of them has a compact neighbourhood
-containing no other. -/
-private theorem exists_isCompact_criticalPoints_inter_subset [IsManifold I 1 M]
-    (hnd : ∀ x ∈ criticalPoints I f, IsManifoldNondegenerateCriticalPoint I f x) (x : M) :
-    ∃ N : Set M, x ∈ criticalPoints I f →
-      N ∈ 𝓝 x ∧ IsCompact N ∧ criticalPoints I f ∩ N ⊆ {x} := by
-  by_cases hx : x ∈ criticalPoints I f
-  · have h := eventually_nhdsWithin_iff.1 (hnd x hx).eventually_notMem_criticalPoints
-    obtain ⟨N, hN, hNs, hNc⟩ := local_compact_nhds h
-    exact ⟨N, fun _ ↦ ⟨hN, hNc, fun y hy ↦ by_contra fun hne ↦ hNs hy.2 hne hy.1⟩⟩
-  · exact ⟨∅, fun h ↦ (hx h).elim⟩
 
 section FiniteOrder
 
@@ -214,11 +139,12 @@ variable {k : ℕ} [IsManifold I 2 M] [IsManifold I k M]
 
 include hcover in
 /-- **Transversality on confined orbits is an open condition on the metric.** Let `f` be a `C²`
-function on a compact manifold, `p` and `q` nondegenerate critical points of `f`, and `A` and `B`
-compact sets containing no critical point other than `p` and `q`, respectively. The `C^k` metrics,
-`k ≥ 1`, for which the unstable set of `p` and the stable set of `q` are transverse at every point
-whose orbit lies in `A` up to time `a` and in `B` from time `b` on, form an open set in the `C^k`
-topology. The hypothesis on the regularity of the tangent bundle holds on every smooth manifold. -/
+function on a compact boundaryless manifold, `p` and `q` nondegenerate critical points of `f`, and
+`A` and `B` compact sets containing no critical point other than `p` and `q`, respectively. The
+`C^k` metrics, `k ≥ 1`, for which the unstable set of `p` and the stable set of `q` are transverse
+at every point whose orbit lies in `A` up to time `a` and in `B` from time `b` on, form an open set
+in the `C^k` topology. The hypothesis on the regularity of the tangent bundle holds on every smooth
+manifold. -/
 theorem isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top {p q : M}
     (hp : IsManifoldNondegenerateCriticalPoint I f p)
     (hq : IsManifoldNondegenerateCriticalPoint I f q) {A B : Set M} (hA : IsCompact A)
@@ -239,9 +165,9 @@ theorem isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top {p q : M}
 
 include hcover in
 /-- **The Morse–Smale metrics form a `Gδ` set, in finite regularity.** Let `f` be a `C²` function
-with nondegenerate critical points on a compact manifold. The `C^k` metrics, `k ≥ 1`, for which the
-unstable and stable sets of the negative gradient flow of `f` meet transversally form a `Gδ` set in
-the `C^k` topology. -/
+with nondegenerate critical points on a compact boundaryless manifold. The `C^k` metrics, `k ≥ 1`,
+for which the unstable and stable sets of the negative gradient flow of `f` meet transversally form
+a `Gδ` set in the `C^k` topology. -/
 theorem isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow
     (hnd : ∀ x ∈ criticalPoints I f, IsManifoldNondegenerateCriticalPoint I f x) :
     letI := frameTopology I k e U hU
@@ -253,7 +179,8 @@ theorem isGδ_frameTopology_setOf_hasTransverseStableSets_negGradientFlow
       finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint
         (hf.of_le one_le_two) isCompact_univ fun x hx ↦ hnd x hx.1
   have : Countable (criticalPoints I f) := hfin.countable.to_subtype
-  choose N hN using exists_isCompact_criticalPoints_inter_subset hnd
+  choose! N hN using fun x (hx : x ∈ criticalPoints I f) ↦
+    (hnd x hx).exists_isCompact_criticalPoints_inter_subset
   convert IsGδ.iInter_of_isOpen fun i : criticalPoints I f × criticalPoints I f × ℕ ↦
     isOpen_frameTopology_setOf_forall_span_negGradientFlow_eq_top hf hk e U hU hcover
       (hnd _ i.1.property) (hnd _ i.2.1.property) (hN _ i.1.property).2.1
@@ -278,9 +205,9 @@ variable [IsManifold I ∞ M] {k : ℕ∞} (hk : 1 ≤ k)
 
 include hk in
 /-- **The smooth Morse–Smale metrics form a `Gδ` set.** Let `f` be a `C²` function with
-nondegenerate critical points on a compact manifold. The smooth metrics for which the unstable and
-stable sets of the negative gradient flow of `f` meet transversally form a `Gδ` set in the topology
-of `C^k` convergence, for every `k ≥ 1`, including `k = ∞`. -/
+nondegenerate critical points on a compact boundaryless manifold. The smooth metrics for which the
+unstable and stable sets of the negative gradient flow of `f` meet transversally form a `Gδ` set in
+the topology of `C^k` convergence, for every `k ≥ 1`, including `k = ∞`. -/
 theorem isGδ_chartCkTopology_setOf_hasTransverseStableSets_negGradientFlow
     (hnd : ∀ x ∈ criticalPoints I f, IsManifoldNondegenerateCriticalPoint I f x) :
     letI := chartCkTopology (I := I) (M := M) k

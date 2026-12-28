@@ -153,10 +153,8 @@ theorem isOpen_chartCkTopology_of_forall_isOpen [FiniteDimensional ℝ E] [I.Bou
   rw [chartCkTopology_eq_induced_ofLE 1 e U hU hcover]
   refine ⟨_, isOpen_frameTopology_of_forall_isOpen (k := 1) le_rfl e U hU hcover hP, ?_⟩
   ext g
-  -- Unfold membership in the preimage under `ofLE` and in the two sets of metrics.
-  change P ((g.ofLE _).ofLE _) ↔ P (g.ofLE _)
-  refine iff_of_eq (congrArg P (ContMDiffRiemannianMetric.ext fun x v w ↦ ?_))
-  exact congr($((ofLE_inner (g.ofLE _) _).trans ((ofLE_inner g _).trans
-    (ofLE_inner g _).symm)) x v w)
+  -- The order `1` is a cast from `ℕ` in the one topology and from `ℕ∞` in the other. These agree
+  -- only by unfolding the casts, so `simp` cannot rewrite with `ofLE_ofLE` here.
+  exact iff_of_eq (congrArg P (g.ofLE_ofLE _ _))
 
 end Bundle.ContMDiffRiemannianMetric

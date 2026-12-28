@@ -33,6 +33,8 @@ of orbits.
 * `Flow.HasTransverseStableSets I φ`: all unstable and stable sets of `φ` meet transversally.
 * `Flow.span_mtangentConeAt_sup_eq_top_iff_apply`: transversality of invariant sets is invariant
   under the flow.
+* `Flow.span_mtangentConeAt_le_range_mfderiv_comp`: the flow carries a parametrization reaching the
+  tangent space of an invariant set to another one.
 * `Flow.hasTransverseStableSets_iff`: transversality is a condition on confined orbits.
 
 ## References
@@ -80,6 +82,28 @@ theorem span_mtangentConeAt_sup_eq_top_iff_apply (hφ : ∀ t, ContMDiff I I 1 (
   have hpre {S : Set M} (hS : IsInvariant φ S) : φ t ⁻¹' S = S :=
     Set.ext fun _ ↦ hS.flow_apply_mem_iff t
   rwa [coe_toDiffeomorph, hpre hA, hpre hB, Iff.comm] at h
+
+/-- **The flow carries parametrizations of an invariant set to parametrizations.** Let `A` be
+invariant under a flow with `C¹` time maps. If the differential of `J` at `b` reaches the whole
+tangent space of `A` at `J b`, then the differential of `φ t ∘ J` at `b` reaches the whole tangent
+space of `A` at `φ t (J b)`. -/
+theorem span_mtangentConeAt_le_range_mfderiv_comp {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] (hφ : ∀ t, ContMDiff I I 1 (φ t))
+    {A : Set M} (hA : IsInvariant φ A) (t : ℝ) {J : N → M} {b : N}
+    (hJ : MDifferentiableAt I' I J b)
+    (h : Submodule.span ℝ (mtangentConeAt I A (J b)) ≤
+      LinearMap.range ((mfderiv I' I J b).toLinearMap : E' →ₗ[ℝ] E)) :
+    Submodule.span ℝ (mtangentConeAt I A (φ t (J b))) ≤
+      LinearMap.range ((mfderiv I' I (fun b ↦ φ t (J b)) b).toLinearMap : E' →ₗ[ℝ] E) := by
+  have hmap := (φ.toDiffeomorph hφ t).map_span_mtangentConeAt_preimage one_ne_zero A (J b)
+  rw [coe_toDiffeomorph, show φ t ⁻¹' A = A from Set.ext fun _ ↦ hA.flow_apply_mem_iff t] at hmap
+  rw [← hmap]
+  rintro _ ⟨w, hw, rfl⟩
+  obtain ⟨u, hu⟩ := h hw
+  exact ⟨u, (congrArg (fun L : E' →L[ℝ] E ↦ L u)
+    (mfderiv_comp b ((hφ t).mdifferentiable one_ne_zero _) hJ)).trans
+      (congrArg (mfderiv I I (φ t) (J b) : E → E) hu)⟩
 
 /-- **Transversality is a condition on confined orbits.** Let a real flow with `C¹` time maps have
 a continuous strict Lyapunov function `f`, and let every rest point `p` have a compact neighbourhood

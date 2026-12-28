@@ -16,10 +16,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 # Transversality persists under perturbation
 
 Let `F s : V → M` and `G s : W → M` be two families of maps into a manifold, depending on a
-parameter `s` and jointly `C¹` in `s` and the point, with `V` and `W` finite-dimensional. Suppose
-that `F s₀ a₀ = G s₀ b₀` and that the ranges of the differentials of `F s₀` at `a₀` and of `G s₀` at
-`b₀` span the tangent space of `M`. Then the same holds at every coincidence `F s a = G s b` with
-`(s, a, b)` near `(s₀, a₀, b₀)`
+parameter `s` and jointly `C¹` in `s` and the point, the model space `E` of `M` being
+finite-dimensional. Suppose that `F s₀ a₀ = G s₀ b₀` and that the ranges of the differentials of
+`F s₀` at `a₀` and of `G s₀` at `b₀` span the tangent space of `M`. Then the same holds at every
+coincidence `F s a = G s b` with `(s, a, b)` near `(s₀, a₀, b₀)`
 (`ContMDiffAt.eventually_range_mfderiv_sup_range_mfderiv_eq_top`).
 
 Read in a fixed chart of `M`, the two differentials form one linear map `V × W → E`, which depends

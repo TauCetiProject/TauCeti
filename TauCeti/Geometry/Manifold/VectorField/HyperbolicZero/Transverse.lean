@@ -18,7 +18,6 @@ import TauCeti.Dynamics.Flow.Stable.Trapping
 import TauCeti.Dynamics.Flow.UniformEntry
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.StableTransversality
-import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 import TauCeti.Geometry.Manifold.TangentCone.Parametrization
 import TauCeti.Geometry.Manifold.Transversality.Open
 
@@ -41,10 +40,10 @@ so that no submanifold structure is part of the statement.
 
 Read in a chart at a hyperbolic zero, the local stable manifolds of the fields `V c` are graphs over
 one fixed linear subspace, and these graphs depend `C¹` on `c`
-(`TauCeti.exists_localStableGraph_contDiffAt_prod_of_contMDiffAt`). They are thus parametrized by a
-map `e₂ (c, w)` which is `C¹` in both variables. Likewise, a `C¹` map `e₁ (c, u)` parametrizes the
-local unstable manifolds at `p`. The orbits considered enter the domains of these parametrizations
-at times which are uniform in the orbit and in `c` near `c₀`
+(`ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod_of_contMDiffAt`). They are thus
+parametrized by a map `e₂ (c, w)` which is `C¹` in both variables. Likewise, a `C¹` map `e₁ (c, u)`
+parametrizes the local unstable manifolds at `p`. The orbits considered enter the domains of these
+parametrizations at times which are uniform in the orbit and in `c` near `c₀`
 (`Flow.exists_eventually_forall_apply_mem_of_forall_ge`). Up to the flow of `V c`, which preserves
 transversality, the points considered are therefore the coincidences
 `φ_c^T (e₁ (c, u)) = e₂ (c, w)`, for a fixed time `T` and for `u` and `w` in fixed compact sets.
@@ -305,6 +304,31 @@ private theorem IsConfinedGraph.not_forall_eq_of_mem_frontier {v : (x : M) → T
   have hpx : p = x₀ := tendsto_nhds_unique (tendsto_const_nhds.congr fun t ↦ (hfix t).symm) hlim
   exact hp.2 (hpx.symm ▸ mem_interior_iff_mem_nhds.2 (extChartAt_symm_image_closedBall_mem_nhds hr))
 
+omit [FiniteDimensional ℝ Λ] in
+/-- The local graphs near a common zero, with the trapping hypothesis of `exists_isGraphFamily` in
+the form of the Lyapunov trapping theorems: it may assume that no rest point lies on the frontier of
+the chart ball, because confined orbits tend to `x₀`. -/
+private theorem exists_isGraphFamily_of_trapping [l.NeBot] (hS : IsPreconnected S) (h0 : 0 ∈ S)
+    (hl : S ∈ l)
+    (hW : ∀ c p, p ∈ W c ↔
+      Tendsto (fun t ↦ globalFlow (V c) (hV.apply_param c) (hc c) t p) l (𝓝 x₀))
+    (hQ : IsIdempotentElem Q) (hr : 0 < r) (hρ : 0 < ρ)
+    (hgn : ∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ 1 (fun p : E × Λ ↦ g p.2 p.1) (z, c₀))
+    (hg0 : g c₀ 0 = 0) (hrt : closedBall (extChartAt I x₀ x₀) r ⊆ (extChartAt I x₀).target)
+    (htrap : chartBall I x₀ r ∈ 𝓝 x₀ → IsCompact (frontier (chartBall I x₀ r)) →
+      (∀ p ∈ frontier (chartBall I x₀ r),
+        ¬ ∀ t, globalFlow (V c₀) (hV.apply_param c₀) (hc c₀) t p = p) →
+      ∀ᶠ p in 𝓝 x₀, p ∈ closure (W c₀) →
+        MapsTo (fun t ↦ globalFlow (V c₀) (hV.apply_param c₀) (hc c₀) t p) S (chartBall I x₀ r))
+    (hg : ∀ᶠ c in 𝓝 c₀, IsConfinedGraph (V c) S l x₀ Q r ρ (g c)) :
+    ∃ (K : Set E) (e : Λ × E → M), ∃ N ∈ 𝓝 x₀, IsGraphFamily hV hc S W c₀ K e N := by
+  have hBc := isCompact_extChartAt_symm_image_closedBall hrt
+  exact exists_isGraphFamily hV hc hS h0 hl hW hQ hr hρ hgn hg0 hrt
+    ((htrap (extChartAt_symm_image_closedBall_mem_nhds hr)
+      (hBc.of_isClosed_subset isClosed_frontier hBc.isClosed.frontier_subset)
+      fun p hp ↦ hg.self_of_nhds.not_forall_eq_of_mem_frontier hr hrt hp).mono
+        fun p hp hpW t ht ↦ hp (subset_closure hpW) ht) hg
+
 /-- The local stable manifolds at a common zero, hyperbolic for the field at `c₀`. -/
 private theorem exists_isGraphFamily_stableSet
     (hx : ∀ᶠ c in 𝓝 c₀, V c x₀ = 0)
@@ -328,14 +352,9 @@ private theorem exists_isGraphFamily_stableSet
     exact ⟨hPg, hle, hset, htend⟩
   obtain ⟨-, -, -, -, -, hg0, -, -, hrt, -⟩ := hball c₀ (mem_ball_self hδ)
   rw [hx0] at hrt
-  have hBc := isCompact_extChartAt_symm_image_closedBall hrt
-  refine exists_isGraphFamily hV hc isPreconnected_Ici self_mem_Ici (Ici_mem_atTop 0)
-    (fun _ _ ↦ Flow.mem_stableSet) hP hr hρ (hgn c₀ (mem_ball_self hδ)) hg0 hrt ?_ hg
-  exact (Flow.eventually_mapsTo_Ici_of_mem_closure_stableSet hf hlt
-    (extChartAt_symm_image_closedBall_mem_nhds hr)
-    (hBc.of_isClosed_subset isClosed_frontier hBc.isClosed.frontier_subset)
-    fun p hp ↦ hg.self_of_nhds.not_forall_eq_of_mem_frontier hr hrt hp).mono
-      fun p hp hpW t ht ↦ hp (subset_closure hpW) ht
+  exact exists_isGraphFamily_of_trapping hV hc isPreconnected_Ici self_mem_Ici (Ici_mem_atTop 0)
+    (fun _ _ ↦ Flow.mem_stableSet) hP hr hρ (hgn c₀ (mem_ball_self hδ)) hg0 hrt
+    (Flow.eventually_mapsTo_Ici_of_mem_closure_stableSet hf hlt) hg
 
 /-- The local unstable manifolds at a common zero, hyperbolic for the field at `c₀`. -/
 private theorem exists_isGraphFamily_unstableSet
@@ -361,72 +380,11 @@ private theorem exists_isGraphFamily_unstableSet
     exact ⟨hPg, hle, hset, htend⟩
   obtain ⟨-, -, -, -, -, hg0, -, -, hrt, -⟩ := hball c₀ (mem_ball_self hδ)
   rw [hx0] at hrt
-  have hBc := isCompact_extChartAt_symm_image_closedBall hrt
-  refine exists_isGraphFamily hV hc isPreconnected_Iic self_mem_Iic (Iic_mem_atBot 0)
-    (fun _ _ ↦ Flow.mem_unstableSet) hP.one_sub hr hρ (hgn c₀ (mem_ball_self hδ)) hg0 hrt ?_ hg
-  exact (Flow.eventually_mapsTo_Iic_of_mem_closure_unstableSet hf hlt
-    (extChartAt_symm_image_closedBall_mem_nhds hr)
-    (hBc.of_isClosed_subset isClosed_frontier hBc.isClosed.frontier_subset)
-    fun p hp ↦ hg.self_of_nhds.not_forall_eq_of_mem_frontier hr hrt hp).mono
-      fun p hp hpW t ht ↦ hp (subset_closure hpW) ht
+  exact exists_isGraphFamily_of_trapping hV hc isPreconnected_Iic self_mem_Iic (Iic_mem_atBot 0)
+    (fun _ _ ↦ Flow.mem_unstableSet) hP.one_sub hr hρ (hgn c₀ (mem_ball_self hδ)) hg0 hrt
+    (Flow.eventually_mapsTo_Iic_of_mem_closure_unstableSet hf hlt) hg
 
 /-! ### Transversality of the unstable and stable sets -/
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ Λ] in
-/-- The flow of a jointly `C¹` family of complete fields is jointly `C¹`. -/
-private theorem contMDiffAt_globalFlow_param [CompleteSpace E] [CompleteSpace Λ] (t : ℝ)
-    {e : Λ × E → M} {z : Λ × E} (he : ContMDiffAt 𝓘(ℝ, Λ × E) I 1 e z) :
-    ContMDiffAt 𝓘(ℝ, Λ × E) I 1
-      (fun z ↦ globalFlow (V z.1) (hV.apply_param z.1) (hc z.1) t (e z)) z := by
-  have h := (contMDiffAt_flowOf_param (n := 1) le_rfl hV
-    ((hc z.1).mem_flowDomain t (e z))).comp z
-      (contDiffAt_fst.contMDiffAt.prodMk (contMDiffAt_const.prodMk he))
-  simpa only [comp_def, flowOf_eq_globalFlow (hV.apply_param _) (hc _)] using h
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ Λ] in
-/-- The flow of a jointly `C¹` family of complete fields is jointly continuous. -/
-private theorem continuous_globalFlow_param [CompleteSpace E] [CompleteSpace Λ] :
-    Continuous fun p : Λ × ℝ × M ↦
-      globalFlow (V p.1) (hV.apply_param p.1) (hc p.1) p.2.1 p.2.2 := by
-  refine continuous_iff_continuousAt.2 fun ⟨c, t, y⟩ ↦ ?_
-  have h := (contMDiffAt_flowOf_param (n := 1) le_rfl hV
-    ((hc c).mem_flowDomain t y)).continuousAt
-  simpa only [flowOf_eq_globalFlow (hV.apply_param _) (hc _)] using h
-
-/-- The flow carries a parametrization reaching the tangent space of an invariant set to another
-one. -/
-private theorem span_le_range_mfderiv_globalFlow_comp {v : (x : M) → TangentSpace I x}
-    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hc : IsCompleteVectorField v) {A : Set M} (hA : IsInvariant (globalFlow v hv hc) A) (t : ℝ)
-    {J : E → M} {b : E} (hJ : MDifferentiableAt 𝓘(ℝ, E) I J b)
-    (h : Submodule.span ℝ (mtangentConeAt I A (J b)) ≤
-      LinearMap.range ((mfderiv 𝓘(ℝ, E) I J b).toLinearMap : E →ₗ[ℝ] E)) :
-    Submodule.span ℝ (mtangentConeAt I A (globalFlow v hv hc t (J b))) ≤ LinearMap.range
-      ((mfderiv 𝓘(ℝ, E) I (fun b ↦ globalFlow v hv hc t (J b)) b).toLinearMap : E →ₗ[ℝ] E) := by
-  have hφ : MDifferentiableAt I I (globalFlow v hv hc t) (J b) :=
-    (contMDiff_globalFlow_apply hc (n := 1) le_rfl hv t).mdifferentiable one_ne_zero _
-  have hmap := (globalFlowDiffeomorph hc (n := 1) le_rfl hv t).map_span_mtangentConeAt_preimage
-    one_ne_zero A (J b)
-  rw [coe_globalFlowDiffeomorph hc (n := 1) le_rfl hv t,
-    show globalFlow v hv hc t ⁻¹' A = A from Set.ext fun _ ↦ hA.flow_apply_mem_iff t] at hmap
-  rw [← hmap]
-  rintro _ ⟨w, hw, rfl⟩
-  obtain ⟨u, hu⟩ := h hw
-  exact ⟨u, (congrArg (fun L : E →L[ℝ] E ↦ L u) (mfderiv_comp b hφ hJ)).trans
-    (congrArg (mfderiv I I (globalFlow v hv hc t) (J b) : E → E) hu)⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 1 M] in
-/-- The range of the differential of a map into a set is tangent to the set, also at points where
-the map is not differentiable, its differential being zero there. -/
-private theorem range_mfderiv_le_span_mtangentConeAt {J : E → M} {b : E} {A : Set M}
-    (h : ∀ᶠ b' in 𝓝 b, J b' ∈ A) :
-    LinearMap.range ((mfderiv 𝓘(ℝ, E) I J b).toLinearMap : E →ₗ[ℝ] E) ≤
-      Submodule.span ℝ (mtangentConeAt I A (J b)) := by
-  by_cases hJ : MDifferentiableAt 𝓘(ℝ, E) I J b
-  · exact hJ.hasMFDerivAt.range_le_span_mtangentConeAt h
-  · rw [mfderiv_zero_of_not_mdifferentiableAt hJ]
-    exact (LinearMap.range_zero (R := ℝ) (M := E) (M₂ := E)).le.trans
-      (bot_le (α := Submodule ℝ E))
 
 omit [FiniteDimensional ℝ Λ] in
 /-- **Transversality of two families of local graphs is an open condition**, for the points `y` of
@@ -446,7 +404,9 @@ private theorem IsGraphFamily.eventually_range_sup_range_eq_top [CompleteSpace �
         LinearMap.range
           ((mfderiv 𝓘(ℝ, E) I (fun b ↦ e₂ (c, b)) q.2).toLinearMap : E →ₗ[ℝ] E) = ⊤ := by
   refine (G₁.isCompact.prod G₂.isCompact).eventually_forall_of_forall_eventually fun q hq ↦ ?_
-  have hd₁ := contMDiffAt_globalFlow_param hV hc t (G₁.contMDiffAt q.1 hq.1)
+  have hd₁ := (contMDiff_globalFlow_param (n := 1) le_rfl hV hc).contMDiffAt.comp (c₀, q.1)
+    (contDiffAt_fst.contMDiffAt.prodMk
+      ((contMDiffAt_const (c := t)).prodMk (G₁.contMDiffAt q.1 hq.1)))
   have hd₂ := G₂.contMDiffAt q.2 hq.2
   have hp₁ : Tendsto (fun z : Λ × E × E ↦ (z.1, z.2.1)) (𝓝 (c₀, q)) (𝓝 (c₀, q.1)) :=
     (continuous_fst.prodMk continuous_snd.fst).tendsto _
@@ -470,24 +430,13 @@ private theorem IsGraphFamily.eventually_range_sup_range_eq_top [CompleteSpace �
     ((G₁.contMDiffAt q.1 hq.1).comp (f := fun b ↦ (c₀, b)) q.1
       (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt).mdifferentiableAt one_ne_zero
   have hspan := h _ hqC _ rfl
-  have hle₁ := span_le_range_mfderiv_globalFlow_comp (hV.apply_param c₀) (hc c₀) hW₁ t hslice
+  have hle₁ := Flow.span_mtangentConeAt_le_range_mfderiv_comp
+    (contMDiff_globalFlow_apply (hc c₀) (n := 1) le_rfl (hV.apply_param c₀)) hW₁ t hslice
     (G₁.span_le q.1 hq.1)
   have hle₂ := G₂.span_le q.2 hq.2
   rw [← hqe] at hle₂
   exact (hd₁.eventually_range_mfderiv_sup_range_mfderiv_eq_top hd₂ hqe
     (top_unique (hspan.ge.trans (sup_le_sup hle₁ hle₂)))).mono fun z hz _ hze ↦ hz hze
-
-omit [T2Space M] in
-/-- For a continuous family of flows, confinement to closed sets is a closed condition. -/
-private theorem isClosed_setOf_confined {Θ : Type*} [TopologicalSpace Θ] {φ : Θ → Flow ℝ M}
-    (hφ : Continuous fun z : Θ × ℝ × M ↦ φ z.1 z.2.1 z.2.2) {A B : Set M} (hA : IsClosed A)
-    (hB : IsClosed B) (a b s : ℝ) :
-    IsClosed {z : Θ × M | (∀ t ≤ a, φ z.1 (t - s) z.2 ∈ A) ∧ ∀ t ≥ b, φ z.1 (t - s) z.2 ∈ B} := by
-  have hev (t : ℝ) : Continuous fun z : Θ × M ↦ φ z.1 t z.2 :=
-    hφ.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd))
-  simp only [ofPred_and, ofPred_forall]
-  exact (isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ hA.preimage (hev _)).inter
-    (isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ hB.preimage (hev _))
 
 /-- **Transversality of confined unstable and stable sets persists.** Let `V c` be a jointly `C¹`
 family of complete vector fields on a manifold with a boundaryless finite-dimensional model. Suppose
@@ -520,7 +469,8 @@ theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
           Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤ := by
   have : CompleteSpace Λ := FiniteDimensional.completeSpace ℝ Λ
   let φ (c : Λ) := globalFlow (V c) (hV.apply_param c) (hc c)
-  have hφ : Continuous fun z : Λ × ℝ × M ↦ φ z.1 z.2.1 z.2.2 := continuous_globalFlow_param hV hc
+  have hφ : Continuous fun z : Λ × ℝ × M ↦ φ z.1 z.2.1 z.2.2 :=
+    (contMDiff_globalFlow_param (n := 1) le_rfl hV hc).continuous
   have hinv (c : Λ) (t : ℝ) (y : M) := Flow.span_mtangentConeAt_sup_eq_top_iff_apply
     (φ := φ c) (contMDiff_globalFlow_apply (hc c) (n := 1) le_rfl (hV.apply_param c))
     ((φ c).isInvariant_unstableSet p) ((φ c).isInvariant_stableSet q) t y
@@ -536,7 +486,7 @@ theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
   -- The confinement condition, for the point of the orbit at time `a - T₁`, is closed.
   let C : Set (Λ × M) := {z | (∀ t ≤ a, φ z.1 (t - (a - T₁)) z.2 ∈ A) ∧
     ∀ t ≥ b, φ z.1 (t - (a - T₁)) z.2 ∈ B}
-  have hC : IsClosed C := isClosed_setOf_confined hφ hA.isClosed hB.isClosed a b (a - T₁)
+  have hC : IsClosed C := Flow.isClosed_setOf_confined hφ hA.isClosed hB.isClosed a b (a - T₁)
   have key := G₁.eventually_range_sup_range_eq_top hV hc G₂ ((φ c₀).isInvariant_unstableSet p)
     (b + T₂ - (a - T₁)) hC ?_
   · filter_upwards [key, hT₁, hT₂, G₁.exists_eq, G₂.exists_eq, G₁.eventually_mem,
@@ -552,8 +502,8 @@ theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
       rw [hyu, hyw, ← Flow.map_add, sub_add_cancel]
     have hu' : ∀ᶠ u' in 𝓝 u, ψ (b + T₂ - (a - T₁)) (e₁ (c, u')) ∈ ψ.unstableSet p :=
       (hmem₁ u hu).mono fun _ h ↦ ψ.isInvariant_unstableSet p _ h
-    have hle₁ := range_mfderiv_le_span_mtangentConeAt (I := I) hu'
-    have hle₂ := range_mfderiv_le_span_mtangentConeAt (I := I) (hmem₂ w hw)
+    have hle₁ := range_mfderiv_le_span_mtangentConeAt (I := 𝓘(ℝ, E)) (I' := I) hu'
+    have hle₂ := range_mfderiv_le_span_mtangentConeAt (I := 𝓘(ℝ, E)) (I' := I) (hmem₂ w hw)
     rw [huw] at hle₁
     rw [← hinv c (b + T₂) y, ← hyw]
     refine top_unique ((hkey (u, w) ⟨hu, hw⟩ ?_ huw).ge.trans (sup_le_sup hle₁ hle₂))

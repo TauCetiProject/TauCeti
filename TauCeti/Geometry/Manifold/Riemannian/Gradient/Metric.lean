@@ -26,7 +26,7 @@ as smoothly as the metric depends on a parameter.
   satisfies `g (v, ·) = -df`.
 * `Bundle.ContMDiffRiemannianMetric.neg_mgradient_eq_of_inner_eq_neg_mvfderiv`: if
   `g (v, ·) = -df_y`, then `v = -grad_g f y`.
-* `Bundle.ContMDiffRiemannianMetric.inverse_inner_mvfderiv`: `g⁻¹ (df) = grad_g f`.
+* `Bundle.ContMDiffRiemannianMetric.inverse_inner_mvfderiv_eq_mgradient`: `g⁻¹ (df) = grad_g f`.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_mgradient_family`: the gradients of a `C^(n+1)`
   function for a jointly `C^n` family of metrics form a jointly `C^n` family of vector fields.
 -/
@@ -66,7 +66,7 @@ theorem inner_neg_mgradient_apply
 
 /-- For a Riemannian metric `g`, regarded as a map from tangent vectors to covectors, the gradient
 of `f` is `g⁻¹ (df)`. -/
-theorem inverse_inner_mvfderiv
+theorem inverse_inner_mvfderiv_eq_mgradient
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (f : M → ℝ) (y : M) :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     (g.inner y).inverse (mvfderiv I f y) = TauCeti.Manifold.mgradient I f y := by
@@ -96,6 +96,6 @@ theorem contMDiff_mgradient_family
       have : FiniteDimensional ℝ (TangentSpace I z.2) := inferInstanceAs (FiniteDimensional ℝ E)
       ContinuousLinearMap.isInvertible_of_pos ((g z.1).pos z.2)).clm_bundle_apply
         (hf.contMDiff_totalSpaceMk_mvfderiv.comp contMDiff_snd)
-  simpa only [inverse_inner_mvfderiv, Function.comp_apply] using h
+  simpa only [inverse_inner_mvfderiv_eq_mgradient, Function.comp_apply] using h
 
 end Bundle.ContMDiffRiemannianMetric
