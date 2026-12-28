@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.CompositeChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Pullback
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
+import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Coefficients
 import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
@@ -26,6 +27,7 @@ system `𝓕` at `y₀` to the one for `θ₁` with coefficients in the change o
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexBasepointHom`). This file proves how these
 morphisms behave.
 
+* **Coefficients.** The change of basepoint is natural in `𝓕`.
 * **Target.** For a map `g : Y → Y'` and a DG local system `𝓖` on `Y'` at `g y₀`, the change of
   basepoint along `g ∘ H` with coefficients in `𝓖` is the change of basepoint along `H` with
   coefficients in `g^* 𝓖`, followed by the comparison
@@ -51,6 +53,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν`: the augmentations of the
   continuation cocycle of a homotopy form the identity matrix.
+* `dgMorseComplexBasepointHom_naturality`: the change of basepoint is natural in the coefficients.
 * `cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν`: the continuation cocycle is natural
   in the target.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom`: so is the change of basepoint.
@@ -107,6 +110,23 @@ theorem cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν (hMS : h
   exact TwistingChainSystem.MarkedHomotopy.cubicalChainModuleAugmentation_moorePathHomotopyCocycle_ν
     _ _ _ hθ₀ hθ₁ H
     (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le)) T x y
+
+/-! ### Naturality in the coefficients -/
+
+/-- **The change of basepoint is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG
+local systems at `y₀`, it commutes with the morphisms of DG Morse complexes induced by `ψ` and by
+its change of basepoint. -/
+@[reassoc]
+theorem dgMorseComplexBasepointHom_naturality {𝓕 𝓖 : DGLocalSystem.{max u v} Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map ψ ≫
+        hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓖 =
+      hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕 ≫
+        (hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
+          ((DGLocalSystem.basepointChange R y₀ y₁).map ψ) := by
+  rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def, dgMorseComplexFunctor_map,
+    dgMorseComplexFunctor_map, DGLocalSystem.basepointChange_map]
+  exact (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H
+    T).twistedCochainComplexMap_comp_continuationHom ψ
 
 /-! ### Naturality in the target -/
 

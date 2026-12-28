@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Three
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.EvenUnitary
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Kernel
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.ReflectionPair
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.LowRank.Hamilton
 
@@ -36,6 +37,8 @@ comparison specializes the general sum-of-three-squares Hamilton calculation in
   contained in the Lipschitz group.
 * `TauCeti.realSpinThreeEquivQuaternionUnitary` identifies the compact real Spin group with the
   unit Hamilton quaternions.
+* `TauCeti.coe_realSpinThreeEquivQuaternionUnitary_negOne`: the central element `-1` corresponds
+  to the quaternion `-1`.
 * `TauCeti.realSpinThreeEquivQuaternionUnitary_action` identifies the vector action with
   quaternion conjugation.
 * `TauCeti.realSpinThreeEquivSpecialUnitary` identifies the compact real Spin group with `SU(2)`,
@@ -251,6 +254,15 @@ theorem coe_realSpinThreeEquivQuaternionUnitary_symm_apply (q : unitary ℍ[ℝ]
           CliffordAlgebra.even (realCliffordForm 3 0)) := by
       simpa only [CliffordAlgebra.coe_evenUnitaryGroupEvenPart,
         CliffordAlgebra.coe_spinGroupToEvenUnitary_apply] using h
+
+/-- The unit quaternion of the central element `-1` of the compact real Spin group is `-1`. -/
+theorem coe_realSpinThreeEquivQuaternionUnitary_negOne (hQ : realCliffordForm 3 0 ≠ 0) :
+    (realSpinThreeEquivQuaternionUnitary (CliffordAlgebra.spinGroup.negOne _ hQ) : ℍ[ℝ]) = -1 := by
+  rw [coe_realSpinThreeEquivQuaternionUnitary_apply, ← map_one
+    realCliffordThreeZeroEvenEquivQuaternion, ← map_neg]
+  congr 1
+  apply Subtype.ext
+  simp [CliffordAlgebra.spinGroup.coe_negOne]
 
 private noncomputable def realThreeToWeightedSumSquaresOne :
     (realCliffordForm 3 0).IsometryEquiv (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) where

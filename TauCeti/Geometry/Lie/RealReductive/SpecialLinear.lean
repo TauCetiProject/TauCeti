@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SpecialLinear
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Exponential
@@ -31,6 +32,8 @@ symmetric trace-zero matrices.
   the trace-zero matrices as its range.
 * `TauCeti.Lie.coe_realSpecialLinearLieEquiv_apply`: `TauCeti.Lie.realSpecialLinearLieEquiv` is this
   differential.
+* `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_comap_specialLinearDiagonal`: the trace-zero
+  diagonal matrices form a maximal abelian subspace of `𝔭`.
 
 ## References
 
@@ -166,6 +169,27 @@ theorem mem_fixedSubalgebra_differential_specialLinear_iff
   rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom,
     ← EmbeddingLike.apply_eq_iff_eq (realSpecialLinearLieEquiv I (Fin n)), ← Subtype.val_inj,
     coe_realSpecialLinearLieEquiv_differential, neg_eq_iff_eq_neg]
+
+/-- In matrices, the differential of the Cartan involution of `SL(n, ℝ)` is the Cartan involution
+`X ↦ -Xᵀ` of `𝔰𝔩(n, ℝ)`. -/
+theorem conj_realSpecialLinearLieEquiv_differential_specialLinear :
+    (realSpecialLinearLieEquiv I (Fin n)).conj (specialLinear I n).differential =
+      LieAlgebra.SpecialLinear.cartanInvolution (Fin n) ℝ :=
+  LieEquiv.ext fun X ↦ Subtype.ext <| by
+    rw [LieEquiv.conj_apply, coe_realSpecialLinearLieEquiv_differential, LieEquiv.apply_symm_apply,
+      LieAlgebra.SpecialLinear.coe_cartanInvolution]
+
+/-- **The trace-zero diagonal matrices are a maximal abelian subspace of `𝔭`** for the Cartan
+involution of `SL(r + 1, ℝ)`. -/
+theorem isMaximalAbelianInP_comap_specialLinearDiagonal (r : ℕ)
+    [ChartedSpace HE (SpecialLinearGroup (Fin (r + 1)) ℝ)]
+    [LieGroup I ∞ (SpecialLinearGroup (Fin (r + 1)) ℝ)] :
+    (specialLinear I (r + 1)).differential.IsMaximalAbelianInP ((specialLinearDiagonal r ℝ).comap
+      (realSpecialLinearLieEquiv I (Fin (r + 1))).toLinearEquiv.toLinearMap) := by
+  have h := (isMaximalAbelianInP_specialLinearDiagonal (r := r)).map
+    (realSpecialLinearLieEquiv I (Fin (r + 1))).symm
+  rw [← conj_realSpecialLinearLieEquiv_differential_specialLinear I, LieEquiv.symm_conj_conj] at h
+  rwa [LieEquiv.toLinearEquiv_symm, ← Submodule.comap_equiv_eq_map_symm] at h
 
 end CartanInvolution
 

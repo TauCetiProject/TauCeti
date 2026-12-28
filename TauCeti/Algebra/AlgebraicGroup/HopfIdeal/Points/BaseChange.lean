@@ -149,8 +149,7 @@ theorem quotientPointsHomOfBaseChange_apply_apply
     (quotientPointsHomOfBaseChange H I A x).ofConv h =
       x.ofConv ((mkQuotient (baseChange (K := K) H) I).hom (1 ⊗ₜ[k] h)) := by
   rw [quotientPointsHomOfBaseChange, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply]
-  rfl
+    AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply_apply]
 
 theorem quotientPointsHomOfBaseChange_injective :
     Function.Injective (quotientPointsHomOfBaseChange H I A) :=
@@ -175,13 +174,13 @@ theorem quotientPointsHomOfBaseChange_comp_quotientMapOfLe
 variable {A} in
 /-- Inclusion in the original group commutes with change of the coefficient algebra over
 `K`, in particular with Galois automorphisms over `K`. -/
+@[simp↓]
 theorem mapValue_quotientPointsHomOfBaseChange {B : Type*} [CommSemiring B] [Algebra K B]
     [Algebra k B] [IsScalarTower k K B] (f : A →ₐ[K] B)
     (x : WithConv (quotient (baseChange (K := K) H) I →ₐ[K] A)) :
     _root_.AlgHom.mapValue (f.restrictScalars k) (quotientPointsHomOfBaseChange H I A x) =
       quotientPointsHomOfBaseChange H I B (_root_.AlgHom.mapValue f x) := by
-  rw [quotientPointsHomOfBaseChange_def, quotientPointsHomOfBaseChange_def, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom,
+  simp only [quotientPointsHomOfBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     BialgHom.mapDomain_mapValue_apply, _root_.AlgHom.baseChangePointsMulEquiv_symm_mapValue]
 
 end
@@ -193,13 +192,20 @@ variable (H : CommHopfAlgCat.{v} k) (I : HopfIdeal K (baseChange (K := K) H))
 
 /-- The range is the point subgroup cut out by `I`, transported along the base change
 equivalence on the ambient points. -/
-theorem mem_range_quotientPointsHomOfBaseChange (x : WithConv (H →ₐ[k] A)) :
+theorem range_quotientPointsHomOfBaseChange :
+    (quotientPointsHomOfBaseChange H I A).range =
+      (quotientPointsSubgroup (baseChange (K := K) H) I (CommAlgCat.of K A)).map
+        (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm.toMonoidHom := by
+  rw [quotientPointsHomOfBaseChange_def, MonoidHom.range_comp]
+  apply congrArg (Subgroup.map _)
+  apply SetLike.coe_injective
+  rw [MonoidHom.coe_range, range_mapDomain_mkQuotient]
+
+theorem mem_range_quotientPointsHomOfBaseChange_iff (x : WithConv (H →ₐ[k] A)) :
     x ∈ (quotientPointsHomOfBaseChange H I A).range ↔
       AlgHom.baseChangePointsMulEquiv (K := K) x ∈
         quotientPointsSubgroup (baseChange (K := K) H) I (CommAlgCat.of K A) := by
-  rw [quotientPointsHomOfBaseChange_def, MonoidHom.range_comp, Subgroup.mem_map_equiv,
-    ← SetLike.mem_coe (p := quotientPointsSubgroup _ _ _), ← range_mapDomain_mkQuotient]
-  rfl
+  rw [range_quotientPointsHomOfBaseChange, Subgroup.mem_map_equiv, MulEquiv.symm_symm]
 
 -- Simplify before the ideal is expanded in the tensor product.
 /-- For an ideal defined over the ground ring this range is the original point subgroup. -/
@@ -208,7 +214,7 @@ theorem range_quotientPointsHomOfBaseChange_baseChangeHopfIdeal (J : HopfIdeal k
     (quotientPointsHomOfBaseChange H (baseChangeHopfIdeal (K := K) J) A).range =
       quotientPointsSubgroup H J (CommAlgCat.of k A) := by
   ext x
-  rw [mem_range_quotientPointsHomOfBaseChange,
+  rw [mem_range_quotientPointsHomOfBaseChange_iff,
     ← mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem]
 
 end
