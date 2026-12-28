@@ -13,11 +13,16 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Bounds for Mellin transforms on closed strips
+# Bounds for Mellin transforms on vertical strips
 
 Absolute convergence at the two real endpoints implies absolute convergence throughout
 the strip and bounds the transform uniformly there, as needed for three-lines arguments.
 In particular absolute convergence at a point depends only on its real part.
+
+`MellinConvergent.norm_mellin_sub_le` bounds `‖𝓜f(σ + iτ) - 𝓜f(σ' + iτ)‖` uniformly in `τ`.
+On an open strip of absolute convergence, `TauCeti.equicontinuousAt_mellin` deduces
+equicontinuity in `σ` for the family indexed by `τ`. This gives the equicontinuity needed
+for the uniform Riemann–Lebesgue lemma.
 -/
 
 public section
@@ -91,9 +96,8 @@ theorem MellinConvergent.norm_mellin_sub_le {f : ℝ → E} {σ σ' : ℝ} (hσ 
   simpa only [ofReal_sub, ofReal_one, add_sub_right_comm] using
     norm_ofReal_cpow_smul_sub_cpow_smul (mem_Ioi.mp hx) (σ - 1) (σ' - 1) τ (f x)
 
-/-- If `f ∈ X_(a,b)` and `a < σ₀ < b`, then `𝓜f(σ + iτ)` is close to `𝓜f(σ₀ + iτ)` for `σ` near
-`σ₀`, uniformly in `τ`: the bound `∫₀^∞ |x^{σ-1} - x^{σ₀-1}| ‖f(x)‖ dx` is continuous in `σ` and
-vanishes at `σ₀`. -/
+/-- If `f ∈ X_(a,b)` and `σ₀ ∈ (a, b)`, the family `σ ↦ 𝓜f(σ + iτ)` indexed by `τ : ℝ`
+is equicontinuous at `σ₀`. -/
 theorem TauCeti.equicontinuousAt_mellin {f : ℝ → E} {a b σ₀ : ℝ}
     (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) (hσ₀ : σ₀ ∈ Ioo a b) :
     EquicontinuousAt (fun (τ σ : ℝ) ↦ mellin f (σ + τ * I)) σ₀ := by
@@ -108,6 +112,7 @@ theorem TauCeti.equicontinuousAt_mellin {f : ℝ → E} {a b σ₀ : ℝ}
       IntegrableOn (fun x : ℝ ↦ x ^ (σ - 1) * ‖f x‖) (Ioi 0) := by
     have := (mellin_convergent_iff_norm subset_rfl measurableSet_Ioi hmeas).1 (hX σ hσ)
     rwa [ofReal_re] at this
+  -- The integral bounding the difference vanishes at σ₀ and is continuous there.
   have hD : ContinuousAt (fun σ ↦ ∫ x in Ioi 0, |x ^ (σ - 1) - x ^ (σ₀ - 1)| * ‖f x‖) σ₀ := by
     refine continuousAt_of_dominated (bound := fun x ↦ 2 * (x ^ (a' - 1) * ‖f x‖ +
         x ^ (b' - 1) * ‖f x‖)) (Eventually.of_forall fun σ ↦ ?_) ?_

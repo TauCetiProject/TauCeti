@@ -13,8 +13,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 For a real base `x ≤ 0` and a real exponent `r`, the principal power `x ^ r` is
 `e^{iπr} |x| ^ r`, a constant multiple of the real power of `|x|`.
 
+For `x > 0`, two exponents with the same imaginary part give scalar actions whose
+difference has norm independent of that imaginary part.
+
 ## Main results
 
+* `Complex.norm_ofReal_cpow_smul_sub_cpow_smul` computes this norm for `x > 0`.
 * `TauCeti.ofReal_cpow_ofReal_of_nonpos`: `x ^ r = e^{iπr} |x| ^ r` for real `x ≤ 0` and real `r`.
 -/
 
@@ -23,8 +27,8 @@ public section
 open Complex
 open scoped Real
 
-/-- For a positive real base, a common imaginary part of two exponents contributes only
-a unit phase to the difference of the corresponding scalar actions. -/
+/-- For `x > 0`, the norm `‖x^{a+iτ} • y - x^{b+iτ} • y‖` equals `|x^a - x^b| ‖y‖`,
+independently of `τ`. -/
 theorem Complex.norm_ofReal_cpow_smul_sub_cpow_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {x : ℝ} (hx : 0 < x) (a b τ : ℝ) (y : E) :
     ‖(x : ℂ) ^ ((a : ℂ) + τ * I) • y - (x : ℂ) ^ ((b : ℂ) + τ * I) • y‖ =
