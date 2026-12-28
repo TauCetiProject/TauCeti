@@ -10,11 +10,14 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ScalarCauchyRiemann
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Diagonal
-import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TotallyReal.Complex
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The Cauchy–Riemann operator in a frame with corner asymptotics
@@ -57,8 +60,8 @@ In the namespace `TauCeti.StripSobolev.IsCornerFrame`:
 * `exists_equiv_movingCauchyRiemann`: the splitting of the operator.
 * `surjective_movingCauchyRiemann`: the operator is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
-* `exists_ker_movingCauchyRiemann_eq_span`: if exactly one member of the frame decays at both ends,
-  it spans the kernel.
+* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame decays at both ends and the
+  others have rates in `(0, π)` at both ends, it spans the kernel.
 
 ## References
 
@@ -249,16 +252,10 @@ private theorem exists_bounds_frameCLM : ∃ c > 0, ∃ B : ℝ, ∀ z,
 private theorem isInvertible_frameCLM [FiniteDimensional ℂ E] (z : ℝ × ℝ) :
     (frameCLM a α β z).IsInvertible := by
   obtain ⟨c, hc, _, hbd⟩ := h.exists_bounds_frameCLM
-  have hinj : Injective (frameCLM a α β z) := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ norm_le_zero_iff.1 ?_
-    have h₁ := (hbd z).1 x
-    rw [hx, norm_zero] at h₁
-    exact nonpos_of_mul_nonpos_right h₁ hc
   have hdim : finrank ℝ (ι → ℂ) = finrank ℝ E := by
     rw [finrank_real_of_complex, finrank_real_of_complex, finrank_fintype_fun_eq_card, h.card_eq]
-  exact ContinuousLinearMap.isInvertible_iff_bijective.2
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f :=
-      (frameCLM a α β z : (ι → ℂ) →ₗ[ℝ] E)) hdim).1 hinj⟩
+  exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
+    (LinearMap.ker_eq_bot.1 (ContinuousLinearMap.ker_eq_bot_of_forall_mul_norm_le hc (hbd z).1))
 
 /-- In the frame, the operator `∂s + i ∂t` reads as `∂s + i ∂t - diag (w')`. -/
 private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq
@@ -446,17 +443,13 @@ theorem finrank_ker_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
             (sin_pos_of_mem_Ioo (ordConnected_Ioo.uIcc_subset (hα j) hj hc)).ne').1
       rw [hker, finrank_bot, ite_eq_right hj.1.not_gt]
       exact ⟨rfl, inferInstance⟩
-  have hker : (Submodule.pi univ fun j ↦ (T j).ker).map e.toLinearEquiv.toLinearMap =
-      (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule E) _ _).ker := by
-    ext y
-    obtain ⟨x, rfl⟩ := e.surjective y
-    refine (Submodule.mem_map_equiv (e := e.toLinearEquiv) _).trans ?_
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, he, map_eq_zero_iff G G.injective,
-      Submodule.mem_pi, funext_iff]
-    simp [T]
+  have hker := LinearMap.map_ker_eq_ker_of_comp_eq (LinearMap.piMap fun j ↦ (T j).toLinearMap)
+    (g := (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule E) _ _).toLinearMap)
+    (e₁ := e.toLinearEquiv.toLinearMap) (e₂ := G.toLinearEquiv.toLinearMap) e.surjective G.injective
+    (LinearMap.ext he)
   have (j : ι) := (hT j).2
-  rw [← hker, LinearEquiv.finrank_map_eq, (Submodule.piEquiv _).finrank_eq,
-    finrank_pi_fintype, Finset.sum_congr rfl fun j _ ↦ (hT j).1, Finset.card_filter]
+  rw [← hker, LinearEquiv.finrank_map_eq, LinearMap.finrank_ker_piMap,
+    Finset.sum_congr rfl fun j _ ↦ (hT j).1, Finset.card_filter]
 
 /-- **The kernel contains the decaying members of the frame**: a member of a corner frame which
 decays at both ends is the value of an element of the kernel. -/
@@ -469,7 +462,7 @@ theorem exists_movingCauchyRiemann_eq_zero {j : ι} (hα : 0 < α j) (hβ : β j
   obtain ⟨e, G, he, hv⟩ := h.exists_equiv_movingCauchyRiemann
   obtain ⟨K, hK⟩ := exists_forall_norm_cornerRate_le (α j) (β j)
   obtain ⟨x, hx, hxv⟩ := exists_scalarCauchyRiemann_eq_zero continuous_cornerRate hK
-    hasDerivAt_cornerWeight (memLp_exp_cornerWeight hα hβ)
+    hasDerivAt_cornerWeight (memLp_exp_cornerWeight hα hβ 2 two_ne_zero)
   refine ⟨e (Pi.single j x), ?_, ?_⟩
   · rw [he, map_eq_zero_iff G G.injective]
     funext i

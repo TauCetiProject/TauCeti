@@ -19,9 +19,10 @@ Let `a j` be holomorphic functions on a strip `-ε < Im z < 1 + ε` with values 
 space `E`, as many as the dimension of `E`, which are comparable to a basis whose `j`-th member has
 size `exp (α_j Re z)` for `Re z ≤ 0` and `exp (β_j Re z)` for `Re z ≥ 0`. This file shows that on
 the closed strip `0 ≤ Im z ≤ 1` they agree with a corner frame on the plane, and transfers to them
-the results of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Basic`: the operator
-`∂s + i ∂t` on `W^{1,2}` sections of the closed strip with boundary values in the real span of the
-`a j` is onto `L²`, and its kernel has one dimension for each `j` with `β_j < 0`.
+the results of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Basic`: if all `α_j` lie
+in `(0, π)` and all `β_j` in `(-π, 0) ∪ (0, π)`, the operator `∂s + i ∂t` on `W^{1,2}` sections of
+the closed strip with boundary values in the real span of the `a j` is onto `L²`, and its kernel has
+one dimension for each `j` with `β_j < 0`.
 
 The derivatives of the `a j` obey the same bounds on a smaller strip, by Cauchy's estimate, and
 composing with a smooth map of the line to a neighbourhood of `[0, 1]` extends the `a j` from the
@@ -41,8 +42,8 @@ In the namespace `TauCeti.StripSobolev.IsHolomorphicCornerFrame`:
 * `exists_isCornerFrame`: the extension to the plane.
 * `surjective_movingCauchyRiemann`: the operator `∂s + i ∂t` is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
-* `exists_ker_movingCauchyRiemann_eq_span`: if exactly one member of the frame decays at both ends,
-  it spans the kernel.
+* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame decays at both ends and the
+  others have rates in `(0, π)` at both ends, it spans the kernel.
 
 ## References
 

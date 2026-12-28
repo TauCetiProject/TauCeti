@@ -34,7 +34,7 @@ from `α` to `β`.
   `TauCeti.StripSobolev.tendsto_cornerRate_atTop`: the derivative of the weight runs from `α`
   to `β`.
 * `TauCeti.StripSobolev.memLp_exp_cornerWeight`: for `α > 0 > β` the exponential of the weight is
-  square integrable.
+  in `Lᵖ` for every `p ≠ 0`.
 -/
 
 public section
@@ -42,7 +42,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Real
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti.StripSobolev
 
@@ -153,11 +153,11 @@ theorem abs_cornerWeight_sub_cornerExponent_le (α β s : ℝ) :
   exact abs_le.2 ⟨by linarith [abs_sub_log_two_le_log_cosh s],
     by linarith [log_cosh_le_abs s, log_nonneg one_le_two]⟩
 
-/-- For `α > 0 > β` the exponential of the weight decays at both ends, so it is square
-integrable. -/
-theorem memLp_exp_cornerWeight (hα : 0 < α) (hβ : β < 0) :
-    MemLp (fun s ↦ rexp (cornerWeight α β s)) 2 := by
-  refine ((memLp_exp_neg_mul_abs (lt_min hα (neg_pos.2 hβ)) 2 two_ne_zero).const_mul
+/-- For `α > 0 > β` the exponential of the weight decays at both ends, so it is in `Lᵖ`
+for every `p ≠ 0`. -/
+theorem memLp_exp_cornerWeight (hα : 0 < α) (hβ : β < 0) (p : ℝ≥0∞) (hp : p ≠ 0) :
+    MemLp (fun s ↦ rexp (cornerWeight α β s)) p := by
+  refine ((memLp_exp_neg_mul_abs (lt_min hα (neg_pos.2 hβ)) p hp).const_mul
     (rexp (|β - α| / 2 * log 2))).of_le
     (contDiff_cornerWeight (n := 0)).continuous.rexp.aestronglyMeasurable (.of_forall fun s ↦ ?_)
   rw [norm_mul, norm_of_nonneg (exp_pos _).le, norm_of_nonneg (exp_pos _).le,

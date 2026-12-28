@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import TauCeti.Analysis.Polynomial.SymmetricPower
+public import TauCeti.Analysis.Polynomial.SymmetricPower.Pair
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+public import TauCeti.RingTheory.Polynomial.SymmetricPower
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Root
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Normed.Field.SquareRoot
-import TauCeti.Analysis.Polynomial.SymmetricPower.Pair
 import TauCeti.Data.Sym.Pair
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
+import TauCeti.RingTheory.Polynomial.SymmetricPower.Pair
 
 /-!
 # Regularity of holomorphic rectangles in the symmetric square of `ℂ`
@@ -73,8 +74,9 @@ In the namespace `TauCeti.StripSobolev`:
 * `IsCornerEnd v H p θ`: on the end `H` of the strip, `v` consists of the sheets `p 0` and `p 1`,
   which converge to corners of angles `θ 0` and `θ 1`.
 * `IsHolomorphicRectangle v ε ζ`: the map `v` is a holomorphic rectangle with branch parameter `ζ`.
-* `pairTangentSpace a b s`: the tangent space of the torus of two curves at the pair `{a s, b s}`;
-  `pairTangentSpace_eq_span` computes it.
+
+The tangent space of the torus of two curves is `TauCeti.pairTangentSpace`, from
+`TauCeti.Analysis.Polynomial.SymmetricPower.Pair`.
 
 ## Main results
 
@@ -649,7 +651,9 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
     simp only [disc, hv, Sym.coeffEquiv_pair, Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
   have hd {z : ℂ} (hz : z ∈ 𝕊 ε) := hasDerivAt_pi.1 (h.hasDerivAt hz)
-  have hdd {z : ℂ} (hz : z ∈ 𝕊 ε) := ((hd hz 1).fun_pow 2).fun_sub ((hd hz 0).const_mul 4)
+  have hdd {z : ℂ} (hz : z ∈ 𝕊 ε) :
+      HasDerivAt disc (2 * Sym.coeffEquiv ℂ 2 (v z) 1 * 𝒟 v z 1 - 4 * 𝒟 v z 0) z :=
+    (((hd hz 1).fun_pow 2).fun_sub ((hd hz 0).const_mul 4)).congr_deriv (by simp)
   have hf₀ (z : ℂ) (hz : z ∈ 𝕊 ε₁) : disc z = 0 ↔ z = ζ := by
     obtain ⟨x, y, hxy⟩ := Sym.exists_eq_pair (v z)
     rw [hdisc hxy, sq_eq_zero_iff, sub_eq_zero, ← not_iff_not, ← ne_eq z, ← h.nodup_iff z (hsub hz),
@@ -663,7 +667,7 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
     have ht := h.transverse_coeffEquiv (hsub hζ) (x := x) (by simp [hxy])
     have h₁ : Sym.coeffEquiv ℂ 2 (v ζ) 1 = -(x + x) := by
       simp only [hxy, Sym.coeffEquiv_pair, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [show deriv disc ζ = _ from (hdd (hsub hζ)).deriv, h₁]
+    rw [(hdd (hsub hζ)).deriv, h₁]
     intro h₀
     refine ht (mul_left_cancel₀ (show (-4 : ℂ) ≠ 0 by norm_num) (Eq.trans ?_ (h₀.trans
       (mul_zero _).symm)))
@@ -927,74 +931,6 @@ private theorem span_range_eq_span_pair {a : Fin 2 → Fin 2 → ℂ} {U V : Fin
       exact Submodule.smul_mem _ _ (add_mem (Submodule.smul_mem _ _ (hi 0)) (hi 1))
     · rw [hV]
       exact Submodule.smul_mem _ _ (sub_mem (Submodule.smul_mem _ _ (hi 0)) (hi 1))
-
-/-- The tangent space at the pair `{a s, b s}` of the torus of the pairs with one point on the curve
-`a` and one point on the curve `b`, in the elementary symmetric coordinates of `Sym² ℂ`. When the
-two points are distinct and the curves are immersed it is a real plane. -/
-def pairTangentSpace (a b : ℝ → ℂ) (s : ℝ) : Submodule ℝ (Fin 2 → ℂ) :=
-  (fderiv ℝ (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) (s, s)).range
-
-/-- `pairTangentSpace a b s` is the range of the derivative of the parametrization of the torus. -/
-theorem pairTangentSpace_def (a b : ℝ → ℂ) (s : ℝ) : pairTangentSpace a b s =
-    (fderiv ℝ (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) (s, s)).range :=
-  (rfl)
-
-/-- The tangent space of the torus is spanned by the derivatives in the two points: for `a` and `b`
-differentiable at `s`, it is the real span of `a'(s) (b s, -1)` and `b'(s) (a s, -1)`. -/
-theorem pairTangentSpace_eq_span {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
-    (hb : DifferentiableAt ℝ b s) : pairTangentSpace a b s =
-      Submodule.span ℝ {deriv a s • ![b s, -1], deriv b s • ![a s, -1]} := by
-  have h₀ : HasFDerivAt (fun p : ℝ × ℝ ↦ a p.1) _ (s, s) :=
-    ha.hasDerivAt.hasFDerivAt.comp (s, s) (f := Prod.fst) hasFDerivAt_fst
-  have h₁ : HasFDerivAt (fun p : ℝ × ℝ ↦ b p.2) _ (s, s) :=
-    hb.hasDerivAt.hasFDerivAt.comp (s, s) (f := Prod.snd) hasFDerivAt_snd
-  have h : HasFDerivAt (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil))
-      ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (deriv a s • ![b s, -1]) +
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv b s • ![a s, -1])) (s, s) := by
-    simp only [Sym.coeffEquiv_pair]
-    refine hasFDerivAt_pi'.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-    · refine (h₀.mul h₁).congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-      simp
-      ring
-    · refine (h₀.add h₁).neg.congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-      simp
-      ring
-  rw [pairTangentSpace, h.fderiv]
-  ext x
-  rw [Submodule.mem_span_pair]
-  simp [Prod.exists]
-
-/-- The torus of the curves `a` and `b` is that of `b` and `a`. -/
-theorem pairTangentSpace_comm (a b : ℝ → ℂ) (s : ℝ) :
-    pairTangentSpace a b s = pairTangentSpace b a s := by
-  have h : (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (b p.1 ::ₛ a p.2 ::ₛ .nil)) =
-      (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) ∘
-        ContinuousLinearEquiv.prodComm ℝ ℝ ℝ := by
-    funext p
-    rw [comp_apply, ContinuousLinearEquiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
-      Sym.cons_swap]
-  rw [pairTangentSpace, pairTangentSpace, h, ContinuousLinearEquiv.comp_right_fderiv]
-  exact (LinearMap.range_comp_of_range_eq_top _
-    (LinearEquiv.range (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ).toLinearEquiv)).symm
-
-/-- When the two points are distinct and both curves are immersed, the tangent space of the torus is
-a real plane. -/
-theorem finrank_pairTangentSpace {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
-    (hb : DifferentiableAt ℝ b s) (hab : a s ≠ b s) (ha' : deriv a s ≠ 0)
-    (hb' : deriv b s ≠ 0) : finrank ℝ (pairTangentSpace a b s) = 2 := by
-  have hu : deriv a s • ![b s, -1] ≠ 0 := fun h ↦ ha' (by simpa using congrFun h 1)
-  have hw (c : ℝ) : c • deriv a s • ![b s, -1] ≠ deriv b s • ![a s, -1] := fun h ↦ by
-    have h₀ := congrFun h 0
-    have h₁ := congrFun h 1
-    simp only [Pi.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul,
-      Complex.real_smul] at h₀ h₁
-    have hc : deriv b s = c * deriv a s := by linear_combination h₁
-    have key : (c * deriv a s) * (b s - a s) = 0 := by linear_combination h₀ + a s * h₁
-    rcases mul_eq_zero.1 key with h | h
-    · exact hb' (hc.trans h)
-    · exact hab (sub_eq_zero.1 h).symm
-  rw [pairTangentSpace_eq_span ha hb, finrank_span_set_eq_ncard (linearIndepOn_id_pair hu hw),
-    Set.ncard_pair (by simpa using hw 1)]
 
 /-! ### Regularity -/
 

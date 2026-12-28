@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ScalarCauchyRiemann
-import Mathlib.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -107,33 +106,13 @@ theorem memLp_diagonalCauchyRiemannJetCoeff {lam : ι → ℝ → ℝ} (hlam : �
   gcongr
   exact hK j _
 
-omit [Fintype ι] in
-private theorem norm_fderiv_const_le {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (A : W)
-    (z : ℝ × ℝ) : ‖fderiv ℝ (fun _ : ℝ × ℝ ↦ A) z‖ ≤ 0 := by
-  simp
-
-/-- Reading a complex function in a constant frame `A`, real on the boundary lines. -/
-private def constFrameL {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+/-- A linear map which carries `F` into `G` carries test sections with boundary values in `F` to
+test sections with boundary values in `G`. -/
+private theorem clm_mem_testSection {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [NormedAddCommGroup W] [NormedSpace ℝ W] {F : Submodule ℝ V} {G : Submodule ℝ W}
-    (A : V →L[ℝ] W) (hA : MapsTo A F G) : H1 F F →L[ℝ] H1 G G :=
-  frameL (Φ := fun _ ↦ A) contDiff_const
-    (fun _ ↦ frame_mem_testSection_of_mapsTo contDiff_const (fun _ ↦ hA) fun _ ↦ hA)
-    (fun _ ↦ le_rfl) (B' := 0) fun _ ↦ norm_fderiv_const_le A _
-
-/-- A constant frame acts on each component of a jet. -/
-private theorem coeFn_constFrameL {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {F : Submodule ℝ V} {G : Submodule ℝ W}
-    (A : V →L[ℝ] W) (hA : MapsTo A F G) (x : H1 F F) :
-    (constFrameL A hA x : Lp (W × W × W) 2 stripMeasure) =ᵐ[stripMeasure]
-      fun z ↦ (A ((x : Lp (V × V × V) 2 stripMeasure) z).1,
-        A ((x : Lp (V × V × V) 2 stripMeasure) z).2.1,
-        A ((x : Lp (V × V × V) 2 stripMeasure) z).2.2) := by
-  rw [constFrameL, coe_frameL]
-  filter_upwards [coeFn_jetOperator (memLp_frameJetCoeff (Φ := fun _ ↦ A) contDiff_const
-    (fun _ ↦ le_rfl) (B' := 0) fun _ ↦ norm_fderiv_const_le A _)
-    (x : Lp (V × V × V) 2 stripMeasure)] with z h
-  rw [h, frameJetCoeff_const, ContinuousLinearMap.coe_prodMap', Prod.map_apply,
-    ContinuousLinearMap.coe_prodMap', Prod.map_apply]
+    {A : V →L[ℝ] W} (hA : MapsTo A F G) :
+    ∀ ξ ∈ testSection F F, (fun z ↦ A (ξ z)) ∈ testSection G G := fun _ ↦
+  frame_mem_testSection_of_mapsTo (Φ := fun _ ↦ A) contDiff_const (fun _ ↦ hA) fun _ ↦ hA
 
 section DecidableEq
 
@@ -162,11 +141,11 @@ private theorem coeFn_sum_ae_eq {W : Type*} [NormedAddCommGroup W] (u : ι → L
 
 /-- The Sobolev function with values in `ι → ℂ` with the given coordinates. -/
 private def piH1 : (ι → H1 ℓ ℓ) →L[ℝ] H1 ℓι ℓι :=
-  ∑ j, (constFrameL (inclCLM j) (mapsTo_inclCLM j)).comp (.proj j)
+  ∑ j, (constFrameL (inclCLM j) (clm_mem_testSection (mapsTo_inclCLM j))).comp (.proj j)
 
 /-- The coordinates of a Sobolev function with values in `ι → ℂ`. -/
 private def coordH1 : H1 ℓι ℓι →L[ℝ] (ι → H1 ℓ ℓ) :=
-  .pi fun j ↦ constFrameL (.proj j) (mapsTo_proj j)
+  .pi fun j ↦ constFrameL (.proj j) (clm_mem_testSection (mapsTo_proj j))
 
 /-- The jet of the function with coordinates `x` consists of the jets of the `x j`. -/
 private theorem coeFn_piH1 (x : ι → H1 ℓ ℓ) :
@@ -175,12 +154,12 @@ private theorem coeFn_piH1 (x : ι → H1 ℓ ℓ) :
         fun j ↦ ((x j : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).2.1,
         fun j ↦ ((x j : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).2.2) := by
   have h : (piH1 x : Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) =
-      ∑ j, ((constFrameL (inclCLM j) (mapsTo_inclCLM j) (x j) : H1 ℓι ℓι) :
+      ∑ j, ((constFrameL (inclCLM j) (clm_mem_testSection (mapsTo_inclCLM j)) (x j) : H1 ℓι ℓι) :
         Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) := by
     simp only [piH1, sum_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
       Submodule.coe_sum]
   rw [h]
-  have hj (j : ι) := coeFn_constFrameL (inclCLM j) (mapsTo_inclCLM j) (x j)
+  have hj (j : ι) := coeFn_constFrameL (inclCLM j) (clm_mem_testSection (mapsTo_inclCLM j)) (x j)
   filter_upwards [coeFn_sum_ae_eq _ hj] with z hz
   rw [hz]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
@@ -198,10 +177,10 @@ private theorem coeFn_coordH1 (y : H1 ℓι ℓι) (j : ι) :
       (((y : Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) z).1 j,
         ((y : Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) z).2.1 j,
         ((y : Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) z).2.2 j) := by
-  have h : coordH1 y j = constFrameL (.proj j) (mapsTo_proj j) y := by
+  have h : coordH1 y j = constFrameL (.proj j) (clm_mem_testSection (mapsTo_proj j)) y := by
     rw [coordH1, ContinuousLinearMap.pi_apply]
   rw [h]
-  exact coeFn_constFrameL _ (mapsTo_proj j) y
+  exact coeFn_constFrameL _ (clm_mem_testSection (mapsTo_proj j)) y
 
 /-- Sobolev functions with values in `ι → ℂ` and real boundary values are families of complex
 Sobolev functions with real boundary values. -/
@@ -217,6 +196,9 @@ private def piH1Equiv : (ι → H1 ℓ ℓ) ≃L[ℝ] H1 ℓι ℓι :=
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       refine h₁.trans ?_
       simp only [h₂, Prod.mk.eta])
+
+private theorem piH1Equiv_apply (x : ι → H1 ℓ ℓ) : piH1Equiv x = piH1 x := by
+  rw [piH1Equiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap]
 
 end DecidableEq
 
@@ -255,11 +237,13 @@ theorem exists_equiv_pi_jetOperator_diagonalCauchyRiemannJetCoeff {lam : ι → 
       (piH1 x : Lp _ 2 stripMeasure),
       he x, coeFn_piL2Equiv fun j ↦ scalarCauchyRiemann (lam j) (x j),
       ae_all_iff.2 fun j ↦ coeFn_scalarCauchyRiemann (hlam j) (hK j) (x j)] with z h₁ h₂ h₃ h₄
+    rw [piH1Equiv_apply]
     refine h₁.trans (.trans ?_ h₃.symm)
     funext j
     rw [h₂]
     exact (diagonalCauchyRiemannJetCoeff_apply lam z _ j).trans (h₄ j).symm
   · filter_upwards [he x, ae_all_iff.2 fun j ↦ coeFn_valueL (x j)] with z h₁ h₂
+    rw [piH1Equiv_apply]
     exact (congrArg Prod.fst h₁).trans (funext fun j ↦ (h₂ j).symm)
 
 end TauCeti.StripSobolev
