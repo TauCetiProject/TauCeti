@@ -21,8 +21,8 @@ For `s < 1` and `x ∈ [a, b]`, the `s`-potential of Lebesgue measure on the int
 `((x - a) ^ (1 - s) + (b - x) ^ (1 - s)) / (1 - s)`. Integrating once more gives the
 energy of the interval. On `[0, 1]` it is `2 / ((1 - s) * (2 - s))`. For `s ≥ 1` and `a < b` the
 potential is infinite at every point of the interval, and so is the energy. Half-line Lebesgue
-measure `TauCeti.nnvolume` on an interval of nonnegative reals has the same energy as real Lebesgue
-measure on that interval.
+measure `TauCeti.nnvolume` on any set of nonnegative reals has the same energy as real Lebesgue
+measure on that set.
 
 The two integrations use `TauCeti.lintegral_ofReal_rpow_rpow_Ioo` and
 `TauCeti.lintegral_ofReal_rpow_Ioo`, respectively. Splitting the interval at `x` makes
@@ -108,14 +108,14 @@ theorem energy_volume_restrict_Icc_eq_top {s a b : ℝ} (hs : 1 ≤ s) (hab : a 
     setLIntegral_Icc_edist_rpow_neg_eq_top hs hab hx]
   simp [ENNReal.top_mul, hab]
 
-/-- Half-line Lebesgue measure on an interval of nonnegative reals has the energy of real Lebesgue
-measure on the same interval. -/
-theorem energy_nnvolume_restrict_Icc (s : ℝ) (a b : ℝ≥0) :
-    energy s (nnvolume.restrict (Icc a b)) = energy s (volume.restrict (Icc (a : ℝ) b)) := by
+/-- Half-line Lebesgue measure on a set of nonnegative reals has the energy of real Lebesgue measure
+on the same set. The set need not be measurable. -/
+theorem energy_nnvolume_restrict (s : ℝ) (A : Set ℝ≥0) :
+    energy s (nnvolume.restrict A) = energy s (volume.restrict (((↑) : ℝ≥0 → ℝ) '' A)) := by
   have he := NNReal.isClosedEmbedding_coe.measurableEmbedding
-  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Icc (a : ℝ) b = Icc a b := by ext; simp
-  have hsub : Icc (a : ℝ) b ⊆ Ici 0 := fun x hx ↦ a.coe_nonneg.trans hx.1
-  rw [← NNReal.isometry_coe.energy_map he, ← hpre, ← he.restrict_map, map_coe_nnvolume,
-    Measure.restrict_restrict_of_subset hsub]
+  have hsub : ((↑) : ℝ≥0 → ℝ) '' A ⊆ Ici 0 := image_subset_iff.2 fun x _ ↦ x.coe_nonneg
+  rw [← NNReal.isometry_coe.energy_map he, ← preimage_image_eq A NNReal.coe_injective,
+    ← he.restrict_map, map_coe_nnvolume, Measure.restrict_restrict_of_subset hsub,
+    preimage_image_eq A NNReal.coe_injective]
 
 end TauCeti

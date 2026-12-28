@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
 import TauCeti.Probability.BrownianMotion.Vector.Regularity
-import TauCeti.Probability.Distributions.Gaussian.NormMoments
-import TauCeti.Probability.Process.Version
+import TauCeti.Probability.BrownianMotion.Vector.Version
+import TauCeti.Probability.Distributions.Gaussian.Norm.Moments
 import TauCeti.Topology.MetricSpace.HausdorffDimension
 
 /-!
@@ -132,16 +132,6 @@ theorem IsPreBrownian.lintegral_energy_map (hW : IsPreBrownian W P)
         rw [lintegral_congr fun t ↦ lintegral_mul_const _ (hk' t), lintegral_mul_const _
           hk.lintegral_prod_right', energy_def]
 
-/-- A Brownian motion agrees almost surely, at all times at once, with a pre-Brownian motion that is
-jointly measurable in time and chance. -/
-private lemma IsBrownian.exists_measurable_uncurry_version (hW : IsBrownian W P) :
-    ∃ Y : ℝ≥0 → Ω → E, IsPreBrownian Y P ∧ Measurable (Function.uncurry Y) ∧
-      ∀ᵐ ω ∂P, ∀ t, Y t ω = W t ω := by
-  obtain ⟨Y, hYm, hYc, hYW⟩ := exists_stronglyMeasurable_continuous_indist
-    (fun t ↦ (hW.aemeasurable t).aestronglyMeasurable) hW.ae_continuous
-  exact ⟨Y, hW.toIsPreBrownian.congr_indist hYW.symm,
-    measurable_uncurry_of_continuous_of_measurable hYc fun t ↦ (hYm t).measurable, hYW⟩
-
 /-- **Expected energy of a Brownian image measure.** The image `μ.map (W · ω)` of an s-finite
 measure `μ` on the times under the path of a Brownian motion in `E` has expected `2α`-energy equal
 to `energy α μ` times the moment `∫⁻ x, ‖x‖ₑ ^ (-2α)` of a standard Gaussian vector in `E`. -/
@@ -149,8 +139,9 @@ theorem IsBrownian.lintegral_energy_map (hW : IsBrownian W P) (μ : Measure ℝ�
     (α : ℝ) :
     ∫⁻ ω, energy (2 * α) (μ.map (W · ω)) ∂P =
       energy α μ * ∫⁻ x, ‖x‖ₑ ^ (-(2 * α)) ∂stdGaussian E := by
-  obtain ⟨Y, hY, hYj, hYW⟩ := hW.exists_measurable_uncurry_version
-  rw [← hY.lintegral_energy_map hYj]
+  obtain ⟨Y, hYm, hYc, -, hY, hYW⟩ := hW.exists_stronglyMeasurable_continuous_indist
+  have hYj := measurable_uncurry_of_continuous_of_measurable hYc fun t ↦ (hYm t).measurable
+  rw [← hY.toIsPreBrownian.lintegral_energy_map hYj]
   exact lintegral_congr_ae (hYW.mono fun ω hω ↦ by simp only [hω])
 
 /-- **Brownian images of measures of finite energy.** If `2α` is less than the dimension of `E` and
@@ -160,13 +151,15 @@ theorem IsBrownian.ae_energy_map_lt_top (hW : IsBrownian W P) {μ : Measure ℝ�
     {α : ℝ} (hαE : 2 * α < Module.finrank ℝ E) (hμ : energy α μ ≠ ∞) :
     ∀ᵐ ω ∂P, energy (2 * α) (μ.map (W · ω)) < ∞ := by
   have := hW.isProbabilityMeasure
-  obtain ⟨Y, hY, hYj, hYW⟩ := hW.exists_measurable_uncurry_version
+  obtain ⟨Y, hYm, hYc, -, hY, hYW⟩ := hW.exists_stronglyMeasurable_continuous_indist
+  have hYj := measurable_uncurry_of_continuous_of_measurable hYc fun t ↦ (hYm t).measurable
   have hen : Measurable fun ω ↦ energy (2 * α) (μ.map (Y · ω)) := by
     have hpath (ω : Ω) : Measurable (Y · ω) := hYj.comp (measurable_id.prodMk measurable_const)
     simp_rw [energy_map (hpath _)]
     exact (measurable_lintegral_edist_rpow hYj μ _).lintegral_prod_right'
   have hfin : ∀ᵐ ω ∂P, energy (2 * α) (μ.map (Y · ω)) < ∞ := ae_lt_top hen (by
-    rw [hY.lintegral_energy_map hYj, lintegral_enorm_rpow_stdGaussian E (neg_lt_neg hαE)]
+    rw [hY.toIsPreBrownian.lintegral_energy_map hYj,
+      lintegral_enorm_rpow_stdGaussian E (neg_lt_neg hαE)]
     exact ENNReal.mul_ne_top hμ ENNReal.ofReal_ne_top)
   filter_upwards [hfin, hYW] with ω hω hYWω
   simpa only [hYWω] using hω

@@ -12,7 +12,7 @@ public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 import TauCeti.MeasureTheory.Measure.RieszCapacity.Interval
 import TauCeti.Probability.BrownianMotion.Vector.HausdorffDimension
 import TauCeti.Probability.Distributions.Chi.Gaussian
-import TauCeti.Probability.Distributions.Gaussian.NormMoments
+import TauCeti.Probability.Distributions.Gaussian.Norm.Moments
 
 /-!
 # The energy of the occupation measure of Brownian motion
@@ -67,7 +67,7 @@ interval times a Gaussian moment. -/
 private lemma lintegral_energy_map_nnvolume_Icc_eq_mul (hW : IsBrownian W P) (s : ℝ) (a b : ℝ≥0) :
     ∫⁻ ω, energy s ((nnvolume.restrict (Icc a b)).map (W · ω)) ∂P =
       energy (s / 2) (volume.restrict (Icc (a : ℝ) b)) * ∫⁻ x, ‖x‖ₑ ^ (-s) ∂stdGaussian E := by
-  simpa only [mul_div_cancel₀ s two_ne_zero, energy_nnvolume_restrict_Icc] using
+  simpa only [mul_div_cancel₀ s two_ne_zero, energy_nnvolume_restrict, NNReal.image_coe_Icc] using
     hW.lintegral_energy_map (nnvolume.restrict (Icc a b)) (s / 2)
 
 /-- **Expected energy of the Brownian occupation measure.** In dimension `d`, for `s < 2` and
@@ -131,7 +131,8 @@ theorem ae_forall_isBounded_energy_map_nnvolume_lt_top (hW : IsBrownian W P) (hs
       energy s ((nnvolume.restrict I).map (W · ω)) < ∞ := by
   have h (n : ℕ) : ∀ᵐ ω ∂P, energy s ((nnvolume.restrict (Icc 0 (n : ℝ≥0))).map (W · ω)) < ∞ := by
     have hn : energy (s / 2) (nnvolume.restrict (Icc 0 (n : ℝ≥0))) ≠ ∞ := by
-      rw [energy_nnvolume_restrict_Icc, energy_volume_restrict_Icc (by linarith) (by simp)]
+      rw [energy_nnvolume_restrict, NNReal.image_coe_Icc,
+        energy_volume_restrict_Icc (by linarith) (by simp)]
       exact ENNReal.ofReal_ne_top
     simpa only [mul_div_cancel₀ s two_ne_zero] using
       hW.ae_energy_map_lt_top (by rwa [mul_div_cancel₀ s two_ne_zero]) hn
