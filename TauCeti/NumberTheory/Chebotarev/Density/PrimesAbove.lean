@@ -105,21 +105,14 @@ theorem hasDirichletDensity_primesAbove_biUnion_frobeniusPrimeSet_mk (L : Type*)
       ((Nat.card ↥(X ∩ (restrictRestrictAlgEquivMapHom F H K L).range) : ℝ) /
         Nat.card (restrictRestrictAlgEquivMapHom F H K L).range) := by
   set f := restrictRestrictAlgEquivMapHom F H K L
-  -- The proportion of `Gal(L/K)` restricting into `X` is the proportion of `X` in the range of
-  -- restriction, because all nonempty fibres of restriction have the same size.
-  have hcard (t : Set Gal(H/F)) :
-      Nat.card (f ⁻¹' t) = Nat.card ↥(t ∩ f.range) * Nat.card f.ker := by
-    have hpre : f ⁻¹' t = f.rangeRestrict ⁻¹' ((↑) ⁻¹' t) := by ext; simp
-    rw [hpre, f.rangeRestrict.natCard_preimage_of_surjective f.rangeRestrict_surjective,
-      f.ker_rangeRestrict, ← Nat.card_image_of_injective Subtype.val_injective,
-      Set.image_preimage_eq_inter_range, Subtype.range_coe]
-  have hG := hcard Set.univ
-  rw [Set.preimage_univ, Set.univ_inter, Nat.card_univ] at hG
-  -- By the Chebotarev theorem for `L / K`, that is the density of the primes of `K` whose
-  -- Frobenius restricts into `X`.
+  -- By the Chebotarev theorem for `L / K`, the density of the primes of `K` whose Frobenius
+  -- restricts into `X` is the proportion of `Gal(L/K)` restricting into `X`. That is the proportion
+  -- of `X` in the range of restriction, because all nonempty fibres of restriction have the same
+  -- size.
   have hdens := hasDirichletDensity_biUnion_frobeniusPrimeSet_mk (X := f ⁻¹' X)
     fun σ hσ τ h ↦ hX _ hσ _ (f.map_isConj h)
-  rw [hcard, hG, Nat.cast_mul, Nat.cast_mul,
+  rw [f.natCard_preimage, ← f.coe_range, ← Subgroup.card_ker_mul_card_range f,
+    mul_comm (Nat.card f.ker), Nat.cast_mul, Nat.cast_mul,
     mul_div_mul_right _ _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')] at hdens
   -- Those primes are the primes above the given ones, up to the primes of residue degree greater
   -- than one, which have density zero, and finitely many others.

@@ -157,8 +157,12 @@ theorem range_restrictRestrictAlgEquivMapHom_sup [FiniteDimensional F H] [IsGalo
   let := (inclusion (le_sup_left : H ≤ H ⊔ K)).toAlgebra
   let := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
   have := isGalois_sup_right H K
-  have hK (y : K) : (algebraMap K ↥(H ⊔ K) y : Ω) = y := coe_inclusion le_sup_right y
-  have hH (x : H) : (algebraMap H ↥(H ⊔ K) x : Ω) = x := coe_inclusion le_sup_left x
+  have hK (y : K) : (algebraMap K ↥(H ⊔ K) y : Ω) = y := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact coe_inclusion le_sup_right y
+  have hH (x : H) : (algebraMap H ↥(H ⊔ K) x : Ω) = x := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact coe_inclusion le_sup_left x
   rw [range_restrictRestrictAlgEquivMapHom]
   congr 1
   ext x
