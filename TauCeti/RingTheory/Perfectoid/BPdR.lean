@@ -122,8 +122,8 @@ theorem polynomialEquiv_C (b : BdR) : polynomialEquiv p (C b) = algebraMap BdR (
 
 /-- The identification `B_dR[X] ≃ B_pdR` is evaluation at `log t`. -/
 theorem polynomialEquiv_apply (f : BdR[X]) : polynomialEquiv p f = aeval (logT p) f := by
-  rw [← polynomialEquiv_X, aeval_algEquiv, AlgHom.comp_apply, aeval_X_left_apply]
-  rfl
+  rw [← polynomialEquiv_X, aeval_algEquiv, AlgHom.comp_apply, aeval_X_left_apply,
+    AlgEquiv.coe_toAlgHom]
 
 /-- `B_pdR` is the polynomial ring over `B_dR` in `log t`. -/
 theorem aeval_logT_bijective : Function.Bijective (aeval (logT p) : BdR[X] →ₐ[BdR] BPdR p) := by
@@ -161,21 +161,16 @@ private def galoisMap (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) : BPdR p →+* 
   (eval₂RingHom ((algebraMap BdR (BPdR p)).comp (MulSemiringAction.toRingHom _ BdR σ))
     (logT p + algebraMap ℚ_[p] (BPdR p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)))).comp
-    (polynomialEquiv p).symm.toRingEquiv.toRingHom
+    (polynomialEquiv p).symm.toAlgHom.toRingHom
 
 private theorem galoisMap_algebraMap (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (b : BdR) :
     galoisMap σ (algebraMap BdR (BPdR p) b) = algebraMap BdR (BPdR p) (σ • b) := by
-  have h : (polynomialEquiv p).symm.toRingEquiv.toRingHom (algebraMap BdR (BPdR p) b) = C b :=
-    (polynomialEquiv p).symm.commutes b
-  rw [galoisMap, RingHom.comp_apply, h, coe_eval₂RingHom, eval₂_C, RingHom.comp_apply,
-    MulSemiringAction.toRingHom_apply]
+  simp [galoisMap, Polynomial.algebraMap_eq]
 
 private theorem galoisMap_logT (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     galoisMap σ (logT p) = logT p + algebraMap ℚ_[p] (BPdR p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
-  have h : (polynomialEquiv p).symm.toRingEquiv.toRingHom (logT p) = X :=
-    polynomialEquiv_symm_logT p
-  rw [galoisMap, RingHom.comp_apply, h, coe_eval₂RingHom, eval₂_X]
+  simp [galoisMap]
 
 private theorem galoisMap_algebraMap_padic (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ℚ_[p]) :
     galoisMap σ (algebraMap ℚ_[p] (BPdR p) x) = algebraMap ℚ_[p] (BPdR p) x := by
@@ -203,8 +198,8 @@ def galoisHom : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (BPdR p →+* BPdR p)
     ext : 1
     · ext b
       simp [galoisMap_algebraMap, mul_smul]
-    · rw [galoisMap_logT, h, padicUnitLog_mul, RingHom.mul_def, RingHom.comp_apply, galoisMap_logT,
-        map_add (galoisMap σ), galoisMap_logT, galoisMap_algebraMap_padic, map_add, add_assoc]
+    · rw [galoisMap_logT, h, padicUnitLog_mul]
+      simp [galoisMap_logT, galoisMap_algebraMap_padic, add_assoc]
 
 /-- The action of `Gal(PadicAlgCl p / K)` on `B_pdR` by ring automorphisms. -/
 instance instMulSemiringAction : MulSemiringAction (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (BPdR p) :=

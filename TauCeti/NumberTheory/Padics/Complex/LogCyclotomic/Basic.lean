@@ -36,6 +36,33 @@ public section
 open Filter TauCeti
 open scoped Topology
 
+/-- If `σ(c) = c + log x`, with `x` in the disc where `exp (log x) = x`, then `σ` multiplies
+`exp (n c)` by `x ^ n`, whenever `n c` is in the disc of convergence. -/
+private theorem smul_exp_nsmul_eq {p : ℕ} [Fact p.Prime]
+    {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {c : ℂ_[p]} {x : ℚ_[p]}
+    (hx : ‖x - 1‖ < amiceRadius p 0)
+    (hσ : σ • c = c + algebraMap ℚ_[p] ℂ_[p] (NormedSpace.log x)) {n : ℕ}
+    (hn : ‖n • c‖ < amiceRadius p 0) :
+    σ • NormedSpace.exp (n • c) = algebraMap ℚ_[p] ℂ_[p] x ^ n * NormedSpace.exp (n • c) := by
+  set l := NormedSpace.log x
+  have hl : ‖l‖ < amiceRadius p 0 := by rwa [norm_log_of_norm_sub_one_lt hx]
+  have hl' : ‖algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by rwa [norm_algebraMap']
+  have hnl : ‖n • algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by
+    rw [nsmul_eq_mul, norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _)
+      (IsUltrametricDist.norm_natCast_le_one ℂ_[p] _)).trans_lt hl'
+  have hσc : σ • (n • c) = n • algebraMap ℚ_[p] ℂ_[p] l + n • c := by
+    rw [smul_comm σ n c, hσ, smul_add, add_comm]
+  have hexp : NormedSpace.exp (n • algebraMap ℚ_[p] ℂ_[p] l) = algebraMap ℚ_[p] ℂ_[p] x ^ n := by
+    rw [exp_nsmul_of_norm_lt _ hl', ← map_exp_of_norm_lt _ (continuous_algebraMap ℚ_[p] ℂ_[p]) hl,
+      exp_log_of_norm_sub_one_lt hx]
+  calc σ • NormedSpace.exp (n • c)
+      = NormedSpace.exp (σ • (n • c)) :=
+        map_exp_of_norm_lt (MulSemiringAction.toRingHom _ ℂ_[p] σ) (continuous_const_smul σ) hn
+    _ = NormedSpace.exp (n • algebraMap ℚ_[p] ℂ_[p] l) * NormedSpace.exp (n • c) := by
+        rw [hσc, exp_add_of_norm_lt hnl hn]
+    _ = algebraMap ℚ_[p] ℂ_[p] x ^ n * NormedSpace.exp (n • c) := by rw [hexp]
+
 /-- **`log χ` is not a coboundary in `ℂ_p`**, even near `1`: no `c ∈ ℂ_p` satisfies
 `σ(c) - c = log χ(σ)` for every `σ` in some neighbourhood of `1` in `Gal(PadicAlgCl p / ℚ_p)`. -/
 theorem PadicComplex.not_eventually_smul_sub_eq_padicUnitLog {p : ℕ} [Fact p.Prime] (c : ℂ_[p]) :
@@ -70,17 +97,6 @@ theorem PadicComplex.not_eventually_smul_sub_eq_padicUnitLog {p : ℕ} [Fact p.P
   set x := cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv
   have hx := norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hσχ
   rw [padicUnitLog_eq_log hσχ, sub_eq_iff_eq_add'] at hσ
-  set l := NormedSpace.log ((x : ℤ_[p]) : ℚ_[p])
-  have hl : ‖l‖ < amiceRadius p 0 := by rwa [norm_log_of_norm_sub_one_lt hx]
-  have hl' : ‖algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by rwa [norm_algebraMap']
-  have hsmul : σ • NormedSpace.exp ((p ^ n) • c) = NormedSpace.exp (σ • ((p ^ n) • c)) :=
-    map_exp_of_norm_lt (MulSemiringAction.toRingHom _ ℂ_[p] σ) (continuous_const_smul σ) hn
-  have hpow : ‖(p ^ n) • algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by
-    rw [nsmul_eq_mul, norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _)
-      (IsUltrametricDist.norm_natCast_le_one ℂ_[p] _)).trans_lt hl'
-  rw [PadicComplex.twist_zero, one_mul, hsmul, smul_comm σ, hσ, smul_add,
-    exp_add_of_norm_lt hn hpow, exp_nsmul_of_norm_lt _ hl',
-    ← map_exp_of_norm_lt _ (continuous_algebraMap ℚ_[p] ℂ_[p]) hl,
-    exp_log_of_norm_sub_one_lt hx, PadicComplex.twist_def, zpow_natCast, mul_comm,
-    Units.val_pow_eq_pow_val, PadicInt.coe_pow, map_pow]
+  rw [PadicComplex.twist_zero, one_mul, smul_exp_nsmul_eq hx hσ hn, PadicComplex.twist_def,
+    zpow_natCast]
+  simp [x]
