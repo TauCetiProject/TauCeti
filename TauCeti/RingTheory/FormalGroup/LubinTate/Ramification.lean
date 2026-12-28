@@ -126,10 +126,7 @@ theorem mem_normGroup_divisionField [IsAdicComplete (maximalIdeal O) O] (hπ : I
       rw [hf.divisionField_eq_adjoin_simple K hπ ht ht']
       have hgen (n : ℕ) : aeval (AdjoinSimple.gen K t) (f.comp^[n] X) = 0 ↔
           aeval t (f.comp^[n] X) = 0 := by
-        have h := aeval_algHom_apply (K⟮t⟯.val.restrictScalars O) (AdjoinSimple.gen K t)
-          (f.comp^[n] X)
-        rw [AlgHom.restrictScalars_apply, IntermediateField.coe_val, AdjoinSimple.coe_gen] at h
-        exact h ▸ (map_eq_zero_iff _ K⟮t⟯.val.injective).symm
+        rw [← ZeroMemClass.coe_eq_zero, ← IntermediateField.aeval_coe, AdjoinSimple.coe_gen]
       exact mem_normGroup_of_adjoin_eq_top (m := m + 1) hπ hf ((hgen _).mpr ht)
         ((hgen _).not.mpr ht') (adjoin_adjoinSimple_gen_eq_top t) hϖ
     · push Not at H

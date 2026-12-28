@@ -108,13 +108,13 @@ theorem normGroup_divisionField (hπ : Irreducible π)
     have hg := isLubinTatePolynomial_X_pow_add hπu
     have h : π * u - π ∈ 𝓂[K] ^ (m + 1) := by
       rw [show π * u - π = π * (u - 1) by ring, pow_succ']
-      exact Ideal.mul_mem_mul hπ.not_isUnit hu
+      exact Ideal.mul_mem_mul ((mem_maximalIdeal π).mpr hπ.not_isUnit) hu
     have hϖx : ((ϖ * x : Kˣ) : K) = algebraMap 𝒪[K] K (π * u) := by
       rw [Units.val_mul, hϖ, ← hux, map_mul]
       -- The algebra map `𝒪[K] → K` is the inclusion.
       rfl
     refine (Subgroup.mul_mem_cancel_left _ hϖN).mp ?_
-    rw [hf.divisionField_eq_divisionField_of_sub_mem K hπ hπu hg h]
+    rw [hf.divisionField_eq_divisionField_of_sub_mem K hπ hg h]
     exact hg.mem_normGroup_divisionField (AlgebraicClosure K) hπu hϖx m
   -- Both subgroups have index `[U(K,0) : U(K,m)]`.
   have hindex := index_normGroup_of_isMulCommutative K (divisionField K (AlgebraicClosure K) f m)
@@ -147,6 +147,7 @@ theorem lubinTateCharacter_mk (hπ : Irreducible π)
       hf.character K hπ (hf.splits_map_iterate_of_isSepClosed hπ (AlgebraicClosure K)) σ := by
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
   rw [lubinTateCharacter, TopologicalAbelianization.lift_mk]
+  -- The lifted homomorphism is by definition the character for `X ^ q + π X`.
   exact DFunLike.congr_fun (IsLubinTatePolynomial.character_eq_character hπ _ _ hf _) σ
 
 /-- **The kernel of the Lubin–Tate character.** An automorphism has trivial Lubin–Tate character
@@ -157,7 +158,9 @@ theorem lubinTateCharacter_mk_eq_one_iff (hπ : Irreducible π)
       σ ∈ (torsionField K (AlgebraicClosure K) f).fixingSubgroup := by
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
   rw [lubinTateCharacter_mk hπ hf]
-  exact SetLike.ext_iff.mp (hf.ker_character K hπ _) σ
+  -- `rw` cannot use these lemmas: the type of `σ` is `Gal(AlgebraicClosure K/K)` only by unfolding
+  -- `Field.absoluteGaloisGroup`.
+  exact MonoidHom.mem_ker.symm.trans (SetLike.ext_iff.mp (hf.ker_character K hπ _) σ)
 
 section ArtinMap
 
@@ -176,7 +179,9 @@ theorem lubinTateCharacter_artinMap_mem_unitFiltration_iff {x : Kˣ} {m : ℕ} :
   obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K x)
   rw [← hσ, lubinTateCharacter_mk hπ hf, ← normGroup_divisionField hπ hf hϖ,
     mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap K σ hσ]
-  exact SetLike.ext_iff.mp (hf.comap_character_unitFiltration K hπ _ m) σ
+  -- As in `lubinTateCharacter_mk_eq_one_iff`, `rw` cannot use these lemmas.
+  exact Subgroup.mem_comap.symm.trans
+    (SetLike.ext_iff.mp (hf.comap_character_unitFiltration K hπ _ m) σ)
 
 /-- **The Artin symbol of `π` has trivial Lubin–Tate character**: `χ_π(Art(π)) = 1`. -/
 theorem lubinTateCharacter_artinMap_uniformizer : lubinTateCharacter hπ (artinMap K ϖ) = 1 := by

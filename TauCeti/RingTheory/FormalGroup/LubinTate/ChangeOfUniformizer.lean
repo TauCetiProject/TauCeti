@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Newton
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Lubin–Tate division fields of congruent uniformizers
@@ -123,7 +125,9 @@ ideal. -/
 private theorem mem_maximalIdeal_of_iterate_eq_zero (ha : a ∈ maximalIdeal B) {j : ℕ}
     {t : B} (h : (fun x ↦ x ^ q + a * x)^[j] t = 0) : t ∈ maximalIdeal B := by
   induction j generalizing t with
-  | zero => exact (show t = 0 from h) ▸ zero_mem _
+  | zero =>
+    rw [Function.iterate_zero_apply] at h
+    exact h ▸ zero_mem _
   | succ j ih =>
     rw [Function.iterate_succ_apply] at h
     exact (maximalIdeal.isMaximal B).isPrime.mem_of_pow_mem q <|
@@ -150,24 +154,25 @@ private theorem exists_mem_adjoin_simple (hπ : Irreducible π) (hϖ : Irreducib
     ∃ t' ∈ K⟮t⟯,
       aeval t' ((uniformizerPolynomial ϖ (Nat.card (ResidueField O))).comp^[m + 1] X) = 0 ∧
       aeval t' ((uniformizerPolynomial ϖ (Nat.card (ResidueField O))).comp^[m] X) ≠ 0 := by
-  -- `ϖ` divides `q`, as `q` vanishes in the residue field.
-  have hdvd : ϖ ∣ (Nat.card (ResidueField O) : O) := by
-    have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero (by lia)
-    let _ := Fintype.ofFinite (ResidueField O)
-    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← residue_eq_zero_iff, map_natCast,
-      Nat.card_eq_fintype_card, Nat.cast_card_eq_zero]
-  set q := Nat.card (ResidueField O)
   let B := integralClosure O K⟮t⟯
   have : FaithfulSMul O K⟮t⟯ := .trans O K _
-  have hmem {a : O} (ha : Irreducible a) : algebraMap O B a ∈ maximalIdeal B :=
-    (map_mem_nonunits_iff (algebraMap O B) a).mpr ha.not_isUnit
+  have : IsLocalHom (algebraMap O B) := Algebra.IsIntegral.isLocalHom O B
+  have hmem {a : O} (ha : Irreducible a) : algebraMap O B a ∈ maximalIdeal B := by
+    rw [mem_maximalIdeal, map_mem_nonunits_iff]
+    exact ha.not_isUnit
+  have hdvd : algebraMap O B ϖ ∣ (Nat.card (ResidueField O) : B) :=
+    algebraMap_dvd_natCard_residueField hϖ.maximalIdeal_eq.le
+  set q := Nat.card (ResidueField O)
   rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton] at h
   let ψ : B →ₐ[O] L := (K⟮t⟯.val.restrictScalars O).comp B.val
-  have hψ : Function.Injective ψ := Subtype.val_injective.comp Subtype.val_injective
+  -- `ψ` is by definition the composite of the two inclusions.
+  have hψ_apply (x : B) : ψ x = ((x : K⟮t⟯) : L) := rfl
+  have hψ : Function.Injective ψ := fun x y h ↦ by
+    rwa [hψ_apply, hψ_apply, Subtype.coe_inj, Subtype.coe_inj] at h
   obtain ⟨s, hs⟩ : ∃ s : B, ψ s = t :=
     ⟨⟨AdjoinSimple.gen K t, (isIntegral_algHom_iff (K⟮t⟯.val.restrictScalars O)
       Subtype.val_injective).mp ⟨_, ((isLubinTatePolynomial_uniformizerPolynomial
-        hπ.not_isUnit hq).isMonicOfDegree_iterate (m + 1)).monic, ht⟩⟩, rfl⟩
+        hπ.not_isUnit hq).isMonicOfDegree_iterate (m + 1)).monic, ht⟩⟩, hψ_apply _⟩
   -- On `B`, the iterates are iterates of the function `x ↦ x ^ q + a x`.
   have hψ_iff (a : O) (n : ℕ) (x : B) :
       aeval (ψ x) ((uniformizerPolynomial a q).comp^[n] X) = 0 ↔
@@ -178,9 +183,10 @@ private theorem exists_mem_adjoin_simple (hπ : Irreducible π) (hϖ : Irreducib
   rw [← hs, Ne, hψ_iff] at ht'
   obtain ⟨s', hs', hs'', -⟩ := exists_iterate_pow_add_mul_eq_zero hq
     ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective O B)).mpr hϖ.ne_zero) (hmem hϖ)
-    (by simpa using map_dvd (algebraMap O B) hdvd) (by simpa using map_dvd (algebraMap O B) h)
+    hdvd (by simpa using map_dvd (algebraMap O B) h)
     m.lt_succ_self (mem_maximalIdeal_of_iterate_eq_zero (hmem hπ) ht) ht ht'
-  exact ⟨ψ s', (s' : K⟮t⟯).property, (hψ_iff ϖ _ s').mpr hs', (hψ_iff ϖ _ s').not.mpr hs''⟩
+  exact ⟨ψ s', hψ_apply s' ▸ (s' : K⟮t⟯).property, (hψ_iff ϖ _ s').mpr hs',
+    (hψ_iff ϖ _ s').not.mpr hs''⟩
 
 /-- The division fields of level `m + 1` for `X ^ q + π X` and `X ^ q + ϖ X` agree if `L` contains a
 root of exact level `m + 1` for the first. -/
@@ -201,19 +207,27 @@ private theorem divisionField_uniformizerPolynomial_eq_of_ne_zero (hπ : Irreduc
     ((hg.finrank_adjoin_eq hϖ hs hs').trans (hf.finrank_adjoin_eq hπ ht ht').symm)).symm
 
 /-- **Congruent uniformizers have the same division fields.** If `f` and `g` are Lubin–Tate
-polynomials for uniformizers `π` and `ϖ` with `ϖ ≡ π mod 𝔪 ^ (m + 1)`, then their `m`-th division
-fields in any extension `L/K` are equal. -/
-theorem divisionField_eq_divisionField_of_sub_mem (hπ : Irreducible π) (hϖ : Irreducible ϖ)
+polynomials for `π` and `ϖ`, where `π` is a uniformizer and `ϖ ≡ π mod 𝔪 ^ (m + 1)`, then their
+`m`-th division fields in any extension `L/K` are equal. -/
+theorem divisionField_eq_divisionField_of_sub_mem (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTatePolynomial ϖ (Nat.card (ResidueField O)) g) {m : ℕ}
     (h : ϖ - π ∈ maximalIdeal O ^ (m + 1)) : divisionField K L f m = divisionField K L g m := by
-  have hq := hf.two_le hπ.not_isUnit
-  have hf' := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit hq
-  have hg' := isLubinTatePolynomial_uniformizerPolynomial hϖ.not_isUnit hq
-  rw [hf.divisionField_eq_divisionField K L hπ hf', hg.divisionField_eq_divisionField K L hϖ hg']
   induction m with
   | zero => simp
   | succ m ih =>
+    -- As `ϖ ≡ π mod 𝔪 ^ 2`, also `ϖ` is a uniformizer.
+    have h2 : ϖ - π ∈ maximalIdeal O ^ 2 := Ideal.pow_le_pow_right (by lia) h
+    have hϖ : Irreducible ϖ := by
+      rw [IsDiscreteValuationRing.irreducible_iff_uniformizer]
+      refine (IsLocalRing.span_singleton_eq_maximalIdeal_of_notMem_sq hπ.maximalIdeal_eq ?_ ?_).symm
+      · exact (Submodule.sub_mem_iff_left _ ((mem_maximalIdeal π).mpr hπ.not_isUnit)).mp
+          (Ideal.pow_le_self two_ne_zero h2)
+      · exact fun hϖ ↦ hπ.notMem_maximalIdeal_sq ((Submodule.sub_mem_iff_right _ hϖ).mp h2)
+    have hq := hf.two_le hπ.not_isUnit
+    have hf' := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit hq
+    have hg' := isLubinTatePolynomial_uniformizerPolynomial hϖ.not_isUnit hq
+    rw [hf.divisionField_eq_divisionField K L hπ hf', hg.divisionField_eq_divisionField K L hϖ hg']
     -- If `L` has a primitive root of level `m + 1` for one of the two, conclude by degrees.
     by_cases H : ∃ t : L,
         aeval t ((uniformizerPolynomial π (Nat.card (ResidueField O))).comp^[m + 1] X) = 0 ∧
@@ -228,7 +242,8 @@ theorem divisionField_eq_divisionField_of_sub_mem (hπ : Irreducible π) (hϖ : 
         (sub_mem_comm_iff.mp h) ht ht').symm
     -- Otherwise both division fields already occur at level `m`.
     push Not at H H'
-    rw [hf'.divisionField_succ_eq_of_forall K H, hg'.divisionField_succ_eq_of_forall K H']
+    rw [hf'.divisionField_succ_eq_of_forall K H, hg'.divisionField_succ_eq_of_forall K H',
+      hf'.divisionField_eq_divisionField K L hπ hf, hg'.divisionField_eq_divisionField K L hϖ hg]
     exact ih (Ideal.pow_le_pow_right (Nat.le_succ _) h)
 
 end IsLubinTatePolynomial

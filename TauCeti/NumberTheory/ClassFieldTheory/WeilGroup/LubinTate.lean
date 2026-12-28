@@ -108,7 +108,8 @@ theorem lubinTateReciprocity_apply {ϖ : Kˣ} (hϖ : (ϖ : K) = π) :
         Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K)
           (lubinTateCharacter hπ (weilToAbsoluteAbelianization K w)) := by
   obtain rfl : ϖ = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hϖ
-  exact unitsProdHom_apply hπ _
+  rw [← (unitsEquivProd hπ).symm_apply_apply (lubinTateReciprocity hπ w),
+    unitsEquivProd_lubinTateReciprocity, unitsEquivProd_symm_apply, unitsProdHom_apply, toAdd_inv]
 
 /-- The normalized valuation of the reciprocity map is the inverse of the degree. -/
 @[simp]
