@@ -32,7 +32,7 @@ paths with the same ends differ by a time-dependent change of coordinates which 
 uniform control of its derivatives along a path. This control comes from stationarity: since `ξ`
 vanishes at infinity, the points `(s, ξ s)`, with `s` moved into `[a, b]`, stay a positive distance
 inside a compact subset of `O`. This is where `F` has to be finite-dimensional: closed balls of `F`
-are then compact.
+are then compact. The definition of the operator only needs `F` to be a Banach space.
 
 ## Main definitions
 
@@ -563,21 +563,24 @@ private theorem contDiffAt_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b 
 
 variable [CompleteSpace G]
 
+omit [ProperSpace F] in
 /-- **The superposition operator** `ξ ↦ (s ↦ ψ (s, ξ s))` from `W^{1,p}(ℝ, F)` to `W^{1,p}(ℝ, G)`,
-for a finite-dimensional (proper) space `F` and a Banach space `G`, read through continuous
-representatives. It takes the value `0` at the paths `ξ` for which
-`s ↦ ψ (s, ξ s)` does not represent an element of `W^{1,p}(ℝ, G)`. If `ψ` is `C¹` on an open set
-`O`, stationary at the ends, and vanishes at the origin there, then
+for Banach spaces `F` and `G`, read through continuous representatives. It takes the value `0` at
+the paths `ξ` for which `s ↦ ψ (s, ξ s)` does not represent an element of `W^{1,p}(ℝ, G)`. If `F`
+is finite-dimensional (proper) and `ψ` is `C¹` on an open set `O`, stationary at the ends, and
+vanishes at the origin there, then
 `TauCeti.WeakDerivStep.toZeroAtInfty_lineSuperposition_apply` excludes this for the paths with
 graph in `O`. -/
-def lineSuperposition (hp : p ≠ ∞) (ψ : ℝ × F → G) (ξ : SobolevPath p F) : SobolevPath p G :=
+def lineSuperposition [CompleteSpace F] (hp : p ≠ ∞) (ψ : ℝ × F → G) (ξ : SobolevPath p F) :
+    SobolevPath p G :=
   open Classical in
   if h : ∃ η : SobolevPath p G, ∀ s, toZeroAtInfty hp η s = ψ (s, toZeroAtInfty hp ξ s) then
     h.choose else 0
 
+omit [ProperSpace F] in
 /-- A Sobolev path represented by `s ↦ ψ (s, ξ s)` is the value of the superposition operator. -/
-theorem lineSuperposition_eq_of_forall (hp : p ≠ ∞) {ξ : SobolevPath p F} {η : SobolevPath p G}
-    (hη : ∀ s, toZeroAtInfty hp η s = ψ (s, toZeroAtInfty hp ξ s)) :
+theorem lineSuperposition_eq_of_forall [CompleteSpace F] (hp : p ≠ ∞) {ξ : SobolevPath p F}
+    {η : SobolevPath p G} (hη : ∀ s, toZeroAtInfty hp η s = ψ (s, toZeroAtInfty hp ξ s)) :
     lineSuperposition hp ψ ξ = η := by
   have h : ∃ η : SobolevPath p G, ∀ s, toZeroAtInfty hp η s = ψ (s, toZeroAtInfty hp ξ s) := ⟨η, hη⟩
   rw [lineSuperposition, dite_eq_left h]

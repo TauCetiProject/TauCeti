@@ -57,13 +57,17 @@ open scoped ContDiff ENNReal Manifold Topology
 
 namespace TauCeti
 
-variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
-  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ (⊤ : ℝ≥0∞)} {x y : N}
+
+namespace SobolevPathSpace
 
 /-! ### The manifold structure -/
 
-namespace SobolevPathSpace
+section Manifold
+
+variable [ProperSpace E]
 
 /-- Every element of the path space lies in the domain of the chart of a tube. -/
 private theorem exists_mem_sobolevChart_source (β : SobolevPathSpace J hp x y) :
@@ -174,7 +178,13 @@ instance [T2Space N] : T2Space (SobolevPathSpace J hp x y) :=
     (fun _ _ h ↦ DFunLike.coe_injective h)
     (continuous_pi fun s ↦ (contMDiff_eval (J := J) (hp := hp) (x := x) (y := y) s).continuous)
 
+end Manifold
+
 /-! ### Paths in the path space -/
+
+section Paths
+
+variable [CompleteSpace E]
 
 /-- The elements of the path space are continuous paths. -/
 theorem continuous (β : SobolevPathSpace J hp x y) : Continuous β := by
@@ -214,11 +224,13 @@ theorem tendsto_atTop (β : SobolevPathSpace J hp x y) : Tendsto β atTop (𝓝 
   rw [min_eq_left hsb, max_eq_right hs.le, (hξ s).2] at this
   exact this.symm
 
+end Paths
+
 /-- **Smooth paths constant near `±∞` lie in the path space.** When `N` is a Hausdorff, σ-compact
 smooth manifold without boundary, every smooth path equal to `x` near `-∞` and to `y` near `+∞`
 lies in `P^{1,p}(x, y)`. -/
-theorem exists_coe_eq [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] [IsManifold J ∞ N]
-    (hp : p ≠ (⊤ : ℝ≥0∞)) {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ)
+theorem exists_coe_eq [ProperSpace E] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
+    [IsManifold J ∞ N] (hp : p ≠ (⊤ : ℝ≥0∞)) {γ : ℝ → N} (hγ : ContMDiff 𝓘(ℝ, ℝ) J ∞ γ)
     (hx : ∀ᶠ s in atBot, γ s = x) (hy : ∀ᶠ s in atTop, γ s = y) :
     ∃ β : SobolevPathSpace J hp x y, ⇑β = γ := by
   have := FiniteDimensional.of_isCompact_closedBall₀ ℝ zero_lt_one

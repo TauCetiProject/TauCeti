@@ -21,7 +21,8 @@ Each tube `Θ` gives a chart (`TauCeti.IsPathTube.sobolevChart`). It is defined 
 takes values in an open subset of `W^{1,p}(ℝ, E)`. This, and the smoothness of the changes of
 charts, have the same reason: the change of coordinates between two tubes is stationary near `±∞`
 and fixes the origin there, so its superposition operator acts smoothly on `W^{1,p}(ℝ, E)`. The
-space and its charts do not depend on the choice of a metric on `N`.
+space and its charts do not depend on the choice of a metric on `N`. The definition of the space
+only needs `E` to be complete; the charts use that `E` is finite-dimensional (`ProperSpace E`).
 
 ## Main definitions
 
@@ -52,9 +53,13 @@ open scoped ContDiff ENNReal Manifold Topology
 
 namespace TauCeti
 
-variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
-  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
+variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {hp : p ≠ (⊤ : ℝ≥0∞)} {x y : N}
+
+section CompleteSpace
+
+variable [CompleteSpace E]
 
 /-- The space `P^{1,p}(x, y)` of **Sobolev paths** from `x` to `y` in a manifold: the paths
 `s ↦ (Θ (s, ξ s)).2` for a tube `Θ` from `x` to `y` and `ξ ∈ W^{1,p}(ℝ, E)` with graph in the
@@ -92,11 +97,9 @@ theorem exists_isPathTube (β : SobolevPathSpace J hp x y) :
 
 end SobolevPathSpace
 
-/-! ### The chart of a tube -/
-
 namespace IsPathTube
 
-variable {Θ Θ' : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
+variable {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
 
 /-- The path of the path space given by a Sobolev path with graph in the domain of a tube. -/
 private def ofSobolevPath (h : IsPathTube J x y Θ) (hp : p ≠ (⊤ : ℝ≥0∞)) (ξ : SobolevPath p E)
@@ -116,6 +119,16 @@ def core (h : IsPathTube J x y Θ) (hp : p ≠ (⊤ : ℝ≥0∞)) : SobolevPath
 theorem core_apply (h : IsPathTube J x y Θ) (hp : p ≠ (⊤ : ℝ≥0∞)) (s : ℝ) :
     h.core hp s = (Θ (s, 0)).2 := by
   rw [core, ofSobolevPath_apply, map_zero, zero_apply]
+
+end IsPathTube
+
+end CompleteSpace
+
+/-! ### The chart of a tube -/
+
+namespace IsPathTube
+
+variable [ProperSpace E] {Θ Θ' : OpenPartialHomeomorph (ℝ × E) (ℝ × N)}
 
 /-- The change of coordinates between two tubes has a superposition operator on Sobolev paths,
 which is computed pointwise. -/
