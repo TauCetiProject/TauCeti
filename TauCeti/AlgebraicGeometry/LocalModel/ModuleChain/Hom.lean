@@ -431,9 +431,9 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 @[simp]
 theorem Hom.baseChange_zero {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R} :
     (0 : P.Hom Q).baseChange S = 0 :=
-  -- Here and in the next two lemmas `1 ⊗ₜ m` lies in `(P.baseChange S).obj Λ` only by definition,
-  -- so `zero_hom`, `add_hom` and `smul_hom` cannot be rewritten at it. The values of `0`, `f + g`
-  -- and `r • f` are `0`, the sum of the values and `r` times the value by definition.
+  -- Here and in the lemmas on `f + g`, `-f` and `r • f` below, `1 ⊗ₜ m` lies in
+  -- `(P.baseChange S).obj Λ` only by definition, so `zero_hom`, `add_hom` etc. cannot be rewritten
+  -- at it. The operations on homomorphisms are the operations on their values by definition.
   baseChange_hom_ext fun Λ m ↦
     ((0 : P.Hom Q).baseChange_hom_tmul S Λ 1 m).trans (tmul_zero _ _)
 
@@ -443,6 +443,18 @@ theorem Hom.baseChange_add {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{
   baseChange_hom_ext fun Λ m ↦
     ((f + g).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_add _ _ _).trans <|
       congr_arg₂ (· + ·) (f.baseChange_hom_tmul S Λ 1 m).symm (g.baseChange_hom_tmul S Λ 1 m).symm
+
+@[simp]
+theorem Hom.baseChange_neg {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    (f : P.Hom Q) : (-f).baseChange S = -f.baseChange S :=
+  baseChange_hom_ext fun Λ m ↦
+    ((-f).baseChange_hom_tmul S Λ 1 m).trans <| (tmul_neg _ _).trans <|
+      congrArg Neg.neg (f.baseChange_hom_tmul S Λ 1 m).symm
+
+@[simp]
+theorem Hom.baseChange_sub {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+    (f g : P.Hom Q) : (f - g).baseChange S = f.baseChange S - g.baseChange S := by
+  simp only [sub_eq_add_neg, Hom.baseChange_add, Hom.baseChange_neg]
 
 /-- Extension of scalars of homomorphisms is semilinear over `R → S`. -/
 @[simp]

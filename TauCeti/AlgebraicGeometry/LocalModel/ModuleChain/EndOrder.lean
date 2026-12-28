@@ -100,9 +100,12 @@ variable [IsFractionRing O K]
 /-- A `B`-linear endomorphism of `V` which preserves the lattices is determined by its component at
 one lattice. -/
 theorem endOrderToHom_hom_injective (Λ : D.Lattice) :
-    Function.Injective fun f ↦ (D.endOrderToHom f).hom Λ := fun _ _ h ↦
-  Subtype.ext <| Λ.linearMap_ext fun v hv ↦
-    congrArg Subtype.val (congr($h (⟨v, hv⟩ : Λ.toSubmodule)) : (_ : Λ.toSubmodule) = _)
+    Function.Injective fun f ↦ (D.endOrderToHom f).hom Λ := fun _ _ h ↦ by
+  have := IsDomain.of_faithfulSMul O K
+  have := Module.IsTorsionFree.trans_faithfulSMul O K V
+  exact Subtype.ext <| LinearMap.restrictScalars_injective O <|
+    Λ.toSubmodule.linearMap_ext_of_span_eq_top K Submodule.IsFullLattice.span_eq_top fun v hv ↦
+      congrArg Subtype.val (congr($h (⟨v, hv⟩ : Λ.toSubmodule)) : (_ : Λ.toSubmodule) = _)
 
 theorem endOrderToHom_injective : Function.Injective D.endOrderToHom := by
   obtain ⟨Λ⟩ := (inferInstance : Nonempty D.Lattice)
