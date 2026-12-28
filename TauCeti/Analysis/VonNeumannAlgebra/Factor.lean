@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
+import TauCeti.Algebra.Subalgebra.Center.Basic
 
 /-!
 # Factors of von Neumann algebras
@@ -64,24 +65,23 @@ even when the two algebras act on different Hilbert spaces. -/
 theorem IsFactor.of_algEquiv {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {M : VonNeumannAlgebra H} {N : VonNeumannAlgebra K}
     (hM : M.IsFactor) (e : M.toStarSubalgebra ≃ₐ[ℂ] N.toStarSubalgebra) : N.IsFactor := by
+  have : Algebra.IsCentral ℂ M.toStarSubalgebra := by
+    refine ⟨fun x hx ↦ ?_⟩
+    have hx' : (x : H →L[ℂ] H) ∈ M.commutant :=
+      mem_commutant_iff.mpr fun z hz ↦ congrArg Subtype.val
+        (Subalgebra.mem_center_iff.mp hx ⟨z, hz⟩)
+    obtain ⟨c, hc⟩ := hM.exists_eq_smul_one x.property hx'
+    exact Algebra.mem_bot.mpr ⟨c, Subtype.ext ((Algebra.algebraMap_eq_smul_one c).trans hc.symm)⟩
+  have : Algebra.IsCentral ℂ N.toStarSubalgebra := Algebra.IsCentral.of_algEquiv' ℂ e
   refine ⟨fun h ↦ hM.one_ne_zero ?_, fun y hy hy' ↦ ?_⟩
   · have h' : (1 : N.toStarSubalgebra) = 0 := Subtype.ext h
     exact congrArg Subtype.val (e.injective ((map_one e).trans (h'.trans (map_zero e).symm)))
   · let y' : N.toStarSubalgebra := ⟨y, hy⟩
     have hyc : y' ∈ Subalgebra.center ℂ N.toStarSubalgebra :=
       Subalgebra.mem_center_iff.mpr fun z ↦ Subtype.ext (mem_commutant_iff.mp hy' z z.property)
-    let x := e.symm y'
-    have hxc : x ∈ Subalgebra.center ℂ M.toStarSubalgebra :=
-      (MulEquivClass.apply_mem_center_iff e.symm).2 hyc
-    have hx : (x : H →L[ℂ] H) ∈ M.commutant :=
-      mem_commutant_iff.mpr fun z hz ↦ congrArg Subtype.val
-        (Subalgebra.mem_center_iff.mp hxc ⟨z, hz⟩)
-    obtain ⟨c, hc⟩ := hM.exists_eq_smul_one x.property hx
-    have hc' : x = algebraMap ℂ M.toStarSubalgebra c :=
-      Subtype.ext (hc.trans (Algebra.algebraMap_eq_smul_one c).symm)
-    have he := congrArg e hc'
-    rw [e.apply_symm_apply, e.commutes, Algebra.algebraMap_eq_smul_one] at he
-    exact ⟨c, congrArg Subtype.val he⟩
+    obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff ℂ).mp hyc
+    rw [Algebra.algebraMap_eq_smul_one] at hc
+    exact ⟨c, congrArg Subtype.val hc⟩
 
 /-- No von Neumann algebra on a subsingleton Hilbert space is a factor. -/
 @[simp]

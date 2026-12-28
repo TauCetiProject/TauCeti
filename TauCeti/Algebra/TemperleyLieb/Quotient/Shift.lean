@@ -66,7 +66,7 @@ theorem jonesShiftClosureEquiv_symm_gnsStarAlgHom (a : htr.JonesAlgebra) :
         ⟨htr.jonesTrace.gnsStarAlgHom (htr.jonesShift a),
           htr.gnsStarAlgHom_jonesShift_mem_jonesShiftClosure a⟩ =
       ⟨htr.jonesTrace.gnsStarAlgHom a,
-        htr.jonesTrace.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ :=
+        htr.jonesTrace.toPositiveLinearMap.gnsStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ :=
   htr.jonesTrace.gnsEndomorphismClosureEquiv_symm_gnsStarAlgHom htr.jonesShift
     htr.jonesTrace_jonesShift htr.jonesTrace_mul_comm a
 
@@ -75,7 +75,7 @@ theorem jonesShiftClosureEquiv_symm_gnsStarAlgHom (a : htr.JonesAlgebra) :
 theorem jonesShiftClosureEquiv_gnsStarAlgHom (a : htr.JonesAlgebra) :
     htr.jonesShiftClosureEquiv
         ⟨htr.jonesTrace.gnsStarAlgHom a,
-          htr.jonesTrace.gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ =
+          htr.jonesTrace.toPositiveLinearMap.gnsStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ =
       ⟨htr.jonesTrace.gnsStarAlgHom (htr.jonesShift a),
         htr.gnsStarAlgHom_jonesShift_mem_jonesShiftClosure a⟩ :=
   htr.jonesTrace.gnsEndomorphismClosureEquiv_gnsStarAlgHom htr.jonesShift

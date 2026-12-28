@@ -48,14 +48,15 @@ private theorem mem_endomorphismClosure (a : A) : π₀ (θ a) ∈ N :=
 private theorem endomorphismClosure_le : (N) ≤ M := by
   rw [adjoin_le_iff]
   rintro _ ⟨a, rfl⟩
-  exact (f).gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra (θ a)
+  exact (f).gnsStarAlgHom_mem_gnsVonNeumannAlgebra (θ a)
 
 include hθ in
 private theorem norm_toGNS_endomorphism (a : A) : ‖(f).toGNS (θ a)‖ = ‖(f).toGNS a‖ := by
   let ρ := (π₀).comp θ
   have horbit (b : A) : ρ b Ω = (f).toGNS (θ b) := by
-    change (f).gnsNonUnitalStarAlgHom (θ b) Ω = _
-    rw [PositiveLinearMap.gnsNonUnitalStarAlgHom_apply_gnsVector, PositiveLinearMap.toGNS_apply]
+    rw [StarAlgHom.comp_apply, PositiveLinearMap.gnsStarAlgHom_apply,
+      PositiveLinearMap.toGNS_apply]
+    exact (f).gnsNonUnitalStarAlgHom_apply_gnsVector (θ b)
   have hf (b : A) : ⟪Ω, ρ b Ω⟫_ℂ = (f) b := by
     rw [horbit, PositiveLinearMap.toGNS_apply, PositiveLinearMap.inner_gnsVector_coe]
     exact hθ b
@@ -74,6 +75,13 @@ theorem gnsEndomorphismIsometry_toGNS (a : A) :
       (f).toGNS (θ a) :=
   LinearMap.extendOfIsometry_eq _ _ _ a
 
+/-- On a class from the dense pre-GNS space, the isometry applies the endomorphism to its
+representative. -/
+@[simp]
+theorem gnsEndomorphismIsometry_apply_coe (a : A) :
+    τ.gnsEndomorphismIsometry θ hθ ((f).toPreGNS a : H) = ((f).toPreGNS (θ a) : H) := by
+  simpa only [PositiveLinearMap.toGNS_apply] using τ.gnsEndomorphismIsometry_toGNS θ hθ a
+
 /-- The isometry fixes the canonical GNS vector. -/
 @[simp]
 theorem gnsEndomorphismIsometry_gnsVector : τ.gnsEndomorphismIsometry θ hθ Ω = Ω := by
@@ -81,14 +89,17 @@ theorem gnsEndomorphismIsometry_gnsVector : τ.gnsEndomorphismIsometry θ hθ Ω
   rw [τ.gnsEndomorphismIsometry_toGNS θ hθ, _root_.map_one θ]
 
 /-- The isometry intertwines the GNS representation with its composition with the endomorphism. -/
+-- Rewrite before `gnsStarAlgHom_apply` replaces the unital representation in the argument.
+@[simp↓]
 theorem gnsEndomorphismIsometry_intertwines (a : A) (ξ : H) :
     τ.gnsEndomorphismIsometry θ hθ ((f).gnsStarAlgHom a ξ) =
       (f).gnsStarAlgHom (θ a) (τ.gnsEndomorphismIsometry θ hθ ξ) := by
   refine (f).denseRange_toGNS.induction ?_
     (isClosed_eq (by fun_prop) (by fun_prop)) ξ
   rintro _ ⟨b, rfl⟩
-  have h (x y : A) : π₀ x ((f).toGNS y) = (f).toGNS (x * y) :=
-    (f).gnsNonUnitalStarAlgHom_apply_toGNS x y
+  have h (x y : A) : π₀ x ((f).toGNS y) = (f).toGNS (x * y) := by
+    rw [PositiveLinearMap.gnsStarAlgHom_apply]
+    exact (f).gnsNonUnitalStarAlgHom_apply_toGNS x y
   rw [h a b, gnsEndomorphismIsometry_toGNS, gnsEndomorphismIsometry_toGNS, h, map_mul]
 
 open ContinuousLinearMapWOT
@@ -164,14 +175,11 @@ private theorem gnsEndomorphismCompression_mem (x : (N).toStarSubalgebra) :
     apply ContinuousLinearMapWOT.ext
     intro ξ
     exact (compression_apply τ θ hθ x ξ).symm
-  have hclosed : IsClosed (C ⁻¹' (ofCLM '' (M : Set _))) := (M).isClosed_image_ofCLM.preimage hC
-  have hg : ofCLM '' Set.range ((π₀).comp θ) ⊆
-      C ⁻¹' (ofCLM '' (M : Set _)) := by
+  have hg : Set.MapsTo C (ofCLM '' Set.range ((π₀).comp θ)) (ofCLM '' (M : Set _)) := by
     rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
-    rw [Set.mem_preimage, StarAlgHom.comp_apply,
-      hcomp ⟨_, mem_endomorphismClosure τ θ a⟩,
+    rw [StarAlgHom.comp_apply, hcomp ⟨_, mem_endomorphismClosure τ θ a⟩,
       gnsEndomorphismCompression_gnsStarAlgHom]
-    exact ⟨π₀ a, (f).gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a, rfl⟩
+    exact Set.mem_image_of_mem _ ((f).gnsStarAlgHom_mem_gnsVonNeumannAlgebra a)
   have hclosure : ofCLM '' (N : Set _) =
       closure (ofCLM '' Set.range ((π₀).comp θ)) := by
     rw [image_ofCLM_adjoin_eq_closure, ← StarAlgHom.coe_range,
@@ -180,9 +188,8 @@ private theorem gnsEndomorphismCompression_mem (x : (N).toStarSubalgebra) :
       (ofCLM '' Set.range ((π₀).comp θ)) := by
     rw [← hclosure]
     exact Set.mem_image_of_mem _ x.property
-  obtain ⟨z, hz, hz_eq⟩ := closure_minimal hg hclosed hxW
-  rw [hcomp x] at hz_eq
-  exact ofCLM_injective hz_eq ▸ hz
+  have hx := hg.closure_left hC (M).isClosed_image_ofCLM hxW
+  rwa [hcomp x, ofCLM_injective.mem_set_image] at hx
 
 private theorem gnsEndomorphismCompression_range :
     ((τ.gnsEndomorphismCompression θ hθ).range : Set (H →L[ℂ] H)) =
@@ -249,7 +256,7 @@ represented elements. -/
 theorem gnsEndomorphismClosureEquiv_symm_gnsStarAlgHom (a : A) :
     (τ.gnsEndomorphismClosureEquiv θ hθ htrace).symm
         ⟨π₀ (θ a), subset_adjoin _ ⟨a, rfl⟩⟩ =
-      ⟨π₀ a, (f).gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ := by
+      ⟨π₀ a, (f).gnsStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ := by
   apply Subtype.ext
   rw [coe_gnsEndomorphismClosureEquiv_symm]
   exact gnsEndomorphismCompression_gnsStarAlgHom τ θ hθ a
@@ -258,7 +265,7 @@ theorem gnsEndomorphismClosureEquiv_symm_gnsStarAlgHom (a : A) :
 @[simp↓]
 theorem gnsEndomorphismClosureEquiv_gnsStarAlgHom (a : A) :
     τ.gnsEndomorphismClosureEquiv θ hθ htrace
-        ⟨π₀ a, (f).gnsNonUnitalStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ =
+        ⟨π₀ a, (f).gnsStarAlgHom_mem_gnsVonNeumannAlgebra a⟩ =
       ⟨π₀ (θ a), subset_adjoin _ ⟨a, rfl⟩⟩ :=
   (τ.gnsEndomorphismClosureEquiv θ hθ htrace).eq_symm_apply.mp
     (τ.gnsEndomorphismClosureEquiv_symm_gnsStarAlgHom θ hθ htrace a).symm
