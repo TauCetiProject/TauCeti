@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
-public import TauCeti.CategoryTheory.Inserter.Map
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Iso-inserters of pseudofunctors

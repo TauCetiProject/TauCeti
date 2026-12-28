@@ -212,8 +212,8 @@ abbrev tautologicalLeg (i : I) :
   CategoryTheory.Limits.widePullbackOverπ (fun _ : I ↦ f) i
 
 /-- The **global Hecke stack** `Hecke_I^(I₁, …, I_k)` of `GL_n` over the fibre power `X^I` of
-`f : X ⟶ B`, where `I_j` is the block `p ⁻¹' {j}`. It classifies chains `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_k` of
-vector bundles of rank `n`, in which `E_j ⤳ E_{j + 1}` is defined on
+`f : X ⟶ B`, where `I_{j + 1}` is the block `p ⁻¹' {j}` for `j : Fin k`. It classifies chains
+`E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_k` of vector bundles of rank `n`, in which `E_j ⤳ E_{j + 1}` is defined on
 `legsCompl p (tautologicalLeg f) j`. This open is the complement of the scheme-theoretic images of
 the graphs of the legs in the block of `j`, hence the complement of the graphs themselves when `f`
 is separated; the legs are the point of `X^I`. It is the Hecke stack with the tautological legs. -/

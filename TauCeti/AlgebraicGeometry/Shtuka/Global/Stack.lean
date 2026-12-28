@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Frobenius
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.GlobalHecke
+public import TauCeti.CategoryTheory.Inserter.Map
 import TauCeti.CategoryTheory.Equivalence.Trans
 import TauCeti.CategoryTheory.Sites.Descent.Core
 
@@ -459,7 +460,8 @@ section GlobalShtukaStack
 variable (f)
 
 /-- The **moduli stack of global shtukas** `Sht_I^(I₁, …, I_m)` of `GL_n` over the fibre power `X^I`
-of `f : X ⟶ Spec k`, where `I_j` is the block `c ⁻¹' {j}`. It is the stack of global shtukas with
+of `f : X ⟶ Spec k`. The blocks are `I_{j + 1} = c ⁻¹' {j}` for `j : Fin m`, so the legs in
+`I_{j + 1}` are those of the modification `E_j ⤳ E_{j + 1}`. It is the stack of global shtukas with
 the tautological legs, so the legs of a shtuka are the point of `X^I`. -/
 abbrev globalShtukaStack (ha : Nat.card k = p ^ a) (c : I → Fin m) (n : ℕ) :
     LocallyDiscrete (Over (widePullback (Spec (.of k)) (fun _ : I ↦ X) fun _ ↦ f))ᵒᵖ ⥤ᵖ
