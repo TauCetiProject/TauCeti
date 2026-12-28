@@ -43,4 +43,13 @@ instance preservesFiniteColimits_pushforward {C D : Type*} [Category* C] [Catego
       (Iso.refl (toSheaf.{a} R ⋙ F.sheafPushforwardContinuous AddCommGrpCat.{a} J K))
   exact preservesFiniteColimits_of_reflects_of_preserves _ (toSheaf.{a} S)
 
+/-- Restriction to a slice preserves finite colimits of module sheaves. -/
+instance preservesFiniteColimits_overFunctor {C : Type*} [Category* C]
+    {J : GrothendieckTopology C} (R : Sheaf J RingCat.{w}) (U : C)
+    [HasSheafify J AddCommGrpCat.{a}] [J.WEqualsLocallyBijective AddCommGrpCat.{a}]
+    [HasSheafify (J.over U) AddCommGrpCat.{a}]
+    [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{a}] :
+    PreservesFiniteColimits (overFunctor.{a} R U) :=
+  inferInstanceAs (PreservesFiniteColimits (pushforward.{a} (F := Over.forget U) (𝟙 (R.over U))))
+
 end SheafOfModules

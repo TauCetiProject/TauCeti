@@ -5,24 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exactness
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
-public import TauCeti.CategoryTheory.Adjunction.Additive
-public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
-public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exactness
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
+import TauCeti.CategoryTheory.Adjunction.Additive
+import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 
 /-!
-# Derived extension by zero on a slice site
+# Example of derived extension by zero on a slice site
 
 For a site, the derived adjunction between extension by zero from `Over U` and restriction
 to `Over U` is an instance of `Adjunction.mapDerivedCategory`.
 The hom-types into `U` must be small in the module universe, as they are on a preorder.
 We assume abelian sheafification on both sites and an isomorphism of coefficient sheaves.
 -/
-
-public section
 
 open CategoryTheory Limits DerivedCategory
 
