@@ -451,7 +451,7 @@ theorem coeffCovariantOn_serreLeftCompose {r : ℕ} (L : SerreOperator r)
       rw [show 2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) + 2 = 2 * ((r : ℤ) - (j : ℤ)) by
         rw [hsub]; ring] at hsecond
       rw [hw]
-      simpa only [ModularForm.SL_slash] using
+      simpa only [ModularForm.SL_slash, Pi.add_def] using
         (add_slash_eqOn_of_slash_eqOn (g := (γ : GL (Fin 2) ℝ))
           (by simpa only [ModularForm.SL_slash, Fin.val_castSucc] using hfirst)
           (by simpa only [ModularForm.SL_slash] using hsecond) hz)
