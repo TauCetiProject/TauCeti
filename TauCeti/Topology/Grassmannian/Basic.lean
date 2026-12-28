@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Homeomorph.Quotient
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!

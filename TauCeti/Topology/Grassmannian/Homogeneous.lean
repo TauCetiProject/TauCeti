@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Grassmannian.Plucker
@@ -103,6 +104,34 @@ theorem mem_stabilizer_standardPlane_generalLinear_iff (h : r ≤ N) (g : GL (Fi
       (GeneralLinearGroup.smul_spanSubset_le_spanSubset_iff g)).trans ?_
   simp only [Set.mem_ofPred_eq, not_lt]
 
+section GeneralLinearQuotient
+
+variable [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [T2Space 𝕜] [SigmaCompactSpace 𝕜]
+  [BaireSpace (finiteGrassmannian 𝕜 r N)]
+
+/-- The orbit map identifies the quotient by the stabilizer of the standard plane with the
+Grassmannian. The stabilizer is the standard parabolic, including the full group in extreme
+ranks. -/
+noncomputable def generalLinearQuotientHomeomorph (h : r ≤ N) :
+    GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h) ≃ₜ
+      finiteGrassmannian 𝕜 r N :=
+  quotientStabilizerHomeomorphOfSigmaCompact _ _
+
+/-- The general linear quotient homeomorphism sends the coset of `g` to the image of the
+standard plane under `g`. -/
+@[simp]
+theorem generalLinearQuotientHomeomorph_mk (h : r ≤ N) (g : GL (Fin N) 𝕜) :
+    generalLinearQuotientHomeomorph h (QuotientGroup.mk g) = g • standardPlane 𝕜 h :=
+  quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
+
+/-- The general linear quotient model intertwines left multiplication and the action on planes. -/
+theorem generalLinearQuotientHomeomorph_smul (h : r ≤ N) (g : GL (Fin N) 𝕜)
+    (x : GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h)) :
+    generalLinearQuotientHomeomorph h (g • x) = g • generalLinearQuotientHomeomorph h x :=
+  quotientStabilizerHomeomorphOfSigmaCompact_smul _ _ g x
+
+end GeneralLinearQuotient
+
 end Field
 
 section StarField
@@ -113,11 +142,6 @@ variable {𝕜 : Type*} [Field 𝕜] [StarRing 𝕜] {r N : ℕ}
 instance : MulAction (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) :=
   MulAction.compHom _ Unitary.toUnits
 
-/-- The unitary action on planes is the restriction of the general linear action. -/
-theorem unitary_smul_def (g : unitaryGroup (Fin N) 𝕜) (V : finiteGrassmannian 𝕜 r N) :
-    g • V = Unitary.toUnits g • V :=
-  (rfl)
-
 instance [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [ContinuousStar 𝕜] :
     ContinuousSMul (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) :=
   MulAction.continuousSMul_compHom Unitary.continuous_toUnits
@@ -127,7 +151,8 @@ theorem unitary_stabilizer_standardPlane_eq_comap (h : r ≤ N) :
     MulAction.stabilizer (unitaryGroup (Fin N) 𝕜) (standardPlane 𝕜 h) =
       (MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h)).comap Unitary.toUnits := by
   ext g
-  simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, unitary_smul_def]
+  simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
+    MulAction.compHom_smul_def Unitary.toUnits]
 
 /-- A unitary matrix fixes the standard plane exactly when its lower-left block vanishes. -/
 theorem mem_stabilizer_standardPlane_unitary_iff {q : ℕ}
@@ -153,17 +178,16 @@ theorem mem_stabilizer_standardPlane_unitary_iff_exists_blocks {q : ℕ}
       rw [← Unitary.star_eq_inv, Unitary.coe_star, Matrix.star_eq_conjTranspose,
         Matrix.conjTranspose_apply, star_eq_zero] at hz
       exact hz
-    let M := Matrix.reindex (finSumFinEquiv (m := r) (n := q)).symm finSumFinEquiv.symm g.val
-    have hM : M = Matrix.fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ :=
-      Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero
-        (Matrix.ext h₁₂) (Matrix.ext h₂₁)
-    have hab : g.val = Matrix.reindex finSumFinEquiv finSumFinEquiv
-        (Matrix.fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂) := by
-      rw [← hM]
-      exact ((Matrix.reindex finSumFinEquiv finSumFinEquiv).apply_symm_apply g.val).symm
-    obtain ⟨ha, hb⟩ := (Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff _).1
-      (hab ▸ g.property)
-    exact ⟨⟨_, ha⟩, ⟨_, hb⟩, hab⟩
+    let U : unitaryGroup (Fin r ⊕ Fin q) 𝕜 :=
+      ⟨Matrix.reindex finSumFinEquiv.symm finSumFinEquiv.symm g.val,
+        Matrix.submatrix_equiv_mem_unitary.2 g.property⟩
+    obtain ⟨⟨a, b⟩, hab⟩ := (Matrix.UnitaryGroup.mem_range_sum_iff (U := U)).2
+      ⟨Matrix.ext h₁₂, Matrix.ext h₂₁⟩
+    have hblocks := congrArg Subtype.val hab
+    rw [Matrix.UnitaryGroup.coe_sum] at hblocks
+    refine ⟨a, b, ?_⟩
+    rw [hblocks]
+    exact ((Matrix.reindex finSumFinEquiv finSumFinEquiv).apply_symm_apply g.val).symm
   · rintro ⟨a, b, hab⟩
     apply (mem_stabilizer_standardPlane_unitary_iff g).2
     intro i j
@@ -181,7 +205,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {r N : ℕ}
 theorem unitary_smul_frameSpan (g : unitaryGroup (Fin N) 𝕜) (f : finiteOrthonormalFrame 𝕜 r N) :
     g • frameSpan f.toFullRankFrame =
       frameSpan (f.unitaryMap g).toFullRankFrame := by
-  rw [unitary_smul_def, generalLinear_smul_frameSpan]
+  rw [MulAction.compHom_smul_def Unitary.toUnits, generalLinear_smul_frameSpan]
   congr 1
   apply Subtype.ext
   funext i
@@ -197,27 +221,6 @@ instance instIsPretransitiveUnitary :
         frameSpan_toFullRankFrame_surjective.comp
           (finiteOrthonormalFrame.unitaryMap_standard_surjective (𝕜 := 𝕜) h)
     exact (MulAction.IsPretransitive.of_orbit hs).exists_smul_eq V W
-
-/-- The orbit map identifies the quotient by the stabilizer of the standard plane with the
-Grassmannian. The stabilizer is the standard parabolic, including the full group in extreme
-ranks. -/
-noncomputable def generalLinearQuotientHomeomorph (h : r ≤ N) :
-    GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h) ≃ₜ
-      finiteGrassmannian 𝕜 r N :=
-  quotientStabilizerHomeomorphOfSigmaCompact _ _
-
-/-- The general linear quotient homeomorphism sends the coset of `g` to the image of the
-standard plane under `g`. -/
-@[simp]
-theorem generalLinearQuotientHomeomorph_mk (h : r ≤ N) (g : GL (Fin N) 𝕜) :
-    generalLinearQuotientHomeomorph h (QuotientGroup.mk g) = g • standardPlane 𝕜 h :=
-  quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
-
-/-- The general linear quotient model intertwines left multiplication and the action on planes. -/
-theorem generalLinearQuotientHomeomorph_smul (h : r ≤ N) (g : GL (Fin N) 𝕜)
-    (x : GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h)) :
-    generalLinearQuotientHomeomorph h (g • x) = g • generalLinearQuotientHomeomorph h x :=
-  quotientStabilizerHomeomorphOfSigmaCompact_smul _ _ g x
 
 /-- The orbit map from the unitary quotient sends the coset of a matrix to the image of the
 standard plane. -/
