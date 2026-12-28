@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 import TauCeti.Dynamics.Entropy.FiniteType
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The one-sided Parry process
@@ -99,9 +100,7 @@ theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := b
   have hb : MeasurableSet bad := (Set.to_countable _).measurableSet
   have hbad : P.oneSidedLaw.map f bad = 0 := by
     rw [oneSidedLaw, markovChainLaw_map_pair_succ, Measure.compProd_apply hb]
-    simp_rw [show ∀ i : α, Prod.mk i ⁻¹' bad = {j | ¬ A i j} from fun _ ↦ rfl,
-      P.kernel_apply_setOf_not_eq_zero]
-    exact lintegral_zero
+    simp only [bad, preimage_ofPred_eq, P.kernel_apply_setOf_not_eq_zero, lintegral_zero]
   exact (ae_map_iff hf.aemeasurable (Set.to_countable _).measurableSet).1
     (ae_iff.2 hbad)
 
@@ -124,16 +123,12 @@ one-sided subshift of finite type has mass
 theorem oneSidedProbabilityMeasure_real_sftCylinder_succ (x : sftOneSided A) (n : ℕ) :
     (P.oneSidedProbabilityMeasure : Measure (sftOneSided A)).real (sftCylinder x (n + 1)) =
       P.left (x.val 0) * P.right (x.val n) / (P.root ^ n * P.normalization) := by
-  have himage : Subtype.val '' sftCylinder x (n + 1) =
-      {y : ℕ → α | ∀ i : Fin (n + 1), y i = x.val i} ∩ sftOneSided A := by
-    rw [sftCylinder_eq_preimage_cylinder, Subtype.image_preimage_val, inter_comm]
-    congr 1
+  have hcyl : PiNat.cylinder x.val (n + 1) = {y : ℕ → α | ∀ i : Fin (n + 1), y i = x.val i} := by
     ext y
     rw [PiNat.mem_cylinder_iff, mem_ofPred_eq, Fin.forall_iff]
   have hnull : P.oneSidedLaw (sftOneSided A)ᶜ = 0 := ae_iff.1 P.ae_mem_sftOneSided
-  rw [coe_oneSidedProbabilityMeasure, measureReal_def,
-    (MeasurableEmbedding.subtypeVal measurableSet_sftOneSided).comap_apply, himage,
-    measure_inter_conull hnull,
+  rw [coe_oneSidedProbabilityMeasure, measureReal_def, sftCylinder_eq_preimage_cylinder,
+    comap_subtypeVal_preimage_of_conull measurableSet_sftOneSided hnull, hcyl,
     P.oneSidedLaw_setOf_forall_eq_of_forall (w := fun i ↦ x.val i)
       fun i ↦ mem_sftOneSided.1 x.property i, ENNReal.toReal_ofReal]
   · simp only [Fin.val_zero, Fin.val_last]
@@ -162,11 +157,11 @@ theorem measureEntropy_oneSidedProbabilityMeasure :
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- The topological entropy of the shift of the one-sided subshift of finite type is the logarithm
 of the Perron root. -/
-theorem coverEntropy_sftShift [UniformSpace α] [DiscreteUniformity α] :
+theorem coverEntropy_sftShift_eq_log_root [UniformSpace α] [DiscreteUniformity α] :
     Dynamics.coverEntropy (sftShift A) univ = (ENNReal.ofReal (Real.log P.root) : EReal) := by
-  rw [TauCeti.coverEntropy_sftShift,
-    ← P.ofReal_root_eq_spectralRadius, ENNReal.log_ofReal_of_pos P.root_pos,
-    EReal.coe_ennreal_ofReal, max_eq_left (by exact_mod_cast P.log_root_nonneg)]
+  rw [coverEntropy_sftShift, ← P.ofReal_root_eq_spectralRadius,
+    ENNReal.log_ofReal_of_pos P.root_pos, EReal.coe_ennreal_ofReal,
+    max_eq_left (by exact_mod_cast P.log_root_nonneg)]
 
 /-- The one-sided Parry probability is a measure of maximal entropy of the shift of the one-sided
 subshift of finite type. -/
@@ -175,6 +170,6 @@ theorem isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure [UniformSpace α]
     IsMeasureOfMaximalEntropy (sftShift A) P.oneSidedProbabilityMeasure :=
   .of_mem_invariantProbabilities
     (mem_invariantProbabilities.2 P.measurePreserving_sftShift_oneSidedProbabilityMeasure)
-    (by rw [P.measureEntropy_oneSidedProbabilityMeasure, P.coverEntropy_sftShift])
+    (by rw [P.measureEntropy_oneSidedProbabilityMeasure, P.coverEntropy_sftShift_eq_log_root])
 
 end TauCeti.ParryData

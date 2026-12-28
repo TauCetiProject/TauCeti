@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Dynamics.BirkhoffSum.Basic
@@ -39,7 +40,11 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
   metric in which points that agree on the first `m` coordinates are at distance at most
   `K κ ^ m`, an `η`-Hölder function is Lipschitz for `d_(κ ^ η)`.
 * `TauCeti.sftLipschitz_mono`: the submodule `sftLipschitz A θ` is monotone in `θ`.
-* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums.
+* `TauCeti.exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow`: a complex function with such
+  a bound is `u + i v` for continuous real `u`, `v` with the same bound.
+* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums; in particular they
+  vary by a bounded amount on cylinders
+  (`TauCeti.exists_forall_abs_birkhoffSum_sftShift_sub_le`).
 * `TauCeti.mul_mem_sftLipschitz`: products of Lipschitz functions are Lipschitz.
 * `TauCeti.dense_sftLipschitz`: for `0 < θ` over a finite alphabet, the Lipschitz functions are
   dense in the continuous functions.
@@ -94,6 +99,35 @@ theorem continuous_of_forall_dist_le_mul_pow [DiscreteTopology α] {E : Type*} [
   obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
   filter_upwards [(hasBasis_nhds_sftCylinder x).mem_of_mem (i := m) trivial] with y hy
   exact (hf m y x (mem_sftCylinder.1 hy)).trans_lt hm
+
+/-- A complex function whose norm is at most `M` and whose oscillation on the cylinders of length
+`m` is at most `M τ ^ m`, `τ < 1`, is `u + i v` for continuous real `u`, `v` with the same
+bounds. -/
+theorem exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow [DiscreteTopology α] [Finite α]
+    {F : sftOneSided A → ℂ} {M τ : ℝ} (hM : 0 ≤ M) (hτ₁ : τ < 1) (hF : ∀ x, ‖F x‖ ≤ M)
+    (hosc : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+      ‖F x - F y‖ ≤ M * τ ^ m) :
+    ∃ u v : C(sftOneSided A, ℝ), (F = fun x ↦ u x + Complex.I * v x) ∧
+      ∀ w ∈ ({u, v} : Set C(sftOneSided A, ℝ)), ‖w‖ ≤ M ∧
+        ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+          |w x - w y| ≤ M * τ ^ m := by
+  have hre (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
+      |(F x).re - (F y).re| ≤ M * τ ^ m := by
+    rw [← Complex.sub_re]
+    exact (Complex.abs_re_le_norm _).trans (hosc m x y hxy)
+  have him (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
+      |(F x).im - (F y).im| ≤ M * τ ^ m := by
+    rw [← Complex.sub_im]
+    exact (Complex.abs_im_le_norm _).trans (hosc m x y hxy)
+  have hFc : Continuous F := continuous_of_forall_dist_le_mul_pow hτ₁ fun m x y hxy ↦ by
+    rw [dist_eq_norm]
+    exact hosc m x y hxy
+  refine ⟨⟨fun x ↦ (F x).re, Complex.continuous_re.comp hFc⟩,
+    ⟨fun x ↦ (F x).im, Complex.continuous_im.comp hFc⟩,
+    funext fun x ↦ by simp [mul_comm Complex.I, Complex.re_add_im], ?_⟩
+  rintro w (rfl | rfl)
+  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_re_le_norm _).trans (hF x), hre⟩
+  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_im_le_norm _).trans (hF x), him⟩
 
 end Submodule
 
@@ -157,6 +191,17 @@ theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ
   · rw [sftShift_iterate_apply, sftShift_iterate_apply, hxy _ (by omega)]
   · gcongr K * ?_
     exact pow_le_pow_of_le_one hθ₀ hθ₁.le (by omega)
+
+/-- **Bounded distortion on cylinders.** For a potential that is Lipschitz for `d_θ`, `θ < 1`, the
+Birkhoff sums over `n` steps at two points that agree on the first `n` coordinates differ by at most
+a constant that does not depend on `n`. -/
+theorem exists_forall_abs_birkhoffSum_sftShift_sub_le [TopologicalSpace α]
+    {φ : C(sftOneSided A, ℝ)} {θ : ℝ} (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
+    ∃ D, ∀ (n : ℕ) (x y : sftOneSided A), (∀ k < n, x.val k = y.val k) →
+      |birkhoffSum (sftShift A) φ n x - birkhoffSum (sftShift A) φ n y| ≤ D := by
+  obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
+  exact ⟨K / (1 - θ), fun n x y hxy ↦ by
+    simpa using abs_birkhoffSum_sftShift_sub_le hθ₁ hK n 0 hxy⟩
 
 /-- For `θ < 0`, a function with norm and Lipschitz constant for `d_θ` at most `M` is `0`, and
 `M = 0`. -/

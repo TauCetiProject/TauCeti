@@ -30,9 +30,10 @@ every entourage coarser than agreement on the first `c` coordinates
 (`TauCeti.sftCylinder_add_subset_ball_dynEntourage`).
 
 Over a finite alphabet, a uniformity that defines the topology of `sftOneSided A` is its uniformity
-(`TauCeti.uniformSpace_sftOneSided_eq_of_topology_eq`). So the comparison applies to the small balls
-of every metric that defines the topology, for example `θ ^ min {k | x k ≠ y k}`. In particular the
-shift is positively expansive for every such metric
+(`TauCeti.uniformSpace_sftOneSided_eq_of_topology_eq`), so agreement on the first `n` coordinates
+is a basis of it (`TauCeti.hasBasis_uniformity_sftOneSided_of_topology_eq`). Hence the comparison
+applies to the small balls of every metric that defines the topology, for example
+`θ ^ min {k | x k ≠ y k}`. In particular the shift is positively expansive for every such metric
 (`TauCeti.exists_isPositivelyExpansive_sftShift`).
 -/
 
@@ -98,6 +99,14 @@ theorem sftCylinder_add_subset_ball_dynEntourage {U : SetRel (sftOneSided A) (sf
   SetRel.mem_ball.2 (mem_dynEntourage.2 fun k hk ↦ hU _ _ fun i hi ↦ by
     simpa using mem_sftCylinder.1 hy (k + i) (by omega))
 
+/-- The cylinders of a one-sided subshift of finite type are measurable if the singletons of the
+alphabet are. -/
+theorem measurableSet_sftCylinder [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x : sftOneSided A) (n : ℕ) : MeasurableSet (sftCylinder x n) := by
+  rw [sftCylinder_eq_preimage_cylinder, PiNat.cylinder_eq_pi]
+  exact measurable_subtypeVal
+    (.pi (Finset.countable_toSet _) fun _ _ ↦ measurableSet_singleton _)
+
 section Topology
 
 variable [TopologicalSpace α] [DiscreteTopology α]
@@ -109,11 +118,6 @@ theorem isClopen_sftCylinder (x : sftOneSided A) (n : ℕ) : IsClopen (sftCylind
     rw [PiNat.cylinder_eq_pi]
     exact isClosed_set_pi fun _ _ ↦ isClosed_discrete _
   exact IsClopen.preimage ⟨h, PiNat.isOpen_cylinder _ x.val n⟩ continuous_subtypeVal
-
-theorem measurableSet_sftCylinder [MeasurableSpace (sftOneSided A)]
-    [OpensMeasurableSpace (sftOneSided A)] (x : sftOneSided A) (n : ℕ) :
-    MeasurableSet (sftCylinder x n) :=
-  (isClopen_sftCylinder x n).1.measurableSet
 
 end Topology
 
@@ -132,25 +136,38 @@ theorem hasBasis_uniformity_sftOneSided :
   obtain ⟨n, hn⟩ := hS.bddAbove
   exact ⟨n + 1, trivial, fun p hp i hi ↦ hp i (Nat.lt_succ_of_le (hn hi))⟩
 
-/-! ### Metrics -/
-
-variable [Finite α]
-
 /-- Over a finite alphabet, a uniformity that defines the topology of `sftOneSided A` is its
 uniformity. -/
-theorem uniformSpace_sftOneSided_eq_of_topology_eq {u : UniformSpace (sftOneSided A)}
+theorem uniformSpace_sftOneSided_eq_of_topology_eq [Finite α] {u : UniformSpace (sftOneSided A)}
     (hu : u.toTopologicalSpace = instTopologicalSpaceSubtype) : u = instUniformSpaceSubtype :=
   unique_uniformity_of_compact (t := instTopologicalSpaceSubtype) hu rfl
 
-variable {d : PseudoMetricSpace (sftOneSided A)}
+end Uniformity
+
+section Metric
+
+/-! ### Metrics -/
+
+variable [TopologicalSpace α] [DiscreteTopology α]
+
+/-- Over a finite discrete alphabet, agreement on the first `n` coordinates, for `n : ℕ`, is a basis
+of every uniformity that defines the topology of the one-sided subshift of finite type. -/
+theorem hasBasis_uniformity_sftOneSided_of_topology_eq [Finite α] {u : UniformSpace (sftOneSided A)}
+    (hu : u.toTopologicalSpace = instTopologicalSpaceSubtype) :
+    (𝓤[u]).HasBasis (fun _ : ℕ ↦ True) fun n ↦ {p | ∀ k < n, p.1.val k = p.2.val k} := by
+  -- The proof uses the discrete uniformity of the alphabet, which defines its topology.
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
+  rw [uniformSpace_sftOneSided_eq_of_topology_eq hu]
+  exact hasBasis_uniformity_sftOneSided
+
+variable [Finite α] {d : PseudoMetricSpace (sftOneSided A)}
 
 /-- For a metric that defines the topology, points at small distance have the same first symbol. -/
 theorem exists_forall_dist_lt_imp_apply_zero_eq
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype) :
     ∃ ε > 0, ∀ x y : sftOneSided A, dist x y < ε → x.val 0 = y.val 0 := by
-  have h := (hasBasis_uniformity_sftOneSided (A := A)).mem_of_mem (i := 1) trivial
-  rw [← uniformSpace_sftOneSided_eq_of_topology_eq hd] at h
-  obtain ⟨ε, hε, h⟩ := Metric.mem_uniformity_dist.1 h
+  obtain ⟨ε, hε, h⟩ := Metric.mem_uniformity_dist.1
+    ((hasBasis_uniformity_sftOneSided_of_topology_eq hd).mem_of_mem (i := 1) trivial)
   exact ⟨ε, hε, fun x y hxy ↦ h hxy 0 one_pos⟩
 
 /-- For a metric that defines the topology, points that agree on sufficiently many coordinates are
@@ -159,10 +176,8 @@ theorem exists_forall_lt_apply_eq_imp_dist_lt
     (hd : d.toUniformSpace.toTopologicalSpace = instTopologicalSpaceSubtype) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ c, ∀ x y : sftOneSided A, (∀ k < c, x.val k = y.val k) → dist x y < ε := by
-  have h : {p : sftOneSided A × sftOneSided A | dist p.1 p.2 < ε} ∈
-      @uniformity _ d.toUniformSpace := Metric.dist_mem_uniformity hε
-  rw [uniformSpace_sftOneSided_eq_of_topology_eq hd] at h
-  obtain ⟨c, -, hc⟩ := hasBasis_uniformity_sftOneSided.mem_iff.1 h
+  obtain ⟨c, -, hc⟩ := (hasBasis_uniformity_sftOneSided_of_topology_eq hd).mem_iff.1
+    (Metric.dist_mem_uniformity hε)
   exact ⟨c, fun x y hxy ↦ hc (a := (x, y)) hxy⟩
 
 /-- The shift of a one-sided subshift of finite type over a finite alphabet is positively expansive
@@ -176,19 +191,14 @@ theorem exists_isPositivelyExpansive_sftShift
   refine hxy (Subtype.ext (funext fun n ↦ ?_))
   simpa using h _ _ ((hle n).trans_lt (half_lt_self hε))
 
-end Uniformity
+end Metric
 
 /-- The cylinders around a point form a neighbourhood basis. -/
 theorem hasBasis_nhds_sftCylinder [TopologicalSpace α] [DiscreteTopology α] (x : sftOneSided A) :
     (𝓝 x).HasBasis (fun _ : ℕ ↦ True) (sftCylinder x) := by
-  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨n, _, hn⟩ ↦
-    Filter.mem_of_superset ((isClopen_sftCylinder x n).2.mem_nhds (self_mem_sftCylinder x n)) hn⟩⟩
   -- The proof uses the discrete uniformity of the alphabet, which defines its topology.
-  obtain rfl : ‹TopologicalSpace α› = ⊥ := DiscreteTopology.eq_bot
-  let : UniformSpace α := ⊥
-  have : DiscreteUniformity α := ⟨rfl⟩
-  obtain ⟨U, hU, hUs⟩ := UniformSpace.mem_nhds_iff.1 hs
-  obtain ⟨n, -, hn⟩ := hasBasis_uniformity_sftOneSided.mem_iff.1 hU
-  exact ⟨n, trivial, fun y hy ↦ hUs (hn (mem_sftCylinder.1 hy))⟩
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
+  exact (nhds_basis_uniformity hasBasis_uniformity_sftOneSided).congr (fun _ ↦ Iff.rfl)
+    fun n _ ↦ Set.ext fun _ ↦ mem_sftCylinder.symm
 
 end TauCeti

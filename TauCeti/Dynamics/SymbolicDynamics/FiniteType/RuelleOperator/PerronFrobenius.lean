@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigent
 import TauCeti.Dynamics.Entropy.FiniteType
 import TauCeti.Dynamics.Entropy.Pressure.FiniteType
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Exponential
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
 # The Ruelle–Perron–Frobenius theorem
@@ -57,9 +58,7 @@ theorem IsRuelleEigentriple.ofReal_eigenvalue_eq_spectralRadius [TopologicalSpac
     {ν : Measure (sftOneSided A)} (H : IsRuelleEigentriple 0 r h ν) :
     ENNReal.ofReal r = spectralRadius ℝ (sftTransitionMatrix ℝ A) := by
   -- The pressure needs a uniformity on the alphabet, the discrete one.
-  let u : UniformSpace α := (⊥ : UniformSpace α).replaceTopology
-    (DiscreteTopology.eq_bot.trans UniformSpace.toTopologicalSpace_bot.symm)
-  have : DiscreteUniformity α := ⟨UniformSpace.replaceTopology_eq _ _⟩
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
   -- Both sides are the exponential of the topological entropy.
   refine ENNReal.log_injective ?_
   rw [ENNReal.log_ofReal_of_pos H.eigenvalue_pos, ← H.topologicalPressure_eq_log,

@@ -14,6 +14,7 @@ import TauCeti.Dynamics.Entropy.Pressure.Gibbs.EquilibriumState
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.Mixing
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.PerronFrobenius
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
 # The Gibbs measure of a Ruelle operator is the unique equilibrium state
@@ -33,9 +34,10 @@ Ruelle operator (`TauCeti.ruelleGibbsMeasure`). With `P = log r` the topological
 * `μ` is the unique equilibrium state of `φ`
   (`TauCeti.IsRuelleEigentriple.isEquilibriumState_iff_eq_ruelleGibbsMeasure`).
 
-So every potential that is Lipschitz for some `d_θ`, `θ < 1`, in particular every potential that is
-Hölder for `d_κ`, `0 < κ < 1` (`HolderWith.mem_sftLipschitz`), has a unique equilibrium
-state (`TauCeti.existsUnique_isEquilibriumState_sftShift`).
+So over a nonempty finite discrete alphabet every potential that is Lipschitz for some `d_θ`,
+`θ < 1`, in particular every potential that is Hölder for `d_κ`, `0 < κ < 1`
+(`HolderWith.mem_sftLipschitz`), has a unique equilibrium state
+(`TauCeti.existsUnique_isEquilibriumState_sftShift`).
 
 An invariant Gibbs measure is an equilibrium state. For uniqueness, every equilibrium state is
 absolutely continuous with respect to `μ`, by Bowen's argument for positively expansive maps
@@ -53,27 +55,15 @@ open Dynamics MeasureTheory Set Topology
 
 namespace TauCeti
 
-variable {α : Type*} [Fintype α] [UniformSpace α] [DiscreteUniformity α] [MeasurableSpace α]
-  {A : α → α → Bool} {φ h : C(sftOneSided A, ℝ)} {θ r : ℝ}
+variable {α : Type*} [Fintype α] [DecidableEq α] [MeasurableSpace α] [MeasurableSingletonClass α]
+  {A : α → α → Bool} {θ r : ℝ}
 
 namespace IsRuelleEigentriple
 
-variable {ν : Measure (sftOneSided A)}
+section Topology
 
-variable [MeasurableSingletonClass α] [DecidableEq α]
-
-/-- **Gibbs bounds in terms of the pressure.** Let the transition matrix be primitive and the
-potential Lipschitz for `d_θ`, `θ < 1`. With `P` the topological pressure of `φ`, the mass that the
-Gibbs measure gives to the cylinder of the first `n` coordinates of `x` is `exp (-n P + S_n φ x)` up
-to a factor in `[C⁻¹, C]`, where `C` depends on neither `n` nor `x`. -/
-theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_exp_topologicalPressure_mem_Icc
-    (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
-    (hφ : φ ∈ sftLipschitz A θ) :
-    ∃ C ≥ 1, ∀ (n : ℕ) (x : sftOneSided A), (ruelleGibbsMeasure h ν).real (sftCylinder x n) /
-      Real.exp (-(n * (topologicalPressure (sftShift A) φ).toReal) +
-        birkhoffSum (sftShift A) φ n x) ∈ Icc C⁻¹ C := by
-  simpa only [H.topologicalPressure_eq_log, EReal.toReal_coe] using
-    H.exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc hA hθ₁ hφ
+variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, ℝ)}
+  {ν : Measure (sftOneSided A)}
 
 /-- **The measure `h ν` is a Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. For every metric that defines the topology of
@@ -84,6 +74,8 @@ theorem isGibbsMeasure_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)
     (hφ : φ ∈ sftLipschitz A θ) :
     IsGibbsMeasure (sftShift A) φ (ruelleGibbsMeasure h ν) := by
   have := H.isProbabilityMeasure_ruelleGibbsMeasure
+  -- The pressure needs a uniformity on the alphabet, the discrete one.
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
   -- The metric defines the uniformity, hence the same pressure.
   have hP : @topologicalPressure _ d.toUniformSpace (sftShift A) φ = Real.log r := by
     rw [uniformSpace_sftOneSided_eq_of_topology_eq hd]
@@ -119,6 +111,26 @@ theorem isGibbsMeasure_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)
     gcongr
     exact le_mul_of_one_le_right hC₀.le hE
 
+end Topology
+
+section Uniformity
+
+variable [UniformSpace α] [DiscreteUniformity α] {φ h : C(sftOneSided A, ℝ)}
+  {ν : Measure (sftOneSided A)}
+
+/-- **Gibbs bounds in terms of the pressure.** Let the transition matrix be primitive and the
+potential Lipschitz for `d_θ`, `θ < 1`. With `P` the topological pressure of `φ`, the mass that the
+Gibbs measure gives to the cylinder of the first `n` coordinates of `x` is `exp (-n P + S_n φ x)` up
+to a factor in `[C⁻¹, C]`, where `C` depends on neither `n` nor `x`. -/
+theorem exists_ruelleGibbsMeasure_real_sftCylinder_div_exp_topologicalPressure_mem_Icc
+    (H : IsRuelleEigentriple φ r h ν) (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
+    (hφ : φ ∈ sftLipschitz A θ) :
+    ∃ C ≥ 1, ∀ (n : ℕ) (x : sftOneSided A), (ruelleGibbsMeasure h ν).real (sftCylinder x n) /
+      Real.exp (-(n * (topologicalPressure (sftShift A) φ).toReal) +
+        birkhoffSum (sftShift A) φ n x) ∈ Icc C⁻¹ C := by
+  simpa only [H.topologicalPressure_eq_log, EReal.toReal_coe] using
+    H.exists_ruelleGibbsMeasure_real_sftCylinder_div_mem_Icc hA hθ₁ hφ
+
 /-- **The Gibbs measure is the unique equilibrium state.** Let the transition matrix be primitive
 and the potential Lipschitz for `d_θ`, `θ < 1`. Then a probability is an equilibrium state of `φ`
 for the shift exactly when it is the Gibbs measure `h ν` of the eigentriple `(r, h, ν)`. -/
@@ -140,6 +152,13 @@ theorem isEquilibriumState_iff_eq_ruelleGibbsMeasure (H : IsRuelleEigentriple φ
     continuous_sftShift (H.ergodic_ruelleGibbsMeasure hA hθ₁ hφ)
   exact hiff.trans ProbabilityMeasure.toMeasure_injective.eq_iff.symm
 
+end Uniformity
+
+section Topology
+
+variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, ℝ)}
+  {ν : Measure (sftOneSided A)}
+
 /-- **Uniqueness of the invariant Gibbs measure.** Let the transition matrix be primitive and the
 potential Lipschitz for `d_θ`, `θ < 1`. An invariant probability that is a Gibbs measure for `φ`,
 for some metric that defines the topology, is the Gibbs measure `h ν` of the eigentriple. -/
@@ -149,6 +168,8 @@ theorem eq_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
     (hφ : φ ∈ sftLipschitz A θ) {μ : ProbabilityMeasure (sftOneSided A)}
     (hμ : μ ∈ invariantProbabilities (sftShift A)) (hG : IsGibbsMeasure (sftShift A) φ μ) :
     (μ : Measure (sftOneSided A)) = ruelleGibbsMeasure h ν := by
+  -- The pressure needs a uniformity on the alphabet, the discrete one.
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
   have : @CompactSpace (sftOneSided A) d.toUniformSpace.toTopologicalSpace := by
     rw [hd]
     infer_instance
@@ -166,14 +187,17 @@ theorem eq_ruelleGibbsMeasure {d : PseudoMetricSpace (sftOneSided A)}
   rw [uniformSpace_sftOneSided_eq_of_topology_eq hd] at hμe
   exact (H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA hθ₁ hφ).1 hμe
 
+end Topology
+
 end IsRuelleEigentriple
 
-/-- **Uniqueness of the equilibrium state.** Over a finite discrete alphabet, let the transition
-matrix of `A` be primitive and let the potential `φ` be Lipschitz for `d_θ`, `θ < 1`. Then `φ` has
-exactly one equilibrium state for the shift of `sftOneSided A`. -/
-theorem existsUnique_isEquilibriumState_sftShift [MeasurableSingletonClass α] [Nonempty α]
-    [DecidableEq α] (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
-    (hφ : φ ∈ sftLipschitz A θ) : ∃! μ, IsEquilibriumState (sftShift A) φ μ := by
+/-- **Uniqueness of the equilibrium state.** Over a nonempty finite discrete alphabet, let the
+transition matrix of `A` be primitive and let the potential `φ` be Lipschitz for `d_θ`, `θ < 1`.
+Then `φ` has exactly one equilibrium state for the shift of `sftOneSided A`. -/
+theorem existsUnique_isEquilibriumState_sftShift [Nonempty α] [UniformSpace α]
+    [DiscreteUniformity α] {φ : C(sftOneSided A, ℝ)}
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
+    ∃! μ, IsEquilibriumState (sftShift A) φ μ := by
   obtain ⟨r, h, ν, H⟩ := exists_isRuelleEigentriple hA hθ₁ hφ
   have hiff {μ : ProbabilityMeasure (sftOneSided A)} :=
     H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA hθ₁ hφ (μ := μ)

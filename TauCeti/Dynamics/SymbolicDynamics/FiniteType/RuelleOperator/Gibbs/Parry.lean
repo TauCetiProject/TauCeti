@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry.OneSided
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.EquilibriumState
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.PerronFrobenius
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
 # The Gibbs measure of the zero potential is the Parry measure
@@ -41,14 +43,13 @@ variable {α : Type*} [Fintype α] [TopologicalSpace α] [DiscreteTopology α] [
   [MeasurableSingletonClass α] {A : α → α → Bool} {h : C(sftOneSided A, ℝ)} {r : ℝ}
   {ν : Measure (sftOneSided A)}
 
+omit [MeasurableSingletonClass α] in
 /-- The eigenvalue of the Ruelle operator of the zero potential is the Perron eigenvalue of the
 transition matrix. -/
 theorem eigenvalue_eq_root (H : IsRuelleEigentriple 0 r h ν) (P : ParryData A) : r = P.root := by
-  refine (H.eigenvalue_eq_of_forall_pos (f := sftEvalZero A P.left) (fun x ↦ ?_) ?_).symm
-  · rw [sftEvalZero_apply]
-    exact P.left_pos _
-  · rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ by simp), sftWeightMatrix_zero,
-      ← Matrix.mulVec_transpose, P.left_eigen, map_smul]
+  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
+  exact (ENNReal.ofReal_eq_ofReal_iff H.eigenvalue_pos.le P.root_pos.le).1
+    (H.ofReal_eigenvalue_eq_spectralRadius.trans P.ofReal_root_eq_spectralRadius.symm)
 
 variable [DecidableEq α]
 
@@ -59,9 +60,7 @@ theorem ruelleGibbsMeasure_eq_comap_oneSidedLaw [Nonempty α] (H : IsRuelleEigen
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (P : ParryData A) :
     ruelleGibbsMeasure h ν = P.oneSidedLaw.comap Subtype.val := by
   -- The pressure needs a uniformity on the alphabet, the discrete one.
-  let u : UniformSpace α := (⊥ : UniformSpace α).replaceTopology
-    (DiscreteTopology.eq_bot.trans UniformSpace.toTopologicalSpace_bot.symm)
-  have : DiscreteUniformity α := ⟨UniformSpace.replaceTopology_eq _ _⟩
+  obtain ⟨_, rfl, _⟩ := DiscreteTopology.exists_discreteUniformity α
   exact ((H.isEquilibriumState_iff_eq_ruelleGibbsMeasure hA (θ := 0) one_pos (zero_mem _)).1
     (isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero.1
       P.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure)).symm.trans

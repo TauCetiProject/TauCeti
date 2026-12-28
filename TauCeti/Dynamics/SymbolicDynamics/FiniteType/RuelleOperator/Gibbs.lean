@@ -27,7 +27,8 @@ It is invariant under the shift `σ`
 `r ∫ (f ∘ σ) h dν = ∫ L ((f ∘ σ) h) dν = ∫ f L h dν = r ∫ f h dν`. More generally
 `∫ (f ∘ σ^n) g dμ = ∫ f (r^(-n) L^n (g h)) dν`
 (`TauCeti.IsRuelleEigentriple.integral_comp_sftShift_iterate_mul_ruelleGibbsMeasure`), which turns
-the convergence of the iterates of `L` into mixing.
+the convergence of the iterates of `L`, for a primitive transition matrix and a Lipschitz potential,
+into mixing.
 
 If the transition matrix is primitive and `φ` is Lipschitz for `d_θ`, `θ < 1`, the measures `ν` and
 `μ` satisfy the **Gibbs bounds**: the mass of the cylinder of the first `n` coordinates of `x` is
@@ -147,8 +148,9 @@ theorem integral_comp_sftShift_iterate_mul_ruelleGibbsMeasure (H : IsRuelleEigen
         ring
 
 /-- For the Gibbs measure `μ = h ν` of an eigentriple, the correlation of `f ∘ σ^n` and `g` is the
-integral of `f` against the error `r^(-n) L^n (g h) - (∫ g h dν) h` in the convergence of the
-iterates of the Ruelle operator. -/
+integral for `ν` of `f` times the difference `r^(-n) L^n (g h) - (∫ g h dν) h`. If the transition
+matrix is primitive and the potential is Lipschitz for `d_θ`, `θ < 1`, this difference tends to `0`
+uniformly (`TauCeti.IsRuelleEigentriple.tendsto_inv_pow_smul_ruelleOperator_pow`). -/
 theorem integral_comp_sftShift_iterate_mul_sub_ruelleGibbsMeasure (H : IsRuelleEigentriple φ r h ν)
     (f g : C(sftOneSided A, ℝ)) (n : ℕ) :
     ∫ x, f ((sftShift A)^[n] x) * g x ∂ruelleGibbsMeasure h ν -
@@ -253,16 +255,6 @@ private theorem le_ruelleOperator_pow_cylinderIndicator {D : ℝ} {N n : ℕ} {x
   rw [nsmul_eq_mul] at h1
   linarith [(abs_le.1 hD).1]
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype α] [DiscreteTopology α] in
-/-- The Birkhoff sums over `n` steps of a Lipschitz potential vary by a bounded amount on the
-cylinders of length `n`. -/
-private theorem exists_forall_abs_birkhoffSum_sub_le (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
-    ∃ D, ∀ (n : ℕ) (x : sftOneSided A), ∀ y ∈ sftCylinder x n,
-      |birkhoffSum (sftShift A) φ n y - birkhoffSum (sftShift A) φ n x| ≤ D := by
-  obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
-  exact ⟨K / (1 - θ), fun n x y hy ↦ by
-    simpa using abs_birkhoffSum_sftShift_sub_le hθ₁ hK n 0 (mem_sftCylinder.1 hy)⟩
-
 variable [DecidableEq α]
 
 /-- The Gibbs bounds for the eigenmeasure, as inequalities. -/
@@ -275,7 +267,7 @@ private theorem exists_le_measureReal_sftCylinder_le (H : IsRuelleEigentriple φ
           b * Real.exp (-(n * Real.log r) + birkhoffSum (sftShift A) φ n x) := by
   have := H.isProbabilityMeasure
   have hr := H.eigenvalue_pos
-  obtain ⟨D, hD⟩ := exists_forall_abs_birkhoffSum_sub_le hθ₁ hφ
+  obtain ⟨D, hD⟩ := exists_forall_abs_birkhoffSum_sftShift_sub_le hθ₁ hφ
   obtain ⟨N, hN⟩ := exists_forall_exists_sftShift_iterate_eq hA
   have hexp (n : ℕ) : Real.exp (-(n * Real.log r)) = (r ^ n)⁻¹ := by
     rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hr]
@@ -286,7 +278,7 @@ private theorem exists_le_measureReal_sftCylinder_le (H : IsRuelleEigentriple φ
         (ruelleOperator A φ ^ (N + n)) (cylinderIndicator x n) z := by
       obtain ⟨y, hyz, hy⟩ := hN n z x
       have hyC : y ∈ sftCylinder x n := mem_sftCylinder.2 fun k hk ↦ hy k hk.le
-      exact le_ruelleOperator_pow_cylinderIndicator (hD n x y hyC) hyC hyz
+      exact le_ruelleOperator_pow_cylinderIndicator (hD n y x (mem_sftCylinder.1 hyC)) hyC hyz
     have hint : Real.exp (S - D - N * ‖φ‖) ≤ r ^ (N + n) * ν.real (sftCylinder x n) := by
       rw [H.pow_mul_measureReal_sftCylinder]
       simpa using integral_mono (μ := ν) (integrable_const _)
@@ -303,7 +295,7 @@ private theorem exists_le_measureReal_sftCylinder_le (H : IsRuelleEigentriple φ
       rw [H.pow_mul_measureReal_sftCylinder]
       simpa using integral_mono (μ := ν)
         (((ruelleOperator A φ ^ n) (cylinderIndicator x n)).integrable ν) (integrable_const _)
-        (ruelleOperator_pow_cylinderIndicator_le (hD n x))
+        (ruelleOperator_pow_cylinderIndicator_le fun y hy ↦ hD n y x (mem_sftCylinder.1 hy))
     calc _ ≤ (r ^ n)⁻¹ * Real.exp (S + D) := (le_inv_mul_iff₀ (by positivity)).2 hint
       _ = _ := by
           rw [Real.exp_add, Real.exp_add, hexp]

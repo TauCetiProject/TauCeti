@@ -94,8 +94,10 @@ theorem exists_abs_integral_comp_sftShift_iterate_mul_sub_le (H : IsRuelleEigent
   have hdec := (hconv (g * h) _ hnorm hosc n).1
   rw [H.integral_comp_sftShift_iterate_mul_sub_ruelleGibbsMeasure]
   set E := (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) (g * h) - (∫ y, (g * h) y ∂ν) • h
-  calc |∫ x, (f * E) x ∂ν| ≤ ‖f * E‖ :=
-        (BoundedContinuousFunction.mkOfCompact (f * E)).norm_integral_le_norm ν
+  calc |∫ x, (f * E) x ∂ν| ≤ ‖f * E‖ := by
+        simpa only [BoundedContinuousFunction.mkOfCompact_apply,
+          BoundedContinuousFunction.norm_mkOfCompact, Real.norm_eq_abs] using
+          (BoundedContinuousFunction.mkOfCompact (f * E)).norm_integral_le_norm ν
     _ ≤ ‖f‖ * (C * ρ ^ n * (M * (‖h‖ + B))) :=
         (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hdec (norm_nonneg f))
     _ = _ := by ring
@@ -106,36 +108,6 @@ section Metric
 
 variable [TopologicalSpace α] [DiscreteTopology α] {φ h : C(sftOneSided A, ℝ)}
   {ν : Measure (sftOneSided A)} {d : MetricSpace (sftOneSided A)} {K κ : ℝ}
-
-omit [Fintype α] [DecidableEq α] [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- A complex function whose norm is at most `M` and whose oscillation on the cylinders of length
-`m` is at most `M τ ^ m`, `τ < 1`, is `u + i v` for continuous real `u`, `v` with the same
-bounds. -/
-private theorem exists_continuousMap_re_im [Finite α] {F : sftOneSided A → ℂ} {M τ : ℝ}
-    (hM : 0 ≤ M) (hτ₁ : τ < 1) (hF : ∀ x, ‖F x‖ ≤ M)
-    (hosc : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-      ‖F x - F y‖ ≤ M * τ ^ m) :
-    ∃ u v : C(sftOneSided A, ℝ), (F = fun x ↦ u x + Complex.I * v x) ∧
-      ∀ w ∈ ({u, v} : Set C(sftOneSided A, ℝ)), ‖w‖ ≤ M ∧
-        ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-          |w x - w y| ≤ M * τ ^ m := by
-  have hre (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
-      |(F x).re - (F y).re| ≤ M * τ ^ m := by
-    rw [← Complex.sub_re]
-    exact (Complex.abs_re_le_norm _).trans (hosc m x y hxy)
-  have him (m : ℕ) (x y : sftOneSided A) (hxy : ∀ k < m, x.val k = y.val k) :
-      |(F x).im - (F y).im| ≤ M * τ ^ m := by
-    rw [← Complex.sub_im]
-    exact (Complex.abs_im_le_norm _).trans (hosc m x y hxy)
-  have hFc : Continuous F := continuous_of_forall_dist_le_mul_pow hτ₁ fun m x y hxy ↦ by
-    rw [dist_eq_norm]
-    exact hosc m x y hxy
-  refine ⟨⟨fun x ↦ (F x).re, Complex.continuous_re.comp hFc⟩,
-    ⟨fun x ↦ (F x).im, Complex.continuous_im.comp hFc⟩,
-    funext fun x ↦ by simp [mul_comm Complex.I, Complex.re_add_im], ?_⟩
-  rintro w (rfl | rfl)
-  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_re_le_norm _).trans (hF x), hre⟩
-  · exact ⟨(ContinuousMap.norm_le _ hM).2 fun x ↦ (Complex.abs_im_le_norm _).trans (hF x), him⟩
 
 /-- **Exponential mixing.** Let the transition matrix be primitive and the potential Lipschitz for
 `d_θ`, `θ < 1`. For every metric on `sftOneSided A` in which points that agree on the first `m`
@@ -164,7 +136,8 @@ theorem isExponentiallyMixingMap_ruelleGibbsMeasure (H : IsRuelleEigentriple φ 
   have hc : 1 ≤ c := le_add_of_nonneg_right (Real.rpow_nonneg hK _)
   -- The real and imaginary parts of an observable.
   have hparts (F : HolderSpace η (sftOneSided A) ℂ) :=
-    exists_continuousMap_re_im (F := F) (M := c * ‖F‖) (by positivity) hτ₁
+    exists_continuousMap_re_im_of_forall_norm_sub_le_mul_pow (F := F) (M := c * ‖F‖)
+      (by positivity) hτ₁
       (fun x ↦ (F.norm_apply_le x).trans (le_mul_of_one_le_left (norm_nonneg F) hc))
       fun m x y hxy ↦ by
         rw [← dist_eq_norm]
