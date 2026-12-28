@@ -258,6 +258,21 @@ theorem finrank_cohomology_pullback_eq_fiberCohomologyFinrank
     ← finrank_cohomology_congr k ((pullbackComp l (π.fiberι _)).app M) n]
   exact finrank_cohomology_pullback_eq_of_isPullback hl _ n
 
+/-- **Fibre cohomology at a field-valued point.** Let `Y` be the base change of a quasi-compact
+quasi-separated morphism `π` along `t : Spec k ⟶ S`, for a field `k`. For a quasi-coherent sheaf `M`
+on `X`, the cohomology of `M` vanishes on the fibre of `π` over the image of `t` if and only if the
+cohomology of the pullback of `M` to `Y` vanishes. -/
+theorem subsingleton_cohomology_fiber_iff_of_field
+    {π : X ⟶ S} [QuasiCompact π] [QuasiSeparated π]
+    {k : Type u} [Field k] {Y : Scheme.{u}} {g : Y ⟶ X} {q : Y ⟶ Spec (.of k)}
+    {t : Spec (.of k) ⟶ S} (H : IsPullback g q π t) (M : X.Modules) [M.IsQuasicoherent]
+    (n : ℕ) (x : Spec (.of k)) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (π.fiberι (t x))).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
+  let : Y.Over (Spec (.of k)) := ⟨q⟩
+  exact (H.subsingleton_cohomology_fiber_baseChange_iff M n x).symm.trans
+    (Scheme.Modules.subsingleton_cohomology_fiber_iff_of_field (K := k) _ x n)
+
 end CategoryTheory.IsPullback
 
 namespace AlgebraicGeometry.Scheme.Modules

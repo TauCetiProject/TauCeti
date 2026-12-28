@@ -81,14 +81,8 @@ theorem _root_.CategoryTheory.IsPullback.exists_cohomologyOnRes_eq_cohomologyOnP
   refine Eq.trans ?_
     (higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv H.w n M
       (isAffineOpen_top _) hV hVU w)
-  -- Restriction from `π⁻¹ ⊤` to `π⁻¹ V` commutes with the passage from cohomology to sections of
-  -- the sheafification.
-  have h₁ := PresheafOfModules.naturality_apply
-    ((π.higherDirectImagePresheafToSheaf n).app ((pullback pX).obj M)) (homOfLE hVU).op
-  have h₂ := NatTrans.naturality_apply
-    (π.higherDirectImagePresheafToPresheafIso ((pullback pX).obj M) n).inv (homOfLE hVU).op
-  rw [higherDirectImageSectionsAddEquiv_eq_presheafToSheaf, pullbackSectionsLE_apply]
-  refine ((congrArg _ (h₂ c)).trans (h₁ _)).trans ?_
+  rw [pullbackSectionsLE_apply]
+  refine (π.higherDirectImageSectionsAddEquiv_cohomologyOnRes _ n hV hVU c).trans ?_
   exact (congrArg _ hs.symm).trans
     (PresheafOfModules.naturality_apply β.val (homOfLE hVU).op _).symm
 
@@ -105,28 +99,15 @@ theorem _root_.CategoryTheory.IsPullback.cohomologyOnRes_eq_zero_of_cohomologyOn
     cohomologyOnRes _ n (le_top : π ⁻¹ᵁ V ≤ ⊤) c = 0 := by
   obtain ⟨w, hw⟩ := H.exists_cohomologyOnRes_eq_cohomologyOnPullback M n hb c
   suffices w = 0 by rw [hw V hV, this, map_zero, map_zero]
-  -- Restrict to `π⁻¹ V₀` for an affine open `V₀` containing the point `b₀`; the slice lies in it.
-  obtain ⟨V₀, hV₀, hmem, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (x := b₀ default) (U := ⊤) trivial
-  have htop : s ⁻¹ᵁ π ⁻¹ᵁ V₀ = ⊤ := by
-    refine top_le_iff.1 fun x _ ↦ ?_
-    rw [← Scheme.Hom.comp_preimage, Scheme.Hom.mem_preimage, hsb,
-      Scheme.Hom.comp_apply, Subsingleton.elim (f x) default]
-    exact hmem
-  have e₁ := ConcreteCategory.congr_hom
-    (cohomologyOnRes_comp_cohomologyOnPullback s _ n (le_top : π ⁻¹ᵁ V₀ ≤ ⊤)) c
-  have e₂ := ConcreteCategory.congr_hom
-    (cohomologyOnRes_comp_cohomologyOnPullback s ((pullback pX).obj M) n (U := π ⁻¹ᵁ V₀)
-      (V := pX ⁻¹ᵁ ⊤) le_top)
-    (pX.cohomologyOnPullback M n ⊤ w)
-  simp only [ConcreteCategory.comp_apply] at e₁ e₂
-  rw [hc, map_zero, hw V₀ hV₀, e₂] at e₁
-  -- Both opens are all of `X`, so the restriction between them is invertible.
-  have e₃ := congrArg (cohomologyOnRes ((pullback s).obj ((pullback pX).obj M)) n
-    (U := s ⁻¹ᵁ pX ⁻¹ᵁ ⊤) (le_top.trans htop.ge)) e₁
-  rw [map_zero, ← ConcreteCategory.comp_apply, cohomologyOnRes_comp, cohomologyOnRes_refl] at e₃
+  -- The class `c - pX^* w` vanishes over every affine open, hence along the slice.
+  -- Read `pX^* w` over `⊤`, which is `pX⁻¹ ⊤` by definition.
+  let d : cohomologyOn ((pullback pX).obj M) n ⊤ := pX.cohomologyOnPullback M n ⊤ w
+  have h := π.cohomologyOnPullback_eq_zero_of_comp_apply_eq _ n (c := c - d)
+    (fun V hV ↦ by rw [map_sub, sub_eq_zero]; exact hw V hV) s (b₀ default) fun x ↦ by
+      rw [← Scheme.Hom.comp_apply, hsb, Scheme.Hom.comp_apply, Subsingleton.elim (f x) default]
+  rw [map_sub, hc, zero_sub, neg_eq_zero] at h
   refine cohomologyOnPullback_comp_cohomologyOnPullback_injective hs M n ⊤ ?_
   rw [ConcreteCategory.comp_apply, map_zero]
-  exact e₃
+  exact h
 
 end TauCeti.AlgebraicGeometry
