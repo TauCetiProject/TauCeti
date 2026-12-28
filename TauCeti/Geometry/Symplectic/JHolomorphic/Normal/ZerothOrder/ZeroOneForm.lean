@@ -47,8 +47,11 @@ no nowhere vanishing vector field on `S` and no trivialization of `N`.
 * There is a function `ψ` on `X` that vanishes along `f` and whose differential there is `⟪ν, ·⟫`
   (`TauCeti.SmoothEmbedding.exists_contMDiffMap_mvfderiv_eq_inner_normalRepresentative`).
 * The variation `η = ψ T` vanishes along `f`, and its derivative in the direction `μ` is
-  `⟪ν, μ⟫ T`. The structures `J' t` are the Cayley parametrizations `(1 + t η)⁻¹ J (1 + t η)` near
-  `f`. This step is adapted from the construction for embedded tori,
+  `⟪ν, μ⟫ T`. For any compatible variation `η` vanishing along an embedding with closed image, the
+  Cayley parametrizations `(1 + t η)⁻¹ J (1 + t η)` near `f` form a family `J' t` with normal
+  operators `D_N μ + t [(∂_μ η) (df v)]` (`TauCeti.SmoothEmbedding.`
+  `exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add_normalClass`).
+  This step is adapted from the construction for embedded tori,
   `TauCeti.SmoothEmbedding.exists_continuousOn_compatible_torusCoeff_eq_add`.
 
 ## Main results
@@ -56,6 +59,10 @@ no nowhere vanishing vector field on `S` and no trivialization of `N`.
 * `TauCeti.SmoothEmbedding.`
   `exists_contMDiffSection_compatibleTangentSpace_normalClass_mfderiv_eq`: every `N`-valued
   `(0,1)`-form is the normal part of a compatible variation along `f`.
+* `TauCeti.SmoothEmbedding.`
+  `exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add_normalClass`: the zeroth-order
+  term `t [(∂_μ η) (df v)]` of a compatible variation `η` vanishing along `f` is realized by a
+  continuous family of compatible structures.
 * `TauCeti.SmoothEmbedding.exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add`: the
   terms `t ⟪ν, ·⟫ α` are realized by a continuous family of compatible structures.
 
@@ -273,6 +280,69 @@ theorem exists_contMDiffSection_compatibleTangentSpace_normalClass_eq_inner_smul
       f.isImmersion.normalClass x hn (L (mfderiv 𝓘(ℝ, ℂ) I' f x v))) key).trans ?_
     rw [smul_apply, map_smul, (hψ x).2, hTα]
 
+omit [T2Space S] [CompactSpace S]
+  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in
+/-- **Realizing the zeroth-order term of a compatible variation vanishing along `f`.** Let `f` be a
+pseudoholomorphic embedding with closed image for a structure `J` compatible with `σ`, `η` a
+compatible variation of `J` that vanishes along `f`, and `W` an open set containing the image.
+There is a family `J' t` of structures compatible with `σ`, for `-1 ≤ t ≤ 1`, continuous for the
+`C^∞` topology and starting at `J' 0 = J`, whose members equal `J` along `f` and outside `W`, for
+which `f` is pseudoholomorphic and whose normal operators are `D_N μ + t [(∂_μ η) (df v)]`, where
+normal vectors `μ` are represented orthogonally to `f`. The sections of the normal bundle, with its
+complex structures for `J` and for `J' t`, are identified by the underlying normal vectors `n`. -/
+theorem exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add_normalClass
+    [I'.Boundaryless] {ι : Type*}
+    (E : ι → Trivialization (V →L[ℝ] V)
+      (π (V →L[ℝ] V) (fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y)))
+    [∀ i, MemTrivializationAtlas (E i)]
+    (U : ι → Opens X) (hU : ∀ i, (U i : Set X) ⊆ (E i).baseSet) (hcover : ∀ y, ∃ i, y ∈ U i)
+    (h₀ : σ.Compatible J) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hcl : IsClosed (range f)) {W : Set X} (hW : IsOpen W) (hfW : range f ⊆ W)
+    {η : Cₛ^∞⟮I'; V →L[ℝ] V, fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y⟯}
+    (hη : ∀ y, (η y).toLinearMap ∈ (h₀.isNondegenerate.symplecticFormAt y).compatibleTangentSpace
+      (J.almostComplexStructureAt y))
+    (hη0 : ∀ x, η (f x) = 0) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := SmoothAlmostComplexStructure.frameTopology E U hU
+    ∃ J' : ℝ → SmoothAlmostComplexStructure I' X, ContinuousOn J' (Icc (-1) 1) ∧ J' 0 = J ∧
+      ∀ t ∈ Icc (-1 : ℝ) 1, σ.Compatible (J' t) ∧
+      (∀ y ∉ W, (J' t).toEndomorphism y = J.toEndomorphism y) ∧
+      (∀ x, (J' t).toEndomorphism (f x) = J.toEndomorphism (f x)) ∧
+      IsPseudoholomorphic (ofComplexManifold ℂ S) (J' t) f ∧
+      ∀ (hJ' : ∀ x, MapsTo (J' t (f x)) (f.isImmersion.tangentRange x hn)
+          (f.isImmersion.tangentRange x hn))
+        (n : Π x, f.isImmersion.NormalSpace x hn) (x : S) (v : TangentSpace 𝓘(ℝ, ℂ) x),
+        (f.normalComplexStructure hn (J' t) hdim hJ').fiberEquiv x
+            (f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) (J' t) hdim hJ'
+              (fun y ↦ ((f.normalComplexStructure hn (J' t) hdim hJ').fiberEquiv y).symm (n y))
+              x v) =
+          (JN).fiberEquiv x (f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ
+              (fun y ↦ ((JN).fiberEquiv y).symm (n y)) x v) +
+            t • f.isImmersion.normalClass x hn (sectionLinearization (F := V →L[ℝ] V)
+              (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id η (f x)
+              (f.normalRepresentative x hn (n x)) (mfderiv 𝓘(ℝ, ℂ) I' f x v)) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  obtain ⟨J', hJ'c, hJ'0, hJ'⟩ := h₀.exists_continuousOn_compatible_one_add_mul_eq E U hU hcover hη
+    hcl hW hfW (by rintro _ ⟨x, rfl⟩; exact hη0 x)
+  have hanti (y : X) : η y * J.toEndomorphism y = -(J.toEndomorphism y * η y) := by
+    ext v
+    simpa using (SymplecticForm.mem_compatibleTangentSpace.1 (hη y)).1 v
+  refine ⟨J', hJ'c, hJ'0, fun t ht ↦ ?_⟩
+  obtain ⟨hJ'σ, hJ'V, hJ'f, hJη⟩ := hJ' t ht
+  have hval (x : S) : (J' t).toEndomorphism (f x) = J.toEndomorphism (f x) :=
+    hJ'f _ (mem_range_self x)
+  refine ⟨hJ'σ, hJ'V, hval, isPseudoholomorphic_iff.2 fun x ↦
+    (hf.isPseudoholomorphicAt x).congr_target (hval x).symm, fun hJ' n x v ↦ ?_⟩
+  have hs := sectionLinearization_const_smul (F := V →L[ℝ] V) (IM := I') (b := _root_.id)
+    (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) (s := η) t
+    (x := f x) continuousAt_id (f.normalRepresentative x hn (n x))
+  rw [fiberEquiv_normalCauchyRiemannOperator_eq_add_of_one_add_mul_eq hdim hJ hJ' n (η := t • η)
+    (by simp [hη0 x]) (.of_forall fun y ↦ by simp [hanti y])
+    (hJη.filter_mono (nhds_le_nhdsSet (mem_range_self x))), ContMDiffSection.coe_smul, Pi.smul_def,
+    hs, smul_apply, map_smul]
+
 /-- **Realizing the zeroth-order terms `t ⟪ν, ·⟫ α`.** Let `f` be a pseudoholomorphic embedding of a
 closed Riemann surface for a structure `J` compatible with `σ`, `α` a smooth `(0,1)`-form with
 values in its normal bundle, `ν` a smooth normal section, and `W` an open set containing the image.
@@ -315,27 +385,15 @@ theorem exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add [I'.Bo
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  have hcl : IsClosed (range f) := (isCompact_range f.contMDiff.continuous).isClosed
   obtain ⟨η, hη, hη0, hηα⟩ :=
     f.exists_contMDiffSection_compatibleTangentSpace_normalClass_eq_inner_smul J hn hdim hJ h₀ hf
       α hν
-  obtain ⟨J', hJ'c, hJ'0, hJ'⟩ := h₀.exists_continuousOn_compatible_one_add_mul_eq E U hU hcover hη
-    hcl hW hfW (by rintro _ ⟨x, rfl⟩; exact hη0 x)
-  have hanti (y : X) : η y * J.toEndomorphism y = -(J.toEndomorphism y * η y) := by
-    ext v
-    simpa using (SymplecticForm.mem_compatibleTangentSpace.1 (hη y)).1 v
+  obtain ⟨J', hJ'c, hJ'0, hJ'⟩ :=
+    f.exists_continuousOn_compatible_normalCauchyRiemannOperator_eq_add_normalClass J hn hdim hJ
+      E U hU hcover h₀ hf (isCompact_range f.contMDiff.continuous).isClosed hW hfW hη hη0
   refine ⟨J', hJ'c, hJ'0, fun t ht ↦ ?_⟩
-  obtain ⟨hJ'σ, hJ'V, hJ'f, hJη⟩ := hJ' t ht
-  have hval (x : S) : (J' t).toEndomorphism (f x) = J.toEndomorphism (f x) :=
-    hJ'f _ (mem_range_self x)
-  refine ⟨hJ'σ, hJ'V, hval, isPseudoholomorphic_iff.2 fun x ↦
-    (hf.isPseudoholomorphicAt x).congr_target (hval x).symm, fun hJ' n x v ↦ ?_⟩
-  have hs := sectionLinearization_const_smul (F := V →L[ℝ] V) (IM := I') (b := _root_.id)
-    (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) (s := η) t
-    (x := f x) continuousAt_id (f.normalRepresentative x hn (n x))
-  rw [fiberEquiv_normalCauchyRiemannOperator_eq_add_of_one_add_mul_eq hdim hJ hJ' n (η := t • η)
-    (by simp [hη0 x]) (.of_forall fun y ↦ by simp [hanti y])
-    (hJη.filter_mono (nhds_le_nhdsSet (mem_range_self x))), ContMDiffSection.coe_smul, Pi.smul_def,
-    hs, smul_apply, map_smul, hηα, smul_smul]
+  obtain ⟨hJ'σ, hJ'V, hval, hJ'f, hD⟩ := hJ' t ht
+  refine ⟨hJ'σ, hJ'V, hval, hJ'f, fun hJ' n x v ↦ ?_⟩
+  rw [hD, hηα, smul_smul]
 
 end TauCeti.SmoothEmbedding

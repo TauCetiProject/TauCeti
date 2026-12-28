@@ -402,29 +402,21 @@ theorem finrank_ker_sobolevLIncidence_eq (hp : 1 < p)
     (hc' : SobolevSection.HasContinuousRepresentatives A' volume p' 1) {ι : Type*} (x : ι → M) :
     finrank ℝ (sobolevLIncidence A hD hDs hc x).ker =
       finrank ℝ (sobolevLIncidence A' hD hDs hc' x).ker := by
-  -- Pull the kernel back to the space of `C¹` sections. This extends the proofs of
-  -- `kerSobolevLEquivComap` and `kerSobolevLEquiv`, the case without points and with one atlas.
-  have key {B : FiniteBundleAtlas ℂ M F V} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q)
-      (hB : SobolevSection.HasContinuousRepresentatives B volume q 1) :
-      finrank ℝ ((sobolevLIncidence B hD hDs hB x).ker.comap
-          (SobolevSection.ofContMDiffSection B volume q 1)) =
-        finrank ℝ (sobolevLIncidence B hD hDs hB x).ker :=
-    (Submodule.comap_equiv_self_of_inj_of_le
-      (SobolevSection.ofContMDiffSection_injective B volume q 1) fun w hw ↦ by
-        obtain ⟨s, hs, rfl, -⟩ := exists_contMDiff_of_sobolevL_eq_zero B hD hDs hq
-          ((mem_ker_sobolevLIncidence_iff B hD hDs hB x).1 hw).1
-        exact ⟨_, rfl⟩).finrank_eq
-  have hmem {B : FiniteBundleAtlas ℂ M F V} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q)
-      (hB : SobolevSection.HasContinuousRepresentatives B volume q 1)
-      (s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); F, V⟯) :
-      s ∈ (sobolevLIncidence B hD hDs hB x).ker.comap
-          (SobolevSection.ofContMDiffSection B volume q 1) ↔
-        (∀ y, D s y = 0) ∧ ∀ i, s (x i) = 0 := by
-    rw [Submodule.mem_comap, mem_ker_sobolevLIncidence_iff,
-      ← ofContMDiffSection_mem_ker_sobolevL_iff B hD hDs hq,
-      SobolevSection.toSection_ofContMDiffSection]
-    rfl
-  rw [← key hp hc, ← key hp' hc', Submodule.ext fun s ↦ (hmem hp hc s).trans (hmem hp' hc' s).symm]
+  -- Both kernels are kernels of the point evaluation on the kernel of `D`
+  -- (`ContinuousLinearMap.kerProdEquiv`), and the equivalence of the kernels of `D` for the two
+  -- realizations keeps the smooth solutions, hence their values at the points.
+  have he : kerSobolevLEval A' hD hDs hp' x ∘ₗ (kerSobolevLEquiv A hD hDs A' hp hp').toLinearMap =
+      kerSobolevLEval A hD hDs hp x := by
+    refine LinearMap.ext fun ⟨w, hw⟩ ↦ funext fun i ↦ ?_
+    obtain ⟨s, hs, rfl, -⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hw
+    simp [kerSobolevLEval_apply_eq_toSection, SobolevSection.toSection_ofContMDiffSection]
+  rw [sobolevLIncidence_def, sobolevLIncidence_def,
+    ← (ContinuousLinearMap.kerProdEquiv _ _).finrank_eq,
+    ← (ContinuousLinearMap.kerProdEquiv _ _).finrank_eq,
+    ContinuousLinearMap.toLinearMap_domRestrict, ContinuousLinearMap.toLinearMap_domRestrict,
+    ← kerSobolevLEval_eq_domRestrict A hD hDs hp hc,
+    ← kerSobolevLEval_eq_domRestrict A' hD hDs hp' hc', ← he, LinearMap.ker_comp,
+    Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 
 /-- **The incidence operator is Fredholm.** For `1 < p < ∞` and finitely many points, the
 incidence operator differs from `D_p` by the finite-rank evaluation, so it is Fredholm. -/
