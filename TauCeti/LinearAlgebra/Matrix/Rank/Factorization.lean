@@ -32,7 +32,7 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
 * `Matrix.mul_mul_eq_self_of_rank_submatrix_eq`: an inner inverse for a selection of rows
   of full rank relative to the original matrix also recovers all its rows.
-* `Matrix.exists_innerInverse_factorization_of_rank_le`: an inner inverse through `Fin r`
+* `Matrix.exists_mul_mul_mul_eq_self_of_rank_le`: an inner inverse through `Fin r`
   whenever the rank is at most `r`.
 
 ## Provenance
@@ -188,7 +188,7 @@ theorem mul_mul_eq_self_of_rank_submatrix_eq {p q : Type*} [Fintype m] [Fintype 
   exact hzero.symm
 
 /-- A matrix of rank at most `r` has an inner inverse that factors through `Fin r`. -/
-theorem exists_innerInverse_factorization_of_rank_le {p : Type*} [Fintype m] [Fintype p]
+theorem exists_mul_mul_mul_eq_self_of_rank_le {p : Type*} [Fintype m] [Fintype p]
     (H : Matrix p m 𝕜) {r : ℕ} (hr : H.rank ≤ r) :
     ∃ (S : Matrix m (Fin r) 𝕜) (L : Matrix (Fin r) p 𝕜), H * (S * L) * H = H := by
   obtain ⟨G, hG⟩ := H.exists_mul_mul_eq_self
