@@ -8,12 +8,14 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Polynomial.CommonXPower
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -38,12 +40,16 @@ power of a smaller one.
 
 * `PowerSeries.isAlgebraic_of_mul_eq`: a rational series, `f * Q = P` for polynomials `P` and
   `Q ≠ 0`, is algebraic, over any commutative ring.
+* `PowerSeries.isAlgebraic_coe_iff`: over a field, a series is algebraic over `K(X)` in `K⸨X⸩` if
+  and only if it is algebraic over `K[X]`.
 * `PowerSeries.isAlgebraic_map_algebraMap_iff`: for a nontrivial torsion-free algebra `S` over a
   domain `R`, a series over `R` is algebraic over `S[X]` if and only if it is algebraic over `R[X]`.
 * `PowerSeries.isAlgebraic_rescale`: `g(a X)` is algebraic if `g` is, over any commutative ring.
 * `PowerSeries.isAlgebraic_inv`: `g⁻¹` is algebraic if `g` is, over a field.
 * `PowerSeries.isAlgebraic_subst`: `g(h)` is algebraic if `g` and `h` are and `h` has zero constant
   coefficient, over a domain.
+* `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`: over every field, an
+  algebraic series `f` is a root of some `P` with `P_Y(X, f) ≠ 0`.
 * `PowerSeries.isAlgebraic_derivative`: `d⁄dX g` is algebraic if `g` is, over any domain.
 
 ## References
@@ -60,7 +66,7 @@ in a field, of characteristic `0` for the derivative.
 
 public section
 
-open scoped Polynomial
+open scoped Polynomial LaurentSeries RatFunc
 
 namespace PowerSeries
 
@@ -76,15 +82,24 @@ theorem isAlgebraic_of_mul_eq {f : R⟦X⟧} {P Q : R[X]} (hQ : Q ≠ 0) (h : f 
   · rw [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Polynomial.aeval_C,
       algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, ← h, mul_comm, sub_self]
 
+/-- A power series over a field `K` is algebraic over the field `K(X)`, inside the field `K⸨X⸩` of
+Laurent series, if and only if it is algebraic over `K[X]`. -/
+@[simp]
+theorem isAlgebraic_coe_iff {K : Type*} [Field K] {f : K⟦X⟧} :
+    IsAlgebraic K⟮X⟯ (f : K⸨X⸩) ↔ IsAlgebraic K[X] f :=
+  (IsFractionRing.isAlgebraic_iff K[X] K⟮X⟯ K⸨X⸩).symm.trans
+    (isAlgebraic_algebraMap_iff (IsFractionRing.injective K⟦X⟧ K⸨X⸩))
+
 /-! ### Coefficient rings -/
 
-/-- Let `P(X, Y)` be an equation over `S` for a series `g` with coefficients in `R`. Applying an
-`R`-linear map `l : S → A` to the coefficients of `P` gives an equation for `g` over `A`. It is
-nonzero if `l` does not kill all the coefficients of `P`. -/
-private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra R S]
-    [CommRing A] [Algebra R A] (l : S →ₗ[R] A) {g : R⟦X⟧} {P : S[X][X]}
-    (hPg : Polynomial.aeval (map (algebraMap R S) g) P = 0) {i j : ℕ}
-    (hl : l ((P.coeff i).coeff j) ≠ 0) : IsAlgebraic A[X] (map (algebraMap R A) g) := by
+/-- Let `P(X, Y)` be a polynomial over `S` and `g` a series with coefficients in `R`. Applying an
+`R`-linear map `l : S → A` to the coefficients of `P` gives a polynomial `Q(X, Y)` over `A`, and
+the coefficients of `Q(X, g)` are the images under `l` of those of `P(X, g)`. -/
+private theorem exists_coeff_aeval_map_eq {S A : Type*} [CommRing S] [Algebra R S]
+    [CommRing A] [Algebra R A] (l : S →ₗ[R] A) (g : R⟦X⟧) (P : S[X][X]) :
+    ∃ Q : A[X][X], (∀ i n, (Q.coeff i).coeff n = l ((P.coeff i).coeff n)) ∧
+      ∀ n, coeff n (Polynomial.aeval (map (algebraMap R A) g) Q) =
+        l (coeff n (Polynomial.aeval (map (algebraMap R S) g) P)) := by
   -- Apply `l` to the coefficients of the coefficients of `P`, through `PolynomialModule.map`.
   let Φ : S[X] →ₗ[R] A[X] := PolynomialModule.equivPolynomial.toLinearMap ∘ₗ
     PolynomialModule.map R l ∘ₗ PolynomialModule.equivPolynomial.symm.toLinearMap
@@ -96,20 +111,28 @@ private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra
       ext n
       rw [hQ, Polynomial.coeff_eq_zero_of_natDegree_lt hi, Polynomial.coeff_zero, map_zero,
         Polynomial.coeff_zero]
+  refine ⟨Q, hQ, fun n ↦ ?_⟩
+  rw [Polynomial.aeval_eq_sum_range (p := P), Polynomial.aeval_eq_sum_range' hQdeg]
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
+    algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
+    map_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
+    mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+
+/-- Applying a linear map `l` to the coefficients of an equation `P(X, g) = 0` over `S` gives an
+equation for `g` over `A`. It is nonzero if `l` does not kill all the coefficients of `P`. -/
+private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra R S]
+    [CommRing A] [Algebra R A] (l : S →ₗ[R] A) {g : R⟦X⟧} {P : S[X][X]}
+    (hPg : Polynomial.aeval (map (algebraMap R S) g) P = 0) {i j : ℕ}
+    (hl : l ((P.coeff i).coeff j) ≠ 0) : IsAlgebraic A[X] (map (algebraMap R A) g) := by
+  obtain ⟨Q, hQ, hQg⟩ := exists_coeff_aeval_map_eq l g P
   refine ⟨Q, fun hQ0 ↦ hl ?_, ?_⟩
   · rw [← hQ i j, hQ0, Polynomial.coeff_zero, Polynomial.coeff_zero]
   · ext n
-    have h := congrArg (fun f ↦ l (coeff n f)) hPg
-    rw [Polynomial.aeval_eq_sum_range] at h
-    simp only [map_sum, map_zero] at h
-    rw [map_zero, ← h, Polynomial.aeval_eq_sum_range' hQdeg, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
-      algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
-      map_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
-      mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+    rw [hQg, hPg, map_zero, map_zero, map_zero]
 
 /-- **Algebraicity does not depend on the coefficient ring.** Let `R` be a domain and `S` a
 nontrivial commutative `R`-algebra which is torsion-free as an `R`-module, for instance a field
@@ -268,6 +291,32 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
     (pow_eq_zero_iff hprime.ne_zero |>.mp hPg)
 termination_by (P.natDegree, P.leadingCoeff.natDegree)
 decreasing_by all_goals (simp only [Prod.lex_iff]; omega)
+
+/-- **Algebraic series are simple roots**: over every field `K`, an algebraic series `f` is a root
+of some `P(X, Y)` over `K` with `P_Y(X, f) ≠ 0`. In characteristic `p` this says that no algebraic
+series is inseparable over `K(X)`. -/
+theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*} [Field K]
+    {f : K⟦X⟧} (hf : IsAlgebraic K[X] f) :
+    ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧
+      Polynomial.aeval f (Polynomial.derivative P) ≠ 0 := by
+  -- Find `P` over the algebraic closure `L`, which is perfect.
+  let L := AlgebraicClosure K
+  obtain ⟨P₀, hP₀, hP₀f⟩ := (isAlgebraic_map_algebraMap_iff (S := L)).mpr hf
+  obtain ⟨P, hP, hP'⟩ := exists_aeval_derivative_ne_zero P₀ hP₀ hP₀f
+  -- Apply to `P` a `K`-linear map `l : L → K` that does not kill `P_Y(X, f)`.
+  obtain ⟨n, hn⟩ := exists_coeff_ne_zero_iff_ne_zero.mpr hP'
+  obtain ⟨l, hl⟩ := not_forall.mp ((Module.forall_dual_apply_eq_zero_iff K _).not.mpr hn)
+  obtain ⟨Q, hQ, hQf⟩ := exists_coeff_aeval_map_eq l f P
+  obtain ⟨Q', hQ', hQ'f⟩ := exists_coeff_aeval_map_eq l f (Polynomial.derivative P)
+  have hQQ' : Q' = Polynomial.derivative Q := by
+    ext i j
+    simp only [hQ', Polynomial.coeff_derivative, ← Nat.cast_succ, ← nsmul_eq_mul',
+      AddMonoidAlgebra.coeff_smul_apply, hQ, map_nsmul]
+  simp only [Algebra.algebraMap_self, map_id, id_eq] at hQf hQ'f
+  refine ⟨Q, ?_, fun h ↦ hl ?_⟩
+  · ext n
+    rw [hQf, hP, map_zero, map_zero, map_zero]
+  · rw [← hQ'f, hQQ', h, map_zero]
 
 /-- The derivative of an algebraic series over a domain is algebraic, in every characteristic. In
 characteristic `p` the equation `P(X, g) = 0` has to be chosen with `P_Y(X, g) ≠ 0`, which is
