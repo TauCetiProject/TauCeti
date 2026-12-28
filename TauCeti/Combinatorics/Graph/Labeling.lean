@@ -9,8 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Sets
 public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import TauCeti.Combinatorics.Graph.Connectivity.ConnectedFamily
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
@@ -22,7 +22,8 @@ parts are merged, since the labels then stay the same. An edge of `G` either lie
 joins the parts of two distinct labels. Applying `p` to the two ends of an edge gives an unordered
 pair of labels, and the edges cut by the partition, the edges joining two given parts and the edges
 leaving a part are all described by this pair. The quotient of `G` by the labelling is the simple
-graph `G.toSimpleGraph.map p` on the labels.
+graph `G.toSimpleGraph.map p` on the labels, whose edges are described by
+`Graph.mem_edgeSet_map_toSimpleGraph`.
 
 ## Main definitions
 
@@ -39,8 +40,11 @@ graph `G.toSimpleGraph.map p` on the labels.
 * `Graph.sum_ncard_edgeCut_labelPart`: the numbers of edges leaving the parts add up to twice the
   number of cut edges.
 * `Graph.two_mul_ncard_labelCut_id_le`: a bound on the number of non-loop edges by the degrees.
-* `Graph.mem_edgeSet_map_toSimpleGraph`: the edges of the quotient graph.
 * `Graph.IsConnectedLabeling.comp`: merging parts along edges keeps a labelling connected.
+* `Graph.IsConnectedLabeling.isConnectedFamily`: nonempty parts of a connected labelling form a
+  connected family.
+* `Graph.IsConnectedFamily.exists_isConnectedLabeling`: the members of a connected family are parts
+  of a connected labelling.
 -/
 
 public section
@@ -236,25 +240,6 @@ theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)] {Δ : ℕ}
     _ ≤ ∑ _x : V(G), Δ := Finset.sum_le_sum fun x _ ↦ hΔ x x.property
     _ = Δ * V(G).ncard := by simp [mul_comm]
 
-/-- The edges of the quotient graph are the pairs of distinct labels carried by the ends of an
-edge. -/
-theorem mem_edgeSet_map_toSimpleGraph {z : Sym2 ι} : z ∈ (G.toSimpleGraph.map p).edgeSet ↔
-    ¬ z.IsDiag ∧ ∃ e : E(G), (G.edgeEnds e).map p = z := by
-  induction z with
-  | mk i j =>
-    rw [SimpleGraph.mem_edgeSet, SimpleGraph.map_adj', Sym2.mk_isDiag_iff]
-    refine and_congr_right fun hij ↦ ⟨?_, ?_⟩
-    · rintro ⟨x, y, ⟨-, e, he⟩, rfl, rfl⟩
-      exact ⟨⟨e, he.edge_mem⟩, by rw [(G.edgeEnds_eq_iff_isLink _ x y).mpr he, Sym2.map_mk]⟩
-    · rintro ⟨e, he⟩
-      have hmem : e.val ∈ G.edgesBetween (labelPart p i) (labelPart p j) := by
-        rw [edgesBetween_labelPart]
-        exact ⟨e, he, rfl⟩
-      obtain ⟨x, hx, y, hy, hxy⟩ := mem_edgesBetween.mp hmem
-      obtain ⟨hxG, rfl⟩ := mem_labelPart.mp hx
-      obtain ⟨hyG, rfl⟩ := mem_labelPart.mp hy
-      exact ⟨⟨x, hxG⟩, ⟨y, hyG⟩, hxy.toSimpleGraph_adj fun h ↦ hij (by subst h; rfl), rfl, rfl⟩
-
 /-! ### Connected labellings -/
 
 /-- A labelling of the vertices of a multigraph is connected when each of its nonempty parts
@@ -313,5 +298,62 @@ theorem IsConnectedLabeling.comp (hp : G.IsConnectedLabeling p) {f : ι → ι}
         (huv'.reachable.trans ((hpa.reachable hv hz).mono (hle hfa)))
   exact connected_iff_forall_reachable.mpr
     ⟨ha, fun x y hx hy ↦ (key x hx).trans (key y hy).symm⟩
+
+/-! ### Connected families -/
+
+/-- The nonempty parts of a connected labelling over a finite set of labels form a connected
+family. -/
+theorem IsConnectedLabeling.isConnectedFamily (hp : G.IsConnectedLabeling p)
+    {S : Finset (Set V)} (hS : ∀ A ∈ S, ∃ i ∈ range p, labelPart p i = A) :
+    G.IsConnectedFamily S where
+  pairwiseDisjoint A hA B hB hAB := by
+    obtain ⟨i, -, rfl⟩ := hS A hA
+    obtain ⟨j, -, rfl⟩ := hS B hB
+    exact pairwise_disjoint_labelPart p fun hij ↦ hAB (by rw [hij])
+  subset_vertexSet A hA := by
+    obtain ⟨i, -, rfl⟩ := hS A hA
+    exact labelPart_subset p i
+  connected A hA := by
+    obtain ⟨i, hi, rfl⟩ := hS A hA
+    exact isConnectedLabeling_iff.mp hp i (labelPart_nonempty_iff.mpr hi)
+
+/-- The members of a connected family are parts of a connected labelling by sets of vertices, which
+labels the vertices of each member `A` by `A` and every other vertex `x` by `{x}`. -/
+theorem IsConnectedFamily.exists_isConnectedLabeling {S : Finset (Set V)}
+    (hS : G.IsConnectedFamily S) : ∃ p : V(G) → Set V, G.IsConnectedLabeling p ∧
+      ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A := by
+  classical
+  set p : V(G) → Set V := fun x ↦ if hx : ∃ A ∈ S, x.val ∈ A then hx.choose else {x.val} with hpdef
+  have hpA : ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A := fun A hA x hx ↦ by
+    have hx' : ∃ A ∈ S, x.val ∈ A := ⟨A, hA, hx⟩
+    rw [hpdef]
+    simp only [dite_eq_left hx']
+    by_contra hne
+    exact Set.disjoint_left.mp (hS.pairwiseDisjoint hx'.choose_spec.1 hA hne)
+      hx'.choose_spec.2 hx
+  have hpx : ∀ x : V(G), (¬ ∃ A ∈ S, x.val ∈ A) → p x = {x.val} := fun x hx ↦ dite_eq_right hx
+  have hmem : ∀ x : V(G), x.val ∈ p x := fun x ↦ by
+    by_cases hx : ∃ A ∈ S, x.val ∈ A
+    · obtain ⟨A, hA, hx⟩ := hx
+      exact (hpA A hA x hx).symm ▸ hx
+    · simp [hpx x hx]
+  refine ⟨p, isConnectedLabeling_iff.mpr fun B hB ↦ ?_, hpA⟩
+  obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp hB
+  by_cases hx : ∃ A ∈ S, x.val ∈ A
+  · obtain ⟨A, hA, hx⟩ := hx
+    have hpart : labelPart p A = A := by
+      ext y
+      refine ⟨fun hy ↦ ?_, fun hy ↦ mem_labelPart.mpr ⟨hS.subset_vertexSet A hA hy, hpA A hA _ hy⟩⟩
+      obtain ⟨hyG, hyA⟩ := mem_labelPart.mp hy
+      exact hyA ▸ hmem ⟨y, hyG⟩
+    rw [hpA A hA x hx, hpart]
+    exact hS.connected A hA
+  · refine connected_of_vertexSet_eq_singleton (x := x.val) ?_
+    ext y
+    rw [vertexSet_induce, hpx x hx, mem_labelPart, mem_singleton_iff]
+    refine ⟨fun ⟨hyG, hy⟩ ↦ ?_, ?_⟩
+    · simpa [hy] using hmem ⟨y, hyG⟩
+    · rintro rfl
+      exact ⟨x.property, hpx x hx⟩
 
 end Graph

@@ -11,7 +11,6 @@ import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.SpecificLimits.OneSubDivPow

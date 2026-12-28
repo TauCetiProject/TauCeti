@@ -22,12 +22,8 @@ at most `c (t + k)`, for `t` the number of labels in `T` whose parts are nonempt
 
 ## Main results
 
-* `Graph.IsConnectedFamily.exists_isConnectedLabeling`: the members of a connected family are parts
-  of a connected labelling.
 * `Graph.isMinorSparse_iff_forall_isSparseLabeling`: a multigraph is minor-sparse if and only if
   its connected labellings are sparse.
-* `Graph.isMinorSparse_div`: every multigraph with finitely many edges, up to multiplicity, is
-  `(c, k)`-minor-sparse for some `k`, for each `c > 0`.
 
 ## References
 
@@ -55,22 +51,6 @@ def IsSparseLabeling (G : Graph V E) (p : V(G) → ι) (c k : ℝ) : Prop :=
 theorem isSparseLabeling_iff : G.IsSparseLabeling p c k ↔
     ∀ T : Finset ι, (((G.toSimpleGraph.map p).edgeSet ∩ T.sym2).ncard : ℝ) ≤
       c * (((T : Set ι) ∩ range p).ncard + k) := Iff.rfl
-
-/-- The nonempty parts of a connected labelling over a finite set of labels form a connected
-family. -/
-theorem IsConnectedLabeling.isConnectedFamily (hp : G.IsConnectedLabeling p)
-    {S : Finset (Set V)} (hS : ∀ A ∈ S, ∃ i ∈ range p, labelPart p i = A) :
-    G.IsConnectedFamily S where
-  pairwiseDisjoint A hA B hB hAB := by
-    obtain ⟨i, -, rfl⟩ := hS A hA
-    obtain ⟨j, -, rfl⟩ := hS B hB
-    exact pairwise_disjoint_labelPart p fun hij ↦ hAB (by rw [hij])
-  subset_vertexSet A hA := by
-    obtain ⟨i, -, rfl⟩ := hS A hA
-    exact labelPart_subset p i
-  connected A hA := by
-    obtain ⟨i, hi, rfl⟩ := hS A hA
-    exact isConnectedLabeling_iff.mp hp i (labelPart_nonempty_iff.mpr hi)
 
 /-- The connected labellings of a `(c, k)`-minor-sparse multigraph are `(c, k)`-sparse. -/
 theorem IsMinorSparse.isSparseLabeling (hG : G.IsMinorSparse c k)
@@ -129,45 +109,6 @@ theorem IsSparseLabeling.labelCut_eq_empty (hp : G.IsSparseLabeling p 0 k) :
     ⟨hne, x, y, hxy.toSimpleGraph_adj fun h ↦ hne (congrArg p (Subtype.ext h)), rfl, rfl⟩
   exact hcard.subset ⟨hmem, by simp⟩
 
-/-- The members of a connected family are parts of a connected labelling by sets of vertices, which
-labels the vertices of each member `A` by `A` and every other vertex `x` by `{x}`. -/
-theorem IsConnectedFamily.exists_isConnectedLabeling {S : Finset (Set V)}
-    (hS : G.IsConnectedFamily S) : ∃ p : V(G) → Set V, G.IsConnectedLabeling p ∧
-      ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A := by
-  classical
-  set p : V(G) → Set V := fun x ↦ if hx : ∃ A ∈ S, x.val ∈ A then hx.choose else {x.val} with hpdef
-  have hpA : ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A := fun A hA x hx ↦ by
-    have hx' : ∃ A ∈ S, x.val ∈ A := ⟨A, hA, hx⟩
-    rw [hpdef]
-    simp only [dite_eq_left hx']
-    by_contra hne
-    exact Set.disjoint_left.mp (hS.pairwiseDisjoint hx'.choose_spec.1 hA hne)
-      hx'.choose_spec.2 hx
-  have hpx : ∀ x : V(G), (¬ ∃ A ∈ S, x.val ∈ A) → p x = {x.val} := fun x hx ↦ dite_eq_right hx
-  have hmem : ∀ x : V(G), x.val ∈ p x := fun x ↦ by
-    by_cases hx : ∃ A ∈ S, x.val ∈ A
-    · obtain ⟨A, hA, hx⟩ := hx
-      exact (hpA A hA x hx).symm ▸ hx
-    · simp [hpx x hx]
-  refine ⟨p, isConnectedLabeling_iff.mpr fun B hB ↦ ?_, hpA⟩
-  obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp hB
-  by_cases hx : ∃ A ∈ S, x.val ∈ A
-  · obtain ⟨A, hA, hx⟩ := hx
-    have hpart : labelPart p A = A := by
-      ext y
-      refine ⟨fun hy ↦ ?_, fun hy ↦ mem_labelPart.mpr ⟨hS.subset_vertexSet A hA hy, hpA A hA _ hy⟩⟩
-      obtain ⟨hyG, hyA⟩ := mem_labelPart.mp hy
-      exact hyA ▸ hmem ⟨y, hyG⟩
-    rw [hpA A hA x hx, hpart]
-    exact hS.connected A hA
-  · refine connected_of_vertexSet_eq_singleton (x := x.val) ?_
-    ext y
-    rw [vertexSet_induce, hpx x hx, mem_labelPart, mem_singleton_iff]
-    refine ⟨fun ⟨hyG, hy⟩ ↦ ?_, ?_⟩
-    · simpa [hy] using hmem ⟨y, hyG⟩
-    · rintro rfl
-      exact ⟨x.property, hpx x hx⟩
-
 /-- A multigraph is `(c, k)`-minor-sparse exactly when its connected labellings are
 `(c, k)`-sparse. It is enough to consider labellings by sets of vertices. -/
 theorem isMinorSparse_iff_forall_isSparseLabeling :
@@ -194,21 +135,5 @@ theorem isMinorSparse_iff_forall_isSparseLabeling :
     rw [Sym2.map_mk, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj']
     refine ⟨hne', ⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, ⟨fun h ↦ hne' ?_, hxy⟩, hpx, hpy⟩
     rw [← hpx, ← hpy, h]
-
-/-- For every `c > 0`, a multigraph with `m` edges after simplification is
-`(c, m / c)`-minor-sparse. -/
-theorem isMinorSparse_div [Finite G.toSimpleGraph.edgeSet] (hc : 0 < c) :
-    G.IsMinorSparse c (G.toSimpleGraph.edgeSet.ncard / c) := by
-  refine isMinorSparse_iff_forall_isSparseLabeling.mpr fun p _ ↦ isSparseLabeling_iff.mpr
-    fun T ↦ ?_
-  have hsub : (G.toSimpleGraph.map p).edgeSet ∩ T.sym2 ⊆
-      Sym2.map p '' G.toSimpleGraph.edgeSet := fun z hz ↦ by
-    induction z with
-    | mk i j =>
-      obtain ⟨-, x, y, hxy, rfl, rfl⟩ := (SimpleGraph.map_adj' _ _ _ _).mp hz.1
-      exact ⟨s(x, y), hxy, rfl⟩
-  rw [mul_add, mul_div_cancel₀ _ hc.ne']
-  refine le_add_of_nonneg_of_le (mul_nonneg hc.le (Nat.cast_nonneg _)) (mod_cast ?_)
-  exact (ncard_le_ncard hsub ((toFinite _).image _)).trans (ncard_image_le (toFinite _))
 
 end Graph
