@@ -13,7 +13,9 @@ public import Mathlib.Topology.LocallyFinite
 Locally finite families on the summands of a topological disjoint union combine into one locally
 finite family, even when neither the set of summands nor the individual families are finite.
 
-Continuous closed maps whose ranges form a locally finite cover induce a quotient
+Closed maps with locally finite ranges induce a closed map on the disjoint union
+(`LocallyFinite.isClosedMap_sigma`). Continuous closed maps covering the target with
+locally finite ranges induce a quotient
 map from the disjoint union (`LocallyFinite.isQuotientMap_sigma`).
 -/
 
@@ -36,6 +38,17 @@ theorem LocallyFinite.sigmaMk_image {ι : Type*} {X I : ι → Type*}
   have hzy : z = y := sigma_mk_injective he
   exact ⟨a, ⟨y, hy, hzy ▸ hz⟩, rfl⟩
 
+/-- Closed maps with locally finite ranges induce a closed map from the disjoint union. -/
+theorem LocallyFinite.isClosedMap_sigma {ι M : Type*} {X : ι → Type*}
+    [TopologicalSpace M] [∀ i, TopologicalSpace (X i)] {f : ∀ i, X i → M}
+    (hl : LocallyFinite fun i ↦ range (f i)) (hf : ∀ i, IsClosedMap (f i)) :
+    IsClosedMap (fun x : Σ i, X i ↦ f x.1 x.2) := by
+  intro s hs
+  rw [← iUnion_image_preimage_sigma_mk_eq_self s, image_iUnion]
+  simp only [← image_comp, Function.comp_def]
+  exact (hl.subset fun i ↦ image_subset_range _ _).isClosed_iUnion fun i ↦
+    hf i _ (hs.preimage continuous_sigmaMk)
+
 /-- Continuous closed maps whose ranges form a locally finite cover give a quotient map
 from the disjoint union of their domains. -/
 theorem LocallyFinite.isQuotientMap_sigma {ι M : Type*} {X : ι → Type*}
@@ -43,11 +56,6 @@ theorem LocallyFinite.isQuotientMap_sigma {ι M : Type*} {X : ι → Type*}
     (hl : LocallyFinite fun i ↦ range (f i)) (hc : ∀ i, Continuous (f i))
     (hf : ∀ i, IsClosedMap (f i)) (hu : ⋃ i, range (f i) = univ) :
     IsQuotientMap (fun x : Σ i, X i ↦ f x.1 x.2) := by
-  refine isQuotientMap_iff_isClosed.mpr ⟨?_, fun s ↦ ?_⟩
-  · rw [← range_eq_univ, range_sigma_eq_iUnion_range]
-    exact hu
-  · rw [isClosed_sigma_iff]
-    refine ⟨fun hs i ↦ hs.preimage (hc i), fun h ↦ ?_⟩
-    have he : (⋃ i, f i '' (f i ⁻¹' s)) = s := by
-      simp only [image_preimage_eq_inter_range, ← inter_iUnion, hu, inter_univ]
-    exact he ▸ (hl.subset fun i ↦ image_subset_range _ _).isClosed_iUnion fun i ↦ hf i _ (h i)
+  refine (hl.isClosedMap_sigma hf).isQuotientMap (continuous_sigma_iff.mpr hc) ?_
+  rw [← range_eq_univ, range_sigma_eq_iUnion_range]
+  exact hu

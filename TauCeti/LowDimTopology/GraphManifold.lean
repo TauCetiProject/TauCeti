@@ -23,6 +23,9 @@ A `GraphManifoldDecomposition` records embedded pieces. Thus a self-gluing needs
 subdivision, for example by inserting a product piece. The condition on intersections
 requires entire boundary components on both sides, excluding contact along a disc.
 
+`GraphManifoldDecomposition.map` transports the inclusions along a homeomorphism
+while retaining the same indices and pieces.
+
 The darts of `GraphManifoldDecomposition.graph` record connected components of pairwise
 intersections in the ambient space. This keeps parallel edges distinct and makes reversal
 independent of choices of parametrizations. Each dart pulls back to a whole boundary
@@ -111,20 +114,38 @@ theorem IsSeifertFibered.isGraphManifold (h : IsSeifertFibered M)
 
 end
 
-/-- Transport the embedded pieces through a homeomorphism. -/
-theorem IsGraphManifold.map (h : IsGraphManifold M) (e : M ≃ₜ N) : IsGraphManifold N := by
-  obtain ⟨D⟩ := h
-  refine ⟨{ D with
-    incl := fun i ↦ e ∘ D.incl i
-    isClosedEmbedding_incl := fun i ↦ e.isClosedEmbedding.comp (D.isClosedEmbedding_incl i)
-    iUnion_range_incl := ?_
-    mem_boundary_of_mem_range := ?_ }⟩
-  · simp only [range_comp, ← image_iUnion, D.iUnion_range_incl, image_univ,
+namespace GraphManifoldDecomposition
+
+variable (D : GraphManifoldDecomposition M) (e : M ≃ₜ N)
+
+/-- Transport the embedded pieces through a homeomorphism of the ambient space. -/
+abbrev map (D : GraphManifoldDecomposition M) (e : M ≃ₜ N) : GraphManifoldDecomposition N where
+  ι := D.ι
+  piece := D.piece
+  incl := fun i ↦ e ∘ D.incl i
+  isCompactConnectedThreeManifold := D.isCompactConnectedThreeManifold
+  isSeifertFibered := D.isSeifertFibered
+  isClosedEmbedding_incl := fun i ↦ e.isClosedEmbedding.comp (D.isClosedEmbedding_incl i)
+  iUnion_range_incl := by
+    simp only [range_comp, ← image_iUnion, D.iUnion_range_incl, image_univ,
       e.surjective.range_eq]
-  · intro i j hij x
+  mem_boundary_of_mem_range := by
+    intro i j hij x
     simp only [range_comp, Function.comp_apply, e.injective.mem_set_image,
       preimage_comp, e.injective.preimage_image]
     exact D.mem_boundary_of_mem_range i j hij x
+
+@[simp] theorem map_ι : (D.map e).ι = D.ι := (rfl)
+
+@[simp] theorem map_piece (i : D.ι) : (D.map e).piece i = D.piece i := (rfl)
+
+@[simp] theorem map_incl (i : D.ι) : (D.map e).incl i = e ∘ D.incl i := (rfl)
+
+end GraphManifoldDecomposition
+
+/-- Transport a graph manifold structure through a homeomorphism. -/
+theorem IsGraphManifold.map (h : IsGraphManifold M) (e : M ≃ₜ N) : IsGraphManifold N :=
+  h.elim fun D ↦ ⟨D.map e⟩
 
 /-- Being a graph manifold is a topological invariant. -/
 theorem _root_.Homeomorph.isGraphManifold_iff (e : M ≃ₜ N) :
@@ -415,6 +436,12 @@ noncomputable def realizationHomeomorph : Quot D.Glued ≃ₜ M := by
 @[simp]
 theorem realizationHomeomorph_mk (p : Σ i, D.piece i) :
     D.realizationHomeomorph (Quot.mk _ p) = D.incl p.1 p.2 := (rfl)
+
+/-- The inverse reconstruction takes an included point to its class in the quotient. -/
+@[simp]
+theorem realizationHomeomorph_symm_incl (i : D.ι) (x : D.piece i) :
+    D.realizationHomeomorph.symm (D.incl i x) = Quot.mk _ ⟨i, x⟩ :=
+  D.realizationHomeomorph.symm_apply_eq.mpr (D.realizationHomeomorph_mk ⟨i, x⟩).symm
 
 end GraphManifoldDecomposition
 
