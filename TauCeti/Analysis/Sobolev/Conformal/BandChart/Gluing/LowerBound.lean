@@ -362,7 +362,7 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
   rw [← hTr] at hP₄
   have hP₅ : ‖Tr y'‖ ≤ τ * ‖y'‖ := by
     rw [← Submodule.norm_coe, hTr, ← Submodule.norm_coe y']
-    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt hΛ (ae_of_all _ hτ) _
+    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt (ae_of_all _ hτ) _
   rw [← hx]
   have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
   exact lower_bound_arith hA₂ hτ0 (norm_nonneg y') hP₁ hP₂ hP₃ hP₄ hP₅
@@ -474,7 +474,7 @@ theorem exists_forall_ge_norm_le_jetOperator_endGluing [CompleteSpace V]
   have hβ (s : ℝ) : |deriv (slowCutoff R) s| * τ ≤ 2 / R * S * τ :=
     mul_le_mul_of_nonneg_right (abs_deriv_slowCutoff_le hR0 hS s) hτ0
   have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ.isWeight) hΛ₁
-    hτ (M := M) hR0 hRb hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend
+    (ae_of_all _ hτ) (M := M) hR0 hRb hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend
   obtain ⟨hθ, hsmall⟩ := lower_bound_const_arith ha₁0 ha₂0 hτ0 hD hδ hε₀ hR0 hRτ hRB
   refine ConformalSobolev.W1p_induction p hρ.isWeight (isClosed_le (by fun_prop) ?_) fun ξ ↦ ?_
   · have hL : Continuous fun x : ConformalSobolev.W1p V U ρ p ↦
@@ -579,8 +579,8 @@ theorem exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le (hρ : IsW
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨hR1, hRb⟩, ⟨hRT₁, hRT₂⟩, hRT₃⟩ := hR
   have hR0 : 0 < R := by linarith
-  have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ) hΛ₁ hτ
-    (M := M) hR0 hRb hRT₁ hRT₂ (by positivity) hT₁ hT₂
+  have hneck := Φ.ae_norm_comp_sub_le (Φ.quasiMeasurePreserving_chart_areaMeasure hρ) hΛ₁
+    (ae_of_all _ hτ) (M := M) hR0 hRb hRT₁ hRT₂ (by positivity) hT₁ hT₂
     hcore hend
   rw [div_mul_cancel₀ _ (by positivity)] at hneck
   -- The translate of `f` is a kernel element of the translated field, with a small tail.

@@ -144,7 +144,7 @@ private theorem exists_forall_ge_exists_endConstraint_eq_one (hρ : HasBoundedGe
     ⟨Tr (translate p (CylinderSobolev.testSection V) (-(2 * R)) y), ?_, ?_, ?_⟩⟩
   · rw [← LinearIsometryEquiv.norm_map (translate p (CylinderSobolev.testSection V) (-(2 * R))) y,
       ← Submodule.norm_coe, hTr, ← Submodule.norm_coe]
-    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt hΛ (ae_of_all _ hτ) _
+    exact Φ.norm_areaTransfer_apply_le hρ.isWeight hpt (ae_of_all _ hτ) _
   · rw [hTr, coe_translate]
     exact h R ((le_max_left _ _).trans hR) M' hM'.memLp hM'.bound hM'.core hM'.neck
   · have hR' := (le_max_right _ _).trans hR
@@ -269,7 +269,7 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
   have hs := Φ.isLpScale_areaScale hρ.isWeight (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpt
   obtain ⟨δ₂, hδ₂, R₂, C₂, hright⟩ :=
     hs.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
-      (fun x ↦ by rw [hTr, areaTransfer_apply, areaLpEquiv_def]) hΛ hτ hΛ₁ hM hN hMG hNG hQ₁ hQ₂ B
+      (fun x ↦ by rw [hTr, areaTransfer_apply, areaLpEquiv_def]) hΛ hΛ₁ hM hN hMG hNG hQ₁ hQ₂ B
   obtain ⟨m, hm⟩ := Φ.exists_forall_ge_exists_endConstraint_eq_one (z₀ := z₀) (l := l) hρ hp hpt
     hTr hTrv hΛ hτ hΛ₁ hN hMG hNG (y := (l (CylinderSobolev.continuousValue p y z₀))⁻¹ • y)
     (by simp [hy]) (by simp [hl]) B

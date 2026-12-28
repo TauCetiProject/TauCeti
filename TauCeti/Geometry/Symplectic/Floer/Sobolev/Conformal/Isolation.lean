@@ -87,7 +87,6 @@ private theorem exists_pos_forall_eq_zero_of_injective_of_forall
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -110,7 +109,7 @@ private theorem exists_pos_forall_eq_zero_of_injective_of_forall
         areaMeasure_absolutelyContinuous) huB
   -- No other zero of the section around `u'` lies in a ball of radius `r` about `0`.
   have hiso := not_accPt_setOf_floerConformalSection_eq_zero_of_injective hρ hp hpt hJc hGc hJ'c
-    hG'c hu'm hu'B hJC hJ hJ'K hJ'u hG hG'K hG'u (fun z ↦ hKs z _) (fun z ↦ hKt z _)
+    hG'c hu'm hu'B hJC hJ hJ'K hJ'u hG hG'K hG'u (fun z ↦ hKt z _)
     (hD ▸ hinj) (hD ▸ hclosed)
   rw [accPt_iff_frequently_nhdsNE, not_frequently, eventually_nhdsWithin_iff,
     Metric.eventually_nhds_iff_ball] at hiso
@@ -151,7 +150,6 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -205,7 +203,7 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
     hJ'u.indicator hG₀
     (fun z y ↦ (norm_indicator_apply_le (f := G') (hG'K z · y)).trans_eq
       (max_eq_left L.coe_nonneg))
-    hG'u.indicator (hK₀ hKs) (hK₀ hKt) hu huB huF' (hD ▸ hinj) (hD ▸ hclosed)
+    hG'u.indicator (hK₀ hKt) hu huB huF' (hD ▸ hinj) (hD ▸ hclosed)
   refine ⟨r, hr, fun x hxr hx ↦ h x hxr ?_⟩
   filter_upwards [hx, hUae] with z hz hzU
   rwa [floerConformalZerothOrder_indicator, indicator_of_mem hzU, indicator_of_mem hzU]
@@ -234,7 +232,6 @@ theorem eventually_eqOn_of_injective_floerConformalW1pOperator
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 2 u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -248,7 +245,7 @@ theorem eventually_eqOn_of_injective_floerConformalW1pOperator
       (𝓝 0)) :
     ∀ᶠ k in l, EqOn (w k) u U := by
   obtain ⟨r, hr, hiso⟩ := exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator hρ hU hp
-    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu.continuousOn huB huF hinj hclosed
+    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hu.continuousOn huB huF hinj hclosed
   have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 2 f U) (z : ℝ × ℝ) (hz : z ∈ U) :
       DifferentiableAt ℝ f z :=
     (hf.contDiffAt (hρ.isWeight.isOpen.mem_nhds hz)).differentiableAt two_ne_zero

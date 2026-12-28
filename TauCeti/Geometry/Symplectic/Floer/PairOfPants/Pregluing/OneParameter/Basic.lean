@@ -145,7 +145,6 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -232,7 +231,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ
     ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuousOn) hB' hp hpt hCF
     hJℓ.continuousOn (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hA
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hA
   refine ⟨C', r, ξ, hr, ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR
   exact ⟨hξ0, hξn, hξr, huniq,

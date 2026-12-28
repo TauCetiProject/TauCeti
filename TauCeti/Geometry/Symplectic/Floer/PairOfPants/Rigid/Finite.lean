@@ -193,7 +193,7 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
       isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder hS
         (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2)))
           (hKt.of_le (hle (n := 2)))).continuousOn)
-    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt) (hvs.of_le (hle (n := 2)))
+    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKt) (hvs.of_le (hle (n := 2)))
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
         (by gcongr; exact hC z hz)))

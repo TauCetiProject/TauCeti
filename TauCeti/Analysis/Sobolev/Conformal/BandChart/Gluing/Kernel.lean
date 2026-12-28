@@ -653,7 +653,7 @@ private theorem eq_zero_of_endPreglue_eq
   have hξ₁ : ‖k₁.1‖ ≤ Nk := (norm_fst_le k₁).trans hN₁
   have hξ₂ : ‖k₂.1‖ ≤ Nk := (norm_fst_le k₂).trans hN₂
   -- The pregluing error is at most `e Nk`, so the pregluing is at most `‖Q‖ e Nk`.
-  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hBd hι₂
+  have eA := Φ.norm_coprod_endPreglue_le hTr hβN hτ hR0 hRT hL hβ hδ hε hM hM' hN hB' hMB' hBd hι₂
     hcore hGN (ξ₁ := k₁.1) (σ₁ := k₁.2) (ξ₂ := k₂.1) (σ₂ := k₂.2) (LinearMap.mem_ker.1 hk₁)
     (LinearMap.mem_ker.1 hk₂)
   have htR := (ht₁ R (by linarith) k₁ hk₁).trans (mul_le_mul_of_nonneg_left hN₁ hθ)
@@ -806,7 +806,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   refine (injective_iff_map_eq_zero _).2 fun ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ hk ↦ ?_
   have h' := congrArg Subtype.val hk
   rw [coe_endGluingKerMap_apply, ZeroMemClass.coe_zero, sub_eq_zero] at h'
-  obtain ⟨rfl, rfl⟩ := Φ.eq_zero_of_endPreglue_eq hTr hβN hβ1 hρ (by linarith) (by linarith)
+  obtain ⟨rfl, rfl⟩ := Φ.eq_zero_of_endPreglue_eq hTr hβN hτ hβ1 hρ (by linarith) (by linarith)
     hRT hL hβ hδ0.le (by positivity) hM hM' hN hB'0 hMB' hBd0 hBdM hι₂ hcore hGN hθ0.le
     (fun a' ha' ↦ (hR₁ a' (by linarith)).1) (hR₁ R (by linarith)).2 hsmall hk₁ hk₂ h'
   rfl

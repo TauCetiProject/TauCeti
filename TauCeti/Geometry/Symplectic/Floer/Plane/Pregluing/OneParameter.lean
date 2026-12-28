@@ -224,7 +224,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     hρ (by simp) hκ ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuous.continuousOn)
     (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.continuous.continuousOn (fun _ ↦ hGc)
     hJ'c.continuousOn (fun _ ↦ hG'c.continuousOn) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK2 1))
+    (fun _ ↦ hG'L)
     (fun _ ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK2 Complex.I)) hA
   refine ⟨C', r, ξ, hr, ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR

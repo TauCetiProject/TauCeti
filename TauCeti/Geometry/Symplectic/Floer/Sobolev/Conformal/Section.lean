@@ -984,9 +984,10 @@ theorem norm_floerConformalW1pOperator_apply_le {B C : ℝ} {K L : ℝ≥0}
 
 /-- **The linearization of the conformal Floer coefficients is the linearized Floer operator.**
 Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `ρ^(-1/2) ∂t w` be bounded, let `J`
-be bounded, and let `J'`, `G'` be bounded derivatives in `y` of `J` and of the zeroth-order term
-`ρ^(-1/2) G` in the orthonormal frame, with `J`, `J'`, `G'` continuous in `(z, y)` on `U × V` and
-the Hamiltonian vector field of `K_t` differentiable. At a point `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` of
+be bounded, and let `J'`, `G'` be bounded functions which at the points `(z, u₀ z)`, for almost
+every `z`, are the derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the
+orthonormal frame, with `J`, `J'`, `G'` continuous in `(z, y)` on `U × V` and the Hamiltonian vector
+field of `K_t` differentiable at those points. Here `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` is a point of
 `W^{1,p}_0(U, V)` whose continuous value `ξ₀` makes `u₀ = w + ξ₀` a map with
 `ρ^(-1/2) ∂t u₀ = ρ^(-1/2) ∂t w + ξ₀_t` almost everywhere and `ρ^(-1/2) ∂t u₀` essentially
 bounded, the linearization `TauCeti.quasilinearLinearization` of the conformal Floer coefficients
@@ -1036,7 +1037,8 @@ theorem quasilinearLinearization_eq_floerConformalW1pOperator (hρ : HasBoundedG
 
 /-- **The derivative of the conformal Floer section is the linearized Floer operator.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`, for `2 < p < ∞`, a
-weight of bounded geometry and a differentiable Hamiltonian vector field of `K_t`, at a point
+weight of bounded geometry and a Hamiltonian vector field of `K_t` differentiable at the points
+`(z, u₀ z)` for almost every `z`, at a point
 `x₀ = (ξ₀, ξ₀_s, ξ₀_t)` of `W^{1,p}_0(U, V)` for which `u₀ = w + ξ₀` has
 `ρ^(-1/2) ∂t u₀ = ρ^(-1/2) ∂t w + ξ₀_t` almost everywhere and `ρ^(-1/2) ∂t u₀` essentially bounded,
 the strict derivative of the conformal Floer section is the `W^{1,p}` realization of the
@@ -1074,7 +1076,7 @@ theorem hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator
 bounded, and let `J'`, `G'` be bounded functions which at the points `(z, w z)` are the
 derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the
 orthonormal frame, with `J`, `J'`, `G'` continuous in `(z, y)` on `U × V` and the Hamiltonian
-vector field of `K_t` differentiable there. Then the
+vector field of `K_t` differentiable there, both for almost every `z`. Then the
 linearization `TauCeti.quasilinearLinearization` of the conformal Floer coefficients at `0` is the
 `W^{1,p}` realization of the linearized Floer operator along `w`. -/
 theorem quasilinearLinearization_zero_eq_floerConformalW1pOperator (hρ : HasBoundedGeometry U ρ)
@@ -1103,7 +1105,8 @@ theorem quasilinearLinearization_zero_eq_floerConformalW1pOperator (hρ : HasBou
 
 /-- **The derivative of the conformal Floer section at the reference map is `D_w`.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`, for `2 < p < ∞`, a
-weight of bounded geometry and the Hamiltonian vector field of `K_t` differentiable along `w`, the
+weight of bounded geometry and the Hamiltonian vector field of `K_t` differentiable along `w`
+almost everywhere, the
 strict derivative of the conformal Floer section on `W^{1,p}_0(U, V)` around `w` at `0` is the
 `W^{1,p}` realization of the linearized Floer operator along `w`. -/
 theorem hasStrictFDerivAt_floerConformalSection_zero (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
