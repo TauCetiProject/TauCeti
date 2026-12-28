@@ -50,6 +50,10 @@ those of `TauCeti.gradedStringGram m N`.
 
 ## Main results
 
+* `Matrix.Grading.star_eq_of_odd`: for a hermitian `J` with an odd string, the middle norm constant
+  `N` is self-adjoint.
+* `Matrix.Grading.grade_eq_zero_iff_of_even`, `Matrix.Grading.grade_eq_zero_iff_of_odd`:
+  characterization of the grade-zero indices for even and odd string lengths.
 * `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`,
   `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
   grades.
@@ -159,6 +163,24 @@ theorem grade_eq_zero_iff_of_even (hm : Even m) {i : ι} :
   · rw [grade_def, Function.comp_apply, Equiv.apply_symm_apply, gradedGrade_inr_eq_zero_iff] at hi
     exact (a.ne_rev_of_even hm hi).elim
 
+/-- For a string of odd length, the indices of grade zero are those of `X` together with the
+middle string vector. -/
+theorem grade_eq_zero_iff_of_odd (hm : Odd m) {i : ι} :
+    Y.grade i = 0 ↔ (∃ x, Y.indexEquiv.symm (.inl x) = i) ∨
+      Y.indexEquiv.symm (.inr ⟨m / 2, Nat.div_lt_self hm.pos one_lt_two⟩) = i := by
+  refine ⟨fun hi ↦ ?_, ?_⟩
+  · obtain ⟨x | a, rfl⟩ := Y.indexEquiv.symm.surjective i
+    · exact .inl ⟨x, rfl⟩
+    · right
+      rw [grade_def, Function.comp_apply, Equiv.apply_symm_apply, gradedGrade_inr_eq_zero_iff] at hi
+      have hmid : (⟨m / 2, Nat.div_lt_self hm.pos one_lt_two⟩ : Fin m).rev =
+          ⟨m / 2, Nat.div_lt_self hm.pos one_lt_two⟩ := Fin.rev_mid_of_odd hm
+      rw [Fin.eq_of_eq_rev_of_eq_rev hmid.symm hi]
+  · rintro (⟨x, rfl⟩ | rfl)
+    · exact Y.grade_symm_inl x
+    · rw [grade_def, Function.comp_apply, Equiv.apply_symm_apply, gradedGrade_inr_eq_zero_iff]
+      exact (Fin.rev_mid_of_odd hm).symm
+
 /-- **`J` pairs only opposite grades.** -/
 theorem gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι} (h : Y.grade i + Y.grade j ≠ 0) :
     J i j = 0 := by
@@ -178,6 +200,17 @@ def stringIncl : Matrix ι (Fin m) R :=
   rw [stringIncl, submatrix_apply, Matrix.one_apply]
 
 end Basic
+
+/-- If `J` is hermitian and has a grading with an odd string, the middle norm constant `N` is
+self-adjoint. -/
+theorem star_eq_of_odd [AddGroup R] [One R] [StarAddMonoid R] {J : Matrix ι ι R} {N c : R}
+    (Y : J.Grading X m N c) (hJ : J.IsHermitian) (hm : Odd m) : star N = N := by
+  let a : Fin m := ⟨m / 2, Nat.div_lt_self hm.pos one_lt_two⟩
+  have ha : a.rev = a := Fin.rev_mid_of_odd hm
+  have hdiag : J (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a)) = -N := by
+    simp [Y.gram_apply, ha]
+  have h := hJ.apply (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a))
+  rwa [hdiag, star_neg, neg_inj] at h
 
 section Inverse
 

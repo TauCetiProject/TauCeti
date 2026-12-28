@@ -31,6 +31,8 @@ and for invertible `A` over a nontrivial ring each set of weights occurs as ofte
 * `Matrix.PairsOppositeWeights.inv`: `A⁻¹` also pairs only opposite weights.
 * `Matrix.PairsOppositeWeights.card_subtype_eq`: for invertible `A`, each set of weights occurs as
   often as its negative.
+* `Matrix.PairsOppositeWeights.neg`, `Matrix.PairsOppositeWeights.fromBlocks`: negation and
+  block-diagonal sums preserve pairing only opposite weights.
 * `Matrix.PairsOppositeWeights.kronecker`: a Kronecker product pairs only opposite weights for the
   summed weights `(a, b) ↦ w a + v b`.
 
@@ -90,7 +92,24 @@ theorem apply_eq_zero (hw : A.PairsOppositeWeights w) {a b : n} (hab : w a + w b
     A a b = 0 :=
   by_contra fun h ↦ hab (hw a b h)
 
+/-- The block-diagonal sum `fromBlocks A 0 0 B` of two matrices pairing only opposite weights
+`w`, `v` pairs only opposite weights for `Sum.elim w v`. -/
+theorem fromBlocks {m : Type*} {A : Matrix n n R} {B : Matrix m m R} {w : n → ℤ} {v : m → ℤ}
+    (hA : A.PairsOppositeWeights w) (hB : B.PairsOppositeWeights v) :
+    (Matrix.fromBlocks A 0 0 B).PairsOppositeWeights (Sum.elim w v) := by
+  refine of_apply_eq_zero ?_
+  rintro (a | a) (b | b) hab
+  · exact hA.apply_eq_zero hab
+  · rfl
+  · rfl
+  · exact hB.apply_eq_zero hab
+
 end Zero
+
+/-- Negating a matrix preserves pairing only opposite weights. -/
+theorem neg [NegZeroClass R] {A : Matrix n n R} {w : n → ℤ}
+    (hA : A.PairsOppositeWeights w) : (-A).PairsOppositeWeights w :=
+  of_apply_eq_zero fun a b hab ↦ by rw [Matrix.neg_apply, hA.apply_eq_zero hab, neg_zero]
 
 section Kronecker
 

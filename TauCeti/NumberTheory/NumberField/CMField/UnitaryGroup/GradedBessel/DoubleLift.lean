@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 
 /-!
@@ -49,6 +50,8 @@ pair** (`s ≠ 1`, `star c = c`, `X′′ = X₀`, one hyperbolic plane spanned 
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.DoubleLiftData.ext`: two pairs of consecutive edges with the same
+  grade-zero part are equal.
 * `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_k`,
   `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_l`,
   `TauCeti.FramedHermitianSpace.DoubleLiftData.splitting_ι`: the frames and the core of the
@@ -162,6 +165,62 @@ variable {X'' q : Type*} [Fintype X''] [DecidableEq X''] [Fintype q] [DecidableE
   {Y : V.gram.Grading X s N c} {Y' : V'.gram.Grading X' s' N c}
   {Y'' : V''.gram.Grading X₀ s'' N c''}
 
+/-- Two pairs of consecutive edges with the same grade-zero part are equal: `embX` is determined by
+intertwining `zeroPart.ι` (which has a left inverse) with the Levi sections, and `V′` has at most
+one basis vector of grade one, so `gradeOne` is unique. -/
+@[ext]
+theorem ext {D₁ D₂ : DoubleLiftData X'' q Y Y' Y''} (h : D₁.zeroPart = D₂.zeroPart) :
+    D₁ = D₂ := by
+  have hgradeOne : D₁.gradeOne = D₂.gradeOne := by
+    ext k
+    have h₁ := (D₁.gradeOne k).property
+    have h₂ := (D₂.gradeOne k).property
+    obtain ⟨x | b₁, hb₁⟩ := Y'.indexEquiv.symm.surjective (D₁.gradeOne k).val
+    · rw [← hb₁, Y'.grade_symm_inl] at h₁; omega
+    obtain ⟨y | b₂, hb₂⟩ := Y'.indexEquiv.symm.surjective (D₂.gradeOne k).val
+    · rw [← hb₂, Y'.grade_symm_inl] at h₂; omega
+    rw [← hb₁, Y'.grade_symm_inr] at h₁
+    rw [← hb₂, Y'.grade_symm_inr] at h₂
+    rw [← hb₁, ← hb₂, show b₁ = b₂ from Fin.ext (by omega)]
+  let B : Matrix ((q ⊕ q) ⊕ X ⊕ X'') ((q ⊕ q) ⊕ X ⊕ X'') E :=
+    fromBlocks (JD q E) 0 0 (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X'' X'' E))
+  have hB : IsUnit B :=
+    isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_JD, isUnit_fromBlocks_zero₂₁.2 ⟨isUnit_one.neg, isUnit_one⟩⟩
+  let L := B⁻¹ * D₁.zeroPart.ιᴴ * fromBlocks (-V.gram) 0 0 V''.gram
+  have hL : L * D₁.zeroPart.ι = 1 := by
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc D₁.zeroPart.ιᴴ,
+      D₁.zeroPart.gram_ιι, nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).1 hB)]
+  have hcancel {R : Type _} [CommRing R] (f : E →+* R)
+      {M₁ M₂ : Matrix ((q ⊕ q) ⊕ X ⊕ X'') ((q ⊕ q) ⊕ X ⊕ X'') R}
+      (hM : D₁.zeroPart.ι.map f * M₁ = D₁.zeroPart.ι.map f * M₂) : M₁ = M₂ := by
+    have hLf : L.map f * D₁.zeroPart.ι.map f = 1 := by
+      rw [← Matrix.map_mul, hL, Matrix.map_one f (map_zero f) (map_one f)]
+    calc M₁ = (L.map f * D₁.zeroPart.ι.map f) * M₁ := by rw [hLf, Matrix.one_mul]
+      _ = L.map f * (D₁.zeroPart.ι.map f * M₁) := Matrix.mul_assoc _ _ _
+      _ = L.map f * (D₁.zeroPart.ι.map f * M₂) := by rw [hM]
+      _ = (L.map f * D₁.zeroPart.ι.map f) * M₂ := (Matrix.mul_assoc _ _ _).symm
+      _ = M₂ := by rw [hLf, Matrix.one_mul]
+  have hembX : D₁.embX = D₂.embX := by
+    ext1 k
+    apply Subtype.ext
+    apply Prod.ext
+    · apply Units.ext
+      have hfst := hcancel (algebraMap E (InfiniteAdeleRing E))
+        ((D₁.intertwines_fst 1 k).symm.trans (h ▸ D₂.intertwines_fst 1 k))
+      ext x y
+      simpa using congrFun (congrFun hfst (.inr (.inr x))) (.inr (.inr y))
+    · apply Units.ext
+      have hsnd := hcancel (algebraMap E 𝔸ᶠ[E])
+        ((D₁.intertwines_snd 1 k).symm.trans (h ▸ D₂.intertwines_snd 1 k))
+      refine Matrix.ext fun x y ↦ ?_
+      simpa using congrFun (congrFun hsnd (.inr (.inr x))) (.inr (.inr y))
+  cases D₁
+  cases D₂
+  cases h
+  cases hembX
+  cases hgradeOne
+  rfl
+
 /-- The grade-zero part of `Hom(V′, V⁻ ⊕ V′′)` over `Hom(I_{X′}, H_q ⊕ I_X⁻ ⊕ I_{X′′})`. -/
 def homZeroPart (D : DoubleLiftData X'' q Y Y' Y'') :
     GradeZeroPart ((fromBlocks (-V.gram) 0 0 V''.gram) ⊗ₖ V'.gram⁻¹ᵀ)
@@ -260,32 +319,6 @@ theorem splitting_ι (D : DoubleLiftData X'' q Y Y' Y'') :
 
 end DoubleLiftData
 
-/-! ### Helper lemmas for the middle and last pairs -/
-
-omit [Fintype X] in
-private theorem n_ne_zero_and_star_eq_of_odd {Y : V.gram.Grading X s N c} (hs : Odd s) :
-    N ≠ 0 ∧ star N = N := by
-  let a : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
-  have ha : a.rev = a := by ext; simp only [Fin.val_rev, a]; obtain ⟨k, rfl⟩ := hs; omega
-  have hdiag : V.gram (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a)) = -N := by
-    simp [Y.gram_apply, ha]
-  have hstar : star N = N := by
-    have h := V.isHermitian_gram.apply (Y.indexEquiv.symm (.inr a)) (Y.indexEquiv.symm (.inr a))
-    rwa [hdiag, star_neg, neg_inj] at h
-  exact ⟨((Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left (Nat.not_even_iff_odd.2 hs)).ne_zero,
-    hstar⟩
-
-omit [Fintype X] [Fintype X₀] in
-private theorem pairsOppositeWeights_fromBlocks_neg (Y : V.gram.Grading X s N c)
-    (Y'' : V''.gram.Grading X₀ s'' N c'') :
-    (fromBlocks (-V.gram) 0 0 V''.gram).PairsOppositeWeights (Sum.elim Y.grade Y''.grade) := by
-  refine .of_apply_eq_zero ?_
-  rintro (i | i) (l | l) h
-  · simpa using Y.gram_apply_eq_zero_of_grade_add_ne_zero h
-  · simp
-  · simp
-  · simpa using Y''.gram_apply_eq_zero_of_grade_add_ne_zero h
-
 /-! ### The middle pair (`s ≠ 1`) -/
 
 private def middleInclMat (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X₀ s'' N c'')
@@ -347,42 +380,37 @@ private theorem middleIdx_mem_range_iff (Y : V.gram.Grading X s N c)
     (Y'' : V''.gram.Grading X₀ s'' N c'') (hodd : Odd s) (hs'' : s'' = s - 2)
     (hz : s / 2 < s) (hz' : s'' / 2 < s'') (a : ι ⊕ ι'') :
     a ∈ Set.range (middleIdx Y Y'' hz hz') ↔ Sum.elim Y.grade Y''.grade a = 0 := by
+  have hodd'' : Odd s'' := by obtain ⟨k, rfl⟩ := hodd; exact ⟨k - 1, by omega⟩
   rcases a with i | i
-  · rcases Y.indexEquiv.symm.surjective i with ⟨x | b, rfl⟩
-    · exact ⟨fun _ ↦ by simp, fun _ ↦ ⟨.inr (.inl x), by simp [middleIdx]⟩⟩
-    · rw [Sum.elim_inl, Y.grade_symm_inr]
-      refine ⟨?_, fun hb ↦ ⟨.inl (.inl ()), ?_⟩⟩
-      · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩
-        · have hb : (⟨s / 2, hz⟩ : Fin s) = b :=
-            Sum.inr.inj (Y.indexEquiv.symm.injective (Sum.inl.inj h))
-          rw [← hb]; dsimp only; obtain ⟨k, rfl⟩ := hodd; omega
-        · simp [middleIdx] at h
-        · simp [middleIdx] at h
-        · simp [middleIdx] at h
-      · refine congrArg Sum.inl (congrArg Y.indexEquiv.symm (congrArg Sum.inr (Fin.ext ?_)))
-        dsimp only; obtain ⟨k, rfl⟩ := hodd; omega
-  · rcases Y''.indexEquiv.symm.surjective i with ⟨x | b, rfl⟩
-    · exact ⟨fun _ ↦ by simp, fun _ ↦ ⟨.inr (.inr x), by simp [middleIdx]⟩⟩
-    · rw [Sum.elim_inr, Y''.grade_symm_inr]
-      refine ⟨?_, fun hb ↦ ⟨.inl (.inr ()), ?_⟩⟩
-      · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩
-        · simp [middleIdx] at h
-        · have hb : (⟨s'' / 2, hz'⟩ : Fin s'') = b :=
-            Sum.inr.inj (Y''.indexEquiv.symm.injective (Sum.inr.inj h))
-          rw [← hb]; dsimp only; obtain ⟨k, rfl⟩ := hodd; omega
-        · simp [middleIdx] at h
-        · simp [middleIdx] at h
-      · refine congrArg Sum.inr (congrArg Y''.indexEquiv.symm (congrArg Sum.inr (Fin.ext ?_)))
-        dsimp only; obtain ⟨k, rfl⟩ := hodd; omega
+  · rw [Sum.elim_inl, Y.grade_eq_zero_iff_of_odd hodd]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩ <;>
+        simp only [middleIdx, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
+          Sum.inl.injEq, reduceCtorEq] at h
+      · exact .inr h
+      · exact .inl ⟨x, h⟩
+    · rintro (⟨x, rfl⟩ | rfl)
+      · exact ⟨.inr (.inl x), by simp [middleIdx]⟩
+      · exact ⟨.inl (.inl ()), by simp [middleIdx]⟩
+  · rw [Sum.elim_inr, Y''.grade_eq_zero_iff_of_odd hodd'']
+    refine ⟨?_, ?_⟩
+    · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩ <;>
+        simp only [middleIdx, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
+          Sum.inr.injEq, reduceCtorEq] at h
+      · exact .inr h
+      · exact .inl ⟨x, h⟩
+    · rintro (⟨x, rfl⟩ | rfl)
+      · exact ⟨.inr (.inr x), by simp [middleIdx]⟩
+      · exact ⟨.inl (.inr ()), by simp [middleIdx]⟩
 
 private def middleZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X₀ s'' N c'')
     (hodd : Odd s) (hs'' : s'' = s - 2) (hs : s ≠ 1) :
     GradeZeroPart (fromBlocks (-V.gram) 0 0 V''.gram)
       (fromBlocks (JD Unit E) 0 0 (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix X₀ X₀ E)))
       (Sum.elim Y.grade Y''.grade) :=
-  have hz : s / 2 < s := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hz' : s'' / 2 < s'' := by obtain ⟨k, rfl⟩ := hodd; omega
-  have hNboth := n_ne_zero_and_star_eq_of_odd (V := V) (Y := Y) hodd
+  have hodd'' : Odd s'' := by obtain ⟨k, rfl⟩ := hodd; exact ⟨k - 1, by omega⟩
+  have hz : s / 2 < s := Nat.div_lt_self hodd.pos one_lt_two
+  have hz' : s'' / 2 < s'' := Nat.div_lt_self hodd''.pos one_lt_two
   { ι := middleInclMat Y Y'' hz hz'
     nonempty_equiv := ⟨(Equiv.ofInjective _ (middleIdx_injective Y Y'' hz hz')).trans
       (Equiv.subtypeEquivRight (middleIdx_mem_range_iff Y Y'' hodd hs'' hz hz'))⟩
@@ -395,13 +423,12 @@ private def middleZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading 
       simp only [middleIdx, Sum.elim_inl, Sum.elim_inr] at h₁ h₂ h₃
       rcases b with ((⟨⟩ | ⟨⟩) | x) <;> simp [middleInclMat, h₁, h₂, h₃]
     gram_ιι := by
-      have hmidV : (⟨s / 2, hz⟩ : Fin s).rev = ⟨s / 2, hz⟩ := by
-        ext; simp only [Fin.val_rev]; obtain ⟨k, rfl⟩ := hodd; omega
-      have hmidV'' : (⟨s'' / 2, hz'⟩ : Fin s'').rev = ⟨s'' / 2, hz'⟩ := by
-        ext; simp only [Fin.val_rev]; obtain ⟨k, rfl⟩ := hodd; omega
-      have hN : N ≠ 0 := hNboth.1
+      have hmidV : (⟨s / 2, hz⟩ : Fin s).rev = ⟨s / 2, hz⟩ := Fin.rev_mid_of_odd hodd
+      have hmidV'' : (⟨s'' / 2, hz'⟩ : Fin s'').rev = ⟨s'' / 2, hz'⟩ := Fin.rev_mid_of_odd hodd''
+      have hN : N ≠ 0 :=
+        ((Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left (Nat.not_even_iff_odd.2 hodd)).ne_zero
       have hNstar' : IsCMField.complexConj E N = N :=
-        (IsCMField.star_eq_complexConj N).symm.trans hNboth.2
+        (IsCMField.star_eq_complexConj N).symm.trans (Y.star_eq_of_odd V.isHermitian_gram hodd)
       have h2star : IsCMField.complexConj E 2 = 2 := map_ofNat _ 2
       have htwo : (2 : E) ≠ 0 := two_ne_zero
       ext a b
@@ -411,14 +438,18 @@ private def middleZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading 
           apply_ite (IsCMField.complexConj E)]
       all_goals field_simp [hN, htwo]
       all_goals ring
-    pairsOppositeWeights := pairsOppositeWeights_fromBlocks_neg Y Y'' }
+    pairsOppositeWeights :=
+      (PairsOppositeWeights.of_apply_eq_zero fun _ _ ↦
+        Y.gram_apply_eq_zero_of_grade_add_ne_zero).neg.fromBlocks
+        (.of_apply_eq_zero fun _ _ ↦ Y''.gram_apply_eq_zero_of_grade_add_ne_zero) }
 
 omit [Fintype X] [Fintype X₀] in
 private theorem middleZeroPart_ι (Y : V.gram.Grading X s N c)
     (Y'' : V''.gram.Grading X₀ s'' N c'') (hodd : Odd s) (hs'' : s'' = s - 2) (hs : s ≠ 1) :
     (middleZeroPart Y Y'' hodd hs'' hs).ι =
-      middleInclMat Y Y'' (by obtain ⟨k, rfl⟩ := hodd; omega)
-        (by obtain ⟨k, rfl⟩ := hodd; omega) :=
+      middleInclMat Y Y'' (Nat.div_lt_self hodd.pos one_lt_two)
+        (Nat.div_lt_self (by obtain ⟨k, rfl⟩ := hodd; exact ⟨k - 1, by omega⟩ : Odd s'').pos
+          one_lt_two) :=
   rfl
 
 private def middleGradeOne (Y' : V'.gram.Grading X' s' N c) (hs' : s' / 2 - 1 < s')
@@ -444,7 +475,9 @@ private theorem middle_stackedStringMap_apply {Y : V.gram.Grading X s N c}
   obtain rfl : s' = s'' + 1 := by have := hstring.length_last; omega
   obtain rfl := hstring.length_eq_succ
   obtain ⟨k, hk⟩ := hstring.even_length_middle
-  have ⟨hN, hNstar⟩ := n_ne_zero_and_star_eq_of_odd (Y := Y) hstring.odd_length
+  have hN : IsUnit N :=
+    (Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left (Nat.not_even_iff_odd.2 hstring.odd_length)
+  have hNstar : star N = N := Y.star_eq_of_odd V.isHermitian_gram hstring.odd_length
   rw [Finset.univ_unique, Finset.sum_singleton, middleGradeOne_apply]
   simp only [Equiv.eq_symm_apply]
   rcases a with ((⟨⟩ | ⟨⟩) | x | x)
@@ -453,7 +486,7 @@ private theorem middle_stackedStringMap_apply {Y : V.gram.Grading X s N c}
     simp only [middleIdx, middleInclMat, Sum.elim_inl, of_apply, ite_true, one_mul,
       HasConsecutiveStrings.stackedStringMap_inl]
     rw [hmid]
-    refine (Y.formAdjoint_stringMap_apply_symm_inr_succ_of_even Y' hN.isUnit hNstar
+    refine (Y.formAdjoint_stringMap_apply_symm_inr_succ_of_even Y' hN hNstar
       hstring.even_length_middle (by dsimp only; omega) l).trans ?_
     rw [hc]
   · have hodd : ¬ Even s'' := fun ⟨j, hj⟩ ↦ by omega
@@ -495,12 +528,11 @@ def middleDoubleLift (Y : V.gram.Grading X s N c) (Y' : V'.gram.Grading X' s' N 
     intertwines_snd := fun g k ↦ by
       rw [besselLeviSection_ratCoord_eq_snd, besselLeviSection_ratCoord_eq_snd]
       exact middleInclMat_intertwines (algebraMap E 𝔸ᶠ[E]) Y Y'' _ _ _ _
-    gradeOne := middleGradeOne Y' (by obtain ⟨k, rfl⟩ := hodd; omega)
+    gradeOne := middleGradeOne Y' (hstring.div_two_sub_one_lt_length_middle hs)
       (by obtain ⟨k, rfl⟩ := hodd; omega)
     stackedStringMap_apply := fun i l hi ↦ by
-      have hz : s / 2 < s := by obtain ⟨k, rfl⟩ := hodd; omega
-      have hz' : s'' / 2 < s'' := by obtain ⟨k, rfl⟩ := hodd; omega
-      obtain ⟨a, rfl⟩ := (middleIdx_mem_range_iff Y Y'' hodd hs'' hz hz' i).2 hi
+      obtain ⟨a, rfl⟩ := (middleIdx_mem_range_iff Y Y'' hodd hs'' hstring.div_two_lt_length
+        (hstring.div_two_lt_length_last hs) i).2 hi
       rw [middleZeroPart_ι]
       exact middle_stackedStringMap_apply hstring hc _ _ _ _ a l }
 
@@ -639,7 +671,8 @@ private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X�
         (fromBlocks (-1 : Matrix X X E) 0 0 (1 : Matrix (X₀ ⊕ Unit) (X₀ ⊕ Unit) E)))
       (Sum.elim Y.grade Y''.grade) :=
   have hz : 0 < s := by omega
-  have hN : N ≠ 0 := (n_ne_zero_and_star_eq_of_odd (V := V) (Y := Y) ⟨0, by omega⟩).1
+  have hN : N ≠ 0 := ((Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left
+    (Nat.not_even_iff_odd.2 ⟨0, by omega⟩)).ne_zero
   have hp_ne : p ≠ 0 := fun h0 ↦ hN (by rw [← hp, h0, zero_mul])
   { ι := lastInclMat Y Y'' hz p
     nonempty_equiv := ⟨(Equiv.ofInjective _ (lastIdx_injective Y Y'' hz)).trans
@@ -661,7 +694,10 @@ private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X�
         simp [Matrix.mul_apply, Fintype.sum_sum_type, lastInclMat, lastIdx, Y.gram_apply,
           Y''.gram_apply, h0rev, Matrix.one_apply, eq_comm, apply_ite (IsCMField.complexConj E),
           hunit]
-    pairsOppositeWeights := pairsOppositeWeights_fromBlocks_neg Y Y'' }
+    pairsOppositeWeights :=
+      (PairsOppositeWeights.of_apply_eq_zero fun _ _ ↦
+        Y.gram_apply_eq_zero_of_grade_add_ne_zero).neg.fromBlocks
+        (.of_apply_eq_zero fun _ _ ↦ Y''.gram_apply_eq_zero_of_grade_add_ne_zero) }
 
 private def lastEmbX (E X₀ : Type*) [Field E] [NumberField E] [IsCMField E]
     [Fintype X₀] [DecidableEq X₀] :

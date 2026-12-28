@@ -41,8 +41,8 @@ reversal of vertices with a simplicial differential.
 
 `Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
-`Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
-`Fin (2 * ϱ + 1)`.
+`Fin.rev_mid`, `Fin.rev_mid_of_odd` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed
+point in `Fin n` for odd `n`.
 
 Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
 the entry `rev k`: `Fin.comp_update_comp_rev`.
@@ -169,6 +169,12 @@ theorem comp_update_comp_rev {α β : Sort*} {n : ℕ} [DecidableEq (Fin n)] (f 
 /-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
 @[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
   Fin.ext (by simp [Fin.val_rev]; omega)
+
+/-- The middle index `n / 2` of `Fin n` for odd `n` is fixed by reversal. -/
+theorem rev_mid_of_odd {n : ℕ} (hn : Odd n) {h : n / 2 < n} :
+    (⟨n / 2, h⟩ : Fin n).rev = ⟨n / 2, h⟩ := by
+  obtain ⟨ϱ, rfl⟩ := hn
+  simp [show (2 * ϱ + 1) / 2 = ϱ by omega]
 
 /-- On an odd-sized index set `Fin (2 * ϱ + 1)`, reversal fixes an index if and only if it is
 the middle index `ϱ`. -/
