@@ -48,6 +48,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 
 * `Algebra.IsFiniteSplit.of_finrank_le_card_algHom`: a finite-dimensional commutative algebra over
   a field with at least `finrank K A` characters is totally split.
+* `Algebra.IsFiniteSplit.of_injective`: over a field, a subalgebra of a totally split algebra is
+  totally split.
 * `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
   `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
@@ -93,6 +95,23 @@ theorem Algebra.IsFiniteSplit.of_finrank_le_card_algHom {K A : Type*} [Field K] 
   have := Finite.algHom K A K
   exact .of_algEquiv
     (AlgEquiv.ofBijective _ (TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card h)).symm
+
+/-- **A subalgebra of a totally split algebra over a field is totally split.** If `B` is isomorphic
+to a finite product of copies of the field `K` and `g : A →ₐ[K] B` is injective, then `A` is
+isomorphic to a finite product of copies of `K`: the characters of `B` separate the points
+of `A`. -/
+theorem Algebra.IsFiniteSplit.of_injective {K A B : Type*} [Field K] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B] [Algebra.IsFiniteSplit K B] (g : A →ₐ[K] B)
+    (hg : Function.Injective g) : Algebra.IsFiniteSplit K A := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K B
+  have : Module.Finite K A := .of_injective g.toLinearMap hg
+  have := Fintype.ofFinite (A →ₐ[K] K)
+  refine .of_finrank_le_card_algHom ?_
+  rw [Nat.card_eq_fintype_card, ← Module.finrank_fintype_fun_eq_card K]
+  refine LinearMap.finrank_le_finrank_of_injective
+    (f := LinearMap.pi fun χ : A →ₐ[K] K ↦ χ.toLinearMap) fun x y hxy ↦ hg (e.injective ?_)
+  ext i
+  exact congr_fun hxy (((Pi.evalAlgHom K (fun _ ↦ K) i).comp e.toAlgHom).comp g)
 
 /-- **A totally split algebra has as many characters as its dimension.** If `A` is isomorphic to
 a finite product of copies of the field `K`, then it has exactly `finrank K A` characters

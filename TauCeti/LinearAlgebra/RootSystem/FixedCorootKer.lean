@@ -45,13 +45,11 @@ On the dual root datum of a real Levi this is the cocharacter lattice of its spl
 noncomputable def fixedCorootKer : Submodule ℤ X :=
   LinearMap.fixedSubmodule σ.weightMap ⊓ P.corootKer
 
-private theorem weightMap_apply_eq_smul (x : X) : σ.weightMap x = σ • x := by
-  rw [← Equiv.weightEquiv_apply, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
-
 @[simp]
 theorem mem_fixedCorootKer {x : X} :
     x ∈ P.fixedCorootKer σ ↔ σ • x = x ∧ x ∈ P.corootKer := by
-  rw [fixedCorootKer, Submodule.mem_inf, LinearMap.mem_fixedSubmodule_iff, weightMap_apply_eq_smul]
+  rw [fixedCorootKer, Submodule.mem_inf, LinearMap.mem_fixedSubmodule_iff,
+    Equiv.weightMap_apply_eq_smul]
 
 section Norm
 
@@ -67,7 +65,7 @@ noncomputable def fixedCorootKerNorm (hσ : σ * σ = 1) : X →+ P.fixedCorootK
         P.sum_weylGroup_smul_mem_corootKer x
     rw [add_apply, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe σ.weightMap]
     refine (P.mem_fixedCorootKer σ).mpr ⟨?_, add_mem h (σ.weightMap_mem_corootKer_iff.mpr h)⟩
-    rw [weightMap_apply_eq_smul, smul_add, ← mul_smul, hσ, one_smul, add_comm]
+    rw [Equiv.weightMap_apply_eq_smul, smul_add, ← mul_smul, hσ, one_smul, add_comm]
 
 variable {P σ}
 
@@ -75,7 +73,7 @@ theorem coe_fixedCorootKerNorm_apply (hσ : σ * σ = 1) (x : X) :
     (P.fixedCorootKerNorm σ hσ x : X) =
       (∑ w : P.weylGroup, w • x) + σ • ∑ w : P.weylGroup, w • x := by
   simp only [fixedCorootKerNorm, AddMonoidHom.codRestrict_apply, add_apply,
-    AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, weightMap_apply_eq_smul,
+    AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Equiv.weightMap_apply_eq_smul,
     weylGroupRootRep, Representation.norm_ofDistribMulAction_eq]
 
 @[simp]
@@ -85,7 +83,7 @@ theorem fixedCorootKerNorm_smul (hσ : σ * σ = 1) (x : X) :
     rw [Finset.smul_sum, ← σ.weylGroupEquiv.sum_comp (fun w : P.weylGroup ↦ w • σ • x)]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     simpa only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Equiv.weightEquiv_apply,
-      weightMap_apply_eq_smul] using σ.weylGroupEquiv_smul w x
+      Equiv.weightMap_apply_eq_smul] using σ.weylGroupEquiv_smul w x
   apply Subtype.ext
   rw [coe_fixedCorootKerNorm_apply, coe_fixedCorootKerNorm_apply, he, ← mul_smul, hσ, one_smul,
     add_comm]
@@ -98,6 +96,14 @@ theorem fixedCorootKerNorm_root (hσ : σ * σ = 1) (i : ι) :
   apply Subtype.ext
   rw [coe_fixedCorootKerNorm_apply, P.sum_weylGroup_smul_root_eq_zero h₂, smul_zero, zero_add,
     ZeroMemClass.coe_zero]
+
+/-- The norm takes the same value throughout each Weyl orbit. -/
+@[simp]
+theorem fixedCorootKerNorm_weylGroup_smul (hσ : σ * σ = 1) (w : P.weylGroup) (x : X) :
+    P.fixedCorootKerNorm σ hσ (w • x) = P.fixedCorootKerNorm σ hσ x := by
+  simpa only [AddMonoidHom.coe_toIntLinearMap] using
+    apply_weylGroup_smul_of_forall_apply_root_eq_zero (P.fixedCorootKerNorm σ hσ).toIntLinearMap
+      (by simpa only [AddMonoidHom.coe_toIntLinearMap] using fixedCorootKerNorm_root hσ) w x
 
 @[simp]
 theorem fixedCorootKerNorm_coe (hσ : σ * σ = 1) (x : P.fixedCorootKer σ) :

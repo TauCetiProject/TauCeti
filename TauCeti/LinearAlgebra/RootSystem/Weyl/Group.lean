@@ -29,7 +29,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 ## Main results
 
 * `RootPairing.Equiv.weightHom_apply_eq_smul` says that an automorphism of a root pairing acts on
-  the weight space by its weight map.
+  the weight space by its weight map. `RootPairing.Equiv.weightMap_apply_eq_smul` gives the same
+  formula for the underlying linear map.
 * `RootPairing.Equiv.indexHom_injective` says that an automorphism of a root system is
   determined by its permutation of the roots.
 * `RootPairing.Equiv.indexHom_injective_of_corootSpan_eq_top` gives the same faithfulness
@@ -145,6 +146,10 @@ variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N
 weight map `RootPairing.Equiv.weightHom P g`; this is how Mathlib defines the action. -/
 theorem Equiv.weightHom_apply_eq_smul (g : P.Aut) (x : M) : Equiv.weightHom P g x = g • x :=
   rfl
+
+/-- The weight map of a root pairing automorphism gives its action on weights. -/
+theorem Equiv.weightMap_apply_eq_smul (g : P.Aut) (x : M) : g.weightMap x = g • x := by
+  rw [← Equiv.weightEquiv_apply, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
 
 section
 

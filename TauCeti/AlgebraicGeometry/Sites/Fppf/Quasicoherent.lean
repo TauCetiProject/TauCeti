@@ -172,9 +172,9 @@ private theorem subsingleton_fppfCohomology_of_forall_spec (n : ℕ)
   have := h Γ(T.left, ⊤) ((pullback g).obj F)
   let φ : fppfCohomology (fppfSheaf F) T n ≃+
       fppfCohomology (fppfSheaf ((pullback g).obj F)) (Over.mk (𝟙 _)) n :=
-    (TauCeti.extAddEquivOfIso ((uliftFreeYonedaSheafFunctor.{u + 1} _).mapIso e.symm)
-      (Iso.refl _) n).trans ((fppfCohomology.baseEquiv (fppfSheaf F) g _ n).trans
-        (TauCeti.extAddEquivOfIso (Iso.refl _) (fppfSheafPullbackIso g F) n))
+    (fppfCohomology.restrictAddEquiv (fppfSheaf F) e n).trans
+      ((fppfCohomology.baseEquiv (fppfSheaf F) g _ n).trans
+        (fppfCohomology.mapAddEquiv (fppfSheafPullbackIso g F) _ n))
   exact φ.injective.subsingleton
 
 /-- **Fppf cohomology of a quasi-coherent module vanishes on affine objects.** For a

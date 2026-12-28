@@ -133,8 +133,8 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.add_le_of_iteratedCoeff_ne_zero`: a nonzero iterate `δᵏ` raises a
   height function increased by the coefficients by at least `k`.
 * `TauCeti.TypeDStructure.isBounded_iff_isNilpotent`: boundedness is nilpotence of the coefficient
-  matrix over the tensor algebra, and `TauCeti.TypeDStructure.isBounded_cone`: mapping cones of
-  homomorphisms between bounded type `D` structures are bounded.
+  matrix over the tensor algebra, and `TauCeti.TypeDStructure.isBounded_cone_iff`: a mapping cone
+  is bounded exactly when its source and target are.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
@@ -1194,22 +1194,34 @@ theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
 
 end Iterates
 
-/-- **The mapping cone of a homomorphism between bounded type `D` structures is bounded**: a path
-of its generators is a path in `N`, followed by at most one step through `F` and a path in `N'`. -/
-theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
-    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} (hN : N.IsBounded)
-    (hN' : N'.IsBounded) : (cone N N' F hF hF').IsBounded := by
-  rw [isBounded_iff_isNilpotent] at hN hN' ⊢
-  obtain ⟨m, hm⟩ := hN
-  obtain ⟨n, hn⟩ := hN'
+/-- **The mapping cone of a homomorphism of type `D` structures is bounded exactly when the source
+and the target are**: a path of its generators is a path in `N`, followed by at most one step
+through `F` and a path in `N'`. -/
+@[simp]
+theorem isBounded_cone_iff [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} :
+    (cone N N' F hF hF').IsBounded ↔ N.IsBounded ∧ N'.IsBounded := by
+  simp only [isBounded_iff_isNilpotent]
   rw [cone_coeff, Matrix.fromBlocks_map, Matrix.map_zero _ (map_zero _)]
   set D := N.coeff.map (TensorAlgebra.ι R)
   set D' := N'.coeff.map (TensorAlgebra.ι R)
+  constructor
+  · -- The diagonal blocks of a vanishing power are the powers of the diagonal blocks.
+    rintro ⟨k, hk⟩
+    rw [Matrix.fromBlocks_zero₂₁_pow, ← Matrix.fromBlocks_zero, Matrix.fromBlocks_inj] at hk
+    exact ⟨⟨k, hk.1⟩, ⟨k, hk.2.2.2⟩⟩
+  rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
   refine ⟨m + n, ?_⟩
   -- The powers of a block upper-triangular matrix have the powers of its diagonal blocks.
   rw [pow_add, Matrix.fromBlocks_zero₂₁_pow, Matrix.fromBlocks_zero₂₁_pow, hm, hn,
     Matrix.fromBlocks_multiply]
   simp
+
+/-- The mapping cone of a homomorphism between bounded type `D` structures is bounded. -/
+theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} (hN : N.IsBounded)
+    (hN' : N'.IsBounded) : (cone N N' F hF hF').IsBounded :=
+  isBounded_cone_iff.2 ⟨hN, hN'⟩
 
 /-- With unit idempotents every matrix is a morphism, so a cycle `F` of the morphism differential
 between bounded type `D` structures has a bounded mapping cone. -/
