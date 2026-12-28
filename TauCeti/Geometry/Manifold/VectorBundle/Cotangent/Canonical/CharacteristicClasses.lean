@@ -200,7 +200,8 @@ theorem firstChernClass_tangentSpace_onePoint_eq_two_twistOne :
     firstChernClass ℂ (TangentSpace 𝓘(ℂ) : OnePoint ℂ → Type) =
       firstChernClass ℂ (OnePoint.twistCore (𝕜 := ℂ) 1).Fiber +
         firstChernClass ℂ (OnePoint.twistCore (𝕜 := ℂ) 1).Fiber := by
-  apply ((complexHomologicalOrientation (OnePoint ℂ)).evalFundamentalClass_id_bijective_of_projective
+  apply ((complexHomologicalOrientation
+      (OnePoint ℂ)).evalFundamentalClass_id_bijective_of_projective
     Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
     projective_singularHomology_onePoint_lt_two).1
   apply ULift.down_injective
@@ -290,6 +291,7 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
 
 variable [CompactSpace M]
 
+/-- The underlying real smooth manifold structure of the complex manifold `M`. -/
 local instance canonicalIsManifoldReal : IsManifold 𝓘(ℝ, E) ∞ M :=
   IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M)
 
@@ -420,15 +422,18 @@ def onePointProdFirstRuling (p : OnePoint ℂ) : C(OnePoint ℂ, OnePoint ℂ ×
 def onePointProdSecondRuling (p : OnePoint ℂ) : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) :=
   (ContinuousMap.const (OnePoint ℂ) p).prodMk (ContinuousMap.id (OnePoint ℂ))
 
+/-- `ℙ¹ × ℙ¹` as a charted space on the model `ℂ × ℂ` itself rather than on `ModelProd ℂ ℂ`. -/
 local instance onePointProdChartedSpaceSelf :
     ChartedSpace (ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ) :=
   inferInstanceAs (ChartedSpace (ModelProd ℂ ℂ) (OnePoint ℂ × OnePoint ℂ))
 
+/-- `ℙ¹ × ℙ¹` is a smooth complex manifold on the model `ℂ × ℂ`. -/
 local instance onePointProdIsManifoldSelf :
     IsManifold 𝓘(ℂ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ) := by
   rw [modelWithCornersSelf_prod]
   exact IsManifold.prod (n := ∞) (OnePoint ℂ) (OnePoint ℂ)
 
+/-- The underlying real smooth manifold structure of `ℙ¹ × ℙ¹` on the model `ℂ × ℂ`. -/
 local instance onePointProdIsManifoldRealSelf :
     IsManifold 𝓘(ℝ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ) :=
   IsManifold.restrictScalars ℝ
