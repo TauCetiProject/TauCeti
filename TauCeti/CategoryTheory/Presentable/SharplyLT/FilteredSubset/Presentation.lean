@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Presentable.SharplyLT.FilteredSubset
+public import TauCeti.CategoryTheory.Presentable.SharplyLT.FilteredSubset.Basic
 
 /-!
 # Filtered-subset presentations with two cardinals
@@ -18,8 +18,9 @@ colimits: the ambient category need only have `κ₁`-filtered colimits.
 The construction is adapted from Joël Riou's
 `Mathlib/CategoryTheory/Presentable/SharplyLT/Basic.lean`, specifically
 `Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.{functor, cocone, isColimit}`, with the
-stage-presentability and ambient accessibility hypotheses removed. That the `κ₁`-filtered subsets of
-cardinality `< κ₂` are `κ₂`-filtered when `κ₁` is sharply smaller than `κ₂` is Mathlib's
+stage-presentability and ambient accessibility hypotheses removed. If the partial order is itself
+`κ₁`-filtered and `κ₁` is sharply smaller than `κ₂`, then its `κ₁`-filtered subsets of cardinality
+`< κ₂`, ordered by inclusion, form a `κ₂`-filtered partial order: this is Mathlib's
 `Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.isCardinalFiltered_subtype`.
 -/
 
@@ -91,6 +92,26 @@ lemma filteredSubset_hom_ext {T : C} {A : Subtype (IsCardinalFilteredAndHasCardi
       p.filteredSubsetι A j hj ≫ φ₁ = p.filteredSubsetι A j hj ≫ φ₂) : φ₁ = φ₂ :=
   Limits.colimit.hom_ext fun ⟨j, hj⟩ ↦ hφ j hj
 
+omit [Fact κ₂.IsRegular] in
+/-- The map induced by the inclusion of a subset in itself is the identity. -/
+@[simp]
+lemma filteredSubsetMap_id (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) :
+    p.filteredSubsetMap (le_refl A) = 𝟙 _ := by
+  ext
+  simp
+
+omit [Fact κ₂.IsRegular] in
+/-- The maps induced by two successive inclusions compose to the map induced by the composite
+inclusion. -/
+@[reassoc (attr := simp)]
+lemma filteredSubsetMap_comp
+    {A₁ A₂ A₃ : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)}
+    (h₁₂ : A₁ ≤ A₂) (h₂₃ : A₂ ≤ A₃) :
+    p.filteredSubsetMap h₁₂ ≫ p.filteredSubsetMap h₂₃ =
+      p.filteredSubsetMap (h₁₂.trans h₂₃) := by
+  ext
+  simp
+
 /-- The map from the colimit over a subset to the original colimit. -/
 noncomputable def filteredSubsetπ (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) :
     p.filteredSubsetColimit A ⟶ X :=
@@ -110,23 +131,25 @@ lemma filteredSubsetMap_π {A₁ A₂ : Subtype (IsCardinalFilteredAndHasCardina
   ext
   simp
 
+-- The next two definitions are exposed: the types of the lemmas on maps and on components need the
+-- values on objects and the cocone point.
 /-- The colimits over the `κ₁`-filtered subsets of cardinality `< κ₂` form a diagram indexed by
 these subsets. -/
-@[simps]
-noncomputable abbrev filteredSubsetFunctor :
+@[expose, simps]
+noncomputable def filteredSubsetFunctor :
     Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J) ⥤ C where
   obj A := p.filteredSubsetColimit A
   map f := p.filteredSubsetMap f.le
-  map_id _ := by ext; simp
-  map_comp f g := by ext; simp
+  map_id A := p.filteredSubsetMap_id A
+  map_comp f g := (p.filteredSubsetMap_comp f.le g.le).symm
 
 /-- The original colimit is the point of a cocone over the colimits over subsets. -/
-@[simps]
-noncomputable abbrev filteredSubsetCocone :
+@[expose, simps]
+noncomputable def filteredSubsetCocone :
     Cocone (p.filteredSubsetFunctor (κ₁ := κ₁) (κ₂ := κ₂)) where
   pt := X
   ι.app A := p.filteredSubsetπ A
-  ι.naturality A₁ A₂ f := by simp
+  ι.naturality _ _ f := (p.filteredSubsetMap_π f.le).trans (Category.comp_id _).symm
 
 namespace isColimitFilteredSubsetCocone
 
@@ -134,57 +157,86 @@ open IsCardinalFilteredAndHasCardinalLT
 
 variable {p} (s : Cocone (p.filteredSubsetFunctor (κ₁ := κ₁) (κ₂ := κ₂)))
 
+/-- The component of a cocone, as a map out of the colimit over a subset. -/
+private def leg (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) :
+    p.filteredSubsetColimit A ⟶ s.pt :=
+  s.ι.app A
+
+omit [Fact κ₂.IsRegular] in
+@[reassoc (attr := simp)]
+private lemma map_leg {A₁ A₂ : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)}
+    (hA : A₁ ≤ A₂) : p.filteredSubsetMap hA ≫ leg s A₂ = leg s A₁ :=
+  s.w (homOfLE hA)
+
 /-- The induced map out of the original colimit. -/
 private noncomputable abbrev desc : X ⟶ s.pt := p.isColimit.desc
   { pt := s.pt
     ι :=
       { app j := p.filteredSubsetι (singleton (κ₁ := κ₁) (κ₂ := κ₂) j) j (by simp) ≫
-          s.ι.app (singleton j)
+          leg s (singleton j)
         naturality j j' f := by
-          simp only [Functor.const_obj_map]
-          rw [← s.w (homOfLE (le_pair (κ₁ := κ₁) (κ₂ := κ₂) (leOfHom f))),
-            ← s.w (homOfLE (le_pair' (κ₁ := κ₁) (κ₂ := κ₂) (leOfHom f)))]
-          simp only [filteredSubsetι_map_assoc]
-          rw [← homOfLE_leOfHom f]
+          rw [← map_leg s (le_pair (κ₁ := κ₁) (κ₂ := κ₂) (leOfHom f)),
+            ← map_leg s (le_pair' (κ₁ := κ₁) (κ₂ := κ₂) (leOfHom f)),
+            filteredSubsetι_map_assoc, filteredSubsetι_map_assoc, ← homOfLE_leOfHom f,
+            p.filteredSubset_w_assoc (leOfHom f) (by simp)]
           simp } }
 
-@[reassoc]
+@[reassoc (attr := simp)]
+private lemma ι_desc (j : J) :
+    p.ι.app j ≫ desc s = p.filteredSubsetι (singleton (κ₁ := κ₁) (κ₂ := κ₂) j) j (by simp) ≫
+      leg s (singleton j) :=
+  p.isColimit.fac _ j
+
 private lemma fac (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) :
-    p.filteredSubsetπ A ≫ desc s = s.ι.app A := by
-  apply filteredSubset_hom_ext
-  intro j hj
-  let φ : singleton (κ₁ := κ₁) (κ₂ := κ₂) j ⟶ A := homOfLE (by
+    p.filteredSubsetπ A ≫ desc s = leg s A := by
+  ext j hj
+  have h : singleton (κ₁ := κ₁) (κ₂ := κ₂) j ≤ A := by
     rw [Subtype.mk_le_mk]
-    simpa)
-  rw [filteredSubsetι_π_assoc, p.isColimit.fac]
-  simp only [← s.w φ, filteredSubsetι_map_assoc]
+    simpa
+  rw [filteredSubsetι_π_assoc, ι_desc, ← map_leg s h, filteredSubsetι_map_assoc]
+
+private lemma uniq (m : X ⟶ s.pt) (hm : ∀ A, p.filteredSubsetπ A ≫ m = leg s A) :
+    m = desc s :=
+  p.isColimit.hom_ext fun j ↦ by
+    have h : p.ι.app j ≫ m = p.ι.app j ≫ desc s := by
+      rw [ι_desc, ← hm, filteredSubsetι_π_assoc]
+    exact h
 
 end isColimitFilteredSubsetCocone
 
-open isColimitFilteredSubsetCocone IsCardinalFilteredAndHasCardinalLT in
+open isColimitFilteredSubsetCocone in
 /-- The original object is the colimit of the colimits over the `κ₁`-filtered subsets of
 cardinality `< κ₂`. -/
 noncomputable def isColimitFilteredSubsetCocone :
     IsColimit (p.filteredSubsetCocone (κ₁ := κ₁) (κ₂ := κ₂)) where
   desc s := desc s
   fac s A := fac s A
-  uniq s m hm := p.isColimit.hom_ext (fun j ↦ by
-    rw [p.isColimit.fac]
-    simpa only [filteredSubsetCocone_ι_app, filteredSubsetι_π_assoc] using congrArg
-      (fun q ↦ p.filteredSubsetι (singleton (κ₁ := κ₁) (κ₂ := κ₂) j) j (by simp) ≫ q)
-      (hm (singleton j)))
+  uniq s m hm := uniq s m hm
 
-/-- In a locally small category, the colimit over a `κ₁`-filtered subset `A` of cardinality `< κ₂`
-is `κ₂`-presentable when the stages of the presentation with index in `A` are. -/
-lemma isCardinalPresentable_filteredSubsetColimit [LocallySmall.{w} C]
+/-- The presentation of the original object as the colimit of the colimits over the `κ₁`-filtered
+subsets of cardinality `< κ₂`. -/
+@[expose, simps]
+noncomputable def filteredSubsetPresentation :
+    ColimitPresentation (Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) X where
+  diag := p.filteredSubsetFunctor
+  ι := p.filteredSubsetCocone.ι
+  isColimit := p.isColimitFilteredSubsetCocone
+
+/-- The colimit over a `κ₁`-filtered subset `A` of cardinality `< κ₂` is `κ₂`-presentable when the
+stages of the presentation with index in `A` are. -/
+lemma isCardinalPresentable_filteredSubsetColimit
     (A : Subtype (IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J))
     [∀ a : A.val, IsCardinalPresentable (p.diag.obj a.val) κ₂] :
     IsCardinalPresentable (p.filteredSubsetColimit A) κ₂ := by
-  let _ (a : A.val) : IsCardinalPresentable
-      ((A.val.subtypeVal_monotone.functor ⋙ p.diag).obj a) κ₂ :=
-    inferInstanceAs (IsCardinalPresentable (p.diag.obj a.val) κ₂)
-  exact isCardinalPresentable_of_isColimit _ (Limits.colimit.isColimit _) κ₂
-    ((hasCardinalLT_arrow_iff_of_isThin A.val κ₂ (Fact.out : κ₂.IsRegular).aleph0_le).2
-      A.prop.2)
+  -- `Hom(colimit, -)`, lifted to a universe containing `w`, is a limit of accessible functors.
+  let F := A.val.subtypeVal_monotone.functor ⋙ p.diag
+  have (a : A.valᵒᵖ) : ((F.op ⋙ uliftCoyoneda.{w}).obj a).IsCardinalAccessible κ₂ :=
+    inferInstanceAs ((uliftCoyoneda.{w}.obj (.op (p.diag.obj a.unop.val))).IsCardinalAccessible κ₂)
+  rw [isCardinalPresentable_iff_isCardinalAccessible_uliftCoyoneda_obj.{w}]
+  exact Functor.isCardinalAccessible_of_isLimit
+    (uliftCoyoneda.{w}.mapCone (Limits.colimit.cocone F).op)
+    (isLimitOfPreserves _ (Limits.colimit.isColimit F).op) κ₂
+    (by simpa using (hasCardinalLT_arrow_iff_of_isThin A.val κ₂
+      (Fact.out : κ₂.IsRegular).aleph0_le).2 A.prop.2)
 
 end CategoryTheory.Limits.ColimitPresentation
