@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # The completion of a group algebra along the open subgroups
@@ -28,6 +27,11 @@ For a locally profinite group `G`, the coefficients of the components of an elem
 open subgroups `K` are the values on the indicator functions of the cosets `gK` of an essentially
 compact distribution on `G` (`TauCeti.LocallyConstantDistribution.IsEssentiallyCompact`). The
 construction here needs neither compact open subgroups nor test functions.
+
+The action of a compatible family follows the construction of elements of the smooth centre,
+`TauCeti.SmoothCenter.ofCosetFamily`. There the family is also required to be compatible with left
+translation, so that it acts by equivariant maps. Here only the compatibility along the quotient
+maps is assumed: the elements act by linear maps, and the group elements are among them.
 
 ## Main definitions
 
@@ -119,18 +123,17 @@ private noncomputable def cosetFamilyHom : cosetFamilies A G →ₗ[A] Module.En
       map_add' v w := by
         let U : OpenSubgroup G := ⟨_, IsSmooth.isOpen_stabilizer (ρ := ρ) v⟩ ⊓
           ⟨_, IsSmooth.isOpen_stabilizer (ρ := ρ) w⟩
-        have hv : (U : Subgroup G) ≤ ρ.stabilizer v := fun _ hg ↦ hg.1
-        have hw : (U : Subgroup G) ≤ ρ.stabilizer w := fun _ hg ↦ hg.2
-        have hvw : (U : Subgroup G) ≤ ρ.stabilizer (v + w) := fun g hg ↦ by
-          rw [mem_stabilizer, map_add, mem_stabilizer.1 (hv hg), mem_stabilizer.1 (hw hg)]
+        have hv : (U : Subgroup G) ≤ ρ.stabilizer v := inf_le_left
+        have hw : (U : Subgroup G) ≤ ρ.stabilizer w := inf_le_right
+        have hvw : (U : Subgroup G) ≤ ρ.stabilizer (v + w) :=
+          (le_inf hv hw).trans (ρ.le_stabilizer_add v w)
         have h : ρ.cosetLift _ _ hvw = ρ.cosetLift _ _ hv + ρ.cosetLift _ _ hw := by
           ext1; simp
         rw [ρ.cosetFamilyFun_eq x U hv, ρ.cosetFamilyFun_eq x U hw, ρ.cosetFamilyFun_eq x U hvw,
           h, IntertwiningMap.coe_add, Pi.add_apply]
       map_smul' a v := by
         let U : OpenSubgroup G := ⟨_, IsSmooth.isOpen_stabilizer (ρ := ρ) v⟩
-        have hav : (U : Subgroup G) ≤ ρ.stabilizer (a • v) := fun g hg ↦ by
-          rw [mem_stabilizer, map_smul, mem_stabilizer.1 hg]
+        have hav : (U : Subgroup G) ≤ ρ.stabilizer (a • v) := ρ.le_stabilizer_smul a v
         have h : ρ.cosetLift _ _ hav = a • ρ.cosetLift (U : Subgroup G) v le_rfl := by
           ext1; simp
         rw [ρ.cosetFamilyFun_eq x U le_rfl, ρ.cosetFamilyFun_eq x U hav, h,
@@ -330,16 +333,10 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 /-- **The action of the completion on a smooth representation.** An element `x` acts on a vector
 `v` fixed by an open subgroup `U` as the image of its component in `A[G ⧸ U]` under the map
 `g U ↦ ρ g v` (`Representation.cosetCompletionHom_apply_eq_cosetLift`). -/
-noncomputable def cosetCompletionHom : cosetCompletion A G →ₐ[A] Module.End A V where
-  toFun x := ρ.cosetFamilyHom x
-  map_one' := LinearMap.ext fun v ↦ (cosetFamilies.cosetFamilyHom_of ρ 1 v).trans (by simp)
-  map_mul' x y := LinearMap.ext fun v ↦ cosetFamilies.cosetFamilyHom_mul ρ x y v
-  map_zero' := map_zero ρ.cosetFamilyHom
-  map_add' := map_add ρ.cosetFamilyHom
-  commutes' a := LinearMap.ext fun v ↦
-    congr($(map_smul ρ.cosetFamilyHom a (cosetFamilies.of 1)) v).trans <| by
-      rw [LinearMap.smul_apply, cosetFamilies.cosetFamilyHom_of, map_one, one_apply_eq_self,
-        Module.algebraMap_end_apply]
+noncomputable def cosetCompletionHom : cosetCompletion A G →ₐ[A] Module.End A V :=
+  AlgHom.ofLinearMap (A := cosetCompletion A G) ρ.cosetFamilyHom
+    (LinearMap.ext fun v ↦ (cosetFamilies.cosetFamilyHom_of ρ 1 v).trans (by simp))
+    fun x y ↦ LinearMap.ext fun v ↦ cosetFamilies.cosetFamilyHom_mul ρ x y v
 
 /-- **The defining property of the action**: on a vector `v` fixed by the open subgroup `U`, an
 element of the completion acts as the image of its component in `A[G ⧸ U]` under
@@ -380,5 +377,11 @@ theorem proj_mul (x y : cosetCompletion A G) (U : OpenSubgroup G) :
 theorem proj_of_mul (g : G) (x : cosetCompletion A G) (U : OpenSubgroup G) :
     proj A G U (of A G g * x) = ofMulAction A G (G ⧸ (U : Subgroup G)) g (proj A G U x) := by
   rw [proj_mul, cosetCompletionHom_of]
+
+/-- The coefficients of the components of a left translate by a group element. -/
+theorem coeff_proj_of_mul (s : G) (x : cosetCompletion A G) (U : OpenSubgroup G) (g : G) :
+    (proj A G U (of A G s * x)).coeff (g : G ⧸ (U : Subgroup G)) =
+      (proj A G U x).coeff ((s⁻¹ * g : G) : G ⧸ (U : Subgroup G)) := by
+  rw [proj_of_mul, coeff_ofMulAction, MulAction.Quotient.smul_mk, smul_eq_mul]
 
 end TauCeti.cosetCompletion

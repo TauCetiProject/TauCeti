@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
@@ -71,6 +70,9 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 * `Representation.IntertwiningMap.map_completedSMul`: intertwining maps are
   `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
   subrepresentations are `R[[Γ]]`-submodules.
+* `Representation.HasOpenNormalInvariants.comp`,
+  `Representation.IsSmooth.hasOpenNormalInvariants_comp`: restriction along a continuous
+  homomorphism, and along one from a compact group for a smooth representation.
 * `Representation.completedSMul_map`: along a continuous homomorphism `ψ : Δ → Γ`, `R[[Δ]]` acts on
   the restriction of `ρ` through `R[[Γ]]`.
 * `Representation.completedSMul_of_isTrivial`: on a trivial representation, `R[[Γ]]` acts
@@ -183,6 +185,25 @@ class HasOpenNormalInvariants : Prop where
 subgroup. -/
 instance [CompactSpace Γ] [SeparatelyContinuousMul Γ] [IsSmooth ρ] : HasOpenNormalInvariants ρ :=
   ⟨ρ.exists_openNormalSubgroup_mem_invariants⟩
+
+variable {ρ} in
+/-- **Restriction preserves the property**: if every vector of `ρ` is fixed by an open normal
+subgroup, then the same holds for the restriction of `ρ` along a continuous homomorphism. -/
+theorem HasOpenNormalInvariants.comp [HasOpenNormalInvariants ρ] {Δ : Type*} [Group Δ]
+    [TopologicalSpace Δ] {ψ : Δ →* Γ} (hψ : Continuous ψ) : HasOpenNormalInvariants (ρ.comp ψ) :=
+  ⟨fun v ↦ by
+    obtain ⟨N, hN⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
+    exact ⟨N.comap ψ hψ, fun δ ↦ hN ⟨ψ δ, δ.property⟩⟩⟩
+
+variable {ρ} in
+/-- Every vector of a smooth representation is fixed by an open normal subgroup of `Δ` after
+restriction along a continuous homomorphism from a compact group `Δ`. The group `Γ` need not be
+compact. -/
+theorem IsSmooth.hasOpenNormalInvariants_comp [IsSmooth ρ] {Δ : Type*} [Group Δ]
+    [TopologicalSpace Δ] [CompactSpace Δ] [SeparatelyContinuousMul Δ] {ψ : Δ →* Γ}
+    (hψ : Continuous ψ) : HasOpenNormalInvariants (ρ.comp ψ) :=
+  have := IsSmooth.comp (ρ := ρ) hψ
+  inferInstance
 
 /-- Every vector of a smooth representation of a commutative group is fixed by an open normal
 subgroup, its stabilizer. -/
@@ -423,9 +444,10 @@ end Functoriality
 /-- **Restriction along a homomorphism**: for a continuous homomorphism `ψ : Δ → Γ`, the action of
 `R[[Δ]]` on the restriction of `ρ` along `ψ` is the action through `R[[Δ]] → R[[Γ]]`. -/
 theorem completedSMul_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (ψ : Δ →* Γ)
-    (hψ : Continuous ψ) [HasOpenNormalInvariants ρ]
-    [HasOpenNormalInvariants (ρ.comp ψ)] (x : completedGroupAlgebra R Δ) (v : V) :
+    (hψ : Continuous ψ) [HasOpenNormalInvariants ρ] (x : completedGroupAlgebra R Δ) (v : V) :
+    haveI := HasOpenNormalInvariants.comp (ρ := ρ) hψ
     ρ.completedSMul (completedGroupAlgebra.map R ψ hψ x) v = completedSMul (ρ.comp ψ) x v :=
+  haveI := HasOpenNormalInvariants.comp (ρ := ρ) hψ
   completedSMul_unique (ρ.comp ψ)
     (fun x v ↦ ρ.completedSMul (completedGroupAlgebra.map R ψ hψ x) v)
     (fun _ _ _ ↦ by rw [map_add, add_completedSMul])
