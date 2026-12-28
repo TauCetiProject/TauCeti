@@ -21,7 +21,7 @@ product of a framed tube, which orients the core in the Pontryagin–Thom cap fo
 kind (`TauCeti.IsFramedTube.localCross`). The *cubical* one, `TauCeti.localHomologyCross`, goes
 through cubical chains and the Künneth map of pairs, with the integral coefficients `ULift ℤ`; the
 local orientations of products of smooth oriented manifolds are computed with it
-(`TauCeti.Manifold.Orientation.coe_prod_toHomologicalOrientation_apply`).
+(`TauCeti.Manifold.Orientation.toHomologicalOrientation_prod`).
 
 This file shows that the two agree once the pair `(M × N, (M ∖ S) × N ∪ M × (N ∖ T))` is
 identified with `(M × N, M × N ∖ S × T)` (`TauCeti.prodPairIso`), the coefficients `ULift ℤ ⊗ ℤ` of
