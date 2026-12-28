@@ -201,10 +201,7 @@ theorem factorial_smul_schurPoly_eq_sum_psumPart (μ : n.Partition) :
         psumPart σ R ρ := by
   rw [Nat.cast_smul_eq_nsmul, ← sum_spechtChar_smul_psumPart,
     ← sum_smul_psumPart_partition (fun ρ => (spechtCharValue μ ρ : R))]
-  refine Finset.sum_congr rfl fun π _ => ?_
-  rw [spechtCharValue_eq_spechtChar μ _
-    ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm,
-    Int.cast_smul_eq_zsmul]
+  simp only [← spechtChar_eq_value, Int.cast_smul_eq_zsmul]
 
 /-- When `n!` is a unit, dividing the class sizes by `n!` gives the reciprocal centralizer
 orders in the coefficient semiring. -/
@@ -293,7 +290,7 @@ theorem frobeniusCharacteristic_eq_sum_div_zPart_smul_psumPart (h : n ≤ Fintyp
     (sum_factorial_div_zPart_smul_psumPart hn.isUnit w)
   simp only [w, Equiv.apply_symm_apply, ClassFunction.toConjClasses_mk, Ring.inverse_eq_inv,
     ← div_eq_mul_inv] at hsum
-  rw [frobeniusCharacteristic_eq_sum_psumPart, hsum, smul_smul, inv_mul_cancel₀ hn, one_smul]
+  rw [frobeniusCharacteristic_eq_sum_psumPart, hsum, inv_smul_smul₀ hn]
 
 end CycleType
 
