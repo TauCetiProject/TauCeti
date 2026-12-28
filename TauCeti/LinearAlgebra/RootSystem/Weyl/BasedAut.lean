@@ -227,8 +227,11 @@ theorem image_posRoots_of_mem_basedAut [CharZero R] (h : g ∈ b.basedAut) :
 /-- **A based automorphism fixes `2ρ`**, the sum of the positive roots, since it permutes them. -/
 theorem smul_twoWeylVector_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.basedAut) :
     g • twoWeylVector P b = twoWeylVector P b := by
-  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, ← twoWeylVector_map,
-    map_eq_of_mem_basedAut h]
+  rw [twoWeylVector_def, Finset.smul_sum]
+  refine Finset.sum_equiv g.indexEquiv (fun i ↦ ?_)
+    fun i _ ↦ (Equiv.root_indexEquiv_eq_smul ..).symm
+  rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
+    b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
 
 /-- **An automorphism is based exactly when it carries the positive roots onto themselves.** -/
 theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]

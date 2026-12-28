@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Invertible
@@ -38,6 +39,9 @@ additive map commutes with halving (`TauCeti.map_invOf_two_smul`).
 
 Over a field, a vanishing combination `s • a + t • b = 0` with `t ≠ 0` solves for `b` as the
 multiple `-(s / t) • a` of `a` (`TauCeti.eq_neg_div_smul_of_smul_add_smul_eq_zero`).
+
+A scalar from a field acts on a nonzero vector of a module over an algebra by zero only if it is
+zero (`TauCeti.algebraMap_smul_eq_zero_iff`).
 -/
 
 public section
@@ -134,5 +138,15 @@ theorem eq_neg_div_smul_of_smul_add_smul_eq_zero {K M : Type*} [Field K] [AddCom
     b = -(s / t) • a := by
   rw [← inv_smul_smul₀ ht b, eq_neg_of_add_eq_zero_right h]
   module
+
+/-- Let `A` be an algebra over a field `k`, and `m` an element of an `A`-module. The image of
+`c : k` in `A` kills `m` exactly when `c = 0` or `m = 0`. No action of `k` on the module is
+assumed. -/
+theorem algebraMap_smul_eq_zero_iff {k A M : Type*} [Semifield k] [Semiring A] [Algebra k A]
+    [AddCommMonoid M] [Module A M] {c : k} {m : M} :
+    algebraMap k A c • m = 0 ↔ c = 0 ∨ m = 0 := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · simpa [hc] using ((IsUnit.mk0 c hc).map (algebraMap k A)).smul_eq_zero
 
 end TauCeti
