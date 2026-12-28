@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
-public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
@@ -50,7 +49,6 @@ faithfully flat base change `Y' ⟶ Y`. A point of `X` with values in `Y'` ident
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.baseChangeSelf`: the base change of the regular coaction of `H`.
 * `TauCeti.ComoduleAlgebra.algebraMap_mem_coinvariants_baseChange`: `B'` acts on `B' ⊗[B] A` by
   coinvariants.
 * `TauCeti.ComoduleAlgebra.assoc_comp_galoisMap_baseChange`: the Galois map of the base change is
@@ -99,6 +97,13 @@ noncomputable def baseChangeCoact (hB : ∀ b : B, algebraMap B A b ∈ coinvari
     (Algebra.TensorProduct.map (AlgHom.id B' B') (coactAlgHomOver B hB))
 
 variable {B'}
+
+/-- The coaction of the base change is the base change of the coaction, reassociated. -/
+theorem baseChangeCoact_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (x : B' ⊗[B] A) :
+    baseChangeCoact B' hB x = (Algebra.TensorProduct.assoc R B B' B' A H).symm
+      (Algebra.TensorProduct.map (AlgHom.id B' B') (coactAlgHomOver B hB) x) :=
+  (rfl)
 
 @[simp]
 theorem baseChangeCoact_tmul (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (b' : B')
@@ -191,42 +196,6 @@ theorem coact_baseChange (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H 
     letI := baseChange B' hB
     Comodule.coact (R := R) (C := H) x = baseChangeCoact B' hB x :=
   (rfl)
-
-/-- The base change to `S` of the regular coaction on `H`. For a flat Hopf algebra over a
-commutative ring this is the coaction on the trivial torsor. Other coactions on `S ⊗[R] H`
-are possible, so this is not an instance. -/
-noncomputable abbrev baseChangeSelf (R H S : Type*) [CommSemiring R] [CommSemiring H]
-    [Bialgebra R H] [CommSemiring S] [Algebra R S] : ComoduleAlgebra R H (S ⊗[R] H) :=
-  baseChange S fun r ↦ (coinvariants R H H).algebraMap_mem r
-
-section Regular
-
-variable {K S : Type*} [CommSemiring K] [Bialgebra R K] [CommSemiring S] [Algebra R S]
-
-attribute [local instance] baseChangeSelf
-
-/-- The base-changed regular coaction fixes scalars from `S`. -/
-theorem coactAlgHom_comp_includeLeft :
-    (coactAlgHom R K (S ⊗[R] K)).comp (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] K) =
-      (Algebra.TensorProduct.includeLeft : S ⊗[R] K →ₐ[R] (S ⊗[R] K) ⊗[R] K).comp
-        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] K) := by
-  ext a
-  simp [coact_baseChange, Algebra.TensorProduct.one_def]
-
-/-- On the right factor the base-changed regular coaction is translation by the inclusion. -/
-theorem coactAlgHom_comp_includeRight :
-    (coactAlgHom R K (S ⊗[R] K)).comp (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K) =
-      (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K).translatedAlgHom := by
-  have hi : (TensorProduct.mk R S K 1).restrictScalars R =
-      (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K).toLinearMap :=
-    LinearMap.ext fun _ ↦ rfl
-  refine AlgHom.ext fun h ↦ ?_
-  simp only [AlgHom.translatedAlgHom_apply, AlgHom.comp_apply, coactAlgHom_apply,
-    coact_baseChange, Algebra.TensorProduct.includeRight_apply, baseChangeCoact_tmul_eq_rTensor,
-    Comodule.instSelf_coact, hi, LinearMap.rTensor_def, Algebra.TensorProduct.map_apply_eq_map,
-    AlgHom.toLinearMap_id]
-
-end Regular
 
 /-- The algebra `B'` acts on the base change `B' ⊗[B] A` by coinvariants. -/
 theorem algebraMap_mem_coinvariants_baseChange

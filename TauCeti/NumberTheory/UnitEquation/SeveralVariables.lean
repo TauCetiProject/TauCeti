@@ -80,11 +80,11 @@ private theorem exists_finset_submodule_of_sum_unit_eq_one {κ : Type*} [Fintype
     (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) id
     (fun v _ ↦ hid v.val) (fun v _ ↦ hid v.val) (fun _ ↦ univ)
     (fun _ (o : Option κ) ↦ o.elim (∑ i : κ, LinearMap.proj i) LinearMap.proj)
-    (fun _ _ ↦ hgen) (fun _ _ ↦ hgen) one_pos
+    (fun _ _ ↦ hgen) (fun _ _ ↦ hgen) 1 one_pos
   refine ⟨T, hT, fun y hy hsum ↦ hcov _ (fun h ↦ ?_) ?_⟩
   · obtain ⟨i⟩ := (inferInstance : Nonempty κ)
     exact (y i).ne_zero (congrFun h i)
-  · rw [generalProd_eq_mulHeight_rpow_of_sum_unit_eq_one S hy hsum]
+  · rw [generalProd_eq_mulHeight_rpow_of_sum_unit_eq_one S hy hsum, one_mul]
 
 /-- The nondegenerate solutions in `S`-units of `∑ i, b i * z i = 1` with at least two unknowns
 lie in finitely many proper subspaces, for any coefficients `b`. -/

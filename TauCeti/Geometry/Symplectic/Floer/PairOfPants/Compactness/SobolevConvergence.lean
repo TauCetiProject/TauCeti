@@ -216,27 +216,30 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_tendsto
 
 section FloerPairsOfPants
 
-variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
-  {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+variable {Q : Type*} {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : Q → ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
 
-/-- **Convergence of Floer pairs of pants in `W^{1,p}`.** Let `K` be equal to `H_q(t) dt` beyond
-`T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
-smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in
-the positive end chart `φ'_r` of every end are `J_r(t, x)`, tamed by `ω` for `x` in the compact set
-`B`. Suppose that the suspended Hamiltonian vector field of every end Hamiltonian `H'_r`
+/-- **Convergence of Floer pairs of pants in `W^{1,p}`.** Let `(K_c, J_c)` be data indexed by a set
+of `c`, with the same ends: every `K_c` is equal to `H_q(t) dt` beyond `T₀` on each end `q`, for
+`1`-periodic Hamiltonians `H_q`, and beyond `T₀` the structures `J_c(z, x)` read in the positive end
+chart `φ'_r` of every end are `J_r(t, x)`, tamed by `ω` for `x` in the compact set `B`. Let every
+perturbation `K_c` and every `J_c` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that the
+suspended Hamiltonian vector field of every end Hamiltonian `H'_r`
 (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
 and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
 
-Then Floer pairs of pants `w_k` in `B` with the same energy bound and the same actions at the ends
-as a Floer pair of pants `v` in `B`, converging to it in `C¹` locally uniformly on `S`, converge to
-it in `W^{1,p}` for every `1 ≤ p < ∞`; and `v` has bounded derivative in the cylindrical metric. -/
+Let `v` be a Floer pair of pants in `B` for `(K_c, J_c)`, and let `w_k` be Floer pairs of pants in
+`B` for the data at `c_k`, with the same energy bound and the same actions at the ends. If the `w_k`
+converge to `v` in `C¹` locally uniformly on `S`, then they converge to it in `W^{1,p}` for every
+`1 ≤ p < ∞`; and `v` has bounded derivative in the cylindrical metric. No relation between the data
+at `c_k` and at `c` is needed on the compact part of `S`. -/
 theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hKH : ∀ c q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K c w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
     (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
-    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hJeq : ∀ c r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (positiveEndChart r ζ) = Je r ζ.2)
     {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
       (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
@@ -244,17 +247,19 @@ theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floe
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
       (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
         (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (hKs : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x 1)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hKt : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x Complex.I)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJ : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a)
-    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V}
-    (hw : ∀ k, w k ∈ ω.floerPairsOfPants K J H B E a)
+    {E : ℝ} {a : Puncture → ℝ} {c₀ : Q} {v : ℝ × ℝ → V}
+    (hv : v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E a)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {c : ι → Q} {w : ι → ℝ × ℝ → V}
+    (hw : ∀ k, w k ∈ ω.floerPairsOfPants (K (c k)) (J (c k)) H B E a)
     (hwv : TendstoLocallyUniformlyOn w v l thricePuncturedSphereReal)
     (hdwv : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l
       thricePuncturedSphereReal) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :
@@ -264,21 +269,21 @@ theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floe
       Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (w k - v)) p
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
-    (hKt.of_le (by simp)) hJ (hw k)
+  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants ((hKs (c k)).of_le (by simp))
+    ((hKt (c k)).of_le (by simp)) (hJ (c k)) (hw k)
   -- The end Hamiltonians are smooth, as `K` is.
-  have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
+  have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH c₀ q) (hH q)
+    ((hKs c₀).of_le (hle (n := 3))) ((hKt c₀).of_le (hle (n := 3)))
   -- Along every end `v` converges to an orbit, of action `a_r`, and its derivative is bounded.
   have hends (r : Puncture) :=
-    exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
+    exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH c₀ r) (hH r)
+      hB (hJet r) (hJeq c₀ r) (hL r) (hnd r) (hKs c₀) (hKt c₀) (hJ c₀) hv
   choose y hyper hy hyB hyv hA using fun r ↦ (hends r).1
   -- The end structures are smooth and periodic, as `J` is.
   have hJe (r : Puncture) :=
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
-      (hJeq r)).contDiffOn (s := univ)
-  have hJeper (r : Puncture) := periodic_of_forall_positiveEndChart_eq r (hJeq r)
+    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2)
+      ((hJ c₀).of_le (hle (n := 2))) (hJeq c₀ r)).contDiffOn (s := univ)
+  have hJeper (r : Puncture) := periodic_of_forall_positiveEndChart_eq r (hJeq c₀ r)
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`.
   have hmem (r : Puncture) (ζ : ℝ × ℝ) (hζ : max T₀ 1 ≤ ζ.1) :
       positiveEndChart r ζ ∈ thricePuncturedSphereReal :=
@@ -295,8 +300,8 @@ theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floe
       (fun r ↦ (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)
       (fun k ↦ (hws k).of_le (hle (n := 3))) (R₁ := max T₀ 1)
       (fun r k ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ)) (fun r k ζ hζ ↦
-        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH r)
-          (hH r) (hHd r) (hJeq r) (hw k) ((le_max_left _ _).trans hζ)
+        isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants
+          (hKH (c k) r) (hH r) (hHd r) (hJeq (c k) r) (hw k) ((le_max_left _ _).trans hζ)
           (zero_lt_one.trans_le ((le_max_right _ _).trans hζ)))
       (fun r ↦ .of_forall fun k ↦
         (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants (hw k) r) hwv hdwv p hpt⟩

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
+import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
+import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 
@@ -21,6 +23,10 @@ height. The closed-half-plane bound includes Mathlib's totalized value `Gamma 0 
 A nonnegative real dilation of Gamma consequently has logarithmic-exponential growth outside
 the unit disk. This includes the half-scale Gamma function in the real archimedean factor,
 without omitting the annulus where its argument has norm between one half and one.
+
+Monotonicity of the real Gamma ratio and a bound on the modulus of complex Gamma give a
+reciprocal estimate. For real `x ≥ 1` and `Re c > 0`, the norm of `1 / Γ(x + c)` is at most
+`(Re c ‖Γ(c)‖)⁻¹ / Γ(x)`.
 
 ## References
 
@@ -62,6 +68,30 @@ theorem norm_Gamma_le_re_add_two_rpow_div {z : ℂ} (hz : 0 ≤ z.re) :
   rw [Gamma_add_one z hz0, norm_mul] at h
   apply (le_div_iff₀ (norm_pos_iff.mpr hz0)).mpr
   simpa only [add_re, one_re, add_assoc, one_add_one_eq_two, mul_comm] using h
+
+/-- The reciprocal Gamma function at `x + c` is at most a constant multiple of the one at the real
+point `x ≥ 1`: for `Re c > 0`, `‖1 / Γ(x + c)‖ ≤ (Re c ‖Γ(c)‖)⁻¹ / Γ(x)`. -/
+theorem norm_inv_Gamma_ofReal_add_le {x : ℝ} (hx : 1 ≤ x) {c : ℂ} (hc : 0 < c.re) :
+    ‖(Gamma (x + c))⁻¹‖ ≤ (c.re * ‖Gamma c‖)⁻¹ * (Real.Gamma x)⁻¹ := by
+  have hx0 : 0 < x := one_pos.trans_le hx
+  have hΓx := Real.Gamma_pos_of_pos hx0
+  have hΓc : 0 < ‖Gamma c‖ := norm_pos_iff.2 (Gamma_ne_zero_of_re_pos hc)
+  have hΓs : 0 < ‖Gamma (x + c)‖ :=
+    norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (by simpa using add_pos hx0 hc))
+  have hreal : c.re * Real.Gamma c.re * Real.Gamma x ≤ Real.Gamma (x + c.re) := by
+    apply (le_div_iff₀ hΓx).mp
+    simpa only [add_comm (1 : ℝ) c.re, Real.Gamma_add_one hc.ne', Real.Gamma_one, div_one] using
+      (Real.strictMonoOn_Gamma_add_div_Gamma hc).monotoneOn
+        (mem_Ioi.mpr one_pos) (mem_Ioi.mpr hx0) hx
+  have hmod := (div_le_div_iff₀ hΓs hΓc).mp
+    (TauCeti.Gamma_add_re_div_norm_Gamma_add_le hc hx0.le)
+  rw [norm_inv, ← mul_inv]
+  refine inv_anti₀ (by positivity) ?_
+  apply le_of_mul_le_mul_left _ (Real.Gamma_pos_of_pos hc)
+  calc
+    _ = c.re * Real.Gamma c.re * Real.Gamma x * ‖Gamma c‖ := by ring
+    _ ≤ Real.Gamma (x + c.re) * ‖Gamma c‖ := by gcongr
+    _ ≤ _ := hmod
 
 /-- Every nonnegative real dilation of Gamma has logarithmic-exponential growth on the closed
 right half-plane outside the unit disk. The constant may depend on the dilation. -/

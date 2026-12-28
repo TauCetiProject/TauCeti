@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfInjective
-public import TauCeti.FieldTheory.Galois.AlgebraDescent
+public import TauCeti.FieldTheory.Galois.Algebra.Descent
 
 /-!
 # Galois descent of comodule algebras and torsors

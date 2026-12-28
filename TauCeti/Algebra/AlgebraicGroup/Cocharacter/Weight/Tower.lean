@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
@@ -35,6 +36,8 @@ describes it.
   finitely generated, it is everything in small degrees and vanishes in large degrees.
 * `BialgHom.towerWeightFiltration_eq_span`: the filtration from a basis of `L ⊗[E] V` whose
   extension to `K` consists of weight vectors.
+* `BialgHom.hasFiltrationType_towerWeightFiltration`: the type of the filtration consists of the
+  weights of any basis of `K ⊗[E] V` which consists of weight vectors.
 * `BialgHom.towerWeightFiltration_eq_comap_of_injective`: the filtration on a subrepresentation, for
   `K` flat over `E`.
 * `BialgHom.towerWeightFiltration_corestrict`: the filtration on the restriction of a representation
@@ -148,5 +151,18 @@ theorem towerWeightFiltration_corestrict {H' : Type*} [Semiring H'] [Bialgebra E
   rw [towerWeightFiltration, towerWeightFiltration, ← weightFiltration_corestrict,
     Comodule.baseChange_corestrict, Bialgebra.TensorProduct.map_toCoalgHom,
     BialgHom.id_toCoalgHom]
+
+/-- **The type of the filtration.** If `K ⊗[E] V` has a finite basis of vectors of weights `w j` for
+`l`, then the filtration of `K ⊗[L] (L ⊗[E] V)` by the weights of `l` has type `w`. -/
+theorem hasFiltrationType_towerWeightFiltration {E L K H V ι : Type*} [CommRing E] [CommRing L]
+    [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K] [Semiring H]
+    [Bialgebra E H] (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) [AddCommGroup V] [Module E V]
+    [Comodule E H V] [Fintype ι] (e : Basis ι K (K ⊗[E] V)) {w : ι → ℤ}
+    (he : ∀ j, e j ∈ l.cocharacterWeightSpace (K ⊗[E] V) (w j)) :
+    HasFiltrationType (l.towerWeightFiltration L V) w := by
+  unfold towerWeightFiltration
+  simpa only [← e.weightFiltration_eq_span l he] using
+    (e.hasFiltrationType_span w).comap_linearEquiv
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V)
 
 end BialgHom

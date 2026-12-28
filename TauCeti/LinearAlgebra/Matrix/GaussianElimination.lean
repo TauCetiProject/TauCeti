@@ -11,6 +11,7 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Fin.Basic
 
@@ -42,6 +43,8 @@ the Schur complement form of the reduced matrix.
 
 ## Main results
 
+* `Matrix.gaussReduced_apply_nonpos`: with nonnegative pivots, elimination preserves nonpositivity
+  off the diagonal.
 * `Matrix.apply_eq_gaussReduced_add_prefixSum`: the accumulated stages, row by row.
 * `Matrix.isLU_gaussLower_gaussReduced`: if the first `n - 1` pivots are nonzero, then
   `A = gaussLower A * gaussReduced A n` is an LU factorization.
@@ -54,6 +57,9 @@ the Schur complement form of the reduced matrix.
   leading principal blocks of order `k` of the factors form an LU factorization of that of `A`.
 * `Matrix.det_leadingBlock_eq_prod_gaussPivot`: while the earlier pivots are nonzero, the leading
   principal minor of order `k` is the product of the first `k` pivots.
+* `Matrix.det_leadingBlock_succ_eq_mul_gaussPivot` and
+  `Matrix.gaussPivot_eq_det_leadingBlock_succ_div`: until and including the first zero pivot,
+  each pivot is the ratio of successive leading principal minors.
 * `Matrix.gaussPivot_ne_zero_iff`: the first `n - 1` pivots are nonzero exactly when the proper
   leading principal minors are nonzero.
 * `Matrix.gaussReduced_eq_schurComplement`: after `k` stages, with nonsingular leading blocks of
@@ -232,6 +238,37 @@ theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j
     gaussStep_apply_of_lt_of_le _ hji le_rfl, ← gaussPivot_def]
   simp [div_mul_cancel₀ _ hp]
 
+/-- Elimination with nonnegative pivots preserves nonpositivity off the diagonal. -/
+theorem gaussReduced_apply_nonpos [PartialOrder K] [IsStrictOrderedRing K]
+    [MulPosReflectLT K]
+    {A : Matrix (Fin n) (Fin n) K} (hA : ∀ i j, i ≠ j → A i j ≤ 0) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 ≤ gaussPivot A v) {i j : Fin n} (hij : i ≠ j) :
+    gaussReduced A k i j ≤ 0 := by
+  induction k generalizing i j with
+  | zero => simpa only [gaussReduced_zero] using hA i j hij
+  | succ k ih =>
+    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 ≤ gaussPivot A w := hp w (by omega)
+    rcases le_or_gt (i : ℕ) k with hi | hi
+    · rw [gaussReduced_succ_apply_of_le A hi]
+      exact ih hp' hij
+    rcases lt_or_ge (j : ℕ) k with hj | hj
+    · rw [gaussReduced_succ_apply_of_lt A hj]
+      exact ih hp' hij
+    have hk := hi.trans i.isLt
+    let v : Fin n := ⟨k, hk⟩
+    have hvi : v < i := Fin.lt_def.2 hi
+    have hvj : v ≤ j := Fin.le_def.2 hj
+    have hpv : 0 ≤ gaussReduced A k v v := by
+      simpa only [gaussPivot_def, v] using hp v (Nat.lt_succ_self k)
+    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj]
+    rcases hvj.eq_or_lt with rfl | hvj
+    · by_cases hz : gaussReduced A k v v = 0
+      · rw [hz, div_zero, zero_mul, sub_zero]
+        exact ih hp' hij
+      rw [div_mul_cancel₀ _ hz, sub_self]
+    exact sub_nonpos_of_le ((ih hp' hij).trans (mul_nonneg_of_nonpos_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (ih hp' hvi.ne') hpv) (ih hp' hvj.ne)))
+
 /-- If the pivots of the stages `j` with `j + 1 < m` are nonzero, then the rows `j < m` of the
 final matrix vanish left of the diagonal. -/
 theorem gaussReduced_apply_eq_zero_of_gaussPivot_ne_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
@@ -379,6 +416,34 @@ theorem det_leadingBlock_eq_prod_gaussPivot (A : Matrix (Fin n) (Fin n) K) (k : 
   simp only [Fin.castLE_rfl, id_eq, leadingBlock_apply]
   exact Finset.prod_congr rfl fun i _ ↦ gaussReduced_apply_self A (Fin.castLE hk i).isLt.le
 
+/-- The leading minor of order `k + 1` is the leading minor of order `k` times the pivot at
+stage `k`, provided all earlier pivots are nonzero. -/
+theorem det_leadingBlock_succ_eq_mul_gaussPivot (A : Matrix (Fin n) (Fin n) K) (k : Fin n)
+    (h : ∀ i < k, gaussPivot A i ≠ 0) :
+    (A.leadingBlock (k + 1) k.isLt).det = (A.leadingBlock k k.isLt.le).det * gaussPivot A k := by
+  have hlast : Fin.castLE k.isLt (Fin.last k.val) = k := Fin.ext (by simp)
+  rw [det_leadingBlock_eq_prod_gaussPivot A _ _ (fun i hi ↦ h i (by omega)),
+    det_leadingBlock_eq_prod_gaussPivot A _ _ (fun i hi ↦ h i (by omega))]
+  simp only [Fin.prod_univ_castSucc, Fin.castLE_castSucc, hlast]
+
+/-- If the first `k` pivots are nonzero, the leading block of order `k` is nonsingular.
+This includes the full determinant when `k = n`. -/
+theorem det_leadingBlock_ne_zero_of_gaussPivot_ne_zero (A : Matrix (Fin n) (Fin n) K)
+    (k : ℕ) (hk : k ≤ n) (h : ∀ i : Fin n, (i : ℕ) < k → gaussPivot A i ≠ 0) :
+    (A.leadingBlock k hk).det ≠ 0 := by
+  rw [det_leadingBlock_eq_prod_gaussPivot A k hk (fun i hi ↦ h i (by omega))]
+  exact Finset.prod_ne_zero_iff.2 fun i _ ↦ h _ (by simp)
+
+/-- **Pivot as a ratio of leading minors.** Only the pivots strictly before `k` need to be
+nonzero. In particular the numerator may vanish, even at the last stage. -/
+theorem gaussPivot_eq_det_leadingBlock_succ_div (A : Matrix (Fin n) (Fin n) K) (k : Fin n)
+    (h : ∀ i < k, gaussPivot A i ≠ 0) :
+    gaussPivot A k = (A.leadingBlock (k + 1) k.isLt).det / (A.leadingBlock k k.isLt.le).det := by
+  rw [det_leadingBlock_succ_eq_mul_gaussPivot A k h]
+  have hd := det_leadingBlock_ne_zero_of_gaussPivot_ne_zero A k k.isLt.le
+    fun i hi ↦ h i (Fin.lt_def.2 hi)
+  exact (mul_div_cancel_left₀ _ hd).symm
+
 /-- If the leading principal minors of the orders `j ≤ m` are nonzero, then the pivots of the
 stages `k < m` are nonzero. -/
 theorem gaussPivot_ne_zero_of_det_leadingBlock_ne_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
@@ -386,12 +451,8 @@ theorem gaussPivot_ne_zero_of_det_leadingBlock_ne_zero (A : Matrix (Fin n) (Fin 
     (hk : (k : ℕ) < m) : gaussPivot A k ≠ 0 := by
   induction k using WellFoundedLT.induction with
   | _ k ih =>
-    -- The last diagonal entry of the factorization of the leading block of order `k + 1`.
-    have hU := (isLU_leadingBlock_gaussLower_gaussReduced A (k + 1) k.isLt fun i hi ↦
-      ih i (Fin.lt_def.2 (by omega)) (by omega)).right_apply_self_ne_zero (Fin.last k)
-      (by simpa only [Fin.val_last, leadingBlock_self] using h (k + 1) k.isLt hk)
-    have hlast : Fin.castLE k.isLt (Fin.last k) = k := Fin.ext (by simp)
-    rwa [leadingBlock_apply, hlast, gaussReduced_apply_self A k.isLt.le] at hU
+    rw [gaussPivot_eq_det_leadingBlock_succ_div A k (fun i hi ↦ ih i hi (by omega))]
+    exact div_ne_zero (h _ _ hk) (h _ _ hk.le)
 
 /-- **Pivots and minors.** Elimination without pivoting meets no zero pivot in its first `n - 1`
 stages exactly when the proper leading principal minors, of orders `0, …, n - 1`, are
@@ -400,8 +461,7 @@ theorem gaussPivot_ne_zero_iff (A : Matrix (Fin n) (Fin n) K) :
     (∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) ↔
       ∀ k (hk : k < n), (A.leadingBlock k hk.le).det ≠ 0 := by
   refine ⟨fun h k hk ↦ ?_, fun h k hk ↦ ?_⟩
-  · rw [det_leadingBlock_eq_prod_gaussPivot A k hk.le fun i hi ↦ h i (by omega)]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ h _ (by simp only [Fin.val_castLE]; omega)
+  · exact det_leadingBlock_ne_zero_of_gaussPivot_ne_zero A k hk.le fun i hi ↦ h i (by omega)
   · exact gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A
       (fun j hj hjm ↦ h j (by omega)) k (m := n - 1) (by omega)
 
