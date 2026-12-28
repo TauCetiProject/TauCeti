@@ -30,7 +30,8 @@ orthogonal group of an even-dimensional space, the second to an odd-dimensional 
 * `MonoidHom.ConjugacyClass.postcomp_conjNormal_eq_self_iff`: the stabilizer of an `N`-class.
 * `MonoidHom.conjugacyClass_eq_iff_of_sup_center_eq_top`: if `N ⊔ center K = ⊤`, then
   `K`-conjugate homomorphisms to `K` are `N`-conjugate.
-* `MonoidHom.ConjugacyClass.postcomp_subtype_injective`: no class splits if `N ⊔ center K = ⊤`.
+* `MonoidHom.ConjugacyClass.postcomp_subtype_injective_of_sup_center_eq_top`: no class splits if
+  `N ⊔ center K = ⊤`.
 * `MonoidHom.ConjugacyClass.preimage_postcomp_subtype_of_index_eq_two`: for `N` of index two, the
   `N`-classes in the `K`-class of `c` are `c` and its conjugate by an element outside `N`.
 * `MonoidHom.ConjugacyClass.ncard_preimage_postcomp_subtype_eq_one_iff` and
@@ -58,7 +59,7 @@ variable {G K : Type*} [Monoid G] [Group K] {N : Subgroup K}
 
 /-- If `N` and the centre of `K` generate `K`, then two homomorphisms into `N` that are conjugate
 in `K` are already conjugate in `N`. -/
-theorem postcomp_subtype_injective (h : N ⊔ Subgroup.center K = ⊤) :
+theorem postcomp_subtype_injective_of_sup_center_eq_top (h : N ⊔ Subgroup.center K = ⊤) :
     Function.Injective (postcomp N.subtype : ConjugacyClass G N → ConjugacyClass G K) := by
   refine fun c d ↦ c.induction_on fun φ ↦ d.induction_on fun ψ hφψ ↦ ?_
   rw [postcomp_conjugacyClass, postcomp_conjugacyClass,

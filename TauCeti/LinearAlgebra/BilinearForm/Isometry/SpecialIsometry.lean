@@ -42,10 +42,10 @@ compare, in characteristic different from two.
   different from two.
 * `LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank`: in odd dimension the
   determinant-one subgroup and the centre generate the isometry group.
-* `LinearMap.BilinForm.conj_eq_inv_of_finrank_eq_two`: in dimension two, conjugation by an isometry
-  of determinant `-1` inverts an isometry of determinant one.
-* `LinearMap.BilinForm.conjNormal_eq_inv_of_finrank_eq_two`: the same for the action by conjugation
-  on the determinant-one subgroup.
+* `LinearMap.BilinForm.conj_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one`: in dimension two,
+  conjugation by an isometry of determinant `-1` inverts an isometry of determinant one.
+* `LinearMap.BilinForm.conjNormal_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one`: the same for
+  the action by conjugation on the determinant-one subgroup.
 * `LinearMap.BilinForm.IsSymm.isMulCommutative_specialIsometryWithin_of_finrank_eq_two`: the
   special orthogonal group of a plane is commutative.
 -/
@@ -62,9 +62,7 @@ variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
   {B : LinearMap.BilinForm R M}
 
 /-- In odd rank, the determinant-one subgroup and the centre generate the isometry group of a
-left-separating form. If the module has a finite basis, this is because `-1` is central of
-determinant `-1`. Otherwise every determinant is `1` by convention, and the determinant-one subgroup
-is already the whole group. -/
+left-separating form. -/
 theorem _root_.LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank
     (hB : B.SeparatingLeft) (hodd : Odd (finrank R M)) :
     B.specialIsometryWithin ⊔ Subgroup.center B.isometryGroup = ⊤ := by
@@ -76,6 +74,7 @@ theorem _root_.LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_
   · -- Without a finite basis the determinant is `1` by convention.
     exact Subgroup.mem_sup_left (mem_specialIsometryWithin_iff.mpr
       (Units.ext (by simp [LinearMap.coe_det, H])))
+  -- With a finite basis, `-1` is central of determinant `-1`.
   obtain ⟨t, ⟨b⟩⟩ := H
   have := Module.Free.of_basis b
   rcases hB.isometryDet_eq_one_or_eq_neg_one g with hg | hg
@@ -137,8 +136,9 @@ theorem IsSymm.index_specialIsometryWithin [Nontrivial V] (h2 : (2 : K) ≠ 0) (
 omit [FiniteDimensional K V] in
 /-- In dimension two, an isometry of determinant `-1` of a nondegenerate form is an involution, in
 characteristic different from two. -/
-theorem mul_self_eq_one_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
-    (hV : finrank K V = 2) {r : B.isometryGroup} (hr : B.isometryDet r = -1) : r * r = 1 := by
+theorem mul_self_eq_one_of_finrank_eq_two_of_isometryDet_eq_neg_one (h2 : (2 : K) ≠ 0)
+    (hnd : B.Nondegenerate) (hV : finrank K V = 2) {r : B.isometryGroup}
+    (hr : B.isometryDet r = -1) : r * r = 1 := by
   have : FiniteDimensional K V := .of_finrank_pos (by omega)
   let f : End K V := (r : V ≃ₗ[K] V)
   let f' : End K V := ((r⁻¹ : B.isometryGroup) : V ≃ₗ[K] V)
@@ -154,28 +154,30 @@ theorem mul_self_eq_one_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegen
     exact (mul_eq_zero_iff_left h2).mp (by linear_combination -this)
   have hff : f * f = 1 := by
     simpa [ht, hdet] using trace_smul_one_sub_mul_self_of_finrank_eq_two hV f
-  exact Subtype.ext (LinearEquiv.ext fun x ↦ LinearMap.congr_fun hff x)
+  exact Subtype.ext (LinearEquiv.ext fun x ↦ by simpa [f] using LinearMap.congr_fun hff x)
 
 omit [FiniteDimensional K V] in
 /-- In dimension two, conjugation by an isometry of determinant `-1` inverts every isometry of
 determinant one of a nondegenerate form, in characteristic different from two. -/
-theorem conj_eq_inv_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
-    (hV : finrank K V = 2) {r g : B.isometryGroup} (hr : B.isometryDet r = -1)
-    (hg : g ∈ B.specialIsometryWithin) : r * g * r⁻¹ = g⁻¹ := by
-  have hrg := mul_self_eq_one_of_finrank_eq_two h2 hnd hV (r := r * g) (by
-    rw [map_mul, hr, isometryDet_apply, mem_specialIsometryWithin_iff.mp hg, mul_one])
-  rw [inv_eq_of_mul_eq_one_left (mul_self_eq_one_of_finrank_eq_two h2 hnd hV hr)]
+theorem conj_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one (h2 : (2 : K) ≠ 0)
+    (hnd : B.Nondegenerate) (hV : finrank K V = 2) {r g : B.isometryGroup}
+    (hr : B.isometryDet r = -1) (hg : g ∈ B.specialIsometryWithin) : r * g * r⁻¹ = g⁻¹ := by
+  have hrg := mul_self_eq_one_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV
+    (r := r * g) (by
+      rw [map_mul, hr, isometryDet_apply, mem_specialIsometryWithin_iff.mp hg, mul_one])
+  rw [inv_eq_of_mul_eq_one_left
+    (mul_self_eq_one_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV hr)]
   exact eq_inv_of_mul_eq_one_left (by rw [← hrg, mul_assoc])
 
 omit [FiniteDimensional K V] in
 /-- In dimension two, conjugation by an isometry of determinant `-1` acts on the determinant-one
 subgroup by inversion, in characteristic different from two. -/
-theorem conjNormal_eq_inv_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
-    (hV : finrank K V = 2) {r : B.isometryGroup} (hr : B.isometryDet r = -1)
-    (n : B.specialIsometryWithin) : MulAut.conjNormal r n = n⁻¹ :=
+theorem conjNormal_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one (h2 : (2 : K) ≠ 0)
+    (hnd : B.Nondegenerate) (hV : finrank K V = 2) {r : B.isometryGroup}
+    (hr : B.isometryDet r = -1) (n : B.specialIsometryWithin) : MulAut.conjNormal r n = n⁻¹ :=
   Subtype.ext <| by
-    rw [MulAut.conjNormal_apply, conj_eq_inv_of_finrank_eq_two h2 hnd hV hr n.property,
-      Subgroup.coe_inv]
+    rw [MulAut.conjNormal_apply, Subgroup.coe_inv,
+      conj_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV hr n.property]
 
 omit [FiniteDimensional K V] in
 /-- The determinant-one isometries of a nondegenerate symmetric form in dimension two commute, in
@@ -187,7 +189,7 @@ theorem IsSymm.isMulCommutative_specialIsometryWithin_of_finrank_eq_two (h2 : (2
   have : Nontrivial V := nontrivial_of_finrank_pos (R := K) (by omega)
   obtain ⟨r, hr⟩ := hB.exists_isometryDet_eq_neg_one
   exact Subgroup.isMulCommutative_of_conj_eq_inv fun g hg ↦
-    conj_eq_inv_of_finrank_eq_two h2 hnd hV hr hg
+    conj_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV hr hg
 
 end Field
 

@@ -49,8 +49,9 @@ orthogonal group unless `φ ^ 2 = 1`.
   nonempty fibres for the special orthogonal group have one or two elements. If `V ≠ 0`, the fibre
   of the class of `φ` has one element precisely when an isometry of determinant `-1` centralizes
   the image of `φ`.
-* `LinearMap.BilinForm.IsSymm.postcomp_subtype_eq_iff_of_finrank_eq_two` and
-  `LinearMap.BilinForm.IsSymm.ncard_preimage_postcomp_subtype_eq_one_iff_of_finrank_eq_two`:
+* In the namespace `LinearMap.BilinForm.IsSymm`,
+  `postcomp_subtype_specialIsometryWithin_eq_iff_of_finrank_eq_two` and
+  `ncard_preimage_postcomp_subtype_specialIsometryWithin_eq_one_iff_of_finrank_eq_two`:
   the case of a plane.
 -/
 
@@ -206,7 +207,7 @@ theorem IsSymm.postcomp_specialIsometryWithin_injective_of_odd_finrank (h2 : (2 
   have : FiniteDimensional K V := .of_finrank_pos hodd.pos
   intro c d h
   rw [ConjugacyClass.postcomp_comp, ConjugacyClass.postcomp_comp] at h
-  exact ConjugacyClass.postcomp_subtype_injective
+  exact ConjugacyClass.postcomp_subtype_injective_of_sup_center_eq_top
     (hnd.1.specialIsometryWithin_sup_center_of_odd_finrank hodd)
     (hB.postcomp_subtype_isometryGroup_injective h2 hnd h)
 
@@ -262,8 +263,9 @@ theorem IsSymm.ncard_preimage_postcomp_specialIsometryWithin_eq_one_iff [Nontriv
 omit [IsAlgClosed K] [FiniteDimensional K V] in
 /-- **The special orthogonal group of a plane.** Two homomorphisms `φ` and `ψ` to it become
 conjugate in the orthogonal group if and only if `ψ = φ` or `ψ = φ⁻¹`. -/
-theorem IsSymm.postcomp_subtype_eq_iff_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hB : B.IsSymm)
-    (hnd : B.Nondegenerate) (hV : finrank K V = 2) {φ ψ : L →* B.specialIsometryWithin} :
+theorem IsSymm.postcomp_subtype_specialIsometryWithin_eq_iff_of_finrank_eq_two (h2 : (2 : K) ≠ 0)
+    (hB : B.IsSymm) (hnd : B.Nondegenerate) (hV : finrank K V = 2)
+    {φ ψ : L →* B.specialIsometryWithin} :
     ConjugacyClass.postcomp B.specialIsometryWithin.subtype ψ.conjugacyClass =
         ConjugacyClass.postcomp B.specialIsometryWithin.subtype φ.conjugacyClass ↔
       ψ = φ ∨ ∀ g, ψ g = (φ g)⁻¹ := by
@@ -277,13 +279,14 @@ theorem IsSymm.postcomp_subtype_eq_iff_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (h
   simpa only [Set.mem_preimage, Set.mem_insert_iff, Set.mem_singleton_iff,
     ConjugacyClass.postcomp_conjugacyClass, conjugacyClass_inj,
     MonoidHom.ext_iff (f := ψ) (g := MonoidHom.comp _ _), MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass, conjNormal_eq_inv_of_finrank_eq_two h2 hnd hV hr] using h
+    MonoidHom.coe_ofClass,
+    conjNormal_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV hr] using h
 
 omit [IsAlgClosed K] [FiniteDimensional K V] in
 /-- For the special orthogonal group of a plane, the class of `φ` under the orthogonal group is
 a single class under the special orthogonal group, so that `φ` and `φ⁻¹` are conjugate, if and only
 if `φ ^ 2 = 1`. -/
-theorem IsSymm.ncard_preimage_postcomp_subtype_eq_one_iff_of_finrank_eq_two
+theorem IsSymm.ncard_preimage_postcomp_subtype_specialIsometryWithin_eq_one_iff_of_finrank_eq_two
     (h2 : (2 : K) ≠ 0) (hB : B.IsSymm) (hnd : B.Nondegenerate) (hV : finrank K V = 2)
     {φ : L →* B.specialIsometryWithin} :
     (ConjugacyClass.postcomp B.specialIsometryWithin.subtype ⁻¹'
@@ -299,7 +302,8 @@ theorem IsSymm.ncard_preimage_postcomp_subtype_eq_one_iff_of_finrank_eq_two
       ((notMem_specialIsometryWithin_iff h2 hnd.1).mpr hr),
     ConjugacyClass.postcomp_conjugacyClass, conjugacyClass_inj, MonoidHom.ext_iff]
   refine forall_congr' fun g ↦ ?_
-  rw [sq, ← inv_eq_iff_mul_eq_one, ← conjNormal_eq_inv_of_finrank_eq_two h2 hnd hV hr (φ g)]
+  rw [sq, ← inv_eq_iff_mul_eq_one,
+    ← conjNormal_eq_inv_of_finrank_eq_two_of_isometryDet_eq_neg_one h2 hnd hV hr (φ g)]
   simp
 
 end Special

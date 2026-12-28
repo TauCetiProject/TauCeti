@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.SemidirectProduct.ConjNormal
+public import TauCeti.GroupTheory.SemidirectProduct.Lift
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Determinant
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 
@@ -37,6 +37,11 @@ archimedean one. A parameter satisfies further conditions, such as continuity an
 These do not change under conjugation, so the statements on conjugacy for all homomorphisms apply to
 the homomorphisms that satisfy them.
 
+The definition of the standard embedding and the description of its image hold for every bilinear
+form on a module over a commutative ring. For the statements on conjugacy, `V` is a
+finite-dimensional vector space over an algebraically closed field of characteristic different from
+two, and `B` is nondegenerate with `B y x = ε * B x y` for a scalar `ε`.
+
 ## Main definitions
 
 * `MonoidHom.standardEmbedding`: the homomorphism `(g, w) ↦ g * s w` from the semidirect product to
@@ -46,11 +51,13 @@ the homomorphisms that satisfy them.
 
 * `MonoidHom.exists_standardEmbedding_comp_eq_iff`: the image of the standard embedding on
   parameters with a given projection to `W`.
-* `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`: composites with the standard embedding
-  are conjugate in the general linear group if and only if they are conjugate by an isometry.
-* `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff_exists_conj_inl`: if the determinant-one
-  isometries and the centre generate the isometry group, then parameters with the same projection to
-  `W` are determined by these composites up to conjugation by an isometry of determinant one.
+* `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`: for `B` as in the last paragraph,
+  composites with the standard embedding are conjugate in the general linear group if and only if
+  they are conjugate by an isometry.
+* `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff_exists_conj_inl`: if moreover the
+  determinant-one isometries and the centre generate the isometry group, then parameters with the
+  same projection to `W` are determined by these composites up to conjugation by an isometry of
+  determinant one.
 
 ## References
 
@@ -132,14 +139,15 @@ theorem exists_standardEmbedding_comp_eq_iff {p : L →* W} {ρ : L →* (M ≃�
     have := mem_specialIsometryWithin_iff.mp (φ g).left.property
     simp [standardEmbedding_apply, this]
   · intro h
-    obtain ⟨φ, hφ, hφ'⟩ := (Subgroup.exists_conjNormalLift_comp_eq_iff
-      (N := B.specialIsometryWithin) (s := s) (p := p)
+    obtain ⟨φ, hφ, hφ'⟩ := (SemidirectProduct.exists_lift_comp_eq_iff
+      B.specialIsometryWithin.subtype_injective (α := MulAut.conjNormal.comp s) (f₂ := s)
+      (h := fun w ↦ by ext; simp) (p := p)
       (ρ := ρ.codRestrict B.isometryGroup fun g ↦ (h g).1)).mpr fun g ↦ by
-        rw [mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul, map_inv,
-          mul_inv_eq_one, isometryDet_apply]
+        rw [Subgroup.range_subtype, mem_specialIsometryWithin_iff, ← isometryDet_apply, map_mul,
+          map_inv, mul_inv_eq_one, isometryDet_apply]
         exact (h g).2
     refine ⟨φ, hφ, ?_⟩
-    rw [standardEmbedding_def, comp_assoc, hφ']
+    rw [standardEmbedding_def, comp_assoc, Subgroup.conjNormalLift_def, hφ']
     ext
     simp
 
@@ -154,9 +162,11 @@ variable {K V L W : Type*} [Field K] [IsAlgClosed K] [AddCommGroup V] [Module K 
   {ε : K} {s : W →* B.isometryGroup}
 variable {φ ψ : L →* B.specialIsometryWithin ⋊[MulAut.conjNormal.comp s] W}
 
-/-- **Conjugacy of composites with the standard embedding.** The composites of `φ` and `ψ` with the
-standard embedding are conjugate in the general linear group if and only if their composites with
-`(g, w) ↦ g * s w`, as homomorphisms to the isometry group of `B`, are conjugate by an isometry. -/
+/-- **Conjugacy of composites with the standard embedding.** Let `B` be a nondegenerate form with
+`B y x = ε * B x y` on a finite-dimensional space over an algebraically closed field of
+characteristic different from two. The composites of `φ` and `ψ` with the standard embedding are
+conjugate in the general linear group if and only if their composites with `(g, w) ↦ g * s w`, as
+homomorphisms to the isometry group of `B`, are conjugate by an isometry. -/
 theorem conjugacyClass_standardEmbedding_comp_eq_iff (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
     (hBε : ∀ x y, B y x = ε * B x y) :
     ((standardEmbedding s).comp φ).conjugacyClass = ((standardEmbedding s).comp ψ).conjugacyClass ↔
@@ -167,8 +177,10 @@ theorem conjugacyClass_standardEmbedding_comp_eq_iff (h2 : (2 : K) ≠ 0) (hnd :
     ← ConjugacyClass.postcomp_conjugacyClass B.isometryGroup.subtype]
   exact (postcomp_subtype_isometryGroup_injective h2 hnd hBε).eq_iff
 
-/-- **Injectivity up to conjugation by the dual group.** Suppose that the determinant-one isometries
-and the centre generate the isometry group of `B`. This holds if `B` is alternating
+/-- **Injectivity up to conjugation by the dual group.** Let `B` be a nondegenerate form with
+`B y x = ε * B x y` on a finite-dimensional space over an algebraically closed field of
+characteristic different from two. Suppose that the determinant-one isometries and the centre
+generate the isometry group of `B`. This holds if `B` is alternating
 (`LinearMap.BilinForm.IsAlt.specialIsometryWithin_eq_top`) or if the dimension is odd
 (`LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank`). Let `φ` and `ψ`
 have the same projection to `W`. Their composites with the standard embedding are conjugate in the
@@ -180,8 +192,9 @@ theorem conjugacyClass_standardEmbedding_comp_eq_iff_exists_conj_inl (h2 : (2 : 
     ((standardEmbedding s).comp φ).conjugacyClass = ((standardEmbedding s).comp ψ).conjugacyClass ↔
       ∃ n, φ = (MulAut.conj (SemidirectProduct.inl n)).toMonoidHom.comp ψ := by
   rw [conjugacyClass_standardEmbedding_comp_eq_iff h2 hnd hBε,
-    conjugacyClass_eq_iff_of_sup_center_eq_top hsup]
-  exact exists_congr fun n ↦ (Subgroup.eq_conj_inl_comp_iff hp n).symm
+    conjugacyClass_eq_iff_of_sup_center_eq_top hsup, Subgroup.conjNormalLift_def]
+  exact exists_congr fun n ↦ (SemidirectProduct.eq_conj_inl_comp_iff
+    B.specialIsometryWithin.subtype_injective hp n).symm
 
 end QuasiSplit
 
