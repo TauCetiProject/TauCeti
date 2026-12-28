@@ -187,10 +187,10 @@ lemma pullHom_descentIso {T : C}
     exact hX.homEquiv_comp f _
   refine aux (hX.objAppIso h x) ((Cat.Hom.toNatIso (H.mapComp' _ _ _ ls)).app _)
     ((Cat.Hom.toNatIso (H.mapComp' _ _ _ lt)).app _) (hX.objAppIso h y) ?_
-  refine (congrArg (· ≫ _)
-    (hX.objAppIso_hom_comp_mapComp' h (sourceHom hX hR) f x ls qs)).trans ?_
-  refine Eq.trans ?_
-    (congrArg (_ ≫ ·) (hX.objAppIso_hom_comp_mapComp' h (targetHom hX hR) f y lt qt)).symm
+  -- `erw`: the components of the natural isomorphisms agree with those in the two rewriting lemmas
+  -- only up to unfolding.
+  erw [hX.objAppIso_hom_comp_mapComp' h (sourceHom hX hR) f x ls qs,
+    hX.objAppIso_hom_comp_mapComp' h (targetHom hX hR) f y lt qt]
   rw [Category.assoc, Category.assoc, ← Functor.map_comp, descentIso_hom, Iso.hom_inv_id_assoc,
     Functor.map_comp, ← reassoc_of% (arrowApp_map β.hom f.op.toLoc (hR.homEquiv (𝟙 V))
       (homEquiv_sourceHom hX hR).symm (homEquiv_targetHom hX hR).symm),

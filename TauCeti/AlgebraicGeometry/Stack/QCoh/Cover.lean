@@ -155,16 +155,19 @@ the value of `F` at the isomorphism `coverObjIso x`. -/
 lemma coverDescentEquivCompForgetIso_hom_app (F : QCoh X) :
     (coverDescentEquivCompForgetIso x hV).hom.app F =
       eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV) F) ≫
-        (F.value U).map (coverObjIso x).hom := by
-  simp [coverDescentEquivCompForgetIso, eqToHom_app]
+        (F.value U).map (coverObjIso x).hom :=
+  -- The functor in the middle of `coverDescentEquivCompForgetIso` agrees with the one in the
+  -- statement only up to unfolding, so `simp` cannot take the composite apart.
+  congrArg (· ≫ _) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV) F)
 
 /-- Up to the identification of objects, the component of the inverse of
 `coverDescentEquivCompForgetIso` at `F` is the value of `F` at the inverse of `coverObjIso x`. -/
 lemma coverDescentEquivCompForgetIso_inv_app (F : QCoh X) :
     (coverDescentEquivCompForgetIso x hV).inv.app F =
       (F.value U).map (coverObjIso x).inv ≫
-        eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV).symm F) := by
-  simp [coverDescentEquivCompForgetIso, eqToHom_app]
+        eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV).symm F) :=
+  -- As for `coverDescentEquivCompForgetIso_hom_app`, `simp` cannot take the composite apart.
+  congrArg (_ ≫ ·) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV).symm F)
 
 end Scheme
 

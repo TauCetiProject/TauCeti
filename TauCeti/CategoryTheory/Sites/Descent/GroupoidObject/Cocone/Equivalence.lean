@@ -251,12 +251,15 @@ lemma ofObjectsCompToStrongTransIso_inv_as_app_toNatTrans_app
 /-- The cocone of the strong transformation of a cocone `c` is isomorphic to `c`. -/
 def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
   isoMk c.ofObjectsCompToStrongTransIso fun r ↦ by
-    -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of the arrow `r` under
-    -- `c.toStrongTrans`, which is the cell of `c` at `r`.
-    have h : cellApp (Cocone.whiskerArrowIso c.toStrongTrans).hom r = cellApp c.iso.hom r := by
-      rw [cellApp_whiskerArrowIso_hom]
-      refine (c.toStrongTrans_app_toFunctor_map _).trans ?_
-      rw [map_def, arrowApp_congr _ (arrowObjIso_hom_arr r), arrowApp_rfl]
+    -- The value of `c.map` at the arrow `r` is the cell of `c` at `r`. The arrow of
+    -- `arrowObjIso r` is `r` only up to unfolding `G.Fiber`, so `rw` does not apply.
+    have hr : c.map (arrowObjIso r).hom = cellApp c.iso.hom r :=
+      (c.map_def _).trans <|
+        (arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans (arrowApp_rfl _ r)
+    -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of this arrow under
+    -- `c.toStrongTrans`, which is given by `c.map`.
+    have h : cellApp (Cocone.whiskerArrowIso c.toStrongTrans).hom r = cellApp c.iso.hom r :=
+      (cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans hr)
     simp only [ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app]
     -- The objects of the two identities are values of `c.hom`, which are those of
     -- `c.toStrongTrans` only by definition, so `rw` does not find the composites.
