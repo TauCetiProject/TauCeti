@@ -71,25 +71,27 @@ theorem lieTreeEval_of (v : X → L) (x : X) : lieTreeEval v (.of x) = v x :=
 /-- A product of trees evaluates to the bracket of the evaluations. -/
 @[simp]
 theorem lieTreeEval_mul (v : X → L) (a b : FreeMagma X) :
-    lieTreeEval v (a * b) = ⁅lieTreeEval v a, lieTreeEval v b⁆ :=
-  map_mul (FreeMagma.lift (β := CommutatorRing L) v) a b
+    lieTreeEval v (a * b) = ⁅lieTreeEval v a, lieTreeEval v b⁆ := by
+  -- `CommutatorRing L` is `L` with the bracket as multiplication, by construction.
+  have hmul (x y : CommutatorRing L) : x * y = ⁅x, y⁆ := rfl
+  exact (map_mul (FreeMagma.lift (β := CommutatorRing L) v) a b).trans (hmul _ _)
 
 /-- Relabelling the leaves of a tree along `f` precomposes the family with `f`. -/
 @[simp]
 theorem lieTreeEval_map (v : Y → L) (f : X → Y) (t : FreeMagma X) :
-    lieTreeEval v (FreeMagma.map f t) = lieTreeEval (v ∘ f) t :=
-  DFunLike.congr_fun (FreeMagma.hom_ext
-    (f := (FreeMagma.lift (β := CommutatorRing L) v).comp (FreeMagma.map f))
-    (g := FreeMagma.lift (v ∘ f)) rfl) t
+    lieTreeEval v (FreeMagma.map f t) = lieTreeEval (v ∘ f) t := by
+  induction t with
+  | ih1 x => simp
+  | ih2 a b iha ihb => simp [iha, ihb]
 
 /-- **Lie trees are natural.** A Lie homomorphism carries the evaluation of a tree at `v` to its
 evaluation at `φ ∘ v`. -/
 theorem _root_.LieHom.map_lieTreeEval {R L' : Type*} [CommRing R] [LieAlgebra R L] [LieRing L']
     [LieAlgebra R L'] (φ : L →ₗ⁅R⁆ L') (v : X → L) (t : FreeMagma X) :
-    φ (lieTreeEval v t) = lieTreeEval (φ ∘ v) t :=
-  DFunLike.congr_fun (FreeMagma.hom_ext
-    (f := (φ.toNonUnitalAlgHom : CommutatorRing L →ₙ* CommutatorRing L').comp (FreeMagma.lift v))
-    (g := FreeMagma.lift (φ ∘ v)) rfl) t
+    φ (lieTreeEval v t) = lieTreeEval (φ ∘ v) t := by
+  induction t with
+  | ih1 x => simp
+  | ih2 a b iha ihb => simp [iha, ihb]
 
 /-- **Right combs evaluate to right-normed brackets.** -/
 theorem lieTreeEval_foldr (v : X → L) (x : X) (l : List X) :
@@ -168,8 +170,11 @@ theorem exists_lieTreeMultilinearMap_eq_lieTreeEval (t : FreeMagma X) (r : Fin t
       ∀ v : Y → L, lieTreeMultilinearMap R L t (fun i => v (r i)) = lieTreeEval v t' := by
   induction t with
   | ih1 x =>
-    exact ⟨.of (r (0 : Fin 1)), by rw [FreeMagma.leaves_of]; rfl, fun v => by
-      rw [lieTreeMultilinearMap_of, lieTreeEval_of]⟩
+    -- `(FreeMagma.of x).length` is `1` by definition, so `r` is a function on `Fin 1`.
+    have hleaf (f : Fin 1 → Y) : [f 0] = List.ofFn f := by simp
+    refine ⟨.of (r (0 : Fin 1)), ?_, fun v => ?_⟩
+    · exact (FreeMagma.leaves_of _).trans (hleaf r)
+    · rw [lieTreeMultilinearMap_of, lieTreeEval_of]
   | ih2 a b iha ihb =>
     obtain ⟨a', ha, hva⟩ := iha fun i => r (Fin.castAdd b.length i)
     obtain ⟨b', hb, hvb⟩ := ihb fun i => r (Fin.natAdd a.length i)

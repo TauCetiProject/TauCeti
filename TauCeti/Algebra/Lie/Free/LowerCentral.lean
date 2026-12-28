@@ -37,7 +37,7 @@ Adapted from `Mei/Algebra/Lie/Free/LowerCentral.lean` in
 
 ## References
 
-* `TauCeti.lie_lowerCentralSeries_le`: bracket estimate for lower central terms.
+* `TauCeti.LieFiltration.lieTreeEval_mem_layer`: weight estimate for Lie trees in a filtration.
 -/
 
 public section
