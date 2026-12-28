@@ -31,7 +31,8 @@ process, is not such a space, but its subsets with nonempty interior have dimens
   of nonzero Hausdorff measure.
 * `TauCeti.dimH_image_le_of_locally_holder_on_of_lt`: if `f` is locally Hölder on `s` of every
   exponent `γ` with `0 < γ < r`, then `dimH (f '' s) ≤ dimH s / r`.
-* `NNReal.dimH_of_nonempty_interior`: a subset of `ℝ≥0` with nonempty interior has dimension `1`.
+* `Set.Nonempty.dimH_eq_one_of_interior`: a subset of `ℝ≥0` with nonempty interior has dimension
+  `1`.
 -/
 
 public section
@@ -71,7 +72,7 @@ theorem dimH_image_le_of_locally_holder_on_of_lt [SecondCountableTopology X] {r 
 end TauCeti
 
 /-- A set of nonnegative real numbers with nonempty interior has Hausdorff dimension `1`. -/
-theorem NNReal.dimH_of_nonempty_interior {s : Set ℝ≥0} (h : (interior s).Nonempty) :
+theorem Set.Nonempty.dimH_eq_one_of_interior {s : Set ℝ≥0} (h : (interior s).Nonempty) :
     dimH s = 1 := by
   obtain ⟨x, hx⟩ := h
   obtain ⟨u, hxu, hu⟩ := mem_nhdsGE_iff_exists_Icc_subset.1

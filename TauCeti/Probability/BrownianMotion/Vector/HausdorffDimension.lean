@@ -44,7 +44,8 @@ path of a jointly measurable version of `W` has expected `2α`-energy equal to t
 finite `2α`-energy, and the energy criterion bounds the dimension of `W(A)` below by `2α` whenever
 `A` has nonzero `α`-capacity. A σ-compact (for instance closed) set of times has nonzero
 `α`-capacity for every `α < dimH A` (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported
-from `ℝ` by `Isometry.capacity_image`), and countably many rational `α` close the gap.
+from `ℝ` by `Isometry.capacity_image`), and letting `α` increase to `min (dimH A) (d / 2)` gives the
+bound.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
 mapped to a point.
@@ -186,33 +187,30 @@ surely the image of `A` under the path of a Brownian motion in `E` has Hausdorff
 theorem IsBrownian.ae_dimH_image_eq_min (hW : IsBrownian W P) {A : Set ℝ≥0}
     (hA : IsSigmaCompact A) :
     ∀ᵐ ω ∂P, dimH ((W · ω) '' A) = min (2 * dimH A) (Module.finrank ℝ E) := by
-  have h : ∀ᵐ ω ∂P, ∀ q : ℚ, ENNReal.ofReal q < min (2 * dimH A) (Module.finrank ℝ E) →
-      ENNReal.ofReal q ≤ dimH ((W · ω) '' A) := by
-    refine ae_all_iff.2 fun q ↦ ?_
-    by_cases hq : ENNReal.ofReal q < min (2 * dimH A) (Module.finrank ℝ E)
-    swap
-    · exact Filter.Eventually.of_forall fun _ h ↦ absurd h hq
+  have h : ∀ᵐ ω ∂P, min (2 * dimH A) (Module.finrank ℝ E) ≤ dimH ((W · ω) '' A) := by
+    rw [eventually_const_le_iff_forall_lt_eventually_const_lt]
+    intro c hc
+    obtain ⟨q, -, hcq, hq⟩ := ENNReal.lt_iff_exists_real_btwn.1 hc
     obtain ⟨hqA, hqE⟩ := lt_min_iff.1 hq
-    have hα : ENNReal.ofReal ((q : ℝ) / 2) < dimH A := by
+    have hα : ENNReal.ofReal (q / 2) < dimH A := by
       rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat,
         ENNReal.div_lt_iff (by simp) (by simp), mul_comm]
       exact hqA
     -- the σ-compact set `A` has positive `q / 2`-capacity, computed in `ℝ`
-    have hcap : capacity ((q : ℝ) / 2) A ≠ 0 := by
+    have hcap : capacity (q / 2) A ≠ 0 := by
       rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
       exact (hA.image NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
         (by rwa [NNReal.isometry_coe.dimH_image])
-    have hαE : 2 * ((q : ℝ) / 2) < Module.finrank ℝ E := by
+    have hαE : 2 * (q / 2) < Module.finrank ℝ E := by
       rw [← ENNReal.ofReal_natCast] at hqE
       rw [mul_div_cancel₀ _ two_ne_zero]
       exact (ENNReal.ofReal_lt_ofReal_iff'.1 hqE).1
-    filter_upwards [hW.ae_le_dimH_image_of_capacity_ne_zero hαE hcap] with ω hω _
-    rwa [mul_div_cancel₀ _ two_ne_zero] at hω
+    filter_upwards [hW.ae_le_dimH_image_of_capacity_ne_zero hαE hcap] with ω hω
+    rw [mul_div_cancel₀ _ two_ne_zero] at hω
+    exact hcq.trans_le hω
   filter_upwards [hW.ae_forall_dimH_image_le, h] with ω hle hω
-  refine le_antisymm (le_min (hle A) ?_) (le_of_forall_lt fun c hc ↦ ?_)
-  · exact Real.dimH_univ_eq_finrank E ▸ dimH_mono (subset_univ _)
-  · obtain ⟨q, -, hcq, hqA⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hc
-    exact hcq.trans_le (hω q hqA)
+  refine le_antisymm (le_min (hle A) ?_) hω
+  exact Real.dimH_univ_eq_finrank E ▸ dimH_mono (subset_univ _)
 
 /-- **McKean's dimension doubling theorem.** If `A ⊆ ℝ≥0` is σ-compact (for instance closed) and
 `2 dimH A` is at most the dimension of `E`, then almost surely the image of `A` under the path of
@@ -236,10 +234,10 @@ theorem IsBrownian.ae_forall_dimH_image_eq_min (hW : IsBrownian W P) :
     obtain ⟨x, hx⟩ := nonempty_of_mem_countableBasis hU
     obtain ⟨K, hK, hxK, hKU⟩ := exists_compact_subset (isOpen_of_mem_countableBasis hU) hx
     filter_upwards [hW.ae_dimH_image_eq_min hK.isSigmaCompact] with ω hω
-    rw [NNReal.dimH_of_nonempty_interior ⟨x, hxK⟩, mul_one] at hω
+    rw [Set.Nonempty.dimH_eq_one_of_interior ⟨x, hxK⟩, mul_one] at hω
     exact hω ▸ dimH_mono (image_mono hKU)
   filter_upwards [hW.ae_dimH_image_eq_min isSigmaCompact_univ, h] with ω huniv hω I ⟨x, hx⟩
-  rw [NNReal.dimH_of_nonempty_interior (by simp), mul_one] at huniv
+  rw [Set.Nonempty.dimH_eq_one_of_interior (by simp), mul_one] at huniv
   refine le_antisymm (huniv ▸ dimH_mono (image_mono (subset_univ I))) ?_
   obtain ⟨U, hU, -, hUI⟩ :=
     (isBasis_countableBasis ℝ≥0).exists_subset_of_mem_open hx isOpen_interior
