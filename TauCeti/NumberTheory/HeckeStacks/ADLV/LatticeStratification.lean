@@ -312,7 +312,7 @@ theorem hasHodgeType_iff_hasRelativePosition
   rw [← hp, ← mulVecSemilinear_superbasicElement,
     hasHodgeType_coefficientLattice_iff (WittVector.awayAddVal_awayNatCastMap _)
       (WittVector.surjective_awayNatCastMap_frobenius_pow r),
-    GeneralLinearGroup.range_map_algebraMap_integer WittVector.integers_awayAddVal]
+    WittVector.integers_awayAddVal.range_map_algebraMap_integer]
 
 /-- **Labels in degree zero.** A lattice has label `E` in degree `0` exactly when, as a lattice `N`
 over the integer subring of `W(K)[1/p]`, it has Hodge type `μ` for `bσ`, set of leading indices

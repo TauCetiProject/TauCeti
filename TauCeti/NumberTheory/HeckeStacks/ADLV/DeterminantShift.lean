@@ -251,7 +251,7 @@ theorem existsUnique_extendedSemiModule_superbasicPhi
     ∃! E : ExtendedSemiModule m h μ, E.φ = fun a ↦
       (g • standard R K (Fin h)).toSubmodule.superbasicPhi v σ ϖ m (a + d) := by
   let O := (AddValuation.toValuation v).integer
-  rw [← GeneralLinearGroup.range_map_algebraMap_integer hR] at hg
+  rw [← hR.range_map_algebraMap_integer] at hg
   have hcarrier : ((g • standard R K (Fin h)).toSubmodule : Set (Fin h → K)) =
       (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) :=
     (coe_toSubmodule _).trans

@@ -243,14 +243,13 @@ instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k)
   refine (IsLocalization.iff_of_le_of_exists_dvd _ _
     (powers_le_nonZeroDivisors_of_noZeroDivisors (WittVector.p_ne_zero p k)) fun x hx ↦ ?_).mpr
       inferInstance
-  -- Write `x = V^n u` with `u` a unit. Then `x` divides `V^n u * V^n u⁻¹ = V^(2n) 1 = p ^ (2n)`.
+  -- Write `x = V^n u` with `u` a unit. The first `n` coordinates of `x` are `0`, and the next one
+  -- is a unit.
   obtain ⟨n, u, hu, rfl⟩ := verschiebung_nonzero (nonZeroDivisors.ne_zero hx)
-  obtain ⟨v, hv⟩ := (isUnit_of_coeff_zero_ne_zero u hu).exists_right_inv
-  have h : verschiebung^[n + n] (1 : WittVector p k) = p ^ (n + n) := by
-    simpa [Function.comp_def, verschiebung_frobenius, mul_right_iterate, iterate_map_one] using
-      (congrFun (verschiebung_frobenius_comm.comp_iterate (n + n)) (1 : WittVector p k)).symm
-  exact ⟨_, ⟨n + n, rfl⟩, verschiebung^[n] v, by
-    rw [iterate_verschiebung_mul, ← iterate_map_mul, hv, iterate_map_one, h]⟩
+  obtain ⟨N, hN⟩ := exists_dvd_p_pow_of_isNilpotent_coeff (x := verschiebung^[n] u) (n := n)
+    (fun i hi ↦ by rw [iterate_verschiebung_coeff_eq_zero u hi]; exact .zero)
+    (by rw [iterate_verschiebung_coeff_self]; exact hu.isUnit)
+  exact ⟨_, ⟨N, rfl⟩, hN⟩
 
 omit [PerfectRing k p] in
 /-- For a field `k` of characteristic `p`, perfect or not, the ring `W(k)[1/p]` is the fraction
