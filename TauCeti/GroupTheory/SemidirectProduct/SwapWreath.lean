@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
-import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.GroupTheory.SemidirectProduct
 
