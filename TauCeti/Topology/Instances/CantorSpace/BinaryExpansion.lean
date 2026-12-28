@@ -46,9 +46,8 @@ noncomputable def quotientKerFromBinaryHomeomorph :
 /-- The homeomorphism sends the class of a bit sequence to its binary value. -/
 @[simp] theorem quotientKerFromBinaryHomeomorph_apply_mk (x : ℕ → Bool) :
     quotientKerFromBinaryHomeomorph (Quotient.mk _ x) = Real.fromBinary x := by
-  rw [quotientKerFromBinaryHomeomorph]
-  -- The forward map is the quotient lift, which computes on representatives by definition.
-  rfl
+  simp only [quotientKerFromBinaryHomeomorph, Topology.IsQuotientMap.homeomorph_apply
+    (f := ⟨_, _⟩), ContinuousMap.coe_mk, Setoid.kerLift_mk]
 
 /-- The quotient by equality of binary values is not totally disconnected. -/
 theorem not_totallyDisconnectedSpace_quotient_ker_fromBinary :

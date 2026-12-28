@@ -15,16 +15,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
-import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
+import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.Group.Hom.Sign
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
@@ -100,47 +98,44 @@ variable {k H V : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlg
   [AddCommGroup V] [Module k V] [Comodule k H V] {Γ : Subgroup (WithConv (H →ₐ[k] k))}
   {γ : WithConv (H →ₐ[k] k)} {R : Type*} [LinearOrder R] {ω : k → R}
 
-/-- Let `γ` be semisimple and let `ψ` be a cocharacter of `D(Λ_γ)` that induces on the eigenvalues
-of `γ` in `V` the order opposite to that of their weights. Then each step of the weight filtration
-of the cocharacter of `ψ` on `V` is zero or a step of the weight filtration of `γ`. -/
-private theorem weightFiltration_cocharacter_eq_bot_or_eq (hγ : IsSemisimplePoint γ)
+/-- Let `ψ` be an integer-valued character of `Λ_γ` that induces on the eigenvalues of `γ` in `V`
+the order opposite to that of their weights. Then each step of the weight filtration of the
+cocharacter of `ψ` on `V` is zero or a step of the weight filtration of `γ`. -/
+private theorem weightFiltration_eigenvalueCocharacter_eq_bot_or_eq
     [Module.Finite k V] (ψ : eigenvalueSubgroup γ →* Multiplicative ℤ)
     (hψ : ∀ z z' : eigenvalueSubgroup γ,
       (Comodule.basePointsRepresentation (R := k) (H := H) V γ).HasEigenvalue ((z : kˣ) : k) →
       (Comodule.basePointsRepresentation (R := k) (H := H) V γ).HasEigenvalue ((z' : kˣ) : k) →
       ω ((z : kˣ) : k) ≤ ω ((z' : kˣ) : k) →
         DiagonalizableGroup.pairing z' ψ ≤ DiagonalizableGroup.pairing z ψ) (a : ℤ) :
-    (hγ.diagonalizableHom.cocharacter ψ).weightFiltration V a = ⊥ ∨
-      ∃ r, (hγ.diagonalizableHom.cocharacter ψ).weightFiltration V a =
+    (eigenvalueCocharacter γ ψ).weightFiltration V a = ⊥ ∨
+      ∃ r, (eigenvalueCocharacter γ ψ).weightFiltration V a =
         (Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration ω r := by
   set ρ := Comodule.basePointsRepresentation (R := k) (H := H) V
-  have hgen (μ : k) : (ρ γ).maxGenEigenspace μ = (ρ γ).eigenspace μ :=
-    hγ.isSemisimple_basePointsRepresentation.isFinitelySemisimple.maxGenEigenspace_eq_eigenspace μ
-  rw [weightFiltration_cocharacter]
-  simp only [hγ.weightSpace_diagonalizableHom]
-  -- The eigenvalues whose eigenspaces occur in the step at `a`.
+  rw [weightFiltration_eigenvalueCocharacter]
+  -- The eigenvalues whose generalized eigenspaces occur in the step at `a`.
   let S := {μ : k | (ρ γ).HasEigenvalue μ ∧ ∃ z : eigenvalueSubgroup γ, ((z : kˣ) : k) = μ ∧
     a ≤ DiagonalizableGroup.pairing z ψ}
   rcases S.eq_empty_or_nonempty with hS | hS
   · refine .inl (iSup₂_eq_bot.mpr fun z hz ↦ ?_)
     by_contra h
-    exact Set.eq_empty_iff_forall_notMem.mp hS _ ⟨h, z, rfl, hz⟩
+    exact Set.eq_empty_iff_forall_notMem.mp hS _
+      ⟨Module.End.maxGenEigenspace_ne_bot_iff.mp h, z, rfl, hz⟩
   · have hfin : S.Finite := (Module.End.finite_hasEigenvalue (ρ γ)).subset fun μ hμ ↦ hμ.1
     obtain ⟨_, ⟨hz₀, z₀, rfl, ha₀⟩, hmax⟩ := hfin.exists_maximalFor ω S hS
     refine .inr ⟨ω ((z₀ : kˣ) : k), le_antisymm (iSup₂_le fun z hz ↦ ?_)
       (Module.End.weightFiltration_le_iff.mpr fun μ hμ ↦ ?_)⟩
-    · by_cases h : (ρ γ).eigenspace ((z : kˣ) : k) = ⊥
+    · by_cases h : (ρ γ).maxGenEigenspace ((z : kˣ) : k) = ⊥
       · exact h ▸ bot_le
-      · rw [← hgen]
-        refine Module.End.maxGenEigenspace_le_weightFiltration ?_
+      · refine Module.End.maxGenEigenspace_le_weightFiltration ?_
         rcases le_total (ω ((z : kˣ) : k)) (ω ((z₀ : kˣ) : k)) with h' | h'
         · exact h'
-        · exact hmax ⟨h, z, rfl, hz⟩ h'
-    · rw [hgen]
-      by_cases h : (ρ γ).eigenspace μ = ⊥
+        · exact hmax ⟨Module.End.maxGenEigenspace_ne_bot_iff.mp h, z, rfl, hz⟩ h'
+    · by_cases h : (ρ γ).maxGenEigenspace μ = ⊥
       · exact h ▸ bot_le
-      · obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue h
-        exact le_iSup₂_of_le z (ha₀.trans (hψ z z₀ h hz₀ hμ)) le_rfl
+      · have hμ' := Module.End.maxGenEigenspace_ne_bot_iff.mp h
+        obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ'
+        exact le_iSup₂_of_le z (ha₀.trans (hψ z z₀ hμ' hz₀ hμ)) le_rfl
 
 variable [AddCommGroup R] [IsOrderedAddMonoid R]
 
@@ -205,40 +200,17 @@ theorem exists_cocharacter_le_parabolic
         (Comodule.basePointsRepresentation (R := k) (H := H) M γ).eigenspace ((z : kˣ) : k) ≤
           l.cocharacterWeightSpace M (DiagonalizableGroup.pairing z ψ) := by
   have := hV.finite
-  have : Algebra.FiniteType k H := .of_surjective
-    (Comodule.coordinateBialgHom (H := H) (Module.finBasis k V)).toAlgHom
-    ((Comodule.coordinateBialgHom_surjective_iff_isFaithful (Module.finBasis k V)).mpr hV)
+  have := hV.finiteType
   obtain ⟨ψ, hψS, hψV⟩ := exists_monoidHom_pairing_le_and_sign_eq (V := V) hω hS
-  set s := Point.semisimplePart k H k γ
-  have hs : IsSemisimplePoint s := isSemisimplePoint_semisimplePart γ
-  let e : eigenvalueSubgroup s ≃* eigenvalueSubgroup γ :=
-    MulEquiv.subgroupCongr (eigenvalueSubgroup_semisimplePart γ)
-  have hψe (z : eigenvalueSubgroup s) : DiagonalizableGroup.pairing z (ψ.comp e.toMonoidHom) =
-      DiagonalizableGroup.pairing (e z) ψ := by
-    simp [DiagonalizableGroup.pairing_def]
-  refine ⟨hs.diagonalizableHom.cocharacter (ψ.comp e.toMonoidHom), ψ, fun x hx ↦ ?_, hψS,
-    fun M _ _ _ z ↦ ?_⟩
-  · rw [hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration]
-    intro a
-    have h := weightFiltration_cocharacter_eq_bot_or_eq (V := V) (ω := ω) hs
-      (ψ.comp e.toMonoidHom) (fun z z' hz hz' hzz' ↦ by
-        rw [hasEigenvalue_basePointsRepresentation_semisimplePart_iff] at hz hz'
-        rw [hψe, hψe]
-        exact hψV (e z) (e z') hz hz' hzz') a
-    rw [Module.End.weightFiltration_congr
-      (maxGenEigenspace_basePointsRepresentation_semisimplePart γ V)] at h
-    obtain h | ⟨r, h⟩ := h <;> rw [h]
-    · simp [Set.MapsTo]
-    · exact hΓ x hx r
-  · have h := hs.diagonalizableHom.weightSpace_le_cocharacterWeightSpace_cocharacter M
-      (ψ.comp e.toMonoidHom) (e.symm z)
-    rw [hψe, e.apply_symm_apply, hs.weightSpace_diagonalizableHom] at h
-    refine le_trans ?_ h
-    -- Eigenvectors of `γ` are eigenvectors of its semisimple part.
-    refine Module.End.eigenspace_le_maxGenEigenspace.trans ?_
-    refine (maxGenEigenspace_basePointsRepresentation_semisimplePart γ M _).ge.trans ?_
-    exact (hs.isSemisimple_basePointsRepresentation.isFinitelySemisimple
-      |>.maxGenEigenspace_eq_eigenspace _).le
+  refine ⟨eigenvalueCocharacter γ ψ, ψ, fun x hx ↦ ?_, hψS, fun M _ _ _ z ↦
+    Module.End.eigenspace_le_maxGenEigenspace.trans
+      (maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter γ ψ M z)⟩
+  rw [hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration]
+  intro a
+  obtain h | ⟨r, h⟩ :=
+    weightFiltration_eigenvalueCocharacter_eq_bot_or_eq (V := V) (ω := ω) ψ hψV a <;> rw [h]
+  · simp [Set.MapsTo]
+  · exact hΓ x hx r
 
 /-- **An irreducible subgroup forces a single weight on each simple representation.** Let the
 weights `ω` be additive on the eigenvalue group of `γ`, and let the irreducible subgroup `Γ`
@@ -391,8 +363,7 @@ theorem exists_isPure_of_forall_le_parabolic_imp_eq_bot [FiniteDimensional k V] 
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M]
     [IsSimpleOrder (Subcomodule k H M)] :
     ∃ n, IsPure q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
-  have hmixed : IsMixedPoint q γ := hγ.isMixedPoint_of_isFaithful hV hq (le_max_left a₀ b₀) ha₀
-    (top_unique (hb₀ ▸ hF (le_max_right a₀ b₀)))
+  have hmixed : IsMixedPoint q γ := hγ.isMixedPoint_of_isFaithful_of_monotone hV hq hF ha₀ hb₀
   have hW (z : kˣ) (hz : z ∈ eigenvalueSubgroup γ) : ∃ n : ℤ, IsWeilNumber q n (z : k) :=
     hmixed.exists_isWeilNumber_of_mem_eigenvalueSubgroup hz
   have hΓ' := mapsTo_weightFiltration_of_isGradedPure hF ha₀ hb₀ hγ hΓ
@@ -423,8 +394,7 @@ theorem isPure_zero_of_forall_le_parabolic_imp_eq_bot
       Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g) (F a) (F a))
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
-  have hmixed : IsMixedPoint q γ := hγ.isMixedPoint_of_isFaithful hV hq (le_max_left a₀ b₀) ha₀
-    (top_unique (hb₀ ▸ hF (le_max_right a₀ b₀)))
+  have hmixed : IsMixedPoint q γ := hγ.isMixedPoint_of_isFaithful_of_monotone hV hq hF ha₀ hb₀
   have hW (z : kˣ) (hz : z ∈ eigenvalueSubgroup γ) : ∃ n : ℤ, IsWeilNumber q n (z : k) :=
     hmixed.exists_isWeilNumber_of_mem_eigenvalueSubgroup hz
   have hΓ' := mapsTo_weightFiltration_of_isGradedPure hF ha₀ hb₀ hγ hΓ
