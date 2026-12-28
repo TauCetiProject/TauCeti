@@ -57,6 +57,9 @@ multiplicative.
   edge.
 * `SimpleGraph.IsIndepSet.strongProd`, `SimpleGraph.indepNum_mul_le_indepNum_strongProd`:
   products of independent sets are independent, so `α(G) α(H) ≤ α(G ⊠ H)`.
+* `SimpleGraph.IsClique.strongProd`, `SimpleGraph.IsClique.image_fst_of_strongProd`,
+  `SimpleGraph.IsClique.image_snd_of_strongProd`: products of cliques are cliques, and the
+  projections of a clique of `G ⊠ H` are cliques.
 * `SimpleGraph.IsIndepSet.image2_append`,
   `SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`: concatenations of independent sets of
   strong powers are independent, so
@@ -216,6 +219,26 @@ theorem indepNum_mul_le_indepNum_strongProd [Finite V] [Finite W] :
   refine IsIndepSet.card_le_indepNum ?_
   rw [coe_product]
   exact hs.isIndepSet.strongProd ht.isIndepSet
+
+/-! ### Cliques -/
+
+/-- The product of a clique of `G` and a clique of `H` is a clique of `G ⊠ H`. -/
+theorem IsClique.strongProd {s : Set V} {t : Set W} (hs : G.IsClique s) (ht : H.IsClique t) :
+    (G ⊠ H).IsClique (s ×ˢ t) := fun _ hx _ hy hxy =>
+  strongProd_adj.2
+    ⟨hxy, or_iff_not_imp_left.2 (hs hx.1 hy.1), or_iff_not_imp_left.2 (ht hx.2 hy.2)⟩
+
+/-- The first projection of a clique of `G ⊠ H` is a clique of `G`. -/
+theorem IsClique.image_fst_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    G.IsClique (Prod.fst '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.1.resolve_left hxy
+
+/-- The second projection of a clique of `G ⊠ H` is a clique of `H`. -/
+theorem IsClique.image_snd_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    H.IsClique (Prod.snd '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.2.resolve_left hxy
 
 /-! ### Strong powers -/
 
