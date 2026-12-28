@@ -59,6 +59,12 @@ dual. The operator does not depend on this choice: by
   `CategoryTheory.Center.frobeniusSchurRotate_neg_self` for `l = m` and `l = -m`, and
   `CategoryTheory.Center.frobeniusSchurRotate_mul_eq_self_of_pow_eq_one`: the period `m N` when
   `θ_X^N = id`;
+* `CategoryTheory.Center.frobeniusSchurRotate_one_eq_encircle` and
+  `CategoryTheory.Center.frobeniusSchurRotate_neg_one_eq_coencircle`: `E^{(m,1)}` and `E^{(m,-1)}`
+  lead a single strand `V` around `X`;
+* `CategoryTheory.Center.twist_pow_hom_f_comp_eq_coencircle` and
+  `CategoryTheory.Center.twist_pow_inv_f_comp_eq_encircle`: composing `f : X.1 ⟶ V` with a power of
+  the twist of `X` leads a strand `V^⊗n` around `X`;
 * `CategoryTheory.Center.frobeniusSchurRotate_neg_frobeniusSchurRotate`,
   `CategoryTheory.Center.frobeniusSchurRotate_frobeniusSchurRotate_neg` and
   `CategoryTheory.Center.frobeniusSchurRotate_bijective`: invertibility for `m ≠ 0`;
@@ -226,39 +232,45 @@ theorem frobeniusSchurRotate_index_add_of_mul_nonneg (m : ℕ) {k l : ℤ} (h : 
     push_cast
     ring
 
+/-- `E^{(m,1)}` leads a single strand `V` around `X` from the left to the right. -/
+theorem frobeniusSchurRotate_one_eq_encircle (m : ℕ) (x : X.1 ⟶ tensorPow V m) :
+    frobeniusSchurRotate X V m 1 x = encircle X (x ▷ V ≫ (tensorPowSuccIso V m).hom) := by
+  let g : X.1 ⊗ V ⟶ (V ⊗ 𝟙_ C) ⊗ tensorPow V m :=
+    x ▷ V ≫ tensorPow V m ◁ (ρ_ V).inv ≫ (tensorPowAddCommIso V m 1).hom
+  have h₁ : X.1 ◁ (ρ_ V).hom ≫ g = x ▷ tensorPow V 1 ≫ (tensorPowAddCommIso V m 1).hom := by
+    simp only [g]
+    rw [whisker_exchange_assoc, whiskerLeft_hom_inv_assoc]
+  have h₂ : g ≫ (ρ_ V).hom ▷ tensorPow V m = x ▷ V ≫ (tensorPowSuccIso V m).hom := by
+    simp only [g, Category.assoc, whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom]
+  rw [← Nat.cast_one, frobeniusSchurRotate_index_natCast, ← h₁, ← encircle_comp_whiskerRight, h₂]
+
+/-- `E^{(m,-1)}` leads a single strand `V` around `X` from the right to the left. -/
+theorem frobeniusSchurRotate_neg_one_eq_coencircle (m : ℕ) (x : X.1 ⟶ tensorPow V m) :
+    frobeniusSchurRotate X V m (-1) x = coencircle X (V ◁ x ≫ (tensorPowSuccIso V m).inv) := by
+  let g : V ⊗ X.1 ⟶ tensorPow V m ⊗ (V ⊗ 𝟙_ C) :=
+    V ◁ x ≫ (ρ_ V).inv ▷ tensorPow V m ≫ (tensorPowAddCommIso V 1 m).hom
+  have h₁ : (ρ_ V).hom ▷ X.1 ≫ g = tensorPow V 1 ◁ x ≫ (tensorPowAddCommIso V 1 m).hom := by
+    simp only [g]
+    rw [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc]
+  have h₂ : g ≫ tensorPow V m ◁ (ρ_ V).hom = V ◁ x ≫ (tensorPowSuccIso V m).inv := by
+    simp only [g, Category.assoc, rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom]
+  have h := frobeniusSchurRotate_index_neg_natCast X V m 1 x
+  rw [Nat.cast_one] at h
+  rw [h, ← h₁, ← coencircle_comp_whiskerLeft, h₂]
+
 /-- The operator `E^{(n+1,1)}` rotates the first factor of `V^⊗(n+1) = V ⊗ V^⊗n` around `X` to the
 end. -/
 theorem frobeniusSchurRotate_succ_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n + 1)) :
     frobeniusSchurRotate X V (n + 1) 1 f = rotate X f ≫ (tensorPowSuccIso V n).hom := by
-  let g : X.1 ⊗ V ⟶ (V ⊗ 𝟙_ C) ⊗ tensorPow V (n + 1) :=
-    f ▷ V ≫ tensorPow V (n + 1) ◁ (ρ_ V).inv ≫ (tensorPowAddCommIso V (n + 1) 1).hom
-  have h₁ : X.1 ◁ (ρ_ V).hom ≫ g = f ▷ tensorPow V 1 ≫ (tensorPowAddCommIso V (n + 1) 1).hom := by
-    simp only [g]
-    rw [whisker_exchange_assoc, whiskerLeft_hom_inv_assoc]
-  have h₂ : g ≫ (ρ_ V).hom ▷ tensorPow V (n + 1) =
-      (f ▷ V ≫ (α_ V (tensorPow V n) V).hom) ≫ V ◁ (tensorPowSuccIso V n).hom := by
-    simp only [g, Category.assoc]
-    rw [whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom]
-  have h := frobeniusSchurRotate_index_natCast X V (n + 1) 1 f
-  rw [Nat.cast_one] at h
-  rw [h, ← h₁, ← encircle_comp_whiskerRight, h₂, encircle_comp_whiskerLeft, rotate_def]
+  rw [frobeniusSchurRotate_one_eq_encircle, tensorPowSuccIso_succ_hom, ← Category.assoc,
+    encircle_comp_whiskerLeft, rotate_def]
 
 /-- The operator `E^{(n+1,-1)}` rotates the last factor of `V^⊗(n+1) ≅ V^⊗n ⊗ V` around `X` to the
 front. -/
 theorem frobeniusSchurRotate_succ_neg_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n + 1)) :
     frobeniusSchurRotate X V (n + 1) (-1) f = rotateInv X (f ≫ (tensorPowSuccIso V n).inv) := by
-  let g : V ⊗ X.1 ⟶ tensorPow V (n + 1) ⊗ (V ⊗ 𝟙_ C) :=
-    V ◁ f ≫ (ρ_ V).inv ▷ tensorPow V (n + 1) ≫ (tensorPowAddCommIso V 1 (n + 1)).hom
-  have h₁ : (ρ_ V).hom ▷ X.1 ≫ g = tensorPow V 1 ◁ f ≫ (tensorPowAddCommIso V 1 (n + 1)).hom := by
-    simp only [g]
-    rw [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc]
-  have h₂ : g ≫ tensorPow V (n + 1) ◁ (ρ_ V).hom =
-      V ◁ (f ≫ (tensorPowSuccIso V n).inv) ≫ (α_ V (tensorPow V n) V).inv := by
-    simp only [g, Category.assoc, MonoidalCategory.whiskerLeft_comp]
-    rw [rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_one_hom]
-  have h := frobeniusSchurRotate_index_neg_natCast X V (n + 1) 1 f
-  rw [Nat.cast_one] at h
-  rw [h, ← h₁, ← coencircle_comp_whiskerLeft, h₂, rotateInv_def]
+  rw [frobeniusSchurRotate_neg_one_eq_coencircle, tensorPowSuccIso_succ_inv, rotateInv_def,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 section NeZero
 
@@ -388,6 +400,41 @@ theorem frobeniusSchurRotate_mul_add (m N : ℕ) (l : ℤ) (f : X.1 ⟶ tensorPo
     rw [Nat.cast_succ, mul_add, mul_one, add_comm ((m : ℤ) * N), add_assoc,
       frobeniusSchurRotate_self_add, ih, pow_succ']
     simp only [Aut.mul_asIso, Iso.trans_inv, comp_f, Iso.app_inv, Category.assoc]
+
+variable {V} in
+/-- **Powers of the inverse twist**: composing `f : X.1 ⟶ V` with `θ_X⁻ⁿ` leads a strand `V^⊗n`
+around `X` from the left to the right. -/
+theorem twist_pow_inv_f_comp_eq_encircle (n : ℕ) (f : X.1 ⟶ V) :
+    ((Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ n).asIso.inv.f ≫ f =
+      encircle X (f ▷ tensorPow V n ≫ (tensorPowSuccIso V n).inv) := by
+  have h := frobeniusSchurRotate_mul_add X V 1 n 0 (f ≫ (ρ_ V).inv)
+  rw [Nat.cast_one, one_mul, add_zero, frobeniusSchurRotate_index_zero,
+    frobeniusSchurRotate_index_natCast, ← Category.assoc] at h
+  rw [← cancel_mono (ρ_ V).inv, ← h, ← encircle_comp_whiskerLeft,
+    ← rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom]
+  congr 1
+  simp
+
+variable {V} in
+/-- **Powers of the twist**: composing `f : X.1 ⟶ V` with `θ_Xⁿ` leads a strand `V^⊗n` around `X`
+from the right to the left. -/
+theorem twist_pow_hom_f_comp_eq_coencircle (n : ℕ) (f : X.1 ⟶ V) :
+    ((Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ n).asIso.hom.f ≫ f =
+      coencircle X (tensorPow V n ◁ f ≫ (tensorPowSuccIso V n).hom) := by
+  -- Both sides are carried to `f` by the inverse of the power of the twist.
+  let e := (forget C).mapIso ((Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) :
+    Aut X) ^ n).asIso
+  have h := frobeniusSchurRotate_mul_add X V 1 n 0
+    (frobeniusSchurRotate X V 1 (-(n : ℤ)) (f ≫ (ρ_ V).inv))
+  rw [Nat.cast_one, one_mul, add_zero, frobeniusSchurRotate_index_zero,
+    frobeniusSchurRotate_frobeniusSchurRotate_neg, frobeniusSchurRotate_index_neg_natCast] at h
+  have h' : e.hom ≫ f ≫ (ρ_ V).inv = coencircle X (tensorPow V n ◁ (f ≫ (ρ_ V).inv) ≫
+      (tensorPowAddCommIso V n 1).hom) :=
+    (congrArg (e.hom ≫ ·) h).trans (e.hom_inv_id_assoc _)
+  refine (cancel_mono (ρ_ V).inv).1 ((Category.assoc _ _ _).trans (h'.trans ?_))
+  rw [← coencircle_comp_whiskerRight, ← whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom]
+  congr 1
+  simp
 
 /-- If `θ_X^N = id`, then `E^{(m,l)}` depends only on `l` modulo `m N`. -/
 theorem frobeniusSchurRotate_mul_add_of_pow_eq_one (m : ℕ) {N : ℕ}

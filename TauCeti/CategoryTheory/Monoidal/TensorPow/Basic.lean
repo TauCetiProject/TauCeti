@@ -283,6 +283,12 @@ theorem tensorPowSuccIso_succ_hom (X : C) (n : ℕ) :
   rw [tensorPowSuccIso_hom, tensorPowSuccIso_hom, tensorPowAddIso_succ_hom, h]
   monoidal
 
+/-- Recursive step for splitting off the last factor of a tensor power. -/
+theorem tensorPowSuccIso_succ_inv (X : C) (n : ℕ) :
+    (tensorPowSuccIso X (n + 1)).inv =
+      X ◁ (tensorPowSuccIso X n).inv ≫ (α_ X (tensorPow X n) X).inv :=
+  Iso.inv_ext (by simp [tensorPowSuccIso_succ_hom])
+
 /-- Appending a factor to the first of two blocks and then joining them is joining the factor to
 the second block. -/
 @[reassoc]
@@ -440,28 +446,6 @@ theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (n : �
   rw [← tensorPowAddCommIso_inv, ← cancel_mono (tensorPowSuccIso X n).hom, Iso.inv_hom_id,
     ← whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom]
   simp
-
-/-- Moving a block of length one, with its trailing unit removed, appends it on the right. -/
-theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom (X : C) (n : ℕ) :
-    tensorPow X (n + 1) ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X (n + 1) 1).hom ≫
-        (ρ_ X).hom ▷ tensorPow X (n + 1) =
-      (α_ X (tensorPow X n) X).hom ≫ X ◁ (tensorPowSuccIso X n).hom := by
-  rw [← tensorPowSuccIso_succ_hom, tensorPowSuccIso_hom, ← tensorPowAddIso_one_hom,
-    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom]
-
-/-- Moving a block of length one, with its trailing unit removed, from the left to the right end
-of a tensor power. This is the inverse of
-`whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom`. -/
-theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_one_hom (X : C) (n : ℕ) :
-    (ρ_ X).inv ▷ tensorPow X (n + 1) ≫ (tensorPowAddCommIso X 1 (n + 1)).hom ≫
-        tensorPow X (n + 1) ◁ (ρ_ X).hom =
-      X ◁ (tensorPowSuccIso X n).inv ≫ (α_ X (tensorPow X n) X).inv := by
-  let e : tensorPow X (n + 1) ⊗ X ≅ X ⊗ tensorPow X (n + 1) :=
-    whiskerLeftIso _ (ρ_ X).symm ≪≫ tensorPowAddCommIso X (n + 1) 1 ≪≫ whiskerRightIso (ρ_ X) _
-  let e' : tensorPow X (n + 1) ⊗ X ≅ X ⊗ tensorPow X (n + 1) :=
-    α_ X (tensorPow X n) X ≪≫ whiskerLeftIso X (tensorPowSuccIso X n)
-  have h : e = e' := Iso.ext (whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom X n)
-  simpa [e, e'] using congrArg Iso.inv h
 
 end AddComm
 

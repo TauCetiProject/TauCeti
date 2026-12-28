@@ -32,8 +32,6 @@ needed.
 
 ## Main results
 
-* `CategoryTheory.Center.f_comp_inductionEndπ`: the components of a morphism of the centre into an
-  induced object;
 * `CategoryTheory.Center.leftTrace_f_eq_trace_smul_globalDim`: the trace formula.
 
 ## References
@@ -106,29 +104,6 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategor
   [MonoidalPreadditive C] [MonoidalLinear k C] [RigidCategory C]
   [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
   [Fintype (SimpleClasses C)]
-
-/-- **Morphisms into an induced object, through the end projections**: a morphism `a` of the centre
-from `Z` to the object induced from `V` is determined by its composite `φ : Z.1 ⟶ V` with the counit
-of the adjunction. Its component at `Y` opens `Y ⊗ Yᘁ`, moves `Z` past `Y`, and applies `φ`. -/
-theorem f_comp_inductionEndπ {Z : Center C} {V : C} (a : Z ⟶ (induction k C).obj V) {φ : Z.1 ⟶ V}
-    (hφ : a.f ≫ (forgetInductionAdjunction k C).counit.app V = φ) (Y : C) :
-    a.f ≫ inductionEndπ V Y =
-      (ρ_ Z.1).inv ≫ Z.1 ◁ η_ Y Yᘁ ≫ (α_ Z.1 Y Yᘁ).inv ≫ (Z.2.β Y).hom ▷ Yᘁ ≫
-        (α_ Y Z.1 Yᘁ).hom ≫ Y ◁ φ ▷ Yᘁ := by
-  have ha : a.f = ((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionMap φ := by
-    have h := ((forgetInductionAdjunction k C).homEquiv Z V).apply_symm_apply a
-    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_counit] at h
-    rw [← hφ]
-    exact (congrArg Hom.f h).symm
-  calc a.f ≫ inductionEndπ V Y =
-      ((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionMap φ ≫ inductionEndπ V Y := by
-        rw [ha]; exact Category.assoc _ _ _
-    _ = (((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionEndπ Z.1 Y) ≫ Y ◁ φ ▷ Yᘁ := by
-        exact (congrArg (((forgetInductionAdjunction k C).unit.app Z).f ≫ ·)
-          (inductionMap_comp_inductionEndπ φ Y)).trans (Category.assoc _ _ _).symm
-    _ = _ := by
-        exact (congrArg (· ≫ Y ◁ φ ▷ Yᘁ)
-          (forgetInductionAdjunction_unit_app_f_comp_endπ k C Z Y)).trans (by simp)
 
 variable [PivotalCategory C]
 
