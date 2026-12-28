@@ -48,6 +48,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
+* `TauCeti.NumberField.Units.hasEnoughRootsOfUnity_torsionOrder`: the same as an instance of
+  `HasEnoughRootsOfUnity`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
 * `TauCeti.NumberField.Units.exists_forall_exists_isPrimitiveRoot_pow_iff_le`: for `1 < p` there
   is a largest `d` such that `K` contains a primitive `p ^ d`-th root of unity.
@@ -96,6 +98,11 @@ theorem exists_isPrimitiveRoot_torsionOrder : ∃ ζ : K, IsPrimitiveRoot ζ (to
   rw [← IsPrimitiveRoot.iff_orderOf, ← IsPrimitiveRoot.coe_submonoidClass_iff,
     ← IsPrimitiveRoot.coe_units_iff] at hμ
   exact ⟨_, hμ.map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 K) K)⟩
+
+/-- A number field `K` contains enough roots of unity of order `torsionOrder K`. -/
+instance hasEnoughRootsOfUnity_torsionOrder : HasEnoughRootsOfUnity K (torsionOrder K) where
+  prim := exists_isPrimitiveRoot_torsionOrder
+  cyc := rootsOfUnity.isCyclic K _
 
 /-- The totient of the torsion order is at most the degree: a primitive root of unity of order
 `torsionOrder K` generates a subfield of degree `φ(torsionOrder K)`. -/

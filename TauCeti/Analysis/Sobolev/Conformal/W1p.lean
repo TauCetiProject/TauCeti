@@ -76,7 +76,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet`),
   and the powers of `ρ z` cancel. So the constant depends only on `p` and on the constants `c`
   and `C` of bounded geometry
-  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`).
+  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`). Hence
+  maps `w_k` whose differences `w_k - v` tend to zero in the `W^{1,p}` norm converge to `v`
+  uniformly on `U` (`tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub`, in the namespace
+  `TauCeti.ConformalSobolev.HasBoundedGeometry`).
 * **The Sobolev embedding.** Consequently the inclusion of the test sections into the bounded
   continuous functions extends to a continuous linear map
   `TauCeti.ConformalSobolev.continuousValue p hρ : W^{1,p}_0(U, V) →L[ℝ] (ℝ × ℝ →ᵇ V)` for
@@ -649,6 +652,22 @@ theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet
   obtain ⟨c, hc, C, hC⟩ := hρ.exists_ball
   obtain ⟨K, hK⟩ := exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball (V := V) hp hc C
   exact ⟨K, hK hρ.isWeight hC⟩
+
+/-- **Convergence in `W^{1,p}` is uniform, for `p > 2`.** Let `ρ` be a weight of bounded geometry on
+`U`. If the differences `w_k - v` are eventually `C¹` on `U` and their orthonormal jets tend to zero
+in `Lᵖ(ρ ds dt)`, then `w_k` converges to `v` uniformly on `U`, by Morrey's estimate. -/
+theorem HasBoundedGeometry.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
+    (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) {ι : Type*} {l : Filter ι}
+    {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hwv : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - v) U)
+    (h : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (w k - v)) p (areaMeasure U ρ)) l (𝓝 0)) :
+    TendstoUniformlyOn w v l U := by
+  obtain ⟨K, hK⟩ := hρ.exists_enorm_le_mul_eLpNorm_orthonormalJet (V := V) hp
+  refine EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  have h0 := ENNReal.Tendsto.const_mul h (.inr (ENNReal.coe_ne_top (r := K)))
+  rw [mul_zero] at h0
+  filter_upwards [hwv, h0.eventually (Iio_mem_nhds hε)] with k hk hlt z hz
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  exact (hK (w k - v) hk z hz).trans_lt hlt
 
 /-! ### The Sobolev space -/
 

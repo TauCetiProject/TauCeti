@@ -128,15 +128,6 @@ lemma truncGETransitionIso_naturality {X' : C} {Y' : D} (e : F.obj X ≅ Y) (e' 
   rw [truncGETransitionIso_hom, truncGETransitionIso_hom, reassoc_of% nat]
   simp only [Category.assoc, ← map_comp, h]
 
-/-- The inverse comparison carries the truncation projection to its image under the functor. -/
-@[reassoc (attr := simp)]
-lemma truncGEπ_app_truncGECompIso_inv_app (X : C) :
-    (t₂.truncGEπ n).app (F.obj X) ≫ (F.truncGECompIso t₁ t₂ n).inv.app X =
-      F.map ((t₁.truncGEπ n).app X) := by
-  rw [← map_truncGEπ_app_truncGECompIso_hom_app F t₁ t₂ n X,
-    Category.assoc, Iso.hom_inv_id_app]
-  exact Category.comp_id _
-
 variable {E : Type*} [Category* E] [Preadditive E] [HasZeroObject E] [HasShift E ℤ]
   [∀ (n : ℤ), (shiftFunctor E n).Additive] [Pretriangulated E]
   (G : D ⥤ E) [G.CommShift ℤ] [G.IsTriangulated] (t₃ : TStructure E)

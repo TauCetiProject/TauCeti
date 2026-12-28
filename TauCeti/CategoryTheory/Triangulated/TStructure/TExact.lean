@@ -161,6 +161,15 @@ lemma map_truncGEπ_app_truncGECompIso_hom_app (X : C) :
   rw [← cancel_mono ((F.truncGECompIso t₁ t₂ n).inv.app X)]
   simp [truncGECompIso]
 
+/-- The inverse comparison carries the truncation projection to its image under the functor. -/
+@[reassoc (attr := simp)]
+lemma truncGEπ_app_truncGECompIso_inv_app (X : C) :
+    (t₂.truncGEπ n).app (F.obj X) ≫ (F.truncGECompIso t₁ t₂ n).inv.app X =
+      F.map ((t₁.truncGEπ n).app X) := by
+  rw [← map_truncGEπ_app_truncGECompIso_hom_app F t₁ t₂ n X,
+    Category.assoc, Iso.hom_inv_id_app]
+  exact Category.comp_id _
+
 section Comp
 
 variable {E : Type*} [Category* E] [Preadditive E] [HasZeroObject E] [HasShift E ℤ]
