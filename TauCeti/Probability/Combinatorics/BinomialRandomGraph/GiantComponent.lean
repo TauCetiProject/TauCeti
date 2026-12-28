@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LargeComponentCount
@@ -65,7 +66,7 @@ needed, because the size of the giant component of `G(n, p_n)` follows the root 
 public section
 
 open Asymptotics Filter Finset MeasureTheory ProbabilityTheory Real unitInterval
-  TauCeti.Probability
+  TauCeti.Probability TauCeti.RandomGraph
 open scoped NNReal Topology
 
 namespace SimpleGraph
@@ -211,16 +212,14 @@ theorem isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub {c ζ : ℝ}
 probability `O(n ^ (-δ))`. -/
 theorem exists_isBigO_abs_maxComponentSize_sub {c ζ : ℝ} (hζ0 : 0 < ζ)
     (hζ : 1 - ζ = exp (-(c * ζ))) {a : ℝ} (ha : 1 / 2 < a) (ha1 : a < 1) :
-    ∃ δ : ℝ, 0 < δ ∧ (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
+    ∃ δ : ℝ, 0 < δ ∧ (fun n : ℕ ↦ G(Fin n, edgeProb c n).real
       {G | (n : ℝ) ^ a ≤ |(G.maxComponentSize : ℝ) - ζ * n|}) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
   obtain ⟨δ, hδ0, hδ⟩ := exists_between (by linarith : 0 < 2 * a - 1)
   refine ⟨δ, hδ0, isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub hζ0 hζ ha1
     (by linarith : 1 - a < 1) (EventuallyEq.trans_isBigO ?_ (isBigO_zero _ _)) hδ⟩
   have hc := one_pos.trans (one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ)
-  filter_upwards [eventually_ge_atTop ⌈c⌉₊, eventually_gt_atTop 0] with n hcn hn
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [Set.projIcc_of_mem _ ⟨by positivity, (div_le_one hn0).2 (Nat.ceil_le.1 hcn)⟩,
-    mul_div_cancel₀ _ hn0.ne', sub_self]
+  filter_upwards [eventually_natCast_mul_edgeProb_eq hc.le] with n hn
+  rw [hn, sub_self]
 
 end SimpleGraph

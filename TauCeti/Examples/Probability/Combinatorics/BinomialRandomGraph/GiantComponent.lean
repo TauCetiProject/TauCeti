@@ -62,7 +62,7 @@ theorem exists_root_two :
 
 -- The giant component of `G(n, 2 / n)` on the scale `n ^ (3 / 4)`.
 example : ∃ ζ : ℝ, 0.79 < ζ ∧ ζ < 0.8 ∧ ∃ δ : ℝ, 0 < δ ∧
-    (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (2 / n)).real
+    (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb 2 n).real
       {G | (n : ℝ) ^ (3 / 4 : ℝ) ≤ |(G.maxComponentSize : ℝ) - ζ * n|}) =O[atTop]
     fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
   obtain ⟨ζ, h₁, h₂, hζ⟩ := exists_root_two
