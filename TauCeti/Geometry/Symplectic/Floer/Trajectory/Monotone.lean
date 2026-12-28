@@ -43,7 +43,7 @@ parity of `d`, which is determined by `x₀` and `x₁`. So the sum is `d - 2j` 
 is nonnegative, `j = 0` if `d ≤ 1`. If `d = 2` the sum could be `0`, but then every level has index
 `0` and `x₀ = x₁`. So no energy is lost in the limit, whereas a sphere would carry away at least a
 fixed amount of it
-(`TauCeti.SmoothTwoForm.exists_pos_forall_exists_brokenLimit_isFloerTrajectory`).
+(`TauCeti.SmoothTwoForm.exists_pos_forall_exists_strictMono_levels_isFloerTrajectory`).
 
 The exception is real: a sphere of Chern number `1` attached to a stationary trajectory has index
 `2` in total. Its exclusion requires that the orbits avoid these spheres, for generic `J`.
@@ -104,7 +104,6 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hJ : ∀ α, ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (almostComplexInChartAt I α J)
     (univ ×ˢ (extChartAt I α).target))
   (hJper : Periodic J 1) (hJt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J t x))
-  (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
   (hnd : ∀ x ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x 0))
@@ -115,7 +114,7 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     (κ₁ : OrbitCapClass a c y₁),
     0 ≤ hw.index hσ hc hH κ₀ κ₁ ∧ (hw.index hσ hc hH κ₀ κ₁ = 0 → y₀ = y₁))
 
-include hσ ha hH hHper hJ hJper hJt hJ₀ hnd hτ hmon hind
+include hσ ha hH hHper hJ hJper hJt hnd hτ hmon hind
 
 /-- **Floer trajectories of small index do not bubble in a monotone manifold.** Let `σ` be
 positively spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the one-periodic
@@ -139,8 +138,8 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne 
           (atTop ×ˢ 𝓝 z) (𝓝 (w i z))) ∧
         ∀ κ : ∀ j, OrbitCapClass a c (γ j),
           ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = d := by
-  obtain ⟨ε, hε, key⟩ := exists_pos_forall_exists_brokenLimit_isFloerTrajectory
-    hσ.isNondegenerate hH hHper hJ hJper hJt hJ₀ hnd
+  obtain ⟨ε, hε, key⟩ := exists_pos_forall_exists_strictMono_levels_isFloerTrajectory
+    hσ.isNondegenerate hH hHper hJ hJper hJt hnd
   have hE (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub
     hσ ha hc hH hHper hJ hJper hJt hmon κ₀ κ₁
   simp only [hud] at hE
@@ -194,7 +193,7 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one {u : ℕ → ℝ
         (𝓝 (w z)) := by
   obtain ⟨φ, hφ, m, s, γ, w, hw, rfl, rfl, -, hconv, hsum⟩ :=
     exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne hσ ha hc hH hHper hJ
-      hJper hJt hJ₀ hnd hτ hmon hind (.inl le_rfl) hu κ₀ κ₁ hu₁
+      hJper hJt hnd hτ hmon hind (.inl le_rfl) hu κ₀ κ₁ hu₁
   -- Exactly one of the indices of the chain is `1`, and the others vanish.
   have key (κ : ∀ j, OrbitCapClass a c (γ j)) :
       ∃ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = 1 ∧
@@ -211,7 +210,7 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one {u : ℕ → ℝ
       (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)⟩
   -- The other steps of the chain do not change the orbit.
   obtain ⟨i, hi₁, hi⟩ := key fun _ ↦ Classical.arbitrary _
-  obtain ⟨h₀, h₁⟩ := Fin.apply_castSucc_eq_zero_and_apply_succ_eq_last fun j hj ↦
+  obtain ⟨h₀, h₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last fun j hj ↦
     (hind (hw j) _ _).2 (hi j hj)
   have hcast {y₀ y₁} (hy₀ : y₀ = γ 0) (hy₁ : y₁ = γ (Fin.last m))
       (hv : IsFloerTrajectory σ H J y₀.val y₁.val (w i)) {κ : OrbitCapClass a c y₀}
@@ -227,12 +226,11 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one {u : ℕ → ℝ
 manifold.** Under the assumptions of
 `exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne`, the classes of the Floer
 trajectories of index `1` from `x₀` to `x₁` form a compact subset of the moduli space
-`TauCeti.SmoothTwoForm.FloerModuliSpace`. By `FloerModuliSpace.mk_mem_setOf_index_eq_iff` a class
-belongs to this subset exactly when any trajectory in it has index `1`. -/
+`TauCeti.SmoothTwoForm.FloerModuliSpace`: the classes of index `1`
+(`TauCeti.SmoothTwoForm.FloerModuliSpace.index`). -/
 theorem isCompact_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
     IsCompact {q : FloerModuliSpace σ H J x₀.val x₁.val |
-      ∃ f : floerTrajectorySpace σ H J x₀.val x₁.val, Quotient.mk _ f = q ∧
-        IsFloerTrajectory.index hσ hc hH (mem_floerTrajectorySpace.1 f.property) κ₀ κ₁ = 1} := by
+      FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1} := by
   -- The moduli space is second countable, so it is enough to consider sequences.
   have : SecondCountableTopology G := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact G M
@@ -241,13 +239,16 @@ theorem isCompact_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : O
       (Flow.isOpenMap_quotient_mk_orbitRelOn isInvariant_translationFlow_floerTrajectorySpace)
   refine IsLindelof.isCompact (IsSeqCompact.isCountablyCompact fun q hq ↦ ?_)
     (HereditarilyLindelofSpace.isLindelof _)
-  choose f hfq hf using hq
+  choose f hfq using fun n ↦ Quotient.exists_rep (q n)
+  have hf (n : ℕ) : (mem_floerTrajectorySpace.1 (f n).property).index hσ hc hH κ₀ κ₁ = 1 := by
+    rw [← FloerModuliSpace.index_mk, hfq]
+    exact hq n
   obtain ⟨φ, hφ, s, w, hw, hw₁, hconv⟩ :=
-    exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one hσ ha hc hH hHper hJ hJper hJt hJ₀ hnd
+    exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one hσ ha hc hH hHper hJ hJper hJt hnd
       hτ hmon hind (fun k ↦ mem_floerTrajectorySpace.1 (f k).property) κ₀ κ₁ hf
   let g : floerTrajectorySpace σ H J x₀.val x₁.val :=
     ⟨⟨w, hw.contMDiff_one.continuous⟩, mem_floerTrajectorySpace.2 hw⟩
-  refine ⟨Quotient.mk _ g, ⟨g, rfl, hw₁⟩, φ, hφ, ?_⟩
+  refine ⟨Quotient.mk _ g, (FloerModuliSpace.index_mk hσ hc hH g κ₀ κ₁).trans hw₁, φ, hφ, ?_⟩
   -- Translating a representative does not change its class.
   have hq' (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
       isInvariant_translationFlow_floerTrajectorySpace (s n) (f (φ n))) := by

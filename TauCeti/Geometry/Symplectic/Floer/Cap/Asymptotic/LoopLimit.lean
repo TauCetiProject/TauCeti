@@ -234,7 +234,7 @@ theorem of_partialDiffeomorph {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {
 time-dependent vector field `X`. If an end `v` is `C¹` beyond some height, and its points and its
 derivatives in the angular direction converge to `x` and to `X_t (x t)` in the tangent bundle, as
 for the ends of a Floer solution, then the loops of `v` converge to `x` in `C¹`. -/
-theorem of_mem_periodicSolutions [I.Boundaryless] [IsManifold I ∞ M]
+theorem of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessManifold I M]
     {X : ℝ → (x : M) → TangentSpace I x}
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))

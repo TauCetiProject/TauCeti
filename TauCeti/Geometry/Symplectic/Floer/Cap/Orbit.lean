@@ -194,8 +194,8 @@ theorem exists_isSmoothBasedCap_orbitLoop [FiniteDimensional ℝ E] [I.Boundaryl
 field is contractible exactly when it has a cap. -/
 theorem _root_.TauCeti.mem_contractiblePeriodicSolutions_iff_exists_isCap {M : Type*}
     [TopologicalSpace M] [ChartedSpace H M] {X : ℝ → (x : M) → TangentSpace I x}
-    [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+    [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [BoundarylessManifold I M]
+    [T2Space M] (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     {x : ℝ → M} (hx : x ∈ periodicSolutions X 1) :
     x ∈ contractiblePeriodicSolutions X 1 ↔ ∃ w, IsCap I w x := by

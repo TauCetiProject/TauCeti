@@ -45,6 +45,7 @@ function on the moduli space of trajectories, whether or not `M` is monotone.
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index`: the index of a Floer trajectory.
+* `TauCeti.SmoothTwoForm.FloerModuliSpace.index`: the index of a class of the moduli space.
 
 ## Main results
 
@@ -54,8 +55,9 @@ function on the moduli space of trajectories, whether or not `M` is monotone.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_eq_index`: the index does not depend on the cap
   classes.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
-  `TauCeti.SmoothTwoForm.FloerModuliSpace.mk_mem_setOf_index_eq_iff`: translations preserve the
-  index, so the trajectories in a class of the moduli space have the same index.
+  `TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk`: translations preserve the index, so the
+  trajectories in a class of the moduli space have the same index.
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_snd`: a stationary trajectory has index `0`.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub` in the
   namespace `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory in a
   spherically monotone manifold.
@@ -119,22 +121,15 @@ theorem hasLoopLimit_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
 
 end LoopLimit
 
-section Index
+section Loops
 
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
-  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
-  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℤ}
-  {H : ℝ → M → ℝ} {τ : ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x₀ x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
   {u : ℝ × ℝ → M}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The loops of a Floer trajectory converge, as maps of the unit interval, to the loop of the orbit
 `x₁` as `s → ∞`. -/
 theorem tendsto_cylinderLoops_atTop (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
@@ -144,7 +139,6 @@ theorem tendsto_cylinderLoops_atTop (hu : IsFloerTrajectory σ H J x₀.val x₁
     rw [Path.coe_toContinuousMap, orbitLoop_apply]
     exact (hu.tendsto_atTop t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The loops of a Floer trajectory converge, as maps of the unit interval, to the loop of the orbit
 `x₀` as `s → -∞`. -/
 theorem tendsto_cylinderLoops_atBot (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
@@ -162,6 +156,23 @@ abbrev loopHomotopy (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) :
   cylinderLoopHomotopy hu.contMDiff_one.continuous
     (apply_mk_zero_eq_apply_mk_one fun z ↦ hu.apply_add_one z.1 z.2)
     hu.tendsto_cylinderLoops_atBot hu.tendsto_cylinderLoops_atTop
+
+end Loops
+
+section Index
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
+  {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {H : ℝ → M → ℝ} {τ : ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  {x₀ x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
+  {u : ℝ × ℝ → M}
 
 variable (hσ : σ.IsSymplectic)
   (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
@@ -218,23 +229,42 @@ theorem index_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (s : 
     exact OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add _ _ _ _ s κ₁
   rw [index_def, index_def, h (hu.comp_add s) (funext fun z ↦ congrArg u (Prod.ext rfl (by simp)))]
 
-/-- **The trajectories in a class of the moduli space have the same index**: the class of a Floer
-trajectory `f` contains one of index `d` exactly when `f` has index `d`. -/
-theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.mk_mem_setOf_index_eq_iff
+/-- **A stationary trajectory has index `0`**, whatever the cap classes of its ends: the trajectory
+`u(s, t) = x(t)` of `TauCeti.SmoothTwoForm.isFloerTrajectory_comp_snd` follows every cap class of
+`x` to itself. -/
+@[simp]
+theorem index_comp_snd
+    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
+    (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ κ' : OrbitCapClass a c x) :
+    hu.index hσ hc hH κ κ' = 0 := by
+  rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def, loopHomotopy,
+    OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self _ _ _ _ fun _ _ ↦ rfl,
+    OrbitCapClass.vsub_self, map_zero, mul_zero, add_zero, sub_self]
+
+/-- The **index of a class of the moduli space** of Floer trajectories from `x₀` to `x₁`, read at
+cap classes of the ends: the index `TauCeti.SmoothTwoForm.IsFloerTrajectory.index` of any trajectory
+in the class, which does not depend on the representative since translations preserve the index. -/
+def _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) : FloerModuliSpace σ H J x₀.val x₁.val → ℤ :=
+  Quotient.lift (fun f ↦ (mem_floerTrajectorySpace.1 f.property).index hσ hc hH κ₀ κ₁)
+    fun f g hfg ↦ by
+      obtain ⟨s, hs⟩ := FloerModuliSpace.mk_eq_mk_iff.1 (Quotient.sound hfg)
+      have h {v : ℝ × ℝ → M} (hv : IsFloerTrajectory σ H J x₀.val x₁.val v)
+          (hvg : v = fun z ↦ g.val (z + (s, 0))) : hv.index hσ hc hH κ₀ κ₁ =
+            (mem_floerTrajectorySpace.1 g.property).index hσ hc hH κ₀ κ₁ := by
+        subst hvg
+        exact index_comp_add hσ hc hH (mem_floerTrajectorySpace.1 g.property) s κ₀ κ₁
+      exact h (mem_floerTrajectorySpace.1 f.property) (by rw [← hs]; ext z; simp)
+
+/-- The index of the class of a Floer trajectory in the moduli space is the index of the
+trajectory. -/
+@[simp]
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk
     (f : floerTrajectorySpace σ H J x₀.val x₁.val) (κ₀ : OrbitCapClass a c x₀)
-    (κ₁ : OrbitCapClass a c x₁) {d : ℤ} :
-    Quotient.mk _ f ∈ {q : FloerModuliSpace σ H J x₀.val x₁.val |
-      ∃ g : floerTrajectorySpace σ H J x₀.val x₁.val, Quotient.mk _ g = q ∧
-        index hσ hc hH (mem_floerTrajectorySpace.1 g.property) κ₀ κ₁ = d} ↔
-      index hσ hc hH (mem_floerTrajectorySpace.1 f.property) κ₀ κ₁ = d := by
-  refine ⟨fun ⟨g, hgf, hg⟩ ↦ ?_, fun hf ↦ ⟨f, rfl, hf⟩⟩
-  obtain ⟨s, hs⟩ := FloerModuliSpace.mk_eq_mk_iff.1 hgf
-  have h {v : ℝ × ℝ → M} (hv : IsFloerTrajectory σ H J x₀.val x₁.val v)
-      (hvf : v = fun z ↦ f.val (z + (s, 0))) : hv.index hσ hc hH κ₀ κ₁ =
-        index hσ hc hH (mem_floerTrajectorySpace.1 f.property) κ₀ κ₁ := by
-    subst hvf
-    exact index_comp_add hσ hc hH (mem_floerTrajectorySpace.1 f.property) s κ₀ κ₁
-  rw [← hg, h (mem_floerTrajectorySpace.1 g.property) (by rw [← hs]; ext z; simp)]
+    (κ₁ : OrbitCapClass a c x₁) :
+    FloerModuliSpace.index hσ hc hH κ₀ κ₁ (Quotient.mk _ f) =
+      (mem_floerTrajectorySpace.1 f.property).index hσ hc hH κ₀ κ₁ :=
+  (rfl)
 
 /-- The index of a Floer trajectory has the parity of the difference of the gradings of its ends. -/
 theorem even_index_sub (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)

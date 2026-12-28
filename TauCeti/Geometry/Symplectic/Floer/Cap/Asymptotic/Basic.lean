@@ -121,9 +121,10 @@ private theorem homotopic_refl_iff_of_tendsto_cylinderLoops {X : Type*} [Topolog
 map of period one in `t` whose loops converge to a smooth loop `x` as `s → ∞`, locally uniformly in
 `t`. Then `x` has a cap exactly when the loop of `u` at a given height has one. -/
 theorem exists_isCap_iff_of_tendsto_atTop {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
-    [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
+    [FiniteDimensional ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
+    [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+    [BoundarylessManifold I M] [T2Space M] {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
     (hper : ∀ s t, u (s, t + 1) = u (s, t)) {x : ℝ → M}
     (hx : ContMDiff 𝓘(ℝ, ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) x) (hxp : Periodic x 1)
     (hlim : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (x t))) (s : ℝ) :

@@ -37,10 +37,10 @@ amount of energy.
   `u_k`. By lower semicontinuity, a large window eventually carries almost all of the energy of its
   level and of the bubbles there.
 * **No bubbles without loss of energy**
-  (`TauCeti.SmoothTwoForm.exists_pos_forall_exists_brokenLimit_isFloerTrajectory`). Every bubble
-  carries at least a fixed energy `ε`, which depends only on the data. So if the levels have total
-  energy larger than `A - ε`, then there are no bubbles, and the translates converge to the levels
-  locally uniformly on the whole plane.
+  (`TauCeti.SmoothTwoForm.exists_pos_forall_exists_strictMono_levels_isFloerTrajectory`). Every
+  bubble carries at least a fixed energy `ε`, which depends only on the data. So if the levels have
+  total energy larger than `A - ε`, then there are no bubbles, and the translates converge to the
+  levels locally uniformly on the whole plane.
 
 The second statement does not ask that `M` be weakly exact. It reduces the exclusion of bubbles to a
 comparison of the energy of the limit with the energies of the `u_k`, which can be made in terms of
@@ -289,12 +289,11 @@ on the whole plane, for every `i`.
 If the energies add up to at most `A - ε`, nothing is asserted here about convergence, and spheres
 may bubble off; for convergence off finitely many points see
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer`. -/
-theorem exists_pos_forall_exists_brokenLimit_isFloerTrajectory (hω : ω.IsNondegenerate)
+theorem exists_pos_forall_exists_strictMono_levels_isFloerTrajectory (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))
     (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
-    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0)) :
@@ -325,7 +324,7 @@ theorem exists_pos_forall_exists_brokenLimit_isFloerTrajectory (hω : ω.IsNonde
   obtain ⟨_, _, _, _, _, _, hlevels⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer hH₄
     hHper hJ₃ hJper he₁ hemb.injective (fun p ↦ injective_mvfderiv_iff.2 (hde p)) hc hJc hnd
   obtain ⟨ε, hε, hmasses⟩ := exists_pos_forall_exists_strictMono_forall_masses hω hH₄ hHper hJ₃
-    hJper hJt hJ₀ he₁ hemb.injective
+    hJper hJt (exists_smoothAlmostComplexStructure_apply_eq hJ) he₁ hemb.injective
   refine ⟨ε, hε, fun x₀ x₁ u A hu hA ↦ ?_⟩
   have hsm (k : ℕ) := (hu k).contMDiff hω hH hJ
   obtain ⟨φ, hφ, m, σ, hσ, -, -, γ, Z, v, hγ₀, hγ₁, hγ, hv⟩ := hlevels hsm
