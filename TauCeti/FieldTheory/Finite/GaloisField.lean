@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Embeddings between Galois fields
@@ -58,9 +58,7 @@ theorem nonempty_algHom_galoisField_iff_dvd (hm : m ≠ 0) (hm' : m' ≠ 0) :
 
 /-- `𝔽₉` contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
 theorem isSquare_neg_one_galoisField_three_two : IsSquare (-1 : GaloisField 3 2) := by
-  let _ := Fintype.ofFinite (GaloisField 3 2)
-  refine _root_.FiniteField.isSquare_neg_one_iff.mpr ?_
-  rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
+  rw [isSquare_neg_one_iff_natCard, GaloisField.card 3 2 two_ne_zero]
   norm_num
 
 end TauCeti.FiniteField

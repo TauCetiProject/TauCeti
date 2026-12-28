@@ -139,7 +139,7 @@ theorem exists_mul_ne_mul_G₂₄ : ∃ g h : G₂₄, g * h ≠ h * g := by
     calc (-1 : GaloisField 3 2) = ι * ι := hι
       _ = ι * ι⁻¹ := by rw [hu]
       _ = 1 := mul_inv_cancel₀ hι0
-  have h3 : (3 : GaloisField 3 2) = 0 := CharP.ofNat_eq_zero _ 3
-  exact one_ne_zero (by linear_combination h1 + h3 : (1 : GaloisField 3 2) = 0)
+  have : Fact (2 < 3) := ⟨by norm_num⟩
+  exact CharP.neg_one_ne_one _ 3 h1
 
 end TauCeti.CurveX3SubX
