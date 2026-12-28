@@ -223,6 +223,14 @@ theorem IsMinimalPairNF.of_forall_not_dvd [W.IsShortNF]
     IsMinimalPairNF W :=
   ⟨inferInstance, h⟩
 
+/-- A short equation over `ℤ` whose coefficients `a₄` and `a₆` are coprime is in minimal-pair
+normal form: a prime with `ℓ⁴ ∣ a₄` and `ℓ⁶ ∣ a₆` would divide both. -/
+theorem IsMinimalPairNF.of_isCoprime [W.IsShortNF] (h : IsCoprime W.a₄ W.a₆) :
+    IsMinimalPairNF W :=
+  .of_forall_not_dvd fun ℓ hℓ hdvd ↦ (Nat.prime_iff_prime_int.1 hℓ).not_isUnit <|
+    h.isUnit_of_dvd' ((dvd_pow_self _ four_ne_zero).trans hdvd.1)
+      ((dvd_pow_self _ (by norm_num : (6 : ℕ) ≠ 0)).trans hdvd.2)
+
 /-- **The minimal-pair condition is a finite check.** A prime `ℓ` with `ℓ⁴ ∣ a₄` and `ℓ⁶ ∣ a₆` has
 `ℓ⁴ ∣ gcd (a₄, a₆)`, so once `gcd (a₄, a₆)` is nonzero and less than `(b + 1)⁴` it suffices to check
 the primes `ℓ ≤ b`. -/

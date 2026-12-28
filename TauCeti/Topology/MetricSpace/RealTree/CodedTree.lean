@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.CodedTree
 public import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 import TauCeti.Topology.UnitInterval
+import TauCeti.Topology.MetricSpace.RealTree.Median
 
 /-!
 # Trees coded by continuous functions are real trees
@@ -95,7 +96,7 @@ theorem isRealTree_codedTree (g : C(I, ℝ)) : IsRealTree (CodedTree g) :=
 between the times `s` and `t`, and `h` its distance to a point `ρ`. Then `d_h(s, t) = d(P s, P t)`
 exactly when, between the times `s` and `t`, the path is nowhere closer to `ρ` than the Gromov
 product of `P s` and `P t` at `ρ`, which is the distance from `ρ` to the segment
-`[[P s, P t]]`. -/
+`[[P s, P t]]` (`TauCeti.IsRealTree.infDist_treeSegment`). -/
 theorem IsRealTree.codingDist_eq_dist_iff {T : Type*} [MetricSpace T] (hT : IsRealTree T) {ρ : T}
     {P : I → T} {h : C(I, ℝ)} {s t : I} (hP : ContinuousOn P (uIcc s t))
     (hh : ∀ r ∈ uIcc s t, h r = dist ρ (P r)) :
@@ -105,22 +106,17 @@ theorem IsRealTree.codingDist_eq_dist_iff {T : Type*} [MetricSpace T] (hT : IsRe
   refine ⟨fun hd r hr ↦ ?_, fun hle ↦ ?_⟩
   · rw [Metric.gromovProduct_eq, ← hd, ← hh r hr]
     linarith [codingMin_le h hr]
-  obtain ⟨c, hc, -⟩ := hT.existsUnique_treeSegment_inter ρ (P s) (P t)
-  have hd := hT.dist_eq_of_treeSegment_inter_eq hc
   -- the point `c` of the segment from `P s` to `P t` that is closest to `ρ` is on the path
-  have hc' : c ∈ treeSegment ρ (P s) ∩ treeSegment ρ (P t) := hc ▸ right_mem_treeSegment ρ c
-  have hcs := mem_treeSegment.1 hc'.1
-  have hct := mem_treeSegment.1 hc'.2
-  have hcst : c ∈ treeSegment (P s) (P t) := by
-    rw [mem_treeSegment, dist_comm (P s) c]
-    linarith
+  obtain ⟨c, ⟨⟨hcs, hct⟩, hcst⟩, -⟩ := hT.existsUnique_mem_treeSegment_inter_inter ρ (P s) (P t)
+  have hd := dist_eq_gromovProduct_of_mem_treeSegment hcs hct hcst
   obtain ⟨r, hr, rfl⟩ := hT.fourPointCondition.treeSegment_subset_of_isPreconnected
     (isPreconnected_uIcc.image P hP) (mem_image_of_mem P left_mem_uIcc)
     (mem_image_of_mem P right_mem_uIcc) hcst
   have hmin : IsMinOn h (uIcc s t) r := isMinOn_iff.2 fun q hq ↦ by
-    rw [hh r hr, hh q hq]
-    linarith [hle q hq, Metric.gromovProduct_eq ρ (P s) (P t)]
-  rw [hmin.codingMin_eq hr, hh r hr, hd]
+    rw [hh r hr, hh q hq, hd]
+    exact hle q hq
+  rw [hmin.codingMin_eq hr, hh r hr, hd, Metric.gromovProduct_eq]
+  ring
 
 namespace CodedTree
 
@@ -149,16 +145,6 @@ theorem isAncestor_proj_iff {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s t : I) :
     codingDist_def]
   constructor <;> intro <;> linarith
 
-/-- If `r` is a time between `s` and `t` at which `g` attains its minimum there, and `g` does not go
-below `g u` between `u` and `r`, then `g` does not go below `g u` between `u` and `s`. -/
-private theorem codingMin_eq_of_codingMin_eq {g : C(I, ℝ)} {s t r u : I} (hr : r ∈ uIcc s t)
-    (hgr : g r = codingMin g s t) (hur : codingMin g u r = g u) : codingMin g u s = g u := by
-  have hrs : codingMin g r s = g r := le_antisymm (codingMin_le g left_mem_uIcc)
-    (hgr ▸ codingMin_le_codingMin g (uIcc_subset_uIcc hr left_mem_uIcc))
-  have hmin := min_codingMin_le_codingMin g u r s
-  rw [hur, hrs, min_eq_left (hur ▸ codingMin_le g right_mem_uIcc)] at hmin
-  exact le_antisymm (codingMin_le g left_mem_uIcc) hmin
-
 /-- **Most recent common ancestors in a coded tree.** When `g` is smallest at `0`, and `r` is a time
 between `s` and `t` at which `g` attains its minimum there, the segments from the root `ρ = p_g(0)`
 satisfy `[[ρ, p_g(s)]] ∩ [[ρ, p_g(t)]] = [[ρ, p_g(r)]]`: `p_g(r)` is the most recent common
@@ -167,16 +153,16 @@ theorem treeSegment_inter_treeSegment {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) {
     (hr : r ∈ uIcc s t) (hgr : g r = codingMin g s t) :
     treeSegment (root g) (proj g s) ∩ treeSegment (root g) (proj g t) =
       treeSegment (root g) (proj g r) := by
-  ext x
-  obtain ⟨u, rfl⟩ := surjective_proj g x
-  simp only [mem_inter_iff, ← RealTree.isAncestor_iff, isAncestor_proj_iff h]
-  refine ⟨fun ⟨hs, ht⟩ ↦ ?_, fun hu ↦ ⟨codingMin_eq_of_codingMin_eq hr hgr hu,
-    codingMin_eq_of_codingMin_eq (uIcc_comm s t ▸ hr) (codingMin_comm g s t ▸ hgr) hu⟩⟩
-  -- `r` lies between `u` and `s` or between `u` and `t`, where `g` does not go below `g u`
-  refine le_antisymm (codingMin_le g left_mem_uIcc) ?_
-  rcases uIcc_subset_uIcc_union_uIcc hr with hr' | hr'
-  · exact hs ▸ codingMin_le_codingMin g (uIcc_subset_uIcc left_mem_uIcc (uIcc_comm s u ▸ hr'))
-  · exact ht ▸ codingMin_le_codingMin g (uIcc_subset_uIcc left_mem_uIcc hr')
+  have key {u : I} (hu : u ∈ uIcc s t) : codingMin g r u = g r :=
+    le_antisymm (codingMin_le g left_mem_uIcc)
+      (hgr ▸ codingMin_le_codingMin g (uIcc_subset_uIcc hr hu))
+  have hrs := key left_mem_uIcc
+  have hrt := key right_mem_uIcc
+  refine (fourPointCondition g).treeSegment_inter_treeSegment_eq
+    (RealTree.isAncestor_iff.1 ((isAncestor_proj_iff h r s).2 hrs))
+    (RealTree.isAncestor_iff.1 ((isAncestor_proj_iff h r t).2 hrt)) ?_
+  simp only [mem_treeSegment, dist_proj, codingDist_def, codingMin_comm g s r, hrs, hrt, ← hgr]
+  ring
 
 end CodedTree
 
