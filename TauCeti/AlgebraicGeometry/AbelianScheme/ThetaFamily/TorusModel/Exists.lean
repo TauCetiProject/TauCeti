@@ -140,8 +140,8 @@ private theorem algebraMap_mul_star_nsmul_dotProduct (M : Matrix n n 𝔸ᶠ[E])
     (N : ℕ) (Y Z : n → 𝔸ᶠ[E]) :
     ξ * (star (N • Z) ⬝ᵥ (u • (star M * M)) *ᵥ (N • Y)) =
       u * (((N * N : ℕ) : 𝔸ᶠ[E]) * (ξ * (star (M *ᵥ Z) ⬝ᵥ (M *ᵥ Y)))) := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, star_nsmul, smul_mulVec, mulVec_smul,
-    smul_dotProduct, dotProduct_smul, dotProduct_smul, star_eq_conjTranspose]
+  simp only [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, star_nsmul, smul_mulVec, mulVec_smul,
+    smul_dotProduct, dotProduct_smul, star_eq_conjTranspose]
   simp only [nsmul_eq_mul, smul_eq_mul]
   push_cast
   ring
@@ -256,8 +256,8 @@ private theorem exists_polarizedPeriodMap [DecidableEq n] (ε : FullLevelStructu
   -- `E_B (Q y, Q z) = -E_B (Q z, Q y) = -Tr (ξ zᴴ β y)`
   have h := hβ y z
   simp only [AddMonoidHom.mk'_apply] at h
-  rw [ContinuousLinearMap.riemannForm_swap, ← AppellHumbertData.riemannForm_eq_form_riemannForm,
-    h, neg_mulVec, dotProduct_neg, mul_neg, map_neg, Rat.cast_neg]
+  rw [ContinuousLinearMap.riemannForm_swap, ← AppellHumbertData.riemannForm_eq_form_riemannForm, h]
+  simp [neg_mulVec]
 
 /-- **Complex objects with full level structure are modelled on theta tori.** Let `x` be an
 object of a theta family over `ℂ` whose structure map `𝓞_E → ℂ` is `φ₀`, `ε` a full level structure
@@ -288,9 +288,11 @@ theorem exists_torusModel_of_isPeriodMap [DecidableEq n]
     rw [Matrix.GeneralLinearGroup.torsionClass_apply, mulVecQuotient_apply, hg]
   -- the uniformization vanishes at `Q y` exactly when `[y]_g = 0`, so its kernel is `Λ_0`
   have hz (y : n → E) : e (Y.periodPoint y) = 0 ↔ g.torsionClass y = 0 := by
-    rw [PolarizedPeriodMap.periodPoint_apply, hcls,
-      ← (injective_iff_map_eq_zero' _).1 ε.torsionPoint_injective,
-      ← toMul_eq_one (x := ε.torsionPoint _), hM, MulEquiv.map_eq_one_iff, toMul_eq_one]
+    rw [PolarizedPeriodMap.periodPoint_apply, hcls]
+    -- `e (Q y)` corresponds to the section of `ε` at `[M y]`, and the sections of `ε` are injective
+    have h : ε.torsionPoint (M.mulVecQuotient y) = 0 ↔ e (Y.periodMap (Φ.vecEmbedding y)) = 0 := by
+      simp [← toMul_eq_one, hM]
+    exact h.symm.trans ((injective_iff_map_eq_zero' _).1 ε.torsionPoint_injective _)
   have hker' : e.ker = Y.periodLattice.toAddSubgroup := by
     ext v
     rw [AddMonoidHom.mem_ker, Submodule.mem_toAddSubgroup, PolarizedPeriodMap.mem_latticeOver]
