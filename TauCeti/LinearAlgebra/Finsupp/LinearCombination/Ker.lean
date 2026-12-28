@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 
 /-!
@@ -382,17 +383,16 @@ theorem Fintype.ker_linearCombination_eq_sup_of_surjective {R S M N ι κ : Type
     LinearMap.ker (Fintype.linearCombination R v) =
       Submodule.span R (Set.range r) ⊔ Submodule.pi Set.univ fun _ ↦ RingHom.ker ρ := by
   have : RingHomSurjective ρ := ⟨hρ⟩
-  let P : (ι → R) →ₛₗ[ρ] (ι → S) :=
-    { toFun := fun c i ↦ ρ (c i)
-      map_add' := fun _ _ ↦ funext fun _ ↦ map_add ρ _ _
-      map_smul' := fun _ _ ↦ funext fun _ ↦ map_mul ρ _ _ }
+  let P := ρ.toSemilinearMap.compLeftSemilinear ι
   have hP : LinearMap.ker P = Submodule.pi Set.univ fun _ ↦ RingHom.ker ρ := by
     ext c
     simp [P, funext_iff]
   have hσP (c : ι → R) : Fintype.linearCombination S (σ ∘ v) (P c) =
       σ (Fintype.linearCombination R v c) := by
     simp [P, Fintype.linearCombination_apply]
-  have h : Set.range (fun j i ↦ ρ (r j i)) = P '' Set.range r := Set.range_comp P r
+  have h : Set.range (fun j i ↦ ρ (r j i)) = P '' Set.range r := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext₂ fun j i ↦ by simp [P])
   rw [← hP, ← Submodule.comap_map_eq, Submodule.map_span, ← h, hr]
   ext c
   simp [hσP, map_eq_zero_iff σ hσ]

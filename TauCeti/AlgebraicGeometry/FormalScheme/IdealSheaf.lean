@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
+public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ThickeningIdeal
 public import TauCeti.RingTheory.AdicRing.Quotient
@@ -72,7 +73,7 @@ namespace TauCeti.FormalScheme
 whose sections over an open `U` form an ideal of `Γ(X, U)`
 (`SheafOfModules.Submodule.sections`). -/
 abbrev IdealSheafData (X : FormalScheme.{u}) : Type u :=
-  (_root_.SheafOfModules.unit (ringCatSheaf X.sheaf)).Submodule
+  (_root_.SheafOfModules.unit (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)).Submodule
 
 namespace IdealSheafData
 
@@ -92,6 +93,14 @@ theorem mem_ker_sections_iff (f : X ⟶ Y) {U : Opens Y} {s : Y.presheaf.obj (op
     s ∈ (ker f).sections (op U) ↔ f.hom.c.app (op U) s = 0 := by
   rw [mem_sections (N := ker f), ker, Sheaf.idealKernel_obj (J := Opens.grothendieckTopology Y)]
   exact RingHom.mem_ker
+
+/-- `mem_ker_sections_iff` for the morphism of sheaves of rings `toRingCatSheafHom f` along which
+direct and inverse images of modules are defined. -/
+theorem mem_ker_sections_iff_toRingCatSheafHom (f : X ⟶ Y) {U : Opens Y}
+    {s : Y.presheaf.obj (op U)} :
+    s ∈ (ker f).sections (op U) ↔ (toRingCatSheafHom f).hom.app (op U) s = 0 := by
+  rw [toRingCatSheafHom_hom_app]
+  exact mem_ker_sections_iff f
 
 /-- The sections of the kernel of `f` over `U` form the kernel of the ring map `f.hom.c.app U`.
 This is the simp normal form of `mem_ker_sections_iff`, matching `Sheaf.idealKernel_obj`. -/
@@ -510,6 +519,17 @@ theorem stalkIdeal_ker_ofSpfMap_quotientMk (𝔞 : Ideal A) (p : Spf.carrier A) 
     refine (stalkIdeal_ker_eq_top f hp').trans (Eq.symm ?_)
     exact (Ideal.map_map _ _).symm.trans
       ((congrArg (Ideal.map (Spf.localizationToStalk p)) h𝔞).trans (Ideal.map_top _))
+
+/-- If `s` generates the ideal `𝔞`, the germs of the global sections given by the elements of `s`
+generate the stalks of the ideal sheaf of `Spf (A ⧸ 𝔞) → Spf A`. -/
+theorem stalkIdeal_ker_ofSpfMap_quotientMk_eq_span {𝔞 : Ideal A} {s : Set A}
+    (hs : Ideal.span s = 𝔞) (p : Spf.carrier A) :
+    (ker (ofSpfMap (Ideal.Quotient.mk 𝔞)
+        (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous)).stalkIdeal (R := (ofSpf A).sheaf) p =
+      Ideal.span ((ofSpf A).presheaf.germ ⊤ p trivial '' ((Spf.topSectionsIso A).inv '' s)) := by
+  rw [stalkIdeal_ker_ofSpfMap_quotientMk, ← hs, Ideal.map_span]
+  exact congrArg Ideal.span <| (Set.image_congr fun a _ ↦
+    (Spf.germ_topSectionsIso_inv p a).symm).trans (Set.image_image _ _ _).symm
 
 /-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
 and reflects inclusion. -/

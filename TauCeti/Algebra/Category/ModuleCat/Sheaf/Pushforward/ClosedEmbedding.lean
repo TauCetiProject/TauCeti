@@ -30,8 +30,6 @@ In the statements the ideal sheaf `N` is any ideal sheaf whose sections over `U`
 
 ## Main results
 
-* `TauCeti.SheafOfModules.stalkPushforwardₛₗ`: the map `(f_* M)_{f(y)} → M_y`, bijective by
-  `TauCeti.SheafOfModules.stalkPushforwardₛₗ_bijective`.
 * `TauCeti.SheafOfModules.fullyFaithfulPushforward`: direct image is fully faithful.
 * `TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding`: direct image
   along a closed embedding is exact.
@@ -55,7 +53,7 @@ In the statements the ideal sheaf `N` is any ideal sheaf whose sections over `U`
 public section
 
 open CategoryTheory Limits Opposite TopologicalSpace TopCat.Presheaf
-open PresheafOfModules (stalkMapCommRing stalkMapCommRing_germ coe_stalkMapCommRing)
+open PresheafOfModules (stalkMapCommRing coe_stalkMapCommRing)
 open SheafOfModules (pushforward pullbackPushforwardAdjunction toSheaf)
 
 universe u
@@ -68,97 +66,6 @@ variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRi
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-
-/-! ### Stalks of direct images -/
-
-section Stalk
-
-variable (M : SheafOfModules.{u} (ringCatSheaf 𝒪Y)) (y : Y)
-
-private theorem stalkPushforward_germ_apply (V : Opens X) (hy : f y ∈ V)
-    (s : M.val.obj (op ((Opens.map f).obj V))) :
-    TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y
-        (germ ((pushforward φ).obj M).val.presheaf V (f y) hy s) =
-      germ M.val.presheaf ((Opens.map f).obj V) y hy s :=
-  -- the presheaf of groups underlying `f_* M` is by definition the direct image of that of `M`
-  ConcreteCategory.congr_hom (stalkPushforward_germ _ f M.val.presheaf V y hy) s
-
-/-- The stalk of the direct image `f_* M` at `f y` maps to the stalk `M_y`, semilinearly along the
-map `𝒪_{X,f(y)} → 𝒪_{Y,y}`. On abelian groups this is Mathlib's `TopCat.Presheaf.stalkPushforward`,
-which sends the germ at `f y` of a section over `V` to its germ at `y` as a section over `f⁻¹ V`. -/
-def stalkPushforwardₛₗ :
-    ↑(stalk ((pushforward φ).obj M).val.presheaf (f y))
-      →ₛₗ[(ringStalkMap φ y).hom] ↑(stalk M.val.presheaf y) where
-  toFun := TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y
-  map_add' := map_add _
-  map_smul' r m := by
-    obtain ⟨V, hyV, s, rfl⟩ := exists_germ_eq _ m
-    obtain ⟨W, hW, hyW, a, rfl⟩ := exists_le_germ_eq 𝒪X.obj r hyV
-    let N := (pushforward φ).obj M
-    let t : N.val.obj (op W) := N.val.map (homOfLE hW).op s
-    have ht : germ N.val.presheaf V (f y) hyV s = germ N.val.presheaf W (f y) hyW t :=
-      (germ_res_apply N.val.presheaf (homOfLE hW) (f y) hyW s).symm
-    rw [ht, ringStalkMap_germ]
-    refine (congrArg _ (N.val.germ_smul (R := 𝒪X.obj) (f y) W hyW a t).symm).trans ?_
-    -- `a` acts on the sections of `f_* M` over `W` as `φ a` acts on those of `M` over `f⁻¹ W`
-    refine (stalkPushforward_germ_apply φ M y W hyW _).trans ?_
-    refine (M.val.germ_smul (R := 𝒪Y.obj) y ((Opens.map f).obj W) hyW _ _).trans ?_
-    exact congrArg _ (stalkPushforward_germ_apply φ M y W hyW t).symm
-
-/-- The function underlying `stalkPushforwardₛₗ` is Mathlib's map on stalks of abelian groups. -/
-theorem coe_stalkPushforwardₛₗ : ⇑(stalkPushforwardₛₗ φ M y) =
-    TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y :=
-  (rfl)
-
-/-- The map `stalkPushforwardₛₗ` sends the germ at `f y` of a section of `f_* M` over `V` to the
-germ at `y` of the same section of `M` over `f⁻¹ V`. -/
-theorem stalkPushforwardₛₗ_germ (V : Opens X) (hy : f y ∈ V)
-    (s : M.val.obj (op ((Opens.map f).obj V))) :
-    stalkPushforwardₛₗ φ M y (germ ((pushforward φ).obj M).val.presheaf V (f y) hy s) =
-      germ M.val.presheaf ((Opens.map f).obj V) y hy s :=
-  stalkPushforward_germ_apply φ M y V hy s
-
-/-- If `f` induces the topology of `Y`, the map `(f_* M)_{f(y)} → M_y` is bijective: the preimages
-of the neighbourhoods of `f y` are cofinal among those of `y`. -/
-theorem stalkPushforwardₛₗ_bijective (hf : Topology.IsInducing f) :
-    Function.Bijective (stalkPushforwardₛₗ φ M y) := by
-  have := stalkPushforward.stalkPushforward_iso_of_isInducing AddCommGrpCat.{u} hf
-    M.val.presheaf y
-  exact ConcreteCategory.bijective_of_isIso
-    (TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y)
-
-omit y in
-/-- The stalk of a direct image `f_* M` is zero at a point outside the closure of the image of
-`f`. -/
-theorem subsingleton_stalk_pushforward {x : X} (hx : x ∉ closure (Set.range f)) :
-    Subsingleton ↑(stalk ((pushforward φ).obj M).val.presheaf x) :=
-  -- the sheaf of groups underlying `f_* M` is by definition the direct image of that of `M`
-  AddCommGrpCat.subsingleton_of_isZero <|
-    TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range f ((toSheaf _).obj M) hx
-
-/-- The stalk at `y` of the counit `f^* f_* M ⟶ M`, composed with `(f_* M)_{f(y)} → (f^* f_* M)_y`,
-is the map `(f_* M)_{f(y)} → M_y`. -/
-theorem stalkMapCommRing_counit_app_toPullbackStalk
-    (m : ↑(stalk ((pushforward φ).obj M).val.presheaf (f y))) :
-    stalkMapCommRing (S := 𝒪Y.obj) y ((pullbackPushforwardAdjunction φ).counit.app M).val
-        (toPullbackStalk φ _ y m) = stalkPushforwardₛₗ φ M y m := by
-  obtain ⟨U, hy, s, rfl⟩ := exists_germ_eq _ m
-  refine (congrArg _ (toPullbackStalk_germ φ _ y U hy s)).trans ?_
-  refine (stalkMapCommRing_germ (S := 𝒪Y.obj) y _ _ hy _).trans ?_
-  refine Eq.trans ?_ (stalkPushforwardₛₗ_germ φ M y U hy s).symm
-  have h := (pullbackPushforwardAdjunction φ).right_triangle_components M
-  exact congrArg _ congr(($h).val.app (op U) s)
-
-/-- The stalk at `f y` of the unit `G ⟶ f_* f^* G`, followed by `(f_* f^* G)_{f(y)} → (f^* G)_y`, is
-the map `G_{f(y)} → (f^* G)_y`. -/
-theorem stalkPushforwardₛₗ_stalkMapCommRing_unit_app (G : SheafOfModules.{u} (ringCatSheaf 𝒪X))
-    (m : ↑(stalk G.val.presheaf (f y))) :
-    stalkPushforwardₛₗ φ _ y (stalkMapCommRing (S := 𝒪X.obj) (f y)
-        ((pullbackPushforwardAdjunction φ).unit.app G).val m) = toPullbackStalk φ G y m :=
-  (congrArg _ (congrFun (coe_stalkMapCommRing (S := 𝒪X.obj) (f y) _) m)).trans
-    (stalkPushforward_stalkFunctor_map_unit φ G y m)
-
-end Stalk
 
 /-- If `f` induces the topology of `Y` and `𝒪_{X,f(y)} → 𝒪_{Y,y}` is surjective with kernel `I`, the
 kernel of the unit `G ⟶ f_* f^* G` on the stalks at `f y` is `I G_{f(y)}`. -/
@@ -183,12 +90,11 @@ counit `f^* f_* M ⟶ M` is an isomorphism. -/
 theorem isIso_pullbackPushforwardAdjunction_counit_app
     (M : SheafOfModules.{u} (ringCatSheaf 𝒪Y)) :
     IsIso ((pullbackPushforwardAdjunction φ).counit.app M) := by
-  refine (SheafOfModules.isIso_iff_forall_bijective_stalkMap _).mpr fun y ↦ ?_
-  refine Eq.mp (congrArg Function.Bijective (coe_stalkMapCommRing (S := 𝒪Y.obj) y _)) ?_
+  refine (SheafOfModules.isIso_iff_forall_bijective_stalkMapCommRing _).mpr fun y ↦ ?_
   have h : Function.Bijective (stalkMapCommRing (S := 𝒪Y.obj) y
       ((pullbackPushforwardAdjunction φ).counit.app M).val ∘ toPullbackStalk φ _ y) :=
     (congrArg Function.Bijective
-      (funext (stalkMapCommRing_counit_app_toPullbackStalk φ M y))).mpr
+      (funext (stalkMapCommRing_counit_app_toPullbackStalk φ y M))).mpr
         (stalkPushforwardₛₗ_bijective φ M y hf)
   exact ⟨h.1.of_comp_right (toPullbackStalk_surjective φ _ y (hφ y)), h.2.of_comp⟩
 
@@ -226,6 +132,12 @@ variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}
   (hf : Topology.IsClosedEmbedding f) (hφ : ∀ y, Function.Surjective (ringStalkMap φ y))
   (G : SheafOfModules.{u} (ringCatSheaf 𝒪X))
 
+include hN in
+/-- The kernel hypothesis on `N`, for the underlying morphism of presheaves of commutative rings. -/
+private theorem mem_sections_iff_structureHom_app (U : Opens X) (s : 𝒪X.obj.obj (op U)) :
+    s ∈ N.sections (op U) ↔ (structureHom φ).app (op U) s = 0 :=
+  (hN U s).trans (Eq.congr_left congr($(commRingCatHom_app φ (op U)) s)).symm
+
 include hf hφ in
 /-- For a closed embedding `f` with surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}`, the unit `G ⟶ f_* f^* G`
 is surjective on stalks. -/
@@ -237,7 +149,7 @@ theorem stalkMapCommRing_unit_app_surjective (x : X) :
     refine .of_comp_left (f := stalkPushforwardₛₗ φ _ y) ?_
       (stalkPushforwardₛₗ_bijective φ _ y hf.isInducing).1
     exact (congrArg Function.Surjective
-      (funext (stalkPushforwardₛₗ_stalkMapCommRing_unit_app φ y G))).mpr
+      (funext (stalkPushforwardₛₗ_stalkMapCommRing_unit_app φ G y))).mpr
         (toPullbackStalk_surjective φ G y (hφ y))
   · have := subsingleton_stalk_pushforward φ ((SheafOfModules.pullback φ).obj G)
       (hf.isClosed_range.closure_eq.symm ▸ hx)
@@ -258,8 +170,8 @@ include hN in
 the kernel of `𝒪_{X,f(y)} → 𝒪_{Y,y}`. -/
 theorem stalkIdeal_eq_ker_ringStalkMap (hf : Topology.IsInducing f) (y : Y) :
     N.stalkIdeal (f y) = RingHom.ker (ringStalkMap φ y).hom :=
-  SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing (structureHom φ) hN hf _
-    (ringStalkMap_germ φ y)
+  SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing (structureHom φ)
+    (mem_sections_iff_structureHom_app hN) hf _ (ringStalkMap_germ φ y)
 
 include hN hf hφ
 
@@ -274,8 +186,8 @@ theorem ker_stalkMapCommRing_unit_app (x : X) :
       ker_stalkMapCommRing_unit_app_of_isInducing φ hf.isInducing (hφ y)]
   · have hx' : x ∉ closure (Set.range f) := hf.isClosed_range.closure_eq.symm ▸ hx
     have := subsingleton_stalk_pushforward φ ((SheafOfModules.pullback φ).obj G) hx'
-    rw [SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range (structureHom φ) hN hx',
-      Submodule.top_smul]
+    rw [SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range (structureHom φ)
+      (mem_sections_iff_structureHom_app hN) hx', Submodule.top_smul]
     exact eq_top_iff.mpr fun m _ ↦ this.elim _ _
 
 /-- For a closed embedding with surjective maps of stalk rings and kernel `N`, the unit
@@ -283,7 +195,7 @@ theorem ker_stalkMapCommRing_unit_app (x : X) :
 theorem isIso_pullbackPushforwardAdjunction_unit_app_iff :
     IsIso ((pullbackPushforwardAdjunction φ).unit.app G) ↔
       N ≤ SheafOfModules.annihilator (R := 𝒪X) G := by
-  rw [SheafOfModules.isIso_iff_forall_bijective_stalkMap,
+  rw [SheafOfModules.isIso_iff_forall_bijective_stalkMapCommRing,
     SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le]
   refine forall_congr' fun x ↦ ?_
   have h : N.stalkIdeal x ≤ Module.annihilator _ ↑(stalk G.val.presheaf x) ↔
@@ -292,9 +204,7 @@ theorem isIso_pullbackPushforwardAdjunction_unit_app_iff :
     rw [ker_stalkMapCommRing_unit_app hN hf hφ G x, ← Submodule.annihilator_top]
     exact Submodule.le_annihilator_iff
   rw [h, LinearMap.ker_eq_bot]
-  exact (Iff.of_eq (congrArg Function.Bijective
-    (coe_stalkMapCommRing (S := 𝒪X.obj) x _).symm)).trans
-      (and_iff_left (stalkMapCommRing_unit_app_surjective hf hφ G x))
+  exact and_iff_left (stalkMapCommRing_unit_app_surjective hf hφ G x)
 
 variable {G} in
 /-- **Direct images from a closed subspace.** For a closed embedding with surjective maps of stalk
@@ -385,8 +295,9 @@ private theorem span_germ_pushforward_eq_top_and_germRelations_eq (hf : Topology
   have : RingHomSurjective (ringStalkMap φ w).hom := ⟨hw⟩
   constructor
   · refine Submodule.map_injective_of_injective hσ.1 ?_
-    rw [Submodule.map_span, ← Set.range_comp, hs', hs, Submodule.map_top,
-      LinearMap.range_eq_top.mpr hσ.2]
+    refine (Submodule.map_span (stalkPushforwardₛₗ φ M w) _).trans ?_
+    rw [← Set.range_comp, hs']
+    exact hs.trans ((Submodule.map_top _).trans (LinearMap.range_eq_top.mpr hσ.2)).symm
   · rw [germRelations_def]
     refine Fintype.ker_linearCombination_eq_sup_of_surjective hw hσ.1 _ _ ?_
     rw [hs']
@@ -420,8 +331,8 @@ private theorem span_germ_pushforward_eq_top_and_germRelations_eq_of_closed
   · have hy' : y ∉ closure (Set.range f) := hf.isClosed_range.closure_eq.symm ▸ hyf
     have := subsingleton_stalk_pushforward φ M hy'
     refine ⟨Subsingleton.elim _ _, ?_⟩
-    rw [SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range (structureHom φ) hN hy',
-      Submodule.pi_top, sup_top_eq, eq_top_iff]
+    rw [SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range (structureHom φ)
+      (mem_sections_iff_structureHom_app hN) hy', Submodule.pi_top, sup_top_eq, eq_top_iff]
     exact fun _ _ ↦ mem_germRelations_iff.mpr (Subsingleton.elim _ _)
 
 omit hN in
@@ -532,7 +443,8 @@ theorem isFiniteType_of_stalkIdeal_eq_comap [N.toSheafOfModules.IsFiniteType]
   refine SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span.mpr fun x ↦ ?_
   have htop {x : X} (hx : x ∉ Set.range f) : L.stalkIdeal x = ⊤ :=
     top_le_iff.mp <| (SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range
-      (structureHom φ) hN (hf.isClosed_range.closure_eq.symm ▸ hx)).ge.trans
+      (structureHom φ) (mem_sections_iff_structureHom_app hN)
+        (hf.isClosed_range.closure_eq.symm ▸ hx)).ge.trans
         (SheafOfModules.Submodule.stalkIdeal_mono hNL x)
   by_cases hx : x ∈ Set.range f
   swap
@@ -562,7 +474,8 @@ theorem isFiniteType_of_stalkIdeal_eq_comap [N.toSheafOfModules.IsFiniteType]
       Ideal.comap_map_of_surjective' _ (hφ w), stalkIdeal_eq_ker_ringStalkMap hN hf.isInducing,
       sup_comm]
   · rw [htop hy', SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range
-      (structureHom φ) hN (hf.isClosed_range.closure_eq.symm ▸ hy'), top_sup_eq]
+      (structureHom φ) (mem_sections_iff_structureHom_app hN)
+      (hf.isClosed_range.closure_eq.symm ▸ hy'), top_sup_eq]
 
 /-- **The kernel of a coherent quotient.** If `𝒪_X` is a coherent sheaf of rings and `f_* 𝒪_Y` is of
 finite presentation, the kernel `N` of `𝒪_X → f_* 𝒪_Y` is of finite type. -/
@@ -573,6 +486,9 @@ theorem isFiniteType_of_isFinitePresentation_pushforward_unit [𝒪X.IsCoherentR
     N.toSheafOfModules.IsFiniteType := by
   have h0 : N.ι ≫ SheafOfModules.unitToPushforwardObjUnit φ = 0 := by
     ext U s
+    -- `N.ι` is on sections the inclusion of `N` in `𝒪_X`, by definition, so the composite sends a
+    -- section `s` of `N` to the image of `s` under `unitToPushforwardObjUnit φ`
+    refine (SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ _).trans ?_
     exact (hN U.unop _).mp ((SheafOfModules.Submodule.mem_sections (R := 𝒪X)).mpr s.property)
   have hS : (ShortComplex.mk N.ι _ h0).Exact :=
     (ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr fun U s hs ↦

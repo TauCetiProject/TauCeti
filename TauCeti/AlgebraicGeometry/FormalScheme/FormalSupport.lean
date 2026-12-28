@@ -292,10 +292,7 @@ theorem ker_le_annihilator_pushforward (f : X ⟶ Y) (G : X.Modules) :
   (le_iff_sections (R := Y.sheaf)).mpr fun U s hs ↦
     SheafOfModules.mem_annihilator_sections_pushforward (R := Y.sheaf) (S := X.sheaf)
       (toRingCatSheafHom f) <| by
-        have h : (toRingCatSheafHom f).hom.app U s = 0 := by
-          rw [toRingCatSheafHom_hom_app]
-          exact (mem_ker_sections_iff f).mp hs
-        rw [h]
+        rw [(mem_ker_sections_iff_toRingCatSheafHom f).mp hs]
         exact zero_mem _
 
 /-- The inverse image along `f : X ⟶ Y` of a module formally supported on the closed formal

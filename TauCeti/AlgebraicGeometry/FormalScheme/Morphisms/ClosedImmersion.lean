@@ -112,7 +112,7 @@ theorem isFinitePresentation_pushforward (f : X ⟶ Y) [IsClosedImmersion f] (M 
   rw [Modules.pushforward_eq]
   exact TauCeti.SheafOfModules.isFinitePresentation_pushforward_of_isClosedEmbedding (𝒪X := Y.sheaf)
     (𝒪Y := X.sheaf) (φ := toRingCatSheafHom f) (isClosedEmbedding f) (ringStalkMap_surjective f)
-    (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff f) M
+    (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom f) M
 
 /-- If `𝒪_Y` is a coherent sheaf of rings, for instance if `Y` is locally noetherian, and `f_* 𝒪_X`
 is of finite presentation, then the ideal sheaf of `f : X ⟶ Y` is of finite type. -/
@@ -122,7 +122,7 @@ theorem isFiniteType_ker_of_isFinitePresentation [Y.sheaf.IsCoherentRing] (f : X
   rw [Modules.pushforward_eq] at h
   exact TauCeti.SheafOfModules.isFiniteType_of_isFinitePresentation_pushforward_unit (𝒪X := Y.sheaf)
     (𝒪Y := X.sheaf) (φ := toRingCatSheafHom f) (h := h)
-    fun _ _ ↦ IdealSheafData.mem_ker_sections_iff f
+    fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom f
 
 /-- Closed immersions compose. The ideal sheaf of `f ≫ g` is the preimage in `𝒪_Z` of that of `f`,
 so it is of finite type. -/
@@ -139,7 +139,7 @@ instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsClosedImmersion f] [IsClosedImmersi
     exact (stalkMap_surjective f x).comp (stalkMap_surjective g _)
   refine TauCeti.SheafOfModules.isFiniteType_of_stalkIdeal_eq_comap (𝒪X := Z.sheaf)
     (𝒪Y := Y.sheaf) (φ := toRingCatSheafHom g) (isClosedEmbedding g) (ringStalkMap_surjective g)
-    (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff g) (K := IdealSheafData.ker f)
+    (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom g) (K := IdealSheafData.ker f)
     (IdealSheafData.ker_le_ker_comp f g) fun y ↦ ?_
   rw [ringStalkMap_toRingCatSheafHom]
   by_cases hy : y ∈ Set.range f.hom.base
@@ -178,12 +178,8 @@ instance ofSpfMap_quotientMk (𝔞 : Ideal A) : IsClosedImmersion (ofSpfMap (Ide
     obtain ⟨t, ht⟩ := IsNoetherian.noetherian 𝔞
     refine (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
       (R := (ofSpf A).sheaf)).mpr fun _ ↦
-        ⟨⊤, trivial, (Spf.topSectionsIso A).inv '' t, t.finite_toSet.image _, fun q _ ↦ ?_⟩
-    refine (IdealSheafData.stalkIdeal_ker_ofSpfMap_quotientMk 𝔞 q).trans ?_
-    rw [← ht]
-    refine (Ideal.map_span _ _).trans (congrArg Ideal.span ?_)
-    exact (Set.image_congr fun a _ ↦ (Spf.germ_topSectionsIso_inv q a).symm).trans
-      (Set.image_image _ _ _).symm
+        ⟨⊤, trivial, (Spf.topSectionsIso A).inv '' t, t.finite_toSet.image _, fun q _ ↦
+          IdealSheafData.stalkIdeal_ker_ofSpfMap_quotientMk_eq_span ht q⟩
 
 end Spf
 
@@ -239,7 +235,7 @@ theorem essImage_pushforward_iff {F : Y.Modules} : (pushforward i).essImage F �
     IdealSheafData.ker i ≤ SheafOfModules.annihilator (R := Y.sheaf) F := by
   rw [pushforward_eq]
   exact TauCeti.SheafOfModules.essImage_pushforward_iff (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff i)
+    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
     (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i)
 
 /-- For a closed immersion `i : X ⟶ Y`, the unit `F ⟶ i_* i^* F` is an epimorphism. -/
@@ -258,7 +254,7 @@ theorem le_annihilator_kernel_unit_app {F : Y.Modules} {𝒦 : Y.IdealSheafData}
       (kernel ((pullbackPushforwardAdjunction i).unit.app F)) := by
   rw [pullbackPushforwardAdjunction_eq]
   exact TauCeti.SheafOfModules.le_annihilator_kernel_unit_app (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff i)
+    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff_toRingCatSheafHom i)
     (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i) h
 
 end Modules

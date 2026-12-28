@@ -101,13 +101,13 @@ theorem hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator [X.sheaf.IsCohe
         ((Coh.ι Y ⋙ Modules.pushforward i).obj_mem_essImage G))
 
 /-- Direct images of coherent modules along a closed immersion `i : Y ⟶ X` are coherent and formally
-supported on `V(𝒥)`, for every ideal sheaf `𝒥` with the same formally supported modules as the ideal
-sheaf of `Y`. -/
+supported on `V(𝒥)`, for every ideal sheaf `𝒥` whose formally supported modules include those of the
+ideal sheaf of `Y`. -/
 theorem cohSupported_pushforward {𝒥 : X.IdealSheafData} (i : Y ⟶ X) [IsClosedImmersion i]
-    (h : (IdealSheafData.ker i).formallySupported = 𝒥.formallySupported) (G : Y.Modules)
+    (h : (IdealSheafData.ker i).formallySupported ≤ 𝒥.formallySupported) (G : Y.Modules)
     [G.IsFinitePresentation] : 𝒥.cohSupported ((Modules.pushforward i).obj G) :=
   IdealSheafData.cohSupported_iff.mpr
-    ⟨IsClosedImmersion.isFinitePresentation_pushforward i G, h ▸
+    ⟨IsClosedImmersion.isFinitePresentation_pushforward i G, h _ <|
       IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G⟩
 
 section Devissage
@@ -131,7 +131,7 @@ modules formally supported on `V(𝒥)` for every ideal sheaf `𝒥` as in `h`, 
 noncomputable def cohK0EquivCohSupported :
     CohK0 Y ≃+ AbelianK0 𝒥.cohSupported.FullSubcategory :=
   AbelianK0.devissageEquivFullSubcategory (Coh.ι Y ⋙ Modules.pushforward i) 𝒥.cohSupported
-    (fun G ↦ cohSupported_pushforward i h G.obj) fun F hF ↦ by
+    (fun G ↦ cohSupported_pushforward i h.le G.obj) fun F hF ↦ by
       obtain ⟨hF, hs⟩ := IdealSheafData.cohSupported_iff.mp hF
       rw [← h, IdealSheafData.formallySupported_iff_exists_pow_le_annihilator] at hs
       exact hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator i hs.choose_spec
@@ -140,7 +140,7 @@ noncomputable def cohK0EquivCohSupported :
 @[simp]
 theorem cohK0EquivCohSupported_of (G : Y.Coh) :
     (cohK0EquivCohSupported i h (.of G) : AbelianK0 𝒥.cohSupported.FullSubcategory) =
-      .of ⟨(Modules.pushforward i).obj G.obj, cohSupported_pushforward i h G.obj⟩ := by
+      .of ⟨(Modules.pushforward i).obj G.obj, cohSupported_pushforward i h.le G.obj⟩ := by
   rw [cohK0EquivCohSupported, AbelianK0.devissageEquivFullSubcategory_apply]
   exact AbelianK0.map_of _ G
 
