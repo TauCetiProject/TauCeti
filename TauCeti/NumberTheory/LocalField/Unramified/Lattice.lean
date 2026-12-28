@@ -149,6 +149,14 @@ instance finite (E : FiniteUnramifiedSubextension K Ω) : Module.Finite K E.val 
 
 variable {K Ω} in
 omit [IsSepClosed Ω] in
+attribute [local instance] finiteIntermediateFieldValuativeRel finiteIntermediateFieldTopology
+  finiteIntermediateField_isNonarchimedeanLocalField finiteIntermediateField_valuativeExtension in
+/-- A finite unramified subextension is unramified for its canonical local field structure. -/
+theorem isUnramified (E : FiniteUnramifiedSubextension K Ω) : IsUnramified K E.val :=
+  E.property.choose_spec
+
+variable {K Ω} in
+omit [IsSepClosed Ω] in
 /-- Every finite unramified subextension lies in the maximal unramified extension. -/
 theorem le_maximalUnramifiedExtension (E : FiniteUnramifiedSubextension K Ω) :
     E.val ≤ maximalUnramifiedExtension K Ω :=

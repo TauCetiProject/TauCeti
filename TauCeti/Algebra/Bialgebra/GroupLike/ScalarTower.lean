@@ -87,6 +87,33 @@ theorem span_groupLike_eq_top_of_scalarTower
 
 end Map
 
+/-- Extension through a faithfully flat last step in a tower is injective on characters.
+The coordinate algebra need not be spanned by its characters. -/
+theorem groupLikeScalarTowerHom_injective {k L K A : Type*}
+    [CommSemiring k] [CommRing L] [Algebra k L] [CommRing K] [Algebra k K]
+    [Algebra L K] [IsScalarTower k L K] [Module.FaithfullyFlat L K]
+    [Semiring A] [Bialgebra k A] :
+    Function.Injective (groupLikeScalarTowerHom (k := k) (L := L) (K := K) (A := A)) :=
+  (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).mapGroupLike.injective.comp
+    groupLikeBaseChange_injective
+
+/-- If the characters over the intermediate ring span, every character at the top
+of the tower descends to the intermediate ring. -/
+theorem groupLikeScalarTowerHom_surjective {k L K A : Type*}
+    [CommSemiring k] [CommRing L] [Algebra k L] [CommRing K] [Algebra k K]
+    [Algebra L K] [IsScalarTower k L K] [CommSemiring A] [Bialgebra k A]
+    [IsDomain L] [PreconnectedSpace (PrimeSpectrum K)] [Module.IsTorsionFree L (L ⊗[k] A)]
+    (hspan : Submodule.span L
+      (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
+    Function.Surjective (groupLikeScalarTowerHom (k := k) (K := K) (L := L) (A := A)) := by
+  rcases subsingleton_or_nontrivial K with h | h
+  · intro χ
+    have := Module.subsingleton K (K ⊗[k] A)
+    exact ⟨1, _root_.GroupLike.val_injective (Subsingleton.elim _ _)⟩
+  · have : ConnectedSpace (PrimeSpectrum K) := ⟨inferInstance⟩
+    exact (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).mapGroupLike.surjective.comp
+      (groupLikeBaseChange_bijective (K := K) hspan).surjective
+
 variable {k L K A : Type*} [CommRing k] [CommRing L] [Algebra k L]
   [CommRing K] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
   [CommRing A] [Bialgebra k A]

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 
 /-!
 # Compatibility of local-field structures in towers
@@ -34,6 +36,18 @@ their orders, and hence their topologies.
 public section
 
 namespace TauCeti
+
+/-- For a tower through a second local field, every valuative extension of the base
+extends the valuation of the intermediate field. No topology or algebraicity is
+required on the top ring. -/
+theorem _root_.ValuativeExtension.of_isNonarchimedeanLocalField_tower
+    (K L : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
+    {N : Type*} [CommRing N] [ValuativeRel N] [Algebra K N] [ValuativeExtension K N]
+    [Algebra L N] [IsScalarTower K L N] : ValuativeExtension L N := by
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
+  have := finite_of_valuativeExtension K L
+  exact .of_isScalarTower (K := K)
 
 variable (K L M : Type*)
   [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]

@@ -16,9 +16,7 @@ import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Symplectic.Manifold.Flat
-import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Riemannian.Comparison
+import TauCeti.Geometry.Symplectic.Manifold.Taming
 
 /-!
 # Comass bounds for the classes of closed pseudoholomorphic curves
@@ -38,12 +36,12 @@ pseudoholomorphic curves.
 
 (`TauCeti.SmoothTwoForm.Tames.exists_abs_eval₂_le_mul_eval₂`). Only taming is used. In an
 auxiliary continuous Riemannian metric, `θ(·, J ·)` is bounded by `C |v|²`
-(`IsCompact.exists_bound_of_continuousOn_bilinear_bundle`) and `σ(·, J ·)` is coercive,
-`c |v|² ≤ σ(v, J v)` (`IsCompact.exists_pos_forall_mul_norm_sq_le_bundle`), uniformly over the
-compact `X`, so `K = C / c` works. When `σ` is compatible with `J` and `X` carries the metric
-`σ(·, J ·)`, any bound for the comass of `θ` is such a `K`. The same argument, run over `P × X`,
-gives one constant for a family `p ↦ J p` of structures tamed by `σ` over a compact parameter
-space `P`, as soon as the endomorphisms `J p x` vary continuously in `(p, x)`
+(`TauCeti.SmoothTwoForm.exists_forall_abs_eval₂_le_mul_norm_sq`) and `σ(·, J ·)` is coercive,
+`c |v|² ≤ σ(v, J v)` (`TauCeti.SmoothTwoForm.exists_pos_forall_mul_norm_sq_le_eval₂`), uniformly
+over the compact `X`, so `K = C / c` works. When `σ` is compatible with `J` and `X` carries the
+metric `σ(·, J ·)`, any bound for the comass of `θ` is such a `K`. The same argument, run over
+`P × X`, gives one constant for a family `p ↦ J p` of structures tamed by `σ` over a compact
+parameter space `P`, as soon as the endomorphisms `J p x` vary continuously in `(p, x)`
 (`TauCeti.SmoothTwoForm.exists_abs_eval₂_le_mul_eval₂_of_continuous`); a single `J` is the family
 over a point.
 
@@ -168,37 +166,17 @@ theorem SmoothTwoForm.exists_abs_eval₂_le_mul_eval₂_of_continuous [FiniteDim
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-  -- The bilinear forms `-β(J p ·, ·)` vary continuously over `P × M` and are `β(·, J p ·)` on
-  -- the diagonal.
-  have hdiag (β : SmoothTwoForm I M) (q : P × M) (v : TangentSpace I q.2) :
-      ((-β).flat q.2).comp ((J q.1).toEndomorphism q.2) v v = β.eval₂ q.2 v (J q.1 q.2 v) := by
-    rw [ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_neg,
-      SmoothBundleForm.eval₂_swap, neg_neg]
-  have hφ (β : SmoothTwoForm I M) : Continuous fun q : P × M ↦
-      TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) q.2
-        (((-β).flat q.2).comp ((J q.1).toEndomorphism q.2)) :=
-    Continuous.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (ψ := fun q : P × M ↦ (-β).flat q.2) ((-β).contMDiff_flat.continuous.comp continuous_snd) hJ
-  obtain ⟨c, hc, hcσ⟩ := isCompact_univ.exists_pos_forall_mul_norm_sq_le_bundle (b := Prod.snd)
-    (φ := fun q ↦ ((-σ).flat q.2).comp ((J q.1).toEndomorphism q.2)) (hφ σ).continuousOn
-    fun q _ v hv ↦ by
-      rw [hdiag]
-      exact SmoothTwoForm.tames_iff.1 (hσ q.1) q.2 v hv
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn_bilinear_bundle (b := Prod.snd)
-    (φ := fun q ↦ ((-θ).flat q.2).comp ((J q.1).toEndomorphism q.2)) (hφ θ).continuousOn
-  refine ⟨max C 0 / c, by positivity, fun p x v ↦ ?_⟩
-  have hθ : |θ.eval₂ x v (J p x v)| ≤ max C 0 * ‖v‖ * ‖v‖ := by
-    rw [← hdiag θ (p, x), ← Real.norm_eq_abs]
-    refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
-    gcongr
-    exact (hC (p, x) (mem_univ _)).trans (le_max_left C 0)
-  calc |θ.eval₂ x v (J p x v)| ≤ max C 0 / c * (c * ‖v‖ ^ 2) := by
-        rw [← mul_assoc, div_mul_cancel₀ _ hc.ne', sq, ← mul_assoc]
-        exact hθ
-    _ ≤ max C 0 / c * σ.eval₂ x v (J p x v) := by
+  obtain ⟨c, hc, hcσ⟩ := SmoothTwoForm.exists_pos_forall_mul_norm_sq_le_eval₂ (b := Prod.snd)
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
+    fun q _ ↦ SmoothTwoForm.tames_iff.1 (hσ q.1) q.2
+  obtain ⟨C, hC₀, hC⟩ := θ.exists_forall_abs_eval₂_le_mul_norm_sq (b := Prod.snd)
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
+  refine ⟨C / c, by positivity, fun p x v ↦ ?_⟩
+  calc |θ.eval₂ x v (J p x v)| ≤ C / c * (c * ‖v‖ ^ 2) := by
+        rw [← mul_assoc, div_mul_cancel₀ _ hc.ne']
+        exact hC (p, x) (mem_univ _) v
+    _ ≤ C / c * σ.eval₂ x v (J p x v) := by
         gcongr
-        rw [← hdiag σ (p, x)]
         exact hcσ (p, x) (mem_univ _) v
 
 /-- **The comparison constant of a taming form.** On a compact manifold, let the two-form `σ` tame

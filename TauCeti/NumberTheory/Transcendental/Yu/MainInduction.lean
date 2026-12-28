@@ -42,17 +42,27 @@ This file assembles the induction from the steps already in Tau Ceti:
 * the passage from stage `J` to stage `J + 1`,
   `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_eq_zero_of_lt` (Yu's Lemmas 2.4 and
   2.5), whose Kummer splitting of the exponential at `s / q` is supplied here from `q`-th roots
-  `γ_j ∈ F` of the `β_j ^ N ζ ^ r_j` with `σ(γ_j)` in the exponential disc: by
+  `γ_j = y_j ε ^ r_j ∈ F` of the `β_j ^ N ζ ^ r_j` with `σ(γ_j)` in the exponential disc: by
   `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod` and the uniqueness of `q`-th roots
   in the disc, `TauCeti.exp_log_pow_div_natCast`, the exponential factor of `l_i` at `s / q` is
-  `∏ j, α_j ^ (s (l_{i j} / q)) ∏ j, (σ(γ_j) ^ s) ^ (l_{i j} % q)`;
+  `σ(ε) ^ (s ∑ j, r_j l_{i j}) ∏ j, (σ(y_j) ^ q) ^ (s (l_{i j} / q))` times the reduced monomial
+  `∏ j, (σ(y_j) ^ s) ^ (l_{i j} % q)`;
 * the last stage,
   `TauCeti.Yu.sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero`, which
   makes the coefficients `a_i σ(ξ_i)` with the same data `(l_i, m_i, e_i)` sum to zero.
 
 The Kummer condition of the Kummer-independent case enters as the hypothesis that, for `q ∤ s`,
-the reduced monomials `∏ j, (σ(γ_j) ^ s) ^ (v_j)` with `0 ≤ v_j < q` are linearly independent
-over a coefficient field `F₀` of `K` containing the `α_j` and the images of the `η_o`.
+the reduced monomials `∏ j, (σ(y_j) ^ s) ^ (v_j)` with `0 ≤ v_j < q` are linearly independent
+over a coefficient field `F₀` of `K` containing the `σ(y_j) ^ q`, `σ(ε) ^ G₁` and the images of
+the `η_o`. This is Yu's shape (2.25): his `q`-th roots are
+`γ_j = (α_j ^ (1 / q)) ^ (p ^ κ) ξ ^ r_j`, with `ξ` a root of unity of order `q G` and
+`G = q ^ μ G₁`, `q ∤ G₁`. The factor `ξ ^ r_j` need not lie in his coefficient field `K(ξ ^ G₁)`,
+and the reduced monomials in the `γ_j` themselves can be dependent over a field containing the
+`γ_j ^ q`: for `p = 7`, `K = ℚ(i)`, `q = 2` and `α = 3`, the root of unity `ζ ^ r` has order `6`
+and `√3 ∈ ℚ(ζ₁₂)`. What makes the root of unity factor harmless is Yu's restriction of the
+support to `G₁ ∣ ∑ j, r_j l_{i j}`: since `q` is prime to `G₁`, the sum `∑ j, r_j (l_{i j} / q ^ J)`
+is then constant modulo `G₁` on each support class of stage `J`, so the factor `σ(ε) ^ (…)` is a
+common factor of the class times an element of `F₀`.
 
 ## Main results
 
@@ -119,36 +129,96 @@ private theorem coe_filter_filter_subset {q J₀ : ℕ} {t : Finset κ} {l : κ 
   exact ⟨(mem_filter.1 hit).1, _root_.funext fun j ↦ Int.eq_of_forall_ediv_pow_emod_eq
     (fun J' hJ' ↦ (mem_filter.1 hit).2 J' hJ' j) (congrFun hl j), hm, he⟩
 
+/-- **The root of unity exponent on a support class.** Let `G₁` be prime to `q`, and let the
+exponent vectors `0 ≤ l_i` of `t` satisfy `G₁ ∣ ∑ j, r_j l_{i j}`. Then on the support class of
+stage `J` with base-`q` digits `v`, the sums `∑ j, r_j (l_{i j} / q ^ J)` are `c + G₁ k_i` for a
+common `c` and natural numbers `k_i`. -/
+private theorem exists_sum_mul_toNat_ediv_pow_eq_add_mul {q G₁ : ℕ} (hG₁ : G₁.Coprime q)
+    {r : Option ι → ℕ} {t : Finset κ} {l : κ → Option ι → ℤ}
+    (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j) (hrl : ∀ i ∈ t, (G₁ : ℤ) ∣ ∑ j, (r j : ℤ) * l i j) (J : ℕ)
+    (v : ℕ → Option ι → ℤ) :
+    ∃ (c : ℕ) (k : κ → ℕ), ∀ i ∈ t.filter (fun i ↦ ∀ J' < J, ∀ j, l i j / q ^ J' % q = v J' j),
+      ∑ j, r j * (l i j / q ^ J).toNat = c + G₁ * k i := by
+  set R : κ → ℕ := fun i ↦ ∑ j, r j * (l i j / q ^ J).toNat
+  rcases (t.filter fun i ↦ ∀ J' < J, ∀ j, l i j / q ^ J' % q = v J' j).eq_empty_or_nonempty
+    with h | hne
+  · exact ⟨0, 0, by simp [h]⟩
+  -- measure from the least value `R i₁` on the class
+  obtain ⟨i₁, hi₁, hmin⟩ := exists_min_image _ R hne
+  refine ⟨R i₁, fun i ↦ (R i - R i₁) / G₁, fun i hi ↦ ?_⟩
+  have hR (i : κ) (hi : i ∈ t) : (R i : ℤ) = ∑ j, (r j : ℤ) * (l i j / q ^ J) := by
+    simp only [R, Nat.cast_sum, Nat.cast_mul,
+      Int.toNat_of_nonneg (Int.ediv_nonneg (hl i hi _) (pow_nonneg (Int.natCast_nonneg q) J))]
+  obtain ⟨hit, hiv⟩ := mem_filter.1 hi
+  obtain ⟨hi₁t, hi₁v⟩ := mem_filter.1 hi₁
+  -- `q ^ J (R i - R i₁) = ∑ j, r_j (l_{i j} - l_{i₁ j})` is divisible by `G₁`, prime to `q ^ J`
+  have hdvd : (G₁ : ℤ) ∣ (R i : ℤ) - R i₁ := by
+    refine ((Nat.isCoprime_iff_coprime.2 hG₁).pow_right (n := J)).dvd_of_dvd_mul_left ?_
+    have h := dvd_sub (hrl i hit) (hrl i₁ hi₁t)
+    simp only [← sum_sub_distrib, ← mul_sub,
+      Int.sub_eq_pow_mul_sub_ediv_pow_of_forall_ediv_pow_emod_eq fun J' hJ' ↦
+        (hiv J' hJ' _).trans (hi₁v J' hJ' _).symm] at h
+    rw [hR i hit, hR i₁ hi₁t, mul_sub, mul_sum, mul_sum, ← sum_sub_distrib]
+    simpa only [← mul_sub, mul_left_comm (r _ : ℤ), Nat.cast_pow] using h
+  rw [← Nat.cast_sub (hmin i hi), Int.natCast_dvd_natCast] at hdvd
+  rw [Nat.mul_div_cancel' hdvd]
+  exact (Nat.add_sub_cancel' (hmin i hi)).symm
+
 /-- **Kummer splitting at `s / q`.** Let `γ_j ∈ F` be `q`-th roots of `β_j ^ N ζ ^ r_j` with
-`σ(γ_j)` in the exponential disc, and let `α_j = σ(β_j) ^ N σ(ζ) ^ r_j` be the image of `α₀_j` in
-a field `F₀` of coefficients of `K`. Then the exponential factor of the exponents `l` at `s / q`
-is `∏ j, α₀_j ^ (s (l_j / q))` times the reduced monomial `∏ j, (σ(γ_j) ^ s) ^ (l_j % q)`. -/
-private theorem exp_div_mul_sum_intCast_mul_log_eq_algebraMap_mul_prod [CompleteSpace K]
+`σ(γ_j)` in the exponential disc, and write `γ_j = y_j ε ^ r_j`. Let `α₀_j` be an element of a
+field `F₀` of coefficients of `K` with image `σ(y_j) ^ q`. Then, for nonnegative exponents `l`,
+the exponential factor of `l` at `s / q` is `σ(ε) ^ (s ∑ j, r_j l_j)` times
+`∏ j, α₀_j ^ (s (l_j / q))` times the reduced monomial `∏ j, (σ(y_j) ^ s) ^ (l_j % q)`. -/
+private theorem exp_div_mul_sum_intCast_mul_log_eq_pow_mul_algebraMap_mul_prod [CompleteSpace K]
     {F : Type*} [Field F] (σ : F →+* K) {β : Option ι → F} {ζ : F} {N q : ℕ} (hq : ¬p ∣ q)
     {r : Option ι → ℕ} {γ : Option ι → F} (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0)
-    (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j) {F₀ : Type*} [Field F₀] [Algebra F₀ K]
-    {α₀ : Option ι → F₀} (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j) (s : ℕ)
-    (l : Option ι → ℤ) :
+    (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j) {y : Option ι → F} {ε : F}
+    (hγy : ∀ j, γ j = y j * ε ^ r j) {F₀ : Type*} [Field F₀] [Algebra F₀ K]
+    {α₀ : Option ι → F₀} (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (y j) ^ q) (s : ℕ)
+    {l : Option ι → ℤ} (hl : ∀ j, 0 ≤ l j) :
     exp ((s / q : K) * ∑ j, (l j : K) * log (σ (β j) ^ N * σ ζ ^ r j)) =
-      algebraMap F₀ K (∏ j, (α₀ j ^ s) ^ (l j / q)) * ∏ j, (σ (γ j) ^ s) ^ (l j % q).toNat := by
+      σ ε ^ (s * ∑ j, r j * (l j).toNat) * algebraMap F₀ K (∏ j, (α₀ j ^ s) ^ (l j / q)) *
+        ∏ j, (σ (y j) ^ s) ^ (l j % q).toNat := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    exact hq (dvd_zero p)
+  -- `(z ^ q) ^ (l / q) z ^ (l % q) = z ^ l` for `0 ≤ l`
+  have hsplit (z : K) {l : ℤ} (hl : 0 ≤ l) :
+      (z ^ q) ^ (l / q) * z ^ (l % q).toNat = z ^ l.toNat := by
+    lift l to ℕ using hl
+    rw [← Int.natCast_div, zpow_natCast, ← Int.natCast_emod, Int.toNat_natCast, Int.toNat_natCast,
+      ← pow_mul, ← pow_add, Nat.div_add_mod]
+  -- both sides are `∏ j, (σ(γ_j) ^ s) ^ l_j`
   rw [exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod hq
-    (fun j _ ↦ norm_map_pow_mul_map_pow_sub_one_lt σ (hγ j) (hγq j)), map_prod]
-  congr 1
-  · exact prod_congr rfl fun j _ ↦ by rw [map_zpow₀, map_pow, hα₀]
-  · refine prod_congr rfl fun j _ ↦ ?_
-    rw [← map_pow, ← map_pow, ← map_mul, ← hγq, map_pow,
-      exp_log_pow_div_natCast (by rintro rfl; exact hq (dvd_zero p)) (hγ j)]
+    (fun j _ ↦ norm_map_pow_mul_map_pow_sub_one_lt σ (hγ j) (hγq j)), ← prod_mul_distrib,
+    map_prod, mul_assoc, ← prod_mul_distrib]
+  have hL (j : Option ι) : ((σ (β j) ^ N * σ ζ ^ r j) ^ s) ^ (l j / q) *
+      (exp (log (σ (β j) ^ N * σ ζ ^ r j) / q) ^ s) ^ (l j % q).toNat =
+        (σ (y j) ^ s) ^ (l j).toNat * σ ε ^ (s * (r j * (l j).toNat)) := by
+    have hα : σ (β j) ^ N * σ ζ ^ r j = σ (γ j) ^ q := by
+      rw [← map_pow, ← map_pow, ← map_mul, ← hγq, map_pow]
+    rw [hα, exp_log_pow_div_natCast hq0 (hγ j), pow_right_comm, hsplit _ (hl j), hγy, map_mul,
+      map_pow, mul_pow, mul_pow, ← pow_mul, ← pow_mul]
+    ring
+  have hR (j : Option ι) : algebraMap F₀ K ((α₀ j ^ s) ^ (l j / q)) *
+      (σ (y j) ^ s) ^ (l j % q).toNat = (σ (y j) ^ s) ^ (l j).toNat := by
+    rw [map_zpow₀, map_pow, hα₀, pow_right_comm, hsplit _ (hl j)]
+  simp only [hL, hR, prod_mul_distrib, prod_pow_eq_pow_sum, mul_sum]
+  ring
 
 /-- **Yu's main inductive argument** (Yu 1990, Lemma 2.3). Let `F` be a number field with a
 finite place `w` and an embedding `σ : F →+* K` into the complete `p`-adic field `K` with
 `w(z) ^ ρ ≤ ‖σ z‖`. Let `β_j ∈ F`, let `ζ ∈ F` have finite order, let `q` be prime to `p` and let
 `γ_j ∈ F` be `q`-th roots, `γ_j ^ q = β_j ^ N ζ ^ r_j`, whose images `σ(γ_j)` lie in the
-exponential disc. Let `a_i` be integers and `ξ_i = ∏ o, η_o ^ g_{i o}` monomials in elements
-`η_o ∈ F`, with `g_{i o} ≤ G_o` and `‖a_i σ(ξ_i)‖ ≤ C`. Assume the Kummer condition:
-`σ(β_j) ^ N σ(ζ) ^ r_j` and `σ(η_o)` lie in a field `F₀` of coefficients of `K`, and for `q ∤ s`
-the monomials `∏ j, (σ(γ_j) ^ s) ^ v_j`, `0 ≤ v_j < q`, are linearly independent over `F₀`. Let
-`0 ≤ l_{i j} ≤ L_j` and `e_i ≤ E`, let the `m_i` be natural numbers, and let `L₁` be a natural
-number (Yu's `L₋₁`, not the bound `L_j` of the index `j = 1`).
+exponential disc, and write `γ_j = y_j ε ^ r_j` with `y_j, ε ∈ F`. Let `a_i` be integers and
+`ξ_i = ∏ o, η_o ^ g_{i o}` monomials in elements `η_o ∈ F`, with `g_{i o} ≤ G_o` and
+`‖a_i σ(ξ_i)‖ ≤ C`. Let `G₁` be prime to `q`. Assume the Kummer condition: `σ(y_j) ^ q`,
+`σ(ε) ^ G₁` and `σ(η_o)` lie in a field `F₀` of coefficients of `K`, and for `q ∤ s` the monomials
+`∏ j, (σ(y_j) ^ s) ^ v_j`, `0 ≤ v_j < q`, are linearly independent over `F₀`. Let
+`0 ≤ l_{i j} ≤ L_j` with `G₁ ∣ ∑ j, r_j l_{i j}`, let `e_i ≤ E`, let the `m_i` be natural numbers,
+and let `L₁` be a natural number (Yu's `L₋₁`, not the bound `L_j` of the index `j = 1`). With
+`y_j = γ_j`, `ε = 1` and `G₁ = 1` the Kummer condition is on the `γ_j` themselves; in Yu's
+application `ε` is his root of unity `ξ` and the `y_j` are the `(α_j ^ (1 / q)) ^ (p ^ κ)`.
 
 Suppose that the function of stage `0`,
 
@@ -175,15 +245,17 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {t : Finset κ} {β : Option ι → F} {ζ : F} (hζ : IsOfFinOrder ζ)
     {N q : ℕ} (hq : p.Coprime q) {r : Option ι → ℕ} {γ : Option ι → F}
     (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0) (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j)
+    {y : Option ι → F} {ε : F} (hγy : ∀ j, γ j = y j * ε ^ r j) {G₁ : ℕ} (hG₁ : G₁.Coprime q)
     {F₀ : Type*} [Field F₀] [Algebra F₀ K] {α₀ : Option ι → F₀}
-    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j) {ν : Type*} [Fintype ν]
-    {η : ν → F} {η₀ : ν → F₀}
+    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (y j) ^ q) {ε₀ : F₀}
+    (hε₀ : algebraMap F₀ K ε₀ = σ ε ^ G₁) {ν : Type*} [Fintype ν] {η : ν → F} {η₀ : ν → F₀}
     (hη₀ : ∀ o, algebraMap F₀ K (η₀ o) = σ (η o))
     (hli : ∀ s : ℕ, ¬q ∣ s →
-      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (γ j) ^ s) ^ (v j : ℕ))
+      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (y j) ^ s) ^ (v j : ℕ))
     {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
     (hb_le : ∀ j : ι, ‖(b (some j) : K)‖ ≤ ‖(b none : K)‖)
     {l : κ → Option ι → ℤ} {L : Option ι → ℕ} (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j ∧ l i j ≤ L j)
+    (hrl : ∀ i ∈ t, (G₁ : ℤ) ∣ ∑ j, (r j : ℤ) * l i j)
     {J₀ : ℕ} {c : ℕ → ℝ} (hc : ∀ J < J₀, 1 ≤ c J)
     (hγc : ∀ J < J₀, ∀ i ∈ t, ‖∑ j : ι, (((l i (some j) / q ^ J : ℤ) : K) -
       (b (some j) : K) / (b none : K) * ((l i none / q ^ J : ℤ) : K)) *
@@ -254,6 +326,12 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     have hJ' : J < J₀ := hJ
     have hsub : (t.filter fun i ↦ ∀ J' < J, ∀ j, l i j / q ^ J' % q = v J' j) ⊆ t :=
       filter_subset _ _
+    have hl' (i : κ) (hi : i ∈ t) (j : Option ι) : 0 ≤ l i j / q ^ J :=
+      Int.ediv_nonneg (hl i hi j).1 (pow_nonneg hqZ J)
+    -- the root of unity factor of `σ(γ_j) = σ(y_j) σ(ε) ^ r_j` on the support class is
+    -- `σ(ε) ^ c` times a power of `σ(ε) ^ G₁ ∈ F₀`
+    obtain ⟨c, k, hck⟩ := exists_sum_mul_toNat_ediv_pow_eq_add_mul hG₁
+      (fun i hi j ↦ (hl i hi j).1) hrl J v
     -- Yu's Lemmas 2.4 and 2.5 at stage `J`, for the residue class `v J`
     have h := sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_eq_zero_of_lt σ w hσ hζ hq hγ hγq hb
       hb_le (l := fun i j ↦ l i j / q ^ J) (L := fun j ↦ L j / q ^ J)
@@ -263,10 +341,12 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
       (u := z ^ J) (PadicInt.isUnit_iff.1 (IsUnit.of_mul_eq_one_right _ (hU J)))
       (m := fun i ↦ (m i : ℤ_[p])) (fun i hi ↦ he i (hsub hi)) hq
       (fun s hs hsq τ₀ τ hτ ↦ ih hJ'.le v hs hsq hτ) hη₀ (hli s hsq)
-      (θ := 1) (f := fun i ↦ ∏ j, (α₀ j ^ s) ^ (l i j / q ^ J / q))
-      (fun i _ ↦ by
-        rw [one_mul]
-        exact exp_div_mul_sum_intCast_mul_log_eq_algebraMap_mul_prod σ hq' hγ hγq hα₀ s _)
+      (θ := σ ε ^ (s * c))
+      (f := fun i ↦ ε₀ ^ (s * k i) * ∏ j, (α₀ j ^ s) ^ (l i j / q ^ J / q))
+      (fun i hi ↦ by
+        rw [exp_div_mul_sum_intCast_mul_log_eq_pow_mul_algebraMap_mul_prod σ hq' hγ hγq hγy hα₀ s
+          (hl' i (hsub hi)), hck i hi, map_mul, map_pow, hε₀]
+        ring)
       (u' := z ^ (J + 1)) (by rw [pow_succ, mul_left_comm, hz, mul_one])
       (x := fun i ↦ (s : ℚ) / q ^ (J + 1) + m i)
       (fun i _ ↦ coe_mul_natCast_add_natCast_eq (hU (J + 1)) s (m i))
@@ -299,15 +379,17 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
     (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {t : Finset κ} {β : Option ι → F} {ζ : F} (hζ : IsOfFinOrder ζ)
     {N q : ℕ} (hq : p.Coprime q) {r : Option ι → ℕ} {γ : Option ι → F}
     (hγ : ∀ j, ‖σ (γ j) - 1‖ < amiceRadius p 0) (hγq : ∀ j, γ j ^ q = β j ^ N * ζ ^ r j)
+    {y : Option ι → F} {ε : F} (hγy : ∀ j, γ j = y j * ε ^ r j) {G₁ : ℕ} (hG₁ : G₁.Coprime q)
     {F₀ : Type*} [Field F₀] [Algebra F₀ K] {α₀ : Option ι → F₀}
-    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (β j) ^ N * σ ζ ^ r j) {ν : Type*} [Fintype ν]
-    {η : ν → F} {η₀ : ν → F₀}
+    (hα₀ : ∀ j, algebraMap F₀ K (α₀ j) = σ (y j) ^ q) {ε₀ : F₀}
+    (hε₀ : algebraMap F₀ K ε₀ = σ ε ^ G₁) {ν : Type*} [Fintype ν] {η : ν → F} {η₀ : ν → F₀}
     (hη₀ : ∀ o, algebraMap F₀ K (η₀ o) = σ (η o))
     (hli : ∀ s : ℕ, ¬q ∣ s →
-      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (γ j) ^ s) ^ (v j : ℕ))
+      LinearIndependent F₀ fun v : Option ι → Fin q ↦ ∏ j, (σ (y j) ^ s) ^ (v j : ℕ))
     {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
     (hb_le : ∀ j : ι, ‖(b (some j) : K)‖ ≤ ‖(b none : K)‖)
     {l : κ → Option ι → ℤ} {L : Option ι → ℕ} (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j ∧ l i j ≤ L j)
+    (hrl : ∀ i ∈ t, (G₁ : ℤ) ∣ ∑ j, (r j : ℤ) * l i j)
     {J₀ : ℕ} (hJ₀ : L none < q ^ J₀) {c : ℕ → ℝ} (hc : ∀ J < J₀, 1 ≤ c J)
     (hγc : ∀ J < J₀, ∀ i ∈ t, ‖∑ j : ι, (((l i (some j) / q ^ J : ℤ) : K) -
       (b (some j) : K) / (b none : K) * ((l i none / q ^ J : ℤ) : K)) *
@@ -381,8 +463,8 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [Comple
     (fun i hi ↦ hm i (mem_filter.1 hi).1) (fun i hi ↦ he i (mem_filter.1 hi).1)
     hcount
     (fun s hs hsq τ₀ τ hτ ↦ sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt σ w hσ
-      hζ hq hγ hγq hα₀ hη₀ hli hb hb_le hl hc hγc hΞ hℓ hg hC ha (fun i hi ↦ (he i hi).2) hT
-      hzero hlt le_rfl v hU hs hsq hτ)
+      hζ hq hγ hγq hγy hG₁ hα₀ hε₀ hη₀ hli hb hb_le hl hrl hc hγc hΞ hℓ hg hC ha
+      (fun i hi ↦ (he i hi).2) hT hzero hlt le_rfl v hU hs hsq hτ)
     (i₀ := i₀)
     (fun s _ _ ↦ by
       rw [mul_sum]

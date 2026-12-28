@@ -77,6 +77,14 @@ theorem splitTorusCommHopfAlgProperty.groupLikeSpanned
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr
       (MonoidAlgebra.groupLikeSetSpan_eq_top (R := k) _))
 
+/-- The characters of a split torus span its coordinate algebra as a vector space. -/
+theorem splitTorusCommHopfAlgProperty.span_groupLike_eq_top
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : splitTorusCommHopfAlgProperty k H) :
+    Submodule.span k (Set.range (_root_.GroupLike.val (R := k) (A := H))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp (hH.groupLikeSpanned k H))
+
 namespace torusCommHopfAlgProperty
 
 /-- **A finite-type commutative Hopf algebra over a field is a torus if and only if it is a
