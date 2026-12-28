@@ -39,9 +39,9 @@ restrictions (`TauCeti.OrthonormalFrameLift.Equiv.restrict`).
 
 **The determinant line.** The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` preserves the determinant
 character `[s, z] ↦ z²` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), and the adapted points
-include into the principal bundle of `s` equivariantly. So the determinant line of the restriction
-is the restriction of the determinant line of `s`, and the two structures have the same first Chern
-class (`TauCeti.SpinCStructure.firstChernClass_restrict`).
+include into the principal bundle of `s` equivariantly. So the two structures have the same first
+Chern class (`TauCeti.SpinCStructure.firstChernClass_restrict`); no map between their determinant
+lines is constructed.
 
 The normal is the *last* frame vector here, as in `TauCeti.SpinCStructure.sectionPoints`, whereas
 the stabilization `TauCeti.SpinCStructure.stabilize` puts the unit section first; comparing the two
@@ -202,9 +202,10 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
   {ι : ∀ x, E x ≃ₗᵢ[ℝ] (ℝ ∙ σ x)ᗮ}
   (hι : Topology.IsInducing fun v : TotalSpace F E ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F' E'))
 
-/-- **Restriction preserves the first Chern class**: the determinant line of the restriction of a
-`Spinᶜ` structure `s` to the orthogonal complements of a unit section is the restriction of the
-determinant line of `s`, so `c₁` of the restriction is `c₁(s)`. -/
+/-- **Restriction preserves the first Chern class**: the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`
+preserves the determinant character, and the adapted points include equivariantly into the
+principal bundle of `s`, so `c₁` of the restriction of `s` to the orthogonal complements of a unit
+section is `c₁(s)`. -/
 theorem firstChernClass_restrict (s : SpinCStructure F' E' (n + 1)) :
     (s.restrict hσ hσ₁ hι).firstChernClass = s.firstChernClass := by
   let L := s.sectionPointsLift hσ hσ₁ hι
