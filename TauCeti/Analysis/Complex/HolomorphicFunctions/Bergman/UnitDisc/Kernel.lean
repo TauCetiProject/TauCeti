@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Basic
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.RepresentationTheory.SU11.DiscreteSeries
 
 /-!
@@ -44,11 +45,9 @@ private theorem memLp_top_kernel (k : ℕ) {w : ℂ} (hw : ‖w‖ < 1) :
   rw [zpow_neg, zpow_natCast, ← inv_pow, norm_pow, norm_inv]
   have hle : 1 - ‖w‖ ≤ ‖1 - w * conj z‖ := by
     have h1 := norm_sub_norm_le 1 (w * conj z)
-    have h2 : ‖w * conj z‖ ≤ ‖w‖ := by
-      rw [norm_mul, Complex.norm_conj]
-      exact mul_le_of_le_one_right (norm_nonneg w) (mem_ball_zero_iff.1 hz).le
     rw [norm_one] at h1
-    linarith
+    exact le_trans (sub_le_sub_left (norm_mul_le_of_norm_le_one_right (q := conj z)
+      (by rw [Complex.norm_conj]; exact (mem_ball_zero_iff.1 hz).le) w) _) h1
   have := sub_pos.2 hw
   gcongr
 
@@ -74,15 +73,15 @@ theorem integral_kernel_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ →
       =ᵐ[bergmanMeasure k] SU11.discreteAction k g h := by
     filter_upwards [ae_mem_bergmanMeasure k] with z hz
     have hz0 := g.circleDenominator_ne_zero (mem_ball_zero_iff.1 hz).le
-    have hcancel (d : ℂ) (hd : d ≠ 0) :
+    have hcancel (d : ℂ) :
         ((‖d⁻¹‖ ^ (2 * k) : ℝ) : ℂ) * (conj d)⁻¹ ^ (-(k : ℤ)) = d ^ (-(k : ℤ)) := by
-      have hc : conj d ≠ 0 := (map_ne_zero _).2 hd
-      rw [pow_mul, ← normSq_eq_norm_sq, ofReal_pow, ← mul_conj]
-      simp only [map_inv₀, mul_pow, zpow_neg, zpow_natCast, inv_pow, inv_inv]
-      field_simp
+      rw [inv_zpow]
+      simp only [zpow_neg, zpow_natCast, inv_inv]
+      rw [norm_inv, pow_mul, inv_pow, Complex.sq_norm, ofReal_pow]
+      rw [← mul_pow, mul_comm, ← Complex.inv_def, inv_pow]
     simp only [hf, SU11.discreteAction_def, ENNReal.toReal_pow, toReal_eNorm, Complex.real_smul]
     rw [← mul_assoc (conj g.entryA ^ _), ← mul_zpow, g.one_sub_diskAct_zero_mul_conj_diskAct hz0,
-      ← mul_assoc, hcancel _ hz0]
+      ← mul_assoc, hcancel]
   have hmp := SU11.measurePreserving_diskAct k g
   have hTint : Integrable (SU11.discreteAction k g h) (bergmanMeasure k) :=
     ((integrable_withDensity_iff_integrable_smul' hd hfin).1

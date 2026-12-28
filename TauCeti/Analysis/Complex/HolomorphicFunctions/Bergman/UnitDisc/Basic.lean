@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Opens
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Zonal.Disk.Orthogonality
 import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -87,12 +88,11 @@ theorem ae_mem_bergmanMeasure (k : ℕ) : ∀ᵐ z ∂bergmanMeasure k, z ∈ ba
 /-- For `k < 2` the weighted Bergman measure is zero. -/
 theorem bergmanMeasure_eq_zero {k : ℕ} (hk : k < 2) : bergmanMeasure k = 0 := by
   have hk1 : (k : ℝ) - 1 ≤ 0 := sub_nonpos.2 (by exact_mod_cast Nat.lt_succ_iff.1 hk)
-  rw [← Measure.measure_univ_eq_zero, ← setLIntegral_one, Measure.restrict_univ,
-    lintegral_bergmanMeasure]
   have hw (z : ℂ) : ENNReal.ofReal (((k : ℝ) - 1) / π * (1 - ‖z‖ ^ 2) ^ (k - 2)) = 0 := by
     rw [Nat.sub_eq_zero_of_le hk.le, pow_zero, mul_one]
     exact ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hk1 Real.pi_pos.le)
-  simp [hw]
+  rw [bergmanMeasure_def, weightedAreaMeasure_eq_withDensity, funext hw]
+  exact withDensity_zero
 
 /-- The weighted Bergman measure is a Bergman measure for the open unit disc exactly for `k ≥ 2`. -/
 @[simp]
@@ -153,9 +153,14 @@ theorem lintegral_enorm_pow_sq_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) (j : ℕ)
     apply Complex.ofReal_injective
     rw [← integral_complex_ofReal, ← diskPolynomial_monomial_norm]
     have h := integral_diskPolynomial_mul_conj (α := m) (by linarith) j 0 j 0
-    simp only [diskPolynomial_zero_right, Real.rpow_natCast, mul_assoc, Complex.mul_conj,
-      ← Complex.sq_norm, ← Complex.ofReal_mul] at h
-    simpa [w, mul_assoc] using h
+    rw [ite_eq_left ⟨rfl, rfl⟩] at h
+    simp only [Nat.cast_zero, add_zero, Nat.factorial_zero, Nat.cast_one, mul_one,
+      ascPochhammer_zero, Polynomial.eval_one] at h
+    refine Eq.trans ?_ h
+    apply setIntegral_congr_fun measurableSet_ball
+    intro z _
+    simp only [w, diskPolynomial_zero_right, Real.rpow_natCast, mul_assoc, Complex.mul_conj,
+      ← Complex.sq_norm, ← Complex.ofReal_mul]
   rw [lintegral_bergmanMeasure, show m + 2 - 1 = m + 1 by omega, Nat.add_sub_cancel,
     ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos
       (Nat.cast_pos.2 (Nat.choose_pos (Nat.le_add_left _ _))), ← hw,
@@ -173,9 +178,7 @@ theorem bergman_monomial_kernel {k : ℕ} (hk : 2 ≤ k) (j : ℕ) {z w : ℂ} (
       HasSum (fun i : ℕ ↦ ((k - 1 + i).choose i : ℂ) * (z * conj w) ^ i)
         ((1 - z * conj w) ^ (-(k : ℤ))) := by
   refine ⟨lintegral_enorm_pow_sq_bergmanMeasure hk j, ?_⟩
-  have hzw : ‖z * conj w‖ < 1 := by
-    rw [norm_mul, Complex.norm_conj]
-    exact (mul_le_of_le_one_right (norm_nonneg z) hw.le).trans_lt hz
+  have hzw := norm_mul_lt_one z (conj w) hz (by rw [Complex.norm_conj]; exact hw.le)
   have h := hasSum_choose_mul_geometric_of_norm_lt_one (k - 1) hzw
   rw [Nat.sub_add_cancel (by omega), one_div, ← zpow_natCast, ← zpow_neg] at h
   simpa only [add_comm _ (k - 1), Nat.choose_symm_add] using h

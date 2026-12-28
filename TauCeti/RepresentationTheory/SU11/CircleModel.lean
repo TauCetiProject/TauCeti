@@ -694,17 +694,18 @@ theorem principalAction_mul (τ : ℂ) (e : Fin 2) (g h : SU11) (f : 𝕋 → �
 /-- The denominator of a rotation is constant on the complex plane. -/
 theorem circleDenominator_rotation (α : ℝ) (z : ℂ) :
     circleDenominator (rotation α) z = Complex.exp (-(α / 2 : ℝ) * Complex.I) := by
-  rw [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add,
-    Circle.coe_exp, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
-    mul_neg, neg_mul]
+  simp only [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add]
+  rw [← Circle.coe_inv_eq_conj, ← Circle.exp_neg, Circle.coe_exp, Complex.ofReal_neg]
 
 /-- The disc action of a rotation multiplies by `e^{iα}`. -/
 theorem diskAct_rotation (α : ℝ) (z : ℂ) :
     diskAct (rotation α) z = Complex.exp (α * Complex.I) * z := by
-  rw [diskAct_def, circleDenominator_rotation, entryA_rotation, entryB_rotation,
-    Circle.coe_exp, map_zero, add_zero, mul_div_right_comm, ← Complex.exp_sub]
+  simp only [diskAct_def, circleDenominator_rotation, entryA_rotation, entryB_rotation,
+    Circle.coe_exp, map_zero, add_zero]
+  rw [mul_div_right_comm, ← Complex.exp_sub]
+  congr 2
   push_cast
-  ring_nf
+  ring
 
 /-- The rotation `k_α` translates the angle by `α`. -/
 theorem circleAct_rotation (α : ℝ) (θ : 𝕋) : circleAct (rotation α) θ = (α : 𝕋) + θ := by

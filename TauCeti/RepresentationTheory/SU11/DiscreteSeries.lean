@@ -258,7 +258,8 @@ theorem discreteAction_rotation (k j : ℕ) (α : ℝ) :
   refine ⟨funext key, funext fun z ↦ ?_⟩
   have h := congrArg conj (key z)
   rw [conj_discreteAction, map_mul, ← Complex.exp_conj] at h
-  simpa [Complex.conj_ofNat] using h
+  simpa only [map_mul, map_add, map_div₀, Complex.conj_natCast, Complex.conj_ofNat,
+    Complex.conj_ofReal, Complex.conj_I, map_pow, mul_neg] using h
 
 end SU11
 
