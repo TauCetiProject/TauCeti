@@ -517,7 +517,11 @@ piecewise constant interpolants of minimizing movement sequences along time step
 there are time steps `τ k > 0` with `τ k → 0` and sequences `U k` in which each `U k (n + 1)` is a
 resolvent step of time `τ k` from `U k n`, whose initial points tend to `x₀` with bounded energy,
 such that `U k ⌈t / τ k⌉₊ ⇀ u t` for every time `t ≥ 0`. The values of `u` at negative times play
-no role. -/
+no role.
+
+This is wider than the notion of Ambrosio–Gigli–Savaré, who ask that the energies `φ (U k 0)`
+converge to `φ x₀`. Here they are only bounded, so the energy of `u` just after time `0` can exceed
+`φ x₀`. -/
 def IsGeneralizedMinimizingMovement (l : X → Filter X) (φ : X → EReal) (x₀ : X) (u : ℝ → X) :
     Prop :=
   ∃ (τ : ℕ → ℝ≥0) (U : ℕ → ℕ → X), (∀ k, 0 < τ k) ∧ Tendsto τ atTop (𝓝 0) ∧
