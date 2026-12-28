@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.InformationTheory.Hellinger.Integral
 
 /-!
@@ -34,6 +35,8 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `renyiDiv_eq_toENNReal_inv_mul_log`: for finite measures with `P ≠ 0` and `α ≥ 0`, the formula
+  `(α - 1)⁻¹ * log H` with the extended logarithm, which also covers `H = 0` and `H = ∞`.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
@@ -121,6 +124,38 @@ theorem renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top {α : ℝ} {P Q : Measur
     (h₀ : hellingerIntegral α P Q ≠ 0) (htop : hellingerIntegral α P Q ≠ ∞) :
     renyiDiv α P Q = ENNReal.ofReal (Real.log (hellingerIntegral α P Q).toReal / (α - 1)) := by
   rw [renyiDiv, ite_eq_right (fun h ↦ h.elim h₀ htop)]
+
+/-- For `α > 0`, the Rényi divergence from the zero measure to a σ-finite measure is infinite. -/
+theorem renyiDiv_zero_left {α : ℝ} (hα : 0 < α) (Q : Measure X) [SigmaFinite Q] :
+    renyiDiv α 0 Q = ∞ := by
+  refine renyiDiv_eq_top_of_hellingerIntegral_eq_zero ?_
+  rcases lt_or_ge α 1 with hα1 | hα1
+  · exact (hellingerIntegral_eq_zero_iff hα hα1).2 .zero_left
+  · exact (hellingerIntegral_eq_zero_iff_of_one_le hα1).2 rfl
+
+/-- For an order `α ≥ 0` and finite measures with `P ≠ 0`, the Rényi divergence is
+`(α - 1)⁻¹ * log H` for `H` the Hellinger integral and `log` the extended logarithm, including the
+cases `H = 0` and `H = ∞`. -/
+theorem renyiDiv_eq_toENNReal_inv_mul_log {α : ℝ} (hα : 0 ≤ α) (P Q : Measure X)
+    [IsFiniteMeasure P] [NeZero P] [IsFiniteMeasure Q] :
+    renyiDiv α P Q =
+      (((α - 1)⁻¹ : ℝ) * ENNReal.log (hellingerIntegral α P Q) : EReal).toENNReal := by
+  by_cases h0 : hellingerIntegral α P Q = 0
+  · -- The Hellinger integral of an order `α ≥ 1` does not vanish, since `P ≠ 0`.
+    have hα1 : α < 1 := by
+      by_contra! hα1
+      exact NeZero.ne P ((hellingerIntegral_eq_zero_iff_of_one_le hα1).1 h0)
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_zero h0, h0, ENNReal.log_zero,
+      EReal.coe_mul_bot_of_neg (inv_lt_zero.2 (by linarith)), EReal.toENNReal_top]
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · -- The Hellinger integral of an order `0 ≤ α ≤ 1` is finite.
+    have hα1 : 1 < α := by
+      by_contra! hα1
+      exact (hellingerIntegral_lt_top hα hα1).ne htop
+    rw [renyiDiv_eq_top_of_hellingerIntegral_eq_top htop, htop, ENNReal.log_top,
+      EReal.coe_mul_top_of_pos (inv_pos.2 (by linarith)), EReal.toENNReal_top]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ENNReal.log_pos_real h0 htop,
+    ← EReal.coe_mul, EReal.real_coe_toENNReal, div_eq_inv_mul]
 
 /-- For `0 < α < 1`, swapping the measures and complementing the order preserves
 the weighted Rényi divergence for arbitrary measures, with weights embedded by
