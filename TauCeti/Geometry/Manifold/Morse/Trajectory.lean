@@ -79,7 +79,7 @@ theorem IsMIntegralCurveOn.mem_criticalPoints_of_tendsto_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hconv : Tendsto γ atTop (𝓝 p)) : p ∈ criticalPoints I f := by
   have hK : IsCompact (insert p (γ '' Ici 0)) :=
-    TauCeti.isCompact_insert_image_Ici hγ.continuousOn hconv
+    hγ.continuousOn.isCompact_insert_image_Ici hconv
   have hγ' := hγ.mono Ioi_subset_Ici_self
   have hmaps := hγ'.mapsTo_maximalIntegralCurve_Ici_zero
     (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos (fun t ht ↦

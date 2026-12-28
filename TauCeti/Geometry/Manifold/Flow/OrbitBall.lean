@@ -68,7 +68,7 @@ theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have : IsManifold I n M := .of_le (n := ∞) (by exact_mod_cast le_top)
   -- The arc is compact, so `v` can be cut off outside `U` without changing it along the arc.
-  have hK := isCompact_insert_image_Iic hγ.continuousOn hγp
+  have hK := hγ.continuousOn.isCompact_insert_image_Iic hγp
   obtain ⟨w, hw, hwc, hwv, -, C, -, hCU, hwC⟩ := hK.exists_isCompleteVectorField_eventuallyEq hn hU
     hv (insert_subset hpU (image_subset_iff.2 hγU))
   have hγw : IsMIntegralCurveOn γ w (Iic T) := fun t ht ↦ by

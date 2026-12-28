@@ -44,8 +44,8 @@ set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least
 closed set of upper bounds.
 
 A curve on a closed ray `(-∞, T]` or `[T, ∞)` with a limit at the open end traces, together with
-that limit, a compact set (`TauCeti.isCompact_insert_image_Iic`,
-`TauCeti.isCompact_insert_image_Ici`).
+that limit, a compact set (`ContinuousOn.isCompact_insert_image_Iic`,
+`ContinuousOn.isCompact_insert_image_Ici`).
 -/
 
 public section
@@ -189,23 +189,10 @@ theorem Ultrafilter.tendsto_atBot_or_nhds_or_atTop {ι α : Type*} [LinearOrder 
   obtain ⟨e, -, he⟩ := isCompact_Icc.ultrafilter_le_nhds' (l.map a) hab
   exact .inr (.inl ⟨e, by rwa [Ultrafilter.coe_map] at he⟩)
 
-namespace TauCeti
-
-/-- In a nonempty compact linear order whose closed rays are closed sets, every set has a least
-upper bound. In particular the empty set has one, the least element of the order. -/
-theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearOrder α]
-    [ClosedIicTopology α] [ClosedIciTopology α] [CompactSpace α] [Nonempty α] {s : Set α} :
-    ∃ a, IsLUB s a := by
-  obtain ⟨t, ht⟩ := isCompact_univ.exists_isGreatest (univ_nonempty (α := α))
-  have hc : IsClosed (upperBounds s) := by
-    rw [show upperBounds s = ⋂ a ∈ s, Ici a by ext; simp [upperBounds]]
-    exact isClosed_biInter fun _ _ ↦ isClosed_Ici
-  exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
-
 /-- A curve defined on a closed ray `(-∞, T]` of a linear order whose closed intervals are compact,
 and converging as `t → -∞`, traces, together with its limit, a compact set. -/
-theorem isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α] [TopologicalSpace α]
-    [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+theorem ContinuousOn.isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
     (hγ : ContinuousOn γ (Iic T)) (hγp : Tendsto γ atBot (𝓝 p)) :
     IsCompact (insert p (γ '' Iic T)) := by
   classical
@@ -229,11 +216,24 @@ theorem isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α] [TopologicalS
 
 /-- A curve defined on a closed ray `[T, ∞)` of a linear order whose closed intervals are compact,
 and converging as `t → ∞`, traces, together with its limit, a compact set. -/
-theorem isCompact_insert_image_Ici {α Y : Type*} [LinearOrder α] [TopologicalSpace α]
-    [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+theorem ContinuousOn.isCompact_insert_image_Ici {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
     (hγ : ContinuousOn γ (Ici T)) (hγp : Tendsto γ atTop (𝓝 p)) :
     IsCompact (insert p (γ '' Ici T)) :=
   -- The ray `Ici T` of `α` is the ray `Iic T` of the order dual `αᵒᵈ`, where `atTop` is `atBot`.
-  isCompact_insert_image_Iic (α := αᵒᵈ) (T := OrderDual.toDual T) hγ hγp
+  hγ.isCompact_insert_image_Iic (α := αᵒᵈ) (T := OrderDual.toDual T) hγp
+
+namespace TauCeti
+
+/-- In a nonempty compact linear order whose closed rays are closed sets, every set has a least
+upper bound. In particular the empty set has one, the least element of the order. -/
+theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [ClosedIicTopology α] [ClosedIciTopology α] [CompactSpace α] [Nonempty α] {s : Set α} :
+    ∃ a, IsLUB s a := by
+  obtain ⟨t, ht⟩ := isCompact_univ.exists_isGreatest (univ_nonempty (α := α))
+  have hc : IsClosed (upperBounds s) := by
+    rw [show upperBounds s = ⋂ a ∈ s, Ici a by ext; simp [upperBounds]]
+    exact isClosed_biInter fun _ _ ↦ isClosed_Ici
+  exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
 
 end TauCeti

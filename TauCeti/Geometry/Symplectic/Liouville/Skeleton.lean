@@ -153,7 +153,7 @@ The trajectory together with its limit is compact. -/
 theorem _root_.ContinuousOn.mem_liouvilleSkeleton_of_tendsto
     (hc : ContinuousOn (fun t ↦ flowOf Z t x) (Ici 0)) {p : M}
     (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z :=
-  ⟨_, isCompact_insert_image_Ici hc hx, fun t ht ↦ .inr ⟨t, ht, rfl⟩⟩
+  ⟨_, hc.isCompact_insert_image_Ici hx, fun t ht ↦ .inr ⟨t, ht, rfl⟩⟩
 
 section Flow
 
