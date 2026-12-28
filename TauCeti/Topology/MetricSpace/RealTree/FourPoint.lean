@@ -20,10 +20,11 @@ constructed. The space need not be complete.
 
 ## Main results
 
-* `TauCeti.FourPointCondition.range_eq_treeSegment`: under the four-point condition, the range of
-  an isometry from `[0, d(a, b)]` sending `0` to `a` and `d(a, b)` to `b` is `treeSegment a b`.
-* `TauCeti.FourPointCondition.range_eq_treeSegment_of_injective`: under the four-point condition,
-  every injective path from `a` to `b` has range `treeSegment a b`.
+* `TauCeti.FourPointCondition.range_eq_treeSegment`: in a metric space with the four-point
+  condition, the range of an isometry from `[0, d(a, b)]` sending `0` to `a` and `d(a, b)` to `b` is
+  `treeSegment a b`.
+* `TauCeti.FourPointCondition.range_eq_treeSegment_of_injective`: in a metric space with the
+  four-point condition, every injective path from `a` to `b` has range `treeSegment a b`.
 * `TauCeti.FourPointCondition.isGeodesicSpace`: a preconnected pseudometric space with the
   four-point condition is a geodesic space.
 * `TauCeti.FourPointCondition.isRealTree` and
@@ -37,10 +38,10 @@ constructed. The space need not be complete.
 
 ## Implementation notes
 
-Under the four-point condition, the points of `treeSegment a b` are determined by their distances to
-`a` (`TauCeti.FourPointCondition.eq_of_mem_treeSegment`). This gives the uniqueness of segments and
-identifies the range of each segment with `treeSegment a b`. In a connected space all distances in
-`[0, d(a, b)]` occur
+In a metric space with the four-point condition, the points of `treeSegment a b` are determined by
+their distances to `a` (`TauCeti.FourPointCondition.eq_of_mem_treeSegment`). This gives the
+uniqueness of segments and identifies the range of each segment with `treeSegment a b`. In a
+connected space all distances in `[0, d(a, b)]` occur
 (`TauCeti.FourPointCondition.exists_mem_treeSegment_dist_eq_of_isPreconnected`), which gives the
 existence of segments. An injective path `q` from `a` to `b` contains `treeSegment a b`, since
 preconnected sets contain the segments between their points
@@ -101,8 +102,8 @@ theorem isGeodesicSpace {X : Type*} [PseudoMetricSpace X] [PreconnectedSpace X]
 variable (h : FourPointCondition T)
 include h
 
-/-- Under the four-point condition, the range of an isometry `f : [0, d(a, b)] → T` from `a` to
-`b` is `treeSegment a b`. -/
+/-- In a metric space with the four-point condition, the range of an isometry `f : [0, d(a, b)] → T`
+from `a` to `b` is `treeSegment a b`. -/
 theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
@@ -112,7 +113,7 @@ theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf 
   exact ⟨s, h.eq_of_mem_treeSegment (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s)) hx
     (hf.dist_apply_of_apply_zero hf0 s)⟩
 
-/-- Under the four-point condition, every injective path from `a` to `b` has range
+/-- In a metric space with the four-point condition, every injective path from `a` to `b` has range
 `treeSegment a b`. -/
 theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
     (hq : Function.Injective q) : range q = treeSegment a b := by

@@ -35,7 +35,7 @@ four-point condition satisfied by real trees.
 
 * `IsometryEquiv.isRealTree_iff`: being a real tree is invariant under isometric equivalence.
 * `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every
-  pseudometric space, an isometry `f : [0, d(a, b)] → X` from `a` to `b` sends `s` to the point of
+  pseudometric space, an isometry `f : [0, d(a, b)] → X` from `a` to `b` sends `s` to a point of
   `treeSegment a b` at distance `s` from `a`.
 * `Set.InjOn.existsUnique_isometry_of_treeSegment`: in a geodesic space, if the points of
   `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
@@ -62,17 +62,19 @@ four-point condition satisfied by real trees.
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
 * `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
   embedded spaces.
-* `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: under the four-point condition, a
-  point of `[[a, b]]` is at most as far from any point `y` as the farther of `a` and `b` is.
-* `TauCeti.FourPointCondition.dist_eq_abs_sub_of_mem_treeSegment` and
-  `TauCeti.FourPointCondition.eq_of_mem_treeSegment`: under the four-point condition, the distance
-  between two points of `[[a, b]]` is the difference of their distances to `a`, so points at the
-  same distance from `a` coincide.
-* `TauCeti.FourPointCondition.exists_mem_treeSegment_dist_eq_of_isPreconnected`: under the
-  four-point condition, a preconnected set containing `a` and `b` contains, for every
-  `r ∈ [0, d(a, b)]`, a point of `[[a, b]]` at distance `r` from `a`.
-* `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
-  condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
+* `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: in a pseudometric space with the
+  four-point condition, a point of `treeSegment a b` is at most as far from any point `y` as the
+  farther of `a` and `b` is.
+* `TauCeti.FourPointCondition.dist_eq_abs_sub_of_mem_treeSegment`: in a pseudometric space with the
+  four-point condition, two points `x`, `y` of `treeSegment a b` satisfy
+  `d(x, y) = |d(a, x) - d(a, y)|`.
+* `TauCeti.FourPointCondition.eq_of_mem_treeSegment`: in a metric space with the four-point
+  condition, two points of `treeSegment a b` at the same distance from `a` coincide.
+* `TauCeti.FourPointCondition.exists_mem_treeSegment_dist_eq_of_isPreconnected`: in a pseudometric
+  space with the four-point condition, a preconnected set containing `a` and `b` contains, for every
+  `r ∈ [0, d(a, b)]`, a point of `treeSegment a b` at distance `r` from `a`.
+* `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: in a metric space with the
+  four-point condition, a preconnected set containing `a` and `b` contains `treeSegment a b`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
   preconnected subset of a real tree contains the segments between its points.
 
@@ -94,10 +96,10 @@ be the point of `[[a, b]]` at distance `r` from `a`. If `c ∉ S`, then `S` is s
 sets: the points `x` whose projection to `[[a, b]]` is closer to `a` than `c` is, and the other
 points, `c` excluded (Le Gall, proof of Theorem 2.2). Both sets can be written with the distances to
 `a` and `b` only, without `c`: they are `{x | d(a, x) - d(x, b) < 2 r - d(a, b)}` and
-`{x | 2 r - d(a, b) ≤ d(a, x) - d(x, b), r < d(a, x)}`. Under the four-point condition the second
-set is open, whether or not there is a point `c`. So the separation argument proves that `S` has a
-point at distance `r` from `a` on `[[a, b]]`, and not only that `S` contains the points of
-`[[a, b]]`.
+`{x | 2 r - d(a, b) ≤ d(a, x) - d(x, b), r < d(a, x)}`. In a pseudometric space with the
+four-point condition the second set is open, whether or not there is a point `c`. So the separation
+argument proves that `S` has a point of `treeSegment a b` at distance `r` from `a`. In a metric
+space there is at most one such point, so `S` contains `treeSegment a b`.
 
 ## References
 
@@ -352,8 +354,8 @@ theorem of_isometry {Y : Type*} [PseudoMetricSpace Y] (h : FourPointCondition Y)
   dist_add_dist_le_max x y z w := by
     simpa only [hf.dist_eq] using h.dist_add_dist_le_max (f x) (f y) (f z) (f w)
 
-/-- Under the four-point condition, the distance between two points of `treeSegment a b` is the
-difference of their distances to `a`. -/
+/-- In a pseudometric space with the four-point condition, the distance between two points of
+`treeSegment a b` is the absolute value of the difference of their distances to `a`. -/
 theorem dist_eq_abs_sub_of_mem_treeSegment (h : FourPointCondition X) {a b x y : X}
     (hx : x ∈ treeSegment a b) (hy : y ∈ treeSegment a b) : dist x y = |dist a x - dist a y| := by
   refine le_antisymm ?_ (by simpa only [dist_comm a] using abs_dist_sub_le x y a)
@@ -364,8 +366,8 @@ theorem dist_eq_abs_sub_of_mem_treeSegment (h : FourPointCondition X) {a b x y :
   · left; linarith [dist_comm x a]
   · right; linarith [dist_comm y a]
 
-/-- Under the four-point condition, two points of `treeSegment a b` at the same distance from `a`
-coincide. -/
+/-- In a metric space with the four-point condition, two points of `treeSegment a b` at the same
+distance from `a` coincide. -/
 theorem eq_of_mem_treeSegment (h : FourPointCondition T) {a b x y : T}
     (hx : x ∈ treeSegment a b) (hy : y ∈ treeSegment a b) (hxy : dist a x = dist a y) : x = y := by
   rw [← dist_eq_zero, h.dist_eq_abs_sub_of_mem_treeSegment hx hy, hxy, sub_self, abs_zero]
@@ -378,9 +380,10 @@ theorem dist_le_max_of_mem_treeSegment (h : FourPointCondition X) {a b x : X}
   rw [mem_treeSegment] at hx
   grind [dist_comm, dist_nonneg]
 
-/-- **Connected sets have points at all intermediate distances.** Under the four-point condition, a
-preconnected set that contains `a` and `b` contains, for every `r ∈ [0, d(a, b)]`, a point of
-`treeSegment a b` at distance `r` from `a`. No completeness is needed. -/
+/-- **Connected sets have points at all intermediate distances.** In a pseudometric space with the
+four-point condition, a preconnected set that contains `a` and `b` contains, for every
+`r ∈ [0, d(a, b)]`, a point of `treeSegment a b` at distance `r` from `a`. No completeness is
+needed. -/
 theorem exists_mem_treeSegment_dist_eq_of_isPreconnected (h : FourPointCondition X)
     {S : Set X} (hS : IsPreconnected S) {a b : X} (ha : a ∈ S) (hb : b ∈ S) {r : ℝ}
     (hr : r ∈ Icc 0 (dist a b)) : ∃ c ∈ S, c ∈ treeSegment a b ∧ dist a c = r := by
@@ -405,8 +408,8 @@ theorem exists_mem_treeSegment_dist_eq_of_isPreconnected (h : FourPointCondition
     ⟨a, ha, by simpa using hr0⟩ ⟨b, hb, by rw [dist_self]; linarith, hrb⟩
   exact hxV.1.not_gt hxU
 
-/-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
-`[[a, b]]`. In particular this holds in a real tree
+/-- In a metric space with the four-point condition, a preconnected set that contains `a` and `b`
+contains `treeSegment a b`. In particular this holds in a real tree
 (`TauCeti.IsRealTree.fourPointCondition`). -/
 theorem treeSegment_subset_of_isPreconnected (h : FourPointCondition T) {S : Set T}
     (hS : IsPreconnected S) {a b : T} (ha : a ∈ S) (hb : b ∈ S) : treeSegment a b ⊆ S := by
