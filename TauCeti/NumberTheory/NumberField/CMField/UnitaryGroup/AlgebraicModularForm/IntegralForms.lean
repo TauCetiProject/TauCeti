@@ -106,13 +106,59 @@ local notation "σ" => fun τ : InfinitePlace E ↦ j.comp (ComplexEmbedding.con
 local notation "𝔓" => Set.range fun τ : InfinitePlace E ↦
   RingHom.padicPrime (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ))) p
 
+/-- A coinduced function `φ` of the weight `(μ, e)` is *bounded by `c` at the base point `d`*
+(reference `New.GaugeLe`) if for every finite adelic point `g`, the value `φ(g)` has gauge at most
+`c` at `g * d`. Integrality at `d` is the case `c = 1` (`TauCeti.CMType.mem_integralFormsAt_iff`),
+and the divisibility bounds of a theta-lift chain are stated as gauge bounds with `c` a power of the
+prime. -/
+def GaugeLe (d : finiteAdelicUnitaryGroup E (Fin n)) (c : ℝ)
+    (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)) : Prop :=
+  ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ c
+
+section GaugeLe
+
+variable {Φ μ e p j} {d : finiteAdelicUnitaryGroup E (Fin n)} {c c' : ℝ}
+
+omit [IsUltrametricDist F] in
+/-- A gauge bound can be weakened to a larger constant. -/
+theorem GaugeLe.mono (hφ : Φ.GaugeLe μ e p j d c φ) (hc : c ≤ c') : Φ.GaugeLe μ e p j d c' φ :=
+  fun g ↦ (hφ g).trans hc
+
+omit [IsUltrametricDist F] in
+/-- The zero form is bounded by every nonnegative constant. -/
+theorem GaugeLe.zero (hc : 0 ≤ c) : Φ.GaugeLe μ e p j d c 0 := fun g ↦ by simpa using hc
+
+/-- The gauge is ultrametric: if two forms have gauge at most `c` at `d`, so does their sum. -/
+theorem GaugeLe.add (hφ : Φ.GaugeLe μ e p j d c φ) (hψ : Φ.GaugeLe μ e p j d c ψ) :
+    Φ.GaugeLe μ e p j d c (φ + ψ) :=
+  fun g ↦ by simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
+
+omit [IsUltrametricDist F] in
+/-- If `φ` has gauge at most `c` at `d`, then `a • φ` has gauge at most `‖j a‖ * c` at `d`. -/
+theorem GaugeLe.smul (hφ : Φ.GaugeLe μ e p j d c φ) (a : ℂ) :
+    Φ.GaugeLe μ e p j d (‖j a‖ * c) (a • φ) := fun g ↦ by
+  rw [Submodule.coe_smul, Pi.smul_apply, WeylCoord.coords_smul, weylGauge_smul]
+  exact mul_le_mul_of_nonneg_left (hφ g) (norm_nonneg _)
+
+/-- A finite sum of forms each of gauge at most `c ≥ 0` at `d` has gauge at most `c` at `d`. -/
+theorem GaugeLe.sum {ι : Type*} {s : Finset ι}
+    {f : ι → coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} (hc : 0 ≤ c)
+    (hf : ∀ i ∈ s, Φ.GaugeLe μ e p j d c (f i)) : Φ.GaugeLe μ e p j d c (∑ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction with
+  | empty => simpa using GaugeLe.zero hc
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi]
+    exact (hf i (Finset.mem_insert_self _ _)).add (ih fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
+
+end GaugeLe
+
 /-- The `𝒪`-module of the coinduced functions `φ` of the weight `(μ, e)` that are integral at the
 base point `d`: for every finite adelic point `g`, the value `φ(g)` has gauge at most `1` at
-`g * d`. -/
+`g * d`, i.e. `TauCeti.CMType.GaugeLe` with constant `1`. -/
 noncomputable def integralFormsAt (d : finiteAdelicUnitaryGroup E (Fin n)) :
     Submodule 𝒪 (coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)) where
-  carrier := {φ | ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d)
-    (φ.val g).coords ≤ 1}
+  carrier := {φ | Φ.GaugeLe μ e p j d 1 φ}
   zero_mem' g := by simp
   add_mem' hφ hψ g := by
     simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
@@ -129,6 +175,12 @@ theorem mem_integralFormsAt {d : finiteAdelicUnitaryGroup E (Fin n)}
     {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
     φ ∈ Φ.integralFormsAt μ e p j d ↔
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ 1 :=
+  Iff.rfl
+
+/-- Integrality at `d` is the gauge bound `TauCeti.CMType.GaugeLe` with constant `1`. -/
+theorem mem_integralFormsAt_iff {d : finiteAdelicUnitaryGroup E (Fin n)}
+    {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
+    φ ∈ Φ.integralFormsAt μ e p j d ↔ Φ.GaugeLe μ e p j d 1 φ :=
   Iff.rfl
 
 /-- Multiplying the values of a coinduced function integral at `d` by natural numbers, pointwise,
