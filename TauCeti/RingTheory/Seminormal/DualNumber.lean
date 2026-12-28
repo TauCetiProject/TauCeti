@@ -27,6 +27,8 @@ theorem not_isSeminormalRing_eqLocus_aeval_eps_zero (R : Type*) [CommRing R] [No
     ¬ TauCeti.IsSeminormalRing ((aeval (R := R) (DualNumber.eps : DualNumber R)).toRingHom.eqLocus
       (aeval (R := R) (0 : DualNumber R)).toRingHom) := by
   rw [eqLocus_aeval_eps_zero]
+  -- Subalgebra.toCommRing is defined as S.toSubring.toCommRing, so the two rings
+  -- agree definitionally for S = Algebra.adjoin R {X ^ 2, X ^ 3}.
   exact not_isSeminormalRing_adjoin_X_sq_X_pow_three R
 
 end Polynomial

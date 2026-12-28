@@ -35,7 +35,9 @@ theorem not_isSeminormalRing_adjoin_X_sq_X_pow_three (R : Type*) [CommRing R] [N
   let S := Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3}
   have : IsReduced S := h.toIsReduced
   have : IsReduced R := isReduced_of_injective (algebraMap R S) fun _ _ he ↦
-    C_injective (congrArg Subtype.val he)
+    C_injective (by
+      simpa only [Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq] using
+        (congrArg Subtype.val he))
   have hx : (X : R[X]) ^ 3 ∈ S := Algebra.subset_adjoin (by simp)
   have hy : (X : R[X]) ^ 2 ∈ S := Algebra.subset_adjoin (by simp)
   obtain ⟨z, hz₃, hz₂⟩ := h.exists_eq_pow (⟨_, hx⟩ : S) (⟨_, hy⟩ : S) (by
