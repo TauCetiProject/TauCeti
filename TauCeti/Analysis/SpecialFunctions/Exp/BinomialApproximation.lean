@@ -75,9 +75,10 @@ theorem exp_neg_mul_div_one_sub_le_one_sub_pow {u : ℝ} (hu : u < 1) (m : ℕ) 
   convert one_sub_inv_le_log_of_pos hpos using 1
   field
 
-/-- **A Taylor enclosure of `(1 - u) ^ m`.** If `0 ≤ y₀ ≤ m * u` and `m * (u / (1 - u)) ≤ y₁ ≤ 1`,
-then `(1 - u) ^ m` lies between `exp (-y₁)` and `exp (-y₀)`, and so between the cubic Taylor
-polynomials of these exponentials with the error `y ^ 4 * (5 / 96)` taken off or added. -/
+/-- **A Taylor enclosure of `(1 - u) ^ m`.** Let `u < 1`. If `0 ≤ y₀ ≤ m * u` and
+`m * (u / (1 - u)) ≤ y₁ ≤ 1`, then `(1 - u) ^ m` lies between `exp (-y₁)` and `exp (-y₀)`, and so
+between the cubic Taylor polynomials of these exponentials with the error `y ^ 4 * (5 / 96)` taken
+off or added. -/
 theorem one_sub_pow_mem_Icc {m : ℕ} {u y₀ y₁ : ℝ} (hu : u < 1) (hy₀ : 0 ≤ y₀) (hy : y₀ ≤ m * u)
     (hy' : m * (u / (1 - u)) ≤ y₁) (hy₁ : y₁ ≤ 1) :
     (1 - u) ^ m ∈ Set.Icc (1 - y₁ + y₁ ^ 2 / 2 - y₁ ^ 3 / 6 - y₁ ^ 4 * (5 / 96))
