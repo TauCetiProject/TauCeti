@@ -137,10 +137,10 @@ private theorem embeddingToward_shift_eq (P : Parameters) (s : ℕ) (ι : ℂ �
   rw [hact]
   rcases hσ with h | h
   · rw [P.embeddingToward_of_ne s (by rw [hconj, h]; exact hl), P.embeddingToward_of_eq s h]
-    simp [ComplexEmbedding.conjugate, hemb, hcm]
+    simp [ComplexEmbedding.conjugate_coe_eq, hemb, hcm]
   · rw [P.embeddingToward_of_eq s (by rw [hconj, h, conjPlace_conjPlace]),
       P.embeddingToward_of_ne s (by rw [h]; exact hl)]
-    simp [ComplexEmbedding.conjugate, hemb, hcm]
+    simp [ComplexEmbedding.conjugate_coe_eq, hemb, hcm]
 
 end DirectedEmbedding
 
@@ -214,7 +214,7 @@ theorem natCast_dvd_letterEmbedding_sub_pow (P : Parameters) (s : ℕ) (ι : ℂ
       (iterateFrobenius (𝒪 ⧸ I) p e).comp (red.comp (P.letterEmbedding s p ι l σ hσ)) := by
     refine IsLocalization.ringHom_ext l.asIdeal.primeCompl (RingHom.ext fun z ↦ ?_)
     simp only [RingHom.comp_apply, iterateFrobenius_def]
-    have hdiv := P.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow s hp he z
+    have hdiv := P.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj s hp he z
     have hshift : P.letterEmbedding s p ι l σ' hσ' (algebraMap _ _ z) =
         P.letterEmbedding s p ι l σ hσ
           (algebraMap _ _ ((g.restrictScalars ℚ *

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.Basic
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.LargeDegree
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CycleBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
@@ -94,5 +96,30 @@ theorem frobenius_cycle_degree_bounds (D : AdmissibleData P vacuumBound x) {p j 
     D.log_x₁_pow_le hlarge hm hm' (by exact_mod_cast hk.1) (by exact_mod_cast hk.2)
     D.host_place_count_le hn hp
     (by exact_mod_cast hp₁) hj hlen
+
+/-- **Large-degree condition on admissible data.** Any Frobenius cycle `T` satisfying the
+admissible-data numerical bounds (`3 ≤ T.p ≤ D.x₁`, `T.e ≤ D.ceilLogLifts T.p`,
+`2 ^ D.e ≤ T.e * N`, and `N ≤ f`) satisfies `IsLargeDegree` for the source rank
+`3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block size `D.ceilLogLifts T.p`, and proportion
+`1 / ((2 ^ D.e) ^ 2 * f)`. Here `f = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))` is the
+number of infinite places of the cyclotomic host of `D`. This repackages
+`frobenius_cycle_degree_bounds`. -/
+theorem isLargeDegree_of_frobeniusCycle (D : AdmissibleData P vacuumBound x) {W R : Type*}
+    [CommRing W] [IsLocalRing W] [CommRing R] {N : ℕ} (T : FrobeniusCycle W R N)
+    (hp3 : 3 ≤ T.p) (hp₁ : T.p ≤ D.x₁) (he : T.e ≤ D.ceilLogLifts T.p)
+    (hlen : 2 ^ D.e ≤ T.e * N) (hN : N ≤ Fintype.card (InfinitePlace (P.hostField (22 * D.e)))) :
+    T.IsLargeDegree (3 ^ D.e' + 1 - 2 ^ D.e) (x * D.b) (D.ceilLogLifts T.p)
+      (1 / ((2 ^ D.e : ℝ) ^ 2 * Fintype.card (InfinitePlace (P.hostField (22 * D.e))))) := by
+  have he' : T.e ≤ Nat.clog T.p (2 ^ D.e) := by rwa [← D.ceilLogLifts_def]
+  obtain ⟨hr, hrk, hθ, hq, hbound⟩ := D.frobenius_cycle_degree_bounds hp3 hp₁ he' hlen hN
+  have hqT : (T.q : ℝ) = (T.p : ℝ) ^ (T.e * N) := by
+    rw [T.q_def, T.P_def, ← pow_mul, Nat.cast_pow]
+  have hPT : (T.P : ℝ) = (T.p : ℝ) ^ T.e := by
+    rw [T.P_def, Nat.cast_pow]
+  rw [D.ceilLogLifts_def]
+  refine ⟨hr, hrk, by simpa using hθ.1, by simpa using hθ.2, ?_, ?_⟩
+  · exact_mod_cast (by simpa only [Nat.cast_mul, ← hqT] using hq :
+      ((x * D.b : ℕ) : ℝ) ^ 4 ≤ (T.q : ℝ))
+  · simpa only [hqT, hPT, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hbound
 
 end TauCeti.OneSidedBound.AdmissibleData

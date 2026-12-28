@@ -30,10 +30,8 @@ forces `l` to be split (`l.conjPlace ≠ l`), and the localized letter embedding
 parities given by whether `t i` induces `l`
 (`AdmissibleData.IsExceptional.exists_frobeniusCycle`).
 
-Any Frobenius cycle satisfying the admissible-data numerical bounds (`3 ≤ T.p ≤ D.x₁`,
-`T.e ≤ D.ceilLogLifts T.p`, `2 ^ D.e ≤ T.e * N`, and `N ≤ Fintype.card (InfinitePlace E)`)
-satisfies the large-degree condition (`AdmissibleData.isLargeDegree_of_frobeniusCycle`), which
-specializes to the cycle of an exceptional prime `p ≤ D.x₁`
+The general large-degree criterion `AdmissibleData.isLargeDegree_of_frobeniusCycle`
+(`Marked/CycleScales.lean`) specializes to the cycle of an exceptional prime `p ≤ D.x₁`
 (`AdmissibleData.IsExceptional.isLargeDegree_of_frobeniusCycle`). When a cycle with `T.p = p`
 additionally satisfies the counting identity
 `D.heckeScalingExponent p ι l = x * D.b * #{i | T.isEven i = true}` (as supplied by an a-place
@@ -45,8 +43,6 @@ orbit), three times its divisor constant is bounded by
 
 * `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.exists_frobeniusCycle`: construction of the
   `FrobeniusCycle` over `Localization.AtPrime l.asIdeal` and `ι.integralScalarSubring`.
-* `TauCeti.OneSidedBound.AdmissibleData.isLargeDegree_of_frobeniusCycle`: the large-degree
-  condition for a Frobenius cycle satisfying the admissible-data numerical bounds.
 * `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.isLargeDegree_of_frobeniusCycle`: the
   large-degree condition for the Frobenius cycle of an exceptional prime `p ≤ D.x₁`.
 * `TauCeti.OneSidedBound.AdmissibleData.three_mul_divisorConstant_le_of_heckeScalingExponent`: the
@@ -131,33 +127,12 @@ theorem IsExceptional.exists_frobeniusCycle {D : AdmissibleData P vacuumBound x}
     rcases ht_ind i with hi | hi <;> simp [hi, hl]
   · rw [h.natCard_residueField l.asIdeal, h_order, pow_mul]
 
-/-- **Large-degree condition on admissible data.** Any Frobenius cycle `T` satisfying the
-admissible-data numerical bounds (`3 ≤ T.p ≤ D.x₁`, `T.e ≤ D.ceilLogLifts T.p`,
-`2 ^ D.e ≤ T.e * N`, and `N ≤ Fintype.card (InfinitePlace E)`) satisfies `IsLargeDegree` for the
-source rank `3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block size `D.ceilLogLifts T.p`, and
-proportion `1 / ((2 ^ D.e) ^ 2 * f)`. -/
-theorem isLargeDegree_of_frobeniusCycle (D : AdmissibleData P vacuumBound x) {W R : Type*}
-    [CommRing W] [IsLocalRing W] [CommRing R] {N : ℕ} (T : FrobeniusCycle W R N)
-    (hp3 : 3 ≤ T.p) (hp₁ : T.p ≤ D.x₁) (he : T.e ≤ D.ceilLogLifts T.p)
-    (hlen : 2 ^ D.e ≤ T.e * N) (hN : N ≤ Fintype.card (InfinitePlace (P.hostField (22 * D.e)))) :
-    T.IsLargeDegree (3 ^ D.e' + 1 - 2 ^ D.e) (x * D.b) (D.ceilLogLifts T.p)
-      (1 / ((2 ^ D.e : ℝ) ^ 2 * Fintype.card (InfinitePlace (P.hostField (22 * D.e))))) := by
-  have he' : T.e ≤ Nat.clog T.p (2 ^ D.e) := by rwa [← D.ceilLogLifts_def]
-  obtain ⟨hr, hrk, hθ, hq, hbound⟩ := D.frobenius_cycle_degree_bounds hp3 hp₁ he' hlen hN
-  have hqT : (T.q : ℝ) = (T.p : ℝ) ^ (T.e * N) := by
-    rw [T.q_def, T.P_def, ← pow_mul, Nat.cast_pow]
-  have hPT : (T.P : ℝ) = (T.p : ℝ) ^ T.e := by
-    rw [T.P_def, Nat.cast_pow]
-  rw [D.ceilLogLifts_def]
-  refine ⟨hr, hrk, by simpa using hθ.1, by simpa using hθ.2, ?_, ?_⟩
-  · exact_mod_cast (by simpa only [Nat.cast_mul, ← hqT] using hq :
-      ((x * D.b : ℕ) : ℝ) ^ 4 ≤ (T.q : ℝ))
-  · simpa only [hqT, hPT, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hbound
-
 /-- **Large-degree condition at an exceptional prime.** If `p ≤ D.x₁` is exceptional and `T` is a
 Frobenius cycle with `T.p = p`, `T.e = o₀(p)`, and `orderOf (u(-p)) = o₀(p) * N`, then `T`
 satisfies `IsLargeDegree` for the source rank `3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block
-size `D.ceilLogLifts p`, and proportion `1 / ((2 ^ D.e) ^ 2 * f)`. -/
+size `D.ceilLogLifts p`, and proportion `1 / ((2 ^ D.e) ^ 2 * f)`, where
+`f = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))` is the number of infinite places of the
+cyclotomic host of `D`. -/
 theorem IsExceptional.isLargeDegree_of_frobeniusCycle {D : AdmissibleData P vacuumBound x}
     {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {p N : ℕ} (h : D.IsExceptional p)
     (hp₁ : p ≤ D.x₁) (T : FrobeniusCycle W R N) (hTp : T.p = p) (hTe : T.e = P.o₀ p)
@@ -182,9 +157,9 @@ theorem IsExceptional.isLargeDegree_of_frobeniusCycle {D : AdmissibleData P vacu
   exact D.isLargeDegree_of_frobeniusCycle T hp3 (hTp.symm ▸ hp₁)
     (by rw [hTp, hTe]; exact h.o₀_le_ceilLogLifts) hlen hN_le
 
-/-- **Divisor-constant bound at a marked prime.** For any Frobenius cycle `T` with `T.p = p` whose
-even letters count the a-places inducing `l`, three times the divisor constant at the source rank
-and degree `x * D.b` is at most `12 * D.heckeScalingExponent p ι l / (2 ^ D.e * p)`. -/
+/-- **Divisor-constant bound from the a-place count.** For any Frobenius cycle `T` with `T.p = p`
+whose even letters count the a-places inducing `l`, three times the divisor constant at the source
+rank and degree `x * D.b` is at most `12 * D.heckeScalingExponent p ι l / (2 ^ D.e * p)`. -/
 theorem three_mul_divisorConstant_le_of_heckeScalingExponent (D : AdmissibleData P vacuumBound x)
     {W R F : Type*} [CommRing W] [IsLocalRing W] [CommRing R] [NormedDivisionRing F] {p N : ℕ}
     [NeZero N] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)

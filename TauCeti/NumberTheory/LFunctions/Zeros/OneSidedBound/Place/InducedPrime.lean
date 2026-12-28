@@ -94,7 +94,8 @@ theorem asIdeal_hostPadicPrime_mul (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
 /-- At a prime `p` inert in the quadratic base and an odd exponent `e`, the signed Frobenius
 automorphism attached to `u(-p ^ e)` composed with complex conjugation acts as the `p ^ e`-th
 power modulo `p` on `𝓞 (P.hostField s)`. -/
-theorem natCast_dvd_pow_sub_smul_placeOfInt_neg_pow (P : Parameters) (s : ℕ) {p : ℕ}
+theorem natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj (P : Parameters) (s : ℕ)
+    {p : ℕ}
     [Fact p.Prime] (hp : legendreSym P.d p = -1) {e : ℕ} (he : Odd e)
     (z : 𝓞 (P.hostField s)) :
     let g := (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm
@@ -131,7 +132,7 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     apply MulAction.mem_stabilizer_iff.mp
     apply Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem (q := p ^ j)
     intro z
-    have hdiv := P.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow s hp hj z
+    have hdiv := P.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj s hp hj z
     simpa only [neg_sub] using Q.neg_mem (Ideal.mem_of_dvd Q hdiv hpQ)
   have hpartner : σ⁻¹ • Q = c • Q := by
     rw [inv_smul_eq_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := ℚ) σ, ← mul_smul, hstable]
