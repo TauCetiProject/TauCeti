@@ -20,10 +20,9 @@ Let `K` be an imaginary quadratic field of discriminant `D` with class number on
 
 By `finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`, the product
 `∏_M F^M(τ_D)` over the multiplication matrices `M ∈ periodMatrixGroup (-C) (-B)` modulo `N`, of the
-values at `τ_D` of the conjugates of a function `F` of level `N` without poles on the upper
-half-plane, lies in every such subfield. So, when the factors are algebraic integers, it is the
-image of an algebraic integer of `K`
-(`TauCeti.NumberField.exists_map_eq_finprod_of_classNumber_eq_one`).
+values at `τ_D` of the conjugates `F^M` of a function `F` of level `N`, all assumed finite at
+`τ_D`, lies in every such subfield. So, when the factors are algebraic integers, it is the image
+of an algebraic integer of `K` (`TauCeti.NumberField.exists_map_eq_finprod_of_classNumber_eq_one`).
 The argument needs neither the ray class field nor the identification of the multiplication
 matrices with Artin symbols.
 
@@ -61,16 +60,11 @@ theorem exists_map_eq_of_classNumber_eq_one (h : classNumber K = 1) (φ : K →+
 /-- **Products of conjugate values at `τ_D` lie in `K` when the class number is one.** Let `K` be
 an imaginary quadratic field of discriminant `D` and class number one, with CM point `τ_D`, a root
 of `X² + B X + C`, and let `φ` be a complex embedding of `K`. Let `F ∈ F_N` be such that each
-conjugate `F^M` by a multiplication matrix `M ∈ periodMatrixGroup (-C) (-B)` has no poles on the
-upper half-plane, with algebraic integer values `v M = F^M(τ_D)`. Then `∏_M v M` is the image under
-`φ` of an algebraic integer of `K`. -/
+conjugate `F^M` by a multiplication matrix `M ∈ periodMatrixGroup (-C) (-B)` is finite at `τ_D`,
+with algebraic integer values `v M = F^M(τ_D)`. Then `∏_M v M` is the image under `φ` of an
+algebraic integer of `K`. -/
 theorem exists_map_eq_finprod_of_classNumber_eq_one (h : classNumber K = 1) (φ : K →+* ℂ)
     {N : ℕ} [NeZero N] {F : modularFunctionField N}
-    (hF : ∀ M ∈ periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
-        ((-cmTraceCoeff (discr K) : ℤ) : ZMod N), ∀ τ : UpperHalfPlane,
-      (unop (modularFunctionFieldGLAction N M) F :
-        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ)) ≠ ∞)
     {v : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
         ((-cmTraceCoeff (discr K) : ℤ) : ZMod N) → ℂ}
     (hv : ∀ M : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod N)
@@ -83,7 +77,7 @@ theorem exists_map_eq_finprod_of_classNumber_eq_one (h : classNumber K = 1) (φ 
     ∃ x : 𝓞 K, φ x = ∏ᶠ M, v M :=
   exists_map_eq_of_classNumber_eq_one hK h φ
     (fun _ hτk hjk ↦ finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
-      (cmPoint_quadratic _ (discr_emod_four_eq_zero_or_one K)) hτk hjk hF hv)
+      (cmPoint_quadratic _ (discr_emod_four_eq_zero_or_one K)) hτk hjk hv)
     (finprod_induction _ isIntegral_one (fun _ _ ↦ IsIntegral.mul) hint)
 
 end TauCeti.NumberField

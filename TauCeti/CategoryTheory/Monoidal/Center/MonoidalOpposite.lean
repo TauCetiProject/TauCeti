@@ -302,7 +302,8 @@ private def toMopεIso : 𝟙_ (Center Cᴹᵒᵖ) ≅ (toMop C).obj (𝟙_ (Cen
     rw [toMop_obj_β_hom, tensorUnit_β, tensorUnit_β]
     apply Quiver.Hom.unmop_inj
     -- The identity and whiskering endpoints still contain the centre's tensor-unit projection.
-    -- Its underlying object is the ambient unit; the half-braidings were rewritten above.
+    -- `rw` cannot unify these dependent source/target projections under implicit transparency.
+    -- The half-braidings were rewritten above; only the unit object endpoints reduce below.
     change U.unmop ◁ 𝟙 (𝟙_ C) ≫ ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) =
       ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) ≫ 𝟙 (𝟙_ C) ▷ U.unmop
     simp
@@ -378,7 +379,8 @@ private theorem toMop_left_unitality (X : Center C) :
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
   -- The remaining map is the transported centre unitor, with underlying ambient unitor.
-  -- Normalize its object projections after rewriting the unit half-braiding above.
+  -- `simp` cannot unify the dependent centre tensor endpoints under implicit transparency.
+  -- Only those object and unitor-map projections reduce below; the half-braiding was rewritten.
   change (ρ_ X.1).hom = X.1 ◁ 𝟙 (𝟙_ C) ≫
     ((ρ_ X.1).hom ≫ (λ_ X.1).inv) ≫ (λ_ X.1).hom
   simp
@@ -392,7 +394,8 @@ private theorem toMop_right_unitality (X : Center C) :
   rw [rightUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop,
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   -- Normalize the centre unit's object argument and the transported centre unitor map.
-  -- The half-braiding remains intact so its named unit formula applies below.
+  -- `rw` cannot reach that argument through the dependent centre tensor endpoints.
+  -- Only those object and map projections reduce; the named half-braiding formula applies below.
   change (λ_ X.1).hom = 𝟙 (𝟙_ C) ▷ X.1 ≫ (X.2.β (𝟙_ C)).inv ≫ (ρ_ X.1).hom
   rw [X.2.β_tensorUnit_inv]
   simp
