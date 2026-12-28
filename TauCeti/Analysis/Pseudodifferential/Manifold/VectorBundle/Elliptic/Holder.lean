@@ -28,15 +28,17 @@ Schauder theory of this operator:
   any Hölder space `C^{c,γ}` with `0 < γ < 1`;
 * **elliptic regularity**: `w` is smooth when `P w` is, `w` is little Hölder when `P w` is, and `w`
   lies in `C^{c,β}` when `P w` lies in `C^{d,β'}`, for natural numbers `c`, `d` and exponents
-  `0 < β, β' < 1` with `d + β' + m = c + β`;
+  `0 < β, β' < 1` with `c + β ≤ d + β' + m`;
 * `P : C^{a,α}(E) → C^{b,α'}(F)` is a **Fredholm operator**. Its kernel consists of the smooth
   solutions of `P u = 0`, a smooth section is in its range exactly when it is `P u` for a smooth
   `u`, and its index is `2 * P.index`, twice the index of `P` acting on smooth sections, the
   factor being `dim_ℝ ℂ`;
-* the same holds for its restriction `h^{a,α}(E) → h^{b,α'}(F)` to the little Hölder spaces.
+* its restriction `h^{a,α}(E) → h^{b,α'}(F)` to the little Hölder spaces is a Fredholm operator
+  with the same index.
 
-The statements on smooth solutions, the kernel and the range on smooth sections only need
-`b + α' + m ≤ a + α`, the condition for `P` to act from `C^{a,α}(E)` to `C^{b,α'}(F)`.
+The regularity statements for `C^{d,β'}` and for smooth sections, and the statements on the kernel
+and on the range on smooth sections, only need `b + α' + m ≤ a + α`, the condition for `P` to act
+from `C^{a,α}(E)` to `C^{b,α'}(F)`.
 
 In particular the index does not depend on the Hölder orders and exponents. When `m = k - l` for
 natural numbers `k`, `l`, it agrees with the index of `P : W^{k,p}(E) → W^{l,p}(F)` on the Sobolev
@@ -70,7 +72,8 @@ smooth sections cannot use density, as it does for `W^{k,p}`. Instead every `f` 
 All in the namespace `TauCeti.IsSectionClassicalElliptic`.
 
 * `exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_add`: the Schauder estimate.
-* `exists_toSection_eq_of_toSection_holderSectionPseudodifferentialCLM_eq`,
+* `memHolderSection_toSection_of_holderSectionPseudodifferentialCLM`,
+  `exists_toSection_eq_of_toSection_holderSectionPseudodifferentialCLM_eq`,
   `holderSectionPseudodifferentialCLM_mem_smoothSections_iff`,
   `holderSectionPseudodifferentialCLM_mem_littleHolder_iff`: elliptic regularity.
 * `isFredholm_holderSectionPseudodifferentialCLM`, `index_holderSectionPseudodifferentialCLM`,
@@ -224,9 +227,13 @@ private theorem isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_
 
 /-! ### Elliptic regularity -/
 
-/-- If `P w` lies in `C^{d,β'}(F)` and `c + β ≤ d + β' + m`, then `w` lies in `C^{c,β}(E)`: the
-Schauder theorem for distributional sections, read on the Hölder spaces. -/
-private theorem memHolderSection_toSection_of_holderSectionPseudodifferentialCLM
+/-- **Elliptic regularity on the Hölder scale.** Let `P : Γ(E) → Γ(F)` be an elliptic classical
+pseudodifferential operator of order `m` over a compact manifold. If the image `P w` of an element
+`w` of `C^{a,α}(E)` lies in `C^{d,β'}(F)`, and if `c + β ≤ d + β' + m`, then `w` lies in
+`C^{c,β}(E)`. This is the Schauder theorem for distributional sections
+(`exists_memHolderSection_ofSection_eq_of_extendBundleDistributionCLM_eq`), read on the Hölder
+spaces. -/
+theorem memHolderSection_toSection_of_holderSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (A' : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B' : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
@@ -245,11 +252,13 @@ private theorem memHolderSection_toSection_of_holderSectionPseudodifferentialCLM
       toSection_ofSection, hvw]
   rwa [← h, toSection_ofSection]
 
-/-- **Elliptic regularity on the Hölder scale.** Let `P : Γ(E) → Γ(F)` be an elliptic classical
-pseudodifferential operator of order `m` over a compact manifold. If the image `P w` of an element
-`w` of `C^{a,α}(E)` lies in `C^{d,β'}(F)`, that is, it has the same underlying section as some `g`
-in `C^{d,β'}(F)`, and if `d + β' + m = c + β`, then `w` lies in `C^{c,β}(E)`: it has the same
-underlying section as some `v` in `C^{c,β}(E)`, and `P v = g`. -/
+/-- **Elliptic regularity on the Hölder scale, for solutions of `P w = g`.** Let `P : Γ(E) → Γ(F)`
+be an elliptic classical pseudodifferential operator of order `m` over a compact manifold, and let
+`d + β' + m = c + β`. If the image `P w` of an element `w` of `C^{a,α}(E)` has the same underlying
+section as some `g` in `C^{d,β'}(F)`, then `w` has the same underlying section as some `v` in
+`C^{c,β}(E)`, and `P v = g`. The regularity of `w` alone only needs `c + β ≤ d + β' + m`
+(`memHolderSection_toSection_of_holderSectionPseudodifferentialCLM`); the equality is what lets `P`
+act from `C^{c,β}(E)` to `C^{d,β'}(F)` as well. -/
 theorem exists_toSection_eq_of_toSection_holderSectionPseudodifferentialCLM_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (A' : FiniteBundleAtlas (CoordinateSpace n) M V E)
@@ -290,9 +299,9 @@ theorem holderSectionPseudodifferentialCLM_mem_smoothSections_iff
     exact (range_ofContMDiffSection hα1'.le).le ⟨P u, rfl⟩
 
 /-- **Little Hölder data give little Hölder solutions.** For an elliptic classical
-pseudodifferential operator `P : Γ(E) → Γ(F)` over a compact manifold, the image `P w` of an
-element `w` of `C^{a,α}(E)` lies in the little Hölder space `h^{b,α'}(F)`, the closure of the
-smooth sections, exactly when `w` lies in `h^{a,α}(E)`. -/
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` over a compact manifold and
+`b + α' + m = a + α`, the image `P w` of an element `w` of `C^{a,α}(E)` lies in the little Hölder
+space `h^{b,α'}(F)`, the closure of the smooth sections, exactly when `w` lies in `h^{a,α}(E)`. -/
 theorem holderSectionPseudodifferentialCLM_mem_littleHolder_iff
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m = a + α)
@@ -381,9 +390,10 @@ theorem comap_range_holderSectionPseudodifferentialCLM
     (ofContMDiffSection_injective B _ _)
     (hPe.exists_ofContMDiffSection_eq A B hP hα0 hα1 hα0' hα1' hm)
 
-/-- **The range and the smooth sections span the Hölder space.** For an elliptic operator `P`, every
-element of `C^{b,α'}(F)` is the sum of an element of the range of `P` and a smooth section, although
-the smooth sections are not dense in `C^{b,α'}(F)`. -/
+/-- **The range and the smooth sections span the Hölder space.** For an elliptic operator `P` of
+order `m` and `b + α' + m = a + α`, every element of `C^{b,α'}(F)` is the sum of an element of the
+range of `P : C^{a,α}(E) → C^{b,α'}(F)` and a smooth section, although the smooth sections are not
+dense in `C^{b,α'}(F)`. -/
 theorem range_holderSectionPseudodifferentialCLM_sup_smoothSections_eq_top
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m = a + α) :
