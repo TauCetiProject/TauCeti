@@ -30,7 +30,7 @@ An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0
 (`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
 A bound on the norms of a set with two distinct points is positive, since one of the points is
-nonzero.
+nonzero. A set whose norms have a positive lower bound misses a neighbourhood of `0`.
 
 A map bounded by `M` on a set sends it into the closed ball of radius `2 * M` around any of its
 values there.
@@ -81,6 +81,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.inv_one_add_norm_sub_sq_le_one` -- the reciprocal transform `(1 + ‖x - a‖²)⁻¹` is at
   most `1`.
 * `Set.Nontrivial.pos_of_forall_norm_le` -- a bound on the norms of a nontrivial set is positive.
+* `TauCeti.eventually_notMem_of_forall_le_norm` -- a set at positive distance from `0` misses a
+  neighbourhood of `0`.
 * `TauCeti.exists_eNorm_sub_le_mul_of_reflTransGen` -- constants joined by a chain of related
   indices are uniformly close if constants at related indices are.
 * `TauCeti.mapsTo_closedBall_of_forall_norm_le` -- a map bounded by `M` on `s` sends `s` into the
@@ -284,6 +286,14 @@ theorem _root_.Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt {ι : Typ
   filter_upwards [hg ((r + s) / 2) (by linarith),
     hfg.eventually_lt_const (by linarith : (0 : ℝ) < (r - s) / 2)] with i hgi hfgi
   exact (norm_le_norm_sub_add (f i) (g i)).trans_lt ((add_lt_add hfgi hgi).trans_eq (by ring))
+
+/-- A set whose elements have norms bounded below by some `ε > 0` misses a neighbourhood of `0`. In
+particular it does not contain `0`, by `Filter.Eventually.self_of_nhds`. -/
+theorem eventually_notMem_of_forall_le_norm {E : Type*} [SeminormedAddGroup E] {U : Set E}
+    (hU : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) : ∀ᶠ r in 𝓝 0, r ∉ U := by
+  obtain ⟨ε, hε, h⟩ := hU
+  exact Metric.eventually_nhds_iff.2
+    ⟨ε, hε, fun r hr hrU ↦ (h r hrU).not_gt (by rwa [← dist_zero_right])⟩
 
 /-- If `‖f a b - ξ b‖ + ‖g a b‖` tends to zero along `l` uniformly in `b`, then `f a b` tends to
 `ξ b` for every `b`, whatever the error term `g`. -/

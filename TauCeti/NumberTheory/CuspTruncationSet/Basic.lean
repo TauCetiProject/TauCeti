@@ -17,10 +17,10 @@ public import TauCeti.RingTheory.WittVector.Big.TruncationSet.Basic
 For positive integers `a`, `b` and `m`, the *cusp counting function* `ℓ(a,b,m)` is the number of
 pairs `(i,j)` of positive integers with `a * i + b * j = m`. For `r : ℕ` the set
 `S(a,b,r) = {m ≥ 1 : ℓ(a,b,m) ≤ r}` is a truncation set, and so is its coprime part
-`T(a,b,r) = {m ∈ S(a,b,r) : a ∤ m, b ∤ m}`. These sets index the relative K-groups of the
-planar cuspidal curve `y ^ a = x ^ b`: by the theorem of Hesselholt and Nikolaus, for a perfect
-`𝔽_p`-algebra `k` the group `K_{2r}(k[x,y]/(y^a - x^b),(x,y))` is the quotient of the big Witt
-vectors `W_{S(a,b,r)}(k)` by the images of `V_a` and `V_b`, which is `W_{T(a,b,r)}(k)`.
+`T(a,b,r) = {m ∈ S(a,b,r) : a ∤ m, b ∤ m}`. These sets index the relative K-groups of the planar
+cuspidal curve `y ^ a = x ^ b`: by the theorem of Hesselholt and Nikolaus, for coprime `a, b ≥ 2`
+and a perfect `𝔽_p`-algebra `k` the group `K_{2r}(k[x,y]/(y^a - x^b),(x,y))` is the quotient of the
+big Witt vectors `W_{S(a,b,r)}(k)` by the images of `V_a` and `V_b`, which is `W_{T(a,b,r)}(k)`.
 
 For coprime `a` and `b` we prove the periodicity `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for `m ≥ 1`,
 the bound `ℓ(a,b,m) ≤ 1` for `m ≤ ab`, and the values `ℓ(a,b,an) = ⌊(n-1)/b⌋`. Since
@@ -44,12 +44,12 @@ the second by inclusion–exclusion over the multiples of `a`, `b` and `ab`. For
 
 * `TauCeti.cuspCount_pos_iff`: `ℓ(a,b,m) > 0` iff `a + b ≤ m` and `m - (a + b) ∈ ⟨a, b⟩`.
 * `TauCeti.cuspCount_add_mul`: `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for coprime `a, b` and `m ≥ 1`.
-* `TauCeti.cuspCount_le_one`: `ℓ(a,b,m) ≤ 1` for `m ≤ ab`.
-* `TauCeti.cuspCount_mem_Icc`: `ℓ(a,b,m) ∈ {r, r+1}` for `rab < m ≤ (r+1)ab`.
+* `TauCeti.cuspCount_le_one`: `ℓ(a,b,m) ≤ 1` for coprime `a, b` and `m ≤ ab`.
+* `TauCeti.cuspCount_mem_Icc`: `ℓ(a,b,m) ∈ {r, r+1}` for coprime `a, b` and `rab < m ≤ (r+1)ab`.
 * `TauCeti.cuspCount_mul_left`: `ℓ(a,b,an) = (n - 1) / b` for coprime `a, b`; without
   coprimality `TauCeti.div_le_cuspCount_mul_left` gives `(n - 1) / b ≤ ℓ(a,b,an)`.
-* `TauCeti.ncard_cuspTruncationSet`: `2 * #S(a,b,r) + 2 = (a+1)(b+1) + 2rab`.
-* `TauCeti.ncard_cuspCoprimeSet`: `2 * #T(a,b,r) = (2r+1)(a-1)(b-1)`.
+* `TauCeti.ncard_cuspTruncationSet`: `2 * #S(a,b,r) + 2 = (a+1)(b+1) + 2rab` for coprime `a, b`.
+* `TauCeti.ncard_cuspCoprimeSet`: `2 * #T(a,b,r) = (2r+1)(a-1)(b-1)` for coprime `a, b`.
 
 ## References
 

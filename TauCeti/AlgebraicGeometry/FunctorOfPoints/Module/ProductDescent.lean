@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Family
 import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Pi
 import TauCeti.CategoryTheory.Sites.Descent.Disjoint
 
@@ -72,16 +73,7 @@ private lemma moduleFamily_isEquivalence_toDescentData_of_bijective_fin {n : ℕ
     exact ModuleCat.isEquivalence_pi'ExtendScalars hπ
   refine Pseudofunctor.isEquivalence_toDescentData_of_isEquivalence_pi'
     (fun i j hij Y a b hab M N ↦ ?_)
-  -- The algebra `Y` receives maps from `Bᵢ` and `Bⱼ` agreeing on `C`. The element of `C` with
-  -- components `Pi.single i 1` goes to `1` through `Bᵢ` and to `0` through `Bⱼ`, so `Y` is zero.
-  classical
-  obtain ⟨c, hc⟩ := hπ.2 (Pi.single i 1)
-  have hab' := congrArg (fun g ↦ g.unop c) hab
-  simp only [unop_comp, Quiver.Hom.unop_op, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply] at hab'
-  have hci : π i c = 1 := (congrFun hc i).trans (Pi.single_eq_same i 1)
-  have hcj : π j c = 0 := (congrFun hc j).trans (Pi.single_eq_of_ne' hij 1)
-  rw [hci, hcj, map_one, map_zero] at hab'
-  have : Subsingleton Y.unop := subsingleton_of_zero_eq_one hab'.symm
+  have : Subsingleton Y.unop := subsingleton_of_surjective_pi π hπ.2 hij hab
   -- `N` lies in `(moduleFamily R).obj`, which is `ModuleCat Y.unop` by `moduleFamily_obj`.
   let N' : ModuleCat.{u} Y.unop := N
   have : Subsingleton N' := Module.subsingleton Y.unop N'

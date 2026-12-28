@@ -57,6 +57,8 @@ give residue-field generators even after restricting the source to an open subsc
   every geometric point of its target lifts over its field.
 * `AlgebraicGeometry.Scheme.eq_of_SpecMap_comp_fromSpecResidueField`: maps out of `κ(x)` are
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
+* `AlgebraicGeometry.Scheme.exists_specField_apply_eq`: every point is the image of the point of
+  the spectrum of a field.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
   `Spec κ(x)` lies over every open containing `x`.
 * `AlgebraicGeometry.Scheme.exists_isAffineOpen_natCast_residueField_ne_zero`: a point where `N` is
@@ -747,6 +749,13 @@ end Scheme.Pullback
 section FromSpecResidueField
 
 variable {X : Scheme.{u}} (x : X)
+
+/-- Every point of a scheme is the image of the point of the spectrum of a field, for instance of
+its residue field. -/
+lemma Scheme.exists_specField_apply_eq :
+    ∃ (K : Type u) (_ : Field K) (p : Spec (.of K) ⟶ X) (s : Spec (.of K)), p s = x :=
+  ⟨X.residueField x, inferInstance, X.fromSpecResidueField x, IsLocalRing.closedPoint _,
+    X.fromSpecResidueField_apply x _⟩
 
 /-- The closed point of `Spec κ(x)` maps to `x`, so it lies over every open containing `x`. -/
 lemma Scheme.fromSpecResidueField_closedPoint_mem {V : X.Opens} (hx : x ∈ V) :

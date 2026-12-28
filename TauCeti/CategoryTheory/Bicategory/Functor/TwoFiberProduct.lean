@@ -10,12 +10,14 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Symmetry
 
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
 
 /-!
 # The 2-fiber product of pseudofunctors
@@ -137,22 +139,35 @@ lemma mapIso_hom_comp_mapIso_inv {X Y : Cᵒᵖ} (f : X ⟶ Y) {x x' : F.obj (.m
           (α.naturality f.toLoc).inv.toNatTrans.app x' := by
   simp [mapIso]
 
-/-- The pullback functor of the 2-fiber product along `f : X ⟶ Y` in `Cᵒᵖ`. -/
+/-- The pullback functor of the 2-fiber product along `f : X ⟶ Y` in `Cᵒᵖ`. It agrees with
+`CategoryTheory.Limits.CategoricalPullback.map` of the transformation of cospans given by the
+pullback functors of `F`, `H` and `G` along `f` and the naturality squares of `α` and `β`. -/
+-- The object map is written out, because later proofs use that the comparison is `mapIso α β f x`
+-- by definition, while that of `CategoricalPullback.map` is equal to it only propositionally.
 @[simps]
 def map {X Y : Cᵒᵖ} (f : X ⟶ Y) : Fiber α β X ⥤ Fiber α β Y where
   obj x := ⟨(F.map f.toLoc).toFunctor.obj x.fst, (G.map f.toLoc).toFunctor.obj x.snd,
     mapIso α β f x⟩
-  map φ :=
+  map {x y} φ :=
     { fst := (F.map f.toLoc).toFunctor.map φ.fst
       snd := (G.map f.toLoc).toFunctor.map φ.snd
       w := by
-        have h₁ := (α.naturality f.toLoc).hom.toNatTrans.naturality φ.fst
-        have h₂ := (β.naturality f.toLoc).inv.toNatTrans.naturality φ.snd
-        simp only [Cat.Hom.comp_toFunctor, CategoryTheory.Functor.comp_map,
-          CategoryTheory.Functor.comp_obj] at h₁ h₂
-        simp only [mapIso_hom, Category.assoc]
-        rw [reassoc_of% h₁, ← CategoryTheory.Functor.map_comp_assoc, φ.w,
-          CategoryTheory.Functor.map_comp_assoc, h₂] }
+        let ψ : CatCospanTransform (α.app (.mk X)).toFunctor (β.app (.mk X)).toFunctor
+            (α.app (.mk Y)).toFunctor (β.app (.mk Y)).toFunctor :=
+          { left := (F.map f.toLoc).toFunctor
+            base := (H.map f.toLoc).toFunctor
+            right := (G.map f.toLoc).toFunctor
+            squareLeft := ⟨(Cat.Hom.toNatIso (α.naturality f.toLoc)).symm⟩
+            squareRight := ⟨(Cat.Hom.toNatIso (β.naturality f.toLoc)).symm⟩ }
+        -- By definition the inverse of the isomorphism of a naturality square is that of the
+        -- naturality 2-cell, so `ψ` and `mapIso` have the same comparisons.
+        have h (z : Fiber α β X) :
+            ((CategoricalPullback.map ψ).obj z).iso.hom = (mapIso α β f z).hom :=
+          CategoricalPullback.map_obj_iso_hom ψ z
+        -- The square is that of the morphism `(CategoricalPullback.map ψ).map φ`, whose components
+        -- are by definition the images of those of `φ` under the pullback functors.
+        exact congr(_ ≫ $(h y)).symm.trans
+          (((CategoricalPullback.map ψ).map φ).w.trans congr($(h x) ≫ _)) }
   map_id x := by ext <;> simp
   map_comp φ ψ := by ext <;> simp
 
@@ -202,14 +217,8 @@ lemma mapComp_w {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z)
 def mapIdIso (X : Cᵒᵖ) : map α β (𝟙 X) ≅ 𝟭 (Fiber α β X) :=
   mkNatIso (Functor.isoWhiskerLeft (π₁ _ _) (Cat.Hom.toNatIso (F.mapId' (𝟙 X).toLoc)))
     (Functor.isoWhiskerLeft (π₂ _ _) (Cat.Hom.toNatIso (G.mapId' (𝟙 X).toLoc)))
-    (by
-      ext x
-      simp only [Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.associator_hom_app,
-        Functor.associator_inv_app, Functor.whiskerLeft_app, catCommSq_iso_hom_app,
-        Category.id_comp]
-      -- The identity lives over `(π₂ _ _).obj x`, which is only definitionally `x.snd`.
-      erw [Category.comp_id]
-      exact mapId_w α β X x)
+    -- The components of the two whiskered isomorphisms are by definition those in `mapId_w`.
+    (mkNatIso_coherence (map α β (𝟙 X)) (𝟭 (Fiber α β X)) _ _ (mapId_w α β X))
 
 /-- The composition isomorphism of the 2-fiber product at a factorization `f ≫ g = fg`, from the
 composition comparisons of `F` and `G`. -/
@@ -220,14 +229,9 @@ def mapCompIso {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z) (h :
       (Cat.Hom.toNatIso (F.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
     (Functor.isoWhiskerLeft (π₂ _ _)
       (Cat.Hom.toNatIso (G.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
-    (by
-      ext x
-      simp only [Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.associator_hom_app,
-        Functor.associator_inv_app, Functor.whiskerLeft_app, catCommSq_iso_hom_app,
-        Category.id_comp]
-      -- The identity lives over `(π₂ _ _).obj x`, which is only definitionally `x.snd`.
-      erw [Category.comp_id]
-      exact mapComp_w α β f g fg (congrArg Quiver.Hom.toLoc h) x)
+    -- The components of the two whiskered isomorphisms are by definition those in `mapComp_w`.
+    (mkNatIso_coherence (map α β fg) (map α β f ⋙ map α β g) _ _
+      (mapComp_w α β f g fg (congrArg Quiver.Hom.toLoc h)))
 
 end twoFiberProduct
 
@@ -962,6 +966,12 @@ for 2-fiber products, induced by the pasted `2`-cell `pullbackRightPullbackFstSq
 components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
+/-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
+of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/
+def pullbackRightPullbackFstCompSnd :
+    pullbackRightPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ snd γ (fst α β) ≫ snd α β :=
+  liftCompSnd (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
 /-- The component of `pullbackRightPullbackFst` over `X` is the functor of the pasting
 equivalence of categorical pullbacks. -/
