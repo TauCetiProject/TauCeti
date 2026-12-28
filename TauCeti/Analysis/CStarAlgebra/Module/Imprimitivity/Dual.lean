@@ -94,10 +94,6 @@ theorem smul_toDual (a : Aᵐᵒᵖ) (x : E) :
   have h : a • X.toDual x = X.toDual (X.action (star (unop a)) (X.toDual.symm (X.toDual x))) := rfl
   rw [h, LinearIsometryEquiv.symm_apply_apply]
 
-theorem op_smul_toDual (a : A) (x : E) :
-    op a • X.toDual x = X.toDual (X.action (star a) x) := by
-  rw [smul_toDual, unop_op]
-
 variable [PartialOrder A] [StarOrderedRing A]
 
 /-- The conjugate of an `A`–`B` imprimitivity bimodule is a right Hilbert `A`-module with inner
@@ -169,8 +165,8 @@ noncomputable def dual : ImprimitivityBimodule B A X.Dual :=
       obtain ⟨x, rfl⟩ := X.toDual.surjective z
       obtain ⟨y, rfl⟩ := X.toDual.surjective w
       obtain ⟨u, rfl⟩ := X.toDual.surjective v
-      rw [dualAction_toDual, inner_toDual_toDual, op_smul_toDual, star_leftInner,
-        action_leftInner_apply]
+      rw [dualAction_toDual, inner_toDual_toDual, smul_toDual, unop_op,
+        star_leftInner, action_leftInner_apply]
       simp [← unop_star])
     (by
       refine (isFull_mulOpposite_iff_dense.1 X.isFull).mono (Submodule.span_mono ?_)
@@ -205,7 +201,8 @@ theorem dualDual_apply (x : E) : X.dualDual x = X.dual.toDual (X.toDual x) :=
 /-- The unitary `E ≅ E**` commutes with the left actions of `A`. -/
 theorem dualDual_action (a : A) (x : E) :
     X.dualDual (X.action a x) = X.dual.dual.action a (X.dualDual x) := by
-  rw [dualDual_apply, dualDual_apply, action_dual_apply, op_smul_toDual, star_star]
+  rw [dualDual_apply, dualDual_apply, action_dual_apply, smul_toDual, unop_op,
+    star_star]
 
 /-- The unitary `E ≅ E**` preserves the left inner products. -/
 theorem leftInner_dualDual (x y : E) :

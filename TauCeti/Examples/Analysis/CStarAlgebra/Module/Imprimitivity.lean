@@ -23,7 +23,7 @@ two different basis vectors `x` and `y` and `z = x`, `x ⟨y, z⟩ = 0` while `(
 public section
 
 open MulOpposite CStarModule WithCStarModule
-open scoped ComplexOrder
+open scoped ComplexOrder Matrix
 
 namespace TauCeti.ColumnVector
 
@@ -34,48 +34,50 @@ abbrev Column : Type _ := C⋆ᵐᵒᵈ(ℂᵐᵒᵖ, n → ℂ)
 
 variable {n}
 
-theorem inner_eq (x y : Column n) : inner ℂᵐᵒᵖ x y = op (∑ i, star (x i) * y i) := by
-  rw [pi_inner]
-  exact (Finset.op_sum Finset.univ fun i ↦ star (x i) * y i).symm
+theorem inner_eq (x y : Column n) : inner ℂᵐᵒᵖ x y = op (star ⇑x ⬝ᵥ ⇑y) := by
+  simp only [pi_inner, CStarModule.inner_mulOpposite, dotProduct, Pi.star_apply, equiv_pi_apply,
+    Finset.op_sum]
+
+omit [Fintype n] in
+private theorem coe_equiv_symm (v : n → ℂ) : ⇑((equiv ℂᵐᵒᵖ (n → ℂ)).symm v) = v :=
+  funext (equiv_symm_pi_apply v)
 
 /-- The action of matrices on column vectors. -/
 noncomputable def action :
     CStarMatrix n n ℂ →⋆ₙₐ[ℂ] AdjointableMap ℂᵐᵒᵖ (Column n) (Column n) where
   toFun M := .ofAdjointPair
-    (fun x ↦ (equiv ℂᵐᵒᵖ (n → ℂ)).symm fun i ↦ ∑ j, M i j * x j)
-    (fun x ↦ (equiv ℂᵐᵒᵖ (n → ℂ)).symm fun i ↦ ∑ j, star (M j i) * x j) fun x y ↦ by
-      simp only [inner_eq, equiv_symm_pi_apply, star_sum, Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine congrArg op (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_)
-      rw [star_mul, mul_assoc]
+    (fun x ↦ (equiv ℂᵐᵒᵖ (n → ℂ)).symm (CStarMatrix.ofMatrix.symm M *ᵥ ⇑x))
+    (fun x ↦ (equiv ℂᵐᵒᵖ (n → ℂ)).symm ((CStarMatrix.ofMatrix.symm M)ᴴ *ᵥ ⇑x)) fun x y ↦ by
+      rw [inner_eq, inner_eq, coe_equiv_symm, coe_equiv_symm, Matrix.star_mulVec,
+        Matrix.dotProduct_mulVec]
   map_smul' c M := AdjointableMap.ext fun x ↦ by
-    ext i
-    simp [Finset.mul_sum, mul_assoc]
+    simp [CStarMatrix.ofMatrix_symm_smul, Matrix.smul_mulVec]
   map_zero' := AdjointableMap.ext fun x ↦ by
-    ext i
-    simp
+    simp [CStarMatrix.ofMatrix_symm_zero]
   map_add' M N := AdjointableMap.ext fun x ↦ by
-    ext i
-    simp [add_mul, Finset.sum_add_distrib]
+    simp [CStarMatrix.ofMatrix_symm_add, Matrix.add_mulVec]
   map_mul' M N := AdjointableMap.ext fun x ↦ by
-    ext i
-    simp only [mul_apply_eq_comp, AdjointableMap.ofAdjointPair_apply, equiv_symm_pi_apply,
-      CStarMatrix.mul_apply, Finset.sum_mul, Finset.mul_sum, mul_assoc]
-    exact Finset.sum_comm
+    simp [mul_apply_eq_comp, CStarMatrix.ofMatrix_symm_mul]
   map_star' M := AdjointableMap.ext fun x ↦ by
-    ext i
-    simp [AdjointableMap.star_eq_adjoint, CStarMatrix.star_apply]
+    simp [AdjointableMap.star_eq_adjoint, CStarMatrix.ofMatrix_symm_star]
+
+/-- Matrices act on column vectors by matrix-vector multiplication. -/
+theorem coe_action_apply (M : CStarMatrix n n ℂ) (x : Column n) :
+    ⇑(action M x) = CStarMatrix.ofMatrix.symm M *ᵥ ⇑x := by
+  have h : action M x = (equiv ℂᵐᵒᵖ (n → ℂ)).symm (CStarMatrix.ofMatrix.symm M *ᵥ ⇑x) :=
+    AdjointableMap.ofAdjointPair_apply ..
+  rw [h, coe_equiv_symm]
 
 @[simp]
 theorem action_apply (M : CStarMatrix n n ℂ) (x : Column n) (i : n) :
     action M x i = ∑ j, M i j * x j := by
-  refine (congrFun (congrArg (equiv ℂᵐᵒᵖ (n → ℂ)) (AdjointableMap.ofAdjointPair_apply ..)) i).trans
-    ?_
+  refine (equiv_pi_apply (action M x) i).symm.trans ?_
+  rw [coe_action_apply, Matrix.mulVec, dotProduct]
   simp
 
 /-- The matrix `x y⋆` of two column vectors. -/
 def outer (x y : Column n) : CStarMatrix n n ℂ :=
-  CStarMatrix.ofMatrix (Matrix.vecMulVec x (star ⇑y))
+  CStarMatrix.ofMatrix (Matrix.vecMulVec ⇑x (star ⇑y))
 
 omit [Fintype n] in
 @[simp]
@@ -102,7 +104,7 @@ theorem isFull [Nonempty n] : CStarModule.IsFull ℂᵐᵒᵖ (Column n) := by
   rw [isFull_mulOpposite_iff_dense]
   let i := Classical.arbitrary n
   refine dense_univ.mono fun c _ ↦ Submodule.subset_span ⟨(basisVec i, c • basisVec i), ?_⟩
-  simp [inner_eq]
+  simp [inner_eq, dotProduct]
 
 omit [Fintype n] in
 /-- The matrices `x y⋆` span `Mₙ(ℂ)`. -/
@@ -128,8 +130,9 @@ theorem dense_span_outer [Finite n] :
 
 /-- The compatibility identity `(x y⋆) z = x (y⋆ z)`. -/
 theorem action_outer (x y z : Column n) : action (outer x y) z = inner ℂᵐᵒᵖ y z • x := by
-  ext i
-  simp [inner_eq, Finset.mul_sum, mul_assoc]
+  refine (equiv ℂᵐᵒᵖ (n → ℂ)).injective ?_
+  rw [coe_action_apply, outer, Equiv.symm_apply_apply, Matrix.vecMulVec_mulVec, inner_eq,
+    equiv_smul]
 
 /-- **`ℂⁿ` is an `Mₙ(ℂ)`–`ℂ` imprimitivity bimodule** for `n ≠ 0`. -/
 noncomputable def imprimitivityBimodule [Nonempty n] :
@@ -139,21 +142,25 @@ noncomputable def imprimitivityBimodule [Nonempty n] :
       simp [CStarMatrix.mul_apply, Finset.sum_mul, mul_assoc])
     action_outer dense_span_outer
 
+/-- The left action on `ℂⁿ` is matrix-vector multiplication. -/
+@[simp]
+theorem action_imprimitivityBimodule [Nonempty n] :
+    (imprimitivityBimodule (n := n)).action = action :=
+  ImprimitivityBimodule.action_ofLeftInner ..
+
 /-- The left inner product of `ℂⁿ` is `x y⋆`. -/
-example [Nonempty n] (x y : Column n) : imprimitivityBimodule.leftInner x y = outer x y :=
+@[simp]
+theorem leftInner_imprimitivityBimodule [Nonempty n] (x y : Column n) :
+    imprimitivityBimodule.leftInner x y = outer x y :=
   ImprimitivityBimodule.leftInner_ofLeftInner ..
 
-/-- The variant `y x⋆` of the left inner product fails the compatibility identity. -/
-theorem variant_not_compatible [DecidableEq n] {i j : n} (h : i ≠ j) :
-    inner ℂᵐᵒᵖ (basisVec j) (basisVec i) • basisVec i = (0 : Column n) ∧
-      action (outer (basisVec j) (basisVec i)) (basisVec i) = basisVec j ∧
-      basisVec j ≠ (0 : Column n) := by
-  refine ⟨?_, ?_, fun h0 ↦ ?_⟩
-  · ext k
-    simp [inner_eq, h]
-  · ext k
-    simp
-  · have := congrArg (fun x : Column n ↦ x j) h0
-    simp at this
+/-- The variant `y x⋆` of the left inner product fails the compatibility identity
+`_A⟨x, y⟩ z = x ⟨y, z⟩`: for two different basis vectors `x` and `y` and `z = x`, the left-hand side
+`(y x⋆) x` is `y`, and the right-hand side is `0`. -/
+theorem action_outer_basisVec_ne_inner_smul [DecidableEq n] {i j : n} (h : i ≠ j) :
+    action (outer (basisVec j) (basisVec i)) (basisVec i) ≠
+      (inner ℂᵐᵒᵖ (basisVec j) (basisVec i) • basisVec i : Column n) := fun h0 ↦ by
+  have := congrArg (fun x : Column n ↦ x j) h0
+  simp [inner_eq, dotProduct, h, h.symm] at this
 
 end TauCeti.ColumnVector

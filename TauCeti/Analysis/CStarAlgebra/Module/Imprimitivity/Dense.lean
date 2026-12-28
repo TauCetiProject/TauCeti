@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.Imprimitivity.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Topology.Algebra.Module.Span
 
@@ -58,6 +59,7 @@ namespace TauCeti
 
 /-- An `A₀`–`B₀` **pre-imprimitivity bimodule** along `⋆`-homomorphisms `α : A₀ → A` and
 `β : B₀ → B` into C⋆-algebras. The right action is an action of `B₀ᵐᵒᵖ`, `x b = op b • x`. -/
+@[ext]
 structure PreImprimitivityBimodule {A₀ B₀ A B : Type*} [NonUnitalRing A₀] [StarRing A₀]
     [Module ℂ A₀] [NonUnitalRing B₀] [StarRing B₀] [Module ℂ B₀]
     [NonUnitalCStarAlgebra A] [PartialOrder A] [NonUnitalCStarAlgebra B] [PartialOrder B]
@@ -81,9 +83,9 @@ structure PreImprimitivityBimodule {A₀ B₀ A B : Type*} [NonUnitalRing A₀] 
     rightInner x (rightAction (op b) y) = rightInner x y * b
   star_rightInner (x y : E₀) : star (rightInner x y) = rightInner y x
   rightInner_self_nonneg (x : E₀) : 0 ≤ β (rightInner x x)
-  dense_leftInner :
+  dense_span_leftInner :
     Dense (Submodule.span ℂ (Set.range fun p : E₀ × E₀ ↦ α (leftInner p.1 p.2)) : Set A)
-  dense_rightInner :
+  dense_span_rightInner :
     Dense (Submodule.span ℂ (Set.range fun p : E₀ × E₀ ↦ β (rightInner p.1 p.2)) : Set B)
   /-- `A₀` acts by adjointable operators: `⟨a x, y⟩_B = ⟨x, a⋆ y⟩_B`. -/
   rightInner_leftAction (a : A₀) (x y : E₀) :
@@ -97,6 +99,18 @@ structure PreImprimitivityBimodule {A₀ B₀ A B : Type*} [NonUnitalRing A₀] 
 
 namespace PreImprimitivityBimodule
 
+attribute [simp] leftInner_leftAction star_leftInner rightInner_rightAction star_rightInner
+
+/-- A linear map has dense range if the images of some family of vectors have dense span. -/
+private theorem denseRange_of_dense_span {M N F ι : Type*} [AddCommMonoid M] [Module ℂ M]
+    [AddCommMonoid N] [Module ℂ N] [TopologicalSpace N] [FunLike F M N] [LinearMapClass F ℂ M N]
+    {f : F} {g : ι → M} (h : Dense (Submodule.span ℂ (Set.range fun i ↦ f (g i)) : Set N)) :
+    DenseRange f := by
+  rw [DenseRange, ← LinearMap.coe_ofClass (f := f), ← LinearMap.coe_range]
+  refine h.mono (SetLike.coe_subset_coe.2 (Submodule.span_le.2 ?_))
+  rintro _ ⟨i, rfl⟩
+  exact ⟨g i, congrFun (LinearMap.coe_ofClass (f := f)) _⟩
+
 variable {A₀ B₀ A B E₀ : Type*} [NonUnitalRing A₀] [StarRing A₀] [Module ℂ A₀]
   [NonUnitalRing B₀] [StarRing B₀] [Module ℂ B₀]
   [NonUnitalCStarAlgebra A] [PartialOrder A] [NonUnitalCStarAlgebra B] [PartialOrder B]
@@ -106,18 +120,12 @@ variable {A₀ B₀ A B E₀ : Type*} [NonUnitalRing A₀] [StarRing A₀] [Modu
 /-! ### The two pre-inner products -/
 
 include P in
-theorem denseRange_left : DenseRange α := by
-  have h : Submodule.span ℂ (Set.range fun p : E₀ × E₀ ↦ α (P.leftInner p.1 p.2)) ≤
-      (LinearMap.ofClass α : A₀ →ₗ[ℂ] A).range :=
-    Submodule.span_le.2 (by rintro _ ⟨p, rfl⟩; exact ⟨_, rfl⟩)
-  exact P.dense_leftInner.mono h
+theorem denseRange_left : DenseRange α :=
+  denseRange_of_dense_span P.dense_span_leftInner
 
 include P in
-theorem denseRange_right : DenseRange β := by
-  have h : Submodule.span ℂ (Set.range fun p : E₀ × E₀ ↦ β (P.rightInner p.1 p.2)) ≤
-      (LinearMap.ofClass β : B₀ →ₗ[ℂ] B).range :=
-    Submodule.span_le.2 (by rintro _ ⟨p, rfl⟩; exact ⟨_, rfl⟩)
-  exact P.dense_rightInner.mono h
+theorem denseRange_right : DenseRange β :=
+  denseRange_of_dense_span P.dense_span_rightInner
 
 /-- The scalar action underlying the left action. It is not an instance. -/
 private abbrev leftSMul : SMul A₀ E₀ := ⟨fun a x ↦ P.leftAction a x⟩
@@ -131,8 +139,10 @@ private def leftCore : letI := P.leftSMul; PosSemidefCStarModule.CoreAlong α E�
   { inner := fun x y ↦ α (P.leftInner y x)
     inner_add_right := by simp
     inner_self_nonneg := P.leftInner_self_nonneg _
-    inner_smul_right := fun {a x y} ↦
-      (congrArg α (P.leftInner_leftAction a y x)).trans (map_mul α _ _)
+    inner_smul_right := fun {a x y} ↦ by
+      -- the scalar action `leftSMul` is `P.leftAction` by definition
+      have h : a • y = P.leftAction a y := rfl
+      rw [h, P.leftInner_leftAction, map_mul]
     inner_smul_right_complex := by simp
     star_inner := fun x y ↦ by rw [← map_star, P.star_leftInner] }
 
@@ -254,7 +264,7 @@ theorem norm_toCompletion_sq (x : E₀) :
 /-- The completion is a full Hilbert `B`-module. -/
 theorem isFull_completion : CStarModule.IsFull Bᵐᵒᵖ P.Completion := by
   rw [isFull_mulOpposite_iff_dense]
-  refine P.dense_rightInner.mono (Submodule.span_mono ?_)
+  refine P.dense_span_rightInner.mono (Submodule.span_mono ?_)
   rintro _ ⟨⟨x, y⟩, rfl⟩
   exact ⟨(P.toCompletion x, P.toCompletion y), by simp⟩
 
@@ -375,7 +385,7 @@ private theorem extAction_leftInner (x y : E₀) :
 
 private theorem extAction_mem_compactOperator (a : A) :
     P.extAction hA a ∈ AdjointableMap.compactOperator Bᵐᵒᵖ P.Completion P.Completion := by
-  refine (P.continuous_extAction hA).apply_mem_of_dense_span P.dense_leftInner
+  refine (P.continuous_extAction hA).apply_mem_of_dense_span P.dense_span_leftInner
     AdjointableMap.isClosed_compactOperator ?_ a
   rintro _ ⟨⟨x, y⟩, rfl⟩
   exact P.extAction_leftInner hA x y ▸ AdjointableMap.rankOne_mem_compactOperator _ _
@@ -403,11 +413,15 @@ private theorem norm_leftInner_sq_le (x y : E₀) :
   let := P.leftCore.toNorm
   let := P.leftCore.toInner
   have := P.leftCore.toIsPosSemidefCStarModuleAlong
-  have h : ‖α (P.leftInner x y)‖ ≤ ‖y‖ * ‖x‖ :=
-    IsPosSemidefCStarModuleAlong.norm_inner_le (ι := α) P.denseRange_left y x
-  have hx : ‖x‖ ^ 2 = ‖α (P.leftInner x x)‖ := IsPosSemidefCStarModuleAlong.norm_sq_eq α x
-  have hy : ‖y‖ ^ 2 = ‖α (P.leftInner y y)‖ := IsPosSemidefCStarModuleAlong.norm_sq_eq α y
-  rw [← hx, ← hy, ← mul_pow, mul_comm]
+  -- the inner product of `leftCore`, by definition
+  have hinner (x y : E₀) : inner A x y = α (P.leftInner y x) := rfl
+  have h : ‖α (P.leftInner x y)‖ ≤ ‖y‖ * ‖x‖ := by
+    rw [← hinner]
+    exact IsPosSemidefCStarModuleAlong.norm_inner_le (ι := α) P.denseRange_left y x
+  have hn (x : E₀) : ‖x‖ ^ 2 = ‖α (P.leftInner x x)‖ := by
+    rw [← hinner]
+    exact IsPosSemidefCStarModuleAlong.norm_sq_eq α x
+  rw [← hn x, ← hn y, ← mul_pow, mul_comm]
   exact pow_le_pow_left₀ (norm_nonneg _) h 2
 
 include hB in
@@ -425,10 +439,7 @@ private theorem norm_leftInner_self_le (x : E₀) :
     rw [← P.leftAction_leftInner, P.leftInner_leftAction, map_mul]
   have hs : IsSelfAdjoint p := .of_nonneg (P.leftInner_self_nonneg x)
   have h₁ : (‖p‖ ^ 2) ^ 2 ≤ (‖β b‖ * ‖p‖) ^ 2 :=
-    calc (‖p‖ ^ 2) ^ 2 = ‖p * p‖ ^ 2 := by
-          have := CStarRing.norm_star_mul_self (x := p)
-          rw [hs.star_eq] at this
-          rw [this, sq ‖p‖]
+    calc (‖p‖ ^ 2) ^ 2 = ‖p * p‖ ^ 2 := by rw [hs.norm_mul_self]
       _ ≤ ‖α (P.leftInner (P.rightAction (op b) x) (P.rightAction (op b) x))‖ * ‖p‖ := by
           rw [hsq]
           exact P.norm_leftInner_sq_le _ _
@@ -468,7 +479,7 @@ include hB in
 private theorem extAction_injective : Function.Injective (P.extAction hA) := by
   rw [injective_iff_map_eq_zero]
   intro a ha
-  refine eq_zero_of_mul_eq_zero_of_dense_span P.dense_leftInner ?_
+  refine eq_zero_of_mul_eq_zero_of_dense_span P.dense_span_leftInner ?_
   rintro _ ⟨⟨x, y⟩, rfl⟩
   have := P.norm_mul_leftInner_le hA hB a x y
   rw [ha, zero_apply, norm_zero, zero_mul] at this

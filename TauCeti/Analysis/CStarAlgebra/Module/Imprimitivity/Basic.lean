@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Full
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Topology.Algebra.Module.Span
 
@@ -60,14 +61,6 @@ public section
 open MulOpposite CStarModule
 
 namespace TauCeti
-
-/-- In a C⋆-ring, an element `a` with `a * s = 0` for all `s` in a set with dense span is zero. -/
-theorem eq_zero_of_mul_eq_zero_of_dense_span {R A : Type*} [Semiring R] [NonUnitalNormedRing A]
-    [StarRing A] [CStarRing A] [Module R A] [SMulCommClass R A A] {S : Set A}
-    (hS : Dense (Submodule.span R S : Set A)) {a : A} (h : ∀ s ∈ S, a * s = 0) : a = 0 :=
-  mul_star_self_eq_zero.1 <|
-    (show Continuous (LinearMap.mulLeft R a) from continuous_const_mul a).apply_mem_of_dense_span
-      hS (p := ⊥) isClosed_singleton h (star a)
 
 /-- An `A`–`B` **imprimitivity bimodule** structure on a right Hilbert `B`-module `E`: `E` is full,
 and `A` is identified with the module-compact operators `K_B(E)` by a specified
@@ -219,6 +212,34 @@ theorem leftInner_zero_left (y : E) : X.leftInner 0 y = 0 :=
 theorem leftInner_zero_right (x : E) : X.leftInner x 0 = 0 :=
   X.action_injective <| by simp
 
+@[simp]
+theorem leftInner_neg_left (x y : E) : X.leftInner (-x) y = -X.leftInner x y :=
+  X.action_injective <| by simp
+
+@[simp]
+theorem leftInner_neg_right (x y : E) : X.leftInner x (-y) = -X.leftInner x y :=
+  X.action_injective <| by simp
+
+@[simp]
+theorem leftInner_sub_left (x x' y : E) :
+    X.leftInner (x - x') y = X.leftInner x y - X.leftInner x' y :=
+  X.action_injective <| by simp
+
+@[simp]
+theorem leftInner_sub_right (x y y' : E) :
+    X.leftInner x (y - y') = X.leftInner x y - X.leftInner x y' :=
+  X.action_injective <| by simp
+
+@[simp]
+theorem leftInner_sum_left {ι : Type*} (s : Finset ι) (x : ι → E) (y : E) :
+    X.leftInner (∑ i ∈ s, x i) y = ∑ i ∈ s, X.leftInner (x i) y :=
+  map_sum (AddMonoidHom.mk' (X.leftInner · y) fun x x' ↦ X.leftInner_add_left x x' y) x s
+
+@[simp]
+theorem leftInner_sum_right {ι : Type*} (s : Finset ι) (x : E) (y : ι → E) :
+    X.leftInner x (∑ i ∈ s, y i) = ∑ i ∈ s, X.leftInner x (y i) :=
+  map_sum (AddMonoidHom.mk' (X.leftInner x) (X.leftInner_add_right x)) y s
+
 /-- `_A⟨x b, y⟩ = _A⟨x, y b⋆⟩`. -/
 theorem leftInner_op_smul_left (b : B) (x y : E) :
     X.leftInner (op b • x) y = X.leftInner x (op (star b) • y) :=
@@ -272,7 +293,8 @@ theorem dense_span_leftInner :
     rw [Submodule.span_le]
     rintro _ ⟨x, y, rfl⟩
     exact ⟨_, Submodule.subset_span ⟨(x, y), rfl⟩, X.action_leftInner x y⟩
-  exact h
+  rw [← LinearMap.coe_ofClass (f := X.action), ← Submodule.map_coe]
+  exact SetLike.coe_subset_coe.2 h
 
 end Basic
 
@@ -391,6 +413,17 @@ noncomputable abbrev leftCStarModule : letI := X.leftSMul; CStarModule A E :=
     norm_eq_sqrt_norm_inner_self := fun x ↦ by
       rw [X.norm_leftInner_self, Real.sqrt_sq (norm_nonneg x)] }
 
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- The scalar action of `X.leftSMul` is the left action of `X`. -/
+theorem leftSMul_smul (a : A) (x : E) : letI := X.leftSMul; a • x = X.action a x :=
+  (rfl)
+
+/-- The inner product of `X.leftCStarModule` is the left inner product of `X`, with the arguments
+exchanged. -/
+theorem inner_leftCStarModule (x y : E) :
+    letI := X.leftSMul; letI := X.leftCStarModule; inner A y x = X.leftInner x y :=
+  (rfl)
+
 /-- The left Hilbert `A`-module structure of an imprimitivity bimodule is full. -/
 theorem isFull_leftCStarModule :
     letI := X.leftSMul; letI := X.leftCStarModule; CStarModule.IsFull A E := by
@@ -399,31 +432,33 @@ theorem isFull_leftCStarModule :
   rw [CStarModule.isFull_iff_dense, innerSubmodule_def]
   refine X.dense_span_leftInner.mono (Submodule.span_mono ?_)
   rintro _ ⟨⟨x, y⟩, rfl⟩
-  exact ⟨(y, x), rfl⟩
+  exact ⟨(y, x), X.inner_leftCStarModule x y⟩
 
 end LeftCStarModule
 
 section OfCStarModule
 
-variable [PartialOrder A] [StarOrderedRing A] [SMul A E] [CStarModule A E]
+variable [PartialOrder A] [SMul A E] [CStarModule A E]
   (hA : CStarModule.IsFull A E) (hB : CStarModule.IsFull Bᵐᵒᵖ E)
   (h : ∀ x y z : E, inner A y x • z = inner Bᵐᵒᵖ y z • x)
 
-omit [StarOrderedRing B] in
+omit [StarOrderedRing B] [CompleteSpace E] in
 include h in
 /-- For two compatible Hilbert module structures, the left action satisfies
 `⟨a x, y⟩_B = ⟨x, a⋆ y⟩_B`. -/
 theorem inner_smul_left_of_compatible (a : A) (x y : E) :
     inner Bᵐᵒᵖ (a • x) y = inner Bᵐᵒᵖ x (star a • y) := by
-  -- the compatibility identity gives this for the inner products `a = inner A u v`
-  have hinner (u v x y : E) :
-      inner Bᵐᵒᵖ (inner A u v • x) y = inner Bᵐᵒᵖ x (inner A v u • y) := by
-    rw [h, h, CStarModule.inner_smul_left, CStarModule.inner_smul_right, CStarModule.star_inner]
-  -- and `x` has the form `inner A z z • z`
-  obtain ⟨z, rfl⟩ := AdjointableMap.exists_rankOne_self_apply_eq (A := A) x
-  rw [AdjointableMap.rankOne_apply, ← (semigroupAction A E).mul_smul,
-    ← CStarModule.inner_smul_right, hinner, CStarModule.inner_smul_left,
-    (semigroupAction A E).mul_smul, ← hinner]
+  -- by the compatibility identity, the difference `c` of the two sides annihilates `E`
+  set c := inner Bᵐᵒᵖ (a • x) y - inner Bᵐᵒᵖ x (star a • y) with hc
+  have hsmul (z : E) : c • z = 0 := by
+    rw [hc, CStarModule.sub_smul, ← h, ← h, CStarModule.inner_smul_left,
+      (semigroupAction A E).mul_smul, sub_self]
+  -- hence `c * inner u v = 0`, and `star c` is a difference of inner products
+  have hmul (u v : E) : c * inner Bᵐᵒᵖ u v = 0 := by
+    rw [← CStarModule.inner_smul_right, hsmul, CStarModule.inner_zero_right]
+  refine sub_eq_zero.1 (mul_star_self_eq_zero.1 (?_ : c * star c = 0))
+  rw [hc, star_sub, CStarModule.star_inner, CStarModule.star_inner, ← hc, mul_sub, hmul, hmul,
+    sub_self]
 
 /-- The left action of one of two compatible Hilbert module structures. -/
 private noncomputable def smulAction : A →⋆ₙₐ[ℂ] AdjointableMap Bᵐᵒᵖ E E where
@@ -476,7 +511,7 @@ theorem ofCStarModule_leftCStarModule [PartialOrder A] [StarOrderedRing A]
     ofCStarModule X.isFull_leftCStarModule X.isFull X.action_leftInner_apply = X := by
   let := X.leftSMul
   let := X.leftCStarModule
-  exact ext fun a x ↦ action_ofCStarModule_apply ..
+  exact ext fun a x ↦ (action_ofCStarModule_apply ..).trans (X.leftSMul_smul a x)
 
 /-! ### Basic examples -/
 
