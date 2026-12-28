@@ -22,6 +22,8 @@ It also treats products of matrices whose entries are meromorphic at a point.
 
 ## Main results
 
+* `MeromorphicAt.continuousLinearMap_comp` and `MeromorphicOn.continuousLinearMap_comp` give
+  preservation by continuous linear postcomposition without completeness assumptions.
 * `MeromorphicOn.measurable_domRestrict`: if `f` is meromorphic on `s`, then `s.domRestrict f` is
   measurable (with no measurability assumption on `s`).
 * `MeromorphicOn.measurable_comp`: precomposing a function meromorphic on `s` with a measurable map
@@ -37,6 +39,25 @@ It also treats products of matrices whose entries are meromorphic at a point.
 public section
 
 open Set Topology
+
+section
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {f : 𝕜 → E}
+
+/-- Continuous linear postcomposition preserves meromorphy at a point. -/
+theorem MeromorphicAt.continuousLinearMap_comp {z : 𝕜} (hf : MeromorphicAt f z)
+    (L : E →L[𝕜] F) : MeromorphicAt (L ∘ f) z := by
+  obtain ⟨n, hn⟩ := hf
+  exact ⟨n, by simpa only [Function.comp_def, map_smul] using (L.analyticAt _).comp hn⟩
+
+/-- Continuous linear postcomposition preserves meromorphy on any set. -/
+theorem MeromorphicOn.continuousLinearMap_comp {U : Set 𝕜} (hf : MeromorphicOn f U)
+    (L : E →L[𝕜] F) : MeromorphicOn (L ∘ f) U :=
+  fun z hz ↦ (hf z hz).continuousLinearMap_comp L
+
+end
 
 /-- A function meromorphic at `x` is differentiable on a punctured neighbourhood of `x`. -/
 theorem MeromorphicAt.eventually_differentiableAt {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
