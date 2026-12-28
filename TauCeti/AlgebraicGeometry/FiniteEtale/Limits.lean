@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.CategoryTheory.Extensive
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.AlgebraicGeometry.LimitsOver
@@ -163,6 +164,7 @@ variable {X Y : FiniteEtaleScheme S}
 `S`. -/
 theorem isPullback_of_binaryFan_isLimit {c : BinaryFan X Y} (hc : IsLimit c) :
     IsPullback c.fst.hom.left c.snd.hom.left X.obj.hom Y.obj.hom :=
+  -- The projections of the image of `c` in `Over S` are `c.fst.hom` and `c.snd.hom` by definition.
   Over.isPullback_of_binaryFan_isLimit _
     (mapIsLimitOfPreservesOfIsLimit (finiteEtaleSchemeProperty S).ι _ _
       (hc.ofIsoLimit (isoBinaryFanMk c)))
@@ -243,6 +245,7 @@ theorem nonempty_isColimit_binaryCofanMk_of_isCompl_range {Z : FiniteEtaleScheme
     rw [isCompl_iff, disjoint_iff, codisjoint_iff] at h ⊢
     exact ⟨SetLike.coe_injective (by simpa using h.1), SetLike.coe_injective (by simpa using h.2)⟩
   obtain ⟨hc⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl i.hom.left u.hom.left h'
+  -- The functor to schemes sends `i` and `u` to `i.hom.left` and `u.hom.left` by definition.
   exact ⟨isColimitOfReflects ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
     ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm hc)⟩
 
@@ -303,9 +306,7 @@ instance : Balanced (FiniteEtaleScheme S) where
 closed. -/
 theorem surjective_hom [PreconnectedSpace S] (X : FiniteEtaleScheme S) [Nonempty X.obj.left] :
     Surjective X.obj.hom :=
-  ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
-    ⟨X.obj.hom.isClosedMap.isClosed_range, X.obj.hom.isOpenMap.isOpen_range⟩
-    (Set.range_nonempty _)⟩
+  X.obj.hom.surjective_of_universallyOpen_of_universallyClosed
 
 section TrivialCover
 

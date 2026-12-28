@@ -186,28 +186,20 @@ isomorphism if its base change to `W` is. -/
 theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α : T ⟶ T')
     {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α.hom)]
     (hx : ∀ C : Set S, IsClopen C → φ ⁻¹' C = C → C.Nonempty → ∃ w, x w ∈ C) : IsIso α := by
-  let d := α.hom.hom.left
-  -- The set `C` of points of `S` over which `d` is not an isomorphism is open, closed and stable.
-  let C : Set S := T'.cover.obj.hom '' {t | d.finrank t ≠ 1}
-  have hC : IsClopen C := by
-    have hE : IsClopen {t | d.finrank t ≠ 1} :=
-      (d.isLocallyConstant_finrank.isClopen_fiber 1).compl
-    exact ⟨T'.cover.obj.hom.isClosedMap _ hE.1, T'.cover.obj.hom.isOpenMap _ hE.2⟩
+  -- The set `C` of points of `S` over which `α` is not an isomorphism is open, closed and stable.
+  let C : Set S := T'.cover.obj.hom '' {t | α.hom.hom.left.finrank t ≠ 1}
   have hCφ : φ ⁻¹' C = C :=
     (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
       ext t
       rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
         ← Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_hom_left α)]
-  -- Over a point `x w` the morphism `d` is an isomorphism, so `C` is empty.
-  obtain h₀ | h₁ := C.eq_empty_or_nonempty
-  · have : IsIso d := d.isIso_iff_finrank_eq.mpr <| funext fun t ↦ by_contra fun ht ↦
-      h₀.le ⟨t, ht, rfl⟩
-    -- By definition `d` is the image of `(forget φ).map α` under the functor to schemes.
-    have : IsIso ((forget φ).map α) :=
-      (isIso_iff_of_reflects_iso _ ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)).mp this
-    exact isIso_of_reflects_iso α (forget _)
-  · obtain ⟨w, t, ht, htw⟩ := hx C hC hCφ h₁
-    exact absurd (finrank_hom_left_eq_one_of_isIso_pullback_map α.hom x ⟨w, htw.symm⟩) ht
+  -- Over a point `x w` the morphism `α` is an isomorphism, so `C` is empty.
+  have : IsIso α.hom := (isIso_iff_finrank_hom_left_eq_one α.hom).mpr fun t ↦ by_contra fun ht ↦ by
+    obtain ⟨w, t', ht', hw⟩ :=
+      hx C (isClopen_image_finrank_hom_left_ne_one α.hom) hCφ ⟨_, t, ht, rfl⟩
+    exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α.hom x ⟨w, hw.symm⟩)
+  have : IsIso ((forget φ).map α) := by rwa [forget_map]
+  exact isIso_of_reflects_iso α (forget φ)
 
 section Stable
 

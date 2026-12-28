@@ -109,7 +109,7 @@ instance {T : Scheme.{u}} (f : T ⟶ S) : PreservesColimitsOfShape (SingleObj G)
     -- The comparison morphism is an isomorphism on all geometric fibres.
     have : IsIso (colimit.post F (pullback f)) := by
       refine isIso_of_forall_isIso_pullback_map _ T.fromSpecAlgebraicClosure
-        (fun t ↦ ⟨t, default, T.fromSpecAlgebraicClosure_apply t _⟩) fun t ↦ ?_
+        (fun _ _ ⟨t, ht⟩ ↦ ⟨t, default, by rwa [T.fromSpecAlgebraicClosure_apply]⟩) fun t ↦ ?_
       let x := T.fromSpecAlgebraicClosure t
       have : PreservesColimit F (pullback f ⋙ fiber x) :=
         preservesColimit_of_natIso F (pullbackCompFiberIso f x).symm

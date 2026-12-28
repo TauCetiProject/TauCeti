@@ -187,17 +187,33 @@ theorem finrank_hom_left_eq_one_of_isIso_pullback_map {X Y : FiniteEtaleScheme S
   exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ hα.flip r).symm.trans
     (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)
 
-/-- **Isomorphisms of finite étale schemes are detected on a jointly surjective family** of test
-schemes, for instance on geometric points. -/
-theorem isIso_of_forall_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) {ι : Type*}
-    {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S) (hx : ∀ s, ∃ i, s ∈ Set.range (x i))
-    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
+/-- A morphism of finite étale `S`-schemes is an isomorphism if and only if it has rank one at every
+point of the target. -/
+theorem isIso_iff_finrank_hom_left_eq_one {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
+    IsIso α ↔ ∀ t, α.hom.left.finrank t = 1 := by
   rw [← ObjectProperty.isIso_hom_iff, ← isIso_iff_of_reflects_iso _ (Over.forget S),
-    Over.forget_map, Scheme.Hom.isIso_iff_finrank_eq]
-  funext t
-  obtain ⟨i, hi⟩ := hx (Y.obj.hom t)
+    Over.forget_map, Scheme.Hom.isIso_iff_finrank_eq, funext_iff]
+  simp only [Over.forget_obj, Pi.one_apply]
+
+/-- The points of `S` over which a morphism of finite étale `S`-schemes is not an isomorphism form
+an open and closed subset. -/
+theorem isClopen_image_finrank_hom_left_ne_one {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
+    IsClopen (Y.obj.hom '' {t | α.hom.left.finrank t ≠ 1}) :=
+  have hE : IsClopen {t | α.hom.left.finrank t ≠ 1} :=
+    (α.hom.left.isLocallyConstant_finrank.isClopen_fiber 1).compl
+  ⟨Y.obj.hom.isClosedMap _ hE.1, Y.obj.hom.isOpenMap _ hE.2⟩
+
+/-- **Isomorphisms of finite étale schemes are detected on a family of test schemes** `W i ⟶ S`
+which meets every nonempty open and closed subset of `S`: for instance on all geometric points, or
+on one geometric point if `S` is connected. -/
+theorem isIso_of_forall_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) {ι : Type*}
+    {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S)
+    (hx : ∀ C : Set S, IsClopen C → C.Nonempty → ∃ i w, x i w ∈ C)
+    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
+  refine (isIso_iff_finrank_hom_left_eq_one α).mpr fun t ↦ by_contra fun ht ↦ ?_
+  obtain ⟨i, w, t', ht', hw⟩ := hx _ (isClopen_image_finrank_hom_left_ne_one α) ⟨_, t, ht, rfl⟩
   have := h i
-  exact finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) hi
+  exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) ⟨w, hw.symm⟩)
 
 /-- Base change along the identity is the identity, with components those of
 `Over.pullbackId`. -/

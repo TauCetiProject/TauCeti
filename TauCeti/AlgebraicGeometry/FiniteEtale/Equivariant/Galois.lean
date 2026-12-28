@@ -192,6 +192,8 @@ end Limits
 theorem isPullback_of_binaryFan_isLimit {T T' : Equivariant φ} {c : BinaryFan T T'}
     (hc : IsLimit c) :
     IsPullback c.fst.hom.hom.left c.snd.hom.hom.left T.cover.obj.hom T'.cover.obj.hom :=
+  -- `(forget φ).map` sends the projections `c.fst` and `c.snd` to `c.fst.hom` and `c.snd.hom` by
+  -- definition, see `forget_map`.
   FiniteEtaleScheme.isPullback_of_binaryFan_isLimit
     (mapIsLimitOfPreservesOfIsLimit (forget φ) _ _ (hc.ofIsoLimit (isoBinaryFanMk c)))
 
@@ -273,6 +275,8 @@ theorem range_clopenSubschemeι_hom_left (U : T.cover.obj.left.Opens)
 /-- The inclusion of an equivariant open and closed subscheme is a monomorphism. -/
 instance (U : T.cover.obj.left.Opens) (hU : IsClosed (U : Set T.cover.obj.left))
     (h : T.act ⁻¹ᵁ U = U) : Mono (clopenSubschemeι U hU h) :=
+  -- `(forget φ).map` sends the inclusion to that of `FiniteEtaleScheme` by definition, see
+  -- `forget_map` and `clopenSubschemeι_hom`.
   (forget φ).mono_of_mono_map
     (inferInstanceAs (Mono (FiniteEtaleScheme.clopenSubschemeι U hU)))
 
@@ -287,6 +291,9 @@ noncomputable def clopenSubschemeLift (U : T'.cover.obj.left.Opens)
         (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left = g.hom.hom.left :=
       congr(($(FiniteEtaleScheme.clopenSubschemeLift_ι U hU g.hom hg)).hom.left)
     refine (cancel_mono (FiniteEtaleScheme.clopenSubschemeι U hU).hom.left).mp ?_
+    -- The middle object `(clopenSubscheme U hU h).cover` is the open and closed subscheme `U` of
+    -- `T'.cover` only by unfolding, see `clopenSubscheme_cover`. Rewriting does not see through
+    -- this, so associativity and the compatibility of the inclusion are applied as terms.
     refine (Category.assoc _ _ _).trans (.trans ?_ (Category.assoc _ _ _).symm)
     rw [hl, g.comm, ← hl, Category.assoc]
     exact congrArg _ (clopenSubschemeι U hU h).comm.symm
@@ -328,6 +335,8 @@ theorem exists_isColimit_binaryCofanMk_of_mono (i : T ⟶ T') [Mono i] :
   obtain ⟨hc⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl_range i.hom _ hc
   have : ReflectsColimitsOfShape (Discrete WalkingPair) (forget φ) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
+  -- `(forget φ).map` sends the two inclusions to `i.hom` and `(clopenSubschemeι U hU h).hom` by
+  -- definition, see `forget_map`.
   exact ⟨_, clopenSubschemeι U hU h, ⟨isColimitOfReflects (forget φ)
     ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm hc)⟩⟩
 
@@ -339,6 +348,7 @@ instance : PreGaloisCategory (Equivariant φ) where
 /-- A morphism of equivariant schemes whose underlying morphism of schemes is surjective is an
 epimorphism. -/
 theorem epi_of_surjective (g : T ⟶ T') [Surjective g.hom.hom.left] : Epi g :=
+  -- `(forget φ).map g` is `g.hom` by definition, see `forget_map`.
   (forget φ).epi_of_epi_map (FiniteEtaleScheme.epi_of_surjective g.hom)
 
 /-- The morphism of schemes underlying an epimorphism of equivariant schemes is surjective. -/
@@ -363,6 +373,7 @@ theorem epi_iff_surjective (g : T ⟶ T') : Epi g ↔ Surjective g.hom.hom.left 
   ⟨fun _ ↦ inferInstance, fun _ ↦ epi_of_surjective g⟩
 
 instance : (forget φ).PreservesEpimorphisms where
+  -- `(forget φ).map g` is `g.hom` by definition, see `forget_map`.
   preserves g _ := FiniteEtaleScheme.epi_of_surjective g.hom
 
 instance : Balanced (Equivariant φ) :=
@@ -374,6 +385,7 @@ theorem isInitial_iff_isEmpty (T : Equivariant φ) :
   rw [← FiniteEtaleScheme.isInitial_iff_isEmpty]
   have : ReflectsColimitsOfShape (Discrete PEmpty.{1}) (forget φ) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
+  -- `(forget φ).obj T` is `T.cover` by definition.
   exact ⟨fun ⟨h⟩ ↦ ⟨h.isInitialObj (forget φ) T⟩, fun ⟨h⟩ ↦ ⟨h.isInitialOfObj (forget φ) T⟩⟩
 
 /-- **Connected equivariant schemes.** An equivariant finite étale scheme is a connected object if
