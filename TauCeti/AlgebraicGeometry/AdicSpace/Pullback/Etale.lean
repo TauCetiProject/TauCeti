@@ -119,7 +119,7 @@ image of `f`. -/
 theorem IsEtaleLocalDescription.range_of_isPullback (hs : IsPullback p q f g)
     (hf : IsEtaleLocalDescription f) (hY : Y.IsLocallyStablySheafy) :
     Set.range q.hom.base = g.hom.base ⁻¹' Set.range f.hom.base :=
-  range_hom_base_of_isPullback hs hf.locallyOfFiniteType.locallyOfWeaklyFiniteType
+  hs.range_snd_hom_base hf.locallyOfFiniteType.locallyOfWeaklyFiniteType
     (IsAdic.of_isAnalytic g hf.isAnalytic_target) hY
 
 /-- **Jointly surjective families of étale morphisms are stable under base change** to a locally

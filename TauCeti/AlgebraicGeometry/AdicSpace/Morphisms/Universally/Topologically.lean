@@ -247,14 +247,14 @@ theorem universallyTopologically.of_comp_of_surjective
   refine ⟨hg, fun Y' Z' p q h hs hh hZ' ↦ ?_⟩
   have hf' : LocallyOfWeaklyFiniteType f := .of_comp hfg.locallyOfWeaklyFiniteType
   have hY' : Y'.IsLocallyStablySheafy :=
-    hZ'.of_locallyOfWeaklyFiniteType (hg.of_isPullback hs hh hZ')
+    hZ'.of_isPullback_of_locallyOfWeaklyFiniteType hs hg hh
   have hp : IsAdic p := .of_isPullback_of_locallyOfWeaklyFiniteType hs hg hh hZ'
   have := hasPullback_of_locallyOfWeaklyFiniteType_left hf' hp hY'
   -- the base change of `f ≫ g` along `h` is the base change of `f` along `p`, followed by `q`
   have hsq := IsPullback.of_hasPullback f p
   have hcomp := hfg.hom_base_of_isPullback (hsq.paste_vert hs) hh hZ'
-  rw [ObjectProperty.FullSubcategory.comp_hom] at hcomp
-  exact hP (surjective_hom_base_of_isPullback hsq hf' hp hY' hf)
+  rw [comp_hom_base] at hcomp
+  exact hP (hsq.snd_hom_base_surjective hf' hp hY' hf)
     (pullback.snd f p).hom.base.hom.continuous hcomp
 
 end TauCeti.AdicSpace

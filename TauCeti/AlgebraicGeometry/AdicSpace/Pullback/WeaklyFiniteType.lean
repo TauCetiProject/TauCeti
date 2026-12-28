@@ -112,9 +112,9 @@ morphism induced by the affinoid pullback square lies over `x` and `y`. The lift
   `TauCeti.AdicSpace.IsLocallyNoetherian.of_isPullback_of_locallyOfWeaklyFiniteType`,
   `TauCeti.AdicSpace.IsLocallyHuberStandard.of_isPullback_of_locallyOfWeaklyFiniteType`: permanence
   of local sheafiness and finiteness properties on fibre products.
-* `TauCeti.AdicSpace.range_hom_base_of_isPullback`: the image of the base change is the preimage
+* `CategoryTheory.IsPullback.range_snd_hom_base`: the image of the base change is the preimage
   of the original image under the adic morphism.
-* `TauCeti.AdicSpace.surjective_hom_base_of_isPullback`: base change along adic morphisms from
+* `CategoryTheory.IsPullback.snd_hom_base_surjective`: base change along adic morphisms from
   locally stably sheafy spaces preserves surjectivity on points of morphisms
   locally of weakly finite type.
 * `TauCeti.AdicSpace.exists_pullback_point`: every pair of points of `X` and `Y` with a common image
@@ -1196,7 +1196,8 @@ theorem exists_pullback_point {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y �
 
 /-- For a morphism locally of weakly finite type, base change along an adic morphism from a
 locally stably sheafy space pulls back the image on points. -/
-theorem range_hom_base_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+theorem _root_.CategoryTheory.IsPullback.range_snd_hom_base
+    {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
     (hs : IsPullback p q f g) (hf : LocallyOfWeaklyFiniteType f) (hg : IsAdic g)
     (hY : Y.IsLocallyStablySheafy) :
     Set.range q.hom.base = g.hom.base ⁻¹' Set.range f.hom.base := by
@@ -1211,11 +1212,12 @@ theorem range_hom_base_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {
 /-- **Surjectivity is stable under adic base change**: in a pullback square `IsPullback p q f g` in
 `AdicSpace` with `f : X ⟶ S` locally of weakly finite type and surjective on points, `g : Y ⟶ S`
 adic and `Y` locally stably sheafy, the base change `q : Z ⟶ Y` is surjective on points. -/
-theorem surjective_hom_base_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+theorem _root_.CategoryTheory.IsPullback.snd_hom_base_surjective
+    {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
     (hs : IsPullback p q f g) (hf : LocallyOfWeaklyFiniteType f) (hg : IsAdic g)
     (hY : Y.IsLocallyStablySheafy) (hsurj : Function.Surjective f.hom.base) :
     Function.Surjective q.hom.base := by
-  rw [← Set.range_eq_univ, range_hom_base_of_isPullback hs hf hg hY, hsurj.range_eq]
+  rw [← Set.range_eq_univ, hs.range_snd_hom_base hf hg hY, hsurj.range_eq]
   exact Set.preimage_univ
 
 end Points
