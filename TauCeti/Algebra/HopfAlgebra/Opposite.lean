@@ -187,6 +187,10 @@ theorem antipode_op_hopfAlgebra
 
 end MulOpposite
 
+end
+
+public section
+
 namespace CoalgHom
 
 open TauCeti
@@ -211,6 +215,13 @@ noncomputable def antipodeComp (i : E →ₗc[R] H) : Coop E →ₗc[R] H where
       LinearEquiv.comp_symm, LinearMap.comp_id, CoalgHom.coe_toLinearMap]
     rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, h, TensorProduct.map_comm,
       TensorProduct.map_comm, TensorProduct.map_map]
+
+/-- The linear map underlying `i.antipodeComp` is `S ∘ i`, read on the co-opposite of `E`. -/
+@[simp]
+theorem antipodeComp_toLinearMap (i : E →ₗc[R] H) :
+    (i.antipodeComp : Coop E →ₗ[R] H) =
+      HopfAlgebra.antipode R ∘ₗ (i : E →ₗ[R] H) ∘ₗ (Coop.linearEquiv R E).toLinearMap :=
+  (rfl)
 
 /-- The map `i.antipodeComp` applies `i` and then the antipode. -/
 @[simp]

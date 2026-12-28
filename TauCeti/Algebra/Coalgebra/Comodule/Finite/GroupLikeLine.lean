@@ -219,18 +219,22 @@ noncomputable def tensorLineIso (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike
       Comodule.tensorCoact_tmul, line_coact_apply]
     refine (key _).trans ?_
     rw [← map_smul]
-    rfl
+    exact (corestrict_obj_coact_apply _ M _).symm.trans <| congrArg _ <|
+      (congrArg (· • m) (g.lineEquiv_apply r)).trans (TensorProduct.rid_tmul (R := R) m r).symm
 
 /-- The isomorphism `GroupLike.tensorLineIso` sends `m ⊗ r` to `r • m`. -/
 theorem tensorLineIso_hom_tmul (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike R C) (m : M)
     (r : R) : (tensorLineIso M g).hom (m ⊗ₜ r) = r • m :=
-  isoOfLinearEquiv_hom_apply (M := M ⊗ g.line)
-    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) _ _
+  (isoOfLinearEquiv_hom_apply (M := M ⊗ g.line)
+    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) _
+      (m ⊗ₜ r)).trans (TensorProduct.rid_tmul m r)
 
 /-- The inverse of `GroupLike.tensorLineIso` sends `m` to `m ⊗ 1`. -/
 theorem tensorLineIso_inv_apply (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike R C) (m : M) :
     (tensorLineIso M g).inv m = m ⊗ₜ (1 : R) :=
-  TensorProduct.rid_symm_apply m
+  (isoOfLinearEquiv_inv_apply (M := M ⊗ g.line)
+    (N := (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj M) (TensorProduct.rid R M) _
+      m).trans (TensorProduct.rid_symm_apply m)
 
 /-- Let `f' : D → C` be the coalgebra map `d ↦ f d * g`. The tensor product of the corestriction of
 `M` along `f` with the line of `g` is the corestriction of `M` along `f'`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
@@ -26,6 +27,8 @@ preserved automatically.
   comodules.
 * `CoalgHom.matrixCoefficient_corestrict_mem_range`: matrix coefficients of corestricted
   finite comodules lie in the range of the coalgebra map.
+* `CoalgHom.exists_corestrict_iso_of_injective`: a finite flat comodule with coefficients in the
+  image of an injective map of flat coalgebras comes from the source.
 * Compatibility lemmas with `ComoduleCat.corestrict`, the inclusion into all comodules, and
   the forgetful functor to semimodules.
 
@@ -211,6 +214,20 @@ theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComod
     (φ : (FGComoduleCat.corestrict f).obj Y →ₗ[R] R) (y : (FGComoduleCat.corestrict f).obj Y) :
     Comodule.matrixCoefficient (C := D) φ y ∈ LinearMap.range (f : C →ₗ[R] D) :=
   ComoduleCat.matrixCoefficient_corestrict_mem_range f Y.obj φ y
+
+/-- Let `f : C → D` be an injective map of flat coalgebras. A finitely generated flat `D`-comodule
+`V` whose coaction takes values in `V ⊗ f(C)` is isomorphic to the corestriction of a finitely
+generated `C`-comodule. -/
+theorem exists_corestrict_iso_of_injective [Module.Flat R C] [Module.Flat R D] (f : C →ₗc[R] D)
+    (hf : Function.Injective f) (V : FGComoduleCat.{u, w, x} R D) [Module.Flat R V]
+    (h : ∀ v : V, Comodule.coact (R := R) (C := D) v ∈
+      LinearMap.range (f.toLinearMap.lTensor V)) :
+    ∃ W : FGComoduleCat.{u, v, x} R C, Nonempty ((corestrict f).obj W ≅ V) := by
+  obtain ⟨W, ⟨e⟩⟩ := ComoduleCat.exists_corestrict_iso_of_map_injective V.obj
+    (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _
+      (TensorProduct.map_injective_of_flat_flat _ _ hf hf)) h
+  have : Module.Finite R W := .equiv (ComoduleCat.isoToLinearEquiv R _ e).symm
+  exact ⟨⟨W, this⟩, ⟨(ComoduleCat.isFG R D).isoMk e⟩⟩
 
 variable {k : Type u} [Field k] {C : Type v} {D : Type w}
 variable [AddCommMonoid C] [Module k C] [Coalgebra k C]

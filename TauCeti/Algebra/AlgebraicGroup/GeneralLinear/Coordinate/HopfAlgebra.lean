@@ -467,6 +467,11 @@ noncomputable def coordinateHopfAlgebraAlgEquiv :
   letI : HopfAlgebra R (CoordinateRing R n) := hopfAlgebra R n
   exact AlgEquiv.refl
 
+/-- The coordinate Hopf algebra of `GLₙ` is flat over the base ring: it is a localization of a
+polynomial ring. -/
+instance : Module.Flat R (coordinateHopfAlgebra R n) :=
+  .of_linearEquiv (coordinateHopfAlgebraAlgEquiv R n).symm.toLinearEquiv
+
 /-- The localized generic matrix, read in the bundled coordinate Hopf algebra of `GLₙ`. -/
 noncomputable def genericMatrix :
     Matrix (Fin n) (Fin n) (coordinateHopfAlgebra R n) :=

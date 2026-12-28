@@ -18,14 +18,15 @@ polynomials of degree `d` in the matrix entries. By
 `Sym^d (Stdⁿ)` of `n` copies of the standard representation. We show that every finitely generated
 projective representation of `GLₙ` over `R` has a left resolution whose terms are finite direct sums
 of the duals `(P_d ⊗ det ^ (-k))ᵛ`, where `d` is bounded and `k` is fixed. The resolution may be
-infinite, but only finitely many different representations, and so only finitely many weights,
-occur in it.
+infinite and the number of summands may grow, but every summand belongs to one fixed finite family
+of representations, so only finitely many weights occur.
 
-The proof is by coefficients. The coefficients of `V` are finitely many regular functions on `GLₙ`,
-so after the antipode they are polynomials of bounded degree divided by a common power of the
-determinant. These functions form a finite free coalgebra `D`, and the antipode makes `V` a comodule
-over the opposite coalgebra of `D`. All terms of a resolution of `V` by finite free comodules over
-that opposite coalgebra are again comodules over it, which is what bounds the weights.
+The proof is by coefficients. The coefficients of `V` lie in a finitely generated submodule of the
+coordinate ring of `GLₙ`. The antipode maps this submodule into the module `D` of all functions
+`p · det ^ (-k)` with `p` a polynomial of degree at most `N`, for some `N` and `k`. Here `D` is a
+finite free coalgebra, and the antipode makes `V` a comodule over the opposite coalgebra of `D`. All
+terms of a resolution of `V` by finite free comodules over that opposite coalgebra are again
+comodules over it, which is what bounds the weights.
 
 ## Main results
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Homogeneous
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.Algebra.Coalgebra.Pi
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Homogeneous polynomials times a power of the determinant
@@ -129,10 +130,8 @@ theorem exists_le_range_coalgHomDesc_twistedPolynomialCoalgHom
   have hsum : ∑ d : Fin ((s.sup fun a ↦ (q a).totalDegree) + 1), homogeneousComponent d (q a) =
       q a := by
     rw [Fin.sum_univ_eq_sum_range fun d ↦ homogeneousComponent d (q a)]
-    refine (Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ
-      (Finset.le_sup (f := fun a ↦ (q a).totalDegree) ha))) fun d _ hd ↦ ?_).symm.trans
-        (sum_homogeneousComponent _)
-    exact homogeneousComponent_eq_zero _ _ (by simpa using hd)
+    exact sum_homogeneousComponent_of_totalDegree_le
+      (Finset.le_sup (f := fun a ↦ (q a).totalDegree) ha)
   have hpa := hp a ha
   have hdet : polynomialCoordinateBialgHom R n (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
       (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))) = determinantGroupLike R n := by

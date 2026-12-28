@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
-public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Full
 
 /-!
 # Left resolutions by free comodules over a finite subcoalgebra
@@ -25,11 +23,7 @@ comodules on finite projective modules, which need not be sums of copies of a si
 
 ## Main declarations
 
-* `TauCeti.FGComoduleCat.freeOne`: the free comodule of rank one.
-* `TauCeti.FGComoduleCat.exists_biproduct_freeOne_surjective`: covers by its finite direct sums.
-* `TauCeti.FGComoduleCat.exists_corestrict_iso_of_injective`: finite comodules with coefficients
-  in the image of an injective coalgebra map come from the source.
-* `TauCeti.FGComoduleCat.exists_isLeftResolution_biproduct_corestrict_freeOne`: the resolutions.
+* `CoalgHom.exists_isLeftResolution_biproduct_corestrict_freeOne`: the resolutions.
 
 ## References
 
@@ -41,62 +35,15 @@ comodules on finite projective modules, which need not be sums of copies of a si
 public section
 
 open CategoryTheory Limits
-open scoped TensorProduct
 
-namespace TauCeti.FGComoduleCat
+open TauCeti TauCeti.FGComoduleCat
+
+namespace CoalgHom
 
 universe u v w
 
-attribute [local instance] Comodule.free
-
-variable (R : Type u) [CommSemiring R] (D : Type v) [AddCommMonoid D] [Module R D] [Coalgebra R D]
-  [Module.Finite R D] [Module.Projective R D] in
-/-- The free comodule of rank one over a finite projective coalgebra `D`, as an object of
-`FGComoduleCat`. It is the free comodule on the module `R`, and its underlying module is isomorphic
-to the dual of `D`. -/
-noncomputable abbrev freeOne : FGComoduleCat.{u, v, max u v} R D :=
-  of (WithConv (Module.Dual R D) ⊗[R] R)
-
-variable {R : Type u} [CommRing R]
-
-section Cover
-
-variable {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D] [Module.Finite R D]
-  [Module.Projective R D]
-
-/-- Every finitely generated comodule over a finite projective coalgebra is a quotient of a finite
-direct sum of copies of the free comodule of rank one. -/
-theorem exists_biproduct_freeOne_surjective (V : FGComoduleCat.{u, v, max u v} R D) :
-    ∃ (n : ℕ) (p : (⨁ fun _ : Fin n ↦ freeOne R D) ⟶ V), Function.Surjective p := by
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := V)
-  let g (i : Fin n) : freeOne R D ⟶ V :=
-    ofHom (Comodule.Hom.freeLift (LinearMap.toSpanSingleton R V (s i)))
-  have hg (i : Fin n) : biproduct.desc g (biproduct.ι (fun _ ↦ freeOne R D) i (1 ⊗ₜ 1)) = s i := by
-    rw [← ConcreteCategory.comp_apply, biproduct.ι_desc]
-    exact (Comodule.Hom.freeLift_one_tmul _ _).trans (one_smul R (s i))
-  refine ⟨n, biproduct.desc g, (LinearMap.range_eq_top (f := (biproduct.desc g).hom.toLinearMap)).mp
-    (top_le_iff.mp ?_)⟩
-  rw [← hs, Submodule.span_le]
-  exact Set.range_subset_iff.mpr fun i ↦ ⟨_, hg i⟩
-
-end Cover
-
-variable {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D]
   {C : Type w} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-
-/-- Let `f : D → C` be an injective map of flat coalgebras. A finitely generated flat `C`-comodule
-`V` whose coaction takes values in `V ⊗ f(D)` is isomorphic to the corestriction of a finitely
-generated `D`-comodule. -/
-theorem exists_corestrict_iso_of_injective [Module.Flat R D] (f : D →ₗc[R] C)
-    (hf : Function.Injective f) (V : FGComoduleCat.{u, w, max u v} R C) [Module.Flat R V]
-    (h : ∀ v : V, Comodule.coact (R := R) (C := C) v ∈
-      LinearMap.range (f.toLinearMap.lTensor V)) :
-    ∃ W : FGComoduleCat.{u, v, max u v} R D, Nonempty ((corestrict f).obj W ≅ V) := by
-  obtain ⟨W, ⟨e⟩⟩ := ComoduleCat.exists_corestrict_iso_of_map_injective V.obj
-    (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _
-      (TensorProduct.map_injective_of_flat_flat _ _ hf hf)) h
-  have : Module.Finite R W := .equiv (ComoduleCat.isoToLinearEquiv R _ e).symm
-  exact ⟨⟨W, this⟩, ⟨(ComoduleCat.isFG R C).isoMk e⟩⟩
 
 /-- **Left resolutions by free comodules over a subcoalgebra.** Let `f : D → C` be an injective map
 from a finite projective coalgebra to a flat coalgebra. A finite projective `C`-comodule `V` whose
@@ -112,7 +59,7 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
       IsLeftResolution ε ∧ ∀ n, ∃ (ι : Type) (_ : Finite ι),
         Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ (corestrict f).obj (freeOne R D)) := by
   have : Module.Projective R V := (isProjective_iff V).mp hV
-  obtain ⟨W, ⟨e⟩⟩ := exists_corestrict_iso_of_injective f hf V h
+  obtain ⟨W, ⟨e⟩⟩ := f.exists_corestrict_iso_of_injective hf V h
   have hW : isProjective R D W := (isProjective_iff W).mpr
     (.of_equiv (M := V) (ComoduleCat.isoToLinearEquiv R _ (incl.mapIso e)).symm)
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤
@@ -128,4 +75,4 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
   obtain ⟨ι, _, ⟨i⟩⟩ := hK n
   exact ⟨ι, inferInstance, ⟨(corestrict f).mapIso i ≪≫ (corestrict f).mapBiproduct _⟩⟩
 
-end TauCeti.FGComoduleCat
+end CoalgHom

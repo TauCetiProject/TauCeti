@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
-public import TauCeti.Algebra.Coalgebra.Pi
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
@@ -36,8 +35,6 @@ Mathlib's generic `M ⨯ N` / `M ⊞ N` API.
   by the binary product.
 * `TauCeti.FGComoduleCat.hasBinaryBiproducts`, `hasFiniteBiproducts`: aggregate
   ring/preadditive biproduct infrastructure.
-* `TauCeti.Comodule.corestrict_piCoalgHomDesc`: a finite product of coalgebras, as a comodule along
-  a map induced by coalgebra maps out of the factors, is the product of the factors.
 * `TauCeti.FGComoduleCat.dualPiIso`: the dual of a finite product of finite projective comodules
   over a Hopf algebra is the direct sum of the duals.
 
@@ -99,31 +96,9 @@ instance hasFiniteBiproducts : Limits.HasFiniteBiproducts (FGComoduleCat.{u, v, 
 
 end Ring
 
-section Corestrict
-
-variable {R : Type*} [CommSemiring R] {H : Type*} [AddCommMonoid H] [Module R H] [Coalgebra R H]
-  {J : Type*} [Fintype J] [DecidableEq J] {E : J → Type*} [∀ j, AddCommMonoid (E j)]
-  [∀ j, Module R (E j)] [∀ j, Coalgebra R (E j)]
-
-/-- A finite product of coalgebras `E j`, regarded as a comodule along the map induced by a family
-of coalgebra maps `i j : E j → H`, is the product of the comodules `E j`. -/
-theorem _root_.TauCeti.Comodule.corestrict_piCoalgHomDesc (i : ∀ j, E j →ₗc[R] H) :
-    Comodule.Corestrict (Pi.coalgHomDesc i) =
-      Comodule.pi (R := R) (C := H) E fun j ↦ Comodule.Corestrict (i j) := by
-  have h (j : J) : (Pi.coalgHomDesc i).toLinearMap ∘ₗ LinearMap.single R E j =
-      (i j).toLinearMap := LinearMap.ext fun e ↦ Pi.coalgHomDesc_single i j e
-  refine Comodule.ext (LinearMap.ext fun x ↦ ?_)
-  rw [Comodule.pi_coact_apply, Comodule.corestrict_coact_apply, Comodule.instSelf_coact,
-    Pi.comul_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Comodule.corestrict_coact_apply, Comodule.instSelf_coact, TensorProduct.map_map,
-    TensorProduct.map_map, h, LinearMap.id_comp, LinearMap.id_comp, LinearMap.comp_id]
-
-end Corestrict
-
 section Dual
 
-variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
   {J : Type} [Fintype J] [DecidableEq J] (M : J → Type w) [∀ j, AddCommMonoid (M j)]
   [∀ j, Module R (M j)] [c : ∀ j, Comodule R H (M j)] [∀ j, Module.Finite R (M j)]
   [∀ j, Module.Projective R (M j)]
@@ -133,7 +108,7 @@ attribute [local instance] Comodule.dual
 /-- The bicone of the duals of a finite family of finite projective comodules, with cone point the
 dual of their product. Its projections and inclusions are the transposes of the inclusions and
 projections of the product. -/
-noncomputable def dualPiBicone : Bicone fun j ↦ dual R H (of (M j)) :=
+private noncomputable def dualPiBicone : Bicone fun j ↦ dual R H (of (M j)) :=
   letI := Comodule.pi (R := R) (C := H) M c
   { pt := dual R H (of (∀ j, M j))
     π j := ofHom (Comodule.piSingle M c j).dualMap
@@ -153,6 +128,17 @@ noncomputable def dualPiBicone : Bicone fun j ↦ dual R H (of (M j)) :=
       · exact ConcreteCategory.hom_ext _ _ fun φ ↦ (h φ).trans <| by
           rw [LinearMap.proj_comp_single_ne _ _ _ _ hij, LinearMap.comp_zero, zero_apply] }
 
+end Dual
+
+section DualRing
+
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+  {J : Type} [Fintype J] [DecidableEq J] (M : J → Type w) [∀ j, AddCommMonoid (M j)]
+  [∀ j, Module R (M j)] [c : ∀ j, Comodule R H (M j)] [∀ j, Module.Finite R (M j)]
+  [∀ j, Module.Projective R (M j)]
+
+attribute [local instance] Comodule.dual
+
 /-- **The dual of a finite product is the direct sum of the duals.** -/
 noncomputable def dualPiIso :
     letI := Comodule.pi (R := R) (C := H) M c
@@ -167,9 +153,10 @@ noncomputable def dualPiIso :
     refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
       ((map_sum φ _ _).symm.trans (congrArg φ (Finset.univ_sum_single m)))
     rw [ConcreteCategory.comp_apply, ofHom_apply, ofHom_apply, Comodule.Hom.dualMap_apply,
-      Comodule.Hom.dualMap_apply, Comodule.piProj_toLinearMap, Comodule.piSingle_toLinearMap]
-    rfl
-  biproduct.uniqueUpToIso _ (isBilimitOfTotal (dualPiBicone M) total)
+      Comodule.Hom.dualMap_apply, Comodule.piProj_toLinearMap, Comodule.piSingle_toLinearMap,
+      LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.single_apply]
+  biproduct.uniqueUpToIso _
+    (isBilimitOfTotal (f := fun j ↦ dual R H (of (M j))) (dualPiBicone M) total)
 
 /-- The components of `dualPiIso` restrict functionals to the factors. -/
 @[reassoc (attr := simp)]
@@ -185,7 +172,7 @@ theorem ι_dualPiIso_inv (j : J) :
     biproduct.ι _ j ≫ (dualPiIso M).inv = ofHom (Comodule.piProj M c j).dualMap :=
   biproduct.ι_desc _ j
 
-end Dual
+end DualRing
 
 end FGComoduleCat
 

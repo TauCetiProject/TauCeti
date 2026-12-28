@@ -161,7 +161,9 @@ theorem coalgHomDesc_apply (f : ∀ i, A i →ₗc[R] D) (a : Π i, A i) :
   (LinearMap.congr_fun (LinearMap.lsum_apply R A R fun i ↦ (f i).toLinearMap) a).trans <| by
     simp
 
-/-- The map `Pi.coalgHomDesc f` has the value `f i a` on `Pi.single i a`. -/
+/-- The map `Pi.coalgHomDesc f` has the value `f i a` on `Pi.single i a`. As a simp lemma it has
+priority over `coalgHomDesc_apply`, which also applies to `Pi.single i a`. -/
+@[simp high]
 theorem coalgHomDesc_single (f : ∀ i, A i →ₗc[R] D) (i : n) (a : A i) :
     coalgHomDesc f (Pi.single i a) = f i a :=
   LinearMap.lsum_piSingle R A R (fun i ↦ (f i).toLinearMap) i a

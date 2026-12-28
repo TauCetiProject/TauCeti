@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
+public import TauCeti.Algebra.Coalgebra.Coop
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+import TauCeti.LinearAlgebra.Contraction
+
+/-!
+# The free comodule of rank one over a co-opposite coalgebra
+
+Let `E` be a coalgebra over `R` which is finite and projective as a module. The module underlying
+the free comodule of rank one over the co-opposite coalgebra `Coop E` is the dual of `E`. This file
+computes its coaction: a functional `φ` on `E` goes to the linear map `e ↦ ∑ φ(e₍₁₎) e₍₂₎`, whose
+values are the matrix coefficients of the regular comodule `E`.
+
+## Main declarations
+
+* `TauCeti.Comodule.freeCoopEquiv`: the identification of the underlying module with the dual.
+* `TauCeti.Comodule.dualTensorHom_freeCoopEquiv_coact`: the coaction under this identification.
+
+## References
+
+* M. Sweedler, *Hopf Algebras*, Chapter 2, comodules and modules over the dual algebra.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+variable {R E : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E]
+
+variable (R E) in
+/-- The module underlying the free comodule of rank one over the co-opposite coalgebra of `E` is the
+dual of `E`: the tensor `φ ⊗ r` corresponds to the functional `e ↦ r φ(e)`. -/
+noncomputable def freeCoopEquiv :
+    WithConv (Module.Dual R (Coop E)) ⊗[R] R ≃ₗ[R] Module.Dual R E :=
+  TensorProduct.rid R _ ≪≫ₗ WithConv.linearEquiv R _ ≪≫ₗ (Coop.linearEquiv R E).symm.dualMap
+
+/-- The functional on `E` which corresponds to `φ ⊗ r` is `e ↦ r φ(e)`. -/
+@[simp]
+theorem freeCoopEquiv_tmul_apply (φ : WithConv (Module.Dual R (Coop E))) (r : R) (e : E) :
+    freeCoopEquiv R E (φ ⊗ₜ r) e = r * φ.ofConv (Coop.mk e) := by
+  simp [freeCoopEquiv]
+
+variable [Coalgebra R E]
+
+/-- Multiplication by `ψ` in the convolution algebra of `Coop E` sends the functional `φ` on `E` to
+`e ↦ ∑ φ(e₍₁₎) ψ(e₍₂₎)`, the value of `ψ` on the matrix coefficient of `φ` and `e` in the regular
+comodule. -/
+theorem freeCoopEquiv_toConv_smul_apply (ψ : Module.Dual R (Coop E))
+    (x : WithConv (Module.Dual R (Coop E)) ⊗[R] R) (e : E) :
+    freeCoopEquiv R E (WithConv.toConv ψ • x) e =
+      ψ (Coop.mk (matrixCoefficient (R := R) (C := E) (freeCoopEquiv R E x) e)) := by
+  induction x with
+  | add x y hx hy => simp [smul_add, hx, hy]
+  | tmul φ r =>
+    rw [TensorProduct.smul_tmul', freeCoopEquiv_tmul_apply, smul_eq_mul, matrixCoefficient_def,
+      instSelf_coact, LinearMap.convMul_def]
+    simp only [LinearMap.comp_apply, Coop.comul_mk]
+    induction Coalgebra.comul (R := R) e with
+    | add x y hx hy => simp only [map_add, mul_add, hx, hy, Coop.mk_add]
+    | tmul a b => simp [mul_comm, mul_left_comm]
+
+variable [Module.Finite R E] [Module.Projective R E]
+
+attribute [local instance] Comodule.free
+
+/-- Under `Comodule.freeCoopEquiv`, the coaction of the free comodule of rank one over `Coop E`
+sends a functional `φ` on `E` to the linear map `e ↦ ∑ φ(e₍₁₎) e₍₂₎`. -/
+theorem dualTensorHom_freeCoopEquiv_coact (x : WithConv (Module.Dual R (Coop E)) ⊗[R] R) (e : E) :
+    dualTensorHom R E (Coop E) ((freeCoopEquiv R E).toLinearMap.rTensor _
+      (coact (R := R) (C := Coop E) (M := WithConv (Module.Dual R (Coop E)) ⊗[R] R) x)) e =
+      Coop.mk (matrixCoefficient (R := R) (C := E) (freeCoopEquiv R E x) e) := by
+  apply Module.eval_apply_injective R
+  ext ψ
+  rw [Module.Dual.eval_apply, Module.Dual.eval_apply,
+    ← LinearMap.tensorComponent_apply_eq_dualTensorHom, LinearMap.tensorComponent_rTensor,
+    tensorComponent_free_coact]
+  exact freeCoopEquiv_toConv_smul_apply ψ x e
+
+end TauCeti.Comodule
