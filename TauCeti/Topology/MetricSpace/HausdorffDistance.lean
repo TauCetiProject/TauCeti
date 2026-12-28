@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Sets.OuterInnerLimit
@@ -61,6 +63,11 @@ sets `A` and `B`, `⨆ x, |infDist x A - infDist x B| = hausdorffDist A B`
 is therefore sharp and the Hausdorff distance is the uniform distance between the distance
 functions. When it is infinite, the difference is unbounded and both sides are `0`, by the
 conventions for `hausdorffDist` and for the real supremum of an unbounded family.
+
+In a seminormed additive commutative group, the extended distance from `x + y` to a Minkowski sum
+`s + t` is at most `infEDist x s + infEDist y t` (`Metric.infEDist_add_le`), and the Hausdorff
+extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at most
+`hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂` (`Metric.hausdorffEDist_add_add_le`).
 
 A `K`-Lipschitz map with `K ≠ 0` multiplies the extended distance from a point to a set, and the
 Hausdorff extended distance between two sets, by at most `K`
@@ -347,6 +354,29 @@ theorem iSup_abs_infDist_sub_eq_hausdorffDist {X : Type*} [PseudoMetricSpace X] 
       fun x hx ↦ ?_
   · exact hA' x hx ▸ le_ciSup hbdd x
   · exact hB' x hx ▸ le_ciSup hbdd x
+
+open scoped Pointwise in
+/-- The extended distance from `x + y` to the Minkowski sum `s + t` is at most the sum of the
+extended distances from `x` to `s` and from `y` to `t`. -/
+theorem infEDist_add_le {E : Type*} [SeminormedAddCommGroup E] (x y : E) (s t : Set E) :
+    infEDist (x + y) (s + t) ≤ infEDist x s + infEDist y t := by
+  simp only [infEDist]
+  refine ENNReal.le_iInf_add_iInf fun a b ↦ ENNReal.le_iInf_add_iInf fun ha hb ↦ ?_
+  exact (iInf₂_le (a + b) (add_mem_add ha hb)).trans (edist_add_add_le x y a b)
+
+open scoped Pointwise in
+/-- The Hausdorff extended distance between Minkowski sums is at most the sum of the Hausdorff
+extended distances of the summands. -/
+theorem hausdorffEDist_add_add_le {E : Type*} [SeminormedAddCommGroup E] (s₁ s₂ t₁ t₂ : Set E) :
+    hausdorffEDist (s₁ + s₂) (t₁ + t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
+  refine hausdorffEDist_le_of_infEDist ?_ ?_
+  · rintro _ ⟨x₁, hx₁, x₂, hx₂, rfl⟩
+    exact (infEDist_add_le x₁ x₂ t₁ t₂).trans
+      (add_le_add (infEDist_le_hausdorffEDist_of_mem hx₁) (infEDist_le_hausdorffEDist_of_mem hx₂))
+  · rintro _ ⟨y₁, hy₁, y₂, hy₂, rfl⟩
+    rw [hausdorffEDist_comm (s := s₁), hausdorffEDist_comm (s := s₂)]
+    exact (infEDist_add_le y₁ y₂ s₁ s₂).trans
+      (add_le_add (infEDist_le_hausdorffEDist_of_mem hy₁) (infEDist_le_hausdorffEDist_of_mem hy₂))
 
 end Metric
 

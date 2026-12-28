@@ -828,7 +828,7 @@ theorem two_pow_div_factorial_mul_covolume_le_prod_successiveMin_mul_measureReal
     (hKs : ∀ x ∈ K, -x ∈ K) :
     2 ^ finrank ℝ E / (finrank ℝ E).factorial * ZLattice.covolume L μ ≤
       (∏ i, successiveMin L K i) * μ.real K := by
-  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  have := ConvexBody.finiteDimensional_of_mem_interior hK
   have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     K.isCompact.measure_lt_top.ne)
     (two_pow_div_factorial_mul_covolume_le_prod_successiveMin_mul_measure L μ hK hKs)
