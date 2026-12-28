@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.LaplaceTransform.PostWidder
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
@@ -168,26 +169,21 @@ private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
     (k : ℕ) {x : ℝ} (hx : 0 < x) :
     iteratedDeriv (k + 1) r x =
       (x : ℂ) • iteratedDeriv (k + 1) F x + ((k : ℂ) + 1) • iteratedDeriv k F x := by
-  have hmul (n : ℕ) {y : ℝ} (hy : 0 < y) :
-      HasDerivAt (fun u : ℝ ↦ (u : ℂ) • iteratedDeriv n F u)
-        ((y : ℂ) • iteratedDeriv (n + 1) F y + (1 : ℂ) • iteratedDeriv n F y) y :=
-    Complex.ofRealCLM.hasDerivAt.smul (hasDerivAt_iteratedDeriv_ofReal hF n hy)
-  let G : ℕ → ℝ → E
-    | 0 => r
-    | n + 1 => fun u ↦ (u : ℂ) • iteratedDeriv (n + 1) F u +
-        ((n : ℂ) + 1) • iteratedDeriv n F u
-  refine iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi (n := k + 1) ?_ hx
-  intro n _ y hy
-  cases n with
-  | zero =>
-    have h : r =ᶠ[𝓝 y] fun u : ℝ ↦ (u : ℂ) • iteratedDeriv 0 F u :=
-      eventually_of_mem (Ioi_mem_nhds hy) fun u hu ↦ by simpa using hr u hu
-    simpa [G] using (hmul 0 hy).congr_of_eventuallyEq h
-  | succ n =>
-    simp only [G, Nat.cast_add, Nat.cast_one]
-    convert (hmul (n + 1) hy).fun_add
-      ((hasDerivAt_iteratedDeriv_ofReal hF n hy).fun_const_smul ((n : ℂ) + 1)) using 1
-    module
+  let h := fun u : ℝ ↦ F u
+  have hd (n : ℕ) : EqOn (iteratedDeriv n h) (fun u : ℝ ↦ iteratedDeriv n F u) (Ioi 0) := by
+    simpa only [iteratedDeriv_zero, h] using
+      iteratedDeriv_eqOn_of_derivative_tower (F := fun m (u : ℝ) ↦ iteratedDeriv m F u)
+        isOpen_Ioi (n := n) (fun m _ _ hy ↦ hasDerivAt_iteratedDeriv_ofReal hF m hy)
+  have hs : ContDiffOn ℝ (⊤ : ℕ∞) h (Ioi 0) := by
+    refine contDiffOn_of_differentiableOn_deriv (n := (⊤ : ℕ∞)) fun m _ ↦ ?_
+    have hm : DifferentiableOn ℝ (fun u : ℝ ↦ iteratedDeriv m F u) (Ioi 0) :=
+      fun _ hy ↦ (hasDerivAt_iteratedDeriv_ofReal hF m hy).differentiableAt.differentiableWithinAt
+    exact hm.congr ((iteratedDerivWithin_of_isOpen isOpen_Ioi).trans (hd m))
+  have he : r =ᶠ[𝓝 x] fun u : ℝ ↦ u • h u :=
+    eventually_of_mem (Ioi_mem_nhds hx) fun u hu ↦ by rw [hr u hu, Complex.coe_smul]
+  rw [he.iteratedDeriv_eq, iteratedDeriv_succ_id_smul k
+    ((hs.contDiffAt (Ioi_mem_nhds hx)).of_le (by simp)), hd (k + 1) hx, hd k hx,
+    Complex.coe_smul, ← Nat.cast_succ, Nat.cast_smul_eq_nsmul]
 
 /-- The average of `y ↦ Φ (t * y)` against the Gamma law of shape `k + 1` and rate `1` is the
 normalized coefficient of degree `k` of the Laplace transform `F` of `Φ` at `t⁻¹`. -/
