@@ -65,7 +65,7 @@ theorem integral_exp_neg_mul_sq_norm_sub_prod [IsFiniteMeasure μ] [IsFiniteMeas
     (hc : 0 ≤ c) :
     ((∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν : ℝ) : ℂ) =
       ∫ ξ, charFun μ (√(2 * c) • ξ) * conj (charFun ν (√(2 * c) • ξ)) ∂stdGaussian E := by
-  have h := integral_charFun_sub_prod μ ν ((stdGaussian E).map (√(2 * c) • ·))
+  have h := μ.integral_charFun_sub_prod ν ((stdGaussian E).map (√(2 * c) • ·))
   rw [integral_map (by fun_prop) (integrable_charFun_mul_conj_charFun μ ν _).aestronglyMeasurable]
     at h
   rw [← h, ← integral_complex_ofReal]
@@ -85,7 +85,7 @@ theorem integral_norm_charFun_sub_sq_stdGaussian [IsFiniteMeasure μ] [IsFiniteM
       ∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν :=
     integral_prod_swap_comp_sub (f := fun t ↦ Real.exp (-(c * ‖t‖ ^ 2)))
       (fun t ↦ by simp only [norm_neg]) μ ν
-  have h := integral_norm_charFun_sub_sq μ ν ((stdGaussian E).map (√(2 * c) • ·))
+  have h := μ.integral_norm_charFun_sub_sq ν ((stdGaussian E).map (√(2 * c) • ·))
   rw [integral_map (by fun_prop) (integrable_norm_charFun_sub_sq μ ν _).aestronglyMeasurable] at h
   simp only [charFun_map_smul, charFun_stdGaussian_sqrt_smul hc, ← ofReal_neg, ← ofReal_exp,
     integral_complex_ofReal, hswap] at h

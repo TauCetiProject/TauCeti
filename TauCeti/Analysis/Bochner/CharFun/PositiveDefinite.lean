@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.PosDef
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+import TauCeti.Analysis.PositiveDefinite.RealValued
 
 /-!
 # Characteristic functions as positive-definite functions
@@ -29,6 +30,8 @@ theorem.
   positive-definiteness package.
 * `TauCeti.isPositiveDefiniteSub_charFun`: `charFun μ` is positive definite in the
   subtraction form `TauCeti.IsPositiveDefiniteSub`, with no choice of involution.
+* `Matrix.PosSemidef.of_charFun` and `TauCeti.continuous_uncurry_of_charFun`: a real kernel
+  `k (x, y) = charFun μ (x - y)` is positive definite and jointly continuous.
 -/
 
 public section
@@ -68,6 +71,30 @@ theorem continuous_charFun_and_isPositiveDefinite_of_star_eq_neg [StarAddMonoid 
     (hstar : ∀ x : E, star x = -x) :
     Continuous (MeasureTheory.charFun μ) ∧ IsPositiveDefinite (MeasureTheory.charFun μ) :=
   ⟨continuous_charFun_of_opensMeasurableSpace, charFun_isPositiveDefinite_of_star_eq_neg hstar⟩
+
+/-- A real kernel with a spectral measure is positive definite. -/
+theorem _root_.Matrix.PosSemidef.of_charFun {k : E → E → ℝ}
+    (hμ : ∀ x y, (k x y : ℂ) = charFun μ (x - y)) :
+    Matrix.PosSemidef k := by
+  have h : (fun h ↦ ((k h 0 : ℝ) : ℂ)) = charFun μ := by
+    ext h
+    rw [hμ, sub_zero]
+  refine (congrArg Matrix.PosSemidef ?_).mp
+    (isPositiveDefiniteSub_ofReal_iff_posSemidef.mp
+      (h ▸ isPositiveDefiniteSub_charFun))
+  ext x y
+  rw [Matrix.of_apply, ← Complex.ofReal_inj, hμ, hμ, sub_zero]
+
+/-- A kernel with spectral measure `μ` is jointly continuous. -/
+theorem continuous_uncurry_of_charFun {k : E → E → ℝ}
+    (hμ : ∀ x y, (k x y : ℂ) = charFun μ (x - y)) :
+    Continuous (Function.uncurry k) := by
+  have h : Function.uncurry k = fun z : E × E ↦ (charFun μ (z.1 - z.2)).re := by
+    ext z
+    rw [← hμ, Complex.ofReal_re, Function.uncurry]
+  rw [h]
+  exact Complex.continuous_re.comp
+    (continuous_charFun_of_opensMeasurableSpace.comp (by fun_prop))
 
 end Seminormed
 

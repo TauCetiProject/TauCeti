@@ -7,16 +7,12 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Characteristic
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
-public import TauCeti.Probability.Distributions.Uniform.Basic
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Examples of characteristic and non-characteristic kernels
 
-* The kernel `sinc (x - y)` on `ℝ` is not characteristic: its spectral measure is the uniform law
-  on `[-1, 1]`, which does not charge `(2, 3)`.
 * The constant kernel `1` on `ℝ` is not characteristic: its spectral measure is `δ₀`. By the
   spectral form, its MMD between two laws is `0`.
 * On the zero space every kernel is characteristic, also the kernel `0`, whose spectral measure `0`
@@ -30,28 +26,9 @@ import TauCeti.MeasureTheory.Measure.Dirac
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
+open MeasureTheory TauCeti
 
 namespace TauCeti.Examples.CharacteristicKernel
-
-/-- The spectral measure of the kernel `sinc (x - y)` is the uniform law on `[-1, 1]`. -/
-theorem sinc_spectral (x y : ℝ) :
-    ((Real.sinc (x - y) : ℝ) : ℂ) = charFun (uniformMeasure (-1) 1) (x - y) :=
-  (charFun_uniformMeasure_neg_one_one _).symm
-
-/-- The kernel `sinc (x - y)` is positive definite. -/
-theorem posSemidef_sinc : Matrix.PosSemidef fun x y : ℝ ↦ Real.sinc (x - y) :=
-  .of_charFun sinc_spectral
-
-/-- The kernel `sinc (x - y)` is not characteristic. -/
-example : ¬ posSemidef_sinc.IsCharacteristic := by
-  rw [posSemidef_sinc.isCharacteristic_iff_isOpenPosMeasure sinc_spectral]
-  intro h
-  refine isOpen_Ioo.measure_ne_zero (uniformMeasure (-1) 1) (U := Set.Ioo (2 : ℝ) 3)
-    ⟨5 / 2, by norm_num, by norm_num⟩ ?_
-  refine measure_mono_null (t := (Set.Ioc (-1 : ℝ) 1)ᶜ) (fun x hx hx' ↦ ?_)
-    (by simp [uniformMeasure_def, cond_apply])
-  linarith [hx.1, hx'.2]
 
 /-- The spectral measure of the kernel `1` is `δ₀`. -/
 theorem one_spectral (x y : ℝ) :
@@ -80,7 +57,8 @@ example (hk : Matrix.PosSemidef (0 : EuclideanSpace ℝ (Fin 0) → EuclideanSpa
       ¬ (0 : Measure (EuclideanSpace ℝ (Fin 0))).IsOpenPosMeasure := by
   refine ⟨hk.isCharacteristic_iff.mpr fun μ ν _ _ _ _ _ ↦ ?_, by simp, fun h ↦ ?_⟩
   · rw [Measure.eq_dirac_of_subsingleton μ 0, Measure.eq_dirac_of_subsingleton ν 0]
-  · exact isOpen_univ.measure_ne_zero (0 : Measure (EuclideanSpace ℝ (Fin 0))) Set.univ_nonempty rfl
+  · exact isOpen_univ.measure_ne_zero (0 : Measure (EuclideanSpace ℝ (Fin 0)))
+      Set.univ_nonempty (by simp)
 
 /-- For Lebesgue measure on `ℝ`, which is infinite, `charFun` is `0`, so the kernel `0` satisfies
 the spectral equation; Lebesgue measure charges every nonempty open set, but the kernel `0` is not
@@ -93,7 +71,7 @@ example (hk : Matrix.PosSemidef (0 : ℝ → ℝ → ℝ)) :
   · have hz (x y : ℝ) : (((0 : ℝ → ℝ → ℝ) x y : ℝ) : ℂ) = charFun (0 : Measure ℝ) (x - y) := by
       simp
     have := (hk.isCharacteristic_iff_isOpenPosMeasure hz).mp h
-    exact isOpen_univ.measure_ne_zero (0 : Measure ℝ) Set.univ_nonempty rfl
+    exact isOpen_univ.measure_ne_zero (0 : Measure ℝ) Set.univ_nonempty (by simp)
 
 /-- The Gaussian kernel `exp (-‖x - y‖²)` separates `δ₀` and `δ₁`. -/
 example : (posSemidef_exp_neg_mul_sq_norm (V := ℝ) zero_le_one).mmd (Measure.dirac 0)

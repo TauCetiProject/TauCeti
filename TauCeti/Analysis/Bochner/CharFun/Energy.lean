@@ -19,16 +19,16 @@ integral of the kernel against `(μ - ν) ⊗ (μ - ν)`, is the integral of `�
 
 ## Main results
 
-* `TauCeti.integral_charFun_sub_prod`: the kernel integrated against `μ ⊗ ν`.
-* `TauCeti.integral_norm_charFun_sub_sq`: the energy of `μ - ν`.
+* `MeasureTheory.Measure.integral_charFun_sub_prod`: the kernel integrated against `μ ⊗ ν`.
+* `MeasureTheory.Measure.integral_norm_charFun_sub_sq`: the energy of `μ - ν`.
 -/
 
 public section
 
-open Complex MeasureTheory
+open Complex TauCeti
 open scoped ComplexConjugate RealInnerProductSpace
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] (μ ν Λ : Measure E) [IsFiniteMeasure μ]
@@ -72,4 +72,4 @@ theorem integral_norm_charFun_sub_sq :
   rw [integral_sub (by exact (h μ μ).add (h ν ν)) (by exact (h μ ν).add (h ν μ)),
     integral_add (h μ μ) (h ν ν), integral_add (h μ ν) (h ν μ)]
 
-end TauCeti
+end MeasureTheory.Measure
