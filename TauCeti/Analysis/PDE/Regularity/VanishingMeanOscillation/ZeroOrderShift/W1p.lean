@@ -455,35 +455,6 @@ section WeakEquation
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam κ : ℝ}
 
-/-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
-function `φ`, are integrable. -/
-theorem integrable_matrixBilinearForm_gradient_and_mul_value_mul
-    (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
-    Integrable (fun x => κ * W1p.value v x * φ x) volume := by
-  obtain ⟨P, -, hφP, hgφP⟩ :=
-    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
-  have hum := W1p.memLp_value v
-  have hgm := W1p.memLp_gradient v
-  refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hgm Fact.out φ.hasCompactSupport
-      (M := Lam * P)
-      (aestronglyMeasurable_matrixBilinearForm_apply
-        (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha) hgφ.aestronglyMeasurable
-        hgm.aestronglyMeasurable)
-      (fun x _ => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans
-        (by gcongr; exacts [(ContinuousLinearMap.opNorm_nonneg _).trans (hbd x), hbd x,
-          hgφP x])) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
-    MemLp.integrable_of_norm_le_mul_of_isCompact hum Fact.out φ.hasCompactSupport (M := |κ| * P)
-      ((aestronglyMeasurable_const.mul hum.aestronglyMeasurable).mul
-        φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
-      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm]
-  gcongr
-  exact hφP x
-
 /-- The data terms of the weak equation with data `f, G ∈ Lᵖ`, tested against a test function `φ`,
 are integrable. -/
 private theorem integrable_weak_data_terms {G : E → E} {f : E → ℝ} (hG : MemLp G p volume)
