@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.LaplaceTransform.HalfPowerGaussian
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -67,28 +70,12 @@ namespace TauCeti
 private def gaussImage (a : ℂ) (t : ℝ) : ℂ :=
   ((π * t : ℝ) : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-a ^ 2 / (4 * t))
 
-/-- The image Gaussian depends on the displacement only through its square. -/
-private lemma gaussImage_neg (a : ℂ) (t : ℝ) : gaussImage (-a) t = gaussImage a t := by
-  simp only [gaussImage, neg_sq]
-
-/-- The Laplace transform of one image Gaussian. -/
-private lemma hasLaplace_gaussImage {a s : ℂ} (ha : 0 ≤ (a ^ 2).re) (ha' : 0 ≤ a.re)
-    (hs : 0 < s.re) :
-    HasLaplace (gaussImage a) s (cexp (-(a * s ^ (1 / 2 : ℂ))) / s ^ (1 / 2 : ℂ)) := by
-  unfold gaussImage
-  exact hasLaplace_cpow_neg_half_mul_cexp ha ha' hs
-
 /-- The real function that bounds the norm of the Laplace integrand of an image Gaussian. -/
 private lemma norm_cexp_mul_gaussImage_le {s a : ℂ} {b t : ℝ} (ht : 0 < t)
     (hb : b ^ 2 ≤ (a ^ 2).re) :
     ‖cexp (-s * t) * gaussImage a t‖ ≤
       Real.exp (-(s.re * t)) * (π * t) ^ (-(1 / 2 : ℝ)) * Real.exp (-b ^ 2 / (4 * t)) := by
-  have h4t : (4 * t : ℂ) = ((4 * t : ℝ) : ℂ) := by push_cast; ring
-  rw [gaussImage, ← mul_assoc, norm_mul, norm_mul, norm_exp, norm_exp,
-    norm_cpow_eq_rpow_re_of_pos (by positivity), h4t, div_ofReal_re]
-  have h1 : (-s * t).re = -(s.re * t) := by simp
-  have h2 : (-(1 / 2 : ℂ)).re = -(1 / 2) := by norm_num
-  rw [h1, h2, neg_re]
+  rw [gaussImage, norm_cexp_mul_cpow_neg_half_mul_cexp s _ ht]
   gcongr
 
 /-! ### The images of the theta functions -/
@@ -98,10 +85,10 @@ private def imagePair (c β : ℂ) (ℓ : ℝ) (n : ℕ) (t : ℝ) : ℂ :=
   c ^ n * (gaussImage ((2 * n + 1) * ℓ - β) t + c * gaussImage ((2 * n + 1) * ℓ + β) t)
 
 /-- The exponents after the inversion `τ ↦ -1/τ` at `τ = iπt/ℓ²` complete to a square. -/
-private lemma exponent_eq {ℓ : ℝ} (hℓ : ℓ ≠ 0) (t : ℝ) (β : ℂ) (n : ℤ) :
+private lemma exponent_eq {ℓ : ℝ} (hℓ : ℓ ≠ 0) (t : ℝ) (β : ℂ) (n : ℕ) :
     I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π +
         π * I * (-1 / (I * π * t / ℓ ^ 2)) * (n + 1 / 2) ^ 2 +
-        (2 * n + 1) * I * (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2))) =
+        ((2 * n + 1) * (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))) * I =
       -((2 * n + 1) * ℓ + β) ^ 2 / (4 * t) := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
@@ -111,25 +98,10 @@ private lemma exponent_eq {ℓ : ℝ} (hℓ : ℓ ≠ 0) (t : ℝ) (β : ℂ) (n
   field_simp
   ring
 
-/-- The lattice parameter `τ = iπt/ℓ²` is nonzero for `ℓ ≠ 0` and `t ≠ 0`. -/
-private lemma I_mul_pi_mul_div_ne_zero {ℓ t : ℝ} (hℓ : ℓ ≠ 0) (ht : t ≠ 0) :
-    (I * π * t / ℓ ^ 2 : ℂ) ≠ 0 := by
-  have := ofReal_ne_zero.2 hℓ
-  have := ofReal_ne_zero.2 ht
-  have := ofReal_ne_zero.2 Real.pi_ne_zero
-  simp_all
-
-/-- The inverted lattice parameter at positive time lies in the upper half-plane. -/
-private lemma im_neg_one_div_I_mul_pi_mul_pos {ℓ t : ℝ} (hℓ : ℓ ≠ 0) (ht : 0 < t) :
-    0 < (-1 / (I * π * t / ℓ ^ 2)).im := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hℓ' : (ℓ : ℂ) ≠ 0 := ofReal_ne_zero.2 hℓ
-  have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  have h : -1 / (I * π * t / ℓ ^ 2) = I * ((ℓ ^ 2 / (π * t) : ℝ) : ℂ) := by
-    push_cast
-    field_simp
-    linear_combination -I_sq
-  rw [h, I_mul_im, ofReal_re]
+/-- The lattice parameter at positive time lies in the upper half-plane. -/
+private lemma im_I_mul_pi_mul_div_pos {ℓ t : ℝ} (hℓ : ℓ ≠ 0) (ht : 0 < t) :
+    0 < (I * π * t / ℓ ^ 2 : ℂ).im := by
+  rw [← ofReal_pow, div_ofReal_im, im_mul_ofReal, I_mul_im, ofReal_re]
   positivity
 
 /-- The reciprocal of the factor `(-iτ)^{1/2}` of the inversion at `τ = iπt/ℓ²` is
@@ -143,70 +115,58 @@ private lemma inv_neg_I_mul_cpow_half {ℓ : ℝ} (hℓ : 0 ≤ ℓ) (t : ℝ) :
     Real.sqrt_sq (inv_nonneg.2 hℓ), cpow_neg, mul_inv, ofReal_inv, inv_inv]
 
 /-- One term of the inverted theta series at `τ = iπt/ℓ²` is an image Gaussian. -/
-private lemma inv_cpow_mul_cexp_mul_term {ℓ : ℝ} (hℓ : 0 ≤ ℓ) (t : ℝ) (β : ℂ) (n : ℤ) :
+private lemma inv_cpow_mul_cexp_mul_term {ℓ : ℝ} (hℓ : 0 ≤ ℓ) (t : ℝ) (β : ℂ) (n : ℕ) :
     ((-I * (I * π * t / ℓ ^ 2)) ^ (1 / 2 : ℂ))⁻¹ *
         cexp (I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π) *
         (cexp (π * I * (-1 / (I * π * t / ℓ ^ 2)) * (n + 1 / 2) ^ 2) *
-          cexp ((2 * n + 1) * I * (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2))))) =
+          cexp (((2 * n + 1) * (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))) * I)) =
       ℓ * gaussImage ((2 * n + 1) * ℓ + β) t := by
   rcases hℓ.eq_or_lt with rfl | hℓ
   · simp
   rw [inv_neg_I_mul_cpow_half hℓ.le, mul_assoc, ← exp_add, ← exp_add, ← add_assoc,
     exponent_eq hℓ.ne', gaussImage, mul_assoc]
 
-/-- At positive time `θ₄(βπ/(2ℓ)|iπt/ℓ²)` is the sum of the images at displacements
-`(2n+1)ℓ + β`, `n ∈ ℤ`. -/
-private lemma hasSum_int_jacobiThetaFour_image {ℓ t : ℝ} (hℓ : 0 < ℓ) (ht : 0 < t) (β : ℂ) :
-    HasSum (fun n : ℤ ↦ ℓ * gaussImage ((2 * n + 1) * ℓ + β) t)
-      (jacobiThetaFour (β * π / (2 * ℓ)) (I * π * t / ℓ ^ 2)) := by
-  have h := (hasSum_int_jacobiThetaTwo (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))
-    (im_neg_one_div_I_mul_pi_mul_pos hℓ.ne' ht)).mul_left
-    (((-I * (I * π * t / ℓ ^ 2)) ^ (1 / 2 : ℂ))⁻¹ *
-      cexp (I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π))
-  rw [mul_assoc _ (cexp _) (jacobiThetaTwo _ _), ← jacobiThetaFour_neg_inv,
-    inv_mul_cancel_left₀
-      (neg_I_mul_cpow_half_ne_zero (I_mul_pi_mul_div_ne_zero hℓ.ne' ht.ne'))] at h
-  exact h.congr_fun fun n ↦ (inv_cpow_mul_cexp_mul_term hℓ.le t β n).symm
-
-/-- At positive time `θ₁(βπ/(2ℓ)|iπt/ℓ²)` is the alternating sum of the images at displacements
-`(2n+1)ℓ + β`, `n ∈ ℤ`, with the sign `-(-1)ⁿ`. -/
-private lemma hasSum_int_jacobiThetaOne_image {ℓ t : ℝ} (hℓ : 0 < ℓ) (ht : 0 < t) (β : ℂ) :
-    HasSum (fun n : ℤ ↦ -((-1) ^ n * (ℓ * gaussImage ((2 * n + 1) * ℓ + β) t)))
-      (jacobiThetaOne (β * π / (2 * ℓ)) (I * π * t / ℓ ^ 2)) := by
-  have h := (hasSum_int_jacobiThetaOne (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))
-    (im_neg_one_div_I_mul_pi_mul_pos hℓ.ne' ht)).mul_left
-    (-(((-I * (I * π * t / ℓ ^ 2)) ^ (1 / 2 : ℂ))⁻¹ *
-      cexp (I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π)))
-  convert h using 1
-  · funext n
-    rw [← inv_cpow_mul_cexp_mul_term hℓ.le t β n]
-    ring
-  · rw [← inv_mul_cancel_left₀ (neg_I_mul_cpow_half_ne_zero
-      (I_mul_pi_mul_div_ne_zero hℓ.ne' ht.ne')) (jacobiThetaOne _ _), jacobiThetaOne_neg_inv]
-    ring
-
-/-- The displacement `(2n+1)ℓ + β` at the index `-(n+1)` is `-((2n+1)ℓ - β)`. -/
-private lemma displacement_neg_succ (n : ℕ) (ℓ : ℝ) (β : ℂ) :
-    (2 * (((-((n : ℤ) + 1)) : ℤ) : ℂ) + 1) * ℓ + β = -((2 * n + 1) * ℓ - β) := by
-  push_cast
-  ring
-
 /-- At positive time `θ₄(βπ/(2ℓ)|iπt/ℓ²)` is the sum of the image pairs with weight `1`. -/
 private lemma hasSum_jacobiThetaFour_imagePair {ℓ t : ℝ} (hℓ : 0 < ℓ) (ht : 0 < t) (β : ℂ) :
     HasSum (fun n : ℕ ↦ ℓ * imagePair 1 β ℓ n t)
       (jacobiThetaFour (β * π / (2 * ℓ)) (I * π * t / ℓ ^ 2)) := by
-  refine (hasSum_int_jacobiThetaFour_image hℓ ht β).nat_add_neg_add_one.congr_fun fun n ↦ ?_
-  rw [displacement_neg_succ, gaussImage_neg, Int.cast_natCast, imagePair]
-  ring
+  have hτ := im_I_mul_pi_mul_div_pos hℓ.ne' ht
+  have h := (hasSum_jacobiThetaTwo (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))
+    (im_neg_one_div_pos hτ)).mul_left
+    (((-I * (I * π * t / ℓ ^ 2)) ^ (1 / 2 : ℂ))⁻¹ *
+      cexp (I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π))
+  rw [mul_assoc _ (cexp _) (jacobiThetaTwo _ _), ← jacobiThetaFour_neg_inv,
+    inv_mul_cancel_left₀ (neg_I_mul_cpow_half_ne_zero (ne_zero_of_im_pos hτ))] at h
+  refine h.congr_fun fun n ↦ ?_
+  rw [imagePair, one_pow, one_mul, one_mul, mul_add, sub_eq_add_neg,
+    ← inv_cpow_mul_cexp_mul_term hℓ.le t (-β), ← inv_cpow_mul_cexp_mul_term hℓ.le t β]
+  simp only [neg_mul, neg_div, mul_neg, neg_sq]
+  rw [mul_right_comm 2 (cexp _) (Complex.cos _), two_cos]
+  ring_nf
 
 /-- At positive time `θ₁(βπ/(2ℓ)|iπt/ℓ²)` is the sum of the image pairs with weight `-1`. -/
 private lemma hasSum_jacobiThetaOne_imagePair {ℓ t : ℝ} (hℓ : 0 < ℓ) (ht : 0 < t) (β : ℂ) :
     HasSum (fun n : ℕ ↦ ℓ * imagePair (-1) β ℓ n t)
       (jacobiThetaOne (β * π / (2 * ℓ)) (I * π * t / ℓ ^ 2)) := by
-  refine (hasSum_int_jacobiThetaOne_image hℓ ht β).nat_add_neg_add_one.congr_fun fun n ↦ ?_
-  rw [displacement_neg_succ, gaussImage_neg, Int.cast_natCast, imagePair, zpow_neg,
-    zpow_add_one₀ (neg_ne_zero.2 one_ne_zero), zpow_natCast, mul_neg_one, inv_neg, ← inv_pow,
-    inv_neg_one]
+  have hτ := im_I_mul_pi_mul_div_pos hℓ.ne' ht
+  have h := (hasSum_jacobiThetaOne (β * π / (2 * ℓ) * (-1 / (I * π * t / ℓ ^ 2)))
+    (im_neg_one_div_pos hτ)).mul_left
+    (((-I * (I * π * t / ℓ ^ 2)) ^ (1 / 2 : ℂ))⁻¹ *
+      (-I * cexp (I * (-1 / (I * π * t / ℓ ^ 2)) * (β * π / (2 * ℓ)) ^ 2 / π)))
+  rw [mul_assoc _ (-I * _) (jacobiThetaOne _ _), ← jacobiThetaOne_neg_inv,
+    inv_mul_cancel_left₀ (neg_I_mul_cpow_half_ne_zero (ne_zero_of_im_pos hτ))] at h
+  refine h.congr_fun fun n ↦ ?_
+  rw [imagePair, neg_one_mul, ← sub_eq_add_neg, mul_left_comm (ℓ : ℂ), mul_sub, sub_eq_add_neg
+    ((2 * n + 1) * (ℓ : ℂ)), ← inv_cpow_mul_cexp_mul_term hℓ.le t (-β),
+    ← inv_cpow_mul_cexp_mul_term hℓ.le t β]
+  have hsin (a b c d x : ℂ) :
+      a * (-I * b) * (2 * c * d * Complex.sin x) =
+        a * b * c * d * (cexp (-x * I) - cexp (x * I)) := by
+    calc
+      _ = a * b * c * d * (-I * (2 * Complex.sin x)) := by ring
+      _ = _ := by rw [two_sin, mul_left_comm (-I), neg_mul I I, I_mul_I, neg_neg, mul_one]
+  rw [hsin]
+  simp only [neg_mul, neg_div, mul_neg, neg_sq]
   ring
 
 /-! ### Term-by-term integration -/
@@ -243,11 +203,10 @@ private lemma hasLaplace_imagePair {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.re)
         (c * cexp (-(2 * ℓ * s ^ (1 / 2 : ℂ)))) ^ n) := by
   obtain ⟨hm₁, hm₂⟩ := displacement_sub_bounds hβ n
   obtain ⟨hp₁, hp₂⟩ := displacement_bounds hβ n
-  have hm := hasLaplace_gaussImage ((sq_nonneg _).trans hm₂) hm₁ hs
-  have hp := hasLaplace_gaussImage ((sq_nonneg _).trans hp₂) hp₁ hs
+  have hm := hasLaplace_cpow_neg_half_mul_cexp ((sq_nonneg _).trans hm₂) hm₁ hs
+  have hp := hasLaplace_cpow_neg_half_mul_cexp ((sq_nonneg _).trans hp₂) hp₁ hs
   convert ((hm.add (hp.const_smul c)).const_smul (c ^ n)).const_smul (ℓ : ℂ) using 1
-  · funext t
-    simp only [imagePair, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  · rfl
   · have he (x : ℂ) : cexp (-(((2 * n + 1) * ℓ + x) * s ^ (1 / 2 : ℂ))) =
         cexp (-(ℓ * s ^ (1 / 2 : ℂ))) * cexp (-(x * s ^ (1 / 2 : ℂ))) *
           cexp (-(2 * ℓ * s ^ (1 / 2 : ℂ))) ^ n := by
@@ -292,7 +251,7 @@ private lemma integral_norm_imagePair_le {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.
       2 * ℓ * ‖cexp (-(2 * ℓ * (s.re : ℂ) ^ (1 / 2 : ℂ)))‖ ^ n /
         ‖(s.re : ℂ) ^ (1 / 2 : ℂ)‖ := by
   have hℓ : 0 ≤ ℓ := (add_nonneg (abs_nonneg _) (abs_nonneg _)).trans hβ
-  have hb := hasLaplace_gaussImage (a := ((2 * n * ℓ : ℝ) : ℂ)) (s := s.re)
+  have hb := hasLaplace_cpow_neg_half_mul_cexp (a := ((2 * n * ℓ : ℝ) : ℂ)) (s := s.re)
     (by rw [← ofReal_pow, ofReal_re]; positivity) (by rw [ofReal_re]; positivity)
     (by rwa [ofReal_re])
   have hbound : ∀ t ∈ Ioi (0 : ℝ), ‖cexp (-s * t) * (ℓ * imagePair c β ℓ n t)‖ ≤
@@ -345,13 +304,11 @@ private lemma hasLaplace_of_hasSum_imagePair {s c β : ℂ} {ℓ : ℝ} {f : ℝ
   -- the ratio `‖e^{-2ℓ√z}‖ < 1` for `Re z > 0`
   have hratio {z : ℂ} (hz : 0 < z.re) : ‖cexp (-(2 * ℓ * z ^ (1 / 2 : ℂ)))‖ < 1 := by
     have hr := (cpow_one_half_re_pos_iff z).2 (Or.inl hz)
-    have he : (-(2 * ℓ * z ^ (1 / 2 : ℂ))).re = -(2 * ℓ * (z ^ (1 / 2 : ℂ)).re) := by
-      simp [mul_re]
-    rw [norm_exp, Real.exp_lt_one_iff, he]
-    nlinarith
+    simpa only [ofReal_mul, ofReal_ofNat, neg_mul] using
+      norm_cexp_neg_mul_lt_one (h := 2 * ℓ) (by positivity) hr
   have hq : ‖c * cexp (-(2 * ℓ * s ^ (1 / 2 : ℂ)))‖ < 1 := by
     rw [norm_mul]
-    nlinarith [hratio hs, norm_nonneg (cexp (-(2 * ℓ * s ^ (1 / 2 : ℂ))))]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hc).trans_lt (hratio hs)
   have hint (n : ℕ) := (hasLaplace_imagePair (c := c) hs hβ n).integrable
   have hsum : Summable fun n : ℕ ↦
       ∫ t in Ioi (0 : ℝ), ‖cexp (-s * t) • (ℓ * imagePair c β ℓ n t)‖ :=
