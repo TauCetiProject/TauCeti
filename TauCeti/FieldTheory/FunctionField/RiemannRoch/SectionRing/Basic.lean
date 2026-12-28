@@ -346,14 +346,9 @@ variable (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ} {f : sectionRing
   (hf : f ∈ sectionRingGrade D n) (hf0 : f ≠ 0)
 
 include hf hf0 in
-/-- Evaluation at `X = 1` sends a nonzero homogeneous element `f Xⁿ` to the unit `f` of `F`. -/
-theorem isUnit_evalOne : IsUnit (coeffSubalgebra.evalOne _ f) := by
-  rw [coeffSubalgebra.evalOne_of_mem_grade hf]
-  exact isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
-
-include hf hf0 in
-private theorem isUnit_coeff : IsUnit (algebraMap F F ((f : F[X]).coeff n)) :=
-  (isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)).map _
+private theorem isUnit_coeff : IsUnit (algebraMap F F ((f : F[X]).coeff n)) := by
+  rw [← coeffSubalgebra.evalOne_of_mem_grade hf]
+  exact (coeffSubalgebra.isUnit_evalOne_of_mem_grade hf hf0).map _
 
 private theorem awayLift_mk (r : ℕ) (g : sectionRing D) (hg : g ∈ sectionRingGrade D (r • n)) :
     coeffSubalgebra.awayLift hf (isUnit_coeff hf hf0) (Away.mk _ hf r g hg) =
@@ -405,7 +400,7 @@ noncomputable def sectionRingAwayEquiv :
 theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hf hf0 w : F) =
       Away.lift (sectionRingGrade D) (coeffSubalgebra.evalOne _).toRingHom
-        (isUnit_evalOne hf hf0) w := by
+        (coeffSubalgebra.isUnit_evalOne_of_mem_grade hf hf0) w := by
   obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply, awayLift_mk hf hf0, Away.lift_mk, Units.val_inv_eq_inv_val,
@@ -442,7 +437,8 @@ theorem coe_sectionRingAwayEquiv_awayMap {e m : ℕ} {g x : sectionRing D}
     (sectionRingAwayEquiv hF hxm hx0 (awayMap _ hg hx w) : F) =
       sectionRingAwayEquiv hF hf hf0 w := by
   rw [coe_sectionRingAwayEquiv_apply, coe_sectionRingAwayEquiv_apply, ← RingHom.comp_apply,
-    Away.lift_comp_awayMap _ hg hx (isUnit_evalOne hxm hx0) (isUnit_evalOne hf hf0)]
+    Away.lift_comp_awayMap _ hg hx (coeffSubalgebra.isUnit_evalOne_of_mem_grade hxm hx0)
+      (coeffSubalgebra.isUnit_evalOne_of_mem_grade hf hf0)]
 
 /-! ### Sections without a common base point cover `Proj` -/
 

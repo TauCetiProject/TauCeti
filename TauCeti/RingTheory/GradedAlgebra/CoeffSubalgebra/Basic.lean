@@ -575,6 +575,13 @@ theorem evalOne_of_mem_grade {n : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade
     evalOne M f = (f : B[X]).coeff n := by
   rw [evalOne_apply, eval_one_of_mem_grade hf]
 
+/-- Over a division semiring, evaluation at `X = 1` sends nonzero homogeneous elements to units. -/
+theorem isUnit_evalOne_of_mem_grade {B : Type*} [DivisionSemiring B] [Algebra R B]
+    {M : ℕ → Submodule R B} [SetLike.GradedMonoid M] {n : ℕ} {f : coeffSubalgebra M}
+    (hf : f ∈ grade M n) (hf0 : f ≠ 0) : IsUnit (evalOne M f) := by
+  rw [evalOne_of_mem_grade hf]
+  exact isUnit_iff_ne_zero.mpr ((coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
+
 /-- Evaluation at `X = 1` maps the piece of degree `n` onto `M n`. -/
 theorem map_evalOne_grade (n : ℕ) : (grade M n).map (evalOne M).toLinearMap = M n := by
   ext b
