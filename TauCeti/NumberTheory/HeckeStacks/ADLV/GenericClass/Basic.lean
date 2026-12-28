@@ -28,10 +28,10 @@ with `v π ≠ 1`, fixes `π` and has elements of every minimal period.
 This file proves the upper bound: let `L` be the fraction field of a complete discrete valuation
 ring `O` with algebraically closed residue field of characteristic `p`, let `σ` be a lift of a
 nontrivial power of the Frobenius which fixes a uniformizer `π`, and let `I` be the Iwahori subgroup
-of the matrices over `O` which are upper triangular modulo `π`. Then the classes which occur for an
-element `(a, s)` of the Iwahori–Weyl group `ℤ ^ n ⋊ S_n` are acceptable for its translation part,
-that is, their Newton slopes are majorized by `-a`. The reason is that `I w I` lies in
-`GL_n(O) π ^ (-a) GL_n(O)`, for which the occurring classes are exactly the acceptable ones.
+of the matrices over `O` which are upper triangular modulo `π`. Then the classes which occur for the
+lift `π ^ (-a) s` of an element `(a, s)` of the Iwahori–Weyl group `ℤ ^ n ⋊ S_n` are acceptable for
+`-a`, that is, their Newton slopes are majorized by `-a`. The reason is that `I π ^ (-a) s I` lies
+in `GL_n(O) π ^ (-a) GL_n(O)`, for which the occurring classes are exactly the acceptable ones.
 
 ## Main definitions
 
