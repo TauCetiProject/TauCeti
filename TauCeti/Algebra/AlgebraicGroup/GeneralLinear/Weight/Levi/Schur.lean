@@ -22,6 +22,10 @@ with residue field of size at least `d + Fintype.card n`, where `n` indexes the 
 Kronecker powers of the invertible block-diagonal matrices span its image, even after
 mapping the matrices to another coefficient ring.
 
+For a functional defined on all polynomials, the entry at a pair of words `(a, b)` is its value at
+the monomial `∏ k, X (a k, b k)` if each pair of letters lies in a block, and zero otherwise
+(`TauCeti.GeneralLinear.blockSchurMap_comp_subtype_apply`).
+
 Over any commutative semiring, the image of the Schur map consists of the matrices that vanish
 outside the blocks and are invariant under simultaneous permutations of the tensor places
 (`TauCeti.GeneralLinear.mem_range_blockSchurMap_iff`). It contains the identity and the Kronecker
@@ -91,6 +95,24 @@ theorem blockSchurMap_aeval (w : n → α) (y : n × n → R) :
         (Fin d) := by
   ext a b
   simp [eval_rename, kroneckerPower_apply]
+
+/-- The entry `(a, b)` of the block Schur map of a form `l` on all polynomials is `l` at the
+monomial `∏ k, X (a k, b k)` if each pair `(a k, b k)` lies in a block of `w`, and zero
+otherwise. -/
+theorem blockSchurMap_comp_subtype_apply (w : n → α) (l : Module.Dual R (MvPolynomial (n × n) R))
+    (a b : Fin d → n) :
+    blockSchurMap w d (l ∘ₗ (homogeneousSubmodule (n × n) R d).subtype) a b =
+      if ∀ k, w (a k) = w (b k) then l (monomial (∑ k, Finsupp.single (a k, b k) 1) 1)
+      else 0 := by
+  simp only [blockSchurMap_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+    kroneckerPower_apply]
+  split_ifs with h
+  · rw [map_prod, monomial_sum_one]
+    refine congrArg l (Finset.prod_congr rfl fun k _ ↦ ?_)
+    rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w (h k), rename_X, X]
+  · obtain ⟨k, hk⟩ := not_forall.1 h
+    rw [Finset.prod_eq_zero (Finset.mem_univ k)
+      (weightLeviPolynomialGenericMatrix_apply_of_ne R w hk), map_zero, map_zero]
 
 variable [Fintype n] [DecidableEq n] {W : Type*} [CommRing W]
 
@@ -177,15 +199,13 @@ vanish outside the blocks of `w` and are invariant under simultaneous permutatio
 tensor places. -/
 theorem mem_range_blockSchurMap_iff :
     A ∈ LinearMap.range (blockSchurMap w d) ↔
-      (∀ a b, A a b ≠ 0 → ∀ k, w (a k) = w (b k)) ∧
+      (∀ a b, (∃ k, w (a k) ≠ w (b k)) → A a b = 0) ∧
         ∀ (σ : Equiv.Perm (Fin d)) (a b : Fin d → n), A (a ∘ σ) (b ∘ σ) = A a b := by
   classical
   constructor
   · rintro ⟨l, rfl⟩
-    refine ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
-    · by_contra hk
-      refine h ?_
-      rw [blockSchurMap_apply, ← map_zero l]
+    refine ⟨fun a b ⟨k, hk⟩ ↦ ?_, fun σ a b ↦ ?_⟩
+    · rw [blockSchurMap_apply, ← map_zero l]
       refine congrArg l (Subtype.ext ?_)
       simp only [kroneckerPower_apply, ZeroMemClass.coe_zero]
       rw [Finset.prod_eq_zero (Finset.mem_univ k)
@@ -208,27 +228,18 @@ theorem mem_range_blockSchurMap_iff :
     refine ⟨(basisMonomials (n × n) R).constr R c ∘ₗ
       (homogeneousSubmodule (n × n) R d).subtype, ?_⟩
     ext a b
-    simp only [blockSchurMap_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-      kroneckerPower_apply]
-    by_cases h : ∀ k, w (a k) = w (b k)
-    · have hX : rename Subtype.val (∏ k, weightLeviPolynomialGenericMatrix R w (a k) (b k)) =
-          basisMonomials (n × n) R (MatrixMonoid.wordPairCount a b) := by
-        simp only [map_prod, coe_basisMonomials, MatrixMonoid.wordPairCount_def, monomial_sum_one]
-        exact Finset.prod_congr rfl fun k _ ↦ by
-          rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w (h k), rename_X, X]
-      rw [hX, Module.Basis.constr_basis, hc]
-    · rw [not_imp_comm.1 (hblock a b) h]
-      obtain ⟨k, hk⟩ := not_forall.1 h
-      rw [Finset.prod_eq_zero (Finset.mem_univ k)
-        (weightLeviPolynomialGenericMatrix_apply_of_ne R w hk), map_zero, map_zero]
+    rw [blockSchurMap_comp_subtype_apply]
+    split_ifs with h
+    · rw [← MatrixMonoid.wordPairCount_def, ← hc a b, ← (basisMonomials (n × n) R).constr_basis R c,
+        coe_basisMonomials]
+    · exact (hblock a b (not_forall.1 h)).symm
 
 /-- The Kronecker power of a block-diagonal matrix lies in the image of the block Schur map. -/
 theorem kroneckerPower_mem_range_blockSchurMap {M : Matrix n n R}
     (hM : ∀ i j, w i ≠ w j → M i j = 0) :
     M.kroneckerPower (Fin d) ∈ LinearMap.range (blockSchurMap w d) := by
-  refine mem_range_blockSchurMap_iff.2 ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
-  · by_contra hk
-    exact h (by rw [kroneckerPower_apply, Finset.prod_eq_zero (Finset.mem_univ k) (hM _ _ hk)])
+  refine mem_range_blockSchurMap_iff.2 ⟨fun a b ⟨k, hk⟩ ↦ ?_, fun σ a b ↦ ?_⟩
+  · rw [kroneckerPower_apply, Finset.prod_eq_zero (Finset.mem_univ k) (hM _ _ hk)]
   · simp only [kroneckerPower_apply]
     exact Equiv.prod_comp σ fun k ↦ M (a k) (b k)
 
@@ -243,9 +254,12 @@ theorem mul_mem_range_blockSchurMap [Fintype n] (hA : A ∈ LinearMap.range (blo
     (hB : B ∈ LinearMap.range (blockSchurMap w d)) :
     A * B ∈ LinearMap.range (blockSchurMap w d) := by
   rw [mem_range_blockSchurMap_iff] at hA hB ⊢
-  refine ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
-  · obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero (Matrix.mul_apply (M := A) ▸ h)
-    exact (hA.1 a c (left_ne_zero_of_mul hc) k).trans (hB.1 c b (right_ne_zero_of_mul hc) k)
+  refine ⟨fun a b ⟨k, hk⟩ ↦ ?_, fun σ a b ↦ ?_⟩
+  · rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun c _ ↦ ?_
+    by_cases hc : w (a k) = w (c k)
+    · rw [hB.1 c b ⟨k, hc ▸ hk⟩, mul_zero]
+    · rw [hA.1 a c ⟨k, hc⟩, zero_mul]
   · rw [Matrix.mul_apply, Matrix.mul_apply,
       ← Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl n))]
     exact Finset.sum_congr rfl fun c _ ↦ congrArg₂ (· * ·) (hA.2 σ a c) (hB.2 σ c b)

@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Conjugati
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+import TauCeti.RepresentationTheory.Matrix.KroneckerPower
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RepresentationTheory.Subrepresentation.TraceCongruence
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.JetPairing.Multinomial
@@ -256,21 +258,15 @@ private theorem largeWeightSubmodule_le [IsLocalRing W] (ι : W →+* O)
 variable (τ d) in
 /-- The Levi subgroup of `τ` acts on the `d`-th tensor power of `O ^ n` through the Kronecker
 powers of the images of its elements under `ι`. -/
-private def leviRep (ι : W →+* O) : Representation O (leviSubgroup τ W) ((Fin d → n) → O) where
-  toFun g := ((↑(GeneralLinearGroup.map ι (g : GL n W)) : Matrix n n O).kroneckerPower
-    (Fin d)).mulVecLin
-  map_one' := by
-    ext v
-    simp [kroneckerPower_one]
-  map_mul' g h := by
-    ext v
-    simp [kroneckerPower_mul]
+private def leviRep (ι : W →+* O) : Representation O (leviSubgroup τ W) ((Fin d → n) → O) :=
+  (kroneckerPowerRep O n (Fin d)).comp <|
+    (Units.coeHom _).comp <| (GeneralLinearGroup.map ι).comp (leviSubgroup τ W).subtype
 
 omit [DecidableEq α] in
 private theorem leviRep_apply (ι : W →+* O) (g : leviSubgroup τ W) (v : (Fin d → n) → O) :
     leviRep τ d ι g v =
       (↑(GeneralLinearGroup.map ι (g : GL n W)) : Matrix n n O).kroneckerPower (Fin d) *ᵥ v :=
-  (rfl)
+  kroneckerPowerRep_apply ..
 
 variable (τ ρ t d) in
 /-- `U₊` is a subrepresentation of the action of the Levi subgroup. -/
@@ -358,21 +354,21 @@ private theorem averagePart_mvPolynomialMatrixRep
   have hsharp : sharp τ w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) = K * sharp τ w d ψ * K' := by
     rw [sharp_mvPolynomialMatrixRep τ w d hw (map_mem_leviSubgroup ι hg), ← map_inv]
-  -- `K` and `K'` act on `U₊` by mutually inverse endomorphisms, which conjugate `ψ♯`.
-  let u : Module.End O (largeWeightSubmodule O τ ρ t d) := K.mulVecLin.restrict fun v hv ↦ by
-    rw [mulVecLin_apply]
-    exact kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι hg) hv
-  let u' : Module.End O (largeWeightSubmodule O τ ρ t d) := K'.mulVecLin.restrict fun v hv ↦ by
-    rw [mulVecLin_apply]
-    exact kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι (inv_mem hg)) hv
-  have hu : u' * u = 1 := by
-    ext v
-    simp [u, u', mulVec_mulVec, hK]
+  -- `K` and `K'` act on `U₊` as `g` and `g⁻¹`, so `ψ♯` is conjugated by `g` there.
+  let σ : Representation O (leviSubgroup τ W) (largeWeightSubmodule O τ ρ t d) :=
+    (largeWeightSubrep τ ρ t d ι).toRepresentation
+  have hσ (h : leviSubgroup τ W) (v : largeWeightSubmodule O τ ρ t d) :
+      (σ h v : (Fin d → n) → O) =
+        (↑(GeneralLinearGroup.map ι (h : GL n W)) : Matrix n n O).kroneckerPower (Fin d) *ᵥ v :=
+    ((largeWeightSubrep τ ρ t d ι).coe_toRepresentation_apply h v).trans (leviRep_apply ..)
+  have hu : σ ⟨g, hg⟩⁻¹ * σ ⟨g, hg⟩ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
   have hrestrict : sharpRestrict τ ρ t w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) =
-        u * sharpRestrict τ ρ t w d ψ * u' := by
-    ext v
-    simp [u, u', coe_sharpRestrict_apply, hsharp, mulVec_mulVec, Matrix.mul_assoc]
+        σ ⟨g, hg⟩ * sharpRestrict τ ρ t w d ψ * σ ⟨g, hg⟩⁻¹ := by
+    refine LinearMap.ext fun v ↦ Subtype.ext ?_
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, hσ, coe_sharpRestrict_apply,
+      coe_sharpRestrict_apply, hσ, hsharp, InvMemClass.coe_inv, mulVec_mulVec, mulVec_mulVec,
+      Matrix.mul_assoc]
   rw [averagePart_apply, averagePart_apply, hrestrict, LinearMap.trace_mul_cycle, hu, one_mul,
     hsharp, Matrix.trace_mul_cycle, hK, Matrix.one_mul]
 
