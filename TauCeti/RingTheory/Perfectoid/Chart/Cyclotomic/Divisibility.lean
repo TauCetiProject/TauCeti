@@ -7,13 +7,12 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax
 public import TauCeti.RingTheory.Perfectoid.Chart
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 
 import TauCeti.Algebra.Divisibility.PowCancel
 import TauCeti.RingTheory.Perfectoid.AMax.Divisibility
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 

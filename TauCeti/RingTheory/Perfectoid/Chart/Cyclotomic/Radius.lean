@@ -213,10 +213,7 @@ private theorem exists_mul_eq_mul_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 
     have h0 := WittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
       (ξ := teichmuller p ε ^ p ^ padicValNat p n - 1) (RingHom.mem_ker.mpr (by
         rw [map_sub, map_pow, fontaineTheta_teichmuller, hε1, one_pow, map_one, sub_self]))
-    refine Ring.mem_jacobson_iff.mpr fun r ↦ WittVector.isUnit_iff_isUnit_coeff_zero.mpr ?_
-    rw [← WittVector.constantCoeff_apply, map_add, map_mul, map_one,
-      WittVector.constantCoeff_apply, WittVector.constantCoeff_apply]
-    exact Ring.mem_jacobson_iff.mp h0 (r.coeff 0)
+    exact WittVector.mem_jacobson_iff_coeff_zero_mem_jacobson.mpr h0
   · rw [WittVector.isUnit_iff_isUnit_coeff_zero, ← WittVector.constantCoeff_apply, map_natCast]
     have hu : IsUnit ((n.divMaxPow p : ℕ) : ZMod p) := isUnit_iff_ne_zero.mpr fun h0 ↦
       Nat.not_dvd_divMaxPow (Fact.out : p.Prime).one_lt hn ((ZMod.natCast_eq_zero_iff _ _).mp h0)

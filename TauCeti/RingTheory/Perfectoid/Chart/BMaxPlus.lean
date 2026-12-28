@@ -282,6 +282,7 @@ theorem frobenius_algebraMap_S (s : c.S) :
 variable (ε) in
 /-- The iterates of the Frobenius of `B⁺_max` restrict on `S` to those of the Frobenius of the
 chart. -/
+@[simp]
 theorem iterate_frobenius_algebraMap_S (l : ℕ) (s : c.S) :
     (BMaxPlus.frobenius p ε)^[l] (algebraMap c.S (BMaxPlus p ε) s) =
       algebraMap c.S (BMaxPlus p ε) (c.frobenius^[l] s) :=
