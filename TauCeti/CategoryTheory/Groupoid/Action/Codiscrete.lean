@@ -41,6 +41,10 @@ The smooth version is in `TauCeti.Geometry.Manifold.Groupoid.PairAction`.
 ## Main results
 
 * `TauCeti.GroupoidAction.isEquivariant_equivProdFiber`: the trivialisation is equivariant.
+* `TauCeti.GroupoidAction.IsEquivariant.apply_codiscreteProd`: the equivariant maps of products
+  `M × F → M × F'` are the maps `(m, f) ↦ (m, g f)`.
+* `TauCeti.GroupoidAction.IsEquivariant.equivProdFiber_comp`: the trivialisation is natural: an
+  equivariant map becomes the map of fibres over `m₀`.
 * `TauCeti.GroupoidAction.act_eq_equivProdFiber_symm`: the action is recovered from its
   trivialisation.
 * `TauCeti.GroupoidAction.equivProdFiber_prod`: the trivialisation of the action on `M × F → M` is
@@ -79,6 +83,24 @@ theorem act_codiscreteProd {M : Type u} {F : Type w} (a : Quiver.Total (Codiscre
     (q : M × F) (h : a.left = Codiscrete.mk q.1) :
     act (p := fun q : M × F ↦ Codiscrete.mk q.1) a q h = (a.right.as, q.2) :=
   (rfl)
+
+/-- A map `g : F → F'` gives the equivariant map `(m, f) ↦ (m, g f)` of the products over `M`. -/
+theorem isEquivariant_prodMap {M : Type u} {F F' : Type*} (g : F → F') :
+    IsEquivariant (fun q : M × F ↦ Codiscrete.mk q.1) (fun q : M × F' ↦ Codiscrete.mk q.1)
+      (Prod.map id g) where
+  p_comp _ := rfl
+  map_act a q h := by
+    rw [act_codiscreteProd, act_codiscreteProd]
+    rfl
+
+/-- **Equivariant maps of products are products of maps.** An equivariant map `φ : M × F → M × F'`
+of the products over `M` is `(m, f) ↦ (m, g f)`, where `g f` is the second component of
+`φ (m₀, f)` for any `m₀ : M`. -/
+theorem IsEquivariant.apply_codiscreteProd {M : Type u} {F F' : Type*} {φ : M × F → M × F'}
+    (hφ : IsEquivariant (fun q : M × F ↦ Codiscrete.mk q.1) (fun q : M × F' ↦ Codiscrete.mk q.1) φ)
+    (m₀ : M) (q : M × F) : φ q = (q.1, (φ (m₀, q.2)).2) := by
+  have h := hφ.map_act ⟨Codiscrete.mk m₀, Codiscrete.mk q.1, ⟨⟩⟩ (m₀, q.2) rfl
+  rwa [act_codiscreteProd, act_codiscreteProd] at h
 
 /-! ### Coherent identifications of the fibres -/
 
@@ -156,6 +178,17 @@ theorem isEquivariant_equivProdFiber :
     refine (congrArg (equivProdFiber p m₀) (coe_fiberMap f ⟨x, rfl⟩).symm).trans ?_
     rw [equivProdFiber_coe, act_codiscreteProd, fiberMap_fiberMap_codiscrete f default default]
     exact Prod.ext rfl (congrArg Prod.snd (equivProdFiber_coe m₀ ⟨x, rfl⟩)).symm
+
+/-- **The trivialisation is natural**: in the trivialisations, an equivariant map `φ` is the map
+`(m, y) ↦ (m, φ y)` of `φ` on the fibres over `m₀`. -/
+theorem IsEquivariant.equivProdFiber_comp {Y : Type*} {p' : Y → Codiscrete M}
+    [GroupoidAction (Codiscrete M) p'] {φ : X → Y} (hφ : IsEquivariant p p' φ) (x : X) :
+    equivProdFiber p' m₀ (φ x) =
+      ((equivProdFiber p m₀ x).1, hφ.fiberRestrict _ (equivProdFiber p m₀ x).2) := by
+  refine Prod.ext (congrArg Codiscrete.as (hφ.p_comp x)) (Subtype.ext ?_)
+  rw [coe_equivProdFiber_apply_snd, IsEquivariant.coe_fiberRestrict, coe_equivProdFiber_apply_snd,
+    hφ.map_act]
+  exact act_congr (by rw [hφ.p_comp x]) rfl _ _
 
 /-- **An action of the pair groupoid is recovered from its trivialisation**: in the coordinates
 `M × p⁻¹(m₀)` an arrow replaces the base point by its target. -/
