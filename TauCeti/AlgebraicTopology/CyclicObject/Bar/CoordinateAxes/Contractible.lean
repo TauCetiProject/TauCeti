@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes.Simplices
-public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
+public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology.WeaklyContractible
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Rank
-import Mathlib.Data.List.TakeWhile
+import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 import TauCeti.Data.List.Chain
+import TauCeti.Data.List.DropRight
 import TauCeti.Data.List.OfFn
 
 /-!
@@ -382,12 +383,26 @@ lemma exists_mem_full_X_mul_eq_zero (hω : ω.Nontrivial) (a : ι) : ∃ r ∈ c
 product with the first entry. -/
 def _root_.TauCeti.CoordinateAxesMonoid.tailRank : List (CoordinateAxesMonoid ι) → ℕ
   | [] => 0
-  | u :: L => (L.reverse.takeWhile (u * · ≠ 0)).length
+  | u :: L => (L.rtakeWhile (u * · ≠ 0)).length
+
+/-- A last entry which has a nonzero product with the first entry contributes to `tailRank`. -/
+lemma _root_.TauCeti.CoordinateAxesMonoid.tailRank_cons_concat (h : v * u ≠ 0)
+    (R : List (CoordinateAxesMonoid ι)) :
+    tailRank (u :: (R ++ [v])) = (R.rtakeWhile (u * · ≠ 0)).length + 1 := by
+  rw [tailRank, List.rtakeWhile_concat_pos _ _ _ (by simpa [mul_comm] using h),
+    List.length_append, List.length_singleton]
 
 variable (c) in
 /-- The rank of a pair: zero if `fst` is `1`, and otherwise the number `tailRank` of the larger
 list. -/
 def rank : ℕ := if c.fst = 1 then 0 else tailRank c.full
+
+/-- The rank of a pair, if `fst` is `1`. -/
+lemma rank_of_fst_eq_one (hc : c.fst = 1) : c.rank = 0 := by rw [rank, ite_eq_left hc]
+
+/-- The rank of a pair, if `fst` is not `1`. -/
+lemma rank_of_fst_ne_one (hc : c.fst ≠ 1) : c.rank = tailRank c.full := by
+  rw [rank, ite_eq_right hc]
 
 end RepetitionCell
 
@@ -484,21 +499,12 @@ lemma rank_lt_of_last_of_pre_eq_nil (hω : ω.Nontrivial) (hc : c.fst ≠ 1) (hd
     have h' := mul_mul_ne_zero (mul_comm (X a) d.snd ▸ ha ▸ d.mul_ne_zero) (X_ne_one a) h
     rw [← mul_assoc, mul_comm d.snd, ← ha, hvu, mul_assoc] at h'
     exact right_ne_zero_of_mul h'
-  have hex : ∃ x ∈ d.post, X a * x = 0 := ⟨r, hr, har⟩
-  rw [rank, rank, ite_eq_right hc, ite_eq_right hd, htop, htop']
-  simp only [tailRank, List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-    List.singleton_append]
-  rw [List.takeWhile_cons_of_pos (by simpa [mul_comm] using hvu₀), List.takeWhile_append,
-    ite_eq_right, List.length_cons, Nat.lt_succ_iff]
-  · have h : (fun r ↦ decide (decide (X a * r ≠ 0) ∧ decide (u * r ≠ 0))) =
-        fun r ↦ decide (X a * r ≠ 0) :=
-      funext fun r ↦ by simpa using himp r
-    rw [← h, ← List.takeWhile_takeWhile]
-    exact (List.takeWhile_prefix _).length_le
-  · intro h
-    have := List.takeWhile_eq_self_iff.1 ((List.takeWhile_prefix _).eq_of_length h)
-    obtain ⟨x, hx, hx'⟩ := hex
-    simpa [hx'] using this x (List.mem_reverse.2 hx)
+  rw [rank_of_fst_ne_one hc, rank_of_fst_ne_one hd, htop, htop', tailRank_cons_concat hvu₀, tailRank,
+    Nat.lt_succ_iff]
+  refine (List.suffix_rtakeWhile_iff.2 ⟨?_, fun x hx ↦ ?_⟩).length_le
+  · refine (List.suffix_cons_iff.1 (List.rtakeWhile_suffix _ _)).resolve_left fun h ↦ ?_
+    simpa [har] using List.rtakeWhile_eq_self_iff.1 h r (List.mem_cons_of_mem _ hr)
+  · simpa using himp x (by simpa using List.mem_rtakeWhile_imp hx)
 
 /-- If `c.fst` is not `1` and the last face of `c.full` is `d.merged`, then the rank decreases. -/
 lemma rank_lt_of_last_of_fst_ne_one (hω : ω.Nontrivial) (hc : c.fst ≠ 1)
@@ -507,10 +513,8 @@ lemma rank_lt_of_last_of_fst_ne_one (hω : ω.Nontrivial) (hc : c.fst ≠ 1)
   have hvu : v * u ≠ 0 := merged_ne_zero _ (hbot ▸ List.mem_cons_self)
   have hv : v ≠ 1 := c.full_tail_ne_one v (by simp [htop])
   by_cases hd : d.fst = 1
-  · rw [rank, rank, ite_eq_left hd, ite_eq_right hc, htop, tailRank, List.reverse_append,
-      List.reverse_singleton, List.singleton_append,
-      List.takeWhile_cons_of_pos (by simpa [mul_comm] using hvu)]
-    simp
+  · rw [rank_of_fst_eq_one hd, rank_of_fst_ne_one hc, htop, tailRank_cons_concat hvu]
+    exact Nat.succ_pos _
   rcases hpre : d.pre with - | ⟨p, D⟩
   · exact rank_lt_of_last_of_pre_eq_nil hω hc hd hpre htop hbot
   have hf := isFirstBad_merged hd
@@ -778,13 +782,9 @@ noncomputable abbrev pointSubcomplex : (wordSSet ω).Subcomplex :=
 
 /-- A simplex lies in the basepoint subcomplex exactly when it is the basepoint of its degree. -/
 lemma mem_pointSubcomplex_iff {z : (wordSSet ω) _⦋n⦌} :
-    z ∈ (pointSubcomplex ω).obj _ ↔ z = ((wordPartCyclic ω).toSimplicial _⦋n⦌).point := by
-  rw [Subcomplex.mem_ofSimplex_obj_iff]
-  have h (f : ⦋n⦌ ⟶ ⦋0⦌) : (wordSSet ω).map f.op ((wordPartCyclic ω).toSimplicial _⦋0⦌).point =
-      ((wordPartCyclic ω).toSimplicial _⦋n⦌).point :=
-    ((wordPartCyclic ω).toSimplicial.map f.op).map_point
-  exact ⟨fun ⟨f, hf⟩ ↦ hf.symm.trans (h f),
-    fun hz ↦ ⟨SimplexCategory.isTerminalZero.from _, (h _).trans hz.symm⟩⟩
+    z ∈ (pointSubcomplex ω).obj _ ↔ z = ((wordPartCyclic ω).toSimplicial _⦋n⦌).point :=
+  (Subcomplex.mem_ofSimplex₀_obj_iff _ z).trans
+    (Eq.congr_right ((wordPartCyclic ω).toSimplicial.map _).map_point)
 
 /-- A simplex other than the basepoint is given by a list of nonzero elements with cyclic word `ω`.
 -/
