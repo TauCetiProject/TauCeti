@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Fpqc
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Pushforward
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage.Fiber
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
@@ -20,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 
 /-!
@@ -109,6 +111,20 @@ noncomputable def pullbackPoleSheafIso {S' : Scheme.{u}} {E' : EllipticCurveGeom
     (InvertibleSheaf.pullback g).obj (E.poleSheaf n) ≅ E'.poleSheaf n :=
   pullbackSectionDivisorLineBundleIso E.zero_comp n H E'.zero_comp hg
 
+variable {E} in
+/-- The base change isomorphism of the pole sheaves is that of the line bundles of the multiples of
+the zero sections. -/
+theorem pullbackPoleSheafIso_def {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
+    {g : E'.carrier ⟶ E.carrier} {t : S' ⟶ S}
+    (H : IsPullback g E'.structureMap E.structureMap t) (hg : E'.zero ≫ g = t ≫ E.zero) :
+    pullbackPoleSheafIso n H hg =
+      eqToIso (by rw [poleSheaf_eq_sectionDivisorLineBundle]) ≪≫
+        pullbackSectionDivisorLineBundleIso E.zero_comp n H E'.zero_comp hg ≪≫
+          eqToIso (by rw [poleSheaf_eq_sectionDivisorLineBundle]) := by
+  ext1
+  -- The two casts are along the defining equality of the pole sheaf, so they are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
 /-! ### The fibres -/
 
 section Fiber
@@ -153,46 +169,64 @@ end Fiber
 
 variable {n}
 
-/-- On the fibre of `π` at a point `s`, the pole sheaf `𝒪_E(n[0])`, `n > 0`, has no cohomology in
-positive degrees: none in degree one by Riemann–Roch, and none above the dimension of the curve. -/
-private theorem subsingleton_cohomology_fiber_poleSheaf (hn : 0 < n) (s : S) {q : ℕ}
-    (hq : 0 < q) :
-    Subsingleton (Cohomology
-      ((Scheme.Modules.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n).obj) q) := by
-  let : (E.structureMap.fiber s).Over (Spec (.of (S.residueField s))) :=
-    ⟨E.structureMap.fiberToSpecResidueField s⟩
+/-- On the fibre of `π` at a point `s`, the curve has genus one and the pole sheaf `𝒪_E(n[0])` has
+degree `n`. -/
+private theorem finrank_cohomology_one_and_eulerDegree_fiber_poleSheaf (s : S) :
+    letI := E.structureMap.fiberOverSpecResidueField s
+    finrank (S.residueField s)
+        (Cohomology (InvertibleSheaf.trivial (E.structureMap.fiber s)).obj 1) = 1 ∧
+      ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n)).eulerDegree
+        (S.residueField s) = n := by
+  let := E.structureMap.fiberOverSpecResidueField s
   have H : IsPullback (E.structureMap.fiberι s)
       (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) E.structureMap
       (S.fromSpecResidueField s) :=
     IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s)
-  rcases (Nat.succ_le_of_lt hq).eq_or_lt with hq | hq
-  · rw [← hq]
-    exact E.subsingleton_cohomology_one_pullback_poleSheaf hn _ H
-  · have : IsProper (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) :=
-      MorphismProperty.of_isPullback H inferInstance
-    have : SmoothOfRelativeDimension 1
-        (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) :=
-      MorphismProperty.of_isPullback H inferInstance
-    have : GeometricallyConnected (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) :=
-      MorphismProperty.of_isPullback H inferInstance
-    have : ConnectedSpace (E.structureMap.fiber s) :=
-      GeometricallyConnected.connectedSpace_of_subsingleton
-        (E.structureMap.fiber s ↘ Spec (.of (S.residueField s)))
-    exact subsingleton_cohomology_of_two_le_of_smooth_of_connected (k := S.residueField s) _ q hq
+  have : IsProper (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  exact ⟨E.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover (𝟙 _)
+      E.structureMap (Category.id_comp _) _ _ H,
+    eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback E.zero_comp n _ H⟩
 
+/-- On every fibre of `π`, the pole sheaf `𝒪_E(n[0])`, `n > 0`, has degree greater than `2g - 2`,
+where `g = 1` is the genus of the fibre. -/
+private theorem two_mul_genus_sub_two_lt_eulerDegree_fiber_poleSheaf (hn : 0 < n) (s : S) :
+    letI := E.structureMap.fiberOverSpecResidueField s
+    2 * (finrank (S.residueField s)
+        (Cohomology (InvertibleSheaf.trivial (E.structureMap.fiber s)).obj 1) : ℤ) - 2 <
+      ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n)).eulerDegree
+        (S.residueField s) := by
+  obtain ⟨hg, hd⟩ := E.finrank_cohomology_one_and_eulerDegree_fiber_poleSheaf (n := n) s
+  rw [hg, hd]
+  omega
+
+open InvertibleSheaf in
 /-- The dimension of the cohomology of the pole sheaf `𝒪_E(n[0])`, `n > 0`, on the fibres of
 `π`: `n` in degree zero and `0` in every positive degree. -/
 theorem fiberCohomologyFinrank_poleSheaf (hn : 0 < n) (q : ℕ) (s : S) :
     fiberCohomologyFinrank (E.poleSheaf n).obj E.structureMap q s = if q = 0 then n else 0 := by
-  rw [fiberCohomologyFinrank_def]
+  have h :=
+    subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
+      (E.poleSheaf n) s (E.two_mul_genus_sub_two_lt_eulerDegree_fiber_poleSheaf hn s)
   split_ifs with hq
   · subst hq
-    let : (E.structureMap.fiber s).Over (Spec (.of (S.residueField s))) :=
-      ⟨E.structureMap.fiberToSpecResidueField s⟩
-    exact E.finrank_cohomology_zero_pullback_poleSheaf hn _
-      (IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s))
+    obtain ⟨hg, hd⟩ := E.finrank_cohomology_one_and_eulerDegree_fiber_poleSheaf (n := n) s
+    have h₂ := h.2
+    rw [hg, hd] at h₂
+    omega
   · let := E.structureMap.fiberOverSpecResidueField s
-    have := E.subsingleton_cohomology_fiber_poleSheaf hn s (Nat.pos_of_ne_zero hq)
+    rw [fiberCohomologyFinrank_def]
+    -- A curve has no cohomology above degree one.
+    have : Subsingleton (Cohomology
+        ((Scheme.Modules.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n).obj) q) := by
+      rcases (Nat.succ_le_of_lt (Nat.pos_of_ne_zero hq)).eq_or_lt with hq | hq
+      · rw [← hq]
+        exact h.1
+      · have : IsProper (E.structureMap.fiber s ↘ Spec (S.residueField s)) :=
+          E.structureMap.isProper_fiberToSpecResidueField s
+        have : SmoothOfRelativeDimension 1 (E.structureMap.fiber s ↘ Spec (S.residueField s)) :=
+          E.structureMap.smoothOfRelativeDimension_fiberToSpecResidueField 1 s
+        exact subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) _ q hq
     exact finrank_zero_of_subsingleton
 
 /-! ### Cohomology and base change -/
@@ -224,17 +258,10 @@ the pullbacks of the original ones, since their formation commutes with base cha
 private theorem PoleSheafCohomology.of_isPullback (h : PoleSheafCohomology π M n)
     {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {g : X' ⟶ X} {t : S' ⟶ S}
     (H : IsPullback g π' π t) :
-    PoleSheafCohomology π' ((Scheme.Modules.pullback g).obj M) n := by
-  obtain ⟨hz, hbc, hv⟩ := h
-  -- The base change map identifies `t^* R^q π_* M` with `R^q π'_* g^* M`.
-  let b (q : ℕ) : (Scheme.Modules.pullback t).obj ((π.higherDirectImage q).obj M) ≅
-      (π'.higherDirectImage q).obj ((Scheme.Modules.pullback g).obj M) :=
-    have := (hbc q).isIso H
-    asIso ((higherDirectImageBaseChange H.w q).app M)
-  exact ⟨fun q hq ↦ ((Scheme.Modules.pullback t).map_isZero (hz q hq)).of_iso (b q).symm,
-    fun q ↦ (hbc q).of_isPullback H,
-    (Scheme.Modules.isVectorBundleOfRank S' n).prop_of_iso (b 0)
-      (Scheme.Modules.isVectorBundleOfRank_pullback t hv)⟩
+    PoleSheafCohomology π' ((Scheme.Modules.pullback g).obj M) n :=
+  ⟨fun q hq ↦ (h.2.1 q).isZero_higherDirectImage_of_isPullback H (h.1 q hq),
+    fun q ↦ (h.2.1 q).of_isPullback H,
+    (h.2.1 0).isVectorBundleOfRank_higherDirectImage_of_isPullback H h.2.2⟩
 
 end Transfer
 
@@ -257,8 +284,8 @@ private theorem poleSheafCohomology_of_isReduced [IsLocallyNoetherian S] [IsRedu
   let π := E.structureMap
   refine ⟨fun q hq ↦ ?_,
     fun q ↦ (π.higherDirectImageCommutesWithBaseChange_iff _ q).2 fun _ _ _ _ _ H ↦ ?_, ?_⟩
-  · exact π.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber _
-      (E.flat_stalk_poleSheaf) q fun s ↦ E.subsingleton_cohomology_fiber_poleSheaf hn s hq
+  · exact (E.poleSheaf n).isZero_higherDirectImage_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+      (E.two_mul_genus_sub_two_lt_eulerDegree_fiber_poleSheaf hn) q hq
   · exact π.isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank
       _ (E.flat_stalk_poleSheaf) q (hc q) H
   · refine Scheme.Modules.isVectorBundleOfRank_iff.2
