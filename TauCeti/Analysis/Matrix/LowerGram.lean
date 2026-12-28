@@ -54,21 +54,6 @@ namespace TauCeti.SelfAdjointMatrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-- In independent coordinates the trace of the lower Gram matrix counts each squared diagonal
-and squared strict upper coordinate norm exactly once. -/
-theorem re_trace_lowerGram_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates m 𝕜) :
-    RCLike.re (lowerGram (selfAdjointCoordinates.symm x) : Matrix (Fin m) (Fin m) 𝕜).trace =
-      (∑ i, x.1 i ^ 2) + ∑ ij, ‖x.2 ij‖ ^ 2 := by
-  rw [coe_lowerGram, re_trace_mul_conjTranspose_self, ← Fintype.sum_prod_type',
-    sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap,
-    Finset.sum_subtype (p := fun p : Fin m × Fin m ↦ p.1 < p.2)
-      {p : Fin m × Fin m | p.1 < p.2} (by simp)]
-  · congr 1
-    · simp [lowerPart_apply]
-    · refine Finset.sum_congr rfl fun ij _ ↦ ?_
-      simp [lowerPart_apply, ij.property.not_ge, ij.property.le,
-        coe_selfAdjointCoordinates_symm_apply_of_gt _ ij.property]
-
 /-! ### The derivative of the Gram map -/
 
 /-- The symmetric bilinear map `(A, B) ↦ T * Sᴴ + S * Tᴴ` on self-adjoint matrices, where

@@ -257,6 +257,41 @@ namespace TauCeti
 
 open Matrix
 
+namespace SelfAdjointMatrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+
+/-- The exponential of the negative real trace, the damping factor of the gamma integral.
+This is written `etr(-X)` in Muirhead’s convention. -/
+def etr (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ :=
+  Real.exp (-RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).trace)
+
+/-- The trace formula for `etr`. -/
+theorem etr_def (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    etr X = Real.exp (-RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).trace) := (rfl)
+
+/-- The damping factor is strictly positive everywhere. -/
+theorem etr_pos (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : 0 < etr X := by
+  rw [etr_def]
+  exact Real.exp_pos _
+
+/-- The damping factor converts sums to products. -/
+theorem etr_add (X Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    etr (X + Y) = etr X * etr Y := by
+  simp [etr_def, Real.exp_add, mul_comm]
+
+/-- The damping factor at zero. -/
+@[simp] theorem etr_zero :
+    etr (0 : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) = 1 := by
+  simp [etr_def]
+
+/-- The exponential of the negative trace is continuous. -/
+@[fun_prop] theorem continuous_etr : Continuous (etr (𝕜 := 𝕜) (m := m)) := by
+  unfold etr
+  fun_prop
+
+end SelfAdjointMatrix
+
 section RealEquiv
 
 variable {𝕜 ι : Type*} [RCLike 𝕜]
@@ -383,10 +418,8 @@ theorem norm_sq_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates n 𝕜) 
   have hsymm (i j : Fin n) :
       ‖(A : Matrix (Fin n) (Fin n) 𝕜) i j‖ ^ 2 = ‖(A : Matrix (Fin n) (Fin n) 𝕜) j i‖ ^ 2 := by
     rw [← selfAdjoint.conj_coe_apply A i j, RCLike.norm_conj]
-  have h := Matrix.re_trace_mul_conjTranspose_self (A : Matrix (Fin n) (Fin n) 𝕜)
-  rw [selfAdjoint.conjTranspose_coe] at h
-  rw [selfAdjoint.norm_sq_eq_rclike_re_trace_sq, sq, h, sum_symmetric_pairs _ hsymm,
-    two_nsmul, ← two_mul]
+  refine (Matrix.frobenius_norm_sq_eq_sum_norm_sq (A : Matrix (Fin n) (Fin n) 𝕜)).trans ?_
+  rw [sum_symmetric_pairs _ hsymm, two_nsmul, ← two_mul]
   congr 1
   · simp [A]
   · congr 1

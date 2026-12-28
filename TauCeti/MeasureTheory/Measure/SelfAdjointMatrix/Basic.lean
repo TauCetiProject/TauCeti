@@ -47,6 +47,15 @@ end TauCeti
 
 open scoped TauCeti.SelfAdjointMatrix
 
+namespace TauCeti.SelfAdjointMatrix
+
+/-- The exponential of the negative trace is Borel measurable. -/
+@[fun_prop] theorem measurable_etr {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {m : ℕ} : Measurable (etr (𝕜 := 𝕜) (m := m)) :=
+  continuous_etr.measurable
+
+end TauCeti.SelfAdjointMatrix
+
 namespace Matrix.UnitaryGroup
 
 /-- Unitary conjugation preserves Frobenius `volume` on the self-adjoint matrix subspace. -/

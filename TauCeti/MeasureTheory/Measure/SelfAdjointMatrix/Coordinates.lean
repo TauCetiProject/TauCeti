@@ -9,14 +9,17 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 
 /-!
 # Independent coordinates for the measure on self-adjoint matrices
 
 The coordinate measure becomes product volume in the real diagonal and strict upper
 coordinates. This lets one integrate in triangular coordinates by Fubini, uniformly over
-real and complex matrices. We determine the Haar normalization with the test function
-`exp (-π * ‖X‖ ^ 2)`, using `GaussianFourier.integral_rexp_neg_mul_sq_norm`.
+real and complex matrices. For any positive rate `b`, the Gaussian integral over the strict upper
+entries is `(π / b) ^ (d m (m - 1) / 4)`, where `d` is the real dimension of the field.
+It gives the off-diagonal factor in cone integrals and follows from
+`GaussianFourier.integral_rexp_neg_mul_sq_norm`.
 -/
 
 public section
@@ -73,8 +76,6 @@ theorem measurePreserving_selfAdjointCoordinates_symm :
     exact Measure.prod.instIsAddHaarMeasure (volume : Measure (Fin m → ℝ))
       (volume : Measure (FinStrictUpper m → 𝕜))
   have : μ.IsAddHaarMeasure := e.isAddHaarMeasure_map volume
-  let c := Measure.addHaarScalarFactor μ ν
-  have hc : μ = (c : ℝ≥0∞) • ν := Measure.isAddLeftInvariant_eq_smul _ _
   let f := fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ exp (-π * ‖X‖ ^ 2)
   have hν : ∫ X, f X ∂ν = 2 ^ (-(finrank ℝ 𝕜 * (m : ℝ) * ((m : ℝ) - 1) / 4)) := by
     dsimp only [ν, f]
@@ -89,9 +90,7 @@ theorem measurePreserving_selfAdjointCoordinates_symm :
     rw [he.integral_map]
     exact integral_gaussian_selfAdjointCoordinates_symm
   have hpos : 0 < ∫ X, f X ∂ν := by rw [hν]; positivity
-  rw [hc, integral_smul_measure, ENNReal.coe_toReal, smul_eq_mul] at hμ
-  have hc1 : c = 1 := NNReal.eq <| (mul_eq_right₀ hpos.ne').mp hμ
-  exact ⟨e.continuous.measurable, by simpa only [hc1, ENNReal.coe_one, one_smul] using hc⟩
+  exact ⟨e.continuous.measurable, Measure.eq_addHaar_of_integral_eq hμ hpos.ne'⟩
 
 /-- Reading off the real diagonal and strict upper entries sends `coordVolume` to product
 Lebesgue measure. -/

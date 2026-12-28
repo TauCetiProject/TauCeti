@@ -11,6 +11,8 @@ import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Mellin integrals of weighted Gaussians
@@ -56,6 +58,23 @@ theorem hasMellin_pow_mul_exp_neg_pi_mul_sq (j : ℕ) {s : ℂ} (hs : 0 < s.re +
   refine ⟨MellinConvergent.cpow_smul.mpr ((MellinConvergent.comp_rpow (by norm_num)).mpr hi), ?_⟩
   rw [mellin_cpow_smul, mellin_comp_rpow f _ 2, ofReal_ofNat, hf]
   norm_num [Complex.real_smul, smul_eq_mul, div_eq_mul_inv, mul_comm]
+
+/-- The half-line Gaussian Mellin integral converges absolutely exactly when both the
+Mellin parameter and the Gaussian rate have positive real parts. -/
+theorem integrableOn_cpow_mul_cexp_neg_mul_sq_Ioi_iff {b s : ℂ} :
+    IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2)) (Ioi 0) ↔
+      0 < s.re ∧ 0 < b.re := by
+  constructor
+  · intro h
+    have hnorm : IntegrableOn (fun u : ℝ ↦ u ^ (s - 1).re * Real.exp (-b.re * u ^ 2))
+        (Ioi 0) := by
+      refine IntegrableOn.congr_fun h.norm (fun u hu ↦ ?_) measurableSet_Ioi
+      simpa using norm_cpow_mul_cexp_neg_mul_sq_sub_mul b (s - 1) 0 (mem_Ioi.mp hu)
+    have hreal := MeasureTheory.integrable_comp_abs hnorm
+    simp only [sq_abs, integrable_abs_rpow_mul_exp_neg_mul_sq_iff, sub_re, one_re] at hreal
+    exact ⟨by linarith [hreal.1], hreal.2⟩
+  · rintro ⟨hs, hb⟩
+    simpa using integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb hs 0
 
 /-- The half-line Gaussian Mellin integral: for `0 < Re b` and `0 < Re s`,
 `∫₀^∞ u^{s−1} e^{−b u²} du = b^{−s/2} Γ(s/2) / 2`. -/

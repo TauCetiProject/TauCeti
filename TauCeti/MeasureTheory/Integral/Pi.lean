@@ -528,6 +528,36 @@ theorem integral_pi_succ {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Measurab
           ∂((μ 0).prod (Measure.pi fun i ↦ μ (Fin.succAbove (0 : Fin (n + 1)) i))) := by
   rw [← ((measurePreserving_piFinSuccAbove μ 0).symm).integral_comp']
 
+/-- An integrable separated finite product has an integrable factor at `i` if each other
+factor is nonzero on a measurable set of positive measure. -/
+theorem integrable_of_integrable_fin_prod {n : ℕ} {α : Fin n → Type*}
+    [∀ j, MeasurableSpace (α j)] {μ : ∀ j, Measure (α j)} [∀ j, SigmaFinite (μ j)]
+    {𝕜 : Type*} [NormedField 𝕜] {f : ∀ j, α j → 𝕜}
+    (h : Integrable (fun x ↦ ∏ j, f j (x j)) (Measure.pi μ)) (i : Fin n)
+    (hne : ∀ j, j ≠ i → ∃ s : Set (α j), MeasurableSet s ∧ μ j s ≠ 0 ∧ ∀ t ∈ s, f j t ≠ 0) :
+    Integrable (f i) (μ i) := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    have hsep := (measurePreserving_piFinSuccAbove μ i).symm.integrable_comp_of_integrable h
+    simp only [Function.comp_def, MeasurableEquiv.piFinSuccAbove_symm_apply,
+      Fin.insertNthEquiv_apply, Fin.prod_univ_succAbove _ i, Fin.insertNth_apply_same,
+      Fin.insertNth_apply_succAbove] at hsep
+    choose s hs hpos hf using fun j ↦ hne (i.succAbove j) (Fin.succAbove_ne i j)
+    let ν := Measure.pi fun j ↦ μ (i.succAbove j)
+    let S := Set.univ.pi s
+    have hS : MeasurableSet S := MeasurableSet.univ_pi hs
+    have : NeZero (ν.restrict S) := by
+      constructor
+      rw [Ne, Measure.restrict_eq_zero, show ν S = _ from Measure.pi_pi _ s]
+      exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ hpos j
+    refine integrable_left_of_mul_prod_of_ae_ne_zero (ν := ν.restrict S)
+      (g := fun y ↦ ∏ j, f (i.succAbove j) (y j)) ?_ ?_
+    · rw [← Measure.restrict_univ (μ := μ i), Measure.prod_restrict]
+      exact hsep.restrict
+    · filter_upwards [ae_restrict_mem hS] with y hy
+      exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ hf j _ (hy j (Set.mem_univ j))
+
 /-- Integrability under a finite product measure on `Fin (n + 1)` transfers to the product of the
 zeroth marginal with the product measure of the remaining coordinates, the integrability
 counterpart of `integral_pi_succ`. -/
