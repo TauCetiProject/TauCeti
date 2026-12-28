@@ -370,7 +370,11 @@ theorem coeff_lambdaBracket_jacobi_of_lie {a b : DifferentialPolynomial k ι}
       (by simp +contextual) (fun j q ↦ j.choose n * q.coeff d) (by simp),
     sum_support_sum_support _ _ (hQ b c a) (fun _ q ↦ q.coeff d) (by simp),
     sum_support_sum_support _ _ (hQ a c b) (fun _ q ↦ q.coeff d) (by simp)] at h
-  simpa [MvPolynomial.coeff_sum, coeff_def, -nsmul_eq_mul, ← nsmul_eq_mul] using h
+  -- Take the coefficient of the monomial `d` in the goal too. The binomial coefficients act by `•`
+  -- there and by multiplication in `h`.
+  simp only [AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_sum,
+    AddMonoidAlgebra.coeff_smul, smul_apply, coeff_def]
+  simpa only [Finset.sum_singleton, nsmul_eq_mul] using h
 
 /-- **The Jacobi identity for the λ-bracket**, for indeterminates `λ` and `μ`. Comparing the
 coefficients of `λᵐ μⁿ` in `{a_λ {b_μ c}} - {b_μ {a_λ c}} = {{a_λ b}_{λ+μ} c}` gives
