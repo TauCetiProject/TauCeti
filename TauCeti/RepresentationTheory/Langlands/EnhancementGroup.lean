@@ -211,6 +211,12 @@ theorem enhancementGroupConj_self (c : ↥(Subgroup.centralizer (Set.range ψ) �
     rw [enhancementGroupConj_mk, centralizerConj_self, TauCeti.ContinuousAut.conj_apply,
       MulAut.conj_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
 
+/-- Conjugation by the identity is the identity of the enhancement group. -/
+@[simp]
+theorem enhancementGroupConj_one (h : (MulAut.conj (1 : L)).toMonoidHom.comp ψ = ψ) :
+    enhancementGroupConj π 1 h = MulEquiv.refl (ψ.EnhancementGroup π) :=
+  (enhancementGroupConj_self π 1 h).trans (by rw [QuotientGroup.mk_one, map_one, MulAut.one_def])
+
 /-- Conjugation by `x` and then by `y` is conjugation by `y * x` on enhancement groups. -/
 theorem enhancementGroupConj_trans (x y : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ')
     (h' : (MulAut.conj y).toMonoidHom.comp ψ' = ψ'') :

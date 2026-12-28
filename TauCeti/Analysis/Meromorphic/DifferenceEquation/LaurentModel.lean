@@ -74,7 +74,7 @@ open scoped ModuleCat.RestrictedAction
 private def orbitSemilinear (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
     (r : ℕ) (a : ℤ) :
     M.carrier →ₛₗ[(rescale (q ^ r)).toRingEquiv.toRingHom] M.carrier :=
-  coordinate (0 : 𝕜) ^ (-a) • M.frobenius.semilinearIterate (n := r)
+  M.frobenius.smulIterate (coordinate (0 : 𝕜) ^ (-a)) (n := r)
     (τ := (rescale (q ^ r)).toRingEquiv.toRingHom)
     (by rw [map_pow]; exact (AlgEquiv.coe_pow _ _).symm)
 
@@ -96,8 +96,7 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
   dsimp only
   -- The restricted map has the same underlying carrier. The rewrite also compares the
   -- rescaling ring homomorphism with the algebra equivalence used in its scalar proof.
-  erw [ModuleCat.restrictScalarsLinearMap_apply, LinearMap.smul_apply,
-    LinearMap.semilinearIterate_apply]
+  erw [ModuleCat.restrictScalarsLinearMap_apply, LinearMap.smulIterate_apply]
 
 section
 variable (M : FrobeniusModuleCat ((rescale q).toRingEquiv :

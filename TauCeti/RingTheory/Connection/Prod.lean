@@ -62,6 +62,7 @@ theorem prod_apply (c : ModuleConnection d M) (c' : ModuleConnection d N) (x : M
 
 /-- The direct sum connection vanishes on `x` exactly when both summands vanish on the components
 of `x`. -/
+@[simp↓]
 theorem prod_eq_zero_iff (c : ModuleConnection d M) (c' : ModuleConnection d N) {x : M × N} :
     c.prod c' x = 0 ↔ c x.1 = 0 ∧ c' x.2 = 0 := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by simp [h₁, h₂]⟩

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.LocallyConvex.FinalTopology
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Topology
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Hausdorff
@@ -41,6 +42,9 @@ the forms `ψ` supported in a given compact set.
   linear map from `H¹_c(M)` to a locally convex space is continuous.
 * `TauCeti.compactlySupportedDeRhamCohomology.continuous_seminorm`: every seminorm on `H¹_c(M)` is
   continuous.
+* `TauCeti.compactlySupportedDeRhamCohomology.quotientTopology_eq_finalLocallyConvexTopology`: the
+  quotient topology is the final locally convex topology of every family of continuous linear maps
+  into `H¹_c(M)`.
 
 ## References
 
@@ -188,6 +192,26 @@ theorem continuous_seminorm (o : Manifold.Orientation I M (Fin (k + 1)))
   rw [LinearMap.id_coe] at hid
   have hle : quotientTopology I M ≤ t := continuous_id_iff_le.1 hid
   exact continuous_le_dom hle (hq.continuous_seminorm ())
+
+/-- **The quotient topology on `H¹_c(M)` is the final locally convex topology of every family of
+continuous linear maps into it.** On an oriented boundaryless Hausdorff σ-compact manifold, let
+`f i` be linear maps into `H¹_c(M)`, continuous for the quotient topology. No joint surjectivity is
+needed, because the quotient topology is already the finest locally convex topology. -/
+theorem quotientTopology_eq_finalLocallyConvexTopology
+    (o : Manifold.Orientation I M (Fin (k + 1))) {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)] [∀ i, TopologicalSpace (V i)]
+    (f : ∀ i, V i →ₗ[ℝ] compactlySupportedDeRhamCohomology I M 1)
+    (hf : letI := quotientTopology I M; ∀ i, Continuous (f i)) :
+    quotientTopology I M = finalLocallyConvexTopology f := by
+  refine le_antisymm ?_ ?_
+  · let := finalLocallyConvexTopology f
+    exact continuous_id_iff_le.1 (continuous_linearMap_of_locallyConvexSpace o
+      (LinearMap.id (R := ℝ) (M := compactlySupportedDeRhamCohomology I M 1)))
+  · let := quotientTopology I M
+    have := isTopologicalAddGroup_quotientTopology (I := I) (M := M)
+    have := continuousSMul_quotientTopology (I := I) (M := M)
+    have := locallyConvexSpace_quotientTopology (I := I) (M := M)
+    exact (FinalLocallyConvexTopology.le_iff f _).2 hf
 
 end compactlySupportedDeRhamCohomology
 
