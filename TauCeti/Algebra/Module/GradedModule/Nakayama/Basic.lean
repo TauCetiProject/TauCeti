@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.Nakayama
 public import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.Span
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!
 # Graded Nakayama and detection of generating degrees
@@ -48,7 +50,9 @@ Nakayama's lemma also extends from finitely generated modules to graded modules 
 generated graded pieces, over an arbitrary index set: a homogeneous submodule `N` of
 `M = ⨁ᵢ Mᵢ` with `N + I • M = M`, for `I` in the Jacobson radical, is all of `M`
 (`Submodule.IsHomogeneous.eq_top_of_sup_smul_eq_top`). Taking degree-`i` components gives
-`Mᵢ ≤ N + I • Mᵢ`, and Nakayama's lemma applies in each degree. This is the form used for crystal
+`Mᵢ ≤ N + I • Mᵢ`, and Nakayama's lemma applies in each degree. In one degree
+(`Submodule.IsHomogeneous.inf_piece_le_of_le_sup_smul`), the other pieces need not be finitely
+generated, and `M` can be replaced by a homogeneous submodule. This is the form used for crystal
 lattices, which are graded by weights with finitely generated weight spaces but are not finitely
 generated.
 
@@ -356,6 +360,23 @@ open DirectSum
 variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [DecidableEq ι]
   {ℳ : ι → Submodule R M} [Decomposition ℳ]
 
+/-- **Graded Nakayama in one degree.** Let `M = ⨁ᵢ Mᵢ` be a graded module over a commutative ring,
+let `I` be an ideal in the Jacobson radical, and let `N` and `L` be homogeneous submodules. If
+`L ∩ Mᵢ` is finitely generated and contained in `N + I • L` for one degree `i`, then it is contained
+in `N`. Nothing is assumed about the other degrees. -/
+theorem Submodule.IsHomogeneous.inf_piece_le_of_le_sup_smul {N L : Submodule R M}
+    (hN : N.IsHomogeneous ℳ) (hL : L.IsHomogeneous ℳ) {i : ι} (hfg : (L ⊓ ℳ i).FG) {I : Ideal R}
+    (hI : I ≤ Ring.jacobson R) (h : L ⊓ ℳ i ≤ N ⊔ I • L) : L ⊓ ℳ i ≤ N := by
+  -- The degree-`i` component of `N + I • L` lies in `N + I • (L ∩ Mᵢ)`.
+  refine Submodule.le_of_le_smul_of_le_jacobson hfg hI fun x hx ↦ ?_
+  obtain ⟨n, hn, y, hy, rfl⟩ := Submodule.mem_sup.mp (h hx)
+  rw [← TauCeti.homogeneousComponent_apply_of_mem ℳ hx.2, map_add]
+  refine Submodule.add_mem_sup ?_
+    (Submodule.map_mem_smul (L' := L ⊓ ℳ i) (fun m hm ↦ mem_inf.mpr ⟨?_, ?_⟩) hy)
+  · simpa only [TauCeti.homogeneousComponent_apply] using hN i hn
+  · simpa only [TauCeti.homogeneousComponent_apply] using hL i hm
+  · exact TauCeti.homogeneousComponent_mem ℳ i m
+
 /-- **Graded Nakayama for submodules.** Let `M = ⨁ᵢ Mᵢ` be a graded module over a commutative ring
 whose graded pieces `Mᵢ` are finitely generated, and let `I` be an ideal in the Jacobson radical.
 A homogeneous submodule `N` with `N + I • M = M` is all of `M`. The pieces need not be finitely
@@ -363,19 +384,9 @@ many, so `M` itself need not be finitely generated. -/
 theorem Submodule.IsHomogeneous.eq_top_of_sup_smul_eq_top {N : Submodule R M}
     (hN : N.IsHomogeneous ℳ) (hfg : ∀ i, (ℳ i).FG) {I : Ideal R} (hI : I ≤ Ring.jacobson R)
     (h : N ⊔ I • ⊤ = ⊤) : N = ⊤ := by
-  -- Nakayama in each piece: the degree-`i` component of `N + I • M` lies in `N + I • Mᵢ`.
-  have hpiece (i : ι) : ℳ i ≤ N := by
-    refine Submodule.le_of_le_smul_of_le_jacobson (hfg i) hI fun x hx ↦ ?_
-    obtain ⟨n, hn, y, hy, rfl⟩ := Submodule.mem_sup.mp (h ▸ Submodule.mem_top (x := x))
-    have hy' : (decompose ℳ y i : M) ∈ I • ℳ i := by
-      refine Submodule.smul_induction_on hy (fun a ha m _ ↦ ?_) fun y z hy hz ↦ ?_
-      · rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul]
-        exact Submodule.smul_mem_smul ha (decompose ℳ m i).property
-      · rw [decompose_add, DirectSum.add_apply, Submodule.coe_add]
-        exact add_mem hy hz
-    rw [← decompose_of_mem_same ℳ hx, decompose_add, DirectSum.add_apply, Submodule.coe_add]
-    exact Submodule.add_mem_sup (hN i hn) hy'
   rw [eq_top_iff, ← (Decomposition.isInternal ℳ).submodule_iSup_eq_top]
-  exact iSup_le hpiece
+  exact iSup_le fun i ↦ by
+    simpa using hN.inf_piece_le_of_le_sup_smul (L := ⊤) (fun _ _ _ ↦ Submodule.mem_top)
+      (by simpa using hfg i) hI (le_top.trans h.ge)
 
 end Module

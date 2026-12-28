@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.ODE.LinearMultistep.AStability
+public import TauCeti.Analysis.ODE.LinearMultistep.AStability.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Topology.Algebra.Polynomial

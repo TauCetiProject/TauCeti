@@ -437,7 +437,11 @@ positive lower-regularity schedule, `r` a rank schedule, and `t₀` a vertex-cel
 is large enough, there exists a triadic complex `C` selecting all its polyads with controlled
 vertex cells at `t₀`, an `F`-regular lower skeleton, host-independent bounds on its vertex cells
 and pair colors, and such that `H` is `(δ, r C.complexity)`-top-regular over all polyads of `C`
-outside an `ε`-proportion of the injective triples. -/
+outside an `ε`-proportion of the injective triples.
+
+The conclusion says nothing about the densities of the pair colors. The equitable families of
+partitions of Rödl–Schacht have relative density `1 / aᵢ` at level `i` (condition (c) of their
+definition of equitability, Definition 12 in the preprint). -/
 theorem exists_lowerSkeletonRegular_topRegularOverMostPolyads_scheduledRank [Finite κ]
     {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) {F : ℕ → ℝ} (hF : ∀ n, 0 < F n) (r : ℕ → ℕ) (t₀ : ℕ) :
     let B := strongTriadicRegularityBound F (topRegularEnergyGap (Nat.card κ) δ ε)
