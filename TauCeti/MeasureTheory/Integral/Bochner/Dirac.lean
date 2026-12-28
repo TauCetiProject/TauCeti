@@ -85,9 +85,8 @@ vanishing at `a`: `∫_s f d(μ + c δₐ) = ∫_s f dμ`. Neither integrability
 measurability of the set is needed. -/
 theorem setIntegral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
     ∫ x in s, f x ∂(μ + c • Measure.dirac a) = ∫ x in s, f x ∂μ := by
-  rw [Measure.restrict_add]
-  exact integral_add_measure_of_ae_eq_zero (ae_restrict_of_ae
-    (Measure.ae_smul_measure (by simpa [Filter.EventuallyEq, ae_dirac_eq] using hf) c))
+  rw [Measure.restrict_add, Measure.restrict_smul, restrict_dirac_eq_smul, smul_smul,
+    integral_add_smul_dirac_of_eq_zero _ hf]
 
 variable [CompleteSpace E]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.SmallJumpLaw
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
 import TauCeti.Probability.Distributions.Affine
 
 /-!
@@ -51,10 +52,8 @@ variable {r : ℝ≥0} {a : ℝ}
 
 /-- For `ν = r δ_a`, the marks of size at most `1` have a finite second moment. -/
 private theorem setLIntegral_sq_smul_dirac_lt_top (r : ℝ≥0) (a : ℝ) :
-    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂(r • Measure.dirac a) < ∞ := by
-  refine (setLIntegral_le_lintegral _ _).trans_lt ?_
-  rw [lintegral_smul_measure, lintegral_dirac' _ (by fun_prop)]
-  exact ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top
+    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂(r • Measure.dirac a) < ∞ :=
+  setLIntegral_smul_dirac_lt_top (c := r) ENNReal.coe_ne_top (by simp) _
 
 /-- **Marks of one size.** If all marks are equal to `a`, with `|a| ≤ 1`, and arrive at rate `r`,
 then the compensated sum `M_t` has the law of `a (K - r t)`, where `K` is Poisson of mean `r t`. -/
@@ -73,11 +72,9 @@ theorem map_compensatedSmallJumps_of_smul_dirac (ha : |a| ≤ 1)
   rw [hmap]
   refine Measure.ext_of_charFun (funext fun u ↦ ?_)
   rw [hN.charFun_map_compensatedSmallJumps (setLIntegral_sq_smul_dirac_lt_top r a),
-    charFun_map_affine, charFun_map_cast_poissonMeasure, ← Complex.exp_add,
-    Measure.restrict_smul, integral_smul_nnreal_measure, setIntegral_dirac,
-    ite_eq_left (by exact ha), NNReal.smul_def, Complex.real_smul]
+    charFun_map_affine, charFun_map_cast_poissonMeasure, ← Complex.exp_add]
   congr 1
-  push_cast
+  simp [setIntegral_dirac, ha, NNReal.smul_def, Complex.real_smul]
   ring_nf
 
 /-- The second moment of the compensated sum of marks equal to `a`, with `|a| ≤ 1`, arriving at rate
@@ -86,9 +83,8 @@ theorem integral_compensatedSmallJumps_sq_of_smul_dirac (ha : |a| ≤ 1)
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) (t : ℝ≥0) :
     ∫ ω, compensatedSmallJumps N (r • Measure.dirac a) t ω ^ 2 ∂P = r * t * a ^ 2 := by
   classical
-  rw [hN.integral_compensatedSmallJumps_sq (setLIntegral_sq_smul_dirac_lt_top r a),
-    Measure.restrict_smul, integral_smul_nnreal_measure, setIntegral_dirac,
-    ite_eq_left (by exact ha), NNReal.smul_def, smul_eq_mul]
+  rw [hN.integral_compensatedSmallJumps_sq (setLIntegral_sq_smul_dirac_lt_top r a)]
+  simp [setIntegral_dirac, ha, NNReal.smul_def]
   ring
 
 /-- **The compensated Poisson process.** For marks equal to `1` arriving at rate `1`,
@@ -97,9 +93,8 @@ example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (Measure.dirac 1))) (t :
     charFun (P.map (compensatedSmallJumps N (Measure.dirac 1) t)) u =
       cexp (t * (cexp (u * I) - 1 - u * I)) := by
   classical
-  rw [hN.charFun_map_compensatedSmallJumps
-    (by simpa using setLIntegral_sq_smul_dirac_lt_top 1 1), setIntegral_dirac,
-    ite_eq_left (by simp), mul_one]
+  rw [hN.charFun_map_compensatedSmallJumps (by simpa using setLIntegral_sq_smul_dirac_lt_top 1 1)]
+  simp [setIntegral_dirac]
 
 /-- For marks equal to `1` arriving at rate `1`, `M_t` has the law of `K - t`, where `K` is Poisson
 of mean `t`. -/
@@ -135,10 +130,7 @@ finite. -/
 private theorem setLIntegral_sq_add_smul_dirac_zero_lt_top
     (hν : ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂ν < ∞) :
     ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂(ν + c • Measure.dirac 0) < ∞ := by
-  classical
-  rw [Measure.restrict_add, lintegral_add_measure, Measure.restrict_smul, lintegral_smul_measure,
-    setLIntegral_dirac]
-  simpa
+  rwa [setLIntegral_add_smul_dirac_of_eq_zero c (by simp)]
 
 variable [SFinite ν]
 
