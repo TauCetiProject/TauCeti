@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Algebra.Group.Basic
 public import TauCeti.ModelTheory.Order
+public import Mathlib.Algebra.Group.PUnit
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -16,7 +17,8 @@ import Mathlib.Tactic.FinCases
 relation symbol `≤`. A type with group operations and an order is a structure in this language
 through `TauCeti.orderedGroupStructure`: the group symbols denote the operations and `≤` denotes
 the order. Conversely, a structure whose symbols are interpreted by the operations and the order is
-`TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). This is the language in which
+`TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). The trivial group embeds into
+every group with a preorder (`TauCeti.orderedGroupPUnitEmbedding`). This is the language in which
 ordered abelian groups, and in particular the value groups of valued fields, are compared up to
 elementary equivalence.
 -/
@@ -83,5 +85,35 @@ theorem orderedGroupStructure_eq [S : orderedGroup.Structure Γ]
     · cases r
       refine propext ((relMap_leSymb xs).trans ((le _ _).trans (iff_of_eq (congrArg _ ?_))))
       exact funext fun i => by fin_cases i <;> rfl
+
+section PUnit
+
+attribute [local instance] Group.structureOfGroup orderedGroupStructure
+
+universe v
+
+/-- The trivial group embeds into every group with a preorder, in the language of ordered groups. -/
+def orderedGroupPUnitEmbedding (Γ : Type*) [Group Γ] [Preorder Γ] :
+    PUnit.{v + 1} ↪[orderedGroup] Γ where
+  toFun _ := 1
+  inj' := Function.injective_of_subsingleton _
+  map_fun' {n} f xs := by
+    rcases f with f | f
+    · rw [orderedGroupStructure_funMap]
+      cases f <;> simp
+    · exact isEmptyElim f
+  map_rel' {n} r xs := by
+    rcases r with r | r
+    · exact isEmptyElim r
+    · cases r
+      exact iff_of_true ((relMap_leSymb _).2 le_rfl) ((relMap_leSymb _).2 le_rfl)
+
+/-- The embedding of the trivial group sends its element to the identity. -/
+@[simp]
+theorem orderedGroupPUnitEmbedding_apply (Γ : Type*) [Group Γ] [Preorder Γ] (x : PUnit.{v + 1}) :
+    orderedGroupPUnitEmbedding Γ x = 1 :=
+  (rfl)
+
+end PUnit
 
 end TauCeti
