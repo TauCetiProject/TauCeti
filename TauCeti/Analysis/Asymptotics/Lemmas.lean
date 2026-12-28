@@ -116,6 +116,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   whenever `n ≤ m`.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a normed
   division ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
+  `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
   ring, then `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along it.
 * `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
@@ -251,6 +253,15 @@ theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [NormedDivisionRing 𝕜] 
     (h : n ≤ m) : (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n :=
   isBigO_norm_norm.1 <| by
     simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := 𝕜) h
+
+/-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
+which `ε → 0`. -/
+theorem isBigO_mul_pow {α R 𝕜 : Type*} [SeminormedRing R] [NormedDivisionRing 𝕜] {l : Filter α}
+    {ε : α → 𝕜} {f g : α → R} {m n k : ℕ} (hε : Tendsto ε l (𝓝 0))
+    (hf : f =O[l] fun a ↦ ε a ^ m) (hg : g =O[l] fun a ↦ ε a ^ n) (hk : k ≤ m + n) :
+    (fun a ↦ f a * g a) =O[l] fun a ↦ ε a ^ k :=
+  ((hf.mul hg).congr_right fun _ ↦ (pow_add _ _ _).symm).trans
+    ((isBigO_pow_pow_nhds_zero_of_le hk).comp_tendsto hε)
 
 /-- If each `w i` is `O(h ^ n)` along a filter `l` on a normed division ring, then
 `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along `l`. -/

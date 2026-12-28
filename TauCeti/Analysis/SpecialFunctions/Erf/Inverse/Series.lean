@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 import Mathlib.Analysis.Calculus.SmoothSeries
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # The power series of the inverse error function
@@ -165,18 +165,6 @@ private theorem hasDerivAt_erfInv_div {t : ℝ} (ht : t ∈ Ioo (-(√π / 2)) (
     ((hasDerivAt_id t).div_const (√π / 2))).congr_deriv ?_
   field_simp
 
-/-- If `f(0) ≤ g(0)` and `f′ ≤ g′` on `[0, T)`, then `f ≤ g` on `[0, T)`. -/
-private theorem le_of_hasDerivAt_le {f g f' g' : ℝ → ℝ} {T : ℝ} (h0 : f 0 ≤ g 0)
-    (hf : ∀ t ∈ Ico 0 T, HasDerivAt f (f' t) t) (hg : ∀ t ∈ Ico 0 T, HasDerivAt g (g' t) t)
-    (h : ∀ t ∈ Ico 0 T, f' t ≤ g' t) {t : ℝ} (ht : t ∈ Ico 0 T) : f t ≤ g t := by
-  have hsub {s : ℝ} (hs : s ∈ Icc 0 t) : s ∈ Ico 0 T := ⟨hs.1, hs.2.trans_lt ht.2⟩
-  exact image_le_of_deriv_right_le_deriv_boundary
-    (fun s hs => (hf s (hsub hs)).continuousAt.continuousWithinAt)
-    (fun s hs => (hf s (hsub (Ico_subset_Icc_self hs))).hasDerivWithinAt) h0
-    (fun s hs => (hg s (hsub hs)).continuousAt.continuousWithinAt)
-    (fun s hs => (hg s (hsub (Ico_subset_Icc_self hs))).hasDerivWithinAt)
-    (fun s hs => h s (hsub (Ico_subset_Icc_self hs))) (right_mem_Icc.2 ht.1)
-
 /-- If the partial sums of the differentiated series are at most `g′ = e^{g²}` on `[0, √π/2)`, then
 the partial sums of `∑ a_m t^{2m+2}/(m+1)` are at most `1 − e^{−g²}` there. -/
 private theorem sum_antideriv_le {N : ℕ}
@@ -188,19 +176,22 @@ private theorem sum_antideriv_le {N : ℕ}
     ⟨by linarith [ht.1, ht.2], ht.2⟩
   have hle (t : ℝ) (ht : t ∈ Ico 0 (√π / 2)) :
       ∑ m ∈ range N, erfInvCoeff m * t ^ (2 * m + 1) ≤ erfInv (t / (√π / 2)) :=
-    le_of_hasDerivAt_le (by simp) (fun s _ => .fun_sum fun m _ => hasDerivAt_term m s)
-      (fun s hs => hasDerivAt_erfInv_div (hmem hs)) h ht
-  refine le_of_hasDerivAt_le (g := fun t => 1 - rexp (-erfInv (t / (√π / 2)) ^ 2))
-    (g' := fun t => 2 * erfInv (t / (√π / 2))) (by simp)
+    TauCeti.le_of_hasDerivAt_le (convex_Ico _ _)
+      (fun s _ => .fun_sum fun m _ => hasDerivAt_term m s)
+      (fun s hs => hasDerivAt_erfInv_div (hmem hs)) (fun s hs => h s (interior_subset hs))
+      ⟨le_rfl, ht.1.trans_lt ht.2⟩ ht ht.1 (by simp)
+  refine TauCeti.le_of_hasDerivAt_le (convex_Ico _ _)
+    (g := fun t => 1 - rexp (-erfInv (t / (√π / 2)) ^ 2))
+    (g' := fun t => 2 * erfInv (t / (√π / 2)))
     (fun s _ => .fun_sum fun m _ => hasDerivAt_term_antideriv m s) (fun s hs => ?_)
-    (fun s hs => ?_) ht
+    (fun s hs => ?_) ⟨le_rfl, ht.1.trans_lt ht.2⟩ ht ht.1 (by simp)
   · refine (((hasDerivAt_erfInv_div (hmem hs)).pow 2).neg.exp.const_sub 1).congr_deriv ?_
     have hexp := Real.exp_add (-erfInv (s / (√π / 2)) ^ 2) (erfInv (s / (√π / 2)) ^ 2)
     rw [neg_add_cancel, Real.exp_zero] at hexp
     simp only [Pi.neg_apply, Pi.pow_apply]
     linear_combination (-2 * erfInv (s / (√π / 2))) * hexp
   · rw [← mul_sum]
-    exact mul_le_mul_of_nonneg_left (hle s hs) zero_le_two
+    exact mul_le_mul_of_nonneg_left (hle s (interior_subset hs)) zero_le_two
 
 /-- On `[0, √π/2)`, every partial sum of the differentiated series is at most `g′ = e^{g²}`. -/
 private theorem sum_deriv_le (N : ℕ) {t : ℝ} (ht : t ∈ Ico 0 (√π / 2)) :

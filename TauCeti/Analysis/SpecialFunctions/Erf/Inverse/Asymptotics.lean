@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Erf.LargeArgument
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The inverse error function near `1`
@@ -48,39 +50,6 @@ namespace Real
 
 variable {α : Type*} {l : Filter α}
 
-/-! ### Elementary expansions -/
-
-/-- The Taylor expansion of `log (1 - ·)` at `0`, along a function that tends to `0`. -/
-private theorem isBigO_sum_add_log_one_sub {r : α → ℝ} (hr : Tendsto r l (𝓝 0)) (n : ℕ) :
-    (fun a => ∑ i ∈ range n, r a ^ (i + 1) / (i + 1) + log (1 - r a))
-      =O[l] fun a => r a ^ (n + 1) := by
-  refine IsBigO.of_bound 2 ?_
-  have h : ∀ᶠ a in l, |r a| < 1 / 2 := by
-    simpa using hr.abs.eventually_lt_const (show |(0 : ℝ)| < 1 / 2 by norm_num)
-  filter_upwards [h] with a ha
-  refine (abs_log_sub_add_sum_range_le (by linarith) n).trans ?_
-  rw [norm_pow, norm_eq_abs, div_le_iff₀ (by linarith)]
-  nlinarith [pow_nonneg (abs_nonneg (r a)) (n + 1)]
-
-/-- The Taylor expansion of `√(1 + ·)` at `0` to second order, along a function that tends
-to `0`. -/
-private theorem isBigO_sqrt_one_add_sub {δ : α → ℝ} (hδ : Tendsto δ l (𝓝 0)) :
-    (fun a => √(1 + δ a) - (1 + δ a / 2 - δ a ^ 2 / 8)) =O[l] fun a => δ a ^ 3 := by
-  have hs : Tendsto (fun a => √(1 + δ a) + (1 + δ a / 2 - δ a ^ 2 / 8)) l (𝓝 2) := by
-    have h : Continuous fun x : ℝ => √(1 + x) + (1 + x / 2 - x ^ 2 / 8) := by fun_prop
-    have h0 : √(1 + 0) + (1 + 0 / 2 - 0 ^ 2 / 8) = 2 := by norm_num
-    have h1 := (h.tendsto 0).comp hδ
-    rwa [h0] at h1
-  have hb : (fun a => (1 / 8 - δ a / 64) * (√(1 + δ a) + (1 + δ a / 2 - δ a ^ 2 / 8))⁻¹)
-      =O[l] fun _ => (1 : ℝ) :=
-    (((hδ.div_const 64).const_sub (1 / 8)).mul (hs.inv₀ two_ne_zero)).isBigO_one ℝ
-  refine ((isBigO_refl (fun a => δ a ^ 3) l).mul hb).congr' ?_ (.of_forall fun a => mul_one _)
-  filter_upwards [hs.eventually_ne two_ne_zero, hδ.eventually_const_lt (show (-1 : ℝ) < 0 by simp)]
-    with a h0 h1
-  have hsq := sq_sqrt (show 0 ≤ 1 + δ a by linarith)
-  rw [← mul_assoc, ← div_eq_mul_inv, div_eq_iff h0]
-  linear_combination -hsq
-
 /-! ### The logarithm of `erfc` -/
 
 /-- The expansion of `ln (√π y e^{y²} erfc y)` to third order in `y^{−2}`. -/
@@ -104,18 +73,9 @@ private theorem isBigO_log_mul_erfc_sub :
   have hr : Tendsto r atTop (𝓝 0) := by
     have h : Continuous fun x : ℝ => x / 2 - 3 / 4 * x ^ 2 + 15 / 8 * x ^ 3 := by fun_prop
     simpa [Function.comp_def] using (h.tendsto 0).comp hq
-  have hF0 : Tendsto (fun y => 1 - F y) atTop (𝓝 0) := by
-    simpa using (hF.trans_tendsto (by simpa using hq.pow 4)).add hr
-  have hrq : r =O[atTop] q := by
-    have hb : (fun y => 1 / 2 - 3 / 4 * q y + 15 / 8 * q y ^ 2) =O[atTop] fun _ => (1 : ℝ) := by
-      have h : Continuous fun x : ℝ => 1 / 2 - 3 / 4 * x + 15 / 8 * x ^ 2 := by fun_prop
-      exact ((h.tendsto 0).comp hq).isBigO_one ℝ
-    exact ((isBigO_refl q _).mul hb).congr (fun y => by simp only [r]; ring) fun y => mul_one _
   have hFq : (fun y => 1 - F y) =O[atTop] q := by
-    have h4 : (fun y => q y ^ 4) =O[atTop] q := by
-      simpa [Function.comp_def] using
-        (isBigO_pow_pow_nhds_zero_of_le (𝕜 := ℝ) (show 1 ≤ 4 by simp)).comp_tendsto hq
-    simpa using (hF.trans h4).add hrq
+    simpa [F, q] using (isBigO_erfc_sub_sum 1).neg_left
+  have hF0 : Tendsto (fun y => 1 - F y) atTop (𝓝 0) := hFq.trans_tendsto hq
   -- the logarithm, as a polynomial in `1 - F`
   have hlog := (isBigO_sum_add_log_one_sub hF0 3).trans (hFq.pow 4)
   -- replace `1 - F` by `r` in this polynomial
@@ -155,13 +115,6 @@ private theorem isBigO_of_sub_cubic {q : α → ℝ} (hq : Tendsto q l (𝓝 0))
     ((hpow one_le_two).const_mul_left (5 / 8))).sub
       ((hpow (by simp : 1 ≤ 3)).const_mul_left (37 / 24)))).congr_left fun a => ?_
   ring
-
-/-- The product of an `O(ε^m)` and an `O(ε^n)` is `O(ε^k)` for `k ≤ m + n`, when `ε → 0`. -/
-private theorem isBigO_mul_pow {f g : α → ℝ} {m n k : ℕ} (hε : Tendsto ε l (𝓝 0))
-    (hf : f =O[l] fun a => ε a ^ m) (hg : g =O[l] fun a => ε a ^ n) (hk : k ≤ m + n) :
-    (fun a => f a * g a) =O[l] fun a => ε a ^ k :=
-  ((hf.mul hg).congr_right fun _ => (pow_add _ _ _).symm).trans
-    ((isBigO_pow_pow_nhds_zero_of_le hk).comp_tendsto hε)
 
 private theorem isBigO_cubic (hu : u =O[l] ε) (hw : w =O[l] ε) :
     (fun a => -(u a * w a ^ 2) / 16 - 3 / 8 * u a ^ 2 * w a + 3 / 8 * u a ^ 3) =O[l]
@@ -226,12 +179,14 @@ private theorem isBigO_quotient_error {q : α → ℝ} (hε : Tendsto ε l (𝓝
 
 /-- The expansion of the solution `δ` of the equation
 `δ = u (½ ln(1 + w/2 + u) − ½ ln(1 + δ) + m)`, where `m` has the expansion
-`−q/2 + 5q²/8 − 37q³/24` in `q = u/(1 + δ)`, through the fourth order in `u` and `w`. -/
+`−q/2 + 5q²/8 − 37q³/24` in `q = u/(1 + δ)`: it is `O(ε²)`, and its expansion holds through the
+fourth order in `u` and `w`. -/
 private theorem isBigO_sub_of_eq (hε : Tendsto ε l (𝓝 0)) (hu : u =O[l] ε) (hw : w =O[l] ε)
-    (hδ : Tendsto δ l (𝓝 0)) (hδ2 : δ =O[l] fun a => ε a ^ 2)
+    (hδ : Tendsto δ l (𝓝 0))
     (hm : (fun a => m a - (-(u a / (1 + δ a)) / 2 + 5 / 8 * (u a / (1 + δ a)) ^ 2 -
       37 / 24 * (u a / (1 + δ a)) ^ 3)) =O[l] fun a => (u a / (1 + δ a)) ^ 4)
     (h : ∀ᶠ a in l, δ a = u a * (1 / 2 * log (1 + (w a / 2 + u a)) - 1 / 2 * log (1 + δ a) + m a)) :
+    δ =O[l] (fun a => ε a ^ 2) ∧
     (fun a => δ a - (u a * w a / 4 + (-(u a * w a ^ 2) / 16 - 3 / 8 * u a ^ 2 * w a +
         3 / 8 * u a ^ 3) + (u a * w a ^ 3 / 48 + 5 / 32 * u a ^ 2 * w a ^ 2 +
         9 / 16 * u a ^ 3 * w a - 25 / 16 * u a ^ 4))) =O[l] fun a => ε a ^ 5 := by
@@ -241,6 +196,9 @@ private theorem isBigO_sub_of_eq (hε : Tendsto ε l (𝓝 0)) (hu : u =O[l] ε)
   have hq : q =O[l] ε := (hu.mul ((hone.inv₀ one_ne_zero).isBigO_one ℝ)).congr
     (fun a => (div_eq_mul_inv _ _).symm) fun a => mul_one _
   have hq1 : q =O[l] fun a => ε a ^ 1 := by simpa using hq
+  have hδ2 : δ =O[l] fun a => ε a ^ 2 := isBigO_sq_of_eq hε hu hw
+    ((isBigO_of_sub_cubic (hq.trans_tendsto hε) hm).trans hq) hδ h
+  refine ⟨hδ2, ?_⟩
   have hqu : ∀ᶠ a in l, u a = q a * (1 + δ a) := by
     filter_upwards [hone.eventually_ne one_ne_zero] with a ha
     exact (div_mul_cancel₀ _ ha).symm
@@ -256,10 +214,8 @@ private theorem isBigO_sub_of_eq (hε : Tendsto ε l (𝓝 0)) (hu : u =O[l] ε)
     (hT2.const_mul_left (1 / 2))).add (hm.trans (hq.pow 4))).add
       (isBigO_quotient_error hε hu1 hq1 hδ2)) (by simp)
   -- the terms of third and fourth order
-  have hD3 : (fun a => -(u a * w a ^ 2) / 16 - 3 / 8 * u a ^ 2 * w a + 3 / 8 * u a ^ 3) =O[l]
-      fun a => ε a ^ 3 := isBigO_cubic hu hw
-  have hD4 : (fun a => u a * w a ^ 3 / 48 + 5 / 32 * u a ^ 2 * w a ^ 2 +
-      9 / 16 * u a ^ 3 * w a - 25 / 16 * u a ^ 4) =O[l] fun a => ε a ^ 4 := isBigO_quartic hu hw
+  have hD3 := isBigO_cubic hu hw
+  have hD4 := isBigO_quartic hu hw
   have hu2 : (fun a => u a ^ 2) =O[l] fun a => ε a ^ 2 := hu.pow 2
   have hu12 : (fun a => 1 / 2 * u a - 1 / 2 * u a ^ 2) =O[l] fun a => ε a ^ 1 :=
     (hu1.const_mul_left _).sub ((hu2.trans
@@ -291,14 +247,7 @@ private theorem isBigO_sqrt_sub_of_eq (hε : Tendsto ε l (𝓝 0)) (hu : u =O[l
       -(u a * w a ^ 2 + 6 * u a ^ 2 * w a - 6 * u a ^ 3) / 32 +
       (4 * u a * w a ^ 3 + 27 * u a ^ 2 * w a ^ 2 + 108 * u a ^ 3 * w a - 300 * u a ^ 4) / 384))
       =O[l] fun a => ε a ^ 5 := by
-  have hδ2 : δ =O[l] fun a => ε a ^ 2 := by
-    have hone : Tendsto (fun a => 1 + δ a) l (𝓝 1) := by simpa using hδ.const_add 1
-    have hq : (fun a => u a / (1 + δ a)) =O[l] ε :=
-      (hu.mul ((hone.inv₀ one_ne_zero).isBigO_one ℝ)).congr
-        (fun a => (div_eq_mul_inv _ _).symm) fun a => mul_one _
-    exact isBigO_sq_of_eq hε hu hw
-      ((isBigO_of_sub_cubic (hq.trans_tendsto hε) hm).trans hq) hδ h
-  have hsub := isBigO_sub_of_eq hε hu hw hδ hδ2 hm h
+  obtain ⟨hδ2, hsub⟩ := isBigO_sub_of_eq hε hu hw hδ hm h
   have hD2 : (fun a => u a * w a / 4) =O[l] fun a => ε a ^ 2 :=
     ((hu.mul hw).const_mul_left (1 / 4)).congr (fun a => by ring) fun a => by ring
   have hD3 := isBigO_cubic hu hw
@@ -375,10 +324,8 @@ private theorem tendsto_sub_log_div_atTop :
   field_simp
 
 private theorem tendsto_sub_log_atTop :
-    Tendsto (fun L => L - log π / 2 - log L / 2) atTop atTop := by
-  refine (tendsto_sub_log_div_atTop.pos_mul_atTop one_pos tendsto_id).congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with L hL
-  exact div_mul_cancel₀ _ hL
+    Tendsto (fun L => L - log π / 2 - log L / 2) atTop atTop :=
+  (tendsto_atTop_iff_of_tendsto_div_nhds_one tendsto_sub_log_div_atTop).2 tendsto_id
 
 /-- `u (1 + |v|) → 0` as `L → ∞`. -/
 private theorem tendsto_inv_mul_one_add_abs :
