@@ -102,6 +102,19 @@ theorem dilationSum_add (w : ℕ → R) (f g : R⟦X⟧) :
 theorem dilationSum_C (w : ℕ → R) (c : R) : dilationSum w (C c) = 0 := by
   rw [← zero_add (C c), dilationSum_add_C, dilationSum_zero]
 
+/-- The dilation sum of `1` is `0`. This is `PowerSeries.dilationSum_C` at `1`, in the form `simp`
+rewrites `C 1` to. -/
+@[simp]
+theorem dilationSum_one (w : ℕ → R) : dilationSum w 1 = 0 := by
+  rw [← map_one C, dilationSum_C]
+
+/-- Adding `1` to the series does not change its dilation sum. This is
+`PowerSeries.dilationSum_add_C` at `1`, in the form `simp` rewrites `C 1` to. -/
+@[simp]
+theorem dilationSum_add_one (w : ℕ → R) (f : R⟦X⟧) :
+    dilationSum w (f + 1) = dilationSum w f := by
+  rw [← map_one C, dilationSum_add_C]
+
 /-- A ring homomorphism of the coefficients maps a dilation sum to the dilation sum of the images
 of the weights and of the series. -/
 @[simp]
@@ -173,6 +186,31 @@ theorem coeff_polyaExponent (f : R⟦X⟧) (n : ℕ) :
 @[simp]
 theorem constantCoeff_polyaExponent (f : R⟦X⟧) : constantCoeff (polyaExponent f) = 0 := by
   rw [polyaExponent_def, constantCoeff_dilationSum]
+
+/-- Pólya's exponent does not depend on the constant coefficient of the series. -/
+@[simp]
+theorem polyaExponent_add_C (f : R⟦X⟧) (c : R) : polyaExponent (f + C c) = polyaExponent f := by
+  rw [polyaExponent_def, polyaExponent_def, dilationSum_add_C]
+
+/-- Adding `1` to the series does not change its Pólya exponent. -/
+@[simp]
+theorem polyaExponent_add_one (f : R⟦X⟧) : polyaExponent (f + 1) = polyaExponent f := by
+  rw [polyaExponent_def, polyaExponent_def, dilationSum_add_one]
+
+/-- Pólya's exponent of `0` is `0`. -/
+@[simp]
+theorem polyaExponent_zero : polyaExponent (0 : R⟦X⟧) = 0 := by
+  rw [polyaExponent_def, dilationSum_zero]
+
+/-- Pólya's exponent of a constant series is `0`. -/
+@[simp]
+theorem polyaExponent_C (c : R) : polyaExponent (C c) = 0 := by
+  rw [polyaExponent_def, dilationSum_C]
+
+/-- Pólya's exponent of `1` is `0`. -/
+@[simp]
+theorem polyaExponent_one : polyaExponent (1 : R⟦X⟧) = 0 := by
+  rw [polyaExponent_def, dilationSum_one]
 
 /-- Pólya's exponent is additive in the series. -/
 theorem polyaExponent_add (f g : R⟦X⟧) :
