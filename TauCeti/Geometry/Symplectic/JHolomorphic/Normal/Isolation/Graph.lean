@@ -5,19 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantGraph.Section
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.Rigidity
 
 /-!
-# Small invariant normal graphs over a curve with nonzero incidence sign
+# Small invariant normal graphs over a pseudoholomorphic curve
 
 Let `f : S → X` be an embedding of a compact Riemann surface in an almost complex manifold `(X, J)`
 which is pseudoholomorphic, with complex normal bundle `N`, and let `Θ` be a smooth map from the
-total space of `N` to `X` which parametrizes a neighbourhood of `f`. We show that if the incidence
-sign of `f` at finitely many points `x i` of `S` is nonzero, then the only section `s` of `N` with
-small first derivatives which vanishes at the points and whose graph `y ↦ Θ (s y)` has `J`-invariant
-tangent planes is `s = 0`
+total space of `N` to `X` which parametrizes a neighbourhood of `f`. Let `x i` be finitely many
+points of `S` such that no nonzero solution of the normal Cauchy–Riemann equation vanishes at all of
+them, for instance points at which the incidence sign of `f` is nonzero. We show that `s = 0` is the
+only section `s` of `N` with small coordinates and first derivatives, in the charts of a suitable
+atlas, which vanishes at the points and whose graph `y ↦ Θ (s y)` has `J`-invariant tangent planes
 (`TauCeti.SmoothEmbedding.exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv`).
 
 The projection `R` of `f^*TX` to `N` vanishes on the tangent planes of `f` and turns the linearized
@@ -68,72 +70,8 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 local notation "hNs" => (f.contMDiffVectorBundle_normalComplexStructure hn J G
   (m := ∞) (by simp) hdim hJ)
 
-/-- The projection of the pullback of the tangent bundle of `X` to the complex normal bundle. -/
-private def toNormalFiber (y : S) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y →L[ℝ] (JN).Fiber y :=
-  letI := f.normalSpaceFiberBundle hn hdim
-  letI := f.normalSpaceVectorBundle hn hdim
-  (((JN).fiberEquiv y).symm : f.isImmersion.NormalSpace y hn →L[ℝ] (JN).Fiber y).comp
-    (f.isImmersion.normalClassL y hn)
-
-omit [I'.Boundaryless] in
-private theorem fiberEquiv_toNormalFiber (y : S)
-    (e : ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    (JN).fiberEquiv y (f.toNormalFiber J hn hdim hJ y e) = f.isImmersion.normalClass y hn e := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  exact (((JN).fiberEquiv y).apply_symm_apply _).trans
-    (Manifold.IsImmersion.normalClassL_apply _ _ _ _)
-
-omit [I'.Boundaryless] in
-private theorem contMDiff_toNormalFiber :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V →L[ℝ] G)) ∞ fun y ↦
-      TotalSpace.mk' (V →L[ℝ] G) (E := fun y ↦
-        ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y →L[ℝ] (JN).Fiber y) y
-        (f.toNormalFiber J hn hdim hJ y) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  have hm : (∞ : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω) := by simp
-  have : IsManifold 𝓘(ℝ, ℂ) ((∞ : ℕ∞ω) + 1) S := .of_le hm
-  have : IsManifold I' ((∞ : ℕ∞ω) + 1) X := .of_le hm
-  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
-  have hJN := f.contMDiff_normalComplexStructure hn J hm hdim hJ
-  have hQ := f.contMDiff_normalClassL hn hm hdim
-  have hI := (JN).contMDiff_hom_fiberEquiv_symm G hJN
-  exact fun y ↦ (hI y).clm_bundle_comp
-    (V₁ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) (hQ y)
-
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
-
-/-- The normal operator on the projection of an ambient section. -/
-private theorem normalCauchyRiemannOperator_toNormalFiber
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
-    {ξ : Π y, ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y} {y : S}
-    (hξ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))
-      (fun y ↦ TotalSpace.mk' V (E := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y (ξ y))
-        y) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ
-        (fun y ↦ f.toNormalFiber J hn hdim hJ y (ξ y)) y =
-      (f.toNormalFiber J hn hdim hJ y).comp
-        (normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J ξ y) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  refine ContinuousLinearMap.ext fun v ↦ ((JN).fiberEquiv y).injective ?_
-  refine (normalClass_normalizedManifoldCauchyRiemannLinearization f J hn hdim hJ
-    (Eventually.of_forall hf.isPseudoholomorphicAt) hξ
-    (Eventually.of_forall fun z ↦ f.fiberEquiv_toNormalFiber J hn hdim hJ z _) v).symm.trans ?_
-  exact (f.fiberEquiv_toNormalFiber J hn hdim hJ y _).symm
 
 omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in
@@ -223,20 +161,27 @@ private theorem eventually_norm_coord_normalCauchyRiemannOperator_le
   filter_upwards [h3] with w hw s hs hs0 hs1 hinv
   have hξ := contMDiff_verticalDeriv (f := f.toContMDiffMap) hΘ h0 hs
   dsimp only
-  rw [A.coord_tangentHom, f.normalCauchyRiemannOperator_toNormalFiber J hn hdim hJ hf
-    ((hξ _).mdifferentiableAt (by simp))]
+  rw [A.coord_tangentHom, f.normalCauchyRiemannOperator_toNormalFiber J hn hdim hJ
+    (Eventually.of_forall hf.isPseudoholomorphicAt) ((hξ _).mdifferentiableAt (by simp))]
   exact hw s hs hs0 hs1 (hinv _)
 
 /-- **Small invariant normal graphs through the points are trivial.** Let `f` be an embedded closed
-pseudoholomorphic curve whose incidence sign at the points `x i` is nonzero, and let `Θ` be a
-smooth map from the total space of its complex normal bundle to `X` which is `f` on the zero
-section and whose vertical derivative there is injective modulo the tangent planes of `f`, such as
-the parametrization of a tubular neighbourhood. If a smooth section `s` of the normal bundle has
-small coordinates and first derivatives in the charts of a suitable atlas, its graph `y ↦ Θ (s y)`
-has `J`-invariant tangent planes, and `s` vanishes at the points `x i`, then `s = 0`. -/
+pseudoholomorphic curve, and let `x i` be finitely many points such that no nonzero smooth solution
+of the normal Cauchy–Riemann equation `D_N ν = 0` vanishes at all of them. Let `Θ` be a smooth map
+from the total space of its complex normal bundle to `X` which is `f` on the zero section and whose
+vertical derivative there is injective modulo the tangent planes of `f`, such as the parametrization
+of a tubular neighbourhood. If a smooth section `s` of the normal bundle has small coordinates and
+first derivatives in the charts of a suitable atlas, its graph `y ↦ Θ (s y)` has `J`-invariant
+tangent planes, and `s` vanishes at the points `x i`, then `s = 0`. -/
 theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSpace S]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
-    (h : f.normalIncidenceSign P G J hn hdim hJ hf x ≠ 0)
+    (hreg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      ∀ ν : Π y, (JN).Fiber y,
+        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) ∞ (fun y ↦ TotalSpace.mk' G y (ν y)) →
+        f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ ν = 0 →
+        (∀ i, ν (x i) = 0) → ν = 0)
     {Θ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace G (JN).Fiber → X}
@@ -278,11 +223,10 @@ theorem exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv [T2Space S] [CompactSp
     isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
       (by simp) hdim hf
   have hDs := f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator (G := G) J hn hdim hJ hf
-  rw [f.normalIncidenceSign_eq J hn hdim hJ hf x A (p := 4) (by norm_num) (by norm_num) hc] at h
-  have hbij := not_not.1 ((IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff A hD hDs
-    (by norm_num) (by norm_num) hc).not.1 h)
+  have hinc := (IsRealCauchyRiemannOperator.sobolevLIncidence_injective_iff_forall_contMDiff A hD
+    hDs (by norm_num) hc x).2 hreg
   obtain ⟨ε, hε, hrig⟩ := IsRealCauchyRiemannOperator.exists_pos_forall_eq_zero_of_norm_coord_le
-    A hD hDs (by norm_num) (by norm_num) hc hbij.injective
+    A hD hDs (by norm_num) (by norm_num) hc hinc
   obtain ⟨r, hr, hQr⟩ := Metric.eventually_nhds_iff.1
     (f.eventually_norm_coord_normalCauchyRiemannOperator_le J hn hdim hJ hf hΘ h0 hinj A hA hε)
   refine ⟨A, r, hr, fun s hs hsr hinv hsx ↦ ?_⟩

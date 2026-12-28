@@ -30,6 +30,8 @@ notions agree.
   `DifferentiableWithinAt` eventually in `𝓝[insert x s] x`.
 * `ContDiffAt.eventually_differentiableAt`: `C^n` at `x` (`1 ≤ n`) implies `DifferentiableAt`
   eventually in `𝓝 x`.
+* `ContDiffAt.eventually_norm_fderiv_sub_lt`: the derivative of a map that is `C¹` at `x` is close
+  to its value at `x` in a neighbourhood of `x`.
 * `ContDiffAt.differentiableAt_deriv_two`: the derivative of a function of one variable that is
   `C²` at `x` is differentiable at `x`.
 * `ContDiffAt.continuousAt_deriv`: the derivative of a function of one variable that is `C^n` at
@@ -68,6 +70,12 @@ theorem ContDiffWithinAt.eventually_differentiableWithinAt
 theorem ContDiffAt.eventually_differentiableAt (hf : ContDiffAt 𝕜 n f x) (hn : 1 ≤ n) :
     ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
   ((hf.of_le hn).eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt_one
+
+/-- The derivative of a `C¹` function is close to its value at a point. -/
+theorem ContDiffAt.eventually_norm_fderiv_sub_lt (hf : ContDiffAt 𝕜 1 f x)
+    {η : ℝ} (hη : 0 < η) : ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 f y - fderiv 𝕜 f x‖ < η :=
+  (tendsto_iff_norm_sub_tendsto_zero.1
+    (hf.fderiv_right (m := 0) (by norm_num)).continuousAt).eventually (gt_mem_nhds hη)
 
 /-- The derivative of a function of one variable that is `C²` at `x` is differentiable at `x`. -/
 theorem ContDiffAt.differentiableAt_deriv_two {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :

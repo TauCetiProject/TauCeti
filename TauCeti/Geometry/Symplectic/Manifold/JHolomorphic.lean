@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Diffeomorph
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -47,8 +47,8 @@ model vector space, so the naming records a difference of setting, not of mathem
   pseudoholomorphic map intertwines the two structures, and their within-set analogues.
 * `TauCeti.IsPseudoholomorphicAt.mapsTo_range_mfderiv`: the tangent planes of a pseudoholomorphic
   map are invariant under the target structure.
-* `TauCeti.SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_diffeomorph_iff`: this invariance
-  does not depend on the parametrization of the map.
+* `TauCeti.SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_iff`: this invariance does not
+  change under a local diffeomorphism of the source.
 * `TauCeti.IsPseudoholomorphicAt.comp`: pseudoholomorphic maps compose;
   `TauCeti.IsPseudoholomorphic.contMDiffMap_comp` is the global statement for bundled maps.
 * `TauCeti.IsPseudoholomorphicOn.comp_add_mul`: a map pseudoholomorphic on a round disc of `ℂ`, read
@@ -272,17 +272,17 @@ theorem IsPseudoholomorphicAt.mapsTo_range_mfderiv (hu : IsPseudoholomorphicAt j
   exact ⟨j x w, hu.mfderiv_apply_commute w⟩
 
 omit [IsManifold I'' ∞ M''] [IsManifold I ∞ M] in
-/-- Reparametrizing a map by a diffeomorphism of the source does not change the invariance of its
-tangent planes under an almost complex structure of the target. -/
-theorem SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_diffeomorph_iff
-    (J : SmoothAlmostComplexStructure I' M') {n : ℕ∞ω} (hn : n ≠ 0) {w : M'' → M'}
-    (φ : M ≃ₘ^n⟮I, I''⟯ M'') (y : M) :
+/-- Reparametrizing a map by a local diffeomorphism of the source does not change the invariance of
+its tangent planes under an almost complex structure of the target. -/
+theorem SmoothAlmostComplexStructure.mapsTo_range_mfderiv_comp_iff
+    (J : SmoothAlmostComplexStructure I' M') {n : ℕ∞ω} (hn : n ≠ 0) {w : M'' → M'} {φ : M → M''}
+    {y : M} (hφ : IsLocalDiffeomorphAt I I'' n φ y) :
     Set.MapsTo (J ((w ∘ φ) y)) (Set.range (mfderiv I I' (w ∘ φ) y))
         (Set.range (mfderiv I I' (w ∘ φ) y)) ↔
       Set.MapsTo (J (w (φ y))) (Set.range (mfderiv I'' I' w (φ y)))
         (Set.range (mfderiv I'' I' w (φ y))) := by
   have h : Set.range (mfderiv I I' (w ∘ φ) y) = Set.range (mfderiv I'' I' w (φ y)) :=
-    congrArg SetLike.coe ((φ.isLocalDiffeomorph y).range_mfderiv_comp (I' := I') (g := w) hn)
+    congrArg SetLike.coe (hφ.range_mfderiv_comp (I' := I') (g := w) hn)
   rw [h, Function.comp_apply]
 
 /-- The manifold derivative of a map pseudoholomorphic at a point is complex-linear. -/

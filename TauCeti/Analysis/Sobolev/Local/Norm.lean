@@ -34,12 +34,15 @@ derivative from a finite successor-order norm, the almost-everywhere vanishing o
 zero norm for `p ≠ 0`, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality for `1 ≤ p` (also over finite sums and for pairs,
 with complete codomains) and the operator-norm bound under a continuous linear map of the codomain
-into a complete space. An upper bound of the form `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with
-`‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be checked through each weak derivative of `f`
-separately. A chain bound `TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak
-derivatives of `f` and `g`, with a finite nonzero constant `C`, gives the norm bound
-`‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}` when `f` has the iterated weak derivatives, for instance
-when `MemWkpLoc q S m f` (`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
+into a complete space. A pointwise bound `‖v‖ ≤ ε (‖f‖ + ‖df‖)` by the one-jet of a `C¹` function
+`f` on an open set gives `‖v‖_{Lᵖ} ≤ ε ‖f‖_{W^{1,p}}` for `1 ≤ p`
+(`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le`). An upper bound of the form
+`a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
+checked through each weak derivative of `f` separately. A chain bound
+`TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`, with
+a finite nonzero constant `C`, gives the norm bound `‖f‖_{W^{m,p}(S)} ≤ C ‖g‖_{W^{m,p}(T)}` when `f`
+has the iterated weak derivatives, for instance when
+`MemWkpLoc q S m f` (`TauCeti.WeakDerivChainLe.eLpNormWkp_le`).
 
 ## References
 

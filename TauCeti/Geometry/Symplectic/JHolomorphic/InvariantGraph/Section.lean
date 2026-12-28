@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
 public import TauCeti.Geometry.Manifold.VectorBundle.VerticalDeriv
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
@@ -108,18 +109,12 @@ private theorem totalChartReading_apply {b : S} {p : TotalSpace F N}
   rw [totalChartReading, ← h,
     (extChartAt _ _).left_inv (mem_source_extChartAt_zeroSection hp hp')]
 
-omit [ChartedSpace ℂ S] in
-private theorem trivializationAt_zeroSection_snd {b y : S}
-    (hy : y ∈ (trivializationAt F N b).baseSet) :
-    (trivializationAt F N b (zeroSection F N y)).2 = 0 :=
-  congrArg Prod.snd ((trivializationAt F N b).zeroSection ℝ hy)
-
 private theorem totalChartReading_zero {b y : S} (h0 : ∀ y, Θ (zeroSection F N y) = f y)
     (hy : y ∈ patch I F N f b) :
     totalChartReading I f Θ b (chartAt ℂ b y, 0) = extChartAt I (f b) (f y) := by
   have h := totalChartReading_apply (I := I) (f := f) (Θ := Θ) (p := zeroSection F N y)
     hy.1 hy.2.1
-  rwa [trivializationAt_zeroSection_snd hy.2.1, h0] at h
+  rwa [(trivializationAt F N b).zeroSection ℝ hy.2.1, h0] at h
 
 omit [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] [NormedSpace ℝ F] [∀ y, AddCommGroup (N y)] in
 private theorem isOpen_patch (b : S) : IsOpen (patch I F N f b) :=
@@ -331,30 +326,15 @@ private theorem mapsTo_range_fderiv_reading
     rw [preferredChartReading_apply]
     exact h1
   have hzt : z ∈ (extChartAt 𝓘(ℝ, ℂ) b).target := by simpa [extChartAt] using hz.1
-  have hφ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) b).symm z :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) b).contMDiffAt
-      ((isOpen_extChartAt_target b).mem_nhds hzt)).mdifferentiableAt (by simp)
-  have hgd := hg.mdifferentiable (by simp) ((extChartAt 𝓘(ℝ, ℂ) b).symm z)
+  have hφ : IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (extChartAt 𝓘(ℝ, ℂ) b).symm z :=
+    isLocalDiffeomorphAt_extChartAt_symm (by rwa [(isOpen_extChartAt_target b).interior_eq])
   have hu : ContinuousAt (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) z :=
-    hg.continuous.continuousAt.comp hφ.continuousAt
-  have hrange : range (mfderiv 𝓘(ℝ, ℂ) I (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) z) =
-      range (mfderiv 𝓘(ℝ, ℂ) I g ((extChartAt 𝓘(ℝ, ℂ) b).symm z)) := by
-    have hsurj : Function.Surjective
-        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) b).symm z) := by
-      have h := isInvertible_mfderivWithin_extChartAt_symm (I := 𝓘(ℝ, ℂ)) hzt
-      rw [ModelWithCorners.Boundaryless.range_eq_univ, mfderivWithin_univ] at h
-      exact h.bijective.surjective
-    rw [mfderiv_comp z hgd hφ]
-    exact hsurj.range_comp _
+    hg.continuous.continuousAt.comp hφ.contMDiffAt.continuousAt
   have hvalue := hread.self_of_nhds
   simp only at hvalue
   rw [hvalue, hread.fderiv_eq]
   rintro _ ⟨a, rfl⟩
-  obtain ⟨c, hc⟩ : J (g ((extChartAt 𝓘(ℝ, ℂ) b).symm z))
-      (mfderiv 𝓘(ℝ, ℂ) I (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) z a) ∈
-        range (mfderiv 𝓘(ℝ, ℂ) I (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) z) := by
-    rw [hrange]
-    exact hinv (hrange ▸ mem_range_self a)
+  obtain ⟨c, hc⟩ := (J.mapsTo_range_mfderiv_comp_iff (by simp) hφ).2 hinv (mem_range_self a)
   exact ⟨c, J.fderiv_extChartAt_comp_apply_eq_inChart _ hu hsz hc⟩
 
 omit [ContMDiffVectorBundle ∞ F N 𝓘(ℝ, ℂ)] in
@@ -403,7 +383,7 @@ private theorem homReading_comp_fderiv (h0 : ∀ y, Θ (zeroSection F N y) = f y
   rw [hv]
   refine (homReading_apply hy _).trans ?_
   rw [hRf]
-  exact trivializationAt_zeroSection_snd hy.2.1
+  exact congrArg Prod.snd ((trivializationAt F N b).zeroSection ℝ hy.2.1)
 
 omit [ContMDiffVectorBundle ∞ F N 𝓘(ℝ, ℂ)] in
 /-- The chart reading of `f` satisfies the Cauchy–Riemann equation for the chart reading of `J`. -/
@@ -440,17 +420,6 @@ private theorem injective_fderiv_reading
   refine Eq.trans ?_ (map_zero _).symm
   rw [← Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hb (mfderiv 𝓘(ℝ, ℂ) I f y v),
     ← hv, ha, map_zero]
-
-omit [IsManifold I ∞ X] in
-/-- The chart reading of a smooth section is smooth on the image of the patch. -/
-private theorem contDiffAt_preferredChartReading {s : Π y, N y}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y))
-    {b : S} {z : ℂ} (hz : z ∈ (chartAt ℂ b).target ∧ (chartAt ℂ b).symm z ∈ patch I F N f b) :
-    ContDiffAt ℝ ∞ (preferredChartReading ℂ F s b) z :=
-  (contDiffOn_trivialization_comp_chart_symm_of_contMDiff hs
-    (IsManifold.chart_mem_maximalAtlas b) (trivializationAt F N b)).contDiffAt
-    (((chartAt ℂ b).isOpen_inter_preimage_symm (trivializationAt F N b).open_baseSet).mem_nhds
-      ⟨hz.1, hz.2.2.1⟩)
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ X] [ContMDiffVectorBundle ∞ F N 𝓘(ℝ, ℂ)]
   [∀ y, Module ℝ (N y)] [VectorBundle ℝ F N] in
@@ -552,7 +521,7 @@ private theorem eventually_norm_homReading_comp_le [I.Boundaryless] {b y₀ : S}
   -- The graph of the reading passes through the chart of `X`.
   have hsz := hqs.2
   rw [← hs0, extChartAt_symm_reading s hqp] at hsz
-  have h := hq _ ((contDiffAt_preferredChartReading hs hqp).of_le (by simp)) hs0 hs1
+  have h := hq _ ((contDiffAt_preferredChartReading hqp.1 hqp.2.2.1 (hs _)).of_le (by simp)) hs0 hs1
     (mapsTo_range_fderiv_reading hΘ hqp hs hsz hinv)
   refine le_of_eq_of_le (congrArg norm ?_) h
   ext a
@@ -580,7 +549,7 @@ private theorem injective_homReading_comp_fderiv {b y : S} (hy : y ∈ patch I F
       (R y (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y v)), h1, map_zero]
   have h3 : v = 0 := hRinj (by simp only [h2, map_zero])
   rw [← huv, h3]
-  exact trivializationAt_zeroSection_snd hy.2.1
+  exact congrArg Prod.snd ((trivializationAt F N b).zeroSection ℝ hy.2.1)
 
 variable [∀ y, IsTopologicalAddGroup (N y)]
   [∀ y, ContinuousSMul ℝ (N y)]
@@ -666,7 +635,8 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
   have hlin := inCoordinates_comp_linearization (R := R) hf hΘ h0 hqp.2 hs
   rw [(chartAt ℂ b).right_inv hqp.1] at hlin
   have h1 := hq s hs hs0 hs1 hinv
-  have h2 := hqA _ ((contDiffAt_preferredChartReading hs hqp).differentiableAt (by simp))
+  have h2 := hqA _ ((contDiffAt_preferredChartReading hqp.1 hqp.2.2.1 (hs _)).differentiableAt
+    (by simp))
   rw [hev.fderiv_eq, hev.self_of_nhds]
   refine (le_of_eq (congrArg norm hlin)).trans (h1.trans ?_)
   calc ε / C * _ ≤ ε / C * (C * _) := mul_le_mul_of_nonneg_left h2 (by positivity)

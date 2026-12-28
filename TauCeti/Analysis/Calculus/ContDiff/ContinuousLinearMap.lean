@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Compact
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Smoothness of operator families: coproducts, products and moving operators
@@ -38,7 +40,7 @@ linear map persists, with any larger constant, for the nearby linear maps
 public section
 
 open Filter
-open scoped ContDiff NNReal Topology
+open scoped ContDiff Topology
 
 variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -120,28 +122,6 @@ theorem HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id {K : X → F →
   simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add] at h0
   rw [eq_neg_iff_add_eq_zero, add_comm, h0]
-
-/-- **A bound below for a linear map persists nearby.** If `T₀` is antilipschitz with constant `K`,
-then the continuous linear maps close to `T₀` are antilipschitz with any larger constant. -/
-theorem AntilipschitzWith.eventually_nhds_continuousLinearMap {T₀ : E →L[𝕜] F} {K K' : ℝ≥0}
-    (h : AntilipschitzWith K T₀) (hK : K < K') :
-    ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, AntilipschitzWith K' T := by
-  obtain ⟨M, hKM, hMK⟩ := exists_between hK
-  have hM : 0 < M := pos_of_gt hKM
-  have hinv : K'⁻¹ < M⁻¹ := (inv_lt_inv₀ (hM.trans hMK) hM).2 hMK
-  have hM₀ : AntilipschitzWith M T₀ := fun x y ↦ (h x y).trans (by gcongr)
-  filter_upwards [eventually_nnNorm_sub_lt T₀ (tsub_pos_of_lt hinv)] with T hT
-  have hT' : ‖T - T₀‖₊ < M⁻¹ := hT.trans_le tsub_le_self
-  have hle : (M⁻¹ - ‖T - T₀‖₊)⁻¹ ≤ K' :=
-    inv_le_of_inv_le₀ (hM.trans hMK) (le_tsub_of_add_le_left (lt_tsub_iff_right.1 hT).le)
-  have hT₁ := hM₀.add_sub_lipschitzWith (T - T₀).lipschitzWith hT'
-  exact fun x y ↦ (hT₁ x y).trans (mul_le_mul_left (ENNReal.coe_le_coe.2 hle) _)
-
-/-- The derivative of a `C¹` function is close to its value at a point. -/
-theorem ContDiffAt.eventually_norm_fderiv_sub_lt {f : X → F} {x : X} (hf : ContDiffAt 𝕜 1 f x)
-    {η : ℝ} (hη : 0 < η) : ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 f y - fderiv 𝕜 f x‖ < η :=
-  (tendsto_iff_norm_sub_tendsto_zero.1
-    (hf.fderiv_right (m := 0) (by norm_num)).continuousAt).eventually (gt_mem_nhds hη)
 
 /-- **A `C¹` family of injective linear maps controls one-jets.** If `A x` is injective and `A` is
 `C¹` at `x`, then near `x` the one-jet of a function `σ` is bounded by a constant times the one-jet

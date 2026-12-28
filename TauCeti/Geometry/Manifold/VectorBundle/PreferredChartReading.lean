@@ -28,6 +28,8 @@ a point `c` takes `φ = chartAt E c` and `e = trivializationAt F V c`.
   source, the reading is `s z` read in the preferred trivialization.
 * `TauCeti.contMDiffAt_section_iff_contDiffAt_preferredChartReading`: over a normed model space,
   local regularity of a section is equivalent to regularity of its chart reading.
+* `TauCeti.contDiffAt_preferredChartReading`: the chart reading of a section of a `C^n` vector
+  bundle is `C^n` at the chart coordinates of the points at which the section is.
 * `TauCeti.preferredChartReading_chartAt_self`: for a vector bundle, the reading of a section
   vanishing at `c` vanishes at the chart coordinate of `c`.
 -/
@@ -145,6 +147,19 @@ theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading {n : ℕ∞ω} 
     ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ↔
       ContDiffAt 𝕜 n (preferredChartReading E F s x) (chartAt E x x) :=
   (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
+
+/-- The preferred chart reading at `c` of a section `C^n` at `x` is `C^n` at the chart coordinate
+`y` of `x`, for every point `x` over which the chart and the trivialization at `c` are defined. -/
+theorem contDiffAt_preferredChartReading [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
+    [VectorBundle 𝕜 F V] {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] [ContMDiffVectorBundle n F V 𝓘(𝕜, E)]
+    {s : ∀ x, V x} {c : M} {y : E} (hy : y ∈ (chartAt E c).target)
+    (hyc : (chartAt E c).symm y ∈ (trivializationAt F V c).baseSet)
+    (hs : ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s x))
+      ((chartAt E c).symm y)) :
+    ContDiffAt 𝕜 n (preferredChartReading E F s c) y := by
+  rw [preferredChartReading_eq_comp]
+  exact ((((trivializationAt F V c).contMDiffAt_section_iff hyc).1 hs).comp y
+    (contMDiffOn_chart_symm.contMDiffAt ((chartAt E c).open_target.mem_nhds hy))).contDiffAt
 
 end Smoothness
 

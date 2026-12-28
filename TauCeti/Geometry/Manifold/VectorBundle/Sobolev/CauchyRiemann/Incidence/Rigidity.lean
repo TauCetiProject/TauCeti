@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 
 /-!
 # Rigidity of real Cauchy–Riemann operators with injective incidence operator
@@ -95,21 +96,6 @@ private theorem exists_norm_le_norm_sobolevL_of_injective (hp : 1 < p) (hp_top :
     simp [T, Prod.norm_def, hLw]
   simpa [hTw] using hK.le_mul_dist w 0
 
-include hD hDs in
-/-- The reading of `D s` in a chart is continuous, for a `C¹` section `s`. -/
-private theorem continuousOn_coord_tangentHom {s : Π y, V y}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 (fun y ↦ TotalSpace.mk' F y (s y)))
-    (i : Fin A.n) : ContinuousOn (A.tangentHom.coord i (D s)) (A.image i) := by
-  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  have hu := A.contDiffOn_coord_image hs i
-  refine ContinuousOn.congr
-    ((ContinuousLinearMap.complexAntilinearPartL.continuous.comp_continuousOn
-      (hu.continuousOn_fderiv_of_isOpen (A.image i).isOpen le_rfl)).add
-    ((A.contDiffOn_chartZeroOrder_image hD hDs i).continuousOn.clm_apply hu.continuousOn))
-    fun z hz ↦ ?_
-  exact A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    ((hs _).mdifferentiableAt one_ne_zero)
-
 /-- If, in every chart, `D s` is bounded pointwise by `ε` times the one-jet of the `C¹` section `s`,
 then the `Lᵖ` norm of `D s` is at most a constant times `ε` times the `W^{1,p}` norm of `s`, with a
 constant which depends only on the atlas and on `p`. -/
@@ -132,7 +118,8 @@ private theorem exists_norm_sobolevL_ofContMDiffSection_le :
   have hKc : 0 ≤ ε * (c₀ * c₁) * ‖w‖ := by positivity
   refine (pi_norm_le_iff_of_nonneg hKc).2 fun (i : Fin A.n) ↦ ?_
   have hu := A.contDiffOn_coord_image hs i
-  have hv := continuousOn_coord_tangentHom A hD hDs hs i
+  have hv := (A.contDiffOn_coord_tangentHom hD hDs (k := 0) zero_le i
+    (by simpa using hs)).continuousOn
   have h₀ := hc₀ (w := (hD.sobolevL A hDs volume p w :
     SobolevSection A.tangentHom volume p 0))
     (by rwa [Nat.cast_zero, contDiffOn_zero, FiniteBundleAtlas.sectionChartData_image_tangentHom])

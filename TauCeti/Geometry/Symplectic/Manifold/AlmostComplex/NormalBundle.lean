@@ -206,10 +206,8 @@ variable [IsManifold I ∞ M] {f : SmoothEmbedding I I' n M N} (hn : n ≠ 0)
 
 /-- The tangent space at `x` of a pseudoholomorphic embedding is `J`-invariant. -/
 theorem mapsTo_tangentRange_of_isPseudoholomorphicAt (hf : IsPseudoholomorphicAt j J f x) :
-    MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn) := by
-  -- By the Cauchy–Riemann equation `df ∘ j = J ∘ df`, `J (df w)` is the tangent vector `df (j w)`.
-  rintro _ ⟨w, rfl⟩
-  exact ⟨j x w, hf.mfderiv_apply_commute w⟩
+    MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn) :=
+  hf.mapsTo_range_mfderiv
 
 end Pseudoholomorphic
 

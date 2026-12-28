@@ -174,6 +174,8 @@ theory of operators extended by finitely many constraints
   `ind D_p^x = ind D_p - 2 n · #ι`.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_surjective_iff`: regularity of the
   constrained problem through the evaluation of smooth kernel elements.
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_injective_iff_forall_contMDiff`: the
+  incidence operator is injective when no nonzero smooth solution vanishes at the points.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
@@ -367,6 +369,25 @@ theorem eq_zero_of_sobolevLIncidence_injective
   have h0 : σ = 0 :=
     SobolevSection.ofContMDiffSection_injective A volume p 1 (hσ.trans (map_zero _).symm)
   exact congrArg (⇑) h0
+
+/-- **Injectivity through smooth solutions.** For `1 < p ≤ ∞`, the incidence operator is injective
+exactly when every smooth section `s` with `D s = 0` vanishing at all the points is zero. The
+condition involves neither the exponent nor the bundle atlas. -/
+theorem sobolevLIncidence_injective_iff_forall_contMDiff (hp : 1 < p)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} (x : ι → M) :
+    Injective (sobolevLIncidence A hD hDs hc x) ↔
+      ∀ s : Π y, V y,
+        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) →
+        D s = 0 → (∀ i, s (x i) = 0) → s = 0 := by
+  refine ⟨fun h s hs hs0 hx ↦ eq_zero_of_sobolevLIncidence_injective A hD hDs hc h
+    (hs.of_le (by simp)) hs0 hx, fun h ↦ (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_⟩
+  obtain ⟨hw0, hwx⟩ := (mem_ker_sobolevLIncidence_iff A hD hDs hc x).1 hw
+  obtain ⟨s, hs, rfl, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hw0
+  obtain rfl : s = 0 := h s hs (funext hDs0) fun i ↦ by
+    have hi := hwx i
+    rw [SobolevSection.toSection_ofContMDiffSection] at hi
+    exact hi
+  exact map_zero (SobolevSection.ofContMDiffSection A volume p 1)
 
 /-- **The incidence operator is Fredholm.** For `1 < p < ∞` and finitely many points, the
 incidence operator differs from `D_p` by the finite-rank evaluation, so it is Fredholm. -/

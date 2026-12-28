@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Isolation.Graph
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Isolation.Graph
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.WeakWhitney
 
 /-!
-# Pseudoholomorphic curves with nonzero incidence sign are isolated
+# Isolation of pseudoholomorphic curves through points
 
 Let `f : S → X` be an embedding of a compact Riemann surface in an almost complex manifold `(X, J)`
-which is pseudoholomorphic, and let `x i` be finitely many points of `S` at which the incidence
-sign of `f` is nonzero: evaluation at the points `x i` is an isomorphism from the kernel of the
-normal Cauchy–Riemann operator of `f`, which is surjective. We show that `f` is isolated: a map
-`w : S → X` close to `f` in the weak Whitney topology, with `J`-invariant tangent planes, whose
-image contains the points `f (x i)`, is a reparametrization of `f`
-(`TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero`).
+which is pseudoholomorphic, and let `x i` be finitely many points of `S` such that no nonzero
+solution of the normal Cauchy–Riemann equation of `f` vanishes at all of them. We show that `f` is
+isolated: a map `w : S → X` close to `f` in the weak Whitney topology, with `J`-invariant tangent
+planes, whose image contains the points `f (x i)`, is a reparametrization of `f`
+(`TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_mapsTo_range_mfderiv`). The hypothesis
+holds if the incidence sign of `f` at the points is nonzero
+(`TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero`). It also
+allows more points than the index of the normal operator, when the incidence operator is injective
+but not surjective.
 
 A tubular neighbourhood of `f` is parametrized by the total space of the complex normal bundle. A
 map `w` near `f` is, up to a diffeomorphism of `S`, the graph of a section `s` of that bundle whose
@@ -32,6 +36,8 @@ some almost complex structure on `S`, and no closeness of the complex structures
 
 ## Main results
 
+* `TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_mapsTo_range_mfderiv`: a curve is
+  isolated among the curves through points at which no nonzero normal solution vanishes.
 * `TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero`: a curve
   with nonzero incidence sign is isolated among the curves through its points.
 
@@ -113,16 +119,23 @@ private theorem exists_diffeomorph_complexNormalBundle :
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
-/-- **A curve with nonzero incidence sign is isolated.** Let `f` be an embedding of a compact
-Riemann surface `S` in an almost complex manifold `(X, J)` which is pseudoholomorphic and whose
-incidence sign at finitely many points `x i` of `S` is nonzero. Every smooth map `w : S → X` close
-enough to `f` in the weak Whitney topology, whose tangent planes are invariant under `J` and whose
-image contains the points `f (x i)`, is a reparametrization of `f`. In particular it has the same
-image. The tangent planes of a map are invariant when it is pseudoholomorphic for some almost
-complex structure on `S`. -/
-theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S] [CompactSpace S]
+/-- **Curves rigid relative to points are isolated.** Let `f` be an embedding of a compact Riemann
+surface `S` in an almost complex manifold `(X, J)` which is pseudoholomorphic, and let `x i` be
+finitely many points of `S` such that no nonzero smooth solution of the normal Cauchy–Riemann
+equation `D_N ν = 0` vanishes at all of them. Every smooth map `w : S → X` close enough to `f` in
+the weak Whitney topology, whose tangent planes are invariant under `J` and whose image contains the
+points `f (x i)`, is a reparametrization of `f`. In particular it has the same image. The tangent
+planes of a map are invariant when it is pseudoholomorphic for some almost complex structure
+on `S`. -/
+theorem eventually_exists_diffeomorph_of_mapsTo_range_mfderiv [T2Space S] [CompactSpace S]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
-    (h : f.normalIncidenceSign P G J hn hdim hJ hf x ≠ 0) :
+    (hreg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      ∀ ν : Π y, (JN).Fiber y,
+        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) ∞ (fun y ↦ TotalSpace.mk' G y (ν y)) →
+        f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ ν = 0 →
+        (∀ i, ν (x i) = 0) → ν = 0) :
     ∀ᶠ w : C^∞⟮𝓘(ℝ, ℂ), S; I', X⟯ in 𝓝 f.toContMDiffMap,
       (∀ y, MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y))) →
       (∀ i, f (x i) ∈ range w) → ∃ φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S, ∀ y, w y = f (φ y) := by
@@ -131,7 +144,8 @@ theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S]
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   have := f.contMDiffVectorBundle_normalComplexStructure hn J G (m := ∞) (by simp) hdim hJ
   obtain ⟨W, Φ, hΦ, hinj⟩ := f.exists_diffeomorph_complexNormalBundle (G := G) J hn hdim hJ
-  obtain ⟨A, r, hr, hrig⟩ := f.exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv J hn hdim hJ hf h
+  obtain ⟨A, r, hr, hrig⟩ := f.exists_pos_forall_eq_zero_of_mapsTo_range_mfderiv J hn hdim hJ hf
+    hreg
     ((contMDiff_subtypeVal).comp Φ.contMDiff) hΦ hinj
   -- Near `f`, a map is a reparametrized graph of a small section `s` of the normal bundle.
   filter_upwards [A.eventually_exists_diffeomorph_eq_section (by simp) Φ
@@ -144,7 +158,8 @@ theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S]
           MapsTo (J (F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) from
         this _ hgraph
       rintro _ rfl
-      exact fun y ↦ (J.mapsTo_range_mfderiv_comp_diffeomorph_iff (by simp) φ.symm y).2 (hinv _)
+      exact fun y ↦ (J.mapsTo_range_mfderiv_comp_iff (by simp)
+        (φ.symm.isLocalDiffeomorph y)).2 (hinv _)
     · -- The point `f (x i)` is on the graph of `s`, over `x i`.
       obtain ⟨y, hy⟩ := hx i
       have h1 := Φ.injective (Subtype.ext ((hw y).symm.trans (hy.trans (hΦ (x i)).symm)))
@@ -154,5 +169,19 @@ theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S]
   refine ⟨φ, fun y ↦ ?_⟩
   rw [hw, hs0]
   exact hΦ (φ y)
+
+/-- **A curve with nonzero incidence sign is isolated.** If the incidence sign of `f` at finitely
+many points `x i` is nonzero, every smooth map `w : S → X` close enough to `f` in the weak Whitney
+topology, whose tangent planes are invariant under `J` and whose image contains the points
+`f (x i)`, is a reparametrization of `f`. -/
+theorem eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero [T2Space S] [CompactSpace S]
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
+    (h : f.normalIncidenceSign P G J hn hdim hJ hf x ≠ 0) :
+    ∀ᶠ w : C^∞⟮𝓘(ℝ, ℂ), S; I', X⟯ in 𝓝 f.toContMDiffMap,
+      (∀ y, MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y))) →
+      (∀ i, f (x i) ∈ range w) → ∃ φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S, ∀ y, w y = f (φ y) :=
+  f.eventually_exists_diffeomorph_of_mapsTo_range_mfderiv J hn hdim hJ hf fun _ hν hν0 hx ↦
+    eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero f J hn hdim hJ hf
+      h (hν.of_le (by simp)) hν0 hx
 
 end TauCeti.SmoothEmbedding

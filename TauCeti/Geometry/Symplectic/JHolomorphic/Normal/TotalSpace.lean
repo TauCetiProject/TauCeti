@@ -219,7 +219,9 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
   -- and it vanishes exactly where `D s` does.
   have hz' : A.chart i x ∈ A.tangentHom.image i := by rwa [image_tangentHom]
   have hcoord : A.tangentHom.coord i (D s) (A.chart i x) = 0 ↔ D s x = 0 := by
-    rw [← A.tangentHom.coord_zero i hz', A.tangentHom.coord_eq_coord_iff hz', chart_tangentHom,
+    rw [← A.tangentHom.coord_zero i
+      (A.tangentHom.dom_subset_baseSet i (A.tangentHom.symm_mem_dom hz')),
+      A.tangentHom.coord_eq_coord_iff hz', chart_tangentHom,
       hsym, Pi.zero_apply]
   rw [← hcoord]
   refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, zero_apply]⟩

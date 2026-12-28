@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
+import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Graphs with invariant tangent planes over a pseudoholomorphic map
@@ -167,69 +167,22 @@ private theorem fderiv_graphDefect_apply (j : U →L[ℝ] U) {J : V → V →L[�
   rw [h, hu0]
   simp only [cauchyRiemannLinearization_apply, u, hdir.fderiv_eq, hdir.eq_of_nhds]
 
-/-- If the range of `D` lies in that of `T`, and `Q` vanishes on the range of a linear map `T'`
-close to `T`, then `Q ∘ D` is small in comparison with `D`. -/
-private theorem norm_comp_le_of_range_subset {T₀ T T' D : U →L[ℝ] V} {Q : V →L[ℝ] W} {K δ : ℝ}
-    (hK : 0 ≤ K) (hlow : ∀ k, ‖k‖ ≤ K * ‖T k‖) (hT : ‖T - T₀‖ ≤ δ) (hT' : ‖T' - T₀‖ ≤ δ)
-    (hD : range D ⊆ range T) (hQ : Q.comp T' = 0) :
-    ‖Q.comp D‖ ≤ ‖Q‖ * (2 * δ * (K * ‖D‖)) := by
-  have hδ : 0 ≤ δ := (norm_nonneg _).trans hT
-  have hTT : ‖T - T'‖ ≤ 2 * δ := by
-    have := norm_sub_le_norm_sub_add_norm_sub T T₀ T'
-    rw [norm_sub_rev T₀] at this
-    linarith
-  refine opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  obtain ⟨k, hk⟩ := hD ⟨w, rfl⟩
-  have hk1 : ‖k‖ ≤ K * (‖D‖ * ‖w‖) := by
-    refine (hlow k).trans ?_
-    rw [hk]
-    gcongr
-    exact le_opNorm _ _
-  have hQT : Q (D w) = Q ((T - T') k) := by
-    have : Q (T' k) = 0 := congrArg (fun L : U →L[ℝ] W ↦ L k) hQ
-    rw [sub_apply, map_sub, this, sub_zero, hk]
-  calc ‖Q.comp D w‖ = ‖Q ((T - T') k)‖ := by rw [comp_apply, hQT]
-    _ ≤ ‖Q‖ * (2 * δ * (K * (‖D‖ * ‖w‖))) := by
-      refine (le_opNorm _ _).trans ?_
-      gcongr
-      exact (le_opNorm _ _).trans (by gcongr)
-    _ = _ := by ring
-
 omit [NormedSpace ℝ G] in
-/-- Let `T` and `Q` be continuous families of linear maps such that `T (z₀, 0)` is injective. Near
-`(z₀, 0)`, if `Q z` vanishes on the range of `T (z, 0)`, then `Q z ∘ D` is small in comparison with
-`D` for the linear maps `D` whose range lies in that of `T (z, p)`. -/
-private theorem eventually_norm_comp_le_of_range_subset [FiniteDimensional ℝ U]
+/-- `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset` for a continuous family
+`T (z, p)`, compared with its restriction to `p = 0`. -/
+private theorem eventually_norm_comp_le_of_base_eq_zero [FiniteDimensional ℝ U]
     {T : U × G → U →L[ℝ] V} {Q : U → V →L[ℝ] W} {z₀ : U} (hT : ContinuousAt T (z₀, 0))
     (hinj : Function.Injective (T (z₀, 0))) (hQ : ContinuousAt Q z₀) {c : ℝ} (hc : 0 < c) :
     ∀ᶠ q : U × G in 𝓝 (z₀, 0), (Q q.1).comp (T (q.1, 0)) = 0 → ∀ D : U →L[ℝ] V,
       range D ⊆ range (T q) → ‖(Q q.1).comp D‖ ≤ c * ‖D‖ := by
-  obtain ⟨K₀, -, hK₀⟩ := (T (z₀, 0)).injective_iff_antilipschitz.1 hinj
-  set K := K₀ + 1
-  have hK : (0 : ℝ) < K := by positivity
-  set C : ℝ := ‖Q z₀‖ + 1
-  have hC : 0 < C := by positivity
-  set δ : ℝ := c / (2 * K * C)
-  have hδ : 0 < δ := by positivity
-  have hCδ : C * (2 * δ * K) = c := by simp only [δ]; field_simp
+  obtain ⟨K, -, hK⟩ := (T (z₀, 0)).injective_iff_antilipschitz.1 hinj
   have hbase : Tendsto (fun q : U × G ↦ ((q.1, 0) : U × G)) (𝓝 (z₀, 0)) (𝓝 (z₀, 0)) :=
     (by fun_prop : Continuous fun q : U × G ↦ ((q.1, 0) : U × G)).tendsto (z₀, 0)
-  have hTq := Metric.tendsto_nhds.1 hT.tendsto δ hδ
-  filter_upwards [hTq, hbase.eventually hTq,
-    hT.eventually (hK₀.eventually_nhds_continuousLinearMap (lt_add_one K₀)),
-    (continuous_fst.tendsto (z₀, (0 : G))).eventually
-      (Metric.tendsto_nhds.1 hQ.tendsto 1 one_pos)] with q h1 h2 hKT h3 hQ0 D hD
-  rw [dist_eq_norm] at h1 h2 h3
-  have hQC : ‖Q q.1‖ ≤ C := by linarith [norm_le_norm_add_norm_sub' (Q q.1) (Q z₀)]
-  calc ‖(Q q.1).comp D‖ ≤ ‖Q q.1‖ * (2 * δ * (K * ‖D‖)) :=
-        norm_comp_le_of_range_subset K.coe_nonneg ((T q).bound_of_antilipschitz hKT) h1.le h2.le
-          hD hQ0
-    _ ≤ C * (2 * δ * (K * ‖D‖)) := by gcongr
-    _ = C * (2 * δ * K) * ‖D‖ := by ring
-    _ = c * ‖D‖ := by rw [hCδ]
+  exact eventually_norm_comp_le_of_range_subset hK hT.tendsto (hT.tendsto.comp hbase)
+    (hQ.tendsto.comp (continuous_fst.tendsto (z₀, (0 : G)))).norm.isBoundedUnder_le hc
 
 /-- The combination of the two estimates of `ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero`
-and `TauCeti.eventually_norm_comp_le_of_range_subset`. -/
+and `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`. -/
 private theorem norm_comp_le_of_norm_sub_le {Q : V →L[ℝ] W} {D D' : U →L[ℝ] V} {B C ε n N : ℝ}
     (hε : 0 < ε) (hC : 0 < C) (hB : 0 < B) (hQ : ‖Q‖ ≤ C)
     (hQD : ‖Q.comp D‖ ≤ ε / (2 * B) * ‖D‖)
@@ -300,7 +253,7 @@ theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional �
     ((by fun_prop : Continuous fun q : U × G × (U →L[ℝ] G) ↦ (q.1, q.2.1)).tendsto
       (z₀, 0, 0)).eventually
       ((hΨ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by norm_num))
-  filter_upwards [eventually_norm_comp_le_of_range_subset
+  filter_upwards [eventually_norm_comp_le_of_base_eq_zero
       (contDiffAt_graphFDeriv (q := (z₀, 0, 0)) hΨ).continuousAt hinj hQ
       (by positivity : 0 < ε / (2 * B)),
     (contDiffAt_graphDefect (q := (z₀, 0, 0)) j hΨ hJ).eventually_norm_fderiv_sub_le_of_apply_zero
