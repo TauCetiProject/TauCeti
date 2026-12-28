@@ -66,7 +66,7 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Chapter III, §4.
-* [The Stacks Project, Lemma 33.44.14](https://stacks.math.columbia.edu/tag/0B5X), whose proof
+* [The Stacks Project, Lemma 33.44.16](https://stacks.math.columbia.edu/tag/0B5X), whose proof
   uses the same twisting argument.
 * [The Stacks Project, Lemma 30.3.1](https://stacks.math.columbia.edu/tag/01XF), whose proof lifts
   a function from the closed subset `{x} ∪ (X \ U)`.

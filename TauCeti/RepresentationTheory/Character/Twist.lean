@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic

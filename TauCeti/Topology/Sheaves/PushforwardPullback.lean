@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.Pullback
+import TauCeti.Topology.Sheaves.Stalks.Specialization
 
 /-!
 # Pullback of sections of inverse image sheaves
@@ -68,24 +69,9 @@ theorem germ_pullbackToPushforwardOfCompEq_hom_app {g : Y ⟶ X} {f : X ⟶ Z} {
     ((pullback A h).obj F).presheaf.germ ((Opens.map g).obj M) y hy
         ((pullbackToPushforwardOfCompEq w F).hom.app (op M) s) =
       (stalkPullbackIso A h F y).hom (F.presheaf.germ W (h y) hh σ) := by
-  subst w
-  -- the map that pullback of sections induces on stalks
-  have key (N : Opens X) (hN : g y ∈ N) (t : ToType (((pullback A f).obj F).presheaf.obj (op N))) :
-      ((pullback A (g ≫ f)).obj F).presheaf.germ ((Opens.map g).obj N) y hN
-          ((pullbackToPushforwardOfCompEq rfl F).hom.app (op N) t) =
-        (((pullback A (g ≫ f)).obj F).presheaf.stalkPushforward A g y)
-          ((stalkFunctor A (g y)).map (pullbackToPushforwardOfCompEq rfl F).hom
-            (((pullback A f).obj F).presheaf.germ N (g y) hN t)) := by
-    rw [stalkFunctor_map_germ_apply]
-    -- sections of `g_* h⁻¹ F` over `N` are sections of `h⁻¹ F` over `g⁻¹ N` by definition
-    exact ((ConcreteCategory.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
-      (stalkPushforward_germ A g ((pullback A (g ≫ f)).obj F).presheaf N y hN) _)).symm
-  have hu := ConcreteCategory.congr_hom
-    (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_rfl_hom_app g f F W) σ
-  rw [key M hy, hs, ← pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply,
-    ← pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply]
-  -- `(g ≫ f)⁻¹ W` is `g⁻¹ (f⁻¹ W)` by definition of `Opens.map`
-  exact (key _ hf _).symm.trans (congrArg _ ((ConcreteCategory.comp_apply _ _ _).symm.trans hu))
+  rw [← pullbackToPushforwardOfSpecializes_app_of_comp_eq w F]
+  refine (germ_pullbackToPushforwardOfSpecializes_apply g _ F y hy s).trans ?_
+  rw [hs, Iso.hom_inv_id_apply, germ_stalkSpecializes_apply]
 
 /-- Two sections of `f⁻¹ F` have the same germ at `g y` if and only if their pullbacks along `g`
 have the same germ at `y`. -/

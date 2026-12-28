@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Semisimple
 
 /-!

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar
 public import TauCeti.Topology.LocalSpace
+import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
 /-!
 # The comparison map from the Balmer spectrum to the spectrum of the central ring
@@ -37,6 +39,8 @@ of the Balmer spectrum consists of smaller primes, it reverses inclusions.
   supports;
 * `TauCeti.Spc.continuous_comparisonMap` and `TauCeti.Spc.isSpectralMap_comparisonMap`;
 * `TauCeti.Spc.comparisonMap_comap`: naturality;
+* `TauCeti.Spc.isIso_iff_forall_trW`: detection of isomorphisms from the unit to an invertible
+  object;
 * `TauCeti.Spc.isUnit_iff_forall_notMem_comparisonMap`: detection of units;
 * `TauCeti.Spc.isLocalRing_end_tensorUnit` and `TauCeti.Spc.comparisonMap_eq_closedPoint`: the case
   of a local Balmer spectrum.
@@ -66,11 +70,8 @@ def comparisonMap (P : Spc C) : PrimeSpectrum (End (𝟙_ C)) where
     { carrier := {r | ¬ P.asIdeal.trW r.asHom}
       zero_mem' := fun h ↦ P.asIdeal.not_prop_unit <|
         P.asIdeal.prop_of_trW_of_isNilpotent (f := 0) h .zero
-      add_mem' := fun {r t} hr ht h ↦ by
-        obtain ⟨X, f, g, hX⟩ := distinguished_cocone_triangle r.asHom
-        obtain ⟨Y, f', g', hY⟩ := distinguished_cocone_triangle t.asHom
-        exact (IsPrimeThickTensorIdeal.prop_or_prop (prop_tensor_of_trW_add h hX hY)).elim
-          (fun h ↦ hr (trW.mk _ hX h)) (fun h ↦ ht (trW.mk _ hY h))
+      add_mem' := fun {r t} hr ht h ↦
+        (trW_or_trW_of_trW_add (End.add_asHom _ r t ▸ h)).elim hr ht
       smul_mem' := fun s r hr h ↦ hr (trW_mul_iff.1 (smul_eq_mul s r ▸ h)).2 }
   isPrime := Ideal.isPrime_iff.2
     ⟨(Ideal.ne_top_iff_one _).2 fun h ↦ h (End.one_asHom (𝟙_ C) ▸ P.asIdeal.trW.id_mem _),
@@ -151,13 +152,20 @@ end Naturality
 
 /-! ### Units and local spectra -/
 
+/-- A morphism from the unit to an invertible object is an isomorphism exactly when every prime
+contains its cone. -/
+theorem isIso_iff_forall_trW {U : C} [IsInvertible U] {f : 𝟙_ C ⟶ U} :
+    IsIso f ↔ ∀ P : Spc C, P.asIdeal.trW f := by
+  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle f
+  simp only [isIso_iff_exists_isZero_tensorPow hT, ← supp_eq_empty_iff, eq_empty_iff_forall_notMem,
+    mem_supp_iff, not_not]
+  exact forall_congr' fun P ↦ (trW_iff_of_distinguished _ _ hT).symm
+
 /-- A scalar is invertible exactly when it lies in none of the primes in the image of the
 comparison map. -/
 theorem isUnit_iff_forall_notMem_comparisonMap {r : End (𝟙_ C)} :
     IsUnit r ↔ ∀ P : Spc C, r ∉ (comparisonMap P).asIdeal := by
-  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle r.asHom
-  simp only [isUnit_iff_exists_isZero_tensorPow hT, ← supp_eq_empty_iff,
-    mem_comparisonMap_iff_of_distTriang hT, eq_empty_iff_forall_notMem, mem_supp_iff]
+  simp only [isUnit_iff_isIso, isIso_iff_forall_trW, mem_comparisonMap_iff, not_not]
 
 /-- If all points of the Balmer spectrum specialize to `M`, the image of `M` under the comparison
 map consists of the scalars that are not invertible. -/

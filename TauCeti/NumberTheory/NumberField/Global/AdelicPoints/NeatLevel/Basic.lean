@@ -50,6 +50,7 @@ does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo 
 
 * `TauCeti.AdelicPoints.IsNeatLevel`: every `Γ_{x,U}` consists of neat points.
 * `TauCeti.AdelicPoints.IsNeatLevel.mono`: a subgroup of a neat level is a neat level.
+* `TauCeti.AdelicPoints.isNeatLevel_bot`: the trivial level is neat.
 * `TauCeti.AdelicPoints.IsNeatLevel.of_isAlgClosed`: a level neat over one algebraically closed
   field is neat over every field.
 * `TauCeti.AdelicPoints.isNeatLevel_map_conj_iff`: a conjugate `y U y⁻¹` is a neat level exactly
@@ -109,6 +110,15 @@ theorem isNeatLevel_iff {U : Subgroup (FiniteAdelicPoints R K H)} :
 theorem IsNeatLevel.mono {U U' : Subgroup (FiniteAdelicPoints R K H)} (hU : IsNeatLevel L U)
     (h : U' ≤ U) : IsNeatLevel L U' :=
   fun x γ hγ ↦ hU x γ (levelArithmetic_mono x h hγ)
+
+variable (L) in
+/-- **The trivial level is neat** when `R` is not a field, since its arithmetic groups are
+trivial. -/
+theorem isNeatLevel_bot (hR : ¬IsField R) :
+    IsNeatLevel L (⊥ : Subgroup (FiniteAdelicPoints R K H)) := fun x γ hγ ↦ by
+  rw [levelArithmetic_bot hR, Subgroup.mem_bot] at hγ
+  rw [hγ, map_one]
+  exact isNeatPoint_one
 
 variable (L) in
 /-- **Neatness of a level does not depend on the algebraically closed field.** A level that is

@@ -74,9 +74,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 `1 ≤ n ≤ ∞`, with a zero at `p`, and let `A` be its derivative there. Let `f` be a function, `C²` at
 `p`, whose Hessian at `p` satisfies `Hess f (A v, v) > 0` for `v ≠ 0`. Then the set of points whose
 trajectory converges to `p` as `t → ∞` is the image of an injective `Cⁿ` immersion `g` of a
-Euclidean space of dimension the Morse index of `f` at `p`, with `g 0 = p`. Moreover, for each `v`
-the derivative at `v` of the time `t` flow on the stable manifold, read in the chart at `p`, stays
-bounded as `t → ∞`. -/
+Euclidean space of dimension the Morse index of `f` at `p`, with `g 0 = p`. The flow of `V`
+restricts along `g` to a continuous flow `θ` of the Euclidean space, all of whose trajectories
+converge to `0`. Moreover, for each `v` the derivative at `v` of the time `t` flow on the stable
+manifold, read in the chart at `p`, stays bounded as `t → ∞`. -/
 theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf_of_criticalHessian_pos
     [T2Space M] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I (n + 1) M] (hf : ContMDiffAt I 𝓘(ℝ) 2 f p)
     (hV : ContMDiff I I.tangent n (fun y ↦ (V y : TangentBundle I M)))
@@ -85,6 +86,8 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf_of_criticalHessian_pos
     ∃ g : EuclideanSpace ℝ (Fin (manifoldMorseIndex I f p)) → M,
       Manifold.IsImmersion (𝓡 (manifoldMorseIndex I f p)) I n g ∧ Injective g ∧ g 0 = p ∧
       range g = {x | Tendsto (fun t ↦ flowOf V t x) atTop (𝓝 p)} ∧
+      (∃ θ : Flow ℝ (EuclideanSpace ℝ (Fin (manifoldMorseIndex I f p))),
+        (∀ t, Semiconj g (θ t) (flowOf V t)) ∧ ∀ v, Tendsto (fun t ↦ θ t v) atTop (𝓝 0)) ∧
       ∀ v, ∃ C, ∀ᶠ t in atTop, flowOf V t (g v) ∈ (extChartAt I p).source ∧
         ‖fderiv ℝ (fun w ↦ extChartAt I p (flowOf V t (g w))) v‖ ≤ C := by
   let A : E →L[ℝ] E := LinearMap.toContinuousLinearMap (vectorFieldChartDerivative I V p)
@@ -97,14 +100,17 @@ theorem exists_isImmersion_range_eq_setOf_tendsto_flowOf_of_criticalHessian_pos
   have hdim : manifoldMorseIndex I f p = finrank ℝ A.stableSubspace :=
     manifoldMorseIndex_eq_sigNeg_criticalHessian.trans
       (ContinuousLinearMap.sigNeg_toQuadraticMap_eq_finrank_stableSubspace (E := E) hB hAB)
-  obtain ⟨g, hg, hinj, hg0, hrange, hbound⟩ :=
+  obtain ⟨g, hg, hinj, hg0, hrange, ⟨θ, hθ, hθ0⟩, hbound⟩ :=
     exists_isImmersion_range_eq_setOf_tendsto_flowOf hn hV hc hp (A := A) (by simp [A])
       fun _ _ _ ↦
         ContinuousLinearMap.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB
   let e : EuclideanSpace ℝ (Fin (manifoldMorseIndex I f p)) ≃L[ℝ] A.stableSubspace :=
     .ofFinrankEq (by simp [hdim])
   refine ⟨g ∘ e, isImmersion_comp_continuousLinearEquiv e hg, hinj.comp e.injective, by simp [hg0],
-    by rw [e.surjective.range_comp, hrange], fun v ↦ ?_⟩
+    by rw [e.surjective.range_comp, hrange],
+    ⟨e.symm.toHomeomorph.conjFlow θ, fun t v ↦ ?_, fun v ↦ ?_⟩, fun v ↦ ?_⟩
+  · simpa using hθ t (e v)
+  · simpa [Function.comp_def] using (e.symm.continuous.tendsto 0).comp (hθ0 (e v))
   obtain ⟨C, hC⟩ := hbound (e v)
   refine ⟨C * ‖(e : EuclideanSpace ℝ (Fin (manifoldMorseIndex I f p)) →L[ℝ] A.stableSubspace)‖,
     hC.mono fun t ht ↦ ⟨ht.1, ?_⟩⟩

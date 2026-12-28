@@ -25,6 +25,10 @@ functor preserves them.
 
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
   Monographs 205 (2015), §2.7 and §4.15, for equivariant objects of a group action.
+* The construction follows (co)limits in the Drinfeld centre in
+  `TauCeti.CategoryTheory.Monoidal.Center.Limits` and the creation of (co)limits by the
+  forgetful functor of monad algebras in `Mathlib.CategoryTheory.Monad.Limits` by
+  Kim Morrison, Bhavik Mehta and Jack McKoen.
 -/
 
 public section
@@ -38,11 +42,23 @@ variable {H C : Type*} [Monoid H] [Category* C] [MonoidalLeftAction (Discrete H)
 
 /-- The equivariant structures of the objects of a diagram of equivariant objects, as a natural
 isomorphism from the twisted underlying diagram to the underlying diagram. -/
--- Exposed: users of this definition reduce its objects and morphisms definitionally.
-@[expose, simps!]
 def diagramIso (c : Discrete H) :
     (F ⋙ forget H C) ⋙ actionLeft C c ≅ F ⋙ forget H C :=
   NatIso.ofComponents (fun j ↦ (F.obj j).iso c) (fun f ↦ (F.map f).comm c)
+
+/-- The forward component of the diagram isomorphism at `j`. -/
+@[simp]
+lemma diagramIso_hom_app (c : Discrete H) (j : J) :
+    (diagramIso F c).hom.app j = ((F.obj j).iso c).hom := by
+  -- NatIso.ofComponents takes this forward map from the supplied isomorphism at j.
+  rfl
+
+/-- The inverse component of the diagram isomorphism at `j`. -/
+@[simp]
+lemma diagramIso_inv_app (c : Discrete H) (j : J) :
+    (diagramIso F c).inv.app j = ((F.obj j).iso c).inv := by
+  -- NatIso.ofComponents takes this inverse map from the supplied isomorphism at j.
+  rfl
 
 section Limit
 
@@ -54,9 +70,10 @@ noncomputable def limitIso (c : Discrete H) : c ⊙ₗ s.pt ≅ s.pt :=
   (isLimitOfPreserves (actionLeft C c) hs).conePointsIsoOfNatIso hs (diagramIso F c)
 
 /-- The projections of the limit commute with the equivariant structures. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma limitIso_hom_π (c : Discrete H) (j : J) :
-    (limitIso F hs c).hom ≫ s.π.app j = c ⊴ₗ s.π.app j ≫ ((F.obj j).iso c).hom :=
+    (limitIso F hs c).hom ≫ (s.π.app j : s.pt ⟶ (F.obj j).obj) =
+      c ⊴ₗ s.π.app j ≫ ((F.obj j).iso c).hom :=
   IsLimit.conePointsIsoOfNatIso_hom_comp _ _ _ _
 
 /-- The point of a limit cone of the underlying diagram, as an equivariant object. -/
@@ -66,13 +83,16 @@ noncomputable def limitObj : EquivariantObject H C where
   obj := s.pt
   iso := limitIso F hs
   iso_tensor c c' := hs.hom_ext fun j ↦ by
+    -- The leg has target (F ⋙ forget H C).obj j. The let reduces it to (F.obj j).obj
+    -- so rw can match the equivariant structure. The goal uses the same leg by definition.
     let π : s.pt ⟶ (F.obj j).obj := s.π.app j
     have h (d : Discrete H) : (limitIso F hs d).hom ≫ π = d ⊴ₗ π ≫ ((F.obj j).iso d).hom :=
       limitIso_hom_π F hs d j
     have key : (limitIso F hs (c ⊗ c')).hom ≫ π =
         ((αₗ c c' s.pt).hom ≫ c ⊴ₗ (limitIso F hs c').hom ≫ (limitIso F hs c).hom) ≫ π := by
-      rw [h, Category.assoc, Category.assoc, h, ← actionHomRight_comp_assoc, h,
-        actionHomRight_comp_assoc, (F.obj j).iso_tensor, tensor_actionHomRight_assoc,
+      rw [h, Category.assoc, Category.assoc, h]
+      rw [← actionHomRight_comp_assoc, h, actionHomRight_comp_assoc]
+      rw [(F.obj j).iso_tensor, tensor_actionHomRight_assoc,
         Iso.inv_hom_id_assoc]
     exact key
 
@@ -92,13 +112,17 @@ noncomputable def isLimitLimitCone : IsLimit (limitCone F hs) :=
     (fun t ↦
       { hom := hs.lift ((forget H C).mapCone t)
         comm c := hs.hom_ext fun j ↦ by
+          -- The let bindings reduce the target of π through F ⋙ forget H C and the source
+          -- of l through (forget H C).mapCone t. Without these reductions rw cannot match
+          -- the legs of t. The goal uses the same maps and the iso field of limitObj.
           let π : s.pt ⟶ (F.obj j).obj := s.π.app j
           let l : t.pt.obj ⟶ s.pt := hs.lift ((forget H C).mapCone t)
           have h : (limitIso F hs c).hom ≫ π = c ⊴ₗ π ≫ ((F.obj j).iso c).hom :=
             limitIso_hom_π F hs c j
           have hl : l ≫ π = (t.π.app j).hom := hs.fac ((forget H C).mapCone t) j
           have key : (c ⊴ₗ l ≫ (limitIso F hs c).hom) ≫ π = ((t.pt.iso c).hom ≫ l) ≫ π := by
-            rw [Category.assoc, h, ← actionHomRight_comp_assoc, hl, Category.assoc, hl]
+            rw [Category.assoc, h, ← actionHomRight_comp_assoc]
+            rw [hl, Category.assoc, hl]
             exact (t.π.app j).comm c
           exact key })
     (fun _ ↦ (Category.comp_id _).symm)
@@ -122,9 +146,10 @@ noncomputable def colimitIso (c : Discrete H) : c ⊙ₗ s.pt ≅ s.pt :=
   (isColimitOfPreserves (actionLeft C c) hs).coconePointsIsoOfNatIso hs (diagramIso F c)
 
 /-- The coprojections of the colimit commute with the equivariant structures. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ι_colimitIso_hom (c : Discrete H) (j : J) :
-    c ⊴ₗ s.ι.app j ≫ (colimitIso F hs c).hom = ((F.obj j).iso c).hom ≫ s.ι.app j :=
+    c ⊴ₗ s.ι.app j ≫ (colimitIso F hs c).hom = ((F.obj j).iso c).hom ≫
+      (s.ι.app j : (F.obj j).obj ⟶ s.pt) :=
   IsColimit.comp_coconePointsIsoOfNatIso_hom
     (isColimitOfPreserves (actionLeft C c) hs) hs (diagramIso F c) j
 
@@ -135,13 +160,16 @@ noncomputable def colimitObj : EquivariantObject H C where
   obj := s.pt
   iso := colimitIso F hs
   iso_tensor c c' := (isColimitOfPreserves (actionLeft C (c ⊗ c')) hs).hom_ext fun j ↦ by
+    -- The let reduces (F ⋙ forget H C).obj j to (F.obj j).obj so rw can match
+    -- the equivariant structure. The goal uses the image of this leg under actionLeft
+    -- by definition of mapCocone.
     let ι : (F.obj j).obj ⟶ s.pt := s.ι.app j
     have h (d : Discrete H) : d ⊴ₗ ι ≫ (colimitIso F hs d).hom = ((F.obj j).iso d).hom ≫ ι :=
       ι_colimitIso_hom F hs d j
     have key : (c ⊗ c') ⊴ₗ ι ≫ (colimitIso F hs (c ⊗ c')).hom = (c ⊗ c') ⊴ₗ ι ≫
         (αₗ c c' s.pt).hom ≫ c ⊴ₗ (colimitIso F hs c').hom ≫ (colimitIso F hs c).hom := by
-      rw [h, (F.obj j).iso_tensor, tensor_actionHomRight_assoc, Iso.inv_hom_id_assoc,
-        ← actionHomRight_comp_assoc, h, actionHomRight_comp_assoc, h]
+      rw [h, (F.obj j).iso_tensor, tensor_actionHomRight_assoc, Iso.inv_hom_id_assoc]
+      rw [← actionHomRight_comp_assoc, h, actionHomRight_comp_assoc, h]
       simp only [Category.assoc]
     exact key
 
@@ -162,6 +190,10 @@ noncomputable def isColimitColimitCocone : IsColimit (colimitCocone F hs) :=
     (fun t ↦
       { hom := hs.desc ((forget H C).mapCocone t)
         comm c := (isColimitOfPreserves (actionLeft C c) hs).hom_ext fun j ↦ by
+          -- The let bindings reduce the source of ι through F ⋙ forget H C and the target
+          -- of d through (forget H C).mapCocone t. Without these reductions rw cannot match
+          -- the legs of t. The goal uses the image of ι under actionLeft by mapCocone
+          -- and the iso field of colimitObj.
           let ι : (F.obj j).obj ⟶ s.pt := s.ι.app j
           let d : s.pt ⟶ t.pt.obj := hs.desc ((forget H C).mapCocone t)
           have h : c ⊴ₗ ι ≫ (colimitIso F hs c).hom = ((F.obj j).iso c).hom ≫ ι :=

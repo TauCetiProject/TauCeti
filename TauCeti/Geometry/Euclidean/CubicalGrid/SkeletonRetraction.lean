@@ -44,6 +44,9 @@ For `j ≥ n` the `j`-skeleton is all of `ℝⁿ` and there is nothing to constr
 
 ## Main declarations
 
+* `TauCeti.norm_toLp_gridStretch_sub_self_le`, `TauCeti.lipschitzOnWith_toLp_gridStretch`: the
+  displacement bound and the Lipschitz estimate for the stretch of all coordinates with a radius
+  which may depend on the point.
 * `TauCeti.gridDualDist ε j`, with `TauCeti.lipschitzWith_gridDualDist`,
   `TauCeti.gridDualDist_eq_half_iff` and `TauCeti.gridDualDist_eq_zero_iff`: the sup-norm
   distance to the dual skeleton, its maximum set and its zero set.
@@ -332,9 +335,43 @@ theorem abs_gridStretch_sub_le (hr : 0 < r) (hr' : 0 < r') (hrε : r ≤ ε / 2)
   rw [max_eq_right h]
   linarith [abs_sub_le (gridStretch ε r s) (gridStretch ε r' s) (gridStretch ε r' t)]
 
-/-! ### The distance to the dual skeleton -/
+/-! ### Stretching every coordinate with a variable radius -/
 
 variable {n : ℕ} {j : Fin n} {x y : EuclideanSpace ℝ (Fin n)}
+
+/-- Stretching every coordinate moves points of `ℝⁿ` by at most `√n ε / 2`, whatever the radius is.
+-/
+theorem norm_toLp_gridStretch_sub_self_le (hε : 0 < ε) (hr : 0 ≤ r)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ‖WithLp.toLp 2 (fun i ↦ gridStretch ε r (x i)) - x‖ ≤ √n * (ε / 2) :=
+  (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ by
+    simpa using abs_gridStretch_sub_self_le hε hr (x i)).trans_eq (by rw [Fintype.card_fin])
+
+/-- **The Lipschitz estimate for the stretch with a variable radius**: stretching every coordinate
+of `x` with a radius `ρ x` which is a `1`-Lipschitz function on a set `s`, with values in
+`[m, ε / 2]` for some `m > 0`, is Lipschitz on `s` with constant `√n ε / m`. -/
+theorem lipschitzOnWith_toLp_gridStretch {ρ : EuclideanSpace ℝ (Fin n) → ℝ}
+    {s : Set (EuclideanSpace ℝ (Fin n))} {m : ℝ} (hm : 0 < m) (hρ : LipschitzOnWith 1 ρ s)
+    (hρm : MapsTo ρ s (Icc m (ε / 2))) :
+    LipschitzOnWith (√n * (ε / m)).toNNReal
+      (fun x ↦ WithLp.toLp 2 fun i ↦ gridStretch ε (ρ x) (x i)) s := by
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  have hε : 0 < ε := by linarith [(hρm hx).1, (hρm hx).2]
+  rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, mul_assoc]
+  refine (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_).trans_eq
+    (by rw [Fintype.card_fin])
+  rw [Real.norm_eq_abs, PiLp.sub_apply]
+  refine (abs_gridStretch_sub_le (hm.trans_le (hρm hx).1) (hm.trans_le (hρm hy).1) (hρm hx).2
+    (hρm hy).2 (x i) (y i)).trans ?_
+  have h1 : |x i - y i| ≤ dist x y := (Real.dist_eq _ _).symm.trans_le (PiLp.dist_apply_le x y i)
+  have h2 : |ρ x - ρ y| ≤ dist x y := by
+    simpa [Real.dist_eq] using hρ.dist_le_mul x hx y hy
+  calc _ ≤ ε / (2 * m) * (dist x y + dist x y) := by
+        gcongr
+        exact le_max_of_le_left (hρm hx).1
+    _ = ε / m * dist x y := by field
+
+/-! ### The distance to the dual skeleton -/
 
 /-- The **sup-norm distance to the dual skeleton** of the cubical grid of side `ε`: the `j`-th order
 statistic, counted from `0`, of the distances of the coordinates of `x` to the midpoints of the grid
@@ -491,28 +528,14 @@ theorem lineMap_gridRetraction_mem_gridSkeleton (hε : 0 < ε) (hx : 0 < gridDua
 /-- The retraction moves points by at most `√n ε / 2`, half the diameter of a cube of the grid. -/
 theorem norm_gridRetraction_sub_self_le (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     ‖gridRetraction ε j x - x‖ ≤ √n * (ε / 2) :=
-  (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ by
-    simpa using abs_gridStretch_sub_self_le hε (gridDualDist_nonneg ε j x) (x i)).trans_eq
-    (by rw [Fintype.card_fin])
+  norm_toLp_gridStretch_sub_self_le hε (gridDualDist_nonneg ε j x) x
 
 /-- **The Lipschitz estimate for the retraction**: on the points at sup-norm distance at
 least `m > 0` from the dual skeleton its Lipschitz constant is at most `√n ε / m`. -/
 theorem lipschitzOnWith_gridRetraction (hε : 0 < ε) (j : Fin n) {m : ℝ} (hm : 0 < m) :
-    LipschitzOnWith (√n * (ε / m)).toNNReal (gridRetraction ε j) {x | m ≤ gridDualDist ε j x} := by
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-  rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, mul_assoc]
-  refine (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_).trans_eq
-    (by rw [Fintype.card_fin])
-  rw [Real.norm_eq_abs, PiLp.sub_apply, gridRetraction_apply, gridRetraction_apply]
-  refine (abs_gridStretch_sub_le (hm.trans_le hx) (hm.trans_le hy) (gridDualDist_le hε j x)
-    (gridDualDist_le hε j y) (x i) (y i)).trans ?_
-  have h1 : |x i - y i| ≤ dist x y := (Real.dist_eq _ _).symm.trans_le (PiLp.dist_apply_le x y i)
-  have h2 : |gridDualDist ε j x - gridDualDist ε j y| ≤ dist x y := by
-    simpa [Real.dist_eq] using (lipschitzWith_gridDualDist ε j).dist_le_mul x y
-  calc _ ≤ ε / (2 * m) * (dist x y + dist x y) := by
-        gcongr
-        exact le_max_of_le_left hx
-    _ = ε / m * dist x y := by field
+    LipschitzOnWith (√n * (ε / m)).toNNReal (gridRetraction ε j) {x | m ≤ gridDualDist ε j x} :=
+  lipschitzOnWith_toLp_gridStretch hm (lipschitzWith_gridDualDist ε j).lipschitzOnWith
+    fun x hx ↦ ⟨hx, gridDualDist_le hε j x⟩
 
 /-- The retraction is locally Lipschitz off the dual skeleton. -/
 theorem locallyLipschitzOn_gridRetraction (hε : 0 < ε) (j : Fin n) :
