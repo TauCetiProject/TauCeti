@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import TauCeti.Data.Finsupp.MapRange
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -22,24 +22,6 @@ public section
 namespace Finsupp
 
 variable {ι A B : Type*}
-
-/-- A finitely supported family lifts through a zero-preserving map subject to local
-constraints exactly when each coefficient lifts. -/
-theorem exists_mapRange_eq_iff [Zero A] [Zero B] (y : ι →₀ B) (f : A → B) (hf : f 0 = 0)
-    (S : ι → Set A) (hS : ∀ i, 0 ∈ S i) :
-    (∃ x : ι →₀ A, (∀ i, x i ∈ S i) ∧ mapRange f hf x = y) ↔
-      ∀ i, y i ∈ f '' S i := by
-  constructor
-  · rintro ⟨x, hx, rfl⟩ i
-    exact ⟨x i, hx i, rfl⟩
-  · intro h
-    have lifts (i : ι) : ∃ a : A, a ∈ S i ∧ f a = y i ∧ (a ≠ 0 → i ∈ y.support) := by
-      by_cases hi : y i = 0
-      · exact ⟨0, hS i, hf.trans hi.symm, fun h₀ ↦ (h₀ rfl).elim⟩
-      obtain ⟨a, ha, e⟩ := h i
-      exact ⟨a, ha, e, fun _ ↦ mem_support_iff.mpr hi⟩
-    choose g hg he hs using lifts
-    exact ⟨onFinset y.support g hs, hg, Finsupp.ext he⟩
 
 /-- If one allowed subgroup contains the kernel, the only extra condition for a prescribed
 sum is that it maps to the sum of the given coefficients. -/

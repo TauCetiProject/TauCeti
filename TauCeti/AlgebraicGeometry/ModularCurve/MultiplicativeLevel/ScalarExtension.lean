@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 import Mathlib.RingTheory.Flat.IsBaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Range
