@@ -37,7 +37,7 @@ polynomial is the image of `θ` under exactly `[K : ℚ(θ)]` embeddings.
 
 * `Polynomial.complexT2 P`: the `T₂` norm of `P : ℂ[X]`.
 * `Polynomial.t2 P`: the `T₂` norm of `P : ℤ[X]`, that of its image in `ℂ[X]`.
-* `Polynomial.relT2 P` sums the root norms over all complex embeddings of the base field.
+* `Polynomial.relT2 P` sums the `T₂` norms over all complex embeddings of the base field.
 * `TauCeti.NumberField.candidates n B`: the monic integer polynomials of degree `n` with
   `T₂ ≤ B`.
 
@@ -53,10 +53,9 @@ polynomial is the image of `θ` under exactly `[K : ℚ(θ)]` embeddings.
   given degree and bounded `T₂`.
 * `NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_div_mul_t2`: for `θ ∈ 𝓞 K`,
   `∑_σ ‖σ θ‖ ^ 2 = ([K : ℚ] / deg (minpoly ℤ θ)) * T₂ (minpoly ℤ θ)`.
-
 * `NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_mul_relT2` gives the relative
-  formula with multiplicity `[K : F(θ)]`, using
-  `TauCeti.sum_algHom_apply_eq_finrank_nsmul_sum_map_aroots` over each embedding of `F`.
+  formula for `θ ∈ 𝓞 K` in a number field extension `K/F`
+  `∑_σ ‖σ θ‖ ^ 2 = [K : F(θ)] * relT2 (minpoly (𝓞 F) θ)`.
 
 ## References
 
@@ -274,7 +273,9 @@ open NumberField
 
 variable {F : Type*} [Field F] [NumberField F]
 
-/-- The sum of the root norms of the complex images of a polynomial over `𝓞 F`. -/
+/-- The relative `T₂` norm of `P` over `𝓞 F` is the sum of the `T₂` norms of its images under
+all embeddings `τ : F →+* ℂ`. Each image contributes the sum of `‖α‖ ^ 2` over its complex roots
+`α`, counted with multiplicity. -/
 noncomputable def relT2 (P : (𝓞 F)[X]) : ℝ :=
   ∑ τ : F →+* ℂ, complexT2 (P.map (τ.comp (algebraMap (𝓞 F) F)))
 
@@ -304,7 +305,7 @@ theorem relT2_one : (1 : (𝓞 F)[X]).relT2 = 0 := by simp [relT2_def]
 @[simp]
 theorem relT2_X : (X : (𝓞 F)[X]).relT2 = 0 := by simp [relT2_def]
 
-/-- Root norms add under multiplication of nonzero polynomials. -/
+/-- Relative `T₂` norms add under multiplication of nonzero polynomials. -/
 theorem relT2_mul {P Q : (𝓞 F)[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).relT2 = P.relT2 + Q.relT2 := by
   simp only [relT2_def, ← Finset.sum_add_distrib]
@@ -314,7 +315,7 @@ theorem relT2_mul {P Q : (𝓞 F)[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
   exact complexT2_mul ((Polynomial.map_ne_zero_iff hi).mpr hP)
     ((Polynomial.map_ne_zero_iff hi).mpr hQ)
 
-/-- Over the rationals the unique embedding gives the integer polynomial root norm. -/
+/-- Over `ℚ`, the relative `T₂` norm equals the `T₂` norm of the associated integer polynomial. -/
 theorem relT2_rat (P : (𝓞 ℚ)[X]) :
     P.relT2 = (P.map Rat.ringOfIntegersEquiv.toRingHom).t2 := by
   rw [relT2_def, Fintype.sum_subsingleton _ (algebraMap ℚ ℂ),
@@ -411,7 +412,7 @@ theorem sum_norm_sq_embeddings_eq_finrank_div_mul_t2 (θ : 𝓞 K) :
   rw [sum_norm_sq_embeddings_eq_finrank_mul_t2, ← hdeg,
     ← finrank_mul_finrank ℚ ℚ⟮(θ : K)⟯ K, Nat.cast_mul, mul_div_cancel_left₀ _ hpos.ne']
 
-/-- The sum of squared norms of the images of `θ` is the relative root norm of its minimal
+/-- The sum of squared norms of the images of `θ` is the relative `T₂` norm of its minimal
 polynomial multiplied by `[K : F(θ)]`. For a generator this factor is one. -/
 theorem sum_norm_sq_embeddings_eq_finrank_mul_relT2 (θ : 𝓞 K) (F : Type*)
     [Field F] [NumberField F] [Algebra F K] :

@@ -95,8 +95,8 @@ open NumberField
 
 variable {F : Type*} [Field F] [NumberField F]
 
-/-- For monic polynomials of fixed degree, the relative root norm controls every conjugate
-of each coefficient. -/
+/-- If `P` is monic of degree `n` over `𝓞 F` and `k ≤ n`, then every embedding `τ : F →+* ℂ`
+satisfies `‖τ (P.coeff (n - k))‖ ≤ n.choose k * (P.relT2 / n) ^ ((k : ℝ) / 2)`. -/
 theorem Monic.norm_coeff_le_choose_mul_relT2_rpow {P : (𝓞 F)[X]} (hP : P.Monic)
     (τ : F →+* ℂ) {n k : ℕ} (hn : P.natDegree = n) (hk : k ≤ n) :
     ‖τ (P.coeff (n - k))‖ ≤ (n.choose k : ℝ) * (P.relT2 / n) ^ ((k : ℝ) / 2) := by

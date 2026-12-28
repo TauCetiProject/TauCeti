@@ -15,11 +15,11 @@ import TauCeti.NumberTheory.NumberField.Enumeration.CoeffBound
 /-!
 # Relative polynomial candidates for number field enumeration
 
-To enumerate extensions of a number field `F`, measure a polynomial over `𝓞 F` by summing
-its root norm over all complex embeddings of `F`. This counts both members of each complex
-conjugate pair. For monic polynomials of fixed degree, a bound on this sum controls each
-conjugate of each coefficient, so `NumberField.Embeddings.finite_of_norm_le` gives finitely
-many choices per coefficient.
+For a polynomial over `𝓞 F`, the relative `T₂` norm sums `‖α‖ ^ 2` over the roots `α` of each
+complex image of the polynomial, counted with multiplicity. The sum runs over all embeddings
+`F →+* ℂ`, including both members of each complex conjugate pair. For monic polynomials of
+fixed degree, a bound on the relative `T₂` norm bounds every conjugate of each coefficient,
+leaving only finitely many choices per coefficient.
 
 * `TauCeti.NumberField.relCandidates_finite` gives finiteness for any fixed relative degree
   and real bound, as needed for the relative Hunter construction.
@@ -35,7 +35,7 @@ variable {F : Type*} [Field F] [NumberField F]
 
 namespace TauCeti.NumberField
 
-/-- Monic relative polynomials of degree `r` with total root norm at most `B`. -/
+/-- Monic relative polynomials of degree `r` with relative `T₂` norm at most `B`. -/
 def relCandidates (F : Type*) [Field F] [_root_.NumberField F] (r : ℕ) (B : ℝ) :
     Set (𝓞 F)[X] :=
   {P | P.Monic ∧ P.natDegree = r ∧ P.relT2 ≤ B}
