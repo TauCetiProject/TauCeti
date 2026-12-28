@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import TauCeti.MeasureTheory.Function.L2Space.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
@@ -330,12 +332,12 @@ theorem IsMultipleItoIntegral.memLp_uncurry
     have hfin : ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞ :=
       (hK₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hK₂).ne
     -- `J` agrees on `(0, T] × Ω` with the jointly measurable process `J (min · T)`
-    refine memLp_uncurry_timeMeasure_of_lintegral_le
-      ((aestronglyMeasurable_uncurry_of_ae_continuous hJm (hJc.mono fun ω hω ↦
+    refine ((aestronglyMeasurable_uncurry_of_ae_continuous hJm (hJc.mono fun ω hω ↦
         hω.comp (continuous_id.min continuous_const)) _).congr
         ((ae_mem_Ioc_timeMeasure_prod P T).mono fun p hp ↦ by
-          simp [Function.uncurry, min_eq_left hp.2]))
-      (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) hfin) fun t ht ↦ ?_
+          simp [Function.uncurry, min_eq_left hp.2])).memLp_two_prod_of_ae_lintegral_le
+      (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) hfin)
+      ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ ?_)
     -- the Cauchy–Schwarz inequality in time
     calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
           lintegral_congr_ae (hJ.mono fun ω h ↦ by simp only [h t])
@@ -344,8 +346,8 @@ theorem IsMultipleItoIntegral.memLp_uncurry
           have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
             (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
           rw [Measure.restrict_univ, timeMeasure_univ] at h
-          exact h.trans (mul_le_mul' (by exact_mod_cast ht)
-            (lintegral_mono' (timeMeasure_mono ht) le_rfl))
+          exact h.trans (mul_le_mul' (by exact_mod_cast ht.2)
+            (lintegral_mono' (timeMeasure_mono ht.2) le_rfl))
       _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
           rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
             lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2)
@@ -355,12 +357,12 @@ theorem IsMultipleItoIntegral.memLp_uncurry
     have hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
       (ih fun j hj ↦ hW j (by simp [hj])).ae_eq (hH T)
     -- the Itô isometry bounds the second moments by the energy of `H` on `(0, T]`
-    refine memLp_uncurry_timeMeasure_of_lintegral_le
-      (aestronglyMeasurable_uncurry_of_ae_continuous
-        (hJ.aestronglyMeasurable hWj.adapted) hJ.ae_continuous _)
-      (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne fun t ht ↦ ?_
+    refine (aestronglyMeasurable_uncurry_of_ae_continuous (hJ.aestronglyMeasurable hWj.adapted)
+        hJ.ae_continuous _).memLp_two_prod_of_ae_lintegral_le
+      (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne
+      ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ ?_)
     exact (hJ.lintegral_eNorm_sq_le hWj t).trans
-      (lintegral_mono' (Measure.prod_mono (timeMeasure_mono ht) le_rfl) le_rfl)
+      (lintegral_mono' (Measure.prod_mono (timeMeasure_mono ht.2) le_rfl) le_rfl)
 
 /-- A multi-index with a nonzero component integrates against some pre-Brownian motion, so the
 underlying measure is a probability measure. -/
@@ -399,11 +401,8 @@ theorem integral_isMultipleItoIntegral_eq_zero
     have hWj := hW j (by simp)
     have hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P) :=
       (hK.memLp_uncurry (fun j hj ↦ hW j (by simp [hj])) hg).ae_eq (hH t)
-    -- cutting `H` off after `t` leaves the Itô integral unchanged up to time `t`
-    obtain ⟨H', J', hH', hJ', hJJ', -⟩ := hJ.exists_brownianIntegrable_cutoff hWj
+    exact hJ.integral_eq_zero_of_lintegral_ne_top hWj
       (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne
-    rw [← hJJ' t le_rfl]
-    exact hJ'.integral_eq_zero hWj hH' t
 
 /-- **Multiple Itô integrals of bounded integrands have mean zero** (Kloeden–Platen,
 Lemma 5.7.1). If `g` is bounded and strongly progressive, `W j` is a pre-Brownian motion relative

@@ -15,7 +15,6 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -43,10 +42,7 @@ initial interval is the integral up to its endpoint clipped to the horizon
 intervals it is the smallest of the two endpoints and the horizon
 (`TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure`).
 A property of almost every time-outcome pair on one horizon holds on every horizon at almost every
-pair with a time up to the first (`TauCeti.Probability.ae_timeMeasure_prod_imp_of_ae`). A
-process that is jointly almost everywhere strongly measurable on `(0, T] × Ω` and whose second
-moments up to `T` are uniformly bounded is square integrable on `(0, T] × Ω`
-(`TauCeti.Probability.memLp_uncurry_timeMeasure_of_lintegral_le`). The
+pair with a time up to the first (`TauCeti.Probability.ae_timeMeasure_prod_imp_of_ae`). The
 integral of a function which is cut off after a time is an integral over a shorter horizon
 (`TauCeti.Probability.integral_ite_le_timeMeasure`), and the integral of an integrable function over
 an interval `(s, t]` is a difference of two such integrals
@@ -338,24 +334,6 @@ theorem ae_timeMeasure_prod_imp_of_ae {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   filter_upwards [(ae_restrict_iff' (measurableSet_Iic.prod .univ)).1
     ((Measure.absolutelyContinuous_of_le hle).ae_le h)] with p hp hpT
   exact hp (mk_mem_prod hpT (mem_univ _))
-
-/-- A process that is jointly almost everywhere strongly measurable on `(0, T] × Ω` and whose
-second moments at the times `t ≤ T` are bounded by a common finite constant is square integrable
-on `(0, T] × Ω`. -/
-theorem memLp_uncurry_timeMeasure_of_lintegral_le {Ω E : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [NormedAddCommGroup E] {X : ℝ≥0 → Ω → E} {T : ℝ≥0}
-    (hX : AEStronglyMeasurable (Function.uncurry X) ((timeMeasure T).prod P))
-    {C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ t ≤ T, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P ≤ C) :
-    MemLp (Function.uncurry X) 2 ((timeMeasure T).prod P) := by
-  by_cases hP : SFinite P
-  swap
-  · simp [Measure.prod_eq_zero_of_not_sfinite hP]
-  refine hX.memLp_two_iff_lintegral_enorm_sq_lt_top.2 ?_
-  rw [lintegral_prod _ (hX.eNorm.pow_const 2)]
-  calc ∫⁻ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P ∂timeMeasure T
-      ≤ ∫⁻ _, C ∂timeMeasure T :=
-        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ h t ht.2)
-    _ < ∞ := lintegral_const_lt_top hC
 
 /-- A function in `Lᵖ` on the horizon `T` is, once cut off after `T`, in `Lᵖ` on every horizon. -/
 theorem _root_.MeasureTheory.MemLp.indicator_Iic_timeMeasure {E : Type*} [TopologicalSpace E]
