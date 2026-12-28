@@ -84,9 +84,8 @@ theorem conjIso_inv (g : GaloisPoints k H L) : conjIso g⁻¹ = (conjIso g).symm
 extension of `g` at `x`. -/
 theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s a => simp [ScalarAut.smul_tmul]
-  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, hx, hy, map_add, map_add]
+  rw [baseChangeEquiv_apply, baseChangeEquiv_apply, equiv_symm_smul]
+  exact σ.baseChangePointsMulEquiv_mapValue_smul _ x
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]

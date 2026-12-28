@@ -150,7 +150,7 @@ private theorem exists_forall_integral_inner_eq_and_apply_eq [FiniteDimensional 
       hT hTT', sectionSymbolAdjoint_eq, hTσ, map_smulₛₗ, LinearMap.adjoint_id, Complex.conj_ofReal]
   refine ⟨(2⁻¹ : ℂ) • (T + T'), Submodule.smul_mem _ _ (add_mem hT hT'), ⟨q, hqpos, fun x ξ ↦ ?_⟩,
     fun u v ↦ ?_, fun g u v huv y ↦ ?_⟩
-  · rw [sectionClassicalPrincipalSymbol_smul (add_mem hT hT'), sectionClassicalPrincipalSymbol_add
+  · rw [sectionClassicalPrincipalSymbol_smul, sectionClassicalPrincipalSymbol_add
       hT hT', hTσ, hT'σ, ← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
   · -- `T + T'` is formally self-adjoint, and the real scalar `1 / 2` moves across.
     have h := ContMDiffSection.forall_integral_inner_add_eq hTT' hTT' u v

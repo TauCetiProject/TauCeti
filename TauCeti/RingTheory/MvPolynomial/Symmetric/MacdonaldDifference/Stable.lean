@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.StableOperator
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 
 /-!
 # Eigenvectors of Macdonald's operator on the ring of symmetric functions
@@ -50,6 +51,8 @@ eigenvector for all `q` and `t`.
 * `TauCeti.Macdonald.stableDifference_eq_smul_iff`,
   `TauCeti.Macdonald.difference_one_stableSymmetricProj_of_stableDifference_eq_smul`: the
   eigenvectors of `E` in terms of their members.
+* `TauCeti.Macdonald.stableSymmetricMap_stableDifference`: `E` is compatible with a change of
+  coefficients.
 * `TauCeti.Macdonald.dominates_of_stableMsymmBasis_repr_stableDifference_ne_zero`,
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_self`: `E` is triangular on
   the monomial symmetric functions, with diagonal coefficients `∑_i (q^{λ_i} - 1) t^{-i}` summed
@@ -144,6 +147,29 @@ theorem stableDifference_eq_smul_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ} 
   rw [difference_one_stableSymmetricProj, map_add, map_mul] at h
   rw [map_smul, Submodule.coe_smul, algebraMap.smul, Algebra.smul_def]
   linear_combination h
+
+/-- **Macdonald's operator `E` is compatible with a change of coefficients** `φ : R →+* S` between
+domains, which need not be injective: `φ (E_(q,t) f) = E_(φ q, φ t) (φ f)`. -/
+@[simp]
+theorem stableSymmetricMap_stableDifference {S : Type*} [CommRing S] [IsDomain S] (φ : R →+* S)
+    (q : R) (t : Rˣ) (f : stableSymmetricSubmodule R n) :
+    stableSymmetricMap φ n (stableDifference q t n f) =
+      stableDifference (φ q) (Units.map φ t) n (stableSymmetricMap φ n f) := by
+  -- Compare `D_n^1` on the members in `n` variables, before and after the change of coefficients.
+  have h : algebraMap _ (FractionRing (MvPolynomial (Fin n) R))
+      (C ((t : R) ^ n) * (stableSymmetricProj R n n (stableDifference q t n f)).val +
+        C (∑ i ∈ range n, (t : R) ^ i) * (stableSymmetricProj R n n f).val) =
+      difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
+    rw [difference_one_stableSymmetricProj]
+    simp only [map_add, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  have h' := difference_one_stableSymmetricProj n (φ q) (Units.map φ t) (stableSymmetricMap φ n f)
+  rw [coe_stableSymmetricProj_stableSymmetricMap, Units.coe_map, MonoidHom.coe_ofClass,
+    ← algebraMap_map_eq_difference_map φ h] at h'
+  simp only [IsScalarTower.algebraMap_apply S (MvPolynomial (Fin n) S) (FractionRing _),
+    ← map_mul, ← map_add, (IsFractionRing.injective _ _).eq_iff] at h'
+  refine stableSymmetricProj_injective le_rfl (Subtype.ext (mul_left_cancel₀
+    (((t.isUnit.pow n).map φ).map C).ne_zero ?_))
+  simpa [algebraMap_eq] using h'
 
 /-! ### Triangularity on the monomial symmetric functions -/
 
