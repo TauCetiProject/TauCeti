@@ -37,7 +37,8 @@ only a monoid object `G`.
 A monoidal functor between cartesian monoidal categories that preserves the kernel pair of `q`
 carries such a kernel pair to the corresponding one for `F.map q` and `F.map i`
 (`CategoryTheory.Functor.map_isKernelPair_rightTranslationAlong`). Applied to the pullback functor
-of over categories, this says that quotients by translation relations commute with base change.
+of over categories, this says that having right translation along `i` as kernel pair is stable
+under base change; that the base change of a quotient map is again one must be checked separately.
 -/
 
 public section
