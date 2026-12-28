@@ -81,6 +81,18 @@ theorem invariants_eq_top_iff : φ.invariants = ⊤ ↔ φ = trivial R A := by
   exact Algebra.mem_top
 
 variable {φ} in
+/-- An exponential map that does not leave every element invariant is not trivial. -/
+theorem ne_trivial_of_notMem_invariants {a : A} (ha : a ∉ φ.invariants) : φ ≠ trivial R A :=
+  fun h ↦ ha (invariants_eq_top_iff.mpr h ▸ Algebra.mem_top)
+
+variable {φ} in
+/-- An inverse of an invariant element is invariant. -/
+theorem mem_invariants_of_mul_eq_one {a b : A} (ha : a ∈ φ.invariants) (h : a * b = 1) :
+    b ∈ φ.invariants := by
+  refine mem_invariants_iff.mpr <| ((IsUnit.of_mul_eq_one b h).map C).mul_left_cancel ?_
+  rw [← mem_invariants_iff.mp ha, ← map_mul, h, map_one, mem_invariants_iff.mp ha, ← C_mul, h, C_1]
+
+variable {φ} in
 /-- **The components are linear over the invariants**: `Dₙ (a b) = a Dₙ b` for `a ∈ A^φ`. -/
 theorem coeff_mul_of_mem_invariants {a : A} (ha : a ∈ φ.invariants) (n : ℕ) (b : A) :
     φ.coeff n (a * b) = a * φ.coeff n b := by
