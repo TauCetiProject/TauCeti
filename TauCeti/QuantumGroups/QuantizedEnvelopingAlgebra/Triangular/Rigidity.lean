@@ -45,12 +45,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "U" => QuantizedEnvelopingAlgebra D q
 local notation "ℋ" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
 
-/-- For `q = 0` the relation `K_y Eᵢ = q^⟨αᵢ, y⟩ Eᵢ K_y`, with `y = hᵢ`, gives `Eᵢ = 0`. -/
-private theorem e_zero_eq_zero (i : ι) : e D (0 : K) i = 0 := by
-  have h := k_mul_e D (0 : K) (D.coroot i) i
-  rw [D.pairing_root_coroot_self, zero_zpow _ two_ne_zero, zero_smul] at h
-  rw [← one_mul (e D (0 : K) i), ← k_neg_mul_k D (0 : K) (D.coroot i), mul_assoc, h, mul_zero]
-
 /-- For `q = 0` the positive half consists of the scalars. -/
 private theorem positiveHalf_zero_apply
     (y : Half (cartanBraiding D (0 : K)) (cartanBraiding_symm D (0 : K))) :
@@ -58,7 +52,7 @@ private theorem positiveHalf_zero_apply
       algebraMap K _ (halfAugmentation _ (cartanBraiding_symm D (0 : K)) y) :=
   DFunLike.congr_fun (half_algHom_ext_generators _ _
     (g := (Algebra.ofId K _).comp (halfAugmentation _ (cartanBraiding_symm D (0 : K))))
-    fun i => by simp [e_zero_eq_zero]) y
+    fun i => by simp) y
 
 variable (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) {ν : ι →₀ ℕ} (hν : ν ≠ 0)
 include hq2 hν
@@ -96,6 +90,7 @@ theorem eq_zero_of_forall_commute_one_tmul_f {x : U ⊗[K] U} (hx : x ∈ tensor
   obtain ⟨t, rfl⟩ := mem_tensorPositivePiece_iff.1 hx
   suffices ht : TensorProduct.comm K U (LinearMap.range g) (g.rangeRestrict.lTensor U t) = 0 by
     rw [LinearEquiv.map_eq_zero_iff] at ht
+    change g.lTensor U t = 0
     rw [← LinearMap.subtype_comp_rangeRestrict g, LinearMap.lTensor_comp_apply, ht, map_zero]
   refine tensor_eq_zero_of_forall_rTensor_eq_zero
     (fun i => c i ∘ₗ (LinearMap.range g).subtype) ?_ _ fun i => ?_
