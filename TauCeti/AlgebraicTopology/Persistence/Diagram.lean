@@ -62,6 +62,8 @@ their barcodes.
   across a positive gap.
 * `TauCeti.rankE_add_rankE_le`: over a ring with rank–nullity,
   `rankE V s u + rankE V t v ≤ rankE V t u + rankE V s v` for `s ≤ t ≤ u ≤ v`.
+* `TauCeti.rectMeasure_self_left`, `TauCeti.rectMeasure_self_right`: a rectangle with `a = b` or
+  `c = d` has measure `0`.
 * `TauCeti.IsQTame.rectMeasure_le_rectMeasure`: over a ring with rank–nullity, the rectangle
   measures of a `q`-tame module shrink with the rectangle.
 * `TauCeti.IntervalDecomposition.rectMeasure_eq_encard`: for a `q`-tame module with an interval
@@ -374,6 +376,18 @@ theorem rectMeasure_def (V : PersistenceModule R) (a b c d : EReal) :
     rectMeasure V a b c d = (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) :=
   (rfl)
 
+/-- A rectangle `[a, a] × [c, d]` has measure `0`. -/
+@[simp]
+theorem rectMeasure_self_left (V : PersistenceModule R) (a c d : EReal) :
+    rectMeasure V a a c d = 0 := by
+  rw [rectMeasure_def, tsub_self]
+
+/-- A rectangle `[a, b] × [c, c]` has measure `0`. -/
+@[simp]
+theorem rectMeasure_self_right (V : PersistenceModule R) (a b c : EReal) :
+    rectMeasure V a b c c = 0 := by
+  rw [rectMeasure_def, add_comm, tsub_self]
+
 /-- **Rectangle measures shrink with the rectangle.** Over a ring with rank–nullity (for instance a
 division ring), for a `q`-tame module, the measure of a rectangle `[a', b'] × [c', d']` inside
 `[a, b] × [c, d]`, with `b ≤ c`, is at most the measure of the larger rectangle. -/
@@ -383,9 +397,9 @@ theorem IsQTame.rectMeasure_le_rectMeasure [HasRankNullity.{0} R] (hV : IsQTame 
     rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
   -- a rectangle with `a' = b'` or `c' = d'` has measure `0`
   rcases hab.eq_or_lt with rfl | hab
-  · simp [rectMeasure_def]
+  · simp
   rcases hcd.eq_or_lt with rfl | hcd
-  · simp [rectMeasure_def, add_comm (rankE V b' c')]
+  · simp
   -- to compare two measures `x - z` and `y - w` with `w` finite, compare `x + w` and `y + z`; in
   -- each step below these share the two ranks `m`, and the others are compared by `h`
   have key {x y z w : ℕ∞} (hw : w ≠ ⊤) (m : ℕ∞) {p q : ℕ∞} (h : p ≤ q) (hp : x + w = m + p)
@@ -583,13 +597,12 @@ theorem IntervalDecomposition.rectMeasure_eq_encard (D : IntervalDecomposition R
   rcases (hab.trans hbc).lt_or_eq with hac | rfl
   swap
   · obtain rfl := le_antisymm hab hbc
-    rw [rectMeasure_def, tsub_self, eq_comm, Set.encard_eq_zero, Set.eq_empty_iff_forall_notMem]
+    rw [rectMeasure_self_left, eq_comm, Set.encard_eq_zero, Set.eq_empty_iff_forall_notMem]
     exact fun j h ↦ h.2.2.1 h.1
   rcases (hbc.trans hcd).lt_or_eq with hbd | rfl
   swap
   · obtain rfl := le_antisymm hbc hcd
-    rw [rectMeasure_def, add_comm (rankE V a _), tsub_self, eq_comm, Set.encard_eq_zero,
-      Set.eq_empty_iff_forall_notMem]
+    rw [rectMeasure_self_right, eq_comm, Set.encard_eq_zero, Set.eq_empty_iff_forall_notMem]
     exact fun j h ↦ h.2.2.2 h.1
   have h := Set.encard_mem_mem_notMem_notMem_add (fun j ↦ (D.ordConnected j).image_realToEReal)
     hab hbc hcd
