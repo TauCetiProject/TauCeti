@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
@@ -65,17 +66,17 @@ theorem exists_contMDiffSection_smoothEmbedding_zero
   -- The kernels of the linearizations at the zeros have the dimension of `Y`.
   have hker (x : M) (hx : s x = 0) :
       Nonempty ((sectionLinearization (F := F) 𝓘(ℝ, E) id s x).ker ≃L[ℝ] Y) := by
-    have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E) x) := inferInstanceAs (FiniteDimensional ℝ E)
+    have := VectorBundle.finiteDimensional ℝ E (TangentSpace 𝓘(ℝ, E)) x
     have h :=
       (sectionLinearization (F := F) 𝓘(ℝ, E) id s x).toLinearMap.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.2 (hreg x hx), finrank_top, VectorBundle.finrank_eq ℝ F V] at h
-    have h' : finrank ℝ (TangentSpace 𝓘(ℝ, E) x) = finrank ℝ E := rfl
+    rw [LinearMap.range_eq_top.2 (hreg x hx), finrank_top, VectorBundle.finrank_eq ℝ F V,
+      finrank_tangentSpace] at h
     exact ⟨ContinuousLinearEquiv.ofFinrankEq (by lia)⟩
   have hcompl (x : M) :
       (sectionLinearization (F := F) 𝓘(ℝ, E) id s x).ker.ClosedComplemented := by
-    -- The tangent space is the model space `E`, whose norm provides the complement.
-    let S : Submodule ℝ E := (sectionLinearization (F := F) 𝓘(ℝ, E) id s x).ker
-    exact Submodule.ClosedComplemented.of_finiteDimensional S
+    have := VectorBundle.finiteDimensional ℝ F V (id x)
+    have : T2Space (V (id x)) := FiberBundle.t2Space F V (id x)
+    exact ContinuousLinearMap.ker_closedComplemented_of_finiteDimensional_range _
   obtain ⟨cs, hM, himm, hrange⟩ := exists_isManifold_sectionZero_of_contMDiff_of_closedComplemented
     (Y := Y) (m := ∞) (I := 𝓘(ℝ, E)) (F := F) (b := id) (s := s) (by simp)
     (fun x _ ↦ s.contMDiff x) hreg

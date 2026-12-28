@@ -104,7 +104,7 @@ variable (L) in
 complex line bundle `L`, by a generic section of `L`. -/
 private theorem even_intersectionForm_self_add_singularKronecker_of_line
     (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
-    (hF : finrank ℂ F = 1) (hF' : finrank ℝ F = 2)
+    (hF : finrank ℂ F = 1)
     (g : ContinuousRiemannianMetric E (TangentSpace 𝓘(ℝ, E) : X → Type))
     {c : (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
@@ -117,6 +117,7 @@ private theorem even_intersectionForm_self_add_singularKronecker_of_line
       (((TopCat.of X).singularKronecker ℤ 2 c).hom x).down) := by
   have : IsManifold 𝓘(ℝ, E) 1 X := .of_le (n := ∞) (by simp)
   have : ContMDiffVectorBundle 1 F L 𝓘(ℝ, E) := .of_le (n := ∞) (by simp)
+  have hF' : finrank ℝ F = 2 := by rw [finrank_real_eq_two_mul_finrank_complex, hF]
   obtain ⟨s, _, _, f, hf, hreg, hrange⟩ := exists_contMDiffSection_smoothEmbedding_zero (E := E)
     (F := F) (EuclideanSpace ℝ (Fin 2)) L (by simp [hE, hF'])
   have hs : Continuous fun x ↦ TotalSpace.mk' F x (s x) := s.contMDiff.continuous
@@ -168,7 +169,7 @@ private theorem even_intersectionForm_self_add_singularKronecker_of_modelWithCor
   have : ContMDiffVectorBundle ∞ ℂ (AssociatedBundle Circle Q ℂ) 𝓘(ℝ, E) :=
     AssociatedBundle.contMDiffVectorBundle (𝕜 := ℝ) (𝓡 1)
   refine even_intersectionForm_self_add_singularKronecker_of_line (F := ℂ)
-    (AssociatedBundle Circle Q ℂ) o hE (finrank_self ℂ) Complex.finrank_real_complex g hc ?_
+    (AssociatedBundle Circle Q ℂ) o hE (finrank_self ℂ) g hc ?_
   rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), hu, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
 
