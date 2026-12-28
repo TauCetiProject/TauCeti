@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Regular
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Singular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic

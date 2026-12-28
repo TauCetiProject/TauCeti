@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Locus
 public import TauCeti.AlgebraicGeometry.MarkedModel.RegularProper
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Regular
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Singular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus

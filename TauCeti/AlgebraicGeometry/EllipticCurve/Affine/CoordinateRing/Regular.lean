@@ -7,11 +7,9 @@ module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRingMap
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Singular
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Singular
 
 import TauCeti.Algebra.Polynomial.Smooth
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.XYIdealMaximal
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 import TauCeti.RingTheory.Smooth.Regular
@@ -22,7 +20,8 @@ import TauCeti.RingTheory.Smooth.Regular
 Let `W` be a Weierstrass curve over a commutative ring `R`, with affine coordinate ring `R[W]`, and
 let `P` be a prime ideal of `R[W]` containing the classes of both partial derivatives of the
 Weierstrass polynomial `F`. Then `P` is a singular point of the fibre of `W` over `p = P ∩ R`, and
-the discriminant of `W` lies in `p`.
+the discriminant of `W` lies in `p`
+(`TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Singular`).
 
 If the local ring `R_p` is regular and the singular point is the reduction of a pair `(x, y)` of
 elements of `R`, the scheme `Spec R[W]` is nevertheless regular at `P` as soon as `F(x, y)` does not
@@ -34,10 +33,6 @@ when `p²` does not contain the discriminant
 
 ## Main results
 
-* `WeierstrassCurve.Affine.CoordinateRing.isSingular_mk_iff`: the tautological point of `W` over
-  `R[W] ⧸ I` is singular exactly when `I` contains the classes of the two partial derivatives.
-* `WeierstrassCurve.Affine.CoordinateRing.Δ_mem_under`: the discriminant vanishes below a singular
-  point.
 * `WeierstrassCurve.Affine.CoordinateRing.isRegularLocalRing_atPrime_of_evalEval_notMem_sq`: the
   local ring at a point `(x, y)` of the fibre over `p` is regular if `R_p` is regular and `F(x, y)`
   is not in the square of its maximal ideal.
@@ -54,55 +49,9 @@ public section
 open Polynomial IsLocalRing TauCeti
 open scoped Polynomial.Bivariate
 
-namespace WeierstrassCurve.Affine
+namespace WeierstrassCurve.Affine.CoordinateRing
 
-variable {R : Type*} [CommRing R] (W : Affine R)
-
-namespace CoordinateRing
-
-/-- **The tautological point over a quotient of the coordinate ring.** The point of `W` over
-`R[W] ⧸ I` given by the classes of the two coordinate functions is singular exactly when `I`
-contains the classes of both partial derivatives of the Weierstrass polynomial. -/
-theorem isSingular_mk_iff (I : Ideal W.CoordinateRing) :
-    (W.map (algebraMap R (W.CoordinateRing ⧸ I))).toAffine.IsSingular
-        (Ideal.Quotient.mk I (AdjoinRoot.of W.polynomial X))
-        (Ideal.Quotient.mk I (AdjoinRoot.root W.polynomial)) ↔
-      mk W W.polynomialX ∈ I ∧ mk W W.polynomialY ∈ I := by
-  have h (p : R[X][Y]) := algHom_mk_eq_evalEval (Ideal.Quotient.mkₐ R I) p
-  simp only [Ideal.Quotient.mkₐ_eq_mk] at h
-  rw [isSingular_iff', ← evalEval_polynomialX, ← evalEval_polynomialY]
-  simp only [Equation, map_polynomial, map_polynomialX, map_polynomialY, ← h,
-    Ideal.Quotient.eq_zero_iff_mem, AdjoinRoot.mk_self, zero_mem, true_and]
-
-variable {W} {P : Ideal W.CoordinateRing}
-
-/-- **The discriminant vanishes below a singular point**: if an ideal `P` of the coordinate ring
-contains the classes of both partial derivatives of the Weierstrass polynomial, then `P ∩ R`
-contains the discriminant. -/
-theorem Δ_mem_under (hX : mk W W.polynomialX ∈ P) (hY : mk W W.polynomialY ∈ P) :
-    W.Δ ∈ P.under R := by
-  have h := ((isSingular_mk_iff W P).mpr ⟨hX, hY⟩).Δ_eq_zero
-  rwa [map_Δ, IsScalarTower.algebraMap_apply R W.CoordinateRing, Ideal.Quotient.algebraMap_eq,
-    Ideal.Quotient.eq_zero_iff_mem] at h
-
-/-- **A fibre has at most one singular point.** If a radical ideal `P` of the coordinate ring
-contains the classes of both partial derivatives of the Weierstrass polynomial, and `(x, y)` reduces
-to a singular point modulo `P ∩ R`, then `P` contains the ideal of `(x, y)`. -/
-theorem XYIdeal_le_of_isSingular (hP : P.IsRadical) (hX : mk W W.polynomialX ∈ P)
-    (hY : mk W W.polynomialY ∈ P) {x y : R}
-    (h : (W.map (Ideal.Quotient.mk (P.under R))).toAffine.IsSingular (Ideal.Quotient.mk _ x)
-      (Ideal.Quotient.mk _ y)) : XYIdeal W x (C y) ≤ P := by
-  have := (Ideal.isRadical_iff_quotient_reduced P).mp hP
-  obtain ⟨hx, hy⟩ := eq_of_isSingular_of_isSingular ((isSingular_mk_iff W P).mpr ⟨hX, hY⟩)
-    (h.map (algebraMap (R ⧸ P.under R) (W.CoordinateRing ⧸ P)))
-  have hmap (r : R) : algebraMap (R ⧸ P.under R) (W.CoordinateRing ⧸ P) (Ideal.Quotient.mk _ r) =
-      Ideal.Quotient.mk P (AdjoinRoot.of W.polynomial (C r)) := by
-    simp [AdjoinRoot.algebraMap_eq']
-  rw [hmap] at hx hy
-  refine Ideal.span_le.mpr ?_
-  rintro _ (rfl | rfl) <;> rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem]
-  · simpa [XClass, sub_eq_zero] using hx
-  · simpa [YClass, sub_eq_zero] using hy
+variable {R : Type*} [CommRing R] {W : Affine R} {P : Ideal W.CoordinateRing}
 
 /-- **Regularity of a Weierstrass equation at a point of a fibre.** Let `W` be a Weierstrass curve
 over `R` with Weierstrass polynomial `F`, let `P` be a prime ideal of the coordinate ring containing
@@ -151,6 +100,4 @@ theorem isRegularLocalRing_atPrime_of_evalEval_notMem_sq [P.IsPrime]
   have : IsLocalHom φ := Localization.isLocalHom_localRingHom ..
   exact Ideal.pow_right_mono (map_maximalIdeal_le φ) 2 h
 
-end CoordinateRing
-
-end WeierstrassCurve.Affine
+end WeierstrassCurve.Affine.CoordinateRing
