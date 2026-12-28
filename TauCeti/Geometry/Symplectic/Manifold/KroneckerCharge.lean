@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+public import TauCeti.AlgebraicTopology.Cohomology.LocalEvaluation
+public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Symplectic.Manifold.SectionZeroCharge
 
 /-!
@@ -51,6 +53,12 @@ and obeys the vacuum, homotopy, degree and additivity laws for every `c`
 nonconstant pseudoholomorphic discs meeting `Z`, the charges form a positive cohomology assignment
 (`TauCeti.PositiveCohomologyAssignment.ofRelativeClass`).
 
+The charge is local on the disc. It does not change when a disc is cut off at a radius beyond
+`σ⁻¹(Z)` (`TauCeti.relativeCharge_comp_discRetraction`), and when `σ⁻¹(Z)` is finite it is the sum
+of the local evaluations of `c` along `σ` at the points of `σ⁻¹(Z)`
+(`TauCeti.relativeCharge_eq_sum_localEval`), the local intersection numbers of `σ` with `Z` when `c`
+is a Thom class.
+
 **Changing the set.** For `Z ⊆ Z'`, the relative class along `Z'` restricts to the one along `Z`
 (`ContinuousMap.localHomologyRestriction_relativeDiscClass`), so a class over `Z` and its image
 over `Z'` give the same charges (`TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`). Hence
@@ -79,6 +87,9 @@ charges of a Hermitian line with a framing section are the relative Euler degree
 * `TauCeti.relativeCharge_eq_zero`, `TauCeti.relativeCharge_eq_of_homotopy`,
   `TauCeti.relativeCharge_comp`, `TauCeti.relativeCharge_eq_sum`: the same laws for the charge of
   any relative class.
+* `TauCeti.relativeCharge_comp_discRetraction`, `TauCeti.relativeCharge_eq_sum_localEval`: the
+  charge is unchanged by cutting off the disc beyond `σ⁻¹(Z)`, and is the sum of the local
+  evaluations at the points of `σ⁻¹(Z)` when this set is finite.
 * `TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`,
   `TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`: charges are unchanged by
   enlarging the set, and sums of assignments of relative classes are charges of one class.
@@ -384,6 +395,49 @@ theorem relativeCharge_eq_sum {ι : Type*} [Fintype ι] {σ : C(𝔻, Y)} (h : I
     (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
     (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij))
     (fun z hz ↦ (hcov z hz).imp fun _ ↦ mem_range_subdisc.2) h'
+
+/-- **Cutting off a disc.** If `σ⁻¹(Z)` lies in the open disc of radius `ρ`, the charge of `σ` does
+not change when `σ` is precomposed with the radial retraction of `𝔻` onto its closed subdisc of
+radius `ρ`: both discs restrict to the same disc on the subdisc of radius `ρ`. -/
+theorem relativeCharge_comp_discRetraction {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hσ : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ)
+    (h' : IsCompact ((σ.comp (discRetraction ρ hρ hρ₁)) ⁻¹' Z)) :
+    relativeCharge c (σ.comp (discRetraction ρ hρ hρ₁)) h' = relativeCharge c σ h := by
+  rcases hρ.eq_or_lt with rfl | hρ₀
+  · -- Then `σ` misses `Z`, and so does the constant disc `σ ∘ D₀`.
+    have hZ : ∀ z, σ z ∉ Z := fun z hz ↦ (norm_nonneg _).not_gt (hσ z hz)
+    rw [relativeCharge_eq_zero c h hZ, relativeCharge_eq_zero c h' fun z ↦ hZ _]
+  have hr : ‖(0 : ℂ)‖ + ρ ≤ 1 := by simpa using hρ₁.le
+  have hball {z : 𝔻} (hz : ‖(z : ℂ)‖ < ρ) : (z : ℂ) ∈ ball (0 : ℂ) ρ := mem_ball_zero_iff.2 hz
+  -- On the subdisc of radius `ρ` the retraction is the identity.
+  have hcomp : (σ.comp (discRetraction ρ hρ hρ₁)).comp (subdisc 0 ρ hr hρ₀) =
+      σ.comp (subdisc 0 ρ hr hρ₀) := by
+    ext z
+    have hz : ‖(subdisc 0 ρ hr hρ₀ z : ℂ)‖ < ρ :=
+      mem_ball_zero_iff.1 (mem_range_subdisc.1 (mem_range_self z))
+    simp only [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le hz.le]
+  have hc : IsCompact ((σ.comp (subdisc 0 ρ hr hρ₀)) ⁻¹' Z) :=
+    isOpenEmbedding_subdisc.isInducing.isCompact_preimage'
+      h fun z hz ↦ mem_range_subdisc.2 (hball (hσ z hz))
+  rw [relativeCharge_eq_sum c h (fun _ : Unit ↦ 0) (fun _ ↦ ρ) (fun _ ↦ hr) (fun _ ↦ hρ₀)
+      Subsingleton.pairwise (fun z hz ↦ ⟨(), hball (hσ z hz)⟩) fun _ ↦ hc,
+    relativeCharge_eq_sum c h' (fun _ : Unit ↦ 0) (fun _ ↦ ρ) (fun _ ↦ hr) (fun _ ↦ hρ₀)
+      Subsingleton.pairwise (fun z hz ↦ ⟨(), hball
+        (discRetraction_apply_eq_and_norm_lt (hσ _ hz) le_rfl).2⟩) fun _ ↦ hcomp ▸ hc]
+  simp only [hcomp]
+
+/-- **The charge is a sum of local evaluations.** If a disc `σ` meets `Z` in a finite set, its
+charge is the sum, over the points `z` of `σ⁻¹(Z)`, of the local evaluations of `c` along `σ` at `z`
+(`TauCeti.HomologicalOrientation.localEval`), for the orientation of `𝔻` as a Riemann surface. -/
+theorem relativeCharge_eq_sum_localEval {σ : C(𝔻, Y)} (hfin : (σ ⁻¹' Z).Finite) :
+    relativeCharge c σ hfin.isCompact =
+      ∑ z ∈ hfin.toFinset, ((complexHomologicalOrientation 𝔻).localEval
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) c σ z).down := by
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap,
+    comap_unitDisc_coe_complexHomologicalOrientation,
+    HomologicalOrientation.singularKronecker_fundamentalClassOn_eq_sum_localEval (hS := hfin),
+    ← ULift.moduleEquiv_apply (R := ℤ), map_sum]
+  simp only [ULift.moduleEquiv_apply]
 
 /-- **Enlarging the set.** For `Z ⊆ Z'`, a class `c ∈ H²(Y, Y ∖ Z; ℤ)` and its image in
 `H²(Y, Y ∖ Z'; ℤ)` under the map induced by the inclusion `(Y, Y ∖ Z') ⟶ (Y, Y ∖ Z)` give every
