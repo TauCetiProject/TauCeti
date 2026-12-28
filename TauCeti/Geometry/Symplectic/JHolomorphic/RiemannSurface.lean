@@ -296,19 +296,21 @@ theorem frequently_apply_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₂).symm)
 
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
-any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
-chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
-somewhere on `B`. -/
+any point `x`, a coordinate expression that is not constant on any neighbourhood `B` of the chart
+image of `x`: it takes a value other than its value at `x` somewhere on `B`. -/
 theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
-    (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
-    (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : B ∈ 𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)) :
     ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
+  have hsrc : (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' (u ⁻¹' (extChartAt I (u x)).source) ∈
+      𝓝 (extChartAt 𝓘(ℝ, ℂ) x x) := by
+    refine (continuousAt_extChartAt_symm x).preimage_mem_nhds ?_
+    rw [extChartAt_to_inv]
+    exact hu.continuous.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (u x))
   obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne
     (I := 𝓘(ℝ, ℂ)) (I' := I) (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x)
-    (mem_nhdsWithin_of_mem_nhds (hB.mem_nhds hxB)) (fun z hz ↦ hBs z hz.1)
-  exact ⟨z, hz.1, hzne⟩
+    (mem_nhdsWithin_of_mem_nhds (Filter.inter_mem hB hsrc)) (fun z hz ↦ hz.1.2)
+  exact ⟨z, hz.1.1, hzne⟩
 
 /-! ### Immersed points -/
 
@@ -353,12 +355,12 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   by_cases hxy : u x = y
   · subst hxy
-    obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+    obtain ⟨B, hBo, hBc, hxB, -, -, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
       hJx.2 hBo hBc hcd hCR
-      (exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
+      (exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne (hBo.mem_nhds hxB))
     filter_upwards [eventually_nhdsNE_of_extChartAt
       (hBo.inter_mem_nhdsNE_of_mem_codiscreteWithin hdisc hxB)] with x' ⟨hs, _, hx'⟩ hux'
     apply hx'
