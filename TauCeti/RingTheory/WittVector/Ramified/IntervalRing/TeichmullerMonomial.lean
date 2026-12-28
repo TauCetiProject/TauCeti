@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -36,7 +35,8 @@ the value of `π`, and there is a finer estimate if `b` is much smaller than `a`
 
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
-  monomials with different exponents of `π` is at least the norm of each term.
+  monomials with different exponents of `π` is at least the norm of each term;
+  `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if `A` is perfect, the
   finite sums of monomials are dense.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_sub_le`,
@@ -114,6 +114,26 @@ theorem teichmullerMonomial_zero_right (i : ℤ) : t i 0 = 0 := by
   have h : τ 0 = 0 := Subtype.ext (by simp)
   rw [teichmullerMonomial_def, h, map_zero, mul_zero]
 
+/-- The monomial `πⁱ [1]` is `πⁱ`. -/
+@[simp]
+theorem teichmullerMonomial_one_right (i : ℤ) : t i 1 = ((u ^ i : Bˣ) : B) := by
+  have h : τ 1 = 1 := Subtype.ext (by simp)
+  rw [teichmullerMonomial_def, h, map_one, mul_one]
+
+/-- The product of two monomials is `πⁱ [a] * πʲ [b] = πⁱ⁺ʲ [a b]`. -/
+theorem teichmullerMonomial_mul (i j : ℤ) (a b : A) :
+    t i a * t j b = t (i + j) (a * b) := by
+  have h : τ (a * b) = τ a * τ b := Subtype.ext (by simp)
+  rw [teichmullerMonomial_def, teichmullerMonomial_def, teichmullerMonomial_def, h, map_mul,
+    zpow_add, Units.val_mul]
+  ring
+
+/-- The powers of a monomial are `(πⁱ [a]) ^ n = πⁿⁱ [a ^ n]`. -/
+theorem teichmullerMonomial_pow (i : ℤ) (a : A) (n : ℕ) : t i a ^ n = t (n * i) (a ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ih, teichmullerMonomial_mul, pow_succ, Nat.cast_succ, add_one_mul]
+
 /-- Multiplication by `π` raises the exponent of `π` in a monomial by one. -/
 theorem algebraMap_self_mul_teichmullerMonomial (i : ℤ) (a : A) :
     algebraMap O B π * t i a = t (i + 1) a := by
@@ -155,9 +175,8 @@ theorem intervalRingRestrict_teichmullerMonomial {r' s' : ℝ} (h₁ : r ≤ r')
     (h₂ : s' ≤ s) (i : ℤ) (a : A) :
     intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (t i a) =
       teichmullerMonomial hpow hπ hc _ _ i a := by
-  rw [teichmullerMonomial_def, map_mul, AlgHom.commutes, teichmullerMonomial_def]
-  congr 1
-  exact Units.map_val_zpow (g := intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) (by simp) i
+  rw [teichmullerMonomial_def, map_mul, AlgHom.commutes,
+    intervalRingRestrict_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
 /-- The Frobenius sends `πⁱ [a]` to `πⁱ [a ^ q]`. -/
 @[simp]
@@ -165,9 +184,8 @@ theorem intervalRingFrobenius_teichmullerMonomial (i : ℤ) (a : A) :
     intervalRingFrobenius hpow hπ hc hr hs (teichmullerMonomial hpow hπ hc _ _ i a) =
       t i (a ^ q) := by
   rw [teichmullerMonomial_def, map_mul, intervalRingFrobenius_algebraMap,
-    boundedFrobenius_boundedTeichmuller, teichmullerMonomial_def]
-  congr 1
-  exact Units.map_val_zpow (g := intervalRingFrobenius hpow hπ hc hr hs) (by simp) i
+    boundedFrobenius_boundedTeichmuller, intervalRingFrobenius_intervalRingUniformizer_zpow,
+    teichmullerMonomial_def]
 
 /-- The map induced by a map `g` of coefficient algebras sends `πⁱ [a]` to `πⁱ [g a]`. -/
 @[simp]
@@ -177,9 +195,7 @@ theorem intervalRingMap_teichmullerMonomial {A' : Type*} [CommRing A'] [Algebra 
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (t i a) =
       teichmullerMonomial hpow' hπ' hc hr hs i (g a) := by
   rw [teichmullerMonomial_def, map_mul, intervalRingMap_algebraMap, boundedMap_boundedTeichmuller,
-    teichmullerMonomial_def]
-  congr 1
-  exact Units.map_val_zpow (g := intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg) (by simp) i
+    intervalRingMap_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
 /-! ### Finite sums of monomials -/
 
@@ -193,7 +209,8 @@ private theorem algebraMap_self_pow_mul_sum_teichmullerMonomial (d : ℤ → A) 
   simp [algebraMap_self_pow_mul_teichmullerMonomial, teichmullerMonomial_natCast, sub_eq_neg_add]
 
 /-- **The norm of a finite sum of monomials** with different exponents of `π` is at least the norm
-of each term. So it is the largest norm of the terms, by the ultrametric inequality. -/
+of each term. By the ultrametric inequality, it is the largest norm of the terms
+(`norm_sum_teichmullerMonomial`). -/
 theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i : ℤ} (hi : i ∈ S) :
     ‖t i (d i)‖ ≤ ‖∑ j ∈ S, t j (d j)‖ := by
   classical
@@ -231,6 +248,13 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   rw [hterm, hscaled]
   exact max_le_max (key hr) (key hs)
 
+/-- The norm of a finite sum of monomials with different exponents of `π` is the largest norm of
+its terms. -/
+theorem norm_sum_teichmullerMonomial {S : Finset ℤ} (hS : S.Nonempty) (d : ℤ → A) :
+    ‖∑ i ∈ S, t i (d i)‖ = S.sup' hS fun i ↦ ‖t i (d i)‖ :=
+  (hS.norm_sum_le_sup'_norm _).antisymm
+    (Finset.sup'_le _ _ fun _ hi ↦ norm_teichmullerMonomial_le_norm_sum d hi)
+
 /-- **Finite sums of monomials are dense** in `B_[r,s]` if `A` is perfect. The coefficients are
 chosen to be zero outside the set `S` of summation. -/
 theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε : ℝ} (hε : 0 < ε) :
@@ -255,7 +279,9 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε
       (Submonoid.pow (algebraMap O Wᵇ π) N) : L) : B) = algebraMap Wᵇ B x := by
     rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
       Completion.algebraMap_def, ← Completion.coe_mul]
-    exact congrArg _ (IsLocalization.mk'_spec' L x _)
+    refine congrArg _ ?_
+    simpa only [Submonoid.pow_apply] using
+      IsLocalization.mk'_spec' L x (Submonoid.pow (algebraMap O Wᵇ π) N)
   have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) e N n
   simp only [he] at hsum

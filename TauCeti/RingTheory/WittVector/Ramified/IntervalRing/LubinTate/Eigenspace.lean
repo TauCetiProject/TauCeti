@@ -36,8 +36,9 @@ for a unique `x : A` with `f(x) < 1`. For a perfectoid Banach algebra `A`, Fargu
 identify in this way the global sections of `O(1)` on the relative Fargues–Fontaine curve, the
 functions on the relative period domain with `φ(b) = π b`, with the topologically nilpotent elements
 of `A`, which are the points of the universal cover of the Lubin–Tate formal group. This file treats
-one annulus at a time and shows that eigenvectors extend uniquely to larger annuli. It does not
-construct `O(1)`, and it does not compare the addition of eigenvectors with the formal group law.
+one annulus at a time; eigenvectors extend uniquely to larger annuli by
+`TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`. It does not construct
+`O(1)`, and it does not compare the addition of eigenvectors with the formal group law.
 
 ## Method
 
@@ -60,9 +61,6 @@ isometric and `‖π‖ ≤ 1`. Approximate `b` by a finite sum `∑ᵢ πⁱ [d
   seminorm `f`, then every eigenvector for the eigenvalue `π` is a series `Θ(x)` with `f(x) < 1`.
 * `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries`: if `A` is perfect and complete for the norm
   `f`, then `x ↦ Θ(x)` is a bijection from `{f < 1}` to the eigenspace for the eigenvalue `π`.
-* `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: if `A` is
-  perfect and complete for the seminorm `f`, then eigenvectors for the eigenvalue `π` extend
-  uniquely to larger annuli.
 
 ## References
 
@@ -125,9 +123,9 @@ theorem lubinTateSeries_mem_frobeniusEigenspace (a : A) :
 omit [PerfectRing A (Nat.card (ResidueField O))] in
 /-- An element `g` close to an eigenvector `b` is almost an eigenvector. -/
 private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) (hg : ‖g - b‖ ≤ c ^ 2 * ‖b‖)
-    (hgb : ‖g‖ ≤ ‖b‖) :
-    ‖algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) (hg : ‖g - b‖ ≤ c ^ 2 * ‖b‖) :
+    ‖g‖ ≤ ‖b‖ ∧
+      ‖algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
         c * ‖b‖ ∧
       ‖intervalRingFrobenius hpow hπ hc hr hr
           (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl g) -
@@ -138,7 +136,9 @@ private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
       intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) x‖ ≤ c * ‖x‖ := by
     rw [norm_algebraMap_self_mul_intervalRing]
     exact mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc0.le
-  refine ⟨(hR g).trans (by gcongr), ?_⟩
+  have hgb := (IsUltrametricDist.norm_eq_of_norm_sub_le_mul
+    (pow_lt_one₀ hc0.le hc.2 two_ne_zero) hg).le
+  refine ⟨hgb, (hR g).trans (by gcongr), ?_⟩
   -- Since `b` is an eigenvector, the defect of `g` is the defect of `g - b`.
   have hdefect : intervalRingFrobenius hpow hπ hc hr hr
         (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl g) -
@@ -171,9 +171,6 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
   have hcb : c ^ 2 * ‖b‖ ≤ c * ‖b‖ := by
     rw [sq, mul_assoc]
     exact mul_le_of_le_one_left (by positivity) hc.2.le
-  have hgS := (norm_sub_rev _ b).trans_le hS.le
-  have hgb := (IsUltrametricDist.norm_eq_of_norm_sub_le_mul
-    (pow_lt_one₀ hc0.le hc.2 two_ne_zero) hgS).le
   -- The restriction and the Frobenius of the sum are sums over the same set of exponents.
   let S' := S ∪ S.image (· + 1)
   have hS' {n} (hn : n ∉ S') : d n = 0 ∧ d (n - 1) = 0 := by
@@ -189,7 +186,8 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
       rw [hd (n - 1) fun h ↦ hn (Finset.mem_image.2 ⟨_, h, sub_add_cancel n 1⟩),
         teichmullerMonomial_zero_right], Finset.sum_image (by simp)]
     simp [Finset.mul_sum, algebraMap_self_mul_teichmullerMonomial]
-  obtain ⟨hR, hdiff⟩ := norm_frobenius_sub_le_of_norm_sub_le hb hgS hgb
+  obtain ⟨hgb, hR, hdiff⟩ := norm_frobenius_sub_le_of_norm_sub_le hb
+    ((norm_sub_rev _ b).trans_le hS.le)
   rw [hΦS, hRS] at hdiff
   rw [hRS] at hR
   have hΦ := IsUltrametricDist.norm_le_of_norm_sub_le hR
@@ -206,11 +204,12 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
 
 /-- The recursive estimate behind `exists_norm_teichmullerMonomial_sub_le`. -/
 private theorem le_mul_of_pow_le_max {c γ : ℝ} {Q : ℕ} {m : ℤ} {y d : ℤ → ℝ} (hQ : 2 ≤ Q)
-    (hc : 0 < c) (hγ : 0 < γ) (hγ1 : γ < 1) (hγc : γ ^ Q = c) (hy0 : ∀ n, 0 < y n)
+    (hγ : 0 < γ) (hγ1 : γ < 1) (hγc : γ ^ Q = c) (hy0 : ∀ n, 0 < y n)
     (hy : ∀ n, y n = c * y (n + 1)) (hm : c < y m) (hm1 : y m ≤ 1) (hd : ∀ n, 0 ≤ d n)
     (hdm : d m = 0) (hup : ∀ n, d (n + 1) ^ Q ≤ max (c * y n) (d n))
     (hdown : ∀ n, d n ≤ max (c * y n) (d (n + 1) ^ Q)) (n : ℤ) : d n ≤ γ * y n := by
   have hQ0 : Q ≠ 0 := by omega
+  have hc : 0 < c := hγc ▸ pow_pos hγ Q
   have hc1 : c ≤ 1 := hγc ▸ pow_le_one₀ hγ.le hγ1.le
   have hcγ : c ≤ γ := hγc ▸ pow_le_of_le_one hγ.le hγ1.le hQ0
   have hstep (n : ℤ) : c * y n ≤ γ * y n := mul_le_mul_of_nonneg_right hcγ (hy0 n).le
@@ -289,7 +288,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
   · rw [hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f)]
     exact Real.rpow_lt_one (apply_nonneg f _) hdm (by positivity)
   rw [mul_left_comm]
-  refine le_mul_of_pow_le_max (γ := c ^ (1 / q : ℝ)) (y := fun n ↦ c ^ (-n) * M) hq hc0
+  refine le_mul_of_pow_le_max (γ := c ^ (1 / q : ℝ)) (y := fun n ↦ c ^ (-n) * M) hq
     (by positivity) (Real.rpow_lt_one hc0.le hc.2 (by positivity))
     (by rw [one_div, Real.rpow_inv_natCast_pow hc0.le (by omega)]) (fun n ↦ by positivity)
     (fun n ↦ ?_) hm1 hm2 (d := fun n ↦ f (d n - (ψ ^ (-n)) x) ^ r)
@@ -490,22 +489,6 @@ theorem surjOn_lubinTateSeries
       (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs) hε
   refine ⟨x, hx1, intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_⟩
   rw [intervalRingRestrict_lubinTateSeries, hx]
-
-/-- **Eigenvectors for the eigenvalue `π` extend uniquely to larger annuli.** If `A` is perfect
-and complete for the seminorm `f`, then for the eigenvalue `π` restriction from the eigenspace on
-the annulus with exponents in `[r, q s]` to the eigenspace on a smaller annulus with exponents in
-`[r', q s']` is bijective. -/
-theorem bijOn_intervalRingRestrict_frobeniusEigenspace
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {r' s' : ℝ}
-    (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
-    Set.BijOn (intervalRingRestrict hpow hπ hc hr (q*(hr.trans_le hrs)) h₁
-        (h₁₂.trans (≤q*((hr.trans_le h₁).trans_le h₁₂))) (mono h₂))
-      (frobeniusEigenspace hpow hπ hc hr hrs π)
-      (frobeniusEigenspace hpow hπ hc (hr.trans_le h₁) h₁₂ π) := by
-  refine ⟨fun b hb ↦ intervalRingRestrict_mem_frobeniusEigenspace hb h₁ h₁₂ h₂,
-    (intervalRingRestrict_injective ..).injOn, fun b hb ↦ ?_⟩
-  obtain ⟨a, -, rfl⟩ := surjOn_lubinTateSeries hf hb
-  exact ⟨_, lubinTateSeries_mem_frobeniusEigenspace a, intervalRingRestrict_lubinTateSeries ..⟩
 
 variable [T0Space A]
 

@@ -193,6 +193,7 @@ theorem _root_.IsLocalRing.zpow_powMulEquiv_add {A : Type*} [CommSemiring A] [Al
         (powMulEquiv A (Nat.card (ResidueField R)) ^ k) b := by
   let σ : RingAut A := { powMulEquiv A (Nat.card (ResidueField R)) with
     map_add' a b := by simpa using add_pow_natCard_residueField_pow h a b 1 }
+  -- By definition: `σ` extends `powMulEquiv`, and `RingAut.toMulAut` forgets the addition.
   have hσ : powMulEquiv A (Nat.card (ResidueField R)) = RingAut.toMulAut A σ :=
     MulEquiv.ext fun _ ↦ rfl
   rw [hσ, ← map_zpow]
