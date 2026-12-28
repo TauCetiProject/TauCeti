@@ -36,7 +36,7 @@ variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime] {G : Type u} [Group G] [Topol
 
 /-- A continuous surjection between profinite groups preserves `p`-cohomological
 dimension, including infinite dimension, when the kernel has order prime to `p`. -/
-theorem cohomologicalDimensionAt_eq_of_profiniteOrder_ker_apply_eq_zero
+theorem _root_.MonoidHom.cohomologicalDimensionAt_eq_of_profiniteOrder_ker_apply_eq_zero
     {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     [TotallyDisconnectedSpace H] (f : G →* H) (hf : Continuous f) (hs : Function.Surjective f)
     (hk : profiniteOrder f.ker ⟨p, Fact.out⟩ = 0) :
@@ -65,7 +65,7 @@ theorem cohomologicalDimensionAt_eq_of_profiniteOrder_ker_apply_eq_zero
 theorem cohomologicalDimensionAt_eq_quotient_of_profiniteOrder_apply_eq_zero [P.Normal]
     (hP : IsClosed (P : Set G)) (h : profiniteOrder P ⟨p, Fact.out⟩ = 0) :
     cohomologicalDimensionAt.{u} p G = cohomologicalDimensionAt.{u} p (G ⧸ P) := by
-  exact cohomologicalDimensionAt_eq_of_profiniteOrder_ker_apply_eq_zero (QuotientGroup.mk' P)
+  exact (QuotientGroup.mk' P).cohomologicalDimensionAt_eq_of_profiniteOrder_ker_apply_eq_zero
     QuotientGroup.continuous_mk (QuotientGroup.mk'_surjective P)
     (by rw [QuotientGroup.ker_mk']; exact h)
 
