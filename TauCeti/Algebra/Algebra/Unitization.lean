@@ -471,6 +471,7 @@ theorem fstStarAlgHom_apply (x : Unitization R A) : fstStarAlgHom R A x = x.fst 
 
 /-- **The unitization extension is split**: the scalar inclusion `R → Unitization R A` is a section
 of the augmentation, as nonunital star homomorphisms. -/
+@[simp]
 theorem fstStarAlgHom_comp_ofId (R A : Type*) [CommSemiring R] [StarRing R] [NonUnitalSemiring A]
     [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] :
     (fstStarAlgHom R A).toNonUnitalStarAlgHom.comp

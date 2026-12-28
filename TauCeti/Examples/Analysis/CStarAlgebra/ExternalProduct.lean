@@ -35,6 +35,6 @@ theorem rankAddEquiv_externalProduct (x y : UnitizationKZero ℂ ℂ) :
     ⟨ProjectionKZero.rankAddEquiv ℂ (UnitizationKZero.unitalEquiv ℂ ℂ x),
       (UnitizationKZero.unitalEquiv ℂ ℂ).injective <| (ProjectionKZero.rankAddEquiv ℂ).injective <|
         by simp [h, -UnitizationKZero.unitalEquiv_apply]⟩
-  simp [h, UnitizationKZero.map_lid_externalProduct, -UnitizationKZero.unitalEquiv_apply]
+  simp [h, -UnitizationKZero.unitalEquiv_apply]
 
 end TauCeti

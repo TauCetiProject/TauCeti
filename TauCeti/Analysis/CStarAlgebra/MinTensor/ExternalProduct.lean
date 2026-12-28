@@ -192,7 +192,15 @@ private theorem mem_range (x : UnitizationKZero ℂ A) (y : UnitizationKZero ℂ
   rw [range_map_minTensorProductMap
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A) (fstStarAlgHom_comp_ofId ℂ A)
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B)]
-  simp [AddSubgroup.mem_inf, ProjectionKZero.map_externalProduct, ← augmentation_def]
+  -- by naturality the two maps send the product to the products with the augmentations of `x` and
+  -- of `y`, which vanish
+  refine AddSubgroup.mem_inf.2 ⟨AddMonoidHom.mem_ker.2 ?_, AddMonoidHom.mem_ker.2 ?_⟩
+  · rw [map_ofProjectionKZero, ProjectionKZero.map_externalProduct,
+      StarAlgHom.ofClass_toNonUnitalStarAlgHom, ← augmentation_def, augmentation_coe]
+    simp
+  · rw [map_ofProjectionKZero, ProjectionKZero.map_externalProduct,
+      StarAlgHom.ofClass_toNonUnitalStarAlgHom, ← augmentation_def, augmentation_coe]
+    simp
 
 /-- The external product with a fixed first argument `x`: the preimage in `K₀(A ⊗min B)` of the
 product over the unitizations. -/
@@ -327,7 +335,8 @@ theorem map_assoc_externalProduct (x : UnitizationKZero ℂ A) (y : UnitizationK
     ProjectionKZero.map_assoc_externalProduct]
 
 /-- The external product with the class of a projection `q : B` is induced by the star homomorphism
-`a ↦ a ⊗ q`. For a rank-one projection `q` of `K(H)` this homomorphism is the stability isomorphism
+`a ↦ a ⊗ q`. For a rank-one projection `q` of `K(H)` the induced homomorphism
+`K₀(A) → K₀(A ⊗min K(H))` is the stability isomorphism
 (`TauCeti.UnitizationKZero.map_tmulProjection_compact_bijective`). -/
 theorem externalProduct_projectionClass (x : UnitizationKZero ℂ A) {q : B}
     (hq : IsStarProjection q) :
@@ -354,23 +363,25 @@ theorem projectionClass_externalProduct {p : A} (hp : IsStarProjection p)
 
 /-- **Left unit.** The class of `1 : ℂ` is a left unit for the external product, under
 `ℂ ⊗min B ≃ B`. -/
+@[simp]
 theorem map_lid_externalProduct (y : UnitizationKZero ℂ B) :
     map (MinTensorProduct.lidStarAlgEquiv B).toNonUnitalStarAlgHom
       (externalProduct ℂ B (projectionClass ℂ (.one ℂ)) y) = y := by
-  rw [projectionClass_externalProduct, map_map]
-  convert DFunLike.congr_fun (map_id (R := ℂ) (A := B)) y
-  ext b
-  simp
+  have h : (MinTensorProduct.lidStarAlgEquiv B).toNonUnitalStarAlgHom.comp
+      (MinTensorProduct.projectionTmul (.one ℂ)) = .id ℂ B :=
+    NonUnitalStarAlgHom.ext fun b ↦ by simp
+  rw [projectionClass_externalProduct, map_map, h, map_id, AddMonoidHom.id_apply]
 
 /-- **Right unit.** The class of `1 : ℂ` is a right unit for the external product, under
 `A ⊗min ℂ ≃ A`. -/
+@[simp]
 theorem map_rid_externalProduct (x : UnitizationKZero ℂ A) :
     map (MinTensorProduct.ridStarAlgEquiv A).toNonUnitalStarAlgHom
       (externalProduct A ℂ x (projectionClass ℂ (.one ℂ))) = x := by
-  rw [externalProduct_projectionClass, map_map]
-  convert DFunLike.congr_fun (map_id (R := ℂ) (A := A)) x
-  ext a
-  simp
+  have h : (MinTensorProduct.ridStarAlgEquiv A).toNonUnitalStarAlgHom.comp
+      (MinTensorProduct.tmulProjection (.one ℂ)) = .id ℂ A :=
+    NonUnitalStarAlgHom.ext fun a ↦ by simp
+  rw [externalProduct_projectionClass, map_map, h, map_id, AddMonoidHom.id_apply]
 
 end UnitizationKZero
 
