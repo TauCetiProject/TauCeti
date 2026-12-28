@@ -114,6 +114,11 @@ theorem standardEndOrderEquiv_tmul (r : R) (f : D.endOrder) :
     standardEndOrderEquiv hϖ R (r ⊗ₜ f) = r • (D.endOrderToHom f).baseChange R := by
   simp [standardEndOrderEquiv]
 
+@[simp]
+theorem standardEndOrderEquiv_symm_baseChange (f : D.endOrder) :
+    (standardEndOrderEquiv hϖ R).symm ((D.endOrderToHom f).baseChange R) = 1 ⊗ₜ f :=
+  (standardEndOrderEquiv hϖ R).symm_apply_eq.2 (by simp)
+
 /-- The endomorphism of the standard chain given by `r ⊗ f` is `1 ⊗ v ↦ r ⊗ f v`. -/
 theorem standardEndOrderEquiv_tmul_hom_one_tmul (r : R) (f : D.endOrder) (Λ : D.Lattice)
     (v : D.latticeSystem.obj Λ) : (standardEndOrderEquiv hϖ R (r ⊗ₜ f)).hom Λ (1 ⊗ₜ[O] v) =
@@ -144,6 +149,16 @@ theorem autPointsEquiv_equiv_apply (f : WithConv (D.autHopfAlgebra →ₐ[O] R))
   rw [autPointsEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, Iso.unitsHomEquiv_equiv_apply,
     Units.coe_mapEquiv, MulEquiv.trans_apply]
   simp
+
+/-- The unit of `E ⊗ R` given by the point which corresponds to an automorphism `e` of the standard
+chain is `e`, regarded as an element of `R ⊗ E`. Here `E` is the order of endomorphisms preserving
+the lattices. -/
+@[simp]
+theorem val_pointsMulEquiv_autPointsEquiv_symm (e : (D.standard R).Iso (D.standard R)) :
+    (UnitGroup.pointsMulEquiv O D.endOrder R ((autPointsEquiv hϖ R).symm e)).val =
+      (Algebra.TensorProduct.comm O D.endOrder R).symm
+        ((standardEndOrderEquiv hϖ R).symm e.toHom) := by
+  simp [autPointsEquiv]
 
 variable {R}
 

@@ -175,4 +175,10 @@ theorem standardEndEquiv_tmul (R : Type u) [CommRing R] [Algebra O R] (r : R)
     standardEndEquiv hϖ R (r ⊗ₜ f) = r • f.baseChange R :=
   Hom.tensorProductEnd_tmul R r f
 
+@[simp]
+theorem standardEndEquiv_symm_baseChange (R : Type u) [CommRing R] [Algebra O R]
+    (f : D.latticeSystem.Hom D.latticeSystem) :
+    (standardEndEquiv hϖ R).symm (f.baseChange R) = 1 ⊗ₜ f :=
+  (standardEndEquiv hϖ R).symm_apply_eq.2 (by simp)
+
 end TauCeti.ELDatum

@@ -173,6 +173,24 @@ noncomputable def endOrderEquiv : D.endOrder ≃ₐ[O] D.latticeSystem.Hom D.lat
 theorem endOrderEquiv_apply (f : D.endOrder) : D.endOrderEquiv f = D.endOrderToHom f :=
   (rfl)
 
+@[simp]
+theorem endOrderEquiv_symm_endOrderToHom (f : D.endOrder) :
+    D.endOrderEquiv.symm (D.endOrderToHom f) = f :=
+  D.endOrderEquiv.symm_apply_apply f
+
+@[simp]
+theorem endOrderToHom_endOrderEquiv_symm (φ : D.latticeSystem.Hom D.latticeSystem) :
+    D.endOrderToHom (D.endOrderEquiv.symm φ) = φ :=
+  D.endOrderEquiv.apply_symm_apply φ
+
+/-- The endomorphism of `V` given by an endomorphism `φ` of the system `Λ ↦ Λ` restricts to the
+component of `φ` on every lattice. -/
+@[simp]
+theorem coe_endOrderEquiv_symm_apply (φ : D.latticeSystem.Hom D.latticeSystem) (Λ : D.Lattice)
+    (v : Λ.toSubmodule) :
+    (D.endOrderEquiv.symm φ).val v = (φ.hom Λ v : Λ.toSubmodule).val := by
+  rw [← coe_endOrderToHom_hom, endOrderToHom_endOrderEquiv_symm]
+
 /-- The order of endomorphisms preserving the lattices is a finite module over a noetherian ring,
 because it embeds into the endomorphisms of one lattice. -/
 instance finite_endOrder [IsNoetherianRing O] : Module.Finite O D.endOrder := by
@@ -262,6 +280,11 @@ noncomputable def endOrderBaseChangeEquiv : K ⊗[O] D.endOrder ≃ₐ[K] Module
 theorem endOrderBaseChangeEquiv_tmul (x : K) (f : D.endOrder) :
     D.endOrderBaseChangeEquiv (x ⊗ₜ f) = x • f.val :=
   IsBaseChange.algEquiv_tmul ..
+
+@[simp]
+theorem endOrderBaseChangeEquiv_symm_coe (f : D.endOrder) :
+    D.endOrderBaseChangeEquiv.symm (f : Module.End B V) = 1 ⊗ₜ f :=
+  D.endOrderBaseChangeEquiv.symm_apply_eq.2 (by simp)
 
 end DiscreteValuationRing
 
