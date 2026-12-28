@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
+public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.FieldTheory.Galois.FixedField
 
@@ -276,13 +277,6 @@ variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
 
 attribute [local instance low] Fintype.ofFinite
 
-/-- An embedding over a finite field intertwines the arithmetic Frobenius powers. -/
-theorem AlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow (f : L →ₐ[k] M) (r : ℕ) :
-    Function.Semiconj f (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
-      (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
-  intro x
-  simp only [AlgEquiv.coe_pow, coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow]
-
 namespace AlgEquiv
 
 variable (e : L ≃ₐ[k] M) (r : ℕ)
@@ -313,9 +307,9 @@ theorem coe_frobeniusFixedFieldCongr_apply
 theorem frobeniusFixedFieldCongr_symm :
     (e.frobeniusFixedFieldCongr r).symm = e.symm.frobeniusFixedFieldCongr r := by
   ext x
-  apply e.injective
-  rw [← coe_frobeniusFixedFieldCongr_apply e r, apply_symm_apply,
-    coe_frobeniusFixedFieldCongr_apply, apply_symm_apply]
+  rw [coe_frobeniusFixedFieldCongr_apply, frobeniusFixedFieldCongr_def]
+  exact e.coe_fixedFieldZpowersCongr_symm_apply
+    (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) x
 
 end AlgEquiv
 

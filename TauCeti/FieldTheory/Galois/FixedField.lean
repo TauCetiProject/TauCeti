@@ -771,7 +771,7 @@ variable {L : Type*} [Field L] [Algebra K L] (e : L ≃ₐ[K] M)
 /-- An equivalence intertwining two automorphisms restricts to their fixed fields. -/
 noncomputable def fixedFieldZpowersCongr :
     fixedField (Subgroup.zpowers σ) ≃ₐ[K] fixedField (Subgroup.zpowers τ) :=
-  (equivMap _ e.toAlgHom).trans (equivOfEq (by
+  (intermediateFieldMap e _).trans (equivOfEq (by
     ext y
     obtain ⟨x, rfl⟩ := e.surjective y
     refine (map_mem_map _ e.toAlgHom).trans ?_
@@ -780,13 +780,13 @@ noncomputable def fixedFieldZpowersCongr :
 @[simp]
 theorem coe_fixedFieldZpowersCongr_apply (x : fixedField (Subgroup.zpowers σ)) :
     (e.fixedFieldZpowersCongr h x : M) = e x := by
-  simp [fixedFieldZpowersCongr, coe_equivMap_apply, equivOfEq_apply]
+  simp [fixedFieldZpowersCongr, intermediateFieldMap_apply_coe, equivOfEq_apply]
 
 @[simp]
 theorem coe_fixedFieldZpowersCongr_symm_apply (y : fixedField (Subgroup.zpowers τ)) :
     ((e.fixedFieldZpowersCongr h).symm y : L) = e.symm y := by
-  apply e.injective
-  rw [← coe_fixedFieldZpowersCongr_apply e h, apply_symm_apply, apply_symm_apply]
+  rw [fixedFieldZpowersCongr, symm_trans_apply, intermediateFieldMap_symm_apply_coe,
+    equivOfEq_symm, equivOfEq_apply]
 
 end FixedFieldCongr
 
