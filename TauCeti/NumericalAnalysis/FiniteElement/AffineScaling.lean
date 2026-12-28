@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
@@ -46,7 +47,11 @@ cell. This file collects the facts with which estimates are transferred between 
   bound `∫_K λₐ λ_b ≥ m |K|` for products of barycentric coordinates, where `m > 0` depends only on
   `n` (`Affine.Simplex.exists_mul_volume_le_setIntegral_coord_mul_coord`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
-  `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
+  `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`;
+* the contravariant pullback `J_K⁻¹ (u ∘ F_K)` of a vector field, with its derivative
+  `J_K⁻¹ ∘ Du(F_K x) ∘ J_K` (`Affine.Simplex.fderiv_cellJacobian_symm_comp_cellMap`) and the bound
+  of its `W^{1,1}` norm on `K̂`
+  (`Affine.Simplex.setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le`).
 
 Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲ h_K`, `‖J_K⁻¹‖ ≲ h_K⁻¹`
 and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
@@ -523,5 +528,98 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
     (fun z ↦ v (z + K.points 0)) x i
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
+
+/-! ### The contravariant pullback of a vector field
+
+The pullback `w = J_K⁻¹ (u ∘ F_K)` of a vector field `u` is its contravariant Piola transform up to
+the constant factor `det J_K`. -/
+
+section Pullback
+
+variable {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
+
+/-- The pullback `J_K⁻¹ (u ∘ F_K)` is `Cᵏ` at `x` if `u` is `Cᵏ` at `F_K x`. -/
+theorem contDiffAt_cellJacobian_symm_comp_cellMap {k : WithTop ℕ∞}
+    (hu : ContDiffAt ℝ k u (K.cellMap x)) :
+    ContDiffAt ℝ k (fun z ↦ K.cellJacobian.symm (u (K.cellMap z))) x :=
+  K.cellJacobian.symm.contDiff.contDiffAt.comp x
+    (hu.comp x (K.contDiff_comp_cellMap_iff.2 contDiff_id).contDiffAt)
+
+/-- The derivative at `x` of the pullback `J_K⁻¹ (u ∘ F_K)` is `J_K⁻¹ ∘ Du(F_K x) ∘ J_K`. No
+differentiability is needed, since `F_K` is an affine equivalence. -/
+theorem fderiv_cellJacobian_symm_comp_cellMap (u : EuclideanSpace ℝ (Fin n) →
+      EuclideanSpace ℝ (Fin n)) (x : EuclideanSpace ℝ (Fin n)) :
+    fderiv ℝ (fun z ↦ K.cellJacobian.symm (u (K.cellMap z))) x =
+      (K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) ∘L
+        fderiv ℝ u (K.cellMap x) ∘L
+          (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) := by
+  have h : (fun z ↦ K.cellJacobian.symm (u (K.cellMap z))) =
+      K.cellJacobian.symm ∘ (fun y ↦ u (y + K.points 0)) ∘ K.cellJacobian := by
+    ext1 z
+    simp only [Function.comp_apply, cellMap_eq_cellJacobian_add]
+  rw [h, ContinuousLinearEquiv.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv,
+    fderiv_comp_add_right, ← cellMap_eq_cellJacobian_add]
+
+/-- The derivative of a function that is `C¹` on the closed cell, transported by the cell map, is
+continuous on the reference simplex. -/
+theorem continuousOn_fderiv_comp_cellMap {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : EuclideanSpace ℝ (Fin n) → F} (hv : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 v x) :
+    ContinuousOn (fun y ↦ fderiv ℝ v (K.cellMap y)) (fullSimplex n) := fun y hy ↦
+  (((hv _ (K.cellMap_image_fullSimplex ▸ mem_image_of_mem _ hy)).fderiv_right (m := 0)
+    (by simp)).continuousAt.comp (f := K.cellMap)
+      K.cellMap.continuous_of_finiteDimensional.continuousAt).continuousWithinAt
+
+/-- The `W^{1,1}` norm on the reference simplex of the pullback `w = J_K⁻¹ (u ∘ F_K)` of a
+measurable field is at most `‖J_K⁻¹‖ (∫ ‖u ∘ F_K‖ + ‖J_K‖ ∫ ‖Du ∘ F_K‖)`. -/
+theorem setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le
+    (hu : AEStronglyMeasurable (u ∘ K.cellMap) (volume.restrict (fullSimplex n))) :
+    ∫ y in fullSimplex n, (‖K.cellJacobian.symm (u (K.cellMap y))‖ +
+        ‖fderiv ℝ (fun z ↦ K.cellJacobian.symm (u (K.cellMap z))) y‖) ≤
+      ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ *
+        ((∫ y in fullSimplex n, ‖u (K.cellMap y)‖) +
+          ‖(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖ *
+            ∫ y in fullSimplex n, ‖fderiv ℝ u (K.cellMap y)‖) := by
+  set J := (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
+  set J' := (K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
+  set w := fun z ↦ K.cellJacobian.symm (u (K.cellMap z))
+  by_cases hw : IntegrableOn (fun y ↦ ‖w y‖ + ‖fderiv ℝ w y‖) (fullSimplex n)
+  swap
+  · rw [integral_undef hw]
+    positivity
+  have hF : Continuous K.cellMap := K.cellMap.continuous_of_finiteDimensional
+  have hD (y) : fderiv ℝ w y = J' ∘L fderiv ℝ u (K.cellMap y) ∘L J :=
+    K.fderiv_cellJacobian_symm_comp_cellMap u y
+  -- If the left-hand side is finite, then so are both integrals on the right-hand side.
+  have hbi : IntegrableOn (fun y ↦ ‖u (K.cellMap y)‖) (fullSimplex n) := by
+    refine (hw.const_mul ‖J‖).mono' hu.norm (.of_forall fun y ↦ ?_)
+    rw [norm_norm]
+    calc ‖u (K.cellMap y)‖ = ‖J (w y)‖ := by simp [J, w]
+      _ ≤ ‖J‖ * (‖w y‖ + ‖fderiv ℝ w y‖) := (J.le_opNorm _).trans (by gcongr; simp)
+  have hci : IntegrableOn (fun y ↦ ‖fderiv ℝ u (K.cellMap y)‖) (fullSimplex n) := by
+    refine (hw.const_mul (‖J‖ * ‖J'‖)).mono'
+      ((measurable_fderiv ℝ u).comp hF.measurable).norm.aestronglyMeasurable
+      (.of_forall fun y ↦ ?_)
+    rw [norm_norm]
+    calc ‖fderiv ℝ u (K.cellMap y)‖ = ‖J ∘L fderiv ℝ w y ∘L J'‖ := by
+          rw [hD]
+          congr 1
+          ext1 v
+          simp [J, J']
+      _ ≤ ‖J‖ * (‖fderiv ℝ w y‖ * ‖J'‖) := (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ ‖J‖ * ‖J'‖ * (‖w y‖ + ‖fderiv ℝ w y‖) := by
+          rw [mul_comm ‖fderiv ℝ w y‖, ← mul_assoc]
+          gcongr
+          simp
+  rw [mul_add, ← mul_assoc, ← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hbi.const_mul _) (hci.const_mul _)]
+  refine integral_mono hw ((hbi.const_mul _).add (hci.const_mul _)) fun y ↦
+    add_le_add (J'.le_opNorm _) ?_
+  rw [hD, mul_assoc, mul_comm ‖J‖]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  gcongr
+  exact ContinuousLinearMap.opNorm_comp_le _ _
+
+end Pullback
 
 end Affine.Simplex

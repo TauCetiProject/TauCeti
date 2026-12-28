@@ -695,12 +695,8 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
   have hd : 0 < d := Nat.cast_pos.2 Module.finrank_pos
   have hω : 0 < ω := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
   -- Off `Ω` the datum vanishes, so its Riesz potential only integrates over `Ω`.
-  have hriesz : rieszPotential μ 1 h = rieszPotential (μ.restrict Ω) 1 h := by
-    ext x
-    rw [rieszPotential_def, rieszPotential_def, setLIntegral_eq_of_support_subset]
-    intro y hy
-    by_contra hyΩ
-    simp [hh0 y hyΩ] at hy
+  have hriesz : rieszPotential μ 1 h = rieszPotential (μ.restrict Ω) 1 h :=
+    (rieszPotential_restrict_eq (.of_forall fun y hy ↦ by simp [hh0 y hy])).symm
   calc eLpNorm (divField μ h) p (μ.restrict Ω)
       ≤ (((finrank ℝ E : ℝ≥0) * ((finrank ℝ E : ℝ) * ω)⁻¹.toNNReal : ℝ≥0) : ℝ≥0∞) *
           eLpNorm (rieszPotential μ 1 h) p (μ.restrict Ω) :=

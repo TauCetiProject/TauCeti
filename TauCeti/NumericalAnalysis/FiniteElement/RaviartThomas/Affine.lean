@@ -45,7 +45,7 @@ namespace Affine.Simplex
 variable [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ ι) d)
   (L : Simplex ℝ (EuclideanSpace ℝ κ) d)
   (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
-  {hinj : Function.Injective e.toAffineMap} (he : K.map e.toAffineMap hinj = L)
+  (he : K.map e.toAffineMap (e.coe_toAffineMap.symm ▸ e.injective) = L)
   (hK : affineSpan ℝ (range K.points) = ⊤)
 
 include he hK in

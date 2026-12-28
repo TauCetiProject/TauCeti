@@ -135,8 +135,8 @@ theorem lintegral_enorm_add_sq_eq_top_of_not_memLp {E : Type*} [NormedAddCommGro
     (mt (memLp_add_iff_memLp_left hg).1 hf₂)
 
 /-- For `p ≠ 0, ∞`, the integral of `‖f‖ₑ ^ p` is the `p`-th power of the `Lᵖ` seminorm of `f`. -/
-theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0)
-    (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
+theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
     ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ = eLpNorm f p μ ^ p.toReal := by
   rw [eLpNorm_eq_eLpNorm' hp0 hp hf,
     lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hp0 hp)]

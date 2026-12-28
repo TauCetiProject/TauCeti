@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Sobolev traces on simplex facets
@@ -19,7 +21,9 @@ The trace on the closed facet of a full-dimensional simplex is a bounded linear
 map from the first-order Sobolev space of its interior into the facet's Lᵖ space
 for normalized Hausdorff measure. This gives the face values used in averaged
 finite element interpolation, without requiring pointwise values of a Sobolev
-function on the boundary.
+function on the boundary. For functions that are `C¹` on the closed simplex its boundedness is the
+trace inequality `∫_F |f| ≤ C ∫_K (|f| + ‖Df‖)`
+(`Affine.Simplex.exists_setIntegral_faceOpposite_norm_le`).
 
 The facet trace commutes with multiplication by smooth functions
 (`Affine.Simplex.facetTrace_contDiffSMul_ae`) and is local
@@ -113,6 +117,60 @@ theorem facetTrace_ae_eq_of_continuousOn (K : Simplex ℝ F (n + 1))
     hf hu
   exact (K.coeFn_facetTrace hF hp i u).trans
     (ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i) htrace)
+
+/-- **Trace inequality on the facets of a simplex, for `C¹` functions.** For a full-dimensional
+simplex `K` there is a constant `C` with `∫_F |f| ≤ C ∫_K (|f| + ‖Df‖)` for every facet `F` of `K`
+and every real function `f` that is `C¹` on the closed simplex. -/
+theorem exists_setIntegral_faceOpposite_norm_le {d : ℕ} [NeZero d] (K : Simplex ℝ F d)
+    (hF : finrank ℝ F = d)
+    (μ : Measure F) [μ.IsAddHaarMeasure] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : F → ℝ, (∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 f x) → ∀ i,
+      ∫ x in (K.faceOpposite i).closedInterior, ‖f x‖ ∂μHE[d - 1] ≤
+        C * ∫ x in K.closedInterior, (‖f x‖ + ‖fderiv ℝ f x‖) ∂μ := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne d)
+  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let T (i : Fin (n + 2)) := K.facetTrace (μ := μ) hF ENNReal.one_ne_top i
+  have hT : 0 ≤ ∑ j, ‖T j‖ := Finset.sum_nonneg fun j _ ↦ (T j).opNorm_nonneg
+  refine ⟨∑ j, ‖T j‖, hT, fun f hf i ↦ ?_⟩
+  have hsub : (K.cellOpen : Set F) ⊆ K.closedInterior := by
+    rw [coe_cellOpen]
+    exact interior_subset
+  have hU : IsOpen {x | ContDiffAt ℝ 1 f x} := isOpen_setOf_contDiffAt (by simp)
+  obtain ⟨v, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := μ)
+    (p := 1) hU (fun x hx ↦ ContDiffAt.contDiffWithinAt hx) K.isCompact_closedInterior
+    hsub hf
+  have hcont : ContinuousOn f K.closedInterior := fun x hx ↦
+    (hf x hx).continuousAt.continuousWithinAt
+  have hdcont : ContinuousOn (fderiv ℝ f) K.closedInterior := fun x hx ↦
+    ((hf x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
+  have ht := K.facetTrace_ae_eq_of_continuousOn hF ENNReal.one_ne_top i
+    (hcont.mono (closure_minimal hsub K.isClosed_closedInterior)) hv
+  have hvi := hcont.norm.integrableOn_compact (μ := μ) K.isCompact_closedInterior
+  have hgi := hdcont.norm.integrableOn_compact (μ := μ) K.isCompact_closedInterior
+  calc ∫ x in (K.faceOpposite i).closedInterior, ‖f x‖ ∂μHE[n]
+      = ‖T i v‖ := by
+        rw [L1.norm_eq_integral_norm]
+        exact integral_congr_ae (ht.symm.fun_comp norm)
+    _ ≤ (∑ j, ‖T j‖) * (‖W1p.value v‖ + ‖W1p.gradient v‖) :=
+        ((T i).le_opNorm v).trans (mul_le_mul
+          (Finset.single_le_sum (f := fun j ↦ ‖T j‖) (fun j _ ↦ (T j).opNorm_nonneg)
+            (Finset.mem_univ i))
+          (W1p.norm_le_norm_value_add_norm_gradient v) (norm_nonneg _) hT)
+    _ ≤ _ := by
+        gcongr
+        have hv' : ‖W1p.value v‖ = ∫ x in K.cellOpen, ‖f x‖ ∂μ := by
+          rw [L1.norm_eq_integral_norm]
+          exact integral_congr_ae (hv.fun_comp norm)
+        have hg' : ‖W1p.gradient v‖ = ∫ x in K.cellOpen, ‖fderiv ℝ f x‖ ∂μ := by
+          simp only [← norm_gradient_eq_norm_fderiv]
+          rw [L1.norm_eq_integral_norm]
+          exact integral_congr_ae (hg.fun_comp norm)
+        rw [hv', hg', integral_add hvi hgi]
+        exact add_le_add
+          (setIntegral_mono_set hvi (.of_forall fun _ ↦ norm_nonneg _)
+            (ae_of_all _ hsub))
+          (setIntegral_mono_set hgi (.of_forall fun _ ↦ norm_nonneg _)
+            (ae_of_all _ hsub))
 
 variable [FiniteDimensional ℝ F]
 

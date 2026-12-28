@@ -106,6 +106,8 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * `TauCeti.rieszPotential`: the Riesz potential `I_α f` of order `α` on the whole space.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
+* `TauCeti.rieszPotential_restrict_eq`: the potential of a function vanishing off a set only
+  integrates over that set.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
   inequality.
 * `TauCeti.exists_eLpNorm_rieszPotential_le`: the Hardy–Littlewood–Sobolev inequality.
@@ -414,6 +416,20 @@ theorem rieszPotential_congr_ae {F' : Type*} [ENorm F'] {g : E → F'}
     (h : ∀ᵐ y ∂μ, ‖f y‖ₑ = ‖g y‖ₑ) : rieszPotential μ α f x = rieszPotential μ α g x :=
   le_antisymm (rieszPotential_mono_ae (h.mono fun _ hy => hy.le))
     (rieszPotential_mono_ae (h.mono fun _ hy => hy.ge))
+
+/-- If `f` vanishes almost everywhere off a set, its Riesz potential only integrates over that set,
+which need not be measurable. -/
+theorem rieszPotential_restrict_eq {s : Set E} (h : ∀ᵐ y ∂μ, y ∉ s → ‖f y‖ₑ = 0) :
+    rieszPotential (μ.restrict s) α f = rieszPotential μ α f := by
+  ext x
+  set t : Set E := {y | ¬(y ∉ s → ‖f y‖ₑ = 0)}
+  have hst : (s ∪ t : Set E) =ᵐ[μ] s := union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 h)
+  rw [rieszPotential_def, rieszPotential_def, ← Measure.restrict_congr_set hst,
+    setLIntegral_eq_of_support_subset]
+  intro y hy
+  by_contra hyt
+  simp only [t, mem_union, mem_ofPred_eq, not_or, not_not] at hyt
+  exact hy (by simp only [hyt.2 hyt.1, mul_zero])
 
 /-- Replacing a function by its extended norm leaves its Riesz potential unchanged. -/
 @[simp]

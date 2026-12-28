@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Monotonicity and subadditivity of `eLpNorm` in the measure
@@ -40,7 +41,8 @@ the `Lᵖ` seminorm at every exponent (`MeasureTheory.eLpNorm_restrict_iUnion_of
 Comparisons between two functions on each summand also pass to a countable sum of measures
 (`MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`). Unlike subadditivity, this keeps the
 constant unchanged and works at every exponent, including `∞`; it therefore glues estimates
-on disjoint measurable pieces without a loss depending on the number of pieces.
+on disjoint measurable pieces without a loss depending on the number of pieces. For `0 < p < ∞` the
+`p`-th power of the seminorm is additive (`MeasureTheory.eLpNorm_rpow_toReal_sum_measure`).
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
 `lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
@@ -52,6 +54,8 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
+* `MeasureTheory.eLpNorm_rpow_toReal_sum_measure`: for `0 < p < ∞`, the `p`-th power of the `Lᵖ`
+  seminorm for a countable sum of measures is the sum of those for the summands.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
 * `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
@@ -124,6 +128,24 @@ theorem eLpNorm_sum_measure_le_mul_of_forall_le {α ι E F : Type*} [MeasurableS
       ← eLpNorm_eq_eLpNorm' hp0 hp (hgm.mono_measure (Measure.le_sum μ i)),
       ← ENNReal.mul_rpow_of_nonneg _ _ hr.le]
     exact ENNReal.rpow_le_rpow (h i) hr.le
+
+/-- For `0 < p < ∞`, the `p`-th power of the `Lᵖ` seminorm for a countable sum of measures is the
+sum of those for the summands. No measurability is assumed: if the function is not almost everywhere
+strongly measurable for one of the measures, both sides are `∞`. -/
+theorem eLpNorm_rpow_toReal_sum_measure {α ι ε : Type*} [MeasurableSpace α] [Countable ι]
+    [TopologicalSpace ε] [ENorm ε] [TopologicalSpace.PseudoMetrizableSpace ε] {p : ℝ≥0∞}
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : α → ε) (μ : ι → Measure α) :
+    eLpNorm f p (Measure.sum μ) ^ p.toReal = ∑' i, eLpNorm f p (μ i) ^ p.toReal := by
+  by_cases hf : ∀ i, AEStronglyMeasurable f (μ i)
+  · simp only [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp (hf _),
+      ← lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp (aestronglyMeasurable_sum_measure_iff.2 hf),
+      lintegral_sum_measure]
+  · have hr := ENNReal.toReal_pos hp₀ hp
+    rw [eLpNorm_of_not_aestronglyMeasurable (mt aestronglyMeasurable_sum_measure_iff.1 hf),
+      ENNReal.top_rpow_of_pos hr, eq_comm]
+    obtain ⟨i, hi⟩ := not_forall.1 hf
+    exact _root_.tsum_eq_top_of_eq_top ⟨i, by
+      rw [eLpNorm_of_not_aestronglyMeasurable hi, ENNReal.top_rpow_of_pos hr]⟩
 
 /-- The `p`-th power of the `Lᵖ` seminorm is subadditive under adding measures. For `p = 0` or
 `p = ∞`, `p.toReal = 0` and the bound reduces to `1 ≤ 1 + 1`. No measurability is assumed: if the

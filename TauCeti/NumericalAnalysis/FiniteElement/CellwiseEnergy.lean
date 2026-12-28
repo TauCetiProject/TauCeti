@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # Cellwise sums of energies on a simplicial mesh
@@ -27,7 +28,8 @@ In dimension zero a mesh may repeat a cell, and the first two identities fail. T
 gradient holds in every dimension, because in dimension zero all gradients are zero.
 
 The same decomposition for the `p`-th power of an `Lᵖ` seminorm is
-`TauCeti.SimplicialMesh.eLpNorm_rpow_toReal_restrict_domain_eq_sum`.
+`TauCeti.SimplicialMesh.eLpNorm_rpow_toReal_restrict_domain_eq_sum`, and for `p = 2` the
+seminorm itself is `TauCeti.SimplicialMesh.eLpNorm_two_restrict_domain_eq`.
 
 As a consequence, the energy of a sum of functions `u_j`, of which at most `N` have a nonzero
 gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`
@@ -59,25 +61,24 @@ variable {d : ℕ} (M : SimplicialMesh d)
 
 /-- On a mesh of positive dimension, the `p`-th power of the `Lᵖ` seminorm of a function on the mesh
 region is the sum of those on the closed cells, for `0 < p < ∞`. -/
-theorem eLpNorm_rpow_toReal_restrict_domain_eq_sum [NeZero d] {F : Type*} [NormedAddCommGroup F]
-    {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : EuclideanSpace ℝ (Fin d) → F) :
+theorem eLpNorm_rpow_toReal_restrict_domain_eq_sum [NeZero d] {F : Type*} [TopologicalSpace F]
+    [ENorm F] [TopologicalSpace.PseudoMetrizableSpace F] {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    (f : EuclideanSpace ℝ (Fin d) → F) :
     eLpNorm f p (volume.restrict M.domain) ^ p.toReal =
       ∑ i, eLpNorm f p (volume.restrict (M.cell i).closedInterior) ^ p.toReal := by
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  by_cases hf : AEStronglyMeasurable f (volume.restrict M.domain)
-  · simp only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hf,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp
-        (hf.mono_measure (Measure.restrict_mono (M.closedInterior_subset_domain _) le_rfl)),
-      ← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one,
-      M.lintegral_domain_eq_sum]
-  · -- If `f` is not measurable on the region, then it is not measurable on some cell.
-    obtain ⟨i, hi⟩ : ∃ i, ¬AEStronglyMeasurable f (volume.restrict (M.cell i).closedInterior) := by
-      by_contra! h
-      exact hf (by rw [M.restrict_domain]; exact aestronglyMeasurable_sum_measure_iff.2 h)
-    rw [eLpNorm_of_not_aestronglyMeasurable hf, ENNReal.top_rpow_of_pos hr, eq_comm,
-      ENNReal.sum_eq_top]
-    exact ⟨i, Finset.mem_univ i, by
-      rw [eLpNorm_of_not_aestronglyMeasurable hi, ENNReal.top_rpow_of_pos hr]⟩
+  rw [M.restrict_domain, eLpNorm_rpow_toReal_sum_measure hp₀ hp, tsum_fintype]
+
+/-- On a mesh of positive dimension, the `L²` seminorm on the mesh region is the `ℓ²` norm of those
+on the closed cells. -/
+theorem eLpNorm_two_restrict_domain_eq [NeZero d] {F : Type*} [TopologicalSpace F] [ENorm F]
+    [TopologicalSpace.PseudoMetrizableSpace F] (f : EuclideanSpace ℝ (Fin d) → F) :
+    eLpNorm f 2 (volume.restrict M.domain) =
+      (∑ i, eLpNorm f 2 (volume.restrict (M.cell i).closedInterior) ^ (2 : ℝ)) ^
+        (1 / (2 : ℝ)) := by
+  have h := M.eLpNorm_rpow_toReal_restrict_domain_eq_sum two_ne_zero ENNReal.ofNat_ne_top f
+  rw [ENNReal.toReal_ofNat] at h
+  rw [← h, ← ENNReal.rpow_mul]
+  norm_num
 
 /-- On a mesh of positive dimension, the squared norm of an `L²` function on the open mesh domain
 is the sum of the squared norms of any `L²` functions on the open cells that agree with it almost

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
-import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Potential
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Commuting
@@ -54,37 +53,13 @@ public section
 noncomputable section
 
 open MeasureTheory Metric MvPolynomial Set TopologicalSpace
-open scoped Convolution Distributions ENNReal NNReal
+open scoped Distributions ENNReal NNReal
 
 namespace TauCeti
 
 variable {d : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ (Fin d)
-
-/-- The potential `φ ⋆ G` of a test function, as a continuous field depending linearly on `φ`. -/
-private def potential (Ω : Opens E) : 𝓓(Ω, ℝ) →ₗ[ℝ] C(E, E) where
-  toFun φ := ⟨φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] divergenceKernel volume,
-    φ.hasCompactSupport.continuous_convolution_left _ φ.continuous
-      (locallyIntegrable_divergenceKernel volume)⟩
-  map_add' φ ψ := by
-    have h (χ : 𝓓(Ω, ℝ)) := χ.hasCompactSupport.convolutionExists_left
-      (ContinuousLinearMap.lsmul ℝ ℝ) χ.continuous
-      (locallyIntegrable_divergenceKernel (volume : Measure E))
-    ext1 x
-    exact congrFun ((h φ).add_distrib (h ψ)) x
-  map_smul' c φ := by
-    ext1 x
-    exact congrFun smul_convolution x
-
-omit [NeZero d] in
-private theorem potential_apply {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) :
-    ⇑(potential Ω φ) = φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] divergenceKernel volume := (rfl)
-
-omit [NeZero d] in
-private theorem contDiff_potential {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) : ContDiff ℝ 1 (potential Ω φ) :=
-  φ.hasCompactSupport.contDiff_convolution_left _ (φ.contDiff.of_le (by simp))
-    (locallyIntegrable_divergenceKernel volume)
 
 namespace SimplicialMesh
 
@@ -94,12 +69,13 @@ variable (M : SimplicialMesh d)
 discrete divergence graph over the projection of the test function. -/
 private theorem interpolant_potential_mem_rtDivergenceGraph (k : ℕ) (φ : 𝓓(M.domainOpens, ℝ)) :
     (M.brokenPolyFieldToL2
-        fun i ↦ (M.raviartThomasInterpolant k (potential M.domainOpens φ) i).val,
+        fun i ↦ (M.raviartThomasInterpolant k (volume.divergencePotential M.domainOpens φ) i).val,
       (M.brokenPolyLp 2 k).starProjection
         (TestFunction.ambientToLp ℝ 2 (volume.restrict (M.domainOpens : Set E)) φ)) ∈
       M.rtDivergenceGraph k := by
-  have hu (x : E) (_ : x ∈ M.domain) : ContDiffAt ℝ 1 (potential M.domainOpens φ) x :=
-    (contDiff_potential φ).contDiffAt
+  have hu (x : E) (_ : x ∈ M.domain) :
+      ContDiffAt ℝ 1 (volume.divergencePotential M.domainOpens φ) x :=
+    ((volume.contDiff_divergencePotential φ).of_le (by simp)).contDiffAt
   refine M.mem_rtDivergenceGraph_iff.2 ⟨_, M.mem_rtFamilies.2
     ⟨fun i ↦ (M.raviartThomasInterpolant k _ i).property, fun i a j h ↦
       M.eqOn_normalComp_raviartThomasInterpolant k _ h⟩, rfl, ?_⟩
@@ -107,7 +83,7 @@ private theorem interpolant_potential_mem_rtDivergenceGraph (k : ℕ) (φ : 𝓓
   congr 1
   refine Lp.ext ((M.memLp_trace_fderiv 2 hu).coeFn_toLp.trans
     (.trans (.of_eq (funext fun x ↦ ?_)) (TestFunction.coeFn_ambientToLp φ).symm))
-  rw [potential_apply]
+  rw [Measure.coe_divergencePotential]
   exact trace_fderiv_convolution_divergenceKernel (φ.contDiff.of_le (by simp))
     φ.hasCompactSupport x
 
@@ -116,23 +92,25 @@ omit [NeZero d] in
 with weight `r ≤ diam Ω` on the derivative, by the diameter times the `L²` norm. -/
 private theorem eLpNorm_potential_add_le (φ : 𝓓(M.domainOpens, ℝ)) {r : ℝ}
     (hr : r ≤ diam M.domain) :
-    eLpNorm (potential M.domainOpens φ) 2 (volume.restrict M.domain) +
+    eLpNorm (volume.divergencePotential M.domainOpens φ) 2 (volume.restrict M.domain) +
         ENNReal.ofReal r *
-          eLpNorm (fderiv ℝ (potential M.domainOpens φ)) 2 (volume.restrict M.domain) ≤
+          eLpNorm (fderiv ℝ (volume.divergencePotential M.domainOpens φ)) 2
+            (volume.restrict M.domain) ≤
       ENNReal.ofReal (2 * diam M.domain) *
         ‖TestFunction.ambientToLp ℝ 2 (volume.restrict (M.domainOpens : Set E)) φ‖ₑ := by
-  have h0 (x) (hx : x ∉ M.domain) : φ x = 0 :=
+  have h0 (x : E) (hx : x ∉ M.domain) : φ x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (M.domainOpens_subset_domain (φ.tsupport_subset h))
   have hN : ‖TestFunction.ambientToLp ℝ 2 (volume.restrict (M.domainOpens : Set E)) φ‖ₑ =
       eLpNorm φ 2 (volume.restrict M.domain) := by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (TestFunction.coeFn_ambientToLp φ), M.restrict_domainOpens]
-  rw [hN, potential_apply, two_mul, ENNReal.ofReal_add diam_nonneg diam_nonneg, add_mul]
-  refine add_le_add (eLpNorm_convolution_divergenceKernel_restrict_le M.isCompact_domain.isBounded
-    h0 one_le_two) (mul_le_mul' (ENNReal.ofReal_le_ofReal hr) ?_)
+  rw [hN, Measure.coe_divergencePotential, two_mul, ENNReal.ofReal_add diam_nonneg diam_nonneg,
+    add_mul]
+  refine add_le_add (M.isCompact_domain.isBounded.eLpNorm_convolution_divergenceKernel_restrict_le
+    (.of_forall h0) one_le_two) (mul_le_mul' (ENNReal.ofReal_le_ofReal hr) ?_)
   rw [eLpNorm_restrict_eq_of_support_subset φ.continuous.aestronglyMeasurable
     (Function.support_subset_iff'.2 h0)]
   exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans
-    (eLpNorm_fderiv_convolution_divergenceKernel_le (φ.contDiff.of_le (by simp))
+    ((φ.contDiff.of_le (by simp)).eLpNorm_fderiv_convolution_divergenceKernel_le
       φ.hasCompactSupport)
 
 /-- **A uniformly bounded discrete right inverse of the divergence.** Let every cell of a mesh with
@@ -152,20 +130,20 @@ theorem exists_raviartThomas_divergence_rightInverse (k : ℕ) (σ : ℝ) :
   -- The operator on test functions: solve `div u = φ` by a potential, then interpolate `u`.
   let T : 𝓓(M.domainOpens, ℝ) →ₗ[ℝ] Lp E 2 (volume.restrict (M.domainOpens : Set E)) :=
     M.brokenPolyFieldToL2 ∘ₗ (LinearMap.piMap fun _ ↦ (raviartThomas (Fin d) ℝ k).subtype) ∘ₗ
-      M.raviartThomasInterpolant k ∘ₗ potential M.domainOpens
+      M.raviartThomasInterpolant k ∘ₗ volume.divergencePotential M.domainOpens
   let e : 𝓓(M.domainOpens, ℝ) →ₗ[ℝ] Lp ℝ 2 (volume.restrict (M.domainOpens : Set E)) :=
     (TestFunction.ambientToLp ℝ 2 (volume.restrict (M.domainOpens : Set E))).toLinearMap
   have he : DenseRange e := TestFunction.denseRange_ambientToLp_restrict ENNReal.ofNat_ne_top
   have hmesh : M.meshSize ≤ diam M.domain := M.meshSize_le diam_nonneg fun i ↦
     diam_mono (M.closedInterior_subset_domain i) M.isCompact_domain.isBounded
   have hT (φ) : ‖T φ‖ ≤ C * 2 * diam M.domain * ‖e φ‖ := by
-    have h := (hC M hM (potential M.domainOpens φ) fun x _ ↦
-      (contDiff_potential φ).contDiffAt).trans
+    have h := (hC M hM (volume.divergencePotential M.domainOpens φ) fun x _ ↦
+      ((volume.contDiff_divergencePotential φ).of_le (by simp)).contDiffAt).trans
         (mul_le_mul_right (M.eLpNorm_potential_add_le φ hmesh) _)
-    rw [← mul_assoc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
-      ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_le_ofReal_iff (by positivity), ← mul_assoc] at h
-    exact h
+    have h' : ‖T φ‖ ≤ (C * (ENNReal.ofReal (2 * diam M.domain) * ‖e φ‖ₑ)).toReal :=
+      (toReal_eNorm _).symm.trans_le (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (ENNReal.mul_ne_top ENNReal.ofReal_ne_top eNorm_ne_top)) h)
+    simpa [ENNReal.toReal_mul, mul_assoc, diam_nonneg] using h'
   have hbound : 0 ≤ C * 2 * diam M.domain := by positivity
   refine ⟨T.extendOfNorm e, LinearMap.opNorm_extendOfNorm_le he hbound hT, fun f ↦ ?_⟩
   -- The graph is finite dimensional, hence closed, so the inclusion passes to the limit.

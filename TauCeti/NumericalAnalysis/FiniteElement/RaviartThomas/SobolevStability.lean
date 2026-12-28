@@ -8,9 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Field
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Assembly
-import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Affine
@@ -31,14 +29,14 @@ methods.
 
 On one simplex the bound follows from the `L¹` bounds on the degrees of freedom, since the trace
 theorem in `W^{1,1}` controls the integral of `u` over the facets. The factor `h` comes from
-scaling. The pullback `J_K⁻¹ (u ∘ F_K)` commutes with interpolation, and its norm and that of its
-derivative involve only the condition number `‖J_K‖ ‖J_K⁻¹‖`, which shape regularity bounds, and
-one factor `‖J_K‖ ≲ h`.
+scaling. The pullback `J_K⁻¹ (u ∘ F_K)` commutes with interpolation. Its norm is at most `‖J_K⁻¹‖`
+times that of `u ∘ F_K`, and that of its derivative at most `‖J_K⁻¹‖ ‖J_K‖` times that of
+`Du ∘ F_K`. Pushing the interpolant back to `K` applies `J_K` and costs another factor `‖J_K‖`. The
+constants are then the condition number `‖J_K‖ ‖J_K⁻¹‖`, which shape regularity bounds, for `u`,
+and its product with `‖J_K‖ ≲ h` for the derivative.
 
 ## Main results
 
-* `Affine.Simplex.exists_setIntegral_faceOpposite_norm_le`: the trace inequality
-  `∫_F |f| ≤ C ∫_K (|f| + ‖Df‖)` on the facets of a simplex, for `C¹` functions.
 * `Affine.Simplex.exists_norm_raviartThomasInterpolant_le_integral_norm_add_norm_fderiv`: the
   bound on a fixed simplex.
 * `TauCeti.exists_eLpNorm_raviartThomasInterpolant_le`: the uniform bound on shape-regular cells.
@@ -59,63 +57,6 @@ open MeasureTheory Metric Module MvPolynomial Set TauCeti TopologicalSpace
 open scoped ENNReal Gradient NNReal RealInnerProductSpace
 
 namespace Affine.Simplex
-
-section Fixed
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
-  [BorelSpace F] {d : ℕ} [NeZero d]
-
-/-- **Trace inequality on the facets of a simplex, for `C¹` functions.** For a full-dimensional
-simplex `K` there is a constant `C` with `∫_F |f| ≤ C ∫_K (|f| + ‖Df‖)` for every facet `F` of `K`
-and every real function `f` that is `C¹` on the closed simplex. -/
-theorem exists_setIntegral_faceOpposite_norm_le (K : Simplex ℝ F d) (hF : finrank ℝ F = d)
-    (μ : Measure F) [μ.IsAddHaarMeasure] :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : F → ℝ, (∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 f x) → ∀ i,
-      ∫ x in (K.faceOpposite i).closedInterior, ‖f x‖ ∂μHE[d - 1] ≤
-        C * ∫ x in K.closedInterior, (‖f x‖ + ‖fderiv ℝ f x‖) ∂μ := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne d)
-  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
-  let T (i : Fin (n + 2)) := K.facetTrace (μ := μ) hF ENNReal.one_ne_top i
-  have hT : 0 ≤ ∑ j, ‖T j‖ := Finset.sum_nonneg fun j _ ↦ (T j).opNorm_nonneg
-  refine ⟨∑ j, ‖T j‖, hT, fun f hf i ↦ ?_⟩
-  have hU : IsOpen {x | ContDiffAt ℝ 1 f x} := isOpen_setOf_contDiffAt (by simp)
-  obtain ⟨v, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := μ)
-    (p := 1) hU (fun x hx ↦ ContDiffAt.contDiffWithinAt hx) K.isCompact_closedInterior
-    K.cellOpen_subset_closedInterior hf
-  have hcont : ContinuousOn f K.closedInterior := fun x hx ↦
-    (hf x hx).continuousAt.continuousWithinAt
-  have hdcont : ContinuousOn (fderiv ℝ f) K.closedInterior := fun x hx ↦
-    ((hf x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
-  have ht := K.facetTrace_ae_eq_of_continuousOn hF ENNReal.one_ne_top i
-    (hcont.mono (closure_minimal K.cellOpen_subset_closedInterior K.isClosed_closedInterior)) hv
-  have hvi := hcont.norm.integrableOn_compact (μ := μ) K.isCompact_closedInterior
-  have hgi := hdcont.norm.integrableOn_compact (μ := μ) K.isCompact_closedInterior
-  calc ∫ x in (K.faceOpposite i).closedInterior, ‖f x‖ ∂μHE[n]
-      = ‖T i v‖ := by
-        rw [L1.norm_eq_integral_norm]
-        exact integral_congr_ae (ht.symm.fun_comp norm)
-    _ ≤ (∑ j, ‖T j‖) * (‖W1p.value v‖ + ‖W1p.gradient v‖) :=
-        ((T i).le_opNorm v).trans (mul_le_mul
-          (Finset.single_le_sum (f := fun j ↦ ‖T j‖) (fun j _ ↦ (T j).opNorm_nonneg)
-            (Finset.mem_univ i))
-          (W1p.norm_le_norm_value_add_norm_gradient v) (norm_nonneg _) hT)
-    _ ≤ _ := by
-        gcongr
-        have hv' : ‖W1p.value v‖ = ∫ x in K.cellOpen, ‖f x‖ ∂μ := by
-          rw [L1.norm_eq_integral_norm]
-          exact integral_congr_ae (hv.fun_comp norm)
-        have hg' : ‖W1p.gradient v‖ = ∫ x in K.cellOpen, ‖fderiv ℝ f x‖ ∂μ := by
-          simp only [← norm_gradient_eq_norm_fderiv]
-          rw [L1.norm_eq_integral_norm]
-          exact integral_congr_ae (hg.fun_comp norm)
-        rw [hv', hg', integral_add hvi hgi]
-        exact add_le_add
-          (setIntegral_mono_set hvi (.of_forall fun _ ↦ norm_nonneg _)
-            (ae_of_all _ K.cellOpen_subset_closedInterior))
-          (setIntegral_mono_set hgi (.of_forall fun _ ↦ norm_nonneg _)
-            (ae_of_all _ K.cellOpen_subset_closedInterior))
-
-end Fixed
 
 /-- **Stability of Raviart–Thomas interpolation in `W^{1,1}`, on a fixed simplex.** The canonical
 interpolant of a continuous field `u` that is `C¹` on the closed simplex `K` is bounded there, in
@@ -195,67 +136,6 @@ private theorem raviartThomasInterpolant_cellMap (K : Affine.Simplex ℝ 𝔼 d)
   rw [he] at h
   exact (K.cellJacobian.symm_apply_eq).1 h.symm
 
-omit [NeZero d] in
-/-- The pullback `w = J_K⁻¹ (u ∘ F_K)` of a field that is `C¹` on the closed cell `K` is `C¹` on
-the reference simplex, and its derivative at `x` is `J_K⁻¹ ∘ Du(F_K x) ∘ J_K`. -/
-private theorem pullback_contDiffAt_and_fderiv (K : Affine.Simplex ℝ 𝔼 d) {u w : 𝔼 → 𝔼}
-    (hw : ∀ z, w z = K.cellJacobian.symm (u (K.cellMap z))) {x : 𝔼}
-    (hu : ContDiffAt ℝ 1 u (K.cellMap x)) :
-    ContDiffAt ℝ 1 w x ∧ fderiv ℝ w x = (K.cellJacobian.symm : 𝔼 →L[ℝ] 𝔼) ∘L
-      fderiv ℝ u (K.cellMap x) ∘L (K.cellJacobian : 𝔼 →L[ℝ] 𝔼) := by
-  obtain rfl : w = fun z ↦ K.cellJacobian.symm (u (K.cellMap z)) := funext hw
-  have hF : ContDiff ℝ 1 K.cellMap := by
-    rw [K.coe_cellMap_eq_comp]
-    exact (contDiff_id.add contDiff_const).comp K.cellJacobian.contDiff
-  have hdF : HasFDerivAt K.cellMap (K.cellJacobian : 𝔼 →L[ℝ] 𝔼) x := by
-    rw [funext K.cellMap_eq_cellJacobian_add]
-    exact K.cellJacobian.hasFDerivAt.add_const _
-  exact ⟨K.cellJacobian.symm.contDiff.contDiffAt.comp x (hu.comp x hF.contDiffAt),
-    (K.cellJacobian.symm.hasFDerivAt.comp x
-      ((hu.differentiableAt one_ne_zero).hasFDerivAt.comp x hdF)).fderiv⟩
-
-omit [NeZero d] in
-private theorem continuousOn_fderiv_comp_cellMap (K : Affine.Simplex ℝ 𝔼 d) {u : 𝔼 → 𝔼}
-    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
-    ContinuousOn (fun y ↦ fderiv ℝ u (K.cellMap y)) (fullSimplex d) := fun y hy ↦
-  (((hu _ (K.cellMap_image_fullSimplex ▸ mem_image_of_mem _ hy)).fderiv_right (m := 0)
-    (by simp)).continuousAt.comp (f := K.cellMap)
-      K.cellMap.continuous_of_finiteDimensional.continuousAt).continuousWithinAt
-
-omit [NeZero d] in
-/-- The `W^{1,1}` norm on the reference simplex of the pullback `w = J_K⁻¹ (u ∘ F_K)`. -/
-private theorem setIntegral_norm_pullback_add_norm_fderiv_le (K : Affine.Simplex ℝ 𝔼 d)
-    {u w : 𝔼 → 𝔼} (hw : ∀ z, w z = K.cellJacobian.symm (u (K.cellMap z)))
-    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
-    ∫ y in fullSimplex d, (‖w y‖ + ‖fderiv ℝ w y‖) ≤
-      ‖(K.cellJacobian.symm : 𝔼 →L[ℝ] 𝔼)‖ * ((∫ y in fullSimplex d, ‖u (K.cellMap y)‖) +
-        ‖(K.cellJacobian : 𝔼 →L[ℝ] 𝔼)‖ * ∫ y in fullSimplex d, ‖fderiv ℝ u (K.cellMap y)‖) := by
-  set J := (K.cellJacobian : 𝔼 →L[ℝ] 𝔼)
-  set J' := (K.cellJacobian.symm : 𝔼 →L[ℝ] 𝔼)
-  have hFK {x : 𝔼} (hx : x ∈ fullSimplex d) : K.cellMap x ∈ K.closedInterior :=
-    K.cellMap_image_fullSimplex ▸ mem_image_of_mem _ hx
-  have hbi : IntegrableOn (fun y ↦ ‖u (K.cellMap y)‖) (fullSimplex d) :=
-    ContinuousOn.integrableOn_compact (isCompact_fullSimplex d) fun y hy ↦
-      ((hu _ (hFK hy)).continuousAt.comp (f := K.cellMap)
-        K.cellMap.continuous_of_finiteDimensional.continuousAt).norm.continuousWithinAt
-  have hci : IntegrableOn (fun y ↦ ‖fderiv ℝ u (K.cellMap y)‖) (fullSimplex d) :=
-    (continuousOn_fderiv_comp_cellMap K hu).norm.integrableOn_compact (isCompact_fullSimplex d)
-  calc _ ≤ ∫ y in fullSimplex d,
-        (‖J'‖ * ‖u (K.cellMap y)‖ + ‖J'‖ * ‖J‖ * ‖fderiv ℝ u (K.cellMap y)‖) := by
-        refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-          ((hbi.const_mul _).add (hci.const_mul _)) ?_
-        filter_upwards [ae_restrict_mem (isCompact_fullSimplex d).measurableSet] with y hy
-        refine add_le_add ((congrArg norm (hw y)).trans_le (J'.le_opNorm _)) ?_
-        rw [(pullback_contDiffAt_and_fderiv K hw (hu _ (hFK hy))).2]
-        refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-        rw [mul_assoc, mul_comm ‖J‖]
-        gcongr
-        exact ContinuousLinearMap.opNorm_comp_le _ _
-    _ = _ := by
-        rw [integral_add (hbi.const_mul _) (hci.const_mul _), integral_const_mul,
-          integral_const_mul]
-        ring
-
 /-- On a shape-regular cell, the interpolant is bounded pointwise by averages over the reference
 simplex of the transported field and of its derivative, the latter weighted by the cell
 diameter. -/
@@ -282,10 +162,11 @@ private theorem exists_norm_raviartThomasInterpolant_cellMap_le (k : ℕ) (σ : 
       d.cast_nonneg)
   let w : C(𝔼, 𝔼) := ⟨fun z ↦ K.cellJacobian.symm (u (K.cellMap z)), by fun_prop⟩
   have hw (z) (hz : z ∈ K̂.closedInterior) : ContDiffAt ℝ 1 w z :=
-    (pullback_contDiffAt_and_fderiv K (u := u) (w := w) (fun _ ↦ rfl)
-      (hu _ (K.cellMap_image_fullSimplex ▸ mem_image_of_mem _
-        (closedInterior_refSimplex (n := d) ▸ hz)))).1
-  have hint := setIntegral_norm_pullback_add_norm_fderiv_le K (w := w) (fun _ ↦ rfl) hu
+    K.contDiffAt_cellJacobian_symm_comp_cellMap (hu _ (K.cellMap_image_fullSimplex ▸
+      mem_image_of_mem _ (closedInterior_refSimplex (n := d) ▸ hz)))
+  have hint : ∫ y in fullSimplex d, (‖w y‖ + ‖fderiv ℝ w y‖) ≤ _ :=
+    K.setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le
+      (u.continuous.comp hF).aestronglyMeasurable
   set b := ∫ y in fullSimplex d, ‖u (K.cellMap y)‖
   set c := ∫ y in fullSimplex d, ‖fderiv ℝ u (K.cellMap y)‖
   have hb : 0 ≤ b := integral_nonneg fun _ ↦ norm_nonneg _
@@ -334,7 +215,7 @@ theorem exists_eLpNorm_raviartThomasInterpolant_le (k : ℕ) (σ : ℝ) :
   refine ⟨A.toNNReal * (volume (fullSimplex d)).toNNReal, fun K hK p hp u hu ↦ ?_⟩
   have hF : Continuous K.cellMap := K.cellMap.continuous_of_finiteDimensional
   have hu₁ := ofReal_setIntegral_norm_fullSimplex_le (u.continuous.comp hF).continuousOn hp
-  have hu₂ := ofReal_setIntegral_norm_fullSimplex_le (continuousOn_fderiv_comp_cellMap K hu) hp
+  have hu₂ := ofReal_setIntegral_norm_fullSimplex_le (K.continuousOn_fderiv_comp_cellMap hu) hp
   set V : 𝔼 → 𝔼 := fun x ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d)
     ((K.raviartThomasInterpolant volume
       (K.affineSpan_eq_top finrank_euclideanSpace_fin) k u).val l) x
@@ -366,17 +247,6 @@ theorem exists_eLpNorm_raviartThomasInterpolant_le (k : ℕ) (σ : ℝ) :
   exact (mul_le_mul_right hhat _).trans_eq (by ring)
 
 namespace SimplicialMesh
-
-/-- The `L²` seminorm on the mesh region is the `ℓ²` norm of those on the cells. -/
-private theorem eLpNorm_two_restrict_domain_eq (M : SimplicialMesh d) {G : Type*}
-    [NormedAddCommGroup G] (f : 𝔼 → G) :
-    eLpNorm f 2 (volume.restrict M.domain) =
-      (∑ i, eLpNorm f 2 (volume.restrict (M.cell i).closedInterior) ^ (2 : ℝ)) ^
-        (1 / (2 : ℝ)) := by
-  have h := M.eLpNorm_rpow_toReal_restrict_domain_eq_sum two_ne_zero ENNReal.ofNat_ne_top f
-  rw [ENNReal.toReal_ofNat] at h
-  rw [← h, ← ENNReal.rpow_mul]
-  norm_num
 
 /-- **Uniform `L²` stability of the mesh interpolant.** Let every cell of a mesh have diameter at
 most `σ` times that of its inscribed ball, and let `u` be a continuous field that is `C¹` on the

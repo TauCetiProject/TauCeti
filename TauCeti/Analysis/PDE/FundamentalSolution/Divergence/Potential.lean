@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Kernel
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Decay
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Norm estimates for the potential `φ ⋆ G` of the divergence kernel
@@ -22,17 +25,19 @@ dimension `d ≥ 1`, let `G x = x / (d μ(B(0, 1)) ‖x‖ᵈ)` be the divergenc
 `u = φ ⋆ G` is a `C¹` solution of `div u = φ`. This file bounds it by `φ` without loss:
 
 * its derivative satisfies `∫ |Du|² = ∫ φ²`, with `|Du|` the Hilbert–Schmidt norm
-  (`TauCeti.integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel`), so that
-  `‖Du‖_{L²} ≤ ‖φ‖_{L²}`;
-* on a bounded set `Ω` off which `φ` vanishes, `‖u‖_{Lᵖ(Ω)} ≤ diam(Ω) ‖φ‖_{Lᵖ(Ω)}` for every
-  `1 ≤ p ≤ ∞` (`TauCeti.eLpNorm_convolution_divergenceKernel_restrict_le`).
+  (`ContDiff.integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel`), so that
+  `‖Du‖_{L²} ≤ ‖φ‖_{L²}` (`ContDiff.eLpNorm_fderiv_convolution_divergenceKernel_le`);
+* on a bounded set `Ω` off which `φ` vanishes almost everywhere,
+  `‖u‖_{Lᵖ(Ω)} ≤ diam(Ω) ‖φ‖_{Lᵖ(Ω)}` for every `1 ≤ p ≤ ∞`
+  (`Bornology.IsBounded.eLpNorm_convolution_divergenceKernel_restrict_le`).
 
 The second bound comes from the pointwise comparison with a Riesz potential
 (`TauCeti.enorm_convolution_divergenceKernel_le`).
 
 Neither constant depends on the shape of `Ω`. So on compactly supported `C¹` functions in a bounded
 open set `Ω`, the map `φ ↦ φ ⋆ G` is a right inverse of the divergence that is bounded from `L²(Ω)`
-to `H¹(Ω)`, whatever the boundary of `Ω`; no boundary condition is imposed on `u`.
+to `H¹(Ω)`, whatever the boundary of `Ω`; no boundary condition is imposed on `u`. On test functions
+this map is `MeasureTheory.Measure.divergencePotential`, with values in the continuous fields.
 
 The energy identity is the Pythagorean theorem for the Helmholtz–Weyl decomposition. For a unit
 vector `e`, the field `∂_e u` is the gradient part of `φ e`
@@ -49,8 +54,8 @@ orthonormal basis the right-hand side is `∫ φ div u = ∫ φ²`.
 
 public section
 
-open MeasureTheory Metric Module Set
-open scoped Convolution ENNReal RealInnerProductSpace
+open MeasureTheory Metric Module Set TopologicalSpace
+open scoped Convolution ContDiff Distributions ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -59,8 +64,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- For a compactly supported `C¹` function `φ` and a vector `e`, the derivative of the potential
 `u = φ ⋆ G` satisfies `∫ ‖∂_e u‖² = ∫ φ ⟪e, ∂_e u⟫`. -/
-theorem integral_sq_norm_fderiv_convolution_divergenceKernel_apply (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) (e : E) :
+theorem _root_.ContDiff.integral_sq_norm_fderiv_convolution_divergenceKernel_apply
+    (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (e : E) :
     ∫ x, ‖fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x e‖ ^ 2 ∂μ =
       ∫ x, φ x *
         ⟪e, fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x e⟫ ∂μ := by
@@ -92,8 +97,8 @@ theorem integral_sq_norm_fderiv_convolution_divergenceKernel_apply (hφ : ContDi
 /-- **The energy identity for the potential of the divergence kernel.** For a compactly supported
 `C¹` function `φ`, the potential `u = φ ⋆ G`, which solves `div u = φ`, satisfies
 `∫ |Du|² = ∫ φ²`, where `|Du|` is the Hilbert–Schmidt norm of the derivative. -/
-theorem integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel [Nontrivial E]
-    (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
+theorem _root_.ContDiff.integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel
+    [Nontrivial E] (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
     ∫ x, (fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       divergenceKernel μ) x).hilbertSchmidtNorm ^ 2 ∂μ = ∫ x, φ x ^ 2 ∂μ := by
   set W := φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ
@@ -109,7 +114,7 @@ theorem integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel [Nont
     _ = ∑ i, ∫ x, φ x * ⟪b i, fderiv ℝ W x (b i)⟫ ∂μ := by
         rw [integral_finsetSum _ fun i _ ↦ (hDi i).integrable_norm_pow two_ne_zero]
         exact Finset.sum_congr rfl fun i _ ↦
-          integral_sq_norm_fderiv_convolution_divergenceKernel_apply hφ hφc (b i)
+          hφ.integral_sq_norm_fderiv_convolution_divergenceKernel_apply hφc (b i)
     _ = ∫ x, ∑ i, φ x * ⟪b i, fderiv ℝ W x (b i)⟫ ∂μ :=
         (integral_finsetSum _ fun i _ ↦ hφ₂.integrable_mul ((hDi i).const_inner (b i))).symm
     _ = ∫ x, φ x ^ 2 ∂μ := by
@@ -121,7 +126,7 @@ theorem integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel [Nont
 
 /-- For a compactly supported `C¹` function `φ`, the derivative of the potential `φ ⋆ G` of the
 divergence kernel is bounded by `φ` in `L²`, with constant one. -/
-theorem eLpNorm_fderiv_convolution_divergenceKernel_le (hφ : ContDiff ℝ 1 φ)
+theorem _root_.ContDiff.eLpNorm_fderiv_convolution_divergenceKernel_le (hφ : ContDiff ℝ 1 φ)
     (hφc : HasCompactSupport φ) :
     eLpNorm (fderiv ℝ (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ)) 2 μ ≤
       eLpNorm φ 2 μ := by
@@ -135,7 +140,7 @@ theorem eLpNorm_fderiv_convolution_divergenceKernel_le (hφ : ContDiff ℝ 1 φ)
   rw [hD.eLpNorm_two_eq_ofReal_sqrt_integral, hφ₂.eLpNorm_two_eq_ofReal_sqrt_integral]
   refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
   simp only [Real.norm_eq_abs (φ _), sq_abs]
-  rw [← integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel hφ hφc]
+  rw [← hφ.integral_sq_hilbertSchmidtNorm_fderiv_convolution_divergenceKernel hφc]
   refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
     hD.hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
   obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
@@ -150,31 +155,33 @@ theorem enorm_convolution_divergenceKernel_le (φ : E → ℝ) (x : E) :
     ‖(φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x‖ₑ ≤
       (((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹.toNNReal : ℝ≥0∞) *
         rieszPotential μ 1 φ x := by
-  rw [rieszPotential_def, convolution_lsmul, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
-  rw [eNorm_smul, mul_comm, ← mul_assoc]
-  gcongr
+  rw [convolution_lsmul]
+  refine enorm_integral_apply_le_mul_rieszPotential
+    (T := fun y ↦ ContinuousLinearMap.toSpanSingleton ℝ (divergenceKernel μ (x - y)))
+    ENNReal.coe_ne_top (.of_forall fun y ↦ ?_)
+  rw [← ofReal_norm, ContinuousLinearMap.norm_toSpanSingleton]
   rcases eq_or_ne (x - y) 0 with hy | hy
   · simp [hy]
-  · rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hy),
+  · rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hy),
       ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (norm_divergenceKernel_le μ _)
 
-/-- Let `φ` vanish off the bounded set `Ω`. The potential `φ ⋆ G` of the divergence kernel is almost
-everywhere strongly measurable on `Ω` as soon as `φ ∈ Lᵖ(Ω)` for some `1 ≤ p ≤ ∞`. -/
+/-- Let `φ` vanish almost everywhere off the bounded set `Ω`. The potential `φ ⋆ G` of the
+divergence kernel is almost everywhere strongly measurable as soon as `φ ∈ Lᵖ(Ω)` for some
+`1 ≤ p ≤ ∞`. -/
 private theorem aestronglyMeasurable_convolution_divergenceKernel {Ω : Set E}
-    (hΩ : Bornology.IsBounded Ω) (hφΩ : ∀ x ∉ Ω, φ x = 0) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hΩ : Bornology.IsBounded Ω) (hφΩ : ∀ᵐ x ∂μ, x ∉ Ω → φ x = 0) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hφ : MemLp φ p (μ.restrict Ω)) :
     AEStronglyMeasurable (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) μ := by
   have : IsFiniteMeasure (μ.restrict Ω) := ⟨by simpa using hΩ.measure_lt_top⟩
-  have hi : Integrable φ μ := (integrableOn_iff_integrable_of_support_subset
-    (Function.support_subset_iff'.2 hφΩ)).1 (hφ.integrable hp)
+  have hi : Integrable φ μ := IntegrableOn.integrable_of_ae_notMem_eq_zero (hφ.integrable hp) hφΩ
   exact (hi.locallyIntegrable_convolution_divergenceKernel _).aestronglyMeasurable
 
-/-- **The potential of the divergence kernel on a bounded set.** If `φ` vanishes off the bounded
-set `Ω`, then `‖φ ⋆ G‖_{Lᵖ(Ω)} ≤ diam(Ω) ‖φ‖_{Lᵖ(Ω)}` for every `1 ≤ p ≤ ∞`. -/
-theorem eLpNorm_convolution_divergenceKernel_restrict_le {Ω : Set E}
-    (hΩ : Bornology.IsBounded Ω) (hφΩ : ∀ x ∉ Ω, φ x = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+/-- **The potential of the divergence kernel on a bounded set.** If `φ` vanishes almost
+everywhere off the bounded set `Ω`, then `‖φ ⋆ G‖_{Lᵖ(Ω)} ≤ diam(Ω) ‖φ‖_{Lᵖ(Ω)}` for every
+`1 ≤ p ≤ ∞`. -/
+theorem _root_.Bornology.IsBounded.eLpNorm_convolution_divergenceKernel_restrict_le {Ω : Set E}
+    (hΩ : Bornology.IsBounded Ω) (hφΩ : ∀ᵐ x ∂μ, x ∉ Ω → φ x = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) p (μ.restrict Ω) ≤
       ENNReal.ofReal (diam Ω) * eLpNorm φ p (μ.restrict Ω) := by
   rcases subsingleton_or_nontrivial E with _ | _
@@ -185,11 +192,7 @@ theorem eLpNorm_convolution_divergenceKernel_restrict_le {Ω : Set E}
   by_cases hφ : MemLp φ p (μ.restrict Ω)
   swap
   · rcases (diam_nonneg (s := Ω)).eq_or_lt with h0 | h0
-    · have hs : Ω.Subsingleton := by
-        rwa [eq_comm, diam, ENNReal.toReal_eq_zero_iff, or_iff_left hΩ.ediam_ne_top,
-          ediam_eq_zero_iff] at h0
-      rw [Measure.restrict_eq_zero.2 (hs.measure_zero μ), eLpNorm_measure_zero]
-      exact zero_le
+    · simp [Measure.restrict_eq_zero_of_diam_eq_zero hΩ h0.symm]
     · have hp0 : p ≠ 0 := (one_pos.trans_le hp).ne'
       rw [not_lt_top_iff.1 fun h ↦ hφ ((memLp_iff_eLpNorm_of_ne_zero hp0).2 h),
         ENNReal.mul_top (ENNReal.ofReal_pos.2 h0).ne']
@@ -200,12 +203,11 @@ theorem eLpNorm_convolution_divergenceKernel_restrict_le {Ω : Set E}
     ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
   have hd : 0 < (finrank ℝ E : ℝ) := Nat.cast_pos.2 finrank_pos
   -- Off `Ω` the datum vanishes, so its Riesz potential only integrates over `Ω`.
-  have hriesz : rieszPotential μ 1 φ = rieszPotential (μ.restrict Ω) 1 φ := by
-    ext x
-    rw [rieszPotential_def, rieszPotential_def, setLIntegral_eq_of_support_subset]
-    intro y hy
-    by_contra hyΩ
-    simp [hφΩ y hyΩ] at hy
+  have hriesz : rieszPotential μ 1 φ = rieszPotential (μ.restrict Ω) 1 φ :=
+    (rieszPotential_restrict_eq (hφΩ.mono fun y h hy ↦ by simp [h hy])).symm
+  have hcancel : c * (finrank ℝ E * μ.real (ball (0 : E) 1) / 1 * diam Ω ^ (1 : ℝ)) = diam Ω := by
+    simp only [c, Real.rpow_one, div_one]
+    field_simp
   calc eLpNorm (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) p (μ.restrict Ω)
       ≤ c.toNNReal * eLpNorm (rieszPotential (μ.restrict Ω) 1 φ) p (μ.restrict Ω) :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hmeas (ae_of_all _ fun x ↦ by
@@ -216,7 +218,37 @@ theorem eLpNorm_convolution_divergenceKernel_restrict_le {Ω : Set E}
         gcongr
         exact eLpNorm_rieszPotential_restrict_le hΩ one_pos hp φ
     _ = ENNReal.ofReal (diam Ω) * eLpNorm φ p (μ.restrict Ω) := by
-        rw [← mul_assoc, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity),
-          Real.rpow_one, div_one, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+        rw [← mul_assoc, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity), hcancel]
+
+/-! ### The potential of a test function -/
+
+/-- The potential `φ ⋆ G` of a test function `φ` on `Ω`, where `G` is the divergence kernel of `μ`,
+as a continuous field on the whole space depending linearly on `φ`. -/
+noncomputable def _root_.MeasureTheory.Measure.divergencePotential (μ : Measure E)
+    [μ.IsAddHaarMeasure] (Ω : Opens E) : 𝓓(Ω, ℝ) →ₗ[ℝ] C(E, E) where
+  toFun φ := ⟨φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ,
+    φ.hasCompactSupport.continuous_convolution_left _ φ.continuous
+      (locallyIntegrable_divergenceKernel μ)⟩
+  map_add' φ ψ := by
+    have h (χ : 𝓓(Ω, ℝ)) := χ.hasCompactSupport.convolutionExists_left
+      (ContinuousLinearMap.lsmul ℝ ℝ) χ.continuous (locallyIntegrable_divergenceKernel μ)
+    ext1 x
+    exact congrFun ((h φ).add_distrib (h ψ)) x
+  map_smul' c φ := by
+    ext1 x
+    exact congrFun smul_convolution x
+
+variable (μ) in
+@[simp]
+theorem _root_.MeasureTheory.Measure.coe_divergencePotential {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) :
+    ⇑(μ.divergencePotential Ω φ) =
+      φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ := (rfl)
+
+variable (μ) in
+/-- The potential of a test function is smooth. -/
+theorem _root_.MeasureTheory.Measure.contDiff_divergencePotential {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) :
+    ContDiff ℝ ∞ (μ.divergencePotential Ω φ) :=
+  φ.hasCompactSupport.contDiff_convolution_left _ φ.contDiff
+    (locallyIntegrable_divergenceKernel μ)
 
 end TauCeti
