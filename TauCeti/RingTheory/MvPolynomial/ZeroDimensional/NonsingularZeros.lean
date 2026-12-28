@@ -27,9 +27,10 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 Let `E₁, …, Eₙ` be polynomials in `n` variables over a field `k`. A *nonsingular zero* of the
 system is a point `x ∈ kⁿ` at which every `Eᵢ` vanishes and the Jacobian determinant
 `det (∂Eᵢ/∂xⱼ)` does not. There are finitely many of them, at most the product of the total degrees
-of the `Eᵢ` (`finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree`),
+of the `Eᵢ`
+(`finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_prod_totalDegree`),
 so at most `dⁿ` when every `Eᵢ` has total degree at most `d`
-(`finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow`).
+(`finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_pow`).
 
 Unlike Bézout's theorem `TauCeti.MvPolynomial.finite_zeroLocus_and_ncard_le_prod_totalDegree`, no
 hypothesis on the solutions at infinity is needed, and the zero locus may have components of
@@ -46,9 +47,9 @@ geometric input of Couveignes' count of number fields by systems of bounded inte
 * `TauCeti.MvPolynomial.finite_zeroLocus_span_map_add_C_mul_X_pow_and_ncard_le_prod_totalDegree`:
   hence, by Bézout's theorem, the deformed polynomials `Eᵢ + s xᵢ^deg Eᵢ` have at most
   `∏ᵢ deg Eᵢ` common zeros.
-* `finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree`:
+* `finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_prod_totalDegree`:
   a square system has finitely many nonsingular zeros, at most the product of the total degrees.
-* `finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow`:
+* `finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_pow`:
   at most `dⁿ` of them for equations of total degree at most `d`.
 
 ## Implementation notes
@@ -258,7 +259,7 @@ private theorem exists_residue_comp_eq_and_aeval_eq_zero [DecidableEq σ]
 each variable. The common zeros of the `Eᵢ` in `kⁿ` at which the Jacobian determinant does not
 vanish are finitely many, at most the product of the total degrees of the `Eᵢ`. No condition at
 infinity is needed, and the zero locus may have other components of positive dimension. -/
-theorem finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree
+theorem finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_prod_totalDegree
     [DecidableEq σ] (E : σ → MvPolynomial σ k) :
     {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.Finite ∧
       {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.ncard ≤
@@ -308,13 +309,13 @@ theorem finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_
 /-- **Nonsingular zeros of equations of bounded degree.** A system of `n` polynomials in `n`
 variables over a field, each of total degree at most `d`, has finitely many common zeros at which
 the Jacobian determinant does not vanish, at most `dⁿ`. -/
-theorem finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow [DecidableEq σ]
+theorem finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_pow [DecidableEq σ]
     {E : σ → MvPolynomial σ k} {d : ℕ} (hE : ∀ i, (E i).totalDegree ≤ d) :
     {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.Finite ∧
       {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.ncard ≤
         d ^ Fintype.card σ := by
   obtain ⟨hfin, hcard⟩ :=
-    finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree E
+    finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_prod_totalDegree E
   exact ⟨hfin, hcard.trans (Finset.prod_le_pow_card _ _ _ fun i _ ↦ hE i)⟩
 
 end TauCeti.MvPolynomial
