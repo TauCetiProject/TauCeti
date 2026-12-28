@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Opposites
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Pi
 
 /-!
 # Colimit stability of morphism properties
@@ -77,31 +78,16 @@ lemma colimMap_mem_of_isIso_of_ne {C : Type*} [Category* C] (K : MorphismPropert
     [K.IsStableUnderCobaseChange] {α : Type*} {X Y : Discrete α ⥤ C} [HasColimit X]
     [HasColimit Y] (τ : X ⟶ Y) (i : α) (hi : K (τ.app ⟨i⟩)) (h : ∀ k, k ≠ i → IsIso (τ.app ⟨k⟩)) :
     K (colimMap τ) := by
-  classical
-  have sq : IsPushout (colimit.ι X ⟨i⟩) (τ.app ⟨i⟩) (colimMap τ)
-      (colimit.ι Y ⟨i⟩) := by
-    refine ⟨⟨by simp⟩, ⟨PushoutCocone.IsColimit.mk _
-      (fun s ↦ colimit.desc Y ⟨s.pt, Discrete.natTrans fun ⟨k⟩ ↦
-        if hk : k = i then Y.map (eqToHom (by rw [hk])) ≫ s.inr
-        else
-          have := h k hk
-          inv (τ.app ⟨k⟩) ≫ colimit.ι X ⟨k⟩ ≫ s.inl⟩) ?_ ?_ ?_⟩⟩
-    · intro s
-      ext ⟨k⟩
-      by_cases hk : k = i
-      · subst hk
-        simp [s.condition]
-      · simp [hk]
-    · intro s
-      simp
-    · intro s m h₁ h₂
-      ext ⟨k⟩
-      by_cases hk : k = i
-      · subst hk
-        simp [h₂]
-      · have := h k hk
-        simp [hk, ← h₁]
-  exact K.of_isPushout sq hi
+  -- Pass to the families of the values of `X` and `Y`.
+  let eX := Discrete.natIsoFunctor (F := X)
+  let eY := Discrete.natIsoFunctor (F := Y)
+  have : HasCoproduct (X.obj ∘ Discrete.mk) := hasColimit_of_iso eX.symm
+  have : HasCoproduct (Y.obj ∘ Discrete.mk) := hasColimit_of_iso eY.symm
+  let g (k : α) : (X.obj ∘ Discrete.mk) k ⟶ (Y.obj ∘ Discrete.mk) k := τ.app ⟨k⟩
+  refine (K.arrow_mk_iso_iff (Arrow.isoMk (HasColimit.isoOfNatIso eX)
+    (HasColimit.isoOfNatIso eY) ?_)).2 (K.of_isPushout (IsPushout.of_sigma_map_of_isIso g i h) hi)
+  refine colimit.hom_ext fun ⟨k⟩ ↦ ?_
+  simp [eX, eY, g]
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 
