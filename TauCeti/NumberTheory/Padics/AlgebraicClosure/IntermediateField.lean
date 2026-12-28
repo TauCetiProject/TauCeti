@@ -69,7 +69,7 @@ theorem norm_coe_padicAlgCl_le_rpow_iff (F : IntermediateField ℚ_[p] (PadicAlg
     [IsNonarchimedeanLocalField F] [ValuativeExtension ℚ_[p] F] (x : F) (r : ℝ) :
     ‖(x : PadicAlgCl p)‖ ≤ (p : ℝ) ^ (-r / TauCeti.absoluteRamificationIndex F p) ↔
       (r : WithTop ℝ) ≤ (valuation F).normalizedRealAddVal x := by
-  rw [norm_coe_padicAlgCl]
+  rw [norm_coe_padicAlgCl, ← TauCeti.padicNormedField_norm_def F p x]
   exact TauCeti.padicNormedField_norm_le_rpow_iff p x r
 
 end Valuation

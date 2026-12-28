@@ -97,8 +97,7 @@ private theorem exists_trace_eq_one_norm_le_padicCyclotomicField (x : Ω)
     ∃ C : ℝ, ∀ j : ℕ, ∃ y : (K j)⟮x⟯, Algebra.trace (K j) (K j)⟮x⟯ y = 1 ∧
       ‖(y : Ω)‖ ≤ (p : ℝ) ^ (C / ((p ^ j * (p - 1) : ℕ) : ℝ)) := by
   set N := ℚ_[p]⟮x⟯
-  have hxQ : IsIntegral ℚ_[p] x := Algebra.IsIntegral.isIntegral x
-  have : FiniteDimensional ℚ_[p] N := adjoin.finiteDimensional hxQ
+  have : FiniteDimensional ℚ_[p] N := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
   let := finiteIntermediateFieldValuativeRel ℚ_[p] Ω N
   let := finiteIntermediateFieldTopology ℚ_[p] Ω N
   have := finiteIntermediateField_isNonarchimedeanLocalField ℚ_[p] Ω N
@@ -111,9 +110,9 @@ private theorem exists_trace_eq_one_norm_le_padicCyclotomicField (x : Ω)
   have := finiteIntermediateField_isNonarchimedeanLocalField ℚ_[p] Ω L
   have := finiteIntermediateField_valuativeExtension ℚ_[p] Ω L
   set M := L⟮x⟯.restrictScalars ℚ_[p]
-  have hxL : IsIntegral L x := Algebra.IsIntegral.isIntegral x
-  have : FiniteDimensional L L⟮x⟯ := adjoin.finiteDimensional hxL
-  have : FiniteDimensional L M := ‹FiniteDimensional L L⟮x⟯›
+  -- `M` is `L⟮x⟯` with scalars restricted to `ℚ_p`: by definition it has the same carrier and the
+  -- same `L`-algebra structure, so finiteness, elements and traces over `L` carry over unchanged.
+  have : FiniteDimensional L M := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
   have : FiniteDimensional ℚ_[p] M := Module.Finite.trans L M
   let := finiteIntermediateFieldValuativeRel ℚ_[p] Ω M
   let := finiteIntermediateFieldTopology ℚ_[p] Ω M
@@ -140,6 +139,7 @@ private theorem exists_trace_eq_one_norm_le_padicCyclotomicField (x : Ω)
   obtain ⟨y, r, htr, hr, hbound⟩ :=
     exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclotomicTower
       p L M N (padicCyclotomicField.le_cyclotomicTower p Ω j) hsup n (hn n le_rfl)
+  -- As noted above, `y : M` is an element of `L⟮x⟯` and `htr` is its trace over `L` there.
   refine ⟨⟨y, y.property⟩, htr, ?_⟩
   have hy := (norm_coe_padicAlgCl_le_rpow_iff M y r).2 hr.ge
   refine hy.trans (Real.rpow_le_rpow_of_exponent_le
