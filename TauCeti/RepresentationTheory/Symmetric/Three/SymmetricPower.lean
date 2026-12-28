@@ -323,7 +323,7 @@ private theorem symSqCoordMul_bijective : Function.Bijective (symSqCoordMul R) :
     by_cases h : x = i
     · simp [d, h]
     obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
-    fin_cases j <;> simp [d, Fin.succAbove_right_inj]
+    fin_cases j <;> simp [d]
   · cases subsingleton_or_nontrivial R
     · simp
     rw [SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation,
