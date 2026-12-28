@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import TauCeti.Data.ENat.LeastBound
-import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
 
 /-!
@@ -29,6 +28,8 @@ nontrivial semiring it is `1` exactly when every sum of squares is a square.
   squares.
 * `TauCeti.pythagorasNumber_eq_zero_iff`, `TauCeti.pythagorasNumber_eq_one_iff`: the values `0`
   and `1`.
+* `TauCeti.pythagorasNumber_le_of_surjective`: the number cannot increase under a surjective
+  ring homomorphism.
 
 ## References
 
@@ -98,20 +99,21 @@ theorem pythagorasNumber_eq_top_iff :
       ∀ n : ℕ, ∃ x : R, IsSumSq x ∧ ¬ ∃ v : Fin n → R, x = ∑ i, v i ^ 2 := by
   simp only [ENat.eq_top_iff_forall_gt, lt_pythagorasNumber_iff]
 
-private theorem pythagorasNumber_le_of_equiv {S : Type*} [Semiring S] (e : R ≃+* S) :
-    pythagorasNumber R ≤ pythagorasNumber S := by
-  cases h : pythagorasNumber S using ENat.recTopCoe with
-  | top => exact le_top
-  | coe n =>
-    refine pythagorasNumber_le_iff.2 fun x hx ↦ ?_
-    obtain ⟨v, hv⟩ := pythagorasNumber_le_iff.1 h.le _ (hx.map e)
-    refine ⟨fun i ↦ e.symm (v i), ?_⟩
-    simpa only [RingEquiv.symm_apply_apply, map_sum, map_pow] using congrArg e.symm hv
+/-- A surjective ring homomorphism cannot increase the Pythagoras number. -/
+theorem pythagorasNumber_le_of_surjective {S : Type*} [Semiring S] (f : R →+* S)
+    (hf : Function.Surjective f) : pythagorasNumber S ≤ pythagorasNumber R := by
+  apply leastENatBound_antitone
+  intro n hn x hx
+  obtain ⟨m, v, rfl⟩ := isSumSq_iff_exists_eq_sum_sq.mp hx
+  choose w hw using fun i ↦ hf (v i)
+  obtain ⟨u, hu⟩ := hn _ (isSumSq_iff_exists_eq_sum_sq.mpr ⟨m, w, rfl⟩)
+  exact ⟨fun i ↦ f (u i), by simpa only [map_sum, map_pow, hw] using congrArg f hu⟩
 
 /-- Isomorphic semirings have the same Pythagoras number. -/
 theorem pythagorasNumber_congr {S : Type*} [Semiring S] (e : R ≃+* S) :
     pythagorasNumber R = pythagorasNumber S :=
-  le_antisymm (pythagorasNumber_le_of_equiv e) (pythagorasNumber_le_of_equiv e.symm)
+  le_antisymm (pythagorasNumber_le_of_surjective e.symm.toRingHom e.symm.surjective)
+    (pythagorasNumber_le_of_surjective e.toRingHom e.surjective)
 
 end Semiring
 

@@ -12,7 +12,8 @@ import Mathlib.Algebra.Ring.Semireal.Basic
 /-!
 # The Pythagoras number of a real closed field
 
-Formal reality excludes a nonzero sum of squares whose negative is a square.
+Every sum of squares in a real closed field is a square, so the Pythagoras number is `1`
+(`TauCeti.pythagorasNumber_of_isRealClosed`).
 -/
 
 public section

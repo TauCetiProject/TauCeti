@@ -31,6 +31,10 @@ Equality of weighted power sums through degree `n - 1` also implies equality of 
 evaluations of any polynomial of natural degree less than `n`, and a polynomial of natural degree
 at most two is evaluated by its first three coefficients (`Polynomial.eval_eq_of_natDegree_le_two`).
 
+Over a field with `2 ≠ 0`, every polynomial `h` of natural degree at most one satisfies
+`e ^ 2 = h.eval e ^ 2` for some `e`. Cassels' lemma uses this fact
+(`Polynomial.exists_sq_eq_eval_sq_of_natDegree_le_one`).
+
 ## Provenance
 
 `Polynomial.eval₂_comp_C_mul_X` is adapted from grh-lean

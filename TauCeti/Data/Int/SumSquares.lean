@@ -27,9 +27,9 @@ Four integers whose squares sum to a multiple of `4` all have the same parity, b
 `X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them
 writes `n` as a sum of two squares.
 
-By reduction modulo `8` and `4` and descent, `Int.eq_zero_of_seven_mul_sq_eq` shows that
-`7 d² = a² + b² + c²` forces `d = 0`. This rules out a representation of `7` by three rational
-squares and gives the lower bound for the Pythagoras number of `ℚ`.
+By reduction modulo `8` and `4` and descent, `Int.eq_zero_of_mul_sq_eq_sum_three_sq` shows that
+`n d² = a² + b² + c²` forces `d = 0` whenever `n ≡ 7` modulo `8`. Taking `n = 7` gives the
+lower bound for the Pythagoras number of `ℚ`.
 -/
 
 public section
@@ -123,13 +123,15 @@ theorem div_two_sq_add_div_two_sq_of_sq_add_sq_eq_four_mul {a b n : ℤ}
 
 end TauCeti
 
-/-- If `7 d²` is a sum of three integer squares, then `d = 0`. -/
-theorem Int.eq_zero_of_seven_mul_sq_eq {a b c d : ℤ} (h : 7 * d ^ 2 = a ^ 2 + b ^ 2 + c ^ 2) :
-    d = 0 := by
-  induction hn : d.natAbs using Nat.strong_induction_on generalizing a b c d with
-  | _ n ih =>
+/-- If `n ≡ 7` modulo `8` and `n d²` is a sum of three integer squares, then `d = 0`. -/
+theorem Int.eq_zero_of_mul_sq_eq_sum_three_sq {n a b c d : ℤ} (hn : n % 8 = 7)
+    (h : n * d ^ 2 = a ^ 2 + b ^ 2 + c ^ 2) : d = 0 := by
+  induction hdabs : d.natAbs using Nat.strong_induction_on generalizing a b c d with
+  | _ m ih =>
   by_contra hd
   have hd₂ : 2 ∣ d := by
+    have hmod := Int.mul_emod n (d ^ 2) 8
+    rw [hn] at hmod
     have := Int.sq_emod_four d
     have := Int.sq_emod_eight a
     have := Int.sq_emod_eight b
@@ -137,7 +139,7 @@ theorem Int.eq_zero_of_seven_mul_sq_eq {a b c d : ℤ} (h : 7 * d ^ 2 = a ^ 2 + 
     have := Int.sq_emod_eight d
     omega
   obtain ⟨d', rfl⟩ := hd₂
-  rw [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
+  rw [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl, mul_left_comm n 4] at h
   obtain ⟨a', b', c', ha, hb, hc⟩ :=
     TauCeti.exists_eq_add_two_mul_of_four_dvd_sq_add_sq_add_sq_add_sq
       (A := 0) (B := a) (C := b) (D := c) (by omega)

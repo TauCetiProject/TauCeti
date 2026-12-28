@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.RingTheory.Localization.Integer
-import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
 
 /-!

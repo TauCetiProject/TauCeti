@@ -14,10 +14,9 @@ import TauCeti.RingTheory.Localization.IsSumSq
 /-!
 # The Pythagoras number of the rationals
 
-Four squares suffice by Lagrange's theorem. Clearing denominators in a representation of
-`7` by three squares gives `7 d² = a² + b² + c²` with `d ≠ 0`. Reduction modulo eight forces
-all four integers to be even. Halving them gives a solution with smaller nonzero `|d|`,
-contradicting infinite descent.
+The Pythagoras number of `ℚ` is `4` (`TauCeti.pythagorasNumber_rat`). Four squares suffice by
+Lagrange's theorem. After clearing denominators, `Int.eq_zero_of_mul_sq_eq_sum_three_sq`
+rules out a representation of `7` by three rational squares.
 -/
 
 public section
@@ -48,6 +47,6 @@ theorem pythagorasNumber_rat : pythagorasNumber ℚ = 4 := by
     obtain ⟨d, hd, r, hr⟩ := (IsLocalization.exists_algebraMap_eq_sum_sq_iff (nonZeroDivisors ℤ)
       (p := 7)).1 (pythagorasNumber_le_iff.1 hle _ (by simpa using IsSumSq.natCast (R := ℚ) 7))
     rw [Fin.sum_univ_three] at hr
-    exact nonZeroDivisors.ne_zero hd (Int.eq_zero_of_seven_mul_sq_eq hr)
+    exact nonZeroDivisors.ne_zero hd (Int.eq_zero_of_mul_sq_eq_sum_three_sq (by decide) hr)
 
 end TauCeti
