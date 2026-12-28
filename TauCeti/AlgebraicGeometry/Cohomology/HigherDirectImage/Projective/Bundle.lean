@@ -194,12 +194,11 @@ theorem isZero_higherDirectImage_twistingSheaf {q : ℕ} (hq : q ≠ 0) {n : ℤ
     (h : ∀ x, E.rank x = q + 1 → -(E.rank x : ℤ) < n) :
     IsZero (((projection S E.obj).higherDirectImage q).obj (twistingSheaf S E.obj n).obj) := by
   refine isZero_higherDirectImage_twistingSheaf_of_frames E fun x R M _ _ _ b ↦ ?_
-  rcases lt_trichotomy (E.rank x) (q + 1) with hx | hx | hx
-  · exact b.subsingleton_cohomology_proj_of_card_le _ _ (by simpa using hx)
+  by_cases hx : E.rank x = q + 1
   · exact b.subsingleton_cohomology_twistingSheaf_of_neg_card_lt (by simpa using h x hx)
       (Nat.pos_of_ne_zero hq)
-  · exact b.subsingleton_cohomology_twistingSheaf_of_lt_card n (Nat.pos_of_ne_zero hq)
-      (by simpa using hx)
+  exact b.subsingleton_cohomology_twistingSheaf_of_card_ne n (Nat.pos_of_ne_zero hq)
+    (by simpa using hx)
 
 /-- The direct image of a negative twist of a projective bundle vanishes if `E` has rank one
 nowhere. Where `E` is a line bundle, `π` is an isomorphism and `π_* 𝒪(n)` is invertible. -/
