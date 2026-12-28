@@ -439,8 +439,8 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
                 (db.zpow_mul_norm_interSnd_le k) (hI j ▸ hs) (hI k ▸ hr)
       _ ≤ _ := by
           simp only [← mul_assoc Cst]
-          refine (lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le hθ₀ hθ₁).trans_eq
-            (?_ : _ * eLpNorm (fun s => Cst * f s) p multHaar * eLpNorm g p' multHaar = _)
+          refine (lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le
+            (f := fun s => Cst * f s) hθ₀ hθ₁).trans_eq ?_
           rw [eLpNorm_const_mul_ennreal hf.aestronglyMeasurable]; ring
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
@@ -452,8 +452,7 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
         rw [hfn, hgn, ENNReal.ofReal_div_of_pos (by positivity),
           ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hlog.le, div_eq_mul_inv,
           ENNReal.inv_pow]
-        simp only [Cst, L]
-        ring
+        simp only [Cst, L]; ring
 
 /-- **Bilinear real interpolation** (Bergh–Löfström, §3.13, Exercise 5(b)). Let `T`
 be a bilinear map from the intersections `A₀ ∩ A₁` and `B₀ ∩ B₁` of two compatible couples to the
