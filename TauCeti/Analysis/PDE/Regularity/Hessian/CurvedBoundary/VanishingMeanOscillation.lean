@@ -662,20 +662,17 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv
         ‖Wkp.iteratedGradient 1 u‖ ≤
           C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
   -- Replace `A` by a coefficient `A'` that is elliptic and bounded everywhere, equals `A` almost
-  -- everywhere on `Ω`, and has VMO modulus at most `L` times that of `A`.
-  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le E E
+  -- everywhere on `Ω`, and has VMO modulus at most `δ'` where that of `A` is at most `δ' / L`.
+  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le_ofReal E E
   obtain ⟨δ', hδ', hunif⟩ := exists_norm_iteratedGradient_le_of_vmoModulus_le_of_forall_elliptic hp
     hp_top hΩ hbdry (max Λ lam.toNNReal) hlam β κ
   refine ⟨δ' / L, by positivity, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu heq => ?_⟩
-  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext (μ := volume) hAm hlam.le hAΛ hell
-  refine hC hA'm (fun y => by simpa [hlam.le] using hA'Λ y) hA'ell ?_ hb hbβ hc hcκ u f hu ?_
-  · refine (hA'η r₀).trans ((mul_le_mul_right hη _).trans_eq ?_)
-    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
-      mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hL.ne')]
-  · filter_upwards [heq, hA'] with x hx hxA
-    rwa [hxA]
+  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext hAm hlam.le hAΛ hell hη
+  refine hC hA'm hA'Λ hA'ell hA'η hb hbβ hc hcκ u f hu ?_
+  filter_upwards [heq, hA'] with x hx hxA
+  rwa [hxA]
 
 /-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain for VMO coefficients.** Let
 `1 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary

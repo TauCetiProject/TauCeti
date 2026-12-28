@@ -32,6 +32,9 @@ it would in general destroy vanishing mean oscillation, by creating a jump acros
   that is elliptic with constant `λ` and bounded by `max Λ λ` everywhere, with VMO modulus at most a
   constant, depending only on the domain and the space of values and not on the measure, the
   coefficient, the set or the bounds, times the original one.
+* `TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le_ofReal`: the same extension for a
+  coefficient of small mean oscillation at one radius: if the VMO modulus of the original
+  coefficient is at most `δ / L` there, then that of the new one is at most `δ`.
 * `TauCeti.PDE.exists_memVMO_forall_elliptic_and_ae_eq`: the corresponding statement for
   coefficients of vanishing mean oscillation.
 -/
@@ -68,6 +71,33 @@ theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le (X V : Type*) [PseudoMetr
     fun r => (hP.vmoModulus_comp_le hA r).trans (mul_le_mul_left ?_ _)⟩
   · filter_upwards [hAΛ, hell] with x hx hxell using hPeq _ (hx.trans (le_max_left _ _)) hxell
   · exact_mod_cast le_self_add
+
+/-- **Elliptic extension of a coefficient of small mean oscillation at one radius.** There is a
+constant `L > 0`, depending only on `X` and on the finite-dimensional real inner product space `V`,
+with the following property. Let `A` be a measurable field of endomorphisms of `V` with
+`‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`, `0 ≤ λ`, at almost every point `x` of a set `s`,
+whose VMO modulus at a radius `r` is at most `δ / L`. Then `A` agrees almost everywhere on `s` with
+a measurable field which is elliptic with constant `λ` and bounded by `max Λ λ` at every point, and
+whose VMO modulus at `r` is at most `δ`. This is the form in which
+`exists_forall_elliptic_ae_eq_and_vmoModulus_le` reduces an estimate with a threshold on the VMO
+modulus to coefficients elliptic and bounded everywhere. -/
+theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le_ofReal (X V : Type*) [PseudoMetricSpace X]
+    [MeasurableSpace X] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
+    ∃ L : ℝ≥0, 0 < L ∧ ∀ {μ : Measure X} {A : X → V →L[ℝ] V}, AEStronglyMeasurable A μ →
+      ∀ {s : Set X} {Λ : ℝ≥0} {lam : ℝ}, 0 ≤ lam → (∀ᵐ x ∂μ.restrict s, ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂μ.restrict s, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      ∀ {r δ : ℝ}, vmoModulus A μ r ≤ ENNReal.ofReal (δ / L) →
+      ∃ A' : X → V →L[ℝ] V, AEStronglyMeasurable A' μ ∧
+        (∀ x, ‖A' x‖ ≤ (max Λ lam.toNNReal : ℝ≥0)) ∧
+        (∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A' x ξ, ξ⟫_ℝ) ∧ A' =ᵐ[μ.restrict s] A ∧
+        vmoModulus A' μ r ≤ ENNReal.ofReal δ := by
+  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le X V
+  refine ⟨L, hL, fun {μ A} hA {s Λ lam} hlam hAΛ hell {r δ} hr => ?_⟩
+  obtain ⟨A', hA', hA'Λ, hA'ell, heq, hη⟩ := hext hA hlam hAΛ hell
+  refine ⟨A', hA', fun x => by simpa [hlam] using hA'Λ x, hA'ell, heq,
+    (hη r).trans ((mul_le_mul_right hr _).trans_eq ?_)⟩
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
+    mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hL.ne')]
 
 /-- **Elliptic extension of a coefficient of vanishing mean oscillation.** Let `A` be a field of
 endomorphisms of a finite-dimensional real inner product space, of vanishing mean oscillation, with

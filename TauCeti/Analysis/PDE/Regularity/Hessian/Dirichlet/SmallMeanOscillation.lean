@@ -340,23 +340,20 @@ theorem
   set C₂ : ℝ := max C₁ 0
   have hC₂ : 0 ≤ C₂ := le_max_right _ _
   -- Coefficients that are elliptic and bounded everywhere, for which `‖u‖_{Lᵖ}` is small up to `f`.
-  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le E E
+  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le_ofReal E E
   obtain ⟨δ₂, hδ₂, D, hD⟩ := exists_norm_value_le_add_mul_norm_of_vmoModulus_le hp hp_top hΩ hbdry
     (max Λ lam.toNNReal) hlam β κ hr₀ (ε := 1 / (2 * (C₂ + 1))) (by positivity)
   refine ⟨min δ₁ (δ₂ / L), by positivity, 2 * (C₂ * (1 + D)),
     fun {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext (μ := volume) hAm hlam.le hAΛ hell
+  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext hAm hlam.le hAΛ hell
+    (hAη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
   have h1 : ‖u‖ ≤ C₂ * (‖f‖ + ‖value 2 u‖) :=
     (hC₁ hAm hAΛ hell (hAη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) hb hbβ hc hcκ u f hu0
       heq).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
   have h2 : ‖value 2 u‖ ≤ D * ‖f‖ + 1 / (2 * (C₂ + 1)) * ‖u‖ := by
-    refine hD hA'm (fun y => by simpa [hlam.le] using hA'Λ y) hA'ell ?_ hb hbβ hc hcκ hc0 u f hu0 ?_
-    · refine (hA'η r₀).trans ((mul_le_mul_right
-        (hAη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) _).trans_eq ?_)
-      rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul L.coe_nonneg,
-        mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hL.ne')]
-    · filter_upwards [heq, hA'] with x hx hxA
-      rwa [hxA]
+    refine hD hA'm hA'Λ hA'ell hA'η hb hbβ hc hcκ hc0 u f hu0 ?_
+    filter_upwards [heq, hA'] with x hx hxA
+    rwa [hxA]
   -- Absorb the error term, since `C₂ / (2 (C₂ + 1)) ≤ 1 / 2`.
   refine (le_two_mul_of_le_add_mul (X := C₂ * (1 / (2 * (C₂ + 1))))
     (Y := C₂ * (1 + D) * ‖f‖) (norm_nonneg u) ?_
