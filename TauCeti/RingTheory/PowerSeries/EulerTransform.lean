@@ -59,6 +59,8 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
 * `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`:
   `expand m ((1 - X)^(-d))` equals its multichoose series in the coefficientwise topology,
   for a commutative ring with a Hausdorff topology.
+* `PowerSeries.coeff_expand_invOneSubPow_zpow_natCast`: the coefficient of `X ^ n` in
+  `expand m ((1 - X)^(-d))` is `d multichoose (n / m)` when `m ∣ n`, and `0` otherwise.
 * `PowerSeries.hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast`: the positive-weight
   factor with natural exponent `d` has natural coefficients over any commutative ring.
 * `PowerSeries.expand_invOneSubPow_zpow_neg_natCast`,
@@ -256,19 +258,23 @@ theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R
       exact ⟨j + 1, h⟩
     simp [hn, hne]
 
+/-- The coefficients of `(1 - X ^ m) ^ (-d)` for a natural exponent `d`: the coefficient of
+`X ^ n` is `d multichoose (n / m)` when `m ∣ n`, and `0` otherwise. -/
+theorem coeff_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R] (d m : ℕ) (hm : m ≠ 0)
+    (n : ℕ) :
+    coeff n (expand m hm (↑(invOneSubPow R 1 ^ (d : ℤ)) : R⟦X⟧)) =
+      if m ∣ n then (d.multichoose (n / m) : R) else 0 := by
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : R⟦X⟧) = ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu, coeff_expand, ← mk_multichoose_eq_invOneSubPow R d, coeff_mk]
+
 /-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
 theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
     (d m : ℕ) (hm : m ≠ 0) :
     HasNaturalCoefficients (PowerSeries.expand m hm
       (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
-  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
-      ↑(invOneSubPow R d) := by
-    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
-  rw [hu]
-  apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
-  intro n
-  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
-    PowerSeries.coeff_mk]
+  refine (PowerSeries.hasNaturalCoefficients_iff_coeff _).2 fun n ↦ ?_
+  rw [coeff_expand_invOneSubPow_zpow_natCast]
   split_ifs
   · exact ⟨Nat.multichoose d (n / m), rfl⟩
   · exact ⟨0, by simp⟩
