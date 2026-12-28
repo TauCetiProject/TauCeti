@@ -71,9 +71,8 @@ theorem sum_sum_Icc_filter_ne_add_div_max_eq {K : Type*} [Field K] [CharZero K] 
     ∑ a₁ ∈ Icc 1 n, ∑ a₂ ∈ Icc 1 n with a₂ ≠ a₁, (a₁ + a₂ : K) / max a₁ a₂ =
       3 * n * (n - 1) / 2 := by
   have hsum : ∑ b ∈ Icc 1 n, ((b : K) - 1) = n * (n - 1) / 2 := by
-    rw [← sum_range_natCast, range_eq_Ico, ← Ico_add_one_right_eq_Icc, ← zero_add 1,
-      ← sum_Ico_add']
-    simp
+    rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+    simp [sum_range_natCast]
   rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
     fun i _ j _ ↦ by rw [add_comm, max_comm]]
   have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
