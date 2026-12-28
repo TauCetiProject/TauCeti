@@ -239,7 +239,9 @@ theorem kerTensorToBaseChangeSyzygy_lTensor {N' : Type*} [AddCommGroup N'] [Modu
   | tmul m n =>
     rw [LinearMap.lTensor_tmul, kerTensorToBaseChangeSyzygy_tmul, kerTensorToBaseChangeSyzygy_tmul,
       LinearMap.baseChange_tmul]
-    congr 1
+    refine congrArg (1 ⊗ₜ ·) (Subtype.ext ?_)
+    rw [coe_relativeSyzygyMap, LinearMap.baseChange_tmul, LinearMap.restrictScalars_apply,
+      LinearMap.restrictScalars_apply]
 
 variable [Algebra R B] [IsScalarTower R S B] [IsScalarTower R B N]
 

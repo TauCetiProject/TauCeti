@@ -99,11 +99,12 @@ noncomputable def baseChangeSyzygyFunctor : ModuleCat.{v} B ⥤ ModuleCat.{v} B 
   obj N := .of B (B ⊗[E.Ring] relativeSyzygy A E.Ring N)
   map f := ModuleCat.ofHom
     ((relativeSyzygyMap A (f.hom.restrictScalars E.Ring)).baseChange B)
-  map_id _ := ModuleCat.hom_ext <|
-    (congrArg (LinearMap.baseChange B) relativeSyzygyMap_id).trans LinearMap.baseChange_id
-  map_comp f g := ModuleCat.hom_ext <|
-    (congrArg (LinearMap.baseChange B) (relativeSyzygyMap_comp (g.hom.restrictScalars E.Ring)
-      (f.hom.restrictScalars E.Ring))).trans (LinearMap.baseChange_comp _ _)
+  map_id _ := by
+    rw [ModuleCat.hom_id, LinearMap.restrictScalars_id, relativeSyzygyMap_id,
+      LinearMap.baseChange_id, ModuleCat.ofHom_id]
+  map_comp f g := by
+    rw [ModuleCat.hom_comp, LinearMap.restrictScalars_comp, relativeSyzygyMap_comp,
+      LinearMap.baseChange_comp, ModuleCat.ofHom_comp]
 
 /-- An element of the kernel `M` gives elements of the relative syzygy over `E` of every
 `B`-module. -/
@@ -193,6 +194,8 @@ noncomputable def syzygyShortComplex : ShortComplex (ModuleCat.{v} B ⥤ ModuleC
 /-- If `B` is flat over `A`, the sequence `0 → M ⊗[B] N → B ⊗[E] W(N) → Z(N) → 0` is exact. -/
 theorem syzygyShortComplex_shortExact [Module.Flat A B] (N : ModuleCat.{v} B) :
     (E.syzygyShortComplex.map ((evaluation _ _).obj N)).ShortExact :=
+  -- The maps of this complex are by definition `E.tensorToBaseChangeSyzygy N` and
+  -- `relativeSyzygyBaseChange A E.Ring B N`.
   ModuleCat.shortComplex_shortExact _ (E.tensorToBaseChangeSyzygy_exact N)
     (E.tensorToBaseChangeSyzygy_injective N) (relativeSyzygyBaseChange_surjective E.π_surjective)
 
@@ -226,9 +229,14 @@ theorem mk₀_comp_extOneClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
     (Ext.mk₀ ((relativeSyzygyFunctor A B).map f)).comp (E.extOneClass.{w} N') (zero_add 1) =
       (E.extOneClass N).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 1) := by
   rw [extOneClass_def, extOneClass_def]
-  exact ((E.syzygyShortComplex_shortExact N).extClass_naturality
+  have h := (E.syzygyShortComplex_shortExact N).extClass_naturality
     (E.syzygyShortComplex_shortExact N')
-    (E.syzygyShortComplex.mapNatTrans ((evaluation _ _).map f))).symm
+    (E.syzygyShortComplex.mapNatTrans ((evaluation _ _).map f))
+  rw [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃, evaluation_map_app,
+    evaluation_map_app] at h
+  -- `X₁` and `X₃` of `E.syzygyShortComplex` are by definition `tensorLeft (ModuleCat.of B M)` and
+  -- `relativeSyzygyFunctor A B`.
+  exact h.symm
 
 /-- The class in `Ext²(N, M ⊗[B] N)` is natural in `N`. -/
 theorem mk₀_comp_extTwoClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
@@ -261,6 +269,8 @@ theorem extOneClass_comp_mk₀ (f : E.Ring →ₐ[A] F.Ring) (hπ : ∀ x, F.π 
         (transition_tensorToBaseChangeSyzygy N φ hι t).symm
       comm₂₃ := ModuleCat.hom_ext <| LinearMap.ext <| relativeSyzygyBaseChange_transition }
   rw [extOneClass_def, extOneClass_def]
+  -- By definition `τ.τ₁` is `ModuleCat.ofHom φ ▷ N` and `τ.τ₃` is the identity of `Z(N)`, which is
+  -- the last term of both complexes.
   exact ((E.syzygyShortComplex_shortExact N).extClass_naturality
     (F.syzygyShortComplex_shortExact N) τ).trans (Ext.mk₀_id_comp _)
 

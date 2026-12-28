@@ -67,15 +67,22 @@ noncomputable def relativeTensorFunctor : ModuleCat.{v} B ⥤ ModuleCat.{v} B wh
 noncomputable def relativeSyzygyFunctor : ModuleCat.{v} B ⥤ ModuleCat.{v} B where
   obj N := .of B (relativeSyzygy A B N)
   map f := ModuleCat.ofHom (relativeSyzygyMap A f.hom)
-  map_id _ := ModuleCat.hom_ext relativeSyzygyMap_id
-  map_comp f g := ModuleCat.hom_ext (relativeSyzygyMap_comp g.hom f.hom)
+  map_id _ := by rw [ModuleCat.hom_id, relativeSyzygyMap_id, ModuleCat.ofHom_id]
+  map_comp f g := by
+    ext1
+    simp [relativeSyzygyMap_comp]
 
 instance : (relativeSyzygyFunctor A B).Additive where
-  map_add := ModuleCat.hom_ext (relativeSyzygyMap_add _ _)
+  map_add {_ _ f g} := by
+    rw [relativeSyzygyFunctor_map, relativeSyzygyFunctor_map, relativeSyzygyFunctor_map,
+      ModuleCat.hom_add, relativeSyzygyMap_add]
+    exact ModuleCat.ofHom_add _ _
 
 /-- Relative syzygies preserve short exact sequences on the right. -/
 private theorem exact_map_relativeSyzygyFunctor {S : ShortComplex (ModuleCat.{v} B)}
     (hS : S.ShortExact) : (S.map (relativeSyzygyFunctor A B)).Exact :=
+  -- The maps of this complex are by definition `relativeSyzygyMap A` of the maps of `S`; the two
+  -- instances below use the same identification.
   ModuleCat.shortComplex_exact _ <| relativeSyzygyMap_exact
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).1 hS.exact)
     hS.moduleCat_surjective_g
@@ -116,6 +123,7 @@ noncomputable def relativeSyzygyShortComplex :
 /-- The sequence `0 → Z(N) → B ⊗[A] N → N → 0` is exact. -/
 theorem relativeSyzygyShortComplex_shortExact (N : ModuleCat.{v} B) :
     ((relativeSyzygyShortComplex A B).map ((evaluation _ _).obj N)).ShortExact :=
+  -- The maps of this complex are by definition the inclusion of `Z(N)` and the action map.
   ModuleCat.shortComplex_shortExact _ (exact_subtype_relativeSyzygy A B N)
     Subtype.val_injective
     (LinearMap.liftBaseChange_surjective B (l := (LinearMap.id : N →ₗ[A] N)) surjective_id)
@@ -139,8 +147,13 @@ theorem mk₀_comp_relativeSyzygyExtClass {N N' : ModuleCat.{v} B} (f : N ⟶ N'
       (relativeSyzygyExtClass A B N).comp (Ext.mk₀ ((relativeSyzygyFunctor A B).map f))
         (add_zero 1) := by
   rw [relativeSyzygyExtClass_def, relativeSyzygyExtClass_def]
-  exact ((relativeSyzygyShortComplex_shortExact A B N).extClass_naturality
+  have h := (relativeSyzygyShortComplex_shortExact A B N).extClass_naturality
     (relativeSyzygyShortComplex_shortExact A B N')
-    ((relativeSyzygyShortComplex A B).mapNatTrans ((evaluation _ _).map f))).symm
+    ((relativeSyzygyShortComplex A B).mapNatTrans ((evaluation _ _).map f))
+  rw [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃, evaluation_map_app,
+    evaluation_map_app] at h
+  -- `X₁` and `X₃` of `relativeSyzygyShortComplex A B` are by definition `relativeSyzygyFunctor A B`
+  -- and `𝟭 _`.
+  exact h.symm
 
 end TauCeti
