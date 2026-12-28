@@ -86,13 +86,14 @@ noncomputable def stdRepBlockSuccEquiv :
 
 @[simp]
 theorem stdRepBlockSuccEquiv_apply (v : Fin (n + 1) → k) :
-    stdRepBlockSuccEquiv k n v = (Fin.init v, v (Fin.last n)) :=
-  LinearEquiv.piFinSnoc_apply k (fun _ => k) v
+    stdRepBlockSuccEquiv k n v = (Fin.init v, v (Fin.last n)) := by
+  rw [stdRepBlockSuccEquiv, Representation.Equiv.mk_apply, LinearEquiv.piFinSnoc_apply]
 
 @[simp]
 theorem stdRepBlockSuccEquiv_symm_apply (p : (Fin n → k) × k) :
-    (stdRepBlockSuccEquiv k n).symm p = Fin.snoc p.1 p.2 :=
-  LinearEquiv.piFinSnoc_symm_apply k (fun _ => k) p
+    (stdRepBlockSuccEquiv k n).symm p = Fin.snoc p.1 p.2 := by
+  rw [stdRepBlockSuccEquiv, Representation.Equiv.mk_symm, Representation.Equiv.mk_apply,
+    LinearEquiv.piFinSnoc_symm_apply]
 
 /-- The standard representation stays faithful after restriction along the block inclusion, both
 maps being injective. -/
