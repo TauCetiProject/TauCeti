@@ -224,10 +224,10 @@ theorem finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGen
   rw [finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace,
     image_coe_spectrumClopensOf h]
   -- The generalized eigenspaces for scalars that are not spectral values vanish.
-  refine finsum_mem_inter_support_eq _ _ _ (Set.ext fun ν ↦ ⟨fun hν ↦ ⟨hν.1.2, hν.2⟩,
-    fun hν ↦ ⟨⟨by_contra fun hσ ↦ hν.2 ?_, hν.1⟩, hν.2⟩⟩)
-  beta_reduce
-  rw [T.maxGenEigenspace_eq_bot_of_notMem_spectrum hσ, finrank_bot]
+  refine finsum_mem_inter_support_eq' _ _ _ fun ν hν ↦ ⟨And.right, fun hU ↦ ⟨?_, hU⟩⟩
+  by_contra hσ
+  exact Function.mem_support.1 hν
+    (by rw [T.maxGenEigenspace_eq_bot_of_notMem_spectrum hσ, finrank_bot])
 
 /-- **The trace on the range of a finite-rank Riesz idempotent is a sum of eigenvalues.** If the
 Riesz idempotent of the part `K` of the spectrum of `T` has finite rank, the trace of `T` on its

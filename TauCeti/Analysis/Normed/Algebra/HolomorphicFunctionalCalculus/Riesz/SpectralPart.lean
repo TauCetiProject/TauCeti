@@ -113,9 +113,11 @@ theorem AlgHom.map_rieszIdempotent_spectrumClopensOf {F B : Type*} [NormedRing B
     rw [mem_spectrumClopensOf (h.mono_right (AlgHom.spectrum_apply_subset φ a)),
       mem_spectrumClopensOf h]
 
+namespace TauCeti
+
 /-- The Riesz idempotent of the part in `U` of the spectrum of an element of a product of Banach
 algebras is computed in each factor. -/
-theorem Prod.rieszIdempotent_spectrumClopensOf {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
+theorem rieszIdempotent_prodMk_spectrumClopensOf {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
     [CompleteSpace B] {b : B} (ha : Disjoint (frontier U) (spectrum ℂ a))
     (hb : Disjoint (frontier U) (spectrum ℂ b)) :
     rieszIdempotent (a, b) (spectrumClopensOf (a, b) U) =
@@ -125,8 +127,6 @@ theorem Prod.rieszIdempotent_spectrumClopensOf {B : Type*} [NormedRing B] [Norme
     exact ha.sup_right hb
   exact Prod.ext (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.fst ℂ A B) continuous_fst h)
     (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.snd ℂ A B) continuous_snd h)
-
-namespace TauCeti
 
 /-- Continuity of the Riesz idempotent of the part of the spectrum in `U` in families over a compact
 space, by naturality for the evaluations of the Banach algebra `C(X, A)`. -/
@@ -205,7 +205,7 @@ theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T
     (hT' : Disjoint (frontier U) (spectrum ℂ T')) (hS : S.comp T = T'.comp S) :
     S.comp (rieszIdempotent T (spectrumClopensOf T U)) =
       (rieszIdempotent T' (spectrumClopensOf T' U)).comp S := by
-  have hP := Prod.rieszIdempotent_spectrumClopensOf hT hT'
+  have hP := rieszIdempotent_prodMk_spectrumClopensOf hT hT'
   rw [rieszIdempotent_def, holomorphicCalculus_prodMk, Prod.mk.injEq] at hP
   rw [← hP.1, ← hP.2]
   exact comp_holomorphicCalculus_of_comp_eq hS _
