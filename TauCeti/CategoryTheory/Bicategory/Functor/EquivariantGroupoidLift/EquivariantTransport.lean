@@ -52,7 +52,8 @@ equivalences along `α.app l`.
 
 Restricting `N.equivariantTransport` along the inclusion `SingleObj (End p) ⥤ Γ` gives
 `N.equivariantEndAction p`: the endomorphism monoid of `p`, and so for a groupoid `Γ` the
-isotropy group of `p`, acts on the categorical action `actions p` by equivariant transport.
+isotropy group of `p`, acts on the categorical action `actions p` by equivariant transport. A monoid
+`M` with a homomorphism `φ : M →* End p` acts through it, by `N.equivariantActionOfHom φ`.
 
 ## Main definitions
 
@@ -63,7 +64,9 @@ isotropy group of `p`, acts on the categorical action `actions p` by equivariant
 * `TauCeti.EquivariantGroupoidLift.NormalizedTransport.equivariantTransportEquivalence`: transport
   along an isomorphism of `Γ` as an equivalence of the prescribed actions;
 * `TauCeti.EquivariantGroupoidLift.NormalizedTransport.equivariantEndAction`: the action of the
-  endomorphism monoid of `p` on the prescribed action `actions p` by equivariant transport.
+  endomorphism monoid of `p` on the prescribed action `actions p` by equivariant transport;
+* `TauCeti.EquivariantGroupoidLift.NormalizedTransport.equivariantActionOfHom`: the action of a
+  monoid on `actions p` through a homomorphism to the endomorphism monoid of `p`.
 
 ## References
 
@@ -448,6 +451,109 @@ lemma equivariantEndAction_mapComp_inv_as_app_toNatTrans_app (p : Γ)
     (((N.equivariantEndAction p).mapComp g h).inv.as.app a).toNatTrans.app X =
       (N.transportComp g.as.asHom h.as.asHom (g.as ≫ h.as).asHom rfl).hom.app X :=
   Category.comp_id _
+
+section ActionOfHom
+
+variable {M : Type*} [Monoid M] {p : Γ} (φ : M →* End p)
+
+/-- The action of a monoid `M` on the prescribed categorical action `actions p` through a
+homomorphism `φ : M →* End p`: the restriction of `N.equivariantEndAction p` along `φ`. An element
+`m` acts by the strong transformation `N.transportStrongTrans (φ m)`, so `M` acts on `C p` by
+functors commuting coherently with the action of `H`. -/
+-- The body is exposed so that its values are definitionally `actions p` and its maps are
+-- `N.transportStrongTrans`, as stated in the lemmas below.
+@[expose] noncomputable def equivariantActionOfHom :
+    LocallyDiscrete (SingleObj M) ⥤ᵖ (LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) :=
+  (SingleObj.mapHom M (End p) φ).toPseudofunctor.comp (N.equivariantEndAction p)
+
+@[simp]
+lemma equivariantActionOfHom_obj (x : LocallyDiscrete (SingleObj M)) :
+    (N.equivariantActionOfHom φ).obj x = actions p :=
+  rfl
+
+@[simp]
+lemma equivariantActionOfHom_map {x y : LocallyDiscrete (SingleObj M)} (m : x ⟶ y) :
+    (N.equivariantActionOfHom φ).map m = N.transportStrongTrans (φ m.as).asHom :=
+  rfl
+
+/-- The unit comparison of the action of `M` is that of equivariant transport, after identifying
+`φ 1` with `𝟙 p`. -/
+lemma equivariantActionOfHom_mapId (x : LocallyDiscrete (SingleObj M)) :
+    (N.equivariantActionOfHom φ).mapId x =
+      eqToIso (congrArg (fun g : End p ↦ N.transportStrongTrans g.asHom) φ.map_one) ≪≫
+        N.transportStrongTransId p := by
+  -- The unit comparison of `Pseudofunctor.comp` is by definition a composite of these two.
+  refine congrArg₂ (· ≪≫ ·) (PrelaxFunctor.map₂Iso_eqToIso _ _ _ _) (Iso.ext ?_)
+  ext a X
+  exact (N.equivariantEndAction_mapId_hom_as_app_toNatTrans_app p _ a X).trans
+    (N.transportStrongTransId_hom_as_app_toNatTrans_app p a X).symm
+
+/-- The composition comparison of the action of `M` at `m ≫ n`, which is the product `n * m`, is
+that of equivariant transport along `φ m` and `φ n`. -/
+lemma equivariantActionOfHom_mapComp {x y z : LocallyDiscrete (SingleObj M)} (m : x ⟶ y)
+    (n : y ⟶ z) :
+    (N.equivariantActionOfHom φ).mapComp m n =
+      N.transportStrongTransComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
+        (congrArg End.asHom (φ.map_mul n.as m.as)).symm := by
+  let ψ := (SingleObj.mapHom M (End p) φ).toPseudofunctor
+  -- The composition comparison of `Pseudofunctor.comp` is by definition the comparison `mapComp'`
+  -- of the second pseudofunctor at the images of `m`, `n` and `m ≫ n` under the first.
+  refine (N.equivariantEndAction p).mapComp'_eq_of_mapComp (ψ.map m) (ψ.map n)
+    (fun k hk ↦ N.transportStrongTransComp (φ m.as).asHom (φ n.as).asHom k.as.asHom
+      (congrArg (fun k ↦ k.as.asHom) hk)) (Iso.ext ?_) (ψ.map (m ≫ n))
+    (Discrete.ext (φ.map_mul n.as m.as).symm)
+  ext a X
+  exact (N.equivariantEndAction_mapComp_hom_as_app_toNatTrans_app p (ψ.map m) (ψ.map n) a X).trans
+    (N.transportStrongTransComp_hom_as_app_toNatTrans_app ..).symm
+
+@[simp]
+lemma equivariantActionOfHom_mapId_hom_as_app_toNatTrans_app (x : LocallyDiscrete (SingleObj M))
+    (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
+    (((N.equivariantActionOfHom φ).mapId x).hom.as.app a).toNatTrans.app X =
+      eqToHom (congrArg (fun g : End p ↦ (N.transport g.asHom).obj X) φ.map_one) ≫
+        (N.transportId p).hom.app X := by
+  rw [equivariantActionOfHom_mapId, Iso.trans_hom, eqToIso.hom]
+  -- Composition of modifications is by definition componentwise.
+  refine (Cat.Hom₂.comp_app _ _ _).trans ?_
+  rw [Pseudofunctor.StrongTrans.eqToHom_as_app]
+  exact congrArg₂ (· ≫ ·)
+    (Cat.eqToHom_app (N.transport _).toCatHom (N.transport _).toCatHom _ X)
+    (N.transportStrongTransId_hom_as_app_toNatTrans_app p a X)
+
+@[simp]
+lemma equivariantActionOfHom_mapId_inv_as_app_toNatTrans_app (x : LocallyDiscrete (SingleObj M))
+    (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
+    (((N.equivariantActionOfHom φ).mapId x).inv.as.app a).toNatTrans.app X =
+      (N.transportId p).inv.app X ≫
+        eqToHom (congrArg (fun g : End p ↦ (N.transport g.asHom).obj X) φ.map_one.symm) := by
+  rw [equivariantActionOfHom_mapId, Iso.trans_inv, eqToIso.inv]
+  -- Composition of modifications is by definition componentwise.
+  refine (Cat.Hom₂.comp_app _ _ _).trans ?_
+  rw [Pseudofunctor.StrongTrans.eqToHom_as_app]
+  exact congrArg₂ (· ≫ ·) (N.transportStrongTransId_inv_as_app_toNatTrans_app p a X)
+    (Cat.eqToHom_app (N.transport _).toCatHom (N.transport _).toCatHom _ X)
+
+@[simp]
+lemma equivariantActionOfHom_mapComp_hom_as_app_toNatTrans_app
+    {x y z : LocallyDiscrete (SingleObj M)} (m : x ⟶ y) (n : y ⟶ z)
+    (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
+    (((N.equivariantActionOfHom φ).mapComp m n).hom.as.app a).toNatTrans.app X =
+      (N.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
+        (congrArg End.asHom (φ.map_mul n.as m.as)).symm).inv.app X := by
+  rw [equivariantActionOfHom_mapComp]
+  exact N.transportStrongTransComp_hom_as_app_toNatTrans_app ..
+
+@[simp]
+lemma equivariantActionOfHom_mapComp_inv_as_app_toNatTrans_app
+    {x y z : LocallyDiscrete (SingleObj M)} (m : x ⟶ y) (n : y ⟶ z)
+    (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
+    (((N.equivariantActionOfHom φ).mapComp m n).inv.as.app a).toNatTrans.app X =
+      (N.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
+        (congrArg End.asHom (φ.map_mul n.as m.as)).symm).hom.app X := by
+  rw [equivariantActionOfHom_mapComp]
+  exact N.transportStrongTransComp_inv_as_app_toNatTrans_app ..
+
+end ActionOfHom
 
 end NormalizedTransport
 
