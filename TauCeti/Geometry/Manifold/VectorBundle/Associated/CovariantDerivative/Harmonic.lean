@@ -46,6 +46,8 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
 * `TauCeti.AssociatedBundle.mk_adHarmonicOneFormsEquiv_symm`,
   `TauCeti.AssociatedBundle.gaugeEquiv_adHarmonicOneFormsEquiv`: the inverse of `ℋ¹_Θ ≃ H¹_Θ`
   picks harmonic representatives, and the isomorphism commutes with gauge transformations.
+* `TauCeti.AssociatedBundle.finrank_harmonicOneForms_eq_finrank_adCohomologyOne`: the harmonic
+  `ad(P)`-valued one-forms on the base have the dimension of `H¹_Θ`.
 
 ## References
 
@@ -287,6 +289,20 @@ theorem gaugeEquiv_adHarmonicOneFormsEquiv
         (gaugeCurvature_mpullback_bracket_eq_zero _ hF)
         ⟨gaugePullback u η, (gaugePullback_mem_adHarmonicOneForms_iff hΘ _ u).2 η.property⟩ := by
   rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply, adCohomologyOne.gaugeEquiv_mk]
+
+/-- **The space of harmonic one-forms has the dimension of `H¹_Θ`**: over a compact Riemannian
+manifold, the harmonic `ad(P)`-valued one-forms of a connection form `Θ` with central curvature have
+the dimension of the first cohomology `H¹_Θ(M; ad P)` of its deformation complex. -/
+theorem finrank_harmonicOneForms_eq_finrank_adCohomologyOne
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    finrank ℝ ((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
+        (leviCivitaConnection I₀ M)) = finrank ℝ (adCohomologyOne hβ hΘ) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [← (adHarmonicOneFormsEquiv hβ hΘ hF).finrank_eq]
+  -- Tensorial one-forms and their sections: the harmonic ones correspond.
+  exact (adTensorialOneFormsEquivSection.ofSubmodules _ _ (Submodule.map_comap_eq_of_surjective
+    adTensorialOneFormsEquivSection.surjective _)).finrank_eq.symm
 
 end Hodge
 
