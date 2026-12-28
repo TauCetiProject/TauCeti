@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.EnergyForm.Cutoff
 public import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
-import TauCeti.Analysis.Sobolev.W1p.CompactSupport
-import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -78,7 +76,9 @@ large.
 
 The whole-space estimate for coefficients of small mean oscillation below a radius
 (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_gradient_eq_zero`) applies to
-functions whose gradient vanishes outside a small ball, so the work is the localization.
+functions whose gradient vanishes outside a small ball, so the work is the localization. The weak
+equation of a cutoff, which needs only bounded measurable coefficients, is proved in
+`TauCeti.Analysis.PDE.EnergyForm.Cutoff`.
 
 * **Cutoff.** For `R/2 ≤ s < t ≤ R`, a cutoff `ζ`, equal to one on `B_s` and supported in `B_t`
   with `‖∇ζ‖ ≲ (t - s)⁻¹`, gives `w = ζ (u - u_{B_t})`, extended by zero. It solves on the whole
@@ -108,30 +108,15 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   for uniformly elliptic coefficients, with the `Lᵖ` norm of `u` on the right.
 * `TauCeti.PDE.exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le`: the `W^{1,p}` estimate
   on `ℝ^{n+1}` for coefficients of small mean oscillation below a radius `r₀`.
-* `TauCeti.PDE.exists_extendByZero_cutoff`, `TauCeti.PDE.energyFormH1_extendByZero_cutoff_eq` and
-  `TauCeti.PDE.setIntegral_cutoff_forcing_eq_zero`: the localization of a local weak solution for
-  bounded measurable coefficients. A cutoff of the solution, extended by zero, solves a
-  whole-space equation whose scalar forcing has mean zero.
-* `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`: the weak equation of a local
-  weak solution, tested against one test function supported in `U ⊆ Ω`, as integrals over `U`.
-* `TauCeti.PDE.exists_w1p_forall_setIntegral_eq`: the restriction of a local weak solution to an
-  open `V ⊆ Ω` where it has another integrability solves the same equation there.
-* `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
-  data of a weak solution by a constant.
-* `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff
-  `ζ (u - c)` of a local weak solution `u ∈ W^{1,q}(Ω)` with a scalar datum, as integrals over a set
-  `U ⊆ Ω` of finite measure, for test functions `φ` on any open set with `ζ φ` supported in `U`.
-* `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
-  `u ∈ W^{1,p}(Ω)` with a scalar datum, the extension by zero of a cutoff `ζ (u - c)` solves a
-  whole-space equation with any zero-order shift `κ`.
 * `TauCeti.PDE.eLpNorm_indicator_cutoff_scalar_datum_le`: the `Lᵖ` bound for the scalar datum of
-  that whole-space equation.
+  the whole-space equation `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq` of a cutoff.
 * `TauCeti.PDE.memLp_of_ae_eq_indicator_cutoff`: the gradient `ζ ∇u + (u - c) ∇ζ` of a cutoff,
   extended by zero off a set of finite measure, lies in `Lᵖ` when `u` and `∇u` do.
 * `TauCeti.PDE.eLpNorm_indicator_le_of_ae_eq_indicator_cutoff`: where the cutoff is `1`, that
   extended gradient is the gradient of `u`, so it bounds the `Lᵖ` norm of `∇u` on the inner ball.
 * `TauCeti.PDE.exists_wholeSpace_cutoff`: given a divergence representation of mean-zero functions
-  on a ball, that whole-space equation in pure divergence form, with an `Lᵖ` bound on its datum.
+  on a ball, the whole-space equation of a cutoff in pure divergence form, with an `Lᵖ` bound on its
+  datum.
 * `TauCeti.PDE.mul_ofReal_mul_ofReal_div_sub_add_le`: the arithmetic of the cutoff factors in the
   divergence term of the step between concentric balls.
 
@@ -157,358 +142,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ}
-
-section Localization
-
-variable {Ω U : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-  {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-
-/-- **The extension by zero of a cutoff.** For `u ∈ H¹(Ω)`, a constant `c`, and a smooth compactly
-supported `ζ` with `tsupport ζ ⊆ U ⊆ Ω`, the function `ζ (u - c)`, extended by zero, lies in
-`H¹(ℝ^{n+1})`, with weak gradient `ζ ∇u + (u - c) ∇ζ` on `U` and zero outside. -/
-theorem exists_extendByZero_cutoff (hUΩ : U ≤ Ω)
-    [IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))]
-    (u : W1p volume Ω 2) {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ)
-    (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ U) (c : ℝ) :
-    ∃ w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
-      ∀ᵐ x, W1p.gradient w x = (U : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-        (fun y => ζ y • W1p.gradient u y + (W1p.value u y - c) • ∇ ζ y) x := by
-  obtain ⟨N, hN, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
-  set uU : W1p volume U 2 := W1p.restrictL hUΩ u + W1p.const (-c)
-  have hval : ∀ᵐ x ∂volume.restrict U, W1p.value uU x = W1p.value u x - c := by
-    filter_upwards [W1p.value_add_const_ae (W1p.restrictL hUΩ u) (-c),
-      W1p.value_restrictL_ae hUΩ u] with x h1 h2
-    rw [h1, h2, sub_eq_add_neg]
-  have hgr : ∀ᵐ x ∂volume.restrict U, W1p.gradient uU x = W1p.gradient u x := by
-    filter_upwards [W1p.gradient_restrictL_ae hUΩ u] with x h
-    rw [W1p.gradient_add_const, h]
-  have hv := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num) hζ hN
-    (fun x _ => hζN x) (fun x _ => hgradN x) hζc hts uU
-  refine ⟨W1p0.extendByZeroL le_top ⟨_, hv⟩, ?_⟩
-  have h := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hζ hN (fun x _ => hζN x)
-    (fun x _ => hgradN x) uU hv
-  simp only [Opens.coe_top, Measure.restrict_univ] at h
-  filter_upwards [h, ae_imp_of_ae_restrict hval, ae_imp_of_ae_restrict hgr] with x hx h1 h2
-  rw [hx]
-  by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ (Fin (n + 1))))
-  · rw [indicator_of_mem hxU, indicator_of_mem hxU, h1 hxU, h2 hxU]
-  · rw [indicator_of_notMem hxU, indicator_of_notMem hxU]
-
-/-- Pairings with a bounded continuous field `V` that are integrable on a set `U ⊆ Ω` of finite
-measure: `⟪G, V⟫` and `⟪V, a ∇u⟫`, for `u ∈ W^{1,q}(Ω)` and `G ∈ L¹(U)`. -/
-private theorem integrable_inner_and_matrixBilinearForm (ha : AEStronglyMeasurable a volume)
-    {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω) [IsFiniteMeasure (volume.restrict U)]
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : Integrable G (volume.restrict U))
-    {V : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hV : Continuous V)
-    {M : ℝ} (hVM : ∀ x, ‖V x‖ ≤ M) :
-    Integrable (fun x => ⟪G x, V x⟫_ℝ) (volume.restrict U) ∧
-    Integrable (fun x => matrixBilinearForm (a x) (V x) (W1p.gradient u x))
-      (volume.restrict U) := by
-  have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hq1 : (1 : ℝ≥0∞) ≤ q := Fact.out
-  have hle : volume.restrict U ≤ volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
-    Measure.restrict_mono hUΩ le_rfl
-  have hgu : MemLp (W1p.gradient u : _ → EuclideanSpace ℝ (Fin (n + 1))) q (volume.restrict U) :=
-    (Lp.memLp (W1p.gradient u)).mono_measure hle
-  have hBm : AEStronglyMeasurable (fun x => matrixBilinearForm (a x)) (volume.restrict U) :=
-    (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).restrict
-  refine ⟨(hG.norm.mul_const M).mono'
-      (hG.aestronglyMeasurable.inner hV.aestronglyMeasurable)
-      (ae_of_all _ fun x => (norm_inner_le_norm _ _).trans (by gcongr; exact hVM x)),
-    ((hgu.integrable hq1).norm.const_mul (Lam * M)).mono'
-      (aestronglyMeasurable_matrixBilinearForm_apply hBm hV.aestronglyMeasurable
-        ((Lp.aestronglyMeasurable _).mono_measure hle))
-      (ae_of_all _ fun x => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans
-        (by gcongr; exacts [hbd x, hVM x]))⟩
-
-/-- The five terms of the weak equation of a cutoff `ζ (u - c)`, tested against a test function `φ`
-on any open set, are integrable on a set `U ⊆ Ω` of finite measure, for `u ∈ W^{1,q}(Ω)` and
-`f, G ∈ L¹(U)`. -/
-private theorem integrable_cutoff_terms (ha : AEStronglyMeasurable a volume)
-    {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω) [IsFiniteMeasure (volume.restrict U)]
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hG : Integrable G (volume.restrict U)) (hf : Integrable f (volume.restrict U))
-    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ)
-    (c : ℝ) {V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (φ : 𝓓(V, ℝ)) :
-    Integrable (fun x => matrixBilinearForm (a x) (ζ x • ∇ φ x + φ x • ∇ ζ x)
-      (W1p.gradient u x)) (volume.restrict U) ∧
-    Integrable (fun x => φ x * matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x))
-      (volume.restrict U) ∧
-    Integrable (fun x => (W1p.value u x - c) *
-      matrixBilinearForm (a x) (∇ φ x) (∇ ζ x)) (volume.restrict U) ∧
-    Integrable (fun x => ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ) (volume.restrict U) ∧
-    Integrable (fun x => f x * (ζ x * φ x)) (volume.restrict U) := by
-  have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hq1 : (1 : ℝ≥0∞) ≤ q := Fact.out
-  have hle : volume.restrict U ≤ volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
-    Measure.restrict_mono hUΩ le_rfl
-  obtain ⟨N, -, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
-  obtain ⟨P, hP, hφP, hgradP⟩ :=
-    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  have hBle (x : EuclideanSpace ℝ (Fin (n + 1))) (v w : EuclideanSpace ℝ (Fin (n + 1))) :
-      ‖matrixBilinearForm (a x) v w‖ ≤ Lam * ‖v‖ * ‖w‖ :=
-    ((matrixBilinearForm (a x)).le_opNorm₂ v w).trans (by gcongr; exact hbd x)
-  have hBm : AEStronglyMeasurable (fun x => matrixBilinearForm (a x)) (volume.restrict U) :=
-    (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).restrict
-  have hgu : MemLp (W1p.gradient u : _ → EuclideanSpace ℝ (Fin (n + 1))) q (volume.restrict U) :=
-    (Lp.memLp (W1p.gradient u)).mono_measure hle
-  have hvu : MemLp (fun x => W1p.value u x - c) q (volume.restrict U) :=
-    ((Lp.memLp (W1p.value u)).mono_measure hle).sub (memLp_const c)
-  have hgζ := ContDiff.continuous_gradient hζ (by simp)
-  obtain ⟨hT4, hT1⟩ := integrable_inner_and_matrixBilinearForm ha hbd hUΩ hG (u := u)
-    (V := fun x => ζ x • ∇ φ x + φ x • ∇ ζ x) (by fun_prop)
-    (norm_smul_gradient_add_smul_gradient_le hζN hgradN hφP hgradP)
-  have hT2 : Integrable (fun x => φ x * matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x))
-      (volume.restrict U) := by
-    refine ((hgu.integrable hq1).norm.const_mul (P * (Lam * N))).mono'
-      ((Continuous.aestronglyMeasurable (by fun_prop)).mul
-        (aestronglyMeasurable_matrixBilinearForm_apply hBm
-          (Continuous.aestronglyMeasurable (by fun_prop))
-          ((Lp.aestronglyMeasurable _).mono_measure hle))) (ae_of_all _ fun x => ?_)
-    rw [norm_mul, Real.norm_eq_abs, mul_assoc P]
-    exact mul_le_mul (hφP x) ((hBle x _ _).trans (by gcongr; exact hgradN x))
-      (norm_nonneg _) hP
-  have hT3 : Integrable (fun x => (W1p.value u x - c) *
-      matrixBilinearForm (a x) (∇ φ x) (∇ ζ x)) (volume.restrict U) := by
-    refine ((hvu.integrable hq1).norm.mul_const (Lam * P * N)).mono'
-      (hvu.aestronglyMeasurable.mul (aestronglyMeasurable_matrixBilinearForm_apply hBm
-        (Continuous.aestronglyMeasurable (by fun_prop))
-        (Continuous.aestronglyMeasurable (by fun_prop)))) (ae_of_all _ fun x => ?_)
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left ((hBle x _ _).trans (by gcongr <;> simp_all))
-      (norm_nonneg _)
-  have hT5 : Integrable (fun x => f x * (ζ x * φ x)) (volume.restrict U) := by
-    refine hf.mul_bdd (c := N * P) (Continuous.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ fun x => ?_)
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact mul_le_mul (hζN x) (hφP x) (abs_nonneg _) ((abs_nonneg _).trans (hζN x))
-  exact ⟨hT1, hT2, hT3, hT4, hT5⟩
-
-/-- The weak equation `∫_Ω ⟨∇ψ, a ∇u⟩ = ∫_Ω f ψ + ∫_Ω ⟪G, ∇ψ⟫` of `u ∈ W^{1,q}(Ω)`, tested
-against one test function `ψ` supported in `U ⊆ Ω`, as integrals over `U`. -/
-theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
-    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω)
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {ψ : 𝓓(Ω, ℝ)} (hψ : tsupport (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) ⊆ U)
-    (hu : ∫ x in Ω, matrixBilinearForm (a x) (∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-      (W1p.gradient u x) = (∫ x in Ω, f x * ψ x) +
-        ∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) :
-    ∫ x in U, matrixBilinearForm (a x) (∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)
-      (W1p.gradient u x) = (∫ x in U, f x * ψ x) +
-        ∫ x in U, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
-  have h0 : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) \ U,
-      ψ x = 0 ∧ ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x = 0 := fun x hx =>
-    eq_zero_and_gradient_eq_zero_of_notMem_tsupport fun h => hx.2 (hψ h)
-  have hΩm := Ω.isOpen.measurableSet
-  rw [← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hUΩ
-      (fun x hx => by simp [(h0 x hx).2]),
-    ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hUΩ
-      (fun x hx => by simp [(h0 x hx).1]),
-    ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hUΩ
-      (fun x hx => by simp [(h0 x hx).2])]
-  exact hu
-
-/-- **Restricting a solution and changing its exponent.** Let `u ∈ W^{1,p}(Ω)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and let the value and gradient of `u` lie in `Lˢ(V)` for
-an open `V ⊆ Ω`. Then the restriction of `u` to `V` is represented in `W^{1,s}(V)`, and it solves
-the same equation there. -/
-theorem exists_w1p_forall_setIntegral_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ s)]
-    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hVΩ : V ⊆ Ω) (hV : IsOpen V) (u : W1p volume Ω p)
-    (hvu : MemLp (W1p.value u) s (volume.restrict V))
-    (hgu : MemLp (W1p.gradient u) s (volume.restrict V))
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) :
-    ∃ v : W1p volume (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) s,
-      W1p.value v =ᵐ[volume.restrict V] W1p.value u ∧
-      W1p.gradient v =ᵐ[volume.restrict V] W1p.gradient u ∧
-      ∀ φ : 𝓓((⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-        ∫ x in V, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient v x) =
-          (∫ x in V, f x * φ x) + ∫ x in V, ⟪G x, ∇ φ x⟫_ℝ := by
-  have hle : (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω := hVΩ
-  have h1 := W1p.value_restrictL_ae hle u
-  have h2 := W1p.gradient_restrictL_ae hle u
-  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (W1p.restrictL hle u)
-    (hvu.ae_eq h1.symm) (hgu.ae_eq h2.symm)
-  have hgrad := hv2.trans h2
-  refine ⟨v, hv1.trans h1, hgrad, fun φ => ?_⟩
-  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hVΩ φ.tsupport_subset
-    (hu ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hVΩ⟩)
-  simp only [TestFunction.coe_mk] at h
-  rw [← h]
-  exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
-
-/-- Multiplying the coefficients and the data of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by
-`c` gives a weak solution of the multiplied equation. -/
-theorem setIntegral_matrixBilinearForm_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (c : ℝ) (φ : 𝓓(Ω, ℝ)) :
-    ∫ x in Ω, matrixBilinearForm ((c • a) x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, (c • f) x * φ x) + ∫ x in Ω, ⟪(c • G) x, ∇ φ x⟫_ℝ := by
-  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, smul_eq_mul, real_inner_smul_left,
-    mul_assoc, integral_const_mul, hu φ, mul_add]
-
-/-- The weak equation of `u ∈ W^{1,q}(Ω)` tested against `ζ φ`, for a test function `φ` on any open
-set, when `ζ φ` is supported in `U ⊆ Ω`. The equation of `u` is needed only for test functions
-supported in `U`. -/
-private theorem setIntegral_cutoff_test_eq {U : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hUΩ : U ⊆ Ω) {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U →
-      ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-        (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ)
-    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ)
-    {V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (φ : 𝓓(V, ℝ))
-    (hts : tsupport (fun x => ζ x * φ x) ⊆ U) :
-    ∫ x in U, matrixBilinearForm (a x) (ζ x • ∇ φ x + φ x • ∇ ζ x)
-      (W1p.gradient u x) = (∫ x in U, f x * (ζ x * φ x)) +
-        ∫ x in U, ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ := by
-  obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul (Ω := ⊤) le_top hζ.contDiffOn φ (by simp)
-  rw [← hψ] at hts
-  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hUΩ hts
-    (hu ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hts.trans hUΩ⟩ hts)
-  simp only [TestFunction.coe_mk, hgradψ] at h
-  simpa only [hψ] using h
-
-/-- **The weak equation of a cutoff, as integrals over `U`.** Let `a` be measurable and bounded by
-`Lam`, and let `u ∈ W^{1,q}(Ω)`, `1 ≤ q ≤ ∞`, satisfy the weak form of `-div(a ∇u) = f - div G` for
-the test functions supported in a set `U ⊆ Ω` of finite measure, with `f, G ∈ L¹(U)`. For a cutoff
-`ζ`, a constant `c` and a test function `φ` on any open set such that `ζ φ` is supported in `U`,
-
-`∫_U a(∇φ, ζ ∇u + (u - c) ∇ζ) =`
-`  ∫_U (⟪ζ G + (u - c) a ∇ζ, ∇φ⟫ + (ζ f + (⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫)) φ)`. -/
-theorem setIntegral_matrixBilinearForm_cutoff_eq (ha : AEStronglyMeasurable a volume)
-    {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω) [IsFiniteMeasure (volume.restrict U)]
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hG : Integrable G (volume.restrict U)) (hf : Integrable f (volume.restrict U))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U →
-      ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-        (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ)
-    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ)
-    (c : ℝ) {V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (φ : 𝓓(V, ℝ))
-    (hts : tsupport (fun x => ζ x * φ x) ⊆ U) :
-    ∫ x in U, matrixBilinearForm (a x) (∇ φ x)
-        (ζ x • W1p.gradient u x + (W1p.value u x - c) • ∇ ζ x) =
-      ∫ x in U, (⟪ζ x • G x + (W1p.value u x - c) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x),
-          ∇ φ x⟫_ℝ +
-        (ζ x * f x + (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x))) *
-          φ x) := by
-  obtain ⟨hT1, hT2, hT3, hT4, hT5⟩ :=
-    integrable_cutoff_terms ha hbd hUΩ hG hf hζ hζc c φ (u := u)
-  have hψeq := setIntegral_cutoff_test_eq hUΩ hu hζ φ hts
-  calc ∫ x in U, matrixBilinearForm (a x) (∇ φ x)
-        (ζ x • W1p.gradient u x + (W1p.value u x - c) • ∇ ζ x)
-      = ∫ x in U, (matrixBilinearForm (a x) (ζ x • ∇ φ x + φ x • ∇ ζ x) (W1p.gradient u x)
-          - φ x * matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)
-          + (W1p.value u x - c) * matrixBilinearForm (a x) (∇ φ x) (∇ ζ x)) := by
-        refine integral_congr_ae (ae_of_all _ fun x => ?_)
-        simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
-        ring
-    _ = ∫ x in U, ((f x * (ζ x * φ x) + ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ)
-          - φ x * matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)
-          + (W1p.value u x - c) * matrixBilinearForm (a x) (∇ φ x) (∇ ζ x)) := by
-        have e1 := integral_add (hT1.sub hT2) hT3
-        have e3 := integral_add ((hT5.add hT4).sub hT2) hT3
-        have e4 := integral_sub (hT5.add hT4) hT2
-        simp only [Pi.sub_apply, Pi.add_apply] at e1 e3 e4
-        rw [e1, integral_sub hT1 hT2, hψeq, e3, e4, integral_add hT5 hT4]
-    _ = _ := by
-        refine integral_congr_ae (ae_of_all _ fun x => ?_)
-        simp only [inner_add_right, real_inner_smul_right, inner_toEuclideanCLM,
-          ← matrixBilinearForm_apply, real_inner_comm (∇ φ x)]
-        ring
-
-/-- **The weak equation of a cutoff of a local weak solution.** Let `a` be measurable and bounded
-by `Lam`, with no ellipticity or continuity assumed. If `u` solves `-div(a ∇u) = -div G` weakly in
-`Ω`, and `w` is the extension by zero of `ζ (u - c)` for a cutoff `ζ` supported in `U ⊆ Ω`, then
-`w` solves on the whole space
-
-`-div(a ∇w) = -div (ζ G + (u - c) a ∇ζ) + ⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫`,
-
-both data being supported in `U`. -/
-theorem energyFormH1_extendByZero_cutoff_eq (ha : AEStronglyMeasurable a volume)
-    {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hUΩ : U ≤ Ω)
-    [IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))]
-    {u : W1p volume Ω 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : MemLp G 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ)
-    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ)
-    (hts : tsupport ζ ⊆ U) (c : ℝ)
-    {w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    (hw : ∀ᵐ x, W1p.gradient w x = (U : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-      (fun y => ζ y • W1p.gradient u y + (W1p.value u y - c) • ∇ ζ y) x)
-    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
-    energyFormH1 a 0 0 w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x in U, (⟪ζ x • G x + (W1p.value u x - c) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x),
-          ∇ φ x⟫_ℝ +
-        (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) := by
-  set V := (U : Set (EuclideanSpace ℝ (Fin (n + 1))))
-  have hUm : MeasurableSet V := U.isOpen.measurableSet
-  -- The energy of `w` is an integral over `U`.
-  have hlhs : energyFormH1 a 0 0 w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x in V, matrixBilinearForm (a x) (∇ φ x)
-        (ζ x • W1p.gradient u x + (W1p.value u x - c) • ∇ ζ x) := by
-    rw [energyFormH1_zero_zero_eq_setIntegral, ← integral_indicator hUm]
-    simp only [Opens.coe_top, Measure.restrict_univ]
-    refine integral_congr_ae ?_
-    have hφg := gradientTestFunctionLp_apply_ae (mu := volume)
-      (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) 2 φ
-    simp only [Opens.coe_top, Measure.restrict_univ] at hφg
-    filter_upwards [hφg, hw] with x h1 h2
-    rw [W1p.gradient_ofTestFunctionₗ, h1, h2]
-    by_cases hxU : x ∈ V
-    · rw [indicator_of_mem hxU, indicator_of_mem hxU]
-    · rw [indicator_of_notMem hxU, indicator_of_notMem hxU, map_zero]
-  rw [hlhs]
-  simpa only [Pi.zero_apply, mul_zero, zero_add] using
-    setIntegral_matrixBilinearForm_cutoff_eq ha hbd (SetLike.coe_subset_coe.2 hUΩ)
-      (hG.integrable one_le_two) (f := 0) (integrable_zero _ _ _)
-      (fun ψ _ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq ((hu ψ).trans (by simp)))
-      hζ hζc c φ (tsupport_mul_subset_left.trans hts)
-
-/-- **The cutoff forcing has mean zero.** For measurable coefficients `a` bounded by `Lam`, testing
-the equation of a local weak solution with the cutoff `ζ` itself gives
-`∫_U (⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫) = 0`. -/
-theorem setIntegral_cutoff_forcing_eq_zero (ha : AEStronglyMeasurable a volume)
-    {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hUΩ : U ≤ Ω)
-    [IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))]
-    {u : W1p volume Ω 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : MemLp G 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ)
-    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ)
-    (hts : tsupport ζ ⊆ U) :
-    ∫ x in U, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) = 0 := by
-  obtain ⟨N, -, -, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
-  have hUΩ' : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := SetLike.coe_subset_coe.2 hUΩ
-  obtain ⟨hT1, hT2⟩ := integrable_inner_and_matrixBilinearForm ha hbd hUΩ'
-    (hG.integrable one_le_two) (u := u)
-    (ContDiff.continuous_gradient hζ (by simp)) hgradN
-  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hUΩ' hts
-    (setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (G := G) (f := 0)
-      ((hu ⟨ζ, hζ, hζc, hts.trans hUΩ⟩).trans (by simp)))
-  simp only [TestFunction.coe_mk, Pi.zero_apply, zero_mul, integral_zero, zero_add] at h
-  rw [integral_sub hT1 hT2, h, sub_self]
-
-end Localization
 
 section Step
 
@@ -772,81 +405,6 @@ theorem exists_wholeSpace_cutoff
   · calc eLpNorm (G₁ + H) p volume ≤ eLpNorm G₁ p volume + eLpNorm H p volume :=
           eLpNorm_add_le Fact.out
       _ ≤ _ := add_le_add hG₁le (hHle.trans (by gcongr; exact hhle))
-
-/-- **A cutoff of a local `W^{1,p}` solution solves a shifted problem on the whole space.** Let `a`
-be measurable and bounded by `Λ`, and let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly
-in `Ω`, with `f, G ∈ Lᵖ(V)` on a measurable set `V ⊆ Ω` of finite measure. If
-`w ∈ W^{1,p}(ℝ^{n+1})` is `ζ (u - c)` on `V` and zero outside, for a cutoff `ζ` supported in `V`
-and a constant `c`, then for every `κ` it solves on the whole space
-
-`-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = F - div H`, `F = ζ f + κ ζ (u - c) + ⟪G, ∇ζ⟫ - ⟨∇ζ, a ∇u⟩`,
-`H = ζ G + (u - c) a ∇ζ`,
-
-both data being cut off to `V` and assumed to lie in `Lᵖ` (see
-`TauCeti.PDE.eLpNorm_indicator_cutoff_scalar_datum_le` and
-`TauCeti.PDE.memLp_indicator_smul_add_smul_toEuclideanCLM`). -/
-theorem integral_matrixBilinearForm_add_mul_cutoff_eq
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ha : AEStronglyMeasurable a volume) {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hV : MeasurableSet V) (hVΩ : V ⊆ Ω)
-    [IsFiniteMeasure (volume.restrict V)] {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G p (volume.restrict V))
-    (hf : MemLp f p (volume.restrict V))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
-      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ)
-    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hts : tsupport ζ ⊆ V) (c κ : ℝ)
-    (hF : MemLp (V.indicator fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - c)) +
-      (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))) p volume)
-    (hH : MemLp (V.indicator fun y => ζ y • G y +
-      (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) p volume)
-    {w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
-    (hwv : ∀ᵐ x, W1p.value w x = V.indicator (fun y => ζ y * (W1p.value u y - c)) x)
-    (hwg : ∀ᵐ x, W1p.gradient w x =
-      V.indicator (fun y => ζ y • W1p.gradient u y + (W1p.value u y - c) • ∇ ζ y) x)
-    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
-    ∫ x, (matrixBilinearForm (a x) (∇ φ x) (W1p.gradient w x) + κ * W1p.value w x * φ x) =
-      (∫ x, V.indicator (fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - c)) +
-          (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))) x * φ x) +
-        ∫ x, ⟪V.indicator (fun y => ζ y • G y +
-          (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) x, ∇ φ x⟫_ℝ := by
-  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  replace hF := (memLp_indicator_iff_restrict hV.nullMeasurableSet).1 hF
-  replace hH := (memLp_indicator_iff_restrict hV.nullMeasurableSet).1 hH
-  obtain ⟨P, -, hφP, hgradP⟩ :=
-    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  set F := fun y => ζ y * f y + κ * (ζ y * (W1p.value u y - c)) +
-    (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))
-  set H := fun y => ζ y • G y + (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)
-  have hFφ : Integrable (fun x => F x * φ x) (volume.restrict V) :=
-    (hF.integrable hp1).mul_bdd φ.continuous.aestronglyMeasurable
-      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hφP x))
-  have hHφ := integrable_inner_gradient_testFunction hH φ
-  have hFH : Integrable (fun x => F x * φ x + ⟪H x, ∇ φ x⟫_ℝ) (volume.restrict V) := hFφ.add hHφ
-  have hwV := (Lp.memLp (W1p.value w)).mono_measure (Measure.restrict_mono (subset_univ V) le_rfl)
-  have hwφ : Integrable (fun x => κ * W1p.value w x * φ x) (volume.restrict V) :=
-    ((hwV.integrable hp1).const_mul κ).mul_bdd φ.continuous.aestronglyMeasurable
-      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hφP x))
-  have hwB := (integrable_inner_and_matrixBilinearForm ha hbd (subset_univ V) (u := w)
-    (integrable_zero _ _ _) (ContDiff.continuous_gradient φ.contDiff (by simp)) hgradP).2
-  have heq := setIntegral_matrixBilinearForm_cutoff_eq ha hbd hVΩ (hG.integrable hp1)
-    (hf.integrable hp1) (fun ψ _ => hu ψ) hζ hζc c φ (tsupport_mul_subset_left.trans hts)
-  -- On `V`, the equation of the cutoff is the asserted one without the term `κ w φ`.
-  have hB : ∫ x in V, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient w x) =
-      ∫ x in V, ((F x * φ x + ⟪H x, ∇ φ x⟫_ℝ) - κ * W1p.value w x * φ x) := by
-    refine (setIntegral_congr_ae hV (hwg.mono fun x h hx => ?_)).trans
-      (heq.trans (setIntegral_congr_ae hV (hwv.mono fun x h hx => ?_)))
-    · rw [h, indicator_of_mem hx]
-    · rw [h, indicator_of_mem hx]
-      ring
-  -- The left side is an integral over `V`.
-  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero (s := V) (by
-      filter_upwards [hwv, hwg] with x h1 h2 hx
-      simp [h1, h2, indicator_of_notMem hx]),
-    integral_add hwB hwφ, hB, integral_sub hFH hwφ, sub_add_cancel,
-    integral_add hFφ hHφ]
-  congr 1 <;> rw [← integral_indicator hV] <;>
-    refine integral_congr_ae (ae_of_all _ fun x => ?_) <;> by_cases hx : x ∈ V <;> simp [hx]
 
 /-- The cutoff factors of the divergence term in the step between concentric balls: with
 `L = c / (t - s)` the gradient bound of a cutoff, `τ = t / (t - s)` and `ε ε' = 1`, a bound

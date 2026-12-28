@@ -702,7 +702,7 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
   have hmeas : AEStronglyMeasurable (divField μ h) μ := aestronglyMeasurable_divField hhi hhc
   refine ⟨divField μ h, hmeas, fun {Ω} hb hh0 {p q} hp hpq hgap ↦ ?_,
     fun φ hφ hφc ↦ integral_inner_divField_gradient hhi hhc hφ hφc⟩
-  set d : ℝ := (finrank ℝ E : ℝ)
+  set d : ℝ := (finrank ℝ E : ℝ) with hd_def
   set ω : ℝ := μ.real (ball (0 : E) 1)
   set K : ℝ := rieszDiamConst μ 1 p q * diam Ω ^ (1 - d * (p.toReal⁻¹ - q.toReal⁻¹))
   have hd : 0 < d := Nat.cast_pos.2 Module.finrank_pos
@@ -720,8 +720,7 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
     rw [← ENNReal.ofReal_coe_nnreal]
     congr 1
     push_cast
-    rw [Real.coe_toNNReal _ (by positivity)]
-    change d * (d * ω)⁻¹ = ω⁻¹
+    rw [Real.coe_toNNReal _ (by positivity), ← hd_def]
     field_simp
   calc eLpNorm (divField μ h) q (μ.restrict Ω)
       ≤ (((finrank ℝ E : ℝ≥0) * (d * ω)⁻¹.toNNReal : ℝ≥0) : ℝ≥0∞) *
