@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.BilinearMap.Gram.DiscriminantIdeal
 public import TauCeti.NumberTheory.Quaternion.Order.Discriminant
 public import TauCeti.NumberTheory.Quaternion.Order.TraceDual
 public import TauCeti.RingTheory.IntegralOrder.Matrix
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 -- `TauCeti.QuaternionAlgebra.oneEquivMatrix`, for the example of a split algebra.
@@ -171,14 +172,18 @@ theorem latticeDiscr_map_bot_matrix (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] Matrix 
     simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_restrictScalars]
     rw [← map_mul,
       ← trace_apply_eq_reducedTrace_of_algEquiv_matrix e, AlgEquiv.apply_symm_apply, trace]
-    exact Subalgebra.sum_mem _ fun i _ ↦ hMN i i
+    exact Subalgebra.sum_mem _ fun i _ ↦ Subalgebra.mem_matrix.1 hMN i i
   · rw [Submodule.one_le]
     -- the matrix units `E₁₁, E₁₂, E₂₁, E₂₂`, indexed by `Fin 4`
     let u : Fin 4 → Matrix (Fin 2) (Fin 2) F :=
       (fun p : Fin 2 × Fin 2 ↦ single p.1 p.2 1) ∘ (finProdFinEquiv (m := 2) (n := 2)).symm
+    have hu (i : Fin 4) : u i ∈ (⊥ : Subalgebra R F).matrix := by
+      refine Subalgebra.mem_matrix.2 fun j k ↦ ?_
+      simp only [u, Function.comp_apply, single_apply]
+      split_ifs
+      exacts [one_mem _, zero_mem _]
     have hmem (i : Fin 4) : e.symm (u i) ∈ Subalgebra.toSubmodule Λ :=
-      Subalgebra.mem_map.2 ⟨u i,
-        (single_mem_matrix (⊥ : Subalgebra R F).zero_mem).2 (⊥ : Subalgebra R F).one_mem, rfl⟩
+      Subalgebra.mem_map.2 ⟨u i, hu i, rfl⟩
     have hd : discr (fun i ↦ e.symm (u i)) = -1 := by
       rw [show (-1 : F) = (-1) ^ (Fintype.card (Fin 2)).choose 2 by simp,
         ← gramDet_traceBilinForm_single F,
