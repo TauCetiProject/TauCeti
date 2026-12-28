@@ -221,6 +221,8 @@ private theorem exists_compatible_representatives
         by rw [← FramedStrictClass.map_mk, hy, hc, x.property])
     obtain ⟨b, hb⟩ := strictKernelMap_surjective _ (A.truncationMap_surjective m.le_succ) a
     refine ⟨⟨b • y, (FramedStrictClass.mk_smul b y).trans hy⟩, Subtype.ext ?_⟩
+    -- Rewriting the diagram map leaves its source and target folded. Unfold X.toFunctor
+    -- and the composite on (homOfLE m.le_succ).op together to expose the transition on lifts.
     change (b • y).map (A.truncationMap m.le_succ) = x.val
     rw [FramedLift.map_smul, hb, ha]
   obtain ⟨x₀, h₀⟩ := FramedStrictClass.mk_surjective (c 0)

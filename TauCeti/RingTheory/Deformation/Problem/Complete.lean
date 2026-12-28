@@ -48,6 +48,9 @@ family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTrunca
 
 * `TauCeti.Deformation.DeformationProblem.continuousLiftSubfunctor D`: the continuous lifts
   satisfying `D`, as a subfunctor of the framed lifting functor on `\hat{C}_Λ`.
+* `TauCeti.Deformation.DeformationProblem.continuousLiftCorepresentableByOfArtinian` extends
+  a natural classification of Artinian lifts satisfying `D` by maps out of `R` to a
+  corepresentation of the continuous lifts satisfying `D` by the same `R`.
 * `TauCeti.Deformation.DeformationProblem.continuousLiftHomEquiv D e he A`: if the lifts satisfying
   `D` to the objects of `C_Λ` correspond naturally to the morphisms out of an object `R` of
   `\hat{C}_Λ`, then so do the continuous lifts satisfying `D` to every object `A` of `\hat{C}_Λ`.

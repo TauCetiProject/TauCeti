@@ -53,6 +53,12 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   compatible with composition and with the transition morphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationDiagram A`: the tower of truncations of `A`,
   and `TauCeti.Deformation.CompleteLocalAlg.truncationCone A`: the cone over it with vertex `A`.
+* `TauCeti.Deformation.CompleteLocalAlg.homEquivTruncations` identifies morphisms `R ⟶ A` with
+  compatible families of values on the truncations of `A` for an Artinian functor classified by `R`.
+* `TauCeti.Deformation.CompleteLocalAlg.subfunctorTruncationEquiv` restricts such an equivalence
+  to a condition detected on each truncation.
+* `TauCeti.Deformation.CompleteLocalAlg.corepresentableByOfArtinian` extends an Artinian
+  classification to a functor on complete algebras determined naturally by its truncations.
 
 ## Main results
 
@@ -64,6 +70,8 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
 * `TauCeti.Deformation.CompleteLocalAlg.exists_forall_toTruncation_eq`: every compatible family of
   elements of the truncations of `A` comes from an element of `A`, which is unique by
   `TauCeti.Deformation.CompleteLocalAlg.eq_of_forall_toTruncation_eq`.
+  For matrices, `TauCeti.Deformation.CompleteLocalAlg.exists_map_mk_eq` gives existence and
+  `TauCeti.Deformation.CompleteLocalAlg.matrix_eq_of_forall_map_mk_eq` gives uniqueness.
 * `TauCeti.Deformation.CompleteLocalAlg.exists_toTruncation_comp_eq`: a morphism from an object
   of `\hat{C}_Λ` to an object of `C_Λ` factors through a truncation.
 

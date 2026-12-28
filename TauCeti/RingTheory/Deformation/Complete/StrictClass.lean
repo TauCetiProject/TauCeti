@@ -23,6 +23,10 @@ coefficient rings. A deformation problem on Artinian coefficients cuts out a sub
 a class satisfies the problem when its representative satisfies it at every Artinian truncation.
 Strict conjugation preserves this condition.
 
+`CompleteLocalAlg.exists_strictKernelTruncation_eq` glues compatible strict matrices over
+the truncations. By `ContinuousLift.exists_smul_eq_of_forall_truncation`, two continuous lifts
+are strictly conjugate if they are strictly conjugate at every truncation.
+
 The conjugation and restriction constructions follow the Artinian API in
 `TauCeti.RingTheory.Deformation.Lift` and `TauCeti.RingTheory.Deformation.Restriction`.
 Continuity is checked at each truncation, using the existing `ContinuousLift` interface.
@@ -154,7 +158,7 @@ theorem exists_strictKernel_of_augmentation_eq_one (M : Matrix n n A.obj.left)
     exact h i j)⟩, rfl⟩
 
 /-- A compatible sequence of strict matrices comes from a strict matrix over the complete
-ring. Invertibility can already be tested at level zero. -/
+ring. -/
 theorem exists_strictKernelTruncation_eq (a : ∀ m, (A.truncation m).strictKernel n)
     (ha : ∀ ⦃m l : ℕ⦄ (h : m ≤ l),
       ArtinLocalAlg.strictKernelMap n (A.truncationMap h) (a l) = a m) :
@@ -291,8 +295,8 @@ private theorem mem_intertwinerMod_iff {ρ σ : ContinuousLift ρbar A} {m : ℕ
         ((σ g).val * M).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) := by
   simp only [intertwinerMod, Submodule.mem_iInf, Submodule.mem_comap, LinearMap.sub_apply,
     LinearMap.mulRight_apply, LinearMap.mulLeft_apply, ← Ideal.Quotient.ker_mapMatrix_mkₐ,
-    LinearMap.sub_mem_ker_iff]
-  rfl
+    LinearMap.sub_mem_ker_iff, AlgHom.toLinearMap_apply, AlgHom.mapMatrix_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
 
 /-- Lifting a strict conjugator entrywise gives an approximate intertwiner. -/
 private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : ℕ)
@@ -314,7 +318,7 @@ private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : 
       (ArtinLocalAlg.mem_strictKernel_iff_apply.mp a.property i j)
 
 /-- Strict conjugacy at every truncation implies strict conjugacy over the complete ring.
-Chevalley's lemma gives an exact intertwiner with the same residue as an approximate one. -/
+The conjugators at different levels need not be compatible. -/
 theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
     (h : ∀ m, ∃ a : (A.truncation m).strictKernel n, a • ρ.truncation m = σ.truncation m) :
     ∃ a : A.strictKernel n, a • ρ = σ := by
