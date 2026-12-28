@@ -37,6 +37,8 @@ structure PointedEndofunctor.Algebra (R : C ⥤ C) (η : 𝟭 C ⟶ R) where
   /-- The structure map is a retraction of the pointing. -/
   unit : η.app obj ≫ str = 𝟙 obj
 
+attribute [reassoc (attr := simp)] PointedEndofunctor.Algebra.unit
+
 namespace PointedEndofunctor.Algebra
 
 variable {R : C ⥤ C} {η : 𝟭 C ⟶ R}
@@ -106,6 +108,8 @@ structure CopointedEndofunctor.Coalgebra (L : C ⥤ C) (ε : L ⟶ 𝟭 C) where
   str : obj ⟶ L.obj obj
   /-- The structure map is a section of the copointing. -/
   counit : str ≫ ε.app obj = 𝟙 obj
+
+attribute [reassoc (attr := simp)] CopointedEndofunctor.Coalgebra.counit
 
 namespace CopointedEndofunctor.Coalgebra
 
