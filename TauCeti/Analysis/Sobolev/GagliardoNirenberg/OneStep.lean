@@ -383,24 +383,6 @@ private theorem lintegral_rpow_norm_fderiv_apply_le {U : E → F} (hU : ContDiff
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
 
-/-- **Optimizing a scale in `ℝ≥0∞`.** If `Y ≤ ε A + ε⁻¹ B` for every `ε > 0`, with `A` and `B`
-finite, then `Y ^ 2 ≤ 4 A B`. This is `Real.sq_le_four_mul_mul_of_forall_le` read in `ℝ≥0∞`. -/
-private theorem ennreal_sq_le_four_mul_mul_of_forall_le {Y A B : ℝ≥0∞} (hA : A ≠ ∞) (hB : B ≠ ∞)
-    (h : ∀ ε : ℝ, 0 < ε → Y ≤ ENNReal.ofReal ε * A + ENNReal.ofReal ε⁻¹ * B) :
-    Y ^ 2 ≤ 4 * A * B := by
-  have hY : Y ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (h 1 one_pos)
-  lift Y to ℝ≥0 using hY
-  lift A to ℝ≥0 using hA
-  lift B to ℝ≥0 using hB
-  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * B := by
-    refine (Real.sq_le_four_mul_mul_of_forall_le (a := B) (b := A) Y.coe_nonneg
-      fun ε hε ↦ ?_).trans_eq (by ring)
-    have h' := ENNReal.toReal_mono (by finiteness) (h ε hε)
-    simp (disch := finiteness) only [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.coe_toReal,
-      ENNReal.toReal_ofReal hε.le, ENNReal.toReal_ofReal (inv_nonneg.2 hε.le)] at h'
-    exact h'.trans_eq (by ring)
-  exact_mod_cast hreal
-
 /-- Optimizing the integrated step over the scale `κ`. -/
 private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY : Y ≠ ∞) (hA : A ≠ ∞)
     (hB : B ≠ ∞) (hst : s + t = 2)
@@ -412,7 +394,7 @@ private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY :
   -- Optimize over `κ`, with the powers of two absorbed into the two coefficients.
   have hsq : (Y ^ q) ^ 2 ≤ 4 * (ENNReal.ofReal (2 ^ (q + 1)) * (Y ^ (q - t) * B)) *
       (ENNReal.ofReal (2 ^ (q + 6)) * (Y ^ (q - s) * A)) := by
-    refine ennreal_sq_le_four_mul_mul_of_forall_le (by finiteness [hY0])
+    refine ENNReal.sq_le_four_mul_mul_of_forall_le (by finiteness [hY0])
       (by finiteness [hY0]) fun ε hε ↦ ?_
     refine (h ε hε).trans_eq ?_
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
@@ -524,7 +506,7 @@ theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContD
   have hBt : eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ ≠ ∞ :=
     ((hU.continuous_iteratedFDeriv le_rfl).memLp_of_hasCompactSupport
       (hc.iteratedFDeriv 2)).eLpNorm_ne_top
-  refine (ennreal_sq_le_four_mul_mul_of_forall_le
+  refine (ENNReal.sq_le_four_mul_mul_of_forall_le
     (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) (by finiteness) hAt
     fun ε hε ↦ ?_).trans_eq (by ring)
   simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) (p := ∞) le_top v hε
