@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.Ring.AdjoinFinset
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Continuity
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing
 
 import Mathlib.CategoryTheory.Filtered.Connected
@@ -14,7 +15,6 @@ import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.Yoneda
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.Algebra.Category.Ring.TestRing.Envelope
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Continuity
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 import TauCeti.CategoryTheory.Comma.Arrow.FunctorCategory
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
@@ -52,6 +52,8 @@ The main theorem is that cohomology is continuous over `Y` as soon as there is a
   to an algebra, as the colimit over its finitely generated subalgebras.
 * `TauCeti.TestRingCat.IsCohomologyContinuous.nonempty_isColimit_antitone`: intersections of
   decreasing families of subfunctors.
+* `TauCeti.TestRingCat.forall_isCohomContinuousUpTo_iff_isColimit_cohomologyFunctor`: the colimit
+  statement for a cone, in terms of `CategoryTheory.IsCohomContinuousUpTo` at every level.
 * `TauCeti.TestRingCat.IsCohomologyContinuous.of_hasDenseImage`: continuity over a functor with an
   affine map `Hom(T, -) ⟶ Y` with dense image.
 
@@ -161,32 +163,11 @@ theorem IsCohomologyContinuous.nonempty_isColimit_antitone
     (hm : ⨅ j, V (D.obj j) ≤ V m.pt) (n : ℕ) :
     Nonempty (IsColimit ((cohomologyFunctorOfAntitone.{t} Λ hV n).mapCocone m)) := by
   have := IsFiltered.isConnected J
-  let G : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u) :=
-    { obj j := (V (D.obj j.unop)).toFunctor
-      map f := Subfunctor.homOfLe (hV (D.map f.unop).le) }
-  let c : Cone G :=
-    { pt := (V m.pt).toFunctor
-      π := { app j := Subfunctor.homOfLe (hV (m.ι.app j.unop).le) } }
-  let π : G ⟶ (Functor.const _).obj Y := { app j := (V (D.obj j.unop)).ι }
-  let j₀ : Jᵒᵖ := op (Classical.arbitrary J)
-  -- the maps to `Y` of a cone over the `V (D j)` agree, the index category being connected
-  have key (s : Cone G) (i j : Jᵒᵖ) : s.π.app i ≫ π.app i = s.π.app j ≫ π.app j :=
-    nat_trans_from_is_connected (s.π ≫ π) i j
-  have hc : IsLimit c :=
-    { lift s := Subfunctor.lift (s.π.app j₀ ≫ π.app j₀) (by
-        refine le_trans (le_iInf fun j ↦ ?_) hm
-        rw [key s j₀ (op j)]
-        rintro A _ ⟨x, rfl⟩
-        exact ((s.π.app (op j)).app A x).property)
-      fac s j := by
-        rw [← cancel_mono (V (D.obj j.unop)).ι]
-        exact key s j₀ j
-      uniq s f hf := by
-        rw [← cancel_mono (V m.pt).ι]
-        exact congrArg (· ≫ π.app j₀) (hf j₀) }
-  -- by definition, `G.rightOp ⋙ cohomologyFunctor Λ n` is `D ⋙ cohomologyFunctorOfAntitone Λ hV n`,
-  -- and the cocones that `c` and `m` give over it agree
-  exact hY π (fun j ↦ hVι j.unop) hc n
+  -- by definition, `cohomologyFunctorOfAntitone Λ hV n` is the composite of
+  -- `hV.subfunctorDiagram.rightOp` and `cohomologyFunctor Λ n`, so its value on the cocone `m` is
+  -- the cocone given by the limit cone `hV.subfunctorDiagram.mapCone m.op`
+  exact hY (Functor.whiskerLeft D.op hV.subfunctorDiagramι)
+    (fun j ↦ hVι j.unop) (hV.isLimitMapConeSubfunctorDiagram m hm) n
 
 end Continuous
 
@@ -196,26 +177,19 @@ section Levels
 
 variable (Λ : Type w) [AddCommGroup Λ] [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max w u})]
 
-/-- `cohomologyFunctor Λ n` as the functor `Extⁿ(ℤ[-], LC_Λ)` after restriction to test rings. -/
-private noncomputable def cohomologyFunctorIso (n : ℕ) :
-    cohomologyFunctor.{t} Λ n ≅ ((Functor.whiskeringLeft _ _ _).obj CommRingCat.isTestRing.ι ⋙
-      (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free).op ⋙
-        (extFunctor.{t} n).flip.obj (locallyConstant Λ) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
-    ext x
-    exact cohomologyMap_apply Λ f.unop x
-
 /-- Continuity at every level along the restriction of a cone `c` to test rings says that
 `Hⁿ_Λ(c.pt)` is the colimit of the `Hⁿ_Λ(D j)` for all `n`. -/
-private theorem forall_isCohomContinuousUpTo_iff {J : Type t} [SmallCategory J]
-    {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} (c : Cone D) :
+theorem forall_isCohomContinuousUpTo_iff_isColimit_cohomologyFunctor {J : Type t}
+    [SmallCategory J] {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} (c : Cone D) :
     (∀ r, IsCohomContinuousUpTo.{t} (locallyConstant Λ)
       (((Functor.whiskeringLeft _ _ _).obj CommRingCat.isTestRing.ι).mapCone c) r) ↔
     ∀ n, Nonempty (IsColimit
-      ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c))) :=
-  ((forall_congr' (isCohomContinuousUpTo_iff _)).trans (forall_isExtContinuousUpTo_iff _)).trans <|
-    forall_congr' fun n ↦ ⟨fun ⟨h⟩ ↦ ⟨IsColimit.mapCoconeEquiv (cohomologyFunctorIso Λ n).symm h⟩,
-      fun ⟨h⟩ ↦ ⟨IsColimit.mapCoconeEquiv (cohomologyFunctorIso Λ n) h⟩⟩
+      ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c))) := by
+  simp only [isCohomContinuousUpTo_iff]
+  -- `cohomologyFunctor Λ n` is by definition restriction to test rings, then `ℤ[-]`, then
+  -- `(extFunctor n).flip.obj (locallyConstant Λ)`, and `extCocone` is the image of a cone under the
+  -- last functor; so the cocone on the right is `extCocone` of the image of `c` under the first two
+  exact forall_isExtContinuousUpTo_iff _
 
 end Levels
 
@@ -367,15 +341,20 @@ private theorem isCohomContinuousUpTo_of_hasDenseImage
     let cE := uliftCoyoneda.{max (u + 1) w}.mapCone (CommRingCat.isTestRing.ι.mapCocone k).op
     have hcE : IsLimit cE := isLimitOfPreserves uliftCoyoneda.{max (u + 1) w} hk.op
     obtain ⟨j₀⟩ := IsFiltered.nonempty (C := J)
+    -- by definition of `Arrow.leftFunc`, `Arrow.rightFunc` and `Arrow.leftToRight`, the sources of
+    -- the arrows of `NatTrans.arrowSystemCone p φ hφ` form the cone `cE`, their targets the cone
+    -- `c`, and the arrows are the `p.app j` and `φ`, also after restriction to test rings
     refine IsCohomContinuousUpTo.of_cech
       (((Functor.whiskeringLeft _ _ _).obj CommRingCat.isTestRing.ι).mapCone
         (NatTrans.arrowSystemCone (cE := cE) p φ hφ))
       (fun j ↦ isCoverFor_whiskerLeft_of_exists Λ hd (π.app j) (p.app j) (hpD j))
       (isCoverFor_whiskerLeft_of_exists Λ hd (c.π.app (op j₀) ≫ π.app (op j₀)) φ (hφc _))
-      ((forall_isCohomContinuousUpTo_iff Λ cE).2
+      ((forall_isCohomContinuousUpTo_iff_isColimit_cohomologyFunctor Λ cE).2
         (nonempty_isColimit_cohomologyFunctor_uliftCoyoneda Λ hk) _)
       fun m ↦ ?_
-    -- the fibre powers of the covers form a system affine over `Y`, and commute with the limit
+    -- the fibre powers of the covers form a system affine over `Y`, and commute with the limit; by
+    -- definition, taking fibre powers after restriction to test rings is restricting the system of
+    -- fibre powers, as both are composites with `CommRingCat.isTestRing.ι`
     exact ih (D := NatTrans.arrowSystem p ⋙ (Functor.whiskeringRight _ _ _).obj
         (fiberPower Arrow.leftToRight (Fin (m + 2))))
       (Functor.whiskerLeft (NatTrans.arrowSystem p) ((Functor.whiskeringRight _ _ _).map
@@ -408,7 +387,8 @@ theorem IsCohomologyContinuous.of_hasDenseImage
   have : PreservesColimitsOfShape K (forget CommRingCat.{u}) :=
     preservesColimitsOfShape_of_equiv e _
   have : HasLimitsOfShape Kᵒᵖ (Type (max (u + 1) w)) := hasLimitsOfShape_of_equivalence e.op
-  obtain ⟨h⟩ := (forall_isCohomContinuousUpTo_iff Λ (c.whisker e.symm.op.functor)).1
+  obtain ⟨h⟩ := (forall_isCohomContinuousUpTo_iff_isColimit_cohomologyFunctor Λ
+      (c.whisker e.symm.op.functor)).1
     (fun r ↦ isCohomContinuousUpTo_of_hasDenseImage Λ hq hd r
       (Functor.whiskerLeft e.symm.op.functor π) (fun _ ↦ hπ _) (hc.whiskerEquivalence e.symm.op)) n
   -- by definition, the cocone given by the whiskered cone `c.whisker e.symm.op.functor` is the

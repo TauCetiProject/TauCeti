@@ -77,6 +77,8 @@ noncomputable def isLimitArrowSystemCone {cE : Cone E} {c : Cone D} (hE : IsLimi
     [∀ A : C, PreservesLimit E ((evaluation C T).obj A)]
     [∀ A : C, PreservesLimit D ((evaluation C T).obj A)] :
     IsLimit (arrowSystemCone p φ h) :=
+  -- by definition of `Comma.lift` and `Arrow.homMk`, the images under `Comma.fst` and `Comma.snd`
+  -- of the value of `arrowSystemCone p φ h` at `A` are the values of the cones `cE` and `c` at `A`
   evaluationJointlyReflectsLimits _ fun A ↦ Comma.fstSndJointlyReflectLimit
     (isLimitOfPreserves ((evaluation C T).obj A) hE)
     (isLimitOfPreserves ((evaluation C T).obj A) hc)

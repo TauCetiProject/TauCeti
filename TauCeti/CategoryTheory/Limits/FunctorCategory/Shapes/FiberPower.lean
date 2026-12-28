@@ -35,9 +35,10 @@ directly by Mathlib's `Multiequalizer` API. We add functorial index reindexing
 
 For an index type in `Type` the lifts to a larger universe can be dropped: `fiberPower.proj p j` is
 the projection to `E` itself, and points of the fibre power and maps to it are determined by these
-projections (`fiberPower.obj_ext_proj`, `fiberPower.hom_ext_proj`). Fibre powers are iterated fibre
-products (`isPullback_fiberPower_reindex_castSucc`), so a property of maps stable under base change
-and composition passes from `p` to the maps from its fibre powers to `Y`
+projections (`fiberPower.obj_ext_proj`, `fiberPower.hom_ext_proj`), with `fiberPower.lift` the map
+with given projections. Fibre powers are iterated fibre products
+(`isPullback_fiberPower_reindex_castSucc`), so a property of maps stable under base change and
+composition passes from `p` to the maps from its fibre powers to `Y`
 (`CategoryTheory.MorphismProperty.whiskerLeft_fiberPower_proj_comp`). As a functor of the map `p`,
 the fibre power of a map of sets is corepresentable
 (`isCorepresentable_fiberPower_leftToRight`), and so commutes with limits.
@@ -204,6 +205,24 @@ theorem fiberPower.condition (p : E ⟶ Y) {J : Type} (i j : J) :
     fiberPower.proj p i ≫ p = fiberPower.proj p j ≫ p := by
   ext A x
   exact (fiberPowerObjEquiv p J A x).property i j
+
+/-- The map to a fibre power of `p` given by a family of maps with the same composite with `p`. -/
+noncomputable def fiberPower.lift {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
+    (h : ∀ i j, f i ≫ p = f j ≫ p) : Z ⟶ fiberPower p J where
+  app A := ↾fun z ↦ (fiberPowerObjEquiv p J A).symm
+    ⟨fun j ↦ (f j).app A z, fun i j ↦ ConcreteCategory.congr_hom (congr_app (h i j) A) z⟩
+  naturality A A' g := by
+    refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
+    refine fiberPower.obj_ext_proj fun j ↦ ?_
+    simp
+
+/-- The `j`-th projection of `fiberPower.lift f h` is `f j`. -/
+@[reassoc (attr := simp)]
+theorem fiberPower.lift_proj {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
+    (h : ∀ i j, f i ≫ p = f j ≫ p) (j : J) :
+    fiberPower.lift f h ≫ fiberPower.proj p j = f j := by
+  ext A z
+  simp [fiberPower.lift]
 
 /-- Reindexing along `σ` followed by the `j`-th projection is the `σ j`-th projection. -/
 @[reassoc (attr := simp)]

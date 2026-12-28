@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
+public import TauCeti.CategoryTheory.Subfunctor.Antitone
 
 import TauCeti.Algebra.Category.Grp.FilteredColimits
 import TauCeti.CategoryTheory.Types.Basic
@@ -246,35 +247,57 @@ lemma cohomologyMap_comp (u : X ⟶ Y) (v : Y ⟶ Z) (n : ℕ) :
     Ext.comp_assoc_of_first_deg_zero]
 
 /-- The cohomology `Y ↦ Hⁿ_Λ(Y)` with its pull-backs, as a contravariant functor on functors on
-rings. -/
-@[expose, simps]
+rings: `Extⁿ(-, LC_Λ)` applied to the free abelian functors on the restrictions to test rings. -/
+@[expose]
 noncomputable def cohomologyFunctor (n : ℕ) :
-    (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ ⥤ AddCommGrpCat.{t} where
-  obj Y := .of (cohomology.{t} Λ Y.unop n)
-  map f := AddCommGrpCat.ofHom (cohomologyMap Λ f.unop n)
-  map_id Y := by
-    ext : 1
-    exact cohomologyMap_id Λ Y.unop n
-  map_comp f g := by
-    ext : 1
-    exact cohomologyMap_comp Λ g.unop f.unop n
+    (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ ⥤ AddCommGrpCat.{t} :=
+  ((Functor.whiskeringLeft _ _ _).obj CommRingCat.isTestRing.ι ⋙
+    (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free).op ⋙
+      (extFunctor.{t} n).flip.obj (locallyConstant Λ)
+
+/-- The value of `cohomologyFunctor Λ n` at `Y` is `Hⁿ_Λ(Y)`. -/
+@[simp]
+lemma cohomologyFunctor_obj (n : ℕ) (Y : (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ) :
+    (cohomologyFunctor.{t} Λ n).obj Y = .of (cohomology.{t} Λ Y.unop n) :=
+  rfl
+
+/-- `cohomologyFunctor Λ n` acts on maps by pull-back. -/
+@[simp]
+lemma cohomologyFunctor_map (n : ℕ) {Y Z : (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ} (f : Y ⟶ Z) :
+    (cohomologyFunctor.{t} Λ n).map f = AddCommGrpCat.ofHom (cohomologyMap Λ f.unop n) := by
+  ext x
+  exact (cohomologyMap_apply Λ f.unop x).symm
 
 /-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
 restriction maps. -/
-@[expose, simps]
+@[expose]
 noncomputable def cohomologyFunctorOfAntitone {α : Type*} [Preorder α] {V : α → Subfunctor Y}
-    (hV : Antitone V) (n : ℕ) : α ⥤ AddCommGrpCat.{t} where
-  obj a := .of (cohomology.{t} Λ (V a).toFunctor n)
-  map f := AddCommGrpCat.ofHom (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n)
-  map_id a := by
-    have h : Subfunctor.homOfLe (hV (𝟙 a).le) = 𝟙 (V a).toFunctor := by
-      ext
-      rfl
-    rw [h, cohomologyMap_id]
-    exact AddCommGrpCat.ofHom_id
-  map_comp f g := by
-    rw [← Subfunctor.homOfLe_comp_homOfLe (hV g.le) (hV f.le), cohomologyMap_comp,
-      AddCommGrpCat.ofHom_comp]
+    (hV : Antitone V) (n : ℕ) : α ⥤ AddCommGrpCat.{t} :=
+  hV.subfunctorDiagram.rightOp ⋙ cohomologyFunctor.{t} Λ n
+
+/-- The value of `cohomologyFunctorOfAntitone Λ hV n` at `a` is `Hⁿ_Λ(V a)`. -/
+@[simp]
+lemma cohomologyFunctorOfAntitone_obj {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (n : ℕ) (a : α) :
+    (cohomologyFunctorOfAntitone.{t} Λ hV n).obj a = .of (cohomology.{t} Λ (V a).toFunctor n) :=
+  rfl
+
+/-- `cohomologyFunctorOfAntitone Λ hV n` acts on maps by restriction. -/
+@[simp]
+lemma cohomologyFunctorOfAntitone_map {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (n : ℕ) {a b : α} (f : a ⟶ b) :
+    (cohomologyFunctorOfAntitone.{t} Λ hV n).map f =
+      AddCommGrpCat.ofHom (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n) :=
+  cohomologyFunctor_map Λ n _
+
+/-- `cohomologyFunctorOfAntitone Λ hV n` acts on classes by restriction. -/
+lemma cohomologyFunctorOfAntitone_map_apply {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (n : ℕ) {a b : α} (f : a ⟶ b)
+    (x : (cohomologyFunctorOfAntitone.{t} Λ hV n).obj a) :
+    (cohomologyFunctorOfAntitone.{t} Λ hV n).map f x =
+      cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n x := by
+  rw [cohomologyFunctorOfAntitone_map]
+  rfl
 
 /-- Pull-back along `u : X ⟶ Y` over the members of an antitone family of subfunctors `V a ⊆ Y`, as
 a natural transformation `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` of direct systems. -/
@@ -293,12 +316,13 @@ noncomputable def cohomologyMapFromPreimage {α : Type*} [Preorder α] {V : α �
       rw [← cancel_mono (V a).ι, Category.assoc, Category.assoc, Subfunctor.homOfLe_ι,
         Subfunctor.fromPreimage_ι, Subfunctor.fromPreimage_ι, ← Category.assoc,
         Subfunctor.homOfLe_ι]
+    have h := congr(cohomologyMap.{t} Λ $hsq n)
+    rw [cohomologyMap_comp, cohomologyMap_comp] at h
     rw [cohomologyFunctorOfAntitone_map, cohomologyFunctorOfAntitone_map]
     -- the objects of both direct systems are `AddCommGrpCat.of` of the cohomology groups by
     -- definition, so `AddCommGrpCat.ofHom_comp` applies up to unfolding them
-    refine (AddCommGrpCat.ofHom_comp _ _).symm.trans
-      ((congrArg AddCommGrpCat.ofHom ?_).trans (AddCommGrpCat.ofHom_comp _ _))
-    rw [← cohomologyMap_comp, ← cohomologyMap_comp, hsq]
+    exact (AddCommGrpCat.ofHom_comp _ _).symm.trans
+      ((congrArg AddCommGrpCat.ofHom h).trans (AddCommGrpCat.ofHom_comp _ _))
 
 /-- A map `u : X ⟶ Y` of functors on rings is a *`Λ`-equivalence* if the pull-back
 `u* : Hⁿ_Λ(Y) ⟶ Hⁿ_Λ(X)` is bijective in every degree `n`. -/
