@@ -75,7 +75,7 @@ noncomputable section
 
 open Complex Function Set Filter MeasureTheory
 open Real (smoothTransition pi_pos two_pi_pos)
-open TauCeti.Complex (realChart realChart_apply realChart_mk)
+open TauCeti.Complex (realChart realChart_mk)
 open scoped Topology ENNReal InnerProductSpace Real ComplexConjugate
 
 namespace TauCeti.Floer.PSSPlane
@@ -89,25 +89,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 local notation "𝐢" => AlmostComplexStructure.ofComplexModule F
 local notation "𝐢L" =>
   LinearMap.toContinuousLinearMap (AlmostComplexStructure.toLinearMap (𝐢))
-
-/-! ### The derivative of the end lift -/
-
-/-- The derivative `∂s φ` of the end lift of the positive plane, as a real map and read in `ℂ`, is
-its complex derivative `φ'`. -/
-private theorem equivRealProdCLM_symm_fderiv_endLiftBandChart_chart (s t : ℝ) :
-    equivRealProdCLM.symm (fderiv ℝ endLiftBandChart.chart (s, t) (1, 0)) =
-      deriv positive.cylindricalEndLift (s + t * I) := by
-  rw [endLiftBandChart_chart, TauCeti.Complex.fderiv_realChart_apply
-    ((positive.hasDerivAt_cylindricalEndLift _).differentiableAt.hasDerivAt)]
-  simp [equivRealProdCLM_symm_apply]
-
-/-- The unit tangent of the end lift of the positive plane is `(cos (2π t), sin (2π t))`. -/
-private theorem inv_scale_smul_fderiv_endLiftBandChart_chart (ζ : ℝ × ℝ) :
-    (endLiftBandChart.scale ζ)⁻¹ • fderiv ℝ endLiftBandChart.chart ζ (1, 0) =
-      (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2)) := by
-  have hr := (endLiftScale_pos ζ).ne'
-  rw [endLiftBandChart_chart, endLiftBandChart_scale, fderiv_realChart_positive_one_zero,
-    Prod.smul_mk, smul_eq_mul, smul_eq_mul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
 
 /-! ### The quadratic model plane -/
 
