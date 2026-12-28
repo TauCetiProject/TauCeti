@@ -20,9 +20,11 @@ discrete cohomology.
 
 ## Main statements
 
-* `CondensedMod.fullyFaithfulDerivedDiscrete`: the functor `D(R) ⥤ D(CondensedMod R)` is fully
+* `CondensedMod.fullyFaithfulMapDerivedCategoryDiscrete`:
+  the functor `D(R) ⥤ D(CondensedMod R)` is fully
   faithful.
-* `CondensedMod.mem_essImage_derivedDiscrete_iff`: an object of `D(CondensedMod R)` comes from
+* `CondensedMod.mem_essImage_mapDerivedCategory_discrete_iff`:
+  an object of `D(CondensedMod R)` comes from
   `D(R)` if and only if each of its cohomology modules is discrete.
 
 ## References
@@ -50,25 +52,25 @@ variable [HasDerivedCategory.{w₁} (ModuleCat.{u + 1} R)]
 
 /-- The derived category of `R` embeds into the derived category of condensed `R`-modules, by the
 functor that sends a module to its discrete condensed module. -/
-def fullyFaithfulDerivedDiscrete :
+def fullyFaithfulMapDerivedCategoryDiscrete :
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.FullyFaithful :=
   (discreteUnderlyingAdj (ModuleCat.{u + 1} R)).fullyFaithfulMapDerivedCategoryLeft
 
 /-- The derived discrete functor is full. -/
 instance full_mapDerivedCategory_discrete :
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.Full :=
-  (fullyFaithfulDerivedDiscrete R).full
+  (fullyFaithfulMapDerivedCategoryDiscrete R).full
 
 /-- The derived discrete functor is faithful. -/
 instance faithful_mapDerivedCategory_discrete :
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.Faithful :=
-  (fullyFaithfulDerivedDiscrete R).faithful
+  (fullyFaithfulMapDerivedCategoryDiscrete R).faithful
 
 variable {R}
 
 /-- An object of the derived category of condensed `R`-modules comes from the derived category of
 `R` if and only if each of its cohomology modules is discrete. -/
-theorem mem_essImage_derivedDiscrete_iff (K : DerivedCategory (CondensedMod.{u} R)) :
+theorem mem_essImage_mapDerivedCategory_discrete_iff (K : DerivedCategory (CondensedMod.{u} R)) :
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.essImage K ↔
       ∀ n : ℤ, ((homologyFunctor (CondensedMod.{u} R) n).obj K).IsDiscrete := by
   let adj := discreteUnderlyingAdj (ModuleCat.{u + 1} R)

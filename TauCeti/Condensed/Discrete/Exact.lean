@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Condensed.Discrete.Module
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Adjunction.Additive
 import Mathlib.Condensed.Epi
 import TauCeti.CategoryTheory.Sites.Limits
