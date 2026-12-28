@@ -156,6 +156,21 @@ theorem coe_idealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a : (I : 
     (idealLatticeEquiv I a : mixedSpace K) = mixedEmbedding K a :=
   LinearEquiv.ofInjective_apply (h := (mixedEmbedding_injective K).comp Subtype.val_injective) _ a
 
+/-- The mixed embedding identifies the nonzero elements of a fractional ideal with the
+nonzero points of its ideal lattice. -/
+noncomputable def nonzeroIdealPointEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    {a : (I : Submodule (𝓞 K) K) // (a : K) ≠ 0} ≃ {z : idealLattice K I // z ≠ 0} :=
+  Equiv.subtypeEquiv (idealLatticeEquiv I) fun a ↦ by
+    have h := (Submodule.coe_eq_zero (p := idealLattice K I) (x := idealLatticeEquiv I a)).not
+    rwa [coe_idealLatticeEquiv, map_eq_zero_iff _ (mixedEmbedding_injective K)] at h
+
+/-- On nonzero points, `nonzeroIdealPointEquiv` acts by the mixed embedding. -/
+@[simp]
+theorem coe_nonzeroIdealPointEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (a : {a : (I : Submodule (𝓞 K) K) // (a : K) ≠ 0}) :
+    ((nonzeroIdealPointEquiv I a).val : mixedSpace K) = mixedEmbedding K (a.val : K) := by
+  simp only [nonzeroIdealPointEquiv, Equiv.subtypeEquiv_apply, coe_idealLatticeEquiv]
+
 /-- The points of a fractional ideal `I` are in bijection with the points of its lattice
 `idealLattice K I`, by the mixed embedding. This is `idealLatticeEquiv` for the fractional ideal
 `I` in place of its underlying submodule. -/

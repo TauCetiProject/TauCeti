@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.UnitAction
 import TauCeti.RingTheory.ClassGroup.Basic
 
@@ -222,6 +223,22 @@ theorem coe_idealLatticeNeZeroEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     ((idealLatticeNeZeroEquiv I p).val : mixedSpace K) =
       p.2 • mixedEmbedding K (coneGen I p.1) :=
   (rfl)
+
+/-- The nonzero elements of a fractional ideal `I` are parametrized by integral ideals in
+the inverse class of `I` and units of `𝓞 K`. -/
+noncomputable def idealOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    {b : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 b = (ClassGroup.mk K I)⁻¹} × (𝓞 K)ˣ ≃
+      {a : (I : Submodule (𝓞 K) K) // (a : K) ≠ 0} :=
+  (idealLatticeNeZeroEquiv I).trans (nonzeroIdealPointEquiv I).symm
+
+/-- The pair `(b, u)` corresponds to the unit multiple `u • coneGen I b`. -/
+@[simp]
+theorem coe_idealOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (p : {b : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 b = (ClassGroup.mk K I)⁻¹} × (𝓞 K)ˣ) :
+    ((idealOrbitEquiv I p).val : K) = p.2 • coneGen I p.1 := by
+  apply mixedEmbedding_injective K
+  rw [← coe_nonzeroIdealPointEquiv, idealOrbitEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
+    coe_idealLatticeNeZeroEquiv, mixedEmbedding_units_smul]
 
 /-- **Fundamental-cone parametrization of `idealLattice K I`.** Bijection between pairs `(𝔟, ζ)`
 with `𝔟` in `[I]⁻¹` and `ζ : Units.torsion K` and the points of `idealLattice K I` lying in

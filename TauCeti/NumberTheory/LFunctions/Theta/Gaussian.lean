@@ -249,6 +249,16 @@ theorem latticeTheta_eq_one_add (L : Submodule ℤ (mixedSpace K)) [DiscreteTopo
     Equiv.subtypeEquivRight fun x ↦ by simp
   exact e.tsum_eq (fun x ↦ archGaussian y (x : L))
 
+/-- At a positive parameter, the norm of the centered theta series is the sum of the
+Gaussian norms over the nonzero lattice points. -/
+theorem norm_latticeTheta_sub_one_eq_tsum (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L]
+    (y : realSpace K) (hy : ∀ w, 0 < y w) :
+    ‖latticeTheta L y - 1‖ = ∑' x : {x : L // x ≠ 0}, ‖archGaussian y (x : L)‖ := by
+  rw [latticeTheta_eq_one_add L y hy, add_sub_cancel_left]
+  simp only [archGaussian_apply, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp,
+    ← Complex.ofReal_tsum]
+  exact abs_of_nonneg (tsum_nonneg fun _ ↦ Real.exp_nonneg _)
+
 /-- The theta series is dominated by its value at any smaller positive parameter; for a discrete
 lattice that value is a positive real number, and for a non-discrete one both sides are `0`. -/
 theorem norm_latticeTheta_le (L : Submodule ℤ (mixedSpace K))

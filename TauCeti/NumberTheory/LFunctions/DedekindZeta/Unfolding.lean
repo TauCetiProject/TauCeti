@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LFunctions.Theta.Mellin.Pair
 public import TauCeti.NumberTheory.LFunctions.Theta.UnitCone
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import Mathlib.LinearAlgebra.Countable
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # Hecke's unfolding of the theta integral over a unit cone
@@ -79,6 +81,58 @@ variable {K : Type*} [Field K] [NumberField K] {D : Set (realSpace K)} {s : ℂ}
 /-! ### The unfolding over an ideal lattice -/
 
 variable (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+
+open scoped Classical in
+/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
+`|d_K|`. -/
+private theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
+        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
+        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
+  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
+  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
+  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
+      mul_div_cancel₀ _ two_ne_zero]
+  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
+    rw [covolume_idealLattice]
+    simp [N_I, D_K]
+  rw [h1, hcov, ofReal_mul,
+    Complex.ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
+    ofReal_mul, Complex.ofReal_mul_cpow hNI_pos.le, ofReal_pow,
+    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, cpow_nat_mul,
+    Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg hDK_pos.le, ofReal_intCast |discr K|]
+  congr 2
+  push_cast
+  ring
+
+open scoped Classical in
+/-- In the covolume power, the inverse ideal norm and the complex-place powers of two cancel,
+leaving the discriminant power common to the Dedekind and twisted Mellin formulas. -/
+theorem covolume_sq_cpow_mul_absNorm_cpow (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) *
+      ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) * ((2 : ℂ) ^ s) ^ nrComplexPlaces K =
+      ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  have hNI : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hnorm : (N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) = 1 := by
+    rw [← ofReal_ratCast, ← cpow_add _ _ (ofReal_ne_zero.mpr hNI.ne'), add_neg_cancel,
+      cpow_zero]
+  have htwo :
+      (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K = 1 := by
+    rw [← ofReal_ofNat, ← mul_pow, ← Complex.ofReal_mul_cpow (by positivity)]
+    norm_num
+  rw [covolume_sq_idealLattice_cpow]
+  calc
+    _ = ((N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s)) *
+        ((((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K) *
+        ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by ring
+    _ = _ := by rw [hnorm, htwo, one_mul, one_mul]
 
 /-- A nonzero point of the lattice of `I` has nonzero norm. -/
 private theorem norm_ne_zero_of_ne_zero (z : {z : idealLattice K I // z ≠ 0}) :

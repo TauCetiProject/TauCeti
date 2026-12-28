@@ -31,6 +31,9 @@ ideal class, multiplied by the unitary character of the fractional ideal.
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, (8.2)–(8.3).
+* The untwisted model is `DedekindZeta/CompletedPartialZeta.lean`, in particular
+  `tsum_unit_setIntegral_archGaussian`, `unitCone_integral_eq_tsum`, and
+  `covolume_gamma_mul_eq`.
 -/
 
 public section
@@ -54,7 +57,10 @@ private def weightedGaussian (χ : Grossencharacter K 𝔪) (s : ℂ) (a : K) (y
 private theorem weightedGaussian_unit_smul (χ : Grossencharacter K 𝔪) (s : ℂ)
     (u : (𝓞 K)ˣ) (a : K) (y : realSpace K) :
     weightedGaussian χ s (u • a) y = weightedGaussian χ s a (unitScale u y) := by
-  rw [weightedGaussian, weightedGaussian, χ.finiteCharacterField_mul_harmonicFactor_unit_smul,
+  have hunit := χ.primitive.finiteCharacterField_mul_harmonicFactor_unit_smul u a
+  simp only [harmonicFactor_congr χ.toHeckeCharacter_primitive,
+    harmonicExponent_congr χ.toHeckeCharacter_primitive] at hunit
+  rw [weightedGaussian, weightedGaussian, hunit,
     mixedEmbedding_units_smul, archGaussian_unit_smul, archWeight_unitScale, archNorm_unitScale,
     ofReal_mul]
   ring
@@ -91,34 +97,8 @@ private abbrev IdealPoint (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) := (J : Submod
 private abbrev NonzeroIdealPoint (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :=
   {a : IdealPoint J // (a : K) ≠ 0}
 
-private def nonzeroIdealPointEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    NonzeroIdealPoint J ≃ {z : idealLattice K J // z ≠ 0} :=
-  Equiv.subtypeEquiv (idealLatticeEquiv J) fun a ↦ by
-    have h := (Submodule.coe_eq_zero (p := idealLattice K J) (x := idealLatticeEquiv J a)).not
-    rw [coe_idealLatticeEquiv, map_eq_zero_iff _ (mixedEmbedding_injective K)] at h
-    exact h
-
-private theorem coe_nonzeroIdealPointEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (a : NonzeroIdealPoint J) :
-    (((nonzeroIdealPointEquiv J a).val : idealLattice K J) : mixedSpace K) =
-      mixedEmbedding K (a.val : K) :=
-  coe_idealLatticeEquiv J a.val
-
 private abbrev InverseClassIdeal (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :=
   {b : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 b = (ClassGroup.mk K J)⁻¹}
-
-private def idealOrbitEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    InverseClassIdeal J × (𝓞 K)ˣ ≃ NonzeroIdealPoint J :=
-  (idealLatticeNeZeroEquiv J).trans (nonzeroIdealPointEquiv J).symm
-
-private theorem coe_idealOrbitEquiv (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (p : InverseClassIdeal J × (𝓞 K)ˣ) :
-    ((idealOrbitEquiv J p).val : K) = p.2 • coneGen J p.1 := by
-  apply mixedEmbedding_injective K
-  rw [← coe_nonzeroIdealPointEquiv, mixedEmbedding_units_smul,
-    ← coe_idealLatticeNeZeroEquiv J p]
-  exact congrArg (fun z : {z : idealLattice K J // z ≠ 0} ↦ (z.val : mixedSpace K))
-    ((nonzeroIdealPointEquiv J).apply_symm_apply _)
 
 private theorem tsum_weightedGaussian_eq (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) (y : realSpace K) :
@@ -126,15 +106,10 @@ private theorem tsum_weightedGaussian_eq (χ : Grossencharacter K 𝔪)
       (archNorm y : ℂ) ^ (s / 2) *
         ((χ.archWeight y : ℂ) * (χ.heckeTheta J y - χ.heckeEpsilon)) := by
   classical
-  refine (tsum_subtype {a : IdealPoint J | (a : K) ≠ 0}
-    (fun a ↦ weightedGaussian χ s (a : K) y)).trans ?_
-  have h (a : IdealPoint J) :
-      {a : IdealPoint J | (a : K) ≠ 0}.indicator (fun b ↦ weightedGaussian χ s (b : K) y) a =
-        weightedGaussian χ s (a : K) y := by
-    by_cases ha : (a : K) = 0
-    · simp [ha, weightedGaussian]
-    · exact indicator_of_mem ha _
-  simp only [h, heckeTheta_def, add_sub_cancel_left, ← tsum_mul_left]
+  refine (tsum_subtype_eq_of_support_subset (f := fun a : IdealPoint J ↦ weightedGaussian χ s a y)
+    (s := {a : IdealPoint J | (a : K) ≠ 0})
+    (fun a ha hzero ↦ ha (by simp [weightedGaussian, hzero]))).trans ?_
+  simp only [heckeTheta_def, add_sub_cancel_left, ← tsum_mul_left]
   refine tsum_congr fun a ↦ ?_
   unfold weightedGaussian
   ring
@@ -188,16 +163,10 @@ private theorem summable_integral_norm_weightedGaussian (χ : Grossencharacter K
       (nonzeroIdealPointEquiv J).summable_iff.mpr
         ((summable_archGaussian (idealLattice K J) (c • y) hcpos).subtype
           (fun z : idealLattice K J ↦ z ≠ 0))
-  have hf_norm (a : NonzeroIdealPoint J) : (‖f a‖ : ℂ) = f a := by
-    simp only [f, archGaussian_apply, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp]
-  have htheta : (∑' a, (‖f a‖ : ℂ)) = latticeTheta (idealLattice K J) (c • y) - 1 := by
-    rw [latticeTheta_eq_one_add _ _ hcpos, add_sub_cancel_left, tsum_congr hf_norm,
-      ← (nonzeroIdealPointEquiv J).tsum_eq]
+  have htheta : ‖latticeTheta (idealLattice K J) (c • y) - 1‖ = ∑' a, ‖f a‖ := by
+    rw [norm_latticeTheta_sub_one_eq_tsum _ _ hcpos, ← (nonzeroIdealPointEquiv J).tsum_eq]
     simp only [f, coe_nonzeroIdealPointEquiv]
-  rw [show g y = C * ‖(archNorm y : ℂ) ^ (s / 2)‖ * (∑' a, ‖f a‖) by
-    dsimp only [g]
-    rw [norm_mul, ← htheta, ← ofReal_tsum, Complex.norm_real,
-      Real.norm_of_nonneg (tsum_nonneg fun _ ↦ norm_nonneg _), mul_assoc]]
+  simp only [g, norm_mul, htheta, ← mul_assoc]
   calc
     _ ≤ ∑ a ∈ t, (C * ‖(archNorm y : ℂ) ^ (s / 2)‖) * ‖f a‖ := by
       exact Finset.sum_le_sum fun a _ ↦ norm_weightedGaussian_le χ s _ y (hbound y hypos _)
@@ -206,41 +175,38 @@ private theorem summable_integral_norm_weightedGaussian (χ : Grossencharacter K
       exact mul_le_mul_of_nonneg_left (hf.norm.sum_le_tsum t (fun _ _ ↦ norm_nonneg _))
         (mul_nonneg hC (norm_nonneg _))
 
-private theorem integral_unitCone_eq_tsum_weightedGaussian (χ : Grossencharacter K 𝔪)
+private theorem hasSum_integral_unitCone_weightedGaussian (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D)
     {s : ℂ} (hs : 1 < s.re) :
-    ∫ y in unitCone D, (archNorm y : ℂ) ^ (s / 2) *
-      ((χ.archWeight y : ℂ) * (χ.heckeTheta J y - χ.heckeEpsilon)) ∂archHaar K =
-      ∑' a : NonzeroIdealPoint J,
-        ∫ y in unitCone D, weightedGaussian χ s (a.val : K) y ∂archHaar K := by
+    HasSum (fun a : NonzeroIdealPoint J ↦
+        ∫ y in unitCone D, weightedGaussian χ s (a.val : K) y ∂archHaar K)
+      (∫ y in unitCone D, (archNorm y : ℂ) ^ (s / 2) *
+        ((χ.archWeight y : ℂ) * (χ.heckeTheta J y - χ.heckeEpsilon)) ∂archHaar K) := by
   have : Countable (idealLattice K J) := Countable.of_moduleFinite (R := ℤ)
   have : Countable (NonzeroIdealPoint J) := (nonzeroIdealPointEquiv J).injective.countable
-  refine (setIntegral_congr_fun (measurableSet_unitCone hD.measurableSet) (fun y _ ↦
-    (tsum_weightedGaussian_eq χ J s y).symm)).trans ?_
-  exact (integral_tsum_of_summable_integral_norm
-    (fun a ↦ (integrable_weightedGaussian χ (zero_lt_one.trans hs) a.property).integrableOn)
-    (summable_integral_norm_weightedGaussian χ J hD hs)).symm
+  simpa only [tsum_weightedGaussian_eq] using
+    (hasSum_integral_of_summable_integral_norm
+      (fun a : NonzeroIdealPoint J ↦
+        (integrable_weightedGaussian χ (zero_lt_one.trans hs) a.property).integrableOn)
+      (summable_integral_norm_weightedGaussian χ J hD hs))
 
 private theorem tsum_integral_weightedGaussian_eq_orbits (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D)
-    {s : ℂ} (hs : 1 < s.re) :
+    {s : ℂ} (hs : 0 < s.re)
+    (hsum : Summable fun a : NonzeroIdealPoint J ↦
+      ∫ y in unitCone D, weightedGaussian χ s (a.val : K) y ∂archHaar K) :
     (∑' a : NonzeroIdealPoint J,
         ∫ y in unitCone D, weightedGaussian χ s (a.val : K) y ∂archHaar K) =
       ∑' b : InverseClassIdeal J,
         (Units.torsionOrder K : ℂ) * ∫ y, weightedGaussian χ s (coneGen J b) y ∂archHaar K := by
-  have hsum : Summable fun a : NonzeroIdealPoint J ↦
-      ∫ y in unitCone D, weightedGaussian χ s (a.val : K) y ∂archHaar K :=
-    (summable_integral_norm_weightedGaussian χ J hD hs).of_norm_bounded
-      fun _ ↦ norm_integral_le_integral_norm _
   have horbits : Summable fun p : InverseClassIdeal J × (𝓞 K)ˣ ↦
       ∫ y in unitCone D, weightedGaussian χ s ((idealOrbitEquiv J p).val : K) y ∂archHaar K :=
     (idealOrbitEquiv J).summable_iff.mpr hsum
-  rw [← (idealOrbitEquiv J).tsum_eq,
-    horbits.tsum_prod' fun b ↦ horbits.comp_injective (Prod.mk_right_injective b)]
+  rw [← (idealOrbitEquiv J).tsum_eq, horbits.tsum_prod]
   refine tsum_congr fun b ↦ ?_
   simp_rw [coe_idealOrbitEquiv, weightedGaussian_unit_smul]
   rw [← torsionOrder_smul_integral_archHaar_eq_tsum_unitCone hD
-    (integrable_weightedGaussian χ (zero_lt_one.trans hs) (coneGen_ne_zero J b)), nsmul_eq_mul]
+    (integrable_weightedGaussian χ hs (coneGen_ne_zero J b)), nsmul_eq_mul]
 
 /-- The weighted, centered theta integral is a sum of full archimedean gamma integrals, indexed
 by the integral ideals in the inverse class of `J`. Each integral is evaluated at a generator
@@ -258,8 +224,9 @@ private theorem integral_unitCone_eq_tsum_coneGen
             χ.harmonicFactor (mixedEmbedding K (coneGen J b)) *
             ((‖χ.harmonicFactor (mixedEmbedding K (coneGen J b))‖ : ℝ) : ℂ)⁻¹ *
             (mixedEmbedding.norm (mixedEmbedding K (coneGen J b)) : ℂ) ^ (-s)) := by
-  rw [integral_unitCone_eq_tsum_weightedGaussian χ J hD hs,
-    tsum_integral_weightedGaussian_eq_orbits χ J hD hs]
+  have hsum := hasSum_integral_unitCone_weightedGaussian χ J hD hs
+  rw [← hsum.tsum_eq,
+    tsum_integral_weightedGaussian_eq_orbits χ J hD (zero_lt_one.trans hs) hsum.summable]
   simp_rw [integral_weightedGaussian χ _ (zero_lt_one.trans hs), tsum_mul_left]
   rw [mul_assoc]
 
@@ -397,37 +364,19 @@ private theorem heckeScale_cpow_mul_absNorm_cpow (χ : Grossencharacter K 𝔪)
     (χ.heckeScale J : ℂ) ^ (s / 2) * ((FractionalIdeal.absNorm J.val : ℚ) : ℂ) ^ (-s) *
       ((2 : ℂ) ^ s) ^ nrComplexPlaces K =
       (((grossencharacterData χ).conductor : ℕ) : ℂ) ^ (s / 2) := by
-  let NI : ℝ := FractionalIdeal.absNorm J.val
-  let r := nrComplexPlaces K
-  let A : ℝ := ((grossencharacterData χ).conductor : ℕ)
-  let d : ℝ := (2⁻¹ : ℝ) ^ r
-  have hNI : 0 < NI := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos J.ne_zero)
-  have hd : 0 ≤ d := by positivity
-  have hD : 0 ≤ (↑(|discr K|) : ℝ) := by positivity
-  have hA : A = (↑(|discr K|) : ℝ) * (Ideal.absNorm χ.toHeckeCharacter.finiteConductor : ℝ) := by
-    simp only [A, grossencharacterData_conductor, finitePart_conductor, Nat.cast_mul, Int.cast_abs,
-      Nat.cast_natAbs]
-  have hV : ZLattice.covolume (idealLattice K J) = NI * d * √(↑(|discr K|) : ℝ) := by
-    rw [covolume_idealLattice]
-    simp [NI, d, r]
-  have hscale : χ.heckeScale J = (NI * d) ^ 2 * A := by
-    rw [heckeScale_def, hV, hA, mul_pow, Real.sq_sqrt hD]
-    ring
-  have hN : (NI : ℂ) ^ s * (NI : ℂ) ^ (-s) = 1 := by
-    rw [← cpow_add _ _ (ofReal_ne_zero.mpr hNI.ne'), add_neg_cancel, cpow_zero]
-  have h2 : (d : ℂ) ^ s * ((2 : ℂ) ^ s) ^ r = 1 := by
-    dsimp only [d]
-    rw [ofReal_pow, TauCeti.ofReal_pow_cpow (by positivity), cpow_nat_mul, ← mul_pow,
-      ← ofReal_ofNat 2, ← Complex.ofReal_mul_cpow (by positivity)]
-    norm_num
-  rw [hscale, ofReal_mul, Complex.ofReal_mul_cpow (sq_nonneg _), ofReal_pow,
-    TauCeti.ofReal_pow_cpow (mul_nonneg hNI.le hd), Nat.cast_ofNat,
-    mul_div_cancel₀ _ two_ne_zero, ofReal_mul, Complex.ofReal_mul_cpow hNI.le, ← ofReal_ratCast]
-  rw [show ((FractionalIdeal.absNorm J.val : ℝ) : ℂ) = (NI : ℂ) from rfl, ← ofReal_natCast]
+  set V : ℝ := ZLattice.covolume (idealLattice K J) ^ 2 with hV
+  set N : ℂ := ((FractionalIdeal.absNorm J.val : ℚ) : ℂ) ^ (-s) with hN
+  set A : ℝ := (Ideal.absNorm χ.toHeckeCharacter.finiteConductor : ℝ) with hA
+  rw [heckeScale_def, ← hV, ← hA, ofReal_mul,
+    Complex.ofReal_mul_cpow (show 0 ≤ V by rw [hV]; positivity)]
   calc
-    _ = ((NI : ℂ) ^ s * (NI : ℂ) ^ (-s)) * ((d : ℂ) ^ s * ((2 : ℂ) ^ s) ^ r) *
+    _ = ((V : ℂ) ^ (s / 2) * N * ((2 : ℂ) ^ s) ^ nrComplexPlaces K) *
         (A : ℂ) ^ (s / 2) := by ring
-    _ = _ := by rw [hN, h2, one_mul, one_mul]
+    _ = _ := by
+      rw [hV, hN, ofReal_pow, covolume_sq_cpow_mul_absNorm_cpow,
+        ← ofReal_intCast, ← Complex.ofReal_mul_cpow (by positivity), hA,
+        grossencharacterData_conductor, finitePart_conductor]
+      simp only [Nat.cast_mul, Nat.cast_natAbs, ofReal_intCast, ofReal_natCast]
 
 open scoped Classical in
 /-- **Mellin transform of the centered Hecke kernel** (Neukirch VII (8.3)). For a fractional ideal
