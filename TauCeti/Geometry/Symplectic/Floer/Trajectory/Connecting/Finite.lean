@@ -27,8 +27,10 @@ nondegenerate, and suppose that the data are regular: the linearized operator `D
 for every nonstationary connecting trajectory `v` in `K`. This file proves that between orbits `x₀`
 and `x₁` whose Conley–Zehnder indices differ by one there are, up to translation in the `s`
 direction, only finitely many connecting trajectories in `K`
-(`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`). These
-are the trajectories counted by the matrix entry of the Floer differential at `(x₀, x₁)`.
+(`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`),
+so the moduli space of these trajectories modulo translation is finite
+(`TauCeti.SymplecticForm.finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq`). These are the
+trajectories counted by the matrix entry of the Floer differential at `(x₀, x₁)`.
 
 * **Index.** The Fredholm index of `D_v` is the difference of the Conley–Zehnder indices of the ends
   of `v` (`TauCeti.SymplecticForm.IsConnectingTrajectory.index_floerSobolevOperator_eq`). For a
@@ -39,8 +41,10 @@ are the trajectories counted by the matrix entry of the Floer differential at `(
   (`TauCeti.SymplecticForm.eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen`),
   and a sequence of trajectories from `x₀` to `x₁` cannot break. After translation it has a
   uniformly convergent subsequence.
-* **Isolation.** The kernel of `D_u` is one-dimensional for `u` from `x₀` to `x₁`, so `u` is
-  isolated modulo translation.
+* **Isolation.** The dimension of the kernel of a surjective `D_u` is the difference of the
+  Conley–Zehnder indices of the ends of `u`
+  (`TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq`). So it is
+  one for `u` from `x₀` to `x₁`, and `u` is isolated modulo translation.
 
 An infinite family of trajectories, no two of which are translates of each other, would contradict
 the last two items. This last step uses only the dimension of the kernels and a function of loops
@@ -67,6 +71,30 @@ open Filter Function MeasureTheory Set Topology
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {x₀ x₁ : ℝ → V}
+
+/-- A finite set of connecting trajectories containing a translate of every connecting trajectory
+maps onto the moduli space, which is therefore finite. -/
+private theorem finite_connectingModuliSpace_of_finite {S : Set (ℝ × ℝ → V)} (hS : S.Finite)
+    (hSu : ∀ u ∈ S, ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hSv : ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v →
+      ∃ u ∈ S, ∃ c : ℝ, ∀ z, v (z + (c, 0)) = u z) :
+    Finite (ω.ConnectingModuliSpace H J K x₀ x₁) := by
+  have := hS.to_subtype
+  refine Finite.of_surjective (fun u : S ↦ (Quotient.mk _
+    ⟨⟨u.val, (hSu _ u.property).contDiff.continuous⟩,
+      mem_connectingTrajectorySpace.2 (hSu _ u.property)⟩ : ω.ConnectingModuliSpace H J K x₀ x₁))
+    fun m ↦ ?_
+  obtain ⟨v, rfl⟩ := Quotient.exists_rep m
+  obtain ⟨u, huS, c, hc⟩ := hSv _ (isConnectingTrajectory_val v)
+  exact ⟨⟨u, huS⟩, ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c, hc⟩⟩
+
+end NormedSpace
 
 section Real
 
@@ -167,14 +195,7 @@ theorem finite_connectingModuliSpace
     Finite (ω.ConnectingModuliSpace H J K x₀ x₁) := by
   obtain ⟨S, hS, hSu, hSv⟩ := exists_finite_isConnectingTrajectory hH hHper hJ hJper hK hJc hL hnd
     hx₀ hx₁ hne μ hμ hμx hker
-  have := hS.to_subtype
-  refine Finite.of_surjective (fun u : S ↦ (Quotient.mk _
-    ⟨⟨u.val, (hSu _ u.property).contDiff.continuous⟩,
-      mem_connectingTrajectorySpace.2 (hSu _ u.property)⟩ : ω.ConnectingModuliSpace H J K x₀ x₁))
-    fun m ↦ ?_
-  obtain ⟨v, rfl⟩ := Quotient.exists_rep m
-  obtain ⟨u, huS, c, hc⟩ := hSv _ (isConnectingTrajectory_val v)
-  exact ⟨⟨u, huS⟩, ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c, hc⟩⟩
+  exact finite_connectingModuliSpace_of_finite hS hSu hSv
 
 /-- **Finiteness of the once-broken trajectories.** Let `H` and `J` be smooth and one-periodic in
 time, with `J` compatible with `ω` on the compact set `K` and the suspended Hamiltonian vector field
@@ -274,6 +295,33 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
     h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
     h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁
 
+/-- **The kernel of a regular trajectory.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with `ω`
+everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If the linearized operator of a
+connecting trajectory in `K` from `x₀` to `x₁` is surjective, then the dimension of its kernel is
+the Conley–Zehnder index of `x₁` minus that of `x₀`. -/
+theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u)) :
+    (Module.finrank ℝ (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+        u).ker : ℝ) =
+      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
+  rw [← h.index_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁,
+    ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast]
+
 /-- **The Conley–Zehnder index increases along regular trajectories.** Let `ω = Im ⟪·, ·⟫`, let
 `J` be compatible with `ω` everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If
 there is a nonstationary connecting trajectory in `K` from `x₀` to `x₁` whose linearized operator
@@ -301,7 +349,8 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   have hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x) := fun t x _ ↦ (hJc t x).tames
   obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
     hnd₁
-  have hidx := h.index_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁
+  have hdim := h.finrank_ker_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁
+    hnd₁ hsurj
   set D := ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
     (fun _ _ ↦ 0) (fun w ↦ H w.2) u
   have hker : D.ker ≠ ⊥ := ω.ker_floerSobolevOperator_ne_bot hL hH2 hx₀ hnd₀ hx₁ hnd₁ hJ1
@@ -314,9 +363,7 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
     hnd₀ hx₁ hnd₁ hJ1 (fun _ ↦ hJc _ _) (fun _ ↦ hJc _ _) (h.contDiff_nat 1) (fun _ ↦ hJc _ _)
     h.tendstoUniformly_atBot.tendstoUniformlyOn h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀ hδ₁
   have hpos : 1 ≤ Module.finrank ℝ D.ker := Submodule.one_le_finrank_iff.2 hker
-  rw [(ContinuousLinearMap.finrank_ker_eq_iff_index_eq D hsurj).1 rfl] at hidx
   have : (1 : ℝ) ≤ Module.finrank ℝ D.ker := mod_cast hpos
-  rw [Int.cast_natCast] at hidx
   linarith
 
 /-- **Breaking lowers the Conley–Zehnder index.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with
@@ -366,9 +413,8 @@ trajectory in `K` is surjective, then the Conley–Zehnder index extends to a fu
 between orbits. This is the form of the index used by the compactness theorems. -/
 theorem exists_eq_orbitConleyZehnderIndex_and_add_one_le
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
@@ -379,7 +425,7 @@ theorem exists_eq_orbitConleyZehnderIndex_and_add_one_le
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v)) :
     ∃ μ : (ℝ → F) → ℝ,
       (∀ (y : ℝ → F) (hy : Continuous y),
-        μ y = ω.orbitConleyZehnderIndex (hH.of_le (by simp)) hy) ∧
+        μ y = ω.orbitConleyZehnderIndex (hH.of_le (by norm_num)) hy) ∧
       ∀ y₀ y₁ : ℝ → F, (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) →
         (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) →
         ∀ v, ω.IsConnectingTrajectory H J K y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
@@ -387,41 +433,13 @@ theorem exists_eq_orbitConleyZehnderIndex_and_add_one_le
   classical
   have hcont {y : ℝ → F} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
       Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
-  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by simp)
+  have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   refine ⟨fun y ↦ if hy : Continuous y then ω.orbitConleyZehnderIndex hH2 hy else 0,
     fun y hy ↦ dite_eq_left hy, fun y₀ y₁ hy₀ hy₁ v hv hns ↦ ?_⟩
   simp only [hcont hy₀, hcont hy₁, dite_eq_left]
-  exact hv.orbitConleyZehnderIndex_add_one_le hns hω (hH.of_le (by simp)) hHper (hJ.of_le (by simp))
-    hJper hK hJc hL hy₀ (hnd _ hv.left_periodic hy₀ (hv.left_mem hK.isClosed)) hy₁
+  exact hv.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hK hJc hL hy₀
+    (hnd _ hv.left_periodic hy₀ (hv.left_mem hK.isClosed)) hy₁
     (hnd _ hv.right_periodic hy₁ (hv.right_mem hK.isClosed)) (hreg _ _ v hv hns)
-
-/-- **The kernel at index difference one.** For regular data as in
-`TauCeti.SymplecticForm.exists_eq_orbitConleyZehnderIndex_and_add_one_le`, the linearized operator
-of a nonstationary connecting trajectory in `K` between orbits whose Conley–Zehnder indices differ
-by one has one-dimensional kernel. -/
-theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_one
-    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
-    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
-    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
-    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
-    (hsurj : Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
-    (hindex : ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) =
-      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) + 1) :
-    Module.finrank ℝ (ω.floerSobolevOperator 2
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
-        u).ker = 1 := by
-  have hidx := h.index_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁
-  rw [hindex, add_sub_cancel_left] at hidx
-  exact (ContinuousLinearMap.finrank_ker_eq_iff_index_eq _ hsurj).2 (mod_cast hidx)
 
 /-- **Finiteness of the connecting trajectories of index one, modulo translation.** Let `H` and `J`
 be smooth and one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended
@@ -460,17 +478,48 @@ theorem exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq
     rintro rfl
     linarith
   -- The function on loops that excludes breaking is the Conley–Zehnder index.
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH hHper hJ hJper hK
-    hJc hL hnd hreg
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
+    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg
   refine exists_finite_isConnectingTrajectory hH hHper hJ hJper hK (fun t x _ ↦ hJc t x) hL hnd
     hx₀ hx₁ hne μ hμ ?_ fun v hv ↦ ?_
   · rw [hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt),
       hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt), hindex]
     linarith
-  · exact hv.finrank_ker_floerSobolevOperator_eq_one hω (hH.of_le (by simp)) hHper
+  · have hdim := hv.finrank_ker_floerSobolevOperator_eq hω (hH.of_le (by simp)) hHper
       (hJ.of_le (by simp)) hJper hK hJc hL hx₀ (hnd _ hv.left_periodic hx₀ (hv.left_mem hcl)) hx₁
       (hnd _ hv.right_periodic hx₁ (hv.right_mem hcl))
-      (hreg _ _ v hv (hv.exists_apply_ne_apply_zero hne)) hindex
+      (hreg _ _ v hv (hv.exists_apply_ne_apply_zero hne))
+    rw [hindex, add_sub_cancel_left] at hdim
+    exact_mod_cast hdim
+
+/-- **Finiteness of the moduli space of index one.** Under the assumptions of
+`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`, among
+them that the Conley–Zehnder index of the orbit `x₁` is that of `x₀` plus one, the moduli space of
+connecting trajectories in `K` from `x₀` to `x₁` modulo translation is finite. -/
+theorem finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J K y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hindex : ω.orbitConleyZehnderIndex (hH.of_le (by simp))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) =
+      ω.orbitConleyZehnderIndex (hH.of_le (by simp))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) + 1) :
+    Finite (ω.ConnectingModuliSpace H J K x₀ x₁) := by
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  obtain ⟨S, hS, hSu, hSv⟩ := exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq hω
+    hH hHper hJ hJper hK hJc hL hnd hreg hx₀ hx₁ hindex
+  exact finite_connectingModuliSpace_of_finite hS hSu hSv
 
 /-- **Finiteness of the once-broken trajectories of index two.** Let `H` and `J` be smooth and
 one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended Hamiltonian vector
@@ -503,18 +552,22 @@ theorem finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq
   have hcl := hK.isClosed
   have hcont {y : ℝ → F} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
       Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH hHper hJ hJper hK
-    hJc hL hnd hreg
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
+    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg
   rw [← hμcz _ (hcont hx₁), ← hμcz _ (hcont hx₀)] at hindex
   -- A trajectory along which the index increases by one has one-dimensional kernel.
   have hker {y₀ y₁ : ℝ → F} (hy₀ : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t)
       (hy₁ : ∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) (hne : y₀ ≠ y₁)
-      {w : ℝ × ℝ → F} (hw : ω.IsConnectingTrajectory H J K y₀ y₁ w) (h : μ y₁ = μ y₀ + 1) :=
-    hw.finrank_ker_floerSobolevOperator_eq_one hω (hH.of_le (by simp)) hHper (hJ.of_le (by simp))
-      hJper hK hJc hL hy₀ (hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)) hy₁
+      {w : ℝ × ℝ → F} (hw : ω.IsConnectingTrajectory H J K y₀ y₁ w) (h : μ y₁ = μ y₀ + 1) :
+      Module.finrank ℝ (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          w).ker = 1 := by
+    have hdim := hw.finrank_ker_floerSobolevOperator_eq hω (hH.of_le (by simp)) hHper
+      (hJ.of_le (by simp)) hJper hK hJc hL hy₀ (hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)) hy₁
       (hnd _ hw.right_periodic hy₁ (hw.right_mem hcl))
       (hreg _ _ w hw (hw.exists_apply_ne_apply_zero hne))
-      (by rwa [hμcz _ (hcont hy₀), hμcz _ (hcont hy₁)] at h)
+    rw [← hμcz _ (hcont hy₀), ← hμcz _ (hcont hy₁), h, add_sub_cancel_left] at hdim
+    exact_mod_cast hdim
   refine finite_brokenModuliSpace hH hHper hJ hJper hK (fun t x _ ↦ hJc t x) hL hnd hx₀ hx₁ μ hμ
     (by linarith) fun x hx h₀ h₁ u v hu hv ↦ ?_
   have hμ₀ := hμ _ _ hx₀ hx _ hu (hu.exists_apply_ne_apply_zero h₀)

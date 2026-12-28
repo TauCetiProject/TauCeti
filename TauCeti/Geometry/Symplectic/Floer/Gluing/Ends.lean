@@ -16,9 +16,9 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, and let `x₀` and `x₁` be one-periodic
 orbits between which trajectories of the Floer equation can break at most once, for instance
-because their Conley–Zehnder indices differ by two. Suppose that the once-broken trajectories from
-`x₀` to `x₁` are regular and rigid. Each of them is one end of the moduli space of connecting
-trajectories modulo translation
+because their Conley–Zehnder indices differ by two. Suppose that there are finitely many
+once-broken trajectories from `x₀` to `x₁`, and that they are regular and rigid. Each of them is one
+end of the moduli space of connecting trajectories modulo translation
 (`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`).
 This file proves that the moduli space has no other ends
 (`TauCeti.SymplecticForm.exists_isCompact_compl_iUnion_range_connectingModuliSpace`): there are
@@ -29,11 +29,13 @@ that
 * along each ray, the trajectories converge to the corresponding broken trajectory;
 * the complement of all the rays is compact.
 
-When the Conley–Zehnder indices of `x₀` and `x₁` differ by two and all trajectories are regular,
-there are finitely many once-broken trajectories
-(`TauCeti.SymplecticForm.finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq`), and the theorem
-applies
+When the Conley–Zehnder indices of `x₀` and `x₁` differ by two and the linearized operators on
+`W^{1,2}` of all nonstationary trajectories are onto, there are finitely many once-broken
+trajectories (`TauCeti.SymplecticForm.finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq`). If
+moreover, for some `2 < q < ∞`, the linearized operators on `W^{1,q}` of their members are onto
+with one-dimensional kernels, the theorem applies
 (`TauCeti.SymplecticForm.exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq`).
+Neither of these two regularity conditions is derived from the other here.
 Modulo two, the number of once-broken trajectories is the matrix entry at `(x₀, x₁)` of the square
 of the Floer differential, which counts trajectories modulo translation between orbits of index
 difference one. That this number is even is not proved here: it uses in addition that the moduli
@@ -302,8 +304,8 @@ theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hfin := finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
     hnd hreg₂ hx₀ hx₁ hindex
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH hHper hJ hJper hK
-    hJc hL hnd hreg₂
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
+    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg₂
   have hμx : μ x₁ = μ x₀ + 2 := by
     rw [hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt),
       hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt), hindex]
