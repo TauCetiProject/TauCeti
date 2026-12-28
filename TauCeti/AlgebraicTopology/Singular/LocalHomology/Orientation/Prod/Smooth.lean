@@ -42,7 +42,9 @@ oriented by the circle direction followed by an orientation of a compact `(n + 1
 has fundamental class `(-1) ^ n [ℝ / pℤ] × [Y]`
 (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`). For a three-manifold
 `Y` the two signs cancel: the four-manifold `ℝ / pℤ × Y`, oriented by `ds` followed by `Y`, has
-fundamental class `[ℝ / pℤ] × [Y]`. This is the orientation of the product four-manifolds
+fundamental class `[ℝ / pℤ] × [Y]`
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three`).
+This is the orientation of the product four-manifolds
 `S¹ × Y` on which Seiberg–Witten invariants are compared with counts of closed orbits, so cup
 products and Poincaré pairings evaluated on the cross product `[ℝ / pℤ] × [Y]` are those of the
 smooth orientation. For `Y` the circle `ℝ / qℤ`, `n = 0` and `[Y] = -[ℝ / qℤ]`, so the torus
@@ -60,7 +62,9 @@ fundamental class `-([ℝ / pℤ] × [ℝ / qℤ])`
 * `TauCeti.Manifold.Orientation.intFundamentalClass_toHomologicalOrientation_prod`: the
   fundamental class of a product orientation.
 * `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`: the fundamental class
-  of `ℝ / pℤ × Y`.
+  of `ℝ / pℤ × Y`, and
+  `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three`
+  for a three-manifold `Y`.
 * `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`: the
   fundamental class of the torus `ℝ / pℤ × ℝ / qℤ`.
 
@@ -233,6 +237,27 @@ theorem intFundamentalClass_toHomologicalOrientation_orientation_prod (hE' : fin
   have hk : (-1 : ℤ) ^ ((0 + 1) * (n + 1)) = -(-1) ^ n := by
     rw [zero_add, one_mul, pow_succ, mul_neg_one]
   rw [hk, neg_zsmul, zsmul_neg, neg_neg]
+
+/-- **The fundamental class of `S¹ × Y` for a three-manifold `Y`** is `[ℝ / pℤ] × [Y]`, for the
+product orientation of `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`.
+The cross product is written as `TopCat.singularHomologyCross`, the form in which the cup pairings
+on `(ℝ / pℤ) × Y` are computed. -/
+theorem intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three
+    (hE' : finrank ℝ E' = 3) (o' : Manifold.Orientation I' Y (Fin 3))
+    (h : finrank ℝ (ℝ × E') = 4) :
+    (((AddCircle.orientation p).prod o').toHomologicalOrientation h).intFundamentalClass h =
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map
+          (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+        (TopCat.of (AddCircle p) ⊗ TopCat.of Y)
+        (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) (TopCat.of Y)
+          (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+          (fundamentalClass p ⊗ₜ (o'.toHomologicalOrientation hE').intFundamentalClass hE')) := by
+  have hX := intFundamentalClass_toHomologicalOrientation_orientation_prod p (n := 2) hE' o' h
+  rw [even_two.neg_one_pow, one_zsmul] at hX
+  -- `hX` is stated in the degrees `0 + 1`, `2 + 1` and `0 + 1 + (2 + 1)` of the product lemma,
+  -- which are `1`, `3` and `4` by evaluation, and on the space `TopCat.of (AddCircle p × Y)`, which
+  -- is by definition `TopCat.of (AddCircle p) ⊗ TopCat.of Y`.
+  exact hX.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)
 
 /-- **The fundamental class of the parameter torus.** For positive periods `p` and `q`, the torus
 `ℝ / pℤ × ℝ / qℤ`, oriented by the product of the positive orientations of its circles, has

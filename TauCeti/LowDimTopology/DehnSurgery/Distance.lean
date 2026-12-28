@@ -162,6 +162,15 @@ theorem distance_eq_zero_iff [Module.Free ℤ M] (hM : finrank ℤ M = 2) {s s' 
 
 end Slope
 
+/-- **The intersection form in framing coordinates.** For the orientation of its framing basis, in
+which `μ · λ = 1`, the intersection number of two classes on a framed boundary torus is
+`a · b = a₁ b₂ - a₂ b₁` in `(μ, λ)`-coordinates. -/
+theorem FramedBoundaryTorus.intersectionForm_eq_coord (T : FramedBoundaryTorus) (a b : T.H) :
+    T.basis.orientation.intersectionForm a b =
+      (T.coord a).1 * (T.coord b).2 - (T.coord a).2 * (T.coord b).1 := by
+  rw [T.basis.orientation.intersectionForm_apply_of_orientation_eq rfl, T.coord_apply,
+    T.coord_apply]
+
 /-- The meridian and the longitude of a framed boundary torus are at distance one. -/
 @[simp]
 theorem FramedBoundaryTorus.distance_meridian_longitude (T : FramedBoundaryTorus) :

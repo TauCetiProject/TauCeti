@@ -132,6 +132,13 @@ theorem quotientLift_shortExact {A' A C B B' : Type*} [Group A'] [Group A] [Grou
   simp only [comp_def, QuotientGroup.lift_mk']
   exact hδ.codRestrict _ _ x
 
+/-- An exact pair of homomorphisms stays exact in additive notation. -/
+theorem toAdditive {M N P : Type*} [MulOneClass M] [MulOneClass N] [MulOneClass P]
+    {f : M →* N} {g : N →* P} (h : MulExact f g) :
+    Exact (MonoidHom.toAdditive f) (MonoidHom.toAdditive g) :=
+  -- The type tag leaves the underlying functions unchanged and interprets one as additive zero.
+  fun y ↦ h y.toMul
+
 section EquivProd
 
 variable {A G B : Type*} [MulOneClass A] [Group G] [Group B] {i : A →* G} {p : G →* B}

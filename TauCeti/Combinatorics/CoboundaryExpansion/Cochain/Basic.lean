@@ -29,7 +29,8 @@ With respect to a `LinearOrder` on a finite vertex type `V` and a `GroupNorm` `�
   (`α u v = β u * (β v)⁻¹`).
 
 Gauge transformations leave `gaugeDist` unchanged for every group norm, and leave `defect`
-unchanged when `ℓ` is conjugation invariant. For finite coefficient groups `G`, the gauge-distance
+unchanged when `ℓ` is conjugation invariant. If `X` has a filled triangle, gauge invariance of
+`defect` also implies conjugation invariance. For finite coefficient groups `G`, the gauge-distance
 infimum is attained, vanishes precisely on coboundaries, and under a conjugation-invariant norm can
 be computed over gauges pinned to `1` at any chosen vertex. Whenever `X` has at least one filled
 triangle and `G` is nontrivial, a single-edge cochain witnesses non-identity holonomy, a
@@ -535,6 +536,41 @@ theorem IsCoboundary.gaugeDist_eq_zero {α : Cochain X G} (hα : α.IsCoboundary
     (X.adj_of_mem_triangles ht (by simp) (by simp) hlt₂.ne)
     (X.adj_of_mem_triangles ht (by simp) (by simp) (hlt₁.trans hlt₂).ne')]
   exact hℓ.map_inv_mul_mul (α.holonomy p.1 p.2.1 p.2.2) (β p.1)
+
+/-- On a complex with a filled triangle, gauge invariance of defect characterizes
+conjugation invariance of the norm. -/
+theorem _root_.GroupNorm.isConjInvariant_iff_defect_smul (ℓ : GroupNorm G)
+    (hX : X.triangles.Nonempty) :
+    ℓ.toGroupSeminorm.IsConjInvariant ↔
+      ∀ (α : Cochain X G) (β : V → G), (β • α).defect ℓ = α.defect ℓ := by
+  refine ⟨fun h α β => α.defect_smul h β, fun h => ?_⟩
+  refine (GroupSeminorm.isConjInvariant_iff _).mpr fun g k => ?_
+  obtain ⟨t, ht⟩ := hX
+  obtain ⟨u, v, w, huv, hvw, rfl⟩ := X.exists_increasing_of_mem_triangles ht
+  -- Only the triangle (u, v, w) starts at u and contains the labelled edge (v, w).
+  let α := Cochain.singleEdge X v w g
+  let β := fun a => if a = u then k⁻¹ else 1
+  have hsmul {a b c : V} (hab : a < b) (hbc : b < c) (hp : {a, b, c} ∈ X.triangles) :
+      (β • α).holonomy a b c = (β a)⁻¹ * α.holonomy a b c * β a :=
+    Cochain.holonomy_smul β α (X.adj_of_mem_triangles hp (by simp) (by simp) hab.ne)
+      (X.adj_of_mem_triangles hp (by simp) (by simp) hbc.ne)
+      (X.adj_of_mem_triangles hp (by simp) (by simp) (hab.trans hbc).ne')
+  have he := sub_eq_zero.mpr (h α β)
+  rw [Cochain.defect_def, Cochain.defect_def, ← sum_sub_distrib,
+    sum_eq_single_of_mem (u, v, w) (by simp [huv, hvw, ht])] at he
+  · have hvw' := X.adj_of_mem_triangles ht (by simp) (by simp) hvw.ne
+    rw [hsmul huv hvw ht] at he
+    simpa [α, β, Cochain.holonomy_def, hvw', huv.ne, (huv.trans hvw).ne] using sub_eq_zero.mp he
+  · rintro ⟨a, b, c⟩ hp hne
+    obtain ⟨hab, hbc, hp⟩ := (mem_filter.mp hp).2
+    dsimp only at hab hbc hp ⊢
+    rw [hsmul hab hbc hp]
+    by_cases ha : a = u
+    · subst a
+      have hbc₁ : ¬ (b = v ∧ c = w) := by grind
+      have hbc₂ : ¬ (b = w ∧ c = v) := by grind
+      simp [α, Cochain.holonomy_def, huv.ne, (huv.trans hvw).ne, hbc₁, hbc₂]
+    · simp [β, ha]
 
 /-- Multiplying a gauge on the right by a constant group element conjugates every edge term, so it
 preserves `cost` under a conjugation-invariant group norm. -/

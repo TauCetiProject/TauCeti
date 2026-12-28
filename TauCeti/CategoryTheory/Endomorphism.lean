@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Prod
-public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
@@ -22,7 +23,12 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
 actions (`CategoryTheory.Functor.comp_mapAut`), and it is injective for a faithful functor
-(`CategoryTheory.Functor.mapAut_injective`). The monoid homomorphism `Functor.mapEnd X` is the
+(`CategoryTheory.Functor.mapAut_injective`). Its range consists of the automorphisms whose morphism
+is the image of an automorphism (`CategoryTheory.Functor.mem_range_mapAut_iff`), and
+`CategoryTheory.Functor.mem_comap_range_mapAut_iff` describes the automorphisms which are in this
+range after a second functor and conjugation by an isomorphism.
+
+The monoid homomorphism `Functor.mapEnd X` is the
 functor's action on `X ⟶ X` read through `End.homEquiv`
 (`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
 when the functor is so on `X ⟶ X`
@@ -102,6 +108,24 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
 /-- A faithful functor is injective on the automorphisms of an object. -/
 theorem mapAut_injective (F : C ⥤ D) [F.Faithful] (X : C) : Function.Injective (F.mapAut X) :=
   fun _ _ h ↦ Aut.ext (F.mapIso_injective congr(($h).asIso))
+
+/-- An automorphism `g` of `F X` is in the range of `F.mapAut X` exactly when its morphism is the
+image under `F` of an automorphism of `X`. -/
+theorem mem_range_mapAut_iff (F : C ⥤ D) {X : C} {g : Aut (F.obj X)} :
+    g ∈ (F.mapAut X).range ↔ ∃ f : Aut X, F.map f.asIso.hom = g.asIso.hom := by
+  simp only [MonoidHom.mem_range, Aut.ext_iff, Iso.ext_iff, mapAut_apply_asIso, mapIso_hom]
+
+/-- For functors `F` and `G` with the same target and an isomorphism `e : G Y ≅ F X`, an
+automorphism `g` of `Y` has its transport to `F X` in the range of `F.mapAut X` exactly when
+`e⁻¹ ≫ G g ≫ e` is the image under `F` of an automorphism of `X`. -/
+theorem mem_comap_range_mapAut_iff (F : C ⥤ D) {G : E ⥤ D} {X : C} {Y : E}
+    (e : G.obj Y ≅ F.obj X) {g : Aut Y} :
+    g ∈ (F.mapAut X).range.comap
+      ((e.conjAut : Aut (G.obj Y) →* Aut (F.obj X)).comp (G.mapAut Y)) ↔
+      ∃ f : Aut X, F.map f.asIso.hom = e.inv ≫ G.map g.asIso.hom ≫ e.hom := by
+  simp only [Subgroup.mem_comap, mem_range_mapAut_iff, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass, mapAut_apply_asIso, Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom,
+    mapIso_hom]
 
 /-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
 the bijection `End.homEquiv` on both sides. -/

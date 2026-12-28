@@ -48,6 +48,11 @@ has the true order `1/x²` as `x → ∞`.
   `TauCeti.Probability.div_one_add_sq_lt_millsRatio`, `TauCeti.Probability.mul_millsRatio_lt_one`
   — the strict bounds `(√(x² + 4) − x)/2 < R(x)` and `x/(1 + x²) < R(x)` for every real `x`, and
   `x R(x) < 1`.
+* `TauCeti.Probability.two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf` — the first
+  bound as the tail bound `2 φ(x)/(√(x² + 4) + x) < 1 − Φ(x)` for every real `x`.
+* `TauCeti.Probability.inv_one_add_le_millsRatio` — the bound `1/(1 + x) ≤ R(x)` for `x ≥ 0`.
+* `TauCeti.Probability.exp_div_sqrt_two_mul_pi_le_one_sub_cdf` — the tail bound
+  `exp (-r²/(2q))/√(2π) ≤ 1 − Φ(r)` for `0 < q < 1` and `r ≥ 2q/(1 − q)`.
 * `TauCeti.Probability.mul_millsRatio_lt_sq_add_two_div_sq_add_three` — the sharper upper bound
   `x R(x) < (x² + 2)/(x² + 3)` for every real `x`.
 * `TauCeti.Probability.strictAnti_millsRatio`, `TauCeti.Probability.strictConvexOn_millsRatio` —
@@ -144,6 +149,24 @@ theorem gaussianHazard_mul_one_sub_cdf (x : ℝ) :
 /-- At the mode, `λ(0) = 1/√(π/2)`. -/
 @[simp] theorem gaussianHazard_zero : gaussianHazard 0 = (√(π / 2))⁻¹ := by
   rw [← inv_millsRatio, millsRatio_zero]
+
+/-- The product of the standard normal CDF and the Mills ratio is at most `√(2π)/4`,
+with equality at zero. -/
+theorem cdf_mul_millsRatio_le_sqrt_two_mul_pi_div_four (x : ℝ) :
+    cdf (gaussianReal 0 1) x * millsRatio x ≤ √(2 * π) / 4 := by
+  have h := cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four x
+  rw [← millsRatio_mul_gaussianPDFReal, neg_div,
+    exp_neg_sq_div_two_eq_mul_gaussianPDFReal] at h
+  apply le_of_mul_le_mul_right _ (gaussianPDFReal_pos 0 1 x one_ne_zero)
+  linarith only [h]
+
+/-- The squared product of the standard normal CDF and the Mills ratio is at most `π/8`. -/
+theorem sq_cdf_mul_millsRatio_le_pi_div_eight (x : ℝ) :
+    (cdf (gaussianReal 0 1) x * millsRatio x) ^ 2 ≤ π / 8 := by
+  refine (pow_le_pow_left₀ (mul_nonneg (cdf_nonneg _ _) (millsRatio_pos x).le)
+    (cdf_mul_millsRatio_le_sqrt_two_mul_pi_div_four x) 2).trans_eq ?_
+  rw [div_pow, sq_sqrt (by positivity)]
+  ring
 
 /-- The Mills ratio solves `R′(x) = x R(x) − 1`. -/
 theorem hasDerivAt_millsRatio (x : ℝ) : HasDerivAt millsRatio (x * millsRatio x - 1) x := by
@@ -298,12 +321,59 @@ theorem sqrt_sq_add_four_sub_div_two_lt_millsRatio (x : ℝ) :
     · rw [abs_of_nonpos h0] at hsy
       linarith [neg_le_abs x]
 
+/-- **The Birnbaum–Komatu tail bound**, with the difference of square root and argument
+rationalized: `2 φ(x)/(√(x² + 4) + x) < 1 − Φ(x)` for every real `x`. -/
+theorem two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf (x : ℝ) :
+    2 / (√(x ^ 2 + 4) + x) * gaussianPDFReal 0 1 x < 1 - cdf (gaussianReal 0 1) x := by
+  have hpos : 0 < √(x ^ 2 + 4) + x := by
+    simpa only [add_comm] using Real.add_sqrt_sq_add_pos (p := 4) (by norm_num) x
+  have hs : √(x ^ 2 + 4) ^ 2 = x ^ 2 + 4 := Real.sq_sqrt (by positivity)
+  have h : 2 / (√(x ^ 2 + 4) + x) = (√(x ^ 2 + 4) - x) / 2 := by
+    rw [div_eq_div_iff hpos.ne' two_ne_zero]
+    linear_combination -hs
+  rw [h, ← millsRatio_mul_gaussianPDFReal]
+  exact mul_lt_mul_of_pos_right (sqrt_sq_add_four_sub_div_two_lt_millsRatio x)
+    (gaussianPDFReal_pos 0 1 x one_ne_zero)
+
 /-- The strict lower bound `x/(1 + x²) < R(x)` for every real `x`; Tau Ceti's
 `TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf` is its non-strict form. -/
 theorem div_one_add_sq_lt_millsRatio (x : ℝ) : x / (1 + x ^ 2) < millsRatio x := by
   refine lt_of_le_of_lt ?_ (sqrt_sq_add_four_sub_div_two_lt_millsRatio x)
   rw [div_le_div_iff₀ (by positivity) two_pos]
   nlinarith [mul_sq_add_three_lt_sqrt_mul x]
+
+/-- The lower bound `1 / (1 + x) ≤ R(x)` for `x ≥ 0`. -/
+theorem inv_one_add_le_millsRatio {x : ℝ} (hx : 0 ≤ x) : (1 + x)⁻¹ ≤ millsRatio x := by
+  refine le_trans ?_ (sqrt_sq_add_four_sub_div_two_lt_millsRatio x).le
+  have h : x + 2 * (1 + x)⁻¹ ≤ √(x ^ 2 + 4) := by
+    refine le_sqrt_of_sq_le ?_
+    have h1 : (1 + x)⁻¹ * (1 + x) = 1 := inv_mul_cancel₀ (by positivity)
+    have : (1 + x)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+    have : 0 ≤ (1 + x)⁻¹ := by positivity
+    nlinarith
+  linarith
+
+/-- **A lower bound for the standard normal tail without a polynomial factor.** For `0 < q < 1` and
+`r ≥ 2q / (1 - q)`, `exp (-r² / (2q)) / √(2π) ≤ 1 − Φ(r)`. -/
+theorem exp_div_sqrt_two_mul_pi_le_one_sub_cdf {q r : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
+    (hr : 2 * q / (1 - q) ≤ r) :
+    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
+  have hq : 0 < 1 - q := sub_pos.2 hq1
+  have hr0 : 0 < r := (by positivity : 0 < 2 * q / (1 - q)).trans_le hr
+  -- `R(r) ≥ exp (-r)` absorbs the change of the exponent from `r² / (2q)` to `r² / 2`.
+  have hR : exp (-r) ≤ millsRatio r := by
+    refine le_trans ?_ (inv_one_add_le_millsRatio hr0.le)
+    rw [exp_neg]
+    exact inv_anti₀ (by positivity) (by linarith [add_one_le_exp r])
+  have hexp : exp (-r ^ 2 / (2 * q)) ≤ exp (-r) * exp (-(r ^ 2 / 2)) := by
+    rw [← exp_add, exp_le_exp, div_le_iff₀ (by positivity)]
+    rw [div_le_iff₀ hq] at hr
+    nlinarith
+  rw [← millsRatio_mul_gaussianPDFReal, gaussianPDFReal_zero_one]
+  calc exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ exp (-r) * exp (-(r ^ 2 / 2)) / √(2 * π) := by gcongr
+    _ = exp (-r) * (exp (-(r ^ 2 / 2)) / √(2 * π)) := by ring
+    _ ≤ millsRatio r * (exp (-(r ^ 2 / 2)) / √(2 * π)) := by gcongr
+    _ = _ := by ring
 
 /-- The Mills ratio of the standard normal law is strictly decreasing on `ℝ`. -/
 theorem strictAnti_millsRatio : StrictAnti millsRatio :=

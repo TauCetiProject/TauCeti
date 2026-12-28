@@ -48,8 +48,9 @@ Conversely, given the uniqueness property above, a sequence of Floer cylinders c
 broken trajectory eventually lies in this family, after translations tending to zero: this is
 proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, with the precise notion of
 convergence. The family depends continuously on `R`
-(`TauCeti.Geometry.Symplectic.Floer.Gluing.Family`). Whether different large `R` give cylinders that
-differ by more than a translation is not addressed here.
+(`TauCeti.Geometry.Symplectic.Floer.Gluing.Family`), and for connecting trajectories different large
+`R` give cylinders that differ by more than a translation
+(`TauCeti.Geometry.Symplectic.Floer.Gluing.Translation`).
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Gluing` for the right inverse of
 `D_{w_R}` whose range is the kernel of the neck constraints. That right inverse is bounded
@@ -226,8 +227,7 @@ theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : 
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 h₂
   filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)] with R hR₁ hR₂ ξ hξ z
   have hval : ‖continuousValue q ξ z‖ < δ / 2 := by
-    calc ‖continuousValue q ξ z‖ ≤ ‖continuousValue q ξ‖ := (continuousValue q ξ).norm_coe_le_norm z
-      _ ≤ c * ‖ξ‖ := (continuousValue q).le_opNorm ξ
+    calc ‖continuousValue q ξ z‖ ≤ c * ‖ξ‖ := norm_continuousValue_apply_le_of_norm_le le_rfl z
       _ ≤ c * (δ / 2 / (c + 1)) := by gcongr
       _ < (c + 1) * (δ / 2 / (c + 1)) := by gcongr; linarith
       _ = δ / 2 := by field_simp

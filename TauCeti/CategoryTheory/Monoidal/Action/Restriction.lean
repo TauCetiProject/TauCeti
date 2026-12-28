@@ -41,6 +41,7 @@ variable (D : Type*) [Category* D] [MonoidalLeftAction C D]
 attribute [local instance] endofunctorMonoidalCategory in
 /-- The left action of `C` on `D`, restricted to `B` along a monoidal functor `G : B ⥤ C`. This is
 not an instance, because `G` cannot be found from `B` and `D`. -/
+-- The abbreviation lets the action of b reduce to the action of G.obj b.
 abbrev restrictMonoidalLeftAction : MonoidalLeftAction B D :=
   actionOfMonoidalFunctorToEndofunctorMop (G ⋙ curriedActionMop C D)
 
