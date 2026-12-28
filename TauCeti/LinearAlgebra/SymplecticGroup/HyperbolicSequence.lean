@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Unimodular
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.SymplecticGroup
@@ -42,8 +43,6 @@ computed in the proof of homological stability for symplectic groups.
 
 ## Main results
 
-* `SymplecticGroup.toBilin'_J_mulVec_mulVec`: a symplectic matrix preserves the standard
-  symplectic form.
 * `TauCeti.exists_mem_symplecticGroup_mulVec_single_eq_iff`: a family is the image of the
   standard hyperbolic sequence under a symplectic matrix exactly when it is a hyperbolic sequence.
 * `TauCeti.exists_mem_symplecticGroup_mulVec_eq`: **`Sp_{2g}(R)` acts transitively on hyperbolic
@@ -63,17 +62,6 @@ open Matrix
 
 variable {R : Type*} [CommRing R] {l : Type*} [Fintype l] [DecidableEq l]
 
-namespace SymplecticGroup
-
-/-- **A symplectic matrix preserves the standard symplectic form**: if `A` is symplectic, then
-`(A *ᵥ v) ⬝ᵥ J *ᵥ (A *ᵥ w) = v ⬝ᵥ J *ᵥ w`. -/
-theorem toBilin'_J_mulVec_mulVec {A : Matrix (l ⊕ l) (l ⊕ l) R} (hA : A ∈ symplecticGroup l R)
-    (v w : l ⊕ l → R) : toBilin' (J l R) (A *ᵥ v) (A *ᵥ w) = toBilin' (J l R) v w := by
-  have h := congrArg (fun N => toBilin' N v w) (mem_iff'.1 hA)
-  simpa only [← toBilin'_comp, LinearMap.BilinForm.comp_apply, mulVecLin_apply] using h
-
-end SymplecticGroup
-
 namespace TauCeti
 
 variable {κ : Type*} [DecidableEq κ]
@@ -90,7 +78,9 @@ theorem exists_mem_symplecticGroup_mulVec_single_eq_iff [IsDomain R] [IsPrincipa
   have := Fintype.ofFinite κ
   constructor
   · rintro ⟨A, hA, hx⟩ a b
-    rw [← hx, ← hx, SymplecticGroup.toBilin'_J_mulVec_mulVec hA, toBilin'_single]
+    rw [← hx, ← hx, mulVec_single_one, mulVec_single_one]
+    refine (mem_symplecticGroup_iff_forall_toBilin'_J.1
+      (SymplecticGroup.transpose_mem hA) _ _).trans ?_
     rcases a with a | a <;> rcases b with b | b <;> simp [J, Matrix.one_apply]
   intro hx
   have hJ : LinearMap.BilinForm.toMatrix (Pi.basisFun R (l ⊕ l)) (toBilin' (J l R)) = J l R := by
@@ -104,13 +94,13 @@ theorem exists_mem_symplecticGroup_mulVec_single_eq_iff [IsDomain R] [IsPrincipa
     simp only [Fintype.card_sum, Fintype.card_fin] at h
     omega
   obtain ⟨σ, hσ⟩ : ∃ σ : κ ⊕ Fin m ≃ l, ∀ a, σ.symm (e a) = .inl a := by
-    have hc : Fintype.card {y // y ∉ Set.range e} = m := by
-      rw [Fintype.card_subtype_compl, Set.card_range_of_injective e.injective]
+    obtain ⟨n, τ, hτ⟩ := e.exists_equiv_sum_fin
+    have hn : n = m := by
+      have h := Fintype.card_congr τ
+      simp only [Fintype.card_sum, Fintype.card_fin] at h
       omega
-    refine ⟨(Equiv.sumCongr (Equiv.ofInjective e e.injective)
-      (Fintype.equivFinOfCardEq hc).symm).trans (Equiv.sumCompl (· ∈ Set.range e)),
-      fun a => ?_⟩
-    simp
+    subst hn
+    exact ⟨τ, fun a => τ.symm_apply_eq.2 (hτ a).symm⟩
   set b' := b.reindex (Equiv.sumCongr σ σ)
   have hb' : LinearMap.BilinForm.toMatrix b' (toBilin' (J l R)) = J l R := by
     rw [LinearMap.BilinForm.toMatrix_reindex, hb, reindex_sumCongr_J]
@@ -139,8 +129,7 @@ theorem exists_mem_symplecticGroup_mulVec_eq [Finite κ] [IsDomain R] [IsPrincip
   obtain ⟨A, hA, hAx⟩ := (exists_mem_symplecticGroup_mulVec_single_eq_iff x e).2 hx
   obtain ⟨C, hC, hCy⟩ := (exists_mem_symplecticGroup_mulVec_single_eq_iff y e).2 hy
   -- `C * A⁻¹` carries `x` to `y`.
-  refine ⟨C * A⁻¹, mul_mem hC (by simpa [SymplecticGroup.coe_inv'] using
-    (⟨A, hA⟩⁻¹ : symplecticGroup l R).property), fun a => ?_⟩
+  refine ⟨C * A⁻¹, mul_mem hC (SymplecticGroup.nonsing_inv_mem_iff.2 hA), fun a => ?_⟩
   rw [← hAx, ← hCy, mulVec_mulVec, mul_assoc,
     nonsing_inv_mul A (SymplecticGroup.symplectic_det hA), mul_one]
 
