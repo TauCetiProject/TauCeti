@@ -19,7 +19,8 @@ shifted morphisms `ShiftedHom 𝟙 M i = (𝟙 ⟶ M⟦i⟧)` in the derived cat
 the identification `CategoryTheory.Functor.mapDerivedUnitIso` of `𝟙` with `F 𝟙`. For the inverse
 image of sheaves of `Λ`-modules along a morphism of sites, this is the pullback on hypercohomology.
 It is the pullback `CategoryTheory.Functor.mapShiftedHomSingle` along `F` with the unit comparison
-`𝟙 ⟶ F 𝟙` of `F`, and its laws are those of that pullback.
+`𝟙 ⟶ F 𝟙` of `F` (`CategoryTheory.Functor.mapShiftedHomUnit_eq_mapShiftedHomSingle`), and its laws
+are those of that pullback.
 
 This map is not the functoriality of the cohomology objects of `M`, which are given by
 `DerivedCategory.homologyFunctor`.
@@ -58,10 +59,18 @@ def mapShiftedHomUnit (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
     ShiftedHom ((singleFunctor D 0).obj (𝟙_ D)) (Fᴰ.obj M) i :=
   F.mapShiftedHomSingle (LaxMonoidal.ε F) M i x
 
+/-- The map `Hⁱ(M) → Hⁱ(F M)` is the pullback along `F` with the unit comparison `𝟙 ⟶ F 𝟙` of `F`,
+so the laws of `CategoryTheory.Functor.mapShiftedHomSingle` apply to it. -/
+lemma mapShiftedHomUnit_eq_mapShiftedHomSingle
+    (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
+    F.mapShiftedHomUnit x = F.mapShiftedHomSingle (LaxMonoidal.ε F) M i x :=
+  (rfl)
+
 /-- The formula for the map `Hⁱ(M) → Hⁱ(F M)`. -/
 lemma mapShiftedHomUnit_eq (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
     F.mapShiftedHomUnit x = F.mapDerivedUnitIso.hom ≫ x.map Fᴰ := by
-  rw [mapShiftedHomUnit, mapShiftedHomSingle_apply, mapDerivedUnitIso_hom, Category.assoc]
+  rw [mapShiftedHomUnit_eq_mapShiftedHomSingle, mapShiftedHomSingle_apply, mapDerivedUnitIso_hom,
+    Category.assoc]
 
 /-- The map `Hⁱ(M) → Hⁱ(F M)` is additive. -/
 @[simp]
