@@ -126,7 +126,7 @@ theorem polynomialL2_self_nonneg (p : MvPolynomial ι ℝ) : 0 ≤ K.polynomialL
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
 /-- On a spanning simplex the intrinsic L² pairing detects the formal polynomial. -/
-theorem polynomialL2_self_eq_zero_iff (hK : affineSpan ℝ (range K.points) = ⊤)
+@[simp] theorem polynomialL2_self_eq_zero_iff (hK : affineSpan ℝ (range K.points) = ⊤)
     {p : MvPolynomial ι ℝ} : K.polynomialL2 p p = 0 ↔ p = 0 := by
   rw [polynomialL2_apply]
   simp_rw [← sq]

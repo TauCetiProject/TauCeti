@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
-public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.PolynomialL2
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Interpolation
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.Analysis.BoundedVariation.Simplex
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.MvPolynomial.RaviartThomas.Affine
 import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.MeasureTheory.Function.Lp.LinearMap
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -57,51 +57,6 @@ variable {ι : Type*} [Fintype ι] {d k : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ ι
 local notation "P" => MvPolynomial ι ℝ
-
-/-- The subspace of Raviart–Thomas fields whose normal trace vanishes on every facet. -/
-def raviartThomasBubble (k : ℕ) : Submodule ℝ (ι → P) where
-  carrier := {v | v ∈ raviartThomas ι ℝ k ∧ ∀ i,
-    EqOn (normalComp v (K.facetNormal i)) 0 (K.faceOpposite i).closedInterior}
-  zero_mem' := ⟨zero_mem _, fun _ _ _ ↦ normalComp_zero _ _⟩
-  add_mem' := by
-    rintro v w ⟨hv, hvn⟩ ⟨hw, hwn⟩
-    exact ⟨add_mem hv hw, fun i x hx ↦ by simp [hvn i hx, hwn i hx]⟩
-  smul_mem' := by
-    rintro c v ⟨hv, hvn⟩
-    exact ⟨Submodule.smul_mem _ c hv, fun i x hx ↦ by simp [hvn i hx]⟩
-
-/-- Membership is the shape condition together with zero normal trace. -/
-@[simp] theorem mem_raviartThomasBubble {v : ι → P} :
-    v ∈ K.raviartThomasBubble k ↔ v ∈ raviartThomas ι ℝ k ∧ ∀ i,
-      EqOn (normalComp v (K.facetNormal i)) 0 (K.faceOpposite i).closedInterior := Iff.rfl
-
-/-- Forgetting the trace condition gives a local Raviart–Thomas field. -/
-theorem raviartThomasBubble_le (k : ℕ) : K.raviartThomasBubble k ≤ raviartThomas ι ℝ k :=
-  fun _ hv ↦ (K.mem_raviartThomasBubble.mp hv).1
-
-instance (k : ℕ) : Module.Finite ℝ (K.raviartThomasBubble k) :=
-  Submodule.finiteDimensional_of_le (K.raviartThomasBubble_le k)
-
-/-- Against a field of zero normal trace, testing the divergence is the negative of
-testing the field against the gradient. -/
-theorem polynomialL2_polyDivergence_of_normalComp_eq_zero (hE : finrank ℝ E = d)
-    {v : ι → P} (hv : ∀ i, EqOn (normalComp v (K.facetNormal i)) 0
-      (K.faceOpposite i).closedInterior) (q : P) :
-    K.polynomialL2 (polyDivergence v) q =
-      -(∫ x in K.closedInterior, ∑ l, polynomialEvalₗ ι (v l) x *
-        polynomialEvalₗ ι (pderiv l q) x) := by
-  have hμ : (μHE[d] : Measure E) = volume := by
-    rw [← hE, InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-  have hc : ContDiff ℝ 1 (fun x ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x) :=
-    contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ
-  have hg := K.setIntegral_trace_fderiv_mul_eq_sum_sub hE (fun _ _ ↦ hc.contDiffAt)
-    (fun _ _ ↦ q.contDiff_polynomialEvalₗ.contDiffAt)
-  simp only [trace_fderiv_toLp_polynomialEvalₗ, ← normalComp_eq_inner,
-    fderiv_polynomialEvalₗ_apply] at hg
-  rw [polynomialL2_apply, hμ, hg,
-    Finset.sum_eq_zero (fun i _ ↦ setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by
-      simp [hv i hx]), zero_sub]
-  simp_rw [mul_comm (polynomialEvalₗ ι (pderiv _ q) _)]
 
 private theorem eq_C_of_forall_polynomialL2_polyDivergence_eq_zero
     (hE : finrank ℝ E = d) {q : P} (hq : q.totalDegree ≤ k)
@@ -177,16 +132,9 @@ private theorem exists_bubble_section_bound (hE : finrank ℝ E = d) (k : ℕ) :
   obtain ⟨L, hL⟩ := D.rangeRestrict.exists_rightInverse_of_surjective D.range_rangeRestrict
   let μ := (μHE[d] : Measure E).restrict K.closedInterior
   have hm (q : P) := K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ q 2
-  let J : P →ₗ[ℝ] Lp ℝ 2 μ :=
-    { toFun := fun q ↦ (hm q).toLp _
-      map_add' := fun p q ↦ by
-        rw [← MemLp.toLp_add]
-        exact MemLp.toLp_congr _ _ (.of_eq (map_add _ _ _))
-      map_smul' := fun c q ↦ by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        exact MemLp.toLp_congr _ _ (.of_eq (map_smul _ _ _)) }
+  let J := (polynomialEvalₗ ι).toLp hm
   have hJ (q : P) : ‖J q‖ ^ 2 = K.polynomialL2 q q := by
-    simp only [J, LinearMap.coe_mk, AddHom.coe_mk, MemLp.norm_toLp_sq, Real.norm_eq_abs,
+    simp only [J, LinearMap.toLp_apply, MemLp.norm_toLp_sq, Real.norm_eq_abs,
       sq_abs, polynomialL2_apply]
     simp only [sq]
   let F := (WithLp.linearEquiv 2 ℝ (ι → Lp ℝ 2 μ)).symm.toLinearMap.comp
@@ -264,32 +212,6 @@ private theorem exists_bubble_pushforward {v : Fin d → P}
       ← trace_fderiv_toLp_polynomialEvalₗ, hW, K.cellMap_eq_cellJacobian_add]
     exact K.cellJacobian.trace_fderiv_comp_comp_symm_sub V (K.points 0) x
 
-omit [NeZero d] in
-private theorem sum_polynomialL2_le_of_pushforward {v w : Fin d → P}
-    (he : ∀ x, WithLp.toLp 2 (fun l ↦ polynomialEvalₗ (Fin d) (w l) (K.cellMap x)) =
-      K.cellJacobian (WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d) (v l) x)) :
-    (∑ l, K.polynomialL2 (w l) (w l)) ≤
-      |K.cellJacobian.toContinuousLinearMap.det| * (d * K.cellDiam) ^ 2 *
-        ∑ l, (refSimplex d).polynomialL2 (v l) (v l) := by
-  rw [sum_polynomialL2_eq_setIntegral_norm_sq, sum_polynomialL2_eq_setIntegral_norm_sq,
-    EuclideanSpace.euclideanHausdorffMeasure_eq_volume, K.setIntegral_closedInterior_eq,
-    closedInterior_refSimplex, smul_eq_mul, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-  rw [← integral_const_mul]
-  let V (x : E) : E := WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d) (v l) x
-  have hV : Continuous V := (PiLp.continuous_toLp 2 _).comp (continuous_pi fun l ↦
-    ((v l).contDiff_polynomialEvalₗ (n := 0)).continuous)
-  have hc := (refSimplex d).isCompact_closedInterior
-  rw [closedInterior_refSimplex] at hc
-  simp_rw [he]
-  refine integral_mono
-    (((K.cellJacobian.continuous.comp hV).norm.pow 2).continuousOn.integrableOn_compact
-      (μ := volume) hc)
-    (((hV.norm.pow 2).continuousOn.integrableOn_compact (μ := volume) hc).const_mul _) fun x ↦ ?_
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) ((K.cellJacobian.toContinuousLinearMap.le_opNorm
-    (V x)).trans (mul_le_mul_of_nonneg_right K.norm_cellJacobian_le (norm_nonneg _))) 2
-
 /-- **Diameter-scaled divergence lifting.** Every mean-zero polynomial of degree at most
 `k` has a Raviart–Thomas lift with vanishing normal trace and squared L² norm bounded by
 `A h_K²` times the squared L² norm of the polynomial. No shape bound is needed. -/
@@ -331,22 +253,6 @@ variable {d k : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ (Fin d)
 local notation "P" => MvPolynomial (Fin d) ℝ
-
-/-- Independently chosen cell bubbles form a conforming flux. -/
-theorem mem_rtFamilies_of_mem_raviartThomasBubble (M : SimplicialMesh d)
-    {v : Fin M.numCells → Fin d → P} (hv : ∀ i, v i ∈ (M.cell i).raviartThomasBubble k) :
-    v ∈ M.rtFamilies k := by
-  have hn (i) := ((M.cell i).mem_raviartThomasBubble.mp (hv i)).2
-  refine M.mem_rtFamilies.mpr ⟨fun i ↦ (M.cell i).raviartThomasBubble_le k (hv i), ?_⟩
-  intro i a j hj x hx
-  rw [M.neighbor_def, Option.map_eq_some_iff] at hj
-  obtain ⟨⟨j, b⟩, hb, rfl⟩ := hj
-  have hx' : x ∈ ((M.cell j).faceOpposite b).closedInterior := by
-    rwa [M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hb]
-  have hz := hn j b hx'
-  rw [M.facetNormal_eq_neg_of_neighborFacet_eq_some hb, normalComp_neg_dir, Pi.zero_apply,
-    neg_eq_zero] at hz
-  rw [hn i a hx, hz, Pi.zero_apply]
 
 /-- Lift any broken polynomial with zero average on each cell into the discrete
 divergence graph. The bound retains the local diameter inside the sum. -/
@@ -410,14 +316,12 @@ theorem exists_sum_inv_cellDiam_sq_mul_sub_average_sq_le (k : ℕ) :
     simp only [r, map_smul, LinearMap.smul_apply, smul_eq_mul, t]
     field_simp [(M.cell i).cellDiam_pos.ne']
   have hle : S ≤ A * R ^ 2 := by
-    by_cases hpos : 0 < S
-    · have h := pow_le_pow_left₀ hpos.le (hs.le.trans (hR _ _ hu)) 2
-      rw [mul_pow] at h
-      apply le_of_mul_le_mul_right _ hpos
-      calc S * S = S ^ 2 := (sq S).symm
-        _ ≤ R ^ 2 * (A * S) := h.trans (mul_le_mul_of_nonneg_left hn (sq_nonneg R))
-        _ = _ := by ring
-    exact (le_of_not_gt hpos).trans (by positivity)
+    have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦
+      mul_nonneg (inv_nonneg.mpr (sq_nonneg _)) ((M.cell i).polynomialL2_self_nonneg _)
+    have h := pow_le_pow_left₀ hS (hs.le.trans (hR _ _ hu)) 2
+    rw [mul_pow] at h
+    simpa only [div_one, mul_comm (R ^ 2)] using
+      le_div_of_mul_sq_le zero_lt_one (sq_nonneg R) hA hS (by rwa [one_mul]) h
   simpa only [S, t, Affine.Simplex.polynomialL2_apply,
     EuclideanSpace.euclideanHausdorffMeasure_eq_volume, p, c, map_sub (polynomialEvalₗ (Fin d)),
     Pi.sub_apply, polynomialEvalₗ_C, sq] using hle
