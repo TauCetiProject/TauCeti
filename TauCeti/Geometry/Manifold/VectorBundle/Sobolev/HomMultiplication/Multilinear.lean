@@ -8,11 +8,11 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Analysis.Normed.Module.Multilinear.SeparatelyContinuous
-import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Algebra
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Infinity
 
 /-!
 # Continuous multilinear maps on Sobolev sections
@@ -44,8 +44,9 @@ For coefficients in `W^{k,p}` and sections in `W^{k,∞}` the product lies in `W
 
 That the products lie in the target space is the analytic input. For `p < ∞` it is
 `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_finrank_lt_mul`; for sections in
-`W^{k,∞}` it is proved here, from the Euclidean fact that multiplication by finitely many elements
-of `W^{k,∞}` preserves `W^{k,p}` (`TauCeti.Wkp.exists_value_ae_eq_mul_prod_top`).
+`W^{k,∞}` it is `TauCeti.SobolevSection.exists_represents_multilinear_apply_top`, which comes from
+the Euclidean fact that multiplication by finitely many elements of `W^{k,∞}` preserves `W^{k,p}`
+(`TauCeti.Wkp.exists_value_ae_eq_mul_prod_top`).
 
 Continuity needs no further estimate, as for bilinear products
 (`TauCeti.SectionChartData.bilinOfAeEq`). In every chart the chart data of the product are the chart
@@ -71,12 +72,10 @@ continuous in a linear parameter is bounded jointly in the parameter and the var
 
 ## Main results
 
-* `TauCeti.SobolevSection.exists_represents_multilinear_apply_top`: `W^{k,p}` multilinear
-  coefficients send `W^{k,∞}` sections to `W^{k,p}` sections.
-* For each definition `f`, a theorem `represents_f` stating that representatives of the coefficient
-  and the factors give a representative of the product, which determines it
-  (`TauCeti.SobolevSection.eq_of_ae_eq_coord`). For the first four definitions there is also
-  `chartValueL_f_ae`, the formula for the chart data.
+For each definition `f`, a theorem `represents_f` states that representatives of the coefficient
+and the factors give a representative of the product, which determines it
+(`TauCeti.SobolevSection.eq_of_ae_eq_coord`). For the first four definitions there is also
+`chartValueL_f_ae`, the formula for the chart data.
 
 The corresponding maps on Bessel-potential spaces `H^{s,p}`, for `1 < p < ∞` and `s p > n`, are
 `TauCeti.SquareChartPartition.besselPotentialMultilinearApplyOfFinrankLtL` and
@@ -401,48 +400,6 @@ end General
 section Top
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-
-/-- **Multilinear coefficients on `W^{k,∞}` sections.** For every order `k` and every `1 ≤ p ≤ ∞`,
-if `φ` represents a `W^{k,p}` section of the bundle
-`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and each `s l` represents a `W^{k,∞}`
-section of `V₁`, then `x ↦ φ x (fun l ↦ s l x)` represents a `W^{k,p}` section of `V₂`. -/
-theorem exists_represents_multilinear_apply_top
-    {α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p k} {ξ : ι → SobolevSection A μ ∞ k}
-    {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ι → ∀ x, V₁ x}
-    (hφ : α.Represents φ) (hs : ∀ l, (ξ l).Represents (s l)) :
-    ∃ w : SobolevSection (A.ofBaseSet h) μ p k, w.Represents fun x ↦ φ x fun l ↦ s l x := by
-  classical
-  refine exists_represents_iff_forall_exists_value_ae_eq.2 fun j m ↦ ?_
-  have hsub := image_ofBaseSet_subset A h j
-  have hsub' := hsub.trans (image_subset_image_continuousMultilinearMap A h ι j)
-  -- The coordinates of the readings of `φ` and the `s l`, restricted to the chart image of `V₂`.
-  let a (o : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂))) :
-      Wkp μ ((A.ofBaseSet h).image j) p k :=
-    Wkp.restrictL (SetLike.coe_subset_coe.1 hsub') k
-      ((α : (A.continuousMultilinearMap ℝ ι h).sectionChartData.SobolevData μ p k) j o)
-  let b (l : ι) (o : Fin (finrank ℝ F₁)) : Wkp μ ((A.ofBaseSet h).image j) ∞ k :=
-    Wkp.restrictL (SetLike.coe_subset_coe.1 hsub) k
-      ((ξ l : A.sectionChartData.SobolevData μ ∞ k) j o)
-  have ha (o : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂))) :
-      (Wkp.value k (a o) : E → ℝ) =ᵐ[μ.restrict ((A.ofBaseSet h).image j)] fun y ↦
-        (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
-          ((A.continuousMultilinearMap ℝ ι h).coord j φ y) o :=
-    (Wkp.value_restrictL_ae _ k _).trans (ae_restrict_of_ae_restrict_of_subset hsub'
-      (SectionChartData.value_ae_eq_repr_coord (hφ j) o))
-  have hb (l : ι) (o : Fin (finrank ℝ F₁)) : (Wkp.value k (b l o) : E → ℝ)
-      =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
-        fun y ↦ (finBasis ℝ F₁).repr (A.coord j (s l) y) o :=
-    (Wkp.value_restrictL_ae _ k _).trans (ae_restrict_of_ae_restrict_of_subset hsub
-      (SectionChartData.value_ae_eq_repr_coord (hs l j) o))
-  -- Each product of a coordinate of `φ` with one coordinate of each `s l` lies in `W^{k,p}`.
-  obtain ⟨K, -, hK⟩ :=
-    exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le A h μ (ι := ι) p k
-  choose w hw using fun al : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
-    (ι → Fin (finrank ℝ F₁)) ↦ Wkp.exists_value_ae_eq_mul_prod_top Finset.univ k (a al.1)
-      fun l ↦ b l (al.2 l)
-  refine (hK hsub w (fun al ↦ (hw al).trans ?_) m).imp fun _ ↦ And.left
-  filter_upwards [ha al.1, ae_all_iff.2 fun l ↦ hb l (al.2 l)] with y h₁ h₂
-  simp only [h₁, h₂]
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
