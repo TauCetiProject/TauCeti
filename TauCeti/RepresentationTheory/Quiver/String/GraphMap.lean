@@ -36,7 +36,7 @@ local notation "B'" => basis hm hle hw'
 local notation "B''" => basis hm hle hw''
 
 /-- A graph map carries each matched basis vector to its partner. -/
-theorem graphMap_apply_of_mem (C : Position.AdmissibleComponent w w')
+theorem graphMapBasis_apply_of_mem (C : Position.AdmissibleComponent w w')
     (x : Position w) (y : Position w')
     (h : Quot.mk Position.MatchingStep (x, y) = C.val) :
     graphMapBasis hm hle hw hw' C (B x) = B' y := by
@@ -49,7 +49,7 @@ theorem graphMap_apply_of_mem (C : Position.AdmissibleComponent w w')
   simp only [he]
 
 /-- A graph map kills each basis vector outside its source interval. -/
-theorem graphMap_apply_of_notMem (C : Position.AdmissibleComponent w w')
+theorem graphMapBasis_apply_eq_zero_of_notMem (C : Position.AdmissibleComponent w w')
     (x : Position w) (h : ¬ ∃ y : Position w', Quot.mk Position.MatchingStep (x, y) = C.val) :
     graphMapBasis hm hle hw hw' C (B x) = 0 := by
   classical
@@ -58,7 +58,7 @@ theorem graphMap_apply_of_notMem (C : Position.AdmissibleComponent w w')
   rw [repr_graphMapBasis, ite_eq_right (fun g => h ⟨y, g⟩), map_zero, zero_apply]
 
 /-- The entry of a composite is the indicator of matching through a common middle cut. -/
-theorem repr_graphMap_comp (C : Position.AdmissibleComponent w w')
+theorem repr_graphMapBasis_comp (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') (x : Position w) (z : Position w'')
     [Decidable (Position.Through C D (x, z))] :
     (B'').repr (((graphMapBasis hm hle hw' hw'' D).comp
@@ -74,13 +74,13 @@ theorem repr_graphMap_comp (C : Position.AdmissibleComponent w w')
       rintro ⟨t, ht, g⟩
       obtain rfl := Position.right_unique hw'.reduced (C := C.val) hy ht
       exact g
-    rw [graphMap_apply_of_mem hm hle hw hw' C x y hy, repr_graphMapBasis]
+    rw [graphMapBasis_apply_of_mem hm hle hw hw' C x y hy, repr_graphMapBasis]
     simp only [he]
   · have hn : ¬ Position.Through C D (x, z) := by
       rw [Position.through_iff]
       rintro ⟨y, hy, -⟩
       exact hx ⟨y, hy⟩
-    rw [graphMap_apply_of_notMem hm hle hw hw' C x hx, map_zero, map_zero,
+    rw [graphMapBasis_apply_eq_zero_of_notMem hm hle hw hw' C x hx, map_zero, map_zero,
       zero_apply, ite_eq_right hn]
 
 /-- Structure constants in the graph map bases, evaluated at any representative
@@ -94,10 +94,10 @@ theorem graphMapBasis_repr_comp (C : Position.AdmissibleComponent w w')
       ((graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C)) E =
       if Position.Through C D (x, z) then 1 else 0 := by
   rw [graphMapBasis_repr_apply, homEquiv_apply hm hle hw hw'' _ E x z h,
-    Module.Basis.coord_apply, repr_graphMap_comp]
+    Module.Basis.coord_apply, repr_graphMapBasis_comp]
 
 /-- A composite supported on a single overlap is its graph map. -/
-theorem graphMap_comp_of_support (C : Position.AdmissibleComponent w w')
+theorem graphMapBasis_comp_eq_of_forall_iff_through (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') (E : Position.AdmissibleComponent w w'')
     (h : ∀ (x : Position w) (z : Position w''), Quot.mk Position.MatchingStep (x, z) = E.val ↔
       Position.Through C D (x, z)) :
@@ -108,11 +108,11 @@ theorem graphMap_comp_of_support (C : Position.AdmissibleComponent w w')
   intro x
   apply (B'').ext_elem_iff.mpr
   intro z
-  rw [repr_graphMap_comp, repr_graphMapBasis]
+  rw [repr_graphMapBasis_comp, repr_graphMapBasis]
   simp only [h x z]
 
 /-- Disjoint middle intervals give the zero map. -/
-theorem graphMap_comp_of_disjoint (C : Position.AdmissibleComponent w w')
+theorem graphMapBasis_comp_eq_zero_of_not_exists_through (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'')
     (h : ¬ ∃ p, Position.Through C D p) :
     (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) = 0 := by
@@ -122,15 +122,15 @@ theorem graphMap_comp_of_disjoint (C : Position.AdmissibleComponent w w')
   apply (B'').ext_elem_iff.mpr
   intro z
   have hn : ¬ Position.Through C D (x, z) := fun hp => h ⟨_, hp⟩
-  rw [repr_graphMap_comp, ite_eq_right hn,
+  rw [repr_graphMapBasis_comp, ite_eq_right hn,
     LinearMap.zero_apply, map_zero, zero_apply]
 
 /-- The diagonal overlap acts as the identity. -/
-theorem graphMap_id_of_support (C : Position.AdmissibleComponent w w)
+theorem graphMapBasis_eq_id_of_forall_iff (C : Position.AdmissibleComponent w w)
     (h : ∀ x y : Position w, Quot.mk Position.MatchingStep (x, y) = C.val ↔ x = y) :
     graphMapBasis hm hle hw hw C = LinearMap.id := by
   apply ext_on_positions hm hle hw
   intro x
-  exact graphMap_apply_of_mem hm hle hw hw C x x ((h x x).mpr rfl)
+  exact graphMapBasis_apply_of_mem hm hle hw hw C x x ((h x x).mpr rfl)
 
 end TauCeti.PathAlgebra.StringModule

@@ -157,7 +157,7 @@ theorem Path.IsReduced.of_cons {a b c : Γ.V} {p : Γ.Path a b} {e : Quiver.Hom 
   | cons p f => exact hp.1
 
 /-- The local dart test is equivalent to excluding every backtracking quiver factor. -/
-theorem Path.isReduced_iff_quiver {a b : Γ.V} (p : Γ.Path a b) :
+theorem Path.isReduced_iff_quiverPath_isReduced {a b : Γ.V} (p : Γ.Path a b) :
     Path.IsReduced Γ p ↔ Quiver.Path.IsReduced p := by
   induction p with
   | nil => simp
@@ -175,7 +175,7 @@ theorem Path.isReduced_iff_quiver {a b : Γ.V} (p : Γ.Path a b) :
 /-- A prefix of a reduced concatenation is reduced. -/
 theorem Path.IsReduced.of_comp_left {a b c : Γ.V} {p : Γ.Path a b} {q : Γ.Path b c}
     (hp : Path.IsReduced Γ (p.comp q)) : Path.IsReduced Γ p := by
-  rw [Path.isReduced_iff_quiver] at hp ⊢
+  rw [Path.isReduced_iff_quiverPath_isReduced] at hp ⊢
   exact hp.infix (Quiver.Path.isInfix_comp_right p q)
 
 /-- Mapping a path maps its dart list pointwise. -/
@@ -221,12 +221,13 @@ theorem Hom.isReduced_mapPath_iff {Δ : SerreGraph} (f : Γ.Hom Δ)
 /-- Reversing a path preserves the absence of immediate backtracking. -/
 @[simp] theorem Path.isReduced_reverse {a b : Γ.V} (p : Γ.Path a b) :
     Path.IsReduced Γ p.reverse ↔ Path.IsReduced Γ p := by
-  rw [Path.isReduced_iff_quiver, Path.isReduced_iff_quiver, Quiver.Path.isReduced_reverse_iff]
+  rw [Path.isReduced_iff_quiverPath_isReduced, Path.isReduced_iff_quiverPath_isReduced,
+    Quiver.Path.isReduced_reverse_iff]
 
 /-- A suffix of a reduced concatenation is reduced. -/
 theorem Path.IsReduced.of_comp_right {a b c : Γ.V} {p : Γ.Path a b} {q : Γ.Path b c}
     (hp : Path.IsReduced Γ (p.comp q)) : Path.IsReduced Γ q := by
-  rw [Path.isReduced_iff_quiver] at hp ⊢
+  rw [Path.isReduced_iff_quiverPath_isReduced] at hp ⊢
   exact hp.infix (Quiver.Path.isInfix_comp_left p q)
 
 /-- A path is reduced exactly when no dart of its dart list is followed by its reverse. -/

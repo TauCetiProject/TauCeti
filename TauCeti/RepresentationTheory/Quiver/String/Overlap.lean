@@ -54,7 +54,7 @@ theorem MatchingStep.swap_pair (h : MatchingStep p q) : MatchingStep p.swap q.sw
   exact ⟨i, j, e, h₂, h₁⟩
 
 /-- Exchanging the words preserves undirected overlap edges. -/
-theorem swap_link (h : Relation.SymmGen MatchingStep p q) :
+theorem symmGen_matchingStep_swap (h : Relation.SymmGen MatchingStep p q) :
     Relation.SymmGen MatchingStep p.swap q.swap :=
   Or.imp MatchingStep.swap_pair MatchingStep.swap_pair h
 

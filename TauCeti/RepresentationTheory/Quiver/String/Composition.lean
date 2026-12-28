@@ -81,7 +81,7 @@ theorem exists_composite (hw : w.IsReduced) (hw'' : w''.IsReduced)
   obtain ⟨y, hy, hz⟩ := (through_iff C D).mp h
   rw [through_iff]
   rintro ⟨t, ht, hu⟩
-  exact join_quot_eq hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
+  exact quot_mk_eq_of_middle hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
 
 /-- On a reduced word, the diagonal forms an admissible component. -/
 theorem exists_diagonal (hw : w.IsReduced) :
@@ -91,7 +91,7 @@ theorem exists_diagonal (hw : w.IsReduced) :
   have diag (x y : Position w) : Quot.mk MatchingStep (x, y) = T ↔ x = y := by
     refine ⟨fun he => ?_, fun h => by subst y; exact diagonal_eq x x₀⟩
     have hxy := he.trans (diagonal_eq x₀ x)
-    exact (congrArg Prod.snd (unique_over hw hxy rfl)).symm
+    exact (congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw hxy rfl)).symm
   have ha : IsAdmissible T := by
     apply isAdmissible_iff.mpr
     rintro ⟨x, y⟩ h
@@ -109,18 +109,18 @@ variable (hw : IsString I w) (hw' : IsString I w') (hw'' : IsString I w'')
 
 /-- Whenever the two middle intervals meet, the product is the graph map of
 the component through any common position. -/
-theorem exists_graphMap_comp_eq_of_through (C : Position.AdmissibleComponent w w')
+theorem exists_graphMapBasis_comp_eq_of_through (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') {p : Position w × Position w''}
     (h : Position.Through C D p) :
     ∃ E : Position.AdmissibleComponent w w'', Quot.mk Position.MatchingStep p = E.val ∧
       (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) =
         graphMapBasis hm hle hw hw'' E := by
   obtain ⟨E, he⟩ := Position.exists_composite C D hw.reduced hw''.reduced h
-  exact ⟨E, (he p).mpr h, graphMap_comp_of_support hm hle hw hw' hw'' C D E
+  exact ⟨E, (he p).mpr h, graphMapBasis_comp_eq_of_forall_iff_through hm hle hw hw' hw'' C D E
     (fun x z => he (x, z))⟩
 
 /-- Graph maps are closed under composition up to zero. -/
-theorem graphMap_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w w')
+theorem graphMapBasis_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w w')
     (D : Position.AdmissibleComponent w' w'') :
     (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) = 0 ∨
       ∃ E : Position.AdmissibleComponent w w'',
@@ -128,17 +128,17 @@ theorem graphMap_comp_eq_zero_or_exists (C : Position.AdmissibleComponent w w')
           graphMapBasis hm hle hw hw'' E := by
   by_cases h : ∃ p, Position.Through C D p
   · obtain ⟨p, hp⟩ := h
-    obtain ⟨E, -, he⟩ := exists_graphMap_comp_eq_of_through hm hle hw hw' hw'' C D hp
+    obtain ⟨E, -, he⟩ := exists_graphMapBasis_comp_eq_of_through hm hle hw hw' hw'' C D hp
     exact Or.inr ⟨E, he⟩
-  · exact Or.inl (graphMap_comp_of_disjoint hm hle hw hw' hw'' C D h)
+  · exact Or.inl (graphMapBasis_comp_eq_zero_of_not_exists_through hm hle hw hw' hw'' C D h)
 
 /-- The diagonal basis element is the identity endomorphism. -/
-theorem exists_graphMap_id :
+theorem exists_graphMapBasis_eq_id :
     ∃ E : Position.AdmissibleComponent w w, (∀ x y,
       Quot.mk Position.MatchingStep (x, y) = E.val ↔ x = y) ∧
       graphMapBasis hm hle hw hw E = LinearMap.id := by
   obtain ⟨E, he⟩ := Position.exists_diagonal hw.reduced
-  exact ⟨E, he, graphMap_id_of_support hm hle hw E he⟩
+  exact ⟨E, he, graphMapBasis_eq_id_of_forall_iff hm hle hw E he⟩
 
 end StringModule
 

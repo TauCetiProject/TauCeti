@@ -14,7 +14,7 @@ import TauCeti.Logic.Relation
 For arbitrary words each projection of a connected component is an interval.
 A projection is injective if the opposite word is reduced. When both outer
 words are reduced, all matches through two components sharing a middle word
-lie in one outer component (`join_quot_eq`). Thus a nonzero composite of
+lie in one outer component (`quot_mk_eq_of_middle`). Thus a nonzero composite of
 graph maps is a single graph map.
 -/
 
@@ -73,7 +73,7 @@ private theorem neighbour_eq (hw' : w'.IsReduced) (h : SymmGen MatchingStep p q)
   obtain ⟨s, t⟩ := r
   have hu : u = s := ext_length he
   subst s
-  exact Prod.ext rfl (linked_unique hw' h e)
+  exact Prod.ext rfl (symmGen_matchingStep_right_unique hw' h e)
 
 private theorem forward_biUnique (hw' : w'.IsReduced) :
     Relator.BiUnique (Forward (w := w) (w' := w')) := by
@@ -96,7 +96,7 @@ private theorem ascend (hw' : w'.IsReduced)
     exact .refl
 
 /-- The first projection is injective on each component when the second word is reduced. -/
-theorem unique_over (hw' : w'.IsReduced)
+theorem eq_of_quot_eq_of_fst_eq (hw' : w'.IsReduced)
     (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (he : p.1 = q.1) : p = q := by
   have hl := congrArg (fun x : Position w => x.left.length) he
   exact eq_of_forward (ascend hw' h hl.le) hl.ge
@@ -107,7 +107,7 @@ theorem right_unique (hw' : w'.IsReduced)
     {C : Quot (MatchingStep (w := w) (w' := w'))}
     {x : Position w} {y z : Position w'} (h : Quot.mk MatchingStep (x, y) = C)
     (e : Quot.mk MatchingStep (x, z) = C) : y = z :=
-  congrArg Prod.snd (unique_over hw' (h.trans e.symm) rfl)
+  congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw' (h.trans e.symm) rfl)
 
 /-- Each target position occurs at most once per component when the opposite word
 is reduced. -/
@@ -115,7 +115,7 @@ theorem left_unique (hw : w.IsReduced)
     {C : Quot (MatchingStep (w := w) (w' := w'))}
     {x y : Position w} {z : Position w'} (h : Quot.mk MatchingStep (x, z) = C)
     (e : Quot.mk MatchingStep (y, z) = C) : x = y :=
-  congrArg Prod.snd (unique_over hw (swap_quot_eq (h.trans e.symm)) rfl)
+  congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw (swap_quot_eq (h.trans e.symm)) rfl)
 
 /-- The first projection of a component contains every intermediate cut. -/
 theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x : Position w)
@@ -166,12 +166,12 @@ private theorem synchronize (h : ReflTransGen Forward p q)
       exact Nat.add_right_cancel (e.2.symm.trans
         ((congrArg (fun x : Position w => x.left.length) finish).trans et.2))
     refine (ih gu hr).trans ?_
-    have h₁ : SymmGen MatchingStep (r.2, r.1) (q.2, q.1) := swap_link e.1
+    have h₁ : SymmGen MatchingStep (r.2, r.1) (q.2, q.1) := symmGen_matchingStep_swap e.1
     rw [hr, finish] at h₁
-    exact Quot.eqvGen_sound (symmGen_le_eqvGen _ _ _ (linked_join h₁ et.1))
+    exact Quot.eqvGen_sound (symmGen_le_eqvGen _ _ _ (symmGen_matchingStep_comp h₁ et.1))
 
 /-- Two matches through the same middle word determine a single outer component. -/
-theorem join_quot_eq (hw : w.IsReduced) (hw'' : w''.IsReduced)
+theorem quot_mk_eq_of_middle (hw : w.IsReduced) (hw'' : w''.IsReduced)
     {x x' : Position w} {y y' : Position w'} {z z' : Position w''}
     (h : Quot.mk MatchingStep (x, y) = Quot.mk MatchingStep (x', y'))
     (e : Quot.mk MatchingStep (y, z) = Quot.mk MatchingStep (y', z')) :

@@ -30,7 +30,7 @@ variable {Q : Type u} [Quiver.{v} Q] {a b c d : Symmetrify Q}
 variable {w : Path a b} {w' : Path c d}
 
 /-- Two links with the same middle edge induce a link on the outer words. -/
-theorem linked_join {x x' : Position w} {y y' : Position w'} {a₁ b₁ : Symmetrify Q}
+theorem symmGen_matchingStep_comp {x x' : Position w} {y y' : Position w'} {a₁ b₁ : Symmetrify Q}
     {w₁ : Path a₁ b₁} {z z' : Position w₁}
     (h : SymmGen MatchingStep (x, y) (x', y'))
     (g : SymmGen MatchingStep (y, z) (y', z')) :
@@ -47,10 +47,11 @@ theorem linked_join {x x' : Position w} {y y' : Position w'} {a₁ b₁ : Symmet
   · exact Or.inr (matchingStep_iff.mpr ⟨_, _, _, hx, hz⟩)
 
 /-- A fixed first edge lifts at most once from a given cut of a reduced word. -/
-theorem linked_unique (hw' : w'.IsReduced) {x x' : Position w} {y y' z : Position w'}
+theorem symmGen_matchingStep_right_unique (hw' : w'.IsReduced)
+    {x x' : Position w} {y y' z : Position w'}
     (h : SymmGen MatchingStep (x, y) (x', y'))
     (g : SymmGen MatchingStep (x, y) (x', z)) : y' = z := by
-  rcases linked_join (swap_link h) g with he | he <;>
+  rcases symmGen_matchingStep_comp (symmGen_matchingStep_swap h) g with he | he <;>
     obtain ⟨_, _, _, hy, hz⟩ := matchingStep_iff.mp he
   · exact hw'.hasUniqueSteps.eq hy hz
   · exact hw'.step_eq_of_target_eq hy hz
