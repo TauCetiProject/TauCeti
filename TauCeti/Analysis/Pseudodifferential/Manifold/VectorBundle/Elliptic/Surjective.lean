@@ -24,9 +24,10 @@ is `w = 0` (`TauCeti.IsSectionElliptic.surjective_iff_forall_integral_inner_eq_z
 involves neither a formal adjoint of `D` nor a metric on `V`. In applications the orthogonality
 condition is used directly, by testing it on well-chosen sections `u`.
 
-It is the Fredholm alternative
-`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint` for an auxiliary metric on `V`: the
-condition on `w` says that the formal adjoint of `D` kills `w`.
+It follows from the solvability criterion
+`TauCeti.IsSectionElliptic.exists_eq_iff_forall_integral_inner_eq_zero` for an auxiliary metric on
+`V`: `D u = f` is solvable exactly when `f` is orthogonal to the kernel of the formal adjoint of
+`D`, and the sections in that kernel are orthogonal to the image of `D`.
 
 ## Main results
 
@@ -81,23 +82,13 @@ private theorem IsSectionElliptic.surjective_iff_of_innerProductSpace
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
     (V := W)
   have hadj := D.isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ hD
-  have hKV (σ : Cₛ^∞⟮I₀; F, V⟯) : IsCompact σ.tsupport :=
-    (ContMDiffSection.isClosed_tsupport σ).isCompact
-  have hKW (σ : Cₛ^∞⟮I₀; G, W⟯) : IsCompact σ.tsupport :=
-    (ContMDiffSection.isClosed_tsupport σ).isCompact
-  -- `w` is orthogonal to the range of `D` exactly when the formal adjoint kills it.
-  have hker (w : Cₛ^∞⟮I₀; G, W⟯) :
-      (∀ u, ∫ x, ⟪D u x, w x⟫ ∂μ = 0) ↔ w ∈ LinearMap.ker (D.formalAdjoint μ) := by
-    rw [LinearMap.mem_ker]
-    refine ⟨fun h ↦ ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ) (hKV _) ?_,
-      fun h u ↦ ?_⟩
-    · rw [← hadj.integral_inner_eq (.inr (hKW w)), h]
-    · rw [hadj.integral_inner_eq (.inr (hKW w)), h]
-      simp
-  simp only [hker, ← Submodule.eq_bot_iff, ← LinearMap.range_eq_top]
-  have hc := hDe.isCompl_range_ker_of_isFormalAdjoint hμ hD hadj
-  exact ⟨fun h ↦ by simpa [h] using hc.inf_eq_bot, fun h ↦ by
-    simpa [h] using hc.sup_eq_top⟩
+  have hsolv := IsSectionElliptic.exists_eq_iff_forall_integral_inner_eq_zero hμ hD hDe hadj
+  refine ⟨fun hs w hw ↦ ?_, fun h f ↦ (hsolv f).2 fun v hv ↦ ?_⟩
+  · obtain ⟨u, rfl⟩ := hs w
+    exact ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+      (ContMDiffSection.isClosed_tsupport _).isCompact (hw u)
+  · -- `v` is orthogonal to the range of `D`, so it vanishes.
+    simp [h v fun u ↦ (hsolv (D u)).1 ⟨u, rfl⟩ v hv]
 
 /-- **Surjectivity of a real elliptic operator.** On a compact manifold with a finite measure `μ`
 having a smooth positive density, a real elliptic differential operator `D : Γ(V) → Γ(W)` is

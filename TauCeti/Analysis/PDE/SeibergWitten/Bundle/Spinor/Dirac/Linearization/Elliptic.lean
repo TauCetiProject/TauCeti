@@ -34,7 +34,8 @@ abelian deformation operator `T θ = (2 div θ♯, d⁺θ)` and the Dirac operat
 
 (`TauCeti.SpinCStructure.gaugeFixedPotentialSection`), which has order zero. The diagonal part is
 elliptic since `T` and `D_A⁺` are, and terms of order zero do not change the principal symbol. For
-the same reason the linearizations at two spinors differ by an operator of order zero.
+the same reason, and since the Dirac operators of two connections differ in order zero, the
+linearizations at two configurations `(A, ψ)` differ by an operator of order zero.
 
 The sections of `Λ⁺_s` are compared with two-vectors on `B` by
 `TauCeti.SpinCStructure.selfDualTwoVector`; through it, the operator on sections is the pointwise
@@ -52,7 +53,7 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_mem_differentialOperators_one`: `ℒ` has
   order one.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero`:
-  changing `ψ` changes `ℒ` in order zero.
+  changing `A` and `ψ` changes `ℒ` in order zero.
 * `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationSection`: `ℒ` is elliptic.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
@@ -275,13 +276,24 @@ theorem gaugeFixedLinearizationSection_mem_differentialOperators_one (hA' : IsCo
     (differentialOperators_mono zero_le_one
       (s.gaugeFixedPotentialSection_mem_differentialOperators_zero hs ψ))
 
-/-- **Changing the spinor changes the linearization by a term of order zero.** -/
+/-- **Changing the connection and the spinor changes the linearization by a term of order zero.** -/
 theorem gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero
-    (hA' : IsConnectionForm A') (ψ ψ' : Γ(W⁺)) :
-    s.gaugeFixedLinearizationSection hs hA' ψ' - s.gaugeFixedLinearizationSection hs hA' ψ ∈
+    (hA' : IsConnectionForm A') {A'' : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA'' : IsConnectionForm A'') (ψ ψ' : Γ(W⁺)) :
+    s.gaugeFixedLinearizationSection hs hA'' ψ' - s.gaugeFixedLinearizationSection hs hA' ψ ∈
       differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
-  rw [gaugeFixedLinearizationSection_def, gaugeFixedLinearizationSection_def,
-    add_sub_add_left_eq_sub]
+  have hblock (D D' : Γ(W⁺) →ₗ[ℝ]
+      Cₛ^∞⟮IB; S⁻, SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s⟯) :
+      ContMDiffSection.blockLinearMap (s.abelianDeformationSection o hQ b hs) 0 0 D' -
+        ContMDiffSection.blockLinearMap (s.abelianDeformationSection o hQ b hs) 0 0 D =
+      ContMDiffSection.blockLinearMap 0 0 0 (D' - D) := by
+    simp [sub_eq_iff_eq_add', ← ContMDiffSection.blockLinearMap_add]
+  rw [gaugeFixedLinearizationSection_def, gaugeFixedLinearizationSection_def, add_sub_add_comm,
+    hblock]
+  refine add_mem (blockLinearMap_mem_differentialOperators_iff.2 ⟨zero_mem _, zero_mem _,
+    zero_mem _, s.halfSpinorDiracSection_sub_mem_differentialOperators_zero hs _ rfl _ hA' _ _
+      hA''⟩) ?_
   exact sub_mem (s.gaugeFixedPotentialSection_mem_differentialOperators_zero hs ψ')
     (s.gaugeFixedPotentialSection_mem_differentialOperators_zero hs ψ)
 

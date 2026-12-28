@@ -36,8 +36,8 @@ operator on a closed manifold is the orthogonal complement of the smooth section
 For a nowhere-vanishing smooth spinor `u`, the hypothesis holds at `ψ = √r u` for all large `r`,
 since `|√r u|²` grows like `r` and `|∇_A (√r u)|` like `√r`. By elliptic regularity `ℒ` is then
 bijective from `H^(t + 1)` to `H^t` for every real `t`. Finally, the index of
-`ℒ : H^(t + 1) → H^t` does not depend on the spinor, so it is zero at every spinor as soon as `W⁺`
-has a nowhere-vanishing smooth section.
+`ℒ : H^(t + 1) → H^t` does not depend on the connection and the spinor, so it is zero at every
+connection and every spinor as soon as `W⁺` has a nowhere-vanishing smooth section.
 
 ## Main results
 
@@ -48,7 +48,7 @@ has a nowhere-vanishing smooth section.
 * `TauCeti.SpinCStructure.exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul`:
   it is bijective from `H^(t + 1)` to `H^t`.
 * `TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection_eq`: the index does not
-  depend on the spinor.
+  depend on the connection and the spinor.
 * `TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection_eq_zero`: the index is zero
   when `W⁺` has a nowhere-vanishing smooth section.
 
@@ -290,18 +290,22 @@ theorem exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
   exact ⟨R, fun r hr _ _ hk ↦ ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' _
     ).bijective_sobolevDifferentialOperatorCLM_iff P P' hk).2 (hR r hr)⟩
 
-/-- **The index of the gauge-fixed linearization does not depend on the spinor**: the operators
-`H^(t + 1) → H^t` at `(A, ψ)` and `(A, ψ')` have the same index. -/
+/-- **The index of the gauge-fixed linearization does not depend on the configuration**: the
+operators `H^(t + 1) → H^t` at `(A, ψ)` and `(A', ψ')`, for two connections on the determinant
+circle bundle and two smooth positive spinors, have the same index. -/
 theorem index_sobolev_gaugeFixedLinearizationSection_eq
-    (hA' : IsConnectionForm A') (ψ ψ' : Γ(W⁺)) {t k : ℝ} (hk : t + (1 : ℕ) = k) :
+    (hA' : IsConnectionForm A') {A'' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA'' : IsConnectionForm A'') (ψ ψ' : Γ(W⁺)) {t k : ℝ} (hk : t + (1 : ℕ) = k) :
     (P.sobolevDifferentialOperatorCLM P'
-      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ') hk.le).index =
+      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA'' ψ') hk.le).index =
     (P.sobolevDifferentialOperatorCLM P'
       (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index :=
-  -- Changing the spinor changes the operator in order zero.
+  -- Changing the connection and the spinor changes the operator in order zero.
   (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).index_sobolevDifferentialOperatorCLM_eq_of_sub_mem P P' _
-    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA' ψ ψ') one_pos hk
+    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA' hA'' ψ ψ')
+      one_pos hk
 
 /-- **The gauge-fixed linearization has index zero** when `W⁺` has a nowhere-vanishing smooth
 section `u`: the index of `H^(t + 1) → H^t` is then zero at every connection `A` and every smooth
@@ -316,7 +320,7 @@ theorem index_sobolev_gaugeFixedLinearizationSection_eq_zero
     s.exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul hs P P' h₂ hA' u
       hu₀
   have hb := hR R le_rfl hk
-  rw [s.index_sobolev_gaugeFixedLinearizationSection_eq hs P P' hA' (√R • u) ψ hk]
+  rw [s.index_sobolev_gaugeFixedLinearizationSection_eq hs P P' hA' hA' (√R • u) ψ hk]
   exact ContinuousLinearMap.index_eq_zero_of_bijective _ hb
 
 end Sobolev

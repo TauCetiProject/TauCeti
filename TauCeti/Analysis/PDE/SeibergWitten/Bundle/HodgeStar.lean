@@ -302,6 +302,16 @@ theorem selfDualTwoFormBundleInclusion_injective (s : SpinCStructure F E 4) (x :
       (selfDual o hQ b).subtypeL (fun _ _ ↦ rfl) x]
   exact AssociatedBundle.map_injective _ Subtype.val_injective x
 
+/-- The inclusion of `Λ⁺_s` into the bundle of two-vectors preserves inner products. -/
+theorem inner_selfDualTwoFormBundleInclusion (s : SpinCStructure F E 4) {x : X}
+    (a a' : s.selfDualTwoFormBundle o hQ b x) :
+    ⟪s.selfDualTwoFormBundleInclusion o hQ b a, s.selfDualTwoFormBundleInclusion o hQ b a'⟫_ℝ =
+      ⟪a, a'⟫_ℝ := by
+  obtain ⟨p, a, rfl⟩ := AssociatedBundle.exists_mk a
+  obtain ⟨a', rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (F := selfDual o hQ b) p).2 a'
+  rw [selfDualTwoFormBundleInclusion_mk, selfDualTwoFormBundleInclusion_mk,
+    AssociatedBundle.inner_mk, AssociatedBundle.inner_mk, Submodule.coe_inner]
+
 variable (o hQ b) in
 /-- **The Hodge star on the bundle of two-vectors** `Λ²_s x → Λ²_s x` of a `Spinᶜ` structure of
 rank four: the model Hodge star of `o` descended to the associated bundle, so that
