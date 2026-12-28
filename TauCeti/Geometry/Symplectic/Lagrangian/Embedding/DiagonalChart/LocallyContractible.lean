@@ -180,7 +180,7 @@ private theorem contractibleSpace_setOf_mem_diffeomorphStabilizer
   have hΘ (p : unitInterval × W) : ContinuousAt (fun q : unitInterval × W ↦
       φ.diagonalChart q.2.val.val.val.toContMDiffMap) p :=
     (hA _ ((hW p.2).1 p.2.property).1).1.tendsto.comp <|
-      (tendsto_fixingSubgroup_compl_toContMDiffMap p.2.val.val).comp <|
+      (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) (s := Kᶜ) p.2.val.val).comp <|
         (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd)).tendsto p
   -- Hence so is the contraction.
   have hc : Continuous fun p : unitInterval × W ↦ (φ.diagonalChartSymm ((vectorBundleFiberSMul
@@ -268,7 +268,7 @@ theorem exists_subset_mem_nhds_contractibleSpace_diffeomorphStabilizer
   rw [(isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap _ _).isInducing.nhds_eq_comap] at hN
   obtain ⟨N', hN', hN'N⟩ := mem_comap.1 hN
   have hA := φ.eventually_mem_contractionDomain hφ₀ hφσ hK (N := N') hN'
-  have hstage := (tendsto_fixingSubgroup_compl_toContMDiffMap_one (I := I) (n := ∞) (K := K)).comp
+  have hstage := (tendsto_fixingSubgroup_toContMDiffMap_one (I := I) (n := ∞) (s := Kᶜ)).comp
     ((continuous_subtypeVal (p := (· ∈ (SmoothForm.diffeomorphStabilizer σ).subgroupOf _))).tendsto
       1)
   -- The maps near the zero section at which the inverse chart is continuous, reads graphs of

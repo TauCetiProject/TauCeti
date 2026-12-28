@@ -99,7 +99,7 @@ theorem mem_standardParabolic_mul_bruhatCell_iff (J : Set T.simple) (w : T.WeylG
       intro g hg
       rw [mul_assoc] at hg
       obtain ⟨a, ha, b, hb, rfl⟩ :=
-        T.subset_bruhatCell_mul_of_mem_simple s.property (v * w) hg
+        T.subset_bruhatCell_mul _ (v * w) hg
       obtain ⟨c, hc, d, hd, rfl⟩ := ih hb
       exact ⟨a * c, (T.standardParabolic J).mul_mem
         (T.bruhatCell_subset_standardParabolic hs ha) hc, d, hd, by simp [mul_assoc]⟩

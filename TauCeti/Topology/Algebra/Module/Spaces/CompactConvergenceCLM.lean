@@ -51,6 +51,18 @@ theorem precompCompactConvergenceCLM_apply_apply
   -- The generated rule returns composition through the native uniform-convergence type copy.
   rfl
 
+/-- Compact-convergence precomposition commutes with every scalar action on the codomain that
+commutes with the scalars of the maps, not only with those of `𝕜₃`: for instance with complex
+scalars on complex-valued real-linear functionals. -/
+theorem precompCompactConvergenceCLM_smul {R : Type*} [Monoid R] [DistribMulAction R G]
+    [SMulCommClass 𝕜₃ R G] [ContinuousConstSMul R G] (L : E →SL[σ] F) (c : R)
+    (f : F →SL_c[τ] G) :
+    L.precompCompactConvergenceCLM G (c • f) = c • L.precompCompactConvergenceCLM G f := by
+  ext x
+  rw [precompCompactConvergenceCLM_apply_apply]
+  -- Both sides evaluate `c • f` at `L x`, through the same native type copy as above.
+  rfl
+
 /-- Native compact-convergence postcomposition evaluates by ordinary function composition. -/
 theorem postcompCompactConvergenceCLM_apply_apply
     [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜₂ F]

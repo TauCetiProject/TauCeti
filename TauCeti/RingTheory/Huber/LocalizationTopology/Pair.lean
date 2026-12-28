@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
 Bundle the completed coordinate ring `A⟨T/s⟩` and its ring of integral elements `A_U⁺`
 into a Huber pair, together with the structure morphism from `(A, A⁺)`. The plus ring is
 the closure of the image of the integral closure of `A⁺[T/s]` in `A[1/s]`, as constructed
-in `TauCeti.RingTheory.Huber.LocalizationTopology.Plus`.
+in `TauCeti.RingTheory.Huber.LocalizationTopology.Plus`. When `A⁺` is integral over the ring of
+definition, it is the integral closure of the completed ring of definition
+(`rationalLocalizationPair_plus_eq_integralClosure`).
 
 This construction applies to arbitrary Huber rings, including non-Tate rings. It lets
 statements about coordinate rings retain the plus-ring data used by the adic spectrum.
@@ -111,6 +113,21 @@ theorem completionLocalization_ringOfDefinition_le_rationalLocalizationPair :
     (completionLocalization P T s S hden).ringOfDefinition ≤
       (rationalLocalizationPair P U hP T s S hden).plus :=
   completionLocalization_ringOfDefinition_le_completedPlusSubring P U.plus hP T s S hden
+
+/-- **The plus ring as an integral closure.** If `A⁺` is integral over the ring of definition `A₀`,
+then the plus ring of the rational localisation pair is the integral closure in `A⟨T/s⟩` of the
+completed ring of definition. -/
+theorem rationalLocalizationPair_plus_eq_integralClosure
+    (hU : ∀ a ∈ U.plus, IsIntegral P.ringOfDefinition a) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    letI := isHuberRing_completion_locTopology P T s S hden
+    (rationalLocalizationPair P U hP T s S hden).plus =
+      (integralClosure (completionLocalization P T s S hden).ringOfDefinition
+        (Completion S)).toSubring := by
+  exact (rationalLocalizationPair_plus P U hP T s S hden).trans
+    (completedPlusSubring_eq_integralClosure P U.plus hP hU T s S hden)
 
 /-- The structure map to a completed rational localisation as a morphism of Huber pairs. -/
 noncomputable def toCompletionLocHom :

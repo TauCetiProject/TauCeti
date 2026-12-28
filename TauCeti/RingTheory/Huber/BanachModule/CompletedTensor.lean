@@ -78,8 +78,8 @@ products with a finite projective factor can be computed with the algebraic tens
 * `TauCeti.Huber.BanachModule.CompletedTensor.continuous_tmul`: `(v, w) ↦ v ⊗ w` is continuous,
   and `dense_span_range_tmul`: the elementary tensors span a dense submodule.
 * `TauCeti.Huber.BanachModule.CompletedTensor.lift_tmul` and `ext`: the universal property.
-* `TauCeti.Huber.BanachModule.CompletedTensor.map_tmul`, `map_toCompletion`, `map_id`, `map_comp`:
-  functoriality.
+* `TauCeti.Huber.BanachModule.CompletedTensor.map_tmul`, `map_toCompletion`, `map_id`, `map_comp`,
+  `map_id_map_comm`: functoriality, and the interchange of `f ⊗̂ id` and `id ⊗̂ g`.
 * `TauCeti.Huber.BanachModule.CompletedTensor.prodLeft`: completed tensoring in the first
   variable preserves binary products, with component formulas `prodLeft_apply` and
   `prodLeft_symm_apply`.
@@ -472,6 +472,12 @@ theorem map_id :
 theorem map_comp (f₂ : V' →L[A] V'') (g₂ : W' →L[A] W'') (f₁ : V →L[A] V') (g₁ : W →L[A] W') :
     map (f₂.comp f₁) (g₂.comp g₁) = (map f₂ g₂).comp (map f₁ g₁) :=
   ext fun v w ↦ by simp
+
+/-- **Interchange.** The maps `f ⊗̂ id` and `id ⊗̂ g` commute. -/
+theorem map_id_map_comm (f : V →L[A] V') (g : W →L[A] W') (z : CompletedTensor A V W) :
+    map f (.id A W') (map (.id A V) g z) = map (.id A V') g (map f (.id A W) z) := by
+  simp only [← ContinuousLinearMap.comp_apply, ← map_comp, ContinuousLinearMap.id_comp,
+    ContinuousLinearMap.comp_id]
 
 end Map
 
