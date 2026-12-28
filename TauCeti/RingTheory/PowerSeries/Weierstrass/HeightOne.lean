@@ -47,6 +47,8 @@ No finiteness of the residue field of `O` is needed.
 
 ## Main results
 
+* `Polynomial.IsDistinguishedAt.coe_dvd_coe_iff`: a distinguished polynomial over an adically
+  complete ring divides a polynomial as a power series if and only if it does so as a polynomial.
 * `Polynomial.IsDistinguishedAt.isPrime_span_coe_iff` and
   `Polynomial.IsDistinguishedAt.prime_coe_iff`: a distinguished polynomial over an adically
   complete ring is prime as a power series if and only if it is prime as a polynomial.
@@ -77,6 +79,14 @@ open scoped Polynomial PowerSeries
 namespace Polynomial.IsDistinguishedAt
 
 variable {A : Type*} [CommRing A] {g : A[X]} {I : Ideal A}
+
+/-- A polynomial distinguished at `I`, over an `I`-adically complete ring, divides a polynomial as
+a power series if and only if it divides it as a polynomial. -/
+theorem coe_dvd_coe_iff (H : g.IsDistinguishedAt I) [IsAdicComplete I A] {f : A[X]} :
+    (g : PowerSeries A) ∣ f ↔ g ∣ f := by
+  rw [← Ideal.Quotient.eq_zero_iff_dvd, ← Ideal.Quotient.eq_zero_iff_dvd,
+    ← map_eq_zero_iff H.algEquivQuotient H.algEquivQuotient.injective]
+  simp
 
 /-- A polynomial distinguished at `I`, over an `I`-adically complete ring, generates a prime ideal
 of power series if and only if it generates a prime ideal of polynomials. -/
