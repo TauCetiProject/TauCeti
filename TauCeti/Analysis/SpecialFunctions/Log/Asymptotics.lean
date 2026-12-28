@@ -98,10 +98,8 @@ theorem isLittleO_sqrt_mul_log_sq :
 /-- As `x → ∞`, `log x / x` is of lower order than `log x ^ 2 / x`. -/
 theorem isLittleO_log_div_log_sq_div :
     (fun x : ℝ ↦ Real.log x / x) =o[atTop] fun x ↦ Real.log x ^ 2 / x := by
-  have hone : (fun _ : ℝ ↦ (1 : ℝ)) =o[atTop] Real.log :=
-    isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp Real.tendsto_log_atTop))
-  refine (hone.mul_isBigO (isBigO_refl (fun x : ℝ ↦ Real.log x / x) atTop)).congr
-    (fun x ↦ one_mul _) fun x ↦ ?_
+  refine ((Real.isLittleO_const_log_atTop (c := 1)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ Real.log x / x) atTop)).congr (fun x ↦ one_mul _) fun x ↦ ?_
   ring
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
