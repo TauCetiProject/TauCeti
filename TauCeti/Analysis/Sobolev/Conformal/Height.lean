@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.Rellich
 public import TauCeti.Analysis.Sobolev.Conformal.WeakJet
+import TauCeti.Algebra.Module.Submodule.FilteredIntersection
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Conformal.Averaging
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -35,6 +38,11 @@ derives what they give for Sobolev spaces on `U`.
 
 These weights turn an `L²` estimate on `U` into an `Lᵖ` estimate, for `2 ≤ p < ∞`.
 
+* **Semi-Fredholm operators.** An operator on `W^{1,p}_0(U)` with closed range and
+  finite-dimensional kernel satisfies `‖x‖ ≤ C (‖D x‖ + ‖ξ‖_{Lᵖ(K)})` for a compact `K ⊆ U`: for
+  large `n` restriction to the sublevel set `{|τ| ≤ n}` is injective on the kernel
+  (`TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue`).
+
 ## Main definitions
 
 * `TauCeti.ConformalSobolev.IsHeight`: height functions.
@@ -51,6 +59,8 @@ These weights turn an `L²` estimate on `U` into an `Lᵖ` estimate, for `2 ≤ 
 * `TauCeti.ConformalSobolev.IsHeight.exists_lintegral_eLpNorm_heightWeight_smul_le`: Schur's test.
 * `TauCeti.ConformalSobolev.IsHeight.exists_le_heightWeight`: on the balls of radius `c / √(ρ z)`
   the weight centred at the height of `z` is bounded below.
+* `TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue`: the a priori
+  estimate for an operator with closed range and finite-dimensional kernel.
 
 ## References
 
@@ -430,5 +440,75 @@ theorem IsHeight.exists_le_heightWeight (hρ : IsWeight U ρ) (hτ : IsHeight U 
   refine Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) hδ))
   gcongr 1 + ?_
   exact sq_le_sq.2 (h₂.trans (le_abs_self _))
+
+/-! ### The a priori estimate of a semi-Fredholm operator -/
+
+section Estimate
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞}
+
+/-- An element of `W^{1,p}_0(U, V)` whose restricted values vanish on the sublevel sets of a height
+function vanishes. -/
+private theorem eq_zero_of_forall_restrictValue_eq_zero [Fact (1 ≤ p)] (hρ : IsWeight U ρ)
+    {x : W1p V U ρ p}
+    (h : ∀ n : ℕ, restrictValue V U ρ p {z ∈ U | |τ z| ≤ n} (x : Lp (V × V × V) p _) = 0) :
+    x = 0 := by
+  have h₁ (n : ℕ) : ∀ᵐ z ∂(areaMeasure U ρ).restrict {z ∈ U | |τ z| ≤ n},
+      ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = 0 := by
+    have h₂ := coeFn_restrictValue (V := V) (U := U) (ρ := ρ) (p := p) {z ∈ U | |τ z| ≤ n}
+      (x : Lp (V × V × V) p (areaMeasure U ρ))
+    rw [h n] at h₂
+    filter_upwards [h₂, Lp.coeFn_zero V p ((areaMeasure U ρ).restrict {z ∈ U | |τ z| ≤ n})]
+      with z hz hz'
+    rw [← hz, hz', Pi.zero_apply]
+  have hcov : U = ⋃ n : ℕ, {z ∈ U | |τ z| ≤ n} := by
+    refine Subset.antisymm (fun z hz ↦ ?_) (iUnion_subset fun n ↦ sep_subset _ _)
+    obtain ⟨n, hn⟩ := exists_nat_ge |τ z|
+    exact mem_iUnion.2 ⟨n, hz, hn⟩
+  have h₂ := (ae_restrict_iUnion_iff _ _).2 h₁
+  rw [← hcov] at h₂
+  have h₃ : ∀ᵐ z ∂volume.restrict U, ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = 0 := by
+    rw [Measure.restrict_eq_self_of_ae_mem (ae_areaMeasure_mem hρ.isOpen.measurableSet)] at h₂
+    exact hρ.volume_restrict_absolutelyContinuous.ae_le h₂
+  have h₄ := (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ x)).ae_eq_zero hρ h₃
+  exact Subtype.ext (Lp.ext ((areaMeasure_absolutelyContinuous.ae_eq h₄).trans
+    (Lp.coeFn_zero _ _ _).symm))
+
+/-- For a finite-dimensional subspace of `W^{1,p}_0(U, V)` there is a sublevel set of the height
+function such that no nonzero element of the subspace has vanishing value on it. -/
+private theorem exists_disjoint_ker_restrictValue [Fact (1 ≤ p)] (hρ : IsWeight U ρ)
+    (S : Submodule ℝ (W1p V U ρ p)) [FiniteDimensional ℝ S] :
+    ∃ n : ℕ, Disjoint S
+      ((restrictValue V U ρ p {z ∈ U | |τ z| ≤ n}).comp (W1p V U ρ p).subtypeL).ker := by
+  have : IsArtinian ℝ S := isArtinian_of_fg_of_artinian' (R := ℝ) (M := S)
+  refine Submodule.exists_disjoint_of_directed S _
+    (directed_of_isDirected_le fun m n hmn x hx ↦ ?_) (Submodule.disjoint_def.2 fun x _ hx ↦ ?_)
+  · have hmn' : {z ∈ U | |τ z| ≤ m} ⊆ {z ∈ U | |τ z| ≤ n} := fun z hz ↦
+      ⟨hz.1, hz.2.trans (Nat.cast_le.2 hmn)⟩
+    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.comp_apply] at hx ⊢
+    exact LinearMap.mem_ker.1 (ker_restrictValue_anti hmn' (LinearMap.mem_ker.2 hx))
+  · refine eq_zero_of_forall_restrictValue_eq_zero (τ := τ) hρ fun n ↦ ?_
+    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply] using (Submodule.mem_iInf _).1 hx n
+
+/-- **The a priori estimate of a semi-Fredholm operator.** Let `D` be a bounded operator on
+`W^{1,p}_0(U, V)` with closed range and finite-dimensional kernel. On a domain with a height
+function there are a compact subset `K` of `U` and a constant `C` with
+`‖x‖ ≤ C (‖D x‖ + ‖ξ‖_{Lᵖ(K)})` for the elements `x = (ξ, ξ_s, ξ_t)`. -/
+theorem IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue [Fact (1 ≤ p)]
+    (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {D : W1p V U ρ p →L[ℝ] F} (hker : FiniteDimensional ℝ D.ker)
+    (hcl : IsClosed (D.range : Set F)) :
+    ∃ K ⊆ U, IsCompact K ∧ ∃ C > 0, ∀ x, ‖x‖ ≤
+      C * (‖D x‖ + ‖restrictValue V U ρ p K (x : Lp (V × V × V) p (areaMeasure U ρ))‖) := by
+  obtain ⟨n, hdisj⟩ := exists_disjoint_ker_restrictValue (τ := τ) hρ D.ker
+  obtain ⟨_, P, hP, hPb⟩ := D.exists_compact_estimate_of_isClosed_range hcl
+  obtain ⟨C, hC, hCb⟩ := D.exists_norm_le_mul_norm_add_norm_of_compact_estimate hP hPb hdisj
+  exact ⟨{z ∈ U | |τ z| ≤ n}, sep_subset _ _, hτ.isCompact_abs_le n, C + 1, by positivity, fun x ↦
+    (hCb x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+      (add_nonneg (norm_nonneg _) (norm_nonneg _)))⟩
+
+end Estimate
 
 end TauCeti.ConformalSobolev

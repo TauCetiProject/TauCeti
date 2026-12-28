@@ -59,17 +59,6 @@ variable [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F
 variable {T₀ : E₀ →ₗ[𝕜] F₀} {T₁ : E₁ →L[𝕜] F₁} {T₂ : E₂ →L[𝕜] F₂}
 variable {i₁ : E₀ →ₗ[𝕜] E₁} {j₁ : F₀ →ₗ[𝕜] F₁} {i₂ : E₀ →ₗ[𝕜] E₂} {j₂ : F₀ →ₗ[𝕜] F₂}
 
-/-- The cokernel of a restriction of a Fredholm operator with the regularity property, to a subspace
-whose image is dense, is finite-dimensional. -/
-private theorem finiteDimensional_coker_of_regularity (hT₁ : IsFredholm T₁)
-    (hcomm₁ : ∀ x, T₁ (i₁ x) = j₁ (T₀ x)) (hj₁ : Function.Injective j₁) (hjd₁ : DenseRange j₁)
-    (hreg₁ : ∀ x y, T₁ x = j₁ y → ∃ x₀, i₁ x₀ = x) :
-    FiniteDimensional 𝕜 (F₀ ⧸ LinearMap.range T₀) :=
-  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have : FiniteDimensional 𝕜 (F₁ ⧸ LinearMap.range (T₁ : E₁ →ₗ[𝕜] F₁)) := hT₁.finite_coker
-  (LinearMap.cokerEquivOfRegularity hcomm₁ hj₁ hreg₁
-    (hT₁.range_sup_range_eq_top hjd₁)).symm.finiteDimensional
-
 omit [IsRCLikeNormedField 𝕜] in
 /-- **The range of an operator with closed range and a dense subspace span the target**, when the
 operator restricts to a map with finite-dimensional cokernel. Let `T₂ : E₂ → F₂` have closed range
@@ -113,7 +102,7 @@ theorem IsFredholm.isFredholm_and_index_eq_of_regularity [CompleteSpace E₂] [C
     (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x) :
     IsFredholm T₂ ∧ T₂.index = T₁.index := by
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have := finiteDimensional_coker_of_regularity hT₁ hcomm₁ hj₁ hjd₁ hreg₁
+  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hjd₁ hreg₁
   have := hT₁.finite_ker
   have hsup := range_sup_range_eq_top_of_isClosed_range hcomm₂ hjd₂ hcl
   refine ⟨.of_finite_ker_coker T₂

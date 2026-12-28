@@ -9,10 +9,8 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Weighted
 public import TauCeti.Analysis.Sobolev.Conformal.Rellich
 public import TauCeti.Analysis.Sobolev.JetOperator
-import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Analysis.Fredholm.CommonRestriction
 import TauCeti.Analysis.Normed.Interpolation.Lebesgue
-import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
@@ -43,8 +41,6 @@ applies.
 
 ## Main results
 
-* `TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue`: the a priori
-  estimate for an operator with closed range and finite-dimensional kernel.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq`: the Fredholm index on
   `W^{1,p}` is the index on `W^{1,2}`.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1`: the main theorem
@@ -74,79 +70,6 @@ variable {V : Type*} [NormedAddCommGroup V] {U : Set (ℝ × ℝ)} {ρ τ : ℝ 
 section Estimate
 
 variable [NormedSpace ℝ V] [CompleteSpace V]
-
-/-- An element of `W^{1,p}_0(U, V)` whose restricted values vanish on the sublevel sets of a height
-function vanishes. -/
-private theorem eq_zero_of_forall_restrictValue_eq_zero [Fact (1 ≤ p)] (hρ : IsWeight U ρ)
-    {x : W1p V U ρ p}
-    (h : ∀ n : ℕ, restrictValue V U ρ p {z ∈ U | |τ z| ≤ n} (x : Lp (V × V × V) p _) = 0) :
-    x = 0 := by
-  have h₁ (n : ℕ) : ∀ᵐ z ∂(areaMeasure U ρ).restrict {z ∈ U | |τ z| ≤ n},
-      ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = 0 := by
-    have h₂ := coeFn_restrictValue (V := V) (U := U) (ρ := ρ) (p := p) {z ∈ U | |τ z| ≤ n}
-      (x : Lp (V × V × V) p (areaMeasure U ρ))
-    rw [h n] at h₂
-    filter_upwards [h₂, Lp.coeFn_zero V p ((areaMeasure U ρ).restrict {z ∈ U | |τ z| ≤ n})]
-      with z hz hz'
-    rw [← hz, hz', Pi.zero_apply]
-  have hcov : U = ⋃ n : ℕ, {z ∈ U | |τ z| ≤ n} := by
-    refine Subset.antisymm (fun z hz ↦ ?_) (iUnion_subset fun n ↦ sep_subset _ _)
-    obtain ⟨n, hn⟩ := exists_nat_ge |τ z|
-    exact mem_iUnion.2 ⟨n, hz, hn⟩
-  have h₂ := (ae_restrict_iUnion_iff _ _).2 h₁
-  rw [← hcov] at h₂
-  have h₃ : ∀ᵐ z ∂volume.restrict U, ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = 0 := by
-    rw [Measure.restrict_eq_self_of_ae_mem (ae_areaMeasure_mem hρ.isOpen.measurableSet)] at h₂
-    exact hρ.volume_restrict_absolutelyContinuous.ae_le h₂
-  have h₄ := (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ x)).ae_eq_zero hρ h₃
-  exact Subtype.ext (Lp.ext ((areaMeasure_absolutelyContinuous.ae_eq h₄).trans
-    (Lp.coeFn_zero _ _ _).symm))
-
-omit [CompleteSpace V] in
-/-- A field whose value vanishes on a set has vanishing value on every subset. -/
-private theorem ker_restrictValue_le_of_subset [Fact (1 ≤ p)] {K L : Set (ℝ × ℝ)} (hKL : K ⊆ L) :
-    (restrictValue V U ρ p L).ker ≤ (restrictValue V U ρ p K).ker := fun f hf ↦ by
-  rw [LinearMap.mem_ker] at hf ⊢
-  have h := coeFn_restrictValue L f
-  rw [ContinuousLinearMap.coe_coe] at hf ⊢
-  rw [hf] at h
-  refine Lp.ext ((coeFn_restrictValue K f).trans (EventuallyEq.trans ?_ (Lp.coeFn_zero _ _ _).symm))
-  exact ae_restrict_of_ae_restrict_of_subset hKL (h.symm.trans (Lp.coeFn_zero _ _ _))
-
-/-- For a finite-dimensional subspace of `W^{1,p}_0(U, V)` there is a sublevel set of the height
-function such that no nonzero element of the subspace has vanishing value on it. -/
-private theorem exists_disjoint_ker_restrictValue [Fact (1 ≤ p)] (hρ : IsWeight U ρ)
-    (S : Submodule ℝ (W1p V U ρ p)) [FiniteDimensional ℝ S] :
-    ∃ n : ℕ, Disjoint S
-      ((restrictValue V U ρ p {z ∈ U | |τ z| ≤ n}).comp (W1p V U ρ p).subtypeL).ker := by
-  have : IsArtinian ℝ S := isArtinian_of_fg_of_artinian' (R := ℝ) (M := S)
-  refine Submodule.exists_disjoint_of_directed S _
-    (directed_of_isDirected_le fun m n hmn x hx ↦ ?_) (Submodule.disjoint_def.2 fun x _ hx ↦ ?_)
-  · have hmn' : {z ∈ U | |τ z| ≤ m} ⊆ {z ∈ U | |τ z| ≤ n} := fun z hz ↦
-      ⟨hz.1, hz.2.trans (Nat.cast_le.2 hmn)⟩
-    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-      ContinuousLinearMap.comp_apply] at hx ⊢
-    exact LinearMap.mem_ker.1 (ker_restrictValue_le_of_subset hmn' (LinearMap.mem_ker.2 hx))
-  · refine eq_zero_of_forall_restrictValue_eq_zero (τ := τ) hρ fun n ↦ ?_
-    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      Submodule.subtypeL_apply] using (Submodule.mem_iInf _).1 hx n
-
-/-- **The a priori estimate of a semi-Fredholm operator.** Let `D` be a bounded operator on
-`W^{1,p}_0(U, V)` with closed range and finite-dimensional kernel. On a domain with a height
-function there are a compact subset `K` of `U` and a constant `C` with
-`‖x‖ ≤ C (‖D x‖ + ‖ξ‖_{Lᵖ(K)})` for the elements `x = (ξ, ξ_s, ξ_t)`. -/
-theorem IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue [Fact (1 ≤ p)]
-    (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] {D : W1p V U ρ p →L[ℝ] F} (hker : FiniteDimensional ℝ D.ker)
-    (hcl : IsClosed (D.range : Set F)) :
-    ∃ K ⊆ U, IsCompact K ∧ ∃ C > 0, ∀ x, ‖x‖ ≤
-      C * (‖D x‖ + ‖restrictValue V U ρ p K (x : Lp (V × V × V) p (areaMeasure U ρ))‖) := by
-  obtain ⟨n, hdisj⟩ := exists_disjoint_ker_restrictValue (τ := τ) hρ D.ker
-  obtain ⟨_, P, hP, hPb⟩ := D.exists_compact_estimate_of_isClosed_range hcl
-  obtain ⟨C, hC, hCb⟩ := D.exists_norm_le_mul_norm_add_norm_of_compact_estimate hP hPb hdisj
-  exact ⟨{z ∈ U | |τ z| ≤ n}, sep_subset _ _, hτ.isCompact_abs_le n, C + 1, by positivity, fun x ↦
-    (hCb x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
-      (add_nonneg (norm_nonneg _) (norm_nonneg _)))⟩
 
 /-- The estimate of
 `TauCeti.ConformalSobolev.IsHeight.exists_norm_le_mul_norm_add_norm_restrictValue` for a first-order

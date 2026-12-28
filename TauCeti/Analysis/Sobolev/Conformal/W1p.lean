@@ -487,6 +487,26 @@ theorem restrict_areaMeasure_eq {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (h
       (volume.restrict s).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
   rw [areaMeasure_def, restrict_withDensity hs, Measure.restrict_restrict hs, inter_eq_left.2 hsU]
 
+omit [NormedSpace ℝ V] in
+/-- On a compact subset of `U`, the `Lᵖ` norm for the area measure of a field vanishing off that
+set is controlled by its `Lᵖ` norm for Lebesgue measure. -/
+theorem IsWeight.exists_eLpNorm_areaMeasure_le (hρ : IsWeight U ρ) {p : ℝ≥0∞} (hpt : p ≠ ∞)
+    {L : Set (ℝ × ℝ)} (hL : IsCompact L) (hLU : L ⊆ U) :
+    ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ {g : ℝ × ℝ → V}, AEStronglyMeasurable g (volume.restrict U) →
+      (∀ z ∉ L, g z = 0) → eLpNorm g p (areaMeasure U ρ) ≤ c * eLpNorm g p (volume.restrict L) := by
+  obtain ⟨_, b, -, hb⟩ := hρ.exists_pos_forall_le_and_le hL hLU
+  refine ⟨ENNReal.ofReal b ^ (1 / p).toReal,
+    ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top, fun {g} hg hgL ↦ ?_⟩
+  have hle : (areaMeasure U ρ).restrict L ≤ ENNReal.ofReal b • volume.restrict L := by
+    rw [← Measure.restrict_smul, ← Measure.restrict_restrict_of_subset (subset_refl L)]
+    exact Measure.restrict_mono_measure
+      (restrict_areaMeasure_le_smul_volume hL.measurableSet fun y hy ↦ (hb y hy).2) L
+  rw [← eLpNorm_restrict_eq_of_support_subset (hg.mono_ac areaMeasure_absolutelyContinuous)
+    (s := L) fun z hz ↦ by_contra fun h ↦ hz (hgL z h)]
+  refine (eLpNorm_mono_measure g hle).trans_eq ?_
+  rw [eLpNorm_smul_measure_of_ne_top hpt _ _ (hg.mono_measure (Measure.restrict_mono hLU le_rfl)),
+    smul_eq_mul]
+
 /-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
 everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of
 `ρ` on `U` and of `ρ'` on `U'` agree: both are `ρ ds dt` on `E`. -/
