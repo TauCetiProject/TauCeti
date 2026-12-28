@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Pi.Orthogonal
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.Algebra.Module.Torsion.Coprime
 
 /-!
 # Row lattices, maximal minors, and matrix kernels
@@ -115,16 +116,6 @@ theorem smul_mem_rowLattice [Finite k] [DecidableEq k] (A : Matrix r k O) (a : O
   rw [smul_comm]
   exact smul_mem _ _ (A.smul_single_mem_rowLattice a j)
 
-omit [Fintype k] in
-/-- If a submodule contains `A.rowLattice a` and a multiple `c • v` with `c` coprime to `a`, then it
-contains `v`. -/
-theorem mem_of_smul_mem_of_rowLattice_le [Finite k] [DecidableEq k] {A : Matrix r k O} {a c : O}
-    {N : Submodule O (k → O)} (hN : A.rowLattice a ≤ N) (hc : IsCoprime c a) {v : k → O}
-    (hv : c • v ∈ N) : v ∈ N := by
-  obtain ⟨s, t, hst⟩ := hc
-  rw [← one_smul O v, ← hst, add_smul, mul_smul, mul_smul]
-  exact add_mem (smul_mem _ _ hv) (smul_mem _ _ (hN (A.smul_mem_rowLattice a v)))
-
 end CommSemiring
 
 section CommRing
@@ -135,7 +126,7 @@ variable {Λ O r k : Type*} [CommRing Λ] [CommRing O] [Fintype k] [DecidableEq 
 multiples of `a` span everything. -/
 theorem rowLattice_eq_top_of_isCoprime_det {A : Matrix k k O} {a : O} (h : IsCoprime A.det a) :
     A.rowLattice a = ⊤ := by
-  refine eq_top_iff.mpr fun v _ ↦ mem_of_smul_mem_of_rowLattice_le le_rfl h ?_
+  refine eq_top_iff.mpr fun v _ ↦ h.mem_of_smul_mem ?_ (A.smul_mem_rowLattice a v)
   have hv : (v ᵥ* A.adjugate) ᵥ* A ∈ A.rowLattice a := by
     rw [vecMul_eq_sum]
     exact sum_mem fun i _ ↦ smul_mem _ _ (A.row_mem_rowLattice a i)
@@ -149,7 +140,7 @@ theorem single_mem_of_rowLattice_le [Finite k] {A : Matrix r k O} {a : O}
     {N : Submodule O (k → O)} (hN : A.rowLattice a ≤ N) {i : r} {j : k} (hj : IsCoprime (A i j) a)
     (h : ∀ l ≠ j, a ∣ A i l ∨ Pi.single l 1 ∈ N) : Pi.single j 1 ∈ N := by
   have := Fintype.ofFinite k
-  refine mem_of_smul_mem_of_rowLattice_le hN hj ?_
+  refine hj.mem_of_smul_mem ?_ (hN (A.smul_mem_rowLattice a _))
   have hrow : A.row i ∈ N := hN (A.row_mem_rowLattice a i)
   rw [pi_eq_sum_univ' (A.row i), ← Finset.add_sum_erase _ _ (Finset.mem_univ j)] at hrow
   refine (N.add_mem_iff_left (sum_mem fun l hl ↦ ?_)).mp hrow
