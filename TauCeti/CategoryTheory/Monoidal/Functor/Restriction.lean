@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.CatCommSq
 public import TauCeti.CategoryTheory.Monoidal.Functor
 -- The proofs on `Functor.precomposeLaxMonoidal` use that it acts on underlying functors and natural
 -- transformations by whiskering. Its file states this only as heterogeneous equalities.
 import all TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Retract.Whiskering
-import TauCeti.CategoryTheory.Monoidal.Whiskering
 
 /-!
 # Restriction of monoidal functors along a full monoidal functor
@@ -38,8 +36,6 @@ objects, and the embedding into the idempotent completion. No additivity is need
   transformation of the original functors, as for the comparisons of derived functors.
 * `CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq`: conversely, a monoidal transformation of
   the extended functors restricts to a monoidal transformation of the original functors.
-* `CategoryTheory.CatCommSq.isMonoidal_vComp_iso_hom`: squares of lax monoidal functors which
-  commute up to monoidal isomorphisms can be pasted.
 * `CategoryTheory.Functor.faithful_precomposeLaxMonoidal_of_retractClosure_eq_top` and
   `CategoryTheory.Functor.full_precomposeLaxMonoidal_of_retractClosure_eq_top`: restriction of lax
   monoidal functors along `P` is faithful, and it is full when `P` is full and its tensorators are
@@ -132,23 +128,6 @@ theorem CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq
     rw [hc]
     infer_instance
   exact ⟨c, .of_whiskerRight c Q₂, NatTrans.congr_app hc⟩
-
-/-- The vertical composite of two squares of lax monoidal functors which commute up to monoidal
-isomorphisms commutes up to a monoidal isomorphism. -/
-theorem CategoryTheory.CatCommSq.isMonoidal_vComp_iso_hom {A₁ A₂ A₃ D₁ D₂ D₃ : Type*}
-    [Category* A₁] [Category* A₂] [Category* A₃] [Category* D₁] [Category* D₂] [Category* D₃]
-    [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory A₃]
-    [MonoidalCategory D₁] [MonoidalCategory D₂] [MonoidalCategory D₃]
-    {Q₁ : A₁ ⥤ D₁} {Q₂ : A₂ ⥤ D₂} {Q₃ : A₃ ⥤ D₃}
-    [Q₁.LaxMonoidal] [Q₂.LaxMonoidal] [Q₃.LaxMonoidal]
-    {F₁ : A₁ ⥤ A₂} {F₂ : A₂ ⥤ A₃} {L₁ : D₁ ⥤ D₂} {L₂ : D₂ ⥤ D₃}
-    [F₁.LaxMonoidal] [F₂.LaxMonoidal] [L₁.LaxMonoidal] [L₂.LaxMonoidal]
-    (h₁ : Q₁ ⋙ L₁ ≅ F₁ ⋙ Q₂) [NatTrans.IsMonoidal h₁.hom]
-    (h₂ : Q₂ ⋙ L₂ ≅ F₂ ⋙ Q₃) [NatTrans.IsMonoidal h₂.hom] :
-    NatTrans.IsMonoidal (vComp' ⟨h₁⟩ ⟨h₂⟩).iso.hom :=
-  -- This is the definition of the vertical composite of squares.
-  inferInstanceAs (NatTrans.IsMonoidal ((Functor.associator _ _ _).symm ≪≫ isoWhiskerRight h₁ L₂ ≪≫
-    Functor.associator _ _ _ ≪≫ isoWhiskerLeft F₁ h₂ ≪≫ (Functor.associator _ _ _).symm).hom)
 
 namespace CategoryTheory.Functor
 

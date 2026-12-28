@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.LeftDerived
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
+import TauCeti.CategoryTheory.Monoidal.Whiskering
 
 /-!
 # Left derived functors of braided monoidal functors are braided monoidal
