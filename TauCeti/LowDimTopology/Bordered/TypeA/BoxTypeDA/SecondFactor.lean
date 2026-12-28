@@ -145,13 +145,6 @@ section Cone
 
 variable (f : TypeDAHom P P')
 
-/-- The boundedness hypotheses on two bimodules give that on the mapping cone of a homomorphism
-between them. -/
-private theorem isLeftBounded_cone_or {p : Prop} (h : P.IsLeftBounded ∨ p)
-    (h' : P'.IsLeftBounded ∨ p) : f.cone.IsLeftBounded ∨ p := by
-  rw [isLeftBounded_cone_iff, and_or_right]
-  exact ⟨h, h'⟩
-
 omit [DecidableEq Y] [DecidableEq Y'] in
 /-- The block matrix of the mapping cone of `f`, restricted to the generators of `P`, is the block
 matrix of `P`. -/

@@ -108,13 +108,13 @@ idempotents are orthogonal cycles summing to `1`. Then the coefficient of `(P �
 theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
     (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C ⊗[R] E) (y y' : Y) (z z' : Z)
     (u u' : U) :
-    ((P.boxTypeDA Q hdB hK).rTensor ιE hE hι hιι hsum).coeff n c ((y, z), u) ((y', z'), u') =
+    ((P.boxTypeDA Q hdB (.inr hK)).rTensor ιE hE hι hιι hsum).coeff n c ((y, z), u) ((y', z'), u') =
       (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
         (hdB.tensorProduct hE) n c ((y, u), (z, u)) ((y', u'), (z', u')) := by
   obtain ⟨K, hK'⟩ := hK
   -- Both sides are multilinear in the inputs, so it suffices to compare them on pure tensors.
   have hext := MultilinearMap.map_apply_eq_map_apply_of_tmul
-    (f := ((P.boxTypeDA Q hdB ⟨K, hK'⟩).rTensor ιE hE hι hιι hsum).coeff n)
+    (f := ((P.boxTypeDA Q hdB (.inr ⟨K, hK'⟩)).rTensor ιE hE hι hιι hsum).coeff n)
     (g := (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
       (hdB.tensorProduct hE) n)
     (Matrix.entryLinearMap R (B ⊗[R] E) ((y, z), u) ((y', z'), u'))
@@ -229,7 +229,7 @@ private theorem boxCoeff_rTensor_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
     (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0) (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
     (p p' : {p : Y × Z // idemA p.1 = Q.idem p.2}) (x x' : X)
     (hx : idemC p.val.2 = (N.idem x).1) (hx' : idemC p'.val.2 = (N.idem x').1) :
-    ((P.boxTensorTypeDA Q hP hιA hdB hK).rTensor ιE hE hι hιι hsum).boxCoeff N
+    ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).rTensor ιE hE hι hιι hsum).boxCoeff N
         ((p, (N.idem x).2), x) ((p', (N.idem x').2), x') =
       (P.rTensor ιE hE hι hιι hsum).boxCoeff (Q.boxTensorTypeDD N hQ hιC hdA hE hι hιι hsum hιo hQN)
         ((p.val.1, (N.idem x).2), ⟨(p.val.2, x), hx⟩)
@@ -241,22 +241,23 @@ private theorem boxCoeff_rTensor_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
   set u := (N.idem x).2
   set u' := (N.idem x').2
   calc _ = ((P.rTensor ιE hE hι hιι hsum).boxTypeDA (Q.rTensor ιE hE hι hιι hsum)
-          (hdB.tensorProduct hE) hK').boxCoeff N (((p.val.1, u), (p.val.2, u)), x)
+          (hdB.tensorProduct hE) (.inr hK')).boxCoeff N (((p.val.1, u), (p.val.2, u)), x)
           (((p'.val.1, u'), (p'.val.2, u')), x') := by
         -- `(P ⊠_I Q) ⊗ [I_E]` is `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` on these generators.
         rw [boxCoeff_eq_boxMatrix, boxCoeff_eq_boxMatrix]
         refine (boxMatrix_apply_congr ((P.rTensor ιE hE hι hιι hsum).boxTypeDA
-          (Q.rTensor ιE hE hι hιι hsum) (hdB.tensorProduct hE) hK').coeff N
-          ((P.boxTensorTypeDA Q hP hιA hdB hK).rTensor ιE hE hι hιι hsum).coeff
+          (Q.rTensor ιE hE hι hιι hsum) (hdB.tensorProduct hE) (.inr hK')).coeff N
+          ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).rTensor ιE hE hι hιι hsum).coeff
           (fun q => ((q.1.val.1, q.2), (q.1.val.2, q.2)))
           (fun q => ((q.1.val.1, q.2), (q.1.val.2, q.2))) (fun k a i j => ?_) (p, u) (p', u') x
           x').symm
         have hcoeff : ∀ n a (i j : {p : Y × Z // idemA p.1 = Q.idem p.2}),
-            (P.boxTypeDA Q hdB hK).coeff n a i.val j.val =
-              (P.boxTensorTypeDA Q hP hιA hdB hK).coeff n a i j := fun n a i j => by
+            (P.boxTypeDA Q hdB (.inr hK)).coeff n a i.val j.val =
+              (P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).coeff n a i j := fun n a i j => by
           rw [boxTensorTypeDA_coeff, boxTypeDA_coeff]
         rw [boxTypeDA_coeff, ← rTensor_boxTypeDA_coeff_apply P Q hιo hdB hK]
-        exact rTensor_coeff_apply_congr (P.boxTypeDA Q hdB hK) (P.boxTensorTypeDA Q hP hιA hdB hK)
+        exact rTensor_coeff_apply_congr (P.boxTypeDA Q hdB (.inr hK))
+          (P.boxTensorTypeDA Q hP hιA hdB (.inr hK))
           Subtype.val hcoeff k a i.1 j.1 i.2 j.2
     _ = (P.rTensor ιE hE hι hιι hsum).boxCoeff
           ((Q.rTensor ιE hE hι hιι hsum).boxTypeD N (hdA.tensorProduct hE) hQN')
@@ -292,9 +293,9 @@ theorem reindex_boxTensorTypeDD_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
     (hE : IsUngradedDGAlgebra dE) (hι : ∀ u, dE (ιE u) = 0) (hιι : ∀ u, ιE u * ιE u = ιE u)
     (hsum : ∑ u, ιE u = 1) (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0)
     (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    ((P.boxTensorTypeDA Q hP hιA hdB hK).boxTensorTypeDD N
+    ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).boxTensorTypeDD N
         (IsRightIdemCompatible.boxTensorTypeDA P hQ) hιC hdB hE hι hιι hsum hιo
-        (hQN.imp_right (P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q))).reindex
+        (hQN.imp_right (P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hK))).reindex
         (Q.boxTensorTypeDDGeneratorsAssoc N hQ hιC hdA hE hι hιι hsum hιo hQN) =
       P.boxTensorTypeDD (Q.boxTensorTypeDD N hQ hιC hdA hE hι hιι hsum hιo hQN) hP hιA hdB hE hι
         hιι hsum hιo (Or.inr hK) := by
