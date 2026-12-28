@@ -25,7 +25,7 @@ Under the comparison map `TauCeti.TemperleyLieb.toTLAlg`, the isomorphism underl
 presentation `TauCeti.TemperleyLieb.presentedTLEquiv`, this radical is the trace radical of any
 Markov trace on the presented algebra
 (`TauCeti.TemperleyLieb.IsMarkovTrace.map_toTLAlg_traceRadical`,
-`TauCeti.TemperleyLieb.IsMarkovTrace.toTLAlg_mem_negligibleIdeal_iff`). So the quotient of the
+`TauCeti.TemperleyLieb.IsMarkovTrace.asHom_toTLAlg_mem_negligibleIdeal_iff`). So the quotient of the
 presented algebra by its trace radical, the Jones quotient when `δ` is admissible, is the
 endomorphism algebra of `n` strands in the quotient category
 (`TauCeti.TemperleyLieb.IsMarkovTrace.quotientNegligibleEquiv`).
@@ -51,7 +51,7 @@ negligible ideal in every characteristic.
 ## Main results
 
 * `TauCeti.TLCat.mem_negligibleIdeal_iff`: negligibility in terms of the Markov trace.
-* `TauCeti.TemperleyLieb.IsMarkovTrace.toTLAlg_mem_negligibleIdeal_iff`: the negligible
+* `TauCeti.TemperleyLieb.IsMarkovTrace.asHom_toTLAlg_mem_negligibleIdeal_iff`: the negligible
   endomorphisms of `n` strands are the trace radical of the presented algebra.
 * `TauCeti.TLCat.jonesWenzlHom_mem_negligibleIdeal_iff`: negligibility of `f_n`.
 * `TauCeti.TLCat.id_of_one_mem_negligibleIdeal_iff`: one strand is negligible exactly when
@@ -91,6 +91,7 @@ variable {R δ}
 
 /-- The underlying morphism ideal of `negligibleIdeal R δ` is the ideal of left negligible
 morphisms of the pivotal category. -/
+@[simp]
 theorem negligibleIdeal_toMorphismIdeal :
     (negligibleIdeal R δ).toMorphismIdeal = leftNegligibleIdeal (TLCat R δ) :=
   TauCeti.negligibleIdeal_toMorphismIdeal _
@@ -160,7 +161,7 @@ include htr in
 /-- **The trace radical is the negligible ideal.** An element of the presented algebra on `n`
 strands lies in the trace radical of a Markov trace exactly when its diagram is a negligible
 endomorphism of `n` strands. -/
-theorem toTLAlg_mem_negligibleIdeal_iff {n : ℕ} {x : TemperleyLieb R δ n} :
+theorem asHom_toTLAlg_mem_negligibleIdeal_iff {n : ℕ} {x : TemperleyLieb R δ n} :
     (toTLAlg R δ n x).asHom ∈ (TLCat.negligibleIdeal R δ).hom (TLCat.of n) (TLCat.of n) ↔
       x ∈ htr.traceRadical n := by
   rw [TLAlg.asHom_mem_negligibleIdeal_iff, ← htr.comap_toTLAlg_traceRadical n, Ideal.mem_comap,
@@ -175,18 +176,16 @@ private noncomputable def toEndNegligible (n : ℕ) :
     (toTLAlg R δ n)
 
 private theorem toEndNegligible_surjective (n : ℕ) :
-    Function.Surjective (toEndNegligible (R := R) (δ := δ) n) := by
-  intro y
-  obtain ⟨f, hf⟩ := (toMonoidalQuotient (TLCat.negligibleIdeal R δ)).map_surjective y.asHom
-  obtain ⟨x, hx⟩ := toTLAlg_surjective R δ n (End.of f)
-  exact ⟨x, End.ext (by simp [toEndNegligible, hx, hf])⟩
+    Function.Surjective (toEndNegligible (R := R) (δ := δ) n) :=
+  ((Functor.mapEndAlgHom_surjective_iff _ R _).2
+    (toMonoidalQuotient _).map_surjective).comp (toTLAlg_surjective R δ n)
 
 private theorem ker_toEndNegligible (n : ℕ) :
     RingHom.ker (toEndNegligible (R := R) (δ := δ) n : TemperleyLieb R δ n →+*
       End ((toMonoidalQuotient (TLCat.negligibleIdeal R δ)).obj (TLCat.of n))) =
         htr.traceRadical n := by
   ext x
-  rw [RingHom.mem_ker, ← htr.toTLAlg_mem_negligibleIdeal_iff,
+  rw [RingHom.mem_ker, ← htr.asHom_toTLAlg_mem_negligibleIdeal_iff,
     ← MorphismIdeal.quotientFunctor_map_eq_zero_iff, End.ext_iff]
   simp [toEndNegligible]
 
@@ -225,7 +224,7 @@ theorem jonesWenzlHom_mem_negligibleIdeal_iff {n : ℕ}
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     jonesWenzlHom δ n ∈ (negligibleIdeal R δ).hom (of n) (of n) ↔ qInt R δ (n + 1) = 0 := by
   rw [← asHom_toTLAlg_jonesWenzl,
-    isMarkovTrace_trace_comp_toTLAlg.toTLAlg_mem_negligibleIdeal_iff,
+    isMarkovTrace_trace_comp_toTLAlg.asHom_toTLAlg_mem_negligibleIdeal_iff,
     isMarkovTrace_trace_comp_toTLAlg.jonesWenzl_mem_traceRadical_iff h]
 
 /-- The identity of one strand is negligible exactly when the loop value is zero. -/
