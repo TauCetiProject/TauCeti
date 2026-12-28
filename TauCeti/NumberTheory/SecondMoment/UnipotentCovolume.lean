@@ -35,6 +35,8 @@ identification is not formalised here.
 
 ## Main results
 
+* `TauCeti.SecondMoment.Filling.unipotentCovolume_eq`: the closed form of `ν`, with exponent
+  `ϱ (ϱ + k)`.
 * `TauCeti.SecondMoment.Filling.unipotentCovolume_pos`: `0 < ν`.
 
 ## References
@@ -78,6 +80,21 @@ theorem unipotentCovolume_def :
           (GlobalNumberFields.volIntegralAdeles E : ℝ) ^ d *
         √√|(NumberField.discr E : ℝ)| ^ ϱ / S.frameScaleProd :=
   (rfl)
+
+/-- The closed form of `TauCeti.SecondMoment.Filling.unipotentCovolume`: the sum of the ranks of
+the frame blocks is evaluated as `∑_{a < ϱ} (a + (k + 1) + a) = ϱ (ϱ + k)`, where `k = #κ`. -/
+theorem unipotentCovolume_eq :
+    S.unipotentCovolume =
+      ((S.M : ℝ) ^ (2 * (ϱ * (ϱ + Fintype.card κ)) + ϱ) / (S.N : ℝ) ^ Fintype.card κ) ^
+            Fintype.card (InfinitePlace E) /
+          (GlobalNumberFields.volIntegralAdeles E : ℝ) ^ (ϱ * (ϱ + Fintype.card κ)) *
+        √√|(NumberField.discr E : ℝ)| ^ ϱ / S.frameScaleProd := by
+  have hd : ∀ n : ℕ, ∑ a ∈ Finset.range n, (a + (Fintype.card κ + 1) + a) =
+      n * (n + Fintype.card κ) := fun n ↦ by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Finset.sum_range_succ, ih]; ring
+  rw [unipotentCovolume_def, hd]
 
 /-- The unipotent covolume is positive. -/
 theorem unipotentCovolume_pos : 0 < S.unipotentCovolume := by
