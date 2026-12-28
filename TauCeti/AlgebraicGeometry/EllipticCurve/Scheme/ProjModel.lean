@@ -55,6 +55,8 @@ homogeneous coordinate rings `WeierstrassCurve.Projective.variableChangeEquiv W 
   morphism.
 * `WeierstrassCurve.awayι_projModelOver`: on a standard affine chart, the structure morphism is
   `Spec` of the structure map of the chart.
+* `WeierstrassCurve.projModelOver_eq_toSpecCoeff`: the structure morphism is the coefficient
+  morphism `Proj.toSpecCoeff` of the homogeneous coordinate ring.
 * `WeierstrassCurve.projModelZero_map`: `Proj.map F` of a graded ring homomorphism `F` of
   homogeneous coordinate rings carries the zero section to the zero section, over `Spec φ`, when
   evaluating `F a` at `[0 : 1 : 0]` gives `cⁿ` times `φ` of the value of `a` for `a` of degree `n`.
@@ -166,6 +168,15 @@ theorem awayι_projModelOver {f : W.toProjective.CoordinateRing} {m : ℕ}
         (algebraMap R (W.toProjective.grading 0)))) := by
   rw [projModelOver, Proj.awayι_toSpecZero_assoc, ← Spec.map_comp]
   congr 1
+  ext r
+  simp
+
+/-- The structure morphism of the projective model is the coefficient morphism
+`Proj.toSpecCoeff` of `Proj` of the homogeneous coordinate ring. -/
+theorem projModelOver_eq_toSpecCoeff :
+    W.projModelOver = Proj.toSpecCoeff W.toProjective.grading := by
+  rw [projModelOver, Proj.toSpecCoeff_def]
+  congr 2
   ext r
   simp
 
