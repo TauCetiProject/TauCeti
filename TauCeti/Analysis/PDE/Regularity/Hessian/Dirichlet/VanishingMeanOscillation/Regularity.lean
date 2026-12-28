@@ -41,14 +41,15 @@ dimension.
 
 ## Main statements
 
-* `TauCeti.PDE.exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le`: the regularity, with
-  the estimate `λ ‖u‖_{W^{2,q}} ≤ C (‖f‖_{L^q} + λ ‖u‖_{Lᵖ})`, where `λ` is the ellipticity constant
-  and `C` depends on the coefficients only through a bound on the ellipticity ratio, bounds on
-  `b / λ` and `c / λ`, and a common bound `η` for the VMO moduli of the fields `A / λ`.
-* `TauCeti.PDE.exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le_of_nonpos`: for `c ≤ 0`
-  the term `‖u‖_{Lᵖ}` is not needed.
-* `TauCeti.PDE.exists_value_ae_eq_and_norm_le_of_memVMO`: the regularity and the estimate for one
-  field `A` of vanishing mean oscillation.
+* `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le`:
+  the regularity, with the estimate `λ ‖u‖_{W^{2,q}} ≤ C (‖f‖_{L^q} + λ ‖u‖_{Lᵖ})`, where `λ`
+  is the ellipticity constant and `C` depends on the coefficients only through a bound on the
+  ellipticity ratio, bounds on `b / λ` and `c / λ`, and a common bound `η` for the VMO moduli of
+  the fields `A / λ`.
+* `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le_of_nonpos`:
+  for `c ≤ 0` the term `‖u‖_{Lᵖ}` is not needed.
+* `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVMO`:
+  the regularity and the estimate for one field `A` of vanishing mean oscillation.
 * `TauCeti.PDE.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_memVMO`: for `q > n + 1`, the
   solution is `C^{1,α}` up to the boundary with `α = 1 - (n + 1) / q`, with an estimate.
 
@@ -122,8 +123,10 @@ values has the value and the weak Hessian of `u`, and
 
 `λ ‖v‖_{W^{2,q}(Ω)} ≤ C ‖f‖_{L^q(Ω)}`.
 
-For `c` of either sign see `exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le`. -/
-theorem exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le_of_nonpos
+For `c` of either sign see
+`exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le`. -/
+theorem
+exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le_of_nonpos
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
@@ -176,8 +179,9 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
   exact ⟨v, hv0, hval, iteratedGradient_ae_eq_of_value_ae_eq 1 hval,
     hC hlam hAm hAΛ hell hAη hb hbβ hc hcκ hc0 v f hv0 hv⟩
 
-/-- The hypotheses of `exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le` on the
-ellipticity constant `λ`, the coefficients `A`, `b`, `c`, the solution
+/-- The hypotheses of
+`exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le`
+on the ellipticity constant `λ`, the coefficients `A`, `b`, `c`, the solution
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the datum `f ∈ L^q(Ω)`, collected so that statements uniform in
 all of them can be passed along the induction on the exponent. -/
 private structure IsNormalizedSolution (Omega : Opens E) (W : Set E) (K : ℝ≥0) (β κ : ℝ)
@@ -201,8 +205,9 @@ private structure IsNormalizedSolution (Omega : Opens E) (W : Set E) (K : ℝ≥
 `λ ‖u‖_{Lᵗ} ≤ C (‖f‖_{L^q} + λ ‖u‖_{Lᵖ})`, uniformly in the coefficients, then they lie in
 `W^{2,t}(Ω) ∩ W^{1,t}_0(Ω)` with an estimate of the same form: `u` solves the equation with
 zeroth-order coefficient `c - κ λ ≤ 0` and datum `f - κ λ u ∈ Lᵗ(Ω)`. -/
-private theorem exists_value_ae_eq_and_mul_norm_le_of_exists_lp {Omega : Opens E} {W : Set E}
-    {K : ℝ≥0} {β κ : ℝ} {η : ℝ → ℝ≥0∞} (hp : 1 < p) (hq_top : q ≠ ⊤)
+private theorem
+exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
+    {Omega : Opens E} {W : Set E} {K : ℝ≥0} {β κ : ℝ} {η : ℝ → ℝ≥0∞} (hp : 1 < p) (hq_top : q ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (hη : Tendsto η (𝓝[>] 0) (𝓝 0))
     {t : ℝ≥0∞} [Fact (1 ≤ t)] (ht : 1 < t) (htq : t ≤ q)
@@ -222,7 +227,8 @@ private theorem exists_value_ae_eq_and_mul_norm_le_of_exists_lp {Omega : Opens E
   have : IsFiniteMeasure (volume.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   obtain ⟨C, hC⟩ := h
-  obtain ⟨D, hD⟩ := exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le_of_nonpos
+  obtain ⟨D, hD⟩ :=
+exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le_of_nonpos
     (p := p) hp ht (ne_top_of_le_ne_top hq_top htq) hΩ hbdry hW hΩW K β (2 * κ) hη
   set J := Lp.ofExponentLEL (ν := volume.restrict (Omega : Set E)) ℝ ℝ htq
   refine ⟨|D| * (‖J‖ + |κ| * |C|), fun {lam A b c₀ u f} hs => ?_⟩
@@ -295,8 +301,9 @@ private theorem exists_lp_ae_eq_value_and_mul_norm_le {Omega : Opens E} {W : Set
     have hs1 : 1 < s := hlt.trans_le hps
     have : Fact (1 ≤ s) := ⟨hs1.le⟩
     have : Fact (1 ≤ t) := ⟨(hs1.trans_le hst).le⟩
-    obtain ⟨C, hC⟩ := exists_value_ae_eq_and_mul_norm_le_of_exists_lp hp hq_top hΩ hbdry hW hΩW hη
-      hs1 (hst.trans htq) h
+    obtain ⟨C, hC⟩ :=
+      exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
+      hp hq_top hΩ hbdry hW hΩW hη hs1 (hst.trans htq) h
     obtain ⟨T, hT⟩ := exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) (p := s) (q := t) 1
       (ne_top_of_le_ne_top hq_top htq) (by simpa using hinv) (ENNReal.inv_le_inv.2 hst)
       (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ
@@ -328,7 +335,7 @@ values has the value and the weak Hessian of `u`, and
 
 The last term cannot be dropped, since the problem with `f = 0` can have nonzero solutions when
 `c > 0`, such as the Dirichlet eigenfunctions of the Laplacian. -/
-theorem exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le
+theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
@@ -350,8 +357,8 @@ theorem exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le
           value 2 v =ᵐ[volume.restrict (Omega : Set E)] value 2 u ∧
           iteratedGradient 1 v =ᵐ[volume.restrict (Omega : Set E)] iteratedGradient 1 u ∧
           lam * ‖v‖ ≤ C * (‖f‖ + lam * ‖value 2 u‖) := by
-  obtain ⟨C, hC⟩ := exists_value_ae_eq_and_mul_norm_le_of_exists_lp (K := K) (β := β) (κ := κ)
-    hp hq_top hΩ hbdry hW hΩW hη hq le_rfl
+  obtain ⟨C, hC⟩ := exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_exists_lp
+    (K := K) (β := β) (κ := κ) hp hq_top hΩ hbdry hW hΩW hη hq le_rfl
     (exists_lp_ae_eq_value_and_mul_norm_le hp hq hq_top hΩ hbdry hW hΩW hη)
   exact ⟨C, fun hlam _ hAm hAΛ hell hAη _ _ hb hbβ hc hcκ _ _ hu0 heq =>
     hC ⟨hlam, hAm, hAΛ, hell, hAη, hb, hbβ, hc, hcκ, hu0, heq⟩⟩
@@ -365,7 +372,7 @@ for all measurable `b`, `c` with `‖b‖ ≤ β` and `|c| ≤ κ` on `Ω`, ever
 everywhere on `Ω` lies in `W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)`: some `v ∈ W^{2,q}(Ω)` with zero boundary
 values has the value and the weak Hessian of `u`, and
 `‖v‖_{W^{2,q}(Ω)} ≤ C (‖f‖_{L^q(Ω)} + ‖u‖_{Lᵖ(Ω)})`. -/
-theorem exists_value_ae_eq_and_norm_le_of_memVMO
+theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVMO
     (hp : 1 < p) (hq : 1 < q) (hq_top : q ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
@@ -386,8 +393,9 @@ theorem exists_value_ae_eq_and_norm_le_of_memVMO
           iteratedGradient 1 v =ᵐ[volume.restrict (Omega : Set E)] iteratedGradient 1 u ∧
           ‖v‖ ≤ C * (‖f‖ + ‖value 2 u‖) := by
   -- The field `λ⁻¹ A` has ellipticity constant `1` and its own VMO modulus.
-  obtain ⟨C, hC⟩ := exists_value_ae_eq_and_mul_norm_le_of_forall_vmoModulus_le (p := p) hp hq
-    hq_top hΩ hbdry hW hΩW (Λ / ⟨lam, hlam.le⟩) (β / lam) (κ / lam)
+  obtain ⟨C, hC⟩ :=
+    exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_mul_norm_le_of_vmoModulus_le
+    (p := p) hp hq hq_top hΩ hbdry hW hΩW (Λ / ⟨lam, hlam.le⟩) (β / lam) (κ / lam)
     (η := fun r => (ENNReal.ofReal lam)⁻¹ * vmoModulus A volume r) (by
       simpa using ENNReal.Tendsto.const_mul hA.tendsto_vmoModulus
         (.inr (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hlam).ne')))
@@ -442,7 +450,8 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_of_memVMO {q : ℝ≥0}
               (iteratedFDeriv ℝ i g) Omega := by
   have hq1 : (1 : ℝ≥0) < q := lt_of_le_of_lt (by simp) hq
   have : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq1.le⟩
-  obtain ⟨C, hC⟩ := exists_value_ae_eq_and_norm_le_of_memVMO (p := p) hp
+  obtain ⟨C, hC⟩ := exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_and_norm_le_of_memVMO
+    (p := p) hp
     (by exact_mod_cast hq1 : (1 : ℝ≥0∞) < q) ENNReal.coe_ne_top hΩ hbdry hA hAΛ hW hΩW hlam hell β κ
   obtain ⟨K, hK⟩ := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain
     (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ
