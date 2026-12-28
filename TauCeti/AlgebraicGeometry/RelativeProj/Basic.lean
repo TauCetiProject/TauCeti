@@ -304,6 +304,30 @@ theorem relativeProjToBase_preimage (U : X.AffineZariskiSite) :
   simp only [Scheme.Opens.opensRange_ι] at h
   exact h
 
+/-- A point of the chart over an affine open `U` lies over `U`. -/
+theorem relativeProjCover_f_mem_relativeProjToBase_preimage (U : X.AffineZariskiSite)
+    (z : Proj (A.gradedSectionsGrading U.toOpens)) :
+    A.relativeProjCover.f U z ∈ A.relativeProjToBase ⁻¹ᵁ U.toOpens := by
+  rw [relativeProjToBase_preimage, Scheme.Hom.mem_opensRange]
+  exact ⟨z, rfl⟩
+
+/-- A point of the relative `Proj` over an affine open `U` lies in the chart over `U`. -/
+theorem exists_relativeProjCover_f_eq (U : X.AffineZariskiSite) {x : A.relativeProj}
+    (hx : x ∈ A.relativeProjToBase ⁻¹ᵁ U.toOpens) :
+    ∃ z : Proj (A.gradedSectionsGrading U.toOpens), A.relativeProjCover.f U z = x := by
+  rwa [relativeProjToBase_preimage, Scheme.Hom.mem_opensRange] at hx
+
+/-- A point of the relative `Proj` over an open `U` lies in the chart over some affine open
+`V ≤ U`. -/
+theorem exists_relativeProjCover_f_eq_of_mem {U : X.Opens} {x : A.relativeProj}
+    (hx : x ∈ A.relativeProjToBase ⁻¹ᵁ U) :
+    ∃ (V : X.AffineZariskiSite) (_ : V.toOpens ≤ U) (z : Proj (A.gradedSectionsGrading V.toOpens)),
+      A.relativeProjCover.f V z = x := by
+  obtain ⟨_, hV, hxV, hVU⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
+    (Scheme.Hom.mem_preimage _ |>.mp hx)
+  obtain ⟨z, hz⟩ := A.exists_relativeProjCover_f_eq ⟨_, hV⟩ (Scheme.Hom.mem_preimage _ |>.mpr hxV)
+  exact ⟨⟨_, hV⟩, hVU, z, hz⟩
+
 /-- **Over an affine open `U` of `X`, the relative `Proj` is `Proj (⨁ n, Γ(Aₙ, U))`**: the chart
 of the relative `Proj` over `U` is the base change of its structure morphism along `U ⟶ X`. -/
 theorem isPullback_relativeProjCover (U : X.AffineZariskiSite) :
