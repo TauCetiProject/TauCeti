@@ -13,7 +13,6 @@ import TauCeti.Algebra.Order.Ring.Square
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
-import TauCeti.NumberTheory.Padics.PadicVal.Int
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.GroupTheory.Torsion
-public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 /-!
 # Roots of unity of `p`-power order
@@ -18,8 +17,6 @@ in a domain, it is cyclic by Mathlib's instance `isCyclic_subgroup_units`. For `
 `ζ ^ p ^ (n - m)` of a primitive `p ^ n`-th root of unity `ζ` is a primitive `p ^ m`-th root of
 unity. If a commutative monoid has no primitive `p ^ (k + 1)`-th root of unity, for a prime `p`,
 then each of its roots of unity of `p`-power order is a `p ^ k`-th root of unity.
-A commutative monoid with enough roots of unity of every positive order has enough `p ^ n`-th roots
-of unity for every `n`.
 -/
 
 public section
@@ -79,12 +76,5 @@ theorem pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot {M : Type*} [CommMono
     exact pow_dvd_pow p hjk
   · -- otherwise `ζ ^ p ^ (j - (k + 1))` is a primitive `p ^ (k + 1)`-th root of unity
     exact (h _ ((hj ▸ IsPrimitiveRoot.orderOf ζ).pow_pow_sub hp.ne_zero hkj)).elim
-
-/-- If a commutative monoid has enough `n`-th roots of unity for every `n : ℕ+`, then it has enough
-`p ^ n`-th roots of unity for every `p ≠ 0` and every `n : ℕ`. -/
-theorem _root_.HasEnoughRootsOfUnity.pow_of_forall_pnat (M : Type*) [CommMonoid M]
-    [h : ∀ n : ℕ+, HasEnoughRootsOfUnity M n] {p : ℕ} (hp : p ≠ 0) (n : ℕ) :
-    HasEnoughRootsOfUnity M (p ^ n) := by
-  simpa using h ⟨p ^ n, Nat.pow_pos (Nat.pos_of_ne_zero hp)⟩
 
 end TauCeti
