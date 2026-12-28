@@ -20,6 +20,8 @@ nontrivial semiring, only finitely many of them have nonzero `Module.finrank`.
 
 * `TauCeti.InternalGrading.moduleFinite_piece`: the pieces are finitely generated.
 * `TauCeti.InternalGrading.finite_support_finrank_piece`: only finitely many have nonzero rank.
+* `TauCeti.InternalGrading.moduleFinite_of_piece_eq_bot`: conversely, a module whose pieces are
+  finitely generated and vanish outside a finite set of degrees is finitely generated.
 -/
 
 public section
@@ -42,5 +44,20 @@ theorem finite_support_finrank_piece [Nontrivial R] (G : InternalGrading R M ι)
   G.finite_piece_ne_bot.subset fun p hp hbot ↦ by
     rw [Function.mem_support, hbot, finrank_bot] at hp
     exact hp rfl
+
+/-- An internally graded module whose pieces are finitely generated and vanish outside a finite
+set `s` of degrees is finitely generated, being the supremum of the pieces of degrees in `s`. -/
+theorem moduleFinite_of_piece_eq_bot (G : InternalGrading R M ι)
+    [∀ p, Module.Finite R (G.piece p)] (s : Finset ι) (hs : ∀ p ∉ s, G.piece p = ⊥) :
+    Module.Finite R M := by
+  rw [Module.finite_def, ← G.isInternal.submodule_iSup_eq_top]
+  have h : ⨆ p, G.piece p = ⨆ p ∈ s, G.piece p := by
+    refine le_antisymm (iSup_le fun p ↦ ?_) (iSup₂_le fun p _ ↦ le_iSup G.piece p)
+    by_cases hp : p ∈ s
+    · exact le_biSup G.piece hp
+    · rw [hs p hp]
+      exact bot_le
+  rw [h]
+  exact Submodule.fg_biSup s _ fun p _ ↦ Module.Finite.iff_fg.mp inferInstance
 
 end TauCeti.InternalGrading

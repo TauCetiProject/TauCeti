@@ -35,7 +35,9 @@ negative jumps.
 
 The passage time is defined for every path and every level, and its value at a path depends on
 the path only through its running supremum (`TauCeti.Cadlag.firstPassage_runningSup`). At a finite
-passage time the path is at least the level, by right continuity, but it need not exceed it.
+passage time the path is at least the level, by right continuity, but it need not exceed it. It is
+equal to the level there if it starts at most at the level and does not jump upwards at that time.
+At the passage time the path always equals its running supremum.
 
 The passage time is a Borel function on the Skorokhod space, and a stopping time for the
 right-continuous hull of every filtration to which the coordinate process is adapted. As a
@@ -60,6 +62,9 @@ As a function of the level, the passage time is nondecreasing and right-continuo
   `TauCeti.Cadlag.firstPassage_eq_iInf`, `TauCeti.Cadlag.firstPassage_eq_top_iff`: the
   characterizing order properties.
 * `TauCeti.Cadlag.le_apply_firstPassage`: at a finite passage time the path is at least the level.
+* `TauCeti.Cadlag.apply_firstPassage`: without an upward jump at a finite passage time, a path that
+  starts at most at the level is equal to the level there.
+* `TauCeti.Cadlag.runningSup_firstPassage`: at the passage time a path equals its running supremum.
 * `TauCeti.Cadlag.firstPassage_runningSup`: a path and its running supremum have the same passage
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
@@ -158,6 +163,15 @@ theorem le_apply_firstPassage (h : firstPassage a x ≠ ⊤) :
   -- The lemma is about hitting times in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
   x.isCadlag.isRightContinuous.le_apply_of_hittingAfter_Ioi_eq (ENNReal.coe_toNNReal h).symm
 
+/-- **Continuous passage above a level.** If a path starts at most at the level `a` and does not
+jump upwards at its first-passage time above `a`, then it equals `a` at that time, when it is
+finite. -/
+theorem apply_firstPassage
+    (hx : x (firstPassage a x).toNNReal ≤ Function.leftLim x (firstPassage a x).toNNReal)
+    (h0 : x 0 ≤ a) (h : firstPassage a x ≠ ⊤) : x (firstPassage a x).toNNReal = a :=
+  -- The lemma is about hitting times in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  x.isCadlag.apply_eq_of_hittingAfter_Ioi_eq hx h0 (ENNReal.coe_toNNReal h).symm
+
 /-! ### The running supremum -/
 
 /-- Before its first-passage time, the running supremum of a path stays at most the level. -/
@@ -165,6 +179,20 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
     x.runningSup t ≤ a :=
   (x.runningSup_le_iff).2 fun _ hs ↦
     apply_le_of_lt_firstPassage ((ENNReal.coe_le_coe.2 hs).trans_lt h)
+
+/-- At its first-passage time above a level, every path equals its running supremum. If the passage
+time is infinite, this is the equality of the two at time `0`, the junk value of
+`ENNReal.toNNReal`. -/
+@[simp] theorem runningSup_firstPassage (a : ℝ) (x : Cadlag ℝ) :
+    x.runningSup (firstPassage a x).toNNReal = x (firstPassage a x).toNNReal := by
+  rcases eq_or_ne (firstPassage a x) ⊤ with h | h
+  · rw [h, ENNReal.toNNReal_top, runningSup_zero]
+  refine le_antisymm (x.runningSup_le_iff.2 fun s hs ↦ ?_) (x.self_le_runningSup _)
+  rcases hs.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · have hs' : (s : ℝ≥0∞) < firstPassage a x :=
+      (ENNReal.coe_lt_coe.2 hlt).trans_eq (ENNReal.coe_toNNReal h)
+    exact (apply_le_of_lt_firstPassage hs').trans (le_apply_firstPassage h)
 
 /-- Once the running supremum of a path exceeds the level, the path has passed it. -/
 theorem firstPassage_le_of_lt_runningSup (h : a < x.runningSup t) : firstPassage a x ≤ t := by

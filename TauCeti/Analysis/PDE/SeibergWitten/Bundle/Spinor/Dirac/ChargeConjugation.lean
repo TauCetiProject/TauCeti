@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ChargeConjugation
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
 
 /-!
 # Charge conjugation intertwines the `Spinᶜ` Dirac operators
@@ -48,6 +48,9 @@ With the pointwise identity `q(j ψ) = -q(ψ)`
 
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv`:
   `D_{A''} (Θ ψ) = Θ (D_{A'} ψ)`.
+* `TauCeti.SpinCStructure.halfSpinorDiracSection_chargeConj_conjDetConnection`: the same law
+  `D_Ā (Θ ψ) = Θ (D_A ψ)` for smooth spinors
+  (`TauCeti.SpinCStructure.halfSpinorSectionChargeConjEquiv`) and the conjugate connection `Ā`.
 
 ## References
 
@@ -100,11 +103,9 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
   (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
-  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] [ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
-  (hs' : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.chargeConj.frameFiber))
   (A' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
   (A'' : SmoothForm (IB.prod (𝓡 1))
@@ -133,7 +134,8 @@ theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ �
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B}
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
-    s.chargeConj.halfSpinorDiracOperator o hQ b ρ' hρ' hs' A'' cov hδ' hcov
+    s.chargeConj.halfSpinorDiracOperator o hQ b ρ' hρ'
+        (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) A'' cov hδ' hcov
         (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y (ψ y)) x =
       s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj
         (by rw [hδ, hδ', map_neg, hε]) x
@@ -144,9 +146,31 @@ theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ �
     halfSpinorDiracOperator_eq_sum _ _ _ _ _ _ _ _ e, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [s.covariantDerivative_halfSpinorBundleChargeConjEquiv hs
-      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' hs' A'' hε
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' A'' hε
       (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA' hA''
       hA'A'' hψ,
     cliffordMul_halfSpinorBundleChargeConjEquiv]
+
+variable {A'} in
+/-- **Charge conjugation intertwines the Dirac operators of smooth spinors**:
+`D_{Ā'} (Θ ψ) = Θ (D_{A'} ψ)` for the conjugate `Ā'` of the determinant connection `A'`. -/
+theorem halfSpinorDiracSection_chargeConj_conjDetConnection {δ δ' : ℂ}
+    (hε : starRingEnd ℂ ε = ε') (hδ : δ = -ε) (hδ' : δ' = -ε')
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A')
+    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    s.chargeConj.halfSpinorDiracSection o hQ b ρ' hρ'
+        (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) cov hδ' hcov
+        (s.isConnectionForm_conjDetConnection hA')
+        (s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj hε ψ) =
+      s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj (by rw [hδ, hδ', map_neg, hε])
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs cov hδ hcov hA' ψ) := by
+  ext x : 1
+  rw [halfSpinorDiracSection_apply, halfSpinorSectionChargeConjEquiv_apply,
+    halfSpinorDiracSection_apply]
+  simp only [funext (s.halfSpinorSectionChargeConjEquiv_apply hε ψ)]
+  exact s.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv hs A' _ cov hε hδ hδ'
+    hcov hA' (s.isConnectionForm_conjDetConnection hA')
+    (s.mpullback_conjDetConnection_inl_chargeConjInl hA') (ψ.contMDiff.mdifferentiable (by simp) x)
 
 end TauCeti.SpinCStructure

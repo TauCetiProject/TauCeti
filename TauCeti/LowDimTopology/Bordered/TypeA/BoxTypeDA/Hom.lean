@@ -169,9 +169,9 @@ theorem typeABoxAct_cone_apply (f : UngradedAInfinityRightModuleHom Mm Mm') {K :
     f.cone_act_eq_zero (hM k hk) (hM' k hk) (hf k hk)
   -- The first projection and the second inclusion intertwine the cone with `M` and `M'`.
   have hfst := P.typeABoxAct_comp_apply f.cone Mm (LinearMap.fst R M M')
-    (fun n a p => by simp) hC hM n a ψ y
+    (fun n a p => by simp) (Or.inr ⟨K, hC⟩) (Or.inr ⟨K, hM⟩) n a ψ y
   have hinr := P.typeABoxAct_comp_apply Mm' f.cone (LinearMap.inr R M M')
-    (fun n a m => by simp) hM' hC n a (fun y => (ψ y).2) y
+    (fun n a m => by simp) (Or.inr ⟨K, hM'⟩) (Or.inr ⟨K, hC⟩) n a (fun y => (ψ y).2) y
   have hsplit : P.typeABoxAct f.cone n a ψ y =
       P.typeABoxAct f.cone n a (fun y => ((ψ y).1, 0)) y +
         P.typeABoxAct f.cone n a (fun y => (0, (ψ y).2)) y := by
@@ -207,8 +207,9 @@ components `TauCeti.TypeDAStructure.typeABoxMapOfHom`. -/
 noncomputable def typeABoxHom [CharP R 2] (f : UngradedAInfinityRightModuleHom Mm Mm')
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hM' : ∃ K, ∀ k, K ≤ k → Mm'.act k = 0)
     (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) :
-    UngradedAInfinityRightModuleHom (P.typeABoxModule Mm hM) (P.typeABoxModule Mm' hM') :=
-  ofCone (P.typeABoxModule f.cone (exists_forall_ge_cone_act_eq_zero hM hM' hf))
+    UngradedAInfinityRightModuleHom (P.typeABoxModule Mm (Or.inr hM))
+      (P.typeABoxModule Mm' (Or.inr hM')) :=
+  ofCone (P.typeABoxModule f.cone (Or.inr (exists_forall_ge_cone_act_eq_zero hM hM' hf)))
     (LinearEquiv.arrowProdEquivProdArrow R (fun _ : Y => M) (fun _ : Y => M'))
     (P.typeABoxMapOfHom f) fun n a ψ => by
       simp only [typeABoxModule_act, LinearEquiv.arrowProdEquivProdArrow_apply,
@@ -229,7 +230,7 @@ theorem typeABoxHom_map [CharP R 2] (f : UngradedAInfinityRightModuleHom Mm Mm')
 of `M ⊠ P`. -/
 theorem typeABoxMapOfHom_id [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
     P.typeABoxMapOfHom (UngradedAInfinityRightModuleHom.id Mm) n =
-      (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm hM)).map n := by
+      (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm (Or.inr hM))).map n := by
   -- Only the cut of no inputs into no block contributes, since the components of the identity
   -- with inputs vanish; this cut exists only for `n = 0`, where it gives `ψ`.
   obtain ⟨K, hK⟩ := hM
@@ -256,7 +257,7 @@ theorem typeABoxMapOfHom_id [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k
 theorem typeABoxHom_id [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hid : ∃ K, ∀ k, K ≤ k → (UngradedAInfinityRightModuleHom.id Mm).map k = 0) :
     P.typeABoxHom (UngradedAInfinityRightModuleHom.id Mm) hM hM hid =
-      UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm hM) :=
+      UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm (Or.inr hM)) :=
   UngradedAInfinityRightModuleHom.ext <| funext fun n => by
     rw [typeABoxHom_map, typeABoxMapOfHom_id P hM]
 
@@ -322,11 +323,11 @@ theorem typeABoxHom_comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm
   refine UngradedAInfinityRightModuleHom.ext <| funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun ψ => funext fun y => ?_
   rw [comp_map_apply, typeABoxHom_map, typeABoxHom_map, typeABoxHom_map, Finset.sum_apply,
-    typeABoxMapOfHom_apply, P.typeABoxAct_apply_eq_twistedDifferential _ hKgf]
+    typeABoxMapOfHom_apply, P.typeABoxAct_apply_eq_twistedDifferential _ (Or.inr ⟨_, hKgf⟩)]
   -- The components of `f ⊠ P` end at the intermediate point `j`, those of `g ⊠ P` start there.
   simp only [typeABoxMapOfHom_apply,
-    ← P.twistedDifferential_blockMatrix_single_zero_apply _ hKf,
-    ← P.twistedDifferential_blockMatrix_single_apply_last _ hKg]
+    ← P.twistedDifferential_blockMatrix_single_zero_apply _ (Or.inr ⟨_, hKf⟩),
+    ← P.twistedDifferential_blockMatrix_single_apply_last _ (Or.inr ⟨_, hKg⟩)]
   rw [← Prod.snd_sum, ← Finset.sum_apply, ← Finset.sum_apply, ← map_sum, Finset.univ_sum_single]
   -- Read the iterated matrix modules as matrix modules over `Y × {0, …, n}`, and the row vectors
   -- supported at `0` with values in `M × {0}` through their first components.
@@ -402,15 +403,16 @@ noncomputable def typeABoxHomotopy (H : Homotopy f g) (hM : ∃ K, ∀ k, K ≤ 
     (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0) (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) :
     Homotopy (P.typeABoxHom f hM hM' hf) (P.typeABoxHom g hM hM' hg) :=
   have hfg := exists_forall_ge_add_map_eq_zero hf hg
+  have hC := exists_forall_ge_cone_act_eq_zero hM hM' hfg
   have hΦ := H.exists_forall_ge_toConeHom_map_eq_zero hH
   UngradedAInfinityRightModuleHom.Homotopy.ofConeHom
-    (P.typeABoxModule (f + g).cone (exists_forall_ge_cone_act_eq_zero hM hM' hfg))
+    (P.typeABoxModule (f + g).cone (Or.inr hC))
     (LinearEquiv.arrowProdEquivProdArrow R (fun _ : Y => M) (fun _ : Y => M')) (fun n a ψ => by
       simp only [typeABoxModule_act, typeABoxHom_map, LinearEquiv.arrowProdEquivProdArrow_apply,
         P.typeABoxAct_cone_add_eq hM hM' hf hg]
       -- The two sides are the same pair of row vectors, up to eta.
       rfl)
-    (P.typeABoxHom H.toConeHom hM _ hΦ) fun n a ψ => by
+    (P.typeABoxHom H.toConeHom hM hC hΦ) fun n a ψ => by
       rw [typeABoxHom_map, ← typeABoxMapOfHom_id P hM, LinearEquiv.arrowProdEquivProdArrow_apply]
       exact funext (P.fst_typeABoxMapOfHom_toConeHom H hM hM' hf hg hH n a ψ)
 
@@ -462,7 +464,7 @@ noncomputable def typeABoxHomotopyId [CharP R 2] (f : UngradedAInfinityRightModu
     (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0)
     (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) :
     Homotopy ((P.typeABoxHom g hM' hM hg).comp (P.typeABoxHom f hM hM' hf))
-      (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm hM)) :=
+      (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm (Or.inr hM))) :=
   have hgf := exists_forall_ge_comp_map_eq_zero hf hg
   have hid := exists_forall_ge_id_map_eq_zero (Mm := Mm)
   (UngradedAInfinityRightModuleHom.Homotopy.ofEq

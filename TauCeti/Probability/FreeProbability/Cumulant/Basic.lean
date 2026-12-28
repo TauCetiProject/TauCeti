@@ -40,8 +40,9 @@ a part on its own reproduce the moment of the word with the unit deleted, and in
 partition other than `1_s` the part through the unit gives a shorter cumulant with a unit
 argument.
 
-Apart from that vanishing result, no normalisation `φ 1 = 1` is assumed; positivity and
-traciality are never assumed. For `s = ∅` the cumulant
+The normalisation `φ 1 = 1` is assumed only for the results on unit letters (the vanishing above and
+the deletion of a unit letter from the moment–cumulant sum) and to extend the moment–cumulant
+formula to the empty word; positivity and traciality are never assumed. For `s = ∅` the cumulant
 `κ_∅(a)` is the empty product `1`; it carries no meaning, since free cumulants are indexed by
 `n ≥ 1`.
 
@@ -68,7 +69,8 @@ traciality are never assumed. For `s = ∅` the cumulant
 * `TauCeti.partitionCumulant_eq_prod_freeCumulant` — the cumulants are multiplicative,
   `κ_π(a) = ∏_{B ∈ π} κ_B(a)`; hence `TauCeti.apply_prod_eq_sum_prod_freeCumulant` and
   `TauCeti.apply_prod_ofFn_eq_sum_prod_freeCumulant` — a moment is the sum over all noncrossing
-  partitions of the products of the cumulants along their parts.
+  partitions of the products of the cumulants along their parts. If `φ 1 = 1`, this includes the
+  empty word (`TauCeti.apply_prod_eq_sum_prod_freeCumulant_of_apply_one`).
 * `TauCeti.apply_pow_card_eq_sum_prod_freeCumulant` — the same for the powers of one element, and
   `TauCeti.freeCumulant_const_eq_of_forall_apply_pow` — conversely, a sequence `c` that produces
   the moments of an element through this formula is its sequence of free cumulants.
@@ -81,8 +83,9 @@ traciality are never assumed. For `s = ∅` the cumulant
   the variance `φ (x ^ 2) - φ x ^ 2`.
 * `TauCeti.freeCumulant_eq_zero_of_apply_eq_one` — if `φ 1 = 1`, the free cumulant of a word of
   length at least two with a unit argument vanishes.
-* `TauCeti.sum_prod_freeCumulant_mul_eq_sum_erase_of_apply_eq_one` — a unit letter can be deleted
-  from the multiplicative moment–cumulant sum, weighted by a function of the number of parts.
+* `TauCeti.sum_prod_freeCumulant_mul_eq_sum_erase_of_apply_eq_one` — if `φ 1 = 1`, a unit letter
+  can be deleted from the multiplicative moment–cumulant sum, weighted by a function of the number
+  of parts.
 * `TauCeti.partitionMoment_const` — the block moment of a constant word `(x, …, x)` is the
   product of the moments `φ (x ^ #B)` over the parts `B`.
 * `TauCeti.partitionMoment_congr`, `TauCeti.partitionCumulant_congr` and
@@ -319,6 +322,17 @@ theorem apply_prod_eq_sum_prod_freeCumulant (hs : s.Nonempty) :
     φ ((s.sort.map a).prod) =
       ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, freeCumulant φ a B := by
   simp_rw [apply_prod_eq_sum_partitionCumulant φ a hs, partitionCumulant_eq_prod_freeCumulant]
+
+/-- The *moment–cumulant formula* in multiplicative form for a normalised `φ`: if `φ 1 = 1`, then
+`φ (a_{i₁} * ⋯ * a_{iₙ}) = ∑_{π ∈ NC(s)} ∏_{B ∈ π} κ_B(a)` for every finite set
+`s = {i₁ < ⋯ < iₙ}`, including the empty set. -/
+theorem apply_prod_eq_sum_prod_freeCumulant_of_apply_one (h1 : φ 1 = 1) (s : Finset α) :
+    φ ((s.sort.map a).prod) =
+      ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, freeCumulant φ a B := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · rw [Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl, prod_empty]
+    simp [h1]
+  · exact apply_prod_eq_sum_prod_freeCumulant φ a hs
 
 /-- The *moment–cumulant formula* for a word `a₁, …, aₙ` with `n ≥ 1` in multiplicative form:
 `φ (a₁ * ⋯ * aₙ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_B(a₁, …, aₙ)`. -/

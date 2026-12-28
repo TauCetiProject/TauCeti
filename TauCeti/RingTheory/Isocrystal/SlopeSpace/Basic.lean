@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
@@ -52,6 +53,8 @@ of an affine group.
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
+* `LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top`: if `σ` fixes `π` and the slope
+  spaces of `Φ` span a finite-dimensional space, then `Φ` has Newton slopes.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -465,6 +468,17 @@ theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
   rw [eq_top_iff, ← e.span_eq, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact Submodule.mem_iSup_of_mem (s i) (mem_slopeSpace_of_iterate_eq hr (ha i) (he i))
+
+/-- **Newton slopes from slope spaces.** If `σ` fixes `π` and the slope spaces of `Φ` span a
+finite-dimensional `V`, then `Φ` has Newton slopes. -/
+theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V] (hσπ : σ π = π)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
+    ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
+  -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
+  rw [iSup_slopeSpace] at h
+  obtain ⟨e, he⟩ := (finBasis L V).exists_forall_mem_of_span_eq_top h
+  choose r c hr he using he
+  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq hσπ e hr he⟩
 
 end AddCommGroup
 

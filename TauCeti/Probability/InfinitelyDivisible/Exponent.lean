@@ -55,6 +55,9 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
 * `TauCeti.LevyTriplet.zero_exponent`, `TauCeti.LevyTriplet.exponent_add`: the exponent of the zero
   triplet is `0`, and the exponent of `T + S` is the sum of the exponents.
+* `TauCeti.LevyTriplet.exponent_eq_of_integrable_truncate`: when the Lévy measure integrates
+  `x 1_{|x| ≤ 1}`, the truncation term of the exponent integrates separately.
+* `TauCeti.LevyTriplet.gaussVar_mul_sq_div_two_le_neg_re_exponent`: `σ² u² / 2 ≤ -Re ψ(u)`.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
@@ -374,25 +377,41 @@ theorem exponent_add (T S : LevyTriplet) (u : ℝ) :
   push_cast
   ring
 
+/-- The exponent of the pure-jump part of `T` is the integral of the Lévy–Khintchine integrand
+against the Lévy measure of `T`. -/
+@[simp]
+theorem exponent_jumpPart (T : LevyTriplet) (u : ℝ) :
+    T.jumpPart.exponent u = ∫ x, levyIntegrand u x ∂T.levyMeasure := by
+  simp [exponent_def]
+
+/-- **Integrable truncation.** When the Lévy measure `ν` of `T = (b, σ², ν)` integrates
+`x 1_{|x| ≤ 1}`, the truncation term integrates separately and
+`ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/
+theorem exponent_eq_of_integrable_truncate (T : LevyTriplet)
+    (h : Integrable (Real.truncate 1) T.levyMeasure) (t : ℝ) :
+    T.exponent t = ((T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure : ℝ) : ℂ) * t * I -
+      (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, (cexp (t * x * I) - 1) ∂T.levyMeasure := by
+  have hsplit : (fun x : ℝ ↦ cexp (t * x * I) - 1) =
+      fun x ↦ levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
+    funext x
+    rw [levyIntegrand_def]
+    ring
+  have h' : Integrable (fun x ↦ (Real.truncate 1 x : ℂ)) T.levyMeasure := h.ofReal
+  rw [hsplit, integral_add (T.integrable_levyIntegrand t) (h'.const_mul _),
+    integral_const_mul, integral_complex_ofReal, exponent_def]
+  push_cast
+  ring
+
 /-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite, the
 truncation term integrates separately and
 `ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/
 theorem exponent_eq_of_isFiniteMeasure (T : LevyTriplet) [IsFiniteMeasure T.levyMeasure]
     (t : ℝ) :
     T.exponent t = ((T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure : ℝ) : ℂ) * t * I -
-      (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, (cexp (t * x * I) - 1) ∂T.levyMeasure := by
-  have htrunc : Integrable (fun x ↦ (Real.truncate 1 x : ℂ)) T.levyMeasure :=
+      (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, (cexp (t * x * I) - 1) ∂T.levyMeasure :=
+  T.exponent_eq_of_integrable_truncate
     (Integrable.of_bound (Real.measurable_truncate 1).aestronglyMeasurable 1
-      (ae_of_all _ fun x ↦ by simp [Real.abs_truncate_le zero_le_one x])).ofReal
-  have hsplit : (fun x : ℝ ↦ cexp (t * x * I) - 1) =
-      fun x ↦ levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
-    funext x
-    rw [levyIntegrand_def]
-    ring
-  rw [hsplit, integral_add (T.integrable_levyIntegrand t) (htrunc.const_mul _),
-    integral_const_mul, integral_complex_ofReal, exponent_def]
-  push_cast
-  ring
+      (ae_of_all _ fun x ↦ by simp [Real.abs_truncate_le zero_le_one x])) t
 
 /-- The normalized symmetric second difference cancels the drift and the truncation term.
 For fixed `h`, the remaining jump integrand is `O(x²)` at the origin. -/
@@ -414,6 +433,20 @@ theorem exponent_sub_add_div_two (T : LevyTriplet) (t h : ℝ) :
   rw [integral_sub (T.integrable_levyIntegrand t) havg, integral_div, integral_add hp hm]
   simp only [exponent_def, ofReal_pow, ofReal_add, ofReal_sub]
   ring
+
+/-- The Gaussian part of the exponent is dominated by its real part: `σ² u² / 2 ≤ -Re ψ(u)`, the
+difference being `∫ (1 - cos (u x)) dν(x)`. -/
+theorem gaussVar_mul_sq_div_two_le_neg_re_exponent (T : LevyTriplet) (u : ℝ) :
+    T.gaussVar * u ^ 2 / 2 ≤ -(T.exponent u).re := by
+  -- The symmetric second difference of the exponent at `0` is `-Re ψ(u)`.
+  have h := congrArg Complex.re (T.exponent_sub_add_div_two 0 u)
+  simp only [exponent_zero, zero_add, zero_sub, exponent_neg, add_conj, ofReal_zero, zero_mul,
+    Complex.exp_zero, mul_one, integral_complex_ofReal] at h
+  norm_cast at h
+  push_cast at h
+  have h0 : 0 ≤ ∫ x, (1 - Real.cos (u * x)) ∂T.levyMeasure :=
+    integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one _)
+  linarith
 
 end LevyTriplet
 

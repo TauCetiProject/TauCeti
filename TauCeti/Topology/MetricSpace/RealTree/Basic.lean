@@ -62,6 +62,8 @@ four-point condition satisfied by real trees.
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
 * `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
   embedded spaces.
+* `TauCeti.FourPointCondition.dist_le_max_of_mem_treeSegment`: under the four-point condition, a
+  point of `[[a, b]]` is at most as far from any point `y` as the farther of `a` and `b` is.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -349,6 +351,14 @@ private theorem mem_treeSegment_of_dist_lt {a x y c : T} (hc : c ∈ treeSegment
   rcases le_max_iff.1 h4 with h' | h'
   · linarith [dist_nonneg (x := c) (y := y), dist_comm x y, dist_comm a c]
   · linarith [dist_triangle a c y, dist_comm a c, dist_comm a y]
+
+/-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
+as the farther of `a` and `b` is. -/
+theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) (y : T) :
+    dist x y ≤ max (dist a y) (dist b y) := by
+  have h4 := h.dist_add_dist_le_max x y a b
+  rw [mem_treeSegment] at hx
+  grind [dist_comm, dist_nonneg]
 
 /-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
 `[[a, b]]`. In particular this holds in a real tree

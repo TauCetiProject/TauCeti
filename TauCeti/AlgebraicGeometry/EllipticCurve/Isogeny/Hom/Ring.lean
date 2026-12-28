@@ -56,6 +56,8 @@ field is perfect.
 * `TauCeti.Isogeny.Hom.compLeftHom`: postcomposition by a morphism, as an additive homomorphism.
 * The `Ring (Hom W W)`, `IsDomain (Hom W W)` and `CharZero (Hom W W)` instances.
 * `TauCeti.Isogeny.Hom.mapRingHom`: base change of endomorphisms, as a ring homomorphism.
+* `TauCeti.Isogeny.Hom.map_mem_range_intCast_iff`: an endomorphism is an integer exactly when its
+  base change is one.
 
 ## References
 
@@ -291,6 +293,18 @@ theorem mapRingHom_apply (f : F →+* K) (h : Hom W₁ W₁) : mapRingHom f h = 
 @[simp]
 theorem map_pow (h : Hom W₁ W₁) (n : ℕ) (f : F →+* K) : (h ^ n).map f = h.map f ^ n :=
   (mapRingHom f).map_pow h n
+
+/-- Base change preserves the integers among the endomorphisms. -/
+@[simp]
+theorem map_intCast (n : ℤ) (f : F →+* K) : (n : Hom W₁ W₁).map f = n :=
+  _root_.map_intCast (mapRingHom f) n
+
+/-- **Base change neither creates nor destroys integers**: an endomorphism is an integer exactly
+when its base change is one. -/
+theorem map_mem_range_intCast_iff (f : F →+* K) {h : Hom W₁ W₁} :
+    h.map f ∈ Set.range ((↑) : ℤ → Hom (W₁.map f) (W₁.map f)) ↔
+      h ∈ Set.range ((↑) : ℤ → Hom W₁ W₁) := by
+  simp only [Set.mem_range, ← map_intCast _ f, map_inj]
 
 end BaseChange
 

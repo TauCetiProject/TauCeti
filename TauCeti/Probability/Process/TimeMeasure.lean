@@ -40,6 +40,12 @@ initial interval is the integral up to its endpoint clipped to the horizon
 (`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`); for the indicators of two initial
 intervals it is the smallest of the two endpoints and the horizon
 (`TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure`).
+A property of almost every time-outcome pair on one horizon holds on every horizon at almost every
+pair with a time up to the first (`TauCeti.Probability.ae_timeMeasure_prod_imp_of_ae`). The
+integral of a function which is cut off after a time is an integral over a shorter horizon
+(`TauCeti.Probability.integral_ite_le_timeMeasure`), and the integral of an integrable function over
+an interval `(s, t]` is a difference of two such integrals
+(`TauCeti.Probability.integral_indicator_Ioc_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
@@ -251,6 +257,41 @@ theorem timeMeasure_restrict_Iic (T S : ℝ≥0) :
   refine Measure.restrict_congr_set ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs
   exact ⟨fun h ↦ ⟨hs.1, h⟩, fun h ↦ h.2⟩
+
+/-- Integrating a function which is cut off after `S` shortens the horizon to `min S T`. -/
+theorem integral_ite_le_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ≥0 → E) (S T : ℝ≥0) :
+    ∫ s, (if s ≤ S then g s else 0) ∂timeMeasure T = ∫ s, g s ∂timeMeasure (min S T) := by
+  rw [← timeMeasure_restrict_Iic, ← integral_indicator measurableSet_Iic]
+  simp only [indicator_apply, mem_Iic]
+
+/-- For `s ≤ t` the integral over `(s, t]`, within the horizon `T`, of a function which is
+integrable up to `min t T` is the difference of its integrals up to `min t T` and up to
+`min s T`. -/
+theorem integral_indicator_Ioc_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ≥0 → E} {s t T : ℝ≥0} (hst : s ≤ t) (hg : Integrable g (timeMeasure (min t T))) :
+    ∫ r, (Ioc s t).indicator g r ∂timeMeasure T =
+      ∫ r, g r ∂timeMeasure (min t T) - ∫ r, g r ∂timeMeasure (min s T) := by
+  rw [← timeMeasure_restrict_Iic] at hg
+  rw [integral_indicator measurableSet_Ioc, ← Iic_sdiff_Iic,
+    setIntegral_sdiff measurableSet_Iic hg (Iic_subset_Iic.2 hst),
+    timeMeasure_restrict_Iic, timeMeasure_restrict_Iic]
+
+/-- A property which holds at almost every time-outcome pair on the horizon `T` holds, on every
+horizon `U`, at almost every pair whose time is at most `T`. -/
+theorem ae_timeMeasure_prod_imp_of_ae {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {T : ℝ≥0} {q : ℝ≥0 × Ω → Prop} (h : ∀ᵐ p ∂(timeMeasure T).prod P, q p) (U : ℝ≥0) :
+    ∀ᵐ p ∂(timeMeasure U).prod P, p.1 ≤ T → q p := by
+  by_cases hP : SFinite P
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hP]
+  have hle : ((timeMeasure U).prod P).restrict (Iic T ×ˢ univ) ≤ (timeMeasure T).prod P := by
+    rw [← Measure.restrict_prod_eq_prod_univ, timeMeasure_restrict_Iic]
+    gcongr
+    exact timeMeasure_mono (min_le_left _ _)
+  filter_upwards [(ae_restrict_iff' (measurableSet_Iic.prod .univ)).1
+    ((Measure.absolutelyContinuous_of_le hle).ae_le h)] with p hp hpT
+  exact hp (mk_mem_prod hpT (mem_univ _))
 
 /-- A function in `Lᵖ` on the horizon `T` is, once cut off after `T`, in `Lᵖ` on every horizon. -/
 theorem _root_.MeasureTheory.MemLp.indicator_Iic_timeMeasure {E : Type*} [TopologicalSpace E]

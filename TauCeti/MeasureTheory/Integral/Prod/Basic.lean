@@ -23,6 +23,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.setLIntegral_prod_Icc_ofReal_le` bounds the lower integral over `S × [a, b]` of a
   function that is integrable and nonnegative on `T × [a, b)`, for `S ⊆ T`, by a bound on its
   integral there.
+* `MeasureTheory.lintegral_prod_mul_of_ne_top_right` factors the lower integral of a separated
+  product when the right factor is a.e. measurable with finite lower integral.
 * `MeasureTheory.integral_mul_integral_le_integral_mul_integral`: a pointwise bound
   `f x * f' y ≤ g x * g' y` between separated products gives `(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'`.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
@@ -182,6 +184,22 @@ theorem setLIntegral_prod_Icc_ofReal_le {X Y : Type*} [MeasurableSpace X] [Measu
   refine (lintegral_mono_set (Set.prod_mono_left hST)).trans ?_
   rw [← ofReal_integral_eq_lintegral_ofReal hf hf₀]
   exact ENNReal.ofReal_le_ofReal hC
+
+/-- The lower integral of a separated product is the product of the lower integrals if the
+right factor is a.e. measurable with finite lower integral. The left factor is arbitrary. -/
+theorem lintegral_prod_mul_of_ne_top_right {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    [SFinite ν] {f : X → ℝ≥0∞} {k : Y → ℝ≥0∞}
+    (hk : AEMeasurable k ν) (hfin : (∫⁻ y, k y ∂ν) ≠ ⊤) :
+    (∫⁻ z, f z.1 * k z.2 ∂μ.prod ν) = (∫⁻ x, f x ∂μ) * ∫⁻ y, k y ∂ν := by
+  refine le_antisymm ((lintegral_prod_le _).trans ?_) ?_
+  · simp_rw [lintegral_const_mul'' _ hk]
+    exact (lintegral_mul_const' _ f hfin).le
+  · obtain ⟨f', hf', hle, heq⟩ := exists_measurable_le_lintegral_eq μ f
+    rw [heq, ← lintegral_prod_mul hf'.aemeasurable hk]
+    refine lintegral_mono fun z ↦ ?_
+    gcongr
+    exact hle z.1
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/

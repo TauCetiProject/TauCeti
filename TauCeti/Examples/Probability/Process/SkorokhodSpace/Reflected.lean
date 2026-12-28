@@ -5,18 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.Process.SkorokhodSpace.Aldous
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 
 /-!
-# Examples: first passage below and reflection of the path `t ↦ -t`
+# Examples: first passage below a level and reflection at the running infimum
 
 For the descending path `t ↦ -t` of the half-line:
 
 * its first-passage time strictly below the level `-a` is `max a 0` for every real `a`; in
   particular it is `0` for `a = -1`, since the path starts at `0 < 1`, and for `a = 0`, since
   `-t < 0` at every `t > 0`;
+* for `a ≥ 0` it equals `-a` at this time;
 * its reflection at its running infimum is the zero path.
+
+Two paths show that the conditions on the jump and on the initial value in
+`TauCeti.Cadlag.apply_firstPassageBelow` are needed:
+
+* the path `-2 · 1_{[1, ∞)}`, an instance of `TauCeti.Examples.Aldous.jumpPath`, passes below `-1`
+  at time `1` by a negative jump, to the value `-2`;
+* the constant path `-2` has no jump, but it starts below `-1`: it passes below `-1` at time `0`,
+  where its value is `-2`.
 -/
 
 public section
@@ -62,5 +72,36 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
   · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
     refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
     rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
+
+/-- For `a ≥ 0`, the path `t ↦ -t` equals `-a` when it passes below `-a`, since it is continuous and
+starts at `0`. -/
+example {a : ℝ} (ha : 0 ≤ a) :
+    descendingPath (firstPassageBelow a descendingPath).toNNReal = -a := by
+  have hc : Continuous descendingPath :=
+    (by fun_prop : Continuous fun t : ℝ≥0 ↦ -(t : ℝ)).congr fun t ↦ (descendingPath_apply t).symm
+  exact apply_firstPassageBelow hc.continuousWithinAt.leftLim_eq.le (by simpa using ha)
+    (by simp [firstPassageBelow_descendingPath])
+
+/-- The path `-2 · 1_{[1, ∞)}` passes below `-1` at time `1`. -/
+theorem firstPassageBelow_jumpPath : firstPassageBelow 1 (Aldous.jumpPath (-2) 1) = 1 := by
+  refine le_antisymm ?_ (le_firstPassageBelow_iff.2 fun t ht ↦ ?_)
+  · simpa using firstPassageBelow_le_of_apply_lt (a := 1) (x := Aldous.jumpPath (-2) 1)
+      (t := 1) (by norm_num)
+  · by_contra! hlt
+    rw [Aldous.jumpPath_apply, ite_eq_right (by simpa using hlt)] at ht
+    norm_num at ht
+
+/-- Without the condition on negative jumps, `TauCeti.Cadlag.apply_firstPassageBelow` fails: the
+path `-2 · 1_{[1, ∞)}` starts at `0` and has the value `-2` when it passes below `-1`. -/
+example : -1 ≤ Aldous.jumpPath (-2) 1 0 ∧
+    Aldous.jumpPath (-2) 1 (firstPassageBelow 1 (Aldous.jumpPath (-2) 1)).toNNReal = -2 := by
+  rw [firstPassageBelow_jumpPath]
+  norm_num
+
+/-- Without the condition on the initial value, `TauCeti.Cadlag.apply_firstPassageBelow` fails: the
+constant path `-2` is continuous and passes below `-1` at time `0`, where its value is `-2`. -/
+example : firstPassageBelow 1 (const (-2)) = 0 ∧
+    const (-2 : ℝ) (firstPassageBelow 1 (const (-2))).toNNReal = -2 :=
+  ⟨firstPassageBelow_eq_zero_of_apply_zero_lt (by norm_num), by simp⟩
 
 end TauCeti.Examples.CadlagReflected

@@ -517,8 +517,9 @@ open RatFunc TauCeti.RatFunc
 
 variable {K : Type*} [Field K]
 
-/-- The isomorphism `PGL₂(k) ≃* Aut(k(X)/k)` sends the class of a matrix to its linear fractional
-transformation; with `Matrix.GeneralLinearGroup.mobiusAutHom_apply_X` this evaluates it at `X`. -/
+/-- The isomorphism `PGL₂(k) ≃* Aut(k(X)/k)` sends the class of a matrix `A` to `mobiusAutHom A`,
+the automorphism that maps `X` to the linear fractional transformation of the inverse matrix `A⁻¹`
+(`Matrix.GeneralLinearGroup.mobiusAutHom_apply_X`). -/
 @[simp]
 theorem pglEquivAlgEquiv_mk (A : GL (Fin 2) K) :
     pglEquivAlgEquiv (Matrix.ProjGenLinGroup.mk A) = mobiusAutHom A := by rfl
