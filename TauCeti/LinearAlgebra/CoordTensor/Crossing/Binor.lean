@@ -61,13 +61,13 @@ private theorem crossing_bit (a b c d : Fin 2) :
 
 variable {w : ℕ}
 
-/-- The restriction of a bit vector to a set `S` of positions, read in increasing order. -/
-private def restr (S : Finset (Fin w)) (y : Fin w → Fin 2) : Fin S.card → Fin 2 :=
-  fun k => y (S.orderEmbOfFin rfl k)
+/-- The restriction of a bit vector to a set `S` of positions, read through `S.equivFin`. -/
+private noncomputable def restr (S : Finset (Fin w)) (y : Fin w → Fin 2) : Fin S.card → Fin 2 :=
+  fun k => y (S.equivFin.symm k)
 
 /-- The square term of the resolution in which the bits at the positions in `S` are resolved by
 the signs and the others are routed around the square. -/
-private def term (S : Finset (Fin w)) : SquareTerm (Fin w → Fin 2) :=
+private noncomputable def term (S : Finset (Fin w)) : SquareTerm (Fin w → Fin 2) :=
   ⟨S.card, Sᶜ.card, ![fun y i b => if restr S y = i ∧ restr Sᶜ y = b then 1 else 0,
     fun y i a => (∏ k, sign (i k) (restr S y k)) * if restr Sᶜ y = a then 1 else 0,
     fun y j a => if restr S y = j ∧ restr Sᶜ y = a then 1 else 0,
@@ -79,17 +79,15 @@ private theorem coeff_term (S : Finset (Fin w)) (x : Fin 4 → Fin w → Fin 2) 
       ((if restr Sᶜ (x 1) = restr Sᶜ (x 2) then 1 else 0) *
         if restr Sᶜ (x 0) = restr Sᶜ (x 3) then 1 else 0) := by
   simp only [SquareTerm.coeff_def, term, Matrix.cons_val]
-  simp [ite_and, ite_mul, mul_ite, Finset.sum_ite_eq]
-  split_ifs <;> rfl
+  simp only [ite_and, mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ↓reduceIte, Finset.sum_ite_irrel, Finset.sum_const_zero]
+  rw [← ite_and, ← ite_and]
+  exact if_congr and_comm rfl rfl
 
 private theorem restr_eq_restr_iff (S : Finset (Fin w)) (y z : Fin w → Fin 2) :
     restr S y = restr S z ↔ ∀ k ∈ S, y k = z k := by
   simp only [restr, funext_iff]
-  constructor
-  · intro h k hk
-    obtain ⟨i, rfl⟩ : k ∈ Set.range (S.orderEmbOfFin rfl) := by simpa using hk
-    exact h i
-  · exact fun h i => h _ (S.orderEmbOfFin_mem rfl i)
+  exact (S.equivFin.forall_congr_left (p := fun k : S => y k = z k)).symm.trans Subtype.forall
 
 /-- The coordinate of the term of `S` is the product, over the positions in `S`, of the sign terms
 of the binor identity and, over the other positions, of its routed terms. -/
@@ -97,9 +95,8 @@ private theorem coeff_term_eq_prod (S : Finset (Fin w)) (x : Fin 4 → Fin w →
     (term S).coeff x = (∏ k ∈ S, sign (x 0 k) (x 1 k) * sign (x 2 k) (x 3 k)) *
       ∏ k ∈ Sᶜ, (if x 1 k = x 2 k ∧ x 0 k = x 3 k then 1 else 0) := by
   -- A product over `Fin S.card`, read through `restr S`, is a product over `S`.
-  have hS (g : Fin w → ℤ) : ∏ k, g (S.orderEmbOfFin rfl k) = ∏ k ∈ S, g k := by
-    have h := Finset.prod_map Finset.univ (S.orderEmbOfFin rfl).toEmbedding g
-    rwa [Finset.map_orderEmbOfFin_univ, eq_comm] at h
+  have hS (g : Fin w → ℤ) : ∏ k, g (S.equivFin.symm k) = ∏ k ∈ S, g k := by
+    rw [S.equivFin.symm.prod_comp fun k => g k, Finset.prod_coe_sort]
   rw [coeff_term, Finset.prod_boole, Finset.prod_mul_distrib]
   simp only [restr, hS fun k => sign (x 0 k) (x 1 k), hS fun k => sign (x 2 k) (x 3 k)]
   congr 1
@@ -107,23 +104,29 @@ private theorem coeff_term_eq_prod (S : Finset (Fin w)) (x : Fin 4 → Fin w →
 
 private theorem isOfHeight_term (S : Finset (Fin w)) : (term S).IsOfHeight 0 := by
   have hsign (a b : Fin 2) : |sign a b| ≤ 1 := by revert a b; decide
-  have hprod (i j : Fin S.card → Fin 2) : |∏ k, sign (i k) (j k)| ≤ 1 := by
-    rw [Finset.abs_prod]
-    exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun k _ => hsign _ _
+  -- The tables of the parties `0` and `2` are indicators, those of `1` and `3` are indicators
+  -- times products of signs.
+  have hind (p : Prop) [Decidable p] : |(if p then 1 else 0 : ℤ)| ≤ 1 := by
+    split_ifs <;> simp
+  have hsigned {n : ℕ} (F : Fin n → ℤ) (hF : ∀ k, |F k| ≤ 1) (p : Prop) [Decidable p] :
+      |if p then ∏ k, F k else 0| ≤ 1 := by
+    split_ifs
+    · rw [Finset.abs_prod]
+      exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun k _ => hF k
+    · simp
   rw [SquareTerm.isOfHeight_iff, pow_zero]
   intro k y i a
-  fin_cases k <;> simp only [term, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;>
-    split_ifs <;> first | (rw [mul_one]; exact hprod _ _) | simp
+  fin_cases k <;> simp [term, hind, hsigned, hsign]
 
 private theorem load_term (S : Finset (Fin w)) : (term S).load = w := by
   simp [SquareTerm.load_def, term]
 
 end Binor
 
-/-- The crossing tensor `X_w` is exactly the sum, over the sets `S` of bit positions, of the square
-terms in which the bits at the positions in `S` are resolved by the sign matrix of the binor
-identity and the other bits are routed around the square: `2 ^ w` square terms of height `0` and
-load `w`. -/
+/-- The crossing tensor `X_w` is exactly the sum of `2 ^ w` square terms of height `0` and load `w`.
+The terms come from expanding the binor identity over the bits: they are indexed by the sets `S` of
+bit positions, with the bits in `S` resolved by the sign matrix and the others routed around the
+square. -/
 theorem exists_sum_coeff_eq_crossingCoeff (w : ℕ) :
     ∃ τ : Fin (2 ^ w) → SquareTerm (Fin w → Fin 2),
       (∀ l, (τ l).IsOfHeight 0 ∧ (τ l).load = w) ∧
@@ -135,9 +138,8 @@ theorem exists_sum_coeff_eq_crossingCoeff (w : ℕ) :
   · rw [E.symm.sum_comp fun S => (Binor.term S).coeff x]
     simp only [Binor.coeff_term_eq_prod]
     -- Expand the binor identity at every bit over the sets of positions resolved by the signs.
-    rw [← Finset.powerset_univ,
-      ← Finset.sum_congr rfl fun S _ => by rw [Finset.compl_eq_univ_sdiff], ← Finset.prod_add,
-      crossingCoeff_def]
+    simp_rw [Finset.compl_eq_univ_sdiff]
+    rw [← Finset.powerset_univ, ← Finset.prod_add, crossingCoeff_def]
     have hprod : (if ∀ k, x 0 k = x 2 k ∧ x 1 k = x 3 k then 1 else 0 : ℤ) =
         ∏ k, if x 0 k = x 2 k ∧ x 1 k = x 3 k then 1 else 0 := by
       rw [Finset.prod_boole]

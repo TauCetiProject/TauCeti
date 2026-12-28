@@ -134,16 +134,28 @@ instance : Zero (SquareTerm X) :=
   ⟨⟨0, 0, 0⟩⟩
 
 @[simp]
-theorem load_zero : (0 : SquareTerm X).load = 0 :=
+theorem u_zero : (0 : SquareTerm X).u = 0 :=
   (rfl)
 
 @[simp]
+theorem v_zero : (0 : SquareTerm X).v = 0 :=
+  (rfl)
+
+@[simp]
+theorem table_zero : (0 : SquareTerm X).table = 0 :=
+  (rfl)
+
+@[simp]
+theorem load_zero : (0 : SquareTerm X).load = 0 := by
+  simp [load_def]
+
+@[simp]
 theorem coeff_zero (x : Fin 4 → X) : (0 : SquareTerm X).coeff x = 0 := by
-  simp [coeff_def, show (0 : SquareTerm X).table = 0 from rfl]
+  simp [coeff_def]
 
 @[simp]
 theorem isOfHeight_zero (h : ℕ) : (0 : SquareTerm X).IsOfHeight h := fun _ _ _ _ => by
-  simp [show (0 : SquareTerm X).table = 0 from rfl]
+  simp
 
 /-- Integers act on square terms by scaling the table of the party `0`, which scales every
 coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
@@ -151,8 +163,16 @@ instance : SMul ℤ (SquareTerm X) :=
   ⟨fun c τ => ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩⟩
 
 @[simp]
-theorem load_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).load = τ.load :=
+theorem u_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).u = τ.u :=
   (rfl)
+
+@[simp]
+theorem v_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).v = τ.v :=
+  (rfl)
+
+@[simp]
+theorem load_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).load = τ.load := by
+  simp [load_def]
 
 /-- The tables of `c • τ`: the table of the party `0` is scaled by `c`. -/
 theorem table_smul (c : ℤ) (τ : SquareTerm X) :

@@ -37,6 +37,8 @@ the new tables are bounded by `2 ^ (3 H + P)`.
 
 ## Main results
 
+* `TauCeti.HasExactCrossingResolution.mono`: exact resolutions survive a larger height, a larger
+  load and more terms.
 * `TauCeti.HasExactCrossingResolution.hasCloseCrossingResolution`: an exact rational resolution of
   height `H` gives a resolution that is `P`-close, of height `3 H + P`, with the same load and
   number of terms.
@@ -68,6 +70,17 @@ theorem hasExactCrossingResolution_iff {H L N : ℕ} :
         ∀ x : Fin 4 → X, (crossingCoeff x : ℚ) = ∑ l, c l * (τ l).coeff x :=
   Iff.rfl
 
+/-- An exact rational resolution of the crossing tensor survives a larger height, a larger load
+and a larger number of terms. -/
+theorem HasExactCrossingResolution.mono {H L N H' L' N' : ℕ}
+    (h : HasExactCrossingResolution X H L N) (hH : H ≤ H') (hL : L ≤ L') (hN : N ≤ N') :
+    HasExactCrossingResolution X H' L' N' := by
+  obtain ⟨m, c, τ, hm, hτ, hx⟩ := h
+  have h2 : (2 : ℕ) ^ H ≤ 2 ^ H' := Nat.pow_le_pow_right two_pos hH
+  refine ⟨m, c, τ, hm.trans hN, fun l => ?_, hx⟩
+  obtain ⟨hnum, hden, hh, hl⟩ := hτ l
+  exact ⟨hnum.trans (by exact_mod_cast h2), hden.trans h2, hh.mono hH, hl.trans hL⟩
+
 /-- The closeness step of the passage from an exact rational resolution to a two-error one, at one
 coordinate. Let the integer `y` be `∑ l, c l * T l` with integers `T l` and rationals `c l` of
 denominators `2 ^ b l * q l`, `q l` odd, and let `q' l` invert `q l` modulo `2 ^ (P + b l)`. Then
@@ -98,12 +111,9 @@ private theorem isPClose_sum_two_zpow_of_eq_sum {m P : ℕ} {y : ℤ} {c : Fin m
     field_simp
     linear_combination (-(n : ℚ) * T l) * hkl
   -- `z` has an odd denominator, as a sum of fractions with odd denominators.
-  have hodd : Odd z.den := by
-    refine Finset.sum_induction _ (fun r : ℚ => Odd r.den) (fun r s hr hs => ?_)
-      (by simp) fun l _ => ?_
-    · exact (hr.mul hs).of_dvd_nat (Rat.add_den_dvd r s)
-    · rw [← Rat.divInt_eq_div]
-      exact (hq l).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
+  have hodd : Odd z.den := Rat.odd_den_sum _ fun l _ => by
+    rw [← Rat.divInt_eq_div]
+    exact (hq l).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
   -- `z` is dyadic, as `2 ^ (-P)` times an integer minus a sum of dyadic numbers.
   have hdyadic : (z : ℝ).IsDyadic := by
     have hzR : (z : ℝ) = ((y : ℝ) -
@@ -117,9 +127,8 @@ private theorem isPClose_sum_two_zpow_of_eq_sum {m P : ℕ} {y : ℤ} {c : Fin m
       (fun _ _ => Real.IsDyadic.add) Real.isDyadic_zero fun l _ =>
         (Real.isDyadic_intCast _).two_zpow_mul _)).div_two_pow P
   -- So `z` is an integer, and the difference is `2 ^ P` times a Gaussian integer.
-  obtain ⟨K, hK⟩ := Rat.isDyadic_cast_iff_exists_den_dvd.1 hdyadic
   have hzint : (z.num : ℚ) = z :=
-    (Rat.den_eq_one_iff z).1 (((Nat.coprime_two_right.2 hodd).pow_right K).eq_one_of_dvd hK)
+    (Rat.den_eq_one_iff z).1 (Rat.den_eq_one_of_isDyadic_cast_of_odd_den hdyadic hodd)
   refine isPClose_iff.2 ⟨(z.num : GaussianInt), 0, ?_, by simp⟩
   have hC := congrArg (fun r : ℚ => (r : ℂ)) hdiff
   have hz' : ((z.num : ℤ) : ℂ) = ((z : ℚ) : ℂ) := by rw [← Rat.cast_intCast, hzint]
@@ -139,13 +148,11 @@ theorem HasExactCrossingResolution.hasCloseCrossingResolution {H L N : ℕ}
   have hinv (l : Fin m) : ∃ (b q : ℕ) (q' k : ℤ), Odd q ∧ (c l).den = 2 ^ b * q ∧ 0 ≤ q' ∧
       q' < 2 ^ (P + b) ∧ (q : ℤ) * q' - 1 = 2 ^ (P + b) * k := by
     obtain ⟨b, q, hq, hden⟩ := Nat.exists_eq_two_pow_mul_odd (c l).den_ne_zero
-    obtain ⟨y, hy⟩ := Int.mod_coprime ((Nat.coprime_two_right.2 hq).pow_right (P + b))
-    have h2 : (0 : ℤ) < 2 ^ (P + b) := by positivity
-    have hmod : (q : ℤ) * (y % 2 ^ (P + b)) ≡ 1 [ZMOD 2 ^ (P + b)] := by
-      push_cast at hy
-      exact ((Int.mod_modEq y _).mul_left _).trans hy
-    obtain ⟨k, hk⟩ := hmod.symm.dvd
-    exact ⟨b, q, _, k, hq, hden, Int.emod_nonneg _ h2.ne', Int.emod_lt_of_pos _ h2, hk⟩
+    obtain ⟨y, hy, hmod⟩ := Nat.exists_mul_mod_eq_of_coprime 1
+      ((Nat.coprime_two_right.2 hq).pow_right (P + b)) (by positivity)
+    obtain ⟨k, hk⟩ := (Int.natCast_modEq_iff.2 hmod.symm).dvd
+    push_cast at hk
+    exact ⟨b, q, y, k, hq, hden, y.cast_nonneg, by exact_mod_cast hy, hk⟩
   choose b q q' k hq hden hq'0 hq'lt hk using hinv
   -- The power of `2` in each denominator is at most `2 ^ H`.
   have hb (l : Fin m) : b l ≤ H := by

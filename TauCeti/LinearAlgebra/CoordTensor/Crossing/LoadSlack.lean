@@ -14,10 +14,10 @@ import Mathlib.Data.Fin.VecNotation
 /-!
 # Load slack in the two-error crossing rule
 
-A square term of load `w + s` is a sum of `4 ^ s` square terms of load `w` whose tables are
-sub-tables of its own: lowering the width `u` by one fixes the first bit of each of the labels
-`i` and `j`, which gives `4` sub-terms, and lowering `v` by one does the same with `a` and `b`
-(`TauCeti.SquareTerm.exists_sum_coeff_eq_load_le_sub`). The heights and the exponents do not
+A square term of load `w + s` is a sum of `4 ^ s` square terms of load `w` and of the same height
+(`TauCeti.SquareTerm.exists_sum_coeff_eq_load_le_sub`). The proof fixes bits of the labels:
+lowering the width `u` by one fixes the first bit of each of the labels `i` and `j`, which gives
+`4` sub-terms, and lowering `v` by one does the same with `a` and `b`. The heights and the exponents do not
 change, so a resolution of the crossing tensor by square terms of load at most `L + s` gives one by
 `4 ^ s` times as many square terms of load at most `L`
 (`TauCeti.HasCloseCrossingResolution.of_load_le_add`).
@@ -109,11 +109,11 @@ private theorem exists_sum_coeff_eq_load_le_pred (τ : SquareTerm X) :
       sum_coeff_subU t⟩
 
 /-- A square term is the sum of `4 ^ s` square terms, indexed by `Fin s → Fin 2 × Fin 2`, of the
-same height and of load at most its load minus `s`: their tables are sub-tables of its own, in which
-`s` bits of the labels are fixed. -/
+same height and of load at most its load minus `s`. -/
 theorem exists_sum_coeff_eq_load_le_sub (τ : SquareTerm X) (s : ℕ) :
     ∃ f : (Fin s → Fin 2 × Fin 2) → SquareTerm X, (∀ r, (f r).load ≤ τ.load - s) ∧
       (∀ r h, τ.IsOfHeight h → (f r).IsOfHeight h) ∧ ∀ x, ∑ r, (f r).coeff x = τ.coeff x := by
+  -- Fix one bit of the labels at a time (`exists_sum_coeff_eq_load_le_pred`).
   induction s generalizing τ with
   | zero => exact ⟨fun _ => τ, fun _ => by simp, fun _ _ h => h, fun x => by simp⟩
   | succ s ih =>
@@ -151,9 +151,7 @@ theorem HasCloseCrossingResolution.of_load_le_add [DecidableEq X] {P H L N s : �
     exact hx x
 
 /-- Load slack: if for all `A`, `D ≥ 1` and `δ > 0` the two-error crossing rule holds with loads at
-most `(1 + δ) w` instead of `w`, then it holds as stated. Apply the hypothesis with `2 D` and
-`δ = 1 / (4 D)`, and split each term of load at most `w + ⌊w / (4 D)⌋` into `4 ^ ⌊w / (4 D)⌋`
-terms of load at most `w`. -/
+most `⌊(1 + δ) w⌋` instead of `w`, then it holds as stated. -/
 theorem twoErrorCrossingRule_of_load_slack
     (h : ∀ A D : ℕ, 1 ≤ D → ∀ δ : ℝ, 0 < δ → ∃ C : ℕ, ∀ᶠ w : ℕ in atTop,
       HasCloseCrossingResolution (Fin w → Fin 2) (A * w) (C * w) ⌊(1 + δ) * w⌋₊
@@ -161,6 +159,8 @@ theorem twoErrorCrossingRule_of_load_slack
     TwoErrorCrossingRule := by
   rw [twoErrorCrossingRule_iff]
   intro A D hD
+  -- Apply the hypothesis with `2 D` and `δ = 1 / (4 D)`, and split each term of load at most
+  -- `w + ⌊w / (4 D)⌋` into `4 ^ ⌊w / (4 D)⌋` terms of load at most `w`.
   obtain ⟨C, hC⟩ := h A (2 * D) (by omega) (1 / (4 * D)) (by positivity)
   refine ⟨C, hC.mono fun w hw => ?_⟩
   -- The load bound is at most `w + ⌊w / (4 D)⌋`.
