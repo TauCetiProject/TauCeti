@@ -126,10 +126,11 @@ private theorem hasModerateGrowth_comp_subdiagGroupEquiv (j : ℕ)
     {F : adelicUnitaryGroup E (D.gridSign false 0 (j + 1) j) → ℂ}
     (hF : (D.gridSpace W 0 false (j + 1) j).HasModerateGrowth F) :
     (D.gridSpace W 0 true j (j + 1)).HasModerateGrowth fun g ↦ F (D.subdiagGroupEquiv j g) := by
-  obtain ⟨C, B, hC⟩ := (D.gridSpace W 0 false (j + 1) j).hasModerateGrowth_iff.1 hF
-  refine (D.gridSpace W 0 true j (j + 1)).hasModerateGrowth_iff.2 ⟨C, B, fun g ↦ ?_⟩
-  rw [← D.height_subdiagGroupEquiv W j g]
-  exact hC (D.subdiagGroupEquiv j g)
+  rw [FramedHermitianSpace.hasModerateGrowth_def] at hF ⊢
+  refine hF.comp (φ := D.subdiagGroupEquiv j) ?_
+    (fun g ↦ ((D.gridSpace W 0 true j (j + 1)).height_pos g).le)
+  simp only [Function.comp_def, D.height_subdiagGroupEquiv W j]
+  exact TauCeti.HasModerateGrowth.height fun g ↦ ((D.gridSpace W 0 true j (j + 1)).height_pos g).le
 
 /-- `columnLineKernel` has moderate growth on `Y'^(j+1)_j`. -/
 theorem hasModerateGrowth_columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
