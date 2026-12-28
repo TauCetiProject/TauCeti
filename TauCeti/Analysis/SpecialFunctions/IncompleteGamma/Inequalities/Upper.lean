@@ -31,7 +31,7 @@ equation with `>` (or `<`) in place of `=` lies below (or above) `N`, because
 * `Complex.rpow_mul_exp_neg_le_upperIncompleteGamma_ofReal_re`: the reverse of 8.10.1, for `1 ≤ a`;
 * `Complex.mem_Ioc_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: `0 < ϑ ≤ 1` for
   `a ≤ 2` and `a ≠ 1`, 8.10.4;
-* `Complex.tendsto_atTop_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: `ϑ → 1` as
+* `Complex.tendsto_atTop_nhds_one_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: `ϑ → 1` as
   `x → ∞` for `a ≠ 1`, 8.10.3;
 * `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo` and
   `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo_two`: the bounds 8.10.5–8.10.6
@@ -317,7 +317,7 @@ theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) 
 
 /-- **DLMF 8.10.3**: for `a ≠ 1`, the factor `ϑ` defined for large `x` by
 `x^{1-a} e^x Γ(a, x) = 1 + ((a - 1)/x) ϑ(x)` tends to `1` as `x → ∞`. -/
-theorem tendsto_atTop_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ → ℝ}
+theorem tendsto_atTop_nhds_one_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ → ℝ}
     (ha1 : a ≠ 1) (hϑ : ∀ᶠ x : ℝ in atTop,
       x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re = 1 + (a - 1) / x * ϑ x) :
     Tendsto ϑ atTop (𝓝 1) := by
