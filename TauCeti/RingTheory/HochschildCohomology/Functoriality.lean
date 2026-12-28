@@ -62,6 +62,8 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   `A ⊗[k] Aᵐᵒᵖ`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap`: the induced map
   `HHⁿ(B, N) → HHⁿ(A, M)`.
+* `LinearMap.hochschildBimoduleCohomologyMap`: the map `HHⁿ(A, M) → HHⁿ(A, N)` of a homomorphism
+  `M → N` of `A`-bimodules.
 
 ## Main results
 
@@ -77,7 +79,11 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_id`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_comp`: functoriality.
 * `LinearMap.hochschildBimoduleCochainComplexMap_id`,
-  `LinearMap.hochschildBimoduleCochainComplexMap_comp`: functoriality in the bimodule.
+  `LinearMap.hochschildBimoduleCochainComplexMap_comp`,
+  `LinearMap.hochschildBimoduleCohomologyMap_id`,
+  `LinearMap.hochschildBimoduleCohomologyMap_comp`: functoriality in the bimodule.
+* `LinearMap.hochschildBimoduleCohomologyMap_mk`: the map induced by a homomorphism `f` of bimodules
+  sends the class of `ψ` to the class of `f ∘ ψ`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_add`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
@@ -771,3 +777,87 @@ theorem hochschildBimoduleCohomologyMap_smul (φ : A →ₙₐ[R] B) (c : R) (f 
 end Cohomology
 
 end NonUnitalAlgHom
+
+namespace LinearMap
+
+open TauCeti
+
+section Cohomology
+
+open scoped TensorProduct
+
+universe u v w
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k : Type u} {A : Type v} {M N P : Type w} [CommRing k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
+  [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+  [AddCommGroup P] [Module k P] [Module A P] [Module Aᵐᵒᵖ P] [IsScalarTower k A P]
+  [IsScalarTower k Aᵐᵒᵖ P] [SMulCommClass A Aᵐᵒᵖ P]
+
+/-- The map `HHⁿ(A, M) → HHⁿ(A, N)` on Hochschild cohomology induced by a homomorphism of
+`A`-bimodules, given as a linear map over the enveloping algebra. -/
+def hochschildBimoduleCohomologyMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomology k A M n →ₗ[k] hochschildBimoduleCohomology k A N n :=
+  (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap f) n).hom
+
+/-- The map on Hochschild cohomology is the underlying linear map of the homology map of the
+cochain map. -/
+theorem hochschildBimoduleCohomologyMap_def (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap f n =
+      (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap f) n).hom :=
+  (rfl)
+
+/-- Postcomposition with a homomorphism of bimodules preserves Hochschild cocycles. -/
+theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
+    {ψ : (Fin n → A) →ₘₗ[k] M} (hψ : ψ ∈ hochschildBimoduleCocycles k A M n) :
+    (f.restrictScalars k).compMultilinearMap ψ ∈ hochschildBimoduleCocycles k A N n := by
+  -- `f ∘ ψ` is the cochain attached to `ψ`, `f` and the identity of `A`.
+  have h : (f.restrictScalars k).compMultilinearMap ψ =
+      MultilinearMap.mapLinearMap (fun _ ↦ LinearMap.id) (f.restrictScalars k) ψ := by
+    rw [MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ, compMultilinearMapₗ_apply]
+  rw [h]
+  exact NonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles (NonUnitalAlgHom.id k A)
+    (f.restrictScalars k)
+    (fun a x ↦ by
+      simpa [TensorProduct.Algebra.smul_def] using f.map_smul (a ⊗ₜ[k] (1 : Aᵐᵒᵖ)) x)
+    (fun a x ↦ by
+      simpa [TensorProduct.Algebra.smul_def] using f.map_smul ((1 : A) ⊗ₜ[k] op a) x) hψ
+
+/-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules sends the class of
+a cocycle `ψ` to the class of `f ∘ ψ`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_mk (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
+    (ψ : hochschildBimoduleCocycles k A M n) :
+    hochschildBimoduleCohomologyMap f n (hochschildBimoduleCohomology.mk k A M n ψ) =
+      hochschildBimoduleCohomology.mk k A N n ⟨(f.restrictScalars k).compMultilinearMap ψ.val,
+        compMultilinearMap_mem_hochschildBimoduleCocycles f ψ.property⟩ :=
+  -- By definition the cochain map of `f` is the one attached to the identity of `A` and `f`.
+  (NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk (NonUnitalAlgHom.id k A)
+    (f.restrictScalars k) _ _ ψ).trans <| congrArg _ <| Subtype.ext <|
+      LinearMap.congr_fun
+        (MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ (f.restrictScalars k)) ψ.val
+
+/-- The identity of a bimodule induces the identity on Hochschild cohomology. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_id (n : ℕ) :
+    hochschildBimoduleCohomologyMap (LinearMap.id : M →ₗ[A ⊗[k] Aᵐᵒᵖ] M) n = LinearMap.id := by
+  rw [hochschildBimoduleCohomologyMap_def, hochschildBimoduleCochainComplexMap_id,
+    HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
+
+/-- The maps on Hochschild cohomology induced by homomorphisms of bimodules compose. -/
+theorem hochschildBimoduleCohomologyMap_comp (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] P)
+    (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap (g ∘ₗ f) n =
+      hochschildBimoduleCohomologyMap g n ∘ₗ hochschildBimoduleCohomologyMap f n := by
+  rw [hochschildBimoduleCohomologyMap_def, hochschildBimoduleCochainComplexMap_comp,
+    HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp, hochschildBimoduleCohomologyMap_def,
+    hochschildBimoduleCohomologyMap_def]
+
+end Cohomology
+
+end LinearMap
