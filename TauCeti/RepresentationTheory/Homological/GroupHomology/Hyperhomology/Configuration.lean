@@ -146,7 +146,7 @@ def groupHomologyToCoinvariants [Infinite X] (n : ℕ) :
 
 /-- The map `H_n(G, k) ⟶ H_n(C_*(X)_G)` is the map from hyperhomology to coinvariants, read through
 the augmentation. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants [Infinite X] (n : ℕ) :
     groupHyperhomologyAugmentation k G X n ≫ groupHomologyToCoinvariants k G X n =
       (configurationComplex k G X).groupHyperhomologyToCoinvariants n := by

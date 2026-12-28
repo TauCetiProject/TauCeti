@@ -122,7 +122,8 @@ private lemma mk_rankTwoLiftCycle_mem_transgression {a b : Fˣ} (h : (a : F) + b
       transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) := by
   refine mk_mem_groupHyperhomologyTransgression_iff.2 ⟨_, rankTwoLiftOne ℤ a b,
     rankTwoLiftTwo ℤ a b, _, moduleCatCyclesToKer _ 2 1 (rankTwoLiftCycle ℤ h),
-    d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h, ?_, ?_, (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
+    d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h, ?_, ?_,
+    (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
       ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩).symm, ?_⟩
   · exact (zeroChainsToCoinvariants_homogeneousChain _ _).symm
   · exact (coe_moduleCatCyclesToKer ..).trans (iCycles_rankTwoLiftCycle ℤ h)
@@ -257,9 +258,8 @@ theorem coe_rankTwoGroupHomologyToBlochGroup
   obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
     (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3)).1 inferInstance y
   rw [rankTwoGroupHomologyToBlochGroup_groupHyperhomologyAugmentation,
-    coe_rankTwoGroupHyperhomologyToBlochGroup]
-  exact congrArg _ (ConcreteCategory.congr_hom
-    (groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants ℤ _ _ 3) y).symm
+    coe_rankTwoGroupHyperhomologyToBlochGroup,
+    groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants_apply]
 
 variable (F) in
 /-- **The rank-two Bloch map is surjective**: for an infinite field `F`, every element of the Bloch

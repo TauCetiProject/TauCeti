@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
-import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
 # The obstruction to lifting classes of coinvariants to group hyperhomology
@@ -37,8 +36,6 @@ length `n + 1`.
 
 ## Main definitions
 
-* `HomologicalComplex.zeroChainsToCoinvariants`: the map from the `0`-chains of `G` with
-  coefficients in `M n` to the term `(C_G)_n` of the coinvariants.
 * `HomologicalComplex.groupHyperhomologyTransgression`: the pairs of classes joined by a zigzag.
 * `TauCeti.configurationComplex.transgression`: these pairs for the complex of ordered
   configurations.
@@ -72,39 +69,6 @@ namespace HomologicalComplex
 
 variable {k G : Type u} [CommRing k] [Group G] (C : ChainComplex (Rep.{u} k G) ℕ)
   {M : ℕ → Rep.{u} k G} (e : ∀ p, C.X p ≅ M p) (δ : ∀ p, M (p + 1) ⟶ M p)
-
-/-- The map from the inhomogeneous `0`-chains of `G` with coefficients in the representation `M n`,
-which is identified with the term `C.X n`, to the coinvariants of that term. -/
-def zeroChainsToCoinvariants (n : ℕ) :
-    (inhomogeneousChains (M n)).X 0 ⟶
-      (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).X n :=
-  (chainsIso₀ (M n)).hom ≫ (Rep.coinvariantsMk k G).app (M n) ≫
-    (Rep.coinvariantsFunctor k G).map (e n).inv
-
-/-- The map `HomologicalComplex.zeroChainsToCoinvariants` through Mathlib's identification of the
-`0`-chains with the coefficients. -/
-lemma zeroChainsToCoinvariants_def (n : ℕ) :
-    C.zeroChainsToCoinvariants e n = (chainsIso₀ (M n)).hom ≫ (Rep.coinvariantsMk k G).app (M n) ≫
-      (Rep.coinvariantsFunctor k G).map (e n).inv :=
-  (rfl)
-
-/-- The kernel of the map from `0`-chains to coinvariants is the image of the bar differential. -/
-lemma exact_d_zeroChainsToCoinvariants (n : ℕ) :
-    Function.Exact ((inhomogeneousChains (M n)).d 1 0).hom
-      (C.zeroChainsToCoinvariants e n).hom := by
-  have hinj : Function.Injective ((Rep.coinvariantsFunctor k G).map (e n).inv).hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  intro y
-  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply,
-    map_eq_zero_iff _ hinj]
-  exact TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk _ y
-
-/-- Every element of the coinvariants comes from a `0`-chain. -/
-lemma zeroChainsToCoinvariants_surjective (n : ℕ) :
-    Function.Surjective (C.zeroChainsToCoinvariants e n).hom := by
-  rw [zeroChainsToCoinvariants, ← Category.assoc, ModuleCat.hom_comp, LinearMap.coe_comp]
-  exact ((ModuleCat.epi_iff_surjective _).1 inferInstance).comp
-    (TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective _)
 
 /-- The pairs of a class of `H₃(C_G)` and a class of `H₂(G, M 0)` which are joined by a zigzag:
 chains `c₀`, `c₁`, `c₂` of degrees `0`, `1`, `2` with coefficients in `M 3`, `M 2`, `M 1`, such that
@@ -173,16 +137,6 @@ variable (hδ : ∀ p, C.d (p + 1) p = (e (p + 1)).hom ≫ δ p ≫ (e p).inv)
 
 include hδ
 
-/-- The map from `0`-chains to coinvariants commutes with the differentials. -/
-lemma chainsMap_f_comp_zeroChainsToCoinvariants (n : ℕ) :
-    (chainsMap (MonoidHom.id G) (δ n)).f 0 ≫ C.zeroChainsToCoinvariants e n =
-      C.zeroChainsToCoinvariants e (n + 1) ≫
-        (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj C).d (n + 1) n := by
-  rw [zeroChainsToCoinvariants, zeroChainsToCoinvariants, chainsMap_f_0_comp_chainsIso₀_assoc,
-    Functor.mapHomologicalComplex_obj_d, hδ, Category.assoc, Category.assoc, ← Functor.map_comp,
-    Iso.inv_hom_id_assoc, Functor.map_comp]
-  exact congrArg (_ ≫ ·) ((Rep.coinvariantsMk k G).naturality_assoc (δ n) _)
-
 /-- A class of `H₃(C_G)` is related to `0` if and only if it comes from `H₃(G; C)`. -/
 theorem mk_zero_mem_groupHyperhomologyTransgression_iff :
     (x, 0) ∈ C.groupHyperhomologyTransgression e δ ↔
@@ -249,7 +203,7 @@ theorem mem_range_map_of_zero_mk_mem_groupHyperhomologyTransgression
     (c₀ - ((chainsMap (MonoidHom.id G) (δ 3)).f 0).hom s)).1 (by
       rw [map_sub, ← hz, sub_eq_zero]
       exact (ConcreteCategory.congr_hom
-        (chainsMap_f_comp_zeroChainsToCoinvariants hδ 3) s).symm)
+        (C.chainsMap_f_comp_zeroChainsToCoinvariants e δ hδ 3) s).symm)
   have hc₁ := sub_chainsMap_f_mem_ker hδ h₁ hf
   -- The class of this cycle vanishes, as its image does, so `c₁ - δ f = d g`.
   have hc₁' : moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ 0) ⟨_, hc₁⟩ = 0 := by
@@ -295,7 +249,6 @@ open HomologicalComplex
 variable {k : Type u} [CommRing k] {G : Type u} [Group G] {X : Type u} [MulAction G X]
 
 /-- The chain `(g) ⊗ [w]` goes to the class of the word `w`. -/
-@[simp]
 lemma zeroChainsToCoinvariants_homogeneousChain {n : ℕ} (g : Fin 1 → G) (w : Fin (n + 1) ↪ X) :
     ((configurationComplex k G X).zeroChainsToCoinvariants
         (fun p ↦ eqToIso (configurationComplex_X k G X p)) n).hom
