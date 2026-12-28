@@ -65,6 +65,14 @@ theorem mem_floerPairsOfPantsSpace_iff_of_forall_apply_eq {f : C(thricePunctured
   ⟨fun ⟨_, hv, hfv⟩ ↦ (mem_floerPairsOfPants_congr fun z hz ↦
     (hfv ⟨z, hz⟩).symm.trans (h ⟨z, hz⟩)).1 hv, fun hu ↦ ⟨u, hu, h⟩⟩
 
+/-- The restriction to `S` of a Floer pair of pants is a point of the moduli space. -/
+theorem domRestrict_mem_floerPairsOfPantsSpace {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) :
+    (⟨thricePuncturedSphereReal.domRestrict u,
+      (contDiffOn_one_of_mem_floerPairsOfPants hu).continuousOn.domRestrict⟩ :
+        C(thricePuncturedSphereReal, V)) ∈ ω.floerPairsOfPantsSpace K J H B E a :=
+  ⟨u, hu, fun _ ↦ rfl⟩
+
 /-- The moduli space of Floer pairs of pants is second countable. -/
 instance : SecondCountableTopology (ω.floerPairsOfPantsSpace K J H B E a) := by
   have : LocallyCompactSpace thricePuncturedSphereReal :=

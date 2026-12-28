@@ -202,6 +202,7 @@ theorem exists_forall_norm_fderiv_le_of_lintegral_ball_floerEnergyDensity_comp_a
   refine ⟨M, fun u s₀ hu hper hfl huK hE t ↦ ?_⟩
   have hmem {w : ℝ × ℝ} (hw : w ∈ ball ((0 : ℝ), (1 / 2 : ℝ)) 1) :
       w + (s₀, 0) ∈ Ioo (s₀ - 1) (s₀ + 1) ×ˢ (univ : Set ℝ) := by
+    rw [mem_ball, Prod.dist_eq, Real.dist_eq] at hw
     have h : |w.1 - 0| < 1 := (le_max_left _ _).trans_lt hw
     rw [sub_zero, abs_lt] at h
     exact ⟨⟨by simp only [Prod.fst_add]; linarith, by simp only [Prod.fst_add]; linarith⟩,

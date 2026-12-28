@@ -195,8 +195,7 @@ private theorem exists_isOpenEmbedding_add_continuousValue (hp : 2 < p) (hpt : p
   have hsmooth {w : ℝ × ℝ → V} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :
       ContDiffOn ℝ 1 w thricePuncturedSphereReal := contDiffOn_one_of_mem_floerPairsOfPants hw
   let G : Z → ω.floerPairsOfPantsSpace K J H B E a := fun x ↦
-    ⟨⟨fun z ↦ v z + ι x.val z, (hsmooth ((hZ x).1 x.property).2).continuousOn.domRestrict⟩,
-      mem_floerPairsOfPantsSpace.2 ⟨_, ((hZ x).1 x.property).2, fun _ ↦ rfl⟩⟩
+    ⟨_, domRestrict_mem_floerPairsOfPantsSpace ((hZ x).1 x.property).2⟩
   have hGc : Continuous G := by
     refine Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _ ?_) _
     exact ((hsmooth hv).continuousOn.domRestrict.comp continuous_snd).add
@@ -286,8 +285,8 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_mem_floerPairsOfPants (hp : 
     (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
     hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
-    (fun _ ↦ ω.differentiableAt_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle))
-    (fun _ ↦ ω.differentiableAt_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle))
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
     (contDiffOn_one_of_mem_floerPairsOfPants hv).continuousOn (B := C * ‖((0, 1) : ℝ × ℝ)‖)
     (fun z hz ↦ (((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
       (by gcongr; exact hC z hz))
