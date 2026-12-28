@@ -11,8 +11,8 @@ public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
+import TauCeti.Probability.RandomWalk.Group.Drift
 import TauCeti.Probability.RandomWalk.Group.Liouville
-import TauCeti.Probability.RandomWalk.RateOfEscape
 
 /-!
 # Speed and bounded harmonic functions without symmetry or irreducibility
@@ -25,8 +25,8 @@ symmetry nor irreducibility can be dropped.
 * Every irreducible random walk on `ℤ` with finite first moment has the Liouville property
   (`TauCeti.Examples.RandomWalk.hasLiouvilleProperty_of_integrable_abs`), because its entropy is
   `0`, but its speed for the word length `|·|` is `|∫ n dμ(n)|`
-  (`TauCeti.Examples.RandomWalk.walkSpeed_abs_toAdd`). The nearest-neighbour walk that steps to the
-  right with probability `p` has speed `|2p - 1|`
+  (`MeasureTheory.Measure.walkSpeed_abs_eq_abs_integral`). The nearest-neighbour walk that steps to
+  the right with probability `p` has speed `|2p - 1|`
   (`TauCeti.Examples.RandomWalk.walkSpeed_biasedStep`), so for `0 < p < 1`, `p ≠ 1 / 2` it is
   irreducible, has the Liouville property and has positive speed
   (`TauCeti.Examples.RandomWalk.isIrreducible_hasLiouvilleProperty_and_walkSpeed_pos_biasedStep`).
@@ -61,14 +61,6 @@ theorem hasLiouvilleProperty_of_integrable_abs [(multiplicativeWalk μ).IsIrredu
   hasLiouvilleProperty_multiplicativeWalk_of_avezEntropy_eq_zero μ
     (avezEntropy_eq_zero_of_integrable_abs μ hint)
 
-/-- **The speed on `ℤ` is the drift.** The speed of a random walk on `ℤ`, for the word length `|·|`,
-is the absolute value of the mean of its step. If the step has no finite first moment, both sides
-are `0` by convention. -/
-theorem walkSpeed_abs_toAdd :
-    μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| := by
-  simpa only [Real.norm_eq_abs] using walkSpeed_norm_eq_norm_integral (μ := μ)
-    (φ := fun g ↦ (g.toAdd : ℝ)) .of_discrete fun x y ↦ by simp
-
 end Integers
 
 /-- The step law of the nearest-neighbour walk on `ℤ`, written multiplicatively: `1` with
@@ -97,7 +89,7 @@ theorem integral_toAdd_biasedStep (p : I) :
 @[simp]
 theorem walkSpeed_biasedStep (p : I) :
     (biasedStep p).walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |2 * (p : ℝ) - 1| := by
-  rw [walkSpeed_abs_toAdd, integral_toAdd_biasedStep]
+  rw [walkSpeed_abs_eq_abs_integral, integral_toAdd_biasedStep]
 
 /-- The random walk with step law `biasedStep p` is the nearest-neighbour walk
 `TauCeti.Probability.integerWalk p` on `ℤ`. The equation reads a kernel on `Multiplicative ℤ` as a

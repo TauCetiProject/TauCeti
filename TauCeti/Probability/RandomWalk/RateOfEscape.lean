@@ -9,6 +9,7 @@ public import TauCeti.Probability.Independence.ConvolutionPower
 public import TauCeti.Probability.RandomWalk.Group.Speed
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.Moments.ConvolutionPower
 import TauCeti.Probability.StrongLaw
 
@@ -134,7 +135,6 @@ theorem walkSpeed_norm_eq_norm_integral (hφm : Measurable φ)
     rw [integral_undef hint, norm_zero]
     exact hle.antisymm (walkSpeed_nonneg fun _ ↦ norm_nonneg _)
   -- Read in `Additive M`, the walk is a sum of independent steps and `φ` is a homomorphism.
-  have : MeasurableAdd₂ (Additive M) := ⟨measurable_mul (M := M)⟩
   have hofMul := measurable_ofMul (α := M)
   have : IsProbabilityMeasure (μ.map Additive.ofMul) :=
     (isProbabilityMeasure_map_iff hofMul.aemeasurable).2 ‹_›
