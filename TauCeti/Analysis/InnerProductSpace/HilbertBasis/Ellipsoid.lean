@@ -41,7 +41,8 @@ the coordinates of `x` are its entries `x i`.
 * `HilbertBasis.isClosed_ellipsoid`: ellipsoids are closed.
 * `HilbertBasis.ellipsoid_subset_closedBall`, `HilbertBasis.isBounded_ellipsoid`: ellipsoids with
   nonzero bounded semi-axes are bounded.
-* `HilbertBasis.isCompact_ellipsoid`: an ellipsoid whose nonzero semi-axes tend to `0` is compact.
+* `HilbertBasis.isCompact_ellipsoid`: an ellipsoid is compact if all its semi-axes are nonzero
+  and tend to `0`.
 -/
 
 public section
