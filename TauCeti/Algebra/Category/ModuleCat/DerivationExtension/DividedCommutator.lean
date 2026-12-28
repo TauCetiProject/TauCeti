@@ -61,7 +61,8 @@ variable {R A : Type*} {B : Type u} [CommRing R] [Ring A] [Ring B] [Algebra R A]
 
 /-- **The extension classes attached to differentials of the center**: the linear map over the
 center sending `α` to the class in `Ext¹(M, M)` of the outer derivation
-`AlgHom.cotangentToOuterDerivation` of `α`. -/
+`AlgHom.cotangentToOuterDerivation` of `α`. It is `LieRinehartAlgebra.Hom.selfExtClass` for this
+morphism as a map linear over the center, instead of semilinear over `AlgHom.id`. -/
 noncomputable def cotangentExtClass (M : (discreteModules.{max u w} B).FullSubcategory) :
     (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent →ₗ[Subalgebra.center R B]
       Ext.{max u w} M M 1 :=
