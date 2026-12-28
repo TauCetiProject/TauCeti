@@ -43,7 +43,7 @@ The three terms, and the solution of the relations by iteration starting from `0
 (`TauCeti.ExtendedSemiModule.chartFamily`), are defined over every commutative ring `K` with an
 endomorphism `σ`, and if `ϖ` is a unit they commute with ring homomorphisms compatible with the
 endomorphisms `σ` (`TauCeti.ExtendedSemiModule.comp_chartFamily`). Over a field with a valuation as
-above the `J`-th iterate is a chart family to depth `J`.
+above and for integral coordinates, the `J`-th iterate is a chart family to depth `J`.
 
 The arguments use induction along the relations (`TauCeti.ExtendedSemiModule.chart_induction`): the
 class of `b` modulo `h` is one step further from the class of `y`, in steps of `m`, than the class
@@ -294,7 +294,8 @@ theorem chartStep_add : E.chartStep σ ϖ (F + G) = E.chartStep σ ϖ F + E.char
   simp only [chartStep, Pi.add_apply]
   split_ifs <;> simp [smul_add]
 
-/-- The first term at `a` only depends on the values of the family at the predecessors of `a`. -/
+/-- For `a ∈ A`, the first term at `a` only depends on the values of the family at the predecessors
+of `a`. -/
 theorem chartStep_congr (ha : a ∈ E.A) (h1 : a - h ∈ E.A → F (a - h) = G (a - h))
     (h2 : a ∈ residueBasis h E.A → a ≠ E.chartTop →
       F (a - m + E.chartShift * h) = G (a - m + E.chartShift * h)) :
@@ -305,8 +306,8 @@ theorem chartStep_congr (ha : a ∈ E.A) (h1 : a - h ∈ E.A → F (a - h) = G (
   · rfl
   · rw [h2 (mem_residueBasis.mpr ⟨ha, h3⟩) h4]
 
-/-- The equations `F a = g a (chartStep F a)`, for `a ∈ A`, have a solution for all functions `g a`.
--/
+/-- For `m` coprime to `h`, the equations `F a = g a (chartStep F a)`, for `a ∈ A`, have a solution
+for all functions `g a`. -/
 theorem exists_eq_apply_chartStep (hmh : m.Coprime h) (σ : K →+* K) (ϖ : K)
     (g : ℤ → (Fin h → K) → Fin h → K) :
     ∃ F : ℤ → Fin h → K, ∀ a ∈ E.A, F a = g a (E.chartStep σ ϖ F a) := by
@@ -328,8 +329,8 @@ theorem exists_eq_apply_chartStep (hmh : m.Coprime h) (σ : K →+* K) (ϖ : K)
   · exact dite_eq_left ⟨ha, .inl ⟨rfl, h1⟩⟩
   · exact dite_eq_left ⟨ha, .inr ⟨rfl, hb, hne⟩⟩
 
-/-- Ring homomorphisms compatible with `σ` carry the first term of the chart relation over `K` to
-that over `L`. -/
+/-- If `ϖ` is a unit, ring homomorphisms compatible with `σ` carry the first term of the chart
+relation over `K` to that over `L`. -/
 theorem comp_chartStep (hf : f.comp σ = τ.comp f) (hϖ : IsUnit ϖ) (F : ℤ → Fin h → K) (a : ℤ) :
     f ∘ E.chartStep σ ϖ F a = E.chartStep τ (f ϖ) (fun c => f ∘ F c) a := by
   simp only [chartStep]
@@ -445,8 +446,9 @@ variable (σ ϖ x) in
 /-- The `J`-th approximate solution of the chart relations with coordinates `x`: it is `0` for
 `J = 0`, and the `(J + 1)`-st one solves the relations exactly, for `a ∈ A`, with the values of the
 `J`-th one in the third term `chartSum`. This only uses the ring structure of `K`. Over a field with
-a valuation it is a chart family to depth `J`
-(`TauCeti.ExtendedSemiModule.isChartFamily_chartFamily`). Its values outside `A` are `0`. -/
+a valuation `v` that `σ` preserves, with `v ϖ = 1` and integral coordinates `x`, it is a chart
+family to depth `J` (`TauCeti.ExtendedSemiModule.isChartFamily_chartFamily`). Its values outside `A`
+are `0`. -/
 noncomputable def chartFamily : ℕ → ℤ → Fin h → K
   | 0 => 0
   | J + 1 => E.A.indicator (exists_eq_apply_chartStep (E := E) hmh σ ϖ
@@ -463,7 +465,7 @@ theorem chartFamily_of_notMem (J : ℕ) (ha : a ∉ E.A) : chartFamily hmh σ ϖ
   | zero => rw [chartFamily_zero, Pi.zero_apply]
   | succ J => exact Set.indicator_of_notMem ha _
 
-/-- The relation between two successive approximate solutions of the chart relations. -/
+/-- The relation between two successive approximate solutions of the chart relations, at `a ∈ A`. -/
 theorem chartFamily_succ (J : ℕ) (ha : a ∈ E.A) : chartFamily hmh σ ϖ x (J + 1) a =
     E.chartStep σ ϖ (chartFamily hmh σ ϖ x (J + 1)) a + E.chartStart ϖ a +
       E.chartSum x (chartFamily hmh σ ϖ x J) a := by
@@ -475,8 +477,8 @@ theorem chartFamily_succ (J : ℕ) (ha : a ∈ E.A) : chartFamily hmh σ ϖ x (J
     fun a z => z + E.chartStart ϖ a + E.chartSum x (chartFamily hmh σ ϖ x J) a) a ha).trans ?_
   exact congrArg (· + _ + _) hstep.symm
 
-/-- **Base change of the approximate solutions.** Ring homomorphisms compatible with `σ` carry the
-approximate solutions of the chart relations over `K` to those over `L`. -/
+/-- **Base change of the approximate solutions.** If `ϖ` is a unit, ring homomorphisms compatible
+with `σ` carry the approximate solutions of the chart relations over `K` to those over `L`. -/
 theorem comp_chartFamily (hf : f.comp σ = τ.comp f) (hϖ : IsUnit ϖ) (J : ℕ) :
     ∀ a, f ∘ chartFamily hmh σ ϖ x J a = chartFamily hmh τ (f ϖ) (f ∘ x) J a := by
   suffices H : ∀ a ∈ E.A, f ∘ chartFamily hmh σ ϖ x J a = chartFamily hmh τ (f ϖ) (f ∘ x) J a by
@@ -666,8 +668,9 @@ theorem IsChartFamily.sub_mem_leadingIndexSubmodule (hF : E.IsChartFamily v σ �
       simpa using chartSum_mem_leadingIndexSubmodule hx (ih (by omega)))
     simpa [chartSum_sub] using hF.sub_sub_chartStep_mem_leadingIndexSubmodule hG ha
 
-/-- **The approximate solutions of the chart relations are chart families**: for integral
-coordinates `x`, the `J`-th one satisfies the relations up to depth `J`. -/
+/-- **The approximate solutions of the chart relations are chart families**: if `σ` preserves `v`,
+`v ϖ = 1` and the coordinates `x` are integral, the `J`-th one satisfies the relations up to depth
+`J`. -/
 theorem isChartFamily_chartFamily (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (hmh : m.Coprime h)
     (hx : ∀ p, 0 ≤ v (x p)) (J : ℕ) : E.IsChartFamily v σ ϖ x J (chartFamily hmh σ ϖ x J) := by
   induction J with
