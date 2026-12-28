@@ -41,7 +41,7 @@ are needed: the icosahedron has `n = 2 d` and `ρ = √5`, and three lines at `6
 * `TauCeti.card_le_relativeBound`: the relative bound.
 * `TauCeti.IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_card_mul_eq`:
   at equality, `(S - ρ I) (S + α⁻¹ I) = 0`.
-* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_of_card_mul_eq` and
+* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq` and
   `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq`: at equality,
   `ρ` has multiplicity `d` and `-1/α` has multiplicity `n - d`.
 * `TauCeti.IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq`: at equality with `d + 1 < n` and
@@ -150,7 +150,7 @@ of `n` unit vectors of a real inner product space of dimension `d` with nonzero 
 `d α² < 1`, attaining the relative bound: `n (1 - d α²) = d (1 - α²)`. Then
 `ρ = (n - d) / (α d)` is an eigenvalue of multiplicity `d` of the Seidel matrix of its sign
 graph. -/
-theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_card_mul_eq
+theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) (hd : (finrank ℝ E : ℝ) * α ^ 2 < 1)
     (hn : (Fintype.card ι : ℝ) * (1 - finrank ℝ E * α ^ 2) = finrank ℝ E * (1 - α ^ 2)) :
     finrank ℝ (End.eigenspace ((signGraph x).seidelMatrix ℝ).mulVecLin
@@ -237,7 +237,7 @@ theorem IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq (hx : IsEquiangular �
   have hnd : (Fintype.card ι - finrank ℝ E : ℝ) ≠ 0 := by
     rw [sub_ne_zero]
     exact_mod_cast (show Fintype.card ι ≠ finrank ℝ E by omega)
-  have hρ := hx.finrank_eigenspace_seidelMatrix_of_card_mul_eq hα hd hn
+  have hρ := hx.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq hα hd hn
   have hθ := hx.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq hα hn
   -- Since `n ≠ 2 d`, one of the two eigenspaces has dimension more than `n / 2`, so its eigenvalue
   -- is an odd integer. The other is rational, as `d ρ = (n - d) α⁻¹`, and has an eigenspace of
