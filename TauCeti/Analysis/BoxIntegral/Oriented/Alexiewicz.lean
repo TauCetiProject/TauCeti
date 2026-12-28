@@ -30,7 +30,7 @@ integral of `0`, contradicting `G 1 = 1`.
 
 ## Main results
 
-* `TauCeti.BoxIntegral.exists_tendstoUniformlyOn_henstockPrimitive` gives uniform approximation
+* `ContinuousOn.exists_tendstoUniformlyOn_henstockPrimitive` gives uniform approximation
   by Henstock–Kurzweil primitives for continuous functions on `[a, b]` vanishing at `a`.
 * `TauCeti.BoxIntegral.exists_tendstoUniformlyOn_not_henstockPrimitive`: a sequence of indefinite
   Henstock–Kurzweil integrals on `[0, 1]` converging uniformly on `[0, 1]` to a function that is
@@ -50,7 +50,7 @@ namespace TauCeti.BoxIntegral
 
 /-- Every continuous function on `[a, b]` vanishing at `a` is a uniform limit of indefinite
 Henstock–Kurzweil integrals based at `a`. -/
-theorem exists_tendstoUniformlyOn_henstockPrimitive {a b : ℝ} {G : ℝ → ℝ}
+theorem _root_.ContinuousOn.exists_tendstoUniformlyOn_henstockPrimitive {a b : ℝ} {G : ℝ → ℝ}
     (hG : ContinuousOn G (Icc a b)) (ha : G a = 0) :
     ∃ f F : ℕ → ℝ → ℝ,
       (∀ n, ∀ x ∈ Icc a b, HasHenstockIntervalIntegral (f n) a x (F n x)) ∧
@@ -78,8 +78,9 @@ theorem exists_tendstoUniformlyOn_not_henstockPrimitive :
       (∀ n, ∀ x ∈ Icc (0 : ℝ) 1, HasHenstockIntervalIntegral (f n) 0 x (F n x)) ∧
         TendstoUniformlyOn F G atTop (Icc 0 1) ∧
           ¬ ∃ g : ℝ → ℝ, ∀ x ∈ Icc (0 : ℝ) 1, HasHenstockIntervalIntegral g 0 x (G x) := by
-  obtain ⟨f, F, hF, hU⟩ := exists_tendstoUniformlyOn_henstockPrimitive (a := 0) (b := 1)
-    continuous_cantorFunction.continuousOn cantorFunction_zero
+  obtain ⟨f, F, hF, hU⟩ :=
+    continuous_cantorFunction.continuousOn.exists_tendstoUniformlyOn_henstockPrimitive
+      (a := 0) (b := 1) cantorFunction_zero
   refine ⟨f, F, cantorFunction, hF, hU, ?_⟩
   rintro ⟨g, hg⟩
   have h1 := hasHenstockIntervalIntegral_of_ae_hasDerivAt_henstockPrimitive (g := 0) hg
