@@ -19,6 +19,8 @@ in general a single scalar: it is the action of the locally constant function
 to any preconnected subspace. In particular each connected component has its own degree.
 The constant-degree formulas follow by specializing the degree to a constant function.
 There is no connectedness, surjectivity, or uniform bound on the fibre cardinalities.
+With coefficients in a field `k` in which a constant number of sheets `d` is nonzero, transfer is
+therefore injective on homology (`IsCoveringMap.injective_homologyMap_singularTransfer`).
 
 We reuse `IsCoveringMap.singularTransfer` and its summand formula. The mathematical reference
 is Hatcher, *Algebraic Topology*, Section 3.G.
@@ -126,5 +128,32 @@ theorem homologyMap_connectedComponent_comp_singularTransfer_comp_homologyMap
   exact hp.homologyMap_comp_singularTransfer_comp_homologyMap hfin R
     (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
     ⟨b, mem_connectedComponent⟩ n
+
+section Field
+
+variable {k : Type w} [Field k]
+
+/-- **Transfer is injective on homology with field coefficients** when every fibre of the
+covering has `d` points and `d` is nonzero in the field `k`: projection after transfer is
+multiplication by the unit `(d : k)`. Finiteness of the fibres is derived from `d ≠ 0`, and no
+connectedness, regularity or deck action is assumed. This is the injectivity half of
+Hatcher, *Algebraic Topology*, Section 3.G. -/
+theorem injective_homologyMap_singularTransfer (hp : IsCoveringMap p) {d : ℕ}
+    (hd : ∀ b, Nat.card ↥(p ⁻¹' {b}) = d) (hdne : (d : k) ≠ 0) (n : ℕ) :
+    Function.Injective (HomologicalComplex.homologyMap (hp.singularTransfer
+      (fun b ↦ Nat.finite_of_card_ne_zero (by rw [hd b]; rintro rfl; exact hdne Nat.cast_zero))
+      (ModuleCat.of k k)) n).hom := by
+  rw [injective_iff_map_eq_zero]
+  intro a ha
+  have hfin (b : B) : Finite ↥(p ⁻¹' {b}) :=
+    Nat.finite_of_card_ne_zero (by rw [hd b]; rintro rfl; exact hdne Nat.cast_zero)
+  have h := congrArg (fun f ↦ f.hom a)
+    (hp.homologyMap_singularTransfer_comp_homologyMap hfin (ModuleCat.of k k) hd n)
+  have hda : (d : k) • a = 0 := by
+    rw [Nat.cast_smul_eq_nsmul]
+    simpa [ModuleCat.comp_apply, ha] using h.symm
+  exact (smul_eq_zero.mp hda).resolve_left hdne
+
+end Field
 
 end IsCoveringMap

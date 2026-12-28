@@ -59,6 +59,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   an isomorphism `N ≅ N'` preserves and reflects fundamental classes.
 * `TauCeti.not_isFundamentalClass_zero`: on a nonempty `n`-manifold with nontrivial coefficients,
   the zero class of `Hₙ(M; N)` is not fundamental.
+* `TauCeti.IsFundamentalClass.compactSpace`: a connected Hausdorff `n`-manifold carrying a
+  fundamental class with nontrivial coefficients is compact.
 * `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold with
   faithful coefficients over a commutative ring, `r • μ` is fundamental for a fundamental class
   `μ` exactly when `r` is a unit.
@@ -322,6 +324,19 @@ theorem not_isFundamentalClass_zero [Nonempty M] {R : Type u} [Ring R]
     ¬ IsFundamentalClass (0 : ((TopCat.toSSet.obj (TopCat.of M)).homology N n :
       ModuleCat.{w} R)) := fun h ↦
   h.singularHomologyToLocalHomology_ne_zero hn (Classical.arbitrary M) (map_zero _)
+
+include hn in
+/-- **A manifold carrying a fundamental class is compact.** On a connected Hausdorff
+`n`-manifold, with nontrivial coefficients, a fundamental class is a nonzero element of
+`Hₙ(M; N)`, while top-degree homology of a noncompact connected manifold vanishes. -/
+theorem IsFundamentalClass.compactSpace [T2Space M] [ConnectedSpace M] {R : Type w} [Ring R]
+    {N : ModuleCat.{w} R} [Nontrivial N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) : CompactSpace M :=
+  have : Nontrivial (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} R) n).obj N).obj
+      (TopCat.of M)) :=
+    ⟨⟨μ, 0, fun h0 ↦ not_isFundamentalClass_zero hn N (h0 ▸ hμ)⟩⟩
+  compactSpace_of_nontrivial_singularHomology N hn le_rfl
 
 include hn in
 /-- **The local image of a fundamental class is free.** On an `n`-manifold, with coefficients `N`
