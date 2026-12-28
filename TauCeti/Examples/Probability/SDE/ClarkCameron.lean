@@ -35,8 +35,9 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
 
-/-- For every pair of independent Brownian motions there are a filtration, a predictable version of
-the first one, and an Itô integral of it against the second one, as in the theorem. -/
+/-- For every pair of independent Brownian motions with measurable coordinates there are a
+filtration, a predictable version of the first one, and an Itô integral of it against the second
+one, as in the theorem. -/
 example {W : Fin 2 → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     (hWm : ∀ i t, StronglyMeasurable (W i t)) :
     ∃ (ℱ : Filtration ℝ≥0 mΩ) (H I : ℝ≥0 → Ω → ℝ), IsFilteredPreBrownianReal ℱ (W 1) P ∧
@@ -57,7 +58,7 @@ example {W : Fin 2 → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
       Function.uncurry (W 0) =ᵐ[(timeMeasure T).prod P] Function.uncurry H :=
     hHW.symm.uncurry_ae_eq_prod _
   obtain ⟨I, hI, -⟩ := ((hW.isPreBrownianReal 0).brownianIntegrable_of_ae_eq hH hver)
-    |>.exists_isItoIntegral hW₁ (hW.ae_continuous 1)
+    |>.exists_isItoIntegral hW₁
   exact ⟨_, H, I, hW₁, hadapted, hver, hI⟩
 
 section Independent

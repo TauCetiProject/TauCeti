@@ -156,12 +156,9 @@ private theorem tendsto_eLpNorm_riemannSum_sub {V W H I : ℝ≥0 → Ω → ℝ
     simpa only [ENNReal.coe_mul, ENNReal.coe_zero] using ENNReal.tendsto_coe.2 h0
   have hsq := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hzero
     (fun _ ↦ zero_le) hbound
-  have hsqrt := ((ENNReal.continuous_rpow_const (y := 1 / 2)).tendsto 0).comp hsq
-  rw [ENNReal.zero_rpow_of_pos (by norm_num)] at hsqrt
-  refine hsqrt.congr fun m ↦ ?_
-  simp only [Function.comp_apply]
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat, mul_one_div_cancel two_ne_zero,
-    ENNReal.rpow_one, Pi.sub_def]
+  refine (ENNReal.powOrderIso 2 two_ne_zero).toHomeomorph.isEmbedding.tendsto_nhds_iff.2 ?_
+  have hpow (x : ℝ≥0∞) : ENNReal.powOrderIso 2 two_ne_zero x = x ^ 2 := rfl
+  simpa [Function.comp_def, Pi.sub_def, hpow] using hsq
 
 /-- **The mean-square error without the iterated integral.** Let `V` and `W` be independent
 pre-Brownian motions, `W` relative to a filtration to which `V` is adapted, and let `I` be the Itô
