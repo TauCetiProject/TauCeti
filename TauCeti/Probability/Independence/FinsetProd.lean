@@ -23,9 +23,10 @@ keeps the products with `A i ⊆ S` and deletes every product with at least one 
 index is not in `S` (`ProbabilityTheory.iIndepFun.condExp_finsetProd_smul`). Consequently, if every
 product with `A i ⊄ S` has such a factor, then deleting these products contracts every extended `Lᵖ`
 seminorm for `1 ≤ p ≤ ∞` (`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_finsetProd_smul_le`). For
-sets `A i` with one element these are statements about sums of independent coordinates. In general
-the products need not be independent. The vectors `x i` lie in a Banach space in the first
-statement, and in an arbitrary normed space in the second.
+sets `A i` with one element this gives the scalar deletion inequality in
+`TauCeti.Probability.Independence.Centered`. In general the products need not be independent.
+The vectors `x i` lie in a Banach space in the first statement, and in an arbitrary normed space
+in the second.
 
 ## References
 

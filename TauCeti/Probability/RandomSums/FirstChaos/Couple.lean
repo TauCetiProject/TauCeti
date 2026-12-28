@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
@@ -76,7 +75,10 @@ theorem firstChaos_le_bochnerUpperEndpoint_of_ae_eq {𝕜 X Ω ι : Type*} [Nont
   have hp₀ : p₀ ≠ ∞ := by
     rintro rfl
     exact hp_top (by simpa [hp₁] using hp)
-  exact ((Lp.memLp (a₀ i)).aefinStronglyMeasurable hp₀).congr (h₀₁ i)
+  have hf : a₀ i ∈ bochnerUpperEndpoint 𝕜 𝕜 p₀ μ := by
+    rw [bochnerUpperEndpoint_eq_top hp₀]
+    exact Submodule.mem_top
+  exact mem_bochnerUpperEndpoint_iff.mp (mem_bochnerUpperEndpoint_of_ae_eq hf (h₀₁ i)) hp₁
 
 namespace CompatibleCouple
 

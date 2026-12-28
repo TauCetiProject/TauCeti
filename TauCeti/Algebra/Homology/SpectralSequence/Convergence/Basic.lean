@@ -68,6 +68,18 @@ variable {E E' : SpectralSequence C c r₀} {A : TauCeti.BidegreeAssignment c r�
 
 namespace WeakConvergence
 
+/-- A graded piece vanishes if every position representing it vanishes on one page.
+This also covers a bidegree with no representing position. -/
+theorem isZero_gr_of_isZero_page (V : E.WeakConvergence A I H) {n p r : ℤ} (hn : n ∈ I)
+    (hr : r₀ ≤ r) (h : ∀ pq, A.fil pq = p → A.deg pq = n → IsZero ((E.page r hr).X pq)) :
+    IsZero ((FilteredObject.gr p).obj (H n)) := by
+  by_cases hp : ∃ pq, A.fil pq = p ∧ A.deg pq = n
+  · obtain ⟨pq, rfl, rfl⟩ := hp
+    let := V.hasLimitPageAt pq hn
+    exact (E.isZero_limitPage_of_isZero_page_X pq r hr (h pq rfl rfl)).of_iso
+      (V.comparison pq hn).symm
+  · exact V.isZero_gr n hn p hp
+
 /-- A weak convergence structure restricts to any subset of its total degrees. -/
 def restrict (V : E.WeakConvergence A I H) (h : J ⊆ I) : E.WeakConvergence A J H where
   hasLimitPageAt pq hp := V.hasLimitPageAt pq (h hp)

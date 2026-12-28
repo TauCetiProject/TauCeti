@@ -5,86 +5,141 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
-import TauCeti.Probability.Independence.FinsetProd
+public import TauCeti.Probability.RandomSums.FirstChaos.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Curry
 
 /-!
-# Truncating coefficient sums of products of independent coordinates
+# Products of coefficient spaces
 
-Let `z` be a family of independent scalar random variables, let `A i` be finite sets of indices, and
-let the coordinates `a i = ∏ q ∈ A i, z q` have biorthogonal tests at an exponent `1 ≤ p ≤ ∞`. Sets
-`A i` with one element give the coordinates `z q` themselves. By
-`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`, the coordinates are their own tests when
-the sets `A i` are distinct and the `z q` are centered, have second absolute moment one, and lie in
-`Lᵖ` and in the conjugate space. For random signs and uniform complex phases this holds at every
-exponent.
+For two scalar families `a` and `b`, the closed span of the products
+`(s, t) ↦ a i s * b j t` with coefficients in `E` is isometric to the coefficient
+space of `a` with coefficients in `firstChaos b E`. Thus one can study double random
+sums by applying single-sum estimates twice. The coordinates may be dependent or
+even vanish, and the index sets can be arbitrary.
 
-For a finite set `S` of indices, consider the truncation of a coefficient sum `∑ i, a i ⊗ x i`, with
-`x i` in a Banach space, to the products with `A i ⊆ S`. If the factors `z q` are integrable, and
-every deleted product has at least one centered factor with index outside `S`, then this truncation
-is the conditional expectation given the `z q` with `q ∈ S`. Hence it does not increase norms on the
-closed span of the coefficient sums
-(`TauCeti.BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd`), and no geometric property of the
-Banach space is needed.
-
-The sets `A i` are distinct (`TauCeti.BiorthogonalAt.injective_of_ae_eq`), so the finite sets of
-indices `{i | A i ⊆ S}`, for finite `S`, are always arbitrarily large. The truncations to them need
-not be contractive, since for given factors there may be no finite `S` that satisfies the centering
-condition above. If every factor is centered, then every finite `S` satisfies it, and arbitrarily
-large truncations are contractive.
+`TauCeti.firstChaos.prodEquiv` restricts the inverse of `MeasureTheory.Lp.curryEquiv`
+to these spaces. Its action on elementary tensors and its almost-everywhere formula
+identify the equivalence both on finite sums and on their limits.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 6.3.1 and 7.4.15–7.4.17, pp. 26–27 and 118–121.
+  Springer, 2017, §§7.4–7.5, pp. 118–121, 141–142.
 -/
 
-public section
+public noncomputable section
 
-open MeasureTheory ProbabilityTheory ContinuousLinearMap
+open MeasureTheory ContinuousLinearMap
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.firstChaos
 
-variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {z : κ → Ω → 𝕜}
-  {A : ι → Finset κ}
+variable {Ω Ω' ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure Ω} {ν : Measure Ω'} [SigmaFinite ν]
+  (a : ι → Lp 𝕜 p μ) (b : κ → Lp 𝕜 p ν) (hp : p ≠ ∞)
 
-/-- **Contractive truncations.** Let the coordinates `a i` have biorthogonal tests at `p`, and let
-them be products over finite sets `A i` of independent integrable random variables `z q`. If every
-product with `A i ⊄ S` has at least one centered factor with index outside `S`, then the truncation
-to the products with `A i ⊆ S` does not increase norms on the closed span of the coefficient sums
-with vectors in a Banach space. -/
-theorem BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] {a b : ι → Ω → 𝕜} {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (h : BiorthogonalAt a b p μ) (hi : iIndepFun z μ)
-    (hz : ∀ i, ∀ q ∈ A i, Integrable (z q) μ) (ha : ∀ i, a i =ᵐ[μ] fun ω ↦ ∏ q ∈ A i, z q ω)
-    {S : Finset κ} (h0 : ∀ i, ¬A i ⊆ S → ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0) {t : Finset ι}
-    (ht : ∀ i, i ∈ t ↔ A i ⊆ S) (f : firstChaos h.coord E) :
-    ‖h.truncation E t (f : Lp E p μ)‖ ≤ ‖f‖ := by
-  classical
-  refine (firstChaos.denseRange_synthesis h.coord).induction_on f
-    (isClosed_le (by fun_prop) continuous_norm) fun c ↦ ?_
-  have hcoe (s : Finset ι) :
-      (∑ i ∈ s, (toSpanSingleton 𝕜 (c i)).compLp (h.coord i) : Lp E p μ) =ᵐ[μ]
-        fun ω ↦ ∑ i ∈ s, (∏ q ∈ A i, z q ω) • c i := by
-    filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp s h.coord c,
-      s.eventually_all.2 fun i _ ↦ (h.coeFn_coord i).trans (ha i)] with ω h₁ h₂
-    rw [h₁]
-    exact Finset.sum_congr rfl fun i hi ↦ by rw [h₂ i hi]
-  have htr : (h.truncation E t (firstChaos.synthesis h.coord c : Lp E p μ) : Lp E p μ) =
-      ∑ i ∈ c.support with ↑(A i) ⊆ (S : Set κ),
-        (toSpanSingleton 𝕜 (c i)).compLp (h.coord i) := by
-    rw [firstChaos.coe_synthesis, Finsupp.sum, map_sum, Submodule.coe_sum, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [h.truncation_toSpanSingleton_compLp]
-    simp only [ht, Finset.coe_subset]
-    split_ifs <;> simp
-  rw [← Submodule.norm_coe, ← Submodule.norm_coe, htr, firstChaos.coe_synthesis, Finsupp.sum,
-    Lp.norm_def, Lp.norm_def]
-  refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) ?_
-  rw [eLpNorm_congr_ae (hcoe _), eLpNorm_congr_ae (hcoe _)]
-  exact hi.eLpNorm_finsetSum_finsetProd_smul_le S A c.support (fun i _ ↦ hz i)
-    (fun i _ hS ↦ by simpa using h0 i (by simpa using hS)) c Fact.out
+variable (E) in
+private def uncurry : firstChaos a (firstChaos b E) →ₗᵢ[𝕜] Lp E p (μ.prod ν) :=
+  (Lp.curryEquiv 𝕜 E μ ν hp).symm.toLinearIsometry.comp
+    (((firstChaos b E).subtypeₗᵢ.compLpₗᵢ p μ).comp (firstChaos a (firstChaos b E)).subtypeₗᵢ)
 
-end TauCeti
+private theorem uncurry_apply (f : firstChaos a (firstChaos b E)) :
+    uncurry E a b hp f =
+      (Lp.curryEquiv 𝕜 E μ ν hp).symm ((firstChaos b E).subtypeₗᵢ.compLpₗᵢ p μ f.val) :=
+  rfl
+
+private theorem uncurry_chaosTerm (i : ι) (j : κ) (x : E) :
+    uncurry E a b hp (chaosTerm a i (chaosTerm b j x)) =
+      (toSpanSingleton 𝕜 x).compLp (Lp.prodMul (a i) (b j)) := by
+  apply (Lp.curryₗᵢ 𝕜 E μ ν hp).injective
+  rw [uncurry_apply, Lp.curryₗᵢ_curryEquiv_symm, coe_chaosTerm]
+  refine Lp.ext ?_
+  -- Compare the outer classes first, then compare their sections in the inner space.
+  filter_upwards [(firstChaos b E).subtypeₗᵢ.coeFn_compLpₗᵢ
+      ((toSpanSingleton 𝕜 (chaosTerm b j x)).compLp (a i)),
+    (toSpanSingleton 𝕜 (chaosTerm b j x)).coeFn_compLp (a i),
+    Lp.ae_ae_curryₗᵢ_apply 𝕜 hp ((toSpanSingleton 𝕜 x).compLp (Lp.prodMul (a i) (b j))),
+    Measure.ae_ae_of_ae_prod ((toSpanSingleton 𝕜 x).coeFn_compLp (Lp.prodMul (a i) (b j))),
+    Measure.ae_ae_of_ae_prod (Lp.coeFn_prodMul (a i) (b j))]
+    with s hsub ha hsection htensor hprod
+  rw [hsub, ha, toSpanSingleton_apply, map_smul]
+  rw [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, coe_chaosTerm]
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_smul (a i s) ((toSpanSingleton 𝕜 x).compLp (b j)),
+    (toSpanSingleton 𝕜 x).coeFn_compLp (b j), hsection, htensor, hprod]
+    with t hsmul hb hsection htensor hprod
+  simp only [hsmul, Pi.smul_apply, hb, hsection, htensor, toSpanSingleton_apply, hprod, mul_smul]
+
+private theorem range_uncurry :
+    (uncurry E a b hp).toLinearMap.range =
+      firstChaos (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) E := by
+  let W := firstChaos (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) E
+  have hW : IsClosed (W : Set (Lp E p (μ.prod ν))) := isClosed_firstChaos _
+  apply le_antisymm
+  · rintro _ ⟨f, rfl⟩
+    rw [LinearIsometry.coe_toLinearMap]
+    induction f using firstChaos.induction_on with
+    | zero => rw [map_zero]; exact W.zero_mem
+    | add f g hf hg => rw [map_add]; exact W.add_mem hf hg
+    | closed => exact hW.preimage (uncurry E a b hp).continuous
+    | term i g =>
+      induction g using firstChaos.induction_on with
+      | zero => rw [map_zero, map_zero]; exact W.zero_mem
+      | add f g hf hg => rw [map_add, map_add]; exact W.add_mem hf hg
+      | closed =>
+        exact hW.preimage ((uncurry E a b hp).continuous.comp (chaosTerm a i).continuous)
+      | term j x =>
+        rw [uncurry_chaosTerm]
+        exact compLp_toSpanSingleton_mem_firstChaos
+          (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) (i, j) x
+  · refine (firstChaos_le_iff _ _ ?_).mpr fun ⟨i, j⟩ x ↦
+      ⟨chaosTerm a i (chaosTerm b j x), uncurry_chaosTerm a b hp i j x⟩
+    exact (uncurry E a b hp).isometry.isClosedEmbedding.isClosed_range
+
+variable (E) in
+/-- **Fubini for coefficient spaces.** Iterating two closed coefficient spaces is
+isometrically equivalent to taking the closed span of all pairwise products on the
+product measure space. Only the inner measure needs to be σ-finite. -/
+def prodEquiv : firstChaos a (firstChaos b E) ≃ₗᵢ[𝕜]
+    firstChaos (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) E :=
+  (uncurry E a b hp).equivRange.trans
+    (LinearIsometryEquiv.ofEq _ _ (range_uncurry (E := E) a b hp))
+
+/-- The ambient class of the product equivalence is given by inverse Fubini after
+including the inner coefficient space into its ambient `Lp`. -/
+@[simp]
+theorem coe_prodEquiv_apply (f : firstChaos a (firstChaos b E)) :
+    (prodEquiv E a b hp f : Lp E p (μ.prod ν)) =
+      (Lp.curryEquiv 𝕜 E μ ν hp).symm ((firstChaos b E).subtypeₗᵢ.compLpₗᵢ p μ f.val) := by
+  rw [prodEquiv, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.coe_ofEq_apply,
+    LinearIsometry.equivRange_apply_coe, uncurry_apply]
+
+/-- An iterated elementary tensor becomes the elementary tensor of the product coordinate. -/
+@[simp]
+theorem prodEquiv_chaosTerm (i : ι) (j : κ) (x : E) :
+    prodEquiv E a b hp (chaosTerm a i (chaosTerm b j x)) =
+      chaosTerm (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) (i, j) x := by
+  apply Subtype.ext
+  rw [coe_prodEquiv_apply, ← uncurry_apply, coe_chaosTerm]
+  exact uncurry_chaosTerm a b hp i j x
+
+/-- The inverse equivalence separates the two coordinates of a product tensor. -/
+@[simp]
+theorem prodEquiv_symm_chaosTerm (ij : ι × κ) (x : E) :
+    (prodEquiv E a b hp).symm
+        (chaosTerm (fun ij : ι × κ ↦ Lp.prodMul (a ij.1) (b ij.2)) ij x) =
+      chaosTerm a ij.1 (chaosTerm b ij.2 x) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, prodEquiv_chaosTerm]
+
+/-- Almost every section of the image represents the corresponding inner coefficient sum. -/
+theorem ae_ae_prodEquiv_apply (f : firstChaos a (firstChaos b E)) :
+    ∀ᵐ s ∂μ, ∀ᵐ t ∂ν, (prodEquiv E a b hp f).val (s, t) = (f.val s).val t := by
+  rw [coe_prodEquiv_apply]
+  filter_upwards [Lp.ae_ae_curryEquiv_symm_apply 𝕜 hp
+    ((firstChaos b E).subtypeₗᵢ.compLpₗᵢ p μ f.val),
+    (firstChaos b E).subtypeₗᵢ.coeFn_compLpₗᵢ f.val] with s hs h
+  rw [h] at hs
+  exact hs.mono fun _ ht ↦ ht.symm
+
+end TauCeti.firstChaos

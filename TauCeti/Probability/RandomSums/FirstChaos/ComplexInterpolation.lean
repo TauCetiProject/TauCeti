@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Data.Fintype.Pi
-import TauCeti.Probability.RandomSums.FirstChaos.Product
+import TauCeti.Probability.RandomSums.FirstChaos.ProductTruncation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
 /-!
