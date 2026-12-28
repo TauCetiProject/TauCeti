@@ -127,10 +127,6 @@ theorem apply_eq_zero_of_norm_exp_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetr
   by_contra hne
   linarith [Real.add_one_lt_exp (mul_ne_zero two_ne_zero hne)]
 
-private theorem exp_neg_smul_apply_exp_smul_apply (A : E →L[ℝ] E) (s : ℝ) (v : E) :
-    exp ((-s) • A) (exp (s • A) v) = v := by
-  rw [← A.exp_add_smul_apply, neg_add_cancel, zero_smul, exp_zero, one_apply_eq_self]
-
 /-- **Monotonicity along the exponential line.** If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a
 finite-dimensional real inner product space, then `‖exp (t A) v‖` is nondecreasing for `0 ≤ t`. -/
 theorem norm_exp_smul_apply_le_of_inner_eq_zero (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
@@ -146,7 +142,7 @@ theorem norm_exp_smul_apply_le_of_inner_eq_zero (hA : (A : E →ₗ[ℝ] E).IsSy
   set w := exp (s • A) v
   have h1 := (hsmul s).norm_le_norm_exp_apply_of_inner_eq_zero (v := v) (by rw [hin, hv, mul_zero])
   have h2 := (hsmul (-s)).norm_sq_add_two_mul_inner_le_norm_exp_apply_sq w
-  rw [hin, exp_neg_smul_apply_exp_smul_apply] at h2
+  rw [hin, neg_smul, ContinuousLinearMap.exp_neg_apply_exp_apply] at h2
   have h3 : 0 ≤ ⟪A w, w⟫_ℝ := by
     refine nonneg_of_mul_nonneg_right (a := s) ?_ hs
     linarith [pow_le_pow_left₀ (norm_nonneg _) h1 2]
@@ -179,7 +175,7 @@ theorem apply_eq_zero_of_forall_norm_exp_smul_apply_le (hA : (A : E →ₗ[ℝ] 
     nlinarith [sq_nonneg C]
   refine hA.apply_eq_zero_of_norm_exp_apply_le hv ?_
   have h := (hsmul (-1)).norm_sq_add_two_mul_inner_le_norm_exp_apply_sq w
-  rw [hin, hw1, exp_neg_smul_apply_exp_smul_apply, ← hw1] at h
+  rw [hin, neg_one_smul, ContinuousLinearMap.exp_neg_apply_exp_apply] at h
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by linarith)
 
 end LinearMap.IsSymmetric

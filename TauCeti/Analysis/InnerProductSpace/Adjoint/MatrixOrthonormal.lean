@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Star.Unitary
+public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 
 /-!
 # Continuous endomorphisms as matrices in an orthonormal basis
@@ -28,8 +28,11 @@ groups, which carries the isometries to the unitary matrices.
 
 ## Main results
 
-* `ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq`: an invertible operator is
-  unitary exactly when it preserves the norm.
+* `ContinuousLinearMap.toMatrixOrthonormal_symm_apply_apply`: the operator with matrix `M` sends
+  `b j` to `∑ i, M i j • b i`.
+* `ContinuousLinearMap.isHermitian_toMatrixOrthonormal_iff`: an operator is self-adjoint exactly
+  when its matrix is Hermitian.
+* `ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit`: compatibility with the exponential.
 * `ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff`: an invertible operator is
   unitary exactly when its matrix is.
 -/
@@ -43,15 +46,6 @@ open scoped Matrix.Norms.L2Operator
 namespace ContinuousLinearMap
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- An invertible operator on a Hilbert space is unitary exactly when it preserves the norm. -/
-theorem mem_unitarySubgroup_iff_forall_norm_apply_eq [CompleteSpace E] {u : (E →L[𝕜] E)ˣ} :
-    u ∈ unitarySubgroup (E →L[𝕜] E)ˣ ↔ ∀ v, ‖(u : E →L[𝕜] E) v‖ = ‖v‖ := by
-  rw [mem_unitarySubgroup_iff, TauCeti.mem_unitary_units_iff]
-  refine ⟨norm_map_of_mem_unitary, fun h ↦ ?_⟩
-  have h1 : star (u : E →L[𝕜] E) * u = 1 := (norm_map_iff_adjoint_comp_self _).1 h
-  have h2 : star (u : E →L[𝕜] E) = ↑u⁻¹ := Units.eq_inv_of_mul_eq_one_right h1
-  exact Unitary.mem_iff.2 ⟨h1, by rw [h2, Units.mul_inv]⟩
 
 variable [FiniteDimensional 𝕜 E] [CompleteSpace E] {ι : Type*} [Fintype ι] [DecidableEq ι]
   (b : OrthonormalBasis ι 𝕜 E)
@@ -76,6 +70,32 @@ theorem toMatrixOrthonormal_eq (A : E →L[𝕜] E) :
 theorem toMatrixOrthonormal_apply_apply (A : E →L[𝕜] E) (i j : ι) :
     toMatrixOrthonormal b A i j = inner 𝕜 (b i) (A (b j)) := by
   rw [toMatrixOrthonormal_eq, LinearMap.toMatrixOrthonormal_apply_apply, coe_coe]
+
+/-- The linear map underlying the operator with a given matrix. -/
+theorem coe_toMatrixOrthonormal_symm (M : Matrix ι ι 𝕜) :
+    ((toMatrixOrthonormal b).symm M : E →ₗ[𝕜] E) = (LinearMap.toMatrixOrthonormal b).symm M := by
+  rw [StarAlgEquiv.eq_symm_apply, ← toMatrixOrthonormal_eq, StarAlgEquiv.apply_symm_apply]
+
+/-- The operator with matrix `M` sends `b j` to `∑ i, M i j • b i`. -/
+@[simp]
+theorem toMatrixOrthonormal_symm_apply_apply (M : Matrix ι ι 𝕜) (j : ι) :
+    (toMatrixOrthonormal b).symm M (b j) = ∑ i, M i j • b i := by
+  rw [← b.sum_repr ((toMatrixOrthonormal b).symm M (b j))]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [b.repr_apply_apply, ← toMatrixOrthonormal_apply_apply, StarAlgEquiv.apply_symm_apply]
+
+/-- An operator is self-adjoint exactly when its matrix in an orthonormal basis is Hermitian. -/
+theorem isHermitian_toMatrixOrthonormal_iff {A : E →L[𝕜] E} :
+    (toMatrixOrthonormal b A).IsHermitian ↔ IsSelfAdjoint A := by
+  rw [Matrix.isHermitian_iff_isSelfAdjoint, isSelfAdjoint_iff, isSelfAdjoint_iff, ← map_star,
+    EmbeddingLike.apply_eq_iff_eq]
+
+/-- An operator on a real space is self-adjoint exactly when its matrix in an orthonormal basis is
+symmetric. -/
+theorem isSymm_toMatrixOrthonormal_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [CompleteSpace V] (b : OrthonormalBasis ι ℝ V) {A : V →L[ℝ] V} :
+    (toMatrixOrthonormal b A).IsSymm ↔ IsSelfAdjoint A := by
+  rw [← Matrix.isHermitian_iff_isSymm, isHermitian_toMatrixOrthonormal_iff]
 
 theorem continuous_toMatrixOrthonormal : Continuous (toMatrixOrthonormal b) :=
   (toMatrixOrthonormal b).toAlgEquiv.toLinearMap.continuous_of_finiteDimensional
@@ -105,6 +125,16 @@ theorem val_unitsToMatrixOrthonormal_symm_apply (g : Matrix.GeneralLinearGroup �
 theorem unitsToMatrixOrthonormal_star (u : (E →L[𝕜] E)ˣ) :
     unitsToMatrixOrthonormal b (star u) = star (unitsToMatrixOrthonormal b u) :=
   Units.ext <| by simp only [val_unitsToMatrixOrthonormal_apply, Units.coe_star, map_star]
+
+/-- The isomorphism from invertible operators to invertible matrices carries the exponential of an
+operator to the exponential of its matrix. -/
+theorem unitsToMatrixOrthonormal_expUnit [NormedAlgebra ℚ (E →L[𝕜] E)]
+    [NormedAlgebra ℚ (Matrix ι ι 𝕜)] (A : E →L[𝕜] E) :
+    unitsToMatrixOrthonormal b (TauCeti.expUnit A) =
+      TauCeti.expUnit (toMatrixOrthonormal b A) := by
+  refine Units.ext ?_
+  rw [val_unitsToMatrixOrthonormal_apply, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
+  exact NormedSpace.map_exp (toMatrixOrthonormal b) (continuous_toMatrixOrthonormal b) A
 
 /-- An invertible operator is unitary exactly when its matrix in an orthonormal basis is. -/
 theorem unitsToMatrixOrthonormal_mem_unitarySubgroup_iff {u : (E →L[𝕜] E)ˣ} :

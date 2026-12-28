@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Geometry.Lie.Subgroup.Conjugation
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -41,7 +42,9 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 
 ## Main definitions
 
-* `Subgroup.symmetricPart G`: the self-adjoint operators whose exponential line lies in `G`.
+* `Subgroup.symmetricPart G`: the self-adjoint operators whose exponential line lies in `G`;
+  `Subgroup.symmetricPartSubmodule G`: the same set as a linear subspace, for `V`
+  finite-dimensional.
 * `Subgroup.minimalVectors G`: the vectors `v` with `⟪A v, v⟫ = 0` for every `A ∈ 𝔭`.
 * `Subgroup.HasPolarDecomposition G`: every element of `G` is `k exp A` with `k ∈ G` isometric and
   `A ∈ 𝔭`.
@@ -51,7 +54,7 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 * `Subgroup.isClosed_symmetricPart`: the symmetric part of a closed subgroup is closed;
   `Subgroup.conj_mem_symmetricPart`: the isometries in `G` act on it by conjugation.
 * `Subgroup.isClosed_minimalVectors`, `Subgroup.smul_mem_minimalVectors`: the minimal vectors form
-  a closed cone.
+  a closed cone; `Subgroup.apply_mem_minimalVectors`: the isometries in `G` preserve it.
 * `Subgroup.minimalVectors_eq_univ_iff`: every vector is minimal exactly when `𝔭 = 0`.
 * `Subgroup.mem_minimalVectors_of_forall_norm_le`: a vector of least norm in its orbit is minimal.
 * `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition on a
@@ -77,6 +80,8 @@ open NormedSpace Set
 open scoped InnerProductSpace
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Subgroup
 
@@ -124,10 +129,9 @@ theorem conj_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitary
   have hk' : star (k : V →L[ℝ] V) = ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
     Units.mem_unitary_iff_star_eq_inv.1
       (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 hkU))
-  refine mem_symmetricPart.2 ⟨by rw [← hk']; exact hAs.conjugate _,
-    mem_linearLieAlgebra_iff.2 fun t ↦ ?_⟩
-  rw [← smul_mul_assoc, ← mul_smul_comm, TauCeti.expUnit_units_conj]
-  exact mul_mem (mul_mem hkG (mem_linearLieAlgebra_iff.1 hAl t)) (inv_mem hkG)
+  refine mem_symmetricPart.2 ⟨by rw [← hk']; exact hAs.conjugate _, ?_⟩
+  simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] using
+    (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hAl
 
 /-- The symmetric part of a closed subgroup of `GL(V)` is closed. -/
 theorem isClosed_symmetricPart (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
@@ -136,6 +140,17 @@ theorem isClosed_symmetricPart (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
     Set.ext fun _ ↦ mem_symmetricPart
   rw [h]
   exact (isClosed_eq continuous_star continuous_id).inter (isClosed_linearLieAlgebra hG)
+
+variable (G) in
+/-- The symmetric part of a subgroup of `GL(V)`, for `V` finite-dimensional, as a linear subspace of
+the endomorphisms of `V`. -/
+noncomputable def symmetricPartSubmodule [FiniteDimensional ℝ V] : Submodule ℝ (V →L[ℝ] V) :=
+  selfAdjoint.submodule ℝ (V →L[ℝ] V) ⊓ G.linearLieSubalgebra.toSubmodule
+
+@[simp]
+theorem mem_symmetricPartSubmodule [FiniteDimensional ℝ V] :
+    A ∈ G.symmetricPartSubmodule ↔ A ∈ G.symmetricPart :=
+  and_congr Iff.rfl mem_linearLieSubalgebra_iff
 
 /-- The symmetric part of the whole group `GL(V)` consists of all self-adjoint operators. -/
 @[simp]
@@ -163,6 +178,17 @@ theorem zero_mem_minimalVectors : (0 : V) ∈ G.minimalVectors := fun A _ ↦ by
 theorem smul_mem_minimalVectors (c : ℝ) (hv : v ∈ G.minimalVectors) :
     c • v ∈ G.minimalVectors := fun A hA ↦ by
   rw [map_smul, real_inner_smul_left, real_inner_smul_right, hv A hA, mul_zero, mul_zero]
+
+/-- The isometries in `G` preserve the minimal vectors of `G`. -/
+theorem apply_mem_minimalVectors (hv : v ∈ G.minimalVectors) {k : (V →L[ℝ] V)ˣ}
+    (hk : k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ) : (k : V →L[ℝ] V) v ∈ G.minimalVectors := by
+  intro A hA
+  have hk' : star ((k⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) = k :=
+    Units.star_inv_eq_of_mem_unitary
+      (TauCeti.mem_unitary_units_iff.1 (mem_unitarySubgroup_iff.1 (mem_inf.1 hk).2))
+  have h := hv _ (conj_mem_symmetricPart (inv_mem hk) hA)
+  rwa [inv_inv, mul_apply_eq_comp, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
+    ← ContinuousLinearMap.star_eq_adjoint, hk'] at h
 
 /-- The minimal vectors form a closed set. -/
 theorem isClosed_minimalVectors : IsClosed G.minimalVectors := by

@@ -14,6 +14,7 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.FiniteLinearForms
 
 /-!
 # The Kempf–Ness theorem for split tori, and separation of closed invariant sets
@@ -503,40 +504,6 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
       (hβ_apply B ⟨i, hi⟩).symm.trans (congr_fun hB ⟨i, hi⟩)
     rw [hBi, Real.exp_log hpos, div_mul_cancel₀ _ hi]
 
-/-- If, along a sequence in a real vector space `U`, the linear forms `α i` with `i ∈ s` converge
-and those with `i ∈ t` tend to `-∞`, then the former vanish and the latter are negative at some
-element of `U`. -/
-private theorem exists_apply_eq_zero_and_apply_neg {U ι : Type*} [Finite ι] [AddCommGroup U]
-    [Module ℝ U] (α : U →ₗ[ℝ] ι → ℝ) {a : ℕ → U} {s t : Set ι}
-    (hs : ∀ i ∈ s, ∃ c, Tendsto (fun n ↦ α (a n) i) atTop (𝓝 c))
-    (ht : ∀ i ∈ t, Tendsto (fun n ↦ α (a n) i) atTop atBot) :
-    ∃ u, (∀ i ∈ s, α u i = 0) ∧ ∀ i ∈ t, α u i < 0 := by
-  -- `β` collects the forms of index in `s`, and `g (β u)` has the same values under `β` as `u`.
-  let β : U →ₗ[ℝ] s → ℝ := LinearMap.pi fun i ↦ LinearMap.proj i.val ∘ₗ α
-  obtain ⟨g, hg⟩ : ∃ g : (s → ℝ) →ₗ[ℝ] U, ∀ u, β (g (β u)) = β u := by
-    obtain ⟨r, hr⟩ := β.rangeRestrict.exists_rightInverse_of_surjective β.range_rangeRestrict
-    obtain ⟨g, hg⟩ := r.exists_extend
-    refine ⟨g, fun u ↦ ?_⟩
-    have h : g (β u) = r (β.rangeRestrict u) := LinearMap.congr_fun hg (β.rangeRestrict u)
-    rw [h]
-    exact congrArg Subtype.val (LinearMap.congr_fun hr (β.rangeRestrict u))
-  choose! c hc using hs
-  have hlim : Tendsto (fun n ↦ β (a n)) atTop (𝓝 fun i ↦ c i) :=
-    tendsto_pi_nhds.2 fun i ↦ hc i i.property
-  -- For large `n`, the element `a n - g (β (a n))` is as required.
-  have hneg : ∀ᶠ n in atTop, ∀ i ∈ t, α (a n - g (β (a n))) i < 0 := by
-    refine (eventually_all_finite t.toFinite).2 fun i hi ↦ ?_
-    let ℓ : (s → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i ∘ₗ α ∘ₗ g
-    have h : Tendsto (fun n ↦ ℓ (β (a n))) atTop (𝓝 _) :=
-      (ℓ.continuous_of_finiteDimensional.tendsto _).comp hlim
-    filter_upwards [((ht i hi).atBot_add h.neg).eventually_lt_atBot 0] with n hn
-    rw [map_sub, Pi.sub_apply, sub_eq_add_neg]
-    exact hn
-  obtain ⟨n, hn⟩ := hneg.exists
-  refine ⟨_, fun i hi ↦ ?_, hn⟩
-  rw [map_sub, Pi.sub_apply, sub_eq_zero]
-  exact (congr_fun (hg (a n)) ⟨i, hi⟩).symm
-
 /-- **The minimal vector is reached, up to `exp 𝔱`, along a one-parameter subgroup.** For every `v`
 there is `A ∈ 𝔱` such that `exp (t A) v` converges, as `t → ∞`, to a point of the orbit of the
 minimal vector in the closure of the orbit of `v`. -/
@@ -562,7 +529,7 @@ theorem exists_tendsto_exp_smul_apply_mem_orbit_toMinimalVector (hs : ∀ A ∈ 
     tendsto_nhds_unique (hAm i) (by simp [h])
   -- `B` has weight `0` on the support of `m`, and negative weights at the other nonzero coordinates
   -- of `v`.
-  obtain ⟨B, hB0, hBneg⟩ := exists_apply_eq_zero_and_apply_neg (α ∘ₗ 𝔱.subtype)
+  obtain ⟨B, hB0, hBneg⟩ := (α ∘ₗ 𝔱.subtype).exists_apply_eq_zero_and_apply_neg
     (a := fun n ↦ ⟨A n, hA n⟩) (s := {i | b.repr m i ≠ 0})
     (t := {i | b.repr m i = 0 ∧ b.repr v i ≠ 0})
     (fun i hi ↦ by

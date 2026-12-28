@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.RealReductive
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
@@ -21,7 +22,7 @@ Let `G` be a real reductive linear group on a finite-dimensional real inner prod
 orbit of `G` is closed exactly when it contains a minimal vector
 (`Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff`), and that the minimal vectors of an orbit
 then form one orbit of `K`
-(`Subgroup.IsRealReductiveLinearGroup.orbit_inter_minimalVectors`).
+(`Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`).
 
 If the orbit is closed, it contains a vector of least norm, which is minimal. Conversely let `v` be
 minimal. Among the `g ∈ G` with a given value `g v`, choose one that minimizes
@@ -43,8 +44,10 @@ compactness of `K` shows that the orbit is closed. This argument does not use th
   vector is closed.
 * `Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff`: an orbit is closed exactly when it
   contains a minimal vector.
-* `Subgroup.IsRealReductiveLinearGroup.orbit_inter_minimalVectors`: the minimal vectors in the orbit
-  of a minimal vector `w` are the elements of `K w`.
+* `Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`: the minimal vectors in the orbit of a
+  minimal vector `w` are the elements of `K w`.
+* `Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff_eq_zero`: if `0` is the only minimal
+  vector, only the orbit of `0` is closed.
 
 ## References
 
@@ -79,7 +82,7 @@ private theorem size_eq {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V
     size g = ∑ i, (‖(g : V →L[ℝ] V) (e i)‖ ^ 2 +
       ‖star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) (e i)‖ ^ 2) := by
   rw [size, sq_frobenius_apply e, sq_frobenius_apply e, ← Finset.sum_add_distrib]
-  rfl
+  simp only [ContinuousLinearMap.coe_coe]
 
 private theorem continuous_size : Continuous (size : (V →L[ℝ] V)ˣ → ℝ) := by
   have : Continuous fun g : (V →L[ℝ] V)ˣ ↦ (g : V →L[ℝ] V) := Units.continuous_val
@@ -222,6 +225,12 @@ private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasi
     _ ≤ _ := Finset.sum_le_sum fun i _ ↦ hterm i
 
 /-! ### Orbits of minimal vectors -/
+
+omit [FiniteDimensional ℝ V] in
+/-- The action of `k * exp A` on a vector. -/
+private theorem mul_expUnit_apply (k : (V →L[ℝ] V)ˣ) (A : V →L[ℝ] V) (v : V) :
+    ((k * TauCeti.expUnit A : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) v = (k : V →L[ℝ] V) (exp A v) := by
+  rw [Units.val_mul, TauCeti.expUnit_coe, mul_apply_eq_comp]
 
 /-- The size of `k * exp A`, for `k` unitary and `A` self-adjoint, is at least `‖A‖`. -/
 private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup (V →L[ℝ] V)ˣ)
@@ -367,7 +376,7 @@ theorem isClosed_orbit_of_mem_minimalVectors (hG : G.IsRealReductiveLinearGroup)
     exact ⟨w, hwU, (k, A), ⟨hk, hA, mem_closedBall_zero_iff.2 hAC⟩, h⟩
   obtain ⟨⟨k, A⟩, ⟨hk, hA, -⟩, rfl⟩ := hzT
   exact ⟨⟨k * TauCeti.expUnit A, mul_mem (mem_inf.1 hk).1 (expUnit_mem_of_mem_symmetricPart hA)⟩,
-    congr($(TauCeti.expUnit_coe A) v) |> congrArg (k : V →L[ℝ] V)⟩
+    by simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def, mul_expUnit_apply]⟩
 
 /-- **The real Kempf–Ness theorem.** For a real reductive linear group on a finite-dimensional real
 inner product space, an orbit is closed exactly when it contains a minimal vector. -/
@@ -381,19 +390,24 @@ theorem isClosed_orbit_iff (hG : G.IsRealReductiveLinearGroup) (v : V) :
     rw [← MulAction.orbit_eq_iff.2 hwv]
     exact hG.isClosed_orbit_of_mem_minimalVectors hw
 
-/-- The isometries in a real reductive linear group preserve the minimal vectors. -/
-theorem apply_mem_minimalVectors (hG : G.IsRealReductiveLinearGroup) (hv : v ∈ G.minimalVectors)
-    {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ) :
-    (k : V →L[ℝ] V) v ∈ G.minimalVectors := by
-  obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
-  refine mem_minimalVectors_of_forall_norm_le fun g hg ↦ ?_
-  rw [ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 hkU]
-  simpa using norm_le_norm_apply_of_mem_minimalVectors hG.hasPolarDecomposition hv (mul_mem hg hkG)
+/-- If `0` is the only minimal vector of a real reductive linear group on a finite-dimensional real
+inner product space, then the orbit of `v` is closed only for `v = 0`. -/
+theorem isClosed_orbit_iff_eq_zero (hG : G.IsRealReductiveLinearGroup)
+    (h : G.minimalVectors = {0}) : IsClosed (MulAction.orbit G v) ↔ v = 0 := by
+  rw [hG.isClosed_orbit_iff, h, inter_singleton_nonempty]
+  constructor
+  · rintro ⟨g, hg⟩
+    exact (smul_eq_zero_iff_eq g).1 hg
+  · rintro rfl
+    exact MulAction.mem_orbit_self 0
 
-/-- **The minimal vectors in an orbit form one orbit of `K`.** For a real reductive linear group `G`
-on a finite-dimensional real inner product space, the minimal vectors in the orbit of a minimal
-vector `w` are the images of `w` under the isometries in `G`. -/
-theorem orbit_inter_minimalVectors (hG : G.IsRealReductiveLinearGroup)
+end IsRealReductiveLinearGroup
+
+/-- **The minimal vectors in an orbit form one orbit of `K`.** For a subgroup `G` of `GL(V)` with a
+polar decomposition, on a finite-dimensional real inner product space, the minimal vectors in the
+orbit of a minimal vector `w` are the images of `w` under the isometries in `G`. In particular this
+holds for every real reductive linear group. -/
+theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecomposition)
     (hw : w ∈ MulAction.orbit G v ∩ G.minimalVectors) :
     MulAction.orbit G v ∩ G.minimalVectors =
       MulAction.orbit (G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ : Subgroup (V →L[ℝ] V)ˣ) w := by
@@ -401,26 +415,21 @@ theorem orbit_inter_minimalVectors (hG : G.IsRealReductiveLinearGroup)
   rw [← MulAction.orbit_eq_iff.2 hwv]
   refine Subset.antisymm ?_ ?_
   · rintro _ ⟨⟨⟨g, hg⟩, rfl⟩, hu⟩
-    obtain ⟨k, hk, A, hA, rfl⟩ :=
-      hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG.hasPolarDecomposition g hg
-    have hgw : ((k * TauCeti.expUnit A : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) w =
-        (k : V →L[ℝ] V) (exp A w) := by
-      rw [Units.val_mul, TauCeti.expUnit_coe, mul_apply_eq_comp]
+    obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
+    simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def, mul_expUnit_apply] at hu ⊢
     -- Both vectors have least norm in the orbit, so `exp A` preserves the norm of `w`.
-    have h := norm_le_norm_apply_of_mem_minimalVectors hG.hasPolarDecomposition hu (inv_mem hg)
-    have hinv : ((k * TauCeti.expUnit A)⁻¹ : (V →L[ℝ] V)ˣ) •
-        ((k * TauCeti.expUnit A : (V →L[ℝ] V)ˣ) • w) = w := inv_smul_smul _ _
-    have h' : ‖exp A w‖ ≤ ‖w‖ := by
-      rw [← ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2,
-        ← hgw]
-      exact h.trans_eq (congrArg norm hinv)
+    have h := norm_le_norm_apply_of_mem_minimalVectors hG hu (inv_mem hg)
+    rw [← mul_expUnit_apply, ← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self,
+      mul_expUnit_apply,
+      ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2] at h
     have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
-      (mem_minimalVectors.1 hwmin A hA) h'
-    exact ⟨⟨k, hk⟩, (hgw.trans (congrArg (k : V →L[ℝ] V)
-      (ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0))).symm⟩
+      (mem_minimalVectors.1 hwmin A hA) h
+    rw [ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
+    exact ⟨⟨k, hk⟩, by simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]⟩
   · rintro _ ⟨⟨k, hk⟩, rfl⟩
-    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, rfl⟩, hG.apply_mem_minimalVectors hwmin hk⟩
-
-end IsRealReductiveLinearGroup
+    simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]
+    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, by
+      simp only [mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]⟩,
+      apply_mem_minimalVectors hwmin hk⟩
 
 end Subgroup

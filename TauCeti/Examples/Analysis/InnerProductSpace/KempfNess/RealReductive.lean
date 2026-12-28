@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.ClosedOrbit
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
@@ -47,14 +48,8 @@ theorem isRealReductiveLinearGroup_top :
 
 /-- The orbit of `v` under `GL(V)` is closed only for `v = 0`. -/
 theorem isClosed_orbit_top_iff (v : V) :
-    IsClosed (MulAction.orbit (⊤ : Subgroup (V →L[ℝ] V)ˣ) v) ↔ v = 0 := by
-  rw [isRealReductiveLinearGroup_top.isClosed_orbit_iff, Subgroup.minimalVectors_top,
-    inter_singleton_nonempty]
-  constructor
-  · rintro ⟨g, hg⟩
-    exact (smul_eq_zero_iff_eq g).1 hg
-  · rintro rfl
-    exact MulAction.mem_orbit_self 0
+    IsClosed (MulAction.orbit (⊤ : Subgroup (V →L[ℝ] V)ˣ) v) ↔ v = 0 :=
+  isRealReductiveLinearGroup_top.isClosed_orbit_iff_eq_zero Subgroup.minimalVectors_top
 
 /-- The special orthogonal group `SO(V)`, as a subgroup of `GL(V)`. -/
 noncomputable def specialOrthogonal (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -202,17 +197,12 @@ theorem minimalVectors_positiveDilations : positiveDilations.minimalVectors = {0
 /-- The orbit of `v` under the group of positive dilations of the line is closed only for `v = 0`:
 the other orbits are open half-lines. -/
 theorem isClosed_orbit_positiveDilations_iff (v : ℝ) :
-    IsClosed (MulAction.orbit positiveDilations v) ↔ v = 0 := by
-  rw [isRealReductiveLinearGroup_positiveDilations.isClosed_orbit_iff,
-    minimalVectors_positiveDilations, inter_singleton_nonempty]
-  constructor
-  · rintro ⟨g, hg⟩
-    exact (smul_eq_zero_iff_eq g).1 hg
-  · rintro rfl
-    exact MulAction.mem_orbit_self 0
+    IsClosed (MulAction.orbit positiveDilations v) ↔ v = 0 :=
+  isRealReductiveLinearGroup_positiveDilations.isClosed_orbit_iff_eq_zero
+    minimalVectors_positiveDilations
 
-/-- The one-parameter subgroup `t ↦ exp (-t)` of dilations carries every `v` to the closed orbit
-`{0}`. -/
+/-- For every `v`, the vectors `exp (-t) v` converge, as `t → ∞`, to `0`, whose orbit `{0}` is
+closed. -/
 theorem tendsto_exp_smul_neg_one_apply (v : ℝ) :
     Tendsto (fun t : ℝ ↦ exp (t • (-1 : ℝ →L[ℝ] ℝ)) v) atTop (𝓝 0) := by
   have h (t : ℝ) : Real.exp (-t) * v = exp (t • (-1 : ℝ →L[ℝ] ℝ)) v := by
