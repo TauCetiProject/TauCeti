@@ -42,6 +42,9 @@ system works with probability `reliability W p`.
   `TauCeti.Reliability.IsMonotoneSystem.empty_notMem`,
   `TauCeti.Reliability.IsMonotoneSystem.univ_mem`: the parts of the definitions of a coherent
   system and of a monotone system.
+* `TauCeti.Reliability.isCoherent_singleton_univ`,
+  `TauCeti.Reliability.isCoherent_parallelSystem`: the series system and the parallel system are
+  coherent.
 * `TauCeti.Reliability.reliability_eq_mul_update_one_add_mul_update_zero`: the pivotal
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
@@ -131,6 +134,11 @@ theorem IsCoherent.isMonotoneSystem [Fintype ι] [DecidableEq ι] [Nonempty ι]
   · exact mem_coe.1 (hW.1 (Finset.empty_subset s) (mem_coe.2 h))
   · exact mem_coe.1 (hW.1 (Finset.subset_univ _) (mem_coe.2 his))
 
+/-- The series system, which works when every component works, is coherent. -/
+theorem isCoherent_singleton_univ [Fintype ι] [DecidableEq ι] :
+    IsCoherent ({Finset.univ} : Finset (Finset ι)) :=
+  ⟨fun _ _ hst hs ↦ by simp_all [Finset.univ_subset_iff], fun i ↦ ⟨Finset.univ.erase i, by simp⟩⟩
+
 /-- The parallel system on `ι`, which works when at least one component works: its working sets
 are the nonempty sets. -/
 def parallelSystem (ι : Type*) [Fintype ι] : Finset (Finset ι) :=
@@ -182,10 +190,9 @@ theorem reliability_parallelSystem (p : ι → ℝ) :
   have hW : parallelSystem ι = Finset.univ.erase ∅ := by
     ext s
     simp
-  have h := Finset.sum_erase_add Finset.univ
-    (fun s : Finset ι ↦ (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)) (Finset.mem_univ ∅)
-  rw [← hW, ← reliability_def, ← reliability_def, reliability_univ] at h
-  simpa [eq_sub_iff_add_eq] using h
+  rw [hW, reliability_def, Finset.sum_erase_eq_sub (Finset.mem_univ ∅), ← reliability_def,
+    reliability_univ]
+  simp
 
 /-- The term of `s` in the reliability function is nonnegative when `p` lies in `[0, 1]^ι`. -/
 private theorem term_nonneg {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) (s : Finset ι) :

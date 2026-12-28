@@ -23,7 +23,7 @@ strict.
 
 ## Main statements
 
-* `TauCeti.Reliability.isIFR_expMeasure`: an exponential law of positive rate is IFR.
+* `TauCeti.Reliability.isIFR_expMeasure`: an exponential law is IFR.
 * `TauCeti.Reliability.not_isIFR_map_lifetime_parallelSystem_expMeasure`: the lifetime of the
   parallel system of two independent exponential components of distinct positive rates is not IFR.
 * `TauCeti.Reliability.isIFRA_and_not_isIFR_parallel_exp`: for the rates `1` and `2` this lifetime
@@ -42,13 +42,13 @@ open Filter MeasureTheory ProbabilityTheory Real Set TauCeti.Probability Topolog
 
 namespace TauCeti.Reliability
 
-/-- An exponential law of positive rate is IFR. -/
-theorem isIFR_expMeasure {r : ℝ} (hr : 0 < r) : IsIFR (expMeasure r) := by
-  have := isProbabilityMeasure_expMeasure hr
-  refine isIFR_def.2 ⟨?_, ?_⟩
-  · refine measure_mono_null Iio_subset_Iic_self ?_
-    rw [← compl_Ioi, prob_compl_eq_zero_iff measurableSet_Ioi, measure_Ioi_expMeasure hr]
-    simp
+/-- An exponential law is IFR. For `r ≤ 0` the measure `expMeasure r` is zero and the statement
+holds trivially. -/
+theorem isIFR_expMeasure (r : ℝ) : IsIFR (expMeasure r) := by
+  refine isIFR_def.2
+    ⟨measure_eq_zero_iff_ae_notMem.2 ((ae_pos_expMeasure r).mono fun _ hx ↦ hx.le.not_gt), ?_⟩
+  rcases le_or_gt r 0 with hr | hr
+  · simpa [expMeasure_of_nonpos hr] using logConcave_const 0
   · have hS : (fun x ↦ expMeasure r (Ioi x)) = fun x ↦ ENNReal.ofReal (exp (-(r * max x 0))) := by
       ext x
       rw [measure_Ioi_expMeasure hr]
@@ -93,20 +93,22 @@ theorem not_isIFR_map_lifetime_parallelSystem_expMeasure {r : Fin 2 → ℝ} (hr
     measureReal_map_lifetime_parallelSystem_expMeasure hr (by positivity : 0 ≤ t + 1),
     measureReal_map_lifetime_parallelSystem_expMeasure hr ht] at h
   simp only [hadd] at h
-  have hu : exp (-r 0) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (hr 0).le)
-  have hv : exp (-r 1) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (hr 1).le)
+  have hmem (i : Fin 2) : exp (-r i) ∈ Icc 0 1 :=
+    ⟨(exp_pos _).le, exp_le_one_iff.2 (neg_nonpos.2 (hr i).le)⟩
+  have hu := hmem 0
+  have hv := hmem 1
   have hA := exp_pos (-(r 0 * t))
   have hB := exp_pos (-(r 1 * t))
-  have hu₀ := exp_pos (-r 0)
-  have hv₀ := exp_pos (-r 1)
   generalize exp (-(r 0 * t)) = A at *
   generalize exp (-(r 1 * t)) = B at *
   generalize exp (-r 0) = u at *
   generalize exp (-r 1) = v at *
+  have huv := unitInterval.mul_mem hu (Icc.mem_iff_one_sub_mem.mp hv)
+  have hvu := unitInterval.mul_mem hv (Icc.mem_iff_one_sub_mem.mp hu)
   have h₁ : A * (u * (1 - v)) ^ 2 ≤ A :=
-    mul_le_of_le_one_right hA.le (pow_le_one₀ (by nlinarith) (by nlinarith))
+    mul_le_of_le_one_right hA.le (pow_le_one₀ huv.1 huv.2)
   have h₂ : B * (v * (1 - u)) ^ 2 ≤ B :=
-    mul_le_of_le_one_right hB.le (pow_le_one₀ (by nlinarith) (by nlinarith))
+    mul_le_of_le_one_right hB.le (pow_le_one₀ hvu.1 hvu.2)
   have h₃ : 0 < A * B * ((u - v) ^ 2 - A * (u * (1 - v)) ^ 2 - B * (v * (1 - u)) ^ 2) :=
     mul_pos (mul_pos hA hB) (by linarith)
   linarith
@@ -121,6 +123,6 @@ theorem isIFRA_and_not_isIFR_parallel_exp :
   have hr (i : Fin 2) : 0 < (i : ℝ) + 1 := by positivity
   have := fun i ↦ isProbabilityMeasure_expMeasure (hr i)
   exact ⟨isIFRA_map_lifetime isCoherent_parallelSystem.isMonotoneSystem _ fun i ↦
-    (isIFR_expMeasure (hr i)).isIFRA, not_isIFR_map_lifetime_parallelSystem_expMeasure hr (by simp)⟩
+    (isIFR_expMeasure _).isIFRA, not_isIFR_map_lifetime_parallelSystem_expMeasure hr (by simp)⟩
 
 end TauCeti.Reliability

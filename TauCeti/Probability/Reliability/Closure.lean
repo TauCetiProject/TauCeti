@@ -15,9 +15,9 @@ import TauCeti.Probability.Reliability.PowerProduct
 A monotone system built from independent components that wear out, in the sense of one of the
 ageing classes of reliability theory, wears out in the same sense: this holds for the classes IFRA
 (increasing failure rate in average) and NBU (new better than used). The survival function of the
-system is its reliability function `h` at the survival functions of the components, and `h`
-satisfies `h p ^ α ≤ h (p ^ α)` and `h (p * q) ≤ h p * h q`, which are the two closure statements
-at the level of `h`.
+system is its reliability function `h` at the survival functions of the components. For `p` and `q`
+in `[0, 1]^ι`, the function `h` satisfies `h p ^ α ≤ h (p ^ α)` when `0 < α ≤ 1`, and
+`h (p * q) ≤ h p * h q`. These are the two closure statements at the level of `h`.
 
 The class IFR is not closed under the formation of systems; see
 `TauCeti.Reliability.not_isIFR_map_lifetime_parallelSystem_expMeasure`.
@@ -72,7 +72,8 @@ theorem isNBU_map_lifetime (hW : IsMonotoneSystem W) (ν : ι → Measure ℝ)
       ≤ reliability W ((fun i ↦ (ν i).real (Ioi s)) * fun i ↦ (ν i).real (Ioi t)) :=
         reliability_mono hW.isUpperSet (fun _ ↦ measureReal_nonneg)
           (fun i ↦ (h i).measureReal_Ioi_add_le hs ht) fun _ ↦
-            (mul_le_of_le_one_left measureReal_nonneg measureReal_le_one).trans measureReal_le_one
+            (unitInterval.mul_mem ⟨measureReal_nonneg, measureReal_le_one⟩
+              ⟨measureReal_nonneg, measureReal_le_one⟩).2
     _ ≤ reliability W (fun i ↦ (ν i).real (Ioi s)) * reliability W fun i ↦ (ν i).real (Ioi t) :=
         reliability_mul_le hW.isUpperSet (fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
           fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩

@@ -14,10 +14,10 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 When component `i` of a system `W` has lifetime `x i`, a working set `P` stays alive until the
 first of its components fails, and the system works as long as some working set is alive. The
-lifetime of the system is therefore the largest, over the working sets, of the smallest lifetime
-in the set. For a monotone system it exceeds `t` exactly when the set of components alive at `t`
-is a working set. So for independent component lifetimes the survival function of the system is the
-reliability function at the survival functions of the components.
+lifetime of the system is therefore the supremum, over the working sets, of the infimum of the
+lifetimes in the set. For a monotone system it exceeds `t` exactly when the set of components
+alive at `t` is a working set. So for independent component lifetimes the survival function of the
+system is the reliability function at the survival functions of the components.
 
 ## Main definitions
 
@@ -28,8 +28,8 @@ reliability function at the survival functions of the components.
 * `TauCeti.Reliability.lt_lifetime_iff`: for a monotone system, `t < lifetime W x` if and only if
   `aliveSet t x ∈ W`.
 * `TauCeti.Reliability.lifetime_singleton_univ`, `TauCeti.Reliability.lifetime_parallelSystem`:
-  the lifetime of the series system is the smallest component lifetime, and that of the parallel
-  system is the largest.
+  the lifetime of the series system is the infimum of the component lifetimes, and that of the
+  parallel system is their supremum.
 * `TauCeti.Reliability.measurable_lifetime`: the system lifetime is a measurable function of the
   component lifetimes.
 * `TauCeti.Reliability.measureReal_map_lifetime_Ioi`: for a monotone system with independent
@@ -51,10 +51,10 @@ namespace TauCeti.Reliability
 
 variable {ι : Type*}
 
-/-- The lifetime of the system `W` when component `i` has lifetime `x i`: the largest, over the
-working sets, of the smallest lifetime in the set. For a monotone system the family of working
-sets is nonempty and so is every working set, so the supremum is a maximum and the infima are
-minima. -/
+/-- The lifetime of the system `W` when component `i` has lifetime `x i`: the supremum, over
+the working sets, of the infimum of the lifetimes in the set. For a monotone system the family of
+working sets is nonempty and so is every working set, so the supremum is a maximum and the infima
+are minima. -/
 noncomputable def lifetime (W : Finset (Finset ι)) (x : ι → ℝ) : ℝ :=
   ⨆ P : W, ⨅ i : (P : Finset ι), x i
 
@@ -68,7 +68,8 @@ theorem lifetime_def (W : Finset (Finset ι)) (x : ι → ℝ) :
 theorem measurable_lifetime (W : Finset (Finset ι)) : Measurable (lifetime W) :=
   Measurable.iSup fun _ ↦ Measurable.iInf fun _ ↦ measurable_pi_apply _
 
-/-- The lifetime of the series system is the smallest component lifetime. -/
+/-- The lifetime of the series system is the infimum of the component lifetimes, which is their
+minimum when there is at least one component. -/
 @[simp]
 theorem lifetime_singleton_univ [Fintype ι] (x : ι → ℝ) :
     lifetime ({Finset.univ} : Finset (Finset ι)) x = ⨅ i, x i := by
@@ -97,7 +98,8 @@ theorem le_lifetime (hW : IsMonotoneSystem W) {x : ι → ℝ} {c : ℝ} (hx : �
   rw [show aliveSet t x = Finset.univ by ext i; simpa using ht.trans_le (hx i)]
   exact hW.univ_mem
 
-/-- The lifetime of the parallel system is the largest component lifetime. -/
+/-- The lifetime of the parallel system is the supremum of the component lifetimes, which is their
+maximum when there is at least one component. -/
 @[simp]
 theorem lifetime_parallelSystem (x : ι → ℝ) : lifetime (parallelSystem ι) x = ⨆ i, x i := by
   classical
@@ -116,9 +118,9 @@ theorem map_lifetime_Iio_eq_zero (hW : IsMonotoneSystem W) {ν : ι → Measure 
     [∀ i, SigmaFinite (ν i)] {c : ℝ} (hν : ∀ i, ν i (Iio c) = 0) :
     (Measure.pi ν).map (lifetime W) (Iio c) = 0 := by
   rw [Measure.map_apply (measurable_lifetime W) measurableSet_Iio]
-  have h : ∀ᵐ x ∂Measure.pi ν, ∀ i, c ≤ x i := ae_all_iff.2 fun i ↦
-    (Measure.quasiMeasurePreserving_eval ν i).ae (measure_eq_zero_iff_ae_notMem.1 (hν i) |>.mono
-      fun _ ↦ not_lt.1)
+  have h : ∀ᵐ x ∂Measure.pi ν, ∀ i, c ≤ x i :=
+    Measure.ae_le_pi (f := fun _ _ ↦ c) (f' := fun _ ↦ id) fun i ↦
+      (measure_eq_zero_iff_ae_notMem.1 (hν i)).mono fun _ ↦ not_lt.1
   exact measure_eq_zero_iff_ae_notMem.2 (h.mono fun _ hx ↦ (le_lifetime hW hx).not_gt)
 
 /-- **Survival of a system.** For independent component lifetimes of laws `ν i`, the probability
