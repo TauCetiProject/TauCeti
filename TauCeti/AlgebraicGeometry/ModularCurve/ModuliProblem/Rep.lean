@@ -368,6 +368,7 @@ noncomputable def classifyingPoint (D : P.RelRepData) (g : Z ⟶ X) (α : P.obj 
 variable (D)
 
 /-- The classifying point is the morphism of bases of the classifying arrow. -/
+@[simp]
 theorem classify_base (g : Z ⟶ X) (α : P.obj (op Z)) :
     (D.classify g α).base = D.classifyingPoint g α :=
   (rfl)
@@ -383,6 +384,7 @@ theorem classifyingPoint_comp_hom (g : Z ⟶ X) (α : P.obj (op Z)) :
 
 /-- Classifying points are natural in the curve: the pull-back of `α` along `k` is classified by the
 morphism of bases of `k` followed by the classifying point of `α`. -/
+@[simp]
 theorem classifyingPoint_comp {W : EllObj B} (k : W ⟶ Z) (g : Z ⟶ X) (α : P.obj (op Z)) :
     D.classifyingPoint (k ≫ g) (P.map k.op α) = k.base ≫ D.classifyingPoint g α := by
   rw [← classify_base, ← comp_classify, EllObj.comp_base, classify_base]
@@ -391,7 +393,7 @@ theorem classifyingPoint_comp {W : EllObj B} (k : W ⟶ Z) (g : Z ⟶ X) (α : P
 
 /-- The classifying point along `g ≫ f` is the image of the classifying point along `g` under the
 morphism of representing schemes induced by `f`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem classifyingPoint_comp_repBaseChange (g : Z ⟶ X) (α : P.obj (op Z)) (f : X ⟶ Y) :
     D.classifyingPoint g α ≫ D.repBaseChange f = D.classifyingPoint (g ≫ f) α := by
   rw [← classify_base, ← classify_base, ← classify_comp_universalMap, EllObj.comp_base,

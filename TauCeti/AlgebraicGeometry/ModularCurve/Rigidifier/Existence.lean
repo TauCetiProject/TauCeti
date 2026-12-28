@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatObject
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sigma
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -60,7 +59,8 @@ theorem exists_representableBy_etale_surjective :
   refine ⟨_, _, RelRepData.sigma D R, ⟨.uliftYoneda _⟩,
     RelRepData.hasProperty_sigma R fun _ ↦ hasProperty_etale_gammaNaiveRelRepData,
     RelRepData.hasProperty_surjective_sigma R fun X s ↦ ?_,
-    (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_⟩
+    RelRepData.hasProperty_quasiCompact_sigma R fun i ↦
+      (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_⟩
   · -- a field in which `3` and `4` both vanish is trivial
     obtain ⟨i, hi⟩ : ∃ i, (N i : X.base.residueField s) ≠ 0 := by
       by_contra! h
@@ -70,18 +70,10 @@ theorem exists_representableBy_etale_surjective :
       push_cast at h₃ h₄
       exact one_ne_zero (α := X.base.residueField s) (by linear_combination h₄ - h₃)
     exact ⟨i, mem_range_naiveLevel_rep_hom (D i) (ψ := MonoidHom.id _) Function.injective_id X hi⟩
-  · -- the disjoint union is finite, and its members are affine over the base of `X`
-    have h (i : ULift.{u} Bool) : QuasiCompact ((D i).rep X).hom :=
-      have : IsAffineHom ((D i).rep X).hom :=
-        (RelRepData.hasProperty_iff _).mp hasProperty_isAffineHom_gammaNaiveRelRepData X
-      inferInstance
-    rw [RelRepData.sigma_rep]
-    let 𝒰 := sigmaOpenCover fun i ↦ ((D i).rep X).left
-    -- by definition, `𝒰` has the index type of the family and consists of the inclusions
-    have : Finite 𝒰.I₀ := inferInstanceAs (Finite (ULift Bool))
-    have h𝒰 (i : ULift.{u} Bool) : 𝒰.f i ≫ (Scheme.sigmaOver fun i ↦ (D i).rep X).hom =
-        ((D i).rep X).hom := Over.w (Scheme.sigmaOverι (fun i ↦ (D i).rep X) i)
-    exact QuasiCompact.of_openCover _ 𝒰 fun i ↦ (congrArg QuasiCompact (h𝒰 i)).mpr (h i)
+  · -- the members of the disjoint union are affine over the base of `X`
+    have : IsAffineHom ((D i).rep X).hom :=
+      (RelRepData.hasProperty_iff _).mp hasProperty_isAffineHom_gammaNaiveRelRepData X
+    infer_instance
 
 variable {B}
 

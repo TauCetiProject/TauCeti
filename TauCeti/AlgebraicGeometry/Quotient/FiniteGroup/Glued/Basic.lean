@@ -916,7 +916,7 @@ theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
   isAffine_preimage V hV := by
     have hσ := hasInvariantAffineCover_of_isAffineHom π hπ
     let U : InvariantAffineOpens σ := ⟨π ⁻¹ᵁ V, hV.preimage π,
-      Scheme.Opens.isInvariant_iff.mpr fun g ↦ by rw [← Scheme.Hom.comp_preimage, hπ g]⟩
+      .preimage_of_comp_eq hπ V⟩
     -- Both `desc ⁻¹ᵁ V` and the chart of `U` pull back to `U` along the surjective projection.
     suffices h : desc σ π hπ ⁻¹ᵁ V = (chartι σ U).opensRange from
       h ▸ isAffineOpen_opensRange (chartι σ U)

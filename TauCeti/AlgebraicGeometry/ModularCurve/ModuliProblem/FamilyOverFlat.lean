@@ -356,11 +356,13 @@ theorem repBaseChange_comp_ofFamilyOverFlatRepIso_hom_left
         hW := by
     rw [← RelRepData.representableBy_homEquiv_id, ← comp_ofFamilyOverFlatRepIso_hom_left hF hπ]
     exact (Category.id_comp _).symm
-  rw [key hV, key hV', RelRepData.repBaseChange_eq_universalMap_base,
-    ← FamilyOverFlatSection.app_map _ _ _ _ _ hV', ← D.map_universalMap_universal v,
-    ofFamilyOverFlatEquiv_map]
-  exact (FamilyOverFlatSection.pullback_app_id _ _
-    (D.universalMap_comp_baseChangeFunctorHom v) hV').symm
+  have h := FamilyOverFlatSection.pullback_app_id (D.universalMap v)
+    (ofFamilyOverFlatEquiv F π _ (D.universal V')) (D.universalMap_comp_baseChangeFunctorHom v) hV'
+  rw [← ofFamilyOverFlatEquiv_map, D.map_universalMap_universal,
+    FamilyOverFlatSection.app_map _ _ _ _ hV] at h
+  rw [key hV, key hV', RelRepData.repBaseChange_eq_universalMap_base]
+  -- the base of `V.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact h.symm
 
 end Representable
 
