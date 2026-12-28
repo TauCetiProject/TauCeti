@@ -24,13 +24,16 @@ lattice `ℤ^{ℤ/f}`. Write `ωᵢ = 2 nᵢ + δᵢ` with `δᵢ ∈ {0, 1}`; t
 * `(bᵢ - 1 - nᵢ, aᵢ + nᵢ + δᵢ - p + 1)` if `ωᵢ₊₁` is odd.
 
 It turns questions about Serre weights into questions about the lattice, in which two points are
-joined by an edge when they differ by a unit vector. For regular weights these edges are where
-nontrivial extensions of representations of `GL₂(𝔽_q)` occur, whence the name extension graph;
-that statement is not proved here.
+joined by an edge when they differ by a unit vector. For regular weights and `(p, f) ≠ (2, 1)` these
+edges are where nontrivial extensions of representations of `GL₂(𝔽_q)` occur, whence the name
+extension graph. For `(p, f) = (2, 1)` the only regular weight is the trivial representation, which
+has a nontrivial extension by itself although no point is adjacent to itself. These statements about
+extensions are not proved here.
 
-This file proves that `x.translate` is a bijection from `ℤ^{ℤ/f}` onto the classes with the same
-central character as `x`, that it carries the box `0 ≤ rᵢ + ωᵢ ≤ p - 2` onto the regular ones among
-them, and that changing the origin `x` to `x.translate ω` amounts to an automorphism of the graph.
+This file proves that `x.translate` maps `ℤ^{ℤ/f}` onto the classes with the same central character
+as `x`, bijectively if `p ≠ 1`, that it carries the box `0 ≤ rᵢ + ωᵢ ≤ p - 2` onto the regular ones
+among them, and that changing the origin `x` to `x.translate ω` amounts to an automorphism of the
+graph.
 
 ## Main definitions
 
@@ -40,7 +43,8 @@ them, and that changing the origin `x` to `x.translate ω` amounts to an automor
 * `TauCeti.GL2WeightClass.translateDomain`: the `ω` with `0 ≤ rᵢ + ωᵢ ≤ p - 2` for all `i`.
 * `TauCeti.extensionGraphOriginChange ω`: the graph automorphism `ω' ↦ w ω' + ω`, where `w` is the
   vector of signs `(-1)^{ωᵢ₊₁}`.
-* `TauCeti.extensionGraphBox f`: the set of sums of distinct unit vectors.
+* `TauCeti.extensionGraphBox f`: the vectors with entries in `{0, 1}`; for `f ≠ 0` these are the
+  sums of distinct unit vectors.
 
 ## Main results
 
@@ -49,7 +53,7 @@ them, and that changing the origin `x` to `x.translate ω` amounts to an automor
 * `TauCeti.GL2WeightClass.translate_add_rootLift`: translating the origin by the root lattice.
 * `TauCeti.GL2WeightClass.translate_translate`: change of origin.
 * `TauCeti.GL2WeightClass.translate_injective`, `TauCeti.GL2WeightClass.range_translate`: the
-  translation map is injective, and its image is a central character class.
+  translation map is injective for `p ≠ 1`, and its image is a central character class.
 * `TauCeti.GL2WeightClass.image_translateDomain`: the image of the domain consists of the regular
   classes with the given central character.
 
@@ -112,9 +116,8 @@ def extensionGraphIso (f : ℕ) [NeZero f] : latticeGraph f ≃g extensionGraph 
   map_rel_iff' {x y} := by
     -- Transport the coordinatewise description of adjacency along the numbering.
     let e := (ZMod.finEquiv f).toEquiv
-    have h (i : Fin f) : (Pi.single (e i) 1 : ZMod f → ℤ) = Pi.single i 1 ∘ e.symm := by
-      ext j
-      simp [Pi.single_apply, Equiv.symm_apply_eq]
+    have h (i : Fin f) : (Pi.single (e i) 1 : ZMod f → ℤ) = Pi.single i 1 ∘ e.symm :=
+      (Pi.single_comp_equiv e.symm i (1 : ℤ)).symm
     rw [extensionGraph_adj, latticeGraph_adj_iff_exists, ← e.exists_congr_right]
     refine exists_congr fun i ↦ or_congr ?_ ?_
     · rw [h]
@@ -229,7 +232,7 @@ theorem translate_extensionGraphOriginChange (l : GL2Weight f) (ω ω' : ZMod f 
     rw [extensionGraphOriginChange_apply, Int.even_add]
     rcases Int.units_eq_one_or (ω (i + 1)).negOnePow with h | h <;> simp [h]
   refine eq_of_rootCoord_eq_of_centralCoord_eq (funext fun i ↦ ?_) ?_
-  · rw [map_add, rootCoord_eq_zero_iff.2 ⟨_, rfl⟩, add_zero]
+  · rw [map_add, rootCoord_central, add_zero]
     simp only [rootCoord_translate, hpar]
     rcases Int.even_or_odd (ω (i + 1)) with h | h
     · simp only [h, extensionGraphOriginChange_apply, Int.negOnePow_even _ h, Units.val_one,
@@ -263,7 +266,6 @@ def translate (x : GL2WeightClass p f) (ω : ZMod f → ℤ) : GL2WeightClass p 
     rw [l.translate_add_central, eq_comm]
     exact toClass_eq_toClass_iff.2 ⟨c, rfl⟩) x
 
-@[simp]
 theorem translate_toClass (l : GL2Weight f) (ω : ZMod f → ℤ) :
     (toClass p l).translate ω = toClass p (l.translate p ω) :=
   lift_toClass _ _ _
@@ -271,7 +273,7 @@ theorem translate_toClass (l : GL2Weight f) (ω : ZMod f → ℤ) :
 @[simp]
 theorem translate_zero (x : GL2WeightClass p f) : x.translate 0 = x := by
   obtain ⟨l, rfl⟩ := toClass_surjective x
-  simp
+  rw [translate_toClass, GL2Weight.translate_zero]
 
 /-- The translation map commutes with twisting by powers of the determinant. -/
 theorem translate_add_central (x : GL2WeightClass p f) (c ω : ZMod f → ℤ) :
@@ -408,7 +410,7 @@ theorem range_translate (x : GL2WeightClass p f) :
   rw [translate_toClass, toClass_eq_toClass_iff]
   refine ⟨fun i ↦ (c i + ω (i + 1) % 2) / 2,
     eq_of_rootCoord_eq_of_centralCoord_eq ?_ ?_⟩
-  · rw [map_add, rootCoord_eq_zero_iff.2 ⟨_, rfl⟩, add_zero]
+  · rw [map_add, rootCoord_central, add_zero]
     ext i
     have he : Even (ω (i + 1)) ↔ Even (c i) := by
       rw [Int.even_iff, Int.even_iff, hω, add_sub_cancel_right]
@@ -434,26 +436,23 @@ character as `x`. -/
 theorem image_translateDomain (x : GL2WeightClass p f) :
     x.translate '' x.translateDomain =
       {y | y.IsRegular ∧ centralChar p f y = centralChar p f x} := by
-  ext y
-  constructor
-  · rintro ⟨ω, hω, rfl⟩
-    exact ⟨isRegular_translate_iff.2 hω, centralChar_translate x ω⟩
-  · rintro ⟨hy, hyx⟩
-    obtain ⟨ω, rfl⟩ := (range_translate x).ge hyx
-    exact ⟨ω, isRegular_translate_iff.1 hy, rfl⟩
+  have h : x.translateDomain = x.translate ⁻¹' {y | y.IsRegular} :=
+    Set.ext fun _ ↦ isRegular_translate_iff.symm
+  rw [h, Set.image_preimage_eq_inter_range, range_translate, Set.ofPred_and]
 
 end GL2WeightClass
 
-/-! ### Sums of distinct unit vectors -/
+/-! ### Vectors with entries in `{0, 1}` -/
 
-/-- The sums of distinct unit vectors in `ℤ^{ℤ/f}`: the vectors with entries in `{0, 1}`. -/
+/-- The vectors in `ℤ^{ℤ/f}` with entries in `{0, 1}`. For `f ≠ 0` they are the sums of distinct
+unit vectors, see `TauCeti.extensionGraphBox_eq_range`. -/
 def extensionGraphBox (f : ℕ) : Set (ZMod f → ℤ) := {ω | ∀ i, ω i = 0 ∨ ω i = 1}
 
 theorem mem_extensionGraphBox_iff {ω : ZMod f → ℤ} :
     ω ∈ extensionGraphBox f ↔ ∀ i, ω i = 0 ∨ ω i = 1 := Iff.rfl
 
-/-- The points of `TauCeti.extensionGraphBox f` are the sums `∑ i ∈ A, ηᵢ` of unit vectors
-over the subsets `A` of `ℤ/f`. -/
+/-- For `f ≠ 0` the points of `TauCeti.extensionGraphBox f` are the sums `∑ i ∈ A, ηᵢ` of unit
+vectors over the subsets `A` of `ℤ/f`. -/
 theorem extensionGraphBox_eq_range (f : ℕ) [NeZero f] :
     extensionGraphBox f =
       Set.range fun A : Finset (ZMod f) ↦ ∑ i ∈ A, (Pi.single i 1 : ZMod f → ℤ) := by
@@ -465,8 +464,8 @@ theorem extensionGraphBox_eq_range (f : ℕ) [NeZero f] :
   · rintro ⟨A, rfl⟩ i
     by_cases hi : i ∈ A <;> simp [Finset.sum_apply, Pi.single_apply, hi]
 
-/-- If `x` is `1`-deep, then its domain contains every vector obtained from a sum of distinct unit
-vectors by changing signs of coordinates. -/
+/-- If `x` is `1`-deep, then its domain contains every vector obtained from one with entries in
+`{0, 1}` by changing signs of coordinates. -/
 theorem GL2WeightClass.IsDeep.units_mul_mem_translateDomain {x : GL2WeightClass p f}
     (hx : x.IsDeep 1) (s : ZMod f → ℤˣ) {ω : ZMod f → ℤ} (hω : ω ∈ extensionGraphBox f) :
     (fun i ↦ (s i : ℤ) * ω i) ∈ x.translateDomain :=

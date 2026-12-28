@@ -93,52 +93,58 @@ abbrev GL2Weight (f : ℕ) : Type := ZMod f → ℤ × ℤ
 namespace GL2Weight
 
 /-- The root coordinate `rᵢ = aᵢ - bᵢ` of a weight. -/
-def rootCoord (f : ℕ) : GL2Weight f →+ (ZMod f → ℤ) where
-  toFun l i := (l i).1 - (l i).2
-  map_zero' := by ext; simp
-  map_add' l m := by ext; simp only [Pi.add_apply, Prod.fst_add, Prod.snd_add]; ring
+def rootCoord (f : ℕ) : GL2Weight f →+ (ZMod f → ℤ) :=
+  (AddMonoidHom.fst ℤ ℤ - AddMonoidHom.snd ℤ ℤ).compLeft (ZMod f)
 
 @[simp]
 theorem rootCoord_apply (l : GL2Weight f) (i : ZMod f) :
     rootCoord f l i = (l i).1 - (l i).2 := (rfl)
 
 /-- The central coordinate `aᵢ + bᵢ` of a weight. -/
-def centralCoord (f : ℕ) : GL2Weight f →+ (ZMod f → ℤ) where
-  toFun l i := (l i).1 + (l i).2
-  map_zero' := by ext; simp
-  map_add' l m := by ext; simp only [Pi.add_apply, Prod.fst_add, Prod.snd_add]; ring
+def centralCoord (f : ℕ) : GL2Weight f →+ (ZMod f → ℤ) :=
+  (AddMonoidHom.fst ℤ ℤ + AddMonoidHom.snd ℤ ℤ).compLeft (ZMod f)
 
 @[simp]
 theorem centralCoord_apply (l : GL2Weight f) (i : ZMod f) :
     centralCoord f l i = (l i).1 + (l i).2 := (rfl)
 
 /-- The central weight `(cᵢ, cᵢ)`, which labels a power of the determinant. -/
-def central (f : ℕ) : (ZMod f → ℤ) →+ GL2Weight f where
-  toFun c i := (c i, c i)
-  map_zero' := (rfl)
-  map_add' _ _ := (rfl)
+def central (f : ℕ) : (ZMod f → ℤ) →+ GL2Weight f :=
+  ((AddMonoidHom.id ℤ).prod (AddMonoidHom.id ℤ)).compLeft (ZMod f)
 
 @[simp]
 theorem central_apply (c : ZMod f → ℤ) (i : ZMod f) : central f c i = (c i, c i) := (rfl)
 
 @[simp]
+theorem rootCoord_central (c : ZMod f → ℤ) : rootCoord f (central f c) = 0 := by
+  ext
+  simp
+
+@[simp]
 theorem centralCoord_central (c : ZMod f → ℤ) : centralCoord f (central f c) = c + c := (rfl)
 
 /-- The element `(nᵢ, -nᵢ)` of the root lattice; its root coordinate is `2n`. -/
-def rootLift (f : ℕ) : (ZMod f → ℤ) →+ GL2Weight f where
-  toFun n i := (n i, -n i)
-  map_zero' := by ext <;> simp
-  map_add' m n := by ext i <;> simp [add_comm]
+def rootLift (f : ℕ) : (ZMod f → ℤ) →+ GL2Weight f :=
+  ((AddMonoidHom.id ℤ).prod (-AddMonoidHom.id ℤ)).compLeft (ZMod f)
 
 @[simp]
 theorem rootLift_apply (n : ZMod f → ℤ) (i : ZMod f) : rootLift f n i = (n i, -n i) := (rfl)
 
+@[simp]
+theorem rootCoord_rootLift (n : ZMod f → ℤ) : rootCoord f (rootLift f n) = 2 • n := by
+  ext
+  simp [two_mul]
+
+@[simp]
+theorem centralCoord_rootLift (n : ZMod f → ℤ) : centralCoord f (rootLift f n) = 0 := by
+  ext
+  simp
+
 /-- The root coordinate of the weight `z` placed at `i`. For `z = (1, 0)` it is the unit vector at
 `i`, and for the positive root `z = (1, -1)` it is twice that vector. -/
 theorem rootCoord_single (i : ZMod f) (z : ℤ × ℤ) :
-    rootCoord f (Pi.single i z) = Pi.single i (z.1 - z.2) := by
-  ext j
-  rcases eq_or_ne j i with rfl | h <;> simp [*]
+    rootCoord f (Pi.single i z) = Pi.single i (z.1 - z.2) :=
+  (Pi.single_op (fun _ (z : ℤ × ℤ) ↦ z.1 - z.2) (fun _ ↦ sub_self 0) i z).symm
 
 /-- A weight is determined by its root and central coordinates. -/
 theorem eq_of_rootCoord_eq_of_centralCoord_eq {l m : GL2Weight f}
@@ -155,8 +161,7 @@ theorem rootCoord_eq_zero_iff {l : GL2Weight f} :
   refine ⟨fun h ↦ ⟨fun i ↦ (l i).1, funext fun i ↦ Prod.ext rfl ?_⟩, ?_⟩
   · simpa [sub_eq_zero] using congrFun h i
   · rintro ⟨c, rfl⟩
-    ext
-    simp
+    exact rootCoord_central c
 
 /-- The central weights `(dᵢ, dᵢ)` with `d = (p cᵢ - cᵢ₋₁)ᵢ`. They label the trivial power of the
 determinant, because the `p`-th power of the determinant in one embedding is the determinant in the
@@ -172,8 +177,10 @@ end GL2Weight
 
 /-! ### Classes of weights -/
 
-/-- Weights modulo the central weights of `(p cᵢ - cᵢ₋₁)ᵢ`. Two weights in the same class label the
-same representation of `GL₂` of a field with `p ^ f` elements. -/
+/-- Weights modulo the central weights of `(p cᵢ - cᵢ₋₁)ᵢ`. The root coordinate `aᵢ - bᵢ` depends
+only on the class, and two weights in the same class with `0 ≤ aᵢ - bᵢ ≤ p - 1` for all `i` label
+the same representation of `GL₂` of a field with `p ^ f` elements. Classes outside these bounds do
+not label a representation. -/
 abbrev GL2WeightClass (p f : ℕ) : Type := GL2Weight f ⧸ GL2Weight.frobeniusCentral p f
 
 namespace GL2Weight
@@ -181,6 +188,10 @@ namespace GL2Weight
 /-- The class of a weight modulo the central weights of `(p cᵢ - cᵢ₋₁)ᵢ`. -/
 def toClass (p : ℕ) {f : ℕ} : GL2Weight f →+ GL2WeightClass p f :=
   QuotientAddGroup.mk' _
+
+/-- `GL2Weight.toClass` is the quotient homomorphism, so that the general API of quotient groups
+applies to it. -/
+theorem toClass_def : toClass p = QuotientAddGroup.mk' (frobeniusCentral p f) := (rfl)
 
 theorem toClass_surjective : Function.Surjective (toClass p : GL2Weight f → GL2WeightClass p f) :=
   QuotientAddGroup.mk'_surjective _
@@ -220,16 +231,17 @@ theorem lift_toClass {α : Type*} (g : GL2Weight f → α)
 def rootCoord (p f : ℕ) : GL2WeightClass p f →+ (ZMod f → ℤ) :=
   QuotientAddGroup.lift _ (GL2Weight.rootCoord f) fun l hl ↦ by
     obtain ⟨c, rfl⟩ := mem_frobeniusCentral_iff.1 hl
-    exact rootCoord_eq_zero_iff.2 ⟨_, rfl⟩
+    exact rootCoord_central _
 
 @[simp]
 theorem rootCoord_toClass (l : GL2Weight f) :
     rootCoord p f (toClass p l) = GL2Weight.rootCoord f l := (rfl)
 
 /-- The central coordinate `aᵢ + bᵢ` of a class of weights, modulo the vectors `(p cᵢ - cᵢ₋₁)ᵢ`.
-The scalar matrix of `z` acts on the representation labelled by `(aᵢ, bᵢ)` as the product over the
-embeddings of the `aᵢ + bᵢ`-th powers of the image of `z`, so this coordinate records the central
-character of the class. -/
+When `0 ≤ aᵢ - bᵢ ≤ p - 1` for all `i`, the scalar matrix of `z` acts on the representation labelled
+by `(aᵢ, bᵢ)` as the product over the embeddings of the `aᵢ + bᵢ`-th powers of the image of `z`, so
+this coordinate records the central character of that representation. It is defined for every
+class. -/
 def centralChar (p f : ℕ) :
     GL2WeightClass p f →+ (ZMod f → ℤ) ⧸ (mulSubShift p f).range :=
   QuotientAddGroup.lift _ ((QuotientAddGroup.mk' _).comp (centralCoord f)) fun l hl ↦ by
@@ -288,7 +300,7 @@ theorem IsDeep.two_mul_add_two_le (hx : x.IsDeep N) : 2 * N + 2 ≤ p := by
 @[simp]
 theorem rootCoord_add_central (x : GL2WeightClass p f) (c : ZMod f → ℤ) :
     rootCoord p f (x + toClass p (central f c)) = rootCoord p f x := by
-  rw [map_add, rootCoord_toClass, rootCoord_eq_zero_iff.2 ⟨c, rfl⟩, add_zero]
+  rw [map_add, rootCoord_toClass, rootCoord_central, add_zero]
 
 /-- Twisting by a power of the determinant does not change the depth. -/
 @[simp]
