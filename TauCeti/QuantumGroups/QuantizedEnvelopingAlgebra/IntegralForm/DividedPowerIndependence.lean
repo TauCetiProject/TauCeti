@@ -249,7 +249,7 @@ theorem linearIndependent_quantumDividedPower_e (i : ι) :
       (quantumFactorial_ne_zero hi)).map' (positiveHalf D _).toLinearMap
         (LinearMap.ker_eq_bot.2 (positiveHalf_injective hv.ne_zero))
   refine LinearIndependent.of_comp (integralFormPositive D K).val.toLinearMap ?_
-  exact hdiv.restrict_scalars' ℤ[T;T⁻¹]
+  simpa [Function.comp_def] using hdiv.restrict_scalars' ℤ[T;T⁻¹]
 
 variable (D K) in
 /-- The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁻`, if `A` embeds

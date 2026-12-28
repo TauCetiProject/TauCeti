@@ -54,8 +54,10 @@ theorem span_integers_infty_image_span_range {τ : RatFunc K →+* RatFunc K}
   let ψ' : V →ₛₗ[σ] V := ψ.restrictScalarsₛₗ fun _ => rfl
   have hψ' : ⇑ψ' = ψ := ψ.coe_restrictScalarsₛₗ _
   have h := span_image_span (S := (Place.infty K).integers) ψ' (Set.range v)
-  rw [hψ', ← Set.range_comp] at h
-  exact h.trans (congrArg (fun w => span _ (Set.range w)) (funext hv))
+  have hψv : ψ ∘ v = v := by
+    ext i
+    rw [Function.comp_apply, hv]
+  rwa [hψ', ← Set.range_comp, hψv] at h
 
 variable [Module K V] [IsScalarTower K (RatFunc K) V]
 

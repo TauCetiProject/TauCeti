@@ -105,6 +105,7 @@ the class of `θᵢ^(n)` modulo `T L(∞)` to `θᵢ^(n)`. -/
 theorem globalBasis_quantumDividedPower_of_subsingleton (n : ℕ) :
     ((isBalancedTriple_half_of_subsingleton (k := k) D i).globalBasis (Submodule.Quotient.mk
       ⟨P(i) n, quantumDividedPower_mem_halfCrystalLattice _ _ i n⟩) : Half χ hχ) = P(i) n :=
-  globalBasis_quantumDividedPower D i _ (Algebra.subset_adjoin ⟨n, rfl⟩)
+  globalBasis_quantumDividedPower D i _
+    ((Subalgebra.mem_toSubmodule _).2 (Algebra.subset_adjoin ⟨n, rfl⟩))
 
 end TauCeti

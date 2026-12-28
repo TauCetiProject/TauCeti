@@ -151,7 +151,8 @@ theorem halfStringMap_injective (ht : χ i i = t ^ 2) (hgen : ∀ n, quantumFact
       (Algebra.adjoin K {θ i}) (Algebra.self_mem_adjoin_singleton K (θ i)) t n⟩ :
         Subalgebra.toSubmodule (Algebra.adjoin K {θ i})) := by
     refine LinearIndependent.of_comp (Subalgebra.toSubmodule (Algebra.adjoin K {θ i})).subtype ?_
-    exact linearIndependent_quantumDividedPower_halfGenerator ht hgen
+    simpa [Function.comp_def, -Subalgebra.toSubmodule_subtype] using
+      linearIndependent_quantumDividedPower_halfGenerator (hχ := hχ) ht hgen
   -- This is the proof of `Submodule.LinearDisjoint.linearIndependent_left_of_flat`, stopped
   -- before its conclusion `ker = ⊥`: turning that back into injectivity matches the zero of the
   -- additive group `ℕ →₀ ker Lᵢ` with the zero of the additive monoid, which needs the body of
