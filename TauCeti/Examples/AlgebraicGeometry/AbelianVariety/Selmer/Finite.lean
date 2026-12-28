@@ -12,8 +12,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 # Examples: finiteness of Selmer groups of abelian varieties
 
 * The `2`-torsion of the Tate–Shafarevich group is finite.
-* The hypothesis `n ≠ 0` cannot be dropped: `[0]` divides `[0]`, and the `0`-torsion of the
-  Tate–Shafarevich group is the whole group.
+* The `0`-torsion of the Tate–Shafarevich group is the whole group, so without the hypothesis
+  `n ≠ 0` the statement about the `n`-torsion would say that the whole group is finite.
 * On an abelian variety of dimension zero `[0]` is an isogeny, so its Selmer group is finite.
 * The Tate–Shafarevich group of an abelian variety isogenous to the trivial one is finite.
 -/
