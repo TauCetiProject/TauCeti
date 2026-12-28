@@ -21,8 +21,9 @@ This file states this for submodules and for the `O`-spans of families.
 * `Submodule.map_mem_smul_span_range`: the statement for the `O`-spans of two families.
 * `Submodule.map_mem_smul_span_range_of_eq_zero_or_mem_range`: the case of a map that sends each
   member of the first family to `0` or to a member of the second.
-* `Submodule.map_mem_smul_span_range_or_exists_sub_mem`: such a map preserves congruence to `0` or
-  to a member of the family modulo `I` times the span.
+* `Submodule.map_mem_smul_span_range_or_exists_sub_mem`: such a map sends a vector that is
+  congruent to `0` or to a member of the first family, modulo `I` times the span of that family, to
+  one that is congruent to `0` or to a member of the second, modulo `I` times the span of that.
 -/
 
 public section

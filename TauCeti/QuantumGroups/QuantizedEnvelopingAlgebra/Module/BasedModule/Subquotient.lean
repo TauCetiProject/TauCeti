@@ -32,8 +32,11 @@ examples of such submodules, by `Module.Basis.IsBasedMap.restrictScalars_ker_eq_
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.of_injective`,
-  `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.of_surjective`: transfer along injective and
-  surjective maps.
+  `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.of_surjective`: transfer to a basis `c` of
+  `P` along an injective map `P → M` that sends the vectors of `c` to basis vectors, and along a map
+  `M → P` that sends each basis vector to `0` or to a vector of `c`, every vector of `c` being
+  obtained. The module `P` is integrable along the same `J` as `M`, and its bar map is a
+  `σ`-semilinear map that fixes `c`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.adaptedSubmodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.adaptedQuotient`: submodules and quotients.
 
@@ -68,8 +71,9 @@ variable [Module A P] [IsScalarTower A K P] [Module O P] [IsScalarTower O K P]
   {hP : IsIntegrableAlong D q P J} {φ : P →ₛₗ[σ] P} {c : Basis I' K P}
 
 /-- **Transfer along an injective map.** Let `g : P → M` be an injective `U`-linear map that sends
-the vectors of a basis `c` of `P` to vectors of the basis of a based module `M`. Then `P` with `c`
-is a based module, for the `σ`-semilinear map `φ` that fixes `c`. -/
+the vectors of a basis `c` of `P` to vectors of the basis of a based module `M`, where `P` is
+integrable along the same `J` as `M`. Then `P` with `c` is a based module, for the `σ`-semilinear
+map `φ` that fixes `c`. -/
 theorem of_injective (h : IsBasedModule hM hgen A O ψ b)
     (g : P →ₗ[QuantizedEnvelopingAlgebra D q] M) (hg : Function.Injective g)
     (hc : ∀ j, g (c j) ∈ Set.range b) (hφ : ∀ j, φ (c j) = c j) :
@@ -87,8 +91,8 @@ theorem of_injective (h : IsBasedModule hM hgen A O ψ b)
 
 /-- **Transfer along a surjective map.** Let `g : M → P` be a `U`-linear map that sends each vector
 of the basis of a based module `M` to `0` or to a vector of a basis `c` of `P`, such that every
-vector of `c` is obtained. Then `P` with `c` is a based module, for the `σ`-semilinear map `φ` that
-fixes `c`. -/
+vector of `c` is obtained, where `P` is integrable along the same `J` as `M`. Then `P` with `c` is a
+based module, for the `σ`-semilinear map `φ` that fixes `c`. -/
 theorem of_surjective (h : IsBasedModule hM hgen A O ψ b)
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] P) (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c)
     (hc : ∀ j, ∃ i, g (b i) = c j) (hφ : ∀ j, φ (c j) = c j) :

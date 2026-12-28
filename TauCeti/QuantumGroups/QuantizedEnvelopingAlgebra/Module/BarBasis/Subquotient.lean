@@ -33,8 +33,10 @@ if `M` is one. Condition (d), on the basis at `v = ∞`, is added in
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_injective`,
-  `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_surjective`: transfer along injective and
-  surjective maps.
+  `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_surjective`: transfer to a basis `c` of
+  `P` along an injective map `P → M` that sends the vectors of `c` to basis vectors, and along a map
+  `M → P` that sends each basis vector to `0` or to a vector of `c`, every vector of `c` being
+  obtained. The bar map of `P` is a `σ`-semilinear map that fixes `c`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.adaptedSubmodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.adaptedQuotient`: submodules and quotients.
 

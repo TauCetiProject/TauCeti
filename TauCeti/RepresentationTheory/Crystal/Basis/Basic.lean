@@ -61,13 +61,17 @@ integrable module, has crystal bases for the operators defined by its own string
 * `TauCeti.IsCrystalBasis.map`: transport along a linear equivalence that intertwines the operators.
 * `Module.Basis.isCrystalBasis`: a criterion for a `K`-basis and its `O`-span.
 * `TauCeti.IsCrystalBasis.of_map_eq_zero_or_mem_range`: if a linear map intertwines the operators
-  and sends each member of a `K`-basis that is a crystal basis to `0` or to a member of a basis, and
-  every member of the latter is obtained, then the latter is a crystal basis.
-* `TauCeti.IsCrystalBasis.of_map_basis_eq_or_eq_zero`: if part of a `K`-basis that is a crystal
-  basis maps to `0` in a quotient and the other members to a basis, then the latter is a crystal
-  basis of the quotient.
-* `TauCeti.IsCrystalBasis.of_map_basis_eq`: if part of such a `K`-basis is a basis of a stable
-  subspace, then it is a crystal basis of the subspace.
+  and sends each member of a `K`-basis that is a crystal basis to `0` or to a member of a basis of
+  the target, and every member of the latter is obtained and lies in one of the given subspaces
+  `P'_μ` of the target, then the latter is a crystal basis.
+* `TauCeti.IsCrystalBasis.of_map_basis_eq_or_eq_zero`: if a linear map intertwines the operators
+  and sends part of a `K`-basis that is a crystal basis to `0` and the other members to the
+  different members of a basis of the target, each of which lies in some `P'_μ`, then the latter is
+  a crystal basis. This is the case of a quotient.
+* `TauCeti.IsCrystalBasis.of_map_basis_eq`: if a linear map intertwines the operators and sends the
+  members of a basis of the source, each of which lies in some `P'_μ`, to different members of a
+  `K`-basis that is a crystal basis of the target, then the former is a crystal basis. This is the
+  case of a stable subspace.
 
 ## References
 
