@@ -62,8 +62,8 @@ the cokernel of `h` has no `p`-torsion, and `h` induces an isomorphism from the 
   divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
   respectively.
 * `AddMonoidHom.isGreatest_ker_of_nsmul`, `AddMonoidHom.nsmul_quotient_range_injective`,
-  `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent`: the
-  kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
+  `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent_eq_ker`:
+  the kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
   injective modulo `p` and maps `A[p]` onto `B[p]`.
 
 ## References
@@ -422,7 +422,7 @@ include hp hB
 /-- **The maximal divisible subgroup of the `p`-primary component.** Let `p ≠ 0`, let
 `h : A →+ B` be injective modulo `p` and map `A[p]` onto `B[p]`, and suppose that `B` has no nonzero
 `p`-divisible subgroup. Then `Div(A{p})` is the kernel of the map `A{p} → B{p}` induced by `h`. -/
-theorem _root_.AddMonoidHom.maxDivisible_primaryComponent :
+theorem _root_.AddMonoidHom.maxDivisible_primaryComponent_eq_ker :
     maxDivisible (primaryComponent A p) = (h.primaryComponent p).ker := by
   refine AddMonoidHom.maxDivisible_eq_ker _ ?_ (isDivisible_def.2 fun n hn x hx ↦ ?_)
   · -- a divisible subgroup of `B{p}` is a `p`-divisible subgroup of `B`
@@ -455,7 +455,7 @@ theorem _root_.AddMonoidHom.maxDivisible_primaryComponent :
 noncomputable def _root_.AddMonoidHom.primaryComponentQuotientEquiv :
     primaryComponent A p ⧸ maxDivisible (primaryComponent A p) ≃+ primaryComponent B p :=
   (QuotientAddGroup.quotientAddEquivOfEq
-    (h.maxDivisible_primaryComponent hdiv htor hp hB)).trans
+    (h.maxDivisible_primaryComponent_eq_ker hdiv htor hp hB)).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective _ (h.primaryComponent_surjective hdiv htor))
 
 /-- `AddMonoidHom.primaryComponentQuotientEquiv` sends the class of `a` to `h a`. -/

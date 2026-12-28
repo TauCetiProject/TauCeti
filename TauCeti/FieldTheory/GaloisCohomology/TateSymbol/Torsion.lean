@@ -54,8 +54,8 @@ and `d y'` agree over `L`, hence over `K`, because change of field from `K` to `
   symbols of the elements killed by `ℓ`, for every field.
 * `TauCeti.isGreatest_ker_adicTateSymbol`: the kernel of `h_K`.
 * `TauCeti.nsmul_quotient_range_adicTateSymbol_injective`: the cokernel of `h_K`.
-* `TauCeti.maxDivisible_primaryComponent_symbolGroup`: `Div(K₂(K){ℓ})` is the kernel of `h_K` on
-  `K₂(K){ℓ}`.
+* `TauCeti.maxDivisible_primaryComponent_symbolGroup_eq_ker`: `Div(K₂(K){ℓ})` is the kernel of `h_K`
+  on `K₂(K){ℓ}`.
 * `TauCeti.nonempty_primaryComponent_symbolGroup_addEquiv`: a noncanonical splitting
   `K₂(K){ℓ} ≃+ Div(K₂(K){ℓ}) × H²(G_K, ℤ_ℓ(2)){ℓ}`.
 * `TauCeti.bijective_primaryComponent_adicTateSymbol_iff`: `h_K` identifies the `ℓ`-primary
@@ -175,10 +175,10 @@ theorem nsmul_quotient_range_adicTateSymbol_injective :
 
 /-- If the Galois symbol `K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is injective, then the maximal divisible
 subgroup of `K₂(K){ℓ}` is the kernel of the adic Tate symbol on `K₂(K){ℓ}`. -/
-theorem maxDivisible_primaryComponent_symbolGroup :
+theorem maxDivisible_primaryComponent_symbolGroup_eq_ker :
     maxDivisible (primaryComponent (SymbolGroup K) ℓ) =
       ((adicTateSymbol ℓ K hℓ).primaryComponent ℓ).ker :=
-  (adicTateSymbol ℓ K hℓ).maxDivisible_primaryComponent
+  (adicTateSymbol ℓ K hℓ).maxDivisible_primaryComponent_eq_ker
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
     (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1) (NeZero.ne ℓ)
     fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul ℓ
@@ -219,7 +219,7 @@ divisible subgroup. -/
 theorem bijective_primaryComponent_adicTateSymbol_iff :
     Function.Bijective ((adicTateSymbol ℓ K hℓ).primaryComponent ℓ) ↔
       maxDivisible (primaryComponent (SymbolGroup K) ℓ) = ⊥ := by
-  rw [maxDivisible_primaryComponent_symbolGroup hℓ hinj, AddMonoidHom.ker_eq_bot_iff]
+  rw [maxDivisible_primaryComponent_symbolGroup_eq_ker hℓ hinj, AddMonoidHom.ker_eq_bot_iff]
   exact and_iff_left ((adicTateSymbol ℓ K hℓ).primaryComponent_surjective
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
     fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1)

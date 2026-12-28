@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFu
 public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
-# Conjugation on explicit first continuous cohomology
+# Conjugation on explicit continuous cohomology in degrees one and two
 
 If `N` is a normal subgroup of a group `G` with separately continuous multiplication, conjugation by
 `g` on `N`, together with the action of `g` on coefficients, is a compatible pair. This file

@@ -25,10 +25,11 @@ this pair on the explicit model `H²(Gal(Kˢ/K), (Kˢ)ˣ)` of `Br K` (`unitsRepH
 completion `K_v` of a number field it is the localization map `Br K → Br K_v`, restriction to the
 decomposition group, which is how the local invariants of a global Brauer class are defined.
 
-The map does not depend on `τ` (`brBaseChange_apply` holds for every `τ`): two embeddings differ by
-an automorphism `h` of `Kˢ`, which changes the compatible pair by the inner automorphism of `h`, and
+The map does not depend on `τ` (`brBaseChange_apply` holds for every `τ`), by
+`TauCeti.ContCohomology.explicitMap2_absoluteGaloisGroupMap_eq`: two embeddings differ by an
+automorphism `h` of `Kˢ`, which changes the compatible pair by the inner automorphism of `h`, and
 inner automorphisms act trivially on cohomology
-(`TauCeti.ContCohomology.explicitMap2_absoluteGaloisGroupMap_eq`). Consequently base change is
+(`TauCeti.ContCohomology.explicitMap2_eq_of_conj`). Consequently base change is
 functorial (`brBaseChange_self`, `brBaseChange_brBaseChange`), and for an extension embedded in `Kˢ`
 it is the restriction `brRes` of `TauCeti.NumberTheory.ClassFieldTheory.Brauer.Restriction`,
 whichever embedding is used there (`brBaseChange_eq_brRes`).

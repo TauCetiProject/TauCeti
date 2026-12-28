@@ -324,9 +324,10 @@ theorem tateTwistTwoBaseChange_adicTateSymbol_simpleTransfer (h : IsIntegral K a
         rw [Set.mem_singleton_iff.1 hs, IntermediateField.minpoly_gen]
         exact ⟨(IntermediateField.AdjoinSimple.isIntegral_gen K a).2 h, ha⟩
   rw [tateTwistTwoBaseChange_adicTateSymbol hℓ, ← MilnorK.degreeTwoEquiv_map,
-    MilnorK.degreeMap_algebraMap_simpleTransfer_of_splits h ha, map_nsmul, map_nsmul,
-    finsum_eq_sum_of_fintype, map_sum, map_sum, Finset.sum_congr rfl fun σ _ ↦ hσ σ,
-    Finset.sum_const, smul_smul, Finset.card_univ, ← Nat.card_eq_fintype_card, ← hcard, mul_comm,
+    MilnorK.degreeMap_algebraMap_simpleTransfer_of_splits h ha]
+  simp only [map_nsmul, finsum_eq_sum_of_fintype, map_sum, hσ, Finset.sum_const, Finset.card_univ,
+    smul_smul]
+  rw [← Nat.card_eq_fintype_card, ← hcard, mul_comm (Field.finInsepDegree K K⟮a⟯),
     Field.finSepDegree_mul_finInsepDegree]
 
 end Transfer
