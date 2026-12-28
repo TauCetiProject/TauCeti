@@ -95,6 +95,9 @@ algebra map `R → (ι → A)` of the product algebra.
   characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `AlgHom.piConvolution` convolves two algebra maps out of `G → B`. For composable points of
+  the action groupoid, this operation gives their composition.
+* `AlgHom.piConvolution_assoc` states associativity when `G` is a finite semigroup.
 * `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
@@ -525,7 +528,7 @@ end Mul
 
 variable [Semigroup G]
 
-/-- Convolution is associative because both products sum over the same triples. -/
+/-- Convolution of algebra maps on functions on a finite semigroup is associative. -/
 theorem piConvolution_assoc (t : (G → B) →ₐ[k] R) :
     piConvolution (piConvolution u v) t = piConvolution u (piConvolution v t) := by
   refine AlgHom.ext fun φ ↦ ?_

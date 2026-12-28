@@ -23,6 +23,8 @@ of the two different actions needs the homomorphisms as arguments.
 
 * `AlgHom.Pushout`: the pushout, with its maps `AlgHom.Pushout.inl` and `AlgHom.Pushout.inr`.
 * `AlgHom.Pushout.lift`: the homomorphism that a compatible pair defines.
+* `AlgHom.Pushout.piEquiv` identifies the pushout of `f : B →ₐ[k] A₁` along the constant functions
+  `B →ₐ[k] (ι → B)` with `ι → A₁` for finite `ι`.
 
 ## Main results
 
@@ -208,6 +210,8 @@ theorem piEquiv_symm_single (x : A₁) (i : ι) :
       inl f (Pi.constAlgHom k ι B) x * inr f (Pi.constAlgHom k ι B) (Pi.single i 1) := by
   let := f.toRingHom.toAlgebra
   rw [inl_mul_inr]
+  -- Unfold `Pushout` to the tensor product and `piEquiv` to the scalar restriction of
+  -- `piScalarRight`. Unfolding `symm` and `restrictScalars` gives the same inverse function.
   exact Algebra.TensorProduct.piScalarRight_symm_single B B A₁ x i
 
 end Pi

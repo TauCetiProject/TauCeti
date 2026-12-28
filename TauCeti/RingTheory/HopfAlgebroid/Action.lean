@@ -243,6 +243,8 @@ theorem action_comul_apply [Fintype G] [DecidableEq G] (φ : G → B) :
       ∑ g : G, ∑ h : G,
         Pushout.inl (action k B G).target (action k B G).source (Pi.single g (φ (g * h))) *
         Pushout.inr (action k B G).target (action k B G).source (Pi.single h 1) := by
+  -- The fields `comul`, `source` and `target` reduce to `actionComul`, `Pi.constAlgHom` and
+  -- `actionTarget`. The pushout depends on the latter two, so we unfold them together.
   simpa only [action] using! actionComul_apply k B G φ
 
 section Codiscrete
@@ -300,8 +302,11 @@ theorem codiscreteToAction_arr_apply [Finite G] (z : B ⊗[k] B) :
 `codiscreteToAction` is bijective. -/
 theorem codiscreteToAction_arr_bijective [Finite G] [Algebra.IsInvariant k B G]
     (hG : ∀ g : G, g ≠ 1 → Ideal.span (Set.range fun b : B ↦ g • b - b) = ⊤) :
-    Function.Bijective (codiscreteToAction k B G).arr :=
-  MulSemiringAction.tensorToPi_bijective hG
+    Function.Bijective (codiscreteToAction k B G).arr := by
+  have h : ⇑(codiscreteToAction k B G).arr = tensorToPi k B G :=
+    funext (codiscreteToAction_arr_apply k B G)
+  rw [h]
+  exact MulSemiringAction.tensorToPi_bijective hG
 
 /-- If `B` is a field and `G` is a finite Galois group for `B` over the commutative ring `k`,
 the arrow-ring map of `codiscreteToAction` is bijective. -/

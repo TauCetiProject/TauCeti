@@ -35,6 +35,8 @@ coordinate `i` to another coordinate.
 * `Finset.univ_prod_mulSingle_mulSingle`, `Finset.univ_sum_single_single`: double dependent product
   or sum of `Pi.mulSingle i (Pi.mulSingle j (f i j))` / `Pi.single i (Pi.single j (f i j))` equals
   `f`.
+* `Equiv.sum_single_mul_single_apply` evaluates a double sum of products of single-coordinate
+  functions. At `x`, only the pair `(σ.symm x, x)` contributes.
 * `Fintype.prod_pow_pi_single`: `∏ j, f j ^ Pi.single i a j = f i ^ a`.
 * `Fintype.sum_intCast_sub_pi_single_mul`: lowering the integer weight at `i` by `c` lowers
   `∑ j, χ j g j` by `c g i`.
