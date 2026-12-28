@@ -407,11 +407,8 @@ theorem isEmpty_equiv_prod_ofLinearCharacter (h : ρ.FWExplicitCondition I ω m 
     rcases hψ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       exact le_inf (h.le_ker_twist_mul_zpow _) (h.le_ker_twist_mul_zpow _)
   -- So `I` acts trivially on the sum of their lines, hence on `ρ`.
-  rw [e.ker_eq]
-  intro g hg
-  rw [MonoidHom.mem_ker, prod_apply, ofLinearCharacter_eq_smul_one, ofLinearCharacter_eq_smul_one,
-    MonoidHom.mem_ker.mp (hI hg).1, MonoidHom.mem_ker.mp (hI hg).2]
-  ext <;> simp
+  rw [e.ker_eq, ker_prod, ker_ofLinearCharacter, ker_ofLinearCharacter]
+  exact hI
 
 /-- A direct sum of the lines of two linear characters never satisfies the explicit condition of
 Fouquet–Wan, even when the twist `μ` is nontrivial: the condition asks for a nonsplit
