@@ -426,10 +426,7 @@ theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (hθ : θ ∈ Icc (0 :
     simpa only [interFst_apply, interSnd_apply] using mem_lebesgue_inter_iff.1 x.property
   have h₀ := Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interFst x)
   have h₁ := (Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interSnd x)).ae_eq he.symm
-  have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := by
-    rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq hθ hp) with ⟨hp₀, hp₁⟩ | ⟨hp₁, hp₀⟩
-    · exact h₀.of_le_of_le h₁ (zero_lt_one.trans_le Fact.out).ne' hp₀ hp₁
-    · exact h₁.of_le_of_le h₀ (zero_lt_one.trans_le Fact.out).ne' hp₁ hp₀
+  have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := h₀.of_inv_eq h₁ hθ hp
   obtain ⟨u, hu, hnorm⟩ :=
     exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le hθ hp hp_top (hx.toLp _)
   have heq : ComplexMethodSpace.ofInter θ x = u := by

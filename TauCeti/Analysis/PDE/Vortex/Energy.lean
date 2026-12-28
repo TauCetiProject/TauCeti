@@ -11,10 +11,10 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 /-!
 # Finite energy of plane vortex solutions
 
-A classical plane vortex whose section has unit modulus at infinity has finite physical energy.
-No decay of its connection coefficients, phase, or derivatives is assumed. This allows solutions
-constructed by the scalar equation to enter the finite-energy framed moduli problem before a
-Sobolev gauge normalization is chosen.
+A classical plane vortex whose section has unit modulus at infinity has finite energy, measured by
+`energyDensity`. No decay of its connection coefficients, phase, or derivatives is assumed. This
+allows solutions constructed by the scalar equation to enter the finite-energy framed moduli
+problem before a Sobolev gauge normalization is chosen.
 
 The covariant Bochner identity, valid also at section zeros, is
 `Δ |α|² = 2 |d_a α|² - (1 - |α|²) |α|² / 4`.
@@ -206,7 +206,7 @@ theorem integral_norm_covariantDerivative_sq_add_eq
     _ = ∫ z, (1 - s z) * s z / 8 ∂μ := by
         rw [integral_add (hΔ.div_const 2) hprod, integral_div, h0, zero_div, zero_add]
 
-/-- Every classical plane vortex with unit-modulus section at infinity has finite physical
+/-- Every classical plane vortex with unit-modulus section at infinity has finite
 energy `∫ (|F_a|² + |d_a α|² + (1 - |α|²)²)`, without assumed derivative decay. -/
 theorem integrable_energyDensity
     (hb₁ : Differentiable ℝ (fun w ↦ x w 0))
