@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU11.ImaginaryAngle
-public import TauCeti.RepresentationTheory.SU11.MatrixElement
+public import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 public import TauCeti.RepresentationTheory.SU11.Parabolic
 
 /-!
