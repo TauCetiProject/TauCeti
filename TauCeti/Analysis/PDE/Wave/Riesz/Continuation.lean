@@ -117,6 +117,7 @@ annihilates every function whose support misses `J⁺(0)`. -/
 theorem rieszPairing_eq_zero_of_notMem_tsupport {μ : Measure E} {φ : ℝ × E → ℂ}
     (hcone : ∀ p : ℝ × E, ‖p.2‖ ≤ p.1 → p ∉ tsupport φ)
     (α : ℂ) : rieszPairing μ α φ = 0 := by
+  rw [rieszPairing_def]
   refine integral_eq_zero_of_ae (Eventually.of_forall fun p ↦ ?_)
   rcases lt_or_ge ‖p.2‖ p.1 with hp | hp
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦

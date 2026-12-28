@@ -31,8 +31,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
-* `TauCeti.waveOp_curry_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
-  wave operator at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
+* `TauCeti.dAlembertian_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
+  d'Alembertian at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
   `b` of `E`.
 * `ContDiff.dAlembertian`, `HasCompactSupport.dAlembertian`: the d'Alembertian of a `C^(k+2)`
   function on `ℝ × E` is `C^k`, and that of a compactly supported function is compactly
@@ -98,23 +98,6 @@ theorem waveOp_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
     funext (deriv_comp_const_add (fun s ↦ u s x) a)
   rw [waveOp_def, waveOp_def, h, deriv_comp_const_add]
 
-/-- For a function `φ` on `ℝ × E` of class `C²` at `p`, the wave operator of `φ`, read as a
-function of `t` and `x`, is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` at `p` for any
-orthonormal basis `b` of `E`, with `∂²φ` the second Fréchet derivative. -/
-theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    {φ : ℝ × E → F} {p : ℝ × E} (hφ : ContDiffAt ℝ 2 φ p) :
-    waveOp (Function.curry φ) p.1 p.2 = fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
-      ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) := by
-  obtain ⟨t, x⟩ := p
-  -- The time slice is `φ` along the line `s ↦ (0, x) + s • (1, 0) = (s, x)`.
-  have hline (s : ℝ) : ((0 : ℝ), x) + s • ((1 : ℝ), (0 : E)) = (s, x) := by ext <;> simp
-  have htt := (show ContDiffAt ℝ 2 φ ((0, x) + t • (1, 0)) by
-    rwa [hline]).deriv_deriv_comp_add_smul
-  simp only [hline] at htt
-  have hx : Function.curry φ t = fun y ↦ φ (t, y) := funext (Function.curry_apply φ t)
-  rw [waveOp_def, hx, hφ.laplacian_comp_prodMk_eq_sum b]
-  simp only [Function.curry_apply, htt]
-
 /-- The *d'Alembertian* `□φ = ∂ₜ²φ - Δφ` of a function `φ` on Minkowski space `ℝ × E`: the wave
 operator `TauCeti.waveOp` of `φ` read as a function of `t` and `x`, read back as a function on
 `ℝ × E`. Its powers `□ᵏφ` are the iterates `dAlembertian^[k] φ`. -/
@@ -126,6 +109,23 @@ theorem dAlembertian_apply (φ : ℝ × E → F) (p : ℝ × E) :
     dAlembertian φ p = waveOp (Function.curry φ) p.1 p.2 :=
   (rfl)
 
+/-- For a function `φ` on `ℝ × E` of class `C²` at `p`, the d'Alembertian `□φ` at `p` is
+`∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` for any orthonormal basis `b` of `E`, with `∂²φ`
+the second Fréchet derivative. -/
+theorem dAlembertian_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    {φ : ℝ × E → F} {p : ℝ × E} (hφ : ContDiffAt ℝ 2 φ p) :
+    dAlembertian φ p = fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
+      ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) := by
+  obtain ⟨t, x⟩ := p
+  -- The time slice is `φ` along the line `s ↦ (0, x) + s • (1, 0) = (s, x)`.
+  have hline (s : ℝ) : ((0 : ℝ), x) + s • ((1 : ℝ), (0 : E)) = (s, x) := by ext <;> simp
+  have htt := (show ContDiffAt ℝ 2 φ ((0, x) + t • (1, 0)) by
+    rwa [hline]).deriv_deriv_comp_add_smul
+  simp only [hline] at htt
+  have hx : Function.curry φ t = fun y ↦ φ (t, y) := funext (Function.curry_apply φ t)
+  rw [dAlembertian_apply, waveOp_def, hx, hφ.laplacian_comp_prodMk_eq_sum b]
+  simp only [Function.curry_apply, htt]
+
 /-- The d'Alembertian of a `C^(k+2)` function `φ` on `ℝ × E` is `C^k`. -/
 theorem _root_.ContDiff.dAlembertian {k : WithTop ℕ∞} {φ : ℝ × E → F}
     (hφ : ContDiff ℝ (k + 2) φ) : ContDiff ℝ k (TauCeti.dAlembertian φ) := by
@@ -136,8 +136,7 @@ theorem _root_.ContDiff.dAlembertian {k : WithTop ℕ∞} {φ : ℝ × E → F}
     ((hD1.fderiv_right le_rfl).clm_apply contDiff_const).clm_apply contDiff_const
   have h : TauCeti.dAlembertian φ = fun p ↦ fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
       ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) :=
-    funext fun p ↦ (dAlembertian_apply φ p).trans
-      (waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p)))
+    funext fun _ ↦ dAlembertian_eq_sub_sum b (hφ.of_le le_add_self).contDiffAt
   rw [h]
   exact (hD2 _).sub (ContDiff.sum fun i _ ↦ hD2 _)
 

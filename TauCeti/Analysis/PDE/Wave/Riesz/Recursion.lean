@@ -355,8 +355,7 @@ private theorem integral_rieszFunction_add_two_mul_dAlembertian_of_lt {α : ℂ}
   calc ∫ p, rieszFunction (α + 2) p * dAlembertian φ p ∂ν
       = ∫ p, (rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
           ∑ i, rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i)) ∂ν := by
-        simp_rw [dAlembertian_apply,
-          fun p : ℝ × E ↦ waveOp_curry_eq_sub_sum b (hφ.contDiffAt (x := p)), mul_sub,
+        simp_rw [fun p : ℝ × E ↦ dAlembertian_eq_sub_sum b (hφ.contDiffAt (x := p)), mul_sub,
           Finset.mul_sum]
     _ = α⁻¹ * ∫ p, rieszFunction α p * (lorentzForm p (1, 0) * fderiv ℝ φ p (1, 0) -
           ∑ i, lorentzForm p (0, b i) * fderiv ℝ φ p (0, b i)) ∂ν := by
