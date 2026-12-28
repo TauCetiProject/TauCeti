@@ -36,7 +36,7 @@ theorem coeffEquiv_pair (x y : K) :
 theorem eval_toMonic_two (s : Sym K 2) (x : K) :
     (toMonic s : K[X]).eval x = x ^ 2 + coeffEquiv K 2 s 1 * x + coeffEquiv K 2 s 0 := by
   rw [toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff, Fin.sum_univ_two]
-  simp
+  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one]
   ring
 
 end Sym

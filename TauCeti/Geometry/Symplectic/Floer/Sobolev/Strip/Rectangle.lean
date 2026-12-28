@@ -306,7 +306,13 @@ private theorem rootShift_pair (a b a' b' : ℂ) :
     rootShift ![a * b, -(a + b)] (a' • pairVec b + b' • pairVec a) =
       (a - b) • (a' • pairVec b - b' • pairVec a) := by
   ext i
-  fin_cases i <;> simp [rootShift, pairVec] <;> ring
+  fin_cases i
+  · simp only [rootShift, pairVec, Fin.zero_eta, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+      smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring
+  · simp only [rootShift, pairVec, Fin.mk_one, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+      smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring
 
 /-! ### Holomorphic rectangles -/
 
@@ -426,7 +432,8 @@ private theorem IsCornerEnd.exists_norm_det_inv_le {v : ℂ → Sym ℂ 2} {H : 
   have hdet : det₂ (𝒟 v z) (shiftFrame v g k z) =
       2 * (g z * (p 0 z - p 1 z)) * (p 1 z - p 0 z) * (deriv (p 0) z * deriv (p 1) z) := by
     rw [shiftFrame_eq (h.eq_cons z hz) hw, hw]
-    simp [pairVec, det₂]
+    simp only [pairVec, det₂, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
   rw [hdet, norm_inv, ← mul_inv]
   gcongr
@@ -578,10 +585,7 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
       simp only [hxy, Sym.coeffEquiv_pair, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [(hdd (hsub hζ)).deriv, h₁]
     intro h₀
-    refine ht (mul_left_cancel₀ (show (-4 : ℂ) ≠ 0 by norm_num) (Eq.trans ?_ (h₀.trans
-      (mul_zero _).symm)))
-    norm_num
-    ring
+    exact ht (by linear_combination -h₀ / 4)
   obtain ⟨g, hg, hgq⟩ := exists_differentiableOn_pow_mul_eq
     ((convex_strip ε₁).isSimplyConnected ⟨ζ, hζ⟩) (isOpen_Ioo.preimage Complex.continuous_im)
     (fun z hz ↦ (hdd (hsub hz)).differentiableAt.differentiableWithinAt)
@@ -599,7 +603,8 @@ private theorem det_ne_zero {z : ℂ} (hz : z ∈ 𝕊 ε) {g k : ℂ → ℂ} (
   have hy := h.transverse_coeffEquiv hz (x := y) (by simp [hxy])
   refine ne_of_eq_of_ne ?_ (mul_ne_zero (mul_ne_zero two_ne_zero hg) (mul_ne_zero hx hy))
   rw [det₂, shiftFrame, hxy, Sym.coeffEquiv_pair]
-  simp [rootShift]
+  simp only [rootShift, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
   ring
 
 /-- The second member of the frame is holomorphic. -/

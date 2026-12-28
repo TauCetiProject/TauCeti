@@ -45,10 +45,14 @@ theorem hasFDerivAt_coeffEquiv_pair {E : Type*} [NormedAddCommGroup E] [NormedSp
   simp only [coeffEquiv_pair]
   refine hasFDerivAt_pi'.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
   · refine (ha.mul hb).congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-    simp
+    simp only [add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, Pi.add_apply,
+      Pi.smul_apply, Matrix.cons_val_zero]
     ring
   · refine (ha.add hb).neg.congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-    simp
+    simp only [add_apply, neg_apply, smul_eq_mul, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, Pi.add_apply,
+      Pi.smul_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     ring
 
 /-- The derivative of the elementary symmetric coordinates of the pair `a t ::ₛ b t ::ₛ .nil` along
