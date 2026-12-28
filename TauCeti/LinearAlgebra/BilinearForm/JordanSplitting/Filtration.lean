@@ -161,10 +161,11 @@ noncomputable def IsJordanSplitting.constituentQuotientEquiv (h : B.IsJordanSpli
   let f := Submodule.inclusion (h.le_pairingFiltration i)
   let X := (B.filtrationRadical π i).submoduleOf (B.pairingFiltration π i)
   have hsup : LinearMap.range f ⊔ X = ⊤ := by
-    rw [Submodule.range_inclusion]
-    exact (Submodule.submoduleOf_sup_of_le (h.le_pairingFiltration i)
-      (B.filtrationRadical_le π i)).symm.trans
-        (Submodule.submoduleOf_eq_top.mpr (h.sup_filtrationRadical_eq_pairingFiltration hπ i).ge)
+    have hrange : LinearMap.range f = (N i).submoduleOf (B.pairingFiltration π i) := by
+      rw [Submodule.range_inclusion, Submodule.submoduleOf]
+    rw [hrange, ← Submodule.submoduleOf_sup_of_le (h.le_pairingFiltration i)
+      (B.filtrationRadical_le π i), Submodule.submoduleOf_eq_top]
+    exact (h.sup_filtrationRadical_eq_pairingFiltration hπ i).ge
   have hker : π • (⊤ : Submodule R (N i)) = X.comap f := by
     ext x
     have hx := SetLike.ext_iff.mp (h.inf_filtrationRadical_eq_smul hπ i) (x : M)

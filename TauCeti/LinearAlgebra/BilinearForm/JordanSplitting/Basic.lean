@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Nakayama
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.SesquilinearForm.TorsionFree
@@ -153,7 +154,7 @@ structure IsJordanSplitting (B : BilinForm R M) (π : R) (N : ℕ → Submodule 
 theorem IsJordanSplitting.flip {π : R} {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) :
     B.flip.IsJordanSplitting π N :=
   ⟨h.isInternal, fun i j hij x hx y hy ↦ h.apply_eq_zero j i hij.symm y hy x hx,
-    fun i ↦ (h.isModular i).flip⟩
+    fun i ↦ by rw [← flip_restrict]; exact (h.isModular i).flip⟩
 
 /-- A Jordan splitting is transported by a linear equivalence, mapping every constituent. -/
 theorem IsJordanSplitting.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] {π : R}

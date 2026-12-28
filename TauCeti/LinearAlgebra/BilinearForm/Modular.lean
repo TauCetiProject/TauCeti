@@ -162,7 +162,7 @@ theorem isModular_of_subsingleton [Subsingleton M] : B.IsModular a := by
 /-- Transposing a modular form preserves its scale. -/
 theorem IsModular.flip (h : B.IsModular a) : B.flip.IsModular a := by
   obtain ⟨C, rfl, hC⟩ := h
-  exact ⟨C.flip, rfl, hC.flip⟩
+  exact ⟨C.flip, LinearMap.ext₂ fun x y ↦ by simp, hC.flip⟩
 
 /-- Modularity is transported along a linear equivalence of the underlying modules. -/
 theorem IsModular.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] (h : B.IsModular a)
