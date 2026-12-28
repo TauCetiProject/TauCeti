@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
@@ -180,9 +181,8 @@ private noncomputable def overlapEvalOne (hF : IsFunctionField k F) (z : Fˣ) :
         {P : Place k F | (z : F)⁻¹ ∈ P.integers}) :=
   (coeffSubalgebra.evalOne _).codRestrict _ fun g ↦ mem_holomorphyRing_iff.mpr fun P hP ↦ by
     have hP0 : (poles hF z).coeff P = 0 := (coeff_poles_eq_zero_iff hF z P).mpr hP.1
-    rw [coeffSubalgebra.evalOne_apply, Polynomial.eval_eq_sum_range]
-    simp only [one_pow, mul_one]
-    refine sum_mem fun n _ ↦ ?_
+    rw [coeffSubalgebra.evalOne_apply]
+    refine Polynomial.eval_mem (fun n _ ↦ ?_) (one_mem _)
     have hn := mem_riemannRochSpace_iff.mp (mem_coeffSubalgebra_iff.mp g.property n) P
     rw [WeilDivisor.coeff_nsmul, hP0, mul_zero, WithZero.exp_zero] at hn
     exact P.mem_integers_iff.mpr hn
@@ -194,17 +194,11 @@ private theorem coe_overlapEvalOne (hF : IsFunctionField k F) (z : Fˣ)
 private theorem overlapEvalOne_polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     overlapEvalOne hF z (polesSectionOne hF z) = 1 := by
   apply Subtype.ext
-  rw [coe_overlapEvalOne,
-    coeffSubalgebra.evalOne_of_mem_grade (monomialDegreeOne_mem_sectionRingGrade _),
-    coe_monomialDegreeOne]
-  simp
+  simp [coe_overlapEvalOne]
 
 private theorem coe_overlapEvalOne_polesSectionGenerator (hF : IsFunctionField k F) (z : Fˣ) :
     (overlapEvalOne hF z (polesSectionGenerator hF z) : F) = z := by
-  rw [coe_overlapEvalOne,
-    coeffSubalgebra.evalOne_of_mem_grade (monomialDegreeOne_mem_sectionRingGrade _),
-    coe_monomialDegreeOne]
-  simp
+  simp [coe_overlapEvalOne]
 
 private theorem isUnit_overlapEvalOne_polesSectionOne (hF : IsFunctionField k F) (z : Fˣ) :
     IsUnit (overlapEvalOne hF z (polesSectionOne hF z)) := by

@@ -152,6 +152,12 @@ theorem coe_monomialDegreeOne {D : Divisor k F} {s : F} (hs : s ∈ riemannRochS
     (monomialDegreeOne hs : F[X]) = Polynomial.monomial 1 s :=
   coeffSubalgebra.coe_monomial _ _ _
 
+/-- Evaluation at `X = 1` sends the degree-one section `s X` to `s`. -/
+@[simp]
+theorem evalOne_monomialDegreeOne {D : Divisor k F} {s : F} (hs : s ∈ riemannRochSpace D) :
+    coeffSubalgebra.evalOne _ (monomialDegreeOne hs) = s :=
+  coeffSubalgebra.evalOne_monomial _ _ _
+
 theorem monomialDegreeOne_mem_sectionRingGrade {D : Divisor k F} {s : F}
     (hs : s ∈ riemannRochSpace D) : monomialDegreeOne hs ∈ sectionRingGrade D 1 :=
   coeffSubalgebra.monomial_mem_grade _ _ _
@@ -401,11 +407,9 @@ theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hf hf0 w : F) =
       Away.lift (sectionRingGrade D) (coeffSubalgebra.evalOne _).toRingHom
         (coeffSubalgebra.isUnit_evalOne_of_mem_grade hf hf0) w := by
-  obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.ofInjective_apply, awayLift_mk hf hf0, Away.lift_mk, Units.val_inv_eq_inv_val,
-    Units.val_pow_eq_pow_val, IsUnit.unit_spec, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    coeffSubalgebra.evalOne_of_mem_grade hg, coeffSubalgebra.evalOne_of_mem_grade hf]
+    AlgEquiv.ofInjective_apply, coeffSubalgebra.awayLift_apply]
+  rfl
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` sends the fraction
 `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`. -/
@@ -436,9 +440,10 @@ theorem coe_sectionRingAwayEquiv_awayMap {e m : ℕ} {g x : sectionRing D}
     (hx0 : x ≠ 0) (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hxm hx0 (awayMap _ hg hx w) : F) =
       sectionRingAwayEquiv hF hf hf0 w := by
-  rw [coe_sectionRingAwayEquiv_apply, coe_sectionRingAwayEquiv_apply, ← RingHom.comp_apply,
-    Away.lift_comp_awayMap _ hg hx (coeffSubalgebra.isUnit_evalOne_of_mem_grade hxm hx0)
-      (coeffSubalgebra.isUnit_evalOne_of_mem_grade hf hf0)]
+  simp only [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply]
+  exact coeffSubalgebra.awayLift_awayMap hf hg hxm hx (isUnit_coeff hf hf0)
+    (isUnit_coeff hxm hx0) w
 
 /-! ### Sections without a common base point cover `Proj` -/
 
