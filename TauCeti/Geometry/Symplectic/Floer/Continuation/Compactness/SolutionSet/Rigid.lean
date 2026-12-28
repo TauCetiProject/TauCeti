@@ -276,10 +276,10 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxm hym hwm hvm)
     (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop hcyl hKs hKt hJ hKsper hKtper
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxp hyp hwp hvp)
-    (reflTransGen_isActionIncreasingConnection_atBot hcyl hKt hJ hKsper hKtper hJper hB hJt hLm hndm
-      (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwm hvm)
-    (reflTransGen_isActionIncreasingConnection_atTop hcyl hKt hJ hKtper hJper hB hJt hLp hndp
-      (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwp hvp)
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot hcyl hKt hJ
+      hKsper hKtper hJper hB hJt hLm hndm (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwm hvm)
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl hKt hJ
+      hKtper hJper hB hJt hLp hndp (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwp hvp)
   obtain ⟨rfl, rfl, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
     hKsper hKtper hJper hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
     hyp hwm hwp hvm hvp hAm hAp

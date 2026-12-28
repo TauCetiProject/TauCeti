@@ -27,14 +27,16 @@ proves that they are joined to them by finite chains of connecting trajectories 
 of which the action increases strictly:
 
 * from `y₊` to `x₊`, for the data `(J₊, H₊)`
-  (`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_atTop`);
+  (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`, in the namespace
+  `TauCeti.SymplecticForm`);
 * from `x₋` to `y₋`, for the data `(J₋, H₋)`
-  (`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_atBot`).
+  (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot`, in the namespace
+  `TauCeti.SymplecticForm`).
 
-So the sequence converges to a broken cylinder: a chain for `(J₋, H₋)`, then `v`, then a chain for
-`(J₊, H₊)`. At the positive end a cylinder is a Floer half-cylinder, and the statement is the one
-for half-cylinders (`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain`). The reflection `z ↦ -z`
-exchanges the ends of the cylinder and gives the negative end.
+So the ends of `v` are joined to those of the `w_n` by a chain for `(J₋, H₋)` at `-∞` and a chain
+for `(J₊, H₊)` at `+∞`. At the positive end a cylinder is a Floer half-cylinder, and the statement
+is the one for half-cylinders (`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain`). The
+reflection `z ↦ -z` exchanges the ends of the cylinder and gives the negative end.
 
 ## References
 
@@ -65,7 +67,7 @@ nondegenerate. Let Floer cylinders `w_n` with values in `B` and energy at most `
 `x` at `+∞`, converge in `C¹` on compact sets to a cylinder `v` with values in `B` and with the end
 `y` at `+∞`. Then `y` and `x` are joined by a finite, possibly empty, chain of connecting
 trajectories in `B` of `(H₊, J₊)`, along each of which the action increases strictly. -/
-theorem reflTransGen_isActionIncreasingConnection_atTop
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
     (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
@@ -99,13 +101,13 @@ theorem reflTransGen_isActionIncreasingConnection_atTop
     (hvc.tendsto_hamiltonianAction (hH.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
 
 /-- **Breaking of continuation cylinders at `-∞`.** The counterpart of
-`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_atTop` for the data `(H₋, J₋)` of
-the negative end, where the suspended vector field of `H₋` is globally Lipschitz and its
-one-periodic orbits in `B` are nondegenerate. If the cylinders `w_n` all have the end `x` at `-∞`,
-and their limit `v` has the end `y`, then `x` and `y` are joined by a finite, possibly empty, chain
-of connecting trajectories in `B` of `(H₋, J₋)`, along each of which the action increases
-strictly. -/
-theorem reflTransGen_isActionIncreasingConnection_atBot
+`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`
+for the data `(H₋, J₋)` of the negative end, where the suspended vector field of `H₋` is globally
+Lipschitz and its one-periodic orbits in `B` are nondegenerate. If the cylinders `w_n` all have the
+end `x` at `-∞`, and their limit `v` has the end `y`, then `x` and `y` are joined by a finite,
+possibly empty, chain of connecting trajectories in `B` of `(H₋, J₋)`, along each of which the
+action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
     (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
@@ -135,8 +137,8 @@ theorem reflTransGen_isActionIncreasingConnection_atBot
   -- The reflected cylinders converge to the reflected limit, and their positive ends are the
   -- reversed negative ends.
   refine (reflTransGen_isActionIncreasingConnection_comp_neg_iff hHper).1
-    (reflTransGen_isActionIncreasingConnection_atTop hcyl.comp_neg (w := fun n z ↦ w n (-z))
-      (v := fun z ↦ v (-z)) (E := E) (hKt.uncurry_neg_comp_neg)
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl.comp_neg
+      (w := fun n z ↦ w n (-z)) (v := fun z ↦ v (-z)) (E := E) (hKt.uncurry_neg_comp_neg)
       (hJ.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
         (contDiff_fst.neg.prodMk contDiff_snd))
       (fun s t ↦ by rw [hKt' s t]) hJ' hB (fun z ↦ hJt (-z))
