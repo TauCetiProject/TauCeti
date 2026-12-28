@@ -138,8 +138,8 @@ theorem halfReverse_mem_adjoin_image_iff {s : Set (Half χ hχ)} {x : Half χ h�
     simp [← unop_inj]
   have hinj : Function.Injective (halfReverseOpHom χ hχ) := fun y z h => by simpa using h
   rw [← unop_op (halfReverse χ hχ x), ← Subalgebra.mem_op, Subalgebra.op_adjoin, hs,
-    ← AlgHom.map_adjoin, ← halfReverseOpHom_apply]
-  exact ⟨fun ⟨y, hy, h⟩ => hinj h ▸ hy, fun hx => ⟨x, hx, rfl⟩⟩
+    ← AlgHom.map_adjoin, ← halfReverseOpHom_apply, ← Subalgebra.mem_comap,
+    Subalgebra.comap_map_eq_self_of_injective hinj]
 
 /-- The reversal exchanges the skew derivatives: `Lᵢ ∘ σ = σ ∘ Rᵢ`. -/
 @[simp]
