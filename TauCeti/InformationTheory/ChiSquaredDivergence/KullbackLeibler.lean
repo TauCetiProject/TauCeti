@@ -19,9 +19,10 @@ of the Kullback–Leibler divergence by the Rényi divergence of order `2`, whic
 
 ## Main results
 
-* `TauCeti.klDiv_le_log_one_add_chiSqDiv`: for probability measures with `chiSqDiv P Q ≠ ∞`,
+* `MeasureTheory.Measure.klDiv_le_log_one_add_chiSqDiv`: for probability measures
+  with `chiSqDiv P Q ≠ ∞`,
   `klDiv P Q ≤ ENNReal.ofReal (log (1 + (chiSqDiv P Q).toReal))`.
-* `TauCeti.klDiv_le_chiSqDiv`: for probability measures, `klDiv P Q ≤ chiSqDiv P Q`.
+* `MeasureTheory.Measure.klDiv_le_chiSqDiv`: for probability measures, `klDiv P Q ≤ chiSqDiv P Q`.
 
 ## References
 
@@ -30,10 +31,10 @@ of the Kullback–Leibler divergence by the Rényi divergence of order `2`, whic
 
 public section
 
-open MeasureTheory InformationTheory
+open MeasureTheory InformationTheory TauCeti
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
 
@@ -58,7 +59,7 @@ theorem klDiv_le_chiSqDiv (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabil
   by_cases h : chiSqDiv P Q = ∞
   · exact h ▸ le_top
   refine (klDiv_le_log_one_add_chiSqDiv P Q h).trans ?_
-  refine (ENNReal.ofReal_le_ofReal ?_).trans_eq (ENNReal.ofReal_toReal h)
-  exact (Real.log_le_sub_one_of_pos (by positivity)).trans_eq (add_sub_cancel_left _ _)
+  exact ENNReal.ofReal_le_of_le_toReal
+    (Real.log_one_add_le_self (neg_one_lt_zero.trans_le ENNReal.toReal_nonneg))
 
-end TauCeti
+end MeasureTheory.Measure
