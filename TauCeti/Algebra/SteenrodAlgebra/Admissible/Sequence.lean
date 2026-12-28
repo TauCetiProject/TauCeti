@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.List.ToFinsupp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Finsupp.Nat
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -168,10 +169,7 @@ theorem admissibleExponent_injOn :
 /-- For `p ≠ 0`, every finitely supported family of exponents belongs to an admissible sequence. -/
 private theorem exists_isAdmissibleSequence_admissibleExponent_eq (hp : p ≠ 0) (c : ℕ →₀ ℕ) :
     ∃ l, IsAdmissibleSequence p l ∧ admissibleExponent p l = c := by
-  obtain ⟨n, hn⟩ : ∃ n, ∀ s, n ≤ s → c s = 0 := by
-    obtain ⟨n, hn⟩ := c.support.exists_nat_subset_range
-    exact ⟨n, fun s hs ↦ by_contra fun h ↦
-      absurd (hn (mem_support_iff.2 h)) (by simpa using hs)⟩
+  obtain ⟨n, hn⟩ := c.exists_forall_le_eq_zero
   induction n generalizing c with
   | zero => exact ⟨[], by simp, by ext s; simp [hn s (Nat.zero_le s)]⟩
   | succ n ih =>
