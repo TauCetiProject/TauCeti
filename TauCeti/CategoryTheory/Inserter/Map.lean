@@ -170,6 +170,8 @@ the groupoids of isomorphisms: an object of either is an object `X` with an isom
 `L X ≅ R X`. -/
 @[expose]
 def coreEquivalence : Core (IsoInserter L R) ≌ IsoInserter L.core R.core where
+  -- The naturality squares are the compatibilities of morphisms with the structure arrows, by
+  -- definition of the induced functors on cores.
   functor := lift (forget L R).core
     (NatIso.ofComponents (fun E ↦ Core.isoMk (diagonal E.of).iso)
       fun f ↦ Core.hom_ext f.iso.hom.hom.comm)

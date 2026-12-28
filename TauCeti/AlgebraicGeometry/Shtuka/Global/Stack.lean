@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Frobenius
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.GlobalHecke
+import TauCeti.CategoryTheory.Equivalence.Trans
 import TauCeti.CategoryTheory.Sites.Descent.Core
 
 /-!
@@ -45,7 +46,10 @@ modifications have arbitrary poles, so no algebraicity is claimed.
 * `TauCeti.AlgebraicGeometry.shtukaStack.objEquiv`: its points are global shtukas, compatibly with
   the chains (`TauCeti.AlgebraicGeometry.shtukaStack.objEquiv_functor_comp_core_forget`) and the
   Frobenius isomorphisms
-  (`TauCeti.AlgebraicGeometry.shtukaStack.objEquiv_functor_obj_frobeniusIso_hom`);
+  (`TauCeti.AlgebraicGeometry.shtukaStack.objEquiv_functor_obj_frobeniusIso_hom`). The
+  point given by a global shtuka is described by
+  `TauCeti.AlgebraicGeometry.shtukaStack.chain_app_obj_objEquiv_inverse_obj` and
+  `TauCeti.AlgebraicGeometry.shtukaStack.map_structureIso_objEquiv_inverse_obj_hom`;
 * `TauCeti.AlgebraicGeometry.shtukaStack_comp_of_surjective`: repeating legs along a surjection does
   not change the stack;
 * `TauCeti.AlgebraicGeometry.globalShtukaStack`: the moduli stack of global shtukas over `X^I`;
@@ -309,6 +313,121 @@ theorem objEquiv_functor_obj_frobeniusIso_hom
     (congrArg (fun g ↦ g.iso.hom) (Inserter.IsoInserter.map_obj_obj_hom _ _
       (frobeniusBundleObjEquivIso ha c n t hy) (lastBundleObjEquivIso c n t hy)
       ((Stack.isoInserter.toIsoInserter.{u + 1, u} _ _ _).obj z)))
+
+variable {ha c n} in
+/-- The point of the stack corresponding to a global shtuka `E` lies over the point of the Hecke
+stack corresponding to the chain of `E`. -/
+@[simp]
+theorem chain_app_obj_objEquiv_inverse_obj (E : Core (GlobalShtuka ha c n y)) :
+    ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.obj
+        ((objEquiv ha c n t hy).inverse.obj E) =
+      (heckeStack.objEquiv c n t hy).inverse.obj (.mk E.of.chain) := (rfl)
+
+variable {ha c n} in
+/-- The morphism of points corresponding to an isomorphism `φ` of global shtukas lies over the
+morphism of points of the Hecke stack corresponding to the isomorphism of chains underlying `φ`. -/
+@[simp]
+theorem chain_app_map_objEquiv_inverse_map {E E' : Core (GlobalShtuka ha c n y)} (φ : E ⟶ E') :
+    ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.map
+        ((objEquiv ha c n t hy).inverse.map φ) =
+      (heckeStack.objEquiv c n t hy).inverse.map ((GlobalShtuka.forget ha c n y).core.map φ) :=
+  -- The inverse of `objEquiv` ends with the inverse of `Stack.isoInserter.objEquiv`, and the other
+  -- two factors act on underlying chains as stated, by definition.
+  Stack.isoInserter.forget_app_map_objEquiv_inverse_map _
+
+variable {ha c n} in
+/-- The structure isomorphism of the point corresponding to a global shtuka `E` is the Frobenius
+isomorphism of `E`, transported along the counit of `heckeStack.objEquiv` and the identifications of
+the Frobenius twist of the first bundle and of the last bundle of the point. -/
+theorem map_structureIso_objEquiv_inverse_obj_hom (E : Core (GlobalShtuka ha c n y)) :
+    (FixedRank.toFiniteLocallyFree _ n).core.map
+        ((vectorBundleStack.baseChangeObjEquiv n f t).functor.map
+          (Stack.isoInserter.structureIso.{u + 1, u} ((objEquiv ha c n t hy).inverse.obj E)).hom) =
+      (frobeniusBundleObjEquivIso ha c n t hy).hom.app
+          ((heckeStack.objEquiv c n t hy).inverse.obj (.mk E.of.chain)) ≫
+        (ModificationChain.bundleFunctor n (legsCompl c y) 0 ⋙ FixedRank.toFiniteLocallyFree _ n ⋙
+            FiniteLocallyFreeSheaf.pullback
+              (partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha)).core.map
+            ((heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain)) ≫
+          (Core.isoMk E.of.frobeniusIso).hom ≫
+            (ModificationChain.bundleFunctor n (legsCompl c y) (Fin.last m) ⋙
+                FixedRank.toFiniteLocallyFree _ n).core.map
+              ((heckeStack.objEquiv c n t hy).counitIso.inv.app (.mk E.of.chain)) ≫
+            (lastBundleObjEquivIso c n t hy).inv.app
+              ((heckeStack.objEquiv c n t hy).inverse.obj (.mk E.of.chain)) :=
+  -- By definition the point is `Stack.isoInserter.mk` of the image of `E` under
+  -- `Inserter.IsoInserter.mapInverse`, whose structure arrow is `map_mapInverse_obj_obj_hom`.
+  (congrArg (fun e ↦ (FixedRank.toFiniteLocallyFree _ n).core.map
+      ((vectorBundleStack.baseChangeObjEquiv n f t).functor.map (Iso.hom e)))
+    (Stack.isoInserter.structureIso_mk _ _)).trans <|
+  (Inserter.IsoInserter.map_mapInverse_obj_obj_hom (heckeStack.objEquiv c n t hy)
+      ((vectorBundleStack.baseChangeObjEquiv n f t).functor ⋙
+        (FixedRank.toFiniteLocallyFree _ n).core)
+      (frobeniusBundleObjEquivIso ha c n t hy) (lastBundleObjEquivIso c n t hy)
+      ((Inserter.IsoInserter.coreEquivalence _ _).functor.obj E)).trans <|
+  congrArg (_ ≫ _ ≫ · ≫ _ ≫ _) (Core.hom_ext (GlobalShtuka.frobeniusIso_hom E.of).symm)
+
+variable {ha c n} in
+/-- The unit of `objEquiv` lies over the unit of `heckeStack.objEquiv`. -/
+@[simp]
+theorem chain_app_map_objEquiv_unitIso_hom_app
+    (z : (shtukaStack ha c n x).obj (.mk (op (Over.mk t.left)))) :
+    ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.map
+        ((objEquiv ha c n t hy).unitIso.hom.app z) =
+      (heckeStack.objEquiv c n t hy).unitIso.hom.app
+        (((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.obj z) :=
+  -- The unit is that of a composite of three equivalences. On chains the units of the first and the
+  -- last are identities and that of the second is the unit of `heckeStack.objEquiv`, by definition.
+  (congrArg ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.map
+    (CategoryTheory.Equivalence.trans_unit_app _ _ z)).trans <|
+  (Functor.map_comp _ _ _).trans <|
+  (congrArg₂ (· ≫ ·) (Stack.isoInserter.forget_app_map_objEquiv_unitIso_hom_app z)
+    (Stack.isoInserter.forget_app_map_objEquiv_inverse_map _)).trans <|
+  (Category.id_comp _).trans <|
+  (congrArg (_ ≫ ·) ((heckeStack.objEquiv c n t hy).inverse.map_id _)).trans (Category.comp_id _)
+
+variable {ha c n} in
+/-- The inverse of the unit of `objEquiv` lies over the inverse of the unit of
+`heckeStack.objEquiv`. -/
+@[simp]
+theorem chain_app_map_objEquiv_unitIso_inv_app
+    (z : (shtukaStack ha c n x).obj (.mk (op (Over.mk t.left)))) :
+    ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.map
+        ((objEquiv ha c n t hy).unitIso.inv.app z) =
+      (heckeStack.objEquiv c n t hy).unitIso.inv.app
+        (((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.obj z) :=
+  congrArg Iso.inv (Iso.ext (chain_app_map_objEquiv_unitIso_hom_app t hy z) :
+    ((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.mapIso
+        ((objEquiv ha c n t hy).unitIso.app z) =
+      (heckeStack.objEquiv c n t hy).unitIso.app
+        (((chain ha c n x).app (.mk (op (Over.mk t.left)))).toFunctor.obj z))
+
+variable {ha c n} in
+/-- The morphism of chains underlying the counit of `objEquiv` is the counit of
+`heckeStack.objEquiv`. -/
+@[simp]
+theorem objEquiv_counitIso_hom_app_iso_hom_hom_hom (E : Core (GlobalShtuka ha c n y)) :
+    ((objEquiv ha c n t hy).counitIso.hom.app E).iso.hom.hom.hom =
+      ((heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain)).iso.hom := by
+  -- The counit is that of a composite of three equivalences, and on chains those of the first and
+  -- the last are identities; `change` evaluates it.
+  change ((heckeStack.objEquiv c n t hy).functor.map (𝟙 _) ≫
+    (heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain) ≫ 𝟙 _).iso.hom = _
+  rw [CategoryTheory.Functor.map_id, Category.comp_id]
+  exact congrArg (fun g ↦ (CoreHom.iso g).hom) (Category.id_comp
+    ((heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain)))
+
+variable {ha c n} in
+/-- The morphism of chains underlying the inverse of the counit of `objEquiv` is the inverse of the
+counit of `heckeStack.objEquiv`. -/
+@[simp]
+theorem objEquiv_counitIso_inv_app_iso_hom_hom_hom (E : Core (GlobalShtuka ha c n y)) :
+    ((objEquiv ha c n t hy).counitIso.inv.app E).iso.hom.hom.hom =
+      ((heckeStack.objEquiv c n t hy).counitIso.inv.app (.mk E.of.chain)).iso.hom :=
+  congrArg (fun e ↦ (CoreHom.iso (Iso.inv e)).hom)
+    (Iso.ext (Core.hom_ext (objEquiv_counitIso_hom_app_iso_hom_hom_hom t hy E)) :
+      (GlobalShtuka.forget ha c n y).core.mapIso ((objEquiv ha c n t hy).counitIso.app E) =
+        (heckeStack.objEquiv c n t hy).counitIso.app (.mk E.of.chain))
 
 end Fibre
 

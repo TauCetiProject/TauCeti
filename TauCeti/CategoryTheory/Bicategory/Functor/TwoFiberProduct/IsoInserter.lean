@@ -266,13 +266,26 @@ noncomputable def toIsoInserter : (isoInserter.{u', v'} α β).obj X ⥤
     (NatIso.ofComponents structureIso fun f ↦ structureIso_hom_naturality f)
 
 instance : (toIsoInserter.{u', v'} α β X).Faithful where
-  map_injective h := ((forget α β).app X).toFunctor.map_injective <|
-    congrArg (Inserter.IsoInserter.forget _ _).map h
+  map_injective {k l f g} h := ((forget α β).app X).toFunctor.map_injective <| by
+    rw [← toIsoInserter_map_hom_hom, ← toIsoInserter_map_hom_hom, h]
 
 instance : (toIsoInserter.{u', v'} α β X).Full where
-  map_surjective g := by
-    obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff g.hom.hom).mpr g.hom.comm
-    exact ⟨f, (Inserter.IsoInserter.forget _ _).map_injective hf⟩
+  map_surjective {k l} g := by
+    have h := g.hom.comm
+    rw [toIsoInserter_obj_obj_hom, toIsoInserter_obj_obj_hom] at h
+    obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff g.hom.hom).mpr h
+    exact ⟨f, ObjectProperty.hom_ext _ (Inserter.hom_ext
+      ((toIsoInserter_map_hom_hom α β X f).trans hf))⟩
+
+variable {α β X} in
+/-- The preimage of a morphism `g` under the fully faithful functor `toIsoInserter` has the same
+underlying morphism of `F` as `g`. -/
+@[simp]
+lemma forget_app_map_toIsoInserter_preimage {k l : (isoInserter.{u', v'} α β).obj X}
+    (g : (toIsoInserter α β X).obj k ⟶ (toIsoInserter α β X).obj l) :
+    ((forget.{u', v'} α β).app X).toFunctor.map ((toIsoInserter α β X).preimage g) = g.hom.hom :=
+  (toIsoInserter_map_hom_hom α β X _).symm.trans
+    (congrArg (fun q ↦ q.hom.hom) ((toIsoInserter α β X).map_preimage g))
 
 variable {α β X} in
 /-- The iso-inserter of categories contains the image of `mk x φ` as the pair `(x, φ)`. -/
@@ -330,9 +343,10 @@ variable {α β X}
 lemma forget_app_map_objEquiv_inverse_map
     {E E' : Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor} (f : E ⟶ E') :
     ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).inverse.map f) = f.hom.hom :=
-  -- `toIsoInserter` is `forget` on underlying morphisms, by definition.
-  (congrArg (fun g ↦ g.hom.hom) ((toIsoInserter α β X).map_preimage
-    ((toIsoInserterObjMkIso E).hom ≫ f ≫ (toIsoInserterObjMkIso E').inv))).trans
+  -- The inverse sends `f` to the preimage of its composite with two isomorphisms, which are the
+  -- identity on underlying objects.
+  (forget_app_map_toIsoInserter_preimage
+    ((toIsoInserterObjMkIso E).hom ≫ f ≫ (toIsoInserterObjMkIso E').inv)).trans
       ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- The unit of `objEquiv` is the identity on underlying objects. -/
@@ -340,18 +354,16 @@ lemma forget_app_map_objEquiv_inverse_map
 lemma forget_app_map_objEquiv_unitIso_hom_app (k : (isoInserter.{u', v'} α β).obj X) :
     ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).unitIso.hom.app k) =
       𝟙 (((forget.{u', v'} α β).app X).toFunctor.obj k) :=
-  -- `toIsoInserter` is `forget` on underlying morphisms, by definition.
-  congrArg (fun g ↦ g.hom.hom)
-    ((toIsoInserter α β X).map_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).inv)
+  -- The component is the preimage of an isomorphism that is the identity on underlying objects.
+  forget_app_map_toIsoInserter_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).inv
 
 /-- The inverse of the unit of `objEquiv` is the identity on underlying objects. -/
 @[simp]
 lemma forget_app_map_objEquiv_unitIso_inv_app (k : (isoInserter.{u', v'} α β).obj X) :
     ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).unitIso.inv.app k) =
       𝟙 (((forget.{u', v'} α β).app X).toFunctor.obj k) :=
-  -- `toIsoInserter` is `forget` on underlying morphisms, by definition.
-  congrArg (fun g ↦ g.hom.hom)
-    ((toIsoInserter α β X).map_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).hom)
+  -- The component is the preimage of an isomorphism that is the identity on underlying objects.
+  forget_app_map_toIsoInserter_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).hom
 
 /-- The counit of `objEquiv` is the identity on underlying objects. -/
 @[simp]

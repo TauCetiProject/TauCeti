@@ -67,8 +67,10 @@ theorem partialFrobenius_comp_pullbackFstBaseChangeIso_inv {T : Over (Spec (.of 
     partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha ≫
         (pullbackFstBaseChangeIso f t).inv =
       (pullbackFstBaseChangeIso f t).inv ≫
-        (fiberProductFrobenius f S ha).app (Over.mk t.left) :=
-  partialFrobenius_naturality _ ha _ (u := 𝟙 X) (v := 𝟙 T.left) (by simp) (by simp)
+        (fiberProductFrobenius f S ha).app (Over.mk t.left) := by
+  rw [fiberProductFrobenius_app]
+  exact partialFrobenius_naturality (isPullback_fiberProduct_fst f S.hom (Over.mk t.left)) ha _
+    (u := 𝟙 X) (v := 𝟙 T.left) (by simp) (by simp)
 
 end
 
