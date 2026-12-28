@@ -49,8 +49,8 @@ theorem projectiveDet_eq_map_of_comp_eq {R R' M M' : Type*} [CommRing R] [CommRi
     congr(Polynomial.eval 1 $hrev)
 
 /-- The determinant of the action of a square matrix on columns, as a map of right modules. A right
-module over `R` is a module over `Rᵐᵒᵖ`, so the determinant is an element of `Rᵐᵒᵖ`. -/
-@[simp]
+module over `R` is a module over `Rᵐᵒᵖ`, so the determinant is an element of `Rᵐᵒᵖ`. This
+is not a `simp` lemma: if `ι → R` is known to be free, `simp` turns `projectiveDet` into `det`. -/
 theorem projectiveDet_mulVecBilin {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
     [Module.Finite Rᵐᵒᵖ (ι → R)] [Module.Projective Rᵐᵒᵖ (ι → R)] (u : Matrix ι ι R) :
     projectiveDet (Matrix.mulVecBilin R Rᵐᵒᵖ u) = .op u.det := by
