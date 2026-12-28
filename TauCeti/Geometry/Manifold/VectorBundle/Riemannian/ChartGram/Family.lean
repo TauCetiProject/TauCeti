@@ -9,13 +9,18 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Tactic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.BilinearForm
 
 /-!
-# Continuous chart Gram coefficients for metric families
+# Continuous and smooth chart Gram coefficients for metric families
 
 A continuous family of native Riemannian metrics has jointly continuous chart Gram and inverse
 Gram coefficients. The parameter space needs only a topology. The inverse coefficients serve
 both the Riesz representation of differentials and the contraction of Hessians.
+
+For a family parametrized by a manifold whose inner products are jointly `C^k` in the parameter and
+the point, both sets of coefficients are jointly `C^k`.
 
 ## References
 
@@ -109,5 +114,66 @@ theorem continuousOn_chartInvGramMatrix_family
     rw [chartInvGramMatrix_def]
   rw [heq]
   exact hi'
+
+/-! ### Smooth families -/
+
+section Smooth
+
+open Riemannian.Tensor
+
+variable {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [ChartedSpace HP P]
+  {k : ℕ∞ω} [IsManifold I (k + 1) M] {r : P → RiemannianMetric (TangentSpace I : M → Type _)}
+  {p₀ : P} {α : M}
+
+/-- If the inner products of a family of Riemannian metrics are jointly `C^k` in the parameter and
+the point at `(p₀, α)`, then so are the chart Gram entries in the chart frame at `α`. -/
+theorem contMDiffAt_chartGramMatrix_family
+    (hr : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) k
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((r q.1).inner q.2)) (p₀, α))
+    (i j : Fin (Module.finrank ℝ E)) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ) k (fun q : P × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r q.1⟩
+      chartGramMatrix (I := I) α q.2 i j) (p₀, α) := by
+  refine (contMDiffWithinAt_univ.1 (contMDiffWithinAt_bilinearForm_chartLocalFrame
+    (b := Prod.snd) hr.contMDiffWithinAt i j)).congr_of_eventuallyEq (.of_forall fun q ↦ ?_)
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r q.1⟩
+  exact chartGramMatrix_apply (I := I) α q.2 i j
+
+/-- If the inner products of a family of Riemannian metrics are jointly `C^k` in the parameter and
+the point at `(p₀, α)`, then so are the inverse chart Gram entries in the chart frame at `α`. -/
+theorem contMDiffAt_chartInvGramMatrix_family
+    (hr : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) k
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((r q.1).inner q.2)) (p₀, α))
+    (i j : Fin (Module.finrank ℝ E)) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ) k (fun q : P × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r q.1⟩
+      chartInvGramMatrix (I := I) α q.2 i j) (p₀, α) := by
+  let A (q : P × M) : Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ :=
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r q.1⟩
+    chartGramMatrix (I := I) α q.2
+  -- Matrix inversion is smooth at the invertible matrix `A (p₀, α)`, as a map of the entries.
+  have hA : ContMDiffAt (IP.prod I)
+      𝓘(ℝ, Fin (Module.finrank ℝ E) → Fin (Module.finrank ℝ E) → ℝ) k
+      (fun q k l ↦ A q k l) (p₀, α) :=
+    contMDiffAt_pi_module_iff.2 fun k ↦ contMDiffAt_pi_module_iff.2 fun l ↦
+      contMDiffAt_chartGramMatrix_family hr k l
+  have hdet : (A (p₀, α)).det ≠ 0 := by
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r p₀⟩
+    exact (chartGramMatrix_det_pos (I := I) α (FiberBundle.mem_baseSet_trivializationAt' α)).ne'
+  have hinv : ContDiffAt ℝ k
+      (fun B : Fin (Module.finrank ℝ E) → Fin (Module.finrank ℝ E) → ℝ ↦ (Matrix.of B)⁻¹ i j)
+      (fun k l ↦ A (p₀, α) k l) :=
+    ContDiffAt.matrix_inv_apply (M := fun B ↦ Matrix.of B)
+      (fun k l ↦ contDiffAt_pi.1 (contDiffAt_pi.1 contDiffAt_id k) l) hdet i j
+  refine (hinv.comp_contMDiffAt hA).congr_of_eventuallyEq (.of_forall fun q ↦ ?_)
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r q.1⟩
+  exact congrFun (congrFun (chartInvGramMatrix_def (I := I) α q.2) i) j
+
+end Smooth
 
 end TauCeti.Manifold
