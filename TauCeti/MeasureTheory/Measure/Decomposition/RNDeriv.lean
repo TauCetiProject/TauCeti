@@ -72,6 +72,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
   `μ₁ ≤ μ₂`.
+* `MeasureTheory.Measure.ae_rnDeriv_smul_smul_eq_zero_iff`: multiplying `μ` and `ν` by constants
+  in `(0, ∞)` does not change the zeros of `dμ/dν`, for arbitrary measures.
 * `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
   `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
@@ -228,6 +230,41 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
   refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
     (withDensity_rnDeriv_le ν μ).absolutelyContinuous
   filter_upwards [h] with x hx using hx.ne'
+
+/-- Multiplying two measures by constants in `(0, ∞)` does not change the zeros of the density of
+the first with respect to the second, up to a null set. The measures are arbitrary: they need not
+be σ-finite. -/
+theorem ae_rnDeriv_smul_smul_eq_zero_iff (μ ν : Measure α) {c d : ℝ≥0∞} (hc₀ : c ≠ 0)
+    (hc : c ≠ ∞) (hd₀ : d ≠ 0) (hd : d ≠ ∞) :
+    ∀ᵐ x ∂ν, (c • μ).rnDeriv (d • ν) x = 0 ↔ μ.rnDeriv ν x = 0 := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hm, hs, hadd⟩ := haveLebesgueDecomposition_spec μ ν
+    have hm' := measurable_rnDeriv (c • μ) (d • ν)
+    have hcd : d⁻¹ * c ≠ 0 := mul_ne_zero (ENNReal.inv_ne_zero.mpr hd) hc₀
+    -- The density `(c / d) dμ/dν` represents the absolutely continuous part of `c • μ`.
+    have key : (d • ν).withDensity ((d⁻¹ * c) • μ.rnDeriv ν) =
+        (d • ν).withDensity ((c • μ).rnDeriv (d • ν)) := by
+      refine eq_withDensity_rnDeriv (hm.const_smul _)
+        ((hs.smul c).mono_ac .rfl smul_absolutelyContinuous) ?_
+      rw [withDensity_smul_measure, withDensity_smul _ hm, smul_smul, ← mul_assoc,
+        ENNReal.mul_inv_cancel hd₀ hd, one_mul, ← smul_add, ← hadd]
+    -- Two densities of the same measure vanish at the same points.
+    have h₁ := (ae_withDensity_iff (hm.const_smul (d⁻¹ * c))).mp
+      (key ▸ (ae_withDensity_iff hm').mpr (ae_of_all _ fun _ hx ↦ hx))
+    have h₂ := (ae_withDensity_iff hm').mp
+      (key ▸ (ae_withDensity_iff (hm.const_smul (d⁻¹ * c))).mpr (ae_of_all _ fun _ hx ↦ hx))
+    filter_upwards [(absolutelyContinuous_smul hd₀).ae_le h₁,
+      (absolutelyContinuous_smul hd₀).ae_le h₂] with x hx₁ hx₂
+    simp only [Pi.smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, hcd, false_or] at hx₁ hx₂
+    exact not_iff_not.mp ⟨hx₂, hx₁⟩
+  · -- Neither pair has a Lebesgue decomposition, and both densities are `0`.
+    have h' : ¬(c • μ).HaveLebesgueDecomposition (d • ν) := fun h' ↦ h <| by
+      lift d to ℝ≥0 using hd
+      have hd' : d ≠ 0 := by simpa using hd₀
+      have := haveLebesgueDecompositionSMulRight (c⁻¹ • c • μ) ((d : ℝ≥0∞) • ν) d⁻¹
+      rwa [smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul, ← ENNReal.smul_def, smul_smul,
+        inv_mul_cancel₀ hd', one_smul] at this
+    simp [rnDeriv_of_not_haveLebesgueDecomposition h, rnDeriv_of_not_haveLebesgueDecomposition h']
 
 /-- For `ν ≪ κ`, a property that holds `ν`-almost everywhere holds at `κ`-almost every point where
 the density `dν/dκ` does not vanish. -/
