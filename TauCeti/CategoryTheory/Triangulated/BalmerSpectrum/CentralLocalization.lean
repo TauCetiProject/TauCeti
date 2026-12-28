@@ -141,10 +141,10 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObj
 include hS in
 /-- The products of elements of a set `S` of homogeneous elements are invertible modulo a prime
 exactly when the graded comparison ideal of the prime avoids `S`. -/
-theorem morphisms_closure_le_trW_iff_disjoint (P : Spc C) :
-    morphisms (Submonoid.closure S : Set (GradedCentralRing φ)) ≤ P.asIdeal.trW ↔
+theorem homogeneousMorphisms_closure_le_trW_iff_disjoint (P : Spc C) :
+    homogeneousMorphisms (Submonoid.closure S : Set (GradedCentralRing φ)) ≤ P.asIdeal.trW ↔
       Disjoint S ((gradedComparisonMap φ P).asHomogeneousIdeal : Set (GradedCentralRing φ)) := by
-  rw [morphisms_closure_le_trW_iff hS, morphisms_le_iff, Set.disjoint_left]
+  rw [homogeneousMorphisms_closure_le_trW_iff hS, homogeneousMorphisms_le_iff, Set.disjoint_left]
   constructor
   · intro h x hx
     obtain ⟨m, hm⟩ := hS x hx
@@ -154,7 +154,7 @@ theorem morphisms_closure_le_trW_iff_disjoint (P : Spc C) :
     simpa using h hf
 
 variable [IsTriangulated C] (L : C ⥤ D)
-  [L.IsLocalization (morphisms (Submonoid.closure S : Set (GradedCentralRing φ))).twists]
+  [L.IsLocalization (homogeneousMorphisms (Submonoid.closure S : Set (GradedCentralRing φ))).twists]
   [L.Monoidal] [L.CommShift ℤ] [L.IsTriangulated]
 
 /-- **The spectrum of a graded central localization** (compare Balmer 2010, Theorem 5.4). The
@@ -163,11 +163,11 @@ homogeneous elements is the subspace of the primes whose graded comparison ideal
 noncomputable def homeomorphOfTwists :
     Spc D ≃ₜ {P : Spc C //
       Disjoint S ((gradedComparisonMap φ P).asHomogeneousIdeal : Set (GradedCentralRing φ))} :=
-  have e : {P : Spc C | morphisms (Submonoid.closure S : Set (GradedCentralRing φ)) ≤
+  have e : {P : Spc C | homogeneousMorphisms (Submonoid.closure S : Set (GradedCentralRing φ)) ≤
         P.asIdeal.trW} =
       {P : Spc C |
         Disjoint S ((gradedComparisonMap φ P).asHomogeneousIdeal : Set (GradedCentralRing φ))} :=
-    Set.ext (morphisms_closure_le_trW_iff_disjoint hS)
+    Set.ext (homogeneousMorphisms_closure_le_trW_iff_disjoint hS)
   (MorphismProperty.homeomorphOfTwists _ L).trans (Homeomorph.setCongr e)
 
 /-- The homeomorphism sends a prime to its preimage under the localization functor. -/

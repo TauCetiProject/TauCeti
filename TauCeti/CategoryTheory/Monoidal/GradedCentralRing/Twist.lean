@@ -19,7 +19,7 @@ be localized at their twists by a calculus of fractions
 
 ## Main definitions
 
-* `TauCeti.GradedCentralRing.morphisms S`: the morphisms `𝟙_ C ⟶ φ m` that lie in `S`.
+* `TauCeti.GradedCentralRing.homogeneousMorphisms S`: the morphisms `𝟙_ C ⟶ φ m` that lie in `S`.
 
 ## References
 
@@ -38,28 +38,29 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
 
 /-- The class of the morphisms `𝟙_ C ⟶ φ m`, for all `m`, whose homogeneous element lies in `S`.
 Elements of `S` that are not homogeneous play no role. -/
-def morphisms (S : Set (GradedCentralRing φ)) : MorphismProperty C :=
+def homogeneousMorphisms (S : Set (GradedCentralRing φ)) : MorphismProperty C :=
   .ofHoms fun p : {p : Σ m, (𝟙_ C ⟶ φ.obj ⟨m⟩) // of φ p.fst p.snd ∈ S} ↦ p.val.snd
 
-/-- A homogeneous element of `S` lies in `TauCeti.GradedCentralRing.morphisms S`. -/
-lemma morphisms_of_mem {S : Set (GradedCentralRing φ)} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
-    (hf : of φ m f ∈ S) : morphisms S f :=
+/-- A homogeneous element of `S` lies in `TauCeti.GradedCentralRing.homogeneousMorphisms S`. -/
+lemma homogeneousMorphisms_of_mem {S : Set (GradedCentralRing φ)} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
+    (hf : of φ m f ∈ S) : homogeneousMorphisms S f :=
   .mk (f := fun p : {p : Σ m, (𝟙_ C ⟶ φ.obj ⟨m⟩) // of φ p.fst p.snd ∈ S} ↦ p.val.snd) ⟨⟨m, f⟩, hf⟩
 
-/-- A class of morphisms contains `TauCeti.GradedCentralRing.morphisms S` exactly when it contains
-the homogeneous elements of `S`. -/
-lemma morphisms_le_iff {S : Set (GradedCentralRing φ)} {W : MorphismProperty C} :
-    morphisms S ≤ W ↔ ∀ (m : M) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩), of φ m f ∈ S → W f := by
-  rw [morphisms, MorphismProperty.ofHoms_le_iff, Subtype.forall, Sigma.forall]
+/-- A class of morphisms contains `TauCeti.GradedCentralRing.homogeneousMorphisms S` exactly when it
+contains the homogeneous elements of `S`. -/
+lemma homogeneousMorphisms_le_iff {S : Set (GradedCentralRing φ)} {W : MorphismProperty C} :
+    homogeneousMorphisms S ≤ W ↔ ∀ (m : M) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩), of φ m f ∈ S → W f := by
+  rw [homogeneousMorphisms, MorphismProperty.ofHoms_le_iff, Subtype.forall, Sigma.forall]
 
 /-- A larger set of homogeneous elements gives more morphisms. -/
-lemma morphisms_mono {S T : Set (GradedCentralRing φ)} (h : S ⊆ T) : morphisms S ≤ morphisms T :=
-  morphisms_le_iff.2 fun _ _ hf ↦ morphisms_of_mem (h hf)
+lemma homogeneousMorphisms_mono {S T : Set (GradedCentralRing φ)} (h : S ⊆ T) :
+    homogeneousMorphisms S ≤ homogeneousMorphisms T :=
+  homogeneousMorphisms_le_iff.2 fun _ _ hf ↦ homogeneousMorphisms_of_mem (h hf)
 
-/-- A morphism from the unit in `TauCeti.GradedCentralRing.morphisms S` is a homogeneous element of
-`S`. -/
-lemma exists_of_morphisms {S : Set (GradedCentralRing φ)} {U : C} {s : 𝟙_ C ⟶ U}
-    (hs : morphisms S s) :
+/-- A morphism from the unit in `TauCeti.GradedCentralRing.homogeneousMorphisms S` is a homogeneous
+element of `S`. -/
+lemma exists_of_homogeneousMorphisms {S : Set (GradedCentralRing φ)} {U : C} {s : 𝟙_ C ⟶ U}
+    (hs : homogeneousMorphisms S s) :
     ∃ (m : M) (e : φ.obj ⟨m⟩ = U) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩), of φ m f ∈ S ∧ f ≫ eqToHom e = s := by
   obtain ⟨⟨⟨m, f⟩, hf⟩, h⟩ := (MorphismProperty.ofHoms_iff _ _).1 hs
   obtain rfl : U = φ.obj ⟨m⟩ := congr($(h).right)
@@ -68,21 +69,21 @@ lemma exists_of_morphisms {S : Set (GradedCentralRing φ)} {U : C} {s : 𝟙_ C 
 variable [AddMonoid M] [φ.Monoidal] [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
 instance (S : Submonoid (GradedCentralRing φ)) :
-    (morphisms (S : Set (GradedCentralRing φ))).IsTwistMultiplicative where
+    (homogeneousMorphisms (S : Set (GradedCentralRing φ))).IsTwistMultiplicative where
   isInvertible s hs := by
-    obtain ⟨m, rfl, -⟩ := exists_of_morphisms hs
+    obtain ⟨m, rfl, -⟩ := exists_of_homogeneousMorphisms hs
     infer_instance
   exists_iso := ⟨_, asIso φ.discreteε, by
-    simpa using morphisms_of_mem (one_def φ ▸ S.one_mem)⟩
+    simpa using homogeneousMorphisms_of_mem (one_def φ ▸ S.one_mem)⟩
   exists_tensorHom s t hs ht := by
-    obtain ⟨m, rfl, f, hf, rfl⟩ := exists_of_morphisms hs
-    obtain ⟨n, rfl, g, hg, rfl⟩ := exists_of_morphisms ht
+    obtain ⟨m, rfl, f, hf, rfl⟩ := exists_of_homogeneousMorphisms hs
+    obtain ⟨n, rfl, g, hg, rfl⟩ := exists_of_homogeneousMorphisms ht
     refine ⟨_, asIso (φ.discreteμ rfl), ?_⟩
     have h : of φ (m + n) (homMul φ rfl f g) ∈ S := by
       rw [← of_mul_of' φ rfl f g]
       exact S.mul_mem hf hg
-    simpa [homMul_def] using morphisms_of_mem h
-  le_twists := morphisms_le_iff.2 fun _ _ hf ↦
-    MorphismProperty.twists_of_unit (morphisms_of_mem hf)
+    simpa [homMul_def] using homogeneousMorphisms_of_mem h
+  le_twists := homogeneousMorphisms_le_iff.2 fun _ _ hf ↦
+    MorphismProperty.twists_of_unit (homogeneousMorphisms_of_mem hf)
 
 end TauCeti.GradedCentralRing

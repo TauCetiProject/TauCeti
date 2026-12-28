@@ -80,8 +80,9 @@ theorem isTwistMultiplicative (hS : S.IsHomogeneousMultiplicativeSystem R) :
     let i : 𝟙_ C ≅ X' ⊗ X := (tensorLeft X).preimageIso
       (ρ_ X ≪≫ (λ_ X).symm ≪≫ whiskerRightIso e.symm X ≪≫ α_ X X' X)
     have hi : X ◁ i.hom = (ρ_ X).hom ≫ (λ_ X).inv ≫ e.inv ▷ X ≫ (α_ X X' X).hom := by
-      -- `tensorLeft X` acts on morphisms by left whiskering.
-      exact (tensorLeft X).map_preimage _
+      simpa only [i, Functor.preimageIso_hom, curriedTensor_obj_map, Iso.trans_hom, Iso.symm_hom,
+        whiskerRightIso_hom] using (tensorLeft X).map_preimage
+          ((ρ_ X).hom ≫ (λ_ X).inv ≫ e.inv ▷ X ≫ (α_ X X' X).hom)
     refine MorphismProperty.twists_iff.2 ⟨X' ⊗ Y, i.hom ≫ X' ◁ s,
       (α_ X X' Y).symm ≪≫ whiskerRightIso e Y ≪≫ λ_ Y,
       hS.comp_mem _ _ (hS.of_isIso _ R.prop_unit (R.prop_tensor hX' hX))

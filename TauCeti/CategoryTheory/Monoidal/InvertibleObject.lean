@@ -72,9 +72,10 @@ The endomorphisms of an invertible object `X` are the scalars `𝟙_ C ⟶ 𝟙_
 self-braiding `β_ X X` is the action of a unique scalar on the invertible object `X ⊗ X`
 (`CategoryTheory.MonoidalCategory.selfBraidingScalar`). Up to this scalar, a morphism
 `s : 𝟙_ C ⟶ X` acts on `X` in the same way from the left and from the right
-(`CategoryTheory.MonoidalCategory.rightUnitor_inv_comp_whiskerLeft_eq`). In a symmetric monoidal
-category this scalar squares to the identity. In a derived category of modules with the Koszul sign
-rule it is `-1` on the shift `𝟙[1]` of the unit; that computation is not part of this file.
+(`CategoryTheory.MonoidalCategory.rightUnitor_inv_comp_whiskerLeft_eq_selfBraidingScalar_comp`). In
+a symmetric monoidal category this scalar squares to the identity. In a derived category of modules
+with the Koszul sign rule it is `-1` on the shift `𝟙[1]` of the unit; that computation is not part
+of this file.
 
 ## Main definitions
 
@@ -423,7 +424,7 @@ instance isIso_selfBraidingScalar : IsIso (selfBraidingScalar X) := by
 variable {X} in
 /-- The two actions `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ X` and `X ≅ 𝟙_ C ⊗ X ⟶ X ⊗ X` of a morphism `s : 𝟙_ C ⟶ X`
 to an invertible object differ by the scalar of the self-braiding. -/
-theorem rightUnitor_inv_comp_whiskerLeft_eq (s : 𝟙_ C ⟶ X) :
+theorem rightUnitor_inv_comp_whiskerLeft_eq_selfBraidingScalar_comp (s : 𝟙_ C ⟶ X) :
     (ρ_ X).inv ≫ X ◁ s =
       (TauCeti.scalarRightHom X (.of (selfBraidingScalar X))).asHom ≫ (λ_ X).inv ≫ s ▷ X := by
   have h := BraidedCategory.braiding_naturality_left s X

@@ -152,12 +152,12 @@ theorem _root_.CategoryTheory.MorphismProperty.hasLeftCalculusOfFractions_invers
     (W.inverseImage P.ι).HasLeftCalculusOfFractions where
   exists_leftFraction X Y φ := by
     obtain ⟨ψ, h⟩ := MorphismProperty.RightFraction.exists_leftFraction (W := W)
-      ⟨φ.s.hom, φ.hs, φ.f.hom⟩
+      ⟨φ.s.hom, by simpa using (W.inverseImage_iff P.ι _).1 φ.hs, φ.f.hom⟩
     obtain ⟨ψ', u, hf, hs⟩ := exists_leftFraction_inverseImage_ι hP ψ
     exact ⟨ψ', P.hom_ext (by simpa [hf, hs] using h =≫ u)⟩
   ext X' X Y f₁ f₂ s hs h := by
-    obtain ⟨Y', t, ht, h'⟩ := MorphismProperty.HasLeftCalculusOfFractions.ext f₁.hom f₂.hom s.hom hs
-      congr($(h).hom)
+    obtain ⟨Y', t, ht, h'⟩ := MorphismProperty.HasLeftCalculusOfFractions.ext f₁.hom f₂.hom s.hom
+      (by simpa using (W.inverseImage_iff P.ι _).1 hs) (by simpa using congr($(h).hom))
     exact exists_postcomp_eq_inverseImage_ι hP ht h'
 
 /-- Let `W` have a left calculus of fractions, and let `P` be a full subcategory such that every

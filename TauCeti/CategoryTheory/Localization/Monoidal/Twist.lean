@@ -160,7 +160,8 @@ private lemma exists_twist_tensorObj (X : C) {U : C} [IsInvertible U] (s : 𝟙_
   have : IsIso (scalarRightHom U (.of (selfBraidingScalar U))).asHom :=
     (isUnit_iff_isIso _).1 (((isUnit_iff_isIso _).2 (isIso_selfBraidingScalar U)).map _)
   refine ⟨asIso (scalarRightHom U (.of (selfBraidingScalar U))).asHom, ?_⟩
-  have h := congr(X ◁ $(rightUnitor_inv_comp_whiskerLeft_eq s) ≫ (α_ _ _ _).inv)
+  have h := congr(X ◁ $(rightUnitor_inv_comp_whiskerLeft_eq_selfBraidingScalar_comp s) ≫
+    (α_ _ _ _).inv)
   simpa using h
 
 /-- The twists have a left calculus of fractions (Dell'Ambrogio–Stevenson 2014, Theorem 2.47). -/
@@ -187,8 +188,7 @@ instance : S.twists.HasRightCalculusOfFractions where
     have := IsTwistMultiplicative.isInvertible s hs
     let i := (tensorRight U).objObjPreimageIso X
     obtain ⟨g, hg⟩ := (tensorRight U).map_surjective (i.hom ≫ f ≫ e.inv)
-    -- `tensorRight U` acts on morphisms by right whiskering.
-    replace hg : g ▷ U = i.hom ≫ f ≫ e.inv := hg
+    simp only [Functor.flip_obj_map, curriedTensor_map_app] at hg
     exact ⟨⟨_, ⟨U, s, i, hs, rfl⟩, g⟩, by
       simp [← h, comp_rightUnitor_inv_comp_whiskerLeft_assoc, hg]⟩
   ext X Y Z f₁ f₂ := by
@@ -202,8 +202,8 @@ instance : S.twists.HasRightCalculusOfFractions where
       simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
       rw [← Category.assoc i.hom, comp_rightUnitor_inv_comp_whiskerLeft, reassoc_of% ha]
       simp
-    rw [← cancel_epi (_ ◁ a.hom)]
-    exact (key f₁).trans ((congr(i.hom ≫ $h ≫ e.inv)).trans (key f₂).symm)
+    simp only [Functor.flip_obj_map, curriedTensor_map_app]
+    rw [← cancel_epi (_ ◁ a.hom), key, key, h]
 
 section Localization
 

@@ -79,7 +79,8 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [∀ Y : C, (tensorRigh
     have hfg : f ▷ U ≫ g ▷ U = 0 := by
       have : f ≫ g = 0 := comp_distTriang_mor_zero₁₂ _ hT
       rw [← comp_whiskerRight, this, zero_whiskerRight_of_preservesZeroMorphisms]
-    rw [← cancel_epi (ρ_ U).inv, reassoc_of% rightUnitor_inv_comp_whiskerLeft_eq f, hfg]
+    rw [← cancel_epi (ρ_ U).inv,
+      reassoc_of% rightUnitor_inv_comp_whiskerLeft_eq_selfBraidingScalar_comp f, hfg]
     simp only [comp_zero]
   -- So the action of `f` on `Z` factors through `h`.
   obtain ⟨k, hk⟩ : ∃ k : (𝟙_ C)⟦(1 : ℤ)⟧ ⟶ Z ⊗ U, (ρ_ Z).inv ≫ Z ◁ f = h ≫ k :=
