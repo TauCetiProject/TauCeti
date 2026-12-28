@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal.Immersion
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -171,21 +172,15 @@ private theorem exists_affine_nhds (h : i' ≫ p = i) (x : X) (U : X.Opens) (hx 
       i ⁻¹ᵁ W ≤ U := by
   have hrange {Z : Scheme.{u}} (j : X ⟶ Z) [IsImmersion j] : j x ∈ j.coborderRange :=
     subset_coborder ⟨x, rfl⟩
-  have hopen {Z : Scheme.{u}} (j : X ⟶ Z) [IsImmersion j] (O : X.Opens) (hO : x ∈ O) :
-      ∃ O' : Z.Opens, j x ∈ O' ∧ j ⁻¹ᵁ O' ≤ O := by
-    obtain ⟨s, hs, hs'⟩ := j.isEmbedding.isInducing.isOpen_iff.mp O.isOpen
-    refine ⟨⟨s, hs⟩, ?_, fun y hy ↦ ?_⟩
-    · rwa [← SetLike.mem_coe, Opens.coe_mk, ← Set.mem_preimage, hs']
-    · rw [Scheme.Hom.mem_preimage, ← SetLike.mem_coe, Opens.coe_mk, ← Set.mem_preimage, hs'] at hy
-      exact hy
-  obtain ⟨O, hxO, hOU⟩ := hopen i U hx
+  have hB := i.isBasis_range_preimage_affineOpens_of_isInducing i.isEmbedding.isInducing
+  obtain ⟨_, ⟨O, rfl⟩, hxO, hOU⟩ := Opens.isBasis_iff_nbhd.mp hB hx
   obtain ⟨W₀, hW₀, hxW₀, hW₀le⟩ := exists_isAffineOpen_mem_and_subset
-    (show i x ∈ O ⊓ i.coborderRange from ⟨hxO, hrange i⟩)
+    (show i x ∈ O.val ⊓ i.coborderRange from ⟨hxO, hrange i⟩)
   have hpx : p (i' x) = i x := by rw [← h, Scheme.Hom.comp_apply]
   obtain ⟨W₁, hW₁, hxW₁, hW₁le⟩ := exists_isAffineOpen_mem_and_subset
     (show i' x ∈ p ⁻¹ᵁ W₀ ⊓ i'.coborderRange from ⟨p.mem_preimage.mpr (hpx.symm ▸ hxW₀), hrange i'⟩)
-  obtain ⟨O₁, hxO₁, hO₁⟩ := hopen i (i' ⁻¹ᵁ W₁) hxW₁
-  obtain ⟨s, hs, hxs⟩ := hW₀.exists_basicOpen_le ⟨i x, hxO₁⟩ hxW₀
+  obtain ⟨_, ⟨O₁, rfl⟩, hxO₁, hO₁⟩ := Opens.isBasis_iff_nbhd.mp hB (U := i' ⁻¹ᵁ W₁) hxW₁
+  obtain ⟨s, hs, hxs⟩ := hW₀.exists_basicOpen_le (V := O₁.val) ⟨i x, hxO₁⟩ hxW₀
   have hle : W₁ ≤ p ⁻¹ᵁ W₀ := fun y hy ↦ (hW₁le hy).1
   have hsW₀ : Y.basicOpen s ≤ W₀ := Y.basicOpen_le s
   have hW' : W₁ ⊓ p ⁻¹ᵁ (Y.basicOpen s) = Y'.basicOpen (p.appLE W₀ W₁ hle s) := by

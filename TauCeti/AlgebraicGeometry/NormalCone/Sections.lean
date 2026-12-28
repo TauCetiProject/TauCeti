@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -336,7 +337,7 @@ theorem conormalMk_eq_zero_of_mem_sq {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W)
       ∃ h : x ∈ RingHom.ker (i.app W).hom, i.conormalMk W V hV ⟨x, h⟩ = 0 := by
     intro x hx
     refine Submodule.smul_induction_on hx (fun a ha b hb ↦ ?_) (fun x y hx hy ↦ ?_)
-    · have h0 : i.appLE W V hV a = 0 := i.appLE_eq_zero_of_mem_ker_app hV ha
+    · have h0 : i.appLE W V hV a = 0 := RingHom.mem_ker.mp (i.ker_app_le_ker_appLE hV ha)
       refine ⟨Ideal.mul_mem_left _ a hb, ?_⟩
       refine (LinearMap.map_smulₛₗ (i.conormalMk W V hV) a ⟨b, hb⟩).trans ?_
       exact (congrArg (· • _) h0).trans (zero_smul _ _)

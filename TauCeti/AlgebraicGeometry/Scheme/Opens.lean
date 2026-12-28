@@ -1259,12 +1259,6 @@ theorem map_mem_ker_app (φ : Y ⟶ Z) {U U' : Z.Opens} (k : U' ⟶ U) {r : Γ(Z
   exact (ConcreteCategory.congr_hom (φ.naturality k.op) r).trans
     ((congrArg (Y.presheaf.map _) hr).trans (map_zero (Y.presheaf.map _).hom))
 
-/-- A function that `φ` pulls back to zero is also pulled back to zero over every smaller open. -/
-theorem appLE_eq_zero_of_mem_ker_app (φ : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens} (e : V ≤ φ ⁻¹ᵁ U)
-    {r : Γ(Z, U)} (hr : r ∈ RingHom.ker (φ.app U).hom) : φ.appLE U V e r = 0 := by
-  rw [appLE, ConcreteCategory.comp_apply]
-  exact (congrArg (Y.presheaf.map _) hr).trans (map_zero (Y.presheaf.map _).hom)
-
 /-- For an open `V` equal to `φ⁻¹ U`, the maps `φ.appLE U V` and `φ.app U` have the same kernel. -/
 theorem ker_appLE_of_eq (φ : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens} (hV : V = φ ⁻¹ᵁ U) :
     RingHom.ker (φ.appLE U V hV.le).hom = RingHom.ker (φ.app U).hom := by
