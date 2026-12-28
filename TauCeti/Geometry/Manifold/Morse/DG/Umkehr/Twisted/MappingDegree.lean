@@ -290,7 +290,8 @@ theorem sum_morseHolonomyCount_mul_augment_mul_augment_chain_eq_degree_mul [Conn
   simp_rw [Finset.sum_mul, mul_assoc]
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum]
-  exact Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun _ ↦ rfl
+  exact Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun _ ↦ by
+    rw [Equiv.symm_apply_apply]
 
 include h h' hT hT' hΓ P Γ hε in
 /-- **The direct map after the Umkehr map of an orientation-true map is homotopic to its degree.**
