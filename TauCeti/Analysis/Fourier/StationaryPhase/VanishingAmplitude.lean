@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.Hadamard.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -273,7 +274,8 @@ private theorem exists_isOpen_ball_forall_isInvertible {M : P × E → E →L[�
     ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage hM
   have hTU : T ×ˢ {x₀} ⊆ {q | (M q).IsInvertible} := by
     rintro ⟨p, x⟩ ⟨hp, hx⟩
-    rw [mem_setOf_eq, mem_singleton_iff.1 hx]
+    have hx' : x = x₀ := hx
+    rw [mem_ofPred_eq, hx']
     exact hinv p hp
   obtain ⟨u, V, hu, hV, hTu, hxV, huV⟩ := generalized_tube_lemma hT isCompact_singleton hU hTU
   obtain ⟨ρ, hρ, hρV⟩ := Metric.isOpen_iff.1 hV x₀ (hxV rfl)
