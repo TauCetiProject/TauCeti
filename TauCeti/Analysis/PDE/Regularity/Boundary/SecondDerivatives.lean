@@ -221,7 +221,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_extendRestric
         fun x hx => hMf x (ball_subset_closedBall (hth hx.1)) hx.2)
   obtain ⟨C, -, h⟩ :=
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp
-      (n := n) hα hα1 le_rfl le_top (by simpa using hα1.le) (lam := lam) (Lam := Lam)
+      (n := n) hα hα1 le_rfl ENNReal.top_ne_zero (by simpa using hα1.le) (lam := lam) (Lam := Lam)
       (M := Ka * (r / 4) ^ (α : ℝ))
   -- Extended by zero, `u` solves the equation on `B ∩ H` with datum `f` and no divergence part.
   exact ⟨_, h (U := B) (G := 0) (KG := 0) (S := S) (R := r / 4) hν hH (fun x hx => hx.2)
