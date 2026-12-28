@@ -73,20 +73,23 @@ theorem monomialToIwahoriWeyl_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
 theorem monomialToIwahoriWeyl_diagGL (d : Fin n → Kˣ) :
     monomialToIwahoriWeyl v ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ =
       SemidirectProduct.inl (fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K))) := by
-  rw [← wreathProductMulEquivMonomialGL_inl, monomialToIwahoriWeyl, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
-  simp only [SemidirectProduct.ext_iff, funext_iff, WreathProduct.map_left, WreathProduct.map_right,
-    SemidirectProduct.left_inl, SemidirectProduct.right_inl, and_true]
-  intro i
-  apply Multiplicative.toAdd.injective
-  simp [v.ord_def]
+  have h : (⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ : monomialGL K n) =
+      ⟨GeneralLinearGroup.diagonal d * permutationGL 1,
+        diagGL_mul_permutationGL_mem_monomialGL d 1⟩ :=
+    Subtype.ext (by simp)
+  rw [h, monomialToIwahoriWeyl_apply]
+  exact SemidirectProduct.ext (SemidirectProduct.left_inl _).symm
+    (SemidirectProduct.right_inl _).symm
 
 /-- The Iwahori–Weyl coordinates of a permutation matrix are a pure permutation. -/
 @[simp]
 theorem monomialToIwahoriWeyl_permutationMonomialGL (σ : Perm (Fin n)) :
     monomialToIwahoriWeyl v (permutationMonomialGL K n σ) = SemidirectProduct.inr σ := by
-  rw [← wreathProductMulEquivMonomialGL_inr, monomialToIwahoriWeyl, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
+  have h : permutationMonomialGL K n σ =
+      ⟨GeneralLinearGroup.diagonal 1 * permutationGL σ,
+        diagGL_mul_permutationGL_mem_monomialGL 1 σ⟩ :=
+    Subtype.ext (by simp)
+  rw [h, monomialToIwahoriWeyl_apply]
   simp [SemidirectProduct.ext_iff, funext_iff]
 
 private theorem monomialToIwahoriWeyl_diag_zpow_mul_permutationGL (u : Kˣ)
@@ -98,8 +101,7 @@ private theorem monomialToIwahoriWeyl_diag_zpow_mul_permutationGL (u : Kˣ)
   have hchar : v.powChar (Multiplicative.ofAdd 1) u = Multiplicative.ofAdd (-1) := by
     have hlog : WithZero.log (v (u : K)) = -1 := by
       simpa only [Valuation.ord_def, neg_eq_iff_eq_neg] using hu
-    rw [v.powChar_apply, hlog]
-    rfl
+    rw [v.powChar_apply, hlog, _root_.zpow_neg_one, ofAdd_neg]
   simp only [monomialToIwahoriWeyl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     wreathProductMulEquivMonomialGL_symm_apply, SemidirectProduct.ext_iff, funext_iff,
     WreathProduct.map_left, WreathProduct.map_right, map_zpow, hchar]
@@ -164,26 +166,6 @@ section Field
 
 variable [Field K] (v : Valuation K ℤᵐ⁰)
 
-/-- A monomial matrix lies in the kernel exactly when it is diagonal and all its diagonal
-entries lie in the units of the valuation ring. -/
-theorem mem_ker_monomialToIwahoriWeyl_iff (g : monomialGL K n) :
-    g ∈ (monomialToIwahoriWeyl v).ker ↔
-      ∃ d : Fin n → Kˣ, (∀ i, d i ∈ v.valuationSubring.unitGroup) ∧
-        (g : GL (Fin n) K) = GeneralLinearGroup.diagonal d := by
-  obtain ⟨g, hg⟩ := g
-  obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hg
-  simp only [MonoidHom.mem_ker, monomialToIwahoriWeyl_apply,
-    SemidirectProduct.ext_iff, SemidirectProduct.one_left, SemidirectProduct.one_right]
-  constructor
-  · rintro ⟨hd, rfl⟩
-    refine ⟨d, fun i ↦ (v.mem_unitGroup_iff_ord_eq_zero (d i)).mpr ?_, by simp⟩
-    simpa using congrArg (fun a : Fin n → Multiplicative ℤ ↦ (a i).toAdd) hd
-  · rintro ⟨e, he, h⟩
-    have h' : GeneralLinearGroup.diagonal d * permutationGL σ =
-        GeneralLinearGroup.diagonal e * permutationGL 1 := by simpa using h
-    obtain ⟨rfl, rfl⟩ := diagGL_mul_permutationGL_inj.mp h'
-    exact ⟨funext fun i ↦ by simp [(v.mem_unitGroup_iff_ord_eq_zero (d i)).mp (he i)], rfl⟩
-
 /-- The kernel of the coordinate map is the intersection of the monomial normalizer with
 the Iwahori subgroup. -/
 theorem ker_monomialToIwahoriWeyl (n : ℕ) :
@@ -197,6 +179,24 @@ theorem ker_monomialToIwahoriWeyl (n : ℕ) :
   rw [Subgroup.mem_subgroupOf, diagGL_mul_permutationGL_mem_map_iwahori_iff,
     MonoidHom.mem_ker, monomialToIwahoriWeyl_apply, SemidirectProduct.ext_iff]
   simp [funext_iff, v.mem_unitGroup_iff_ord_eq_zero, and_comm]
+
+/-- A monomial matrix lies in the kernel exactly when it is diagonal and all its diagonal
+entries lie in the units of the valuation ring. -/
+theorem mem_ker_monomialToIwahoriWeyl_iff (g : monomialGL K n) :
+    g ∈ (monomialToIwahoriWeyl v).ker ↔
+      ∃ d : Fin n → Kˣ, (∀ i, d i ∈ v.valuationSubring.unitGroup) ∧
+        (g : GL (Fin n) K) = GeneralLinearGroup.diagonal d := by
+  rw [ker_monomialToIwahoriWeyl, Subgroup.mem_subgroupOf]
+  constructor
+  · intro hg
+    obtain ⟨d, σ, h⟩ := mem_monomialGL_iff.mp g.property
+    rw [h, diagGL_mul_permutationGL_mem_map_iwahori_iff] at hg
+    obtain ⟨rfl, hd⟩ := hg
+    exact ⟨d, hd, by simpa using h⟩
+  · rintro ⟨d, hd, h⟩
+    rw [h]
+    simpa using
+      (diagGL_mul_permutationGL_mem_map_iwahori_iff (σ := 1)).mpr ⟨rfl, hd⟩
 
 /-- Monomial representatives of the same Iwahori–Weyl element define the same Iwahori
 double coset. -/

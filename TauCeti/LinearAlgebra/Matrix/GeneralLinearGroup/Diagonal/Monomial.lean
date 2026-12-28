@@ -229,8 +229,9 @@ theorem wreathProductMulEquivMonomialGL_apply [Nontrivial k]
 theorem wreathProductMulEquivMonomialGL_inl [Nontrivial k] (d : Fin n → kˣ) :
     wreathProductMulEquivMonomialGL (SemidirectProduct.inl d) =
       ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ := by
-  rw [show SemidirectProduct.inl d = (⟨d, 1⟩ : WreathProduct kˣ (Fin n)) from rfl,
-    wreathProductMulEquivMonomialGL_apply]
+  have h : SemidirectProduct.inl d = (⟨d, 1⟩ : WreathProduct kˣ (Fin n)) :=
+    SemidirectProduct.ext (SemidirectProduct.left_inl _) (SemidirectProduct.right_inl _)
+  rw [h, wreathProductMulEquivMonomialGL_apply]
   apply Subtype.ext
   simp
 
@@ -265,8 +266,9 @@ theorem coe_permutationMonomialGL (σ : Equiv.Perm (Fin n)) :
 theorem wreathProductMulEquivMonomialGL_inr [Nontrivial k] (σ : Equiv.Perm (Fin n)) :
     wreathProductMulEquivMonomialGL (SemidirectProduct.inr σ) =
       permutationMonomialGL k n σ := by
-  rw [show SemidirectProduct.inr σ = (⟨1, σ⟩ : WreathProduct kˣ (Fin n)) from rfl,
-    wreathProductMulEquivMonomialGL_apply]
+  have h : SemidirectProduct.inr σ = (⟨1, σ⟩ : WreathProduct kˣ (Fin n)) :=
+    SemidirectProduct.ext (SemidirectProduct.left_inr _) (SemidirectProduct.right_inr _)
+  rw [h, wreathProductMulEquivMonomialGL_apply]
   apply Subtype.ext
   simp
 
