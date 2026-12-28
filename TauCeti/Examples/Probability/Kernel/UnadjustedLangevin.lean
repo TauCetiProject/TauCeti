@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.UnadjustedLangevin.Invariant
+import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Probability.Kernel.Invariance
 
@@ -47,21 +49,14 @@ theorem invariant_gaussianReal : (ulaKernel (fun x : ℝ ↦ x) (1 / 2)).Invaria
     push_cast
     norm_num
 
-/-- The potential `x ^ 2 / 2` is `1`-strongly convex. -/
-theorem strongConvexOn_sq_div_two : StrongConvexOn univ 1 fun x : ℝ ↦ x ^ 2 / 2 := by
-  rw [strongConvexOn_iff_convex]
-  simpa [div_eq_inv_mul] using convexOn_const (0 : ℝ) (convex_univ (𝕜 := ℝ) (E := ℝ))
-
 /-- Every invariant probability measure is the centred Gaussian law of variance `4 / 3`. -/
 theorem eq_gaussianReal_of_invariant {π : Measure ℝ} [IsProbabilityMeasure π]
     (hπ : (ulaKernel (fun x : ℝ ↦ x) (1 / 2)).Invariant π) : π = gaussianReal 0 (4 / 3) := by
-  refine (existsUnique_invariant_ulaKernel (L := 1) strongConvexOn_sq_div_two (fun x ↦ ?_)
+  exact (existsUnique_invariant_ulaKernel (L := 1)
+    (convex_univ.strongConvexOn_div_two_mul_norm_sq 1) (fun x ↦ by
+      simpa only [one_smul, id] using TauCeti.hasFDerivAt_div_two_mul_norm_sq 1 x)
     LipschitzWith.id one_pos one_half_pos (by norm_num)).unique ⟨inferInstance, hπ⟩
     ⟨inferInstance, invariant_gaussianReal⟩
-  have h := ((hasDerivAt_pow 2 x).div_const 2).hasFDerivAt
-  convert h using 1
-  ext
-  simp
 
 example : ¬(ulaKernel (fun x : ℝ ↦ x) (1 / 2)).Invariant (gaussianReal 0 1) := fun h ↦ by
   have hv := congrArg (fun μ : Measure ℝ ↦ Var[id; μ]) (eq_gaussianReal_of_invariant h)
