@@ -27,6 +27,38 @@ open Real TauCeti.Probability
 
 namespace TauCeti.Examples.SteinSparseIsolatedCount
 
+section Factors
+
+/-! The factors `k`, `v` and `e` of `isolatedCountNormalBound_eq_div`, with separate variables for
+the places where the factor increases in `p` and `a` (`p` and `a`) and for those where it decreases
+(`p'` and `a'`). The factors themselves are the values at `p' = p` and `a' = a`, and enclosures of
+`p` and `a` give enclosures of the factors by exchanging the endpoints in the primed variables. -/
+
+/-- The factor `k` of `isolatedCountNormalBound_eq_div`, which decreases in `p'` and `a'`. -/
+private noncomputable def kFactor (n p' a a' : ℝ) : ℝ :=
+  (1 - a') / (n * p') + a
+
+/-- The factor `v` of `isolatedCountNormalBound_eq_div`, which decreases in `p'` and `a'`. -/
+private noncomputable def vFactor (n p p' a a' : ℝ) : ℝ :=
+  a * (1 - 1 / n) * (1 - n * p' * a' * (1 - 1 / n)) +
+    (1 - 1 / n) * a ^ 2 / (1 - p) * (1 + 2 * p - 2 * (n * p') + (n * p - p') ^ 2)
+
+/-- The factor `e` of `isolatedCountNormalBound_eq_div`, which decreases in `p'` and `a'`. -/
+private noncomputable def eFactor (n p p' a a' : ℝ) : ℝ :=
+  3 * a * (1 - 1 / n) + n * p * (1 - 1 / n) * (1 - 2 / n) * a ^ 2 / (1 - p) +
+    (1 - a') / (n * p') + a / n
+
+/-- `isolatedCountNormalBound_eq_div` in terms of `kFactor`, `vFactor` and `eFactor`. -/
+private theorem isolatedCountNormalBound_eq_factors {n : ℕ} {p a : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p)
+    (hp₁ : p < 1) (ha : (1 - p) ^ (n - 2) = a) :
+    isolatedCountNormalBound n p =
+      (√(2 / π) * √(2 * (vFactor n p p a a + (1 - p) * a * kFactor n p a a)) / kFactor n p a a +
+        eFactor n p p a a / (kFactor n p a a * √((1 - p) * a * kFactor n p a a))) / (n * √p) := by
+  subst ha
+  exact isolatedCountNormalBound_eq_div hn hp₀ hp₁
+
+end Factors
+
 section Enclosure
 
 variable {n p p₀ p₁ a a₀ a₁ : ℝ}
@@ -34,27 +66,21 @@ variable {n p p₀ p₁ a a₀ a₁ : ℝ}
 /-- An enclosure of the factor `k` of `isolatedCountNormalBound_eq_div`. -/
 private theorem k_mem_Icc (hn : 0 < n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p₀ p₁)
     (ha : a ∈ Set.Icc a₀ a₁) (ha₁ : a₁ ≤ 1) :
-    (1 - a) / (n * p) + a ∈
-      Set.Icc ((1 - a₁) / (n * p₁) + a₀) ((1 - a₀) / (n * p₀) + a₁) := by
+    kFactor n p a a ∈ Set.Icc (kFactor n p₁ a₀ a₁) (kFactor n p₀ a₁ a₀) := by
   obtain ⟨hp, hp'⟩ := hp
   obtain ⟨ha, ha'⟩ := ha
   have : 0 < p := hp₀.trans_le hp
   have : 0 ≤ 1 - a₁ := sub_nonneg.2 ha₁
   have : 0 ≤ 1 - a := by linarith
   have : 0 ≤ 1 - a₀ := by linarith
+  unfold kFactor
   constructor <;> gcongr
 
 /-- An enclosure of the factor `v` of `isolatedCountNormalBound_eq_div`. -/
 private theorem v_mem_Icc (hn : 1 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p₀ p₁)
     (ha : a ∈ Set.Icc a₀ a₁) (ha₀ : 0 < a₀) (ha₁ : a₁ ≤ 1) (hd : n * p₁ ≤ 1 / 2)
     (hd₀ : p₁ ≤ n * p₀) :
-    a * (1 - 1 / n) * (1 - n * p * a * (1 - 1 / n)) +
-        (1 - 1 / n) * a ^ 2 / (1 - p) * (1 + 2 * p - 2 * (n * p) + (n * p - p) ^ 2) ∈
-      Set.Icc
-        (a₀ * (1 - 1 / n) * (1 - n * p₁ * a₁ * (1 - 1 / n)) +
-          (1 - 1 / n) * a₀ ^ 2 / (1 - p₀) * (1 + 2 * p₀ - 2 * (n * p₁) + (n * p₀ - p₁) ^ 2))
-        (a₁ * (1 - 1 / n) * (1 - n * p₀ * a₀ * (1 - 1 / n)) +
-          (1 - 1 / n) * a₁ ^ 2 / (1 - p₁) * (1 + 2 * p₁ - 2 * (n * p₀) + (n * p₁ - p₀) ^ 2)) := by
+    vFactor n p p a a ∈ Set.Icc (vFactor n p₀ p₁ a₀ a₁) (vFactor n p₁ p₀ a₁ a₀) := by
   obtain ⟨hp, hp'⟩ := hp
   obtain ⟨ha, ha'⟩ := ha
   have hp_pos : 0 < p := hp₀.trans_le hp
@@ -81,18 +107,13 @@ private theorem v_mem_Icc (hn : 1 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc 
     nlinarith [sq_nonneg (n * p - p)]
   have : 0 ≤ n * p₀ - p₁ := sub_nonneg.2 hd₀
   have h₆ : 0 ≤ n * p - p := by linarith
+  unfold vFactor
   constructor <;> gcongr
 
 /-- An enclosure of the factor `e` of `isolatedCountNormalBound_eq_div`. -/
 private theorem e_mem_Icc (hn : 2 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p₀ p₁) (hp₁ : p₁ < 1)
     (ha : a ∈ Set.Icc a₀ a₁) (ha₀ : 0 < a₀) (ha₁ : a₁ ≤ 1) :
-    3 * a * (1 - 1 / n) + n * p * (1 - 1 / n) * (1 - 2 / n) * a ^ 2 / (1 - p) +
-        (1 - a) / (n * p) + a / n ∈
-      Set.Icc
-        (3 * a₀ * (1 - 1 / n) + n * p₀ * (1 - 1 / n) * (1 - 2 / n) * a₀ ^ 2 / (1 - p₀) +
-          (1 - a₁) / (n * p₁) + a₀ / n)
-        (3 * a₁ * (1 - 1 / n) + n * p₁ * (1 - 1 / n) * (1 - 2 / n) * a₁ ^ 2 / (1 - p₁) +
-          (1 - a₀) / (n * p₀) + a₁ / n) := by
+    eFactor n p p a a ∈ Set.Icc (eFactor n p₀ p₁ a₀ a₁) (eFactor n p₁ p₀ a₁ a₀) := by
   obtain ⟨hp, hp'⟩ := hp
   obtain ⟨ha, ha'⟩ := ha
   have hn₀ : 0 < n := by linarith
@@ -107,6 +128,7 @@ private theorem e_mem_Icc (hn : 2 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc 
   have : 0 ≤ 1 - a₁ := sub_nonneg.2 ha₁
   have : 0 ≤ 1 - a := by linarith
   have : 0 ≤ 1 - a₀ := by linarith
+  unfold eFactor
   constructor <;> gcongr
 
 /-- An enclosure of the factored form of `isolatedCountNormalBound_eq_div` from enclosures of its
@@ -149,15 +171,9 @@ private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
     {p c ε p₀ p₁ a₀ a₁ k₀ k₁ v₀ v₁ e₀ e₁ z₀ z₁ q₀ q₁ w₀ w₁ : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p₀)
     (hp : p ∈ Set.Icc p₀ p₁) (hd : n * p₁ ≤ 1 / 2) (hd₀ : p₁ ≤ n * p₀)
     (ha₀ : 0 < a₀) (ha : (1 - p) ^ (n - 2) ∈ Set.Icc a₀ a₁) (ha₁ : a₁ ≤ 1)
-    (hk₀ : 0 < k₀) (hk : k₀ ≤ (1 - a₁) / (n * p₁) + a₀) (hk' : (1 - a₀) / (n * p₀) + a₁ ≤ k₁)
-    (hv : v₀ ≤ a₀ * (1 - 1 / n) * (1 - n * p₁ * a₁ * (1 - 1 / n)) +
-      (1 - 1 / n) * a₀ ^ 2 / (1 - p₀) * (1 + 2 * p₀ - 2 * (n * p₁) + (n * p₀ - p₁) ^ 2))
-    (hv' : a₁ * (1 - 1 / n) * (1 - n * p₀ * a₀ * (1 - 1 / n)) +
-      (1 - 1 / n) * a₁ ^ 2 / (1 - p₁) * (1 + 2 * p₁ - 2 * (n * p₀) + (n * p₁ - p₀) ^ 2) ≤ v₁)
-    (he₀ : 0 ≤ e₀) (he : e₀ ≤ 3 * a₀ * (1 - 1 / n) + n * p₀ * (1 - 1 / n) * (1 - 2 / n) *
-      a₀ ^ 2 / (1 - p₀) + (1 - a₁) / (n * p₁) + a₀ / n)
-    (he' : 3 * a₁ * (1 - 1 / n) + n * p₁ * (1 - 1 / n) * (1 - 2 / n) * a₁ ^ 2 / (1 - p₁) +
-      (1 - a₀) / (n * p₀) + a₁ / n ≤ e₁)
+    (hk₀ : 0 < k₀) (hk : k₀ ≤ kFactor n p₁ a₀ a₁) (hk' : kFactor n p₀ a₁ a₀ ≤ k₁)
+    (hv : v₀ ≤ vFactor n p₀ p₁ a₀ a₁) (hv' : vFactor n p₁ p₀ a₁ a₀ ≤ v₁)
+    (he₀ : 0 ≤ e₀) (he : e₀ ≤ eFactor n p₀ p₁ a₀ a₁) (he' : eFactor n p₁ p₀ a₁ a₀ ≤ e₁)
     (hz₀ : 0 ≤ z₀) (hz : z₀ ^ 2 ≤ 2 * (v₀ + (1 - p₁) * a₀ * k₀))
     (hz₁ : 0 ≤ z₁) (hz' : 2 * (v₁ + a₁ * k₁) ≤ z₁ ^ 2)
     (hq₀ : 0 < q₀) (hq : q₀ ^ 2 ≤ (1 - p₁) * a₀ * k₀) (hq₁ : 0 ≤ q₁) (hq' : a₁ * k₁ ≤ q₁ ^ 2)
@@ -172,13 +188,10 @@ private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
   have hkm := k_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₁
   have hvm := v_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₀ ha₁ hd hd₀
   have hem := e_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp hp₁ ha ha₀ ha₁
-  rw [isolatedCountNormalBound_eq_div hn hp_pos (hp.2.trans_lt hp₁)]
-  generalize (1 - p) ^ (n - 2) = a at *
-  generalize (1 - a) / (n * p) + a = k at *
-  generalize a * (1 - 1 / (n : ℝ)) * (1 - n * p * a * (1 - 1 / n)) +
-    (1 - 1 / n) * a ^ 2 / (1 - p) * (1 + 2 * p - 2 * (n * p) + (n * p - p) ^ 2) = v at *
-  generalize 3 * a * (1 - 1 / (n : ℝ)) + n * p * (1 - 1 / n) * (1 - 2 / n) * a ^ 2 / (1 - p) +
-    (1 - a) / (n * p) + a / n = e at *
+  rw [isolatedCountNormalBound_eq_factors hn hp_pos (hp.2.trans_lt hp₁) rfl]
+  set a := (1 - p) ^ (n - 2)
+  set k := kFactor n p a a
+  set v := vFactor n p p a a
   have hk₀' : k₀ ≤ k := hk.trans hkm.1
   have hk₁' : k ≤ k₁ := hkm.2.trans hk'
   have hr : 0 < 1 - p₁ := sub_pos.2 hp₁
@@ -229,15 +242,9 @@ private theorem abs_isolatedCountNormalBound_rpow_sub_lt {n : ℕ}
     (hy₁ : y₁ ≤ 1) (ha₀ : 0 < a₀)
     (ha : a₀ ≤ 1 - y₁ + y₁ ^ 2 / 2 - y₁ ^ 3 / 6 - y₁ ^ 4 * (5 / 96))
     (ha' : 1 - y₀ + y₀ ^ 2 / 2 - y₀ ^ 3 / 6 + y₀ ^ 4 * (5 / 96) ≤ a₁) (ha₁ : a₁ ≤ 1)
-    (hk₀ : 0 < k₀) (hk : k₀ ≤ (1 - a₁) / (n * p₁) + a₀) (hk' : (1 - a₀) / (n * p₀) + a₁ ≤ k₁)
-    (hv : v₀ ≤ a₀ * (1 - 1 / n) * (1 - n * p₁ * a₁ * (1 - 1 / n)) +
-      (1 - 1 / n) * a₀ ^ 2 / (1 - p₀) * (1 + 2 * p₀ - 2 * (n * p₁) + (n * p₀ - p₁) ^ 2))
-    (hv' : a₁ * (1 - 1 / n) * (1 - n * p₀ * a₀ * (1 - 1 / n)) +
-      (1 - 1 / n) * a₁ ^ 2 / (1 - p₁) * (1 + 2 * p₁ - 2 * (n * p₀) + (n * p₁ - p₀) ^ 2) ≤ v₁)
-    (he₀ : 0 ≤ e₀) (he : e₀ ≤ 3 * a₀ * (1 - 1 / n) + n * p₀ * (1 - 1 / n) * (1 - 2 / n) *
-      a₀ ^ 2 / (1 - p₀) + (1 - a₁) / (n * p₁) + a₀ / n)
-    (he' : 3 * a₁ * (1 - 1 / n) + n * p₁ * (1 - 1 / n) * (1 - 2 / n) * a₁ ^ 2 / (1 - p₁) +
-      (1 - a₀) / (n * p₀) + a₁ / n ≤ e₁)
+    (hk₀ : 0 < k₀) (hk : k₀ ≤ kFactor n p₁ a₀ a₁) (hk' : kFactor n p₀ a₁ a₀ ≤ k₁)
+    (hv : v₀ ≤ vFactor n p₀ p₁ a₀ a₁) (hv' : vFactor n p₁ p₀ a₁ a₀ ≤ v₁)
+    (he₀ : 0 ≤ e₀) (he : e₀ ≤ eFactor n p₀ p₁ a₀ a₁) (he' : eFactor n p₁ p₀ a₁ a₀ ≤ e₁)
     (hz₀ : 0 ≤ z₀) (hz : z₀ ^ 2 ≤ 2 * (v₀ + (1 - p₁) * a₀ * k₀))
     (hz₁ : 0 ≤ z₁) (hz' : 2 * (v₁ + a₁ * k₁) ≤ z₁ ^ 2)
     (hq₀ : 0 < q₀) (hq : q₀ ^ 2 ≤ (1 - p₁) * a₀ * k₀) (hq₁ : 0 ≤ q₁) (hq' : a₁ * k₁ ≤ q₁ ^ 2)
@@ -246,7 +253,7 @@ private theorem abs_isolatedCountNormalBound_rpow_sub_lt {n : ℕ}
     (hup : (0.797885 * z₁ / k₀ + e₁ / (k₀ * q₀)) / w₀ < c + ε) :
     |isolatedCountNormalBound n ((n : ℝ) ^ (-(3 / 2) : ℝ)) - c| < ε := by
   obtain ⟨hpm, hwm⟩ := rpow_mem_Icc (by positivity) hp₁ hw₁ hp hp' hw hw'
-  generalize (n : ℝ) ^ (-(3 / 2) : ℝ) = p at *
+  set p := (n : ℝ) ^ (-(3 / 2) : ℝ)
   have hr : 0 < 1 - p₁ := by
     linarith [le_mul_of_one_le_left hp₁ (by exact_mod_cast one_le_two.trans hn : (1 : ℝ) ≤ n)]
   have ham := one_sub_pow_mem_Icc (m := n - 2) (u := p) (by linarith [hpm.2]) hy₀
@@ -263,7 +270,7 @@ theorem abs_isolatedCountNormalBound_ten_pow_three_sub_lt :
     (y₀ := 0.03155953) (y₁ := 0.03156053) (a₀ := 0.9689322) (a₁ := 0.9689333) (k₀ := 1.951347)
     (k₁ := 1.951384) (v₀ := 1.81793) (v₁ := 1.817934) (e₀ := 3.916874) (e₁ := 3.916913)
     (z₀ := 2.723451) (z₁ := 2.723489) (q₀ := 1.375013) (q₁ := 1.37505) (w₀ := 5.623413)
-    (w₁ := 5.623414) <;> norm_num
+    (w₁ := 5.623414) <;> norm_num [kFactor, vFactor, eFactor]
 
 /-- At `n = 10⁵` and `p = n ^ (-3/2)` the bound is `0.143`, to three significant digits. -/
 theorem abs_isolatedCountNormalBound_ten_pow_five_sub_lt :
@@ -273,7 +280,7 @@ theorem abs_isolatedCountNormalBound_ten_pow_five_sub_lt :
     (y₀ := 0.00316221435) (y₁ := 0.00316221456) (a₀ := 0.996842779) (a₁ := 0.996842781)
     (k₀ := 1.995243) (k₁ := 1.995244) (v₀ := 1.981101) (v₁ := 1.981102) (e₀ := 3.99205)
     (e₁ := 3.992052) (z₀ := 2.817816) (z₁ := 2.817818) (q₀ := 1.410299) (q₁ := 1.4103)
-    (w₀ := 17.782794) (w₁ := 17.782795) <;> norm_num
+    (w₀ := 17.782794) (w₁ := 17.782795) <;> norm_num [kFactor, vFactor, eFactor]
 
 /-- At `n = 10⁷` and `p = n ^ (-3/2)` the bound is `0.0452`, to three significant digits. -/
 theorem abs_isolatedCountNormalBound_ten_pow_seven_sub_lt :
@@ -283,6 +290,6 @@ theorem abs_isolatedCountNormalBound_ten_pow_seven_sub_lt :
     (p₁ := 0.000000000031622777) (y₀ := 0.000316227696) (y₁ := 0.000316227707) (a₀ := 0.9996838222)
     (a₁ := 0.9996838223) (k₀ := 1.999525) (k₁ := 1.999526) (v₀ := 1.998103) (v₁ := 1.998104)
     (e₀ := 3.999208) (e₁ := 3.99921) (z₀ := 2.827364) (z₁ := 2.827366) (q₀ := 1.413822)
-    (q₁ := 1.413823) (w₀ := 56.234132) (w₁ := 56.234133) <;> norm_num
+    (q₁ := 1.413823) (w₀ := 56.234132) (w₁ := 56.234133) <;> norm_num [kFactor, vFactor, eFactor]
 
 end TauCeti.Examples.SteinSparseIsolatedCount

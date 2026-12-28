@@ -56,39 +56,31 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-section Factors
-
-variable {n p a : ℝ}
-
-/-- The variance of the number of vertices of degree one, with the factor `n² p` taken out. Here
-`a` stands for `(1 - p) ^ (n - 2)`. -/
-private theorem variance_leafCount_eq_mul (hn : n ≠ 0) (hp : 1 - p ≠ 0) :
-    n * ((n - 1) * p * a) * (1 - (n - 1) * p * a) + n * (n - 1) *
-        (p * a ^ 2 + (n - 2) ^ 2 * p ^ 2 * (a ^ 2 / (1 - p)) - ((n - 1) * p * a) ^ 2) =
-      n ^ 2 * p * (a * (1 - 1 / n) * (1 - n * p * a * (1 - 1 / n)) +
-        (1 - 1 / n) * a ^ 2 / (1 - p) * (1 + 2 * p - 2 * (n * p) + (n * p - p) ^ 2)) := by
-  field_simp
-  ring
-
-/-- The second moment of the increment of the size-bias coupling, with the factor `n p` taken out.
-Here `a` stands for `(1 - p) ^ (n - 2)`. -/
-private theorem secondMoment_increment_eq_mul (hn : n ≠ 0) (hp₀ : p ≠ 0) (hp : 1 - p ≠ 0) :
-    (n - 1) * p * a + (n - 1) * (n - 2) * p ^ 2 * (a ^ 2 / (1 - p)) +
-        2 * ((n - 1) * p * a) + 1 - (1 - p) * a =
-      n * p * (3 * a * (1 - 1 / n) + n * p * (1 - 1 / n) * (1 - 2 / n) * a ^ 2 / (1 - p) +
-        (1 - a) / (n * p) + a / n) := by
-  field_simp
-  ring
-
 /-- The power `(1 - p) ^ (2 n - 5)` in terms of `(1 - p) ^ (n - 2)`, in the presence of the factor
 `n - 2`. For `n = 2` the exponent `2 n - 5` is truncated, but the factor is `0`. -/
-private theorem natCast_sub_two_mul_one_sub_pow_eq {n : ℕ} (hn : 2 ≤ n) (hp : 1 - p ≠ 0) :
+private theorem natCast_sub_two_mul_one_sub_pow_eq {n : ℕ} {p : ℝ} (hn : 2 ≤ n) (hp : 1 - p ≠ 0) :
     ((n : ℝ) - 2) * (1 - p) ^ (2 * n - 5) = (n - 2) * (((1 - p) ^ (n - 2)) ^ 2 / (1 - p)) := by
   rcases hn.eq_or_lt with rfl | hn
   · norm_num
   rw [← pow_mul, show (n - 2) * 2 = 2 * n - 5 + 1 by omega, pow_succ, mul_div_cancel_right₀ _ hp]
 
-end Factors
+/-- The last step of `isolatedCountNormalBound_eq_div`: the factor `1 / (n √p)` is taken out of both
+terms of the bound, when the variance is `(n √p √(b k)) ^ 2`. Here `c` stands for `√(2/π)` and `z`
+for `√(v + b k)`. -/
+private theorem add_eq_div_mul_sqrt {n p b k e c z : ℝ} (hn : 0 < n) (hp : 0 < p) (hb : 0 < b)
+    (hk : 0 < k) :
+    n * b / (n * √p * √(b * k)) ^ 2 * c * (√2 / n) * (n * √p * z) +
+        n * b / (n * √p * √(b * k)) ^ 3 * (n * p * e) =
+      (c * (√2 * z) / k + e / (k * √(b * k))) / (n * √p) := by
+  have hw₂ : (n * √p) ^ 2 = n ^ 2 * p := by rw [mul_pow, Real.sq_sqrt hp.le]
+  have hμ : n * b / (n * √p * √(b * k)) ^ 2 = n / ((n * √p) ^ 2 * k) := by
+    rw [mul_pow _ (√(b * k)), Real.sq_sqrt (mul_pos hb hk).le]
+    field_simp
+  have hμ' : n * b / (n * √p * √(b * k)) ^ 3 * (n * p * e) = e / (k * √(b * k)) / (n * √p) := by
+    rw [pow_succ, ← div_div, hμ, hw₂]
+    field_simp
+  rw [hμ, hμ', add_div]
+  field_simp
 
 /-- **The factored form of the bound for isolated vertices.** Let `n ≥ 2` and `0 < p < 1`, and write
 `a = (1 - p) ^ (n - 2)`, `b = (1 - p) a`, `t = 1 - 1 / n` and `k = (1 - a) / (n p) + a`. Then the
@@ -142,24 +134,24 @@ theorem isolatedCountNormalBound_eq_div {n : ℕ} {p : ℝ} (hn : 2 ≤ n) (hp�
   have hV : n * ((n - 1) * p * a) * (1 - (n - 1) * p * a) + n * (n - 1) *
       (p * a ^ 2 + (n - 2) ^ 2 * p ^ 2 * (a ^ 2 / (1 - p)) - ((n - 1) * p * a) ^ 2) +
         (n * √p * √(b * k)) ^ 2 = (n * √p) ^ 2 * (v + b * k) := by
-    rw [mul_pow _ (√(b * k)), hq₂, hw₂, variance_leafCount_eq_mul hn₀.ne' hr.ne', ← mul_add]
-  have hE := secondMoment_increment_eq_mul (a := a) hn₀.ne' hp₀.ne' hr.ne'
+    rw [mul_pow _ (√(b * k)), hq₂, hw₂]
+    simp only [v, t]
+    field_simp
+    ring
+  have hE : (n - 1) * p * a + (n - 1) * (n - 2) * p ^ 2 * (a ^ 2 / (1 - p)) +
+      2 * ((n - 1) * p * a) + 1 - (1 - p) * a = n * p * e := by
+    simp only [e, t]
+    field_simp
+    ring
   simp only [isolatedCountNormalBound_def, h₁, h₄, h₅₁, h₅₂]
   rw [hs, hV, hE, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hw.le, Real.sqrt_mul zero_le_two]
-  have hμ : n * b / (n * √p * √(b * k)) ^ 2 = n / ((n * √p) ^ 2 * k) := by
-    rw [mul_pow _ (√(b * k)), hq₂]
-    field_simp
-  have hμ' : n * b / (n * √p * √(b * k)) ^ 3 * (n * p * e) = e / (k * √(b * k)) / (n * √p) := by
-    rw [pow_succ, ← div_div, hμ, hw₂]
-    field_simp
-  rw [hμ, hμ', add_div]
-  field_simp
+  exact add_eq_div_mul_sqrt hn₀ hp₀ hb hk
 
 /-- The value of the numerator in `isolatedCountNormalBound_eq_div` at `b = 1`, `k = v = 2` and
 `e = 4`. -/
 private theorem sqrt_two_div_pi_mul_sqrt_add_eq :
-    √(2 / π) * √(2 * (2 + 1 * 2)) / 2 + 4 / (2 * √2) = √2 + 2 / √π := by
-  rw [show (2 : ℝ) * (2 + 1 * 2) = 2 ^ 2 * 2 by norm_num, Real.sqrt_mul (sq_nonneg 2),
+    √(2 / π) * √(2 * (2 + 1 * 2)) / 2 + 4 / (2 * √(1 * 2)) = √2 + 2 / √π := by
+  rw [one_mul, show (2 : ℝ) * (2 + 2) = 2 ^ 2 * 2 by norm_num, Real.sqrt_mul (sq_nonneg 2),
     Real.sqrt_sq zero_le_two, Real.sqrt_div zero_le_two]
   have h2 : √(2 : ℝ) ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have := Real.sqrt_pos.2 pi_pos
@@ -185,27 +177,22 @@ private theorem isEquivalent_isolatedCountNormalBound_of_pos {ι : Type*} {l : F
     filter_upwards [hp₀, hn.eventually_gt_atTop 0] with i h₀ h₁
     positivity
   have hr : Tendsto (fun i ↦ 1 - p i) l (𝓝 1) := by simpa using hp.const_sub 1
-  have hb := hr.mul ha
   have ht (c : ℝ) : Tendsto (fun i ↦ 1 - c / n i) l (𝓝 1) := by
     simpa using (hn'.const_div_atTop c).const_sub 1
-  have hk := hα.add ha
-  have hv := ((ha.mul (ht 1)).mul (((h.mul ha).mul (ht 1)).const_sub 1)).add
+  -- the limits of the factors: `b → 1`, `k → 2`, `v → 2` and `e → 4`
+  have hlimit {f : ι → ℝ} {x : ℝ} (y : ℝ) (hf : Tendsto f l (𝓝 x)) (hxy : x = y) :
+      Tendsto f l (𝓝 y) := hxy ▸ hf
+  have hb := hlimit 1 (hr.mul ha) (by norm_num)
+  have hk := hlimit 2 (hα.add ha) (by norm_num)
+  have hv := hlimit 2 (((ha.mul (ht 1)).mul (((h.mul ha).mul (ht 1)).const_sub 1)).add
     ((((ht 1).mul (ha.pow 2)).div hr one_ne_zero).mul
-      ((((hp.const_mul 2).const_add 1).sub (h.const_mul 2)).add ((h.sub hp).pow 2)))
-  have he := ((((ha.const_mul 3).mul (ht 1)).add
+      ((((hp.const_mul 2).const_add 1).sub (h.const_mul 2)).add ((h.sub hp).pow 2)))) (by norm_num)
+  have he := hlimit 4 (((((ha.const_mul 3).mul (ht 1)).add
     ((((h.mul (ht 1)).mul (ht 2)).mul (ha.pow 2)).div hr one_ne_zero)).add hα).add
-      (ha.div_atTop hn')
-  -- the values of the limits: `b → 1`, `k → 2`, `v → 2` and `e → 4`
-  rw [one_mul] at hb
-  rw [one_add_one_eq_two] at hk
-  rw [show (1 * 1 * (1 - 0 * 1 * 1) + 1 * 1 ^ 2 / 1 * (1 + 2 * 0 - 2 * 0 + (0 - 0) ^ 2) : ℝ) = 2 by
-    norm_num] at hv
-  rw [show (3 * 1 * 1 + 0 * 1 * 1 * 1 ^ 2 / 1 + 1 + 0 : ℝ) = 4 by norm_num] at he
-  have hq := (hb.mul hk).sqrt
-  rw [one_mul] at hq
-  have hlim := (((hv.add (hb.mul hk)).const_mul 2).sqrt.const_mul √(2 / π)).div hk two_ne_zero
-    |>.add (he.div (hk.mul hq) (by positivity))
-  rw [sqrt_two_div_pi_mul_sqrt_add_eq] at hlim
+      (ha.div_atTop hn')) (by norm_num)
+  have hlim := hlimit (√2 + 2 / √π)
+    ((((hv.add (hb.mul hk)).const_mul 2).sqrt.const_mul √(2 / π)).div hk two_ne_zero
+      |>.add (he.div (hk.mul (hb.mul hk).sqrt) (by positivity))) sqrt_two_div_pi_mul_sqrt_add_eq
   have hnum := ((isEquivalent_const_iff_tendsto (by positivity)).2 hlim).mul
     (IsEquivalent.refl (u := fun i ↦ (n i * √(p i))⁻¹))
   refine (hnum.congr_left ?_).congr_right (.of_forall fun i ↦ ?_)
