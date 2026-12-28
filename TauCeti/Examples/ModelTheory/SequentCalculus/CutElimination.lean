@@ -19,11 +19,13 @@ downstream module through public statements only.
   elimination gives a derivation of it without cuts of height at most `tower 1 3 = 8`.
 * The reduction lemma removes that cut directly, keeping the cut rank `depth p = 0` and the height
   at most `2 + 2 + 1 = 5`.
-* Unless the atomic `p` is a reflexive equation `t = t`, the least height of `¬¬p ⇒ ¬¬p` is `4`
-  without cuts and `3` at every positive cut rank bound, so removing the cut must raise the height;
-  that of `¬¬p ⇒ p` is `2` at every cut rank bound. If `p` is `t = t`, these least heights are `3`
-  and `1`, with or without cuts, since reflexivity puts `p` on the left in one step. The least
-  height of `p ⇒ ¬¬p` is `2` for every atomic `p`, with or without cuts.
+* For every atomic `p`, the least height of `¬¬p ⇒ ¬¬p` is `3` at every positive cut rank bound, and
+  that of `p ⇒ ¬¬p` is `2`, with or without cuts. Every derivation of `¬¬p ⇒ ¬¬p` has height at
+  least `3` for any formula `p` other than `⊥`.
+* Unless the atomic `p` is a reflexive equation `t = t`, the least height of `¬¬p ⇒ ¬¬p` without
+  cuts is `4`, so removing the cut must raise the height, and that of `¬¬p ⇒ p` is `2` at every cut
+  rank bound. If `p` is `t = t`, these least heights are `3` and `1`, with or without cuts, since
+  reflexivity puts `p` on the left in one step.
 -/
 
 public section
@@ -150,7 +152,7 @@ private theorem notNotRank_le_height (hp : p.IsAtomic) (hne : ∀ t, p ≠ Term.
 
 -- When every formula on the right is `¬¬p`, `¬p`, `⊥` or `∀x ⊥`, a derivation of height at most
 -- one, even with cuts, needs `⊥`, `∀x ⊥`, or an atom together with its negation on the left.
-private theorem mem_of_height_le_one (hp : p.IsAtomic) {Γ Δ : Finset (L.Formula ℕ)}
+private theorem mem_of_height_le_one (hp : p ≠ ⊥) {Γ Δ : Finset (L.Formula ℕ)}
     (hΔ : ∀ φ ∈ Δ, φ = (p.imp ⊥).imp ⊥ ∨ φ = p.imp ⊥ ∨ φ = ⊥ ∨
       φ = (⊥ : L.BoundedFormula ℕ 1).all)
     (d : LKDerivation Γ Δ) (hd : d.height ≤ 1) :
@@ -207,10 +209,10 @@ private theorem mem_of_height_le_one (hp : p.IsAtomic) {Γ Δ : Finset (L.Formul
     have h₂ := init' d₂ (by omega)
     grind
 
-/-- For an atomic `p`, every derivation of `¬¬p ⇒ ¬¬p`, with cuts of any rank, has height at
-least three. -/
-theorem _root_.FirstOrder.Language.BoundedFormula.IsAtomic.three_le_height_not_not_self
-    (hp : p.IsAtomic) (d : LKDerivation {(p.imp ⊥).imp ⊥} {(p.imp ⊥).imp ⊥}) : 3 ≤ d.height := by
+/-- For a formula `p` other than `⊥`, every derivation of `¬¬p ⇒ ¬¬p`, with cuts of any rank, has
+height at least three. -/
+theorem LKDerivation.three_le_height_not_not_self
+    (d : LKDerivation {(p.imp ⊥).imp ⊥} {(p.imp ⊥).imp ⊥}) (hp : p ≠ ⊥) : 3 ≤ d.height := by
   classical
   by_contra! hd
   have hbi (a b : L.Formula ℕ) : (⊥ : L.Formula ℕ) ≠ a.imp b := nofun
@@ -247,27 +249,33 @@ theorem _root_.FirstOrder.Language.BoundedFormula.IsAtomic.three_le_height_not_n
 /-! ### The least heights of the double negation sequents -/
 
 /-- For an atomic `p` other than a reflexive equation, the least height of a derivation of
-`¬¬p ⇒ ¬¬p` is four without cuts, and three as soon as cuts on atoms are allowed; cuts on deeper
-formulas do not lower it further. -/
-theorem _root_.FirstOrder.Language.BoundedFormula.IsAtomic.isLeast_height_not_not_self
-    (hp : p.IsAtomic) (hne : ∀ t, p ≠ Term.equal t t) (c : ℕ) :
+`¬¬p ⇒ ¬¬p` without cuts is four. -/
+theorem
+    _root_.FirstOrder.Language.BoundedFormula.IsAtomic.isLeast_height_not_not_self_cutRank_eq_zero
+    (hp : p.IsAtomic) (hne : ∀ t, p ≠ Term.equal t t) :
     IsLeast {h | ∃ d : LKDerivation {(p.imp ⊥).imp ⊥} {(p.imp ⊥).imp ⊥},
-      d.cutRank ≤ c ∧ d.height = h} (if c = 0 then 4 else 3) := by
+      d.cutRank = 0 ∧ d.height = h} 4 := by
   classical
-  split_ifs with hc
-  · subst hc
-    refine ⟨⟨impR (p.imp ⊥) ⊥ (by simp) <| impL (p.imp ⊥) ⊥ (by simp)
-      (impR p ⊥ (by simp) <| impL p ⊥ (by simp) (ax p hp (by simp) (by simp)) (botL (by simp)))
-      (botL (by simp)), by simp, by simp⟩, ?_⟩
-    rintro _ ⟨d, hd, rfl⟩
-    have := notNotRank_le_height hp hne d (Nat.le_zero.1 hd) (by simp)
-      (.inr fun φ h hφ => (hφ.ne_imp _ _ (Finset.mem_singleton.1 h)).elim) (by simp)
-    have hnn : p.imp ⊥ ≠ (p.imp ⊥).imp ⊥ := fun h => hp.ne_imp _ _ (imp.inj h).1
-    simpa [notNotRank, hp.ne_imp, hnn] using this
-  · obtain ⟨d₁, d₂, -, -, -, -, h, c'⟩ := exists_cut_not_not hp
-    refine ⟨⟨cut p d₁ d₂, by omega, h⟩, ?_⟩
-    rintro _ ⟨d, -, rfl⟩
-    exact hp.three_le_height_not_not_self d
+  refine ⟨⟨impR (p.imp ⊥) ⊥ (by simp) <| impL (p.imp ⊥) ⊥ (by simp)
+    (impR p ⊥ (by simp) <| impL p ⊥ (by simp) (ax p hp (by simp) (by simp)) (botL (by simp)))
+    (botL (by simp)), by simp, by simp⟩, ?_⟩
+  rintro _ ⟨d, hd, rfl⟩
+  have := notNotRank_le_height hp hne d hd (by simp)
+    (.inr fun φ h hφ => (hφ.ne_imp _ _ (Finset.mem_singleton.1 h)).elim) (by simp)
+  have hnn : p.imp ⊥ ≠ (p.imp ⊥).imp ⊥ := fun h => hp.ne_imp _ _ (imp.inj h).1
+  simpa [notNotRank, hp.ne_imp, hnn] using this
+
+/-- For an atomic `p`, the least height of a derivation of `¬¬p ⇒ ¬¬p` is three as soon as cuts on
+atoms are allowed; cuts on deeper formulas do not lower it further. -/
+theorem _root_.FirstOrder.Language.BoundedFormula.IsAtomic.isLeast_height_not_not_self_of_ne_zero
+    (hp : p.IsAtomic) {c : ℕ} (hc : c ≠ 0) :
+    IsLeast {h | ∃ d : LKDerivation {(p.imp ⊥).imp ⊥} {(p.imp ⊥).imp ⊥},
+      d.cutRank ≤ c ∧ d.height = h} 3 := by
+  classical
+  obtain ⟨d₁, d₂, -, -, -, -, h, c'⟩ := exists_cut_not_not hp
+  refine ⟨⟨cut p d₁ d₂, by omega, h⟩, ?_⟩
+  rintro _ ⟨d, -, rfl⟩
+  exact d.three_le_height_not_not_self (by rintro rfl; cases hp)
 
 /-- For a reflexive equation `p = (t = t)`, the least height of a derivation of `¬¬p ⇒ ¬¬p` is
 three at every cut rank bound: reflexivity puts `p` on the left in one step, without a cut. -/
@@ -279,7 +287,7 @@ theorem _root_.FirstOrder.Language.Term.isLeast_height_not_not_equal_self (t : L
   refine ⟨⟨impR ((t.equal t).imp ⊥) ⊥ (by simp) <| impL (t.equal t) ⊥ (by simp)
     (ref t <| ax _ hp (by simp) (by simp)) (botL (by simp)), by simp, by simp⟩, ?_⟩
   rintro _ ⟨d, -, rfl⟩
-  exact hp.three_le_height_not_not_self d
+  exact d.three_le_height_not_not_self nofun
 
 /-- For an atomic `p` other than a reflexive equation, the least height of a derivation of
 `¬¬p ⇒ p` is two at every cut rank bound. -/
@@ -333,7 +341,8 @@ theorem _root_.FirstOrder.Language.BoundedFormula.IsAtomic.isLeast_height_not_no
     (botL (by simp))), by simp, by simp⟩, ?_⟩
   rintro _ ⟨d, -, rfl⟩
   by_contra! hd
-  rcases mem_of_height_le_one hp (by simp) d (by omega) with h | h | ⟨a, -, -, h'⟩
+  have hpb : p ≠ ⊥ := by rintro rfl; cases hp
+  rcases mem_of_height_le_one hpb (by simp) d (by omega) with h | h | ⟨a, -, -, h'⟩
   · cases Finset.mem_singleton.1 h ▸ hp
   · exact hp.ne_all _ (Finset.mem_singleton.1 h).symm
   · exact hp.ne_imp _ _ (Finset.mem_singleton.1 h').symm
@@ -348,7 +357,7 @@ example (P : L.Relations 0) :
       d.cutRank ≤ 1 ∧ d.height = h} 3 ∧ 4 ≤ Nat.tower 1 3 := by
   intro p
   have hp : p.IsAtomic := IsAtomic.rel _ _
-  exact ⟨by simpa using hp.isLeast_height_not_not_self (fun _ => nofun) 0,
-    by simpa using hp.isLeast_height_not_not_self (fun _ => nofun) 1, by simp⟩
+  exact ⟨hp.isLeast_height_not_not_self_cutRank_eq_zero fun _ => nofun,
+    hp.isLeast_height_not_not_self_of_ne_zero one_ne_zero, by simp⟩
 
 end TauCeti.SequentCalculus
