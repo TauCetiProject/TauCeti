@@ -109,8 +109,8 @@ end AddGroup
 
 variable [Fintype n] [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M] [Ring R]
 
-/-- If `g - 1` and `h - 1` shift the weight into `S` and `T`, and `g⁻¹` and `h⁻¹` have nonnegative
-weight shifts, then `⁅g, h⁆ - 1` shifts the weight into `S + T`. -/
+/-- Let `T` be an upper set. If `g - 1` and `h - 1` shift the weight into `S` and `T`, and `g⁻¹` and
+`h⁻¹` have nonnegative weight shifts, then `⁅g, h⁆ - 1` shifts the weight into `S + T`. -/
 theorem HasWeightShift.commutator_sub_one {g h : (Matrix n n R)ˣ}
     (hg : HasWeightShift w S ((g : Matrix n n R) - 1))
     (hh : HasWeightShift w T ((h : Matrix n n R) - 1)) (hT : IsUpperSet T)

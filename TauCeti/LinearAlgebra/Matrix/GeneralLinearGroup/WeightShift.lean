@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift
 
 /-!
@@ -20,13 +21,18 @@ subgroup for `S + T`. If the elements of `S` are positive, the condition on `g�
 
 With `S = Set.Ici s` this is the filtration of a filtration-preserving matrix group by the amount
 by which `g - 1` raises the weight. The subgroup for `S = Set.Ici 0` is the parabolic subgroup of
-the filtration.
+the filtration. For linearly ordered weights and commutative coefficients, the positive shifts
+give the block unitriangular subgroup.
 
 ## Main definitions and results
 
 * `TauCeti.weightShiftSubmonoid`: the submonoid of the matrix ring.
 * `TauCeti.weightShiftSubgroup`: the subgroup of its units.
 * `TauCeti.mem_weightShiftSubgroup_iff_of_subset_Ioi`: membership for positive shifts.
+* `TauCeti.weightShiftSubgroup_Ici_zero_eq_blockTriangularGroup` and
+  `TauCeti.weightShiftSubgroup_Ioi_zero_eq_unitriangularSubgroup`: for linearly ordered weights
+  and a commutative ring, the two subgroups are the block triangular and unitriangular groups
+  for the reverse order of the weights.
 * `TauCeti.commutator_weightShiftSubgroup_le`: the commutator bound.
 * `TauCeti.commutator_weightShiftSubgroup_Ici_zero_le`: the subgroup for `Set.Ici 0` normalizes
   the subgroup for `S`.
@@ -43,11 +49,11 @@ open scoped Pointwise commutatorElement
 
 namespace TauCeti
 
-variable {n M R : Type*} [Fintype n] [DecidableEq n] [Ring R] {w : n → M} {S T : Set M}
+variable {n M R : Type*} [Fintype n] [DecidableEq n] {w : n → M} {S T : Set M}
 
 section AddGroup
 
-variable [AddGroup M] [Preorder M] [AddLeftMono M]
+variable [AddGroup M] [Preorder M] [AddLeftMono M] [Ring R]
 
 variable (w) in
 /-- The matrices `X` such that `X - 1` shifts the weight `w` into the upper set `S` of nonnegative
@@ -94,7 +100,48 @@ theorem weightShiftSubgroup_mono {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {hT 
 
 end AddGroup
 
-variable [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M]
+section BlockGroups
+
+variable [AddGroup M] [LinearOrder M] [AddLeftMono M] [AddRightStrictMono M] [CommRing R]
+
+/-- The nonnegative weight shifts give the block triangular group for the reversed weights. -/
+theorem weightShiftSubgroup_Ici_zero_eq_blockTriangularGroup (w : n → M) :
+    weightShiftSubgroup (R := R) w (Set.Ici 0) (IsUpperSet.Ici 0) subset_rfl =
+      blockTriangularGroup R (OrderDual.toDual ∘ w) := by
+  have := addRightMono_of_addRightStrictMono M
+  have shift (X : Matrix n n R) :
+      HasWeightShift w (Set.Ici 0) (X - 1) ↔ X.BlockTriangular (OrderDual.toDual ∘ w) := by
+    rw [← BlockTriangular.sub_iff_left blockTriangular_one]
+    simp only [hasWeightShift_iff, Set.mem_Ici, sub_nonneg, BlockTriangular,
+      Function.comp_apply, OrderDual.toDual_lt_toDual]
+    exact forall₂_congr fun _ _ ↦ by
+      rw [← not_lt]
+      exact ⟨fun h hbad ↦ by_contra fun hne ↦ h hne hbad,
+        fun h hne hbad ↦ hne (h hbad)⟩
+  apply Subgroup.ext
+  intro g
+  rw [mem_weightShiftSubgroup, shift, shift, mem_blockTriangularGroup_iff]
+  exact and_iff_left_of_imp fun hg ↦ mem_blockTriangularGroup_iff.mp
+    ((blockTriangularGroup R (OrderDual.toDual ∘ w)).inv_mem (mem_blockTriangularGroup_iff.mpr hg))
+
+/-- The positive weight shifts give the block unitriangular group for the reversed weights. -/
+theorem weightShiftSubgroup_Ioi_zero_eq_unitriangularSubgroup (w : n → M) :
+    weightShiftSubgroup (R := R) w (Set.Ioi 0) (IsUpperSet.Ioi 0) Set.Ioi_subset_Ici_self =
+      unitriangularSubgroup (OrderDual.toDual ∘ w) R := by
+  apply Subgroup.ext
+  intro g
+  rw [mem_weightShiftSubgroup_iff_of_subset_Ioi subset_rfl, mem_unitriangularSubgroup,
+    blockUnitriangular_iff_forall_le]
+  simp only [hasWeightShift_iff, Set.mem_Ioi, sub_pos, Matrix.sub_apply, sub_ne_zero,
+    Function.comp_apply, OrderDual.toDual_le_toDual]
+  exact forall₂_congr fun _ _ ↦ by
+    rw [← not_le]
+    exact ⟨fun h hbad ↦ by_contra fun hne ↦ h hne hbad,
+      fun h hne hbad ↦ hne (h hbad)⟩
+
+end BlockGroups
+
+variable [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M] [Ring R]
 
 /-- The commutator of the subgroups for the shifts `S` and `T` lies in the subgroup for `S + T`. -/
 theorem commutator_weightShiftSubgroup_le (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0)
