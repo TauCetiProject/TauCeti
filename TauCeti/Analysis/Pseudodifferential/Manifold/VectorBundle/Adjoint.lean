@@ -775,7 +775,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
       (n := ∞)
   -- A locally finite partition of unity `gᵢ`, with real values and supports in the
   -- compact sets `Bᵢ`, which form a locally finite family.
-  obtain ⟨ι, g, -, B, hBc, hB, hgB, -, -, hgr, hg1⟩ :=
+  obtain ⟨ι, g, -, B, hBc, hB, hgB, -, -, -, hgr, hg1⟩ :=
     exists_locallyFinite_finsum_complex_eq_one 𝓘(ℝ, CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
