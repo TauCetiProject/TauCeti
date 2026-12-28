@@ -846,8 +846,7 @@ theorem exists_pow_mul_sub_rename_some_mem_span (f : MvPolynomial σ R)
   have hX : e (X none) = Polynomial.X := optionEquivLeft_X_none R σ
   obtain ⟨n, a, h⟩ := IsLocalization.Away.surj (R := MvPolynomial σ R) f
     (AdjoinRoot.mk (Polynomial.C f * Polynomial.X - 1) (e g))
-  change AdjoinRoot.mk _ (e g) * AdjoinRoot.mk _ (Polynomial.C f) ^ n =
-    AdjoinRoot.mk _ (Polynomial.C a) at h
+  simp only [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C] at h
   rw [← map_pow, ← map_mul, AdjoinRoot.mk_eq_mk, ← mem_span_singleton] at h
   refine ⟨n, a, ?_⟩
   rw [← comap_map_of_bijective (S := Polynomial (MvPolynomial σ R)) e

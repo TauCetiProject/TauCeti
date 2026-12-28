@@ -408,6 +408,24 @@ private theorem ofList_sup_span_eq (hw₁ : ∀ k i, w k i ≤ 1)
   rw [sub_sub_cancel] at h
   exact h
 
+omit [Infinite K] [Finite σ] in
+/-- The ideal `(Y T - 1)` contracts to `0`, so along `D` it has the Hilbert–Samuel polynomial of
+`0` along `D̂ = D + D_{k₀} e_{k₀}`. -/
+private theorem multiWeightHilbertPolynomial_optionWeight_ofList_eq_bot (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hy : ∀ i, w k₀ i ≠ 0 ↔ i = y) (D : κ → ℕ) :
+    multiWeightHilbertPolynomial (optionWeight w y)
+        (Ideal.ofList [(X (some y) * X none - 1 : MvPolynomial (Option σ) K)]) D =
+      multiWeightHilbertPolynomial w (⊥ : Ideal (MvPolynomial σ K)) (D + Pi.single k₀ (D k₀)) := by
+  have hbot : (Ideal.ofList [(X (some y) * X none - 1 : MvPolynomial (Option σ) K)]).comap
+      (rename (R := K) (Option.some : σ → Option σ) :
+        MvPolynomial σ K →+* MvPolynomial (Option σ) K) = ⊥ := by
+    refine le_bot_iff.mp ?_
+    have h := Ideal.comap_rename_some_map_rename_some_sup_span_le (f := X y)
+      (le_refl (⊥ : Ideal (MvPolynomial σ K))) fun f hf ↦ by simpa [X_ne_zero] using hf
+    rwa [Ideal.map_bot, bot_sup_eq, rename_X, ← Ideal.ofList_singleton] at h
+  rw [multiWeightHilbertPolynomial_optionWeight hw₁ hw hy
+    (by rw [Ideal.ofList_singleton]; exact Ideal.mem_span_singleton_self _), hbot]
+
 /-- The common core of Philippon's bound away from `Y = 0`. -/
 private theorem multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
     (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
@@ -444,17 +462,7 @@ private theorem multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
     simp [Q] at this
   have hQs : IsWeaklyRegular (MvPolynomial (Option σ) K) [Q] :=
     (isWeaklyRegular_cons_iff _ _ _).mpr ⟨IsSMulRegular.of_ne_zero hQne, .nil _ _⟩
-  -- The ideal `(Y T - 1)` contracts to `0`, so it has the Hilbert–Samuel polynomial of `0`.
-  have hbot : (Ideal.ofList [Q]).comap ι = ⊥ := by
-    refine le_bot_iff.mp ?_
-    have h := Ideal.comap_rename_some_map_rename_some_sup_span_le (f := X y)
-      (le_refl (⊥ : Ideal (MvPolynomial σ K))) fun f hf ↦ by simpa [X_ne_zero] using hf
-    rwa [Ideal.map_bot, bot_sup_eq, rename_X, ← Ideal.ofList_singleton] at h
-  have hP₀ : multiWeightHilbertPolynomial (optionWeight w y) (Ideal.ofList [Q]) D =
-      multiWeightHilbertPolynomial w (⊥ : Ideal (MvPolynomial σ K))
-        (D + Pi.single k₀ (D k₀)) := by
-    rw [multiWeightHilbertPolynomial_optionWeight hw₁ hw hy
-      (by rw [Ideal.ofList_singleton]; exact Ideal.mem_span_singleton_self _), hbot]
+  have hP₀ := multiWeightHilbertPolynomial_optionWeight_ofList_eq_bot (K := K) hw₁ hw hy D
   have hcard : Nat.card (Option σ) - [Q].length = Nat.card σ := by
     simp [Finite.card_option]
   have hf : (multiWeightHilbertPolynomial (optionWeight w y) (Ideal.ofList [Q]) D).natDegree ≤
