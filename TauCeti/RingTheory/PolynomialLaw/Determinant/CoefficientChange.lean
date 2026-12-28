@@ -94,10 +94,8 @@ variable (D : Determinant A (MonoidAlgebra A G) d) (φ : A →+* B)
 theorem coefficientChange_apply_mapRingHom (x : MonoidAlgebra A G) :
     D.coefficientChange φ (MonoidAlgebra.mapRingHom G φ x) = φ (D x) := by
   let := φ.toAlgebra
-  have hx : (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom
-      (MonoidAlgebra.mapRingHom G φ x) = 1 ⊗ₜ x :=
-    (AlgEquiv.symm_apply_eq _).2 (MonoidAlgebra.tensorCommAlgEquivL_one_tmul A B G x).symm
-  rw [coefficientChange, comap_apply, hx, baseChange_apply_one_tmul, RingHom.algebraMap_toAlgebra]
+  rw [coefficientChange, comap_apply, AlgEquiv.toAlgHom_apply, ← RingHom.algebraMap_toAlgebra φ,
+    MonoidAlgebra.tensorCommAlgEquivL_symm_mapRingHom, baseChange_apply_one_tmul]
 
 /-- The value of the coefficient change at `g ∈ G` is the image of the value of `D` at `g`. -/
 theorem coefficientChange_apply_of (g : G) :
@@ -111,10 +109,9 @@ theorem charCoeff_coefficientChange_mapRingHom (i : ℕ) (x : MonoidAlgebra A G)
     (D.coefficientChange φ).charCoeff i (MonoidAlgebra.mapRingHom G φ x) =
       φ (D.charCoeff i x) := by
   let := φ.toAlgebra
-  have hx : (MonoidAlgebra.tensorCommAlgEquivL A B G).symm.toAlgHom
-      (MonoidAlgebra.mapRingHom G φ x) = 1 ⊗ₜ x :=
-    (AlgEquiv.symm_apply_eq _).2 (MonoidAlgebra.tensorCommAlgEquivL_one_tmul A B G x).symm
-  rw [coefficientChange, charCoeff_comap, hx, charCoeff_baseChange, RingHom.algebraMap_toAlgebra]
+  rw [coefficientChange, charCoeff_comap, AlgEquiv.toAlgHom_apply,
+    ← RingHom.algebraMap_toAlgebra φ, MonoidAlgebra.tensorCommAlgEquivL_symm_mapRingHom,
+    charCoeff_baseChange]
 
 /-- The characteristic coefficients of the coefficient change at `g ∈ G` are the images of those
 of `D` at `g`. -/
