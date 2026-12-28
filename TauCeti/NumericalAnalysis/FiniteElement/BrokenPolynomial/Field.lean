@@ -8,6 +8,8 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # Broken polynomial fields in L²
@@ -80,6 +82,39 @@ theorem brokenPolyFieldToL2_injective :
   have he := congrArg (fun u ↦ coords u l) h
   simp only [piLpEquiv_brokenPolyFieldToL2] at he
   exact congrFun (M.brokenPolyToLp_injective 2 he) i
+
+open scoped RealInnerProductSpace in
+/-- Pairing an L² field with a broken polynomial field amounts to integrating their
+coordinate products on each closed cell. -/
+theorem inner_brokenPolyFieldToL2 (g : Lp (EuclideanSpace ℝ ι) 2 μ)
+    (v : Fin M.numCells → ι → P) :
+    ⟪g, M.brokenPolyFieldToL2 v⟫ = ∑ i, ∫ x in (M.cell i).closedInterior,
+      ∑ l, g x l * polynomialEvalₗ (Fin d) (v i l) x := by
+  rw [← (coords).inner_map_map, PiLp.inner_apply]
+  have h (l : ι) := M.inner_eq_sum_setIntegral_mul (u := fun _ x ↦ g x l)
+    (M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_piLpEquiv_apply (𝕜 := ℝ) g l))
+    (M.coeFn_brokenPolyToLp 2 (fun i ↦ v i l))
+  simp only [piLpEquiv_brokenPolyFieldToL2, h]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Eq.symm (integral_finsetSum _ fun l _ ↦ ?_)
+  have hi := ((Lp.memLp g).eval_piLp l).integrable (by norm_num)
+  simp only [M.restrict_domainOpens] at hi
+  exact (M.integrableOn_domain_iff.mp hi i).mul_polynomialEvalₗ (v i l)
+
+/-- The squared L² error of a broken polynomial field is the sum of the cell integrals
+of the squared coordinate errors. -/
+theorem norm_sub_brokenPolyFieldToL2_sq (g : Lp (EuclideanSpace ℝ ι) 2 μ)
+    (v : Fin M.numCells → ι → P) :
+    ‖g - M.brokenPolyFieldToL2 v‖ ^ 2 = ∑ i, ∫ x in (M.cell i).closedInterior,
+      ∑ l, (g x l - polynomialEvalₗ (Fin d) (v i l) x) ^ 2 := by
+  have h := M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_normLp (g - M.brokenPolyFieldToL2 v))
+  rw [← Lp.norm_normLp, ← real_inner_self_eq_norm_sq,
+    M.inner_eq_sum_setIntegral_mul (fun _ ↦ .rfl) (fun _ ↦ .rfl)]
+  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
+  filter_upwards [h i, M.coeFn_brokenPolyFieldToL2 v i,
+    M.ae_restrict_domainOpens_iff.mp (Lp.coeFn_sub g (M.brokenPolyFieldToL2 v)) i] with x hn hx he
+  rw [← sq, hn, he, Pi.sub_apply, PiLp.norm_sq_eq_of_L2]
+  simp [hx]
 
 /-- The squared L² norm of a broken field is the sum of the cell integrals of the
 squares of its components, with no contribution from shared facets. -/

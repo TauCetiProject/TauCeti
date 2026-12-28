@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.SimpleModule.Isotypic
@@ -46,10 +47,14 @@ construction works over any commutative semiring of scalars.
 
 * `TauCeti.isTwoSided_of_mem_isotypicComponents`: an isotypic component of the regular module is a
   two-sided ideal.
+* `TauCeti.asIdeal_mem_isotypicComponents_iff`: the isotypic components of the regular module of a
+  semisimple ring are its minimal nonzero two-sided ideals.
 * `TauCeti.mul_eq_zero_of_mem_isotypicComponents`: distinct isotypic components of the regular
   module multiply to zero.
 * `TauCeti.exists_sum_eq_of_isotypicComponents`: every element is a sum of elements of the
   isotypic components of the regular module.
+* `TauCeti.addMonoidHom_ext_of_isAtom`: additive maps agreeing on the minimal nonzero two-sided
+  ideals of a semisimple ring are equal.
 * `TauCeti.exists_ne_zero_mem_center_of_mem_isotypicComponents`: it contains a nonzero central
   element.
 * `TauCeti.card_isotypicComponents_le_finrank_center`: the number of isotypic components of the
@@ -77,6 +82,33 @@ theorem isTwoSided_of_mem_isotypicComponents {c : Ideal R} (hc : c ∈ isotypicC
     c.IsTwoSided :=
   isFullyInvariant_iff_isTwoSided.mp (Submodule.IsFullyInvariant.of_mem_isotypicComponents hc)
 
+/-- **The simple factors of a semisimple ring are its minimal two-sided ideals.** A two-sided ideal
+of a semisimple ring is an isotypic component of the regular module exactly when it is an atom of
+the lattice of two-sided ideals. -/
+theorem asIdeal_mem_isotypicComponents_iff [IsSemisimpleRing R] {I : TwoSidedIdeal R} :
+    I.asIdeal ∈ isotypicComponents R R ↔ IsAtom I := by
+  -- A nonzero two-sided ideal contains an isotypic component.
+  have key (J : TwoSidedIdeal R) (h0 : J ≠ ⊥) : ∃ c ∈ isotypicComponents R R, c ≤ J.asIdeal := by
+    obtain ⟨s, hs, hJ⟩ := isFullyInvariant_iff_sSup_isotypicComponents.mp
+      (isFullyInvariant_iff_isTwoSided.mpr (inferInstance : J.asIdeal.IsTwoSided))
+    obtain ⟨c, hc⟩ : s.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ h0 <|
+      TwoSidedIdeal.asIdeal_eq_bot.mp (by simp [hJ, h])
+    exact ⟨c, hs hc, hJ ▸ le_sSup hc⟩
+  refine ⟨fun hI ↦ isAtom_iff_le_of_ge.mpr ⟨fun h ↦ ?_, fun J hJ hle ↦ ?_⟩, fun hI ↦ ?_⟩
+  · exact (bot_lt_isotypicComponents hI).ne' (TwoSidedIdeal.asIdeal_eq_bot.mpr h)
+  · obtain ⟨c, hc, hcJ⟩ := key J hJ
+    by_cases hne : c = I.asIdeal
+    · exact TwoSidedIdeal.asIdeal_le_asIdeal.mp (hne ▸ hcJ)
+    · exact absurd (((sSupIndep_isotypicComponents R R).pairwiseDisjoint hc hI hne).eq_bot_of_le
+        (hcJ.trans hle)) (bot_lt_isotypicComponents hc).ne'
+  · obtain ⟨c, hc, hle⟩ := key I hI.1
+    have := isTwoSided_of_mem_isotypicComponents hc
+    have h0 : Ideal.toTwoSided c ≠ ⊥ := fun h ↦ (bot_lt_isotypicComponents hc).ne' <| by
+      simpa using congrArg TwoSidedIdeal.asIdeal h
+    have h : Ideal.toTwoSided c = I := (hI.le_iff_eq h0).mp
+      fun x hx ↦ TwoSidedIdeal.mem_asIdeal.mp (hle (Ideal.mem_toTwoSided.mp hx))
+    simpa [← h] using hc
+
 /-- Left multiplication by an element `b` of an isotypic component `c` of the regular module kills
 every other isotypic component `c'`: `b c' ⊆ c ∩ c' = 0`, since `c` is a two-sided ideal. -/
 theorem mul_eq_zero_of_mem_isotypicComponents {c c' : Ideal R}
@@ -98,6 +130,20 @@ theorem exists_sum_eq_of_isotypicComponents [IsSemisimpleRing R] (x : R) :
     exact Submodule.mem_top
   obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ x).mp hx
   exact ⟨fun c ↦ μ c, fun c ↦ (μ c).property, hμ⟩
+
+/-- **The simple factors of a semisimple ring generate it.** Additive maps, for instance linear
+maps, which agree on every minimal nonzero two-sided ideal are equal. -/
+theorem addMonoidHom_ext_of_isAtom [IsSemisimpleRing R] {M G : Type*} [AddCommMonoid M]
+    [FunLike G R M] [AddMonoidHomClass G R M] {f g : G}
+    (h : ∀ I : TwoSidedIdeal R, IsAtom I → ∀ x ∈ I, f x = g x) : f = g := by
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  obtain ⟨μ, hμ, rfl⟩ := exists_sum_eq_of_isotypicComponents x
+  rw [map_sum, map_sum]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  have hc := (Set.Finite.mem_toFinset _).mp hc
+  have := isTwoSided_of_mem_isotypicComponents hc
+  exact h (Ideal.toTwoSided c) (asIdeal_mem_isotypicComponents_iff.mp (by simpa using hc)) _
+    (Ideal.mem_toTwoSided.mpr (hμ c))
 
 section CommSemiring
 

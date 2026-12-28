@@ -32,7 +32,10 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   essentially surjective exactly when the property is contained in the essential image of `F`.
 * `CategoryTheory.ObjectProperty.preservesLimitsOfShape_lift`,
   `CategoryTheory.ObjectProperty.preservesColimitsOfShape_lift`: a lift of `F` through a full
-  subcategory preserves the limits and colimits of every shape which `F` preserves.
+  subcategory preserves the limits and colimits of every shape which `F` preserves. So it preserves
+  finite limits and finite colimits if `F` does
+  (`CategoryTheory.ObjectProperty.preservesFiniteLimits_lift`,
+  `CategoryTheory.ObjectProperty.preservesFiniteColimits_lift`).
 
 ## Morphisms and instances
 
@@ -82,6 +85,11 @@ theorem range_fullSubcategory_obj : Set.range (FullSubcategory.obj : P.FullSubca
     {X | P X} := by
   ext X
   exact ⟨fun ⟨Y, h⟩ ↦ h ▸ Y.property, fun h ↦ ⟨⟨X, h⟩, rfl⟩⟩
+
+/-- The strict image of the inclusion of a full subcategory recovers its defining property. -/
+@[simp]
+lemma ofObj_ι_obj : ofObj P.ι.obj = P :=
+  le_antisymm ((ofObj_le_iff _ _).mpr P.prop_ι_obj) fun X hX ↦ ofObj_apply P.ι.obj ⟨X, hX⟩
 
 /-- A full subcategory of a groupoid is a groupoid, without any closure condition on objects. -/
 instance FullSubcategory.isGroupoid [IsGroupoid C] : IsGroupoid P.FullSubcategory :=
@@ -257,6 +265,17 @@ instance preservesColimitsOfShape_lift (J : Type*) [Category* J] [PreservesColim
     PreservesColimitsOfShape J (P.lift F hF) :=
   have := preservesColimitsOfShape_of_natIso (J := J) (P.liftCompιIso F hF).symm
   preservesColimitsOfShape_of_reflects_of_preserves _ P.ι
+
+/-- A lift through a full subcategory of a functor that preserves finite limits preserves them. -/
+instance preservesFiniteLimits_lift [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- A lift through a full subcategory of a functor that preserves finite colimits preserves
+them. -/
+instance preservesFiniteColimits_lift [PreservesFiniteColimits F] :
+    PreservesFiniteColimits (P.lift F hF) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
 
 end Lift
 

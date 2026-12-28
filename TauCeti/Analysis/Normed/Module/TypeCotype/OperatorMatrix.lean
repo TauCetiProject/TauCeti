@@ -170,18 +170,9 @@ theorem ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (norm_toEuclideanCLM_inv_sub_le n)
 
-/-- The matrices of size `n`, as trace-class operators on `ℓ²_n`. -/
-private noncomputable abbrev toSchattenOne (n : ℕ) :
-    Matrix (Fin n) (Fin n) 𝕜 →ₗ[𝕜]
-      SchattenClass 𝕜 1 (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin n)) :=
-  (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜)).toAlgEquiv.toLinearMap.liftOperatorGaugeCarrier
-    fun _ ↦ mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional 1 _
-
-private theorem enorm_toSchattenOne {n : ℕ} (A : Matrix (Fin n) (Fin n) 𝕜) :
-    ‖toSchattenOne n A‖ₑ = (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) A).nuclearENorm := by
-  rw [SchattenClass.enorm_eq_schattenGauge,
-    LinearMap.toContinuousLinearMap_liftOperatorGaugeCarrier, schattenGauge_one,
-    AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv]
+private theorem enorm_toSchattenClass_one {n : ℕ} (A : Matrix (Fin n) (Fin n) 𝕜) :
+    ‖A.toSchattenClass 1‖ₑ = (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) A).nuclearENorm := by
+  rw [enorm_toSchattenClass, schattenGauge_one]
 
 /-- In the trace norm, truncating a matrix to its upper triangle, including the diagonal, costs
 at most the triangular truncation constant `Δₛ` of the trace class: reversing the order of the
@@ -191,11 +182,6 @@ private theorem nuclearENorm_toEuclideanCLM_upper_le (hν : ∀ᵐ z ∂ν, ‖z
     (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) (of fun i j ↦ if i ≤ j then A i j else 0)).nuclearENorm ≤
       maskConst (SchattenClass 𝕜 1 (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin n)))
         .lower ν s * (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) A).nuclearENorm := by
-  have hΦ : ∀ u v : Fin n → 𝕜, (∀ i, ‖u i‖ = 1) → (∀ j, ‖v j‖ = 1) →
-      ∀ A, ‖toSchattenOne n (diagonal u * A * diagonal v)‖ = ‖toSchattenOne n A‖ :=
-    fun _ _ hu hv A ↦ eNorm_eq_iff_norm_eq.mp <| by
-      simpa only [enorm_toSchattenOne, schattenGauge_one] using
-        schattenGauge_toEuclideanCLM_diagonal_mul_mul_diagonal 1 hu hv A
   have hA : (of fun i j ↦ if i ≤ j then A i j else 0) =
       (of fun i j ↦ (if (i, j).2 ≤ (i, j).1 then 1 else 0) *
         A.submatrix Fin.revPerm Fin.revPerm i j).submatrix Fin.revPerm Fin.revPerm := by
@@ -207,8 +193,9 @@ private theorem nuclearENorm_toEuclideanCLM_upper_le (hν : ∀ᵐ z ∂ν, ‖z
     simpa only [schattenGauge_one] using
       schattenGauge_toEuclideanCLM_submatrix_equiv 1 Fin.revPerm Fin.revPerm X
   rw [hA, hrev, ← hrev A]
-  simpa only [enorm_toSchattenOne] using enorm_map_of_mul_le_maskConst_mul hν hs
-    (toSchattenOne n) hΦ (M := .lower) (a := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0)
+  simpa only [enorm_toSchattenClass_one] using enorm_map_of_mul_le_maskConst_mul hν hs
+    (toSchattenClass 1) (fun _ _ ↦ norm_toSchattenClass_diagonal_mul_mul_diagonal 1)
+    (M := .lower) (a := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0)
     (Mask.allowed_lower_iff.2 fun _ ↦ rfl) (A.submatrix Fin.revPerm Fin.revPerm)
 
 /-- **Triangular truncation of trace-class matrices.** For a sign-symmetric unimodular probability

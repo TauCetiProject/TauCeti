@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedComm
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
 
 Let `G` be a finite group, `k` a commutative ring and `R` a `k`-algebra, on which `G` acts
 trivially. Multiplication `R ⊗ R → R` is a morphism of representations (`Rep.trivialMul`, in
-`TauCeti/RepresentationTheory/Rep/Trivial.lean`), and the Tate cup product followed by it
+`TauCeti/RepresentationTheory/Rep/Trivial/Basic.lean`), and the Tate cup product followed by it
 is the product
 
 `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)` (`TauCeti.TateCohomology.cupMul`)

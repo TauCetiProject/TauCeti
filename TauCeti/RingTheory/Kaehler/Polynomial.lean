@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Unramified.Locus
+import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 
 /-!
 # Differentials over a singly generated polynomial subalgebra
@@ -19,6 +21,10 @@ subalgebras originally defined by invariant equations, without transporting thei
 cotangent modules. Taking `S = Algebra.adjoin R {f}` and the equality `rfl` gives
 the usual presentation. Its annihilator and unramified locus retain the full
 derivative ideal, including over coefficient rings of positive characteristic.
+
+Over `R` itself, `Ω[R[X]⁄R]` is free on `dX` (`KaehlerDifferential.polynomialBasis`), so its
+exterior powers of degree at least two vanish
+(`KaehlerDifferential.subsingleton_exteriorPower_polynomial`).
 
 The construction uses Mathlib's `KaehlerDifferential.polynomial_D_apply`,
 `Derivation.liftKaehlerDifferential`, and the polynomial chain rule.
@@ -51,6 +57,12 @@ theorem span_singleton_D_X (R : Type*) [CommRing R] :
     Submodule.span R[X] {D R R[X] X} = ⊤ := by
   simpa only [show ⇑(polynomialBasis R) = fun _ ↦ D R R[X] X from
     funext (polynomialBasis_apply R), Set.range_const] using (polynomialBasis R).span_eq
+
+/-- The differential forms of degree `n ≥ 2` on the affine line vanish. -/
+theorem subsingleton_exteriorPower_polynomial (R : Type*) [CommRing R] {n : ℕ} (hn : 2 ≤ n) :
+    Subsingleton (⋀[R[X]]^n Ω[R[X]⁄R]) :=
+  have := Module.Invertible.congr (polynomialEquiv R).symm
+  exteriorPower.subsingleton_of_invertible_of_one_lt hn
 
 end KaehlerDifferential
 

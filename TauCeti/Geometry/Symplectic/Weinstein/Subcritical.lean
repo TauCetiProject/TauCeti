@@ -86,8 +86,7 @@ Liouville field other than possibly `q`. -/
 private theorem exists_mem_nhds_isCompact_forall_eq_zero (h : IsWeinstein σ α Z φ) (q : M) :
     ∃ K ∈ 𝓝 q, IsCompact K ∧ ∀ z ∈ K, Z z = 0 → z = q := by
   have := h.isProperMap.weaklyLocallyCompactSpace
-  have hfin : ({z | Z z = 0} \ {q}).Finite :=
-    (h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).sdiff
+  have hfin : ({z | Z z = 0} \ {q}).Finite := h.finite_setOf_eq_zero.sdiff
   obtain ⟨K, ⟨hK, hKc⟩, hKq⟩ := (compact_basis_nhds q).mem_iff.1
     (hfin.isClosed.isOpen_compl.mem_nhds (by simp : q ∈ ({z | Z z = 0} \ {q})ᶜ))
   exact ⟨K, hK, hKc, fun z hz hz0 ↦ by_contra fun hne ↦ hKq hz ⟨hz0, hne⟩⟩
@@ -141,9 +140,8 @@ theorem disjoint_closure_setOf_tendsto (h : IsWeinstein σ α Z φ) (hpq : p ≠
     refine hq.mem_of_tendsto hzq' (.of_forall fun t ↦ ?_)
     simp only [hψ, ← Flow.mem_unstableSet, ofPred_mem_eq] at hz ⊢
     exact ψ.isInvariant_unstableSet q t hz
-  simp only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) q').flowOf_eq_self_of_eq_zero
-    hq'0, tendsto_const_nhds_iff] at hq'q
-  exact hzq (h.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (hq'q ▸ hzq') hz)
+  have hq' := (h.contMDiff.of_le (by simp) q').eq_of_tendsto_flowOf_of_eq_zero hq'0 hq'q
+  exact hzq (h.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (hq' ▸ hzq') hz)
 
 /-- **Unions of stable sets are closed when the other unstable sets are.** For a Weinstein manifold
 and a set `P` of points, if every zero of the Liouville field outside `P` has a closed unstable set,
@@ -153,15 +151,11 @@ theorem isClosed_biUnion_setOf_tendsto (h : IsWeinstein σ α Z φ) {P : Set M}
     (hP : ∀ q ∉ P, Z q = 0 → IsClosed {x : M | Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 q)}) :
     IsClosed (⋃ p ∈ P, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)}) := by
   -- Only the zeros in `P`, which are finitely many, have a nonempty stable set.
-  have hzero {p x : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : Z p = 0 := by
-    obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p (subset_closure hx))
-    exact tendsto_nhds_unique hxq hx ▸ hq
-  have hfin : (P ∩ {p | Z p = 0}).Finite :=
-    (h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_right P
+  have hfin : (P ∩ {p | Z p = 0}).Finite := h.finite_setOf_eq_zero.inter_of_right P
   have heq : ⋃ p ∈ P, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} =
       ⋃ p ∈ P ∩ {p | Z p = 0}, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} :=
     (biUnion_mono inter_subset_left fun _ _ ↦ subset_rfl).antisymm' <|
-      iUnion₂_subset fun p hp x hx ↦ mem_biUnion ⟨hp, hzero hx⟩ hx
+      iUnion₂_subset fun p hp x hx ↦ mem_biUnion ⟨hp, h.eq_zero_of_tendsto_flowOf_atTop hx⟩ hx
   rw [heq, ← closure_subset_iff_isClosed, hfin.closure_biUnion]
   refine iUnion₂_subset fun p hp x hx ↦ ?_
   obtain ⟨q, ⟨hq, -⟩, hxq⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p hx)

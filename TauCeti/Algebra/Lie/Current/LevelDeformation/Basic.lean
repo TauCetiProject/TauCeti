@@ -492,6 +492,13 @@ theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
   rw [dvd_def]
   exact exists_congr fun y ↦ by rw [levelParameter_mul, eq_comm]
 
+/-- The kernel of the specialization consists of the multiples of `ℏ`, in the form required by the
+constructions with divided commutators. -/
+theorem exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero
+    (x : LevelDeformation Φ hΦ hΦs a) (hx : levelSpecialization Φ hΦ hΦs a x = 0) :
+    ∃ y, levelParameter Φ hΦ hΦs a * y = x :=
+  (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
+
 /-- **The bracket on the center of the completed enveloping algebra** defined by the deformation in
 the level: `{z, w} = [z', w'] / ℏ mod ℏ` for any lifts `z'` and `w'` of the central elements `z` and
 `w` of `Û_a` to `A_ℏ`. It is alternating, a derivation in each variable and satisfies the Jacobi
@@ -504,7 +511,7 @@ abbrev completedCenterBracket :
   (levelSpecialization Φ hΦ hΦs a).centerDividedCommutator (levelParameter Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective
     (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
-    fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
 
 variable {Φ hΦ hΦs a}
 
@@ -515,7 +522,7 @@ theorem exists_levelParameter_mul_eq_commutator {x y : LevelDeformation Φ hΦ h
     (h : Commute (levelSpecialization Φ hΦ hΦs a x) (levelSpecialization Φ hΦ hΦs a y)) :
     ∃ q, levelParameter Φ hΦ hΦs a * q = x * y - y * x :=
   (levelSpecialization Φ hΦ hΦs a).exists_mul_eq_commutator_of_commute_map _
-    (fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm) x y h
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a) x y h
 
 /-- **The bracket on the center is computed by any lifts**: if `x` and `y` in `A_ℏ` specialize to
 the central elements `z` and `w` of `Û_a`, and `[x, y] = ℏ q`, then `{z, w}` is the specialization

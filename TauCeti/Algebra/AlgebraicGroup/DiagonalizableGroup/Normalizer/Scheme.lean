@@ -28,9 +28,9 @@ normalizer quotients of split tori.
 By `BialgHom.ConjugatesBy.mem_universalNormalizerPoints` a point of `G` that acts on `D(X)` through
 an automorphism of `X` normalizes `D(X)` in this sense.
 
-The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Center.Basic`, using the
-canonical basis of the group algebra in place of a chosen vector-space basis. The Hopf-ideal
-structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
+The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic`, using the
+canonical basis of the group algebra in place of the linear functionals on a projective algebra. The
+Hopf-ideal structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
 
 Over a field, `BialgHom.normalizerHopfIdeal_eq_normalizer` identifies this explicit normalizer
 with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgroup, applied to

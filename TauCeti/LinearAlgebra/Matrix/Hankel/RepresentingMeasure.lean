@@ -66,6 +66,9 @@ The finite-support moment determinacy theorem
   `min (n + 1) |supp μ|`.
 * `TauCeti.rank_hankelMatrix_sum_mul_pow`: the section of size `N` of the moment sequence of
   `∑_{x ∈ s} w x δ_x`, with weights positive on `s`, has rank `min N |s|`.
+* `TauCeti.RepresentsUpTo.posDef_hankelMatrix_iff_le_encard`,
+  `TauCeti.posDef_hankelMatrix_sum_mul_pow_iff`: the section of size `n + 1` is positive definite
+  exactly when the support has at least `n + 1` points.
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
@@ -395,6 +398,28 @@ theorem rank_hankelMatrix_sum_mul_pow {s : Finset ℝ} {w : ℝ → ℝ} (hw : �
       (2 * N)).rank_hankelMatrix_eq_min
     rw [hsupp, Set.encard_coe_eq_coe_finsetCard] at this
     exact_mod_cast this.trans (Nat.mono_cast.map_min (a := N + 1) (b := s.card)).symm
+
+/-- **Positive definite moment sections.** If `μ` represents `m` up to degree `2 n`, the Hankel
+section of size `n + 1` is positive definite exactly when the support of `μ` has at least `n + 1`
+points. -/
+theorem RepresentsUpTo.posDef_hankelMatrix_iff_le_encard (h : RepresentsUpTo μ m (2 * n)) :
+    (hankelMatrix m (n + 1)).PosDef ↔ (n : ℕ∞) + 1 ≤ μ.support.encard := by
+  rw [h.posSemidef_hankelMatrix.posDef_iff_isUnit, ← mulVec_surjective_iff_isUnit,
+    mulVec_surjective_iff_rank_eq_card, Fintype.card_fin, ← Nat.cast_inj (R := ℕ∞),
+    h.rank_hankelMatrix_eq_min, Nat.cast_succ, min_eq_left_iff]
+
+/-- If the weights `w` are positive on the finite set `s`, the Hankel section of size `N` of the
+moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of `∑_{x ∈ s} w x δ_x` is positive definite exactly
+when `N ≤ |s|`. -/
+theorem posDef_hankelMatrix_sum_mul_pow_iff {s : Finset ℝ} {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 < w x)
+    (N : ℕ) : (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) N).PosDef ↔ N ≤ s.card := by
+  cases N with
+  | zero => simp [posDef_hankelMatrix_iff_forall_hankelDet_pos]
+  | succ N =>
+    rw [((represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo
+      (2 * N)).posDef_hankelMatrix_iff_le_encard, Measure.support_finset_sum_smul_dirac s
+      fun x hx => (ENNReal.ofReal_pos.mpr (hw x hx)).ne', Set.encard_coe_eq_coe_finsetCard]
+    exact_mod_cast Iff.rfl
 
 end Rank
 

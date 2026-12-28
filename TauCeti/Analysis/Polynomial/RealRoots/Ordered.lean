@@ -130,11 +130,11 @@ theorem card_roots_toFinset_eq_of_preconnectedSpace [PreconnectedSpace B]
         (fun i hi => (hF i hi).continuousAt) (Eventually.of_forall hdeg) (hcard x₀)
   exact hlocal.apply_eq_of_preconnectedSpace x y
 
-/-- On a nonempty preconnected base, a fixed-degree continuous polynomial family with locally
+/-- On a preconnected base, a fixed-degree continuous polynomial family with locally
 nonincreasing number of distinct complex roots has a global finite increasing enumeration of
 all its real zeros by continuous functions. The multiplicity at each position is constant.
 No fixed real root count or continuous root enumeration is assumed. -/
-theorem exists_continuous_ordered_roots_of_preconnectedSpace [PreconnectedSpace B] [Nonempty B]
+theorem exists_continuous_ordered_roots_of_preconnectedSpace [PreconnectedSpace B]
     (hF : ∀ i ≤ d, Continuous (fun x => (F x).coeff i))
     (hdeg : ∀ x, (F x).degree = d)
     (hcard : ∀ x₀, ∀ᶠ x in 𝓝 x₀,
@@ -144,6 +144,8 @@ theorem exists_continuous_ordered_roots_of_preconnectedSpace [PreconnectedSpace 
       (∀ x t, (F x).IsRoot t ↔ ∃ i, r x i = t) ∧
       (∀ i x y, (F x).rootMultiplicity (r x i) = (F y).rootMultiplicity (r y i)) := by
   classical
+  cases isEmpty_or_nonempty B
+  · exact ⟨0, fun _ i ↦ i.elim0, fun i ↦ i.elim0, isEmptyElim, isEmptyElim, fun i ↦ i.elim0⟩
   let x₀ : B := Classical.arbitrary B
   let n := (F x₀).roots.toFinset.card
   have hcount (x : B) : (F x).roots.toFinset.card = n :=

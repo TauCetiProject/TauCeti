@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.RingTheory.DualNumber
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
@@ -51,7 +52,7 @@ of a morphism over the base and of a homomorphism of coefficient algebras, are c
 public section
 
 open CategoryTheory AlgebraicGeometry Topology
-open scoped TauCeti.PointTopology
+open scoped DualNumber TauCeti.PointTopology
 
 universe u
 
@@ -147,6 +148,25 @@ is its composite with the morphism of spectra. -/
 theorem mapAlgHom_val (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
     (mapAlgHom ψ x).val = Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val :=
   (rfl)
+
+/-- A local homomorphism of local coefficient algebras does not change the point of `X` at which a
+point is supported. -/
+theorem mapAlgHom_val_closedPoint [IsLocalRing R] [IsLocalRing R'] (ψ : R →ₐ[k] R')
+    [IsLocalHom ψ] (x : Points (R := R) f) :
+    (mapAlgHom ψ x).val (IsLocalRing.closedPoint R') = x.val (IsLocalRing.closedPoint R) := by
+  have : IsLocalHom (CommRingCat.ofHom ψ.toRingHom).hom := ⟨fun a ha ↦ IsUnit.of_map ψ a ha⟩
+  rw [mapAlgHom_val, Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom ψ.toRingHom)) x.val
+    (IsLocalRing.closedPoint R'), Spec_closedPoint]
+
+/-- A point with values in the dual numbers and its reduction modulo `ε` are supported at the same
+point of `X`. -/
+theorem mapAlgHom_fstHom_val_closedPoint {K : Type u} [Field K] [Algebra k K]
+    (y : Points (R := K[ε]) f) :
+    (mapAlgHom (TrivSqZeroExt.fstHom k K K) y).val (IsLocalRing.closedPoint K) =
+      y.val (IsLocalRing.closedPoint K[ε]) :=
+  have : IsLocalHom (TrivSqZeroExt.fstHom k K K) :=
+    ⟨fun _ h ↦ TrivSqZeroExt.isUnit_iff_isUnit_fst.2 h⟩
+  mapAlgHom_val_closedPoint _ y
 
 /-- The action of a morphism of schemes on points commutes with a change of coefficient algebra. -/
 theorem map_mapAlgHom {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (g : X ⟶ Y) (hg : g ≫ fY = f)
