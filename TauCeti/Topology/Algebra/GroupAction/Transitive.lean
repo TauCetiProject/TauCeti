@@ -230,8 +230,10 @@ theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSp
     (hx : IsOpenMap fun g : G ↦ g • x) (hs : Function.Surjective fun g : G ↦ g • x)
     {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) : IsOpen (orbit H y) := by
   -- The orbit is open for the orbit topology, and `X` has at least as many open sets.
-  have h := isOpen_orbitTopology_iff.1 (isOpenMap_smul_orbitTopology y _ hH) x
-  rw [Set.image_eq_range] at h
+  have himage : (fun g : G ↦ g • y) '' H = orbit H y := by
+    ext z
+    simp [mem_orbit_iff, Subgroup.smul_def]
+  have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
   exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
 
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/

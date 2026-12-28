@@ -84,12 +84,11 @@ with open components, the components of `X` are the orbits of the identity compo
   open embedding if the components of `X` are open.
 * `ConnectedComponents.range_orbitRelQuotientMap_toSubMulAction`: if the space of component orbits
   is totally disconnected, the image of `c / G_c → X / G` is a component of `X / G`.
-* `ConnectedComponents.isOpen_stabilizer`: for a jointly continuous action of a group with open
-  components, the stabilizers of the components of the space are open. For every jointly continuous
-  action they contain the identity component of the group
-  (`ConnectedComponents.connectedComponent_one_subset_stabilizer`).
 * `IsOpenQuotientMap.connectedComponent_eq_orbit`: the components of a homogeneous space are the
   orbits of the identity component, if that is open.
+
+The stabilizers of the components are studied in
+`TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer`.
 
 ## References
 
@@ -703,25 +702,6 @@ theorem range_orbitRelQuotientMap_toSubMulAction (x : X) :
 
 end Slice
 
-section ContinuousSMul
-
-variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
-  [ContinuousSMul G X]
-
-/-- For a continuous action of a group whose connected components are open, the stabilizer of a
-connected component of the space is open. -/
-theorem isOpen_stabilizer [DiscreteTopology (ConnectedComponents G)] (c : ConnectedComponents X) :
-    IsOpen (stabilizer G c : Set G) := by
-  obtain ⟨x, rfl⟩ := surjective_coe c
-  have hx : Continuous fun g : G ↦ g • x := continuous_id.smul continuous_const
-  -- Whether `g` stabilizes the component of `x` depends only on the component of `g`.
-  convert (isOpen_discrete (hx.connectedComponentsMap ⁻¹' {mk x})).preimage continuous_coe using 1
-  ext g
-  rw [SetLike.mem_coe, mem_stabilizer_iff, smul_mk, mem_preimage, mem_preimage,
-    Continuous.connectedComponentsMap_mk, mem_singleton_iff]
-
-end ContinuousSMul
-
 end ConnectedComponents
 
 open MulAction in
@@ -735,7 +715,11 @@ theorem IsOpenQuotientMap.connectedComponent_eq_orbit {G X : Type*} [Group G] [T
   have hopen := hx.isOpenMap.isOpen_orbit hx.surjective (H := Subgroup.connectedComponentOfOne G) <|
     Subgroup.coe_connectedComponentOfOne (G := G) ▸
       ConnectedComponents.discreteTopology_iff.1 inferInstance 1
-  exact (IsPreconnected.eq_connectedComponent_of_isClopen
-    (isPreconnected_range (hx.continuous.comp continuous_subtypeVal :
-      Continuous fun g : Subgroup.connectedComponentOfOne G ↦ (g : G) • x))
+  have hcont : Continuous fun g : Subgroup.connectedComponentOfOne G ↦ g • x := by
+    simpa only [Subgroup.smul_def, Function.comp_def] using
+      hx.continuous.comp continuous_subtypeVal
+  -- By definition the orbit is the range of `g ↦ g • x`.
+  have hpre : IsPreconnected (orbit (Subgroup.connectedComponentOfOne G) x) :=
+    isPreconnected_range hcont
+  exact (hpre.eq_connectedComponent_of_isClopen
     ⟨TauCeti.isClosed_orbit_of_forall_isOpen_orbit hopen x, hopen x⟩ (mem_orbit_self x)).symm

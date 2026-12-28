@@ -187,7 +187,7 @@ omit [ContinuousConstSMul G E] in
 /-- If `E` has finitely many connected components and `G` has finitely many orbits on `A`, the
 balanced product `E ×_G A` has finitely many connected components: it is the union of the images of
 finitely many maps `e ↦ [e, a]`. -/
-theorem finite_connectedComponents [TopologicalSpace A] [Finite (ConnectedComponents E)]
+instance finite_connectedComponents [TopologicalSpace A] [Finite (ConnectedComponents E)]
     [Finite (orbitRel.Quotient G A)] : Finite (ConnectedComponents (BalancedProduct G E A)) := by
   have hcont (a : A) : Continuous fun e : E ↦ mk G e a := continuous_mk.comp (.prodMk_left a)
   refine .of_surjective (fun p : ConnectedComponents E × orbitRel.Quotient G A ↦

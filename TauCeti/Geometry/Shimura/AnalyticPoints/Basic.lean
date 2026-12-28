@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.PointTopology
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
@@ -37,7 +38,8 @@ when `y = q x` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`.
 
 ## Main results
 
-* `TauCeti.Shimura.AnalyticPoints.mk_eq_mk_iff`: equality of classes.
+* `TauCeti.Shimura.AnalyticPoints.mk_eq_mk_iff`: equality of classes. The same holds with any
+  `G(ℚ)`-set in place of `X` (`TauCeti.Shimura.AnalyticPoints.balancedProduct_mk_eq_mk_iff`).
 * `TauCeti.Shimura.AnalyticPoints.isOpenQuotientMap_mk`: the projection `X × G(𝔸_f) → Sh_K(G, X)`
   is an open quotient map.
 * `TauCeti.Shimura.AnalyticPoints.continuous_iff_forall_continuous_mk`: for open `K`, continuity on
@@ -189,13 +191,12 @@ theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
 /-- **Change of level.** For `K' ≤ K`, the map `Sh_{K'}(G, X) → Sh_K(G, X)`,
 `[x, a]_{K'} ↦ [x, a]_K`. -/
 def levelMap (h : K' ≤ K) : AnalyticPoints D K' → AnalyticPoints D K :=
-  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
-    (AdelicPoints.quotientMapOfLE_rational_smul h)
+  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (Subgroup.quotientMapOfLE_smul h)
 
 /-- The change-of-level map is the map of balanced products induced by `G(𝔸_f)/K' → G(𝔸_f)/K`. -/
 theorem levelMap_def (h : K' ≤ K) (s : AnalyticPoints D K') :
     levelMap h s = BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
-      (AdelicPoints.quotientMapOfLE_rational_smul h) s :=
+      (Subgroup.quotientMapOfLE_smul h) s :=
   (rfl)
 
 /-- The change-of-level map sends `[x, a]_{K'}` to `[x, a]_K`. -/

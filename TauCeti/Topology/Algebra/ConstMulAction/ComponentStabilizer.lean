@@ -15,10 +15,11 @@ public import TauCeti.Topology.ConnectedComponents
 
 Let a group `G` act by continuous maps on a topological space `X`. It permutes the connected
 components of `X`, and an element of `G` stabilizes a component as soon as it carries one of its
-points into it (`ConnectedComponents.mem_stabilizer_of_mk_eq`). If the action is jointly continuous,
-the identity component of `G` stabilizes every component
-(`ConnectedComponents.connectedComponent_one_subset_stabilizer`). The rest of the file is about
-right actions.
+points into it (`ConnectedComponents.mem_stabilizer_of_mk_eq`). If the action is jointly
+continuous, the identity component of `G` stabilizes every component
+(`ConnectedComponents.connectedComponent_one_subset_stabilizer`), and if the components of `G` are
+open, so are the stabilizers (`ConnectedComponents.isOpen_stabilizer`). The rest of the file is
+about right actions.
 
 Let a group `G` act on the right on a topological space `X`, as a left action of `Gᵐᵒᵖ`,
 `x ↦ x · g = op g • x`, by continuous maps. Each right translation then permutes the connected
@@ -51,6 +52,8 @@ component of `x₀`. For instance, a principal bundle with structure group `O(n)
   then `g` stabilizes `c`.
 * `ConnectedComponents.connectedComponent_one_subset_stabilizer`: for a jointly continuous action,
   the identity component of `G` stabilizes every component.
+* `ConnectedComponents.isOpen_stabilizer`: for a jointly continuous action of a group with open
+  components, the stabilizers of the components are open.
 * `TauCeti.smul_mem_connectedComponent_iff`: a continuous map `x ↦ c • x` carries the component
   of `x₀` into itself as soon as it carries one of its points into it.
 * `TauCeti.mem_componentStabilizer_of_mem_connectedComponent`: if `w` and `w · g` both lie in the
@@ -83,6 +86,19 @@ theorem connectedComponent_one_subset_stabilizer [TopologicalSpace G] [Continuou
     rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_mk, coe_eq_coe']
     simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
       |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
+
+/-- For a continuous action of a group whose connected components are open, the stabilizer of a
+connected component of the space is open. -/
+theorem isOpen_stabilizer [TopologicalSpace G] [ContinuousSMul G X]
+    [DiscreteTopology (ConnectedComponents G)] (c : ConnectedComponents X) :
+    IsOpen (MulAction.stabilizer G c : Set G) := by
+  obtain ⟨x, rfl⟩ := surjective_coe c
+  have hx : Continuous fun g : G ↦ g • x := continuous_id.smul continuous_const
+  -- Whether `g` stabilizes the component of `x` depends only on the component of `g`.
+  convert (isOpen_discrete (hx.connectedComponentsMap ⁻¹' {mk x})).preimage continuous_coe using 1
+  ext g
+  rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_mk, mem_preimage, mem_preimage,
+    Continuous.connectedComponentsMap_mk, mem_singleton_iff]
 
 end ConnectedComponents
 

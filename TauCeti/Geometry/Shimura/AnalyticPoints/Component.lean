@@ -102,15 +102,6 @@ action of `G(ℚ)`: the orbit space `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`. -/
 abbrev ComponentClasses : Type :=
   BalancedProduct D.RationalPoints (ConnectedComponents D.Point) (D.FiniteAdelicPoints ⧸ K)
 
-/-- Two classes `[c, a]` and `[d, b]` agree exactly when `d = q c` and `b = q a k` for some
-`q ∈ G(ℚ)` and `k ∈ K`. -/
-theorem componentClasses_mk_eq_mk_iff {c d : ConnectedComponents D.Point}
-    {a b : D.FiniteAdelicPoints} :
-    (BalancedProduct.mk _ c (a : D.FiniteAdelicPoints ⧸ K) : ComponentClasses D K) =
-        BalancedProduct.mk _ d (b : D.FiniteAdelicPoints ⧸ K) ↔
-      ∃ q : D.RationalPoints, ∃ k ∈ K, d = q • c ∧ b = q • a * k :=
-  balancedProduct_mk_eq_mk_iff
-
 /-- The projection `Sh_K(G, X) → G(ℚ)\(π₀(X) × G(𝔸_f)/K)` sends `[x, a]_K` to the class of the
 connected component of `x` and the coset of `a`. For open `K` this class determines the connected
 component of `[x, a]_K` (`TauCeti.Shimura.AnalyticPoints.connectedComponentsEquiv`). -/
@@ -126,7 +117,7 @@ theorem componentClass_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
 theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
     BalancedProduct.componentClass (levelMap h s) =
       BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
-        (AdelicPoints.quotientMapOfLE_rational_smul h) (BalancedProduct.componentClass s) := by
+        (Subgroup.quotientMapOfLE_smul h) (BalancedProduct.componentClass s) := by
   rw [levelMap_def, BalancedProduct.componentClass_mapRight]
 
 /-! ### The quotients of the components by level subgroups -/
@@ -250,7 +241,7 @@ theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoi
           b = q • a * k := by
   have := QuotientGroup.discreteTopology hK
   rw [← BalancedProduct.componentClass_eq_componentClass_iff, componentClass_mk, componentClass_mk,
-    componentClasses_mk_eq_mk_iff]
+    balancedProduct_mk_eq_mk_iff]
 
 /-- **The set of connected components of `Sh_K(G, X)`** is `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`, for open
 `K`. -/
@@ -277,7 +268,7 @@ theorem connectedComponentsEquiv_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoi
 
 /-- If `G(ℚ)\G(𝔸_f)/K` is finite, `Sh_K(G, X)` has finitely many connected components, because `X`
 has finitely many. -/
-theorem finite_connectedComponents [Finite (DoubleCosets D K)] :
+instance finite_connectedComponents [Finite (DoubleCosets D K)] :
     Finite (ConnectedComponents (AnalyticPoints D K)) := by
   have := Finite.of_equiv _ (AdelicPoints.doubleCosetEquivOrbitRelQuotient K)
   exact BalancedProduct.finite_connectedComponents
