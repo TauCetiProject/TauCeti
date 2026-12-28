@@ -24,6 +24,10 @@ The entries of the image are those of `x` at `(e i, e j)` and `0` elsewhere
 `CStarMatrix.extendByZeroNonUnitalStarAlgHom_apply_of_notMem_range_right`), and restricting the
 image back to the rows and columns of `e` recovers `x`
 (`CStarMatrix.submatrix_extendByZeroNonUnitalStarAlgHom`).
+
+The corner embeddings are functorial in `e`: along the identity embedding they are the identity
+(`CStarMatrix.extendByZeroNonUnitalStarAlgHom_refl`), and along `m ↪ n ↪ l` they compose
+(`CStarMatrix.extendByZeroNonUnitalStarAlgHom_trans`).
 -/
 
 public section
@@ -62,22 +66,25 @@ theorem extendByZeroNonUnitalStarAlgHom_apply (e : m ↪ n) (x : CStarMatrix m m
 `(i, j)`. -/
 @[simp]
 theorem extendByZeroNonUnitalStarAlgHom_apply_apply (e : m ↪ n) (x : CStarMatrix m m B)
-    (i j : m) : extendByZeroNonUnitalStarAlgHom R B e x (e i) (e j) = x i j :=
-  extendByZero_apply _ e e i j
+    (i j : m) : extendByZeroNonUnitalStarAlgHom R B e x (e i) (e j) = x i j := by
+  rw [extendByZeroNonUnitalStarAlgHom_apply, ofMatrix_apply, extendByZero_apply,
+    ofMatrix_symm_apply]
 
 /-- The corner embedding along `e` vanishes on the rows outside the range of `e`. -/
 @[simp]
 theorem extendByZeroNonUnitalStarAlgHom_apply_of_notMem_range_left (e : m ↪ n)
     (x : CStarMatrix m m B) {i : n} (hi : i ∉ Set.range e) (j : n) :
-    extendByZeroNonUnitalStarAlgHom R B e x i j = 0 :=
-  extendByZero_apply_of_notMem_range_left _ e e hi j
+    extendByZeroNonUnitalStarAlgHom R B e x i j = 0 := by
+  rw [extendByZeroNonUnitalStarAlgHom_apply, ofMatrix_apply,
+    extendByZero_apply_of_notMem_range_left _ _ _ hi]
 
 /-- The corner embedding along `e` vanishes on the columns outside the range of `e`. -/
 @[simp]
 theorem extendByZeroNonUnitalStarAlgHom_apply_of_notMem_range_right (e : m ↪ n)
     (x : CStarMatrix m m B) (i : n) {j : n} (hj : j ∉ Set.range e) :
-    extendByZeroNonUnitalStarAlgHom R B e x i j = 0 :=
-  extendByZero_apply_of_notMem_range_right _ e e i hj
+    extendByZeroNonUnitalStarAlgHom R B e x i j = 0 := by
+  rw [extendByZeroNonUnitalStarAlgHom_apply, ofMatrix_apply,
+    extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
 
 /-- Restricting the corner embedding along `e` to the rows and columns in the range of `e`
 recovers the matrix. -/
@@ -93,5 +100,24 @@ theorem extendByZeroNonUnitalStarAlgHom_injective (e : m ↪ n) :
     Function.Injective (extendByZeroNonUnitalStarAlgHom R B e) := fun x y h => by
   rw [← submatrix_extendByZeroNonUnitalStarAlgHom (R := R) e x, h,
     submatrix_extendByZeroNonUnitalStarAlgHom]
+
+/-- The corner embedding along the identity embedding is the identity. -/
+@[simp]
+theorem extendByZeroNonUnitalStarAlgHom_refl :
+    extendByZeroNonUnitalStarAlgHom R B (Function.Embedding.refl m) =
+      NonUnitalStarAlgHom.id R (CStarMatrix m m B) := by
+  ext1 x
+  rw [extendByZeroNonUnitalStarAlgHom_apply, extendByZero_refl, Equiv.apply_symm_apply,
+    NonUnitalStarAlgHom.coe_id, id_eq]
+
+/-- The corner embedding along a composite `m ↪ n ↪ l` is the composite of the corner embeddings
+`M_m(B) → M_n(B) → M_l(B)`. -/
+@[simp]
+theorem extendByZeroNonUnitalStarAlgHom_trans {l : Type*} [Fintype l] (e : m ↪ n) (f : n ↪ l) :
+    extendByZeroNonUnitalStarAlgHom R B (e.trans f) =
+      (extendByZeroNonUnitalStarAlgHom R B f).comp (extendByZeroNonUnitalStarAlgHom R B e) := by
+  ext1 x
+  simp only [NonUnitalStarAlgHom.comp_apply, extendByZeroNonUnitalStarAlgHom_apply,
+    Equiv.symm_apply_apply, extendByZero_extendByZero]
 
 end CStarMatrix

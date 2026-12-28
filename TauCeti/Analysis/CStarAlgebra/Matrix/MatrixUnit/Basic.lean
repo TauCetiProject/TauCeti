@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Data.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import TauCeti.Data.Matrix.Basis
 import Mathlib.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
@@ -31,6 +32,9 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.eq_sum_piSingle_ofMatrix_single`, and
   `CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one`: matrix-unit multiplication, adjoint, and
   spanning identities for C⋆-matrices and their products.
+* `CStarMatrix.conjTranspose_ofMatrix_updateRow_zero_mul_self` and
+  `CStarMatrix.ofMatrix_updateRow_zero_mul_conjTranspose_self`: the products `R⋆ R = [vⱼ⋆ vₖ]`
+  and `R R⋆ = (∑ⱼ vⱼ vⱼ⋆) eᵢᵢ` for the C⋆-matrix `R` whose only nonzero row is `v`, in row `i`.
 * `CStarMatrix.matrixUnit`: the matrix units `e_ij` of `M_n(ℂ)`, with
   `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.eq_sum_smul_matrixUnit`,
   `CStarMatrix.star_matrixUnit`,
@@ -120,6 +124,24 @@ theorem eq_sum_smul_ofMatrix_single_one {m : Type*} [Fintype m] [Fintype n]
   conv_lhs => rw [eq_sum_ofMatrix_single M]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp [smul_eq_mul]
+
+/-- For the C⋆-matrix `R` whose only nonzero row is `v`, `R⋆ R = [vⱼ⋆ vₖ]`. -/
+theorem conjTranspose_ofMatrix_updateRow_zero_mul_self {m : Type*} [Fintype m] [DecidableEq m]
+    [NonUnitalNonAssocSemiring A] [StarAddMonoid A] (i : m) (v : n → A) :
+    (ofMatrix (updateRow (0 : Matrix m n A) i v)).conjTranspose *
+        ofMatrix (updateRow (0 : Matrix m n A) i v) = ofMatrix (vecMulVec (star v) v) := by
+  ext j k
+  simp [CStarMatrix.mul_apply, updateRow_apply, vecMulVec_apply, apply_ite]
+
+/-- For the C⋆-matrix `R` whose only nonzero row is `v`, in row `i`, `R R⋆ = (∑ⱼ vⱼ vⱼ⋆) eᵢᵢ`. -/
+theorem ofMatrix_updateRow_zero_mul_conjTranspose_self {m : Type*} [DecidableEq m] [Fintype n]
+    [NonUnitalNonAssocSemiring A] [StarAddMonoid A] (i : m) (v : n → A) :
+    ofMatrix (updateRow (0 : Matrix m n A) i v) *
+        (ofMatrix (updateRow (0 : Matrix m n A) i v)).conjTranspose =
+      ofMatrix (Matrix.single i i (∑ j, v j * star (v j))) := by
+  ext p q
+  by_cases hp : p = i <;> by_cases hq : q = i <;>
+    simp [CStarMatrix.mul_apply, updateRow_apply, hp, hq, eq_comm (a := i)]
 
 /-- Multiplying two single-block C⋆-matrix units in the same coordinate `i` with matching inner
 index `b` yields a single-block matrix unit with the product of their entries. -/
