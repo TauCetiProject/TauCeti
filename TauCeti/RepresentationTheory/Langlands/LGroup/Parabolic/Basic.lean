@@ -6,451 +6,359 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Conjugation
+public import TauCeti.RepresentationTheory.Langlands.LGroup.StableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
-import TauCeti.GroupTheory.SemidirectProduct
-import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
 # Parabolic subgroups of the L-group
 
-Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, with an
-action `σ` of a group `W`. A **parabolic subgroup** of the L-group `G(k) ⋊ W` is a subgroup `P` that
-projects onto `W`, meets `G(k)` in the points of a parabolic subgroup `P°` of `G`, and is the
-normalizer of `P°(k)` in the L-group. Not every parabolic subgroup of `G` occurs as a `P°`: the
-condition on the projection says that `w P°` is conjugate to `P°` under `G(k)` for every `w` in `W`.
-For the L-group of a reductive group over a local field, the parabolic subgroups are the
-counterpart on the dual side of the rational parabolic subgroups of the group.
+Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, and let
+a group `W` act on it through `σ`. For the dual group `G` of a reductive group over a local field,
+the Weil group `W` and `k = ℂ`, the semidirect product `G(k) ⋊ W` is the L-group.
 
-Let `B` be a Borel subgroup of `G` that is stable under `W`, as for a pinned action on a reductive
-group. The **standard parabolic subgroups** are the subgroups `Q(k) ⋊ W` for the parabolic subgroups
-`Q` of `G` that contain `B` and are stable under `W`. The main result is that every parabolic
-subgroup of the L-group is conjugate under `G(k)` to exactly one of them. The proof uses that `B` is
-its own normalizer on rational points. This hypothesis has the same form as in
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.existsUnique_le_and_exists_conjugate_eq`. It holds for
-smooth connected `G` by Chevalley's normalizer theorem, and
-`TauCeti.GeneralLinear.UpperTriangular.conjugate_eq_self_iff` proves it for `GLₙ₊₁`.
+A subgroup `P` of the L-group is **parabolic** if it surjects onto `W`, if `P° = P ∩ G(k)` is the
+group of rational points of a parabolic subgroup of `G`, and if `P` is the normalizer of `P°` in the
+L-group. Such a `P` is closed if an open subgroup of `W` acts trivially on `G`. The condition on the
+normalizer follows from the others if a Borel subgroup of `G` is its own normalizer on rational
+points.
 
-An element of the L-group acts on `G` by conjugation, and so on the closed subgroups of `G`. These
-are given by Hopf ideals, and the order is reversed: `Q ≤ B` says that the subgroup cut out by `Q`
-contains the one cut out by `B`.
+The **standard** parabolic subgroups are defined relative to a Borel subgroup `B` of `G` that is
+stable under `W`, such as the Borel subgroup of a pinning preserved by `W`. They are the subgroups
+`Q(k) ⋊ W` for the stable parabolic subgroups `Q` of `G` containing `B`. The main theorem is that
+every parabolic subgroup of the L-group is conjugate under `G(k)` to exactly one of them.
+
+For the proof, conjugate `P°` to `Q(k)` with `Q` containing `B`. If `(h, w)` lies in `P`, it
+normalizes `Q(k)`, so `h⁻¹ Q h` has the points `w (Q(k))` and contains `w (B) = B`. Hence `h` lies
+in `Q(k)`, because `B` is self-normalizing. So `P` is contained in, and then equal to, `Q(k) ⋊ W`,
+and `Q` is stable.
+
+The group `G` is not assumed to be connected. The results on standard parabolic subgroups therefore
+assume that a Borel subgroup of `G` is its own normalizer on rational points, and the main theorem
+is false without this hypothesis. For example, let `W` be trivial, let `B'` be a Borel
+subgroup of `SL₂`, and let `G = (SL₂ × SL₂) ⋊ ℤ/2`, where `ℤ/2` exchanges the factors. The parabolic
+subgroups `SL₂ × B'` and `B' × SL₂` both contain the Borel subgroup `B' × B'`, and they are
+conjugate but not equal. For smooth connected `G` the hypothesis is Chevalley's normalizer theorem.
+For `GLₙ₊₁` it is proved, and
+`TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear` states the results without
+it. The same hypothesis appears in `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`.
 
 ## Main definitions
 
-In the namespace `TauCeti.Langlands.LGroup`:
-
-* `conjAut`: the action of the L-group on `G` by conjugation.
-* `semidirectSubgroup`: the subgroup `P(K) ⋊ W` for a closed subgroup `P` of `G` stable under `W`.
-* `IsParabolic`: parabolic subgroups of the L-group.
+* `TauCeti.Langlands.LGroup.IsParabolic`: parabolic subgroups of the L-group.
 
 ## Main results
 
-* `mem_normalizer_map_inl_iff`: an element of the L-group normalizes `P(k)` exactly when its action
-  on `G` preserves `P`.
-* `isParabolic_normalizer_iff`: a parabolic subgroup of `G` is the intersection of `G` with a
-  parabolic subgroup of the L-group exactly when `W` preserves its conjugacy class.
-* `isParabolic_normalizer_iff_forall_smul_eq`: for a parabolic subgroup that contains `B` this means
-  that it is stable under `W`.
-* `IsParabolic.existsUnique_conj_smul_eq`: a parabolic subgroup of the L-group is conjugate to
-  exactly one standard parabolic subgroup.
-* `isParabolic_iff_exists_conj_smul_eq`: the parabolic subgroups of the L-group are the conjugates
-  of the standard ones.
-* `IsParabolic.isClosed`: parabolic subgroups of the L-group are closed.
+* `TauCeti.Langlands.LGroup.IsParabolic.isClosed`: parabolic subgroups are closed if an open
+  subgroup of `W` acts trivially.
+* `TauCeti.Langlands.LGroup.isParabolic_top`: the whole L-group is parabolic.
+* `TauCeti.Langlands.LGroup.isParabolic_conj_smul_iff`: a conjugate of a parabolic subgroup is
+  parabolic.
+* `TauCeti.Langlands.LGroup.isParabolic_iff`: parabolic subgroups in terms of the action of the
+  L-group on the closed subgroups of `G`.
+
+The following results assume that a Borel subgroup of `G` is its own normalizer on rational points.
+
+* `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup`: the subgroup `Q(k) ⋊ W` is parabolic
+  for a stable parabolic subgroup `Q` of `G`.
+* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff`: a parabolic subgroup of `G` is the
+  intersection of `G` with a parabolic subgroup of the L-group exactly when `W` preserves its
+  conjugacy class.
+* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff_isStable`: for a parabolic subgroup of `G`
+  containing a stable Borel subgroup, this means that it is stable.
+* `TauCeti.Langlands.LGroup.IsParabolic.existsUnique_conj_inl_smul_eq`: every parabolic subgroup of
+  the L-group is conjugate under `G(k)` to exactly one standard parabolic subgroup.
+* `TauCeti.Langlands.LGroup.conj_inl_smul_semidirectSubgroup_eq_iff`: an element of `G(k)`
+  conjugates one standard parabolic subgroup to another only if they are equal, and then it lies in
+  this subgroup.
 
 ## References
 
 * A. Borel, *Automorphic L-functions*, §3.
-* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §23.1 and §30.1.
+* T. Kaletha, *Rigid inner forms of real and p-adic groups*, proof of Lemma 5.7.
 -/
 
 public section
 
-noncomputable section
+open CategoryTheory Pointwise SemidirectProduct Subgroup TauCeti.CommHopfAlgCat TauCeti.HopfIdeal
 
-open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat
-open scoped Pointwise
+open WithConv (toConv)
 
 namespace TauCeti.Langlands.LGroup
 
-universe u v w
+universe u v
 
-section Conjugation
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {W : Type v} [Group W]
+  {σ : W →* Aut H.obj} {P : Subgroup (LGroup σ k)} {B Q R : HopfIdeal k H.obj}
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
-  (σ : W →* Aut H)
-
-/-- **The conjugation action of the L-group on `G`.** The element `(g, w)` of `G(k) ⋊ W` acts on
-`G = Spec H` by the automorphism `x ↦ g (w x) g⁻¹`. -/
-def conjAut : LGroup σ k →* Aut H :=
-  SemidirectProduct.lift H.innerAut σ fun w ↦ by
-    ext g : 1
-    exact eq_mul_inv_of_mul_eq (innerAut_pointsAction σ w g)
-
-/-- The automorphism of `(g, w)` is the inner automorphism of `g` composed with the one of `w`. -/
-theorem conjAut_apply (x : LGroup σ k) : conjAut σ x = H.innerAut x.left * σ x.right :=
-  SemidirectProduct.lift_apply ..
-
-/-- An element `g` of `G(k)` acts on `G` by its inner automorphism. -/
-@[simp]
-theorem conjAut_inl (g : WithConv (H →ₐ[k] k)) : conjAut σ (inl g) = H.innerAut g :=
-  SemidirectProduct.lift_inl ..
-
-/-- An element `w` of `W` acts on `G` by `σ w`. -/
-@[simp]
-theorem conjAut_inr (w : W) : conjAut σ (inr w) = σ w :=
-  SemidirectProduct.lift_inr ..
-
-/-- The action of `x` on closed subgroups of `G`: first `x.right` acts, then conjugation by
-`x.left`. -/
-theorem conjAut_smul (x : LGroup σ k) (I : HopfIdeal k H) :
-    conjAut σ x • I = (σ x.right • I).conjugate x.left := by
-  rw [conjAut_apply, mul_smul, HopfIdeal.innerAut_smul]
-
-/-- Conjugation by `x` in the L-group is the action of `conjAut σ x` on `G(k)`. -/
-theorem mul_inl_mul_inv_eq (x : LGroup σ k) (g : WithConv (H →ₐ[k] k)) :
-    x * inl g * x⁻¹ = inl (pointsAction (conjAut σ) k x g) := by
-  rw [SemidirectProduct.mul_inl_mul_inv]
-  congr 1
-  have h : pointsAction (conjAut σ) k x g =
-      pointsAction H.innerAut k x.left (pointsAction σ k x.right g) := by
-    ext h
-    simp only [pointsAction_apply_apply, conjAut_apply, mul_inv_rev, Aut.mul_asIso, Iso.trans_hom,
-      _root_.CommHopfAlgCat.comp_apply]
-  rw [h, pointsAction_innerAut, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
-
-/-- Let `I` cut out the closed subgroup `P` of `G`. Then `x⁻¹ g x` lies in `P(k)` exactly when `g`
-lies in the points of `x P x⁻¹`, the closed subgroup cut out by `conjAut σ x • I`. -/
-theorem symm_mem_quotientPointsSubgroup_iff (x : LGroup σ k) (I : HopfIdeal k H)
-    (g : WithConv (H →ₐ[k] k)) :
-    (pointsAction (conjAut σ) k x).symm g ∈ quotientPointsSubgroup H I (CommAlgCat.of k k) ↔
-      g ∈ quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) := by
-  rw [← HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff (conjAut σ) x I k,
-    MulEquiv.apply_symm_apply]
-
-/-- If a subgroup `P` of the L-group meets `G(k)` in the points of the closed subgroup cut out by
-`I`, then `x P x⁻¹` meets `G(k)` in the points of the closed subgroup cut out by
-`conjAut σ x • I`. -/
-theorem comap_inl_conj_smul {P : Subgroup (LGroup σ k)} {I : HopfIdeal k H}
-    (hPI : P.comap inl = quotientPointsSubgroup H I (CommAlgCat.of k k)) (x : LGroup σ k) :
-    (MulAut.conj x • P).comap inl =
-      quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) := by
-  ext g
-  obtain ⟨g, rfl⟩ := (pointsAction (conjAut σ) k x).surjective g
-  refine Iff.trans ?_ ((SetLike.ext_iff.mp hPI g).trans
-    (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff (conjAut σ) x I k g).symm)
-  rw [Subgroup.mem_comap, ← mul_inl_mul_inv_eq, ← MulAut.conj_apply, ← MulAut.smul_def,
-    Subgroup.smul_mem_pointwise_smul_iff, Subgroup.mem_comap]
-
-end Conjugation
-
-section Semidirect
-
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
-  {σ : W →* Aut H} {I : HopfIdeal k H} (hI : ∀ w, σ w • I = I)
-  (K : Type w) [CommRing K] [Algebra k K]
-
-/-- **The subgroup `P(K) ⋊ W` of the L-group**, for a closed subgroup `P` of `G` that is stable
-under `W`. The subgroup `P` is given by its Hopf ideal `I`. -/
-def semidirectSubgroup : Subgroup (LGroup σ K) where
-  carrier := {x | x.left ∈ quotientPointsSubgroup H I (CommAlgCat.of k K)}
-  one_mem' := one_mem (quotientPointsSubgroup H I (CommAlgCat.of k K))
-  mul_mem' {x y} hx hy := mul_mem (S := Subgroup (WithConv (H →ₐ[k] K))) hx <| by
-    simpa only [hI] using (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff
-      σ x.right I K y.left).mpr hy
-  inv_mem' {x} hx := by
-    rw [Set.mem_ofPred_eq, SemidirectProduct.inv_left]
-    simpa only [hI] using (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff
-      σ x.right⁻¹ I K x.left⁻¹).mpr (inv_mem hx)
-
-/-- `(g, w)` lies in `P(K) ⋊ W` exactly when `g` lies in `P(K)`. -/
-@[simp]
-theorem mem_semidirectSubgroup {x : LGroup σ K} : x ∈ semidirectSubgroup hI K ↔
-    x.left ∈ quotientPointsSubgroup H I (CommAlgCat.of k K) :=
-  Iff.rfl
-
-/-- The intersection of `P(K) ⋊ W` with `G(K)` is `P(K)`. -/
-@[simp]
-theorem comap_inl_semidirectSubgroup : (semidirectSubgroup hI K).comap inl =
-    quotientPointsSubgroup H I (CommAlgCat.of k K) :=
-  (rfl)
-
-/-- `P(K) ⋊ W` projects onto `W`. -/
-@[simp]
-theorem map_rightHom_semidirectSubgroup : (semidirectSubgroup hI K).map rightHom = ⊤ :=
-  top_unique fun w _ ↦ ⟨inr w, one_mem (quotientPointsSubgroup H I (CommAlgCat.of k K)), rfl⟩
-
-/-- For `P = G` the subgroup `P(K) ⋊ W` is the whole L-group. -/
-@[simp]
-theorem semidirectSubgroup_bot (h : ∀ w, σ w • (⊥ : HopfIdeal k H) = ⊥) :
-    semidirectSubgroup h K = ⊤ :=
-  top_unique fun x _ ↦ (quotientPointsSubgroup_bot H (CommAlgCat.of k K)).ge
-    (Subgroup.mem_top x.left)
-
-end Semidirect
-
-section Normalizer
-
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
-  {σ : W →* Aut H}
-
-/-- An element of the L-group that preserves a closed subgroup `P` of `G` normalizes `P(k)`. -/
-theorem mem_normalizer_map_inl_of_smul_eq {I : HopfIdeal k H} {x : LGroup σ k}
-    (h : conjAut σ x • I = I) :
-    x ∈ Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
-      (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k)) := by
-  rw [Subgroup.mem_normalizer_iff]
-  refine fun y ↦ ⟨?_, ?_⟩
-  · rintro ⟨g, hg, rfl⟩
-    rw [mul_inl_mul_inv_eq]
-    refine Subgroup.mem_map_of_mem _ ?_
-    simpa only [h] using (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff
-      (conjAut σ) x I k g).mpr hg
-  · rintro ⟨g, hg, hgy⟩
-    refine ⟨(pointsAction (conjAut σ) k x).symm g,
-      (symm_mem_quotientPointsSubgroup_iff σ x I g).mpr (h.symm ▸ hg), ?_⟩
-    rw [← mul_right_inj x, ← mul_left_inj x⁻¹, mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply, hgy]
-
-/-- **The normalizer of a closed subgroup in the L-group.** Let `P` be a reduced closed subgroup of
-`G`, cut out by `I`. An element of the L-group normalizes `P(k)` exactly when its action on `G`
-preserves `P`. -/
-theorem mem_normalizer_map_inl_iff [IsAlgClosed k] [Algebra.FiniteType k H] (I : HopfIdeal k H)
-    [IsReduced (CommHopfAlgCat.quotient H I)] (x : LGroup σ k) :
-    x ∈ Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
-        (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k)) ↔
-      conjAut σ x • I = I := by
-  refine ⟨fun hx ↦ ?_, mem_normalizer_map_inl_of_smul_eq⟩
-  have : IsReduced (CommHopfAlgCat.quotient H (conjAut σ x • I)) :=
-    (HopfIdeal.isReduced_quotient_aut_smul_iff _ I).mpr inferInstance
-  refine HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := k) ?_
-  ext g
-  have h := Subgroup.mem_normalizer_iff.mp hx (inl ((pointsAction (conjAut σ) k x).symm g))
-  rw [mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply] at h
-  exact (symm_mem_quotientPointsSubgroup_iff σ x I g).symm.trans <|
-    (Subgroup.mem_map_iff_mem inl_injective).symm.trans <|
-      h.trans (Subgroup.mem_map_iff_mem inl_injective)
-
-end Normalizer
-
-section Parabolic
-
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {W : Type v} [Group W] {σ : W →* Aut H}
-
-/-- **Parabolic subgroups of the L-group.** A subgroup `P` of the L-group `G(k) ⋊ W` is parabolic if
-it meets `G(k)` in the points of a parabolic subgroup of `G`, is the normalizer of this
-intersection, and projects onto `W`. Such a subgroup is closed (`IsParabolic.isClosed`), so
-closedness is not part of the definition. -/
-structure IsParabolic (P : Subgroup (LGroup σ k)) : Prop where
-  /-- The intersection with `G(k)` is the group of points of a parabolic subgroup of `G`. -/
-  exists_comap_inl_eq : ∃ I : HopfIdeal k H,
-    HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I ∧
-      P.comap inl = quotientPointsSubgroup H I (CommAlgCat.of k k)
-  /-- The subgroup is the normalizer of its intersection with `G(k)`. -/
-  normalizer_eq : Subgroup.normalizer
-    (((P.comap inl).map inl : Subgroup (LGroup σ k)) : Set (LGroup σ k)) = P
-  /-- The subgroup projects onto `W`. -/
+/-- **Parabolic subgroups of the L-group.** A subgroup `P` of `G(k) ⋊ W` is parabolic if it surjects
+onto `W`, if `P ∩ G(k)` is the group of rational points of a parabolic subgroup of `G`, and if `P`
+is the normalizer of `P ∩ G(k)`. That `P` is closed follows if an open subgroup of `W` acts
+trivially, see `IsParabolic.isClosed`. -/
+structure IsParabolic (H : FiniteTypeCommHopfAlgCat.{u, u} k) {σ : W →* Aut H.obj}
+    (P : Subgroup (LGroup σ k)) : Prop where
+  /-- A parabolic subgroup surjects onto `W`. -/
   map_rightHom : P.map rightHom = ⊤
+  /-- The intersection with `G(k)` consists of the points of a parabolic subgroup of `G`. -/
+  exists_comap_inl_eq : ∃ I : HopfIdeal k H.obj, IsParabolicOverAlgClosed k H I ∧
+    P.comap inl = quotientPointsSubgroup H.obj I (CommAlgCat.of k k)
+  /-- A parabolic subgroup is the normalizer of its intersection with `G(k)`. -/
+  normalizer_eq : normalizer (((P.comap inl).map inl : Subgroup (LGroup σ k)) : Set _) = P
+
+namespace IsParabolic
+
+/-- The base field is algebraically closed if the L-group has a parabolic subgroup, as this is part
+of the notion of a parabolic subgroup of `G`. -/
+theorem isAlgClosed (hP : IsParabolic H P) : IsAlgClosed k :=
+  let ⟨_, hI, _⟩ := hP.exists_comap_inl_eq
+  hI.isAlgClosed
+
+/-- **A parabolic subgroup of the L-group is closed**, if an open subgroup of `W` acts trivially. -/
+theorem isClosed [TopologicalSpace k] [IsTopologicalSemiring k] [T1Space k] [TopologicalSpace W]
+    [IsTopologicalGroup W] (hP : IsParabolic H P) (hσ : IsOpen (σ.ker : Set W)) :
+    IsClosed (P : Set (LGroup σ k)) := by
+  have := isTopologicalGroup hσ k
+  obtain ⟨I, -, hI⟩ := hP.exists_comap_inl_eq
+  rw [← hP.normalizer_eq, hI]
+  exact isClosed_normalizer_map_inl (PointTopology.isClosed_quotientPointsSubgroup k H.obj I)
+
+/-- A conjugate of a parabolic subgroup of the L-group is parabolic. -/
+theorem conj_smul (hP : IsParabolic H P) (x : LGroup σ k) : IsParabolic H (MulAut.conj x • P) := by
+  -- `P` surjects onto `W`, so the conjugate by `x` is also the conjugate by a point `g` of `G`.
+  obtain ⟨g, p, hp, rfl⟩ := exists_inl_mul_eq_of_map_rightHom_eq_top hP.map_rightHom x
+  obtain ⟨I, hI, hPI⟩ := hP.exists_comap_inl_eq
+  rw [map_mul, mul_smul, conj_smul_eq_self_of_mem hp]
+  refine ⟨by rw [map_rightHom_conj_inl_smul, hP.map_rightHom],
+    ⟨I.conjugate g, hI.conjugate g, ?_⟩, ?_⟩
+  · simp [hPI]
+  · have h : (((MulAut.conj (inl g : LGroup σ k) • P).comap inl).map inl : Subgroup (LGroup σ k)) =
+        MulAut.conj (inl g : LGroup σ k) • (P.comap inl).map inl := by
+      rw [comap_inl_conj_inl_smul]
+      simpa only [MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul] using
+        (P.comap inl).map_map_conj inl g
+    rw [h, ← map_conj_eq_conj_smul,
+      ← map_normalizer_eq_of_bijective _ (MulAut.conj (inl g : LGroup σ k)).bijective,
+      hP.normalizer_eq, map_conj_eq_conj_smul]
+
+end IsParabolic
+
+/-- A subgroup of the L-group is parabolic exactly when a given conjugate of it is. -/
+@[simp]
+theorem isParabolic_conj_smul_iff (x : LGroup σ k) :
+    IsParabolic H (MulAut.conj x • P) ↔ IsParabolic H P :=
+  ⟨fun h ↦ by simpa using h.conj_smul x⁻¹, fun h ↦ h.conj_smul x⟩
+
+/-- The whole L-group is a parabolic subgroup of itself. If `G` is not smooth, then `G(k)` is the
+group of rational points of its reduction, which is a parabolic subgroup of `G`. -/
+@[simp]
+theorem isParabolic_top [IsAlgClosed k] : IsParabolic H (⊤ : Subgroup (LGroup σ k)) where
+  map_rightHom := map_top_of_surjective _ rightHom_surjective
+  exists_comap_inl_eq := by
+    -- The reduction of `G` is the Zariski closure of the group of all rational points.
+    have hI : quotientPointsSubgroup H.obj (vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))))
+        (CommAlgCat.of k k) = ⊤ := top_unique (le_quotientPointsSubgroup_vanishingIdeal _)
+    obtain ⟨B, hB⟩ := exists_minimal_isBorelCandidate H
+    have hB' : IsBorelOverAlgClosed k H B := (isBorelOverAlgClosed_iff k H B).mpr ⟨‹_›, hB⟩
+    have := hB'.isParabolicOverAlgClosed.isReduced
+    exact ⟨_, (isParabolicOverAlgClosed_iff k H _).mpr
+      ⟨‹_›, smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _, B, hB',
+        le_of_quotientPointsSubgroup_le (K := k) (by rw [hI]; exact le_top)⟩,
+      by rw [comap_top, hI]⟩
+  normalizer_eq := by
+    rw [comap_top, ← MonoidHom.range_eq_map, range_inl_eq_ker_rightHom, normalizer_eq_top]
 
 /-- **Parabolic subgroups of the L-group in terms of closed subgroups of `G`.** A subgroup `P` of
 the L-group is parabolic exactly when there is a parabolic subgroup `P°` of `G`, cut out by `I`,
 such that `P` meets `G(k)` in the points of `P°`, the elements of `P` are those whose action on `G`
 preserves `P°`, and `w P°` is conjugate to `P°` for every `w` in `W`. -/
-theorem isParabolic_iff {P : Subgroup (LGroup σ k)} : IsParabolic P ↔ ∃ I : HopfIdeal k H,
-    HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I ∧
-      P.comap inl = quotientPointsSubgroup H I (CommAlgCat.of k k) ∧
+theorem isParabolic_iff : IsParabolic H P ↔ ∃ I : HopfIdeal k H.obj,
+    IsParabolicOverAlgClosed k H I ∧
+      P.comap inl = quotientPointsSubgroup H.obj I (CommAlgCat.of k k) ∧
       (∀ x, x ∈ P ↔ conjAut σ x • I = I) ∧
       ∀ w, ∃ g : WithConv (H →ₐ[k] k), (σ w • I).conjugate g = I := by
-  have hsurj (I : HopfIdeal k H) (h : ∀ x, x ∈ P ↔ conjAut σ x • I = I) :
+  have hsurj (I : HopfIdeal k H.obj) (h : ∀ x, x ∈ P ↔ conjAut σ x • I = I) :
       P.map rightHom = ⊤ ↔ ∀ w, ∃ g : WithConv (H →ₐ[k] k), (σ w • I).conjugate g = I := by
     simp only [Subgroup.eq_top_iff', Subgroup.mem_map, h, conjAut_smul]
     exact forall_congr' fun w ↦ ⟨fun ⟨x, hx, hw⟩ ↦ ⟨x.left, by rwa [← hw]⟩,
       fun ⟨g, hg⟩ ↦ ⟨⟨g, w⟩, hg, rfl⟩⟩
   constructor
-  · rintro ⟨⟨I, hI, hPI⟩, hN, hr⟩
+  · rintro ⟨hr, ⟨I, hI, hPI⟩, hN⟩
     have := hI.isAlgClosed
-    have := hI.isReduced_quotient
+    have := hI.isReduced
     have h (x : LGroup σ k) : x ∈ P ↔ conjAut σ x • I = I := by
-      rw [← mem_normalizer_map_inl_iff, ← hPI]
-      exact (SetLike.ext_iff.mp hN x).symm
+      rw [← mem_normalizer_map_inl_iff, ← hPI, hN]
     exact ⟨I, hI, hPI, h, (hsurj I h).mp hr⟩
   · rintro ⟨I, hI, hPI, h, hr⟩
     have := hI.isAlgClosed
-    have := hI.isReduced_quotient
-    refine ⟨⟨I, hI, hPI⟩, ?_, (hsurj I h).mpr hr⟩
+    have := hI.isReduced
+    refine ⟨(hsurj I h).mpr hr, ⟨I, hI, hPI⟩, ?_⟩
     ext x
     rw [h, ← mem_normalizer_map_inl_iff, ← hPI]
 
-/-- **Conjugates of parabolic subgroups of the L-group are parabolic.** -/
-theorem IsParabolic.conj_smul {P : Subgroup (LGroup σ k)} (hP : IsParabolic P) (x : LGroup σ k) :
-    IsParabolic (MulAut.conj x • P) := by
-  obtain ⟨I, hI, hPI, h, -⟩ := isParabolic_iff.mp hP
-  have hr := hP.map_rightHom
-  have := hI.isAlgClosed
-  have := (hI.aut_smul (conjAut σ x)).isReduced_quotient
-  refine ⟨⟨_, hI.aut_smul (conjAut σ x), comap_inl_conj_smul σ hPI x⟩, ?_, ?_⟩
-  · ext y
-    rw [comap_inl_conj_smul σ hPI x, mem_normalizer_map_inl_iff,
-      Subgroup.mem_pointwise_smul_iff_inv_smul_mem, h, ← map_inv, MulAut.smul_def,
-      MulAut.conj_apply, inv_inv, map_mul, map_mul, map_inv, mul_smul, mul_smul,
-      inv_smul_eq_iff]
-  · refine top_unique fun w _ ↦ ?_
-    obtain ⟨y, hy, hyw⟩ : x.right⁻¹ * w * x.right ∈ P.map rightHom := hr ▸ Subgroup.mem_top _
-    refine ⟨_, Subgroup.smul_mem_pointwise_smul y (MulAut.conj x) P hy, ?_⟩
-    replace hyw : y.right = x.right⁻¹ * w * x.right := hyw
-    simp [MulAut.smul_def, hyw, mul_assoc]
+section SelfNormalizing
 
-/-- A subgroup of the L-group is parabolic exactly when a given conjugate of it is. -/
-@[simp]
-theorem isParabolic_conj_smul_iff {P : Subgroup (LGroup σ k)} (x : LGroup σ k) :
-    IsParabolic (MulAut.conj x • P) ↔ IsParabolic P :=
-  ⟨fun h ↦ by simpa only [map_inv, inv_smul_smul] using h.conj_smul x⁻¹, fun h ↦ h.conj_smul x⟩
-
-/-- **The L-group is a parabolic subgroup of itself** if `G` is smooth. -/
-theorem isParabolic_top [IsAlgClosed k] (hH : smoothCommHopfAlgProperty k H) :
-    IsParabolic (⊤ : Subgroup (LGroup σ k)) :=
-  isParabolic_iff.mpr ⟨⊥, (HopfIdeal.isParabolicOverAlgClosed_bot_iff _).mpr ⟨inferInstance, hH⟩,
-    (Subgroup.comap_top _).trans (quotientPointsSubgroup_bot H (CommAlgCat.of k k)).symm,
-    fun x ↦ by simp, fun w ↦ ⟨1, by simp⟩⟩
-
-/-- **Parabolic subgroups of the L-group are closed**, if the L-group is a topological group, for
-example by `LGroup.isTopologicalGroup`, and `W` is a `T₁` space. -/
-theorem IsParabolic.isClosed {P : Subgroup (LGroup σ k)} (hP : IsParabolic P) [TopologicalSpace k]
-    [T1Space k] [TopologicalSpace W] [T1Space W]
-    [IsTopologicalGroup (LGroup σ k)] : IsClosed (P : Set (LGroup σ k)) := by
-  obtain ⟨I, -, hPI⟩ := hP.exists_comap_inl_eq
-  rw [← hP.normalizer_eq]
-  refine Subgroup.isClosed_normalizer ?_
-  rw [hPI, Subgroup.coe_map]
-  exact (isClosedEmbedding_inl_iff.mpr isClosed_singleton).isClosedMap _
-    (PointTopology.isClosed_quotientPointsSubgroup k H I)
-
-end Parabolic
-
-section Standard
-
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {W : Type v} [Group W] {σ : W →* Aut H} {B I Q : HopfIdeal k H}
-  (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
+variable (hB : IsBorelOverAlgClosed k H B)
   (hN : ∀ g : WithConv (H →ₐ[k] k), B.conjugate g = B →
-    g ∈ quotientPointsSubgroup H B (CommAlgCat.of k k))
+    g ∈ quotientPointsSubgroup H.obj B (CommAlgCat.of k k))
 include hB hN
 
-/-- **When a parabolic subgroup of `G` extends to the L-group.** Let `G` have a Borel subgroup that
-is its own normalizer on rational points, and let `P` be a parabolic subgroup of `G`. The normalizer
-of `P(k)` in the L-group is parabolic exactly when `w P` is conjugate to `P` under `G(k)` for every
-`w` in `W`. -/
-theorem isParabolic_normalizer_iff
-    (hI : HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I) :
-    IsParabolic (Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
-        (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k))) ↔
-      ∀ w, ∃ g : WithConv (H →ₐ[k] k), (σ w • I).conjugate g = I := by
-  have := hI.isAlgClosed
-  have := hI.isReduced_quotient
+/-- **The normalizer condition is automatic.** If some Borel subgroup of `G` is its own normalizer
+on rational points, then a subgroup of the L-group is parabolic as soon as it surjects onto `W` and
+meets `G(k)` in the points of a parabolic subgroup of `G`. -/
+theorem isParabolic_iff_of_isBorelOverAlgClosed : IsParabolic H P ↔ P.map rightHom = ⊤ ∧
+    ∃ I : HopfIdeal k H.obj, IsParabolicOverAlgClosed k H I ∧
+      P.comap inl = quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
+  refine ⟨fun h ↦ ⟨h.map_rightHom, h.exists_comap_inl_eq⟩, fun ⟨hP, I, hI, hPI⟩ ↦
+    ⟨hP, ⟨I, hI, hPI⟩, normalizer_map_inl_comap_inl_eq_self hP ?_⟩⟩
   obtain ⟨C, hC, hIC⟩ := hI.exists_le_isBorelOverAlgClosed
-  have hcomap : (Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
-      (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k))).comap inl =
-      quotientPointsSubgroup H I (CommAlgCat.of k k) := by
+  rw [hPI, hB.normalizer_quotientPointsSubgroup_of_le hN hC hIC]
+
+/-- Suppose that some Borel subgroup of `G` is its own normalizer on rational points. If `Q` is a
+stable parabolic subgroup of `G`, then `Q(k) ⋊ W` is a parabolic subgroup of the L-group. -/
+theorem isParabolic_semidirectSubgroup (hQ : IsParabolicOverAlgClosed k H Q) (hQσ : Q.IsStable σ) :
+    IsParabolic H (hQσ.semidirectSubgroup k) :=
+  (isParabolic_iff_of_isBorelOverAlgClosed hB hN).mpr
+    ⟨hQσ.map_rightHom_semidirectSubgroup k, Q, hQ, hQσ.comap_inl_semidirectSubgroup k⟩
+
+/-- Suppose that some Borel subgroup of `G` is its own normalizer on rational points. If `Q` is a
+stable parabolic subgroup of `G`, then `Q(k) ⋊ W` consists of the elements of the L-group whose
+action on `G` preserves `Q`. -/
+theorem mem_semidirectSubgroup_iff_conjAut_smul_eq (hQ : IsParabolicOverAlgClosed k H Q)
+    (hQσ : Q.IsStable σ) (x : LGroup σ k) :
+    x ∈ hQσ.semidirectSubgroup k ↔ conjAut σ x • Q = Q := by
+  obtain ⟨C, hC, hQC⟩ := hQ.exists_le_isBorelOverAlgClosed
+  rw [conjAut_smul, isStable_iff_forall_smul_eq.mp hQσ, hB.conjugate_eq_self_iff_of_le hN hC hQC,
+    IsStable.mem_semidirectSubgroup]
+
+/-- **When a parabolic subgroup of `G` extends to the L-group.** Suppose that some Borel subgroup of
+`G` is its own normalizer on rational points, and let `Q` be a parabolic subgroup of `G`. The
+normalizer of `Q(k)` in the L-group is parabolic exactly when `w Q` is conjugate to `Q` under `G(k)`
+for every `w` in `W`. -/
+theorem isParabolic_normalizer_iff (hQ : IsParabolicOverAlgClosed k H Q) :
+    IsParabolic H (normalizer (((quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)).map inl :
+        Subgroup (LGroup σ k)) : Set (LGroup σ k))) ↔
+      ∀ w, ∃ g : WithConv (H →ₐ[k] k), (σ w • Q).conjugate g = Q := by
+  have := hQ.isAlgClosed
+  have := hQ.isReduced
+  obtain ⟨C, hC, hQC⟩ := hQ.exists_le_isBorelOverAlgClosed
+  have hcomap : (normalizer (((quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)).map inl :
+      Subgroup (LGroup σ k)) : Set (LGroup σ k))).comap inl =
+      quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) := by
     ext g
-    rw [Subgroup.mem_comap, mem_normalizer_map_inl_iff, conjAut_inl, HopfIdeal.innerAut_smul]
-    exact hB.conjugate_eq_self_iff_of_le hN hC hIC g
+    rw [Subgroup.mem_comap, mem_normalizer_map_inl_iff, conjAut_inl, innerAut_smul]
+    exact hB.conjugate_eq_self_iff_of_le hN hC hQC g
   refine ⟨fun h ↦ ?_, fun h ↦ isParabolic_iff.mpr
-    ⟨I, hI, hcomap, fun x ↦ mem_normalizer_map_inl_iff I x, h⟩⟩
-  obtain ⟨J, hJ, hJI, -, hr⟩ := isParabolic_iff.mp h
-  have := hJ.isReduced_quotient
-  obtain rfl : I = J := HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := k) (hcomap.symm.trans hJI)
+    ⟨Q, hQ, hcomap, fun x ↦ mem_normalizer_map_inl_iff Q x, h⟩⟩
+  obtain ⟨J, hJ, hJQ, -, hr⟩ := isParabolic_iff.mp h
+  have := hJ.isReduced
+  obtain rfl : Q = J := eq_of_quotientPointsSubgroup_eq (K := k) (hcomap.symm.trans hJQ)
   exact hr
 
-/-- If `P` contains a `W`-stable Borel subgroup and is conjugate to `w P`, then `w P = P`. -/
-private theorem smul_eq_of_exists_conjugate_eq (hσ : ∀ w, σ w • B = B) (hQ : Q ≤ B)
-    (h : ∀ w, ∃ g : WithConv (H →ₐ[k] k), (σ w • Q).conjugate g = Q) (w : W) : σ w • Q = Q := by
-  obtain ⟨g, hg⟩ := h w
-  have hle : σ w • Q ≤ B := by
-    rw [← hσ w]
-    exact (HopfIdeal.aut_smul_le_aut_smul_iff _).mpr hQ
-  exact ((hB.conjugate_eq_iff hN hle hQ).mp hg).1
+/-- **Conjugate standard parabolic subgroups of the L-group are equal.** Let `Q` and `R` be stable
+parabolic subgroups of `G` containing the self-normalizing Borel subgroup `B`. An element `g` of
+`G(k)` conjugates `Q(k) ⋊ W` to `R(k) ⋊ W` exactly when `Q = R` and `g ∈ Q(k)`. -/
+theorem conj_inl_smul_semidirectSubgroup_eq_iff (hQ : IsParabolicOverAlgClosed k H Q)
+    (hR : IsParabolicOverAlgClosed k H R) (hQB : Q ≤ B) (hRB : R ≤ B) (hQσ : Q.IsStable σ)
+    (hRσ : R.IsStable σ) (g : WithConv (H →ₐ[k] k)) :
+    MulAut.conj (inl g : LGroup σ k) • hQσ.semidirectSubgroup k = hRσ.semidirectSubgroup k ↔
+      Q = R ∧ g ∈ quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) := by
+  have := hQ.isAlgClosed
+  have := hQ.isReduced
+  have := hR.isReduced
+  constructor
+  · intro h
+    rw [← hB.conjugate_eq_iff hN hQB hRB, conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq,
+      ← hQσ.comap_inl_semidirectSubgroup, ← comap_inl_conj_inl_smul, h,
+      hRσ.comap_inl_semidirectSubgroup]
+  · rintro ⟨rfl, hg⟩
+    exact conj_smul_eq_self_of_mem (by simpa using hg)
 
-/-- **Which standard parabolic subgroups of `G` extend to the L-group.** Let `B` be a `W`-stable
-Borel subgroup of `G` that is its own normalizer on rational points, and let `P` be a parabolic
-subgroup that contains `B`. The normalizer of `P(k)` in the L-group is parabolic exactly when `P` is
-stable under `W`. -/
-theorem isParabolic_normalizer_iff_forall_smul_eq (hσ : ∀ w, σ w • B = B)
-    (hI : HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I) (hIB : I ≤ B) :
-    IsParabolic (Subgroup.normalizer (((quotientPointsSubgroup H I (CommAlgCat.of k k)).map
-        (inl : _ →* LGroup σ k) : Subgroup (LGroup σ k)) : Set (LGroup σ k))) ↔
-      ∀ w, σ w • I = I :=
-  (isParabolic_normalizer_iff hB hN hI).trans
-    ⟨smul_eq_of_exists_conjugate_eq hB hN hσ hIB, fun h w ↦ ⟨1, by simp [h w]⟩⟩
+variable (hBσ : B.IsStable σ)
+include hBσ
 
-/-- `P(k) ⋊ W` consists of the elements whose action on `G` preserves `P`. -/
-private theorem mem_semidirectSubgroup_iff_smul_eq
-    (hI : HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I)
-    (hIσ : ∀ w, σ w • I = I) (x : LGroup σ k) :
-    x ∈ semidirectSubgroup hIσ k ↔ conjAut σ x • I = I := by
-  obtain ⟨C, hC, hIC⟩ := hI.exists_le_isBorelOverAlgClosed
-  rw [conjAut_smul, hIσ]
-  exact (hB.conjugate_eq_self_iff_of_le hN hC hIC x.left).symm
+/-- **Which standard parabolic subgroups of `G` extend to the L-group.** Let the self-normalizing
+Borel subgroup `B` be stable, and let `Q` be a parabolic subgroup of `G` containing it. The
+normalizer of `Q(k)` in the L-group is parabolic exactly when `Q` is stable. -/
+theorem isParabolic_normalizer_iff_isStable (hQ : IsParabolicOverAlgClosed k H Q) (hQB : Q ≤ B) :
+    IsParabolic H (normalizer (((quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)).map inl :
+        Subgroup (LGroup σ k)) : Set (LGroup σ k))) ↔ Q.IsStable σ := by
+  rw [isParabolic_normalizer_iff hB hN hQ, isStable_iff_forall_smul_eq]
+  exact forall_congr' fun w ↦
+    hB.exists_conjugate_aut_smul_eq_iff hN (isStable_iff_forall_smul_eq.mp hBσ w) hQB
 
-/-- **Semidirect products with parabolic subgroups.** Let `G` have a Borel subgroup that is its own
-normalizer on rational points. If `P` is a parabolic subgroup of `G` that is stable under `W`, then
-`P(k) ⋊ W` is a parabolic subgroup of the L-group. -/
-theorem isParabolic_semidirectSubgroup
-    (hI : HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I)
-    (hIσ : ∀ w, σ w • I = I) : IsParabolic (semidirectSubgroup hIσ k) :=
-  isParabolic_iff.mpr ⟨I, hI, comap_inl_semidirectSubgroup hIσ k,
-    mem_semidirectSubgroup_iff_smul_eq hB hN hI hIσ, fun w ↦ ⟨1, by simp [hIσ w]⟩⟩
+/-- Let the self-normalizing Borel subgroup `B` be stable, and let `Q` be a closed subgroup of `G`
+containing it. A subgroup `P` of the L-group that surjects onto `W` and meets `G(k)` in `Q(k)`
+consists of the elements `(g, w)` with `g ∈ Q(k)`. -/
+theorem mem_iff_of_comap_inl_eq (hP : P.map rightHom = ⊤) (hQB : Q ≤ B)
+    (hPQ : P.comap inl = quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)) (x : LGroup σ k) :
+    x ∈ P ↔ x.left ∈ quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) := by
+  have : IsAlgClosed k := hB.isParabolicOverAlgClosed.isAlgClosed
+  have : IsReduced (H.obj.quotient B) := hB.isParabolicOverAlgClosed.isReduced
+  rw [mem_iff_left_mem_comap_inl hP (fun x hx ↦ ?_), hPQ]
+  -- With `x = (h, w)`, show that `h⁻¹ Q h` contains `B`; this is checked on a point `b` of `B`.
+  rw [hPQ, ← inv_mem_iff]
+  refine hB.mem_quotientPointsSubgroup_of_conjugate_le hN hQB
+    (le_of_quotientPointsSubgroup_le (K := k) fun b hb ↦ ?_)
+  -- The point `w⁻¹ b` lies in `B`, hence in `P`, and `x` conjugates it to `h b h⁻¹`.
+  have hb' : inl ((pointsAction σ k x.right).symm b) ∈ P := by
+    rw [← Subgroup.mem_comap, hPQ, ← MulAut.inv_def, ← map_inv]
+    exact quotientPointsSubgroup_le_of_le H.obj hQB _ (hBσ.pointsAction_mem k _ b hb)
+  have hconj := mul_mem (mul_mem hx hb') (inv_mem hx)
+  rw [mul_inl_mul_inv, ← Subgroup.mem_comap, hPQ, MulEquiv.apply_symm_apply] at hconj
+  rwa [quotientPointsSubgroup_conjugate, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply,
+    mem_conj_smul, inv_inv]
 
-/-- **Standard representatives of parabolic subgroups of the L-group.** Let `B` be a `W`-stable
-Borel subgroup of `G` that is its own normalizer on rational points. Every parabolic subgroup of the
-L-group is conjugate under `G(k)` to `Q(k) ⋊ W` for exactly one parabolic subgroup `Q` of `G` that
-contains `B`, and `Q` is stable under `W`. -/
-theorem IsParabolic.existsUnique_conj_smul_eq (hσ : ∀ w, σ w • B = B)
-    {P : Subgroup (LGroup σ k)} (hP : IsParabolic P) :
-    ∃! Q : HopfIdeal k H,
-      HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) Q ∧ Q ≤ B ∧
-        ∃ (hQ : ∀ w, σ w • Q = Q) (g : WithConv (H →ₐ[k] k)),
-          MulAut.conj (inl g : LGroup σ k) • P = semidirectSubgroup hQ k := by
-  obtain ⟨I, hI, hPI, -, -⟩ := isParabolic_iff.mp hP
-  have := hI.isAlgClosed
-  have key (J : HopfIdeal k H) (x : LGroup σ k)
-      (hJ : HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) J)
-      (h : (MulAut.conj x • P).comap inl = quotientPointsSubgroup H J (CommAlgCat.of k k)) :
-      conjAut σ x • I = J := by
-    have := hJ.isReduced_quotient
-    have := (hI.aut_smul (conjAut σ x)).isReduced_quotient
-    exact HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := k)
-      ((comap_inl_conj_smul σ hPI x).symm.trans h)
+/-- Let the self-normalizing Borel subgroup `B` be stable, and let `P` be a subgroup of the L-group
+that surjects onto `W` and meets `G(k)` in the points of a parabolic subgroup `Q` containing `B`.
+Then `Q` is stable and `P = Q(k) ⋊ W`. -/
+theorem exists_eq_semidirectSubgroup (hP : P.map rightHom = ⊤)
+    (hQ : IsParabolicOverAlgClosed k H Q) (hQB : Q ≤ B)
+    (hPQ : P.comap inl = quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)) :
+    ∃ hQσ : Q.IsStable σ, P = hQσ.semidirectSubgroup k := by
+  have := hQ.isAlgClosed
+  have := hQ.isReduced
+  have hmem := mem_iff_of_comap_inl_eq hB hN hBσ hP hQB hPQ
+  exact ⟨(isStable_iff_forall_pointsAction_mem k).mpr fun w _ ↦ map_mem_of_forall_mem_iff hmem w,
+    ext fun x ↦ by rw [hmem, IsStable.mem_semidirectSubgroup]⟩
+
+/-- **Standard representatives of parabolic subgroups of the L-group.** Let `B` be a stable Borel
+subgroup of `G` that is its own normalizer on rational points. Every parabolic subgroup of the
+L-group is conjugate under `G(k)` to `Q(k) ⋊ W` for exactly one stable parabolic subgroup `Q` of `G`
+containing `B`. In Hopf ideal order, containing `B` is `Q ≤ B`. -/
+theorem IsParabolic.existsUnique_conj_inl_smul_eq (hP : IsParabolic H P) :
+    ∃! Q : HopfIdeal k H.obj, IsParabolicOverAlgClosed k H Q ∧ Q ≤ B ∧
+      ∃ (hQσ : Q.IsStable σ) (g : WithConv (H →ₐ[k] k)),
+        MulAut.conj (inl g : LGroup σ k) • P = hQσ.semidirectSubgroup k := by
+  obtain ⟨I, hI, hPI⟩ := hP.exists_comap_inl_eq
   obtain ⟨g, hg⟩ := hI.exists_conjugate_le hB
-  have hQ := hI.conjugate g
-  refine ⟨I.conjugate g, ⟨hQ, hg, ?_⟩, ?_⟩
-  · obtain ⟨J, hJ, hPJ, hm, hr⟩ := isParabolic_iff.mp (hP.conj_smul (inl g))
-    obtain rfl : I.conjugate g = J := by simpa using key J _ hJ hPJ
-    have hs := smul_eq_of_exists_conjugate_eq hB hN hσ hg hr
-    refine ⟨hs, g, ?_⟩
-    ext x
-    rw [hm, mem_semidirectSubgroup_iff_smul_eq hB hN hQ hs]
-  · rintro Q ⟨hQ', hQB, hs, g', hg'⟩
-    have hQI : I.conjugate g' = Q := by
-      simpa using key Q (inl g') hQ' (hg' ▸ comap_inl_semidirectSubgroup hs k)
-    refine ((hB.conjugate_eq_iff hN hQB hg (g := g * g'⁻¹)).mp ?_).1
-    rw [← hQI, HopfIdeal.conjugate_mul, HopfIdeal.conjugate_inv_conjugate]
+  obtain ⟨hQσ, hPg⟩ := exists_eq_semidirectSubgroup hB hN hBσ
+    (hP.conj_smul (inl g)).map_rightHom (hI.conjugate g) hg
+    (by simp [hPI])
+  refine ⟨I.conjugate g, ⟨hI.conjugate g, hg, hQσ, g, hPg⟩, ?_⟩
+  rintro R ⟨hR, hRB, hRσ, r, hr⟩
+  refine ((conj_inl_smul_semidirectSubgroup_eq_iff hB hN hR (hI.conjugate g) hRB hg hRσ hQσ
+    (g * r⁻¹)).mp ?_).1
+  rw [← hr, ← hPg, smul_smul, ← map_mul, ← map_mul, inv_mul_cancel_right]
 
-/-- **Classification of the parabolic subgroups of the L-group.** Let `B` be a `W`-stable Borel
-subgroup of `G` that is its own normalizer on rational points. The parabolic subgroups of the
-L-group are the conjugates under `G(k)` of the subgroups `Q(k) ⋊ W`, for the `W`-stable parabolic
-subgroups `Q` of `G` that contain `B`. -/
-theorem isParabolic_iff_exists_conj_smul_eq (hσ : ∀ w, σ w • B = B) {P : Subgroup (LGroup σ k)} :
-    IsParabolic P ↔ ∃ Q : HopfIdeal k H,
-      HopfIdeal.IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) Q ∧ Q ≤ B ∧
-        ∃ (hQ : ∀ w, σ w • Q = Q) (g : WithConv (H →ₐ[k] k)),
-          MulAut.conj (inl g : LGroup σ k) • P = semidirectSubgroup hQ k := by
-  refine ⟨fun hP ↦ (hP.existsUnique_conj_smul_eq hB hN hσ).exists, ?_⟩
-  rintro ⟨Q, hQ, -, hs, g, hg⟩
+/-- Let `B` be a stable Borel subgroup of `G` that is its own normalizer on rational points. The
+parabolic subgroups of the L-group are the conjugates under `G(k)` of the subgroups `Q(k) ⋊ W` for
+the stable parabolic subgroups `Q` of `G` containing `B`. -/
+theorem isParabolic_iff_exists_conj_inl_smul_eq : IsParabolic H P ↔
+    ∃ Q : HopfIdeal k H.obj, IsParabolicOverAlgClosed k H Q ∧ Q ≤ B ∧
+      ∃ (hQσ : Q.IsStable σ) (g : WithConv (H →ₐ[k] k)),
+        MulAut.conj (inl g : LGroup σ k) • P = hQσ.semidirectSubgroup k := by
+  refine ⟨fun hP ↦ (hP.existsUnique_conj_inl_smul_eq hB hN hBσ).exists, ?_⟩
+  rintro ⟨Q, hQ, -, hQσ, g, hg⟩
   rw [← isParabolic_conj_smul_iff (inl g), hg]
-  exact isParabolic_semidirectSubgroup hB hN hQ hs
+  exact isParabolic_semidirectSubgroup hB hN hQ hQσ
 
-end Standard
+end SelfNormalizing
 
 end TauCeti.Langlands.LGroup

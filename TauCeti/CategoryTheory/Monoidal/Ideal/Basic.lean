@@ -30,6 +30,11 @@ functor has invertible, hence epimorphic, tensorators.
   with intersections as infima.
 * `CategoryTheory.Functor.kerMonoidalIdeal F`: the kernel of an additive lax monoidal functor `F`
   with epimorphic tensorators, out of a monoidal preadditive category, as a tensor ideal.
+
+## Main results
+
+* `TauCeti.MonoidalIdeal.eq_top_iff_id_tensorUnit_mem`: a tensor ideal is everything exactly when
+  it contains the identity of the tensor unit.
 -/
 
 public section
@@ -156,6 +161,14 @@ theorem tensorHom_mem_right {X₁ Y₁ X₂ Y₂ : C} {f : X₁ ⟶ Y₁} (g : X
     (hf : f ∈ I.hom X₁ Y₁) : f ⊗ₘ g ∈ I.hom (X₁ ⊗ X₂) (Y₁ ⊗ Y₂) := by
   rw [tensorHom_def]
   exact I.comp_mem_right _ (I.whiskerRight_mem X₂ hf)
+
+variable {I} in
+/-- A tensor ideal is everything exactly when it contains the identity of the tensor unit. -/
+theorem eq_top_iff_id_tensorUnit_mem : I = ⊤ ↔ 𝟙 (𝟙_ C) ∈ I.hom (𝟙_ C) (𝟙_ C) := by
+  refine ⟨fun h ↦ h ▸ mem_top _, fun h ↦ top_le_iff.1 <| le_def.2 fun X Y f _ ↦ ?_⟩
+  have hf : f = (λ_ X).inv ≫ (𝟙 (𝟙_ C) ▷ X) ≫ (λ_ X).hom ≫ f := by simp
+  rw [hf]
+  exact I.comp_mem_left _ (I.comp_mem_right _ (I.whiskerRight_mem X h))
 
 end MonoidalIdeal
 

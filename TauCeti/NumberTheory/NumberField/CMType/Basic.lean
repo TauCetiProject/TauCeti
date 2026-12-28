@@ -72,6 +72,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.exists_induced_algebraMap_eq_iff`: the fibre criterion, a CM type on `E` is
   induced from the subextension `F` exactly when membership depends only on the restriction
   to `F`.
+* `TauCeti.CMType.exists_induced_top_eq`: every CM type is induced from itself, through the top
+  subfield.
 * `TauCeti.CMType.instStarCompCommutePi`: a finite product of rings with `StarCompCommute`, such
   as a finite product of CM fields, has it.
 * `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
@@ -587,6 +589,13 @@ theorem exists_induced_algebraMap_eq_iff (Φ : CMType E) :
       simp only [Set.mem_ofPred_eq, key this, Φ.star_mem_iff]
     · ext φ
       exact key (ComplexEmbedding.lift_comp_algebraMap E _)
+
+/-- Every CM type is induced from itself, through the top subfield. -/
+theorem exists_induced_top_eq [Algebra ℚ E] (Φ : CMType E) :
+    ∃ Φ₀ : CMType (⊤ : IntermediateField ℚ E), Φ₀.induced (algebraMap _ E) = Φ := by
+  refine (exists_induced_algebraMap_eq_iff Φ).2 fun φ ψ h ↦ ?_
+  have : φ = ψ := RingHom.ext fun y ↦ h ⟨y, IntermediateField.mem_top⟩
+  rw [this]
 
 end CMType
 

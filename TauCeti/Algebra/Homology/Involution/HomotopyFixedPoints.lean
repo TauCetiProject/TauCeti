@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
-import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
@@ -44,6 +44,8 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsCoeff`: the coefficient `φ ↦ φ_s`, from degree `n` to
   `X_{n + s}`.
 * `ChainComplex.homotopyFixedPointsLift`: the morphism into `X^{hC₂}` with given coefficients.
+* `ChainComplex.homotopyFixedPointsIsLimit`: the term of `X^{hC₂}` in degree `n` is a product along
+  the coefficients.
 * `ChainComplex.homotopyFixedPointsSingle`: the morphism into `X^{hC₂}` with a single nonzero
   coefficient.
 * `ChainComplex.homotopyFixedPointsMap`: the chain map induced by an equivariant chain map.
@@ -87,8 +89,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasProductsOfShape ℕ C
 
 variable (X : ChainComplex C ℤ) (T : X ⟶ X)
 
-/-- The endomorphism `1 + (-1)^k T` of `X_p`: the differential `W_k → W_{k - 1}` of the standard
-resolution `W`, acting on `X`. -/
+/-- The endomorphism `1 + (-1)^k T` of `X_p`. It has a name so that `simp` does not expand the sum
+in the proof that the differential of `X^{hC₂}` squares to zero. -/
 private def resolutionD (k : ℕ) (p : ℤ) : X.X p ⟶ X.X p :=
   𝟙 _ + (-1 : ℤ) ^ k • T.f p
 
@@ -131,24 +133,20 @@ private lemma pi_lift_homotopyFixedPointsDCoeff_eq_zero {n m : ℤ} (h : m + 1 �
       X.shape (n + ((s : ℤ) + 1)) (m + ((s : ℤ) + 1)) (by simp; omega)]
 
 omit [HasProductsOfShape ℕ C] in
-/-- The factor `1 + (-1)^k T` commutes with the differential of `X`, because `T` is a chain map. -/
+/-- `HomologicalComplex.id_add_zsmul_f_comp_d` for `resolutionD`. -/
 private lemma resolutionD_comp_d (k : ℕ) (p q : ℤ) :
-    resolutionD X T k p ≫ X.d p q = X.d p q ≫ resolutionD X T k q := by
-  simp [resolutionD, Preadditive.add_comp, Preadditive.comp_add]
+    resolutionD X T k p ≫ X.d p q = X.d p q ≫ resolutionD X T k q :=
+  HomologicalComplex.id_add_zsmul_f_comp_d T _ p q
 
 omit [HasProductsOfShape ℕ C] in
-/-- Consecutive factors `1 + (-1)^k T` and `1 + (-1)^(k + 1) T` compose to `1 - T² = 0`: the
-standard resolution `W` is a complex. -/
+/-- `HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero` for `resolutionD`, with a transport
+between equal degrees. -/
 private lemma resolutionD_comp_resolutionD_succ_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) {p q : ℤ}
     (h : p = q) :
     resolutionD X T k p ≫ (X.XIsoOfEq h).hom ≫ resolutionD X T (k + 1) q = 0 := by
   subst h
-  have hTp : T.f p ≫ T.f p = 𝟙 _ := by
-    rw [← HomologicalComplex.comp_f, hT, HomologicalComplex.id_f]
-  simp only [resolutionD, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp,
-    Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Linear.smul_comp,
-    Linear.comp_smul, hTp]
-  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp [pow_succ, h]
+  rw [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
+  exact HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero hT ⟨k, by ring⟩ p
 
 /-- The differential of `X^{hC₂}` squares to zero: in `d (d φ)` the terms in `d (d φ_s)` cancel by
 `d² = 0`, those in `d φ_{s - 1}` because the sign `(-1)^(n + s)` changes with `n`, and those in
@@ -210,6 +208,13 @@ lemma homotopyFixedPoints_hom_ext {n : ℤ} {Z : C} {f g : Z ⟶ (X.homotopyFixe
     (h : ∀ s, f ≫ X.homotopyFixedPointsCoeff T hT n s = g ≫ X.homotopyFixedPointsCoeff T hT n s) :
     f = g :=
   Pi.hom_ext _ _ h
+
+/-- The term of `X^{hC₂}` in degree `n` is the product of the terms `X_{n + s}`, for `s ≥ 0`, along
+the coefficients `φ ↦ φ_s`. -/
+noncomputable def homotopyFixedPointsIsLimit (n : ℤ) :
+    IsLimit (Fan.mk _ (X.homotopyFixedPointsCoeff T hT n)) :=
+  Fan.IsLimit.mk _ (fun c ↦ X.homotopyFixedPointsLift T hT n c.proj)
+    (fun c s ↦ by simp) fun c m hm ↦ homotopyFixedPoints_hom_ext fun s ↦ by simpa using hm s
 
 /-- Precomposing `homotopyFixedPointsLift` precomposes each coefficient. -/
 @[reassoc]

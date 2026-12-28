@@ -806,19 +806,29 @@ lemma epi_singularHomologyπ_iff_of_iso (e : P ≅ P') {n : ℕ} :
     fun h ↦ epi_singularHomologyπ_of_epi_singularHomologyMap e.inv R h
       (singularHomologyMapIso R e n).isIso_inv.epi_of_iso⟩
 
+/-- A map of pairs `(X, A) ⟶ (X, B)` given by the identity of `X` carries the map
+`Hₙ(X) ⟶ Hₙ(X, A)` to the map `Hₙ(X) ⟶ Hₙ(X, B)`. -/
+@[reassoc]
+lemma singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id {X A B : TopCat.{w}}
+    {i : A ⟶ X} {j : B ⟶ X} {hi : Topology.IsEmbedding i} {hj : Topology.IsEmbedding j}
+    (f : TopPair.of i hi ⟶ TopPair.of j hj) (hf : Hom.fst f = 𝟙 X) (n : ℕ) :
+    (TopPair.of i hi).singularHomologyπ R n ≫ TopPair.singularHomologyMap f R n =
+      (TopPair.of j hj).singularHomologyπ R n := by
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n = 𝟙 _ := by
+    rw [hf]
+    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
+      (SSet.homologyMap_id _ R n)
+  rw [← singularHomologyπ_naturality, hid]
+  exact Category.id_comp _
+
 /-- For subsets `S' ⊆ S` of `X`, the map `Hₙ(X) ⟶ Hₙ(X, S)` factors through `Hₙ(X) ⟶ Hₙ(X, S')`,
 via the map induced by the identity of `X` as a map of pairs `(X, S') ⟶ (X, S)`. -/
 @[reassoc]
 lemma singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id {X : TopCat.{w}}
     {S S' : Set X} (h : Set.MapsTo (𝟙 X) S' S) (n : ℕ) :
     (ofSubset S').singularHomologyπ R n ≫ TopPair.singularHomologyMap (ofSubsetMap (𝟙 X) h) R n =
-      (ofSubset S).singularHomologyπ R n := by
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (ofSubsetMap (𝟙 X) h))) R n = 𝟙 _ := by
-    rw [ofSubsetMap_fst]
-    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
-      (SSet.homologyMap_id _ R n)
-  rw [← singularHomologyπ_naturality, hid]
-  exact Category.id_comp _
+      (ofSubset S).singularHomologyπ R n :=
+  singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id R _ (ofSubsetMap_fst _ _) n
 
 /-- **Relative homology only depends on the singular simplices.** A map of pairs
 `f : (X, A) ⟶ (Y, B)` that is bijective on the singular simplices of the ambient spaces, and for

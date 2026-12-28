@@ -32,10 +32,12 @@ crossed cocycles are cocycles of `TauCeti.NonabelianH1`.
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.continuousNonabelianCocycleEquiv_equiv_iff` and
-  `TauCeti.CrossedCocycle.nonabelianCocycleEquiv_equiv_iff`: the cohomology relation corresponds
-  to gauge equivalence; with `TauCeti.NonabelianH1.mk_eq_mk_iff`, two crossed cocycles have the
-  same class in `TauCeti.NonabelianH1 Γ H` exactly when they are gauge equivalent.
+* `TauCeti.CrossedCocycle.continuousNonabelianCocycleEquiv_equiv_iff`,
+  `TauCeti.CrossedCocycle.nonabelianCocycleEquiv_equiv_iff` and
+  `TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq`: the cohomology
+  relation corresponds to gauge equivalence; with `TauCeti.NonabelianH1.mk_eq_mk_iff`, two crossed
+  cocycles have the same class in `TauCeti.NonabelianH1 Γ H` exactly when they are gauge
+  equivalent.
 -/
 
 public section
@@ -78,6 +80,15 @@ theorem continuousNonabelianCocycleEquiv_equiv_iff
     exact ⟨a⁻¹, ext fun γ ↦ by simpa [hα] using (ha γ).symm⟩
   · rintro ⟨h, hc⟩
     exact ⟨h⁻¹, fun γ ↦ by simp [← hc, hα]⟩
+
+/-- Two cocycles of `TauCeti.NonabelianH1` are cohomologous exactly when the crossed cocycles that
+they define are gauge equivalent. -/
+theorem _root_.TauCeti.NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq
+    {f g : NonabelianH1.Cocycle Γ H} :
+    f ≈ g ↔ ∃ h : H, h • f.toCrossedCocycle hα = g.toCrossedCocycle hα := by
+  simpa using continuousNonabelianCocycleEquiv_equiv_iff hα
+    (c := (continuousNonabelianCocycleEquiv hα).symm f)
+    (c' := (continuousNonabelianCocycleEquiv hα).symm g)
 
 variable [DiscreteTopology Γ]
 

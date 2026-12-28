@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Parabolic subgroups in Hopf coordinates
@@ -40,7 +38,6 @@ therefore exactly the smooth closed subgroups having a conjugate that contains t
   algebraically closed field.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isParabolicOverAlgClosed`: Borel subgroups are
   parabolic.
-* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.isReduced_quotient`: a parabolic subgroup is reduced.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.of_le`: a smooth closed subgroup containing a
   parabolic subgroup is parabolic.
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_bot_iff`: the whole group is parabolic in itself
@@ -116,9 +113,9 @@ theorem smooth (hI : IsParabolicOverAlgClosed k H I) :
   hI.2.1
 
 /-- The coordinate ring of a parabolic subgroup is reduced. -/
-theorem isReduced_quotient {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
-    (hI : IsParabolicOverAlgClosed k H I) : IsReduced (CommHopfAlgCat.quotient H.obj I) :=
-  ((smoothCommHopfAlgProperty_iff_geometricallyReduced k _).mp hI.smooth).isReduced
+theorem isReduced (hI : IsParabolicOverAlgClosed k H I) :
+    IsReduced (CommHopfAlgCat.quotient H.obj I) :=
+  isReduced_of_smoothCommHopfAlgProperty hI.smooth
 
 /-- A parabolic subgroup contains a Borel subgroup. -/
 theorem exists_le_isBorelOverAlgClosed (hI : IsParabolicOverAlgClosed k H I) :

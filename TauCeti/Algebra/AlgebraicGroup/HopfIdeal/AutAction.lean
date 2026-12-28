@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
 
 /-!
 # The action of automorphisms on closed subgroups
@@ -26,6 +26,8 @@ automorphism of a rational point `g` sends `I` to `I.conjugate g`.
 * `TauCeti.HopfIdeal.instMulActionAut`: the action of `Aut H` on the Hopf ideals of `H`.
 * `TauCeti.HopfIdeal.mem_aut_smul_iff`: its description on elements.
 * `TauCeti.HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff`: its description on points.
+* `TauCeti.HopfIdeal.isStable_iff_forall_smul_eq`: a closed subgroup is stable under a group acting
+  on `G` exactly when the action fixes its Hopf ideal.
 * `TauCeti.HopfIdeal.innerAut_smul`: inner automorphisms act by conjugation.
 
 ## References
@@ -101,6 +103,16 @@ theorem pointsAction_mem_quotientPointsSubgroup_smul_iff {Θ : Type w} [Monoid �
   rw [aut_smul_eq_comapOfSurjective, pointsAction_apply]
   exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
     (ρ θ).asIso.inv.hom _ I (CommAlgCat.of R A) x
+
+/-- Let a group `W` act on `G`. A closed subgroup of `G` is stable under `W` exactly when every
+element of `W` fixes its Hopf ideal. -/
+theorem isStable_iff_forall_smul_eq {W : Type w} [Group W] {σ : W →* Aut H} {I : HopfIdeal R H} :
+    I.IsStable σ ↔ ∀ w, σ w • I = I := by
+  refine ⟨fun hI w ↦ HopfIdeal.ext fun x ↦ ?_, fun h ↦ isStable_iff.mpr fun w x hx ↦ ?_⟩
+  · rw [mem_aut_smul_iff, ← hI.apply_mem_iff w]
+    simp
+  · rw [← h w, mem_aut_smul_iff]
+    simpa using hx
 
 end Basic
 
