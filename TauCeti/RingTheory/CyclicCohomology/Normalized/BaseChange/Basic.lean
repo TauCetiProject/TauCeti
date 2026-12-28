@@ -152,6 +152,8 @@ theorem baseChangeEquiv_symm_tensor_tmul (n : ℕ) (s : Fin (n + 1) → S) (a : 
       (∏ i, s i) ⊗ₜ tensor R A n a :=
   baseChangeInv_tensor_tmul R S A n s a
 
+-- `tmul_smul` does not apply here: it finds the action of `ℤ` on the chains through the quotient
+-- defining them, whereas `b_tensor` and `B_tensor` use the action of `ℤ` on an additive group.
 variable {R A} in
 private theorem one_tmul_zsmul {n : ℕ} (z : ℤ) (x : normalizedHochschildChains R A n) :
     (1 : S) ⊗ₜ[R] (z • x) = z • ((1 : S) ⊗ₜ[R] x) :=
@@ -250,7 +252,6 @@ theorem chainComplexBaseChangeIso_hom_f (n : ℕ) :
 
 /-- On elements, `chainComplexXBaseChangeIso` is `baseChangeEquiv`, through the identifications
 `chainComplexXIso` of the terms of the two complexes. -/
-@[simp]
 theorem chainComplexXIso_hom_chainComplexXBaseChangeIso_hom_apply (n : ℕ) (s : S)
     (x : (chainComplex R A).X n) :
     (chainComplexXIso S (S ⊗[R] A) n).hom ((chainComplexXBaseChangeIso R S A n).hom

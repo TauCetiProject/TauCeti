@@ -142,8 +142,7 @@ lemma cyclicι_cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n - 
 /-- The column inclusions exhibit `CC(M)_n` as the coproduct of the columns `M_{n - 2 i}`. -/
 noncomputable def isColimitCyclicCofan (n : ℤ) :
     IsColimit (Cofan.mk (M.cyclic.X n) (M.cyclicι n)) :=
-  Cofan.IsColimit.mk _ (fun s ↦ M.cyclicDesc n s.inj) (fun _ _ ↦ M.cyclicι_cyclicDesc _ _ _)
-    fun _ _ hm ↦ M.cyclic_hom_ext fun i ↦ by simpa using hm i
+  coproductIsCoproduct fun i : ℕ ↦ M.complex.X (n - 2 * i)
 
 /-- Transporting along an equality of degrees commutes with the inclusion of a column. -/
 @[reassoc]

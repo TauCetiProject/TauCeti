@@ -19,10 +19,11 @@ normalized Hochschild mixed complex induces comparison maps
 
 `S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)` and `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)`
 
-for every `S`. They are natural in `A` and compatible with Connes' operator and with the map
-`I : HH_n → HC_n`. If `S` is flat over `R` they are bijective. Flatness cannot be dropped: for
-`R = ℤ`, `S = ℤ/2` and `A = ℤ[x]/(x²)`, the groups `HH_1` and `HC_1` of `A` have `2`-torsion, so by
-the universal coefficient theorem the maps for `n = 2` are not surjective.
+for every `S`. They are natural in `A` and compatible with the map `I : HH_n → HC_n`, and the map on
+`HH_n` commutes with Connes' operator `B : HH_n → HH_{n+1}`. If `S` is flat over `R` they are
+bijective. Flatness cannot be dropped: for `R = ℤ`, `S = ℤ/2` and `A = ℤ[x]/(x²)`, the groups `HH_1`
+and `HC_1` of `A` have `2`-torsion, so by the universal coefficient theorem the maps for `n = 2` are
+not surjective.
 
 Here `HH_n` is the homology of the normalized Hochschild complex, which is the Hochschild homology
 of `A` with coefficients in `A` by `TauCeti.hochschildHomologySelfIso`. No hypothesis is made on
@@ -138,12 +139,9 @@ theorem homologyBaseChange_comp_baseChange_homologyMap {A' : Type w} [Ring A'] [
     homologyBaseChange R S A' n ∘ₗ (homologyMap f n).baseChange S =
       homologyMap (Algebra.TensorProduct.map (AlgHom.id S S) f) n ∘ₗ
         homologyBaseChange R S A n := by
-  rw [homologyBaseChange, homologyBaseChange, ← hom_homologyMap_chainMap,
-    ← hom_homologyMap_chainMap, LinearMap.comp_assoc,
-    ← HomologicalComplex.homologyBaseChange_naturality, ← LinearMap.comp_assoc,
-    ← LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
-    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-    chainComplexBaseChangeIso_hom_naturality]
+  rw [← hom_homologyMap_chainMap, ← hom_homologyMap_chainMap]
+  exact (chainComplex R A).homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+    (chainComplexBaseChangeIso_hom_naturality S f)
 
 /-- **Flat base change for normalized Hochschild homology**: if `S` is flat over `R`, the map
 `S ⊗[R] HH_n(A/R) → HH_n(S ⊗[R] A / S)` is bijective. -/
@@ -198,9 +196,9 @@ end Hochschild
 
 section Cyclic
 
--- `A` lives in a universe containing that of `S`, as Mathlib's adjunction between extension and
--- restriction of scalars requires; the adjunction gives that extension of scalars preserves
--- coproducts.
+-- `A : Type (max v w)` puts the chain modules of `A` over `R`, which live in `Type (max u v w)`, in
+-- a universe containing that of `S`, as `ModuleCat.extendRestrictScalarsAdj` requires; this
+-- adjunction gives that extension of scalars preserves coproducts.
 variable (R : Type u) (S : Type max u v) (A : Type max v w) [CommRing R] [CommRing S] [Algebra R S]
   [Ring A] [Algebra R A]
 
@@ -259,12 +257,9 @@ theorem cyclicHomologyBaseChange_comp_baseChange_homologyMap {A' : Type max v w}
         (MixedComplex.cyclicMap (mixedComplexMap f)) n).hom.baseChange S =
       (HomologicalComplex.homologyMap (MixedComplex.cyclicMap
         (mixedComplexMap (Algebra.TensorProduct.map (AlgHom.id S S) f))) n).hom ∘ₗ
-        cyclicHomologyBaseChange R S A n := by
-  rw [cyclicHomologyBaseChange, cyclicHomologyBaseChange, LinearMap.comp_assoc,
-    ← HomologicalComplex.homologyBaseChange_naturality, ← LinearMap.comp_assoc,
-    ← LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
-    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-    cyclicBaseChangeIso_hom_naturality]
+        cyclicHomologyBaseChange R S A n :=
+  (mixedComplex R A).cyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+    (cyclicBaseChangeIso_hom_naturality S f)
 
 /-- The base change maps on normalized Hochschild homology and on cyclic homology are compatible
 with the map `I : HH_n → HC_n` of Connes' `SBI` sequence. -/
@@ -274,15 +269,12 @@ theorem cyclicHomologyBaseChange_comp_baseChange_toCyclic (n : ℕ) {i : ℤ} (h
       ((mixedComplexHomologyIso S (S ⊗[R] A) n h).inv ≫
         HomologicalComplex.homologyMap (mixedComplex S (S ⊗[R] A)).toCyclic i).hom ∘ₗ
         homologyBaseChange R S A n := by
-  have h₁ := (mixedComplex R A).complex.homologyBaseChange_naturality rfl rfl
-    (mixedComplex R A).toCyclic (i := i) S
-  have h₂ := congr(HomologicalComplex.homologyMap
-    $(map_toCyclic_comp_cyclicBaseChangeIso_hom R S A) i)
-  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at h₂
-  have h₃ := homologyMap_mixedComplexBaseChangeIso_comp_homologyBaseChange R S A n h
+  have h₁ := (mixedComplex R A).complex.homologyMap_comp_homologyBaseChange_naturality (i := i)
+    rfl rfl S (map_toCyclic_comp_cyclicBaseChangeIso_hom R S A)
+  have h₂ := homologyMap_mixedComplexBaseChangeIso_comp_homologyBaseChange R S A n h
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.baseChange_comp]
-  exact LinearMap.ext fun x ↦ (congrArg _ (LinearMap.congr_fun h₁ _).symm).trans <|
-    (ConcreteCategory.congr_hom h₂ _).trans <| congrArg _ (LinearMap.congr_fun h₃ x)
+  exact LinearMap.ext fun x ↦ (LinearMap.congr_fun h₁ _).trans <|
+    congrArg _ (LinearMap.congr_fun h₂ x)
 
 /-- **Flat base change for cyclic homology**: if `S` is flat over `R`, the map
 `S ⊗[R] HC_n(A/R) → HC_n(S ⊗[R] A / S)` is bijective. -/
