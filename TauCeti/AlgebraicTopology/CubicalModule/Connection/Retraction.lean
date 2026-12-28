@@ -388,12 +388,15 @@ theorem refinedComplexHomotopy_hom_naturality (m n : ℕ) :
   by_cases hmn : m + 1 = n
   · subst hmn
     refine ModuleCat.hom_ext (LinearMap.ext fun x : A.normalized m ↦ ?_)
+    refine (congrArg (c'.refinedComplexHomotopy.hom m (m + 1))
+      (normalizedComplexFunctor_map_f_apply φ m x)).trans ?_
     refine (c'.refinedComplexHomotopy_hom_apply m _).trans (Eq.trans (Subtype.ext ?_)
-      (congrArg ((normalizedComplexFunctor.map φ).f (m + 1))
-        (c.refinedComplexHomotopy_hom_apply m x)).symm)
+      ((congrArg ((normalizedComplexFunctor.map φ).f (m + 1))
+        (c.refinedComplexHomotopy_hom_apply m x)).trans
+          (normalizedComplexFunctor_map_f_apply φ (m + 1) _)).symm)
     exact coe_refineHomotopy_naturality φ hφ m x
-  · exact ((congrArg _ (c'.refinedComplexHomotopy.zero m n hmn)).trans Limits.comp_zero).trans
-      ((congrArg (· ≫ _) (c.refinedComplexHomotopy.zero m n hmn)).trans Limits.zero_comp).symm
+  · rw [c'.refinedComplexHomotopy.zero m n hmn, c.refinedComplexHomotopy.zero m n hmn]
+    exact Limits.comp_zero.trans Limits.zero_comp.symm
 
 end Naturality
 

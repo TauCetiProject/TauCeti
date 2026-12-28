@@ -38,6 +38,10 @@ the arrow `φ`.
 
 * `TauCeti.CubicalModule.Connection.refinedFiberRetraction_naturality`: the retraction is natural
   for the morphisms of arrows which commute with the connections.
+* `TauCeti.CubicalModule.Connection.refinedFiberHomotopy_hom_fst_f`,
+  `TauCeti.CubicalModule.Connection.refinedFiberHomotopy_hom_snd_v`: the components of the homotopy.
+* `TauCeti.CubicalModule.Connection.refinedFiberHomotopy_hom_naturality`: the homotopy is natural
+  for the same morphisms.
 -/
 
 public section
@@ -46,6 +50,8 @@ noncomputable section
 
 open CategoryTheory
 open ChainComplex (intHomotopyFiber)
+open CochainComplex (mappingCocone)
+open ComplexShape (embeddingDownNat)
 
 universe v u
 
@@ -73,16 +79,13 @@ theorem refinedFiberRetraction_def :
   (rfl)
 
 /-- The retraction of homotopy fibres is a left inverse of the inclusion of the fibre of the refined
-complexes, which is `(NatTrans.intHomotopyFiber refinedComplexFunctorι).app φ`. The inclusion is
-written in the form to which `simp` brings it, as a morphism between the values of the functors. -/
+complexes. -/
 @[reassoc (attr := simp)]
-theorem intHomotopyFiber_map_refinedComplexι_comp_refinedFiberRetraction :
-    CategoryStruct.comp (X := refinedComplexFunctor.intHomotopyFiber.obj φ)
-        (Y := normalizedComplexFunctor.intHomotopyFiber.obj φ)
-        (intHomotopyFiber.map φ.left.refinedComplexι φ.right.refinedComplexι
-          (refinedComplexι_naturality φ.hom))
-        (refinedFiberRetraction hφ) = 𝟙 _ := by
-  rw [refinedFiberRetraction_def]
+theorem intHomotopyFiber_refinedComplexFunctorι_app_comp_refinedFiberRetraction :
+    (NatTrans.intHomotopyFiber refinedComplexFunctorι).app φ ≫ refinedFiberRetraction hφ =
+      𝟙 _ := by
+  rw [refinedFiberRetraction_def, NatTrans.intHomotopyFiber_app]
+  simp only [refinedComplexFunctorι_app]
   refine (intHomotopyFiber.map_comp ..).symm.trans (Eq.trans ?_ (intHomotopyFiber.map_id _))
   congr 1
   · exact c.refinedComplexι_comp_refinedComplexRetraction
@@ -104,6 +107,42 @@ def refinedFiberHomotopy :
       c.refinedComplexHomotopy c'.refinedComplexHomotopy
       (refinedComplexHomotopy_hom_naturality φ.hom hφ)).trans <|
     Homotopy.ofEq (intHomotopyFiber.map_id _)
+
+private lemma refinedFiberHomotopy_hom (p q : ℤ) :
+    (refinedFiberHomotopy hφ).hom p q =
+      (intHomotopyFiber.mapHomotopy (f₁ := normalizedComplexFunctor.map φ.hom)
+        (f₂ := normalizedComplexFunctor.map φ.hom)
+        (a := c.refinedComplexRetraction ≫ φ.left.refinedComplexι)
+        (b := c'.refinedComplexRetraction ≫ φ.right.refinedComplexι)
+        ((CommSq.mk (refinedComplexRetraction_naturality φ.hom hφ)).vert_comp
+          (CommSq.mk (refinedComplexι_naturality φ.hom))).w
+        ((Category.comp_id _).trans (Category.id_comp _).symm)
+        c.refinedComplexHomotopy c'.refinedComplexHomotopy
+        (refinedComplexHomotopy_hom_naturality φ.hom hφ)).hom p q := by
+  -- Stated for arbitrary complexes, because `refinedFiberHomotopy` mixes the complexes with the
+  -- values of the functors, and `simp` does not identify these.
+  have key {K L : CochainComplex (ModuleCat.{v} R) ℤ} {f f' g g' : K ⟶ L} (h₁ : f = f')
+      (H : Homotopy f' g') (h₂ : g' = g) :
+      ((Homotopy.ofEq h₁).trans (H.trans (Homotopy.ofEq h₂))).hom p q = H.hom p q := by
+    simp
+  exact key _ _ _
+
+/-- The first component of the homotopy is the homotopy for the source of `φ`. -/
+@[reassoc (attr := simp)]
+theorem refinedFiberHomotopy_hom_fst_f (p q : ℤ) :
+    (refinedFiberHomotopy hφ).hom p q ≫ (mappingCocone.fst _).f q =
+      (mappingCocone.fst _).f p ≫ (c.refinedComplexHomotopy.extend embeddingDownNat).hom p q := by
+  rw [refinedFiberHomotopy_hom]
+  exact intHomotopyFiber.mapHomotopy_hom_fst_f ..
+
+/-- The second component of the homotopy is minus the homotopy for the target of `φ`. -/
+@[reassoc (attr := simp)]
+theorem refinedFiberHomotopy_hom_snd_v (p q : ℤ) :
+    (refinedFiberHomotopy hφ).hom p q ≫ (mappingCocone.snd _).v q (q + -1) rfl =
+      -((mappingCocone.snd _).v p (p + -1) rfl ≫
+        (c'.refinedComplexHomotopy.extend embeddingDownNat).hom (p + -1) (q + -1)) := by
+  rw [refinedFiberHomotopy_hom]
+  exact intHomotopyFiber.mapHomotopy_hom_snd_v ..
 
 /-- The inclusion of the homotopy fibre of the refined complexes into that of the normalized
 complexes is a **homotopy equivalence**, for a morphism of cubical modules commuting with the
@@ -127,17 +166,26 @@ theorem refinedFiberHomotopyEquiv_inv :
     (refinedFiberHomotopyEquiv hφ).inv = refinedFiberRetraction hφ :=
   (rfl)
 
+@[simp]
+theorem refinedFiberHomotopyEquiv_homotopyInvHomId_hom (p q : ℤ) :
+    (refinedFiberHomotopyEquiv hφ).homotopyInvHomId.hom p q = (refinedFiberHomotopy hφ).hom p q :=
+  (rfl)
+
+section Naturality
+
+variable {ψ : Arrow (CubicalModule.{v} R)} {d : ψ.left.Connection} {d' : ψ.right.Connection}
+  (hψ : ∀ {n : ℕ} (i : Fin (n + 1)) (x : ψ.left.X (n + 1)),
+    d'.conn i (ψ.hom.f (n + 1) x) = ψ.hom.f (n + 2) (d.conn i x)) (α : φ ⟶ ψ)
+  (hl : ∀ {n : ℕ} (i : Fin (n + 1)) (x : φ.left.X (n + 1)),
+    d.conn i (α.left.f (n + 1) x) = α.left.f (n + 2) (c.conn i x))
+  (hr : ∀ {n : ℕ} (i : Fin (n + 1)) (x : φ.right.X (n + 1)),
+    d'.conn i (α.right.f (n + 1) x) = α.right.f (n + 2) (c'.conn i x))
+include hl hr
+
 /-- The retraction of homotopy fibres is natural for the morphisms of arrows of cubical modules
 whose two components commute with the connections. -/
 @[reassoc]
-theorem refinedFiberRetraction_naturality {ψ : Arrow (CubicalModule.{v} R)} {d : ψ.left.Connection}
-    {d' : ψ.right.Connection}
-    (hψ : ∀ {n : ℕ} (i : Fin (n + 1)) (x : ψ.left.X (n + 1)),
-      d'.conn i (ψ.hom.f (n + 1) x) = ψ.hom.f (n + 2) (d.conn i x)) (α : φ ⟶ ψ)
-    (hl : ∀ {n : ℕ} (i : Fin (n + 1)) (x : φ.left.X (n + 1)),
-      d.conn i (α.left.f (n + 1) x) = α.left.f (n + 2) (c.conn i x))
-    (hr : ∀ {n : ℕ} (i : Fin (n + 1)) (x : φ.right.X (n + 1)),
-      d'.conn i (α.right.f (n + 1) x) = α.right.f (n + 2) (c'.conn i x)) :
+theorem refinedFiberRetraction_naturality :
     normalizedComplexFunctor.intHomotopyFiber.map α ≫ refinedFiberRetraction hψ =
       refinedFiberRetraction hφ ≫ refinedComplexFunctor.intHomotopyFiber.map α := by
   rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map, refinedFiberRetraction_def,
@@ -146,5 +194,19 @@ theorem refinedFiberRetraction_naturality {ψ : Arrow (CubicalModule.{v} R)} {d 
   congr 1
   · exact refinedComplexRetraction_naturality α.left hl
   · exact refinedComplexRetraction_naturality α.right hr
+
+/-- The homotopy from the retraction of homotopy fibres to the identity is natural for the morphisms
+of arrows of cubical modules whose two components commute with the connections. -/
+@[reassoc]
+theorem refinedFiberHomotopy_hom_naturality (p q : ℤ) :
+    (normalizedComplexFunctor.intHomotopyFiber.map α).f p ≫ (refinedFiberHomotopy hψ).hom p q =
+      (refinedFiberHomotopy hφ).hom p q ≫
+        (normalizedComplexFunctor.intHomotopyFiber.map α).f q := by
+  rw [Functor.intHomotopyFiber_map, refinedFiberHomotopy_hom, refinedFiberHomotopy_hom]
+  exact intHomotopyFiber.map_f_comp_mapHomotopy_hom _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (refinedComplexHomotopy_hom_naturality α.left hl)
+    (refinedComplexHomotopy_hom_naturality α.right hr) p q
+
+end Naturality
 
 end TauCeti.CubicalModule.Connection

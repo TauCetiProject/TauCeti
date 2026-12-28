@@ -10,7 +10,10 @@ public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.CategoryTheory.Shift.Conjugate
 
 /-!
-# Shifted conjugates of homotopic cochain maps
+# Shifts of homotopies and shifted conjugates
+
+The components of the shift of a homotopy between cochain maps (`Homotopy.shift`) are given by
+`Homotopy.shift_hom`.
 
 For cochain complexes, the shifted conjugate `CategoryTheory.Iso.shiftedConjugate D₁ D₀ r` of a
 cochain map `r` by isomorphisms `D₁ : Y₁ ≅ X₁⟦d₁⟧` and `D₀ : Y₀ ≅ X₀⟦d₀⟧` depends on `r` only up
@@ -18,7 +21,6 @@ to chain homotopy: `Homotopy.shiftedConjugate` carries a homotopy between `r` an
 between their shifted conjugates, through the shift of homotopies (`Homotopy.shift`) composed
 on both sides (`Homotopy.compLeftRightOfEq`). In
 particular, homotopic cochain maps have shifted conjugates inducing the same maps on homology.
-The components of the shift of a homotopy are given by `Homotopy.shift_hom`.
 -/
 
 public section

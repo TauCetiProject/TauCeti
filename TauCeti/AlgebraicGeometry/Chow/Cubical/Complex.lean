@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Degeneracy
 public import TauCeti.AlgebraicTopology.CubicalModule.Normalized
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 
 /-!
 # The cubical cycle complex
@@ -189,16 +190,12 @@ theorem cubicalCycleModulePullback_comp_eq_comp {X' : Scheme.{u}} [X'.Over (Spec
     (hf : i + e₁ = j'') (hg' : j + e₂' = i') (hf' : i' + e₁' = j'') :
     cubicalCycleModulePullback k g e₂ hg ≫ cubicalCycleModulePullback k f e₁ hf =
       cubicalCycleModulePullback k g' e₂' hg' ≫ cubicalCycleModulePullback k f' e₁' hf' := by
-  subst hg hg'
-  have hN (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))]
-      (n : ℕ) : IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); S) :=
-    LocallyOfFiniteType.isLocallyNoetherian ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k))
-  have key (n : ℕ) (α : cubicalCycles Z j n) :
-      (cubicalCyclesPullback k f e₁ _ n (cubicalCyclesPullback k g e₂ j n α)).val =
-        (cubicalCyclesPullback k f' e₁' _ n (cubicalCyclesPullback k g' e₂' j n α)).val := by
-    simp only [coe_cubicalCyclesPullback]
-    simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, ← AffineSpace.map_comp, w]
-  exact CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ Subtype.ext (key n α)
+  have h₁ := PureRelativeDimension.comp_of_generalizingMap k f g (Flat.generalizingMap f) e₁ e₂
+  have h₂ : PureRelativeDimension (e₁ + e₂) (f' ≫ g') := w ▸ h₁
+  have hd : j + ((e₁ + e₂ : ℕ) : ℤ) = j'' := by push_cast; lia
+  rw [← cubicalCycleModulePullback_comp f g e₁ e₂ (e₁ + e₂) hd hg hf,
+    ← cubicalCycleModulePullback_comp f' g' e₁' e₂' (e₁ + e₂) hd hg' hf']
+  congr 1
 
 /-- Pullback of cubical cycles along an isomorphism is an isomorphism. -/
 instance isIso_cubicalCycleModulePullback (f : Y ⟶ X) [IsIso f] [f.IsOver (Spec (.of k))]

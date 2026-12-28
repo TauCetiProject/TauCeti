@@ -47,6 +47,8 @@ because the connection maps are.
   commute with the connections.
 * `Chow.cubicalCycleModulePullback_comp_refinedComplexRetraction` and
   `Chow.cubicalCycleModuleMap_comp_refinedComplexRetraction`: they commute with the retractions.
+* `Chow.cubicalCycleModulePullback_comp_refinedComplexHomotopy_hom` and
+  `Chow.cubicalCycleModuleMap_comp_refinedComplexHomotopy_hom`: they commute with the homotopies.
 
 ## References
 
@@ -143,6 +145,8 @@ theorem cubicalCycleConnection_conn_cubicalCycleModulePullback (f : Y ⟶ X) [Fl
   have hf (m : ℕ) (β : cubicalCycles X j m) :
       (cubicalCycleModulePullback k f e rfl).f m β = cubicalCyclesPullback k f e j m β :=
     Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl β)
+  -- The elements of `(cubicalCycleModule k X j).X n` are cubical cycles only by definition, which
+  -- `rw` and `simp` do not see, so the equalities are composed as terms.
   refine (congrArg _ (hf (n + 1) α)).trans <| (cubicalCycleConnection_conn_apply k i _).trans <|
     (cubicalCyclesPullback_cubicalCyclesConn k f e i α).symm.trans ?_
   exact (hf (n + 2) _).symm.trans (congrArg _ (cubicalCycleConnection_conn_apply k i α).symm)
@@ -154,6 +158,7 @@ theorem cubicalCycleConnection_conn_cubicalCycleModuleMap (f : X ⟶ Y) [IsPrope
       (cubicalCycleModuleMap k f j).f (n + 2) ((cubicalCycleConnection k X j).conn i α) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  -- As for the pullback, `rw` does not see that the elements of the module are cubical cycles.
   refine (congrArg _ (cubicalCycleModuleMap_f_apply k f α)).trans <|
     (cubicalCycleConnection_conn_apply k i _).trans <| Eq.trans ?_ <|
       (cubicalCycleModuleMap_f_apply k f _).symm.trans
@@ -183,5 +188,26 @@ theorem cubicalCycleModuleMap_comp_refinedComplexRetraction (f : X ⟶ Y) [IsPro
         CubicalModule.refinedComplexFunctor.map (cubicalCycleModuleMap k f j) :=
   CubicalModule.Connection.refinedComplexRetraction_naturality _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
+
+/-- Flat pullback commutes with the homotopies from the retractions to the identity. -/
+@[reassoc]
+theorem cubicalCycleModulePullback_comp_refinedComplexHomotopy_hom (f : Y ⟶ X) [Flat f]
+    [f.IsOver (Spec (.of k))] (e : ℕ) [PureRelativeDimension e f] (h : j + e = j') (m n : ℕ) :
+    (CubicalModule.normalizedComplexFunctor.map (cubicalCycleModulePullback k f e h)).f m ≫
+        (cubicalCycleConnection k Y j').refinedComplexHomotopy.hom m n =
+      (cubicalCycleConnection k X j).refinedComplexHomotopy.hom m n ≫
+        (CubicalModule.normalizedComplexFunctor.map (cubicalCycleModulePullback k f e h)).f n :=
+  CubicalModule.Connection.refinedComplexHomotopy_hom_naturality _
+    (cubicalCycleConnection_conn_cubicalCycleModulePullback k f e h) m n
+
+/-- Proper pushforward commutes with the homotopies from the retractions to the identity. -/
+@[reassoc]
+theorem cubicalCycleModuleMap_comp_refinedComplexHomotopy_hom (f : X ⟶ Y) [IsProper f] (m n : ℕ) :
+    (CubicalModule.normalizedComplexFunctor.map (cubicalCycleModuleMap k f j)).f m ≫
+        (cubicalCycleConnection k Y j).refinedComplexHomotopy.hom m n =
+      (cubicalCycleConnection k X j).refinedComplexHomotopy.hom m n ≫
+        (CubicalModule.normalizedComplexFunctor.map (cubicalCycleModuleMap k f j)).f n :=
+  CubicalModule.Connection.refinedComplexHomotopy_hom_naturality _
+    (cubicalCycleConnection_conn_cubicalCycleModuleMap k f) m n
 
 end TauCeti.AlgebraicGeometry.Chow

@@ -16,8 +16,10 @@ Let `X` be a scheme locally of finite type over a field `k` and `Z` a closed sub
 open complement `U`. The complex of cubical cycles on `X` with supports in `Z` is the homotopy fibre
 of the restriction of cubical cycles from `X` to `U`. It is a cochain complex indexed by `ℤ`, whose
 term of degree `-n` consists of the pairs of a normalized cycle on `𝔸ⁿ_X` and one on `𝔸ⁿ⁺¹_U`, with
-differential `(α, β) ↦ (∂ α, α|_U - ∂ β)`. The cycles on `X` need not be supported on `Z`: the
-second component records why their restriction to `U` is trivial.
+differential `(α, β) ↦ (∂ α, α|_U - ∂ β)`. Here `α` is the first projection `mappingCocone.fst` of
+the homotopy fibre, and `β` is the negative of the second one, `mappingCocone.snd`. The cycles on
+`X` need not be supported on `Z`: the second component records why their restriction to `U` is
+trivial.
 
 The construction is given in terms of `U`. It is covariant for shrinking `U`, that is for enlarging
 the support, contravariant for flat morphisms and covariant for proper morphisms.
@@ -48,6 +50,9 @@ coefficients.
 * `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv` and
   `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv`: the retractions onto the
   refined versions commute with these operations.
+* `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_f_comp_homotopyInvHomId_hom` and
+  `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_f_comp_homotopyInvHomId_hom`: so do the
+  homotopies from the retractions to the identity.
 * `Chow.acyclic_cubicalCycleSupportComplex_top`: with empty support, the complex is acyclic.
 
 ## References
@@ -61,8 +66,7 @@ public section
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
-open TauCeti.CubicalModule (normalizedComplexFunctor refinedComplexFunctor refinedComplexFunctorι
-  refinedComplexFunctorι_app)
+open TauCeti.CubicalModule (normalizedComplexFunctor refinedComplexFunctor refinedComplexFunctorι)
 
 universe u
 
@@ -141,11 +145,21 @@ and not only up to homotopy. -/
 theorem refinedCubicalCycleSupportHomotopyEquiv_hom_comp_inv :
     (refinedCubicalCycleSupportHomotopyEquiv k X U j).hom ≫
       (refinedCubicalCycleSupportHomotopyEquiv k X U j).inv = 𝟙 _ := by
-  rw [refinedCubicalCycleSupportHomotopyEquiv_hom, refinedCubicalCycleSupportHomotopyEquiv_inv,
-    NatTrans.intHomotopyFiber_app]
-  simp only [refinedComplexFunctorι_app]
+  rw [refinedCubicalCycleSupportHomotopyEquiv_hom, refinedCubicalCycleSupportHomotopyEquiv_inv]
   exact
-    CubicalModule.Connection.intHomotopyFiber_map_refinedComplexι_comp_refinedFiberRetraction _
+    CubicalModule.Connection.intHomotopyFiber_refinedComplexFunctorι_app_comp_refinedFiberRetraction
+      _
+
+/-- The homotopy from the retraction onto the refined cycles to the identity is the one given by the
+connections on the cubical cycles of `X` and `U`. Its components are described by
+`CubicalModule.Connection.refinedFiberHomotopy_hom_fst_f` and
+`CubicalModule.Connection.refinedFiberHomotopy_hom_snd_v`. -/
+theorem refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom (p q : ℤ) :
+    (refinedCubicalCycleSupportHomotopyEquiv k X U j).homotopyInvHomId.hom p q =
+      (CubicalModule.Connection.refinedFiberHomotopy (φ := cubicalCycleRestrictionArrow k X U j)
+        (cubicalCycleConnection_conn_cubicalCycleModulePullback k U.ι 0 (add_zero j))).hom p q :=
+  CubicalModule.Connection.refinedFiberHomotopyEquiv_homotopyInvHomId_hom
+    (cubicalCycleConnection_conn_cubicalCycleModulePullback k U.ι 0 (add_zero j)) p q
 
 end Defs
 
@@ -244,6 +258,24 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv :
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k f e h)
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k (f.resLE U V hV) e h)
 
+/-- Flat pullback of cubical cycles with supports commutes with the homotopies from the retractions
+to the identity. -/
+@[reassoc]
+theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_f_comp_homotopyInvHomId_hom
+    (p q : ℤ) :
+    (normalizedComplexFunctor.intHomotopyFiber.map
+          (cubicalCycleRestrictionArrowPullback k f e h hV)).f p ≫
+        (refinedCubicalCycleSupportHomotopyEquiv k Y V j').homotopyInvHomId.hom p q =
+      (refinedCubicalCycleSupportHomotopyEquiv k X U j).homotopyInvHomId.hom p q ≫
+        (normalizedComplexFunctor.intHomotopyFiber.map
+          (cubicalCycleRestrictionArrowPullback k f e h hV)).f q := by
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  rw [refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom,
+    refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom]
+  exact CubicalModule.Connection.refinedFiberHomotopy_hom_naturality _ _ _
+    (cubicalCycleConnection_conn_cubicalCycleModulePullback k f e h)
+    (cubicalCycleConnection_conn_cubicalCycleModulePullback k (f.resLE U V hV) e h) p q
+
 end Pullback
 
 /-! ### Proper pushforward -/
@@ -305,6 +337,22 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv :
   exact CubicalModule.Connection.refinedFiberRetraction_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U))
+
+/-- Proper pushforward of cubical cycles with supports commutes with the homotopies from the
+retractions to the identity. -/
+@[reassoc]
+theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_f_comp_homotopyInvHomId_hom
+    (p q : ℤ) :
+    (normalizedComplexFunctor.intHomotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j)).f p ≫
+        (refinedCubicalCycleSupportHomotopyEquiv k Y U j).homotopyInvHomId.hom p q =
+      (refinedCubicalCycleSupportHomotopyEquiv k X (f ⁻¹ᵁ U) j).homotopyInvHomId.hom p q ≫
+        (normalizedComplexFunctor.intHomotopyFiber.map
+          (cubicalCycleRestrictionArrowMap k f U j)).f q := by
+  rw [refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom,
+    refinedCubicalCycleSupportHomotopyEquiv_homotopyInvHomId_hom]
+  exact CubicalModule.Connection.refinedFiberHomotopy_hom_naturality _ _ _
+    (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
+    (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U)) p q
 
 end Pushforward
 

@@ -20,6 +20,8 @@ homological degree `-1`, so it is not a chain complex indexed by `ℕ`. This fil
 cochain complex indexed by `ℤ`: the mapping cocone of `f`, where `K` and `L` are regarded as cochain
 complexes in nonpositive degrees, with the term of degree `n` placed in degree `-n`. In degree `-n`
 it consists of the pairs `(x, y)` of `Kₙ` and `Lₙ₊₁`, with differential `(x, y) ↦ (d x, f x - d y)`.
+These are the relative coordinates `CochainComplex.mappingCocone.relativeCoordinates`: `x` is the
+first projection `mappingCocone.fst` and `y` is the negative of the second one, `mappingCocone.snd`.
 Mathlib's `HomologicalComplex.homotopyFiber f` is a different complex: it is again indexed by `ℕ`,
 so it has no term in homological degree `-1`.
 
@@ -80,6 +82,19 @@ lemma map_def (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫
       (extendMap b embeddingDownNat) (by rw [← extendMap_comp, ← extendMap_comp, comm]) :=
   (rfl)
 
+/-- The map of homotopy fibres commutes with the first projections. -/
+@[reassoc (attr := simp)]
+lemma map_fst (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫ f₂) :
+    map a b comm ≫ mappingCocone.fst _ = mappingCocone.fst _ ≫ extendMap a embeddingDownNat :=
+  mappingCocone.map_fst ..
+
+/-- The map of homotopy fibres commutes with the second projections. -/
+@[reassoc (attr := simp)]
+lemma map_f_snd_v (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫ f₂) (p : ℤ) :
+    (map a b comm).f p ≫ (mappingCocone.snd _).v p (p + -1) rfl =
+      (mappingCocone.snd _).v p (p + -1) rfl ≫ (extendMap b embeddingDownNat).f (p + -1) :=
+  mappingCocone.map_f_snd_v ..
+
 /-- The identity square induces the identity of the homotopy fibre. -/
 @[simp]
 lemma map_id {K L : ChainComplex C ℕ} (f : K ⟶ L) :
@@ -126,6 +141,31 @@ lemma mapHomotopy_hom_snd_v {a a' : K₁ ⟶ K₂} {b b' : L₁ ⟶ L₂} (comm 
         (hb.extend embeddingDownNat).hom (p + -1) (q + -1)) :=
   mappingCocone.mapHomotopy_hom_snd_v ..
 
+/-- The homotopies of maps of homotopy fibres are natural: if the vertical maps of two squares, `u`
+and `v` between the sources and `u'` and `v'` between the targets, commute with the homotopies `ha`,
+`ha'` and `hb`, `hb'`, then the maps of homotopy fibres which they induce commute with the induced
+homotopies. -/
+@[reassoc]
+lemma map_f_comp_mapHomotopy_hom {K₄ L₄ : ChainComplex C ℕ} {f₄ : K₄ ⟶ L₄} {a₀ a₁ : K₁ ⟶ K₂}
+    {b₀ b₁ : L₁ ⟶ L₂} {a₀' a₁' : K₃ ⟶ K₄} {b₀' b₁' : L₃ ⟶ L₄} (comm₀ : f₁ ≫ b₀ = a₀ ≫ f₂)
+    (comm₁ : f₁ ≫ b₁ = a₁ ≫ f₂) (comm₀' : f₃ ≫ b₀' = a₀' ≫ f₄) (comm₁' : f₃ ≫ b₁' = a₁' ≫ f₄)
+    (ha : Homotopy a₀ a₁) (hb : Homotopy b₀ b₁) (ha' : Homotopy a₀' a₁') (hb' : Homotopy b₀' b₁')
+    (h : ∀ m n, f₁.f m ≫ hb.hom m n = ha.hom m n ≫ f₂.f n)
+    (h' : ∀ m n, f₃.f m ≫ hb'.hom m n = ha'.hom m n ≫ f₄.f n) (u : K₁ ⟶ K₃) (v : L₁ ⟶ L₃)
+    (u' : K₂ ⟶ K₄) (v' : L₂ ⟶ L₄) (w : f₁ ≫ v = u ≫ f₃) (w' : f₂ ≫ v' = u' ≫ f₄)
+    (hu : ∀ m n, u.f m ≫ ha'.hom m n = ha.hom m n ≫ u'.f n)
+    (hv : ∀ m n, v.f m ≫ hb'.hom m n = hb.hom m n ≫ v'.f n) (p q : ℤ) :
+    (map u v w).f p ≫ (mapHomotopy comm₀' comm₁' ha' hb' h').hom p q =
+      (mapHomotopy comm₀ comm₁ ha hb h).hom p q ≫ (map u' v' w').f q := by
+  have map_fst_f {K L K' L' : ChainComplex C ℕ} {f : K ⟶ L} {f' : K' ⟶ L'} (a : K ⟶ K')
+      (b : L ⟶ L') (comm : f ≫ b = a ≫ f') (p : ℤ) :
+      (map a b comm).f p ≫ (mappingCocone.fst _).f p =
+        (mappingCocone.fst _).f p ≫ (extendMap a embeddingDownNat).f p :=
+    congr_hom (map_fst a b comm) p
+  apply mappingCocone.ext_to _ q (q + -1) rfl
+  · simp [map_fst_f, reassoc_of% map_fst_f, Homotopy.extend_hom_comm ha ha' u u' _ hu]
+  · simp [Homotopy.extend_hom_comm hb hb' v v' _ hv]
+
 end intHomotopyFiber
 
 /-- The homotopy fibre of a map of chain complexes is acyclic exactly when the map is a
@@ -164,13 +204,21 @@ theorem Functor.intHomotopyFiber_map (F : D ⥤ ChainComplex C ℕ) {φ ψ : Arr
 
 /-- The map of homotopy fibres induced by a natural transformation of functors to chain
 complexes. -/
-@[expose, simps] def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
+@[expose] def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
     F.intHomotopyFiber ⟶ G.intHomotopyFiber where
   app φ := intHomotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom)
   naturality φ ψ α := by
     rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map]
     exact (intHomotopyFiber.map_comp ..).symm.trans <| Eq.trans
       (by congr 1 <;> exact τ.naturality _) (intHomotopyFiber.map_comp ..)
+
+/-- The components of the map of homotopy fibres. This is not a `simp` lemma: it would replace a
+morphism between values of functors by one between homotopy fibres, and `simp` does not identify
+these objects in a composition. -/
+theorem NatTrans.intHomotopyFiber_app {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) (φ : Arrow D) :
+    (NatTrans.intHomotopyFiber τ).app φ =
+      intHomotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom) :=
+  (rfl)
 
 @[simp]
 theorem NatTrans.intHomotopyFiber_id (F : D ⥤ ChainComplex C ℕ) :
