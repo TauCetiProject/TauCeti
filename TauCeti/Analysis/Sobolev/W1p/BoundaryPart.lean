@@ -439,12 +439,9 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union {psi : E → ℝ} {M 
     {Γ' : Set E} {u : W1p mu Omega p} (hu : u ∈ w1pVanishingOnSubmodule mu Omega p Γ') :
     W1p.contDiffSMul psi hpsi hpsiM hgradM u ∈ w1pVanishingOnSubmodule mu Omega p (Γ' ∪ Γ) := by
   have h : W1p.localizeL le_rfl psi hpsi hpsiM hgradM inter_subset_left u =
-      W1p.contDiffSMul psi hpsi hpsiM hgradM u := by
-    refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_localizeL_ae le_rfl hpsi hpsiM hgradM inter_subset_left u,
-      W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u,
-      ae_restrict_mem Omega.isOpen.measurableSet] with x h1 h2 hx
-    rw [h1, h2, indicator_of_mem (SetLike.mem_coe.2 hx)]
+      W1p.contDiffSMul psi hpsi hpsiM hgradM u :=
+    (W1p.restrictL_self _).symm.trans
+      (W1p.restrictL_localizeL le_rfl hpsi hpsiM hgradM inter_subset_left u)
   rw [← h]
   refine W1p.localizeL_mem_w1pVanishingOnSubmodule le_rfl hpsi hpsiM hgradM inter_subset_left ?_ hu
   rw [closure_union, union_inter_distrib_right, hΓ.symm.inter_eq, union_empty]

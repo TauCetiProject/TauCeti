@@ -95,6 +95,8 @@ an admissible boundary part of `U` is one of the image (`Set.IsAdmissibleBoundar
   the converse reduced to neighbourhoods of the relative boundary of `Γ`, and
   `TauCeti.W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_disjoint_closure`: the
   trace characterization when that relative boundary is empty.
+* `TauCeti.W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero`: a cutoff
+  product with zero local chart trace on an admissible base region lies in `W^{1,p}_Γ(Ω)`.
 * `TauCeti.W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart`: the converse for
   cutoffs supported in a boundary-part chart with admissible base region.
 * `W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_isAdmissibleBoundaryPart`: the
@@ -124,6 +126,8 @@ an admissible boundary part of `U` is one of the image (`Set.IsAdmissibleBoundar
   Appendix A (the trace characterization for `p = 2` in dimension three, by localization in
   boundary charts) and Theorem 4.8 (the Poincaré–Friedrichs inequality for `p = 2` in dimension
   three).
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.5, Theorem 2 (functions of zero
+  trace).
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.8.1, Theorem 1 (the compactness
   argument for Poincaré inequalities).
 -/
@@ -301,6 +305,66 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_disjoint
     W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_mem_closure_inter hp hΩ
       hb hΓΩ hu fun x hx => absurd hx (disjoint_iff_inter_eq_empty.1 hΓ ▸ notMem_empty x)⟩
 
+section Chart
+
+variable {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+  {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ}
+
+/-- In chart coordinates, the localization of `u` vanishes on the part of the graph over an
+admissible base region `B` on which its local trace vanishes. This is the trace characterization
+above a Lipschitz graph, which models interfaces on an inner product space. -/
+private theorem W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero
+    {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E']
+    [BorelSpace E'] (hp : p ≠ (∞ : ℝ≥0∞))
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) {B : Set E}
+    (hB : B.IsAdmissibleBaseRegion E') (hψ : ContDiff ℝ ∞ ψ)
+    (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
+    (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
+    (hu : ∀ᵐ y ∂(volume : Measure E), y ∈ B →
+      W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u y = 0) :
+    W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u ∈
+      w1pVanishingOnSubmodule volume (normalEpigraph ⟨φ, h.lipschitzWith.continuous⟩) p
+        {z | z.fst = φ z.snd ∧ z.snd ∈ B} := by
+  have hmodel :=
+    W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
+      (φ := ⟨φ, h.lipschitzWith.continuous⟩) hp h.lipschitzWith hB
+      (W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u)
+  exact hmodel.2 (by simpa only [W1p.lipschitzChartTrace_apply] using hu)
+
+/-- **Zero local trace on an admissible base region.** Let `1 ≤ p < ∞`, let `ψ` be a cutoff
+supported in the cylinder of a Lipschitz boundary chart `e` of `Ω` with graph `φ`, and let `B` be an
+admissible base region such that every point of `Γ` in the cylinder lies, in chart coordinates, on
+the part of the graph over `B`. If the local trace of `u ∈ W^{1,p}(Ω)` through the chart
+(`TauCeti.W1p.lipschitzChartTrace`) vanishes almost everywhere on `B`, then
+`ψ u ∈ W^{1,p}_Γ(Ω)`. -/
+theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] (hp : p ≠ (∞ : ℝ≥0∞))
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) {B : Set E}
+    (hB : B.IsAdmissibleBaseRegion E')
+    (hΓ : Γ ∩ e ⁻¹' normalCylinder a b ⊆ e ⁻¹' {z | z.fst = φ z.snd ∧ z.snd ∈ B})
+    (hψ : ContDiff ℝ ∞ ψ)
+    (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
+    (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
+    (hu : ∀ᵐ y ∂(volume : Measure E), y ∈ B →
+      W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u y = 0) :
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
+  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
+    hgM hs hΓ ?_
+  -- Model the interfaces on an inner product space: `E` itself when `B` has no interface, and
+  -- otherwise `E'` with the inner product of its isometric image in `E`.
+  obtain rfl | rfl | ⟨f, β, K, hβ, rfl⟩ := isAdmissibleBaseRegion_iff.1 hB
+  · exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (E' := E) hp h
+      isAdmissibleBaseRegion_univ hψ hψM hgM hs hu
+  · exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (E' := E) hp h
+      isAdmissibleBaseRegion_empty hψ hψM hgM hs hu
+  · let _ : InnerProductSpace ℝ E' := .ofLinearIsometry f.symmInr
+    let _ : MeasurableSpace E' := borel E'
+    have _ : BorelSpace E' := ⟨rfl⟩
+    exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero hp h
+      (isAdmissibleBaseRegion_preimage_setOf_lt_fst f hβ) hψ hψM hgM hs hu
+
+end Chart
+
 /-- **Zero trace on `Γ` gives vanishing on `Γ` inside a boundary-part chart.** On a bounded
 Lipschitz domain and for `p < ∞`, let a Lipschitz chart centred on the graph present `Γ`, inside
 its cylinder, as the part of the graph lying over an admissible base region `B`. If the trace of
@@ -318,31 +382,10 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0) :
-    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
-  have h := hc.isLipschitzChart.isLipschitzChartWith hφ
-  -- The localization of `u` has zero graph trace over `B`, so it vanishes on the part of the
-  -- graph over `B`, and undoing the localization gives `ψ u ∈ W^{1,p}_Γ(Ω)`.
-  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
-    hgM hs hc.inter_preimage_normalCylinder_subset ?_
-  -- The model-space characterization needs an inner product on the space modelling the interfaces
-  -- of `B`. A nontrivial `B` supplies one, through its isometry with `E`; otherwise use `ℝ`.
-  rcases isAdmissibleBaseRegion_iff.1 hB with h0 | h0 | ⟨f, -, -, -, -⟩
-  on_goal 1 => refine
-    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-      (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inl h0)) _).2 ?_
-  on_goal 2 => refine
-    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-      (E' := ℝ) hp h.lipschitzWith (isAdmissibleBaseRegion_iff.2 (Or.inr (Or.inl h0))) _).2 ?_
-  on_goal 3 =>
-    let _ : InnerProductSpace ℝ E' := .ofLinearIsometry f.symmInr
-    have _ : FiniteDimensional ℝ E' := f.finiteDimensional_snd
-    borelize E'
-    refine
-    (W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
-      hp h.lipschitzWith hB _).2 ?_
-  all_goals
-  simpa only [W1p.lipschitzChartTrace_apply] using
-    W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ :=
+  W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero hp
+    (hc.isLipschitzChart.isLipschitzChartWith hφ) hB hc.inter_preimage_normalCylinder_subset hψ hψM
+    hgM hs (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu)
 
 /-- **The trace characterization of `W^{1,p}_Γ(Ω)`.** Let `Ω` be a bounded Lipschitz domain, let
 `Γ` be an admissible boundary part of `Ω` (`Set.IsAdmissibleBoundaryPart`), and let
