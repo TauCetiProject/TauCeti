@@ -12,7 +12,6 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Index
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 

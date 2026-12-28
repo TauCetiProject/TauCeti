@@ -16,7 +16,6 @@ import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Chain
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index

@@ -12,8 +12,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
+import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic

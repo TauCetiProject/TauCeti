@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
-public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Algebra.Ring.Periodic
 
 /-!
@@ -15,22 +14,16 @@ import TauCeti.Algebra.Ring.Periodic
 Let `K` be a perturbation and `J` almost complex structures on the plane which, beyond a height `T₀`
 of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive PSS plane, are `H(t) dt` and `J_e(t)`
 for a period-one Hamiltonian `H`. This file derives the properties of the end data `(H, J_e)` from
-those of `K` and `J`: they are as smooth, and `J_e` has period one in `t`.
-
-The end of the negative PSS plane of `H` is a positive end for the reversed data `-H(-t)` and
-`J_e(-t)`: the end lifts of the two planes differ by `(s, t) ↦ (-s, -t)`, and the one-periodic
-orbits of `-H(-t)` are those of `H` run backwards. This file proves the statement on the lifts, and
-that the reversed Hamiltonian has nondegenerate orbits in a set when `H` has.
+those of `K` and `J`: they are as smooth, `J_e` has period one in `t`, and `J_e` is compatible with
+a symplectic form where `J` is.
 
 ## Main results
 
 * `TauCeti.Floer.PSSPlane.periodic_endStructure_of_eq`: the end structures have period one.
+* `TauCeti.SymplecticForm.compatible_endStructure_of_eq`: the end structures are compatible with a
+  symplectic form at the points where the structures on the plane are.
 * `TauCeti.Floer.PSSPlane.contDiff_and_periodic_endData`: the regularity and the periodicity of the
   end data.
-* `TauCeti.Floer.PSSPlane.realChart_negative_cylindricalEndLift_neg`: the end lift of the negative
-  plane in terms of that of the positive plane.
-* `TauCeti.SymplecticForm.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`: if
-  the one-periodic orbits of `H` in a set are nondegenerate, then so are those of `-H(-t)`.
 
 ## References
 
@@ -43,17 +36,10 @@ public section
 
 open Function
 open TauCeti.Complex (realChart)
-open scoped NNReal Manifold
 
 namespace TauCeti
 
 namespace Floer.PSSPlane
-
-/-- The end lift of the negative plane at `(-s, -t)` is that of the positive plane at `(s, t)`. -/
-theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
-    realChart negative.cylindricalEndLift (-s, -t) =
-      realChart positive.cylindricalEndLift (s, t) := by
-  simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
 
 /-- **End structures have period one.** If a map `J` of the plane, read in the end lift, is beyond
 the height `T₀` a function `J_e(t)` of the end coordinate `t`, then `J_e` has period one. -/
@@ -91,28 +77,19 @@ end Floer.PSSPlane
 
 namespace SymplecticForm
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+open Floer.PSSPlane
 
-/-- **Nondegeneracy of the orbits in a set passes to the reversed Hamiltonian.** Let `H` be a
-one-periodic, jointly `C²` Hamiltonian whose suspended vector field is globally Lipschitz. If every
-one-periodic orbit of `H` in a set `B` is nondegenerate, then so is every one-periodic orbit in `B`
-of the reversed Hamiltonian `-H_{-t}`: run backwards, it is an orbit of `H` in `B`. -/
-theorem forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse
-    (omega : SymplecticForm V) {H : ℝ → V → ℝ} {K K' : ℝ≥0}
-    (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
-    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension fun t y ↦ -H (-t) y))
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1) {B : Set V}
-    (hnd : ∀ x : ℝ → V, Periodic x 1 →
-      (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0))
-    (x : ℝ → V) (hxp : Periodic x 1)
-    (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (fun y ↦ -H (-t) y) (x t)) t)
-    (hxB : ∀ t, x t ∈ B) :
-    IsNondegenerateFixedPt 𝓘(ℝ, V)
-      (omega.timeDependentHamiltonianFlow (fun t y ↦ -H (-t) y) hX' 0 1) (x 0) :=
-  omega.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hX hX' hH hHp hxp hx <| by
-    simpa only [neg_zero] using hnd (fun t ↦ x (-t)) hxp.comp_neg
-      (omega.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hx) fun t ↦ hxB (-t)
+/-- Let `J` be almost complex structures which beyond the height `T₀` of the end lift are a family
+`J_e(t)` of the end coordinate. If at the target point `x` they are compatible with `ω`, then so are
+the end structures `J_e(t)` at `x`. -/
+theorem compatible_endStructure_of_eq {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {ω : SymplecticForm W} {J : ℝ × ℝ → W → AlmostComplexStructure W}
+    {Je : ℝ → W → AlmostComplexStructure W} {T₀ : ℝ} {x : W}
+    (hJc : ∀ z, ω.Compatible (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (t : ℝ) : ω.Compatible (Je t x) := by
+  rw [← hJeq (T₀, t) le_rfl]
+  exact hJc _
 
 end SymplecticForm
 
