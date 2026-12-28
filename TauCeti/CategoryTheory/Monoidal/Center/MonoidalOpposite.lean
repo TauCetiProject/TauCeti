@@ -276,6 +276,10 @@ private theorem rightUnitor_hom_f_unmop (X : Center Cᴹᵒᵖ) :
   rw [rightUnitor_hom_f]
   exact unmop_hom_rightUnitor X.1
 
+-- The monoidal unit of the centre projects to the ambient monoidal unit. Naming this
+-- boundary lets the unit comparison use `tensorUnit_β` without unfolding its half-braiding.
+private theorem tensorUnit_fst : (𝟙_ (Center C)).1 = 𝟙_ C := rfl
+
 noncomputable section
 
 /-- The tensorator of `toMop`: `toMop Z ⊗ toMop Z'` is `toMop (Z' ⊗ Z)`, followed by the image of
@@ -299,19 +303,19 @@ private def toMopμIso (Z Z' : Center C) :
 /-- The unit comparison of `toMop`. -/
 private def toMopεIso : 𝟙_ (Center Cᴹᵒᵖ) ≅ (toMop C).obj (𝟙_ (Center C)) :=
   mkIso (Iso.refl _) fun U ↦ by
+    rw [toMop_obj_β_hom, tensorUnit_β, tensorUnit_β]
     apply Quiver.Hom.unmop_inj
-    simp [HalfBraiding.mop_β_hom, tensorUnit_β, Iso.trans_inv, Iso.symm_inv,
-      unmop_tensorUnit]
+    simp [tensorUnit_fst]
 
 /-- The underlying hom of the unit comparison of `toMop`, read in `C`. -/
 @[simp] private theorem toMopεIso_hom_f_unmop :
     Quiver.Hom.unmop ((toMopεIso (C := C)).hom.f) = 𝟙 (𝟙_ C) := by
-  simp [toMopεIso, mkIso]
+  simp [toMopεIso, mkIso, tensorUnit_fst]
 
 /-- The underlying inverse of the unit comparison of `toMop`, read in `C`. -/
 @[simp] private theorem toMopεIso_inv_f_unmop :
     Quiver.Hom.unmop ((toMopεIso (C := C)).inv.f) = 𝟙 (𝟙_ C) := by
-  simp [toMopεIso, mkIso]
+  simp [toMopεIso, mkIso, tensorUnit_fst]
 
 private theorem toMop_braiding_hom_f_unmop (X Y : Center C) :
     Quiver.Hom.unmop ((β_ ((toMop C).obj X) ((toMop C).obj Y)).hom.f) = (X.2.β Y.1).inv := by
@@ -326,9 +330,10 @@ private theorem toMopμIso_hom_natural_left {X Y : Center C} (f : X ⟶ Y) (Z : 
       (toMopμIso X Z).hom ≫ (toMop C).map (f ▷ Z) := by
   ext
   apply Quiver.Hom.unmop_inj
-  rw [comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop, toMop_map_f, Quiver.Hom.unmop_mop,
-    toMop_map_f, Quiver.Hom.unmop_mop, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
-  dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop]
+  rw [comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop, toMop_map_f,
+    toMop_map_f, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
+  dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop,
+    Quiver.Hom.unmop_mop]
   simpa only [whiskerRight_f] using f.comm_inv Z.1
 
 private theorem toMopμIso_hom_natural_right {X Y : Center C} (Z : Center C) (f : X ⟶ Y) :
@@ -336,9 +341,10 @@ private theorem toMopμIso_hom_natural_right {X Y : Center C} (Z : Center C) (f 
       (toMopμIso Z X).hom ≫ (toMop C).map (Z ◁ f) := by
   ext
   apply Quiver.Hom.unmop_inj
-  rw [comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop, toMop_map_f, Quiver.Hom.unmop_mop,
-    toMop_map_f, Quiver.Hom.unmop_mop, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
-  dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop]
+  rw [comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop, toMop_map_f,
+    toMop_map_f, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
+  dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop,
+    Quiver.Hom.unmop_mop]
   simpa only [whiskerLeft_f] using Z.2.naturality_inv f.f
 
 private theorem toMop_associativity (X Y Z : Center C) :
@@ -350,10 +356,11 @@ private theorem toMop_associativity (X Y Z : Center C) :
   apply Quiver.Hom.unmop_inj
   rw [comp_f_unmop, comp_f_unmop, comp_f_unmop, comp_f_unmop,
     whiskerRight_f_unmop, whiskerLeft_f_unmop, associator_hom_f_unmop,
-    toMop_map_f, Quiver.Hom.unmop_mop, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop,
+    toMop_map_f, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop,
     toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
   -- The projections leave the associator and half-braidings in the original category.
-  simpa only [associator_hom_f, tensor_fst, unmop_tensorObj, toMop_obj_fst, unmop_mop] using
+  simpa only [associator_hom_f, tensor_fst, unmop_tensorObj, toMop_obj_fst, unmop_mop,
+    Quiver.Hom.unmop_mop] using
     (show Z.1 ◁ (X.2.β Y.1).inv ≫ ((X ⊗ Y).2.β Z.1).inv ≫ (α_ X.1 Y.1 Z.1).hom =
       (α_ Z.1 Y.1 X.1).inv ≫ (Y.2.β Z.1).inv ▷ X.1 ≫ (X.2.β (Y.1 ⊗ Z.1)).inv by
       rw [X.2.naturality_inv]
@@ -366,9 +373,9 @@ private theorem toMop_left_unitality (X : Center C) :
   ext
   apply Quiver.Hom.unmop_inj
   rw [leftUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop,
-    toMop_map_f, Quiver.Hom.unmop_mop, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
+    toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
-  simp [unmop_tensorUnit]
+  simp [tensorUnit_fst]
 
 private theorem toMop_right_unitality (X : Center C) :
     (ρ_ ((toMop C).obj X)).hom =
@@ -377,9 +384,9 @@ private theorem toMop_right_unitality (X : Center C) :
   ext
   apply Quiver.Hom.unmop_inj
   rw [rightUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop,
-    toMop_map_f, Quiver.Hom.unmop_mop, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
+    toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [X.2.β_tensorUnit_inv]
-  simp [unmop_tensorUnit]
+  simp [tensorUnit_fst]
 
 /-- The monoidal structure of `toMop`, with tensorator the inverse braiding of the centre. -/
 private def toMopCoreMonoidal : (toMop C).CoreMonoidal where
@@ -431,7 +438,7 @@ theorem toMop_μ_comp_map_braiding (Z Z' : Center C) :
       (β_ ((toMop C).obj Z') ((toMop C).obj Z)).inv ≫ μ (toMop C) Z' Z := by
   ext
   apply Quiver.Hom.unmop_inj
-  simp only [comp_f_unmop, toMop_μ_f_unmop, toMop_map_f, Quiver.Hom.unmop_mop,
+  simp only [comp_f_unmop, toMop_μ_f_unmop, toMop_map_f,
     braiding_hom_f', toMop_braiding_inv_f_unmop]
   simp [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop]
 
@@ -445,7 +452,7 @@ theorem toMop_μ_comp_map_braiding_eq_iff (Z Z' : Center C) :
       ((β_ ((toMop C).obj Z) ((toMop C).obj Z')).hom ≫ μ (toMop C) Z' Z).f.unmop =
         (Z.2.β Z'.1).inv ≫ (Z'.2.β Z.1).inv := by
     constructor
-    · simp only [comp_f_unmop, toMop_μ_f_unmop, toMop_map_f, Quiver.Hom.unmop_mop,
+    · simp only [comp_f_unmop, toMop_μ_f_unmop, toMop_map_f,
         braiding_hom_f']
       simp [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop]
     · simp only [comp_f_unmop, toMop_braiding_hom_f_unmop, toMop_μ_f_unmop]
