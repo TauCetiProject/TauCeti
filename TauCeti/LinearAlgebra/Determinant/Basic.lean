@@ -41,8 +41,8 @@ pairing.
 The file also records identities for the determinants of a matrix with one row replaced, alongside
 Mathlib's `Matrix.det_updateRow_add` and `Matrix.det_updateRow_smul`. Jacobi's formula in trace form
 says that replacing one row `M i` by `N *ᵥ M i` and summing the results over the rows multiplies the
-determinant by the trace of `N`. For diagonal `N` this is the row form: each row is rescaled entry by
-entry along a fixed vector of factors, and the determinant is multiplied by their total. If
+determinant by the trace of `N`. For diagonal `N` this is the row form: each row is rescaled entry
+by entry along a fixed vector of factors, and the determinant is multiplied by their total. If
 `e * e = 0`, then `det (P + e Q)` is `det P` plus `e` times the sum of the determinants of `P` with
 one row replaced by the row of `Q`.
 

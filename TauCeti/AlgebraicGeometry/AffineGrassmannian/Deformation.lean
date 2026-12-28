@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 public import TauCeti.RingTheory.HahnSeries.DualNumber
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # First-order deformations of Laurent-series lattices
@@ -66,7 +67,7 @@ namespace TauCeti.AffineGrassmannian
 
 universe u
 
-variable {R : Type u} [CommRing R] {n : ℕ} {A : CommAlgCat.{u} R}
+variable {R : Type u} [CommRing R] {n : ℕ} {A B : CommAlgCat.{u} R}
 
 /-! ### Laurent series over the dual numbers -/
 
@@ -128,6 +129,14 @@ theorem dualSeries_zero_one :
 @[simp]
 theorem mapRingHom_dualNumberFst_dualSeries (x y : A⸨X⸩) :
     HahnSeries.mapRingHom ((dualNumberFst A).hom : dualNumber A →+* A) (dualSeries x y) = x := by
+  ext l
+  simp
+
+/-- Base change of `x + ε y` along the map of dual numbers induced by `φ`. -/
+theorem mapRingHom_dualNumberMap_dualSeries (φ : A ⟶ B) (x y : A⸨X⸩) :
+    HahnSeries.mapRingHom (dualNumberMap φ).hom.toRingHom (dualSeries x y) =
+      dualSeries (HahnSeries.mapRingHom φ.hom.toRingHom x)
+        (HahnSeries.mapRingHom φ.hom.toRingHom y) := by
   ext l
   simp
 
@@ -246,6 +255,15 @@ theorem map_dualNumberFst_oneAddLoop (N : Matrix ι ι A⸨X⸩) :
   rw [GeneralLinearGroup.map_apply, oneAddLoop_apply, mapRingHom_dualNumberFst_dualSeries,
     Units.val_one]
 
+/-- Base change of `1 + εN` along the map of dual numbers induced by `φ`. -/
+theorem map_dualNumberMap_oneAddLoop (φ : A ⟶ B) (N : Matrix ι ι A⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom (dualNumberMap φ).hom.toRingHom)
+      (oneAddLoop N) = oneAddLoop (N.map (HahnSeries.mapRingHom φ.hom.toRingHom)) := by
+  ext i j : 2
+  rw [GeneralLinearGroup.map_apply, oneAddLoop_apply, oneAddLoop_apply,
+    mapRingHom_dualNumberMap_dualSeries, map_apply, Matrix.one_apply, Matrix.one_apply,
+    apply_ite (HahnSeries.mapRingHom φ.hom.toRingHom), map_one, map_zero]
+
 /-- `1 + ε g N g⁻¹` is the conjugate of `1 + εN` by the image of `g`. -/
 theorem oneAddLoop_conj (g : GL ι A⸨X⸩) (N : Matrix ι ι A⸨X⸩) :
     oneAddLoop ((g : Matrix ι ι A⸨X⸩) * N *
@@ -348,13 +366,9 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
       SMulMemClass.smul_mem (PowerSeries.C (dualNumberEps A)) hv
   -- A power series killed by `ε` is a multiple of `ε`.
   have hdiv (c : (dualNumber A)⟦X⟧) (hc : PowerSeries.C (dualNumberEps A) * c = 0) :
-      ∃ d, PowerSeries.C (dualNumberEps A) * d = c := by
-    have h (l : ℕ) : ∃ b, dualNumberEps A * b = PowerSeries.coeff l c := by
-      have h0 := congrArg (PowerSeries.coeff l) hc
-      rw [PowerSeries.coeff_C_mul, map_zero, dualNumberEps_mul_eq_zero_iff] at h0
-      exact h0.imp fun _ ↦ Eq.symm
-    choose b hb using h
-    exact ⟨.mk b, by ext l; simp [hb]⟩
+      PowerSeries.C (dualNumberEps A) ∣ c :=
+    (PowerSeries.C_dvd_iff_dvd_coeff _ _).mpr fun l ↦ dualNumberEps_mul_eq_zero_iff.mp <| by
+      rw [← PowerSeries.coeff_C_mul, hc, map_zero]
   -- The lattice is projective, so its coordinates in a free module can be divided by `ε`.
   obtain ⟨s, hs⟩ := (inferInstance : Module.Projective (dualNumber A)⟦X⟧ Λ'.toSubmodule).out
   let x : Λ'.toSubmodule := ⟨_, hw⟩
@@ -366,7 +380,7 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
   let z : Λ'.toSubmodule := ∑ l ∈ (s x).support, d l • l
   have hz : PowerSeries.C (dualNumberEps A) • z = x := by
     conv_rhs => rw [← hs x, Finsupp.linearCombination_apply, Finsupp.sum]
-    simp only [z, Finset.smul_sum, smul_smul, hd, id]
+    simp only [z, Finset.smul_sum, smul_smul, ← hd, id]
   choose u v huv using fun i ↦ exists_dualSeries_eq (A := A) (z.val i)
   have hz' : (fun i ↦ dualSeries 0 (u i)) = fun i ↦ dualSeries 0 (w i) := by
     rw [← C_dualNumberEps_smul_dualSeries u v, funext huv]
@@ -490,6 +504,17 @@ theorem latticeMap_latticeDeformation :
     latticeMap n (dualNumberFst A) (latticeDeformation (R := R) Λ N) = Λ := by
   rw [latticeDeformation, latticeMap_smul, ← latticeMap_comp, dualNumberInl_comp_dualNumberFst,
     latticeMap_id, AlgHom.toRingHom_eq_coe, map_dualNumberFst_oneAddLoop, one_smul]
+
+/-- Base change of the deformation `(1 + εN) Λ` along the map of dual numbers induced by `φ` is the
+deformation of the base change of `Λ` in the direction of the image of `N`. -/
+@[simp]
+theorem latticeMap_dualNumberMap_latticeDeformation (φ : A ⟶ B)
+    (Λ : (latticeFunctor R n).obj A) (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    latticeMap n (dualNumberMap φ) (latticeDeformation Λ N) =
+      latticeDeformation (latticeMap n φ Λ) (N.map (HahnSeries.mapRingHom φ.hom.toRingHom)) := by
+  rw [latticeDeformation_def, latticeDeformation_def, latticeMap_smul,
+    map_dualNumberMap_oneAddLoop, ← latticeMap_comp, ← latticeMap_comp,
+    dualNumberInl_comp_dualNumberMap]
 
 /-- **Every first-order deformation is of the form `(1 + εN) Λ`**: a lattice over the dual numbers
 is the deformation of its reduction modulo `ε` in the direction of some matrix `N`. -/

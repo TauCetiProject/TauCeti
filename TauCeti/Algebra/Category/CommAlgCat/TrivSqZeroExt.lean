@@ -34,8 +34,8 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
   fold map and multiplication of `ε` by a scalar.
 * `CommAlgCat.dualNumber A`: the object `A[ε]` as a separate definition, not reducible, with the
   isomorphism `CommAlgCat.dualNumberEquiv` to `DualNumber A`, the morphisms
-  `CommAlgCat.dualNumberInl` and `CommAlgCat.dualNumberFst`, and the element
-  `CommAlgCat.dualNumberEps`.
+  `CommAlgCat.dualNumberInl` and `CommAlgCat.dualNumberFst`, the element
+  `CommAlgCat.dualNumberEps`, and the morphisms `CommAlgCat.dualNumberMap φ`.
 * `CommAlgCat.dualNumberFunctor`, `CommAlgCat.dualNumberFunctorFst`: the dual-number functor
   `A ↦ dualNumber A` and its natural projection `dualNumberFst` to the identity.
 -/
@@ -290,13 +290,20 @@ variable (A) in
 noncomputable def dualNumberFst : dualNumber A ⟶ A :=
   sqZeroExtFst A A
 
+/-- The morphism `a + bε ↦ φ a + φ b ε` between the objects `CommAlgCat.dualNumber`: this is
+`CommAlgCat.dualNumberBaseChange φ`. Exposed, like `CommAlgCat.dualNumberFunctor`, whose values on
+morphisms these are. -/
+@[expose]
+noncomputable def dualNumberMap (φ : A ⟶ A') : dualNumber A ⟶ dualNumber A' :=
+  dualNumberBaseChange φ
+
 variable (R) in
 /-- The dual-number functor `A ↦ dualNumber A` on commutative `R`-algebras. Exposed so that its
-values are `dualNumber A` and `dualNumberBaseChange φ` definitionally. -/
+values are `dualNumber A` and `dualNumberMap φ` definitionally. -/
 @[expose, simps]
 noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
   obj A := dualNumber A
-  map φ := dualNumberBaseChange φ
+  map φ := dualNumberMap φ
   map_id _ := dualNumberBaseChange_id
   map_comp φ ψ := (dualNumberBaseChange_comp φ ψ).symm
 
@@ -323,8 +330,8 @@ noncomputable def dualNumberInl : A ⟶ dualNumber A :=
 noncomputable def dualNumberEps (A : CommAlgCat.{u} R) : dualNumber A :=
   (dualNumberEquiv A).symm DualNumber.eps
 
--- The next seven lemmas are proved from the definitions above. The remaining ones are deduced from
--- these seven and from the fact that `dualNumberEquiv A` is an isomorphism of algebras.
+-- The next eight lemmas are proved from the definitions above. The remaining ones are deduced from
+-- these eight and from the fact that `dualNumberEquiv A` is an isomorphism of algebras.
 
 /-- An element of `A` corresponds to a dual number without `ε`-coefficient. -/
 @[simp]
@@ -346,22 +353,34 @@ lemma fst_dualNumberEquiv (z : dualNumber A) :
 lemma dualNumberInl_comp_dualNumberFst : dualNumberInl A ≫ dualNumberFst A = 𝟙 A :=
   sqZeroExtInl_fst
 
-/-- The inclusions of the algebras in their dual numbers are natural. The naturality of the
-reductions `dualNumberFst` is that of `CommAlgCat.dualNumberFunctorFst`. -/
-@[reassoc]
-lemma dualNumberInl_comp_dualNumberFunctor_map (φ : A ⟶ A') :
-    dualNumberInl A ≫ (dualNumberFunctor R).map φ = φ ≫ dualNumberInl A' :=
+/-- `dualNumberMap φ` restricts to `φ` on the copies of `A` and `A'`. -/
+@[reassoc (attr := simp)]
+lemma dualNumberInl_comp_dualNumberMap (φ : A ⟶ A') :
+    dualNumberInl A ≫ dualNumberMap φ = φ ≫ dualNumberInl A' :=
   sqZeroExtInl_dualNumberBaseChange φ
 
-/-- The dual-number functor maps `ε` to `ε`. -/
-lemma dualNumberFunctor_map_dualNumberEps (φ : A ⟶ A') :
-    ((dualNumberFunctor R).map φ).hom (dualNumberEps A) = dualNumberEps A' :=
+/-- `dualNumberMap φ` lies over `φ`. -/
+@[reassoc (attr := simp)]
+lemma dualNumberMap_comp_dualNumberFst (φ : A ⟶ A') :
+    dualNumberMap φ ≫ dualNumberFst A' = dualNumberFst A ≫ φ :=
+  dualNumberBaseChange_fst φ
+
+/-- `dualNumberMap φ` maps `ε` to `ε`. -/
+@[simp]
+lemma dualNumberMap_dualNumberEps (φ : A ⟶ A') :
+    (dualNumberMap φ).hom (dualNumberEps A) = dualNumberEps A' :=
   AlgHom.dualNumberMap_eps φ.hom
 
 variable (R) in
 /-- Over the base ring itself, the inclusion in the dual numbers is the structure map. -/
 lemma dualNumberInl_hom_toRingHom_eq_algebraMap :
     (dualNumberInl (.of R R)).hom.toRingHom = algebraMap R (dualNumber (.of R R)) := (rfl)
+
+/-- `dualNumberMap φ` maps an element `a` of `A` to `φ a`. -/
+@[simp]
+lemma dualNumberMap_dualNumberInl (φ : A ⟶ A') (a : A) :
+    (dualNumberMap φ).hom ((dualNumberInl A).hom a) = (dualNumberInl A').hom (φ.hom a) :=
+  ConcreteCategory.congr_hom (dualNumberInl_comp_dualNumberMap φ) a
 
 /-- `ε` has square zero. -/
 @[simp]
