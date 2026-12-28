@@ -14,11 +14,12 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 
 The relations `Complex.regularizedAppellF1_shift_a`, `Complex.regularizedAppellF1_shift_c` and
 `Complex.regularizedAppellF1_shift_c_sub_a` raise `a`, `c` and `c - a`, respectively, in every
-term on the right. We restrict the bidisc identities `Complex.regularizedAppellF1Series_shift_a`,
-`Complex.regularizedAppellF1Series_shift_c` and `Complex.regularizedAppellF1Series_shift_c_sub_a`
-to `Complex.appellSimplex` and extend them to `Complex.appellDomain1` by uniqueness of analytic
-continuation. This adapts the three-term argument of `Appell.F1.Continuation` to the chosen
-principal branches. All three relations hold for all parameters and all `x, y`, since every term
+term on the right. We restrict the bidisc identities `Complex.regularizedAppellF1Series_shift_a`
+and `Complex.regularizedAppellF1Series_shift_c_sub_a` to `Complex.appellSimplex` and extend them
+to `Complex.appellDomain1` by uniqueness of analytic continuation. This adapts the three-term
+argument of `Appell.F1.Continuation` to the chosen principal branches. Adding `a` times the
+shift in `a` at `c + 1` to the shift in `c - a` gives the shift in `c`.
+All three relations hold for all parameters and all `x, y`, since every term
 vanishes off the domain.
 
 Multiplying by `Γ(c)` gives the classical relations `Complex.appellF1_shift_a` and
@@ -115,15 +116,9 @@ theorem regularizedAppellF1_shift_c (a b b' c x y : ℂ) :
     regularizedAppellF1 a b b' c x y =
       (c - a) * regularizedAppellF1 a b b' (c + 1) x y +
         a * regularizedAppellF1 (a + 1) b b' (c + 1) x y := by
-  refine IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero
-    (f := fun p ↦ (c - a) * regularizedAppellF1 a b b' (c + 1) p.1 p.2 +
-      a * regularizedAppellF1 (a + 1) b b' (c + 1) p.1 p.2) ⟨?_, fun p hp ↦ ?_⟩
-    (fun p hp ↦ by simp [regularizedAppellF1_of_notMem_appellDomain1 hp]) (x, y)
-  · have hf (i j k l : ℂ) := (isAppellContinuation_regularizedAppellF1 i j k l).analyticOnNhd
-    exact (analyticOnNhd_const.mul (hf _ _ _ _)).add (analyticOnNhd_const.mul (hf _ _ _ _))
-  · have hb := appellSimplex_subset_appellBidisc hp
-    simp only [regularizedAppellF1_eq_series _ _ _ _ hb]
-    exact (regularizedAppellF1Series_shift_c a b b' c hb).symm
+  have ha := regularizedAppellF1_shift_a a b b' (c + 1) x y
+  rw [add_assoc c 1 1, one_add_one_eq_two] at ha
+  linear_combination regularizedAppellF1_shift_c_sub_a a b b' c x y + a * ha
 
 /-- The contiguous relation raising `c` for the classical principal branch `F₁`:
 `F₁(a; b, b'; c; x, y) = (c - a)/c F₁(a; b, b'; c + 1; x, y) + a/c F₁(a + 1; b, b'; c + 1; x, y)`.
