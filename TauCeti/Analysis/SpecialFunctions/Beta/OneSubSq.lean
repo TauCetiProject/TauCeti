@@ -143,4 +143,27 @@ theorem integral_one_sub_sq_cpow_neg_half_mul_comp (G : ℝ → ℂ) :
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
 
+/-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
+a constant times `M x`. -/
+theorem exists_norm_poisson_one_le :
+    ∃ C : ℝ, ∀ {x M : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) →
+      ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ) * ((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹ *
+        ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2) * k t‖ ≤ C * (M * x) := by
+  set w : ℝ → ℂ := fun t => (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2)
+  have hw : IntervalIntegrable w volume 0 1 := intervalIntegrable_one_sub_sq_cpow (by norm_num)
+  refine ⟨‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ∫ t in (0 : ℝ)..1, ‖w t‖,
+    fun {x M k} hx hM => ?_⟩
+  have hint : ‖∫ t in (0 : ℝ)..1, w t * k t‖ ≤ ∫ t in (0 : ℝ)..1, M * ‖w t‖ := by
+    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+      (.of_forall fun t ht => ?_) (hw.norm.const_mul M)
+    rw [norm_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hM t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
+  rw [intervalIntegral.integral_const_mul] at hint
+  have h2 : ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ)‖ = x := by
+    rw [cpow_one, mul_div_cancel₀ _ two_ne_zero, norm_real, Real.norm_of_nonneg hx]
+  rw [norm_mul, norm_mul, h2]
+  calc x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ‖∫ t in (0 : ℝ)..1, w t * k t‖
+      ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (M * ∫ t in (0 : ℝ)..1, ‖w t‖) := by gcongr
+    _ = _ := by ring
+
 end Complex

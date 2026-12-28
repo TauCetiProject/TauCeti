@@ -22,8 +22,8 @@ With principal square roots, logarithms and arctangents,
 `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b`, `b = (1 + a²)^{1/2}`, for `Re a > 0`
 (`Complex.integral_inv_sq_add_one_sub_sq`), and
 
-`∫ₓʸ du/(c² + u²) = (arctan(y/c) − arctan(x/c))/c` for `Re c > 0`
-(`Complex.integral_inv_sq_add_sq_of_re_pos`).
+`∫ₓʸ du/(c² + u²) = (arctan(y/c) − arctan(x/c))/c` for `Re c ≠ 0`
+(`Complex.integral_inv_sq_add_sq_of_re_ne_zero`).
 
 The first is a specialization of `Complex.integral_inv_sq_sub_sq_of_re_pos` to `[0, 1]`.
 Both follow from the fundamental theorem of calculus, with the antiderivatives
@@ -114,14 +114,16 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
     add_zero, hr0, hr1, div_self hbne, log_one] at h
   simpa only [ofReal_pow, hb2, add_comm] using h
 
-/-- The integral of `1/(c² + u²)` between real endpoints for `Re c > 0`. -/
-theorem integral_inv_sq_add_sq_of_re_pos {c : ℂ} (hcre : 0 < c.re) (x y : ℝ) :
+/-- The integral of `1/(c² + u²)` between real endpoints for `Re c ≠ 0`. -/
+theorem integral_inv_sq_add_sq_of_re_ne_zero {c : ℂ} (hcre : c.re ≠ 0) (x y : ℝ) :
     ∫ u in x..y, (c ^ 2 + (u : ℂ) ^ 2)⁻¹ = (arctan (y / c) - arctan (x / c)) / c := by
   have hcne : c ≠ 0 := fun h => by simp [h] at hcre
-  have hNre (u : ℝ) : 0 < (c + u * I).re := by simpa using hcre
-  have hDre (u : ℝ) : 0 < (c - u * I).re := by simpa using hcre
-  have hNne (u : ℝ) : c + u * I ≠ 0 := fun h => by simpa [h] using hNre u
-  have hDne (u : ℝ) : c - u * I ≠ 0 := fun h => by simpa [h] using hDre u
+  have hNne (u : ℝ) : c + u * I ≠ 0 := ne_of_apply_ne re (by simpa using hcre)
+  have hDne (u : ℝ) : c - u * I ≠ 0 := ne_of_apply_ne re (by simpa using hcre)
+  have hslit (u : ℝ) : (c + u * I) / (c - u * I) ∈ slitPlane := by
+    rcases hcre.lt_or_gt with h | h
+    · apply div_mem_slitPlane_of_re_neg <;> simpa using h
+    · apply div_mem_slitPlane_of_re_pos <;> simpa using h
   have hden (u : ℝ) : c ^ 2 + (u : ℂ) ^ 2 = (c + u * I) * (c - u * I) := by
     linear_combination (u : ℂ) ^ 2 * I_sq
   have hderiv (u : ℝ) (_ : u ∈ uIcc x y) :
@@ -131,8 +133,7 @@ theorem integral_inv_sq_add_sq_of_re_pos {c : ℂ} (hcre : 0 < c.re) (x y : ℝ)
       simpa using ((hasDerivAt_id u).ofReal_comp.mul_const I).const_add c
     have hD : HasDerivAt (fun u : ℝ => c - u * I) (-I) u := by
       simpa using ((hasDerivAt_id u).ofReal_comp.mul_const I).const_sub c
-    have hlog := (((hN.div hD (hDne u)).clog_real
-      (div_mem_slitPlane_of_re_pos (hDre u) (hNre u))).const_mul (-I / 2)).div_const c
+    have hlog := (((hN.div hD (hDne u)).clog_real (hslit u)).const_mul (-I / 2)).div_const c
     convert hlog using 1
     have := hNne u
     have := hDne u

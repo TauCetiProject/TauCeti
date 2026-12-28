@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.LaplaceTransform.PoissonWeight
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexInvQuadratic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -40,7 +41,7 @@ transforms of `𝐇₀` and `𝐋₀` follow from Poisson's integrals
 theorem, the exponential transform (`TauCeti.hasLaplace_cexp_mul`), the substitution
 `s = cos θ`, `u = sin θ`, and the elementary integrals of `1/(1 + a² − u²)` and `1/(a² − 1 + u²)`
 over the unit interval
-(`Complex.integral_inv_sq_add_one_sub_sq`, `Complex.integral_inv_sq_add_sq_of_re_pos`).
+(`Complex.integral_inv_sq_add_one_sub_sq`, `Complex.integral_inv_sq_add_sq_of_re_ne_zero`).
 The transforms of `𝐇₁` and `𝐋₁` follow from `𝐇₀′ = 2/π − 𝐇₁` and `𝐋₀′ = 2/π + 𝐋₁` by the rule
 for the transform of a derivative. In the last two formulas `arctan((a² − 1)^{−1/2})` replaces
 DLMF's `arcsin(1/a)`: Mathlib has the principal complex arctangent but no complex arcsine.
@@ -93,77 +94,7 @@ private theorem struveL_zero_eq_integral (z : ℂ) :
     struveL 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sinh (z * s) := by
   rw [struveL_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
 
-/-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
-a constant times `M x`. -/
-private theorem exists_norm_poisson_one_le :
-    ∃ C : ℝ, ∀ {x M : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) →
-      ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ) * ((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹ *
-        ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2) * k t‖ ≤ C * (M * x) := by
-  set w : ℝ → ℂ := fun t => (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2)
-  have hw : IntervalIntegrable w volume 0 1 := intervalIntegrable_one_sub_sq_cpow (by norm_num)
-  refine ⟨‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ∫ t in (0 : ℝ)..1, ‖w t‖,
-    fun {x M k} hx hM => ?_⟩
-  have hint : ‖∫ t in (0 : ℝ)..1, w t * k t‖ ≤ ∫ t in (0 : ℝ)..1, M * ‖w t‖ := by
-    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-      (.of_forall fun t ht => ?_) (hw.norm.const_mul M)
-    rw [norm_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hM t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
-  rw [intervalIntegral.integral_const_mul] at hint
-  have h2 : ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ)‖ = x := by
-    rw [cpow_one, mul_div_cancel₀ _ two_ne_zero, norm_real, Real.norm_of_nonneg hx]
-  rw [norm_mul, norm_mul, h2]
-  calc x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ‖∫ t in (0 : ℝ)..1, w t * k t‖
-      ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (M * ∫ t in (0 : ℝ)..1, ‖w t‖) := by gcongr
-    _ = _ := by ring
-
 /-! ### Fubini's theorem and the substitution -/
-
-/-- Fubini's theorem for the Laplace transform of a Poisson integral of order zero: if the
-kernel `k(t, s)` is measurable and bounded by `e^{βt}` for `t > 0`, `s ∈ (0, 1]`, then for
-`β < Re a` the function `t ↦ ∫₀¹ (1 − s²)^{−1/2} k(t, s) ds` has Laplace transform
-`∫₀¹ (1 − s²)^{−1/2} ∫₀^∞ e^{−at} k(t, s) dt ds`. -/
-private theorem hasLaplace_integral_poissonWeight {a : ℂ} {β : ℝ} (hβ : β < a.re)
-    {k : ℝ → ℝ → ℂ} (hk : Measurable (Function.uncurry k))
-    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc (0 : ℝ) 1 → ‖k t s‖ ≤ Real.exp (β * t)) :
-    HasLaplace (fun t : ℝ => ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * k t s) a
-      (∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-        ∫ t in Ioi (0 : ℝ), exp (-a * t) • k t s) := by
-  set w : ℝ → ℂ := fun s => (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ)
-  have hw : IntegrableOn w (Ioc 0 1) := (intervalIntegrable_iff_integrableOn_Ioc_of_le
-    zero_le_one).1 (intervalIntegrable_one_sub_sq_cpow (by norm_num))
-  let μ := (volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioc (0 : ℝ) 1))
-  set F : ℝ × ℝ → ℂ := fun p => exp (-a * p.1) * (w p.2 * k p.1 p.2)
-  have hFm : AEStronglyMeasurable F μ := by
-    have hk' : Measurable fun p : ℝ × ℝ => k p.1 p.2 := hk
-    exact Measurable.aestronglyMeasurable (by fun_prop)
-  have hG : Integrable (fun p : ℝ × ℝ => Real.exp ((β - a.re) * p.1) * ‖w p.2‖) μ :=
-    (integrableOn_exp_mul_Ioi (by linarith) 0).mul_prod hw.norm
-  have hF : Integrable F μ := by
-    refine hG.mono' hFm ?_
-    simp only [μ]
-    rw [Measure.prod_restrict]
-    filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioc)] with p hp
-    obtain ⟨ht, hs⟩ := hp
-    have hre : (-a * (p.1 : ℂ)).re = -a.re * p.1 := by simp
-    rw [norm_mul, norm_mul, norm_exp, hre]
-    calc Real.exp (-a.re * p.1) * (‖w p.2‖ * ‖k p.1 p.2‖)
-        ≤ Real.exp (-a.re * p.1) * (‖w p.2‖ * Real.exp (β * p.1)) := by
-          gcongr; exact hkb p.1 p.2 ht hs
-      _ = Real.exp ((β - a.re) * p.1) * ‖w p.2‖ := by
-        rw [show (β - a.re) * p.1 = -a.re * p.1 + β * p.1 by ring, Real.exp_add]; ring
-  have hinner (t : ℝ) : ∫ s in Ioc (0 : ℝ) 1, F (t, s) =
-      exp (-a * t) • ∫ s in (0 : ℝ)..1, w s * k t s := by
-    simp only [F]
-    rw [integral_const_mul, intervalIntegral.integral_of_le zero_le_one, smul_eq_mul]
-  refine HasLaplace.intro ((hF.integral_prod_left).congr (.of_forall hinner)) ?_
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  convert integral_integral_swap (f := fun t s => F (t, s)) hF using 1
-  · exact integral_congr_ae (.of_forall fun t => (hinner t).symm)
-  · refine integral_congr_ae (.of_forall fun s => ?_)
-    simp only [F, smul_eq_mul, ← integral_const_mul]
-    congr 1
-    funext t
-    ring
 
 /-- For the order-zero kernels `k(t,s) = d sinh(bst)` with `db = 1`, subtract the two
 exponential transforms under the Poisson integral and substitute `s = cos θ`, `u = sin θ`.
@@ -259,7 +190,9 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveH 1 t) (volume.restrict (Ioi 0)) := by
     refine integrable_cexp_neg_mul_of_norm_le 1 hH1.aestronglyMeasurable (β := 0) (C := C)
-      (by simpa using ha) fun t ht => ?_
+      (by simpa using ha) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    have ht : 0 < t := ht
     rw [struveH_eq_integral (by norm_num), zero_mul, Real.exp_zero, pow_one]
     exact hC ht.le fun s _ => by simpa using norm_sin_le_exp_abs_im ((t : ℂ) * s)
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
@@ -291,7 +224,7 @@ theorem hasLaplace_struveL_zero {a : ℂ} (ha : 1 < a.re) :
       simpa [abs_of_pos (mul_pos ht hs.1)] using mul_le_of_le_one_right ht.le hs.2)
     (fun t s => by simp [mul_comm])
   have hc := (sqrt_re_pos_iff _).2 (sq_sub_one_mem_slitPlane_of_one_lt_re ha)
-  have hv := integral_inv_sq_add_sq_of_re_pos hc 0 1
+  have hv := integral_inv_sq_add_sq_of_re_ne_zero hc.ne' 0 1
   have hzero : arctan 0 = 0 := by simp [arctan]
   simp only [sq_sqrt, ofReal_one, one_div, ofReal_zero, zero_div, hzero, sub_zero] at hv
   simp only [one_pow, one_mul, ofReal_pow, hv] at h
@@ -313,8 +246,9 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
     exact h
   obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveL 1 t) (volume.restrict (Ioi 0)) := by
-    refine integrable_cexp_neg_mul_of_norm_le 1 hL1.aestronglyMeasurable (β := 1) (C := C) ha
-      fun t ht => ?_
+    refine integrable_cexp_neg_mul_of_norm_le 1 hL1.aestronglyMeasurable (β := 1) (C := C) ha ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    have ht : 0 < t := ht
     rw [struveL_eq_integral (by norm_num), one_mul, pow_one]
     refine hC ht.le fun s hs => (norm_sinh_le_exp_abs_re _).trans (Real.exp_le_exp.mpr ?_)
     simpa [abs_of_nonneg (mul_nonneg ht.le hs.1)] using mul_le_of_le_one_right ht.le hs.2
