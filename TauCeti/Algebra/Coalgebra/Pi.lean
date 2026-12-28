@@ -176,6 +176,7 @@ theorem coalgHomDesc_comp_singleCoalgHom (f : ∀ i, A i →ₗc[R] D) (i : n) :
     rw [CoalgHom.comp_apply, singleCoalgHom_apply, coalgHomDesc_single]
 
 /-- Two coalgebra maps out of a finite product are equal if they agree on every factor. -/
+@[ext]
 theorem coalgHom_ext {f g : (Π i, A i) →ₗc[R] D}
     (h : ∀ i, f.comp (singleCoalgHom R A i) = g.comp (singleCoalgHom R A i)) : f = g :=
   CoalgHom.linearMapOfClass_injective <| LinearMap.pi_ext fun i a ↦ by

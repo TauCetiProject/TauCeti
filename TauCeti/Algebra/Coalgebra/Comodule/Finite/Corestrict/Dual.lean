@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Dual
 public import TauCeti.Algebra.HopfAlgebra.Opposite
-import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Duals of coalgebras over a Hopf algebra
@@ -63,18 +62,25 @@ noncomputable def corestrictFreeOneIso (i : E →ₗc[R] H) :
     (N := dual R H (of E)) (Comodule.freeCoopEquiv R E) <| by
     refine LinearMap.ext fun x ↦ (dualTensorHom_bijective (R := R) (M := E) (N := H)).1 <|
       LinearMap.ext fun e ↦ ?_
-    have h := Comodule.dualTensorHom_freeCoopEquiv_coact x e
-    have h' := LinearMap.congr_fun (LinearMap.congr_fun
-      (dualTensorHom_comp_lTensor (M := E) i.antipodeComp.toLinearMap)
-      ((Comodule.freeCoopEquiv R E).toLinearMap.rTensor (Coop E) (Comodule.coact (R := R)
-        (C := Coop E) (M := WithConv (Module.Dual R (Coop E)) ⊗[R] R) x))) e
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.compRight_apply, LinearMap.comp_apply,
-      h, LinearMap.lTensor_rTensor_comm] at h'
-    refine h'.trans ((i.antipodeComp_apply _).trans ?_)
-    rw [Coop.val_mk, ← i.matrixCoefficient_corestrict]
-    rw [LinearMap.comp_apply, Comodule.dual_coact]
-    exact (Comodule.dualTensorHom_dualCoact_apply (R := R) (H := H) (M := E)
-      (Comodule.freeCoopEquiv R E x) e).symm
+    let c := Comodule.coact (R := R) (C := Coop E) (M := WithConv (Module.Dual R (Coop E)) ⊗[R] R) x
+    calc
+      -- The corestricted comodule has the same underlying module, and its coaction is the one of
+      -- the free comodule followed by `id ⊗ (S ∘ i)`.
+      _ = dualTensorHom R E H (TensorProduct.map (Comodule.freeCoopEquiv R E).toLinearMap
+            LinearMap.id (TensorProduct.map LinearMap.id i.antipodeComp.toLinearMap c)) e :=
+        congrArg (fun z ↦ dualTensorHom R E H (TensorProduct.map
+          (Comodule.freeCoopEquiv R E).toLinearMap LinearMap.id z) e)
+          (corestrict_obj_coact_apply i.antipodeComp (freeOne R (Coop E)) x)
+      _ = i.antipodeComp (Coop.mk
+            (Comodule.matrixCoefficient (C := E) (Comodule.freeCoopEquiv R E x) e)) := by
+        rw [TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp]
+        exact Comodule.dualTensorHom_map_freeCoopEquiv_coact i.antipodeComp.toLinearMap x e
+      _ = HopfAlgebra.antipode R
+            (Comodule.matrixCoefficient (C := H) (Comodule.freeCoopEquiv R E x) e) := by
+        rw [antipodeComp_apply, Coop.val_mk, ← i.matrixCoefficient_corestrict]
+      _ = _ := by
+        rw [LinearMap.comp_apply, Comodule.dual_coact]
+        exact (Comodule.dualTensorHom_dualCoact_apply (Comodule.freeCoopEquiv R E x) e).symm
 
 /-- On elements, `corestrictFreeOneIso` is `Comodule.freeCoopEquiv`. -/
 theorem corestrictFreeOneIso_hom_apply (i : E →ₗc[R] H)

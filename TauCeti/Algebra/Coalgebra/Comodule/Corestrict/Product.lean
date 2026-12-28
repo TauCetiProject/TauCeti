@@ -71,6 +71,14 @@ theorem corestrictPiSingle_toLinearMap (i : ∀ j, E j →ₗc[R] H) (j : J) :
     (corestrictPiSingle i j).toLinearMap = LinearMap.single R E j :=
   (rfl)
 
+/-- The morphism `Comodule.corestrictPiSingle` places an element in the component `j`. -/
+@[simp]
+theorem corestrictPiSingle_apply (i : ∀ j, E j →ₗc[R] H) (j : J) (x : E j) :
+    letI := Corestrict (M := E j) (i j)
+    letI := Corestrict (M := ∀ j, E j) (Pi.coalgHomDesc i)
+    corestrictPiSingle i j x = Pi.single j x :=
+  (rfl)
+
 /-- The projection of the product of the `E j` onto the factor `E j`, as a morphism of comodules
 over `H` along coalgebra maps `i j : E j → H`. It is in general not a map of coalgebras. -/
 def corestrictPiProj (i : ∀ j, E j →ₗc[R] H) (j : J) :
@@ -91,6 +99,14 @@ theorem corestrictPiProj_toLinearMap (i : ∀ j, E j →ₗc[R] H) (j : J) :
     letI := Corestrict (M := E j) (i j)
     letI := Corestrict (M := ∀ j, E j) (Pi.coalgHomDesc i)
     (corestrictPiProj i j).toLinearMap = LinearMap.proj j :=
+  (rfl)
+
+/-- The morphism `Comodule.corestrictPiProj` takes the component `j`. -/
+@[simp]
+theorem corestrictPiProj_apply (i : ∀ j, E j →ₗc[R] H) (j : J) (f : ∀ j, E j) :
+    letI := Corestrict (M := E j) (i j)
+    letI := Corestrict (M := ∀ j, E j) (Pi.coalgHomDesc i)
+    corestrictPiProj i j f = f j :=
   (rfl)
 
 end TauCeti.Comodule

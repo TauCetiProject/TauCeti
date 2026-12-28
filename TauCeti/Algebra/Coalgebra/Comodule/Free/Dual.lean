@@ -23,6 +23,8 @@ values are the matrix coefficients of the regular comodule `E`.
 
 * `TauCeti.Comodule.freeCoopEquiv`: the identification of the underlying module with the dual.
 * `TauCeti.Comodule.dualTensorHom_freeCoopEquiv_coact`: the coaction under this identification.
+* `TauCeti.Comodule.dualTensorHom_map_freeCoopEquiv_coact`: the same after a linear map on the
+  coefficients.
 
 ## References
 
@@ -49,6 +51,13 @@ noncomputable def freeCoopEquiv :
 theorem freeCoopEquiv_tmul_apply (φ : WithConv (Module.Dual R (Coop E))) (r : R) (e : E) :
     freeCoopEquiv R E (φ ⊗ₜ r) e = r * φ.ofConv (Coop.mk e) := by
   simp [freeCoopEquiv]
+
+/-- The functional `φ` on `E` corresponds to the tensor `φ ⊗ 1`. -/
+@[simp]
+theorem freeCoopEquiv_symm_apply (φ : Module.Dual R E) :
+    (freeCoopEquiv R E).symm φ =
+      WithConv.toConv (φ ∘ₗ (Coop.linearEquiv R E).toLinearMap) ⊗ₜ 1 :=
+  (LinearEquiv.symm_apply_eq _).mpr <| LinearMap.ext fun e ↦ by simp
 
 variable [Coalgebra R E]
 
@@ -85,5 +94,15 @@ theorem dualTensorHom_freeCoopEquiv_coact (x : WithConv (Module.Dual R (Coop E))
     ← LinearMap.tensorComponent_apply_eq_dualTensorHom, LinearMap.tensorComponent_rTensor,
     tensorComponent_free_coact]
   exact freeCoopEquiv_toConv_smul_apply ψ x e
+
+/-- Pushing the coefficient leg of the coaction of `Comodule.dualTensorHom_freeCoopEquiv_coact`
+along a linear map `f` gives the linear map `e ↦ f (∑ φ(e₍₁₎) e₍₂₎)`. -/
+theorem dualTensorHom_map_freeCoopEquiv_coact {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : Coop E →ₗ[R] N) (x : WithConv (Module.Dual R (Coop E)) ⊗[R] R) (e : E) :
+    dualTensorHom R E N (TensorProduct.map (freeCoopEquiv R E).toLinearMap f
+      (coact (R := R) (C := Coop E) (M := WithConv (Module.Dual R (Coop E)) ⊗[R] R) x)) e =
+      f (Coop.mk (matrixCoefficient (R := R) (C := E) (freeCoopEquiv R E x) e)) := by
+  rw [← dualTensorHom_freeCoopEquiv_coact, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
+  exact LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comp_lTensor f) _) e
 
 end TauCeti.Comodule

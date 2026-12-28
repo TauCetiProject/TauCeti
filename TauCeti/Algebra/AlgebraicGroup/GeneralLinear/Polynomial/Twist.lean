@@ -171,4 +171,12 @@ theorem twistedPolynomialComoduleTensorIso_hom_tmul (d : ℕ) (m k : ℤ)
     (f' := twistedPolynomialCoalgHom R n d (m + k)) (g := determinantGroupLike R n ^ k) _
     (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) p r
 
+/-- On elements, the inverse of `twistedPolynomialComoduleTensorIso` sends `p` to `p ⊗ 1`. -/
+theorem twistedPolynomialComoduleTensorIso_inv_apply (d : ℕ) (m k : ℤ)
+    (p : twistedPolynomialComodule R n d (m + k)) :
+    (twistedPolynomialComoduleTensorIso R n d m k).inv p = p ⊗ₜ (1 : R) :=
+  GroupLike.corestrictTensorLineIso_inv_apply (f := twistedPolynomialCoalgHom R n d m)
+    (f' := twistedPolynomialCoalgHom R n d (m + k)) (g := determinantGroupLike R n ^ k) _
+    (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) p
+
 end TauCeti.GeneralLinear

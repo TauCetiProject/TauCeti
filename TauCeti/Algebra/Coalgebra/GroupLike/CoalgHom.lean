@@ -5,24 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.GroupLike
-import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import Mathlib.RingTheory.Coalgebra.GroupLike
+public import Mathlib.RingTheory.Coalgebra.Hom
 
 /-!
-# Coalgebra maps attached to a group-like element
+# Group-like elements as coalgebra maps out of the base ring
 
 A group-like element `a` of an `R`-coalgebra `A` is the image of `1` under the coalgebra map
 `R → A`, `r ↦ r • a`. Such a map is determined by its value at `1` (`CoalgHom.ext_of_ring`).
 This supplies, for instance, the unit map of a bialgebra whose unit is only known to be
 group-like.
-
-If `A` is a bialgebra, multiplication by `a` on the right is a coalgebra map `A → A`. For the
-coordinate ring of an affine group scheme and a character `a` this twists by the character.
-
-## Main definitions
-
-* `IsGroupLikeElem.toCoalgHom`: the coalgebra map `r ↦ r • a`.
-* `IsGroupLikeElem.mulRightCoalgHom`: the coalgebra map `x ↦ x * a`.
 -/
 
 public section
@@ -41,24 +33,5 @@ noncomputable def toCoalgHom (ha : IsGroupLikeElem R a) : R →ₗc[R] A where
 @[simp]
 theorem toCoalgHom_apply (ha : IsGroupLikeElem R a) (r : R) : ha.toCoalgHom r = r • a :=
   (rfl)
-
-section Bialgebra
-
-variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] {a : H}
-
-/-- Right multiplication by a group-like element `a` of a bialgebra, as a coalgebra map: the
-composite `H ≃ H ⊗ R → H ⊗ H → H` of `id ⊗ (r ↦ r • a)` and the multiplication. -/
-noncomputable def mulRightCoalgHom (ha : IsGroupLikeElem R a) : H →ₗc[R] H :=
-  (Bialgebra.mulCoalgHom R H).comp
-    ((Coalgebra.TensorProduct.map (.id R H) ha.toCoalgHom).comp
-      (Coalgebra.TensorProduct.rid R R H).symm.toCoalgHom)
-
-/-- The coalgebra map `ha.mulRightCoalgHom` multiplies by `a` on the right. -/
-@[simp]
-theorem mulRightCoalgHom_apply (ha : IsGroupLikeElem R a) (x : H) :
-    ha.mulRightCoalgHom x = x * a := by
-  simp [mulRightCoalgHom]
-
-end Bialgebra
 
 end IsGroupLikeElem

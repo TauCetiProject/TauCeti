@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.GroupLike
+public import TauCeti.Algebra.Bialgebra.GroupLike.CoalgHom
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-public import TauCeti.Algebra.Coalgebra.GroupLike.CoalgHom
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
@@ -217,6 +217,8 @@ noncomputable def tensorLineIso (M : FGComoduleCat.{u, v, u} R C) (g : GroupLike
       | tmul x c => simp [TensorProduct.smul_tmul']
     rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.tensor_coact,
       Comodule.tensorCoact_tmul, line_coact_apply]
+    -- The module underlying `g.line` is `R`, and `g.lineEquiv` is the identity by definition
+    -- (`lineEquiv_apply`), so `key` applies to the element `r` of `g.line`.
     refine (key _).trans ?_
     rw [← map_smul]
     exact (corestrict_obj_coact_apply _ M _).symm.trans <| congrArg _ <|
@@ -261,7 +263,16 @@ theorem corestrictTensorLineIso_hom_tmul {D : Type w} [AddCommMonoid D] [Module 
   have h₃ := tensorLineIso_hom_tmul ((corestrict f).obj M) g m r
   rw [corestrictTensorLineIso, Iso.trans_hom, Iso.trans_hom, ConcreteCategory.comp_apply,
     ConcreteCategory.comp_apply, h₃]
+  -- All corestrictions of `M` have the same underlying module.
   exact (congrArg _ (h₂ _)).trans (h₁ _ _)
+
+/-- The inverse of `GroupLike.corestrictTensorLineIso` sends `m` to `m ⊗ 1`. -/
+theorem corestrictTensorLineIso_inv_apply {D : Type w} [AddCommMonoid D] [Module R D]
+    [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
+    (M : FGComoduleCat.{u, w, u} R D) (m : M) :
+    (corestrictTensorLineIso h M).inv m = m ⊗ₜ (1 : R) :=
+  (congrArg _ ((corestrictTensorLineIso_hom_tmul h M m 1).trans (one_smul R m)).symm).trans
+    (ConcreteCategory.congr_hom (corestrictTensorLineIso h M).hom_inv_id (m ⊗ₜ (1 : R)))
 
 /-- The tensor product of the lines of `g` and `h` is isomorphic to the line of `g * h`. -/
 noncomputable def lineTensorIso (g h : GroupLike R C) : g.line ⊗ h.line ≅ (g * h).line :=
