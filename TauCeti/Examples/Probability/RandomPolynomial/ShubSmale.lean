@@ -17,8 +17,9 @@ We evaluate the Shub–Smale theorem `TauCeti.lintegral_encard_commonZeros_kostl
   coefficients has on average one solution. The solutions form an affine subspace, so their number
   is `0`, `1` or `∞`, and the mean `1` forces it to be `1` almost surely: a random affine system
   almost surely has exactly one solution.
-* Two random conics in the plane have on average `2` common real points, the square root of their
-  Bézout number `4`.
+* Two independent Kostlan conics in the plane, that is, with independent centred Gaussian
+  coefficients whose variances are the Kostlan weights, have on average `2` common real points, the
+  square root of their Bézout number `4`.
 
 ## References
 
@@ -34,25 +35,6 @@ namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m : ℕ}
 
-/-- A monomial of degree at most `1` is affine: it commutes with taking affine combinations. -/
-private theorem monomial_lineMap (j : MultiIndex m 1) (s t : EuclideanSpace ℝ (Fin m)) (r : ℝ) :
-    j.monomial (AffineMap.lineMap s t r) = AffineMap.lineMap (j.monomial s) (j.monomial t) r := by
-  by_cases h : ∀ k, (j.val k : ℕ) = 0
-  · simp [MultiIndex.monomial_apply, h]
-  · push Not at h
-    obtain ⟨k, hk⟩ := h
-    have hsum := Finset.add_sum_erase Finset.univ (fun l ↦ (j.val l : ℕ)) (Finset.mem_univ k)
-    have := j.property
-    have hl : ∀ l ≠ k, (j.val l : ℕ) = 0 := fun l hl ↦ by
-      have := Finset.single_le_sum (f := fun l ↦ (j.val l : ℕ)) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_erase.2 ⟨hl, Finset.mem_univ l⟩)
-      grind
-    have hk1 : (j.val k : ℕ) = 1 := by grind
-    have hj (u : EuclideanSpace ℝ (Fin m)) : j.monomial u = u k := by
-      rw [MultiIndex.monomial_apply, Finset.prod_eq_single k (fun l _ h ↦ by simp [hl l h])
-        (by simp), hk1, pow_one]
-    simp [hj, AffineMap.lineMap_apply]
-
 /-- A system of affine equations with finitely many solutions has at most one: the line through two
 solutions consists of solutions. -/
 private theorem encard_commonZeros_le_one_of_ne_top (x : Fin m → EuclideanSpace ℝ (MultiIndex m 1))
@@ -64,7 +46,7 @@ private theorem encard_commonZeros_le_one_of_ne_top (x : Fin m → EuclideanSpac
   rintro _ ⟨r, rfl⟩ i
   have (j : MultiIndex m 1) : x i j * j.monomial (AffineMap.lineMap s t r) =
       (1 - r) * (x i j * j.monomial s) + r * (x i j * j.monomial t) := by
-    rw [monomial_lineMap, AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
+    rw [MultiIndex.monomial_lineMap, AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
     ring
   simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum, hs i, ht i, mul_zero, add_zero]
 
@@ -79,7 +61,8 @@ theorem ae_existsUnique_commonZero_kostlan_degree_one
   have := hind.isProbabilityMeasure
   have hmean := lintegral_encard_commonZeros_kostlan (d := fun _ ↦ 1) ha hind
   simp only [Nat.cast_one, Finset.prod_const_one, sqrt_one, ENNReal.ofReal_one] at hmean
-  -- The number of solutions is measurable, so it is almost surely finite, hence at most `1`.
+  -- The number of solutions is almost everywhere measurable and has finite mean, so it is almost
+  -- surely finite, hence at most `1`.
   have hmeas : AEMeasurable (fun ω ↦ ({t : EuclideanSpace ℝ (Fin m) |
       ∀ i, ∑ j, a i ω j * j.monomial t = 0}.encard : ENNReal)) P := by
     refine (MeasurableSet.aemeasurable_encard_section
@@ -98,8 +81,9 @@ theorem ae_existsUnique_commonZero_kostlan_degree_one
   obtain ⟨t, ht⟩ := Set.encard_eq_one.1 (by exact_mod_cast hω)
   exact ⟨t, ht.ge rfl, fun s hs ↦ ht.le hs⟩
 
-/-- Two independent random conics in the plane, with the Kostlan weights as variances of the
-coefficients, have on average `2` common real points. -/
+/-- Two independent Kostlan conics in the plane have on average `2` common real points. Here the
+coefficients of each conic are independent centred Gaussian variables whose variances are the
+Kostlan weights, and the two conics are independent of each other. -/
 theorem lintegral_encard_commonZeros_kostlan_conics
     {a : Fin 2 → Ω → EuclideanSpace ℝ (MultiIndex 2 2)}
     (ha : ∀ i, HasLaw (a i) (multivariateGaussian 0 (diagonal kostlanWeight)) P)
