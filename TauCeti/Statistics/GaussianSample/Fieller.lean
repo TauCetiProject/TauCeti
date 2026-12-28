@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
+import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # The shape of Fieller's confidence set for a ratio
@@ -22,8 +23,9 @@ at which the two-sided `t` test of `μ₀ - r μ₁ = 0` with critical value `|q
 
 Membership is the quadratic inequality `a r² - 2 b r + e ≤ 0` with `a = y₁² - c V₁₁`,
 `b = y₀ y₁ - c V₀₁` and `e = y₀² - c V₀₀`. For `V` positive definite and
-`Q = ⟪y, V⁻¹ y⟫`, the reduced discriminant `b² - a e` is `c det V (Q - c)`, and
-`V₁₁ (b² - a e) = c ((y₀ V₁₁ - y₁ V₀₁)² + det V · a)`.
+`Q = ⟪y, V⁻¹ y⟫`, the reduced discriminant `b² - a e` is `c det V (Q - c)`, and the
+Cauchy-Schwarz inequality `Matrix.PosDef.dotProduct_sq_le_mul_inv` gives `y₁² ≤ V₁₁ Q` and
+`(y₀ - r y₁)² ≤ (V₀₀ - 2 r V₀₁ + r² V₁₁) Q`.
 
 ## Main definitions
 
@@ -122,18 +124,20 @@ interval with distinct ends. -/
 theorem exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
     (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (hc : 0 < c) (ha : 0 < y 1 ^ 2 - c * V 1 1) :
     ∃ l₁ l₂, l₁ < l₂ ∧ fiellerSet y V c = Set.Icc l₁ l₂ := by
+  -- Cauchy-Schwarz with `x = (0, 1)`: `y₁² ≤ V₁₁ Q`, so `c V₁₁ < V₁₁ Q`.
+  have hQ : c < ⟪y, (V⁻¹).toEuclideanLin y⟫ := by
+    have h := hV.dotProduct_sq_le_mul_inv ![0, 1] y.ofLp
+    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_mul, one_mul, mul_zero, mul_one,
+      zero_add] at h
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, star_trivial,
+      dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+    refine lt_of_mul_lt_mul_left ?_ (hV.diag_pos (i := 1)).le
+    linarith
   have hD : 0 < discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
       (y 0 ^ 2 - c * V 0 0) := by
-    refine pos_of_mul_pos_right ?_ (hV.diag_pos (i := 1)).le
-    -- `V₁₁ (b² - a e) = c ((y₀ V₁₁ - y₁ V₀₁)² + det V · a)`.
-    have hid : V 1 1 * discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
-        (y 0 ^ 2 - c * V 0 0) = 4 * c * ((y 0 * V 1 1 - y 1 * V 0 1) ^ 2 +
-          V.det * (y 1 ^ 2 - c * V 1 1)) := by
-      rw [discrim, hV.isHermitian.isSymm.det_fin_two]
-      ring
-    rw [hid]
-    exact mul_pos (mul_pos four_pos hc)
-      (add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos hV.det_pos ha))
+    rw [discrim_fiellerSet_quadratic hV.isHermitian hV.det_pos.ne']
+    exact mul_pos (mul_pos four_pos hc) (mul_pos (sub_pos.2 hQ) hV.det_pos)
   have h2a : 0 < 2 * (y 1 ^ 2 - c * V 1 1) := by linarith
   exact ⟨_, _, (div_lt_div_iff_of_pos_right h2a).2 (by linarith [Real.sqrt_pos.2 hD]),
     (fiellerSet_eq_setOf_quadratic_nonpos y V c).trans <| Set.ext
@@ -190,26 +194,21 @@ theorem exists_fiellerSet_eq_Iic_or_Ici {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V
 theorem fiellerSet_eq_univ {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
     (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (hQ : ⟪y, (V⁻¹).toEuclideanLin y⟫ ≤ c) :
     fiellerSet y V c = Set.univ := by
-  have h11 : 0 < V 1 1 := hV.diag_pos
-  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := hV.isHermitian.isSymm.det_fin_two
-  have hd : 0 < V 0 0 * V 1 1 - V 0 1 ^ 2 := hdet ▸ hV.det_pos
-  have hN := hV.isHermitian.inner_inv_toEuclideanLin_mul_det_fin_two hV.det_pos.ne' y
-  rw [hdet] at hN
   refine Set.eq_univ_of_forall fun r ↦ ?_
-  rw [mem_fiellerSet]
-  have hv : 0 ≤ V 0 0 - 2 * r * V 0 1 + r ^ 2 * V 1 1 := by
-    nlinarith [sq_nonneg (r * V 1 1 - V 0 1)]
-  -- `det V (y₀ - r y₁)² = v Q det V - X²` with `v = V₀₀ - 2 r V₀₁ + r² V₁₁`.
-  have hid : (V 0 0 * V 1 1 - V 0 1 ^ 2) * (y 0 - r * y 1) ^ 2 =
-      (V 0 0 - 2 * r * V 0 1 + r ^ 2 * V 1 1) *
-          (⟪y, (V⁻¹).toEuclideanLin y⟫ * (V 0 0 * V 1 1 - V 0 1 ^ 2)) -
-        (V 0 0 * y 1 - V 0 1 * y 0 + r * (V 1 1 * y 0 - V 0 1 * y 1)) ^ 2 := by
-    rw [hN]
-    ring
-  refine le_of_mul_le_mul_left ?_ hd
-  rw [hid]
-  nlinarith [sq_nonneg (V 0 0 * y 1 - V 0 1 * y 0 + r * (V 1 1 * y 0 - V 0 1 * y 1)),
-    mul_le_mul_of_nonneg_right hQ (mul_nonneg hv hd.le)]
+  have hv := hV.posSemidef.dotProduct_mulVec_nonneg ![1, -r]
+  rw [star_trivial] at hv
+  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
+    dotProduct_comm] at hQ
+  rw [mem_fiellerSet_iff_inner_sq_le hV.isHermitian.isSymm,
+    EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+    star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm y.ofLp, dotProduct_comm (V.mulVec _)]
+  -- Cauchy-Schwarz with `x = (1, -r)`: `(y₀ - r y₁)² ≤ v Q` with `v = V₀₀ - 2 r V₀₁ + r² V₁₁`.
+  calc (![1, -r] ⬝ᵥ y.ofLp) ^ 2
+      ≤ (![1, -r] ⬝ᵥ V.mulVec ![1, -r]) * (y.ofLp ⬝ᵥ V⁻¹.mulVec y.ofLp) :=
+        hV.dotProduct_sq_le_mul_inv ![1, -r] y.ofLp
+    _ ≤ c * (![1, -r] ⬝ᵥ V.mulVec ![1, -r]) := by
+        rw [mul_comm c]
+        exact mul_le_mul_of_nonneg_left hQ hv
 
 /-- **The shape of Fieller's set.** For `V` positive definite and `0 < c`, write
 `a = y₁² - c V₁₁` and `Q = ⟪y, V⁻¹ y⟫`. If `0 < a`, the set is a closed bounded interval with
