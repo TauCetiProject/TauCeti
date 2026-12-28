@@ -156,11 +156,8 @@ theorem IsRealAnalytic.hasSum_fourier_smul_frequency_modeCoeff
     exact congrFun (hF.gaugeHorizontalDerivative_add_width hw.ne' hcov 0 t y hy) i
   have hsmooth : ContDiff ℝ ∞ p :=
     contDiff_pi.1 (hF.gaugeHorizontalDerivative_contDiff (modeMatrix w A 0) hy) i
-  have hs := (summable_fourierCoeffOn_of_contDiff hw hp
-    (hsmooth.of_le (by simp))).norm
-  have hp' : Function.Periodic p (w - 0) := by simpa only [sub_zero] using hp
-  have hseries := hp'.hasSum_fourier_smul_fourierCoeffOn hw
-    hsmooth.continuous.continuousOn hs x
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
   have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
       (2 * Real.pi * I * n / w : ℂ) * modeCoeff w (modeMatrix w A n) F y i := by
     simpa only [p] using hF.fourierCoeffOn_gaugeHorizontalDerivative_apply hw hcov hy n i
@@ -181,11 +178,8 @@ theorem IsRealAnalytic.hasSum_fourier_smul_frequency_sq_modeCoeff
     exact congrFun (hF.gaugeHorizontalSecondDerivative_add_width hw.ne' hcov 0 t y hy) i
   have hsmooth : ContDiff ℝ ∞ p :=
     contDiff_pi.1 (hF.gaugeHorizontalSecondDerivative_contDiff (modeMatrix w A 0) hy) i
-  have hs := (summable_fourierCoeffOn_of_contDiff hw hp
-    (hsmooth.of_le (by simp))).norm
-  have hp' : Function.Periodic p (w - 0) := by simpa only [sub_zero] using hp
-  have hseries := hp'.hasSum_fourier_smul_fourierCoeffOn hw
-    hsmooth.continuous.continuousOn hs x
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
   have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
       (2 * Real.pi * I * n / w : ℂ) ^ 2 * modeCoeff w (modeMatrix w A n) F y i := by
     simpa only [p] using hF.fourierCoeffOn_gaugeHorizontalSecondDerivative_apply hw hcov hy n i
@@ -228,11 +222,8 @@ theorem IsRealAnalytic.hasSum_fourier_mul_modeCoeff_apply {F : ℍ → ι → �
   have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
       modeCoeff w (modeMatrix w A n) F y i := by
     simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i).symm
-  have hs : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeffOn hw p n‖) :=
-    (hF.summable_norm_modeCoeff_apply hw hcov hy i).congr fun n ↦ by rw [hcoeff]
-  have hp' : Function.Periodic p (w - 0) := by simpa only [sub_zero] using hp
-  have hseries := hp'.hasSum_fourier_smul_fourierCoeffOn hw
-    hsmooth.continuous.continuousOn hs x
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
   simpa only [smul_eq_mul, hcoeff, p] using hseries
 
 /-- Vector-valued gauged recovery at every real horizontal coordinate, assembled from the coordinate
@@ -404,15 +395,15 @@ theorem IsRealAnalytic.hasSum_modeKernel_mulVec_modeCoeff {F : ℍ → ι → �
       (F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))) := by
   have hseries := hF.hasSum_fourier_smul_modeCoeff hw hcov hy x
   let L : (ι → ℂ) →L[ℂ] (ι → ℂ) :=
-    LinearMap.toContinuousLinearMap (modeKernel (modeMatrix w A 0) x).mulVecLin
+    (modeKernel (modeMatrix w A 0) x).mulVecCLM
   have hmap := hseries.mapL L
   have hresult : L (gaugeIntegrand (modeMatrix w A 0) F y x) =
       F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) := by
-    simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, gaugeIntegrand_def,
+    simp only [L, Matrix.mulVecCLM_apply, gaugeIntegrand_def,
       Matrix.mulVec_mulVec, modeKernel_mul_gaugeKernel, Matrix.one_mulVec]
   rw [hresult] at hmap
   refine hmap.congr_fun fun n ↦ ?_
-  simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+  simp only [L, Matrix.mulVecCLM_apply,
     Matrix.mulVec_smul]
   rw [modeKernel_modeMatrix_eq w A n x, Matrix.smul_mulVec]
   congr 1

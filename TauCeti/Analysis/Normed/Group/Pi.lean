@@ -149,7 +149,8 @@ theorem Pi.abs_sub_eq_two_mul_norm_single_sub_single {ι : Type*} [Fintype ι] [
   rw [← dist_eq_norm, dist_single_single i j _ _ hij]
   norm_num [hij, hij.symm]
 
-/-- In the sup norm, a row of coefficients against a vector: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+/-- The norm of a finite sum of coordinatewise products is bounded by the sum of the coefficient
+norms times the sup norm of the vector. -/
 theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSeminormedRing E]
     (a w : ι → E) :
     ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by

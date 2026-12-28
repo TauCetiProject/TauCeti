@@ -264,13 +264,8 @@ theorem HasSumUniformlyOn.prodMk_same {E H : Type*} [AddCommMonoid E] [UniformSp
     (h' : HasSumUniformlyOn u' v' s) :
     HasSumUniformlyOn (fun n x ↦ (u n x, u' n x)) (fun x ↦ (v x, v' x)) s := by
   apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
-  have hsum (t : Finset ι) (x : α) :
-      ∑ n ∈ t, (u n x, u' n x) = (∑ n ∈ t, u n x, ∑ n ∈ t, u' n x) := by
-    classical
-    induction t using Finset.induction_on with
-    | empty => rfl
-    | @insert n t hn ih => simp [hn, ih, Prod.add_def]
-  simpa only [hsum] using h.tendstoUniformlyOn.prodMk_same h'.tendstoUniformlyOn
+  simpa only [← Prod.mk_sum] using
+    h.tendstoUniformlyOn.prodMk_same h'.tendstoUniformlyOn
 
 /-- Multiplying a family converging uniformly on `s` by a constant scalar preserves uniform
 convergence on `s`. -/

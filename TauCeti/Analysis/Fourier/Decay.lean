@@ -576,6 +576,18 @@ theorem summable_fourierCoeffOn_of_contDiff {w : ℝ} (hw : 0 < w)
   rw [fourierCoeff_eq_fourierCoeffOn 0]
   simp only [zero_add, Function.Periodic.lift_coe]
 
+omit hT in
+/-- The Fourier series of a twice continuously differentiable periodic complex function
+converges to that function at every real coordinate. -/
+theorem _root_.Function.Periodic.hasSum_fourier_smul_fourierCoeffOn_of_contDiff
+    {w : ℝ} {p : ℝ → ℂ} (hp : Function.Periodic p w) (hw : 0 < w)
+    (hsmooth : ContDiff ℝ 2 p) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n (x : AddCircle (w - 0)) •
+      AddCircle.fourierCoeffOn hw p n) (p x) := by
+  have hp' : Function.Periodic p (w - 0) := by simpa only [sub_zero] using hp
+  exact hp'.hasSum_fourier_smul_fourierCoeffOn hw hsmooth.continuous.continuousOn
+    (summable_fourierCoeffOn_of_contDiff hw hp hsmooth).norm x
+
 /-- **The Fourier expansion of a `C²` function with a multiplier.** Let `φ : ℝ → ℂ` be `C²` with
 `φ(x + T) = e(ν) φ(x)`, where `e(t) = exp(2πit)`. Then for every real `x`,
 `φ(x) = ∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`. Indeed

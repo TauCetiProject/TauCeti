@@ -107,6 +107,41 @@ theorem mixedDerivative_def (F : ℍ → ι → ℂ) (y x : ℝ) :
     mixedDerivative F y x = horizontalDerivative (verticalField F) y x :=
   mixedDerivative.eq_def F y x
 
+/-- Horizontal differentiation of the vertical derivative gives `mixedDerivative`. -/
+theorem IsRealAnalytic.hasDerivAt_verticalDerivative_horizontal {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
+    HasDerivAt (fun t ↦ verticalDerivative F t y) (mixedDerivative F y x) x := by
+  have heq : (fun t : ℝ ↦ verticalField F
+      (UpperHalfPlane.ofComplex ((t : ℂ) + (y : ℂ) * I))) =
+      (fun t ↦ verticalDerivative F t y) := funext fun t ↦ verticalField_ofComplex t hy
+  simpa only [heq, mixedDerivative_def] using
+    hF.verticalField_isRealAnalytic.hasDerivAt_sample_horizontal hy x
+
+/-- The mixed derivative is the ambient horizontal derivative of the vertical derivative. -/
+theorem IsRealAnalytic.mixedDerivative_eq_fderiv {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
+    mixedDerivative F y x =
+      fderiv ℝ (fun z ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) z I)
+        ((x : ℂ) + (y : ℂ) * I) 1 := by
+  have hc := hF.contDiffAt (z := (x : ℂ) + (y : ℂ) * I) (by simpa using hy)
+  have hd := (hc.hasFDerivAt_fderiv_apply (by simp) I).differentiableAt.hasFDerivAt
+  have hs := hd.hasDerivAt_re_slice
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero,
+    Complex.add_im, Complex.mul_im, zero_add, mul_one] at hs
+  exact (hF.hasDerivAt_verticalDerivative_horizontal hy x).unique
+    (by simpa [verticalDerivative_def, Complex.mk_eq_add_mul_I] using hs)
+
+/-- Vertical differentiation of the horizontal derivative gives the same mixed derivative. -/
+theorem IsRealAnalytic.hasDerivAt_horizontalDerivative_vertical {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (x : ℝ) {y : ℝ} (hy : 0 < y) :
+    HasDerivAt (fun t ↦ horizontalDerivative F t x) (mixedDerivative F y x) y := by
+  have hc := hF.contDiffAt (z := (x : ℂ) + (y : ℂ) * I) (by simpa using hy)
+  have hd := (hc.hasFDerivAt_fderiv_apply (by simp) (1 : ℂ)).differentiableAt.hasFDerivAt
+  rw [hF.mixedDerivative_eq_fderiv hy x,
+    TauCeti.fderiv_fderiv_apply_comm hc (by simp) I 1]
+  simpa [horizontalDerivative_def, Complex.mk_eq_add_mul_I] using hd.hasDerivAt_im_slice
+
 /-- Coefficients of the vertical field are the differentiated coefficient integrals. -/
 theorem modeCoeff_verticalField {F : ℍ → ι → ℂ} (w : ℝ) (B : Matrix ι ι ℂ)
     {y : ℝ} (hy : 0 < y) :
