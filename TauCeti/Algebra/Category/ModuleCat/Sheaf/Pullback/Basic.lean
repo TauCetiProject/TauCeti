@@ -19,7 +19,8 @@ rings, `TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom` supplies a right 
 instance for pushforward along the underlying presheaf map. Mathlib then gives a right adjoint
 instance for sheaf pushforward, so `SheafOfModules.pullback φ` is available on small sites.
 
-The resulting pullback functor is additive (`SheafOfModules.additive_pullback`).
+For arbitrary sites and any module universe, pullback is additive whenever pushforward
+of module sheaves has a left adjoint (`SheafOfModules.additive_pullback`).
 
 Mathlib's comparison map `SheafOfModules.pullbackObjUnitToUnit φ : φ^* S ⟶ R` sends the image of
 a section `r` of `S` under the unit of the pullback--pushforward adjunction to `φ r`

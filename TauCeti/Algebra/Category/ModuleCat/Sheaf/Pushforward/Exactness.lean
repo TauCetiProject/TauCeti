@@ -15,8 +15,10 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 For a continuous functor of sites, preservation of finite colimits by the pushforward
 of abelian sheaves implies the same property for module sheaves
 (`SheafOfModules.preservesFiniteColimits_pushforward`).
-The proof uses the corresponding result for abelian sheaves and the forgetful functor
-`SheafOfModules.toSheaf`.
+
+In particular, restriction to a slice `SheafOfModules.overFunctor R U` preserves finite
+colimits (`SheafOfModules.preservesFiniteColimits_overFunctor`). Since restriction also
+preserves finite limits, it is exact and induces a functor on derived categories.
 -/
 
 public section
