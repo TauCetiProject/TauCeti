@@ -17,9 +17,9 @@ import TauCeti.Data.Multiset.Count.LE
 For a permutation `σ` of `Fin n` and natural numbers `i`, `k` let `σ.rskGrowth i k` be the shape of
 the insertion tableau of the letters less than `k` among the first `i` letters of the word
 `σ 0, σ 1, …, σ (n - 1)`. This array of Young diagrams is Fomin's *growth diagram* of `σ`. Around
-each unit square, with corners `ν = G i k`, `μ = G (i + 1) k`, `lam = G i (k + 1)` and
-`ρ = G (i + 1) (k + 1)`, it satisfies *Fomin's local rules*, which compute `ρ` from the other three
-corners and from whether `σ i = k`:
+each unit square with `i, k < n`, with corners `ν = G i k`, `μ = G (i + 1) k`, `lam = G i (k + 1)`
+and `ρ = G (i + 1) (k + 1)`, it satisfies *Fomin's local rules*, which compute `ρ` from the other
+three corners and from whether `σ i = k`:
 
 * if `μ ≠ lam`, then `ρ` is the union of `μ` and `lam`;
 * if `μ = lam ≠ ν`, then `μ` is `ν` with a cell added in some row `r`, and `ρ` is `μ` with a cell
@@ -27,10 +27,11 @@ corners and from whether `σ i = k`:
 * if `μ = lam = ν` and `σ i ≠ k`, then `ρ = ν`;
 * if `σ i = k`, then `μ = lam = ν`, and `ρ` is `ν` with a cell added in row `0`.
 
-With the empty diagrams on the left and lower edges these rules determine the growth diagram, and
-they are symmetric in `μ` and `lam`. So the growth diagram of `σ⁻¹` is the reflection of that of
-`σ`. This is the reason for the symmetry of the Robinson--Schensted correspondence, which is
-deduced in `TauCeti.Combinatorics.Young.Schensted.Symmetry`.
+With the empty diagrams on the left and lower edges these rules determine the growth diagram for
+`0 ≤ i, k ≤ n`, and they are symmetric in `μ` and `lam`. In both directions the growth diagram is
+constant from `n` on. So the growth diagram of `σ⁻¹` is the reflection of that of `σ`. This is the
+reason for the symmetry of the Robinson--Schensted correspondence, which is deduced in
+`TauCeti.Combinatorics.Young.Schensted.Symmetry`.
 
 ## Main definitions
 
@@ -44,7 +45,8 @@ deduced in `TauCeti.Combinatorics.Young.Schensted.Symmetry`.
   added along the right and upper edges of the growth diagram lie in the rows containing the labels
   of the insertion tableau and in the rows given by the recording word.
 * `Equiv.Perm.isRSKGrowth_rskGrowth`: the growth diagram satisfies Fomin's local rules.
-* `Equiv.Perm.IsRSKGrowth.eq_rskGrowth`: the local rules determine the growth diagram.
+* `Equiv.Perm.IsRSKGrowth.eq_rskGrowth`: the empty boundary and the local rules determine the growth
+  diagram for `0 ≤ i, k ≤ n`.
 * `Equiv.Perm.rskGrowth_inv`: inverting a permutation reflects its growth diagram.
 
 ## References
@@ -99,12 +101,14 @@ theorem rskGrowth_zero_right (σ : Equiv.Perm (Fin n)) (i : ℕ) : σ.rskGrowth 
   simp [rskGrowth]
 
 /-- The growth diagram is constant in the position from `n` on. -/
+@[simp]
 theorem rskGrowth_min_left (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
     σ.rskGrowth (min i n) k = σ.rskGrowth i k := by
   rw [rskGrowth, rskGrowth, take_eq_take_iff.mpr
     (by simp : min (min i n) (ofFn σ).length = min i (ofFn σ).length)]
 
 /-- The growth diagram is constant in the bound on the letters from `n` on. -/
+@[simp]
 theorem rskGrowth_min_right (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
     σ.rskGrowth i (min k n) = σ.rskGrowth i k := by
   simp [rskGrowth]
@@ -286,7 +290,9 @@ theorem isRSKGrowth_rskGrowth (σ : Equiv.Perm (Fin n)) : σ.IsRSKGrowth σ.rskG
     · exact h.2
     · exact absurd hσ h.1
 
-/-- **Fomin's local rules determine the growth diagram.** -/
+/-- **Fomin's local rules determine the growth diagram** for `0 ≤ i, k ≤ n`: an array with empty
+left and lower edges that satisfies the local rules of `σ` agrees with the growth diagram of `σ` in
+this range. -/
 theorem IsRSKGrowth.eq_rskGrowth (h : σ.IsRSKGrowth G) {i k : ℕ} (hi : i ≤ n) (hk : k ≤ n) :
     G i k = σ.rskGrowth i k := by
   have h' := σ.isRSKGrowth_rskGrowth
@@ -335,6 +341,7 @@ theorem IsRSKGrowth.inv (h : σ.IsRSKGrowth G) : σ⁻¹.IsRSKGrowth fun i k => 
     exact ⟨h₂, h₁, h₃⟩
 
 /-- **Inverting a permutation reflects its growth diagram.** -/
+@[simp]
 theorem rskGrowth_inv (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
     σ⁻¹.rskGrowth i k = σ.rskGrowth k i := by
   rw [← rskGrowth_min_left, ← rskGrowth_min_right, ← σ.rskGrowth_min_left, ← σ.rskGrowth_min_right]
