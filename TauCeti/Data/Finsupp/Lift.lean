@@ -25,7 +25,7 @@ variable {ι A B : Type*}
 
 /-- If one allowed submonoid contains the kernel, the only extra condition for a prescribed
 sum is that it maps to the sum of the given coefficients. -/
-theorem exists_mapRange_eq_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
+theorem exists_mapRange_eq_and_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
     {C : Type*} [SetLike C A] [AddSubmonoidClass C A]
     (y : ι →₀ B) (f : A →+ B) (S : ι → C)
     (j : ι) (hj : (f.ker : Set A) ⊆ (S j : Set A)) (a : A) :
@@ -46,9 +46,12 @@ theorem exists_mapRange_eq_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
     refine ⟨x + single j d, fun i ↦ add_mem (hx i) ?_, ?_, ?_⟩
     · classical
       let T : ι → AddSubmonoid A := fun k ↦ AddSubmonoid.ofClass (S k)
+      -- Bundling a constraint as a submonoid leaves its carrier unchanged.
+      have mem_T (k : ι) (b : A) : b ∈ T k ↔ b ∈ S k := Iff.rfl
+      have hpi := (AddSubmonoid.single_mem_pi (I := Set.univ) (S := T) j d).mpr
+        (fun _ ↦ (mem_T j d).mpr (hj hd))
       rw [Finsupp.coe_single]
-      exact (AddSubmonoid.single_mem_pi (I := Set.univ) (S := T) j d).mpr
-        (fun _ ↦ hj hd) i trivial
+      exact (mem_T i _).mp ((AddSubmonoid.mem_pi Set.univ).mp hpi i (Set.mem_univ i))
     · rw [mapRange_add f.map_add, mapRange_single, AddMonoidHom.mem_ker.mp hd,
         single_zero, add_zero]
     · rw [sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), sum_single_index rfl]

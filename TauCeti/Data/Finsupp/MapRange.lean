@@ -11,6 +11,10 @@ public import Mathlib.SetTheory.Cardinal.Finite
 /-!
 # Injectivity, surjectivity and fibres of `Finsupp.mapRange`
 
+For a zero-preserving map `f` and sets `S i` containing zero, a family `y` lifts through
+`mapRange f` with each coefficient in `S i` if and only if each `y i` lies in the image of
+`S i` under `f` (`Finsupp.exists_mapRange_eq_iff`).
+
 For a nonempty index type `α`, `Finsupp.mapRange f hf : (α →₀ M) → (α →₀ N)` is injective
 (respectively surjective) if and only if `f` is (`Finsupp.mapRange_injective_iff`,
 `Finsupp.mapRange_surjective_iff`).
