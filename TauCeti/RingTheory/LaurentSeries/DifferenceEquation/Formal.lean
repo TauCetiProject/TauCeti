@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Rescale
-public import Mathlib.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Lift
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -254,7 +253,7 @@ theorem _root_.Module.End.bijOn_mkQ_sub_one_of_pow_rescale
     (hc := by rw [map_one]; exact h.mapsTo)
   simp only [map_one] at he
   rw [← he]
-  exact LinearMap.bijOn_mkQ_fiber h y
+  exact h.mkQ_fiber y
 
 end Diag
 

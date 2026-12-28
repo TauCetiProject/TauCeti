@@ -23,7 +23,7 @@ through `V → V ⧸ A`, and add.
 
 If a semilinear map restricts to a bijection on a pair of submodules, each solution of an
 equation on their quotients lifts uniquely to a solution of the original equation
-(`LinearMap.bijOn_mkQ_fiber`).
+(`Set.BijOn.mkQ_fiber`).
 
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
 the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
@@ -114,8 +114,6 @@ theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submod
   · ext w
     simp [(Submodule.Quotient.mk_eq_zero A).2 (c w).prop]
 
-namespace LinearMap
-
 section
 variable {R R₂ M N : Type*} [Ring R] [Ring R₂] [AddCommGroup M] [AddCommGroup N]
   [Module R M] [Module R₂ N] {σ : R →+* R₂} {S : Submodule R M} {P : Submodule R₂ N}
@@ -123,7 +121,7 @@ variable {R R₂ M N : Type*} [Ring R] [Ring R₂] [AddCommGroup M] [AddCommGrou
 
 /-- If a semilinear map restricts to a bijection on the two submodules, each solution of
 the quotient equation lifts uniquely to a solution with the prescribed right hand side. -/
-theorem bijOn_mkQ_fiber (h : Set.BijOn f S P) (y : N) :
+theorem Set.BijOn.mkQ_fiber (h : Set.BijOn f S P) (y : N) :
     Set.BijOn S.mkQ {x | f x = y} {x | S.mapQ P f h.mapsTo x = P.mkQ y} := by
   refine ⟨fun x hx ↦ congrArg P.mkQ hx, ?_, ?_⟩
   · intro x hx z hz he
@@ -139,6 +137,8 @@ theorem bijOn_mkQ_fiber (h : Set.BijOn f S P) (y : N) :
     · rw [map_sub, S.mkQ_apply, S.mkQ_apply, (Submodule.Quotient.mk_eq_zero S).mpr hd, sub_zero]
 
 end
+
+namespace LinearMap
 
 variable {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] {D Z : Submodule 𝕜 E}
 
