@@ -275,31 +275,37 @@ variable {k L M : Type*} [Field k] [Fintype k] [Field L] [Field M]
   [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
   (e : L ≃ₐ[k] M) (r : ℕ)
 
+/-- An equivalence over a finite field intertwines the arithmetic Frobenius powers. -/
+theorem semiconj_frobeniusAlgEquivOfAlgebraic_pow :
+    Function.Semiconj e (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
+      (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
+  intro x
+  simp only [AlgEquiv.coe_pow, coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow]
+
 /-- An isomorphism of algebraic extensions of a finite field restricts to an isomorphism
 of the fixed fields of the `r`-th powers of arithmetic Frobenius. For two algebraic closures
 and positive `r`, this identifies their degree-`r` subextensions. -/
 noncomputable def frobeniusFixedFieldCongr :
     fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r)) ≃ₐ[k]
       fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k M ^ r)) :=
-  (equivMap _ e.toAlgHom).trans (equivOfEq (by
-    ext y
-    obtain ⟨x, rfl⟩ := e.surjective y
-    refine (map_mem_map _ e.toAlgHom).trans ?_
-    simp only [mem_fixedField_zpowers_iff, AlgEquiv.coe_pow,
-      coe_frobeniusAlgEquivOfAlgebraic_iterate, ← map_pow, e.injective.eq_iff]))
+  e.fixedFieldZpowersCongr (e.semiconj_frobeniusAlgEquivOfAlgebraic_pow r)
+
+/-- Frobenius transport is the restriction along the intertwining of Frobenius powers. -/
+theorem frobeniusFixedFieldCongr_def :
+    e.frobeniusFixedFieldCongr r =
+      e.fixedFieldZpowersCongr (e.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) :=
+  (rfl)
 
 @[simp]
 theorem coe_frobeniusFixedFieldCongr_apply
     (x : fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r))) :
-    (e.frobeniusFixedFieldCongr r x : M) = e x :=
-  (rfl)
+    (e.frobeniusFixedFieldCongr r x : M) = e x := by
+  rw [frobeniusFixedFieldCongr_def, coe_fixedFieldZpowersCongr_apply]
 
 @[simp]
 theorem frobeniusFixedFieldCongr_symm :
     (e.frobeniusFixedFieldCongr r).symm = e.symm.frobeniusFixedFieldCongr r := by
   ext x
-  apply e.injective
-  rw [coe_frobeniusFixedFieldCongr_apply, apply_symm_apply,
-    ← coe_frobeniusFixedFieldCongr_apply, apply_symm_apply]
+  simp [frobeniusFixedFieldCongr_def]
 
 end AlgEquiv
