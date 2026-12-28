@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+import Mathlib.Algebra.Lie.OfAssociative
 
 /-!
 # Commutators with functions and the principal symbol of `d*` and `Δ`
@@ -397,13 +398,8 @@ theorem coe_lie_lie_hodgeLaplacian_funSMulₗ (o : Manifold.Orientation I M (Fin
     module
   · -- In between, `[[Δ, f], g] = -(ι_v ε_u + ε_u ι_v) - (ι_u ε_v + ε_v ι_u) = -2 ⟪u, v⟫`.
     have h : k + 1 + 1 + l = m := by omega
-    -- The ring commutator is additive in its first argument; `add_lie` would need the Lie ring
-    -- structure of `Mathlib.Algebra.Lie.OfAssociative`, which is not imported here.
-    have hadd (a b c d : Module.End ℝ (SmoothForm I M ℝ (k + 1))) :
-        ⁅⁅a + b, c⁆, d⁆ = ⁅⁅a, c⁆, d⁆ + ⁅⁅b, c⁆, d⁆ := by
-      simp only [Ring.lie_def, add_mul, mul_add, sub_mul, mul_sub]
-      abel
-    rw [hodgeLaplacian_add_one_add_one_eq_comp_add_comp o hkl h, hadd]
+    have hadd := (LieRing.ofAssociativeRing (A := Module.End ℝ (SmoothForm I M ℝ (k + 1)))).add_lie
+    rw [hodgeLaplacian_add_one_add_one_eq_comp_add_comp o hkl h, hadd, hadd]
     simp only [LinearMap.add_apply, Submodule.coe_add, Pi.add_apply,
       lie_lie_comp_funSMulₗ_apply _ _ (fun f ↦ gradWedge f (k + 1)) (fun f ↦ -gradContr f (k + 1))
         (mextDerivₗ_funSMulₗ_eq_gradWedge ·) (codifferential_funSMulₗ_apply o h ·),

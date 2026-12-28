@@ -235,6 +235,7 @@ theorem complexHodgeStar_val_apply (o : Manifold.Orientation I M (Fin m)) (hkl :
     simp
 
 /-- The complex-linear Hodge star is linear over real smooth functions: `⋆(f β) = f ⋆β`. -/
+@[simp]
 theorem complexHodgeStar_funSMulₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (funSMulₗ f β) = funSMulₗ f (complexHodgeStar o hkl β) :=

@@ -40,8 +40,9 @@ alternatization is absorbed into the outer one
   the bounded coefficient action compatible with the real module structures.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_smulRight_apply_eq_wedge`: the same identity
   for a real-valued form `ψ`, stated with the real wedge.
-* `ContinuousAlternatingMap.pairedWedge_mul_apply_eq_sum`: the wedge `a ∧ ψ` of an algebra-valued
-  one-form with an algebra-valued form, evaluated on vectors as an alternating sum.
+* `ContinuousAlternatingMap.pairedWedge_lsmul_apply_eq_sum`: the wedge `a ∧ ψ` of an
+  algebra-valued one-form with a form, paired by scalar multiplication, evaluated on vectors as an
+  alternating sum.
 -/
 
 public section
@@ -220,18 +221,19 @@ theorem alternatizeUncurryFin_smulRight_apply_eq_wedge (a : E →L[ℝ] ℝ) (ψ
   -- On `ℝ`, scalar multiplication is multiplication, the pairing of the real wedge.
   rw [alternatizeUncurryFin_smulRight_apply, wedge_def, ContinuousLinearMap.lsmul_eq_mul]
 
-/-- **The wedge of a one-form with a form, on vectors.** For a one-form `a` and an `l`-form `ψ`,
-both valued in a normed real algebra `A` and paired by multiplication,
+/-- **The wedge of a one-form with a form, on vectors.** For a one-form `a` with values in a
+seminormed algebra `𝕜` over `ℝ` and an `l`-form `ψ` with values in a module with a bounded
+`𝕜`-action, paired by scalar multiplication,
 `(a ∧ ψ)(v₀, …, vₗ) = ∑ⱼ (-1)ʲ a(vⱼ) ψ(v₀, …, v̂ⱼ, …, vₗ)`. The degree `1 + l` of the wedge is
 identified with `l + 1` by `Fin.cast`. -/
-theorem pairedWedge_mul_apply_eq_sum {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    (a : E [⋀^Fin 1]→L[ℝ] A) (ψ : E [⋀^Fin l]→L[ℝ] A) (v : Fin (l + 1) → E) :
-    pairedWedge (ContinuousLinearMap.mul ℝ A) (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ
+theorem pairedWedge_lsmul_apply_eq_sum {𝕜 : Type*} [SeminormedRing 𝕜] [NormedAlgebra ℝ 𝕜]
+    [Module 𝕜 F₂] [IsBoundedSMul 𝕜 F₂] [IsScalarTower ℝ 𝕜 F₂]
+    (a : E [⋀^Fin 1]→L[ℝ] 𝕜) (ψ : E [⋀^Fin l]→L[ℝ] F₂) (v : Fin (l + 1) → E) :
+    pairedWedge (ContinuousLinearMap.lsmul ℝ 𝕜) (ContinuousLinearMap.lsmul ℝ 𝕜).continuous₂ a ψ
         (v ∘ Fin.cast (Nat.add_comm 1 l)) =
-      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • (a ![v j] * ψ (j.removeNth v)) := by
-  obtain ⟨a, rfl⟩ := (ofSubsingleton ℝ E A (0 : Fin 1)).surjective a
-  rw [← ContinuousLinearMap.lsmul_eq_mul, ← alternatizeUncurryFin_smulRight_apply,
-    alternatizeUncurryFin_apply]
+      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • (a ![v j] • ψ (j.removeNth v)) := by
+  obtain ⟨a, rfl⟩ := (ofSubsingleton ℝ E 𝕜 (0 : Fin 1)).surjective a
+  rw [← alternatizeUncurryFin_smulRight_apply, alternatizeUncurryFin_apply]
   simp
 
 end ContinuousAlternatingMap

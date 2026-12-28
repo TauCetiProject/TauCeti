@@ -199,6 +199,15 @@ theorem curryLeftFlipL_apply_apply (x : E) (f : E [⋀^Fin (n + 1)]→L[𝕜] F)
     curryLeftFlipL x f = f.curryLeft x :=
   (rfl)
 
+/-- The interior product commutes with every scalar action on the values that commutes with the
+`𝕜`-action, such as multiplication by complex scalars on complex-valued real forms. -/
+theorem curryLeftFlipL_apply_smul {S : Type*} [Monoid S] [DistribMulAction S F]
+    [ContinuousConstSMul S F] [SMulCommClass 𝕜 S F] (x : E) (c : S)
+    (f : E [⋀^Fin (n + 1)]→L[𝕜] F) :
+    curryLeftFlipL x (c • f) = c • curryLeftFlipL x f := by
+  ext v
+  simp
+
 /-- The interior product with `x` has norm at most `‖x‖`. -/
 theorem norm_curryLeftFlipL_apply_le (x : E) :
     ‖(curryLeftFlipL x : (E [⋀^Fin (n + 1)]→L[𝕜] F) →L[𝕜] E [⋀^Fin n]→L[𝕜] F)‖ ≤ ‖x‖ :=
