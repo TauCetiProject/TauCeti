@@ -105,6 +105,13 @@ value at `b i` of the Frobenius–Perron character. A fusion ring for which ther
 def IsIntegralDim (d : ι → ℕ) : Prop :=
   ∀ i, h.frobeniusPerronChar (b i) = d i
 
+/-- The defining property of the dimensions: a family `d` of natural numbers is the family of
+dimensions of a fusion ring exactly when the Frobenius–Perron character takes the value `d i` at
+`b i`. -/
+theorem isIntegralDim_iff_frobeniusPerronChar_eq {d : ι → ℕ} :
+    h.IsIntegralDim d ↔ ∀ i, h.frobeniusPerronChar (b i) = d i :=
+  Iff.rfl
+
 variable {h} in
 /-- The value of the Frobenius–Perron character of an integral fusion ring at a basis element. -/
 theorem IsIntegralDim.frobeniusPerronChar_eq {d : ι → ℕ} (hd : h.IsIntegralDim d) (i : ι) :
@@ -311,6 +318,13 @@ theorem isHalfFrobenius_iff : h.IsHalfFrobenius ↔ ∀ i, d i ^ 2 ∣ ∑ j, d 
   rw [eq_intCast, eq_div_iff hi, eq_comm, mul_comm]
   exact_mod_cast Iff.rfl
 
+/-- If the squares of the dimensions add up to `q * s ^ 2`, then `s ≠ 0`, since the dimensions are
+positive. -/
+private theorem ne_zero_of_sum_sq_eq {q s : ℕ} (hsum : ∑ i, d i ^ 2 = q * s ^ 2) : s ≠ 0 := by
+  rintro rfl
+  refine (Finset.sum_pos (fun i _ ↦ pow_pos (hd.pos i) 2) ⟨e, Finset.mem_univ e⟩).ne' ?_
+  rw [hsum, zero_pow two_ne_zero, mul_zero]
+
 /-- **The reduction to unit fractions.** An integral fusion ring with dimensions `d i` is
 half-Frobenius exactly when there are a squarefree `q` and `s ≠ 0`, `t` with `d i * t i = s` for all
 `i` and `∑ i, 1 / t i ^ 2 = q`. In that case `∑ i, d i ^ 2 = q * s ^ 2`
@@ -321,41 +335,40 @@ theorem isHalfFrobenius_iff_exists_sum_one_div_sq_eq :
   rw [hd.isHalfFrobenius_iff]
   refine ⟨fun hdvd ↦ ?_, fun ⟨q, s, t, _, hs, ht, hsum⟩ ↦
     TauCeti.sq_dvd_sum_sq_of_sum_one_div_sq_eq hs ht hsum⟩
-  have hD : ∑ i, d i ^ 2 ≠ 0 :=
-    (Finset.sum_pos (fun i _ ↦ pow_pos (hd.pos i) 2) ⟨e, Finset.mem_univ e⟩).ne'
   obtain ⟨s, q, hsum, hq⟩ := exists_sq_mul_squarefree (∑ i, d i ^ 2)
-  have hs : s ≠ 0 := fun h0 ↦ hD (by rw [← hsum, h0, zero_pow two_ne_zero, zero_mul])
-  obtain ⟨hds, ht⟩ :=
-    TauCeti.dvd_and_sum_one_div_div_sq_eq hq hs hdvd (by rw [← hsum, mul_comm])
+  rw [mul_comm, eq_comm] at hsum
+  have hs := hd.ne_zero_of_sum_sq_eq hsum
+  obtain ⟨hds, ht⟩ := hq.dvd_and_sum_one_div_div_sq_eq hs hdvd hsum
   exact ⟨q, s, fun i ↦ s / d i, hq, hs, fun i ↦ Nat.mul_div_cancel' (hds i), ht⟩
 
 /-- In a half-Frobenius integral fusion ring with `∑ i, d i ^ 2 = q * s ^ 2` and `q` squarefree,
 every dimension divides `s`. -/
 theorem dvd_of_isHalfFrobenius (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q)
-    (hs : s ≠ 0) (hsum : ∑ i, d i ^ 2 = q * s ^ 2) (i : ι) : d i ∣ s :=
-  (TauCeti.dvd_and_sum_one_div_div_sq_eq hq hs (hd.isHalfFrobenius_iff.1 hh) hsum).1 i
+    (hsum : ∑ i, d i ^ 2 = q * s ^ 2) (i : ι) : d i ∣ s :=
+  (hq.dvd_and_sum_one_div_div_sq_eq (hd.ne_zero_of_sum_sq_eq hsum)
+    (hd.isHalfFrobenius_iff.1 hh) hsum).1 i
 
 /-- In a half-Frobenius integral fusion ring with `∑ i, d i ^ 2 = q * s ^ 2` and `q` squarefree, the
 quotients `s / d i` represent `q` as a sum of unit fractions with square denominators. -/
 theorem sum_one_div_div_sq_eq (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q)
-    (hs : s ≠ 0) (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
-    ∑ i, (1 : ℚ) / (s / d i : ℕ) ^ 2 = q :=
-  (TauCeti.dvd_and_sum_one_div_div_sq_eq hq hs (hd.isHalfFrobenius_iff.1 hh) hsum).2
+    (hsum : ∑ i, d i ^ 2 = q * s ^ 2) : ∑ i, (1 : ℚ) / (s / d i : ℕ) ^ 2 = q :=
+  (hq.dvd_and_sum_one_div_div_sq_eq (hd.ne_zero_of_sum_sq_eq hsum)
+    (hd.isHalfFrobenius_iff.1 hh) hsum).2
 
 /-- The denominators `t i`, where `d i * t i = s`, can be listed in decreasing order starting with
 the denominator of the unit. -/
-theorem exists_equiv_antitone {s : ℕ} (hs : s ≠ 0) {t : ι → ℕ} (ht : ∀ i, d i * t i = s) {n : ℕ}
+theorem exists_equiv_antitone {s : ℕ} {t : ι → ℕ} (ht : ∀ i, d i * t i = s) {n : ℕ}
     (hn : Fintype.card ι = n + 1) :
     ∃ σ : Fin (n + 1) ≃ ι, Antitone (t ∘ σ) ∧ σ 0 = e :=
   TauCeti.exists_equiv_antitone_apply_zero_eq hn t fun i ↦
-    Nat.le_of_dvd (Nat.pos_of_ne_zero (hd.apply_unit_eq_of_mul_eq ht ▸ hs))
-      (hd.dvd_apply_unit_of_mul_eq ht i)
+    (Nat.le_mul_of_pos_left (t i) (hd.pos i)).trans_eq
+      ((ht i).trans (hd.apply_unit_eq_of_mul_eq ht).symm)
 
 /-- With `∑ i, d i ^ 2 = q * s ^ 2` and `q` squarefree, the basis elements of dimension `s` of a
 half-Frobenius integral fusion ring are those with denominator `s / d i = 1`. -/
-theorem div_eq_one_iff (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q) (hs : s ≠ 0)
+theorem div_eq_one_iff (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q)
     (hsum : ∑ i, d i ^ 2 = q * s ^ 2) (i : ι) : s / d i = 1 ↔ d i = s := by
-  rw [Nat.div_eq_iff_eq_mul_left (hd.pos i) (hd.dvd_of_isHalfFrobenius hh hq hs hsum i), one_mul,
+  rw [Nat.div_eq_iff_eq_mul_left (hd.pos i) (hd.dvd_of_isHalfFrobenius hh hq hsum i), one_mul,
     eq_comm]
 
 /-- **Splitting off the unit denominators.** In a half-Frobenius integral fusion ring with
@@ -363,20 +376,20 @@ theorem div_eq_one_iff (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q) 
 `s`. The quotients `s / d i` for the other basis elements represent `q - k` as a sum of unit
 fractions with square denominators. -/
 theorem sum_one_div_div_sq_ne_eq (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q)
-    (hs : s ≠ 0) (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
+    (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
     ∑ i with d i ≠ s, (1 : ℚ) / (s / d i : ℕ) ^ 2 = q - Finset.card {i | d i = s} := by
-  simp only [← hd.div_eq_one_iff hh hq hs hsum, ne_eq]
-  exact (TauCeti.sum_one_div_sq_ne_one_eq_iff _ _).2 (hd.sum_one_div_div_sq_eq hh hq hs hsum)
+  simp only [← hd.div_eq_one_iff hh hq hsum, ne_eq]
+  exact (TauCeti.sum_one_div_sq_ne_one_eq_iff _ _).2 (hd.sum_one_div_div_sq_eq hh hq hsum)
 
 /-- **The rank bound.** In a half-Frobenius integral fusion ring of rank `r` with
 `∑ i, d i ^ 2 = q * s ^ 2` and `q` squarefree, let `k` be the number of basis elements of dimension
 `s`. Then `q - k ≤ (r - k) / 4`. -/
-theorem sub_card_le (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q) (hs : s ≠ 0)
+theorem sub_card_le (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squarefree q)
     (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
     (q : ℚ) - Finset.card {i | d i = s} ≤
       (Fintype.card ι - Finset.card {i | d i = s}) / 4 := by
-  simp only [← hd.div_eq_one_iff hh hq hs hsum]
-  exact TauCeti.sub_card_le_of_sum_one_div_sq_eq _ (hd.sum_one_div_div_sq_eq hh hq hs hsum)
+  simp only [← hd.div_eq_one_iff hh hq hsum]
+  exact TauCeti.sub_card_le_of_sum_one_div_sq_eq _ (hd.sum_one_div_div_sq_eq hh hq hsum)
 
 end HalfFrobenius
 

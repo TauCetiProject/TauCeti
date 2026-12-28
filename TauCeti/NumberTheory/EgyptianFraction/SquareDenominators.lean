@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.RingTheory.UniqueFactorizationDomain.Nat
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Squarefree
 
 /-!
 # Sums of squares divisible by each square, and unit fractions with square denominators
@@ -36,9 +38,7 @@ problems.
 ## Main results
 
 * `TauCeti.sum_one_div_sq_eq_iff`: the correspondence of the two equations when `d i * t i = s`.
-* `TauCeti.dvd_of_sq_dvd_squarefree_mul_sq`: a square dividing `q * s ^ 2`, with `q` squarefree, is
-  the square of a divisor of `s`.
-* `TauCeti.dvd_and_sum_one_div_div_sq_eq`: the reduction, starting from the divisibilities.
+* `Squarefree.dvd_and_sum_one_div_div_sq_eq`: the reduction, starting from the divisibilities.
 * `TauCeti.sq_dvd_sum_sq_of_sum_one_div_sq_eq`: its converse.
 * `TauCeti.sum_one_div_sq_ne_one_eq_iff`: splitting off the unit denominators.
 * `TauCeti.sub_card_le_of_sum_one_div_sq_eq`,
@@ -53,19 +53,6 @@ problems.
 public section
 
 namespace TauCeti
-
-/-- If the square of `d` divides `q * s ^ 2` with `q` squarefree and `s ≠ 0`, then `d` divides
-`s`. -/
-theorem dvd_of_sq_dvd_squarefree_mul_sq {d q s : ℕ} (hq : Squarefree q) (hs : s ≠ 0)
-    (h : d ^ 2 ∣ q * s ^ 2) : d ∣ s := by
-  -- Divide `d` and `s` by their greatest common divisor `g`; what remains of `d` is a unit.
-  obtain ⟨g, d, s, hg, hds, rfl, rfl⟩ :=
-    Nat.exists_coprime' (Nat.gcd_pos_of_pos_right d (Nat.pos_of_ne_zero hs))
-  rw [mul_pow, mul_pow, ← mul_assoc] at h
-  have hdq : d ^ 2 ∣ q :=
-    (hds.pow 2 2).dvd_of_dvd_mul_right (Nat.dvd_of_mul_dvd_mul_right (pow_pos hg 2) h)
-  rw [Nat.isUnit_iff.1 (hq d (sq d ▸ hdq)), one_mul]
-  exact dvd_mul_left g s
 
 section Correspondence
 
@@ -88,10 +75,11 @@ theorem sum_one_div_sq_eq_iff {d t : ι → ℕ} {q s : ℕ} (hs : s ≠ 0) (h :
 `d i ^ 2` divides `∑ j, d j ^ 2 = q * s ^ 2`, with `q` squarefree and `s ≠ 0`. Then every `d i`
 divides `s`, and the complementary divisors `s / d i` represent `q` as a sum of unit fractions
 `1 / (s / d i) ^ 2`. -/
-theorem dvd_and_sum_one_div_div_sq_eq {d : ι → ℕ} {q s : ℕ} (hq : Squarefree q) (hs : s ≠ 0)
-    (hd : ∀ i, d i ^ 2 ∣ ∑ j, d j ^ 2) (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
+theorem _root_.Squarefree.dvd_and_sum_one_div_div_sq_eq {d : ι → ℕ} {q s : ℕ}
+    (hq : Squarefree q) (hs : s ≠ 0) (hd : ∀ i, d i ^ 2 ∣ ∑ j, d j ^ 2)
+    (hsum : ∑ i, d i ^ 2 = q * s ^ 2) :
     (∀ i, d i ∣ s) ∧ ∑ i, (1 : ℚ) / (s / d i : ℕ) ^ 2 = q := by
-  have hds (i : ι) : d i ∣ s := dvd_of_sq_dvd_squarefree_mul_sq hq hs (hsum ▸ hd i)
+  have hds (i : ι) : d i ∣ s := hq.dvd_of_sq_dvd_mul_sq (hsum ▸ hd i)
   exact ⟨hds, (sum_one_div_sq_eq_iff hs fun i ↦ Nat.mul_div_cancel' (hds i)).2 hsum⟩
 
 /-- **The converse reduction.** If `d i * t i = s ≠ 0` for all `i` and the unit fractions

@@ -93,7 +93,7 @@ namespace IsBasedRing
 private def dualMap (b : Basis ι ℤ R) (dual : ι → ι) : R →ₗ[ℤ] R :=
   b.constr ℤ (b ∘ dual)
 
-private theorem dualMap_apply (b : Basis ι ℤ R) (dual : ι → ι) (i : ι) :
+private theorem dualMap_apply_basis (b : Basis ι ℤ R) (dual : ι → ι) (i : ι) :
     dualMap b dual (b i) = b (dual i) :=
   b.constr_basis ℤ _ i
 
@@ -134,7 +134,7 @@ theorem dual_eq_unit_iff {i : ι} : dual i = e ↔ i = e := by
 basis element `b i` to `b i*`. -/
 def ringInvo : RingInvo R :=
   let φ : R →ₗ[ℤ] R := dualMap b dual
-  have hφ (i : ι) : φ (b i) = b (dual i) := dualMap_apply b dual i
+  have hφ (i : ι) : φ (b i) = b (dual i) := dualMap_apply_basis b dual i
   have hrepr (x : R) (k : ι) : b.repr (φ x) (dual k) = b.repr x k := by
     rw [← b.repr_map_eq_of_map_basis (b.reindex h.dual_involutive.toPerm) φ (by simp [hφ]) x]
     simp
@@ -156,10 +156,10 @@ def ringInvo : RingInvo R :=
 
 /-- The anti-involution sends a basis element to the dual basis element. -/
 @[simp]
-theorem ringInvo_apply (i : ι) : h.ringInvo (b i) = .op (b (dual i)) := by
+theorem ringInvo_apply_basis (i : ι) : h.ringInvo (b i) = .op (b (dual i)) := by
   -- The underlying function of `RingInvo.mk'` is by definition the given ring homomorphism.
   change MulOpposite.op (dualMap b dual (b i)) = _
-  rw [dualMap_apply]
+  rw [dualMap_apply_basis]
 
 /-- `b l` occurs in `b j * (b j* * b l)`, hence in `b j * b k` for some `k`. -/
 theorem repr_mul_dual_mul_pos (j l : ι) : 0 < b.repr (b j * (b (dual j) * b l)) l := by
