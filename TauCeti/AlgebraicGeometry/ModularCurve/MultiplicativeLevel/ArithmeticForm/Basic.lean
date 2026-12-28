@@ -63,32 +63,6 @@ universe u
 
 namespace TauCeti
 
-section LaurentSeries
-
-variable {R L L' : Type u} [CommRing R] [CommRing L] [Algebra R L] [CommRing L'] [Algebra R L']
-  {N : ℕ} [NeZero N] {k : ℤ} {f : ∀ A : CommAlgCat.{u} R, MuMarkedWeierstrassCurve A N → A}
-
-/-- The values of `a • f` over `L⸨X⸩` are those of `f`, with all coefficients multiplied by `a`. The
-scalar action on the left is given by the algebra structure of `L⸨X⸩`, the one on the right is
-coefficientwise. -/
-theorem smul_apply_laurentSeries (a : R) (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
-    (a • f) (.of R L⸨X⸩) X = a • (f (.of R L⸨X⸩) X : L⸨X⸩) := by
-  have h (A : CommAlgCat.{u} R) (Y : MuMarkedWeierstrassCurve A N) :
-      (a • f) A Y = algebraMap R A a * f A Y := by
-    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
-  rw [h, laurentSeries_algebraMap_mul_eq_smul]
-
-/-- **Extension of the coefficients.** A homomorphism `σ : L → L'` of `R`-algebras carries the value
-of a weak form at a marked curve over `L⸨X⸩` to its value at the base change of the curve to
-`L'⸨X⸩`. -/
-theorem IsWeakArithmeticForm.apply_map_mapRingHom (hf : IsWeakArithmeticForm k f) (σ : L →ₐ[R] L')
-    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
-    f (.of R L'⸨X⸩) (X.map (HahnSeries.mapRingHom (σ : L →+* L'))) =
-      HahnSeries.mapRingHom (σ : L →+* L') (f (.of R L⸨X⸩) X) :=
-  hf.apply_map_of_comp_algebraMap _ (RingHom.ext fun a ↦ by simp [algebraMap_eq_C_comp]) X
-
-end LaurentSeries
-
 variable {K : Type u} [Field K] {N : ℕ} [NeZero N] {k l : ℤ}
 
 /-- A weak arithmetic modular form is an **arithmetic modular form** if its Tate expansions, the
@@ -125,15 +99,6 @@ theorem IsArithmeticCuspForm.isArithmeticForm (hf : IsArithmeticCuspForm k f) :
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm
   zero_le_orderTop L _ _ _ hξ u hu := (hf.zero_lt_orderTop L hξ u hu).le
 
-omit [NeZero (N : K)] in
-/-- Scalars do not lower the order of a Laurent series. -/
-private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Algebra K L] (a : K)
-    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
-    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
-    HahnSeries.orderTop (f (.of K L⸨X⸩) X) ≤ HahnSeries.orderTop ((a • f) (.of K L⸨X⸩) X) := by
-  rw [smul_apply_laurentSeries]
-  exact HahnSeries.orderTop_le_orderTop_smul a _
-
 /-- The zero rule is an arithmetic modular form of every weight. -/
 theorem IsArithmeticForm.zero : IsArithmeticForm (K := K) (N := N) k 0 where
   toIsWeakArithmeticForm := .zero
@@ -151,7 +116,9 @@ theorem IsArithmeticForm.add (hf : IsArithmeticForm k f) (hg : IsArithmeticForm 
 theorem IsArithmeticForm.smul (hf : IsArithmeticForm k f) (a : K) : IsArithmeticForm k (a • f) where
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
   zero_le_orderTop L _ _ _ hξ u hu :=
-    (hf.zero_le_orderTop L hξ u hu).trans (orderTop_apply_le_orderTop_smul_apply a f _)
+    by
+    rw [smul_apply_laurentSeries]
+    exact (hf.zero_le_orderTop L hξ u hu).trans (HahnSeries.orderTop_le_orderTop_smul a _)
 
 /-- The zero rule is an arithmetic cusp form of every weight. -/
 theorem IsArithmeticCuspForm.zero : IsArithmeticCuspForm (K := K) (N := N) k 0 where
@@ -171,7 +138,9 @@ theorem IsArithmeticCuspForm.smul (hf : IsArithmeticCuspForm k f) (a : K) :
     IsArithmeticCuspForm k (a • f) where
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
   zero_lt_orderTop L _ _ _ hξ u hu :=
-    (hf.zero_lt_orderTop L hξ u hu).trans_le (orderTop_apply_le_orderTop_smul_apply a f _)
+    by
+    rw [smul_apply_laurentSeries]
+    exact (hf.zero_lt_orderTop L hξ u hu).trans_le (HahnSeries.orderTop_le_orderTop_smul a _)
 
 /-- The constant rule `1` is an arithmetic modular form of weight `0`. -/
 theorem IsArithmeticForm.one : IsArithmeticForm (K := K) (N := N) 0 1 where
@@ -231,6 +200,11 @@ theorem mem_arithmeticCuspForms : f ∈ arithmeticCuspForms K N k ↔ IsArithmet
 /-- Arithmetic cusp forms form a submodule of the arithmetic modular forms. -/
 theorem arithmeticCuspForms_le_arithmeticForms :
     arithmeticCuspForms K N k ≤ arithmeticForms K N k := fun _ hf ↦ hf.isArithmeticForm
+
+/-- Arithmetic cusp forms form a submodule of the weak arithmetic modular forms. -/
+theorem arithmeticCuspForms_le_weakArithmeticForms :
+    arithmeticCuspForms K N k ≤ weakArithmeticForms K N k :=
+  arithmeticCuspForms_le_arithmeticForms.trans arithmeticForms_le_weakArithmeticForms
 
 /-! ### The criterion at the cusps -/
 
