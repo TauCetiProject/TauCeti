@@ -14,7 +14,10 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 A linearly dependent orbit of a nonzero vector under a map `F : V → V` has a longest
 independent initial segment. This segment spans the next iterate. Finite dimensionality
-of `V` guarantees the required dependence. No linearity of `F` is assumed.
+of `V` guarantees the required dependence. For these results no linearity of `F` is assumed.
+
+For a linear endomorphism `f` with `f ^ m v = 0` and `f ^ (m - 1) v ≠ 0`, the segment
+`v, …, f ^ (m - 1) v` is linearly independent.
 
 ## Main results
 
@@ -22,6 +25,8 @@ of `V` guarantees the required dependence. No linearity of `F` is assumed.
   the independent initial segment from a dependent orbit.
 * `Function.exists_linearIndependent_iterate_mem_span`: some initial segment `v, …, Fⁿ v` of the
   orbit is linearly independent and spans `Fⁿ⁺¹ v`.
+* `Module.End.linearIndependent_pow_apply_of_pow_apply_eq_zero`: if `f ^ m v = 0` and
+  `f ^ (m - 1) v ≠ 0`, then `v, …, f ^ (m - 1) v` are linearly independent.
 -/
 
 public section
@@ -74,3 +79,38 @@ theorem exists_linearIndependent_iterate_mem_span [FiniteDimensional K V] (F : V
     (Module.Finite.not_linearIndependent_of_infinite _)
 
 end Function
+
+namespace Module.End
+
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+
+/-- **Iterates of a nilpotent vector.** If `f ^ m` kills `v` but `f ^ (m - 1)` does not, then
+`v, f v, …, f ^ (m - 1) v` are linearly independent. -/
+theorem linearIndependent_pow_apply_of_pow_apply_eq_zero {f : Module.End K V} {v : V} {m : ℕ}
+    (hm : (f ^ m) v = 0) (hne : (f ^ (m - 1)) v ≠ 0) :
+    LinearIndependent K fun i : Fin m ↦ (f ^ (i : ℕ)) v := by
+  classical
+  -- Applying `f ^ (m - 1 - i)` to a relation whose first nonzero coefficient is at `i` leaves that
+  -- coefficient times `f ^ (m - 1) v`.
+  rw [Fintype.linearIndependent_iff]
+  by_contra! h
+  obtain ⟨c, hc, hc0⟩ := h
+  -- The first index with a nonzero coefficient.
+  have hs : (Finset.univ.filter fun i ↦ c i ≠ 0).Nonempty :=
+    let ⟨i, hi⟩ := hc0; ⟨i, by simpa using hi⟩
+  set i₀ := (Finset.univ.filter fun i ↦ c i ≠ 0).min' hs
+  have hi₀ : c i₀ ≠ 0 := (Finset.mem_filter.1 (Finset.min'_mem _ hs)).2
+  have hlt {i : Fin m} (hi : i < i₀) : c i = 0 := by
+    by_contra h
+    exact (Finset.min'_le _ i (by simpa using h)).not_gt hi
+  have key := congrArg (f ^ (m - 1 - i₀)) hc
+  rw [map_sum, map_zero, Finset.sum_eq_single i₀] at key
+  · rw [map_smul, ← mul_apply_eq_comp, ← pow_add, show m - 1 - i₀ + i₀ = m - 1 by omega] at key
+    exact hne ((smul_eq_zero.1 key).resolve_left hi₀)
+  · intro i _ hi
+    rcases lt_or_gt_of_ne hi with hi | hi
+    · rw [hlt hi, zero_smul, map_zero]
+    · rw [map_smul, ← mul_apply_eq_comp, ← pow_add, pow_map_zero_of_le (by omega) hm, smul_zero]
+  · simp
+
+end Module.End
