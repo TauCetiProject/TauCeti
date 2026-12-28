@@ -46,9 +46,8 @@ variable [MulOneClass G] [ContMDiffMul I ω G] [I.Boundaryless] in
 theorem hasStrictFDerivAt_extChartAt_mul :
     HasStrictFDerivAt (fun z : E × E ↦ e ((e).symm z.1 * (e).symm z.2))
       (ContinuousLinearMap.fst 𝕜 E E + ContinuousLinearMap.snd 𝕜 E E) (e 1, e 1) := by
-  have h : HasFDerivAt (fun a ↦ e ((e).symm a)) (ContinuousLinearMap.id 𝕜 E) (e 1) := by
-    apply (hasFDerivAt_id _).congr_of_eventuallyEq
-    filter_upwards [extChartAt_target_mem_nhds (I := I) (1 : G)] with a ha using (e).right_inv ha
+  have h : HasFDerivAt (fun a ↦ e ((e).symm a)) (ContinuousLinearMap.id 𝕜 E) (e 1) :=
+    (TauCeti.hasMFDerivAt_extChartAt_self (I := I) (1 : G)).hasFDerivAt_comp_extChartAt_symm
   refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
     (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ z.1 * z.2)
     (contMDiffAt_fst.mul contMDiffAt_snd) (one_mul _) _ ?_ ?_

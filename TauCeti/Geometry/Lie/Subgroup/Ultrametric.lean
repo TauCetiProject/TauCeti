@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Geometry.Lie.Haar.Ultrametric
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
@@ -66,14 +67,16 @@ theorem totallyDisconnectedSpace_of_isUltrametricDist : TotallyDisconnectedSpace
   obtain ⟨r, ⟨U, hU⟩, hr⟩ := ((eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall
     I G).and (eventually_nhdsWithin_of_eventually_nhds (eventually_closedBall_subset
       (extChartAt_target_mem_nhds (I := I) (1 : G))))).exists
-  have hs : connectedComponent (1 : G) ⊆ (extChartAt I (1 : G)).source := by
-    refine (U.isClopen.connectedComponent_subset U.one_mem).trans ?_
+  have hs : (U : Set G) ⊆ (extChartAt I (1 : G)).source := by
     rw [hU]
     exact image_subset_iff.mpr fun _ ha ↦ (extChartAt I (1 : G)).map_target (hr ha)
-  rw [totallyDisconnectedSpace_iff_connectedComponent_one]
-  refine Set.Subsingleton.eq_singleton_of_mem ?_ mem_connectedComponent
-  have hd := (isPreconnected_connectedComponent.image _
-    ((continuousOn_extChartAt (1 : G)).mono hs)).subsingleton
-  exact Set.subsingleton_of_image ((extChartAt I (1 : G)).injOn.mono hs) hd
+  have : TotallyDisconnectedSpace U.toSubgroup := by
+    rw [totallyDisconnectedSpace_iff]
+    exact isTotallyDisconnected_of_image
+      (continuousOn_iff_continuous_domRestrict.mp
+        ((continuousOn_extChartAt (1 : G)).mono hs)).continuousOn
+      ((extChartAt I (1 : G)).injOn.mono hs).injective
+      (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  exact Subgroup.totallyDisconnectedSpace_of_isOpen (H := U.toSubgroup) U.isOpen
 
 end ModelWithCorners
