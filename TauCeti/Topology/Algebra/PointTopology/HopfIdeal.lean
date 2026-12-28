@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -61,14 +61,26 @@ noncomputable def quotientPointsSubgroupContinuousMulEquiv :
       (isEmbedding_quotientPointsHom A H I).continuous⟩
     (isEmbedding_quotientPointsHom A H I)
 
--- Use both point formulas with `rw`. The simplifier's index misses them even on their own
--- left-hand sides unless the ambient algebra and ideal are supplied explicitly.
+-- Index by the equivalence itself. Indexing its source type unfolds the quotient
+-- carrier when building the key and misses applications to a variable Hopf algebra.
 /-- The forward map includes the quotient point in the ambient group. -/
+@[simp]
 theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
     (x : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
-    (quotientPointsSubgroupContinuousMulEquiv A H I x : WithConv (H →ₐ[R] A)) =
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      (quotientPointsSubgroupContinuousMulEquiv A H I) x : WithConv (H →ₐ[R] A)) =
       quotientPointsHom H I (CommAlgCat.of R A) x :=
   congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+
+/-- Forgetting the topology recovers the component of the algebraic isomorphism. -/
+theorem quotientPointsSubgroupContinuousMulEquiv_toMulEquiv :
+    (quotientPointsSubgroupContinuousMulEquiv A H I).toMulEquiv =
+      (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).groupIsoToMulEquiv := by
+  refine MulEquiv.ext fun x ↦ ?_
+  change quotientPointsSubgroupContinuousMulEquiv A H I x =
+    (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).hom x
+  rw [quotientPointsSubgroupIso_hom_apply]
+  exact Subtype.ext (coe_quotientPointsSubgroupContinuousMulEquiv_apply A H I x)
 
 /-- The inverse factors the ambient point through the quotient by `I`. -/
 theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
@@ -76,9 +88,20 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
     (quotientPointsSubgroupContinuousMulEquiv A H I).symm g =
       liftQuotientPoint H I (CommAlgCat.of R A) g
         ((mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).mp g.property) := by
-  apply quotientPointsHom_injective H I (CommAlgCat.of R A)
-  rw [quotientPointsHom_liftQuotientPoint, ← coe_quotientPointsSubgroupContinuousMulEquiv_apply,
-    ContinuousMulEquiv.apply_symm_apply]
+  change (quotientPointsSubgroupContinuousMulEquiv A H I).toMulEquiv.symm g = _
+  rw [quotientPointsSubgroupContinuousMulEquiv_toMulEquiv]
+  exact quotientPointsSubgroupIso_inv_apply H I (CommAlgCat.of R A) g
+
+-- Again index by the equivalence, for both bundled and unbundled Hopf algebras.
+/-- To evaluate the inverse on a residue class, evaluate the ambient point on a representative. -/
+@[simp]
+theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) (h : H) :
+    DFunLike.coe (F := no_index _) (α := no_index _)
+      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm
+        (M := no_index _) (N := no_index _) g).ofConv
+      (no_index (Ideal.Quotient.mk I.toIdeal h)) = g.val.ofConv h := by
+  rw [quotientPointsSubgroupContinuousMulEquiv_symm_apply, liftQuotientPoint_mk]
 
 end
 

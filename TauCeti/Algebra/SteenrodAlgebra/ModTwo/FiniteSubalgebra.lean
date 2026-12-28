@@ -30,6 +30,7 @@ construction.
 
 ## Main results
 
+* `TauCeti.ModTwoSteenrodAlgebra.adjoin_image_steenrodSq`: the generator `Sq^0 = 1` can be omitted.
 * `TauCeti.ModTwoSteenrodAlgebra.finiteSubalgebra_induction`: the induction principle for the
   elements of the subalgebra.
 * `TauCeti.ModTwoSteenrodAlgebra.toSubmodule_finiteSubalgebra`: the subalgebra is spanned by the
@@ -66,6 +67,16 @@ squares do. -/
 theorem finiteSubalgebra_le_iff {n : ℕ} {S : Subalgebra (ZMod 2) ModTwoSteenrodAlgebra} :
     finiteSubalgebra n ≤ S ↔ ∀ i < 2 ^ n, steenrodSq i ∈ S :=
   TauCeti.Algebra.adjoinPrefix_le_iff
+
+/-- The generator `Sq^0 = 1` can be omitted. -/
+theorem adjoin_image_steenrodSq (n : ℕ) :
+    Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0 ∧ i < 2 ^ n}) = finiteSubalgebra n := by
+  refine le_antisymm (Algebra.adjoin_le ?_) (finiteSubalgebra_le_iff.2 fun i hi ↦ ?_)
+  · rintro _ ⟨i, hi, rfl⟩
+    exact steenrodSq_mem_finiteSubalgebra hi.2
+  · obtain rfl | hi₀ := eq_or_ne i 0
+    · simp
+    · exact Algebra.subset_adjoin ⟨i, ⟨hi₀, hi⟩, rfl⟩
 
 /-- The chain starts with the scalars. -/
 @[simp]

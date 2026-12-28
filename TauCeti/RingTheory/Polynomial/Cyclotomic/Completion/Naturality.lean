@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
@@ -31,9 +32,19 @@ of their inputs. The equations below hold for all completed elements, not only f
   conjugating the coefficients of `x` by `σ` conjugates the root of the expansion.
 * **Orders.** For `T ⊆ S` and `n ∈ T`, the restriction `R[q]^S → R[q]^T` changes neither the value
   nor the Taylor expansion at a root of `Φ_n`.
+* **Changes of `q`.** An `R`-algebra map `ψ` from `R[q]^S` to `B` or to `B⟦X⟧`, continuous or not,
+  is determined by `ψ q` as soon as `ψ q`, respectively its constant coefficient, is a root `η` of
+  some `Φ_n`, `n ∈ S`. In the first case `ψ` is evaluation at `η`. In the second case it is the
+  Taylor expansion at `η` followed by the substitution of `ψ q - η` for the variable. Taking for
+  `ψ` an algebra map `R[q]^S → R[q]^T` followed by the evaluation or the Taylor expansion at a root
+  `ζ` gives the evaluation and Taylor equations of a change of `q` whose value at `ζ` is a root of
+  some `Φ_n`, `n ∈ S`, such as the power maps.
 
 ## Main results
 
+* `TauCeti.CycloCompletion.algHom_eq_evalRoot`,
+  `TauCeti.CycloCompletion.algHom_apply_eq_subst_taylorAt`: algebra maps to `B` and to `B⟦X⟧` as
+  root evaluations and as substitutions into Taylor expansions.
 * `TauCeti.CycloCompletion.evalRoot_map`, `TauCeti.CycloCompletion.taylorAt_map`: naturality for
   compatible maps of the coefficient ring and the root algebra.
 * `TauCeti.CycloCompletion.evalRoot_algHom_apply`, `TauCeti.CycloCompletion.taylorAt_algHom_apply`:
@@ -234,6 +245,48 @@ theorem taylorAt_map_algebraMap [CommRing B] [Algebra R' B] [Algebra R B] [IsSca
 
 end Coefficients
 
+section ChangeOfVariable
+
+/-- An `R`-algebra map from `R[q]^S` sending `q` to a root `η` of `Φ_n`, `n ∈ S`, is evaluation at
+`η`. Continuity is not assumed. -/
+theorem algHom_eq_evalRoot [Semiring B] [Algebra R B] (ψ : CycloCompletion R S →ₐ[R] B)
+    (hn : n ∈ S) {η : B} (hη : ψ (fromPoly R S X) = η) (h : aeval η (cyclotomic n R) = 0) :
+    ψ = evalRoot hn η h := by
+  have hψ (p : R[X]) : ψ (fromPoly R S p) = aeval η p :=
+    AlgHom.congr_fun (φ₁ := ψ.comp (fromPoly R S)) (Polynomial.algHom_ext (by simp [hη])) p
+  ext x
+  obtain ⟨p, c, -, rfl⟩ :=
+    exists_eq_fromPoly_add_mul (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x
+  simp only [map_add, map_mul, hψ, evalRoot_fromPoly, h, zero_mul]
+
+open PowerSeries.WithPiTopology in
+/-- An `R`-algebra map `ψ` from `R[q]^S` to `B⟦X⟧` such that the constant coefficient `η` of `ψ q`
+is a root of `Φ_n`, `n ∈ S`, is the Taylor expansion at `η` with `ψ q - η` substituted for its
+variable. Continuity is not assumed. -/
+theorem algHom_apply_eq_subst_taylorAt [CommRing B] [Algebra R B]
+    (ψ : CycloCompletion R S →ₐ[R] B⟦X⟧) (hn : n ∈ S) {η : B}
+    (hη : PowerSeries.constantCoeff (ψ (fromPoly R S X)) = η) (h : aeval η (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) :
+    ψ x = (taylorAt hn η h x).subst (ψ (fromPoly R S X) - PowerSeries.C η) := by
+  have hs : PowerSeries.HasSubst (ψ (fromPoly R S X) - PowerSeries.C η) :=
+    PowerSeries.HasSubst.of_constantCoeff_zero' (by simp [hη])
+  let φ : CycloCompletion R S →ₐ[R] B⟦X⟧ :=
+    ((PowerSeries.substAlgHom hs).restrictScalars R).comp (taylorAt hn η h)
+  have hφ (y) : φ y = (taylorAt hn η h y).subst (ψ (fromPoly R S X) - PowerSeries.C η) :=
+    congrFun (PowerSeries.coe_substAlgHom hs) _
+  -- For the discrete topology on `B`, the map `φ` is continuous for the coefficientwise topology,
+  -- which is linear, so `φ` is determined by its value at `q`.
+  let _ : UniformSpace B := ⊥
+  have : IsLinearTopology B⟦X⟧ B⟦X⟧ :=
+    inferInstanceAs (IsLinearTopology (MvPowerSeries Unit B) (MvPowerSeries Unit B))
+  have hc : Continuous φ := by
+    rw [funext hφ]
+    exact (MvPowerSeries.continuous_subst hs.const).comp (continuous_taylorAt hn η h)
+  rw [← hφ, algHom_ext_of_continuous_left hc (φ₂ := ψ)]
+  simp [φ, PowerSeries.substAlgHom_coe, -Polynomial.coe_add]
+
+end ChangeOfVariable
+
 section Orders
 
 variable {T : Set ℕ} (hTS : T ⊆ S) (hn : n ∈ T)
@@ -246,12 +299,9 @@ variable [Semiring B] [Algebra R B] {ζ : B} (hζ : aeval ζ (cyclotomic n R) = 
 `Φ_n`. -/
 @[simp]
 theorem evalRoot_restrict (x : CycloCompletion R S) :
-    evalRoot hn ζ hζ (restrict R hTS x) = evalRoot (hTS hn) ζ hζ x := by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-    (proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex (hTS hn)⟩ : cycloIndex R S) x)
-  rw [evalRoot_eq_aeval_of_proj_eq_mk (hTS hn) ζ hζ dvd_rfl hp.symm,
-    evalRoot_eq_aeval_of_proj_eq_mk hn ζ hζ (f := ⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩)
-      dvd_rfl (by rw [proj_restrict]; exact hp.symm)]
+    evalRoot hn ζ hζ (restrict R hTS x) = evalRoot (hTS hn) ζ hζ x :=
+  AlgHom.congr_fun
+    (algHom_eq_evalRoot ((evalRoot hn ζ hζ).comp (restrict R hTS)) (hTS hn) (by simp) hζ) x
 
 end Eval
 
@@ -262,13 +312,9 @@ a root of `Φ_n`. -/
 @[simp]
 theorem taylorAt_restrict (x : CycloCompletion R S) :
     taylorAt hn ζ hζ (restrict R hTS x) = taylorAt (hTS hn) ζ hζ x := by
-  ext k
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj
-    (⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex (hTS hn) (k + 1)⟩ : cycloIndex R S) x)
-  rw [coeff_taylorAt_of_proj_eq_mk (hTS hn) ζ hζ dvd_rfl hp.symm,
-    coeff_taylorAt_of_proj_eq_mk hn ζ hζ
-      (f := ⟨cyclotomic n R ^ (k + 1), cyclotomic_pow_mem_cycloIndex hn (k + 1)⟩) dvd_rfl
-      (by rw [proj_restrict]; exact hp.symm)]
+  simpa [← PowerSeries.map_algebraMap_eq_subst_X] using
+    algHom_apply_eq_subst_taylorAt ((taylorAt hn ζ hζ).comp (restrict R hTS)) (hTS hn) (η := ζ)
+      (by simp) hζ x
 
 variable {hn hζ} in
 /-- Let `n ∈ T ⊆ S`, and suppose that the Taylor expansion of `R[q]^T` at a root of `Φ_n` is

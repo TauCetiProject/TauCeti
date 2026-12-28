@@ -257,6 +257,16 @@ def pullbackIdIso : A.pullback (ContinuousMap.id Y) ≅ A :=
   unfold pullbackIdIso
   exact fiberMap_isoMk_inv _ _ _ y
 
+/-- Regarding a morphism between pullbacks along the identity as a morphism between the original
+atlases does not change its fibre maps. -/
+theorem fiberMap_pullbackIdIso_inv_comp_comp_hom {A D : FiniteRankAtlas 𝕜 Y}
+    (g : A.pullback (.id Y) ⟶ D.pullback (.id Y)) (y : Y) :
+    ((pullbackIdIso A).inv ≫ g ≫ (pullbackIdIso D).hom).fiberMap y = g.fiberMap y := by
+  rw [fiberMap_comp, fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
+  -- The fibres of a pullback along the identity are literally those of the original atlas, so the
+  -- identity laws are applied by unification.
+  exact (LinearMap.comp_id _).trans (LinearMap.id_comp _)
+
 variable (𝕜 Y) in
 /-- Pullback along the identity is naturally isomorphic to the identity functor. -/
 def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (FiniteRankAtlas 𝕜 Y) :=
@@ -425,6 +435,17 @@ def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : S
     (restrictFunctorCompPullbackIso 𝕜 f hf).inv.app A =
       𝟙 (A.pullback (f.comp (.subtypeVal S))) :=
   (pullbackFunctorCompIsoOfCommSq_inv_app rfl A).trans (eqToHom_refl _ _)
+
+/-- If an isomorphism `σ` over a subset agrees at a point with an isomorphism `γ` over the whole
+space, then `σ ∘ γ⁻¹` is the identity at this point. -/
+theorem fiberMap_mapIso_symm_trans_eq_id {P : Set X} {A D : FiniteRankAtlas 𝕜 X} (γ : A ≅ D)
+    (σ : (restrictFunctor 𝕜 X P).obj A ≅ (restrictFunctor 𝕜 X P).obj D) (p : P)
+    (h : σ.hom.fiberMap p = γ.hom.fiberMap p) :
+    (((restrictFunctor 𝕜 X P).mapIso γ).symm ≪≫ σ).hom.fiberMap p = LinearMap.id :=
+  -- The fibres of the restrictions over `p` are literally those of `A` and `D`.
+  (fiberMap_comp _ σ.hom p).trans <|
+    (congrArg₂ (· ∘ₗ ·) h (fiberMap_pullbackMap (.subtypeVal P) γ.inv p)).trans
+      (γ.finiteRankAtlas_fiberMap_inv_hom_id p)
 
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the

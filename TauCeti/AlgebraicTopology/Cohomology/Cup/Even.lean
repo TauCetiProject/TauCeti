@@ -27,6 +27,8 @@ ring `⨁ i, H²ⁱ(X; k)`, and can be localized at sets of even classes, such a
 
 * `TopCat.evenSingularCohomologyInclusion`: the inclusion of the even cohomology ring in the
   cohomology ring.
+* `TopCat.evenSingularCohomologyInclusion_apply_two_mul`,
+  `TopCat.evenSingularCohomologyInclusion_apply_of_odd`: the components of an even class.
 * `TopCat.commute_evenSingularCohomologyInclusion`: even classes commute with all classes.
 * `TopCat.singularCohomologyAlgHom_evenSingularCohomologyInclusion`: the inclusion commutes with
   pullbacks along continuous maps.
@@ -77,6 +79,33 @@ theorem evenSingularCohomologyInclusion_of {i : ℕ}
     (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w))
     _ _ _ i a).trans ?_
   exact lof_eq_of k ℕ _ (2 * i) _
+
+/-- The component of degree `2 * i` of an even class is its component of index `i`. -/
+@[simp]
+theorem evenSingularCohomologyInclusion_apply_two_mul
+    (x : ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w)) (i : ℕ) :
+    X.evenSingularCohomologyInclusion x (2 * i) = x i := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero, DirectSum.zero_apply, DirectSum.zero_apply]
+  | add x y hx hy => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hx, hy]
+  | of j a =>
+    rw [evenSingularCohomologyInclusion_of]
+    by_cases h : j = i
+    · subst h
+      rw [of_eq_same, of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (Ne.symm h), of_eq_of_ne _ _ _ (by omega)]
+
+/-- An even class has no component of odd degree. -/
+theorem evenSingularCohomologyInclusion_apply_of_odd
+    (x : ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w)) {n : ℕ} (hn : Odd n) :
+    X.evenSingularCohomologyInclusion x n = 0 := by
+  obtain ⟨m, rfl⟩ := hn
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero, DirectSum.zero_apply]
+  | add x y hx hy => rw [map_add, DirectSum.add_apply, hx, hy, add_zero]
+  | of j a => rw [evenSingularCohomologyInclusion_of, of_eq_of_ne _ _ _ (by omega)]
 
 /-- **Even classes are central**: they commute with every class of the cohomology ring. -/
 theorem commute_evenSingularCohomologyInclusion

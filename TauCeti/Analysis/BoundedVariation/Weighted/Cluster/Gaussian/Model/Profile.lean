@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -27,6 +28,7 @@ model interface areas. Off the range of `Ψ` the value is `0`.
 * `TauCeti.modelProfile_eq_sum_invFun`: on the open simplex, `I_m(v) = Σ_{i<j} A^m_ij(Ψ⁻¹(v))`;
 * `TauCeti.modelProfile_modelMeasureMap_eq_toReal_perimeter`: `I_m(Ψ(x)) = P_γ(x + Ω^m)`, for
   `2 ≤ q`;
+* `TauCeti.contDiffOn_modelProfile`: the model profile is smooth on the open simplex;
 * `TauCeti.modelProfile_pos`: for `2 ≤ q` the model profile is positive on the open simplex;
 * `TauCeti.modelProfile_eq_zero_of_le_one`: for `q ≤ 1` it vanishes;
 * `TauCeti.modelProfile_two_eq_gaussianIsoperimetricProfile`: for two cells it is the Gaussian
@@ -36,7 +38,7 @@ model interface areas. Off the range of `Ψ` the value is `0`.
 ## References
 
 * E. Milman, J. Neeman, *The Gaussian double-bubble and multi-bubble conjectures*,
-  Ann. of Math. (2022), Definition 2.2.
+  Ann. of Math. (2022), Definition 2.2 and Lemma 2.3.
 -/
 
 public section
@@ -44,7 +46,7 @@ public section
 noncomputable section
 
 open Set MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
@@ -94,6 +96,35 @@ theorem modelProfile_modelMeasureMap_eq_toReal_perimeter (hq : 2 ≤ q)
   rw [modelProfile_modelMeasureMap, modelCluster_perimeter hq,
     ENNReal.toReal_sum fun i _ => ENNReal.sum_ne_top.2 (hne i)]
   exact Finset.sum_congr rfl fun i _ => (ENNReal.toReal_sum (hne i)).symm
+
+/-- The profile at `Ψ(x)` is `−1/√2` times the divergence of the measure map, computed in
+any orthonormal basis of the tangent space. -/
+theorem modelProfile_modelMeasureMap_eq_sum_inner_fderiv {κ : Type*} [Fintype κ]
+    (b : OrthonormalBasis κ ℝ (simplexTangent (Fin q))) (x : simplexTangent (Fin q)) :
+    modelProfile q (modelMeasureMap q x) =
+      -(√2)⁻¹ * ∑ k, ⟪(b k : EuclideanSpace ℝ (Fin q)),
+        fderiv ℝ (modelMeasureMap q) x (b k)⟫ := by
+  simp only [modelProfile_modelMeasureMap, (hasFDerivAt_modelMeasureMap x).fderiv,
+    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    real_inner_smul_right, ← Finset.mul_sum, sum_inner_interfaceOperator]
+  rw [← mul_assoc, neg_mul_neg, ← mul_inv, Real.mul_self_sqrt zero_le_two,
+    inv_mul_cancel_left₀ (by norm_num)]
+
+/-- The model perimeter is smooth as a function of the apex of the cluster. -/
+theorem contDiff_modelProfile_modelMeasureMap (q : ℕ) :
+    ContDiff ℝ ∞ (fun x => modelProfile q (modelMeasureMap q x)) := by
+  let b := stdOrthonormalBasis ℝ (simplexTangent (Fin q))
+  simp_rw [modelProfile_modelMeasureMap_eq_sum_inner_fderiv b]
+  refine contDiff_const.mul (ContDiff.sum fun k _ => ?_)
+  exact ContDiff.inner ℝ contDiff_const
+    (((contDiff_modelMeasureMap q).fderiv_right (by simp)).clm_apply contDiff_const)
+
+/-- The Gaussian model profile is smooth on the relative interior of the simplex. -/
+theorem contDiffOn_modelProfile (q : ℕ) :
+    ContDiffOn ℝ ∞ (modelProfile q) {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
+  refine ((contDiff_modelProfile_modelMeasureMap q).comp_contDiffOn
+    (contDiffOn_invFun_modelMeasureMap q)).congr fun v hv => ?_
+  simp only [Function.comp_apply, modelMeasureMap_invFun hv.1 hv.2]
 
 /-- **The model profile is positive on the open simplex**, for `2 ≤ q`. -/
 theorem modelProfile_pos (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
