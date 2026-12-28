@@ -117,6 +117,23 @@ abbrev affineSpace (R : Type u) [CommRing R] (ι : Type v) :
     PerfectFpAlgCat.{w} p R ⥤ Type (max v w) :=
   ObjectProperty.ι _ ⋙ opOp (CommAlgCat.{w} R) ⋙ FunctorOfPoints.affineSpaceFunctor.{u, v, w} R ι
 
+section AffineSpace
+
+variable {p} {R : Type u} [CommRing R] {ι : Type v} {S T : PerfectFpAlgCat.{w} p R}
+
+/-- The points of the affine space over `S` are the functions `ι → S`. Not `@[simp]`: `simp` already
+unfolds the composite through `Functor.comp_obj`. -/
+theorem affineSpace_obj : (affineSpace.{w} p R ι).obj S = (ι → S.obj) :=
+  rfl
+
+/-- A map `f : S ⟶ T` acts on the points of the affine space by `t ↦ f ∘ t`. Not `@[simp]`: `simp`
+already unfolds the composite through `Functor.comp_map`. -/
+theorem affineSpace_map_apply (f : S ⟶ T) (t : ι → S.obj) :
+    (affineSpace.{w} p R ι).map f t = f.hom.hom ∘ t :=
+  rfl
+
+end AffineSpace
+
 variable (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
 
 /-- `k` as a perfect algebra over itself. -/

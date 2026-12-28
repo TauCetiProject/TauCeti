@@ -23,7 +23,8 @@ Let `p` be a prime, let `m` be coprime to `h`, let `b` be the superbasic element
 Witt vector Frobenius. Let `E = (A, φ)` be an extended semi-module for `μ` with set of chart indices
 `V`. Over a field with a valuation, `TauCeti.ExtendedSemiModule.chartLattice` attaches to integral
 coordinates indexed by `V` a lattice with set of leading indices `A`. This file constructs this
-chart over rings `S` with `p = 0`, with coordinates in `S`, and for perfect `S` as a morphism
+chart, with coordinates in `S`, over rings `S` with `p = 0` for which `W(S)` embeds in `W(S)[1/p]`
+(for instance reduced or perfect ones), and for perfect `S` as a morphism
 `TauCeti.ExtendedSemiModule.superbasicChart` from the perfect affine space `𝔸^V` to the Witt vector
 affine Grassmannian. It takes values in the bounded locus `X_{≤μ}(b)`, and it restricts to a
 monomorphism from an open subfunctor of `𝔸^V`, the preimage of `X_μ(b)`, to the stratum of `E` in
@@ -60,7 +61,7 @@ that `ν` is majorized by `μ`. If `ν = μ`, then the functions agree.
   `TauCeti.ExtendedSemiModule.chartLattice` over a perfect field.
 * `TauCeti.ExtendedSemiModule.range_superbasicChart_le`: the chart takes values in `X_{≤μ}(b)`.
 * `TauCeti.ExtendedSemiModule.mem_superbasicChartDomain_iff_mem_wittSphericalLocus`,
-  `TauCeti.ExtendedSemiModule.exists_ideal_comp_mem_superbasicChartDomain_iff`: the domain is the
+  `TauCeti.ExtendedSemiModule.exists_ideal_map_mem_superbasicChartDomain_iff`: the domain is the
   preimage of `X_μ(b)`, and it is open.
 * `TauCeti.ExtendedSemiModule.IsCyclic.superbasicChartDomain_eq_top`: for cyclic `E` the domain is
   the whole affine space.
@@ -85,6 +86,8 @@ open CategoryTheory Matrix
 namespace TauCeti.ExtendedSemiModule
 
 open ADLV AffineGrassmannian ProjectiveLattice
+open TauCeti.WittVector (teichmullerCoordinates teichmullerCoordinates_eq_comp
+  awayNatCastMap_comp_teichmullerCoordinates awayAddVal_teichmullerCoordinates_nonneg)
 
 universe v w u
 
@@ -98,25 +101,7 @@ variable {m h : ℕ} [NeZero h] {μ : Fin h → ℕ} {E : ExtendedSemiModule m h
 
 section Ring
 
-variable {S T ι : Type*} [CommRing S] [CommRing T]
-
-variable (p) in
-/-- The Teichmüller representatives in `W(S)[1/p]` of a family of coordinates in `S`. -/
-noncomputable def teichmullerCoordinates (t : ι → S) : ι → Localization.Away (p : 𝕎 S) :=
-  fun i ↦ algebraMap (𝕎 S) _ (WittVector.teichmuller p (t i))
-
-/-- The value of the family of Teichmüller representatives at an index. -/
-@[simp]
-theorem teichmullerCoordinates_apply (t : ι → S) (i : ι) :
-    teichmullerCoordinates p t i = algebraMap (𝕎 S) _ (WittVector.teichmuller p (t i)) :=
-  (rfl)
-
-/-- Teichmüller representatives are compatible with ring maps `S → T`. -/
-theorem awayNatCastMap_comp_teichmullerCoordinates (f : S →+* T) (t : ι → S) :
-    Localization.awayNatCastMap p (WittVector.map f) ∘ teichmullerCoordinates p t =
-      teichmullerCoordinates p (f ∘ t) := by
-  ext i
-  simp
+variable {S T : Type*} [CommRing S] [CommRing T]
 
 variable (p) in
 /-- The matrix over `W(S)[1/p]` whose columns are the vectors `F b`, for `b` in the residue basis of
@@ -173,11 +158,6 @@ end Ring
 section Field
 
 variable {K : Type*} [Field K] [CharP K p] [PerfectRing K p]
-
-/-- Teichmüller representatives are integral. -/
-theorem awayAddVal_teichmullerCoordinates_nonneg {ι : Type*} (t : ι → K) (i : ι) :
-    0 ≤ WittVector.awayAddVal p K (teichmullerCoordinates p t i) :=
-  WittVector.integers_awayAddVal.zero_le_map_algebraMap _
 
 /-- Over a perfect field the determinant of the matrix of the chart has valuation `0`. -/
 theorem awayAddVal_det_wittChartMatrix (hmh : m.Coprime h) (r : ℕ) (t : E.chartIndices → K) :
@@ -333,14 +313,8 @@ theorem hasRelativePositionLE_wittChart (hmh : m.Coprime h) (r : ℕ)
   obtain ⟨seq', hseq'⟩ := E'.exists_isSequenceDecomposition
   rw [← hA', hA] at hseq'
   refine hasRelativePositionLE_iff.mpr ⟨_, hν, majorizes_natCast_iff_forall_sum_min_le.mpr
-    ⟨?_, hseq.sum_min_le_sum_min hseq' fun a _ ↦ hφ' ▸
+    ⟨E'.sum_eq.trans E.sum_eq.symm, hseq.sum_min_le_sum_min hseq' fun a _ ↦ hφ' ▸
       φ_le_frobeniusDivisibility_chartLattice hσ hϖ hmh hx a⟩⟩
-  -- Both types have sum `m`.
-  have hsum {κ : Fin h → ℕ} (E₁ : ExtendedSemiModule m h κ) : ∑ i, κ i = m := by
-    obtain ⟨g, -, hg, -⟩ := exists_mem_affineDeligneLusztigPoints_of_extendedSemiModule
-      (ϖ := Units.mk0 _ (AddValuation.ne_zero_of_map_eq_one hϖ)) hσ hϖ hmh E₁
-    exact sum_eq_of_mem_affineDeligneLusztigPoints hσ (by simp [hϖ]) hg
-  exact (hsum E').trans (hsum E).symm
 
 /-- **The chart is bijective on points over a perfect field** ([Vie06, Theorem 4.3], on points): it
 is a bijection from the set of coordinates whose lattice has label `E` in degree `0` onto the set of
@@ -354,6 +328,7 @@ theorem bijOn_wittChart (hmh : m.Coprime h) (r : ℕ) :
       ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) WittVector.awayAddVal_natCast_p hmh
     (fun s : K ↦ WittVector.integers_awayAddVal.zero_le_map_algebraMap (WittVector.teichmuller p s))
     fun _ ↦ WittVector.existsUnique_awayAddVal_sub_teichmuller_pos
+  simp only [← teichmullerCoordinates_eq_comp] at hbij
   -- `N t` is the chart lattice over the integer subring of `W(K)[1/p]`.
   set N := fun t : E.chartIndices → K ↦ E.chartLattice (WittVector.awayAddVal p K)
     (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
@@ -394,6 +369,7 @@ theorem exists_hasSuperbasicLabel_wittChart (hmh : m.Coprime h) (r : ℕ) :
   obtain ⟨t, ht⟩ := E.exists_hasHodgeType_chartLattice (WittVector.awayAddVal_awayNatCastMap
       ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) WittVector.awayAddVal_natCast_p hmh
     fun _ hc ↦ (WittVector.existsUnique_awayAddVal_sub_teichmuller_pos hc).exists
+  rw [← teichmullerCoordinates_eq_comp] at ht
   exact ⟨t, (hasSuperbasicLabel_wittChart_iff hmh r t).mpr
     ((hasHodgeType_iff_hasRelativePosition (coe_chartLattice_eq_wittChart hmh r t)).mp ht)⟩
 
@@ -418,9 +394,10 @@ noncomputable def superbasicChart (hmh : m.Coprime h) (r : ℕ) :
     refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
       perfectAlgebraWittLatticeFunctor_map_apply]
-    -- By definition of `affineSpace`, its map for `f` is `t ↦ f ∘ t`.
-    exact (awayNatCastBaseChange_wittChart hmh r S.property.natCast_eq_zero
-      T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj) t).symm
+    exact (congrArg (wittChart hmh r T.property.natCast_eq_zero)
+      (CommAlgCat.PerfectFpAlgCat.affineSpace_map_apply f t)).trans
+        (awayNatCastBaseChange_wittChart hmh r S.property.natCast_eq_zero
+          T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj) t).symm
 
 variable {hmh : m.Coprime h} {r : ℕ}
 
@@ -444,14 +421,15 @@ theorem wittChart_mem_wittBoundedSphericalLocus (t : E.chartIndices → S.obj) :
 /-- The chart takes values in the bounded spherical locus `X_{≤μ}(b)`. -/
 theorem range_superbasicChart_le : Subfunctor.range (superbasicChart.{v, w} (p := p) E k hmh r) ≤
     wittBoundedSphericalLocus r (wittSuperbasicElement p h m k) (fun i ↦ (μ i : ℤ)) := by
-  rintro S _ ⟨(t : E.chartIndices → S.obj), rfl⟩
+  rintro S _ ⟨t, rfl⟩
+  simp only [CommAlgCat.PerfectFpAlgCat.affineSpace_obj] at t
   rw [superbasicChart_app_apply]
   exact wittChart_mem_wittBoundedSphericalLocus t
 
 variable (E k hmh r) in
 /-- The domain of the chart: the subfunctor of the affine space of the coordinates whose lattice
 lies in the stratum of `E` in degree `0`. It is open
-(`TauCeti.ExtendedSemiModule.exists_ideal_comp_mem_superbasicChartDomain_iff`). -/
+(`TauCeti.ExtendedSemiModule.exists_ideal_map_mem_superbasicChartDomain_iff`). -/
 noncomputable def superbasicChartDomain :
     Subfunctor (CommAlgCat.PerfectFpAlgCat.affineSpace.{w} p k E.chartIndices) :=
   (superbasicStratum r 0 E k).preimage (superbasicChart E k hmh r)
@@ -479,9 +457,9 @@ theorem mem_superbasicChartDomain_iff_mem_wittSphericalLocus
 /-- **The domain of the chart is open**: for coordinates `t` in `S` there is an ideal `J` of `S`
 such that the image of `t` under `f : S → T` lies in the domain exactly when `J` generates the unit
 ideal of `T`. -/
-theorem exists_ideal_comp_mem_superbasicChartDomain_iff (t : E.chartIndices → S.obj) :
+theorem exists_ideal_map_mem_superbasicChartDomain_iff (t : E.chartIndices → S.obj) :
     ∃ J : Ideal S.obj, ∀ {T : (_root_.CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
-      (f : S ⟶ T), (f.hom.hom ∘ t : E.chartIndices → T.obj) ∈
+      (f : S ⟶ T), (CommAlgCat.PerfectFpAlgCat.affineSpace p k E.chartIndices).map f t ∈
         (superbasicChartDomain E k hmh r).obj T ↔ J.map (f.hom.hom : S.obj →+* T.obj) = ⊤ := by
   obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittSphericalLocus_iff r (wittSuperbasicElement p h m k)
     (fun i ↦ (μ i : ℤ)) (wittChart (S := S.obj) hmh r S.property.natCast_eq_zero t)
@@ -489,13 +467,15 @@ theorem exists_ideal_comp_mem_superbasicChartDomain_iff (t : E.chartIndices → 
   have hf := (perfectAlgebraWittLatticeFunctor_map_apply f _).trans
     (awayNatCastBaseChange_wittChart hmh r S.property.natCast_eq_zero T.property.natCast_eq_zero
       (f.hom.hom : S.obj →+* T.obj) t)
-  rw [mem_superbasicChartDomain_iff_mem_wittSphericalLocus]
+  rw [CommAlgCat.PerfectFpAlgCat.affineSpace_map_apply]
+  refine mem_superbasicChartDomain_iff_mem_wittSphericalLocus.trans ?_
   exact hf ▸ (hJ f).trans (and_iff_right (hf ▸ wittChart_mem_wittBoundedSphericalLocus _))
 
 /-- For a cyclic extended semi-module the domain of the chart is the whole affine space. -/
 theorem IsCyclic.superbasicChartDomain_eq_top (hE : E.IsCyclic) :
     superbasicChartDomain.{v, w} (p := p) E k hmh r = ⊤ := by
-  ext S (t : E.chartIndices → S.obj)
+  ext S t
+  simp only [CommAlgCat.PerfectFpAlgCat.affineSpace_obj] at t
   refine iff_of_true (mem_superbasicChartDomain_iff.mpr (mem_superbasicStratum.mpr
     fun K _ _ _ φ ↦ ?_)) trivial
   rw [awayNatCastBaseChange_wittChart hmh r _ (CharP.cast_eq_zero K p)]
@@ -531,7 +511,8 @@ instance mono_superbasicStratumChart :
   rw [NatTrans.mono_iff_mono_app]
   intro S
   rw [mono_iff_injective]
-  rintro ⟨(t : E.chartIndices → S.obj), ht⟩ ⟨(t' : E.chartIndices → S.obj), ht'⟩ heq
+  rintro ⟨t, ht⟩ ⟨t', ht'⟩ heq
+  simp only [CommAlgCat.PerfectFpAlgCat.affineSpace_obj] at t t'
   have heq : wittChart hmh r S.property.natCast_eq_zero t =
       wittChart hmh r S.property.natCast_eq_zero t' := by
     simpa only [coe_superbasicStratumChart_app_apply] using congrArg Subtype.val heq

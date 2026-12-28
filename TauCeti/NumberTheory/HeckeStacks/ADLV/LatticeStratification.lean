@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.Frobenius.Inverted
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.Topology.LocallyClosed
 
