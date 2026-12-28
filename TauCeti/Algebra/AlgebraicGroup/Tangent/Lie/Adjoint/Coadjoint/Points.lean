@@ -24,7 +24,8 @@ polynomials. This is the criterion of
 `TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Coadjoint.Scaled` for linear forms on `A ⊗ 𝔤`.
 
 If a group `Θ` acts on `G` by automorphisms, then `Θ` preserves the invariant polynomials. So the
-cone is stable under `G(A) ⋊ Θ`, which for a dual group is the group of `A`-points of the L-group.
+cone is stable under `G(A) ⋊ Θ`. For a dual group with the action of a Galois group, this is the
+group in which the lifts of L-parameters take their values.
 
 ## Main definitions
 
