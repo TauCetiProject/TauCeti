@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
 
 /-!
@@ -30,15 +30,9 @@ to the image of `H₂(G, M 1)`, and the class of `z` lifts to `H₃(G; C)` if an
 `δ c₂` lies in that image
 (`HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`).
 
-The last section is the case of the complex `C_*(X)` of ordered configurations of a set `X` with an
-action of `G`, whose term `C_n(X)` is the permutation representation on the injective words of
-length `n + 1`.
-
 ## Main definitions
 
 * `HomologicalComplex.groupHyperhomologyTransgression`: the pairs of classes joined by a zigzag.
-* `TauCeti.configurationComplex.transgression`: these pairs for the complex of ordered
-  configurations.
 
 ## Main results
 
@@ -46,8 +40,6 @@ length `n + 1`.
   if and only if it is related to `0`.
 * `HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`: the
   criterion above.
-* `mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression`, in the namespace
-  `TauCeti.configurationComplex`: the criterion for the complex of ordered configurations.
 
 ## References
 
@@ -241,49 +233,3 @@ theorem mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
 end Differential
 
 end HomologicalComplex
-
-namespace TauCeti.configurationComplex
-
-open HomologicalComplex
-
-variable {k : Type u} [CommRing k] {G : Type u} [Group G] {X : Type u} [MulAction G X]
-
-/-- The chain `(g) ⊗ [w]` goes to the class of the word `w`. -/
-lemma zeroChainsToCoinvariants_homogeneousChain {n : ℕ} (g : Fin 1 → G) (w : Fin (n + 1) ↪ X) :
-    ((configurationComplex k G X).zeroChainsToCoinvariants
-        (fun p ↦ eqToIso (configurationComplex_X k G X p)) n).hom
-      (TauCeti.groupHomology.homogeneousChain (Rep.ofMulAction k G _) g
-        (MonoidAlgebra.single w 1)) = coinvariantsWord k G w := by
-  rw [← coinvariantsWord_smul k (g 0) w, coinvariantsWord_def, zeroChainsToCoinvariants_def,
-    eqToIso.inv]
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  congr 2
-  exact (TauCeti.groupHomology.chainsIso₀_hom_homogeneousChain g _).trans
-    (Representation.ofMulAction_single _ _ _)
-
-variable (k G X) in
-/-- The transgression of the complex of ordered configurations: the pairs of a class of
-`H₃(C_*(X)_G)` and a class of `H₂(G, C_0(X))` which are joined by a zigzag, see
-`HomologicalComplex.groupHyperhomologyTransgression`. -/
-abbrev transgression : Submodule k ((coinvariants k G X).homology 3 ×
-    groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2) :=
-  (configurationComplex k G X).groupHyperhomologyTransgression
-    (fun p ↦ eqToIso (configurationComplex_X k G X p))
-    (fun p ↦ configurationDifferential k G X (p + 1))
-
-/-- **The obstruction to lifting classes of configurations to hyperhomology.** Suppose that
-`H₁(G, C_2(X)) ⟶ H₁(G, C_1(X))` is injective, and let a zigzag join a class `x` of `H₃(C_*(X)_G)` to
-a class `θ` of `H₂(G, C_0(X))`. Then `x` comes from `H₃(G; C_*(X))` if and only if `θ` comes from
-`H₂(G, C_1(X))`. -/
-theorem mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
-    [Mono (homologyDifferential k G X 2 1)] {x : (coinvariants k G X).homology 3}
-    {θ : groupHomology (Rep.ofMulAction k G (Fin 1 ↪ X)) 2} (h : (x, θ) ∈ transgression k G X) :
-    x ∈ LinearMap.range
-        ((configurationComplex k G X).groupHyperhomologyToCoinvariants 3).hom ↔
-      θ ∈ LinearMap.range (homologyDifferential k G X 1 2).hom :=
-  HomologicalComplex.mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression
-    (C := configurationComplex k G X) (M := fun p ↦ Rep.ofMulAction k G (Fin (p + 1) ↪ X))
-    (e := fun p ↦ eqToIso (configurationComplex_X k G X p))
-    (δ := fun p ↦ configurationDifferential k G X (p + 1)) (fun p ↦ by simp) h
-
-end TauCeti.configurationComplex

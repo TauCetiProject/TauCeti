@@ -33,8 +33,10 @@ a zigzag of chains which starts at the given class, comes from `H₂(GL₂(F), C
 (`TauCeti.rankTwoLiftCycle`), so every class `x` of `P(F)` has a zigzag, and the image of its end in
 `H₂(Fˣ × Fˣ, ℤ)`, modulo the exchange of the two factors of the torus, is a pair in
 `⋀²Fˣ × antisymSquare ℤ Fˣ` with second component `-∂x` and first component the image of `∂x`
-(`TauCeti.preBloch.exists_mem_transgression`). The image of `H₂(GL₂(F), C_1)` is the kernel of the
-map to these pairs, so the obstruction vanishes if and only if `∂x = 0`.
+(`TauCeti.preBloch.exists_mem_transgression`). The image of `H₂(GL₂(F), C_1)` lies in the kernel
+of the map to these pairs, and is equal to it for infinite `F`
+(`TauCeti.mem_range_homologyDifferential_one_two_iff`), so the obstruction then vanishes if and only
+if `∂x = 0`.
 
 That the image lies in `B(F)` holds for hyperhomology over every field, also a finite one. The field
 is assumed to be infinite where `C_*` has to resolve `ℤ`, and where the group of upper triangular
@@ -54,6 +56,8 @@ matrices has to have the homology of its torus.
   points to the points is `1 - σ_*`.
 * `TauCeti.preBloch.exists_mem_transgression`: every class `x` of `P(F)` has a zigzag, whose end has
   the invariants `(∂x, -∂x)`.
+* `TauCeti.mem_range_homologyDifferential_one_two_iff`: for an infinite field, the image of
+  `H₂(GL₂(F), C_1)` in `H₂(GL₂(F), C_0)` is the kernel of the map to these pairs.
 * `TauCeti.coe_rankTwoGroupHomologyToBlochGroup`: the composite of the rank-two Bloch map with the
   inclusion of `B(F)` in `P(F)` is the canonical map to the homology of the coinvariants.
 * `TauCeti.rankTwoGroupHomologyToBlochGroup_surjective`: the rank-two Bloch map is surjective.
@@ -157,9 +161,10 @@ theorem preBloch.exists_mem_transgression (x : preBloch F) :
     exact ⟨-θ, by rw [map_neg]; exact neg_mem h, by
       rw [map_neg, map_neg, e, map_neg, map_neg, Prod.neg_mk]⟩
 
-/-- A class in the homology of the points which comes from the pairs of points has zero invariants
-on the torus. -/
-private lemma toCoinvariants_homologyDifferential
+/-- For every field `F`, a class in `H₂(GL₂(F), ℤ[ℙ¹(F)])` which comes from the pairs of points goes
+to zero in `⋀²Fˣ × antisymSquare ℤ Fˣ`, the homology of the torus in degree two modulo the exchange
+of the two factors. -/
+theorem h2ProdSelfToExteriorSquareProdAntisymSquare_rankTwoPointsToTorus_homologyDifferential
     (η : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 2 ↪ ℙ F (Fin 2 → F))) 2) :
     h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ
       (rankTwoPointsToTorus F ℤ 2 (homologyDifferential ℤ _ _ 1 2 η)) = 0 := by
@@ -169,19 +174,25 @@ private lemma toCoinvariants_homologyDifferential
     (ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
       ℤ F 2) ζ).symm⟩
 
-/-- For an infinite field, the invariants on the torus detect the classes in the homology of the
-points which come from the pairs of points. -/
-private lemma mem_range_homologyDifferential [Infinite F]
-    {θ : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 1 ↪ ℙ F (Fin 2 → F))) 2}
-    (hθ : h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) = 0) :
-    θ ∈ LinearMap.range (homologyDifferential ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 2).hom := by
-  obtain ⟨ζ, hζ⟩ := (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).1 hθ
-  refine ⟨(ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
-      (stabilizerInftyZeroEquiv F) 2).inv ζ,
-    (ModuleCat.mono_iff_injective (rankTwoPointsToTorus F ℤ 2)).1 inferInstance ?_⟩
-  exact (ConcreteCategory.congr_hom
-    (ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
-      ℤ F 2) ζ).trans hζ
+/-- **The image of the pairs of points in degree two.** For an infinite field `F`, a class in
+`H₂(GL₂(F), ℤ[ℙ¹(F)])` comes from the pairs of points if and only if it goes to zero in
+`⋀²Fˣ × antisymSquare ℤ Fˣ`, the homology of the torus in degree two modulo the exchange of the two
+factors. -/
+theorem mem_range_homologyDifferential_one_two_iff [Infinite F]
+    {θ : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 1 ↪ ℙ F (Fin 2 → F))) 2} :
+    θ ∈ LinearMap.range (homologyDifferential ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 2).hom ↔
+      h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) = 0 := by
+  constructor
+  · rintro ⟨η, rfl⟩
+    exact h2ProdSelfToExteriorSquareProdAntisymSquare_rankTwoPointsToTorus_homologyDifferential η
+  · intro hθ
+    obtain ⟨ζ, hζ⟩ := (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).1 hθ
+    refine ⟨(ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
+        (stabilizerInftyZeroEquiv F) 2).inv ζ,
+      (ModuleCat.mono_iff_injective (rankTwoPointsToTorus F ℤ 2)).1 inferInstance ?_⟩
+    exact (ConcreteCategory.congr_hom
+      (ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
+        ℤ F 2) ζ).trans hζ
 
 variable (F) in
 /-- **The rank-two Bloch map on hyperhomology.** For every field `F`, the map from the
@@ -198,8 +209,8 @@ def rankTwoGroupHyperhomologyToBlochGroup :
     obtain ⟨η, rfl⟩ := (mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression hθ).1
       ⟨y, by rw [LinearEquiv.symm_apply_apply]⟩
     rw [mem_blochGroup, ← neg_eq_zero]
-    exact (congrArg Prod.snd h).symm.trans
-      (congrArg Prod.snd (toCoinvariants_homologyDifferential η))
+    exact (congrArg Prod.snd h).symm.trans (congrArg Prod.snd
+      (h2ProdSelfToExteriorSquareProdAntisymSquare_rankTwoPointsToTorus_homologyDifferential η))
 
 /-- In the pre-Bloch group, the rank-two Bloch map on hyperhomology is the map to the homology of
 the coinvariants. -/
@@ -220,7 +231,7 @@ theorem rankTwoGroupHyperhomologyToBlochGroup_surjective [Infinite F] :
   obtain ⟨θ, hθ, h⟩ := preBloch.exists_mem_transgression x
   rw [mem_blochGroup.1 hx, map_zero, neg_zero] at h
   obtain ⟨y, hy⟩ := (mem_range_groupHyperhomologyToCoinvariants_iff_of_mem_transgression hθ).2
-    (mem_range_homologyDifferential h)
+    (mem_range_homologyDifferential_one_two_iff.2 h)
   exact ⟨y, Subtype.ext ((LinearEquiv.eq_symm_apply _).1 hy)⟩
 
 section Infinite
