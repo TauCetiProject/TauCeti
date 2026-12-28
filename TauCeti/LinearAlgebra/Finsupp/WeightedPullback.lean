@@ -75,7 +75,7 @@ theorem sum_weightedPullback {n : ℕ} (hn : ∀ b, mapDomain f d b = n) (x : β
     (weightedPullback R f d x).sum (fun _ z ↦ z) = (n : R) * x.sum (fun _ z ↦ z) := by
   have h := congrArg Finsupp.degree (mapDomain_weightedPullback R f d hn x)
   rw [Finsupp.degree_mapDomain, map_nsmul, nsmul_eq_mul] at h
-  exact h
+  simpa only [Finsupp.degree_apply, Finsupp.sum] using h
 
 /-- Positive fibre sums make weighted pullback injective, even when they vary. -/
 theorem weightedPullback_injective [HasUniqueDiv R] (hn : ∀ b, 0 < mapDomain f d b) :
