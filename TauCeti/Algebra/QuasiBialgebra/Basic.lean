@@ -85,7 +85,7 @@ private theorem split_right (hq : IsQuasiBialgebra q) :
       ((Algebra.TensorProduct.assoc k k k H H A).toAlgHom.comp
         (map q.comul (AlgHom.id k A))) =
       map (AlgHom.id k H) (includeRight : A →ₐ[k] k ⊗[k] A) := by
-  rw [map_map_comp_assoc_comp_map, hq.counit_right]
+  rw [AlgHom.map_map_comp_assoc_comp_map, hq.counit_right]
   refine Algebra.TensorProduct.ext' fun x y => ?_
   simp
 
@@ -94,7 +94,7 @@ private theorem split_left (hq : IsQuasiBialgebra q) :
       ((Algebra.TensorProduct.assoc k k k H H A).toAlgHom.comp
         (map q.comul (AlgHom.id k A))) =
       (includeRight : _ →ₐ[k] k ⊗[k] (H ⊗[k] A)) := by
-  have e := map_map_comp_assoc_comp_map q.comul q.counit (AlgHom.id k H) (AlgHom.id k A)
+  have e := q.comul.map_map_comp_assoc_comp_map q.counit (AlgHom.id k H) (AlgHom.id k A)
   rw [map_id, hq.counit_left] at e
   rw [e]
   refine Algebra.TensorProduct.ext' fun x y => ?_
@@ -125,7 +125,8 @@ theorem counit_left_Φ (hq : IsQuasiBialgebra q) :
   have he := (q.Φ.isUnit.map s).mul_eq_right.mp h.symm
   have e := congrArg ((Algebra.TensorProduct.lid k _).toAlgHom.comp
     (map q.counit (AlgHom.id k (k ⊗[k] (H ⊗[k] H))))) he
-  simpa [p, i, j] using e
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, includeRight_apply, map_tmul,
+    AlgHom.id_apply, map_one, lid_tmul, one_smul] using e
 
 /-- The last leg of the associator is counit-normalized. -/
 theorem counit_right_Φ (hq : IsQuasiBialgebra q) :
@@ -141,7 +142,7 @@ theorem counit_right_Φ (hq : IsQuasiBialgebra q) :
     rw [← map_comp, AlgHom.id_comp, hq.split_right]
   have vanish : p ((Algebra.TensorProduct.assoc k k k H H (H ⊗[k] H))
       (map q.comul (AlgHom.id k (H ⊗[k] H)) ↑q.Φ)) = 1 := by
-    have e := DFunLike.congr_fun (map_map_comp_assoc_comp_map q.comul i i c) ↑q.Φ
+    have e := DFunLike.congr_fun (q.comul.map_map_comp_assoc_comp_map i i c) ↑q.Φ
     simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, i, map_id, AlgHom.id_comp] at e
     rw [e]
     have hn := congrArg (map q.comul (AlgHom.id k (k ⊗[k] H))) hq.counit_middle_Φ
@@ -198,13 +199,24 @@ def ofBialgebra : QuasiData k H where
 
 /-- The normalized quasi-bialgebra laws specialize to the ordinary bialgebra laws. -/
 @[simp] theorem isQuasiBialgebra_ofBialgebra : IsQuasiBialgebra (ofBialgebra k H) where
-  -- The underlying linear maps are the ordinary coalgebra maps. The inverse
-  -- unitors are the inclusions by tensoring with one.
   quasi_coassoc h := by
-    simp only [ofBialgebra_Φ, inv_one, Units.val_one, one_mul, mul_one]
-    exact DFunLike.congr_fun (Coalgebra.coassoc (R := k) (A := H)).symm h
-  counit_left := AlgHom.toLinearMap_injective Coalgebra.rTensor_counit_comp_comul
-  counit_right := AlgHom.toLinearMap_injective Coalgebra.lTensor_counit_comp_comul
+    simp only [ofBialgebra_Φ, inv_one, Units.val_one, one_mul, mul_one, ofBialgebra_comul]
+    rw [← AlgHom.lTensor_toLinearMap_apply, ← AlgHom.rTensor_toLinearMap_apply,
+      ← AlgHom.toLinearMap_apply, Bialgebra.toLinearMap_comulAlgHom,
+      ← AlgEquiv.coe_toLinearEquiv, assoc_toLinearEquiv]
+    exact (Coalgebra.coassoc_apply (R := k) h).symm
+  counit_left := by
+    ext x
+    rw [AlgHom.comp_apply, includeRight_apply, ofBialgebra_counit, ofBialgebra_comul,
+      ← AlgHom.rTensor_toLinearMap_apply, ← AlgHom.toLinearMap_apply,
+      Bialgebra.toLinearMap_comulAlgHom, Bialgebra.toLinearMap_counitAlgHom]
+    exact Coalgebra.rTensor_counit_comul x
+  counit_right := by
+    ext x
+    rw [AlgHom.comp_apply, includeLeft_apply, ofBialgebra_counit, ofBialgebra_comul,
+      ← AlgHom.lTensor_toLinearMap_apply, ← AlgHom.toLinearMap_apply,
+      Bialgebra.toLinearMap_comulAlgHom, Bialgebra.toLinearMap_counitAlgHom]
+    exact Coalgebra.lTensor_counit_comul x
   counit_middle_Φ := by simp
   pentagon := by simp [← Algebra.TensorProduct.one_def]
 
@@ -216,8 +228,7 @@ theorem ofBialgebra_toBialgebra {q : QuasiData k H} (hq : IsQuasiBialgebra q) (h
     ofBialgebra k H = q := by
   let := hq.toBialgebra hΦ
   -- Bialgebra.ofAlgHom retains both supplied algebra maps definitionally.
-  rw [← ofBialgebra_Φ k H] at hΦ
-  exact QuasiData.ext (ofBialgebra_comul k H) (ofBialgebra_counit k H) hΦ.symm
+  exact QuasiData.ext rfl rfl hΦ.symm
 
 variable {K L : Type*} [Semiring K] [Algebra k K] [Semiring L] [Algebra k L]
 
@@ -300,7 +311,7 @@ private theorem split (hf : q.IsHom r f) (g : A →ₐ[k] B) :
       (map q.comul (AlgHom.id k A))) =
     ((Algebra.TensorProduct.assoc k k k K K B).toAlgHom.comp
       (map r.comul (AlgHom.id k B))).comp (map f g) := by
-  rw [map_map_comp_assoc_comp_map, hf.map_comp_comul, AlgHom.comp_assoc,
+  rw [AlgHom.map_map_comp_assoc_comp_map, hf.map_comp_comul, AlgHom.comp_assoc,
     ← map_comp, AlgHom.id_comp]
 
 private theorem quasi_coassoc (hf : q.IsHom r f) (hq : IsQuasiBialgebra q) (x : H) :
@@ -402,7 +413,7 @@ theorem transport_trans (d : K ≃ₐ[k] L) :
     q.transport (e.trans d) = (q.transport e).transport d :=
   (q.transport_eq_iff _).mpr (((q.transport e).isHom_transport d).comp (q.isHom_transport e))
 
-@[simp] theorem transport_symm : (q.transport e).transport e.symm = q :=
+@[simp] theorem transport_transport_symm : (q.transport e).transport e.symm = q :=
   ((q.transport e).transport_eq_iff _).mpr (q.isHom_transport e).symm
 
 /-- The normalized quasi-bialgebra laws are invariant under transport. -/
