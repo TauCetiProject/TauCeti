@@ -13,6 +13,7 @@ public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -161,15 +162,12 @@ progeny `T`. -/
 theorem measure_le_totalProgeny_eq_add (μ : Measure (ℕ → ℕ)) (k : ℕ) :
     μ {x | (k : ℕ∞) ≤ totalProgeny x} =
       μ {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} + μ {x | totalProgeny x = k} := by
-  rw [← measure_union _ (measurableSet_totalProgeny_eq _)]
-  · congr 1
-    ext x
-    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-      le_iff_lt_or_eq, Nat.cast_succ, ENat.add_one_le_iff (ENat.natCast_ne_top k), eq_comm]
-  · refine Set.disjoint_left.2 fun x h₁ h₂ ↦ ?_
-    simp only [Set.mem_ofPred_eq] at h₁ h₂
-    rw [h₂, Nat.cast_le] at h₁
-    omega
+  have h := (μ.map totalProgeny).measure_Ici_eq_singleton_add_Ioi (k : ℕ∞)
+  rw [Measure.map_apply measurable_totalProgeny measurableSet_Ici,
+    Measure.map_apply measurable_totalProgeny (measurableSet_singleton _),
+    Measure.map_apply measurable_totalProgeny measurableSet_Ioi, add_comm] at h
+  simpa only [Set.preimage, Set.mem_Ici, Set.mem_Ioi, Set.mem_singleton_iff, Nat.cast_succ,
+    ENat.add_one_le_iff (ENat.natCast_ne_top k)] using h
 
 end TauCeti.Probability
 
