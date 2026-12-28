@@ -106,7 +106,7 @@ private theorem exists_gasKernel_sub_bound {E : Type*} [SeminormedAddCommGroup E
     · exact ⟨0, le_rfl, (neg_neg_of_pos hs0).le, fun h ↦ (hs0.ne h.symm).elim, hzero⟩
     · exact ⟨β, hβ.le, hβs, fun _ ↦ hβ, hm⟩
   obtain ⟨C, hC, hbound⟩ :=
-    exists_norm_gasKernel_toReal_le_mul_rpow (E := E) hβs hlog
+    exists_norm_toReal_gasKernel_le_mul_rpow (E := E) hβs hlog
   refine ⟨β, C * 2 ^ β, hβ, fun x y hy hx ↦ ?_⟩
   have hlow : 1 ≤ ‖x - y‖ := by linarith [norm_sub_norm_le x y]
   have hupp : ‖x - y‖ ≤ 2 * ‖x‖ := by linarith [norm_sub_le x y]
@@ -120,7 +120,7 @@ variable {E : Type*} [NormedAddCommGroup E] {s : ℝ}
 
 /-- The real representative of the interaction kernel is locally integrable below
 the hypersingular threshold, including the logarithmic exponent. -/
-theorem locallyIntegrable_gasKernel_toReal (hs : s < (finrank ℝ E : ℝ)) :
+theorem locallyIntegrable_toReal_gasKernel (hs : s < (finrank ℝ E : ℝ)) :
     LocallyIntegrable (fun x : E ↦ (gasKernel s x).toReal) ρ := by
   by_cases hs0 : s = 0
   · subst s
@@ -132,7 +132,7 @@ theorem locallyIntegrable_gasKernel_toReal (hs : s < (finrank ℝ E : ℝ)) :
 
 /-- The translated kernel is locally integrable on the product of Haar measure and
 any source measure finite on compact sets, including a second Haar measure. -/
-theorem locallyIntegrable_gasKernel_sub_toReal [IsFiniteMeasureOnCompacts μ]
+theorem locallyIntegrable_toReal_gasKernel_sub [IsFiniteMeasureOnCompacts μ]
     (hs : s < (finrank ℝ E : ℝ)) :
     LocallyIntegrable (fun p ↦ (gasKernel s (p.1 - p.2)).toReal) (ρ.prod μ) := by
   refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
@@ -141,7 +141,7 @@ theorem locallyIntegrable_gasKernel_sub_toReal [IsFiniteMeasureOnCompacts μ]
     isFiniteMeasure_restrict.mpr (hK.image continuous_snd).measure_ne_top
   have hf : MeasurePreserving Prod.fst (ρ.prod ν) (ν univ • ρ) :=
     ⟨measurable_fst, Measure.map_fst_prod⟩
-  have hg := (locallyIntegrable_gasKernel_toReal (ρ := ρ) hs).comp_of_map_le
+  have hg := (locallyIntegrable_toReal_gasKernel (ρ := ρ) hs).comp_of_map_le
     (continuous_fst.sub continuous_snd) (hf.comp (measurePreserving_sub_prod ρ ν)).map_eq.le
     (measure_ne_top _ _)
   have hsub : K ⊆ univ ×ˢ (Prod.snd '' K) := fun p hp ↦ ⟨mem_univ _, mem_image_of_mem _ hp⟩
@@ -162,7 +162,7 @@ private theorem integrable_gasKernel_sub_restrict (hs : s < (finrank ℝ E : ℝ
   let B := closedBall (0 : E) (R + 1)
   have hB : IsCompact B := isCompact_closedBall _ _
   rw [Measure.restrict_prod_eq_prod_univ, ← union_compl_self B, prod_union]
-  have hg := locallyIntegrable_gasKernel_sub_toReal (ρ := ρ) (μ := μ) hs
+  have hg := locallyIntegrable_toReal_gasKernel_sub (ρ := ρ) (μ := μ) hs
   refine integrableOn_union.mpr ⟨hg.integrableOn_isCompact (hK.prod hB), ?_⟩
   have : IsFiniteMeasure (ρ.restrict K) := isFiniteMeasure_restrict.mpr hK.measure_ne_top
   have h := (hβ.const_mul C).comp_snd (ρ.restrict K)
@@ -185,7 +185,7 @@ theorem locallyIntegrable_gasKernelPotential (hs : s < (finrank ℝ E : ℝ))
 /-- For `s < dim E`, the potential of a finite measure converges absolutely almost everywhere
 for additive Haar measure. For `s ≤ 0`, assume a finite source moment of order `β > 0`
 with `-s ≤ β`. -/
-theorem ae_integrable_gasKernel_sub_toReal (hs : s < (finrank ℝ E : ℝ))
+theorem ae_integrable_toReal_gasKernel_sub (hs : s < (finrank ℝ E : ℝ))
     (hμ : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun a ↦ ‖a‖ ^ β) μ) :
     ∀ᵐ x ∂ρ, Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ := by
   rw [← Measure.restrict_univ (μ := ρ), ← iUnion_compactCovering, ae_restrict_iUnion_iff]
@@ -194,17 +194,17 @@ theorem ae_integrable_gasKernel_sub_toReal (hs : s < (finrank ℝ E : ℝ))
 
 /-- For `s < dim E`, the potential of a compactly supported finite measure is locally
 integrable for additive Haar measure. -/
-theorem locallyIntegrable_gasKernelPotential_of_isCompact (hs : s < (finrank ℝ E : ℝ))
+theorem locallyIntegrable_gasKernelPotential_of_isCompact_support (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) : LocallyIntegrable (gasKernelPotential s μ) ρ :=
   locallyIntegrable_gasKernelPotential hs (.inr ⟨max (-s) 1, by positivity, le_max_left _ _,
     integrable_of_continuousOn_of_measure_compl_eq_zero hμ μ.measure_compl_support (by fun_prop)⟩)
 
 /-- For `s < dim E`, the potential of a compactly supported finite measure converges absolutely
 almost everywhere for additive Haar measure. -/
-theorem ae_integrable_gasKernel_sub_toReal_of_isCompact (hs : s < (finrank ℝ E : ℝ))
+theorem ae_integrable_toReal_gasKernel_sub_of_isCompact_support (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) :
     ∀ᵐ x ∂ρ, Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ :=
-  ae_integrable_gasKernel_sub_toReal hs (.inr ⟨max (-s) 1, by positivity, le_max_left _ _,
+  ae_integrable_toReal_gasKernel_sub hs (.inr ⟨max (-s) 1, by positivity, le_max_left _ _,
     integrable_of_continuousOn_of_measure_compl_eq_zero hμ μ.measure_compl_support (by fun_prop)⟩)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
@@ -213,7 +213,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 `(x, a) ↦ g_s(x - a) • f x` is integrable for `ρ.prod μ` if `f` is continuous and integrable
 for Haar measure `ρ` and, when `s ≤ 0`, has a finite absolute moment of order `β > 0`
 with `β ≥ -s`. -/
-theorem integrable_gasKernel_sub_toReal_smul (hs : s < (finrank ℝ E : ℝ))
+theorem integrable_toReal_gasKernel_sub_smul (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f ρ)
     (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β • f x) ρ) :
     Integrable (fun p ↦ (gasKernel s (p.1 - p.2)).toReal • f p.1) (ρ.prod μ) := by
@@ -222,7 +222,7 @@ theorem integrable_gasKernel_sub_toReal_smul (hs : s < (finrank ℝ E : ℝ))
   let K := closedBall (0 : E) (R + 1) ×ˢ μ.support
   have hK : IsCompact K := (isCompact_closedBall _ _).prod hμ
   rw [← integrableOn_univ, ← union_compl_self K, integrableOn_union]
-  have hg := locallyIntegrable_gasKernel_sub_toReal (ρ := ρ) (μ := μ) hs
+  have hg := locallyIntegrable_toReal_gasKernel_sub (ρ := ρ) (μ := μ) hs
   refine ⟨(hg.integrableOn_isCompact hK).smul_continuousOn
     (hc.comp continuous_fst).continuousOn hK, ?_⟩
   refine (((hβ.norm.const_mul C).comp_fst μ).restrict (s := Kᶜ)).mono'
@@ -241,11 +241,11 @@ theorem integrable_gasKernel_sub_toReal_smul (hs : s < (finrank ℝ E : ℝ))
 /-- For `s < dim E`, the product `x ↦ g_s(x) • f x` is integrable for Haar measure `ρ` if
 `f` is continuous and integrable and, when `s ≤ 0`, has a finite absolute moment of order
 `β > 0` with `β ≥ -s`. -/
-theorem integrable_gasKernel_toReal_smul (hs : s < (finrank ℝ E : ℝ))
+theorem integrable_toReal_gasKernel_smul (hs : s < (finrank ℝ E : ℝ))
     (hc : Continuous f) (hi : Integrable f ρ)
     (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β • f x) ρ) :
     Integrable (fun x ↦ (gasKernel s x).toReal • f x) ρ := by
   have hμ := Measure.isCompact_support_dirac (0 : E)
-  simpa using (integrable_gasKernel_sub_toReal_smul hs hμ hc hi hm).prod_left_ae
+  simpa using (integrable_toReal_gasKernel_sub_smul hs hμ hc hi hm).prod_left_ae
 
 end TauCeti

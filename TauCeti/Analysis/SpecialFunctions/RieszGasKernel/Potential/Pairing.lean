@@ -36,8 +36,9 @@ theorem integrable_gasKernelPotential_smul (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) (hc : Continuous f) (hi : Integrable f ρ)
     (hm : 0 < s ∨ ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun x ↦ ‖x‖ ^ β • f x) ρ) :
     Integrable (fun x ↦ gasKernelPotential s μ x • f x) ρ := by
-  have h := integrable_gasKernel_sub_toReal_smul hs hμ hc hi hm
-  have hg := (locallyIntegrable_gasKernelPotential_of_isCompact (ρ := ρ) hs hμ).aestronglyMeasurable
+  have h := integrable_toReal_gasKernel_sub_smul hs hμ hc hi hm
+  have hg :=
+    (locallyIntegrable_gasKernelPotential_of_isCompact_support (ρ := ρ) hs hμ).aestronglyMeasurable
   refine h.integral_norm_prod_left.mono' (hg.smul hi.aestronglyMeasurable) ?_
   filter_upwards with x
   simp only [gasKernelPotential_apply, norm_smul, integral_mul_const]
@@ -56,7 +57,7 @@ theorem integral_gasKernelPotential_smul (hs : s < (finrank ℝ E : ℝ))
   case neg => simp [integral_of_not_completeSpace hF]
   simp_rw [gasKernelPotential_apply, ← integral_smul_const]
   rw [integral_integral_swap (f := fun x a ↦ (gasKernel s (x - a)).toReal • f x)
-    (integrable_gasKernel_sub_toReal_smul hs hμ hc hi hm)]
+    (integrable_toReal_gasKernel_sub_smul hs hμ hc hi hm)]
   apply integral_congr_ae
   filter_upwards with a
   rw [← integral_add_right_eq_self (fun x ↦ (gasKernel s (x - a)).toReal • f x) a]
