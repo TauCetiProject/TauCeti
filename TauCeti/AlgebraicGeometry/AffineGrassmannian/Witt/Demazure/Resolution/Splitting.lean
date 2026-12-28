@@ -132,28 +132,30 @@ private theorem stepZeroReduction_surjective : Function.Surjective (stepZeroRedu
 variable [CharP S p] [PerfectRing S p]
 
 /-- A vector `w` of `W(S)^ι` lies in `p W(S)^ι` exactly when its zeroth coordinates vanish. -/
-theorem mem_smul_step_zero_iff {w : ι → 𝕎 S} :
-    (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈
-      Ideal.span {(p : 𝕎 S)} • x.step 0 ↔ (fun i ↦ (w i).coeff 0) = 0 := by
+theorem mem_smul_standard_iff {ι : Type*} [Finite ι] {w : ι → 𝕎 S} :
+    (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ Ideal.span {(p : 𝕎 S)} •
+      (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι).toSubmodule ↔
+        (fun i ↦ (w i).coeff 0) = 0 := by
   simp only [funext_iff, Pi.zero_apply, ← mem_span_p_iff_coeff_zero_eq_zero,
     Ideal.mem_span_singleton]
   rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
   constructor
   · rintro ⟨v, hv, h⟩ i
-    obtain ⟨u, hu, hu'⟩ := exists_eq_algebraMap x ⟨v, hv⟩
-    obtain rfl := congrArg Subtype.val hu'
-    refine ⟨u i, FaithfulSMul.algebraMap_injective (𝕎 S) (Localization.Away (p : 𝕎 S)) ?_⟩
-    rw [← congrFun h i]
+    obtain ⟨u, hu⟩ := mem_standard.mp hv i
+    refine ⟨u, FaithfulSMul.algebraMap_injective (𝕎 S) (Localization.Away (p : 𝕎 S)) ?_⟩
+    rw [← congrFun h i, Pi.smul_apply, ← hu]
     simp [Algebra.smul_def]
   · intro h
     choose u hu using h
-    exact ⟨fun i ↦ algebraMap _ _ (u i), by simp, funext fun i ↦ by simp [hu, Algebra.smul_def]⟩
+    exact ⟨fun i ↦ algebraMap _ _ (u i), mem_standard.mpr fun i ↦ ⟨u i, rfl⟩,
+      funext fun i ↦ by simp [hu, Algebra.smul_def]⟩
 
 private theorem ker_stepZeroReduction :
     LinearMap.ker (stepZeroReduction x) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
   ext v
   obtain ⟨w, hw, rfl⟩ := exists_eq_algebraMap x v
-  rw [LinearMap.mem_ker, stepZeroReduction_mk, Submodule.mem_smul_top_iff, mem_smul_step_zero_iff]
+  rw [LinearMap.mem_ker, stepZeroReduction_mk, Submodule.mem_smul_top_iff,
+    Submodule.coe_mk, x.step_zero, mem_smul_standard_iff]
 
 /-- **The first step of a chain modulo `p`.** The image `K` of `L 1` in `S^ι`, the reduction modulo
 `p` of `L 0 = W(S)^ι`. The quotient `S^ι ⧸ K` is finite projective of rank `#{j | 0 < μ j}`. -/
@@ -348,7 +350,7 @@ theorem step_two_eq_smul_step_zero_iff :
   have hv (v : x.step 1) : wittFirstStepSplitting x v ∈ Submodule.snd S _ _ ↔
       (v : ι → Localization.Away (p : 𝕎 S)) ∈ Ideal.span {(p : 𝕎 S)} • x.step 0 := by
     obtain ⟨w, hw, rfl⟩ := exists_eq_algebraMap x v
-    rw [mem_smul_step_zero_iff, wittFirstStepSplitting_mk, Submodule.mem_snd,
+    rw [x.step_zero, mem_smul_standard_iff, wittFirstStepSplitting_mk, Submodule.mem_snd,
       ← Submodule.coe_eq_zero]
   constructor
   · intro h
