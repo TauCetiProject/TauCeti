@@ -224,9 +224,8 @@ theorem isEllipticIn_quotientPointsSubgroup_iff_finite_centralizer
   refine Set.finite_coe_iff.mpr ((Set.toFinite (center (WithConv
     (FiniteTypeCommHopfAlgCat.quotient H I →ₐ[k] k)) : Set _)).image f |>.subset ?_)
   rintro _ ⟨hz, y, rfl⟩
-  refine ⟨y, mem_center_iff.mpr fun g ↦
-    CommHopfAlgCat.quotientPointsHom_injective H.obj I (CommAlgCat.of k k) ?_, rfl⟩
-  exact (map_mul f g y).trans ((mem_center_iff.mp hz (f g)).trans (map_mul f y g).symm)
+  have hf := CommHopfAlgCat.quotientPointsHom_injective H.obj I (CommAlgCat.of k k)
+  exact ⟨y, comap_center_le_center (f := f) hf (mem_comap.mpr hz), rfl⟩
 
 namespace IsEllipticIn
 
