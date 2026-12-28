@@ -15,13 +15,16 @@ import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 In a flat position space `X` of dimension `d` with injectivity radius `ρ`, no more than
 `K ≥ vol(X) / (ω_d (ε/2)^d)` hard spheres of diameter `0 < ε ≤ 2ρ` have room
 (`HardSphere.hardCoreSet_eq_empty_of_volume_div_lt`). So the partition function is a finite sum, and
-the number of particles in the grand canonical ensemble is at most `K`. For `ε = 0` this fails:
-there the number of particles has a Poisson law.
+the number of particles in the grand canonical ensemble is at most `K`. For `ε = 0` this fails
+when `f` is almost everywhere measurable with `0 < ∫ f < ∞` and the activity is positive: then the
+number of particles has a Poisson law with a positive mean.
 
 ## Main results
 
-* `HardSphere.partitionFunction_eq_sum_of_volume_div_le`: the partition function is a finite sum.
-* `HardSphere.ae_fst_le_grandCanonical_of_volume_div_le`: the number of particles is at most `K`.
+* `TauCeti.HardSphere.partitionFunction_eq_sum_of_volume_div_le`: the partition function is a finite
+  sum.
+* `TauCeti.HardSphere.ae_fst_le_grandCanonical_of_volume_div_le`: the number of particles is at most
+  `K`.
 
 ## References
 
@@ -32,10 +35,12 @@ there the number of particles has a Poisson law.
 
 public section
 
-open Function Set MeasureTheory TauCeti TauCeti.HardSphere TauCeti.HardSphere.FlatPositionSpace
+open Function Set MeasureTheory
 open scoped ENNReal NNReal Nat
 
-namespace HardSphere
+namespace TauCeti.HardSphere
+
+open _root_.HardSphere FlatPositionSpace
 
 variable {d : ℕ} {X V : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X] [MeasureSpace V] {ε : ℝ} {K : ℕ}
@@ -74,4 +79,4 @@ theorem ae_fst_le_grandCanonical_of_volume_div_le (hε : 0 < ε)
     rw [h0, withDensity_zero]
     exact ae_zero.symm ▸ Filter.eventually_bot
 
-end HardSphere
+end TauCeti.HardSphere

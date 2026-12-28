@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.GrandCanonical.IdealGas
+import TauCeti.Dynamics.HardSphere.Configurations.Integral
+import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 
 /-!
 # Checks for the grand canonical ensemble of hard spheres
@@ -13,9 +15,9 @@ public import TauCeti.Dynamics.HardSphere.GrandCanonical.IdealGas
 * **The ideal gas.** For `ε = 0`, `μ = 2` and `∫ f = 1` the partition function is `e ^ 2`, and there
   is one particle with the probability `2 e ^ (-2)`.
 * **One site.** If the position space is a point, spheres of positive diameter exclude each other
-  completely. The partition function is `1 + μ ∫ f`, and the site is occupied with the probability
-  `μ ∫ f / (1 + μ ∫ f)`. This is Langmuir's isotherm. So the lower bound for the partition function
-  is attained, and the number of particles has no Poisson law.
+  completely. The partition function is `1 + μ ∫ f`, so its lower bound is attained. For
+  `μ ∫ f < ∞` the site is occupied with the probability `μ ∫ f / (1 + μ ∫ f)`, which is Langmuir's
+  isotherm. For `0 < μ ∫ f < ∞` the number of particles has no Poisson law.
 * **No density.** For `f = 0` there are no particles.
 * **The factor `1 / N!` is needed.** Without it the series diverges for the ideal gas with
   `μ ∫ f = 1`.
@@ -23,7 +25,7 @@ public import TauCeti.Dynamics.HardSphere.GrandCanonical.IdealGas
 
 public section
 
-open HardSphere MeasureTheory Set
+open HardSphere TauCeti.HardSphere MeasureTheory Set
 open scoped ENNReal NNReal Nat
 
 namespace TauCeti.Examples.GrandCanonical
@@ -41,7 +43,7 @@ theorem partitionFunction_zero_two (hf : AEMeasurable f) (h : ∫⁻ z, f z = 1)
 
 /-- **Check: the ideal gas** with `μ = 2` and `∫ f = 1` has one particle with the probability
 `2 e ^ (-2)`. -/
-theorem grandCanonical_zero_two_one [SecondCountableTopology X] [OpensMeasurableSpace X]
+theorem grandCanonical_zero_two_one
     (hf : AEMeasurable f) (h : ∫⁻ z, f z = 1) :
     grandCanonical 0 2 f (Sigma.fst ⁻¹' {1}) = ENNReal.ofReal (2 * Real.exp (-2)) := by
   rw [← Measure.map_apply TauCeti.measurable_sigmaFst (measurableSet_singleton 1),
@@ -50,7 +52,7 @@ theorem grandCanonical_zero_two_one [SecondCountableTopology X] [OpensMeasurable
   simp [mul_comm]
 
 /-- **Check: no density.** For `f = 0` there are no particles. -/
-theorem grandCanonical_zero_density [SecondCountableTopology X] [OpensMeasurableSpace X] (ε : ℝ)
+theorem grandCanonical_zero_density (ε : ℝ)
     (μ : ℝ≥0) :
     grandCanonical ε μ (0 : X × V → ℝ≥0∞) = Measure.dirac ⟨0, Fin.elim0⟩ :=
   grandCanonical_eq_dirac aemeasurable_const (by simp) ε
@@ -66,45 +68,23 @@ end IdealGas
 section OneSite
 
 variable {X V : Type*} [PseudoMetricSpace X] [Subsingleton X] {ε : ℝ}
-
-/-- **Check: one site.** Two spheres of positive diameter do not fit on one point. -/
-theorem hardCoreSet_eq_empty_of_subsingleton (hε : 0 < ε) {N : ℕ} (hN : 2 ≤ N) :
-    (hardCoreSet ε N : Set (Fin N → X × V)) = ∅ := by
-  refine eq_empty_of_forall_notMem fun Z hZ ↦ ?_
-  have h := mem_hardCoreSet_iff.1 hZ
-    (show (⟨0, by lia⟩ : Fin N) ≠ ⟨1, by lia⟩ from fun h ↦ zero_ne_one (Fin.val_eq_of_eq h))
-  exact (h.trans_eq ((congrArg (dist _) (Subsingleton.elim _ _)).trans (dist_self _))).not_gt hε
-
-variable [MeasureSpace X] [MeasureSpace V] {f : X × V → ℝ≥0∞}
-
-omit [Subsingleton X] in
-/-- The integral of the density over the configurations of one particle. -/
-private theorem setLIntegral_hardCoreSet_one (ε : ℝ) (f : X × V → ℝ≥0∞) :
-    ∫⁻ Z in hardCoreSet ε 1, ∏ i, f (Z i) = ∫⁻ z, f z := by
-  rw [hardCoreSet_eq_univ_of_le_one le_rfl, Measure.restrict_univ]
-  have h : ∫⁻ Z : Fin 1 → X × V, f (Z 0) = ∫⁻ z, f z :=
-    (volume_preserving_funUnique (Fin 1) (X × V)).lintegral_comp_emb
-      (MeasurableEquiv.measurableEmbedding _) f
-  simpa using h
+  [MeasureSpace X] [MeasureSpace V]
 
 /-- **Check: one site.** The partition function is `1 + μ ∫ f`, the lower bound. -/
 theorem partitionFunction_of_subsingleton (hε : 0 < ε) (μ : ℝ≥0) (f : X × V → ℝ≥0∞) :
     partitionFunction ε μ f = 1 + μ * ∫⁻ z, f z := by
   refine le_antisymm ?_ (one_add_le_partitionFunction ε μ f)
-  have h₀ : volume (univ : Set (Fin 0 → X × V)) = 1 := by
-    rw [Measure.volume_pi_eq_dirac Fin.elim0, measure_univ]
-  rw [partitionFunction_def, tsum_eq_sum (s := Finset.range 2) fun N hN ↦ by
-    rw [hardCoreSet_eq_empty_of_subsingleton hε (not_lt.1 (by simpa using hN))]; simp]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, setLIntegral_hardCoreSet_one]
-  simp [hardCoreSet_eq_univ_of_le_one, h₀]
+  rw [partitionFunction_def, ← sum_range_two_partitionFunction ε, tsum_eq_sum fun N hN ↦ ?_]
+  rw [hardCoreSet_eq_empty_of_subsingleton hε (not_lt.1 (by simpa using hN))]
+  simp
 
-/-- **Check: one site** is occupied with the probability `μ ∫ f / (1 + μ ∫ f)`. -/
-theorem grandCanonical_one_of_subsingleton [SigmaFinite (volume : Measure X)]
-    [SigmaFinite (volume : Measure V)] [SecondCountableTopology X] [OpensMeasurableSpace X]
-    (hε : 0 < ε) (μ : ℝ≥0) (hf : AEMeasurable f) :
+/-- **Check: one site** is occupied with the mass `μ ∫ f / (1 + μ ∫ f)`, a probability if
+`μ ∫ f < ∞`. -/
+theorem grandCanonical_one_of_subsingleton (hε : 0 < ε) (μ : ℝ≥0) (f : X × V → ℝ≥0∞) :
     grandCanonical ε μ f (Sigma.fst ⁻¹' {1}) = μ * (∫⁻ z, f z) / (1 + μ * ∫⁻ z, f z) := by
-  rw [grandCanonical_preimage_fst hf, partitionFunction_of_subsingleton hε,
-    setLIntegral_hardCoreSet_one]
+  rw [grandCanonical_preimage_fst_of_measurableSet μ f
+    (by rw [hardCoreSet_eq_univ_of_le_one le_rfl]; exact .univ),
+    partitionFunction_of_subsingleton hε, setLIntegral_hardCoreSet_one]
   simp
 
 end OneSite

@@ -32,12 +32,11 @@ theorem measurableSet_hardCoreSet {X V : Type*} [PseudoMetricSpace X] [SecondCou
     [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace V] (ε : ℝ) (N : ℕ) :
     MeasurableSet (hardCoreSet ε N : Set (Fin N → X × V)) := by
   have h : (hardCoreSet ε N : Set (Fin N → X × V)) =
-      ⋂ i, ⋂ j, ⋂ (_ : i ≠ j), {Z | ε ≤ dist (Z i).1 (Z j).1} := by
+      (fun Z i ↦ ((Z i).1, ())) ⁻¹' hardCoreSet ε N := by
     ext Z
-    simp only [mem_hardCoreSet_iff, mem_iInter, mem_ofPred_eq, Pairwise]
+    simp only [mem_preimage, mem_hardCoreSet_iff]
   rw [h]
-  refine .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦ measurableSet_le measurable_const ?_
-  fun_prop
+  exact (isClosed_hardCoreSet (X := X) (V := Unit) ε N).measurableSet.preimage (by fun_prop)
 
 variable {X V : Type*}
   [MeasureSpace X] [MeasureSpace V] [SigmaFinite (volume : Measure X)]
