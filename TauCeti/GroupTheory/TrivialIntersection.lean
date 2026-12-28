@@ -479,7 +479,7 @@ structure IsFrobeniusComplement (H : Subgroup G) : Prop where
   ne_bot : H ≠ ⊥
   /-- A Frobenius complement is proper. -/
   ne_top : H ≠ ⊤
-  /-- A Frobenius complement meets each of its distinct conjugates trivially. -/
+  /-- A Frobenius complement is malnormal: it meets `g H g⁻¹` trivially for every `g ∉ H`. -/
   isTISubgroup : IsTISubgroup H
 
 namespace IsFrobeniusComplement
