@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Distributions.Gibbs.Metropolis
 public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
-import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Fintype.Lattice
 import TauCeti.Probability.Distributions.Gibbs.LowTemperature
 import TauCeti.Probability.Distributions.Gibbs.Metropolis.Dobrushin
@@ -135,13 +135,11 @@ theorem isWeaklyErgodic_metropolis (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x
     hr hL hc hβ₁ hβ hlog
   refine IsWeaklyErgodic.of_not_summable (k := fun j ↦ j * r)
     (strictMono_mul_right_of_pos (Nat.pos_of_ne_zero hr₀)) fun hs ↦ ?_
-  refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-  refine Summable.of_norm_bounded_eventually_nat (hs.mul_left C⁻¹) (hle.mono fun j hj ↦ ?_)
+  refine Real.not_summable_div_natCast_add hC.ne' 1
+    (Summable.of_norm_bounded_eventually_nat hs (hle.mono fun j hj ↦ ?_))
   have hblock : (j + 1) * r - j * r = r := by
     rw [← Nat.sub_mul, Nat.add_sub_cancel_left, one_mul]
-  rw [hblock, Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, le_div_iff₀ hC]
-  push_cast
-  rwa [one_div_mul_eq_div]
+  rwa [hblock, Real.norm_of_nonneg (by positivity)]
 
 /-- **Convergence of simulated annealing.** Let `q` be a nonnegative symmetric proposal with rows
 summing to at most `1`, let `z` have a proposal `y₀` of strictly higher energy and eccentricity at

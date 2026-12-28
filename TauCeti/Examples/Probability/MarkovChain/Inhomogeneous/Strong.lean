@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
 public import TauCeti.Examples.Probability.MarkovChain.Inhomogeneous.Basic
 public import TauCeti.Probability.MarkovChain.Inhomogeneous.Strong
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
+import TauCeti.Examples.Probability.MarkovChain.EigenvalueComparison
 import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
 
 /-!
@@ -72,9 +73,11 @@ theorem isStronglyErgodic_twoStateChain :
     twoStateChain_invariant_twoStateEquilibrium threeTenths oneTenth)
     (by simp [summable_zero]) (by simp)
 
-/-- The limit law has mass `3/4` at `true`. -/
-example : (twoStateEquilibrium threeTenths oneTenth).real {true} = 3 / 4 := by
-  rw [twoStateEquilibrium_real_true]
-  norm_num
+/-- From every initial law the probability to be at `true` tends to `3/4`. -/
+example (μ : Measure Bool) [IsProbabilityMeasure μ] :
+    Tendsto (fun n ↦ (inhomProd (fun _ ↦ twoStateChain threeTenths oneTenth) 0 n ∘ₘ μ).real {true})
+      atTop (𝓝 (3 / 4)) := by
+  rw [← EigenvalueComparison.twoStateEquilibrium_threeTenths_oneTenth_real_true]
+  exact isStronglyErgodic_twoStateChain.tendsto_measureReal_comp 0 μ {true}
 
 end TauCeti.Examples.Inhomogeneous
