@@ -28,6 +28,8 @@ an equivalence: the families of `GLₙ`-isocrystals over `R` are classified by `
   of `GLₙ`-isocrystals over `R` has a section.
 * `TauCeti.MaxUnramifiedCompletion.essSurj_kottwitzFunctor_generalLinear`: every family of
   `GLₙ`-isocrystals over `R` is isomorphic to the isocrystal of a point of `GLₙ(Breve E)`.
+* `TauCeti.MaxUnramifiedCompletion.isEquivalence_kottwitzFunctor_generalLinear`: the functor
+  `kottwitzFunctor π` is an equivalence for `GLₙ`.
 
 ## References
 
@@ -55,18 +57,20 @@ theorem nonempty_algHom_carrier_of_generalLinear
       ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom) :
     Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
       (coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-  have : IsLocalRing ((coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-    have : Nontrivial ((coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-      (coefficientEquiv π).toEquiv.nontrivial
-    IsLocalRing.of_surjective' (coefficientEquiv π).symm.toRingHom
-      (coefficientEquiv π).symm.surjective
   GeneralLinear.nonempty_algHom_of_isTorsor P.isTorsor
 
 /-- **Every family of `GLₙ`-isocrystals over the geometric point comes from `B(GLₙ)`**: it is
 isomorphic to the trivial torsor with Frobenius `b σ` for a point `b` of `GLₙ(Breve E)`. Together
-with full faithfulness, the functor `kottwitzFunctor π` is an equivalence for `GLₙ`. -/
+with full faithfulness, the functor `kottwitzFunctor π` is an equivalence for `GLₙ`
+(`TauCeti.MaxUnramifiedCompletion.isEquivalence_kottwitzFunctor_generalLinear`). -/
 instance essSurj_kottwitzFunctor_generalLinear :
     (kottwitzFunctor (H := GeneralLinear.coordinateHopfAlgebra E n) π).EssSurj :=
   ⟨fun P ↦ (essImage_kottwitzFunctor_iff π).2 (nonempty_algHom_carrier_of_generalLinear π P)⟩
+
+/-- **The families of `GLₙ`-isocrystals over the geometric point are classified by `B(GLₙ)`**: the
+functor `kottwitzFunctor π` is an equivalence for `GLₙ`, since it is fully faithful and
+essentially surjective. -/
+instance isEquivalence_kottwitzFunctor_generalLinear :
+    (kottwitzFunctor (H := GeneralLinear.coordinateHopfAlgebra E n) π).IsEquivalence where
 
 end TauCeti.MaxUnramifiedCompletion

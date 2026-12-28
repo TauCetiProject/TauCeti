@@ -155,13 +155,19 @@ theorem nonempty_algHom_of_isTorsor [IsLocalRing B]
   have hφ : AlgHom.mapValue c φ = AlgHom.mapValue (Algebra.TensorProduct.includeLeft :
       A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n) φ * toConv Algebra.TensorProduct.includeRight := by
     apply (pointsMulEquiv n).injective
-    rw [map_mul, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
-      map_inv, map_inv, ← hX, mul_inv_rev, inv_mul_cancel_right]
+    simp only [φ, map_mul, map_inv, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, ← hX]
+    group
   refine hA.nonempty_algHom_of_coact_eq φ.ofConv fun h ↦ ?_
   have h' := congr($hφ h)
   simp only [AlgHom.mapValue_apply, AlgHom.convMul_apply, AlgHom.comp_apply, c,
     ComoduleAlgebra.coactAlgHom_apply] at h'
+  -- The product of `φ ⊗ 1` and `1 ⊗ id` is the map `φ ⊗ id`.
+  have hmul : Algebra.TensorProduct.lift
+      ((Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n).comp
+        φ.ofConv) Algebra.TensorProduct.includeRight (fun _ _ ↦ .all _ _) =
+      Algebra.TensorProduct.map φ.ofConv (AlgHom.id R _) :=
+    Algebra.TensorProduct.ext' fun _ _ ↦ by simp
   rw [h']
-  exact congr($(Algebra.TensorProduct.ext' fun _ _ ↦ by simp) _)
+  exact DFunLike.congr_fun hmul _
 
 end TauCeti.GeneralLinear
