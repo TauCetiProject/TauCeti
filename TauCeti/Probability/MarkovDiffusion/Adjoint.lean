@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.Semigroup
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
 import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # The adjoint of the test generator
@@ -74,18 +72,6 @@ theorem mem_domain_adjoint_testGenerator_iff :
 theorem generator_le_adjoint_testGenerator : T.generator ≤ T.testGenerator.adjoint :=
   (isSelfAdjoint_def.mp T.isSelfAdjoint_generator).ge.trans
     (adjoint_anti testGenerator_le_generator dense_domain_testGenerator)
-
-/-- The test algebra is an operator core precisely when the closure of the test
-generator is the self-adjoint generator. -/
-theorem hasCore_generator_iff_closure_eq :
-    T.generator.HasCore T.testGenerator.domain ↔ T.testGenerator.closure = T.generator :=
-  hasCore_domain_iff_closure_eq testGenerator_le_generator
-
-/-- Essential self-adjointness of the test generator is equivalent to the test algebra
-being an operator core for the generator. -/
-theorem hasCore_generator_iff_isSelfAdjoint_closure :
-    T.generator.HasCore T.testGenerator.domain ↔ IsSelfAdjoint T.testGenerator.closure :=
-  T.isSelfAdjoint_generator.hasCore_domain_iff_isSelfAdjoint_closure testGenerator_le_generator
 
 /-- The test algebra is an operator core exactly when the weak adjoint agrees with
 the self-adjoint generator. -/

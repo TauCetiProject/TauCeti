@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
-import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
