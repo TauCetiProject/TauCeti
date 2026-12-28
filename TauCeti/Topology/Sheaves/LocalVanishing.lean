@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
+import Mathlib.CategoryTheory.Sites.LocallyInjective
 
 /-!
 # Simultaneous local vanishing of presheaf sections
@@ -35,11 +36,13 @@ theorem exists_sieve_map_eq_zero {X : Type*} [TopologicalSpace X] {V : Opens X}
     ∃ S ∈ Opens.grothendieckTopology X V, ∀ ⦃W⦄ (f : W ⟶ V), S f → ∀ k,
       (P k).map f.op (y k) = 0 := by
   let S : Sieve V :=
-    { arrows := fun W f ↦ ∀ k, (P k).map f.op (y k) = 0
-      downward_closed := fun {W W'} f hf g k ↦ by
-        rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hf k, map_zero] }
-  refine ⟨S, fun x hx ↦ ?_, fun _ _ h ↦ h⟩
-  obtain ⟨W, hxW, h, hW⟩ := h x hx
-  exact ⟨W, homOfLE h, hW, hxW⟩
+    { arrows := fun _ f ↦ ∀ k, CategoryTheory.Presheaf.equalizerSieve (F := P k)
+        (X := op V) (y k) 0 f
+      downward_closed := fun {W W'} _ hf g k ↦ Sieve.downward_closed _ (hf k) g }
+  refine ⟨S, fun x hx ↦ ?_, fun _ _ hf k ↦ ?_⟩
+  · obtain ⟨W, hxW, h, hW⟩ := h x hx
+    refine ⟨W, homOfLE h, fun k ↦ ?_, hxW⟩
+    simpa [CategoryTheory.Presheaf.equalizerSieve_apply] using hW k
+  · simpa [CategoryTheory.Presheaf.equalizerSieve_apply] using hf k
 
 end TopCat.Presheaf

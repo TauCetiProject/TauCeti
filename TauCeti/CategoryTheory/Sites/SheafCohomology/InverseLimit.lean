@@ -194,11 +194,9 @@ include hs in
 private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {U : C} (i : ℕ)
     (z : ((resolutionH J (i + 1)).obj s.pt).obj (op U)) :
     ∃ S ∈ J U, ∀ ⦃W⦄ (f : W ⟶ U), S f → ((resolutionH J (i + 1)).obj s.pt).map f.op z = 0 := by
-  let S : Sieve U :=
-    { arrows := fun W f ↦ ((resolutionH J (i + 1)).obj s.pt).map f.op z = 0
-      downward_closed := fun {W W'} f hf g ↦ by
-        rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, hf, map_zero] }
-  refine ⟨S, ?_, fun _ _ h ↦ h⟩
+  let S : Sieve U := Presheaf.equalizerSieve (F := (resolutionH J (i + 1)).obj s.pt)
+    (X := op U) z 0
+  refine ⟨S, ?_, fun _ _ h ↦ by simpa [S, Presheaf.equalizerSieve_apply] using h⟩
   -- Keep the two successive covers together since the second restriction uses the first family.
   -- restrict `z` to an object `V` of the class `P`; its images in the cohomology of the sheaves
   -- `F.obj k` are a compatible family, which vanishes on a covering sieve `R'` of `V`
@@ -247,7 +245,7 @@ private theorem exists_cover_map_eq_zero {P : C → Prop} (hF : LocallyML F P) {
     (ConcreteCategory.congr_hom
       (((resolutionH J (i + 1)).obj s.pt).map_comp f.op (g' ≫ g).op) z).symm
   -- Membership in the pullback of `S` means that restriction along `(g' ≫ g) ≫ f` vanishes.
-  exact h4.symm.trans hzero
+  exact h4.symm.trans (hzero.trans (map_zero _).symm)
 
 include hs in
 /-- The limit complex is exact in positive degrees. -/
