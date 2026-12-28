@@ -107,6 +107,7 @@ def sdiv (h : j ≫ i = i') (L : Lattice i' X U) (p : X.sheaf.obj.obj (op U))
     simpa [X.map_smul, NatTrans.naturality_apply] using hk'
 
 /-- A section `k` of `K` belongs to `L.sdiv h p hp` if and only if `k • p` belongs to `L`. -/
+@[simp]
 lemma mem_sdiv_carrier_iff {h : j ≫ i = i'} {L : Lattice i' X U} {p : X.sheaf.obj.obj (op U)}
     {hp : ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
       ∃ k : K.obj.obj (op V), i.hom.app (op V) k • X.sheaf.obj.map f.op p ∈ L.carrier f}
@@ -153,6 +154,7 @@ def smulSection (h : j ≫ i = i')
     simpa [X.map_smul, NatTrans.naturality_apply] using h'.symm
 
 /-- The sections of `M.smulSection h p` are the `k • p` for the sections `k` of `M`. -/
+@[simp]
 lemma mem_smulSection_carrier_iff {h : j ≫ i = i'}
     {M : Lattice j ((Torsor.toMulActionSheaf K).obj (Torsor.trivial K)) U}
     {p : X.sheaf.obj.obj (op U)} {f : V ⟶ U} {q : X.sheaf.obj.obj (op V)} :
@@ -180,13 +182,15 @@ def equivOfSubsetOfSection (h : j ≫ i = i') (p : X.sheaf.obj.obj (op U)) :
       Lattice j ((Torsor.toMulActionSheaf K).obj (Torsor.trivial K)) U where
   toFun L := L.val.sdiv h p (exists_smul_mem_of_subset L.property)
   invFun M := ⟨M.smulSection h p, by
-    rintro V f _ ⟨k, -, rfl⟩
+    intro V f q hq
+    obtain ⟨k, -, rfl⟩ := mem_smulSection_carrier_iff.1 hq
     exact mem_ofSection_carrier_iff.2 ⟨k, rfl⟩⟩
   left_inv L := Subtype.ext <| eq_of_forall_carrier_subset <| by
-    rintro V f _ ⟨k, hk, rfl⟩
-    exact hk
+    intro V f q hq
+    obtain ⟨k, hk, rfl⟩ := (mem_smulSection_carrier_iff (h := h)).1 hq
+    exact mem_sdiv_carrier_iff.1 hk
   right_inv M := .symm <| eq_of_forall_carrier_subset fun V f k hk ↦
-    mem_sdiv_carrier_iff.2 ⟨k, hk, rfl⟩
+    mem_sdiv_carrier_iff.2 ((mem_smulSection_carrier_iff (h := h)).2 ⟨k, hk, rfl⟩)
 
 /-- A section `k` of `K` belongs to the lattice in the trivial `K`-torsor which corresponds to `L`
 if and only if `k • p` belongs to `L`. -/
@@ -196,7 +200,7 @@ lemma mem_equivOfSubsetOfSection_carrier_iff (h : j ≫ i = i') (p : X.sheaf.obj
     {f : V ⟶ U} {k : K.obj.obj (op V)} :
     k ∈ (equivOfSubsetOfSection h p L).carrier f ↔
       i.hom.app (op V) k • X.sheaf.obj.map f.op p ∈ L.val.carrier f :=
-  .rfl
+  mem_sdiv_carrier_iff (h := h)
 
 /-- The lattice in `X` which corresponds to a lattice `M` in the trivial `K`-torsor is
 `M.smulSection h p`. -/
@@ -255,7 +259,7 @@ lemma mem_levelTowerFiberEquiv_carrier_iff {p : X.sheaf.obj.obj (op U)}
     {L : LevelTowerFiber.{w} κ p} {f : V ⟶ U} {k : K.obj.left.obj.obj (op V)} :
     k ∈ (levelTowerFiberEquiv κ p L).carrier f ↔
       K.arrow.hom.app (op V) k • X.sheaf.obj.map f.op p ∈ L.val.carrier f :=
-  .rfl
+  Lattice.mem_equivOfSubsetOfSection_carrier_iff (MonoOver.w κ) p _
 
 /-- The lattice in the fibre over `K · p` which corresponds to a lattice `M` in the trivial
 `K`-torsor is `M.smulSection _ p`. -/

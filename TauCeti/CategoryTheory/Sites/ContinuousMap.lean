@@ -259,8 +259,11 @@ instance mono_yonedaGrpSheafSubgroupSubtype (H : Subgroup G) :
     Mono (yonedaGrpSheafSubgroupSubtype hF H) :=
   mono_yonedaGrpSheafMap _ _ H.subtype_injective
 
-instance mono_yonedaGrpSheafMap_subgroupInclusion {H H' : Subgroup G} (h : H ≤ H') :
-    Mono (yonedaGrpSheafMap (hF H) (hF H') (ContinuousMonoidHom.subgroupInclusion h)) :=
+/-- For subgroups `H ≤ H'` of `G`, the inclusion of `X ↦ C(F X, H)` into `X ↦ C(F X, H')` is a
+monomorphism. -/
+instance mono_yonedaGrpSheafMap_subgroupInclusion {H H' : Subgroup G} (h : H ≤ H')
+    (h₁ : Presheaf.IsSheaf J (yonedaPresheaf F H)) (h₂ : Presheaf.IsSheaf J (yonedaPresheaf F H')) :
+    Mono (yonedaGrpSheafMap h₁ h₂ (ContinuousMonoidHom.subgroupInclusion h)) :=
   mono_yonedaGrpSheafMap _ _ (Subgroup.inclusion_injective h)
 
 /-- A monotone family of subgroups `H j` of `G`, as a functor to the monomorphisms to

@@ -31,8 +31,9 @@ As the transition map is locally surjective (`isLocallySurjective_levelTower_map
 
 A section of `Q` need not lift to `K`, but it does so locally. So the translate of a lattice `L` by
 a section `q` of `Q` is defined by its sections: they are locally the `k • p` for sections `p` of
-`L` and lifts `k` of `q`. The action commutes with `G`-equivariant morphisms `X ⟶ Y`, and with the
-transition maps between normal levels.
+`L` and lifts `k` of `q`. The action is compatible with the maps `latticeMap` on lattices, and so
+with `G`-equivariant morphisms `X ⟶ Y`, with the transition maps between normal levels, with
+translations and with extension of the structure group.
 
 ## Main definitions
 
@@ -51,8 +52,9 @@ transition maps between normal levels.
   on `X / N` is free.
 * `CategoryTheory.Sheaf.MulActionSheaf.levelTower_map_hom_app_eq_iff_exists_smul_eq`: the fibres of
   the transition map `X / N ⟶ X / K` are the orbits of `K / N`.
-* `CategoryTheory.Sheaf.MulActionSheaf.levelTower_map_hom_app_quotientSMul`: the transition maps
-  between normal levels are equivariant.
+* `CategoryTheory.Sheaf.MulActionSheaf.latticeMap_hom_app_quotientSMul` and
+  `CategoryTheory.Sheaf.MulActionSheaf.levelTower_map_hom_app_quotientSMul`: the maps on lattices,
+  and in particular the transition maps between normal levels, are equivariant.
 
 ## References
 
@@ -196,28 +198,32 @@ lemma mul_quotientSMul (q q' : Q.obj.obj (op U)) (L : Lattice N.arrow X U) :
     ← mul_inv_rev, ← map_mul, ← mem_quotientSMul_carrier_iff hE (q := q * q') (by simp [hk, hk'])]
   exact map_mem _ f g hp
 
-/-- Translation of lattices is compatible with a morphism `a : X ⟶ Y` and with a change of levels
-from `N ≤ K` to `N' ≤ K'`, which induces `ρ : K / N ⟶ K' / N'`: if `a` maps an `N`-lattice `L` in
-`X` to an `N'`-lattice `L'` in `Y`, then it maps the translate of `L` by `q` to that of `L'` by
+/-- Translation of lattices is compatible with a morphism `u : X ⟶ Y`, where a sheaf of groups `G'`
+acts freely on `Y`, and with a change of levels from `N ≤ K` to `N' ≤ K'`. Suppose that `u` is
+equivariant along `l : K ⟶ K'`, which induces `ρ : K / N ⟶ K' / N'`. If `u` maps an `N`-lattice `L`
+in `X` to an `N'`-lattice `L'` in `Y`, then it maps the translate of `L` by `q` to that of `L'` by
 `ρ q`. -/
-lemma mapsTo_quotientSMul_carrier {Y : MulActionSheaf G}
-    [∀ U, IsCancelSMul (G.obj.obj U) (Y.sheaf.obj.obj U)] {Q' : Sheaf J GrpCat.{w}}
-    {N' K' : MonoOver G} {κ' : N' ⟶ K'} {π' : K'.obj.left ⟶ Q'}
-    (hE' : IsGroupExtension κ'.hom.left π') (a : X ⟶ Y) (l : K ⟶ K') (ρ : Q ⟶ Q')
-    (hρ : π ≫ ρ = l.hom.left ≫ π') {L : Lattice N.arrow X U} {L' : Lattice N'.arrow Y U}
-    (h : ∀ ⦃V : C⦄ (f : V ⟶ U), Set.MapsTo (a.hom.hom.app (op V)) (L.carrier f) (L'.carrier f))
+lemma mapsTo_quotientSMul_carrier {G' Q' : Sheaf J GrpCat.{w}} {Y : MulActionSheaf G'}
+    [∀ U, IsCancelSMul (G'.obj.obj U) (Y.sheaf.obj.obj U)] {N' K' : MonoOver G'} {κ' : N' ⟶ K'}
+    {π' : K'.obj.left ⟶ Q'} (hE' : IsGroupExtension κ'.hom.left π') (u : X.sheaf ⟶ Y.sheaf)
+    (l : K.obj.left ⟶ K'.obj.left)
+    (hu : ∀ (U : Cᵒᵖ) (k : K.obj.left.obj.obj U) (p : X.sheaf.obj.obj U),
+      u.hom.app U (K.arrow.hom.app U k • p) =
+        K'.arrow.hom.app U (l.hom.app U k) • u.hom.app U p)
+    (ρ : Q ⟶ Q') (hρ : π ≫ ρ = l ≫ π') {L : Lattice N.arrow X U} {L' : Lattice N'.arrow Y U}
+    (h : ∀ ⦃V : C⦄ (f : V ⟶ U), Set.MapsTo (u.hom.app (op V)) (L.carrier f) (L'.carrier f))
     (q : Q.obj.obj (op U)) (f : V ⟶ U) :
-    Set.MapsTo (a.hom.hom.app (op V)) ((quotientSMul hE q L).carrier f)
+    Set.MapsTo (u.hom.app (op V)) ((quotientSMul hE q L).carrier f)
       ((quotientSMul hE' (ρ.hom.app (op U) q) L').carrier f) := by
   have := hE.isLocallySurjective
   refine fun p hp ↦ mem_of_locally _ f (Presheaf.imageSieve_mem J π.hom (Q.obj.map f.op q)) ?_
   rintro W g ⟨k, hk⟩
   replace hk : π.hom.app (op W) k = Q.obj.map (g ≫ f).op q := by simpa using hk
-  have hk' : π'.hom.app (op W) (l.hom.left.hom.app (op W) k) =
+  have hk' : π'.hom.app (op W) (l.hom.app (op W) k) =
       Q'.obj.map (g ≫ f).op (ρ.hom.app (op U) q) := by
     rw [← comp_hom_app_apply, ← hρ, comp_hom_app_apply, hk, NatTrans.naturality_apply]
-  rw [mem_quotientSMul_carrier_iff hE' hk', ← comp_hom_app_apply, MonoOver.w, ← map_inv,
-    ← NatTrans.naturality_apply, ← a.map_smul, map_inv]
+  rw [mem_quotientSMul_carrier_iff hE' hk', ← map_inv, ← map_inv, ← NatTrans.naturality_apply, ← hu,
+    map_inv]
   exact h _ ((mem_quotientSMul_carrier_iff hE hk).1 (map_mem _ f g hp))
 
 end QuotientSMul
@@ -243,6 +249,7 @@ def levelTowerQuotientAction : MulActionSheaf Q where
     { smul q L := Lattice.quotientSMul hE q L
       one_smul L := Lattice.one_quotientSMul hE L
       mul_smul q q' L := Lattice.mul_quotientSMul hE q q' L }
+  -- The restriction maps of `latticeSheaf` are, by its exposed definition, `Lattice.restrict`.
   map_smul _ _ a q L := Lattice.restrict_quotientSMul hE q L a.unop
 
 variable {X}
@@ -267,8 +274,7 @@ lemma levelTowerQuotientAction_smul_ofSection {U : Cᵒᵖ} (k : K.obj.left.obj.
 instance isCancelSMul_levelTowerQuotientAction (U : Cᵒᵖ) :
     IsCancelSMul (Q.obj.obj U) ((levelTowerQuotientAction X hE).sheaf.obj.obj U) := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun q (L : Lattice N.arrow X U.unop) h ↦ ?_
-  -- The action is, by its exposed definition, `Lattice.quotientSMul`.
-  replace h : Lattice.quotientSMul hE q L = L := h
+  replace h : Lattice.quotientSMul hE q L = L := (levelTowerQuotientAction_smul hE q L).symm.trans h
   have := hE.isLocallySurjective
   obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
   refine Presheaf.IsSheaf.isSeparated Q.property _ _
@@ -311,12 +317,16 @@ theorem levelTower_map_hom_app_eq_iff_exists_smul_eq {U : Cᵒᵖ}
     obtain ⟨k, rfl⟩ := (M L).exists_smul_eq f (hM L f hp) <| by
       simpa only [show M L = M L' from h] using hM L' f hp'
     refine ⟨π.hom.app (op V) k, ?_⟩
-    -- The action and the restriction of sections of `X / N` are, by their exposed definitions,
-    -- `Lattice.quotientSMul` and `Lattice.restrict`.
-    change Lattice.quotientSMul hE _ (Lattice.restrict L f) = Lattice.restrict L' f
-    rw [← Lattice.ofSection_eq_restrict_iff.2 hp, ← Lattice.ofSection_eq_restrict_iff.2 hp']
-    exact Lattice.quotientSMul_ofSection hE k p
+    -- The restrictions of `L` and `L'` to `V` are generated by `p` and `k • p`.
+    have hr {L : Lattice N.arrow X U.unop} {p : X.sheaf.obj.obj (op V)} (hp : p ∈ L.carrier f) :
+        (levelTowerQuotientAction X hE).sheaf.obj.map f.op L = Lattice.ofSection N.arrow p :=
+      (latticeSheaf_obj_map_apply N.arrow X f.op L).trans
+        (Lattice.ofSection_eq_restrict_iff.2 hp).symm
+    rw [hr hp, hr hp']
+    exact levelTowerQuotientAction_smul_ofSection hE k p
   · rintro ⟨q, rfl⟩
+    refine Eq.trans ?_ <| congrArg (((levelTower.{w} X).map κ).hom.app U)
+      (levelTowerQuotientAction_smul hE q L).symm
     refine ((levelTower_map_hom_app_eq_iff κ _ (M L)).2 fun V f p hp ↦ ?_).symm
     refine (M L).mem_of_locally f (Presheaf.imageSieve_mem J π.hom (Q.obj.map f.op q)) ?_
     rintro W g ⟨k, hk⟩
@@ -382,20 +392,30 @@ lemma levelTowerQuotientIso_inv_hom_app_ofSection {U : Cᵒᵖ} (p : X.sheaf.obj
   exact latticeDescIso_inv_hom_app_apply (X := levelTowerQuotientAction X hE) _ _
     (Lattice.ofSection N.arrow p)
 
-variable {Y : MulActionSheaf G} [∀ U, IsCancelSMul (G.obj.obj U) (Y.sheaf.obj.obj U)]
+/-- **The actions of the quotients are compatible with the maps on lattices.** Let `N ≤ K` and
+`N' ≤ K'` be normal levels of `G` and `G'`, and let `u : X ⟶ Y` be a morphism of sheaves which is
+equivariant along `n : N ⟶ N'` and along `l : K ⟶ K'`. If `ρ : K / N ⟶ K' / N'` is induced by `l`,
+then `X / N ⟶ Y / N'` is equivariant along `ρ`. This applies to translations and to extension of the
+structure group. -/
+lemma latticeMap_hom_app_quotientSMul {G' Q' : Sheaf J GrpCat.{max u v w}} {Y : MulActionSheaf G'}
+    [∀ U, IsCancelSMul (G'.obj.obj U) (Y.sheaf.obj.obj U)] {N' K' : MonoOver G'} {κ' : N' ⟶ K'}
+    {π' : K'.obj.left ⟶ Q'} (hE' : IsGroupExtension κ'.hom.left π') (u : X.sheaf ⟶ Y.sheaf)
+    (n : N.obj.left ⟶ N'.obj.left)
+    (hn : ∀ (U : Cᵒᵖ) (k : N.obj.left.obj.obj U) (p : X.sheaf.obj.obj U),
+      u.hom.app U (N.arrow.hom.app U k • p) =
+        N'.arrow.hom.app U (n.hom.app U k) • u.hom.app U p)
+    (l : K.obj.left ⟶ K'.obj.left)
+    (hl : ∀ (U : Cᵒᵖ) (k : K.obj.left.obj.obj U) (p : X.sheaf.obj.obj U),
+      u.hom.app U (K.arrow.hom.app U k • p) =
+        K'.arrow.hom.app U (l.hom.app U k) • u.hom.app U p)
+    (ρ : Q ⟶ Q') (hρ : π ≫ ρ = l ≫ π') {U : C} (q : Q.obj.obj (op U)) (L : Lattice N.arrow X U) :
+    (latticeMap.{w} n u hn).hom.app (op U) (Lattice.quotientSMul hE q L) =
+      Lattice.quotientSMul hE' (ρ.hom.app (op U) q) ((latticeMap.{w} n u hn).hom.app (op U) L) :=
+  (latticeMap_hom_app_eq_iff n u hn _ _).2 fun _ f ↦
+    Lattice.mapsTo_quotientSMul_carrier hE hE' u l hl ρ hρ
+      ((latticeMap_hom_app_eq_iff n u hn L _).1 rfl) q f
 
-/-- The morphism `X / N ⟶ Y / N` induced by a `G`-equivariant morphism `a : X ⟶ Y` is equivariant
-under `K / N`. In particular, the automorphisms of `X` commute with `K / N` on `X / N`. -/
-@[expose, simps hom]
-def levelTowerQuotientActionMap (a : X ⟶ Y) :
-    levelTowerQuotientAction X hE ⟶ levelTowerQuotientAction Y hE where
-  hom := latticeSheafMap N.arrow a
-  map_smul U q L :=
-    (latticeSheafMap_hom_app_eq_iff a _ _).2 fun _ f ↦
-      Lattice.mapsTo_quotientSMul_carrier hE hE a (𝟙 K) (𝟙 Q) (by simp)
-        ((latticeSheafMap_hom_app_eq_iff a L _).1 rfl) q f
-
-/-- **The actions of the quotients are compatible with the transition maps.** Let `N ≤ K` and
+/-- The transition maps are equivariant for the actions of the quotients. Let `N ≤ K` and
 `N' ≤ K'` be normal levels with `N ≤ N'` and `K ≤ K'`, and let `ρ : K / N ⟶ K' / N'` be the induced
 morphism. Then `X / N ⟶ X / N'` is equivariant along `ρ`. -/
 lemma levelTower_map_hom_app_quotientSMul {Q' : Sheaf J GrpCat.{max u v w}} {N' K' : MonoOver G}
@@ -405,9 +425,39 @@ lemma levelTower_map_hom_app_quotientSMul {Q' : Sheaf J GrpCat.{max u v w}} {N' 
     ((levelTower.{w} X).map n).hom.app (op U) (Lattice.quotientSMul hE q L) =
       Lattice.quotientSMul hE' (ρ.hom.app (op U) q)
         (((levelTower.{w} X).map n).hom.app (op U) L) :=
-  (levelTower_map_hom_app_eq_iff n _ _).2 fun _ f ↦
-    Lattice.mapsTo_quotientSMul_carrier hE hE' (𝟙 X) l ρ hρ
-      ((levelTower_map_hom_app_eq_iff n L _).1 rfl) q f
+  -- The transition map is, by the exposed definition of `levelTower`, a case of `latticeMap`.
+  latticeMap_hom_app_quotientSMul hE hE' (𝟙 X.sheaf) n.hom.left (id_hom_app_monoOver_smul n)
+    l.hom.left (id_hom_app_monoOver_smul l) ρ hρ q L
+
+variable {Y : MulActionSheaf G} [∀ U, IsCancelSMul (G.obj.obj U) (Y.sheaf.obj.obj U)]
+
+/-- The morphism `X / N ⟶ Y / N` induced by a `G`-equivariant morphism `a : X ⟶ Y` is equivariant
+under `K / N`. In particular, the automorphisms of `X` commute with `K / N` on `X / N`. It is
+functorial by `levelTowerQuotientActionMap_id` and `levelTowerQuotientActionMap_comp`. -/
+@[expose, simps hom]
+def levelTowerQuotientActionMap (a : X ⟶ Y) :
+    levelTowerQuotientAction X hE ⟶ levelTowerQuotientAction Y hE where
+  hom := latticeSheafMap N.arrow a
+  map_smul U q L := by
+    refine (congrArg ((latticeSheafMap N.arrow a).hom.app U)
+      (levelTowerQuotientAction_smul hE q L)).trans <|
+        Eq.trans ?_ (levelTowerQuotientAction_smul hE q _).symm
+    rw [latticeSheafMap_eq_latticeMap]
+    exact latticeMap_hom_app_quotientSMul hE hE a.hom (𝟙 _) _ (𝟙 _) (fun U _ p ↦ a.map_smul U _ p)
+      (𝟙 Q) (by simp) q L
+
+/-- The identity of `X` induces the identity of `X / N` with the action of `K / N`. -/
+@[simp]
+lemma levelTowerQuotientActionMap_id : levelTowerQuotientActionMap hE (𝟙 X) = 𝟙 _ :=
+  hom_ext latticeSheafMap_id
+
+/-- Composites of `G`-equivariant morphisms induce composites of `K / N`-equivariant morphisms. -/
+@[reassoc, simp]
+lemma levelTowerQuotientActionMap_comp {Z : MulActionSheaf G}
+    [∀ U, IsCancelSMul (G.obj.obj U) (Z.sheaf.obj.obj U)] (a : X ⟶ Y) (b : Y ⟶ Z) :
+    levelTowerQuotientActionMap hE (a ≫ b) =
+      levelTowerQuotientActionMap hE a ≫ levelTowerQuotientActionMap hE b :=
+  hom_ext (latticeSheafMap_comp a b)
 
 end LevelTowerAction
 

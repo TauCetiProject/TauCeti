@@ -340,6 +340,11 @@ variable (i) in
 def latticeSheafMap (a : X ⟶ Y) : latticeSheaf i X ⟶ latticeSheaf i Y :=
   latticeMap (𝟙 K) a.hom fun U _ p ↦ a.map_smul U _ p
 
+/-- The morphism `latticeSheafMap i a` is the case `κ = 𝟙 K` of `latticeMap`. -/
+lemma latticeSheafMap_eq_latticeMap (a : X ⟶ Y) :
+    latticeSheafMap.{w} i a = latticeMap.{w} (𝟙 K) a.hom fun U _ p ↦ a.map_smul U _ p :=
+  (rfl)
+
 /-- The projections to the sheaves of lattices are natural in the sheaf with an action of `G`. -/
 @[reassoc (attr := simp)]
 lemma toLatticeSheaf_latticeSheafMap (a : X ⟶ Y) :
