@@ -190,20 +190,11 @@ theorem Convex.insert_interior {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜]
     refine hs.openSegment_closure_interior_subset_interior ?_ hb
     rcases ha with rfl | ha
     exacts [hx, interior_subset_closure ha]
-  intro a ha b hb t u ht hu htu
-  rcases ht.eq_or_lt with rfl | ht
-  · rw [zero_add] at htu
-    rwa [htu, zero_smul, one_smul, zero_add]
-  rcases hu.eq_or_lt with rfl | hu
-  · rw [add_zero] at htu
-    rwa [htu, zero_smul, one_smul, add_zero]
+  refine convex_iff_pairwise_pos.mpr fun a ha b hb hab t u ht hu htu ↦ ?_
   have hmem : t • a + u • b ∈ openSegment 𝕜 a b := ⟨t, u, ht, hu, htu, rfl⟩
   rcases hb with rfl | hb
-  · rcases ha with rfl | ha
-    · rw [← add_smul, htu, one_smul]
-      exact mem_insert _ _
-    · rw [openSegment_symm] at hmem
-      exact Or.inr (hseg _ (mem_insert _ _) a ha hmem)
+  · rw [openSegment_symm] at hmem
+    exact Or.inr (hseg _ (mem_insert _ _) a (mem_of_mem_insert_of_ne ha hab) hmem)
   · exact Or.inr (hseg a ha b hb hmem)
 
 namespace Affine.Simplex

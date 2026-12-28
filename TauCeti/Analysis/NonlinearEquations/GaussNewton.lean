@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Topology.MetricSpace.Defs
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -219,13 +220,6 @@ private theorem gaussNewtonSeq_tendsto_of_convex {f : E → F} {f' : E → E →
     (fun k ↦ (hseq k).2) ?_)
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).mul_const ρ
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- The center `x⋆` lies in the ball `B(x⋆, ‖x₀ - x⋆‖)` with the point `x₀` added. -/
-private theorem mem_insert_ball_norm_sub_self (x₀ xStar : E) :
-    xStar ∈ insert x₀ (ball xStar ‖x₀ - xStar‖) := by
-  rcases eq_or_ne x₀ xStar with h | h
-  exacts [Or.inl h.symm, Or.inr (mem_ball_self (norm_pos_iff.2 (sub_ne_zero.2 h)))]
-
 /-- **Local convergence of Gauss–Newton** (Deuflhard–Hohmann, Theorem 4.14). Under the
 hypotheses of `TauCeti.norm_gaussNewtonMap_sub_le` except the convexity of `D` and `x⋆ ∈ D`, let
 `x₀ ∈ D` with `ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`. Then the Gauss–Newton iterates
@@ -248,7 +242,8 @@ theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set
   set D' := insert x₀ (ball xStar ρ)
   have hD' : D' ⊆ D := insert_subset hx₀ hball
   have hD'c : Convex ℝ D' := convex_insert_ball (mem_closedBall_iff_norm.2 le_rfl)
-  have hxStar : xStar ∈ D' := mem_insert_ball_norm_sub_self x₀ xStar
+  have hxStar : xStar ∈ D' := by
+    simpa only [dist_eq_norm] using mem_insert_ball_dist_self x₀ xStar
   obtain ⟨h1, h2, h3⟩ := gaussNewtonSeq_tendsto_of_convex hD'c (fun y hy ↦ hf y (hD' hy))
     (fun y hy ↦ hinj y (hD' hy)) (fun y hy z hz ↦ hcov y (hD' hy) z (hD' hz))
     (fun y hy ↦ hκ y (hD' hy)) hxStar (mem_insert _ _) hρ (subset_insert _ _)
@@ -280,9 +275,11 @@ theorem gaussNewtonSeq_quadratic {f : E → F} {f' : E → E →L[ℝ] F} {D : S
     rw [hzero, map_zero, norm_zero, zero_mul]
   have hD'k := (gaussNewtonSeq_tendsto hf' hinj' hcov' hκ (mem_insert _ _)
     (by rwa [sub_zero, mul_one]) (subset_insert _ _)).1
+  have hxStar : xStar ∈ D' := by
+    simpa only [dist_eq_norm] using mem_insert_ball_dist_self x₀ xStar
   intro k
   have h := norm_gaussNewtonMap_sub_le (convex_insert_ball (mem_closedBall_iff_norm.2 le_rfl))
-    hf' hinj' hcov' hκ (mem_insert_ball_norm_sub_self x₀ xStar) (hD'k k)
+    hf' hinj' hcov' hκ hxStar (hD'k k)
   rwa [zero_mul, add_zero, ← gaussNewtonSeq_succ] at h
 
 /-- **Local uniqueness of the Gauss–Newton fixed point** (Deuflhard–Hohmann, Theorem 4.14). Under
