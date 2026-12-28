@@ -120,7 +120,6 @@ variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {A : ι �
   [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
   [∀ i j (h : i ≤ j), NonUnitalAlgHomClass (T h) ℂ (A i) (A j)]
   [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)]
-  [PartialOrder (CStarInductiveLimit A f)] [StarOrderedRing (CStarInductiveLimit A f)]
   (τ : PositiveTracialFunctional (CStarInductiveLimit A f))
 
 /-- The pairings of the restrictions of `τ` to the stages with their operator `K₀`-groups are
