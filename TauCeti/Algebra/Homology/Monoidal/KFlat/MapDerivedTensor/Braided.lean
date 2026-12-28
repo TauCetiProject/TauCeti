@@ -107,34 +107,41 @@ lemma mapKFlatCompιIso_inv_app (K : KFlat C) :
 
 variable [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
   [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
-  [BraidedCategory C] [BraidedCategory D]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+
+section Monoidal
+
+variable [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensor₁₂Tensor X Y Z] [F.Monoidal]
 
 /-- The functor between K-flat complexes induced by a monoidal functor is monoidal, with the
 comparisons of the functor on complexes. -/
-instance mapKFlatMonoidal [F.Monoidal] : (F.mapKFlat hF).Monoidal :=
+instance mapKFlatMonoidal : (F.mapKFlat hF).Monoidal :=
   ObjectProperty.monoidalLift ..
-
-/-- The functor between K-flat complexes induced by a braided functor is braided. -/
-instance mapKFlatBraided [F.Braided] : (F.mapKFlat hF).Braided :=
-  ObjectProperty.braidedLift ..
 
 /-- The unit comparison of `mapKFlat` is that of the functor on complexes. -/
 @[simp]
-lemma mapKFlat_ε_hom [F.Monoidal] :
+lemma mapKFlat_ε_hom :
     (LaxMonoidal.ε (F.mapKFlat hF)).hom = F.mapCochainUnitIso.hom :=
   ObjectProperty.lift_ι_comp_ε_hom ..
 
 /-- The tensorator of `mapKFlat` is that of the functor on complexes. -/
 @[simp]
-lemma mapKFlat_μ_hom [F.Monoidal] (K L : KFlat C) :
+lemma mapKFlat_μ_hom (K L : KFlat C) :
     (LaxMonoidal.μ (F.mapKFlat hF) K L).hom = (F.mapCochainTensorIso K.obj L.obj).hom :=
   ObjectProperty.lift_ι_comp_μ_hom ..
 
 /-- The identification of the underlying complexes of `F.mapKFlat hF` is monoidal. -/
-instance isMonoidal_mapKFlatCompιIso_hom [F.Monoidal] :
+instance isMonoidal_mapKFlatCompιIso_hom :
     NatTrans.IsMonoidal (F.mapKFlatCompιIso hF).hom :=
   ObjectProperty.isMonoidal_liftCompιIso_hom ..
+
+end Monoidal
+
+/-- The functor between K-flat complexes induced by a braided functor is braided. -/
+instance mapKFlatBraided [BraidedCategory C] [BraidedCategory D] [F.Braided] :
+    (F.mapKFlat hF).Braided :=
+  ObjectProperty.braidedLift ..
 
 end MapKFlat
 
