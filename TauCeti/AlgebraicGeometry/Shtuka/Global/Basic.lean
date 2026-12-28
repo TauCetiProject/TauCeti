@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
@@ -123,7 +122,7 @@ def mk (C : ModificationChain n (legsCompl c x))
     (e : (FiniteLocallyFreeSheaf.pullback
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj (C.bundle 0).obj ≅
         (C.bundle (Fin.last m)).obj) : GlobalShtuka ha c n x :=
-  ⟨{ obj := C, hom := e.hom }, inferInstanceAs (IsIso e.hom)⟩
+  Inserter.IsoInserter.mk C e
 
 /-- The chain of `mk C e` is `C`. -/
 @[simp]
@@ -191,7 +190,7 @@ def isoMk {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain)
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (e.hom.app 0) ≫
         F.frobeniusIso.hom) : E ≅ F :=
-  (isGlobalShtuka ha c n x).isoMk (Inserter.mkIso e h.symm)
+  Inserter.IsoInserter.isoMk e h.symm
 
 @[simp]
 theorem isoMk_hom_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain) (h) :
@@ -228,8 +227,7 @@ def lift (H : C ⥤ ModificationChain n (legsCompl c x))
           (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) ≅
       H ⋙ ModificationChain.bundleFunctor n _ (Fin.last m) ⋙ FixedRank.toFiniteLocallyFree _ n) :
     C ⥤ GlobalShtuka ha c n x :=
-  (isGlobalShtuka ha c n x).lift (Inserter.lift _ _ H η.hom)
-    fun A ↦ inferInstanceAs (IsIso (η.hom.app A))
+  Inserter.IsoInserter.lift H η
 
 variable (H : C ⥤ ModificationChain n (legsCompl c x))
   (η : H ⋙ ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n ⋙

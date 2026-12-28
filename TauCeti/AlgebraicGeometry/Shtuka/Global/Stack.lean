@@ -177,6 +177,8 @@ def frobeniusBundleObjEquivIso :
       (ModificationChain.bundleFunctor n (legsCompl c y) 0 ⋙ FixedRank.toFiniteLocallyFree _ n ⋙
         FiniteLocallyFreeSheaf.pullback
           (partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha)).core :=
+  -- The composites of functors are associative, and `Functor.core` and the components of a
+  -- composite of strong transformations are compatible with them, by definition.
   Functor.isoWhiskerLeft
       ((heckeStack.bundle c n x 0).app (.mk (op (Over.mk t.left)))).toFunctor
       (vectorBundleStack.frobeniusBaseChangeObjEquivIso f ha n t) ≪≫
@@ -192,6 +194,7 @@ def lastBundleObjEquivIso :
     (heckeStack.objEquiv c n t hy).functor ⋙
       (ModificationChain.bundleFunctor n (legsCompl c y) (Fin.last m) ⋙
         FixedRank.toFiniteLocallyFree _ n).core :=
+  -- As for `frobeniusBundleObjEquivIso`, the composites of functors agree by definition.
   Functor.isoWhiskerRight (heckeStack.objEquivCompBundleIso c n t hy (Fin.last m)).symm
     (FixedRank.toFiniteLocallyFree _ n).core
 
@@ -226,6 +229,7 @@ theorem frobeniusBundleObjEquivIso_inv_app
     (heckeStack.objEquivCompBundleIso_hom_app t hy 0 z)).trans (eqToHom_map _ _))
 
 /-- The components of `lastBundleObjEquivIso` are equalities of vector bundles. -/
+@[simp]
 theorem lastBundleObjEquivIso_hom_app
     (z : (heckeStack c n x).obj (.mk (op (Over.mk t.left)))) :
     (lastBundleObjEquivIso c n t hy).hom.app z =
@@ -236,6 +240,7 @@ theorem lastBundleObjEquivIso_hom_app
     (heckeStack.objEquivCompBundleIso_inv_app t hy (Fin.last m) z)).trans (eqToHom_map _ _)
 
 /-- The components of the inverse of `lastBundleObjEquivIso` are equalities of vector bundles. -/
+@[simp]
 theorem lastBundleObjEquivIso_inv_app
     (z : (heckeStack c n x).obj (.mk (op (Over.mk t.left)))) :
     (lastBundleObjEquivIso c n t hy).inv.app z =
@@ -298,8 +303,12 @@ theorem objEquiv_functor_obj_frobeniusIso_hom
           ((vectorBundleStack.baseChangeObjEquiv n f t).functor.map
             (Stack.isoInserter.structureIso.{u + 1, u} z).hom) ≫
           (lastBundleObjEquivIso c n t hy).hom.app _).iso.hom :=
-  -- The structure morphism of the shtuka is this composite by the definition of `objEquiv`.
-  GlobalShtuka.frobeniusIso_hom _
+  -- By definition `objEquiv` applies `Inserter.IsoInserter.map` to the point and then keeps the
+  -- structure arrow, whose value is `map_obj_obj_hom`.
+  (GlobalShtuka.frobeniusIso_hom _).trans
+    (congrArg (fun g ↦ g.iso.hom) (Inserter.IsoInserter.map_obj_obj_hom _ _
+      (frobeniusBundleObjEquivIso ha c n t hy) (lastBundleObjEquivIso c n t hy)
+      ((Stack.isoInserter.toIsoInserter.{u + 1, u} _ _ _).obj z)))
 
 end Fibre
 

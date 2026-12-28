@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 
@@ -16,7 +17,7 @@ the stack over `S` of vector bundles of rank `n` on `S ×_k X`. Its fibre over `
 groupoid of vector bundles of rank `n` on `T ×_k X`. This file defines the endomorphism
 `vectorBundleStack.frobenius` of `Bun` which sends a vector bundle `E` on `T ×_k X` to its Frobenius
 twist `(Frob_T × id_X)^* E`. The morphism `Frob_T × id_X` does not lie over `S`, but it is natural
-in `T`, and this is all that is needed.
+in `T` (`TauCeti.AlgebraicGeometry.fiberProductFrobenius`), and this is all that is needed.
 
 In terms of the stack `Bun_n` over `k` of vector bundles of rank `n` on `X`, this is the action of
 the `q`-power Frobenius of `Bun_n` on points: the Frobenius of `Bun_n` sends a `T`-point to its
@@ -24,8 +25,6 @@ composite with `Frob_T`. We do not use this description.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.fiberProductFrobenius`: the endomorphisms `Frob_T × id_X` of
-  `T ×_S (S ×_k X)`, natural in `T` over `S`;
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.frobenius`: the Frobenius twist on the stack of
   vector bundles;
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.frobeniusBaseChangeObjEquivIso`: on points it is the
@@ -53,46 +52,6 @@ noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) (S : Over (Spec (.of k))) (ha : Nat.card k = p ^ a)
-
-/-- For `T` over `S`, the scheme `T ×_S (S ×_k X)` is the product of `X` and `T` over `k`. -/
-theorem isPullback_fiberProduct_fst (T : Over S.left) :
-    IsPullback (pullback.snd T.hom (pullback.fst S.hom f) ≫ pullback.snd S.hom f)
-      (pullback.fst T.hom (pullback.fst S.hom f)) f (T.hom ≫ S.hom) :=
-  (IsPullback.of_hasPullback T.hom (pullback.fst S.hom f)).flip.paste_horiz
-    (IsPullback.of_hasPullback S.hom f).flip
-
-/-- The endomorphisms `Frob_T × id_X` of `T ×_S (S ×_k X) = T ×_k X`, for `T` over `S`, as a natural
-transformation. Here `Frob_T` is the `q`-power Frobenius, for the finite field `k` with `q`
-elements. -/
-def fiberProductFrobenius :
-    (Over.fiberProduct S.left).obj (Over.mk (pullback.fst S.hom f)) ⟶
-      (Over.fiberProduct S.left).obj (Over.mk (pullback.fst S.hom f)) where
-  app T := partialFrobenius (isPullback_fiberProduct_fst f S T) ha
-  naturality T T' g := by
-    have h : ((Over.fiberProduct S.left).obj (Over.mk (pullback.fst S.hom f))).map g ≫
-        pullback.snd T'.hom (pullback.fst S.hom f) = pullback.snd T.hom (pullback.fst S.hom f) :=
-      pullback.lift_snd _ _ _
-    have h' : ((Over.fiberProduct S.left).obj (Over.mk (pullback.fst S.hom f))).map g ≫
-        pullback.snd T'.hom (pullback.fst S.hom f) ≫ pullback.snd S.hom f =
-          (pullback.snd T.hom (pullback.fst S.hom f) ≫ pullback.snd S.hom f) ≫ 𝟙 X :=
-      (Category.assoc _ _ _).symm.trans
-        ((congrArg (· ≫ pullback.snd S.hom f) h).trans (Category.comp_id _).symm)
-    exact (partialFrobenius_naturality _ ha _ h' (Over.fiberProduct_obj_map_comp_fst _ g)).symm
-
-/-- The component of `fiberProductFrobenius` at `T` is a partial Frobenius. -/
-theorem fiberProductFrobenius_app (T : Over S.left) :
-    (fiberProductFrobenius f S ha).app T =
-      partialFrobenius (isPullback_fiberProduct_fst f S T) ha := (rfl)
-
-variable {S} in
-/-- Under the identification of `T ×_S (S ×_k X)` with `T ×_k X`, the component of
-`fiberProductFrobenius` at `t : T ⟶ S` is `Frob_T × id_X`. -/
-theorem partialFrobenius_comp_pullbackFstBaseChangeIso_inv {T : Over (Spec (.of k))} (t : T ⟶ S) :
-    partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha ≫
-        (pullbackFstBaseChangeIso f t).inv =
-      (pullbackFstBaseChangeIso f t).inv ≫
-        (fiberProductFrobenius f S ha).app (Over.mk t.left) :=
-  partialFrobenius_naturality _ ha _ (u := 𝟙 X) (v := 𝟙 T.left) (by simp) (by simp)
 
 namespace vectorBundleStack
 
@@ -135,6 +94,8 @@ def frobeniusBaseChangeObjEquivIso :
       (baseChangeObjEquiv n f t).functor ⋙
         (FixedRank.toFiniteLocallyFree _ n ⋙
           FiniteLocallyFreeSheaf.frobeniusTwist f T ha).core :=
+  -- The components of `frobenius` are those of `frobenius_app`, and `objEquiv` is the core of
+  -- `Descent.vectorBundlePseudofunctorEquiv`, by definition.
   Functor.isoWhiskerRight
       (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n
         ((fiberProductFrobenius f S ha).app (Over.mk t.left)))
@@ -150,8 +111,10 @@ theorem objEquiv_functor_obj_frobenius_app_obj (T : Over S.left)
     (E : (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op T))) :
     (objEquiv n _ T).functor.obj (((frobenius f S ha n).app (.mk (op T))).toFunctor.obj E) =
       (FixedRank.pullback ((fiberProductFrobenius f S ha).app T)).core.obj
-        ((objEquiv n _ T).functor.obj E) :=
-  Descent.vectorBundlePseudofunctorEquiv_functor_core_obj_map_obj n _ E
+        ((objEquiv n _ T).functor.obj E) := by
+  rw [frobenius_app]
+  -- `objEquiv` is by definition the core of `Descent.vectorBundlePseudofunctorEquiv`.
+  exact Descent.vectorBundlePseudofunctorEquiv_functor_core_obj_map_obj n _ E
 
 /-- The comparison `frobeniusBaseChangeObjEquivIso` is the comparison of pullbacks around the
 commutative square of `Frob_T × id_X` and the identification of `T ×_S (S ×_k X)` with
