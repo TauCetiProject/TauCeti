@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -49,12 +52,19 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
 * `TauCeti.Probability.integrable_deriv_comp_of_mem_steinClass`,
   `TauCeti.Probability.integrable_mul_comp_of_mem_steinClass`: for `f` in the Stein class,
   `f′(Y)` is integrable for a finite measure, and `X f(Y)` is integrable for integrable `X`.
+* `TauCeti.Probability.integral_mul_deriv_comp_eq_condExp_of_mem_steinClass`: for `f` in the Stein
+  class and `W` measurable with respect to `m`, `E[S f′(W)] = E[E[S | m] f′(W)]`.
+* `TauCeti.Probability.abs_integral_deriv_comp_mul_le_of_mem_steinClass`: for `f` in the Stein
+  class and integrable `Z`, `|∫ f′(W) Z| ≤ √(2/π) ∫ |Z|`.
 * `TauCeti.Probability.abs_integral_deriv_mul_sub_le_of_mem_steinClass`: for `f` in the Stein
   class, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`.
 * `TauCeti.Probability.steinSolution_mem_steinClass`: the Stein solution of a `1`-Lipschitz test
   function lies in the Stein class.
 * `TauCeti.Probability.abs_sub_sub_mul_deriv_le_of_mem_steinClass`: Taylor's formula on the Stein
   class, `|f(y) - f(x) - (y - x) f′(x)| ≤ (y - x)²`.
+* `TauCeti.Probability.abs_integral_sub_mul_sub_sq_mul_deriv_le_of_mem_steinClass`: the
+  second-order Taylor formula for an antiderivative `F` of `f`,
+  `|F(y) - F(x) - (y - x) f(x) - (y - x)² f′(x) / 2| ≤ |y - x|³ / 3`.
 * `TauCeti.Probability.integral_stein_steinSolution`: for continuous `h` integrable against `γ`
   and against a probability measure `μ`, `∫ (f_h′(x) - x f_h(x)) dμ(x) = ∫ h dμ - ∫ h dγ`.
 * `TauCeti.Probability.iSup_steinClass_eq_top_of_not_hasFiniteMoment`: without a finite first
@@ -140,6 +150,34 @@ theorem integrable_mul_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpac
   exact hX.mul_bdd (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)
     (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf1 _))
 
+/-- **Conditioning in Stein's method.** For `f` in the Stein class and `W` measurable with respect
+to a σ-algebra `m`, `f′(W)` is `m`-measurable and bounded, so it does not distinguish an integrable
+`S` from its conditional expectation: `E[S f′(W)] = E[E[S | m] f′(W)]`. -/
+theorem integral_mul_deriv_comp_eq_condExp_of_mem_steinClass {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {f : ℝ → ℝ} (hf : f ∈ steinClass) (hm : m ≤ mΩ) [SigmaFinite (P.trim hm)]
+    {W S : Ω → ℝ} (hW : AEStronglyMeasurable[m] W P) (hS : Integrable S P) :
+    ∫ ω, S ω * deriv f (W ω) ∂P = ∫ ω, P[S | m] ω * deriv f (W ω) ∂P := by
+  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
+  have hd := hf3.continuous.comp_aestronglyMeasurable hW
+  have h := TauCeti.MeasureTheory.integral_condExp_smul hm hS hd
+    (hS.mul_bdd (hd.mono hm) (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf2 (W ω))))
+  simp only [smul_eq_mul] at h
+  exact h.symm
+
+/-- For `f` in the Stein class, `|f′| ≤ √(2/π)` gives `|∫ f′(W) Z| ≤ √(2/π) ∫ |Z|` for every
+integrable `Z`. -/
+theorem abs_integral_deriv_comp_mul_le_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {f : ℝ → ℝ} (hf : f ∈ steinClass) (W : Ω → ℝ) {Z : Ω → ℝ}
+    (hZ : Integrable Z P) :
+    |∫ ω, deriv f (W ω) * Z ω ∂P| ≤ √(2 / π) * ∫ ω, |Z ω| ∂P := by
+  obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
+  rw [← integral_const_mul]
+  refine abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+    (.of_forall fun ω => abs_nonneg _) (hZ.abs.const_mul _) (.of_forall fun ω => ?_))
+  dsimp only
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
+
 /-- **The variance term of Stein's method.** For `f` in the Stein class and a square-integrable
 `Y`, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`, since `|f′| ≤ √(2/π)` and the mean absolute
 deviation of `Y` is at most its standard deviation. -/
@@ -147,21 +185,11 @@ theorem abs_integral_deriv_mul_sub_le_of_mem_steinClass {Ω : Type*} {mΩ : Meas
     {P : Measure Ω} [IsProbabilityMeasure P] {f : ℝ → ℝ} (hf : f ∈ steinClass) (W : Ω → ℝ)
     {Y : Ω → ℝ} (hY : MemLp Y 2 P) :
     |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P| ≤ √(2 / π) * √(variance Y P) := by
-  obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
-  have hA : Integrable (fun ω => |Y ω - P[Y]|) P :=
-    ((hY.integrable one_le_two).sub (integrable_const _)).abs
-  calc |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P|
-      ≤ ∫ ω, |deriv f (W ω) * (P[Y] - Y ω)| ∂P := abs_integral_le_integral_abs
-    _ ≤ ∫ ω, √(2 / π) * |Y ω - P[Y]| ∂P := by
-      refine integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (hA.const_mul _)
-        (.of_forall fun ω => ?_)
-      simp only [abs_mul]
-      rw [abs_sub_comm]
-      exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
-    _ = √(2 / π) * ∫ ω, |Y ω - P[Y]| ∂P := integral_const_mul _ _
-    _ ≤ √(2 / π) * √(variance Y P) := by
-      gcongr
-      exact integral_abs_sub_integral_le_sqrt_variance hY
+  refine (abs_integral_deriv_comp_mul_le_of_mem_steinClass hf W (Z := fun ω => P[Y] - Y ω)
+    ((integrable_const _).sub (hY.integrable one_le_two))).trans ?_
+  simp_rw [abs_sub_comm _ (Y _)]
+  gcongr
+  exact integral_abs_sub_integral_le_sqrt_variance hY
 
 /-- The Stein solution of a `1`-Lipschitz test function lies in the Stein class. See Ross,
 Lemma 2.5, and Daly, (1.6) and Theorem 1.1. -/
@@ -197,6 +225,26 @@ theorem abs_sub_sub_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈
     ring
   rw [hrem, hint, Real.norm_eq_abs] at h
   exact h
+
+/-- **Second-order Taylor's formula on the Stein class**, for an antiderivative of `f`: with
+`F(w) = ∫₀ʷ f`, `|F(y) - F(x) - (y - x) f(x) - (y - x)² f′(x) / 2| ≤ |y - x|³ / 3`. The left side
+is the integral from `x` to `y` of the first-order Taylor remainder of `f`, which is at most
+`(t - x)²`. Stein's method of exchangeable pairs applies it to the antisymmetric function
+`F(W′) - F(W)`. -/
+theorem abs_integral_sub_mul_sub_sq_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ}
+    (hf : f ∈ steinClass) (x y : ℝ) :
+    |(∫ t in x..y, f t) - (y - x) * f x - (y - x) ^ 2 / 2 * deriv f x| ≤ |y - x| ^ 3 / 3 := by
+  obtain ⟨hfd, -, -, hL⟩ := mem_steinClass.1 hf
+  -- the second-order Taylor residual of `r ↦ ∫ₓʳ f`, whose second derivative `f′` is
+  -- `2`-Lipschitz, is at most `2 |y - x|³ / 6`
+  have h := TauCeti.norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith (a := min x y)
+    (b := max x y) (w := fun r => ∫ t in x..r, f t) (w' := f) (w'' := deriv f) (M := 2)
+    (fun r _ => (hfd.continuous.integral_hasStrictDerivAt x r).hasDerivAt.hasDerivWithinAt)
+    (fun r _ => (hfd r).hasDerivAt.hasDerivWithinAt) hL.lipschitzOnWith
+    ⟨min_le_left x y, le_max_left x y⟩ ⟨min_le_right x y, le_max_right x y⟩
+  simp only [intervalIntegral.integral_same, sub_zero, smul_eq_mul, Real.norm_eq_abs,
+    NNReal.coe_ofNat] at h
+  exact h.trans_eq (by ring)
 
 /-- **The integrated Stein equation.** For a continuous `h` integrable against both the standard
 normal law and a probability measure `μ`, the Stein operator applied to the Stein solution `f_h`

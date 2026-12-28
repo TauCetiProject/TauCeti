@@ -17,7 +17,9 @@ gives a cone `Δ[0] ⋆ comma i b ⟶ B` on its diagram in `B`, with apex `b`.
 
 `SSet.comma.lift` and `SSet.comma.hom_ext` express the universal property using
 maps to `A` and cones in `B`. Reindexing the map to `B` induces maps of comma
-simplicial sets, compatible with these cones.
+simplicial sets, compatible with these cones; they are base changes of the reindexing map
+(`SSet.comma.isPullback_map`). The comma simplicial set has a vertex exactly when `B` has an edge
+from `b` to the image of a vertex of `A` (`SSet.comma.nonempty_iff`).
 
 For a vertex `a` of `A`, the comma simplicial set at `i a` has the identity vertex
 `SSet.comma.idVertex i a`, given by `a` and the identity of `i a`, and cones over a comma diagram
@@ -146,6 +148,14 @@ lemma map_toCoslice (a : A' ⟶ A) (h : a ≫ i = i') :
     map a h ≫ toCoslice i b = toCoslice i' b := by
   simp only [comma, map, pullback.map, toCoslice, pullback.lift_snd, Category.comp_id]
 
+/-- The map of comma simplicial sets induced by `a : A' ⟶ A` is the base change of `a` along the
+projection `A ×_B B_{b/} ⟶ A`. -/
+lemma isPullback_map (a : A' ⟶ A) (h : a ≫ i = i') :
+    IsPullback (π i' b) (map a h) a (π i b) := by
+  refine .of_bot ?_ (map_π a h).symm (isPullback i b)
+  rw [map_toCoslice, h]
+  exact isPullback i' b
+
 @[reassoc (attr := simp)]
 lemma map_coneMap (a : A' ⟶ A) (h : a ≫ i = i') :
     join.map (𝟙 _) (map a h (b := b)) ≫ coneMap i b = coneMap i' b := by
@@ -214,6 +224,18 @@ noncomputable abbrev restrictIdVertex (F : A ⟶ C) :
       π_app_idVertex])
 
 end idVertex
+
+/-- The comma simplicial set `A ×_B B_{b/}` has a vertex exactly when `B` has an edge from `b` to
+the image of a vertex of `A`. -/
+lemma nonempty_iff : (comma i b).Nonempty ↔ ∃ a : A _⦋0⦌, Nonempty (B.Edge b (i.app _ a)) := by
+  refine ⟨fun ⟨v⟩ ↦ ⟨(π i b).app _ v, ⟨?_⟩⟩, fun ⟨a, ⟨e⟩⟩ ↦ ?_⟩
+  · -- The edge of the cocone under `b` underlying `v`.
+    refine (coslice.edge ((toCoslice i b).app _ v) (stdSimplex.obj₀Equiv.symm 0)).ofEq (by simp) ?_
+    exact congrArg (fun f ↦ f.app _ v) (isPullback i b).w.symm
+  · -- The cone `Δ[0] ⋆ Δ[0] ⟶ B` with edge `e`.
+    let τ := (join.coneEdgeEquiv (i.app _ a) b).symm e
+    exact ⟨(lift (const a : Δ[0] ⟶ A) τ.val τ.property.1
+      (τ.property.2.trans (const_comp _ _).symm)).app _ (stdSimplex.obj₀Equiv.symm 0)⟩
 
 end comma
 

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import Mathlib.Order.LatticeIntervals
+public import TauCeti.Order.Hom.Set
+
+import Mathlib.Data.Nat.Cast.Order.Basic
 
 /-!
 # The proper part of a bounded order
@@ -26,6 +29,8 @@ part is the poset of nonzero proper subspaces, whose order complex is the Tits b
   exceeds one.
 * `TauCeti.ProperPart.krullDim_add_two_le`: the Krull dimension of the proper part is smaller by at
   least two.
+* `TauCeti.ProperPart.not_strictMono_of_krullDim_le`: if the Krull dimension is at most `n + 1`,
+  then `n + 1` elements of the proper part do not form a strictly increasing chain.
 
 ## References
 
@@ -48,16 +53,17 @@ variable {α β γ : Type*} [PartialOrder α] [BoundedOrder α] [PartialOrder β
   [PartialOrder γ] [BoundedOrder γ]
 
 /-- An isomorphism of bounded orders restricts to an isomorphism of their proper parts. -/
-def properPart (e : α ≃o β) : TauCeti.ProperPart α ≃o TauCeti.ProperPart β where
-  toEquiv := e.toEquiv.subtypeEquiv fun x ↦ by simp
-  map_rel_iff' := e.map_rel_iff
+def properPart (e : α ≃o β) : TauCeti.ProperPart α ≃o TauCeti.ProperPart β :=
+  e.subtypeEquiv fun x ↦ by simp
 
 @[simp]
 lemma coe_properPart_apply (e : α ≃o β) (x : TauCeti.ProperPart α) :
-    (e.properPart x : β) = e x := (rfl)
+    (e.properPart x : β) = e x :=
+  e.subtypeEquiv_apply_coe _ x
 
 @[simp]
-lemma properPart_symm (e : α ≃o β) : e.properPart.symm = e.symm.properPart := (rfl)
+lemma properPart_symm (e : α ≃o β) : e.properPart.symm = e.symm.properPart := by
+  ext; simp [properPart]
 
 @[simp]
 lemma properPart_refl : (OrderIso.refl α).properPart = .refl _ := by
@@ -118,5 +124,14 @@ lemma krullDim_add_two_le : Order.krullDim (ProperPart α) + 2 ≤ Order.krullDi
     exact WithBot.strictMono_iff.2 ⟨WithTop.strictMono_iff.2
       ⟨Subtype.val_strictMono _, fun x ↦ lt_top_iff_ne_top.2 x.property.2⟩,
       WithTop.forall.2 ⟨h₀, fun x ↦ bot_lt_iff_ne_bot.2 x.property.1⟩⟩
+
+/-- In a bounded order of Krull dimension at most `n + 1`, there is no strictly increasing chain of
+`n + 1` elements other than `⊥` and `⊤`. -/
+lemma not_strictMono_of_krullDim_le {n : ℕ} (h : Order.krullDim α ≤ (n + 1 : ℕ))
+    (s : Fin (n + 1) → ProperPart α) : ¬ StrictMono s := fun hs ↦ by
+  have h' := (add_le_add_left (Order.LTSeries.length_le_krullDim (LTSeries.mk n s hs)) 2).trans
+    (krullDim_add_two_le.trans h)
+  rw [LTSeries.mk_length, ← Nat.cast_ofNat (n := 2), ← Nat.cast_add, Nat.cast_le] at h'
+  lia
 
 end TauCeti.ProperPart

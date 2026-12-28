@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.Consecutive
 public import TauCeti.Data.Real.Dyadic
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Tactic.Linarith
@@ -13,7 +14,9 @@ import Mathlib.Tactic.Linarith
 # Ordered subdivisions into standard dyadic intervals
 
 A subdivision records the two endpoints of each interval, in order. Adjacent intervals
-meet at a common endpoint. The empty list subdivides a degenerate interval.
+meet at a common endpoint. The empty list subdivides a degenerate interval. In other words
+(`List.isDyadicSubdivision_iff_isConsecutive`), the intervals are consecutive in the sense of
+`List.IsConsecutive` and each of them is a standard dyadic interval.
 
 The key to recovering a binary tree from a subdivision is
 `List.IsDyadicSubdivision.exists_eq_append_add_div_two`. Unless the subdivision of a standard
@@ -53,7 +56,21 @@ theorem isDyadicSubdivision_append :
   | nil => simp
   | cons I L ih => simp only [cons_append, isDyadicSubdivision_cons, ih]; grind
 
+/-- A dyadic subdivision of `[a, b]` is a list of standard dyadic intervals that are consecutive
+from `a` to `b`. -/
+theorem isDyadicSubdivision_iff_isConsecutive :
+    L.IsDyadicSubdivision a b ↔ L.IsConsecutive a b ∧ ∀ I ∈ L, IsDyadicInterval I.1 I.2 := by
+  induction L generalizing a with
+  | nil => simp
+  | cons I L ih =>
+    simp only [isDyadicSubdivision_cons, isConsecutive_cons, ih, forall_mem_cons]
+    grind
+
 namespace IsDyadicSubdivision
+
+/-- The intervals of a dyadic subdivision of `[a, b]` are consecutive from `a` to `b`. -/
+theorem isConsecutive (h : L.IsDyadicSubdivision a b) : L.IsConsecutive a b :=
+  (isDyadicSubdivision_iff_isConsecutive.mp h).1
 
 theorem append (h : L.IsDyadicSubdivision a b) (h' : M.IsDyadicSubdivision b c) :
     (L ++ M).IsDyadicSubdivision a c :=
@@ -86,6 +103,26 @@ theorem le_fst_and_snd_le (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) :
   obtain ⟨c, hP, hQ⟩ := isDyadicSubdivision_append.mp h
   obtain ⟨rfl, -, hQ⟩ := isDyadicSubdivision_cons.mp hQ
   exact ⟨hP.le, hQ.le⟩
+
+/-- The cells of a dyadic subdivision have positive length. -/
+theorem fst_lt_snd (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) : I.1 < I.2 :=
+  (h.isDyadicInterval hI).lt
+
+/-- The endpoints of each cell lie in the subdivided interval. -/
+theorem mem_Icc (h : L.IsDyadicSubdivision a b) (hI : I ∈ L) :
+    I.1 ∈ Icc a b ∧ I.2 ∈ Icc a b := by
+  obtain ⟨hl, hr⟩ := h.le_fst_and_snd_le hI
+  have hlt := (h.fst_lt_snd hI).le
+  exact ⟨⟨hl, hlt.trans hr⟩, ⟨hl.trans hlt, hr⟩⟩
+
+/-- The cells of a dyadic subdivision are listed from left to right: each one ends before every
+later one starts. -/
+theorem pairwise_snd_le_fst (h : L.IsDyadicSubdivision a b) : L.Pairwise fun I J ↦ I.2 ≤ J.1 :=
+  h.isConsecutive.pairwise_snd_le_fst fun _ hI ↦ (h.fst_lt_snd hI).le
+
+/-- The left endpoints of the cells of a dyadic subdivision are strictly increasing. -/
+theorem pairwise_fst_lt (h : L.IsDyadicSubdivision a b) : (L.map Prod.fst).Pairwise (· < ·) :=
+  h.isConsecutive.pairwise_fst_lt fun _ hI ↦ h.fst_lt_snd hI
 
 /-- Every point of a nondegenerate subdivided interval belongs to a cell. -/
 theorem exists_mem_Icc (h : L.IsDyadicSubdivision a b) (hab : a < b) (hx : x ∈ Icc a b) :

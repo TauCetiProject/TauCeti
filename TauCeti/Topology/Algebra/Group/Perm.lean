@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 
@@ -25,7 +26,8 @@ The inverse coordinate adds no open sets: continuity of a family of permutations
 to continuity of its forward evaluations. These facts supply the topology used in the logic
 action on structures. Stabilizers are closed whenever the carrier is T₁. The same holds in every
 subgroup `H` of the permutation group: the pointwise stabilizers in `H` of finite sets are open
-and form a neighbourhood basis at the identity of `H`.
+and form a neighbourhood basis at the identity of `H`. In particular the permutation group of a
+discrete space is a nonarchimedean group.
 
 ## References
 
@@ -176,6 +178,13 @@ theorem isOpen_fixingSubgroup {s : Set α} (hs : s.Finite) :
     (isOpen_discrete ({a} : Set α)).preimage (continuous_apply a)) using 1
   ext σ
   simp [mem_fixingSubgroup_iff, Equiv.Perm.smul_def]
+
+/-- The permutation group of a discrete space is nonarchimedean: the stabilizers of finite sets are
+arbitrarily small open subgroups. -/
+instance instNonarchimedeanGroup : NonarchimedeanGroup (Equiv.Perm α) where
+  is_nonarchimedean _ hU :=
+    have ⟨_, hs, hsU⟩ := hasBasis_nhds_one_fixingSubgroup.mem_iff.1 hU
+    ⟨⟨_, isOpen_fixingSubgroup hs⟩, hsU⟩
 
 /-- The pointwise topology on permutations of a finite discrete space is discrete. -/
 instance instDiscreteTopology [Finite α] : DiscreteTopology (Equiv.Perm α) :=

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Basic
+public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Piece
+public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Measure.Trim
 
@@ -161,5 +162,32 @@ theorem IsDyadicOffset.sum_smul_gridPiece_eq {𝕜 : Type*} [Zero 𝕜]
       exact (congrArg (a i • ·) (gridPiece_of_notMem hx f)).trans (smul_zero _)
   rw [Finset.sum_congr rfl ht]
   simp [key, ite_smul]
+
+/-- Grouping a finite Haar polynomial by generation gives an Lᵖ martingale
+difference sequence on the shifted dyadic filtration, for every exponent at least one. -/
+theorem IsDyadicOffset.lpDifferences_sum_gridPiece [CompleteSpace E] {b : ℤ → ℝ}
+    (hb : IsDyadicOffset b) (f : ℝ → E) (s : Finset (ℤ × ℤ))
+    (K : ℤ) (N : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    LpDifferences volume ((dyadicGridFiltration b hb).comp (Nat.mono_cast.const_add K)) p
+      (fun j : Fin N ↦ fun x ↦ ∑ i ∈ s with i.1 = K + j, gridPiece b i f x) := by
+  let g : ℝ → E := fun x ↦ ∑ i ∈ s, gridPiece b i f x
+  have hg : Integrable g volume := integrable_finsetSum s fun i _ ↦ by
+    simpa only [gridPiece_def] using integrable_haarPiece _ _ f
+  have hm := (martingaleOnCover_dyadicGridAvg b hb hg.locallyIntegrable).comp
+    (Nat.mono_cast.const_add K)
+  have hL (j : ℕ) : MemLp (dyadicGridAvg b (K + j) g) p volume :=
+    (isRelativeCondExp_dyadicGridAvg b hb _
+      (fun _ ↦ hg.integrableOn)).memLp hp
+        (memLp_finsetSum s fun i _ ↦ by
+          simpa only [gridPiece_def] using memLp_haarPiece p _ _ f)
+  have hInt (j : ℕ) : Integrable (dyadicGridAvg b (K + j) g) volume :=
+    (isRelativeCondExp_dyadicGridAvg b hb _ (fun _ ↦ hg.integrableOn)).integrable hg
+  have hd := ((martingaleOnCover_iff hInt).mp hm).lpDifferences (n := N) (fun j _ ↦ hL j)
+  have heq : (fun j : Fin N ↦ fun x ↦ ∑ i ∈ s with i.1 = K + j, gridPiece b i f x) =
+      fun j : Fin N ↦ dyadicGridAvg b (K + (j + 1)) g - dyadicGridAvg b (K + j) g := by
+    funext j x
+    simpa only [g, Pi.sub_apply, add_assoc] using
+      (hb.dyadicGridAvg_sum_gridPiece_succ_sub f s (K + j) x).symm
+  simpa only [heq, Nat.cast_add, Nat.cast_one] using hd
 
 end TauCeti

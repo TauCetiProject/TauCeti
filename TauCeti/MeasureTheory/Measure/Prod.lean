@@ -157,6 +157,9 @@ For a measurable relation, suppose that each forward fiber over `A` lies in `B` 
 has measure at least `a`. If each reverse fiber has measure at most `b`, then
 `a * μ A ≤ b * ν B` (`MeasureTheory.mul_measure_le_of_fiber_bounds`). The sets
 `A` and `B` need not be measurable.
+If neither factor charges points, almost every point of a subset of a closed rectangle
+`Set.Icc a b ×ˢ Set.Icc c d` lies in the open rectangle `Set.Ioo a b ×ˢ Set.Ioo c d`
+(`MeasureTheory.ae_restrict_mem_Ioo_prod_Ioo`).
 
 A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
 (`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
@@ -301,6 +304,32 @@ theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
   rw [map_apply measurable_snd ht, ← Set.univ_prod,
     restrict_apply (MeasurableSet.univ.prod ht)]
   simp only [Set.prod_inter_prod, Set.univ_inter]
+
+/-- The first marginal of a measure finite on compact sets remains finite on compact sets
+when the second coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] [R1Space G]
+    [TopologicalSpace F] [MeasurableSpace F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {T K : Set F}
+    (hK : IsCompact K) (hTK : T ⊆ K) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (Set.univ ×ˢ T)).map Prod.fst) := by
+  refine ⟨fun A hA ↦ (measure_mono subset_closure).trans_lt ?_⟩
+  rw [map_fst_restrict_prod_apply μ Set.univ T isClosed_closure.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono Set.Subset.rfl hTK)).trans_lt
+    (hA.closure.prod hK).measure_lt_top
+
+/-- The second marginal of a measure finite on compact sets remains finite on compact sets
+when the first coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_snd_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] [R1Space F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {C L : Set G}
+    (hL : IsCompact L) (hCL : C ⊆ L) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (C ×ˢ Set.univ)).map Prod.snd) := by
+  refine ⟨fun K hK ↦ (measure_mono subset_closure).trans_lt ?_⟩
+  rw [map_snd_restrict_prod_apply μ C Set.univ isClosed_closure.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono hCL Set.Subset.rfl)).trans_lt
+    (hL.prod hK.closure).measure_lt_top
 
 /-- The mass of a rectangle under a product measure is bounded by the product of its masses,
 without measurability or s-finiteness assumptions. -/
@@ -1119,5 +1148,20 @@ theorem mul_measure_le_of_fiber_bounds {α β : Type*} [MeasurableSpace α] [Mea
         have hz : (fun u ↦ (u, v)) ⁻¹' T = ∅ :=
           Set.eq_empty_of_forall_notMem fun _ h ↦ hv h.2
         simp [hz]
+
+/-- If neither measure charges points, almost every point of a subset of a closed rectangle lies in
+the open rectangle. -/
+theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [TopologicalSpace α] [PartialOrder α] [OrderClosedTopology α] [OpensMeasurableSpace α]
+    [TopologicalSpace β] [PartialOrder β] [OrderClosedTopology β] [OpensMeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NullSingletonClass μ] [NullSingletonClass ν]
+    {s : Set (α × β)} {a b : α} {c d : β} (hs : s ⊆ Set.Icc a b ×ˢ Set.Icc c d) :
+    ∀ᵐ p ∂(μ.prod ν).restrict s, p ∈ Set.Ioo a b ×ˢ Set.Ioo c d := by
+  have h : Set.Ioo a b ×ˢ Set.Ioo c d =ᵐ[μ.prod ν] Set.Icc a b ×ˢ Set.Icc c d :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  refine ae_restrict_of_ae_restrict_of_subset hs ?_
+  filter_upwards [ae_restrict_of_ae h.mem_iff,
+    ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with p hp hpI
+  exact hp.mpr hpI
 
 end MeasureTheory

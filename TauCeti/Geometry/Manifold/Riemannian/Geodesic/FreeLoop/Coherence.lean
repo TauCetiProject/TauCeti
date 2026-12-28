@@ -45,7 +45,7 @@ The proof reparametrizes `γ` by time maps (`TauCeti.MooreFreeLoopSpace.reparam`
 * At the vertex times, `γ` is reparametrized into the closed broken geodesic through `q` with arcs
   of equal duration. Straightening its arcs only reparametrizes it, since the radial geodesic from
   a vertex to a point of its arc runs along that arc
-  (`TauCeti.Manifold.geodesicInterpolation_brokenGeodesicLoop_apply`), and changing the durations
+  (`TauCeti.Manifold.normalInterpolation_brokenGeodesicLoop_apply`), and changing the durations
   of the arcs only reparametrizes it too. So `G` at this loop runs along reparametrizations of `γ`.
 * The square of `G` along the path of reparametrized loops
   (`Path.Homotopic.map_trans_evalAt`) has these two paths of reparametrizations as one pair of
@@ -237,9 +237,9 @@ private theorem vertexTimeMap_arcPoint (i : Fin (m + 1)) (a : unitInterval) :
 /-- **The arcs of the vertex time map are carried to radial geodesics.** Along the closed broken
 geodesic `γ` through `q`, the segment from the `i`-th vertex time to any time of the `i`-th arc of
 the vertex time map is carried to the radial geodesic between the corresponding points of `γ`. -/
-private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m + 1)
+private theorem normalInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m + 1)
     (a : unitInterval) :
-    geodesicInterpolation hr
+    normalInterpolation I r
         ((cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend
           ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 0)),
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend
@@ -264,7 +264,7 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
     exact vertexTimeMap_arcPoint hr hδ q i' a
   rw [h₀, ha, MoorePath.extend_coe, MoorePath.extend_coe, cyclicDistanceCutBrokenGeodesic_apply]
   ext u
-  rw [geodesicInterpolation_brokenGeodesicLoop_apply hr m q.val _ i' a u,
+  rw [normalInterpolation_brokenGeodesicLoop_apply hr m q.val _ i' a u,
     ContinuousMap.comp_apply, ← cyclicDistanceCutBrokenGeodesic_apply hr hδ q]
   have hu : ((Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a
       : ℝ≥0) : ℝ)).toContinuousMap) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
@@ -348,7 +348,7 @@ straightened vertex time map. -/
 private theorem arcStraighteningMap_reparam_vertexTimeMap
     (hA : (cyclicDistanceCutBrokenGeodesic hr hδ q).reparam (vertexTimeMap hr hδ q) ∈
       MooreFreeLoopSpace.arcsWithin {p : M × M | dist p.1 p.2 < r} (m + 1)) (t : unitInterval) :
-    MooreFreeLoopSpace.arcStraighteningMap (isPathInterpolation_geodesicInterpolation hr)
+    MooreFreeLoopSpace.arcStraighteningMap (isPathInterpolation_normalInterpolation_of_dist_lt hr)
         m.succ_pos (t, ⟨_, hA⟩) =
       (cyclicDistanceCutBrokenGeodesic hr hδ q).reparam (straightenedTimeMap hr hδ q t) := by
   ext1
@@ -362,7 +362,7 @@ private theorem arcStraighteningMap_reparam_vertexTimeMap
   rw [MoorePath.toUnitPath_arcStraighteningMap, MooreFreeLoopSpace.coe_toArcsWithin,
     MooreFreeLoopSpace.toUnitPath_reparam, ContinuousMap.comp_apply,
     straightenArcs_comp (ρ := fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) _
-      m.succ_pos fun i hi a ↦ geodesicInterpolation_extend_vertexTimeMap hr hδ q hi a,
+      m.succ_pos fun i hi a ↦ normalInterpolation_extend_vertexTimeMap hr hδ q hi a,
     coe_straightenedTimeMap_apply]
 
 /-! #### Changing the durations of the arcs of the reparametrization -/
@@ -474,7 +474,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
       durationTime hr hδ q s i := fun i ↦ by
     rw [hcs, hcs', MooreFreeLoopSpace.length_reparam, durationTime]
   have hF : ∀ i : Fin (m + 1),
-      geodesicInterpolation hr
+      normalInterpolation I r
         ((cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.castSucc),
           (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.succ)) =
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
@@ -485,7 +485,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
       have h₁ : (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 1) =
           vertexTime q i.succ := by
         rw [vertexTimeMap_arcPoint, vertexTime_succ, Set.Icc.coe_one, one_mul]
-      have h := geodesicInterpolation_extend_vertexTimeMap hr hδ q i.isLt 1
+      have h := normalInterpolation_extend_vertexTimeMap hr hδ q i.isLt 1
       rwa [h₀, h₁] at h
   ext1
   rw [toMoorePath_brokenPathDurationHomotopy hr m s ⟨Λ, hA⟩ fun i ↦
@@ -498,7 +498,8 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
     ((durationPath hr hδ q s).map (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend)
   rw [MoorePath.toUnitPath_map, MoorePath.length_map, length_durationPath] at e
   rw [e]
-  rw [durationPath, map_brokenMoorePath _ (isPathInterpolation_geodesicInterpolation hr) _ _ _ _ _
+  rw [durationPath,
+    map_brokenMoorePath _ (isPathInterpolation_normalInterpolation_of_dist_lt hr) _ _ _ _ _
     (fun i ↦ ⟨by
       rw [Set.mem_ofPred_eq, extend_vertexTime_castSucc hr hδ q, extend_vertexTime_succ hr hδ q]
       exact dist_val_add_one_lt hδ q i, fun h0 ↦ by

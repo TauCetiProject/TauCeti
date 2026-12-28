@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.Geometry.Variational.PolynomialJet.Basic
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction

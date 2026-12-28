@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.WithTop
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Order.WithBot
@@ -19,9 +20,11 @@ import TauCeti.Order.WithBot
 
 A stopping time remains a stopping time for a larger filtration. This transports stopping
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
-preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration), as
-does rounding up to the least point of a finite set of times
-(`MeasureTheory.IsStoppingTime.finset_min_filter_le`), as does gluing two stopping times along an
+preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
+first time of a finite set at which one of finitely many events, each known at its time, occurs is a
+stopping time (`Finset.isStoppingTime_min_filter`). The stopping-time property is also preserved by
+rounding up to the least point of a finite set of times
+(`MeasureTheory.IsStoppingTime.finset_min_filter_le`) and by gluing two stopping times along an
 event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
 particular, restricting a stopping time to an event known at that time by setting it to `⊤` outside
 (`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
@@ -32,7 +35,9 @@ known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`); every 
 `⨆ t, ℱ t` on which it is infinite is known at that time
 (`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). A variable known at a stopping
 time `τ` is known at time `t` on the event `{τ ≤ t}`
-(`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
+(`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`). The event that a stopping time
+lies after a time `a` and is followed by a point of a finite set before a time `b` is measurable
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_and_exists_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -83,10 +88,13 @@ value elsewhere (`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
-(`MeasureTheory.integrable_untopA_const_min`). For a real sequence adapted to a discrete filtration,
-the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
-`𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
-first exceed the threshold is predictable.
+(`MeasureTheory.integrable_untopA_const_min`). A time which is almost surely bounded is itself
+integrable (`MeasureTheory.integrable_untopA_of_le`), and the means of uniformly bounded times
+converge along almost sure convergence (`MeasureTheory.tendsto_integral_untopA_of_le`). For a real
+sequence adapted to a discrete filtration, the event that its partial sums up to time `j` are at
+most a `𝒢 j`-measurable threshold lies in `𝒢 j`
+(`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums first
+exceed the threshold is predictable.
 
 ## Provenance
 
@@ -106,6 +114,25 @@ a martingale indexed by a locally finite order.
 -/
 
 public section
+
+open scoped MeasureTheory in
+/-- The first point `u` of a finite set `D` of times at which an event `S u`, known at time `u`,
+occurs is a stopping time. It is `⊤` where none of these events occurs. -/
+theorem Finset.isStoppingTime_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : MeasureTheory.Filtration ι mΩ} (D : Finset ι) {S : ι → Set Ω}
+    [∀ ω, DecidablePred fun u ↦ ω ∈ S u] (hS : ∀ u ∈ D, MeasurableSet[ℱ u] (S u)) :
+    MeasureTheory.IsStoppingTime ℱ fun ω ↦ {u ∈ D | ω ∈ S u}.min := by
+  intro t
+  have heq : {ω | {u ∈ D | ω ∈ S u}.min ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, S u := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Finset.min_eq_inf_withTop,
+      Finset.inf_le_iff (WithTop.coe_lt_top t), Finset.mem_filter, Set.mem_iUnion,
+      WithTop.coe_le_coe, exists_prop]
+    grind
+  rw [heq]
+  refine Finset.measurableSet_biUnion _ fun u hu ↦ ?_
+  obtain ⟨huD, hut⟩ := Finset.mem_filter.1 hu
+  exact ℱ.mono hut _ (hS u huD)
 
 namespace MeasureTheory
 
@@ -138,15 +165,8 @@ linear order. -/
 theorem finset_min_filter_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (D : Finset ι) :
     IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | τ ω ≤ x} : Finset ι).min) := by
-  intro t
-  have heq : {ω | ({x ∈ D | τ ω ≤ x} : Finset ι).min ≤ (t : WithTop ι)} =
-      ⋃ x ∈ D, ⋃ _ : x ≤ t, {ω | τ ω ≤ x} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Finset.min, Finset.inf_le_iff (WithTop.coe_lt_top t),
-      Finset.mem_filter, WithTop.coe_le_coe, Set.mem_iUnion, exists_prop]
-    tauto
-  rw [heq]
-  exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
+  classical
+  exact D.isStoppingTime_min_filter (S := fun x ↦ {ω | τ ω ≤ x}) fun x _ ↦ hτ x
 
 /-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time, as soon as
 the time index has a countable cofinal family. -/
@@ -248,6 +268,19 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   rcases h with h | h
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
+
+/-- The event that a stopping time `τ` is after `a` and is followed by a point of a finite set `G`
+before `b` is measurable. -/
+theorem measurableSet_lt_and_exists_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (G : Finset ι) (a b : ι) :
+    MeasurableSet {ω | a < τ ω ∧ ∃ u ∈ G, τ ω ≤ u ∧ u < b} := by
+  have : {ω | a < τ ω ∧ ∃ u ∈ G, τ ω ≤ u ∧ u < b} =
+      {ω | a < τ ω} ∩ ⋃ u ∈ {u ∈ G | u < b}, {ω | τ ω ≤ u} := by
+    ext ω
+    simp [and_assoc, and_comm, and_left_comm]
+  rw [this]
+  exact (ℱ.le a _ (hτ.measurableSet_gt a)).inter
+    (Finset.measurableSet_biUnion _ fun u _ ↦ ℱ.le u _ (hτ.measurableSet_le u))
 
 section RightContinuous
 
@@ -653,6 +686,29 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
     (.of_forall fun ω ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _), NNReal.coe_le_coe]
       exact WithTop.untopA_le (min_le_left _ _))
+
+/-- An almost everywhere measurable random time which is almost surely bounded by a deterministic
+time is integrable under any finite measure. -/
+theorem integrable_untopA_of_le {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} {t : ℝ≥0} (hτ : AEMeasurable τ P)
+    (hb : ∀ᵐ ω ∂P, τ ω ≤ t) : Integrable (fun ω ↦ ((τ ω).untopA : ℝ)) P :=
+  (integrable_untopA_const_min hτ t).congr <| hb.mono fun ω hω ↦ by simp only [min_eq_right hω]
+
+/-- Let almost everywhere measurable random times converge almost surely, and let one deterministic
+time bound them all almost surely. Then, under a finite measure, their means converge to the mean of
+the limit. -/
+theorem tendsto_integral_untopA_of_le {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} {σ : ℕ → Ω → WithTop ℝ≥0} {t : ℝ≥0}
+    (hσ : ∀ n, AEMeasurable (σ n) P) (hb : ∀ n, ∀ᵐ ω ∂P, σ n ω ≤ t)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (σ · ω) atTop (𝓝 (τ ω))) :
+    Tendsto (fun n ↦ ∫ ω, ((σ n ω).untopA : ℝ) ∂P) atTop (𝓝 (∫ ω, ((τ ω).untopA : ℝ) ∂P)) := by
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ (t : ℝ))
+    (fun n ↦ (integrable_untopA_of_le (hσ n) (hb n)).aestronglyMeasurable) (integrable_const _)
+    (fun n ↦ (hb n).mono fun ω hω ↦ ?_) ?_
+  · simpa using WithTop.untopA_le hω
+  · filter_upwards [ae_all_iff.2 hb, hlim] with ω hω hlimω
+    have hτ : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (le_of_tendsto' hlimω hω)
+    exact (NNReal.continuous_coe.tendsto _).comp ((WithTop.tendsto_untopA hτ).comp hlimω)
 
 end MeasureTheory
 

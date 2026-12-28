@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.Quotient
 
 Let `k` be a field of characteristic `p`, let `E` be a group and let `Q` be a finite normal
 `p`-subgroup of `E`. A finite normal `p`-subgroup acts trivially on every simple `k[E]`-module
-(`Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`), so every simple `k[E]`-module
+(`Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder`), so every simple `k[E]`-module
 descends to a simple module over the quotient group algebra `k[E ⧸ Q]`, on the same carrier:
 the descended representation is `Representation.ofQuotient` of the representation read off the
 module, and inflating it back along the quotient map recovers the original module. The module

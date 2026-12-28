@@ -8,9 +8,10 @@ module
 public import Mathlib.Probability.ConditionalExpectation
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Martingale.Basic
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 
 /-!
-# Products of independent factors of mean one
+# Products of factors of conditional mean one or at most one
 
 Let `ℱ` be a filtration indexed by `ℕ` and let each real factor `X s` be `ℱ (s + 1)`-measurable,
 of mean one, and independent of `ℱ s`. Then the partial products
@@ -20,11 +21,16 @@ conditional expectation. This is the multiplicative counterpart of the martingal
 of martingale differences. Normalised exponentials `exp (r Y s) / E[exp (r Y s)]` of independent
 increments are the main example: their products are the exponential martingales of random walks.
 
+Without independence, let the measure be finite and the factors almost surely nonnegative and
+integrable with `E[X s | ℱ s] ≤ 1`. Then the partial products form a supermartingale.
+
 ## Main results
 
 * `TauCeti.MeasureTheory.stronglyAdapted_prod_range`: the partial products are adapted.
 * `TauCeti.MeasureTheory.integrable_prod_range`: the partial products are integrable.
 * `TauCeti.MeasureTheory.martingale_prod_range`: the partial products form a martingale.
+* `TauCeti.MeasureTheory.supermartingale_prod_range`: partial products of nonnegative factors of
+  conditional mean at most one form a supermartingale.
 
 ## References
 
@@ -95,6 +101,30 @@ theorem martingale_prod_range (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s)
   rw [hsucc]
   filter_upwards [hpull, hc] with ω h₁ h₂
   rw [h₁, Pi.mul_apply, h₂, hmean t, mul_one]
+
+/-- **Product supermartingale.** On a finite measure space, if each factor `X s` is
+`ℱ (s + 1)`-measurable, almost everywhere nonnegative and integrable, with `μ[X s | ℱ s] ≤ 1` almost
+everywhere, then the partial products `∏_{s < t} X s` form a supermartingale. -/
+theorem supermartingale_prod_range [IsFiniteMeasure μ]
+    (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s)) (h0 : ∀ s, 0 ≤ᵐ[μ] X s)
+    (hint : ∀ s, Integrable (X s) μ) (hle : ∀ s, μ[X s | ℱ s] ≤ᵐ[μ] 1) :
+    Supermartingale (fun t ω ↦ ∏ s ∈ range t, X s ω) ℱ μ := by
+  have hadp := stronglyAdapted_prod_range hX
+  have hsucc (t : ℕ) : (fun ω ↦ ∏ s ∈ range (t + 1), X s ω) =
+      (fun ω ↦ ∏ s ∈ range t, X s ω) * X t := funext fun ω ↦ prod_range_succ (X · ω) t
+  have hprod (t : ℕ) : Integrable (fun ω ↦ ∏ s ∈ range t, X s ω) μ := by
+    induction t with
+    | zero => simp
+    | succ t ih =>
+      rw [hsucc]
+      exact integrable_mul_of_condExp_le (ℱ.le t) (hadp t) ih (h0 t) (hint t) (hle t)
+  refine supermartingale_nat hadp hprod fun t ↦ ?_
+  -- Pull out the `ℱ t`-measurable product, which is almost everywhere nonnegative.
+  have hpull := condExp_mul_of_stronglyMeasurable_left (hadp t) (hsucc t ▸ hprod (t + 1)) (hint t)
+  rw [hsucc]
+  filter_upwards [hpull, hle t, ae_all_iff.2 h0] with ω h₁ h₂ h₃
+  rw [h₁, Pi.mul_apply]
+  exact mul_le_of_le_one_right (prod_nonneg fun s _ ↦ h₃ s) h₂
 
 end MeasureTheory
 

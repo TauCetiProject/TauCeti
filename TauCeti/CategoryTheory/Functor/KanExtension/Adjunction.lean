@@ -6,9 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
+public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+
+import Mathlib.CategoryTheory.Adjunction.Comma
+import Mathlib.CategoryTheory.Adjunction.Unique
+import Mathlib.CategoryTheory.Adjunction.Whiskering
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
-# Pointwise left Kan extensions along a fully faithful functor
+# Left Kan extensions along adjoints and along fully faithful functors
 
 For `G : C ⥤ D` fully faithful, if pointwise left Kan extensions along `G.op` exist, the unit
 of `G.op.lan ⊣ (whiskeringLeft _ _ _).obj G.op` is an isomorphism. Consequently, evaluating the
@@ -20,6 +26,10 @@ has source in the essential image. Then presheaves with values in a category wit
 object admit pointwise left Kan extensions along `G.op`. Their values outside the image are
 initial.
 
+Along a left adjoint `L ⊣ R`, every functor has a left Kan extension, given by precomposition
+with `R`, since precomposition with `R` is left adjoint to precomposition with `L`. In particular
+the left Kan extension along `L` preserves finite limits.
+
 ## Main declarations
 
 * `CategoryTheory.Functor.lanCompEvaluationIsoOfIso`: the isomorphism
@@ -30,6 +40,11 @@ initial.
   computes the value off a downward closed image.
 * `CategoryTheory.Functor.hasPointwiseLeftKanExtension_op_of_fullyFaithful` gives existence for
   a fully faithful functor with downward closed essential image.
+* `CategoryTheory.Adjunction.hasLeftKanExtension` and
+  `CategoryTheory.Adjunction.preservesFiniteLimits_lan`: left Kan extensions along a left adjoint
+  exist and preserve finite limits, with the instances
+  `CategoryTheory.Functor.hasLeftKanExtension_of_isLeftAdjoint` and
+  `CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`.
 -/
 
 public section
@@ -112,3 +127,40 @@ lemma hasPointwiseLeftKanExtension_op_of_fullyFaithful [HasInitial A] (F : Cᵒ�
     infer_instance
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+variable {C D H : Type*} [Category* C] [Category* D] [Category* H] {L : C ⥤ D} {R : D ⥤ C}
+
+namespace Adjunction
+
+/-- Along a left adjoint `L ⊣ R`, every functor `F : C ⥤ H` has a left Kan extension, namely
+`R ⋙ F`: precomposition with `R` is left adjoint to precomposition with `L`. -/
+lemma hasLeftKanExtension (adj : L ⊣ R) (F : C ⥤ H) : L.HasLeftKanExtension F :=
+  (mkInitialOfLeftAdjoint _ (adj.whiskerLeft H) F).hasInitial
+
+/-- Left Kan extension along a left adjoint `L ⊣ R` preserves finite limits, since it is
+precomposition with `R`. -/
+theorem preservesFiniteLimits_lan (adj : L ⊣ R) [HasFiniteLimits H]
+    [∀ F : C ⥤ H, L.HasLeftKanExtension F] :
+    PreservesFiniteLimits (L.lan : (C ⥤ H) ⥤ D ⥤ H) :=
+  preservesFiniteLimits_of_natIso ((adj.whiskerLeft H).leftAdjointUniq (L.lanAdjunction H))
+
+end Adjunction
+
+namespace Functor
+
+/-- Every functor has a left Kan extension along a left adjoint. -/
+instance hasLeftKanExtension_of_isLeftAdjoint [L.IsLeftAdjoint] (F : C ⥤ H) :
+    L.HasLeftKanExtension F :=
+  (Adjunction.ofIsLeftAdjoint L).hasLeftKanExtension F
+
+/-- Left Kan extension along a left adjoint preserves finite limits. -/
+instance preservesFiniteLimits_lan_of_isLeftAdjoint [L.IsLeftAdjoint] [HasFiniteLimits H]
+    [∀ F : C ⥤ H, L.HasLeftKanExtension F] :
+    PreservesFiniteLimits (L.lan : (C ⥤ H) ⥤ D ⥤ H) :=
+  (Adjunction.ofIsLeftAdjoint L).preservesFiniteLimits_lan
+
+end Functor
+
+end CategoryTheory

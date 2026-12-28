@@ -90,6 +90,8 @@ homotopic transposed continuation maps
 
 * `TauCeti.TwistingCocycle.transpose`: the transpose `mᵀ` over the graded opposite, on the
   reversed grading.
+* `TauCeti.TwistingCocycle.IsTranspose`: a twisting cocycle is the transpose of another one, read
+  through a map of the algebras into another algebra, such as a reversal of loops.
 * `TauCeti.ContinuationCocycle.transpose`: the transpose `νᵀ : mQᵀ → mPᵀ` of a continuation
   cocycle `ν : mP → mQ`.
 * `TauCeti.ParametrizedCocycle.transpose`: the transpose of a parametrized cocycle, between the
@@ -102,6 +104,9 @@ homotopic transposed continuation maps
   entries.
 * `TauCeti.TwistingCocycle.transpose_map`: transposition commutes with morphisms of differential
   graded algebras.
+* `TauCeti.TwistingCocycle.isTranspose_transpose`, `TauCeti.TwistingCocycle.IsTranspose.map`:
+  the transpose `mᵀ` is a transpose through `op`, and being a transpose is natural in the target
+  algebra.
 * `TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`: the twisted differential of
   the transpose with coefficients in a left module, on homogeneous elementary tensors.
 * `TauCeti.ContinuationCocycle.transpose_refl`, `TauCeti.ContinuationCocycle.transpose_ofEq`,
@@ -254,6 +259,57 @@ theorem twistedDifferential_transpose_single_apply [DecidableEq P]
 end LeftModule
 
 end TwistingCocycle
+
+/-! ### Transposes read through a map of the algebras -/
+
+section IsTranspose
+
+open InternalGrading
+
+variable {R : Type uR} [CommRing R]
+  {A : Type uA} [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A} {dA : A →ₗ[R] A}
+  {A' : Type uB} [Ring A'] [Algebra R A'] {𝒜' : ℤ → Submodule R A'} {dA' : A' →ₗ[R] A'}
+  {P : Type uP} [Fintype P] {ind ind' : P → ℤ}
+
+/-- A twisting cocycle `m'` over `𝒜'` **is the transpose** of the twisting cocycle `m` over `𝒜`,
+read through the map `r : A → A'`: it is graded by minus the grading of `m`, and its entry from `y`
+to `x` is `-(-1) ^ ((ind x - ind y) choose 2) • r (m x y)`. -/
+structure TwistingCocycle.IsTranspose (r : A → A') (m : TwistingCocycle 𝒜 dA P ind)
+    (m' : TwistingCocycle 𝒜' dA' P ind') : Prop where
+  /-- The transpose is graded by minus the grading. -/
+  ind_eq : ∀ x, ind' x = -ind x
+  /-- The entries of the transpose. -/
+  m_eq : ∀ x y, m'.m y x = -((quadraticExponent (ind x - ind y)).negOnePow • r (m.m x y))
+
+/-- **Being a transpose is symmetric**: if `m'` is the transpose of `m` through `r`, then `m` is the
+transpose of `m'` through every linear left inverse of `r`. -/
+theorem TwistingCocycle.IsTranspose.symm {r : A → A'} {m : TwistingCocycle 𝒜 dA P ind}
+    {m' : TwistingCocycle 𝒜' dA' P ind'} (h : m.IsTranspose r m') {r' : A' →ₗ[R] A}
+    (hr : Function.LeftInverse r' r) : m'.IsTranspose r' m where
+  ind_eq x := by rw [h.ind_eq, neg_neg]
+  m_eq y x := by
+    rw [h.m_eq, map_neg, map_zsmul_unit, hr, h.ind_eq, h.ind_eq, neg_sub_neg, smul_neg, neg_neg,
+      smul_smul, Int.units_mul_self, one_smul]
+
+/-- **The transpose is a transpose**: `mᵀ` is the transpose of `m` through `op`. -/
+theorem TwistingCocycle.isTranspose_transpose {G : InternalGrading R A ℤ} [GradedAlgebra G.piece]
+    {d : A →ₗ[R] A} (m : TwistingCocycle G.piece d P ind) :
+    m.IsTranspose (GradedOpposite.op G) m.transpose where
+  ind_eq _ := rfl
+  m_eq _ _ := rfl
+
+/-- **Being a transpose is natural** in the target algebra: if `m'` is the transpose of `m` through
+`r`, then the image of `m'` under a morphism `f` of differential graded algebras is the transpose of
+`m` through `f ∘ r`. -/
+theorem TwistingCocycle.IsTranspose.map {B : Type uM} [Ring B] [Algebra R B]
+    {ℬ : ℤ → Submodule R B} {dB : B →ₗ[R] B} [GradedAlgebra 𝒜'] [GradedAlgebra ℬ]
+    {hA' : IsDGAlgebra 𝒜' dA'} {hB : IsDGAlgebra ℬ dB} {r : A → A'}
+    {m : TwistingCocycle 𝒜 dA P ind} {m' : TwistingCocycle 𝒜' dA' P ind'} (h : m.IsTranspose r m')
+    (f : DGAlgHom hA' hB) : m.IsTranspose (f ∘ r) (m'.map f) where
+  ind_eq := h.ind_eq
+  m_eq x y := by rw [map_m, h.m_eq, map_neg, map_zsmul_unit, Function.comp_apply]
+
+end IsTranspose
 
 /-! ### Transposing continuation and parametrized cocycles -/
 

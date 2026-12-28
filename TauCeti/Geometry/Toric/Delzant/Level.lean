@@ -101,6 +101,8 @@ reduction needs.
   derivative of `μ`, and its smoothness.
 * `TauCeti.Toric.mem_delzantLevel_iff`: `z ∈ Z` exactly when `μ(z) = β_ℝ^* y` for some `y ∈ V*`.
 * `TauCeti.Toric.setOf_exists_mem_delzantLevel`: these values `y` form the polytope `Δ`.
+* `TauCeti.Toric.dense_setOf_forall_ne_zero_delzantLevel`: when some point of `Δ` lies on no facet,
+  the points of `Z` with no vanishing coordinate are dense in `Z`.
 * `TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`: when the relations between the
   real normals are the multiples of a single `W`, as for a simplex, `Z` is the weighted sphere
   `∑ j, W j |z_j|² = -2 ∑ j, W j c j`.
@@ -383,6 +385,63 @@ theorem setOf_exists_mem_delzantLevel :
     simp only [x, Real.sq_sqrt h, PiLp.zero_apply]
     ring
   exact ⟨x, mem_delzantLevel_of_forall_eq hx, hx⟩
+
+/-- **Points of the level with no vanishing coordinate are dense.** If some point of the polytope
+`Δ` lies on no facet, then the points `z` of the level with `z_j ≠ 0` for every `j` form a dense
+subset of the level. -/
+theorem dense_setOf_forall_ne_zero_delzantLevel
+    (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
+    Dense {x : delzantLevel i u c |
+      ∀ j, (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι).1 j ≠ 0 ∨
+        (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι).2 j ≠ 0} := by
+  -- Let `w` be a point of the level over a point of `Δ` on no facet, so `w_j ≠ 0` for every `j`.
+  obtain ⟨y, hy, hy₀⟩ := hne
+  rw [← setOf_exists_mem_delzantLevel] at hy
+  obtain ⟨w, hw, hwy⟩ := hy
+  have hpos (j : ι) : 0 < w.1 j ^ 2 + w.2 j ^ 2 := by
+    refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne' fun h ↦ ?_
+    have h' : j ∈ activeSet (facetPairing i u) c y := by
+      rw [mem_activeSet, facetPairing_apply, ← hwy j, h, zero_div, zero_add]
+    simp [hy₀] at h'
+  intro x
+  -- Membership in the level is affine in the `|z_j|²`. So join `x = q + i p` to a point with the
+  -- moduli of `w` by a path with `|z_j|² = (1 - s) |x_j|² + s |w_j|²`, keeping the signs of `q`.
+  let z (s : ℝ) : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+    (WithLp.toLp 2 fun j ↦ (if 0 ≤ x.val.1 j then 1 else -1) *
+      √((1 - s) * x.val.1 j ^ 2 + s * (w.1 j ^ 2 + w.2 j ^ 2)),
+      WithLp.toLp 2 fun j ↦ √(1 - s) * x.val.2 j)
+  have hz : Continuous z := by fun_prop
+  have hz₀ : z 0 = x := by
+    ext j
+    · by_cases h : 0 ≤ x.val.1 j
+      · simp [z, h]
+      · simp [z, h, Real.sqrt_sq_eq_abs, abs_of_neg (not_le.1 h)]
+    · simp [z]
+  have hsq (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) (j : ι) : (z s).1 j ^ 2 + (z s).2 j ^ 2 =
+      (1 - s) * (x.val.1 j ^ 2 + x.val.2 j ^ 2) + s * (w.1 j ^ 2 + w.2 j ^ 2) := by
+    have h₁ : 0 ≤ 1 - s := sub_nonneg.2 hs.2.le
+    have h₂ := mul_nonneg h₁ (sq_nonneg (x.val.1 j))
+    have h₃ := mul_pos hs.1 (hpos j)
+    simp only [z, mul_pow, Real.sq_sqrt h₁, Real.sq_sqrt (add_nonneg h₂ h₃.le), ite_pow, one_pow,
+      neg_one_sq, ite_self]
+    ring
+  have hlim := (hz.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  rw [hz₀] at hlim
+  rw [closure_subtype]
+  refine mem_closure_of_tendsto hlim
+    (Filter.mem_of_superset (Ioo_mem_nhdsGT one_pos) fun s hs ↦ ⟨⟨z s, ?_⟩, fun j ↦ ?_, rfl⟩)
+  · refine mem_delzantLevel.2 fun t ht ↦ ?_
+    have h : delzantMomentMap c (z s) t =
+        (1 - s) * delzantMomentMap c x.val t + s * delzantMomentMap c w t := by
+      simp only [delzantMomentMap_apply, hsq s hs, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ ↦ by ring
+    rw [h, mem_delzantLevel.1 x.property t ht, mem_delzantLevel.1 hw t ht, mul_zero, mul_zero,
+      add_zero]
+  · by_contra! h
+    have h₁ := hsq s hs j
+    rw [h.1, h.2] at h₁
+    nlinarith [mul_pos hs.1 (hpos j), mul_nonneg (sub_nonneg.2 hs.2.le)
+      (add_nonneg (sq_nonneg (x.val.1 j)) (sq_nonneg (x.val.2 j)))]
 
 /-- **Compactness of the level.** The level set is compact when the polytope `Δ` is bounded, in
 particular for a Delzant polytope. -/

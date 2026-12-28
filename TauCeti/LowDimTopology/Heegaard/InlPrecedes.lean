@@ -23,7 +23,8 @@ on the old regions vanishes there
 (`TauCeti.HeegaardRegionSystem.not_inlPrecedes_self`), for a domain from `g` to itself avoiding the
 basepoints is periodic. In particular it is irreflexive when the periodic domains of the new
 diagram restrict to periodic domains of a weakly admissible diagram on the old regions
-(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.not_inlPrecedes_self`).
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.not_inlPrecedes_self`), and is then a strict order
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.isStrictOrder_inlPrecedes`).
 
 This is how the new generators are cancelled. A domain counted by the hat differential from `g` to
 the partner of `g'`, minus a domain from `g'` to its partner vanishing on the old regions, makes `g`
@@ -44,6 +45,8 @@ families is then unitriangular for this order, hence bijective
 * `TauCeti.HeegaardRegionSystem.not_inlPrecedes_self`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.not_inlPrecedes_self`: the relation is
   irreflexive.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.isStrictOrder_inlPrecedes`: the relation is a
+  strict order.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_of_inlPrecedes`:
   a pivot block of the hat differential which is unitriangular for this order is bijective.
 
@@ -107,6 +110,15 @@ theorem WeaklyAdmissible.not_inlPrecedes_self {Point' : Type v'} {Basepoint' : T
     ¬K.InlPrecedes g g :=
   HeegaardRegionSystem.not_inlPrecedes_self (fun Q hQ => weaklyAdmissible_iff.mp hW _ (hK Q hQ)) g
 
+/-- The relation is a strict order when the periodic domains restrict to periodic domains of a
+weakly admissible diagram `H` on the old regions. -/
+theorem WeaklyAdmissible.isStrictOrder_inlPrecedes {Point' : Type v'} {Basepoint' : Type w'}
+    {H : HeegaardRegionSystem n Point' Region Basepoint'} (hW : H.WeaklyAdmissible)
+    (hK : ∀ Q ∈ K.periodicDomains, Q ∘ Sum.inl ∈ H.periodicDomains) :
+    IsStrictOrder K.Generator K.InlPrecedes where
+  irrefl := hW.not_inlPrecedes_self hK
+  trans _ _ _ := InlPrecedes.trans
+
 section HatDifferential
 
 variable [Fintype Point] [DecidableEq Region] [DecidableEq S] [Fintype Region] [Fintype S]
@@ -141,11 +153,9 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_of_inlPrecedes {Point' 
     (he : ∀ g : A, K.hatCoefficient χ g (e g) = 1)
     (hlt : ∀ g g' : A, g ≠ g' → K.hatCoefficient χ g (e g') ≠ 0 → K.InlPrecedes g g') :
     Function.Bijective ((K.hatDifferential χ).blockEliminationPivot A B) := by
-  let r (g g' : A) : Prop := K.InlPrecedes g g'
-  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self hK (g : K.Generator)⟩
-  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r) e (fun g => ?_)
-    (fun g g' hgg' h => ?_)
+  have := hW.isStrictOrder_inlPrecedes hK
+  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt
+    (r := Subtype.val ⁻¹'o K.InlPrecedes) e (fun g => ?_) (fun g g' hgg' h => ?_)
   · rw [hatDifferential_single_apply, one_mul, he g]
     exact isUnit_one
   · rw [hatDifferential_single_apply, one_mul] at h

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Distribution.TemperateGrowth
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -108,6 +109,8 @@ have temperate growth.
   with values in a normed algebra, which need not be commutative.
 * `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
   coordinates of a finite basis.
+* `Function.HasTemperateGrowth.mvPolynomial_eval_euclideanSpace`: so does a polynomial in the
+  coordinates of `EuclideanSpace ℝ ι`.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
   equivalence preserves and reflects temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
@@ -330,6 +333,14 @@ theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
     (fun x ↦ MvPolynomial.eval (fun i ↦ (b.repr x i : 𝕜)) P).HasTemperateGrowth :=
   mvPolynomial_eval (fun i ↦ (RCLike.ofRealCLM (K := 𝕜)).hasTemperateGrowth.comp
     (HasTemperateGrowth.id.basis_repr b i)) P
+
+/-- A polynomial `u ↦ P(u₁, …, uₙ)` in the coordinates `uᵢ = u.ofLp i` of `EuclideanSpace ℝ ι` has
+temperate growth. -/
+theorem mvPolynomial_eval_euclideanSpace {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (P : MvPolynomial ι 𝕜) :
+    (fun u : EuclideanSpace ℝ ι ↦
+      MvPolynomial.eval (fun i ↦ (u.ofLp i : 𝕜)) P).HasTemperateGrowth := by
+  simpa using mvPolynomial_eval_basis_repr (EuclideanSpace.basisFun ι ℝ).toBasis P
 
 /-- If `g ∘ f = id` with `g` of temperate growth, then `‖x‖` is bounded by a polynomial in
 `‖f x‖`. -/

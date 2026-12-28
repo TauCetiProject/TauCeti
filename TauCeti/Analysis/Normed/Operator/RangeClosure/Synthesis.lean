@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Finsupp
 
 /-!

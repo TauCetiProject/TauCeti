@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
-import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.TrivSqZeroExt.Finite
 
 /-!
 # The first augmentation quotient of an abelian enveloping algebra
@@ -168,9 +168,6 @@ the Lie algebra is, over any commutative coefficient ring. -/
 instance instModuleFiniteQuotientAugmentationSq [Module.Finite R L] : Module.Finite R Q := by
   let : Module Rᵐᵒᵖ L := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
   let : IsCentralScalar R L := ⟨fun _ _ ↦ rfl⟩
-  -- `TrivSqZeroExt R L` has the additive and scalar structures of the product `R × L`.
-  have : Module.Finite R (TrivSqZeroExt R L) :=
-    inferInstanceAs (Module.Finite R (R × L))
   exact Module.Finite.equiv (augmentationSqEquiv R L).symm.toLinearEquiv
 
 variable (K : Type u) [Field K] (A : Type v) [LieRing A] [LieAlgebra K A]

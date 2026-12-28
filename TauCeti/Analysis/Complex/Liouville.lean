@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Polynomial.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.LeviForm.MeanValue
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -29,6 +30,12 @@ An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree a
 that is little-o of `z²` is affine, with its value and derivative at zero as coefficients
 (`Differentiable.eq_affine_of_isLittleO_sq`). This strict-growth form of Liouville's theorem
 identifies the exponent in an order-one Hadamard factorization.
+
+An entire function with values in a complex normed space that is `O(z)` at infinity and `o(z)` along
+some nontrivial filter tending to infinity is constant
+(`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`). This applies when the function is
+`o(z)` at infinity in a half-plane `Re z ≤ a`, for example bounded there, and `O(z)` at infinity in
+the half-plane `a ≤ Re z` (`Differentiable.apply_eq_apply_of_isLittleO_id_of_re_le`).
 
 An entire function whose iterated derivatives at `0` vanish beyond order `n` is the polynomial of
 degree at most `n` given by its Taylor coefficients
@@ -80,6 +87,76 @@ theorem eq_zero_of_eq_neg_inv_sq_smul {F : Type*} [NormedAddCommGroup F] [Normed
 end Differentiable
 
 open Complex Bornology Asymptotics
+
+/-- The case of a complete space of
+`Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id`. -/
+private theorem apply_eq_apply_of_isBigO_id_of_isLittleO_id_aux {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {l : Filter ℂ}
+    [l.NeBot] (hf : Differentiable ℂ f) (hO : f =O[cobounded ℂ] (fun z ↦ z))
+    (hl : l ≤ cobounded ℂ) (ho : f =o[l] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
+  have hne : ∀ᶠ z in cobounded ℂ, z ≠ 0 := eventually_ne_cobounded 0
+  have hslope {z : ℂ} (hz : z ≠ 0) : z⁻¹ • (f z - f 0) = dslope f 0 z := by
+    rw [dslope_of_ne f hz, slope_def_module, sub_zero]
+  have hconst : (fun _ ↦ f 0) =o[cobounded ℂ] (fun z : ℂ ↦ z) :=
+    isLittleO_const_left.2 (.inr tendsto_norm_cobounded_atTop)
+  have hinv := isBigO_refl (fun z : ℂ ↦ z⁻¹)
+  -- The divided difference at `0` is entire and bounded at infinity, hence constant.
+  have hd : Differentiable ℂ (dslope f 0) := differentiableOn_univ.1
+    ((Complex.differentiableOn_dslope univ_mem).2 hf.differentiableOn)
+  have hbdd : dslope f 0 =O[cocompact ℂ] (1 : ℂ → ℝ) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    refine ((hinv _).smul (hO.sub hconst.isBigO)).norm_right.congr' (hne.mono fun z ↦ hslope)
+      (hne.mono fun z hz ↦ ?_)
+    simp [hz]
+  obtain ⟨c, hc⟩ := Function.isConst_iff_exists_eq_const.1 (hd.isConst_of_isBigO_one hbdd)
+  -- Along `l` it tends to `0`.
+  have hlim : Tendsto (dslope f 0) l (𝓝 0) := by
+    refine (isLittleO_one_iff ℝ).1 (((hinv _).smul_isLittleO
+      (ho.sub (hconst.mono hl))).norm_right.congr' ((hne.filter_mono hl).mono fun z ↦ hslope)
+      ((hne.filter_mono hl).mono fun z hz ↦ ?_))
+    simp [hz]
+  have hc0 : c = 0 := by
+    rw [hc] at hlim
+    exact tendsto_nhds_unique tendsto_const_nhds hlim
+  have key (z : ℂ) : f z = f 0 := by
+    have h := sub_smul_dslope f 0 z
+    rw [hc, hc0, Function.const_apply, smul_zero] at h
+    exact sub_eq_zero.1 h.symm
+  rw [key z, key w]
+
+/-- **Liouville's theorem at linear growth.** An entire function `f` with values in a complex normed
+space that is `O(z)` at infinity, and `o(z)` along some nontrivial filter `l` tending to infinity,
+is constant. -/
+theorem Differentiable.apply_eq_apply_of_isBigO_id_of_isLittleO_id {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {l : Filter ℂ}
+    [l.NeBot] (hf : Differentiable ℂ f) (hO : f =O[cobounded ℂ] (fun z ↦ z))
+    (hl : l ≤ cobounded ℂ) (ho : f =o[l] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
+  let e : E →ₗᵢ[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplₗᵢ
+  have he (x : E) : ‖e x‖ = ‖x‖ := e.norm_map x
+  exact e.injective (apply_eq_apply_of_isBigO_id_of_isLittleO_id_aux (f := fun z ↦ e (f z))
+    (e.toContinuousLinearMap.differentiable.comp hf)
+    (IsBigO.of_norm_left (by simpa only [he] using hO.norm_left)) hl
+    (IsLittleO.of_norm_left (by simpa only [he] using ho.norm_left)) z w)
+
+/-- **Liouville's theorem at linear growth, with a half-plane of smaller growth.** An entire
+function `f` with values in a complex normed space that is `o(z)` at infinity in the half-plane
+`Re z ≤ a`, for example bounded there, and `O(z)` at infinity in the half-plane `a ≤ Re z` is
+constant. -/
+theorem Differentiable.apply_eq_apply_of_isLittleO_id_of_re_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℂ → E} {a : ℝ} (hf : Differentiable ℂ f)
+    (ho : f =o[cobounded ℂ ⊓ 𝓟 {z | z.re ≤ a}] (fun z ↦ z))
+    (hO : f =O[cobounded ℂ ⊓ 𝓟 {z | a ≤ z.re}] (fun z ↦ z)) (z w : ℂ) : f z = f w := by
+  -- The half-plane `Re z ≤ a` contains `-x` for all large real `x`, so it is unbounded.
+  have hneg : Tendsto (fun x : ℝ ↦ (-x : ℂ)) atTop (cobounded ℂ ⊓ 𝓟 {z | z.re ≤ a}) := by
+    refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ((eventually_ge_atTop (-a)).mono fun x hx ↦ ?_)⟩
+    · rw [← tendsto_norm_atTop_iff_cobounded]
+      simpa using tendsto_abs_atTop_atTop
+    · simpa using neg_le.1 hx
+  have := hneg.neBot
+  refine hf.apply_eq_apply_of_isBigO_id_of_isLittleO_id ((ho.isBigO.sup hO).mono ?_)
+    inf_le_left ho z w
+  rw [← inf_sup_left, sup_principal]
+  exact le_inf le_rfl (le_principal_iff.2 (univ_mem' fun z ↦ le_total z.re a))
 
 /-- An entire function that is little-o of `z ^ (n + 1)` is a polynomial of degree at most `n`. -/
 theorem Differentiable.exists_eq_polynomial_eval_of_isLittleO_pow {n : ℕ} {f : ℂ → ℂ}

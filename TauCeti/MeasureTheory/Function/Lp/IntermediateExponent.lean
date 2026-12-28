@@ -56,6 +56,9 @@ also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r`
 interpolation gives `‖f‖_q`. This is how Khintchine–Kahane comparisons are extended to small
 exponents.
 
+Logarithmic convexity gives `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` at the interpolated exponent for endpoint
+exponents in either order, `0` included (`MeasureTheory.MemLp.of_inv_eq`).
+
 A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`
 (`MeasureTheory.eLpNorm_le_max_of_le_of_le`), from logarithmic convexity since
 `‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum.
@@ -380,6 +383,26 @@ theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow {f : α → ε} {p₀ p₁ p : 
   refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp hf hf hf
     (ae_of_all _ fun x ↦ ?_)
   rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel, ENNReal.rpow_one]
+
+/-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` at the interpolated exponent
+`1 / p = (1 - θ) / p₀ + θ / p₁`, `0 ≤ θ ≤ 1`. The endpoint exponents may be `0` or `∞` and need
+not be ordered. -/
+theorem MemLp.of_inv_eq {f : α → ε} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} (hf₀ : MemLp f p₀ μ)
+    (hf₁ : MemLp f p₁ μ) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) : MemLp f p μ := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- An interpolated exponent `0` forces an endpoint exponent `0`.
+    have h : p₀ = 0 ∨ p₁ = 0 := by
+      by_contra! h
+      exact ENNReal.add_ne_top.2
+        ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 h.1),
+          ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 h.2)⟩
+        (hp.symm.trans ENNReal.inv_zero)
+    rcases h with rfl | rfl <;> assumption
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp).trans_lt (ENNReal.mul_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hf₀.eLpNorm_ne_top)
+      (ENNReal.rpow_lt_top_of_nonneg hθ.1 hf₁.eLpNorm_ne_top)))
 
 /-- A uniformly bounded family in one endpoint space which tends to zero in the other
 endpoint space tends to zero at every interpolation parameter strictly above zero.

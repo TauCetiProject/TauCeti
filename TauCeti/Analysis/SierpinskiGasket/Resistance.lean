@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
+public import TauCeti.Combinatorics.ElectricalNetwork.Complete
+import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 
 /-!
 # The resistance between two points of the Sierpiński gasket
@@ -31,10 +34,27 @@ network:
   `y` and `f` of finite energy, `(f(x) - f(y))^2 ≤ R(x, y) E(f)`, because
   `(f - f(y)) / (f(x) - f(y))` is admissible and has energy `E(f) / (f(x) - f(y))^2`.
 
-The reverse inequality to `resistance_le_ofReal_effResistance`, which makes the effective
-resistances of the level networks independent of the level, needs the harmonic extension of the
-minimiser of Dirichlet's principle from `V_m` to every level, so that its energy stays equal to
-the effective conductance.
+The bound `resistance_le_ofReal_effResistance` is an equality at every level containing both
+vertices, as proved by `TauCeti.SierpinskiGasket.resistance_eq_effResistance` in
+`TauCeti.Analysis.SierpinskiGasket.Metric`. For the reverse inequality, the proof uses
+`isLeast_energyLimit` from `TauCeti.Analysis.SierpinskiGasket.Energy.Trace` to extend the
+level network's Dirichlet minimiser while preserving its energy.
+
+The file also proves that the effective resistances of the level networks do not depend on the
+level (`effResistance_levelNetwork_eq_of_le`; Strichartz, p. 1203): the conductance factor `(5/3)^m`
+of `levelNetwork m` is the one for which the least level-`(m+1)` energy of an extension of a
+function on `V_m` is its level-`m` energy. The level-`0` network is the triangle on the corners
+`p₀, p₁, p₂` with unit conductances, the complete graph on three vertices. On the complete graph on
+`n` vertices with unit conductances two distinct vertices have effective resistance `2/n`
+(`SimpleGraph.effResistance_unitNetwork_top`), so the effective resistance between two corners is
+`2/3`, at level `0` and hence at every level (`effResistance_levelNetwork_corner`).
+
+The comparison principles of the network library turn statements about energies into statements
+about effective resistances: equal effective resistances come from the least energy of an extension
+(`TauCeti.ElectricalNetwork.effResistance_eq_of_isLeast_dirichletEnergy`), and
+`TauCeti.ElectricalNetwork.mul_effResistance_le_of_mul_dirichletEnergy_comp_le` turns the lower
+bound `E_(|w|+m)(f) ≥ (5/3)^|w| E_m(f ∘ F_w)` into the contraction of effective resistances by the
+cell map `F_w` (`effResistance_wordMap_le`).
 
 ## Main definitions
 
@@ -44,13 +64,21 @@ the effective conductance.
 
 * `TauCeti.SierpinskiGasket.resistance_le_ofReal_effResistance`: `R(x, y)` is at most the
   effective resistance of the level-`m` network for `x, y ∈ V_m`.
+* `TauCeti.SierpinskiGasket.resistance_lt_top_iff`: for distinct points, resistance is finite
+  exactly when both points belong to `V_*`.
 * `TauCeti.SierpinskiGasket.ofReal_sq_sub_le_resistance_mul_energyLimit`: the resistance
   estimate `(f(x) - f(y))^2 ≤ R(x, y) E(f)`.
+* `TauCeti.SierpinskiGasket.effResistance_levelNetwork_eq_of_le`: the effective resistance between
+  two vertices of `V_m` is the same in the network of every level `n ≥ m`.
+* `TauCeti.SierpinskiGasket.effResistance_levelNetwork_corner`: the effective resistance between
+  two corners is `2/3` in every level network.
+* `TauCeti.SierpinskiGasket.effResistance_wordMap_le`: the cell map `F_w` contracts effective
+  resistances by the factor `(3/5)^|w|`, from the level-`m` to the level-`(|w|+m)` network.
 
 ## References
 
 * J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
-  (1993), 721–755, §7.
+  (1993), 721–755, §7 and Example 8.2.
 * R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208,
   p. 1203.
 -/
@@ -104,6 +132,21 @@ theorem resistance_comm (x y : Plane) : resistance x y = resistance y x := by
     rwa [ENNReal.inv_le_iff_inv_le, energyLimit_const_sub] at h
   exact (key x y).antisymm (key y x)
 
+/-- **Dirichlet's principle in a level network.** For two vertices `x ≠ y` of `V_m`, the least
+level-`m` energy of a function on the plane equal to `1` at `x` and `0` at `y` is the reciprocal of
+the effective resistance between `x` and `y` in the level-`m` network. -/
+theorem isLeast_energy_inv_effResistance {m : ℕ} {x y : Plane} (hx : x ∈ vertices m)
+    (hy : y ∈ vertices m) (hxy : x ≠ y) :
+    IsLeast (energy m '' {f | f x = 1 ∧ f y = 0})
+      ((levelNetwork m).effResistance ⟨x, hx⟩ ⟨y, hy⟩)⁻¹ := by
+  obtain ⟨⟨g, ⟨hgx, hgy⟩, hgE⟩, hlb⟩ := (levelNetwork m).isLeast_dirichletEnergy
+    (connected_levelNetwork m).preconnected (a := ⟨x, hx⟩) (z := ⟨y, hy⟩) (by simpa using hxy)
+  obtain ⟨G, rfl⟩ : ∃ G : Plane → ℝ, (fun v : ↥(vertices m) ↦ G v) = g :=
+    Subtype.val_injective.surjective_comp_right g
+  refine ⟨⟨G, ⟨hgx, hgy⟩, (energy_def m G).trans hgE⟩, ?_⟩
+  rintro _ ⟨f, ⟨hfx, hfy⟩, rfl⟩
+  exact hlb ⟨fun v ↦ f v, ⟨hfx, hfy⟩, (energy_def m f).symm⟩
+
 /-- **Comparison with a level network.** For two vertices of `V_m`, the resistance is at most the
 effective resistance between them in the level-`m` network. -/
 theorem resistance_le_ofReal_effResistance {m : ℕ} {x y : Plane} (hx : x ∈ vertices m)
@@ -117,8 +160,7 @@ theorem resistance_le_ofReal_effResistance {m : ℕ} {x y : Plane} (hx : x ∈ v
     ((levelNetwork m).effResistance_pos hN hne), resistance_le_inv_iff]
   intro f hfx hfy
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_energy_le_energyLimit m f)
-  exact ((levelNetwork m).isLeast_dirichletEnergy hN hne).2
-    ⟨fun v ↦ f v, ⟨hfx, hfy⟩, (energy_def m f).symm⟩
+  exact (isLeast_energy_inv_effResistance hx hy hxy).2 ⟨f, ⟨hfx, hfy⟩, rfl⟩
 
 /-- The resistance between two vertices is finite. -/
 theorem resistance_lt_top {x y : Plane} (hx : x ∈ vertexSet) (hy : y ∈ vertexSet) :
@@ -127,6 +169,21 @@ theorem resistance_lt_top {x y : Plane} (hx : x ∈ vertexSet) (hy : y ∈ verte
   obtain ⟨l, hl⟩ := mem_vertexSet.1 hy
   exact (resistance_le_ofReal_effResistance (monotone_vertices (le_max_left k l) hk)
     (monotone_vertices (le_max_right k l) hl)).trans_lt ENNReal.ofReal_lt_top
+
+/-- Away from the diagonal, resistance is finite precisely for pairs of vertices. -/
+theorem resistance_lt_top_iff {x y : Plane} (hxy : x ≠ y) :
+    resistance x y < ⊤ ↔ x ∈ vertexSet ∧ y ∈ vertexSet := by
+  have key {a b : Plane} (hab : a ≠ b) (h : resistance a b < ⊤) : a ∈ vertexSet := by
+    by_contra ha
+    have hz : energyLimit (Pi.single a 1) = 0 := by
+      rw [← energyLimit_zero]
+      exact energyLimit_congr fun z hz ↦ Pi.single_eq_of_ne (ne_of_mem_of_not_mem hz ha) _
+    have hle := inv_energyLimit_le_resistance (x := a) (y := b) (f := Pi.single a 1)
+      (by simp) (Pi.single_eq_of_ne hab.symm _)
+    rw [hz, ENNReal.inv_zero] at hle
+    exact h.not_ge hle
+  exact ⟨fun h ↦ ⟨key hxy h, key hxy.symm (resistance_comm x y ▸ h)⟩,
+    fun h ↦ resistance_lt_top h.1 h.2⟩
 
 /-- **The resistance estimate.** For two vertices `x`, `y` and a function `f` of finite energy,
 `(f(x) - f(y))^2 ≤ R(x, y) E(f)`. -/
@@ -153,5 +210,80 @@ theorem sq_sub_le_toReal_resistance_mul_toReal_energyLimit {f : Plane → ℝ}
   rw [← ENNReal.toReal_mul, ← ENNReal.ofReal_le_iff_le_toReal
     (ENNReal.mul_ne_top (resistance_lt_top hx hy).ne hf)]
   exact ofReal_sq_sub_le_resistance_mul_energyLimit hf hx hy
+
+/-! ### The level-`0` network -/
+
+/-- The effective resistance between two corners of the level-`0` network is `2/3`. The public
+statement, for every level, is `effResistance_levelNetwork_corner`. -/
+private theorem effResistance_levelNetwork_zero_corner {i j : Fin 3} (hij : i ≠ j) :
+    (levelNetwork 0).effResistance (cornerVertex 0 i) (cornerVertex 0 j) = 2 / 3 := by
+  classical
+  rw [levelNetwork_zero,
+    SimpleGraph.effResistance_unitNetwork_top
+      (by simpa [Subtype.ext_iff] using corner_injective.ne hij), Fintype.card_coe,
+    card_vertices_zero]
+  norm_num
+
+/-! ### Independence of the level -/
+
+/-- **The effective resistances of the level networks do not depend on the level.** For two
+vertices of `V_m` and `m ≤ n`, the effective resistance between them is the same in the level-`n`
+and in the level-`m` network. -/
+theorem effResistance_levelNetwork_eq_of_le {m n : ℕ} (hmn : m ≤ n) {x y : Plane}
+    (hx : x ∈ vertices m) (hy : y ∈ vertices m) :
+    (levelNetwork n).effResistance ⟨x, monotone_vertices hmn hx⟩ ⟨y, monotone_vertices hmn hy⟩ =
+      (levelNetwork m).effResistance ⟨x, hx⟩ ⟨y, hy⟩ := by
+  induction n, hmn using Nat.le_induction with
+  | base => rfl
+  | succ n hmn ih =>
+    rw [← ih]
+    refine ElectricalNetwork.effResistance_eq_of_isLeast_dirichletEnergy
+      (N := levelNetwork n) (N' := levelNetwork (n + 1))
+      (ι := fun v ↦ ⟨v, vertices_subset_vertices_succ n v.property⟩)
+      (connected_levelNetwork (n + 1)).preconnected (fun f ↦ ?_) ⟨x, monotone_vertices hmn hx⟩
+      ⟨y, monotone_vertices hmn hy⟩
+    -- Read the potential `f` on `V_n` as a function on the plane and apply renormalisation.
+    obtain ⟨F, rfl⟩ : ∃ F : Plane → ℝ, (fun v : ↥(vertices n) ↦ F v) = f :=
+      Subtype.val_injective.surjective_comp_right f
+    obtain ⟨⟨g, hg, hgE⟩, hlb⟩ := isLeast_energy_succ n F
+    rw [energy_def, energy_def] at hgE
+    refine ⟨⟨fun v ↦ g v, funext fun v ↦ hg v.property, hgE⟩, ?_⟩
+    rintro _ ⟨h, hh, rfl⟩
+    obtain ⟨H, rfl⟩ : ∃ H : Plane → ℝ, (fun v : ↥(vertices (n + 1)) ↦ H v) = h :=
+      Subtype.val_injective.surjective_comp_right h
+    rw [← energy_def, ← energy_def]
+    exact hlb ⟨H, fun v hv ↦ congrFun hh ⟨v, hv⟩, rfl⟩
+
+/-- **The effective resistance between two corners** is `2/3` in every level network. -/
+theorem effResistance_levelNetwork_corner (m : ℕ) {i j : Fin 3} (hij : i ≠ j) :
+    (levelNetwork m).effResistance (cornerVertex m i) (cornerVertex m j) = 2 / 3 := by
+  have h (n : ℕ) (l : Fin 3) : cornerVertex n l = ⟨corner l, corner_mem_vertices n l⟩ :=
+    Subtype.ext (coe_cornerVertex n l)
+  rw [← effResistance_levelNetwork_zero_corner hij, h, h, h, h]
+  exact effResistance_levelNetwork_eq_of_le (Nat.zero_le m) (corner_mem_vertices 0 i)
+    (corner_mem_vertices 0 j)
+
+/-! ### Scaling under the cell maps -/
+
+/-- **The cell maps contract effective resistances.** For two vertices `x`, `y` of `V_m`, the
+effective resistance between `F_w x` and `F_w y` in the level-`(|w|+m)` network is at most
+`(3/5)^|w|` times the one between `x` and `y` in the level-`m` network: the cell `F_w` alone is a
+copy of the level-`m` network with conductances multiplied by `(5/3)^|w|`. -/
+theorem effResistance_wordMap_le (w : List (Fin 3)) {m : ℕ} {x y : Plane}
+    (hx : x ∈ vertices m) (hy : y ∈ vertices m) :
+    (levelNetwork (w.length + m)).effResistance
+      ⟨sierpinskiIFS.wordMap w x, wordMap_mem_vertices_add w hx⟩
+      ⟨sierpinskiIFS.wordMap w y, wordMap_mem_vertices_add w hy⟩ ≤
+        (3 / 5) ^ w.length * (levelNetwork m).effResistance ⟨x, hx⟩ ⟨y, hy⟩ := by
+  have key := ElectricalNetwork.mul_effResistance_le_of_mul_dirichletEnergy_comp_le
+    (N := levelNetwork m) (N' := levelNetwork (w.length + m))
+    (ι := fun v ↦ ⟨sierpinskiIFS.wordMap w v, wordMap_mem_vertices_add w v.property⟩)
+    (c := (5 / 3) ^ w.length) (connected_levelNetwork m).preconnected (fun g ↦ by
+      obtain ⟨G, rfl⟩ : ∃ G : Plane → ℝ, (fun v : ↥(vertices (w.length + m)) ↦ G v) = g :=
+        Subtype.val_injective.surjective_comp_right g
+      have h := pow_mul_energy_comp_wordMap_le w m G
+      rwa [energy_def, energy_def] at h) ⟨x, hx⟩ ⟨y, hy⟩
+  rw [← inv_div, inv_pow]
+  exact (le_inv_mul_iff₀ (by positivity)).2 key
 
 end TauCeti.SierpinskiGasket

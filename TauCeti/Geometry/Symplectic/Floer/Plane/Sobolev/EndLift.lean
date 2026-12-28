@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.JetOperator
+public import TauCeti.Analysis.Sobolev.Strip.Jet
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
+import TauCeti.Analysis.Sobolev.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
@@ -37,7 +39,8 @@ into its end.
   (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`). So composing an essentially
   bounded coefficient field with the rotation of a field of structures changes neither the
   Fredholm property nor the index of its jet operator
-  (`TauCeti.Floer.PSSPlane.isFredholm_and_index_jetOperator_endRotation_comp`).
+  (`TauCeti.Floer.PSSPlane.isFredholm_and_index_jetOperator_endRotation_comp`). The rotation of a
+  fixed structure is essentially bounded (`TauCeti.Floer.PSSPlane.memLp_endRotation`).
 * **The operator in the end lift.** Where the structures are `J_e(t)` and the perturbation is that
   of the plane, beyond the height `2` of the end, the coefficient field of `D_u` read through the
   transfer differs from the rotation of `J_e(t, u)` composed with the coefficient field of the
@@ -126,6 +129,14 @@ theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ
     (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V := by
   rw [endRotation_def, endRotation_def]
   exact J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
+
+/-- The rotation of the end lift for a fixed almost complex structure is essentially bounded on the
+strip. -/
+theorem memLp_endRotation (J : AlmostComplexStructure V) :
+    MemLp (fun ζ : ℝ × ℝ ↦ endRotation J ζ.2) ∞ StripSobolev.stripMeasure := by
+  refine CylinderSobolev.memLp_top_comp_snd (f := fun t ↦ endRotation J t) ?_
+  simp only [endRotation_def, AlmostComplexStructure.rotation_def]
+  fun_prop
 
 /-- **Rotating by the end lift keeps a jet operator Fredholm of the same index.** For a field `L`
 of almost complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of

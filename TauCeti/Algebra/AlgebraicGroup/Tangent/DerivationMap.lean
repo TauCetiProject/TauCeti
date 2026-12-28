@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The differential on derivations
@@ -25,6 +26,8 @@ therefore comes from those two facts and is not reproved here.
 * `TauCeti.derivationComp_apply`, `TauCeti.algEquivSelf_derivationComp_apply`,
   `TauCeti.derivationComp_id`, `TauCeti.derivationComp_comp`: it acts by precomposition,
   functorially and compatibly with the counit coefficient identifications.
+* `TauCeti.derivationComp_unitBialgHom_comp_counitBialgHom`: the differential of the trivial
+  homomorphism is zero.
 * `TauCeti.derivationComp_injective_of_surjective`: precomposition along a surjective
   bialgebra morphism is injective.
 
@@ -217,6 +220,18 @@ theorem derivationComp_derivationComp_eq_self_of_comp_eq_id (φ : A' →ₐc[R] 
     derivationComp (B := B) χ (derivationComp (B := B) φ d) = d := by
   rw [← LinearMap.comp_apply, ← derivationComp_comp, h, derivationComp_id, LinearMap.id_apply]
 
+/-- The differential of the trivial homomorphism is zero. -/
+-- Match the trivial homomorphism before `derivationComp_comp` splits it into its two factors.
+@[simp↓]
+theorem derivationComp_unitBialgHom_comp_counitBialgHom :
+    derivationComp (B := B)
+      ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R A')) = 0 := by
+  refine LinearMap.ext fun d ↦ Derivation.ext fun a ↦ ?_
+  rw [derivationComp_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
+    Bialgebra.unitBialgHom_apply, Derivation.map_algebraMap]
+  -- Both sides are zero in exposed counit-coefficient synonyms.
+  rfl
+
 /-- **A composite landing in the base kills every derivation.** If `φ ∘ χ` sends each element to
 the scalar multiple of `1` given by its counit, then precomposing along `χ` after `φ` annihilates
 derivations. -/
@@ -225,11 +240,12 @@ theorem derivationComp_derivationComp_eq_zero_of_comp_eq_counit_smul_one {A'' : 
     (hcomp : ∀ a : A'', (φ : A' →ₐ[R] A) ((χ : A'' →ₐ[R] A') a) = counit (R := R) a • 1)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     derivationComp (B := B) χ (derivationComp (B := B) φ d) = 0 := by
-  ext a
-  simp only [derivationComp_apply, hcomp, Derivation.map_smul, Derivation.map_one_eq_zero,
-    smul_zero]
-  -- Both sides are zero in exposed counit-coefficient synonyms.
-  rfl
+  have h : φ.comp χ = (Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R A'') :=
+    BialgHom.ext fun a ↦ by
+      simpa only [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply,
+        Algebra.algebraMap_eq_smul_one, BialgHom.coe_toAlgHom] using hcomp a
+  rw [← LinearMap.comp_apply, ← derivationComp_comp, h,
+    derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
 
 end DerivationMap
 

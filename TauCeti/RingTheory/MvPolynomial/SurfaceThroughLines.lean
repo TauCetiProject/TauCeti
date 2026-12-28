@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Bezout.LineIntersection
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
 /-!
@@ -66,23 +66,18 @@ theorem line_subset_zeroLocus_of_totalDegree_lt_card (P : MvPolynomial σ K)
     {ℓ : AffineSubspace K (σ → K)} (hℓ : Module.finrank K ℓ.direction = 1) {S : Finset (σ → K)}
     (hSℓ : (S : Set (σ → K)) ⊆ ℓ) (hSP : (S : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}))
     (hS : P.totalDegree < #S) : (ℓ : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}) := by
-  classical
-  obtain ⟨p, v, hv, rfl⟩ := AffineSubspace.exists_eq_mk'_span_singleton hℓ
-  -- The parameters of the points of `S` on the line `t ↦ t • v +ᵥ p`.
-  set T := S.preimage (fun t : K ↦ t • v +ᵥ p) (TauCeti.smul_vadd_left_injective hv p).injOn
-  have hT : #S ≤ #T := by
-    refine (card_le_card fun x hx ↦ ?_).trans (card_image_le (f := fun t : K ↦ t • v +ᵥ p))
-    obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 (hSℓ hx)
-    exact mem_image_of_mem _ (mem_preimage.2 hx)
-  simp only [zeroLocus_span, Set.subset_def, Set.mem_singleton_iff, forall_eq,
-    Set.mem_ofPred_eq, aeval_eq_eval, SetLike.mem_coe] at hSP ⊢
-  intro x hx
-  obtain ⟨t, rfl⟩ := AffineSubspace.mem_mk'_span_singleton_iff.1 hx
-  -- `eval_eq_zero_of_eval_eq_zero_on_line` parametrises the line as `p + t • v`.
-  rw [vadd_eq_add, add_comm]
-  refine eval_eq_zero_of_eval_eq_zero_on_line P p v T (hS.trans_le hT) (fun s hs ↦ ?_) t
-  rw [add_comm, ← vadd_eq_add]
-  exact hSP _ ((mem_preimage (f := fun t : K ↦ t • v +ᵥ p)).1 hs)
+  have hZ : zeroLocus K (Ideal.span {P}) = zeroSet P := by
+    ext x
+    simp [zeroLocus_span]
+  rw [hZ] at hSP ⊢
+  by_contra h
+  have hℓP : ((ℓ : Set (σ → K)) ∩ zeroSet P).encard ≤ P.totalDegree := by
+    simpa only [AffineMap.coe_id, Set.preimage_id] using
+      encard_line_inter_zeroSet_le (AffineMap.id K (σ → K)) hℓ (f := P)
+        (by simpa only [AffineMap.coe_id, Set.preimage_id] using h)
+  have hle := (Set.encard_le_encard (Set.subset_inter hSℓ hSP)).trans hℓP
+  rw [Set.encard_coe_eq_coe_finsetCard, Nat.cast_le] at hle
+  exact hS.not_ge hle
 
 end MvPolynomial
 

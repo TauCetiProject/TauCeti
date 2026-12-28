@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.Algebra.Group.Prod
 public import TauCeti.AlgebraicGeometry.WeilDivisor.AbelJacobi.DegreeSplitting
 public import TauCeti.AlgebraicGeometry.WeilDivisor.PicZeroQuotient
@@ -16,14 +19,14 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 /-!
 # The degree homomorphism on the Picard group, and `Pic⁰` of a curve
 
-Let `X` be a proper integral curve over a field `k` whose codimension-one local rings are
-discrete valuation rings and whose `H¹(X, 𝒪_X)` is finite-dimensional. Tensor product makes the
+Let `X` be a proper integral curve over a field `k`. Tensor product makes the
 isomorphism classes of line bundles on `X` into the Picard group `Pic X`, and on it the
 Euler-characteristic degree `deg L = χ(L) - χ(𝒪_X)` is additive. This file bundles that degree as
 a homomorphism `Pic X →+ ℤ` and defines `Pic⁰ X`, the degree-zero part of the Picard group, as
 its kernel.
 
-`Pic⁰ X` is then compared with the divisor-side degree-zero class group. Under the isomorphism
+When the codimension-one local rings are discrete valuation rings, `Pic⁰ X` is compared
+with the divisor-side degree-zero class group. Under the isomorphism
 `Cl(X) ≅ Pic X` of `TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard`, the degree of a line
 bundle is the residue-degree-weighted degree `Σ_y D(y) [κ(y) : k]` of any divisor `D` of it, so
 the two degree-zero subgroups correspond. Composing with the description of the abstract `Pic⁰`
@@ -75,9 +78,7 @@ universe u
 noncomputable section
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [IsIntegral X]
-  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
   [hX : Fact (∀ y : X, coheight y ≤ 1)] [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
 
 namespace LineBundleClass
 
@@ -87,28 +88,14 @@ line bundle `L` to `χ(L) - χ(𝒪_X)`. The Picard group is written additively,
 tensor-product monoid of line-bundle classes. -/
 def eulerDegreeHom : Additive (LineBundleClass X) →+ ℤ :=
   AddMonoidHom.mk' (fun a ↦ eulerDegree k a.toMul) fun a b ↦
-    have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    eulerDegree_mul k hX.out a.toMul b.toMul
+    have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hX.out
+    eulerDegree_mul_of_isIntegral k a.toMul b.toMul
 
 /-- The degree homomorphism evaluates to the Euler-characteristic degree. -/
 @[simp]
 lemma eulerDegreeHom_apply (a : Additive (LineBundleClass X)) :
     eulerDegreeHom k X a = eulerDegree k a.toMul :=
   (rfl)
-
-omit [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] in
-/-- The Euler-characteristic degree of an integer tensor power is the integer multiple of the
-original degree, on a proper integral curve over `k` whose codimension-one local rings are
-discrete valuation rings and whose `H¹(X, 𝒪_X)` is finite-dimensional.
-
-The discrete-valuation-ring instance comes last, so that `simp` rejects this lemma when it cannot
-find the other instances before searching for that one, a search that can time out. -/
-@[simp]
-theorem eulerDegree_zpow
-    [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
-    (a : LineBundleClass X) (n : ℤ) :
-    eulerDegree k (a ^ n) = n * eulerDegree k a := by
-  simpa using (eulerDegreeHom k X).map_zsmul n (Additive.ofMul a)
 
 variable (X) in
 /-- **`Pic⁰ X`**, the degree-zero part of the Picard group of a proper curve over `k`: the kernel
@@ -169,6 +156,7 @@ end LineBundleClass
 namespace SchemeWeilDivisor
 
 variable [IsNoetherian X]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
 
 /-- **The degree on the Picard group computes the weighted degree of a divisor class.** Under
 `Cl(X) ≅ Pic X`, the Euler-characteristic degree of the line bundle of a divisor class is the

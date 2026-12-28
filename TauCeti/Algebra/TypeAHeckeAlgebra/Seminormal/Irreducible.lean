@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.Combinatorics.Young.StandardTableau.Swap
 import TauCeti.Data.Matrix.Basis
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Absolute irreducibility of the seminormal representations
@@ -207,13 +208,13 @@ theorem isSimpleModule_seminormalRep
     letI := Module.compHom (StandardYoungTableau μ → K)
       (seminormalRep q μ fun d hd hdn => hn d hd hdn.le).toRingHom
     IsSimpleModule (TypeAHeckeAlgebra K q μ.card) (StandardYoungTableau μ → K) := by
-  set σ := (seminormalRep q μ fun d hd hdn => hn d hd hdn.le).toRingHom
-  let := Module.compHom (StandardYoungTableau μ → K) σ
-  have : RingHomSurjective σ := ⟨seminormalRep_surjective hn⟩
-  -- the identity is `σ`-semilinear, so simplicity over the endomorphism algebra transfers
-  let l : (StandardYoungTableau μ → K) →ₛₗ[σ] (StandardYoungTableau μ → K) :=
-    { toFun := id, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-  exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr inferInstance
+  set σ := seminormalRep q μ fun d hd hdn => hn d hd hdn.le
+  let := Module.compHom (StandardYoungTableau μ → K) σ.toRingHom
+  have : IsScalarTower K (TypeAHeckeAlgebra K q μ.card) (StandardYoungTableau μ → K) :=
+    IsScalarTower.of_algebraMap_smul fun r v => congr($(σ.commutes r) v)
+  -- the Hecke algebra acts through all endomorphisms
+  exact IsSimpleModule.of_lsmul_surjective (k := K) fun f =>
+    (seminormalRep_surjective hn f).imp fun _ ha => LinearMap.ext (LinearMap.congr_fun ha)
 
 /-- **The seminormal representation is irreducible.** Under the split-semisimplicity criterion
 `[d]_Q ≠ 0` for `0 < d ≤ n`, a subspace of the functions on the standard tableaux of shape `μ`
