@@ -27,6 +27,14 @@ exchange roles, and the opposite associator is the inverse associator on the rev
   composition comparison.
 * `CategoryTheory.StrictPseudofunctor.op_id`, `CategoryTheory.StrictPseudofunctor.op_comp`:
   compatibility with identity and composition.
+
+## References
+
+* J. W. Barrett, C. Meusburger and G. Schaumann, *Gray categories with duals and their
+  diagrams*, arXiv:1211.0529v3, §4.1, pp. 55–57: the opposite `F_op` of a weak 2-functor keeps
+  the local functors and uses the comparison `Φ_{μ,ν}` on the reversed pair.
+* The coherence conventions of the 1-cell opposite are those of Mathlib's
+  `Bicategory.Opposite.bicategory`.
 -/
 
 public section
@@ -40,15 +48,13 @@ open _root_.CategoryTheory.Bicategory _root_.Bicategory.Opposite Opposite
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
-private theorem op2_eqToHom {a b : C} {f g : a ⟶ b} (h : f = g) :
-    op2 (eqToHom h) = eqToHom (congrArg Quiver.Hom.op h) := by
-  subst g
-  rfl
-
-/-- The core data used to construct the 1-cell opposite strict pseudofunctor. -/
+/-- Apply a strict pseudofunctor to the 1-cell opposites. Whiskerings and unitors exchange
+sides, and the associator of `Bᵒᵖ` is the inverse associator of `B` on the reversed triple.
+The body is exposed because the statements of `op_map` and its companions are only well typed
+when `F.op.obj` reduces to the wrapped object map. -/
 @[expose]
-def opCore (F : StrictPseudofunctor B C) : StrictPseudofunctorCore Bᵒᵖ Cᵒᵖ where
-  obj a := op (F.obj a.unop)
+def op (F : StrictPseudofunctor B C) : StrictPseudofunctor Bᵒᵖ Cᵒᵖ := .mk' {
+  obj a := Opposite.op (F.obj a.unop)
   map f := (F.map f.unop).op
   map₂ η := op2 (F.map₂ η.unop2)
   map₂_id f := congrArg op2 (F.map₂_id f.unop)
@@ -56,34 +62,22 @@ def opCore (F : StrictPseudofunctor B C) : StrictPseudofunctorCore Bᵒᵖ Cᵒ�
   map_id a := congrArg Quiver.Hom.op (F.map_id a.unop)
   map_comp f g := congrArg Quiver.Hom.op (F.map_comp g.unop f.unop)
   map₂_whisker_left f g g' η := by
-    change op2 (F.map₂ (η.unop2 ▷ f.unop)) = _
-    rw [F.map₂_whisker_right, F.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso]
-    simp only [eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom]
-    rfl
+    simp only [bicategory_whiskerLeft_unop2, F.map₂_whisker_right, F.mapComp_eq_eqToIso,
+      eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom, op2_whiskerRight]
   map₂_whisker_right η g := by
-    change op2 (F.map₂ (g.unop ◁ η.unop2)) = _
-    rw [F.map₂_whisker_left, F.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso]
-    simp only [eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom]
-    rfl
+    simp only [bicategory_whiskerRight_unop2, F.map₂_whisker_left, F.mapComp_eq_eqToIso,
+      eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom, op2_whiskerLeft]
   map₂_left_unitor f := by
-    change op2 (F.map₂ (ρ_ f.unop).hom) = _
-    rw [F.map₂_rightUnitor_hom]
-    simp only [op2_comp, op2_eqToHom, op2_rightUnitor_hom]
+    simp only [bicategory_leftUnitor_hom_unop2, F.map₂_rightUnitor_hom, op2_comp, op2_eqToHom,
+      op2_rightUnitor_hom]
   map₂_right_unitor f := by
-    change op2 (F.map₂ (λ_ f.unop).hom) = _
-    rw [F.map₂_leftUnitor_hom]
-    simp only [op2_comp, op2_eqToHom, op2_leftUnitor_hom]
+    simp only [bicategory_rightUnitor_hom_unop2, F.map₂_leftUnitor_hom, op2_comp, op2_eqToHom,
+      op2_leftUnitor_hom]
   map₂_associator f g h := by
-    change op2 (F.map₂ (α_ h.unop g.unop f.unop).inv) = _
-    rw [F.toPseudofunctor.map₂_associator_inv]
-    simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, op2_comp,
-      op2_eqToHom, op2_associator_inv, Iso.symm_inv, eqToHom_whiskerRight,
-      whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans]
-
-/-- Apply a strict pseudofunctor to the 1-cell opposites. -/
-@[expose]
-def op (F : StrictPseudofunctor B C) : StrictPseudofunctor Bᵒᵖ Cᵒᵖ :=
-  StrictPseudofunctor.mk' (opCore F)
+    simp only [bicategory_associator_hom_unop2, F.toPseudofunctor.map₂_associator_inv,
+      F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, op2_comp, op2_eqToHom, op2_associator_inv,
+      Iso.symm_inv, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans_assoc,
+      eqToHom_trans] }
 
 @[simp]
 theorem op_obj (F : StrictPseudofunctor B C) (a : Bᵒᵖ) :
@@ -101,13 +95,8 @@ theorem op_map₂ (F : StrictPseudofunctor B C) {a b : Bᵒᵖ} {f g : a ⟶ b} 
 @[simp]
 theorem op_mapId (F : StrictPseudofunctor B C) (a : Bᵒᵖ) :
     F.op.mapId a = (F.mapId a.unop).op2_unop := by
-  change eqToIso ((opCore F).map_id a) =
-    (F.toPseudofunctor.mapId a.unop).op2_unop
-  symm
-  apply Iso.ext
-  change op2 (F.mapId a.unop).hom = _
-  rw [F.mapId_eq_eqToIso, eqToIso.hom, op2_eqToHom]
-  rfl
+  rw [F.op.mapId_eq_eqToIso, F.mapId_eq_eqToIso]
+  exact (eqToIso_map (opFunctor _ _) _).symm
 
 /-- The composition comparison of the opposite is the wrapped forward comparison with the
 two input 1-morphisms reversed. -/
@@ -115,25 +104,23 @@ two input 1-morphisms reversed. -/
 theorem op_mapComp (F : StrictPseudofunctor B C) {a b c : Bᵒᵖ}
     (f : a ⟶ b) (g : b ⟶ c) :
     F.op.mapComp f g = (F.mapComp g.unop f.unop).op2_unop := by
-  change eqToIso ((opCore F).map_comp f g) =
-    (F.toPseudofunctor.mapComp g.unop f.unop).op2_unop
-  symm
-  apply Iso.ext
-  change op2 (F.mapComp g.unop f.unop).hom = _
-  rw [F.mapComp_eq_eqToIso, eqToIso.hom, op2_eqToHom]
-  rfl
+  rw [F.op.mapComp_eq_eqToIso, F.mapComp_eq_eqToIso]
+  exact (eqToIso_map (opFunctor _ _) _).symm
 
 /-- Taking the 1-cell opposite preserves the identity strict 2-functor. -/
 @[simp]
-theorem op_id : (StrictPseudofunctor.id B).op = StrictPseudofunctor.id Bᵒᵖ := by
-  apply hext <;> intros <;> rfl
+theorem op_id : (StrictPseudofunctor.id B).op = StrictPseudofunctor.id Bᵒᵖ :=
+  -- `Opposite.op`/`Opposite.unop` and `op2`/`unop2` are definitionally inverse wrappers, so the
+  -- object, 1-cell and 2-cell maps agree on the nose; `hext` then compares no coherence data.
+  hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 variable {D : Type u₃} [Bicategory.{w₃, v₃} D]
 
 /-- Taking the 1-cell opposite preserves composition of strict 2-functors. -/
 @[simp]
 theorem op_comp (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D) :
-    (F.comp G).op = F.op.comp G.op := by
-  apply hext <;> intros <;> rfl
+    (F.comp G).op = F.op.comp G.op :=
+  -- Both sides wrap the same composite maps; see `op_id` for why the maps agree definitionally.
+  hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 end CategoryTheory.StrictPseudofunctor
