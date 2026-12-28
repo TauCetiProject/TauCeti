@@ -22,8 +22,9 @@ topology of rooted maps; a map on a finite type of darts is locally finite
 (`TauCeti.CombinatorialMap.toLocallyFiniteMap`).
 
 In a locally finite map the graph has finite neighbourhoods, so every ball of finite radius of the
-graph is finite, and so is the set `M.ballDarts ρ r` of darts of the edges meeting it
-(`TauCeti.LocallyFiniteMap.finite_ballDarts`).
+graph is finite: finitely many darts start at distance `< r` from a root
+(`TauCeti.LocallyFiniteMap.finite_setOf_rootDist_lt`), and the set `M.ballDarts ρ r` of darts of the
+edges meeting the ball is finite (`TauCeti.LocallyFiniteMap.finite_ballDarts`).
 
 A set `S` of darts closed under the edge involution `α` carries a *submap*: its edges are the
 edges of `M` with darts in `S`, and the rotation of a dart of `S` is the first return of `σ` to
@@ -50,6 +51,8 @@ of `M` that meet `S`, and a boundary walk of `M` that stays in `S` is a boundary
 
 * `TauCeti.LocallyFiniteMap.finite_preimage_vertexOf`: a vertex has finitely many darts.
 * `TauCeti.LocallyFiniteMap.finite_neighborSet_graph`: a vertex has finitely many neighbours.
+* `TauCeti.LocallyFiniteMap.finite_setOf_rootDist_lt`: finitely many darts start at distance `< r`
+  from a root.
 * `TauCeti.LocallyFiniteMap.finite_ballDarts`: the ball darts of every radius are finite.
 * `TauCeti.LocallyFiniteMap.isSubmapOn_submap`, `TauCeti.CombinatorialMap.IsSubmapOn.exists_equiv`:
   the submap exists and is unique up to isomorphism over `S`.
@@ -223,15 +226,20 @@ theorem finite_preimage_vertexOf (v : M.Vertex) : (M.vertexOf ⁻¹' {v}).Finite
 theorem finite_neighborSet_graph (v : M.Vertex) : (M.graph.neighborSet v).Finite :=
   ((M.finite_preimage_vertexOf v).image _).subset (M.neighborSet_graph_subset v)
 
+/-- In a locally finite map, finitely many darts start at distance `< r` from the vertex of `ρ`. -/
+theorem finite_setOf_rootDist_lt (ρ : D) (r : ℕ) : {d | M.rootDist ρ d < r}.Finite := by
+  have hB : (M.graph.ball (M.vertexOf ρ) r).Finite :=
+    SimpleGraph.finite_ball M.finite_neighborSet_graph _ r
+  refine (hB.preimage' fun v _ ↦ M.finite_preimage_vertexOf v).subset fun d hd ↦ ?_
+  rwa [Set.mem_preimage, SimpleGraph.mem_ball, ← CombinatorialMap.rootDist_def,
+    CombinatorialMap.rootDist_comm]
+
 /-- **The balls of a locally finite map are finite**: the darts of the edges meeting the ball of
 radius `r` around the vertex of `ρ` form a finite set. -/
 theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
-  have hB : (M.graph.ball (M.vertexOf ρ) r).Finite :=
-    SimpleGraph.finite_ball M.finite_neighborSet_graph _ r
-  have hV : (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r).Finite :=
-    hB.preimage' fun v _ ↦ M.finite_preimage_vertexOf v
-  exact (hV.union (hV.preimage M.α.injective.injOn)).subset fun _ hd ↦
-    CombinatorialMap.mem_ballDarts.1 hd
+  have h := M.finite_setOf_rootDist_lt ρ r
+  exact (h.union (h.preimage M.α.injective.injOn)).subset fun _ hd ↦
+    CombinatorialMap.mem_ballDarts_iff_rootDist_lt.1 hd
 
 /-! ### The submap on a set of darts -/
 

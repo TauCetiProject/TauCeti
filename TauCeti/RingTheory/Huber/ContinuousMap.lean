@@ -13,10 +13,9 @@ import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 /-!
 # Huber pairs of continuous functions
 
-Let `X` be compact and `(A, A⁺)` a Huber pair. If `C(X, A)` is a topological ring and
-a Huber ring, `Pair.continuousMap` gives the pair whose integral elements take values in
-`A⁺`. In particular, this applies to Tate pairs and the powers of the profinite group of a
-completed torsor tower.
+Let `X` be compact and `(A, A⁺)` a Huber pair. If `C(X, A)` is a Huber ring,
+`Pair.continuousMap` gives the pair whose integral elements take values in `A⁺`.
+This applies to Tate pairs and the powers of the profinite group of a completed torsor tower.
 
 * `isBounded_continuousMap_of_forall_isCompact` gives a boundedness criterion for families
   of continuous maps to a monoid with zero and continuous multiplication. On each compact
@@ -25,8 +24,8 @@ completed torsor tower.
 * `IsPowerBounded.continuousMap_apply` and `IsUniform.continuousMap` give preservation of
   power-boundedness by evaluation and of uniformity by continuous maps for the same targets.
 * `isPowerBounded_continuousMap_iff` gives the converse for Huber rings on any source.
-* `IsTateRing.continuousMap` makes `C(X, A)` a Tate ring when `X` is compact, `A` is a
-  Tate ring and `C(X, A)` is a topological ring.
+* `IsTateRing.continuousMap` makes `C(X, A)` a Tate ring when `X` is compact and `A` is a
+  Tate ring.
 * `Pair.mem_continuousMap_plus` tests membership in the plus ring pointwise.
 
 ## References
@@ -88,9 +87,8 @@ instance IsUniform.continuousMap {R : Type*} [MonoidWithZero R] [TopologicalSpac
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
-/-- If `X` is compact, `A` is a Tate ring and `C(X, A)` is a topological ring, then
-`C(X, A)` is a Tate ring. -/
-instance IsTateRing.continuousMap [CompactSpace X] [IsTopologicalRing C(X, A)] [IsTateRing A] :
+/-- If `X` is compact and `A` is a Tate ring, then `C(X, A)` is a Tate ring. -/
+instance IsTateRing.continuousMap [CompactSpace X] [IsTateRing A] :
     IsTateRing C(X, A) := by
   obtain ⟨⟨S, ho, hb⟩, a, ha⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
   refine IsTateRing.of_isOpen_isBounded _ (ho.iInf_comap_evalRingHom) ?_
@@ -129,10 +127,10 @@ theorem isPowerBounded_continuousMap_iff [IsHuberRing A]
     P.mem_adjoin_of_mem (t.image f) hp (Finset.mem_image_of_mem f hy)
   simpa only [sub_add_cancel] using R.add_mem h₁ h₂
 
-/-- For compact `X` and a Huber pair `(A, A⁺)`, assume `C(X, A)` is a topological ring and
-a Huber ring. The integral elements of the function pair are the maps valued in `A⁺`. -/
+/-- For compact `X` and a Huber pair `(A, A⁺)`, assume `C(X, A)` is a Huber ring.
+The integral elements of the function pair are the maps valued in `A⁺`. -/
 def Pair.continuousMap [IsHuberRing A] (P : Pair A) (X : Type*)
-    [TopologicalSpace X] [CompactSpace X] [IsTopologicalRing C(X, A)] [IsHuberRing C(X, A)] :
+    [TopologicalSpace X] [CompactSpace X] [IsHuberRing C(X, A)] :
     Pair C(X, A) where
   plus := ⨅ x : X, P.plus.comap (FunLike.evalRingHom C(X, A) x)
   isRingOfIntegralElements := by
@@ -147,7 +145,7 @@ def Pair.continuousMap [IsHuberRing A] (P : Pair A) (X : Type*)
 
 /-- Membership in the ring of integral elements is pointwise. -/
 @[simp]
-theorem Pair.mem_continuousMap_plus [CompactSpace X] [IsTopologicalRing C(X, A)]
+theorem Pair.mem_continuousMap_plus [CompactSpace X]
     [IsHuberRing A] [IsHuberRing C(X, A)]
     (P : Pair A) {f : C(X, A)} : f ∈ (P.continuousMap X).plus ↔ ∀ x, f x ∈ P.plus :=
   Subring.mem_iInf (S := fun x : X ↦ P.plus.comap (FunLike.evalRingHom C(X, A) x))

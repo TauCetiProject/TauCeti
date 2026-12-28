@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -57,6 +60,9 @@ the whole eigenspace of `l(s)` for `s ^ m`
 (`BialgHom.cocharacterWeightSpace_eq_eigenspace_pointsHom`). So
 `g l(s)` acts on such a vector as `s ^ m` times `g`
 (`BialgHom.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace`).
+For a cocharacter over a scalar extension `L` and a point `p` with values in `L` that is the value
+`l(u)`, this describes the action of `p` on the weight vectors in the scalar extension of a
+representation (`TauCeti.Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace`).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -462,3 +468,26 @@ theorem coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace
 end CoeffConjugate
 
 end BialgHom
+
+namespace TauCeti
+
+/-- **A point that is the value of a cocharacter acts on weight vectors by powers.** If the point
+`p ∈ G(L)` is `l(u)`, for a cocharacter `l` over `L` and a unit `u` of `L`, then it multiplies a
+vector of weight `n` for `l` in `L ⊗ V` by `u ^ n`. -/
+theorem Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace {E L H V : Type*}
+    [CommSemiring E] [CommSemiring L] [Algebra E L] [Semiring H] [Bialgebra E H]
+    [AddCommMonoid V] [Module E V] [Comodule E H V] {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+    {u : Lˣ} {p : WithConv (H →ₐ[E] L)}
+    (hp : AlgHom.baseChangePointsMulEquiv p = pointsHom L l u) {n : ℤ}
+    {x : L ⊗[E] V} (hx : letI := Comodule.baseChange (R := E) (H := H) (M := V) L
+      x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n) :
+    Comodule.endOfPoint V p.ofConv x = ((u ^ n : Lˣ) : L) • x := by
+  let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
+  have hl := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L) p.ofConv ((1 : L) ⊗ₜ[L] x)
+  rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, hp,
+    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx, one_mul,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
+    TensorProduct.lid_tmul, one_smul] at hl
+  exact hl.symm
+
+end TauCeti

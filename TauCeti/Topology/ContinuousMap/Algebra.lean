@@ -41,6 +41,10 @@ constant function with that value. Evaluation at a point, `FunLike.evalRingHom`,
 of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 
+For any topological space `X` and topological ring `A`, the compact-open topology makes
+`C(X, A)` a topological ring (`ContinuousMap.isTopologicalRing`). This allows nonunital and
+nonassociative rings.
+
 For a subring `S` of a possibly nonassociative topological ring `A`, maps into `S` form the subring
 `⨅ x, S.comap (FunLike.evalRingHom C(X, A) x)`. When `X` is compact and `S` is open, this
 subring is open (`IsOpen.iInf_comap_evalRingHom`).
@@ -163,6 +167,18 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
   continuous_const'
 
 end ConstRingHom
+
+/-- For any source space, continuous maps to a topological ring form a topological ring.
+The additive group of the target is regular, so pairing is continuous for the compact-open
+topology. The lower priority leaves the locally compact case to Mathlib. -/
+instance (priority := 100) isTopologicalRing {X A : Type*} [TopologicalSpace X]
+    [NonUnitalNonAssocRing A] [TopologicalSpace A] [IsTopologicalRing A] :
+    IsTopologicalRing C(X, A) where
+  continuous_add :=
+    (continuous_postcomp (⟨_, continuous_add⟩ : C(A × A, A))).comp ContinuousMap.continuous_prodMk
+  continuous_mul :=
+    (continuous_postcomp (⟨_, continuous_mul⟩ : C(A × A, A))).comp ContinuousMap.continuous_prodMk
+  continuous_neg := continuous_postcomp (⟨_, continuous_neg⟩ : C(A, A))
 
 section OpenSubring
 
