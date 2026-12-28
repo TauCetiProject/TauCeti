@@ -145,7 +145,8 @@ theorem constantExtension_coverReflection [Algebra.IsAlgebraic F K] (hm : (m : F
         (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
         (constantCompositum_eq_top_of_adjoin_algebraMap_eq_top hLE hgen') =
       coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
+        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS)
+        (zsmul_mapAlong_ne_self (algebraMap F K) hR)
         (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR) := by
   set w' := coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
     (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
@@ -168,7 +169,8 @@ theorem genus_fixedField_zpowers_coverReflection_baseChange [Algebra.IsSeparable
     (hm : (m : F) ≠ 0) :
     genus K (fixedField (Subgroup.zpowers (coverReflection hgen'
         (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
+        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS)
+        (zsmul_mapAlong_ne_self (algebraMap F K) hR)
         (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR)))) =
       genus F (fixedField (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))) := by
   rw [← constantExtension_coverReflection hLE hgen hy hS hR hnegR hgen' hm,

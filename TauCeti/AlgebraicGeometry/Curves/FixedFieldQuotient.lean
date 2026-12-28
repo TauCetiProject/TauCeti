@@ -121,7 +121,8 @@ theorem existsUnique_fixedFieldQuotientMap_comp_eq {Z : RegularProperCurveCat k}
   exact ⟨_, key, fun h hh ↦ (cancel_epi _).1 (hh.trans key.symm)⟩
 
 /-- The exact constant field of `X / H` is `k`, if it is that of the fixed field of `H`. -/
-theorem isIntegrallyClosedIn_functionField_fixedFieldQuotient (hex : IsIntegrallyClosedIn k (fixedField H)) :
+theorem isIntegrallyClosedIn_functionField_fixedFieldQuotient
+    (hex : IsIntegrallyClosedIn k (fixedField H)) :
     IsIntegrallyClosedIn k (fixedFieldQuotient e H).toScheme.functionField :=
   ((fixedFieldQuotientFunctionFieldEquiv e H).isIntegrallyClosedIn).2 hex
 
