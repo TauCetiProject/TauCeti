@@ -98,7 +98,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToI
   exact
     N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv
       (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
-      (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected
+      (connected_wired hN (fun x => hlf.summable x) S.exists_notMem).preconnected
 
 /-- **Transience and resistance to infinity.** On a locally finite preconnected network with
 infinitely many vertices, the walk is transient at `a` exactly when the resistance from `a` to
@@ -107,7 +107,7 @@ theorem isTransient_walk_iff_resistanceToInfty_lt_top (hlf : N.IsLocallyFiniteNe
     (hN : N.graph.Preconnected) (a : V) :
     N.walk.IsTransient a ↔ N.resistanceToInfty a < ∞ := by
   have hw : ENNReal.ofReal (N.weight a) ≠ 0 := (ENNReal.ofReal_pos.2
-    (N.weight_pos_of_preconnected hN a (N.isLocallyFiniteNetwork_def.1 hlf a))).ne'
+    (N.weight_pos_of_preconnected hN a (hlf.summable a))).ne'
   have hc := prob_compl_eq_zero_iff (μ := markovChainLaw (Measure.dirac a) N.walk)
     (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton a) 1)
   simp only [Set.compl_ofPred, not_not,

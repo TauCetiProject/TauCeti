@@ -77,7 +77,9 @@ private theorem exists_mem_edges_mem_image_wiredLiftPair [DecidableEq V] {N : El
     rw [← hx, graph_adj] at hadj
     rcases hz : d.snd with _ | z
     · rw [hz, wired_cond_some_none] at hadj
-      obtain ⟨y, hyS, hy⟩ := exists_ne_zero_of_finsum_mem_ne_zero hadj.2.ne'
+      obtain ⟨⟨y, hyS⟩, hy⟩ : ∃ y : ↥((↑S : Set V)ᶜ), N.cond x y ≠ 0 := by
+        by_contra! h
+        simp [h] at hadj
       exact ⟨y, N.graph_adj.2 ⟨fun h => hyS (h ▸ x.property), (N.nonneg _ _).lt_of_ne' hy⟩,
         dite_eq_right hyS⟩
     · rw [hz, wired_cond_some_some] at hadj
@@ -134,8 +136,8 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
     _ ≤ ENNReal.ofReal (N.wiredResistance S a) := by
         rw [N.wiredResistance_of_mem ha]
         exact ENNReal.ofReal_le_ofReal <| (N.wired S).sum_inv_le_effResistance
-          (connected_wired hconn (fun x => N.isLocallyFiniteNetwork_def.1 hlf x)
-            S.exists_notMem).preconnected _ hdisjS fun k p =>
+          (connected_wired hconn (fun x => hlf.summable x) S.exists_notMem).preconnected _ hdisjS
+            fun k p =>
               exists_mem_edges_mem_image_wiredLiftPair ha (hreach k) p
     _ ≤ N.resistanceToInfty a := N.ofReal_wiredResistance_le_resistanceToInfty S a
 

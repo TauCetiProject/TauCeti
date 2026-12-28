@@ -62,7 +62,7 @@ theorem tsum_pow_walk_apply_singleton (hlf : N.IsLocallyFiniteNetwork)
   have := hlf.isIrreducible_walk hN
   have := Kernel.countable_of_isIrreducible_count (κ := N.walk)
   have hw : ENNReal.ofReal (N.weight a) ≠ 0 := (ENNReal.ofReal_pos.2
-    (N.weight_pos_of_preconnected hN a (N.isLocallyFiniteNetwork_def.1 hlf a))).ne'
+    (N.weight_pos_of_preconnected hN a (hlf.summable a))).ne'
   -- By reversibility, `c a * G(a, x) = c x * G(x, a)`.
   have hrev : ENNReal.ofReal (N.weight a) * ∑' n, (N.walk ^ n) a {x} =
       ENNReal.ofReal (N.weight x) * ∑' n, (N.walk ^ n) x {a} := by

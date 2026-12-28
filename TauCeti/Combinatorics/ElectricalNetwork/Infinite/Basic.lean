@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.ENNReal.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Sym.Sym2
-
-import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Wired networks and the resistance to infinity
@@ -40,14 +37,14 @@ and finite sets of pairs with endpoints in `S`.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
-  weight of every vertex `x ∈ S` whose conductance row has finite support.
+  weight of every vertex `x ∈ S` whose conductances are summable.
 * `TauCeti.ElectricalNetwork.laplacian_wired_mulVec_some`: for a potential that is constant outside
   `S`, the current leaving a vertex `x ∈ S` in `N.wired S` is the current leaving `x` in `N`,
-  provided the conductance row of `x` has finite support.
-* `TauCeti.ElectricalNetwork.ofReal_wired_cond_some_none`: for a finitely supported row,
+  provided the conductances at `x` are summable.
+* `TauCeti.ElectricalNetwork.ofReal_wired_cond_some_none`: for a summable row,
   the boundary conductance is the extended nonnegative sum of the outside conductances.
 * `TauCeti.ElectricalNetwork.connected_wired`: wiring a proper finite set in a preconnected
-  network preserves connectivity when the rows inside the set have finite support.
+  network preserves connectivity when the rows inside the set are summable.
 
 ## References
 
@@ -116,14 +113,15 @@ variable {V : Type*} (N : ElectricalNetwork V)
 
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
-`∑ᶠ y ∉ S, N.cond x y`. This is the intended wiring only when `N` is locally finite
-(`IsLocallyFiniteNetwork`): if `x` has infinitely many neighbours outside `S`, the `finsum`
-takes its junk value `0`, so the edge from `x` to `none` is silently dropped. -/
+`∑' y ∉ S, N.cond x y`. This is the intended wiring only when the conductances at every vertex of
+`S` are summable, as they are when `N` is locally finite (`IsLocallyFiniteNetwork.summable`): if
+the conductances at `x` are not summable, the `tsum` takes its junk value `0`, so the edge from `x`
+to `none` is silently dropped. -/
 noncomputable def wired (S : Finset V) : ElectricalNetwork (Option S) where
   cond
     | some x, some y => N.cond x y
-    | some x, none => ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y
-    | none, some y => ∑ᶠ x ∈ (↑S : Set V)ᶜ, N.cond y x
+    | some x, none => ∑' y : ↥((↑S : Set V)ᶜ), N.cond x y
+    | none, some y => ∑' x : ↥((↑S : Set V)ᶜ), N.cond y x
     | none, none => 0
   symm := by
     rintro (_ | x) (_ | y)
@@ -134,8 +132,8 @@ noncomputable def wired (S : Finset V) : ElectricalNetwork (Option S) where
   nonneg := by
     rintro (_ | x) (_ | y)
     · exact le_rfl
-    · exact finsum_nonneg fun z => finsum_nonneg fun _ => N.nonneg y z
-    · exact finsum_nonneg fun z => finsum_nonneg fun _ => N.nonneg x z
+    · exact tsum_nonneg fun z => N.nonneg y z
+    · exact tsum_nonneg fun z => N.nonneg x z
     · exact N.nonneg x y
 
 /-- Conductance between two vertices of `S` in the wired network. -/
@@ -146,30 +144,24 @@ theorem wired_cond_some_some (S : Finset V) (x y : S) :
 /-- Conductance from a vertex of `S` to the merged vertex `none`. -/
 @[simp]
 theorem wired_cond_some_none (S : Finset V) (x : S) :
-    (N.wired S).cond (some x) none = ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y := (rfl)
+    (N.wired S).cond (some x) none = ∑' y : ↥((↑S : Set V)ᶜ), N.cond x y := (rfl)
 
 section
-
-open Function
 
 variable {N} {S : Finset V}
 
 /-- The conductance to the wired boundary is the total outside conductance,
 expressed as an extended nonnegative sum. -/
-theorem ofReal_wired_cond_some_none (x : S) (hx : (support (N.cond x)).Finite) :
+theorem ofReal_wired_cond_some_none (x : S) (hx : Summable (N.cond x)) :
     ENNReal.ofReal ((N.wired S).cond (some x) none) =
       ∑' y : ↥((↑S : Set V)ᶜ), ENNReal.ofReal (N.cond x y) := by
-  have hf : HasFiniteSupport (fun y : ↥((↑S : Set V)ᶜ) => N.cond x y) :=
-    hx.preimage Subtype.val_injective.injOn
-  rw [wired_cond_some_none, ← finsum_set_coe_eq_finsum_mem,
-    ← tsum_eq_finsum (L := SummationFilter.unconditional _) hf,
-    ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((↑S : Set V)ᶜ) => N.nonneg x y)
-      (summable_of_hasFiniteSupport hf)]
+  rw [wired_cond_some_none]
+  exact ENNReal.ofReal_tsum_of_nonneg (fun y => N.nonneg x y) (hx.subtype _)
 
 /-- Wiring a proper finite subset of a preconnected network gives a connected network
-provided the conductance rows inside the set have finite support. -/
+provided the conductances at every vertex of the set are summable. -/
 theorem connected_wired (hc : N.graph.Preconnected)
-    (hf : ∀ x : S, (support (N.cond x)).Finite) (hs : ∃ y, y ∉ S) :
+    (hsum : ∀ x : S, Summable (N.cond x)) (hs : ∃ y, y ∉ S) :
     (N.wired S).graph.Connected := by
   refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
   rintro (_ | x)
@@ -188,7 +180,7 @@ theorem connected_wired (hc : N.graph.Preconnected)
     rwa [wired_cond_some_some]
   apply SimpleGraph.Reachable.symm
   refine hreach.trans ((N.wired S).reachable_of_cond_pos ?_)
-  rw [← ENNReal.ofReal_pos, ofReal_wired_cond_some_none _ (hf _)]
+  rw [← ENNReal.ofReal_pos, ofReal_wired_cond_some_none _ (hsum _)]
   exact (ENNReal.ofReal_pos.mpr hp).trans_le
     (le_tsum (fun y : ↥((↑S : Set V)ᶜ) => ENNReal.ofReal (N.cond v y)) ⟨w, hout⟩)
 
@@ -197,7 +189,7 @@ end
 /-- Conductance from the merged vertex `none` to a vertex of `S`. -/
 @[simp]
 theorem wired_cond_none_some (S : Finset V) (y : S) :
-    (N.wired S).cond none (some y) = ∑ᶠ x ∈ (↑S : Set V)ᶜ, N.cond y x := (rfl)
+    (N.wired S).cond none (some y) = ∑' x : ↥((↑S : Set V)ᶜ), N.cond y x := (rfl)
 
 /-- The merged vertex `none` carries no loop. -/
 @[simp]
@@ -222,35 +214,34 @@ theorem sum_edgeCond_wiredLiftPair_image [DecidableEq V] {S : Finset V} {cut : F
   exact Finset.sum_congr rfl fun e he =>
     N.wired_edgeCond_wiredLiftPair (Set.mem_sym2_iff_subset.1 (hEnd he))
 
-/-- In the wired network `N.wired S`, every vertex `x ∈ S` with finitely many nonzero
-conductances in `N` (automatic on a finite vertex type) keeps its weight from `N`. -/
+/-- In the wired network `N.wired S`, every vertex `x ∈ S` with summable conductances in `N`
+(automatic on a finite vertex type) keeps its weight from `N`. -/
 @[simp]
 theorem weight_wired_some (S : Finset V) (x : S)
-    (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
+    (hsum : Summable (N.cond x.val) := by exact .of_finite) :
     (N.wired S).weight (some x) = N.weight x.val := by
   rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
-    TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
-    finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
-    add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
-  simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
+    ← hsum.sum_add_tsum_compl (s := S), ← Finset.sum_coe_sort S, add_comm]
+  simp only [wired_cond_some_some]
 
 /-- Let the potential `f` on the vertices of `N` take the value `g none` at every vertex outside
-`S`, and agree with the potential `g` on `S`. Then at a vertex `x ∈ S` whose conductance row in `N`
-has finite support, the Laplacian of `N.wired S` sends `g` to the current that `f` drives out of `x`
-in `N`. -/
+`S`, and agree with the potential `g` on `S`. Then at a vertex `x ∈ S` whose conductances in `N` are
+summable, the Laplacian of `N.wired S` sends `g` to the current that `f` drives out of `x` in
+`N`. -/
 theorem laplacian_wired_mulVec_some [DecidableEq V] {S : Finset V} {f : V → ℝ} {g : Option S → ℝ}
     (hg : ∀ y : S, g (some y) = f y) (hf : ∀ y ∉ S, f y = g none) (x : S)
-    (hx : (Function.support (N.cond x)).Finite) :
-    ((N.wired S).laplacian *ᵥ g) (some x) = ∑ᶠ y, N.cond x y * (f x - f y) := by
-  have hfin : (Function.support fun y => N.cond x y * (f x - f y)).Finite :=
-    hx.subset fun y hy => left_ne_zero_of_mul hy
-  rw [laplacian_mulVec_apply, Fintype.sum_option, TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
-    finsum_subtype_eq_finsum_cond (f := fun y => N.cond x y * (f x - f y)) (fun y => y ∉ S),
-    add_comm]
+    (hx : Summable (N.cond x)) :
+    ((N.wired S).laplacian *ᵥ g) (some x) = ∑' y, N.cond x y * (f x - f y) := by
+  have hout (y : ↥((↑S : Set V)ᶜ)) : N.cond x y * (f x - g none) = N.cond x y * (f x - f y) := by
+    rw [hf y y.property]
+  have hsum : Summable fun y => N.cond x y * (f x - f y) :=
+    S.summable_compl_iff.1 (((hx.subtype _).mul_right (f x - g none)).congr hout)
+  rw [laplacian_mulVec_apply, Fintype.sum_option, ← hsum.sum_add_tsum_compl (s := S),
+    ← Finset.sum_coe_sort S, add_comm]
   congr 1
   · simp only [wired_cond_some_some, hg]
-  · rw [wired_cond_some_none, finsum_mem_mul, hg]
-    exact finsum_mem_congr rfl fun y hy => by rw [hf y hy]
+  · rw [wired_cond_some_none, hg, ← tsum_mul_right]
+    exact tsum_congr hout
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/
@@ -259,10 +250,10 @@ noncomputable def wiredResistance (S : Finset V) (a : V) : ℝ := by
   exact if ha : a ∈ S then (N.wired S).effResistance (some ⟨a, ha⟩) none else 0
 
 /-- The resistance to infinity `R(a ↔ ∞) ∈ [0, ∞]`: the supremum of the wired resistances over
-all finite sets of vertices. This is the intended quantity only for a locally finite network
-(`IsLocallyFiniteNetwork`): otherwise `wired` drops the edge from `x` to `none` when infinitely
-many vertices outside `S` have positive conductance to `x`, since the `finsum` then takes its
-junk value `0`. On a finite or disconnected network it is also a junk value. -/
+all finite sets of vertices. This is the intended quantity only for a network with finite weights,
+such as a locally finite one: otherwise `wired` drops the edge from `x` to `none` when the
+conductances at `x` are not summable, since the `tsum` then takes its junk value `0`. On a finite or
+disconnected network it is also a junk value. -/
 noncomputable def resistanceToInfty (a : V) : ℝ≥0∞ :=
   ⨆ S : Finset V, ENNReal.ofReal (N.wiredResistance S a)
 

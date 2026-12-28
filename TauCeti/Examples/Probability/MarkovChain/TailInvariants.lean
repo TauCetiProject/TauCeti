@@ -96,7 +96,7 @@ theorem isLocallyFiniteNetwork_pathNetwork : pathNetwork.IsLocallyFiniteNetwork 
 /-- Every vertex of the network has positive weight. -/
 theorem weight_pathNetwork_pos (k : ℕ) : 0 < pathNetwork.weight k :=
   pathNetwork.weight_pos_of_adj (pathNetwork_adj.2 (.inl rfl))
-    ((ElectricalNetwork.isLocallyFiniteNetwork_def _).1 isLocallyFiniteNetwork_pathNetwork k)
+    (isLocallyFiniteNetwork_pathNetwork.summable k)
 
 /-- The two edges at `k + 1` have total conductance `2 ^ ((k + 1).choose 2) * (1 + 2 ^ (k + 1))`. -/
 theorem weight_pathNetwork_add_one (k : ℕ) :
@@ -109,7 +109,7 @@ theorem weight_pathNetwork_add_one (k : ℕ) :
     exact hy (by rw [pathNetwork_cond, ite_eq_right (by omega)])
   have hchoose : (k + 2).choose 2 = (k + 1).choose 2 + (k + 1) := by
     rw [Nat.choose_succ_succ' (k + 1) 1, Nat.choose_one_right, add_comm]
-  rw [ElectricalNetwork.weight_def, finsum_eq_sum_of_support_subset _ hsupp,
+  rw [ElectricalNetwork.weight_def, tsum_eq_sum' hsupp,
     Finset.sum_pair (by omega)]
   simp [hchoose, pow_add, mul_add]
 

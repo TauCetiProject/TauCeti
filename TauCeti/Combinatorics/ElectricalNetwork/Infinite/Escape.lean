@@ -45,9 +45,9 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V]
 `N.wired S` steps to `y ∈ S` with the same probability as the walk of `N`. -/
 theorem wired_walk_some_some (x y : S) (hfin : (support (N.cond x)).Finite) :
     (N.wired S).walk (some x) {some y} = N.walk x {(y : V)} := by
-  have hw := N.weight_wired_some S x hfin
+  have hw := N.weight_wired_some S x (summable_of_hasFiniteSupport hfin)
   rcases (N.weight_nonneg x).eq_or_lt with h0 | hpos
-  · rw [N.walk_apply_of_weight_eq_zero h0.symm hfin,
+  · rw [N.walk_apply_of_weight_eq_zero h0.symm,
       (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm)]
     classical simp [Set.indicator_apply]
   · rw [(N.wired S).walk_apply_singleton (hw ▸ hpos), N.walk_apply_singleton hpos, hw,
@@ -101,8 +101,8 @@ private theorem exists_reachable_wired_of_notMem {A : Set S}
     · exact ⟨hz, hxy.trans ((N.wired S).reachable_of_cond_pos (by simpa using hc))⟩
     · refine absurd (hxy.trans ((N.wired S).reachable_of_cond_pos ?_)) (hx none (by simp))
       rw [wired_cond_some_none]
-      exact finsum_cond_pos (fun w _ => N.nonneg y w) ⟨z, by simpa using hz, hc⟩
-        ((hf _ hyA).inter_of_left _)
+      exact ((summable_of_hasFiniteSupport (hf _ hyA)).subtype _).tsum_pos
+        (fun w => N.nonneg y w) ⟨z, by simpa using hz⟩ hc
 
 /-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
 finitely many nonzero conductances. From `x ∈ S`, the walk of the wired network `N.wired S` reaches
@@ -164,7 +164,7 @@ theorem
   have _ : MeasurableSingletonClass (Option S) := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have hne : some ⟨a, ha⟩ ≠ (none : Option S) := Option.some_ne_none _
   have : Nontrivial (Option S) := ⟨_, _, hne⟩
-  have hw := N.weight_wired_some S ⟨a, ha⟩ (hf a ha)
+  have hw := N.weight_wired_some S ⟨a, ha⟩ (summable_of_hasFiniteSupport (hf a ha))
   have hpos : 0 < N.weight a := hw ▸ (N.wired S).weight_pos_of_preconnected hconn _
   have hR : 0 < N.wiredResistance S a :=
     N.wiredResistance_of_mem ha ▸ (N.wired S).effResistance_pos hconn hne

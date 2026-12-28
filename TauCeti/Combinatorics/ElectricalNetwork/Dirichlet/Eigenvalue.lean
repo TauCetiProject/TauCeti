@@ -299,13 +299,13 @@ theorem isLeast_dirichletEigenvalue_walk_of_sum_pos [MeasurableSpace V]
     refine ⟨f, h1 ▸ one_pos, hfB, fun x hx => ?_⟩
     rcases (N.weight_nonneg x).eq_or_lt with hw | hw
     · rw [N.integral_walk_of_weight_eq_zero f hw.symm, hf x (.inr hw.symm), sub_self, mul_zero]
-    · rw [N.sub_integral_walk_eq_iff hw, finsum_eq_sum_of_fintype, ← laplacian_mulVec_apply]
+    · rw [N.sub_integral_walk_eq_iff hw, tsum_fintype, ← laplacian_mulVec_apply]
       exact laplacian_mulVec_apply_eq_of_dirichletEnergy_eq hfB h1 hE hx
   · rintro l ⟨f, h0, hf, h⟩
     refine dirichletEigenvalue_le_of_eigenfunction hf h0 fun x hx => ?_
     rcases (N.weight_nonneg x).eq_or_lt with hw | hw
     · simp [← hw, N.weight_eq_zero_iff.1 hw.symm]
-    · rw [← finsum_eq_sum_of_fintype]
+    · rw [← tsum_fintype (L := .unconditional _)]
       exact (N.sub_integral_walk_eq_iff hw l).1 (h x hx)
 
 /-- **The principal Dirichlet eigenvalue of the random walk** is the least `λ` for which a nonzero

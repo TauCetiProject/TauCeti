@@ -165,7 +165,7 @@ theorem potentialEnergy_eq_wired (hf : ∀ x : S, (support (N.cond x)).Finite)
   have cross (x : S) : ∑' y : ↥((↑S : Set V)ᶜ), E x y = W (some x) none := by
     simp only [E, W, hg, hz, h0, sub_zero, ENNReal.ofReal_mul (N.nonneg _ _),
       ENNReal.ofReal_mul ((N.wired S).nonneg _ _), ENNReal.tsum_mul_right,
-      ofReal_wired_cond_some_none x (hf x)]
+      ofReal_wired_cond_some_none x (summable_of_hasFiniteSupport (hf x))]
   have row (x : S) : ∑' y, E x y = ∑ y, W (some x) y := by
     rw [← sum_add_tsum_compl S (E x), ← Finset.sum_coe_sort,
       Fintype.sum_option, cross x, add_comm]
@@ -225,7 +225,8 @@ private theorem leastOnFinset (hf : N.IsLocallyFiniteNetwork)
     IsLeast (N.potentialEnergy '' {f | f a = 1 ∧ support f ⊆ ↑U})
       (ENNReal.ofReal (N.wiredResistance U a))⁻¹ := by
   have hrow (x : U) := N.isLocallyFiniteNetwork_def.mp hf x
-  exact isLeast_potentialEnergy hrow (connected_wired hc hrow U.exists_notMem).preconnected hu
+  exact isLeast_potentialEnergy hrow
+    (connected_wired hc (fun x => hf.summable x) U.exists_notMem).preconnected hu
 
 /-- Wired resistance increases under inclusion of finite sets, including when
 the smaller set omits the source. -/
