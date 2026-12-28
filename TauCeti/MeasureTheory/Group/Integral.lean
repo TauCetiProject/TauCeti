@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Action
-public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Group.Action
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Integration on groups
@@ -40,7 +39,8 @@ against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ`
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
 for `μ.prod ν`, and `∫ (∫ F (g • x) dν(g)) dμ(x) = ν(G) • ∫ F dμ` by Fubini's theorem and
-invariance.
+invariance. For a nonnegative function, `MeasureTheory.lintegral_setLIntegral_smul`
+gives the corresponding formula on a window for any s-finite parameter measure.
 
 For a left-invariant `s`-finite measure `ν` on a group and integrable `A`, `B`, the substitution
 `v = u t` in `∫∫ A(u) B(v) dν(u) dν(v)` gives `(∫ A dν) (∫ B dν) = ∫_t ∫_u A(u) B(u t) dν(u) dν(t)`;
@@ -232,14 +232,9 @@ right-translation invariance of `μ`. -/]
 theorem lintegral_lintegral_mul_right (hf : AEMeasurable f μ) {α : Type*} [MeasurableSpace α]
     {ν : Measure α} [SFinite ν] {g : α → G} (hg : AEMeasurable g ν) :
     ∫⁻ x, ∫⁻ z, f (x * g z) ∂ν ∂μ = ν univ * ∫⁻ x, f x ∂μ := by
-  have hqmp : QuasiMeasurePreserving (fun q : G × α ↦ q.1 * g q.2) (μ.prod ν) μ :=
-    .prod_of_left (measurable_fst.aemeasurable.mul hg.comp_snd)
-      (.of_forall fun z ↦ (measurePreserving_mul_right μ (g z)).quasiMeasurePreserving)
-  have hm : AEMeasurable (Function.uncurry fun x z ↦ f (x * g z)) (μ.prod ν) :=
-    hf.comp_quasiMeasurePreserving hqmp
-  rw [lintegral_lintegral_swap hm]
-  simp_rw [lintegral_mul_right_eq_self f]
-  rw [lintegral_const, mul_comm]
+  exact lintegral_lintegral_eq_mul_lintegral_of_measurePreserving
+    (T := fun p : G × α ↦ p.1 * g p.2) (measurable_fst.aemeasurable.mul hg.comp_snd)
+    (.of_forall fun z ↦ measurePreserving_mul_right μ (g z)) hf
 
 /-- Integrating `z ↦ f (x / g z)` against an `s`-finite measure `ν` and then `x` against a
 right-invariant `s`-finite measure `μ` factors out `ν univ`. -/
@@ -277,6 +272,27 @@ end LIntegral
 
 section ActionFubini
 
+section
+
+variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
+  [SMul H X] [MeasurableSMul₂ H X] {m : Measure H}
+  {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
+
+/-- Integrating the orbit integral over an invariant measure gives the integral of the
+function times the measure of the window. -/
+@[to_additive
+/-- For an additive action, integrating the orbit integral over an invariant measure
+gives the integral of the function times the measure of the window. -/]
+theorem _root_.MeasureTheory.lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (B : Set H) :
+    (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
+  rw [lintegral_lintegral_eq_mul_lintegral_of_measurePreserving
+    (ν := m.restrict B) (T := fun p : X × H ↦ p.2 • p.1)
+    (measurable_snd.smul measurable_fst).aemeasurable
+    (.of_forall fun u ↦ measurePreserving_smul u μ) hf, Measure.restrict_apply_univ]
+
+end
+
 variable {G X E : Type*} [MeasurableSpace G] [MeasurableSpace X] [Group G] [MulAction G X]
   [MeasurableSMul₂ G X] {μ : Measure X} [SFinite μ] [SMulInvariantMeasure G X μ]
   {ν : Measure G} [IsFiniteMeasure ν] [NormedAddCommGroup E] {F : X → E}
@@ -288,9 +304,7 @@ integrable for `μ.prod ν`. -/
 integrable for `μ.prod ν`. -/]
 theorem integrable_smul_prod (hF : Integrable F μ) :
     Integrable (fun p : X × G => F (p.2 • p.1)) (μ.prod ν) := by
-  have hqmp : QuasiMeasurePreserving (fun p : X × G => p.2 • p.1) (μ.prod ν) μ :=
-    .prod_of_left (measurable_snd.smul measurable_fst).aemeasurable
-      (.of_forall fun g => (measurePreserving_smul g μ).quasiMeasurePreserving)
+  have hqmp := quasiMeasurePreserving_smul_prod μ ν
   refine (integrable_prod_iff' (hF.1.comp_quasiMeasurePreserving hqmp)).2
     ⟨ae_of_all _ fun g => (measurePreserving_smul g μ).integrable_comp_of_integrable hF, ?_⟩
   exact (integrable_const (∫ x, ‖F x‖ ∂μ)).congr

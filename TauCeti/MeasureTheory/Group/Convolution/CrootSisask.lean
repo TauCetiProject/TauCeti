@@ -156,12 +156,12 @@ variable [Group G] [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFin
 private theorem lintegral_inv_mul_pow_eq {A : Set G} [IsProbabilityMeasure μ[|A]]
     {m : ℕ} (hm : 1 ≤ m) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀) :
     ∫⁻ x, ∫⁻ y, ‖f₀ (y⁻¹ * x)‖ₑ ^ (2 * m) ∂μ[|A] ∂μ = eLpNorm f (2 * m) μ ^ (2 * m) := by
-  have h := MeasureTheory.lintegral_eq_lintegral_lintegral_of_measurePreserving
+  have h := lintegral_lintegral_eq_mul_lintegral_of_measurePreserving
     (μ := μ) (ν := μ[|A]) (T := fun p : G × G ↦ p.2⁻¹ * p.1)
     (measurable_snd.inv.mul measurable_fst).aemeasurable
     (.of_forall fun y ↦ measurePreserving_mul_left μ y⁻¹)
     (f := fun x ↦ ‖f₀ x‖ₑ ^ (2 * m)) (hf₀m.eNorm.pow_const (2 * m)).aemeasurable
-  rw [← h,
+  rw [h, measure_univ, one_mul,
     TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega) hf₀m.aestronglyMeasurable,
     ← eLpNorm_congr_ae hff₀]
   simp only [Nat.cast_mul, Nat.cast_ofNat]
@@ -306,7 +306,7 @@ private theorem lintegral_fiber_ge {A S M : Set G} (hS : MeasurableSet S)
       = (2 : ℝ≥0∞)⁻¹ * μ A ^ k * μ S := by ring
     _ ≤ μk B * μ S := mul_le_mul_left hB_meas _
     _ = ∫⁻ b, μ {s ∈ S | s⁻¹ • b ∈ B} ∂μk :=
-        (lintegral_measure_smul_mem μ hg hmp_pi hB hS).symm
+        (lintegral_measure_inter_preimage_smul_comp μ (f := Inv.inv) hg hmp_pi hB hS).symm
     _ = ∫⁻ b in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ∂μk := by
         simpa only [hsmul_apply] using (setLIntegral_eq_of_support_subset hsupp).symm
 

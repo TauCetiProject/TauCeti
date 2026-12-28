@@ -220,10 +220,11 @@ private theorem exists_lintegral_selfAdjoint_spectral_measurable :
   have hg : Measurable g :=
     Measurable.lintegral_prod_right (hf.comp measurable_selfAdjointConj_selfAdjointDiagonal)
   calc
-    (∫⁻ A, f A ∂volume) = ∫⁻ A, ∫⁻ U, G A U ∂haarProb Frames ∂volume :=
-      lintegral_eq_lintegral_lintegral_of_measurePreserving
-        continuous_selfAdjointConj.measurable.aemeasurable
-        (.of_forall measurePreserving_selfAdjointConj_volume) hf.aemeasurable
+    (∫⁻ A, f A ∂volume) = ∫⁻ A, ∫⁻ U, G A U ∂haarProb Frames ∂volume := by
+      simpa only [measure_univ, one_mul] using
+        (lintegral_lintegral_eq_mul_lintegral_of_measurePreserving (ν := haarProb Frames)
+          continuous_selfAdjointConj.measurable.aemeasurable
+          (.of_forall measurePreserving_selfAdjointConj_volume) hf.aemeasurable).symm
     _ = ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume := by
       refine lintegral_congr fun A ↦ ?_
       obtain ⟨V, hV⟩ := exists_selfAdjointConj_diagonal A
