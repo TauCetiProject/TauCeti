@@ -246,28 +246,25 @@ noncomputable def colemanInterpolation :
     (show Function.Bijective _ from
       ⟨evalNormFixedUnits_injective p Ω, evalNormFixedUnits_surjective p Ω⟩)).symm
 
-/-- The inverse of Coleman's interpolation evaluates a norm-fixed unit at the points `ζ n - 1`. -/
-theorem coe_colemanInterpolation_symm_apply (F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p)
-    (n : ℕ) :
-    (((colemanInterpolation p Ω).symm F).val n : O n) =
-      powerSeriesEval p Ω n (F : (PowerSeries ℤ_[p])ˣ) := by
-  rw [colemanInterpolation, ContinuousMulEquiv.symm_symm,
-    ContinuousMulEquiv.coe_ofBijectiveOfCompact, coe_evalNormFixedUnits]
-
 /-- The coordinates of the inverse of Coleman's interpolation, as units: the coordinate at level `n`
 is the image of the norm-fixed unit under evaluation at `ζ n - 1`. -/
 @[simp]
 theorem colemanInterpolation_symm_apply (F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p) (n : ℕ) :
     ((colemanInterpolation p Ω).symm F).val n =
       Units.map (powerSeriesEval p Ω n : PowerSeries ℤ_[p] →* O n) F :=
-  Units.ext <| coe_colemanInterpolation_symm_apply p Ω F n
+  Units.ext <| by
+    rw [colemanInterpolation, ContinuousMulEquiv.symm_symm,
+      ContinuousMulEquiv.coe_ofBijectiveOfCompact, coe_evalNormFixedUnits, Units.coe_map,
+      MonoidHom.coe_ofClass]
 
 /-- **The interpolation property.** The series attached to `u` takes the value `u n` at
 `ζ n - 1`. -/
 @[simp]
 theorem powerSeriesEval_colemanInterpolation (u : unitNormLimit p Ω) (n : ℕ) :
     powerSeriesEval p Ω n (colemanInterpolation p Ω u : (PowerSeries ℤ_[p])ˣ) = u.val n := by
-  rw [← coe_colemanInterpolation_symm_apply, ContinuousMulEquiv.symm_apply_apply]
+  have h := congrArg Units.val (colemanInterpolation_symm_apply p Ω (colemanInterpolation p Ω u) n)
+  rw [ContinuousMulEquiv.symm_apply_apply, Units.coe_map, MonoidHom.coe_ofClass] at h
+  exact h.symm
 
 /-- **Uniqueness of the interpolating series**, among all power series over `ℤ_p`. -/
 theorem coe_colemanInterpolation_eq_iff {u : unitNormLimit p Ω} {f : PowerSeries ℤ_[p]} :

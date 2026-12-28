@@ -393,13 +393,6 @@ theorem isCompact_correctedNormFixedUnits (hp : IsSMulRegular R (p : R)) {σ : R
   have : CompactSpace R⟦X⟧ := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
   exact (isClosed_correctedNormFixedUnits p hp hσ).isCompact
 
-/-- **The norm-fixed units are closed** in the units of `R⟦X⟧`, for the coefficientwise topology
-over a compact Hausdorff ring `R`. -/
-theorem isClosed_frobeniusNormFixedUnits (hp : IsSMulRegular R (p : R)) :
-    IsClosed (frobeniusNormFixedUnits R p : Set R⟦X⟧ˣ) := by
-  rw [← correctedNormFixedUnits_refl]
-  exact isClosed_correctedNormFixedUnits p hp continuous_id
-
 /-- **The norm-fixed units are compact** for the coefficientwise topology over a compact Hausdorff
 ring `R`. -/
 theorem isCompact_frobeniusNormFixedUnits (hp : IsSMulRegular R (p : R)) :
