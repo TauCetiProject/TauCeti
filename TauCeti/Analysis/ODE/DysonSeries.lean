@@ -723,8 +723,8 @@ theorem exists_isUnit_hasDerivAt_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → B)
   have hD : Continuous fun t ↦ C (t + t₀) := hC.comp (continuous_id.add continuous_const)
   refine ⟨fun t ↦ dysonSeriesLeft (fun s ↦ C (s + t₀)) (t - t₀), by simp, fun t ht ↦ ?_,
     fun t ↦ isUnit_dysonSeriesLeft hD (t - t₀)⟩
-  simpa only [Function.comp_def, id_eq, sub_add_cancel, heq ht, one_smul] using
-    (hasDerivAt_dysonSeriesLeft hD (t - t₀)).scomp t ((hasDerivAt_id t).sub_const t₀)
+  simpa only [sub_add_cancel, heq ht] using
+    (hasDerivAt_dysonSeriesLeft hD (t - t₀)).comp_sub_const t t₀
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
