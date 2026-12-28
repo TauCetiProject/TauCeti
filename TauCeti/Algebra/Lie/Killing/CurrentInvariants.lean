@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.JetAlgebra.Differential
 public import TauCeti.RingTheory.JetAlgebra.Slice
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Arc
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Principal
-import TauCeti.Algebra.Lie.Weights.Arc
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Arc
 import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
@@ -36,7 +36,7 @@ coordinates of the Weyl invariants `S(H)^W`, that is, it is the algebra of funct
 The affine invariant theorem is deduced from the case of polynomial functions on `L`, where the arcs
 of the Kostant slice form a slice for the action, see `TauCeti.Algebra.Lie.Sl2.SlodowySlice.Arc`,
 by the Killing form. The injectivity of the restriction to `H*` is deduced in the same way from
-that of the restriction to the arcs of `H`, see `TauCeti.Algebra.Lie.Weights.Arc`.
+that of the restriction to the arcs of `H`, see `TauCeti.Algebra.Lie.Subalgebra.Cartan.Arc`.
 
 ## Main definitions
 
