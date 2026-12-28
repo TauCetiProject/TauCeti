@@ -93,7 +93,7 @@ theorem exists_bijective_localizedModule_map_pi_quotient_pow [IsDomain A] [IsNoe
     LinearEquiv.piCongrRight (fun i ↦ Submodule.quotEquivOfEq _ _ (hI i)) ≪≫ₗ
       (DirectSum.linearEquivFunOnFintype Aₚ ι _).symm ≪≫ₗ φ.symm
   have := Module.finitePresentation_of_finite A (∀ i, A ⧸ 𝔭 ^ e i)
-  obtain ⟨h, hh⟩ := Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule
+  obtain ⟨h, -, -, hh⟩ := Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule
     𝔭.primeCompl (LinearMap.pi fun i ↦
       (𝔭 ^ e i).toLocalizedQuotient' Aₚ 𝔭.primeCompl (Algebra.linearMap A Aₚ) ∘ₗ
         LinearMap.proj i)

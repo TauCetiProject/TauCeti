@@ -51,6 +51,9 @@ a nonzero nilpotent element is not uniform.
   `p`-adic Hodge theory*, Lemma 3.21).
 * `TauCeti.Huber.IsUniform.isAdicComplete_span_singleton`: in a complete Hausdorff uniform Huber
   ring, `A°` is `a`-adically complete for every pseudouniformiser `a ∈ A°`.
+* `TauCeti.Huber.isInducing_of_isBounded_preimage_powerBoundedSubring`: a continuous ring
+  homomorphism `ψ : A → D` out of a ring with a pseudouniformiser is inducing if `ψ⁻¹(D°)` is
+  bounded.
 
 Discrete rings are uniform (`TauCeti.Huber.IsUniform.of_discreteTopology`), and so are normed
 division rings, by `TauCeti.Huber.IsUniform.of_normedDivisionRing` in
@@ -135,6 +138,25 @@ theorem IsUniform.isBounded_powerBoundedSubring [IsUniform A] :
   isUniform_iff_isBounded_powerBoundedSubring.mp ‹_›
 
 end Nonarchimedean
+
+/-- **A continuous homomorphism with bounded preimage of the power-bounded elements is inducing**,
+if its source has a pseudouniformiser and its target is a Huber ring. -/
+theorem isInducing_of_isBounded_preimage_powerBoundedSubring {A D : Type*} [CommRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [CommRing D] [TopologicalSpace D]
+    [IsTopologicalRing D] [IsHuberRing D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
+    (hψ : Continuous ψ) (hb : IsBounded (ψ ⁻¹' powerBoundedSubring D)) : IsInducing ψ := by
+  obtain ⟨ϖ', h⟩ := hϖ.isUnit.exists_right_inv
+  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
+    (le_antisymm (by simpa using hψ.tendsto 0 |>.le_comap) fun U hU ↦ ?_)
+  obtain ⟨n, hn⟩ := hb.exists_pow_mul_subset hϖ.isTopologicallyNilpotent hU
+  have hV : (fun d ↦ ψ ϖ' ^ n * d) ⁻¹' (powerBoundedSubring D : Set D) ∈ 𝓝 0 :=
+    (continuous_const_mul _).tendsto' 0 0 (mul_zero _)
+      ((isOpen_powerBoundedSubring D).mem_nhds (zero_mem _))
+  refine Filter.mem_comap.mpr ⟨_, hV, fun s hs ↦ ?_⟩
+  have hs' : ϖ' ^ n * s ∈ ψ ⁻¹' (powerBoundedSubring D : Set D) := by
+    rwa [Set.mem_preimage, map_mul, map_pow]
+  have h' := hn (Set.mul_mem_mul rfl hs')
+  rwa [← mul_assoc, ← mul_pow, h, one_pow, one_mul] at h'
 
 section ReducedQuotient
 

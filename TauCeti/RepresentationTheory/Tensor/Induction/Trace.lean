@@ -230,15 +230,15 @@ theorem trace_tensorInducedRepresentation {R G M : Type*} [CommSemiring R] [Grou
     (U.leftTransversalRep_mk s (qEquiv q).out) (U.leftTransversalRep_mk s q.out)
   exact Setoid.symm' _ (Quotient.rel_out_congrRight_out _ q)
 
-/-- **Character of a tensor-induced representation.** Over any field `k`, the character of
-`U.tensorInducedRepresentation s ρ` equals `U.tensorIndClassFun ρ.character`. -/
-theorem character_tensorInducedRepresentation {k G V : Type*} [Field k] [Group G]
+/-- **Character of a tensor-induced representation.** For `ρ` on a free module of any rank over
+a commutative ring, the character of `U.tensorInducedRepresentation s ρ` is the orbit product
+`U.tensorIndClassFun ρ.character`, independently of the left transversal `s`. -/
+theorem character_tensorInducedRepresentation {R G M : Type*} [CommRing R] [Group G]
     (U : Subgroup G) [U.FiniteIndex] (s : U.LeftTransversal)
-    [AddCommGroup V] [Module k V]
-    (ρ : Representation k U V) :
-    (U.tensorInducedRepresentation s ρ).character = U.tensorIndClassFun ρ.character := by
-  ext g
-  exact trace_tensorInducedRepresentation U s ρ g
+    [AddCommGroup M] [Module R M] [Module.Free R M]
+    (ρ : Representation R U M) :
+    (U.tensorInducedRepresentation s ρ).character = U.tensorIndClassFun ρ.character :=
+  funext (U.trace_tensorInducedRepresentation s ρ)
 
 private theorem tensorIndClassFun_inv_mul_mul {R G : Type*} [CommMonoid R] [Group G]
     (U : Subgroup G) [U.FiniteIndex] {f : U → R}

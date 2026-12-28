@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Normalization.Nagata
 public import TauCeti.AlgebraicGeometry.Normalization.Normal
 public import TauCeti.RingTheory.UniversallyJapanese
 import Mathlib.AlgebraicGeometry.SpreadingOut
+import TauCeti.AlgebraicGeometry.Fibers.Algebraic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -49,6 +50,8 @@ All in the namespace `AlgebraicGeometry`:
 
 * `Scheme.isNormalScheme_normalization_fromGenericPointScheme`: the
   normalization is normal.
+* `Scheme.fromNormalization_fromGenericPointScheme_mem_genericPoints_iff`: a point of the
+  normalization is component-generic exactly when its image in `X` is.
 * `Scheme.isFinite_fromNormalization_fromGenericPointScheme_of_isNagata` and
   `Scheme.isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType`:
   the normalization is finite over a scheme with Nagata affine coordinate rings, and over a scheme
@@ -56,6 +59,9 @@ All in the namespace `AlgebraicGeometry`:
 * `Scheme.le_isoLocus_fromNormalization_fromGenericPointScheme` and
   `Scheme.isIso_fromNormalization_fromGenericPointScheme`: the normalization is an isomorphism over
   every open that is a normal scheme, so a normal scheme is its own normalization.
+* `Scheme.Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq`: for `S` smooth over a
+  normal scheme `Y` with `Y.fromGenericPointScheme` quasi-compact, morphisms from `S` over `P` to a
+  scheme integral over `P` extend uniquely from the generic fibres.
 * `Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`: a finite
   normalization is an isomorphism near `x` exactly when `X` is normal at `x`.
 * `Scheme.isModification_fromNormalization_fromGenericPointScheme`: the finite
@@ -128,6 +134,44 @@ theorem residueDegree_fromNormalization_fromGenericPointScheme
     (n := X.fromGenericPointScheme.toNormalization.residueDegree x)
   rw [← Hom.residueDegree_comp, Hom.toNormalization_fromNormalization,
     Hom.residueDegree_eq_one_of_surjectiveOnStalks]
+
+/-- A point of the normalization is the generic point of an irreducible component exactly when its
+image in `X` is. No finiteness of the normalization is needed. -/
+@[simp]
+theorem fromNormalization_fromGenericPointScheme_mem_genericPoints_iff
+    {y : X.fromGenericPointScheme.normalization} :
+    X.fromGenericPointScheme.fromNormalization y ∈ genericPoints X ↔
+      y ∈ genericPoints X.fromGenericPointScheme.normalization := by
+  let f := X.fromGenericPointScheme
+  refine ⟨fun hy ↦ ?_, (Hom.isMaximallyDominating_iff _).mp
+    X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y⟩
+  -- A generic point `η` that specializes to `y` has the same image, and its residue field is
+  -- algebraic over that of the image. So `η` is closed in its fibre.
+  obtain ⟨η, hη, hηy, h⟩ :=
+    f.fromNormalization.continuous.exists_mem_genericPoints_specializes_apply_eq hy
+  let := (f.fromNormalization.residueFieldMap η).hom.toAlgebra
+  have : Module.Finite (X.residueField (f.fromNormalization η)) (f.normalization.residueField η) :=
+    (f.fromNormalization.residueDegree_pos_iff η).mp
+      (X.residueDegree_fromNormalization_fromGenericPointScheme hη ▸ Nat.one_pos)
+  have halg := Algebra.IsAlgebraic.of_finite (X.residueField (f.fromNormalization η))
+    (f.normalization.residueField η)
+  rwa [← f.fromNormalization.eq_of_specializes_of_isAlgebraic hηy h.symm halg]
+
+/-- The normalization is injective on the generic points of irreducible components. -/
+theorem injOn_fromNormalization_fromGenericPointScheme :
+    InjOn X.fromGenericPointScheme.fromNormalization
+      (genericPoints X.fromGenericPointScheme.normalization) := by
+  rw [← X.range_toNormalization_fromGenericPointScheme]
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ h
+  rw [← Hom.comp_apply, ← Hom.comp_apply, Hom.toNormalization_fromNormalization] at h
+  rw [X.fromGenericPointScheme.injective h]
+
+/-- The normalization of a scheme in its generic residue fields can itself be normalized in this
+way: its generic-point morphism is quasi-compact. -/
+instance quasiCompact_fromGenericPointScheme_normalization :
+    QuasiCompact X.fromGenericPointScheme.normalization.fromGenericPointScheme :=
+  X.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+    |>.quasiCompact_fromGenericPointScheme X.injOn_fromNormalization_fromGenericPointScheme
 
 /-- A finite normalization in the generic residue fields is a degree-one alteration. -/
 theorem isPAlteration_empty_fromNormalization_fromGenericPointScheme
@@ -218,6 +262,24 @@ instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
   exact X.le_isoLocus_fromNormalization_fromGenericPointScheme ⊤
 
 end QuasiCompact
+
+/-- **Morphisms to schemes integral over the base extend from the generic fibre.** Let `Y` be a
+normal scheme such that `Y.fromGenericPointScheme` is quasi-compact, for instance with finitely many
+irreducible components or locally Noetherian, and let `s : S ⟶ Y` be smooth. A morphism to a scheme
+`T` integral over `P`, defined on the fibres of `S` over the generic points of `Y` and lying over a
+morphism `q : S ⟶ P`, extends uniquely to a morphism `S ⟶ T` over `q`. Indeed `S` is its own
+normalization in these fibres, since normalization commutes with smooth base change, so
+`Scheme.Hom.existsUnique_comp_eq_of_isIso_fromNormalization` applies. -/
+theorem Hom.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq {Y S T P : Scheme.{u}}
+    [IsNormalScheme Y] [QuasiCompact Y.fromGenericPointScheme] (s : S ⟶ Y) [Smooth s] (t : T ⟶ P)
+    [IsIntegralHom t] (q : S ⟶ P) (τ : pullback Y.fromGenericPointScheme s ⟶ T)
+    (hτ : τ ≫ t = pullback.snd _ _ ≫ q) :
+    ∃! β : S ⟶ T, β ≫ t = q ∧ pullback.snd Y.fromGenericPointScheme s ≫ β = τ := by
+  let r := pullback.snd Y.fromGenericPointScheme s
+  have hr : IsIso r.fromNormalization := by
+    rw [← Hom.normalizationPullback_snd]
+    infer_instance
+  exact r.existsUnique_comp_eq_of_isIso_fromNormalization t q τ hτ
 
 section LocallyNoetherian
 

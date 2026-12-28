@@ -166,7 +166,7 @@ end Projection
 
 section Flow
 
-variable [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M]
+variable [IsManifold I 1 M] [T2Space M]
   (hσ : IsLiouvilleSection J Z ι) (hσ' : IsLiouvilleSection J' Z ι')
   (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 
@@ -174,10 +174,9 @@ include hσ hZ hc in
 /-- **The flow is free along a section**: the flow-out `(t, s) ↦ ψₜ(ι s)` of a section is
 injective. -/
 theorem injective_flowOf_comp : Injective fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2) := by
-  have := hσ.finiteDimensional
   rintro ⟨t, s⟩ ⟨t', s'⟩ hp
   dsimp only at hp
-  obtain rfl := (hσ.existsUnique_flowOf_eq ((flowOf_mem_liouvilleSkeleton_iff hZ hc t).not.2
+  obtain rfl := (hσ.existsUnique_flowOf_eq ((flowOf_mem_liouvilleSkeleton_iff hZ t).not.2
     (hσ.notMem_liouvilleSkeleton s))).unique ⟨t, rfl⟩ ⟨t', hp.symm⟩
   -- Otherwise `ι s` would be a periodic point, and so lie in the skeleton.
   by_contra hne
@@ -186,14 +185,13 @@ theorem injective_flowOf_comp : Injective fun p : ℝ × S ↦ flowOf Z p.1 (ι 
   · rw [← flowOf_flowOf hZ hc, hp, flowOf_flowOf hZ hc, neg_add_cancel, flowOf_zero Z]
   · rw [neg_add_eq_zero.1 h0]
 
-include hσ hZ hc in
+include hσ hZ in
 /-- **The complement of the skeleton is the flow-out of a section.** -/
 theorem range_flowOf_comp :
     range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) = (liouvilleSkeleton Z)ᶜ := by
-  have := hσ.finiteDimensional
   refine Subset.antisymm (range_subset_iff.2 fun p ↦ ?_) fun x hx ↦
     ⟨(hσ.crossingTime ⟨x, hx⟩, hσ.projection ⟨x, hx⟩), hσ.flowOf_crossingTime_projection ⟨x, hx⟩⟩
-  exact (flowOf_mem_liouvilleSkeleton_iff hZ hc p.1).not.2 (hσ.notMem_liouvilleSkeleton p.2)
+  exact (flowOf_mem_liouvilleSkeleton_iff hZ p.1).not.2 (hσ.notMem_liouvilleSkeleton p.2)
 
 include hZ hc in
 /-- The crossing time and the projection of `x` are the only pair `(t, s)` with
@@ -204,7 +202,6 @@ theorem flowOf_eq_iff {x : ↥(liouvilleSkeleton Z)ᶜ} {t : ℝ} {s : S} :
     (hσ.injective_flowOf_comp hZ hc).eq_iff (a := (_, _)) (b := (t, s)), Prod.mk.injEq]
 
 include hZ hc in
-omit [BoundarylessManifold I M] in
 /-- Flowing `x` back for its crossing time gives the point of the section on its trajectory. -/
 theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
     flowOf Z (-hσ.crossingTime x) x = ι (hσ.projection x) := by
@@ -212,7 +209,6 @@ theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
   exact flowOf_neg_flowOf hZ (hc.mem_flowDomain _ _)
 
 include hZ hc in
-omit [BoundarylessManifold I M] in
 /-- **The projection to a section is constant along the flow.** -/
 theorem projection_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
     (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
@@ -242,14 +238,14 @@ the ratio of the contact forms `ι'^* α` and `ι^* α`
 noncomputable def transitionFactor (s : S) : ℝ :=
   Real.exp (-hσ'.crossingTime ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩)
 
-omit [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M] in
+omit [IsManifold I 1 M] [T2Space M] in
 /-- The transition factor is `e^{-c'}`, for the crossing time `c'` of the second section. -/
 theorem transitionFactor_def (s : S) :
     hσ.transitionFactor hσ' s =
       Real.exp (-hσ'.crossingTime ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩) :=
   (rfl)
 
-omit [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M] in
+omit [IsManifold I 1 M] [T2Space M] in
 /-- The transition factor is positive. -/
 theorem transitionFactor_pos (s : S) : 0 < hσ.transitionFactor hσ' s :=
   Real.exp_pos _
@@ -305,7 +301,7 @@ theorem liouvilleGraph {f : S → ℝ} (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞
       (hσ.injective_mfderiv s) hσ.isTransverseAlong, hσ.finrank_eq,
     isTransverseAlong_liouvilleGraph hZ1 hc hιd hfd hf₀ hσ.injective_mfderiv
       hσ.isTransverseAlong, fun s ↦ ?_, fun {x} hx ↦ ?_⟩
-  · rw [liouvilleGraph_apply, flowOf_mem_liouvilleSkeleton_iff hZ1 hc]
+  · rw [liouvilleGraph_apply, flowOf_mem_liouvilleSkeleton_iff hZ1]
     exact hσ.notMem_liouvilleSkeleton s
   · -- The graph meets the same trajectories as `ι`, at the same parameters.
     refine (existsUnique_congr fun s ↦ ⟨fun ⟨t, ht⟩ ↦ ⟨t - Real.log (f s), ?_⟩, fun ⟨t, ht⟩ ↦
@@ -368,7 +364,7 @@ theorem symplectizationPartialDiffeomorph_target [Nonempty S] :
     (hσ.symplectizationPartialDiffeomorph hZ hc).target = (liouvilleSkeleton Z)ᶜ := by
   rw [symplectizationPartialDiffeomorph,
     IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target, image_univ,
-    hσ.range_flowOf_comp (hZ.of_le (by simp)) hc]
+    hσ.range_flowOf_comp (hZ.of_le (by simp))]
 
 /-- **The inverse of the flow-out of a section** sends a point off the skeleton to its crossing time
 and its projection to the section. The left-hand side is the `simp` normal form of `Φ.symm x` for a
@@ -427,7 +423,7 @@ include hσ hZ hc in
 /-- The complement of the skeleton is open when the flow has a section: it is the range of the
 flow-out, a local diffeomorphism. -/
 theorem isOpen_compl_liouvilleSkeleton : IsOpen (liouvilleSkeleton Z)ᶜ := by
-  rw [← hσ.range_flowOf_comp (hZ.of_le (by simp)) hc]
+  rw [← hσ.range_flowOf_comp (hZ.of_le (by simp))]
   exact (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).isOpen_range
 
 include hZ hc in
