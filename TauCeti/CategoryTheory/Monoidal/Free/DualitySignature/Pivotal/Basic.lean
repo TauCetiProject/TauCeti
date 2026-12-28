@@ -209,6 +209,9 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
       (rigidLift fo fc).map ((homCoupon X ⊗ₘ homCoupon Y) ≫
         μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y) := by
   let F := rigidLift fo fc
+  -- `FreeRigid.lift_obj_tensor` and `FreeRigid.lift_obj_rightDual` are definitional:
+  -- the image of a tensor or a bidual is the tensor or bidual of the images.
+  -- Compose the map, tensor and coupon equalities by congruence at these common endpoints.
   refine (freeRigid_lift_map_homCoupon fo fc _).trans
     ((pivotalIsoApp_tensor_hom _ _).trans ?_)
   refine Eq.trans ?_ (F.map_comp (homCoupon X ⊗ₘ homCoupon Y)
@@ -231,6 +234,8 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     exact ((rigidLift fo fc).map_comp _ _).trans
       (h.trans ((pivotalIsoApp _).hom_inv_id.trans ((rigidLift fo fc).map_id _).symm))
   | inv_hom X =>
+    -- Applying `FreeRigid.lift_obj_rightDual` twice identifies the image of the formal
+    -- bidual with the target bidual definitionally, so we can compose the identity equalities.
     have h := congrArg₂ (· ≫ ·)
       (freeRigid_lift_map_invCoupon fo fc X) (freeRigid_lift_map_homCoupon fo fc X)
     have hid := (rigidLift fo fc).map_id ((Xᘁ : S.withPivotalCoupons.FreeRigid)ᘁ)
@@ -240,11 +245,16 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     let F := rigidLift fo fc
     refine (F.map_comp _ _).trans (Eq.trans ?_ (F.map_comp _ _).symm)
     rw [freeRigid_lift_map_homCoupon, freeRigid_lift_map_homCoupon]
+    -- The bidual functor maps by taking two right mates, and `FreeRigid.lift_obj_rightDual`
+    -- identifies their endpoints definitionally. Postcompose the pivotal component using
+    -- congruence on the double-mate comparison.
     exact (pivotalIsoApp_hom_naturality (F.map f)).trans
       (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·)
         (FreeRigid.lift_map_rightAdjointMate_rightAdjointMate (S := S.withPivotalCoupons) fo
           (interpretCoupon fo fc) f).symm)
   | unit =>
+    -- `FreeRigid.lift_obj_tensorUnit` and two applications of `FreeRigid.lift_obj_rightDual`
+    -- identify the unit and its bidual definitionally, so the comparison equalities compose.
     exact (freeRigid_lift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans
       (FreeRigid.lift_map_doubleRightDualFunctor_ε (S := S.withPivotalCoupons) fo
         (interpretCoupon fo fc)).symm)
@@ -524,11 +534,14 @@ a monoidal natural isomorphism of pivotal functors. -/
 def monoidalNatIso : F ≅ G :=
   PresentedRigid.monoidalNatIso F G e (by
     rintro (g | X | X)
-    · exact he g
-    · exact ((congrArg (fun f ↦ F.map f ≫ _) (quotientFunctor_map_homCoupon ⟨X⟩)).trans
+    · rw [quotientFunctor_map_coupon]
+      exact he g
+    · rw [freeRigid_coupon_hom ⟨X⟩]
+      exact ((congrArg (fun f ↦ F.map f ≫ _) (quotientFunctor_map_homCoupon ⟨X⟩)).trans
         (wordIso_pivotal_hom F G e ⟨X⟩)).trans
           (congrArg (fun f ↦ _ ≫ G.map f) (quotientFunctor_map_homCoupon ⟨X⟩).symm)
-    · let J := pivotalIsoApp (quotientFunctor.obj ⟨X⟩ : S.FreePivotal)
+    · rw [freeRigid_coupon_inv ⟨X⟩]
+      let J := pivotalIsoApp (quotientFunctor.obj ⟨X⟩ : S.FreePivotal)
       have h := wordIso_pivotal_hom F G e ⟨X⟩
       have h' := (CommSq.horiz_inv (f := F.mapIso J) (i := G.mapIso J) ⟨h⟩).w
       refine (congrArg (fun f ↦ F.map f ≫ _) (quotientFunctor_map_invCoupon ⟨X⟩)).trans
