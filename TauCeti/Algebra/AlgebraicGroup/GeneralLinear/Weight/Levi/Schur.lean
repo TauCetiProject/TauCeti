@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Dual
 
+import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
@@ -20,6 +21,12 @@ on that homogeneous component to these entries gives the Schur map. Over a local
 with residue field of size at least `d + Fintype.card n`, where `n` indexes the matrix,
 Kronecker powers of the invertible block-diagonal matrices span its image, even after
 mapping the matrices to another coefficient ring.
+
+Over any commutative semiring, the image of the Schur map consists of the matrices that vanish
+outside the blocks and are invariant under simultaneous permutations of the tensor places
+(`TauCeti.GeneralLinear.mem_range_blockSchurMap_iff`). It contains the Kronecker powers of the
+block-diagonal matrices and is closed under multiplication
+(`TauCeti.GeneralLinear.mul_mem_range_blockSchurMap`).
 
 This is the block-diagonal version of the spanning argument in Benson and Doty,
 *Schur–Weyl duality over finite fields*, and corresponds to
@@ -149,5 +156,85 @@ theorem span_kroneckerPower_leviSubgroup_eq_range [IsLocalRing W]
     intro l g hl
     rw [Submodule.mem_comap, hl]
     exact Submodule.subset_span ⟨g, rfl⟩
+
+section Range
+
+variable {n α R : Type*} [DecidableEq α] [CommSemiring R] {w : n → α}
+  {A B : Matrix (Fin d → n) (Fin d → n) R}
+
+/-- The image of the block Schur map consists of the matrices on the `d`-th tensor power that
+vanish outside the blocks of `w` and are invariant under simultaneous permutations of the
+tensor places. -/
+theorem mem_range_blockSchurMap_iff :
+    A ∈ LinearMap.range (blockSchurMap w d) ↔
+      (∀ a b, A a b ≠ 0 → ∀ k, w (a k) = w (b k)) ∧
+        ∀ (σ : Equiv.Perm (Fin d)) (a b : Fin d → n), A (a ∘ σ) (b ∘ σ) = A a b := by
+  classical
+  constructor
+  · rintro ⟨l, rfl⟩
+    refine ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
+    · by_contra hk
+      refine h ?_
+      rw [blockSchurMap_apply, ← map_zero l]
+      refine congrArg l (Subtype.ext ?_)
+      simp only [kroneckerPower_apply, ZeroMemClass.coe_zero]
+      rw [Finset.prod_eq_zero (Finset.mem_univ k)
+        (weightLeviPolynomialGenericMatrix_apply_of_ne R w hk), map_zero]
+    · rw [blockSchurMap_apply, blockSchurMap_apply]
+      refine congrArg l (Subtype.ext (congrArg (rename Subtype.val) ?_))
+      simp only [kroneckerPower_apply]
+      exact Equiv.prod_comp σ fun k ↦ weightLeviPolynomialGenericMatrix R w (a k) (b k)
+  · rintro ⟨hblock, hperm⟩
+    -- Take the form whose value at the monomial `∏ k, X (a k, b k)` is `A a b`.
+    let c (γ : n × n →₀ ℕ) : R :=
+      if h : ∃ ab : (Fin d → n) × (Fin d → n), MatrixMonoid.wordPairCount ab.1 ab.2 = γ then
+        A h.choose.1 h.choose.2 else 0
+    have hc (a b : Fin d → n) : c (MatrixMonoid.wordPairCount a b) = A a b := by
+      have h : ∃ ab : (Fin d → n) × (Fin d → n),
+          MatrixMonoid.wordPairCount ab.1 ab.2 = MatrixMonoid.wordPairCount a b := ⟨(a, b), rfl⟩
+      obtain ⟨σ, ha, hb⟩ := MatrixMonoid.wordPairCount_eq_wordPairCount_iff.1 h.choose_spec
+      calc c (MatrixMonoid.wordPairCount a b) = A h.choose.1 h.choose.2 := dite_eq_left h
+        _ = A (h.choose.1 ∘ σ) (h.choose.2 ∘ σ) := (hperm σ _ _).symm
+        _ = A a b := congrArg₂ A ha hb
+    refine ⟨(basisMonomials (n × n) R).constr R c ∘ₗ
+      (homogeneousSubmodule (n × n) R d).subtype, ?_⟩
+    ext a b
+    simp only [blockSchurMap_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+      kroneckerPower_apply]
+    by_cases h : ∀ k, w (a k) = w (b k)
+    · have hX : rename Subtype.val (∏ k, weightLeviPolynomialGenericMatrix R w (a k) (b k)) =
+          basisMonomials (n × n) R (MatrixMonoid.wordPairCount a b) := by
+        simp only [map_prod, coe_basisMonomials, MatrixMonoid.wordPairCount_def, monomial_sum_one]
+        exact Finset.prod_congr rfl fun k _ ↦ by
+          rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w (h k), rename_X, X]
+      rw [hX, Module.Basis.constr_basis, hc]
+    · rw [not_imp_comm.1 (hblock a b) h]
+      obtain ⟨k, hk⟩ := not_forall.1 h
+      rw [Finset.prod_eq_zero (Finset.mem_univ k)
+        (weightLeviPolynomialGenericMatrix_apply_of_ne R w hk), map_zero, map_zero]
+
+/-- The Kronecker power of a block-diagonal matrix lies in the image of the block Schur map. -/
+theorem kroneckerPower_mem_range_blockSchurMap {M : Matrix n n R}
+    (hM : ∀ i j, w i ≠ w j → M i j = 0) :
+    M.kroneckerPower (Fin d) ∈ LinearMap.range (blockSchurMap w d) := by
+  refine mem_range_blockSchurMap_iff.2 ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
+  · by_contra hk
+    exact h (by rw [kroneckerPower_apply, Finset.prod_eq_zero (Finset.mem_univ k) (hM _ _ hk)])
+  · simp only [kroneckerPower_apply]
+    exact Equiv.prod_comp σ fun k ↦ M (a k) (b k)
+
+/-- The image of the block Schur map is closed under multiplication. -/
+theorem mul_mem_range_blockSchurMap [Fintype n] (hA : A ∈ LinearMap.range (blockSchurMap w d))
+    (hB : B ∈ LinearMap.range (blockSchurMap w d)) :
+    A * B ∈ LinearMap.range (blockSchurMap w d) := by
+  rw [mem_range_blockSchurMap_iff] at hA hB ⊢
+  refine ⟨fun a b h k ↦ ?_, fun σ a b ↦ ?_⟩
+  · obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero (Matrix.mul_apply (M := A) ▸ h)
+    exact (hA.1 a c (left_ne_zero_of_mul hc) k).trans (hB.1 c b (right_ne_zero_of_mul hc) k)
+  · rw [Matrix.mul_apply, Matrix.mul_apply,
+      ← Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl n))]
+    exact Finset.sum_congr rfl fun c _ ↦ congrArg₂ (· * ·) (hA.2 σ a c) (hB.2 σ c b)
+
+end Range
 
 end TauCeti.GeneralLinear

@@ -10,12 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Conjugati
 
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 import TauCeti.RepresentationTheory.Subrepresentation.TraceCongruence
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.JetPairing.Multinomial
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
 /-!
 # An invariant average on polynomials in the entries of a matrix
@@ -26,7 +25,7 @@ Levi subgroup `L_τ(W)` acts on the polynomials `ψ` in the entries of the gener
 `O` by conjugation, `ψ ↦ ψ(ι(g)⁻¹ * X * ι(g))`. Weigh the indices by `ρ` and call a monomial
 *bad* if its row weight `∑ γ (i, j) • ρ i` exceeds a threshold `t`.
 
-`TauCeti.GeneralLinear.exists_invariantAverage` constructs, when `D < p ^ f` and the residue field
+`TauCeti.GeneralLinear.exists_invariantAverage` constructs, when `D ≤ p ^ f` and the residue field
 of `W` has at least `D + Fintype.card n` elements, a linear form `I` on these polynomials that is
 invariant under the conjugation action, vanishes on the bad monomials, and agrees modulo an ideal
 `J` with `p ^ ((Fintype.card n)² f)` times evaluation at the identity matrix on every polynomial
@@ -43,11 +42,12 @@ polynomial `ψ` of degree `d` into the form `φ ↦ ⟨ψ, φ⟩_w`, whose block
 of the part of degree `d` of `ψ`, and by adjointness conjugating `ψ` by `g` conjugates `ψ♯` by the
 Kronecker power of `ι(g)`. In degree `d ≤ D` the form `I` is the trace of `ψ♯` on `U` minus its
 trace on the submodule `U₊` generated under the Schur algebra by the basis tensors of large weight.
-Since the Kronecker powers of the points of `L_τ(W)` span the Schur algebra
-(`TauCeti.GeneralLinear.span_kroneckerPower_leviSubgroup_eq_range`), `U₊` is stable under these
-powers and under every `ψ♯`, which gives the invariance; a bad monomial `γ` has `γ♯` with image in
-`U₊`, so `I` vanishes on it; and if all conjugates of `ψ` have their bad coefficients in `J`, then
-`ψ♯` maps `U₊` into `J • U₊`, so its trace there lies in `J`
+Since the Schur algebra is closed under multiplication
+(`TauCeti.GeneralLinear.mul_mem_range_blockSchurMap`), `U₊` is stable under the Kronecker powers of
+the points of `L_τ(W)` and under every `ψ♯`, which gives the invariance; a bad monomial `γ` has `γ♯`
+with image in `U₊`, so `I` vanishes on it. Since these Kronecker powers span the Schur algebra
+(`TauCeti.GeneralLinear.span_kroneckerPower_leviSubgroup_eq_range`), if all conjugates of `ψ` have
+their bad coefficients in `J`, then `ψ♯` maps `U₊` into `J • U₊`, so its trace there lies in `J`
 (`Subrepresentation.exists_trace_restrict_mem_of_forall_conj_apply_mem`). Over a valuation
 domain `U₊`, finitely generated and torsion-free, is free, so these traces behave as expected.
 
@@ -136,8 +136,7 @@ private theorem sum_trace_sharp {c : O} {D : ℕ}
         c * eval (fun ij : n × n ↦ (1 : Matrix n n O) ij.1 ij.2) (monomial γ a) := by
     simp only [trace_sharp, monomialDiagonalPairing_monomial_left, htr,
       coeff_linearCombination_X_pow_of_fintype, eval_monomial]
-    have hsum : γ.sum (fun _ m ↦ m) = γ.degree := (Finsupp.degree_eq_sum γ).symm ▸ by
-      rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
+    have hsum : γ.sum (fun _ m ↦ m) = γ.degree := (Finsupp.degree_apply γ).symm
     rw [Finset.sum_eq_single_of_mem γ.degree (mem_range.2 (Nat.lt_succ_of_le hγ))
       (fun d _ hd ↦ by simp [hsum, Ne.symm hd])]
     simp only [hsum, ↓reduceIte]
@@ -184,35 +183,17 @@ section LargeWeight
 variable [Fintype n] [DecidableEq n] {M : Type*} [AddCommMonoid M] [LT M] (ρ : n → M) (t : M)
   (d : ℕ)
 
-/-- The column at the basis tensor `b` of the transpose of a matrix, that is, its row `b`. -/
-private def transposeCol (b : Fin d → n) :
-    Matrix (Fin d → n) (Fin d → n) O →ₗ[O] (Fin d → n) → O where
-  toFun A := Aᵀ *ᵥ Pi.single b 1
-  map_add' A B := by rw [transpose_add, add_mulVec]
-  map_smul' c A := by rw [transpose_smul, smul_mulVec, RingHom.id_apply]
-
 variable (O) in
 /-- The submodule `U₊` of the `d`-th tensor power of `O ^ n` generated under the transposed Schur
 algebra of the Levi subgroup of `τ` by the basis tensors `b` of weight `∑ k, ρ (b k) > t`. -/
 private def largeWeightSubmodule : Submodule O ((Fin d → n) → O) :=
   ⨆ b : {b : Fin d → n // t < ∑ k, ρ (b k)},
-    (LinearMap.range (blockSchurMap (R := O) τ d)).map (transposeCol d b)
+    (LinearMap.range (blockSchurMap (R := O) τ d)).map (vecMulBilin O O (Pi.single b.val 1))
 
 private instance : Module.Finite O (largeWeightSubmodule O τ ρ t d) :=
   Module.Finite.iff_fg.2 <| Submodule.fg_iSup _ fun _ ↦ by
     rw [LinearMap.range_eq_map]
     exact (Module.Finite.fg_top.map _).map _
-
-/-- Over a valuation domain `U₊`, finitely generated and torsion-free, is free. -/
-private theorem free_largeWeightSubmodule [IsDomain O] [ValuationRing O] :
-    Module.Free O (largeWeightSubmodule O τ ρ t d) :=
-  have : Module.Flat O (largeWeightSubmodule O τ ρ t d) :=
-    Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.2
-      (Submodule.isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
-  Module.free_of_flat_of_isLocalRing
-
-private theorem transposeCol_apply (b : Fin d → n) (A : Matrix (Fin d → n) (Fin d → n) O) :
-    transposeCol d b A = Aᵀ *ᵥ Pi.single b 1 := (rfl)
 
 variable {τ ρ t d}
 
@@ -221,9 +202,10 @@ variable {τ ρ t d}
 private theorem transpose_mulVec_single_mem_largeWeightSubmodule
     {A : Matrix (Fin d → n) (Fin d → n) O} (hA : A ∈ LinearMap.range (blockSchurMap τ d))
     {b : Fin d → n} (hb : t < ∑ k, ρ (b k)) :
-    Aᵀ *ᵥ Pi.single b 1 ∈ largeWeightSubmodule O τ ρ t d :=
-  Submodule.mem_iSup_of_mem (⟨b, hb⟩ : {b : Fin d → n // t < ∑ k, ρ (b k)})
-    (Submodule.mem_map_of_mem (f := transposeCol d b) hA)
+    Aᵀ *ᵥ Pi.single b 1 ∈ largeWeightSubmodule O τ ρ t d := by
+  rw [mulVec_transpose, ← vecMulBilin_apply (R := O) (S := O)]
+  exact Submodule.mem_iSup_of_mem (⟨b, hb⟩ : {b : Fin d → n // t < ∑ k, ρ (b k)})
+    (Submodule.mem_map_of_mem hA)
 
 /-- If the bad coefficients of `ψ` lie in the ideal `J`, then `ψ♯` maps every basis tensor of large
 weight into `J • U₊`. -/
@@ -242,97 +224,44 @@ private theorem sharp_mulVec_single_mem_smul {w : (n × n →₀ ℕ) → O} {J 
   · rw [sharp_monomial_mulVec_single_eq_zero τ w d ρ _ fun h ↦ hγ (h ▸ hb)]
     exact zero_mem _
 
-variable {W : Type*} [CommRing W] [IsLocalRing W]
-
-/-- If the residue field of `W` is large, the Schur algebra is spanned by the Kronecker powers of
-the Levi elements over `O` that come from `W`. -/
-private theorem range_blockSchurMap_eq_span (ι : W →+* O)
-    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
-    LinearMap.range (blockSchurMap (R := O) τ d) = Submodule.span O
-      ((fun g : GL n W ↦ (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d)) ''
-        leviSubgroup τ W) := by
-  rw [← span_kroneckerPower_leviSubgroup_eq_range τ ι hcard]
-  congr 1
-  ext A
-  simp [Set.mem_image]
-
-omit [DecidableEq n] in
-/-- If the residue field of `W` is large, the Schur algebra is closed under multiplication. -/
-private theorem mul_mem_range_blockSchurMap (ι : W →+* O)
-    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
-    {A B : Matrix (Fin d → n) (Fin d → n) O} (hA : A ∈ LinearMap.range (blockSchurMap τ d))
-    (hB : B ∈ LinearMap.range (blockSchurMap τ d)) :
-    A * B ∈ LinearMap.range (blockSchurMap τ d) := by
-  classical
-  rw [range_blockSchurMap_eq_span ι hcard] at hA hB ⊢
-  -- Products of Kronecker powers of Levi elements are Kronecker powers of their products.
-  induction hB using Submodule.span_induction with
-  | mem B hB =>
-    obtain ⟨h, hh, rfl⟩ := hB
-    induction hA using Submodule.span_induction with
-    | mem A hA =>
-      obtain ⟨g, hg, rfl⟩ := hA
-      exact Submodule.subset_span ⟨g * h, mul_mem hg hh, by
-        simp only [map_mul, Units.val_mul, kroneckerPower_mul]⟩
-    | zero => rw [Matrix.zero_mul]; exact zero_mem _
-    | add A A' _ _ hA hA' => rw [Matrix.add_mul]; exact add_mem hA hA'
-    | smul c A _ hA => rw [Matrix.smul_mul]; exact Submodule.smul_mem _ c hA
-  | zero => rw [Matrix.mul_zero]; exact zero_mem _
-  | add B B' _ _ hB hB' => rw [Matrix.mul_add]; exact add_mem hB hB'
-  | smul c B _ hB => rw [Matrix.mul_smul]; exact Submodule.smul_mem _ c hB
-
-omit [IsLocalRing W] in
-/-- The Kronecker power of `ι(gᵀ)` is the transpose of that of `ι(g)`. -/
-private theorem kroneckerPower_map_transpose (ι : W →+* O) (g : GL n W) :
-    (↑(GeneralLinearGroup.map ι (GeneralLinearGroup.transposeMulEquiv n g).unop) :
-      Matrix n n O).kroneckerPower (Fin d) =
-      ((↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d))ᵀ := by
-  simp [transpose_map]
-
-/-- If the residue field of `W` is large, the transpose of every element of the Schur algebra
-keeps `U₊`. -/
-private theorem transpose_mulVec_mem_largeWeightSubmodule (ι : W →+* O)
-    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
+/-- The transpose of every element of the Schur algebra keeps `U₊`. -/
+private theorem transpose_mulVec_mem_largeWeightSubmodule
     {B : Matrix (Fin d → n) (Fin d → n) O} (hB : B ∈ LinearMap.range (blockSchurMap τ d))
     {v : (Fin d → n) → O} (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
     Bᵀ *ᵥ v ∈ largeWeightSubmodule O τ ρ t d := by
   refine (iSup_le fun b ↦ Submodule.map_le_iff_le_comap.2 fun A hA ↦ ?_ :
     largeWeightSubmodule O τ ρ t d ≤ (largeWeightSubmodule O τ ρ t d).comap Bᵀ.mulVecLin) hv
-  rw [Submodule.mem_comap, transposeCol_apply, Submodule.mem_comap, mulVecLin_apply,
-    mulVec_mulVec, ← transpose_mul]
-  exact transpose_mulVec_single_mem_largeWeightSubmodule
-    (mul_mem_range_blockSchurMap ι hcard hA hB) b.property
+  rw [Submodule.mem_comap, vecMulBilin_apply, ← mulVec_transpose, Submodule.mem_comap,
+    mulVecLin_apply, mulVec_mulVec, ← transpose_mul]
+  exact transpose_mulVec_single_mem_largeWeightSubmodule (mul_mem_range_blockSchurMap hA hB)
+    b.property
 
-/-- If the residue field of `W` is large, the Kronecker powers of the Levi elements keep `U₊`. -/
-private theorem kroneckerPower_mulVec_mem_largeWeightSubmodule (ι : W →+* O)
-    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
-    {g : GL n W} (hg : g ∈ leviSubgroup τ W) {v : (Fin d → n) → O}
-    (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
-    (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d) *ᵥ v ∈
-      largeWeightSubmodule O τ ρ t d := by
-  have hB : (↑(GeneralLinearGroup.map ι (GeneralLinearGroup.transposeMulEquiv n g).unop) :
-      Matrix n n O).kroneckerPower (Fin d) ∈ LinearMap.range (blockSchurMap τ d) := by
-    rw [range_blockSchurMap_eq_span ι hcard]
-    exact Submodule.subset_span ⟨_, transpose_mem_leviSubgroup hg, rfl⟩
-  simpa only [kroneckerPower_map_transpose ι, transpose_transpose] using
-    transpose_mulVec_mem_largeWeightSubmodule ι hcard hB hv
+/-- The Kronecker powers of the Levi elements keep `U₊`. -/
+private theorem kroneckerPower_mulVec_mem_largeWeightSubmodule {g : GL n O}
+    (hg : g ∈ leviSubgroup τ O) {v : (Fin d → n) → O} (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
+    (g : Matrix n n O).kroneckerPower (Fin d) *ᵥ v ∈ largeWeightSubmodule O τ ρ t d := by
+  rw [← transpose_transpose ((g : Matrix n n O).kroneckerPower (Fin d)), transpose_kroneckerPower]
+  exact transpose_mulVec_mem_largeWeightSubmodule
+    (kroneckerPower_mem_range_blockSchurMap fun i j hij ↦ (mem_leviSubgroup τ).1 hg j i hij.symm) hv
+
+variable {W : Type*} [CommRing W]
 
 /-- If the residue field of `W` is large, `U₊` is spanned by the images of the basis tensors of
 large weight under the Kronecker powers of the Levi elements: it lies in every submodule that
 contains them. -/
-private theorem largeWeightSubmodule_le (ι : W →+* O)
+private theorem largeWeightSubmodule_le [IsLocalRing W] (ι : W →+* O)
     (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
     {N : Submodule O ((Fin d → n) → O)}
     (hN : ∀ g ∈ leviSubgroup τ W, ∀ b : Fin d → n, t < ∑ k, ρ (b k) →
       (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d) *ᵥ Pi.single b 1 ∈ N) :
     largeWeightSubmodule O τ ρ t d ≤ N := by
   refine iSup_le fun b ↦ Submodule.map_le_iff_le_comap.2 ?_
-  rw [range_blockSchurMap_eq_span ι hcard, Submodule.span_le]
-  rintro _ ⟨g, hg, rfl⟩
-  simpa only [SetLike.mem_coe, Submodule.mem_comap, transposeCol_apply,
-    ← kroneckerPower_map_transpose ι] using hN _ (transpose_mem_leviSubgroup hg) b b.property
+  rw [← span_kroneckerPower_leviSubgroup_eq_range τ ι hcard, Submodule.span_le]
+  rintro _ ⟨g, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, vecMulBilin_apply, ← mulVec_transpose,
+    transpose_kroneckerPower]
+  simpa [transpose_map] using hN _ (transpose_mem_leviSubgroup g.property) b b.property
 
-omit [IsLocalRing W] in
 /-- The Kronecker powers of `ι(g⁻¹)` and `ι(g)` are inverse. -/
 private theorem kroneckerPower_inv_mul_kroneckerPower (ι : W →+* O) (g : GL n W) :
     (↑(GeneralLinearGroup.map ι g⁻¹) : Matrix n n O).kroneckerPower (Fin d) *
@@ -341,7 +270,6 @@ private theorem kroneckerPower_inv_mul_kroneckerPower (ι : W →+* O) (g : GL n
     kroneckerPower_one]
 
 variable (τ d) in
-omit [IsLocalRing W] in
 /-- The Levi subgroup of `τ` acts on the `d`-th tensor power of `O ^ n` through the Kronecker
 powers of the images of its elements under `ι`. -/
 private def leviRep (ι : W →+* O) : Representation O (leviSubgroup τ W) ((Fin d → n) → O) where
@@ -354,19 +282,26 @@ private def leviRep (ι : W →+* O) : Representation O (leviSubgroup τ W) ((Fi
     ext v
     simp [kroneckerPower_mul]
 
-variable (τ ρ t) in
-/-- If the residue field of `W` is large, `U₊` is a subrepresentation of the action of the Levi
-subgroup. -/
-private def largeWeightSubrep (ι : W →+* O)
-    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
-    Subrepresentation (leviRep τ d ι) where
+omit [DecidableEq α] in
+private theorem leviRep_apply (ι : W →+* O) (g : leviSubgroup τ W) (v : (Fin d → n) → O) :
+    leviRep τ d ι g v =
+      (↑(GeneralLinearGroup.map ι (g : GL n W)) : Matrix n n O).kroneckerPower (Fin d) *ᵥ v :=
+  (rfl)
+
+variable (τ ρ t d) in
+/-- `U₊` is a subrepresentation of the action of the Levi subgroup. -/
+private def largeWeightSubrep (ι : W →+* O) : Subrepresentation (leviRep τ d ι) where
   toSubmodule := largeWeightSubmodule O τ ρ t d
-  apply_mem_toSubmodule g _ hv :=
-    kroneckerPower_mulVec_mem_largeWeightSubmodule ι hcard g.property hv
+  apply_mem_toSubmodule g v hv := by
+    rw [leviRep_apply]
+    exact kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι g.property) hv
+
+private theorem largeWeightSubrep_toSubmodule (ι : W →+* O) :
+    (largeWeightSubrep τ ρ t d ι).toSubmodule = largeWeightSubmodule O τ ρ t d := (rfl)
 
 /-- If the residue field of `W` is large, `U₊` is spanned by the translates of the basis tensors
 of large weight under the Levi subgroup. -/
-private theorem span_leviRep_eq_largeWeightSubmodule (ι : W →+* O)
+private theorem span_leviRep_eq_largeWeightSubmodule [IsLocalRing W] (ι : W →+* O)
     (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
     Submodule.span O (Set.range fun x : leviSubgroup τ W ×
         {v : (Fin d → n) → O | ∃ b : Fin d → n, t < ∑ k, ρ (b k) ∧ Pi.single b 1 = v} ↦
@@ -374,12 +309,13 @@ private theorem span_leviRep_eq_largeWeightSubmodule (ι : W →+* O)
   refine le_antisymm (Submodule.span_le.2 ?_) (largeWeightSubmodule_le ι hcard fun g hg b hb ↦ ?_)
   · rintro _ ⟨⟨g, _, b, hb, rfl⟩, rfl⟩
     have h1 : (1 : Matrix (Fin d → n) (Fin d → n) O) ∈ LinearMap.range (blockSchurMap τ d) := by
-      rw [range_blockSchurMap_eq_span ι hcard]
-      exact Submodule.subset_span ⟨1, one_mem _, by simp [kroneckerPower_one]⟩
-    refine kroneckerPower_mulVec_mem_largeWeightSubmodule ι hcard g.property ?_
-    simpa only [transpose_one, one_mulVec] using
+      rw [← kroneckerPower_one]
+      exact kroneckerPower_mem_range_blockSchurMap fun i j hij ↦
+        one_apply_ne (ne_of_apply_ne τ hij)
+    refine (largeWeightSubrep τ ρ t d ι).apply_mem_toSubmodule g ?_
+    simpa only [largeWeightSubrep_toSubmodule, transpose_one, one_mulVec] using
       transpose_mulVec_single_mem_largeWeightSubmodule h1 hb
-  · exact Submodule.subset_span ⟨(⟨g, hg⟩, ⟨_, b, hb, rfl⟩), rfl⟩
+  · exact Submodule.subset_span ⟨(⟨g, hg⟩, ⟨_, b, hb, rfl⟩), leviRep_apply ..⟩
 
 end LargeWeight
 
@@ -388,9 +324,9 @@ end LargeWeight
 section Average
 
 variable [Fintype n] [DecidableEq n] {M : Type*} [AddCommMonoid M] [LT M] (ρ : n → M) (t : M)
-  (w : (n × n →₀ ℕ) → O) {d : ℕ} {W : Type*} [CommRing W] [IsLocalRing W] (ι : W →+* O)
-  (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
+  (w : (n × n →₀ ℕ) → O) (d : ℕ)
 
+variable {d} in
 /-- The endomorphism of `U₊` given by a matrix that keeps it. -/
 private def restrictMulVec (A : Matrix (Fin d → n) (Fin d → n) O)
     (hA : ∀ v ∈ largeWeightSubmodule O τ ρ t d, A *ᵥ v ∈ largeWeightSubmodule O τ ρ t d) :
@@ -399,25 +335,24 @@ private def restrictMulVec (A : Matrix (Fin d → n) (Fin d → n) O)
     rw [mulVecLin_apply]
     exact hA v hv
 
+variable {d} in
 private theorem coe_restrictMulVec_apply (A : Matrix (Fin d → n) (Fin d → n) O)
     (hA : ∀ v ∈ largeWeightSubmodule O τ ρ t d, A *ᵥ v ∈ largeWeightSubmodule O τ ρ t d)
     (v : largeWeightSubmodule O τ ρ t d) :
     (restrictMulVec τ ρ t A hA v : (Fin d → n) → O) = A *ᵥ v := (rfl)
-
-include ι hcard
 
 /-- `ψ♯` keeps `U₊`, as the transpose of an element of the Schur algebra. -/
 private theorem sharp_mulVec_mem_largeWeightSubmodule (ψ : MvPolynomial (n × n) O)
     {v : (Fin d → n) → O} (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
     sharp τ w d ψ *ᵥ v ∈ largeWeightSubmodule O τ ρ t d := by
   rw [sharp_eq]
-  exact transpose_mulVec_mem_largeWeightSubmodule ι hcard (LinearMap.mem_range_self _ _) hv
+  exact transpose_mulVec_mem_largeWeightSubmodule (LinearMap.mem_range_self _ _) hv
 
 /-- The restriction of `ψ♯` to `U₊`. -/
 private def sharpRestrict :
     MvPolynomial (n × n) O →ₗ[O] Module.End O (largeWeightSubmodule O τ ρ t d) where
   toFun ψ := restrictMulVec τ ρ t (sharp τ w d ψ) fun _ hv ↦
-    sharp_mulVec_mem_largeWeightSubmodule τ ρ t w ι hcard ψ hv
+    sharp_mulVec_mem_largeWeightSubmodule τ ρ t w d ψ hv
   map_add' ψ ψ' := by
     ext v
     simp [coe_restrictMulVec_apply, add_mulVec]
@@ -427,59 +362,57 @@ private def sharpRestrict :
 
 private theorem coe_sharpRestrict_apply (ψ : MvPolynomial (n × n) O)
     (v : largeWeightSubmodule O τ ρ t d) :
-    (sharpRestrict τ ρ t w ι hcard ψ v : (Fin d → n) → O) = sharp τ w d ψ *ᵥ v := (rfl)
+    (sharpRestrict τ ρ t w d ψ v : (Fin d → n) → O) = sharp τ w d ψ *ᵥ v := (rfl)
 
 /-- The part of degree `d` of the average: the trace of `ψ♯` minus its trace on `U₊`. -/
 private def averagePart : Module.Dual O (MvPolynomial (n × n) O) :=
   traceLinearMap (Fin d → n) O O ∘ₗ sharp τ w d -
-    LinearMap.trace O (largeWeightSubmodule O τ ρ t d) ∘ₗ sharpRestrict τ ρ t w ι hcard
+    LinearMap.trace O (largeWeightSubmodule O τ ρ t d) ∘ₗ sharpRestrict τ ρ t w d
 
 private theorem averagePart_apply (ψ : MvPolynomial (n × n) O) :
-    averagePart τ ρ t w ι hcard ψ = (sharp τ w d ψ).trace -
-      LinearMap.trace O (largeWeightSubmodule O τ ρ t d) (sharpRestrict τ ρ t w ι hcard ψ) :=
+    averagePart τ ρ t w d ψ = (sharp τ w d ψ).trace -
+      LinearMap.trace O (largeWeightSubmodule O τ ρ t d) (sharpRestrict τ ρ t w d ψ) :=
   (rfl)
 
-variable {τ ρ t w ι hcard} in
+variable {τ ρ t w d} in
 /-- The average in degree `d` is invariant under conjugation by the Levi subgroup. -/
 private theorem averagePart_mvPolynomialMatrixRep
     (hw : ∀ (A : Matrix (n × n) (n × n) O) (P Q : MvPolynomial (n × n) O),
       monomialDiagonalPairing w P (linearSubst A Q) =
         monomialDiagonalPairing w (linearSubst Aᵀ P) Q)
-    {g : GL n W} (hg : g ∈ leviSubgroup τ W) (ψ : MvPolynomial (n × n) O) :
-    averagePart τ ρ t w ι hcard (mvPolynomialMatrixRep O n
+    {W : Type*} [CommRing W] (ι : W →+* O) {g : GL n W} (hg : g ∈ leviSubgroup τ W)
+    (ψ : MvPolynomial (n × n) O) :
+    averagePart τ ρ t w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) =
-        averagePart τ ρ t w ι hcard ψ := by
+        averagePart τ ρ t w d ψ := by
   set K := (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d)
   set K' := (↑(GeneralLinearGroup.map ι g⁻¹) : Matrix n n O).kroneckerPower (Fin d)
   have hK : K' * K = 1 := kroneckerPower_inv_mul_kroneckerPower ι g
-  have hmap : GeneralLinearGroup.map ι g ∈ leviSubgroup τ O :=
-    (mem_leviSubgroup τ).2 fun i j hij ↦ by simp [(mem_leviSubgroup τ).1 hg i j hij]
   have hsharp : sharp τ w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) = K * sharp τ w d ψ * K' := by
-    rw [sharp_mvPolynomialMatrixRep τ w d hw hmap, ← map_inv]
+    rw [sharp_mvPolynomialMatrixRep τ w d hw (map_mem_leviSubgroup ι hg), ← map_inv]
   -- `K` and `K'` act on `U₊` by mutually inverse endomorphisms, which conjugate `ψ♯`.
   let u := restrictMulVec τ ρ t K fun _ hv ↦
-    kroneckerPower_mulVec_mem_largeWeightSubmodule ι hcard hg hv
+    kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι hg) hv
   let u' := restrictMulVec τ ρ t K' fun _ hv ↦
-    kroneckerPower_mulVec_mem_largeWeightSubmodule ι hcard (inv_mem hg) hv
+    kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι (inv_mem hg)) hv
   have hu : u' * u = 1 := by
     ext v
     simp [u, u', coe_restrictMulVec_apply, mulVec_mulVec, hK]
-  have hrestrict : sharpRestrict τ ρ t w ι hcard (mvPolynomialMatrixRep O n
+  have hrestrict : sharpRestrict τ ρ t w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) =
-        u * sharpRestrict τ ρ t w ι hcard ψ * u' := by
+        u * sharpRestrict τ ρ t w d ψ * u' := by
     ext v
     simp [u, u', coe_restrictMulVec_apply, coe_sharpRestrict_apply, hsharp, mulVec_mulVec,
       Matrix.mul_assoc]
   rw [averagePart_apply, averagePart_apply, hrestrict, LinearMap.trace_mul_cycle, hu, one_mul,
     hsharp, Matrix.trace_mul_cycle, hK, Matrix.one_mul]
 
-variable {τ ρ t w ι hcard} in
+variable {τ ρ t w d} in
 /-- The average in degree `d` vanishes on the bad monomials, since `γ♯` has its image in `U₊`. -/
 private theorem averagePart_monomial_eq_zero [IsDomain O] [ValuationRing O]
     {γ : n × n →₀ ℕ} (hγ : t < Finsupp.weight (fun ij : n × n ↦ ρ ij.1) γ) :
-    averagePart τ ρ t w ι hcard (monomial γ 1) = 0 := by
-  have := free_largeWeightSubmodule (O := O) τ ρ t d
+    averagePart τ ρ t w d (monomial γ 1) = 0 := by
   set U := largeWeightSubmodule O τ ρ t d
   set A := sharp τ w d (monomial γ 1)
   -- Every column of `γ♯` lies in `U₊`: those of small weight vanish.
@@ -494,13 +427,13 @@ private theorem averagePart_monomial_eq_zero [IsDomain O] [ValuationRing O]
     rintro _ ⟨b, rfl⟩
     rw [← mulVec_single_one]
     exact hcol b
-  have hrestrict : sharpRestrict τ ρ t w ι hcard (monomial γ 1) =
+  have hrestrict : sharpRestrict τ ρ t w d (monomial γ 1) =
       A.mulVecLin.codRestrict U (fun v ↦ hrange (LinearMap.mem_range_self _ v)) ∘ₗ U.subtype :=
     LinearMap.ext fun _ ↦ Subtype.ext (coe_sharpRestrict_apply ..)
   rw [averagePart_apply, sub_eq_zero, hrestrict, LinearMap.trace_comp_comm',
     LinearMap.subtype_comp_codRestrict, trace_mulVecLin_eq]
 
-variable {τ ρ t w ι hcard} in
+variable {τ ρ t w d} in
 /-- If all conjugates of `ψ` by the Levi subgroup have their bad coefficients in the ideal `J`,
 then `ψ♯` maps `U₊` into `J • U₊`, so its trace on `U₊` lies in `J`: by
 `Subrepresentation.exists_trace_restrict_mem_of_forall_conj_apply_mem` it suffices to test the
@@ -509,28 +442,31 @@ private theorem trace_sharpRestrict_mem
     (hw : ∀ (A : Matrix (n × n) (n × n) O) (P Q : MvPolynomial (n × n) O),
       monomialDiagonalPairing w P (linearSubst A Q) =
         monomialDiagonalPairing w (linearSubst Aᵀ P) Q)
+    {W : Type*} [CommRing W] [IsLocalRing W] {ι : W →+* O}
+    (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
     {J : Ideal O} {ψ : MvPolynomial (n × n) O}
     (hψ : ∀ g ∈ leviSubgroup τ W, ∀ γ : n × n →₀ ℕ,
       t < Finsupp.weight (fun ij : n × n ↦ ρ ij.1) γ →
         (mvPolynomialMatrixRep O n (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g)
           ψ).coeff γ ∈ J) :
-    LinearMap.trace O (largeWeightSubmodule O τ ρ t d) (sharpRestrict τ ρ t w ι hcard ψ) ∈ J := by
-  refine ((largeWeightSubrep τ ρ t ι hcard).exists_trace_restrict_mem_of_forall_conj_apply_mem _
-    (span_leviRep_eq_largeWeightSubmodule ι hcard) (sharp τ w d ψ).mulVecLin J ?_).choose_spec
-  rintro g _ ⟨b, hb, rfl⟩
-  have hmap : GeneralLinearGroup.map ι (g : GL n W)⁻¹ ∈ leviSubgroup τ O := by
-    rw [map_inv]
-    exact inv_mem <| (mem_leviSubgroup τ).2 fun i j hij ↦ by
-      simp [(mem_leviSubgroup τ).1 g.property i j hij]
-  -- Conjugating `ψ♯` by the Kronecker power of `ι(g)` gives `φ♯` for the conjugate `φ` of `ψ`
-  -- by `g⁻¹`, whose bad coefficients lie in `J`.
-  have hconj := sharp_mvPolynomialMatrixRep τ w d hw hmap ψ
-  rw [← map_inv, inv_inv] at hconj
-  change (↑(GeneralLinearGroup.map ι (g : GL n W)⁻¹) : Matrix n n O).kroneckerPower (Fin d) *ᵥ
-    (sharp τ w d ψ *ᵥ (↑(GeneralLinearGroup.map ι (g : GL n W)) : Matrix n n O).kroneckerPower
-      (Fin d) *ᵥ Pi.single b 1) ∈ J • largeWeightSubmodule O τ ρ t d
-  rw [mulVec_mulVec, mulVec_mulVec, ← hconj]
-  exact sharp_mulVec_single_mem_smul (hψ _ (inv_mem g.property)) hb
+    LinearMap.trace O (largeWeightSubmodule O τ ρ t d) (sharpRestrict τ ρ t w d ψ) ∈ J := by
+  refine Exists.elim
+    ((largeWeightSubrep τ ρ t d ι).exists_trace_restrict_mem_of_forall_conj_apply_mem _
+      (span_leviRep_eq_largeWeightSubmodule ι hcard) (sharp τ w d ψ).mulVecLin J ?_)
+    fun hf htr ↦ ?_
+  · rintro g _ ⟨b, hb, rfl⟩
+    -- Conjugating `ψ♯` by the Kronecker power of `ι(g)` gives `φ♯` for the conjugate `φ` of `ψ`
+    -- by `g⁻¹`, whose bad coefficients lie in `J`.
+    have hconj := sharp_mvPolynomialMatrixRep τ w d hw
+      (map_mem_leviSubgroup ι (inv_mem g.property)) ψ
+    rw [← map_inv, inv_inv] at hconj
+    rw [leviRep_apply, leviRep_apply, mulVecLin_apply, largeWeightSubrep_toSubmodule,
+      mulVec_mulVec, mulVec_mulVec, InvMemClass.coe_inv, ← hconj]
+    exact sharp_mulVec_single_mem_smul (hψ _ (inv_mem g.property)) hb
+  · have hrestrict : sharpRestrict τ ρ t w d ψ = (sharp τ w d ψ).mulVecLin.restrict hf :=
+      LinearMap.ext fun _ ↦ Subtype.ext (coe_sharpRestrict_apply ..)
+    rw [hrestrict]
+    exact htr
 
 end Average
 
@@ -539,7 +475,7 @@ end Average
 omit [DecidableEq α] in
 /-- **An invariant average on polynomials in the entries of a matrix.** Let `ι : W → O` be a ring
 homomorphism from a local ring to a valuation domain of characteristic zero in which the prime
-`p` is not a unit, let `D < p ^ f`, and let the residue field of `W` have at least
+`p` is not a unit, let `D ≤ p ^ f`, and let the residue field of `W` have at least
 `D + Fintype.card n` elements. Let the Levi subgroup of the labelling `τ` act on the polynomials
 `ψ` in the entries of an `n × n` matrix `X` by `ψ ↦ ψ(ι(g)⁻¹ * X * ι(g))`, and call a monomial
 `γ` bad if its row weight `∑ γ (i, j) • ρ i` exceeds `t`. Then there is a linear form `I` on
@@ -551,7 +487,7 @@ these polynomials that
   `ψ` at the identity matrix. -/
 theorem exists_invariantAverage {M W : Type*} [AddCommMonoid M] [LT M] [Fintype n] [DecidableEq n]
     [CommRing W] [IsLocalRing W] [IsDomain O] [ValuationRing O] [CharZero O] (ι : W →+* O)
-    {p : ℕ} (hp : p.Prime) (hpO : ¬IsUnit (p : O)) {f D : ℕ} (hD : D < p ^ f)
+    {p : ℕ} (hp : p.Prime) (hpO : ¬IsUnit (p : O)) {f D : ℕ} (hD : D ≤ p ^ f)
     (hcard : ((D + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
     (ρ : n → M) (t : M) :
     ∃ I : Module.Dual O (MvPolynomial (n × n) O),
@@ -574,17 +510,17 @@ theorem exists_invariantAverage {M W : Type*} [AddCommMonoid M] [LT M] [Fintype 
   have hcard' (d : Fin (D + 1)) :
       ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W) :=
     (Nat.cast_le.2 (by omega)).trans hcard
-  refine ⟨∑ d : Fin (D + 1), averagePart τ ρ t w ι (hcard' d), fun g hg ψ ↦ ?_, fun γ hγ ↦ ?_,
+  refine ⟨∑ d : Fin (D + 1), averagePart τ ρ t w d, fun g hg ψ ↦ ?_, fun γ hγ ↦ ?_,
     fun J ψ hψ hJ ↦ ?_⟩
-  · simp only [LinearMap.sum_apply, averagePart_mvPolynomialMatrixRep hadj hg]
+  · simp only [LinearMap.sum_apply, averagePart_mvPolynomialMatrixRep hadj ι hg]
   · simp only [LinearMap.sum_apply, averagePart_monomial_eq_zero hγ,
       Finset.sum_const_zero]
   · have hsum := sum_trace_sharp τ w (c := (p : O) ^ (Fintype.card n ^ 2 * f))
-      (fun γ hγ ↦ by rw [hnorm γ (hγ.trans hD.le), Fintype.card_prod, sq]) hψ
+      (fun γ hγ ↦ by rw [hnorm γ (hγ.trans hD), Fintype.card_prod, sq]) hψ
     rw [← Fin.sum_univ_eq_sum_range (fun d ↦ (sharp τ w d ψ).trace)] at hsum
     simp only [LinearMap.sum_apply, averagePart_apply, Finset.sum_sub_distrib,
       hsum, sub_sub_cancel_left]
-    exact neg_mem (sum_mem fun d _ ↦ trace_sharpRestrict_mem hadj hJ)
+    exact neg_mem (sum_mem fun d _ ↦ trace_sharpRestrict_mem hadj (hcard' d) hJ)
 
 end
 
