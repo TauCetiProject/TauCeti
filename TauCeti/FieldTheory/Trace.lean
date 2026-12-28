@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -283,8 +284,11 @@ minimal polynomial of `x` over `F` has its coefficients in `k`, then the trace o
 restricts on `k⟮x⟯` to the trace of `k⟮x⟯` over `k`. -/
 theorem coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem {K Ω : Type*} [Field K] [Field Ω]
     [Algebra K Ω] {k F : IntermediateField K Ω} (hkF : k ≤ F) {x : Ω}
-    (h : ∀ n, ((minpoly F x).coeff n : Ω) ∈ k) (y : k⟮x⟯) (hy : (y : Ω) ∈ F⟮x⟯) :
-    ((Algebra.trace F F⟮x⟯ ⟨y, hy⟩ : F) : Ω) = (Algebra.trace k k⟮x⟯ y : Ω) := by
+    (h : ∀ n, ((minpoly F x).coeff n : Ω) ∈ k) (y : k⟮x⟯) :
+    ((Algebra.trace F F⟮x⟯
+        ⟨y, IntermediateField.restrictScalars_adjoin_le_of_le hkF {x} y.property⟩ : F) : Ω) =
+      (Algebra.trace k k⟮x⟯ y : Ω) := by
+  have hy : (y : Ω) ∈ F⟮x⟯ := IntermediateField.restrictScalars_adjoin_le_of_le hkF {x} y.property
   set B := F⟮x⟯
   let : Algebra k F := (inclusion hkF).toAlgebra
   let : Algebra k B := ((algebraMap F B).comp (algebraMap k F)).toAlgebra

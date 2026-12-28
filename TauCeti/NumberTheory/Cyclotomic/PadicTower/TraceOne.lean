@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Cyclotomic.PadicTower.DifferentBound
 import TauCeti.NumberTheory.Cyclotomic.PadicTower.Ramification
@@ -93,11 +94,6 @@ private theorem exists_forall_coeff_mem_padicCyclotomicField (P : (K∞)[X]) :
   · rw [notMem_support_iff.1 hn]
     exact zero_mem _
 
-private theorem mem_adjoin_simple_of_le {k F : IntermediateField ℚ_[p] Ω} (h : k ≤ F) {x z : Ω}
-    (hz : z ∈ k⟮x⟯) : z ∈ F⟮x⟯ := by
-  rw [← mem_restrictScalars ℚ_[p], restrictScalars_adjoin] at hz ⊢
-  exact adjoin.mono ℚ_[p] _ _ (Set.union_subset_union_left _ fun _ hw ↦ h hw) hz
-
 /-- **Trace-one elements at finite levels.** If `ℚ_p(x)` is Galois over `ℚ_p`, there is a
 constant `C` such that every level `K_j` has a trace-one element of `K_j(x)` over `K_j` of norm
 at most `p ^ (C / (p ^ j (p - 1)))`. -/
@@ -170,8 +166,8 @@ private theorem exists_trace_eq_one_norm_lt_of_isGalois (x : Ω) [IsGalois ℚ_[
   obtain ⟨k, hk⟩ := exists_nat_gt (C / Real.logb p c)
   set j := max j₀ k
   obtain ⟨y, htr, hy⟩ := hlevel j
-  refine ⟨⟨y, mem_adjoin_simple_of_le (padicCyclotomicField.le_cyclotomicTower p Ω j)
-    y.property⟩, ?_, ?_⟩
+  refine ⟨⟨y, IntermediateField.restrictScalars_adjoin_le_of_le
+    (padicCyclotomicField.le_cyclotomicTower p Ω j) {x} y.property⟩, ?_, ?_⟩
   · apply Subtype.ext
     rw [coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem
       (padicCyclotomicField.le_cyclotomicTower p Ω j) (hj₀ j (le_max_left _ _)), htr,
@@ -292,9 +288,9 @@ theorem exists_trace_eq_one_norm_lt_of_cyclotomicTower_le (F : IntermediateField
       exact zero_mem _
     · exact subset_adjoin _ _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ (coeff_mem_coeffs hn)))
   obtain ⟨y, htr, hy⟩ := exists_trace_eq_one_norm_lt_of_finiteDimensional k' a hc
-  have hyF : (y : Ω) ∈ F⟮a⟯ := mem_adjoin_simple_of_le hkF y.property
-  refine ⟨⟨y, hyF⟩, Subtype.ext ?_, hy⟩
-  rw [coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem hkF hcoeff y hyF, htr]
-  rfl
+  refine ⟨⟨y, IntermediateField.restrictScalars_adjoin_le_of_le hkF {a} y.property⟩,
+    Subtype.ext ?_, hy⟩
+  rw [coe_trace_adjoin_simple_eq_of_coeff_minpoly_mem hkF hcoeff y, htr, OneMemClass.coe_one,
+    OneMemClass.coe_one]
 
 end TauCeti
