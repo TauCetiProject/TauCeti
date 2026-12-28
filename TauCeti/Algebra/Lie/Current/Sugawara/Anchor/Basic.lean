@@ -158,7 +158,7 @@ theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
           ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
             (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
   characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
+    rw [LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD,
       apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
 
 /-- **The first-order motion of a central character along `θ ξ` is isomonodromic.** Let `D` be a

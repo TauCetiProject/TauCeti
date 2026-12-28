@@ -214,7 +214,7 @@ series `u`, then the first-order motion of the character `χ` along `D`, restric
 on opers, is evaluation at `q_χ + ε u`. -/
 theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
     {D : derivationLieAlgebra K Û} {u : K⸨X⸩}
-    (hu : ∀ g, χ (derivationLieAlgebra.restrictCenter K Û D (sugawaraOperHom hΦ hΦs h g)) =
+    (hu : ∀ g, (derivationLieAlgebra.characterDeformation D χ (sugawaraOperHom hΦ hΦs h g)).snd =
       (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd) :
     (derivationLieAlgebra.characterDeformation D χ).comp (sugawaraOperHom hΦ hΦs h) =
@@ -223,7 +223,7 @@ theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
   ext g
   · rw [AlgHom.comp_apply, derivationLieAlgebra.fst_characterDeformation, fst_evalFirstOrder,
       ← AlgHom.comp_apply, comp_sugawaraOperHom]
-  · rw [AlgHom.comp_apply, derivationLieAlgebra.snd_characterDeformation, hu]
+  · rw [AlgHom.comp_apply, hu]
 
 /-- **Motions along the vectors `P_q(v)` are isomonodromic.** If the first-order motion of the
 character `χ` along the derivation `D`, restricted to the functions on opers, is evaluation at
@@ -263,7 +263,8 @@ theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra 
             (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
   characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
     rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
-      LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, AlgHom.id_apply, PoissonBracket.d_lie,
+      LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD, AlgHom.id_apply,
+      PoissonBracket.d_lie,
       apply_poissonBracket_eq_snd_evalFirstOrder (isPoissonHom_sugawaraOperHom hΦ hΦs h)
         (comp_sugawaraOperHom hΦ hΦs h χ hχ), Algebra.algebraMap_self_apply]
 
@@ -288,7 +289,7 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
     (isPoissonHom_sugawaraOperHom hΦ hΦs h) (comp_sugawaraOperHom hΦ hΦs h χ hχ) hα
   exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
     rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
-      LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, AlgHom.id_apply, hv]⟩
+      LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD, AlgHom.id_apply, hv]⟩
 
 /-- **The first-order motion of a central character along `θ` is isomonodromic.** Let `α` be a
 differential on the critical center in the span of the differentials of functions on opers, and let

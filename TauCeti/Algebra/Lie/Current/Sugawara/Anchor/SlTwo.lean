@@ -31,9 +31,9 @@ Let `Z` act on the nonzero discrete module `M` by `χ_q`. The center acts on the
 
 * `TauCeti.CurrentAlgebra.sugawaraOperHom_slTwo_apply`: for `sl₂` the homomorphism `ψ` from the
   functions on opers to the critical center is the inverse of the Feigin--Frenkel isomorphism.
-* `TauCeti.CurrentAlgebra.characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq`: the
+* `TauCeti.CurrentAlgebra.characterDeformation_slTwoCentralCharacter_of_mkQ_eq`: the
   first-order motion of `χ_q` along `θ ξ`.
-* `TauCeti.CurrentAlgebra.exists_characterDeformation_slTwoCentralCharacterEquiv_eq`: every vector
+* `TauCeti.CurrentAlgebra.exists_characterDeformation_slTwoCentralCharacter_eq`: every vector
   `P_q(v)` is the motion of `χ_q` along some `θ ξ`.
 * `TauCeti.CurrentAlgebra.centralCharacterModules_slTwo_derivationExtension_iff`: the self-extension
   `E_D(M)` has the central character `χ_q` exactly when `P_q(ξ(q)) = 0`.
@@ -95,38 +95,38 @@ theorem sugawaraOperHom_slTwo_apply (f : LaurentCoordinateAlgebra Unit K) :
 
 /-! ### The motions of the central characters -/
 
-variable [TopologicalSpace K] [DiscreteTopology K] (q : K⸨X⸩)
+variable (q : K⸨X⸩)
 
 omit [Invertible (2 : K)] in
 /-- The oper of the central character attached to `q` has the coordinate `q`. -/
 @[simp]
-theorem sugawaraOperCoordinate_slTwoCentralCharacterEquiv :
-    sugawaraOperCoordinate h (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-      (slTwoCentralCharacterEquiv h K q).property = q := by
+theorem sugawaraOperCoordinate_slTwoCentralCharacter [TopologicalSpace K] [DiscreteTopology K] :
+    sugawaraOperCoordinate h (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+      (continuous_slTwoCentralCharacter h q) = q := by
   ext j
   have hj := AlgHom.congr_fun (comp_sugawaraOperHom hΦ hΦs h
-    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-      (slTwoCentralCharacterEquiv h K q).property) (coord () j)
-  rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, slTwoCentralCharacterEquiv_apply_apply,
+    (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+      (continuous_slTwoCentralCharacter h q)) (coord () j)
+  rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, slTwoCentralCharacter_apply,
     ContinuousAlgEquiv.apply_symm_apply, eval_coord, eval_coord] at hj
   exact hj.symm
 
 /-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for the character `χ = χ_q` of `sl₂`. -/
-private theorem operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv
-    (ξ : CompletedDifferential Unit K) :
+private theorem operLieDeriv_smul_valueAt_slTwoCentralCharacter
+    [TopologicalSpace K] [DiscreteTopology K] (ξ : CompletedDifferential Unit K) :
     operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
         ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
-          (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-            (slTwoCentralCharacterEquiv h K q).property) (exists_isPoleBound _) ())
-        (sugawaraOperCoordinate h (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-          (slTwoCentralCharacterEquiv h K q).property) =
+          (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+            (continuous_slTwoCentralCharacter h q)) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+          (continuous_slTwoCentralCharacter h q)) =
       operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q := by
   have hc : 6 / (a * Module.finrank K (sl (Fin 2) K)) = 2 / a := by
     rw [Module.finrank_eq_card_basis (slFinTwoBasis K), Fintype.card_fin, mul_comm, ← div_div]
     norm_num
   rw [hc]
   -- the value `ξ.valueAt q` has a type which depends on `q`, so substitute the oper coordinate
-  have hq := sugawaraOperCoordinate_slTwoCentralCharacterEquiv hΦ hΦs h q
+  have hq := sugawaraOperCoordinate_slTwoCentralCharacter hΦ hΦs h q
   generalize sugawaraOperCoordinate h _ _ = q' at hq ⊢
   rw [hq]
 
@@ -134,56 +134,60 @@ private theorem operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv
 derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ_q` along `D` is the
 character of `q + ε P_q(-(2 / a) ξ(q))`: on every element of the center it is the evaluation of the
 corresponding function on opers. -/
-theorem characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq
+theorem characterDeformation_slTwoCentralCharacter_of_mkQ_eq
     {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
     (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
       sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
     (z : Subalgebra.center K Û) :
     derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û)
-        (slTwoCentralCharacterEquiv h K q).val z =
+        (slTwoCentralCharacter h q) z =
       evalFirstOrder (fun _ ↦ q)
         (fun _ ↦ operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
+  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
+  let _ : TopologicalSpace K := ⊥
+  have : DiscreteTopology K := ⟨rfl⟩
   have hz := AlgHom.congr_fun (characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h
-    (slTwoCentralCharacterEquiv h K q).val (slTwoCentralCharacterEquiv h K q).property hD)
+    (slTwoCentralCharacter h q) (continuous_slTwoCentralCharacter h q) hD)
       (slTwoFeiginFrenkelEquiv h z)
   rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply] at hz
-  simp only [operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv] at hz
-  simpa only [sugawaraOperCoordinate_slTwoCentralCharacterEquiv] using hz
+  simp only [operLieDeriv_smul_valueAt_slTwoCentralCharacter] at hz
+  simpa only [sugawaraOperCoordinate_slTwoCentralCharacter] using hz
 
 /-- **Every vector `P_q(v)` is a motion of the central character `χ_q`.** For every Laurent series
 `v` there is a continuous differential `ξ` on the space of opers such that the first-order motion of
 `χ_q` along every derivation which represents `θ ξ` is the character of `q + ε P_q(v)`. -/
-theorem exists_characterDeformation_slTwoCentralCharacterEquiv_eq (v : K⸨X⸩) :
+theorem exists_characterDeformation_slTwoCentralCharacter_eq (v : K⸨X⸩) :
     ∃ ξ : CompletedDifferential Unit K, ∀ D : continuousDerivationLieAlgebra K Û,
       (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
           sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ) →
         ∀ z : Subalgebra.center K Û,
           derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û)
-              (slTwoCentralCharacterEquiv h K q).val z =
+              (slTwoCentralCharacter h q) z =
             evalFirstOrder (fun _ ↦ q) (fun _ ↦ operLieDeriv v q) (exists_isPoleBound _)
               (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
   obtain ⟨ξ, hξ⟩ := CompletedDifferential.valueAt_surjective (exists_isPoleBound fun _ : Unit ↦ q)
     fun _ ↦ (-(2 / a))⁻¹ • v
   have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
   refine ⟨ξ, fun D hD z ↦ ?_⟩
-  rw [characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq hΦ hΦs h q hD z]
+  rw [characterDeformation_slTwoCentralCharacter_of_mkQ_eq hΦ hΦs h q hD z]
   simp only [hξ, smul_inv_smul₀ (neg_ne_zero.2 (div_ne_zero two_ne_zero ha))]
 
 /-! ### The self-extensions -/
 
 /-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for `χ = χ_q` vanishes exactly when `P_q(ξ(q))`
 does. -/
-private theorem operLieDeriv_smul_valueAt_eq_zero_iff (ξ : CompletedDifferential Unit K) :
+private theorem operLieDeriv_smul_valueAt_eq_zero_iff [TopologicalSpace K] [DiscreteTopology K]
+    (ξ : CompletedDifferential Unit K) :
     operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
         ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
-          (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-            (slTwoCentralCharacterEquiv h K q).property) (exists_isPoleBound _) ())
-        (sugawaraOperCoordinate h (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
-          (slTwoCentralCharacterEquiv h K q).property) = 0 ↔
+          (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+            (continuous_slTwoCentralCharacter h q)) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q)
+          (continuous_slTwoCentralCharacter h q)) = 0 ↔
       operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
   have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
-  rw [operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv, operLieDeriv_smul]
+  rw [operLieDeriv_smul_valueAt_slTwoCentralCharacter, operLieDeriv_smul]
   simp [ha]
 
 /-- **The self-extension keeps the central character exactly along the stabilizer of the oper.** Let
@@ -191,30 +195,36 @@ the center of `Û` act on the nonzero module `M` by the character `χ_q`, and le
 derivation of `Û` representing `θ ξ`. The center acts on the self-extension `E_D(M)` by `χ_q`
 exactly when `P_q(ξ(q)) = 0`. -/
 theorem centralCharacterModules_slTwo_derivationExtension_iff {M : ModuleCat.{w} Û} [Nontrivial M]
-    (hM : centralCharacterModules (slTwoCentralCharacterEquiv h K q).val M)
+    (hM : centralCharacterModules (slTwoCentralCharacter h q) M)
     {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
     (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
       sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ)) :
-    centralCharacterModules (slTwoCentralCharacterEquiv h K q).val
+    centralCharacterModules (slTwoCentralCharacter h q)
         (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M)) ↔
       operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
+  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
+  let _ : TopologicalSpace K := ⊥
+  have : DiscreteTopology K := ⟨rfl⟩
   refine ⟨fun H ↦ (operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
     (operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h _ hD H),
     fun H ↦ (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2 fun z m ↦ ?_⟩
   rw [← derivationLieAlgebra.snd_characterDeformation,
-    characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq hΦ hΦs h q hD]
+    characterDeformation_slTwoCentralCharacter_of_mkQ_eq hΦ hΦs h q hD]
   simp [operLieDeriv_smul, H, snd_evalFirstOrder_eq_sum_residueProductPairing]
 
 /-- **Nonvanishing of the self-extensions of `sl₂` along moving characters.** Let the center of `Û`
 act on the nonzero discrete module `M` by the character `χ_q`. If `P_q(ξ(q)) ≠ 0`, then the class of
 `ξ` in `Ext¹(M, M)` is not zero. -/
 theorem selfExtClass_slTwo_ne_zero {M : (discreteModules.{max u w} Û).FullSubcategory}
-    [Nontrivial M.obj] (hM : centralCharacterModules (slTwoCentralCharacterEquiv h K q).val M.obj)
+    [Nontrivial M.obj] (hM : centralCharacterModules (slTwoCentralCharacter h q) M.obj)
     {ξ : CompletedDifferential Unit K}
     (hξ : operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q ≠ 0) :
     (sugawaraOuterDerivationHom hΦ hΦs h).selfExtClass M
-      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 := fun h0 ↦
-  hξ ((operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
+      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 := by
+  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
+  let _ : TopologicalSpace K := ⊥
+  have : DiscreteTopology K := ⟨rfl⟩
+  exact fun h0 ↦ hξ ((operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
     (operLieDeriv_eq_zero_of_selfExtClass_eq_zero hΦ hΦs h _ hM h0))
 
 end TauCeti.CurrentAlgebra
