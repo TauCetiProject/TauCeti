@@ -86,11 +86,9 @@ noncomputable def basis : Module.Basis (Position w) k (StringModule hm hle hw) :
 /-- A homomorphism out of a string module is determined by its values on positions. -/
 theorem ext_on_positions {M : Type*} [AddCommMonoid M] [Module (pathAlgebra k Q ⧸ I) M]
     {f g : StringModule hm hle hw →ₗ[pathAlgebra k Q ⧸ I] M}
-    (h : ∀ x, f (basis hm hle hw x) = g (basis hm hle hw x)) : f = g := by
-  let : Module k M := Module.compHom M (algebraMap k (pathAlgebra k Q ⧸ I))
-  have : IsScalarTower k (pathAlgebra k Q ⧸ I) M := IsScalarTower.of_compHom k _ M
-  apply LinearMap.restrictScalars_injective k
-  exact (basis hm hle hw).ext h
+    (h : ∀ x, f (basis hm hle hw x) = g (basis hm hle hw x)) : f = g :=
+  LinearMap.ext_on_range (Submodule.span_eq_top_of_span_eq_top k _ _
+    (basis hm hle hw).span_eq) h
 
 instance : Module.Finite k (StringModule hm hle hw) :=
   Module.Finite.of_basis (basis hm hle hw)

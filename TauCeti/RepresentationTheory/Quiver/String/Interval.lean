@@ -12,11 +12,10 @@ import TauCeti.Logic.Relation
 # Intervals of matching positions
 
 For arbitrary words each projection of a connected component is an interval.
-Indeed, one edge changes prefix length by one. If the second word is reduced,
-a fixed neighbour in the first word determines the other endpoint. This lets
-us straighten walks along the first word and proves injectivity there. Both
-projections are injective when both words are reduced, in particular for strings.
-We synchronize straightened walks along the common word of two overlaps.
+A projection is injective if the opposite word is reduced. When both outer
+words are reduced, all matches through two components sharing a middle word
+lie in one outer component (`join_quot_eq`). Thus a nonzero composite of
+graph maps is a single graph map.
 -/
 
 public section
@@ -102,16 +101,20 @@ theorem unique_over (hw' : w'.IsReduced)
   have hl := congrArg (fun x : Position w => x.left.length) he
   exact eq_of_forward (ascend hw' h hl.le) hl.ge
 
-/-- Each source position occurs at most once in a graph map. -/
-theorem right_unique (hw' : w'.IsReduced) {C : AdmissibleComponent w w'}
-    {x : Position w} {y z : Position w'} (h : Quot.mk MatchingStep (x, y) = C.val)
-    (e : Quot.mk MatchingStep (x, z) = C.val) : y = z :=
+/-- Each source position occurs at most once per component when the opposite word
+is reduced. -/
+theorem right_unique (hw' : w'.IsReduced)
+    {C : Quot (MatchingStep (w := w) (w' := w'))}
+    {x : Position w} {y z : Position w'} (h : Quot.mk MatchingStep (x, y) = C)
+    (e : Quot.mk MatchingStep (x, z) = C) : y = z :=
   congrArg Prod.snd (unique_over hw' (h.trans e.symm) rfl)
 
-/-- Each target position occurs at most once in a graph map. -/
-theorem left_unique (hw : w.IsReduced) {C : AdmissibleComponent w w'}
-    {x y : Position w} {z : Position w'} (h : Quot.mk MatchingStep (x, z) = C.val)
-    (e : Quot.mk MatchingStep (y, z) = C.val) : x = y :=
+/-- Each target position occurs at most once per component when the opposite word
+is reduced. -/
+theorem left_unique (hw : w.IsReduced)
+    {C : Quot (MatchingStep (w := w) (w' := w'))}
+    {x y : Position w} {z : Position w'} (h : Quot.mk MatchingStep (x, z) = C)
+    (e : Quot.mk MatchingStep (y, z) = C) : x = y :=
   congrArg Prod.snd (unique_over hw (swap_quot_eq (h.trans e.symm)) rfl)
 
 /-- The first projection of a component contains every intermediate cut. -/

@@ -84,15 +84,6 @@ theorem isAdmissible_iff {C : Quot (MatchingStep (w := w) (w' := w'))} :
 abbrev AdmissibleComponent (w : Path a b) (w' : Path c d) :=
   {C : Quot (MatchingStep (w := w) (w' := w')) // IsAdmissible C}
 
-/-- The relation between cuts belonging to a given overlap component. -/
-def AdmissibleComponent.Matches (C : AdmissibleComponent w w') (x : Position w)
-    (y : Position w') : Prop :=
-  Quot.mk MatchingStep (x, y) = C.val
-
-@[simp]
-theorem AdmissibleComponent.matches_iff {C : AdmissibleComponent w w'} {x : Position w}
-    {y : Position w'} : C.Matches x y ↔ Quot.mk MatchingStep (x, y) = C.val := Iff.rfl
-
 section
 
 variable {f g : Symmetrify Q} {w'' : Path f g}
@@ -100,7 +91,8 @@ variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
 
 /-- The composite relation on cuts, through a common middle position. -/
 def Through (p : Position w × Position w'') : Prop :=
-  Relation.Comp C.Matches D.Matches p.1 p.2
+  ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
+    Quot.mk MatchingStep (y, p.2) = D.val
 
 theorem through_iff {p : Position w × Position w''} :
     Through C D p ↔ ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧

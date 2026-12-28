@@ -55,7 +55,7 @@ theorem through_congr {p q : Position w × Position w''}
   iff_of_eq (congrArg (Quot.lift (Through C D)
     (fun _ _ he => propext (through_step C D he))) h)
 
-/-- The lifted incoming and outgoing arrows pass through both overlaps. -/
+/-- Outer cuts matched through a common middle cut form a pair in an admissible component. -/
 theorem through_admissible {p : Position w × Position w''} (h : Through C D p) :
     IsAdmissible (Quot.mk MatchingStep p) := by
   apply isAdmissible_iff.mpr

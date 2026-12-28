@@ -44,7 +44,7 @@ theorem graphMap_apply_of_mem (C : Position.AdmissibleComponent w w')
   apply (B').ext_elem_iff.mpr
   intro z
   have he : Quot.mk Position.MatchingStep (x, z) = C.val ↔ y = z :=
-    ⟨fun g => Position.right_unique hw'.reduced (C := C) h g, fun g => g ▸ h⟩
+    ⟨fun g => Position.right_unique hw'.reduced (C := C.val) h g, fun g => g ▸ h⟩
   rw [repr_graphMapBasis, Module.Basis.repr_self_apply]
   simp only [he]
 
@@ -72,7 +72,7 @@ theorem repr_graphMap_comp (C : Position.AdmissibleComponent w w')
       rw [Position.through_iff]
       refine ⟨?_, fun g => ⟨y, hy, g⟩⟩
       rintro ⟨t, ht, g⟩
-      obtain rfl := Position.right_unique hw'.reduced (C := C) hy ht
+      obtain rfl := Position.right_unique hw'.reduced (C := C.val) hy ht
       exact g
     rw [graphMap_apply_of_mem hm hle hw hw' C x y hy, repr_graphMapBasis]
     simp only [he]
