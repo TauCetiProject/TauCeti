@@ -40,7 +40,9 @@ thickenings as sublevel sets of the distance function, and their complements as 
 superlevel sets (`TauCeti.compl_cthickening_eq_setOf_lt_infDist`). If the Hausdorff extended
 distance between `s` and `t` is at most `η ≥ 0`, the closed `r`-thickening of `s` lies in the closed
 `(r + η)`-thickening of `t` for every `r ≥ 0`
-(`TauCeti.cthickening_subset_cthickening_add_of_hausdorffEDist_le`). If a compact set does not meet
+(`TauCeti.cthickening_subset_cthickening_add_of_hausdorffEDist_le`). In particular,
+`s` lies in the closed thickening of `t` by their Hausdorff distance when it is finite
+(`TauCeti.subset_cthickening_hausdorffDist`). If a compact set does not meet
 the closed `δ`-thickening of a set `t`, its own closed `δ`-thickening does not meet `t`
 (`IsCompact.disjoint_cthickening_left`). A point is not in the closed `δ`-thickening of the
 complement of a ball around it of larger radius (`TauCeti.notMem_cthickening_compl_ball`). A ball
@@ -153,6 +155,13 @@ theorem cthickening_subset_cthickening_add_of_hausdorffEDist_le {X : Type*}
   fun x hx ↦ mem_cthickening_iff.2 <| (infEDist_le_infEDist_add_hausdorffEDist).trans <| by
     rw [ENNReal.ofReal_add hr hη]
     exact add_le_add (mem_cthickening_iff.1 hx) h
+
+/-- If the extended Hausdorff distance between `s` and `t` is finite, then `s` lies in the
+closed thickening of `t` by their Hausdorff distance. -/
+theorem subset_cthickening_hausdorffDist {X : Type*} [PseudoMetricSpace X] {s t : Set X}
+    (h : hausdorffEDist s t ≠ ⊤) : s ⊆ cthickening (hausdorffDist s t) t :=
+  fun _ hx ↦ mem_cthickening_iff.2 <|
+    (infEDist_le_hausdorffEDist_of_mem hx).trans (ENNReal.ofReal_toReal h).ge
 
 /-- If the closed balls `closedBall p η`, `p ∈ J`, cover a set `T`, then there is `I ⊆ J` such that
 the balls with centres in `I` still cover `T` and their union has extended diameter at most

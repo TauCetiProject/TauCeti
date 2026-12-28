@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import TauCeti.Analysis.Convex.Segment.Sum
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Increasing valuations: segments act linearly, and continuity
@@ -270,8 +270,9 @@ private theorem apply_le_apply_add_of_hausdorffDist_le (hval : IsConvexValuation
   simp only [one_smul] at hQc hQv hQ0
   -- `K ⊆ L + t • Q`.
   have hsub : K ⊆ L + ∑ i, t • segment ℝ (-w i) (w i) := by
-    refine (hL.subset_add_closedBall_hausdorffDist
+    refine (subset_cthickening_hausdorffDist
       (hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded)).trans ?_
+    rw [← hL.add_closedBall_zero hausdorffDist_nonneg]
     have h := smul_set_mono (a := t) hw
     rw [smul_unitClosedBall_of_nonneg ht₀, Finset.smul_sum] at h
     exact add_subset_add_left ((closedBall_subset_closedBall hKL).trans h)
@@ -328,32 +329,24 @@ theorem isHausdorffContinuous_of_monotone [FiniteDimensional ℝ E] (hval : IsCo
     (hmono : ∀ K M : Set E, IsCompact K → Convex ℝ K → K.Nonempty → IsCompact M → Convex ℝ M →
       K ⊆ M → φ K ≤ φ M) :
     IsHausdorffContinuous φ := by
-  rw [isHausdorffContinuous_iff_hausdorffDist]
-  intro K hK hKc hKne ε hε
-  obtain ⟨R₀, hR₀⟩ := hK.isBounded.subset_closedBall 0
-  set R := max R₀ 0 + 1
-  obtain ⟨C, hC0, hbound⟩ := exists_abs_sub_le_mul_hausdorffDist hval htr hmono R
-  refine ⟨min 1 (ε / (C + 1)), by positivity, fun L hL hLc hLne hLK ↦ ?_⟩
-  set δ := min 1 (ε / (C + 1))
-  have hδ₁ : δ ≤ 1 := min_le_left _ _
-  have hKR : K ⊆ closedBall 0 R :=
-    hR₀.trans (closedBall_subset_closedBall (by linarith [le_max_left R₀ 0]))
-  have hLR : L ⊆ closedBall 0 R := by
+  rw [isHausdorffContinuous_def, continuous_iff_continuousAt]
+  intro K
+  obtain ⟨R₀, hR₀⟩ := K.isCompact.isBounded.subset_closedBall 0
+  set R := R₀ + 1
+  obtain ⟨C, -, hbound⟩ := exists_abs_sub_le_mul_hausdorffDist hval htr hmono R
+  refine continuousAt_of_locally_lipschitz one_pos C fun L hLK ↦ ?_
+  rw [← ConvexBody.hausdorffDist_coe] at hLK ⊢
+  rw [Real.dist_eq]
+  have hKR : (K : Set E) ⊆ closedBall 0 R :=
+    hR₀.trans (closedBall_subset_closedBall (le_add_of_nonneg_right zero_le_one))
+  have hLR : (L : Set E) ⊆ closedBall 0 R := by
     intro y hy
     obtain ⟨x, hx, hxy⟩ := exists_dist_lt_of_hausdorffDist_lt hy hLK
-      (hausdorffEDist_ne_top_of_nonempty_of_bounded hLne hKne hL.isBounded hK.isBounded)
-    have hx' := mem_closedBall.1 (hR₀ hx)
+      (hausdorffEDist_ne_top_of_nonempty_of_bounded L.nonempty K.nonempty
+        L.isCompact.isBounded K.isCompact.isBounded)
     rw [mem_closedBall]
-    linarith [dist_triangle y x 0, le_max_left R₀ 0]
-  have h₃ : C * δ < ε :=
-    calc C * δ ≤ C * (ε / (C + 1)) :=
-          mul_le_mul_of_nonneg_left (min_le_right _ _) hC0
-      _ < ε := by
-          rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
-          nlinarith
-  rw [Real.dist_eq]
-  exact (hbound L K hL hLc hLne hLR hK hKc hKne hKR).trans_lt
-    ((mul_le_mul_of_nonneg_left hLK.le hC0).trans_lt h₃)
+    linarith [dist_triangle y x 0, mem_closedBall.1 (hR₀ hx)]
+  exact hbound L K L.isCompact L.convex L.nonempty hLR K.isCompact K.convex K.nonempty hKR
 
 end Continuity
 
