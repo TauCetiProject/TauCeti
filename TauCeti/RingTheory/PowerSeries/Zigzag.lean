@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.RingTheory.PowerSeries.XPowRecursion
 
 /-!
@@ -48,15 +48,17 @@ recursions running away from `j`, with infinitely many nonzero exponents, and ar
 
 **Isolated peaks.** The weight can also have several local minima, separated by nodes of larger
 weight, and then the cokernel has torsion. Suppose that `j` is a node of minimal weight and that,
-running away from `j`, every step down is preceded by a step up which is at least as large
-(`PowerSeries.IsZigzagBasin d j`). So every step down leaves a **peak**, a node of larger weight
-than its two neighbours, and of these two the one nearer to `j` has the smaller weight or the same.
-If `[p]` is a peak with neighbours `[i]`, nearer to `j`, and `[o]`, of weights `w i ≤ w o`, then
-`[p]` is a multiple of each of them: it is `-X ^ (w p - w i) [i]` and also `-X ^ (w p - w o) [o]`.
-So `[o] - X ^ (w o - w i) [i]` is killed by `X ^ (w p - w o)`, whose exponent is the size of the
-step down. Changing each `[p]` by a multiple of `[i]` turns the zigzag into the one where the
-peak is lowered to the weight of `i`, with the edge from `p` to `o` multiplied by `X ^ (w p - w o)`.
-The lowered weight is unimodal, and its zigzag map is injective, so the cokernel is
+running away from `j`, every step down is preceded by a step up which is at least as large. Suppose
+also that in both directions there are infinitely many nodes such that the next two nodes, running
+away from `j`, both have strictly larger weight (`PowerSeries.IsZigzagBasin d j`). Every step down
+leaves a **peak**, a node of larger weight than its two neighbours, and of these two the one nearer
+to `j` has the smaller weight or the same. If `[p]` is a peak with neighbours `[i]`, nearer to `j`,
+and `[o]`, of weights `w i ≤ w o`, then `[p]` is a multiple of each of them: it is
+`-X ^ (w p - w i) [i]` and also `-X ^ (w p - w o) [o]`. So `[o] - X ^ (w o - w i) [i]` is killed by
+`X ^ (w p - w o)`, whose exponent is the size of the step down. Changing each `[p]` by a multiple of
+`[i]` turns the zigzag into the one where the peak is lowered to the weight of `i`, with the edge
+from `p` to `o` multiplied by `X ^ (w p - w o)`. By the growth condition the lowered weight is
+unbounded in both directions, so it is unimodal. Its zigzag map is injective, so the cokernel is
 `R⟦X⟧ × ∏ k, R⟦X⟧ ⧸ (X ^ e k)`, where `e k` is the size of the step down along the edge `k`, and `0`
 if there is none (`PowerSeries.zigzagTorsionExponent`).
 
@@ -76,8 +78,10 @@ type.
 * `PowerSeries.IsZigzagMinimum d j`: the weight with increments `d` does not increase up to the
   node `j`, does not decrease afterwards, and is unbounded in both directions. So `j` is a node of
   minimal weight, not necessarily the only one.
-* `PowerSeries.IsZigzagBasin d j`: the node `j` has minimal weight, and running away from `j` every
-  step down is preceded by a step up which is at least as large.
+* `PowerSeries.IsZigzagBasin d j`: the node `j` has minimal weight, running away from `j` every
+  step down is preceded by a step up which is at least as large, and in both directions there are
+  infinitely many nodes such that the next two nodes, running away from `j`, both have strictly
+  larger weight.
 * `PowerSeries.zigzagTorsionExponent d j k`: the size of the step down along the edge `k`, running
   away from `j`.
 * `PowerSeries.zigzagQuotientRangeEquiv`: the cokernel of a product of zigzags with isolated peaks
@@ -93,11 +97,12 @@ type.
   of a unimodal zigzag have exactly one solution.
 * `PowerSeries.injective_of_zigzag`: the map of a product of zigzags whose weights eventually do
   not decrease, and increase infinitely often, is injective.
-* `PowerSeries.zigzagQuotientRangeEquiv_symm_apply_zero` and
-  `PowerSeries.zigzagQuotientRangeEquiv_symm_single`: the inverse equivalence sends the coordinate
-  vector of the path `i` to the class of the chosen node of minimal weight of the path.
-* `PowerSeries.zigzagQuotientRangeEquiv_symm_single_of_lt` and
-  `PowerSeries.zigzagQuotientRangeEquiv_symm_single_of_gt`: it sends the generator of
+* `PowerSeries.IsZigzagMinimum.zigzagTorsionExponent_eq_zero`: a unimodal zigzag has no torsion.
+* `PowerSeries.zigzagQuotientRangeEquiv_symm_mk_zero` and
+  `PowerSeries.zigzagQuotientRangeEquiv_symm_single_zero`: the inverse equivalence sends the
+  coordinate vector of the path `i` to the class of the chosen node of minimal weight of the path.
+* `PowerSeries.zigzagQuotientRangeEquiv_symm_zero_single_of_lt` and
+  `PowerSeries.zigzagQuotientRangeEquiv_symm_zero_single_of_gt`: it sends the generator of
   `R⟦X⟧ ⧸ (X ^ e k)` to the class `[o] - X ^ (w o - w i) [i]` of the peak which the edge `k` leaves.
 -/
 
@@ -312,45 +317,61 @@ theorem zigzagTorsionExponent_of_lt (d : ℤ → ℤ) {j k : ℤ} (hk : j < k) :
     zigzagTorsionExponent d j k = (-d k).toNat :=
   ite_eq_right hk.not_ge
 
-/-- The map `b ↦ b + u * b (· - 1) + v * b (· + 1)`, which adds to each coordinate multiples of its
-two neighbours. -/
-private noncomputable def shear (u v : ℤ → R⟦X⟧) : (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
-  LinearMap.pi fun l => LinearMap.proj l + u l • LinearMap.proj (l - 1) +
-    v l • LinearMap.proj (l + 1)
+/-- The torsion exponents of a unimodal zigzag vanish, so its cokernel is free. -/
+theorem IsZigzagMinimum.zigzagTorsionExponent_eq_zero {d : ℤ → ℤ} {j : ℤ}
+    (h : IsZigzagMinimum d j) (k : ℤ) : zigzagTorsionExponent d j k = 0 := by
+  rcases le_or_gt k j with hk | hk
+  · rw [zigzagTorsionExponent_of_le d hk, Int.toNat_eq_zero]
+    exact h.nonpos k hk
+  · rw [zigzagTorsionExponent_of_lt d hk, Int.toNat_eq_zero, neg_nonpos]
+    exact h.nonneg k hk
 
-private theorem shear_apply (u v : ℤ → R⟦X⟧) (b : ℤ → R⟦X⟧) (l : ℤ) :
-    shear u v b l = b l + u l * b (l - 1) + v l * b (l + 1) := by
-  simp [shear]
+/-- The map `b ↦ u * b (· - 1) + v * b (· + 1)`, which sends a family to the family of combinations
+of the two neighbours of each coordinate. -/
+private noncomputable def shearDisplacement (u v : ℤ → R⟦X⟧) :
+    (ℤ → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
+  LinearMap.pi fun l => u l • LinearMap.proj (l - 1) + v l • LinearMap.proj (l + 1)
 
-private theorem shear_single (u v : ℤ → R⟦X⟧) (k : ℤ) (c : R⟦X⟧) :
-    shear u v (Pi.single k c) =
+private theorem shearDisplacement_apply (u v : ℤ → R⟦X⟧) (b : ℤ → R⟦X⟧) (l : ℤ) :
+    shearDisplacement u v b l = u l * b (l - 1) + v l * b (l + 1) := by
+  simp [shearDisplacement]
+
+/-- The automorphism `b ↦ b + u * b (· - 1) + v * b (· + 1)`, which adds to each coordinate
+multiples of its two neighbours, if the coordinates which are changed are not among those which are
+added. -/
+private noncomputable def shearEquiv (u v : ℤ → R⟦X⟧) (huu : ∀ l, u l * u (l - 1) = 0)
+    (huv : ∀ l, u l * v (l - 1) = 0) (hvu : ∀ l, v l * u (l + 1) = 0)
+    (hvv : ∀ l, v l * v (l + 1) = 0) : (ℤ → R⟦X⟧) ≃ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
+  (shearDisplacement u v).idAddEquiv <| LinearMap.ext fun b => funext fun l => by
+    simp only [LinearMap.comp_apply, shearDisplacement_apply, sub_add_cancel, add_sub_cancel_right,
+      LinearMap.zero_apply, Pi.zero_apply]
+    linear_combination b (l - 1 - 1) * huu l + b l * huv l + b l * hvu l + b (l + 1 + 1) * hvv l
+
+section shearEquiv
+
+variable {u v : ℤ → R⟦X⟧} (huu : ∀ l, u l * u (l - 1) = 0) (huv : ∀ l, u l * v (l - 1) = 0)
+  (hvu : ∀ l, v l * u (l + 1) = 0) (hvv : ∀ l, v l * v (l + 1) = 0)
+
+private theorem shearEquiv_apply (b : ℤ → R⟦X⟧) (l : ℤ) :
+    shearEquiv u v huu huv hvu hvv b l = b l + (u l * b (l - 1) + v l * b (l + 1)) := by
+  rw [shearEquiv, LinearMap.idAddEquiv_apply, Pi.add_apply, shearDisplacement_apply]
+
+private theorem shearEquiv_symm_apply (b : ℤ → R⟦X⟧) (l : ℤ) :
+    (shearEquiv u v huu huv hvu hvv).symm b l = b l - (u l * b (l - 1) + v l * b (l + 1)) := by
+  rw [shearEquiv, LinearMap.idAddEquiv_symm_apply, Pi.sub_apply, shearDisplacement_apply]
+
+private theorem shearEquiv_single (k : ℤ) (c : R⟦X⟧) :
+    shearEquiv u v huu huv hvu hvv (Pi.single k c) =
       Pi.single k c + Pi.single (k + 1) (u (k + 1) * c) + Pi.single (k - 1) (v (k - 1) * c) := by
   funext l
-  simp only [shear_apply, Pi.add_apply, Pi.single_apply, sub_eq_iff_eq_add, eq_sub_iff_add_eq]
+  simp only [shearEquiv_apply, Pi.add_apply, Pi.single_apply, sub_eq_iff_eq_add,
+    eq_sub_iff_add_eq, ← add_assoc]
   congr 1
   · congr 1
     rcases eq_or_ne l (k + 1) with rfl | hl <;> simp [*]
   · rcases eq_or_ne (l + 1) k with rfl | hl <;> simp [*]
 
-/-- If the coordinates which are changed are not among those which are added, the shears by `(u, v)`
-and by `(-u, -v)` are inverse to each other. -/
-private theorem shear_neg_shear {u v : ℤ → R⟦X⟧} (huu : ∀ l, u l * u (l - 1) = 0)
-    (huv : ∀ l, u l * v (l - 1) = 0) (hvu : ∀ l, v l * u (l + 1) = 0)
-    (hvv : ∀ l, v l * v (l + 1) = 0) (b : ℤ → R⟦X⟧) : shear (-u) (-v) (shear u v b) = b := by
-  funext l
-  simp only [shear_apply, Pi.neg_apply, sub_add_cancel, add_sub_cancel_right]
-  linear_combination (-b (l - 1 - 1)) * huu l - b l * huv l - b l * hvu l - b (l + 1 + 1) * hvv l
-
-/-- The shear by `(u, v)` as an automorphism, if the coordinates which are changed are not among
-those which are added. -/
-private noncomputable def shearEquiv (u v : ℤ → R⟦X⟧) (huu : ∀ l, u l * u (l - 1) = 0)
-    (huv : ∀ l, u l * v (l - 1) = 0) (hvu : ∀ l, v l * u (l + 1) = 0)
-    (hvv : ∀ l, v l * v (l + 1) = 0) : (ℤ → R⟦X⟧) ≃ₗ[R⟦X⟧] ℤ → R⟦X⟧ :=
-  LinearEquiv.ofLinearMap (shear u v) (shear (-u) (-v))
-    (LinearMap.ext fun b => by
-      simpa using shear_neg_shear (u := -u) (v := -v) (by simpa using huu) (by simpa using huv)
-        (by simpa using hvu) (by simpa using hvv) b)
-    (LinearMap.ext fun b => shear_neg_shear huu huv hvu hvv b)
+end shearEquiv
 
 /-- The increments of the unimodal weight obtained by lowering each peak to the weight of its
 neighbour nearer to `j`. -/
@@ -432,6 +453,27 @@ private theorem rightShear_mul_rightShear (l : ℤ) :
   unfold rightShear
   split_ifs <;> first | omega | simp
 
+/-- Next to a peak `l - 1` to the left of `j`, the exponent of the lowered zigzag at the node `l`
+for the edge `l` and the torsion exponent of this edge both vanish. -/
+private theorem loweredIncrement_add_torsionExponent_left {l : ℤ} (hl : l ≤ j)
+    (hd : 0 < d (l - 1)) :
+    (-loweredIncrement d j l).toNat + zigzagTorsionExponent d j l = 0 := by
+  have h2 := h.add_nonpos (l - 1)
+  rw [sub_add_cancel] at h2
+  unfold loweredIncrement zigzagTorsionExponent
+  split_ifs <;> omega
+
+/-- Next to a peak `l + 1` to the right of `j`, the exponent of the lowered zigzag at the node `l`
+for the edge `l + 1` and the torsion exponent of this edge both vanish. -/
+private theorem loweredIncrement_add_torsionExponent_right {l : ℤ} (hl : j ≤ l)
+    (hd : d (l + 2) < 0) :
+    (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) = 0 := by
+  have h2 := h.add_nonneg (l + 2)
+  rw [show l + 2 - 1 = l + 1 by ring] at h2
+  simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right, add_assoc,
+    Int.reduceAdd]
+  split_ifs <;> omega
+
 /-- The coefficient identity at a node `l` for the edge `l`, comparing the zigzag with its lowering
 after the shears. -/
 private theorem leftShear_coeff (l : ℤ) :
@@ -466,10 +508,8 @@ private theorem leftShear_coeff (l : ℤ) :
   by_cases hl' : l ≤ j ∧ 0 < d (l - 1)
   · -- `l - 1` is a peak to the left of `j`.
     have hu : leftShear R d j l = X ^ (-d l).toNat - 1 := ite_eq_left hl'
-    have e1 : (-loweredIncrement d j l).toNat + zigzagTorsionExponent d j l = 0 := by
-      unfold loweredIncrement zigzagTorsionExponent
-      split_ifs <;> omega
-    rw [hu, hu', e1, show (d l).toNat = 0 by omega]
+    rw [hu, hu', h.loweredIncrement_add_torsionExponent_left hl'.1 hl'.2,
+      show (d l).toNat = 0 by omega]
     ring
   · have hu : leftShear R d j l = 0 := ite_eq_right hl'
     have e1 : (-loweredIncrement d j l).toNat + zigzagTorsionExponent d j l = (-d l).toNat := by
@@ -514,11 +554,8 @@ private theorem rightShear_coeff (l : ℤ) :
   by_cases hl' : j ≤ l ∧ d (l + 2) < 0
   · -- `l + 1` is a peak to the right of `j`.
     have hv : rightShear R d j l = X ^ (d (l + 1)).toNat - 1 := ite_eq_left hl'
-    have e1 : (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) = 0 := by
-      simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right, add_assoc,
-        Int.reduceAdd]
-      split_ifs <;> omega
-    rw [hv, hv', e1, show (-d (l + 1)).toNat = 0 by omega]
+    rw [hv, hv', h.loweredIncrement_add_torsionExponent_right hl'.1 hl'.2,
+      show (-d (l + 1)).toNat = 0 by omega]
     ring
   · have hv : rightShear R d j l = 0 := ite_eq_right hl'
     have e1 : (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) =
@@ -538,10 +575,8 @@ private theorem leftShear_mul_X_pow (l : ℤ) :
   by_cases hl : l ≤ j ∧ 0 < d (l - 1)
   · have h2 := h.add_nonpos (l - 1)
     rw [sub_add_cancel] at h2
-    have e1 : (-loweredIncrement d j l).toNat + zigzagTorsionExponent d j l = 0 := by
-      unfold loweredIncrement zigzagTorsionExponent
-      split_ifs <;> omega
-    rw [← pow_add, e1, show (-d (l - 1)).toNat = 0 by omega]
+    rw [← pow_add, h.loweredIncrement_add_torsionExponent_left hl.1 hl.2,
+      show (-d (l - 1)).toNat = 0 by omega]
     ring
   · rw [show leftShear R d j l = 0 from ite_eq_right hl, zero_mul, mul_zero]
 
@@ -554,11 +589,8 @@ private theorem rightShear_mul_X_pow (l : ℤ) :
   by_cases hl : j ≤ l ∧ d (l + 2) < 0
   · have h2 := h.add_nonneg (l + 2)
     rw [show l + 2 - 1 = l + 1 by ring] at h2
-    have e1 : (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) = 0 := by
-      simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right, add_assoc,
-        Int.reduceAdd]
-      split_ifs <;> omega
-    rw [← pow_add, e1, show (d (l + 2)).toNat = 0 by omega]
+    rw [← pow_add, h.loweredIncrement_add_torsionExponent_right hl.1 hl.2,
+      show (d (l + 2)).toNat = 0 by omega]
     ring
   · rw [show rightShear R d j l = 0 from ite_eq_right hl, zero_mul, mul_zero]
 
@@ -588,10 +620,9 @@ private theorem zigzagMap_eq_nodeShear (a : ℤ → R⟦X⟧) :
     zigzagMap d a = h.nodeShear R (zigzagMap (loweredIncrement d j)
       fun k => X ^ zigzagTorsionExponent d j k * h.edgeShear R a k) := by
   rw [← LinearEquiv.symm_apply_eq]
-  change shear (-leftShear R d j) (-rightShear R d j) _ = _
   funext l
-  change _ = zigzagMap _ (fun k => _ * shear _ _ a k) l
-  simp only [shear_apply, zigzagMap_apply, Pi.neg_apply, sub_add_cancel, add_sub_cancel_right,
+  simp only [nodeShear, edgeShear, shearEquiv_symm_apply, shearEquiv_apply, zigzagMap_apply,
+    Pi.neg_apply, sub_add_cancel, add_sub_cancel_right,
     show l + 1 + 1 = l + 2 by ring]
   linear_combination a l * h.leftShear_coeff (R := R) l +
     a (l + 1) * h.rightShear_coeff (R := R) l - a (l - 1) * h.leftShear_mul_X_pow (R := R) l -
@@ -654,8 +685,8 @@ private theorem mem_range_zigzagMap_iff (b : ℤ → R⟦X⟧) :
 private theorem nodeShear_single (k : ℤ) (c : R⟦X⟧) :
     h.nodeShear R (Pi.single k c) =
       Pi.single k c + Pi.single (k + 1) (leftShear R d j (k + 1) * c) +
-        Pi.single (k - 1) (rightShear R d j (k - 1) * c) :=
-  shear_single _ _ k c
+        Pi.single (k - 1) (rightShear R d j (k - 1) * c) := by
+  rw [nodeShear, shearEquiv_single]
 
 private theorem nodeEquiv_symm_single_self (c : R⟦X⟧) :
     (h.nodeEquiv R).symm (Pi.single j c) = (c, 0) := by
@@ -771,8 +802,8 @@ private theorem zigzagReading_snd (h : ∀ i, IsZigzagBasin (d i) (j i)) (e : E 
         (edge.symm x).2) := by
   rfl
 
-private theorem ker_zigzagReading (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+private theorem ker_zigzagReading (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k) :
     LinearMap.ker (zigzagReading (R := R) edge node h e) = LinearMap.range T := by
   ext b
@@ -806,11 +837,11 @@ private theorem surjective_zigzagReading (h : ∀ i, IsZigzagBasin (d i) (j i)) 
 by which the weight steps down along `x`, running away from the chosen minimum `j i` of the path
 (`PowerSeries.zigzagTorsionExponent`). Here `T` is a linear map which, after the edges and the nodes
 are labelled by `I × ℤ`, is the zigzag map with increments `d i` on the path `i`. The generators are
-given in `PowerSeries.zigzagQuotientRangeEquiv_symm_single`,
-`PowerSeries.zigzagQuotientRangeEquiv_symm_single_of_lt` and
-`PowerSeries.zigzagQuotientRangeEquiv_symm_single_of_gt`. -/
-noncomputable def zigzagQuotientRangeEquiv (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+given in `PowerSeries.zigzagQuotientRangeEquiv_symm_single_zero`,
+`PowerSeries.zigzagQuotientRangeEquiv_symm_zero_single_of_lt` and
+`PowerSeries.zigzagQuotientRangeEquiv_symm_zero_single_of_gt`. -/
+noncomputable def zigzagQuotientRangeEquiv (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k) :
     ((N → R⟦X⟧) ⧸ LinearMap.range T) ≃ₗ[R⟦X⟧]
       (I → R⟦X⟧) × ((x : E) → R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ e x}) :=
@@ -818,8 +849,8 @@ noncomputable def zigzagQuotientRangeEquiv (h : ∀ i, IsZigzagBasin (d i) (j i)
     (zigzagReading (R := R) edge node h e).quotKerEquivOfSurjective
       (surjective_zigzagReading edge node h e)
 
-private theorem zigzagQuotientRangeEquiv_mk (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+private theorem zigzagQuotientRangeEquiv_mk (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     (b : N → R⟦X⟧) :
     zigzagQuotientRangeEquiv edge node h he hT (Submodule.Quotient.mk b) =
@@ -829,8 +860,8 @@ private theorem zigzagQuotientRangeEquiv_mk (h : ∀ i, IsZigzagBasin (d i) (j i
 /-- The inverse of the equivalence `PowerSeries.zigzagQuotientRangeEquiv` sends `(φ, 0)` to the
 class of the extension of `φ` by zero along the chosen minima: the family with value `φ i` at
 `node (i, j i)`, and zero elsewhere. -/
-theorem zigzagQuotientRangeEquiv_symm_apply_zero (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+theorem zigzagQuotientRangeEquiv_symm_mk_zero (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     (φ : I → R⟦X⟧) :
     (zigzagQuotientRangeEquiv edge node h he hT).symm (φ, 0) =
@@ -860,17 +891,15 @@ variable [DecidableEq I] [DecidableEq N]
 `PowerSeries.zigzagQuotientRangeEquiv`, to the class of the chosen minimum `node (i, j i)` of the
 path. -/
 @[simp]
-theorem zigzagQuotientRangeEquiv_symm_single (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+theorem zigzagQuotientRangeEquiv_symm_single_zero (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     (i : I) (c : R⟦X⟧) :
     (zigzagQuotientRangeEquiv edge node h he hT).symm (Pi.single i c, 0) =
       Submodule.Quotient.mk (Pi.single (node (i, j i)) c) := by
-  rw [zigzagQuotientRangeEquiv_symm_apply_zero,
-    ← Function.ExtendByZero.linearMap_single R⟦X⟧
-      (fun _ _ h => congrArg Prod.fst (node.injective h) :
-        Function.Injective fun i => node (i, j i))]
-  exact congrArg _ (funext (Function.ExtendByZero.linearMap_apply _ _ _ _)).symm
+  have hn : Function.Injective fun i => node (i, j i) :=
+    fun _ _ h => congrArg Prod.fst (node.injective h)
+  rw [zigzagQuotientRangeEquiv_symm_mk_zero, hn.extend_single]
 
 private theorem single_node_apply (i i' : I) (k : ℤ) (c : R⟦X⟧) :
     (fun l => (Pi.single (node (i, k)) c : N → R⟦X⟧) (node (i', l))) =
@@ -883,7 +912,7 @@ variable [DecidableEq E]
 omit [DecidableEq N] in
 /-- A family supported on the path `i` whose coordinates are, up to a boundary, those of the edge
 `k`, represents the coordinate vector of the edge in the cokernel. -/
-private theorem zigzagQuotientRangeEquiv_symm_single_edge (h : ∀ i, IsZigzagBasin (d i) (j i))
+private theorem zigzagQuotientRangeEquiv_symm_zero_single_edge (h : ∀ i, IsZigzagBasin (d i) (j i))
     {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     {i : I} {k : ℤ} {c : R⟦X⟧} {y a : ℤ → R⟦X⟧} {b : N → R⟦X⟧}
@@ -924,8 +953,8 @@ omit [DecidableEq I] in
 steps up to the peak `k`, its coordinate vector goes, under the inverse of
 `PowerSeries.zigzagQuotientRangeEquiv`, to the class of the difference of the two neighbours of the
 peak, the one of smaller weight being scaled to the weight of the other. -/
-theorem zigzagQuotientRangeEquiv_symm_single_of_lt (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+theorem zigzagQuotientRangeEquiv_symm_zero_single_of_lt (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     {i : I} {k : ℤ} (hk : k < j i) (hd : 0 < d i k) (c : R⟦X⟧) :
     (zigzagQuotientRangeEquiv edge node h he hT).symm
@@ -933,7 +962,7 @@ theorem zigzagQuotientRangeEquiv_symm_single_of_lt (h : ∀ i, IsZigzagBasin (d 
       Submodule.Quotient.mk (Pi.single (node (i, k - 1)) c -
         Pi.single (node (i, k + 1)) (X ^ (-(d i k + d i (k + 1))).toNat * c)) := by
   classical
-  refine zigzagQuotientRangeEquiv_symm_single_edge edge node h he hT (fun i' => ?_)
+  refine zigzagQuotientRangeEquiv_symm_zero_single_edge edge node h he hT (fun i' => ?_)
     ((h i).nodeEquiv_single_of_lt hk hd c)
   have h1 := single_node_apply node i i' (k - 1) c
   have h2 := single_node_apply node i i' (k + 1) (X ^ (-(d i k + d i (k + 1))).toNat * c)
@@ -945,8 +974,8 @@ omit [DecidableEq I] in
 `i` steps down from the peak `k - 1`, its coordinate vector goes, under the inverse of
 `PowerSeries.zigzagQuotientRangeEquiv`, to the class of the difference of the two neighbours of the
 peak, the one of smaller weight being scaled to the weight of the other. -/
-theorem zigzagQuotientRangeEquiv_symm_single_of_gt (h : ∀ i, IsZigzagBasin (d i) (j i)) {e : E → ℕ}
-    (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
+theorem zigzagQuotientRangeEquiv_symm_zero_single_of_gt (h : ∀ i, IsZigzagBasin (d i) (j i))
+    {e : E → ℕ} (he : ∀ i k, e (edge (i, k)) = zigzagTorsionExponent (d i) (j i) k)
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     {i : I} {k : ℤ} (hk : j i + 1 < k) (hd : d i k < 0) (c : R⟦X⟧) :
     (zigzagQuotientRangeEquiv edge node h he hT).symm
@@ -954,7 +983,7 @@ theorem zigzagQuotientRangeEquiv_symm_single_of_gt (h : ∀ i, IsZigzagBasin (d 
       Submodule.Quotient.mk (Pi.single (node (i, k)) c -
         Pi.single (node (i, k - 2)) (X ^ (d i (k - 1) + d i k).toNat * c)) := by
   classical
-  refine zigzagQuotientRangeEquiv_symm_single_edge edge node h he hT (fun i' => ?_)
+  refine zigzagQuotientRangeEquiv_symm_zero_single_edge edge node h he hT (fun i' => ?_)
     ((h i).nodeEquiv_single_of_gt hk hd c)
   have h1 := single_node_apply node i i' k c
   have h2 := single_node_apply node i i' (k - 2) (X ^ (d i (k - 1) + d i k).toNat * c)
