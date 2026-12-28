@@ -141,6 +141,7 @@ theorem HasWeightShift.pow [Fintype n] [DecidableEq n] [Semiring R] {X : Matrix 
 theorem HasWeightShift.mem_add_of_mulVec_ne_zero [Fintype n] [NonUnitalNonAssocSemiring R]
     {X : Matrix n n R} (hX : HasWeightShift w S X) {v : n → R} (hv : ∀ j, v j ≠ 0 → w j ∈ T)
     {i : n} (hi : (X *ᵥ v) i ≠ 0) : w i ∈ S + T := by
+  rw [Matrix.mulVec_apply_eq_sum] at hi
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hi
   exact ⟨_, hX i j (left_ne_zero_of_mul hj), _, hv j (right_ne_zero_of_mul hj),
     sub_add_cancel _ _⟩

@@ -65,10 +65,10 @@ theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matr
 
 variable [AddLeftMono M]
 
-/-- A matrix with positive weight shifts is nilpotent when left translation preserves order.
-The negated weights increase along every nonzero entry. -/
+/-- A matrix with positive weight shifts is nilpotent when left translation preserves order. -/
 theorem HasWeightShift.isNilpotent_of_addLeftMono [Semiring R] {X : Matrix n n R}
     (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
+  -- The negated weights increase along every nonzero entry.
   refine isNilpotent_of_weight_lt (fun i ↦ -w i) fun i j h ↦ ?_
   have hlt : w i + -w i < w i + -w j := by
     rw [add_neg_cancel, ← sub_eq_add_neg]

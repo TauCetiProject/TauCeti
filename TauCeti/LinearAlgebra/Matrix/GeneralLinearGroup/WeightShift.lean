@@ -89,7 +89,8 @@ theorem mem_weightShiftSubgroup_iff_of_subset_Ioi {hS : IsUpperSet S}
 theorem weightShiftSubgroup_mono {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {hT : IsUpperSet T}
     {h0' : T ⊆ Set.Ici 0} (h : S ⊆ T) :
     weightShiftSubgroup (R := R) w S hS h0 ≤ weightShiftSubgroup w T hT h0' :=
-  Submonoid.units_mono fun _ hX ↦ HasWeightShift.mono hX h
+  Submonoid.units_mono fun _ hX ↦
+    mem_weightShiftSubmonoid.2 ((mem_weightShiftSubmonoid.1 hX).mono h)
 
 end AddGroup
 
