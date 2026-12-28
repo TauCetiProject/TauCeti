@@ -8,8 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.Minpoly.Dvd
-import TauCeti.RingTheory.AdjoinRoot.Lift
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
@@ -40,25 +39,12 @@ is abelian over each of its subfields (`IsCyclotomicExtension.Rat.isAbelianGaloi
 
 For an `n`-th cyclotomic extension `L` of a ring `R`, if `Φ_n` is irreducible over an integrally
 closed domain containing `R`, then `R[X] ⧸ (Φ_n)` is isomorphic to `L`, the adjoined root going to a
-chosen primitive root: `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`. Over a domain `R`,
-irreducibility of `Φ_n` over the fraction field is also necessary for `Φ_n` to divide every
-polynomial over `R` vanishing at one of its roots:
-`Polynomial.irreducible_cyclotomic_iff_forall_dvd`.
+chosen primitive root: `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`.
 -/
 
 public section
 
 open Polynomial
-
-/-- Let `R` be a domain with fraction field `K`, and let `ζ` be a root of `Φ_n` in a faithful
-`R`-algebra `A` without zero divisors. Then `Φ_n` is irreducible over `K` exactly when it divides
-every polynomial over `R` vanishing at `ζ`. -/
-theorem Polynomial.irreducible_cyclotomic_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
-    [Field K] [Algebra R K] [IsFractionRing R K] [Semiring A] [NoZeroDivisors A] [Algebra R A]
-    [FaithfulSMul R A] {n : ℕ} {ζ : A} (hζ : aeval ζ (cyclotomic n R) = 0) :
-    Irreducible (cyclotomic n K) ↔ ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p := by
-  rw [← map_cyclotomic n (algebraMap R K)]
-  exact (cyclotomic.monic n R).irreducible_map_iff_forall_dvd K hζ
 
 section AdjoinRoot
 

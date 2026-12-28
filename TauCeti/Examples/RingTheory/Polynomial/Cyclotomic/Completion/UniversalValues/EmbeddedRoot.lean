@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Jet
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.EmbeddedRoot
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Minpoly
 
 /-!
 # The universal residue and the embedded ring `R[ζ]`: reference values
@@ -69,9 +69,8 @@ theorem irreducible_cyclotomic_four_twoI : Irreducible (cyclotomic 4 (ℤ√(-4)
   rw [cyclotomic_four, IsRoot, eval_add, eval_pow, eval_X, eval_one, pow_two] at h
   -- The real part of `z ^ 2 = -1` says that `-1` is a square modulo `4`.
   have hre : z.re * z.re + -4 * z.im * z.im + 1 = 0 := by simpa using congrArg Zsqrtd.re h
-  rcases Int.emod_two_eq_zero_or_one z.re with hz | hz <;>
-    obtain ⟨k, hk⟩ : ∃ k, z.re = 2 * k + z.re % 2 := ⟨z.re / 2, by omega⟩ <;>
-    rw [hz] at hk <;> rw [hk] at hre <;> ring_nf at hre <;> omega
+  have hmod : ∀ a b : ZMod 4, a * a + -4 * b * b + 1 ≠ 0 := by decide
+  exact hmod z.re z.im (by exact_mod_cast congrArg (Int.cast : ℤ → ZMod 4) hre)
 
 /-- Over `ℤ[2i]` evaluation at `i` kills `2 + 2i q`, although `Φ_4` does not divide it. -/
 theorem evalRoot_two_add_twoI_mul_X (S : Set ℕ) (h4 : 4 ∈ S) :
@@ -82,13 +81,13 @@ theorem evalRoot_two_add_twoI_mul_X (S : Set ℕ) (h4 : 4 ∈ S) :
   constructor
   · rw [evalRoot_fromPoly, map_add, map_mul, aeval_C, aeval_C, aeval_X,
       RingHom.algebraMap_toAlgebra]
-    decide
+    simp [twoIToGaussianInt, Zsqrtd.ext_iff]
   · rw [← proj_eq_zero_iff_dvd ⟨_, cyclotomic_mem_cycloIndex h4⟩, proj_fromPoly,
       AdjoinRoot.mk_eq_zero]
     have hc : (C 2 + C ⟨0, 1⟩ * X : (ℤ√(-4))[X]).coeff 0 = 2 := by simp
     refine (cyclotomic.monic 4 _).not_dvd_of_natDegree_lt (fun h ↦ ?_) ?_
     · rw [h, coeff_zero] at hc
-      exact absurd hc (by decide)
+      exact two_ne_zero hc.symm
     · rw [natDegree_cyclotomic, add_comm]
       exact natDegree_linear_le.trans_lt (by decide)
 

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import TauCeti.NumberTheory.Cyclotomic.Basic
-import TauCeti.RingTheory.AdjoinRoot.Lift
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Minpoly
 
 /-!
 # The universal residue modulo `Φ_n` and the embedded ring `R[ζ]`
@@ -105,17 +105,14 @@ theorem coe_quotientSpanAlgEquivAdjoin_mk (x : CycloCompletion R S) :
 theorem quotientSpanAlgEquivAdjoin_symm_aeval (p : R[X]) (h : ζ ∈ Algebra.adjoin R {ζ}) :
     (quotientSpanAlgEquivAdjoin hn hζ hdvd).symm (aeval ⟨ζ, h⟩ p) =
       Ideal.Quotient.mk _ (fromPoly R S p) := by
-  rw [AlgEquiv.symm_apply_eq]
-  refine Subtype.ext ?_
-  rw [coe_quotientSpanAlgEquivAdjoin_mk, evalRoot_fromPoly]
-  exact (aeval_algHom_apply (Algebra.adjoin R {ζ}).val ⟨ζ, h⟩ p).symm
+  rw [quotientSpanAlgEquivAdjoin, AlgEquiv.symm_trans_apply,
+    AdjoinRoot.algEquivAdjoinSingleton_symm_aeval, quotientSpanAlgEquiv_symm_mk]
 
 /-- The inverse isomorphism sends `ζ` to the class of `q`. -/
 @[simp]
 theorem quotientSpanAlgEquivAdjoin_symm_self (h : ζ ∈ Algebra.adjoin R {ζ}) :
     (quotientSpanAlgEquivAdjoin hn hζ hdvd).symm ⟨ζ, h⟩ = Ideal.Quotient.mk _ (fromPoly R S X) := by
-  rw [AlgEquiv.symm_apply_eq]
-  exact Subtype.ext (by simp)
+  rw [← quotientSpanAlgEquivAdjoin_symm_aeval hn hζ hdvd X h, aeval_X]
 
 end CycloCompletion
 
