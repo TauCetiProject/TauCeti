@@ -10,13 +10,11 @@ import TauCeti.Analysis.ODE.Riccati
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
-import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.LocallyBounded
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 
 /-!
 # Holomorphic curves in a compact subset of an exact symplectic manifold
@@ -50,7 +48,9 @@ holomorphic plane in `Q`. So:
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq`);
 * every sequence of solutions on `U` with values in `Q` has a subsequence converging in `C¹` on
   compact subsets of `U` to a solution (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-  `exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq`).
+  `exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeriv_eq`). Given the bound on the energy
+  densities, this is the compactness theorem of
+  `TauCeti.Geometry.Symplectic.Floer.Compactness.LocallyBounded`, which needs no exactness.
 
 As in `TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity`, sizes in `M` are measured
 through a `C¹` map `e : M → F` into a normed space, injective on `Q`. For closed manifolds, where
@@ -163,23 +163,6 @@ private theorem eval₂_mfderiv_eq (hhol : ∀ z, mfderiv 𝓘(ℝ, ℝ × ℝ) 
     AlmostComplexStructure.apply_apply, SmoothBundleForm.eval₂_neg_left, neg_neg]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The derivative of the action of the loops of a cylinder.** For `ω = dα` and a `C²` cylinder
-`u` of period one in `t`, the integral of `α` along the loop `u(s, ·)` has derivative
-`∫ ω(∂ₛu, ∂ₜu) dt`, by Stokes' formula. -/
-private theorem hasDerivAt_pathIntegral_slice (hα : mextDeriv α.val = ω.val)
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t)) (p s : ℝ) :
-    HasDerivAt (fun s ↦ pathIntegral α.val (fun t ↦ u (s, t)) p (p + 1))
-      (∫ t in p..p + 1, mpullback 𝓘(ℝ, ℝ × ℝ) I u ω.val (s, t) ![(1, 0), (0, 1)]) s := by
-  have hc := continuous_integral_mpullback (ω.isSmoothForm.of_le (by simp))
-    (hu.of_le one_le_two) p (p + 1)
-  refine ((hc.integral_hasStrictDerivAt 0 s).hasDerivAt.const_add
-    (pathIntegral α.val (fun t ↦ u (0, t)) p (p + 1))).congr_of_eventuallyEq
-      (.of_forall fun s ↦ ?_)
-  have h := rectangleIntegral_mextDeriv (α.isSmoothForm.of_le (by simp)) hu (0, p) (s, p + 1)
-  simp only [hper, sub_self, sub_zero, hα, rectangleIntegral_def] at h
-  exact (add_eq_of_eq_sub' h).symm
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The isoperimetric inequality for the loops of a holomorphic cylinder.** If
 `α(v)² ≤ C ω(v, J₀ v)` along a `J₀`-holomorphic map `u`, the square of the integral of `α` along a
 loop `u(s, ·)` is at most `C ∫ ω(∂ₛu, ∂ₜu) dt`, by the Cauchy–Schwarz inequality. -/
@@ -256,7 +239,9 @@ theorem Tames.apply_eq_of_periodic_of_mextDeriv_eq (hJ₀ : ω.Tames J₀)
   obtain ⟨C, -, hC⟩ := hJ₀.exists_forall_sq_apply_le α hQ
   -- The action `a` of the loops satisfies `a² ≤ C a'`, so it vanishes, and so does `a'`.
   refine (hu.mdifferentiable one_ne_zero).apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) z w
-  have hA := hasDerivAt_pathIntegral_slice hα hu2 hper z.2
+  have hA (s : ℝ) := hasDerivAt_pathIntegral_slice (α.isSmoothForm.of_le (by simp)) hu2
+    (fun s ↦ hper s z.2) s
+  simp only [hα] at hA
   have hA0 := eq_zero_of_sq_le_mul_deriv hA
     (sq_pathIntegral_slice_le hhol hu (fun z v ↦ hC _ (huQ z) v) z.2)
   exact hJ₀.mfderiv_eq_zero_of_integral_eq_zero hhol hu
@@ -454,42 +439,8 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_of_mextDeri
     obtain ⟨A, hA⟩ := hω.exists_forall_floerEnergyDensity_le_of_mextDeriv_eq hα hQ hU hJ hXs hXt
       hJt hJs he he_inj hC hCU
     exact ⟨A, fun n ↦ hA (hu n) (huQ n) (hfl n)⟩
-  have hud (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ U) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u n) z :=
-    ((hu n).contMDiffAt (hU.mem_nhds hz)).mdifferentiableAt (by simp)
-  have hed := he.mdifferentiable one_ne_zero
-  -- The bounds on the energy densities bound the derivatives of the `e ∘ uₙ` on compact sets.
-  obtain ⟨φ, hφ, v, hv, hvQ, hconv, hpt⟩ :=
-    hQ.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le
-      he.continuous.continuousOn he_inj hU (u := u)
-      (fun n z hz ↦ (mdifferentiableAt_iff_differentiableAt.1
-        ((hed _).comp z (hud n hz))).differentiableWithinAt) huQ fun C hC hCU ↦ by
-        have hmono (x : M) : C ×ˢ (extChartAt I x).target ⊆ U ×ˢ (extChartAt I x).target :=
-          prod_mono hCU subset_rfl
-        obtain ⟨A, hA⟩ := hbd C hC hCU
-        obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
-          hC hQ (fun x _ ↦ (hJ x).continuousOn.mono (hmono x))
-          (fun x _ ↦ (hXs x).continuousOn.mono (hmono x))
-          (fun x _ ↦ (hXt x).continuousOn.mono (hmono x)) (fun y hy x _ ↦ hJt y (hCU hy) x) he
-        exact ⟨2 * (√(A / c) + B), fun n z hz ↦
-          have hzQ := huQ n (hCU hz)
-          hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (hed _) (hud n (hCU hz))
-            (hJc z hz _ hzQ) (hB z hz _ hzQ).1 (hB z hz _ hzQ).2 (hfl n z (hCU hz)) (hA n z hz)⟩
-  obtain ⟨hv1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
-    hU hQ (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) he.continuous.continuousOn he_inj
-    hJt (fun n ↦ hu (φ n)) (fun n ↦ huQ (φ n)) (fun n ↦ hfl (φ n))
-    (fun C hC hCU ↦ (hbd C hC hCU).imp fun _ hA n ↦ hA (φ n)) hv hvQ hconv hpt
-  refine ⟨φ, v, hφ, hv1, hvQ, hconv, hpt, hdconv, hvfl, fun S E₀ hS hSU hint hE ↦ ?_⟩
-  -- The energy densities converge pointwise, so Fatou's lemma bounds the energy of the limit.
-  have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo hQ
-    (fun x _ ↦ (hXs x).continuousOn) (fun x _ ↦ (hXt x).continuousOn)
-    he.continuous.continuousOn he_inj hU subset_rfl
-    (fun n z hz ↦ (hud (φ n) hz).mdifferentiableWithinAt) (fun n ↦ huQ (φ n)) hv1 hvQ hconv hdconv
-  exact integrableOn_and_setIntegral_le_of_tendsto (l := atTop) (U := fun _ ↦ S)
-    (F := fun n ↦ ω.floerEnergyDensity Ks Kt (u (φ n))) (.of_forall fun _ ↦ hS)
-    (.of_forall fun n ↦ hint (φ n)) (.of_forall fun n ↦ (ae_restrict_iff' hS).2 <| .of_forall
-      fun y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hSU hy) _) (hfl (φ n) y (hSU hy)))
-    (.of_forall fun n ↦ hE (φ n)) ((ae_restrict_iff' hS).2 <| .of_forall fun y hy ↦
-      ⟨.of_forall fun _ ↦ hy, hdens.tendsto_at (hSU hy)⟩)
+  exact hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_floerEnergyDensity_le hQ
+    hU (fun x _ ↦ hJ x) (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) hJt he he_inj hu huQ hfl hbd
 
 end Floer
 
