@@ -339,8 +339,9 @@ theorem isInteger_j_iff (φ : Isogeny W₁.toAffine W₂.toAffine) (v : HeightOn
       IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W.j ↔
         (W.baseChange (v.adicCompletion K)).HasPotentialGoodReduction
           𝒪[v.adicCompletion K] := by
-    rw [hasPotentialGoodReduction_iff_isInteger_j,
-      show (W.baseChange (v.adicCompletion K)).j = algebraMap K _ W.j from map_j W _,
+    have hj : (W.baseChange (v.adicCompletion K)).j = algebraMap K _ W.j := by
+      simp only [WeierstrassCurve.baseChange, map_j]
+    rw [hasPotentialGoodReduction_iff_isInteger_j, hj,
       ← v.isInteger_adicCompletionIntegers_algebraMap_iff]
     -- both rings of integers are the same subring of `K_v`
     have h (x : v.adicCompletion K) :
@@ -350,7 +351,7 @@ theorem isInteger_j_iff (φ : Isogeny W₁.toAffine W₂.toAffine) (v : HeightOn
     exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mpr x.property⟩, hx⟩,
       fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mp x.property⟩, hx⟩⟩
   rw [key, key]
-  exact (φ.map (algebraMap K (v.adicCompletion K))).hasPotentialGoodReduction_iff
+  exact (φ.baseChange (v.adicCompletion K)).hasPotentialGoodReduction_iff
 
 end NumberField
 

@@ -122,8 +122,9 @@ theorem natAbs_eq_one_of_isAddCyclic_ker_zsmul {a : ℤ} (ha : (a : F) ≠ 0) (f
   have : IsAddCyclic (AddSubgroup.torsionBy W₁.Point a) :=
     isAddCyclic_of_injective (AddSubgroup.inclusion hle) (AddSubgroup.inclusion_injective hle)
   have hcard : Nat.card (AddSubgroup.torsionBy W₁.Point a) = a.natAbs ^ 2 := by
-    classical
-    convert WeierstrassCurve.natCard_torsionBy W₁ ha
+    -- the count is stated with the classical decidable equality, which equals the given one
+    obtain rfl : ‹DecidableEq F› = fun _ _ ↦ Classical.propDecidable _ := Subsingleton.elim _ _
+    exact WeierstrassCurve.natCard_torsionBy W₁ ha
   -- the exponent of `W₁[a]` is its order `a²` and divides `a`
   have hdvd : a.natAbs * a.natAbs ∣ a.natAbs * 1 := by
     rw [mul_one, ← sq, ← hcard, ← IsAddCyclic.exponent_eq_card]
@@ -149,8 +150,8 @@ theorem degree_eq_of_isAddCyclic_ker (h : Function.Surjective (Int.cast : ℤ �
     have hka : k = a • g₀.dual := by rw [← dual_zsmul, ha, dual_dual]
     have hdeg : k.degree = a.natAbs ^ 2 * g₀.degree := by rw [hka, degree_zsmul, degree_dual]
     have haF : (a : F) ≠ 0 := fun h0 ↦ hkF <| by
-      rw [hdeg, Nat.cast_mul, Nat.cast_pow, ← Int.cast_natCast, Int.natCast_natAbs,
-        ← Int.cast_pow, sq_abs, Int.cast_pow, h0, zero_pow two_ne_zero, zero_mul]
+      have hdegZ : (k.degree : ℤ) = a ^ 2 * g₀.degree := by simp [hdeg]
+      simpa [h0] using congrArg (Int.cast : ℤ → F) hdegZ
     rw [hdeg, natAbs_eq_one_of_isAddCyclic_ker_zsmul haF _ (hka ▸ hk), one_pow, one_mul]
   rw [key f hf hfF, key g hg hgF]
 

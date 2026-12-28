@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Fiber
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 
 /-!
 # Kernels of dual isogenies and degree torsion
@@ -32,10 +32,11 @@ over any field. It preserves the underlying point and agrees with `kerToTorsion`
 `n = φ.degree`. Its image consists exactly of the `n`-torsion points killed by `φ`
 (`mem_range_kerToTorsionOfDegreeDvd_iff`).
 
-A point of order dividing `2` killed by `φ` is killed by `deg φ`, so an isogeny of odd degree is
-injective on rational two-torsion (`TauCeti.Isogeny.natCard_torsionBy_two_le_of_odd`). Applied to
-`φ` and to its dual, isogenous curves then have full rational two-torsion together
-(`TauCeti.Isogeny.fullRationalTwo_iff_of_odd`).
+A point killed by `φ` and by a natural number `n` prime to `deg φ` is zero, so `φ` is injective on
+the rational `n`-torsion (`TauCeti.Isogeny.injOn_pointMap_torsionBy_of_coprime`). Applied to `φ`
+and to its dual, this shows that `W₁(F)[n]` and `W₂(F)[n]` have the same order
+(`TauCeti.Isogeny.natCard_torsionBy_eq_of_coprime`). In particular an isogeny of odd degree
+preserves full rational two-torsion (`TauCeti.Isogeny.fullRationalTwo_iff_of_odd`).
 
 ## References
 
@@ -158,43 +159,45 @@ theorem mem_range_kerToTorsion_iff
     R ∈ φ.kerToTorsion.range ↔ (Hom.ofIsogeny φ).pointMap R = 0 :=
   φ.mem_range_kerToTorsionOfDegreeDvd_iff dvd_rfl R
 
-/-- **An isogeny of odd degree is injective on two-torsion**: a point `P` of order dividing `2`
-killed by `φ` is also killed by the odd number `deg φ`, so `P = 0`. Hence `W₂(F)[2]` has at least
-as many points as `W₁(F)[2]`. -/
-theorem natCard_torsionBy_two_le_of_odd (hφ : Odd φ.degree) :
-    Nat.card (AddSubgroup.torsionBy W₁.Point 2) ≤ Nat.card (AddSubgroup.torsionBy W₂.Point 2) := by
-  have : Finite (AddSubgroup.torsionBy W₂.Point 2) :=
-    WeierstrassCurve.finite_torsionBy W₂ two_ne_zero
-  have hmem {W : WeierstrassCurve.Affine F} [W.IsElliptic] (P : W.Point) :
-      P ∈ AddSubgroup.torsionBy W.Point 2 ↔ 2 • P = 0 := by
-    rw [← Nat.cast_ofNat, AddSubgroup.torsionBy.nsmul_iff]
-  refine Nat.card_le_card_of_injective
-    (fun P ↦ ⟨(Hom.ofIsogeny φ).pointMap P, (hmem _).mpr ?_⟩) fun P Q hPQ ↦ Subtype.ext ?_
-  · rw [← Hom.pointMap_nsmul, (hmem _).mp P.property, Hom.pointMap_zero]
-  -- `P - Q` is killed by `2` and by the odd degree of `φ`
-  obtain ⟨k, hk⟩ := hφ
-  have h₁ : φ.degree • ((P : W₁.Point) - Q) = 0 := φ.nsmul_eq_zero_of_mem_ker_pointMapHom <| by
-    rw [Hom.mem_ker_pointMapHom_iff, Hom.pointMap_sub, sub_eq_zero]
-    exact congrArg Subtype.val hPQ
-  have h₂ : 2 • ((P : W₁.Point) - Q) = 0 := by
-    rw [nsmul_sub, (hmem _).mp P.property, (hmem _).mp Q.property, sub_zero]
-  rw [hk, add_nsmul, mul_nsmul, h₂, nsmul_zero, zero_add, one_nsmul,
-    sub_eq_zero] at h₁
-  exact h₁
+/-- **An isogeny of degree prime to `n` is injective on the rational `n`-torsion**: the difference
+of two points of `W₁(F)[n]` with the same image is killed by `n` and by `deg φ`, so it is zero. -/
+theorem injOn_pointMap_torsionBy_of_coprime {n : ℕ} (hn : φ.degree.Coprime n) :
+    Set.InjOn (Hom.ofIsogeny φ).pointMap (AddSubgroup.torsionBy W₁.Point n) := by
+  intro P hP Q hQ hPQ
+  have h₁ : φ.degree • (P - Q) = 0 := φ.nsmul_eq_zero_of_mem_ker_pointMapHom <| by
+    rw [Hom.mem_ker_pointMapHom_iff, Hom.pointMap_sub, hPQ, sub_self]
+  have h₂ : n • (P - Q) = 0 := AddSubgroup.torsionBy.nsmul_iff.mp (sub_mem hP hQ)
+  have h := gcd_nsmul_eq_zero.mpr ⟨h₁, h₂⟩
+  rwa [hn.gcd_eq_one, one_nsmul, sub_eq_zero] at h
 
-/-- **An isogeny of odd degree preserves the number of rational points of order dividing two**,
-since both it and its dual are injective on two-torsion. -/
-theorem natCard_torsionBy_two_eq_of_odd (hφ : Odd φ.degree) :
-    Nat.card (AddSubgroup.torsionBy W₁.Point 2) = Nat.card (AddSubgroup.torsionBy W₂.Point 2) :=
-  (φ.natCard_torsionBy_two_le_of_odd hφ).antisymm
-    (φ.dual.natCard_torsionBy_two_le_of_odd (by rwa [degree_dual]))
+omit [W₁.IsElliptic] in
+/-- **An isogeny of degree prime to `n` preserves the number of rational points of order dividing
+`n`**, since both it and its dual are injective on the `n`-torsion. The source of an isogeny into an
+elliptic curve is elliptic (`TauCeti.Isogeny.isElliptic`). -/
+theorem natCard_torsionBy_eq_of_coprime {n : ℕ} (hn : φ.degree.Coprime n) :
+    Nat.card (AddSubgroup.torsionBy W₁.Point n) = Nat.card (AddSubgroup.torsionBy W₂.Point n) := by
+  have : W₁.IsElliptic := φ.isElliptic
+  have key {V₁ V₂ : WeierstrassCurve.Affine F} [V₁.IsElliptic] [V₂.IsElliptic]
+      (ψ : Isogeny V₁ V₂) (hψ : ψ.degree.Coprime n) :
+      Nonempty (AddSubgroup.torsionBy V₁.Point n ↪ AddSubgroup.torsionBy V₂.Point n) := by
+    have hmaps : Set.MapsTo (Hom.ofIsogeny ψ).pointMap (AddSubgroup.torsionBy V₁.Point n)
+        (AddSubgroup.torsionBy V₂.Point n) := fun P hP ↦ by
+      rw [SetLike.mem_coe, AddSubgroup.torsionBy.nsmul_iff] at hP ⊢
+      rw [← Hom.pointMap_nsmul, hP, Hom.pointMap_zero]
+    exact ⟨hmaps.restrict, hmaps.restrict_inj.mpr (ψ.injOn_pointMap_torsionBy_of_coprime hψ)⟩
+  obtain ⟨e₁⟩ := key φ hn
+  obtain ⟨e₂⟩ := key φ.dual (by rwa [degree_dual])
+  obtain ⟨e⟩ := e₁.antisymm e₂
+  exact Nat.card_congr e
 
+omit [W₁.IsElliptic] in
 /-- **Isogenous curves have full rational two-torsion together** when the isogeny has odd
 degree. -/
 theorem fullRationalTwo_iff_of_odd (hφ : Odd φ.degree) :
     WeierstrassCurve.FullRationalTwo W₁ ↔ WeierstrassCurve.FullRationalTwo W₂ := by
-  rw [WeierstrassCurve.fullRationalTwo_def, WeierstrassCurve.fullRationalTwo_def]
-  exact φ.natCard_torsionBy_two_eq_of_odd hφ ▸ Iff.rfl
+  have h := φ.natCard_torsionBy_eq_of_coprime (n := 2) hφ.coprime_two_right
+  rw [Nat.cast_ofNat] at h
+  rw [WeierstrassCurve.fullRationalTwo_def, WeierstrassCurve.fullRationalTwo_def, h]
 
 variable [IsSepClosed F]
 

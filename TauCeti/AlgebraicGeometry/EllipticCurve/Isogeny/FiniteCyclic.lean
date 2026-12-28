@@ -87,22 +87,23 @@ theorem degree_eq_of_isAddCyclic_of_j_eq [DecidableEq (AlgebraicClosure K)]
     φ₁.degree = φ₂.degree := by
   set f := algebraMap K (AlgebraicClosure K)
   -- over the algebraic closure the targets are isomorphic
-  obtain ⟨χ, hχ⟩ := (Isogeny.exists_degree_eq_one_iff_j_eq (W₁ := E₁.toAffine.map f)
-    (W₂ := E₂.toAffine.map f)).mpr <| by
-      change (E₁.map f).j = (E₂.map f).j
-      rw [map_j, map_j, hj]
+  obtain ⟨χ, hχ⟩ := (Isogeny.exists_degree_eq_one_iff_j_eq (W₁ := E₁.map f)
+    (W₂ := E₂.map f)).mpr <| by rw [map_j, map_j, hj]
   have hd {V : WeierstrassCurve K} {φ : Isogeny E.toAffine V.toAffine} (hφ : (φ.degree : K) ≠ 0) :
       ((φ.map f).degree : AlgebraicClosure K) ≠ 0 := by
     rwa [Isogeny.degree_map, ← map_natCast f, map_ne_zero]
+  -- the base change `E⁄K^alg` is by definition `E.map f`, the source of `φ₁.map f` and `φ₂.map f`;
+  -- Mathlib has no lemma for this unfolding, and `hE` depends on the curve through its type
+  have hE' : Function.Surjective (Int.cast : ℤ → Isogeny.Hom (E.map f) (E.map f)) := hE
   -- `χ ∘ φ₁` and `φ₂` are morphisms with cyclic kernel from `E` onto the same curve
-  have h := Isogeny.Hom.degree_eq_of_isAddCyclic_ker (W₁ := E.toAffine.map f) hE
+  have h₁' : IsAddCyclic (χ.comp (φ₁.map f)).ker := by
+    rwa [Isogeny.ker_comp_of_degree_eq_one hχ]
+  have h := Isogeny.Hom.degree_eq_of_isAddCyclic_ker hE'
     (f := Isogeny.Hom.ofIsogeny (χ.comp (φ₁.map f))) (g := Isogeny.Hom.ofIsogeny (φ₂.map f))
-    ((Isogeny.isAddCyclic_ker_iff _).mp <| (congrArg (fun H : AddSubgroup _ ↦ IsAddCyclic H)
-      (Isogeny.ker_comp_of_degree_eq_one hχ _)).mpr h₁)
+    ((Isogeny.isAddCyclic_ker_iff _).mp h₁')
     (by rw [Isogeny.Hom.degree_ofIsogeny, Isogeny.degree_comp, hχ, one_mul]; exact hd hd₁)
     ((Isogeny.isAddCyclic_ker_iff _).mp h₂) (by rw [Isogeny.Hom.degree_ofIsogeny]; exact hd hd₂)
-  rwa [Isogeny.Hom.degree_ofIsogeny, Isogeny.Hom.degree_ofIsogeny, Isogeny.degree_comp, hχ,
-    one_mul, Isogeny.degree_map, Isogeny.degree_map] at h
+  simpa [Isogeny.degree_comp, hχ] using h
 
 /-- **A curve without geometric complex multiplication over a number field has rational cyclic
 isogenies of only finitely many odd degrees.** Here every endomorphism of `E` over the algebraic
@@ -116,8 +117,12 @@ theorem finite_setOf_odd_hasCyclicIsogeny [NumberField K]
   let L := E.divisionField 2
   have : NumberField L := NumberField.of_module_finite K L
   have hfull : (E⁄L).FullRationalTwo := by
-    rw [fullRationalTwo_def]
-    convert E.natCard_torsionBy_of_divisionField_le (m := 2) two_ne_zero le_rfl
+    have h := E.natCard_torsionBy_of_divisionField_le (m := 2) two_ne_zero le_rfl
+    rw [Nat.cast_ofNat] at h
+    rw [fullRationalTwo_def, h]
+    norm_num
+  have hjL (V : WeierstrassCurve K) [V.IsElliptic] : (V⁄L).j = algebraMap K L V.j := by
+    simp only [baseChange, map_j]
   -- the finitely many `j`-invariants over `L`
   have hS := HeightOneSpectrum.Support.finite (𝓞 L) (algebraMap K L E.j)
   have hJ := (finite_setOf_j_of_fullRationalTwo hS).preimage
@@ -130,16 +135,17 @@ theorem finite_setOf_odd_hasCyclicIsogeny [NumberField K]
       (Nat.cast_ne_zero.mpr φ₂.degree_ne_zero) hj.symm
   rintro n ⟨hn, h⟩
   obtain ⟨E', _, φ, rfl, hφ⟩ := (E.hasCyclicIsogeny_def n).mp h
-  refine Set.mem_biUnion (x := E'.j) ⟨E'⁄L, inferInstance, ?_, map_j E' _, fun v hv ↦ ?_⟩
+  refine Set.mem_biUnion (x := E'.j) ⟨E'⁄L, inferInstance, ?_, hjL E', fun v hv ↦ ?_⟩
     ⟨E', inferInstance, φ, rfl, hφ, rfl⟩
-  · exact (Isogeny.fullRationalTwo_iff_of_odd (φ.map (algebraMap K L))
-      (by rwa [Isogeny.degree_map])).mp hfull
+  · exact (Isogeny.fullRationalTwo_iff_of_odd (φ.baseChange L)
+      (by rwa [Isogeny.degree_baseChange])).mp hfull
   -- `j(E)` is integral at `v`, hence so is `j(E')`
-  have hv' : v.valuation L (algebraMap K L E.j) ≤ 1 := not_lt.mp hv
+  have hv' : v.valuation L (algebraMap K L E.j) ≤ 1 := by
+    simpa [HeightOneSpectrum.Support] using hv
   obtain ⟨r, hr⟩ := (v.integers_valuation_of_isLocalizationAtPrime
     (Localization.AtPrime v.asIdeal) (K := L)).exists_of_le_one hv'
-  rw [← map_j E' (algebraMap K L)]
-  exact (Isogeny.isInteger_j_iff (φ.map (algebraMap K L)) v).mp ⟨r, by rw [hr, map_j]⟩
+  have h := (Isogeny.isInteger_j_iff (φ.baseChange L) v).mp ⟨r, by rw [hr, hjL]⟩
+  rwa [hjL] at h
 
 /-- **A curve without geometric complex multiplication over a number field has rational cyclic
 isogenies of only finitely many prime degrees**. The degree `2` is the only even prime. -/
@@ -169,12 +175,11 @@ theorem finite_setOf_prime_exists_addSubgroup [NumberField K] [DecidableEq (Alge
   -- `E(K^alg)[p]` has `p²` points, so the proper nonzero subgroup `C` has `p` points
   have hcard : Nat.card (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point p) =
       p ^ 2 := by
-    have h := (E⁄(AlgebraicClosure K)).natCard_torsionBy (n := p) (by exact_mod_cast hp.ne_zero)
-    rw [Int.natAbs_natCast] at h
-    -- `h` is stated with the classical decidable equality; the two group laws agree
-    convert h with P
-    simp only [AddSubgroup.torsionBy.nsmul_iff]
-    convert Iff.rfl
+    -- the count is stated with the classical decidable equality, which equals the given one
+    obtain rfl : ‹DecidableEq (AlgebraicClosure K)› = fun _ _ ↦ Classical.propDecidable _ :=
+      Subsingleton.elim _ _
+    rw [(E⁄(AlgebraicClosure K)).natCard_torsionBy (n := p) (by exact_mod_cast hp.ne_zero),
+      Int.natAbs_natCast]
   have : Finite (AddSubgroup.torsionBy (E⁄(AlgebraicClosure K)).toAffine.Point p) :=
     Nat.finite_of_card_ne_zero (by rw [hcard]; exact pow_ne_zero 2 hp.ne_zero)
   obtain ⟨k, hk, hCk⟩ := (Nat.dvd_prime_pow hp).mp (hcard ▸ AddSubgroup.card_dvd_of_le hlt.le)

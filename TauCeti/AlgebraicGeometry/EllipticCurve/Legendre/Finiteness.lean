@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 public import Mathlib.NumberTheory.NumberField.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.GoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Normalization
-import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -25,19 +25,15 @@ many `j`-invariants of elliptic curves over `K` with all their points of order t
 Such a curve is a change of variables of a scaled Legendre equation
 `y² = x (x - d) (x - d l)`, and its `j`-invariant is the Legendre `j`-invariant
 `256 (l² - l + 1)³ / (l² (1 - l)²)`. At a place `v` not above `2` where this is integral, the
-parameters `l` and `1 - l` are `v`-adic units: the Legendre equation `y² = x (x - 1) (x - l)` is
-`y² = x (x - 1) (x + B)` with `B = -l`, and integrality of its `j`-invariant makes `B` and `1 + B`
-units (`WeierstrassCurve.exists_isUnit_of_isInteger_freyCurve_one_j`). So `l` and `1 - l` are
-`S'`-units, where `S'` adds the places above `2` to `S`. As `l + (1 - l) = 1`, the two-variable
-`S'`-unit equation (`TauCeti.NumberField.finite_setOf_unit_add_unit_eq_one`) leaves only finitely
-many parameters `l`, hence finitely many `j`-invariants. This is the first step of Shafarevich's
-proof that there are finitely many isomorphism classes of elliptic curves over `K` with good
-reduction outside `S`.
+parameters `l` and `1 - l` are `v`-adic units (`TauCeti.valuation_eq_one_of_isInteger_legendre_j`).
+So `l` and `1 - l` are `S'`-units, where `S'` adds the places above `2` to `S`. As
+`l + (1 - l) = 1`, the two-variable `S'`-unit equation
+(`TauCeti.NumberField.finite_setOf_unit_add_unit_eq_one`) leaves only finitely many parameters `l`,
+hence finitely many `j`-invariants. This is the first step of Shafarevich's proof that there are
+finitely many isomorphism classes of elliptic curves over `K` with good reduction outside `S`.
 
 ## Main results
 
-* `TauCeti.valuation_eq_one_of_isInteger_legendre_j`: away from `2`, a Legendre equation with
-  integral `j`-invariant has parameters `l` and `1 - l` of valuation one.
 * `TauCeti.finite_setOf_j_of_fullRationalTwo`: over a number field, finitely many `j`-invariants
   of curves with full rational two-torsion are integral outside a given finite set of places.
 
@@ -54,28 +50,6 @@ open scoped NumberField
 namespace TauCeti
 
 open WeierstrassCurve IsDedekindDomain
-
-/-- **The parameters of a Legendre equation with integral `j`-invariant are units** at every
-height-one prime `v` not containing `2`: if the `j`-invariant of `y² = x (x - 1) (x - l)` lies in
-the localization at `v`, then `l` and `1 - l` have `v`-adic valuation one. -/
-theorem valuation_eq_one_of_isInteger_legendre_j {R : Type*} [CommRing R] [IsDedekindDomain R]
-    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {v : HeightOneSpectrum R}
-    (h2 : (2 : R) ∉ v.asIdeal) {l : K} [(legendre l).IsElliptic]
-    (hj : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (legendre l).j) :
-    v.valuation K l = 1 ∧ v.valuation K (1 - l) = 1 := by
-  have : (freyCurve 1 (-l)).IsElliptic := legendre_eq_freyCurve l ▸ ‹_›
-  replace hj : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (freyCurve 1 (-l)).j := by
-    simpa only [legendre_eq_freyCurve] using hj
-  have h2' : IsUnit (2 : Localization.AtPrime v.asIdeal) := by
-    rw [← map_ofNat (algebraMap R (Localization.AtPrime v.asIdeal)) 2,
-      IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal]
-    exact h2
-  obtain ⟨β, hβ, hβ1, hβl⟩ := exists_isUnit_of_isInteger_freyCurve_one_j _ h2' hj
-  have hv := v.integers_valuation_of_isLocalizationAtPrime (Localization.AtPrime v.asIdeal) (K := K)
-  have hl : l = -algebraMap _ K β := by rw [hβl, neg_neg]
-  have hl1 : 1 - l = algebraMap _ K (1 + β) := by rw [hl, map_add, map_one, sub_neg_eq_add]
-  rw [hl1, hl, Valuation.map_neg]
-  exact ⟨hv.isUnit_iff_valuation_eq_one.mp hβ, hv.isUnit_iff_valuation_eq_one.mp hβ1⟩
 
 variable {K : Type*} [Field K] [NumberField K] [DecidableEq K]
 
