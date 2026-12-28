@@ -168,6 +168,7 @@ theorem closingIso_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E ⟶ F)
   have h₁ : E.frobeniusIso.inv ≫ (frobeniusTwist f S ha).map (φ.hom.hom.app 0) =
       φ.hom.hom.app (Fin.last (m + 1)) ≫ F.frobeniusIso.inv := by
     rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, frobeniusIso_hom_app_last]
+  -- The indices `Fin.castSucc 0` and `Fin.succ 0` in `comm 0` agree with `0` and `1` by unfolding.
   exact (((CommSq.mk h₁).map (FiniteLocallyFreeSheaf.pullback W.ι)).horiz_comp
     (CommSq.pullbackOpenHom _ hW ⟨φ.hom.hom.comm 0⟩)).w.symm
 
@@ -234,6 +235,12 @@ def partialFrobeniusLastIso (E : GlobalShtuka ha c n x) :
       (frobeniusTwist f S ha).obj (E.chain.bundle 1).obj :=
   rotateChainLastIso h E
 
+/-! The results below transfer those on `ModificationChain.snoc` to shtukas. They are matched by
+unfolding `partialFrobenius`: by definition, the chain underlying the partial Frobenius of `E` is
+`rotateChain`, which is `ModificationChain.snoc` for `closingNatIso`. The chain being extended comes
+from `ModificationChain.tail` and `ModificationChain.restrict`, so by definition its `j`-th
+modification is `restrictOpenHom _ (E.chain.modification j.succ).hom`. -/
+
 @[reassoc (attr := simp)]
 theorem partialFrobenius_map_hom_hom_app_castSucc {E F : GlobalShtuka ha c n x} (φ : E ⟶ F)
     (j : Fin (m + 1)) :
@@ -282,10 +289,6 @@ theorem partialFrobenius_obj_frobeniusIso_inv_comp_map (E : GlobalShtuka ha c n 
         (frobeniusTwist f S ha).map (partialFrobeniusCastSuccIso h E 0).hom =
       (partialFrobeniusLastIso h E).hom :=
   (Iso.inv_comp_eq _).2 (partialFrobenius_obj_frobeniusIso_hom h E).symm
-
-/-! The results below transfer those on `ModificationChain.snoc` to shtukas. They are matched by
-unfolding `partialFrobenius`: by definition, the chain underlying the partial Frobenius of `E` is
-`rotateChain`, which is `ModificationChain.snoc` for `closingNatIso`. -/
 
 variable {h} {E : GlobalShtuka ha c n x} {F : GlobalShtuka ha c' n x'}
     (u : ∀ j : Fin (m + 1), (F.chain.bundle j.castSucc).obj ≅ (E.chain.bundle j.succ).obj)

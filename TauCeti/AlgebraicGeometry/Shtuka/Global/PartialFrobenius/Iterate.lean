@@ -64,6 +64,8 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 /-- The `r`-fold composite of partial Frobenius functors, along a sequence of legs `x i`, indexed by
 types `I i`, and partitions `c i` of them into `m + 1` blocks. For each step `i < r`, the legs
 `x (i + 1)` have to be admissible for the partial Frobenius of shtukas with legs `x i`. -/
+-- The body is exposed because the statements of `iterateBundleIso_zero_hom`,
+-- `iterateBundleIso_succ_hom` and `iterateBundleTwistIso_succ_hom` typecheck only by unfolding it.
 @[expose]
 def iteratePartialFrobenius {I : ℕ → Type*} [∀ i, Fintype (I i)] {c : ∀ i, I i → Fin (m + 1)}
     {x : ∀ i, I i → (S ⟶ Over.mk f)} : ∀ {r : ℕ}
@@ -75,6 +77,16 @@ def iteratePartialFrobenius {I : ℕ → Type*} [∀ i, Fintype (I i)] {c : ∀ 
 
 variable {I : ℕ → Type*} [∀ i, Fintype (I i)] {c : ∀ i, I i → Fin (m + 1)}
   {x : ∀ i, I i → (S ⟶ Over.mk f)}
+
+theorem iteratePartialFrobenius_zero
+    (h : ∀ i < 0, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1))) :
+    iteratePartialFrobenius (n := n) h = 𝟭 _ := (rfl)
+
+theorem iteratePartialFrobenius_succ {r : ℕ}
+    (h : ∀ i < r + 1, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1))) :
+    iteratePartialFrobenius (n := n) h = partialFrobenius (h 0 r.succ_pos) ⋙
+      iteratePartialFrobenius (I := fun i ↦ I (i + 1))
+        fun i hi ↦ h (i + 1) (Nat.succ_lt_succ hi) := (rfl)
 
 /-- Away from the `j`-th block of the legs after `r` steps, the `(j + r)`-th modification of the
 given shtuka is defined. -/
@@ -341,6 +353,11 @@ theorem legsCompl_iterate_le_baseChangeMap_preimage (j : Fin (m + 1)) :
   (legsCompl_iterate_le_preimage h rfl j.isLt j.isLt).trans
     (by rw [partialFrobenius_eq_baseChangeMap])
 
+/-! Below, the modifications and morphisms of the base change along `Frob_S` are matched with the
+pullbacks of the given ones by unfolding `baseChange`, as stated by `baseChange_obj_chain`,
+`ModificationChain.pullback_obj_modification_hom` and `baseChange_map_hom_hom`. Rewriting with these
+lemmas would change the types of the morphisms. -/
+
 /-- The isomorphism of chains underlying `iteratePartialFrobeniusIso`. -/
 private def iterateChainIso (E : GlobalShtuka ha (c 0) n (x 0)) :
     ((iteratePartialFrobenius h).obj E).chain ≅
@@ -361,6 +378,7 @@ def iteratePartialFrobeniusIso :
       (legsCompl_iterate_le_baseChangeMap_preimage h) :=
   natIsoMk (NatIso.ofComponents (iterateChainIso h) fun {E F} φ ↦ by
     ext1 j
+    -- By definition, the components of `iterateChainIso` are the composites pasted here.
     exact ((CommSq.mk
       (iterateBundleTwistIso_naturality h φ rfl j.isLt j.isLt)).vert_comp
         ⟨(frobeniusTwistIso f S ha).hom.naturality (φ.hom.hom.app j)⟩).w) fun E ↦ by

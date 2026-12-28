@@ -93,6 +93,11 @@ def snocLastIso (A : C) :
     (((snoc H G e).obj A).bundle (Fin.last (k + 1))).obj ≅ (G.obj A).obj :=
   (Functor.isoWhiskerRight (eqToIso (snocBundle_last H G)) (toFiniteLocallyFree X n)).app A
 
+/-! The results below hold by unfolding `snoc` and the isomorphisms above. By definition, the
+bundles and modifications of `(snoc H G e).obj A` are the values at `A` of `snocBundle` and
+`snocModification`, and `snocCastSuccIso` and `snocLastIso` are the components at `A` of the
+isomorphisms of functors given by `snocBundle_castSucc` and `snocBundle_last`. -/
+
 @[reassoc (attr := simp)]
 theorem snoc_map_app_castSucc {A B : C} (g : A ⟶ B) (j : Fin (k + 1)) :
     ((snoc H G e).map g).app j.castSucc ≫ (snocCastSuccIso H G e B j).hom =
@@ -115,6 +120,8 @@ private theorem snocModification_castSucc_hom (j : Fin k) :
   simp only [snocModification, Fin.lastCases_castSucc, Iso.trans_hom, Category.assoc,
     Functor.isoWhiskerRight_hom, eqToIso.hom, ← Functor.whiskerRight_comp, eqToHom_trans,
     eqToHom_refl, Functor.whiskerRight_id', Functor.isoWhiskerLeft_hom]
+  -- The target of the last factor is a composite of functors, bracketed differently in the
+  -- identity, so that `simp` does not recognise `Category.comp_id`.
   exact congrArg _ (Category.comp_id _)
 
 private theorem snocModification_last_hom :
@@ -216,6 +223,8 @@ def isoSnocObjMk : D ≅ (snoc H G e).obj A :=
       rw [isoSnocObjMkApp_castSucc_hom, isoSnocObjMkApp_castSucc_succ_hom,
         Functor.map_comp, Functor.map_comp, reassoc_of% (hu j), Category.assoc,
         map_snocCastSuccIso_inv_snoc_obj_modification_castSucc]
+
+/-! By definition, the components of `isoSnocObjMk` are those of `isoSnocObjMkApp`. -/
 
 @[simp]
 theorem isoSnocObjMk_hom_app_castSucc (j : Fin (k + 1)) :

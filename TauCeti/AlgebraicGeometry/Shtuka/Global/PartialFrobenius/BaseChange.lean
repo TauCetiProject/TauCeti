@@ -53,6 +53,12 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {d : J → Fin (m + 1)} {y : J → (S' ⟶ Over.mk f)}
   {d' : J' → Fin (m + 1)} {y' : J' → (S' ⟶ Over.mk f)}
 
+/-! In this file, the bundles, modifications and morphisms of a base change are matched with the
+pullbacks of the given ones by unfolding `baseChange`. The lemmas `baseChange_obj_chain`,
+`ModificationChain.pullback_obj_modification_hom` and `baseChange_map_hom_hom` state these
+equations. Rewriting with them is not possible here, because the types of the morphisms concerned
+contain the bundles of the base change. -/
+
 /-- The isomorphism closing the rotated chain is compatible with base change along `φ : S' ⟶ S`. -/
 theorem baseChange_obj_closingIso_hom (φ : S' ⟶ S)
     (hφ : ∀ j, legsCompl d y j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
@@ -74,7 +80,8 @@ theorem baseChange_obj_closingIso_hom (φ : S' ⟶ S)
   have h₂ := pullbackOpenHom_partialFrobenius_pullbackOpenHom_baseChangeMap (ha := ha) φ (hφ 0)
     hW' hW hWW' (E.chain.modification 0).hom
   rw [closingIso_hom, closingIso_hom, h₀]
-  -- Paste the square of `h₁` with the one obtained from `h₂` by inverting the comparison.
+  -- Paste the square of `h₁` with the one obtained from `h₂` by inverting the comparison. By
+  -- definition, `h₂` contains the first modification of the base change.
   exact (CommSq.vert_comp_w_of_eq ((Category.comp_id _).trans h₁)
     ((Iso.inv_comp_eq ((FiniteLocallyFreeSheaf.pullback W'.ι).mapIso
       ((frobeniusBaseChangeIso f ha φ).app (E.chain.bundle 0).obj))).2 h₂).symm
@@ -153,6 +160,8 @@ theorem partialFrobeniusBaseChange_hom_app_hom_hom_app_last (E : GlobalShtuka ha
         (frobeniusBaseChangeIso f ha φ).inv.app (E.chain.bundle 1).obj :=
   (Iso.eq_comp_inv _).1 (isoPartialFrobeniusObjMk_hom_app_last ..)
 
+-- The reassociated forms of this lemma and the next one are not simp lemmas: `simp` proves them
+-- from the lemmas themselves, and the `simpNF` linter rejects them.
 @[simp, reassoc]
 theorem partialFrobeniusBaseChange_inv_app_hom_hom_app_castSucc (E : GlobalShtuka ha c n x)
     (j : Fin (m + 1)) :
