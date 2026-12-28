@@ -40,10 +40,9 @@ for maps into any type.
   near `b` are related to points of any given neighbourhood of `a`.
 * `TauCeti.RiemannSurface.GermFactorsThrough.eq_of_dense`: if no point of a dense set has its germ
   factoring through the germ of `u` at another point, then no point does.
-* `TauCeti.RiemannSurface.frequently_apply_ne_of_forall_germFactorsThrough_imp_eq`,
-  `TauCeti.RiemannSurface.exists_apply_ne_of_forall_germFactorsThrough_imp_eq`: a map from a
+* `TauCeti.RiemannSurface.frequently_apply_ne_of_forall_germFactorsThrough_imp_eq`: a map from a
   Riemann surface whose germ at `z` factors through no germ at another point is not constant near
-  `z`; in particular it is not constant.
+  `z`.
 * `TauCeti.RiemannSurface.GermFactorsThrough.eventually_mem_image`,
   `TauCeti.RiemannSurface.GermFactorsThrough.frequently_mem_image`: if the germ of `u₁` at `b`
   factors through the germ of `u₀` at `a`, then every point near `b` is mapped by `u₁` into the
@@ -161,13 +160,6 @@ theorem frequently_apply_ne_of_forall_germFactorsThrough_imp_eq {u : X → N} {z
     (self_mem_nhdsWithin : {z}ᶜ ∈ 𝓝[≠] z)).exists
   exact haz (hd a (germFactorsThrough_iff.2 ⟨fun _ ↦ a, rfl,
     .of_forall fun _ ↦ mdifferentiableAt_const, h.mono fun _ hy ↦ hy.trans ha.symm⟩))
-
-/-- A map from a Riemann surface whose germ at some point `z` factors holomorphically through its
-germ at no other point is not constant. -/
-theorem exists_apply_ne_of_forall_germFactorsThrough_imp_eq {u : X → N} {z : X}
-    (hd : ∀ ζ, GermFactorsThrough u z u ζ → ζ = z) : ∃ x₁ x₂, u x₁ ≠ u x₂ :=
-  let ⟨y, hy⟩ := (frequently_apply_ne_of_forall_germFactorsThrough_imp_eq hd).exists
-  ⟨y, z, hy⟩
 
 /-- If the germ of `u₁` at `b` factors through the germ of `u₀` at `a`, then near `b` the map `u₁`
 takes its values in the image under `u₀` of any neighbourhood of `a`. -/
