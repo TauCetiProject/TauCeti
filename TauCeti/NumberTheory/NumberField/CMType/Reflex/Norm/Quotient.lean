@@ -61,12 +61,12 @@ of the embeddings `ψ` of `F` with `ψ ∘ f ∈ Φ`. -/
 theorem map_reflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) {f : E →+* F}
     (hf : Function.Surjective f) (a : k) :
     f (Φ.reflexNorm hk a) = (Φ.induced f).reflexNorm
-      ((Φ.reflexField_induced_le_of_surjective hf).trans hk) a := by
+      ((Φ.reflexField_induced_le f).trans hk) a := by
   by_cases hfin : FiniteDimensional ℚ k
   · let := f.toAlgebra
     obtain ⟨V, _, _, _, _, _, _, _, hV, _, _, hN⟩ := Φ.exists_free_reflexNorm_eq_smulDet hk
     have : SMulCommClass k E V := .symm E k V
-    have := finite_baseChangeModule_of_surjective (E := k) (V := V) (C := E) (k := F) hf
+    have := hf.finite_baseChangeModule (E := k) (V := V) (C := E) (k := F)
     rw [hN, reflexNorm_eq_smulDet (Φ.induced f) _ (F ⊗[E] V)
       (Φ.trace_baseChangeModule_eq_typeTrace_induced hf hV)]
     exact algebraMap_smulDet a
@@ -82,13 +82,13 @@ theorem map_reflexNormBaseChange (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (a : k ⊗[ℚ] R) :
     Algebra.TensorProduct.map f.toRatAlgHom (AlgHom.id ℚ R) (Φ.reflexNormBaseChange hk R a) =
       (Φ.induced f).reflexNormBaseChange
-        ((Φ.reflexField_induced_le_of_surjective hf).trans hk) R a := by
+        ((Φ.reflexField_induced_le f).trans hk) R a := by
   by_cases hfin : FiniteDimensional ℚ k
   · let := f.toAlgebra
     have : IsScalarTower ℚ E F := .of_algebraMap_eq fun x ↦ (f.toRatAlgHom.commutes x).symm
     obtain ⟨V, _, _, _, _, _, _, _, hV, _, _, -⟩ := Φ.exists_free_reflexNorm_eq_smulDet hk
     have : SMulCommClass k E V := .symm E k V
-    have := finite_baseChangeModule_of_surjective (E := k) (V := V) (C := E) (k := F) hf
+    have := hf.finite_baseChangeModule (E := k) (V := V) (C := E) (k := F)
     rw [reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV,
       reflexNormBaseChange_eq_smulDetBaseChange (Φ.induced f) _ R (F ⊗[E] V)
         (Φ.trace_baseChangeModule_eq_typeTrace_induced hf hV)]

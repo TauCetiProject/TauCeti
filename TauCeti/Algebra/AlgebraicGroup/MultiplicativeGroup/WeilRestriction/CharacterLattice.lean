@@ -44,8 +44,8 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
 * `multiplicativeGroupCharacter τ`: the character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`.
 * `apply_multiplicativeGroupCharacter`, `val_characterValue_multiplicativeGroupCharacter`: the value
   of `χ_τ` at a point.
-* `characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm`: `χ_τ` takes the value
-  `τ(b)` at the rational point of a unit `b` of `B`.
+* `AlgHom.characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm`, in the root
+  namespace: `χ_τ` takes the value `τ(b)` at the rational point of a unit `b` of `B`.
 * `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
@@ -135,8 +135,8 @@ theorem val_characterValue_multiplicativeGroupCharacter {R : Type*} [CommRing R]
 /-- **The value of `χ_τ` at a rational point.** At the point of `Res_{B/K} 𝔾ₘ` over `K` that
 classifies a unit `b` of `B`, viewed as a point over `Ω`, the character `χ_τ` takes the value
 `τ(b)`. -/
-theorem characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm (τ : B →ₐ[K] Ω)
-    (b : Bˣ) :
+theorem _root_.AlgHom.characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm
+    (τ : B →ₐ[K] Ω) (b : Bˣ) :
     (multiplicativeGroupCharacter τ).characterValue Ω (AlgHom.baseChangePointsMulEquiv (K := Ω)
       (AlgHom.mapValue (Algebra.ofId K Ω)
         ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval b))))) =

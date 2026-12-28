@@ -38,8 +38,9 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
   `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`); `TauCeti.smulDet_pi` is the
   version for a finite family.
 * `TauCeti.smulDet_self`: for an `E`-algebra `k` acting on itself, it is the norm `Nm_{k/E}`.
-* `TauCeti.trace_baseChangeModule_eq_trace_of_section`: if `s : k → C` is a `C`-linear section of
-  `C → k`, the trace of `x ∈ k` on `k ⊗_C V` is the trace of `s x` on `V`.
+* `LinearMap.trace_baseChangeModule_eq_trace_of_section`: let `s : k → C` be a `C`-linear section of
+  `C → k`. If `V` is finite free over `E` and `k ⊗_C V` is free over `E`, the trace of `x ∈ k` on
+  `k ⊗_C V` is the trace of `s x` on `V`.
 
 ## Base change
 
@@ -211,18 +212,23 @@ private theorem oneTMul_apply (v : V) : oneTMul C k E V v = 1 ⊗ₜ v := rfl
 
 /-- If `V` is a finite `E`-module and `C → k` is surjective, then `k ⊗_C V` is a finite
 `E`-module. -/
-theorem finite_baseChangeModule_of_surjective [Module.Finite E V]
+theorem _root_.Function.Surjective.finite_baseChangeModule [Module.Finite E V]
     (h : Function.Surjective (algebraMap C k)) : Module.Finite E (k ⊗[C] V) :=
   .of_surjective (oneTMul C k E V) (TensorProduct.mk_surjective C V k h)
+
+-- `k` acts on `k ⊗_C V` by `E`-linear maps.
+attribute [local instance] smulCommClass_baseChangeModule_symm
 
 /-- Let `s : k → C` be a `C`-linear section of `C → k`. For `x ∈ k`, the map `v ↦ 1 ⊗ v` followed
 by some `E`-linear map `g : k ⊗_C V → V` is the action of `s x`, and in the opposite order they
 compose to the action of `x`. -/
-private theorem exists_comp_eq_toLinearMap_of_section [SMulCommClass C E V]
-    [SMulCommClass k E (k ⊗[C] V)] (s : k →ₗ[C] C) (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+private theorem exists_comp_eq_toLinearMap_of_section (s : k →ₗ[C] C)
+    (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+    haveI : SMulCommClass C E V := .symm E C V
     ∃ g : k ⊗[C] V →ₗ[E] V,
       oneTMul C k E V ∘ₗ g = DistribSMul.toLinearMap E (k ⊗[C] V) x ∧
         g ∘ₗ oneTMul C k E V = DistribSMul.toLinearMap E V (s x) := by
+  have : SMulCommClass C E V := .symm E C V
   let g : k ⊗[C] V →ₗ[E] V :=
     { TensorProduct.lid C V ∘ₗ (s ∘ₗ LinearMap.mulLeft C x).rTensor V with
       map_smul' c z := by
@@ -243,14 +249,16 @@ private theorem exists_comp_eq_toLinearMap_of_section [SMulCommClass C E V]
       smul_eq_mul]
 
 /-- **The trace on `k ⊗_C V` through a section.** If `s : k → C` is a `C`-linear section of
-`C → k`, such as the inclusion of a direct factor of `C`, then the trace over `E` of `x ∈ k` on
-`k ⊗_C V` is the trace of `s x` on `V`. -/
-theorem trace_baseChangeModule_eq_trace_of_section [SMulCommClass C E V] [Module.Free E V]
-    [Module.Finite E V] [Module.Free E (k ⊗[C] V)] [SMulCommClass k E (k ⊗[C] V)]
-    (s : k →ₗ[C] C) (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+`C → k`, such as the inclusion of a direct factor of `C`, `V` is finite free over `E` and `k ⊗_C V`
+is free over `E`, then the trace over `E` of `x ∈ k` on `k ⊗_C V` is the trace of `s x` on `V`. -/
+theorem _root_.LinearMap.trace_baseChangeModule_eq_trace_of_section [Module.Free E V]
+    [Module.Finite E V] [Module.Free E (k ⊗[C] V)] (s : k →ₗ[C] C)
+    (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+    haveI : SMulCommClass C E V := .symm E C V
     LinearMap.trace E (k ⊗[C] V) (DistribSMul.toLinearMap E (k ⊗[C] V) x) =
       LinearMap.trace E V (DistribSMul.toLinearMap E V (s x)) := by
-  have := finite_baseChangeModule_of_surjective (E := E) (V := V) fun x ↦ ⟨s x, hs x⟩
+  have : SMulCommClass C E V := .symm E C V
+  have := Function.Surjective.finite_baseChangeModule (E := E) (V := V) fun x ↦ ⟨s x, hs x⟩
   obtain ⟨g, hg, hg'⟩ := exists_comp_eq_toLinearMap_of_section (E := E) (V := V) s hs x
   rw [← hg, LinearMap.trace_comp_comm', hg']
 

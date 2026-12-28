@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Basic
-import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation.Quotient
 
 /-!
 # The reflex norm on points in a `ℚ`-algebra
@@ -20,10 +19,11 @@ the reflex norm on `R`-points
 
 `N_{k,Φ}(a) = det_{E ⊗_ℚ R}(a | V ⊗_ℚ R)`, for `a ∈ (k ⊗_ℚ R)ˣ`,
 
-a homomorphism `(k ⊗_ℚ R)ˣ → (E ⊗_ℚ R)ˣ`, functorial in `R` and independent of `V`, hence a
-morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex Multiplication*, p.16). Here
-`V ⊗_ℚ R` is written `(E ⊗_ℚ R) ⊗_E V`, on which `k ⊗_ℚ R` acts through
-`TauCeti.baseChangeSMulAlgHom`.
+a homomorphism `(k ⊗_ℚ R)ˣ → (E ⊗_ℚ R)ˣ`, functorial in `R` and independent of `V`. If `k` has
+finite degree, it is a morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex
+Multiplication*, p.16). The definition accepts any `k`, but if `k` has infinite degree the
+determinant is the constant junk value `1`. Here `V ⊗_ℚ R` is written `(E ⊗_ℚ R) ⊗_E V`, on which
+`k ⊗_ℚ R` acts through `TauCeti.baseChangeSMulAlgHom`.
 
 ## Main definitions
 
@@ -39,8 +39,6 @@ morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex Mu
 * `TauCeti.CMType.reflexNormBaseChange_eq_smulDetBaseChange`: `N_{k,Φ}` is the determinant on
   `(E ⊗_ℚ R) ⊗_E V` for every finite-dimensional representation `V` with the type trace, so it
   does not depend on the choice of `V`.
-* `TauCeti.CMType.exists_free_reflexNorm_eq_smulDet`: for `k` of finite degree, `N_{k,Φ}` is the
-  determinant on a representation that is free of finite rank over `E`.
 * `TauCeti.CMType.reflexNormBaseChange_eq_one_of_not_finiteDimensional`: `N_{k,Φ}` is the junk
   value `1` on `R`-points if `k` has infinite degree.
 * `TauCeti.CMType.reflexNormBaseChange_tmul_one`: `N_{k,Φ}(a ⊗ 1) = N_{k,Φ}(a) ⊗ 1`, so
@@ -145,26 +143,6 @@ theorem coe_reflexNormUnitsCongr_apply (Φ : CMType E) (hk : Φ.reflexField ≤ 
     [Algebra E T] (eK : k ⊗[ℚ] R ≃ₐ[k] S) (eE : E ⊗[ℚ] R ≃ₐ[E] T) (a : Sˣ) :
     (Φ.reflexNormUnitsCongr hk eK eE a : T) = eE (Φ.reflexNormBaseChange hk R (eK.symm a)) := by
   simp [reflexNormUnitsCongr]
-
-/-- **A free representation computing the reflex norm.** For a subfield `k ⊆ ℂ` of finite degree
-containing the reflex field, there is a representation `V` of `E` over `k` with the type trace that
-is free of finite rank over `E`. Its determinant is `N_{k,Φ}`. -/
-theorem exists_free_reflexNorm_eq_smulDet [FiniteDimensional ℚ k] (Φ : CMType E)
-    (hk : Φ.reflexField ≤ k) :
-    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module k V) (_ : Module E V)
-      (_ : SMulCommClass E k V) (_ : FiniteDimensional k V) (_ : Module ℚ V)
-      (_ : IsScalarTower ℚ k V),
-      (∀ c : E, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) ∧
-        Module.Free E V ∧ Module.Finite E V ∧ Φ.reflexNorm hk = smulDet E k V := by
-  rcases subsingleton_or_nontrivial E with _ | _
-  · -- If `E = 0`, the zero representation has the type trace.
-    refine ⟨PUnit, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, inferInstance, fun c ↦ ?_, inferInstance, inferInstance,
-      MonoidHom.ext fun _ ↦ Subsingleton.elim _ _⟩
-    rw [Subsingleton.elim (DistribSMul.toLinearMap k PUnit c) 0, Subsingleton.elim c 0]
-    simp
-  · obtain ⟨V, _, _, _, _, _, _, _, hV, hfin, hN⟩ := Φ.exists_reflexNorm_eq_smulDet hk
-    exact ⟨V, _, _, _, ‹_›, ‹_›, _, ‹_›, hV, Φ.free_of_trace_eq_typeTrace hV, hfin.2 ‹_›, hN⟩
 
 /-- **The junk value of the reflex norm on `R`-points.** If `k` has infinite degree over `ℚ`, the
 reflex norm on `R`-points is `1`, as is `TauCeti.CMType.reflexNorm`. -/

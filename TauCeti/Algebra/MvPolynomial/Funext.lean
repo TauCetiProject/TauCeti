@@ -65,9 +65,8 @@ theorem eq_of_forall_algHom_apply_eq_of_away {σ K L : Type*} [Field K] [Infinit
   have h0 : p * f = 0 := MvPolynomial.funext fun v ↦ by
     rw [map_mul, map_zero, mul_eq_zero, or_iff_not_imp_right]
     intro hv
-    let g : L →ₐ[K] K := IsLocalization.liftAlgHom (M := .powers f) (f := aeval v) <| by
-      rintro ⟨_, m, rfl⟩
-      simpa using (IsUnit.mk0 _ hv).pow m
+    let g : L →ₐ[K] K := IsLocalization.Away.liftAlgHom f (f := aeval v) <| by
+      simpa [coe_aeval_eq_eval] using IsUnit.mk0 _ hv
     have hg := congrArg g hp
     rw [map_mul, map_sub, h g, sub_self, zero_mul] at hg
     simpa [g, coe_aeval_eq_eval] using hg.symm

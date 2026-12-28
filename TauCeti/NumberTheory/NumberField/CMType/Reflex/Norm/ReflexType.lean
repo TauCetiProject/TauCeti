@@ -34,16 +34,16 @@ product of `ρ(a)` over the `ρ` with `ρ ∘ φ = τ`, and such a `ρ` exists f
 they are equal, and their constant coefficients give the first formula.
 
 The second formula holds more generally for a finite-dimensional formally unramified `ℚ`-algebra
-`E`, such as a finite product of CM fields: `τ` factors through a quotient field `F` of `E`, and the
-image of `N_{k,Φ}(a)` in `F` is the reflex norm of the CM type that `Φ` induces on `F`
-(`TauCeti.CMType.map_reflexNorm`).
+`E` with `TauCeti.CMType.StarCompCommute E`, such as a finite product of CM fields: `τ` factors
+through a quotient field `F` of `E`, and the image of `N_{k,Φ}(a)` in `F` is the reflex norm of the
+CM type that `Φ` induces on `F` (`TauCeti.CMType.map_reflexNorm`).
 
 ## Main results
 
 * `TauCeti.CMType.apply_reflexNorm_eq_finprod_mem_reflexType`: `τ (N_Φ(a)) = ∏_{ψ ∈ Φ*} ψ(a)`.
 * `TauCeti.CMType.apply_reflexNorm_eq_finprod_comp_mem_reflexType`: `τ (N_{k,Φ}(a))` is the product
   of `ρ(a)` over the embeddings `ρ` of `k` with `ρ|_{E*} ∈ Φ*`, for every finite-dimensional
-  formally unramified `ℚ`-algebra `E`.
+  formally unramified `ℚ`-algebra `E` with `TauCeti.CMType.StarCompCommute E`.
 
 ## References
 
@@ -186,9 +186,7 @@ private theorem comp_apply_reflexNorm_eq_finprod {F : Type*} [Field F] {f : E �
       (_ : ρ.comp (IntermediateField.inclusion hk) ∈ Φ.reflexType (τ.comp f)), ρ a := by
   have : CharZero F := τ.charZero
   have : NumberField F := { to_finiteDimensional := .of_surjective f.toRatAlgHom.toLinearMap hf }
-  have : StarCompCommute F := ⟨fun σ φ ↦ (RingHom.cancel_right hf).mp <| by
-    simpa only [RingHom.comp_assoc, ← RingHom.star_comp_right] using
-      StarCompCommute.star_comp σ (φ.comp f)⟩
+  have : StarCompCommute F := .of_surjective f hf
   rw [Φ.map_reflexNorm hk hf, apply_reflexNorm_eq_finprod_comp_mem_reflexType_of_field]
   refine finprod_congr fun ρ ↦ finprod_congr_Prop (propext ?_) fun _ ↦ rfl
   -- Both conditions say that `σ⁻¹ ∘ τ ∘ f ∈ Φ` for an automorphism `σ` of `ℂ` that extends `ρ`.
@@ -197,9 +195,11 @@ private theorem comp_apply_reflexNorm_eq_finprod {F : Type*} [Field F] {f : E �
     comp_inclusion_mem_reflexType_iff_symm_comp_mem _ hσ, mem_induced, RingHom.comp_assoc]
 
 /-- **The reflex norm of a finite extension `k` of `E*`, on embeddings.** Let `E` be a
-finite-dimensional formally unramified `ℚ`-algebra, such as a finite product of CM fields, and `τ`
-an embedding of `E`. Then `τ (N_{k,Φ}(a))` is the product of `ρ(a)` over the embeddings `ρ` of `k`
-whose restriction to `E*` lies in the reflex type of `Φ` with respect to `τ`. -/
+finite-dimensional formally unramified `ℚ`-algebra such that every endomorphism of `ℂ` commutes with
+complex conjugation on the embeddings of `E` (`TauCeti.CMType.StarCompCommute`), such as a finite
+product of CM fields, and `τ` an embedding of `E`. Then `τ (N_{k,Φ}(a))` is the product of `ρ(a)`
+over the embeddings `ρ` of `k` whose restriction to `E*` lies in the reflex type of `Φ` with respect
+to `τ`. -/
 theorem apply_reflexNorm_eq_finprod_comp_mem_reflexType (Φ : CMType E) (τ : E →+* ℂ)
     {k : IntermediateField ℚ ℂ} [FiniteDimensional ℚ k] (hk : Φ.reflexField ≤ k) (a : k) :
     τ (Φ.reflexNorm hk a) =
@@ -208,7 +208,10 @@ theorem apply_reflexNorm_eq_finprod_comp_mem_reflexType (Φ : CMType E) (τ : E 
   have : IsArtinianRing E := .of_finite ℚ E
   have := RingHom.ker_isPrime τ
   let := Ideal.Quotient.field (RingHom.ker τ)
-  exact comp_apply_reflexNorm_eq_finprod Ideal.Quotient.mk_surjective Φ (RingHom.kerLift τ) hk a
+  have hτ : (RingHom.kerLift τ).comp (Ideal.Quotient.mk (RingHom.ker τ)) = τ :=
+    RingHom.ext (RingHom.kerLift_mk τ)
+  simpa only [hτ, RingHom.kerLift_mk] using
+    comp_apply_reflexNorm_eq_finprod Ideal.Quotient.mk_surjective Φ (RingHom.kerLift τ) hk a
 
 end FormallyUnramified
 

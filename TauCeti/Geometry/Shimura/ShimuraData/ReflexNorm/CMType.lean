@@ -117,14 +117,15 @@ section StarCompCommute
 
 variable [StarCompCommute E]
 
-/-- The reflex norm of the CM torus datum sends the rational point of a unit `b` of the reflex field
-to the rational point of `N_Φ(b)`. -/
-private theorem mapDomain_torusReflexNorm_basePoint (b : (KΦ)ˣ) :
-    BialgHom.mapDomain Φ.torusReflexNorm
-        ((basePointsMulEquiv ℚ KΦ (KΦ)[T;T⁻¹]).symm (toConv (laurentEval b))) =
-      (basePointsMulEquiv ℚ E E[T;T⁻¹]).symm
-        (toConv (laurentEval (Units.map (Φ.reflexNorm Φ.reflexField_shimuraDatum.ge) b))) := by
+/-- **The two reflex norms agree on rational points**: `r_h : kˣ → (Res_{E/ℚ} 𝔾ₘ)(ℚ) = Eˣ` is
+`N_Φ`. -/
+theorem rationalReflexNorm_deligneHom (b : (KΦ)ˣ) :
+    rationalReflexNorm (multiplicativeGroupTorus ℚ E) Φ.deligneHom b =
+      (basePointsMulEquiv ℚ E E[T;T⁻¹]).symm (MultiplicativeGroup.pointsMulEquiv.symm
+        (Units.map (Φ.reflexNorm Φ.reflexField_shimuraDatum.ge) b)) := by
   classical
+  rw [rationalReflexNorm_apply, MultiplicativeGroup.pointsMulEquiv_symm_apply,
+    MultiplicativeGroup.pointsMulEquiv_symm_apply]
   -- the left side is the rational point of a unit `c` of `E`
   obtain ⟨c, hc⟩ := ((basePointsMulEquiv ℚ E E[T;T⁻¹]).trans
     MultiplicativeGroup.pointsMulEquiv).symm.surjective (BialgHom.mapDomain Φ.torusReflexNorm
@@ -140,8 +141,8 @@ private theorem mapDomain_torusReflexNorm_basePoint (b : (KΦ)ˣ) :
     (AlgHom.mapValue (Algebra.ofId ℚ ℂ)
       ((basePointsMulEquiv ℚ KΦ (KΦ)[T;T⁻¹]).symm (toConv (laurentEval b)))))
   rw [BialgHom.mapDomain_mapValue_apply, ← hc] at h
-  simp only [show (φ : E →+* ℂ).toRatAlgHom = φ from AlgHom.ext fun _ ↦ rfl,
-    characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm, Units.coe_map] at h
+  simp only [AlgHom.toRingHom_toRatAlgHom,
+    AlgHom.characterValue_multiplicativeGroupCharacter_basePointsMulEquiv_symm, Units.coe_map] at h
   have hN := Φ.apply_reflexNorm_eq_finprod_comp_mem_reflexType (φ : E →+* ℂ)
     Φ.reflexField_shimuraDatum.ge (b : KΦ)
   rw [RingHom.coe_coe] at hN
@@ -191,23 +192,14 @@ theorem multiplicativeGroupPoints_mapDomain_torusReflexNorm {A : Type*} [CommRin
       (multiplicativeGroupPoints ℚ E ℚ).injective ?_
     rw [multiplicativeGroupPoints_comp_reflexNormAlgHom, toConv_ofConv,
       multiplicativeGroupPoints_basePointsMulEquiv_symm]
-    have h := Φ.mapDomain_torusReflexNorm_basePoint b
-    rw [BialgHom.mapDomain_apply] at h
+    have h := Φ.rationalReflexNorm_deligneHom b
+    rw [rationalReflexNorm_apply, MultiplicativeGroup.pointsMulEquiv_symm_apply,
+      MultiplicativeGroup.pointsMulEquiv_symm_apply, BialgHom.mapDomain_apply] at h
     rw [h, multiplicativeGroupPoints_basePointsMulEquiv_symm]
     ext
     simp
   rw [BialgHom.mapDomain_apply, key]
   exact Φ.multiplicativeGroupPoints_comp_reflexNormAlgHom x.ofConv
-
-/-- **The two reflex norms agree on rational points**: `r_h : kˣ → (Res_{E/ℚ} 𝔾ₘ)(ℚ) = Eˣ` is
-`N_Φ`. -/
-theorem rationalReflexNorm_deligneHom (b : (KΦ)ˣ) :
-    rationalReflexNorm (multiplicativeGroupTorus ℚ E) Φ.deligneHom b =
-      (basePointsMulEquiv ℚ E E[T;T⁻¹]).symm (MultiplicativeGroup.pointsMulEquiv.symm
-        (Units.map (Φ.reflexNorm Φ.reflexField_shimuraDatum.ge) b)) := by
-  rw [rationalReflexNorm_apply, MultiplicativeGroup.pointsMulEquiv_symm_apply,
-    MultiplicativeGroup.pointsMulEquiv_symm_apply]
-  exact Φ.mapDomain_torusReflexNorm_basePoint b
 
 /-- **The two reflex norms agree on finite ideles.** For a finite idele `a` of the reflex field `k`,
 the finite adelic point `r_h(a)` of `Res_{E/ℚ} 𝔾ₘ` is the unit `N_Φ(a)` of `E ⊗ 𝔸_f`, where `a` is
