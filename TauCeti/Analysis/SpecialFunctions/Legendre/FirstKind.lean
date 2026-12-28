@@ -59,6 +59,9 @@ zero; and the associated Legendre equation, on the whole of `D`, respectively `U
   `Complex.analyticOnNhd_associatedLegendreP`: holomorphy in the variable.
 * `Complex.differentiable_ferrersP_degree`, `Complex.differentiable_ferrersP_order` and their
   `associatedLegendreP` versions: entire in the degree, and entire in the order for `z ≠ 1`.
+* `Complex.ferrersP_eq_mul_regularizedGaussHypergeometric`: for `1 - z ∈ slitPlane`,
+  `ferrersP ν μ = 2^μ w` with `w` the solution `Complex.generalizedLegendre_solution` at equal
+  orders `μ₁ = μ₂ = μ` (DLMF 14.29.1, 15.8.1).
 * `Complex.associatedLegendreP_cosh`: at `cosh t` the hypergeometric argument of `P^μ_ν` is
   `-sinh²(t / 2)`.
 * `Complex.ferrersP_conj`, `Complex.associatedLegendreP_conj`:
