@@ -13,8 +13,9 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 Let `E₁`, `E₂` and `F` be spaces whose topologies are given by families of seminorms `p₁`, `p₂` and
 `q`. A bilinear map `B : E₁ × E₂ → F` is jointly continuous as soon as every seminorm `q k (B x y)`
 is at most a constant times finitely many seminorms of `x` times finitely many seminorms of `y`. No
-completeness or barrelledness is assumed. The converse, that a jointly continuous bilinear map
-satisfies such bounds, is `TauCeti.exists_bilinearMap_seminorm_bound`.
+completeness or barrelledness is assumed. Over a nontrivially normed field, the converse, that a
+jointly continuous bilinear map satisfies such bounds, is
+`TauCeti.exists_bilinearMap_seminorm_bound`.
 
 ## Main results
 
