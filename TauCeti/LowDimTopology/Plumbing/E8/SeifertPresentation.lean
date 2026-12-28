@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Plumbing.E8
-public import TauCeti.LowDimTopology.Plumbing.SpinC
 public import TauCeti.LowDimTopology.Plumbing.Seifert
-public import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Pi
+import TauCeti.LowDimTopology.Plumbing.Map
 
 /-!
 # The marked Seifert presentation of the negative E₈ plumbing
@@ -34,7 +33,7 @@ remain separate obligations; no topological boundary equivalence is asserted her
   *Vanishing Cycles and Cartan Eigenvectors*, §4.8, Lemma 2 and Figure 2.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -62,6 +61,43 @@ noncomputable def e8SeifertVertexEquiv : Fin 8 ≃ E8SeifertVertex :=
       some ⟨2, ⟨0, by decide⟩⟩, some ⟨2, ⟨1, by decide⟩⟩,
       some ⟨2, ⟨2, by decide⟩⟩, some ⟨2, ⟨3, by decide⟩⟩, some ⟨0, ⟨0, by decide⟩⟩]
     (by decide)
+
+/-- The vertex 0 is the second vertex of the arm (1, 0). -/
+@[simp]
+theorem e8SeifertVertexEquiv_zero : e8SeifertVertexEquiv 0 = some ⟨1, ⟨1, by decide⟩⟩ := (rfl)
+
+/-- The vertex 1 is the first vertex of the arm (1, 0). -/
+@[simp]
+theorem e8SeifertVertexEquiv_one : e8SeifertVertexEquiv 1 = some ⟨1, ⟨0, by decide⟩⟩ := (rfl)
+
+/-- The vertex 2 is the centre of the marked star. -/
+@[simp]
+theorem e8SeifertVertexEquiv_two : e8SeifertVertexEquiv 2 = none := (rfl)
+
+/-- The vertex 3 is the first vertex of the arm (3, 4, 5, 6). -/
+@[simp]
+theorem e8SeifertVertexEquiv_three : e8SeifertVertexEquiv 3 = some ⟨2, ⟨0, by decide⟩⟩ := (rfl)
+
+/-- The vertex 4 is the second vertex of the arm (3, 4, 5, 6). -/
+@[simp]
+theorem e8SeifertVertexEquiv_four : e8SeifertVertexEquiv 4 = some ⟨2, ⟨1, by decide⟩⟩ := (rfl)
+
+/-- The vertex 5 is the third vertex of the arm (3, 4, 5, 6). -/
+@[simp]
+theorem e8SeifertVertexEquiv_five : e8SeifertVertexEquiv 5 = some ⟨2, ⟨2, by decide⟩⟩ := (rfl)
+
+/-- The vertex 6 is the fourth and final vertex of the arm (3, 4, 5, 6). -/
+@[simp]
+theorem e8SeifertVertexEquiv_six : e8SeifertVertexEquiv 6 = some ⟨2, ⟨3, by decide⟩⟩ := (rfl)
+
+/-- The vertex 7 is the only vertex of the arm (7). -/
+@[simp]
+theorem e8SeifertVertexEquiv_seven : e8SeifertVertexEquiv 7 = some ⟨0, ⟨0, by decide⟩⟩ := (rfl)
+
+/-- The centre of the marked star is the native vertex 2. -/
+@[simp]
+theorem e8SeifertVertexEquiv_symm_none : e8SeifertVertexEquiv.symm none = 2 :=
+  e8SeifertVertexEquiv.symm_apply_eq.mpr e8SeifertVertexEquiv_two.symm
 
 /-- The marking preserves all native weights. -/
 theorem e8SeifertVertexEquiv_weight (v : Fin 8) :
@@ -92,32 +128,43 @@ theorem e8Seifert_intersectionMatrix :
 noncomputable def e8SeifertCoordinateEquiv : (Fin 8 → ℤ) ≃ₗ[ℤ] (E8SeifertVertex → ℤ) :=
   LinearEquiv.piCongrLeft ℤ (fun _ : E8SeifertVertex ↦ ℤ) e8SeifertVertexEquiv
 
+/-- The coordinate transport reads each marked coordinate at its native vertex. -/
+@[simp]
+theorem e8SeifertCoordinateEquiv_apply (x : Fin 8 → ℤ) (w : E8SeifertVertex) :
+    e8SeifertCoordinateEquiv x w = x (e8SeifertVertexEquiv.symm w) := by
+  obtain ⟨v, rfl⟩ := e8SeifertVertexEquiv.surjective w
+  rw [e8SeifertCoordinateEquiv, LinearEquiv.piCongrLeft_apply_apply, Equiv.symm_apply_apply]
+
+/-- The inverse coordinate transport reads each native coordinate at its marked vertex. -/
+@[simp]
+theorem e8SeifertCoordinateEquiv_symm_apply (y : E8SeifertVertex → ℤ) (v : Fin 8) :
+    e8SeifertCoordinateEquiv.symm y v = y (e8SeifertVertexEquiv v) :=
+  LinearEquiv.piCongrLeft_symm_apply _ _ y v
+
 /-- The coordinate transport retains the marked core-sphere basis. -/
 @[simp]
 theorem e8SeifertCoordinateEquiv_single (v : Fin 8) :
-    e8SeifertCoordinateEquiv (Pi.single v 1) = Pi.single (e8SeifertVertexEquiv v) 1 := by
-  ext w
-  simp [e8SeifertCoordinateEquiv, LinearEquiv.piCongrLeft, LinearEquiv.piCongrLeft',
-    Pi.single_apply, Equiv.symm_apply_eq]
+    e8SeifertCoordinateEquiv (Pi.single v 1) = Pi.single (e8SeifertVertexEquiv v) 1 :=
+  LinearEquiv.piCongrLeft_single (R := ℤ) (fun _ : E8SeifertVertex ↦ ℤ) e8SeifertVertexEquiv v 1
 
 /-- The whole bilinear form transports with the native negative diagonal and positive adjacency. -/
 theorem e8Seifert_intersectionForm (x y : Fin 8 → ℤ) :
     (seifertPlumbing 2 e8SeifertLegs).intersectionForm
       (e8SeifertCoordinateEquiv x) (e8SeifertCoordinateEquiv y) =
         e8Plumbing.intersectionForm x y := by
-  have h : (seifertPlumbing 2 e8SeifertLegs).intersectionForm.compl₁₂
-      e8SeifertCoordinateEquiv.toLinearMap e8SeifertCoordinateEquiv.toLinearMap =
-        e8Plumbing.intersectionForm := by
-    apply LinearMap.BilinForm.ext_basis (Pi.basisFun ℤ (Fin 8))
-    intro v w
-    simp only [LinearMap.compl₁₂_apply, Pi.basisFun_apply]
-    change (seifertPlumbing 2 e8SeifertLegs).intersectionForm
-      (e8SeifertCoordinateEquiv (Pi.single v 1))
-      (e8SeifertCoordinateEquiv (Pi.single w 1)) = _
-    rw [e8SeifertCoordinateEquiv_single, e8SeifertCoordinateEquiv_single,
-      PlumbingGraph.intersectionForm_single, PlumbingGraph.intersectionForm_single]
-    exact congrFun (congrFun e8Seifert_intersectionMatrix v) w
-  exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
+  -- Both forms are double sums over their matrices, and the marked matrix is the native matrix
+  -- relabelled along the vertex equivalence, so relabelling invariance gives the claim.
+  have hM (a b : E8SeifertVertex) : (seifertPlumbing 2 e8SeifertLegs).intersectionMatrix a b =
+      (e8Plumbing.map e8SeifertVertexEquiv).intersectionMatrix a b := by
+    rw [PlumbingGraph.intersectionMatrix_map, ← e8Seifert_intersectionMatrix, submatrix_apply,
+      Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  have hx : e8SeifertCoordinateEquiv x = x ∘ e8SeifertVertexEquiv.symm :=
+    funext (e8SeifertCoordinateEquiv_apply x)
+  have hy : e8SeifertCoordinateEquiv y = y ∘ e8SeifertVertexEquiv.symm :=
+    funext (e8SeifertCoordinateEquiv_apply y)
+  rw [hx, hy, ← PlumbingGraph.intersectionForm_map e8SeifertVertexEquiv e8Plumbing x y,
+    PlumbingGraph.intersectionForm_apply, PlumbingGraph.intersectionForm_apply]
+  simp only [hM]
 
 /-- The reduced relation matrix, whose columns are the four marked meridian relations. -/
 def e8SeifertRelationMatrix : Matrix (Fin 4) (Fin 4) ℤ :=
@@ -204,13 +251,22 @@ private theorem generator_reduction :
       reverseRelationMatrix, eliminationHomotopy, PlumbingGraph.intersectionMatrix_apply,
       e8Plumbing_weight, e8Plumbing_adj]
 
+-- Reducible, because `E8DiscCokernel` is the native `intersectionCokernel`, whose relation
+-- submodule is exactly this one.
 /-- The relations in the native transverse-disc basis are the image of the native integer matrix. -/
-noncomputable def e8DiscRelations : Submodule ℤ (Fin 8 → ℤ) :=
+noncomputable abbrev e8DiscRelations : Submodule ℤ (Fin 8 → ℤ) :=
   LinearMap.range (Matrix.mulVecLin e8Plumbing.intersectionMatrix)
 
 /-- The marked four-generator relations are the image of their integer relation matrix. -/
 noncomputable def e8SeifertRelations : Submodule ℤ (Fin 4 → ℤ) :=
   LinearMap.range (Matrix.mulVecLin e8SeifertRelationMatrix)
+
+/-- A vector is a reduced relation exactly when it is an integer combination of the relation
+columns. -/
+theorem mem_e8SeifertRelations_iff (x : Fin 4 → ℤ) :
+    x ∈ e8SeifertRelations ↔ ∃ y, e8SeifertRelationMatrix *ᵥ y = x := by
+  rw [e8SeifertRelations, LinearMap.mem_range]
+  simp only [Matrix.mulVecLin_apply]
 
 /-- The native plumbing matrix cokernel, in transverse-disc coordinates. -/
 abbrev E8DiscCokernel := e8Plumbing.intersectionCokernel
@@ -222,60 +278,64 @@ abbrev E8SeifertCokernel := (Fin 4 → ℤ) ⧸ e8SeifertRelations
 noncomputable def e8Disc (v : Fin 8) : E8DiscCokernel :=
   e8DiscRelations.mkQ (Pi.single v 1)
 
+/-- The transverse-disc generator is the class of the corresponding basis vector. -/
+theorem e8Disc_def (v : Fin 8) : e8Disc v = e8DiscRelations.mkQ (Pi.single v 1) := (rfl)
+
 /-- The reduced generators: h at 0, and the first arm meridians at 1, 2, 3. -/
 noncomputable def e8SeifertMeridian (v : Fin 4) : E8SeifertCokernel :=
   e8SeifertRelations.mkQ (Pi.single v 1)
 
+/-- The reduced generator is the class of the corresponding basis vector. -/
+theorem e8SeifertMeridian_def (v : Fin 4) :
+    e8SeifertMeridian v = e8SeifertRelations.mkQ (Pi.single v 1) := (rfl)
+
 /-- Integral arm elimination induces a linear map of the actual native matrix cokernel. -/
 noncomputable def e8DiscToSeifert : E8DiscCokernel →ₗ[ℤ] E8SeifertCokernel :=
-  e8DiscRelations.mapQ e8SeifertRelations (Matrix.mulVecLin e8SeifertReductionMatrix) (by
-    rintro _ ⟨x, rfl⟩
-    change e8SeifertReductionMatrix *ᵥ (e8Plumbing.intersectionMatrix *ᵥ x) ∈
-      LinearMap.range (Matrix.mulVecLin e8SeifertRelationMatrix)
-    refine ⟨forwardRelationMatrix *ᵥ x, ?_⟩
-    change e8SeifertRelationMatrix *ᵥ (forwardRelationMatrix *ᵥ x) = _
-    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, forward_relation])
+  e8DiscRelations.mapQ e8SeifertRelations (Matrix.mulVecLin e8SeifertReductionMatrix)
+    (by
+      rw [e8SeifertRelations]
+      exact LinearMap.range_le_comap_range_of_comp_eq (f := Matrix.mulVecLin forwardRelationMatrix)
+        (by rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, forward_relation]))
 
 /-- The centre and first arm vertices induce the inverse map of marked presentations. -/
 noncomputable def e8SeifertToDisc : E8SeifertCokernel →ₗ[ℤ] E8DiscCokernel :=
-  e8SeifertRelations.mapQ e8DiscRelations (Matrix.mulVecLin e8SeifertGeneratorMatrix) (by
-    rintro _ ⟨x, rfl⟩
-    change e8SeifertGeneratorMatrix *ᵥ (e8SeifertRelationMatrix *ᵥ x) ∈
-      LinearMap.range (Matrix.mulVecLin e8Plumbing.intersectionMatrix)
-    refine ⟨reverseRelationMatrix *ᵥ x, ?_⟩
-    change e8Plumbing.intersectionMatrix *ᵥ (reverseRelationMatrix *ᵥ x) = _
-    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, reverse_relation])
+  e8SeifertRelations.mapQ e8DiscRelations (Matrix.mulVecLin e8SeifertGeneratorMatrix)
+    (by
+      rw [e8SeifertRelations]
+      exact LinearMap.range_le_comap_range_of_comp_eq (f := Matrix.mulVecLin reverseRelationMatrix)
+        (by rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, reverse_relation]))
 
 /-- The forward map retains its explicit integer formula on every representative. -/
 theorem e8DiscToSeifert_mk (x : Fin 8 → ℤ) :
     e8DiscToSeifert (e8DiscRelations.mkQ x) =
-      e8SeifertRelations.mkQ (e8SeifertReductionMatrix *ᵥ x) := rfl
+      e8SeifertRelations.mkQ (e8SeifertReductionMatrix *ᵥ x) := by
+  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, e8DiscToSeifert, Submodule.mapQ_apply,
+    Matrix.mulVecLin_apply]
 
 /-- The reverse map includes the four marked generators on every representative. -/
 theorem e8SeifertToDisc_mk (x : Fin 4 → ℤ) :
     e8SeifertToDisc (e8SeifertRelations.mkQ x) =
-      e8DiscRelations.mkQ (e8SeifertGeneratorMatrix *ᵥ x) := rfl
+      e8DiscRelations.mkQ (e8SeifertGeneratorMatrix *ᵥ x) := by
+  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, e8SeifertToDisc, Submodule.mapQ_apply,
+    Matrix.mulVecLin_apply]
 
-/-- Eliminate and then include: the reduced composite is exactly the identity. -/
+/-- Include and then eliminate: the reduced composite is exactly the identity. -/
 theorem e8DiscToSeifert_comp_e8SeifertToDisc :
     e8DiscToSeifert.comp e8SeifertToDisc = LinearMap.id := by
   apply e8SeifertRelations.linearMap_qext
-  apply LinearMap.ext
-  intro x
-  change e8SeifertRelations.mkQ
-    (e8SeifertReductionMatrix *ᵥ (e8SeifertGeneratorMatrix *ᵥ x)) = _
-  rw [Matrix.mulVec_mulVec, reduction_generator, Matrix.one_mulVec]
-  rfl
+  refine LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, e8SeifertToDisc_mk,
+    e8DiscToSeifert_mk, Matrix.mulVec_mulVec, reduction_generator, Matrix.one_mulVec,
+    LinearMap.id_apply]
 
-/-- Include and then eliminate: the native composite differs by explicit native relations. -/
+/-- Eliminate and then include: the native composite is the identity, because the two
+representatives differ by explicit native relations. -/
 theorem e8SeifertToDisc_comp_e8DiscToSeifert :
     e8SeifertToDisc.comp e8DiscToSeifert = LinearMap.id := by
   apply e8DiscRelations.linearMap_qext
-  apply LinearMap.ext
-  intro x
-  change e8DiscRelations.mkQ
-    (e8SeifertGeneratorMatrix *ᵥ (e8SeifertReductionMatrix *ᵥ x)) =
-      e8DiscRelations.mkQ x
+  refine LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, e8DiscToSeifert_mk,
+    e8SeifertToDisc_mk, LinearMap.id_apply, Submodule.mkQ_apply, Submodule.mkQ_apply]
   apply (Submodule.Quotient.eq e8DiscRelations).mpr
   refine ⟨eliminationHomotopy *ᵥ x, ?_⟩
   simpa only [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, Matrix.sub_mulVec,
@@ -286,7 +346,19 @@ noncomputable def e8SeifertCokernelEquiv : E8DiscCokernel ≃ₗ[ℤ] E8SeifertC
   LinearEquiv.ofLinearMap e8DiscToSeifert e8SeifertToDisc
     e8DiscToSeifert_comp_e8SeifertToDisc e8SeifertToDisc_comp_e8DiscToSeifert
 
-private theorem reduction_col (v : Fin 8) :
+/-- The marked cokernel equivalence is the arm-elimination map. -/
+@[simp]
+theorem e8SeifertCokernelEquiv_apply (z : E8DiscCokernel) :
+    e8SeifertCokernelEquiv z = e8DiscToSeifert z := (rfl)
+
+/-- The inverse of the marked cokernel equivalence is the generator-inclusion map. -/
+@[simp]
+theorem e8SeifertCokernelEquiv_symm_apply (z : E8SeifertCokernel) :
+    e8SeifertCokernelEquiv.symm z = e8SeifertToDisc z := (rfl)
+
+/-- The columns of the elimination matrix: the image of each native basis vector in h, x₁, x₂, x₃
+coordinates. -/
+theorem e8SeifertReductionMatrix_col (v : Fin 8) :
     e8SeifertReductionMatrix.col v =
       ![(2 : ℤ) • Pi.single 2 1 - Pi.single 0 1, Pi.single 2 1, Pi.single 0 1,
         Pi.single 3 1, (2 : ℤ) • Pi.single 3 1 - Pi.single 0 1,
@@ -294,11 +366,12 @@ private theorem reduction_col (v : Fin 8) :
         (4 : ℤ) • Pi.single 3 1 - (3 : ℤ) • Pi.single 0 1, Pi.single 1 1] v := by
   fin_cases v <;> decide
 
-private theorem generator_col (v : Fin 4) :
+/-- The columns of the inclusion matrix: h, x₁, x₂, x₃ are the native vertices 2, 7, 1, 3. -/
+theorem e8SeifertGeneratorMatrix_col (v : Fin 4) :
     e8SeifertGeneratorMatrix.col v = Pi.single (![2, 7, 1, 3] v) 1 := by
   fin_cases v <;> decide
 
-/-- All eight transverse-disc generator images, with the first and final arm vertices distinct. -/
+/-- All eight transverse-disc generator images in the reduced presentation. -/
 theorem e8DiscToSeifert_disc (v : Fin 8) :
     e8DiscToSeifert (e8Disc v) =
       ![(2 : ℤ) • e8SeifertMeridian 2 - e8SeifertMeridian 0,
@@ -307,18 +380,19 @@ theorem e8DiscToSeifert_disc (v : Fin 8) :
         (3 : ℤ) • e8SeifertMeridian 3 - (2 : ℤ) • e8SeifertMeridian 0,
         (4 : ℤ) • e8SeifertMeridian 3 - (3 : ℤ) • e8SeifertMeridian 0,
         e8SeifertMeridian 1] v := by
-  rw [e8Disc, e8DiscToSeifert_mk, Matrix.mulVec_single_one, reduction_col]
+  rw [e8Disc_def, e8DiscToSeifert_mk, Matrix.mulVec_single_one, e8SeifertReductionMatrix_col]
   fin_cases v <;> simp only [Fin.reduceFinMk, Matrix.cons_val,
-    e8SeifertMeridian, map_sub, map_smul]
+    e8SeifertMeridian_def, map_sub, map_smul]
 
 /-- The reverse map retains the centre and each ordered first arm generator exactly. -/
 @[simp]
 theorem e8SeifertToDisc_meridian (v : Fin 4) :
     e8SeifertToDisc (e8SeifertMeridian v) = e8Disc (![2, 7, 1, 3] v) := by
-  rw [e8SeifertMeridian, e8SeifertToDisc_mk, Matrix.mulVec_single_one, generator_col]
-  rfl
+  rw [e8SeifertMeridian_def, e8SeifertToDisc_mk, Matrix.mulVec_single_one,
+    e8SeifertGeneratorMatrix_col, e8Disc_def]
 
-private theorem relation_col (v : Fin 4) :
+/-- The columns of the reduced relation matrix: the four marked meridian relations. -/
+theorem e8SeifertRelationMatrix_col (v : Fin 4) :
     e8SeifertRelationMatrix.col v =
       ![(-2 : ℤ) • Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1,
         (2 : ℤ) • Pi.single 1 1 - Pi.single 0 1,
@@ -335,11 +409,10 @@ theorem e8Seifert_meridian_relation (v : Fin 4) :
       (5 : ℤ) • e8SeifertMeridian 3 - (4 : ℤ) • e8SeifertMeridian 0] v = 0 := by
   have h : e8SeifertRelations.mkQ (e8SeifertRelationMatrix.col v) = 0 := by
     apply (Submodule.Quotient.mk_eq_zero _).mpr
-    refine ⟨Pi.single v 1, ?_⟩
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
-  rw [relation_col] at h
+    exact (mem_e8SeifertRelations_iff _).mpr ⟨Pi.single v 1, Matrix.mulVec_single_one _ _⟩
+  rw [e8SeifertRelationMatrix_col] at h
   fin_cases v <;> simpa only [Fin.reduceFinMk, Matrix.cons_val,
-    e8SeifertMeridian, map_add, map_sub, map_smul] using h
+    e8SeifertMeridian_def, map_add, map_sub, map_smul] using h
 
 /-- The ordered first-vertex relations in the actual native transverse-disc cokernel. -/
 theorem e8Disc_first_vertex_relations :
@@ -362,12 +435,11 @@ private theorem endpoint_col (i : Fin 3) :
 theorem e8DiscToSeifert_endpoint (i : Fin 3) :
     e8DiscToSeifert (e8Disc (![7, 0, 6] i)) =
       e8SeifertMeridian 0 - e8SeifertMeridian i.succ := by
-  rw [e8Disc, e8DiscToSeifert_mk, Matrix.mulVec_single_one, e8SeifertMeridian,
-    e8SeifertMeridian, ← map_sub]
+  rw [e8Disc_def, e8DiscToSeifert_mk, Matrix.mulVec_single_one, e8SeifertMeridian_def,
+    e8SeifertMeridian_def, ← map_sub, Submodule.mkQ_apply, Submodule.mkQ_apply]
   apply (Submodule.Quotient.eq e8SeifertRelations).mpr
-  refine ⟨Pi.single i.succ 1, ?_⟩
-  change e8SeifertRelationMatrix *ᵥ Pi.single i.succ 1 = _
-  rw [Matrix.mulVec_single_one, endpoint_col]
+  exact (mem_e8SeifertRelations_iff _).mpr
+    ⟨Pi.single i.succ 1, by rw [Matrix.mulVec_single_one, endpoint_col]⟩
 
 /-- An explicit integral right inverse of the reduced relation matrix. -/
 def e8SeifertRelationInverse : Matrix (Fin 4) (Fin 4) ℤ :=
@@ -383,18 +455,14 @@ theorem e8SeifertRelationMatrix_mul_inverse :
 
 /-- All reduced meridian vectors are integral relations. -/
 theorem e8SeifertRelations_eq_top : e8SeifertRelations = ⊤ := by
-  apply LinearMap.range_eq_top.mpr
-  intro x
-  refine ⟨e8SeifertRelationInverse *ᵥ x, ?_⟩
-  change e8SeifertRelationMatrix *ᵥ (e8SeifertRelationInverse *ᵥ x) = x
-  rw [Matrix.mulVec_mulVec, e8SeifertRelationMatrix_mul_inverse, Matrix.one_mulVec]
+  rw [e8SeifertRelations, LinearMap.range_eq_top, Matrix.coe_mulVecLin]
+  exact Matrix.mulVec_surjective_iff_exists_right_inverse.mpr
+    ⟨e8SeifertRelationInverse, e8SeifertRelationMatrix_mul_inverse⟩
 
 /-- The reduced presentation has trivial cokernel. -/
-theorem e8SeifertCokernel_eq_zero (z : E8SeifertCokernel) : z = 0 := by
-  obtain ⟨x, rfl⟩ := e8SeifertRelations.mkQ_surjective z
-  apply (Submodule.Quotient.mk_eq_zero _).mpr
-  rw [e8SeifertRelations_eq_top]
-  trivial
+theorem e8SeifertCokernel_eq_zero (z : E8SeifertCokernel) : z = 0 :=
+  haveI := Submodule.Quotient.subsingleton_iff.mpr e8SeifertRelations_eq_top
+  Subsingleton.elim z 0
 
 /-- The native plumbing cokernel is trivial, through the explicit marked equivalence. -/
 theorem e8DiscCokernel_eq_zero (z : E8DiscCokernel) : z = 0 := by
