@@ -251,8 +251,8 @@ lemma ofObjectsCompToStrongTransIso_inv_as_app_toNatTrans_app
 /-- The cocone of the strong transformation of a cocone `c` is isomorphic to `c`. -/
 def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
   isoMk c.ofObjectsCompToStrongTransIso fun r ↦ by
-    -- The value of `c.map` at the arrow `r` is the cell of `c` at `r`. The arrow of
-    -- `arrowObjIso r` is `r` only up to unfolding `G.Fiber`, so `rw` does not apply.
+    -- The value of `c.map` at the arrow `r` is the cell of `c` at `r`. The objects of
+    -- `G.Fiber a` are those of `G.toPseudofunctor.obj a` only up to unfolding, so `rw` fails.
     have hr : c.map (arrowObjIso r).hom = cellApp c.iso.hom r :=
       (c.map_def _).trans <|
         (arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans (arrowApp_rfl _ r)
