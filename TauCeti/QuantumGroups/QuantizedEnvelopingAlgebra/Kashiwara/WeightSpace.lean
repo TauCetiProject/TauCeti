@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
 
 /-!
 # Kashiwara's lowering generators on weight vectors
@@ -32,6 +32,8 @@ therefore maps homogeneous elements of degree `ν` to operators lowering weights
   comparison between `κ(x)` and `x⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_smul_mem_weightSpace`: `κ(x)` maps `M_μ`
   into `M_(μ - ν)` for `x` of degree `ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_kashiwaraEmbeddingSMul_halfGradedPiece`: for generic
+  `q`, the degree-`ν` piece maps onto the weight space of weight `λ - ν` in a highest-weight module.
 
 ## References
 
@@ -94,5 +96,32 @@ theorem kashiwaraEmbedding_smul_mem_weightSpace (hq : q ≠ 0) {mu nu : X} {m : 
   rw [kashiwaraEmbedding_smul_of_mem_halfGradedPiece D hq hm hx, negativeHalfInv_apply]
   exact Submodule.smul_mem _ _ (negativeHalf_smul_mem_weightSpace hm
     (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx) h)
+
+local notation "𝒢" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "𝒢ₖ" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
+
+/-- For generic `q`, acting on a highest-weight generator of weight `λ` via Kashiwara's embedding
+maps the degree-`ν` piece onto the weight space of weight `λ - ν`. -/
+theorem map_kashiwaraEmbeddingSMul_halfGradedPiece {lam : X} {v : M}
+    (hq : IsGenericQuantumParameter q) (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (ν : ι →₀ ℕ) :
+    (𝒢ₖ ν).map (kashiwaraEmbeddingSMul D hq.ne_zero v) =
+      weightSpace D q M (lam - D.degreeWeight ν) := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr ?_) ?_
+  · intro x hx
+    rw [Submodule.mem_comap, kashiwaraEmbeddingSMul_apply]
+    exact kashiwaraEmbedding_smul_mem_weightSpace D hq.ne_zero hv hx (sub_add_cancel lam _)
+  let e := halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
+    (cartanBraiding_inv_mul_cancel D hq.ne_zero)
+  let c : K := q ^ (D.kashiwaraExponent ν + D.pairing lam (D.degreeTorus ν))
+  rw [weightSpace_eq_map_negativeHalfSmul hq hv he hspan (sub_add_cancel lam _),
+    ← Submodule.map_smul (negativeHalfSmul v) (𝒢 ν) c (zpow_ne_zero _ hq.ne_zero)]
+  rintro _ ⟨x, hx, rfl⟩
+  have hx' : e x ∈ 𝒢ₖ ν := halfEquivInv_mem_halfGradedPiece _ _ _ hx
+  refine ⟨e x, hx', ?_⟩
+  rw [kashiwaraEmbeddingSMul_apply, LinearMap.smul_apply, negativeHalfSmul_apply,
+    kashiwaraEmbedding_smul_of_mem_halfGradedPiece D hq.ne_zero hv hx',
+    negativeHalfInv_apply, e.symm_apply_apply]
 
 end TauCeti.QuantizedEnvelopingAlgebra
