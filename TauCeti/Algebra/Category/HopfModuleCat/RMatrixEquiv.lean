@@ -87,8 +87,8 @@ definition, the module underlying `M ⊗ N` is `Tensor k H M.obj N.obj`
 (`HopfModuleCat.tensorObj_def`) and a composite is applied one map at a time. -/
 
 /-- A braiding on a full monoidal subcategory of modules containing a copy `A` of the regular module
-is determined by its value at `1 ⊗ 1`: on all modules it is the flip after the action of the element
-`flipCoord k e (β (1 ⊗ 1))` of `H ⊗[k] H`. -/
+is determined by its value at `1 ⊗ 1`: on all objects of the subcategory it is the flip after the
+action of the element `flipCoord k e (β (1 ⊗ 1))` of `H ⊗[k] H`. -/
 theorem tensorEquiv_braiding_eq_flipCoord {A : P.FullSubcategory} (e : H ≃ₗ[H] A.obj)
     (B : BraidedCategory P.FullSubcategory) (M N : P.FullSubcategory) (x : Tensor k H M.obj N.obj) :
     tensorEquiv k H N.obj M.obj ((B.braiding M N).hom.hom.hom x) =

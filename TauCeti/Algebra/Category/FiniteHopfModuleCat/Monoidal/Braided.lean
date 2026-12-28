@@ -61,13 +61,6 @@ def braidedCategory : BraidedCategory (FiniteHopfModuleCat k H) :=
   letI := HopfModuleCat.braidedCategory r
   ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H)
 
-/-- `braidedCategory r` is the restriction of `HopfModuleCat.braidedCategory r` to the
-finite-dimensional modules. -/
-theorem braidedCategory_eq_fullBraidedSubcategory :
-    braidedCategory r =
-      letI := HopfModuleCat.braidedCategory r
-      ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H) := (rfl)
-
 variable {M N : FiniteHopfModuleCat k H}
 
 /-! Mathlib's `ObjectProperty.fullBraidedSubcategory` defines the braiding of a full braided

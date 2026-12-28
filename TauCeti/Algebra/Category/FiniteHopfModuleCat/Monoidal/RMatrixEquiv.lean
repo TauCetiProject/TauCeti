@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Braided
 public import TauCeti.Algebra.Category.HopfModuleCat.RMatrixEquiv
 
+import TauCeti.CategoryTheory.Monoidal.Ext
+import TauCeti.CategoryTheory.Monoidal.Subcategory.Braided
+
 /-!
 # Braidings on finite-dimensional modules over a finite-dimensional bialgebra
 
@@ -16,9 +19,8 @@ the category of finite-dimensional `H`-modules, and evaluation of a braiding at 
 R-matrix, as for the category of all modules. So the braidings on finite-dimensional `H`-modules are
 exactly the maps `m ⊗ n ↦ Σ bᵢ • n ⊗ aᵢ • m` for the R-matrices `Σ aᵢ ⊗ bᵢ` of `H`.
 
-In particular a braiding on finite-dimensional modules extends uniquely to all modules. This uses
-that `H` is finite-dimensional; over an infinite-dimensional bialgebra the regular module is not an
-object of the category.
+This uses that `H` is finite-dimensional; over an infinite-dimensional bialgebra the regular module
+is not an object of the category.
 
 ## Main definitions
 
@@ -64,9 +66,11 @@ def rMatrixEquivBraidedCategory : RMatrix k H ≃ BraidedCategory (FiniteHopfMod
 /-- The braiding of an R-matrix `r` under `rMatrixEquivBraidedCategory` is `braidedCategory r`. -/
 @[simp]
 theorem rMatrixEquivBraidedCategory_apply (r : RMatrix k H) :
-    rMatrixEquivBraidedCategory k H r = braidedCategory r :=
-  (HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_apply _ r).trans
-    (braidedCategory_eq_fullBraidedSubcategory r).symm
+    rMatrixEquivBraidedCategory k H r = braidedCategory r := by
+  refine (HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_apply _ r).trans <|
+    BraidedCategory.ext fun M N => ObjectProperty.hom_ext _ <| HopfModuleCat.hom_ext ?_
+  rw [ObjectProperty.fullBraidedSubcategory_braiding_hom_hom, braidedCategory_braiding_hom_hom,
+    HopfModuleCat.braidedCategory_braiding_hom_hom]
 
 /-- The R-matrix of a braiding `β` on finite-dimensional modules is the flip of `β (1 ⊗ 1)`,
 computed on any copy of the regular module. -/
