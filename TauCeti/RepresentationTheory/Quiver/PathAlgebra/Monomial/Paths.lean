@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.List.Maximal.Chain
+public import TauCeti.Data.List.Chain
 public import TauCeti.Combinatorics.Network.Walk
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
 
@@ -32,18 +32,34 @@ variable {Q : Type u} [Quiver.{v} Q] {i j : Q}
 section
 variable {k : Type w} [Semiring k] [Finite Q] (I : Ideal (pathAlgebra k Q))
 
-/-- The arrow on the right follows the arrow on the left. -/
+/-- The arrow `b` can follow `a` when their endpoints meet and the path
+traversing `a` then `b` lies outside `I`. -/
 def Permitted (a b : Σ x y : Q, x ⟶ y) : Prop :=
   a.2.1 = b.1 ∧ ofArrow b.2.2 * ofArrow a.2.2 ∉ I
 
 theorem permitted_iff {a b : Σ x y : Q, x ⟶ y} :
     Permitted I a b ↔ a.2.1 = b.1 ∧ ofArrow b.2.2 * ofArrow a.2.2 ∉ I := Iff.rfl
 
-theorem Permitted.mk {a b : Σ x y : Q, x ⟶ y} (he : a.2.1 = b.1)
-    (h : ofArrow b.2.2 * ofArrow a.2.2 ∉ I) : Permitted I a b := ⟨he, h⟩
+variable {I} in
+theorem Permitted.tgt_eq_src {a b : Σ x y : Q, x ⟶ y} (h : Permitted I a b) :
+    a.2.1 = b.1 := h.1
 
+variable {I} in
 theorem Permitted.notMem {a b : Σ x y : Q, x ⟶ y} (h : Permitted I a b) :
     ofArrow b.2.2 * ofArrow a.2.2 ∉ I := h.2
+
+/-- Non-composable arrows multiply to zero, so survival already forces composability. -/
+theorem permitted_iff_notMem {a b : Σ x y : Q, x ⟶ y} :
+    Permitted I a b ↔ ofArrow b.2.2 * ofArrow a.2.2 ∉ I := by
+  refine ⟨Permitted.notMem, fun h => ⟨?_, h⟩⟩
+  by_contra he
+  apply h
+  rw [ofArrow_eq_ofPath, ofArrow_eq_ofPath, ofPath_mul_ofPath_of_not_composable he]
+  exact I.zero_mem
+
+theorem not_permitted_iff {a b : Σ x y : Q, x ⟶ y} :
+    ¬ Permitted I a b ↔ ofArrow b.2.2 * ofArrow a.2.2 ∈ I := by
+  rw [permitted_iff_notMem, not_not]
 
 /-- Every nonempty permitted chain has a realisation starting at its first source. -/
 theorem exists_path_of_isChain {a : Σ x y : Q, x ⟶ y} {l : List (Σ x y : Q, x ⟶ y)}
@@ -55,7 +71,7 @@ theorem exists_path_of_isChain {a : Σ x y : Q, x ⟶ y} {l : List (Σ x y : Q, 
     obtain ⟨hab, hl⟩ := List.isChain_cons_cons.mp h
     obtain ⟨i, j, e⟩ := a
     obtain ⟨m, n, f⟩ := b
-    obtain rfl : j = m := hab.1
+    obtain rfl : j = m := hab.tgt_eq_src
     obtain ⟨t, p, hp⟩ := ih hl
     exact ⟨t, e.toPath.comp p, by
       rw [ArrowWalk.arrows_comp (Q := @Quiver.Hom Q _) e.toPath p, hp,
@@ -117,7 +133,7 @@ theorem notMem_of_isChain [Nontrivial k] (hI : IsQuadraticMonomial I)
         rw [← ofArrow_mul_ofArrow] at hmem
         simp only [ArrowWalk.arrows_cons (Q := @Quiver.Hom Q _),
           ArrowWalk.arrows_nil (Q := @Quiver.Hom Q _), List.nil_append, List.singleton_append] at hc
-        exact hc.rel.2 hmem
+        exact hc.rel.notMem hmem
 
 /-- Admissibility precludes arbitrarily long permitted chains, including repeated cycles. -/
 theorem chain_bounded (hI : IsQuadraticMonomial I)
@@ -129,7 +145,7 @@ theorem chain_bounded (hI : IsQuadraticMonomial I)
     · exact Nat.zero_le _
     · exact le_rfl
     · exfalso
-      apply hc.rel.2
+      apply hc.rel.notMem
       rw [ofArrow_eq_ofPath, ofPath_eq_single, h.elim (1 : k) 0, single_zero, zero_mul]
       exact I.zero_mem
   obtain ⟨n, hn⟩ := had
@@ -146,8 +162,7 @@ variable {K : Type w} [Semiring K] (J : Ideal (pathAlgebra K Q))
 
 /-- A word realised by a path with nonzero image in the quotient. -/
 def Survives (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
-  ∃ (i j : Q) (p : _root_.Quiver.Path i j), ArrowWalk.arrows (Q := Quiver.Hom) p = l ∧
-    (ofPath ⟨i, j, p⟩ : pathAlgebra K Q) ∉ J
+  ∃ p : SurvivingPath J, ArrowWalk.arrows (Q := Quiver.Hom) p.val.2.2 = l
 
 /-- A positive-length surviving path maximal at both ends, written in traversal order. -/
 def IsMaximalPath (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
@@ -155,20 +170,27 @@ def IsMaximalPath (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
 
 variable {J} {l : List (Σ x y : Q, x ⟶ y)}
 
-theorem survives_iff_exists_path : Survives J l ↔
-    ∃ (i j : Q) (p : _root_.Quiver.Path i j), ArrowWalk.arrows (Q := Quiver.Hom) p = l ∧
-      (ofPath ⟨i, j, p⟩ : pathAlgebra K Q) ∉ J := Iff.rfl
+theorem survives_iff : Survives J l ↔
+    ∃ p : SurvivingPath J, ArrowWalk.arrows (Q := Quiver.Hom) p.val.2.2 = l := Iff.rfl
 
 theorem Survives.of_path {p : _root_.Quiver.Path i j}
     (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra K Q) ∉ J) :
     Survives J (ArrowWalk.arrows (Q := Quiver.Hom) p) :=
-  ⟨i, j, p, rfl, hp⟩
+  ⟨⟨⟨i, j, p⟩, hp⟩, rfl⟩
 
-theorem isMaximalPath_iff_survives : IsMaximalPath J l ↔
+theorem isMaximalPath_iff : IsMaximalPath J l ↔
     l ≠ [] ∧ Survives J l ∧ (∀ a, ¬ Survives J (a :: l)) ∧ (∀ a, ¬ Survives J (l ++ [a])) :=
   Iff.rfl
 
 theorem IsMaximalPath.survives (h : IsMaximalPath J l) : Survives J l := h.2.1
+
+theorem IsMaximalPath.ne_nil (h : IsMaximalPath J l) : l ≠ [] := h.1
+
+theorem IsMaximalPath.not_survives_cons (h : IsMaximalPath J l) (a : Σ x y : Q, x ⟶ y) :
+    ¬ Survives J (a :: l) := h.2.2.1 a
+
+theorem IsMaximalPath.not_survives_append (h : IsMaximalPath J l) (a : Σ x y : Q, x ⟶ y) :
+    ¬ Survives J (l ++ [a]) := h.2.2.2 a
 
 theorem Survives.isMaximalPath (h : Survives J l) (hne : l ≠ [])
     (hl : ∀ a, ¬ Survives J (a :: l)) (hr : ∀ a, ¬ Survives J (l ++ [a])) :
@@ -178,24 +200,26 @@ end
 
 /-- Over a nontrivial ring with quadratic monomial relations, a nonempty word survives
 exactly when each adjacent pair of arrows is permitted. -/
-theorem survives_iff [Nontrivial k] (h : IsQuadraticMonomial I) {l : List (Σ x y : Q, x ⟶ y)}
+theorem survives_iff_isChain [Nontrivial k] (h : IsQuadraticMonomial I)
+    {l : List (Σ x y : Q, x ⟶ y)}
     (hl : l ≠ []) : Survives I l ↔ l.IsChain (Permitted I) := by
   constructor
   · have : I.IsTwoSided := by rw [h.eq_span]; infer_instance
-    rintro ⟨i, j, p, rfl, hp⟩
+    rintro ⟨⟨⟨i, j, p⟩, hp⟩, rfl⟩
     exact isChain_of_notMem hp
   · intro hc
     obtain _ | ⟨a, l⟩ := l
     · contradiction
     obtain ⟨j, p, he⟩ := exists_path_of_isChain I hc
-    exact ⟨_, j, p, he, notMem_of_isChain h (he.symm ▸ hc)⟩
+    exact ⟨⟨⟨_, j, p⟩, notMem_of_isChain h (he.symm ▸ hc)⟩, he⟩
 
 /-- Test maximality using only adjacent arrows. -/
-theorem isMaximalPath_iff [Nontrivial k] (h : IsQuadraticMonomial I) {l : List (Σ x y : Q, x ⟶ y)} :
+theorem isMaximalPath_iff_isMaximalChain [Nontrivial k] (h : IsQuadraticMonomial I)
+    {l : List (Σ x y : Q, x ⟶ y)} :
     IsMaximalPath I l ↔ List.IsMaximalChain (Permitted I) l := by
-  rw [isMaximalPath_iff_survives, List.isMaximalChain_iff]
+  rw [isMaximalPath_iff, List.isMaximalChain_iff]
   refine and_congr_right fun hl => ?_
-  have hr (a : Σ x y : Q, x ⟶ y) := survives_iff h (show l ++ [a] ≠ [] by simp)
-  simp only [survives_iff h hl, survives_iff h (List.cons_ne_nil _ _), hr]
+  have hr (a : Σ x y : Q, x ⟶ y) := survives_iff_isChain h (show l ++ [a] ≠ [] by simp)
+  simp only [survives_iff_isChain h hl, survives_iff_isChain h (List.cons_ne_nil _ _), hr]
 
 end TauCeti.PathAlgebra

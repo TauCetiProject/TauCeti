@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finite.CardTwo
-public import TauCeti.Data.Finite.Incidence
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.RepresentationTheory.Quiver.Gentle.Incidence
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Paths
 
 /-!
@@ -50,7 +51,9 @@ abbrev Occurrence := Before I i ⊕ Ending I i
 
 variable {I i}
 
-/-- The two half-edges of each quiver vertex, with formal trivial paths filling the gaps. -/
+/-- Occurrences at each vertex, padded with formal positions up to two.
+For a gentle presentation each fibre has exactly two elements by
+`card_occurrence_le_two` and `card_padded`. -/
 abbrev HalfEdge (I : Ideal (pathAlgebra k Q)) := Σ i : Q, Padded (Occurrence I i)
 
 /-- An incoming arrow is terminal exactly when no total arrow can follow it. -/
@@ -59,9 +62,8 @@ theorem terminal_iff {a : Σ j : Q, j ⟶ i} :
       ∀ b, ¬ Permitted I ⟨a.1, i, a.2⟩ b := by
   constructor
   · rintro h ⟨j, t, b⟩ hab
-    obtain ⟨he, hb⟩ := (permitted_iff I).mp hab
-    obtain rfl : i = j := he
-    exact h ⟨t, b⟩ (Permitted.mk I rfl hb)
+    obtain rfl : i = j := hab.tgt_eq_src
+    exact h ⟨t, b⟩ hab
   · exact fun h b => h ⟨i, b.1, b.2⟩
 
 end
@@ -82,7 +84,7 @@ theorem existsUnique_ending
   cases r with
   | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
   | cons b r =>
-    have hc := ((isMaximalPath_iff h).mp hp).isChain
+    have hc := ((isMaximalPath_iff_isMaximalChain h).mp hp).isChain
     exact (terminal_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
 
 /-- Forgetting the rest of the path identifies the non-final cuts with outgoing arrows. -/
@@ -102,17 +104,22 @@ noncomputable def beforeEquiv (i : Q) :
 theorem beforeEquiv_apply (x : Before I i) :
     beforeEquiv h hb hc i x = x.1 := (rfl)
 
+@[simp]
+theorem beforeEquiv_symm_apply_fst (b : Σ j : Q, i ⟶ j) :
+    ((beforeEquiv h hb hc i).symm b).1 = b := by
+  rw [← beforeEquiv_apply h hb hc, Equiv.apply_symm_apply]
+
 /-- Final cuts identify with the incoming arrows that have no successor. -/
 noncomputable def endingEquiv (i : Q) :
     Ending I i ≃ {a : Σ j : Q, j ⟶ i //
       ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩} := by
-  refine Equiv.ofBijective (fun p => ⟨p.1, terminal_iff.mpr (maximal_end
-    ((isMaximalPath_iff h).mp p.2.property))⟩) ?_
+  refine Equiv.ofBijective (fun p => ⟨p.1, terminal_iff.mpr
+    ((isMaximalPath_iff_isMaximalChain h).mp p.2.property).not_rel_of_append_singleton⟩) ?_
   constructor
   · rintro ⟨a, p⟩ ⟨c, q⟩ he
     obtain rfl : a = c := congrArg Subtype.val he
-    have ha := terminal_iff.mpr (maximal_end
-      ((isMaximalPath_iff h).mp p.property))
+    have ha := terminal_iff.mpr
+      ((isMaximalPath_iff_isMaximalChain h).mp p.property).not_rel_of_append_singleton
     exact congrArg (Sigma.mk a) (Subtype.ext ((existsUnique_ending h hb hc ha).unique
       p.property q.property))
   · rintro ⟨a, ha⟩
@@ -122,6 +129,12 @@ noncomputable def endingEquiv (i : Q) :
 @[simp]
 theorem endingEquiv_apply_val (x : Ending I i) :
     (endingEquiv h hb hc i x).val = x.1 := (rfl)
+
+@[simp]
+theorem endingEquiv_symm_apply_fst (a : {a : Σ j : Q, j ⟶ i //
+    ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩}) :
+    ((endingEquiv h hb hc i).symm a).1 = a.val := by
+  rw [← endingEquiv_apply_val h hb hc, Equiv.apply_symm_apply]
 
 /-- A vertex lies on no maximal path precisely when it is isolated. -/
 theorem isEmpty_occurrence_iff (i : Q) :
@@ -139,7 +152,7 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
     ENat.card (Occurrence I i) ≤ 2 := by
   rcases subsingleton_or_nontrivial k with hs | hs
   · have hn (l) (hl : IsMaximalPath I l) : False := by
-      obtain ⟨s, t, p, _, hp⟩ := survives_iff_exists_path.mp hl.survives
+      obtain ⟨⟨p, hp⟩, _⟩ := survives_iff.mp hl.survives
       apply hp
       rw [ofPath_eq_single, hs.elim (1 : k) 0, single_zero]
       exact I.zero_mem
@@ -155,33 +168,33 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
   apply card_incidence_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a
-    simpa only [permitted_iff, eq_self, true_and, not_not, Set.coe_ofPred] using
-      h.forbiddenSuccessor a.2
+    exact (Equiv.subtypeEquivRight fun b : Σ j : Q, i ⟶ j =>
+      not_permitted_iff I (a := ⟨a.1, i, a.2⟩) (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
+        (h.forbiddenSuccessor a.2)
   · intro b
-    simpa only [permitted_iff, eq_self, true_and, not_not, Set.coe_ofPred] using
-      h.forbiddenPredecessor b.2
+    exact (Equiv.subtypeEquivRight fun a : Σ j : Q, j ⟶ i =>
+      not_permitted_iff I (a := ⟨a.1, i, a.2⟩) (b := ⟨i, b.1, b.2⟩)).subsingleton_congr.mpr
+        (h.forbiddenPredecessor b.2)
 
-/-- Pair the two half-edges over each vertex of the quiver. -/
-noncomputable def flip (h : IsGentlePresentation I) (x : HalfEdge I) : HalfEdge I :=
-  ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩
+/-- The perfect matching that pairs the two half-edges over each vertex of the quiver. -/
+noncomputable def HalfEdge.flip (h : IsGentlePresentation I) : PerfectMatching (HalfEdge I) := by
+  refine PerfectMatching.ofInvolutive
+    (f := fun x => ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩) ?_ ?_
+  · rintro ⟨i, x⟩
+    exact congrArg (Sigma.mk i) (partner_partner (card_padded (card_occurrence_le_two h i)) x)
+  · intro x he
+    exact partner_ne (card_padded (card_occurrence_le_two h x.1)) x.2
+      (eq_of_heq (Sigma.mk.inj he).2)
+
+/-- The partner over a vertex is the other element of its padded fibre. -/
+theorem HalfEdge.flip_apply (h : IsGentlePresentation I) (x : HalfEdge I) :
+    (HalfEdge.flip h).val x =
+      ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩ := by
+  unfold HalfEdge.flip
+  exact PerfectMatching.ofInvolutive_apply _ _ x
 
 @[simp]
-theorem flip_fst (h : IsGentlePresentation I) (x : HalfEdge I) : (flip h x).1 = x.1 := (rfl)
-
-/-- Swapping the two half-edges twice recovers the original position. -/
-@[simp]
-theorem flip_involutive (h : IsGentlePresentation I) : Function.Involutive (flip h) := by
-  rintro ⟨i, x⟩
-  exact congrArg (Sigma.mk i) (partner_involutive (card_padded (card_occurrence_le_two h i)) x)
-
-/-- Even the two ends of a loop give distinct half-edges. -/
-@[simp]
-theorem flip_ne (h : IsGentlePresentation I) (x : HalfEdge I) : flip h x ≠ x := by
-  rintro he
-  exact partner_ne (card_padded (card_occurrence_le_two h x.1)) x.2 (eq_of_heq (Sigma.mk.inj he).2)
-
-@[simp]
-theorem flip_flip (h : IsGentlePresentation I) (x : HalfEdge I) : flip h (flip h x) = x :=
-  flip_involutive h x
+theorem HalfEdge.flip_fst (h : IsGentlePresentation I) (x : HalfEdge I) :
+    ((HalfEdge.flip h).val x).1 = x.1 := by rw [HalfEdge.flip_apply]
 
 end TauCeti.PathAlgebra.Gentle

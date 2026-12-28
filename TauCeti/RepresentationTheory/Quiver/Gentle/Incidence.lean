@@ -8,12 +8,13 @@ module
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Counting and pairing incidences of gentle paths
+# Incidences and padding
 
-At a quiver vertex, count each outgoing arrow and each incoming arrow with no permitted
-successor. This counts internal positions once, even on a path visiting the vertex twice.
-The two uniqueness conditions on *forbidden* pairs suffice for the bound. Adding formal
-positions up to two then gives a canonical pairing.
+For a relation between two sets of size at most two, count every element on the right
+and every element on the left with no partner. The count is at most two if each row
+and column of the complementary relation contains at most one pair. It vanishes
+exactly when both sets are empty. This bounds the number of visits to a vertex by
+maximal gentle paths. Padding adds the missing positions to a fibre of size at most two.
 -/
 
 public section
@@ -22,8 +23,9 @@ namespace TauCeti.Incidence
 
 variable {A B X : Type*}
 
-/-- If there are both outgoing arrows and terminal incoming arrows, each class is a
-subsingleton, since every crossing between the two classes is forbidden. -/
+/-- If each side has at most two elements and each row and column of the complement
+has at most one entry, the right side together with all unrelated elements on
+the left has at most two elements. -/
 theorem card_incidence_le_two (R : A → B → Prop) (hA : ENat.card A ≤ 2) (hB : ENat.card B ≤ 2)
     (hrow : ∀ a, Subsingleton {b // ¬ R a b}) (hcol : ∀ b, Subsingleton {a // ¬ R a b}) :
     ENat.card (B ⊕ {a // ∀ b, ¬ R a b}) ≤ 2 := by
@@ -43,7 +45,7 @@ theorem card_incidence_le_two (R : A → B → Prop) (hA : ENat.card A ≤ 2) (h
     exact congrArg (fun z : {a // ¬ R a b} => z.val) e
   exact (add_le_add ENat.card_le_one ENat.card_le_one).trans_eq one_add_one_eq_two
 
-/-- An isolated vertex is precisely one without an incidence of either kind. -/
+/-- The incidence type is empty exactly when both sides are empty. -/
 theorem isEmpty_incidence_iff (R : A → B → Prop) :
     IsEmpty (B ⊕ {a // ∀ b, ¬ R a b}) ↔ IsEmpty A ∧ IsEmpty B := by
   constructor
@@ -53,10 +55,10 @@ theorem isEmpty_incidence_iff (R : A → B → Prop) :
   · rintro ⟨ha, hb⟩
     infer_instance
 
-/-- Adjoin a distinct formal trivial path for every missing incidence. -/
+/-- Adjoin a distinct formal position for each missing element up to two. -/
 abbrev Padded (X : Type*) := X ⊕ Fin (2 - Nat.card X)
 
-/-- The padded fibre has exactly two positions, including at an isolated vertex. -/
+/-- Padding any type of size at most two gives exactly two positions. -/
 theorem card_padded (h : ENat.card X ≤ 2) : Nat.card (Padded X) = 2 := by
   have : Finite X := ENat.card_lt_top.mp (h.trans_lt (ENat.natCast_lt_top 2))
   rw [Padded, Nat.card_sum, Nat.card_fin, Nat.add_sub_of_le]

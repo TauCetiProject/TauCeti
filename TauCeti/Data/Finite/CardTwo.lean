@@ -34,7 +34,6 @@ theorem partner_eq_iff (h : Nat.card X = 2) {x y : X} : partner h x = y ↔ y �
     ((Nat.card_eq_two_iff' x).mp h).unique (partner_ne h x) hy⟩
 
 /-- Pairing the two elements gives an involution. -/
-@[simp]
 theorem partner_involutive (h : Nat.card X = 2) : Function.Involutive (partner h) :=
   fun x => (partner_eq_iff h).mpr (partner_ne h x).symm
 
