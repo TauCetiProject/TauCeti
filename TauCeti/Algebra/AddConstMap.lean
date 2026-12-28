@@ -29,11 +29,23 @@ For maps on an ordered ring with a floor function and the period `1`, this is Ma
   values at `0, …, q - 1`.
 * `AddConstMap.monotone_extendFin`: the extension of a monotone family with `x i ≤ x 0 + b` is
   monotone.
+* `AddConstMapClass.eq_of_eqOn_Ico`: on an archimedean group, a map with `f (x + a) = f x + b` for
+  some `a > 0` is determined by its values on any interval `[c, c + a)`.
 -/
 
 public section
 
 open scoped AddConstMap
+
+/-- Two maps with `f (x + a) = f x + b`, where `0 < a`, are equal if they agree on an interval
+`[c, c + a)`. -/
+lemma AddConstMapClass.eq_of_eqOn_Ico {F G H : Type*} [FunLike F G H] [AddCommGroup G]
+    [LinearOrder G] [IsOrderedAddMonoid G] [Archimedean G] [AddGroup H] {a : G} {b : H}
+    [AddConstMapClass F G H a b] (ha : 0 < a) (c : G) {f g : F}
+    (h : Set.EqOn f g (Set.Ico c (c + a))) : f = g := by
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  obtain ⟨k, hk, -⟩ := existsUnique_add_zsmul_mem_Ico ha x c
+  simpa only [AddConstMapClass.map_add_zsmul, add_left_inj] using h hk
 
 namespace AddConstMap
 
@@ -66,14 +78,9 @@ lemma extendFin_natCast (b : G) (x : Fin q → G) (i : Fin q) : extendFin b x (i
 @[simp]
 lemma extendFin_comp_natCast {b : G} (f : ℤ →+c[(q : ℤ), b] G) :
     extendFin b (fun i : Fin q ↦ f (i : ℕ)) = f := by
-  ext j
-  have hq : (0 : ℤ) < q := Int.natCast_pos.2 (NeZero.pos q)
-  have h₀ := Int.emod_nonneg j hq.ne'
-  have hlt : (j % q).toNat < q := by
-    have := Int.emod_lt_of_pos j hq
-    omega
-  rw [extendFin_apply, Fin.val_ofNat, Nat.mod_eq_of_lt hlt, Int.toNat_of_nonneg h₀,
-    ← AddConstMapClass.map_add_zsmul, smul_eq_mul, Int.emod_add_ediv_mul]
+  refine AddConstMapClass.eq_of_eqOn_Ico (Int.natCast_pos.2 (NeZero.pos q)) 0 fun j ⟨h₀, h₁⟩ ↦ ?_
+  lift j to ℕ using h₀
+  exact extendFin_natCast b _ ⟨j, by omega⟩
 
 /-- The map `extendFin b x` is monotone if `x` is monotone and its values are at most `x 0 + b`. -/
 lemma monotone_extendFin {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]

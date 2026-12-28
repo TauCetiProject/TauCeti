@@ -12,7 +12,6 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.AddConstMap
-import TauCeti.Data.Int.DivMod
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -139,9 +138,9 @@ lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
 
 /-- A morphism `[m] ⟶ [n]` is determined by its values at `0, …, m`. -/
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
-  ext x
-  obtain ⟨r, hr, q, rfl⟩ := Int.exists_lt_eq_add_mul a.len.succ_pos x
-  rw [mul_comm, Nat.cast_succ, map_add_mul_len, map_add_mul_len, h r (Nat.le_of_lt_succ hr)]
+  refine AddConstMapClass.eq_of_eqOn_Ico (a := (a.len : ℤ) + 1) (by omega) 0 fun x ⟨h₀, h₁⟩ ↦ ?_
+  lift x to ℕ using h₀
+  exact h x (by omega)
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
@@ -582,6 +581,14 @@ functorially in the functor (identities and compositions are preserved on the no
 abbrev whiskering (D : Type*) [Category D] :
     (C ⥤ D) ⥤ ConnesCyclicObject C ⥤ ConnesCyclicObject D :=
   Functor.whiskeringRight _ _ _
+
+variable (C) in
+/-- Restriction along `Δ ⥤ Λ` is restriction along `Λ_∞ ⥤ Λ` followed by restriction along
+`Δ ⥤ Λ_∞`. -/
+lemma toSimplicial_eq : toSimplicial C =
+    (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.toCyclic.op ⋙
+      (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.fromSimplex.op :=
+  rfl
 
 /-- Restriction to simplicial objects commutes with postcomposition. -/
 lemma toSimplicial_comp_whiskering {D : Type*} [Category D] (F : C ⥤ D) :

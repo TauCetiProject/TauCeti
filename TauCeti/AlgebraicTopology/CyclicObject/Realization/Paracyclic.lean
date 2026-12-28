@@ -17,14 +17,14 @@ A paracyclic set is a functor `X : Λ_∞ᵒᵖ ⥤ Type u`. The geometric reali
 simplicial set carries an action of the group `ℝ`. This file constructs this action on the point-set
 realization and shows that it is continuous and natural in `X`.
 
-A simplex `x` of `X` over `[n]` has a characteristic map `Δⁿ → |X|`. The topological simplex `Δⁿ` is
-the subspace `F 0 = 0` of the topological paracyclic simplex `ParacyclicSimplex n`, whose points cut
-the real line into intervals. We extend the characteristic map to a map `realize x` on all of
-`ParacyclicSimplex n`. Suppose that the interval with index `j` contains the origin
-(`ParacyclicSimplex.CutsAt`). Splitting it at the origin gives `n + 2` intervals which subdivide
-`[0, 1]`, that is, a point `F.cut j` of `Δⁿ⁺¹`. The morphism `cutHom n j : [n + 1] ⟶ [n]` of `Λ_∞`
-glues the two parts back together, and `realize x F` is the point `F.cut j` of the simplex
-`X(cutHom n j) x`.
+A simplex `x` of `X` over `[n]` has a characteristic map `Δⁿ → |X|`. The topological simplex `Δⁿ`
+maps injectively onto the set of points with `F 0 = 0` of the topological paracyclic simplex
+`ParacyclicSimplex n`, whose points cut the real line into intervals. We extend the characteristic
+map to a map `realize x` on all of `ParacyclicSimplex n`. Suppose that the interval with index `j`
+contains the origin (`ParacyclicSimplex.CutsAt`). Splitting it at the origin gives `n + 2` intervals
+which subdivide `[0, 1]`, that is, a point `F.cut j` of `Δⁿ⁺¹`. The morphism
+`cutHom n j : [n + 1] ⟶ [n]` of `Λ_∞` glues the two parts back together, and `realize x F` is the
+point `F.cut j` of the simplex `X(cutHom n j) x`.
 
 If the origin is an end point of an interval, then there are several choices of `j`, but they give
 the same point of `|X|`. The characteristic maps are natural in `Λ_∞`, not only in `Δ`. As `ℝ` acts
@@ -33,7 +33,6 @@ by `θ +ᵥ realize x F = realize x (θ +ᵥ F)`.
 
 ## Main definitions
 
-* `TauCeti.ParacyclicSimplex.cut`, `TauCeti.ParacyclicSimplex.cutHom`: cutting at the origin.
 * `TauCeti.ParacyclicCategory.realize`: the characteristic maps on the paracyclic simplices.
 * The instance of `AddAction ℝ` on the realization of a paracyclic set, and its continuity.
 * `TauCeti.ParacyclicCategory.realizeHomeomorph`: the realization of the paracyclic set
@@ -63,236 +62,13 @@ universe u
 
 namespace TauCeti
 
-open ParacyclicCategory
-
-variable {m n : ℕ}
-
-namespace ParacyclicSimplex
-
-/-! ### Cutting at the origin -/
-
-/-- The morphism `[n + 1] ⟶ [n]` of `Λ_∞` with values `j, j + 1, …, j + n + 1` at `0, …, n + 1`. It
-splits the interval with index `j` into two. -/
-def cutHom (n : ℕ) (j : ℤ) : mk (n + 1) ⟶ mk n :=
-  ofFin (n + 1) n (fun k ↦ j + k) (fun _ _ h ↦ by simpa using h) (by simp)
-
-lemma cutHom_apply {j : ℤ} {k : ℕ} (hk : k ≤ n + 1) : cutHom n j k = j + k :=
-  ofFin_apply_of_le _ _ _ _ _ k hk
-
-/-- The condition that the interval with index `j` contains the origin. -/
-def CutsAt (F : ParacyclicSimplex n) (j : ℤ) : Prop := F j ≤ 0 ∧ 0 ≤ F (j + 1)
-
-lemma exists_cutsAt (F : ParacyclicSimplex n) : ∃ j, F.CutsAt j := by
-  have hub (z : ℤ) (hz : F z ≤ 0) : z ≤ 0 + (⌈-F 0⌉ + 1) * ((n : ℤ) + 1) := by
-    by_contra! h
-    have h₁ := F.monotone_coe h.le
-    rw [map_add_mul] at h₁
-    have := Int.le_ceil (-F 0)
-    push_cast at h₁
-    linarith
-  have hne : ∃ z, F z ≤ 0 := ⟨0 + ⌊-F 0⌋ * ((n : ℤ) + 1), by
-    rw [map_add_mul]
-    linarith [Int.floor_le (-F 0)]⟩
-  obtain ⟨j, hj, hmax⟩ := Int.exists_greatest_of_bdd ⟨_, hub⟩ hne
-  exact ⟨j, hj, le_of_not_ge fun h ↦ by linarith [hmax (j + 1) h]⟩
-
-/-- The subdivision of `[0, 1]` cut out by `F`, when the interval with index `j` contains the
-origin: its `n + 2` intervals are the right part of this interval, the intervals with indices
-`j + 1, …, j + n`, and the left part of the interval with index `j + n + 1`. -/
-noncomputable def cut (F : ParacyclicSimplex n) (j : ℤ) (h : F.CutsAt j) :
-    StdSimplex ℝ (Fin (n + 2)) :=
-  (StdSimplex.equivPrefixSum ℝ (n + 2)).symm ⟨fun k ↦ max 0 (min 1 (F (j + (k : ℕ)))), by
-      simpa using (min_le_right _ _).trans h.1, by
-      have h₂ : j + ((n + 2 : ℕ) : ℤ) = j + 1 + ((n : ℤ) + 1) := by push_cast; ring
-      simp only [Fin.val_last, h₂, map_add_len]
-      rw [min_eq_left (by linarith [h.2]), max_eq_right zero_le_one],
-    fun i k hik ↦ max_le_max_left _ (min_le_min_left _ (F.monotone_coe (by gcongr; exact hik)))⟩
-
-/-- The prefix sums of `F.cut j` are the values of `F`, cut off at `0` and at `1`. -/
-lemma prefixSum_cut {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) (k : Fin (n + 3)) :
-    (F.cut j h).prefixSum k = max 0 (min 1 (F (j + (k : ℕ)))) := by
-  rw [cut, StdSimplex.prefixSum_equivPrefixSum_symm]
-
-/-- At `j + 1, …, j + n + 1` the values of `F` lie in `[0, 1]`, and need not be cut off. -/
-lemma prefixSum_cut_of_le {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) {k : ℕ}
-    (hk₀ : 0 < k) (hk : k ≤ n + 1) : (F.cut j h).prefixSum ⟨k, by omega⟩ = F (j + k) := by
-  have h₁ : F (j + 1) ≤ F (j + k) := F.monotone_coe (by omega)
-  have h₂ : F (j + k) ≤ F (j + ((n : ℤ) + 1)) := F.monotone_coe (by omega)
-  rw [map_add_len] at h₂
-  rw [prefixSum_cut, min_eq_right (by linarith [h.1]), max_eq_right (h.2.trans h₁)]
-
-/-- Gluing the two parts of the interval with index `j` recovers `F` from `F.cut j`. -/
-lemma map_cutHom_ofStdSimplex_cut {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) :
-    map (cutHom n j) (ofStdSimplex (F.cut j h)) = F := by
-  refine ext_of_le (j + 1) fun k hk ↦ ?_
-  have hadj : leftAdjoint (cutHom n j) (j + 1 + k) = (k + 1 : ℕ) := by
-    refine le_antisymm ((gc_leftAdjoint _ _ _).2 ?_) ?_
-    · rw [cutHom_apply (by omega)]
-      push_cast
-      omega
-    · by_contra! hlt
-      have h₁ := (gc_leftAdjoint (cutHom n j) (j + 1 + k) k).1 (by push_cast at hlt; omega)
-      rw [cutHom_apply (by omega)] at h₁
-      omega
-  rw [map_apply, hadj]
-  refine (ofStdSimplex_natCast _ ⟨k + 1, by omega⟩).trans ?_
-  rw [prefixSum_cut_of_le h k.succ_pos (by omega)]
-  congr 1
-  push_cast
-  ring
-
-/-- A value of `F` at `j, …, j + n + 2` which is a prefix sum of a point of a simplex need not be
-cut off. -/
-private lemma prefixSum_cut_of_eq {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
-    {w : StdSimplex ℝ (Fin (n + 1))} {k : Fin (n + 3)} {i : Fin (n + 2)}
-    (hi : F (j + (k : ℕ)) = w.prefixSum i) : (F.cut j h).prefixSum k = w.prefixSum i := by
-  have h₀ : 0 ≤ w.prefixSum i := by simpa using w.monotone_prefixSum i.zero_le
-  have h₁ : w.prefixSum i ≤ 1 := by simpa using w.monotone_prefixSum i.le_last
-  rw [prefixSum_cut, hi, min_eq_right h₁, max_eq_right h₀]
-
-/-- If the interval with index `j` starts at the origin, then `F.cut j` is the subdivision of
-`[0, 1]` into the intervals with indices `j, …, j + n`, with an interval of length `0` added at the
-end. -/
-lemma cut_eq_map_last {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
-    {w : StdSimplex ℝ (Fin (n + 1))} (hw : ofStdSimplex w = map (τZPow n j) F) :
-    F.cut j h = w.map (Fin.last (n + 1)).succAbove := by
-  refine StdSimplex.prefixSum_injective (funext fun k ↦ ?_)
-  rw [StdSimplex.prefixSum_map_succAbove]
-  induction k using Fin.lastCases with
-  | last => simp
-  | cast i =>
-    rw [Fin.predAbove_last_castSucc]
-    refine prefixSum_cut_of_eq h ?_
-    rw [← ofStdSimplex_natCast, hw, map_τZPow_apply, add_comm, Fin.val_castSucc]
-
-/-- If the interval with index `j` ends at the origin, then `F.cut j` is the subdivision of
-`[0, 1]` into the intervals with indices `j + 1, …, j + n + 1`, with an interval of length `0` added
-at the beginning. -/
-lemma cut_eq_map_zero {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
-    {w : StdSimplex ℝ (Fin (n + 1))} (hw : ofStdSimplex w = map (τZPow n (j + 1)) F) :
-    F.cut j h = w.map (0 : Fin (n + 2)).succAbove := by
-  refine StdSimplex.prefixSum_injective (funext fun k ↦ ?_)
-  rw [StdSimplex.prefixSum_map_succAbove]
-  induction k using Fin.cases with
-  | zero => simp
-  | succ i =>
-    rw [Fin.predAbove_zero_succ]
-    refine prefixSum_cut_of_eq h ?_
-    rw [← ofStdSimplex_natCast, hw, map_τZPow_apply, Fin.val_succ]
-    push_cast
-    congr 1
-    ring
-
-/-- A morphism `f` of `Λ_∞` sends the interval that contains the origin to the interval that
-contains the origin. -/
-lemma CutsAt.map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n) :
-    (F.map f).CutsAt (f j) := by
-  have gc := gc_leftAdjoint f
-  rw [CutsAt, map_apply, map_apply]
-  refine ⟨(F.monotone_coe (gc.l_u_le j)).trans h.1, h.2.trans (F.monotone_coe ?_)⟩
-  by_contra! hlt
-  have := (gc _ _).1 (Int.le_of_lt_add_one hlt)
-  omega
-
-/-- If `φ` is the map `k ↦ f (j + k) - f j`, then the subdivision cut out by `F.map f` is the image
-of the subdivision cut out by `F` under `φ`. -/
-private lemma cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n)
-    {φ : ⦋m + 1⦌ ⟶ ⦋n + 1⦌}
-    (hφ : ∀ k : Fin (m + 2), ((φ.toOrderHom k : ℕ) : ℤ) = f (j + k) - f j) :
-    (F.map f).cut (f j) (h.map f) = (F.cut j h).map φ := by
-  have gc := gc_leftAdjoint f
-  have hlast : f (j + ((m : ℤ) + 1)) = f j + ((n : ℤ) + 1) := AddConstMapClass.map_add_const f j
-  refine StdSimplex.prefixSum_injective (funext fun k ↦ ?_)
-  rcases Nat.eq_zero_or_pos k with hk₀ | hk₀
-  · obtain rfl : k = 0 := Fin.ext hk₀
-    simp
-  rcases (Nat.le_of_lt_succ k.isLt).eq_or_lt with hk | hk
-  · obtain rfl : k = Fin.last _ := Fin.ext hk
-    exact (StdSimplex.prefixSum_last _).trans (StdSimplex.prefixSum_last _).symm
-  -- The left adjoint of `f` sends `f j + k` to `j + k'` with `0 < k' ≤ m + 1`.
-  have h₁ : j < leftAdjoint f (f j + (k : ℕ)) := by
-    by_contra! hlt
-    have := (gc _ _).1 hlt
-    omega
-  have h₂ : leftAdjoint f (f j + (k : ℕ)) ≤ j + ((m : ℤ) + 1) := (gc _ _).2 (by omega)
-  obtain ⟨k', hk'⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 h₁.le)
-  have h₃ : k' ≤ m + 1 := by omega
-  refine (prefixSum_cut_of_le (h.map f) hk₀ (by omega)).trans ?_
-  refine Eq.trans ?_ (StdSimplex.prefixSum_map_of_lt_iff (m := m + 2) (g := φ) _ k
-    ⟨k', Nat.lt_succ_of_le (h₃.trans (m + 1).le_succ)⟩ fun i ↦ ?_).symm
-  · rw [map_apply, prefixSum_cut_of_le h (by omega) h₃, ← hk', add_sub_cancel]
-  have h₄ := gc (f j + (k : ℕ)) (j + (i : ℕ))
-  have h₅ := hφ i
-  -- `φ i` is `φ.toOrderHom i` by definition of the coercion of `φ` to a function.
-  change (φ.toOrderHom i : ℕ) < k ↔ (i : ℕ) < k'
-  omega
-
-/-- Cutting at the origin is natural in `Λ_∞`: up to the morphisms that split the interval
-containing the origin, a morphism of `Λ_∞` acts by a morphism of `Δ`. -/
-lemma exists_cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n) :
-    ∃ φ : ⦋m + 1⦌ ⟶ ⦋n + 1⦌, ofSimplex φ ≫ cutHom n (f j) = cutHom m j ≫ f ∧
-      (F.map f).cut (f j) (h.map f) = (F.cut j h).map φ := by
-  have hlast : f (j + ((m : ℤ) + 1)) = f j + ((n : ℤ) + 1) := AddConstMapClass.map_add_const f j
-  have hle (k : Fin (m + 2)) : f j ≤ f (j + k) ∧ f (j + k) ≤ f j + ((n : ℤ) + 1) :=
-    ⟨f.monotone_coe (by omega), hlast ▸ f.monotone_coe (by omega)⟩
-  let φ : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := SimplexCategory.mkHom
-    { toFun k := ⟨(f (j + (k : ℕ)) - f j).toNat, by have := hle k; omega⟩
-      monotone' i k hik := by
-        have : f (j + (i : ℕ)) ≤ f (j + (k : ℕ)) := f.monotone_coe (by gcongr; exact hik)
-        rw [Fin.le_def]
-        dsimp only
-        omega }
-  have hφ (k : Fin (m + 2)) : ((φ.toOrderHom k : ℕ) : ℤ) = f (j + k) - f j :=
-    Int.toNat_of_nonneg (sub_nonneg.2 (hle k).1)
-  refine ⟨φ, hom_ext_of_le fun r hr ↦ ?_, cut_map h f hφ⟩
-  have hr' : r ≤ m + 1 := hr
-  rw [ParacyclicCategory.comp_apply, ParacyclicCategory.comp_apply, cutHom_apply hr',
-    ofSimplex_apply_of_le φ hr', cutHom_apply (Nat.le_of_lt_succ (φ.toOrderHom _).isLt),
-    hφ ⟨r, by omega⟩]
-  exact add_sub_cancel _ _
-
-/-- The weights of `F.cut j` depend continuously on `F`. -/
-lemma continuous_cut (j : ℤ) :
-    Continuous fun F : {F | CutsAt (n := n) F j} ↦ F.val.cut j F.property := by
-  rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 2))).continuous_iff]
-  refine continuous_pi fun k ↦ ?_
-  simp only [Function.comp_def, cut, StdSimplex.weights_equivPrefixSum_symm_apply]
-  have hc (x : ℤ) : Continuous fun F : {F | CutsAt (n := n) F j} ↦ F.val x :=
-    (continuous_apply x).comp continuous_subtypeVal
-  exact (continuous_const.max (continuous_const.min (hc _))).sub
-    (continuous_const.max (continuous_const.min (hc _)))
-
-lemma isClosed_cutsAt (j : ℤ) : IsClosed {F | CutsAt (n := n) F j} :=
-  (isClosed_le (continuous_apply j) continuous_const).inter
-    (isClosed_le continuous_const (continuous_apply (j + 1)))
-
-/-- Near a given point, only finitely many intervals contain the origin. -/
-lemma locallyFinite_cutsAt :
-    LocallyFinite fun j ↦ {F | CutsAt (n := n) F j} := fun F₀ ↦ by
-  obtain ⟨N, hN⟩ := exists_nat_gt (abs (F₀ 0))
-  refine ⟨{F | abs (F 0) < N}, (isOpen_lt (by fun_prop) continuous_const).mem_nhds hN,
-    (Set.finite_Icc (-(N * ((n : ℤ) + 1)) - 1) (N * ((n : ℤ) + 1))).subset ?_⟩
-  rintro j ⟨F, ⟨h₁, h₂⟩, hF⟩
-  have hlo := map_add_mul F 0 (-N)
-  have hhi := map_add_mul F 0 N
-  rw [Set.mem_ofPred_eq, abs_lt] at hF
-  rw [zero_add] at hlo hhi
-  push_cast at hlo hhi
-  constructor
-  · by_contra! hlt
-    linarith [F.monotone_coe (show j + 1 ≤ -N * ((n : ℤ) + 1) by linarith)]
-  · by_contra! hlt
-    linarith [F.monotone_coe hlt.le]
-
-end ParacyclicSimplex
-
-/-! ### Characteristic maps -/
-
 namespace ParacyclicCategory
 
 open ParacyclicSimplex
 
-variable {X : ParacyclicCategoryᵒᵖ ⥤ Type u}
+/-! ### Characteristic maps -/
+
+variable {m n : ℕ} {X : ParacyclicCategoryᵒᵖ ⥤ Type u}
 
 /-- The point of the realization of a paracyclic set given by a point of the topological simplex.
 This is `SSet.toTopObjMk`, for a simplex written as an element of `X.obj (op (mk n))`. -/
@@ -351,8 +127,8 @@ private lemma cutPt_eq_cutPt (x : X.obj (op (mk n))) {F : ParacyclicSimplex n} {
   | base => rfl
   | succ j hij ih =>
     -- The interval with index `j` ends at the origin, where the interval with index `j + 1` starts.
-    have h₀ : F (j + 1) = 0 := le_antisymm hj.1 (hi.2.trans (F.monotone_coe (by omega)))
-    have hj' : F.CutsAt j := ⟨(F.monotone_coe (by omega)).trans hj.1, h₀.ge⟩
+    have h₀ : F (j + 1) = 0 := le_antisymm hj.nonpos (hi.nonneg.trans (F.monotone_coe (by omega)))
+    have hj' : F.CutsAt j := ⟨(F.monotone_coe (by omega)).trans hj.nonpos, h₀.ge⟩
     obtain ⟨w, hw⟩ := exists_ofStdSimplex_eq (F := map (τZPow n (j + 1)) F) (by simpa using h₀)
     rw [ih hj', cutPt_eq_of_apply_add_one_eq_zero x hj' hw, cutPt_eq_of_apply_eq_zero x hj hw]
 
