@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Sobolev.W1p.SupercriticalMultiplication
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
-import TauCeti.Analysis.Sobolev.W1p.HolderCompactness
+import TauCeti.Analysis.Sobolev.W1p.Holder.Compactness
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
-public import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+public import TauCeti.Analysis.Sobolev.W1p.Holder.Embedding
 import TauCeti.Analysis.Holder.Inclusion
 
 /-!
