@@ -114,6 +114,9 @@ structure IsUniformLattice [TopologicalSpace G] (Γ : Subgroup G) (μ : Measure 
 
 /-- For an inversion invariant measure, inversion turns a fundamental domain of the left action of
 `Γ` on `G`, `g ↦ γ g`, into a fundamental domain of its right action `g ↦ g γ`. -/
+@[to_additive /-- For a negation invariant measure, negation turns an additive fundamental domain of
+the left additive action of `Γ` on `G`, `g ↦ γ + g`, into an additive fundamental domain of its
+right additive action `g ↦ g + γ`. -/]
 theorem _root_.MeasureTheory.IsFundamentalDomain.preimage_inv_op [MeasurableInv G]
     {Γ : Subgroup G} {μ : Measure G} [μ.IsInvInvariant] {s : Set G}
     (hs : IsFundamentalDomain Γ s μ) : IsFundamentalDomain Γ.op (Inv.inv ⁻¹' s) μ := by

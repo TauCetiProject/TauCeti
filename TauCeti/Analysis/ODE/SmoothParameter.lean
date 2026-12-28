@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import TauCeti.Analysis.Calculus.ContinuousMap.Local
+public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 
 /-!
 # Smooth parameter dependence for autonomous ODEs
@@ -49,23 +50,13 @@ namespace ODE
 variable {E F : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The parameter and path assembled as a continuous path in the product. -/
-private def picardInput : E × C(Icc (0 : ℝ) 1, F) →L[ℝ] C(Icc (0 : ℝ) 1, E × F) :=
-  (((ContinuousLinearMap.inl ℝ E F).compLeftContinuous ℝ _).comp
-    (ContinuousLinearMap.const ℝ _)).coprod
-      ((ContinuousLinearMap.inr ℝ E F).compLeftContinuous ℝ _)
-
-@[simp]
-private theorem picardInput_apply (p : E × C(Icc (0 : ℝ) 1, F)) :
-    picardInput p = (ContinuousMap.const _ p.1).prodMk p.2 := by
-  ext t <;> simp [picardInput]
-
 /-- The parameter-path pairs staying in the field domain form an open set. -/
 private theorem isOpen_picardDomain {s : Set (E × F)} (hs : IsOpen s) :
     IsOpen {p : E × C(Icc (0 : ℝ) 1, F) | ∀ t, (p.1, p.2 t) ∈ s} := by
   rw [isOpen_iff_mem_nhds]
   intro p hp
-  have hnear := (picardInput (E := E) (F := F)).continuous.continuousAt.eventually
+  have hnear := (ContinuousMap.constProdCLM ℝ :
+      E × C(Icc (0 : ℝ) 1, F) →L[ℝ] C(Icc (0 : ℝ) 1, E × F)).continuous.continuousAt.eventually
     (ContinuousMap.eventually_mapsTo isCompact_univ hs (fun t _ ↦ by simpa using hp t))
   filter_upwards [hnear] with q hq t
   simpa using hq (mem_univ t)
@@ -74,16 +65,16 @@ private theorem isOpen_picardDomain {s : Set (E × F)} (hs : IsOpen s) :
 private def picardResidual (f : E × F → F) (x₀ : F)
     (p : E × C(Icc (0 : ℝ) 1, F)) : C(Icc (0 : ℝ) 1, F) :=
   p.2 - ContinuousMap.const _ x₀ - ContinuousMap.unitIntervalIntegral
-    (ContinuousMap.mkD (fun t ↦ f (picardInput p t)) 0)
+    (ContinuousMap.mkD (fun t ↦ f (ContinuousMap.constProdCLM ℝ p t)) 0)
 
 private theorem picardResidual_eq_zero_iff (f : E × F → F) {s : Set (E × F)}
     (hf : ContinuousOn f s) (x₀ : F) (p : E) (q : C(Icc (0 : ℝ) 1, F))
     (hp : ∀ t, (p, q t) ∈ s) :
     picardResidual f x₀ (p, q) = 0 ↔ ∀ t : Icc (0 : ℝ) 1,
       q t = x₀ + ∫ r in (0 : ℝ)..t, f (p, q (projIcc 0 1 zero_le_one r)) := by
-  have hcomp : ContinuousMap.mkD (fun t ↦ f (picardInput (p, q) t)) 0 =
+  have hcomp : ContinuousMap.mkD (fun t ↦ f (ContinuousMap.constProdCLM ℝ (p, q) t)) 0 =
       ⟨fun t ↦ f (p, q t), hf.comp_continuous (by fun_prop) hp⟩ := by
-    simp only [picardInput_apply, ContinuousMap.prod_eval, ContinuousMap.const_apply]
+    simp only [ContinuousMap.constProdCLM_apply]
     exact ContinuousMap.mkD_of_continuous (hf.comp_continuous (by fun_prop) hp)
   rw [picardResidual, hcomp]
   simp [ContinuousMap.ext_iff, sub_sub, sub_eq_zero]
@@ -93,8 +84,10 @@ private theorem contDiffAt_picardResidual (n : ℕ∞) (f : E × F → F) {s : S
     (hs : IsOpen s) (hf : ContDiffOn ℝ (n : ℕ∞ω) f s) (x₀ : F)
     (p : E × C(Icc (0 : ℝ) 1, F)) (hp : ∀ t, (p.1, p.2 t) ∈ s) :
     ContDiffAt ℝ (n : ℕ∞ω) (picardResidual f x₀) p := by
-  have hcomp := (ContinuousMap.contDiffAt_mkD_comp n hs hf (by simpa using hp) 0).comp p
-    (picardInput (E := E) (F := F)).contDiff.contDiffAt
+  have hcomp : ContDiffAt ℝ (n : ℕ∞ω)
+      (fun q ↦ ContinuousMap.mkD (fun t ↦ f (ContinuousMap.constProdCLM ℝ q t)) 0) p :=
+    (ContinuousMap.contDiffAt_mkD_comp_prodMk n hs hf hp 0).congr_of_eventuallyEq
+      (.of_forall fun q ↦ by simp)
   have hI : ContDiff ℝ (n : ℕ∞ω)
       (ContinuousMap.unitIntervalIntegral : C(Icc (0 : ℝ) 1, F) → C(Icc (0 : ℝ) 1, F)) :=
     ContinuousLinearMap.contDiff _
@@ -112,8 +105,9 @@ private theorem hasStrictFDerivAt_picardResidual_path (f : E × F → F) (p₀ :
       (fun q ↦ picardResidual f x₀ (p₀, q)) := by
     filter_upwards [ContinuousMap.eventually_mapsTo isCompact_univ hUopen
       (fun _ _ ↦ hx₀U)] with q hq
-    have hcomp : ContinuousMap.mkD (fun t ↦ f (picardInput (p₀, q) t)) 0 = 0 := by
-      have hzero_comp : (fun t ↦ f (picardInput (p₀, q) t)) =
+    have hcomp :
+        ContinuousMap.mkD (fun t ↦ f (ContinuousMap.constProdCLM ℝ (p₀, q) t)) 0 = 0 := by
+      have hzero_comp : (fun t ↦ f (ContinuousMap.constProdCLM ℝ (p₀, q) t)) =
           (0 : Icc (0 : ℝ) 1 → F) := by
         funext t
         simpa using hUsub (hq (mem_univ t))

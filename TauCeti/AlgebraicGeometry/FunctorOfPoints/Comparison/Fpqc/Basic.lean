@@ -134,12 +134,6 @@ instance isContinuous_algSpec_fpqc :
   rw [fpqcTopology_eq_inducedTopology]
   infer_instance
 
-/-- The algebraic affine fpqc topology is subcanonical. -/
-noncomputable instance fpqcTopology_subcanonical : (fpqcTopology R).Subcanonical := by
-  rw [fpqcTopology_eq_inducedTopology]
-  exact GrothendieckTopology.subcanonical_of_full_of_faithful
-    (algSpec (CommRingCat.of R)) _ (Scheme.fpqcTopology.over (Spec (CommRingCat.of R)))
-
 /-- Relative spectra form a dense subsite for the algebraic affine fpqc topology. -/
 instance isDenseSubsite_algSpec_fpqc :
     (algSpec (CommRingCat.of R)).IsDenseSubsite (fpqcTopology R)

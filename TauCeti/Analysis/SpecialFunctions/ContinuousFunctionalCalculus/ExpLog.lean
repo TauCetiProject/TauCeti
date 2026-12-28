@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The logarithm of a product, and smoothness of the logarithm and real powers
@@ -49,6 +51,8 @@ The hypothesis on the derivative holds for matrices; see
   invertible at every self-adjoint `a`, then `CFC.log`, every real power and the square root are
   `C^n` on the strictly positive elements.
 * `TauCeti.cfc_log_le_sub_one`: `cfc Real.log a ≤ a - 1` for strictly positive `a`.
+* `TauCeti.cfc_log_rpow`: `cfc Real.log (a ^ s) = s • cfc Real.log a` for nonnegative `a` on
+  whose real spectrum `Real.log` is continuous, singular or not.
 -/
 
 public section
@@ -215,5 +219,44 @@ theorem cfc_log_le_sub_one (a : A) (ha : IsStrictlyPositive a := by cfc_tac) :
         (sub_eq_add_neg x 1)) (Real.continuousOn_log.mono fun x hx ↦ (ha.spectrum_pos hx).ne')
     _ = a - 1 := by
       rw [cfc_add_const (-1) (fun x : ℝ ↦ x) a, cfc_id' ℝ a, map_neg, map_one, ← sub_eq_add_neg]
+
+/-- The logarithm of a real power of a nonnegative element on whose real spectrum `Real.log` is
+continuous is the rescaled logarithm: `log (a ^ s) = s • log a`. The hypothesis holds for every
+strictly positive element and for every nonnegative element with finite real spectrum, so `a` may
+be singular. At a zero spectral value both sides use `Real.log 0 = 0` when `s ≠ 0`; when `s = 0`
+both sides vanish, because `a ^ 0 = 1` and `Real.log 1 = 0`. -/
+theorem cfc_log_rpow [IsSemitopologicalRing A] [T2Space A] {a : A} (ha : 0 ≤ a)
+    (hlog : ContinuousOn Real.log (spectrum ℝ a)) (s : ℝ) :
+    cfc Real.log (a ^ s) = s • cfc Real.log a := by
+  have hS (x : ℝ) (hx : x ∈ spectrum ℝ a) : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
+  have hK := ContinuousFunctionalCalculus.isCompact_spectrum (R := ℝ) a
+  -- Continuity of `Real.log` forces `0` to be an isolated point of the spectrum, if it lies there.
+  obtain ⟨ε, hε, hiso⟩ := Real.exists_pos_forall_eq_zero_of_continuousOn_log hS hK.isClosed hlog
+  have hf : ContinuousOn (· ^ s) (spectrum ℝ a) :=
+    continuousOn_of_forall_lt_eq hε hiso fun x _ hx ↦ Real.continuousAt_rpow_const x s (.inl hx)
+  -- The same holds for the spectrum of `a ^ s`, the image of the spectrum of `a`.
+  obtain ⟨ε', hε', hiso'⟩ : ∃ ε' > 0, ∀ x ∈ spectrum ℝ a, x ^ s < ε' → x ^ s = 0 := by
+    obtain ⟨M, hM⟩ := hK.bddAbove
+    rcases le_or_gt s 0 with hs | hs
+    · refine ⟨min 1 (max M 1 ^ s),
+        lt_min one_pos (Real.rpow_pos_of_pos (lt_max_of_lt_right one_pos) _), fun x hx hxs ↦ ?_⟩
+      rcases (hS x hx).eq_or_lt with rfl | hx0
+      · rcases hs.eq_or_lt with rfl | hs
+        · simp at hxs
+        · exact Real.zero_rpow hs.ne
+      · exact absurd hxs (not_lt.2 ((min_le_right _ _).trans
+          (Real.rpow_le_rpow_of_nonpos hx0 ((hM hx).trans (le_max_left _ _)) hs)))
+    · refine ⟨ε ^ s, Real.rpow_pos_of_pos hε s, fun x hx hxs ↦ ?_⟩
+      rw [hiso x hx ((Real.rpow_lt_rpow_iff (hS x hx) hε.le hs).1 hxs), Real.zero_rpow hs.ne']
+  have hg : ContinuousOn Real.log ((· ^ s) '' spectrum ℝ a) :=
+    continuousOn_of_forall_lt_eq hε' (by rintro _ ⟨x, hx, rfl⟩ hxs; exact hiso' x hx hxs)
+      fun y _ hy ↦ Real.continuousAt_log hy
+  rw [CFC.rpow_eq_cfc_real ha, ← cfc_comp' Real.log (· ^ s) a hg hf, ← cfc_smul s _ a hlog]
+  refine cfc_congr fun x hx ↦ ?_
+  rcases (hS x hx).eq_or_lt with rfl | hx
+  · rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    · simp [Real.zero_rpow hs]
+  · rw [Real.log_rpow hx, smul_eq_mul]
 
 end TauCeti
