@@ -27,7 +27,7 @@ theorem integrable_norm_rpow_mul_norm_convolution {E 𝕜 U V W : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup U] [NormedSpace 𝕜 U]
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
     [NormedSpace ℝ W]
-    [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SeminormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [MeasurableAdd₂ E] [MeasurableNeg E]
     {μ ν : Measure E} [SFinite μ] [μ.IsAddRightInvariant] [SFinite ν]
     (B : U →L[𝕜] V →L[𝕜] W) {β : ℝ} (hβ : 0 ≤ β)
@@ -42,8 +42,9 @@ theorem integrable_norm_rpow_mul_norm_convolution {E 𝕜 U V W : Type*}
     have h3 := hi.convolution_integrand B hf
     refine ((h1.add h2).const_mul (2 ^ (max β 1 - 1) * ‖B‖)).mono' ?_
       (.of_forall fun ⟨x, y⟩ ↦ ?_)
-    · exact (measurable_fst.norm.pow_const β).aestronglyMeasurable.smul
-        h3.aestronglyMeasurable
+    · have h : Measurable (fun p : E × E ↦ ‖p.1‖ ^ β) :=
+        (continuous_norm.measurable.comp measurable_fst).pow_const β
+      exact h.aestronglyMeasurable.smul h3.aestronglyMeasurable
     simp only [Pi.add_apply, mul_apply', norm_smul, Real.norm_of_nonneg
       (rpow_nonneg (norm_nonneg _) _)]
     calc

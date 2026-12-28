@@ -159,24 +159,26 @@ theorem integrable_tsum_of_summable_integral_norm [Countable ι] {X V : Type*}
 
 /-- The spatial moment of a sum is integrable whenever the absolute moments are summable. -/
 theorem integrable_norm_rpow_mul_norm_tsum [Countable ι] {X V : Type*}
-    [NormedAddCommGroup X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [SeminormedAddGroup X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup V]
     [CompleteSpace V] {μ : Measure X} {f : ι → X → V} {β : ℝ}
     (hi : ∀ n, AEStronglyMeasurable (f n) μ)
     (hw : ∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖f n x‖) μ)
     (hs : Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖f n x‖ ∂μ) :
     Integrable (fun x ↦ ‖x‖ ^ β * ‖∑' n, f n x‖) μ := by
-  let G : ι → X → V := fun n x ↦ (‖x‖ ^ β : ℝ) • f n x
-  have hG (n : ι) (x : X) : ‖G n x‖ = ‖x‖ ^ β * ‖f n x‖ := by
-    unfold G
-    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-  have hi' (n : ι) : Integrable (G n) μ := by
-    refine (hw n).mono' ?_ (.of_forall fun x ↦ (hG n x).le)
-    exact (measurable_norm.pow_const β).aestronglyMeasurable.smul (hi n)
-  have hs' : Summable fun n ↦ ∫ x, ‖G n x‖ ∂μ := by simpa only [hG] using hs
-  simpa only [G, tsum_const_smul'', norm_smul,
-    Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-    using (integrable_tsum_of_summable_integral_norm hi' hs').norm
+  have hnorm (n : ι) (x : X) : ‖‖x‖ ^ β * ‖f n x‖‖ = ‖x‖ ^ β * ‖f n x‖ :=
+    Real.norm_of_nonneg (by positivity)
+  have hs' : Summable fun n ↦ ∫ x, ‖‖x‖ ^ β * ‖f n x‖‖ ∂μ := by simpa only [hnorm] using hs
+  refine (integrable_tsum_of_summable_integral_norm hw hs').mono' ?_ ?_
+  · exact (continuous_norm.measurable.pow_const β).aestronglyMeasurable.mul
+      (AEStronglyMeasurable.tsum hi).norm
+  filter_upwards [ae_summable_norm_of_summable_integral_norm hw hs'] with x hx
+  simp only [hnorm] at hx
+  rw [Real.norm_of_nonneg (by positivity), tsum_mul_left]
+  by_cases h : ‖x‖ ^ β = 0
+  · simp [h]
+  exact mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm ((summable_mul_left_iff h).mp hx))
+    (by positivity)
 
 /-- If countably many almost everywhere nonnegative integrable real functions have summable
 integrals, then the pointwise series `∑ᵢ f i x` converges at almost every point. -/
