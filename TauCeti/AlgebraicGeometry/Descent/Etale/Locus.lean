@@ -17,16 +17,18 @@ import TauCeti.CategoryTheory.MorphismProperty.Descent
 
 A finite morphism of curves `f : X ⟶ Y` is typically étale only away from its branch points: for a
 morphism `u : U ⟶ Y`, for instance the inclusion of the complement of the branch points, `f` is
-étale over `U` when the base change `X ×_Y U ⟶ U` is étale. This file shows that being finite and
-étale over `U` can be checked after an fpqc base change `Y' ⟶ Y`
+étale over `U` when the base change `X ×_Y U ⟶ U` is étale. Throughout this file, finiteness is a
+condition on `f` over the whole of `Y`, while étaleness is only asked of `X ×_Y U ⟶ U`. This file
+shows that the conjunction of these two conditions, `f` finite and `X ×_Y U ⟶ U` étale, can be
+checked after an fpqc base change `Y' ⟶ Y`
 (`TauCeti.AlgebraicGeometry.isFinite_and_etale_pullback_snd_iff_of_isPullback`). The main case is
-a field extension `L / E`: a morphism of schemes over `E` is finite and étale over `U` exactly
-when its base change to `L` is finite and étale over the base change of `U`
+a field extension `L / E`: a morphism of schemes over `E` is finite, and étale over `U`, exactly
+when its base change to `L` is finite, and étale over the base change of `U`
 (`TauCeti.AlgebraicGeometry.isFinite_and_etale_pullback_snd_iff_of_isPullback_specAlgebraMap`).
 
-So if the base change to `L` of a model over a subfield `E ⊆ L` is a finite cover étale away from
-given branch sections, then the model is itself finite and étale away from those sections.
-Geometric integrality passes from the base change to the model in the same way
+So if the base change to `L` of a model over a subfield `E ⊆ L` is a finite cover that is étale
+away from given branch sections, then the model is itself finite, and étale away from those
+sections. Geometric integrality passes from the base change to the model in the same way
 (`AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective`).
 
 ## References
@@ -46,10 +48,10 @@ universe u
 variable {X Y X' Y' U U' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {a : X' ⟶ X} {u : U ⟶ Y}
   {u' : U' ⟶ Y'} {b : U' ⟶ U}
 
-/-- **Finite étaleness over a locus descends along fpqc covers.** Let `f' : X' ⟶ Y'` and
-`u' : U' ⟶ Y'` be the base changes of `f : X ⟶ Y` and `u : U ⟶ Y` along an fpqc cover
-`h : Y' ⟶ Y`. Then `f'` is finite and étale over `U'` if and only if `f` is finite and étale over
-`U`. -/
+/-- **Finiteness, together with étaleness over a locus, descends along fpqc covers.** Let
+`f' : X' ⟶ Y'` and `u' : U' ⟶ Y'` be the base changes of `f : X ⟶ Y` and `u : U ⟶ Y` along an
+fpqc cover `h : Y' ⟶ Y`. Then `f'` is finite (over all of `Y'`) and `X' ×_{Y'} U' ⟶ U'` is étale
+if and only if `f` is finite (over all of `Y`) and `X ×_Y U ⟶ U` is étale. -/
 theorem isFinite_and_etale_pullback_snd_iff_of_isPullback {h : Y' ⟶ Y} [IsFpqcCover h]
     (hf : IsPullback a f' f h) (hu : IsPullback b u' u h) :
     IsFinite f' ∧ Etale (pullback.snd f' u') ↔ IsFinite f ∧ Etale (pullback.snd f u) := by
@@ -60,10 +62,11 @@ theorem isFinite_and_etale_pullback_snd_iff_of_isPullback {h : Y' ⟶ Y} [IsFpqc
   exact and_congr (iff_of_isPullback hf.flip ‹IsFpqcCover h›)
     (pullback_snd_iff_of_isPullback hf hu ‹IsFpqcCover h›)
 
-/-- **Field extensions reflect finite étaleness over a locus.** Let `L / E` be a field extension
-and `Y'` the base change to `L` of a scheme `Y` over `E`. Let `f' : X' ⟶ Y'` and `u' : U' ⟶ Y'` be
-the base changes of `f : X ⟶ Y` and `u : U ⟶ Y`. Then `f'` is finite and étale over `U'` if and
-only if `f` is finite and étale over `U`. -/
+/-- **Field extensions reflect finiteness together with étaleness over a locus.** Let `L / E` be a
+field extension and `Y'` the base change to `L` of a scheme `Y` over `E`. Let `f' : X' ⟶ Y'` and
+`u' : U' ⟶ Y'` be the base changes of `f : X ⟶ Y` and `u : U ⟶ Y`. Then `f'` is finite (over all
+of `Y'`) and `X' ×_{Y'} U' ⟶ U'` is étale if and only if `f` is finite (over all of `Y`) and
+`X ×_Y U ⟶ U` is étale. -/
 theorem isFinite_and_etale_pullback_snd_iff_of_isPullback_specAlgebraMap {E L : Type u} [Field E]
     [Field L] [Algebra E L] {q : Y ⟶ Spec (.of E)} {q' : Y' ⟶ Spec (.of L)} {p : Y' ⟶ Y}
     (hY : IsPullback p q' q (Spec.algebraMap E L)) (hf : IsPullback a f' f p)
