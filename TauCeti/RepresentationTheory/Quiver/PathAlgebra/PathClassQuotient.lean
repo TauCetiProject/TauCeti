@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.SurvivingQuiver
 public import TauCeti.RingTheory.Ideal.Quotient.DoubleQuot
-import TauCeti.RingTheory.TwoSidedIdeal.Operations
+import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 
 /-!
 # Further quotients of path algebras

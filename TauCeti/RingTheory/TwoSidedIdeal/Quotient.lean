@@ -38,6 +38,8 @@ with `A ⧸ J` for `I ≤ J`.
 * `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
   together with quotient pushforward/pullback lemmas `TwoSidedIdeal.comap_map_mk` and
   `TwoSidedIdeal.map_mk_eq_top_iff`.
+* `Ideal.comap_mk_asIdeal_span_image`: pulling back the span of the images of
+  generators in a quotient gives the sum of the kernel and their span.
 * `TwoSidedIdeal.quotEquivOfEq`: ring equivalence between quotients by equal two-sided ideals.
 * `TwoSidedIdeal.Quotient.comapMkRelIso`: order isomorphism between two-sided ideals of `A ⧸ I`
   and two-sided ideals of `A` containing `I`, with endpoint lemmas
@@ -574,6 +576,16 @@ theorem asIdeal_map_mk (I J : TwoSidedIdeal A) :
   exact congrArg (fun g : A → A ⧸ I ↦ (span (g '' J)).asIdeal) he.symm
 
 end Quotient
+
+/-- The preimage of the two-sided span of generators in a quotient is the sum of the quotient
+ideal and the span of their original representatives. -/
+theorem _root_.Ideal.comap_mk_asIdeal_span_image (I : Ideal A) [I.IsTwoSided]
+    (s : Set A) : (span (Ideal.Quotient.mk I '' s)).asIdeal.comap (Ideal.Quotient.mk I) =
+      I ⊔ (span s).asIdeal := by
+  rw [← map_span, asIdeal_map_of_surjective (f := Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective]
+  -- The generic map lemma uses the `RingHomClass` coercion of the quotient map.
+  exact Ideal.comap_map_quotientMk I _
 
 end Ring
 

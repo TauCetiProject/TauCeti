@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Quotient.Defs
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Pushforward and pullback operations on two-sided ideals
@@ -29,8 +27,6 @@ lattice transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
 * `TwoSidedIdeal.map_span`: mapping a two-sided span gives the span of the image.
 * `TwoSidedIdeal.asIdeal_span_le_iff`: a two-sided ideal contains a two-sided span
   exactly when it contains its generators.
-* `Ideal.comap_mk_asIdeal_span_image`: pulling back the span of the images of
-  generators in a quotient gives the sum of the kernel and their span.
 * `TwoSidedIdeal.map_map_eq_span_image`: successive maps give the span of the composite image.
 * `TwoSidedIdeal.asIdeal_map_of_surjective`: mapping a two-sided ideal along a surjective
   ring homomorphism agrees with mapping its underlying ideal.
@@ -200,16 +196,6 @@ theorem asIdeal_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
   ext y
   simp only [mem_asIdeal, mem_map_iff_of_surjective hf,
     Ideal.mem_map_iff_of_surjective (f : A →+* B) hf, RingHom.coe_coe]
-
-/-- The preimage of the two-sided span of generators in a quotient is the sum of the quotient
-ideal and the span of their original representatives. -/
-theorem _root_.Ideal.comap_mk_asIdeal_span_image {A : Type*} [Ring A] (I : Ideal A) [I.IsTwoSided]
-    (s : Set A) : (span (Ideal.Quotient.mk I '' s)).asIdeal.comap (Ideal.Quotient.mk I) =
-      I ⊔ (span s).asIdeal := by
-  rw [← map_span, asIdeal_map_of_surjective (f := Ideal.Quotient.mk I)
-    Ideal.Quotient.mk_surjective]
-  -- The generic map lemma uses the `RingHomClass` coercion of the quotient map.
-  exact Ideal.comap_map_quotientMk I _
 
 /-- A unit multiple of an element spans the same two-sided ideal as the element itself. -/
 theorem span_singleton_smul_eq {R A : Type*} [Monoid R] [Ring A] [MulAction R A]
