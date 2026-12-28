@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.Basis
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -46,6 +47,10 @@ such as the canonical homeomorphism of a subdivision.
 * `AbstractSimplicialComplex.injOn_linearCombination_space`,
   `AbstractSimplicialComplex.injective_of_injective_linearExtension`: injectivity of the extension
   passes to the linear combination of `p` on the standard geometric complex and to `p` itself.
+* `AbstractSimplicialComplex.linearExtension_eq_sum`: on a finite vertex type the extension is
+  the combination `∑ v, x v • p v` over all vertices.
+* `AffineBasis.coord_linearExtension`: the linear extension of an affine basis preserves
+  barycentric coordinates.
 * `AbstractSimplicialComplex.linearExtension_faceInclusion`: on a closed simplex the extension is
   the combination of the values of `p` at its vertices.
 * `AbstractSimplicialComplex.range_linearExtension_comp_faceInclusion`: the image of a closed
@@ -75,6 +80,9 @@ such as the canonical homeomorphism of a subdivision.
   realization, it is linearly independent on every face.
 * `AbstractSimplicialComplex.support_linearExtension`: with values in a realization, the support
   of the extension at a point is the union of the supports of the values at its carrier vertices.
+* `AbstractSimplicialComplex.iff_forall_mem_support_of_val_eq_linearExtension`: a property of
+  points of `|L|` decided by the vertices of their carriers stays so after pulling back along a map
+  `|K| → |L|` linear on every closed simplex.
 * `AbstractSimplicialComplex.card_support_le_card_support_linearExtension`: an injective linear
   extension into a realization does not lower the number of barycentric coordinates.
 
@@ -133,6 +141,27 @@ theorem linearExtension_eq_sum_of_support_subset (p : ι → E) {σ : Finset ι}
     (hx : x.val.support ⊆ σ) : K.linearExtension p x = ∑ a : σ, x.val a • p a := by
   rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ hx]
   exact (Finset.sum_coe_sort σ fun a => x.val a • p a).symm
+
+/-- On a finite vertex type, the linear extension is the combination of the values of `p` at all
+vertices, weighted by the barycentric coordinates. -/
+theorem linearExtension_eq_sum [Fintype ι] (p : ι → E) (x : Realization K) :
+    K.linearExtension p x = ∑ j, x.val j • p j := by
+  rw [linearExtension_apply, Finsupp.linearCombination_apply_of_mem_supported ℝ (s := .univ)
+    (by simp)]
+
+/-- The linear extension of an affine basis `b` sends a point to the point whose barycentric
+coordinates with respect to `b` are those of the point. -/
+@[simp]
+theorem _root_.AffineBasis.coord_linearExtension {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (b : AffineBasis ι ℝ V) (x : Realization K) (i : ι) :
+    b.coord i (K.linearExtension b x) = x.val i := by
+  classical
+  have hsum := Realization.sum_eq_one_of_support_subset K x subset_rfl
+  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum,
+    ← Finset.affineCombination_eq_linear_combination _ _ _ hsum]
+  by_cases hi : i ∈ x.val.support
+  · exact b.coord_apply_combination_of_mem hi hsum
+  · rw [b.coord_apply_combination_of_notMem hi hsum, Finsupp.notMem_support_iff.mp hi]
 
 /-- On a closed simplex `σ`, the linear extension is the combination of the values of `p` at the
 vertices of `σ`, weighted by the barycentric coordinates. -/
@@ -363,6 +392,26 @@ theorem support_linearExtension (p : ι → Realization L) (x : Realization K) [
     exact Finsupp.support_sum.trans (Finset.biUnion_mono fun _ _ => Finsupp.support_smul)
   · obtain ⟨u, hu, hv⟩ := Finset.mem_biUnion.mp hv
     exact support_subset_support_linearExtension p hu hv
+
+/-- **Vertex-determined properties pull back along simplexwise linear maps.** Let `P` be a
+property of the points of `|L|` which holds at a point exactly when it holds at every vertex of its
+carrier, such as membership in the realization of a full subcomplex. If `φ : |K| → |L|` is linear
+in barycentric coordinates on every closed simplex, its value at `x` being the linear extension of
+its values at the vertices, then `P ∘ φ` holds at a point of `|K|` exactly when it holds at every
+vertex of its carrier. -/
+theorem iff_forall_mem_support_of_val_eq_linearExtension
+    {P : Realization L → Prop} (hP : ∀ y, P y ↔ ∀ u ∈ y.val.support, P (vertex L u))
+    {φ : Realization K → Realization L}
+    (hφ : ∀ x, (φ x).val = K.linearExtension (fun v => (φ (vertex K v)).val) x)
+    (x : Realization K) :
+    P (φ x) ↔ ∀ v ∈ x.val.support, P (φ (vertex K v)) := by
+  classical
+  rw [hP, hφ, support_linearExtension]
+  constructor
+  · exact fun h v hv => (hP _).mpr fun u hu => h u (Finset.mem_biUnion.mpr ⟨v, hv, hu⟩)
+  · intro h u hu
+    obtain ⟨v, hv, hu⟩ := Finset.mem_biUnion.mp hu
+    exact (hP _).mp (h v hv) u hu
 
 /-- **An injective linear extension does not lower dimensions.** If the linear extension over
 `|K|` of points of `|L|` is injective, the support of its value at `x` has at least as many

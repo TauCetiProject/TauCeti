@@ -16,20 +16,20 @@ import TauCeti.RepresentationTheory.Induction.Permutation
 
 The Young permutation characters of shapes `(2,2)` and `(2,1,1)` have values
 `6,2,2,0,0` and `12,2,0,0,0`, respectively, on the classes of cycle types
-`1⁴`, `2·1²`, `2²`, `3·1`, and `4`. These are the characters obtained by inducing the
-trivial representation from the corresponding Young subgroups.
+`1⁴`, `2·1²`, `2²`, `3·1`, and `4`. These are the traces of the representations induced
+from the trivial representations of the corresponding Young subgroups.
 
 Comparing with the certified integer character table of `S₄` gives formal expansion coefficients
 `1,0,1,1,0` and `1,0,1,2,1`, in its row order: trivial, sign, degree two, standard,
-and sign-twisted standard. These character identities hold over arbitrary fields; in characteristic
-zero, the Hom-dimension theorems recover these coefficients as multiplicities. Together with the
-one-row, all-ones, and singleton-second-row calculations, these give every Young permutation
-character on four letters.
+and sign-twisted standard. The identities hold over every commutative ring, including the zero
+ring. They are equalities of character values, not direct-sum decompositions: in characteristic
+two both characters vanish. Over a field of characteristic zero the Hom-dimension theorems
+recover the coefficients as multiplicities.
 
 The fixed-tabloid calculation uses `quotientFiberSubgroupEquiv`: a fixed tabloid is a
-colouring constant on cycles, with the prescribed row sizes. No division or characteristic
-assumption enters the character values. Characteristic zero is needed only to recover
-natural-number Hom dimensions from the character pairing.
+colouring constant on cycles, with the prescribed row sizes. The colours label the rows, so
+rows of equal size remain distinct. Together with the one-row, all-ones, and singleton-second-row
+calculations, these give every Young permutation character on four letters.
 
 ## References
 
@@ -108,99 +108,79 @@ namespace Nat.Partition
 
 open TauCeti Equiv Finset
 
+variable {k : Type*} [CommRing k]
+
+private theorem char_ind_trivial_of_fiberSubgroup {μ : Nat.Partition 4} {m : ℕ}
+    {f : Fin 4 → Fin m} (hf : youngSubgroup μ = fiberSubgroup f) (g : Perm (Fin 4)) :
+    ((Representation.trivial k (youngSubgroup μ) k).ind (youngSubgroup μ).subtype).character g =
+      (#{c : Fin 4 → Fin m | c ∘ g = c ∧ ∀ i, #{a | c a = i} = #{a | f a = i}} : k) := by
+  rw [char_ind_trivial, hf, card_fixedPoints_quotient_fiberSubgroup]
+  -- Replace classical equality of colours in the count by the computable one used by `decide`.
+  congr 2
+  ext c
+  congr!
+
 /-- The induced trivial character of the Young subgroup of shape `(2,2)` has values
-`6,2,2,0,0` on the five numbered classes of `S₄`, over every field. -/
-theorem character_indFDRep_trivial_parts_two_two {k : Type*} [Field k]
-    (μ : Nat.Partition 4) (hμ : μ.parts = {2, 2}) (j : SymmetricGroupFourClassIndex) :
-    (indFDRep (FDRep.of (Representation.trivial k (youngSubgroup μ) k))).character
-      (symmetricGroupFourClassData.rep j) =
+`6,2,2,0,0` on the five numbered classes of `S₄`, over every commutative ring. -/
+theorem char_ind_trivial_parts_two_two (μ : Nat.Partition 4) (hμ : μ.parts = {2, 2})
+    (j : SymmetricGroupFourClassIndex) :
+    ((Representation.trivial k (youngSubgroup μ) k).ind (youngSubgroup μ).subtype).character
+        (symmetricGroupFourClassData.rep j) =
       (![6, 2, 2, 0, 0] : Fin 5 → k) (j.cast numClasses_symmetricGroupFourClassData) := by
-  rw [character_indFDRep, FDRep.of_ρ', char_ind_trivial, youngSubgroup_two_two μ hμ,
-    card_fixedPoints_quotient_fiberSubgroup]
-  have hc : ∀ j : SymmetricGroupFourClassIndex,
-      #{c : Fin 4 → Fin 2 | c ∘ symmetricGroupFourClassData.rep j = c ∧
-        ∀ i, #{a | c a = i} = #{a | (![0, 0, 1, 1] : Fin 4 → Fin 2) a = i}} =
-      (![6, 2, 2, 0, 0] : Fin 5 → ℕ) (j.cast numClasses_symmetricGroupFourClassData) := by
-        intro j
-        fin_cases j <;> decide
-  convert congrArg (fun n : ℕ => (n : k)) (hc j) using 1
-  · -- The counting theorem uses classical decisions; the finite check uses computable ones.
-    congr 1
-    congr 1
-    ext c
-    congr!
+  rw [char_ind_trivial_of_fiberSubgroup (youngSubgroup_two_two μ hμ)]
+  trans ((![6, 2, 2, 0, 0] : Fin 5 → ℕ) (j.cast numClasses_symmetricGroupFourClassData) : k)
+  · apply congrArg (Nat.cast : ℕ → k)
+    fin_cases j <;> decide
   · fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
 
 /-- The induced trivial character of the Young subgroup of shape `(2,1,1)` has values
-`12,2,0,0,0` on the five numbered classes of `S₄`, over every field. -/
-theorem character_indFDRep_trivial_parts_two_one_one {k : Type*} [Field k]
-    (μ : Nat.Partition 4) (hμ : μ.parts = {2, 1, 1}) (j : SymmetricGroupFourClassIndex) :
-    (indFDRep (FDRep.of (Representation.trivial k (youngSubgroup μ) k))).character
-      (symmetricGroupFourClassData.rep j) =
+`12,2,0,0,0` on the five numbered classes of `S₄`, over every commutative ring. -/
+theorem char_ind_trivial_parts_two_one_one (μ : Nat.Partition 4) (hμ : μ.parts = {2, 1, 1})
+    (j : SymmetricGroupFourClassIndex) :
+    ((Representation.trivial k (youngSubgroup μ) k).ind (youngSubgroup μ).subtype).character
+        (symmetricGroupFourClassData.rep j) =
       (![12, 2, 0, 0, 0] : Fin 5 → k) (j.cast numClasses_symmetricGroupFourClassData) := by
-  rw [character_indFDRep, FDRep.of_ρ', char_ind_trivial, youngSubgroup_two_one_one μ hμ,
-    card_fixedPoints_quotient_fiberSubgroup]
-  have hc : ∀ j : SymmetricGroupFourClassIndex,
-      #{c : Fin 4 → Fin 3 | c ∘ symmetricGroupFourClassData.rep j = c ∧
-        ∀ i, #{a | c a = i} = #{a | (![0, 0, 1, 2] : Fin 4 → Fin 3) a = i}} =
-      (![12, 2, 0, 0, 0] : Fin 5 → ℕ) (j.cast numClasses_symmetricGroupFourClassData) := by
-        intro j
-        fin_cases j <;> decide
-  convert congrArg (fun n : ℕ => (n : k)) (hc j) using 1
-  · -- The counting theorem uses classical decisions; the finite check uses computable ones.
-    congr 1
-    congr 1
-    ext c
-    congr!
+  rw [char_ind_trivial_of_fiberSubgroup (youngSubgroup_two_one_one μ hμ)]
+  trans ((![12, 2, 0, 0, 0] : Fin 5 → ℕ) (j.cast numClasses_symmetricGroupFourClassData) : k)
+  · apply congrArg (Nat.cast : ℕ → k)
+    fin_cases j <;> decide
   · fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
 
 /-- The `(2,2)` induced character is the sum of the trivial, degree-two, and standard
-rows of the certified `S₄` character table. -/
-theorem character_indFDRep_trivial_parts_two_two_eq_sum {k : Type*} [Field k]
-    (μ : Nat.Partition 4) (hμ : μ.parts = {2, 2}) (g : Perm (Fin 4)) :
-    (indFDRep (FDRep.of (Representation.trivial k (youngSubgroup μ) k))).character g =
+rows of the certified `S₄` character table, cast from `ℤ` into `k`. -/
+theorem char_ind_trivial_parts_two_two_eq_sum (μ : Nat.Partition 4) (hμ : μ.parts = {2, 2})
+    (g : Perm (Fin 4)) :
+    ((Representation.trivial k (youngSubgroup μ) k).ind (youngSubgroup μ).subtype).character g =
       ((symmetricGroupFourCharacterTable ⟨0, by decide⟩ (symmetricGroupFourClassData.index g) +
         symmetricGroupFourCharacterTable ⟨2, by decide⟩ (symmetricGroupFourClassData.index g) +
         symmetricGroupFourCharacterTable ⟨3, by decide⟩
           (symmetricGroupFourClassData.index g) : ℤ) : k) := by
-  rw [← FDRep.character_ρ, ← symmetricGroupFourClassData.character_rep_index, FDRep.character_ρ,
-    character_indFDRep_trivial_parts_two_two μ hμ]
+  rw [← symmetricGroupFourClassData.character_rep_index, char_ind_trivial_parts_two_two μ hμ]
   generalize symmetricGroupFourClassData.index g = j
-  have hc : ∀ j : SymmetricGroupFourClassIndex,
-      symmetricGroupFourCharacterTable ⟨0, by decide⟩ j +
-        symmetricGroupFourCharacterTable ⟨2, by decide⟩ j +
-        symmetricGroupFourCharacterTable ⟨3, by decide⟩ j =
-      (![6, 2, 2, 0, 0] : Fin 5 → ℤ) (j.cast numClasses_symmetricGroupFourClassData) := by
+  trans ((![6, 2, 2, 0, 0] : Fin 5 → ℤ) (j.cast numClasses_symmetricGroupFourClassData) : k)
+  · fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
+  · apply congrArg (Int.cast : ℤ → k)
     simp only [symmetricGroupFourCharacterTable_apply]
-    intro j
     fin_cases j <;> decide
-  rw [hc]
-  fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
 
 /-- The `(2,1,1)` induced character is the sum of the trivial and degree-two rows,
-twice the standard row, and the sign-twisted standard row of the certified `S₄` table. -/
-theorem character_indFDRep_trivial_parts_two_one_one_eq_sum {k : Type*} [Field k]
-    (μ : Nat.Partition 4) (hμ : μ.parts = {2, 1, 1}) (g : Perm (Fin 4)) :
-    (indFDRep (FDRep.of (Representation.trivial k (youngSubgroup μ) k))).character g =
+twice the standard row, and the sign-twisted standard row of the certified `S₄` table,
+cast from `ℤ` into `k`. -/
+theorem char_ind_trivial_parts_two_one_one_eq_sum (μ : Nat.Partition 4)
+    (hμ : μ.parts = {2, 1, 1}) (g : Perm (Fin 4)) :
+    ((Representation.trivial k (youngSubgroup μ) k).ind (youngSubgroup μ).subtype).character g =
       ((symmetricGroupFourCharacterTable ⟨0, by decide⟩ (symmetricGroupFourClassData.index g) +
         symmetricGroupFourCharacterTable ⟨2, by decide⟩ (symmetricGroupFourClassData.index g) +
         2 * symmetricGroupFourCharacterTable ⟨3, by decide⟩ (symmetricGroupFourClassData.index g) +
         symmetricGroupFourCharacterTable ⟨4, by decide⟩
           (symmetricGroupFourClassData.index g) : ℤ) : k) := by
-  rw [← FDRep.character_ρ, ← symmetricGroupFourClassData.character_rep_index, FDRep.character_ρ,
-    character_indFDRep_trivial_parts_two_one_one μ hμ]
+  rw [← symmetricGroupFourClassData.character_rep_index, char_ind_trivial_parts_two_one_one μ hμ]
   generalize symmetricGroupFourClassData.index g = j
-  have hc : ∀ j : SymmetricGroupFourClassIndex,
-      symmetricGroupFourCharacterTable ⟨0, by decide⟩ j +
-        symmetricGroupFourCharacterTable ⟨2, by decide⟩ j +
-        2 * symmetricGroupFourCharacterTable ⟨3, by decide⟩ j +
-        symmetricGroupFourCharacterTable ⟨4, by decide⟩ j =
-      (![12, 2, 0, 0, 0] : Fin 5 → ℤ) (j.cast numClasses_symmetricGroupFourClassData) := by
+  trans ((![12, 2, 0, 0, 0] : Fin 5 → ℤ) (j.cast numClasses_symmetricGroupFourClassData) : k)
+  · fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
+  · apply congrArg (Int.cast : ℤ → k)
     simp only [symmetricGroupFourCharacterTable_apply]
-    intro j
     fin_cases j <;> decide
-  rw [hc]
-  fin_cases j <;> norm_num [Fin.cast, Matrix.cons_val]
 
 end Nat.Partition
 
@@ -223,7 +203,7 @@ theorem finrank_hom_indFDRep_trivial_parts_two_two {k : Type*} [Field k] [CharZe
   refine symmetricGroupFourClassData.finrank_intertwiningMap_of_character_rep
     (symmetricGroupFourCharacterTable (i.cast numClasses_symmetricGroupFourClassData.symm))
     (fun j ↦ ![6, 2, 2, 0, 0] (j.cast numClasses_symmetricGroupFourClassData)) _ hV (fun j ↦ ?_) ?_
-  · rw [character_forget₂_obj, character_indFDRep_trivial_parts_two_two μ hμ]
+  · rw [character_forget₂_obj, character_indFDRep, of_ρ', char_ind_trivial_parts_two_two μ hμ]
     generalize j.cast numClasses_symmetricGroupFourClassData = j
     fin_cases j <;> simp
   · simp only [symmetricGroupFourCharacterTable_apply, Fintype.card_perm, Fintype.card_fin]
@@ -243,7 +223,7 @@ theorem finrank_hom_indFDRep_trivial_parts_two_one_one {k : Type*} [Field k] [Ch
   refine symmetricGroupFourClassData.finrank_intertwiningMap_of_character_rep
     (symmetricGroupFourCharacterTable (i.cast numClasses_symmetricGroupFourClassData.symm))
     (fun j ↦ ![12, 2, 0, 0, 0] (j.cast numClasses_symmetricGroupFourClassData)) _ hV (fun j ↦ ?_) ?_
-  · rw [character_forget₂_obj, character_indFDRep_trivial_parts_two_one_one μ hμ]
+  · rw [character_forget₂_obj, character_indFDRep, of_ρ', char_ind_trivial_parts_two_one_one μ hμ]
     generalize j.cast numClasses_symmetricGroupFourClassData = j
     fin_cases j <;> simp
   · simp only [symmetricGroupFourCharacterTable_apply, Fintype.card_perm, Fintype.card_fin]

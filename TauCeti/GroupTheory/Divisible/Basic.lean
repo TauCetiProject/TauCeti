@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.Divisible
+public import Mathlib.GroupTheory.Index
 
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Data.Nat.Factorization.Induction
@@ -33,6 +34,10 @@ is `ℕ`-rootable. For a `ℤ`-divisible additive commutative group `A` and an e
 `S`, Baer's criterion extends `1 ↦ c` along `ℤ ↪ L ⧸ S` to an additive homomorphism `L →+ A`
 vanishing on `S` and sending `d` to `c`.
 
+An element that has roots of every order lies in every subgroup of finite index. Hence a subgroup of
+finite index contains every rootable subgroup, and the image of every homomorphism from a rootable
+group.
+
 ## Main definitions
 
 * `Subgroup.IsRootable`, `AddSubgroup.IsDivisible`: a subgroup in which raising to every power
@@ -44,6 +49,8 @@ vanishing on `S` and sending `d` to `c`.
 
 ## Main results
 
+* `Subgroup.IsRootable.le_of_finiteIndex`, `MonoidHom.range_le_of_isRootableBy`: a subgroup of
+  finite index contains the rootable subgroups and the images of rootable groups.
 * `AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq`,
   `TauCeti.exists_addMonoidHom_apply_eq_zero_and_apply_eq`: additive homomorphisms `L →+ A` into a
   `ℤ`-divisible group vanishing on a subgroup `S` (or on `a`) and taking a prescribed value at an
@@ -112,7 +119,22 @@ theorem isRootable_top_iff :
 theorem isRootable_bot : (⊥ : Subgroup G).IsRootable := fun _ _ x hx ↦
   ⟨1, one_mem _, by rw [(mem_bot).1 hx, one_pow]⟩
 
+/-- An element that has an `n`-th root for every `n ≠ 0` lies in every subgroup of finite index. -/
+@[to_additive /-- An element that is divisible by every `n ≠ 0` lies in every additive subgroup of
+finite index. -/]
+theorem mem_of_forall_exists_pow_eq (N : Subgroup G) [N.FiniteIndex] {x : G}
+    (hx : ∀ n : ℕ, n ≠ 0 → ∃ y, y ^ n = x) : x ∈ N := by
+  obtain ⟨y, rfl⟩ := hx _ (Nat.factorial_ne_zero N.index)
+  exact pow_mem_of_index_ne_zero_of_dvd FiniteIndex.index_ne_zero y
+    fun _ hm hle ↦ Nat.dvd_factorial hm hle
+
 namespace IsRootable
+
+/-- A subgroup of finite index contains every rootable subgroup. -/
+@[to_additive /-- An additive subgroup of finite index contains every divisible subgroup. -/]
+theorem le_of_finiteIndex {D : Subgroup G} (hD : D.IsRootable) (N : Subgroup G) [N.FiniteIndex] :
+    D ≤ N := fun x hx ↦
+  N.mem_of_forall_exists_pow_eq fun n hn ↦ (hD n hn x hx).imp fun _ hy ↦ hy.2
 
 /-- The image of a rootable subgroup under a group homomorphism is rootable. -/
 @[to_additive /-- The image of a divisible subgroup under an additive homomorphism is
@@ -127,6 +149,15 @@ end IsRootable
 end Group
 
 end Subgroup
+
+/-- A subgroup of finite index contains the image of every homomorphism from a rootable group. -/
+@[to_additive /-- An additive subgroup of finite index contains the image of every homomorphism from
+a divisible group. -/]
+theorem MonoidHom.range_le_of_isRootableBy {G A : Type*} [Group G] [Group A] [IsRootableBy A ℕ]
+    (f : A →* G) (N : Subgroup G) [N.FiniteIndex] : f.range ≤ N := by
+  rw [MonoidHom.range_eq_map]
+  exact ((Subgroup.isRootable_top_iff.mpr fun _ hn ↦ IsRootableBy.surjective_pow A ℕ hn).map
+    f).le_of_finiteIndex N
 
 namespace Additive
 

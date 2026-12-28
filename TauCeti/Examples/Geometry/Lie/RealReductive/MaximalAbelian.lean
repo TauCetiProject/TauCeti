@@ -44,8 +44,7 @@ namespace TauCeti.Examples.MaximalAbelian
 abbrev toSl (n : ℕ) := realSpecialLinearLieEquiv 𝓘(ℝ, Model (Fin n) ℝ) (Fin n)
 
 /-- The trace-zero diagonal matrices, in the Lie algebra of `SL(r + 1, ℝ)`. -/
-abbrev diagonalSubspace (r : ℕ) :=
-  (specialLinearDiagonal r ℝ).comap (toSl (r + 1)).toLinearEquiv.toLinearMap
+abbrev diagonalSubspace (r : ℕ) := realSpecialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r
 
 /-- The Cartan involution `g ↦ (gᵀ)⁻¹` of `SL(n, ℝ)`. -/
 abbrev cartan (n : ℕ) := CartanInvolution.specialLinear 𝓘(ℝ, Model (Fin n) ℝ) n
@@ -70,11 +69,11 @@ theorem exists_isDiag_conj {r : ℕ} (A : sl (Fin (r + 1)) ℝ)
       (k * (A : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) *
         (k⁻¹ : SpecialLinearGroup (Fin (r + 1)) ℝ)).IsDiag := by
   obtain ⟨k, hk, h⟩ := CartanInvolution.exists_Ad_mem
-    (CartanInvolution.isMaximalAbelianInP_comap_specialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r)
+    (CartanInvolution.isMaximalAbelianInP_realSpecialLinearDiagonal 𝓘(ℝ, Model (Fin (r + 1)) ℝ) r)
     (Y := (toSl (r + 1)).symm A)
     ((CartanInvolution.mem_cartanP_differential_specialLinear_iff _).2 (by simpa using hA))
   refine ⟨k, hk, ?_⟩
-  have h' := (mem_specialLinearDiagonal_iff r ℝ _).1 (Submodule.mem_comap.1 h)
+  have h' := mem_realSpecialLinearDiagonal_iff.1 h
   simpa [coe_toSl_Ad] using h'
 
 /-! ### `SL(2, ℝ)` -/
@@ -109,7 +108,7 @@ theorem coe_toSl_X : (toSl 2 X : Matrix (Fin 2) (Fin 2) ℝ) = !![0, 1; 0, 0] :=
 /-- `𝔞 = ℝ H`. -/
 theorem diagonalSubspace_eq_span : diagonalSubspace 1 = Submodule.span ℝ {H} := by
   ext Y
-  rw [Submodule.mem_span_singleton, Submodule.mem_comap, mem_specialLinearDiagonal_iff]
+  rw [Submodule.mem_span_singleton, mem_realSpecialLinearDiagonal_iff]
   constructor
   · intro h
     refine ⟨(toSl 2 Y : Matrix (Fin 2) (Fin 2) ℝ) 0 0, ext_toSl ?_⟩
@@ -121,8 +120,7 @@ theorem diagonalSubspace_eq_span : diagonalSubspace 1 = Submodule.span ℝ {H} :
     · simpa using (h one_ne_zero).symm
     · simp
   · rintro ⟨c, rfl⟩ i j hij
-    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, map_smul, SetLike.val_smul,
-      coe_toSl_H]
+    rw [map_smul, SetLike.val_smul, coe_toSl_H]
     fin_cases i <;> fin_cases j <;> simp at hij ⊢
 
 /-- `X` is a root vector: `⁅H, X⁆ = 2 X`. -/
@@ -214,7 +212,7 @@ theorem lieExp_notMem_adjointNormalizer :
     rw [Ad_rotation_H, show 2 * -(π / 4) = -(π / 2) by ring]
     simp
   have hS := mem_adjointNormalizer_iff_forall_mem.1 h H hH
-  rw [lieExp_smul_X_add, hAd, Submodule.mem_comap, mem_specialLinearDiagonal_iff] at hS
+  rw [lieExp_smul_X_add, hAd, mem_realSpecialLinearDiagonal_iff] at hS
   simpa using hS zero_ne_one
 
 end TauCeti.Examples.MaximalAbelian

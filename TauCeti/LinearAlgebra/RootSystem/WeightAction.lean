@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
@@ -29,7 +30,8 @@ arise, for finitely many roots.
   torus, so the finite group is allowed to live in any group containing the linear automorphisms.
 
 A group acting on the weight space by such automorphisms acts on the root pairing
-(`RootPairing.autOfWeightAction`).
+(`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
+representation on the weight space (`RootPairing.weightRepresentation`).
 
 ## References
 
@@ -185,5 +187,37 @@ theorem autOfWeightAction_smul (γ : Γ) (x : M) : autOfWeightAction ρ hρ γ �
   LinearEquiv.congr_fun (weightHom_autOfWeightAction ρ hρ γ) x
 
 end Action
+
+section Representation
+
+variable (P) {Γ Γ' : Type*} [Monoid Γ] [Monoid Γ'] (μ : Γ →* P.Aut)
+
+/-- The representation on weights attached to an action on a root pairing. -/
+noncomputable def weightRepresentation : Representation R Γ M :=
+  (Representation.ofDistribMulAction R P.Aut M).comp μ
+
+@[simp]
+theorem weightRepresentation_apply (σ : Γ) (x : M) :
+    P.weightRepresentation μ σ x = μ σ • x :=
+  (rfl)
+
+/-- The action on weights permutes the roots via the permutation on indices. -/
+theorem weightRepresentation_root (σ : Γ) (i : ι) :
+    P.weightRepresentation μ σ (P.root i) = P.root ((μ σ).indexEquiv i) := by
+  rw [weightRepresentation_apply, Equiv.root_indexEquiv_eq_smul]
+
+/-- The weight representation of an action restricted along `f` is the restricted
+representation. -/
+@[simp]
+theorem weightRepresentation_comp (f : Γ' →* Γ) :
+    P.weightRepresentation (μ.comp f) = (P.weightRepresentation μ).comp f :=
+  (rfl)
+
+/-- The weight representation of the trivial action is trivial. -/
+instance isTrivial_weightRepresentation_one :
+    (P.weightRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun x ↦ by simp
+
+end Representation
 
 end RootPairing

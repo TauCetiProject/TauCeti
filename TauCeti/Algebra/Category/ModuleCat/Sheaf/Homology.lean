@@ -38,20 +38,22 @@ variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.
 theorem exact_iff_forall_stalkFunctor_map_exact
     (S : ShortComplex (SheafOfModules.{u} (ringCatSheaf R))) :
     S.Exact ↔ ∀ y : X, (S.map (_root_.SheafOfModules.stalkFunctor R y)).Exact := by
+  have hF (y : X) {M N : SheafOfModules.{u} (ringCatSheaf R)} (φ : M ⟶ N) :
+      ⇑((_root_.SheafOfModules.stalkFunctor R y).map φ) =
+        PresheafOfModules.stalkMapCommRing (S := R.obj) y φ.val :=
+    funext (_root_.SheafOfModules.stalkFunctor_map_apply φ)
   constructor
   · intro h y
-    exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
-      (_root_.SheafOfModules.exact_stalkMapCommRing_of_exact h y)
+    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact,
+      ShortComplex.map_f, ShortComplex.map_g, hF, hF]
+    exact _root_.SheafOfModules.exact_stalkMapCommRing_of_exact h y
   · intro h
     rw [← ShortComplex.exact_map_iff_of_faithful _ (_root_.SheafOfModules.toSheaf _),
       TopCat.Sheaf.exact_iff_stalkFunctor_map_exact]
     intro y
     rw [ShortComplex.ab_exact_iff_function_exact]
     have hy := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (h y)
-    -- The maps are definitionally the linear stalk maps, with no rewrite lemma for this
-    -- composite. Expose them to apply the comparison with the underlying abelian stalks.
-    change Function.Exact (PresheafOfModules.stalkMapCommRing (S := R.obj) y S.f.val)
-      (PresheafOfModules.stalkMapCommRing (S := R.obj) y S.g.val) at hy
+    rw [ShortComplex.map_f, ShortComplex.map_g, hF, hF] at hy
     rw [PresheafOfModules.coe_stalkMapCommRing, PresheafOfModules.coe_stalkMapCommRing] at hy
     exact hy
 
