@@ -71,6 +71,7 @@ pass from chart balls to metric balls.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.IsCurvatureDensity.mono`: the constants can be enlarged.
 * `TauCeti.SeibergWitten.exists_forall_exists_chart_toReal_withDensity_closedBall_le`: the
   monotonicity inequality in uniform Darboux charts.
 * `TauCeti.SeibergWitten.exists_forall_withDensity_closedBall_le`: the quadratic upper bound.
@@ -136,6 +137,21 @@ structure IsCurvatureDensity
     F.val y ![v, J y v] ≤ ((1 + κ) * δ y + K) * ‖v‖ ^ 2
   /-- The norm of the two-form is at most `A δ`, up to `K`. -/
   abs_apply_le : ∀ y (u v : TangentSpace I y), |F.val y ![u, v]| ≤ (A * δ y + K) * ‖u‖ * ‖v‖
+
+/-- The constants of a curvature density can be enlarged. -/
+theorem IsCurvatureDensity.mono {hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫}
+    {F : SmoothForm I M ℝ 2} {δ : M → ℝ} {κ κ' A A' K K' : ℝ} (h : IsCurvatureDensity hJ F δ κ A K)
+    (hκ : κ ≤ κ') (hA : A ≤ A') (hK : K ≤ K') : IsCurvatureDensity hJ F δ κ' A' K' where
+  isClosed := h.isClosed
+  continuous := h.continuous
+  nonneg := h.nonneg
+  le_inner_add y := (h.le_inner_add y).trans (by gcongr)
+  hermitianForm_apply_self_le y v := by
+    have := h.nonneg y
+    exact (h.hermitianForm_apply_self_le y v).trans (by gcongr)
+  abs_apply_le y u v := by
+    have := h.nonneg y
+    exact (h.abs_apply_le y u v).trans (by gcongr)
 
 /-- On a closed manifold the measure with a curvature density is finite. -/
 private theorem IsCurvatureDensity.measure_univ_ne_top [CompactSpace M]
@@ -255,43 +271,6 @@ private theorem toReal_withDensity_closedBall_le_of_isUnitaryDarbouxChart
 
 end Chart
 
-section LowerBound
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [MeasurableSpace M]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W]
-  [OpensMeasurableSpace W] {e : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞}
-
-/-- In a `Λ`-Lipschitz chart `e` the ball of radius `s` about `z` lies in the chart ball of radius
-`Λ s`, so its measure is at most that of the chart ball. -/
-private theorem measure_closedBall_le_of_chart {μ : Measure M} {ν : Measure W} {z : M}
-    {Λ₀ : ℝ≥0} (he : LipschitzOnWith Λ₀ e e.source) {Λ : ℝ} (hΛ₀ : Λ₀ ≤ Λ) {R : ℝ}
-    (hν : ∀ t ⊆ ball (e z) R, MeasurableSet t → μ (e.source ∩ e ⁻¹' t) ≤ ν t) {s : ℝ}
-    (hs₀ : 0 ≤ s) (hs : closedBall z s ⊆ e.source) (hsR : Λ * s < R) :
-    μ (closedBall z s) ≤ ν (closedBall (e z) (Λ * s)) :=
-  measure_closedBall_le_measure_closedBall_mul_of_dist_apply_le_mul_dist (s := e.source) (R := R)
-    hs (fun y hy ↦ (he.dist_le_mul y (hs hy) z (hs (mem_closedBall_self hs₀))).trans (by gcongr))
-    hν (Λ₀.coe_nonneg.trans hΛ₀) hsR
-
-/-- A quadratic lower bound for the balls about `e z` in a chart `e` whose inverse is
-`Λ`-Lipschitz, `Λ ≥ 1`, gives a quadratic lower bound for the balls about `z` in `M`. -/
-private theorem ofReal_div_sq_mul_sq_le_measure_closedBall_of_chart {μ : Measure M} {ν : Measure W}
-    {z : M} (hz : z ∈ e.source) {Λ₀ : ℝ≥0} (he : LipschitzOnWith Λ₀ e.symm e.target) {Λ : ℝ}
-    (hΛ₀ : Λ₀ ≤ Λ) (hΛ : 1 ≤ Λ) {R : ℝ}
-    (hν : ∀ t ⊆ ball (e z) R, MeasurableSet t → ν t ≤ μ (e.source ∩ e ⁻¹' t)) {a τ τ₁ : ℝ}
-    (hτ₁ : τ₁ < R)
-    (hlow : ∀ s, τ ≤ s → s ≤ τ₁ → ENNReal.ofReal (a * s ^ 2) ≤ ν (closedBall (e z) s))
-    {σ : ℝ} (hσ₀ : 0 ≤ σ) (hσ : Λ * τ ≤ σ) (hσ₁ : Λ * σ ≤ τ₁) :
-    ENNReal.ofReal (a / Λ ^ 2 * σ ^ 2) ≤ μ (closedBall z σ) := by
-  have h₁ : σ ≤ Λ * σ := le_mul_of_one_le_left hσ₀ hΛ
-  refine ofReal_div_mul_pow_le_measure_closedBall_of_dist_le_mul_dist_apply (e := e)
-    (s := e.source) (fun y hy _ ↦ ?_) hν (one_pos.trans_le hΛ) hτ₁ hlow hσ
-    ((h₁.trans hσ₁).trans (le_mul_of_one_le_left ((hσ₀.trans h₁).trans hσ₁) hΛ))
-  have h := he.dist_le_mul _ (e.map_source hy) _ (e.map_source hz)
-  rw [e.symm_apply_apply hy, e.symm_apply_apply hz] at h
-  exact h.trans (by gcongr)
-
 /-- Below the radius `Λ² c₀ / √r` the quadratic function `σ ↦ (c₁ / (Λ² c₀)²) σ²` is at most
 `c₁ / r`. -/
 private theorem div_sq_mul_sq_le_div {Λ c₀ c₁ r σ : ℝ} (hΛ : 0 < Λ) (hc₀ : 0 < c₀) (hc₁ : 0 ≤ c₁)
@@ -302,8 +281,6 @@ private theorem div_sq_mul_sq_le_div {Λ c₀ c₁ r σ : ℝ} (hΛ : 0 < Λ) (h
     _ = c₁ / r := by
         rw [← mul_div_assoc, div_pow, Real.sq_sqrt hr.le]
         field_simp
-
-end LowerBound
 
 section Global
 
@@ -439,9 +416,10 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall {A K C₁ c₀ c�
         ((riemannianVolume I M).withDensity fun y ↦ ENNReal.ofReal (δ y)) (closedBall z σ) := by
   obtain ⟨R, hR, ρ, hρ, Λ₀, C, hC, K', hK', hchart⟩ :=
     exists_forall_exists_chart_toReal_withDensity_closedBall_le hJ hω hE hA hK
-  set Λ : ℝ := max Λ₀ 1
-  have hΛ₁ : 1 ≤ Λ := le_max_right _ _
-  have hΛ : 0 < Λ := one_pos.trans_le hΛ₁
+  -- Work with a Lipschitz constant `Λ ≥ 1`.
+  set Λ : ℝ≥0 := max Λ₀ 1
+  have hΛ₁ : (1 : ℝ) ≤ Λ := NNReal.one_le_coe.2 (le_max_right _ _)
+  have hΛ : (0 : ℝ) < Λ := one_pos.trans_le hΛ₁
   obtain ⟨a, ha, τ₀, hτ₀, hlow⟩ :=
     TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le (X := ℝ⁴) hC hC₁ hK'
       (mul_pos hΛ hc₀) hc₁ (half_pos hR)
@@ -464,21 +442,21 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall {A K C₁ c₀ c�
     exact ne_top_of_le_ne_top hF.measure_univ_ne_top (measure_mono (subset_univ _))
   -- The ball of radius `c₀ / √r` about `z` lies in the chart ball of radius `Λ c₀ / √r`.
   have hbase' : ENNReal.ofReal (c₁ / r) ≤ ν (closedBall (e z) (Λ * (c₀ / √r))) :=
-    hbase.trans <| measure_closedBall_le_of_chart he (le_max_left _ _)
-      (fun t ht htm ↦ (hvol t (ht.trans hRe) htm).le) hF₀
-      ((closedBall_subset_closedBall hσρ).trans hρe) hΛR
+    hbase.trans <| measure_closedBall_le_measure_closedBall_mul_of_lipschitzOnWith
+      (he.weaken (le_max_left _ _)) ((closedBall_subset_closedBall hσρ).trans hρe)
+      (fun t ht htm ↦ (hvol t (ht.trans hRe) htm).le) hΛR
   have hν := hlow r hr ν (e z) (hfin _ (half_lt_self hR))
     (.of_forall fun s hs ↦ by
       rw [hz₀]
       exact hmono s ⟨(by positivity : 0 ≤ Λ * c₀ / √r).trans_lt hs.1,
         hs.2.trans (half_lt_self hR)⟩)
-    (by
-      rw [mul_div_assoc]
-      exact (ENNReal.ofReal_le_iff_le_toReal (hfin _ hΛR)).1 hbase')
+    (by simpa only [mul_div_assoc] using (ENNReal.ofReal_le_iff_le_toReal (hfin _ hΛR)).1 hbase')
   rcases le_total (Λ * (Λ * c₀ / √r)) σ with hσ₁ | hσ₁
-  · refine le_trans ?_ (ofReal_div_sq_mul_sq_le_measure_closedBall_of_chart hz he'
-      (le_max_left _ _) hΛ₁ (fun t ht htm ↦ (hvol t (ht.trans hRe) htm).ge) hτ₁R
-      (fun s hs hsτ ↦ hν s hs (hsτ.trans (min_le_left _ _))) (hF₀.trans hσ) hσ₁ hΛσ)
+  · refine le_trans ?_ (ofReal_div_mul_pow_le_measure_closedBall_of_lipschitzOnWith
+      ((he'.weaken (le_max_left _ _)).mono (image_subset_iff.2 fun _ ↦ e.map_source))
+      (fun _ ↦ e.symm_apply_apply) hz (fun t ht htm ↦ (hvol t (ht.trans hRe) htm).ge)
+      (NNReal.coe_pos.1 hΛ) hτ₁R (fun s hs hsτ ↦ hν s hs (hsτ.trans (min_le_left _ _))) hσ₁
+      (by nlinarith [hF₀.trans hσ]))
     gcongr
     exact min_le_left _ _
   · refine le_trans (ENNReal.ofReal_le_ofReal ?_)

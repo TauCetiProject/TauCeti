@@ -16,10 +16,12 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.CoarseAntiSelfDual
 # The refined bound on the anti-self-dual curvature on a closed symplectic four-manifold
 
 Let `M` be a closed four-manifold with a symplectic form `ω`, a compatible almost complex structure
-`j` and the metric they define. Let `χ` be the normalized spinor and `F = dθ` the curvature of a
-solution of the Seiberg–Witten equations perturbed by `r ω`, as in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`, and let `φ = P χ` and
-`β = χ - P χ` be the components of `χ` on the canonical line and off it. Taubes's refined bound is
+`j` and the metric they define. Let `χ` be the normalized spinor and `∇ + θ ⊗ J` the connection of a
+solution of the Seiberg–Witten equations perturbed by `r ω`, where `∇` is a fixed reference
+connection, as in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`. The form
+`F = dθ` is the curvature of the solution up to the fixed curvature of `∇`, which is bounded
+independently of `r`. Let `φ = P χ` and `β = χ - P χ` be the components of `χ` on the canonical line
+and off it. Taubes's refined bound is
 
 `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` on all of `M`,
 
@@ -35,10 +37,11 @@ symplectic manifold, where the defect energy
    `|F⁻| ≤ (r / (4 √2)) (1 + C / √r) max (1 - |φ|²) 0 + C`
    (`TauCeti.SeibergWitten.`
    `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le`).
-2. So the closed form `-F`, the real curvature form, satisfies with `|φ|` and `|β|` all of Taubes's
-   coarse estimates (`TauCeti.SeibergWitten.IsCoarselyBounded`), and Taubes's monotonicity
-   inequality in Darboux charts bounds the defect energy of the balls of radius `σ ≥ c₀ / √r` by a
-   multiple of `σ²` (`TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le`).
+2. So the closed form `-F`, which is the real curvature form up to the fixed curvature of `∇`,
+   satisfies with `|φ|` and `|β|` all of Taubes's coarse estimates
+   (`TauCeti.SeibergWitten.IsCoarselyBounded`), and Taubes's monotonicity inequality in Darboux
+   charts bounds the defect energy of the balls of radius `σ ≥ c₀ / √r` by a multiple of `σ²`
+   (`TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le`).
 3. Where `|φ| < 1 / 2`, the growth bound `|φ(x)| ≤ |φ(y)| + Λ √r dist(x, y)` bounds the defect
    energy of the ball of radius `c₀ / √r` below by a multiple of `1 / r`
    (`TauCeti.SeibergWitten.exists_forall_ofReal_div_le_defectMeasure_closedBall`).
@@ -102,8 +105,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 `φ = P χ` and `β = χ - P χ` be the components of the spinor `χ` for a field `P` of orthogonal
 projections. Suppose that the `ω`-component of `F`, `|χ|²`, `|β|²` and `|F⁺|` satisfy the estimates
 of a solution at parameter `r > 0` with constant `Λ`, and that `|F⁻|` satisfies the coarse bound
-with constant `C`. Then the closed form `-dθ`, which is the real curvature form, and the functions
-`|φ|` and `|β|` satisfy `TauCeti.SeibergWitten.IsCoarselyBounded` with every constant `K ≥ Λ, C`. -/
+with constant `C`. Then the closed form `-dθ`, which is the real curvature form up to the fixed
+curvature of the reference connection, and the functions `|φ|` and `|β|` satisfy
+`TauCeti.SeibergWitten.IsCoarselyBounded` with every constant `K ≥ Λ, C`. -/
 theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientation o)
     (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
     {θ : SmoothForm I M ℝ 1} {χ : Π y : M, V y} {r Λ C K : ℝ} (hr : 0 < r) (hΛK : Λ ≤ K)
@@ -239,7 +243,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_
   have hK : 0 ≤ K := by positivity
   obtain ⟨c₀, hc₀, c₁, hc₁, r₂, hr₂, hlow⟩ :=
     exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := ℝ) (G' := ℝ)
-      (o.fact_finrank_tangentSpace x₀).out hK (s₀ := 1 / 4) (by norm_num) (by norm_num)
+      (o.fact_finrank_tangentSpace x₀).out hK (s₀ := 1 / 4) (by norm_num)
   obtain ⟨b, hb, hup⟩ := exists_forall_defectMeasure_closedBall_le (G := ℝ) (G' := ℝ) hjo hω hK
     (abs_nonneg A) hc₀
   obtain ⟨C, hC, r₃, -, hrefined⟩ :=

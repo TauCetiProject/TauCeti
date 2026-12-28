@@ -58,6 +58,7 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 
 ## Main results
 
+* `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_div_le_defectMeasure_closedBall`: the lower bound
@@ -125,6 +126,20 @@ structure IsCoarselyBounded (hJo : J.IsCompatibleOrientation o) (F : SmoothForm 
 
 variable {hJo : J.IsCompatibleOrientation o} {F : SmoothForm I M ℝ 2} {α : M → G} {β : M → G'}
   {r K : ℝ}
+
+/-- The constant of Taubes's coarse estimates can be enlarged. -/
+theorem IsCoarselyBounded.mono {K' : ℝ} (h : IsCoarselyBounded hJo F α β r K) (hr : 0 ≤ r)
+    (hKK' : K ≤ K') : IsCoarselyBounded hJo F α β r K' where
+  isClosed := h.isClosed
+  continuous_left := h.continuous_left
+  continuous_right := h.continuous_right
+  abs_inner_div_two_sub_le y := (h.abs_inner_div_two_sub_le y).trans hKK'
+  norm_sq_add_norm_sq_le y := (h.norm_sq_add_norm_sq_le y).trans (by gcongr)
+  mul_norm_sq_le y := (h.mul_norm_sq_le y).trans hKK'
+  sqrt_alternatingFormInner_selfDualPart_le y :=
+    (h.sqrt_alternatingFormInner_selfDualPart_le y).trans (by gcongr)
+  sqrt_alternatingFormInner_antiSelfDualPart_le y :=
+    (h.sqrt_alternatingFormInner_antiSelfDualPart_le y).trans (by gcongr)
 
 /-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
 `r w₊ / 4 ≤ δ + K / 4`. -/
@@ -212,10 +227,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The spinor is small near a point where `α` is small: if `a₀² ≤ s₀ < 1`, `a ≤ a₀ + K t` with `t`
 small and `r b² ≤ K` with `r` large, then `|1 - a² - b²| ≥ (1 - s₀) / 2`. -/
 private theorem one_sub_div_two_le_abs_one_sub_sub {K s₀ r a a₀ b t : ℝ} (hK : 0 ≤ K)
-    (hs₀ : 0 ≤ s₀) (hs₁ : s₀ < 1) (hr : 0 < r) (hrK : 4 * K ≤ (1 - s₀) * r) (ha : 0 ≤ a)
+    (hs₁ : s₀ < 1) (hr : 0 < r) (hrK : 4 * K ≤ (1 - s₀) * r) (ha : 0 ≤ a)
     (ha₀ : a₀ ^ 2 ≤ s₀) (hat : a ≤ a₀ + K * t) (ht : 0 ≤ t)
     (htK : t * (16 * (K + 1)) ≤ 1 - s₀) (hb : r * b ^ 2 ≤ K) :
     (1 - s₀) / 2 ≤ |1 - a ^ 2 - b ^ 2| := by
+  have hs₀ : 0 ≤ s₀ := (sq_nonneg a₀).trans ha₀
   have hb' : b ^ 2 ≤ (1 - s₀) / 4 := by
     refine le_of_mul_le_mul_left (hb.trans ?_) hr
     linarith
@@ -233,11 +249,11 @@ private theorem one_sub_div_two_le_abs_one_sub_sub {K s₀ r a a₀ b t : ℝ} (
 
 variable (I M) in
 /-- **The defect energy at the smallest scale.** Let `M` be a closed Riemannian four-manifold, and
-fix `K ≥ 0` and `0 ≤ s₀ < 1`. There are constants `c₀, c₁ > 0` and `r₀ ≥ 1` such that for `r ≥ r₀`
+fix `K ≥ 0` and `s₀ < 1`. There are constants `c₀, c₁ > 0` and `r₀ ≥ 1` such that for `r ≥ r₀`
 the defect energy of the ball of radius `c₀ / √r` about `z` is at least `c₁ / r`, whenever
 `|α(z)|² ≤ s₀`, `|α(y)| ≤ |α(z)| + K √r dist(y, z)` and `r |β|² ≤ K`. -/
 theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E = 4) {K s₀ : ℝ}
-    (hK : 0 ≤ K) (hs₀ : 0 ≤ s₀) (hs₁ : s₀ < 1) :
+    (hK : 0 ≤ K) (hs₁ : s₀ < 1) :
     ∃ c₀ > 0, ∃ c₁ > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ (α : M → G) (β : M → G') (z : M),
       ‖α z‖ ^ 2 ≤ s₀ → (∀ y, ‖α y‖ ≤ ‖α z‖ + K * √r * dist y z) → (∀ y, r * ‖β y‖ ^ 2 ≤ K) →
       ENNReal.ofReal (c₁ / r) ≤
@@ -261,7 +277,7 @@ theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E
         ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) := by
     refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
     have hd : √r * dist y z ≤ c₀ := (le_div_iff₀' hsr).1 hy
-    refine one_sub_div_two_le_abs_one_sub_sub hK hs₀ hs₁ hr0 hrK (norm_nonneg _) hz
+    refine one_sub_div_two_le_abs_one_sub_sub hK hs₁ hr0 hrK (norm_nonneg _) hz
       ((hα y).trans_eq (by rw [mul_assoc])) (by positivity) ?_ (hβ y)
     exact (le_div_iff₀ (by positivity)).1 (hd.trans (min_le_right _ _))
   rw [defectMeasure_apply]
@@ -301,12 +317,12 @@ theorem exists_forall_defectMeasure_closedBall_le {K m c₀ : ℝ} (hK : 0 ≤ K
   simpa only [defectMeasure_def] using h r hr F _ (hF.isCurvatureDensity hr hK)
 
 /-- **Quadratic lower bound for the defect energy on a closed symplectic four-manifold.** Fix
-`K ≥ 0` and `0 ≤ s₀ < 1`. There are constants `c₀, a, σ₀ > 0` and `r₀ ≥ 1` such that for all
+`K ≥ 0` and `s₀ < 1`. There are constants `c₀, a, σ₀ > 0` and `r₀ ≥ 1` such that for all
 `r ≥ r₀` and all `F`, `α`, `β` which satisfy Taubes's coarse estimates with constant `K`,
 `E_r(closedBall z σ) ≥ a σ²` for `c₀ / √r ≤ σ ≤ σ₀`, at every point `z` with `|α(z)|² ≤ s₀` and
 `|α(y)| ≤ |α(z)| + K √r dist(y, z)` for all `y`. -/
 theorem exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall {K s₀ : ℝ} (hK : 0 ≤ K)
-    (hs₀ : 0 ≤ s₀) (hs₁ : s₀ < 1) :
+    (hs₁ : s₀ < 1) :
     ∃ c₀ > 0, ∃ a > 0, ∃ σ₀ > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
       ∀ (F : SmoothForm I M ℝ 2) (α : M → G) (β : M → G'), IsCoarselyBounded hJo F α β r K →
       ∀ z, ‖α z‖ ^ 2 ≤ s₀ → (∀ y, ‖α y‖ ≤ ‖α z‖ + K * √r * dist y z) →
@@ -316,7 +332,7 @@ theorem exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall {K s₀ : ℝ} (
   · exact ⟨1, one_pos, 1, one_pos, 1, one_pos, 1, le_rfl, fun _ _ _ _ _ _ z ↦ isEmptyElim z⟩
   have hE : finrank ℝ E = 4 := (o.fact_finrank_tangentSpace x₀).out
   obtain ⟨c₀, hc₀, c₁, hc₁, r₀, hr₀, hbase⟩ :=
-    exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := G) (G' := G') hE hK hs₀ hs₁
+    exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := G) (G' := G') hE hK hs₁
   obtain ⟨a, ha, σ₀, hσ₀, h⟩ := exists_forall_ofReal_mul_sq_le_withDensity_closedBall
     hJo.inner_apply_apply hω hE (by positivity : 0 ≤ 2 + K) (by positivity : 0 ≤ K * (K + 4)) hK
     hc₀ hc₁
@@ -325,14 +341,14 @@ theorem exists_forall_ofReal_mul_sq_le_defectMeasure_closedBall {K s₀ : ℝ} (
   rw [defectMeasure_def] at hb ⊢
   exact h r (hr₀.trans hr) F _ (hF.isCurvatureDensity (hr₀.trans hr) hK) z hb
 
-/-- **Taubes's packing bound for the set where `α` is small.** Fix `K, m ≥ 0` and `0 ≤ s₀ < 1`.
+/-- **Taubes's packing bound for the set where `α` is small.** Fix `K, m ≥ 0` and `s₀ < 1`.
 There are constants `c₀, σ₀ > 0`, `N ≥ 0` and `r₀ ≥ 1` such that for all `r ≥ r₀` and all `F`, `α`,
 `β` which satisfy Taubes's coarse estimates with constant `K`, the growth bound
 `|α(y)| ≤ |α(z)| + K √r dist(y, z)` and have total defect energy at most `m`, the set
 `{|α|² ≤ s₀}`, which contains the zeros of `α`, is covered by at most `N / σ²` closed balls of
 radius `σ` centred in it, for every `0 < σ ≤ σ₀` with `r ≥ (2 c₀ / σ)²`. -/
 theorem exists_forall_coveringNumber_le_of_isCoarselyBounded {K m s₀ : ℝ} (hK : 0 ≤ K)
-    (hm : 0 ≤ m) (hs₀ : 0 ≤ s₀) (hs₁ : s₀ < 1) :
+    (hm : 0 ≤ m) (hs₁ : s₀ < 1) :
     ∃ c₀ > 0, ∃ N ≥ 0, ∃ σ₀ > (0 : ℝ), ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
       ∀ (F : SmoothForm I M ℝ 2) (α : M → G) (β : M → G'), IsCoarselyBounded hJo F α β r K →
       (∀ y z, ‖α y‖ ≤ ‖α z‖ + K * √r * dist y z) →
@@ -344,7 +360,7 @@ theorem exists_forall_coveringNumber_le_of_isCoarselyBounded {K m s₀ : ℝ} (h
       simp [Set.eq_empty_of_isEmpty]⟩
   have hE : finrank ℝ E = 4 := (o.fact_finrank_tangentSpace x₀).out
   obtain ⟨c₀, hc₀, c₁, hc₁, r₀, hr₀, hbase⟩ :=
-    exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := G) (G' := G') hE hK hs₀ hs₁
+    exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := G) (G' := G') hE hK hs₁
   obtain ⟨N, hN, σ₀, hσ₀, h⟩ := exists_forall_coveringNumber_le_of_isCurvatureDensity
     hJo.inner_apply_apply hω hE (by positivity : 0 ≤ 2 + K) (by positivity : 0 ≤ K * (K + 4)) hK
     hm hc₀ hc₁
