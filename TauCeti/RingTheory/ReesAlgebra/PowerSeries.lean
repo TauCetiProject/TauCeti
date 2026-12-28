@@ -16,7 +16,6 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPowerSeries.Equiv
-import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # The power series Rees algebra
@@ -88,14 +87,8 @@ theorem mem_reesPowerSeries_iff {f : R⟦X⟧} : f ∈ I.reesPowerSeries ↔ ∀
 `r ∈ I ^ n`. -/
 @[simp]
 theorem monomial_mem_reesPowerSeries_iff {n : ℕ} {r : R} :
-    monomial n r ∈ I.reesPowerSeries ↔ r ∈ I ^ n := by
-  classical
-  refine ⟨fun h ↦ by simpa using mem_reesPowerSeries_iff.mp h n,
-    fun h ↦ mem_reesPowerSeries_iff.mpr fun k ↦ ?_⟩
-  rw [coeff_monomial]
-  split_ifs with hk
-  · exact hk ▸ h
-  · exact zero_mem _
+    monomial n r ∈ I.reesPowerSeries ↔ r ∈ I ^ n :=
+  TauCeti.monomial_mem_gradedCompletion_iff
 
 /-- A polynomial lies in the power series Rees algebra of `I` exactly when it lies in the Rees
 algebra `R[It]`. -/
@@ -161,20 +154,8 @@ instance isNoetherianRing_reesPowerSeries [IsNoetherianRing R] :
 coefficient is a unit. -/
 theorem isUnit_reesPowerSeries_iff {f : I.reesPowerSeries} :
     IsUnit f ↔ IsUnit (constantCoeff (f : R⟦X⟧)) := by
-  refine ⟨fun h ↦ (h.map I.reesPowerSeries.val).map constantCoeff, fun ⟨u, hu⟩ ↦ ?_⟩
-  have hinv : invOfUnit (f : R⟦X⟧) u ∈ I.reesPowerSeries := by
-    refine mem_reesPowerSeries_iff.mpr fun n ↦ ?_
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rw [coeff_invOfUnit]
-      split_ifs with hn
-      · simp [hn]
-      · refine Ideal.mul_mem_left _ _ (Ideal.sum_mem _ fun ij hij ↦ ?_)
-        split_ifs with hlt
-        · rw [← Finset.mem_antidiagonal.mp hij, pow_add]
-          exact mul_mem_mul (mem_reesPowerSeries_iff.mp f.property _) (ih _ hlt)
-        · exact zero_mem _
-  exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (mul_invOfUnit _ u hu.symm))
+  refine TauCeti.gradedCompletion.isUnit_iff.trans ?_
+  simp [isUnit_iff_exists_inv]
 
 section IsLocalRing
 
