@@ -36,7 +36,7 @@ finitely many disjoint embedded `J`-holomorphic curves `C i`.
   `Z` with the multiplicities `mᵢ` are a configuration of embedded pseudoholomorphic curves
   (`TauCeti.embeddedCurveConfigurations`) in the class `PD(c₁(L))`, with union `Z`
   (`TauCeti.IsSectionZeroChargeLimit.`
-  `exists_mem_embeddedCurveConfigurations_iUnion_support_eq`). These are the configurations over
+  `exists_mem_embeddedCurveConfigurations_biUnion_support_eq`). These are the configurations over
   which Taubes's count of curves runs.
 * **Torsion.** If moreover `Z` is closed, the limit charges are positive, a closed two-form tames
   `J`, and `c₁(L)` is a torsion class, then `Z` is empty and `c₁(L) = 0`
@@ -205,7 +205,7 @@ of a configuration of embedded pseudoholomorphic curves with multiplicities
 (`TauCeti.embeddedCurveConfigurations`) in the class Poincaré dual to `c₁(L)`: a finite family of
 disjoint curves with positive multiplicities and `PD(c₁(L)) = ∑ mₐ [Cₐ]` in `H₂(X; ℤ)`, torsion
 included. -/
-theorem exists_mem_embeddedCurveConfigurations_iUnion_support_eq [Finite κ]
+theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hC : Pairwise (Disjoint on fun i ↦ range (C i).toFun)) (hZ : Z ⊆ ⋃ i, range (C i).toFun)
     (hZc : IsClosed Z)
@@ -251,8 +251,8 @@ theorem exists_mem_embeddedCurveConfigurations_iUnion_support_eq [Finite κ]
 
 include hE in
 /-- **Torsion first Chern classes give empty limits.** In the setting of
-`TauCeti.IsSectionZeroChargeLimit.exists_mem_embeddedCurveConfigurations_iUnion_support_eq`, let `J`
-be tamed by a closed two-form. If `c₁(L)` is a torsion class, the support `Z` is empty and
+`TauCeti.IsSectionZeroChargeLimit.exists_mem_embeddedCurveConfigurations_biUnion_support_eq`, let
+`J` be tamed by a closed two-form. If `c₁(L)` is a torsion class, the support `Z` is empty and
 `c₁(L) = 0`: nonzero torsion classes contain no configuration of embedded pseudoholomorphic curves,
 and the class `0` only the empty one. -/
 theorem eq_empty_and_lineFirstChernClass_eq_zero_of_isOfFinAddOrder [Finite κ]
@@ -267,7 +267,7 @@ theorem eq_empty_and_lineFirstChernClass_eq_zero_of_isOfFinAddOrder [Finite κ]
     (hL : IsOfFinAddOrder (lineFirstChernClass ℂ L (finrank_self ℂ))) :
     Z = ∅ ∧ lineFirstChernClass ℂ L (finrank_self ℂ) = 0 := by
   obtain ⟨c, hc, hcZ⟩ :=
-    h.exists_mem_embeddedCurveConfigurations_iUnion_support_eq hE hC hZ hZc hpos
+    h.exists_mem_embeddedCurveConfigurations_biUnion_support_eq hE hC hZ hZc hpos
   set PD := ((J.orientation hE).toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl
   have hA : IsOfFinAddOrder (PD (TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) 2
       (lineFirstChernClass ℂ L (finrank_self ℂ)))) :=
