@@ -26,10 +26,11 @@ cluster seed alternately in two directions `i, j, i, …`, where its exchange ma
 `|B j i| = b` and `|B i j| = c`. If `4 ≤ b * c`, the two coordinates of the denominator vectors of
 the new variables, the `i`-coordinate first and the `j`-coordinate second, follow this recurrence,
 starting from `(1, c)` and from `(0, 1)`. For `b * c ≤ 3` they do not: the cluster variables
-obtained by these alternating mutations then repeat periodically. Stepping by four
-gives the constant-coefficient recurrence `d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for
-integers with `4 ≤ b * c` the results of `TauCeti.Algebra.LinearRecurrence.Monotone` apply to the
-even and odd subsequences.
+obtained by these alternating mutations then repeat periodically. For instance, when `b = c = 1`
+the fifth new variable is an initial variable, with denominator vector `(0, -1)`, whereas the
+recurrence gives `(-1, -1)`. Stepping by four gives the constant-coefficient recurrence
+`d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for integers with `4 ≤ b * c` the results of
+`TauCeti.Algebra.LinearRecurrence.Monotone` apply to the even and odd subsequences.
 
 ## Main results
 
@@ -43,6 +44,8 @@ even and odd subsequences.
 
 ## References
 
+* S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, Journal of the American
+  Mathematical Society 15 (2002), Theorem 6.1, for the periodicity when `b * c ≤ 3`.
 * S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
   Inventiones Mathematicae 154 (2003), §5.
 -/
