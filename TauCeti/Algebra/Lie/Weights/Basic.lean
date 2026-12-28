@@ -342,10 +342,9 @@ same weight, of the image of `N'` in `M ⧸ N`. -/
 theorem exists_mem_weightSpace_map_mk' {N N' : LieSubmodule R L M} {χ : H → R} {x : M}
     (hx : x ∈ weightSpace M χ) (hxN : x ∈ N ⊔ N') :
     ∃ y ∈ weightSpace (N'.map (Quotient.mk' N)) χ, (y : M ⧸ N) = Quotient.mk' N x := by
-  have hxN' := mem_map_of_mem (f := Quotient.mk' N) hxN
-  rw [LieSubmodule.map_sup, Quotient.map_mk'_self, bot_sup_eq] at hxN'
+  rw [← Quotient.comap_map_mk', mem_comap] at hxN
   exact (toSubmodule_map_weightSpace_incl (N'.map (Quotient.mk' N)) χ).ge
-    ⟨map_weightSpace_le ((Quotient.mk' N).restrictLie H) χ ⟨x, hx, rfl⟩, hxN'⟩
+    ⟨map_weightSpace_le ((Quotient.mk' N).restrictLie H) χ ⟨x, hx, rfl⟩, hxN⟩
 
 /-- The intersection of an ambient weight space with a Lie submodule has the dimension of the
 corresponding weight space in the submodule. -/

@@ -25,9 +25,8 @@ and supporting receiver notation on the ideal and the homomorphism. For a Lie su
 complementary submodule `N`, `LieSubmodule.quotientEquivOfIsCompl` states Mathlib's
 `Submodule.quotientEquivOfIsCompl` on the Lie module quotient `M ⧸ P`. For
 quotients of Lie modules, `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of
-the quotient map with the quotient map of submodules, `LieSubmodule.Quotient.comap_map_mk'`
-computes the preimage of the image of a Lie submodule, and
-`LieSubmodule.Quotient.map_mk'_self` shows that the image of `N` in `M ⧸ N` is zero.
+the quotient map with the quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'`
+computes the preimage of the image of a Lie submodule.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -69,7 +68,6 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   carries `J ∩ I` into `J' ∩ I'`, so it induces `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
 * `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
-* `LieSubmodule.Quotient.map_mk'_self`: the image of `N` in `M ⧸ N` is zero.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
   `I + P = L`.
 * `LieIdeal.ker_mkQ_comp_incl`: the kernel of `P → L ⧸ I` is the ideal `I ∩ P` of `P`.
@@ -588,10 +586,5 @@ theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N)
     rw [LieSubmodule.toSubmodule_comap, LieSubmodule.toSubmodule_map, coe_mk',
       LieSubmodule.sup_toSubmodule]
     exact Submodule.comap_map_mkQ N.toSubmodule N'.toSubmodule
-
-/-- The image of `N` in `M ⧸ N` is zero. -/
-@[simp]
-theorem map_mk'_self : N.map (mk' N) = ⊥ :=
-  (map_mk'_eq_bot_le N N).2 le_rfl
 
 end LieSubmodule.Quotient
