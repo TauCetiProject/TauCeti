@@ -474,6 +474,8 @@ def fullyFaithfulMapFiber {T : C} (hη : ∀ a : T ⟶ S, (appFunctor η (Over.m
 
 /-- If `η` is an equivalence on the fibres over all morphisms `T ⟶ S`, then the functor induced on
 the fibres over `T` is an equivalence. -/
+/-- If `η` is an equivalence on the fibres over all morphisms `T ⟶ S`, then `mapFiber η T` is an
+equivalence. -/
 instance isEquivalence_mapFiber (T : C)
     [∀ a : T ⟶ S, (appFunctor η (Over.mk a)).IsEquivalence] : (mapFiber η T).IsEquivalence :=
   have h := fullyFaithfulMapFiber η (T := T) fun _ ↦ .ofFullyFaithful _
