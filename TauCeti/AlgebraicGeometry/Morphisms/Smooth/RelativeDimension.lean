@@ -56,6 +56,9 @@ subsets of a Jacobson scheme, so they contain closed points.
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
   a nonempty scheme smooth of relative dimension `n` over `k` has dimension `n`;
+* `TauCeti.AlgebraicGeometry.exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth`:
+  a smooth scheme of dimension below `m` has standard smooth affine charts of relative dimension
+  below `m` around every point;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_sub_of_comp_toField`: a smooth map
   between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
   dimension `m - n`, and `n ≤ m` if the source is nonempty
@@ -73,6 +76,8 @@ subsets of a Jacobson scheme, so they contain closed points.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, Section 10.
+* [HodgeConjecture, SingularLocusDimension.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Smooth/SingularLocusDimension.lean),
+  for the bounded affine-chart argument
 -/
 
 public section
@@ -191,6 +196,38 @@ theorem topologicalKrullDim_eq_of_smoothOfRelativeDimension [Nonempty X]
       (Set.univ_nonempty : (Set.univ : Set X).Nonempty) isOpen_univ.isLocallyClosed
     rw [← hdim x hx, ringKrullDim_stalk_eq_coheight]
     exact coheight_le_topologicalKrullDim x
+
+/-- On a smooth scheme over a field of dimension less than `m`, every point has an affine
+neighborhood whose structure map is standard smooth of some relative dimension `n < m`. -/
+theorem exists_affine_isStandardSmoothOfRelativeDimension_lt_of_smooth [Smooth f] {m : ℕ}
+    (hdim : topologicalKrullDim X < m) (x : X) :
+    ∃ (V : X.Opens) (_ : IsAffineOpen V), x ∈ V ∧ ∃ n : ℕ, n < m ∧
+      (f.appLE ⊤ V le_top).hom.IsStandardSmoothOfRelativeDimension n := by
+  obtain ⟨n, U, hU, V, hV, hxV, e, hn⟩ :=
+    f.exists_isStandardSmoothOfRelativeDimension_of_smooth x
+  have hU' : U = ⊤ := le_antisymm le_top fun y _ ↦ by
+    rw [show y = f x from Subsingleton.elim _ _]
+    exact e hxV
+  subst U
+  let φ := (Scheme.ΓSpecIso (.of k)).inv ≫ f.appLE ⊤ V e
+  have hφ : φ.hom.IsStandardSmoothOfRelativeDimension n := by
+    rw [CommRingCat.hom_comp]
+    exact (RingHom.isStandardSmoothOfRelativeDimension_respectsIso (n := n)).right _
+      (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv hn
+  let := φ.hom.toAlgebra
+  have : Algebra.IsStandardSmoothOfRelativeDimension n k Γ(X, V) := hφ.toAlgebra
+  have : Nonempty V := ⟨⟨x, hxV⟩⟩
+  have : Nontrivial Γ(X, V) := X.component_nontrivial V
+  have hVdim : topologicalKrullDim V = n := by
+    calc
+      topologicalKrullDim V = topologicalKrullDim (Spec Γ(X, V)) :=
+        hV.isoSpec.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
+      _ = ringKrullDim Γ(X, V) := PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _
+      _ = n := ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension k n
+  refine ⟨V, hV, hxV, n, ?_, hn⟩
+  have hlt := V.ι.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans_lt hdim
+  rw [hVdim] at hlt
+  exact_mod_cast hlt
 
 /-- A smooth curve over a field, an integral smooth scheme whose function field is an algebraic
 function field of one variable, is smooth of relative dimension one. -/
