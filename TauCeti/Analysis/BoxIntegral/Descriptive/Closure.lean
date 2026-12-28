@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
+import TauCeti.Topology.Instances.Real.IntervalOscillation
+import TauCeti.Topology.Instances.Real.MonotoneApprox
 
 /-!
 # VB* and AC* pass to the closure
@@ -22,16 +24,11 @@ This is part of the theory of the restricted variation classes of A. M. Bruckner
 
 ## Main results
 
-* `ContinuousOn.exists_ediam_image_Icc_le_add`: for `F` continuous on `[a, b]`, the oscillation
-  of `F` on `[c, d] ⊆ [a, b]` exceeds that on `[c', d'] ⊆ [a, b]` by at most `ε` when the
-  endpoints are close enough.
-* `TauCeti.exists_monotoneOn_approx_of_subset_closure`: the points of a finite subset of the
-  closure of `E` can be moved by less than `η` into `E` by a map monotone on that subset.
 * `TauCeti.IsIntervalFamilyIn.exists_approx_of_closure`: a family of intervals with endpoints in
   the closure of `E` is approximated, endpoint by endpoint, by a family with endpoints in `E`.
-* `TauCeti.IsIntervalFamilyIn.exists_of_closure`: for `F` continuous on `[a, b] ⊇ E`, the
-  approximating family has almost the same total length and almost at least the same
-  oscillation sum.
+* `TauCeti.IsIntervalFamilyIn.exists_sum_ediam_le_add_of_closure`: the approximating family has
+  total length less than the original length plus `η`, and its oscillation sum falls short
+  of the original by at most `ε`.
 * `TauCeti.eVariationStarOn_closure`: `F` has the same restricted variation on `E` and on its
   closure; in particular, VB* passes to the closure.
 * `TauCeti.AbsContStarOn.closure`, `TauCeti.absContStarOn_closure_iff`: AC* passes to the
@@ -40,88 +37,14 @@ This is part of the theory of the restricted variation classes of A. M. Bruckner
 
 public section
 
-open Set Filter Topology Finset
+open Set Finset
 open scoped ENNReal
 
 variable {F : ℝ → ℝ} {a b : ℝ}
 
-/-- For `F` continuous on `[a, b]` and `ε > 0`, there is `η > 0` such that for intervals with
-endpoints in `[a, b]` and corresponding endpoints closer than `η`, the oscillation of `F` on
-`[c, d]` is at most its oscillation on `[c', d']` plus `ε`. -/
-theorem ContinuousOn.exists_ediam_image_Icc_le_add (hF : ContinuousOn F (Icc a b)) {ε : ℝ}
-    (hε : 0 < ε) : ∃ η > (0 : ℝ), ∀ c ∈ Icc a b, ∀ d ∈ Icc a b, ∀ c' ∈ Icc a b, ∀ d' ∈ Icc a b,
-      |c' - c| < η → |d' - d| < η →
-        Metric.ediam (F '' Icc c d) ≤ Metric.ediam (F '' Icc c' d') + ENNReal.ofReal ε := by
-  obtain ⟨δ, hδ, hU⟩ := Metric.uniformContinuousOn_iff.1
-    (isCompact_Icc.uniformContinuousOn_of_continuous hF) (ε / 2) (half_pos hε)
-  refine ⟨δ / 2, half_pos hδ, fun c hc d hd c' hc' d' hd' hcc hdd => ?_⟩
-  rw [abs_sub_lt_iff] at hcc hdd
-  have hsub : Icc c d ⊆ Icc a b := Icc_subset_Icc hc.1 hd.2
-  have hsub' : Icc c' d' ⊆ Icc a b := Icc_subset_Icc hc'.1 hd'.2
-  have hU' : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, |x - y| < δ →
-      edist (F x) (F y) ≤ ENNReal.ofReal (ε / 2) := fun x hx y hy hxy =>
-    (edist_le_ofReal (half_pos hε).le).2 (hU x hx y hy (by rwa [Real.dist_eq])).le
-  refine Metric.ediam_image_le_iff.2 fun s hs t ht => ?_
-  rcases le_or_gt c' d' with hcd' | hcd'
-  · -- Clamp a point of `[c, d]` to `[c', d']`; this moves it by less than `δ / 2`.
-    have key : ∀ x ∈ Icc c d, ∃ x' ∈ Icc c' d', edist (F x) (F x') ≤ ENNReal.ofReal (ε / 2) := by
-      intro x hx
-      refine ⟨max c' (min x d'), ⟨le_max_left _ _, max_le hcd' (min_le_right _ _)⟩,
-        hU' x (hsub hx) _ (hsub' ⟨le_max_left _ _, max_le hcd' (min_le_right _ _)⟩) ?_⟩
-      rw [abs_sub_lt_iff]
-      constructor
-      · linarith [le_max_right c' (min x d'),
-          lt_min (show x - δ < x by linarith) (show x - δ < d' by linarith [hx.2])]
-      · linarith [max_lt (show c' < x + δ by linarith [hx.1])
-          (show min x d' < x + δ by linarith [min_le_left x d'])]
-    obtain ⟨s', hs', hss'⟩ := key s hs
-    obtain ⟨t', ht', htt'⟩ := key t ht
-    calc edist (F s) (F t) ≤ edist (F s) (F s') + edist (F s') (F t') + edist (F t') (F t) :=
-          edist_triangle4 _ _ _ _
-      _ ≤ ENNReal.ofReal (ε / 2) + Metric.ediam (F '' Icc c' d') + ENNReal.ofReal (ε / 2) := by
-          gcongr
-          · exact Metric.edist_le_ediam_of_mem (mem_image_of_mem F hs') (mem_image_of_mem F ht')
-          · rwa [edist_comm]
-      _ = Metric.ediam (F '' Icc c' d') + ENNReal.ofReal ε := by
-          rw [add_comm (ENNReal.ofReal _), add_assoc, ← ENNReal.ofReal_add (half_pos hε).le
-            (half_pos hε).le, add_halves]
-  · -- Here `[c, d]` has length less than `δ`.
-    refine (hU' s (hsub hs) t (hsub ht) ?_).trans
-      ((ENNReal.ofReal_le_ofReal (half_le_self hε.le)).trans le_add_self)
-    rw [abs_sub_lt_iff]
-    constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
-
 namespace TauCeti
 
 variable {E : Set ℝ} {p : ℕ × (ℕ → ℝ × ℝ)}
-
-/-- The points of a finite subset `S` of the closure of `E` can be moved by less than `η` into
-`E` by a map that is monotone on `S`. -/
-theorem exists_monotoneOn_approx_of_subset_closure {S : Finset ℝ} (hS : (S : Set ℝ) ⊆ closure E)
-    {η : ℝ} (hη : 0 < η) :
-    ∃ φ : ℝ → ℝ, (∀ x ∈ S, φ x ∈ E ∧ |φ x - x| < η) ∧ MonotoneOn φ S := by
-  -- A radius `η'` below `η` and below half of every gap between points of `S`.
-  obtain ⟨η', ⟨hη'η, hgap⟩, hη'⟩ : ∃ η', (η' ≤ η ∧ ∀ x ∈ S, ∀ y ∈ S, x < y → 2 * η' < y - x) ∧
-      0 < η' := by
-    refine (Filter.Eventually.and ?_ self_mem_nhdsWithin).exists (f := 𝓝[>] (0 : ℝ))
-    refine nhdsWithin_le_nhds ((eventually_le_nhds hη).and ?_)
-    refine (Filter.eventually_all_finset S).2 fun x _ => (Filter.eventually_all_finset S).2
-      fun y _ => ?_
-    by_cases hxy : x < y
-    · have h : Tendsto (fun t : ℝ => 2 * t) (𝓝 0) (𝓝 0) := by
-        simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul 2
-      exact (h.eventually (gt_mem_nhds (sub_pos.2 hxy))).mono fun _ ht _ => ht
-    · exact Filter.Eventually.of_forall fun _ h => absurd h hxy
-  choose! φ hφE hφ using fun x (hx : x ∈ closure E) => Metric.mem_closure_iff.1 hx η' hη'
-  refine ⟨φ, fun x hx => ⟨hφE x (hS hx), ?_⟩, fun x hx y hy hxy => ?_⟩
-  · rw [← Real.dist_eq, dist_comm]
-    exact (hφ x (hS hx)).trans_le hη'η
-  rcases hxy.eq_or_lt with rfl | hlt
-  · exact le_rfl
-  have h₁ := hφ x (hS hx)
-  have h₂ := hφ y (hS hy)
-  rw [Real.dist_eq, abs_sub_lt_iff] at h₁ h₂
-  linarith [hgap x hx y hy hlt]
 
 /-- A family of intervals with endpoints in the closure of `E` is approximated by a family with
 endpoints in `E` and the same number of intervals, each endpoint moving by less than `η`. -/
@@ -157,7 +80,8 @@ theorem IsIntervalFamilyIn.exists_approx_of_closure (hp : IsIntervalFamilyIn (cl
 /-- For `F` continuous on `[a, b] ⊇ E`, a family with endpoints in the closure of `E` is matched
 by a family with endpoints in `E` whose total length exceeds its own by less than `η`, and whose
 oscillation sum falls short of its own by at most `ε`. -/
-theorem IsIntervalFamilyIn.exists_of_closure (hF : ContinuousOn F (Icc a b))
+theorem IsIntervalFamilyIn.exists_sum_ediam_le_add_of_closure
+    (hF : ContinuousOn F (Icc a b))
     (hE : E ⊆ Icc a b) (hp : IsIntervalFamilyIn (closure E) p) {ε η : ℝ} (hε : 0 < ε)
     (hη : 0 < η) : ∃ q : ℕ × (ℕ → ℝ × ℝ), IsIntervalFamilyIn E q ∧
       ∑ i ∈ range q.1, ((q.2 i).2 - (q.2 i).1) < ∑ i ∈ range p.1, ((p.2 i).2 - (p.2 i).1) + η ∧
@@ -209,18 +133,20 @@ theorem eVariationStarOn_closure (hF : ContinuousOn F (Icc a b)) (hE : E ⊆ Icc
   refine le_antisymm (eVariationStarOn_le_iff.2 fun p hp => ?_)
     (eVariationStarOn_mono subset_closure)
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-  obtain ⟨q, hq, -, hsum⟩ := hp.exists_of_closure hF hE (NNReal.coe_pos.2 hε) one_pos
+  obtain ⟨q, hq, -, hsum⟩ :=
+    hp.exists_sum_ediam_le_add_of_closure hF hE (NNReal.coe_pos.2 hε) one_pos
   rw [ENNReal.ofReal_coe_nnreal] at hsum
   exact hsum.trans (add_le_add_left (sum_ediam_le_eVariationStarOn hq) _)
 
 /-- **AC* passes to the closure.** If `F` is continuous on `[a, b]` and AC* on `E ⊆ [a, b]`, then
-it is AC* on the closure of `E`, with the same `δ` for each `ε`. -/
+it is AC* on the closure of `E`. -/
 theorem AbsContStarOn.closure (h : AbsContStarOn F E) (hF : ContinuousOn F (Icc a b))
     (hE : E ⊆ Icc a b) : AbsContStarOn F (closure E) := by
   intro ε hε
   obtain ⟨δ, hδ, hδE⟩ := h (ε / 2) (half_pos hε)
   refine ⟨δ, hδ, fun p hp hlen => ?_⟩
-  obtain ⟨q, hq, hqlen, hosc⟩ := hp.exists_of_closure hF hE (half_pos hε) (sub_pos.2 hlen)
+  obtain ⟨q, hq, hqlen, hosc⟩ :=
+    hp.exists_sum_ediam_le_add_of_closure hF hE (half_pos hε) (sub_pos.2 hlen)
   calc ∑ i ∈ range p.1, Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2)
       ≤ ∑ i ∈ range q.1, Metric.ediam (F '' Icc (q.2 i).1 (q.2 i).2) +
           ENNReal.ofReal (ε / 2) := hosc
