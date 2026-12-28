@@ -81,6 +81,8 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_eq_ite`: over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty
+  and `0` otherwise.
 * `TauCeti.natCard_GL_eq_mul_qFactorial`:
   `|GL n 𝔽_q| = q ^ (|n|.choose 2) · (q - 1) ^ |n| · [|n|]_q!`, the number of bases adapted to one
   complete flag times the number of complete flags.
@@ -143,6 +145,11 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- Over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty and `0` otherwise. -/
+theorem natCard_GL_eq_ite [Infinite F] {n : Type*} [Fintype n] [DecidableEq n] :
+    Nat.card (GL n F) = if Fintype.card n = 0 then 1 else 0 := by
+  split_ifs with hn <;> simp [natCard_GL, hn]
 
 /-- **The order of the general linear group and complete flags.** For a finite index type `n` and a
 field with `q` elements, `|GL n F| = q ^ (|n|.choose 2) * (q - 1) ^ |n| * [|n|]_q!`: the number of
