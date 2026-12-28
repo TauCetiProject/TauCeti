@@ -34,8 +34,8 @@ admissible in the sense of `TauCeti.IsAdmissibleSequence` up to zeros at its end
 ## Main results
 
 * `TauCeti.pairwise_replicate_append_primitiveIndices`: the sequence `s₁, …, sₘ` is increasing.
-* `TauCeti.IsAdmissibleBocksteinSequence.isAdmissibleSequence_filter`: the sequence `j₁, …, jₖ`,
-  without its zeros, is admissible.
+* `TauCeti.IsAdmissibleBocksteinSequence.isAdmissibleSequence_filter_reducedPowerIndices`: the
+  sequence `j₁, …, jₖ`, without its zeros, is admissible.
 * `TauCeti.IsAdmissibleBocksteinSequence.eq_and_eq_of_indices_eq`: the two sequences determine the
   admissible sequence.
 
@@ -139,21 +139,11 @@ theorem pairwise_replicate_append_primitiveIndices (e : Fin 2) (l : List (ℕ ×
     · simpa using h
     · simpa [h] using fun a ha ↦ Nat.pos_of_ne_zero (ne_of_mem_of_not_mem ha this)
 
-/-- A sequence with `iⱼ ≥ p iⱼ₊₁` which starts with zero vanishes. -/
-private theorem filter_ne_zero_eq_nil {i : ℕ} {l : List ℕ} (hp : p ≠ 0)
-    (hl : (i :: l).IsChain fun i j ↦ p * j ≤ i) (hi : i = 0) : l.filter (· ≠ 0) = [] := by
-  induction l generalizing i with
-  | nil => simp
-  | cons j l ih =>
-    obtain ⟨h, hl⟩ := List.isChain_cons_cons.1 hl
-    have hj : j = 0 := by simpa [hi, hp] using h
-    simpa [hj] using ih hl hj
-
 namespace IsAdmissibleBocksteinSequence
 
 /-- The first exponent of an admissible sequence is large enough for its reduced power to raise the
 index of every factor `Qₛ` which crosses it. -/
-theorem sum_map_pow_le {x : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
+theorem sum_map_pow_primitiveIndices_le {x : ℕ × Fin 2} {l : List (ℕ × Fin 2)}
     (h : IsAdmissibleBocksteinSequence p (x :: l)) :
     ((List.replicate x.2 0 ++ primitiveIndices l).map (p ^ ·)).sum ≤ x.1 := by
   induction l generalizing x with
@@ -176,15 +166,16 @@ theorem isChain_reducedPowerIndices {l : List (ℕ × Fin 2)}
     cases l with
     | nil => simp [reducedPowerIndices_cons]
     | cons y l =>
-      rw [reducedPowerIndices_cons, reducedPowerIndices_cons, List.isChain_cons_cons,
-        ← reducedPowerIndices_cons, Nat.mul_sub, ← sum_map_pow_primitiveIndices_cons,
-        List.map_append, List.sum_append]
-      refine ⟨?_, ih h₂⟩
+      have ih := ih h₂
+      have hs := sum_map_pow_primitiveIndices_cons (p := p) y l
+      simp only [reducedPowerIndices_cons, List.isChain_cons_cons] at ih ⊢
+      refine ⟨?_, ih⟩
+      rw [Nat.mul_sub, ← hs]
       simp at h₁ ⊢
       lia
 
 /-- The nonzero exponents of the remaining reduced powers form an admissible sequence. -/
-theorem isAdmissibleSequence_filter {l : List (ℕ × Fin 2)}
+theorem isAdmissibleSequence_filter_reducedPowerIndices {l : List (ℕ × Fin 2)}
     (h : IsAdmissibleBocksteinSequence p l) :
     IsAdmissibleSequence p ((reducedPowerIndices p l).filter (· ≠ 0)) :=
   .filter_ne_zero_of_isChain h.isChain_reducedPowerIndices
@@ -225,18 +216,21 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
       rw [primitiveIndices_cons, primitiveIndices_cons,
         (List.map_injective_iff.2 (add_left_injective 1)).eq_iff] at h₁
       obtain ⟨hxy, hpr⟩ := key h₁
-      have hx := hl.sum_map_pow_le
-      have hy := hl'.sum_map_pow_le
+      have hx := hl.sum_map_pow_primitiveIndices_le
+      have hy := hl'.sum_map_pow_primitiveIndices_le
       have hc := hl.isChain_reducedPowerIndices
       have hc' := hl'.isChain_reducedPowerIndices
       rw [reducedPowerIndices_cons] at hc hc'
-      have ht := filter_ne_zero_eq_nil hp hc
-      have ht' := filter_ne_zero_eq_nil hp hc'
+      have ht := hc.filter_ne_zero_eq_nil hp
+      have ht' := hc'.filter_ne_zero_eq_nil hp
       rw [reducedPowerIndices_cons, reducedPowerIndices_cons, List.filter_cons, List.filter_cons]
         at h₂
       rw [h₁] at h₂ hx ht
       have ih := (ih (isAdmissibleBocksteinSequence_cons.1 hl).2.2
         (isAdmissibleBocksteinSequence_cons.1 hl').2.2 · hpr)
+      -- If the first reduced power does not vanish on either side, then the first exponents agree
+      -- and the rest is determined by induction. If it vanishes on one side, then all reduced
+      -- powers vanish there, hence on both sides, and again the first exponents and the rest agree.
       have h : x.1 = y.1 ∧ l = l' := by grind
       rw [Prod.ext h.1 hxy, h.2]
 

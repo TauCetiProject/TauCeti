@@ -10,6 +10,7 @@ public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Polynomial
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 
 /-!
 # The exterior algebra on Milnor's primitive elements
@@ -86,23 +87,14 @@ theorem primitive_mul_add_mul (k l : ℕ) :
     primitive p k * primitive p l + primitive p l * primitive p k = 0 := by
   rw [primitive_def, primitive_def, ExteriorAlgebra.ι_add_mul_swap]
 
-/-- Induction on elements of `Λ(Q₀, Q₁, …)`, as sums of products of the generators. -/
+/-- Induction on elements of `Λ(Q₀, Q₁, …)`, as sums of products of scalars and generators. -/
 @[elab_as_elim]
-theorem induction {P : MilnorExterior p → Prop} (one : P 1)
-    (primitive : ∀ k, P (primitive p k)) (smul : ∀ (a : ZMod p) x, P x → P (a • x))
-    (mul : ∀ x y, P x → P y → P (x * y)) (add : ∀ x y, P x → P y → P (x + y))
-    (x : MilnorExterior p) : P x := by
-  induction x using ExteriorAlgebra.induction with
-  | algebraMap r => simpa [Algebra.algebraMap_eq_smul_one] using smul r 1 one
-  | ι v =>
-    induction v using Finsupp.induction_linear with
-    | zero => simpa using smul 0 1 one
-    | add v w hv hw => simpa using add _ _ hv hw
-    | single k a =>
-      have := smul a _ (primitive k)
-      rwa [primitive_def, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at this
-  | mul x y hx hy => exact mul x y hx hy
-  | add x y hx hy => exact add x y hx hy
+theorem induction {P : MilnorExterior p → Prop} (algebraMap : ∀ a, P (algebraMap (ZMod p) _ a))
+    (primitive : ∀ k, P (primitive p k)) (mul : ∀ x y, P x → P y → P (x * y))
+    (add : ∀ x y, P x → P y → P (x + y)) (x : MilnorExterior p) : P x :=
+  ExteriorAlgebra.induction_of_span_eq_top (v := fun k ↦ Finsupp.single k 1)
+    (by simpa using (Finsupp.basisSingleOne (R := ZMod p) (ι := ℕ)).span_eq) algebraMap
+    (fun k ↦ primitive_def (p := p) k ▸ primitive k) mul add x
 
 /-! ### Products of the generators -/
 
@@ -113,64 +105,14 @@ noncomputable def basis : Module.Basis (Finset ℕ) (ZMod p) (MilnorExterior p) 
 
 /-- The vector of the basis for `s = {s₁ < ⋯ < sₘ}` is `Q_{s₁} ⋯ Q_{sₘ}`. -/
 theorem basis_apply (s : Finset ℕ) : basis p s = (s.sort.map (primitive p)).prod := by
-  rw [basis, ExteriorAlgebra.basis_apply_ofCard _ rfl, ExteriorAlgebra.ιMulti_family,
-    ExteriorAlgebra.ιMulti_apply, List.ofFn_eq_map, ← s.listMap_orderEmbOfFin_finRange rfl,
-    List.map_map]
-  simp [Function.comp_def, primitive_def, Set.powersetCard.ofFinEmbEquiv_symm_apply]
+  simp [basis, Module.Basis.exteriorAlgebra_eq_prod_map_sort, Function.comp_def, ← primitive_def]
 
-/-- The coordinates of `1`. -/
-theorem basis_repr_one (s : Finset ℕ) :
-    (basis p).repr 1 s = if s = ∅ then 1 else 0 := by
-  have h : basis p ∅ = 1 := by simp [basis_apply]
-  rw [← h, Module.Basis.repr_self, Finsupp.single_apply]
-
-/-- Up to sign, multiplication by `Qₖ` moves the coordinate at `s` to `s ∪ {k}` if `k ∉ s`. -/
-theorem basis_repr_primitive_mul (k : ℕ) (x : MilnorExterior p) (s : Finset ℕ) :
-    ∃ u : ℤˣ, (basis p).repr (primitive p k * x) s =
-      if k ∈ s then u • (basis p).repr x (s.erase k) else 0 := by
-  have := (Finsupp.basisSingleOne (R := ZMod p)).exteriorAlgebra_repr_ι_mul k x s
-  rw [Finsupp.coe_basisSingleOne, ← primitive_def] at this
-  exact ⟨_, this⟩
-
-/-- A product `Q_{l₁} ⋯ Q_{lₘ}` has nonzero coordinates only at sets with the sum `l₁ + ⋯ + lₘ`. -/
-theorem basis_repr_prod_primitive_eq_zero {l : List ℕ} {s : Finset ℕ} (h : l.sum ≠ ∑ i ∈ s, i) :
-    (basis p).repr (l.map (primitive p)).prod s = 0 := by
-  induction l generalizing s with
-  | nil =>
-    rw [List.map_nil, List.prod_nil, basis_repr_one, ite_eq_right]
-    rintro rfl
-    simp at h
-  | cons k l ih =>
-    obtain ⟨u, hu⟩ := basis_repr_primitive_mul (p := p) k (l.map (primitive p)).prod s
-    rw [List.map_cons, List.prod_cons, hu]
-    split_ifs with hk
-    · rw [ih, smul_zero]
-      rw [List.sum_cons, ← add_sum_erase _ _ hk] at h
-      simpa using h
-    · rfl
-
-/-- A product of distinct generators is a vector of the basis up to sign. -/
-theorem basis_repr_prod_primitive {l : List ℕ} (hl : l.Nodup) (s : Finset ℕ) :
-    ∃ u : ℤˣ,
-      (basis p).repr (l.map (primitive p)).prod s = if s = l.toFinset then (u : ℤ) else 0 := by
-  induction l generalizing s with
-  | nil => exact ⟨1, by rw [List.map_nil, List.prod_nil, basis_repr_one]; split_ifs <;> simp_all⟩
-  | cons k l ih =>
-    obtain ⟨hk, hl⟩ := List.nodup_cons.1 hl
-    obtain ⟨u, hu⟩ := basis_repr_primitive_mul (p := p) k (l.map (primitive p)).prod s
-    obtain ⟨v, hv⟩ := ih hl (s.erase k)
-    refine ⟨u * v, ?_⟩
-    rw [List.map_cons, List.prod_cons, hu, hv]
-    have : k ∉ l.toFinset := by simpa using hk
-    have hs : k ∈ s ∧ s.erase k = l.toFinset ↔ s = (k :: l).toFinset := by
-      rw [List.toFinset_cons]
-      constructor
-      · rintro ⟨h, h'⟩
-        rw [← h', insert_erase h]
-      · rintro rfl
-        exact ⟨mem_insert_self _ _, erase_insert this⟩
-    simp only [← hs, ite_and]
-    split_ifs <;> simp [Units.smul_def]
+/-- A product `Q_{l₁} ⋯ Q_{lₘ}` is a vector of the basis up to sign if the indices are distinct, and
+zero otherwise. -/
+theorem exists_prod_primitive_eq_smul_basis (l : List ℕ) : ∃ u : ℤˣ,
+    (l.map (primitive p)).prod = if l.Nodup then u • basis p l.toFinset else 0 := by
+  simpa [basis, ← primitive_def] using
+    (Finsupp.basisSingleOne (R := ZMod p)).exists_prod_map_ι_eq_smul_exteriorAlgebra l
 
 /-! ### The reduced powers -/
 
@@ -235,9 +177,8 @@ theorem reducedPower_primitive [NeZero p] (i k : ℕ) :
 theorem reducedPower_zero [NeZero p] : reducedPower p 0 = .id := by
   refine LinearMap.ext fun x ↦ ?_
   induction x using induction with
-  | one => simp
+  | algebraMap a => simp [Algebra.algebraMap_eq_smul_one]
   | primitive k => simp [reducedPower_primitive]
-  | smul a x hx => simp_all
   | mul x y hx hy => simp_all [reducedPower_mul]
   | add x y hx hy => simp_all
 
@@ -254,29 +195,44 @@ private theorem isAdemFamily_reducedPower_reducedPower_primitive [Fact p.Prime] 
   have key := ((h (one_mem _) (primitive p k)).add
     (h (pow_mem h₁ (p ^ k)) (primitive p (k + 1)))).add
     (h (pow_mem h₂ (p ^ k)) (primitive p (k + 2)))
+  have hk : p ^ k ≠ 0 := NeZero.ne _
   have hk' : p ^ (k + 1) ≠ 0 := NeZero.ne _
-  have hkk : p ^ k ≠ p ^ (k + 1) :=
-    (Nat.pow_lt_pow_right (Fact.out : p.Prime).one_lt k.lt_succ_self).ne
   have e₁ : (X + C X : (ZMod p)[X][X]) ^ p ^ k = X ^ p ^ k + C (X ^ p ^ k) := by
     rw [add_pow_char_pow, C_pow]
   have e₂ : (X ^ p * C X : (ZMod p)[X][X]) ^ p ^ k = C (X ^ p ^ k) * X ^ p ^ (k + 1) := by
     rw [mul_pow, ← pow_mul, ← C_pow, pow_succ', mul_comm]
+  -- The coefficients of the monomials in this polynomial.
+  have c₁ (i j n : ℕ) : ((X ^ n : (ZMod p)[X][X]).coeff i).coeff j =
+      if i = n ∧ j = 0 then 1 else 0 := by
+    rw [coeff_X_pow]; split_ifs <;> simp_all [coeff_one]
+  have c₂ (i j m n : ℕ) : ((C (X ^ n) * X ^ m : (ZMod p)[X][X]).coeff i).coeff j =
+      if i = m ∧ j = n then 1 else 0 := by
+    rw [coeff_C_mul_X_pow]; split_ifs <;> simp_all [coeff_X_pow]
+  have c₃ (i j n : ℕ) : ((C (X ^ n) : (ZMod p)[X][X]).coeff i).coeff j =
+      if i = 0 ∧ j = n then 1 else 0 := by simpa using c₂ i j 0 n
+  have c₄ (i j : ℕ) : ((1 : (ZMod p)[X][X]).coeff i).coeff j =
+      if i = 0 ∧ j = 0 then 1 else 0 := by simpa using c₁ i j 0
   convert key using 3 with i j
-  simp only [e₁, e₂, reducedPower_primitive, coeff_add, coeff_X_pow, coeff_C_mul_X_pow, coeff_C,
-    coeff_one, LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
-  by_cases hj : j = 0 <;> by_cases hj' : j = p ^ k <;> by_cases hi : i = 0 <;>
-    by_cases hi' : i = p ^ k <;> by_cases hi'' : i = p ^ (k + 1) <;>
-      simp_all [reducedPower_primitive, coeff_X_pow, coeff_one]
+  simp only [e₁, e₂, coeff_add, c₁, c₂, c₃, c₄,
+    LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply, ite_smul, one_smul, zero_smul,
+    add_smul]
+  obtain rfl | hj := eq_or_ne j 0
+  · simp only [reducedPower_primitive, hk.symm, and_true, and_false, ite_true, ite_false, add_zero]
+    split_ifs <;> simp_all
+  obtain rfl | hj' := eq_or_ne j (p ^ k)
+  · simp only [reducedPower_primitive, hk, and_true, and_false, ite_true, ite_false, zero_add]
+    split_ifs <;> simp_all
+  · simp [reducedPower_primitive, hj, hj']
 
 /-- **The Adem relations** for the reduced powers on `Λ(Q₀, Q₁, …)`. -/
 theorem isAdemFamily_reducedPower_reducedPower [Fact p.Prime] (x : MilnorExterior p) :
     IsAdemFamily p fun i j ↦ reducedPower p i (reducedPower p j x) := by
   induction x using induction with
-  | one =>
-    convert (isAdemFamily_ite_mul_ite p (MilnorExterior p)) using 3 with i j
-    by_cases hj : j = 0 <;> simp [hj]
+  | algebraMap a =>
+    convert (isAdemFamily_ite_mul_ite p (MilnorExterior p)).map
+      (DistribSMul.toAddMonoidHom (MilnorExterior p) a) using 3 with i j
+    by_cases hj : j = 0 <;> simp [hj, Algebra.algebraMap_eq_smul_one]
   | primitive k => exact isAdemFamily_reducedPower_reducedPower_primitive k
-  | smul a x hx => simpa using hx.map (DistribSMul.toAddMonoidHom (MilnorExterior p) a)
   | mul x y hx hy =>
     convert hx.sum_antidiagonal_apply hy (LinearMap.mul (ZMod p) (MilnorExterior p)) using 3
       with i j

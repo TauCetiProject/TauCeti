@@ -81,6 +81,11 @@ the list `(i₁, ε₁), …, (iₖ, εₖ)`. -/
 noncomputable def bocksteinProd (e : Fin 2) (l : List (ℕ × Fin 2)) : OddPrimeSteenrodAlgebra p :=
   bockstein ^ (e : ℕ) * (l.map fun x ↦ reducedPower x.1 * bockstein ^ (x.2 : ℕ)).prod
 
+/-- The definition of the products `β^ε₀ P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ`. -/
+theorem bocksteinProd_def (e : Fin 2) (l : List (ℕ × Fin 2)) :
+    (bocksteinProd e l : OddPrimeSteenrodAlgebra p) =
+      bockstein ^ (e : ℕ) * (l.map fun x ↦ reducedPower x.1 * bockstein ^ (x.2 : ℕ)).prod := (rfl)
+
 @[simp]
 theorem bocksteinProd_nil (e : Fin 2) :
     bocksteinProd e [] = (bockstein ^ (e : ℕ) : OddPrimeSteenrodAlgebra p) := by
@@ -369,7 +374,7 @@ private theorem tensorAction_bocksteinProd_sub_mem_lowerTerms (m : ℕ) (e : Fin
       have h₂ := tensorReducedPower_tmul_sub_mem_lowerTerms (p := p) T m x.1
         (List.replicate x.2 0 ++ primitiveIndices l) ((reducedPowerIndices p l).map T).prod
       rw [map_sub] at h₁
-      rw [ite_eq_left hl.sum_map_pow_le] at h₂
+      rw [ite_eq_left hl.sum_map_pow_primitiveIndices_le] at h₂
       rw [bocksteinProd_zero_cons, map_mul, tensorAction_reducedPower, mul_apply_eq_comp,
         reducedPowerIndices_cons, List.map_cons (f := T), List.prod_cons, primitiveIndices_cons,
         sum_map_add_one_map_add]
@@ -388,8 +393,40 @@ private theorem repr_eq_zero_of_mem_lowerTerms {n : ℕ} {s : Finset ℕ} (hs : 
   refine (Submodule.span_le (p := LinearMap.ker ((TensorProduct.lid (ZMod p) B).toLinearMap ∘ₗ
     ((MilnorExterior.basis p).coord s).rTensor B))).2 ?_ hz
   rintro _ ⟨L, y, hL, rfl⟩
-  have : L.sum ≠ ∑ i ∈ s, i := by simp at hL; lia
-  simp [basis_repr_prod_primitive_eq_zero this]
+  obtain ⟨u, hu⟩ := exists_prod_primitive_eq_smul_basis (p := p) L
+  rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.rTensor_tmul, hu]
+  split_ifs with hnd
+  · have : L.toFinset ≠ s := by
+      rintro rfl
+      rw [List.sum_toFinset _ hnd] at hs
+      simp at hL hs
+      lia
+    simp [this]
+  · simp
+
+/-- The coordinate at `s` in `Λ(Q₀, Q₁, …)` of the image of `1 ⊗ 1` under an admissible product
+vanishes unless `s` is the set of the indices of its leading term, where it is
+`± T_{j₁} ⋯ T_{jₖ}`, or the sum over `s` is smaller than the sum over that set. -/
+private theorem exists_repr_tensorAction_bocksteinProd (e : Fin 2) {l : List (ℕ × Fin 2)}
+    (hl : IsAdmissibleBocksteinSequence p l) {s : Finset ℕ}
+    (hs : ¬ ∑ i ∈ s, i < ∑ i ∈ (List.replicate e 0 ++ primitiveIndices l).toFinset, i) :
+    ∃ u : ℤˣ, TensorProduct.lid (ZMod p) B (((MilnorExterior.basis p).coord s).rTensor B
+      (tensorAction hT₀ hT (bocksteinProd e l) (1 ⊗ₜ 1))) =
+        if s = (List.replicate e 0 ++ primitiveIndices l).toFinset then
+          u • ((reducedPowerIndices p l).map T).prod else 0 := by
+  have hnd : (List.replicate e 0 ++ primitiveIndices l).Nodup :=
+    (pairwise_replicate_append_primitiveIndices e l).imp ne_of_lt
+  obtain ⟨u, hu⟩ := exists_prod_primitive_eq_smul_basis (p := p)
+    (List.replicate e 0 ++ primitiveIndices l)
+  refine ⟨u, ?_⟩
+  rw [not_lt, List.sum_toFinset _ hnd] at hs
+  have h := repr_eq_zero_of_mem_lowerTerms (s := s) (by simpa using hs)
+    (tensorAction_bocksteinProd_sub_mem_lowerTerms hT₀ hT 0 e hl)
+  rw [map_sub, map_sub, sub_eq_zero] at h
+  rw [h, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, hu, ite_eq_left hnd, map_zsmul_unit,
+    Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  simp only [eq_comm (a := s)]
+  split_ifs <;> simp
 
 end LeadingTerm
 
@@ -412,18 +449,8 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
   have hf (s : Finset ℕ) (x) (hs : ¬ ∑ i ∈ s, i < ∑ i ∈ κ x, i) : ∃ u : ℤˣ,
       f s (bocksteinProd x.val.1 x.val.2) = if s = κ x then u •
         ((reducedPowerIndices p x.val.2).map (MilnorHopfAlgebra.reducedPower (ZMod p) p)).prod
-        else 0 := by
-    have hnd := (pairwise_replicate_append_primitiveIndices x.val.1 x.val.2).imp ne_of_lt
-    obtain ⟨u, hu⟩ := MilnorExterior.basis_repr_prod_primitive (p := p) hnd s
-    refine ⟨u, ?_⟩
-    have h := repr_eq_zero_of_mem_lowerTerms (s := s) ?_
-      (tensorAction_bocksteinProd_sub_mem_lowerTerms hT₀ hT 0 x.val.1 x.property)
-    · rw [map_sub, map_sub, sub_eq_zero] at h
-      refine h.trans ?_
-      rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Module.Basis.coord_apply, hu]
-      split_ifs <;> simp_all [Units.smul_def, Int.cast_smul_eq_zsmul]
-    · rw [not_lt, List.sum_toFinset _ hnd] at hs
-      simpa using hs
+        else 0 :=
+    exists_repr_tensorAction_bocksteinProd hT₀ hT x.val.1 x.property hs
   -- Rank the products by the sums of the indices `s`. In the rest of the proof, `s < t` refers to
   -- this order and not to the inclusion of sets.
   let : Preorder (Finset ℕ) := Preorder.lift fun s ↦ ∑ i ∈ s, i
@@ -433,7 +460,8 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
     rw [hu, ite_eq_right (Ne.symm hx)]
   · choose u hu using fun x : {x | κ x = s} ↦ hf s x (by rw [x.property]; exact lt_irrefl _)
     have hinj : Function.Injective fun x : {x | κ x = s} ↦
-        (⟨_, x.val.property.isAdmissibleSequence_filter⟩ : {l // IsAdmissibleSequence p l}) := by
+        (⟨_, x.val.property.isAdmissibleSequence_filter_reducedPowerIndices⟩ :
+          {l // IsAdmissibleSequence p l}) := by
       intro x y hxy
       have hκ : κ x = κ y := x.property.trans y.property.symm
       simp only [κ, Finset.ext_iff, List.mem_toFinset] at hκ

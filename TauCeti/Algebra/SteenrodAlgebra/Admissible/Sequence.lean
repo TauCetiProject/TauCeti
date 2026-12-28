@@ -84,6 +84,16 @@ theorem IsAdmissibleSequence.filter_ne_zero_of_isChain {l : List ℕ}
     · exact hbc.trans ((Nat.le_mul_of_pos_left b hp).trans hab)⟩
   exact isAdmissibleSequence_iff.2 ⟨hl.sublist List.filter_sublist, by simp⟩
 
+/-- A sequence with `iⱼ ≥ p iⱼ₊₁` which starts with zero vanishes. -/
+theorem _root_.List.IsChain.filter_ne_zero_eq_nil {i : ℕ} {l : List ℕ} (hp : p ≠ 0)
+    (hl : (i :: l).IsChain fun i j ↦ p * j ≤ i) (hi : i = 0) : l.filter (· ≠ 0) = [] := by
+  induction l generalizing i with
+  | nil => simp
+  | cons j l ih =>
+    obtain ⟨h, hl⟩ := List.isChain_cons_cons.1 hl
+    have hj : j = 0 := by simpa [hi, hp] using h
+    simpa [hj] using ih hl hj
+
 /-- The exponents `rⱼ = iⱼ - p iⱼ₊₁` of a sequence `i₁, i₂, …`, extended by zero. The value at `s`
 is `r` with index `s + 1`. -/
 noncomputable def admissibleExponent (p : ℕ) (l : List ℕ) : ℕ →₀ ℕ :=

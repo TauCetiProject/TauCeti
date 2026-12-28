@@ -669,17 +669,16 @@ theorem IsAdemFamily.sum_antidiagonal_apply {M N L : Type*} [AddCommGroup M] [Mo
   let bN := Module.Basis.ofVectorSpace (ZMod p) N
   have h : IsAdemFamily p fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
       a ii.1 jj.1 ⊗ₜ[ZMod p] b ii.2 jj.2 := by
-    refine .of_map_injective (f := ((FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
-      (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom)) (DFunLike.coe_injective.comp
-        (bM.tensorProduct bN).repr.injective) (.pi fun ⟨u, v⟩ ↦ ?_)
+    let φ := (FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
+      (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom
+    refine .of_map_injective (f := φ) (DFunLike.coe_injective.comp
+      (bM.tensorProduct bN).repr.injective) (.pi fun ⟨u, v⟩ ↦ ?_)
     refine isAdemFamily_of_isDicksonInvariant fun n x₁ y₁ x₂ y₂ h₁ h₂ ↦ ?_
-    have h (k l : ℕ) : ((FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
-        (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom) (∑ ii ∈ antidiagonal k,
-          ∑ jj ∈ antidiagonal l, a ii.1 jj.1 ⊗ₜ[ZMod p] b ii.2 jj.2) (u, v) =
-        ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+    have hφ (k l : ℕ) : φ (∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+        a ii.1 jj.1 ⊗ₜ[ZMod p] b ii.2 jj.2) (u, v) = ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
           bM.coord u (a ii.1 jj.1) * bN.coord v (b ii.2 jj.2) := by
-      simp [mul_comm]
-    simp only [h]
+      simp [φ, mul_comm]
+    simp only [hφ]
     rw [degreeEval_convolution (fun _ k l ↦ bM.coord u (a k l))
       (fun _ k l ↦ bN.coord v (b k l)), degreeEval_convolution
         (fun _ k l ↦ bM.coord u (a k l)) (fun _ k l ↦ bN.coord v (b k l))]

@@ -56,10 +56,12 @@ and `ιⱼ εᵢ` reduces to a diagonal term plus commutators
 For an orthonormal basis of a Euclidean space the standard pairing is the induced inner product on
 `⋀ M`, so `ιᵢ` is the adjoint of `εᵢ`.
 
-For a basis indexed by any linear order, finite or not, the file also describes left multiplication
-by an arbitrary vector in coordinates (`Module.Basis.exteriorAlgebra_repr_ι_mul_eq_sum`), the span
-of the exterior basis vectors it involves (`Module.Basis.ι_mul_mem_span_exteriorAlgebra_image`), and
-its effect on leading terms for the colexicographic order on index sets
+For a basis indexed by any linear order, finite or not, products of basis vectors in any order are
+exterior basis vectors up to sign (`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra`), and
+the file also describes left multiplication by an arbitrary vector in coordinates
+(`Module.Basis.exteriorAlgebra_repr_ι_mul_eq_sum`), the span of the exterior basis vectors it
+involves (`Module.Basis.ι_mul_mem_span_exteriorAlgebra_image`), and its effect on leading terms for
+the colexicographic order on index sets
 (`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`). Every nonzero element has a leading
 term for this order (`Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt`).
 
@@ -114,6 +116,19 @@ theorem exteriorAlgebra_repr_ι_mul (i : I) (x : _root_.ExteriorAlgebra R M) (s 
     · rfl
     · have : insert i t ≠ s := fun h ↦ hi (h ▸ Finset.mem_insert_self i t)
       simp [this]
+
+/-- **A product of basis vectors is an exterior basis vector up to sign**, and zero if a basis
+vector occurs twice. -/
+theorem exists_prod_map_ι_eq_smul_exteriorAlgebra (l : List I) :
+    ∃ u : ℤˣ, (l.map fun i ↦ _root_.ExteriorAlgebra.ι R (b i)).prod =
+      if l.Nodup then u • b.ExteriorAlgebra l.toFinset else 0 := by
+  induction l with
+  | nil => exact ⟨1, by simp [b.exteriorAlgebra_eq_prod_map_sort]⟩
+  | cons i l ih =>
+    obtain ⟨u, hu⟩ := ih
+    refine ⟨u * basisEraseSign i (insert i l.toFinset), ?_⟩
+    rw [List.map_cons, List.prod_cons, hu]
+    by_cases hl : l.Nodup <;> by_cases hi : i ∈ l <;> simp [hl, hi, mul_smul_comm, mul_smul]
 
 /-- **The coordinates of a left exterior multiplication**: the `s`-coordinate of `ι m * x` in
 `b.ExteriorAlgebra` is the Laplace expansion `∑_{i ∈ s} ± mᵢ x_{s ∖ i}`. -/
