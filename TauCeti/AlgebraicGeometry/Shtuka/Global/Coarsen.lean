@@ -21,11 +21,12 @@ gives the global shtuka
 
 with `m'` blocks of legs (`TauCeti.AlgebraicGeometry.GlobalShtuka.coarsen`). Its modifications are
 the composites of those of `E`, and its Frobenius isomorphism is that of `E`, since `E_{s 0} = E₀`
-and `E_{s m'} = E_m`. This is the morphism from the shtukas with an ordered partition of the legs to
-the shtukas with a coarser ordered partition. Over the locus where legs of different merged blocks
-are disjoint the morphism is an isomorphism, and over the diagonals it is the analogue of the
-convolution morphism of affine Grassmannians; it relates the iterated presentations of the moduli of
-shtukas.
+and `E_{s m'} = E_m`. This file defines `coarsen` only as a functor between the categories of
+shtukas over a fixed `S`, compatible with base change in `S`. In the geometry of Lafforgue it
+underlies the morphism from the stack of shtukas with an ordered partition of the legs to that with
+a coarser ordered partition, which is an isomorphism over the locus where legs of different merged
+blocks are disjoint and over the diagonals is the analogue of the convolution morphism of affine
+Grassmannians; neither the stack morphism nor these properties are formalized here.
 
 The coarse partition `d` and the legs `y` of the result are only required to keep the merged
 modifications defined, as for `TauCeti.AlgebraicGeometry.GlobalShtuka.restrict`. If the legs are
@@ -37,10 +38,10 @@ with `s j ≤ l < s (j + 1)` qualifies
 
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsen`: merging consecutive blocks of legs, as a
   functor;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenIdIso`: merging no blocks only changes the legs;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenCompIso`: merging blocks in two steps is merging
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenId`: merging no blocks only changes the legs;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenComp`: merging blocks in two steps is merging
   them in one step, so the comparisons of the presentations for three partitions are compatible;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenBaseChangeIso`: merging blocks commutes with base
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenBaseChange`: merging blocks commutes with base
   change.
 
 ## References
@@ -61,26 +62,6 @@ open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (FixedRank frobeniusTwist frobeniusBaseChangeIso)
 
 noncomputable section
-
-variable {B X : Scheme.{u}} {f : X ⟶ B} {I : Type w} [Fintype I] {J : Type w'} [Fintype J]
-  {m m' : ℕ}
-
-/-- If the block `c i` of every leg with `d i = j` lies between `s j` and `s (j + 1)`, then the
-complement of the legs in the block `j` of `d` is contained in the complement of the legs in each
-block `l` of `c` with `s j ≤ l < s (j + 1)`. This is the condition for merging the blocks of `c`
-into those of `d` with unchanged legs. -/
-lemma legsCompl_le_legsCompl_of_mem_block {c : I → Fin m} {d : I → Fin m'} {T : Over B}
-    (x : I → (T ⟶ Over.mk f)) (s : Fin (m' + 1) →o Fin (m + 1))
-    (hcd : ∀ i, s (d i).castSucc ≤ (c i).castSucc ∧ (c i).castSucc < s (d i).succ)
-    (j : Fin m') (l : Fin m) (h₁ : s j.castSucc ≤ l.castSucc) (h₂ : l.castSucc < s j.succ) :
-    legsCompl d x j ≤ legsCompl c x l := by
-  refine fun z hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦
-    mem_legsCompl_iff_notMem_support.mp hz i ?_
-  subst hi
-  -- The intervals `[s j, s (j + 1))` for distinct `j` are disjoint.
-  refine le_antisymm (not_lt.mp fun h ↦ ?_) (not_lt.mp fun h ↦ ?_)
-  · exact (h₂.trans_le (s.monotone (Fin.castSucc_lt_iff_succ_le.mp h))).not_ge (hcd i).1
-  · exact ((hcd i).2.trans_le (s.monotone (Fin.castSucc_lt_iff_succ_le.mp h))).not_ge h₁
 
 namespace GlobalShtuka
 
@@ -172,12 +153,12 @@ theorem coarsen_obj_frobeniusIsoOfEq {j₀ j₁ : Fin (m' + 1)} (h₀ : j₀ = 0
 
 /-- Merging no blocks only changes the legs: coarsening along the identity is
 `TauCeti.AlgebraicGeometry.GlobalShtuka.restrict`. -/
-def coarsenIdIso {c' : I → Fin m} {x' : I → (S ⟶ Over.mk f)}
+def coarsenId {I' : Type*} [Fintype I'] {c' : I' → Fin m} {x' : I' → (S ⟶ Over.mk f)}
     (h : ∀ (j : Fin m) (l : Fin m), j.castSucc ≤ l.castSucc → l.castSucc < j.succ →
       legsCompl c' x' j ≤ legsCompl c x l) :
     coarsen (ha := ha) (n := n) OrderHom.id rfl rfl h ≅
       restrict fun j ↦ h j j le_rfl j.castSucc_lt_succ :=
-  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x) (ModificationChain.coarsenIdIso h))
+  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x) (ModificationChain.coarsenId h))
     -- The components are identities, and the indices `OrderHom.id 0` and `OrderHom.id m` are `0`
     -- and `m` by definition.
     fun E ↦ by
@@ -185,19 +166,21 @@ def coarsenIdIso {c' : I → Fin m} {x' : I → (S ⟶ Over.mk f)}
     rw [restrict_obj_frobeniusIso]
     exact (congrArg (·.hom ≫ _) (frobeniusIsoOfEq_rfl E)).trans
       (Functor.comp_eq_map_comp_of_eq_id _ _
-        (ModificationChain.coarsenIdIso_hom_app_app h _ 0)
-        (ModificationChain.coarsenIdIso_hom_app_app h _ (Fin.last m)))
+        (ModificationChain.coarsenId_hom_app_app h _ 0)
+        (ModificationChain.coarsenId_hom_app_app h _ (Fin.last m)))
 
-@[simp] theorem coarsenIdIso_hom_app_hom_hom {c' : I → Fin m} {x' : I → (S ⟶ Over.mk f)}
+@[simp] theorem coarsenId_hom_app_hom_hom {I' : Type*} [Fintype I'] {c' : I' → Fin m}
+    {x' : I' → (S ⟶ Over.mk f)}
     (h : ∀ (j : Fin m) (l : Fin m), j.castSucc ≤ l.castSucc → l.castSucc < j.succ →
       legsCompl c' x' j ≤ legsCompl c x l) (E : GlobalShtuka ha c n x) :
-    ((coarsenIdIso h).hom.app E).hom.hom = (ModificationChain.coarsenIdIso h).hom.app E.chain :=
+    ((coarsenId h).hom.app E).hom.hom = (ModificationChain.coarsenId h).hom.app E.chain :=
   natIsoMk_hom_app_hom_hom _ _ E
 
-@[simp] theorem coarsenIdIso_inv_app_hom_hom {c' : I → Fin m} {x' : I → (S ⟶ Over.mk f)}
+@[simp] theorem coarsenId_inv_app_hom_hom {I' : Type*} [Fintype I'] {c' : I' → Fin m}
+    {x' : I' → (S ⟶ Over.mk f)}
     (h : ∀ (j : Fin m) (l : Fin m), j.castSucc ≤ l.castSucc → l.castSucc < j.succ →
       legsCompl c' x' j ≤ legsCompl c x l) (E : GlobalShtuka ha c n x) :
-    ((coarsenIdIso h).inv.app E).hom.hom = (ModificationChain.coarsenIdIso h).inv.app E.chain :=
+    ((coarsenId h).inv.app E).hom.hom = (ModificationChain.coarsenId h).inv.app E.chain :=
   natIsoMk_inv_app_hom_hom _ _ E
 
 variable {I'' : Type*} [Fintype I''] {e : I'' → Fin m''} {z : I'' → (S ⟶ Over.mk f)}
@@ -208,12 +191,12 @@ variable {I'' : Type*} [Fintype I''] {e : I'' → Fin m''} {z : I'' → (S ⟶ O
 /-- **Merging blocks in two steps is merging them in one step**, along the composite of the index
 maps. This is the compatibility of the comparisons between the presentations of shtukas for three
 successively coarser partitions of the legs. -/
-def coarsenCompIso :
+def coarsenComp :
     coarsen (ha := ha) (n := n) s hs₀ hsₗ h ⋙ coarsen s' hs₀' hsₗ' h' ≅
       coarsen (s.comp s') (by simp [hs₀', hs₀]) (by simp [hsₗ', hsₗ])
-        fun j l h₁ h₂ ↦ Fin.le_of_forall_le_of_monotone s.monotone h (h' j) l h₁ h₂ :=
+        fun j l h₁ h₂ ↦ Fin.le_of_forall_adjacent_le_of_monotone s.monotone h (h' j) l h₁ h₂ :=
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
-    (ModificationChain.coarsenCompIso s h s' h'))
+    (ModificationChain.coarsenComp s h s' h'))
     -- The components are identities, and the indices `(s.comp s') 0` and `s (s' 0)` agree by
     -- definition, as do those at `m''`.
     fun E ↦ by
@@ -221,17 +204,17 @@ def coarsenCompIso :
       (coarsen_obj_frobeniusIsoOfEq s hs₀ hsₗ h hs₀' hsₗ' E))).trans ?_
     rw [coarsen_obj_frobeniusIso]
     exact (Functor.comp_eq_map_comp_of_eq_id _ _
-        (ModificationChain.coarsenCompIso_hom_app_app s h s' h' _ 0)
-        (ModificationChain.coarsenCompIso_hom_app_app s h s' h' _ (Fin.last m'')))
+        (ModificationChain.coarsenComp_hom_app_app s h s' h' _ 0)
+        (ModificationChain.coarsenComp_hom_app_app s h s' h' _ (Fin.last m'')))
 
-@[simp] theorem coarsenCompIso_hom_app_hom_hom (E : GlobalShtuka ha c n x) :
-    ((coarsenCompIso s hs₀ hsₗ h s' hs₀' hsₗ' h').hom.app E).hom.hom =
-      (ModificationChain.coarsenCompIso s h s' h').hom.app E.chain :=
+@[simp] theorem coarsenComp_hom_app_hom_hom (E : GlobalShtuka ha c n x) :
+    ((coarsenComp s hs₀ hsₗ h s' hs₀' hsₗ' h').hom.app E).hom.hom =
+      (ModificationChain.coarsenComp s h s' h').hom.app E.chain :=
   natIsoMk_hom_app_hom_hom _ _ E
 
-@[simp] theorem coarsenCompIso_inv_app_hom_hom (E : GlobalShtuka ha c n x) :
-    ((coarsenCompIso s hs₀ hsₗ h s' hs₀' hsₗ' h').inv.app E).hom.hom =
-      (ModificationChain.coarsenCompIso s h s' h').inv.app E.chain :=
+@[simp] theorem coarsenComp_inv_app_hom_hom (E : GlobalShtuka ha c n x) :
+    ((coarsenComp s hs₀ hsₗ h s' hs₀' hsₗ' h').inv.app E).hom.hom =
+      (ModificationChain.coarsenComp s h s' h').inv.app E.chain :=
   natIsoMk_inv_app_hom_hom _ _ E
 
 end Coarsen
@@ -250,11 +233,11 @@ variable {I' : Type*} [Fintype I'] {J' : Type*} [Fintype J']
 
 /-- **Merging blocks of legs commutes with base change** along `φ : S' ⟶ S`. The bundles of both
 shtukas are the pullbacks of the `E_{s j}`, so the components are identities. -/
-def coarsenBaseChangeIso :
+def coarsenBaseChange :
     coarsen (ha := ha) (n := n) s hs₀ hsₗ h ⋙ baseChange φ hb' ≅
       baseChange φ hb ⋙ coarsen s hs₀ hsₗ h' :=
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
-    (ModificationChain.coarsenPullbackIso s h (baseChangeMap f φ) hb hb' h'))
+    (ModificationChain.coarsenPullback s h (baseChangeMap f φ) hb hb' h'))
     -- The components are identities, and both Frobenius isomorphisms are the base change of
     -- `E.frobeniusIsoOfEq hs₀ hsₗ`, as the bundles of the merged shtuka are by definition the
     -- `E_{s j}`.
@@ -263,17 +246,17 @@ def coarsenBaseChangeIso :
     exact (congrArg (· ≫ _)
       (congrArg Iso.hom (baseChange_obj_frobeniusIsoOfEq hs₀ hsₗ φ hb E)).symm).trans
       (Functor.comp_eq_map_comp_of_eq_id _ _
-        (ModificationChain.coarsenPullbackIso_hom_app_app s h _ hb hb' h' _ 0)
-        (ModificationChain.coarsenPullbackIso_hom_app_app s h _ hb hb' h' _ (Fin.last m')))
+        (ModificationChain.coarsenPullback_hom_app_app s h _ hb hb' h' _ 0)
+        (ModificationChain.coarsenPullback_hom_app_app s h _ hb hb' h' _ (Fin.last m')))
 
-@[simp] theorem coarsenBaseChangeIso_hom_app_hom_hom (E : GlobalShtuka ha c n x) :
-    ((coarsenBaseChangeIso s hs₀ hsₗ h φ hb hb' h').hom.app E).hom.hom =
-      (ModificationChain.coarsenPullbackIso s h (baseChangeMap f φ) hb hb' h').hom.app E.chain :=
+@[simp] theorem coarsenBaseChange_hom_app_hom_hom (E : GlobalShtuka ha c n x) :
+    ((coarsenBaseChange s hs₀ hsₗ h φ hb hb' h').hom.app E).hom.hom =
+      (ModificationChain.coarsenPullback s h (baseChangeMap f φ) hb hb' h').hom.app E.chain :=
   natIsoMk_hom_app_hom_hom _ _ E
 
-@[simp] theorem coarsenBaseChangeIso_inv_app_hom_hom (E : GlobalShtuka ha c n x) :
-    ((coarsenBaseChangeIso s hs₀ hsₗ h φ hb hb' h').inv.app E).hom.hom =
-      (ModificationChain.coarsenPullbackIso s h (baseChangeMap f φ) hb hb' h').inv.app E.chain :=
+@[simp] theorem coarsenBaseChange_inv_app_hom_hom (E : GlobalShtuka ha c n x) :
+    ((coarsenBaseChange s hs₀ hsₗ h φ hb hb' h').inv.app E).hom.hom =
+      (ModificationChain.coarsenPullback s h (baseChangeMap f φ) hb hb' h').inv.app E.chain :=
   natIsoMk_inv_app_hom_hom _ _ E
 
 end BaseChange

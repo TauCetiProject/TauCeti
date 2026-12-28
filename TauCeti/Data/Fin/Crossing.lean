@@ -19,7 +19,9 @@ some step (`Fin.exists_not_castSucc_and_succ`). No monotonicity is required.
 
 Read a tuple `f : Fin (k + 1) → α` in a linear order as the path `f 0 → f 1 → ⋯ → f k`. If the
 path starts at or below `c` and ends above `c`, one of its steps crosses `c`: some `l : Fin k`
-has `f l.castSucc ≤ c < f l.succ` (`Fin.exists_castSucc_le_and_lt_succ`). Along a monotone path
+has `f l.castSucc ≤ c < f l.succ` (`Fin.exists_castSucc_le_and_lt_succ`). More generally, if
+`f a ≤ c < f b` for `a ≤ b`, such a step lies between `a` and `b`
+(`Fin.exists_castSucc_le_and_lt_succ_of_le`). Along a monotone path
 at most one step crosses `c` (`Monotone.eq_of_castSucc_le_and_lt_succ`). So such a path either has
 a decreasing step or crosses `c` in exactly one step
 (`Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ`).
@@ -27,6 +29,10 @@ a decreasing step or crosses `c` in exactly one step
 A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁, …, aₙ` into the consecutive,
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
+
+For a monotone `s : Fin (n + 1) → Fin (m + 1)`, the intervals `[s i, s (i + 1))` with `a ≤ i < b`
+therefore cover `[s a, s b)`, so bounds over them combine
+(`Fin.le_of_forall_adjacent_le_of_monotone`).
 
 A monotone path in finitely many values that is long enough stays at one value along a window of
 any prescribed length (`Monotone.exists_forall_apply_add_eq`): a cut of `a₁, …, aₙ` into many blocks
@@ -47,13 +53,45 @@ theorem exists_not_castSucc_and_succ {k : ℕ} (p : Fin (k + 1) → Prop)
   by_contra! h
   exact Fin.induction (motive := fun i ↦ ¬ p i) h0 h (last k) hk
 
+/-- **A path across `c` between `a` and `b` has a step across `c` between `a` and `b`.** A tuple
+`f : Fin (k + 1) → α` with `f a ≤ c < f b` for `a ≤ b` has a step `l` with `a ≤ l < b` and
+`f l.castSucc ≤ c < f l.succ`. -/
+theorem exists_castSucc_le_and_lt_succ_of_le {α : Type*} [LinearOrder α] {k : ℕ}
+    (f : Fin (k + 1) → α) {a b : Fin (k + 1)} (hab : a ≤ b) {c : α} (ha : f a ≤ c)
+    (hb : c < f b) :
+    ∃ l : Fin k, a ≤ l.castSucc ∧ l.castSucc < b ∧ f l.castSucc ≤ c ∧ c < f l.succ := by
+  induction b using Fin.induction with
+  | zero => exact absurd (ha.trans_lt hb) (by rw [Fin.le_zero_iff.mp hab]; exact lt_irrefl _)
+  | succ i ih =>
+    by_cases hai : a ≤ i.castSucc
+    · by_cases hc : c < f i.castSucc
+      · obtain ⟨l, h₁, h₂, h₃, h₄⟩ := ih hai hc
+        exact ⟨l, h₁, h₂.trans i.castSucc_lt_succ, h₃, h₄⟩
+      · exact ⟨i, hai, i.castSucc_lt_succ, not_lt.mp hc, hb⟩
+    · -- Otherwise `a = b`, which contradicts `f a ≤ c < f b`.
+      obtain rfl := le_antisymm hab (Fin.castSucc_lt_iff_succ_le.mp (not_le.mp hai))
+      exact absurd (ha.trans_lt hb) (lt_irrefl _)
+
 /-- **A path across `c` has a step across `c`.** A tuple `f : Fin (k + 1) → α` with
 `f 0 ≤ c < f (last k)` has a step `l` with `f l.castSucc ≤ c < f l.succ`. -/
 theorem exists_castSucc_le_and_lt_succ {α : Type*} [LinearOrder α] {k : ℕ}
     (f : Fin (k + 1) → α) {c : α} (h0 : f 0 ≤ c) (hk : c < f (last k)) :
     ∃ l : Fin k, f l.castSucc ≤ c ∧ c < f l.succ := by
-  obtain ⟨l, hl, hl'⟩ := exists_not_castSucc_and_succ (fun i ↦ c < f i) (not_lt.mpr h0) hk
-  exact ⟨l, not_lt.mp hl, hl'⟩
+  obtain ⟨l, -, -, hl⟩ := exists_castSucc_le_and_lt_succ_of_le f (Fin.zero_le _) h0 hk
+  exact ⟨l, hl⟩
+
+/-- **Bounds over the intervals between adjacent values combine.** For a monotone
+`s : Fin (n + 1) → Fin (m + 1)`, if `V i ≤ U l` for `s i ≤ l < s (i + 1)` and `w ≤ V i` for
+`a ≤ i < b`, then `w ≤ U l` for `s a ≤ l < s b`: the intervals `[s i, s (i + 1))` with `a ≤ i < b`
+cover `[s a, s b)`. -/
+theorem le_of_forall_adjacent_le_of_monotone {β : Type*} [Preorder β] {n m : ℕ}
+    {s : Fin (n + 1) → Fin (m + 1)} (hs : Monotone s) {U : Fin m → β} {V : Fin n → β}
+    (hV : ∀ i l, s i.castSucc ≤ l.castSucc → l.castSucc < s i.succ → V i ≤ U l)
+    {a b : Fin (n + 1)} {w : β} (hw : ∀ i : Fin n, a ≤ i.castSucc → i.castSucc < b → w ≤ V i)
+    (l : Fin m) (h₁ : s a ≤ l.castSucc) (h₂ : l.castSucc < s b) : w ≤ U l := by
+  obtain ⟨i, hi₁, hi₂, hi₃, hi₄⟩ := exists_castSucc_le_and_lt_succ_of_le s
+    (hs.reflect_lt (h₁.trans_lt h₂)).le h₁ h₂
+  exact (hw i hi₁ hi₂).trans (hV i l hi₃ hi₄)
 
 end Fin
 
