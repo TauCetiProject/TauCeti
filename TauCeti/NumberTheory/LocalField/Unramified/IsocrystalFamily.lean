@@ -223,10 +223,7 @@ noncomputable def coefficientEquiv :
 /-- The coefficient ring `L_R` at the residue field `R` of `Breve E` is local, since it is
 isomorphic to the field `Breve E` (`TauCeti.MaxUnramifiedCompletion.coefficientEquiv`). -/
 instance : IsLocalRing ((coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-  have : Nontrivial ((coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-    (coefficientEquiv π).toEquiv.nontrivial
-  IsLocalRing.of_surjective' (coefficientEquiv π).symm.toRingHom
-    (coefficientEquiv π).symm.surjective
+  (coefficientEquiv π).symm.toRingEquiv.isLocalRing
 
 /-- The isomorphism `L_R ≃ Breve E` extends the isomorphism of `W_π(R)` with the ring of integers of
 `Breve E`, for the residue field `R` of `Breve E`. -/
