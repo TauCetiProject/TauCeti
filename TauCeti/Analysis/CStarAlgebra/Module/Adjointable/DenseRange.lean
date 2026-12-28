@@ -181,7 +181,7 @@ theorem coe_polarUnitary_eq_iff {hT : DenseRange T} {hT' : DenseRange T.adjoint}
   simpa [habs] using T.polarUnitary_apply_abs hT hT' x
 
 /-- Composing `T` with a module unitary `V` composes the unitary of `T` with `V`. -/
-theorem polarUnitary_toAdjointableMap_comp {hT : DenseRange T} {hT' : DenseRange T.adjoint}
+theorem polarUnitary_toAdjointableMap_comp (hT : DenseRange T) (hT' : DenseRange T.adjoint)
     (V : CStarModuleUnitary A F G) {hVT : DenseRange (V.toAdjointableMap.comp T)}
     {hVT' : DenseRange (V.toAdjointableMap.comp T).adjoint} :
     (V.toAdjointableMap.comp T).polarUnitary hVT hVT' = (T.polarUnitary hT hT').trans V :=

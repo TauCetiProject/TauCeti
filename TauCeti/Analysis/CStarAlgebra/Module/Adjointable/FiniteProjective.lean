@@ -297,7 +297,7 @@ theorem polarUnitary_trans_toCoeffLinearEquiv [CompleteSpace G] (e : E ≃ₗ[A]
     (e.trans V.toCoeffLinearEquiv).polarUnitary = e.polarUnitary.trans V := by
   simp only [polarUnitary, coe_trans, CStarModuleUnitary.toLinearMap_toCoeffLinearEquiv,
     LinearMap.toAdjointableMap_toCoeffLinearMap_comp]
-  exact AdjointableMap.polarUnitary_toAdjointableMap_comp V
+  exact AdjointableMap.polarUnitary_toAdjointableMap_comp _ _ V
 
 end LinearEquiv
 
