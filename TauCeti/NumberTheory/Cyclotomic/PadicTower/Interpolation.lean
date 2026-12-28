@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.PowerSeries
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Teichmuller
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.FermatLittle
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PowerSeries.Frobenius
@@ -49,12 +50,11 @@ norm compatible, while the system `-ζ n` is, with series `-(1 + T)`.
   `TauCeti.padicCyclotomicField.unitsMap_integralNorm_unitsMap_powerSeriesEval`.
 * `TauCeti.padicCyclotomicField.norm_frobeniusAlgebra_eq_self_iff`: a series is fixed by `N` exactly
   when its values are norm compatible.
-* `TauCeti.padicCyclotomicField.exists_norm_powerSeriesEval_sub_le`: interpolation up to level `k`
-  with precision `p ^ (-(k + 1))`.
 * `TauCeti.padicCyclotomicField.nonempty_interpolationFiber`,
   `TauCeti.padicCyclotomicField.isCompact_interpolationFiber` and
   `TauCeti.padicCyclotomicField.antitone_interpolationFiber`: the interpolation fibers of `u` are
-  nonempty, compact and decreasing.
+  nonempty, that is, interpolation up to level `k` with precision `p ^ (-(k + 1))` is possible, and
+  they are compact and decreasing.
 * `TauCeti.padicCyclotomicField.powerSeriesEval_colemanInterpolation`: the interpolating series of
   `u` has value `u n` at `ζ n - 1`.
 * `TauCeti.padicCyclotomicField.coe_colemanInterpolation_eq_iff`: it is the only power series with
@@ -106,6 +106,7 @@ theorem integralNorm_powerSeriesEval (n : ℕ) (f : PowerSeries ℤ_[p]) :
 
 /-- **The norm square on units.** The relative norm of the unit `F(ζ (n + 1) - 1)` is the value at
 `ζ n - 1` of Coleman's norm of the unit `F`. -/
+@[simp]
 theorem unitsMap_integralNorm_unitsMap_powerSeriesEval (n : ℕ) (F : (PowerSeries ℤ_[p])ˣ) :
     Units.map (integralNorm p Ω n)
         (Units.map (powerSeriesEval p Ω (n + 1) : PowerSeries ℤ_[p] →* O (n + 1)) F) =
@@ -144,23 +145,6 @@ theorem powerSeriesEval_iterate_norm (u : unitNormLimit p Ω) (n k : ℕ) {f : P
     rw [← integralNorm_powerSeriesEval, ← integralNorm_coe_unitNormLimit p Ω u (n + k)]
     exact congrArg _ hf
 
-/-- **Finite-precision interpolation.** For a norm-compatible system `u` and every `k` there is a
-norm-fixed unit whose values at `ζ n - 1`, for `n ≤ k`, are within `p ^ (-(k + 1))` of `u n`. -/
-theorem exists_norm_powerSeriesEval_sub_le (u : unitNormLimit p Ω) (k : ℕ) :
-    ∃ F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p, ∀ n ≤ k,
-      ‖powerSeriesEval p Ω n (F : (PowerSeries ℤ_[p])ˣ) - u.val n‖ ≤
-        (p : ℝ) ^ (-(k + 1 : ℕ) : ℤ) := by
-  have hp : IsSMulRegular ℤ_[p] (p : ℤ_[p]) := PadicInt.isRegular_natCast_p.left
-  -- Take the norm limit of a unit lifting `u (2 * k)`.
-  obtain ⟨f, -, ⟨v, hv⟩, hf⟩ := exists_polynomial_lift_powerSeriesEval p Ω (2 * k) (u.val (2 * k))
-  refine ⟨PowerSeries.frobeniusNormLimitHom p hp PadicInt.dvd_pow_sub_self v, fun n hn ↦ ?_⟩
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (show n ≤ 2 * k by omega)
-  rw [← powerSeriesEval_iterate_norm p Ω u n j (f := v) (by rw [← hj, hv, hf]),
-    PowerSeries.coe_frobeniusNormLimitHom]
-  exact norm_powerSeriesEval_sub_le p Ω n <| (pow_dvd_pow _ (by omega)).trans
-    (PowerSeries.natCast_pow_succ_dvd_frobeniusNormLimit_sub_iterate p hp
-      PadicInt.dvd_pow_sub_self v j)
-
 /-- The norm-fixed units that interpolate a norm-compatible system `u` up to level `k` with
 precision `p ^ (-(k + 1))`: those whose values at `ζ n - 1`, for `n ≤ k`, are within
 `p ^ (-(k + 1))` of `u n`. For varying `k` these are decreasing nonempty compact sets. -/
@@ -178,16 +162,27 @@ theorem mem_interpolationFiber {u : unitNormLimit p Ω} {k : ℕ}
         (p : ℝ) ^ (-(k + 1 : ℕ) : ℤ) :=
   Iff.rfl
 
-/-- The interpolation fibers are nonempty. -/
+/-- **Finite-precision interpolation.** The interpolation fibers are nonempty: for a norm-compatible
+system `u` and every `k` there is a norm-fixed unit whose values at `ζ n - 1`, for `n ≤ k`, are
+within `p ^ (-(k + 1))` of `u n`. -/
 theorem nonempty_interpolationFiber (u : unitNormLimit p Ω) (k : ℕ) :
-    (interpolationFiber p Ω u k).Nonempty :=
-  exists_norm_powerSeriesEval_sub_le p Ω u k
+    (interpolationFiber p Ω u k).Nonempty := by
+  have hp : IsSMulRegular ℤ_[p] (p : ℤ_[p]) := PadicInt.isRegular_natCast_p.left
+  -- Take the norm limit of a unit lifting `u (2 * k)`.
+  obtain ⟨f, -, ⟨v, hv⟩, hf⟩ := exists_polynomial_lift_powerSeriesEval p Ω (2 * k) (u.val (2 * k))
+  refine ⟨PowerSeries.frobeniusNormLimitHom p hp PadicInt.dvd_pow_sub_self v, fun n hn ↦ ?_⟩
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (show n ≤ 2 * k by omega)
+  rw [← powerSeriesEval_iterate_norm p Ω u n j (f := v) (by rw [← hj, hv, hf]),
+    PowerSeries.coe_frobeniusNormLimitHom]
+  exact norm_powerSeriesEval_sub_le p Ω n <| (pow_dvd_pow _ (by omega)).trans
+    (PowerSeries.natCast_pow_succ_dvd_frobeniusNormLimit_sub_iterate p hp
+      PadicInt.dvd_pow_sub_self v j)
 
 /-- The interpolation fibers decrease as the level and the precision grow. -/
 theorem antitone_interpolationFiber (u : unitNormLimit p Ω) :
     Antitone (interpolationFiber p Ω u) := fun _ _ hkl _ hF n hn ↦
   (hF n (hn.trans hkl)).trans <|
-    zpow_le_zpow_right₀ (mod_cast (Fact.out : p.Prime).one_lt.le) (by omega)
+    zpow_le_zpow_right₀ one_lt_natCast_p.le (by omega)
 
 /-- The interpolation fibers are closed in the norm-fixed units. -/
 theorem isClosed_interpolationFiber (u : unitNormLimit p Ω) (k : ℕ) :
@@ -210,9 +205,8 @@ private noncomputable def evalNormFixedUnits :
   (unitNormTower p Ω).lift
     (fun n ↦ (Units.map (powerSeriesEval p Ω n : PowerSeries ℤ_[p] →* O n)).comp
       (PowerSeries.frobeniusNormFixedUnits ℤ_[p] p).subtype)
-    fun n F ↦ Units.ext <| by
-      simpa using congrArg (powerSeriesEval p Ω n)
-        ((PowerSeries.mem_frobeniusNormFixedUnits p).mp F.property)
+    fun n F ↦ Units.ext <| (coe_unitNormTower_apply p Ω n _).trans <| congrArg Units.val
+      (unitsMap_integralNorm_unitsMap_powerSeriesEval_of_mem p Ω F.property n)
 
 private theorem coe_evalNormFixedUnits (F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p) (n : ℕ) :
     ((evalNormFixedUnits p Ω F).val n : O n) =
@@ -236,15 +230,10 @@ private theorem evalNormFixedUnits_surjective : Function.Surjective (evalNormFix
   refine ⟨F, Subtype.ext <| funext fun n ↦ Units.ext ?_⟩
   rw [coe_evalNormFixedUnits, ← sub_eq_zero, ← norm_le_zero_iff]
   have hlim : Filter.Tendsto (fun k : ℕ ↦ (p : ℝ) ^ (-(k + 1 : ℕ) : ℤ)) Filter.atTop (nhds 0) := by
-    have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
     simp_rw [zpow_neg, zpow_natCast, ← inv_pow]
-    exact (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp)).comp
-      (Filter.tendsto_add_atTop_nat 1)
+    exact (tendsto_inv_natCast_p_pow p).comp (Filter.tendsto_add_atTop_nat 1)
   exact ge_of_tendsto hlim <| (Filter.eventually_ge_atTop n).mono fun k hk ↦
     Set.mem_iInter.mp hF k n hk
-
-private theorem evalNormFixedUnits_bijective : Function.Bijective (evalNormFixedUnits p Ω) :=
-  ⟨evalNormFixedUnits_injective p Ω, evalNormFixedUnits_surjective p Ω⟩
 
 /-- **Coleman's interpolation theorem.** The topological isomorphism from the norm-compatible
 systems of units `u` of the tower `ℚ_p(ρ n)` to the units of `ℤ_p⟦T⟧` fixed by Coleman's norm. The
@@ -253,10 +242,11 @@ series attached to `u` is the unique one with value `u n` at `ζ n - 1` for ever
 noncomputable def colemanInterpolation :
     unitNormLimit p Ω ≃ₜ* PowerSeries.frobeniusNormFixedUnits ℤ_[p] p :=
   (ContinuousMulEquiv.ofBijectiveOfCompact (evalNormFixedUnits p Ω)
-    (continuous_evalNormFixedUnits p Ω) (evalNormFixedUnits_bijective p Ω)).symm
+    (continuous_evalNormFixedUnits p Ω)
+    (show Function.Bijective _ from
+      ⟨evalNormFixedUnits_injective p Ω, evalNormFixedUnits_surjective p Ω⟩)).symm
 
 /-- The inverse of Coleman's interpolation evaluates a norm-fixed unit at the points `ζ n - 1`. -/
-@[simp]
 theorem coe_colemanInterpolation_symm_apply (F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p)
     (n : ℕ) :
     (((colemanInterpolation p Ω).symm F).val n : O n) =
@@ -266,10 +256,11 @@ theorem coe_colemanInterpolation_symm_apply (F : PowerSeries.frobeniusNormFixedU
 
 /-- The coordinates of the inverse of Coleman's interpolation, as units: the coordinate at level `n`
 is the image of the norm-fixed unit under evaluation at `ζ n - 1`. -/
+@[simp]
 theorem colemanInterpolation_symm_apply (F : PowerSeries.frobeniusNormFixedUnits ℤ_[p] p) (n : ℕ) :
     ((colemanInterpolation p Ω).symm F).val n =
       Units.map (powerSeriesEval p Ω n : PowerSeries ℤ_[p] →* O n) F :=
-  Units.ext <| by simp
+  Units.ext <| coe_colemanInterpolation_symm_apply p Ω F n
 
 /-- **The interpolation property.** The series attached to `u` takes the value `u n` at
 `ζ n - 1`. -/

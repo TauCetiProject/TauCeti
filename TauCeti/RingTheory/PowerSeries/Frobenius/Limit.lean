@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
 
+import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -373,12 +374,9 @@ variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R] [TopologicalSp
 over a compact Hausdorff ring `R`. -/
 theorem isClosed_frobeniusNormFixedUnits (hp : IsSMulRegular R (p : R)) :
     IsClosed (frobeniusNormFixedUnits R p : Set R⟦X⟧ˣ) := by
-  have h : (frobeniusNormFixedUnits R p : Set R⟦X⟧ˣ) = {u : R⟦X⟧ˣ | N u = u} := by
-    ext u
-    simp
-  rw [h]
-  exact isClosed_eq ((continuous_norm_frobeniusAlgebra p hp).comp Units.continuous_val)
-    Units.continuous_val
+  convert isClosed_fixedPoints ((continuous_norm_frobeniusAlgebra p hp).units_map N)
+  ext u
+  simp [Function.IsFixedPt, Units.ext_iff]
 
 /-- **The norm-fixed units are compact** for the coefficientwise topology over a compact Hausdorff
 ring `R`. -/

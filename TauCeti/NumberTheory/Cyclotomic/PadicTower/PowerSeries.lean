@@ -199,10 +199,16 @@ theorem norm_powerSeriesEval_sub_le {f g : PowerSeries ℤ_[p]} {r : ℕ}
     (h : (p : PowerSeries ℤ_[p]) ^ r ∣ f - g) :
     ‖powerSeriesEval p Ω n f - powerSeriesEval p Ω n g‖ ≤ (p : ℝ) ^ (-r : ℤ) := by
   obtain ⟨c, hc⟩ := h
-  rw [← map_sub, hc, map_mul, map_pow, map_natCast, norm_mul,
-    ← map_natCast (algebraMap ℤ_[p] _), ← map_pow, norm_algebraMap_integralClosure,
-    PadicInt.norm_p_pow]
-  exact mul_le_of_le_one_right (by positivity) (norm_integralClosure_le_one p Ω _)
+  have hp : ‖(p : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ^ r‖ =
+      (p : ℝ) ^ (-r : ℤ) := by
+    simpa using (norm_algebraMap_integralClosure p Ω (padicCyclotomicField p Ω n)
+      ((p : ℤ_[p]) ^ r)).trans (PadicInt.norm_p_pow r)
+  calc
+    ‖powerSeriesEval p Ω n f - powerSeriesEval p Ω n g‖ =
+        (p : ℝ) ^ (-r : ℤ) * ‖powerSeriesEval p Ω n c‖ := by
+      simp only [← map_sub, hc, map_mul, map_pow, map_natCast, norm_mul, hp]
+    _ ≤ (p : ℝ) ^ (-r : ℤ) :=
+      mul_le_of_le_one_right (by positivity) (norm_integralClosure_le_one p Ω _)
 
 /-- **Eventual nonvanishing.** A nonzero power series over `ℤ_p` vanishes at only finitely many of
 the points `ζ n - 1`. -/
