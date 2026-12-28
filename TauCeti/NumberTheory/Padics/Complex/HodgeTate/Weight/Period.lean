@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Weight.Vector
+public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.WeightSpace
 
@@ -33,7 +34,7 @@ variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Monoid Γ]
 
 namespace MonoidHom
 
-open PadicComplex
+open PadicComplex TauCeti
 
 variable {V : Type*} [AddCommMonoid V] [Module ℚ_[p] V] (ρ : Representation ℚ_[p] Γ V)
 
@@ -43,7 +44,8 @@ def cyclotomicWeightSpace (m : ℤ) : Submodule ℚ_[p] (ℂ_[p] ⊗[ℚ_[p]] V)
   letI := MulSemiringAction.compHom ℂ_[p] j
   letI := SMul.comp.smulCommClass (α := ℂ_[p]) (β := ℚ_[p]) j
   (ρ.periodRepresentation ℂ_[p]).weightSpace
-    ((Units.coeHom ℚ_[p]).comp (rationalCyclotomicCharacter j ^ m))
+    ((Units.coeHom ℚ_[p]).comp
+      ((padicIntUnitsInclusion p).toMonoidHom.comp (GaloisRep.cyclotomicCharacterComp j) ^ m))
 
 /-- The weight for the period representation is the rational cyclotomic character
 raised to the specified integer power. -/
@@ -51,7 +53,8 @@ theorem cyclotomicWeightSpace_def (m : ℤ) :
     letI := MulSemiringAction.compHom ℂ_[p] j
     letI := SMul.comp.smulCommClass (α := ℂ_[p]) (β := ℚ_[p]) j
     cyclotomicWeightSpace j ρ m = (ρ.periodRepresentation ℂ_[p]).weightSpace
-      ((Units.coeHom ℚ_[p]).comp (rationalCyclotomicCharacter j ^ m)) :=
+      ((Units.coeHom ℚ_[p]).comp
+        ((padicIntUnitsInclusion p).toMonoidHom.comp (GaloisRep.cyclotomicCharacterComp j) ^ m)) :=
   (rfl)
 
 variable {j ρ} in
@@ -65,8 +68,10 @@ theorem mem_cyclotomicWeightSpace {m : ℤ} {x : ℂ_[p] ⊗[ℚ_[p]] V} :
   have := SMul.comp.smulCommClass (α := ℂ_[p]) (β := ℚ_[p]) j
   rw [cyclotomicWeightSpace_def, Representation.mem_weightSpace]
   refine forall_congr' fun g ↦ ?_
-  rw [MonoidHom.comp_apply, pow_apply, Units.coeHom_apply,
-    ← algebraMap_rationalCyclotomicCharacter_zpow, algebraMap_smul]
+  rw [MonoidHom.comp_apply, Units.coeHom_apply, pow_apply, MonoidHom.comp_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ← map_zpow,
+    coe_padicIntUnitsInclusion_apply, GaloisRep.cyclotomicCharacterComp_apply,
+    twist_def, algebraMap_smul]
   rw [Representation.periodRepresentation_apply, Representation.periodAction_apply]
   have he : (MulSemiringAction.toAlgHom ℚ_[p] ℂ_[p] g).toLinearMap =
       (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap := by

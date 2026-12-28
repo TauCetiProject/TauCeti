@@ -26,6 +26,8 @@ monomials whose exponent lies in the dilate `a • Δ`. This file counts them.
   (`TauCeti.LaurentRing.finrank_newtonFiltration`): its rank is the number of lattice points in the
   cone over `Δ` of height at most `a`, which for `a ≥ 0` is the number of lattice points of `a • Δ`
   (`TauCeti.LaurentRing.finrank_newtonFiltration_of_nonneg`).
+* As only finitely many exponents have height at most `a`, statements about the `F_a` can be
+  proved by induction on the Newton height (`TauCeti.LaurentRing.newtonFiltration_induction`).
 * The number of lattice points of `a • Δ` is asymptotic to `vol(Δ) a^n`, with `n` the number of
   variables and the volume normalised so that `ℤ^n` has covolume one
   (`TauCeti.LaurentRing.tendsto_card_latticePoint_mem_smul_newtonPolytope_div_pow`). Hence the
@@ -88,6 +90,41 @@ theorem finite_setOf_mem_hull_newtonPolytope_and_gauge_le [Finite K] (φ : Laure
   have := Fintype.ofFinite K
   (finite_setOf_latticePoint_mem ((isCompact_newtonPolytope φ).smul a).isBounded).subset
     fun _ hm => ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 hm).2
+
+/-- **Induction on the Newton height.** For finitely many variables, a property of submodules that
+holds for `0`, and holds for `F_b` as soon as it holds for every `F_c` with `c < b`, holds for every
+`F_b`. This is well-founded because only finitely many exponents have height at most `b`: `F_b`
+equals `F_{b₀}` for the largest height `b₀ ≤ b` of an exponent in the cone, and every `F_c` with
+`c < b₀` misses the monomials of height `b₀`. -/
+theorem newtonFiltration_induction [Finite K] {φ : LaurentRing R K}
+    {P : Submodule R (LaurentRing R K) → Prop} (hbot : P ⊥)
+    (hstep : ∀ b, (∀ c < b, P (newtonFiltration φ c)) → P (newtonFiltration φ b)) (b : ℝ) :
+    P (newtonFiltration φ b) := by
+  set T : ℝ → Set (K →₀ ℤ) := fun b => {m | latticePoint m ∈
+    ConvexCone.hull ℝ (newtonPolytope φ) ∧ gauge (newtonPolytope φ) (latticePoint m) ≤ b}
+  induction hN : (T b).ncard using Nat.strong_induction_on generalizing b with
+  | _ N ih =>
+  rcases (T b).eq_empty_or_nonempty with hT | hT
+  · -- no exponent has height at most `b`
+    suffices h : newtonFiltration φ b = ⊥ by rw [h]; exact hbot
+    refine eq_bot_iff.2 fun f hf => (Submodule.mem_bot R).2 ?_
+    by_contra hne
+    obtain ⟨m, hm⟩ := Finsupp.support_nonempty_iff.2 (mt AddMonoidAlgebra.coeff_eq_zero.1 hne)
+    exact (Set.eq_empty_iff_forall_notMem.1 hT) m (mem_newtonFiltration_iff.1 hf m hm)
+  · obtain ⟨m₀, hm₀, hmax⟩ := Set.exists_max_image (T b)
+      (fun m => gauge (newtonPolytope φ) (latticePoint m))
+      (finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ b) hT
+    have heq : newtonFiltration φ (gauge (newtonPolytope φ) (latticePoint m₀)) =
+        newtonFiltration φ b :=
+      le_antisymm (newtonFiltration_mono φ hm₀.2) fun f hf => mem_newtonFiltration_iff.2
+        fun m hm => ⟨(mem_newtonFiltration_iff.1 hf m hm).1,
+          hmax m (mem_newtonFiltration_iff.1 hf m hm)⟩
+    rw [← heq]
+    refine hstep _ fun c hc => ih _ ?_ c rfl
+    -- `m₀` has height at most `b` but not at most `c`
+    rw [← hN]
+    exact Set.ncard_lt_ncard ⟨fun m hm => ⟨hm.1, hm.2.trans (hc.le.trans hm₀.2)⟩,
+      fun h => (not_le.2 hc) (h hm₀).2⟩ (finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ b)
 
 /-- For `a ≠ 0`, the lattice points of the dilate `a • s` are in bijection with the points of `s`
 on the refined lattice `a⁻¹ ℤ^K`. -/

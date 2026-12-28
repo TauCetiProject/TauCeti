@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
@@ -21,6 +20,7 @@ import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.PrincipalUnits
+import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
@@ -73,6 +73,7 @@ then `x = 0`.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
+* `PadicComplex.tateCharacter K`: the weight-one character with values in `ℂ_[p]ˣ`.
 * `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
   `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivOfMem`.
 
@@ -452,6 +453,31 @@ theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i :
     twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
   twist_one i
 
+section TateCharacter
+
+variable (K : Type*) [Field K] [Algebra K (PadicAlgCl p)]
+
+/-- The cyclotomic character with values in the units of `ℂ_[p]`. -/
+noncomputable def tateCharacter : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* ℂ_[p]ˣ :=
+  MonoidHom.toHomUnits {
+    toFun := fun g => twist 1 g.toRingEquiv
+    map_one' := twist_algEquiv_one 1
+    map_mul' := twist_algEquiv_mul 1 }
+
+/-- The Tate character acts by the weight-one Tate scalar. -/
+@[simp] theorem tateCharacter_apply (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (tateCharacter K g : ℂ_[p]) = twist 1 g.toRingEquiv := by
+  simp only [tateCharacter, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
+
+variable [Algebra ℚ_[p] K] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The Tate character takes values fixed by the Galois action. -/
+theorem smul_tateCharacter (g h : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    g • (tateCharacter K h : ℂ_[p]) = (tateCharacter K h : ℂ_[p]) := by
+  rw [tateCharacter_apply, smul_twist]
+
+end TateCharacter
+
 /-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
 @[simp]
 theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
@@ -650,33 +676,6 @@ end TwistSpace
 
 end PadicComplex
 
-namespace MonoidHom
-
-open TauCeti
-
-variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Monoid Γ]
-  (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
-
-/-- The cyclotomic character pulled back along `j`, with values in the units of `ℚ_p`. -/
-noncomputable def rationalCyclotomicCharacter : Γ →* ℚ_[p]ˣ :=
-  (padicIntUnitsInclusion p).toMonoidHom.comp ((localCyclotomicCharacter p ℚ_[p]).comp j)
-
-/-- The value at `g` is the image of the integral cyclotomic character of `j g`. -/
-@[simp]
-theorem rationalCyclotomicCharacter_apply (g : Γ) :
-    rationalCyclotomicCharacter j g = padicIntUnitsInclusion p
-      (cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv) :=
-  congrArg (padicIntUnitsInclusion p) (localCyclotomicCharacter_apply p ℚ_[p] (j g))
-
-/-- The power acting on rational periods becomes the usual Tate twist scalar over `ℂ_p`. -/
-theorem algebraMap_rationalCyclotomicCharacter_zpow (g : Γ) (m : ℤ) :
-    algebraMap ℚ_[p] ℂ_[p] ((rationalCyclotomicCharacter j g ^ m : ℚ_[p]ˣ) : ℚ_[p]) =
-      PadicComplex.twist m (j g).toRingEquiv := by
-  rw [rationalCyclotomicCharacter_apply, ← map_zpow, coe_padicIntUnitsInclusion_apply,
-    PadicComplex.twist_def]
-
-end MonoidHom
-
 namespace TauCeti
 
 section CyclotomicCharacter
@@ -702,7 +701,7 @@ end CyclotomicCharacter
 
 namespace GaloisRep
 
-variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Group Γ]
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Monoid Γ]
 
 /-- The cyclotomic character `χ ∘ j` of `Γ`. -/
 noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :

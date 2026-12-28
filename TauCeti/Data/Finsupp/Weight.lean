@@ -34,6 +34,9 @@ variables.
 
 The weight of a multiset multiplicity function is the sum of the weights of its entries.
 
+The degree is homogeneous for scalar multiplication (`Finsupp.degree_smul`), and a positive
+function has positive degree (`Finsupp.degree_pos`).
+
 Weights also respect scaling of the weight vector and decompose into contributions before, at,
 and after a chosen coordinate in a linear order. These identities support comparisons between
 lexicographic order and weighted degree.
@@ -51,6 +54,8 @@ the full variable type is infinite.
 
 ## Main results
 
+* `Finsupp.weight_update_zero_add_smul`: omit one coordinate from the
+  weight and recover the total by adding it back.
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
 * `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
   have finitely many exponent vectors of at most the given weight.
@@ -165,6 +170,19 @@ end FinsuppWeight
 end Equiv
 
 namespace Finsupp
+
+/-- Adding back the omitted coordinate recovers the total weight. -/
+theorem weight_update_zero_add_smul {σ R M : Type*} [DecidableEq σ] [Semiring R] [AddCommMonoid M]
+    [Module R M] (w : σ → M) (i : σ) (u : σ →₀ R) :
+    weight (Function.update w i 0) u + u i • w i = weight w u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u v hu hv => simp only [map_add, add_apply, add_smul, add_add_add_comm, hu, hv]
+  | single j n =>
+    by_cases h : j = i
+    · subst j
+      simp [weight_single]
+    · simp [weight_single, single_eq_of_ne (Ne.symm h), h]
 
 
 /-- Adding the `j`-coordinate to the `i`-coordinate changes the weight as if `w i` were added
@@ -883,5 +901,24 @@ theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ
   unfold shiftedWeightEqEquivSigma; rfl
 
 end Count
+
+end Finsupp
+
+namespace Finsupp
+
+/-- The degree is homogeneous: `degree (c • f) = c • degree f`. -/
+@[simp]
+theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S) (f : σ →₀ R) :
+    (c • f).degree = c • f.degree := by
+  rw [degree_apply, degree_apply, Finset.smul_sum,
+    Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
+  simp
+
+/-- A positive finitely supported function has positive degree. -/
+theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
+    {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
+  obtain ⟨hle, i, hi⟩ := Finsupp.lt_def.1 hf
+  rw [degree_apply]
+  exact (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hle j).2 ⟨i, mem_support_iff.2 hi.ne', hi⟩
 
 end Finsupp

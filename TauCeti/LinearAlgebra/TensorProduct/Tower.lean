@@ -56,6 +56,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `B ⊗[R] M`.
 * `LinearMap.injective_lTensor_baseChange_iff`: tensoring with a module over an `R`-algebra gives
   the same injectivity test before and after extending scalars to that algebra.
+* `LinearMap.baseChange_bijective_of_isScalarTower`: for a tower `R → A → B`, a linear map that is
+  bijective over `A` is bijective over `B`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange`: the
   comparison `(A ⊗[R] M) ⊗[A] (A ⊗[R] N) ≃ A ⊗[R] (M ⊗[R] N)` is natural in `M` and `N`, with
   its pure-tensor form
@@ -257,6 +259,19 @@ theorem LinearMap.injective_lTensor_baseChange_iff {R M N : Type*} [CommSemiring
       (AlgebraTensorModule.lTensor_comp_cancelBaseChange R A A f).symm z
   rw [← EquivLike.comp_injective _ eN, hcomm, EquivLike.injective_comp]
 
+/-- For a tower `R → A → B`, an `R`-linear map that becomes bijective after extension of scalars to
+`A` becomes bijective after extension of scalars to `B`. -/
+theorem LinearMap.baseChange_bijective_of_isScalarTower {R A M N : Type*} (B : Type*)
+    [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {f : M →ₗ[R] N} (hf : Function.Bijective (f.baseChange A)) :
+    Function.Bijective (f.baseChange B) := by
+  have h : Function.Bijective ((f.baseChange A).baseChange B) :=
+    ((LinearEquiv.ofBijective _ hf).lTensor B).bijective
+  rwa [LinearMap.baseChange_baseChange, LinearMap.coe_comp, LinearMap.coe_comp,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective,
+    EquivLike.bijective_comp] at h
+
 /-- The comparison `(A ⊗[R] M) ⊗[A] (A ⊗[R] N) ≃ A ⊗[R] (M ⊗[R] N)` distributing scalar
 extension over a tensor product is natural in both tensor factors. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseChange
@@ -291,6 +306,22 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
       (distribBaseChange R A M N x)).symm
+
+open TensorProduct TensorProduct.AlgebraTensorModule in
+/-- Applying `f.baseChange B ⊗ id` after distributing `b ⊗ t` and mapping the second factor by `φ`
+agrees with applying `f ⊗ id` before distributing and mapping by `φ`. -/
+theorem TensorProduct.rTensor_baseChange_lTensor_distribBaseChange
+    {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+    [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+    (φ : B ⊗[A] Ω →ₗ[B] Ω') (f : M →ₗ[A] N) (b : B) (t : M ⊗[A] Ω) :
+    (f.baseChange B).rTensor Ω'
+        (φ.lTensor (B ⊗[A] M) (distribBaseChange A B M Ω (b ⊗ₜ t))) =
+      φ.lTensor (B ⊗[A] N)
+        (distribBaseChange A B N Ω (b ⊗ₜ f.rTensor Ω t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m ω => simp
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
 
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
