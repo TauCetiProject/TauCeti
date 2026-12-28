@@ -294,7 +294,7 @@ theorem contMDiffAt_horizontalExtension [CompleteSpace EB] {y₀ : ManifoldTotal
   -- with `y₀ = z₀ · k₀`.
   obtain ⟨σ, hσ₀, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀ hy₀
   let k₀ := horizontalExtension A x₀ id y₀
-  set b₁ := proj G P y₀
+  let b₁ := proj G P y₀
   set fc := ManifoldTotalSpace.fiberCoord G P b₁
   -- Near `b₁`, `σ b` lies over `b`, and the extension takes the same values along the right
   -- translates of `σ b` as along those of `y₀`.
@@ -318,8 +318,7 @@ theorem contMDiffAt_horizontalExtension [CompleteSpace EB] {y₀ : ManifoldTotal
     ((ManifoldTotalSpace.contMDiffAt_fiberCoord hσ₁).comp y₀ (hσ.comp y₀ hproj)).inv.mul
       (ManifoldTotalSpace.contMDiffAt_fiberCoord hb₁)
   have hh₀ : h y₀ = 1 := by
-    change (fc (σ b₁))⁻¹ * fc y₀ = 1
-    rw [hσ₀, inv_mul_cancel]
+    simp only [h, hσ₀, inv_mul_cancel]
   refine (hcn.comp_of_eq (((contMDiffAt_const (c := k₀)).mul hh).of_le hn)
     (by rw [Pi.mul_apply, hh₀, mul_one])).congr_of_eventuallyEq ?_
   filter_upwards [hproj.continuousAt.tendsto.eventually
