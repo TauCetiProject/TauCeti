@@ -114,12 +114,14 @@ private theorem measureAverage_mpullback_slice_apply_fundamentalVectorField_eq_z
   refine (integral_congr_ae (.of_forall fun a ↦ ?_)).trans
     (ν.integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero (hf.mdifferentiable (by simp)) ξ y)
   -- Invariance moves the translate by `a` to the slice through `a⁻¹ • y`.
+  have : ContMDiffConstSMul J ∞ G N := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
+  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
   have hmove : (SmoothForm.mpullback (fun x : M ↦ (y, x)) (contMDiff_const.prodMk contMDiff_id)
       β).val (a • x) (fun i ↦ mfderiv I' I' (a • ·) x (![fundamentalVectorField I' ξ x] i)) =
         β.val (a⁻¹ • y, x)
           ![((0 : TangentSpace J (a⁻¹ • y)), fundamentalVectorField I' ξ x)] := by
     have h := congrArg (fun θ : SmoothForm I' M ℝ 1 ↦ θ.val x ![fundamentalVectorField I' ξ x])
-      (SmoothForm.mpullback_smul_mpullback_prodMk (IG := I) (hβinv a) y)
+      (SmoothForm.mpullback_smul_mpullback_prodMk (hβinv a) y)
     refine Eq.trans ?_ (h.trans ((SmoothForm.mpullback_apply_one _ _ β x _).trans ?_))
     · rw [SmoothForm.coe_mpullback (fun x : M ↦ a • x), mpullback_apply]
     · rw [mfderiv_prod_right]
@@ -127,14 +129,9 @@ private theorem measureAverage_mpullback_slice_apply_fundamentalVectorField_eq_z
   -- There `β` vanishes on `ξ_{N × M} = (ξ_N, 0) + (0, ξ_M)`.
   have hvert := hβvert (a⁻¹ • y, x) ξ ![]
   rw [fundamentalVectorField_prod] at hvert
-  have hsum : (((fundamentalVectorField J ξ (a⁻¹ • y), 0) : F × E') +
-      (0, fundamentalVectorField I' ξ x) : F × E') =
-        Manifold.prodVectorField (fundamentalVectorField J ξ) (fundamentalVectorField I' ξ)
-          (a⁻¹ • y, x) :=
-    Prod.ext ((add_zero (M := F) _).trans (Manifold.prodVectorField_fst
-        (fundamentalVectorField J ξ) (fundamentalVectorField I' ξ) (a⁻¹ • y, x)).symm)
-      ((zero_add (M := E') _).trans (Manifold.prodVectorField_snd
-        (fundamentalVectorField J ξ) (fundamentalVectorField I' ξ) (a⁻¹ • y, x)).symm)
+  have hsum := Prod.fst_add_snd (Manifold.prodVectorField (fundamentalVectorField J ξ)
+    (fundamentalVectorField I' ξ) (a⁻¹ • y, x) : F × E')
+  rw [Manifold.prodVectorField_fst, Manifold.prodVectorField_snd] at hsum
   have hsplit := (β.val (a⁻¹ • y, x)).vecCons_add ![]
     (fundamentalVectorField J ξ (a⁻¹ • y), (0 : TangentSpace I' x))
     ((0 : TangentSpace J (a⁻¹ • y)), fundamentalVectorField I' ξ x)

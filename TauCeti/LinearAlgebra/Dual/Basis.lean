@@ -64,6 +64,8 @@ modulo a maximal ideal.
   to a dual basis pairs vectors by the dot product of their coordinates.
 * `Module.Basis.finite_of_surjective_dual`: a free module which surjects onto its dual has finite
   rank.
+* `Module.Basis.preimage_singleton_eq_preimage_apply_basis`: a level of a map into the dual is
+  its level read in a basis.
 * `LinearMap.dualMap_dualBasis_castAdd_eq_natAdd`: a dual map sends blocks of dual bases of
   adapted bases to blocks of dual bases.
 * `TauCeti.Module.dual_finrank_eq`: `finrank R (Dual R M) = finrank R M` for a free module
@@ -150,6 +152,16 @@ theorem sum_dual_apply_smul_coord_of_forall_notMem (b : Basis ι R M) (f : Modul
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, coord_apply, repr_self,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
   exact ite_eq_left_iff.2 fun hi ↦ (h i hi).symm
+
+/-- **A level read in a basis.** A level `μ⁻¹(c)` of a map `μ` into the dual of a module with a
+basis `b` is the level over `(c (b i))ᵢ` of `μ` read in `b`, `x ↦ (μ x (b i))ᵢ`, the form in which
+properness of a moment map is often stated. -/
+theorem preimage_singleton_eq_preimage_apply_basis {X : Type*} {μ : X → Module.Dual R M}
+    {c : Module.Dual R M} (b : Basis ι R M) :
+    μ ⁻¹' {c} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c (b i)} := by
+  ext x
+  simpa only [Set.mem_preimage, Set.mem_singleton_iff] using
+    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
 
 end Comm
 

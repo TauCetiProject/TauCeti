@@ -154,10 +154,9 @@ has the **Heisenberg cocycle** `c(Z, Z') = ω(τ Z, τ Z')`
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_surjective_differential`: the action is
   locally free at every regular point of a moment map, even where `σ` is degenerate.
-* `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff`: where `σ` is nondegenerate, a
-  point is regular exactly when the action is locally free there.
-* `TauCeti.preimage_singleton_eq_preimage_apply_basis`: a level of a map into `𝔤*` is its level
-  read in a basis of `𝔤`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff`: for a finite-dimensional model
+  space, where `σ` is nondegenerate, a point is regular exactly when the action is locally free
+  there.
 
 ## References
 
@@ -177,17 +176,6 @@ noncomputable section
 open scoped Manifold
 
 namespace TauCeti
-
-/-- **A level read in a basis.** A level `μ⁻¹(c)` of a map `μ` into the dual `𝔤*` of a module with
-a basis `b` is the level over `(c (b i))ᵢ` of `μ` read in `b`, `x ↦ (μ x (b i))ᵢ`, the form in which
-properness of a moment map is often stated. -/
-theorem preimage_singleton_eq_preimage_apply_basis {R X ι 𝔤 : Type*} [CommSemiring R]
-    [AddCommMonoid 𝔤] [Module R 𝔤] {μ : X → Module.Dual R 𝔤} {c : Module.Dual R 𝔤}
-    (b : Module.Basis ι R 𝔤) :
-    μ ⁻¹' {c} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c (b i)} := by
-  ext x
-  simpa only [Set.mem_preimage, Set.mem_singleton_iff] using
-    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
 
 namespace SmoothTwoForm
 

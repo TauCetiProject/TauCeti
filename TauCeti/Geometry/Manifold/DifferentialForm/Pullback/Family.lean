@@ -460,18 +460,17 @@ theorem mpullback_prodMk_mpullback_prodMap {g : M → M'} (hg : MDifferentiable 
 
 section Action
 
-variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
-  {IG : ModelWithCorners ℝ EG HG} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
-  [MulAction G N] [MulAction G M] [ContMDiffSMul IG J ∞ G N] [ContMDiffSMul IG I ∞ G M]
+variable {G : Type*} [Group G] [MulAction G N] [MulAction G M] [ContMDiffConstSMul J ∞ G N]
+  [ContMDiffConstSMul I ∞ G M]
 
 /-- **Translating a slice of an invariant form.** If a form `β` on `N × M` is invariant under the
 diagonal action of `a`, then the translate by `a` of its slice at `y` is its slice at `a⁻¹ • y`:
-`(a •)^* ι_y^* β = ι_{a⁻¹ • y}^* β`, since `(y, a • x) = a • (a⁻¹ • y, x)`. -/
+`(a •)^* ι_y^* β = ι_{a⁻¹ • y}^* β`, since `(y, a • x) = a • (a⁻¹ • y, x)`. The group `G` need
+carry no topology: each `a` acts by smooth maps. -/
 theorem SmoothForm.mpullback_smul_mpullback_prodMk [IsManifold J 1 N]
     {β : SmoothForm (J.prod I) (N × M) F k} {a : G}
-    (hβ : mpullback (fun p : N × M ↦ a • p) (ContMDiffSMul.contMDiff_const_smul (I := IG) a) β = β)
-    (y : N) :
-    mpullback (fun x : M ↦ a • x) (ContMDiffSMul.contMDiff_const_smul (I := IG) a)
+    (hβ : mpullback (fun p : N × M ↦ a • p) (contMDiff_const_smul a) β = β) (y : N) :
+    mpullback (fun x : M ↦ a • x) (contMDiff_const_smul a)
         (mpullback (Prod.mk y) (contMDiff_const.prodMk contMDiff_id) β) =
       mpullback (Prod.mk (a⁻¹ • y)) (contMDiff_const.prodMk contMDiff_id) β := by
   conv_rhs => rw [← hβ]

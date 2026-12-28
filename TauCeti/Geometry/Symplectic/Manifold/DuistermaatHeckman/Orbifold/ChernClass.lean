@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The Duistermaat–Heckman variation of orbifold reduced spaces through first Chern classes
 
-Let a compact Lie group `G` act smoothly on a σ-compact boundaryless manifold `M`, preserving a
+Let a compact Lie group `G` act smoothly on a Hausdorff boundaryless manifold `M`, preserving a
 closed two-form `σ`, with a `G`-invariant proper moment map `μ : M → 𝔤*`, `ι_{ξ_M} σ = d μ_ξ`, and
 let the segment `[c₀, c₁]` of `𝔤*` consist of regular values. The action on the levels over the
 segment is locally free but in general not free, so the reduced spaces are orbifolds. Present the
@@ -70,17 +71,17 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [CompactSpace G] [T2Space G]
+  [CompactSpace G]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {K : Type} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
   {M : Type} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M] [T2Space M]
-  [BoundarylessManifold J M] [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  [BoundarylessManifold J M] [MulAction G M] [ContMDiffSMul I J ∞ G M]
   {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {c₀ c₁ : Module.Dual ℝ (GroupLieAlgebra I G)}
   {E' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {P₀ : Type} [TopologicalSpace P₀] [ChartedSpace H' P₀] [IsManifold I' ∞ P₀] [MulAction G P₀]
-  [ContMDiffSMul I I' ∞ G P₀] [T2Space P₀]
+  [ContMDiffSMul I I' ∞ G P₀]
   {P₁ : Type} [TopologicalSpace P₁] [ChartedSpace H' P₁] [IsManifold I' ∞ P₁] [MulAction G P₁]
   [ContMDiffSMul I I' ∞ G P₁]
   {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
@@ -90,7 +91,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [CompactSpace (MulAction.orbitRel.Quotient G (N × P₀))]
 
 variable (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
-  (hμG : ∀ (g : G) x, μ (g • x) = μ x) {κ : Type*} [Finite κ]
+  (hμG : ∀ (g : G) x, μ (g • x) = μ x) {κ : Type*}
   (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
   (hreg : ∀ x, μ x ∈ segment ℝ c₀ c₁ → Surjective (h.differential x))
   {i₀ : P₀ → M} {i₁ : P₁ → M} (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀)
@@ -121,6 +122,10 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
     (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
       ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
     (z : secondHomology (MulAction.orbitRel.Quotient G (N × P₀))) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI : Finite κ := Module.Finite.finite_basis b
+    haveI := hμp.sigmaCompactSpace
+    haveI := hi₀.isEmbedding.t2Space
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
     haveI := properSMul_of_compactSpace G N
@@ -138,13 +143,17 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
           (((TopCat.of (MulAction.orbitRel.Quotient G (N × P₀))).singularKronecker ℤ 2
             (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × P₀))
               (χ i))).hom z).down := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : Finite κ := Module.Finite.finite_basis b
+  have := hμp.sigmaCompactSpace
+  have := hi₀.isEmbedding.t2Space
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
   have := properSMul_of_compactSpace G N
   have hcG := Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc
   -- The level over `c₀` is compact, because the moment map is proper.
   have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
-    hi₀.isEmbedding.isInducing (hi₀μ.trans (preimage_singleton_eq_preimage_apply_basis b))
+    hi₀.isEmbedding.isInducing (hi₀μ.trans b.preimage_singleton_eq_preimage_apply_basis)
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
@@ -173,6 +182,10 @@ theorem eq_gaussManinTransport_basicClass_iff [Nonempty N]
     {ι : Type*} (s : Finset ι) (χ : ι → G →ₜ* Circle) (t : ι → ℝ)
     (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
       ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I) (a : basicCohomology I G I' P₀ 2) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI : Finite κ := Module.Finite.finite_basis b
+    haveI := hμp.sigmaCompactSpace
+    haveI := hi₀.isEmbedding.t2Space
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
     haveI := properSMul_of_compactSpace G N
@@ -191,6 +204,10 @@ theorem eq_gaussManinTransport_basicClass_iff [Nonempty N]
               (((TopCat.of (MulAction.orbitRel.Quotient G (N × P₀))).singularKronecker ℤ 2
                 (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × P₀))
                   (χ i))).hom z).down := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : Finite κ := Module.Finite.finite_basis b
+  have := hμp.sigmaCompactSpace
+  have := hi₀.isEmbedding.t2Space
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
   have := properSMul_of_compactSpace G N

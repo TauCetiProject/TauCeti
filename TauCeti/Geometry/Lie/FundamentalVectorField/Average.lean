@@ -13,9 +13,13 @@ import TauCeti.MeasureTheory.Group.TranslationDeriv
 
 Let a compact Lie group `G` act on a manifold `N` by a `C¹` action, and let `ξ` be an element of its
 Lie algebra, with fundamental vector field `ξ_N`. Averaging a function over the orbits of `G` gives
-an invariant function, which is constant along the flow of `ξ_N`; infinitesimally, the average of
+an invariant function, which is constant along the flow of `ξ_N`; infinitesimally, the integral of
 `df(ξ_N)` over every orbit is zero, for every differentiable function `f` from `N` to a real normed
 space.
+
+The integral is the Bochner integral, which is `0` for a function that is not integrable or takes
+values in an incomplete space. It is an average in the ordinary sense when `V` is complete and
+`a ↦ df(ξ_N)(a⁻¹ • y)` is integrable, as it is when `f` is `C¹` and `G` is compact.
 
 ## Main results
 
@@ -43,9 +47,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The average of `df(ξ_N)` over an orbit vanishes.** Let a compact Lie group `G` act on `N` by a
 `C¹` action, let `f` be a differentiable function from `N` to a real normed space and `ξ` an
-element of the Lie algebra. The average of `df(ξ_N)` over the orbit of `y`, against a
+element of the Lie algebra. The Bochner integral of `df(ξ_N)` over the orbit of `y`, against a
 right-invariant finite measure on `G`, is zero: `df(ξ_N)` is the derivative of `f` along the flow
-of `ξ_N`, which preserves the average of `f`. -/
+of `ξ_N`, which preserves the average of `f`. This is a vanishing average when the integrand is
+integrable and the target is complete; otherwise the integral is `0` by convention. -/
 theorem _root_.MeasureTheory.Measure.integral_mvfderiv_fundamentalVectorField_inv_smul_eq_zero
     (ν : Measure G) [IsFiniteMeasure ν] [ν.IsMulRightInvariant] {f : N → V}
     (hf : MDifferentiable J 𝓘(ℝ, V) f) (ξ : GroupLieAlgebra I G) (y : N) :

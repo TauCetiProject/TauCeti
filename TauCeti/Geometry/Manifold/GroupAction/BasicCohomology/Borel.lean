@@ -20,10 +20,11 @@ import TauCeti.Geometry.Manifold.DeRham.Sphere
 Let a Lie group `G` act smoothly on a Hausdorff manifold `M`, and let `N` be a second manifold on
 which `G` acts smoothly, properly and *freely*. The quotient `(N × M) ⧸ G` by the
 diagonal action is a manifold, whatever the stabilizers of the action on `M`: it is a
-finite-dimensional model of the Borel construction of `M`. A basic class of degree two on `M`, in
-other words a de Rham class of degree two of the possibly singular orbit space `M ⧸ G`, can be
-pulled back to `N × M` and integrated over the classes of `H₂((N × M) ⧸ G; ℤ)`. This gives the
-homomorphism `TauCeti.basicCohomology.borelAreaHom`. Two facts make it useful.
+finite-dimensional model of the Borel construction of `M`. A basic class of degree two on `M` can
+be pulled back to `N × M` and integrated over the classes of `H₂((N × M) ⧸ G; ℤ)`. This gives the
+homomorphism `TauCeti.basicCohomology.borelAreaHom`. When the action on `M` is locally free and
+proper, basic classes are the de Rham classes of the orbifold `M ⧸ G`, and these integrals read
+them on a manifold. Two facts make the homomorphism useful.
 
 * **The integrals determine the class.** If `G` is compact, `N` is nonempty and `H¹(N) = 0`, then
   `borelAreaHom` is injective (`TauCeti.basicCohomology.borelAreaHom_injective`): pullback to
@@ -42,8 +43,9 @@ homomorphism `TauCeti.basicCohomology.borelAreaHom`. Two facts make it useful.
 
   for every `z ∈ H₂((N × M) ⧸ G; ℤ)`
   (`TauCeti.basicCohomology.borelAreaHom_curvaturePairing`). The class `c₁((N × M) ×_χ ℂ)` is the
-  integral first Chern class, on the Borel model, of the orbifold line bundle `M ×_χ ℂ` over
-  `M ⧸ G`.
+  integral first Chern class, read on the Borel model, of the equivariant line `M × ℂ` on which `G`
+  acts on `ℂ` through `χ`. When the action on `M` is locally free and proper, it is the first Chern
+  class of the orbifold line bundle `M ×_χ ℂ` over `M ⧸ G`.
 
 The first section treats the case in which `G` acts freely on `M` itself, where the integrals are
 those of the descended forms over `H₂(M ⧸ G; ℤ)`.
@@ -130,7 +132,7 @@ theorem quotientAreaHom_injective [SigmaCompactSpace (MulAction.orbitRel.Quotien
   (deRhamCohomology.areaHom_injective 𝓘(ℝ, QuotientModelSpace E E')
     (MulAction.orbitRel.Quotient G M)).comp (quotientEquiv I G I' M 2).symm.injective
 
-variable [I.Boundaryless] [CompactSpace (MulAction.orbitRel.Quotient G M)] [T2Space M]
+variable [I.Boundaryless] [CompactSpace (MulAction.orbitRel.Quotient G M)]
 
 /-- **The integrals of the curvature class of a free action are Chern numbers.** Let `G` act freely
 and properly on `M` with compact quotient, let `A` be a `𝔤`-valued one-form on `M` with
@@ -151,6 +153,8 @@ theorem quotientAreaHom_curvaturePairing {ν : Module.Dual ℝ (GroupLieAlgebra 
     (hνχ : (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) =
       ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
     (z : secondHomology (MulAction.orbitRel.Quotient G M)) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
     letI := orbitRelQuotientChartedSpace I G I' M
     letI := orbitRelFiberBundle I G I' M
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
@@ -159,6 +163,8 @@ theorem quotientAreaHom_curvaturePairing {ν : Module.Dual ℝ (GroupLieAlgebra 
       -(2 * π * ∑ i ∈ s, t i *
         (((TopCat.of (MulAction.orbitRel.Quotient G M)).singularKronecker ℤ 2
           (PrincipalBundle.characterFirstChernClass (orbitRelFiber G M) (χ i))).hom z).down) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelFiberBundle I G I' M
   have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
@@ -243,14 +249,14 @@ theorem borelAreaHom_injective [SigmaCompactSpace (MulAction.orbitRel.Quotient G
 
 omit [CompactSpace G] in
 /-- **The integrals of a curvature class over a Borel model are Chern numbers.** Let `A` be a
-`𝔤`-valued one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, as exists when the
-action on `M` is locally free, let `G` act freely on `N` with `(N × M) ⧸ G` compact, and let
+`𝔤`-valued one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, let `G` act freely
+on `N` with `(N × M) ⧸ G` compact, and let
 `ν = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the real weights of finitely many continuous characters
 `χᵢ : G → U(1)`. Then for every class `z ∈ H₂((N × M) ⧸ G; ℤ)`
 
 `∫_z [⟨ν, dA⟩] = -2π ∑ᵢ tᵢ ⟨c₁((N × M) ×_{χᵢ} ℂ), z⟩`. -/
 theorem borelAreaHom_curvaturePairing [I.Boundaryless]
-    [CompactSpace (MulAction.orbitRel.Quotient G (N × M))] [T2Space N]
+    [CompactSpace (MulAction.orbitRel.Quotient G (N × M))]
     {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {A : SmoothForm I' M E 1}
     (hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
@@ -271,6 +277,8 @@ theorem borelAreaHom_curvaturePairing [I.Boundaryless]
           (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M))
             (χ i))).hom z).down) := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space N := t2Space_of_properSMul_of_t1Group (G := G)
   rw [borelAreaHom_def, LinearMap.comp_apply, map_curvaturePairing]
   exact quotientAreaHom_curvaturePairing _ _ s χ t hνχ z
 

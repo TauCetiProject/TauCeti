@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 import TauCeti.Geometry.Manifold.DeRham.Subcomplex.OfBijOn
@@ -117,8 +118,9 @@ theorem quotientEquiv_mk (k : ℕ) :
     ∀ φ : closedForms 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G M) k,
       quotientEquiv I G I' M k (deRhamCohomology.mk _ k φ) =
         mk I G _ (mpullback_quotientMk_mem_basicForms φ.val)
-          (by rw [SmoothForm.mextDerivₗ_mpullback,
-            (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 φ.property, map_zero]) :=
+          (by simpa only [closedForms.coe_mpullback] using
+            (mem_closedForms_iff_mextDerivₗ_eq_zero I' _).1 (closedForms.mpullback _
+              (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) k φ).property) :=
   letI := orbitRelQuotientChartedSpace I G I' M
   fun φ ↦ (DeRhamSubcomplex.deRhamEquivOfBijOn_mk (S := basicSubcomplex I G I' M)
     (Quotient.mk (MulAction.orbitRel G M))
@@ -134,8 +136,10 @@ theorem _root_.TauCeti.exists_closedForms_mpullback_quotientMk_eq {k : ℕ} {α 
         (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) φ.val = α := by
   let _ := orbitRelQuotientChartedSpace I G I' M
   exact DeRhamSubcomplex.exists_closedForms_mpullback_eq (S := basicSubcomplex I G I' M)
-    (fun k ↦ by simpa only [basicSubcomplex_forms] using
-      bijOn_mpullback_quotientMk_basicForms (I := I) (G := G) (I' := I') (M := M) ℝ k)
+    (by simpa only [basicSubcomplex_forms] using
+      (bijOn_mpullback_quotientMk_basicForms (I := I) (G := G) (I' := I') (M := M) ℝ k).surjOn)
+    ((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).mpullback_injective
+      Quotient.mk_surjective)
     (DeRhamSubcomplex.mem_closedForms.2 ⟨by rwa [basicSubcomplex_forms], hdα⟩)
 
 /-- The class on `M ⧸ G` of a closed basic form `α` is the class of any closed form whose pullback
